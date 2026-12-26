@@ -910,8 +910,71 @@ fn run_g62b(s:ints) -> ints =
   // 1228: scheme_ok=0 takes precedence over hash/canon errors -> illegal_parameter (47)
   acc(s, 119, (p25bl_cv_alert(0, 1027, 0, 67, 0, 0)==47) ? 1 : 0);
 
+
+// KeyUpdate framing, flood & epoch/sequence guards (RFC 8446 §4.6.3)
+fn p25bm_ku_alert(is_post_hs:int, msg_len:int, req_val:int, flood_cnt:int, seq_near_max:int, epoch_ok:int) -> int =
+  (is_post_hs == 0) ? 10 :
+  (msg_len != 1) ? 50 :
+  (req_val != 0 && req_val != 1) ? 47 :
+  (flood_cnt > 16) ? 10 :
+  (epoch_ok == 0) ? 80 :
+  (seq_near_max != 0 && req_val != 1) ? 47 : 0;
+
+// Alert / close_notify & record-layer nonce/sequence overflow guards (RFC 8446 §5.3, §6)
+fn p25bm_alert_seq_alert(alert_len:int, level:int, desc:int, seq_hi:int, is_trunc:int, after_close:int) -> int =
+  (after_close != 0) ? 10 :
+  (alert_len != 2) ? 50 :
+  (level != 1 && level != 2) ? 47 :
+  (level == 1 && desc != 0 && desc != 90) ? 47 :
+  (is_trunc != 0) ? 50 :
+  (seq_hi != 0) ? 80 : 0;
+
+fn run_g63a(s:ints) -> ints =
+  // 1229: valid post-HS KeyUpdate (update_not_requested=0, len=1, flood=1)
+  let s = acc(s, 120, (p25bm_ku_alert(1, 1, 0, 1, 0, 1)==0) ? 1 : 0) in
+  // 1230: valid post-HS KeyUpdate (update_requested=1, len=1, flood=16, seq_near_max=1)
+  let s = acc(s, 120, (p25bm_ku_alert(1, 1, 1, 16, 1, 1)==0) ? 1 : 0) in
+  // 1231: KeyUpdate before handshake completion -> unexpected_message (10)
+  let s = acc(s, 120, (p25bm_ku_alert(0, 1, 0, 1, 0, 1)==10) ? 1 : 0) in
+  // 1232: KeyUpdate length != 1 (0, 2) -> decode_error (50)
+  let s = acc(s, 120, (p25bm_ku_alert(1, 0, 0, 1, 0, 1)==50 && p25bm_ku_alert(1, 2, 0, 1, 0, 1)==50) ? 1 : 0) in
+  // 1233: unknown KeyUpdateRequest value (2, -1) -> illegal_parameter (47)
+  let s = acc(s, 120, (p25bm_ku_alert(1, 1, 2, 1, 0, 1)==47 && p25bm_ku_alert(1, 1, -1, 1, 0, 1)==47) ? 1 : 0) in
+  // 1234: KeyUpdate flood (17 consecutive) -> unexpected_message (10)
+  let s = acc(s, 120, (p25bm_ku_alert(1, 1, 0, 17, 0, 1)==10) ? 1 : 0) in
+  // 1235: epoch wraparound/desync -> internal_error (80)
+  let s = acc(s, 120, (p25bm_ku_alert(1, 1, 0, 1, 0, 0)==80) ? 1 : 0) in
+  // 1236: sequence near max without update_requested -> illegal_parameter (47)
+  let s = acc(s, 120, (p25bm_ku_alert(1, 1, 0, 1, 1, 1)==47) ? 1 : 0) in
+  // 1237: valid KeyUpdate at flood=0 -> 0
+  let s = acc(s, 120, (p25bm_ku_alert(1, 1, 1, 0, 0, 1)==0) ? 1 : 0) in
+  // 1238: pre-HS check precedes length/flood/epoch errors -> unexpected_message (10)
+  acc(s, 120, (p25bm_ku_alert(0, 2, 9, 99, 1, 0)==10) ? 1 : 0);
+
+fn run_g63b(s:ints) -> ints =
+  // 1239: valid close_notify (warning=1, desc=0) and user_canceled (warning=1, desc=90)
+  let s = acc(s, 120, (p25bm_alert_seq_alert(2, 1, 0, 0, 0, 0)==0 && p25bm_alert_seq_alert(2, 1, 90, 0, 0, 0)==0) ? 1 : 0) in
+  // 1240: valid fatal alert (level=2, desc=47 illegal_parameter)
+  let s = acc(s, 120, (p25bm_alert_seq_alert(2, 2, 47, 0, 0, 0)==0) ? 1 : 0) in
+  // 1241: record/data received after close_notify -> unexpected_message (10)
+  let s = acc(s, 120, (p25bm_alert_seq_alert(2, 1, 0, 0, 0, 1)==10) ? 1 : 0) in
+  // 1242: malformed alert length (1, 3) -> decode_error (50)
+  let s = acc(s, 120, (p25bm_alert_seq_alert(1, 2, 47, 0, 0, 0)==50 && p25bm_alert_seq_alert(3, 2, 47, 0, 0, 0)==50) ? 1 : 0) in
+  // 1243: invalid alert level (0, 3) -> illegal_parameter (47)
+  let s = acc(s, 120, (p25bm_alert_seq_alert(2, 0, 0, 0, 0, 0)==47 && p25bm_alert_seq_alert(2, 3, 0, 0, 0, 0)==47) ? 1 : 0) in
+  // 1244: non-closure warning alert (e.g. bad_record_mac=20 with level=1) -> illegal_parameter (47)
+  let s = acc(s, 120, (p25bm_alert_seq_alert(2, 1, 20, 0, 0, 0)==47) ? 1 : 0) in
+  // 1245: truncation attack without close_notify -> decode_error (50)
+  let s = acc(s, 120, (p25bm_alert_seq_alert(2, 2, 47, 0, 1, 0)==50) ? 1 : 0) in
+  // 1246: 64-bit record sequence/nonce overflow -> internal_error (80)
+  let s = acc(s, 120, (p25bm_alert_seq_alert(2, 2, 47, 1, 0, 0)==80) ? 1 : 0) in
+  // 1247: valid fatal close_notify (level=2, desc=0) -> 0
+  let s = acc(s, 120, (p25bm_alert_seq_alert(2, 2, 0, 0, 0, 0)==0) ? 1 : 0) in
+  // 1248: after_close takes precedence over length/seq/trunc errors -> unexpected_message (10)
+  acc(s, 120, (p25bm_alert_seq_alert(1, 9, 99, 1, 1, 1)==10) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 300), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 320), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -928,5 +991,6 @@ fn main(s:ints) -> ints =
   let s = run_g60b(run_g60a(s)) in
   let s = run_g61b(run_g61a(s)) in
   let s = run_g62b(run_g62a(s)) in
-  let all_ok = (rd(s, 1) == 300 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1) ? 1 : 0 in
+  let s = run_g63b(run_g63a(s)) in
+  let all_ok = (rd(s, 1) == 320 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
