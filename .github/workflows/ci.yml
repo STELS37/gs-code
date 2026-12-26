@@ -3633,6 +3633,15 @@ jobs:
       - name: Verify sudoers-policy-hdr-pure-gs (CI+pre-commit)
         run: |
           test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/sudoers-policy-hdr-pure-gs/sudoers_policy_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "13f4b637ed0a16ca23c5c8cc65f4cc5b1e9a51a5a51fff371feba1d8f4161d08"
+      - name: Verify dockerignore-pattern-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/dockerignore-pattern-hdr-pure-gs/dockerignore_pattern_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "8878d83735772e1d6ed67cf7490d445d8737483fb0685a0a54acba8c176a5dbe"
+      - name: Verify keepalived-conf-vrrp-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/keepalived-conf-vrrp-hdr-pure-gs/keepalived_conf_vrrp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "1b49fb817f4427f5a80912491f23d83c571c9a4bf7411f9974d3254f9924651a"
+      - name: Verify renovate-json-cfg-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/renovate-json-cfg-hdr-pure-gs/renovate_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "5d15b369540ec1d9856cd897aef38ad88251ef0b96fdc400cb073fd5250110fc"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync

@@ -3150,3 +3150,10 @@ test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 co
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/modprobe-conf-hdr-pure-gs/modprobe_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "75e535bf54d28757a3b936631cfecd294787fafcc65fe52a50399c793cd3385c" || exit 1
 # sudoers-policy-hdr-pure-gs (nw=4096, 25ms)
 test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/sudoers-policy-hdr-pure-gs/sudoers_policy_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "13f4b637ed0a16ca23c5c8cc65f4cc5b1e9a51a5a51fff371feba1d8f4161d08" || exit 1
+
+# dockerignore-pattern-hdr-pure-gs (nw=4096, 13ms)
+test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/dockerignore-pattern-hdr-pure-gs/dockerignore_pattern_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "8878d83735772e1d6ed67cf7490d445d8737483fb0685a0a54acba8c176a5dbe" || exit 1
+# keepalived-conf-vrrp-hdr-pure-gs (nw=8192, 334ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/keepalived-conf-vrrp-hdr-pure-gs/keepalived_conf_vrrp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "1b49fb817f4427f5a80912491f23d83c571c9a4bf7411f9974d3254f9924651a" || exit 1
+# renovate-json-cfg-hdr-pure-gs (nw=8192, 36ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/renovate-json-cfg-hdr-pure-gs/renovate_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "5d15b369540ec1d9856cd897aef38ad88251ef0b96fdc400cb073fd5250110fc" || exit 1
