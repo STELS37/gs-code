@@ -263,10 +263,23 @@ fi
 
 OUT_JSON=0
 FIELDS_SPEC=""
+SANDBOX_MODE=1
+SEED_BIN="$ROOT/bootstrap/gs-seed.x86_64.elf"
+run_app_elf() {
+  if [ "$SANDBOX_MODE" = "1" ] && [ -x "$SEED_BIN" ]; then
+    "$ENV_EXEC" "$SEED_BIN" --sandbox-landlock --landlock-ro "$1" --exec "$1"
+  else
+    "$ENV_EXEC" "$1"
+  fi
+}
 while [ $# -gt 0 ]; do
   case "$1" in
     --json)
       OUT_JSON=1
+      shift
+      ;;
+    --no-sandbox)
+      SANDBOX_MODE=0
       shift
       ;;
     --fields)
@@ -390,7 +403,7 @@ if [ -n "$FIELDS_SPEC" ]; then
     fi
     # shellcheck disable=SC2086
     pack_i64 $BASE_ARGS "$FIELD_IDX" > "$TMP_IN"
-    _val=$("$ENV_EXEC" "$RES_ELF" < "$TMP_IN" | unpack_i64)
+    _val=$(run_app_elf "$RES_ELF" < "$TMP_IN" | unpack_i64)
     if [ "$OUT_JSON" = "1" ]; then
       _ek=$(json_escape "$_fk")
       if [ -n "$FIELDS_JSON" ]; then FIELDS_JSON="$FIELDS_JSON,\"$_ek\":$_val"; else FIELDS_JSON="\"$_ek\":$_val"; fi
@@ -431,7 +444,7 @@ done
 TMP_IN="$TMP_DIR/in.bin"
 # shellcheck disable=SC2086
 if [ -n "$ARGS" ]; then pack_i64 $ARGS > "$TMP_IN"; else : > "$TMP_IN"; fi
-RES_VAL=$("$ENV_EXEC" "$RES_ELF" < "$TMP_IN" | unpack_i64)
+RES_VAL=$(run_app_elf "$RES_ELF" < "$TMP_IN" | unpack_i64)
 if [ "$OUT_JSON" = "1" ]; then
   _ea=$(json_escape "$APP")
   printf '{"app":"%s","abi_scalars":%s,"args":[%s],"result":%s,"rc":0}\n' "$_ea" "$RES_SCALARS" "$JSON_ARGS" "$RES_VAL"

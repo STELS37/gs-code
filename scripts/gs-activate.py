@@ -484,6 +484,43 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
         if p_sym_deny.returncode == 0:
             return {"status": "FAIL", "reason": "landlock_symlink_escape_allowed", "rc": 0}
 
+    # 5. Negative seccomp-BPF EF_NET/EF_PROC/EF_TIME SIGSYS=31 check (in tempdir, zero repo files)
+    seccomp_ok = None
+    gcc_bin = subprocess.run(["which", "gcc"], capture_output=True, text=True, check=False)
+    if gcc_bin.returncode == 0 and gcc_bin.stdout.strip():
+        sc_src = (
+            "#include <signal.h>\n#include <stddef.h>\n#include <stdio.h>\n#include <time.h>\n"
+            "#include <unistd.h>\n#include <sys/prctl.h>\n#include <sys/socket.h>\n"
+            "#include <sys/syscall.h>\n#include <sys/wait.h>\n#include <linux/filter.h>\n"
+            "#include <linux/seccomp.h>\n"
+            "static int blk(int nr){pid_t p=fork();if(p<0)return -1;if(p==0){"
+            "prctl(PR_SET_NO_NEW_PRIVS,1,0,0,0);"
+            "struct sock_filter f[]={BPF_STMT(BPF_LD|BPF_W|BPF_ABS,offsetof(struct seccomp_data,nr)),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,(unsigned)nr,0,1),"
+            "BPF_STMT(BPF_RET|BPF_K,SECCOMP_RET_KILL_PROCESS),"
+            "BPF_STMT(BPF_RET|BPF_K,SECCOMP_RET_ALLOW)};"
+            "struct sock_fprog pr={4,f};syscall(SYS_seccomp,SECCOMP_SET_MODE_FILTER,0,&pr);"
+            "if(nr==SYS_socket)syscall(SYS_socket,AF_INET,SOCK_STREAM,0);"
+            "else if(nr==SYS_connect)syscall(SYS_connect,-1,NULL,0);"
+            "else if(nr==SYS_fork)syscall(SYS_fork);"
+            "else if(nr==SYS_clock_settime){struct timespec ts={0,0};syscall(SYS_clock_settime,CLOCK_REALTIME,&ts);}"
+            "_exit(0);}int st=0;waitpid(p,&st,0);return WIFSIGNALED(st)?WTERMSIG(st):0;}\n"
+            "int main(void){int a=blk(SYS_socket),b=blk(SYS_connect),c=blk(SYS_fork),d=blk(SYS_clock_settime);"
+            "printf(\"SIG=%d,%d,%d,%d\\n\",a,b,c,d);"
+            "return (a==SIGSYS&&b==SIGSYS&&c==SIGSYS&&d==SIGSYS)?0:1;}\n"
+        )
+        with tempfile.TemporaryDirectory(prefix="gs_sc_chk_") as td:
+            cpath = Path(td) / "sc.c"
+            bpath = Path(td) / "sc"
+            cpath.write_text(sc_src, encoding="utf-8")
+            cc = subprocess.run(["gcc", "-O2", str(cpath), "-o", str(bpath)], capture_output=True, text=True, check=False)
+            if cc.returncode != 0:
+                return {"status": "FAIL", "reason": "seccomp_probe_compile_failed"}
+            rr = subprocess.run([str(bpath)], capture_output=True, text=True, check=False)
+            seccomp_ok = (rr.returncode == 0)
+            if not seccomp_ok:
+                return {"status": "FAIL", "reason": "seccomp_sigsys_failed", "out": rr.stdout.strip()}
+
     return {
         "status": "PASS",
         "probe": p_probe.stdout.strip(),
@@ -492,6 +529,7 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
         "unpinned_stages_denied": True,
         "symlink_escape_denied": True,
         "unauthorized_exec_denied": True,
+        "seccomp_4domain_sigsys": seccomp_ok,
         "deny_write_errno": 13,
     }
 
