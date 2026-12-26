@@ -243,3 +243,6 @@ std/probe_proc	std/probe_proc.gs	os	1	std/proc	Pure-GS zero-libc integration pro
 std/io	std/io.gs	io	1	std/hdr_status,std/io_contract	Pure-GS zero-libc epoll event loop & non-blocking buffer foundation (reuses std/io_contract)	tier1
 std/net	std/net.gs	net	1	std/hdr_status,std/net_contract	Pure-GS zero-libc TCP/UDP/Unix socket helpers & typed error results (reuses std/net_contract)	tier1
 std/verify_io_net_gate	std/verify_io_net_gate.gs	core	1	std/io,std/net	Pure-GS zero-libc gate for std/io & std/net (64 checks, reuses io_contract & net_contract selftests)	tier2
+std/http_service	std/http_service.gs	net	1	std/hdr_status,std/http_contract	Pure-GS zero-libc HTTP/1.1 keep-alive framing & bounded service state machine (reuses std/http_contract)	tier1
+std/kv_wal	std/kv_wal.gs	data	1	std/hdr_status,std/kv_contract	Pure-GS zero-libc mmap-friendly WAL record format & crash-safe replay state machine (reuses std/kv_contract)	tier1
+std/verify_http_kv_gate	std/verify_http_kv_gate.gs	core	1	std/http_service,std/kv_wal	Pure-GS zero-libc gate for std/http_service & std/kv_wal (56 checks, reuses http_contract & kv_contract selftests)	tier2
