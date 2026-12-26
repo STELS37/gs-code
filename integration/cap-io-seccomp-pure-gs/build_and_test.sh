@@ -42,9 +42,8 @@ else
   fail "deterministic_rebuild_2_of_2 ($H1 != $H2)"
 fi
 
-cp "$WORK/proto1.elf" "$SCRIPT_DIR/gs_cap_bpf_run_proto.elf"
-chmod +x "$SCRIPT_DIR/gs_cap_bpf_run_proto.elf"
-PROTO="$SCRIPT_DIR/gs_cap_bpf_run_proto.elf"
+PROTO="$WORK/proto1.elf"
+chmod +x "$PROTO"
 PROTO_BYTES="$(wc -c < "$PROTO" | tr -d ' ')"
 
 # 2. Verify zero-libc ELF64 invariants & high-base LOAD segment
@@ -218,17 +217,28 @@ EOF
 printf 'SHORT' > "$WORK/short.bin"
 printf 'NOTANELF012345678901234567890123456789012345678901234567890123456789' > "$WORK/badmagic.bin"
 
-# 5. Build C reference runner in /tmp for exact parity testing (no repo clutter)
-"$REPO_ROOT/scripts/pure-gs/gs_cap_bpf_gen.elf" \
-  "$REPO_ROOT/examples/cap-io-service/manifest.json" \
-  "$WORK/gs_cap_bpf_gen.h" \
-  --profile pure-kv --allow-stack-seccomp
-gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone \
-  -Wl,-Ttext-segment=0x1000000 \
-  -I"$WORK" \
-  "$REPO_ROOT/examples/cap-io-service/gs_cap_bpf_run.c" \
-  -o "$WORK/ref_c_runner.elf"
-REF="$WORK/ref_c_runner.elf"
+# 5. Optional legacy C reference runner (retired in 8a0015d2; lazy-compile gs_cap_bpf_gen.gs into $WORK)
+REF=""
+if [ -f "$REPO_ROOT/examples/cap-io-service/gs_cap_bpf_run.c" ]; then
+  GEN_BIN="$WORK/gs_cap_bpf_gen.elf"
+  if [ -x "$REPO_ROOT/scripts/pure-gs/gs_cap_bpf_gen.elf" ]; then
+    GEN_BIN="$REPO_ROOT/scripts/pure-gs/gs_cap_bpf_gen.elf"
+  elif [ -f "$REPO_ROOT/scripts/pure-gs/gs_cap_bpf_gen.gs" ]; then
+    sh "$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$REPO_ROOT/scripts/pure-gs/gs_cap_bpf_gen.gs" "$GEN_BIN" --dep std/arena.gs --cli --no-isolate --scalar-result >/dev/null
+  fi
+  if [ -x "$GEN_BIN" ]; then
+    "$GEN_BIN" \
+      "$REPO_ROOT/examples/cap-io-service/manifest.json" \
+      "$WORK/gs_cap_bpf_gen.h" \
+      --profile pure-kv --allow-stack-seccomp
+    gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone \
+      -Wl,-Ttext-segment=0x1000000 \
+      -I"$WORK" \
+      "$REPO_ROOT/examples/cap-io-service/gs_cap_bpf_run.c" \
+      -o "$WORK/ref_c_runner.elf"
+    REF="$WORK/ref_c_runner.elf"
+  fi
+fi
 
 run_case() {
   label="$1"
@@ -239,8 +249,6 @@ run_case() {
   set +e
   p_out="$("$PROTO" "$@" 2>"$WORK/p.err")"
   p_rc=$?
-  r_out="$("$REF" "$@" 2>"$WORK/r.err")"
-  r_rc=$?
   set -e
 
   if [ "$p_rc" -eq "$exp_rc" ] && [ "$p_out" = "$exp_out" ]; then
@@ -249,10 +257,16 @@ run_case() {
     fail "proto_${label} (got rc=$p_rc out='$p_out', exp rc=$exp_rc out='$exp_out')"
   fi
 
-  if [ "$p_rc" -eq "$r_rc" ] && [ "$p_out" = "$r_out" ] && cmp -s "$WORK/p.err" "$WORK/r.err"; then
-    ok "parity_${label} (rc=$p_rc)"
-  else
-    fail "parity_${label} (proto rc=$p_rc ref rc=$r_rc)"
+  if [ -n "$REF" ]; then
+    set +e
+    r_out="$("$REF" "$@" 2>"$WORK/r.err")"
+    r_rc=$?
+    set -e
+    if [ "$p_rc" -eq "$r_rc" ] && [ "$p_out" = "$r_out" ] && cmp -s "$WORK/p.err" "$WORK/r.err"; then
+      ok "parity_${label} (rc=$p_rc)"
+    else
+      fail "parity_${label} (proto rc=$p_rc ref rc=$r_rc)"
+    fi
   fi
 }
 
