@@ -1316,6 +1316,91 @@
         "scripts/test-frame-abi-signed-i64-proto.py"
       ],
       "status": "active"
+    },
+    {
+      "id": "phase24_http_kv_gate",
+      "source": "std/phase24_http_kv_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "std/phase24_http_kv_gate.gs",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "wal_crash_recovery_regression",
+        "wal_seq_gap_or_version_tamper_bypass",
+        "http_cl_te_or_keepalive_reset_failure",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
+        "python3",
+        "-c",
+        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_p24_'); elf=os.path.join(td.name,'p24.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','std/phase24_http_kv_gate.gs',elf,'--regions','1','--scalars','0','--geo','8192,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=8192; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=228 and s[3]==0 and s[4]==1 and s[5]==1 and s[6]==1 and s[7]==1345467463, s; print(f'PHASE24_HTTP_KV_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-pkg-cli-contracts",
+      "source": "scripts/test-pkg-cli-contracts.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-pkg-cli-contracts.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test_pkg_cli_contracts_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-pkg-cli-contracts.py"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-slteshka-sec-guard",
+      "source": "scripts/test-slteshka-sec-guard.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-slteshka-sec-guard.py"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "test_slteshka_sec_guard_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-slteshka-sec-guard.py"
+      ],
+      "status": "active"
     }
   ]
 }

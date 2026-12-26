@@ -994,6 +994,26 @@
       "expected_result": "exit 0",
       "real_failure_mode": "non-zero exit or assertion failure in scripts/test-frame-abi-signed-i64-proto.py",
       "mandatory": true
+    },
+    {
+      "id": "phase24_http_kv_gate",
+      "source": "std/phase24_http_kv_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "std/phase24_http_kv_gate.gs",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "-c",
+        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_p24_'); elf=os.path.join(td.name,'p24.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','std/phase24_http_kv_gate.gs',elf,'--regions','1','--scalars','0','--geo','8192,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=8192; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=228 and s[3]==0 and s[4]==1 and s[5]==1 and s[6]==1 and s[7]==1345467463, s; print(f'PHASE24_HTTP_KV_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
+      ],
+      "expected_result": "PHASE24_HTTP_KV_GATE=PASS",
+      "real_failure_mode": "WAL snapshot/replay crash-recovery regression, monotonic seq gap or version-tamper bypass, HTTP close/keep-alive reset or CL/TE 400 failure, or dynamic libc leak",
+      "mandatory": true
     }
   ]
 }
