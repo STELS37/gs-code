@@ -1994,16 +1994,22 @@
     },
     {
       "id": "test-multiarch-target-emit-caps",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_multiarch_router_gates.gs",
+      "tool": "bash",
       "inputs": [
-        "scripts/gs-target-emit.py"
+        "tools/gs-canon/verify_multiarch_router_gates.gs",
+        "ci/platform-capabilities.json",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
       ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and KIT_PASS p=7 f=0 (pure-GS zero-libc multiarch caps & node/qemu-aarch64 gate under env -i PATH=)"
       },
       "real_failures": [
         "test-multiarch-target-emit-caps_regression"
@@ -2013,11 +2019,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--multi-target-router",
-        "--emit-caps",
-        "--selftest-multiarch-exec-slice"
+        "bash",
+        "-c",
+        "set -euo pipefail; V=$(mktemp /tmp/verify_multiarch_router_gates.XXXXXX.elf); trap 'rm -f \"$V\"' EXIT; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_multiarch_router_gates.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$V\""
       ],
       "status": "active"
     },
