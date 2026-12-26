@@ -591,13 +591,13 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
     rd64(b1, 3504) >= rd64(b1, 3496)) ? 0 : -1);
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
-fn occ_commit_core(b:int, emit_json:int, do_sync:int) -> int =
+fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
   let prop_len = read_file_into(b, 14480, 262144, 1048576) in
   prop_len <= 0 ?
     (emit_json != 0 ? (let e = emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) : 1) :
-  (verify_gs_source(b, 262144, prop_len) != 0 ?
+  ((prechecked == 0 && verify_gs_source(b, 262144, prop_len) != 0) ?
     (emit_json != 0 ? (let e = emit_err(b, 21240, 14480, 21260) in (e >= 0 ? 4 : 4)) : 4) :
-  (ensure_dag_dirs(b, 8192) != 0 ?
+  ((prechecked == 0 && ensure_dag_dirs(b, 8192) != 0) ?
     (emit_json != 0 ? (let e = emit_err(b, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
   (let b_txd = build_path4(b, 12160, 8192, 20784, 0, 0) in
    mkdir_ok(b_txd, 12160) != 0 ?
@@ -683,8 +683,8 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int) -> int =
          let p5 = buf_app_u8(b_txp, 15376, p4s, 10, 510) in
          let rw_rc = write_file_atomic_fast(b_txp, 11136, 10112, 15376, p5, do_sync) in
          let ul = sys_unlink(b_txp + 9600) in
-         let b_ri = rw_rc == 0 ? build_path4(b_txp, 12160, 8192, 16693, 19584, 0) : b_txp in
-         let ul_ri = rw_rc == 0 ? sys_unlink(b_ri + 12160) : 0 in
+         let b_ri = (prechecked == 0 && rw_rc == 0) ? build_path4(b_txp, 12160, 8192, 16693, 19584, 0) : b_txp in
+         let ul_ri = (prechecked == 0 && rw_rc == 0) ? sys_unlink(b_ri + 12160) : 0 in
          rw_rc != 0 ? 1 :
          (emit_json != 0 ?
            (let bo = out_reset(b_txp) in
@@ -735,7 +735,7 @@ fn cmd_occ_commit(b:int) -> int =
    seq_at(b4, 12672, 20776, 16) == 0 ?
      (let e = emit_err(b4, 16788, 12672, 16854) in (e >= 0 ? 2 : 2)) :
    (let b5 = copy_argv(b4, 6, 15104) in
-    occ_commit_core(b5, 1, 1)));
+    occ_commit_core(b5, 1, 1, 0)));
 
 // Pass 1: fail-closed validation of source parse/effect invariants + OCC base for ALL entries
 effect(mmap, openat, fstat, read, close)
@@ -767,7 +767,7 @@ fn batch_commit_step(b:int, i:int) -> int =
   (let b1 = copy_argv(b, idx, 8500000) in
    let b2 = copy_argv(b1, idx + 1, 14480) in
    let b3 = copy_argv(b2, idx + 2, 15104) in
-   let rc = occ_commit_core(b3, 0, 0) in
+   let rc = occ_commit_core(b3, 0, 0, 1) in
    let z = rc == 0 ? wr64(b3, 3416, rd64(b3, 3416) + 1) : wr64(b3, 3424, rd64(b3, 3424) + 1) in
    b3 + (z & 0));
 
@@ -786,10 +786,14 @@ fn cmd_batch_commit(b:int) -> int =
       let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, n) in
       let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
       val_err) :
-     (let b2 = n > 0 ? iterate(batch_commit_step, n, bv) : bv in
+     (ensure_dag_dirs(bv, 8192) != 0 ?
+        (let e = emit_err(bv, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) :
+      (let b2 = n > 0 ? iterate(batch_commit_step, n, bv) : bv in
       let ok_c = rd64(b2, 3416) in
       let fail_c = rd64(b2, 3424) in
-      let b_txd = ok_c > 0 ? build_path4(b2, 12160, 8192, 20784, 0, 0) : b2 in
+      let b_ri = ok_c > 0 ? build_path4(b2, 12160, 8192, 16693, 19584, 0) : b2 in
+      let ul_ri = ok_c > 0 ? sys_unlink(b_ri + 12160) : 0 in
+      let b_txd = ok_c > 0 ? build_path4(b_ri, 12160, 8192, 20784, 0, 0) : b_ri in
       let b_txp = ok_c > 0 ? build_path4(b_txd, 11648, 8192, 20784, 20792, 0) : b_txd in
       let fd_tx = ok_c > 0 ? openat_ro_nf(b_txp, 11648) : -1 in
       let fs_tx = fd_tx >= 0 ? sys_fsync(fd_tx) : 0 in
@@ -799,7 +803,7 @@ fn cmd_batch_commit(b:int) -> int =
       let bo1 = out_cstr(bo, 21148) in let bo2 = out_i64(bo1, ok_c) in
       let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, fail_c) in
       let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
-      fail_c == 0 ? 0 : 3));
+      fail_c == 0 ? 0 : 3)));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn cmd_gc(b:int) -> int =

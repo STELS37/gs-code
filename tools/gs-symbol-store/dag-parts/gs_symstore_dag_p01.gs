@@ -25,7 +25,14 @@ fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
   acc | (buf_byte(b, off + i) << (i << 3));
 
 fn rd64(b:int, off:int) -> int =
-  iterate(rd64_step, 8, 0, b, off);
+  buf_byte(b, off) |
+  (buf_byte(b, off + 1) << 8) |
+  (buf_byte(b, off + 2) << 16) |
+  (buf_byte(b, off + 3) << 24) |
+  (buf_byte(b, off + 4) << 32) |
+  (buf_byte(b, off + 5) << 40) |
+  (buf_byte(b, off + 6) << 48) |
+  (buf_byte(b, off + 7) << 56);
 
 fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
   acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
@@ -945,8 +952,11 @@ fn sig_scan_step(b:int, _k:int) -> int =
 effect(mmap)
 fn compute_sig_sha(b:int, body_off:int, body_len:int, sig_out:int) -> int =
   let z0 = wr64(b, 2112, 0) + wr64(b, 2120, 0) + wr64(b, 2128, body_off) + wr64(b, 2136, body_len) + wr64(b, 2144, sig_out) in
-  let b1 = iterate(sig_scan_step, 4096, b) + (z0 & 0) in
-  rd64(b1, 2120) != 0 ? b1 : sha256_hex_at(b1, body_off, body_len, sig_out);
+  let b1 = iterate(sig_scan_step, 8, b) + (z0 & 0) in
+  (rd64(b1, 2120) != 0 || rd64(b1, 2112) >= body_len) ?
+    (rd64(b1, 2120) != 0 ? b1 : sha256_hex_at(b1, body_off, body_len, sig_out)) :
+    (let b2 = iterate(sig_scan_step, 4088, b1) in
+     rd64(b2, 2120) != 0 ? b2 : sha256_hex_at(b2, body_off, body_len, sig_out));
 
 // make_shard2(b, dst, sha_off) -> writes sha[0..1], 0
 effect(mmap)

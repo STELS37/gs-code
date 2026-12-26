@@ -11,29 +11,50 @@ fn sget_step(acc:int, i:int, st:int, idx:int) -> int =
   acc | (buf_byte(st, idx * 8 + i) << (i << 3));
 
 fn sget(st:int, idx:int) -> int =
-  iterate(sget_step, 8, 0, st, idx);
-
-fn sset_step(acc:int, i:int, st:int, idx:int, v:int) -> int =
-  acc + buf_set_byte(st, idx * 8 + i, (v >> (i << 3)) & 255);
+  let o = idx << 3 in
+  buf_byte(st, o) |
+  (buf_byte(st, o + 1) << 8) |
+  (buf_byte(st, o + 2) << 16) |
+  (buf_byte(st, o + 3) << 24) |
+  (buf_byte(st, o + 4) << 32) |
+  (buf_byte(st, o + 5) << 40) |
+  (buf_byte(st, o + 6) << 48) |
+  (buf_byte(st, o + 7) << 56);
 
 effect(mmap)
 fn sset(st:int, idx:int, v:int) -> int =
-  let z = iterate(sset_step, 8, 0, st, idx, v) in
+  let o = idx << 3 in
+  let z = buf_set_byte(st, o, v & 255) +
+          buf_set_byte(st, o + 1, (v >> 8) & 255) +
+          buf_set_byte(st, o + 2, (v >> 16) & 255) +
+          buf_set_byte(st, o + 3, (v >> 24) & 255) +
+          buf_set_byte(st, o + 4, (v >> 32) & 255) +
+          buf_set_byte(st, o + 5, (v >> 40) & 255) +
+          buf_set_byte(st, o + 6, (v >> 48) & 255) +
+          buf_set_byte(st, o + 7, (v >> 56) & 255) in
   st + (z & 0);
 
 // 64-bit little-endian read/write at arbitrary byte offset (for hash table)
-fn bget64_step(acc:int, i:int, st:int, off:int) -> int =
-  acc | (buf_byte(st, off + i) << (i << 3));
-
 fn bget64(st:int, off:int) -> int =
-  iterate(bget64_step, 8, 0, st, off);
-
-fn bset64_step(acc:int, i:int, st:int, off:int, v:int) -> int =
-  acc + buf_set_byte(st, off + i, (v >> (i << 3)) & 255);
+  buf_byte(st, off) |
+  (buf_byte(st, off + 1) << 8) |
+  (buf_byte(st, off + 2) << 16) |
+  (buf_byte(st, off + 3) << 24) |
+  (buf_byte(st, off + 4) << 32) |
+  (buf_byte(st, off + 5) << 40) |
+  (buf_byte(st, off + 6) << 48) |
+  (buf_byte(st, off + 7) << 56);
 
 effect(mmap)
 fn bset64(st:int, off:int, v:int) -> int =
-  let z = iterate(bset64_step, 8, 0, st, off, v) in
+  let z = buf_set_byte(st, off, v & 255) +
+          buf_set_byte(st, off + 1, (v >> 8) & 255) +
+          buf_set_byte(st, off + 2, (v >> 16) & 255) +
+          buf_set_byte(st, off + 3, (v >> 24) & 255) +
+          buf_set_byte(st, off + 4, (v >> 32) & 255) +
+          buf_set_byte(st, off + 5, (v >> 40) & 255) +
+          buf_set_byte(st, off + 6, (v >> 48) & 255) +
+          buf_set_byte(st, off + 7, (v >> 56) & 255) in
   st + (z & 0);
 
 fn at_fdcwd() -> int = 0 - 100;
