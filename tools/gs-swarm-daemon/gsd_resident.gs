@@ -2214,20 +2214,37 @@ effect(mmap) fn gsd_sr_deps_blocked(mem:int, rl:int, ds:int, dl:int) -> int =
     iterate(gsd_sr_deps_check_step, dl + 1, 0 + (u0 & 0), mem) & 1
   );
 
-/// Detect 8-column roadmap format (any non-comment line with >= 7 tabs).
-effect(mmap) fn gsd_sr_detect_8col_step(state:int, i:int, mem:int) -> int =
-  let found = state & 1 in let pos = state >> 1 in let rl = gsd_get_u64(mem, 936) in
-  (found == 1 || pos >= rl) ? state : (
+/// Emit 3-part fail-closed error when atlas-roadmap.tsv has invalid column count.
+effect(mmap) fn gsd_format_roadmap_err(tx:int) -> int =
+  let p = 0 in
+  let p = gsd_emit_pack8(tx, p, 8386098841993237061, 8) in
+  let p = gsd_emit_pack8(tx, p, 8097873882887713341, 8) in
+  let p = gsd_emit_pack8(tx, p, 7886488383174831455, 8) in
+  let p = gsd_emit_pack8(tx, p, 7078947678878458981, 8) in
+  let p = gsd_emit_pack8(tx, p, 7160561158206743649, 8) in
+  let p = gsd_emit_pack8(tx, p, 8676578446684353903, 8) in
+  let p = gsd_emit_pack8(tx, p, 7147266894430696765, 8) in
+  let p = gsd_emit_pack8(tx, p, 8314045634208296047, 8) in
+  let p = gsd_emit_pack8(tx, p, 8097873882887713375, 8) in
+  gsd_emit_pack8(tx, p, 44936950879, 5);
+
+/// Detect strict roadmap format: bit0=saw_10 (nt==9), bit1=bad_10 (nt!=9), bit2=bad_6 (nt!=5).
+effect(mmap) fn gsd_sr_detect_fmt_step(state:int, i:int, mem:int) -> int =
+  let bits = state & 7 in let pos = state >> 3 in let rl = gsd_get_u64(mem, 936) in
+  pos >= rl ? state : (
     let rb = mem + 131072 in let rem = rl - pos in
     let u0 = gsd_put_u64(mem, 896, pos) in
     let e0 = iterate(gsd_sr_eol_step, rem, 0 + (u0 & 0), mem) in
     let llen = e0 > 0 ? e0 : rem in
     let c0 = buf_byte(rb, pos) & 255 in
-    let is_8 = (llen > 1 && c0 != 35 && c0 != 10 && c0 != 13) ? (
+    let nbits = (llen > 1 && c0 != 35 && c0 != 10 && c0 != 13) ? (
       let nt = iterate(gsd_sr_tab_step, llen, 0, mem) in
-      nt >= 7 ? 1 : 0
-    ) : 0 in
-    ((pos + llen) << 1) | is_8
+      let b0 = nt == 9 ? 1 : 0 in
+      let b1 = nt != 9 ? 2 : 0 in
+      let b2 = nt != 5 ? 4 : 0 in
+      bits | b0 | b1 | b2
+    ) : bits in
+    ((pos + llen) << 3) | nbits
   );
 
 /// Copy one roadmap line [mem[976], mem[976]+llen) into tx, capped at 3840 B.
@@ -2251,12 +2268,13 @@ effect(mmap) fn gsd_sr_scan_step(done:int, i:int, mem:int) -> int =
         let st_s = gsd_get_u64(mem, 912) in
         let is_open = st_len > 0 ? gsd_sr_is_open_at(rb, st_s, st_len) : 0 in
         is_open == 0 ? (0 + (u_next & 0)) : (
-          let lock_len = gsd_sr_get_col(mem, pos, llen, 6) in
-          let lock_s = gsd_get_u64(mem, 912) in
-          let lock_ok = lock_len < 0 ? 1 : gsd_sr_is_empty_or_dash(rb, lock_s, lock_len) in
-          let dep_len = gsd_sr_get_col(mem, pos, llen, 7) in
+          let fmt = gsd_get_u64(mem, 1016) in
+          let dep_len = fmt == 10 ? gsd_sr_get_col(mem, pos, llen, 8) : (0 - 1) in
           let dep_s = gsd_get_u64(mem, 912) in
-          let dep_blk = (lock_ok == 1 && dep_len >= 0) ? gsd_sr_deps_blocked(mem, rl, dep_s, dep_len) : 0 in
+          let lock_len = fmt == 10 ? gsd_sr_get_col(mem, pos, llen, 9) : (0 - 1) in
+          let lock_s = gsd_get_u64(mem, 912) in
+          let lock_ok = fmt == 10 ? (lock_len >= 0 ? gsd_sr_is_empty_or_dash(rb, lock_s, lock_len) : 0) : 1 in
+          let dep_blk = fmt == 10 ? ((lock_ok == 1 && dep_len >= 0) ? gsd_sr_deps_blocked(mem, rl, dep_s, dep_len) : (dep_len < 0 ? 1 : 0)) : 0 in
           (lock_ok == 1 && dep_blk == 0) ? (
             let op = gsd_get_u64(mem, 1000) in
             let u_s = gsd_put_u64(mem, 976, pos) in
@@ -2270,27 +2288,33 @@ effect(mmap) fn gsd_sr_scan_step(done:int, i:int, mem:int) -> int =
     )
   );
 
-/// Handle read-only ATLAS_SWARM_READY over roadmap_buf with 8-col and 6-col fallback.
+/// Handle read-only ATLAS_SWARM_READY over roadmap_buf with native 10-col validation and strict 6-col fallback.
 effect(mmap) fn gsd_atlas_swarm_ready(mem:int) -> int =
   let tx = mem + 4096 in let rl = gsd_get_u64(mem, 568) in
   rl <= 0 ? gsd_format_atlas_empty_err(tx) : (
     let u0 = gsd_put_u64(mem, 936, rl) + gsd_put_u64(mem, 992, 0) + gsd_put_u64(mem, 1008, 0) in
-    let is_8 = iterate(gsd_sr_detect_8col_step, 256, 0 + (u0 & 0), mem) & 1 in
-    let p = 0 in
-  let p = gsd_emit_pack8(tx, p, 4995159722404435795, 8) in
-  let p = gsd_emit_pack8(tx, p, 4428284619008853057, 8) in
-    let p = is_8 == 1 ? gsd_emit_pack8(tx, p, 1819239224, 4) : gsd_emit_pack8(tx, p, 1819239222, 4) in
-    let p = gsd_emit_b(tx, p, 10) in
-    let u1 = gsd_put_u64(mem, 1000, p) in
-    let _sc = iterate(gsd_sr_scan_step, 256, 0 + (u1 & 0), mem) in
-    let p = gsd_get_u64(mem, 1000) + (_sc & 0) in
-    let cnt = gsd_get_u64(mem, 1008) in
-  let p = gsd_emit_pack8(tx, p, 5711513589437777234, 8) in
-  let p = gsd_emit_pack8(tx, p, 1028935253, 4) in
-    let p = gsd_emit_u64_dec(mem, tx, p, cnt) in
-  let p = gsd_emit_pack8(tx, p, 263407355424, 5) in
-    let p = is_8 == 1 ? gsd_emit_pack8(tx, p, 1819239224, 4) : gsd_emit_pack8(tx, p, 1819239222, 4) in
-    gsd_emit_b(tx, p, 10)
+    let fbits = iterate(gsd_sr_detect_fmt_step, 256, 0 + (u0 & 0), mem) & 7 in
+    let bad_10 = (fbits >> 1) & 1 in
+    let bad_6 = (fbits >> 2) & 1 in
+    let fmt = bad_10 == 0 ? 10 : (bad_6 == 0 ? 6 : 0) in
+    fmt == 0 ? gsd_format_roadmap_err(tx) : (
+      let uf = gsd_put_u64(mem, 1016, fmt) in
+      let p = 0 + (uf & 0) in
+      let p = gsd_emit_pack8(tx, p, 4995159722404435795, 8) in
+      let p = gsd_emit_pack8(tx, p, 4428284619008853057, 8) in
+      let p = fmt == 10 ? gsd_emit_pack8(tx, p, 465725239345, 5) : gsd_emit_pack8(tx, p, 1819239222, 4) in
+      let p = gsd_emit_b(tx, p, 10) in
+      let u1 = gsd_put_u64(mem, 1000, p) in
+      let _sc = iterate(gsd_sr_scan_step, 256, 0 + (u1 & 0), mem) in
+      let p = gsd_get_u64(mem, 1000) + (_sc & 0) in
+      let cnt = gsd_get_u64(mem, 1008) in
+      let p = gsd_emit_pack8(tx, p, 5711513589437777234, 8) in
+      let p = gsd_emit_pack8(tx, p, 1028935253, 4) in
+      let p = gsd_emit_u64_dec(mem, tx, p, cnt) in
+      let p = gsd_emit_pack8(tx, p, 263407355424, 5) in
+      let p = fmt == 10 ? gsd_emit_pack8(tx, p, 465725239345, 5) : gsd_emit_pack8(tx, p, 1819239222, 4) in
+      gsd_emit_b(tx, p, 10)
+    )
   );
 
 effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_one(mem:int, cfd:int) -> int =
@@ -2868,7 +2892,7 @@ effect(mmap) fn gsd_st_brief(mem:int) -> int =
   (ok_exact1 == 1 && ok_exact0 == 1 && ok_boot_x == 1 && ok_boot0 == 1 && ok_boot1 == 1 && ok_empty == 1 && ok_long == 1 && ok_val == 1 ? 1 : 0) + (ur & 0);
 
 
-/// Selftest guard for strict ATLAS_* delimiters, 3-part errors, and ATLAS_SWARM_READY (6-col & 8-col).
+/// Selftest guard for strict ATLAS_* delimiters, 3-part errors, and ATLAS_SWARM_READY (10-col, strict 6-col, fail-closed malformed).
 effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
   let rx = mem + 2048 in let rb = mem + 131072 in let tx = mem + 4096 in
   let sav_rl = gsd_get_u64(mem, 568) in
@@ -2904,29 +2928,39 @@ effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
   let u6 = gsd_put_u64(mem, 568, p6) in
   let l6 = gsd_atlas_swarm_ready(mem + (u6 & 0)) in
   let ok_6col = (l6 > 20 && gsd_st_has4(mem, l6, 84, 50, 9, 79) == 1 && gsd_st_has4(mem, l6, 84, 49, 9, 68) == 0 && gsd_st_has4(mem, l6, 54, 99, 111, 108) == 1) ? 1 : 0 in
-  let p8 = 0 in
-  let p8 = gsd_emit_pack8(rb, p8, 8073060009677949249, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 3245244893866059529, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 6867506785898081545, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 6004218947901018704, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 7856938608656740361, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 5695156914771012873, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 677520645739660624, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 662424286667802996, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 5640002408739506733, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 7856938608656740361, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 5695159114146589961, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 677520645739660624, 8) in
-  let p8 = gsd_emit_pack8(rb, p8, 738881902901791092, 8) in
-  let u8 = gsd_put_u64(mem, 568, p8) in
-  let l8 = gsd_atlas_swarm_ready(mem + (u8 & 0)) in
-  let ok_8col = (l8 > 20 &&
-                 gsd_st_has4(mem, l8, 69, 9, 79, 80) == 1 &&
-                 gsd_st_has4(mem, l8, 67, 9, 79, 80) == 0 &&
-                 gsd_st_has4(mem, l8, 68, 9, 79, 80) == 0 &&
-                 gsd_st_has4(mem, l8, 56, 99, 111, 108) == 1) ? 1 : 0 in
+  let p10 = 0 in
+  let p10 = gsd_emit_pack8(rb, p10, 5715719247352105281, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 680053797216932423, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 680898332577761639, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 667388358324717942, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 7424588645967155279, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 8505455855587128329, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 5695158015540931849, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 677520645739660624, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 681742783277238644, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 5786854238322493761, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 8361327473422061125, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 3245254789453933833, 8) in
+  let p10 = gsd_emit_pack8(rb, p10, 666889, 3) in
+  let u10 = gsd_put_u64(mem, 568, p10) in
+  let l10 = gsd_atlas_swarm_ready(mem + (u10 & 0)) in
+  let ok_10col = (l10 > 20 &&
+                  gsd_st_has4(mem, l10, 69, 9, 79, 80) == 1 &&
+                  gsd_st_has4(mem, l10, 67, 9, 79, 80) == 0 &&
+                  gsd_st_has4(mem, l10, 68, 9, 79, 80) == 0 &&
+                  gsd_st_has4(mem, l10, 49, 48, 99, 111) == 1) ? 1 : 0 in
+  let pb = 0 in
+  let pb = gsd_emit_pack8(rb, pb, 8073069866645391681, 8) in
+  let pb = gsd_emit_pack8(rb, pb, 3245244893866059529, 8) in
+  let pb = gsd_emit_pack8(rb, pb, 666889, 3) in
+  let ub = gsd_put_u64(mem, 568, pb) in
+  let lb = gsd_atlas_swarm_ready(mem + (ub & 0)) in
+  let ok_bad = (lb > 20 &&
+                gsd_st_has4(mem, lb, 119, 104, 97, 116) == 1 &&
+                gsd_st_has4(mem, lb, 119, 104, 121, 61) == 1 &&
+                gsd_st_has4(mem, lb, 102, 105, 120, 61) == 1) ? 1 : 0 in
   let ur = gsd_put_u64(mem, 568, sav_rl) in
-  (ok_rm1 == 1 && ok_rm0 == 1 && ok_v1 == 1 && ok_v0 == 1 && ok_sr1 == 1 && ok_sr0 == 1 && ok_err == 1 && ok_6col == 1 && ok_8col == 1 ? 1 : 0) + (ur & 0);
+  (ok_rm1 == 1 && ok_rm0 == 1 && ok_v1 == 1 && ok_v0 == 1 && ok_sr1 == 1 && ok_sr0 == 1 && ok_err == 1 && ok_6col == 1 && ok_10col == 1 && ok_bad == 1 ? 1 : 0) + (ur & 0);
 
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
   let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in
