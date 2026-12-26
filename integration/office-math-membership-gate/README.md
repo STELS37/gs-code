@@ -104,3 +104,13 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - `pins-list`: `GS_PINS_LIST=OK total=2 live=2 missing=0`.
   - `receipts-verify-all --json "$CA" "$CB"` (`4 ms`): `status=PASS`, `total=2`, `pass=2`, `fail=0`.
   - `receipts-verify-all --json "$CAS"`: `status=PASS`, `total=2`, `pass=2`, `fail=0`.
+
+### MP-6t Triple-Domain Evolution Rehearsal (Office 2048 + Game Save/Replay + Server Tx on Single CAS Store)
+- **Verified at**: `25e157e4b0b47c448b10a6402dfc513490eb8187` (`ELF_COUNT_TRACKED=7`, `WASM_COUNT=0`, `CI_LINES=33`, `PRECOMMIT_LINES=34`; live prod `/opt/office-internal-managers/current` and `office-mail-runtime/current` strictly untouched).
+- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `mp2j=0`, `mp2k=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`; `mp2l` not yet merged at `25e157e4`).
+- **Consumer A (Office 2048, `24 ms`)**: `rev7 -> rev8 -> idempotent replay -> rollback -> verify-receipts` (`GS_ACTIVATE=IDEMPOTENT`, `GS_VERIFY_RECEIPTS=PASS lines=3 head=f354763c...7a26`).
+- **Consumer B (Game save/replay, `23 ms`)**: `save_v1 -> save_v2 -> tamper copy rc=1 (chain break at line 3) -> rollback -> verify-receipts` (`GS_VERIFY_RECEIPTS=PASS lines=3 head=7813629e...0134`).
+- **Consumer C (Server idempotent tx log, `24 ms`)**: `tx_v1 -> tx_v2 -> idempotent replay -> rollback -> verify-receipts` (`GS_ACTIVATE=IDEMPOTENT`, `GS_VERIFY_RECEIPTS=PASS lines=3 head=31e5acc6...72bf`).
+- **Shared CAS (zero cross-talk)**:
+  - `pins-list`: `GS_PINS_LIST=OK total=3 live=3 missing=0`.
+  - `receipts-verify-all --json "$CAS"` (`3 ms`): `status=PASS`, `total=3`, `pass=3`, `fail=0`.
