@@ -607,6 +607,20 @@ def main() -> None:
         ("json-utf8-trunc-3byte-err", "json", b'{"s":"\xe2\x82"}', 106),
         ("json-utf8-trunc-4byte-err", "json", b'{"s":"\xf0\x9f\x98"}', 106),
         ("json-utf8-max-10ffff-ok", "json", b'{"s":"\xf4\x8f\xbf\xbf"}', None),
+        ("json-utf8-overlong-3b-e0-80-err", "json", b'{"s":"\xe0\x80\x80"}', 106),
+        ("json-utf8-overlong-3b-e0-9f-err", "json", b'{"s":"\xe0\x9f\xbf"}', 106),
+        ("json-utf8-valid-3b-e0-a0-ok", "json", b'{"s":"\xe0\xa0\x80"}', None),
+        ("json-utf8-surr-ed-a0-err", "json", b'{"s":"\xed\xa0\x80"}', 106),
+        ("json-utf8-surr-ed-bf-err", "json", b'{"s":"\xed\xbf\xbf"}', 106),
+        ("json-utf8-valid-3b-ed-9f-ok", "json", b'{"s":"\xed\x9f\xbf"}', None),
+        ("json-utf8-overlong-4b-f0-80-err", "json", b'{"s":"\xf0\x80\x80\x80"}', 106),
+        ("json-utf8-overlong-4b-f0-8f-err", "json", b'{"s":"\xf0\x8f\xbf\xbf"}', 106),
+        ("json-utf8-valid-4b-f0-90-ok", "json", b'{"s":"\xf0\x90\x80\x80"}', None),
+        ("json-utf8-above-max-f4-90-err", "json", b'{"s":"\xf4\x90\x80\x80"}', 106),
+        ("json-utf8-above-max-f4-bf-err", "json", b'{"s":"\xf4\xbf\xbf\xbf"}', 106),
+        ("json-utf8-valid-key-10ffff-ok", "json", b'{"\xf4\x8f\xbf\xbf":1}', None),
+        ("json-utf8-overlong-3b-in-key-err", "json", b'{"\xe0\x80\xaf":1}', 106),
+        ("json-utf8-surr-in-key-err", "json", b'{"\xed\xa0\x80":1}', 106),
         ("env-digit-start-key-err", "env", b"1BAD=val\n", 105),
         ("env-missing-eq-err", "env", b"JUST_A_KEY\n", 105),
         ("env-ctrl-byte-err", "env", b"K=v\x04\n", 106),
@@ -660,7 +674,7 @@ def main() -> None:
         ("ini-unclosed-dquote-err", "ini", b'[s]\nk="abc\n', 106),
         ("env-empty-key-err", "env", b"=val\n", 105),
     ]
-    assert len(vectors) >= 388, f"expected >=388 vectors, got {len(vectors)}"
+    assert len(vectors) >= 400, f"expected >=400 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"

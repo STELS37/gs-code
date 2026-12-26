@@ -296,8 +296,11 @@ fn json_step(acc:int, i:int, st:int) -> int =
   (q == 34) ? (
     let utf8_rem = gs_get(st, 35) in
     (utf8_rem > 0) ? (
-      (c >= 128 && c <= 191) ? (let u = gs_set(st, 35, utf8_rem - 1) in acc + (u & 0)) :
-      (let u = set_err(st, 106) in acc + (u & 0))
+      (c < 128 || c > 191) ? (let u = set_err(st, 106) in acc + (u & 0)) :
+      let b1 = gs_get(st, 36) in
+      ((b1 == 224 && c < 160) || (b1 == 237 && c > 159) ||
+       (b1 == 240 && c < 144) || (b1 == 244 && c > 143)) ? (let u = set_err(st, 106) in acc + (u & 0)) :
+      (let u = gs_set(gs_set(st, 36, 0), 35, utf8_rem - 1) in acc + (u & 0))
     ) :
     let urem = gs_get(st, 29) in
     (urem > 0) ? (
@@ -343,9 +346,9 @@ fn json_step(acc:int, i:int, st:int) -> int =
     (c < 32) ? (let u = set_err(st, 106) in acc + (u & 0)) :
     (c >= 128) ? (
       (c <= 193) ? (let u = set_err(st, 106) in acc + (u & 0)) :
-      (c <= 223) ? (let u = gs_set(st, 35, 1) in acc + (u & 0)) :
-      (c <= 239) ? (let u = gs_set(st, 35, 2) in acc + (u & 0)) :
-      (c <= 244) ? (let u = gs_set(st, 35, 3) in acc + (u & 0)) :
+      (c <= 223) ? (let u = gs_set(gs_set(st, 36, 0), 35, 1) in acc + (u & 0)) :
+      (c <= 239) ? (let u = gs_set(gs_set(st, 36, c), 35, 2) in acc + (u & 0)) :
+      (c <= 244) ? (let u = gs_set(gs_set(st, 36, c), 35, 3) in acc + (u & 0)) :
       (let u = set_err(st, 106) in acc + (u & 0))
     ) :
     (c == 92) ? (let u = gs_set(st, 11, 1) in acc + (u & 0)) :
@@ -431,7 +434,7 @@ fn json_step(acc:int, i:int, st:int) -> int =
   ) : (let u = set_err(s0, 105) in acc + (u & 0));
 
 fn parse_json(st:int, nlen:int) -> int =
-  let si = gs_set(gs_set(gs_set(st, 31, 0), 34, 0), 35, 0) in
+  let si = gs_set(gs_set(gs_set(gs_set(st, 31, 0), 34, 0), 35, 0), 36, 0) in
   let z = iterate(json_step, nlen, 0, si) in
   let s0 = json_finish_prim(si + (z & 0)) in
   let err = gs_get(s0, 0) in
