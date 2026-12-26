@@ -1262,12 +1262,184 @@ fn pv_run_selftest(m:int) -> int =
   let _ign = (_f1+_f2+_f3+_f4+_f5+_tb1+_tb2+_tb3+_hb0+_hb1+_hb2+_tct+_tct2+_tsig+_ok_old+_se+_k0+_k1+_ks0+_ks1+_dp+_ds+_dh0+_dfs+_dh1+_n0+_w) & 0 in
   (passed == 25 ? 0 : 1) + _ign;
 
-effect(mmap, net_tcp, net_udp, fs_ro, write, proc, clock_gettime)
+// === Hardened Atomic GSCK 64B Persistent Replay Checkpoint (GSE5-compatible) ===
+// Layout (64 B): magic="GSCK"(4) | epoch(u32le) | seq_hi(u64le) | win64(u64le) | rsv(u64le==0) | mac(32B SHAKE256).
+// Security: O_NOFOLLOW (131072), exact mode 0600 (33152 via fstat), fsync(file), rename, fsync(parent_dir).
+// Reject codes: 51=bad path, 52=load/mode/symlink/magic/mac fail, 53=open tmp, 54=write/fsync/close, 55=rename, 56=dir fsync.
+
+effect(mmap)
+fn pv_gsck_cstr_step(len:int, i:int, dst:int, src:int) -> int =
+  (i != len) ? len :
+  let ch = buf_byte(src, i) & 255 in
+  (ch == 0) ? len :
+  let _0 = buf_set_byte(dst, i, ch) in
+  len + 1 + (_0 & 0);
+
+effect(mmap)
+fn pv_gsck_last_slash(last:int, i:int, buf:int) -> int =
+  ((buf_byte(buf, i) & 255) == 47) ? i : last;
+
+effect(mmap)
+fn pv_gsck_make_tmp(tbuf:int, path:int) -> int =
+  let n = iterate(pv_gsck_cstr_step, 480, 0, tbuf, path) in
+  (n <= 0 || n >= 480) ? 0 :
+  let _0 = (buf_set_byte(tbuf, n, 46) & 0) + (buf_set_byte(tbuf, n + 1, 116) & 0) +
+           (buf_set_byte(tbuf, n + 2, 109) & 0) + (buf_set_byte(tbuf, n + 3, 112) & 0) +
+           (buf_set_byte(tbuf, n + 4, 0) & 0) in
+  n + _0;
+
+effect(mmap)
+fn pv_gsck_make_parent(dbuf:int, tbuf:int, n:int) -> int =
+  let last = iterate(pv_gsck_last_slash, n, 0 - 1, tbuf) in
+  (last < 0) ? ((buf_set_byte(dbuf, 0, 46) & 0) + (buf_set_byte(dbuf, 1, 0) & 0)) :
+  (last == 0) ? ((buf_set_byte(dbuf, 0, 47) & 0) + (buf_set_byte(dbuf, 1, 0) & 0)) :
+  let _c = iterate(pv_copy_step, last, dbuf, tbuf) in
+  ((_c & 0) + (buf_set_byte(dbuf, last, 0) & 0));
+
+effect(mmap)
+fn pv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int) -> int =
+  let _k0 = (buf_set_u64(mac_in, 0, buf_u64(key32, 0)) & 0) +
+            (buf_set_u64(mac_in, 8, buf_u64(key32, 8)) & 0) +
+            (buf_set_u64(mac_in, 16, buf_u64(key32, 16)) & 0) +
+            (buf_set_u64(mac_in, 24, buf_u64(key32, 24)) & 0) in
+  let _d0 = (buf_set_byte(mac_in, 32, 71) & 0) + (buf_set_byte(mac_in, 33, 83) & 0) +
+            (buf_set_byte(mac_in, 34, 67) & 0) + (buf_set_byte(mac_in, 35, 75) & 0) in
+  let _m0 = (buf_set_u64(mac_in, 36, buf_u64(ck32, 0)) & 0) +
+            (buf_set_u64(mac_in, 44, buf_u64(ck32, 8)) & 0) +
+            (buf_set_u64(mac_in, 52, buf_u64(ck32, 16)) & 0) +
+            (buf_set_u64(mac_in, 60, buf_u64(ck32, 24)) & 0) in
+  pv_shake256(mac_in, 68, out32, 32, kscr + ((_k0 + _d0 + _m0) & 0));
+
+effect(mmap)
+fn pv_gsck_save_mem(st:int, key32:int, ck64:int, work:int) -> int =
+  let _h = (buf_set_byte(ck64, 0, 71) & 0) + (buf_set_byte(ck64, 1, 83) & 0) +
+           (buf_set_byte(ck64, 2, 67) & 0) + (buf_set_byte(ck64, 3, 75) & 0) +
+           (pv_p32le(ck64, 4, buf_u64(st, 8)) & 0) +
+           (buf_set_u64(ck64, 8, buf_u64(st, 16)) & 0) +
+           (buf_set_u64(ck64, 16, buf_u64(st, 24)) & 0) +
+           (buf_set_u64(ck64, 24, 0) & 0) in
+  let _m = pv_gsck_mac(key32, ck64, ck64 + 32, work + 64, work + 2048) in
+  (_h + _m) & 0;
+
+effect(mmap)
+fn pv_gsck_load_mem(ck64:int, ck_len:int, key32:int, st_out:int, work:int) -> int =
+  (ck_len != 64) ? 52 :
+  ((buf_byte(ck64, 0) & 255) != 71 || (buf_byte(ck64, 1) & 255) != 83 ||
+   (buf_byte(ck64, 2) & 255) != 67 || (buf_byte(ck64, 3) & 255) != 75) ? 52 :
+  (buf_u64(ck64, 24) != 0) ? 52 :
+  let out32 = work + 192 in
+  let _m = pv_gsck_mac(key32, ck64, out32, work + 64, work + 2048) in
+  (pv_ct_eq32(out32, ck64 + 32) != 1) ? (52 + (_m & 0)) :
+  ((buf_set_u64(st_out, 8, pv_g32le(ck64, 4)) & 0) +
+   (buf_set_u64(st_out, 16, buf_u64(ck64, 8)) & 0) +
+   (buf_set_u64(st_out, 24, buf_u64(ck64, 16)) & 0));
+
+effect(mmap, openat, write, fsync, close, rename)
+fn pv_gsck_save_disk(st:int, key32:int, path:int, work:int) -> int =
+  let tbuf = work + 512 in
+  let n = pv_gsck_make_tmp(tbuf, path) in
+  (n <= 0) ? 51 :
+  let ck64 = work in
+  let _cs = pv_gsck_save_mem(st, key32, ck64, work) in
+  let fd = sys_openat(0 - 100, tbuf, 131649, 384) in
+  (fd < 0) ? 53 :
+  let nw = sys_write(fd, ck64 + (_cs & 0), 64) in
+  let fs = sys_fsync(fd) in
+  let cl = sys_close(fd) in
+  (nw != 64 || fs != 0 || cl != 0) ? 54 :
+  (sys_rename(tbuf, path) != 0) ? 55 :
+  let dbuf = work + 1024 in
+  let _pd = pv_gsck_make_parent(dbuf, tbuf, n) in
+  let dfd = sys_openat(0 - 100, dbuf + (_pd & 0), 196608, 0) in
+  (dfd < 0) ? 56 :
+  let dfs = sys_fsync(dfd) in
+  let dcl = sys_close(dfd) in
+  (dfs != 0 || dcl != 0) ? 56 :
+  0;
+
+effect(mmap, openat, read, close, fstat)
+fn pv_gsck_load_disk(path:int, key32:int, st_out:int, work:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  (fd < 0) ? 52 :
+  let stbuf = work + 1536 in
+  let fst = sys_fstat(fd, stbuf) in
+  let mode = (fst == 0) ? (pv_g32le(stbuf, 24) & 65535) : 0 in
+  (fst != 0 || mode != 33152) ? (let _c0 = sys_close(fd) in 52 + (_c0 & 0)) :
+  let ck64 = work in
+  let nr = sys_read(fd, ck64, 65) in
+  let cl = sys_close(fd) in
+  (nr != 64 || cl != 0) ? 52 :
+  pv_gsck_load_mem(ck64, nr, key32, st_out, work);
+
+effect(mmap, openat, read, write, fsync, close, rename, fstat)
+fn pv_run_gsck(m:int, sub:int, path:int) -> int =
+  let work = m + 98304 in
+  let st = work + 256 in
+  let key32 = work + 384 in
+  let msg = work + 1792 in
+  let _fk = iterate(pv_fill_step, 32, key32, 165) in
+  let _si = pv_session_init(st, 2, 3, key32, 0, m + 32768) in
+  (sub == 115) ? (
+    let _r0 = pv_replay_check_update(st, 100) in
+    let _r1 = pv_replay_check_update(st, 95) in
+    let rc = pv_gsck_save_disk(st + ((_fk + _si + _r0 + _r1) & 0), key32, path, work) in
+    (rc != 0) ? sys_exit(rc) :
+    let o = pv_p8(msg, 0, 71,83,67,75,95,83,65,86) in
+    let _z = (buf_set_byte(msg, o, 69) & 0) + (buf_set_byte(msg, o + 1, 68) & 0) +
+             (buf_set_byte(msg, o + 2, 95) & 0) + (buf_set_byte(msg, o + 3, 79) & 0) +
+             (buf_set_byte(msg, o + 4, 75) & 0) + (buf_set_byte(msg, o + 5, 10) & 0) in
+    let _w = sys_write(1, msg, o + 6 + _z) in
+    (_w == o + 6) ? 0 : sys_exit(66)
+  ) :
+  (sub == 108) ? (
+    let rc = pv_gsck_load_disk(path, key32, st + ((_fk + _si) & 0), work) in
+    (rc != 0) ? sys_exit(rc) :
+    (pv_replay_check_update(st, 100) != pv_err_replay()) ? sys_exit(15) :
+    (pv_replay_check_update(st, 95) != pv_err_replay()) ? sys_exit(16) :
+    (pv_replay_check_update(st, 36) != pv_err_replay()) ? sys_exit(18) :
+    (pv_replay_check_update(st, 99) < 0) ? sys_exit(17) :
+    let o = pv_p8(msg, 0, 71,83,67,75,95,82,69,83) in
+    let o = pv_p8(msg, o, 84,79,82,69,68,95,79,75) in
+    let _z = buf_set_byte(msg, o, 10) & 0 in
+    let _w = sys_write(1, msg, o + 1 + _z) in
+    (_w == o + 1) ? 0 : sys_exit(66)
+  ) :
+  (sub == 103) ? (
+    let pt = m + 512 in
+    let out = m + 1024 in
+    let frm = m + 2048 in
+    let scr = m + 32768 in
+    let _fp = iterate(pv_fill_step, 64, pt, 77) in
+    let _r0 = pv_replay_check_update(st, 100) in
+    let _r1 = pv_replay_check_update(st, 95) in
+    let rc_s = pv_gsck_save_disk(st + ((_fk + _si + _fp + _r0 + _r1) & 0), key32, path, work) in
+    (rc_s != 0) ? sys_exit(rc_s) :
+    let st2 = m + 128 in
+    let _si2 = pv_session_init(st2, 2, 3, key32, 1, scr) in
+    let rc_l = pv_gsck_load_disk(path, key32, st2 + (_si2 & 0), work) in
+    (rc_l != 0) ? sys_exit(rc_l) :
+    let fl = pv_seal_frame(st, 105, pv_msg_data(), pt, 64, frm, scr) in
+    (fl != 104) ? sys_exit(21) :
+    (pv_open_frame(st2, frm, fl, out, scr) != 64) ? sys_exit(22) :
+    (pv_open_frame(st2, frm, fl, out, scr) != pv_err_replay()) ? sys_exit(23) :
+    let _tb = buf_set_byte(frm, 24, (buf_byte(frm, 24) & 255) ^ 1) in
+    (pv_open_frame(st2, frm, fl, out, scr + (_tb & 0)) != pv_err_tag()) ? sys_exit(24) :
+    let o = pv_p8(msg, 0, 71,83,67,75,95,69,50,69) in
+    let _z = (buf_set_byte(msg, o, 95) & 0) + (buf_set_byte(msg, o + 1, 79) & 0) +
+             (buf_set_byte(msg, o + 2, 75) & 0) + (buf_set_byte(msg, o + 3, 10) & 0) in
+    let _w = sys_write(1, msg, o + 4 + _z) in
+    (_w == o + 4) ? 0 : sys_exit(66)
+  ) :
+  sys_exit(64);
+
+effect(mmap, net_tcp, net_udp, fs_ro, write, proc, clock_gettime, openat, read, fsync, close, rename, fstat)
 fn main() -> int =
   let m = sys_mmap_rw(131072) in
   m < 0 ? 2 :
   cli_argc() < 2 ? pv_run_selftest(m) :
   let ch = buf_byte(cli_argv_ptr(1), 0) & 255 in
+  (ch == 107 && cli_argc() >= 4) ?
+    pv_run_gsck(m, buf_byte(cli_argv_ptr(2), 0) & 255, cli_argv_ptr(3)) :
   let n_arg = cli_argc() >= 3 ? pv_parse_dec(cli_argv_ptr(2)) : 1000 in
   let lip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(2)) : (ch == 115 ? 2 : 1) in
   let rip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(3)) : (ch == 115 ? 1 : 2) in
