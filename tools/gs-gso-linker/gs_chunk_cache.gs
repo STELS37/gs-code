@@ -768,7 +768,7 @@ fn copy_reloc_rb_step(b:int, i:int) -> int =
 
 effect(mmap, openat, fstat, read, write, close)
 fn link_one_sym(b:int, sym_id:int, code_len:int, n_relocs:int) -> int =
-  (sym_id < 0 || sym_id >= 1040 || code_len <= 0 || code_len > 15360 || n_relocs < 0 || n_relocs > 64) ? (
+  (sym_id < 0 || sym_id >= 1040 || code_len <= 0 || code_len > 15264 || n_relocs < 0 || n_relocs > 128) ? (
     wr64(b, 120, 44) != 999999999 ? b : b
   ) : (
     // Compute content-addressed AST key = sha256(sym_id:u32 || code_len:u32 || n_relocs:u32 || code || relocs)
@@ -829,7 +829,7 @@ fn link_line_step(b:int, _i:int) -> int =
         let plen = rd64(b4, 184) in
         plen <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
           let hfd = sys_openat(0 - 100, b4 + 294912, 131072, 0) in
-          let code_len = hfd >= 0 ? sys_read(hfd, b4 + 299008 + 48, 15360) : -1 in
+          let code_len = hfd >= 0 ? sys_read(hfd, b4 + 299008 + 48, 15264) : -1 in
           let _hcl = hfd >= 0 ? sys_close(hfd) : 0 in
           (_hcl != 999999999 && code_len <= 0) ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
             let _svc = wr64(b4, 240, code_len) in
@@ -841,7 +841,7 @@ fn link_line_step(b:int, _i:int) -> int =
             let d2 = rd64(b6, 80) in
             d2 == 0 ? (wr64(b6, 120, 44) != 999999999 ? b6 : b6) : (
               let _rp = _svn + wr64(b6, 192, n_relocs) + wr64(b6, 200, 0) + wr64(b6, 208, 299008 + 48 + code_len) in
-              let b7 = _rp != 999999999 ? iterate(parse_reloc_pair_step, 64, b6) : b6 in
+              let b7 = _rp != 999999999 ? iterate(parse_reloc_pair_step, 128, b6) : b6 in
               rd64(b7, 120) != 0 ? b7 : link_one_sym(b7, rd64(b7, 224), rd64(b7, 240), rd64(b7, 232))
             )
           )
@@ -1181,7 +1181,7 @@ fn hash_sec_line_step(b:int, _i:int) -> int =
         let b4 = read_sec_path_fast(b3) in
         let plen = rd64(b4, 184) in
         plen <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
-          let code_len = read_nofollow(b4, 294912, 299008 + 48, 15360) in
+          let code_len = read_nofollow(b4, 294912, 299008 + 48, 15264) in
           code_len <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
             let sfv = fnv64_fast_buf(b4, 299008 + 48, code_len) in
             let acc0 = rd64(b4, 256) in
@@ -1344,7 +1344,7 @@ fn gc_mark_line_step(b:int, _i:int) -> int =
         let b4 = read_sec_path(b3) in
         let plen = rd64(b4, 184) in
         plen <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
-          let code_len = read_nofollow(b4, 294912, 299008 + 48, 15360) in
+          let code_len = read_nofollow(b4, 294912, 299008 + 48, 15264) in
           code_len <= 0 ? (wr64(b4, 120, 44) != 999999999 ? b4 : b4) : (
             let _svc = wr64(b4, 240, code_len) in
             let b5 = _svc != 999999999 ? iterate(skip_ws_step, 16, b4) : b4 in
@@ -1355,7 +1355,7 @@ fn gc_mark_line_step(b:int, _i:int) -> int =
             let d2 = rd64(b6, 80) in
             d2 == 0 ? (wr64(b6, 120, 44) != 999999999 ? b6 : b6) : (
               let _rp = _svn + wr64(b6, 192, n_relocs) + wr64(b6, 200, 0) + wr64(b6, 208, 299008 + 48 + code_len) in
-              let b7 = _rp != 999999999 ? iterate(parse_reloc_pair_step, 64, b6) : b6 in
+              let b7 = _rp != 999999999 ? iterate(parse_reloc_pair_step, 128, b6) : b6 in
               rd64(b7, 120) != 0 ? b7 : (
                 let sym_id = rd64(b7, 224) in
                 let cl = rd64(b7, 240) in
