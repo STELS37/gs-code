@@ -4695,9 +4695,10 @@ fn a3_load_store_refs(b:int, store:int) -> int =
   load_refs_index(b, store) == 0 ?
     (wr64(b, 3200, 1) != 999999999 ? rd64(b, 2176) : rd64(b, 2176)) :
     (let z0 = wr64(b, 3200, 0) in
-     let b1 = z0 != 999999999 ? collect_refs(b, store) : b in
-     let b2 = sort_refs_by_name(b1) in
-     rd64(b2, 2176));
+     let cr = z0 != 999999999 ? collect_refs(b, store) : -1 in
+     cr != 0 ? -1 :
+       (let b2 = sort_refs_by_name(b) in
+        rd64(b2, 2176)));
 
 // Single pass over G_REFS to gather exact_idx, match_cnt, domain stats, total_bytes
 effect(mmap)

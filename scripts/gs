@@ -147,6 +147,14 @@ run_le64_elf() {
   done | env -i PATH="" "$_bin" 2>/dev/null | read_le64_dec
 }
 
+exec_symstore_dag() {
+  _dag_bin="$ROOT/.gs-cache/cas/gs_symstore_dag.elf"
+  if [ ! -x "$_dag_bin" ]; then
+    (cd "$ROOT" && sh "$ROOT/tools/gs-symbol-store/build.sh" gs_symstore_dag >/dev/null) || return $?
+  fi
+  exec "$_dag_bin" "$@"
+}
+
 exec_evolve() {
   _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
   if [ ! -x "$_seed" ]; then
@@ -549,6 +557,9 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-run.sh" "$@"
     ;;
   query)
+    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
+      exec_symstore_dag query "$@"
+    fi
     case "${1:-}" in
       --semantic|--json|--corpus|--store)
         exec_target "$SCRIPTS_DIR/gs-impact-engine.py" query "$@"
@@ -681,6 +692,9 @@ case "$CMD" in
     exec_pure_gs_tool "gs_xray_cli.elf" audit "$@"
     ;;
   impact)
+    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
+      exec_symstore_dag impact "$@"
+    fi
     case "${1:-}" in
       --semantic|--json|--corpus|--store)
         exec_target "$SCRIPTS_DIR/gs-impact-engine.py" impact "$@"
@@ -707,6 +721,9 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-symbol-store.py" replay "$@"
     ;;
   graph)
+    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
+      exec_symstore_dag graph "$@"
+    fi
     exec_target "$SCRIPTS_DIR/gs-impact-engine.py" graph "$@"
     ;;
   verify)
