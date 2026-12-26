@@ -8,3 +8,4 @@ mcp-cloudflared-ha-canary.service	-	strict	yes	256M	65536	no
 mcp-webagents-edge-origin.service	-	strict	yes	256M	65536	no
 apibridge.service	-	strict	yes	256M	65536	no
 mcp-webagents-hot.service	-	strict	yes	32M	1024	no
+mcp-webagents-edge-connector-watch.service	-	strict	yes	256M	65536	no
