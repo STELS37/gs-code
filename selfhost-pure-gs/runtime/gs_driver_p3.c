@@ -2638,7 +2638,7 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_getrandom"))     return EF_TIME;
     if (ef_span_eq(buf, pos, len, "sys_openat_ro"))     return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_openat2"))       return EF_FS_RO | EF_FS_RW;
-    if (ef_span_eq(buf, pos, len, "sys_fcntl"))         return EF_FS_RO | EF_FS_RW;
+    if (ef_span_eq(buf, pos, len, "sys_fcntl"))         return EF_FS_RO | EF_FS_RW | EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_statx"))         return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_fstatfs"))       return EF_FS_RO | EF_FS_RW;
     if (ef_span_eq(buf, pos, len, "sys_statfs"))        return EF_FS_RO | EF_FS_RW;
@@ -2700,9 +2700,8 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_setsockopt"))    return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_getsockname"))   return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_getsockopt"))    return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_poll"))          return EF_NET_TCP;
+    if (ef_span_eq(buf, pos, len, "sys_poll"))          return EF_NET_TCP | EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_accept"))        return EF_NET_TCP;
-    if (ef_span_eq(buf, pos, len, "sys_fcntl"))         return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_sendto"))        return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_recvfrom"))      return EF_NET_TCP;
     if (ef_span_eq(buf, pos, len, "sys_epoll_create1")) return EF_NET_TCP;
@@ -2723,7 +2722,6 @@ static i32 ef_intrinsic_req(const u8 *buf, u64 pos, u64 len) {
     if (ef_span_eq(buf, pos, len, "sys_getuid"))        return EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_geteuid"))       return EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_dup2"))          return EF_PROC;
-    if (ef_span_eq(buf, pos, len, "sys_poll"))          return EF_PROC;
     if (ef_span_eq(buf, pos, len, "sys_chdir"))         return EF_PROC;
     return 0;
 }
@@ -3507,7 +3505,6 @@ static void init_runtime_paths(char **envp) {
     char exe_buf[512];
     char dir1[512];
     char dir2[512];
-    char cand[512];
     int has_exe_parent = 0;
     i64 rlen = sys_readlink("/proc/self/exe", exe_buf, sizeof(exe_buf) - 1);
     if (rlen > 0 && rlen < (i64)(sizeof(exe_buf) - 1)) {
