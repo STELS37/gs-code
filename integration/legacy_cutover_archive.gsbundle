@@ -205,24 +205,38 @@ effect(mmap)
 fn fe_copy(b:int, dst:int, src:int) -> int =
   iterate(fe_copy_step, 16, wr64(wr64(b, 112, src), 120, dst));
 effect(mmap)
-fn fe_carry_step(b:int, k:int) -> int =
-  let base = rd64(b, 112) in
+fn fe_rd16(b:int, base:int, k:int) -> int =
+  let o = base + k * 8 in
+  (buf_byte(b, o) & 255) | ((buf_byte(b, o + 1) & 255) << 8);
+effect(mmap)
+fn fe_wr16(b:int, base:int, k:int, v:int) -> int =
+  let o = base + k * 8 in
+  let z0 = buf_set_byte(b, o, v & 255) in
+  let z1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
+  let z2 = buf_set_byte(b, o + 2, 0) in
+  let z3 = buf_set_byte(b, o + 3, 0) in
+  let z4 = buf_set_byte(b, o + 4, 0) in
+  let z5 = buf_set_byte(b, o + 5, 0) in
+  let z6 = buf_set_byte(b, o + 6, 0) in
+  let z7 = buf_set_byte(b, o + 7, 0) in
+  b + (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) * 0;
+effect(mmap)
+fn fe_carry_step(b:int, k:int, base:int) -> int =
   let c = rd64(b, 39296) in
   let v = fe_get(b, base, k) + c in
-  wr64(fe_set(b, base, k, v & 65535), 39296, v >> 16);
+  wr64(fe_wr16(b, base, k, v & 65535), 39296, v >> 16);
 effect(mmap)
-fn fe_carry_pass(b:int, _iter:int) -> int =
-  let base = rd64(b, 112) in
-  let b1 = iterate(fe_carry_step, 16, wr64(b, 39296, 0)) in
+fn fe_carry_pass(b:int, _iter:int, base:int) -> int =
+  let b1 = iterate(fe_carry_step, 16, wr64(b, 39296, 0), base) in
   let c = rd64(b1, 39296) in
   c == 0 ? b1 : (
-    let v0 = fe_get(b1, base, 0) + c * 38 in
-    let b2 = fe_set(b1, base, 0, v0 & 65535) in
-    fe_set(b2, base, 1, fe_get(b2, base, 1) + (v0 >> 16))
+    let v0 = fe_rd16(b1, base, 0) + c * 38 in
+    let b2 = fe_wr16(b1, base, 0, v0 & 65535) in
+    fe_set(b2, base, 1, fe_rd16(b2, base, 1) + (v0 >> 16))
   );
 effect(mmap)
 fn fe_carry(b:int, base:int) -> int =
-  iterate(fe_carry_pass, 3, wr64(b, 112, base));
+  iterate(fe_carry_pass, 3, wr64(b, 112, base), base);
 effect(mmap)
 fn fe_carry_signed_step(b:int, k:int) -> int =
   let base = rd64(b, 112) in
@@ -232,58 +246,46 @@ fn fe_carry_signed_step(b:int, k:int) -> int =
   let hi = (v - lo) / 65536 in
   wr64(fe_set(b, base, k, lo), 39296, hi);
 effect(mmap)
-fn fe_sub_step(b:int, k:int) -> int =
-  let dst = rd64(b, 112) in
-  let a = rd64(b, 120) in
-  let c = rd64(b, 104) in
+fn fe_sub_step(b:int, k:int, dst:int, a:int, c:int) -> int =
   let bias = k == 0 ? 130996 : 131070 in
-  fe_set(b, dst, k, fe_get(b, a, k) + bias - fe_get(b, c, k));
+  fe_set(b, dst, k, fe_rd16(b, a, k) + bias - fe_rd16(b, c, k));
 effect(mmap)
-fn fe_add_step(b:int, k:int) -> int =
-  let dst = rd64(b, 112) in
-  let a = rd64(b, 120) in
-  let c = rd64(b, 104) in
-  fe_set(b, dst, k, fe_get(b, a, k) + fe_get(b, c, k));
+fn fe_add_step(b:int, k:int, dst:int, a:int, c:int) -> int =
+  fe_set(b, dst, k, fe_rd16(b, a, k) + fe_rd16(b, c, k));
 effect(mmap)
 fn fe_add(b:int, dst:int, a:int, c:int) -> int =
-  fe_carry(iterate(fe_add_step, 16, wr64(wr64(wr64(b, 112, dst), 120, a), 104, c)), dst);
+  fe_carry(iterate(fe_add_step, 16, b, dst, a, c), dst);
 effect(mmap)
 fn fe_sub(b:int, dst:int, a:int, c:int) -> int =
-  fe_carry(iterate(fe_sub_step, 16, wr64(wr64(wr64(b, 112, dst), 120, a), 104, c)), dst);
+  fe_carry(iterate(fe_sub_step, 16, b, dst, a, c), dst);
 effect(mmap)
-fn fe_mul_inner(b:int, j:int) -> int =
-  let i = rd64(b, 88) in
-  let a = rd64(b, 120) in
-  let c = rd64(b, 104) in
-  let dst = rd64(b, 112) in
-  let prod = fe_get(b, a, i) * fe_get(b, c, j) in
+fn fe_mul_inner(b:int, j:int, a_i:int, c:int, i:int) -> int =
+  let prod = a_i * fe_rd16(b, c, j) in
   let idx = i + j in
   idx < 16
-    ? fe_set(b, dst, idx, fe_get(b, dst, idx) + prod)
-    : fe_set(b, dst, idx - 16, fe_get(b, dst, idx - 16) + prod * 38);
+    ? fe_set(b, 38656, idx, fe_get(b, 38656, idx) + prod)
+    : fe_set(b, 38656, idx - 16, fe_get(b, 38656, idx - 16) + prod * 38);
 effect(mmap)
-fn fe_mul_outer(b:int, i:int) -> int =
-  iterate(fe_mul_inner, 16, wr64(b, 88, i));
+fn fe_mul_outer(b:int, i:int, a:int, c:int) -> int =
+  let a_i = fe_rd16(b, a, i) in
+  iterate(fe_mul_inner, 16, b, a_i, c, i);
 effect(mmap)
 fn fe_mul(b:int, dst:int, a:int, c:int) -> int =
   let t = 38656 in
   let b0 = fe_zero(b, t) in
-  let b1 = iterate(fe_mul_outer, 16, wr64(wr64(wr64(b0, 112, t), 120, a), 104, c)) in
-  let b2 = fe_carry(fe_carry(b1, t), t) in
+  let b1 = iterate(fe_mul_outer, 16, b0, a, c) in
+  let b2 = fe_carry(b1, t) in
   fe_copy(b2, dst, t);
 effect(mmap)
-fn fe_cswap_step(b:int, k:int) -> int =
-  let p = rd64(b, 112) in
-  let q = rd64(b, 120) in
-  let mask = rd64(b, 104) in
-  let x = fe_get(b, p, k) in
-  let y = fe_get(b, q, k) in
+fn fe_cswap_step(b:int, k:int, p:int, q:int, mask:int) -> int =
+  let x = fe_rd16(b, p, k) in
+  let y = fe_rd16(b, q, k) in
   let t = mask & (x ^ y) in
-  fe_set(fe_set(b, p, k, x ^ t), q, k, y ^ t);
+  fe_wr16(fe_wr16(b, p, k, x ^ t), q, k, y ^ t);
 effect(mmap)
 fn fe_cswap(b:int, swap:int, p:int, q:int) -> int =
   let mask = swap != 0 ? 65535 : 0 in
-  iterate(fe_cswap_step, 16, wr64(wr64(wr64(b, 112, p), 120, q), 104, mask));
+  iterate(fe_cswap_step, 16, b, p, q, mask);
 effect(mmap)
 fn fe_load_step(b:int, k:int) -> int =
   let src = rd64(b, 112) in
@@ -995,34 +997,41 @@ fn cc20_gen_block(b:int, ctr:int) -> int =
   iterate(cc20_finish_step, 16, b2);
 
 effect(mmap)
-fn cc20_xor_byte_step(b:int, i:int) -> int =
-  let src = rd64(b, 524720) in
-  let dst = rd64(b, 524728) in
-  wr8(b, dst + i, rd8(b, src + i) ^ rd8(b, 524416 + i));
+fn cc20_xor_word_step(b:int, wi:int, src:int, dst:int) -> int =
+  let off = wi * 4 in
+  cc_wr32le(b, dst + off, cc_rd32le(b, src + off) ^ cc_rd32le(b, 524416 + off));
 
 effect(mmap)
-fn cc20_xor_blk_step(b:int, blk:int) -> int =
+fn cc20_xor_byte_step(b:int, i:int, src:int, dst:int, base_i:int) -> int =
+  wr8(b, dst + base_i + i, rd8(b, src + base_i + i) ^ rd8(b, 524416 + base_i + i));
+
+effect(mmap)
+fn cc20_xor_blk_step(b:int, blk:int, total:int, base_ctr:int, src_base:int, dst_base:int) -> int =
   let base = blk * 64 in
-  let total = rd64(b, 524736) in
   let rem = total - base in
   let take = rem < 64 ? rem : 64 in
-  let ctr = rd64(b, 524744) + blk in
-  let src0 = rd64(b, 524760) + base in
-  let dst0 = rd64(b, 524768) + base in
-  let b0 = cc20_gen_block(b, ctr) in
-  let b1 = wr64(wr64(b0, 524720, src0), 524728, dst0) in
-  iterate(cc20_xor_byte_step, take, b1);
+  let b0 = cc20_gen_block(b, base_ctr + blk) in
+  let n_words = take >> 2 in
+  let tail_off = n_words << 2 in
+  let tail_n = take - tail_off in
+  let src0 = src_base + base in
+  let dst0 = dst_base + base in
+  let b1 = n_words > 0 ? iterate(cc20_xor_word_step, n_words, b0, src0, dst0) : b0 in
+  tail_n > 0 ? iterate(cc20_xor_byte_step, tail_n, b1, src0, dst0, tail_off) : b1;
 
 effect(mmap)
 fn cc20_xor(b:int, key_off:int, nonce_off:int, counter:int, src_off:int, dst_off:int, len:int) -> int =
   len <= 0 ? b : (
     let b0 = cc20_init_state(b, key_off, nonce_off) in
     let n_blks = (len + 63) / 64 in
-    let b1 = wr64(wr64(wr64(wr64(wr64(b0, 524736, len), 524744, counter), 524760, src_off), 524768, dst_off), 524776, 0) in
-    iterate(cc20_xor_blk_step, n_blks, b1)
+    iterate(cc20_xor_blk_step, n_blks, b0, len, counter, src_off, dst_off)
   );
 
-// ---- Poly1305 (5x26-bit limbs, RFC 8439 §2.5) ----
+// ---- Poly1305 (5x26-bit limbs, RFC 8439 §2.5, compact 32-bit LE state) ----
+// h[0..4] at 524512..524531 (5x u32)
+// r[0..4] at 524552..524571 (5x u32)
+// s[1..4] at 524592..524607 (4x u32)
+// pad[0..3] at 524624..524639 (4x u32)
 effect(mmap)
 fn p1305_init(b:int, key_off:int) -> int =
   let t0 = cc_rd32le(b, key_off) in
@@ -1034,26 +1043,26 @@ fn p1305_init(b:int, key_off:int) -> int =
   let r2 = ((t1 >> 20) | (t2 << 12)) & 67092735 in
   let r3 = ((t2 >> 14) | (t3 << 18)) & 66076671 in
   let r4 = (t3 >> 8) & 1048575 in
-  let b0 = zero_bytes(b, 524512, 40) in
-  let b1 = wr64(wr64(wr64(wr64(wr64(b0, 524552, r0), 524560, r1), 524568, r2), 524576, r3), 524584, r4) in
-  let b2 = wr64(wr64(wr64(wr64(b1, 524592, r1 * 5), 524600, r2 * 5), 524608, r3 * 5), 524616, r4 * 5) in
+  let b0 = zero_bytes(b, 524512, 20) in
+  let b1 = cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b0, 524552, r0), 524556, r1), 524560, r2), 524564, r3), 524568, r4) in
+  let b2 = cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b1, 524592, r1 * 5), 524596, r2 * 5), 524600, r3 * 5), 524604, r4 * 5) in
   let p0 = cc_rd32le(b2, key_off + 16) in
   let p1 = cc_rd32le(b2, key_off + 20) in
   let p2 = cc_rd32le(b2, key_off + 24) in
   let p3 = cc_rd32le(b2, key_off + 28) in
-  wr64(wr64(wr64(wr64(b2, 524624, p0), 524632, p1), 524640, p2), 524648, p3);
+  cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b2, 524624, p0), 524628, p1), 524632, p2), 524636, p3);
 
 effect(mmap)
 fn p1305_mul_reduce(b:int, h0:int, h1:int, h2:int, h3:int, h4:int) -> int =
-  let r0 = rd64(b, 524552) in
-  let r1 = rd64(b, 524560) in
-  let r2 = rd64(b, 524568) in
-  let r3 = rd64(b, 524576) in
-  let r4 = rd64(b, 524584) in
-  let s1 = rd64(b, 524592) in
-  let s2 = rd64(b, 524600) in
-  let s3 = rd64(b, 524608) in
-  let s4 = rd64(b, 524616) in
+  let r0 = cc_rd32le(b, 524552) in
+  let r1 = cc_rd32le(b, 524556) in
+  let r2 = cc_rd32le(b, 524560) in
+  let r3 = cc_rd32le(b, 524564) in
+  let r4 = cc_rd32le(b, 524568) in
+  let s1 = cc_rd32le(b, 524592) in
+  let s2 = cc_rd32le(b, 524596) in
+  let s3 = cc_rd32le(b, 524600) in
+  let s4 = cc_rd32le(b, 524604) in
   let d0 = h0 * r0 + h1 * s4 + h2 * s3 + h3 * s2 + h4 * s1 in
   let d1 = h0 * r1 + h1 * r0 + h2 * s4 + h3 * s3 + h4 * s2 in
   let d2 = h0 * r2 + h1 * r1 + h2 * r0 + h3 * s4 + h4 * s3 in
@@ -1077,24 +1086,7 @@ fn p1305_mul_reduce(b:int, h0:int, h1:int, h2:int, h3:int, h4:int) -> int =
   let c5 = f0 >> 26 in
   let m0 = f0 & 67108863 in
   let m1 = n1 + c5 in
-  wr64(wr64(wr64(wr64(wr64(b, 524512, m0), 524520, m1), 524528, n2), 524536, n3), 524544, n4);
-
-effect(mmap)
-fn p1305_block_from_buf(b:int, off:int, take:int) -> int =
-  let b0 = zero_bytes(b, 524656, 17) in
-  let b1 = copy_bytes(b0, off, 524656, take) in
-  let b2 = wr8(b1, 524656 + take, 1) in
-  let t0 = cc_rd32le(b2, 524656) in
-  let t1 = cc_rd32le(b2, 524660) in
-  let t2 = cc_rd32le(b2, 524664) in
-  let t3 = cc_rd32le(b2, 524668) in
-  let hibit = rd8(b2, 524672) in
-  let h0 = rd64(b2, 524512) + (t0 & 67108863) in
-  let h1 = rd64(b2, 524520) + (((t0 >> 26) | (t1 << 6)) & 67108863) in
-  let h2 = rd64(b2, 524528) + (((t1 >> 20) | (t2 << 12)) & 67108863) in
-  let h3 = rd64(b2, 524536) + (((t2 >> 14) | (t3 << 18)) & 67108863) in
-  let h4 = rd64(b2, 524544) + ((t3 >> 8) | (hibit << 24)) in
-  p1305_mul_reduce(b2, h0, h1, h2, h3, h4);
+  cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b, 524512, m0), 524516, m1), 524520, n2), 524524, n3), 524528, n4);
 
 // Hash a full 16-byte block directly without copying to staging
 effect(mmap)
@@ -1103,18 +1095,17 @@ fn p1305_full_block(b:int, off:int) -> int =
   let t1 = cc_rd32le(b, off + 4) in
   let t2 = cc_rd32le(b, off + 8) in
   let t3 = cc_rd32le(b, off + 12) in
-  let h0 = rd64(b, 524512) + (t0 & 67108863) in
-  let h1 = rd64(b, 524520) + (((t0 >> 26) | (t1 << 6)) & 67108863) in
-  let h2 = rd64(b, 524528) + (((t1 >> 20) | (t2 << 12)) & 67108863) in
-  let h3 = rd64(b, 524536) + (((t2 >> 14) | (t3 << 18)) & 67108863) in
-  let h4 = rd64(b, 524544) + ((t3 >> 8) | 16777216) in
+  let h0 = cc_rd32le(b, 524512) + (t0 & 67108863) in
+  let h1 = cc_rd32le(b, 524516) + (((t0 >> 26) | (t1 << 6)) & 67108863) in
+  let h2 = cc_rd32le(b, 524520) + (((t1 >> 20) | (t2 << 12)) & 67108863) in
+  let h3 = cc_rd32le(b, 524524) + (((t2 >> 14) | (t3 << 18)) & 67108863) in
+  let h4 = cc_rd32le(b, 524528) + ((t3 >> 8) | 16777216) in
   p1305_mul_reduce(b, h0, h1, h2, h3, h4);
 
 effect(mmap)
-fn p1305_padded_step(b:int, blk:int) -> int =
+fn p1305_padded_step(b:int, blk:int, off_base:int, total:int) -> int =
   let base = blk * 16 in
-  let off = rd64(b, 524720) + base in
-  let total = rd64(b, 524736) in
+  let off = off_base + base in
   let rem = total - base in
   rem >= 16 ? p1305_full_block(b, off) : (
     let b0 = zero_bytes(b, 524656, 16) in
@@ -1126,17 +1117,16 @@ effect(mmap)
 fn p1305_update_padded(b:int, off:int, len:int) -> int =
   len <= 0 ? b : (
     let n_blks = (len + 15) / 16 in
-    let b0 = wr64(wr64(b, 524720, off), 524736, len) in
-    iterate(p1305_padded_step, n_blks, b0)
+    iterate(p1305_padded_step, n_blks, b, off, len)
   );
 
 effect(mmap)
 fn p1305_finish(b:int, out_off:int) -> int =
-  let h0 = rd64(b, 524512) in
-  let h1 = rd64(b, 524520) in
-  let h2 = rd64(b, 524528) in
-  let h3 = rd64(b, 524536) in
-  let h4 = rd64(b, 524544) in
+  let h0 = cc_rd32le(b, 524512) in
+  let h1 = cc_rd32le(b, 524516) in
+  let h2 = cc_rd32le(b, 524520) in
+  let h3 = cc_rd32le(b, 524524) in
+  let h4 = cc_rd32le(b, 524528) in
   let c1 = h1 >> 26 in
   let h1a = h1 & 67108863 in
   let h2a = h2 + c1 in
@@ -1180,13 +1170,13 @@ fn p1305_finish(b:int, out_off:int) -> int =
   let w1 = ((f1 >> 6) | (f2 << 20)) & 4294967295 in
   let w2 = ((f2 >> 12) | (f3 << 14)) & 4294967295 in
   let w3 = ((f3 >> 18) | (f4 << 8)) & 4294967295 in
-  let s0 = w0 + rd64(b, 524624) in
+  let s0 = w0 + cc_rd32le(b, 524624) in
   let u0 = s0 & 4294967295 in
-  let s1 = w1 + rd64(b, 524632) + (s0 >> 32) in
+  let s1 = w1 + cc_rd32le(b, 524628) + (s0 >> 32) in
   let u1 = s1 & 4294967295 in
-  let s2 = w2 + rd64(b, 524640) + (s1 >> 32) in
+  let s2 = w2 + cc_rd32le(b, 524632) + (s1 >> 32) in
   let u2 = s2 & 4294967295 in
-  let s3 = w3 + rd64(b, 524648) + (s2 >> 32) in
+  let s3 = w3 + cc_rd32le(b, 524636) + (s2 >> 32) in
   let u3 = s3 & 4294967295 in
   cc_wr32le(cc_wr32le(cc_wr32le(cc_wr32le(b, out_off, u0), out_off + 4, u1), out_off + 8, u2), out_off + 12, u3);
 
