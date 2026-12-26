@@ -6054,6 +6054,18 @@
         "-c",
         "test -s std/arena_frame_bounds_guard.gs"
       ]
+    },
+    {
+      "id": "parser-stream-fuzz-guard",
+      "name": "parser-stream-fuzz-guard",
+      "category": "runtime",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/parser_stream_fuzz_guard.gs"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

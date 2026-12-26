@@ -4488,6 +4488,15 @@
       "verified_at": "2026-12-26T14:38:59Z",
       "command": "test -s std/arena_frame_bounds_guard.gs",
       "run": "test -s std/arena_frame_bounds_guard.gs"
+    },
+    {
+      "id": "parser-stream-fuzz-guard",
+      "name": "parser-stream-fuzz-guard",
+      "category": "runtime",
+      "status": "green",
+      "verified_at": "2026-12-26T14:41:17Z",
+      "command": "test -s std/parser_stream_fuzz_guard.gs",
+      "run": "test -s std/parser_stream_fuzz_guard.gs"
     }
   ]
 }
