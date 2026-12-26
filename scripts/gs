@@ -44,6 +44,7 @@ Commands:
   map          Compact deterministic GS program map (scripts/pure-gs/gs_map.elf)
   xray         Zero-MD whole-program architectural X-ray (scripts/pure-gs/gs_xray_cli.elf map)
   proof-summary  Live Zero-MD proof/effect summary (.gs-cache/cas fallback; also map --proof / xray --proof)
+  office-math-gate  Mandatory Office row-membership/DAG/atomicity gate (.gs-cache/cas auto-build)
   impact       Bidirectional blast-radius: callers, callees, laws & effects (scripts/pure-gs/gs_impact_cli.elf)
   replay       Deterministic execution trace replay verifier (scripts/pure-gs/gs_replay_cli.elf)
   effect-check Static call-graph effect(...) verification (scripts/pure-gs/gs_effect_bpf_cli.elf --check)
@@ -133,6 +134,38 @@ run_le64_elf() {
       _i=$((_i + 1))
     done
   done | env -i PATH="" "$_bin" 2>/dev/null | read_le64_dec
+}
+
+exec_office_math_gate() {
+  _odir="$ROOT/integration/office-math-membership-gate"
+  _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  _om_elf="$ROOT/.gs-cache/cas/office_membership_dep_gate.elf"
+  if [ ! -x "$_om_elf" ]; then
+    if [ ! -x "$_seed" ]; then
+      echo "OFFICE_MATH_GATE=FAIL reason=MISSING_SEED seed=$_seed" >&2
+      exit 1
+    fi
+    mkdir -p "$ROOT/.gs-cache/cas"
+    "$_seed" --det-compile "$_odir/office_membership_dep_gate.gs" "$_om_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
+      echo "OFFICE_MATH_GATE=FAIL reason=COMPILE_ERROR" >&2
+      exit 1
+    }
+    chmod 755 "$_om_elf"
+  fi
+  if [ "${1:-}" = "--raw" ]; then
+    shift
+    exec "$_om_elf" "$@"
+  fi
+  _orc="$(run_le64_elf "$_om_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || {
+    echo "OFFICE_MATH_GATE=FAIL code=1 reason=EXEC_ERROR" >&2
+    exit 1
+  }
+  if [ "$_orc" -ne 0 ]; then
+    echo "OFFICE_MATH_GATE=FAIL code=$_orc" >&2
+    exit "$_orc"
+  fi
+  printf 'OFFICE_MATH_GATE=PASS\tselftest=%s\n' "$_orc"
+  exit 0
 }
 
 exec_proof_summary() {
@@ -368,6 +401,9 @@ case "$CMD" in
     ;;
   proof-summary)
     exec_proof_summary "$@"
+    ;;
+  office-math-gate)
+    exec_office_math_gate "$@"
     ;;
   map)
     if [ "${1:-}" = "--proof" ]; then
