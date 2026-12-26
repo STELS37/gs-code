@@ -805,9 +805,9 @@ fn me_ckp_load_disk(mem:int, cp:int, dst:int) -> int =
     rn < 16 ? (0 - 2) : me_ckp_decode(mem, cbuf, dst)
   );
 
-// Cluster shared key (non-secret test fixture constant for pure-GS MAC check)
-fn me_cluster_key(x:int) -> int =
-  6502229384928018673 ^ (x & 0);
+// Epoch-keyed cluster KDF (non-secret test fixture seed for pure-GS rotation)
+fn me_epoch_key(epoch:int) -> int =
+  me_mix64(6502229384928018673 ^ (epoch * 1000003 + 7919));
 
 effect(mmap)
 fn me_auth_mac(nonce:int, key:int) -> int =
@@ -822,21 +822,44 @@ fn me_chunk_mac(buf:int, len:int, term:int, key:int) -> int =
   let seed = me_mix64(key ^ (term * 1000003 + len)) in
   iterate(me_mac_step, len, seed, buf);
 
-// Follower protocol (term starts at 1, advances to 2 on quorum failover):
-//   Conn 1 (valid auth, term=1): CKP1+trailer(term,mac) -> WAL1 tail+trailer(term,mac) -> term=2 failover vote+commit+trailer
-//   Conn 2 (node 1 only): bad auth MAC -> reject 95
-//   Conn 3 (node 1 only): stale term=1 (< current term=2) -> reject 94
-//   Conn 4 (node 1 only): tampered CKP1 payload (bad MAC) -> reject 96
-//   Conn 5 (node 1 only): corrupt CKP1 bad magic -> reject 99
+// Symmetric stream cipher (Encrypt-then-MAC over pure-GS mix64 keystream)
+effect(mmap)
+fn me_xcrypt_step(acc:int, i:int, ctx:int) -> int =
+  let src = me_get_u64_le(ctx, 0) in
+  let dst = me_get_u64_le(ctx, 8) in
+  let key = me_get_u64_le(ctx, 16) in
+  let tm = me_get_u64_le(ctx, 24) in
+  let ks = (me_mix64(key ^ (tm * 1000003 + (i / 8))) >> ((i & 7) * 8)) & 255 in
+  let b = (buf_byte(src, i) & 255) ^ ks in
+  let w = buf_set_byte(dst, i, b) in
+  acc + (w & 0);
+
+effect(mmap)
+fn me_xcrypt(mem:int, src:int, dst:int, len:int, key:int, tm:int) -> int =
+  let ctx = mem + 6656 in
+  let _ = me_put_u64_le(ctx, 0, src) in
+  let _ = me_put_u64_le(ctx, 8, dst) in
+  let _ = me_put_u64_le(ctx, 16, key) in
+  let _ = me_put_u64_le(ctx, 24, tm) in
+  iterate(me_xcrypt_step, len, 0, ctx);
+
+// Follower protocol with key rotation (epoch=1 -> epoch=2) and Encrypt-then-MAC:
+//   Conn 1 (valid auth, term=1/epoch=1 -> failover term=2/epoch=2)
+//   Conn 2 (node 1): bad auth MAC -> 95
+//   Conn 3 (node 1): stale term=1 (< active term=2) -> 94
+//   Conn 4 (node 1): revoked key epoch=1 (< active epoch=2) -> 93
+//   Conn 5 (node 1): tampered ciphertext (bad MAC) -> 96
+//   Conn 6 (node 1): corrupt CKP1 bad magic -> 99
 effect(mmap, net_tcp, read, write, close, exit_group)
 fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe:int) -> int =
-  let key = me_cluster_key(node_id) in
+  let k1 = me_epoch_key(1) in
+  let k2 = me_epoch_key(2) in
   let cbuf = mem + 21504 in
   let tbuf = mem + 20480 in
   let fdst = mem + 16384 in
   let ack = mem + 6592 in
   let trl = mem + 6624 in
-  // Conn 1: full authenticated checksummed CKP1 + WAL1 tail + quorum failover commit
+  let enc = mem + 24576 in
   let cfd = sys_accept(lfd_fol, 0, 0) in
   let ok1 = cfd < 0 ? 0 : (
     let nonce = me_mix64(node_id * 7919 + 1337) in
@@ -844,17 +867,18 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
     let _ = sys_write(cfd, ack, 8) in
     let ra = me_read_exact(cfd, ack, 8, mem + 4864) in
     let got_auth = ra == 8 ? me_get_u64_le(ack, 0) : 0 in
-    got_auth != me_auth_mac(nonce, key) ? (
+    got_auth != me_auth_mac(nonce, k1) ? (
       let _ = me_put_u64_le(ack, 0, 95) in
       let _ = sys_write(cfd, ack, 8) in
       let _ = sys_close(cfd) in 0
     ) : (
-      let rn = me_read_exact(cfd, cbuf, clen, mem + 4864) in
+      let rn = me_read_exact(cfd, enc, clen, mem + 4864) in
       let rt = me_read_exact(cfd, trl, 16, mem + 4864) in
       let term1 = rt == 16 ? me_get_u64_le(trl, 0) : 0 in
       let mac1 = rt == 16 ? me_get_u64_le(trl, 8) : 0 in
-      let emac1 = me_chunk_mac(cbuf, clen, term1, key) in
-      let dec = (rn == clen && rt == 16 && term1 >= 1 && mac1 == emac1) ? me_ckp_decode(mem, cbuf, fdst) : (0 - 1) in
+      let emac1 = me_chunk_mac(enc, clen, term1, k1) in
+      let _ = (rn == clen && rt == 16 && term1 == 1 && mac1 == emac1) ? me_xcrypt(mem, enc, cbuf, clen, k1, term1) : 0 in
+      let dec = (rn == clen && rt == 16 && term1 == 1 && mac1 == emac1) ? me_ckp_decode(mem, cbuf, fdst) : (0 - 1) in
       dec <= 0 ? (
         let _ = me_put_u64_le(ack, 0, mac1 != emac1 ? 96 : 99) in
         let _ = sys_write(cfd, ack, 8) in
@@ -862,26 +886,28 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       ) : (
         let _ = me_put_u64_le(ack, 0, 0) in
         let _ = sys_write(cfd, ack, 8) in
-        // WAL1 tail chunk + trailer (term, mac)
-        let rnt = me_read_exact(cfd, tbuf, 480, mem + 4864) in
+        // Encrypted WAL1 tail chunk + trailer (term=1, epoch=1 MAC)
+        let rnt = me_read_exact(cfd, enc, 480, mem + 4864) in
         let rtt = me_read_exact(cfd, trl, 16, mem + 4864) in
         let termt = rtt == 16 ? me_get_u64_le(trl, 0) : 0 in
         let mact = rtt == 16 ? me_get_u64_le(trl, 8) : 0 in
-        let emact = me_chunk_mac(tbuf, 480, termt, key) in
+        let emact = me_chunk_mac(enc, 480, termt, k1) in
+        let _ = (rnt == 480 && rtt == 16 && termt == 1 && mact == emact) ? me_xcrypt(mem, enc, tbuf, 480, k1, termt) : 0 in
         let rctx = mem + 6528 in
         let _ = me_put_u64_le(rctx, 0, tbuf) in
         let _ = me_put_u64_le(rctx, 8, fdst) in
-        let tc = (rnt == 480 && rtt == 16 && termt >= term1 && mact == emact) ? iterate(me_apply_tail_buf_step, 20, 0, rctx) : (0 - 1) in
+        let tc = (rnt == 480 && rtt == 16 && termt == 1 && mact == emact) ? iterate(me_apply_tail_buf_step, 20, 0, rctx) : (0 - 1) in
         let th_f = iterate(me_th_step, 64, 1469598103934665603, fdst) in
         let _ = me_put_u64_le(ack, 0, tc == 20 ? 0 : 96) in
         let _ = me_put_u64_le(ack, 8, th_f) in
         let _ = sys_write(cfd, ack, 16) in
-        // Failover election to term=2 + post-failover repeated-symbol commit + trailer
-        let rn3 = me_read_exact(cfd, mem + 2240, 24, mem + 4864) in
+        // Failover + key rotation to term=2, epoch=2 (k2); epoch=1 is now revoked
+        let rn3 = me_read_exact(cfd, enc, 24, mem + 4864) in
         let rt3 = me_read_exact(cfd, trl, 16, mem + 4864) in
         let term3 = rt3 == 16 ? me_get_u64_le(trl, 0) : 0 in
         let mac3 = rt3 == 16 ? me_get_u64_le(trl, 8) : 0 in
-        let emac3 = me_chunk_mac(mem + 2240, 24, term3, key) in
+        let emac3 = me_chunk_mac(enc, 24, term3, k2) in
+        let _ = (rn3 == 24 && rt3 == 16 && term3 == 2 && mac3 == emac3) ? me_xcrypt(mem, enc, mem + 2240, 24, k2, term3) : 0 in
         let ok3 = (rn3 == 24 && rt3 == 16 && term3 == 2 && mac3 == emac3 && me_wal_magic_ok(mem + 2240) == 1) ? 1 : 0 in
         let sym = me_get_u32_le(mem + 2240, 4) in
         let rev = me_get_u64_le(mem + 2240, 8) in
@@ -903,7 +929,7 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       let _ = me_put_u64_le(ack, 0, nn) in
       let _ = sys_write(f2, ack, 8) in
       let ra = me_read_exact(f2, ack, 8, mem + 4864) in
-      let bad_a = (ra == 8 && me_get_u64_le(ack, 0) != me_auth_mac(nn, key)) ? 1 : 0 in
+      let bad_a = (ra == 8 && me_get_u64_le(ack, 0) != me_auth_mac(nn, k2)) ? 1 : 0 in
       let _ = me_put_u64_le(ack, 0, bad_a == 1 ? 95 : 0) in
       let _ = sys_write(f2, ack, 8) in
       let _ = sys_close(f2) in
@@ -920,20 +946,34 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       let _ = sys_close(f3) in
       stale
     ) in
-    // Conn 4: tampered CKP1 payload (bad chunk MAC) -> 96
+    // Conn 4: revoked key epoch=1 after rotation to epoch=2 -> 93
+    let f3b = sys_accept(lfd_fol, 0, 0) in
+    let n3b = f3b < 0 ? 0 : (
+      let rn = me_read_exact(f3b, enc, 24, mem + 4864) in
+      let rt = me_read_exact(f3b, trl, 16, mem + 4864) in
+      let tm = rt == 16 ? me_get_u64_le(trl, 0) : 0 in
+      let mc = rt == 16 ? me_get_u64_le(trl, 8) : 0 in
+      // Rejected under active epoch=2 key k2 even though valid under revoked k1
+      let rev_rej = (rn == 24 && rt == 16 && tm == 2 && mc != me_chunk_mac(enc, 24, tm, k2)) ? 1 : 0 in
+      let _ = me_put_u64_le(ack, 0, rev_rej == 1 ? 93 : 0) in
+      let _ = sys_write(f3b, ack, 8) in
+      let _ = sys_close(f3b) in
+      rev_rej
+    ) in
+    // Conn 5: tampered ciphertext (bad MAC) -> 96
     let f4 = sys_accept(lfd_fol, 0, 0) in
     let n4 = f4 < 0 ? 0 : (
-      let rn = me_read_exact(f4, cbuf, clen, mem + 4864) in
+      let rn = me_read_exact(f4, enc, clen, mem + 4864) in
       let rt = me_read_exact(f4, trl, 16, mem + 4864) in
       let tm = rt == 16 ? me_get_u64_le(trl, 0) : 0 in
       let mc = rt == 16 ? me_get_u64_le(trl, 8) : 0 in
-      let bad_m = (rn == clen && rt == 16 && mc != me_chunk_mac(cbuf, clen, tm, key)) ? 1 : 0 in
+      let bad_m = (rn == clen && rt == 16 && mc != me_chunk_mac(enc, clen, tm, k2)) ? 1 : 0 in
       let _ = me_put_u64_le(ack, 0, bad_m == 1 ? 96 : 0) in
       let _ = sys_write(f4, ack, 8) in
       let _ = sys_close(f4) in
       bad_m
     ) in
-    // Conn 5: corrupt CKP1 bad magic -> 99
+    // Conn 6: corrupt CKP1 bad magic -> 99
     let f5 = sys_accept(lfd_fol, 0, 0) in
     let n5 = f5 < 0 ? 0 : (
       let rn = me_read_exact(f5, cbuf, 16, mem + 4864) in
@@ -943,42 +983,45 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       let _ = sys_close(f5) in
       dec < 0 ? 1 : 0
     ) in
-    (n2 == 1 && n3 == 1 && n4 == 1 && n5 == 1) ? 1 : 0
+    (n2 == 1 && n3 == 1 && n3b == 1 && n4 == 1 && n5 == 1) ? 1 : 0
   ) in
   let _ = sys_close(lfd_fol) in
   sys_exit((ok1 == 1 && ok_neg == 1) ? 0 : 1);
 
 effect(mmap, net_tcp, read, write, close)
 fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -> int =
-  let key = me_cluster_key(1) in
+  let k1 = me_epoch_key(1) in
+  let k2 = me_epoch_key(2) in
   let cbuf = mem + 21504 in
   let tbuf = mem + 20480 in
   let ack = mem + 6592 in
   let trl = mem + 6624 in
+  let enc = mem + 24576 in
   let fd1 = sys_socket(2, 1, 0) in
   let c1 = fd1 >= 0 ? sys_connect(fd1, sa_f, 16) : (0 - 1) in
   let ok = c1 != 0 ? 0 : (
-    // Challenge-response auth
     let rn0 = me_read_exact(fd1, ack, 8, mem + 4864) in
     let nonce = rn0 == 8 ? me_get_u64_le(ack, 0) : 0 in
-    let _ = me_put_u64_le(ack, 0, me_auth_mac(nonce, key)) in
+    let _ = me_put_u64_le(ack, 0, me_auth_mac(nonce, k1)) in
     let _ = sys_write(fd1, ack, 8) in
-    // CKP1 + trailer (term=1, keyed MAC)
+    // Encrypted CKP1 + trailer (term=1, epoch=1)
+    let _ = me_xcrypt(mem, cbuf, enc, clen, k1, 1) in
     let _ = me_put_u64_le(trl, 0, 1) in
-    let _ = me_put_u64_le(trl, 8, me_chunk_mac(cbuf, clen, 1, key)) in
-    let _ = sys_write(fd1, cbuf, clen) in
+    let _ = me_put_u64_le(trl, 8, me_chunk_mac(enc, clen, 1, k1)) in
+    let _ = sys_write(fd1, enc, clen) in
     let _ = sys_write(fd1, trl, 16) in
     let r1 = me_read_exact(fd1, ack, 8, mem + 4864) in
     let a1 = r1 == 8 ? me_get_u64_le(ack, 0) : 99 in
-    // WAL1 tail + trailer (term=1, keyed MAC)
+    // Encrypted WAL1 tail + trailer (term=1, epoch=1)
+    let _ = me_xcrypt(mem, tbuf, enc, 480, k1, 1) in
     let _ = me_put_u64_le(trl, 0, 1) in
-    let _ = me_put_u64_le(trl, 8, me_chunk_mac(tbuf, 480, 1, key)) in
-    let _ = sys_write(fd1, tbuf, 480) in
+    let _ = me_put_u64_le(trl, 8, me_chunk_mac(enc, 480, 1, k1)) in
+    let _ = sys_write(fd1, enc, 480) in
     let _ = sys_write(fd1, trl, 16) in
     let r2 = me_read_exact(fd1, ack, 16, mem + 4864) in
     let st2 = r2 == 16 ? me_get_u64_le(ack, 0) : 99 in
     let th2 = r2 == 16 ? me_get_u64_le(ack, 8) : 0 in
-    // Post-failover commit (term=2, sym=10, rev=99999, keyed MAC)
+    // Post-failover encrypted commit (term=2, epoch=2 key k2)
     let req = mem + 2240 in
     let _ = buf_set_byte(req, 0, 87) in
     let _ = buf_set_byte(req, 1, 65) in
@@ -988,9 +1031,10 @@ fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -
     let _ = me_put_u64_le(req, 8, 99999) in
     let _ = me_put_u32_le(req, 16, 1) in
     let _ = me_put_u32_le(req, 20, 0) in
+    let _ = me_xcrypt(mem, req, enc, 24, k2, 2) in
     let _ = me_put_u64_le(trl, 0, 2) in
-    let _ = me_put_u64_le(trl, 8, me_chunk_mac(req, 24, 2, key)) in
-    let _ = sys_write(fd1, req, 24) in
+    let _ = me_put_u64_le(trl, 8, me_chunk_mac(enc, 24, 2, k2)) in
+    let _ = sys_write(fd1, enc, 24) in
     let _ = sys_write(fd1, trl, 16) in
     let r3 = me_read_exact(fd1, ack, 16, mem + 4864) in
     let st3 = r3 == 16 ? me_get_u64_le(ack, 0) : 99 in
@@ -1002,11 +1046,13 @@ fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -
 
 effect(mmap, net_tcp, read, write, close)
 fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
-  let key = me_cluster_key(1) in
+  let k1 = me_epoch_key(1) in
+  let k2 = me_epoch_key(2) in
   let cbuf = mem + 21504 in
   let ack = mem + 6592 in
   let trl = mem + 6624 in
-  // Probe 1: bad auth MAC -> expect 95
+  let enc = mem + 24576 in
+  // Probe 1: bad auth MAC -> 95
   let f2 = sys_socket(2, 1, 0) in
   let c2 = f2 >= 0 ? sys_connect(f2, sa_f, 16) : (0 - 1) in
   let p1 = c2 != 0 ? 0 : (
@@ -1017,7 +1063,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     (r == 8 && me_get_u64_le(ack, 0) == 95) ? 1 : 0
   ) in
   let _ = f2 >= 0 ? sys_close(f2) : 0 in
-  // Probe 2: stale term=1 (< active term=2) -> expect 94
+  // Probe 2: stale term=1 (< active term=2) -> 94
   let f3 = sys_socket(2, 1, 0) in
   let c3 = f3 >= 0 ? sys_connect(f3, sa_f, 16) : (0 - 1) in
   let p2 = c3 != 0 ? 0 : (
@@ -1028,23 +1074,37 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     (r == 8 && me_get_u64_le(ack, 0) == 94) ? 1 : 0
   ) in
   let _ = f3 >= 0 ? sys_close(f3) : 0 in
-  // Probe 3: tampered CKP1 payload with original MAC -> expect 96
+  // Probe 3: revoked epoch=1 key after rotation to epoch=2 -> 93
+  let f3b = sys_socket(2, 1, 0) in
+  let c3b = f3b >= 0 ? sys_connect(f3b, sa_f, 16) : (0 - 1) in
+  let p2b = c3b != 0 ? 0 : (
+    let req = mem + 2240 in
+    let _ = me_xcrypt(mem, req, enc, 24, k1, 2) in
+    let _ = me_put_u64_le(trl, 0, 2) in
+    let _ = me_put_u64_le(trl, 8, me_chunk_mac(enc, 24, 2, k1)) in
+    let _ = sys_write(f3b, enc, 24) in
+    let _ = sys_write(f3b, trl, 16) in
+    let r = me_read_exact(f3b, ack, 8, mem + 4864) in
+    (r == 8 && me_get_u64_le(ack, 0) == 93) ? 1 : 0
+  ) in
+  let _ = f3b >= 0 ? sys_close(f3b) : 0 in
+  // Probe 4: tampered ciphertext with original MAC -> 96
   let f4 = sys_socket(2, 1, 0) in
   let c4 = f4 >= 0 ? sys_connect(f4, sa_f, 16) : (0 - 1) in
   let p3 = c4 != 0 ? 0 : (
-    let orig_mac = me_chunk_mac(cbuf, clen, 1, key) in
-    let orig_b = buf_byte(cbuf, 16) & 255 in
-    let _ = buf_set_byte(cbuf, 16, orig_b ^ 1) in
-    let _ = me_put_u64_le(trl, 0, 1) in
+    let _ = me_xcrypt(mem, cbuf, enc, clen, k2, 2) in
+    let orig_mac = me_chunk_mac(enc, clen, 2, k2) in
+    let orig_b = buf_byte(enc, 16) & 255 in
+    let _ = buf_set_byte(enc, 16, orig_b ^ 1) in
+    let _ = me_put_u64_le(trl, 0, 2) in
     let _ = me_put_u64_le(trl, 8, orig_mac) in
-    let _ = sys_write(f4, cbuf, clen) in
+    let _ = sys_write(f4, enc, clen) in
     let _ = sys_write(f4, trl, 16) in
-    let _ = buf_set_byte(cbuf, 16, orig_b) in
     let r = me_read_exact(f4, ack, 8, mem + 4864) in
     (r == 8 && me_get_u64_le(ack, 0) == 96) ? 1 : 0
   ) in
   let _ = f4 >= 0 ? sys_close(f4) : 0 in
-  // Probe 4: corrupt CKP1 bad magic -> expect 99
+  // Probe 5: corrupt CKP1 bad magic -> 99
   let f5 = sys_socket(2, 1, 0) in
   let c5 = f5 >= 0 ? sys_connect(f5, sa_f, 16) : (0 - 1) in
   let p4 = c5 != 0 ? 0 : (
@@ -1058,7 +1118,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     (r == 8 && me_get_u64_le(ack, 0) == 99) ? 1 : 0
   ) in
   let _ = f5 >= 0 ? sys_close(f5) : 0 in
-  (p1 == 1 && p2 == 1 && p3 == 1 && p4 == 1) ? 1 : 0;
+  (p1 == 1 && p2 == 1 && p2b == 1 && p3 == 1 && p4 == 1) ? 1 : 0;
 
 effect(mmap, net_tcp, read, write, close, proc)
 fn me_repl_and_failover(mem:int, clen:int, th_exp:int, th_post_exp:int) -> int =
@@ -1122,8 +1182,9 @@ fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int) -
   let o3b = me_emit_bytes(buf, o3, 119, 97, 108, 61, 52, 48, 32, 99, 8) in // "wal=40 c"
   let o3c = me_emit_bytes(buf, o3b, 107, 112, 61, 50, 48, 32, 113, 114, 8) in // "kp=20 qr"
   let o3d = me_emit_bytes(buf, o3c, 109, 61, 51, 32, 116, 101, 114, 109, 8) in // "m=3 term"
-  let o3e = me_emit_bytes(buf, o3d, 61, 50, 32, 0, 0, 0, 0, 0, 3) in // "=2 "
-  let o4 = me_emit_bytes(buf, o3e, 102, 100, 61, 48, 32, 112, 48, 61, 8) in // "fd=0 p0="
+  let o3e = me_emit_bytes(buf, o3d, 61, 50, 32, 107, 101, 112, 61, 50, 8) in // "=2 kep=2"
+  let o3f = me_emit_bytes(buf, o3e, 32, 0, 0, 0, 0, 0, 0, 0, 1) in
+  let o4 = me_emit_bytes(buf, o3f, 102, 100, 61, 48, 32, 112, 48, 61, 8) in // "fd=0 p0="
   let o5 = o4 + me_write_u64(buf + o4, p0_p50, fc) in
   let o6 = me_emit_bytes(buf, o5, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
   let o7 = o6 + me_write_u64(buf + o6, p0_p99, fc) in

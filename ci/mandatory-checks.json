@@ -4950,7 +4950,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "Unified two-tier priority (P0/bulk, BULK_TICK_CAP=2) Linux epoll gsd daemon with 4 concurrent forked persistent GSD1 TCP agent sessions (160 reqs, repeated duplicate same-symbol updates), revision-tagged commutative sharded TREE_HEAD, append-only WAL1 with tick group-commit fsync, compact CKP1 revision-tagged shard checkpoint (20 commits) with WAL1 tail truncation (480 B), authenticated 3-node quorum replication (challenge-response MAC + keyed per-chunk MAC on CKP1/WAL1/commit frames), quorum failover to term=2 with post-failover repeated commit parity, fail-closed rejects on bad auth (95), stale term (94), tampered CKP1 MAC (96), corrupt CKP1/WAL1 magic (99), reconnect (rc=1), balanced fds (fd=0), and <5000 us p99 latency SLO on both lanes under env -i PATH=\"\" and strict seccomp-BPF"
+        "description": "Unified two-tier priority (P0/bulk, BULK_TICK_CAP=2) Linux epoll gsd daemon with 4 concurrent forked persistent GSD1 TCP agent sessions (160 reqs, repeated duplicate same-symbol updates), revision-tagged commutative sharded TREE_HEAD, append-only WAL1 with tick group-commit fsync, compact CKP1 revision-tagged shard checkpoint (20 commits) with WAL1 tail truncation (480 B), authenticated 3-node quorum replication over pure-GS Encrypt-then-MAC stream cipher with epoch-based key rotation (epoch 1->2, revoked key epoch=1 rejected 93), quorum failover to term=2 with post-failover repeated commit parity, fail-closed rejects on bad auth (95), stale term (94), revoked key (93), tampered ciphertext MAC (96), corrupt CKP1/WAL1 magic (99), reconnect (rc=1), balanced fds (fd=0), and <5000 us p99 latency SLO on both lanes under env -i PATH=\"\" and strict seccomp-BPF (verified de2-netcup + ru2-wg WireGuard)"
       },
       "real_failures": [
         "mcp_epoll_session_isolation_mismatch",
@@ -4967,7 +4967,9 @@
         "mcp_epoll_bad_auth_accepted",
         "mcp_epoll_stale_term_accepted",
         "mcp_epoll_tampered_chunk_mac_accepted",
-        "mcp_epoll_quorum_divergence"
+        "mcp_epoll_quorum_divergence",
+        "mcp_epoll_revoked_epoch_key_accepted",
+        "mcp_epoll_enc_ciphertext_tamper_accepted"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
@@ -4975,7 +4977,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mcp_gsd_epoll_e2e.elf\"; T2=\"$(mktemp /tmp/gs_mep2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_MCP_EPOLL_OK s=4 r=160 rc=1 wal=40 ckp=20 qrm=3 term=2 fd=0 '*) true ;; *) false ;; esac"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_mcp_gsd_epoll_e2e.elf\"; T2=\"$(mktemp /tmp/gs_mep2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_MCP_EPOLL_OK s=4 r=160 rc=1 wal=40 ckp=20 qrm=3 term=2 kep=2 fd=0 '*) true ;; *) false ;; esac"
       ],
       "status": "active",
       "category": "runtime",
@@ -5412,7 +5414,9 @@
       "zero_libc": true,
       "required": true,
       "mandatory": true,
-      "inputs": ["integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs"],
+      "inputs": [
+        "integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs"
+      ],
       "depends_on": []
     }
   ],
