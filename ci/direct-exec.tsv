@@ -252,3 +252,12 @@ test-gs-mcp-wrapper-ghb3-e2e	default	0	.gs-cache/cas/gs_mcp_wrap_gate.elf
 gs-projects-paths-apps	default	0	.gs-cache/cas/gs_projects_paths_check.elf	apps/pure-gs/gs.projects.jsonl
 gs-projects-paths-root	default	0	.gs-cache/cas/gs_projects_paths_check.elf	gs.projects.jsonl
 effect_net_udp_tcp_sep_e2e	default	0	.gs-cache/cas/gs_effect_net_sep_gate.elf
+checks-tsv-guard	default	0	.gs-cache/cas/gs_checks_tsv_guard.elf	ci/checks.tsv
+gs-ci-tsv-append-guard-selftest	default	0	.gs-cache/cas/gs_ci_tsv_append_guard.elf	--selftest
+test-slteshka-onec-core-selftest	default	0	.gs-cache/cas/slteshka_onec_core.elf
+test-slteshka-mail-selftest	default	0	.gs-cache/cas/slteshka_mail_core.elf	--selftest
+test-slteshka-client-request-daemon-selftest	default	0	.gs-cache/cas/slteshka_client_request_daemon.elf	--selftest
+test-slteshka-mail-daemon-selftest	default	0	.gs-cache/cas/slteshka_mail_daemon.elf	--selftest
+de3-logistics-lineage-guard-selftest	default	0	.gs-cache/cas/de3_logistics_lineage_guard.elf	--selftest
+de3-logistics-business-inbox-guard-selftest	default	0	.gs-cache/cas/de3_logistics_business_inbox_guard.elf	--selftest
+de3-manager-project-namespace-guard-selftest	default	0	.gs-cache/cas/de3_manager_project_namespace_guard.elf	--selftest

@@ -285,3 +285,12 @@
 .gs-cache/cas/gs_unit_drift.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_unit_drift.gs	.gs-cache/cas/gs_unit_drift.elf	--cli
 .gs-cache/cas/gs_driver_core_cli.elf	default	0	@GS_SEED@	--det-compile	selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs	.gs-cache/cas/gs_driver_core_cli.elf	--dep	std/sha256.gs	--dep	std/hash_io.gs	--dep	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	--cli
 .gs-cache/cas/gs_wg_keepalive_check.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_wg_keepalive_check.gs	.gs-cache/cas/gs_wg_keepalive_check.elf	--cli
+.gs-cache/cas/gs_checks_tsv_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-ci/gs_checks_tsv_guard.gs	.gs-cache/cas/gs_checks_tsv_guard.elf	--cli
+.gs-cache/cas/gs_ci_tsv_append_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-ci/gs_ci_tsv_append_guard.gs	.gs-cache/cas/gs_ci_tsv_append_guard.elf	--cli
+.gs-cache/cas/slteshka_onec_core.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-onec/slteshka_onec_core.gs	.gs-cache/cas/slteshka_onec_core.elf	--cli
+.gs-cache/cas/slteshka_mail_core.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-mail/slteshka_mail_core.gs	.gs-cache/cas/slteshka_mail_core.elf	--cli
+.gs-cache/cas/slteshka_client_request_daemon.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-client-request/slteshka_client_request_daemon.gs	.gs-cache/cas/slteshka_client_request_daemon.elf	--cli
+.gs-cache/cas/slteshka_mail_daemon.elf	default	0	@GS_SEED@	--det-compile	tools/slteshka-mail/slteshka_mail_daemon.gs	.gs-cache/cas/slteshka_mail_daemon.elf	--cli
+.gs-cache/cas/de3_logistics_lineage_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_lineage_guard.gs	.gs-cache/cas/de3_logistics_lineage_guard.elf	--cli
+.gs-cache/cas/de3_logistics_business_inbox_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_logistics_business_inbox_guard.gs	.gs-cache/cas/de3_logistics_business_inbox_guard.elf	--cli
+.gs-cache/cas/de3_manager_project_namespace_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-logistics-guard/de3_manager_project_namespace_guard.gs	.gs-cache/cas/de3_manager_project_namespace_guard.elf	--cli
