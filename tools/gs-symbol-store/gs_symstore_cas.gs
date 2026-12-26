@@ -1680,6 +1680,14 @@ fn bundle_append_rec(b:int, rtype:int, id_off:int, id_len:int, data_off:int, dat
    0);
 
 
+effect(mmap, write)
+fn emit_sym_len_err(b:int) -> int =
+  let o = out_reset(b) in
+  let o = out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(o, 71), 83), 95), 69), 82), 82), 124) in
+  let o = out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(o, 69), 95), 83), 89), 77), 95), 76), 69), 78), 124) in
+  let o = out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(out_byte(o, 109), 97), 120), 61), 50), 53), 53), 10) in
+  out_flush(o, 2);
+
 // ---- cmd_put: put <store> <symbol> <file|-> [--expect-sha256 <hex|NONE>] [--json] ----
 // Uses arg0=2048.. -> actually CLI args are copied into 4096 + idx*512
 // Scalar slots: 2448=json_mode, 2456=expect_off, 2464=parse_err, 2472=skip_next
@@ -1706,27 +1714,29 @@ fn cmd_put(b:int) -> int =
      2) :
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
-   let b3 = copy_argv(b2, 4, 8960) in
+   let b3 = copy_argv(b2, 4, 4096) in
    let z0 = wr64(b3, 2448, 0) + wr64(b3, 2456, 0) + wr64(b3, 2464, 0) + wr64(b3, 2472, 0) in
    let nflags = cli_argc() - 5 in
    let b4 = (z0 & 0) + ((nflags > 0) ? (iterate(put_flag_step, nflags, b3)) : (b3)) in
+   let psl = slen_at(b4, 8704, 256) in
    rd64(b4, 2464) != 0 ? rd64(b4, 2464) :
-   (seq_at(b4, 8960, 17012, 8) != 0 ?
+   ((psl == 0 || psl >= 256) ? (let e = emit_sym_len_err(b4) in (e >= 0 ? 2 : 2)) :
+   (seq_at(b4, 4096, 17012, 8) != 0 ?
      (let blen = read_all(b4, 0, 262144, 1048576) in
       blen < 0 ? (let e = emit_err(b4, 17014, 17012, 17024) in (e >= 0 ? 1 : 1)) :
       do_cas_put(b4, 8192, 8704, 262144, blen, rd64(b4, 2456), rd64(b4, 2448), 0)) :
-     (let fd = openat_ro_nf(b4, 8960) in
-      fd < 0 ? (let e = emit_err(b4, 17041, 8960, 17056) in (e >= 0 ? 1 : 1)) :
+     (let fd = openat_ro_nf(b4, 4096) in
+      fd < 0 ? (let e = emit_err(b4, 17041, 4096, 17056) in (e >= 0 ? 1 : 1)) :
       (let sz = fstat_size(b4, fd) in
        sz < 0 ?
-         (let c0 = sys_close(fd) in let e = emit_err(b4, 17014, 8960, 17077) in 1) :
+         (let c0 = sys_close(fd) in let e = emit_err(b4, 17014, 4096, 17077) in 1) :
        (sz > 1048576 ?
-         (let c0 = sys_close(fd) in let e = emit_err(b4, 17090, 8960, 17103) in 1) :
+         (let c0 = sys_close(fd) in let e = emit_err(b4, 17090, 4096, 17103) in 1) :
         (let got = sz > 0 ? read_all(b4, fd, 262144, sz) : 0 in
          let c0 = sys_close(fd) in
          got < 0 ?
-           (let e = emit_err(b4, 17014, 8960, 17118) in (e >= 0 ? 1 : 1)) :
-           do_cas_put(b4, 8192, 8704, 262144, sz, rd64(b4, 2456), rd64(b4, 2448), 0)))))));
+           (let e = emit_err(b4, 17014, 4096, 17118) in (e >= 0 ? 1 : 1)) :
+           do_cas_put(b4, 8192, 8704, 262144, sz, rd64(b4, 2456), rd64(b4, 2448), 0))))))));
 
 // ---- cmd_get: get <store> <symbol> [--sha-only|--json] ----
 effect(mmap)
@@ -1749,7 +1759,8 @@ fn cmd_get(b:int) -> int =
    let nflags = cli_argc() - 4 in
    let b3 = (z0 & 0) + ((nflags > 0) ? (iterate(get_flag_step, nflags, b2)) : (b2)) in
    let symlen = slen_at(b3, 8704, 256) in
-   let b4 = sha256_hex_at(b3, 8704, symlen, 12800) in
+   (symlen == 0 || symlen >= 256) ? (let e = emit_sym_len_err(b3) in (e >= 0 ? 2 : 2)) :
+   (let b4 = sha256_hex_at(b3, 8704, symlen, 12800) in
    let b5 = make_shard2(b4, 13696, 12800) in
    let b6 = make_sha_file(b5, 12672, 12800, 16551) in
    let b7 = build_path4(b6, 10112, 8192, 16406, 13696, 12672) in
@@ -1776,7 +1787,7 @@ fn cmd_get(b:int) -> int =
        let sz = read_small_file(b10, 9600, 262144, 1048576) in
        sz < 0 ?
          (let e = emit_err(b10, 17246, 9600, 17262) in (e >= 0 ? 1 : 1)) :
-         (let wr = sz > 0 ? write_all(b10, 1, 262144, sz) : 0 in 0)))));
+         (let wr = sz > 0 ? write_all(b10, 1, 262144, sz) : 0 in 0))))));
 
 // ---- cmd_objects: objects <store_dir> ----
 effect(mmap, openat, fstat, getdents64, read, write, close)
