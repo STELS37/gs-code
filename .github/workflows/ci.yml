@@ -2626,6 +2626,30 @@ jobs:
         run: |
           H=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/x64-vice-disk-pure-gs/x64_vice_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
           [ "$H" = "9cd9cdcf11ae941bd2821a78aaed5b500235b9290b78b558bb62b53384a6974f" ] && echo "X64_VICE_DISK_PURE_GS_GATE=PASS" || { echo "X64_VICE_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify crt-atari8-car-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/crt-atari8-car-pure-gs/crt_atari8_car_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "2bd44ebbf1e164ca41d1ba48f881764bff6cb9fa8297d72e613198226631b7fc" ] && echo "CRT_ATARI8_CAR_PURE_GS_GATE=PASS" || { echo "CRT_ATARI8_CAR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify d77-fm7-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/d77-fm7-disk-pure-gs/d77_fm7_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "9e414440a1c1b18744c9a86df80c68f525f454201273ad7ea84120f96bba1c9d" ] && echo "D77_FM7_DISK_PURE_GS_GATE=PASS" || { echo "D77_FM7_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify dsk-msx-bpb-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dsk-msx-bpb-pure-gs/dsk_msx_bpb_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "937322571d33e15a9331e27721b953547b87a3ee5be2339da895e29c9c78e497" ] && echo "DSK_MSX_BPB_PURE_GS_GATE=PASS" || { echo "DSK_MSX_BPB_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify tap-oric-tape-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tap-oric-tape-pure-gs/tap_oric_tape_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "a2e61ac1d21f788863dbafd72402dc132be7b3d8f603bc1d4a47ad77446cfad3" ] && echo "TAP_ORIC_TAPE_PURE_GS_GATE=PASS" || { echo "TAP_ORIC_TAPE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify tvc-videoton-cas-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tvc-videoton-cas-pure-gs/tvc_videoton_cas_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "0c6620262c16668734482a0c3a92e4ad3b120767a1b0c116457b4cb9e06a9953" ] && echo "TVC_VIDEOTON_CAS_PURE_GS_GATE=PASS" || { echo "TVC_VIDEOTON_CAS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify vfd-vpc-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/vfd-vpc-disk-pure-gs/vfd_vpc_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "fcc60e3e06cff9dddc617970b982a5ce1bc284266228e80219d9d05509ed3db9" ] && echo "VFD_VPC_DISK_PURE_GS_GATE=PASS" || { echo "VFD_VPC_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
