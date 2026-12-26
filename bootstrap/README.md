@@ -1,19 +1,19 @@
 # GS Code Minimal Bootstrap Supply-Chain Bundle
 
-Only **7** tracked `.elf` files exist in Git (all zero-libc: `INTERP=0 DYNAMIC=0 NEEDED=0`, deterministic, `<1 MB` total).
+Only **7** tracked `.elf` files exist in Git (all zero-libc: `INTERP=0 DYNAMIC=0 NEEDED=0`, deterministic, `<1 MiB` total).
 Derived `.elf` artifacts are built on demand into `.gs-cache/cas/<sha256>` and never committed.
 
 | Artifact | Bytes | SHA-256 | Role |
 |---|---:|---|---|
-| `bootstrap/gs-seed.x86_64.elf` | `94264 B` | `388427bb815026ff5ec58ca822c7e262f01ac571b5c74a03857cfe006eba405a` | `gs multicall v18` seed |
+| `bootstrap/gs-seed.x86_64.elf` | `100536 B` | `34a875d8ff423b8773f8c02d0300eea3b6b404f5831035c17c601229d916364e` | `gs multicall v18` seed |
 | `bootstrap/stages/gs_launcher_p2.elf` | `79069 B` | `5867847aa59288e4f1f06ad4a1e64093f84aecadbf8c8676301292b7ce804747` | stage |
-| `bootstrap/stages/native-record-elf-linker-linux.elf` | `290095 B` | `53daf7fe4b4626ab0300e41539d3abbc0718dc6ec2100b8125350d6c0bd4aaf3` | stage |
-| `bootstrap/stages/native-record-emitter-linux.elf` | `102015 B` | `ae77f186e3880a1f31521a43c54cae6c4536bd791bcba3f121acecf0b813e414` | stage |
-| `bootstrap/stages/native-record-projector-linux.elf` | `103695 B` | `8771475c48a6ec91ab3705f39f0f8d5bc09b43bb7a4f623afcb4276f7c6203c8` | stage |
-| `bootstrap/stages/native-source-inventory-builder-linux.elf` | `105823 B` | `b355ad726962c7f46b161463c7654eac6b84f1a3a59e934aa3b4cc4becf09f9d` | stage |
-| `bootstrap/stages/native-source-inventory-resolver-linux.elf` | `48719 B` | `1861d230d6d7cc4120080dbefbb336671b548d2bd7c4cc214fbadf004cff8e98` | stage |
+| `bootstrap/stages/native-record-elf-linker-linux.elf` | `290111 B` | `eb5f9de9ebd8614eda005331caea786e598128aec5e94711099ba368c079accd` | stage |
+| `bootstrap/stages/native-record-emitter-linux.elf` | `103535 B` | `99ac7e463f8827bd4d80db21af912302da41081577352c292d11fe2bcb2e0d92` | stage |
+| `bootstrap/stages/native-record-projector-linux.elf` | `105263 B` | `0c9ca2b490180199735090ca244afa3e8f1d4a898a693cf9fac7b3e59a29e3ca` | stage |
+| `bootstrap/stages/native-source-inventory-builder-linux.elf` | `107471 B` | `c73c845402743d9b7cfb3539cf770467639e467c812c32c96394ecd3a60e67f5` | stage |
+| `bootstrap/stages/native-source-inventory-resolver-linux.elf` | `48847 B` | `06c29c798ea1d47825fd40db2e5a4681ca7153a46f1ed058226a9be4f8d75bf8` | stage |
 
-**Total tracked ELF bytes:** `771248 B` (`753.17 KiB`, `<1 MB`).
+**Total tracked ELF bytes:** `834832 B` (`815.27 KiB`, `<1 MiB`).
 
 ## Verification (`env -i PATH=""`)
 - `./bootstrap/gs-seed.x86_64.elf doctor .`
