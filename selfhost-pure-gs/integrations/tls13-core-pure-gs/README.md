@@ -678,3 +678,17 @@ Extends `tls13_core_p25ac_gate.gs` (`548/548 PASS`, `9f3b9418`) with `tls13_core
 - **CAS ELF64** (untracked, zero `.elf` committed): `481,930` B, SHA-256 `0abd4d4d9a7457152fc155d088e676c35da934c94bec8a21171fbdef9a716110`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.418s`, `RUN1=0.501s`, 2-run stdout SHA-256 parity `aa15988cbdb21024ec6f3e95639a0b45b13303285e008598be962a12ed09205c`.
 - **Region Result ABI (`s[7936..8537]`)**: `ok=1`, `passed=568/568`, `last_fail=0`, `g1..g29=1`, `magic=0x5431335f` (`"T13_"`).
+
+## Phase 2.5ae — `record_size_limit`, `post_handshake_auth` & `EndOfEarlyData` (`588/588 PASS`)
+
+Extends `tls13_core_p25ad_gate.gs` (`568/568 PASS`, `43647bb3`) with `tls13_core_p25ae_gate.gs` (`588/588 PASS`, `magic=0x54313360` `"T13`"`):
+
+- **Checks 569–575 (`g30a` — `record_size_limit`, RFC 8449)**: enforces range `[64, 16385]` (else alert `47`), fragment cap `frag_len <= limit` (else `record_overflow` alert `22`), accepts `0 B` fragments, and fails closed on negative `frag_len`.
+- **Checks 576–582 (`g30b` — `post_handshake_auth`, RFC 8446 §4.2.6/§4.6.2)**: rejects unsolicited `CertificateRequest` when not offered or client-to-server direction with alert `10`, enforces `certificate_request_context` length `1..255` and echo hash match (else alert `47`).
+- **Checks 583–588 (`g30c` — `EndOfEarlyData`, RFC 8446 §4.5)**: requires `EndOfEarlyData` before client `Finished` when `0-RTT` accepted, rejects unsolicited/duplicate/server-to-client `EndOfEarlyData` with alert `10`, and fails closed on invalid flags.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `486,730` B, SHA-256 `479518796f01d599ed1228e557a8ca2ed622a207cbd4985def19e34402e90fdc`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.548s`, `RUN1=0.509s`, 2-run stdout SHA-256 parity `5cdb67288373f614270337f283ab031b11a96565d6cb288128d6f67af57a2ecb`.
+- **Region Result ABI (`s[7936..8558]`)**: `ok=1`, `passed=588/588`, `last_fail=0`, `g1..g30=1`, `magic=0x54313360` (`"T13`"`).
