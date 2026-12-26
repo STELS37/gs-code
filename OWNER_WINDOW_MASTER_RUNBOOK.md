@@ -71,8 +71,7 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 4. For `gs-code`, leave `/var/backups/gs-code-reconcile-$TS` intact until 24h post-window stability is confirmed.
 
 ## ru-spaceweb Pure-GS Zero-Libc Cutover & Rollback (P20+P21+P22)
-- Coverage: 27/27 live foreign processes (P20=8, P21=9, P22=10), DET=27/27, unique=27/27, zero-libc=27/27, empty rc=2 27/27, parity=5400/5400, FD_DELTA=0.
-- Gates: `ru_27_cutover_gate` (pass=27/27, fail=27/27 rc=11, p50=0.338ms, p95=0.496ms, rss=12.59MB), `ru_edge_drift_gate` (matrix=7/7, timers=63, cron=3, logrotate=21, f2b=active, sshd=active, relays=29, rss=12.68MB), `ru_cutover_drift_chain_gate` (matrix=7/7, p50=0.397ms, p95=0.695ms, rss=12.61MB, systemd-analyze bad=0).
-- Concurrent soak (4 workers, 1200/1200, target MemoryMax=32M / CPUQuota=25%): p50=1.783ms, p95=7.927ms, p99=17.974ms, peak RSS=15.84MB (headroom=16.16MB, >50%), FD_DELTA=0.
-- Owner-window order: (1) pre-flight `ru_cutover_drift_chain_gate` (rc=0); (2) apply drop-ins P22 -> P21 -> P20 without restarting Xray/Planet; (3) post-flight `ru_27_cutover_gate` + `ru_edge_drift_gate`.
-- Rollback (<1 min): remove affected drop-in from `/etc/systemd/system/<unit>.d/`, run `systemctl daemon-reload`, restore original ExecStart for that unit only.
+- Coverage: 27/27 live foreign procs (P20=8, P21=9, P22=10), DET=27/27, uniq=27/27, zlibc=27/27, empty rc=2 27/27, parity=5400/5400, FD_DELTA=0.
+- Gates: ru_27_cutover_gate (pass=27/27 fail=27/27 rc=11 p50=0.338ms p95=0.496ms rss=12.59MB), ru_edge_drift_gate (matrix=7/7 timers=63 cron=3 logrotate=21 f2b=active sshd=active relays=29 rss=12.68MB), ru_cutover_drift_chain_gate (matrix=7/7 p50=0.397ms p95=0.695ms rss=12.61MB sbad=0).
+- Soak (4w, 1200/1200, MemoryMax=32M/CPUQuota=25%): p50=1.783ms p95=7.927ms p99=17.974ms rss=15.84MB headroom=16.16MB(>50%) FD_DELTA=0.
+- Cutover: pre-flight chain gate -> drop-ins P22->P21->P20 (no Xray/Planet restart) -> post-flight gates. Rollback (<1 min): rm drop-in, systemctl daemon-reload, restore ExecStart.
