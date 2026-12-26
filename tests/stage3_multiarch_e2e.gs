@@ -143,6 +143,43 @@ fn load_w32_full_module(m:int) -> int =
 //   [40]=l0, [48]=l1, [56]=l2, [64..191]=value stack (16 slots),
 //   [192]=csp, [200..263]=call return PCs (8 frames), [264..327]=saved l0 per frame
 effect(mmap)
+fn w32_skip_step(code:int, clen:int, pos:int, stop_else:int) -> int =
+  (pos < 0 || pos >= clen) ? pos :
+  let op = b_r8(code, pos) in
+  ((op == 11) || (stop_else == 1 && op == 5)) ? (pos + 1) :
+  ((op == 65 || op == 32 || op == 33 || op == 4 || op == 3 || op == 2 || op == 12 || op == 13 || op == 16) ? (pos + 2) :
+   ((op == 40 || op == 54) ? (pos + 3) : (pos + 1)));
+effect(mmap)
+fn w32_is_stop(code:int, pos:int, nxt:int, stop_else:int) -> int =
+  ((nxt - pos) == 1 && (b_r8(code, pos) == 11 || (stop_else == 1 && b_r8(code, pos) == 5))) ? 1 : 0;
+effect(mmap)
+fn w32_skip_to(code:int, clen:int, pos:int, stop_else:int) -> int =
+  let p0 = w32_skip_step(code, clen, pos, stop_else) in
+  let p1 = (p0 > pos && w32_is_stop(code, pos, p0, stop_else) == 0) ? w32_skip_step(code, clen, p0, stop_else) : p0 in
+  let p2 = (p1 > p0 && w32_is_stop(code, p0, p1, stop_else) == 0) ? w32_skip_step(code, clen, p1, stop_else) : p1 in
+  (p2 > p1 && w32_is_stop(code, p1, p2, stop_else) == 0) ? w32_skip_step(code, clen, p2, stop_else) : p2;
+effect(mmap)
+fn vm_cmp_bin(st:int, pc:int, sp:int, kind:int) -> int =
+  let a = b_r64le(st, 64 + (sp - 2) * 8) in
+  let b = b_r64le(st, 64 + (sp - 1) * 8) in
+  let r = (kind == 0) ? ((a == b) ? 1 : 0) : ((kind == 1) ? ((a < b) ? 1 : 0) : ((a >= b) ? 1 : 0)) in
+  let _p = b_u64le(st, 64 + (sp - 2) * 8, r) in
+  let _s = b_u64le(st, 8, sp - 1) in b_u64le(st, 0, pc + 1);
+effect(mmap)
+fn vm_if_op(code:int, code_len:int, st:int, pc:int, sp:int) -> int =
+  let cond = b_r64le(st, 64 + (sp - 1) * 8) in
+  let _s = b_u64le(st, 8, sp - 1) in
+  b_u64le(st, 0, (cond != 0) ? (pc + 2) : w32_skip_to(code, code_len, pc + 2, 1));
+effect(mmap)
+fn vm_step_ext(code:int, code_len:int, st:int, op:int, pc:int, sp:int) -> int =
+  (op == 70) ? vm_cmp_bin(st, pc, sp, 0) :
+  (op == 72) ? vm_cmp_bin(st, pc, sp, 1) :
+  (op == 78) ? vm_cmp_bin(st, pc, sp, 2) :
+  (op == 4) ? vm_if_op(code, code_len, st, pc, sp) :
+  (op == 5) ? b_u64le(st, 0, w32_skip_to(code, code_len, pc + 1, 0)) :
+  b_u64le(st, 16, 2);
+
+effect(mmap)
 fn vm_step(code:int, code_len:int, st:int, linmem:int, lmcap:int) -> int =
   (b_r64le(st, 16) != 0) ? 0 :
   let pc = b_r64le(st, 0) in
@@ -256,7 +293,7 @@ fn vm_step(code:int, code_len:int, st:int, linmem:int, lmcap:int) -> int =
       let _rl = b_u64le(st, 40, b_r64le(st, 264 + nc * 8)) in
       b_u64le(st, 0, b_r64le(st, 200 + nc * 8)) :
     ((pc + 1 >= code_len) ? b_u64le(st, 16, 1) : b_u64le(st, 0, pc + 1)) :
-  b_u64le(st, 16, 2);
+  vm_step_ext(code, code_len, st, op, pc, sp);
 
 effect(mmap) fn vm_run4(c:int, l:int, s:int, m:int, mc:int) -> int =
   let _0 = vm_step(c, l, s, m, mc) in let _1 = vm_step(c, l, s, m, mc) in
@@ -292,6 +329,41 @@ fn wasi_fd_write(lm:int, lmc:int, fd:int, iov:int, nwritten_off:int) -> int =
   (wasm_linmem_ok(base, len, lmc) == 0) ? -1 :
   let nw = sys_write(1, lm + base, len) in
   let _s = b_u32le(lm, nwritten_off, nw) in nw;
+
+effect(mmap)
+fn run_if_cmp_tests(ar:int, st:int, lm:int) -> int =
+  let _if0 = b_u8(ar, 0, 32) in let _if1 = b_u8(ar, 1, 0) in
+  let _if2 = b_u8(ar, 2, 65) in let _if3 = b_u8(ar, 3, 10) in
+  let _if4 = b_u8(ar, 4, 72) in
+  let _if5 = b_u8(ar, 5, 4) in let _if6 = b_u8(ar, 6, 64) in
+  let _if7 = b_u8(ar, 7, 65) in let _if8 = b_u8(ar, 8, 11) in
+  let _if9 = b_u8(ar, 9, 5) in
+  let _if10 = b_u8(ar, 10, 65) in let _if11 = b_u8(ar, 11, 22) in
+  let _if12 = b_u8(ar, 12, 11) in let _if13 = b_u8(ar, 13, 11) in
+  let _is0 = b_u64le(st, 0, 0) in let _is1 = b_u64le(st, 8, 0) in
+  let _is2 = b_u64le(st, 16, 0) in let _is3 = b_u64le(st, 192, 0) in
+  let _il0 = b_u64le(st, 40, 5) in
+  let _ir0 = vm_run16(ar, 14, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 11) ? 34 :
+  let _is4 = b_u64le(st, 0, 0) in let _is5 = b_u64le(st, 8, 0) in
+  let _is6 = b_u64le(st, 16, 0) in let _is7 = b_u64le(st, 192, 0) in
+  let _il1 = b_u64le(st, 40, 15) in
+  let _ir1 = vm_run16(ar, 14, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 22) ? 35 :
+  let _eq0 = b_u8(ar, 0, 65) in let _eq1 = b_u8(ar, 1, 7) in
+  let _eq2 = b_u8(ar, 2, 65) in let _eq3 = b_u8(ar, 3, 7) in
+  let _eq4 = b_u8(ar, 4, 70) in let _eq5 = b_u8(ar, 5, 11) in
+  let _es0 = b_u64le(st, 0, 0) in let _es1 = b_u64le(st, 8, 0) in
+  let _es2 = b_u64le(st, 16, 0) in let _es3 = b_u64le(st, 192, 0) in
+  let _er0 = vm_run16(ar, 6, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 1) ? 36 :
+  let _ge0 = b_u8(ar, 0, 65) in let _ge1 = b_u8(ar, 1, 10) in
+  let _ge2 = b_u8(ar, 2, 65) in let _ge3 = b_u8(ar, 3, 10) in
+  let _ge4 = b_u8(ar, 4, 78) in let _ge5 = b_u8(ar, 5, 11) in
+  let _gs0 = b_u64le(st, 0, 0) in let _gs1 = b_u64le(st, 8, 0) in
+  let _gs2 = b_u64le(st, 16, 0) in let _gs3 = b_u64le(st, 192, 0) in
+  let _gr0 = vm_run16(ar, 6, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 1) ? 37 : 0;
 
 effect(mmap,write,exit_group)
 fn main(argc:int) -> int =
@@ -405,6 +477,8 @@ fn main(argc:int) -> int =
   let _mss2 = b_u64le(st, 16, 0) in let _mss3 = b_u64le(st, 192, 0) in
   let _msr = vm_run16(ar, 13, st, lm, 256) in
   (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 99 || b_r32le(lm, 16) != 99) ? sys_exit(33) :
+  let _irc = run_if_cmp_tests(ar, st, lm) in
+  (_irc != 0) ? sys_exit(_irc) :
   // 3. OOB i32.load trap (done==3)
   let _oc0 = b_u8(mf, 0, 65) in let _oc1 = b_u8(mf, 1, 254) in
   let _oc2 = b_u8(mf, 2, 40) in let _oc3 = b_u8(mf, 3, 2) in let _oc4 = b_u8(mf, 4, 0) in
