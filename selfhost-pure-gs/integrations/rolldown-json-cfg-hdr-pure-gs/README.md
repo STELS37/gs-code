@@ -15,11 +15,11 @@ Standalone pure-GS zero-libc static ELF64 validator for Rolldown bundler JSON co
 ## Build
 ```sh
 ./selfhost-pure-gs/runtime/gs_driver_p3.elf --det-compile \
-  selfhost-pure-gs/integrations/rolldown-json-cfg-hdr-pure-gs/_gate.gs \
-  selfhost-pure-gs/integrations/rolldown-json-cfg-hdr-pure-gs/_gate.elf \
+  selfhost-pure-gs/integrations/rolldown-json-cfg-hdr-pure-gs/rolldown_json_cfg_hdr_pure_gs_gate.gs \
+  selfhost-pure-gs/integrations/rolldown-json-cfg-hdr-pure-gs/rolldown_json_cfg_hdr_pure_gs_gate.elf \
   --ordinal -1 --regions 1 --scalars 0 --geo 8192,0,0,0,0,0,0,0 --region-result
 ```
 
 ## Artifacts
-- `_gate.elf`: `` B, sha256 ``
+- `rolldown_json_cfg_hdr_pure_gs_gate.elf`: `` B, sha256 ``
 - Deterministic build: `DET=1`, `INTERP=0 DYNAMIC=0 NEEDED=0`
