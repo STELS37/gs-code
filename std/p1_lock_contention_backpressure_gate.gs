@@ -1,0 +1,43 @@
+fn contention_admission_check(writers: int, max_writers: int, lock_conflicts: int, retries_exhausted: int, all_committed: int) -> int =
+    (writers < 8 || writers > 12) ? 101
+    : ((writers > max_writers) ? 102
+    : ((lock_conflicts != 0) ? 103
+    : ((retries_exhausted != 0) ? 104
+    : ((all_committed != 1) ? 105
+    : 0))));
+
+fn timeout_backpressure_check(wait_ms: int, budget_ms: int, backpressure_applied: int, retry_after_ms: int, dropped_silent: int) -> int =
+    (dropped_silent != 0) ? 111
+    : ((budget_ms <= 0) ? 112
+    : ((wait_ms > budget_ms && backpressure_applied != 1) ? 113
+    : ((backpressure_applied == 1 && retry_after_ms <= 0) ? 114
+    : 0)));
+
+fn stale_index_cleanup_check(orphan_idx_cnt: int, dead_owner_cnt: int, cleaned_cnt: int, live_idx_touched: int, fd_delta: int) -> int =
+    (live_idx_touched != 0) ? 121
+    : ((orphan_idx_cnt > dead_owner_cnt) ? 122
+    : ((cleaned_cnt != orphan_idx_cnt) ? 123
+    : ((fd_delta != 0) ? 124
+    : 0)));
+
+fn abort_recovery_check(aborted_mid_commit: int, base_tree_intact: int, replayed_ok: int, det_match: int, elf_count: int) -> int =
+    (base_tree_intact != 1) ? 131
+    : ((aborted_mid_commit != 0 && replayed_ok != 1) ? 132
+    : ((det_match != 1) ? 133
+    : ((elf_count != 7) ? 134
+    : 0)));
+
+fn combined_contention_gate(m1: int, m2: int, m3: int, m4: int) -> int =
+    (m1 != 0) ? 141
+    : ((m2 != 0) ? 142
+    : ((m3 != 0) ? 143
+    : ((m4 != 0) ? 144
+    : 0)));
+
+fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
+    (mode == 1) ? contention_admission_check(a1, a2, a3, a4, a5)
+    : ((mode == 2) ? timeout_backpressure_check(a1, a2, a3, a4, a5)
+    : ((mode == 3) ? stale_index_cleanup_check(a1, a2, a3, a4, a5)
+    : ((mode == 4) ? abort_recovery_check(a1, a2, a3, a4, a5)
+    : ((mode == 5) ? combined_contention_gate(a1, a2, a3, a4)
+    : 250))));
