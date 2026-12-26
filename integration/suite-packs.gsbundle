@@ -1,6 +1,6 @@
 GSBUNDLE
 COUNT 741
-TOTAL_BYTES 12356368
+TOTAL_BYTES 12356405
 integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.gs	29935	b2f630e2625be5bd3f13412cb5d997e99f3c8d352b97c7d5374819bb63e08a5f
 // Pure-GS zero-libc port of integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.c
 
@@ -124474,7 +124474,7 @@ fn main() -> int =
     exit_lit(b2, 2, 4160, 37, 8)
   ) : argc != 1 ? exit_lit(b1, 2, 4160, 37, 8) : cmd_scan(b1);
 
-integration/native-json-zero-libc/stream/json_stream_gs_dups.gs	356	ecf2d319b31b5c0ee26adda8cf0b51d6d26424a235e04d7201ae916db3ff74f5
+integration/native-json-zero-libc/stream/json_stream_gs_dups.gs	362	4835314cb3e4ca7dc97da850807530e67f62a7aa34355c4d2a7d99f860b199c0
 // Pure-GS zero-libc JSON duplicate-key check entrypoint (canonical std/codec_json.gs + std/codec_json.gs).
 // r0 = parsed tape arena (512 i32 words), r1 = input bytes (256 i32 words), s0 = root node index.
 import std/json
@@ -124483,7 +124483,7 @@ import std/json-query
 fn json_stream_gs_dups(tape: ints, input: ints, root: int) -> int =
   std_jquery_object_has_dup(tape, input, root);
 
-integration/native-json-zero-libc/stream/json_stream_gs_parse.gs	285	6b1ebf7b9cd0538d3f8f9621339e00abb8e1fe78e36d01ce4bb692d59f766630
+integration/native-json-zero-libc/stream/json_stream_gs_parse.gs	291	47a56fb83fa7df6a118114cf43b1ef50223828e8884bd9a77e61c2be39e0a6b5
 // Pure-GS zero-libc JSON stream parse entrypoint (canonical std/codec_json.gs).
 // r0 = state/tape arena (512 i32 words), r1 = input bytes (256 i32 words), s0 = input len.
 import std/json
@@ -186446,7 +186446,7 @@ integration/pkg-cli-gs/guide.json	75898	dac36a83fe52390c4e13870c373fddb63cf8f626
   "identity": "5f5f74f7e01449b87d453ac31f10be0b64c824494850a9f865d81eed3e591c08"
 }
 
-integration/pkg-cli-gs/guide_selfhost.json	59755	816260832faf49c7141846f8cac8e12459aed202fc92ef004599e32ecdcd8bf9
+integration/pkg-cli-gs/guide_selfhost.json	59779	9a2c4601cc5ef7d9b55a4a602b9d01653f6980579ab42c768b75582163e67252
 {
   "schema": "gs-code/selfhost-context-v1",
   "detail": "summary",
@@ -246228,7 +246228,7 @@ fn lit_arg_15_0(b:int, off:int) -> int =
 
 effect(mmap)
 
-integration/zero-node-hermetic-proof/hermetic-parts/gs_hermetic_proof_p03.gs	40591	605681626fdf7bfc6d1d8d83b797635f1267adb4874db8adb9b6cb4fc04e3ddd
+integration/zero-node-hermetic-proof/hermetic-parts/gs_hermetic_proof_p03.gs	40592	880f9e67cf74a80e31776c08e8f7329b92e7dc759e27fd07608742812178f40f
 fn lit_arg_15_1(b:int, off:int) -> int =
   let z0 = buf_set_byte(b, off + 0, 101) in
   let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, 120) : 0 in

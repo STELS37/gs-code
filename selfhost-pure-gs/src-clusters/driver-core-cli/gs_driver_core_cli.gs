@@ -2615,6 +2615,128 @@ fn cmd_receipts_verify_all(m:int, argc:int) -> int =
      (let _w = write_all(1, o_out(m), lit_rva_json_ok(o_out(m)) - 1) in 0 + (_w & 0)) :
      (let _w = write_all(2, o_out(m), lit_rva_fail(o_out(m)) - 1) in 1 + (_w & 0)));
 
+
+// ---- native --bundle <bundle> <entry> <out> extractor (pure-GS + SHA-256) ----
+effect(mmap)
+fn lit_cmd_bundle(b:int) -> int =
+  9 + ((wr_u64_le(b, 0, 7308326720894020909) + buf_set_byte(b, 8, 0)) & 0);
+
+effect(mmap)
+fn lit_bnd_magic(b:int) -> int =
+  9 + ((wr_u64_le(b, 0, 4993441190075585351) + buf_set_byte(b, 8, 10)) & 0);
+
+effect(mmap)
+fn lit_bnd_use(b:int) -> int =
+  67 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 7236850715756142697) + wr_u64_le(b, 32, 7236850716006966636) + wr_u64_le(b, 40, 7959376164239074668) + wr_u64_le(b, 48, 7954830426003303524) + wr_u64_le(b, 56, 8462048334037217908) + buf_set_byte(b, 64, 116) + buf_set_byte(b, 65, 62) + buf_set_byte(b, 66, 10)) & 0);
+
+effect(mmap)
+fn lit_bnd_miss(b:int) -> int =
+  29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 8389754344930370924) + wr_u64_le(b, 16, 7376742736598104434) + wr_u32_le(b, 24, 1684960623) + buf_set_byte(b, 28, 10)) & 0);
+
+effect(mmap)
+fn lit_bnd_sha(b:int) -> int =
+  29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 7018986601512265068) + wr_u64_le(b, 16, 7886763290925610290) + wr_u32_le(b, 24, 1751348321) + buf_set_byte(b, 28, 10)) & 0);
+
+effect(mmap)
+fn lit_bnd_io(b:int) -> int =
+  22 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 6876830743157106028) + wr_u32_le(b, 16, 1869771365) + buf_set_byte(b, 20, 114) + buf_set_byte(b, 21, 10)) & 0);
+
+effect(mmap)
+fn bnd_find_tab_step(found:int, i:int, buf:int, end:int) -> int =
+  found >= 0 ? found :
+  i >= end ? found :
+  buf_byte(buf, i) == 9 ? i : found;
+
+effect(mmap)
+fn bnd_find_tab(buf:int, start:int, end:int) -> int =
+  start >= end ? -1 :
+  let r = iterate(bnd_find_tab_step, 1024, -1, buf + start, end - start) in
+  r < 0 ? -1 : start + r;
+
+effect(mmap)
+fn bnd_parse_u64_step(acc:int, i:int, buf:int, len:int) -> int =
+  i >= len ? acc :
+  let c = buf_byte(buf, i) in
+  (c < 48 || c > 57) ? acc : (acc * 10 + (c - 48));
+
+effect(mmap)
+fn bnd_parse_u64(buf:int, start:int, end:int) -> int =
+  start >= end ? -1 :
+  let len = end - start in
+  len > 20 ? -1 :
+  iterate(bnd_parse_u64_step, 20, 0, buf + start, len);
+
+effect(mmap)
+fn bnd_line_end(buf:int, start:int, len:int) -> int =
+  iterate(v2_next_nl_step, 1024, start, buf, len);
+
+effect(mmap)
+fn bnd_scan_step(st:int, _i:int, m:int, flen:int, tgt:int, tlen:int) -> int =
+  let fb = rd_u64_le(o_v2_tmp(m), 16) in
+  let status = (st >> 28) & 3 in
+  status != 0 ? st :
+  let cur0 = st & 268435455 in
+  let cur = (cur0 < flen && buf_byte(fb, cur0) == 10) ? cur0 + 1 : cur0 in
+  cur >= flen ? (cur | (2 << 28)) :
+  let nl = bnd_line_end(fb, cur, flen) in
+  nl >= flen ? (cur | (2 << 28)) :
+  let t1 = bnd_find_tab(fb, cur, nl) in
+  t1 < 0 ? (cur | (2 << 28)) :
+  let t2 = bnd_find_tab(fb, t1 + 1, nl) in
+  t2 < 0 ? (cur | (2 << 28)) :
+  let plen = t1 - cur in
+  let dlen = bnd_parse_u64(fb, t1 + 1, t2) in
+  let data_off = nl + 1 in
+  (dlen < 0 || data_off + dlen > flen) ? (cur | (2 << 28)) :
+  let nxt = data_off + dlen in
+  (plen == tlen && mem_eq_n(fb + cur, tgt, tlen) == 1) ? (
+    let sha_len = nl - (t2 + 1) in
+    sha_len != 64 ? (cur | (3 << 28)) :
+    let _hh = v2_hash_buf_hex(m, fb + data_off, dlen, o_v2_got(m)) in
+    mem_eq_n(o_v2_got(m), fb + t2 + 1, 64) != 1 ? (cur | (3 << 28)) :
+    let _w0 = wr_u64_le(o_v2_tmp(m), 0, data_off) in
+    let _w1 = wr_u64_le(o_v2_tmp(m), 8, dlen) in
+    (cur | (1 << 28)) + ((_hh + _w0 + _w1) & 0)
+  ) : nxt;
+
+effect(mmap, openat, read, write, close, fstat)
+fn cmd_bundle_extract(m:int, argc:int) -> int =
+  argc < 5 ? (let _w = write_all(2, o_out(m), lit_bnd_use(o_out(m))) in 2 + (_w & 0)) :
+  let bpath = cli_argv_ptr(2) in
+  let entry = cli_argv_ptr(3) in
+  let outp = cli_argv_ptr(4) in
+  let fd_in = sys_openat(-100, bpath, 131072, 0) in
+  fd_in < 0 ? (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + (_w & 0)) :
+  let sr = sys_fstat(fd_in, o_stat(m)) in
+  let sz = sr < 0 ? -1 : rd_u64_le(o_stat(m), 48) in
+  (sz < 9 || sz > 67108864) ? (let _cl0 = sys_close(fd_in) in let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_cl0 + _w) & 0)) :
+  let fb = sys_mmap_rw(sz + 1) in
+  fb <= 0 ? (let _cl0 = sys_close(fd_in) in let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_cl0 + _w) & 0)) :
+  let flen = iterate(read_loop_step, 4096, 0, fd_in, fb, sz) in
+  let _cl0 = sys_close(fd_in) in
+  flen < 9 ? (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_cl0 + _w) & 0)) :
+  let _z0 = buf_set_byte(fb, flen, 0) in
+  let _sfb = wr_u64_le(o_v2_tmp(m), 16, fb) in
+  let _lm = lit_bnd_magic(o_out(m)) in
+  mem_eq_n(fb, o_out(m), 9) != 1 ?
+    (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_w + _lm + _sfb + _z0) & 0)) :
+  let l1 = bnd_line_end(fb, 9, flen) in
+  let l2 = l1 < flen ? bnd_line_end(fb, l1 + 1, flen) : flen in
+  let start = l2 < flen ? l2 + 1 : flen in
+  let tlen = cstr_len(entry) in
+  let st = iterate(bnd_scan_step, 4096, start, m, flen, entry, tlen) in
+  let status = (st >> 28) & 3 in
+  status == 3 ? (let _w = write_all(2, o_out(m), lit_bnd_sha(o_out(m))) in 3 + ((_w + _lm) & 0)) :
+  status != 1 ? (let _w = write_all(2, o_out(m), lit_bnd_miss(o_out(m))) in 1 + ((_w + _lm) & 0)) :
+  let doff = rd_u64_le(o_v2_tmp(m), 0) in
+  let dlen = rd_u64_le(o_v2_tmp(m), 8) in
+  let fd = sys_openat(-100, outp, 577, 420) in
+  fd < 0 ? (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_w + _lm) & 0)) :
+  let nw = dlen == 0 ? 0 : write_all(fd, fb + doff, dlen) in
+  let _cl = sys_close(fd) in
+  nw != dlen ? (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_w + _cl + _lm) & 0)) :
+  0 + ((_cl + _lm) & 0);
+
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group)
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
@@ -2659,6 +2781,8 @@ fn main(argc_in:int) -> int =
     sys_exit(cmd_supply_chain_verify(m, argc)) :
   (cstr_eq(a1, t + (lit_cmd_receipts_all(t) & 0)) == 1) ?
     sys_exit(cmd_receipts_verify_all(m, argc)) :
+  (cstr_eq(a1, t + (lit_cmd_bundle(t) & 0)) == 1) ?
+    sys_exit(cmd_bundle_extract(m, argc)) :
   (cstr_eq(a1, t + (lit_cmd_check_elf64(t) & 0)) == 1) ?
     (argc < 3 ?
       (let _w = write_all(2, o_out(m), lit_usage_elf(o_out(m))) in sys_exit(2 + (_w & 0))) :
