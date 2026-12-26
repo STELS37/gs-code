@@ -884,6 +884,19 @@ case "$CMD" in
     exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
     ;;
   canon)
+    if [ "${1:-}" = "check" ]; then
+      shift
+      for _gs_ca in "$@"; do
+        case "$_gs_ca" in
+          -*)
+            echo "ERR: unknown canon option '$_gs_ca'" >&2
+            exit 2
+            ;;
+        esac
+      done
+      ensure_gs_canon
+      exec sh -c 'git -C "$1" ls-files | env -i PATH="" "$2" audit-tree 7 3 8 2 138 416' _ "$ROOT" "$_canon_bin"
+    fi
     ensure_gs_canon
     exec env -i PATH="" "$_canon_bin" "$@"
     ;;
