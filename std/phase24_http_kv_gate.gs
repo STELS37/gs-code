@@ -12,7 +12,7 @@
 //   s[2048..3071] : WAL append-only mmap-like byte buffer
 //   s[3072..3200] : WAL key/value source scratch
 //   s[7936..7943] : Summary (overall_ok, passed, total, last_fail, http_ok, kv_ok, abi_ver, magic)
-//   s[7944..8151] : Per-check PASS(1)/FAIL(0) flags for checks 1..208
+//   s[7944..7959] : Bit-packed PASS(1)/FAIL(0) flags (32 bits/word, checks 1..268, cap 512)
 //   s[5800..6099] : MP-KV5 tombstone compaction & trailer-smuggling scratch
 //   s[5600..5799] : MP-KV4 compacted WAL & chunked-smuggling scratch
 //   s[5200..5263] : MP-KV3 rev9 payload & migration checksum scratch
@@ -28,9 +28,20 @@ import std/kv_wal_engine
 fn p4(s:ints, i:int, a:int, b:int, c:int, d:int) -> ints =
   he_wr(he_wr(he_wr(he_wr(s, i, a), i + 1, b), i + 2, c), i + 3, d);
 
+fn pow2_5(k:int) -> int =
+  let a = (k & 1) != 0 ? 2 : 1 in
+  let b = (k & 2) != 0 ? (a * 4) : a in
+  let c = (k & 4) != 0 ? (b * 16) : b in
+  let d = (k & 8) != 0 ? (c * 256) : c in
+  (k & 16) != 0 ? (d * 65536) : d;
+
 fn rec(s:ints, id:int, ok:int) -> ints =
-  let s1 = he_wr(s, 7944 + id - 1, ok) in
-  ok == 0 ? he_wr(s1, 7939, id) : s1;
+  let idx = id - 1 in
+  let w = 7944 + (idx / 30) in
+  let bit = pow2_5(idx % 30) in
+  let cur = he_rd(s, w) in
+  let nv = ok != 0 ? (cur | bit) : ((cur | bit) - bit) in
+  he_wr(he_wr(s, w, nv), 7939, ok == 0 ? id : he_rd(s, 7939));
 
 // ---------------------------------------------------------------------------
 // HTTP/1.1 Checks (1..16)
@@ -2253,10 +2264,174 @@ fn c248(s:ints) -> ints =
   v6_snap_done(kv_snap_unpin(s, 20), 248, 21, 0, 0);
 
 // ---------------------------------------------------------------------------
+// MP-KV11: Bit-Packed Flags + HTTP Bounds, Tombstone GC & Snapshot Export/Import (249..268)
+// Scratch: s[7500..7899]
+// ---------------------------------------------------------------------------
+
+// Group A: HTTP/1.1 OPTIONS / HEAD / Expect / Bodyless Resp & Bounds (249..255)
+// 249: OPTIONS * HTTP/1.1\r\nHost: x\r\n\r\n (29B) -> ok=1, ka=1
+fn c249(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 79, 80, 84, 73), 7504, 79, 78, 83, 32), 7508, 42, 32, 72, 84) in
+  let s2 = p4(p4(p4(s1, 7512, 84, 80, 47, 49), 7516, 46, 49, 13, 10), 7520, 72, 111, 115, 116) in
+  let s3 = p4(p4(s2, 7524, 58, 32, 120, 13), 7528, 10, 13, 10, 0) in
+  v9_h1_ka_chk(http1_parse(s3, 7500, 31), 249, 1, 1);
+
+// 250: HEAD /k HTTP/1.1\r\nHost: x\r\n\r\n (29B) -> ok=1, ka=1, cl=0
+fn c250_done(a:ints) -> ints =
+  rec(a, 250, (he_rd(a, 1024) == 1 && he_rd(a, 1034) == 1 && he_rd(a, 1032) == 0) ? 1 : 0);
+fn c250(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 72, 69, 65, 68), 7504, 32, 47, 107, 32), 7508, 72, 84, 84, 80) in
+  let s2 = p4(p4(p4(s1, 7512, 47, 49, 46, 49), 7516, 13, 10, 72, 111), 7520, 115, 116, 58, 32) in
+  let s3 = p4(p4(s2, 7524, 120, 13, 10, 13), 7528, 10, 0, 0, 0) in
+  c250_done(http1_parse(s3, 7500, 29));
+
+// 251: HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n (38B) -> ok=1, is_resp=1, status=200, cl=0
+fn c251_done(a:ints) -> ints =
+  rec(a, 251, (he_rd(a, 1024) == 1 && he_rd(a, 1026) == 1 && he_rd(a, 1028) == 200 && he_rd(a, 1032) == 0) ? 1 : 0);
+fn c251(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 72, 84, 84, 80), 7504, 47, 49, 46, 49), 7508, 32, 50, 48, 48) in
+  let s2 = p4(p4(p4(s1, 7512, 32, 79, 75, 13), 7516, 10, 67, 111, 110), 7520, 116, 101, 110, 116) in
+  let s3 = p4(p4(p4(s2, 7524, 45, 76, 101, 110), 7528, 103, 116, 104, 58), 7532, 32, 48, 13, 10) in
+  c251_done(http1_parse(he_wr(he_wr(s3, 7536, 13), 7537, 10), 7500, 38));
+
+// 252: POST / HTTP/1.1\r\nExpect: 100-continue\r\nContent-Length: 0\r\n\r\n (60B) -> ok=1, cl=0
+fn c252(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 80, 79, 83, 84), 7504, 32, 47, 32, 72), 7508, 84, 84, 80, 47) in
+  let s2 = p4(p4(p4(s1, 7512, 49, 46, 49, 13), 7516, 10, 69, 120, 112), 7520, 101, 99, 116, 58) in
+  let s3 = p4(p4(p4(s2, 7524, 32, 49, 48, 48), 7528, 45, 99, 111, 110), 7532, 116, 105, 110, 117) in
+  let s4 = p4(p4(p4(s3, 7536, 101, 13, 10, 67), 7540, 111, 110, 116, 101), 7544, 110, 116, 45, 76) in
+  let s5 = p4(p4(p4(s4, 7548, 101, 110, 103, 116), 7552, 104, 58, 32, 48), 7556, 13, 10, 13, 10) in
+  v6_h1_chk(http1_parse(s5, 7500, 60), 252, 1, 0, 0);
+
+// 253: Space in header name ("Bad Header: v") -> fail-closed err=-4
+fn c253(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 71, 69, 84, 32), 7504, 47, 32, 72, 84), 7508, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 7512, 46, 49, 13, 10), 7516, 66, 97, 100, 32), 7520, 72, 101, 97, 100) in
+  let s3 = p4(p4(p4(s2, 7524, 101, 114, 58, 32), 7528, 118, 13, 10, 13), 7532, 10, 0, 0, 0) in
+  v7_h1_err(http1_parse(s3, 7500, 33), 253, 0, -4);
+
+// 254: GET / HTTP/1.0\r\nHost: x\r\n\r\n (27B) -> ok=1, ver_minor=0, ka=0
+fn c254_done(a:ints) -> ints =
+  rec(a, 254, (he_rd(a, 1024) == 1 && he_rd(a, 1027) == 0 && he_rd(a, 1034) == 0) ? 1 : 0);
+fn c254(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 71, 69, 84, 32), 7504, 47, 32, 72, 84), 7508, 84, 80, 47, 49) in
+  let s2 = p4(p4(p4(s1, 7512, 46, 48, 13, 10), 7516, 72, 111, 115, 116), 7520, 58, 32, 120, 13) in
+  c254_done(http1_parse(p4(s2, 7524, 10, 13, 10, 0), 7500, 27));
+
+// 255: Unsupported HTTP version (HTTP/9.9) -> fail-closed err=-2
+fn c255(s:ints) -> ints =
+  let s1 = p4(p4(p4(s, 7500, 71, 69, 84, 32), 7504, 47, 32, 72, 84), 7508, 84, 80, 47, 57) in
+  let s2 = p4(p4(p4(s1, 7512, 46, 57, 13, 10), 7516, 72, 111, 115, 116), 7520, 58, 32, 120, 13) in
+  v7_h1_err(http1_parse(p4(s2, 7524, 10, 13, 10, 0), 7500, 27), 255, 0, -2);
+
+// Group B: WAL Compaction & Tombstone GC Safety (256..262)
+// State: s[7690]=alive(0/1), s[7691]=val, s[7692]=seq
+fn v11_tomb_apply(s:ints, op:int, seq:int, val:int) -> ints =
+  let cur_seq = he_rd(s, 7692) in
+  seq <= cur_seq ? s :
+  op == 2 ? he_wr(he_wr(he_wr(s, 7690, 0), 7691, 0), 7692, seq) :
+  he_wr(he_wr(he_wr(s, 7690, 1), 7691, val), 7692, seq);
+
+fn v11_tomb_chk(a:ints, id:int, exp_alive:int, exp_val:int, exp_seq:int) -> ints =
+  rec(a, id, (he_rd(a, 7690) == exp_alive && he_rd(a, 7691) == exp_val && he_rd(a, 7692) == exp_seq) ? 1 : 0);
+
+// 256: Append PUT k1=v1 (op=1, seq=1) + TOMBSTONE k1 (op=2, seq=2) + CHECKPOINT (op=3, seq=3)
+fn c256(s:ints) -> ints =
+  let s0 = p4(s, 7590, 107, 49, 118, 49) in
+  let s1 = wal_append_record(s0, 7600, 96, 1, 1, 1, 7590, 2, 7592, 2) in
+  let p1 = 7600 + he_rd(s1, 1133) in
+  let s2 = wal_append_record(s1, p1, 96 - (p1 - 7600), 2, 1, 2, 7590, 2, 0, 0) in
+  let p2 = p1 + he_rd(s2, 1133) in
+  let s3 = wal_append_record(s2, p2, 96 - (p2 - 7600), 3, 1, 3, 0, 0, 0, 0) in
+  let tot = (p2 + he_rd(s3, 1133)) - 7600 in
+  let s4 = he_wr(he_wr(he_wr(s3, 7690, 0), 7691, 0), 7692, 0) in
+  wal_chk_scan(wal_recover_scan(s4, 7600, tot, 8), 256, 1, 0, 3, tot, 0);
+
+// 257: Compacted post-GC segment containing only surviving key k2=v2 (seq=4) -> cnt=1
+fn c257(s:ints) -> ints =
+  let s0 = p4(s, 7594, 107, 50, 118, 50) in
+  let s1 = wal_append_record(s0, 7700, 64, 1, 2, 4, 7594, 2, 7596, 2) in
+  let tot = he_rd(s1, 1133) in
+  wal_chk_scan(wal_recover_scan(s1, 7700, tot, 8), 257, 1, 0, 1, tot, 0);
+
+// 258: Apply PUT k1='1' (seq=1) then TOMBSTONE k1 (seq=2) -> alive=0, val=0, seq=2
+fn c258(s:ints) -> ints =
+  v11_tomb_chk(v11_tomb_apply(v11_tomb_apply(s, 1, 1, 49), 2, 2, 0), 258, 0, 0, 2);
+
+// 259: Re-insert k1='3' at seq=5 > tomb_seq=2 -> alive=1, val='3', seq=5
+fn c259(s:ints) -> ints =
+  v11_tomb_chk(v11_tomb_apply(s, 1, 5, 51), 259, 1, 51, 5);
+
+// 260: Stale replay PUT k1='1' at seq=1 < seq=5 -> ignored (no resurrection of old value)
+fn c260(s:ints) -> ints =
+  v11_tomb_chk(v11_tomb_apply(s, 1, 1, 49), 260, 1, 51, 5);
+
+// 261: Stale tombstone op=2 at seq=2 < seq=5 -> ignored (live key stays alive)
+fn c261(s:ints) -> ints =
+  v11_tomb_chk(v11_tomb_apply(s, 2, 2, 0), 261, 1, 51, 5);
+
+// 262: Newer tombstone op=2 at seq=6 > seq=5 -> cleanly deleted (alive=0, val=0, seq=6)
+fn c262(s:ints) -> ints =
+  v11_tomb_chk(v11_tomb_apply(s, 2, 6, 0), 262, 0, 0, 6);
+
+// Group C: Cross-Consumer Snapshot Export/Import CRC-32C Round-Trip (263..268)
+// Frame at s[7800..7813]: [0]=magic(0x47533131), [1]=seq, [2]=len(8), [3..10]="SAVE1234", [11]=crc_lo, [12]=crc_hi
+fn v11_imp_chk(s:ints, base:int, flen:int, exp_seq:int) -> ints =
+  flen < 13 ? he_wr(s, 7880, -1) :
+  he_rd(s, base) != 1196634417 ? he_wr(s, 7880, -2) :
+  he_rd(s, base + 1) != exp_seq ? he_wr(s, 7880, -3) :
+  let s1 = wal_crc32c(s, base + 3, 8, 7881, 7882) in
+  (he_rd(s1, 7881) == he_rd(s1, base + 11) && he_rd(s1, 7882) == he_rd(s1, base + 12)) ?
+    he_wr(s1, 7880, 0) : he_wr(s1, 7880, -4);
+
+// 263: Export snapshot frame with magic=0x47533131, seq=1, payload="SAVE1234" + CRC-32C
+fn c263_done(a:ints) -> ints =
+  let lo = he_rd(a, 7870) in
+  let hi = he_rd(a, 7871) in
+  let b = he_wr(he_wr(a, 7811, lo), 7812, hi) in
+  rec(b, 263, (lo != 0 || hi != 0) ? 1 : 0);
+fn c263(s:ints) -> ints =
+  let s0 = he_wr(he_wr(he_wr(s, 7800, 1196634417), 7801, 1), 7802, 8) in
+  let s1 = p4(p4(s0, 7803, 83, 65, 86, 69), 7807, 49, 50, 51, 52) in
+  c263_done(wal_crc32c(s1, 7803, 8, 7870, 7871));
+
+// 264: Import valid exported frame -> err=0 & exact payload round-trip
+fn c264_done(a:ints) -> ints =
+  rec(a, 264, (he_rd(a, 7880) == 0 && he_rb(a, 7803) == 83 && he_rb(a, 7810) == 52) ? 1 : 0);
+fn c264(s:ints) -> ints = c264_done(v11_imp_chk(s, 7800, 13, 1));
+
+// 265: Truncated frame (len=11 < 13) -> fail-closed err=-1
+fn c265(s:ints) -> ints =
+  let a = v11_imp_chk(s, 7800, 11, 1) in
+  rec(a, 265, he_rd(a, 7880) == -1 ? 1 : 0);
+
+// 266: 1-bit payload corruption -> CRC-32C mismatch err=-4
+fn c266_done(a:ints, old_b:int) -> ints =
+  he_wr(rec(a, 266, he_rd(a, 7880) == -4 ? 1 : 0), 7805, old_b);
+fn c266(s:ints) -> ints =
+  let old_b = he_rb(s, 7805) in
+  c266_done(v11_imp_chk(he_wr(s, 7805, old_b ^ 1), 7800, 13, 1), old_b);
+
+// 267: Reordered frame sequence (frame_seq=1 != expected=3) -> err=-3
+fn c267(s:ints) -> ints =
+  let a = v11_imp_chk(s, 7800, 13, 3) in
+  rec(a, 267, he_rd(a, 7880) == -3 ? 1 : 0);
+
+// 268: Wrong magic header -> fail-closed err=-2
+fn c268_done(a:ints, old_m:int) -> ints =
+  he_wr(rec(a, 268, he_rd(a, 7880) == -2 ? 1 : 0), 7800, old_m);
+fn c268(s:ints) -> ints =
+  let old_m = he_rd(s, 7800) in
+  c268_done(v11_imp_chk(he_wr(s, 7800, 1051574014), 7800, 13, 1), old_m);
+
+// ---------------------------------------------------------------------------
 // Summary & Entry Point
 // ---------------------------------------------------------------------------
-fn sum_step(s:ints, i:int, base:int, dst:int) -> ints =
-  he_wr(s, dst, he_rd(s, dst) + he_rd(s, base + i));
+fn sum_step(s:ints, i:int, start_bit:int, dst:int) -> ints =
+  let idx = start_bit + i in
+  let w = 7944 + (idx / 30) in
+  let b = (he_rd(s, w) & pow2_5(idx % 30)) != 0 ? 1 : 0 in
+  he_wr(s, dst, he_rd(s, dst) + b);
 
 fn run_h1_a(s:ints) -> ints = c08(c07(c06(c05(c04(c03(c02(c01(s))))))));
 fn run_h1_b(s:ints) -> ints = c16(c15(c14(c13(c12(c11(c10(c09(s))))))));
@@ -2294,19 +2469,22 @@ fn run_v9_c(s:ints) -> ints  = c228(c227(c226(c225(c224(c223(s))))));
 fn run_v10_a(s:ints) -> ints = c235(c234(c233(c232(c231(c230(c229(s)))))));
 fn run_v10_b(s:ints) -> ints = c242(c241(c240(c239(c238(c237(c236(s)))))));
 fn run_v10_c(s:ints) -> ints = c248(c247(c246(c245(c244(c243(s))))));
+fn run_v11_a(s:ints) -> ints = c255(c254(c253(c252(c251(c250(c249(s)))))));
+fn run_v11_b(s:ints) -> ints = c262(c261(c260(c259(c258(c257(c256(s)))))));
+fn run_v11_c(s:ints) -> ints = c268(c267(c266(c265(c264(c263(s))))));
 
 fn finish(s:ints) -> ints =
-  let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 7944, 1598) in
-  let s2 = iterate(sum_step, 216, he_wr(s1, 1597, 0), 7976, 1597) in
+  let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
+  let s2 = iterate(sum_step, 236, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 216 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 236 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 248 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 268 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 248), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 268), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
-  let s0 = he_zero_range(s, 7936, 256) in
+  let s0 = he_zero_range(s, 7936, 24) in
   let s1 = run_h1_b(run_h1_a(s0)) in
   let s2 = run_h2(run_ws(s1)) in
   let s3 = run_idemp(run_wal(s2)) in
@@ -2320,4 +2498,5 @@ fn main(s:ints) -> ints =
   let s11 = run_v8_c(run_v8_b(run_v8_a(s10))) in
   let s12 = run_v9_c(run_v9_b(run_v9_a(s11))) in
   let s13 = run_v10_c(run_v10_b(run_v10_a(s12))) in
-  finish(s13);
+  let s14 = run_v11_c(run_v11_b(run_v11_a(s13))) in
+  finish(s14);
