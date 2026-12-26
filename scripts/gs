@@ -1406,10 +1406,7 @@ case "$CMD" in
       shift 2
       _inc_bin="$SCRIPTS_DIR/pure-gs/gs_incremental_build.elf"
       if [ ! -x "$_inc_bin" ]; then
-        _inc_lnk="$ROOT/.gs-cache/cas/gs_symstore_link.elf"
-        if [ ! -x "$_inc_lnk" ]; then mkdir -p "$ROOT/.gs-cache/cas" && nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --compile "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_inc_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 755 "$_inc_lnk"; fi
-        _inc_src=$(mktemp /tmp/gs_inc_XXXXXX.gs)
-        "$_inc_lnk" link-dir "$SCRIPTS_DIR/pure-gs/inc-build-parts" "$_inc_src" >/dev/null
+        _inc_src="$SCRIPTS_DIR/pure-gs/gs_incremental_build.gs"
         _inc_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
         _inc_bin="$ROOT/.gs-cache/cas/gs_incremental_build.elf"
         if [ ! -x "$_inc_bin" ] || [ "$_inc_src" -nt "$_inc_bin" ]; then
