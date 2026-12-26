@@ -308,3 +308,13 @@ fn x509_ocsp_staple_resp_ok(must_staple:int, has_staple:int, resp_id_kind:int, r
   (must_staple == 1 && has_staple != 1) ? 0 :
   (resp_id_kind == 1) ? ((resp_id_len >= 1 && resp_id_len <= 256) ? 1 : 0) :
   (resp_id_kind == 2) ? ((resp_id_len == 20 || resp_id_len == 32) ? 1 : 0) : 0;
+
+// RFC 5280 CertificatePolicies OID count/length & inhibitAnyPolicy bounds.
+fn x509_cert_policies_inhibit_ok(pol_cnt:int, inhibit_skip:int, oid_len:int, crit_flag:int) -> int =
+  (pol_cnt < 1 || pol_cnt > 32 || inhibit_skip < 0 || inhibit_skip > 16) ? 0 :
+  (oid_len >= 3 && oid_len <= 64 && (crit_flag == 0 || crit_flag == 1)) ? 1 : 0;
+
+// RFC 5280 AuthorityInfoAccess OCSP / caIssuers URI bounds [0, 512], at least one present.
+fn x509_aia_ocsp_caiss_ok(ocsp_len:int, caiss_len:int, scheme_ok:int, has_aia:int) -> int =
+  (has_aia != 1 || scheme_ok != 1 || ocsp_len < 0 || ocsp_len > 512 || caiss_len < 0 || caiss_len > 512) ? 0 :
+  (ocsp_len > 0 || caiss_len > 0) ? 1 : 0;

@@ -433,3 +433,14 @@ fn std_dns_tlsa_dane_bounds_ok(usage:int, selector:int, matching:int, data_len:i
 fn std_dns_dname_synth_ok(orig_len:int, target_len:int, synth_hops:int, loop_flag:int) -> int =
   (loop_flag != 0 || synth_hops < 0 || synth_hops > 8) ? 0 :
   (orig_len >= 1 && orig_len <= 255 && target_len >= 1 && target_len <= 255) ? 1 : 0;
+
+// RFC 8659 CAA flags (0|128), tag_kind (1=issue, 2=issuewild, 3=iodef), value [0, 255].
+fn std_dns_caa_ftv_bounds_ok(flags:int, tag_kind:int, val_len:int, crit_known:int) -> int =
+  (flags != 0 && flags != 128) ? 0 :
+  (flags == 128 && crit_known != 1) ? 0 :
+  (tag_kind >= 1 && tag_kind <= 3 && val_len >= 0 && val_len <= 255) ? 1 : 0;
+
+// RFC 3403 NAPTR order/preference [0, 65535] & flags length/validity bounds.
+fn std_dns_naptr_opf_bounds_ok(order:int, pref:int, flags_len:int, flags_valid:int) -> int =
+  (order < 0 || order > 65535 || pref < 0 || pref > 65535) ? 0 :
+  (flags_valid == 1 && flags_len >= 0 && flags_len <= 4) ? 1 : 0;
