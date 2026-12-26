@@ -17,6 +17,7 @@ import std/kv_wal;
 import std/schema;
 import std/dns;
 import std/tls_record;
+import std/x509_tbs;
 
 // ---- Edge-proxy bounded limits & protocol constants ----
 fn ep_magic() -> int = 1162102608;          // "EDGP" (0x45444750)
@@ -146,7 +147,30 @@ fn ep_tls_alert_action(level: int, desc: int) -> int =
   (cls == 1) ? 100 :
   (cls >= 2 && cls <= 6) ? 502 : 400;
 
-// ---- Deterministic self-test suite (64 checks; returns 0 on full PASS) ----
+// ---- X.509 TBSCertificate, validity window & SAN wildcard guard (std/x509_tbs, RFC 5280/6125) ----
+// Error codes: 0=OK, 631=expired/not-yet-valid, 632=invalid SAN wildcard, else x509_tbs_check rc
+fn ep_check_x509_cert(ver: int, serial_len: int, not_before: int, not_after: int, now_ts: int,
+                      spki_len: int, has_ext: int, tlv_tag: int, tlv_hdr: int, tlv_avail: int,
+                      has_wc: int, is_left: int, dots: int, label_len: int) -> int =
+  let rc = x509_tbs_check(ver, serial_len, not_before, not_after, spki_len, has_ext, tlv_tag, tlv_hdr, tlv_avail) in
+  (rc != 0) ? rc :
+  ((now_ts < not_before || now_ts > not_after) ? 631 :
+   (x509_san_wildcard_ok(has_wc, is_left, dots, label_len) == 0 ? 632 : 0));
+
+fn ep_check_x509_validity_date(year: int, month: int, day: int, hour: int, min: int, sec: int) -> int =
+  x509_time_fields_ok(year, month, day, hour, min, sec);
+
+// ---- Unified ingress decision chain: DNS -> TLS -> X.509 -> HTTP -> KV WAL -> Schema ----
+// Returns 0 on full allow, or stage-coded rejection (701..706) in strict fail-closed order.
+fn ep_ingress_decide(dns_rc: int, tls_rc: int, x509_rc: int, http_rc: int, wal_rc: int, schema_rc: int) -> int =
+  (dns_rc != 0) ? 701 :
+  (tls_rc != 0) ? 702 :
+  (x509_rc != 0) ? 703 :
+  (http_rc != 0) ? 704 :
+  (wal_rc != 0) ? 705 :
+  (schema_rc != 0) ? 706 : 0;
+
+// ---- Deterministic self-test suite (82 checks; returns 0 on full PASS) ----
 fn ep_selftest_part1() -> int =
   let t01 = (ep_dispatch_route(1, 1) == 200) ? 1 : 0 in
   let t02 = (ep_dispatch_route(1, 2) == 200) ? 1 : 0 in
@@ -226,8 +250,44 @@ fn ep_selftest_part3() -> int =
   t45 + t46 + t47 + t48 + t49 + t50 + t51 + t52 + t53 + t54 +
   t55 + t56 + t57 + t58 + t59 + t60 + t61 + t62 + t63 + t64;
 
+fn ep_selftest_part4() -> int =
+  let w_ok = std_kv_wal_checksum_step(0, 77) in
+  let w_bad = std_kv_wal_checksum_step(0, 78) in
+  let dns_ok = ep_check_dns_ptr_and_rdata(40, 12, 1, 128, 1, 1, 300, 4, 14) in
+  let dns_loop = ep_check_dns_ptr_and_rdata(40, 40, 1, 128, 1, 1, 300, 4, 14) in
+  let tls_ok = ep_check_tls_ingress(23, 771, 64, 69, 2, 3, 10) in
+  let tls_down = ep_check_tls_ingress(23, 771, 64, 69, 3, 2, 10) in
+  let cert_ok = ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 1, 1, 2, 7) in
+  let cert_exp = ep_check_x509_cert(2, 16, 1700000000, 1710000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) in
+  let http_ok = ep_check_http_ingress(4, 3, 11, 16, 8, 512) in
+  let http_smug = ep_check_payload_and_load(3, 1, 1, 1024, 1, 10) in
+  let wal_ok = std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 5, 10, 40, w_ok, w_ok, 10, 11) in
+  let wal_bad = std_kv_wal_verify_record(kvc_magic(), 1, 2, 0, 5, 10, 40, w_ok, w_bad, 10, 11) in
+  let sch_ok = ep_validate_config(3, 512, 1024, 12, 2, 0) in
+  let sch_bad = ep_validate_config(9, 512, 1024, 12, 2, 0) in
+  let t65 = (cert_ok == 0) ? 1 : 0 in
+  let t66 = (cert_exp == 631) ? 1 : 0 in
+  let t67 = (ep_check_x509_cert(2, 16, 1760000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) == 631) ? 1 : 0 in
+  let t68 = (ep_check_x509_cert(0, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) != 0) ? 1 : 0 in
+  let t69 = (ep_check_x509_cert(2, 21, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) != 0) ? 1 : 0 in
+  let t70 = (ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 100, 0, 0, 2, 7) != 0) ? 1 : 0 in
+  let t71 = (ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 1, 0, 2, 7) == 632) ? 1 : 0 in
+  let t72 = (ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 1, 1, 1, 7) == 632) ? 1 : 0 in
+  let t73 = (ep_check_x509_validity_date(2024, 2, 29, 12, 0, 0) == 0) ? 1 : 0 in
+  let t74 = (ep_check_x509_validity_date(2025, 2, 29, 12, 0, 0) != 0) ? 1 : 0 in
+  let t75 = (ep_ingress_decide(dns_ok, tls_ok, cert_ok, http_ok, wal_ok, sch_ok) == 0) ? 1 : 0 in
+  let t76 = (ep_ingress_decide(dns_loop, tls_ok, cert_ok, http_ok, wal_ok, sch_ok) == 701) ? 1 : 0 in
+  let t77 = (ep_ingress_decide(dns_ok, tls_down, cert_ok, http_ok, wal_ok, sch_ok) == 702) ? 1 : 0 in
+  let t78 = (ep_ingress_decide(dns_ok, tls_ok, cert_exp, http_ok, wal_ok, sch_ok) == 703) ? 1 : 0 in
+  let t79 = (ep_ingress_decide(dns_ok, tls_ok, cert_ok, http_smug, wal_ok, sch_ok) == 704) ? 1 : 0 in
+  let t80 = (ep_ingress_decide(dns_ok, tls_ok, cert_ok, http_ok, wal_bad, sch_ok) == 705) ? 1 : 0 in
+  let t81 = (ep_ingress_decide(dns_ok, tls_ok, cert_ok, http_ok, wal_ok, sch_bad) == 706) ? 1 : 0 in
+  let t82 = (ep_ingress_decide(dns_loop, tls_ok, cert_exp, http_ok, wal_ok, sch_ok) == 701) ? 1 : 0 in
+  t65 + t66 + t67 + t68 + t69 + t70 + t71 + t72 + t73 + t74 +
+  t75 + t76 + t77 + t78 + t79 + t80 + t81 + t82;
+
 fn ep_selftest() -> int =
-  let passed = ep_selftest_part1() + ep_selftest_part2() + ep_selftest_part3() in
-  (passed == 64) ? 0 : (64 - passed);
+  let passed = ep_selftest_part1() + ep_selftest_part2() + ep_selftest_part3() + ep_selftest_part4() in
+  (passed == 82) ? 0 : (82 - passed);
 
 fn main(x: int) -> int = ep_selftest();
