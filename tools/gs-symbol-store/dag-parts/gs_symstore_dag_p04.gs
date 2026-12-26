@@ -8,7 +8,7 @@
               (dom == 4 ? p33_lit_imp_sym(bo3) : p33_lit_imp_gen(bo3)))) in
   let bo5 = (dom == 1 || dom == 2) ? p33_lit_imp_invs_on(bo4) : p33_lit_imp_invs_off(bo4) in
   let fl = out_flush(bo5, 1) in
-  fl >= -999999999 ? 0 : 0;
+  0;
 
 effect(mmap, write)
 fn cmd_impact(b:int) -> int =
@@ -28,7 +28,7 @@ fn serve_rl_step(b:int, i:int) -> int =
    r <= 0 ?
      (let z = wr64(b, 2700, 1) in
       let z2 = wr64(b, 2708, i == 0 ? -1 : i) in
-      (z + z2) != 999999999 ? b : b) :
+      b) :
    (let ch = buf_byte(b, 8502000 + i) in
     ch == 10 ?
       (let z = wr64(b, 2700, 1) + wr64(b, 2708, i) + buf_set_byte(b, 8502000 + i, 0) in
@@ -126,23 +126,23 @@ fn serve_cas_put(b:int) -> int =
         let bo16 = emit_conflict_hunks(bo15, al_ok, prop_len) in
         let bo17 = out_cstr(bo16, 17502) in
         let fl = out_flush(bo17, 1) in
-        (ul >= -999999999 && fl >= -999999999) ? 3 : 3) :
+        3) :
     (let act_len_i = has_prev != 0 ? load_actual_obj(b17, 8192) : 0 in
      let inv_rc = act_len_i > 0 ? check_business_invariants(b17, act_len_i, prop_len) : 0 in
      inv_rc != 0 ?
        (let ul = sys_unlink(b17 + 9600) in
         let fl = emit_invariant_conflict(b17, inv_rc) in
-        (ul >= -999999999 && fl >= -999999999) ? 4 : 4) :
+        4) :
       (let b18 = make_sha_file(b17, 12672, 12928, 16697) in
       let b19 = build_path4(b18, 8704, 8192, 16398, 13704, 12672) in
       let ex = openat_ro_nf(b19, 8704) in
       let ow_rc = ex >= 0 ?
-        (let c0 = sys_close(ex) in (c0 >= -999999999 ? 0 : 0)) :
+        (let c0 = sys_close(ex) in 0) :
         write_file_atomic_fast(b19, 10624, 8704, 262144, prop_len, do_sync) in
       ow_rc != 0 ?
         (let ul = sys_unlink(b19 + 9600) in
          let e = emit_err(b19, 16783, 8704, 16820) in
-         (ul >= -999999999 && e >= 0) ? 1 : 1) :
+         1) :
       (let p0 = buf_app_bytes(b19, 15376, 0, 12928, 64, 508) in
        let p1 = buf_app_u8(b19, 15376, p0, 9, 508) in
        let p2 = buf_app_cstr(b19, 15376, p1, 8500000, 508) in
@@ -152,10 +152,10 @@ fn serve_cas_put(b:int) -> int =
        let p4s = buf_append_i64(b19, 15376, p4t, prop_len) in
        let p5 = buf_app_u8(b19, 15376, p4s, 10, 510) in
        let rw_rc = write_file_atomic_fast(b19, 11136, 10112, 15376, p5, do_sync) in
-       let ul = rw_rc >= -999999999 ? sys_unlink(b19 + 9600) : -1 in
-       let b_ri = (ul >= -999999999 && rw_rc == 0) ? build_path4(b19, 12160, 8192, 16693, 19584, 0) : b19 in
-       let ul_ri = (ul >= -999999999 && rw_rc == 0) ? sys_unlink(b_ri + 12160) : 0 in
-       (ul_ri >= -999999999 && rw_rc != 0) ?
+       let ul = sys_unlink(b19 + 9600) in
+       let b_ri = rw_rc == 0 ? build_path4(b19, 12160, 8192, 16693, 19584, 0) : b19 in
+       let ul_ri = rw_rc == 0 ? sys_unlink(b_ri + 12160) : 0 in
+       rw_rc != 0 ?
          (let e = emit_err(b19, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
        (let changed = (has_prev == 0 || seq_at(b19, 13184, 12928, 65) == 0) ? 1 : 0 in
         let abi_ch = (has_prev == 0 || seq_at(b19, 13312, 13056, 65) == 0) ? 1 : 0 in
@@ -174,7 +174,7 @@ fn serve_cas_put(b:int) -> int =
         let bo12 = out_i64(bo11, abi_ch) in
         let bo13 = out_cstr(bo12, 17336) in
         let fl = out_flush(bo13, 1) in
-        fl >= -999999999 ? 0 : 0)))))));
+        0)))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn serve_one_step(b:int, iter_i:int) -> int =
@@ -191,17 +191,17 @@ fn serve_one_step(b:int, iter_i:int) -> int =
         let p3 = p2 >= 0 ? serve_next_tok(b, p2, 14480) : -1 in
         let p4 = p3 >= 0 ? serve_next_tok(b, p3, 15104) : -1 in
         let rc = p4 >= 0 ? serve_cas_put(b) : 2 in
-        rc >= -999999999 ? b : b) :
+        b) :
       (seq_at(b, 12672, 18060, 12) != 0 ?
        (let p2 = serve_next_tok(b, p1, 8500000) in
         let rc = p2 >= 0 ? serve_query_sym(b) : 2 in
-        rc >= -999999999 ? b : b) :
+        b) :
       (seq_at(b, 12672, 18068, 12) != 0 ?
        (let p2 = serve_next_tok(b, p1, 8500000) in
         let rc = p2 >= 0 ? serve_impact_sym(b) : 2 in
-        rc >= -999999999 ? b : b) :
+        b) :
        (let e = emit_err(b, 16806, 12672, 16854) in
-        e >= -999999999 ? b : b))))))));
+        b))))))));
 
 
 // ===== ARCH-3: Semantic Impact & Graph Engine (REFS_INDEX + fail-closed) =====

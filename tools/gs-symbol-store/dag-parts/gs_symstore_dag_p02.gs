@@ -160,7 +160,7 @@ fn diff_emit_step(b:int, _k:int) -> int =
    let lno = rd64(b, 2656) + 1 in
    let hc = rd64(b, 2664) in
    let z = wr64(b, 2624, a_next) + wr64(b, 2640, p_next) + wr64(b, 2656, lno) in
-   (z == 999999999 || eq != 0 || hc >= 64) ? b :
+   (eq != 0 || hc >= 64) ? b :
    (let b0 = hc > 0 ? out_byte(b, 44) : b in
     let b1 = out_cstr(b0, 17534) in
     let b2 = out_i64(b1, lno) in
@@ -192,10 +192,10 @@ fn read_file_into(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
   (let sz = fstat_size(b, fd) in
-   (sz < 0 || sz > cap) ? (let c0 = sys_close(fd) in (c0 >= -999999999 ? -1 : -1)) :
+   (sz < 0 || sz > cap) ? (let c0 = sys_close(fd) in -1) :
    (let nr = sz > 0 ? read_all(b, fd, dst_off, sz) : 0 in
     let c0 = sys_close(fd) in
-    (c0 >= -999999999 && nr >= 0) ? nr : -1));
+    nr >= 0 ? nr : -1));
 
 // Read current object bytes into G_ACT (2359296) given act_sha_hex at 13184
 effect(mmap, openat, fstat, read, close)
@@ -266,18 +266,18 @@ fn cmd_cas_put(b:int) -> int =
           let bo16 = emit_conflict_hunks(bo15, al_ok, prop_len) in
           let bo17 = out_cstr(bo16, 17502) in
           let fl = out_flush(bo17, 1) in
-          (ul >= -999999999 && fl >= -999999999) ? 3 : 3) :
+          3) :
        // CAS MATCH -> atomic object & ref commit!
        (let b18 = make_sha_file(b17, 12672, 12928, 16697) in
         let b19 = build_path4(b18, 8704, 8192, 16398, 13704, 12672) in
         let ex = openat_ro_nf(b19, 8704) in
         let ow_rc = ex >= 0 ?
-          (let c0 = sys_close(ex) in (c0 >= -999999999 ? 0 : 0)) :
+          (let c0 = sys_close(ex) in 0) :
           write_file_atomic(b19, 10624, 8704, 262144, prop_len, 1) in
         ow_rc != 0 ?
           (let ul = sys_unlink(b19 + 9600) in
            let e = emit_err(b19, 16783, 8704, 16820) in
-           (ul >= -999999999 && e >= 0) ? 1 : 1) :
+           1) :
         (let p0 = buf_app_bytes(b19, 15376, 0, 12928, 64, 508) in
          let p1 = buf_app_u8(b19, 15376, p0, 9, 508) in
          let p2 = buf_app_cstr(b19, 15376, p1, 8500000, 508) in
@@ -287,10 +287,10 @@ fn cmd_cas_put(b:int) -> int =
          let p4s = buf_append_i64(b19, 15376, p4t, prop_len) in
          let p5 = buf_app_u8(b19, 15376, p4s, 10, 510) in
          let rw_rc = write_file_atomic(b19, 11136, 10112, 15376, p5, 1) in
-         let ul = rw_rc >= -999999999 ? sys_unlink(b19 + 9600) : -1 in
-         let b_ri = (ul >= -999999999 && rw_rc == 0) ? build_path4(b19, 12160, 8192, 16693, 19584, 0) : b19 in
-         let ul_ri = (ul >= -999999999 && rw_rc == 0) ? sys_unlink(b_ri + 12160) : 0 in
-         (ul_ri >= -999999999 && rw_rc != 0) ?
+         let ul = sys_unlink(b19 + 9600) in
+         let b_ri = rw_rc == 0 ? build_path4(b19, 12160, 8192, 16693, 19584, 0) : b19 in
+         let ul_ri = rw_rc == 0 ? sys_unlink(b_ri + 12160) : 0 in
+         rw_rc != 0 ?
            (let e = emit_err(b19, 16783, 10112, 16820) in (e >= 0 ? 1 : 1)) :
          (let changed = (has_prev == 0 || seq_at(b19, 13184, 12928, 65) == 0) ? 1 : 0 in
           let abi_ch = (has_prev == 0 || seq_at(b19, 13312, 13056, 65) == 0) ? 1 : 0 in
@@ -309,7 +309,7 @@ fn cmd_cas_put(b:int) -> int =
           let bo12 = out_i64(bo11, abi_ch) in
           let bo13 = out_cstr(bo12, 17336) in
           let fl = out_flush(bo13, 1) in
-          fl >= -999999999 ? 0 : 0)))))))));
+          0)))))))));
 
 // diff <store> <symbol> <proposed_file> [--json]
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
@@ -349,7 +349,7 @@ fn cmd_diff(b:int) -> int =
     let bo14 = emit_conflict_hunks(bo13, al_ok, prop_len) in
     let bo15 = out_cstr(bo14, 17502) in
     let fl = out_flush(bo15, 1) in
-    fl >= -999999999 ? 0 : 0));
+    0));
 
 // Emit sorted G_REFS into G_SNAP (1310720)
 // Scalar 2504 = snap_pos
@@ -367,7 +367,7 @@ fn buf_app_sha64_fast(b:int, dst:int, pos:int, src:int, cap:int) -> int =
    let z6 = wr64(b, d + 48, rd64(b, src + 48)) + (z5 & 0) in
    let z7 = wr64(b, d + 56, rd64(b, src + 56)) + (z6 & 0) in
    let z8 = buf_set_byte(b, d + 64, 0) + (z7 & 0) in
-   z8 != 999999999 ? (pos + 64) : (pos + 64));
+   (pos + 64));
 
 effect(mmap)
 fn slen_fast(b:int, src:int) -> int =
@@ -431,7 +431,7 @@ fn idx_emit_row(b:int, i:int) -> int =
      build_path4(b3, 8704, 8192, 16398, 13704, 12672)) in
   let sz = c_sz >= 0 ? c_sz :
     (let fd = openat_ro_nf(b4, 8704) in
-     fd >= 0 ? (let s = fstat_size(b4, fd) in let c0 = sys_close(fd) in (c0 >= -999999999 ? s : 0)) : 0) in
+     fd >= 0 ? (let s = fstat_size(b4, fd) in let c0 = sys_close(fd) in s) : 0) in
   let sz_ok = sz >= 0 ? sz : 0 in
   let p1 = buf_app_bytes(b4, 3407872, pos, sym_off, symlen, 1048000) in
   let p2 = buf_app_u8(b4, 3407872, p1, 9, 1048000) in
