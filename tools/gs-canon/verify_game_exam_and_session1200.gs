@@ -248,7 +248,8 @@ fn main() -> int =
   let nm5 = arena_alloc(a, 16) in
   let nm6p = arena_alloc(a, 16) in
   let _sp = put_sess_path(prog) in
-  let _a0 = k_put_u64_le(argv, 0, prog) in
+  let target = cli_argc() >= 2 ? cli_argv_ptr(1) : prog in
+  let _a0 = k_put_u64_le(argv, 0, target) in
   let _a1 = k_put_u64_le(argv, 8, 0) in
   let _e0 = k_put_u64_le(envp, 0, 0) in
   let _n1 = nm6(nm1, 115, 116, 56, 95, 111, 107) in // st8_ok
@@ -272,7 +273,7 @@ fn main() -> int =
     let _d1 = k_fx_dup2(out_w, 1 + (_c2 & 0)) in
     let _c3 = k_fx_close(in_r + (_d0 & 0)) in
     let _c4 = k_fx_close(out_w + (_d1 & 0)) in
-    let _ex = k_fx_execve(prog, argv, envp) in
+    let _ex = k_fx_execve(target, argv, envp) in
     k_fx_exit(127 + (_ex + _c3 + _c4 & 0))
   :
     let _c1 = k_fx_close(in_r) in
