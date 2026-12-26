@@ -222,6 +222,57 @@ fn emit_self_sandboxing_elf(b:int, mask:int, arch:int, deny:int, probe:int) -> i
           build_bpf(b, 272, mask, arch, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
 
+fn a64_mz(rd:int, imm16:int, hw:int) -> int =
+  3531603968 + (hw * 2097152) + (imm16 * 32) + rd;
+
+fn a64_mk(rd:int, imm16:int, hw:int) -> int =
+  4068474880 + (hw * 2097152) + (imm16 * 32) + rd;
+
+fn a64_cbnz(rt:int, off_i:int) -> int =
+  3036676096 + (off_i * 32) + rt;
+
+fn write_a64_failclosed_prologue(b:int, off:int, fprog_va:int) -> int =
+  let o0 = wr32(b, off, a64_mz(8, 167, 0)) in
+  let o1 = wr32(b, o0, a64_mz(0, 38, 0)) in
+  let o2 = wr32(b, o1, a64_mz(1, 1, 0)) in
+  let o3 = wr32(b, o2, a64_mz(2, 0, 0)) in
+  let o4 = wr32(b, o3, a64_mz(3, 0, 0)) in
+  let o5 = wr32(b, o4, a64_mz(4, 0, 0)) in
+  let o6 = wr32(b, o5, 3556769793) in
+  let o7 = wr32(b, o6, a64_cbnz(0, 10)) in
+  let o8 = wr32(b, o7, a64_mz(8, 277, 0)) in
+  let o9 = wr32(b, o8, a64_mz(0, 1, 0)) in
+  let o10 = wr32(b, o9, a64_mz(1, 0, 0)) in
+  let o11 = wr32(b, o10, a64_mz(2, fprog_va & 65535, 0)) in
+  let o12 = wr32(b, o11, a64_mk(2, (fprog_va >> 16) & 65535, 1)) in
+  let o13 = wr32(b, o12, a64_mk(2, 0, 2)) in
+  let o14 = wr32(b, o13, a64_mk(2, 0, 3)) in
+  let o15 = wr32(b, o14, 3556769793) in
+  let o16 = wr32(b, o15, a64_cbnz(0, 4)) in
+  let o17 = wr32(b, o16, a64_mz(8, 94, 0)) in
+  let o18 = wr32(b, o17, a64_mz(0, 31, 0)) in
+  let o19 = wr32(b, o18, 3556769793) in
+  let o20 = wr32(b, o19, a64_mz(8, 94, 0)) in
+  let o21 = wr32(b, o20, a64_mz(0, 32, 0)) in
+  wr32(b, o21, 3556769793);
+
+effect(write)
+fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
+  let n_insns = bpf_insn_count(mask, 1) in
+  let fprog_off = 232 in
+  let filt_off = 248 in
+  let fprog_va = 4194304 + fprog_off in
+  let filt_va = 4194304 + filt_off in
+  let total_sz = filt_off + n_insns * 8 in
+  let p_end = write_a64_failclosed_prologue(b, 128, fprog_va) in
+  let pay0 = wr32(b, p_end, a64_mz(8, 94, 0)) in
+  let pay1 = wr32(b, pay0, a64_mz(0, probe == 0 ? 0 : 42, 0)) in
+  let pay2 = wr32(b, pay1, 3556769793) in
+  let s = write_ehdr_arch(b, 183) + write_phdr(b, total_sz) + pay2 +
+          wr64(b, fprog_off, n_insns) + wr64(b, fprog_off + 8, filt_va) +
+          build_bpf(b, filt_off, mask, 1, deny) in
+  s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
+
 effect(write)
 fn emit_raw_bpf(b:int, mask:int, arch:int, deny:int) -> int =
   let nbytes = bpf_insn_count(mask, arch) * 8 in
@@ -247,5 +298,6 @@ fn main(argc_dummy:int) -> int =
     mode == 0 ? (arch == 2 ? 2 : emit_self_sandboxing_elf(b, mask, arch, deny, probe)) :
     mode == 1 ? emit_i64(b, bpf_insn_count(mask, arch)) :
     mode == 2 ? emit_i64(b, validate_bpf(mask, arch, deny)) :
-    mode == 3 ? (arch == 2 ? 2 : emit_raw_bpf(b, mask, arch, deny)) : 2
+    mode == 3 ? (arch == 2 ? 2 : emit_raw_bpf(b, mask, arch, deny)) :
+    mode == 4 ? emit_a64_failclosed_elf(b, mask, deny, probe) : 2
   );

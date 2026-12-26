@@ -4359,7 +4359,8 @@
       "description": "Unifies live multi-request TCP loopback (5/5), GSSR0001 framing, GCRA 429/retry-after backpressure, deadline timeout cancel, and cold-restart WAL receipt replay with mid-journal corruption fail-closed (DET=2/2)",
       "failure_tags": [
         "compute_worker_daemon_e2e_fail"
-      ]
+      ],
+      "category": "test"
     },
     {
       "id": "gsd-sock-burst-p99-e2e",
@@ -4386,7 +4387,10 @@
         "-c",
         "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_burst.gs \"$TMPD/burst.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_BURST_N=100 ' && echo \"$OUT GSD1_BURST_P99_PASS\""
       ],
-      "status": "active"
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "legacy_obligations": []
     },
     {
       "id": "test-compute-pool-merkle-e2e-pure-gs",
@@ -4426,7 +4430,8 @@
       "description": "Stateless 4-worker least-loaded pool, keyed chained Merkle receipts, lease expiry reject, forged/replay/CAS tamper rejects, and cold-restart WAL receipt chain replay over live TCP loopback (DET=2/2)",
       "failure_tags": [
         "compute_pool_merkle_e2e_fail"
-      ]
+      ],
+      "category": "test"
     },
     {
       "id": "gsd-loop-server-gate",
@@ -4493,7 +4498,8 @@
       "description": "Flags any SHA256SUMS file added beyond fenced bootstrap/stages/SHA256SUMS",
       "failure_tags": [
         "sha256sums_moratorium_violation"
-      ]
+      ],
+      "category": "gate"
     },
     {
       "id": "test-symstore-linker-empty-env-argv-sweep",
@@ -4543,7 +4549,8 @@
       "description": "Verifies DET=2/2, zero libc (INTERP=0, NEEDED=0), and env -i PATH=\"\" --help/bad-arg exit parity across gs_land, gs_symstore_occ, gs_chunk_cache, gs_o32_backend, modular CAS, and modular DAG",
       "failure_tags": [
         "symstore_linker_empty_env_sweep_fail"
-      ]
+      ],
+      "category": "test"
     },
     {
       "id": "test-gs-mcp-gsd1-persist-e2e",
@@ -4573,7 +4580,10 @@
         "sh",
         "-c",
         "set -e; CAS=\".gs-cache/cas\"; LNK=\"$CAS/gs_symstore_link.elf\"; MCP=\"$CAS/gs_mcp_stdio.elf\"; mkdir -p \"$CAS\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TMCP=$(mktemp /tmp/gs_mcp_p_XXXXXX.gs); T=$(mktemp -d /tmp/gs-mcp-p-XXXXXX); trap 'rm -rf \"$T\" \"$TMCP\"' EXIT; \"$LNK\" link-dir integration/native-mcp-zero-libc/mcp-stdio-parts \"$TMCP\" >/dev/null; { [ -x \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs -nt \"$MCP\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMCP\" \"$MCP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; printf '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"context\",\"arguments\":{\"payload\":\"std/arena.gs\",\"gsd_port\":19499}}}\\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"?hole\",\"arguments\":{\"payload\":\"std/arena.gs\",\"gsd_port\":19499}}}\\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"eval\",\"arguments\":{\"payload\":\"std/arena.gs\",\"gsd_port\":19499}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/fb.out\"; [ \"$(grep -Fc 'direct' \"$T/fb.out\")\" = \"3\" ]; printf '{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"context\",\"arguments\":{\"frame\":\"BAD1xxxx\"}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/neg.out\"; grep -Fq '\"error\"' \"$T/neg.out\" && grep -Fq 'Malformed GSD1 frame' \"$T/neg.out\"; printf '{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"eval\",\"arguments\":{\"gsd_port\":70000}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/neg2.out\"; grep -Fq '\"error\"' \"$T/neg2.out\"; for f in \"$T\"/fb.out \"$T\"/neg.out \"$T\"/neg2.out; do SZ=$(wc -c < \"$f\"); NZ=$(tr -d \"\\000\" < \"$f\" | wc -c); [ \"$SZ\" = \"$NZ\" ]; done"
-      ]
+      ],
+      "category": "test",
+      "depends_on": [],
+      "status": "active"
     },
     {
       "id": "gsd-two-proc-e2e",
@@ -4605,7 +4615,10 @@
       "description": "True two-process fork() E2E over ephemeral bind(0)+getsockname() loopback TCP verifying OCC commit/conflict, lease WRONG_OWNER_REJECT=2, malformed GSD1 fail-closed reject (op=255), 50-req burst p99 < 5000 us, and graceful local fallback when daemon is unreachable (DET=2/2, zero-libc)",
       "failure_tags": [
         "gsd_two_proc_e2e_fail"
-      ]
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "legacy_obligations": []
     },
     {
       "id": "test-compute-pool-multiproc-e2e-pure-gs",
@@ -4645,7 +4658,8 @@
       "description": "Stateless 4-worker least-loaded pool, keyed chained Merkle receipts, lease expiry reject, forged/replay/CAS tamper rejects, and cold-restart WAL receipt chain replay over live TCP loopback (DET=2/2)",
       "failure_tags": [
         "compute_pool_multiproc_e2e_fail"
-      ]
+      ],
+      "category": "test"
     },
     {
       "id": "aarch64-seccomp-prologue-gate",
@@ -4709,7 +4723,10 @@
       "description": "Connects gmo_batch_impact_aggregate client to live Linux epoll GSD1 daemon over bind(0)+getsockname() loopback TCP; verifies healthy op=4 all-pass/partial-fail, active-daemon bad-magic fail-closed (status=99), mid-session SIGKILL+wait4 reap, and transparent local fallback without state corruption (DET=2/2, zero-libc)",
       "failure_tags": [
         "gsd_mcp_crash_fallback_e2e_fail"
-      ]
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "legacy_obligations": []
     },
     {
       "id": "test-projects-passport-integrity",
@@ -4744,7 +4761,8 @@
       "description": "Verifies every entry in apps/pure-gs/gs.projects.jsonl exists on disk, single-file entries match source_bytes and source_sha256, and multi-part entries match aggregated *.gs byte size",
       "failure_tags": [
         "passport_integrity_fail"
-      ]
+      ],
+      "category": "test"
     },
     {
       "id": "p5_law_effect_sandbox_gate",
@@ -4768,7 +4786,16 @@
         "sh",
         "-c",
         "TMPD=$(mktemp -d /tmp/gs_p5_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_law_effect_sandbox_gate.gs \"$TMPD/g1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_law_effect_sandbox_gate.gs \"$TMPD/g2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/g1.elf\" \"$TMPD/g2.elf\" && chmod 755 \"$TMPD/g1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/g1.elf\")\" = 'P5_LAW=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/g1.elf\" --self)\" = 'P5_LAW=PASS' && (env -i PATH=\"\" \"$TMPD/g1.elf\" --tamper >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/g1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && ERR=$(nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile benchmarks/agentic-arena/abi-v2-real-e2e/abiv2_neg_no_openat_effect.gs \"$TMPD/neg.elf\" --cli --no-isolate --scalar-result 2>&1 || true) && printf '%s\\n' \"$ERR\" | grep -q 'E_EFFECT_VIOLATION' && echo 'P5_LAW_EFFECT_SANDBOX_CI_PASS'"
-      ]
+      ],
+      "category": "gate",
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "legacy_obligations": [],
+      "status": "active"
     },
     {
       "id": "p5_rpc_effect_binder",
@@ -4791,7 +4818,16 @@
         "sh",
         "-c",
         "TMPD=$(mktemp -d /tmp/gs_rpc_bind_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_rpc_effect_binder.gs \"$TMPD/b1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_rpc_effect_binder.gs \"$TMPD/b2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/b1.elf\" \"$TMPD/b2.elf\" && chmod 755 \"$TMPD/b1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/b1.elf\")\" = 'RPC_BINDER=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/b1.elf\" --self)\" = 'RPC_BINDER=PASS' && (env -i PATH=\"\" \"$TMPD/b1.elf\" --escalate >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/b1.elf\" --corrupt >/dev/null 2>&1; test $? -eq 4) && (env -i PATH=\"\" \"$TMPD/b1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && echo 'RPC_EFFECT_BINDER_CI_PASS'"
-      ]
+      ],
+      "category": "gate",
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "legacy_obligations": [],
+      "status": "active"
     },
     {
       "id": "p5_unified_rpc_sandbox_gate",
@@ -4814,7 +4850,16 @@
         "sh",
         "-c",
         "TMPD=$(mktemp -d /tmp/gs_unif_rpc_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_unified_rpc_sandbox_gate.gs \"$TMPD/u1.elf\" --cli --no-isolate --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gsd/gs_unified_rpc_sandbox_gate.gs \"$TMPD/u2.elf\" --cli --no-isolate --scalar-result >/dev/null && cmp -s \"$TMPD/u1.elf\" \"$TMPD/u2.elf\" && chmod 755 \"$TMPD/u1.elf\" && test \"$(env -i PATH=\"\" \"$TMPD/u1.elf\")\" = 'UNIF_RPC=PASS' && test \"$(env -i PATH=\"\" \"$TMPD/u1.elf\" --self)\" = 'UNIF_RPC=PASS' && (env -i PATH=\"\" \"$TMPD/u1.elf\" --escalate >/dev/null 2>&1; test $? -eq 3) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --tamper >/dev/null 2>&1; test $? -eq 4) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --undecl >/dev/null 2>&1; test $? -eq 5) && (env -i PATH=\"\" \"$TMPD/u1.elf\" --bad-flag >/dev/null 2>&1; test $? -eq 2) && echo 'UNIFIED_RPC_SANDBOX_CI_PASS'"
-      ]
+      ],
+      "category": "gate",
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "legacy_obligations": [],
+      "status": "active"
     },
     {
       "id": "test-patch-replay-rollback",
@@ -4859,7 +4904,8 @@
       "description": "Runs gs_test_patch_replay_rollback.elf against p5_deterministic_replay.elf and gs_release_seal.elf under env -i PATH=\"\" (6/6 positive/negative cases)",
       "failure_tags": [
         "patch_replay_rollback_fail"
-      ]
+      ],
+      "category": "test"
     },
     {
       "id": "gs-mcp-v2-adapter-gate",
@@ -4990,7 +5036,8 @@
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
-      ]
+      ],
+      "category": "test"
     },
     {
       "id": "test-compute-pool-cascade-wal-e2e-pure-gs",
@@ -5029,7 +5076,8 @@
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
-      ]
+      ],
+      "category": "test"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
