@@ -7112,6 +7112,41 @@
       "status": "active",
       "exec_required": false,
       "empty_env": true
+    },
+    {
+      "id": "test-gs-mcp-wrapper-ghb3-e2e",
+      "category": "selfhost-compiler",
+      "provenance": "stage2.2:gs_stage1_combined_driver",
+      "source": "selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "scripts/gs",
+        "integration/native-mcp-zero-libc/gs_mcp_stdio.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "scripts/gs mcp passes initialize/ping/gsd_status via verified system gs_mcp_stdio.elf and fails closed to source build on tampered SHA256SUMS"
+      },
+      "real_failures": [
+        "gs_mcp_stale_mcp_stdio_parts_ref",
+        "gs_mcp_unverified_sys_bin_executed",
+        "gs_mcp_tampered_sha256_not_rejected"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "set -e; T=$(mktemp -d /tmp/gs-mcp-wrap-ci-XXXXXX); trap 'rm -rf \"$T\"' EXIT; bash -n scripts/gs; OUT=$(printf '%s\\n' '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}' '{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\",\"params\":{}}' '{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"gsd_status\",\"arguments\":{}}}' | GS_CAS_DIR=\"$T/cas_ok\" ./scripts/gs mcp); printf '%s' \"$OUT\" | grep -Fq '\"id\":1'; printf '%s' \"$OUT\" | grep -Fq '\"id\":2'; printf '%s' \"$OUT\" | grep -Fq 'gsd_sock'; NUL=$(printf '%s' \"$OUT\" | tr -cd '\\000' | wc -c | tr -d ' '); [ \"$NUL\" = \"0\" ]; mkdir -p \"$T/bad_sys\"; printf '#!/bin/sh\\nexit 99\\n' > \"$T/bad_sys/gs_mcp_stdio.elf\"; chmod 755 \"$T/bad_sys/gs_mcp_stdio.elf\"; printf '0000000000000000000000000000000000000000000000000000000000000000  gs_mcp_stdio.elf\\n' > \"$T/bad_sys/SHA256SUMS\"; FB=$(printf '{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"gsd_status\",\"arguments\":{}}}\\n' | GS_MCP_BIN=\"$T/bad_sys/gs_mcp_stdio.elf\" GS_CAS_DIR=\"$T/cas_fb\" ./scripts/gs mcp); [ -x \"$T/cas_fb/gs_mcp_stdio.elf\" ]; printf '%s' \"$FB\" | grep -Fq 'gsd_sock'; FNUL=$(printf '%s' \"$FB\" | tr -cd '\\000' | wc -c | tr -d ' '); [ \"$FNUL\" = \"0\" ]"
+      ],
+      "status": "active",
+      "exec_required": false,
+      "empty_env": false
     }
   ]
 }
