@@ -1,6 +1,6 @@
 {
   "schema_version": "gs-ci-catalog/v1",
-  "generated_at": "2026-12-26",
+  "generated_at": "2026-12-26T14:31:45Z",
   "legacy_baseline": {
     "legacy_ci_lines": 7625,
     "legacy_named_steps": 1222,
@@ -4392,6 +4392,72 @@
       "legacy_obligations": [],
       "category": "runtime",
       "source": "tools/gs-native-authoring/gs_autofix_policy_gate.gs"
+    },
+    {
+      "id": "stdlib-barrier-epoch-core",
+      "source": "std/stdlib_barrier_epoch_core.gs",
+      "inputs": [
+        "std/stdlib_barrier_epoch_core.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc monotonic barrier-epoch advancement and stale-epoch rejection core (DET=2/2, zero FD leaks)."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:31:45Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "gs-code native-linux std/stdlib_barrier_epoch_core.gs entry /tmp/gs_cat_be.elf",
+      "status": "green",
+      "tool": "gs-code native-linux",
+      "legacy_obligations": [],
+      "category": "stdlib",
+      "run": "gs-code native-linux std/stdlib_barrier_epoch_core.gs entry /tmp/gs_cat_be.elf"
+    },
+    {
+      "id": "frame-abi-eof-strict-contract",
+      "source": "std/frame_abi_eof_strict_contract.gs",
+      "inputs": [
+        "std/frame_abi_eof_strict_contract.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc strict frame-length and EOF contract check rejecting truncated and +1 trailing byte frames."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:31:45Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "gs-code native-linux std/frame_abi_eof_strict_contract.gs entry /tmp/gs_cat_fe.elf",
+      "status": "green",
+      "tool": "gs-code native-linux",
+      "legacy_obligations": [],
+      "category": "abi",
+      "run": "gs-code native-linux std/frame_abi_eof_strict_contract.gs entry /tmp/gs_cat_fe.elf"
+    },
+    {
+      "id": "bootstrap-abi-6arg-guard",
+      "source": "std/bootstrap_abi_6arg_guard.gs",
+      "inputs": [
+        "std/bootstrap_abi_6arg_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc x86_64-sysv 6-arg register-ABI admission guard enforcing zero dynamic deps, DET=2/2 and FD_DELTA=0."
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26T14:31:45Z",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "gs-code native-linux std/bootstrap_abi_6arg_guard.gs entry /tmp/gs_cat_ab.elf",
+      "status": "green",
+      "tool": "gs-code native-linux",
+      "legacy_obligations": [],
+      "category": "abi",
+      "run": "gs-code native-linux std/bootstrap_abi_6arg_guard.gs entry /tmp/gs_cat_ab.elf"
     }
   ]
 }
