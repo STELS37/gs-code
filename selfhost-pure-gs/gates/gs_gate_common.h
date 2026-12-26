@@ -367,7 +367,7 @@ static inline int gs_exec_selftest_rc(const char *path, int allow_rc2, int silen
     if (pid < 0) return -1;
     if (pid == 0) {
         if (silence_stdout) {
-            int64_t dn = gs_sc3(GS_SYS_OPENAT, GS_AT_FDCWD, (int64_t)"/dev/null", GS_O_WRONLY);
+            int64_t dn = gs_sc3(GS_SYS_OPENAT, GS_AT_FDCWD, (int64_t)"/dev/null", GS_O_WRONLY | GS_O_NOFOLLOW);
             if (dn >= 0) {
                 (void)gs_sc2(GS_SYS_DUP2, dn, 1);
                 (void)gs_sc1(GS_SYS_CLOSE, dn);

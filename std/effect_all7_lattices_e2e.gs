@@ -116,7 +116,7 @@ fn main() -> int =
   rr < 1 ? 10 :
   let cr = sys_close(rfd) in
   cr != 0 ? 11 :
-  let wfd = sys_openat(0 - 100, sp_null, 1, 0) in
+  let wfd = sys_openat(0 - 100, sp_null, 131073, 0) in
   wfd < 0 ? 12 :
   let ww = sys_write(wfd, tx, 4) in
   ww != 4 ? 13 :

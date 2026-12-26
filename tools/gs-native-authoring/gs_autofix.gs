@@ -162,7 +162,7 @@ fn spawn_quiet_err(bin:int, av:int, ev:int, stp:int, in_path:int, out_path:int, 
       fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 1) in sys_close(fd + (d & 0)))
     ) in
     let se = (
-      let fd = sys_openat(0 - 100, devnull + (so & 0), 1, 0) in
+      let fd = sys_openat(0 - 100, devnull + (so & 0), 131073, 0) in
       fd < 0 ? 0 : (let d = sys_dup2(fd, 2) in sys_close(fd + (d & 0)))
     ) in
     let ex = sys_execve(bin + (se & 0), av, ev) in
