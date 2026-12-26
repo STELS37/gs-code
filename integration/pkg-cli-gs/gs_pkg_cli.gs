@@ -6938,8 +6938,7 @@ fn cmd_evolution(b:int, argc:int) -> int =
             exec_pure_gs_elf(b, 173144, argc, 2, 173304, 70)
           ) : (
             argc >= 4 ? cmd_evolution_store(b, argc) : (
-              let e = put_e(b, 173216, 85) + put_ecstr(b, 150528) + put_e(b, 172368, 3) in
-              e != 999999999 ? 1 : 1
+              put_e(b, 172376, 761) != 999999999 ? 1 : 1
             )
           )
         )

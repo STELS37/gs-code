@@ -1623,8 +1623,20 @@ fn run_all(b:int) -> int =
                                                   // 25. guide --help (rc==1)
                                                   let rc25 = run_argv3(p10b, 705376, 705424, 0) in
                                                   rc25 != 1 ? fail_step(p10b, 25) : (
-                                                    let ok = fx_write(1, p10b + 4264, 54) in
-                                                    fx_exit(ok >= 0 ? 0 : 1)
+                                                    // 26. evolution status (noarg -> rc==1)
+                                                    let rc26 = run_argv3(p10b, 705096, 705624, 0) in
+                                                    rc26 != 1 ? fail_step(p10b, 26) : (
+                                                      // 27. evolution check (noarg -> rc==1)
+                                                      let rc27 = run_argv3(p10b, 705096, 705632, 0) in
+                                                      rc27 != 1 ? fail_step(p10b, 27) : (
+                                                        // 28. evolution /tmp status (no store -> rc==1)
+                                                        let rc28 = run_argv3(p10b, 705096, 705640, 705624) in
+                                                        rc28 != 1 ? fail_step(p10b, 28) : (
+                                                          let ok = fx_write(1, p10b + 4264, 54) in
+                                                          fx_exit(ok >= 0 ? 0 : 1)
+                                                        )
+                                                      )
+                                                    )
                                                   )
                                                 )
                                               )
@@ -1654,7 +1666,10 @@ fn run_all(b:int) -> int =
 effect(mmap)
 fn init_parity10(b:int) -> int =
   let ptst = wr64(b, 705616, 1953719668) in
-  let p0 = wr64(ptst, 705360, 8243105097092919920) in
+  let pev1 = wr64(ptst, 705624, 126948300911731) in
+  let pev2 = wr64(pev1, 705632, 461229090915) in
+  let pev3 = wr64(pev2, 705640, 1886221359) in
+  let p0 = wr64(pev3, 705360, 8243105097092919920) in
   let p1 = wr64(p0, 705368, 115) in
   let p2 = wr64(p1, 705376, 435476329831) in
   let p3 = wr64(p2, 705392, 8391173024907027827) in
@@ -1687,7 +1702,7 @@ fn init_banner21(b:int) -> int =
   let b0 = wr64(b, 4264, 6866102959148059472) in
   let b1 = wr64(b0, 4272, 6071212247283289943) in
   let b2 = wr64(b1, 4280, 7142800626052783941) in
-  let b3 = wr64(b2, 4288, 3833193798777922920) in
+  let b3 = wr64(b2, 4288, 4049366580891706728) in
   let b4 = wr64(b3, 4296, 7596551603732445728) in
   let b5 = wr64(b4, 4304, 7018986601359172450) in
   let b6 = wr64(b5, 4312, 11206596638002) in
