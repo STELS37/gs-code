@@ -2432,14 +2432,352 @@ fn op_rebuild_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
   (idx >= n) ? n : (
     let le = m + o_opt_ln() + idx * 32 in
+    (g64(le, 16) != 0 || g64(le, 24) != 0) ? (idx + 1) : (
+      let _sh = op_s(m, 352, idx + 1) in
+      let _h = (op_is_for_open(m, g64(le, 0), g64(le, 8)) != 0) ?
+               iterate(op_emit_hoisted_s, n - (idx + 1), idx + 1 + (_sh & 0), m) : 0 in
+      let _e = op_emit_one_idx(m, idx + (_h & 0)) in
+      (idx + 1) + ((_h + _e) & 0)
+    )
+  );
+
+
+// === Phase 6G: Single-Exit Inline Guard Elimination, LICM, and i64 Strength Reduction ===
+// Helper: check if line [lp..lp+ll) starts with exact ASCII sequence `let _d` (digits) `: i64 = 0;`
+effect(mmap)
+fn op_skip_dig_s(pos:int, _i:int, m:int) -> int =
+  let endp = op_g(m, 104) in
+  (pos < 0 || pos >= endp) ? pos : (
+    (is_digit(ub(m + o_opt_buf(), pos)) != 0) ? (pos + 1) : pos
+  );
+
+// Check line `i` is `let _d<N>: i64 = 0;`; if so stores _d<N> off/len at st+200/208 and returns 1
+effect(mmap)
+fn op_is_d_init(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll < 17 || ub(bp, lo) != 108 || ub(bp, lo+1) != 101 || ub(bp, lo+2) != 116 || ub(bp, lo+3) != 32 ||
+   ub(bp, lo+4) != 95 || ub(bp, lo+5) != 100) ? 0 : (
+    let _0 = op_s(m, 104, lo + ll) in
+    let de = iterate(op_skip_dig_s, 12, lo + 6 + (_0 & 0), m) in
+    (de <= lo + 6 || de + 10 != lo + ll) ? 0 : (
+      // ": i64 = 0;"
+      (ub(bp, de) == 58 && ub(bp, de+1) == 32 && ub(bp, de+2) == 105 && ub(bp, de+3) == 54 &&
+       ub(bp, de+4) == 52 && ub(bp, de+5) == 32 && ub(bp, de+6) == 61 && ub(bp, de+7) == 32 &&
+       ub(bp, de+8) == 48 && ub(bp, de+9) == 59) ? (
+        let _1 = op_s(m, 200, lo + 4) + op_s(m, 208, de - (lo + 4)) in
+        1 + (_1 & 0)
+      ) : 0
+    )
+  );
+
+// Check line is `let _t<K>: i64 = <_dN> == 0;`; stores _t<K> off/len at st+216/224
+effect(mmap)
+fn op_is_d_cmp(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll < 17 + d_len || ub(bp, lo) != 108 || ub(bp, lo+1) != 101 || ub(bp, lo+2) != 116 || ub(bp, lo+3) != 32 ||
+   ub(bp, lo+4) != 95 || ub(bp, lo+5) != 116) ? 0 : (
+    let _0 = op_s(m, 104, lo + ll) in
+    let te = iterate(op_skip_dig_s, 12, lo + 6 + (_0 & 0), m) in
+    (te <= lo + 6 || te + 8 + d_len + 6 != lo + ll) ? 0 : (
+      // ": i64 = "
+      (ub(bp, te) == 58 && ub(bp, te+1) == 32 && ub(bp, te+2) == 105 && ub(bp, te+3) == 54 &&
+       ub(bp, te+4) == 52 && ub(bp, te+5) == 32 && ub(bp, te+6) == 61 && ub(bp, te+7) == 32 &&
+       op_match_bytes(m, bp + te + 8, bp + d_off, d_len) != 0 &&
+       ub(bp, te + 8 + d_len) == 32 && ub(bp, te + 9 + d_len) == 61 && ub(bp, te + 10 + d_len) == 61 &&
+       ub(bp, te + 11 + d_len) == 32 && ub(bp, te + 12 + d_len) == 48 && ub(bp, te + 13 + d_len) == 59) ? (
+        let _1 = op_s(m, 216, lo + 4) + op_s(m, 224, te - (lo + 4)) in
+        1 + (_1 & 0)
+      ) : 0
+    )
+  );
+
+// Check line is `if (<_tK>) {`
+effect(mmap)
+fn op_is_if_open(m:int, lo:int, ll:int, t_off:int, t_len:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll != 4 + t_len + 3) ? 0 : (
+    (ub(bp, lo) == 105 && ub(bp, lo+1) == 102 && ub(bp, lo+2) == 32 && ub(bp, lo+3) == 40 &&
+     op_match_bytes(m, bp + lo + 4, bp + t_off, t_len) != 0 &&
+     ub(bp, lo + 4 + t_len) == 41 && ub(bp, lo + 5 + t_len) == 32 && ub(bp, lo + 6 + t_len) == 123) ? 1 : 0
+  );
+
+// Check line is `assign(<_dN>, 1);`
+effect(mmap)
+fn op_is_d_set1(m:int, lo:int, ll:int, d_off:int, d_len:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll != 7 + d_len + 5) ? 0 : (
+    (ub(bp, lo) == 97 && ub(bp, lo+1) == 115 && ub(bp, lo+2) == 115 && ub(bp, lo+3) == 105 &&
+     ub(bp, lo+4) == 103 && ub(bp, lo+5) == 110 && ub(bp, lo+6) == 40 &&
+     op_match_bytes(m, bp + lo + 7, bp + d_off, d_len) != 0 &&
+     ub(bp, lo + 7 + d_len) == 44 && ub(bp, lo + 8 + d_len) == 32 && ub(bp, lo + 9 + d_len) == 49 &&
+     ub(bp, lo + 10 + d_len) == 41 && ub(bp, lo + 11 + d_len) == 59) ? 1 : 0
+  );
+
+// Brace matcher starting from line after an opening `{` line; st+232 = depth (starts at 1), returns closing line idx or -1
+effect(mmap)
+fn op_find_close_s(idx:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  let d = op_g(m, 232) in
+  (idx < 0 || idx >= n || d <= 0) ? idx : (
+    let le = m + o_opt_ln() + idx * 32 in
     (g64(le, 16) != 0) ? (idx + 1) : (
       let lo = g64(le, 0) in let ll = g64(le, 8) in
-      let sub_start = (op_parse_let(m, lo, ll) != 0) ? op_g(m, 128) : lo in
-      let _0 = op_s(m, 184, lo + ll) + op_s(m, 192, sub_start) in
-      let _1 = iterate(op_emit_line_cp_s, ll + 2, lo + (_0 & 0), m) in
-      let _2 = out_b(m, 10) in
-      (idx + 1) + ((_1 + _2) & 0)
+      let bp = m + o_opt_buf() in
+      let is_c = (ll >= 1 && ub(bp, lo) == 125) ? 1 : 0 in
+      let is_o = (ll >= 1 && ub(bp, lo + ll - 1) == 123 && is_c == 0) ? 1 : 0 in
+      let nd = (is_c != 0) ? (d - 1) : ((is_o != 0) ? (d + 1) : d) in
+      let _0 = op_s(m, 232, nd) in
+      (nd == 0) ? idx : ((idx + 1) + (_0 & 0))
     )
+  );
+
+effect(mmap)
+fn op_find_close_brace(m:int, start_idx:int) -> int =
+  let n = op_g(m, 0) in
+  let _0 = op_s(m, 232, 1) in
+  let r = iterate(op_find_close_s, n, start_idx + (_0 & 0), m) in
+  (op_g(m, 232) == 0 && r >= start_idx && r < n) ? r : (0 - 1);
+
+// Check if id (st+112, st+120) is used in any live line except st+240, st+248, st+256
+effect(mmap)
+fn op_any_use_excl3_s(j:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (j < 0 || j >= n) ? j : (
+    (j == op_g(m, 240) || j == op_g(m, 248) || j == op_g(m, 256)) ? (j + 1) : (
+      let le = m + o_opt_ln() + j * 32 in
+      (g64(le, 16) != 0) ? (j + 1) : (
+        (op_line_uses_id(m, g64(le, 0), g64(le, 8)) != 0) ? (0 - 1) : (j + 1)
+      )
+    )
+  );
+
+// Pass G: Single-exit inline guard elimination
+effect(mmap)
+fn op_unwrap_guard_s(idx:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (idx + 4 >= n) ? n : (
+    let l0 = m + o_opt_ln() + idx * 32 in
+    let l1 = m + o_opt_ln() + (idx + 1) * 32 in
+    let l2 = m + o_opt_ln() + (idx + 2) * 32 in
+    (g64(l0, 16) != 0 || g64(l1, 16) != 0 || g64(l2, 16) != 0) ? (idx + 1) : (
+      (op_is_d_init(m, g64(l0, 0), g64(l0, 8)) == 0) ? (idx + 1) : (
+        let d_off = op_g(m, 200) in let d_len = op_g(m, 208) in
+        (op_is_d_cmp(m, g64(l1, 0), g64(l1, 8), d_off, d_len) == 0) ? (idx + 1) : (
+          let t_off = op_g(m, 216) in let t_len = op_g(m, 224) in
+          (op_is_if_open(m, g64(l2, 0), g64(l2, 8), t_off, t_len) == 0) ? (idx + 1) : (
+            let ci = op_find_close_brace(m, idx + 3) in
+            (ci <= idx + 3) ? (idx + 1) : (
+              let l_prev = m + o_opt_ln() + (ci - 1) * 32 in
+              let l_cls = m + o_opt_ln() + ci * 32 in
+              (g64(l_prev, 16) != 0 || op_is_d_set1(m, g64(l_prev, 0), g64(l_prev, 8), d_off, d_len) == 0) ? (idx + 1) : (
+                // Ensure _dN has NO other uses anywhere
+                let _s = op_s(m, 112, d_off) + op_s(m, 120, d_len) +
+                         op_s(m, 240, idx) + op_s(m, 248, idx + 1) + op_s(m, 256, ci - 1) in
+                let other_d = (iterate(op_any_use_excl3_s, n, _s & 0, m) < 0) ? 1 : 0 in
+                // Ensure _tK has NO other uses anywhere except l1 and l2
+                let _st = op_s(m, 112, t_off) + op_s(m, 120, t_len) +
+                          op_s(m, 240, idx + 1) + op_s(m, 248, idx + 2) + op_s(m, 256, idx + 2) in
+                let other_t = (iterate(op_any_use_excl3_s, n, _st & 0, m) < 0) ? 1 : 0 in
+                (other_d != 0 || other_t != 0) ? (idx + 1) : (
+                  let _d = p64(l0, 16, 1) + p64(l1, 16, 1) + p64(l2, 16, 1) +
+                           p64(l_prev, 16, 1) + p64(l_cls, 16, 1) + op_s(m, 8, 1) in
+                  (idx + 3) + (_d & 0)
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+// === Pass L: Safe Loop-Invariant Code Motion (LICM) for `for(iv, ...)` ===
+// Check if line is `for(<iv>, ...)` ending with `{`; stores iv off/len at st+264/272
+effect(mmap)
+fn op_is_for_open(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll < 12 || ub(bp, lo) != 102 || ub(bp, lo+1) != 111 || ub(bp, lo+2) != 114 ||
+   ub(bp, lo+3) != 40 || ub(bp, lo + ll - 1) != 123) ? 0 : (
+    let _0 = op_s(m, 104, lo + ll) in
+    let ive = iterate(op_skip_id_s, 64, lo + 4 + (_0 & 0), m) in
+    (ive <= lo + 4 || ive >= lo + ll || ub(bp, ive) != 44) ? 0 : (
+      let _1 = op_s(m, 264, lo + 4) + op_s(m, 272, ive - (lo + 4)) in
+      1 + (_1 & 0)
+    )
+  );
+
+// Check if line is `assign(<id>, ...` matching st+112/120
+effect(mmap)
+fn op_line_assigns_id(m:int, lo:int, ll:int, id_off:int, id_len:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll < 7 + id_len + 1) ? 0 : (
+    (ub(bp, lo) == 97 && ub(bp, lo+1) == 115 && ub(bp, lo+2) == 115 && ub(bp, lo+3) == 105 &&
+     ub(bp, lo+4) == 103 && ub(bp, lo+5) == 110 && ub(bp, lo+6) == 40 &&
+     op_match_bytes(m, bp + lo + 7, bp + id_off, id_len) != 0 &&
+     ub(bp, lo + 7 + id_len) == 44) ? 1 : 0
+  );
+
+// Check if any identifier inside [st+280 .. st+288) (rhs) is mutated via assign() in [st+296 .. st+304)
+// or defined by a non-hoisted `let` in [st+296 .. st+312)
+// Returns -1 if variant (cannot hoist), otherwise next pos
+effect(mmap)
+fn op_licm_chk_mut_s(j:int, _i:int, m:int) -> int =
+  let end_i = op_g(m, 304) in
+  (j < 0 || j >= end_i) ? j : (
+    let le = m + o_opt_ln() + j * 32 in
+    (g64(le, 16) != 0) ? (j + 1) : (
+      let lo = g64(le, 0) in let ll = g64(le, 8) in
+      (op_line_assigns_id(m, lo, ll, op_g(m, 320), op_g(m, 328)) != 0) ? (0 - 1) : (j + 1)
+    )
+  );
+
+effect(mmap)
+fn op_licm_chk_def_s(j:int, _i:int, m:int) -> int =
+  let cur_i = op_g(m, 312) in
+  (j < 0 || j >= cur_i) ? j : (
+    let le = m + o_opt_ln() + j * 32 in
+    (g64(le, 16) != 0 || g64(le, 24) == op_g(m, 296)) ? (j + 1) : (
+      let lo = g64(le, 0) in let ll = g64(le, 8) in
+      let bp = m + o_opt_buf() in
+      (ll >= 12 && ub(bp, lo) == 108 && ub(bp, lo+1) == 101 && ub(bp, lo+2) == 116 && ub(bp, lo+3) == 32) ? (
+        let _0 = op_s(m, 104, lo + ll) in
+        let de = iterate(op_skip_id_s, 64, lo + 4 + (_0 & 0), m) in
+        let dl = de - (lo + 4) in
+        (dl == op_g(m, 328) && op_match_bytes(m, bp + lo + 4, bp + op_g(m, 320), dl) != 0) ? (0 - 1) : (j + 1)
+      ) : (j + 1)
+    )
+  );
+
+effect(mmap)
+fn op_licm_rhs_s(pos:int, _i:int, m:int) -> int =
+  let endp = op_g(m, 288) in
+  (pos < 0 || pos >= endp) ? pos : (
+    let bp = m + o_opt_buf() in
+    let c = ub(bp, pos) in
+    // Start of identifier (not digit-only)
+    ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? (
+      let _0 = op_s(m, 104, endp) in
+      let ie = iterate(op_skip_id_s, 64, pos + (_0 & 0), m) in
+      let il = ie - pos in
+      // Reject if matches loop induction variable
+      let is_iv = (il == op_g(m, 272) && op_match_bytes(m, bp + pos, bp + op_g(m, 264), il) != 0) ? 1 : 0 in
+      (is_iv != 0) ? (0 - 1) : (
+        let _1 = op_s(m, 320, pos) + op_s(m, 328, il) in
+        let mut_hit = (iterate(op_licm_chk_mut_s, op_g(m, 304) - op_g(m, 296), op_g(m, 296) + (_1 & 0), m) < 0) ? 1 : 0 in
+        (mut_hit != 0) ? (0 - 1) : (
+          let def_hit = (iterate(op_licm_chk_def_s, op_g(m, 312) - op_g(m, 296), op_g(m, 296) + 0, m) < 0) ? 1 : 0 in
+          (def_hit != 0) ? (0 - 1) : ie
+        )
+      )
+    ) : (pos + 1)
+  );
+
+// Scan inside a single `for` loop body [st+296 .. st+304); st+336 = current brace depth (starts at 1)
+effect(mmap)
+fn op_licm_body_s(j:int, _i:int, m:int) -> int =
+  let end_i = op_g(m, 304) in
+  (j >= end_i) ? end_i : (
+    let le = m + o_opt_ln() + j * 32 in
+    (g64(le, 16) != 0 || g64(le, 24) != 0) ? (j + 1) : (
+      let lo = g64(le, 0) in let ll = g64(le, 8) in
+      let bp = m + o_opt_buf() in
+      let is_c = (ll >= 1 && ub(bp, lo) == 125) ? 1 : 0 in
+      let is_o = (ll >= 1 && ub(bp, lo + ll - 1) == 123 && is_c == 0) ? 1 : 0 in
+      let d = op_g(m, 336) in
+      let nd = (is_c != 0) ? (d - 1) : ((is_o != 0) ? (d + 1) : d) in
+      let _ud = op_s(m, 336, nd) in
+      (d != 1 || is_c != 0 || is_o != 0) ? ((j + 1) + (_ud & 0)) : (
+        (op_line_has_effect(m, bp + lo, ll) != 0 || op_parse_let(m, lo, ll) == 0) ? ((j + 1) + (_ud & 0)) : (
+          let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
+          let rhs_o = op_g(m, 128) in let rhs_l = op_g(m, 136) in
+          // Target id itself must not be loop iv or mutated inside loop
+          let is_iv = (id_l == op_g(m, 272) && op_match_bytes(m, bp + id_o, bp + op_g(m, 264), id_l) != 0) ? 1 : 0 in
+          let _sm = op_s(m, 320, id_o) + op_s(m, 328, id_l) in
+          let id_mut = (iterate(op_licm_chk_mut_s, end_i - op_g(m, 296), op_g(m, 296) + (_sm & 0), m) < 0) ? 1 : 0 in
+          (is_iv != 0 || id_mut != 0) ? ((j + 1) + (_ud & 0)) : (
+            let _sr = op_s(m, 280, rhs_o) + op_s(m, 288, rhs_o + rhs_l) + op_s(m, 312, j) in
+            let inv_ok = (iterate(op_licm_rhs_s, rhs_l, rhs_o + (_sr & 0), m) >= 0) ? 1 : 0 in
+            let _h = (inv_ok != 0) ? (p64(le, 24, op_g(m, 296)) + op_s(m, 8, 1)) : 0 in
+            (j + 1) + ((_ud + _h) & 0)
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn op_licm_s(idx:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (idx >= n) ? n : (
+    let le = m + o_opt_ln() + idx * 32 in
+    (g64(le, 16) != 0 || op_is_for_open(m, g64(le, 0), g64(le, 8)) == 0) ? (idx + 1) : (
+      let ci = op_find_close_brace(m, idx + 1) in
+      (ci <= idx + 1) ? (idx + 1) : (
+        let _0 = op_s(m, 296, idx + 1) + op_s(m, 304, ci) + op_s(m, 336, 1) in
+        let _1 = iterate(op_licm_body_s, ci - (idx + 1), idx + 1 + (_0 & 0), m) in
+        (idx + 1) + (_1 & 0)
+      )
+    )
+  );
+
+// Check if line [lo..lo+ll) is `let <id>: i64 = <lhs> * 2|4|8|16;`
+// If so returns shift count (1/2/3/4) and stores prefix len (up to ` *`) in st+344; else returns 0
+effect(mmap)
+fn op_sr_match(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll < 16 || op_parse_let(m, lo, ll) == 0) ? 0 : (
+    // Check `: i64 = `
+    let id_e = op_g(m, 112) + op_g(m, 120) in
+    (ub(bp, id_e) != 58 || ub(bp, id_e+1) != 32 || ub(bp, id_e+2) != 105 ||
+     ub(bp, id_e+3) != 54 || ub(bp, id_e+4) != 52 || ub(bp, id_e+5) != 32 ||
+     ub(bp, id_e+6) != 61 || ub(bp, id_e+7) != 32) ? 0 : (
+      let endp = lo + ll in
+      (ub(bp, endp - 1) != 59) ? 0 : (
+        (endp - 5 >= id_e + 8 && ub(bp, endp - 5) == 32 && ub(bp, endp - 4) == 42 && ub(bp, endp - 3) == 32 && ub(bp, endp - 2) == 50) ? (
+          let _0 = op_s(m, 344, (endp - 5) - lo) in 1 + (_0 & 0)
+        ) :
+        (endp - 5 >= id_e + 8 && ub(bp, endp - 5) == 32 && ub(bp, endp - 4) == 42 && ub(bp, endp - 3) == 32 && ub(bp, endp - 2) == 52) ? (
+          let _0 = op_s(m, 344, (endp - 5) - lo) in 2 + (_0 & 0)
+        ) :
+        (endp - 5 >= id_e + 8 && ub(bp, endp - 5) == 32 && ub(bp, endp - 4) == 42 && ub(bp, endp - 3) == 32 && ub(bp, endp - 2) == 56) ? (
+          let _0 = op_s(m, 344, (endp - 5) - lo) in 3 + (_0 & 0)
+        ) :
+        (endp - 6 >= id_e + 8 && ub(bp, endp - 6) == 32 && ub(bp, endp - 5) == 42 && ub(bp, endp - 4) == 32 && ub(bp, endp - 3) == 49 && ub(bp, endp - 2) == 54) ? (
+          let _0 = op_s(m, 344, (endp - 6) - lo) in 4 + (_0 & 0)
+        ) : 0
+      )
+    )
+  );
+
+// Emit single line index `idx` with optional strength reduction + copy propagation
+effect(mmap)
+fn op_emit_one_idx(m:int, idx:int) -> int =
+  let le = m + o_opt_ln() + idx * 32 in
+  let lo = g64(le, 0) in let ll = g64(le, 8) in
+  let bp = m + o_opt_buf() in
+  let sh = op_sr_match(m, lo, ll) in
+  (sh > 0) ? (
+    let plen = op_g(m, 344) in
+    let _0 = out_slice(m, bp + lo, plen) +
+             out_b(m, 32) + out_b(m, 60) + out_b(m, 60) + out_b(m, 32) +
+             out_b(m, 48 + sh) + out_b(m, 59) + out_b(m, 10) + op_s(m, 8, 1) in
+    _0 & 0
+  ) : (
+    let sub_start = (op_parse_let(m, lo, ll) != 0) ? op_g(m, 128) : lo in
+    let _0 = op_s(m, 184, lo + ll) + op_s(m, 192, sub_start) in
+    let _1 = iterate(op_emit_line_cp_s, ll + 2, lo + (_0 & 0), m) in
+    let _2 = out_b(m, 10) in
+    (_1 + _2) & 0
+  );
+
+// Emit any live lines hoisted to loop_key (idx + 1)
+effect(mmap)
+fn op_emit_hoisted_s(j:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (j >= n) ? n : (
+    let le = m + o_opt_ln() + j * 32 in
+    let _0 = (g64(le, 16) == 0 && g64(le, 24) == op_g(m, 352)) ? op_emit_one_idx(m, j) : 0 in
+    (j + 1) + (_0 & 0)
   );
 
 effect(mmap)
@@ -2450,10 +2788,12 @@ fn opt_tir_round(m:int) -> int =
     let n = op_split_lines(m, blen + (_cp & 0)) in
     let _s0 = op_s(m, 8, 0) + op_s(m, 16, 0 - 1) + op_s(m, 32, 0) + op_s(m, 64, 0) in
     let _a = iterate(op_unreach_s, n, _s0 & 0, m) in
-    let _c = iterate(op_cp_collect_s, n, _a & 0, m) in
+    let _g = iterate(op_unwrap_guard_s, n, _a & 0, m) in
+    let _c = iterate(op_cp_collect_s, n, _g & 0, m) in
     let _d = iterate(op_dce_s, n, _c & 0, m) in
+    let _l = iterate(op_licm_s, n, _d & 0, m) in
     let _rs = st_s(m, 16, 0) in
-    let _r = iterate(op_rebuild_s, n, (_d + _rs) & 0, m) in
+    let _r = iterate(op_rebuild_s, n, (_l + _rs) & 0, m) in
     op_g(m, 8) + (_r & 0)
   );
 
