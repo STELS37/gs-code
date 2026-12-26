@@ -280,3 +280,4 @@ std/arena_service_stack	std/arena_service_stack.gs	service	1	std/arena,std/json_
 std/shared_sha256_pure	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	core	1	-	Unfenced pure-GS SHA-256 cluster dependency for std/hash_io	tier1
 std/mmap_frame_abi	std/mmap_frame_abi.gs	core	1	-	Zero-copy bridge unifying effect(net_tcp) CLI mmap buffers with Frame-ABI word/byte semantics	tier1
 std/gsd_sock_client	std/gsd_sock_client.gs	net	1		Pure-GS zero-libc persistent gsd socket client helpers and batch gs_sym_impact aggregator	tier2
+std/gsd_sock_loopback	std/gsd_sock_loopback.gs	net	1		Live zero-libc TCP loopback GSD1 handshake latency (<5ms) and negative fallback gate	tier2

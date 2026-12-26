@@ -2255,6 +2255,33 @@
         "swarm_occ_short_read_fail",
         "swarm_occ_merkle_reject_fail"
       ]
+    },
+    {
+      "id": "gsd-sock-loopback-e2e",
+      "source": "std/gsd_sock_loopback.gs",
+      "tool": "gs-seed",
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_gsd_lb_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_loopback.gs \"$TMPD/lb1.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_loopback.gs \"$TMPD/lb2.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && test \"$(sha256sum \"$TMPD/lb1.elf\" | cut -d\" \" -f1)\" = \"$(sha256sum \"$TMPD/lb2.elf\" | cut -d\" \" -f1)\" && chmod 755 \"$TMPD/lb1.elf\" && env -i PATH=\"\" \"$TMPD/lb1.elf\" | grep -q \"GSD1_RTT_US=\" && echo \"GSD1_LOOPBACK_E2E_PASS\""
+      ],
+      "inputs": [
+        "std/gsd_sock_loopback.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Live zero-libc DET=2/2 TCP loopback GSD1 handshake (<5ms) + corrupted frame reject + closed-port fallback E2E"
+      },
+      "real_failures": [
+        "gsd_loopback_handshake_regression",
+        "gsd_corrupt_frame_accepted",
+        "gsd_latency_over_5ms"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "status": "active"
     }
   ]
 }
