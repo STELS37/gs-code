@@ -151,3 +151,9 @@ jobs:
             echo "SHA256SUMS_FREEZE_FAIL extra tracked SHA256SUMS file(s): $_extra_sums" >&2
             exit 1
           fi
+      - name: Guard against stale deleted driver refs in mandatory catalogs
+        run: |
+          if grep -qF 'selfhost-pure-gs/runtime/gs_driver_p3.elf' ci/mandatory-checks.json evolution/ci-mandatory-catalog.json; then
+            echo "STALE_DRIVER_REF_FAIL selfhost-pure-gs/runtime/gs_driver_p3.elf found in mandatory catalog(s)" >&2
+            exit 1
+          fi
