@@ -4878,6 +4878,15 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "pure-lib-contracts"
+    },
+    {
+      "id": "path-toctou-overflow-guard",
+      "name": "path-toctou-overflow-guard",
+      "category": "security",
+      "status": "green",
+      "verified_at": "2026-12-26T14:47:44Z",
+      "command": "test -s std/path_toctou_overflow_guard.gs && test -s std/unified_security_acceptance_gate.gs",
+      "run": "test -s std/path_toctou_overflow_guard.gs && test -s std/unified_security_acceptance_gate.gs"
     }
   ]
 }

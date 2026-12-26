@@ -6312,6 +6312,18 @@
       "tool": "gs-seed",
       "legacy_obligations": [],
       "category": "pure-lib-contracts"
+    },
+    {
+      "id": "path-toctou-overflow-guard",
+      "name": "path-toctou-overflow-guard",
+      "category": "security",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/path_toctou_overflow_guard.gs && test -s std/unified_security_acceptance_gate.gs"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
