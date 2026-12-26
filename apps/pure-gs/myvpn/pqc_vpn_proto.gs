@@ -894,12 +894,137 @@ fn pv_run_udp_loopback(m:int) -> int =
     ok + ((_cs + _cc + _wp) & 0)
   );
 
+fn pv_dec_step(acc:int, i:int, ptr:int) -> int =
+  acc < 0 ? acc :
+  let c = buf_byte(ptr, i) & 255 in
+  (c >= 48 && c <= 57) ? acc * 10 + (c - 48) : (0 - acc - 1);
+
+fn pv_parse_dec(ptr:int) -> int =
+  let r = iterate(pv_dec_step, 10, 0, ptr) in
+  r < 0 ? (0 - r - 1) : r;
+
+fn pv_dlen_step(acc:int, i:int, vv:int) -> int =
+  let d = i == 0 ? 1 : i == 1 ? 10 : i == 2 ? 100 : i == 3 ? 1000 : i == 4 ? 10000 :
+          i == 5 ? 100000 : i == 6 ? 1000000 : i == 7 ? 10000000 : i == 8 ? 100000000 :
+          i == 9 ? 1000000000 : 10000000000 in
+  vv >= d ? i + 1 : acc;
+
+fn pv_dfill_step(v:int, i:int, b:int, o:int, dlen:int) -> int =
+  let _w = buf_set_byte(b, o + dlen - 1 - i, 48 + (v % 10)) in
+  (v / 10) + (_w & 0);
+
+fn pv_put_dec(b:int, o:int, v:int) -> int =
+  let vv = v < 0 ? 0 : v in
+  let dlen = iterate(pv_dlen_step, 11, 1, vv) in
+  let _f = iterate(pv_dfill_step, dlen, vv, b, o, dlen) in
+  o + dlen + (_f & 0);
+
+effect(mmap, clock_gettime)
+fn pv_now_ns(ts:int) -> int =
+  let _r = sys_clock_gettime(1, ts) in
+  buf_u64(ts, 0) * 1000000000 + buf_u64(ts, 8) + (_r & 0);
+
+fn pv_ins_step(acc:int, j_inv:int, arr:int, key:int, end_j:int) -> int =
+  acc != 0 ? acc :
+  let j = end_j - j_inv in
+  let v = buf_u64(arr, j * 8) in
+  v > key ? (
+    let _s1 = buf_set_u64(arr, (j + 1) * 8, v) in
+    let _s2 = buf_set_u64(arr, j * 8, key) in
+    0 + ((_s1 + _s2) & 0)
+  ) : 1;
+
+fn pv_sort_outer(acc:int, idx:int, arr:int) -> int =
+  let i = idx + 1 in
+  let key = buf_u64(arr, i * 8) in
+  let _in = iterate(pv_ins_step, i, 0, arr, key, i - 1) in
+  acc + (_in & 0);
+
+effect(mmap, net_tcp, net_udp, fs_ro, clock_gettime)
+fn pv_bench_step(ok:int, i:int, m:int) -> int =
+  let cli = m in
+  let srv = m + 128 in
+  let ss2 = m + 288 in
+  let scr = m + 32768 in
+  let pt = m + 65536 in
+  let out = m + 67584 in
+  let frm = m + 69632 in
+  let ts = m + 71680 in
+  let rtts = m + 73728 in
+  let rot = (i > 0 && (i % 100) == 0) ? 1 : 0 in
+  let new_ep = (i / 100) + 1 in
+  let _rc = rot == 1 ? pv_session_rotate(cli, new_ep, ss2, 0, scr) : 1 in
+  let _rs = rot == 1 ? pv_session_rotate(srv, new_ep, ss2, 1, scr) : 1 in
+  let seq = (i % 100) + 1 in
+  let t0 = pv_now_ns(ts) in
+  let flen = pv_seal_frame(cli, seq, pv_msg_data(), pt, 1360, frm, scr) in
+  let olen = flen == 1400 ? pv_open_frame(srv, frm, flen, out, scr) : (0 - 1) in
+  let t1 = pv_now_ns(ts) in
+  let _sr = buf_set_u64(rtts, i * 8, t1 - t0) in
+  let p_ok = (olen == 1360 &&
+              (buf_byte(out, 0) & 255) == (buf_byte(pt, 0) & 255) &&
+              (buf_byte(out, 1359) & 255) == (buf_byte(pt, 1359) & 255) &&
+              _rc == 1 && _rs == 1) ? 1 : 0 in
+  (ok & p_ok) + (_sr & 0);
+
+effect(mmap, net_tcp, net_udp, fs_ro, write, proc, clock_gettime)
+fn pv_run_bench(m:int, n_raw:int) -> int =
+  let n = n_raw < 10 ? 10 : n_raw > 2000 ? 2000 : n_raw in
+  let cli = m in
+  let srv = m + 128 in
+  let ss1 = m + 256 in
+  let ss2 = m + 288 in
+  let scr = m + 32768 in
+  let pt = m + 65536 in
+  let out = m + 67584 in
+  let frm = m + 69632 in
+  let ts = m + 71680 in
+  let msg = m + 72000 in
+  let rtts = m + 73728 in
+  let _f1 = pv_load_kem_ss(ss1) in
+  let _f2 = iterate(pv_fill_step, 32, ss2, 91) in
+  let _f3 = iterate(pv_fill_step, 1360, pt, 55) in
+  let _hc = pv_session_init(cli, 1, 1, ss1, 0, scr) in
+  let _hs = pv_session_init(srv, 1, 1, ss1, 1, scr) in
+  let t_start = pv_now_ns(ts) in
+  let ok = iterate(pv_bench_step, n, 1, m) in
+  let t_end = pv_now_ns(ts) in
+  let total_us = (t_end - t_start) / 1000 in
+  let _so = n > 1 ? iterate(pv_sort_outer, n - 1, 0, rtts) : 0 in
+  let p50_us = buf_u64(rtts, (n / 2) * 8) / 1000 in
+  let p99_i = (n * 99) / 100 in
+  let p99_idx = p99_i >= n ? n - 1 : p99_i in
+  let p99_us = buf_u64(rtts, p99_idx * 8) / 1000 in
+  let bytes = n * 1360 in
+  let epochs = ((n - 1) / 100) + 1 in
+  let o = pv_p8(msg, 0, 80,81,67,95,86,80,78,95) in
+  let o = pv_p8(msg, o, 66,69,78,67,72,61,80,65) in
+  let o = ok == 1 ? pv_p8(msg, o, 83,83,32,109,116,117,61,49) : pv_p8(msg, o, 70,76,32,109,116,117,61,49) in
+  let o = pv_p8(msg, o, 52,48,48,32,110,61,0,0) - 2 in
+  let o = pv_put_dec(msg, o, n) in
+  let o = pv_p8(msg, o, 32,98,121,116,101,115,61,0) - 1 in
+  let o = pv_put_dec(msg, o, bytes) in
+  let o = pv_p8(msg, o, 32,101,112,111,99,104,115,61) in
+  let o = pv_put_dec(msg, o, epochs) in
+  let o = pv_p8(msg, o, 32,112,53,48,95,117,115,61) in
+  let o = pv_put_dec(msg, o, p50_us) in
+  let o = pv_p8(msg, o, 32,112,57,57,95,117,115,61) in
+  let o = pv_put_dec(msg, o, p99_us) in
+  let o = pv_p8(msg, o, 32,116,111,116,97,108,95,117) in
+  let _s0 = buf_set_byte(msg, o, 115) in
+  let _s1 = buf_set_byte(msg, o + 1, 61) in
+  let o = pv_put_dec(msg, o + 2, total_us) in
+  let _nl = buf_set_byte(msg, o, 10) in
+  let _w = sys_write(1, msg, o + 1) in
+  let _ign = (_f1+_f2+_f3+_hc+_hs+_so+_s0+_s1+_nl+_w) & 0 in
+  (ok == 1 ? 0 : 15) + _ign;
+
 effect(mmap, net_tcp, net_udp, fs_ro, write)
-fn pv_run_xhost(m:int, ch:int) -> int =
+fn pv_run_xhost(m:int, ch:int, lip:int, rip:int) -> int =
   let sa = m + 16832 in
   let _f3 = iterate(pv_fill_step, 64, m + 512, 55) in
   ch == 115 ? (
-    let sfd = pv_udp_open(10, 67, 0, 2, 39744, 10, 67, 0, 1, 39744, sa) in
+    let sfd = pv_udp_open(10, 67, 0, lip, 39744, 10, 67, 0, rip, 39744, sa) in
     let rc = sfd >= 0 ? pv_udp_server(sfd, m) : 20 in
     let _cs = sfd >= 0 ? sys_close(sfd) : 0 in
     let msg = m + 16512 in
@@ -909,7 +1034,7 @@ fn pv_run_xhost(m:int, ch:int) -> int =
     let _w = sys_write(1, msg, 23) in
     rc + ((_f3 + _cs + _0 + _1 + _2 + _w) & 0)
   ) : ch == 99 ? (
-    let cfd = pv_udp_open(10, 67, 0, 1, 39744, 10, 67, 0, 2, 39744, sa) in
+    let cfd = pv_udp_open(10, 67, 0, lip, 39744, 10, 67, 0, rip, 39744, sa) in
     let rc = cfd >= 0 ? pv_udp_client(cfd, m) : 21 in
     let _cc = cfd >= 0 ? sys_close(cfd) : 0 in
     let msg = m + 16512 in
@@ -1051,8 +1176,13 @@ fn pv_run_selftest(m:int) -> int =
   let _ign = (_f1+_f2+_f3+_f4+_f5+_tb1+_tb2+_tb3+_hb0+_hb1+_hb2+_tct+_tct2+_tsig+_ok_old+_se+_k0+_k1+_ks0+_ks1+_dp+_ds+_dh0+_dfs+_dh1+_n0+_w) & 0 in
   (passed == 25 ? 0 : 1) + _ign;
 
-effect(mmap, net_tcp, net_udp, fs_ro, write, proc)
+effect(mmap, net_tcp, net_udp, fs_ro, write, proc, clock_gettime)
 fn main() -> int =
   let m = sys_mmap_rw(131072) in
   m < 0 ? 2 :
-  cli_argc() >= 2 ? pv_run_xhost(m, buf_byte(cli_argv_ptr(1), 0) & 255) : pv_run_selftest(m);
+  cli_argc() < 2 ? pv_run_selftest(m) :
+  let ch = buf_byte(cli_argv_ptr(1), 0) & 255 in
+  let n_arg = cli_argc() >= 3 ? pv_parse_dec(cli_argv_ptr(2)) : 1000 in
+  let lip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(2)) : (ch == 115 ? 2 : 1) in
+  let rip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(3)) : (ch == 115 ? 1 : 2) in
+  ch == 98 ? pv_run_bench(m, n_arg) : pv_run_xhost(m, ch, lip, rip);
