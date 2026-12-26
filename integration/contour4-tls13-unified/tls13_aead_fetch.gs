@@ -1391,10 +1391,6 @@ fn send_active_probe_decoy(b:int) -> int =
 //   3536..3567 = tkt_id_buf[32]
 //   3584..3631 = tkt_out_buf[48]
 effect(mmap)
-fn rd32be(b:int, o:int) -> int =
-  (rd8(b, o) << 24) | (rd8(b, o + 1) << 16) | (rd8(b, o + 2) << 8) | rd8(b, o + 3);
-
-effect(mmap)
 fn fair_zero_step(b:int, i:int) -> int =
   let b0 = wr64(wr64(b, 2416 + i * 8, 0), 2544 + i * 8, 0) in
   let b1 = wr64(wr64(b0, 2704 + i * 8, 0), 2832 + i * 8, 1) in
