@@ -4018,6 +4018,11 @@ jobs:
       - name: Verify systemd-networkd-vlan-hdr-pure-gs pure-GS gate
         run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-vlan-hdr-pure-gs/systemd_networkd_vlan_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'b3b20373c390bedd6c721c744ff9415f46c553702082ddd6bbfda20ec0019608'
 
+      - name: Verify ansible-playbook-yaml-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/ansible-playbook-yaml-hdr-pure-gs/ansible_playbook_yaml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'de2ef0aa2588bbf1634b806aea62d1c08d0699742f229a21cdb2d060cebc734e'
+      - name: Verify vsftpd-conf-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/vsftpd-conf-hdr-pure-gs/vsftpd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '794e0b0d21f1554c3ea4a89328efea64f39b9661f159900a1d1d849cf42f2b56'
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
