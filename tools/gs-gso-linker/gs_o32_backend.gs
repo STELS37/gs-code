@@ -242,16 +242,34 @@ fn scan_until_char_step(b:int, i:int) -> int =
   (p < lim && gb(b, 2621440 + p) != ch) ? (b_wr64(b, 64, p + 1)) : b;
 
 effect(mmap)
+fn scan_until_char_tail(b:int, ch:int, lim:int) -> int =
+  let p1 = bslice_get_u64_le(b, 64) in
+  (p1 < lim && gb(b, 2621440 + p1) != ch) ? (
+    let r2 = lim - p1 + 1 in
+    let b2 = iterate(scan_until_char_step, r2 > 512 ? 512 : r2, b) in
+    let p2 = bslice_get_u64_le(b2, 64) in
+    (p2 < lim && gb(b2, 2621440 + p2) != ch) ? (
+      let r3 = lim - p2 + 1 in
+      let b3 = iterate(scan_until_char_step, r3 > 2048 ? 2048 : r3, b2) in
+      let p3 = bslice_get_u64_le(b3, 64) in
+      (p3 < lim && gb(b3, 2621440 + p3) != ch) ? (
+        bslice_get_u64_le(iterate(scan_until_char_step, lim - p3 + 1, b3), 64)
+      ) : p3
+    ) : p2
+  ) : p1;
+
+effect(mmap)
 fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
   let rem = lim - pos + 1 in
   let _s = bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, ch) in
-  let n1 = rem > 128 ? 128 : rem in
-  let b1 = iterate(scan_until_char_step, n1, sq(b, _s)) in
-  let p1 = bslice_get_u64_le(b1, 64) in
-  (rem > 128 && p1 < lim && gb(b1, 2621440 + p1) != ch) ? (
-    let b2 = iterate(scan_until_char_step, lim - p1 + 1, b1) in
-    bslice_get_u64_le(b2, 64)
-  ) : p1;
+  let n0 = rem > 32 ? 32 : rem in
+  let b0 = iterate(scan_until_char_step, n0, sq(b, _s)) in
+  let p0 = bslice_get_u64_le(b0, 64) in
+  (rem > 32 && p0 < lim && gb(b0, 2621440 + p0) != ch) ? (
+    let r1 = lim - p0 + 1 in
+    let b1 = iterate(scan_until_char_step, r1 > 128 ? 128 : r1, b0) in
+    scan_until_char_tail(b1, ch, lim)
+  ) : p0;
 
 effect(mmap)
 fn scan_expr_semi_step(b:int, i:int) -> int =
@@ -284,8 +302,21 @@ fn scan_expr_semi_step(b:int, i:int) -> int =
 effect(mmap)
 fn scan_expr_semi(b:int, pos:int, lim:int) -> int =
   let _s = bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0) in
-  let b1 = iterate(scan_expr_semi_step, lim - pos + 1, sq(b, _s)) in
-  bslice_get_u64_le(b1, 64);
+  let _rem = lim - pos + 1 in
+  let b1 = iterate(scan_expr_semi_step, _rem > 32 ? 32 : _rem, sq(b, _s)) in
+  let p1 = bslice_get_u64_le(b1, 64) in
+  (p1 >= lim || (bslice_get_u64_le(b1, 224) == 0 && gb(b1, 2621440 + p1) == 59)) ? p1 : (
+    let _r2 = lim - p1 + 1 in
+    let b2 = iterate(scan_expr_semi_step, _r2 > 128 ? 128 : _r2, b1) in
+    let p2 = bslice_get_u64_le(b2, 64) in
+    (p2 >= lim || (bslice_get_u64_le(b2, 224) == 0 && gb(b2, 2621440 + p2) == 59)) ? p2 : (
+      let _r3 = lim - p2 + 1 in
+      let b3 = iterate(scan_expr_semi_step, _r3 > 512 ? 512 : _r3, b2) in
+      let p3 = bslice_get_u64_le(b3, 64) in
+      (p3 >= lim || (bslice_get_u64_le(b3, 224) == 0 && gb(b3, 2621440 + p3) == 59)) ? p3 :
+        bslice_get_u64_le(iterate(scan_expr_semi_step, lim - p3 + 1, b3), 64)
+    )
+  );
 
 // Match balanced { ... } starting at '{' (pos), returns offset of matching '}' or lim
 effect(mmap)
@@ -301,8 +332,23 @@ fn match_brace_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn match_brace(b:int, pos:int, lim:int) -> int =
-  let b1 = iterate(match_brace_step, lim - pos + 1, sq(b, bslice_put_u64_le(b, 64, pos + 1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 1))) in
-  bslice_get_u64_le(b1, 64);
+  let b0 = sq(b, bslice_put_u64_le(b, 64, pos + 1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 1)) in
+  let rem = lim - pos + 1 in
+  let b1 = iterate(match_brace_step, rem > 32 ? 32 : rem, b0) in
+  (bslice_get_u64_le(b1, 224) == 0 || bslice_get_u64_le(b1, 64) >= lim) ? bslice_get_u64_le(b1, 64) : (
+    let r2 = lim - bslice_get_u64_le(b1, 64) + 1 in
+    let b2 = iterate(match_brace_step, r2 > 128 ? 128 : r2, b1) in
+    (bslice_get_u64_le(b2, 224) == 0 || bslice_get_u64_le(b2, 64) >= lim) ? bslice_get_u64_le(b2, 64) : (
+      let r3 = lim - bslice_get_u64_le(b2, 64) + 1 in
+      let b3 = iterate(match_brace_step, r3 > 512 ? 512 : r3, b2) in
+      (bslice_get_u64_le(b3, 224) == 0 || bslice_get_u64_le(b3, 64) >= lim) ? bslice_get_u64_le(b3, 64) : (
+        let r4 = lim - bslice_get_u64_le(b3, 64) + 1 in
+        let b4 = iterate(match_brace_step, r4 > 2048 ? 2048 : r4, b3) in
+        (bslice_get_u64_le(b4, 224) == 0 || bslice_get_u64_le(b4, 64) >= lim) ? bslice_get_u64_le(b4, 64) :
+          bslice_get_u64_le(iterate(match_brace_step, lim - bslice_get_u64_le(b4, 64) + 1, b4), 64)
+      )
+    )
+  );
 
 // Match balanced ( ... ) starting at '(' (pos), returns offset of matching ')' or lim
 effect(mmap)
@@ -318,8 +364,23 @@ fn match_paren_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn match_paren(b:int, pos:int, lim:int) -> int =
-  let b1 = iterate(match_paren_step, lim - pos + 1, sq(b, bslice_put_u64_le(b, 64, pos + 1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 1))) in
-  bslice_get_u64_le(b1, 64);
+  let b0 = sq(b, bslice_put_u64_le(b, 64, pos + 1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 1)) in
+  let rem = lim - pos + 1 in
+  let b1 = iterate(match_paren_step, rem > 32 ? 32 : rem, b0) in
+  (bslice_get_u64_le(b1, 224) == 0 || bslice_get_u64_le(b1, 64) >= lim) ? bslice_get_u64_le(b1, 64) : (
+    let r2 = lim - bslice_get_u64_le(b1, 64) + 1 in
+    let b2 = iterate(match_paren_step, r2 > 128 ? 128 : r2, b1) in
+    (bslice_get_u64_le(b2, 224) == 0 || bslice_get_u64_le(b2, 64) >= lim) ? bslice_get_u64_le(b2, 64) : (
+      let r3 = lim - bslice_get_u64_le(b2, 64) + 1 in
+      let b3 = iterate(match_paren_step, r3 > 512 ? 512 : r3, b2) in
+      (bslice_get_u64_le(b3, 224) == 0 || bslice_get_u64_le(b3, 64) >= lim) ? bslice_get_u64_le(b3, 64) : (
+        let r4 = lim - bslice_get_u64_le(b3, 64) + 1 in
+        let b4 = iterate(match_paren_step, r4 > 2048 ? 2048 : r4, b3) in
+        (bslice_get_u64_le(b4, 224) == 0 || bslice_get_u64_le(b4, 64) >= lim) ? bslice_get_u64_le(b4, 64) :
+          bslice_get_u64_le(iterate(match_paren_step, lim - bslice_get_u64_le(b4, 64) + 1, b4), 64)
+      )
+    )
+  );
 
 effect(mmap)
 fn eq_bytes_step(acc:int, i:int, b:int) -> int =
@@ -1212,7 +1273,19 @@ fn emit_str_lit(b:int, start_after_q:int, lim:int) -> int =
   let b1 = emit_u8(b, 233) in
   let jmp_p = bslice_get_u64_le(b1, 128) in
   let b2 = emit_u32(b1, 0) in
-  let b3 = iterate(emit_str_step, lim - start_after_q + 1, sq(b2, bslice_put_u64_le(b2, 64, start_after_q) + bslice_put_u64_le(b2, 56, lim) + bslice_put_u64_le(b2, 224, 0) + bslice_put_u64_le(b2, 200, 0))) in
+  let _sn = lim - start_after_q + 1 in
+  let _sb0 = sq(b2, bslice_put_u64_le(b2, 64, start_after_q) + bslice_put_u64_le(b2, 56, lim) + bslice_put_u64_le(b2, 224, 0) + bslice_put_u64_le(b2, 200, 0)) in
+  let _sb1 = iterate(emit_str_step, _sn > 32 ? 32 : _sn, _sb0) in
+  let b3 = (bslice_get_u64_le(_sb1, 224) != 0 || bslice_get_u64_le(_sb1, 64) >= lim) ? _sb1 : (
+    let _sr2 = lim - bslice_get_u64_le(_sb1, 64) + 1 in
+    let _sb2 = iterate(emit_str_step, _sr2 > 128 ? 128 : _sr2, _sb1) in
+    (bslice_get_u64_le(_sb2, 224) != 0 || bslice_get_u64_le(_sb2, 64) >= lim) ? _sb2 : (
+      let _sr3 = lim - bslice_get_u64_le(_sb2, 64) + 1 in
+      let _sb3 = iterate(emit_str_step, _sr3 > 512 ? 512 : _sr3, _sb2) in
+      (bslice_get_u64_le(_sb3, 224) != 0 || bslice_get_u64_le(_sb3, 64) >= lim) ? _sb3 :
+        iterate(emit_str_step, lim - bslice_get_u64_le(_sb3, 64) + 1, _sb3)
+    )
+  ) in
   let b3z = emit_u8(b3, 0) in
   let slen = bslice_get_u64_le(b3z, 200) + 1 in
   let _pj = bslice_put_u32_le(b3z, 262144 + jmp_p, slen) in
