@@ -5,6 +5,7 @@
 //   gs_canon_path_and_import_gate.elf --check-db <direct-build.tsv>
 //   gs_canon_path_and_import_gate.elf --check-seed-bundle <dir>
 //   gs_canon_path_and_import_gate.elf --preflip-seed-bundle <dir> <mini.gs> <out.elf>
+//   gs_canon_path_and_import_gate.elf --check-direct-build <tsv>
 //   gs_canon_path_and_import_gate.elf <gs_paths_file>
 // Exit codes:
 //   0 = PASS
@@ -154,7 +155,13 @@ effect(mmap) fn init_needles(mem:int) -> int =
   // "--preflip-seed-bundle" (21 B) at mem+36384
   let pf = mem + 36384 in
   let u12 = w27_cpi_wb(pf,0,45)+w27_cpi_wb(pf,1,45)+w27_cpi_wb(pf,2,112)+w27_cpi_wb(pf,3,114)+w27_cpi_wb(pf,4,101)+w27_cpi_wb(pf,5,102)+w27_cpi_wb(pf,6,108)+w27_cpi_wb(pf,7,105)+w27_cpi_wb(pf,8,112)+w27_cpi_wb(pf,9,45)+w27_cpi_wb(pf,10,115)+w27_cpi_wb(pf,11,101)+w27_cpi_wb(pf,12,101)+w27_cpi_wb(pf,13,100)+w27_cpi_wb(pf,14,45)+w27_cpi_wb(pf,15,98)+w27_cpi_wb(pf,16,117)+w27_cpi_wb(pf,17,110)+w27_cpi_wb(pf,18,100)+w27_cpi_wb(pf,19,108)+w27_cpi_wb(pf,20,101) in
-  (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10 + u11 + u12) & 0;
+  let cdb = mem + 36416 in
+  let u_cdb = w27_cpi_wb(cdb,0,45)+w27_cpi_wb(cdb,1,45)+w27_cpi_wb(cdb,2,99)+w27_cpi_wb(cdb,3,104)+w27_cpi_wb(cdb,4,101)+w27_cpi_wb(cdb,5,99)+w27_cpi_wb(cdb,6,107)+w27_cpi_wb(cdb,7,45)+w27_cpi_wb(cdb,8,100)+w27_cpi_wb(cdb,9,105)+w27_cpi_wb(cdb,10,114)+w27_cpi_wb(cdb,11,101)+w27_cpi_wb(cdb,12,99)+w27_cpi_wb(cdb,13,116)+w27_cpi_wb(cdb,14,45)+w27_cpi_wb(cdb,15,98)+w27_cpi_wb(cdb,16,117)+w27_cpi_wb(cdb,17,105)+w27_cpi_wb(cdb,18,108)+w27_cpi_wb(cdb,19,100) in
+  let nbs = mem + 36448 in
+  let u_nbs = w27_cpi_wb(nbs,0,98)+w27_cpi_wb(nbs,1,111)+w27_cpi_wb(nbs,2,111)+w27_cpi_wb(nbs,3,116)+w27_cpi_wb(nbs,4,115)+w27_cpi_wb(nbs,5,116)+w27_cpi_wb(nbs,6,114)+w27_cpi_wb(nbs,7,97)+w27_cpi_wb(nbs,8,112)+w27_cpi_wb(nbs,9,47) in
+  let nop = mem + 36480 in
+  let u_nop = w27_cpi_wb(nop,0,47)+w27_cpi_wb(nop,1,111)+w27_cpi_wb(nop,2,112)+w27_cpi_wb(nop,3,116)+w27_cpi_wb(nop,4,47) in
+  (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10 + u11 + u12 + u_cdb + u_nbs + u_nop) & 0;
 
 effect(mmap) fn w27_cpi_skip_ws_step(i:int, k:int, s:int, n:int) -> int = i >= n ? i : ((cb(s, i) == 32 || cb(s, i) == 9) ? i + 1 : i);
 effect(mmap) fn w27_cpi_skip_ws(s:int, n:int) -> int = iterate(w27_cpi_skip_ws_step, n + 1, 0, s, n);
@@ -395,8 +402,17 @@ effect(openat, read, write, close, mmap) fn w27_cpi_do_selftest(mem:int) -> int 
   let r_i = eq_mem(mem + 58048, mem + 58112, 64) + ((ui_k + ui_m + ui_e + ui_f) & 0) in
   // Case J: w_exit_norm decodes exit(2)=512 -> 2 and SIGKILL=9 -> 137
   let r_j = (pf_w_exit_norm(512) == 2 && pf_w_exit_norm(9) == 137) ? 1 : 0 in
-  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4 && r_h == 1 && r_i == 1 && r_j == 1) ? (
-    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=10/10 salt=131831\n", 59) in (u1 + u2) & 0
+  // Case K: valid direct-build.tsv row -> 0
+  let uk = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,46)+w27_cpi_wb(tb,2,101)+w27_cpi_wb(tb,3,108)+w27_cpi_wb(tb,4,102)+w27_cpi_wb(tb,5,9)+w27_cpi_wb(tb,6,100)+w27_cpi_wb(tb,7,101)+w27_cpi_wb(tb,8,102)+w27_cpi_wb(tb,9,97)+w27_cpi_wb(tb,10,117)+w27_cpi_wb(tb,11,108)+w27_cpi_wb(tb,12,116)+w27_cpi_wb(tb,13,9)+w27_cpi_wb(tb,14,48)+w27_cpi_wb(tb,15,9)+w27_cpi_wb(tb,16,64)+w27_cpi_wb(tb,17,71)+w27_cpi_wb(tb,18,83)+w27_cpi_wb(tb,19,95)+w27_cpi_wb(tb,20,83)+w27_cpi_wb(tb,21,69)+w27_cpi_wb(tb,22,69)+w27_cpi_wb(tb,23,68)+w27_cpi_wb(tb,24,64)+w27_cpi_wb(tb,25,9)+w27_cpi_wb(tb,26,45)+w27_cpi_wb(tb,27,45)+w27_cpi_wb(tb,28,100)+w27_cpi_wb(tb,29,101)+w27_cpi_wb(tb,30,116)+w27_cpi_wb(tb,31,45)+w27_cpi_wb(tb,32,99)+w27_cpi_wb(tb,33,111)+w27_cpi_wb(tb,34,109)+w27_cpi_wb(tb,35,112)+w27_cpi_wb(tb,36,105)+w27_cpi_wb(tb,37,108)+w27_cpi_wb(tb,38,101)+w27_cpi_wb(tb,39,9)+w27_cpi_wb(tb,40,115)+w27_cpi_wb(tb,41,114)+w27_cpi_wb(tb,42,99)+w27_cpi_wb(tb,43,46)+w27_cpi_wb(tb,44,103)+w27_cpi_wb(tb,45,115) in
+  let r_k = db2_scan_line(mem, tb, 46, 0, 0) + (uk & 0) in
+  // Case L: hardcoded /opt/ -> 1, empty cmd -> 2
+  let ul1 = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,46)+w27_cpi_wb(tb,2,101)+w27_cpi_wb(tb,3,108)+w27_cpi_wb(tb,4,102)+w27_cpi_wb(tb,5,9)+w27_cpi_wb(tb,6,100)+w27_cpi_wb(tb,7,101)+w27_cpi_wb(tb,8,102)+w27_cpi_wb(tb,9,97)+w27_cpi_wb(tb,10,117)+w27_cpi_wb(tb,11,108)+w27_cpi_wb(tb,12,116)+w27_cpi_wb(tb,13,9)+w27_cpi_wb(tb,14,48)+w27_cpi_wb(tb,15,9)+w27_cpi_wb(tb,16,47)+w27_cpi_wb(tb,17,111)+w27_cpi_wb(tb,18,112)+w27_cpi_wb(tb,19,116)+w27_cpi_wb(tb,20,47)+w27_cpi_wb(tb,21,103)+w27_cpi_wb(tb,22,115)+w27_cpi_wb(tb,23,47)+w27_cpi_wb(tb,24,115)+w27_cpi_wb(tb,25,101)+w27_cpi_wb(tb,26,101)+w27_cpi_wb(tb,27,100)+w27_cpi_wb(tb,28,9)+w27_cpi_wb(tb,29,45)+w27_cpi_wb(tb,30,45)+w27_cpi_wb(tb,31,100)+w27_cpi_wb(tb,32,101)+w27_cpi_wb(tb,33,116)+w27_cpi_wb(tb,34,45)+w27_cpi_wb(tb,35,99)+w27_cpi_wb(tb,36,111)+w27_cpi_wb(tb,37,109)+w27_cpi_wb(tb,38,112)+w27_cpi_wb(tb,39,105)+w27_cpi_wb(tb,40,108)+w27_cpi_wb(tb,41,101)+w27_cpi_wb(tb,42,9)+w27_cpi_wb(tb,43,115)+w27_cpi_wb(tb,44,114)+w27_cpi_wb(tb,45,99)+w27_cpi_wb(tb,46,46)+w27_cpi_wb(tb,47,103)+w27_cpi_wb(tb,48,115) in
+  let r_l1 = db2_scan_line(mem, tb, 49, 0, 0) + (ul1 & 0) in
+  let ul2 = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,46)+w27_cpi_wb(tb,2,101)+w27_cpi_wb(tb,3,108)+w27_cpi_wb(tb,4,102)+w27_cpi_wb(tb,5,9)+w27_cpi_wb(tb,6,100)+w27_cpi_wb(tb,7,101)+w27_cpi_wb(tb,8,102)+w27_cpi_wb(tb,9,97)+w27_cpi_wb(tb,10,117)+w27_cpi_wb(tb,11,108)+w27_cpi_wb(tb,12,116)+w27_cpi_wb(tb,13,9)+w27_cpi_wb(tb,14,48)+w27_cpi_wb(tb,15,9)+w27_cpi_wb(tb,16,64)+w27_cpi_wb(tb,17,71)+w27_cpi_wb(tb,18,83)+w27_cpi_wb(tb,19,95)+w27_cpi_wb(tb,20,83)+w27_cpi_wb(tb,21,69)+w27_cpi_wb(tb,22,69)+w27_cpi_wb(tb,23,68)+w27_cpi_wb(tb,24,64)+w27_cpi_wb(tb,25,9)+w27_cpi_wb(tb,26,9)+w27_cpi_wb(tb,27,115)+w27_cpi_wb(tb,28,114)+w27_cpi_wb(tb,29,99)+w27_cpi_wb(tb,30,46)+w27_cpi_wb(tb,31,103)+w27_cpi_wb(tb,32,115) in
+  let r_l2 = db2_scan_line(mem, tb, 33, 0, 0) + (ul2 & 0) in
+  let r_l = (r_l1 == 1 && r_l2 == 2) ? 1 : 0 in
+  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4 && r_h == 1 && r_i == 1 && r_j == 1 && r_k == 0 && r_l == 1) ? (
+    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=12/12 salt=132191\n", 59) in (u1 + u2) & 0
   ) : (
     let u2 = sys_write(2, "GS_CANON_PATH_IMPORT_SELFTEST=FAIL\n", 35) in 2 + ((u1 + u2) & 0)
   );
@@ -800,6 +816,102 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap) fn do_prefli
   let u = sys_write(1, "GS_SEED_BUNDLE_PREFLIP=PASS files=10 sha=OK smoke=ELF salt=131831\n", 66) in
   u & 0;
 
+
+// ==== Strict direct-build.tsv gate (salt=132191) ====
+// Rejects: hardcoded bootstrap/, /opt/, gs-seed.x86_64.elf; empty col4/col5 or <6 cols; duplicate col1 targets.
+// Table at mem+524288 (max 4096 entries x 16 B: +0 offset in lbuf, +8 len). State count at mem+58320.
+
+effect(mmap) fn db2_find_tab_step(pos:int, k:int, s:int, n:int) -> int =
+  pos < 0 ? pos : (pos >= n ? (0 - 1) : (cb(s, pos) == 9 ? (0 - 100 - pos) : pos + 1));
+
+effect(mmap) fn db2_find_tab(s:int, n:int) -> int =
+  let r = iterate(db2_find_tab_step, n + 1, 0, s, n) in
+  r <= (0 - 100) ? (0 - 100 - r) : (0 - 1);
+
+effect(mmap) fn db2_dup_step(i:int, k:int, mem:int, cnt:int, ls:int, tlen:int) -> int =
+  i < 0 || i >= cnt ? i :
+  let ent = mem + 524288 + i * 16 in
+  let elen = w27_cpi_st_get(ent, 8) in
+  let eoff = w27_cpi_st_get(ent, 0) in
+  (elen == tlen && eq_mem(mem + 65536 + eoff, ls, tlen) == 1) ? (0 - 1) : (i + 1);
+
+effect(mmap) fn db2_scan_line(mem:int, ls:int, llen:int, loff:int, track_dup:int) -> int =
+  llen <= 0 ? 0 :
+  cb(ls, 0) == 35 ? 0 :
+  // Hardcoded path checks: bootstrap/ (10), /opt/ (5), gs-seed.x86_64.elf (18)
+  w27_cpi_find_sub(ls, llen, mem + 36448, 10) >= 0 ? 1 :
+  w27_cpi_find_sub(ls, llen, mem + 36480, 5) >= 0 ? 1 :
+  w27_cpi_find_sub(ls, llen, mem + 35840, 18) >= 0 ? 1 :
+  // Parse cols 1..5 via tabs
+  let t1 = db2_find_tab(ls, llen) in
+  t1 <= 0 ? 2 :
+  let p2 = t1 + 1 in
+  let d2 = db2_find_tab(ls + p2, llen - p2) in
+  d2 < 0 ? 2 :
+  let p3 = p2 + d2 + 1 in
+  let d3 = db2_find_tab(ls + p3, llen - p3) in
+  d3 < 0 ? 2 :
+  let p4 = p3 + d3 + 1 in
+  let d4 = db2_find_tab(ls + p4, llen - p4) in
+  d4 <= 0 ? 2 :
+  let p5 = p4 + d4 + 1 in
+  let d5 = db2_find_tab(ls + p5, llen - p5) in
+  d5 <= 0 ? 2 :
+  let p6 = p5 + d5 + 1 in
+  p6 >= llen ? 2 :
+  track_dup == 0 ? 0 :
+  let cnt = w27_cpi_st_get(mem + 58320, 0) in
+  let d = iterate(db2_dup_step, cnt + 1, 0, mem, cnt, ls, t1) in
+  d < 0 ? 3 :
+  let ent = mem + 524288 + cnt * 16 in
+  let u = w27_cpi_st_set(ent, 0, loff) + w27_cpi_st_set(ent, 8, t1) + w27_cpi_st_set(mem + 58320, 0, cnt + 1) in
+  u & 0;
+
+effect(write, mmap) fn db2_line_step(i:int, k:int, mem:int) -> int =
+  let st = mem + 32768 in
+  let llen = w27_cpi_st_get(st, 40) in
+  i >= llen ? i :
+  let lbuf = mem + 65536 in
+  let c = cb(lbuf, i) in
+  (c == 10 || i + 1 == llen) ? (
+    let lstart = w27_cpi_st_get(st, 56) in
+    let plen = (c == 10) ? (i - lstart) : (i + 1 - lstart) in
+    let rc = plen > 0 ? db2_scan_line(mem, lbuf + lstart, plen, lstart, 1) : 0 in
+    let u0 = plen > 0 && cb(lbuf + lstart, 0) != 35 ? w27_cpi_st_inc(st, 0) : 0 in
+    let u1 = rc != 0 ? (
+      let ui = w27_cpi_st_inc(st, 16) in
+      let uw = rc == 1 ? sys_write(2, "FAIL E_DB_HARDCODED_PATH\n", 25) :
+               rc == 2 ? sys_write(2, "FAIL E_DB_EMPTY_CMD\n", 20) :
+                         sys_write(2, "FAIL E_DB_DUP_TARGET\n", 21) in
+      ui + uw
+    ) : 0 in
+    let u2 = w27_cpi_st_set(st, 56, i + 1) in
+    i + 1 + ((u0 + u1 + u2) & 0)
+  ) : (i + 1);
+
+effect(openat, read, write, close, mmap) fn do_check_direct_build(mem:int) -> int =
+  let alen = argv_copy(2, mem) in
+  alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
+  let fd = w27_cpi_fx_open_ro(mem) in
+  fd < 0 ? (let u = sys_write(2, "FAIL E_DB_OPEN\n", 15) in 2 + (u & 0)) :
+  let llen = w27_cpi_fx_read(fd, mem + 65536, 196600) in
+  let uc = w27_cpi_fx_close(fd) in
+  llen <= 0 ? (let u = sys_write(2, "FAIL E_DB_EMPTY\n", 16) in 2 + ((u + uc) & 0)) :
+  let st = mem + 32768 in
+  let uz = w27_cpi_st_set(st, 0, 0) + w27_cpi_st_set(st, 16, 0) +
+           w27_cpi_st_set(st, 40, llen) + w27_cpi_st_set(st, 56, 0) +
+           w27_cpi_st_set(mem + 58320, 0, 0) in
+  let ur = iterate(db2_line_step, llen, 0, mem) in
+  let rows = w27_cpi_st_get(st, 0) in
+  let iss = w27_cpi_st_get(st, 16) in
+  let u1 = iss == 0 ? sys_write(1, "GS_DIRECT_BUILD_CHECK=PASS rows=", 32) :
+                      sys_write(1, "GS_DIRECT_BUILD_CHECK=FAIL rows=", 32) in
+  let u2 = w27_cpi_write_u64(1, rows, mem + 33024, mem + 33280) in
+  let u3 = sys_write(1, " issues=", 8) in
+  let u4 = w27_cpi_write_u64(1, iss, mem + 33024, mem + 33280) in
+  let u5 = sys_write(1, " salt=132191\n", 13) in
+  (iss == 0 ? 0 : 2) + ((uc + uz + ur + u1 + u2 + u3 + u4 + u5) & 0);
+
 effect(openat, read, write, close, mmap, exit_group) fn do_check_db(mem:int) -> int =
   let alen = argv_copy(2, mem) in
   alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
@@ -838,6 +950,7 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap, exit_group) 
   (alen == 10 && eq_mem(mem, mem + 34816, 10) == 1 && argc >= 3) ? (do_check_db(mem) + (ui & 0)) :
   (alen == 19 && eq_mem(mem, mem + 36352, 19) == 1 && argc >= 3) ? (do_check_seed_bundle(mem) + (ui & 0)) :
   (alen == 21 && eq_mem(mem, mem + 36384, 21) == 1 && argc >= 5) ? (do_preflip_seed_bundle(mem) + (ui & 0)) :
+  (alen == 20 && eq_mem(mem, mem + 36416, 20) == 1 && argc >= 3) ? (do_check_direct_build(mem) + (ui & 0)) :
   let fd = w27_cpi_fx_open_ro(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_LIST_OPEN\n", 17) in 2 + ((u + ui) & 0)) :
   let llen = w27_cpi_fx_read(fd, mem + 65536, 196600) in
