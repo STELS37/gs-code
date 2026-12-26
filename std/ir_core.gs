@@ -89,14 +89,7 @@ fn ir_law_check_witness(law_id:int, witness_count:int, verified_count:int) -> in
   0;
 
 // ---- Combined module header check (6 args max) ----
-fn ir_check_module_header(
-  node_count:int,
-  ssa_count:int,
-  region_count:int,
-  eff_mask:int,
-  law_count:int,
-  witness_count:int
-) -> int =
+fn ir_check_module_header(node_count:int, ssa_count:int, region_count:int, eff_mask:int, law_count:int, witness_count:int) -> int =
   (node_count < 0 || node_count > 65536) ? ir_err_bad_node_id() :
   (ssa_count < 0 || ssa_count > 16384) ? ir_err_bad_node_id() :
   (region_count < 0 || region_count > 256) ? 107 :

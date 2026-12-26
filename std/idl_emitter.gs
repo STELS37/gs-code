@@ -14,8 +14,7 @@ fn idl_target_mask_ok(mask: int) -> int =
 // Returns updated `ints` handle (`out[0]=-err` on validation failure):
 // [0]=magic, [1]=version, [2]=service_id, [3]=ops_count,
 // [4]=target_mask, [5]=cap_mask, [6]=wire_budget_bytes, [7]=fingerprint
-fn idl_emit_header(out: ints, service_id: int, ops_count: int, target_mask: int,
-                   cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> ints =
+fn idl_emit_header(out: ints, service_id: int, ops_count: int, target_mask: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> ints =
   let rc = sdesc_validate(service_id, ops_count, cap_mask, max_req, max_resp, timeout_ms, err_mask) in
   rc != 0 ? ints_set(out, 0, -rc) :
   (idl_target_mask_ok(target_mask) == 0 ? ints_set(out, 0, -8) :

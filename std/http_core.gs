@@ -429,8 +429,7 @@ fn ws_unmask_step(s:ints, i:int, src:int, dst:int) -> ints =
   let k = he_rb(s, 1065 + (i & 3)) in
   he_wr(s, dst + i, he_rb(s, src + i) ^ k);
 
-fn ws_finish_dec(s:ints, base:int, len:int, fin:int, rsv:int, op:int, masked:int,
-                 plen:int, plen_off:int, out_dst:int) -> ints =
+fn ws_finish_dec(s:ints, base:int, len:int, fin:int, rsv:int, op:int, masked:int, plen:int, plen_off:int, out_dst:int) -> ints =
   let hdr_len = plen_off + (masked == 1 ? 4 : 0) in
   let total = hdr_len + plen in
   let v = wsf_validate_header(fin, rsv, op, masked, plen, masked == 1, 65535) in
@@ -763,8 +762,7 @@ fn wsf_is_control(opcode: int) -> bool = opcode >= 8;
 fn wsf_valid_opcode(opcode: int) -> bool =
   opcode == 0 || opcode == 1 || opcode == 2 || opcode == 8 || opcode == 9 || opcode == 10;
 
-fn wsf_validate_header(fin: int, rsv: int, opcode: int, masked: int,
-                       payload_len: int, from_client: bool, max_payload: int) -> int =
+fn wsf_validate_header(fin: int, rsv: int, opcode: int, masked: int, payload_len: int, from_client: bool, max_payload: int) -> int =
   rsv != 0 ? -1 :
   (!wsf_valid_opcode(opcode) ? -2 :
   (wsf_is_control(opcode) && (fin == 0 || payload_len > 125) ? -3 :

@@ -787,16 +787,7 @@ fn std_totp_dt(s:ints, tag_off:int) -> int =
 
 // RFC 4226 HOTP(K, C) with 64-bit counter (ctr_hi, ctr_lo) and 6..8 digits.
 // msg_off >= 2048 (8-word staging buffer for big-endian counter), tag_off >= 0 (20-word tag output).
-fn std_hotp_run(
-  s:ints,
-  key_off:int,
-  key_len:int,
-  ctr_hi:int,
-  ctr_lo:int,
-  digits:int,
-  msg_off:int,
-  tag_off:int
-) -> ints =
+fn std_hotp_run(s:ints, key_off:int, key_len:int, ctr_hi:int, ctr_lo:int, digits:int, msg_off:int, tag_off:int) -> ints =
   let cap = ints_len(s) in
   (cap < 2048 || key_off < 2048 || msg_off < 2048 || tag_off < 0 ||
    key_len < 0 || key_off + key_len > cap || msg_off + 8 > cap || tag_off + 20 > cap) ?
@@ -831,17 +822,7 @@ fn std_hotp_run(
 
 // RFC 6238 TOTP(K, T) = HOTP(K, floor((now_ts - t0) / step)).
 // Handles full 64-bit timestamps (including T=20000000000) via integer division.
-fn std_totp_run(
-  s:ints,
-  key_off:int,
-  key_len:int,
-  now_ts:int,
-  t0:int,
-  step:int,
-  digits:int,
-  msg_off:int,
-  tag_off:int
-) -> ints =
+fn std_totp_run(s:ints, key_off:int, key_len:int, now_ts:int, t0:int, step:int, digits:int, msg_off:int, tag_off:int) -> ints =
   step <= 0 ? std_totp_fail(s, 4) :
   now_ts < t0 ? std_totp_fail(s, 5) :
   let ctr = (now_ts - t0) / step in
@@ -851,18 +832,7 @@ fn std_totp_run(
 
 // Constant-time scan step for window validation across delta = -window..+window.
 // Always evaluates every step in the window without early return.
-fn std_totp_win_step(
-  s:ints,
-  i:int,
-  base_ctr:int,
-  window:int,
-  expected_code:int,
-  key_off:int,
-  key_len:int,
-  digits:int,
-  msg_off:int,
-  tag_off:int
-) -> ints =
+fn std_totp_win_step(s:ints, i:int, base_ctr:int, window:int, expected_code:int, key_off:int, key_len:int, digits:int, msg_off:int, tag_off:int) -> ints =
   let delta = i - window in
   let cand_ctr = base_ctr + delta in
   cand_ctr < 0 ? s :
@@ -880,19 +850,7 @@ fn std_totp_win_step(
 
 // Validates expected_code against TOTP(K, now_ts) within symmetric step window [-window, +window].
 // Fail-closed: rejects invalid step/time/window/digits/short secret/out-of-range code/skew out of window.
-fn std_totp_verify_window(
-  s:ints,
-  key_off:int,
-  key_len:int,
-  now_ts:int,
-  t0:int,
-  step:int,
-  digits:int,
-  window:int,
-  expected_code:int,
-  msg_off:int,
-  tag_off:int
-) -> ints =
+fn std_totp_verify_window(s:ints, key_off:int, key_len:int, now_ts:int, t0:int, step:int, digits:int, window:int, expected_code:int, msg_off:int, tag_off:int) -> ints =
   let cap = ints_len(s) in
   (cap < 2048 || key_off < 2048 || msg_off < 2048 || tag_off < 0 ||
    key_len < 0 || key_off + key_len > cap || msg_off + 8 > cap || tag_off + 20 > cap) ?

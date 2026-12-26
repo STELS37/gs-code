@@ -35,11 +35,7 @@ fn std_sqlite_payload_frac_ok(max_emb:int, min_emb:int, leaf_emb:int) -> int =
 fn std_sqlite_text_encoding_ok(enc:int) -> int =
   (enc == 1 || enc == 2 || enc == 3) ? 1 : 0;
 
-fn std_sqlite_header_valid(
-  m0:int, m1:int, m2:int, m3:int,
-  raw_ps:int, write_ver:int, read_ver:int,
-  max_emb:int, min_emb:int, leaf_emb:int
-) -> int =
+fn std_sqlite_header_valid(m0:int, m1:int, m2:int, m3:int, raw_ps:int, write_ver:int, read_ver:int, max_emb:int, min_emb:int, leaf_emb:int) -> int =
   std_sqlite_magic_ok(m0, m1, m2, m3) == 0 ? -1 :
   std_sqlite_page_size_decode(raw_ps) == 0 ? -2 :
   std_sqlite_format_ver_ok(write_ver, read_ver) == 0 ? -3 :

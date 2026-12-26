@@ -45,8 +45,7 @@ fn gcra_admit_lane(lane: int, tat: int, now_ns: int, emission_interval: int, bur
 
 // Hybrid Token-Bucket + priority-lane step matching std/rate_limiter.gs semantics.
 // Returns remaining tokens (>= 0) on admit, -1 throttled, -2 clock regression, -3 invalid.
-fn gcra_bucket_admit(lane: int, tokens: int, cap: int, rate_per_sec: int,
-                     last_ts: int, now_ts: int, cost: int) -> int =
+fn gcra_bucket_admit(lane: int, tokens: int, cap: int, rate_per_sec: int, last_ts: int, now_ts: int, cost: int) -> int =
   (cap <= 0 || rate_per_sec <= 0 || cost <= 0 || cost > cap || tokens < 0) ? -3 :
   (now_ts < last_ts ? -2 :
    (lane == 0 ? (tokens >= cost ? tokens - cost : 0) :

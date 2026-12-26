@@ -36,8 +36,7 @@ fn bemit_http_magic() -> int = 1213486160; // "HTTP"
 
 // Emit 6-word HTTP binding descriptor for one operation into `out`:
 // [0]=magic, [1]=service_id, [2]=op_id, [3]=method(1=POST,2=GET), [4]=body_budget, [5]=timeout_ms
-fn bemit_http_op(out: ints, service_id: int, op_id: int, method_code: int,
-                 op_req: int, auth_len: int, timeout_ms: int) -> ints =
+fn bemit_http_op(out: ints, service_id: int, op_id: int, method_code: int, op_req: int, auth_len: int, timeout_ms: int) -> ints =
   service_id <= 0 || op_id <= 0 ? ints_set(out, 0, -1) :
   (bhttp_method_ok(method_code) == 0 ? ints_set(out, 0, -2) :
   let budget = bhttp_json_budget_bytes(op_req, auth_len) in
@@ -70,8 +69,7 @@ fn bemit_ipc_magic() -> int = 1229996849; // "IPC1"
 
 // Emit 6-word AF_UNIX descriptor into `out`:
 // [0]=magic, [1]=service_id, [2]=op_id, [3]=path_len, [4]=frame_bytes, [5]=o_nofollow
-fn bemit_unix_op(out: ints, service_id: int, op_id: int, path_len: int,
-                 op_req: int, auth_len: int, open_flags: int) -> ints =
+fn bemit_unix_op(out: ints, service_id: int, op_id: int, path_len: int, op_req: int, auth_len: int, open_flags: int) -> ints =
   service_id <= 0 || op_id <= 0 ? ints_set(out, 0, -1) :
   (busock_path_len_ok(path_len) == 0 ? ints_set(out, 0, -2) :
   (busock_flags_safe(open_flags) == 0 ? ints_set(out, 0, -3) :

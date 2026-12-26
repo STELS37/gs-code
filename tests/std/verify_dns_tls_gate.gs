@@ -1,4 +1,4 @@
-import std/dns
+import std/dns_hdr_flags
 import std/tls_record
 import std/x509_tbs
 

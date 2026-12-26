@@ -8,8 +8,7 @@ fn rlim_refill_tokens(tokens: int, cap: int, rate_per_sec: int, elapsed_sec: int
   let total = tokens + added in
   total > cap ? cap : total;
 
-fn rlim_try_acquire(tokens: int, cap: int, rate_per_sec: int,
-                    last_ts: int, now_ts: int, cost: int) -> int =
+fn rlim_try_acquire(tokens: int, cap: int, rate_per_sec: int, last_ts: int, now_ts: int, cost: int) -> int =
   cost <= 0 || cost > cap ? gs_hdr_err3() :
   (now_ts < last_ts ? gs_hdr_err2() :
   let avail = rlim_refill_tokens(tokens, cap, rate_per_sec, now_ts - last_ts) in

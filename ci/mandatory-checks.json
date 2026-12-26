@@ -7358,6 +7358,68 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_multiarch_gse4_emit.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_multiarch_gse4_emit.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_multiarch_gse4_emit.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_emit_gse4_*' EXIT; \"$CAS\" | grep -q \"GSE4_EMIT=PASS\"; chmod +x /tmp/gs_emit_gse4_x64_m*.elf /tmp/gs_emit_gse4_a64_m*.elf; hx=$(/tmp/gs_emit_gse4_x64_m0.elf | od -tx1 -An | tr -d \" \\n\"); ha=$(qemu-aarch64 /tmp/gs_emit_gse4_a64_m0.elf | od -tx1 -An | tr -d \" \\n\"); test \"$hx\" = \"064f3239\" && test \"$ha\" = \"064f3239\"; for m in 1 2 3; do exp=$((10 + m)); rx=0; /tmp/gs_emit_gse4_x64_m$m.elf >/dev/null || rx=$?; ra=0; qemu-aarch64 /tmp/gs_emit_gse4_a64_m$m.elf >/dev/null || ra=$?; test \"$rx\" -eq \"$exp\" && test \"$ra\" -eq \"$exp\"; done; node -e 'const fs=require(\"fs\"),b=fs.readFileSync(\"/tmp/gs_emit_gse4_w32.wasm\");if(!WebAssembly.validate(b))process.exit(2);const {memory,gse4_fnv1a,gse4_verify}=new WebAssembly.Instance(new WebAssembly.Module(b),{}).exports;const u=new Uint8Array(memory.buffer),v=[71,83,69,52,4,80,73,78,71,6,79,50,57];u.fill(0,0,64);u.set(v,0);const r0=gse4_verify(0,13,65536),fnv=(gse4_fnv1a(0,9)>>>0),hx=[...u.slice(16,20)].map(x=>x.toString(16).padStart(2,\"0\")).join(\"\");u.set(v,0);u[4]=250;const r1=gse4_verify(0,13,65536);u.set(v,0);u[0]=88;const r2=gse4_verify(0,13,65536);u.set(v,0);u[5]=81;const r3=gse4_verify(0,13,65536);let t=false;try{gse4_verify(65536,13,100000)}catch(e){t=e instanceof WebAssembly.RuntimeError;}if(r0!==0||r1!==11||r2!==12||r3!==13||hx!==\"064f3239\"||fnv!==0x39324f06||!t)process.exit(1);'"
       ]
+    },
+    {
+      "id": "verify_stdlib_p3_gate",
+      "source": "tests/std/verify_stdlib_p3_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tests/std/verify_stdlib_p3_gate.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "stdlib_p3_contract_regression",
+        "non_deterministic_elf",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_stdlib_p3_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_stdlib_p3_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_stdlib_p3_gate.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+      ],
+      "status": "active",
+      "category": "stdlib"
+    },
+    {
+      "id": "verify_stdlib_p4_gate",
+      "source": "tests/std/verify_stdlib_p4_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tests/std/verify_stdlib_p4_gate.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "stdlib_p4_contract_regression",
+        "non_deterministic_elf",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_stdlib_p4_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/std/verify_stdlib_p4_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/verify_stdlib_p4_gate.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
+      ],
+      "status": "active",
+      "category": "stdlib"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

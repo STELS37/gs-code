@@ -67,8 +67,7 @@ fn x509_san_wildcard_ok(has_wildcard:int, is_leftmost_label:int, dots_count:int,
   (is_leftmost_label == 1 && dots_count >= 2 && label_len >= 1 && label_len <= 63) ? 1 : 0;
 
 // Fail-closed TBSCertificate structural validator reusing x509_validate_tbs().
-fn x509_tbs_check(ver:int, serial_len:int, not_before:int, not_after:int,
-                  spki_len:int, has_ext:int, tlv_tag:int, tlv_hdr:int, tlv_avail:int) -> int =
+fn x509_tbs_check(ver:int, serial_len:int, not_before:int, not_after:int, spki_len:int, has_ext:int, tlv_tag:int, tlv_hdr:int, tlv_avail:int) -> int =
   let rc1 = x509_der_tlv_ok(tlv_tag, tlv_hdr, spki_len, tlv_avail) in
   rc1 != gs_hdr_ok() ? rc1 :
   x509_validate_tbs(ver, serial_len, not_before, not_after, spki_len, has_ext != 0);
@@ -444,8 +443,7 @@ fn x509_subj_dir_attr_5280_ok(attr_cnt:int, total_len:int, crit_flag:int) -> int
 // std/x509_tbs_layout.gs — RFC 5280 X.509 TBSCertificate Structural Bounds Contract (Pure-GS)
 // Validates version (v1=0/v2=1/v3=2), positive serial 1..20B, notBefore<notAfter, SPKI>0.
 
-fn x509_validate_tbs(ver: int, serial_len: int, not_before: int, not_after: int,
-                     spki_len: int, has_extensions: bool) -> int =
+fn x509_validate_tbs(ver: int, serial_len: int, not_before: int, not_after: int, spki_len: int, has_extensions: bool) -> int =
   ver < 0 || ver > 2 ? gs_hdr_err1() :
   (serial_len < 1 || serial_len > gs_c_20() ? gs_hdr_err2() :
   (not_after <= not_before ? gs_hdr_err3() :

@@ -13,8 +13,7 @@ fn sdesc_max_timeout_ms() -> int = 60000;
 
 
 // Validate top-level service descriptor invariants (fail-closed)
-fn sdesc_validate(service_id: int, ops_count: int, cap_mask: int,
-                  max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
+fn sdesc_validate(service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
   service_id <= 0 ? gs_c_1() :
   (ops_count < 1 || ops_count > gs_c_64() ? gs_c_2() :
   (fschema_cap_mask_ok(cap_mask) == 0 ? gs_c_3() :
@@ -25,14 +24,12 @@ fn sdesc_validate(service_id: int, ops_count: int, cap_mask: int,
   0)))));
 
 // Deterministic descriptor fingerprint (collision-sensitive mixing over all contract fields)
-fn sdesc_fingerprint(service_id: int, ops_count: int, cap_mask: int,
-                     max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
+fn sdesc_fingerprint(service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
   sdesc_magic() ^ (1 * 31) ^ (service_id * 131) ^ (ops_count * 17) ^
   (cap_mask * 29) ^ (max_req * 37) ^ (max_resp * 41) ^ (timeout_ms * 43) ^ (err_mask * 47);
 
 // Validate a single operation entry (op_id > 0, req_cap subset of svc cap_mask, bounded sizes)
-fn sdesc_op_ok(op_id: int, req_cap: int, svc_cap: int, op_req: int, max_req: int,
-               op_resp: int, max_resp: int, op_timeout_ms: int, svc_timeout_ms: int) -> int =
+fn sdesc_op_ok(op_id: int, req_cap: int, svc_cap: int, op_req: int, max_req: int, op_resp: int, max_resp: int, op_timeout_ms: int, svc_timeout_ms: int) -> int =
   op_id > 0 && req_cap >= 0 && (svc_cap & req_cap) == req_cap &&
   op_req >= 0 && op_req <= max_req &&
   op_resp >= 0 && op_resp <= max_resp &&

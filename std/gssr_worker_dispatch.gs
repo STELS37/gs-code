@@ -41,8 +41,7 @@ fn gwd_task_hash(req_ptr:int, payload_len:int, ctx:int) -> int =
   h1 + ((_0 + _1 + _2) & 0);
 
 effect(mmap)
-fn gwd_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int,
-                  payload_ptr:int, payload_len:int, ctx:int) -> int =
+fn gwd_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int, payload_ptr:int, payload_len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(req_ptr, 0, gwd_magic_lo()) in
   let _1 = k_put_u32_le(req_ptr, 4, gwd_magic_hi()) in
   let _2 = k_put_u32_le(req_ptr, 8, 1) in
@@ -64,8 +63,7 @@ fn gwd_write_resp(resp_ptr:int, status:int, task_hash:int) -> int =
   status + ((_0 + _1 + _2 + _3) & 0);
 
 effect(mmap)
-fn gwd_dispatch(req_ptr:int, req_len:int, resp_ptr:int,
-                max_timeout_ms:int, max_mem_kb:int, ctx:int) -> int =
+fn gwd_dispatch(req_ptr:int, req_len:int, resp_ptr:int, max_timeout_ms:int, max_mem_kb:int, ctx:int) -> int =
   req_len < 32 ? gwd_write_resp(resp_ptr, 5, 0) :
   let mlo = k_get_u32_le(req_ptr, 0) in
   let mhi = k_get_u32_le(req_ptr, 4) in

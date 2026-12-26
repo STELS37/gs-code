@@ -3,9 +3,7 @@
 // Enforces exact frame length: got == expected && eof_probe_rc == 0.
 // Exit codes: 0=ALLOW, 52=REJECT (empty/truncated/trailing/oversized/negative).
 
-fn fw_eof_guard_entry(expected:int, got:int, probe_rc:int) -> int
-  requires expected >= -1000 && expected <= 100000 && got >= -1000 && got <= 100000 && probe_rc >= -100 && probe_rc <= 100
-=
+fn fw_eof_guard_entry(expected:int, got:int, probe_rc:int) -> int requires expected >= -1000 && expected <= 100000 && got >= -1000 && got <= 100000 && probe_rc >= -100 && probe_rc <= 100 =
   (expected <= 0) ? 52 :
   (got <= 0) ? 52 :
   (got != expected) ? 52 :
