@@ -642,7 +642,7 @@ fn ghyg_sl_gw_scan_buf(st:int, n:int) -> int =
 /// Scan buffered slteshka mesh probe source; return 0 on pass or 1 on policy violation.
 fn ghyg_sl_mp_scan_buf(st:int, n:int) -> int =
   let mask = iterate(ghyg_sl_mp_step, n, 0, w34_rob_sset(st, 28, n)) in
-  ((mask & 3) == 3 && (mask & 4) == 0) ? 0 : 1;
+  ((mask & 3) == 3 && ghyg_oa_scan_buf(st, n) == 0) ? 0 : 1;
 
 /// Exact NUL-terminated match for scan-slteshka-gw subcommand.
 fn is_scan_slteshka_gw(p:int) -> int =

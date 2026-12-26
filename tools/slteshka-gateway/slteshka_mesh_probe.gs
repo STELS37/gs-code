@@ -4,6 +4,9 @@
 // Uses SO_RCVTIMEO/SO_SNDTIMEO, SIGPIPE=SIG_IGN, write_all (EINTR/EAGAIN), O_NOFOLLOW (openat=0).
 // CLI:
 //   --selftest
+//   --jwt-selftest
+//   --print-jwt-test <secret> <now_epoch>
+//   --build-jwt-and-run <port> [rounds]
 //   <port> <jwt> [rounds]
 
 effect(mmap) fn mp_ub(p:int, i:int) -> int = buf_byte(p, i);
@@ -282,7 +285,534 @@ effect(mmap) fn mp_selftest(mem:int) -> int =
   let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
   sum == 8 ? 0 : (10 + sum);
 
-effect(net_tcp, read, write, close, clock_gettime, mmap, exit_group, proc)
+
+// --- Pure-GS SHA-256, HMAC-SHA256, base64url, HS256 JWT & O_NOFOLLOW secret loader ---
+effect(mmap) fn mp_zero_s(acc:int, i:int, dst:int) -> int = acc + (mp_sb(dst, i, 0) & 0);
+effect(mmap) fn mp_zero(dst:int, n:int) -> int = n <= 0 ? 0 : iterate(mp_zero_s, n, 0, dst);
+effect(mmap) fn mp_u32_le(b:int, o:int) -> int =
+  mp_ub(b, o) | (mp_ub(b, o + 1) << 8) | (mp_ub(b, o + 2) << 16) | (mp_ub(b, o + 3) << 24);
+effect(mmap) fn mp_u32_be(b:int, o:int) -> int =
+  (mp_ub(b, o) << 24) | (mp_ub(b, o + 1) << 16) | (mp_ub(b, o + 2) << 8) | mp_ub(b, o + 3);
+effect(mmap) fn mp_p32_le(b:int, o:int, v:int) -> int =
+  mp_sb(b, o, v) + mp_sb(b, o + 1, v >> 8) + mp_sb(b, o + 2, v >> 16) + mp_sb(b, o + 3, v >> 24);
+effect(mmap) fn mp_p32_be(b:int, o:int, v:int) -> int =
+  mp_sb(b, o, v >> 24) + mp_sb(b, o + 1, v >> 16) + mp_sb(b, o + 2, v >> 8) + mp_sb(b, o + 3, v);
+fn mp_u32(x:int) -> int = x & 4294967295;
+fn mp_rotr(x:int, n:int) -> int = mp_u32((mp_u32(x) >> n) | (mp_u32(x) << (32 - n)));
+
+fn mp_sha_k_lo(i:int) -> int =
+  i == 0 ? 1116352408 : i == 1 ? 1899447441 : i == 2 ? 3049323471 : i == 3 ? 3921009573 :
+  i == 4 ? 961987163 : i == 5 ? 1508970993 : i == 6 ? 2453635748 : i == 7 ? 2870763221 :
+  i == 8 ? 3624381080 : i == 9 ? 310598401 : i == 10 ? 607225278 : i == 11 ? 1426881987 :
+  i == 12 ? 1925078388 : i == 13 ? 2162078206 : i == 14 ? 2614888103 : i == 15 ? 3248222580 :
+  i == 16 ? 3835390401 : i == 17 ? 4022224774 : i == 18 ? 264347078 : i == 19 ? 604807628 :
+  i == 20 ? 770255983 : i == 21 ? 1249150122 : i == 22 ? 1555081692 : i == 23 ? 1996064986 :
+  i == 24 ? 2554220882 : i == 25 ? 2821834349 : i == 26 ? 2952996808 : i == 27 ? 3210313671 :
+  i == 28 ? 3336571891 : i == 29 ? 3584528711 : i == 30 ? 113926993 : 338241895;
+fn mp_sha_k_hi(i:int) -> int =
+  i == 32 ? 666307205 : i == 33 ? 773529912 : i == 34 ? 1294757372 : i == 35 ? 1396182291 :
+  i == 36 ? 1695183700 : i == 37 ? 1986661051 : i == 38 ? 2177026350 : i == 39 ? 2456956037 :
+  i == 40 ? 2730485921 : i == 41 ? 2820302411 : i == 42 ? 3259730800 : i == 43 ? 3345764771 :
+  i == 44 ? 3516065817 : i == 45 ? 3600352804 : i == 46 ? 4094571909 : i == 47 ? 275423344 :
+  i == 48 ? 430227734 : i == 49 ? 506948616 : i == 50 ? 659060556 : i == 51 ? 883997877 :
+  i == 52 ? 958139571 : i == 53 ? 1322822218 : i == 54 ? 1537002063 : i == 55 ? 1747873779 :
+  i == 56 ? 1955562222 : i == 57 ? 2024104815 : i == 58 ? 2227730452 : i == 59 ? 2361852424 :
+  i == 60 ? 2428436474 : i == 61 ? 2756734187 : i == 62 ? 3204031479 : 3329325298;
+fn mp_sha_k(i:int) -> int = i < 32 ? mp_sha_k_lo(i) : mp_sha_k_hi(i);
+
+effect(mmap) fn mp_sha_init(ctx:int) -> int =
+  mp_p32_le(ctx, 0, 1779033703) + mp_p32_le(ctx, 4, 3144134277) +
+  mp_p32_le(ctx, 8, 1013904242) + mp_p32_le(ctx, 12, 2773480762) +
+  mp_p32_le(ctx, 16, 1359893119) + mp_p32_le(ctx, 20, 2600822924) +
+  mp_p32_le(ctx, 24, 528734635) + mp_p32_le(ctx, 28, 1541459225);
+effect(mmap) fn mp_sha_load_s(acc:int, i:int, cfg:int) -> int =
+  let blk = buf_u64(cfg, 0) in
+  let w = buf_u64(cfg, 8) in
+  acc + (mp_p32_le(w, i * 4, mp_u32_be(blk, i * 4)) & 0);
+effect(mmap) fn mp_sha_exp_s(acc:int, i:int, w:int) -> int =
+  let idx = i + 16 in
+  let w15 = mp_u32_le(w, (idx - 15) * 4) in
+  let w2 = mp_u32_le(w, (idx - 2) * 4) in
+  let s0 = mp_rotr(w15, 7) ^ mp_rotr(w15, 18) ^ (w15 >> 3) in
+  let s1 = mp_rotr(w2, 17) ^ mp_rotr(w2, 19) ^ (w2 >> 10) in
+  let val = mp_u32(mp_u32_le(w, (idx - 16) * 4) + s0 + mp_u32_le(w, (idx - 7) * 4) + s1) in
+  acc + (mp_p32_le(w, idx * 4, val) & 0);
+effect(mmap) fn mp_sha_rnd_s(acc:int, i:int, ctx:int) -> int =
+  let tv = ctx + 64 in
+  let w = ctx + 128 in
+  let a = mp_u32_le(tv, 0) in
+  let b = mp_u32_le(tv, 4) in
+  let c = mp_u32_le(tv, 8) in
+  let d = mp_u32_le(tv, 12) in
+  let e = mp_u32_le(tv, 16) in
+  let f = mp_u32_le(tv, 20) in
+  let g = mp_u32_le(tv, 24) in
+  let h = mp_u32_le(tv, 28) in
+  let S1 = mp_rotr(e, 6) ^ mp_rotr(e, 11) ^ mp_rotr(e, 25) in
+  let ch = (e & f) ^ ((mp_u32(4294967295 ^ e)) & g) in
+  let t1 = mp_u32(h + S1 + ch + mp_sha_k(i) + mp_u32_le(w, i * 4)) in
+  let S0 = mp_rotr(a, 2) ^ mp_rotr(a, 13) ^ mp_rotr(a, 22) in
+  let maj = (a & b) ^ (a & c) ^ (b & c) in
+  let t2 = mp_u32(S0 + maj) in
+  let _u =
+    mp_p32_le(tv, 28, g) + mp_p32_le(tv, 24, f) + mp_p32_le(tv, 20, e) +
+    mp_p32_le(tv, 16, mp_u32(d + t1)) + mp_p32_le(tv, 12, c) + mp_p32_le(tv, 8, b) +
+    mp_p32_le(tv, 4, a) + mp_p32_le(tv, 0, mp_u32(t1 + t2)) in
+  acc + (_u & 0);
+effect(mmap) fn mp_sha_acc_s(acc:int, i:int, ctx:int) -> int =
+  let tv = ctx + 64 in
+  let nv = mp_u32(mp_u32_le(ctx, i * 4) + mp_u32_le(tv, i * 4)) in
+  acc + (mp_p32_le(ctx, i * 4, nv) & 0);
+effect(mmap) fn mp_sha_compress(ctx:int, blk:int, cfg:int) -> int =
+  let tv = ctx + 64 in
+  let w = ctx + 128 in
+  let _u0 = buf_set_u64(cfg, 0, blk) + buf_set_u64(cfg, 8, w) in
+  let _u1 = iterate(mp_sha_load_s, 16, 0 + (_u0 & 0), cfg) in
+  let _u2 = iterate(mp_sha_exp_s, 48, 0 + (_u1 & 0), w) in
+  let _u3 = mp_copy(tv, ctx, 32, cfg) in
+  let _u4 = iterate(mp_sha_rnd_s, 64, 0 + ((_u2 + _u3) & 0), ctx) in
+  iterate(mp_sha_acc_s, 8, 0 + (_u4 & 0), ctx);
+effect(mmap) fn mp_sha_out_s(acc:int, i:int, cfg:int) -> int =
+  let ctx = buf_u64(cfg, 0) in
+  let out = buf_u64(cfg, 8) in
+  acc + (mp_p32_be(out, i * 4, mp_u32_le(ctx, i * 4)) & 0);
+effect(mmap) fn mp_sha_blk_s(acc:int, i:int, cfg:int) -> int =
+  let ctx = buf_u64(cfg, 0) in
+  let src = buf_u64(cfg, 8) in
+  let scfg = buf_u64(cfg, 16) in
+  acc + (mp_sha_compress(ctx, src + i * 64, scfg) & 0);
+effect(mmap) fn mp_sha256(src:int, slen:int, out:int, ctx:int, pad:int, cfg:int) -> int =
+  let _ui = mp_sha_init(ctx) in
+  let nfull = slen / 64 in
+  let _u0 = buf_set_u64(cfg, 0, ctx) + buf_set_u64(cfg, 8, src) + buf_set_u64(cfg, 16, cfg + 32) in
+  let _ub = iterate(mp_sha_blk_s, nfull, 0 + ((_ui + _u0) & 0), cfg) in
+  let rem = slen - nfull * 64 in
+  let _uz = mp_zero(pad, 128) in
+  let _uc = rem > 0 ? mp_copy(pad, src + nfull * 64, rem, cfg + 32) : 0 in
+  let _u1 = mp_sb(pad, rem, 128) in
+  let tlen = rem < 56 ? 64 : 128 in
+  let bl = slen * 8 in
+  let _ul = mp_p32_be(pad, tlen - 4, bl) + mp_p32_be(pad, tlen - 8, bl >> 32) in
+  let _up1 = mp_sha_compress(ctx, pad, cfg + 32) in
+  let _up2 = tlen == 128 ? mp_sha_compress(ctx, pad + 64, cfg + 32) : 0 in
+  let _uo0 = buf_set_u64(cfg, 0, ctx) + buf_set_u64(cfg, 8, out) in
+  let _uo = iterate(mp_sha_out_s, 8, 0 + ((_ub + _uz + _uc + _u1 + _ul + _up1 + _up2 + _uo0) & 0), cfg) in
+  32 + (_uo & 0);
+effect(mmap) fn mp_xor_pad_s(acc:int, i:int, cfg:int) -> int =
+  let kbuf = buf_u64(cfg, 0) in
+  let dst = buf_u64(cfg, 8) in
+  let x = buf_u64(cfg, 16) in
+  acc + (mp_sb(dst, i, mp_ub(kbuf, i) ^ x) & 0);
+effect(mmap) fn mp_hmac_sha256(key:int, klen:int, msg:int, mlen:int, out:int, mem:int) -> int =
+  let kbuf = mem + 104320 in
+  let ipad = mem + 104384 in
+  let opad = mem + 104448 in
+  let inner = mem + 104512 in
+  let ctx = mem + 104576 in
+  let pad = mem + 105088 in
+  let cfg = mem + 105216 in
+  let msgbuf = mem + 105344 in
+  let _uz = mp_zero(kbuf, 64) in
+  let _uk = klen <= 64 ? mp_copy(kbuf, key, klen, cfg) : mp_sha256(key, klen, kbuf, ctx, pad, cfg) in
+  let _ui0 = buf_set_u64(cfg, 0, kbuf) + buf_set_u64(cfg, 8, ipad) + buf_set_u64(cfg, 16, 54) in
+  let _ui = iterate(mp_xor_pad_s, 64, 0 + ((_uz + _uk + _ui0) & 0), cfg) in
+  let _uo0 = buf_set_u64(cfg, 0, kbuf) + buf_set_u64(cfg, 8, opad) + buf_set_u64(cfg, 16, 92) in
+  let _uo = iterate(mp_xor_pad_s, 64, 0 + (_uo0 & 0), cfg) in
+  let _mc1 = mp_copy(msgbuf, ipad, 64, cfg) in
+  let cmlen = mlen <= 1024 ? mlen : 1024 in
+  let _mc2 = cmlen > 0 ? mp_copy(msgbuf + 64, msg, cmlen, cfg) : 0 in
+  let _ih = mp_sha256(msgbuf, 64 + cmlen, inner, ctx, pad, cfg) in
+  let _oc1 = mp_copy(msgbuf, opad, 64, cfg) in
+  let _oc2 = mp_copy(msgbuf + 64, inner, 32, cfg) in
+  let _oh = mp_sha256(msgbuf, 96, out, ctx, pad, cfg) in
+  32 + ((_ui + _uo + _mc1 + _mc2 + _ih + _oc1 + _oc2 + _oh) & 0);
+
+fn mp_b64u_ch(v:int) -> int =
+  let x = v & 63 in
+  x < 26 ? (65 + x) : (x < 52 ? (97 + x - 26) : (x < 62 ? (48 + x - 52) : (x == 62 ? 45 : 95)));
+effect(mmap) fn mp_b64u_blk_s(acc:int, i:int, bcfg:int) -> int =
+  let src = buf_u64(bcfg, 0) in
+  let dst = buf_u64(bcfg, 8) in
+  let si = i * 3 in
+  let di = i * 4 in
+  let b0 = mp_ub(src, si) in
+  let b1 = mp_ub(src, si + 1) in
+  let b2 = mp_ub(src, si + 2) in
+  let _w =
+    mp_sb(dst, di, mp_b64u_ch(b0 >> 2)) +
+    mp_sb(dst, di + 1, mp_b64u_ch(((b0 & 3) << 4) | (b1 >> 4))) +
+    mp_sb(dst, di + 2, mp_b64u_ch(((b1 & 15) << 2) | (b2 >> 6))) +
+    mp_sb(dst, di + 3, mp_b64u_ch(b2 & 63)) in
+  acc + (_w & 0);
+effect(mmap) fn mp_b64u_enc(src:int, slen:int, dst:int, bcfg:int) -> int =
+  let nblk = slen / 3 in
+  let _u = buf_set_u64(bcfg, 0, src) + buf_set_u64(bcfg, 8, dst) in
+  let _n = nblk > 0 ? iterate(mp_b64u_blk_s, nblk, 0 + (_u & 0), bcfg) : 0 in
+  let rem = slen - nblk * 3 in
+  let si = nblk * 3 in
+  let di = nblk * 4 in
+  rem == 0 ? (di + (_n & 0)) : (
+    rem == 1 ? (
+      let b0 = mp_ub(src, si) in
+      let _w = mp_sb(dst, di, mp_b64u_ch(b0 >> 2)) + mp_sb(dst, di + 1, mp_b64u_ch((b0 & 3) << 4)) in
+      di + 2 + ((_n + _w) & 0)
+    ) : (
+      let b0 = mp_ub(src, si) in
+      let b1 = mp_ub(src, si + 1) in
+      let _w =
+        mp_sb(dst, di, mp_b64u_ch(b0 >> 2)) +
+        mp_sb(dst, di + 1, mp_b64u_ch(((b0 & 3) << 4) | (b1 >> 4))) +
+        mp_sb(dst, di + 2, mp_b64u_ch((b1 & 15) << 2)) in
+      di + 3 + ((_n + _w) & 0)
+    )
+  );
+
+effect(mmap) fn mp_u64_fmt_buf(val:int, dst:int, tmp:int, out:int, cfg:int) -> int =
+  let _c = buf_set_u64(cfg, 0, tmp) in
+  let r = iterate(mp_u64_to_dec_s, 20, ((val << 8) | 0) + (_c & 0), cfg) in
+  let n = r & 255 in
+  let _c2 = buf_set_u64(cfg, 0, tmp) + buf_set_u64(cfg, 8, out) + buf_set_u64(cfg, 16, n) in
+  let _rv = iterate(mp_rev_s, n, 0 + (_c2 & 0), cfg) in
+  let _cp = mp_copy(dst, out + (_rv & 0), n, cfg) in
+  n + (_cp & 0);
+
+// {"alg":"HS256","typ":"JWT"} (27 bytes)
+effect(mmap) fn mp_put_jwt_hdr(p:int) -> int =
+  mp_sb(p, 0, 123) + mp_sb(p, 1, 34) + mp_sb(p, 2, 97) + mp_sb(p, 3, 108) +
+  mp_sb(p, 4, 103) + mp_sb(p, 5, 34) + mp_sb(p, 6, 58) + mp_sb(p, 7, 34) +
+  mp_sb(p, 8, 72) + mp_sb(p, 9, 83) + mp_sb(p, 10, 50) + mp_sb(p, 11, 53) +
+  mp_sb(p, 12, 54) + mp_sb(p, 13, 34) + mp_sb(p, 14, 44) + mp_sb(p, 15, 34) +
+  mp_sb(p, 16, 116) + mp_sb(p, 17, 121) + mp_sb(p, 18, 112) + mp_sb(p, 19, 34) +
+  mp_sb(p, 20, 58) + mp_sb(p, 21, 34) + mp_sb(p, 22, 74) + mp_sb(p, 23, 87) +
+  mp_sb(p, 24, 84) + mp_sb(p, 25, 34) + mp_sb(p, 26, 125);
+
+// {"sub":"mesh-probe-timer","iat": (32 bytes)
+effect(mmap) fn mp_put_pay_pre(p:int) -> int =
+  mp_sb(p, 0, 123) + mp_sb(p, 1, 34) + mp_sb(p, 2, 115) + mp_sb(p, 3, 117) +
+  mp_sb(p, 4, 98) + mp_sb(p, 5, 34) + mp_sb(p, 6, 58) + mp_sb(p, 7, 34) +
+  mp_sb(p, 8, 109) + mp_sb(p, 9, 101) + mp_sb(p, 10, 115) + mp_sb(p, 11, 104) +
+  mp_sb(p, 12, 45) + mp_sb(p, 13, 112) + mp_sb(p, 14, 114) + mp_sb(p, 15, 111) +
+  mp_sb(p, 16, 98) + mp_sb(p, 17, 101) + mp_sb(p, 18, 45) + mp_sb(p, 19, 116) +
+  mp_sb(p, 20, 105) + mp_sb(p, 21, 109) + mp_sb(p, 22, 101) + mp_sb(p, 23, 114) +
+  mp_sb(p, 24, 34) + mp_sb(p, 25, 44) + mp_sb(p, 26, 34) + mp_sb(p, 27, 105) +
+  mp_sb(p, 28, 97) + mp_sb(p, 29, 116) + mp_sb(p, 30, 34) + mp_sb(p, 31, 58);
+
+// ,"exp": (7 bytes)
+effect(mmap) fn mp_put_pay_mid(p:int) -> int =
+  mp_sb(p, 0, 44) + mp_sb(p, 1, 34) + mp_sb(p, 2, 101) + mp_sb(p, 3, 120) +
+  mp_sb(p, 4, 112) + mp_sb(p, 5, 34) + mp_sb(p, 6, 58);
+
+// /proc/self/environ (18 bytes + NUL)
+effect(mmap) fn mp_put_proc_env(p:int) -> int =
+  mp_sb(p, 0, 47) + mp_sb(p, 1, 112) + mp_sb(p, 2, 114) + mp_sb(p, 3, 111) +
+  mp_sb(p, 4, 99) + mp_sb(p, 5, 47) + mp_sb(p, 6, 115) + mp_sb(p, 7, 101) +
+  mp_sb(p, 8, 108) + mp_sb(p, 9, 102) + mp_sb(p, 10, 47) + mp_sb(p, 11, 101) +
+  mp_sb(p, 12, 110) + mp_sb(p, 13, 118) + mp_sb(p, 14, 105) + mp_sb(p, 15, 114) +
+  mp_sb(p, 16, 111) + mp_sb(p, 17, 110) + mp_sb(p, 18, 0);
+
+// /etc/slteshka-gateway-gs-shadow.env (35 bytes + NUL)
+effect(mmap) fn mp_put_def_env(p:int) -> int =
+  mp_sb(p, 0, 47) + mp_sb(p, 1, 101) + mp_sb(p, 2, 116) + mp_sb(p, 3, 99) +
+  mp_sb(p, 4, 47) + mp_sb(p, 5, 115) + mp_sb(p, 6, 108) + mp_sb(p, 7, 116) +
+  mp_sb(p, 8, 101) + mp_sb(p, 9, 115) + mp_sb(p, 10, 104) + mp_sb(p, 11, 107) +
+  mp_sb(p, 12, 97) + mp_sb(p, 13, 45) + mp_sb(p, 14, 103) + mp_sb(p, 15, 97) +
+  mp_sb(p, 16, 116) + mp_sb(p, 17, 101) + mp_sb(p, 18, 119) + mp_sb(p, 19, 97) +
+  mp_sb(p, 20, 121) + mp_sb(p, 21, 45) + mp_sb(p, 22, 103) + mp_sb(p, 23, 115) +
+  mp_sb(p, 24, 45) + mp_sb(p, 25, 115) + mp_sb(p, 26, 104) + mp_sb(p, 27, 97) +
+  mp_sb(p, 28, 100) + mp_sb(p, 29, 111) + mp_sb(p, 30, 119) + mp_sb(p, 31, 46) +
+  mp_sb(p, 32, 101) + mp_sb(p, 33, 110) + mp_sb(p, 34, 118) + mp_sb(p, 35, 0);
+
+// /gw_secret (10 bytes + NUL)
+effect(mmap) fn mp_put_gw_secret_suf(p:int) -> int =
+  mp_sb(p, 0, 47) + mp_sb(p, 1, 103) + mp_sb(p, 2, 119) + mp_sb(p, 3, 95) +
+  mp_sb(p, 4, 115) + mp_sb(p, 5, 101) + mp_sb(p, 6, 99) + mp_sb(p, 7, 114) +
+  mp_sb(p, 8, 101) + mp_sb(p, 9, 116) + mp_sb(p, 10, 0);
+
+// Build HS256 JWT into jwtbuf (mem + 103680), return length
+effect(mmap) fn mp_build_jwt(sec:int, slen:int, now_ep:int, mem:int) -> int =
+  let hdr_raw = mem + 102912 in
+  let pay_raw = mem + 103040 in
+  let signbuf = mem + 103168 in
+  let jwtbuf = mem + 103680 in
+  let sig_raw = mem + 104192 in
+  let j_tmp = mem + 107392 in
+  let j_out = mem + 107520 in
+  let j_cfg = mem + 107648 in
+  let b_cfg = mem + 107776 in
+  let _h = mp_put_jwt_hdr(hdr_raw) in
+  let _pp = mp_put_pay_pre(pay_raw) in
+  let n1 = mp_u64_fmt_buf(now_ep, pay_raw + 32 + ((_h + _pp) & 0), j_tmp, j_out, j_cfg) in
+  let _pm = mp_put_pay_mid(pay_raw + 32 + n1) in
+  let n2 = mp_u64_fmt_buf(now_ep + 120, pay_raw + 32 + n1 + 7 + (_pm & 0), j_tmp, j_out, j_cfg) in
+  let _pe = mp_sb(pay_raw, 32 + n1 + 7 + n2, 125) in
+  let pay_len = 32 + n1 + 7 + n2 + 1 + (_pe & 0) in
+  let hl = mp_b64u_enc(hdr_raw, 27, signbuf, b_cfg) in
+  let _d1 = mp_sb(signbuf, hl, 46) in
+  let pl = mp_b64u_enc(pay_raw, pay_len, signbuf + hl + 1 + (_d1 & 0), b_cfg) in
+  let sl = hl + 1 + pl in
+  let _hm = mp_hmac_sha256(sec, slen, signbuf, sl, sig_raw, mem) in
+  let _cp = mp_copy(jwtbuf, signbuf, sl, j_cfg) in
+  let _d2 = mp_sb(jwtbuf, sl, 46) in
+  let gl = mp_b64u_enc(sig_raw, 32, jwtbuf + sl + 1 + ((_hm + _cp + _d2) & 0), b_cfg) in
+  sl + 1 + gl;
+
+effect(clock_gettime, mmap) fn mp_now_epoch(ts:int) -> int =
+  let _r = sys_clock_gettime(0, ts) in
+  buf_u64(ts, 0) + (_r & 0);
+
+effect(read, mmap) fn mp_read_all_s(acc:int, i:int, rcfg:int) -> int =
+  let done = acc & 1 in
+  let pos = acc >> 1 in
+  done != 0 ? acc : (
+    let fd = buf_u64(rcfg, 0) in
+    let dst = buf_u64(rcfg, 8) in
+    let maxn = buf_u64(rcfg, 16) in
+    pos >= maxn ? ((pos << 1) | 1) : (
+      let nr = sys_read(fd, dst + pos, maxn - pos) in
+      nr > 0 ? (((pos + nr) << 1) + (i & 0)) : (
+        nr == (0 - 4) ? acc : ((pos << 1) | 1)
+      )
+    )
+  );
+effect(openat, read, close, mmap) fn mp_read_file_nofollow(path:int, dst:int, maxn:int, rcfg:int) -> int =
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
+  fd < 0 ? (0 - 1) : (
+    let _u = buf_set_u64(rcfg, 0, fd) + buf_set_u64(rcfg, 8, dst) + buf_set_u64(rcfg, 16, maxn) in
+    let r = iterate(mp_read_all_s, 64, 0 + (_u & 0), rcfg) in
+    let _cl = sys_close(fd) in
+    (r >> 1) + (_cl & 0)
+  );
+
+effect(mmap) fn mp_is_cred_dir(p:int) -> int =
+  (mp_ub(p, 0) == 67 && mp_ub(p, 1) == 82 && mp_ub(p, 2) == 69 && mp_ub(p, 3) == 68 &&
+   mp_ub(p, 4) == 69 && mp_ub(p, 5) == 78 && mp_ub(p, 6) == 84 && mp_ub(p, 7) == 73 &&
+   mp_ub(p, 8) == 65 && mp_ub(p, 9) == 76 && mp_ub(p, 10) == 83 && mp_ub(p, 11) == 95 &&
+   mp_ub(p, 12) == 68 && mp_ub(p, 13) == 73 && mp_ub(p, 14) == 82 && mp_ub(p, 15) == 69 &&
+   mp_ub(p, 16) == 67 && mp_ub(p, 17) == 84 && mp_ub(p, 18) == 79 && mp_ub(p, 19) == 82 &&
+   mp_ub(p, 20) == 89 && mp_ub(p, 21) == 61) ? 1 : 0;
+
+effect(mmap) fn mp_is_gw_secret_key(p:int) -> int =
+  (mp_ub(p, 0) == 71 && mp_ub(p, 1) == 87 && mp_ub(p, 2) == 95 && mp_ub(p, 3) == 83 &&
+   mp_ub(p, 4) == 72 && mp_ub(p, 5) == 65 && mp_ub(p, 6) == 68 && mp_ub(p, 7) == 79 &&
+   mp_ub(p, 8) == 87 && mp_ub(p, 9) == 95 && mp_ub(p, 10) == 83 && mp_ub(p, 11) == 69 &&
+   mp_ub(p, 12) == 67 && mp_ub(p, 13) == 82 && mp_ub(p, 14) == 69 && mp_ub(p, 15) == 84 &&
+   mp_ub(p, 16) == 61) ? 1 : 0;
+
+effect(mmap) fn mp_find_env_s(acc:int, i:int, ecfg:int) -> int =
+  let found = acc & 1 in
+  found != 0 ? acc : (
+    let ebuf = buf_u64(ecfg, 0) in
+    let elen = buf_u64(ecfg, 8) in
+    let pos = acc >> 1 in
+    pos >= elen ? acc : (
+      let at_start = (pos == 0 || mp_ub(ebuf, pos - 1) == 0) ? 1 : 0 in
+      (at_start == 1 && (pos + 22) <= elen && mp_is_cred_dir(ebuf + pos) == 1) ? (((pos + 22) << 1) | 1) :
+      ((pos + 1) << 1) + (i & 0)
+    )
+  );
+effect(mmap) fn mp_cstr_bounded_s(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : (mp_ub(p, i) == 0 ? i : (0 - 1));
+effect(mmap) fn mp_resolve_cred_path(envbuf:int, elen:int, pathbuf:int, cfg:int) -> int =
+  let _u = buf_set_u64(cfg, 0, envbuf) + buf_set_u64(cfg, 8, elen) in
+  let r = elen > 22 ? iterate(mp_find_env_s, elen, 0 + (_u & 0), cfg) : 0 in
+  (r & 1) == 0 ? (mp_put_def_env(pathbuf) & 0) : (
+    let voff = r >> 1 in
+    let maxd = (elen - voff) < 3900 ? (elen - voff) : 3900 in
+    let dlen = iterate(mp_cstr_bounded_s, maxd, (0 - 1), envbuf + voff) in
+    dlen <= 0 ? (mp_put_def_env(pathbuf) & 0) : (
+      let _c = mp_copy(pathbuf, envbuf + voff, dlen, cfg) in
+      let _s = mp_put_gw_secret_suf(pathbuf + dlen) in
+      (_c + _s) & 0
+    )
+  );
+
+fn mp_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
+effect(mmap) fn mp_trim_l_s(acc:int, i:int, cfg:int) -> int =
+  let stop = acc & 1 in
+  stop != 0 ? acc : (
+    let p = buf_u64(cfg, 0) in
+    let pos = acc >> 1 in
+    let endp = buf_u64(cfg, 8) in
+    let ch = buf_u64(cfg, 16) in
+    pos >= endp ? ((pos << 1) | 1) : (
+      let c = mp_ub(p, pos) in
+      ((ch == 0 && mp_is_ws(c) == 1) || (ch != 0 && c == ch)) ? (((pos + 1) << 1) + (i & 0)) : ((pos << 1) | 1)
+    )
+  );
+effect(mmap) fn mp_trim_r_s(acc:int, i:int, cfg:int) -> int =
+  let stop = acc & 1 in
+  stop != 0 ? acc : (
+    let p = buf_u64(cfg, 0) in
+    let startp = buf_u64(cfg, 8) in
+    let endp = acc >> 1 in
+    let ch = buf_u64(cfg, 16) in
+    endp <= startp ? ((endp << 1) | 1) : (
+      let c = mp_ub(p, endp - 1) in
+      ((ch == 0 && mp_is_ws(c) == 1) || (ch != 0 && c == ch)) ? (((endp - 1) << 1) + (i & 0)) : ((endp << 1) | 1)
+    )
+  );
+effect(mmap) fn mp_find_nl_s(acc:int, i:int, cfg:int) -> int =
+  acc >= 0 ? acc : (
+    let p = buf_u64(cfg, 0) in
+    let pos = buf_u64(cfg, 8) + i in
+    mp_ub(p, pos) == 10 ? pos : (0 - 1)
+  );
+effect(mmap) fn mp_find_secret_line_s(acc:int, i:int, cfg:int) -> int =
+  let found = acc & 1 in
+  found != 0 ? acc : (
+    let fbuf = buf_u64(cfg, 0) in
+    let flen = buf_u64(cfg, 8) in
+    let pos = acc >> 1 in
+    pos >= flen ? acc : (
+      let at_start = (pos == 0 || mp_ub(fbuf, pos - 1) == 10) ? 1 : 0 in
+      (at_start == 1 && (pos + 17) <= flen && mp_is_gw_secret_key(fbuf + pos) == 1) ? (((pos + 17) << 1) | 1) :
+      ((pos + 1) << 1) + (i & 0)
+    )
+  );
+effect(mmap) fn mp_strip_pass(p:int, s:int, e:int, ch:int, cfg:int) -> int =
+  let span = e - s in
+  span <= 0 ? (0) : (
+    let _u1 = buf_set_u64(cfg, 0, p) + buf_set_u64(cfg, 8, e) + buf_set_u64(cfg, 16, ch) in
+    let ns = (iterate(mp_trim_l_s, span, (s << 1) + (_u1 & 0), cfg)) >> 1 in
+    let _u2 = buf_set_u64(cfg, 0, p) + buf_set_u64(cfg, 8, ns) + buf_set_u64(cfg, 16, ch) in
+    let ne = (iterate(mp_trim_r_s, e - ns, (e << 1) + (_u2 & 0), cfg)) >> 1 in
+    (ns << 20) | ne
+  );
+effect(mmap) fn mp_extract_secret(fbuf:int, flen:int, secbuf:int, cfg:int) -> int =
+  let _u = buf_set_u64(cfg, 0, fbuf) + buf_set_u64(cfg, 8, flen) in
+  let r = flen >= 17 ? iterate(mp_find_secret_line_s, flen, 0 + (_u & 0), cfg) : 0 in
+  (r & 1) == 0 ? 0 : (
+    let vs = r >> 1 in
+    let _un = buf_set_u64(cfg, 0, fbuf) + buf_set_u64(cfg, 8, vs) in
+    let nl = iterate(mp_find_nl_s, flen - vs, (0 - 1) + (_un & 0), cfg) in
+    let ve = nl >= 0 ? nl : flen in
+    let p1 = mp_strip_pass(fbuf, vs, ve, 0, cfg) in
+    let s1 = p1 >> 20 in
+    let e1 = p1 & 1048575 in
+    let p2 = mp_strip_pass(fbuf, s1, e1, 34, cfg) in
+    let s2 = p2 >> 20 in
+    let e2 = p2 & 1048575 in
+    let p3 = mp_strip_pass(fbuf, s2, e2, 39, cfg) in
+    let s3 = p3 >> 20 in
+    let e3 = p3 & 1048575 in
+    let n = e3 - s3 in
+    (n <= 0 || n > 500) ? 0 : (
+      let _c = mp_copy(secbuf, fbuf + s3, n, cfg) in
+      n + (_c & 0)
+    )
+  );
+
+effect(openat, read, close, mmap) fn mp_load_secret(mem:int) -> int =
+  let envbuf = mem + 65536 in
+  let pathbuf = mem + 81920 in
+  let filebuf = mem + 86016 in
+  let secbuf = mem + 102400 in
+  let cfg = mem + 107648 in
+  let _pe = mp_put_proc_env(pathbuf) in
+  let elen = mp_read_file_nofollow(pathbuf + (_pe & 0), envbuf, 16383, cfg) in
+  let el = elen > 0 ? elen : 0 in
+  let _z = mp_sb(envbuf, el, 0) in
+  let _rp = mp_resolve_cred_path(envbuf, el + (_z & 0), pathbuf, cfg) in
+  let flen = mp_read_file_nofollow(pathbuf + (_rp & 0), filebuf, 16383, cfg) in
+  flen <= 0 ? 0 : mp_extract_secret(filebuf, flen, secbuf, cfg);
+
+effect(mmap) fn mp_is_jwt_selftest(p:int) -> int =
+  (mp_ub(p, 0) == 45 && mp_ub(p, 1) == 45 && mp_ub(p, 2) == 106 && mp_ub(p, 3) == 119 &&
+   mp_ub(p, 4) == 116 && mp_ub(p, 5) == 45 && mp_ub(p, 6) == 115 && mp_ub(p, 7) == 101 &&
+   mp_ub(p, 8) == 108 && mp_ub(p, 9) == 102 && mp_ub(p, 10) == 116 && mp_ub(p, 11) == 101 &&
+   mp_ub(p, 12) == 115 && mp_ub(p, 13) == 116 && mp_ub(p, 14) == 0) ? 1 : 0;
+
+effect(mmap) fn mp_is_print_jwt_test(p:int) -> int =
+  (mp_ub(p, 0) == 45 && mp_ub(p, 1) == 45 && mp_ub(p, 2) == 112 && mp_ub(p, 3) == 114 &&
+   mp_ub(p, 4) == 105 && mp_ub(p, 5) == 110 && mp_ub(p, 6) == 116 && mp_ub(p, 7) == 45 &&
+   mp_ub(p, 8) == 106 && mp_ub(p, 9) == 119 && mp_ub(p, 10) == 116 && mp_ub(p, 11) == 45 &&
+   mp_ub(p, 12) == 116 && mp_ub(p, 13) == 101 && mp_ub(p, 14) == 115 && mp_ub(p, 15) == 116 &&
+   mp_ub(p, 16) == 0) ? 1 : 0;
+
+effect(mmap) fn mp_is_build_jwt_run(p:int) -> int =
+  (mp_ub(p, 0) == 45 && mp_ub(p, 1) == 45 && mp_ub(p, 2) == 98 && mp_ub(p, 3) == 117 &&
+   mp_ub(p, 4) == 105 && mp_ub(p, 5) == 108 && mp_ub(p, 6) == 100 && mp_ub(p, 7) == 45 &&
+   mp_ub(p, 8) == 106 && mp_ub(p, 9) == 119 && mp_ub(p, 10) == 116 && mp_ub(p, 11) == 45 &&
+   mp_ub(p, 12) == 97 && mp_ub(p, 13) == 110 && mp_ub(p, 14) == 100 && mp_ub(p, 15) == 45 &&
+   mp_ub(p, 16) == 114 && mp_ub(p, 17) == 117 && mp_ub(p, 18) == 110 && mp_ub(p, 19) == 0) ? 1 : 0;
+
+effect(mmap) fn mp_put_abc(p:int) -> int =
+  mp_sb(p, 0, 97) + mp_sb(p, 1, 98) + mp_sb(p, 2, 99);
+effect(mmap) fn mp_put_test_env(p:int) -> int =
+  mp_sb(p, 0, 70) + mp_sb(p, 1, 79) + mp_sb(p, 2, 79) + mp_sb(p, 3, 61) +
+  mp_sb(p, 4, 49) + mp_sb(p, 5, 10) + mp_sb(p, 6, 71) + mp_sb(p, 7, 87) +
+  mp_sb(p, 8, 95) + mp_sb(p, 9, 83) + mp_sb(p, 10, 72) + mp_sb(p, 11, 65) +
+  mp_sb(p, 12, 68) + mp_sb(p, 13, 79) + mp_sb(p, 14, 87) + mp_sb(p, 15, 95) +
+  mp_sb(p, 16, 83) + mp_sb(p, 17, 69) + mp_sb(p, 18, 67) + mp_sb(p, 19, 82) +
+  mp_sb(p, 20, 69) + mp_sb(p, 21, 84) + mp_sb(p, 22, 61) + mp_sb(p, 23, 34) +
+  mp_sb(p, 24, 115) + mp_sb(p, 25, 101) + mp_sb(p, 26, 99) + mp_sb(p, 27, 34) +
+  mp_sb(p, 28, 10);
+effect(mmap) fn mp_put_empty_env(p:int) -> int =
+  mp_sb(p, 0, 71) + mp_sb(p, 1, 87) + mp_sb(p, 2, 95) + mp_sb(p, 3, 83) +
+  mp_sb(p, 4, 72) + mp_sb(p, 5, 65) + mp_sb(p, 6, 68) + mp_sb(p, 7, 79) +
+  mp_sb(p, 8, 87) + mp_sb(p, 9, 95) + mp_sb(p, 10, 83) + mp_sb(p, 11, 69) +
+  mp_sb(p, 12, 67) + mp_sb(p, 13, 82) + mp_sb(p, 14, 69) + mp_sb(p, 15, 84) +
+  mp_sb(p, 16, 61) + mp_sb(p, 17, 34) + mp_sb(p, 18, 34) + mp_sb(p, 19, 10);
+
+effect(mmap) fn mp_jwt_selftest(mem:int) -> int =
+  let src = mem + 102912 in
+  let out = mem + 104192 in
+  let ctx = mem + 104576 in
+  let pad = mem + 105088 in
+  let cfg = mem + 105216 in
+  let bcfg = mem + 107776 in
+  let fbuf = mem + 86016 in
+  let secbuf = mem + 102400 in
+  let jwtbuf = mem + 103680 in
+  let _a = mp_put_abc(src) in
+  let _s = mp_sha256(src + (_a & 0), 3, out, ctx, pad, cfg) in
+  let t1 = (mp_ub(out, 0) == 186 && mp_ub(out, 1) == 120 && mp_ub(out, 2) == 22 && mp_ub(out, 3) == 191 && mp_ub(out, 30) == 21 && mp_ub(out, 31) == 173 + (_s & 0)) ? 1 : 0 in
+  let bl1 = mp_b64u_enc(src, 3, out, bcfg) in
+  let t2 = (bl1 == 4 && mp_ub(out, 0) == 89 && mp_ub(out, 1) == 87 && mp_ub(out, 2) == 74 && mp_ub(out, 3) == 106) ? 1 : 0 in
+  let bl2 = mp_b64u_enc(src, 1, out, bcfg) in
+  let t3 = (bl2 == 2 && mp_ub(out, 0) == 89 && mp_ub(out, 1) == 81) ? 1 : 0 in
+  let _te = mp_put_test_env(fbuf) in
+  let sn1 = mp_extract_secret(fbuf + (_te & 0), 29, secbuf, cfg) in
+  let t4 = (sn1 == 3 && mp_ub(secbuf, 0) == 115 && mp_ub(secbuf, 1) == 101 && mp_ub(secbuf, 2) == 99) ? 1 : 0 in
+  let _ee = mp_put_empty_env(fbuf) in
+  let sn2 = mp_extract_secret(fbuf + (_ee & 0), 20, secbuf, cfg) in
+  let t5 = sn2 == 0 ? 1 : 0 in
+  let _a2 = mp_put_abc(secbuf) in
+  let jl = mp_build_jwt(secbuf + (_a2 & 0), 3, 1700000000, mem) in
+  let t6 = (jl > 100 && mp_ub(jwtbuf, 0) == 101 && mp_ub(jwtbuf, 1) == 121 && mp_ub(jwtbuf, 36) == 46) ? 1 : 0 in
+  let sum = t1 + t2 + t3 + t4 + t5 + t6 in
+  sum == 6 ? 0 : (20 + sum);
+
+effect(net_tcp, read, write, close, clock_gettime, mmap, exit_group)
+fn mp_exec_probe(mem:int, port:int, jwt:int, jlen:int, rounds:int) -> int =
+  let nr = rounds < 1 ? 1 : (rounds > 32 ? 32 : rounds) in
+  let total = nr * 34 in
+  let ctx = mem + 17280 in
+  let _u = buf_set_u64(ctx, 0, mem) + buf_set_u64(ctx, 8, port) + buf_set_u64(ctx, 16, jwt) + buf_set_u64(ctx, 24, jlen) in
+  let passed = iterate(mp_run_one_s, total, 0 + (_u & 0), ctx) in
+  let lats = mem + 32768 in
+  let cfg = mem + 16384 in
+  let tmp = mem + 17408 in
+  let out = mem + 17536 in
+  let _so = mp_sort(lats, total, cfg) in
+  let p50 = buf_u64(lats, (total / 2) * 8) in
+  let p95 = buf_u64(lats, ((total * 95) / 100) * 8) in
+  let mx = buf_u64(lats, (total - 1) * 8) in
+  let ok = passed == total ? 1 : 0 in
+  let _w0 = sys_write(1, ok == 1 ? "MESH_PROBE_OK passed=" : "MESH_PROBE_FAIL passed=", ok == 1 ? 21 : 23) in
+  let _w1 = mp_write_u64(1, passed, tmp, out, cfg) in
+  let _w2 = sys_write(1, "/", 1) in
+  let _w3 = mp_write_u64(1, total, tmp, out, cfg) in
+  let _w4 = sys_write(1, " p50_us=", 8) in
+  let _w5 = mp_write_u64(1, p50, tmp, out, cfg) in
+  let _w6 = sys_write(1, " p95_us=", 8) in
+  let _w7 = mp_write_u64(1, p95, tmp, out, cfg) in
+  let _w8 = sys_write(1, " max_us=", 8) in
+  let _w9 = mp_write_u64(1, mx, tmp, out, cfg) in
+  let _w10 = sys_write(1, "\n", 1) in
+  sys_exit((ok == 1 ? 0 : 1) + ((_so + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10) & 0));
+
+effect(net_tcp, openat, read, write, close, clock_gettime, mmap, exit_group, proc)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let act = mem + 17152 in
@@ -292,40 +822,43 @@ fn main() -> int =
     let rc = mp_selftest(mem) in
     let _w = sys_write(1, rc == 0 ? "MESH_PROBE_SELFTEST_OK checks=8\n" : "MESH_PROBE_SELFTEST_FAIL\n", rc == 0 ? 32 : 25) in
     sys_exit(rc + ((_sp + _w) & 0))
+  ) :
+  (argc >= 2 && mp_is_jwt_selftest(cli_argv_ptr(1)) == 1) ? (
+    let rc = mp_jwt_selftest(mem) in
+    let _w = sys_write(1, rc == 0 ? "MESH_PROBE_JWT_SELFTEST_OK checks=6\n" : "MESH_PROBE_JWT_SELFTEST_FAIL\n", rc == 0 ? 36 : 29) in
+    sys_exit(rc + ((_sp + _w) & 0))
+  ) :
+  (argc >= 4 && mp_is_print_jwt_test(cli_argv_ptr(1)) == 1) ? (
+    let sp = cli_argv_ptr(2) in
+    let slen = mp_cstr_len(sp) in
+    let ep = mp_parse_int(cli_argv_ptr(3), 12) in
+    let jl = mp_build_jwt(sp, slen, ep, mem) in
+    let jwtbuf = mem + 103680 in
+    let _w0 = sys_write(1, jwtbuf, jl) in
+    let _w1 = sys_write(1, "\n", 1) in
+    sys_exit(0 + ((_sp + _w0 + _w1) & 0))
+  ) :
+  (argc >= 3 && mp_is_build_jwt_run(cli_argv_ptr(1)) == 1) ? (
+    let port = mp_parse_int(cli_argv_ptr(2), 6) in
+    let rounds = argc >= 4 ? mp_parse_int(cli_argv_ptr(3), 4) : 1 in
+    let slen = mp_load_secret(mem) in
+    slen <= 0 ? (
+      let _w = sys_write(2, "MESH_PROBE_WRAPPER_ERR missing GW_SHADOW_SECRET\n", 48) in
+      sys_exit(2 + ((_sp + _w) & 0))
+    ) : (
+      let now_ep = mp_now_epoch(mem + 104256) in
+      let jl = mp_build_jwt(mem + 102400, slen, now_ep, mem) in
+      mp_exec_probe(mem, port, mem + 103680, jl, rounds) + (_sp & 0)
+    )
   ) : (
     argc < 3 ? (
-      let _w = sys_write(2, "usage: slteshka_mesh_probe <port> <jwt> [rounds]\n", 49) in
+      let _w = sys_write(2, "usage: slteshka_mesh_probe <port> <jwt> [rounds] | --build-jwt-and-run <port> [rounds]\n", 87) in
       sys_exit(2 + (_w & 0))
     ) : (
       let port = mp_parse_int(cli_argv_ptr(1), 6) in
       let jwt = cli_argv_ptr(2) in
       let jlen = mp_cstr_len(jwt) in
       let rounds = argc >= 4 ? mp_parse_int(cli_argv_ptr(3), 4) : 1 in
-      let nr = rounds < 1 ? 1 : (rounds > 32 ? 32 : rounds) in
-      let total = nr * 34 in
-      let ctx = mem + 17280 in
-      let _u = buf_set_u64(ctx, 0, mem) + buf_set_u64(ctx, 8, port) + buf_set_u64(ctx, 16, jwt) + buf_set_u64(ctx, 24, jlen) in
-      let passed = iterate(mp_run_one_s, total, 0 + (_u & 0), ctx) in
-      let lats = mem + 32768 in
-      let cfg = mem + 16384 in
-      let tmp = mem + 17408 in
-      let out = mem + 17536 in
-      let _so = mp_sort(lats, total, cfg) in
-      let p50 = buf_u64(lats, (total / 2) * 8) in
-      let p95 = buf_u64(lats, ((total * 95) / 100) * 8) in
-      let mx = buf_u64(lats, (total - 1) * 8) in
-      let ok = passed == total ? 1 : 0 in
-      let _w0 = sys_write(1, ok == 1 ? "MESH_PROBE_OK passed=" : "MESH_PROBE_FAIL passed=", ok == 1 ? 21 : 23) in
-      let _w1 = mp_write_u64(1, passed, tmp, out, cfg) in
-      let _w2 = sys_write(1, "/", 1) in
-      let _w3 = mp_write_u64(1, total, tmp, out, cfg) in
-      let _w4 = sys_write(1, " p50_us=", 8) in
-      let _w5 = mp_write_u64(1, p50, tmp, out, cfg) in
-      let _w6 = sys_write(1, " p95_us=", 8) in
-      let _w7 = mp_write_u64(1, p95, tmp, out, cfg) in
-      let _w8 = sys_write(1, " max_us=", 8) in
-      let _w9 = mp_write_u64(1, mx, tmp, out, cfg) in
-      let _w10 = sys_write(1, "\n", 1) in
-      sys_exit((ok == 1 ? 0 : 1) + ((_so + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10) & 0))
+      mp_exec_probe(mem, port, jwt, jlen, rounds) + (_sp & 0)
     )
   );
