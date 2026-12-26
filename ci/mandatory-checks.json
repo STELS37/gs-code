@@ -5314,7 +5314,7 @@
       "command": [
         "sh",
         "-c",
-        "TMPD=$(mktemp -d /tmp/gs_bus_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs \"$TMPD/b1.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs \"$TMPD/b2.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$TMPD/b1.elf\" \"$TMPD/b2.elf\" && chmod +x \"$TMPD/b1.elf\" && env -i PATH=\"\" \"$TMPD/b1.elf\""
+        "TMPD=$(mktemp -d /tmp/gs_bus_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs \"$TMPD/b1.elf\" --cli --regions 0 --scalars 0 >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/native-mcp-zero-libc/gs_mcp_v2_bus_handler_gate.gs \"$TMPD/b2.elf\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$TMPD/b1.elf\" \"$TMPD/b2.elf\" && chmod +x \"$TMPD/b1.elf\" && env -i PATH=\"\" \"$TMPD/b1.elf\""
       ],
       "status": "active",
       "category": "runtime",
@@ -5435,9 +5435,7 @@
       "id": "gs-mcp-v2-wal-sched-gate",
       "source": "integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs",
       "class": "contour1_mcp_v2",
-      "flags": [
-        "--no-isolate"
-      ],
+      "flags": [],
       "det": 2,
       "zero_libc": true,
       "required": true,

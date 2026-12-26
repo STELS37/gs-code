@@ -241,7 +241,7 @@ effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, p95:int,
   let _nl = bh_sb(out, o10, 10) in
   sys_write(1, out, o10 + 1 + (_nl & 0));
 
-effect(net_tcp, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
+effect(net_tcp, net_udp, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
   let mem = sys_mmap_rw(32768) in
   let sa_s = mem in
   let sa_a = mem + 128 in

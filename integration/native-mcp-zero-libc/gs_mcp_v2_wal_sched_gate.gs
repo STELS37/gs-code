@@ -194,7 +194,7 @@ effect(read,write) fn negs(nb:int,sc:int,wal:int,ctx:int,csb:int)->int=
   let n7=(r7==f7&&cres(rx,r7,3,42)==(0-1))?1:0 in
   n1+n2+n3+n4+n5+n6+n7;
 
-effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
+effect(net_tcp,net_udp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int=
   let m=sys_mmap_rw(65536) in
   let al=bsa(m,115) in let _a=bsa(m+128,97)+bsa(m+256,98)+bsa(m+14336,114) in
   let sv=sys_socket(1,2,0) in let bs=sv>=0?sys_bind(sv,m,al):(0-1) in
