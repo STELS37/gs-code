@@ -2,11 +2,13 @@
 // Master Plan v2.0 Phase-Gate SLOs:
 //   p95 submit->land < 2s, 0% false conflicts, >= 100 tx/s, CPU ms/symbol, warm replay
 // Protocol modeled on 64-shard OCC + advisory TTL-lease + TREE_HEAD Merkle snapshot
-// + Tier-1 contract-bump blast-radius revalidation.
+// + Tier-1 contract-bump blast-radius revalidation + GSD1 8-byte wire framing
+// (std/gsd_sock_client.gs / tools/gs-swarm-daemon/gsd_rpc_batch.gs).
 //
 // CLI flags:
-//   (none) / --bench      : run 1000-writer chaos + real clock_gettime SLO metrics
+//   (none) / --bench      : run 1000-writer in-memory chaos + real clock_gettime SLO metrics
 //   --det                 : deterministic output (no wall-clock) for DET=2/2 SHA-256
+//   --ipc                 : multi-process fork + pipe GSD1 coordinator (20 workers x 50 tx = 1000)
 //   --neg-corrupt         : inject 1-bit TxLog corruption (must fail closed rc=1)
 //   --neg-false-conflict  : inject wrong-symbol shard rejection (must fail closed rc=1)
 //
@@ -26,6 +28,7 @@
 //   320000..351999  : TxLog 1000 * 32 B (key, val, ver, tier)
 //   400000..404095  : stdout formatting buffer
 //   405000..405031  : decimal digit scratch
+//   406000..406127  : pipe fds, wait status, GSD1 48-byte IPC frame buffer
 
 effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
@@ -159,10 +162,6 @@ effect(mmap) fn replay_txlog_step(acc:int, i:int, b:int) -> int =
   acc + 1 + (b2 & 0);
 
 // Initialize 1,000 synthetic concurrent writers across 64 shards
-//   800 disjoint edits (kind=0)
-//   100 intentional same-symbol OCC races (kind=1)
-//    50 stale-lease takeovers (kind=2)
-//    50 Tier-1 contract-bump blast-radius checks (kind=3)
 effect(mmap) fn init_swarm_step(acc:int, i:int, b:int) -> int =
   let r10 = i % 10 in
   let r20 = i % 20 in
@@ -180,15 +179,14 @@ effect(mmap) fn init_swarm_step(acc:int, i:int, b:int) -> int =
   let b8 = tx_set(b7, i, 56, 0) in
   acc + 1 + (b8 & 0);
 
-// Execute one writer's submit->land transaction with real clock_gettime latency
-effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
-  let t0 = now_ns(b) in
-  let key = tx_get(b, i, 0) in
-  let wid = tx_get(b, i, 8) in
-  let tier = tx_get(b, i, 16) in
-  let kind = tx_get(b, i, 24) in
+// Shared OCC + TTL-lease commit core (idx reads from tx record if needed)
+effect(mmap) fn exec_tx_core(b:int, idx:int) -> int =
+  let key = tx_get(b, idx, 0) in
+  let wid = tx_get(b, idx, 8) in
+  let tier = tx_get(b, idx, 16) in
+  let kind = tx_get(b, idx, 24) in
   let val = 50000 + wid * 13 + kind * 7 in
-  let base_sec = 1000000 + i in
+  let base_sec = 1000000 + idx in
   let lease_ok = kind != 2 ? 1 :
     (let g1 = lease_acquire(b, key, wid, base_sec, 60) in
      let busy = lease_acquire(b + (g1 & 0), key, wid + 1000, base_sec + 10, 60) in
@@ -198,7 +196,7 @@ effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
   let cur_v = sym_ver(b + (lease_ok & 0), key) in
   let exp_v = (kind == 1 && cur_v > 0) ? 0 : cur_v in
   let rc1 = sym_commit(b, key, exp_v, val, tier) in
-  let inj_fc = (ctr_get(b, 144) == 2 && i == 5) ? 1 : 0 in
+  let inj_fc = (ctr_get(b, 144) == 2 && idx == 5) ? 1 : 0 in
   let _fc = inj_fc == 1 ? ctr_inc(b, 32, 1) : 0 in
   let _rfc = (kind != 1 && rc1 == (0 - 2)) ? ctr_inc(b, 32, 1) : 0 in
   let final_v = rc1 >= 1 ? rc1 :
@@ -208,7 +206,8 @@ effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
        let fresh_v = sym_ver(b + (_r2 & 0), key) in
        sym_commit(b, key, fresh_v, val, tier)) : (0 - 9)) in
   let ok = (final_v >= 1 && lease_ok == 1) ? 1 : 0 in
-  let log_off = 320000 + i * 32 in
+  let seq = ctr_get(b + (ok & 0), 0) in
+  let log_off = 320000 + seq * 32 in
   let _l0 = ok == 1 ? wr_u64(b, log_off, key) : 0 in
   let _l1 = ok == 1 ? wr_u64(b + (_l0 & 0), log_off + 8, val) : 0 in
   let _l2 = ok == 1 ? wr_u64(b + (_l1 & 0), log_off + 16, final_v) : 0 in
@@ -217,9 +216,15 @@ effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
   let _c1 = (ok == 1 && kind == 0) ? ctr_inc(b + (_c0 & 0), 8, 1) : 0 in
   let _c2 = (ok == 1 && kind == 3) ? ctr_inc(b + (_c1 & 0), 48, 1) : 0 in
   let _mk = (ok == 1 && tier == 1) ? wr_u64(b, 265000 + (key & 2047) * 8, 1) : 0 in
-  let _st = tx_set(b + (_c2 & 0) + (_mk & 0), i, 40, rc1 == (0 - 2) ? 2 : 1) in
-  let _rt = tx_set(b + (_st & 0), i, 48, rc1 == (0 - 2) ? 1 : 0) in
-  let t1 = now_ns(b + (_rt & 0)) in
+  let _st = tx_set(b + (_c2 & 0) + (_mk & 0), idx, 40, rc1 == (0 - 2) ? 2 : 1) in
+  let _rt = tx_set(b + (_st & 0), idx, 48, rc1 == (0 - 2) ? 1 : 0) in
+  ok + (_rt & 0);
+
+// In-memory writer step with real clock_gettime latency
+effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
+  let t0 = now_ns(b) in
+  let ok = exec_tx_core(b + (t0 & 0), i) in
+  let t1 = now_ns(b + (ok & 0)) in
   let dt = t1 > t0 ? (t1 - t0) : 1 in
   let _la = wr_u64(b, 136000 + i * 8, dt) in
   let _ls = ctr_inc(b + (_la & 0), 96, dt) in
@@ -228,6 +233,95 @@ effect(mmap, clock_gettime) fn run_writer_step(acc:int, i:int, b:int) -> int =
   let prev_max = ctr_get(b, 112) in
   let _mx = dt > prev_max ? ctr_set(b + (_mn & 0), 112, dt) : 0 in
   acc + ok + (_ls & 0) + (_mx & 0);
+
+// Exact 48-byte GSD1 wire frame (8 B header matching std/gsd_sock_client.gs + 40 B payload):
+//   [0..3]  = 'G','S','D','1'
+//   [4]     = op_id (5 = occ_submit)
+//   [5]     = 0
+//   [6..7]  = BE16 payload_len (40)
+//   [8..15] = sym_key (u64)
+//   [16..23]= writer_id (u64)
+//   [24..31]= tier (u64)
+//   [32..39]= kind (u64)
+//   [40..47]= t_submit_ns (u64)
+effect(mmap, write, clock_gettime) fn worker_send_step(acc:int, j:int, b:int, wfd:int, worker_id:int) -> int =
+  let idx = worker_id * 50 + j in
+  let key = tx_get(b, idx, 0) in
+  let wid = tx_get(b, idx, 8) in
+  let tier = tx_get(b, idx, 16) in
+  let kind = tx_get(b, idx, 24) in
+  let t0 = now_ns(b) in
+  let fb = 406048 in
+  let f0 = buf_set_byte(b, fb + 0, 71) in
+  let f1 = buf_set_byte(b, fb + 1, 83) in
+  let f2 = buf_set_byte(b, fb + 2, 68) in
+  let f3 = buf_set_byte(b, fb + 3, 49) in
+  let f4 = buf_set_byte(b, fb + 4, 5) in
+  let f5 = buf_set_byte(b, fb + 5, 0) in
+  let f6 = buf_set_byte(b, fb + 6, 0) in
+  let f7 = buf_set_byte(b, fb + 7, 40) in
+  let bp = b + ((f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7) & 0) in
+  let p0 = wr_u64(bp, fb + 8, key) in
+  let p1 = wr_u64(p0, fb + 16, wid) in
+  let p2 = wr_u64(p1, fb + 24, tier) in
+  let p3 = wr_u64(p2, fb + 32, kind) in
+  let p4 = wr_u64(p3, fb + 40, t0) in
+  let nw = sys_write(wfd, p4 + fb, 48) in
+  acc + (nw == 48 ? 1 : 0);
+
+effect(mmap, write, close, clock_gettime, exit_group) fn worker_child_run(b:int, rfd:int, wfd:int, w:int) -> int =
+  let cr = sys_close(rfd) in
+  let sent = iterate(worker_send_step, 50, 0, b + (cr & 0), wfd, w) in
+  let cw = sys_close(wfd + (sent & 0)) in
+  let rc = sent == 50 ? 0 : 2 in
+  let ex = sys_exit(rc) in
+  cw + ex;
+
+effect(mmap, write, close, fork, clock_gettime, exit_group) fn spawn_worker_step(acc:int, w:int, b:int, rfd:int, wfd:int) -> int =
+  let pid = sys_fork() in
+  pid == 0 ? worker_child_run(b, rfd, wfd, w) : (pid > 0 ? acc + 1 : acc);
+
+effect(mmap, read) fn read_48_step(acc:int, _k:int, b:int, rfd:int, off:int) -> int =
+  acc >= 48 ? acc :
+  let n = sys_read(rfd, b + off + acc, 48 - acc) in
+  n <= 0 ? acc : acc + n;
+
+effect(mmap, read, clock_gettime) fn coord_recv_step(acc:int, i:int, b:int, rfd:int) -> int =
+  let fb = 406048 in
+  let got = iterate(read_48_step, 8, 0, b, rfd, fb) in
+  let magic_ok = (got == 48 && buf_byte(b, fb) == 71 && buf_byte(b, fb + 1) == 83 &&
+                  buf_byte(b, fb + 2) == 68 && buf_byte(b, fb + 3) == 49 &&
+                  buf_byte(b, fb + 4) == 5 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
+  magic_ok == 0 ? acc :
+  let wid = rd_u64(b, fb + 16) in
+  let t0 = rd_u64(b, fb + 40) in
+  let idx = wid - 1 in
+  let ok = exec_tx_core(b, idx) in
+  let t1 = now_ns(b + (ok & 0)) in
+  let dt = t1 > t0 ? (t1 - t0) : 1 in
+  let _la = wr_u64(b, 136000 + i * 8, dt) in
+  let _ls = ctr_inc(b + (_la & 0), 96, dt) in
+  let prev_min = ctr_get(b, 104) in
+  let _mn = (i == 0 || dt < prev_min) ? ctr_set(b, 104, dt) : 0 in
+  let prev_max = ctr_get(b, 112) in
+  let _mx = dt > prev_max ? ctr_set(b + (_mn & 0), 112, dt) : 0 in
+  acc + ok + (_ls & 0) + (_mx & 0);
+
+effect(mmap, wait4) fn reap_worker_step(acc:int, _w:int, b:int) -> int =
+  let wp = sys_wait4(0 - 1, b + 406016, 0, 0) in
+  acc + (wp > 0 ? 1 : 0);
+
+effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) fn run_ipc_swarm(b:int, t_start:int) -> int =
+  let pr = sys_pipe2(b + 406000, 0) in
+  pr != 0 ? (0 - 1) :
+  let rfd = rd_u32(b, 406000) in
+  let wfd = rd_u32(b, 406004) in
+  let sp = iterate(spawn_worker_step, 20, 0, b + (t_start & 0), rfd, wfd) in
+  let _cw = sys_close(wfd + (sp & 0)) in
+  let rx = iterate(coord_recv_step, 1000, 0, b + (_cw & 0), rfd) in
+  let _cr = sys_close(rfd + (rx & 0)) in
+  let rp = iterate(reap_worker_step, 20, 0, b + (_cr & 0)) in
+  rx + (rp & 0);
 
 // Flat blast-radius consumer revalidation pass (Tier-1 contract bumps)
 effect(mmap) fn reval_blast_step(acc:int, i:int, b:int) -> int =
@@ -349,9 +443,10 @@ effect(write, mmap) fn emit_det_line(b:int, replay_ok:int, slo_ok:int) -> int =
   let _w = sys_write(1, b + base, p16 - base) in
   0 + (_w & 0);
 
-effect(write, mmap) fn emit_slo_line(b:int, total_ns:int, tx_per_sec:int, warm_link_us:int, cpu_us_per_sym:int) -> int =
+effect(write, mmap) fn emit_slo_line(b:int, is_ipc:int, total_ns:int, tx_per_sec:int, warm_link_us:int) -> int =
   let base = 400000 in
-  let p0 = wr_s4(b, base, 83, 76, 79, 32) in
+  let cpu_us_per_sym = total_ns / 1000000 in
+  let p0 = is_ipc == 1 ? wr_s4(b, base, 73, 80, 67, 32) : wr_s4(b, base, 83, 76, 79, 32) in
   let p1 = emit_kv_u(b, p0, 116, 110, total_ns) in
   let p2 = emit_kv_u(b, p1, 116, 115, tx_per_sec) in
   let p3 = emit_kv_u(b, p2, 119, 108, warm_link_us) in
@@ -365,11 +460,11 @@ effect(write, mmap) fn emit_slo_line(b:int, total_ns:int, tx_per_sec:int, warm_l
   let _w = sys_write(1, b + base, p10 - base) in
   0 + (_w & 0);
 
-effect(mmap, write, clock_gettime, exit_group) fn run_swarm(b:int, mode:int) -> int =
+effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) fn run_swarm(b:int, mode:int) -> int =
   let _cf = mode == 2 ? ctr_set(b, 144, 1) : (mode == 3 ? ctr_set(b, 144, 2) : 0) in
   let _i = iterate(init_swarm_step, 1000, 0, b + (_cf & 0)) in
   let t_start = now_ns(b + (_i & 0)) in
-  let _ok = iterate(run_writer_step, 1000, 0, b + (t_start & 0)) in
+  let _ok = mode == 4 ? run_ipc_swarm(b, t_start) : iterate(run_writer_step, 1000, 0, b + (t_start & 0)) in
   let t_end = now_ns(b + (_ok & 0)) in
   let _br = iterate(reval_blast_step, 1000, 0, b + (t_end & 0)) in
   let th1 = compute_tree_head(b + (_br & 0)) in
@@ -392,25 +487,25 @@ effect(mmap, write, clock_gettime, exit_group) fn run_swarm(b:int, mode:int) -> 
   let total_ns = t_end > t_start ? (t_end - t_start) : 1 in
   let tx_per_sec = (1000 * 1000000000) / total_ns in
   let warm_link_us = tw1 > tw0 ? ((tw1 - tw0) / 1000) : 0 in
-  let cpu_us_per_sym = total_ns / 1000000 in
   let fc = ctr_get(b_s, 32) in
   let committed = ctr_get(b_s, 0) in
   let inv_ok = (committed == 1000 && fc == 0 && replay_ok == 1 && ctr_get(b_s, 40) == 50 && ctr_get(b_s, 48) == 50 && ctr_get(b_s, 16) > 0) ? 1 : 0 in
   let slo_ok = (inv_ok == 1 && p95 < 2000000000 && tx_per_sec >= 100) ? 1 : 0 in
   let _ed = emit_det_line(b_s + (_sp50 & 0) + (_sp95 & 0) + (_sp99 & 0), replay_ok, slo_ok) in
-  let _es = mode == 1 ? 0 : emit_slo_line(b_s + (_ed & 0), total_ns, tx_per_sec, warm_link_us, cpu_us_per_sym) in
+  let _es = mode == 1 ? 0 : emit_slo_line(b_s + (_ed & 0), mode == 4 ? 1 : 0, total_ns, tx_per_sec, warm_link_us) in
   slo_ok == 1 ? (0 + (_es & 0)) : (1 + (_es & 0));
 
 effect(mmap) fn arg_eq(p:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
   buf_byte(p, 0) == c1 && buf_byte(p, 1) == c2 && buf_byte(p, 2) == c3 &&
   buf_byte(p, 3) == c4 && buf_byte(p, 4) == c5 && buf_byte(p, 5) == c6 ? 1 : 0;
 
-effect(mmap, write, clock_gettime, exit_group) fn main() -> int =
+effect(mmap, write, read, close, fork, pipe2, wait4, clock_gettime, exit_group) fn main() -> int =
   let b = sys_mmap_rw(1048576) in
   let argc = cli_argc() in
   argc < 2 ? run_swarm(b, 0) :
   let a1 = cli_argv_ptr(1) in
   arg_eq(a1, 45, 45, 100, 101, 116, 0) == 1 ? run_swarm(b, 1) :
+  arg_eq(a1, 45, 45, 105, 112, 99, 0) == 1 ? run_swarm(b, 4) :
   arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 99 ? run_swarm(b, 2) :
   arg_eq(a1, 45, 45, 110, 101, 103, 45) == 1 && buf_byte(a1, 6) == 102 ? run_swarm(b, 3) :
   run_swarm(b, 0);
