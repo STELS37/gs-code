@@ -321,6 +321,14 @@ fn is_kw6(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:in
   (len == 6 && gb(b, 8192 + off) == c0 && gb(b, 8192 + off + 1) == c1 && gb(b, 8192 + off + 2) == c2 && gb(b, 8192 + off + 3) == c3 && gb(b, 8192 + off + 4) == c4 && gb(b, 8192 + off + 5) == c5) ? 1 : 0;
 
 effect(mmap)
+fn is_kw7(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
+  (len == 7 && gb(b, 8192 + off) == c0 && gb(b, 8192 + off + 1) == c1 && gb(b, 8192 + off + 2) == c2 && gb(b, 8192 + off + 3) == c3 && gb(b, 8192 + off + 4) == c4 && gb(b, 8192 + off + 5) == c5 && gb(b, 8192 + off + 6) == c6) ? 1 : 0;
+
+effect(mmap)
+fn is_kw8(b:int, off:int, len:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+  (len == 8 && gb(b, 8192 + off) == c0 && gb(b, 8192 + off + 1) == c1 && gb(b, 8192 + off + 2) == c2 && gb(b, 8192 + off + 3) == c3 && gb(b, 8192 + off + 4) == c4 && gb(b, 8192 + off + 5) == c5 && gb(b, 8192 + off + 6) == c6 && gb(b, 8192 + off + 7) == c7) ? 1 : 0;
+
+effect(mmap)
 fn parse_params_step(b:int, i:int) -> int =
   let p = rd64(b, 64) in
   let lim = rd64(b, 56) in
@@ -344,7 +352,11 @@ fn parse_params_step(b:int, i:int) -> int =
               wr32(b, ent + 24 + np * 4, p1) +
               wr32(b, ent + 48 + np * 4, plen) +
               wr32(b, ent + 12, np + 1)
-            ) : 0 in
+            ) : (np < 10 ? (
+              wr32(b, ent + 76 + (np - 6) * 4, p1) +
+              wr32(b, ent + 92 + (np - 6) * 4, plen) +
+              wr32(b, ent + 12, np + 1)
+            ) : 0) in
             let p2 = _sp != 999999999 ? skip_ws(b, e_id, lim) : e_id in
             let p3 = (p2 < lim && gb(b, 8192 + p2) == 58) ? (
               scan_ident_end(b, skip_ws(b, p2 + 1, lim), lim)
@@ -459,7 +471,9 @@ effect(mmap)
 fn init_param_var_step(b:int, i:int) -> int =
   let ent = 147456 + rd64(b, 120) * 128 in
   let vo = 245760 + i * 16 in
-  let _w = wr32(b, vo, rd32(b, ent + 24 + i * 4)) + wr32(b, vo + 4, rd32(b, ent + 48 + i * 4)) in
+  let po = i < 6 ? rd32(b, ent + 24 + i * 4) : rd32(b, ent + 76 + (i - 6) * 4) in
+  let pl = i < 6 ? rd32(b, ent + 48 + i * 4) : rd32(b, ent + 92 + (i - 6) * 4) in
+  let _w = wr32(b, vo, po) + wr32(b, vo + 4, pl) in
   _w != 999999999 ? b : b;
 
 // Emit binary op (pops rbx=rhs, rax=lhs; pushes rax)
@@ -509,15 +523,34 @@ fn emit_pop_args_step(b:int, i:int) -> int =
   pop_arg_reg(b, rd64(b, 224) - 1 - i);
 
 effect(mmap)
+fn emit_save_stk_arg_step(b:int, k:int) -> int =
+  let disp = 0 - (136 + k * 8) in
+  emit_u32(emit_b4(b, 88, 72, 137, 133), disp);
+
+effect(mmap)
+fn emit_push_stk_arg_step(b:int, k:int) -> int =
+  let disp = 0 - (136 + k * 8) in
+  emit_u32(emit_b2(b, 255, 181), disp);
+
+effect(mmap)
 fn emit_call(b:int, target_sid:int, nargs:int) -> int =
-  let _sa = wr64(b, 224, nargs) in
-  let b1 = _sa != 999999999 ? iterate(emit_pop_args_step, nargs, b) : b in
-  let b2 = emit_u8(b1, 232) in
-  let patch_off = rd64(b2, 128) in
-  let rc = rd64(b2, 136) in
-  let _rr = wr32(b2, 327680 + rc * 8, patch_off) + wr32(b2, 327680 + rc * 8 + 4, target_sid) + wr64(b2, 136, rc + 1) in
-  let b3 = _rr != 999999999 ? emit_u32(b2, 0) : b2 in
-  emit_u8(b3, 80);
+  target_sid == -2 ? emit_u8(emit_u32(emit_b3(b, 72, 141, 133), 0 - 456), 80) : (
+  target_sid == -3 ? emit_b4(emit_b3(b, 91, 88, 72), 139, 4, 216, 80) : (
+  target_sid == -4 ? emit_b4(emit_b4(b, 89, 91, 88, 72), 137, 12, 216, 81) : (
+    let n_reg = nargs > 6 ? 6 : nargs in
+    let n_stk = nargs > 6 ? (nargs - 6) : 0 in
+    let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in
+    let _sa = wr64(b0, 224, n_reg) in
+    let b1 = _sa != 999999999 ? iterate(emit_pop_args_step, n_reg, b0) : b0 in
+    let b1b = n_stk > 0 ? iterate(emit_push_stk_arg_step, n_stk, b1) : b1 in
+    let b2 = emit_u8(b1b, 232) in
+    let patch_off = rd64(b2, 128) in
+    let rc = rd64(b2, 136) in
+    let _rr = wr32(b2, 327680 + rc * 8, patch_off) + wr32(b2, 327680 + rc * 8 + 4, target_sid) + wr64(b2, 136, rc + 1) in
+    let b3 = _rr != 999999999 ? emit_u32(b2, 0) : b2 in
+    let b4 = n_stk > 0 ? emit_b4(b3, 72, 131, 196, n_stk * 8) : b3 in
+    emit_u8(b4, 80)
+  )));
 
 // Operator stack helpers
 effect(mmap)
@@ -605,8 +638,12 @@ fn compile_expr_step(b:int, i:int) -> int =
           let idlen = e_id - p1 in
           let p2 = skip_ws(b, e_id, lim) in
           (p2 < lim && gb(b, 8192 + p2) == 40) ? (
-            let sid = lookup_sym(b, p1, idlen) in
-            sid < 0 ? (wr64(b, 72, 45) != 999999999 ? b : b) : (
+            let sid =
+              is_kw8(b, p1, idlen, 97, 114, 114, 95, 98, 97, 115, 101) == 1 ? -2 : (
+              is_kw6(b, p1, idlen, 108, 111, 97, 100, 54, 52) == 1 ? -3 : (
+              is_kw7(b, p1, idlen, 115, 116, 111, 114, 101, 54, 52) == 1 ? -4 :
+              lookup_sym(b, p1, idlen))) in
+            sid == -1 ? (wr64(b, 72, 45) != 999999999 ? b : b) : (
               let p3 = skip_ws(b, p2 + 1, lim) in
               (p3 < lim && gb(b, 8192 + p3) == 41) ? (
                 let b1 = emit_call(b, sid, 0) in
@@ -836,15 +873,24 @@ fn compile_stmt_step(b:int, i:int) -> int =
             let _pf = wr32(b3, fo, 3) + wr32(b3, fo + 4, loop_start) + wr32(b3, fo + 8, je_p) + wr64(b3, 216, ct + 1) + wr64(b3, 240, pob + 1) in
             _pf != 999999999 ? b3 : b3
           ) : (
-          // Assignment `<var> = <expr>;`
-          let vidx = lookup_var(b, p1, idlen) in
+          // Call statement `<fn>(...);` OR Assignment `<var> = <expr>;`
           let peq = skip_ws(b, e_id, blim) in
-          let psc = scan_until_char(b, peq + 1, blim, 59) in
-          (vidx < 0 || peq >= blim || gb(b, 8192 + peq) != 61 || psc >= blim) ? (wr64(b, 72, 53) != 999999999 ? b : b) : (
-            let b1 = compile_expr_range(b, peq + 1, psc) in
-            let disp = (256 - (vidx + 1) * 8) & 255 in
-            let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
-            wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+          (peq < blim && gb(b, 8192 + peq) == 40) ? (
+            let psc = scan_until_char(b, peq + 1, blim, 59) in
+            psc >= blim ? (wr64(b, 72, 54) != 999999999 ? b : b) : (
+              let b1 = compile_expr_range(b, p1, psc) in
+              let b2 = emit_u8(b1, 88) in
+              wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+            )
+          ) : (
+            let vidx = lookup_var(b, p1, idlen) in
+            let psc = scan_until_char(b, peq + 1, blim, 59) in
+            (vidx < 0 || peq >= blim || gb(b, 8192 + peq) != 61 || psc >= blim) ? (wr64(b, 72, 53) != 999999999 ? b : b) : (
+              let b1 = compile_expr_range(b, peq + 1, psc) in
+              let disp = (256 - (vidx + 1) * 8) & 255 in
+              let b2 = emit_b5(b1, 88, 72, 137, 69, disp) in
+              wr64(b2, 240, psc + 1) != 999999999 ? b2 : b2
+            )
           )))))
         ) : (wr64(b, 240, p1 + 1) != 999999999 ? b : b)
       )
@@ -888,8 +934,9 @@ fn save_param_step(b:int, i:int) -> int =
   i == 2 ? emit_b4(b, 72, 137, 85, disp) : (
   i == 3 ? emit_b4(b, 72, 137, 77, disp) : (
   i == 4 ? emit_b4(b, 76, 137, 69, disp) : (
-  i == 5 ? emit_b4(b, 76, 137, 77, disp) : b
-  )))));
+  i == 5 ? emit_b4(b, 76, 137, 77, disp) : (
+  i < 10 ? emit_b4(emit_b4(b, 72, 139, 69, 16 + (i - 6) * 8), 72, 137, 69, disp) : b
+  ))))));
 
 effect(mmap)
 fn append_reloc_step(b:int, i:int) -> int =
@@ -921,7 +968,7 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
       wr64(b, 216, 0) in
     let bv = _rst != 999999999 ? iterate(init_param_var_step, nparams, b) : b in
     // Prologue: push rbp; mov rbp, rsp; sub rsp, 128 (16 local/param slots, 16-byte aligned)
-    let b1 = emit_b4(emit_b4(bv, 85, 72, 137, 229), 72, 131, 236, 128) in
+    let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 512) in
     let b2 = iterate(save_param_step, nparams, b1) in
     let b5 = is_blk == 1 ? (
       let _bs = wr64(b2, 240, body_off) + wr64(b2, 248, body_off + body_len) in
