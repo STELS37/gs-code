@@ -490,3 +490,13 @@ fn std_dns_mx_rfc7505_ok(pref:int, exch_len:int, is_null_mx:int) -> int =
   (pref < 0 || pref > 65535) ? 0 :
   (is_null_mx == 1) ? ((pref == 0 && exch_len == 0) ? 1 : 0) :
   (exch_len >= 1 && exch_len <= 255) ? 1 : 0;
+
+// RFC 8659 CAA flags(0|128), tag_len [1, 15], val_len [0, 255].
+fn std_dns_caa_8659_taglen_ok(flags:int, tag_len:int, val_len:int) -> int =
+  (flags != 0 && flags != 128) ? 0 :
+  (tag_len >= 1 && tag_len <= 15 && val_len >= 0 && val_len <= 255) ? 1 : 0;
+
+// RFC 2782 SRV priority/weight [0, 65535], port [1, 65535], target [1, 255].
+fn std_dns_srv_2782_pwp_ok(priority:int, weight:int, port:int, target_len:int) -> int =
+  (priority < 0 || priority > 65535 || weight < 0 || weight > 65535) ? 0 :
+  (port >= 1 && port <= 65535 && target_len >= 1 && target_len <= 255) ? 1 : 0;

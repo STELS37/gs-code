@@ -364,3 +364,17 @@ fn x509_validity_lifetime_ok(not_before:int, not_after:int, now_ts:int, max_span
 fn x509_serial_octets_5280_ok(serial_len:int, is_zero:int, is_neg:int) -> int =
   (is_zero != 0 || is_neg != 0) ? 0 :
   (serial_len >= 1 && serial_len <= 20) ? 1 : 0;
+
+// RFC 5280 NameConstraints subtree depth permitted-vs-excluded bounds.
+fn x509_nc_perm_excl_depth_ok(perm_depth:int, excl_depth:int, host_depth:int, max_depth:int) -> int =
+  (max_depth < 1 || max_depth > 16 || host_depth < 1) ? 0 :
+  (perm_depth < 0 || perm_depth > max_depth || excl_depth < 0 || excl_depth > max_depth) ? 0 :
+  (host_depth < perm_depth) ? 0 :
+  (excl_depth > 0 && host_depth == excl_depth) ? 0 : 1;
+
+// RFC 5280 ExtKeyUsage serverAuth(1) / clientAuth(2) consistency.
+fn x509_eku_sc_pair_ok(eku_mask:int, need_srv:int, need_cli:int, is_ca:int) -> int =
+  ((need_srv != 0 && need_srv != 1) || (need_cli != 0 && need_cli != 1)) ? 0 :
+  ((need_srv == 1 || need_cli == 1) && is_ca != 0) ? 0 :
+  (need_srv == 1 && (eku_mask & 1) == 0) ? 0 :
+  (need_cli == 1 && (eku_mask & 2) == 0) ? 0 : 1;
