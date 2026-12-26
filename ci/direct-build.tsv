@@ -194,3 +194,22 @@
 .gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_parallel_cache_lock_gate.gs	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs
 .gs-cache/cas/p1_parallel_cache_lock_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	.gs-cache/cas/p1_parallel_cache_lock_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
 .gs-cache/cas/gs_effect_net_sep_gate.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	tools/gs-runner/gs_effect_net_sep_gate.gs	.gs-cache/cas/gs_effect_net_sep_gate.elf	--cli
+.gs-cache/cas/arena_metric.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/arena_metric.gs	.gs-cache/cas/arena_metric.elf	--ordinal	-1	--regions	0	--scalars	6	--bool-mask	0	--scalar-result
+.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf	default	0	@GS_SEED@	--det-compile	std/fenced_wrapper_eof_fix_spec.gs	.gs-cache/cas/fenced-wrapper-eof-fix-spec.elf	--cli
+.gs-cache/cas/gs_canon_v2.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_canon.gs	.gs-cache/cas/gs_canon_v2.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_effect_seccomp_daemon.elf	default	0	@GS_SEED@	--det-compile	integration/effect-seccomp-daemon/gs_effect_seccomp_daemon.gs	.gs-cache/cas/gs_effect_seccomp_daemon.elf	--cli
+.gs-cache/cas/gs_mcp_v2_adapter_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_adapter_gate.gs	.gs-cache/cas/gs_mcp_v2_adapter_gate.elf	--cli
+.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs	.gs-cache/cas/gs_mcp_v2_pipeline_gate.elf	--cli
+.gs-cache/cas/gs_unified_cli.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_unified_cli.gs	.gs-cache/cas/gs_unified_cli.elf	--cli
+.gs-cache/cas/multiarch-emit-matrix-gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs	.gs-cache/cas/multiarch-emit-matrix-gate.elf	--cli
+.gs-cache/cas/multiarch-struct-align-gate.elf	default	0	@GS_SEED@	--det-compile	integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs	.gs-cache/cas/multiarch-struct-align-gate.elf	--cli
+.gs-cache/cas/p5_deterministic_replay.elf	default	0	@GS_SEED@	--det-compile	pillar5/deterministic-replay/p5_deterministic_replay.gs	.gs-cache/cas/p5_deterministic_replay.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/p5_law_effect_sandbox_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_law_effect_sandbox_gate.gs	.gs-cache/cas/p5_law_effect_sandbox_gate.elf	--cli
+.gs-cache/cas/p5_rpc_effect_binder.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_rpc_effect_binder.gs	.gs-cache/cas/p5_rpc_effect_binder.elf	--cli
+.gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_rpc_sandbox_ipc_stress.gs	.gs-cache/cas/p5_rpc_sandbox_ipc_stress.elf	--cli
+.gs-cache/cas/p5_unified_rpc_sandbox_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_unified_rpc_sandbox_gate.gs	.gs-cache/cas/p5_unified_rpc_sandbox_gate.elf	--cli
+.gs-cache/cas/riscv64-branch-loop-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-branch-loop-elf.gs	.gs-cache/cas/riscv64-branch-loop-elf.elf	--cli
+.gs-cache/cas/riscv64-rec-abi-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-rec-abi-elf.gs	.gs-cache/cas/riscv64-rec-abi-elf.elf	--cli
+.gs-cache/cas/riscv64-stack-mem-elf.elf	default	0	@GS_SEED@	--det-compile	src/selfhost/riscv64-stack-mem-elf.gs	.gs-cache/cas/riscv64-stack-mem-elf.elf	--cli
+.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/bootstrap_abi_6arg_guard.gs	.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs
+.gs-cache/cas/bootstrap_abi_6arg_guard.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_bootstrap_abi_6arg_guard.gs	.gs-cache/cas/bootstrap_abi_6arg_guard.elf
