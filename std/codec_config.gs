@@ -165,6 +165,18 @@ fn std_toml_eq_step(s:ints, i:int, off:int, a:int, b:int) -> ints =
 /// [codec config] std toml eq r8. Params: (s, base, end_p, off, a, b). Returns: ints (8-step unrolled early-exit).
 fn std_toml_eq_r8(s:ints, base:int, end_p:int, off:int, a:int, b:int) -> ints =
   ints_get(s, 218, 0) == 0 ? s :
+  base + 8 <= end_p ? (
+    let oa = off + a + base in
+    let ob = off + b + base in
+    (ints_get(s, oa, -1) == ints_get(s, ob, -2) &&
+     ints_get(s, oa + 1, -1) == ints_get(s, ob + 1, -2) &&
+     ints_get(s, oa + 2, -1) == ints_get(s, ob + 2, -2) &&
+     ints_get(s, oa + 3, -1) == ints_get(s, ob + 3, -2) &&
+     ints_get(s, oa + 4, -1) == ints_get(s, ob + 4, -2) &&
+     ints_get(s, oa + 5, -1) == ints_get(s, ob + 5, -2) &&
+     ints_get(s, oa + 6, -1) == ints_get(s, ob + 6, -2) &&
+     ints_get(s, oa + 7, -1) == ints_get(s, ob + 7, -2)) ? s : ints_set(s, 218, 0)
+  ) :
   let s1 = base < end_p ? std_toml_eq_step(s, base, off, a, b) : s in ints_get(s1, 218, 0) == 0 ? s1 :
   let s2 = base + 1 < end_p ? std_toml_eq_step(s1, base + 1, off, a, b) : s1 in ints_get(s2, 218, 0) == 0 ? s2 :
   let s3 = base + 2 < end_p ? std_toml_eq_step(s2, base + 2, off, a, b) : s2 in ints_get(s3, 218, 0) == 0 ? s3 :

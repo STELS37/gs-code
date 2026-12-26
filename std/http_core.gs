@@ -170,7 +170,7 @@ fn he_get_u16_be(s:ints, off:int) -> int =
 
 /// [HTTP core] he get u24 be. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn he_get_u24_be(s:ints, off:int) -> int =
-  (he_rb(s, off) << 16) | (he_rb(s, off + 1) << 8) | he_rb(s, off + 2);
+  std_bin_pack_u32_be(0, he_rb(s, off), he_rb(s, off + 1), he_rb(s, off + 2));
 
 /// [HTTP core] he get u32 be masked. Params: (s, off). Returns: int (negative/non-zero signals contract error).
 fn he_get_u32_be_masked(s:ints, off:int) -> int =
@@ -207,6 +207,16 @@ fn h1_find_byte_step(s:ints, i:int, base:int, end_p:int, needle:int, dst:int) ->
 /// [HTTP core] h1 find byte r8. Params: (s, base, end_p, needle, dst). Returns: ints (8-step unrolled early-exit).
 fn h1_find_byte_r8(s:ints, base:int, end_p:int, needle:int, dst:int) -> ints =
   he_rd(s, dst) >= 0 ? s :
+  base + 8 <= end_p ? (
+    he_rb(s, base) == needle ? he_wr(s, dst, base) :
+    he_rb(s, base + 1) == needle ? he_wr(s, dst, base + 1) :
+    he_rb(s, base + 2) == needle ? he_wr(s, dst, base + 2) :
+    he_rb(s, base + 3) == needle ? he_wr(s, dst, base + 3) :
+    he_rb(s, base + 4) == needle ? he_wr(s, dst, base + 4) :
+    he_rb(s, base + 5) == needle ? he_wr(s, dst, base + 5) :
+    he_rb(s, base + 6) == needle ? he_wr(s, dst, base + 6) :
+    he_rb(s, base + 7) == needle ? he_wr(s, dst, base + 7) : s
+  ) :
   let s1 = h1_find_byte_step(s, 0, base, end_p, needle, dst) in he_rd(s1, dst) >= 0 ? s1 :
   let s2 = h1_find_byte_step(s1, 1, base, end_p, needle, dst) in he_rd(s2, dst) >= 0 ? s2 :
   let s3 = h1_find_byte_step(s2, 2, base, end_p, needle, dst) in he_rd(s3, dst) >= 0 ? s3 :
@@ -234,6 +244,16 @@ fn h1_find_crlf_step(s:ints, i:int, from:int, end_p:int, dst:int) -> ints =
 /// [HTTP core] h1 find crlf r8. Params: (s, base, end_p, dst). Returns: ints (8-step unrolled early-exit).
 fn h1_find_crlf_r8(s:ints, base:int, end_p:int, dst:int) -> ints =
   he_rd(s, dst) >= 0 ? s :
+  base + 8 < end_p ? (
+    (he_rb(s, base) == 13 && he_rb(s, base + 1) == 10) ? he_wr(s, dst, base) :
+    (he_rb(s, base + 1) == 13 && he_rb(s, base + 2) == 10) ? he_wr(s, dst, base + 1) :
+    (he_rb(s, base + 2) == 13 && he_rb(s, base + 3) == 10) ? he_wr(s, dst, base + 2) :
+    (he_rb(s, base + 3) == 13 && he_rb(s, base + 4) == 10) ? he_wr(s, dst, base + 3) :
+    (he_rb(s, base + 4) == 13 && he_rb(s, base + 5) == 10) ? he_wr(s, dst, base + 4) :
+    (he_rb(s, base + 5) == 13 && he_rb(s, base + 6) == 10) ? he_wr(s, dst, base + 5) :
+    (he_rb(s, base + 6) == 13 && he_rb(s, base + 7) == 10) ? he_wr(s, dst, base + 6) :
+    (he_rb(s, base + 7) == 13 && he_rb(s, base + 8) == 10) ? he_wr(s, dst, base + 7) : s
+  ) :
   let s1 = h1_find_crlf_step(s, 0, base, end_p, dst) in he_rd(s1, dst) >= 0 ? s1 :
   let s2 = h1_find_crlf_step(s1, 1, base, end_p, dst) in he_rd(s2, dst) >= 0 ? s2 :
   let s3 = h1_find_crlf_step(s2, 2, base, end_p, dst) in he_rd(s3, dst) >= 0 ? s3 :
