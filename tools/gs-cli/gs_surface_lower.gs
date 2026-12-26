@@ -1,10 +1,18 @@
 // gs_surface_lower.gs — GS v3 Surface Lowerer (compile-time, zero-libc, iterate-only)
-// Supports: enum, struct (u8|u16|u32|u64|i64 + nested structs, natural alignment, _SIZE/_ALIGN,
-//           bounds-checked get/set/ptr -> -1 OOB), view <V> on <S> (stride + bounds-checked _at),
-//           while_bounded <N> <Max> <StepFn>.
+// Supports:
+//   - enum <E> { Var = Int, ... }           -> _COUNT, _is_valid
+//   - flagset <F> { Flag = BitIdx, ... }    -> bit masks (1 << bit), _ALL, _has, _is_valid
+//   - struct <S> { f: u8|u16|u32|u64|i64 | <OtherStruct>, ... }
+//                                           -> natural alignment, _SIZE, _ALIGN, _off_*, _get_*, _set_*, _ptr_* (OOB -> -1)
+//   - array <A> <ElemType> <Count>          -> _LEN, _ELEM_SIZE, _TOTAL_SIZE, _off_at (OOB -> -1), scalar _get/_set (OOB -> -1)
+//   - view <V> on <S>                       -> _STRIDE, _at (OOB -> -1)
+//   - while_bounded <N> <Max> <StepFn>      -> iterate-backed with negative sentinel break
 
 effect(pure)
 fn align_up(off:int, a:int) -> int = a <= 1 ? off : (((off + a - 1) / a) * a);
+
+effect(pure)
+fn bit_mask(bit:int) -> int = (bit < 0 || bit > 62) ? 0 : (1 << bit);
 
 effect(mmap)
 fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
@@ -178,10 +186,23 @@ fn is_kw4(b:int, o:int, l:int, c0:int, c1:int, c2:int, c3:int) -> int =
    gb(b, 8192 + o + 2) == c2 && gb(b, 8192 + o + 3) == c3) ? 1 : 0;
 
 effect(mmap)
+fn is_kw5(b:int, o:int, l:int, c0:int, c1:int, c2:int, c3:int, c4:int) -> int =
+  (l == 5 && gb(b, 8192 + o) == c0 && gb(b, 8192 + o + 1) == c1 &&
+   gb(b, 8192 + o + 2) == c2 && gb(b, 8192 + o + 3) == c3 &&
+   gb(b, 8192 + o + 4) == c4) ? 1 : 0;
+
+effect(mmap)
 fn is_kw6(b:int, o:int, l:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
   (l == 6 && gb(b, 8192 + o) == c0 && gb(b, 8192 + o + 1) == c1 &&
    gb(b, 8192 + o + 2) == c2 && gb(b, 8192 + o + 3) == c3 &&
    gb(b, 8192 + o + 4) == c4 && gb(b, 8192 + o + 5) == c5) ? 1 : 0;
+
+effect(mmap)
+fn is_kw7(b:int, o:int, l:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
+  (l == 7 && gb(b, 8192 + o) == c0 && gb(b, 8192 + o + 1) == c1 &&
+   gb(b, 8192 + o + 2) == c2 && gb(b, 8192 + o + 3) == c3 &&
+   gb(b, 8192 + o + 4) == c4 && gb(b, 8192 + o + 5) == c5 &&
+   gb(b, 8192 + o + 6) == c6) ? 1 : 0;
 
 effect(mmap)
 fn is_while_bounded(b:int, o:int, l:int) -> int =
@@ -250,6 +271,32 @@ fn emit_le_set_step(b:int, k:int) -> int =
   let _0 = k > 0 ? sys_write(fd, " + ", 3) : 0 in
   let _1 = sys_write(sq(fd, _0), "buf_set_byte(b, base + ", 23) in
   let b1 = emit_int(sq(b, _1), off + k) in
+  k == 0 ? (
+    sq(b1, sys_write(fd, ", v & 255)", 10))
+  ) : (
+    let _2 = sys_write(fd, ", (v >> ", 8) in
+    let b2 = emit_int(sq(b1, _2), k * 8) in
+    sq(b2, sys_write(fd, ") & 255)", 8))
+  );
+
+effect(mmap, write)
+fn emit_arr_get_step(b:int, k:int) -> int =
+  let fd = rd64(b, 192) in
+  let _0 = k > 0 ? sys_write(fd, " | ", 3) : 0 in
+  let _1 = sys_write(sq(fd, _0), "(buf_byte(b, off + ", 19) in
+  let b1 = emit_int(sq(b, _1), k) in
+  let _2 = sys_write(fd, ") & 255)", 8) in
+  k > 0 ? (
+    let _3 = sys_write(sq(fd, _2), " << ", 4) in
+    emit_int(sq(b1, _3), k * 8)
+  ) : sq(b1, _2);
+
+effect(mmap, write)
+fn emit_arr_set_step(b:int, k:int) -> int =
+  let fd = rd64(b, 192) in
+  let _0 = k > 0 ? sys_write(fd, " + ", 3) : 0 in
+  let _1 = sys_write(sq(fd, _0), "buf_set_byte(b, off + ", 22) in
+  let b1 = emit_int(sq(b, _1), k) in
   k == 0 ? (
     sq(b1, sys_write(fd, ", v & 255)", 10))
   ) : (
@@ -366,6 +413,72 @@ fn emit_enum_end(b:int) -> int =
   sq(b6, sys_write(fd, ") ? 1 : 0;\n", 11));
 
 effect(mmap, write)
+fn emit_flagset_end(b:int) -> int =
+  let fd = rd64(b, 192) in
+  let fs_off = rd64(b, 96) in
+  let fs_len = rd64(b, 104) in
+  let mask = rd64(b, 152) in
+  let b1 = b_wr64(b, 144, 0) in
+  let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+  let b2 = emit_slice(sq(b1, _0), fs_off, fs_len) in
+  let _1 = sys_write(fd, "_ALL() -> int = ", 16) in
+  let b3 = emit_int(sq(b2, _1), mask) in
+  let _2 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
+  let b4 = emit_slice(sq(b3, _2), fs_off, fs_len) in
+  let _3 = sys_write(fd, "_has(m:int, f:int) -> int = (m & f) == f ? 1 : 0;\neffect(pure)\nfn ", 66) in
+  let b5 = emit_slice(sq(b4, _3), fs_off, fs_len) in
+  let _4 = sys_write(fd, "_is_valid(m:int) -> int = (m >= 0 && (m & ", 42) in
+  let b6 = emit_int(sq(b5, _4), mask) in
+  sq(b6, sys_write(fd, ") == m) ? 1 : 0;\n", 17));
+
+effect(mmap, write)
+fn emit_array_decl(b:int, n_s:int, n_e:int, esz:int, is_scalar:int, cnt:int) -> int =
+  let fd = rd64(b, 192) in
+  let total = esz * cnt in
+  let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+  let b1 = emit_slice(sq(b, _0), n_s, n_e - n_s) in
+  let _1 = sys_write(fd, "_LEN() -> int = ", 16) in
+  let b2 = emit_int(sq(b1, _1), cnt) in
+  let _2 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
+  let b3 = emit_slice(sq(b2, _2), n_s, n_e - n_s) in
+  let _3 = sys_write(fd, "_ELEM_SIZE() -> int = ", 22) in
+  let b4 = emit_int(sq(b3, _3), esz) in
+  let _4 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
+  let b5 = emit_slice(sq(b4, _4), n_s, n_e - n_s) in
+  let _5 = sys_write(fd, "_TOTAL_SIZE() -> int = ", 23) in
+  let b6 = emit_int(sq(b5, _5), total) in
+  let _6 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
+  let b7 = emit_slice(sq(b6, _6), n_s, n_e - n_s) in
+  let _7 = sys_write(fd, "_off_at(idx:int) -> int = (idx < 0 || idx >= ", 45) in
+  let b8 = emit_int(sq(b7, _7), cnt) in
+  let _8 = sys_write(fd, ") ? -1 : (idx * ", 16) in
+  let b9 = emit_int(sq(b8, _8), esz) in
+  let _9 = sys_write(fd, ");\n", 3) in
+  is_scalar == 0 ? sq(b9, _9) : (
+    let _a = sys_write(sq(fd, _9), "effect(mmap)\nfn ", 16) in
+    let ba = emit_slice(sq(b9, _a), n_s, n_e - n_s) in
+    let _b = sys_write(fd, "_get(b:int, base:int, cap:int, idx:int) -> int = (idx < 0 || idx >= ", 68) in
+    let bb = emit_int(sq(ba, _b), cnt) in
+    let _c = sys_write(fd, " || base < 0 || base + (idx + 1) * ", 35) in
+    let bc = emit_int(sq(bb, _c), esz) in
+    let _d = sys_write(fd, " > cap) ? -1 : (let off = base + idx * ", 39) in
+    let bd = emit_int(sq(bc, _d), esz) in
+    let _e = sys_write(fd, " in ", 4) in
+    let be = iterate(emit_arr_get_step, esz, sq(bd, _e)) in
+    let _f = sys_write(fd, ");\neffect(mmap)\nfn ", 19) in
+    let bf = emit_slice(sq(be, _f), n_s, n_e - n_s) in
+    let _g = sys_write(fd, "_set(b:int, base:int, cap:int, idx:int, v:int) -> int = (idx < 0 || idx >= ", 75) in
+    let bg = emit_int(sq(bf, _g), cnt) in
+    let _h = sys_write(fd, " || base < 0 || base + (idx + 1) * ", 35) in
+    let bh = emit_int(sq(bg, _h), esz) in
+    let _i = sys_write(fd, " > cap) ? -1 : (let off = base + idx * ", 39) in
+    let bi = emit_int(sq(bh, _i), esz) in
+    let _j = sys_write(fd, " in (", 5) in
+    let bj = iterate(emit_arr_set_step, esz, sq(bi, _j)) in
+    sq(bj, sys_write(fd, ") & 0);\n", 8))
+  );
+
+effect(mmap, write)
 fn parse_line(b:int, ls:int, le:int) -> int =
   let fd = rd64(b, 192) in
   let p0 = skip_ws(b, ls, le) in
@@ -373,7 +486,11 @@ fn parse_line(b:int, ls:int, le:int) -> int =
     let c0 = gb(b, 8192 + p0) in
     (c0 == 47 && p0 + 1 < le && gb(b, 8192 + p0 + 1) == 47) ? b : (
       c0 == 125 ? (
-        rd64(b, 56) == 1 ? emit_struct_end(b) : (rd64(b, 64) == 1 ? emit_enum_end(b) : b)
+        rd64(b, 56) == 1 ? emit_struct_end(b) : (
+          rd64(b, 64) == 1 ? emit_enum_end(b) : (
+            rd64(b, 144) == 1 ? emit_flagset_end(b) : b
+          )
+        )
       ) : (
         rd64(b, 56) == 1 ? (
           let f_end = scan_id(b, p0, le) in
@@ -410,62 +527,103 @@ fn parse_line(b:int, ls:int, le:int) -> int =
               sq(b4, sys_write(fd, ";\n", 2))
             ) : b_wr64(b, 24, 4)
           ) : (
-            let k_end = scan_id(b, p0, le) in
-            let klen = k_end - p0 in
-            is_kw6(b, p0, klen, 115, 116, 114, 117, 99, 116) == 1 ? (
-              let n_s = skip_ws(b, k_end, le) in
-              let n_e = scan_id(b, n_s, le) in
-              sq(b, wr64(b, 56, 1) + wr64(b, 32, 0) + wr64(b, 136, 1) + wr64(b, 40, n_s) + wr64(b, 48, n_e - n_s))
+            rd64(b, 144) == 1 ? (
+              let f_end = scan_id(b, p0, le) in
+              let p1 = skip_ws(b, f_end, le) in
+              (p1 < le && gb(b, 8192 + p1) == 61) ? (
+                let n_start = skip_ws(b, p1 + 1, le) in
+                let bit = scan_int(b, n_start, le) in
+                let m = bit_mask(bit) in
+                let fs_off = rd64(b, 96) in
+                let fs_len = rd64(b, 104) in
+                let b1 = b_wr64(b, 152, rd64(b, 152) | m) in
+                let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+                let b2 = emit_slice(sq(b1, _0), fs_off, fs_len) in
+                let _1 = sys_write(fd, "_", 1) in
+                let b3 = emit_slice(sq(b2, _1), p0, f_end - p0) in
+                let _2 = sys_write(fd, "() -> int = ", 12) in
+                let b4 = emit_int(sq(b3, _2), m) in
+                sq(b4, sys_write(fd, ";\n", 2))
+              ) : b_wr64(b, 24, 6)
             ) : (
-              is_kw4(b, p0, klen, 101, 110, 117, 109) == 1 ? (
+              let k_end = scan_id(b, p0, le) in
+              let klen = k_end - p0 in
+              is_kw6(b, p0, klen, 115, 116, 114, 117, 99, 116) == 1 ? (
                 let n_s = skip_ws(b, k_end, le) in
                 let n_e = scan_id(b, n_s, le) in
-                sq(b, wr64(b, 64, 1) + wr64(b, 72, 0) + wr64(b, 96, n_s) + wr64(b, 104, n_e - n_s))
+                sq(b, wr64(b, 56, 1) + wr64(b, 32, 0) + wr64(b, 136, 1) + wr64(b, 40, n_s) + wr64(b, 48, n_e - n_s))
               ) : (
-                is_kw4(b, p0, klen, 118, 105, 101, 119) == 1 ? (
-                  let v_s = skip_ws(b, k_end, le) in
-                  let v_e = scan_id(b, v_s, le) in
-                  let on_s = skip_ws(b, v_e, le) in
-                  let on_e = scan_id(b, on_s, le) in
-                  let st_s = skip_ws(b, on_e, le) in
-                  let st_e = scan_id(b, st_s, le) in
-                  let sz = find_struct_size(b, st_s, st_e - st_s) in
-                  sz < 0 ? b_wr64(b, 24, 5) : (
-                    let b1 = b_wr64(b, 176, rd64(b, 176) + 1) in
-                    let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
-                    let b2 = emit_slice(sq(b1, _0), v_s, v_e - v_s) in
-                    let _1 = sys_write(fd, "_STRIDE() -> int = ", 19) in
-                    let b3 = emit_int(sq(b2, _1), sz) in
-                    let _2 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
-                    let b4 = emit_slice(sq(b3, _2), v_s, v_e - v_s) in
-                    let _3 = sys_write(fd, "_at(base:int, idx:int, count:int) -> int = (idx < 0 || idx >= count) ? -1 : (base + idx * ", 90) in
-                    let b5 = emit_int(sq(b4, _3), sz) in
-                    sq(b5, sys_write(fd, ");\n", 3))
-                  )
+                is_kw4(b, p0, klen, 101, 110, 117, 109) == 1 ? (
+                  let n_s = skip_ws(b, k_end, le) in
+                  let n_e = scan_id(b, n_s, le) in
+                  sq(b, wr64(b, 64, 1) + wr64(b, 72, 0) + wr64(b, 96, n_s) + wr64(b, 104, n_e - n_s))
                 ) : (
-                  is_while_bounded(b, p0, klen) == 1 ? (
+                  is_kw7(b, p0, klen, 102, 108, 97, 103, 115, 101, 116) == 1 ? (
                     let n_s = skip_ws(b, k_end, le) in
                     let n_e = scan_id(b, n_s, le) in
-                    let m_s = skip_ws(b, n_e, le) in
-                    let m_e = scan_id(b, m_s, le) in
-                    let max_it = scan_int(b, m_s, m_e) in
-                    let f_s = skip_ws(b, m_e, le) in
-                    let f_e = scan_id(b, f_s, le) in
-                    let b1 = b_wr64(b, 184, rd64(b, 184) + 1) in
-                    let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
-                    let b2 = emit_slice(sq(b1, _0), n_s, n_e - n_s) in
-                    let _1 = sys_write(fd, "_step(s:int, i:int) -> int = s < 0 ? s : ", 41) in
-                    let b3 = emit_slice(sq(b2, _1), f_s, f_e - f_s) in
-                    let _2 = sys_write(fd, "(s, i);\neffect(pure)\nfn ", 24) in
-                    let b4 = emit_slice(sq(b3, _2), n_s, n_e - n_s) in
-                    let _3 = sys_write(fd, "_run(init:int) -> int = let r = iterate(", 40) in
-                    let b5 = emit_slice(sq(b4, _3), n_s, n_e - n_s) in
-                    let _4 = sys_write(fd, "_step, ", 7) in
-                    let b6 = emit_int(sq(b5, _4), max_it) in
-                    sq(b6, sys_write(fd, ", init) in r < 0 ? (0 - r - 1) : r;\n", 36))
+                    sq(b, wr64(b, 144, 1) + wr64(b, 152, 0) + wr64(b, 96, n_s) + wr64(b, 104, n_e - n_s))
                   ) : (
-                    let b1 = emit_slice(b, p0, le - p0) in
-                    sq(b1, sys_write(fd, "\n", 1))
+                    is_kw5(b, p0, klen, 97, 114, 114, 97, 121) == 1 ? (
+                      let n_s = skip_ws(b, k_end, le) in
+                      let n_e = scan_id(b, n_s, le) in
+                      let t_s = skip_ws(b, n_e, le) in
+                      let t_e = scan_id(b, t_s, le) in
+                      let c_s = skip_ws(b, t_e, le) in
+                      let c_e = scan_id(b, c_s, le) in
+                      let cnt = scan_int(b, c_s, c_e) in
+                      let sw = type_width(b, t_s, t_e - t_s) in
+                      sw > 0 ? emit_array_decl(b, n_s, n_e, sw, 1, cnt) : (
+                        let ssz = find_struct_size(b, t_s, t_e - t_s) in
+                        ssz > 0 ? emit_array_decl(b, n_s, n_e, ssz, 0, cnt) : b_wr64(b, 24, 7)
+                      )
+                    ) : (
+                      is_kw4(b, p0, klen, 118, 105, 101, 119) == 1 ? (
+                        let v_s = skip_ws(b, k_end, le) in
+                        let v_e = scan_id(b, v_s, le) in
+                        let on_s = skip_ws(b, v_e, le) in
+                        let on_e = scan_id(b, on_s, le) in
+                        let st_s = skip_ws(b, on_e, le) in
+                        let st_e = scan_id(b, st_s, le) in
+                        let sz = find_struct_size(b, st_s, st_e - st_s) in
+                        sz < 0 ? b_wr64(b, 24, 5) : (
+                          let b1 = b_wr64(b, 176, rd64(b, 176) + 1) in
+                          let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+                          let b2 = emit_slice(sq(b1, _0), v_s, v_e - v_s) in
+                          let _1 = sys_write(fd, "_STRIDE() -> int = ", 19) in
+                          let b3 = emit_int(sq(b2, _1), sz) in
+                          let _2 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
+                          let b4 = emit_slice(sq(b3, _2), v_s, v_e - v_s) in
+                          let _3 = sys_write(fd, "_at(base:int, idx:int, count:int) -> int = (idx < 0 || idx >= count) ? -1 : (base + idx * ", 90) in
+                          let b5 = emit_int(sq(b4, _3), sz) in
+                          sq(b5, sys_write(fd, ");\n", 3))
+                        )
+                      ) : (
+                        is_while_bounded(b, p0, klen) == 1 ? (
+                          let n_s = skip_ws(b, k_end, le) in
+                          let n_e = scan_id(b, n_s, le) in
+                          let m_s = skip_ws(b, n_e, le) in
+                          let m_e = scan_id(b, m_s, le) in
+                          let max_it = scan_int(b, m_s, m_e) in
+                          let f_s = skip_ws(b, m_e, le) in
+                          let f_e = scan_id(b, f_s, le) in
+                          let b1 = b_wr64(b, 184, rd64(b, 184) + 1) in
+                          let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+                          let b2 = emit_slice(sq(b1, _0), n_s, n_e - n_s) in
+                          let _1 = sys_write(fd, "_step(s:int, i:int) -> int = s < 0 ? s : ", 41) in
+                          let b3 = emit_slice(sq(b2, _1), f_s, f_e - f_s) in
+                          let _2 = sys_write(fd, "(s, i);\neffect(pure)\nfn ", 24) in
+                          let b4 = emit_slice(sq(b3, _2), n_s, n_e - n_s) in
+                          let _3 = sys_write(fd, "_run(init:int) -> int = let r = iterate(", 40) in
+                          let b5 = emit_slice(sq(b4, _3), n_s, n_e - n_s) in
+                          let _4 = sys_write(fd, "_step, ", 7) in
+                          let b6 = emit_int(sq(b5, _4), max_it) in
+                          sq(b6, sys_write(fd, ", init) in r < 0 ? (0 - r - 1) : r;\n", 36))
+                        ) : (
+                          let b1 = emit_slice(b, p0, le - p0) in
+                          sq(b1, sys_write(fd, "\n", 1))
+                        )
+                      )
+                    )
                   )
                 )
               )
@@ -495,9 +653,10 @@ fn cmd_lower(b:int) -> int =
     fd < 0 ? sq(4, sys_write(1, "ERR: cannot open output\n", 24)) : (
       let _z = wr64(b, 24, 0) + wr64(b, 56, 0) + wr64(b, 64, 0) +
                wr64(b, 112, 0) + wr64(b, 120, n) + wr64(b, 128, 0) +
-               wr64(b, 136, 1) + wr64(b, 160, 0) + wr64(b, 176, 0) +
-               wr64(b, 184, 0) + wr64(b, 192, fd) in
-      let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, iterate-only)\n", 76) : 0 in
+               wr64(b, 136, 1) + wr64(b, 144, 0) + wr64(b, 152, 0) +
+               wr64(b, 160, 0) + wr64(b, 176, 0) + wr64(b, 184, 0) +
+               wr64(b, 192, fd) in
+      let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset)\n", 78) : 0 in
       let b1 = iterate(lower_line_step, 512, sq(b, _hdr)) in
       let err = rd64(b1, 24) in
       let _c = sys_close(fd) in
@@ -525,7 +684,8 @@ fn main() -> int =
                  gb(b1, 2566) == 115 && gb(b1, 2567) == 116 && gb(b1, 2568) == 0) ? 1 : 0 in
     is_st == 1 ? (
       let al_ok = (align_up(1, 4) == 4 && align_up(12, 8) == 16 && align_up(8, 4) == 8 && align_up(3, 1) == 3) ? 1 : 0 in
-      (st_find_run(0) == 70 && al_ok == 1) ? (
+      let bm_ok = (bit_mask(0) == 1 && bit_mask(6) == 64 && bit_mask(63) == 0) ? 1 : 0 in
+      (st_find_run(0) == 70 && al_ok == 1 && bm_ok == 1) ? (
         sys_exit(sq(0, sys_write(1, "SURFACE_SELFTEST=PASS\n", 22)))
       ) : (
         sys_exit(sq(1, sys_write(1, "SURFACE_SELFTEST=FAIL\n", 22)))
