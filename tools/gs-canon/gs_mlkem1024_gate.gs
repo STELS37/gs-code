@@ -1146,6 +1146,28 @@ fn km_run_all(b:int) -> int =
     19
   );
 
+// ---- Clean sys_exit-free library API (for direct import by on-wire consumers) ----
+effect(mmap)
+fn mk_api_init(b:int) -> int =
+  (pk_init_rc(b) + km_init_zetas(b)) & 0;
+
+effect(mmap)
+fn mlkem1024_keygen_into(b:int, d_off:int, z_off:int, ek_dst:int, dk_dst:int) -> int =
+  let _cd = d_off == 840 ? 0 : km_copy(b, d_off, 840, 32) in
+  let _cz = z_off == 872 ? 0 : km_copy(b, z_off, 872, 32) in
+  let _kg = mlkem1024_keygen(b) in
+  let _ce = ek_dst == 4096 ? 0 : km_copy(b, 4096, ek_dst, 1568) in
+  let _ck = dk_dst == 6144 ? 0 : km_copy(b, 6144, dk_dst, 3168) in
+  (_cd + _cz + _kg + _ce + _ck) & 0;
+
+effect(mmap)
+fn mk_api_encaps(b:int, ek_off:int, m_off:int, ct_dst:int, ss_dst:int) -> int =
+  mlkem1024_encaps(b, ek_off, m_off, ct_dst, ss_dst);
+
+effect(mmap)
+fn mk_api_decaps(b:int, dk_off:int, ct_off:int, ct_len:int, ss_dst:int) -> int =
+  mlkem1024_decaps_ok(b, dk_off, ct_off, ct_len, ss_dst);
+
 effect(mmap, write, exit_group)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(131072) in

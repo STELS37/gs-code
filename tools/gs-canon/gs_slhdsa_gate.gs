@@ -872,6 +872,11 @@ fn sl_run_all(b:int) -> int =
     17
   );
 
+// ---- Clean sys_exit-free library API (for direct import by on-wire consumers) ----
+effect(mmap)
+fn sl_api_init(b:int) -> int =
+  pk_init_rc(b) & 0;
+
 effect(mmap, write, exit_group)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(65536) in
