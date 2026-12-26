@@ -2389,6 +2389,83 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_tail_bytes(b:int, ac:int) -> int =
     )
   );
 
+// Slice 21: native zero-libc word-count <path> (exact POSIX wc -w parity via sys_openat + iterate)
+effect(mmap) fn gu_is_word_count(p:int) -> int =
+  gu_cstr_len(p) == 10 &&
+  buf_byte(p, 0) == 119 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 100 &&
+  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 111 && buf_byte(p, 7) == 117 &&
+  buf_byte(p, 8) == 110 && buf_byte(p, 9) == 116 ? 1 : 0;
+
+fn gu_wc_is_ws(ch:int) -> int =
+  (ch == 32 || ch == 9 || ch == 10 || ch == 11 || ch == 12 || ch == 13) ? 1 : 0;
+
+// Arena at wcctx = b + 3072: +0 fd, +8 done, +16 words, +24 in_word
+// Buffer: b + 65536 (16384 B)
+effect(fs_rw, mmap) fn gu_wc_scan_step(acc:int, i:int, b:int) -> int =
+  let c = b + 3072 in
+  let ch = buf_byte(b + 65536, i) in
+  let ws = gu_wc_is_ws(ch) in
+  let iw = rd_u64_le(c, 24) in
+  ws == 1 ? (
+    let _s = wr_u64_le(c, 24, 0) in
+    acc + (_s & 0)
+  ) : (
+    iw == 0 ? (
+      let _s = wr_u64_le(c, 24, 1) in
+      let _w = wr_u64_le(c, 16, rd_u64_le(c, 16) + 1) in
+      acc + 1 + ((_s + _w) & 0)
+    ) : acc
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_wc_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? (acc + (i & 0)) : (
+    let c = b + 3072 in
+    rd_u64_le(c, 8) == 1 ? acc : (
+      let nr = sys_read(rd_u64_le(c, 0), b + 65536, 16384) in
+      nr < 0 ? (0 - 1) : (
+        nr == 0 ? (
+          let _d = wr_u64_le(c, 8, 1) in
+          acc + (_d & 0)
+        ) : (
+          let _sc = iterate(gu_wc_scan_step, nr, 0, b) in
+          acc + 1 + (_sc & 0)
+        )
+      )
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_word_count(b:int, ac:int) -> int =
+  ac != 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_WCNT=FAIL reason=usage\n", 34) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let fp = cli_argv_ptr(2) in
+    buf_byte(fp, 0) == 45 ? (
+      let _w = sys_write(2, "GS_UNIFIED_WCNT=FAIL reason=unknown_option\n", 43) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let fd = sys_openat(0 - 100, fp, 0, 0) in
+      fd < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_WCNT=FAIL reason=open_failed\n", 40) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        let c = b + 3072 in
+        let _z = wr_u64_le(c, 0, fd) + wr_u64_le(c, 8, 0) + wr_u64_le(c, 16, 0) + wr_u64_le(c, 24, 0) in
+        let rc = iterate(gu_wc_chunk_step, 65536 + (_z & 0), 0, b) in
+        let _cl = sys_close(fd) in
+        rc < 0 ? (
+          let _w = sys_write(2, "GS_UNIFIED_WCNT=FAIL reason=io_failed\n", 38) in
+          sys_exit(1 + ((_w + _cl) & 0))
+        ) : (
+          let words = rd_u64_le(c, 16) in
+          let _w0 = gu_emit_u64(1, b, words) in
+          let _w1 = sys_write(1, "\n", 1) in
+          sys_exit(0 + ((_w0 + _w1 + _cl) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -2415,6 +2492,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_byte_eq(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=byte-eq kind=native target=gs_unified.elf\n", 55) in sys_exit(0 + (_w & 0))) :
     gu_is_line_count(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=line-count kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_tail_bytes(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=tail-bytes kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
+    gu_is_word_count(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=word-count kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -2474,6 +2552,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_byte_eq(cmd) == 1 ? gu_cmd_byte_eq(b, ac) :
     gu_is_line_count(cmd) == 1 ? gu_cmd_line_count(b, ac) :
     gu_is_tail_bytes(cmd) == 1 ? gu_cmd_tail_bytes(b, ac) :
+    gu_is_word_count(cmd) == 1 ? gu_cmd_word_count(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
