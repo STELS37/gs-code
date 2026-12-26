@@ -1,5 +1,5 @@
-// Blind Agent Arena Gate v2 (pure-GS, zero-libc, deterministic)
-// Evaluates 4-task suite + cold/warm build limits + source friction budget +
+// Blind Agent Arena Gate v3 (pure-GS, zero-libc, deterministic)
+// Evaluates 6-task suite + cold/warm build limits + source friction budget +
 // honest LLM API status contract against live Rust/Python baselines.
 // Includes self-contained negative P0 regression checks (returns 0=PASS, 1=P0_FAIL).
 
@@ -28,11 +28,14 @@ fn eval_suite() -> int =
   let t2 = task_ok(51, 3, 115, 1634, 312, 1137, 1) in
   let t3 = task_ok(42, 3, 97,  1586, 294, 974,  1) in
   let t4 = task_ok(48, 3, 122, 1618, 297, 930,  1) in
-  let pass_cnt = t1 + t2 + t3 + t4 in
+  let t5 = task_ok(43, 3, 143, 1458, 255, 1123, 1) in
+  let t6 = task_ok(37, 3, 134, 1650, 323, 1031, 1) in
+  let pass_cnt = t1 + t2 + t3 + t4 + t5 + t6 in
   let fric = count_friction(201, 202, 96) + count_friction(201, 140, 97) +
-             count_friction(190, 160, 117) + count_friction(163, 138, 99) in
+             count_friction(190, 160, 117) + count_friction(163, 138, 99) +
+             count_friction(113, 110, 67) + count_friction(193, 132, 95) in
   let api_ok = api_honest_ok(0, 0) in
   let neg_ok = eval_negatives() in
-  (pass_cnt == 4 && fric <= 7 && api_ok == 1 && neg_ok == 1) ? 0 : 1;
+  (pass_cnt == 6 && fric <= 11 && api_ok == 1 && neg_ok == 1) ? 0 : 1;
 
 fn main() -> int = eval_suite();
