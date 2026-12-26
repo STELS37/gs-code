@@ -374,3 +374,26 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `386,522` B, SHA-256 `df666bf973dc0fdd84af24766321c69ce5ebf4293b2f545c14b2c23db13a2683`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5230`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.465s`), `RUN1_RC=0` (`0.415s`), 2-run stdout SHA-256 parity `7510ffc676c72d22cf6b924a77ccb45852cdae0de0a37ac237f6515041efa992`.
 - **Region Result ABI (`s[7936..8138]`)**: `ok=1`, `passed=188/188`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `g6=1`, `g7=1`, `g8=1`, `g9=1`, `g10=1`, `magic=0x5431334c` (`"T13L"`).
+
+## Phase 2.5l — `NewSessionTicket` Limits, OCSP Stapling & `edge-proxy` SNI Virtual-Host Routing
+
+`tls13_core_p25l_gate.gs` extends `tls13_core_p25k_gate.gs` (reusing `std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs}` read-only, zero derived `.elf` committed) with **208/208** checks:
+
+- **Checks 1–188 (`g1`–`g10`)**: Full Phase 2.5k suite.
+- **Checks 189–195 (`g11a` — `NewSessionTicket` Issuance Bounds, RFC 8446 §4.6.1)**: `ticket_lifetime <= 604800`s (7 days) accept vs `>604800` / negative reject, non-zero `ticket_age_add` required, empty/negative ticket reject, nonce uniqueness across sequential tickets, and live `hmac_to` PSK derivation distinctness.
+- **Checks 196–202 (`g11b` — OCSP Stapling Status Extension)**: `good (0)` within `nextUpdate` accept, `revoked (1)` / `unknown (2)` reject, stale `nextUpdate` fail-closed reject, missing staple when `must_staple=1` reject vs `must_staple=0` allow, invalid status code reject, and HTTP status mapping (`200` / `403`).
+- **Checks 203–208 (`g11c` — `edge-proxy` SNI Virtual-Host Routing)**: Exact match (`200`), single-label wildcard (`200`), multi-label wildcard mismatch (`alert 112` -> `421`), default fallback (`200`) vs strict `unrecognized_name` (`alert 112` -> `421`), and live `hmac_to` vhost routing key distinctness.
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25l_gate.gs \
+  .gs-cache/cas/tls13_core_p25l_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `391,050` B, SHA-256 `b9d13ba1a879d0eeb17b674b9e39dd037df71a334ed26cd18b26d47636e9edf5`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5147`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.608s`), `RUN1_RC=0` (`0.418s`), 2-run stdout SHA-256 parity `9e47ad5bf3867b704763f99171cb9d05aacdb5fa870a3083ae18e07560aa83eb`.
+- **Region Result ABI (`s[7936..8159]`)**: `ok=1`, `passed=208/208`, `last_fail=0`, `g1..g11=1`, `magic=0x5431334d` (`"T13M"`).
