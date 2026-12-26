@@ -1966,6 +1966,32 @@ fn idfs_emit_nonimport_file(b:int, buf_off:int, buf_len:int, fidx:int) -> int =
   let b1 = sq(b, bslice_put_u64_le(b, 104200, buf_off) + bslice_put_u64_le(b, 104208, buf_off + buf_len) + bslice_put_u64_le(b, 104240, fidx) + bslice_put_u64_le(b, 104272, 0)) in
   iterate(idfs_emit_line_step, 512, b1);
 
+/// Copy raw import path and optionally append ".gs" for bare module fallback.
+effect(mmap)
+fn v91_set_gs_ext(b:int, off:int, plen:int) -> int =
+  sq(b, sb(b, off + plen, 46) + sb(b, off + plen + 1, 103) + sb(b, off + plen + 2, 115) + sb(b, off + plen + 3, 0));
+
+/// Read import target trying parent-dir path, parent-dir+".gs", cwd path, and cwd+".gs".
+effect(mmap, openat, read, close)
+fn v91_read_imp_fb(b:int, ch_p:int, dlen:int, p_s:int, plen:int, is_abs:int, ch_buf:int) -> int =
+  let rn0 = read_nofollow(b, ch_p, ch_buf, 65535) in
+  rn0 >= 0 ? rn0 : (
+    let b1 = v91_set_gs_ext(b, ch_p, dlen + plen) in
+    let rn1 = read_nofollow(b1, ch_p, ch_buf, 65535) in
+    rn1 >= 0 ? rn1 : (
+      let _z = sb(b1, ch_p + dlen + plen, 0) in
+      is_abs == 1 ? (rn1 + (_z & 0)) : (
+        let b2 = iterate(idfs_copy_n_step, 240, sq(b1, bslice_put_u64_le(b1, 104080, plen) + bslice_put_u64_le(b1, 104144, p_s) + bslice_put_u64_le(b1, 104152, ch_p))) in
+        let b3 = sq(b2, sb(b2, ch_p + plen, 0)) in
+        let rn2 = read_nofollow(b3, ch_p, ch_buf, 65535) in
+        rn2 >= 0 ? rn2 : (
+          let b4 = v91_set_gs_ext(b3, ch_p, plen) in
+          read_nofollow(b4, ch_p, ch_buf, 65535)
+        )
+      )
+    )
+  );
+
 effect(mmap, openat, read, close)
 fn imp_dfs_step(b:int, i:int) -> int =
   let d = bslice_get_u64_le(b, 104048) in
@@ -2017,7 +2043,7 @@ fn imp_dfs_step(b:int, i:int) -> int =
                 bslice_get_u64_le(b5a, 24) != 0 ? b5a : (
                   imp_find_h(b5a, 100000, vc, ch_h) == 1 ? b5a : (
                     let ch_buf = 120000 + (d + 1) * 65536 in
-                    let rn = read_nofollow(b5a, ch_p, ch_buf, 65535) in
+                    let rn = v91_read_imp_fb(b5a, ch_p, dlen, p_s, plen, is_abs, ch_buf) in
                     rn < 0 ? v86_fail_at(b5a, 28, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d)
                   )
                 )
