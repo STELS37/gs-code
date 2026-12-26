@@ -43,7 +43,7 @@ fn dc_bytes(g:ints,p:int) -> bool = dc_byte(arena_get_or_neg1(g,p))&&dc_byte(are
 fn dc_td(s:ints,i:int) -> int = dc_typeof(s,arena_get_or_neg1(s,i));
 fn dc_arg_go(s:ints,g:ints,k:int,loc:int,op:int,callee:int,out:int,ix:int) -> ints =
  let n=arena_get_or_neg1(s,880000+ix),ty=dc_typeof(s,n),call=op>=3&&op<=4||op==46,
- wanted=call?(op==3?dc_form(g,callee,k):k==0?(op==4?1:3):dc_form(g,callee,k==1?0:op==4?k:k+1)):(op==5 ? (k==0?2:0) : op>=6&&op<=8 ? (k==0?3:1) : op==28||op==44 ? 5 : op==29||op==45 ? (k==0?5:1) : op==30||op==13||op==14 ? 0 : op==36 ? 6 : op==37 ? (k==0?6:k==1?1:0) : op>=53&&op<=114 ? (((op==57||op==58||op==59||op==68||op==69||op==70)&&k==1)||(op==70&&k==3) ? 0 : 1) : op>=19&&op<=21 ? 2 : 1) in
+ wanted=call?(op==3?dc_form(g,callee,k):k==0?(op==4?1:3):dc_form(g,callee,k==1?0:op==4?k:k+1)):(op==5 ? (k==0?2:0) : op>=6&&op<=8 ? (k==0?3:1) : op==28||op==44 ? 5 : op==29||op==45 ? (k==0?5:1) : op==30||op==13||op==14 ? 0 : op==36 ? 6 : op==37 ? (k==0?6:k==1?1:0) : op>=53&&op<=117 ? (((op==57||op==58||op==59||op==68||op==69||op==70)&&k==1)||(op==70&&k==3) ? 0 : 1) : op>=19&&op<=21 ? 2 : 1) in
  ix<1||ix>=loc||n==0||ty==0||(wanted!=0&&ty!=wanted)||(op==5&&k==2&&ty!=dc_td(s,out+7))||(op>=13&&op<=14&&k==1&&ty!=dc_td(s,out+6)) ? dc_bad(s):ints_set(s,out+6+k,n);
 
 fn dc_arg(s:ints,k:int,g:ints,row:int,loc:int) -> ints = arena_get_or_neg1(s,5)!=1 ? s :
@@ -58,7 +58,7 @@ fn dc_regular_go(s:ints,g:ints,row:int,loc:int,op:int,n:int,out:int,call:int,id:
  (ar<1&&op!=53&&op!=82&&op!=93&&op!=103&&op!=107&&op!=111)||ar>20||rt==0||(call==1&&((ar>8&&arena_get_or_neg1(g,row+11)!=0)||cq<0||arena_get_or_neg1(s,971024+cq)!=1||arena_get_or_neg1(g,cp+7)!=(op==46?ar+1:ar)||((op==4||op==46)&&(ar<2||dc_form(g,cp,1)!=1||dc_form(g,cp,0)!=rt||(op==46&&(ar>19||dc_form(g,cp,2)!=1)))))) ? dc_bad(s) :
  dc_args_done(iterate(dc_arg,ar,(ints_set(dc_s2((dc_s2(dc_base(s,loc,n,out,op,rt),out+4,call==1?id:0,ar)),8,op,cp),8+2,out)),g,row,loc),out,op);
 fn dc_regular_prep(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:int,call:int) -> ints =
- let ar=call==1?arena_get_or_neg1(g,row+2):(op==70||op==87||op==104 ? 5 : op==59||op==74||op==92||op==98||op==113 ? 4 : op==5||op==7||op==8||op==29||op==37||op==45||op==57||op==58||op==65||op==67||op==68||op==69||op==73||op==77||op==84||op==85||op==86||op==91||op==94||op==99||op==106||op==112 ? 3 : op==6||op==12||op==21||op==30||op==31||op==36||op==44||op==55||op==56||op==60||op==64||op==78||op==80||op==81||op==114 ? 1 : op>=9&&op<=20||op>=22&&op<=24||op==28||op>=32&&op<=35||op>=48&&op<=52||op==54||op==61||op==62||op==63||op==66||op==71||op==75||op==76||op==79||op==83||op==88||op==89||op==90||op==95||op==96||op==97||op==100||op==101||op==102||op==105||op==108||op==109||op==110 ? 2 : 0),rt=call==1?dc_type(arena_get_or_neg1(g,cp+8)):op==8?3:op==28||op==29?5:op==30?6:op>=13&&op<=21?2:1 in
+ let ar=call==1?arena_get_or_neg1(g,row+2):(op==70||op==87||op==104 ? 5 : op==59||op==74||op==92||op==98||op==113 ? 4 : op==5||op==7||op==8||op==29||op==37||op==45||op==57||op==58||op==65||op==67||op==68||op==69||op==73||op==77||op==84||op==85||op==86||op==91||op==94||op==99||op==106||op==112 ? 3 : op==6||op==12||op==21||op==30||op==31||op==36||op==44||op==55||op==56||op==60||op==64||op==78||op==80||op==81||op==114||op==116 ? 1 : op>=9&&op<=20||op>=22&&op<=24||op==28||op>=32&&op<=35||op>=48&&op<=52||op==54||op==61||op==62||op==63||op==66||op==71||op==75||op==76||op==79||op==83||op==88||op==89||op==90||op==95||op==96||op==97||op==100||op==101||op==102||op==105||op==108||op==109||op==110||op==115||op==117 ? 2 : 0),rt=call==1?dc_type(arena_get_or_neg1(g,cp+8)):op==8?3:op==28||op==29?5:op==30?6:op>=13&&op<=21?2:1 in
  dc_regular_go(s,g,row,loc,op,n,(2057+26*(n-1)),call,id,cq,cp,ar,rt);
 
 fn dc_closed_step(old:int,i:int,s:ints,id:int) -> int = old>=0 ? old : (let at=920000+44*i in arena_get_or_neg1(s,at)==id ? at : -1);
@@ -108,7 +108,7 @@ fn dc_row_go(s:ints,g:ints,p:int,row:int,loc:int,t:int,op:int,n:int) -> ints =
 
 fn dc_row(s:ints,j:int,g:ints,p:int) -> ints = arena_get_or_neg1(s,5)!=1?s:
  let row=p+15+11*j,t=arena_get_or_neg1(g,row) in
- dc_row_go(s,g,p,row,j+1,t,(t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : t>=47&&t<=48 ? t-24 : t>=49&&t<=53 ? t-1 : t>=62&&t<=123 ? t-9 : (t>=28&&t<=30)||t==41||(t>=44&&t<=46) ? t : t==31||t==32 ? t+5 : t>=35&&t<=39 ? t-4 : t==42||t==43 ? 42 : t>=3&&t<=6||t>=13&&t<=15 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : 0),arena_get_or_neg1(s,4)+1);
+ dc_row_go(s,g,p,row,j+1,t,(t==1 ? 1 : t==2||t==17||t==18||t==40 ? 2 : t==19 ? 3 : t==61 ? 4 : t==16 ? 5 : t==25 ? 6 : t==26 ? 7 : t==23 ? 8 : t==27 ? 22 : t>=47&&t<=48 ? t-24 : t>=49&&t<=53 ? t-1 : t>=62&&t<=126 ? t-9 : (t>=28&&t<=30)||t==41||(t>=44&&t<=46) ? t : t==31||t==32 ? t+5 : t>=35&&t<=39 ? t-4 : t==42||t==43 ? 42 : t>=3&&t<=6||t>=13&&t<=15 ? t+6 : t>=7&&t<=10 ? t+8 : t>=11&&t<=12 ? t+2 : 0),arena_get_or_neg1(s,4)+1);
 fn dc_signature(s:ints,k:int,g:ints,p:int,at:int) -> ints = arena_get_or_neg1(s,5)!=1?s:let id=(k+1),ty=dc_form(g,p,k) in
  id<1||id>20||ty==0?dc_bad(s):arena_set2(s,at+4+k,id,at+24+k,ty);
 fn dc_close(s:ints,q:int,p:int,g:ints) -> ints = arena_get_or_neg1(s,5)!=1?s:
