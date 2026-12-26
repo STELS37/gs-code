@@ -47,14 +47,18 @@ effect(io) fn gm_e_evfail_vr() -> int = sys_write(2, "GS_EVOLVE=FAIL stage=verif
 effect(io) fn gm_e_usage_build() -> int = sys_write(2, "Usage: scripts/gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]\n", 79);
 effect(io) fn gm_e_usage_tr() -> int = sys_write(2, "usage: --selftest | matrix | route <target> <caps>\n", 51);
 effect(io) fn gm_o_not_ok1() -> int = sys_write(1, "not ok 1 - ", 11);
-effect(io) fn gm_e_unk_canon() -> int = sys_write(2, "ERR: unknown canon option '", 27);
+effect(io) fn gm_e_unk_canon() -> int = sys_write(2, "WHAT: unknown canon option '", 28);
 effect(fs) fn gm_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 effect(fs) fn gm_open_ro_at(p:int, fl:int) -> int = sys_openat(0 - 100, p, fl, 0);
 effect(io) fn gm_e_nl() -> int = sys_write(2, "\n", 1);
 effect(io) fn gm_o_nl() -> int = sys_write(1, "\n", 1);
 effect(io) fn gm_e_qnl() -> int = sys_write(2, "'\n", 2);
+effect(io) fn gm_e_3part_tail() -> int =
+  sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 94);
 effect(io) fn gm_err_unk_opt(cmd:int, cl:int, a:int, al:int) -> int =
-  let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, cmd, cl) + sys_write(2, " option '", 9) + sys_write(2, a, al) + gm_e_qnl() in
+  let _w = sys_write(2, "WHAT: unknown ", 14) + sys_write(2, cmd, cl) + sys_write(2, " option '", 9) + sys_write(2, a, al) + gm_e_qnl() +
+           sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\n", 53) +
+           sys_write(2, "FIX: gs ", 8) + sys_write(2, cmd, cl) + sys_write(2, " --help | gs brief <symbol_or_file>\n", 36) in
   2 + (_w & 0);
 effect(io) fn gm_err_canon_missing() -> int = sys_write(2, "ERR: gs_canon.elf missing\n", 26);
 effect(fs) fn gm_rm_6144_6208(mem:int) -> int = gm_unlink(mem + 6144) + gm_unlink(mem + 6208);
@@ -721,8 +725,8 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let err_c = buf_u64(st, 48) in
   let tidx = buf_u64(st, 0) + (_p & 0) in
   err_c == 2 ? (
-    let _w1 = sys_write(2, "ERR: unknown run-sandboxed option '", 35) in
-    let _w2 = gm_e_cstr_qnl(gm_arg(mem, tidx)) in
+    let _w1 = sys_write(2, "WHAT: unknown run-sandboxed option '", 36) in
+    let _w2 = gm_e_cstr_qnl(gm_arg(mem, tidx)) + gm_e_3part_tail() in
     sys_exit(2 + ((_w1 + _w2) & 0))
   ) :
   tidx >= argc ? (
@@ -1321,7 +1325,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let root_ptr = buf_u64(st, 48) in
   let sj = gm_ev_join(mem, mem+2560, root_ptr, mem+13056 + (gm_ev_w_seed_sfx(mem+13056) & 0)) in
   err == 1 ? sys_exit(2 + ((sys_write(2, "GS_EVOLVE=FAIL reason=MISSING_CONSUMER_DIR usage='gs evolve --rollback <consumer_dir>'\n", 87) + sj) & 0)) :
-  err == 2 ? sys_exit(2 + ((sys_write(2, "GS_EVOLVE=FAIL reason=UNKNOWN_ARG arg=", 38) + gm_err_nl(buf_u64(st, 24))) & 0)) :
+  err == 2 ? sys_exit(2 + ((sys_write(2, "WHAT: GS_EVOLVE=FAIL reason=UNKNOWN_ARG arg=", 44) + gm_err_nl(buf_u64(st, 24)) + gm_e_3part_tail()) & 0)) :
   sys_lstat(mem+2560 + (sj & 0), mem+2240) < 0 ? sys_exit(1 + ((sys_write(2, "GS_EVOLVE=FAIL reason=MISSING_SEED seed=", 40) + gm_err_nl(mem+2560)) & 0)) :
   buf_u64(st, 32) == 1 ? (
     let cp = buf_u64(st, 64) in
@@ -2527,7 +2531,7 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
          gm_p5b_is_list_dom(a0) == 0 &&
          gm_p5b_is_dry_run(a0) == 0 &&
          gm_p5c_is_selftest(a0) == 0) ? (
-      let _w = sys_write(2, "ERR: unknown verify option '", 28) + gm_e_cstr_qnl(a0) in
+      let _w = sys_write(2, "WHAT: unknown verify option '", 29) + gm_e_cstr_qnl(a0) + gm_e_3part_tail() in
       sys_exit(2 + (_w & 0))
     ) : (
       gu_fail_unknown()
@@ -2789,8 +2793,8 @@ effect(mmap, write) fn gm_p5c_cistats_step(mode:int, i:int, ctx:int) -> int =
     gm_p5c_is_uses_py(p) == 1 ? 1 :
     gm_p5c_is_zero_py(p) == 1 ? 2 :
     buf_byte(p, 0) == 45 ? (
-      let _e = sys_write(2, "ERR: unknown ci-stats option '", 30) +
-               gm_e_cstr_qnl(p) in
+      let _e = sys_write(2, "WHAT: unknown ci-stats option '", 31) +
+               gm_e_cstr_qnl(p) + gm_e_3part_tail() in
       (0 - 2) + (_e & 0)
     ) : (
       let _w = buf_set_u64(ctx, 8, p) in
@@ -2844,17 +2848,17 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, arg
   gm_p5c_exec_vec(mem, mem + 1024 + ((_ac + _ae) & 0), av);
 
 fn gm_print_help() -> int =
-  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: status [sock] [key] | doctor | build | run | test | check | verify | land | query | patch | graph | replay | help\n" in
-  let w = sys_write(1, msg, 187) in
+  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | build | run | test | check | verify | land | query | patch | graph | replay | help\n" in
+  let w = sys_write(1, msg, 206) in
   sys_exit(w >= 0 ? 0 : 1);
 
 effect(write, exit_group) fn gu_fail_unknown() -> int =
-  let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
+  let _w = sys_write(2, "WHAT: unknown unified command\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 122) in
   sys_exit(2 + (_w & 0));
 
 effect(write, exit_group) fn gm_print_unknown() -> int =
-  let msg = "GS_CLI=ERR unknown_subcommand\n" in
-  let w = sys_write(2, msg, 30) in
+  let msg = "WHAT: unknown subcommand\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n" in
+  let w = sys_write(2, msg, 117) in
   sys_exit(2 + (w & 0));
 
 effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group) fn gm_entry_main(mem:int, argc:int) -> int =
@@ -3085,7 +3089,7 @@ effect(mmap) fn ga_emit_route(mem:int, sub:int) -> int =
     ga_in_list(mem + 6000, sub, mem + 5248 + d) == 1 ? (let _x = sys_write(1, sub, sn) + sys_write(1, " -> query\n", 10) in 0 + (_x & 0)) :
     ga_in_list(mem + 6000, sub, mem + 5376 + d) == 1 ? (let _x = sys_write(1, sub, sn) + sys_write(1, " -> doctor\n", 11) in 0 + (_x & 0)) :
     ga_in_list(mem + 6000, sub, mem + 5504 + d) == 1 ? (let _x = sys_write(1, sub, sn) + sys_write(1, " -> mcp\n", 8) in 0 + (_x & 0)) :
-    (let _x = sys_write(2, "ERR: unknown subcommand '", 25) + sys_write(2, sub, sn) + gm_e_qnl() in 2 + (_x & 0)) in
+    (let _x = sys_write(2, "WHAT: unknown subcommand '", 26) + sys_write(2, sub, sn) + gm_e_qnl() + gm_e_3part_tail() in 2 + (_x & 0)) in
   r;
 
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
@@ -3135,7 +3139,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_chec
     ) :
     ga_is_dash(sub) == 1 ? (
       let sn = gm_cstr_len(sub) in
-      let _w = sys_write(2, "ERR: unknown check option '", 27) + sys_write(2, sub, sn) + gm_e_qnl() in
+      let _w = sys_write(2, "WHAT: unknown check option '", 28) + sys_write(2, sub, sn) + gm_e_qnl() + gm_e_3part_tail() in
       sys_exit(2 + (_w & 0))
     ) : (
       let _ws = ga_w_scripts_gs(mem + 3000) in
@@ -3189,7 +3193,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_cano
   (n > 0 && gm_p5c_is_selftest(cli_argv_ptr(base)) == 0 && ga_is_dash(cli_argv_ptr(base)) == 1) ? (
     let p = cli_argv_ptr(base) in
     let pn = gm_cstr_len(p) in
-    let _w = gm_e_unk_canon() + sys_write(2, p, pn) + gm_e_qnl() in
+    let _w = gm_e_unk_canon() + sys_write(2, p, pn) + gm_e_qnl() + gm_e_3part_tail() in
     sys_exit(2 + (_w & 0))
   ) : (
     let _wc = ga_w_canon_bin(mem + 3000) in
@@ -3211,7 +3215,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_targ
   ok == 0 ? (
     let p = cli_argv_ptr(base) in
     let pn = gm_cstr_len(p) in
-    let _w = sys_write(2, "ERR: unknown target-route option '", 34) + sys_write(2, p, pn) + gm_e_qnl() in
+    let _w = sys_write(2, "WHAT: unknown target-route option '", 35) + sys_write(2, p, pn) + gm_e_qnl() + gm_e_3part_tail() in
     sys_exit(2 + (_w & 0))
   ) : (
     let _gb = sys_mmap_rw(262144) in
@@ -3234,7 +3238,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_test
   bad > 0 ? (
     let bp = cli_argv_ptr(base + bad - 1) in
     let bn = gm_cstr_len(bp) in
-    let _w = sys_write(2, "ERR: unknown test option '", 26) + sys_write(2, bp, bn) + gm_e_qnl() in
+    let _w = sys_write(2, "WHAT: unknown test option '", 27) + sys_write(2, bp, bn) + gm_e_qnl() + gm_e_3part_tail() in
     sys_exit(2 + (_w & 0))
   ) : (
     (n > 0 && ga_is_test_all_flag(mem + 7064, cli_argv_ptr(base)) == 1) ? (
@@ -3976,7 +3980,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_canon
   let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base) in
   bad >= 0 ? (
     let a = cli_argv_ptr(base + bad) in
-    let _w = gm_e_unk_canon() + gm_e_cstr_qnl(a) in
+    let _w = gm_e_unk_canon() + gm_e_cstr_qnl(a) + gm_e_3part_tail() in
     sys_exit(2 + (_w & 0))
   ) : (
     let _ws = ga_p535_cas(mem) + gm_w2(mem+53500 + 16, 6876556200912314227, 112615740027510) + ga_p536_tools(mem) + gm_w2(mem+53600 + 16, 7957700431145038695, 7563054) + gm_w2(mem+53900, 7596573318853194543, 495652332899) in
@@ -4106,7 +4110,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_hando
   let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base) in
   bad >= 0 ? (
     let a = cli_argv_ptr(base + bad) in
-    let _w = sys_write(2, "ERR: unknown handoff option '", 29) + gm_e_cstr_qnl(a) in
+    let _w = sys_write(2, "WHAT: unknown handoff option '", 30) + gm_e_cstr_qnl(a) + gm_e_3part_tail() in
     sys_exit(2 + (_w & 0))
   ) : (
     let _ws = ga_p535_hand(mem) + gm_w2(mem+53800, 7218553816783531309, 126918051589487) in
@@ -4245,7 +4249,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
     ga_is_doctor_cmd(cmd) == 1 ? (
       (argc > abase && buf_byte(cli_argv_ptr(abase), 0) == 45 && ga_is_doctor_ok(cli_argv_ptr(abase)) == 0) ? (
         let a = cli_argv_ptr(abase) in
-        let _w = sys_write(2, "ERR: unknown doctor option '", 28) + gm_e_cstr_qnl(a) in
+        let _w = sys_write(2, "WHAT: unknown doctor option '", 29) + gm_e_cstr_qnl(a) + gm_e_3part_tail() in
         sys_exit(2 + (_w & 0))
       ) : ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1)
     ) :
@@ -4865,6 +4869,125 @@ effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
 // Arena at b+3072: +0 fd, +8 done, +16 any_byte
 // Input buf: b+65536 (16384 B), Output buf: b+81920 (32768 B)
 // === END IN-PROCESS EMBED ===
+// === Phase 6AE: gs brief <symbol_or_file> (zero-context agent task card) ===
+effect(mmap) fn gm_is_brief(p:int) -> int =
+  ((buf_u64(p, 0) & 1099511627775) == 439788073570 && buf_byte(p, 5) == 0) ? 1 :
+  ((buf_u64(p, 0) & 72057594037927935) == 28821951189495085 && buf_byte(p, 7) == 0) ? 1 : 0;
+
+effect(mmap) fn gm_brief_is_help(p:int) -> int =
+  ((buf_u64(p, 0) & 281474976710655) == 123610860105005 && buf_byte(p, 6) == 0) ? 1 :
+  ((buf_u64(p, 0) & 65535) == 26669 && buf_byte(p, 2) == 0) ? 1 : 0;
+
+effect(io) fn gm_err_unk_opt_brief(a:int, al:int) -> int =
+  let _w = sys_write(2, "WHAT: unknown brief option '", 28) + sys_write(2, a, al) + gm_e_qnl() +
+           sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs brief <symbol_or_file>\n", 84) in
+  2 + (_w & 0);
+
+effect(mmap) fn gm_brief_has_canon_step(found:int, i:int, ctx:int) -> int =
+  let p = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
+  (found == 1 || i + 8 > n) ? found :
+  (buf_u64(p + i, 0) == 7957700431141761895 ? 1 : 0);
+
+effect(mmap) fn gm_brief_has_canon(p:int, n:int, ctx:int) -> int =
+  n < 8 ? 0 :
+  let _u = gm_w2(ctx, p, n) in
+  iterate(gm_brief_has_canon_step, n - 7, 0 + (_u & 0), ctx);
+
+effect(mmap, net_tcp, read, write, close) fn gm_brief_try_sock(ctx:int, sa:int, slen:int, req:int, rlen:int, resp:int, maxr:int) -> int =
+  let u0 = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) in
+  let fd = sys_socket(1, 1, 0) in
+  fd < 0 ? (0 + (u0 & 0)) : (
+    let cr = sys_connect(fd, sa + (u0 & 0), 2 + slen + 1) in
+    cr != 0 ? (let _cl = sys_close(fd) in 0 + (_cl & 0)) : (
+      let wn = sys_write(fd, req, rlen) in
+      wn != rlen ? (let _cl = sys_close(fd) in 0 + (_cl & 0)) : (
+        let c0 = gm_w3(ctx, fd, resp, maxr) in
+        let c3 = buf_set_byte(ctx, 24, 0) in
+        let rn = iterate(gm_read_exact_step, 16, 0 + ((c0 + c3) & 0), ctx) in
+        let _cl = sys_close(fd) in
+        rn + (_cl & 0)
+      )
+    )
+  );
+
+effect(mmap, net_tcp, read, write, close) fn gm_brief_query_atlas(mem:int, mode:int, q:int, ql:int, resp:int, maxr:int) -> int =
+  let ctx = mem + 256 in
+  let sa = mem + 512 in
+  let req = mem + 768 in
+  let hdr_len = mode == 0 ? 12 : mode == 1 ? 12 : 11 in
+  let _h = mode == 0 ? gm_w2(req, 5927404870755439681, 541476169) :
+           mode == 1 ? gm_w2(req, 6147799777519883329, 542724677) :
+           gm_w2(req, 5280012424320930881, 2114638) in
+  let cpl = gm_copy_cstr_n(ctx, req + hdr_len, q, ql) in
+  let _nl = buf_set_byte(req, hdr_len + cpl, 10) in
+  let rlen = hdr_len + cpl + 1 in
+  let sl0 = gm_write_sock(sa + 2) in
+  let n0 = gm_brief_try_sock(ctx, sa, sl0, req + ((_h + _nl) & 0), rlen, resp, maxr) in
+  n0 > 0 ? n0 : (
+    let _si = gm_w3(sa + 2, 7238242479528833583, 7165342650826188591, 461229749038) in
+    gm_brief_try_sock(ctx, sa, 21, req + (_si & 0), rlen, resp, maxr)
+  );
+
+effect(mmap) fn gm_brief_is_err(resp:int, n:int) -> int =
+  (n >= 3 && (buf_u64(resp, 0) & 16777215) == 5395013) ? 1 : 0;
+
+effect(mmap, fs_rw, net_tcp, read, write, close, exit_group) fn gm_do_brief(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  argc <= base ? (
+    let _w = sys_write(2, "WHAT: missing target for 'gs brief'\nWHY: brief requires a symbol name or file path (Invariant #9)\nFIX: gs brief <symbol_or_file>  (e.g. gs brief ga_do_check)\n", 158) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let q = cli_argv_ptr(base) in
+    let ql = gm_cstr_len(q) in
+    gm_brief_is_help(q) == 1 ? (
+      let _w = sys_write(1, "Usage: gs brief <symbol_or_file>\nReturns invariants, live RAM atlas matches/callers, protected zones, and one verify command.\n", 126) in
+      sys_exit(0 + (_w & 0))
+    ) :
+    buf_byte(q, 0) == 45 ? (
+      let _w = gm_err_unk_opt_brief(q, ql) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let q_use = ql > 200 ? 200 : ql in
+      let resp = mem + 4096 in
+      let maxr = 32768 in
+      let _h0 = sys_write(1, "=== GS BRIEF ===\nTARGET: ", 25) + sys_write(1, q, q_use) + gm_o_nl() +
+                sys_write(1, "INVARIANTS: PQC-Only | zero_libc=1 DET=2/2 INTERP=0 NEEDED=0 | TOTAL_FILES<800 STD_FILES<120 | branchless FF (no --no-verify) | Invariant #8 (eng>opt) & #9 (dumb-agent-proof)\n", 175) +
+                sys_write(1, "PROTECTED: tools/gs-canon/* (frozen canon/contracts) | .githooks/pre-commit | bootstrap/stages/*\n", 97) in
+      let _wc = gm_brief_has_canon(q, q_use, mem + 256) == 1 ?
+                sys_write(1, "WARNING: target touches PROTECTED zone tools/gs-canon/*\n", 56) : 0 in
+      let nb = gm_brief_query_atlas(mem, 0, q, q_use, resp, maxr) in
+      let _wa = (nb > 0 && gm_brief_is_err(resp, nb) == 0) ? (
+                  sys_write(1, "ATLAS:\n", 7) + sys_write(1, resp, nb) +
+                  (buf_byte(resp, nb - 1) == 10 ? 0 : gm_o_nl())
+                ) : (
+                  let nq = gm_brief_query_atlas(mem, 1, q, q_use, resp, maxr) in
+                  (nq > 0 && gm_brief_is_err(resp, nq) == 0) ? (
+                    sys_write(1, "ATLAS (ATLAS_QUERY):\n", 21) + sys_write(1, resp, nq) +
+                    (buf_byte(resp, nq - 1) == 10 ? 0 : gm_o_nl())
+                  ) : (
+                    let nf = gm_brief_query_atlas(mem, 2, q, q_use, resp, maxr) in
+                    (nf > 0 && gm_brief_is_err(resp, nf) == 0) ? (
+                      sys_write(1, "ATLAS (ATLAS_FIND):\n", 20) + sys_write(1, resp, nf) +
+                      (buf_byte(resp, nf - 1) == 10 ? 0 : gm_o_nl())
+                    ) : (
+                      let pbuf = mem + 1024 in
+                      let rl = gm_copy_cstr_n(mem + 256, pbuf, root_ptr, 200) in
+                      let _ap = gm_w4(pbuf + rl, 7598827579867817263, 8314045634205150831, 8679613459470443053, 116) in
+                      let fd = sys_openat(0 - 100, pbuf + (_ap & 0), 131072, 0) in
+                      fd < 0 ? sys_write(1, "ATLAS: unavailable (gsd.sock down and evolution/atlas-boot.txt missing)\n", 72) : (
+                        let nr = sys_read(fd, resp, 4096) in
+                        let _cl = sys_close(fd) in
+                        nr > 0 ? (sys_write(1, "ATLAS (evolution/atlas-boot.txt fallback):\n", 43) + sys_write(1, resp, nr + (_cl & 0)) + gm_o_nl()) :
+                                 sys_write(1, "ATLAS: empty response\n", 22)
+                      )
+                    )
+                  )
+                ) in
+      let _wv = sys_write(1, "VERIFY: gs check --list-canon && gs doctor && gs ci-graph --check\n", 66) in
+      sys_exit(0 + ((_h0 + _wc + _wa + _wv) & 0))
+    )
+  );
+
 fn main(_argc0:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(65536) in
@@ -4875,6 +4998,7 @@ fn main(_argc0:int) -> int =
     let base = has_root == 1 ? 4 : 2 in
     let root_ptr = has_root == 1 ? cli_argv_ptr(3) : def_root in
     ga_is_dispatch(cmd) == 1 ? ga_do_dispatch(mem, argc, base, root_ptr) :
+    gm_is_brief(cmd) == 1 ? gm_do_brief(mem, argc, base, root_ptr) :
     (gm_ev_is_root(cmd) == 1 && argc >= 3) ? ga_do_dispatch(mem, argc, 3, cli_argv_ptr(2)) :
     ga_is_check(cmd) == 1 ? ga_do_check(mem, argc, base, root_ptr) :
     (ga_is_lint(cmd) == 1 || ga_is_audit_tree(cmd) == 1 || ga_is_audit_tmp(cmd) == 1 || ga_is_exec_det(cmd) == 1) ? ga_do_lint(mem, argc, base, root_ptr, cmd) :
