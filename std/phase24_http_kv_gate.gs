@@ -3101,13 +3101,13 @@ fn v24_kv(s:ints, id:int, now_ts:int, exp_ts:int, is_tomb:int, read_ts:int, snap
 
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 498, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 508, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 498 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 508 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 530 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 540 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 530), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 540), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 26) in
@@ -3301,4 +3301,16 @@ fn main(s:ints) -> ints =
     528, 0, 0, 0, 0, 0, 0),
     529, 5, 5, 100, 100, 100, 0),
     530, 1, 1, 0, 0, 1, 0) in
-  finish(s48);
+  let s49 = v24_http(v23_http(v22_http(v21_cors(v21_cors(s48,
+    531, 1, 1, 1, 1, 1, 204),
+    532, 0, 0, 0, 0, 1, 200),
+    533, 0, 1, 1, 0, 0, 400),
+    534, 0, 0, 0, 0, 0, 0),
+    535, 1, 1, 1, 1, 0, 400) in
+  let s50 = v24_kv(v24_kv(v23_kv(v22_kv(v21_rep(s49,
+    536, 5, 5, 10, 11, 1, -4),
+    537, 0, 0, 0, 1, 0, -2),
+    538, 10, 10, 1, 1, 1, -1),
+    539, 10, 10, 1, 5, 5, -1),
+    540, 0, 0, 0, 0, 0, 0) in
+  finish(s50);
