@@ -200,7 +200,7 @@
     },
     {
       "id": "gs-symbol-store-selftest",
-      "source": "tools/gs-symbol-store/gs_symstore_engine.gs",
+      "source": "tools/gs-symbol-store/symstore-engine-parts/gs_symstore_engine_p01.gs",
       "tool": "gs-seed",
       "inputs": [
         "tools/gs-canon/gs_symbol_store.gs"
@@ -222,7 +222,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_engine.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tools/gs-symbol-store/gs_symstore_engine.gs -nt \"$OUT\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_symstore_engine.gs \"$OUT\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH= \"$OUT\" --selftest"
+        "TMP=$(mktemp /tmp/gs_symstore_engine_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_engine.elf; LNK=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then ./scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir tools/gs-symbol-store/symstore-engine-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ tools/gs-symbol-store/symstore-engine-parts/gs_symstore_engine_p01.gs -nt \"$OUT\" ] || [ tools/gs-symbol-store/symstore-engine-parts/gs_symstore_engine_p02.gs -nt \"$OUT\" ]; then ./scripts/gs-selfhost-compile.sh \"$TMP\" \"$OUT\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH= \"$OUT\" --selftest"
       ],
       "status": "active",
       "exec_required": false
