@@ -1237,10 +1237,10 @@
     {
       "id": "test-cap-bpf-apps",
       "category": "security-seccomp",
-      "source": "scripts/test-cap-bpf-apps.sh",
-      "tool": "sh",
+      "source": "scripts/pure-gs/gs_cap_bpf_apps_policy.gs",
+      "tool": "gs",
       "inputs": [
-        "scripts/test-cap-bpf-apps.sh"
+        "scripts/pure-gs/gs_cap_bpf_apps_policy.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1258,7 +1258,8 @@
       ],
       "command": [
         "sh",
-        "scripts/test-cap-bpf-apps.sh"
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_cap_bpf_apps_policy.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_cap_bpf_apps_policy.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_cap_bpf_apps_policy.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null"
       ],
       "status": "active"
     },
