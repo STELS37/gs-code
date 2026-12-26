@@ -203,3 +203,13 @@ fn x509_pathlen_depth_ok(has_pathlen:int, pathlen_cap:int, ca_below:int) -> int 
 fn x509_policy_crit_ok(is_critical:int, understood:int, has_any_policy:int, require_explicit:int) -> int =
   (is_critical != 0 && understood == 0) ? 0 :
   (require_explicit != 0 && has_any_policy == 0) ? 0 : 1;
+
+// RFC 6960 OCSP thisUpdate/nextUpdate freshness window check (max_age 60..604800s).
+fn x509_ocsp_window_ok(this_update:int, next_update:int, now_ts:int, max_age:int) -> int =
+  (this_update >= next_update || max_age < 60 || max_age > 604800) ? 0 :
+  (now_ts >= this_update && now_ts <= next_update && (next_update - this_update) <= max_age) ? 1 : 0;
+
+// RFC 5280 SKI/AKI key-identifier chain match check (non-root requires both & match).
+fn x509_ski_aki_match_ok(has_ski:int, has_aki:int, hash_match:int, is_root:int) -> int =
+  (is_root != 0) ? ((has_ski != 0 && (has_aki == 0 || hash_match != 0)) ? 1 : 0) :
+  (has_ski != 0 && has_aki != 0 && hash_match != 0) ? 1 : 0;

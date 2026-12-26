@@ -324,3 +324,13 @@ fn std_dns_tsig_time_ok(time_signed:int, fudge:int, now_ts:int, mac_len:int) -> 
 fn std_dns_alg_policy_ok(alg:int, flags:int, proto:int) -> int =
   (proto != 3 || (flags & 256) == 0) ? 0 :
   (alg == 8 || alg == 13 || alg == 14 || alg == 15 || alg == 16) ? 1 : 0;
+
+// RFC 8467 DoT (1) / DoH (2) ALPN + block-padding framing bounds (128B query, 468B response).
+fn std_dns_dot_doh_pad_ok(alpn_kind:int, msg_len:int, pad_block:int) -> int =
+  ((alpn_kind != 1 && alpn_kind != 2) || (pad_block != 128 && pad_block != 468)) ? 0 :
+  (msg_len >= 12 && msg_len <= 65535 && (msg_len % pad_block) == 0) ? 1 : 0;
+
+// RFC 8482 QTYPE=ANY (255) / AXFR (252) / IXFR (251) policy denial guard.
+fn std_dns_qtype_policy_ok(qtype:int, is_zone_transfer:int) -> int =
+  (is_zone_transfer != 0 || qtype == 255 || qtype == 252 || qtype == 251) ? 0 :
+  (qtype >= 1 && qtype <= 65535) ? 1 : 0;
