@@ -5146,18 +5146,43 @@ effect(mmap) fn gm_st_scan_step(pos:int, _i:int, ctx:int) -> int =
     ) : nxt
   );
 
-/// Print the first line in atlas-boot.txt containing "symbols=", or "unavailable".
+/// Return 1 when ptr matches exact NUL-terminated "--json".
+effect(mmap) fn gm_brief_is_json(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 106 &&
+   buf_byte(p, 3) == 115 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 110 &&
+   buf_byte(p, 6) == 0) ? 1 : 0;
+
+/// Emit one byte of doc_cov as JSON-safe content (escaping quote and backslash, dropping CR).
+effect(mmap, write) fn gm_st_jbyte_step(i:int, _k:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in
+  let le = buf_u64(ctx, 8) in
+  i >= le ? le : (
+    let c = buf_byte(buf, i) in
+    let _w = c == 34 ? sys_write(1, "\\\"", 2) :
+             c == 92 ? sys_write(1, "\\\\", 2) :
+             c == 13 ? 0 :
+             sys_write(1, buf + i, 1) in
+    i + 1 + (_w & 0)
+  );
+
+/// Print the first line in atlas-boot.txt containing "symbols=", plain or JSON-escaped per ctx+24.
 effect(mmap, write) fn gm_st_doc_cov_step(pos:int, _i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in
   let n = buf_u64(ctx, 8) in
   let found = buf_u64(ctx, 16) in
+  let is_json = buf_u64(ctx, 24) in
   (found == 1 || pos >= n) ? n : (
     let le = gm_sr_find_ch(buf, pos, n, 10, ctx + 64) in
     let nxt = le < n ? le + 1 : n in
     let p_s = (pos + 10 <= le && buf_u64(buf + pos + 2, 0) == 4428002084283840883) ? pos + 2 :
               (pos + 8 <= le && buf_u64(buf + pos, 0) == 4428002084283840883) ? pos : (0 - 1) in
     p_s >= 0 ? (
-      let _w = sys_write(1, buf + p_s, le - p_s) + gm_o_nl() in
+      let _w = is_json == 1 ? (
+        let jctx = ctx + 128 in
+        let _ju = gm_w2(jctx, buf + p_s, le - p_s) in
+        let _jb = iterate(gm_st_jbyte_step, le - p_s, 0 + (_ju & 0), jctx) in
+        sys_write(1, "\"}\n", 3) + (_jb & 0)
+      ) : (sys_write(1, buf + p_s, le - p_s) + gm_o_nl()) in
       let _f = buf_set_u64(ctx, 16, 1) in
       n + ((_w + _f) & 0)
     ) : nxt
@@ -5170,9 +5195,10 @@ effect(mmap, fs_rw, write) fn gm_st_emit_sock(pbuf:int, stbuf:int, is_ipc:int) -
   let ok = sys_lstat(pbuf + (_sp & 0), stbuf) >= 0 ? 1 : 0 in
   ok == 1 ? sys_write(1, "up", 2) : sys_write(1, "down", 4);
 
-/// Handle "gs brief --status": print roadmap counts (dedicated 64 KiB mmap, fail-closed >= cap), SWARM_READY, socket status, and doc_cov.
+/// Handle "gs brief --status [--json]": print roadmap counts (dedicated 64 KiB mmap, fail-closed >= cap), SWARM_READY, socket status, and doc_cov.
 effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:int, argc:int, base:int, root_ptr:int) -> int =
-  argc > base + 1 ? (
+  let is_json = (argc == base + 2 && gm_brief_is_json(cli_argv_ptr(base + 1)) == 1) ? 1 : 0 in
+  (argc > base + 1 && is_json == 0) ? (
     let bad = cli_argv_ptr(base + 1) in
     let _w = gm_err_unk_opt_brief(bad, gm_cstr_len(bad)) in
     sys_exit(2 + (_w & 0))
@@ -5195,30 +5221,43 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn gm_do_brief_status(mem:in
         sys_exit(2 + ((_cl + _w) & 0))
       ) :
       nr >= cap ? (
-        let _w = sys_write(2, "WHAT: evolution/atlas-roadmap.tsv exceeds 65536 B buffer\nWHY: --status fails closed instead of truncating roadmap counts (Invariant #4/#9)\nFIX: archive completed rows or raise cap in gm_do_brief_status\n", 201) in
+        let _w = sys_write(2, "WHAT: evolution/atlas-roadmap.tsv exceeds 65536 B buffer\nWHY: --status fails closed instead of truncating roadmap counts (Invariant #4/#9)\nFIX: archive completed rows or raise cap in gm_do_brief_status\n", 202) in
         sys_exit(2 + ((_cl + _w) & 0))
       ) : (
         let _z0 = gm_w5(sctx, tbuf, nr, 0, 0, 0) in
         let _z1 = gm_w3(sctx + 40, 0, 0, 0) in
         let _sc = iterate(gm_st_scan_step, nr, 0 + ((_cl + _z0 + _z1) & 0), sctx) in
         let tc = sctx + 192 in
-        let _o = sys_write(1, "=== GS BRIEF --STATUS ===\nROADMAP: DONE=", 40) + gu_emit_u64(1, tc, buf_u64(sctx, 16)) +
-                 sys_write(1, " IN_PROGRESS=", 13) + gu_emit_u64(1, tc, buf_u64(sctx, 24)) +
-                 sys_write(1, " REVIEW=", 8) + gu_emit_u64(1, tc, buf_u64(sctx, 32)) +
-                 sys_write(1, " BLOCKED=", 9) + gu_emit_u64(1, tc, buf_u64(sctx, 40)) +
-                 sys_write(1, " OPEN=", 6) + gu_emit_u64(1, tc, buf_u64(sctx, 48)) +
-                 sys_write(1, " SWARM_READY=", 13) + gu_emit_u64(1, tc, buf_u64(sctx, 56)) + gm_o_nl() +
-                 sys_write(1, "SOCKETS: gsd.sock=", 18) + gm_st_emit_sock(pbuf + 256, mem + 1536, 0) +
-                 sys_write(1, " gsd-ipc.sock=", 14) + gm_st_emit_sock(pbuf + 256, mem + 1536, 1) + gm_o_nl() in
+        let _o = is_json == 1 ? (
+          sys_write(1, "{\"roadmap\":{\"done\":", 19) + gu_emit_u64(1, tc, buf_u64(sctx, 16)) +
+          sys_write(1, ",\"in_progress\":", 15) + gu_emit_u64(1, tc, buf_u64(sctx, 24)) +
+          sys_write(1, ",\"review\":", 10) + gu_emit_u64(1, tc, buf_u64(sctx, 32)) +
+          sys_write(1, ",\"blocked\":", 11) + gu_emit_u64(1, tc, buf_u64(sctx, 40)) +
+          sys_write(1, ",\"open\":", 8) + gu_emit_u64(1, tc, buf_u64(sctx, 48)) +
+          sys_write(1, ",\"swarm_ready\":", 15) + gu_emit_u64(1, tc, buf_u64(sctx, 56)) +
+          sys_write(1, "},\"sockets\":{\"gsd\":\"", 20) + gm_st_emit_sock(pbuf + 256, mem + 1536, 0) +
+          sys_write(1, "\",\"gsd_ipc\":\"", 13) + gm_st_emit_sock(pbuf + 256, mem + 1536, 1) +
+          sys_write(1, "\"},\"doc_cov\":\"", 14)
+        ) : (
+          sys_write(1, "=== GS BRIEF --STATUS ===\nROADMAP: DONE=", 40) + gu_emit_u64(1, tc, buf_u64(sctx, 16)) +
+          sys_write(1, " IN_PROGRESS=", 13) + gu_emit_u64(1, tc, buf_u64(sctx, 24)) +
+          sys_write(1, " REVIEW=", 8) + gu_emit_u64(1, tc, buf_u64(sctx, 32)) +
+          sys_write(1, " BLOCKED=", 9) + gu_emit_u64(1, tc, buf_u64(sctx, 40)) +
+          sys_write(1, " OPEN=", 6) + gu_emit_u64(1, tc, buf_u64(sctx, 48)) +
+          sys_write(1, " SWARM_READY=", 13) + gu_emit_u64(1, tc, buf_u64(sctx, 56)) + gm_o_nl() +
+          sys_write(1, "SOCKETS: gsd.sock=", 18) + gm_st_emit_sock(pbuf + 256, mem + 1536, 0) +
+          sys_write(1, " gsd-ipc.sock=", 14) + gm_st_emit_sock(pbuf + 256, mem + 1536, 1) + gm_o_nl() +
+          sys_write(1, "DOC_COV: ", 9)
+        ) in
         let _bp = gm_w4(pbuf + rl, 7598827579867817263, 8314045634205150831, 8679613459470443053, 116) in
         let bfd = sys_openat(0 - 100, pbuf + (_bp & 0), 131072, 0) in
-        let _dc = sys_write(1, "DOC_COV: ", 9) + (
-          bfd < 0 ? sys_write(1, "unavailable\n", 12) : (
+        let _dc = (
+          bfd < 0 ? (is_json == 1 ? sys_write(1, "unavailable\"}\n", 14) : sys_write(1, "unavailable\n", 12)) : (
             let bnr = sys_read(bfd, tbuf, 4096) in
             let _bcl = sys_close(bfd) in
-            let _bu = gm_w3(sctx, tbuf, bnr > 0 ? bnr : 0, 0) in
+            let _bu = gm_w4(sctx, tbuf, bnr > 0 ? bnr : 0, 0, is_json) in
             let _ds = bnr > 0 ? iterate(gm_st_doc_cov_step, bnr, 0 + ((_bcl + _bu) & 0), sctx) : 0 in
-            buf_u64(sctx, 16) == 1 ? (_ds & 0) : sys_write(1, "unavailable\n", 12)
+            buf_u64(sctx, 16) == 1 ? (_ds & 0) : (is_json == 1 ? sys_write(1, "unavailable\"}\n", 14) : sys_write(1, "unavailable\n", 12))
           )
         ) in
         sys_exit(0 + ((_sc + _o + _dc) & 0))
