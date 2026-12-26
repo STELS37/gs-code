@@ -42,20 +42,20 @@ fn aset(st:int, base_off:int, idx:int, v:int) -> int = bslice_put_u64_le_ret(st,
 //   768..1023     scalar slots 96..127 (parser/path state uses 100..112)
 //   1024..61439   output buffer (up to 60000 B)
 //   65536..589823 input JSON buffer (up to 524288 B)
-fn off_chk_off() -> int = 600000;      // 512 * 8
-fn off_chk_len() -> int = 604096;      // 512 * 8
-fn off_chk_mand() -> int = 608192;     // 512 * 8
-fn off_chk_indeg() -> int = 612288;    // 512 * 8
-fn off_chk_done() -> int = 616384;     // 512 * 8
-fn off_edge_from() -> int = 620480;    // 2048 * 8
-fn off_edge_off() -> int = 636864;     // 2048 * 8
-fn off_edge_len() -> int = 653248;     // 2048 * 8
-fn off_edge_to() -> int = 669632;      // 2048 * 8
-fn off_path_off() -> int = 686016;     // 2048 * 8
-fn off_path_len() -> int = 702400;     // 2048 * 8
-fn off_stk_type() -> int = 718784;     // 64 * 8 (1=obj, 2=arr)
-fn off_stk_ekey() -> int = 719296;     // 64 * 8 (1=expect key, 0=expect value)
-fn off_path_scr() -> int = 719808;     // 1024 B null-terminated path scratch
+fn off_chk_off() -> int = 2697152;      // 512 * 8
+fn off_chk_len() -> int = 2701248;      // 512 * 8
+fn off_chk_mand() -> int = 2705344;     // 512 * 8
+fn off_chk_indeg() -> int = 2709440;    // 512 * 8
+fn off_chk_done() -> int = 2713536;     // 512 * 8
+fn off_edge_from() -> int = 2717632;    // 2048 * 8
+fn off_edge_off() -> int = 2734016;     // 2048 * 8
+fn off_edge_len() -> int = 2750400;     // 2048 * 8
+fn off_edge_to() -> int = 2766784;      // 2048 * 8
+fn off_path_off() -> int = 2783168;     // 2048 * 8
+fn off_path_len() -> int = 2799552;     // 2048 * 8
+fn off_stk_type() -> int = 2815936;     // 64 * 8 (1=obj, 2=arr)
+fn off_stk_ekey() -> int = 2816448;     // 64 * 8 (1=expect key, 0=expect value)
+fn off_path_scr() -> int = 2816960;     // 1024 B null-terminated path scratch
 
 // Output buffer helpers (st + 1024, up to 60000 B)
 fn ob_put(st:int, b:int) -> int =
@@ -102,8 +102,8 @@ fn ob_flush(st:int) -> int =
 effect(read, mem)
 fn read_fd_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
-  acc >= 524288 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
-  let rem = 524288 - acc in
+  acc >= 2097152 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
+  let rem = 2097152 - acc in
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
@@ -113,7 +113,7 @@ fn read_file(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let s0 = sset(sset(st, 2, fd), 3, 0) in
-  let n = iterate(read_fd_step, 16, 0, s0) in
+  let n = iterate(read_fd_step, 64, 0, s0) in
   let cl = sys_close(fd + (n & 0)) in
   n + (cl & 0);
 
@@ -688,24 +688,24 @@ fn rc_cmd_parse_step(acc:int, i:int, st:int) -> int =
     ao >= 237000 ? (let u = sset(st, 122, 1) in acc + (u & 0)) :
     sget(st, 115) != 0 ? (
       let out_c = c == 110 ? 10 : c == 116 ? 9 : c == 114 ? 13 : c in
-      let uw = wr_b(st + 802000, ao, out_c) in
+      let uw = wr_b(st + 2899152, ao, out_c) in
       let us = sset(sset(st, 115, 0), 120, ao + 1) in
       acc + ((uw + us) & 0)
     ) :
     c == 92 ? (let us = sset(st, 115, 1) in acc + (us & 0)) :
     c == 34 ? (
-      let uw = wr_b(st + 802000, ao, 0) in
+      let uw = wr_b(st + 2899152, ao, 0) in
       let us = sset(sset(st, 114, 0), 120, ao + 1) in
       acc + ((uw + us) & 0)
     ) :
-    let uw = wr_b(st + 802000, ao, c) in
+    let uw = wr_b(st + 2899152, ao, c) in
     let us = sset(st, 120, ao + 1) in
     acc + ((uw + us) & 0)
   ) :
   c == 34 ? (
     let argc = sget(st, 121) in
     argc >= 30 ? (let u = sset(st, 122, 1) in acc + (u & 0)) :
-    let ua = bslice_put_u64_le_ret(st, 800000 + argc * 8, st + 802000 + ao) in
+    let ua = bslice_put_u64_le_ret(st, 2897152 + argc * 8, st + 2899152 + ao) in
     let us = sset(sset(sset(st, 114, 1), 115, 0), 121, argc + 1) in
     acc + ((ua + us) & 0)
   ) : acc;
@@ -726,7 +726,7 @@ fn rc_put_cstr_byte(base:int, off:int, b:int) -> int =
   let u = wr_b(base, off, b) in off + 1 + (u & 0);
 
 fn rc_setup_const_strs(st:int) -> int =
-  let b1 = st + 801000 in
+  let b1 = st + 2898152 in
   let o = rc_put_cstr_byte(b1, 0, 80) in let o = rc_put_cstr_byte(b1, o, 65) in
   let o = rc_put_cstr_byte(b1, o, 84) in let o = rc_put_cstr_byte(b1, o, 72) in
   let o = rc_put_cstr_byte(b1, o, 61) in let o = rc_put_cstr_byte(b1, o, 47) in
@@ -744,7 +744,7 @@ fn rc_setup_const_strs(st:int) -> int =
   let o = rc_put_cstr_byte(b1, o, 58) in let o = rc_put_cstr_byte(b1, o, 47) in
   let o = rc_put_cstr_byte(b1, o, 98) in let o = rc_put_cstr_byte(b1, o, 105) in
   let o = rc_put_cstr_byte(b1, o, 110) in let o = rc_put_cstr_byte(b1, o, 0) in
-  let b2 = st + 801100 in
+  let b2 = st + 2898252 in
   let o = rc_put_cstr_byte(b2, 0, 47) in let o = rc_put_cstr_byte(b2, o, 117) in
   let o = rc_put_cstr_byte(b2, o, 115) in let o = rc_put_cstr_byte(b2, o, 114) in
   let o = rc_put_cstr_byte(b2, o, 47) in let o = rc_put_cstr_byte(b2, o, 98) in
@@ -752,12 +752,12 @@ fn rc_setup_const_strs(st:int) -> int =
   let o = rc_put_cstr_byte(b2, o, 47) in let o = rc_put_cstr_byte(b2, o, 101) in
   let o = rc_put_cstr_byte(b2, o, 110) in let o = rc_put_cstr_byte(b2, o, 118) in
   let o = rc_put_cstr_byte(b2, o, 0) in
-  let b3 = st + 801120 in
+  let b3 = st + 2898272 in
   let o = rc_put_cstr_byte(b3, 0, 47) in let o = rc_put_cstr_byte(b3, o, 98) in
   let o = rc_put_cstr_byte(b3, o, 105) in let o = rc_put_cstr_byte(b3, o, 110) in
   let o = rc_put_cstr_byte(b3, o, 47) in let o = rc_put_cstr_byte(b3, o, 115) in
   let o = rc_put_cstr_byte(b3, o, 104) in let o = rc_put_cstr_byte(b3, o, 0) in
-  let b4 = st + 801136 in
+  let b4 = st + 2898288 in
   let o = rc_put_cstr_byte(b4, 0, 99) in let o = rc_put_cstr_byte(b4, o, 105) in
   let o = rc_put_cstr_byte(b4, o, 47) in let o = rc_put_cstr_byte(b4, o, 109) in
   let o = rc_put_cstr_byte(b4, o, 97) in let o = rc_put_cstr_byte(b4, o, 110) in
@@ -771,14 +771,14 @@ fn rc_setup_const_strs(st:int) -> int =
   let o = rc_put_cstr_byte(b4, o, 106) in let o = rc_put_cstr_byte(b4, o, 115) in
   let o = rc_put_cstr_byte(b4, o, 111) in let o = rc_put_cstr_byte(b4, o, 110) in
   let o = rc_put_cstr_byte(b4, o, 0) in
-  let u1 = bslice_put_u64_le_ret(st, 800512, st + 801000) in
-  let u2 = bslice_put_u64_le_ret(st, 800520, 0) in
-  let u3 = bslice_put_u64_le_ret(st, 801500, 0) in
+  let u1 = bslice_put_u64_le_ret(st, 2897664, st + 2898152) in
+  let u2 = bslice_put_u64_le_ret(st, 2897672, 0) in
+  let u3 = bslice_put_u64_le_ret(st, 2898652, 0) in
   st + ((o + u1 + u2 + u3) & 0);
 
 fn rc_cp_argv_step(acc:int, i:int, st:int) -> int =
-  let v = bslice_get_u64_le(st, 800000 + i * 8) in
-  let u = bslice_put_u64_le_ret(st, 800256 + (i + 1) * 8, v) in
+  let v = bslice_get_u64_le(st, 2897152 + i * 8) in
+  let u = bslice_put_u64_le_ret(st, 2897408 + (i + 1) * 8, v) in
   acc + (u & 0);
 
 effect(write, mem)
@@ -839,23 +839,23 @@ fn run_check_exec(st:int, target:int, n:int) -> int =
   let perr = sget(se, 122) in
   perr != 0 || argc <= 0 ?
     (let fl = rc_emit_status(se, target, 15, 2) in 15 + (fl & 0)) :
-  let un = bslice_put_u64_le_ret(se, 800000 + argc * 8, 0) in
+  let un = bslice_put_u64_le_ret(se, 2897152 + argc * 8, 0) in
   let sf = se + (un & 0) in
-  let cmd0 = bslice_get_u64_le(sf, 800000) in
+  let cmd0 = bslice_get_u64_le(sf, 2897152) in
   let use_sl = rc_has_slash(sf, cmd0) in
   let use_sh = rc_is_sh(cmd0) in
   let pid = sys_fork() + ((use_sl + use_sh) & 0) in
   pid < 0 ? (let fl = rc_emit_status(sf, target, 126, 0) in 126 + (fl & 0)) :
   pid == 0 ? (
-    let ex = use_sl == 1 ? sys_execve(cmd0, sf + 800000, sf + 800512) :
-             use_sh == 1 ? sys_execve(sf + 801120, sf + 800000, sf + 800512) :
-             (let ue = bslice_put_u64_le_ret(sf, 800256, sf + 801100) in
+    let ex = use_sl == 1 ? sys_execve(cmd0, sf + 2897152, sf + 2897664) :
+             use_sh == 1 ? sys_execve(sf + 2898272, sf + 2897152, sf + 2897664) :
+             (let ue = bslice_put_u64_le_ret(sf, 2897408, sf + 2898252) in
               let cp = iterate(rc_cp_argv_step, argc + 1, 0, sf + (ue & 0)) in
-              sys_execve(sf + 801100 + (cp & 0), sf + 800256, sf + 800512)) in
+              sys_execve(sf + 2898252 + (cp & 0), sf + 2897408, sf + 2897664)) in
     sys_exit(127 + (ex & 0))
   ) : (
-    let wp = sys_wait4(pid, sf + 801500, 0, 0) in
-    let ws = bslice_get_u64_le(sf + (wp & 0), 801500) in
+    let wp = sys_wait4(pid, sf + 2898652, 0, 0) in
+    let ws = bslice_get_u64_le(sf + (wp & 0), 2898652) in
     let rc = (ws & 127) != 0 ? (128 + (ws & 127)) : ((ws >> 8) & 255) in
     let fl = rc_emit_status(sf, target, rc, 0) in
     rc + (fl & 0)
@@ -864,7 +864,7 @@ fn run_check_exec(st:int, target:int, n:int) -> int =
 effect(openat, read, close, write, fork, execve, wait4, mem)
 fn run_check_cmd(st:int, target:int, cat_path:int) -> int =
   let st1 = rc_setup_const_strs(st) in
-  let path = cat_path == 0 ? st1 + 801136 : cat_path in
+  let path = cat_path == 0 ? st1 + 2898288 : cat_path in
   let n = read_file(st1, path) in
   n <= 0 ? (let fl = rc_emit_status(st1, target, 203, 3) in 203 + (fl & 0)) :
   run_check_exec(st1, target, n);
@@ -880,28 +880,28 @@ fn st_is_key_tool(buf:int, off:int, len:int) -> int =
   && ub(buf, off + 2) == 111 && ub(buf, off + 3) == 108 ? 1 : 0;
 
 fn st_has_py_step(acc:int, i:int, st:int) -> int =
-  bslice_get_u64_le(st, 802088) != 0 ? acc :
-  let base = st + 65536 + bslice_get_u64_le(st, 802072) in
-  let len = bslice_get_u64_le(st, 802080) in
+  bslice_get_u64_le(st, 2899240) != 0 ? acc :
+  let base = st + 65536 + bslice_get_u64_le(st, 2899224) in
+  let len = bslice_get_u64_le(st, 2899232) in
   let c0 = ub(base, i) in
   let hit_py = (i + 3 <= len && c0 == 46 && ub(base, i + 1) == 112 && ub(base, i + 2) == 121) ? 1 : 0 in
   let hit_python = (i + 6 <= len && c0 == 112 && ub(base, i + 1) == 121
     && ub(base, i + 2) == 116 && ub(base, i + 3) == 104
     && ub(base, i + 4) == 111 && ub(base, i + 5) == 110) ? 1 : 0 in
-  (hit_py == 1 || hit_python == 1) ? (let u = bslice_put_u64_le_ret(st, 802088, 1) in 1 + (u & 0)) : acc;
+  (hit_py == 1 || hit_python == 1) ? (let u = bslice_put_u64_le_ret(st, 2899240, 1) in 1 + (u & 0)) : acc;
 
 fn st_str_has_py(st:int, off:int, len:int) -> int =
   len < 3 ? 0 :
-  let u0 = bslice_put_u64_le_ret(st, 802072, off) in
-  let u1 = bslice_put_u64_le_ret(st + (u0 & 0), 802080, len) in
-  let u2 = bslice_put_u64_le_ret(st + (u1 & 0), 802088, 0) in
+  let u0 = bslice_put_u64_le_ret(st, 2899224, off) in
+  let u1 = bslice_put_u64_le_ret(st + (u0 & 0), 2899232, len) in
+  let u2 = bslice_put_u64_le_ret(st + (u1 & 0), 2899240, 0) in
   let n = len - 2 in
   let r = iterate(st_has_py_step, n, 0, st + (u2 & 0)) in
-  bslice_get_u64_le(st + (r & 0), 802088);
+  bslice_get_u64_le(st + (r & 0), 2899240);
 
 effect(write, mem)
 fn st_ob_put_slice_step(acc:int, i:int, st:int) -> int =
-  let c = ub(st + 65536, bslice_get_u64_le(st, 802056) + i) in
+  let c = ub(st + 65536, bslice_get_u64_le(st, 2899208) + i) in
   ob_put(st, c);
 
 effect(write, mem)
@@ -913,19 +913,19 @@ fn st_flush_if_needed(st:int) -> int =
 
 effect(write, fs_ro, proc, mem)
 fn st_on_obj_end(st:int) -> int =
-  let tot = bslice_get_u64_le(st, 802008) + 1 in
-  let man = bslice_get_u64_le(st, 802016) + bslice_get_u64_le(st, 802040) in
-  let upy = bslice_get_u64_le(st, 802048) in
-  let zp = bslice_get_u64_le(st, 802024) + (upy == 0 ? 1 : 0) in
-  let up = bslice_get_u64_le(st, 802032) + upy in
-  let u0 = bslice_put_u64_le_ret(st, 802008, tot) in
-  let u1 = bslice_put_u64_le_ret(st + (u0 & 0), 802016, man) in
-  let u2 = bslice_put_u64_le_ret(st + (u1 & 0), 802024, zp) in
-  let u3 = bslice_put_u64_le_ret(st + (u2 & 0), 802032, up) in
+  let tot = bslice_get_u64_le(st, 2899160) + 1 in
+  let man = bslice_get_u64_le(st, 2899168) + bslice_get_u64_le(st, 2899192) in
+  let upy = bslice_get_u64_le(st, 2899200) in
+  let zp = bslice_get_u64_le(st, 2899176) + (upy == 0 ? 1 : 0) in
+  let up = bslice_get_u64_le(st, 2899184) + upy in
+  let u0 = bslice_put_u64_le_ret(st, 2899160, tot) in
+  let u1 = bslice_put_u64_le_ret(st + (u0 & 0), 2899168, man) in
+  let u2 = bslice_put_u64_le_ret(st + (u1 & 0), 2899176, zp) in
+  let u3 = bslice_put_u64_le_ret(st + (u2 & 0), 2899184, up) in
   let s1 = st + (u3 & 0) in
-  (((bslice_get_u64_le(s1, 802000) == 1 && upy == 0) || (bslice_get_u64_le(s1, 802000) == 2 && upy == 1)) && bslice_get_u64_le(s1, 802064) > 0) ? (
+  (((bslice_get_u64_le(s1, 2899152) == 1 && upy == 0) || (bslice_get_u64_le(s1, 2899152) == 2 && upy == 1)) && bslice_get_u64_le(s1, 2899216) > 0) ? (
     let s2 = st_flush_if_needed(s1) in
-    let s3 = iterate(st_ob_put_slice_step, bslice_get_u64_le(s2, 802064), 0, s2) in
+    let s3 = iterate(st_ob_put_slice_step, bslice_get_u64_le(s2, 2899216), 0, s2) in
     ob_put(s3, 10)
   ) : s1;
 
@@ -948,16 +948,16 @@ fn st_on_str_close(st:int, i:int) -> int =
       sset(st, 120, k)
     ) :
     sget(st, 120) == 1 ? (
-      let u0 = bslice_put_u64_le_ret(st, 802056, s_off) in
-      let u1 = bslice_put_u64_le_ret(st + (u0 & 0), 802064, len) in
+      let u0 = bslice_put_u64_le_ret(st, 2899208, s_off) in
+      let u1 = bslice_put_u64_le_ret(st + (u0 & 0), 2899216, len) in
       st + (u1 & 0)
     ) :
     sget(st, 120) == 3 ? (
-      st_str_has_py(st, s_off, len) == 1 ? (let u = bslice_put_u64_le_ret(st, 802048, 1) in st + (u & 0)) : st
+      st_str_has_py(st, s_off, len) == 1 ? (let u = bslice_put_u64_le_ret(st, 2899200, 1) in st + (u & 0)) : st
     ) : st
   ) :
   ic == 1 && sget(st, 127) == 4 && d == 4 ? (
-    st_str_has_py(st, s_off, len) == 1 ? (let u = bslice_put_u64_le_ret(st, 802048, 1) in st + (u & 0)) : st
+    st_str_has_py(st, s_off, len) == 1 ? (let u = bslice_put_u64_le_ret(st, 2899200, 1) in st + (u & 0)) : st
   ) : st;
 
 effect(write, fs_ro, proc, mem)
@@ -975,16 +975,16 @@ fn st_scan_step(acc:int, i:int, st:int) -> int =
   ) :
   c == 34 ? (let u = sset(sset(st, 114, 1), 116, i + 1) in acc + (u & 0)) :
   c == 116 && sget(st, 117) == 3 && sget(st, 118) == 1 && sget(st, 121) == 1 && sget(st, 120) == 4 ? (
-    let u = bslice_put_u64_le_ret(st, 802040, 1) in acc + (u & 0)
+    let u = bslice_put_u64_le_ret(st, 2899192, 1) in acc + (u & 0)
   ) :
   c == 123 ? (
     let nd = sget(st, 117) + 1 in
     let u0 = sset(st, 117, nd) in
     let u1 = (nd == 3 && sget(u0, 118) == 1) ? (
-      let w0 = bslice_put_u64_le_ret(u0, 802040, 0) in
-      let w1 = bslice_put_u64_le_ret(u0 + (w0 & 0), 802048, 0) in
-      let w2 = bslice_put_u64_le_ret(u0 + (w1 & 0), 802056, 0) in
-      let w3 = bslice_put_u64_le_ret(u0 + (w2 & 0), 802064, 0) in
+      let w0 = bslice_put_u64_le_ret(u0, 2899192, 0) in
+      let w1 = bslice_put_u64_le_ret(u0 + (w0 & 0), 2899200, 0) in
+      let w2 = bslice_put_u64_le_ret(u0 + (w1 & 0), 2899208, 0) in
+      let w3 = bslice_put_u64_le_ret(u0 + (w2 & 0), 2899216, 0) in
       sset(sset(sset(u0 + (w3 & 0), 120, 0), 121, 0), 127, 0)
     ) : u0 in
     acc + (u1 & 0)
@@ -1025,14 +1025,14 @@ fn st_scan_step(acc:int, i:int, st:int) -> int =
 effect(openat, read, close, write, mem)
 fn run_stats_cmd(st:int, cat_path:int, mode:int) -> int =
   let st1 = rc_setup_const_strs(st) in
-  let path = cat_path == 0 ? st1 + 801136 : cat_path in
+  let path = cat_path == 0 ? st1 + 2898288 : cat_path in
   let n = read_file(st1, path) in
   n <= 0 ? (let fl = rc_emit_status(st1, path, 203, 3) in 203 + (fl & 0)) :
-  let u0 = bslice_put_u64_le_ret(st1, 802000, mode) in
-  let u1 = bslice_put_u64_le_ret(st1 + (u0 & 0), 802008, 0) in
-  let u2 = bslice_put_u64_le_ret(st1 + (u1 & 0), 802016, 0) in
-  let u3 = bslice_put_u64_le_ret(st1 + (u2 & 0), 802024, 0) in
-  let u4 = bslice_put_u64_le_ret(st1 + (u3 & 0), 802032, 0) in
+  let u0 = bslice_put_u64_le_ret(st1, 2899152, mode) in
+  let u1 = bslice_put_u64_le_ret(st1 + (u0 & 0), 2899160, 0) in
+  let u2 = bslice_put_u64_le_ret(st1 + (u1 & 0), 2899168, 0) in
+  let u3 = bslice_put_u64_le_ret(st1 + (u2 & 0), 2899176, 0) in
+  let u4 = bslice_put_u64_le_ret(st1 + (u3 & 0), 2899184, 0) in
   let sa = sset(sset(sset(sset(sset(st1 + (u4 & 0), 0, 0), 113, n), 114, 0), 115, 0), 116, 0) in
   let sb = sset(sset(sset(sset(sset(sa, 117, 0), 118, 0), 119, 0), 120, 0), 121, 0) in
   let s0 = sset(sb, 127, 0) in
@@ -1048,17 +1048,17 @@ fn run_stats_cmd(st:int, cat_path:int, mode:int) -> int =
     let o = ob_put4(o, 65, 84, 83, 32) in
     let o = ob_put4(o, 116, 111, 116, 97) in
     let o = ob_put2(o, 108, 61) in
-    let o = ob_put_int(o, bslice_get_u64_le(sd, 802008)) in
+    let o = ob_put_int(o, bslice_get_u64_le(sd, 2899160)) in
     let o = ob_put4(o, 32, 109, 97, 110) in
     let o = ob_put4(o, 100, 97, 116, 111) in
     let o = ob_put2(o, 114, 121) in
-    let o = ob_put_int(ob_put(o, 61), bslice_get_u64_le(sd, 802016)) in
+    let o = ob_put_int(ob_put(o, 61), bslice_get_u64_le(sd, 2899168)) in
     let o = ob_put4(o, 32, 122, 101, 114) in
     let o = ob_put4(o, 111, 95, 112, 121) in
-    let o = ob_put_int(ob_put(o, 61), bslice_get_u64_le(sd, 802024)) in
+    let o = ob_put_int(ob_put(o, 61), bslice_get_u64_le(sd, 2899176)) in
     let o = ob_put4(o, 32, 117, 115, 101) in
     let o = ob_put4(o, 115, 95, 112, 121) in
-    let o = ob_put_int(ob_put(o, 61), bslice_get_u64_le(sd, 802032)) in
+    let o = ob_put_int(ob_put(o, 61), bslice_get_u64_le(sd, 2899184)) in
     let o = ob_put(o, 10) in
     let fl = ob_flush(o) in
     (fl & 0)
@@ -1191,8 +1191,8 @@ fn tsv_load_chg_step(acc:int, i:int, st:int) -> int =
   let raw_p = cli_argv_ptr(3 + i) in
   let p = (ub(raw_p, 0) == 46 && ub(raw_p, 1) == 47) ? (raw_p + 2) : raw_p in
   let len = tsv_cstr_len(p) in
-  let s1 = aset(st, 725000, i, p) in
-  let s2 = aset(s1, 725512, i, len) in
+  let s1 = aset(st, 2822152, i, p) in
+  let s2 = aset(s1, 2822664, i, len) in
   let g = (tsv_is_global_checks(p, len) == 1 || tsv_is_global_seed(p, len) == 1) ? 1 : 0 in
   let s3 = g == 1 ? sset(s2, 116, 1) : s2 in
   acc + (s3 & 0);
@@ -1212,8 +1212,8 @@ fn tsv_tok_matches_one(st:int, off:int, len:int, cp:int, clen:int) -> int =
 
 fn tsv_tok_match_step(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
-  let cp = aget(st, 725000, k) in
-  let clen = aget(st, 725512, k) in
+  let cp = aget(st, 2822152, k) in
+  let clen = aget(st, 2822664, k) in
   tsv_tok_matches_one(st, sget(st, 126), sget(st, 127), cp, clen);
 
 fn tsv_tok_matches_any(st:int, off:int, len:int) -> int =
@@ -1480,7 +1480,7 @@ effect(openat, read, close, write, mmap, fork, execve, wait4, exit_group, mem)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
-  let st = sys_mmap_rw(1048576) in
+  let st = sys_mmap_rw(4194304) in
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
   is_help(a1) == 1 ? sys_exit(run_help(st)) :

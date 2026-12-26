@@ -233,6 +233,12 @@ for _cat in "$ROOT/ci/checks.tsv"; do
     exit 1
   fi
 done
+# CI_CATALOG_JSON_GUARD: fast pure-GS zero-libc validation of ci/mandatory-checks.json (~0.6s)
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/mandatory-checks\.json|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
+  CC_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
+  (cd "$ROOT" && env -i PATH="" "$CC_BIN" check ci/mandatory-checks.json >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG check mandatory-checks.json)" >&2; exit 1; }
+fi
+
 # PASSPORT_INTEGRITY_GUARD: pure-GS zero-libc verifier for single-file & any *-parts/ modular entries
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(apps/pure-gs/gs\.projects\.jsonl|bootstrap/gs-seed\.x86_64\.elf|tools/gs-canon/gs_passport_integrity\.gs|selfhost-pure-gs/src-clusters/shared_sha256_pure\.gs|\.githooks/pre-commit)$|(^|/)[^/]+-parts/.*\.gs$' && [ -x "$SEED" ]; then
   PI_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_passport_integrity.gs" "--cli --regions 0 --scalars 0" "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs")" || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY compile)" >&2; exit 1; }

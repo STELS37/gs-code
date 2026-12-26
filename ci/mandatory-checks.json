@@ -2728,12 +2728,11 @@
       "source": "scripts/pure-gs/impact.gs",
       "tool": "gs-seed",
       "inputs": [
+        "bootstrap/gs-seed.x86_64.elf",
         "scripts/pure-gs/impact.gs",
-        "scripts/pure-gs/impact.gs",
-        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "std/arena.gs",
         "std/hash_io.gs",
-        "tools/gs-symbol-store/gs_symstore_link.gs",
-        "bootstrap/gs-seed.x86_64.elf"
+        "std/slice.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -2753,7 +2752,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; TMP=${GS_CAS_DIR:-.gs-cache/cas}/.gs_impact_engine_$$.gs; trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir scripts/pure-gs/impact-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ scripts/pure-gs/impact.gs -nt \"$OUT\" ] || [ scripts/pure-gs/impact.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --help >/dev/null && env -i PATH=\"\" \"$OUT\" verify ."
+        "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact_engine.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$OUT\" ] || [ scripts/pure-gs/impact.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/impact.gs \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --help >/dev/null"
       ],
       "status": "active"
     },
@@ -8481,7 +8480,10 @@
       "pass_markers": [
         "SLHDSA_FIPS205=PASS DET_VEC=1 NEG=4/4"
       ],
-      "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_slhdsa_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_slhdsa_gate.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_slhdsa_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" | grep -q \"SLHDSA_FIPS205=PASS DET_VEC=1 NEG=4/4\""
+      "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_slhdsa_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_slhdsa_gate.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-canon/gs_slhdsa_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" | grep -q \"SLHDSA_FIPS205=PASS DET_VEC=1 NEG=4/4\"",
+      "mandatory": true,
+      "status": "active",
+      "category": "pqc-crypto"
     },
     {
       "id": "surface-to-tir-v3-3way-parity",

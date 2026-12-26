@@ -7,6 +7,9 @@
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 
+import "std/slice.gs"
+import "std/arena.gs"
+import "std/hash_io.gs"
 effect(mmap)
 fn wr_u32_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
