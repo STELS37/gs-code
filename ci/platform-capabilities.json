@@ -244,6 +244,28 @@
         "android-arm64": "planned",
         "ios-arm64": "planned"
       }
+    },
+    "frame_abi_signed_i64": {
+      "description": "Opt-in full 64-bit two's complement signed i64 scalar Frame-ABI contract (proto-verified across 2 independent contexts: games and servers_and_db, preserving default unsigned u32 fail-closed rc=3 ABI).",
+      "backing_refs": [
+        "docs/FRAME_ABI_SCALAR_DOMAIN_CONTRACT.md",
+        "scripts/test-frame-abi-signed-i64-proto.py",
+        "src/selfhost/record-instruction-atlas.gs"
+      ],
+      "effect_tokens": [
+        "pure",
+        "stdin",
+        "stdout"
+      ],
+      "support": {
+        "x86_64-linux-elf64": "partial",
+        "aarch64-linux-elf64": "planned",
+        "wasm32-mvp": "planned",
+        "windows-x86_64": "planned",
+        "macos-arm64": "planned",
+        "android-arm64": "planned",
+        "ios-arm64": "planned"
+      }
     }
   },
   "game_exam": {
