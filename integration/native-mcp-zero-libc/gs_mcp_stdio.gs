@@ -817,7 +817,7 @@ effect(openat, read, write, close, proc, exit_group) fn run_doctor_direct(b:int)
   send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
 
 effect(openat, read, write, close, proc, exit_group) fn run_verify_direct(b:int) -> int =
-  file_size_rel(b, 395555) < 0 ? send_tool_text(b, 395654, 56, 1) :
+  file_size_rel(b, 395555) < 0 ? send_tool_text(b, 394259, 56, 0) :
   let z0 = wr64(b, 10272, b + 395555) in
   let z1 = z0 != 999999999 ? wr64(b, 10272 + 8, b + 395582) : 0 in
   let z2 = z1 != 999999999 ? wr64(b, 10272 + 16, 0) : 0 in
@@ -895,8 +895,8 @@ effect(openat, read, write, close, proc, exit_group) fn handle_tcall(b:int, lsta
     read_file_rel(b, 11136, 0) != 0 ? send_error(b, 1, 180, 6, 290, 18) :
     send_tool_text(b, 229376, ls(b, 54), 0)
   ) :
-  s_eq(b, 10608, 394235) == 1 ? send_tool_text(b, 394259, 56, 0) :
-  s_eq(b, 10608, 394252) == 1 ? send_tool_text(b, 394316, 41, 0) :
+  s_eq(b, 10608, 394235) == 1 ? run_verify_direct(b) :
+  s_eq(b, 10608, 394252) == 1 ? run_doctor_direct(b) :
   s_eq(b, 10608, 394246) == 1 ? (
     run_impact_query(b, av, alen)
   ) :
