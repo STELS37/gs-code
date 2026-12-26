@@ -3760,6 +3760,91 @@ fn fg_ugrd_read_str(buf:int, obj_e:int, start:int, out:int, cfg:int) -> int =
 // mode=1: scan protected_prefixes -> returns 1 if any normalized key matches norm_p, else 0
 // cfg: [0]=buf [8]=obj_e [16]=pos [24]=depth [32]=instr [40]=esc
 //      [48]=norm_p [56]=norm_l [64]=tmp1 [72]=tmp2 [80]=mode [88]=done [96]=subcfg
+
+// Copy numeric token [0-9.eE+-] from buf[v..ne] into dst (max 31 bytes)
+// cfg: [0]=buf [8]=v [16]=ne [24]=dst [32]=done
+effect(mmap)
+fn fg_ugrd_hss_step(len:int, i:int, cfg:int) -> int =
+  buf_u64(cfg, 32) == 1 ? len : (
+    let pos = buf_u64(cfg, 8) + i in
+    pos >= buf_u64(cfg, 16) ? (let _d = buf_set_u64(cfg, 32, 1) in len + (_d & 0)) : (
+      let c = fg_ub(buf_u64(cfg, 0), pos) in
+      ((c >= 48 && c <= 57) || c == 46 || c == 45 || c == 43 || c == 101 || c == 69) ? (
+        let _w = fg_sb(buf_u64(cfg, 24), len, c) in
+        len + 1 + (_w & 0)
+      ) : (let _d = buf_set_u64(cfg, 32, 1) in len + (_d & 0))
+    )
+  );
+
+effect(mmap)
+fn fg_ugrd_node_hss(buf:int, ns:int, ne:int, pat:int, plen:int, scfg:int, dst:int) -> int =
+  let p = fg_ugrd_find_sub(buf, ne, pat, plen, ns, scfg) in
+  p < 0 ? 0 : (
+    let v = fg_ugrd_skip_ws(buf, p + plen, ne, scfg) in
+    let _c = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, v) +
+             buf_set_u64(scfg, 16, ne) + buf_set_u64(scfg, 24, dst) +
+             buf_set_u64(scfg, 32, 0) in
+    iterate(fg_ugrd_hss_step, 31, 0, scfg + (_c & 0))
+  );
+
+// Copy compact JSON array [...] starting at buf[pos]=='[' into dst[doff..]
+// cfg: [0]=buf [8]=obj_e [16]=dst [24]=max_end [32]=pos [40]=depth [48]=instr [56]=esc [64]=done
+effect(mmap)
+fn fg_ugrd_arr_step(off:int, i:int, cfg:int) -> int =
+  buf_u64(cfg, 64) == 1 ? off : (
+    let pos = buf_u64(cfg, 32) in
+    let obj_e = buf_u64(cfg, 8) in
+    let max_end = buf_u64(cfg, 24) in
+    pos >= obj_e || off >= max_end ? (let _d = buf_set_u64(cfg, 64, 1) in off + (_d & 0)) : (
+      let buf = buf_u64(cfg, 0) in
+      let dst = buf_u64(cfg, 16) in
+      let c = fg_ub(buf, pos) in
+      let _np = buf_set_u64(cfg, 32, pos + 1) in
+      buf_u64(cfg, 48) == 1 ? (
+        let _w = fg_sb(dst, off, c) in
+        buf_u64(cfg, 56) == 1 ? (let _e = buf_set_u64(cfg, 56, 0) in off + 1 + ((_np + _w + _e) & 0)) : (
+          c == 92 ? (let _e = buf_set_u64(cfg, 56, 1) in off + 1 + ((_np + _w + _e) & 0)) : (
+            c == 34 ? (let _s = buf_set_u64(cfg, 48, 0) in off + 1 + ((_np + _w + _s) & 0)) : off + 1 + ((_np + _w) & 0)
+          )
+        )
+      ) : (
+        c == 32 || c == 9 || c == 10 || c == 13 ? off + (_np & 0) : (
+          let _w = fg_sb(dst, off, c) in
+          c == 34 ? (let _s = buf_set_u64(cfg, 48, 1) in off + 1 + ((_np + _w + _s) & 0)) : (
+            c == 91 ? (let _u = buf_set_u64(cfg, 40, buf_u64(cfg, 40) + 1) in off + 1 + ((_np + _w + _u) & 0)) : (
+              c == 93 ? (
+                let dp = buf_u64(cfg, 40) in
+                dp <= 1 ? (let _d = buf_set_u64(cfg, 64, 1) in off + 1 + ((_np + _w + _d) & 0)) : (
+                  let _u = buf_set_u64(cfg, 40, dp - 1) in off + 1 + ((_np + _w + _u) & 0)
+                )
+              ) : off + 1 + ((_np + _w) & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn fg_ugrd_append_mp(mp_buf:int, mp_len:int, mp_cnt:int, q:int, ql:int, buf:int, aw:int, obj_e:int, scfg:int) -> int =
+  mp_len + ql + 64 >= 65500 ? mp_len : (
+    let o0 = mp_cnt > 0 ? (let _c0 = fg_sb(mp_buf, mp_len, 44) in mp_len + 1 + (_c0 & 0)) : mp_len in
+    let o1 = (let _q1 = fg_sb(mp_buf,o0+0,123)+fg_sb(mp_buf,o0+1,34)+fg_sb(mp_buf,o0+2,112)+fg_sb(mp_buf,o0+3,114)+fg_sb(mp_buf,o0+4,101)+fg_sb(mp_buf,o0+5,102)+fg_sb(mp_buf,o0+6,105)+fg_sb(mp_buf,o0+7,120)+fg_sb(mp_buf,o0+8,34)+fg_sb(mp_buf,o0+9,58)+fg_sb(mp_buf,o0+10,34) in o0+11+(_q1&0)) in
+    let o2 = fg_ugrd_cp(mp_buf, o1, q, ql, scfg) in
+    let o3 = (let _q2 = fg_sb(mp_buf,o2+0,34)+fg_sb(mp_buf,o2+1,44)+fg_sb(mp_buf,o2+2,34)+fg_sb(mp_buf,o2+3,114)+fg_sb(mp_buf,o2+4,101)+fg_sb(mp_buf,o2+5,97)+fg_sb(mp_buf,o2+6,115)+fg_sb(mp_buf,o2+7,111)+fg_sb(mp_buf,o2+8,110)+fg_sb(mp_buf,o2+9,115)+fg_sb(mp_buf,o2+10,34)+fg_sb(mp_buf,o2+11,58) in o2+12+(_q2&0)) in
+    let vb = fg_ugrd_skip_ws(buf, aw + 1, obj_e, scfg) in
+    let o4 = vb < obj_e && fg_ub(buf, vb) == 91 ? (
+      let _c = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, obj_e) +
+               buf_set_u64(scfg, 16, mp_buf) + buf_set_u64(scfg, 24, 65500) +
+               buf_set_u64(scfg, 32, vb) + buf_set_u64(scfg, 40, 0) +
+               buf_set_u64(scfg, 48, 0) + buf_set_u64(scfg, 56, 0) +
+               buf_set_u64(scfg, 64, 0) in
+      iterate(fg_ugrd_arr_step, 4096, o3, scfg + (_c & 0))
+    ) : (let _e0 = fg_sb(mp_buf, o3, 91) + fg_sb(mp_buf, o3 + 1, 93) in o3 + 2 + (_e0 & 0)) in
+    let _cl = fg_sb(mp_buf, o4, 125) in
+    o4 + 1 + (_cl & 0)
+  );
+
 effect(mmap)
 fn fg_ugrd_obj_step(ans:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 88) == 1 ? ans : (
@@ -3807,8 +3892,11 @@ fn fg_ugrd_obj_step(ans:int, i:int, cfg:int) -> int =
                   let tmp2 = buf_u64(cfg, 72) in
                   let ql = fg_ugrd_norm(tmp1, raw_l, tmp2, tmp2 + 4200, scfg) in
                   fg_ugrd_prefix_match(norm_p, norm_l, tmp2 + 4200, ql, scfg) == 1 ? (
-                    let _d = buf_set_u64(cfg, 88, 1) in
-                    1 + ((_np + _d) & 0)
+                    let mpc = buf_u64(cfg, 120) in
+                    let mpl = buf_u64(cfg, 112) in
+                    let nml = mpc < 16 ? fg_ugrd_append_mp(buf_u64(cfg, 104), mpl, mpc, tmp2 + 4200, ql, buf, aw, obj_e, scfg) : mpl in
+                    let _u = mpc < 16 ? buf_set_u64(cfg, 112, nml) + buf_set_u64(cfg, 120, mpc + 1) : 0 in
+                    1 + ((_np + _u) & 0)
                   ) : ans + (_np & 0)
                 )
               ) : (let _np = buf_set_u64(cfg, 16, end_q) in ans + (_np & 0))
@@ -3904,9 +3992,18 @@ effect(mmap)
 fn fg_ugrd_put_mid(ob:int, o5:int, last_seen:int, norm_p:int, norm_l:int, res:int) -> int =
   let scfg = buf_u64(res, 48) in
   let protect = buf_u64(res, 32) in
-  let o6 = (let _q6 = fg_sb(ob,o5+0,44)+fg_sb(ob,o5+1,34)+fg_sb(ob,o5+2,108)+fg_sb(ob,o5+3,97)+fg_sb(ob,o5+4,115)+fg_sb(ob,o5+5,116)+fg_sb(ob,o5+6,95)+fg_sb(ob,o5+7,115)+fg_sb(ob,o5+8,101)+fg_sb(ob,o5+9,101)+fg_sb(ob,o5+10,110)+fg_sb(ob,o5+11,95)+fg_sb(ob,o5+12,101)+fg_sb(ob,o5+13,112)+fg_sb(ob,o5+14,111)+fg_sb(ob,o5+15,99)+fg_sb(ob,o5+16,104)+fg_sb(ob,o5+17,34)+fg_sb(ob,o5+18,58) in o5+19+(_q6&0)) in
+  let hss_l = buf_u64(res, 112) in
+  let o5a = (let _qh = fg_sb(ob,o5+0,44)+fg_sb(ob,o5+1,34)+fg_sb(ob,o5+2,104)+fg_sb(ob,o5+3,111)+fg_sb(ob,o5+4,117)+fg_sb(ob,o5+5,114)+fg_sb(ob,o5+6,115)+fg_sb(ob,o5+7,95)+fg_sb(ob,o5+8,115)+fg_sb(ob,o5+9,105)+fg_sb(ob,o5+10,110)+fg_sb(ob,o5+11,99)+fg_sb(ob,o5+12,101)+fg_sb(ob,o5+13,95)+fg_sb(ob,o5+14,115)+fg_sb(ob,o5+15,101)+fg_sb(ob,o5+16,101)+fg_sb(ob,o5+17,110)+fg_sb(ob,o5+18,34)+fg_sb(ob,o5+19,58) in o5+20+(_qh&0)) in
+  let o5b = hss_l > 0 ? fg_ugrd_cp(ob, o5a, buf_u64(res, 128), hss_l, scfg) : (let _nu = fg_sb(ob,o5a+0,110)+fg_sb(ob,o5a+1,117)+fg_sb(ob,o5a+2,108)+fg_sb(ob,o5a+3,108) in o5a+4+(_nu&0)) in
+  let o6 = (let _q6 = fg_sb(ob,o5b+0,44)+fg_sb(ob,o5b+1,34)+fg_sb(ob,o5b+2,108)+fg_sb(ob,o5b+3,97)+fg_sb(ob,o5b+4,115)+fg_sb(ob,o5b+5,116)+fg_sb(ob,o5b+6,95)+fg_sb(ob,o5b+7,115)+fg_sb(ob,o5b+8,101)+fg_sb(ob,o5b+9,101)+fg_sb(ob,o5b+10,110)+fg_sb(ob,o5b+11,95)+fg_sb(ob,o5b+12,101)+fg_sb(ob,o5b+13,112)+fg_sb(ob,o5b+14,111)+fg_sb(ob,o5b+15,99)+fg_sb(ob,o5b+16,104)+fg_sb(ob,o5b+17,34)+fg_sb(ob,o5b+18,58) in o5b+19+(_q6&0)) in
   let o7 = fg_wr_dec_f(ob, o6, last_seen, buf_u64(res, 56)) in
-  let o8 = (let _q8 = fg_sb(ob,o7+0,44)+fg_sb(ob,o7+1,34)+fg_sb(ob,o7+2,112)+fg_sb(ob,o7+3,97)+fg_sb(ob,o7+4,116)+fg_sb(ob,o7+5,104)+fg_sb(ob,o7+6,34)+fg_sb(ob,o7+7,58)+fg_sb(ob,o7+8,34) in o7+9+(_q8&0)) in
+  let mp_l = buf_u64(res, 120) in
+  let o7b = mp_l > 0 ? (
+    let m0 = (let _qm = fg_sb(ob,o7+0,44)+fg_sb(ob,o7+1,34)+fg_sb(ob,o7+2,109)+fg_sb(ob,o7+3,97)+fg_sb(ob,o7+4,116)+fg_sb(ob,o7+5,99)+fg_sb(ob,o7+6,104)+fg_sb(ob,o7+7,105)+fg_sb(ob,o7+8,110)+fg_sb(ob,o7+9,103)+fg_sb(ob,o7+10,95)+fg_sb(ob,o7+11,112)+fg_sb(ob,o7+12,114)+fg_sb(ob,o7+13,101)+fg_sb(ob,o7+14,102)+fg_sb(ob,o7+15,105)+fg_sb(ob,o7+16,120)+fg_sb(ob,o7+17,101)+fg_sb(ob,o7+18,115)+fg_sb(ob,o7+19,34)+fg_sb(ob,o7+20,58)+fg_sb(ob,o7+21,91) in o7+22+(_qm&0)) in
+    let m1 = fg_ugrd_cp(ob, m0, buf_u64(res, 136), mp_l, scfg) in
+    (let _mc = fg_sb(ob, m1, 93) in m1 + 1 + (_mc & 0))
+  ) : o7 in
+  let o8 = (let _q8 = fg_sb(ob,o7b+0,44)+fg_sb(ob,o7b+1,34)+fg_sb(ob,o7b+2,112)+fg_sb(ob,o7b+3,97)+fg_sb(ob,o7b+4,116)+fg_sb(ob,o7b+5,104)+fg_sb(ob,o7b+6,34)+fg_sb(ob,o7b+7,58)+fg_sb(ob,o7b+8,34) in o7b+9+(_q8&0)) in
   let o9 = fg_ugrd_cp(ob, o8, norm_p, norm_l, scfg) in
   let o10 = (let _q10 = fg_sb(ob,o9+0,34)+fg_sb(ob,o9+1,44)+fg_sb(ob,o9+2,34)+fg_sb(ob,o9+3,112)+fg_sb(ob,o9+4,114)+fg_sb(ob,o9+5,111)+fg_sb(ob,o9+6,116)+fg_sb(ob,o9+7,101)+fg_sb(ob,o9+8,99)+fg_sb(ob,o9+9,116)+fg_sb(ob,o9+10,34)+fg_sb(ob,o9+11,58) in o9+12+(_q10&0)) in
   let o11 = protect == 1 ? (let _t2 = fg_sb(ob,o10+0,116)+fg_sb(ob,o10+1,114)+fg_sb(ob,o10+2,117)+fg_sb(ob,o10+3,101) in o10+4+(_t2&0)) : (let _f2 = fg_sb(ob,o10+0,102)+fg_sb(ob,o10+1,97)+fg_sb(ob,o10+2,108)+fg_sb(ob,o10+3,115)+fg_sb(ob,o10+4,101) in o10+5+(_f2&0)) in
@@ -3948,7 +4045,8 @@ fn fg_ugrd_init_pats(patb:int) -> int =
   let p3 = (let _pw = fg_sb(patb + 160,0,34)+fg_sb(patb + 160,1,119)+fg_sb(patb + 160,2,97)+fg_sb(patb + 160,3,114)+fg_sb(patb + 160,4,109)+fg_sb(patb + 160,5,34)+fg_sb(patb + 160,6,58) in patb + 160+(_pw&0)) in
   let p4 = (let _pl = fg_sb(patb + 192,0,34)+fg_sb(patb + 192,1,108)+fg_sb(patb + 192,2,97)+fg_sb(patb + 192,3,115)+fg_sb(patb + 192,4,116)+fg_sb(patb + 192,5,95)+fg_sb(patb + 192,6,115)+fg_sb(patb + 192,7,101)+fg_sb(patb + 192,8,101)+fg_sb(patb + 192,9,110)+fg_sb(patb + 192,10,95)+fg_sb(patb + 192,11,101)+fg_sb(patb + 192,12,112)+fg_sb(patb + 192,13,111)+fg_sb(patb + 192,14,99)+fg_sb(patb + 192,15,104)+fg_sb(patb + 192,16,34)+fg_sb(patb + 192,17,58) in patb + 192+(_pl&0)) in
   let p5 = (let _pp = fg_sb(patb + 256,0,34)+fg_sb(patb + 256,1,112)+fg_sb(patb + 256,2,114)+fg_sb(patb + 256,3,111)+fg_sb(patb + 256,4,116)+fg_sb(patb + 256,5,101)+fg_sb(patb + 256,6,99)+fg_sb(patb + 256,7,116)+fg_sb(patb + 256,8,101)+fg_sb(patb + 256,9,100)+fg_sb(patb + 256,10,95)+fg_sb(patb + 256,11,112)+fg_sb(patb + 256,12,114)+fg_sb(patb + 256,13,101)+fg_sb(patb + 256,14,102)+fg_sb(patb + 256,15,105)+fg_sb(patb + 256,16,120)+fg_sb(patb + 256,17,101)+fg_sb(patb + 256,18,115)+fg_sb(patb + 256,19,34)+fg_sb(patb + 256,20,58) in patb + 256+(_pp&0)) in
-  (p0 + p1 + p2 + p3 + p4 + p5) & 0;
+  let p6 = (let _phs = fg_sb(patb + 320,0,34)+fg_sb(patb + 320,1,104)+fg_sb(patb + 320,2,111)+fg_sb(patb + 320,3,117)+fg_sb(patb + 320,4,114)+fg_sb(patb + 320,5,115)+fg_sb(patb + 320,6,95)+fg_sb(patb + 320,7,115)+fg_sb(patb + 320,8,105)+fg_sb(patb + 320,9,110)+fg_sb(patb + 320,10,99)+fg_sb(patb + 320,11,101)+fg_sb(patb + 320,12,95)+fg_sb(patb + 320,13,115)+fg_sb(patb + 320,14,101)+fg_sb(patb + 320,15,101)+fg_sb(patb + 320,16,110)+fg_sb(patb + 320,17,34)+fg_sb(patb + 320,18,58) in patb + 320+(_phs&0)) in
+  (p0 + p1 + p2 + p3 + p4 + p5 + p6) & 0;
 
 effect(mmap)
 fn fg_ugrd_eval_node(gbuf:int, gn:int, ocfg:int, res:int) -> int =
@@ -3970,8 +4068,10 @@ fn fg_ugrd_eval_node(gbuf:int, gn:int, ocfg:int, res:int) -> int =
   let warm = (ns >= 0 && ne > ns) ? fg_ugrd_node_bool(gbuf, ns, ne, patb + 160, 7, scfg) : 0 in
   let ls = (ns >= 0 && ne > ns) ? fg_ugrd_node_epoch(gbuf, ns, ne, patb + 192, 18, scfg) : 0 in
   let rs = (ls > 0 && now - ls <= recent_sec) ? 1 : 0 in
+  let hss_l = (ns >= 0 && ne > ns) ? fg_ugrd_node_hss(gbuf, ns, ne, patb + 320, 19, scfg, buf_u64(res, 128)) : 0 in
   let _w = buf_set_u64(res, 8, hot) + buf_set_u64(res, 16, warm) +
-           buf_set_u64(res, 40, rs) + buf_set_u64(res, 88, ls) in
+           buf_set_u64(res, 40, rs) + buf_set_u64(res, 88, ls) +
+           buf_set_u64(res, 112, hss_l) in
   _w & 0;
 
 effect(mmap)
@@ -3985,9 +4085,10 @@ fn fg_ugrd_eval_prot(gbuf:int, gn:int, ocfg:int, res:int) -> int =
              buf_set_u64(ocfg, 16, prot_s + 1) + buf_set_u64(ocfg, 24, 1) +
              buf_set_u64(ocfg, 32, 0) + buf_set_u64(ocfg, 40, 0) +
              buf_set_u64(ocfg, 80, 1) + buf_set_u64(ocfg, 88, 0) +
-             buf_set_u64(ocfg, 96, scfg) in
+             buf_set_u64(ocfg, 96, scfg) + buf_set_u64(ocfg, 104, buf_u64(res, 136)) +
+             buf_set_u64(ocfg, 112, 0) + buf_set_u64(ocfg, 120, 0) in
   let dep = (prot_s >= 0 && prot_e > prot_s) ? iterate(fg_ugrd_obj_step, prot_e - prot_s, 0, ocfg + (_oc1 & 0)) : 0 in
-  let _w = buf_set_u64(res, 24, dep) in
+  let _w = buf_set_u64(res, 24, dep) + buf_set_u64(res, 120, buf_u64(ocfg, 112)) in
   dep + (_w & 0);
 
 effect(mmap, write)
@@ -4046,7 +4147,9 @@ fn fg_ugrd_run(mem:int, raw_p:int, recent_sec:int, max_age_sec:int) -> int =
             buf_set_u64(res, 48, scfg) + buf_set_u64(res, 56, mem + 324000) +
             buf_set_u64(res, 64, patb) + buf_set_u64(res, 72, now) +
             buf_set_u64(res, 80, recent_sec) + buf_set_u64(res, 88, 0) +
-            buf_set_u64(res, 96, buf_u64(cfg, 24)) + buf_set_u64(res, 104, st_code) in
+            buf_set_u64(res, 96, buf_u64(cfg, 24)) + buf_set_u64(res, 104, st_code) +
+            buf_set_u64(res, 112, 0) + buf_set_u64(res, 120, 0) +
+            buf_set_u64(res, 128, mem + 324256) + buf_set_u64(res, 136, mem + 410112) in
   let _o0 = buf_set_u64(ocfg, 48, norm_p) + buf_set_u64(ocfg, 56, norm_l) +
             buf_set_u64(ocfg, 64, mem + 328192) + buf_set_u64(ocfg, 72, mem + 332288) in
   let _en = g_avail == 1 ? fg_ugrd_eval_node(gbuf, gn, ocfg + ((_r0 + _o0) & 0), res) : (_r0 + _o0) & 0 in
