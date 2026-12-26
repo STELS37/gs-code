@@ -1110,7 +1110,8 @@ fn run_s3_s4(m:int) -> int =
   let s3_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s3_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr3 = o_ctx(m) + 512 in
-  let _h3 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(hdr3, 0, 1048576), 8, s2_words) in
+  let s3_cap = (s2_words > 760000) ? 2097152 : 1048576 in
+  let _h3 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(hdr3, 0, s3_cap), 8, s2_words) in
   let _wh3 = write_seg(s3_fd, hdr3 + (_h3 & 0), 16, m) in
   let _c3 = write_seg(s3_fd, s2_out + 8192 + (_wh3 & 0), s2_words * 4, m) in
   let s3_out_len = (_wh3 < 0 || _c3 < 0) ? (let _c = sys_close(s3_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps3(m), s3_fd, m, 240) in
@@ -1238,7 +1239,7 @@ fn run_pipeline(m:int) -> int =
   let s2_out_len = (_wh2 < 0 || _g2 < 0 || _c2 < 0) ? (let _c = sys_close(s2_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps2(m), s2_fd, m, 200) in
   let s2_out = bslice_get_u64_le(m, 200) in
   let s2_words = (s2_out_len >= 8192) ? rd_i32(s2_out, 4) : 0 in
-  (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 760000) ? die(S_ERR_S2(m), 1, m) :
+  (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 1850000) ? die(S_ERR_S2(m), 1, m) :
   let _w2 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(m, 208, s2_out_len), 216, s2_words) in
   run_s3_s4(m7 + ((_sl + _h1 + _e1 + _h2 + _g2 + _c2 + _w2) & 0));
 

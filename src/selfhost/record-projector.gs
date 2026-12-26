@@ -893,6 +893,8 @@ fn tf_finish(s:ints,entry:int,n:int) -> ints
 fn gs_lower_owned_layout_source(s:ints,g:ints) -> ints
  ensures ints_len(result)==ints_len(s)
  = let n=ints_get(g, 1, 0),f=ints_get(g, 2, 0),e0=ints_get(g, 3, 0),e=e0&4095,eff=e0>>12 in
-   ints_len(s)!=1048576 || ints_get(g, 0, 0)!=61101 || n<1 || n>28500 || f<1 || f>2048 || e!=f || eff<0 || eff>16383 ||
-   ints_len(g)<9 || ints_len(g)>760000 || 9+26*n+44*f>ints_len(g) ? s :
+   (ints_len(s)!=1048576 && ints_len(s)!=2097152) || ints_get(g, 0, 0)!=61101 ||
+   n<1 || n>(ints_len(s)==2097152 ? 65536 : 28500) || f<1 || f>(ints_len(s)==2097152 ? 4095 : 2048) ||
+   e!=f || eff<0 || eff>16383 || ints_len(g)<9 ||
+   ints_len(g)>(ints_len(s)==2097152 ? 1850000 : 760000) || 9+26*n+44*f>ints_len(g) ? s :
    tf_finish(iterate(tf_function,f,iterate(tf_idx_fn_step,f,iterate(tp_fill,4096,ints_set(tf_s5(s,0,1,0,0,0,1000),8,iterate(tf_dyn_s,n,0,g)),2064,0),g),g),e,f+(eff<<12));
