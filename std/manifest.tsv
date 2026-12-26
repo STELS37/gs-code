@@ -247,3 +247,6 @@ std/http_service	std/http_service.gs	net	1	std/hdr_status,std/http_contract	Pure
 std/kv_wal	std/kv_wal.gs	data	1	std/hdr_status,std/kv_contract	Pure-GS zero-libc mmap-friendly WAL record format & crash-safe replay state machine (reuses std/kv_contract)	tier1
 std/verify_http_kv_gate	std/verify_http_kv_gate.gs	core	1	std/http_service,std/kv_wal	Pure-GS zero-libc gate for std/http_service & std/kv_wal (56 checks, reuses http_contract & kv_contract selftests)	tier2
 std/schema_selftest_gate	std/schema_selftest_gate.gs	data	1	std/schema	Deterministic 48-check self-test gate for std/schema (8 scalar envelope + 40 byte-stream across INI/JSON/YAML/TOML/HCL)	tier2
+std/gs_cli_router	std/gs_cli_router.gs	core	1	-	Unified gs multicall CLI router contract (Phase 1)	tier0
+std/ir_core	std/ir_core.gs	compiler	1	-	Unified AST + SSA/Region IR core contract (Phase 1)	tier0
+std/symbol_store	std/symbol_store.gs	storage	1	-	Content-addressed Merkle-DAG symbol store contract (Phase 3)	tier1

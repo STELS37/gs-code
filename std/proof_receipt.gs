@@ -22,8 +22,7 @@ fn prc_err_sig_tag() -> int = 8;
 fn prc_law_code_valid(code:int) -> int =
   (code >= 1 && code <= 999) ? 1 : 0;
 
-fn prc_machine_code_valid(code:int) -> int =
-  (code >= 1 && code <= 999) ? 1 : 0;
+fn prc_machine_code_valid(code:int) -> int = prc_law_code_valid(code);
 
 fn prc_effect_mask_valid(allowed_mask:int, used_mask:int) -> int =
   (allowed_mask >= 0 && used_mask >= 0 && ((used_mask & allowed_mask) == used_mask)) ? 1 : 0;
@@ -45,8 +44,7 @@ fn prc_compute_tag(law_code:int, machine_code:int, used_mask:int, caught:int, to
 fn prc_witness_valid(expected_tag:int, actual_tag:int) -> int =
   (expected_tag != 0 && expected_tag == actual_tag) ? 1 : 0;
 
-fn prc_sig_valid(sig_tag:int, expected_sig:int) -> int =
-  (sig_tag != 0 && sig_tag == expected_sig) ? 1 : 0;
+fn prc_sig_valid(sig_tag:int, expected_sig:int) -> int = prc_witness_valid(sig_tag, expected_sig);
 
 fn prc_verify_header(magic:int, ver:int, law_code:int, machine_code:int, allowed_mask:int, used_mask:int) -> int =
   magic != prc_magic() ? prc_err_bad_magic() :
