@@ -1,6 +1,6 @@
 GSBUNDLE
 COUNT 741
-TOTAL_BYTES 12356410
+TOTAL_BYTES 12356338
 integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.gs	29935	b2f630e2625be5bd3f13412cb5d997e99f3c8d352b97c7d5374819bb63e08a5f
 // Pure-GS zero-libc port of integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.c
 
@@ -184469,7 +184469,7 @@ fn gs_replay_store_engine_eval(mode:int, seq:int, op_code:int, payload:int, expe
     ((mode == 3) ? rp_check_trunc(seq, snap_or_len) :
     ((mode == 4) ? rp_rollback_decision(seq, snap_or_len, expected_hash) : 11)))));
 
-integration/pkg-cli-gs/guide.json	75898	dac36a83fe52390c4e13870c373fddb63cf8f62626c3a3b240838c5b59e676b9
+integration/pkg-cli-gs/guide.json 75826 38989f9ecd5f098ff68b533ea59bbcb7aae0e4cbc7eae79091f3166567c64034
 {
   "schema": "gs-code/agent-guide-v1",
   "version": "0.5.0",
@@ -185087,7 +185087,7 @@ integration/pkg-cli-gs/guide.json	75898	dac36a83fe52390c4e13870c373fddb63cf8f626
           "purpose": "Merge evidence received from any peer or mirror"
         }
       ],
-      "docs": "docs/EVOLUTION.md",
+      "docs": "evolution/atlas-summary.tsv",
       "command": [
         "node",
         "integration/native-mcp-zero-libc/gs_mcp_stdio.gs",
@@ -186385,10 +186385,7 @@ integration/pkg-cli-gs/guide.json	75898	dac36a83fe52390c4e13870c373fddb63cf8f626
     "license": "PolyForm Perimeter 1.0.1 (see LICENSE and NOTICE). The reference implementation is source-available, not OSI open source.",
     "documentation": [
       "AGENTS.md",
-      "README.md",
-      "CONTRIBUTING.md",
-      "docs/ARCHITECTURE.md",
-      "docs/EVOLUTION.md"
+      "README.md"
     ]
   },
   "contribution": {
