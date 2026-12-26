@@ -3,35 +3,52 @@
 // Compiled & tested in /tmp/ only (Phase 0 moratorium: 0 .elf in Git).
 
 // ---- Canonical 12 subcommands of unified `gs` ----
+/// CLI subcommand router: gs cli cmd build. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_cmd_build() -> int = 1;
+/// CLI subcommand router: gs cli flag no verify. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_flag_no_verify() -> int = 64;
+/// CLI subcommand router: gs cli flag allow libc. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_flag_allow_libc() -> int = 512;
+/// CLI subcommand router: gs cli flag danger mask. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_flag_danger_mask() -> int = 960;
+/// CLI subcommand router: gs cli flag known mask. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_flag_known_mask() -> int = 1023;
 
 // ---- Router exit / error codes ----
+/// CLI subcommand router: gs cli err unknown cmd. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_err_unknown_cmd() -> int = 201;
+/// CLI subcommand router: gs cli err unknown flag. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_err_unknown_flag() -> int = 202;
+/// CLI subcommand router: gs cli err danger mode. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_err_danger_mode() -> int = 203;
+/// CLI subcommand router: gs cli err bad argc. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_err_bad_argc() -> int = 204;
+/// CLI subcommand router: gs cli err flag conflict. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_err_flag_conflict() -> int = 205;
+/// CLI subcommand router: gs cli err missing target. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_err_missing_target() -> int = 207;
+/// CLI subcommand router: gs cli err readonly cmd. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_err_readonly_cmd() -> int = 208;
+/// CLI subcommand router: gs cli err sec mode. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_err_sec_mode() -> int = 209;
 
 // ---- Argc bounds ----
+/// CLI subcommand router: gs cli valid cmd. params: (cmd_id:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_valid_cmd(cmd_id:int) -> int =
   (cmd_id >= gs_cli_cmd_build() && cmd_id <= 12) ? 1 : 0;
 
 // Deterministic dispatch tag (prime-spaced) for verifying exact multicall routing.
+/// CLI subcommand router: gs cli cmd tag. params: (cmd_id:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_cmd_tag(cmd_id:int) -> int =
   gs_cli_valid_cmd(cmd_id) == 0 ? 0 : (cmd_id * 1009) + 17;
 
+/// CLI subcommand router: gs cli cmd from tag. params: (tag:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_cmd_from_tag(tag:int) -> int =
   (tag < 1026 || ((tag - 17) % 1009) != 0) ? 0 :
   let cid = (tag - 17) / 1009 in
   gs_cli_valid_cmd(cid) == 1 ? cid : 0;
 
+/// CLI subcommand router: gs cli cmd needs target. params: (cmd_id:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_cmd_needs_target(cmd_id:int) -> int =
   (cmd_id == gs_cli_cmd_build() ||
    cmd_id == 2 ||
@@ -41,10 +58,12 @@ fn gs_cli_cmd_needs_target(cmd_id:int) -> int =
    cmd_id == 8 ||
    cmd_id == 9) ? 1 : 0;
 
+/// CLI subcommand router: gs cli cmd is mutating. params: (cmd_id:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_cmd_is_mutating(cmd_id:int) -> int =
   (cmd_id == gs_cli_cmd_build() || cmd_id == 5) ? 1 : 0;
 
 // ---- Flag parsing helper (numeric flag token -> bitmask, 0 = unknown) ----
+/// CLI subcommand router: gs cli parse flag bit. params: (flag_id:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_parse_flag_bit(flag_id:int) -> int =
   flag_id == 1 ? 1 :
   flag_id == 2 ? 2 :
@@ -59,6 +78,7 @@ fn gs_cli_parse_flag_bit(flag_id:int) -> int =
   0;
 
 // ---- Flag validation (fail-closed) ----
+/// CLI subcommand router: gs cli check flags. params: (cmd_id:int, flag_mask:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_check_flags(cmd_id:int, flag_mask:int) -> int =
   gs_cli_valid_cmd(cmd_id) == 0 ? gs_cli_err_unknown_cmd() :
   (flag_mask < 0 || (flag_mask & gs_cli_flag_known_mask()) != flag_mask) ? gs_cli_err_unknown_flag() :
@@ -68,16 +88,19 @@ fn gs_cli_check_flags(cmd_id:int, flag_mask:int) -> int =
   0;
 
 // ---- Argc & exit-code validators ----
+/// CLI subcommand router: gs cli check argc. params: (cmd_id:int, argc:int, has_target:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_check_argc(cmd_id:int, argc:int, has_target:int) -> int =
   gs_cli_valid_cmd(cmd_id) == 0 ? gs_cli_err_unknown_cmd() :
   (argc < 1 || argc > 64) ? gs_cli_err_bad_argc() :
   (gs_cli_cmd_needs_target(cmd_id) == 1 && has_target == 0) ? gs_cli_err_missing_target() :
   0;
 
+/// CLI subcommand router: gs cli validate exit code. params: (rc:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_validate_exit_code(rc:int) -> int =
   (rc >= 0 && rc <= 255) ? 0 : 206;
 
 // 0 = OK, 1 = FAIL, 2 = USAGE_OR_GATE, 3 = ROUTER_ERR, 4 = INVALID
+/// CLI subcommand router: gs cli classify exit. params: (rc:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_classify_exit(rc:int) -> int =
   rc == 0 ? 0 :
   rc == 1 ? 1 :
@@ -87,6 +110,7 @@ fn gs_cli_classify_exit(rc:int) -> int =
 
 // ---- Unified fail-closed multicall route check (5 args <= 6) ----
 // sec_mode: 0 = standard strict (zero-libc, isolated), 1 = dry-run/read-only, anything else = fail-closed.
+/// CLI subcommand router: gs cli route. params: (cmd_id:int, argc:int, flag_mask:int, has_target:int, sec_mode:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_route(cmd_id:int, argc:int, flag_mask:int, has_target:int, sec_mode:int) -> int =
   gs_cli_valid_cmd(cmd_id) == 0 ? gs_cli_err_unknown_cmd() :
   (sec_mode != 0 && sec_mode != 1) ? gs_cli_err_sec_mode() :
@@ -100,28 +124,40 @@ fn gs_cli_route(cmd_id:int, argc:int, flag_mask:int, has_target:int, sec_mode:in
 // ---- Contour 3: Canonical 8 orthogonal commands of unified `gs` + `gs mcp` ----
 // Collapses legacy scripts/gs subcommands (1..74) into 8 orthogonal entrypoints:
 //   1=build, 2=run, 3=test, 4=check, 5=land, 6=query, 7=doctor, 8=mcp.
+/// CLI subcommand router: gs cli canon8 build. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_build() -> int = 1;
+/// CLI subcommand router: gs cli canon8 run. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_run() -> int = 2;
+/// CLI subcommand router: gs cli canon8 test. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_test() -> int = 3;
+/// CLI subcommand router: gs cli canon8 check. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_check() -> int = 4;
+/// CLI subcommand router: gs cli canon8 land. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_land() -> int = 5;
+/// CLI subcommand router: gs cli canon8 query. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_query() -> int = 6;
+/// CLI subcommand router: gs cli canon8 doctor. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_doctor() -> int = 7;
+/// CLI subcommand router: gs cli canon8 mcp. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_mcp() -> int = 8;
 
+/// CLI subcommand router: gs cli canon8 valid. params: (c8:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_valid(c8:int) -> int =
   (c8 >= 1 && c8 <= 8) ? 1 : 0;
 
 // 1 = mutating (build, land); 0 = read-only/exec (run, test, check, query, doctor, mcp).
+/// CLI subcommand router: gs cli canon8 is mutating. params: (c8:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_is_mutating(c8:int) -> int =
   (c8 == gs_cli_canon8_build() || c8 == gs_cli_canon8_land()) ? 1 : 0;
 
+/// CLI subcommand router: gs cli canon8 needs target. params: (c8:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_needs_target(c8:int) -> int =
   (c8 == gs_cli_canon8_build() ||
    c8 == gs_cli_canon8_run() ||
    c8 == gs_cli_canon8_query()) ? 1 : 0;
 
 // Legacy IDs 1..73 match std/gs_unified_router.gs; ID 74 is `land`.
+/// CLI subcommand router: gs cli canon8 from legacy. params: (lid:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_from_legacy(lid:int) -> int =
   (lid >= 1 && lid <= 9) ? gs_cli_canon8_build() :
   lid == 73 ? gs_cli_canon8_build() :
@@ -135,6 +171,7 @@ fn gs_cli_canon8_from_legacy(lid:int) -> int =
   lid == 72 ? gs_cli_canon8_mcp() :
   0;
 
+/// CLI subcommand router: gs cli canon8 check flags. params: (c8:int, flag_mask:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_check_flags(c8:int, flag_mask:int) -> int =
   gs_cli_canon8_valid(c8) == 0 ? gs_cli_err_unknown_cmd() :
   (flag_mask < 0 || (flag_mask & gs_cli_flag_known_mask()) != flag_mask) ? gs_cli_err_unknown_flag() :
@@ -143,6 +180,7 @@ fn gs_cli_canon8_check_flags(c8:int, flag_mask:int) -> int =
   ((flag_mask & 8) != 0 && gs_cli_canon8_is_mutating(c8) == 0) ? gs_cli_err_readonly_cmd() :
   0;
 
+/// CLI subcommand router: gs cli canon8 route. params: (c8:int, argc:int, flag_mask:int, has_target:int, sec_mode:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_route(c8:int, argc:int, flag_mask:int, has_target:int, sec_mode:int) -> int =
   gs_cli_canon8_valid(c8) == 0 ? gs_cli_err_unknown_cmd() :
   (sec_mode != 0 && sec_mode != 1) ? gs_cli_err_sec_mode() :
@@ -154,6 +192,7 @@ fn gs_cli_canon8_route(c8:int, argc:int, flag_mask:int, has_target:int, sec_mode
   (gs_cli_canon8_needs_target(c8) == 1 && has_target == 0) ? gs_cli_err_missing_target() :
   0;
 
+/// CLI subcommand router: gs cli canon8 selftest. params: (seed:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_canon8_selftest(seed:int) -> int =
   let z = seed & 0 in
   let v1 = (gs_cli_canon8_valid(1 + z) == 1 && gs_cli_canon8_valid(8) == 1 && gs_cli_canon8_valid(0) == 0 && gs_cli_canon8_valid(9) == 0) ? 0 : 4096 in
@@ -166,6 +205,7 @@ fn gs_cli_canon8_selftest(seed:int) -> int =
   v1 | m1 | m2 | m3 | r1 | r2 | r3;
 
 // ---- Pure contract self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
+/// CLI subcommand router: gs cli router selftest. params: (seed:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gs_cli_router_selftest(seed:int) -> int =
   let z = seed & 0 in
   let c1 = (gs_cli_valid_cmd(gs_cli_cmd_build() + z) == 1 && gs_cli_valid_cmd(2) == 1 && gs_cli_valid_cmd(3) == 1 && gs_cli_valid_cmd(4) == 1) ? 0 : 1 in
@@ -182,4 +222,5 @@ fn gs_cli_router_selftest(seed:int) -> int =
   let e1 = (gs_cli_validate_exit_code(0) == 0 && gs_cli_validate_exit_code(255) == 0 && gs_cli_validate_exit_code(256) == 206 && gs_cli_validate_exit_code(0 - 1) == 206 && gs_cli_classify_exit(0) == 0 && gs_cli_classify_exit(gs_cli_err_danger_mode()) == 3 && gs_cli_classify_exit(999) == 4) ? 0 : 2048 in
   c1 | c2 | c3 | c4 | u1 | p1 | p2 | f1 | d1 | d2 | a1 | e1 | gs_cli_canon8_selftest(seed);
 
+/// CLI subcommand router: main. params: (x:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn main(x:int) -> int = gs_cli_router_selftest(x);

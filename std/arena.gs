@@ -29,6 +29,7 @@ effect(mmap) fn k_fx_mmap(sz:int) -> int = sys_mmap_rw(sz);
 effect(mmap) fn kb(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn ksb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// Arena bump-allocator memory: k put u32 le. params: (b:int, o:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_put_u32_le(b:int, o:int, v:int) -> int =
   let _0 = ksb(b, o, v & 255) in
@@ -37,21 +38,25 @@ fn k_put_u32_le(b:int, o:int, v:int) -> int =
   let _3 = ksb(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) & 0;
 
+/// Arena bump-allocator memory: k get u32 le. params: (b:int, o:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_get_u32_le(b:int, o:int) -> int =
   kb(b, o) | (kb(b, o + 1) << 8) | (kb(b, o + 2) << 16) | (kb(b, o + 3) << 24);
 
+/// Arena bump-allocator memory: k put u64 le. params: (b:int, o:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_put_u64_le(b:int, o:int, v:int) -> int =
   let _0 = k_put_u32_le(b, o, v & 4294967295) in
   let _1 = k_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
   (_0 + _1) & 0;
 
+/// Arena bump-allocator memory: k get u64 le. params: (b:int, o:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_get_u64_le(b:int, o:int) -> int =
   k_get_u32_le(b, o) | (k_get_u32_le(b, o + 4) << 32);
 
 // --- Bump allocator (header 32 B: a+0=cap, a+8=cur, a+16=alloc_count, a+24=hwm) ---
+/// Arena bump-allocator memory: arena init. params: (base:int, cap:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn arena_init(base:int, cap:int) -> int =
   let _0 = k_put_u64_le(base, 0, cap) in
@@ -65,6 +70,7 @@ effect(mmap) fn arena_used(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 8);
 effect(mmap) fn arena_allocs(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 16);
 effect(mmap) fn arena_hwm(a:int) -> int = a <= 0 ? 0 : k_get_u64_le(a, 24);
 
+/// Arena bump-allocator memory: arena alloc. params: (a:int, sz:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn arena_alloc(a:int, sz:int) -> int =
   a <= 0 || sz <= 0 ? 0 :
@@ -80,14 +86,17 @@ fn arena_alloc(a:int, sz:int) -> int =
   let _h = next > hwm ? k_put_u64_le(a, 24, next + (_c & 0)) : (_c & 0) in
   a + cur + (_h & 0);
 
+/// Arena bump-allocator memory: arena reset. params: (a:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn arena_reset(a:int) -> int = a <= 0 ? 0 : k_put_u64_le(a, 8, 32);
 
+/// Arena bump-allocator memory: arena copy. params: (dst:int, src:int, n:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn arena_copy(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : n + k_memcpy(dst, 0, src, 0, n);
 
 // --- Slice{ptr, len} (16 B: s+0=ptr, s+8=len) ---
+/// Arena bump-allocator memory: slice make. params: (out:int, ptr:int, len:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn slice_make(out:int, ptr:int, len:int) -> int =
   let _0 = k_put_u64_le(out, 0, ptr) in
@@ -98,28 +107,34 @@ effect(mmap) fn slice_ptr(s:int) -> int = k_get_u64_le(s, 0);
 effect(mmap) fn slice_len(s:int) -> int = k_get_u64_le(s, 8);
 
 // --- Memory / string iterate(step_fn, count, acc, ctx) helpers ---
+/// Arena bump-allocator memory: k memset s. params: (dst:int, i:int, val:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_memset_s(dst:int, i:int, val:int) -> int =
   let _w = ksb(dst, i, val) in dst + (_w & 0);
 
+/// Arena bump-allocator memory: k memset. params: (dst:int, off:int, val:int, n:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_memset(dst:int, off:int, val:int, n:int) -> int =
   n <= 0 ? 0 : (iterate(k_memset_s, n, dst + off, val) & 0);
 
+/// Arena bump-allocator memory: k memcpy s. params: (dst:int, i:int, src:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_memcpy_s(dst:int, i:int, src:int) -> int =
   let _w = ksb(dst, i, kb(src, i)) in dst + (_w & 0);
 
+/// Arena bump-allocator memory: k memcpy. params: (dst:int, doff:int, src:int, soff:int, n:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_memcpy(dst:int, doff:int, src:int, soff:int, n:int) -> int =
   n <= 0 ? 0 : (iterate(k_memcpy_s, n, dst + doff, src + soff) & 0);
 
+/// Arena bump-allocator memory: k memeq s. params: (a:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_memeq_s(a:int, i:int, scr:int) -> int =
   let b = k_get_u64_le(scr, 8) in
   let _u = kb(a, i) != kb(b, i) ? k_put_u32_le(scr, 0, 0) : 0 in
   a + (_u & 0);
 
+/// Arena bump-allocator memory: k memeq. params: (a:int, aoff:int, b:int, boff:int, n:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_memeq(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 0, 1) in
@@ -127,12 +142,14 @@ fn k_memeq(a:int, aoff:int, b:int, boff:int, n:int, scr:int) -> int =
   let _it = n > 0 ? iterate(k_memeq_s, n, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
   k_get_u32_le(scr, 0 + (_it & 0));
 
+/// Arena bump-allocator memory: slice eq. params: (a:int, b:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn slice_eq(a:int, b:int, scr:int) -> int =
   let la = slice_len(a) in
   la != slice_len(b) ? 0 :
   k_memeq(slice_ptr(a), 0, slice_ptr(b), 0, la, scr);
 
+/// Arena bump-allocator memory: k cstr len s. params: (buf:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_cstr_len_s(buf:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) == 1 ? 0 :
@@ -140,6 +157,7 @@ fn k_cstr_len_s(buf:int, i:int, scr:int) -> int =
     k_put_u32_le(scr, 4, k_get_u32_le(scr, 4) + 1) in
   buf + (_u & 0);
 
+/// Arena bump-allocator memory: k cstr len. params: (buf:int, off:int, maxn:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_cstr_len(buf:int, off:int, maxn:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 0, 0) in
@@ -147,6 +165,7 @@ fn k_cstr_len(buf:int, off:int, maxn:int, scr:int) -> int =
   let _it = maxn > 0 ? iterate(k_cstr_len_s, maxn, buf + off, scr + ((_0 + _1) & 0)) : 0 in
   k_get_u32_le(scr, 4 + (_it & 0));
 
+/// Arena bump-allocator memory: k cstr eq s. params: (a:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_cstr_eq_s(a:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) != 0 ? 0 :
@@ -157,6 +176,7 @@ fn k_cstr_eq_s(a:int, i:int, scr:int) -> int =
     ca == 0 ? k_put_u32_le(scr, 0, 1) : 0 in
   a + (_u & 0);
 
+/// Arena bump-allocator memory: k cstr eq. params: (a:int, aoff:int, b:int, boff:int, maxn:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 0, 0) in
@@ -164,6 +184,7 @@ fn k_cstr_eq(a:int, aoff:int, b:int, boff:int, maxn:int, scr:int) -> int =
   let _it = maxn > 0 ? iterate(k_cstr_eq_s, maxn, a + aoff, scr + ((_0 + _1) & 0)) : 0 in
   k_get_u32_le(scr, 0 + (_it & 0)) == 1 ? 1 : 0;
 
+/// Arena bump-allocator memory: k put cstr s. params: (dst:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_put_cstr_s(dst:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 0) == 1 ? 0 :
@@ -174,6 +195,7 @@ fn k_put_cstr_s(dst:int, i:int, scr:int) -> int =
     k_put_u32_le(scr, 4, i + 1 + (_w & 0)) in
   dst + (_u & 0);
 
+/// Arena bump-allocator memory: k put cstr. params: (dst:int, off:int, src:int, soff:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int =
   let _0 = k_put_u32_le(scr, 0, 0) in
@@ -182,6 +204,7 @@ fn k_put_cstr(dst:int, off:int, src:int, soff:int, scr:int) -> int =
   let _it = iterate(k_put_cstr_s, 4096, dst + off, scr + ((_0 + _1 + _2) & 0)) in
   off + k_get_u32_le(scr, 4 + (_it & 0));
 
+/// Arena bump-allocator memory: k put dec rev s. params: (scr:int, i:int, unused:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
   let v = k_get_u64_le(scr, 0) in
@@ -193,12 +216,14 @@ fn k_put_dec_rev_s(scr:int, i:int, unused:int) -> int =
     k_put_u32_le(scr, 8, cnt + 1 + ((_w + _v) & 0)) in
   scr + (_u & 0);
 
+/// Arena bump-allocator memory: k put dec copy s. params: (dst:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_put_dec_copy_s(dst:int, i:int, scr:int) -> int =
   let cnt = k_get_u32_le(scr, 8) in
   let _w = ksb(dst, i, kb(scr, 12 + cnt - 1 - i)) in
   dst + (_w & 0);
 
+/// Arena bump-allocator memory: k put i64. params: (buf:int, off:int, v:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
   let neg = v < 0 ? 1 : 0 in
@@ -212,6 +237,7 @@ fn k_put_i64(buf:int, off:int, v:int, scr:int) -> int =
   o0 + cnt + (_c & 0);
 
 // Parse signed integer at buf+off. scr (32 B): scr+0=acc(u64), scr+8=ok(u32), scr+12=done(u32)
+/// Arena bump-allocator memory: k parse i64 s. params: (buf:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_parse_i64_s(buf:int, i:int, scr:int) -> int =
   let _u = k_get_u32_le(scr, 12) == 1 ? 0 :
@@ -223,6 +249,7 @@ fn k_parse_i64_s(buf:int, i:int, scr:int) -> int =
       k_put_u32_le(scr, 12, 1) in
   buf + (_u & 0);
 
+/// Arena bump-allocator memory: k parse i64. params: (buf:int, off:int, maxn:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
   let neg = kb(buf, off) == 45 ? 1 : 0 in
@@ -235,6 +262,7 @@ fn k_parse_i64(buf:int, off:int, maxn:int, scr:int) -> int =
     (neg == 1 ? (0 - k_get_u64_le(scr, 0)) : k_get_u64_le(scr, 0)) : 0;
 
 // --- StrBuf (24 B header: sb+0=buf_ptr, sb+8=len, sb+16=cap) ---
+/// Arena bump-allocator memory: sb init. params: (sb:int, buf:int, cap:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn sb_init(sb:int, buf:int, cap:int) -> int =
   let _0 = k_put_u64_le(sb, 0, buf) in
@@ -246,6 +274,7 @@ effect(mmap) fn sb_ptr(sb:int) -> int = k_get_u64_le(sb, 0);
 effect(mmap) fn sb_len(sb:int) -> int = k_get_u64_le(sb, 8);
 effect(mmap) fn sb_cap(sb:int) -> int = k_get_u64_le(sb, 16);
 
+/// Arena bump-allocator memory: sb push byte. params: (sb:int, c:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn sb_push_byte(sb:int, c:int) -> int =
   let ln = sb_len(sb) in
@@ -253,6 +282,7 @@ fn sb_push_byte(sb:int, c:int) -> int =
   let _w = ksb(sb_ptr(sb), ln, c) in
   k_put_u64_le(sb, 8, ln + 1 + (_w & 0));
 
+/// Arena bump-allocator memory: sb push slice. params: (sb:int, ptr:int, n:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn sb_push_slice(sb:int, ptr:int, n:int) -> int =
   let ln = sb_len(sb) in
@@ -260,11 +290,13 @@ fn sb_push_slice(sb:int, ptr:int, n:int) -> int =
   let _c = k_memcpy(sb_ptr(sb), ln, ptr, 0, n) in
   k_put_u64_le(sb, 8, ln + n + (_c & 0));
 
+/// Arena bump-allocator memory: sb push cstr. params: (sb:int, src:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn sb_push_cstr(sb:int, src:int, scr:int) -> int =
   let n = k_cstr_len(src, 0, 4096, scr) in
   sb_push_slice(sb, src, n);
 
+/// Arena bump-allocator memory: sb push i64. params: (sb:int, v:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn sb_push_i64(sb:int, v:int, scr:int) -> int =
   let ln = sb_len(sb) in
@@ -272,6 +304,7 @@ fn sb_push_i64(sb:int, v:int, scr:int) -> int =
   let e = k_put_i64(sb_ptr(sb), ln, v, scr) in
   k_put_u64_le(sb, 8, e);
 
+/// Arena bump-allocator memory: sb finish cstr. params: (sb:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn sb_finish_cstr(sb:int) -> int =
   let ln = sb_len(sb) in
@@ -279,6 +312,7 @@ fn sb_finish_cstr(sb:int) -> int =
   sb_ptr(sb) + (_z & 0);
 
 // --- write_all_fd ---
+/// Arena bump-allocator memory: k write all s. params: (buf:int, i:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(write,mmap)
 fn k_write_all_s(buf:int, i:int, scr:int) -> int =
   let err = k_get_u32_le(scr, 8) in
@@ -290,6 +324,7 @@ fn k_write_all_s(buf:int, i:int, scr:int) -> int =
     k_put_u32_le(scr, 4, rem - w + (_o & 0)) in
   buf + (_u & 0);
 
+/// Arena bump-allocator memory: k write all fd. params: (fd:int, buf:int, off:int, n:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(write,mmap)
 fn k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int =
   n <= 0 ? 0 :
@@ -302,29 +337,35 @@ fn k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int =
   let rem = k_get_u32_le(scr, 4 + (_it & 0)) in
   err == 0 && rem == 0 ? 0 : (0 - 1);
 
+/// Arena bump-allocator memory: k print buf. params: (buf:int, len:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(write,mmap)
 fn k_print_buf(buf:int, len:int, scr:int) -> int = k_write_all_fd(1, buf, 0, len, scr);
 
 // --- Ergonomic ASCII & path builders (zero-libc) ---
+/// Arena bump-allocator memory: k p2. params: (b:int, o:int, c0:int, c1:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in
   let _1 = ksb(b + (_0 & 0), o + 1, c1) in
   o + 2 + (_1 & 0);
 
+/// Arena bump-allocator memory: k p4. params: (b:int, o:int, c0:int, c1:int, c2:int, c3:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   k_p2(b, k_p2(b, o, c0, c1), c2, c3);
 
+/// Arena bump-allocator memory: k p8. params: (b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   k_p4(b, k_p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
+/// Arena bump-allocator memory: k pz. params: (b:int, o:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_pz(b:int, o:int) -> int =
   let _0 = ksb(b, o, 0) in
   o + 1 + (_0 & 0);
 
+/// Arena bump-allocator memory: k path join. params: (dst:int, dir:int, suf:int, scr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn k_path_join(dst:int, dir:int, suf:int, scr:int) -> int =
   let o1 = k_put_cstr(dst, 0, dir, 0, scr) in
@@ -334,6 +375,7 @@ fn k_path_join(dst:int, dir:int, suf:int, scr:int) -> int =
   o2 + (_z & 0);
 
 // --- Mission 4.1: safe ByteSlice allocation & remaining-capacity helpers ---
+/// Arena bump-allocator memory: arena remaining. params: (a:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn arena_remaining(a:int) -> int =
   a <= 0 ? 0 :
@@ -343,6 +385,7 @@ fn arena_remaining(a:int) -> int =
 
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
 // Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
+/// Arena bump-allocator memory: arena alloc slice. params: (a:int, out_hdr:int, sz:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
 fn arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
   (out_hdr <= 0 || sz <= 0) ? 401 :

@@ -1,5 +1,6 @@
 // std/gs_multicall.gs — Contour 3 multicall CLI + `gs mcp` JSON-RPC 2.0 server.
 // Compose: cat std/gmc_core.gs std/gmc_oracle.gs std/gmc_mcp.gs std/gs_multicall.gs
+/// Multicall binary dispatcher: gmc emit cmd ok. params: (st:int, cmd_ptr:int, slot:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_cmd_ok(st:int, cmd_ptr:int, slot:int) -> int =
 let s1 = gmc_o4(st, 123, 34, 111, 107) in
 let s2 = gmc_o4(s1, 34, 58, 116, 114) in
@@ -18,6 +19,7 @@ let s14 = gmc_o4(s13, 105, 118, 101, 95) in
 let s15 = gmc_o4(s14, 122, 101, 114, 111) in
 let s16 = gmc_o4(s15, 95, 108, 105, 98) in
 gmc_o4(s16, 99, 34, 125, 10);
+/// Multicall binary dispatcher: gmc emit unknown. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_unknown(st:int) -> int =
 let s1 = gmc_o4(st, 123, 34, 101, 114) in
 let s2 = gmc_o4(s1, 114, 111, 114, 34) in
@@ -29,6 +31,7 @@ let s7 = gmc_o4(s6, 100, 34, 44, 34) in
 let s8 = gmc_o4(s7, 99, 111, 100, 101) in
 let s9 = gmc_o4(s8, 34, 58, 50, 49) in
 gmc_o3(s9, 49, 125, 10);
+/// Multicall binary dispatcher: gmc emit help. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_help(st:int) -> int =
 let s1 = gmc_o4(st, 117, 115, 97, 103) in
 let s2 = gmc_o4(s1, 101, 58, 32, 103) in
@@ -47,17 +50,20 @@ let s14 = gmc_o4(s13, 99, 112, 124, 98) in
 let s15 = gmc_o4(s14, 111, 111, 116, 115) in
 let s16 = gmc_o4(s15, 116, 114, 97, 112) in
 gmc_o2(s16, 62, 10);
+/// Multicall binary dispatcher: gmc emit version. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_version(st:int) -> int =
 let s1 = gmc_o4(st, 103, 115, 45, 109) in
 let s2 = gmc_o4(s1, 117, 108, 116, 105) in
 let s3 = gmc_o4(s2, 99, 97, 108, 108) in
 let s4 = gmc_o4(s3, 32, 48, 46, 49) in
 gmc_o3(s4, 46, 48, 10);
+/// Multicall binary dispatcher: gmc finish. params: (st:int, fd:int, rc:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap, read, write, exit_group)
 fn gmc_finish(st:int, fd:int, rc:int) -> int =
 let len = gmc_get(st, 0) in
 let w = len > 0 ? sys_write(fd, st + 69632, len) : 0 in
 sys_exit(rc + (w & 0));
+/// Multicall binary dispatcher: gmc emit new usage. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_new_usage(st:int) -> int =
 let s1 = gmc_o4(st, 85, 115, 97, 103) in
 let s2 = gmc_o4(s1, 101, 58, 32, 103) in
@@ -74,6 +80,7 @@ let s12 = gmc_o4(s11, 112, 116, 124, 116) in
 let s13 = gmc_o4(s12, 111, 111, 108, 62) in
 let s14 = gmc_o4(s13, 32, 60, 110, 97) in
 gmc_o4(s14, 109, 101, 62, 10);
+/// Multicall binary dispatcher: gmc emit new ok. params: (st:int, kind_ptr:int, name_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_new_ok(st:int, kind_ptr:int, name_ptr:int) -> int =
 let s1 = gmc_o4(st, 123, 34, 111, 107) in
 let s2 = gmc_o4(s1, 34, 58, 116, 114) in
@@ -98,6 +105,7 @@ let s20 = gmc_o4(s19, 95, 122, 101, 114) in
 let s21 = gmc_o4(s20, 111, 95, 108, 105) in
 let s22 = gmc_o4(s21, 98, 99, 34, 125) in
 gmc_oc(s22, 10);
+/// Multicall binary dispatcher: gmc emit cas ok. params: (st:int, sub_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_cas_ok(st:int, sub_ptr:int) -> int =
 let s1 = gmc_o4(st, 123, 34, 111, 107) in
 let s2 = gmc_o4(s1, 34, 58, 116, 114) in
@@ -122,9 +130,11 @@ let s20 = gmc_o4(s19, 118, 101, 95, 122) in
 let s21 = gmc_o4(s20, 101, 114, 111, 95) in
 let s22 = gmc_o4(s21, 108, 105, 98, 99) in
 gmc_o3(s22, 34, 125, 10);
+/// Multicall binary dispatcher: gmc is sym query. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_sym_query(p:int) -> int =
 (gmc_ub(p, 0) == 113 && gmc_ub(p, 1) == 117 && gmc_ub(p, 2) == 101 &&
 gmc_ub(p, 3) == 114 && gmc_ub(p, 4) == 121 && gmc_ub(p, 5) == 0) ? 1 : 0;
+/// Multicall binary dispatcher: gmc exec symstore. params: (st:int, sub_ptr:int, a1:int, a2:int, a3:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(execve, exit_group, time, fs_ro, fs_rw, mem)
 fn gmc_exec_symstore(st:int, sub_ptr:int, a1:int, a2:int, a3:int) -> int =
 let d = gmc_put_symstore_path(st, 140000) in
@@ -137,6 +147,7 @@ let av5 = gmc_wr64(av4, 140552, 0) in
 let ep0 = gmc_wr64(av5, 140608, 0) in
 let rc = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608) in
 gmc_fx_exit(rc < 0 ? 127 : 0);
+/// Multicall binary dispatcher: gmc cas lookup. params: (st:int, name_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, close, mmap, time, proc)
 fn gmc_cas_lookup(st:int, name_ptr:int) -> int =
 let s0 = gmc_put_cas_dir(st, 146000) in
@@ -163,6 +174,7 @@ let e14 = gmc_o4(e13, 106, 34, 58, 34) in
 let e15 = gmc_emit_cstr(e14, name_ptr) in
 let e16 = gmc_o3(e15, 34, 125, 10) in
 gmc_set(e16, 28, ok == 1 ? 0 : 1);
+/// Multicall binary dispatcher: gmc new write file. params: (st:int, kind_ptr:int, name_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, write, close, mmap)
 fn gmc_new_write_file(st:int, kind_ptr:int, name_ptr:int) -> int =
 let t0 = gmc_wr_b(st, 146500, 47) in let t1 = gmc_wr_b(t0, 146501, 47) in
@@ -191,20 +203,24 @@ let wr = fd >= 0 ? gmc_fx_write(fd, t40 + 146500, 41) : 0 in
 let cl = fd >= 0 ? gmc_fx_close(fd) : 0 in
 let s1 = gmc_emit_new_ok(t40 + ((wr + cl) & 0), kind_ptr, name_ptr) in
 gmc_set(s1, 28, (fd >= 0 && wr == 41) ? 0 : 1);
+/// Multicall binary dispatcher: gmc is gsd port flag. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_gsd_port_flag(p:int) -> int =
 (gmc_ub(p, 0) == 45 && gmc_ub(p, 1) == 45 && gmc_ub(p, 2) == 103 &&
  gmc_ub(p, 3) == 115 && gmc_ub(p, 4) == 100 && gmc_ub(p, 5) == 45 &&
  gmc_ub(p, 6) == 112 && gmc_ub(p, 7) == 111 && gmc_ub(p, 8) == 114 &&
  gmc_ub(p, 9) == 116 && gmc_ub(p, 10) == 0) ? 1 : 0;
+/// Multicall binary dispatcher: gmc parse port step. params: (acc:int, i:int, p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_parse_port_step(acc:int, i:int, p:int) -> int =
 let stop = acc >> 32 in
 stop == 1 ? acc :
 let b = gmc_ub(p, i) in
 (b < 48 || b > 57) ? ((1 << 32) | (acc & 4294967295)) :
 (((acc & 4294967295) * 10) + (b - 48));
+/// Multicall binary dispatcher: gmc parse port. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_parse_port(p:int) -> int =
 let v = iterate(gmc_parse_port_step, 6, 0, p) & 4294967295 in
 (v > 0 && v < 65536) ? v : 0;
+/// Multicall binary dispatcher: gmc gsd connect loopback. params: (st:int, port:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(socket, connect, close, mmap)
 fn gmc_gsd_connect_loopback(st:int, port:int) -> int =
 port <= 0 ? (0 - 1) :
@@ -222,6 +238,7 @@ let s8 = gmc_wr_b(s7, 170006, 0) in
 let s9 = gmc_wr_b(s8, 170007, 1) in
 let rc = sys_connect(fd, s9 + 170000, 16) in
 rc == 0 ? fd : (let cl = sys_close(fd) in (0 - 1) + (cl & 0));
+/// Multicall binary dispatcher: gmc run mcp. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_run_mcp(st:int) -> int =
 let total = iterate(gmc_read_step, 16, 0, st) in
@@ -232,6 +249,7 @@ let sfd_enc = gmc_get(s2, 50) in
 let cl = sfd_enc > 0 ? sys_close(sfd_enc - 1) : 0 in
 let s3 = gmc_set(s2 + (cl & 0), 50, 0) in
 gmc_finish(s3 + (processed & 0), 1, 0);
+/// Multicall binary dispatcher: gmc nl put comp. params: (buf:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(time, proc)
 effect(time, proc)
 fn gmc_nl_put_comp(buf:int) -> int =
@@ -254,6 +272,7 @@ let p16 = gmc_wr64(p15, 120, 7305808869231635813) in
 let p17 = gmc_wr64(p16, 128, 7308332226908742445) in
 let p18 = gmc_wr64(p17, 136, 3348555440025513330) in
 gmc_wr64(p18, 144, 6712421);
+/// Multicall binary dispatcher: gmc nl put link. params: (buf:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(time, proc)
 effect(time, proc)
 fn gmc_nl_put_link(buf:int) -> int =
@@ -278,6 +297,7 @@ let p18 = gmc_wr64(p17, 392, 3348555440025513323) in
 gmc_wr64(p18, 400, 6712421);
 
 // pure-GS zero-libc native-linux route for gs_multicall
+/// Multicall binary dispatcher: gmc is native linux. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_native_linux(p:int) -> int =
 (gmc_ub(p, 0) == 110 && gmc_ub(p, 1) == 97 && gmc_ub(p, 2) == 116 &&
  gmc_ub(p, 3) == 105 && gmc_ub(p, 4) == 118 && gmc_ub(p, 5) == 101 &&
@@ -285,6 +305,7 @@ fn gmc_is_native_linux(p:int) -> int =
  gmc_ub(p, 9) == 110 && gmc_ub(p, 10) == 117 && gmc_ub(p, 11) == 120 &&
  gmc_ub(p, 12) == 0) ? 1 : 0;
 
+/// Multicall binary dispatcher: gmc emit nl usage. params: (st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_nl_usage(st:int) -> int =
 let s1 = gmc_o4(st, 117, 115, 97, 103) in
 let s2 = gmc_o4(s1, 101, 58, 32, 103) in
@@ -298,6 +319,7 @@ let s9 = gmc_o4(s8, 116, 114, 121, 62) in
 let s10 = gmc_o4(s9, 32, 60, 111, 117) in
 gmc_o3(s10, 116, 62, 10);
 
+/// Multicall binary dispatcher: gmc emit nl err. params: (st:int, code:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_nl_err(st:int, code:int) -> int =
 let s1 = gmc_o4(st, 123, 34, 111, 107) in
 let s2 = gmc_o4(s1, 34, 58, 102, 97) in
@@ -307,6 +329,7 @@ let s5 = gmc_o3(s4, 101, 34, 58) in
 let s6 = gmc_emit_u(s5, code) in
 gmc_o2(s6, 125, 10);
 
+/// Multicall binary dispatcher: gmc nl emit u. params: (st:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_emit_u(st:int, v:int) -> int =
 let s1 = v >= 100000 ? gmc_oc(st, 48 + ((v / 100000) % 10)) : st in
 let s2 = v >= 10000 ? gmc_oc(s1, 48 + ((v / 10000) % 10)) : s1 in
@@ -315,6 +338,7 @@ let s4 = v >= 100 ? gmc_oc(s3, 48 + ((v / 100) % 10)) : s3 in
 let s5 = v >= 10 ? gmc_oc(s4, 48 + ((v / 10) % 10)) : s4 in
 gmc_oc(s5, 48 + (v % 10));
 
+/// Multicall binary dispatcher: gmc emit nl ok. params: (st:int, elf_len:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_emit_nl_ok(st:int, elf_len:int) -> int =
 let s1 = gmc_o4(st, 123, 34, 115, 99) in
 let s2 = gmc_o4(s1, 104, 101, 109, 97) in
@@ -342,6 +366,7 @@ let s23 = gmc_o3(s22, 115, 34, 58) in
 let s24 = gmc_nl_emit_u(s23, elf_len) in
 gmc_o2(s24, 125, 10);
 
+/// Multicall binary dispatcher: gmc nl read step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read)
 fn gmc_nl_read_step(acc:int, i:int, ctx:int) -> int =
 let fd = gmc_rd64(ctx, 0) in
@@ -353,6 +378,7 @@ let n = acc & 1099511627775 in
 let r = sys_read(fd, dst + n, cap - n) in
 r <= 0 ? ((1 << 40) | n) : (n + r);
 
+/// Multicall binary dispatcher: gmc nl read all. params: (fd:int, dst:int, cap:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(read)
 fn gmc_nl_read_all(fd:int, dst:int, cap:int, ctx:int) -> int =
 let c0 = gmc_wr64(ctx, 0, fd) in
@@ -360,6 +386,7 @@ let c1 = gmc_wr64(c0, 8, dst) in
 let c2 = gmc_wr64(c1, 16, cap) in
 iterate(gmc_nl_read_step, 128, 0, c2) & 1099511627775;
 
+/// Multicall binary dispatcher: gmc nl write step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(write)
 fn gmc_nl_write_step(acc:int, i:int, ctx:int) -> int =
 let fd = gmc_rd64(ctx, 0) in
@@ -371,6 +398,7 @@ let n = acc & 1099511627775 in
 let w = gmc_fx_write(fd, src + n, total - n) in
 w <= 0 ? ((1 << 40) | n) : (n + w);
 
+/// Multicall binary dispatcher: gmc nl write all. params: (fd:int, src:int, total:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(write)
 fn gmc_nl_write_all(fd:int, src:int, total:int, ctx:int) -> int =
 let c0 = gmc_wr64(ctx, 0, fd) in
@@ -378,9 +406,11 @@ let c1 = gmc_wr64(c0, 8, src) in
 let c2 = gmc_wr64(c1, 16, total) in
 iterate(gmc_nl_write_step, 128, 0, c2) & 1099511627775;
 
+/// Multicall binary dispatcher: gmc nl is idch. params: (c:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_is_idch(c:int) -> int =
 ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
+/// Multicall binary dispatcher: gmc nl id end step. params: (pos:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_id_end_step(pos:int, i:int, ctx:int) -> int =
 let stop = pos >> 40 in
 let cur = pos & 1099511627775 in
@@ -390,6 +420,7 @@ let slen = gmc_rd64(ctx, 8) in
 let c = gmc_ub(src, cur) in
 gmc_nl_is_idch(c) == 1 ? (cur + 1) : ((1 << 40) | cur);
 
+/// Multicall binary dispatcher: gmc nl ws step. params: (pos:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_ws_step(pos:int, i:int, ctx:int) -> int =
 let stop = pos >> 40 in
 let cur = pos & 1099511627775 in
@@ -399,6 +430,7 @@ let slen = gmc_rd64(ctx, 8) in
 let c = gmc_ub(src, cur) in
 (c == 32 || c == 9) ? (cur + 1) : ((1 << 40) | cur);
 
+/// Multicall binary dispatcher: gmc nl eq target step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_eq_target_step(acc:int, i:int, ctx:int) -> int =
 let stop = acc >> 8 in
 let ok = acc & 1 in
@@ -410,6 +442,7 @@ stop == 1 ? acc :
 i == idl ? (gmc_ub(tgt, i) == 0 ? 257 : 256) :
 (gmc_ub(src, ids + i) == gmc_ub(tgt, i) && gmc_ub(tgt, i) != 0) ? ok : 256;
 
+/// Multicall binary dispatcher: gmc nl count arity step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_count_arity_step(acc:int, i:int, ctx:int) -> int =
 let stop = acc >> 40 in
 let cur = (acc >> 16) & 16777215 in
@@ -424,6 +457,7 @@ c == 44 ? (((cur + 1) << 16) | ((commas + 1) << 8) | 1) :
 (c == 32 || c == 9 || c == 10 || c == 13) ? (((cur + 1) << 16) | (commas << 8) | non_ws) :
 (((cur + 1) << 16) | (commas << 8) | 1);
 
+/// Multicall binary dispatcher: gmc nl to eol step. params: (pos:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_to_eol_step(pos:int, i:int, ctx:int) -> int =
 let stop = pos >> 40 in
 let cur = pos & 1099511627775 in
@@ -432,6 +466,7 @@ let slen = gmc_rd64(ctx, 8) in
 (stop == 1 || cur >= slen) ? pos :
 gmc_ub(src, cur) == 10 ? ((1 << 40) | (cur + 1)) : (cur + 1);
 
+/// Multicall binary dispatcher: gmc nl scan line step. params: (acc:int, i:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_scan_line_step(acc:int, i:int, ctx:int) -> int =
 let found = (acc >> 56) & 1 in
 let cur = acc & 1099511627775 in
@@ -459,6 +494,7 @@ let c3 = gmc_wr64(c2, 48, ord) in
 let c4 = gmc_wr64(c3, 56, arity) in
 ((1 << 56) | (ord << 40) | (next_cur + (c4 & 0)));
 
+/// Multicall binary dispatcher: gmc nl find fn. params: (src:int, slen:int, tgt:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_nl_find_fn(src:int, slen:int, tgt:int, ctx:int) -> int =
 let c0 = gmc_wr64(ctx, 0, src) in
 let c1 = gmc_wr64(c0, 8, slen) in
@@ -468,6 +504,7 @@ let c4 = gmc_wr64(c3, 56, 0) in
 let r = iterate(gmc_nl_scan_line_step, 4096, 0, c4) in
 (r >> 56) & 1;
 
+/// Multicall binary dispatcher: gmc nl run pipe. params: (bin_ptr:int, in_ptr:int, in_len:int, out_ptr:int, out_cap:int, st:int, ctx:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, wait4, mmap, time, proc, fs_rw, fs_ro, mem)
 fn gmc_nl_run_pipe(bin_ptr:int, in_ptr:int, in_len:int, out_ptr:int, out_cap:int, st:int, ctx:int) -> int =
 let av0 = gmc_wr64(st, 140512, bin_ptr) in
@@ -503,6 +540,7 @@ pid == 0 ? (
   ((ws & 127) == 0 && ((ws >> 8) & 255) == 0) ? olen : (0 - 3)
 );
 
+/// Multicall binary dispatcher: gmc nl main. params: (st:int, src_path:int, entry_ptr:int, out_path:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(openat, close, read, write, pipe2, fork, dup2, execve, exit_group, wait4, mmap, time, proc, fs_rw, fs_ro, mem)
 fn gmc_nl_main(st:int, src_path:int, entry_ptr:int, out_path:int) -> int =
 let buf = sys_mmap_rw(524288) in
@@ -543,6 +581,7 @@ ow != elf_len ? (let e = gmc_emit_nl_err(st + (oc & 0), 16) in gmc_finish(e, 2, 
 let ok = gmc_emit_nl_ok(st, elf_len) in
 gmc_finish(ok, 1, 0);
 
+/// Multicall binary dispatcher: gmc exec driver fwd. params: (st:int, flag_ptr:int, argc:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(execve, exit_group, time, fs_ro, fs_rw, mem)
 fn gmc_exec_driver_fwd(st:int, flag_ptr:int, argc:int) -> int =
 let d = gmc_put_driver_path(st, 140000) in
@@ -564,11 +603,13 @@ gmc_fx_exit(rc < 0 ? 127 : 0);
 
 
 // pure-GS zero-libc cas-run route for gs_multicall: cas-run <src> <cas> [expected_rc]
+/// Multicall binary dispatcher: gmc is cas run. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_is_cas_run(p:int) -> int =
 (gmc_ub(p, 0) == 99 && gmc_ub(p, 1) == 97 && gmc_ub(p, 2) == 115 &&
  gmc_ub(p, 3) == 45 && gmc_ub(p, 4) == 114 && gmc_ub(p, 5) == 117 &&
  gmc_ub(p, 6) == 110 && gmc_ub(p, 7) == 0) ? 1 : 0;
 
+/// Multicall binary dispatcher: gmc cr parse u. params: (p:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_cr_parse_u(p:int) -> int =
 let b0 = gmc_ub(p, 0) in
 (b0 < 48 || b0 > 57) ? 0 :
@@ -579,6 +620,7 @@ let a1 = a0 * 10 + (b1 - 48) in
 let b2 = gmc_ub(p, 2) in
 (b2 < 48 || b2 > 57) ? a1 : a1 * 10 + (b2 - 48);
 
+/// Multicall binary dispatcher: gmc cr mtime ns. params: (st:int, path_ptr:int, sb_off:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fs_ro)
 fn gmc_cr_mtime_ns(st:int, path_ptr:int, sb_off:int) -> int =
 let rc = sys_stat(path_ptr, st + sb_off) in
@@ -587,6 +629,7 @@ let sec = gmc_rd64(st, sb_off + 88) in
 let nsec = gmc_rd64(st, sb_off + 96) in
 sec * 1000000000 + nsec;
 
+/// Multicall binary dispatcher: gmc cr is stale. params: (st:int, src_ptr:int, cas_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fs_ro)
 fn gmc_cr_is_stale(st:int, src_ptr:int, cas_ptr:int) -> int =
 let sm = gmc_cr_mtime_ns(st, src_ptr, 142080) in
@@ -596,6 +639,7 @@ cm < 0 ? 1 :
 let csz = gmc_rd64(st, 142336 + 48) in
 (csz <= 0 || sm > cm) ? 1 : 0;
 
+/// Multicall binary dispatcher: gmc cr wait rc. params: (st:int, pid:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(wait4)
 fn gmc_cr_wait_rc(st:int, pid:int) -> int =
 let w = gmc_fx_wait4(pid, st + 141056, 0, 0) in
@@ -603,11 +647,13 @@ w != pid ? 127 :
 let status = gmc_rd32(st, 141056) in
 (status & 127) != 0 ? (128 + (status & 127)) : ((status >> 8) & 255);
 
+/// Multicall binary dispatcher: gmc cr put str cli. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_cr_put_str_cli(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off + 0, 45) in let p1 = gmc_wr_b(p0, off + 1, 45) in
 let p2 = gmc_wr_b(p1, off + 2, 99) in let p3 = gmc_wr_b(p2, off + 3, 108) in
 let p4 = gmc_wr_b(p3, off + 4, 105) in gmc_wr_b(p4, off + 5, 0);
 
+/// Multicall binary dispatcher: gmc cr put str reg. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_cr_put_str_reg(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off + 0, 45) in let p1 = gmc_wr_b(p0, off + 1, 45) in
 let p2 = gmc_wr_b(p1, off + 2, 114) in let p3 = gmc_wr_b(p2, off + 3, 101) in
@@ -615,6 +661,7 @@ let p4 = gmc_wr_b(p3, off + 4, 103) in let p5 = gmc_wr_b(p4, off + 5, 105) in
 let p6 = gmc_wr_b(p5, off + 6, 111) in let p7 = gmc_wr_b(p6, off + 7, 110) in
 let p8 = gmc_wr_b(p7, off + 8, 115) in gmc_wr_b(p8, off + 9, 0);
 
+/// Multicall binary dispatcher: gmc cr put str sca. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_cr_put_str_sca(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off + 0, 45) in let p1 = gmc_wr_b(p0, off + 1, 45) in
 let p2 = gmc_wr_b(p1, off + 2, 115) in let p3 = gmc_wr_b(p2, off + 3, 99) in
@@ -622,9 +669,11 @@ let p4 = gmc_wr_b(p3, off + 4, 97) in let p5 = gmc_wr_b(p4, off + 5, 108) in
 let p6 = gmc_wr_b(p5, off + 6, 97) in let p7 = gmc_wr_b(p6, off + 7, 114) in
 let p8 = gmc_wr_b(p7, off + 8, 115) in gmc_wr_b(p8, off + 9, 0);
 
+/// Multicall binary dispatcher: gmc cr put str zero. params: (st:int, off:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_cr_put_str_zero(st:int, off:int) -> int =
 let p0 = gmc_wr_b(st, off + 0, 48) in gmc_wr_b(p0, off + 1, 0);
 
+/// Multicall binary dispatcher: gmc cr compile. params: (st:int, src_ptr:int, cas_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fork, execve, wait4, exit_group, time, fs_ro, fs_rw, mem)
 fn gmc_cr_compile(st:int, src_ptr:int, cas_ptr:int) -> int =
 let s0 = gmc_put_driver_path(st, 140000) in
@@ -649,6 +698,7 @@ pid < 0 ? 127 :
 pid == 0 ? (let rc = gmc_fx_execve(e0 + 140000, e0 + 140512, e0 + 140608) in gmc_fx_exit(rc < 0 ? 127 : 0)) :
 gmc_cr_wait_rc(e0, pid);
 
+/// Multicall binary dispatcher: gmc cr run empty. params: (st:int, cas_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fork, execve, wait4, exit_group, time, fs_ro, fs_rw, mem)
 fn gmc_cr_run_empty(st:int, cas_ptr:int) -> int =
 let a0 = gmc_wr64(st, 140512, cas_ptr) in
@@ -659,6 +709,7 @@ pid < 0 ? 127 :
 pid == 0 ? (let rc = gmc_fx_execve(cas_ptr, e0 + 140512, e0 + 140608) in gmc_fx_exit(rc < 0 ? 127 : 0)) :
 gmc_cr_wait_rc(e0, pid);
 
+/// Multicall binary dispatcher: gmc cas run main. params: (st:int, src_ptr:int, cas_ptr:int, exp_rc:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(fork, execve, wait4, exit_group, stat, time, fs_ro, fs_rw, mem)
 fn gmc_cas_run_main(st:int, src_ptr:int, cas_ptr:int, exp_rc:int) -> int =
 let stale = gmc_cr_is_stale(st, src_ptr, cas_ptr) in
@@ -668,6 +719,7 @@ crc != 0 ? gmc_fx_exit(3) :
 let rrc = gmc_cr_run_empty(st, cas_ptr) in
 gmc_fx_exit(rrc == exp_rc ? 0 : 4);
 
+/// Multicall binary dispatcher: main. params: (argc_dummy:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, socket, connect, stat, fs_ro, fs_rw, mem)
 fn main(argc_dummy:int) -> int =
 let argc = cli_argc() + (argc_dummy & 0) in

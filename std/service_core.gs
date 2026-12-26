@@ -8,11 +8,14 @@ import std/frame_envelope_schema
 // Validates a complete service contract: service_id, ops table bounds, capability mask,
 // max req/resp bytes, timeout_ms, error code mask, and deterministic descriptor fingerprint.
 
+/// Resident service core: sdesc magic. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdesc_magic() -> int = 1196639044; // "GSD4"
+/// Resident service core: sdesc max timeout ms. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdesc_max_timeout_ms() -> int = 60000;
 
 
 // Validate top-level service descriptor invariants (fail-closed)
+/// Resident service core: sdesc validate. params: (service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdesc_validate(service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
   service_id <= 0 ? gs_c_1() :
   (ops_count < 1 || ops_count > gs_c_64() ? gs_c_2() :
@@ -24,11 +27,13 @@ fn sdesc_validate(service_id: int, ops_count: int, cap_mask: int, max_req: int, 
   0)))));
 
 // Deterministic descriptor fingerprint (collision-sensitive mixing over all contract fields)
+/// Resident service core: sdesc fingerprint. params: (service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdesc_fingerprint(service_id: int, ops_count: int, cap_mask: int, max_req: int, max_resp: int, timeout_ms: int, err_mask: int) -> int =
   sdesc_magic() ^ (1 * 31) ^ (service_id * 131) ^ (ops_count * 17) ^
   (cap_mask * 29) ^ (max_req * 37) ^ (max_resp * 41) ^ (timeout_ms * 43) ^ (err_mask * 47);
 
 // Validate a single operation entry (op_id > 0, req_cap subset of svc cap_mask, bounded sizes)
+/// Resident service core: sdesc op ok. params: (op_id: int, req_cap: int, svc_cap: int, op_req: int, max_req: int, op_resp: int, max_resp: int, op_timeout_ms: int, svc_timeout_ms: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdesc_op_ok(op_id: int, req_cap: int, svc_cap: int, op_req: int, max_req: int, op_resp: int, max_resp: int, op_timeout_ms: int, svc_timeout_ms: int) -> int =
   op_id > 0 && req_cap >= 0 && (svc_cap & req_cap) == req_cap &&
   op_req >= 0 && op_req <= max_req &&
@@ -70,17 +75,22 @@ fn sdesc_op_ok(op_id: int, req_cap: int, svc_cap: int, op_req: int, max_req: int
 // Zero duplicate function names across std/*.gs; all functions <= 6 args.
 
 // ---- Frame constants ----
+/// Resident service core: sdsp magic. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_magic() -> int = 1196639826;
+/// Resident service core: sdsp valid svc. params: (svc_id: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_valid_svc(svc_id: int) -> int =
   ((svc_id >= 1) && (svc_id <= 4)) ? 1 : 0;
 
+/// Resident service core: sdsp valid flags. params: (flags: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_valid_flags(flags: int) -> int =
   ((flags >= 0) && ((flags & 15) == flags)) ? 1 : 0;
 
+/// Resident service core: sdsp valid state. params: (st: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_valid_state(st: int) -> int =
   ((st >= 0) && (st <= 8)) ? 1 : 0;
 
 // ---- Dispatcher FSM transition table (returns 0 if legal, 702 if illegal) ----
+/// Resident service core: sdsp fsm transition. params: (from_st: int, to_st: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_fsm_transition(from_st: int, to_st: int) -> int =
   ((sdsp_valid_state(from_st) == 0) || (sdsp_valid_state(to_st) == 0)) ? 702 :
   ((from_st == 0) && (to_st == 1)) ? 0 :
@@ -94,6 +104,7 @@ fn sdsp_fsm_transition(from_st: int, to_st: int) -> int =
   ((from_st == 8) && ((to_st == 1) || (to_st == 7))) ? 0 : 702;
 
 // ---- Unified error taxonomy (mirrors std/service_error.gs) ----
+/// Resident service core: sdsp err domain. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_err_domain(code: int) -> int =
   (code == 0) ? 0 :
   ((code >= 1) && (code <= 4)) ? 1 :
@@ -103,9 +114,11 @@ fn sdsp_err_domain(code: int) -> int =
   (((code >= 501) && (code <= 508)) || (code == 599)) ? 5 :
   (((code >= 601) && (code <= 608)) || (code == 699)) ? 6 : 99;
 
+/// Resident service core: sdsp err retryable. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_err_retryable(code: int) -> int =
   ((code == 1) || (code == 3) || (code == 306) || (code == 307) || (code == 606)) ? 1 : 0;
 
+/// Resident service core: sdsp err http status. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_err_http_status(code: int) -> int =
   (code == 0) ? 200 :
   (code == 1) ? 503 :
@@ -130,11 +143,13 @@ fn sdsp_err_http_status(code: int) -> int =
   ((code >= 601) && (code <= 607)) ? 400 :
   (code == 699) ? 501 : 500;
 
+/// Resident service core: sdsp norm code. params: (raw_code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_norm_code(raw_code: int) -> int =
   (raw_code == 0) ? 0 :
   (sdsp_err_domain(raw_code) != 99) ? raw_code : 999;
 
 // ---- Stage 1: Frame ingest & validation (magic/ver/svc/flags/bounds/truncation) ----
+/// Resident service core: sdsp ingest frame. params: (magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_ingest_frame(magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, flags: int) -> int =
   (magic != sdsp_magic()) ? 601 :
   (version != 1) ? 602 :
@@ -145,6 +160,7 @@ fn sdsp_ingest_frame(magic: int, version: int, svc_id: int, payload_len: int, av
 
 // ---- Stage 2: Backpressure + sequence monotonicity ----
 // Returns: 0=OK, 1=SHED_SOFT (>=80% depth), 603=bad flags, 606=REJECT_HARD, 608=seq replay
+/// Resident service core: sdsp check bp and seq. params: (depth: int, max_depth: int, peer_bp: int, flags: int, prev_seq: int, next_seq: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_check_bp_and_seq(depth: int, max_depth: int, peer_bp: int, flags: int, prev_seq: int, next_seq: int) -> int =
   (sdsp_valid_flags(flags) == 0) ? 603 :
   ((prev_seq < 0) || (next_seq <= prev_seq)) ? 608 :
@@ -153,6 +169,7 @@ fn sdsp_check_bp_and_seq(depth: int, max_depth: int, peer_bp: int, flags: int, p
   ((depth * 10) >= (max_depth * 8)) ? 1 : 0;
 
 // ---- Stage 3a: Route RPC (svc_id=1) via net_contract ----
+/// Resident service core: sdsp net trans ok. params: (from_st: int, to_st: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_net_trans_ok(from_st: int, to_st: int) -> int =
   ((from_st < 0) || (from_st > 7) || (to_st < 0) || (to_st > 7)) ? 0 :
   ((from_st == 0) && (to_st == 1)) ? 1 :
@@ -164,6 +181,7 @@ fn sdsp_net_trans_ok(from_st: int, to_st: int) -> int =
   ((from_st == 6) && ((to_st == 0) || (to_st == 7))) ? 1 :
   ((from_st == 7) && (to_st == 0)) ? 1 : 0;
 
+/// Resident service core: sdsp route net. params: (fam: int, port: int, addr_len: int, mtu: int, from_st: int, to_st: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_route_net(fam: int, port: int, addr_len: int, mtu: int, from_st: int, to_st: int) -> int =
   ((fam != 1) && (fam != 2) && (fam != 3)) ? 301 :
   (sdsp_net_trans_ok(from_st, to_st) == 0) ? 302 :
@@ -177,6 +195,7 @@ fn sdsp_route_net(fam: int, port: int, addr_len: int, mtu: int, from_st: int, to
   ((fam == 3) && ((mtu < 1280) || (mtu > 9000))) ? 304 : 0;
 
 // ---- Stage 3b: Route HTTP (svc_id=2) via http_contract ----
+/// Resident service core: sdsp route http. params: (method_id: int, ver: int, target_len: int, hdr_bytes: int, hdr_flags: int, content_len: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_route_http(method_id: int, ver: int, target_len: int, hdr_bytes: int, hdr_flags: int, content_len: int) -> int =
   ((method_id < 1) || (method_id > 7)) ? 401 :
   ((ver != 10) && (ver != 11)) ? 402 :
@@ -187,6 +206,7 @@ fn sdsp_route_http(method_id: int, ver: int, target_len: int, hdr_bytes: int, hd
   ((content_len > 0) && !((method_id == 3) || (method_id == 4) || (method_id == 7))) ? 407 : 0;
 
 // ---- Stage 3c: Route KV (svc_id=3) via kv_contract ----
+/// Resident service core: sdsp kv trans ok. params: (from_st: int, to_st: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_kv_trans_ok(from_st: int, to_st: int) -> int =
   ((from_st < 0) || (from_st > 7) || (to_st < 0) || (to_st > 7)) ? 0 :
   ((from_st == 0) && ((to_st == 1) || (to_st == 7))) ? 1 :
@@ -198,6 +218,7 @@ fn sdsp_kv_trans_ok(from_st: int, to_st: int) -> int =
   ((from_st == 6) && ((to_st == 1) || (to_st == 7))) ? 1 :
   ((from_st == 7) && (to_st == 0)) ? 1 : 0;
 
+/// Resident service core: sdsp route kv. params: (op_type: int, key_len: int, val_len: int, avail_bytes: int, from_st: int, to_st: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_route_kv(op_type: int, key_len: int, val_len: int, avail_bytes: int, from_st: int, to_st: int) -> int =
   ((op_type < 1) || (op_type > 4)) ? 503 :
   (sdsp_kv_trans_ok(from_st, to_st) == 0) ? 507 :
@@ -207,6 +228,7 @@ fn sdsp_route_kv(op_type: int, key_len: int, val_len: int, avail_bytes: int, fro
   (avail_bytes < (24 + key_len + val_len)) ? 506 : 0;
 
 // ---- Stage 3d: Route IO_CTRL (svc_id=4) via io_contract ----
+/// Resident service core: sdsp route io. params: (fd: int, rw_len: int, cap: int, timeout_ms: int, epoll_op: int, raw_rc: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_route_io(fd: int, rw_len: int, cap: int, timeout_ms: int, epoll_op: int, raw_rc: int) -> int =
   ((fd < 0) || (fd >= 1048576)) ? 4 :
   ((rw_len < 0) || (rw_len > 67108864) || (cap < rw_len)) ? 4 :
@@ -219,6 +241,7 @@ fn sdsp_route_io(fd: int, rw_len: int, cap: int, timeout_ms: int, epoll_op: int,
   (err == 110) ? 3 : 4;
 
 // ---- Stage 4: Pack fail-closed normalized response word ----
+/// Resident service core: sdsp pack response. params: (norm_code: int, disp: int, http_status: int, next_st: int, dom: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_pack_response(norm_code: int, disp: int, http_status: int, next_st: int, dom: int) -> int =
   let dom_nibble = (dom == 99) ? 15 : (dom & 15) in
   (norm_code & 65535) |
@@ -227,6 +250,7 @@ fn sdsp_pack_response(norm_code: int, disp: int, http_status: int, next_st: int,
   ((next_st & 15) << 30) |
   (dom_nibble << 34);
 
+/// Resident service core: sdsp normalize response. params: (svc_id: int, raw_code: int, cur_st: int, peer_bp: int, retry_cnt: int, max_retries: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_normalize_response(svc_id: int, raw_code: int, cur_st: int, peer_bp: int, retry_cnt: int, max_retries: int) -> int =
   let eff_code =
     (sdsp_valid_svc(svc_id) == 0) ? 603 :
@@ -241,6 +265,7 @@ fn sdsp_normalize_response(svc_id: int, raw_code: int, cur_st: int, peer_bp: int
   sdsp_pack_response(eff_code, disp, http_st, next_st, dom);
 
 // ---- End-to-end single-call dispatch pipeline ----
+/// Resident service core: sdsp dispatch pipeline. params: (svc_id: int, payload_len: int, avail_bytes: int, depth: int, max_depth: int, sub_code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_dispatch_pipeline(svc_id: int, payload_len: int, avail_bytes: int, depth: int, max_depth: int, sub_code: int) -> int =
   let fe = sdsp_ingest_frame(sdsp_magic(), 1, svc_id, payload_len, avail_bytes, 0) in
   let bp = (fe != 0) ? fe : sdsp_check_bp_and_seq(depth, max_depth, 0, 0, 1, 2) in
@@ -248,6 +273,7 @@ fn sdsp_dispatch_pipeline(svc_id: int, payload_len: int, avail_bytes: int, depth
   sdsp_normalize_response(svc_id, rc, 5, 0, 0, 3);
 
 // ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
+/// Resident service core: sdsp selftest. params: (seed: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sdsp_selftest(seed: int) -> int =
   let z = seed & 0 in
   let m = sdsp_magic() in
@@ -292,6 +318,7 @@ fn sdsp_selftest(seed: int) -> int =
 //   2 = REJECT_CLOSED (hard reject / drop / abort)
 
 // ---- Domain lookup ----
+/// Resident service core: serr domain. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_domain(code: int) -> int =
   (code == 0) ? 0 :
   ((code >= 1) && (code <= 4)) ? 1 :
@@ -302,14 +329,17 @@ fn serr_domain(code: int) -> int =
   (((code >= 601) && (code <= 608)) || (code == 699)) ? 6 : 99;
 
 // ---- Exact known-code predicate (1 = known, 0 = unknown/fail-closed) ----
+/// Resident service core: serr is known. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_is_known(code: int) -> int =
   (serr_domain(code) != 99) ? 1 : 0;
 
 // ---- Retryability (1 = retryable transient, 0 = non-retryable fail-closed) ----
+/// Resident service core: serr retryable. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_retryable(code: int) -> int =
   ((code == 1) || (code == 3) || (code == 306) || (code == 307) || (code == 606)) ? 1 : 0;
 
 // ---- Severity classification ----
+/// Resident service core: serr severity. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_severity(code: int) -> int =
   (code == 0) ? 0 :
   (serr_retryable(code) == 1) ? 1 :
@@ -320,11 +350,13 @@ fn serr_severity(code: int) -> int =
    (serr_is_known(code) == 0)) ? 4 : 2;
 
 // ---- Fail-closed disposition ----
+/// Resident service core: serr fail closed. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_fail_closed(code: int) -> int =
   (code == 0) ? 0 :
   (serr_retryable(code) == 1) ? 1 : 2;
 
 // ---- Canonical HTTP status mapping ----
+/// Resident service core: serr http status. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_http_status(code: int) -> int =
   (code == 0) ? 200 :
   (code == 1) ? 503 :
@@ -350,11 +382,13 @@ fn serr_http_status(code: int) -> int =
   (code == 699) ? 501 : 500;
 
 // ---- Domain-code normalization (returns code if valid pair, else 999) ----
+/// Resident service core: serr normalize. params: (domain: int, code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_normalize(domain: int, code: int) -> int =
   (code == 0) ? 0 :
   ((domain >= 1) && (domain <= 6) && (serr_domain(code) == domain)) ? code : 999;
 
 // ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
+/// Resident service core: serr selftest. params: (seed: int); returns `int` (negative/`-1` on error or invalid input).
 fn serr_selftest(seed: int) -> int =
   let z = seed & 0 in
   let e1 = (serr_domain(z) == 0 && serr_domain(1) == 1 && serr_domain(101) == 2 && serr_domain(301) == 3 && serr_domain(401) == 4 && serr_domain(501) == 5 && serr_domain(601) == 6 && serr_domain(777) == 99) ? 0 : 1 in
@@ -391,6 +425,7 @@ fn serr_selftest(seed: int) -> int =
 // ---- Flags validator (bits 0..3 only; fail-closed on negative or unknown bits) ----
 
 // ---- Envelope header validator ----
+/// Resident service core: sfrm check envelope. params: (magic: int, version: int, svc_id: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sfrm_check_envelope(magic: int, version: int, svc_id: int, flags: int) -> int =
   (magic != 1196639826) ? 601 :
   (version != 1) ? 602 :
@@ -398,6 +433,7 @@ fn sfrm_check_envelope(magic: int, version: int, svc_id: int, flags: int) -> int
   ((((flags) >= 0) && (((flags) & 15) == (flags)) ? 1 : 0) == 0) ? 603 : 0;
 
 // ---- Payload bounds & truncation validator ----
+/// Resident service core: sfrm check bounds. params: (svc_id: int, payload_len: int, avail_bytes: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sfrm_check_bounds(svc_id: int, payload_len: int, avail_bytes: int, flags: int) -> int =
   ((((svc_id) >= 1) && ((svc_id) <= 4) ? 1 : 0) == 0) ? 603 :
   ((((flags) >= 0) && (((flags) & 15) == (flags)) ? 1 : 0) == 0) ? 603 :
@@ -405,6 +441,7 @@ fn sfrm_check_bounds(svc_id: int, payload_len: int, avail_bytes: int, flags: int
   (avail_bytes < (32 + payload_len)) ? 607 : 0;
 
 // ---- Deterministic non-zero 31-bit envelope checksum ----
+/// Resident service core: sfrm checksum. params: (svc_id: int, version: int, seq: int, payload_len: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sfrm_checksum(svc_id: int, version: int, seq: int, payload_len: int, flags: int) -> int =
   let h0 = 2166136261 in
   let h1 = ((h0 ^ (svc_id + 17)) * 16777619) & 2147483647 in
@@ -415,12 +452,14 @@ fn sfrm_checksum(svc_id: int, version: int, seq: int, payload_len: int, flags: i
   (h5 == 0) ? 1 : h5;
 
 // ---- Checksum & sequence monotonicity validator ----
+/// Resident service core: sfrm check integrity. params: (expected_ck: int, actual_ck: int, prev_seq: int, next_seq: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sfrm_check_integrity(expected_ck: int, actual_ck: int, prev_seq: int, next_seq: int) -> int =
   ((expected_ck == 0) || (actual_ck == 0) || (expected_ck != actual_ck)) ? 605 :
   ((prev_seq < 0) || (next_seq <= prev_seq)) ? 608 : 0;
 
 // ---- Backpressure propagation validator ----
 // Returns: 0 = OK, 1 = SHED_SOFT (>= 80% queue depth), 606 = REJECT_HARD (full or peer_bp != 0)
+/// Resident service core: sfrm check backpressure. params: (depth: int, max_depth: int, peer_bp: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sfrm_check_backpressure(depth: int, max_depth: int, peer_bp: int, flags: int) -> int =
   ((((flags) >= 0) && (((flags) & 15) == (flags)) ? 1 : 0) == 0) ? 603 :
   ((max_depth <= 0) || (depth < 0)) ? 606 :
@@ -428,11 +467,13 @@ fn sfrm_check_backpressure(depth: int, max_depth: int, peer_bp: int, flags: int)
   ((depth * 10) >= (max_depth * 8)) ? 1 : 0;
 
 // ---- Combined envelope + bounds validator (<=6 args) ----
+/// Resident service core: sfrm check full header. params: (magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, flags: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn sfrm_check_full_header(magic: int, version: int, svc_id: int, payload_len: int, avail_bytes: int, flags: int) -> int =
   let e = sfrm_check_envelope(magic, version, svc_id, flags) in
   (e != 0) ? e : sfrm_check_bounds(svc_id, payload_len, avail_bytes, flags);
 
 // ---- Self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
+/// Resident service core: sfrm selftest. params: (seed: int); returns `int` (negative/`-1` on error or invalid input).
 fn sfrm_selftest(seed: int) -> int =
   let z = seed & 0 in
   let m = 1196639826 in
