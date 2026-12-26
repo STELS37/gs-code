@@ -19,7 +19,7 @@ import "gsd_cli_common.gs"
 //   ATLAS_COMPACT         -> deterministic live-only syms_buf compaction (reclaims dead bytes)
 //   <invalid>             -> ERR bad_cmd\n
 
-// Memory layout in 24 MiB mmap arena (base = mem):
+// Memory layout in 72 MiB mmap arena (75497472 B, base = mem):
 //   [0..511]          64 x u64 shard state hashes
 //   [512..519]        u64 epoch (starts at 1)
 //   [520..527]        u64 tx_count
@@ -51,8 +51,13 @@ import "gsd_cli_common.gs"
 //   [600..607]        u64 callers_len (bytes loaded from atlas-callers.tsv)
 //   [608..615]        u64 cht_entries (indexed caller edges in O(1) cht_buf)
 //   [8388608..9437183] ht_buf (131072 x u64 = 1 MiB open-addressing hash table)
-//   [16777216..20971519] callers_buf (4 MiB optional atlas-callers.tsv: callee\tloc\tfn\n)
-//   [20971520..22020095] cht_buf (131072 x u64 = 1 MiB caller open-addressing hash table)
+//   [2032..2039]         u64 sr_cache_len (ATLAS_SWARM_READY cached response length)
+//   [2040..2047]         u64 sr_cache_rl  (roadmap_len key for sr_cache)
+//   [22020096..30146095] syms_buf staging (maxl = 8126000 B)
+//   [37748736..54525735] callers_buf (16 MiB, maxl = 16777000 B atlas-callers.tsv: callee\tloc\tfn\n)
+//   [54525952..71302951] stg_callers_buf (16 MiB staging, maxl = 16777000 B)
+//   [73500000..73565535] sr_cache_buf (64 KiB precomputed ATLAS_SWARM_READY response, max 61440 B)
+//   [75497000..75497471] write_all scratch ctx
 
 
 
