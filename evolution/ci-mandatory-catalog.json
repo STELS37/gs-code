@@ -2228,7 +2228,7 @@
         "tools/gs-spec-gen/gs_spec_gen.gs",
         "std/arena.gs",
         "std/manifest.tsv",
-        "selfhost-pure-gs/runtime/gs_driver_p3.c",
+        "tools/gs-spec-gen/gs_compiler_decl.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],

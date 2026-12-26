@@ -1,5 +1,5 @@
 // Pure-GS zero-libc live-extracted <2K-token GS spec generator (Mission 3.3).
-// Reads std/manifest.tsv and selfhost-pure-gs/runtime/gs_driver_p3.c directly.
+// Reads std/manifest.tsv and tools/gs-spec-gen/gs_compiler_decl.gs directly.
 // Extracts live std/ module counts, EF_* effect lattice, and E_* diagnostic codes.
 // Usage: gs_spec_gen.elf [--check|--json]
 
@@ -45,15 +45,13 @@ effect(mmap) fn scan_manifest(st:int, i:int, inbuf:int) -> int =
   let u6 = k_put_u64_le(st, 48, nl == 1 ? 0 : (c == 9 ? col + 1 : col)) in
   st + (u0 + u1 + u2 + u3 + u4 + u5 + u6) * 0;
 
-// Check "#define EF_" at start of line i (skipping "EF_MAX_FNS")
+// Check pure-GS "fn EF_" declaration at start of line i (skipping "EF_MAX_*")
 fn is_ef_def_at(b:int, i:int) -> int =
-  (buf_byte(b, i) == 35 && buf_byte(b, i + 1) == 100 && buf_byte(b, i + 2) == 101 &&
-   buf_byte(b, i + 3) == 102 && buf_byte(b, i + 4) == 105 && buf_byte(b, i + 5) == 110 &&
-   buf_byte(b, i + 6) == 101 && buf_byte(b, i + 7) == 32 &&
-   buf_byte(b, i + 8) == 69 && buf_byte(b, i + 9) == 70 && buf_byte(b, i + 10) == 95) ? 1 : 0;
+  (buf_byte(b, i) == 102 && buf_byte(b, i + 1) == 110 && buf_byte(b, i + 2) == 32 &&
+   buf_byte(b, i + 3) == 69 && buf_byte(b, i + 4) == 70 && buf_byte(b, i + 5) == 95) ? 1 : 0;
 
 fn is_ef_max_at(b:int, i:int) -> int =
-  (buf_byte(b, i + 11) == 77 && buf_byte(b, i + 12) == 65 && buf_byte(b, i + 13) == 88) ? 1 : 0;
+  (buf_byte(b, i + 6) == 77 && buf_byte(b, i + 7) == 65 && buf_byte(b, i + 8) == 88) ? 1 : 0;
 
 // State offsets in st: 64=ef_lstart 72=ef_mode 80=ef_count 88=ef_emitted 96=ef_pos 104=ef_buf_ptr 112=ef_skip
 effect(mmap) fn ef_put(st:int, ch:int) -> int =
@@ -77,14 +75,14 @@ effect(mmap) fn scan_ef_step(st:int, i:int, src:int) -> int =
       let u_f = (k_get_u64_le(st, 96) < 490) ? k_put_u64_le(st, 88, k_get_u64_le(st, 88) + 1) : 0 in
       let u_w = ef_put(st, 69) in
       let u_m = k_put_u64_le(st, 72, 1) in
-      let u_skip = k_put_u64_le(st, 112, i + 8) in
+      let u_skip = k_put_u64_le(st, 112, i + 3) in
       st + (_hit + u_ls + u_sep + u_cnt + u_f + u_w + u_m + u_skip) * 0
     ) : st + (_hit + u_ls) * 0
   ) :
   let sk = k_get_u64_le(st, 112) in
   i <= sk ? st + (_hit + u_ls) * 0 :
   mode == 1 ? (
-    (c == 32 || c == 9) ? (
+    (c == 40 || c == 32 || c == 9) ? (
       let u_eq = ef_put(st, 61) in
       let u_m = k_put_u64_le(st, 72, 2) in
       st + (_hit + u_ls + u_eq + u_m) * 0
@@ -94,9 +92,9 @@ effect(mmap) fn scan_ef_step(st:int, i:int, src:int) -> int =
     )
   ) :
   mode == 2 ? (
-    (c == 32 || c == 9) ? st + (_hit + u_ls) * 0 :
     (c == 10 || c == 13) ? (let u_m = k_put_u64_le(st, 72, 0) in st + (_hit + u_ls + u_m) * 0) :
-    (let u_w = ef_put(st, c) in let u_m = k_put_u64_le(st, 72, 3) in st + (_hit + u_ls + u_w + u_m) * 0)
+    (c >= 48 && c <= 57) ? (let u_w = ef_put(st, c) in let u_m = k_put_u64_le(st, 72, 3) in st + (_hit + u_ls + u_w + u_m) * 0) :
+    st + (_hit + u_ls) * 0
   ) : (
     (c >= 48 && c <= 57) ? (let u_w = ef_put(st, c) in st + (_hit + u_ls + u_w) * 0) :
     (let u_m = k_put_u64_le(st, 72, 0) in st + (_hit + u_ls + u_m) * 0)
@@ -256,7 +254,7 @@ effect(write, mmap) fn wr_summary(st:int, mode:int, nhead:int, nmid:int, ntail:i
     let w18 = sys_write(1, "\",\"zero_libc\":1}\n", 17) in
     (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w11b + w11c + w12 + w13 + w14 + w15 + w16 + w17 + w17b + w17c + w18) * 0 + (ok == 1 ? 0 : 1)
   ) : (
-    let w0 = sys_write(1, "# GS Canonical Language Spec (<2K tokens, live-extracted)\nPure-functional, zero-libc, deterministic ELF64 language.\nGenerated live from `std/manifest.tsv` and `gs_driver_p3.c`.\n\n## 1. Core Syntax & Types\n- Functions: `fn name(a:int, b:int) -> int = expr;` (immutable, expression-oriented).\n- Bindings: `let x = e1 in e2` (single-assignment, no mutable globals or loops).\n- Branching: `cond ? then_e : else_e` (ternary; chain with `let ... in`).\n- Types: `int` (64-bit signed), buffer pointers (`sys_mmap_rw(n)`), slices `(ptr, len)`.\n- Iteration: `iterate(step_fn, count, init_acc, ctx)` calls `step_fn(acc, i, ctx)`.\n\n## 2. ADTs: `record`, `enum`, `match`\n- `record Point { x:int, y:int }` — immutable product type.\n- `enum State { Idle, Running, Done(int) }` — tagged sum type.\n- `match s { Idle => 0, Running => 1, Done(v) => v }` — exhaustive match.\n\n## 3. Live Compiler Effect Lattice & `law` Contracts\n- Impure fns declare `effect(cap1, cap2) fn ...`; pure fns omit `effect(...)`.\n- Live `EF_*` bits (extracted from compiler): ", 1039) in
+    let w0 = sys_write(1, "# GS Canonical Language Spec (<2K tokens, live-extracted)\nPure-functional, zero-libc, deterministic ELF64 language.\nGenerated live from `std/manifest.tsv` and `gs_compiler_decl.gs`.\n\n## 1. Core Syntax & Types\n- Functions: `fn name(a:int, b:int) -> int = expr;` (immutable, expression-oriented).\n- Bindings: `let x = e1 in e2` (single-assignment, no mutable globals or loops).\n- Branching: `cond ? then_e : else_e` (ternary; chain with `let ... in`).\n- Types: `int` (64-bit signed), buffer pointers (`sys_mmap_rw(n)`), slices `(ptr, len)`.\n- Iteration: `iterate(step_fn, count, init_acc, ctx)` calls `step_fn(acc, i, ctx)`.\n\n## 2. ADTs: `record`, `enum`, `match`\n- `record Point { x:int, y:int }` — immutable product type.\n- `enum State { Idle, Running, Done(int) }` — tagged sum type.\n- `match s { Idle => 0, Running => 1, Done(v) => v }` — exhaustive match.\n\n## 3. Live Compiler Effect Lattice & `law` Contracts\n- Impure fns declare `effect(cap1, cap2) fn ...`; pure fns omit `effect(...)`.\n- Live `EF_*` bits (extracted from compiler): ", 1044) in
     let w1 = sys_write(1, eb, efl) in
     let w2 = sys_write(1, "\n- Syscalls: `sys_openat`, `sys_read`, `sys_write`, `sys_close`, `sys_mmap_rw`, `sys_mkdir`, `sys_getdents64`, `sys_socket`, `sys_connect`, `sys_poll`, `sys_accept`, `sys_vfork`, `sys_execve`, `sys_wait4`, `sys_pipe2`, `sys_exit`.\n- Sandbox: `fs_ro` `openat` (`0x20643`), `SOCK_STREAM` only, `pipe2` mask `0x80800`; `effect-bpf` emits seccomp-BPF.\n- `law` contracts encode pre/post invariants checked by gates and proofs.\n\n## 4. Arenas, Slices & CLI ABI\n- Kit helpers (`--dep std/arena.gs`): `k_get_u32_le`, `k_put_u32_le`, `k_get_u64_le`, `k_put_u64_le`.\n- Byte ops: `buf_byte(ptr, off)`, `buf_set_byte(ptr, off, v)` (no libc `memcpy`/`strlen`).\n- CLI args: `cli_argc()`, `cli_argv_ptr(i)` (NUL-terminated C strings).\n- Build: `--det-compile <src> <out.elf> --no-isolate --cli --regions 0 --scalars 0 [--dep <f>]`.\n- ABI: `--regions R --scalars S [--scalar-result | --region-result] [--geo N]`.\n\n## 5. Unified `scripts/gs` CLI\n- Core 8: `build`, `run`, `test`, `check`, `land`, `query`, `doctor`, `mcp`.\n- Tools: `impact`, `dedup`, `replay` (`--selftest` / `<exp> <act>`), `init <dir> [name]`, `cap`, `arena`, `effect-check`, `effect-bpf`, `spec [--check|--json]`.\n\n## 6. Traps & Contracts\n- String literals are NOT NUL-terminated for `sys_openat`; copy path into `mmap` with trailing `0` and use `0 - 100` for `AT_FDCWD`.\n- Run binaries under `env -i PATH=\"\"` and verify 2-run SHA-256 parity (`DET=1`).\n- Never hardcode `/srv/projects/...`; resolve paths dynamically from repo root.\n- No tracked derived `.elf`/`.wasm` or new `.py`/`.sh`/`.mjs`/`.c`; compile lazily into `.gs-cache/cas/`.\n- Push branchless fast-forward to `origin/main`, strictly without `--no-verify`.\n- Tie unused side-effect bindings with `x * 0` so DCE preserves syscalls.\n\n## 7. Live std/ Manifest\n", 1772) in
     let w3 = sys_write(1, "- total_modules: ", 17) in
@@ -292,11 +290,11 @@ fn main(x:int) -> int =
   nr1 <= 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=empty_std_manifest\n", 39) in sys_exit(1 + (e + cl1) * 0)) :
   let um0 = k_put_u64_le(st, 32, 1) in
   let sr1 = iterate(scan_manifest, nr1, st + um0 * 0, mbuf) in
-  let pm_1152_0 = k_put_u64_le(sr1, 1152, 8391173024907027827) in
-  let pm_1152_1 = k_put_u64_le(sr1, 1160, 8315665150698156077) in
-  let pm_1152_2 = k_put_u64_le(sr1, 1168, 7308613719082496559) in
-  let pm_1152_3 = k_put_u64_le(sr1, 1176, 8532476744453809967) in
-  let pm_1152_4 = k_put_u64_le(sr1, 1184, 27916821157868133) in
+  let pm_1152_0 = k_put_u64_le(sr1, 1152, 8315667409749897076) in
+  let pm_1152_1 = k_put_u64_le(sr1, 1160, 7306858825358799661) in
+  let pm_1152_2 = k_put_u64_le(sr1, 1168, 7885630734158212974) in
+  let pm_1152_3 = k_put_u64_le(sr1, 1176, 7306069440434301296) in
+  let pm_1152_4 = k_put_u64_le(sr1, 1184, 495652334691) in
   let fd2 = sys_openat(0 - 100, sr1 + 1152 + (pm_1152_0 + pm_1152_1 + pm_1152_2 + pm_1152_3 + pm_1152_4) * 0, 0, 0) in
   fd2 < 0 ? (let e = sys_write(2, "GS_SPEC=FAIL reason=missing_compiler_src\n", 41) in sys_exit(1 + (e + sr1) * 0)) :
   let uc0 = k_put_u64_le(sr1, 120, fd2) in
@@ -316,5 +314,5 @@ fn main(x:int) -> int =
   let ud4 = k_put_u64_le(sr2, 232, dht) in
   let ud5 = k_put_u64_le(sr2, 264, 0) in
   let sr3 = iterate(scan_diag_step, nr2, sr2 + (ud0 + ud1 + ud2 + ud3 + ud4 + ud5) * 0, cbuf) in
-  let rc = wr_summary(sr3, mode, 1039, 1772, 745) in
+  let rc = wr_summary(sr3, mode, 1044, 1772, 745) in
   sys_exit(rc);
