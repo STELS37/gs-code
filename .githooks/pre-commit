@@ -1588,6 +1588,46 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/w64-wave64-hdr-pure-gs/w64_wave64_h
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/w64-wave64-hdr-pure-gs/w64_wave64_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "42 0 42 1 0 0 0 0" ] && echo "W64_WAVE64_HDR_PURE_GS_GATE=PASS" || { echo "W64_WAVE64_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/bdf-font-hdr-pure-gs/bdf_font_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/bdf-font-hdr-pure-gs/bdf_font_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "7f2133aad0550e520c71503c65e1863af3aa6b65d15fbbc475dd754660552f81" ] && echo "BDF_FONT_HDR_PURE_GS_GATE=PASS" || { echo "BDF_FONT_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/djvu-iff-hdr-pure-gs/djvu_iff_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/djvu-iff-hdr-pure-gs/djvu_iff_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1145722453" ] && echo "DJVU_IFF_HDR_PURE_GS_GATE=PASS" || { echo "DJVU_IFF_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/fli-flc-hdr-pure-gs/fli_flc_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/fli-flc-hdr-pure-gs/fli_flc_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1179404611" ] && echo "FLI_FLC_HDR_PURE_GS_GATE=PASS" || { echo "FLI_FLC_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/m2ts-bdav-hdr-pure-gs/m2ts_bdav_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/m2ts-bdav-hdr-pure-gs/m2ts_bdav_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1295144019" ] && echo "M2TS_BDAV_HDR_PURE_GS_GATE=PASS" || { echo "M2TS_BDAV_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mxf-klv-hdr-pure-gs/mxf_klv_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mxf-klv-hdr-pure-gs/mxf_klv_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 48 48 0 47 1 1297630769 1" ] && echo "MXF_KLV_HDR_PURE_GS_GATE=PASS" || { echo "MXF_KLV_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/qnx6-sb-pure-gs/qnx6_sb_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/qnx6-sb-pure-gs/qnx6_sb_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "f304e8de4a5debc6abfb17ef5469acf5dd6ccf639983a917cf7c2d41df58b07e" ] && echo "QNX6_SB_PURE_GS_GATE=PASS" || { echo "QNX6_SB_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sf2-soundfont-pure-gs/sf2_soundfont_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sf2-soundfont-pure-gs/sf2_soundfont_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "0ad8296eeffa3123c282df8c2701d0d60690595daba2513f8811dcaa29dfaf6c" ] && echo "SF2_SOUNDFONT_PURE_GS_GATE=PASS" || { echo "SF2_SOUNDFONT_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/wad-doom-hdr-pure-gs/wad_doom_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wad-doom-hdr-pure-gs/wad_doom_hdr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1463895092 1 44 44 1 1 1 1" ] && echo "WAD_DOOM_HDR_PURE_GS_GATE=PASS" || { echo "WAD_DOOM_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/wmf-placeable-hdr-pure-gs/wmf_placeable_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wmf-placeable-hdr-pure-gs/wmf_placeable_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "029831bcad96631905e2bdb931ff4c5f953331dff9e8ae57fbf749ec5b9e4dd7" ] && echo "WMF_PLACEABLE_HDR_PURE_GS_GATE=PASS" || { echo "WMF_PLACEABLE_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/wv-wavpack-hdr-pure-gs/wv_wavpack_hdr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\020\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=16380 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wv-wavpack-hdr-pure-gs/wv_wavpack_hdr_pure_gs_gate.elf" | od -An -v -j 0 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1465274475 1 0 44 44" ] && echo "WV_WAVPACK_HDR_PURE_GS_GATE=PASS" || { echo "WV_WAVPACK_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
