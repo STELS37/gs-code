@@ -3,11 +3,6 @@ import "gsd_common.gs"
 // 10 epochs x 100 tx = 1,000 tx across 64 shards, 60 defects, 10 contract-bumps (40 consumers),
 // stale CAS retry, TTL-lease expiry contention, O(log K) speculative bisect, proof-carry, crash replay.
 
-
-
-
-
-
 effect(mmap) fn put_u5(b:int, pos:int, x:int) -> int =
   let d4 = (x / 10000) % 10 in
   let d3 = (x / 1000) % 10 in
@@ -58,12 +53,6 @@ effect(mmap) fn wr_pf(b:int, off:int, ok:int) -> int =
   let p13 = wr_c(b, p12, ok == 1 ? 83 : 76) in
   let p14 = wr_c(b, p13, 10) in
   p14 - off;
-
-
-effect() fn mix64(x:int) -> int =
-  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
-  (h2 ^ (h2 >> 31)) & 9223372036854775807;
 
 // Memory map (512 KiB):
 // 0..511:       64 shard versions
@@ -150,17 +139,6 @@ effect(mmap) fn lease_step(acc:int, i:int, b:int, key:int, owner:int, now_s:int)
      let b4 = wr_u64(b3, off + 24, 1) in
      (b4 & 0) + slot) :
     (k == key && own != owner && now_s < exp) ? (0 - 2) : (0 - 1);
-
-effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_s:int) -> int =
-  iterate(lease_step, 16, 0 - 1, b, key, owner, now_s);
-
-effect(mmap) fn fold_head_step(acc:int, sh:int, b:int) -> int =
-  let h = rd_u64(b, 512 + sh * 8) in
-  mix64(acc ^ h ^ sh);
-
-
-effect(mmap) fn count_shards_step(acc:int, sh:int, b:int) -> int =
-  acc + rd_u64(b, 1024 + sh * 8);
 
 // Initialize one 100-tx chaos epoch (ep = 0..9)
 // Defects: 6 per epoch at (ep*3 + {5, 19, 34, 62, 77, 91}) % 100 -> 60 total (all distinct from 50..54!)
@@ -298,7 +276,6 @@ effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
   let w = sys_write(fd, b + 98304, nbytes) in
   let _c = sys_close(fd + (w & 0)) in
   w == nbytes ? 1 : 0;
-
 
 effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let key = rd_u64(b, 98304 + i * 16) in

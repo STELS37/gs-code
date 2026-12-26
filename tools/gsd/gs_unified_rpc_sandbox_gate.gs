@@ -7,17 +7,8 @@ import "gsd_common.gs"
 //   3. GSM2 v2 framed transport dispatch verifying every RPC call executes strictly under least-privilege
 // Fail-closed CLI: default/--self -> 0, --escalate -> 3, --tamper -> 4, --undecl -> 5, unknown flag -> 2
 
-fn mix64(x:int) -> int =
-  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
-  (h2 ^ (h2 >> 31)) & 9223372036854775807;
-
 fn frame_magic() -> int = 1196641586; // GSM2
-fn frame_ver() -> int = 2;
 fn desc_magic() -> int = 1380992066;  // RPBE
-fn desc_ver() -> int = 1;
-
-
 
 fn desc_digest(cid:int, mask:int, blen:int) -> int =
   mix64((((desc_magic() * 131 + desc_ver()) * 31 + cid) * 257 + mask) * 65537 + blen);
@@ -63,10 +54,6 @@ effect(mmap) fn fuzz_step(i:int, acc:int, b:int) -> int =
   let law2 = effect_allow(decl, decl & req) == 1 ? 1 : 0 in
   let _w = buf_set_byte(b, 256 + (h & 63), 1) in
   acc + (((law1 + law2) == 2 ? 1 : 0) + (_w & 0));
-
-effect(mmap) fn count_sh_step(i:int, acc:int, b:int) -> int =
-  acc + (buf_byte(b, 256 + i) != 0 ? 1 : 0);
-
 
 effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   // "UNIF_RPC=PASS\n" or "UNIF_RPC=FAIL\n"

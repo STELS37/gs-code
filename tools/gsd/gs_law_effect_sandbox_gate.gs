@@ -11,11 +11,6 @@ import "gsd_common.gs"
 //   1=write, 2=mmap, 4=fs_ro(openat), 8=net(socket), 16=exec(execve), 32=exit_group
 // Valid declared mask: 63 (0x3f)
 
-fn mix64(x:int) -> int =
-  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
-  (h2 ^ (h2 >> 31)) & 9223372036854775807;
-
 fn norm_mask(m:int) -> int = m & 63;
 
 fn effect_allow(declared:int, required:int) -> int =
@@ -45,9 +40,6 @@ effect(mmap) fn fuzz_step(i:int, acc:int, b:int) -> int =
   let law2 = effect_allow(decl, decl & req) == 1 ? 1 : 0 in
   let _w = buf_set_byte(b, 256 + (h & 63), 1) in
   acc + (((law1 + law2) == 2 ? 1 : 0) + (_w & 0));
-
-effect(mmap) fn count_sh_step(i:int, acc:int, b:int) -> int =
-  acc + (buf_byte(b, 256 + i) != 0 ? 1 : 0);
 
 // 16 injected law counterexamples: each attempts a missing capability or out-of-range bit
 fn check_cx_all() -> int =
@@ -95,7 +87,6 @@ fn check_bpf_matrix() -> int =
   (bpf_ld_ok(3) == 0 ? 1 : 0) +
   (bpf_jmp_ok(14, 2, 0, 16) == 0 ? 1 : 0) +
   (bpf_ret_ok(999) == 0 ? 1 : 0);
-
 
 effect(write, mmap) fn emit_result(b:int, pass:int) -> int =
   let p0 = wr_c(b, 0, 80) in     // P

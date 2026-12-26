@@ -3,16 +3,6 @@ import "gsd_common.gs"
 // contract-bump fast-lane) + Batch Admission/Exporter Merkle Rollup & Crash Replay.
 // Pure-GS zero-libc, DET=2/2, fail-closed on malformed frame / bad policy / stale CAS / unknown flag.
 
-
-
-
-
-
-fn mix64(x:int) -> int =
-  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
-  (h2 ^ (h2 >> 31)) & 9223372036854775807;
-
 effect(mmap) fn wr_path(b:int, off:int) -> int =
   // "/tmp/gs_e2e_log\0"
   let p0 = wr_c(b, off, 47) in
@@ -92,10 +82,6 @@ effect(mmap) fn dispatch_mcp_frame(b:int, off:int) -> int =
   let valid_frame = (magic == 1196641586 ? 1 : 0) + (ver == 2 ? 1 : 0) + (tag == expect_tag ? 1 : 0) + (tier <= 1 ? 1 : 0) + (key != 0 ? 1 : 0) in
   valid_frame != 5 ? 0 :
   shard_commit(b, key, exp_v, val);
-
-effect(mmap) fn fold_head_step(acc:int, sh:int, b:int) -> int =
-  mix64(acc ^ rd_u64(b, 512 + sh * 8) ^ sh);
-
 
 effect(mmap) fn init_batch_step(acc:int, i:int, b:int) -> int =
   let key = 2000 + i * 11 in
@@ -182,7 +168,6 @@ effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
   let _c = sys_close(fd + (w & 0)) in
   w == nb ? 1 : 0;
 
-
 effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let k = rd_u64(b, 16384 + i * 16) in
   let v = rd_u64(b, 16384 + i * 16 + 8) in
@@ -245,9 +230,6 @@ effect(openat, read, write, close, unlinkat, mmap, exit_group) fn run_gate(b:int
   let pass = (c_ok + q_ok + r_ok + m_ok + rec_ok + neg_magic + neg_policy + neg_cas) == 8 ? 1 : 0 in
   let _ev = emit_verdict(b3 + (_u & 0), pass) in
   (pass == 1 ? 0 : 1) + (_ev & 0);
-
-effect(mmap) fn count_shards_step(acc:int, sh:int, b:int) -> int =
-  acc + rd_u64(b, 1024 + sh * 8);
 
 effect(mmap) fn init_batch_ex_step(acc:int, i:int, b:int, bat:int) -> int =
   let gid = bat * 100 + i in

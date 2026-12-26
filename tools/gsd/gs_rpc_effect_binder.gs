@@ -6,13 +6,7 @@ import "gsd_common.gs"
 //   - verifiable seccomp-BPF allowlist descriptor (magic, ver, class_id, eff_mask, bpf_len, mix64 digest)
 // Fail-closed CLI: default/--self -> 0, --escalate -> 3, --corrupt -> 4, unknown flag -> 2
 
-fn mix64(x:int) -> int =
-  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
-  (h2 ^ (h2 >> 31)) & 9223372036854775807;
-
 fn desc_magic() -> int = 1380992066;
-fn desc_ver() -> int = 1;
 
 // Minimal least-privilege effect bitmask per RPC method class:
 //   1 = read-only query   -> write|mmap|fs_ro|exit_group (39)
@@ -20,7 +14,6 @@ fn desc_ver() -> int = 1;
 //   3 = contract-bump     -> write|mmap|fs_ro|fs_rw|exit_group (103)
 //   4 = snapshot export   -> write|mmap|fs_ro|fs_rw|exit_group (103)
 //   5 = compute offload   -> write|mmap|net|exit_group (43)
-
 
 fn desc_digest(magic:int, ver:int, cid:int, mask:int, blen:int) -> int =
   mix64((((magic * 131 + ver) * 31 + cid) * 257 + mask) * 65537 + blen);
@@ -46,7 +39,6 @@ fn verify_class_roundtrip(cid:int) -> int =
   let blen = class_bpf_len(cid) in
   let dg = desc_digest(desc_magic(), desc_ver(), cid, mask, blen) in
   verify_desc(desc_magic(), desc_ver(), cid, mask, blen, dg);
-
 
 effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   // "RPC_BINDER=PASS\n" or "RPC_BINDER=FAIL\n"

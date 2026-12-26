@@ -3,11 +3,6 @@ import "gsd_common.gs"
 // Fixed-timestep physics + AABB collision + state checksum over 1,000 frames
 // Zero allocations per frame (single pre-allocated 64 KiB mmap arena), <16.67 ms/frame budget.
 
-
-
-
-
-
 effect(mmap) fn put_u6(b:int, pos:int, x:int) -> int =
   let d5 = (x / 100000) % 10 in
   let d4 = (x / 10000) % 10 in
@@ -21,11 +16,6 @@ effect(mmap) fn put_u6(b:int, pos:int, x:int) -> int =
   let p2 = x >= 100 ? wr_c(b, p3, 48 + d2) : p3 in
   let p1 = x >= 10 ? wr_c(b, p2, 48 + d1) : p2 in
   wr_c(b, p1, 48 + d0);
-
-fn mix64(x:int) -> int =
-  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
-  (h2 ^ (h2 >> 31)) & 9223372036854775807;
 
 effect(mmap, clock_gettime) fn now_ns(b:int) -> int =
   let _r = sys_clock_gettime(1, b + 56000) in

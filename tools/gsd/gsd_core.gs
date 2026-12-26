@@ -4,11 +4,6 @@ import "gsd_common.gs"
 // Phase 2: Connected-Component Partitioning (gs_sym_impact) + O(log K) Speculative Epoch Bisect
 //          + Proof-Carry Preservation + Two-Tier Ownership (Tier-0 OCC vs Tier-1 Contract-Bump Fast-Lane)
 
-
-
-
-
-
 effect(mmap) fn wr_pass_fail(b:int, off:int, ok:int) -> int =
   let p0 = wr_c(b, off, 71) in
   let p1 = wr_c(b, p0, 83) in
@@ -33,12 +28,6 @@ effect(mmap) fn init_strs(b:int) -> int =
   let _s3 = wr_pass_fail(_s2, 57376, 1) in
   let _s4 = wr_pass_fail(_s2 + (_s3 & 0), 57408, 0) in
   _s2 + (_s4 & 0);
-
-
-effect() fn mix64(x:int) -> int =
-  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
-  (h2 ^ (h2 >> 31)) & 9223372036854775807;
 
 effect(mmap) fn tx_get(b:int, i:int, f:int) -> int =
   rd_u64(b, 32768 + i * 64 + f);
@@ -104,14 +93,6 @@ effect(mmap) fn lease_step(acc:int, i:int, b:int, key:int, owner:int, now_s:int)
      let b4 = wr_u64(b3, off + 24, 1) in
      (b4 & 0) + slot) :
     (k == key && own != owner && now_s < exp) ? (0 - 2) : (0 - 1);
-
-effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_s:int) -> int =
-  iterate(lease_step, 16, 0 - 1, b, key, owner, now_s);
-
-effect(mmap) fn fold_head_step(acc:int, sh:int, b:int) -> int =
-  let h = rd_u64(b, 512 + sh * 8) in
-  mix64(acc ^ h ^ sh);
-
 
 effect(mmap) fn init_mixed_step(acc:int, i:int, b:int) -> int =
   let key = 1000 + i * 7 in
@@ -265,7 +246,6 @@ effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
   let w = sys_write(fd, b + 16384, nbytes) in
   let _c = sys_close(fd + (w & 0)) in
   w == nbytes ? 1 : 0;
-
 
 effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let key = rd_u64(b, 16384 + i * 16) in

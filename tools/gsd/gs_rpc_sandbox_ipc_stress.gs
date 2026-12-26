@@ -16,16 +16,8 @@ import "gsd_common.gs"
 //   4. Per-client burst-exhaustion fail-closed quota gate (BURST_LIMIT=4 admitted=0,
 //      overflow requests 5..6 rejected=6, zero counter underflow).
 
-fn mix64(x:int) -> int =
-  let h1 = (x ^ (x >> 30)) * 4658895280553007687 in
-  let h2 = (h1 ^ (h1 >> 27)) * 1072578283113577629 in
-  (h2 ^ (h2 >> 31)) & 9223372036854775807;
-
 fn desc_magic() -> int = 1380992066; // RPBE
-fn desc_ver() -> int = 1;
-fn frame_ver() -> int = 2;
 fn burst_limit() -> int = 4;
-
 
 fn class_op_eff(cid:int) -> int =
   cid == 1 ? 4 :
@@ -51,7 +43,6 @@ fn class_other_mask(cid:int) -> int =
   cid == 5 ? 39 :
   0;
 
-
 fn desc_digest(cid:int, mask:int, blen:int) -> int =
   mix64((((desc_magic() * 131 + desc_ver()) * 31 + cid) * 257 + mask) * 65537 + blen);
 
@@ -60,8 +51,6 @@ effect(mmap) fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 effect(mmap) fn wb(p:int, off:int, v:int) -> int =
   let w = buf_set_byte(p, off, v & 255) in
   p + (w & 0);
-
-
 
 effect(mmap) fn init_sa(sa:int, port:int) -> int =
   let s0 = wb(sa, 0, 2) in
