@@ -60,15 +60,6 @@ fn memcpy_buf(b:int, dst:int, src:int, n:int) -> int =
     (iterate(w22_gs_o32_backend_3631be_memcpy_step, n, sq(b, bslice_put_u64_le(b, 0, dst) + bslice_put_u64_le(b, 8, src)))) :
     (buf_copy(b + dst, b + src, n) != 0 ? b : b);
 
-effect(mmap)
-fn w30_o32_backen_12_cstrlen_step(acc:int, i:int, b:int) -> int =
-  acc >= 0 ? acc : (gb(b, bslice_get_u64_le(b, 0) + i) == 0 ? i : acc);
-
-effect(mmap)
-fn w30_o32_backen_12_cstrlen(b:int, off:int, maxn:int) -> int =
-  let _p = bslice_put_u64_le(b, 0, off) in
-  let r = _p != 999999999 ? iterate(w30_o32_backen_12_cstrlen_step, maxn, -1, b) : -1 in
-  r < 0 ? maxn : r;
 
 effect(mmap)
 fn w22_gs_o32_backend_3631be_copy_argv_step(b:int, i:int) -> int =
@@ -2415,7 +2406,7 @@ fn load_mod_step(b:int, i:int) -> int =
   let err = bslice_get_u64_le(b, 72) in
   err != 0 ? b : (
     let b1 = w22_gs_o32_backend_3631be_copy_argv_z(b, 3 + i, 5632, 480) in
-    let plen = w30_o32_backen_12_cstrlen(b1, 5632, 480) in
+    let plen = bslice_cstr_len(b1 + 5632, 480) in
     let b1r0 = i == 0 ? imp_seed_root(b1, plen) : b1 in
     let b1r = i == 0 ? imp_save_entry_dir(b1r0) : b1r0 in
     let mh = imp_hash_mod_buf(b1r, 5632, plen) in
@@ -2701,7 +2692,7 @@ fn imp_dir_scan_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn imp_save_entry_dir(b:int) -> int =
-  let plen = w30_o32_backen_12_cstrlen(b, 5632, 480) in
+  let plen = bslice_cstr_len(b + 5632, 480) in
   let b0 = b_wr64(b, 3803504, 0) in
   let b1 = plen > 0 ? iterate(imp_dir_scan_step, plen, b0) : b0 in
   let dlen = bslice_get_u64_le(b1, 3803504) in
@@ -2799,7 +2790,7 @@ effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
 fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
   let t0 = w22_gs_o32_backend_3631be_now_us(b) in
   let b0 = b_wr64(b, 160, t0) in
-  let cdir_len = w30_o32_backen_12_cstrlen(b0, 4096, 480) in
+  let cdir_len = bslice_cstr_len(b0 + 4096, 480) in
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
   let _sc =

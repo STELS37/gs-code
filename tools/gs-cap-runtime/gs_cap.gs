@@ -86,16 +86,10 @@ fn gcap_is_uint_step(st:int, k:int, p:int) -> int =
 fn gcap_is_uint_s(p:int) -> int =
   c_b(p, 0) == 0 ? 0 : (iterate(gcap_is_uint_step, 32, 0, p) > 0 ? 1 : 0);
 
-fn gcap_parse_u64_step(st:int, k:int, p:int, lim:int, out:int) -> int =
-  st >= lim ? st :
-  let c = c_b(p, st) in
-  (c < 48 || c > 57) ? lim :
-  let w = bslice_put_u64_le_ret(out, 0, bslice_get_u64_le(out, 0) * 10 + (c - 48)) in
-  (st + 1) + (w & 0);
+effect(mmap)
+/// Parses an unsigned decimal integer in p[start..lim) using std/arena.gs:k_parse_i64 (fail-closed on lim<=start or leading '-').
 fn parse_u64_slice(p:int, start:int, lim:int, tmp:int) -> int =
-  let z = bslice_put_u64_le_ret(tmp, 0, 0) in
-  let r = iterate(gcap_parse_u64_step, 32, start, p, lim, tmp + (z & 0)) in
-  bslice_get_u64_le(tmp + (r & 0), 0);
+  (lim <= start || c_b(p, start) == 45) ? 0 : k_parse_i64(p, start, lim - start, tmp);
 fn parse_u64_c(p:int, tmp:int) -> int = parse_u64_slice(p, 0, w34_fio_cstrlen(p), tmp);
 
 fn gcap_fmt_rev_step(st:int, k:int, buf:int) -> int =
