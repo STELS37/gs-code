@@ -2804,6 +2804,34 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/ps2-elf-irx-hdr-pure-gs/ps2_elf_irx
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ps2-elf-irx-hdr-pure-gs/ps2_elf_irx_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "4c9e593b05c20209ee3c1bd93a16a77e619fff98ade388ae59b79f60571f5a8b" ] && echo "PS2_ELF_IRX_HDR_PURE_GS_GATE=PASS" || { echo "PS2_ELF_IRX_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/k7-thomson-tape-pure-gs/k7_thomson_tape_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/k7-thomson-tape-pure-gs/k7_thomson_tape_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "9513afe1b9f2eef6391f6018e49a89555e9b8b9e2af38447220e1ae680ca7528" ] && echo "K7_THOMSON_TAPE_PURE_GS_GATE=PASS" || { echo "K7_THOMSON_TAPE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ngp-flash-save-pure-gs/ngp_flash_save_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ngp-flash-save-pure-gs/ngp_flash_save_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "99c142e11ac5584234ffd44d4e35c3ac1b4dc660d818dd9d5bb9a20f633f8022" ] && echo "NGP_FLASH_SAVE_PURE_GS_GATE=PASS" || { echo "NGP_FLASH_SAVE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/snes-spc-xid6-pure-gs/snes_spc_xid6_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/snes-spc-xid6-pure-gs/snes_spc_xid6_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "dcd0d14c2aae251e09f08ffb1d979b7e0cc5f8b0e4f952d22c213d60047c5176" ] && echo "SNES_SPC_XID6_PURE_GS_GATE=PASS" || { echo "SNES_SPC_XID6_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/n64-z64-rom-hdr-pure-gs/n64_z64_rom_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/n64-z64-rom-hdr-pure-gs/n64_z64_rom_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "5296c616e0f1d8dbe5d7ca9534244d8c664589170f58b2b6db347ced399e3157" ] && echo "N64_Z64_ROM_HDR_PURE_GS_GATE=PASS" || { echo "N64_Z64_ROM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sega-gg-sms-tmr-pure-gs/sega_gg_sms_tmr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sega-gg-sms-tmr-pure-gs/sega_gg_sms_tmr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "90c5029d04c88ced640d3cfdd0338758271ffe27612917e411e6d4f859e3e498" ] && echo "SEGA_GG_SMS_TMR_PURE_GS_GATE=PASS" || { echo "SEGA_GG_SMS_TMR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/zx-next-nex-hdr-pure-gs/zx_next_nex_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/zx-next-nex-hdr-pure-gs/zx_next_nex_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "6130fedaf9a851a027e8712e1cf1e068969225c7cb1978a812c216e92c51bdb3" ] && echo "ZX_NEXT_NEX_HDR_PURE_GS_GATE=PASS" || { echo "ZX_NEXT_NEX_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/philips-cdi-hdr-pure-gs/philips_cdi_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/philips-cdi-hdr-pure-gs/philips_cdi_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "abdfcb1122a37d1bab575ab8bdf9a832cae626bfb7f927d5c0c8a7a5e18e35b8" ] && echo "PHILIPS_CDI_HDR_PURE_GS_GATE=PASS" || { echo "PHILIPS_CDI_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
