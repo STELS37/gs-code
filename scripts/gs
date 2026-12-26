@@ -1252,12 +1252,16 @@ case "$CMD" in
     if [ -f "$ROOT/SHA256SUMS" ]; then (cd "$ROOT" && exec sha256sum -c SHA256SUMS); else echo "GS_RELEASE_CHECK=FAIL missing=$ROOT/SHA256SUMS" >&2; exit 1; fi
     ;;
   mcp)
-    _mcp_src="$ROOT/integration/native-mcp-zero-libc/gs_mcp_stdio.gs"
     _mcp_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_mcp_stdio.elf"
     _mcp_ensure() {
       mkdir -p "$(dirname "$_mcp_bin")"
-      if [ ! -x "$_mcp_bin" ] || [ "$_mcp_src" -nt "$_mcp_bin" ]; then
+      if [ ! -x "$_mcp_bin" ]; then
+        _mcp_lnk="$ROOT/.gs-cache/cas/gs_symstore_link.elf"
+        if [ ! -x "$_mcp_lnk" ]; then nice -n 10 "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_mcp_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 755 "$_mcp_lnk"; fi
+        _mcp_src=$(mktemp /tmp/gs_mcp_stdio_XXXXXX.gs)
+        "$_mcp_lnk" link-dir "$ROOT/integration/native-mcp-zero-libc/mcp-stdio-parts" "$_mcp_src" >/dev/null
         nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_mcp_src" "$_mcp_bin" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+        rm -f "$_mcp_src"
         chmod +x "$_mcp_bin"
       fi
     }
