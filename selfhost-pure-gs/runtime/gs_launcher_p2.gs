@@ -1032,6 +1032,43 @@ fn run_stage_memfd(bin:int, in_fd:int, in_buf:int, in_len:int, m:int, out_buf_of
   (pid == 0) ? run_stage_child(bin, in_fd, out_fd, m) :
   run_stage_parent(pid, in_fd, out_fd, in_buf, in_len, m, out_buf_off);
 
+effect(fs_rw, mmap)
+fn write_seg(fd:int, buf:int, len:int, m:int) -> int =
+  (len <= 0) ? 0 :
+  let c = o_ctx(m) in
+  let c0 = wr64(wr64(wr64(wr64(wr64(wr64(c, 0, fd), 8, buf), 16, len), 24, 0), 32, 0), 40, 0) in
+  let c1 = iterate(write_fd_step, 4096, c0) in
+  (rd64(c1, 40) < 0 || rd64(c1, 32) < len) ? -1 : rd64(c1, 32);
+
+effect(fs_ro, fs_rw, mmap, proc, exit_group)
+fn run_stage_parent_zc(pid:int, in_fd:int, out_fd:int, m:int, out_buf_off:int) -> int =
+  let _ci = sys_close(in_fd) in
+  let wst = o_wst(m) in
+  let _wz = wr32(wst, 0, 0) in
+  let wr = sys_wait4(pid, wst, 0, 0) in
+  (wr < 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
+  let st = rd32(wst, 0) & 4294967295 in
+  ((st & 255) != 0 || ((st >> 8) & 255) != 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
+  let out_len = sys_lseek(out_fd, 0, 2) in
+  (out_len <= 0) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
+  let p = sys_mmap_rw(page_align(out_len)) in
+  (p < 0 && p >= -4095) ? (let _co = sys_close(out_fd) in -1 + ((_ci + _wz + _co) & 0)) :
+  let rn = read_fd_into_buf(out_fd, p, out_len, m) in
+  let _co = sys_close(out_fd) in
+  (rn < 0) ? (-1 + ((_ci + _wz + _co) & 0)) :
+  let _wp = wr64(m, out_buf_off, p) in
+  out_len + ((_ci + _wz + _co + _wp) & 0);
+
+effect(fs_ro, fs_rw, mmap, proc, exit_group)
+fn run_stage_memfd_zc(bin:int, in_fd:int, m:int, out_buf_off:int) -> int =
+  let _sk = sys_lseek(in_fd, 0, 0) in
+  let out_fd = sys_memfd_create(S_GS_OUT(m), 1) in
+  (out_fd < 0) ? (let _c = sys_close(in_fd) in -1 + ((_sk + _c) & 0)) :
+  let pid = sys_fork() in
+  (pid < 0) ? (let _c1 = sys_close(in_fd) in let _c2 = sys_close(out_fd) in -1 + ((_sk + _c1 + _c2) & 0)) :
+  (pid == 0) ? run_stage_child(bin, in_fd, out_fd, m) :
+  run_stage_parent_zc(pid, in_fd, out_fd, m, out_buf_off + (_sk & 0));
+
 // ---- Env scan ----
 effect(mmap)
 fn find_gen_env_step(c:int, _i:int) -> int =
@@ -1101,12 +1138,13 @@ fn run_s5_and_write(m:int) -> int =
   let eff = rd64(m, 56) in
   (sys_fs_dir != 0 && (eff & 48) == 0) ? die(S_ERR_205(m), 51, m) :
   let s5_flags = rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff & 248) + 256 * rd64(m, 64) + 512 * rd64(m, 72) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) in
-  let s5_in_len = 48 + s4_words * 4 in
-  let s5_in = x_memfd_buf(s5_in_len, m, 360) in
-  let s5_fd = rd64(m, 360) in
-  let _h = wr32(wr32(wr32(wr32(wr32(wr32(wr32(wr32(wr64(wr64(s5_in, 0, 2097152), 8, s4_words + 8), 16, 92001), 20, s4_words), 24, entry_off), 28, rd64(m, 8)), 32, rd64(m, 16)), 36, rd64(m, 24)), 40, s5_flags), 44, rd_i32(s4_out, 16)) in
-  let _cp = m_copy(s5_in + 48, s4_out + 1048576, s4_words * 4, m) in
-  let s5_out_len = run_stage_memfd(o_ps5(m), s5_fd, s5_in + ((_h + _cp) & 0), s5_in_len, m, 296) in
+  let s5_fd = sys_memfd_create(S_GS_IO(m), 1) in
+  (s5_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
+  let hdr = o_ctx(m) + 512 in
+  let _h = wr32(wr32(wr32(wr32(wr32(wr32(wr32(wr32(wr64(wr64(hdr, 0, 2097152), 8, s4_words + 8), 16, 92001), 20, s4_words), 24, entry_off), 28, rd64(m, 8)), 32, rd64(m, 16)), 36, rd64(m, 24)), 40, s5_flags), 44, rd_i32(s4_out, 16)) in
+  let _wh = write_seg(s5_fd, hdr + (_h & 0), 48, m) in
+  let _cp = write_seg(s5_fd, s4_out + 1048576 + (_wh & 0), s4_words * 4, m) in
+  let s5_out_len = (_wh < 0 || _cp < 0) ? (let _c = sys_close(s5_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps5(m), s5_fd, m, 296) in
   let s5_out = rd64(m, 296) in
   let elf_len = (s5_out_len >= 960) ? rd_i32(s5_out, 4) : 0 in
   (s5_out_len < 960 || rd_i32(s5_out, 0) != 1 || elf_len <= 176) ? die(S_ERR_S5(m), 1, m) :
@@ -1136,12 +1174,13 @@ fn run_s3_s4(m:int) -> int =
   let s2_ln = 9 + 26 * s2_n + 44 * s2_f + s2_ext in
   let s2_pl = (s2_ln >= 0 && s2_words > s2_ln) ? (s2_words - s2_ln) : 0 in
   let pool_bytes = (s2_pl > 0 && (8192 + (s2_ln + s2_pl) * 4) <= s2_out_len) ? (s2_pl * 4) : 0 in
-  let s3_in_len = 16 + s2_words * 4 in
-  let s3_in = x_memfd_buf(s3_in_len, m, 360) in
-  let s3_fd = rd64(m, 360) in
-  let _h3 = wr64(wr64(s3_in, 0, 1048576), 8, s2_words) in
-  let _c3 = m_copy(s3_in + 16, s2_out + 8192, s2_words * 4, m) in
-  let s3_out_len = run_stage_memfd(o_ps3(m), s3_fd, s3_in + ((_h3 + _c3) & 0), s3_in_len, m, 240) in
+  let s3_fd = sys_memfd_create(S_GS_IO(m), 1) in
+  (s3_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
+  let hdr3 = o_ctx(m) + 512 in
+  let _h3 = wr64(wr64(hdr3, 0, 1048576), 8, s2_words) in
+  let _wh3 = write_seg(s3_fd, hdr3 + (_h3 & 0), 16, m) in
+  let _c3 = write_seg(s3_fd, s2_out + 8192 + (_wh3 & 0), s2_words * 4, m) in
+  let s3_out_len = (_wh3 < 0 || _c3 < 0) ? (let _c = sys_close(s3_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps3(m), s3_fd, m, 240) in
   let s3_out = rd64(m, 240) in
   (s3_out_len < 44032 || rd_i32(s3_out, 44016) != 91001 || rd_i32(s3_out, 44020) <= 0) ? die(S_ERR_S3(m), 1, m) :
   let ir_count = rd_i32(s3_out, 44020) in
@@ -1149,14 +1188,15 @@ fn run_s3_s4(m:int) -> int =
   let atlas_buf = rd64(m, 160) in
   let atlas_len = rd64(m, 168) in
   let loan_bytes = ir_bytes + atlas_len + pool_bytes in
-  let s4_in_len = 16 + loan_bytes in
-  let s4_in = x_memfd_buf(s4_in_len, m, 360) in
-  let s4_fd = rd64(m, 360) in
-  let _h4 = wr64(wr64(s4_in, 0, 2097152), 8, loan_bytes / 4) in
-  let _c4a = m_copy(s4_in + 16, s3_out + 44016, ir_bytes, m) in
-  let _c4b = m_copy(s4_in + 16 + ir_bytes, atlas_buf, atlas_len, m) in
-  let _c4c = (pool_bytes > 0) ? m_copy(s4_in + 16 + ir_bytes + atlas_len, s2_out + 8192 + s2_ln * 4, pool_bytes, m) : 0 in
-  let s4_out_len = run_stage_memfd(o_ps4(m), s4_fd, s4_in + ((_h4 + _c4a + _c4b + _c4c) & 0), s4_in_len, m, 264) in
+  let s4_fd = sys_memfd_create(S_GS_IO(m), 1) in
+  (s4_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
+  let hdr4 = o_ctx(m) + 512 in
+  let _h4 = wr64(wr64(hdr4, 0, 2097152), 8, loan_bytes / 4) in
+  let _wh4 = write_seg(s4_fd, hdr4 + (_h4 & 0), 16, m) in
+  let _c4a = write_seg(s4_fd, s3_out + 44016 + (_wh4 & 0), ir_bytes, m) in
+  let _c4b = write_seg(s4_fd, atlas_buf + (_c4a & 0), atlas_len, m) in
+  let _c4c = (pool_bytes > 0) ? write_seg(s4_fd, s2_out + 8192 + s2_ln * 4 + (_c4b & 0), pool_bytes, m) : 0 in
+  let s4_out_len = (_wh4 < 0 || _c4a < 0 || _c4b < 0 || _c4c < 0) ? (let _c = sys_close(s4_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps4(m), s4_fd, m, 264) in
   let s4_out = rd64(m, 264) in
   (s4_out_len < 1048576 || rd_i32(s4_out, 0) != 1 || rd_i32(s4_out, 12) != 1) ? die(S_ERR_S4(m), 1, m) :
   let s4_words = rd_i32(s4_out, 4) in
@@ -1255,13 +1295,14 @@ fn run_pipeline(m:int) -> int =
   let s1_out = rd64(m, 176) in
   (s1_out_len < 8192 || rd_i32(s1_out, 0) != 1 || rd_i32(s1_out, 4) <= 0) ? die(S_ERR_S1(m), 1, m) :
   let s1_words = rd_i32(s1_out, 4) in
-  let s2_in_len = 80 + s1_words * 4 in
-  let s2_in = x_memfd_buf(s2_in_len, m, 360) in
-  let s2_fd = rd64(m, 360) in
-  let _h2 = wr64(wr64(s2_in, 0, 1048576), 8, s1_words) in
-  let _g2 = m_copy(s2_in + 16, o_geo(m), 64, m) in
-  let _c2 = m_copy(s2_in + 80, s1_out + 8192, s1_words * 4, m) in
-  let s2_out_len = run_stage_memfd(o_ps2(m), s2_fd, s2_in + ((_h2 + _g2 + _c2) & 0), s2_in_len, m, 200) in
+  let s2_fd = sys_memfd_create(S_GS_IO(m), 1) in
+  (s2_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
+  let hdr2 = o_ctx(m) + 512 in
+  let _h2 = wr64(wr64(hdr2, 0, 1048576), 8, s1_words) in
+  let _wh2 = write_seg(s2_fd, hdr2 + (_h2 & 0), 16, m) in
+  let _g2 = write_seg(s2_fd, o_geo(m) + (_wh2 & 0), 64, m) in
+  let _c2 = write_seg(s2_fd, s1_out + 8192 + (_g2 & 0), s1_words * 4, m) in
+  let s2_out_len = (_wh2 < 0 || _g2 < 0 || _c2 < 0) ? (let _c = sys_close(s2_fd) in -1 + (_c & 0)) : run_stage_memfd_zc(o_ps2(m), s2_fd, m, 200) in
   let s2_out = rd64(m, 200) in
   let s2_words = (s2_out_len >= 8192) ? rd_i32(s2_out, 4) : 0 in
   (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 760000) ? die(S_ERR_S2(m), 1, m) :
