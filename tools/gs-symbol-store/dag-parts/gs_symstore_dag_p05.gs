@@ -622,7 +622,11 @@ fn ver_step8(b:int, g:int) -> int =
   (let off = rd64(b, 3488) in
    let i = g << 3 in
    let md = rd64(b, 3536) in
-   let sp = md != 0 ? 1 : ver_has_sp(buf_u64(b, off + i)) in
+   let q = buf_u64(b, off + i) in
+   let sp = md == 0 ? ver_has_sp(q) :
+     ((rd64(b, 3464) != 0 && rd64(b, 3456) == 0 && rd64(b, 3512) == 0) ?
+       (let x1 = q ^ 723401728380766730 in
+        ((((q - 72340172838076673) & (q ^ -1)) | ((x1 - 72340172838076673) & (x1 ^ -1))) & -9187201950435737472) != 0 ? 1 : 0) : 1) in
    sp == 0 ? b :
    ver_step(ver_step(ver_step(ver_step(ver_step(ver_step(ver_step(ver_step(b, i), i + 1), i + 2), i + 3), i + 4), i + 5), i + 6), i + 7));
 
@@ -1017,19 +1021,19 @@ fn pack_commit_emit(b:int, data_off:int, prop_len:int, prev_str:int) -> int =
     let c6 = pack_ht_put(c5, 12800, 12928) in
     let z_pb = wr64(c6, 3616, is_huge != 0 ? 0 : (pbase + need)) in
     let z_ok = wr64(c6 + (z_pb & 0), 15376, 8247280737127965307) + wr64(c6, 15384, 2909557) in
-    let t0 = buf_app_cstr(c6 + (z_ok & 0), 15376, 11, 21061, 500) in
-    let t1 = buf_app_cstr(c6, 15376, t0, 8500000, 500) in
-    let t2 = buf_app_cstr(c6, 15376, t1, 20852, 500) in
-    let t3 = buf_app_cstr(c6, 15376, t2, prev_str, 500) in
+    let t0 = buf_app_bytes(c6 + (z_ok & 0), 15376, 11, 21061, 21, 500) in
+    let t1 = buf_app_bytes(c6, 15376, t0, 8500000, symlen, 500) in
+    let t2 = buf_app_bytes(c6, 15376, t1, 20852, 10, 500) in
+    let t3 = buf_app_bytes(c6, 15376, t2, prev_str, prev_str == 16683 ? 4 : 64, 500) in
     let z_s = buf_set_byte(c6, 15376 + t3, 34) + wr64(c6, 15377 + t3, 2466321547698315820) in
     let t_s9 = buf_app_bytes(c6, 15376, (z_s & 0) + t3 + 9, 12928, 64, 500) in
-    let t4 = buf_app_cstr(c6, 15376, t_s9, 21088, 500) in
+    let t4 = buf_app_bytes(c6, 15376, t_s9, 21088, 12, 500) in
     let t5 = buf_app_bytes(c6, 15376, t4, 12928, 64, 500) in
-    let t6 = buf_app_cstr(c6, 15376, t5, 21108, 500) in
+    let t6 = buf_app_bytes(c6, 15376, t5, 21108, 9, 500) in
     let t7 = buf_app_bytes(c6, 15376, t6, 13056, 64, 500) in
-    let t8 = buf_app_cstr(c6, 15376, t7, 21124, 500) in
+    let t8 = buf_app_bytes(c6, 15376, t7, 21124, 10, 500) in
     let t9 = buf_append_i64(c6, 15376, t8, prop_len) in
-    let t10 = buf_app_cstr(c6, 15376, t9, 21140, 510) in
+    let t10 = buf_app_bytes(c6, 15376, t9, 21140, 2, 510) in
     let txp = rd64(c6, 3584) in
     let tx_fl = (txp + t10) > 260000 ? append_file_sync(c6, 10624, 9131072, txp, 0) : 0 in
     let txb = (txp + t10) > 260000 ? 0 : txp in
