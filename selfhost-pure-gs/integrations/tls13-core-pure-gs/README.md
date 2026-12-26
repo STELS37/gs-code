@@ -351,3 +351,26 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `379,578` B, SHA-256 `a75510210222f26aa02bc5887b5b8d533a4f01bc5865f114718ebe385aa9f45e`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4889`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.520s`), `RUN1_RC=0` (`0.582s`), 2-run stdout SHA-256 parity `1c356a5155cc1158e67273760368f6dd3d2a9b137ce3971a94d1ab6566691122`.
 - **Region Result ABI (`s[7936..8117]`)**: `ok=1`, `passed=168/168`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `g6=1`, `g7=1`, `g8=1`, `g9=1`, `magic=0x5431334b` (`"T13K"`).
+
+## Phase 2.5k — `HelloRetryRequest`, `key_share` Group Mismatch & `close_notify` Truncation Guard
+
+`tls13_core_p25k_gate.gs` extends `tls13_core_p25j_gate.gs` (reusing `std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs}` read-only, zero derived `.elf` committed) with **188/188** checks:
+
+- **Checks 1–168 (`g1`–`g9`)**: Full Phase 2.5j suite.
+- **Checks 169–175 (`g10a` — `HelloRetryRequest`, Cookie Echo & `key_share` Group Mismatch, RFC 8446 §4.1.4)**: HRR random sentinel (`CF 21 AD 74 E5 9A 61 11`) detect vs 1-byte diff, live `hmac_to` cookie echo match vs 1-bit flip reject, second-HRR loop rejection (`illegal_parameter`), `key_share` group negotiation (`X25519=29`, `P-256=23`, unsupported reject), retry group change enforcement, missing/mismatched required cookie reject, and `message_hash` transcript divergence.
+- **Checks 176–182 (`g10b` — `close_notify` vs Truncation Attack & Fatal Alert Zeroization)**: Graceful `close_notify` accept, abrupt TCP FIN truncation reject, partial trailing record reject, fatal alert session-key zeroization (`is_zero_n_run == 1`) & tamper detect, warning-only alert reject on FIN, and post-`close_notify` AppData reject.
+- **Checks 183–188 (`g10c` — `edge-proxy` Connection Draining & Ticket Rotation Grace Window)**: Draining rejects new handshakes (`503`) while allowing in-flight (`200`), drain completion check, ticket rotation overlap (`cur` and `prev` within `grace_window` accept, expired/future/too-old reject), and live `hmac_to` distinct rotation keys across epochs.
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25k_gate.gs \
+  .gs-cache/cas/tls13_core_p25k_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `386,522` B, SHA-256 `df666bf973dc0fdd84af24766321c69ce5ebf4293b2f545c14b2c23db13a2683`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5230`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.465s`), `RUN1_RC=0` (`0.415s`), 2-run stdout SHA-256 parity `7510ffc676c72d22cf6b924a77ccb45852cdae0de0a37ac237f6515041efa992`.
+- **Region Result ABI (`s[7936..8138]`)**: `ok=1`, `passed=188/188`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `g6=1`, `g7=1`, `g8=1`, `g9=1`, `g10=1`, `magic=0x5431334c` (`"T13L"`).
