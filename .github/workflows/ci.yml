@@ -1637,6 +1637,54 @@ jobs:
         run: |
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/vhd-footer-pure-gs/vhd_footer_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1 42 42 0 1 1 1 1447576625" ] && echo "VHD_FOOTER_PURE_GS_GATE=PASS" || { echo "VHD_FOOTER_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify amiga-rdb-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/amiga-rdb-hdr-pure-gs/amiga_rdb_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1380209483" ] && echo "AMIGA_RDB_HDR_PURE_GS_GATE=PASS" || { echo "AMIGA_RDB_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify aout-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\020\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=16380 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/aout-hdr-pure-gs/aout_hdr_pure_gs_gate.elf | od -An -v -j 0 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1095718228 1 0 44 44" ] && echo "AOUT_HDR_PURE_GS_GATE=PASS" || { echo "AOUT_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify beam-erlang-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/beam-erlang-hdr-pure-gs/beam_erlang_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 44 44 0 1 1 1 1111834957" ] && echo "BEAM_ERLANG_HDR_PURE_GS_GATE=PASS" || { echo "BEAM_ERLANG_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify bink-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/bink-hdr-pure-gs/bink_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1112100427" ] && echo "BINK_HDR_PURE_GS_GATE=PASS" || { echo "BINK_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify cab-mscf-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/cab-mscf-hdr-pure-gs/cab_mscf_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1297302342" ] && echo "CAB_MSCF_HDR_PURE_GS_GATE=PASS" || { echo "CAB_MSCF_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify hpfs-sb-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/hpfs-sb-pure-gs/hpfs_sb_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 48 48 0 47 0 1213220435 1" ] && echo "HPFS_SB_PURE_GS_GATE=PASS" || { echo "HPFS_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify mng-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/mng-hdr-pure-gs/mng_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1296975665" ] && echo "MNG_HDR_PURE_GS_GATE=PASS" || { echo "MNG_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify nes-ines-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/nes-ines-hdr-pure-gs/nes_ines_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "6edc2e22b15ff66cfcf089c41dab0e3645f35b2965a83e10445286c54fde25b4" ] && echo "NES_INES_HDR_PURE_GS_GATE=PASS" || { echo "NES_INES_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify pcx-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/pcx-hdr-pure-gs/pcx_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "bec4c792fc0b635d66ff01112d839c2c069961aa1447428954e2d48c4f0dc102" ] && echo "PCX_HDR_PURE_GS_GATE=PASS" || { echo "PCX_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify shp-esri-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\020\000\000\000\000\000\000\143\000\000\000'; dd if=/dev/zero bs=16380 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/shp-esri-hdr-pure-gs/shp_esri_hdr_pure_gs_gate.elf | od -An -v -j 0 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1397248033 1 0 44 44" ] && echo "SHP_ESRI_HDR_PURE_GS_GATE=PASS" || { echo "SHP_ESRI_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify vxfs-sb-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/vxfs-sb-pure-gs/vxfs_sb_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "9f4aab9f7b4b7bfa3eff786f00519960ba48c7210c174d1bf35f2408bd95efe1" ] && echo "VXFS_SB_PURE_GS_GATE=PASS" || { echo "VXFS_SB_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify xpm-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/xpm-hdr-pure-gs/xpm_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "fbafcc1d1599c6840349501a6b0bccd43acd9796caf5520827ae7c3fc701c48b" ] && echo "XPM_HDR_PURE_GS_GATE=PASS" || { echo "XPM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
