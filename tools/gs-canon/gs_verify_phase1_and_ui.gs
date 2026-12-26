@@ -39,9 +39,11 @@ fn wr_u64_le(base:int, off:int, v:int) -> int =
 fn rd_u64_le(base:int, off:int) -> int =
   rd_u32_le(base, off) | (rd_u32_le(base, off + 4) << 32);
 
+effect(fs_ro)
 fn sys_open_ro(path:int) -> int = sys_openat(0 - 100, path, 0, 0);
 fn sys_open_trunc(path:int) -> int = sys_openat(0 - 100, path, 577, 420);
 
+effect(mem)
 fn pool_reset(st:int) -> int = wr_u64_le(st, 0, 4096);
 fn bp_set(st:int, base:int, pos:int) -> int =
   let a = wr_u64_le(st, 8, base) in
@@ -148,10 +150,10 @@ fn read_all(fd:int, buf:int, maxn:int, got:int) -> int =
   let n4 = read_once(fd, buf + g3, maxn - g3) in
   g3 + n4;
 
-effect(write)
+effect(write, mem, fs_rw)
 fn print_str(s:int) -> int = write_all(1, s, cstr_len(s, 0));
 
-effect(write)
+effect(write, mem, fs_rw)
 fn print_err(s:int) -> int = write_all(2, s, cstr_len(s, 0));
 
 effect(openat, read, close)
@@ -170,6 +172,7 @@ fn write_file_buf(path:int, buf:int, len:int) -> int =
   let c = sys_close(fd) in
   (w < 0 || c < 0) ? (0 - 1) : 0;
 
+effect(mem)
 fn copy_it(acc:int, i:int, st:int) -> int =
   let dst = rd_u64_le(st, 32) in
   let src = rd_u64_le(st, 40) in
@@ -671,7 +674,7 @@ fn s_tmp_io(st:int, pid:int, is_out:int) -> int =
   let p = bp_put_int(p, pid) in
   pool_end(p);
 
-effect(write)
+effect(write, mem, fs_rw)
 fn fail(st:int, code:int) -> int =
   let a = print_err(s_fail_p(st)) in
   let s = pool_end(bp_put_int(pool_begin(st + (a & 0)), code)) in
@@ -680,7 +683,7 @@ fn fail(st:int, code:int) -> int =
   code + (c & 0);
 
 // Compile src -> out_p with --det-compile --no-isolate --regions 0 --scalars 0 (and optional --cli)
-effect(fork, execve, wait4, exit_group)
+effect(fork, execve, wait4, exit_group, mem, proc)
 fn run_det_compile(st:int, comp:int, src:int, out_p:int, use_cli:int) -> int =
   let a0 = wr_u64_le(st, 65536, comp) in
   let a1 = wr_u64_le(st, 65544, s_flag_det(st)) in
@@ -708,7 +711,7 @@ fn run_det_compile(st:int, comp:int, src:int, out_p:int, use_cli:int) -> int =
 
 // Run ELF with stdin bytes from `in_buf` (`in_len`), capturing stdout into `out_buf` (max 64 bytes).
 // Returns process exit code (>= 0) or negative on spawn error. Writes stdout len to st+66568.
-effect(fork, openat, read, write, close, dup2, execve, wait4, unlink, getpid, exit_group)
+effect(fork, openat, read, write, close, dup2, execve, wait4, unlink, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 fn run_elf_io(st:int, elf_p:int, in_buf:int, in_len:int, out_buf:int) -> int =
   let mypid = sys_getpid() in
   let inp = s_tmp_io(st, mypid, 0) in
@@ -743,7 +746,7 @@ fn run_elf_io(st:int, elf_p:int, in_buf:int, in_len:int, out_buf:int) -> int =
   );
 
 // Verify DET=2/2 + zero-libc for (src_p, use_cli). Leaves ELF at path `e1` and unlinks `e2`.
-effect(fork, openat, read, write, close, unlink, execve, wait4, getpid, exit_group)
+effect(fork, openat, read, write, close, unlink, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 fn det_build_check(st:int, comp:int, src_p:int, e1:int, e2:int, use_cli:int) -> int =
   let c1 = run_det_compile(st, comp, src_p, e1, use_cli) in
   c1 != 0 ? 1 :
@@ -757,7 +760,7 @@ fn det_build_check(st:int, comp:int, src_p:int, e1:int, e2:int, use_cli:int) -> 
   (check_zero_libc_elf(st, st + 1600000, l1) != 1 ? 5 : 0));
 
 // Replace exact anchor in src_buf[0..slen] with repl_cstr, write to mut_gs, compile, run with i64(0), verify val==exp_val
-effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group)
+effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, fs_ro, fs_rw, proc)
 fn run_one_neg(st:int, anchor:int, repl:int, exp_val:int) -> int =
   let pid = rd_u64_le(st, 256) in
   let comp = rd_u64_le(st, 264) in
@@ -786,7 +789,7 @@ fn run_one_neg(st:int, anchor:int, repl:int, exp_val:int) -> int =
   (rc != 0 || out_len != 8 || val != exp_val) ? (4 + (cl & 0)) : 0;
 
 // --- Gate 1: test-phase1-ir-cli ---
-effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group)
+effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 fn run_phase1_ir_cli(st:int) -> int =
   let rst = pool_reset(st) in
   let pid = sys_getpid() + (rst & 0) in
@@ -837,7 +840,7 @@ fn run_phase1_ir_cli(st:int) -> int =
   (print_str(s_p1_ok(st)) & 0);
 
 // --- Gate 2: verify-session-loop-all-contexts (Context 3: interactive_apps + manifest) ---
-effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group)
+effect(fork, openat, read, write, close, unlink, dup2, execve, wait4, getpid, exit_group, mem, proc, fs_ro, fs_rw)
 fn run_session_loop(st:int) -> int =
   let rst = pool_reset(st) in
   let pid = sys_getpid() + (rst & 0) in

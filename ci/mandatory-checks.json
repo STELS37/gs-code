@@ -6053,7 +6053,20 @@
         "sh",
         "-c",
         "test -s std/arena_frame_bounds_guard.gs"
-      ]
+      ],
+      "source": "std/arena_frame_bounds_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/arena_frame_bounds_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "parser-stream-fuzz-guard",
@@ -6065,13 +6078,25 @@
         "sh",
         "-c",
         "test -s std/parser_stream_fuzz_guard.gs"
-      ]
+      ],
+      "source": "std/parser_stream_fuzz_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/parser_stream_fuzz_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "canonical-stack-seccomp-gate",
       "source": "integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs",
-      "inputs": [],
-      "depends_on": [
+      "inputs": [
         "std/arena.gs",
         "std/slice.gs",
         "std/io.gs",
@@ -6081,6 +6106,7 @@
         "std/dns.gs",
         "std/wal.gs"
       ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0,
         "description": "Live AF_INET kernel loopback + chained GSW1 WAL + seccomp sandbox gate (K4LIVE=PASS)"
@@ -6137,7 +6163,20 @@
         "sh",
         "-c",
         "test -s std/ipc_error_boundary_guard.gs"
-      ]
+      ],
+      "source": "std/ipc_error_boundary_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/ipc_error_boundary_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "cli-stdio-path-guard",
@@ -6149,7 +6188,20 @@
         "sh",
         "-c",
         "test -s std/cli_stdio_path_guard.gs"
-      ]
+      ],
+      "source": "std/cli_stdio_path_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/cli_stdio_path_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "gs-repo-invariant-gate",
@@ -6198,7 +6250,20 @@
         "sh",
         "-c",
         "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs"
-      ]
+      ],
+      "source": "std/unified_security_acceptance_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/unified_security_acceptance_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "secret-redaction-deadline-guard",
@@ -6210,17 +6275,30 @@
         "sh",
         "-c",
         "test -s std/secret_redaction_deadline_guard.gs && test -s std/unified_security_acceptance_gate.gs"
-      ]
+      ],
+      "source": "std/secret_redaction_deadline_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/secret_redaction_deadline_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "pure-lib-contract-runner",
       "source": "integration/pure_lib_contract_runner.gs",
-      "inputs": [],
-      "depends_on": [
+      "inputs": [
         "examples/pure-gs/examples_bench_master_gate.gs",
         "scripts/pure-gs/gs_retired_wrappers_gate.gs",
         "benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs"
       ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0,
         "description": "Pure-GS zero-libc contract runner for 3 pure library gates (14 positive + fail-closed runtime checks + region-ABI det-compile gate)"

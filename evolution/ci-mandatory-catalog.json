@@ -4407,12 +4407,15 @@
       "verified_at": "2026-12-26T14:31:45Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "gs-code native-linux std/stdlib_barrier_epoch_core.gs entry /tmp/gs_cat_be.elf",
-      "status": "green",
-      "tool": "gs-code native-linux",
+      "command": [
+        "sh",
+        "-c",
+        "gs-code native-linux std/stdlib_barrier_epoch_core.gs entry /tmp/gs_cat_be.elf"
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "stdlib",
-      "run": "gs-code native-linux std/stdlib_barrier_epoch_core.gs entry /tmp/gs_cat_be.elf"
+      "category": "stdlib"
     },
     {
       "id": "frame-abi-eof-strict-contract",
@@ -4429,12 +4432,15 @@
       "verified_at": "2026-12-26T14:31:45Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "gs-code native-linux std/frame_abi_eof_strict_contract.gs entry /tmp/gs_cat_fe.elf",
-      "status": "green",
-      "tool": "gs-code native-linux",
+      "command": [
+        "sh",
+        "-c",
+        "gs-code native-linux std/frame_abi_eof_strict_contract.gs entry /tmp/gs_cat_fe.elf"
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "abi",
-      "run": "gs-code native-linux std/frame_abi_eof_strict_contract.gs entry /tmp/gs_cat_fe.elf"
+      "category": "abi"
     },
     {
       "id": "bootstrap-abi-6arg-guard",
@@ -4451,12 +4457,15 @@
       "verified_at": "2026-12-26T14:31:45Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "gs-code native-linux std/bootstrap_abi_6arg_guard.gs entry /tmp/gs_cat_ab.elf",
-      "status": "green",
-      "tool": "gs-code native-linux",
+      "command": [
+        "sh",
+        "-c",
+        "gs-code native-linux std/bootstrap_abi_6arg_guard.gs entry /tmp/gs_cat_ab.elf"
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "abi",
-      "run": "gs-code native-linux std/bootstrap_abi_6arg_guard.gs entry /tmp/gs_cat_ab.elf"
+      "category": "abi"
     },
     {
       "id": "p1-bootstrap-sec-gate",
@@ -4484,19 +4493,51 @@
       "id": "arena-frame-bounds-guard",
       "name": "arena-frame-bounds-guard",
       "category": "runtime",
-      "status": "green",
+      "status": "active",
       "verified_at": "2026-12-26T14:38:59Z",
-      "command": "test -s std/arena_frame_bounds_guard.gs",
-      "run": "test -s std/arena_frame_bounds_guard.gs"
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/arena_frame_bounds_guard.gs"
+      ],
+      "source": "std/arena_frame_bounds_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/arena_frame_bounds_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "parser-stream-fuzz-guard",
       "name": "parser-stream-fuzz-guard",
       "category": "runtime",
-      "status": "green",
+      "status": "active",
       "verified_at": "2026-12-26T14:41:17Z",
-      "command": "test -s std/parser_stream_fuzz_guard.gs",
-      "run": "test -s std/parser_stream_fuzz_guard.gs"
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/parser_stream_fuzz_guard.gs"
+      ],
+      "source": "std/parser_stream_fuzz_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/parser_stream_fuzz_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "gs-zero-foreign-guard",
@@ -4556,10 +4597,26 @@
       "id": "ipc-error-boundary-guard",
       "name": "ipc-error-boundary-guard",
       "category": "runtime",
-      "status": "green",
+      "status": "active",
       "verified_at": "2026-12-26T14:42:21Z",
-      "command": "test -s std/ipc_error_boundary_guard.gs",
-      "run": "test -s std/ipc_error_boundary_guard.gs"
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/ipc_error_boundary_guard.gs"
+      ],
+      "source": "std/ipc_error_boundary_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/ipc_error_boundary_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "multiarch-emit-matrix-gate",
@@ -4577,12 +4634,15 @@
       "verified_at": "2026-12-26T14:43:19Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "D=$(mktemp -d /tmp/gs_mmg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\"",
-      "status": "green",
-      "tool": "gs-code",
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_mmg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "multiarch",
-      "run": "D=$(mktemp -d /tmp/gs_mmg.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_emit_matrix_gate.gs mm_matrix_entry \"$D/m2.elf\" >/dev/null && cmp -s \"$D/m1.elf\" \"$D/m2.elf\""
+      "category": "multiarch"
     },
     {
       "id": "fenced-wrapper-eof-fix-spec",
@@ -4599,12 +4659,15 @@
       "verified_at": "2026-12-26T14:43:19Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "D=$(mktemp -d /tmp/gs_fws.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f2.elf\" >/dev/null && cmp -s \"$D/f1.elf\" \"$D/f2.elf\"",
-      "status": "green",
-      "tool": "gs-code",
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_fws.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f2.elf\" >/dev/null && cmp -s \"$D/f1.elf\" \"$D/f2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "runtime",
-      "run": "D=$(mktemp -d /tmp/gs_fws.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux std/fenced_wrapper_eof_fix_spec.gs fw_eof_guard_entry \"$D/f2.elf\" >/dev/null && cmp -s \"$D/f1.elf\" \"$D/f2.elf\""
+      "category": "runtime"
     },
     {
       "id": "p1-lock-contention-backpressure-gate",
@@ -4632,10 +4695,26 @@
       "id": "cli-stdio-path-guard",
       "name": "cli-stdio-path-guard",
       "category": "runtime",
-      "status": "green",
+      "status": "active",
       "verified_at": "2026-12-26T14:43:31Z",
-      "command": "test -s std/cli_stdio_path_guard.gs",
-      "run": "test -s std/cli_stdio_path_guard.gs"
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/cli_stdio_path_guard.gs"
+      ],
+      "source": "std/cli_stdio_path_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/cli_stdio_path_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "gs-repo-invariant-gate",
@@ -4678,10 +4757,26 @@
       "id": "unified-security-acceptance-gate",
       "name": "unified-security-acceptance-gate",
       "category": "security",
-      "status": "green",
+      "status": "active",
       "verified_at": "2026-12-26T14:44:46Z",
-      "command": "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs",
-      "run": "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs"
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/unified_security_acceptance_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs"
+      ],
+      "source": "std/unified_security_acceptance_gate.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/unified_security_acceptance_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "riscv64-branch-loop-elf",
@@ -4698,12 +4793,15 @@
       "verified_at": "2026-12-26T14:45:32Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "D=$(mktemp -d /tmp/gs_rbl.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\"",
-      "status": "green",
-      "tool": "gs-code",
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_rbl.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "multiarch",
-      "run": "D=$(mktemp -d /tmp/gs_rbl.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux src/selfhost/riscv64-branch-loop-elf.gs rbl_emit_entry \"$D/r2.elf\" >/dev/null && cmp -s \"$D/r1.elf\" \"$D/r2.elf\""
+      "category": "multiarch"
     },
     {
       "id": "multiarch-struct-align-gate",
@@ -4723,31 +4821,50 @@
       "verified_at": "2026-12-26T14:45:32Z",
       "max_age_days": 30,
       "mandatory": true,
-      "command": "D=$(mktemp -d /tmp/gs_sag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s2.elf\" >/dev/null && cmp -s \"$D/s1.elf\" \"$D/s2.elf\"",
-      "status": "green",
-      "tool": "gs-code",
+      "command": [
+        "sh",
+        "-c",
+        "D=$(mktemp -d /tmp/gs_sag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s2.elf\" >/dev/null && cmp -s \"$D/s1.elf\" \"$D/s2.elf\""
+      ],
+      "status": "active",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
       "legacy_obligations": [],
-      "category": "multiarch",
-      "run": "D=$(mktemp -d /tmp/gs_sag.XXXXXX); trap 'rm -rf \"$D\"' EXIT; nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s1.elf\" >/dev/null && nice -n 10 /usr/local/bin/gs-code native-linux integration/multiarch-matrix-gate/multiarch_struct_align_gate.gs ma_struct_entry \"$D/s2.elf\" >/dev/null && cmp -s \"$D/s1.elf\" \"$D/s2.elf\""
+      "category": "multiarch"
     },
     {
       "id": "secret-redaction-deadline-guard",
       "name": "secret-redaction-deadline-guard",
       "category": "security",
-      "status": "green",
+      "status": "active",
       "verified_at": "2026-12-26T14:46:00Z",
-      "command": "test -s std/secret_redaction_deadline_guard.gs && test -s std/unified_security_acceptance_gate.gs",
-      "run": "test -s std/secret_redaction_deadline_guard.gs && test -s std/unified_security_acceptance_gate.gs"
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/secret_redaction_deadline_guard.gs && test -s std/unified_security_acceptance_gate.gs"
+      ],
+      "source": "std/secret_redaction_deadline_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "std/secret_redaction_deadline_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [],
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": []
     },
     {
       "id": "pure-lib-contract-runner",
       "source": "integration/pure_lib_contract_runner.gs",
-      "inputs": [],
-      "depends_on": [
+      "inputs": [
         "examples/pure-gs/examples_bench_master_gate.gs",
         "scripts/pure-gs/gs_retired_wrappers_gate.gs",
         "benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs"
       ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0,
         "description": "Pure-GS zero-libc contract runner for 3 pure library gates (14 positive + fail-closed runtime checks + region-ABI det-compile gate)"
