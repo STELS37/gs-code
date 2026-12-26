@@ -525,16 +525,49 @@ fn bslice_cstr_eq_bstep(acc:int, i:int, aptr:int, bptr:int) -> int =
   ca != cb ? 0 : ca == 0 ? 1 : (0 - 1);
 
 effect(mmap)
-/// [slice] bslice cstr eq u64 step. Params: (acc, i, aptr, bptr). Returns: int (-1 continue, -2 mismatch, >=0 NUL word offset).
-fn bslice_cstr_eq_u64_s(acc:int, i:int, aptr:int, bptr:int) -> int =
-  acc != (0 - 1) ? acc :
-  let o = i << 3 in
+/// [slice] bslice cstr eq u64 step. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi: 0=go, 1=done, 2=nul, 3=mismatch).
+fn bslice_cstr_eq_u64_s(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int =
+  let stop = st >> 32 in
+  let wi = st & 4294967295 in
+  (stop != 0 || wi >= nw) ? (stop != 0 ? st : (wi | (1 << 32))) :
+  let o = wi << 3 in
   let wa = buf_u64(aptr, o) in
   let wb = buf_u64(bptr, o) in
   let lo = 72340172838076673 in
   let hi = lo << 7 in
-  ((wa - lo) & (wa ^ (0 - 1)) & hi) != 0 ? o :
-  wa != wb ? (0 - 2) : (0 - 1);
+  ((wa - lo) & (wa ^ (0 - 1)) & hi) != 0 ? (wi | (2 << 32)) :
+  wa != wb ? (wi | (3 << 32)) : (wi + 1);
+
+effect(mmap)
+/// [slice] bslice cstr eq u64 r8. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
+fn bslice_cstr_eq_u64_r8(st:int, aptr:int, bptr:int, nw:int) -> int =
+  (st >> 32) != 0 ? st :
+  let s1 = bslice_cstr_eq_u64_s(st, 0, aptr, bptr, nw) in (s1 >> 32) != 0 ? s1 :
+  let s2 = bslice_cstr_eq_u64_s(s1, 0, aptr, bptr, nw) in (s2 >> 32) != 0 ? s2 :
+  let s3 = bslice_cstr_eq_u64_s(s2, 0, aptr, bptr, nw) in (s3 >> 32) != 0 ? s3 :
+  let s4 = bslice_cstr_eq_u64_s(s3, 0, aptr, bptr, nw) in (s4 >> 32) != 0 ? s4 :
+  let s5 = bslice_cstr_eq_u64_s(s4, 0, aptr, bptr, nw) in (s5 >> 32) != 0 ? s5 :
+  let s6 = bslice_cstr_eq_u64_s(s5, 0, aptr, bptr, nw) in (s6 >> 32) != 0 ? s6 :
+  let s7 = bslice_cstr_eq_u64_s(s6, 0, aptr, bptr, nw) in (s7 >> 32) != 0 ? s7 :
+  bslice_cstr_eq_u64_s(s7, 0, aptr, bptr, nw);
+
+effect(mmap)
+/// [slice] bslice cstr eq u64 r64. Params: (st, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
+fn bslice_cstr_eq_u64_r64(st:int, aptr:int, bptr:int, nw:int) -> int =
+  (st >> 32) != 0 ? st :
+  let s1 = bslice_cstr_eq_u64_r8(st, aptr, bptr, nw) in (s1 >> 32) != 0 ? s1 :
+  let s2 = bslice_cstr_eq_u64_r8(s1, aptr, bptr, nw) in (s2 >> 32) != 0 ? s2 :
+  let s3 = bslice_cstr_eq_u64_r8(s2, aptr, bptr, nw) in (s3 >> 32) != 0 ? s3 :
+  let s4 = bslice_cstr_eq_u64_r8(s3, aptr, bptr, nw) in (s4 >> 32) != 0 ? s4 :
+  let s5 = bslice_cstr_eq_u64_r8(s4, aptr, bptr, nw) in (s5 >> 32) != 0 ? s5 :
+  let s6 = bslice_cstr_eq_u64_r8(s5, aptr, bptr, nw) in (s6 >> 32) != 0 ? s6 :
+  let s7 = bslice_cstr_eq_u64_r8(s6, aptr, bptr, nw) in (s7 >> 32) != 0 ? s7 :
+  bslice_cstr_eq_u64_r8(s7, aptr, bptr, nw);
+
+effect(mmap)
+/// [slice] bslice cstr eq u64 chunk64. Params: (st, _i, aptr, bptr, nw). Returns: int (packed stop<<32 | wi).
+fn bslice_cstr_eq_u64_chunk64(st:int, _i:int, aptr:int, bptr:int, nw:int) -> int =
+  (st >> 32) != 0 ? st : bslice_cstr_eq_u64_r64(st, aptr, bptr, nw);
 
 effect(mmap)
 /// [slice] bslice cstr eq. Params: (aptr, bptr, max_len). Returns: int (1 if equal up to NUL or max_len, 0 otherwise).
@@ -543,10 +576,13 @@ fn bslice_cstr_eq(aptr:int, bptr:int, max_len:int) -> int =
   max_len <= 0 ? 1 :
   let nw = max_len >> 3 in
   let rem = max_len & 7 in
-  let wr = nw > 0 ? iterate(bslice_cstr_eq_u64_s, nw, 0 - 1, aptr, bptr) : (0 - 1) in
-  wr == (0 - 2) ? 0 :
-  wr >= 0 ?
-    (let br = iterate(bslice_cstr_eq_bstep, 8, 0 - 1, aptr + wr, bptr + wr) in br == 0 ? 0 : 1) :
+  let c64 = (nw + 63) >> 6 in
+  let st1 = c64 > 0 ? iterate(bslice_cstr_eq_u64_chunk64, c64, 0, aptr, bptr, nw) : 0 in
+  let stop = st1 >> 32 in
+  stop == 3 ? 0 :
+  stop == 2 ?
+    (let wr = (st1 & 4294967295) << 3 in
+     let br = iterate(bslice_cstr_eq_bstep, 8, 0 - 1, aptr + wr, bptr + wr) in br == 0 ? 0 : 1) :
     (let base = nw << 3 in
      rem > 0 ?
        (let br = iterate(bslice_cstr_eq_bstep, rem, 0 - 1, aptr + base, bptr + base) in br == 0 ? 0 : 1) :

@@ -231,12 +231,28 @@ fn std_url_finalize(s:ints, off:int, len:int) -> ints =
   let dp = sk == 2 || sk == 4 ? 443 : (sk == 1 || sk == 3 ? 80 : 0) in
   std_url_apply_port(ints_set(s, 16, sk), st, dp);
 
+/// [url uri] std url dfa r8. Params: (s, base, off, len). Returns: ints (8-step unrolled early-exit).
+fn std_url_dfa_r8(s:ints, base:int, off:int, len:int) -> ints =
+  ints_get(s, 1, 0) != 0 ? s :
+  let s1 = base < len ? std_url_dfa_step(s, base, off, len) : s in ints_get(s1, 1, 0) != 0 ? s1 :
+  let s2 = base + 1 < len ? std_url_dfa_step(s1, base + 1, off, len) : s1 in ints_get(s2, 1, 0) != 0 ? s2 :
+  let s3 = base + 2 < len ? std_url_dfa_step(s2, base + 2, off, len) : s2 in ints_get(s3, 1, 0) != 0 ? s3 :
+  let s4 = base + 3 < len ? std_url_dfa_step(s3, base + 3, off, len) : s3 in ints_get(s4, 1, 0) != 0 ? s4 :
+  let s5 = base + 4 < len ? std_url_dfa_step(s4, base + 4, off, len) : s4 in ints_get(s5, 1, 0) != 0 ? s5 :
+  let s6 = base + 5 < len ? std_url_dfa_step(s5, base + 5, off, len) : s5 in ints_get(s6, 1, 0) != 0 ? s6 :
+  let s7 = base + 6 < len ? std_url_dfa_step(s6, base + 6, off, len) : s6 in ints_get(s7, 1, 0) != 0 ? s7 :
+  base + 7 < len ? std_url_dfa_step(s7, base + 7, off, len) : s7;
+
+/// [url uri] std url dfa c8. Params: (s, i, off, len). Returns: ints.
+fn std_url_dfa_c8(s:ints, i:int, off:int, len:int) -> ints =
+  ints_get(s, 1, 0) != 0 ? s : std_url_dfa_r8(s, i << 3, off, len);
+
 /// [url uri] std url parse run. Params: (s, off, len, allow_userinfo). Returns: ints (fail-closed on invalid input).
 fn std_url_parse_run(s:ints, off:int, len:int, allow_userinfo:int) -> ints =
   (ints_len(s) < 128 || off < 128 || len < 0 || off + len > ints_len(s)) ? std_url_fail(s, 10, 0) :
   (len <= 0 || len > 2048) ? std_url_fail(s, 1, len) :
   let s0 = ints_set(iterate(std_ini_zero_step, 32, s), 24, allow_userinfo) in
-  let s1 = iterate(std_url_dfa_step, len, s0, off, len) in
+  let s1 = iterate(std_url_dfa_c8, (len + 7) >> 3, s0, off, len) in
   ints_get(s1, 1, 0) != 0 ? s1 : std_url_finalize(s1, off, len);
 // === end std/url.gs ===
 
