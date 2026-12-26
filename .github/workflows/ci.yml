@@ -2914,6 +2914,38 @@ jobs:
         run: |
           H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/snes-smw-msu1-pure-gs/snes_smw_msu1_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
           [ "$H" = "2c5a170eae85d9b096af94baacae49f5234a888427f6541d5ced58dfa05f57a9" ] && echo "SNES_SMW_MSU1_PURE_GS_GATE=PASS" || { echo "SNES_SMW_MSU1_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify apple2-2mg-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/apple2-2mg-hdr-pure-gs/apple2_2mg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "220c5cb4525a6b562bc539a7c00148f9fdd6d623806f8269de4f9a051a8f6fdc" ] && echo "APPLE2_2MG_HDR_PURE_GS_GATE=PASS" || { echo "APPLE2_2MG_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify atari-7800-a78-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/atari-7800-a78-hdr-pure-gs/atari_7800_a78_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "db5240cf95238fd5aa24a225d5cdec72a3db9fbee59c0c5ee9d273fc3d13ec20" ] && echo "ATARI_7800_A78_HDR_PURE_GS_GATE=PASS" || { echo "ATARI_7800_A78_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify coleco-col-rom-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/coleco-col-rom-hdr-pure-gs/coleco_col_rom_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "b007fa2b3ed20ba58b1a96a96ae12a5a29fcdf4530afdd9a840cfbca72230135" ] && echo "COLECO_COL_ROM_HDR_PURE_GS_GATE=PASS" || { echo "COLECO_COL_ROM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify neogeo-pocket-ngp-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/neogeo-pocket-ngp-hdr-pure-gs/neogeo_pocket_ngp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "81fdf4d4b096b259ec17b0d793ae82951d866718acfa7c97e496be424f15b9f5" ] && echo "NEOGEO_POCKET_NGP_HDR_PURE_GS_GATE=PASS" || { echo "NEOGEO_POCKET_NGP_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify nintendo-gbx-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/nintendo-gbx-hdr-pure-gs/nintendo_gbx_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "4990fc4c7b53256117121787f80f90df62818d4ec079c165e7eb78cf50814da8" ] && echo "NINTENDO_GBX_HDR_PURE_GS_GATE=PASS" || { echo "NINTENDO_GBX_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify pcengine-cd-cue-toc-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/pcengine-cd-cue-toc-pure-gs/pcengine_cd_cue_toc_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "f120b2f919a1faf8fb8158776caad0158062d4f7c8543f85f771023b55b531da" ] && echo "PCENGINE_CD_CUE_TOC_PURE_GS_GATE=PASS" || { echo "PCENGINE_CD_CUE_TOC_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify rom-patch-ups-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/rom-patch-ups-pure-gs/rom_patch_ups_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "432a67627d5c6cd9ec6c52c28ba64f3b616e67388e82fc73913aea684627ac12" ] && echo "ROM_PATCH_UPS_PURE_GS_GATE=PASS" || { echo "ROM_PATCH_UPS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify virtualboy-vb-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/virtualboy-vb-hdr-pure-gs/virtualboy_vb_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "ac296d2ecb2910cf14d9e850a04c80240a31cac4ba8feec799c507655ab02ec6" ] && echo "VIRTUALBOY_VB_HDR_PURE_GS_GATE=PASS" || { echo "VIRTUALBOY_VB_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
