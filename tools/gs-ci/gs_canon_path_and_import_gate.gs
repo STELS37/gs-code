@@ -160,6 +160,22 @@ effect(mmap) fn find_q(s:int, n:int) -> int =
   let r = iterate(w27_cpi_find_q_step, n + 1, 0, s, n) in
   r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
 
+effect(mmap) fn cpi_skip_eff_step(i:int, k:int, p:int, n:int) -> int =
+  i < 0 || i >= n ? i : (cb(p, i) == 41 ? (0 - 100 - i) : i + 1);
+
+effect(mmap) fn cpi_check_entry_order(st:int, p:int, n:int) -> int =
+  let o0 = (n >= 7 && cb(p,0)==101 && cb(p,1)==102 && cb(p,2)==102 && cb(p,3)==101 && cb(p,4)==99 && cb(p,5)==116 && cb(p,6)==40) ? (
+    let r = iterate(cpi_skip_eff_step, n + 1, 7, p, n) in
+    r <= (0 - 100) ? (0 - 100 - r + 1 + w27_cpi_skip_ws(p + (0 - 100 - r + 1), n - (0 - 100 - r + 1))) : n
+  ) : 0 in
+  let q = p + o0 in
+  let m = n - o0 in
+  (m >= 3 && cb(q,0)==102 && cb(q,1)==110 && cb(q,2)==32) ? (
+    (m >= 8 && cb(q,3)==109 && cb(q,4)==97 && cb(q,5)==105 && cb(q,6)==110 && cb(q,7)==40) ? (
+      let u = w27_cpi_st_set(st, 144, 1) in u & 0
+    ) : (w27_cpi_st_get(st, 144) == 1 ? 5 : 0)
+  ) : 0;
+
 effect(openat, close, mmap) fn w27_cpi_scan_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
   let ws = w27_cpi_skip_ws(ls, llen) in
   let p = ls + ws in
@@ -174,7 +190,7 @@ effect(openat, close, mmap) fn w27_cpi_scan_line(mem:int, ls:int, llen:int, chec
     check_fs == 0 ? 4 :
     let u = w27_cpi_copy_bytes(mem + 24576, p + 8, ql) + w27_cpi_wb(mem + 24576, ql, 0) in
     (check_import_exists(mem, ql) == 1 ? 4 : 3) + (u & 0)
-  ) : 0;
+  ) : cpi_check_entry_order(mem + 32768, p, n);
 
 effect(write, mmap) fn emit_issue(mem:int, rc:int) -> int =
   let st = mem + 32768 in
@@ -183,7 +199,8 @@ effect(write, mmap) fn emit_issue(mem:int, rc:int) -> int =
   let u1 = w27_cpi_st_inc(st, 16) in
   let u2 = rc == 1 ? sys_write(2, "FAIL E_STALE_PARTS_PATH ", 24) :
            (rc == 2 ? sys_write(2, "FAIL E_BAD_EFFECT_CLI_ARGS ", 27) :
-                      sys_write(2, "FAIL E_MISSING_IMPORT ", 22)) in
+           (rc == 5 ? sys_write(2, "FAIL E_ENTRY_HIJACK ", 20) :
+                      sys_write(2, "FAIL E_MISSING_IMPORT ", 22))) in
   let u3 = w27_cpi_fx_write(2, pbuf, flen) in
   let u4 = sys_write(2, "\n", 1) in
   (u1 + u2 + u3 + u4) & 0;
@@ -198,7 +215,7 @@ effect(openat, write, close, mmap) fn w27_cpi_scan_byte_step(i:int, k:int, mem:i
     let lstart = w27_cpi_st_get(st, 48) in
     let llen = (c == 10) ? (i - lstart) : (i + 1 - lstart) in
     let rc = llen > 0 ? w27_cpi_scan_line(mem, fbuf + lstart, llen, 1) : 0 in
-    let u = (rc == 4) ? w27_cpi_st_inc(st, 8) : ((rc == 1 || rc == 2 || rc == 3) ? emit_issue(mem, rc) : 0) in
+    let u = (rc == 4) ? w27_cpi_st_inc(st, 8) : ((rc == 1 || rc == 2 || rc == 3 || rc == 5) ? emit_issue(mem, rc) : 0) in
     let us = w27_cpi_st_set(st, 48, i + 1) in
     i + 1 + ((u + us) & 0)
   ) : (i + 1);
@@ -211,7 +228,7 @@ effect(openat, read, write, close, mmap) fn scan_one_file(mem:int, file_len:int)
   fd < 0 ? (let u = w27_cpi_st_inc(st, 16) + sys_write(2, "FAIL E_UNREADABLE ", 18) + w27_cpi_fx_write(2, pbuf, file_len) + sys_write(2, "\n", 1) in 1 + (u & 0)) :
   let n = w27_cpi_fx_read(fd, fbuf, 524280) in
   let uc = w27_cpi_fx_close(fd) in
-  let uf = w27_cpi_st_inc(st, 0) + w27_cpi_st_set(st, 24, n) + w27_cpi_st_set(st, 32, file_len) + w27_cpi_st_set(st, 48, 0) in
+  let uf = w27_cpi_st_inc(st, 0) + w27_cpi_st_set(st, 24, n) + w27_cpi_st_set(st, 32, file_len) + w27_cpi_st_set(st, 48, 0) + w27_cpi_st_set(st, 144, 0) in
   n <= 0 ? ((uc + uf) & 0) :
   let us = iterate(w27_cpi_scan_byte_step, n, 0, mem) in
   (uc + uf + us) & 0;
@@ -383,8 +400,15 @@ effect(openat, read, write, close, mmap) fn w27_cpi_do_selftest(mem:int) -> int 
   // Case H: missing bundle dir -> fail-closed rc=1
   let uh = w27_cpi_wb(mem,0,47)+w27_cpi_wb(mem,1,95)+w27_cpi_wb(mem,2,95)+w27_cpi_wb(mem,3,110)+w27_cpi_wb(mem,4,111)+w27_cpi_wb(mem,5,0) in
   let r_h = sb_check_dir(mem, 5) + (uh & 0) in
-  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4 && r_h == 1) ? (
-    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=8/8 salt=131521\n", 57) in (u1 + u2) & 0
+  // Case I: fn h() after fn main() -> 5 (E_ENTRY_HIJACK)
+  let ui0 = w27_cpi_st_set(mem + 32768, 144, 0) in
+  let ui1 = w27_cpi_wb(tb,0,102)+w27_cpi_wb(tb,1,110)+w27_cpi_wb(tb,2,32)+w27_cpi_wb(tb,3,109)+w27_cpi_wb(tb,4,97)+w27_cpi_wb(tb,5,105)+w27_cpi_wb(tb,6,110)+w27_cpi_wb(tb,7,40) in
+  let ri1 = w27_cpi_scan_line(mem, tb, 8, 0) + ((ui0 + ui1) & 0) in
+  let ui2 = w27_cpi_wb(tb,3,104)+w27_cpi_wb(tb,4,40) in
+  let r_i = w27_cpi_scan_line(mem, tb, 5, 0) + ((ri1 + ui2) & 0) in
+  let ui3 = w27_cpi_st_set(mem + 32768, 144, 0) in
+  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4 && r_h == 1 && r_i == 5 && (ui3 & 0) == 0) ? (
+    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=9/9 salt=131911\n", 57) in (u1 + u2) & 0
   ) : (
     let u2 = sys_write(2, "GS_CANON_PATH_IMPORT_SELFTEST=FAIL\n", 35) in 2 + ((u1 + u2) & 0)
   );

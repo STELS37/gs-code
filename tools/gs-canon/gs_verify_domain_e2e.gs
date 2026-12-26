@@ -269,7 +269,8 @@ effect(mmap) fn s_sg_strip(st:int) -> int =
 
 effect(mmap) fn s_sg_entry(st:int) -> int =
   let p = pool_begin(st) in
-  let p = bp_put4(p, 102, 110, 32, 115) in
+  let p = bp_put4(p, 102, 110, 32, 119) in
+  let p = bp_put4(p, 50, 50, 95, 115) in
   let p = bp_put4(p, 108, 116, 101, 115) in
   let p = bp_put4(p, 104, 107, 97, 95) in
   let p = bp_put4(p, 115, 101, 99, 117) in
@@ -277,15 +278,36 @@ effect(mmap) fn s_sg_entry(st:int) -> int =
   let p = bp_put4(p, 95, 101, 110, 103) in
   let p = bp_put4(p, 105, 110, 101, 95) in
   let p = bp_put4(p, 118, 49, 48, 50) in
+  let p = bp_put4(p, 95, 101, 51, 50) in
+  let p = bp_put4(p, 100, 101, 55, 95) in
+  let p = bp_put4(p, 115, 108, 116, 101) in
+  let p = bp_put4(p, 115, 104, 107, 97) in
+  let p = bp_put4(p, 95, 115, 101, 99) in
+  let p = bp_put4(p, 117, 114, 105, 116) in
+  let p = bp_put4(p, 121, 95, 101, 110) in
+  let p = bp_put4(p, 103, 105, 110, 101) in
+  let p = bp_put4(p, 95, 118, 49, 48) in
+  let p = bp_put(p, 50) in
   let p = bp_put(p, 40) in
   pool_end(p);
 
 effect(mmap) fn s_sg_v102(st:int) -> int =
   let p = pool_begin(st) in
-  let p = bp_put4(p, 102, 110, 32, 115) in
-  let p = bp_put4(p, 108, 116, 95, 118) in
-  let p = bp_put4(p, 49, 48, 50, 95) in
-  let p = bp_put4(p, 112, 111, 115, 116) in
+  let p = bp_put4(p, 102, 110, 32, 119) in
+  let p = bp_put4(p, 50, 50, 95, 115) in
+  let p = bp_put4(p, 108, 116, 101, 115) in
+  let p = bp_put4(p, 104, 107, 97, 95) in
+  let p = bp_put4(p, 115, 101, 99, 117) in
+  let p = bp_put4(p, 114, 105, 116, 121) in
+  let p = bp_put4(p, 95, 101, 110, 103) in
+  let p = bp_put4(p, 105, 110, 101, 95) in
+  let p = bp_put4(p, 118, 49, 48, 50) in
+  let p = bp_put4(p, 95, 101, 51, 50) in
+  let p = bp_put4(p, 100, 101, 55, 95) in
+  let p = bp_put4(p, 115, 108, 116, 95) in
+  let p = bp_put4(p, 118, 49, 48, 50) in
+  let p = bp_put4(p, 95, 112, 111, 115) in
+  let p = bp_put(p, 116) in
   let p = bp_put(p, 40) in
   pool_end(p);
 
@@ -454,10 +476,21 @@ effect(mmap) fn s_tmp_io(st:int, pid:int, is_out:int) -> int =
 
 effect(mmap) fn s_sg_ver_pat(st:int, ver:int, kind:int) -> int =
   let p = pool_begin(st) in
-  let p = (kind == 0 ? bp_put4(p, 102, 110, 32, 115) : (kind == 1 ? bp_put4(p, 108, 101, 116, 32) : bp_put(p, 115))) in
-  let p = (kind == 0 ? bp_put4(p, 108, 116, 95, 118) : (kind == 1 ? bp_put4(p, 112, 114, 101, 118) : bp_put4(p, 108, 116, 95, 118))) in
-  let p = (kind == 1 ? bp_put4(p, 32, 61, 32, 115) : p) in
-  let p = (kind == 1 ? bp_put4(p, 108, 116, 95, 118) : p) in
+  let p = kind == 0 ? bp_put(bp_put(bp_put(p, 102), 110), 32) : (kind == 1 ? bp_put4(bp_put4(p, 108, 101, 116, 32), 112, 114, 101, 118) : p) in
+  let p = kind == 1 ? bp_put(bp_put(bp_put(p, 32), 61), 32) : p in
+  let p = bp_put4(p, 119, 50, 50, 95) in
+  let p = bp_put4(p, 115, 108, 116, 101) in
+  let p = bp_put4(p, 115, 104, 107, 97) in
+  let p = bp_put4(p, 95, 115, 101, 99) in
+  let p = bp_put4(p, 117, 114, 105, 116) in
+  let p = bp_put4(p, 121, 95, 101, 110) in
+  let p = bp_put4(p, 103, 105, 110, 101) in
+  let p = bp_put4(p, 95, 118, 49, 48) in
+  let p = bp_put4(p, 50, 95, 101, 51) in
+  let p = bp_put4(p, 50, 100, 101, 55) in
+  let p = bp_put4(p, 95, 115, 108, 116) in
+  let p = bp_put(p, 95) in
+  let p = bp_put(p, 118) in
   let p = bp_put_int(p, ver) in
   let p = bp_put4(p, 95, 112, 111, 115) in
   let p = bp_put(p, 116) in

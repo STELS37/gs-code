@@ -209,6 +209,8 @@ fn is_audit_tmp(p:int) -> int =
 fn is_audit_tree(p:int) -> int = 
   (ub(p, 0) == 97 && ub(p, 1) == 117 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 116 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 114 && ub(p, 8) == 101 && ub(p, 9) == 101 && ub(p, 10) == 0) ? 1 : 0;
 
+fn is_all_prof(p:int, n:int) -> int = 0;
+
 effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -270,5 +272,3 @@ effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_du
     let fl = w24_rob_ob_flush(o11) in
     sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) : sys_exit(201);
-
-fn is_all_prof(p:int, n:int) -> int = 0;

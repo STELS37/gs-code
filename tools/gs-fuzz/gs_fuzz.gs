@@ -256,6 +256,8 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_selftest(st:int) -> int =
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 
+fn is_all_prof(p:int, n:int) -> int = 0;
+
 effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -283,5 +285,3 @@ effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_
   let o6 = ob1_put(ob1_put_int(ob1_put4(o5, 32, 99, 114, 61), crashes), 10) in
   let fl = ob1_flush(o6) in
   sys_exit((crashes == 0 ? 0 : 1) + (fl & 0));
-
-fn is_all_prof(p:int, n:int) -> int = 0;
