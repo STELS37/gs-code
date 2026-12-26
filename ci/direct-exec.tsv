@@ -236,3 +236,4 @@ verify_io_net_gate	default	0	.gs-cache/cas/verify_io_net_gate.elf
 verify_stdlib_p3_gate	default	0	.gs-cache/cas/verify_stdlib_p3_gate.elf
 verify_stdlib_p4_gate	default	0	.gs-cache/cas/verify_stdlib_p4_gate.elf
 vpn-chacha-quic-x509	default	0	.gs-cache/cas/vpn_chacha_quic_x509.elf
+test-multiarch-gs-lower	default	0	.gs-cache/cas/verify_multiarch_gs_lower.elf

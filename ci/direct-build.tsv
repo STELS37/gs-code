@@ -168,3 +168,5 @@
 .gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_gsd_mcp_crash_fallback_e2e.gs	.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/.src_gsd_two_proc_e2e.gs	default	0	./bootstrap/gs-seed.x86_64.elf	--bundle	tests/tests-archive.gsbundle	tests/std/gsd_two_proc_e2e.gs	.gs-cache/cas/.src_gsd_two_proc_e2e.gs
 .gs-cache/cas/gsd_two_proc_e2e.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_gsd_two_proc_e2e.gs	.gs-cache/cas/gsd_two_proc_e2e.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/.src_verify_multiarch_gs_lower.gs	default	0	@cat	.gs-cache/cas/.src_verify_multiarch_gs_lower.gs	std/arena.gs	std/fs_io.gs	std/exec.gs	std/test.gs	tools/gs-canon/verify_multiarch_gs_lower.gs
+.gs-cache/cas/verify_multiarch_gs_lower.elf	default	0	./bootstrap/gs-seed.x86_64.elf	--det-compile	.gs-cache/cas/.src_verify_multiarch_gs_lower.gs	.gs-cache/cas/verify_multiarch_gs_lower.elf	--cli	--no-isolate	--scalar-result
