@@ -1,35 +1,24 @@
-// Office-wide Row-Level Membership, Dependency DAG, Revision & Atomicity Gate (MP-2b).
+// Office-wide Row-Level Membership, Dependency DAG, Revision, Atomicity,
+// Multi-Batch Migration Conservation & Cross-Currency Rounding Gate (MP-2d).
 // Pure-GS, zero-libc, deterministic ELF64 (--scalars 12 --scalar-result).
-// Supports fixed 4-row batches (modes 1..2) AND arbitrary-length O(1)-state
-// streaming transactions (modes 3..6, e.g. 2,048+ rows).
 //
-// Inputs (mode, r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag):
-//   mode = 0: self-test (returns 0 on pass, 10 on fail)
-//   mode = 1: verify 4-row fixed batch (returns 0 on pass, else explicit error code)
-//   mode = 2: compute 31-bit composite cross-module tag for 4-row fixed batch
-//   mode = 3: stream_hash_step(acc_hash=r0, row=r1, row_idx=r2, salt=r3) -> next 31-bit acc_hash
-//   mode = 4: stream_row_check(row=r0, row_idx=r1, exp_idx=r2, src_ok=r3) -> 0/23/24/26
-//   mode = 5: stream_finalize(acc_hash=r0, exp_hash=r1, acc_total=r2, decl_total=r3,
-//                             acc_count=decl_total, exp_count=exp_row_h,
-//                             cur_unit, order_cfg, rev_atom, src_mask, expect_tag) -> 0 or error code
-//   mode = 6: stream_emit_tag(acc_hash=r0, acc_total=r1, acc_count=r2,
-//                             cur_unit, order_cfg, rev_atom, src_mask) -> 31-bit composite tag
-//
-// All scalar inputs fit non-negative 30-bit integers [0, 2^30-1]:
-//   row:         (amt:14b [0..13]) | (rid:6b [14..19]) | (src:10b [20..29])
-//   cur_unit:    (doc_curr:3b [0..2]) | (exp_curr:3b [3..5]) |
-//                (doc_unit:3b [6..8]) | (exp_unit:3b [9..11]) |
-//                (doc_tax:8b [12..19]) | (exp_tax:8b [20..27]) |
-//                (row_curr_mismatch:1b [28])
-//   order_cfg:   (prereq_mask:8b [0..7]) | (step_bit:8b [8..15]) |
-//                (done_mask:8b [16..23]) | (forbid_edge:1b [24]) |
-//                (dup_step:1b [25]) | (unknown_dep:1b [26])
-//   rev_atom:    (doc_rev:8b [0..7]) | (ctx_rev:8b [8..15]) |
-//                (phase:3b [16..18]) | (wal_ok:1b [19]) |
-//                (rows_ok:1b [20]) | (audit_ok:1b [21]) |
-//                (lock_held:1b [22])
-//   src_mask:    bitmask of valid source identity attestations (bits 0..3; must be 15)
-//   expect_tag:  expected composite cross-module digest (31-bit)
+// Modes:
+//   0 = self-test (returns 0 on pass, 10 on fail)
+//   1 = verify 4-row fixed batch
+//   2 = compute 31-bit composite cross-module tag for 4-row fixed batch
+//   3 = stream_hash_step(acc_hash=r0, row=r1, row_idx=r2, salt=r3)
+//   4 = stream_row_check(row=r0, row_idx=r1, exp_idx=r2, src_ok=r3)
+//   5 = stream_finalize(acc_h=r0, exp_h=r1, acc_tot=r2, decl_tot=r3,
+//                       acc_cnt=decl_total, exp_cnt=exp_row_h,
+//                       cur_unit, order_cfg, rev_atom, src_mask, expect_tag)
+//   6 = stream_emit_tag(acc_h=r0, acc_tot=r1, acc_cnt=r2,
+//                       cur_unit, order_cfg, rev_atom, src_mask)
+//   7 = migration_conservation(cnt_a=r0, cnt_b=r1, sum_a=r2, sum_b=r3,
+//                              exp_cnt=decl_total, exp_sum=exp_row_h,
+//                              src_rev=cur_unit, dst_rev=order_cfg,
+//                              h_src=rev_atom, h_dst=src_mask, fx_flag=expect_tag)
+//   8 = fx_rounding_check(src_minor=r0, dst_minor=r1, rate_milli=r2, is_v2=r3,
+//                         src_curr=decl_total, dst_curr=exp_row_h)
 //
 // Return codes:
 //   0  = OFFICE_MATH_PASS
@@ -54,9 +43,19 @@
 //   44 = ERR_PARTIAL_WRITE_AUDIT
 //   45 = ERR_MISSING_LOCK_OR_PHASE
 //   46 = ERR_CROSS_MODULE_TAG_MISMATCH
+//   51 = ERR_MIGRATION_REV_STEP
+//   52 = ERR_MIGRATION_COUNT_CONSERVE
+//   53 = ERR_MIGRATION_SUM_CONSERVE
+//   54 = ERR_MIGRATION_DIGEST_DRIFT
+//   55 = ERR_FX_UNKNOWN_CURRENCY
+//   56 = ERR_FX_INVALID_RATE
+//   57 = ERR_FX_ROUNDING_DRIFT
 
 fn om_m31(x:int) -> int
   = x & 2147483647;
+
+fn om_abs(x:int) -> int
+  = (x < 0) ? (0 - x) : x;
 
 fn om_mix(acc:int, v:int, k:int) -> int
   = om_m31((acc * 16777619) ^ (om_m31(v) + k));
@@ -164,6 +163,19 @@ fn om_stream_finalize(acc_h:int, exp_h:int, acc_tot:int, decl_tot:int, acc_cnt:i
      (c_com != 0) ? c_com :
      ((expect_tag != om_stream_tag(acc_h, acc_tot, acc_cnt, cur_unit, order_cfg, rev_atom, src_mask)) ? 46 : 0)))));
 
+fn om_migration_conserve(cnt_a:int, cnt_b:int, sum_a:int, sum_b:int, exp_cnt:int, exp_sum:int, src_rev:int, dst_rev:int, h_src:int, h_dst:int, fx_flag:int) -> int
+  = (src_rev <= 0 || dst_rev != (src_rev + 1)) ? 51 :
+    ((cnt_a < 0 || cnt_b < 0 || exp_cnt <= 0 || (cnt_a + cnt_b) != exp_cnt) ? 52 :
+    ((sum_a < 0 || sum_b < 0 || (sum_a + sum_b) != exp_sum) ? 53 :
+    ((fx_flag == 0 && om_m31(h_src) != om_m31(h_dst)) ? 54 : 0)));
+
+fn om_fx_rounding_check(src_minor:int, dst_minor:int, rate_milli:int, is_v2:int, src_curr:int, dst_curr:int) -> int
+  = (src_curr < 1 || src_curr > 3 || dst_curr < 1 || dst_curr > 3) ? 55 :
+    ((rate_milli <= 0 || (src_curr == dst_curr && rate_milli != 1000)) ? 56 :
+    (let exp_dst = (src_minor * rate_milli + 500) / 1000 in
+     let tol = (is_v2 != 0) ? 1 : 0 in
+     (om_abs(dst_minor - exp_dst) > tol) ? 57 : 0));
+
 fn om_st_case(r0:int, r1:int, total:int, exp_h:int, cu:int, oc:int, ra:int, sm:int, tag:int) -> int
   = om_verify(r0, r1, om_row(300, 3, 303), om_row(400, 4, 404), total, exp_h, cu, oc, ra, sm, tag);
 
@@ -197,8 +209,16 @@ fn om_selftest_stream() -> int
      ((om_stream_finalize(h1, h1, 300, 300, 2, 2, cu_ok, oc_ok, ra_ok, 15, st) != 0) ? 10 :
      ((om_stream_finalize(h1, h1, 300, 300, 1, 2, cu_ok, oc_ok, ra_ok, 15, st) != 25) ? 10 : 0))));
 
+fn om_selftest_mp2d() -> int
+  = ((om_migration_conserve(1024, 1024, 500000, 503715, 2048, 1003715, 7, 8, 12345, 12345, 0) != 0) ? 10 :
+     ((om_migration_conserve(1024, 1023, 500000, 503715, 2048, 1003715, 7, 8, 12345, 12345, 0) != 52) ? 10 :
+     ((om_fx_rounding_check(10000, 101, 10, 1, 1, 2) != 0) ? 10 :
+     ((om_fx_rounding_check(10000, 102, 10, 1, 1, 2) != 57) ? 10 :
+     ((om_fx_rounding_check(10000, 101, 10, 0, 1, 2) != 57) ? 10 : 0)))));
+
 fn om_selftest() -> int
-  = (om_selftest_fixed() != 0) ? 10 : om_selftest_stream();
+  = (om_selftest_fixed() != 0) ? 10 :
+    ((om_selftest_stream() != 0) ? 10 : om_selftest_mp2d());
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -207,4 +227,6 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 3) ? om_stream_hash_step(r0, r1, r2, r3) :
     ((mode == 4) ? om_stream_row_check(r0, r1, r2, r3) :
     ((mode == 5) ? om_stream_finalize(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 6) ? om_stream_tag(r0, r1, r2, cur_unit, order_cfg, rev_atom, src_mask) : 11))))));
+    ((mode == 6) ? om_stream_tag(r0, r1, r2, cur_unit, order_cfg, rev_atom, src_mask) :
+    ((mode == 7) ? om_migration_conserve(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 8) ? om_fx_rounding_check(r0, r1, r2, r3, decl_total, exp_row_h) : 11))))))));
