@@ -4235,6 +4235,83 @@ static const char *act_basename(const char *p);
 static int act_extract_json_str(const char *line, u64 llen, const char *key, char *out, u64 cap);
 static void act_last_receipt_hash(const char *receipts_path, char out_hex[65]);
 
+static void act_bytes_to_hex(const u8 dig[32], char out[65]);
+static void cas_load_pin_consumer(const char *consumer_dir);
+
+static void cas_pins_dir_from_cas(const char *cas_dir, char *out, u64 cap) {
+    u64 n = 0; while (cas_dir[n]) n++;
+    if (n > 4 && cas_dir[n-4] == '/' && cas_dir[n-3] == 'c' && cas_dir[n-2] == 'a' && cas_dir[n-1] == 's') {
+        u64 plen = n - 4;
+        if (plen + 6 > cap) plen = cap - 6;
+        for (u64 i = 0; i < plen; i++) out[i] = cas_dir[i];
+        out[plen] = '/'; out[plen+1] = 'p'; out[plen+2] = 'i'; out[plen+3] = 'n'; out[plen+4] = 's'; out[plen+5] = '\0';
+        return;
+    }
+    copy_cstr_lim(out, cap, ".gs-cache/pins");
+}
+
+static void cas_ensure_dir_p(const char *dir) {
+    char tmp[512]; copy_cstr_lim(tmp, sizeof(tmp), dir);
+    for (u64 i = 1; tmp[i]; i++) if (tmp[i] == '/') { tmp[i] = '\0'; gs_sys_mkdir(tmp, 0700); tmp[i] = '/'; }
+    gs_sys_mkdir(tmp, 0700);
+}
+
+static void cas_register_pin_consumer(const char *cas_dir, const char *consumer_dir) {
+    char pins_dir[512], pfile[640], tfile[640], hex[65]; u8 dig[32];
+    u64 clen = 0; while (consumer_dir[clen]) clen++;
+    if (clen == 0 || clen > 500) return;
+    cas_pins_dir_from_cas(cas_dir, pins_dir, sizeof(pins_dir));
+    cas_ensure_dir_p(pins_dir);
+    gs_sha256((const u8 *)consumer_dir, clen, dig);
+    act_bytes_to_hex(dig, hex);
+    char fname[72]; copy_cstr_lim(fname, sizeof(fname), hex);
+    fname[64] = '.'; fname[65] = 'p'; fname[66] = 'i'; fname[67] = 'n'; fname[68] = '\0';
+    join_path(pfile, sizeof(pfile), pins_dir, fname);
+    u8 tb[80]; Arena ta; gs_arena_init(&ta, tb, sizeof(tb));
+    gs_arena_append_cstr(&ta, ".pin.tmp."); gs_arena_append_i64_dec(&ta, gs_sys_getpid()); gs_arena_append_u8(&ta, 0);
+    join_path(tfile, sizeof(tfile), pins_dir, (const char *)tb);
+    gs_sys_unlink(tfile);
+    i64 fd = gs_sys_openat(AT_FDCWD, tfile, 0xA0241, 0600);
+    if (fd < 0) return;
+    gs_sys_write_all(fd, consumer_dir, clen);
+    gs_sys_write_all(fd, "\n", 1);
+    gs_sys_close(fd);
+    gs_sys_rename(tfile, pfile);
+}
+
+static int cas_load_pins_registry(const char *cas_dir) {
+    char pins_dir[512], pfile[640], cbuf[512];
+    cas_pins_dir_from_cas(cas_dir, pins_dir, sizeof(pins_dir));
+    i64 dfd = gs_sys_openat(AT_FDCWD, pins_dir, 0x90000, 0);
+    if (dfd < 0) return 0;
+    u8 dent[8192]; int loaded = 0;
+    for (;;) {
+        i64 nread = gs_sys_getdents64(dfd, dent, sizeof(dent));
+        if (nread <= 0) break;
+        i64 pos = 0;
+        while (pos + 20 <= nread) {
+            u16 reclen = (u16)dent[pos + 16] | ((u16)dent[pos + 17] << 8);
+            if (reclen < 20 || pos + reclen > nread) break;
+            const char *name = (const char *)(dent + pos + 19);
+            pos += reclen;
+            if (name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0'))) continue;
+            u64 nl = 0; while (name[nl]) nl++;
+            if (nl < 5 || name[nl-4] != '.' || name[nl-3] != 'p' || name[nl-2] != 'i' || name[nl-1] != 'n') continue;
+            join_path(pfile, sizeof(pfile), pins_dir, name);
+            i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, pfile);
+            if (fd < 0) continue;
+            i64 rn = gs_sys_read_all(fd, cbuf, sizeof(cbuf) - 1);
+            gs_sys_close(fd);
+            if (rn <= 0) continue;
+            cbuf[rn] = '\0';
+            for (i64 k = 0; k < rn; k++) if (cbuf[k] == '\n' || cbuf[k] == '\r') { cbuf[k] = '\0'; break; }
+            if (cbuf[0]) { cas_load_pin_consumer(cbuf); loaded++; }
+        }
+    }
+    gs_sys_close(dfd);
+    return loaded;
+}
+
 static void cas_load_pin_consumer(const char *consumer_dir) {
     char cur_link[512], rec_path[512], lbuf[512], tok[128];
     join_path(cur_link, sizeof(cur_link), consumer_dir, "current");
@@ -4274,7 +4351,8 @@ static void cmd_cache_gc(const char *cas_dir, int dry_run, const char **pin_dirs
     u8 dent[8192];
     char fpath[512];
     g_pin_count = 0;
-    for (int pi = 0; pi < pin_n; pi++) cas_load_pin_consumer(pin_dirs[pi]);
+    int pins_consumers = cas_load_pins_registry(dir);
+    for (int pi = 0; pi < pin_n; pi++) { cas_load_pin_consumer(pin_dirs[pi]); pins_consumers++; }
     i64 scanned = 0, kept = 0, pinned_kept = 0, removed_corrupt = 0, removed_tmp = 0;
     u64 bytes_freed = 0;
     for (;;) {
@@ -4322,6 +4400,8 @@ static void cmd_cache_gc(const char *cas_dir, int dry_run, const char **pin_dirs
     gs_arena_append_i64_dec(&g_out, scanned);
     gs_arena_append_cstr(&g_out, " kept=");
     gs_arena_append_i64_dec(&g_out, kept);
+    gs_arena_append_cstr(&g_out, " pins_consumers=");
+    gs_arena_append_i64_dec(&g_out, pins_consumers);
     gs_arena_append_cstr(&g_out, " pinned_kept=");
     gs_arena_append_i64_dec(&g_out, pinned_kept);
     gs_arena_append_cstr(&g_out, " removed_corrupt=");
@@ -4493,6 +4573,7 @@ static void cmd_activate(const char *cas_sha, const char *consumer_dir, const ch
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    cas_register_pin_consumer(cas_dir, consumer_dir);
     gs_arena_append_cstr(&g_out, "GS_ACTIVATE=OK request_id="); gs_arena_append_cstr(&g_out, rid);
     gs_arena_append_cstr(&g_out, " artifact="); gs_arena_append_cstr(&g_out, cas_sha);
     gs_arena_append_cstr(&g_out, " prev="); gs_arena_append_cstr(&g_out, prev);
@@ -4547,6 +4628,7 @@ static void cmd_rollback(const char *consumer_dir) {
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    cas_register_pin_consumer(cd, consumer_dir);
     gs_arena_append_cstr(&g_out, "GS_ROLLBACK=OK consumer="); gs_arena_append_cstr(&g_out, consumer_dir);
     gs_arena_append_cstr(&g_out, " prev="); gs_arena_append_cstr(&g_out, cur_hash);
     gs_arena_append_cstr(&g_out, " new="); gs_arena_append_cstr(&g_out, prev_hash);
@@ -4727,7 +4809,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v11 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/selftest)\n";
+        static const char v[] = "gs multicall v12 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
