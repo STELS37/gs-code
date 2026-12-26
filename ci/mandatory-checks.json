@@ -2640,12 +2640,14 @@
     {
       "id": "test-gs-swarm-handoff-v2",
       "category": "runtime",
-      "source": "scripts/test-gs-swarm-handoff-v2.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_continuation_suite.gs",
+      "tool": "tools/gs-canon/gs_continuation_suite.elf",
       "inputs": [
-        "scripts/test-gs-swarm-handoff-v2.py",
-        "scripts/gs",
+        "tools/gs-canon/gs_continuation_suite.gs",
+        "tools/gs-canon/gs_continuation_suite.elf",
         "tools/gs-canon/gs_continuation.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "scripts/gs",
         "CONTINUATION.jsonl"
       ],
       "depends_on": [],
@@ -2666,7 +2668,12 @@
         "python3",
         "scripts/test-gs-swarm-handoff-v2.py"
       ],
-      "status": "active"
+      "status": "active",
+      "dependencies": [],
+      "cmd": [
+        "./tools/gs-canon/gs_continuation_suite.elf"
+      ],
+      "expected_result": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 done=ok topo_next=ok live=ok"
     },
     {
       "id": "verify-multi-target-game-replay-bench",
