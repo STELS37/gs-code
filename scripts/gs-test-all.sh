@@ -112,6 +112,9 @@ fi
 if [ -f "$ROOT/scripts/test-phase3-gs-cli-wiring.py" ]; then
   run_step "test-phase3-gs-cli-wiring.py" python3 "$ROOT/scripts/test-phase3-gs-cli-wiring.py"
 fi
+if [ -f "$ROOT/scripts/test-native-symstore-parity.py" ]; then
+  run_step "test-native-symstore-parity.py" python3 "$ROOT/scripts/test-native-symstore-parity.py"
+fi
 
 # 4c. Phase 4 deterministic mutation runner & PRC1 proof-receipt gates (builds into /tmp/ and cleans up in finally:)
 if [ -f "$ROOT/scripts/test-phase4-mutation-runner.py" ]; then
