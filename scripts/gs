@@ -69,6 +69,7 @@ Commands:
   verify       Verify .gs via pure-GS gs_canon v2 (0 Python) or --changed-files impact check
   evolve-apply Unified passport-driven evolution engine (scripts/gs-evolve.py)
   handoff      Swarm handoff v2 CLI (next|claim|release|add-idea|check|gc-locks|done -> gs_continuation.elf; --json -> gs-impact-engine.py)
+  target-route Check target capability matrix & fail-closed routing (.gs-cache/cas auto-build)
 EOF
 }
 
@@ -875,6 +876,24 @@ case "$CMD" in
       fi
     done
     exec "$_sb_runner" "$@"
+    ;;
+  target-route)
+    _tcr_src="$ROOT/std/target_cap_router.gs"
+    _tcr_elf="$ROOT/.gs-cache/cas/target_cap_router.elf"
+    _tcr_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+    if [ ! -x "$_tcr_elf" ] || [ "$_tcr_src" -nt "$_tcr_elf" ]; then
+      if [ ! -x "$_tcr_seed" ]; then
+        echo "TARGET_ROUTE=FAIL reason=MISSING_SEED seed=$_tcr_seed" >&2
+        exit 1
+      fi
+      mkdir -p "$ROOT/.gs-cache/cas"
+      env -i PATH="" "$_tcr_seed" --det-compile "$_tcr_src" "$_tcr_elf" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
+        echo "TARGET_ROUTE=FAIL reason=COMPILE_ROUTER" >&2
+        exit 1
+      }
+      chmod +x "$_tcr_elf"
+    fi
+    exec env -i PATH="" "$_tcr_elf" "$@"
     ;;
   *)
     echo "Unknown command: $CMD" >&2

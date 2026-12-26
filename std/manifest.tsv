@@ -259,3 +259,4 @@ std/phase24_http_kv_gate	std/phase24_http_kv_gate.gs	core	1	std/http_engine,std/
 std/game_loop_contract	std/game_loop_contract.gs	core	1	-	Deterministic pure-GS 600-tick fixed-timestep game-loop contract with save/replay digest continuity and fail-closed version guard	tier2
 std/session_loop	std/session_loop.gs	core	1	-	Reusable zero-libc Frame ABI v1 persistent session/batch loop (fast-path sys_read/sys_write + bounded iterate fallback, fail-closed header/truncation guards) for games, interactive_apps, and servers_and_db	tier2
 std/schema_core	std/schema_core.gs	core	1	-	Pure compute core of schema engine (INI/JSON/YAML/TOML/ENV parser/validator)	tier1
+std/target_cap_router	std/target_cap_router.gs	compiler	1	-	Pure-GS zero-libc unified multi-target capability router (x86_64-linux/aarch64-linux/wasm32, 7-bit capability mask, fail-closed pre-codegen validation, 16/16 selftest)	tier1
