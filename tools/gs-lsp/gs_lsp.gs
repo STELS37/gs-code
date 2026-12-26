@@ -752,6 +752,120 @@ effect(mmap, openat, read, close) fn lsp_preload_all_imps(cfg:int, mem:int) -> i
   let _c = buf_set_u64(cfg, 48, mem) in
   ic > 0 ? (iterate(lsp_preload_imp_step, ic, 0, cfg) + (_c & 0)) : (_c & 0);
 
+// --- gs_lsp 4.8: 4-slot x 64 KiB LRU document store (mem+524288 meta, +524352 descs, +528384 bufs) ---
+effect(mmap) fn lsp_uri_hash_step(h:int, i:int, cfg:int) -> int =
+  let p = buf_u64(cfg, 0) in
+  let b = lsp_ub(p, i) in
+  ((h ^ b) * 1099511628211) & 9223372036854775807;
+
+effect(mmap) fn lsp_uri_hash(p:int, len:int, cfg:int) -> int =
+  len <= 0 ? 0 : (
+    let _s = buf_set_u64(cfg, 0, p) in
+    let h = iterate(lsp_uri_hash_step, len, 1469598103934665603, cfg) + (_s & 0) in
+    h == 0 ? 1 : h
+  );
+
+effect(mmap) fn lsp_doc_lru_find_step(found:int, i:int, st:int) -> int =
+  found >= 0 ? found : (
+    let mem = buf_u64(st, 0) in
+    let h = buf_u64(st, 8) in
+    let ulen = buf_u64(st, 16) in
+    let uptr = buf_u64(st, 24) in
+    let cfg = buf_u64(st, 32) in
+    let d = mem + 524352 + i * 320 in
+    let dl = buf_u64(d, 24) in
+    (dl == ulen && buf_u64(d, 0) == h && lsp_xf_uri_eq(d + 32, dl, uptr, ulen, cfg) == 1) ? i : -1
+  );
+
+effect(mmap) fn lsp_doc_lru_find(mem:int, cfg:int, uptr:int, ulen:int) -> int =
+  let ul = ulen > 250 ? 250 : ulen in
+  ul <= 0 ? -1 : (
+    let h = lsp_uri_hash(uptr, ul, cfg) in
+    let st = mem + 524000 in
+    let _s = lsp_p4(st, 0, mem, h, ul, uptr) + buf_set_u64(st, 32, cfg) in
+    iterate(lsp_doc_lru_find_step, 4, -1, st) + (_s & 0)
+  );
+
+effect(mmap) fn lsp_doc_lru_pick_step(best:int, i:int, mem:int) -> int =
+  let d = mem + 524352 + i * 320 in
+  let dl = buf_u64(d, 24) in
+  let lu = buf_u64(d, 16) in
+  let bd = mem + 524352 + best * 320 in
+  let bdl = buf_u64(bd, 24) in
+  let blu = buf_u64(bd, 16) in
+  (bdl == 0) ? best : ((dl == 0) ? i : (lu < blu ? i : best));
+
+effect(mmap) fn lsp_doc_lru_mru_step(best:int, i:int, mem:int) -> int =
+  let d = mem + 524352 + i * 320 in
+  let dl = buf_u64(d, 24) in
+  let lu = buf_u64(d, 16) in
+  dl == 0 ? best : (
+    best < 0 ? i : (
+      let bd = mem + 524352 + best * 320 in
+      lu > buf_u64(bd, 16) ? i : best
+    )
+  );
+
+effect(mmap) fn lsp_doc_lru_save_active(mem:int, cfg:int) -> int =
+  let ul = buf_u64(mem, 471296) in
+  ul <= 0 ? 0 : (
+    let ul_c = ul > 250 ? 250 : ul in
+    let dlen0 = buf_u64(mem, 26608) in
+    let dlen = dlen0 > 65535 ? 65535 : dlen0 in
+    let up = mem + 471040 in
+    let h = lsp_uri_hash(up, ul_c, cfg) in
+    let found = lsp_doc_lru_find(mem, cfg, up, ul_c) in
+    let slot = found >= 0 ? found : iterate(lsp_doc_lru_pick_step, 4, 0, mem) in
+    let tick = buf_u64(mem, 524288) + 1 in
+    let _st = lsp_p2(mem, 524288, tick, slot) in
+    let d = mem + 524352 + slot * 320 in
+    let _dh = lsp_p4(d, 0, h, dlen, tick, ul_c) in
+    let _cu = lsp_copy_bytes(d + 32, up, ul_c, cfg) in
+    let _cd = dlen > 0 ? lsp_copy_bytes(mem + 528384 + slot * 65536, mem + 196608, dlen, cfg) : 0 in
+    slot + ((_st + _dh + _cu + _cd) & 0)
+  );
+
+effect(mmap) fn lsp_doc_lru_load_slot(mem:int, cfg:int, slot:int, reidx:int) -> int =
+  let d = mem + 524352 + slot * 320 in
+  let ul = buf_u64(d, 24) in
+  let dlen = buf_u64(d, 8) in
+  let tick = buf_u64(mem, 524288) + 1 in
+  let _st = lsp_p2(mem, 524288, tick, slot) + buf_set_u64(d, 16, tick) in
+  let _cu = ul > 0 ? (lsp_copy_bytes(mem + 471040, d + 32, ul, cfg) + buf_set_u64(mem, 471296, ul)) : buf_set_u64(mem, 471296, 0) in
+  let _cd = dlen > 0 ? lsp_copy_bytes(mem + 196608, mem + 528384 + slot * 65536, dlen, cfg) : 0 in
+  let _cl = buf_set_u64(mem, 26608, dlen) in
+  let _ri = (reidx == 1 && dlen > 0) ? lsp_index_doc_raw(mem + 196608, dlen, cfg, mem) : 0 in
+  1 + ((_st + _cu + _cd + _cl + _ri) & 0);
+
+effect(mmap) fn lsp_doc_lru_activate(mem:int, cfg:int, uptr:int, ulen:int, reidx:int) -> int =
+  let ul = ulen > 250 ? 250 : ulen in
+  ul <= 0 ? 0 : (
+    let cur_ul = buf_u64(mem, 471296) in
+    let same = (cur_ul == ul && lsp_xf_uri_eq(mem + 471040, cur_ul, uptr, ul, cfg) == 1) ? 1 : 0 in
+    same == 1 ? 0 : (
+      let _sv = lsp_doc_lru_save_active(mem, cfg) in
+      let found = lsp_doc_lru_find(mem, cfg, uptr, ul) in
+      (found >= 0 ? lsp_doc_lru_load_slot(mem, cfg, found, reidx) : 0) + (_sv & 0)
+    )
+  );
+
+effect(mmap) fn lsp_doc_lru_close(mem:int, cfg:int, uptr:int, ulen:int) -> int =
+  let ul = ulen > 250 ? 250 : ulen in
+  let found = ul > 0 ? lsp_doc_lru_find(mem, cfg, uptr, ul) : -1 in
+  found < 0 ? 0 : (
+    let d = mem + 524352 + found * 320 in
+    let _cl = lsp_p4(d, 0, 0, 0, 0, 0) in
+    let cur_ul = buf_u64(mem, 471296) in
+    let was_act = (cur_ul == ul && lsp_xf_uri_eq(mem + 471040, cur_ul, uptr, ul, cfg) == 1) ? 1 : 0 in
+    was_act == 0 ? (1 + (_cl & 0)) : (
+      let nxt = iterate(lsp_doc_lru_mru_step, 4, -1, mem) + (_cl & 0) in
+      nxt >= 0 ? lsp_doc_lru_load_slot(mem, cfg, nxt, 1) : (
+        let _cz = buf_set_u64(mem, 471296, 0) + buf_set_u64(mem, 26608, 0) + buf_set_u64(mem, 24696, 0) in
+        1 + (_cz & 0)
+      )
+    )
+  );
+
 // --- gs_lsp 4.3: incremental textDocument/didChange range splice (mem+462848 repl, mem+466944 tail) ---
 effect(mmap) fn lsp_pos_off(doc:int, ulen:int, ln:int, ch:int, cfg:int) -> int =
   let _c = lsp_p4(cfg, 0, doc, 0, ulen, ln) in
@@ -808,7 +922,8 @@ effect(mmap, openat, read, close, write) fn lsp_handle_doc_notif(buf:int, n:int,
   let kr = lsp_find_key(buf, n, p_rng, 8, cfg) + (_pr & 0) in
   let _rng_ok = (kr >= 0 && kt >= 0 && buf_u64(mem, 26608) > 0) ? lsp_apply_range_edit(buf, n, kr, kt, tlen, cfg, mem) : 0 in
   let _idx = _rng_ok > 0 ? 0 : ((kt >= 0 && tlen > 0) ? lsp_index_doc(buf + kt, tlen, cfg, mem) : 0) in
-  let _pl = (kt >= 0 && tlen > 0) ? lsp_preload_all_imps(cfg, mem) : 0 in
+  let _lsv = lsp_doc_lru_save_active(mem, cfg) in
+  let _pl = (kt >= 0 && tlen > 0) ? lsp_preload_all_imps(cfg, mem) : 0 + (_lsv & 0) in
   let d_ptr = _rng_ok > 0 ? (mem + 196608) : (buf + kt) in
   let d_len = _rng_ok > 0 ? buf_u64(mem, 26608) : tlen in
   let diag = d_len > 0 ? lsp_diagnose(d_ptr, d_len) : 0 in
@@ -1603,7 +1718,13 @@ fn lsp_stdio_step(done:int, i:int, lcfg:int) -> int =
       let hpch = (lsp_m_eq(mp, ml, 33, 8458726864934430068, 7310028494294902125, 7812726395673665904, 7521981565495503176) == 1 && lsp_ub(mp, 32) == 121) ? 1 : 0 in
       let hoc = lsp_m_eq(mp, ml, 27, 8243110452749164899, 8462034423341347425, 7008559169031595892, 7564396) in
       let hsh = lsp_m_eq(mp, ml, 26, 8458726864934430068, 7451613706115245421, 7298194738425127278, 28780) in
-      let u1 = hi == 1 ? lsp_send_init(hdr, sc) : 0 in
+      let hcl = lsp_m_eq(mp, ml, 21, 8458726864934430068, 7235424431327044973, 435728378947, 0) in
+      let need_uri = (ho == 1 || hv == 1 || hc == 1 || hcl == 1 || hd == 1 || hh == 1 || hcp == 1 || hds == 1 || hpr == 1 || hrn == 1 || hca == 1 || hst == 1 || hsh == 1) ? 1 : 0 in
+      let _uk = buf_set_u64(t, 0, 9634068680570146) in
+      let lku = need_uri == 1 ? (lsp_find_key(fb, n, t, 7, cfg) + (_uk & 0)) : -1 in
+      let lulen = lku >= 0 ? lsp_str_len_q(fb, n, lku, cfg) : 0 in
+      let _lru = hcl == 1 ? lsp_doc_lru_close(mem, cfg, fb + lku, lulen) : (lulen > 0 ? lsp_doc_lru_activate(mem, cfg, fb + lku, lulen, ho == 1 ? 0 : 1) : 0) in
+      let u1 = hi == 1 ? lsp_send_init(hdr, sc) : 0 + (_lru & 0) in
       let u2 = (ho == 1 || hv == 1 || hc == 1) ? lsp_handle_doc_notif(fb, n, cfg, mem) : 0 in
       let u3 = hd == 1 ? lsp_handle_query(fb, n, 0, mem) : 0 in
       let u4 = hh == 1 ? lsp_handle_query(fb, n, 1, mem) : 0 in
@@ -1878,9 +1999,21 @@ effect(mmap, write) fn lsp_run_self_e2e(mem:int) -> int =
   let xfg_ok = (_xf1 == 1 && _xf2 == 1 && _xf3 == 1 && buf_u64(mem, 475128) == 3 && xfl_len > 220 && buf_u64(mem, 475120) == 7) ? 1 : 0 in
   let xfd_ok = (_xfd == 0) ? 1 : 0 in
   let xfc_ok = (lsp_xf_uri_eq(mem + 56960, 8, mem + 56968, 8, cfg) == 0 && lsp_xf_uri_eq(mem + 56960, 8, mem + 56960, 8, cfg) == 1 && buf_set_u64(mem, 475128, 0) >= 0 && buf_set_u64(mem, 471296, 0) >= 0) ? 1 : 0 in
-  let ok = (xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=47 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,shutdown)
-", 597) : 0 in
+  let _lu_u1 = lsp_p2(mem + 57000, 0, 3399988171544226150, 495652319604) + lsp_p2(mem + 57016, 0, 3399988171544226150, 495652319860) + lsp_p2(mem + 57032, 0, 3399988171544226150, 495652320116) + lsp_p2(mem + 57048, 0, 3399988171544226150, 495652320372) + lsp_p2(mem + 57064, 0, 3399988171544226150, 495652320628) in
+  let _lu_d1 = lsp_p2(mem + 57100, 0, 8025241231697145446, 16661162379208046) + lsp_p2(mem + 57116, 0, 8385529201886785126, 16662261890838391) + lsp_p2(mem + 57132, 0, 8385529201886785126, 16663361402466920) + lsp_p2(mem + 57148, 0, 7376722885355794022, 16664460914095471) + lsp_p2(mem + 57164, 0, 7376722885355794022, 16665560425723497) in
+  let _ls1 = lsp_copy_bytes(mem + 471040, mem + 57000, 12, cfg) + buf_set_u64(mem, 471296, 12) + lsp_copy_bytes(mem + 196608, mem + 57100, 15, cfg) + buf_set_u64(mem, 26608, 15) + lsp_doc_lru_save_active(mem, cfg) in
+  let _ls2 = lsp_copy_bytes(mem + 471040, mem + 57016, 12, cfg) + buf_set_u64(mem, 471296, 12) + lsp_copy_bytes(mem + 196608, mem + 57116, 15, cfg) + buf_set_u64(mem, 26608, 15) + lsp_doc_lru_save_active(mem, cfg) in
+  let _lsw = lsp_doc_lru_activate(mem, cfg, mem + 57000, 12, 0) + ((_lu_u1 + _lu_d1 + _ls1 + _ls2) & 0) in
+  let lru_sw_ok = (buf_u64(mem, 26608) == 15 && lsp_ub(mem + 196608, 7) == 111 && lsp_ub(mem + 196608, 13) == 49 && (_lsw & 0) == 0) ? 1 : 0 in
+  let _ls3 = lsp_copy_bytes(mem + 471040, mem + 57032, 12, cfg) + buf_set_u64(mem, 471296, 12) + lsp_copy_bytes(mem + 196608, mem + 57132, 15, cfg) + buf_set_u64(mem, 26608, 15) + lsp_doc_lru_save_active(mem, cfg) in
+  let _ls4 = lsp_copy_bytes(mem + 471040, mem + 57048, 12, cfg) + buf_set_u64(mem, 471296, 12) + lsp_copy_bytes(mem + 196608, mem + 57148, 15, cfg) + buf_set_u64(mem, 26608, 15) + lsp_doc_lru_save_active(mem, cfg) in
+  let _ls5 = lsp_copy_bytes(mem + 471040, mem + 57064, 12, cfg) + buf_set_u64(mem, 471296, 12) + lsp_copy_bytes(mem + 196608, mem + 57164, 15, cfg) + buf_set_u64(mem, 26608, 15) + lsp_doc_lru_save_active(mem, cfg) in
+  let lru_ev_ok = (lsp_doc_lru_find(mem, cfg, mem + 57016, 12) == -1 && lsp_doc_lru_find(mem, cfg, mem + 57000, 12) >= 0 && lsp_doc_lru_find(mem, cfg, mem + 57064, 12) >= 0 && ((_ls3 + _ls4 + _ls5) & 0) == 0) ? 1 : 0 in
+  let _lcl = lsp_doc_lru_close(mem, cfg, mem + 57064, 12) in
+  let lru_cl_ok = (lsp_doc_lru_find(mem, cfg, mem + 57064, 12) == -1 && lsp_ub(mem + 196608, 7) == 102 && lsp_ub(mem + 196608, 13) == 52 && (_lcl & 0) == 0) ? 1 : 0 in
+  let ok = (lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=50 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,shutdown)
+", 640) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
 
@@ -2194,7 +2327,7 @@ fn lsp_open_imp_safe(path:int) -> int =
 
 effect(mmap, openat, read, close, write, net_tcp, proc, exit_group)
 fn main() -> int =
-  let mem = sys_mmap_rw(524288) in
+  let mem = sys_mmap_rw(1048576) in
   let argc = cli_argc() in
   let is_st = argc >= 2 ? lsp_arg_eq(cli_argv_ptr(1), 112615744548141, 0) : 0 in
   let is_e2e = argc >= 2 ? lsp_arg_eq(cli_argv_ptr(1), 7290595987527249197, 50) : 0 in
