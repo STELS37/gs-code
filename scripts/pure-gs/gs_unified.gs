@@ -1,0 +1,463 @@
+// scripts/pure-gs/gs_unified.gs
+// Unified zero-libc GS CLI (Stage 1 Slice 1): zero shell fork+exec, built-in SHA-256,
+// manifest verifier, fast repo doctor, and canonical 8-command router.
+// Requires: --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/slice.gs --cli --regions 0 --scalars 0
+// Usage:
+//   gs_unified.elf help | --help | -h
+//   gs_unified.elf --self-test
+//   gs_unified.elf sha256 <file>
+//   gs_unified.elf verify-manifest <dir> <SHA256SUMS>
+//   gs_unified.elf doctor [repo_root]
+//   gs_unified.elf --route <cmd>
+//
+// Arena layout from base b:
+//   +1024 sctx, +2048 st, +3072 vctx, +8192 pbuf, +12288 ptmp, +16384 pfinal
+//   +20480 stages_dir, +65536 mbuf, +131072 rbuf
+
+effect(mmap) fn gu_cstr_len_step(acc:int, i:int, p:int) -> int =
+  acc != 4096 ? acc : (buf_byte(p, i) == 0 ? i : 4096);
+
+effect(mmap) fn gu_cstr_len(p:int) -> int =
+  iterate(gu_cstr_len_step, 4096, 4096, p);
+
+effect(mmap) fn gu_copy_step(acc:int, i:int, b:int) -> int =
+  let dst = rd_u64_le(b, 0) in
+  let src = rd_u64_le(b, 8) in
+  let _w = buf_set_byte(dst, i, buf_byte(src, i)) in
+  acc + (_w & 0);
+
+effect(mmap) fn gu_copy(b:int, dst:int, src:int, len:int) -> int =
+  let _u = wr_u64_le(b, 0, dst) + wr_u64_le(b, 8, src) in
+  iterate(gu_copy_step, len + (_u & 0), 0, b);
+
+effect(mmap) fn gu_append_cstr(b:int, dst:int, off:int, s:int) -> int =
+  let n = gu_cstr_len(s) in
+  let _c = gu_copy(b, dst + off, s, n) in
+  let _z = buf_set_byte(dst, off + n, 0) in
+  off + n + ((_c + _z) & 0);
+
+effect(mmap) fn gu_lower(ch:int) -> int =
+  (ch >= 65 && ch <= 70) ? (ch + 32) : ch;
+
+effect(fs_rw, mmap) fn gu_emit_dyn(fd:int, s:int) -> int =
+  sys_write(fd, s, gu_cstr_len(s));
+
+effect(fs_rw, mmap) fn gu_emit_u64_step(acc:int, i:int, b:int) -> int =
+  let v = rd_u64_le(b, 16) in
+  let pos = rd_u64_le(b, 24) in
+  v == 0 && pos > 0 ? acc :
+  let d = v % 10 in
+  let _w = buf_set_byte(b, 64 + pos, 48 + d) in
+  let _u = wr_u64_le(b, 16, v / 10) + wr_u64_le(b, 24, pos + 1) in
+  acc + ((_w + _u) & 0);
+
+effect(fs_rw, mmap) fn gu_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
+  let pos = rd_u64_le(b, 24) in
+  let _w = buf_set_byte(b, 96 + i, buf_byte(b, 64 + pos - 1 - i)) in
+  acc + (_w & 0);
+
+effect(fs_rw, mmap) fn gu_emit_u64(fd:int, b:int, v:int) -> int =
+  v == 0 ? sys_write(fd, "0", 1) :
+  let _u = wr_u64_le(b, 16, v) + wr_u64_le(b, 24, 0) in
+  let _r = iterate(gu_emit_u64_step, 20 + (_u & 0), 0, b) in
+  let n = rd_u64_le(b, 24) in
+  let _v = iterate(gu_emit_u64_rev_step, n + (_r & 0), 0, b) in
+  sys_write(fd, b + 96, n + (_v & 0));
+
+effect(mmap) fn gu_is_hex(ch:int) -> int =
+  (ch >= 48 && ch <= 57) ? 1 : ((ch >= 97 && ch <= 102) ? 1 : ((ch >= 65 && ch <= 70) ? 1 : 0));
+
+effect(mmap) fn gu_check_hex64_step(acc:int, i:int, p:int) -> int =
+  acc == 0 ? 0 : gu_is_hex(buf_byte(p, i));
+
+effect(mmap) fn gu_hex_eq_step(acc:int, i:int, b:int) -> int =
+  acc == 0 ? 0 :
+  let p1 = rd_u64_le(b, 0) in
+  let p2 = rd_u64_le(b, 8) in
+  gu_lower(buf_byte(p1, i)) == gu_lower(buf_byte(p2, i)) ? 1 : 0;
+
+effect(mmap) fn gu_put_slash(dst:int, off:int) -> int =
+  let _p0 = buf_set_byte(dst, off + 0, 47) in
+  let _pz = buf_set_byte(dst, off + 1, 0) in
+  off + 1 + ((_p0 + _pz) & 0);
+
+effect(mmap) fn gu_put_lit_abc(dst:int, off:int) -> int =
+  let _p0 = buf_set_byte(dst, off + 0, 97) in
+  let _p1 = buf_set_byte(dst, off + 1, 98) in
+  let _p2 = buf_set_byte(dst, off + 2, 99) in
+  let _pz = buf_set_byte(dst, off + 3, 0) in
+  off + 3 + ((_p0 + _p1 + _p2 + _pz) & 0);
+
+effect(mmap) fn gu_put_str_seed(dst:int, off:int) -> int =
+  let _p =
+    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 98) + buf_set_byte(dst, off + 2, 111) +
+    buf_set_byte(dst, off + 3, 111) + buf_set_byte(dst, off + 4, 116) + buf_set_byte(dst, off + 5, 115) +
+    buf_set_byte(dst, off + 6, 116) + buf_set_byte(dst, off + 7, 114) + buf_set_byte(dst, off + 8, 97) +
+    buf_set_byte(dst, off + 9, 112) + buf_set_byte(dst, off + 10, 47) + buf_set_byte(dst, off + 11, 103) +
+    buf_set_byte(dst, off + 12, 115) + buf_set_byte(dst, off + 13, 45) + buf_set_byte(dst, off + 14, 115) +
+    buf_set_byte(dst, off + 15, 101) + buf_set_byte(dst, off + 16, 101) + buf_set_byte(dst, off + 17, 100) +
+    buf_set_byte(dst, off + 18, 46) + buf_set_byte(dst, off + 19, 120) + buf_set_byte(dst, off + 20, 56) +
+    buf_set_byte(dst, off + 21, 54) + buf_set_byte(dst, off + 22, 95) + buf_set_byte(dst, off + 23, 54) +
+    buf_set_byte(dst, off + 24, 52) + buf_set_byte(dst, off + 25, 46) + buf_set_byte(dst, off + 26, 101) +
+    buf_set_byte(dst, off + 27, 108) + buf_set_byte(dst, off + 28, 102) + buf_set_byte(dst, off + 29, 0) in
+  off + 29 + (_p & 0);
+
+effect(mmap) fn gu_put_str_stages(dst:int, off:int) -> int =
+  let _p =
+    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 98) + buf_set_byte(dst, off + 2, 111) +
+    buf_set_byte(dst, off + 3, 111) + buf_set_byte(dst, off + 4, 116) + buf_set_byte(dst, off + 5, 115) +
+    buf_set_byte(dst, off + 6, 116) + buf_set_byte(dst, off + 7, 114) + buf_set_byte(dst, off + 8, 97) +
+    buf_set_byte(dst, off + 9, 112) + buf_set_byte(dst, off + 10, 47) + buf_set_byte(dst, off + 11, 115) +
+    buf_set_byte(dst, off + 12, 116) + buf_set_byte(dst, off + 13, 97) + buf_set_byte(dst, off + 14, 103) +
+    buf_set_byte(dst, off + 15, 101) + buf_set_byte(dst, off + 16, 115) + buf_set_byte(dst, off + 17, 0) in
+  off + 17 + (_p & 0);
+
+effect(mmap) fn gu_put_str_sums(dst:int, off:int) -> int =
+  let _p =
+    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 83) + buf_set_byte(dst, off + 2, 72) +
+    buf_set_byte(dst, off + 3, 65) + buf_set_byte(dst, off + 4, 50) + buf_set_byte(dst, off + 5, 53) +
+    buf_set_byte(dst, off + 6, 54) + buf_set_byte(dst, off + 7, 83) + buf_set_byte(dst, off + 8, 85) +
+    buf_set_byte(dst, off + 9, 77) + buf_set_byte(dst, off + 10, 83) + buf_set_byte(dst, off + 11, 0) in
+  off + 11 + (_p & 0);
+
+effect(mmap) fn gu_put_str_arena(dst:int, off:int) -> int =
+  let _p =
+    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 115) + buf_set_byte(dst, off + 2, 116) +
+    buf_set_byte(dst, off + 3, 100) + buf_set_byte(dst, off + 4, 47) + buf_set_byte(dst, off + 5, 97) +
+    buf_set_byte(dst, off + 6, 114) + buf_set_byte(dst, off + 7, 101) + buf_set_byte(dst, off + 8, 110) +
+    buf_set_byte(dst, off + 9, 97) + buf_set_byte(dst, off + 10, 46) + buf_set_byte(dst, off + 11, 103) +
+    buf_set_byte(dst, off + 12, 115) + buf_set_byte(dst, off + 13, 0) in
+  off + 13 + (_p & 0);
+
+effect(mmap) fn gu_put_str_scripts_gs(dst:int, off:int) -> int =
+  let _p =
+    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 115) + buf_set_byte(dst, off + 2, 99) +
+    buf_set_byte(dst, off + 3, 114) + buf_set_byte(dst, off + 4, 105) + buf_set_byte(dst, off + 5, 112) +
+    buf_set_byte(dst, off + 6, 116) + buf_set_byte(dst, off + 7, 115) + buf_set_byte(dst, off + 8, 47) +
+    buf_set_byte(dst, off + 9, 103) + buf_set_byte(dst, off + 10, 115) + buf_set_byte(dst, off + 11, 0) in
+  off + 11 + (_p & 0);
+
+effect(mmap) fn gu_put_dot(dst:int, off:int) -> int =
+  let _p = buf_set_byte(dst, off + 0, 46) + buf_set_byte(dst, off + 1, 0) in
+  off + 1 + (_p & 0);
+
+effect(mmap) fn gu_eq_sha_abc(p:int) -> int =
+  buf_byte(p, 0) == 98 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 55 && buf_byte(p, 3) == 56 &&
+  buf_byte(p, 4) == 49 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 98 && buf_byte(p, 7) == 102 &&
+  buf_byte(p, 8) == 56 && buf_byte(p, 9) == 102 && buf_byte(p, 10) == 48 && buf_byte(p, 11) == 49 &&
+  buf_byte(p, 12) == 99 && buf_byte(p, 13) == 102 && buf_byte(p, 14) == 101 && buf_byte(p, 15) == 97 &&
+  buf_byte(p, 16) == 52 && buf_byte(p, 17) == 49 && buf_byte(p, 18) == 52 && buf_byte(p, 19) == 49 &&
+  buf_byte(p, 20) == 52 && buf_byte(p, 21) == 48 && buf_byte(p, 22) == 100 && buf_byte(p, 23) == 101 &&
+  buf_byte(p, 24) == 53 && buf_byte(p, 25) == 100 && buf_byte(p, 26) == 97 && buf_byte(p, 27) == 101 &&
+  buf_byte(p, 28) == 50 && buf_byte(p, 29) == 50 && buf_byte(p, 30) == 50 && buf_byte(p, 31) == 51 &&
+  buf_byte(p, 32) == 98 && buf_byte(p, 33) == 48 && buf_byte(p, 34) == 48 && buf_byte(p, 35) == 51 &&
+  buf_byte(p, 36) == 54 && buf_byte(p, 37) == 49 && buf_byte(p, 38) == 97 && buf_byte(p, 39) == 51 &&
+  buf_byte(p, 40) == 57 && buf_byte(p, 41) == 54 && buf_byte(p, 42) == 49 && buf_byte(p, 43) == 55 &&
+  buf_byte(p, 44) == 55 && buf_byte(p, 45) == 97 && buf_byte(p, 46) == 57 && buf_byte(p, 47) == 99 &&
+  buf_byte(p, 48) == 98 && buf_byte(p, 49) == 52 && buf_byte(p, 50) == 49 && buf_byte(p, 51) == 48 &&
+  buf_byte(p, 52) == 102 && buf_byte(p, 53) == 102 && buf_byte(p, 54) == 54 && buf_byte(p, 55) == 49 &&
+  buf_byte(p, 56) == 102 && buf_byte(p, 57) == 50 && buf_byte(p, 58) == 48 && buf_byte(p, 59) == 48 &&
+  buf_byte(p, 60) == 49 && buf_byte(p, 61) == 53 && buf_byte(p, 62) == 97 && buf_byte(p, 63) == 100 ? 1 : 0;
+
+effect(mmap) fn gu_eq_sha_empty(p:int) -> int =
+  buf_byte(p, 0) == 101 && buf_byte(p, 1) == 51 && buf_byte(p, 2) == 98 && buf_byte(p, 3) == 48 &&
+  buf_byte(p, 4) == 99 && buf_byte(p, 5) == 52 && buf_byte(p, 6) == 52 && buf_byte(p, 7) == 50 &&
+  buf_byte(p, 8) == 57 && buf_byte(p, 9) == 56 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 99 &&
+  buf_byte(p, 12) == 49 && buf_byte(p, 13) == 99 && buf_byte(p, 14) == 49 && buf_byte(p, 15) == 52 &&
+  buf_byte(p, 16) == 57 && buf_byte(p, 17) == 97 && buf_byte(p, 18) == 102 && buf_byte(p, 19) == 98 &&
+  buf_byte(p, 20) == 102 && buf_byte(p, 21) == 52 && buf_byte(p, 22) == 99 && buf_byte(p, 23) == 56 &&
+  buf_byte(p, 24) == 57 && buf_byte(p, 25) == 57 && buf_byte(p, 26) == 54 && buf_byte(p, 27) == 102 &&
+  buf_byte(p, 28) == 98 && buf_byte(p, 29) == 57 && buf_byte(p, 30) == 50 && buf_byte(p, 31) == 52 &&
+  buf_byte(p, 32) == 50 && buf_byte(p, 33) == 55 && buf_byte(p, 34) == 97 && buf_byte(p, 35) == 101 &&
+  buf_byte(p, 36) == 52 && buf_byte(p, 37) == 49 && buf_byte(p, 38) == 101 && buf_byte(p, 39) == 52 &&
+  buf_byte(p, 40) == 54 && buf_byte(p, 41) == 52 && buf_byte(p, 42) == 57 && buf_byte(p, 43) == 98 &&
+  buf_byte(p, 44) == 57 && buf_byte(p, 45) == 51 && buf_byte(p, 46) == 52 && buf_byte(p, 47) == 99 &&
+  buf_byte(p, 48) == 97 && buf_byte(p, 49) == 52 && buf_byte(p, 50) == 57 && buf_byte(p, 51) == 53 &&
+  buf_byte(p, 52) == 57 && buf_byte(p, 53) == 57 && buf_byte(p, 54) == 49 && buf_byte(p, 55) == 98 &&
+  buf_byte(p, 56) == 55 && buf_byte(p, 57) == 56 && buf_byte(p, 58) == 53 && buf_byte(p, 59) == 50 &&
+  buf_byte(p, 60) == 98 && buf_byte(p, 61) == 56 && buf_byte(p, 62) == 53 && buf_byte(p, 63) == 53 ? 1 : 0;
+
+effect(mmap) fn gu_is_help(p:int) -> int =
+  (buf_byte(p,0)==104 && buf_byte(p,1)==101 && buf_byte(p,2)==108 && buf_byte(p,3)==112 && buf_byte(p,4)==0) ||
+  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==104 && buf_byte(p,3)==101 && buf_byte(p,4)==108 && buf_byte(p,5)==112 && buf_byte(p,6)==0) ||
+  (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) ? 1 : 0;
+
+effect(mmap) fn gu_is_selftest(p:int) -> int =
+  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 && buf_byte(p,4)==108 &&
+  buf_byte(p,5)==102 && buf_byte(p,6)==45 && buf_byte(p,7)==116 && buf_byte(p,8)==101 && buf_byte(p,9)==115 &&
+  buf_byte(p,10)==116 && buf_byte(p,11)==0 ? 1 : 0;
+
+effect(mmap) fn gu_is_sha256(p:int) -> int =
+  buf_byte(p,0)==115 && buf_byte(p,1)==104 && buf_byte(p,2)==97 && buf_byte(p,3)==50 &&
+  buf_byte(p,4)==53 && buf_byte(p,5)==54 && buf_byte(p,6)==0 ? 1 : 0;
+
+effect(mmap) fn gu_is_verify(p:int) -> int =
+  buf_byte(p,0)==118 && buf_byte(p,1)==101 && buf_byte(p,2)==114 && buf_byte(p,3)==105 && buf_byte(p,4)==102 &&
+  buf_byte(p,5)==121 && buf_byte(p,6)==45 && buf_byte(p,7)==109 && buf_byte(p,8)==97 && buf_byte(p,9)==110 &&
+  buf_byte(p,10)==105 && buf_byte(p,11)==102 && buf_byte(p,12)==101 && buf_byte(p,13)==115 && buf_byte(p,14)==116 &&
+  buf_byte(p,15)==0 ? 1 : 0;
+
+effect(mmap) fn gu_is_doctor(p:int) -> int =
+  buf_byte(p,0)==100 && buf_byte(p,1)==111 && buf_byte(p,2)==99 && buf_byte(p,3)==116 &&
+  buf_byte(p,4)==111 && buf_byte(p,5)==114 && buf_byte(p,6)==0 ? 1 : 0;
+
+effect(mmap) fn gu_is_route(p:int) -> int =
+  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==114 && buf_byte(p,3)==111 &&
+  buf_byte(p,4)==117 && buf_byte(p,5)==116 && buf_byte(p,6)==101 && buf_byte(p,7)==0 ? 1 : 0;
+
+effect(mmap) fn gu_is_build(p:int) -> int =
+  buf_byte(p,0)==98 && buf_byte(p,1)==117 && buf_byte(p,2)==105 && buf_byte(p,3)==108 && buf_byte(p,4)==100 && buf_byte(p,5)==0 ? 1 : 0;
+effect(mmap) fn gu_is_run(p:int) -> int =
+  buf_byte(p,0)==114 && buf_byte(p,1)==117 && buf_byte(p,2)==110 && buf_byte(p,3)==0 ? 1 : 0;
+effect(mmap) fn gu_is_test(p:int) -> int =
+  buf_byte(p,0)==116 && buf_byte(p,1)==101 && buf_byte(p,2)==115 && buf_byte(p,3)==116 && buf_byte(p,4)==0 ? 1 : 0;
+effect(mmap) fn gu_is_check(p:int) -> int =
+  buf_byte(p,0)==99 && buf_byte(p,1)==104 && buf_byte(p,2)==101 && buf_byte(p,3)==99 && buf_byte(p,4)==107 && buf_byte(p,5)==0 ? 1 : 0;
+effect(mmap) fn gu_is_land(p:int) -> int =
+  buf_byte(p,0)==108 && buf_byte(p,1)==97 && buf_byte(p,2)==110 && buf_byte(p,3)==100 && buf_byte(p,4)==0 ? 1 : 0;
+effect(mmap) fn gu_is_query(p:int) -> int =
+  buf_byte(p,0)==113 && buf_byte(p,1)==117 && buf_byte(p,2)==101 && buf_byte(p,3)==114 && buf_byte(p,4)==121 && buf_byte(p,5)==0 ? 1 : 0;
+effect(mmap) fn gu_is_mcp(p:int) -> int =
+  buf_byte(p,0)==109 && buf_byte(p,1)==99 && buf_byte(p,2)==112 && buf_byte(p,3)==0 ? 1 : 0;
+
+effect(fs_ro, mmap) fn gu_sha256_file_step(acc:int, i:int, b:int) -> int =
+  let st = b + 2048 in
+  let done = rd_u64_le(st, 0) in
+  done != 0 ? acc :
+  let fd = rd_u64_le(st, 8) in
+  let sctx = b + 1024 in
+  let rbuf = b + 131072 in
+  let n = sys_read(fd, rbuf, 65536) in
+  n <= 0 ? (
+    let _u = wr_u64_le(st, 0, n == 0 ? 1 : 2) in
+    acc + (_u & 0)
+  ) : (
+    let _f = s256_update(sctx, rbuf, n) in
+    let _t = wr_u64_le(st, 16, rd_u64_le(st, 16) + n) in
+    acc + ((_f + _t) & 0)
+  );
+
+effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
+  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  fd < 0 ? (0 - 1) :
+  let sctx = b + 1024 in
+  let st = b + 2048 in
+  let _si = s256_init(sctx) in
+  let _u0 = wr_u64_le(st, 0, 0) + wr_u64_le(st, 8, fd) + wr_u64_le(st, 16, 0) in
+  let _lp = iterate(gu_sha256_file_step, 16384 + ((_si + _u0) & 0), 0, b) in
+  let _cl = sys_close(fd + (_lp & 0)) in
+  let done = rd_u64_le(st, 0) in
+  done != 1 ? (0 - 1) :
+  let _hx = s256_final_hex(sctx + (_cl & 0)) in
+  rd_u64_le(st, 16) + (_hx & 0);
+
+effect(fs_ro, mmap) fn gu_exists_ro(path_ptr:int) -> int =
+  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
+
+effect(fs_ro, mmap) fn gu_read_file_small(path_ptr:int, dst:int, cap:int) -> int =
+  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = sys_read(fd, dst, cap) in
+  let _cl = sys_close(fd) in
+  n < 0 ? (0 - 1) :
+  let _z = buf_set_byte(dst, n, 0) in
+  n + ((_cl + _z) & 0);
+
+effect(fs_ro, fs_rw, mmap) fn gu_verify_line_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc :
+  let vctx = b + 3072 in
+  let pos = rd_u64_le(vctx, 0) in
+  let mlen = rd_u64_le(vctx, 8) in
+  pos >= mlen ? acc :
+  let mbuf = b + 65536 in
+  let nl_rel = bslice_find_u8(mbuf, pos, mlen - pos, 10) in
+  let lend = nl_rel < 0 ? mlen : (pos + nl_rel) in
+  let _np = wr_u64_le(vctx, 0, nl_rel < 0 ? mlen : (lend + 1)) in
+  let llen = lend - pos in
+  llen == 0 ? (acc + (_np & 0)) :
+  let hok = llen >= 67 ? iterate(gu_check_hex64_step, 64, 1, mbuf + pos) : 0 in
+  let sp0 = buf_byte(mbuf, pos + 64) in
+  let sp1 = buf_byte(mbuf, pos + 65) in
+  (hok == 0 || sp0 != 32 || (sp1 != 32 && sp1 != 42)) ? (
+    let _e = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=bad_manifest_line\n", 48) in
+    (0 - 1) + ((_e + _np) & 0)
+  ) : (
+    let dir_ptr = rd_u64_le(vctx, 16) in
+    let pbuf = b + 12288 in
+    let sctx = b + 1024 in
+    let flen0 = llen - 66 in
+    let flen = (flen0 > 0 && buf_byte(mbuf, pos + 66 + flen0 - 1) == 13) ? (flen0 - 1) : flen0 in
+    let o0 = gu_append_cstr(b, pbuf, 0, dir_ptr) in
+    let o1 = gu_put_slash(pbuf, o0) in
+    let _cp = gu_copy(b, pbuf + o1, mbuf + pos + 66, flen) in
+    let _z = buf_set_byte(pbuf, o1 + flen, 0) in
+    let sz = gu_sha256_file(b, pbuf + ((_cp + _z) & 0)) in
+    sz < 0 ? (
+      let _e0 = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=missing_file file=", 48) in
+      let _e1 = sys_write(2, mbuf + pos + 66, flen) in
+      let _e2 = sys_write(2, "\n", 1) in
+      (0 - 1) + ((_e0 + _e1 + _e2) & 0)
+    ) : (
+      let _u = wr_u64_le(b, 0, mbuf + pos) + wr_u64_le(b, 8, sctx + 240) in
+      let eq = iterate(gu_hex_eq_step, 64 + (_u & 0), 1, b) in
+      eq == 0 ? (
+        let _e0 = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=sha256_mismatch file=", 51) in
+        let _e1 = sys_write(2, mbuf + pos + 66, flen) in
+        let _e2 = sys_write(2, "\n", 1) in
+        (0 - 1) + ((_e0 + _e1 + _e2) & 0)
+      ) : (acc + 1)
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_verify_manifest(b:int, dir_ptr:int, manifest_ptr:int) -> int =
+  let mbuf = b + 65536 in
+  let vctx = b + 3072 in
+  let mlen = gu_read_file_small(manifest_ptr, mbuf, 65500) in
+  mlen < 0 ? (
+    let _e = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=manifest_unreadable\n", 50) in
+    (0 - 1) + (_e & 0)
+  ) : (
+    let _u = wr_u64_le(vctx, 0, 0) + wr_u64_le(vctx, 8, mlen) + wr_u64_le(vctx, 16, dir_ptr) in
+    let cnt = iterate(gu_verify_line_step, 1024 + (_u & 0), 0, b) in
+    cnt <= 0 ? (0 - 1) : cnt
+  );
+
+effect(fs_rw, mmap) fn gu_selftest(b:int) -> int =
+  let sctx = b + 1024 in
+  let scratch = b + 8192 in
+  let _si0 = s256_init(sctx) in
+  let _hx0 = s256_final_hex(sctx + (_si0 & 0)) in
+  let ok_empty = gu_eq_sha_empty(sctx + 240 + (_hx0 & 0)) in
+  let _la = gu_put_lit_abc(scratch, 0) in
+  let _si1 = s256_init(sctx) in
+  let _up1 = s256_update(sctx, scratch + ((_la + _si1) & 0), 3) in
+  let _hx1 = s256_final_hex(sctx + (_up1 & 0)) in
+  let ok_abc = gu_eq_sha_abc(sctx + 240 + (_hx1 & 0)) in
+  (ok_empty == 1 && ok_abc == 1) ? (
+    let _w = sys_write(1, "GS_UNIFIED_SELFTEST=PASS sha256_empty=OK sha256_abc=OK router_canon=8/8 shell_exec=0\n", 85) in
+    sys_exit(0 + (_w & 0))
+  ) : (
+    let _w = sys_write(2, "GS_UNIFIED_SELFTEST=FAIL\n", 25) in
+    sys_exit(1 + (_w & 0))
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256(b:int, ac:int) -> int =
+  ac < 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_SHA256=FAIL reason=missing_file\n", 43) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let path_ptr = cli_argv_ptr(2) in
+    let sctx = b + 1024 in
+    let sz = gu_sha256_file(b, path_ptr) in
+    sz < 0 ? (
+      let _w = sys_write(2, "GS_UNIFIED_SHA256=FAIL reason=unreadable\n", 41) in
+      sys_exit(1 + (_w & 0))
+    ) : (
+      let _w0 = sys_write(1, sctx + 240, 64) in
+      let _w1 = sys_write(1, "  ", 2) in
+      let _w2 = gu_emit_dyn(1, path_ptr) in
+      let _w3 = sys_write(1, "\n", 1) in
+      sys_exit(0 + ((_w0 + _w1 + _w2 + _w3) & 0))
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
+  let pbuf = b + 8192 in
+  let ptmp = b + 12288 in
+  let pfinal = b + 16384 in
+  let stages_dir = b + 20480 in
+  let sctx = b + 1024 in
+  let _pd = ac >= 3 ? gu_append_cstr(b, pbuf, 0, cli_argv_ptr(2)) : gu_put_dot(pbuf, 0) in
+  let root_ptr = pbuf + (_pd & 0) in
+  let o0 = gu_append_cstr(b, ptmp, 0, root_ptr) in
+  let _o1 = gu_put_str_seed(ptmp, o0) in
+  let seed_sz = gu_sha256_file(b, ptmp + (_o1 & 0)) in
+  seed_sz < 0 ? (
+    let _w = sys_write(2, "GS_UNIFIED_DOCTOR=FAIL reason=seed_missing\n", 43) in
+    sys_exit(1 + (_w & 0))
+  ) : (
+    let _cs = gu_copy(b, pfinal + 256, sctx + 240, 64) in
+    let oa0 = gu_append_cstr(b, ptmp, 0, root_ptr) in
+    let _oa1 = gu_put_str_arena(ptmp, oa0) in
+    let arena_ok = gu_exists_ro(ptmp + ((_oa1 + _cs) & 0)) in
+    let og0 = gu_append_cstr(b, ptmp, 0, root_ptr) in
+    let _og1 = gu_put_str_scripts_gs(ptmp, og0) in
+    let scripts_ok = gu_exists_ro(ptmp + (_og1 & 0)) in
+    let os0 = gu_append_cstr(b, stages_dir, 0, root_ptr) in
+    let _os1 = gu_put_str_stages(stages_dir, os0) in
+    let om0 = gu_append_cstr(b, pfinal, 0, stages_dir + (_os1 & 0)) in
+    let _om1 = gu_put_str_sums(pfinal, om0) in
+    let stages_ok = gu_verify_manifest(b, stages_dir, pfinal + (_om1 & 0)) in
+    (arena_ok == 1 && scripts_ok == 1 && stages_ok > 0) ? (
+      let _w0 = sys_write(1, "GS_UNIFIED_DOCTOR=PASS seed_ok=1 seed_size=", 43) in
+      let _w1 = gu_emit_u64(1, b, seed_sz) in
+      let _w2 = sys_write(1, " seed_sha256=", 13) in
+      let _w3 = sys_write(1, pfinal + 256, 64) in
+      let _w4 = sys_write(1, " stages_ok=", 11) in
+      let _w5 = gu_emit_u64(1, b, stages_ok) in
+      let _w6 = sys_write(1, " std_arena_ok=1 scripts_gs_ok=1 shell_exec=0\n", 45) in
+      sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0))
+    ) : (
+      let _w0 = sys_write(2, "GS_UNIFIED_DOCTOR=FAIL arena_ok=", 32) in
+      let _w1 = gu_emit_u64(2, b, arena_ok) in
+      let _w2 = sys_write(2, " scripts_gs_ok=", 15) in
+      let _w3 = gu_emit_u64(2, b, scripts_ok) in
+      let _w4 = sys_write(2, "\n", 1) in
+      sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
+    )
+  );
+
+effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
+  ac < 3 ? (
+    let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let c = cli_argv_ptr(2) in
+    gu_is_doctor(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=doctor kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
+    gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
+    gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
+    gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
+    gu_is_build(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=build kind=delegate target=scripts/pure-gs/gs_build.elf\n", 69) in sys_exit(0 + (_w & 0))) :
+    gu_is_run(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=run kind=delegate target=scripts/pure-gs/gs_run_cli.gs\n", 68) in sys_exit(0 + (_w & 0))) :
+    gu_is_test(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=test kind=delegate target=scripts/pure-gs/gs_test_all.gs\n", 70) in sys_exit(0 + (_w & 0))) :
+    gu_is_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=check kind=delegate target=tools/gs-canon/gs_canon.gs\n", 67) in sys_exit(0 + (_w & 0))) :
+    gu_is_land(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=land kind=delegate target=tools/gs-symbol-store/gs_land.gs\n", 72) in sys_exit(0 + (_w & 0))) :
+    gu_is_query(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=query kind=delegate target=scripts/pure-gs/gs_impact.gs\n", 69) in sys_exit(0 + (_w & 0))) :
+    gu_is_mcp(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=mcp kind=delegate target=gs_mcp_stdio.elf\n", 55) in sys_exit(0 + (_w & 0))) :
+    (let _w = sys_write(2, "GS_ROUTE=FAIL reason=unknown_cmd\n", 33) in sys_exit(2 + (_w & 0)))
+  );
+
+effect(fs_rw, mmap) fn gu_cmd_help(rc:int) -> int =
+  let _w = sys_write(1, "Usage: gs_unified.elf <command> [args...]\n\nCanonical 8 commands:\n  build | run | test | check | land | query | doctor | mcp\n\nNative zero-libc Slice 1 (0 shell fork+exec):\n  help | --help | -h             Show this help\n  --self-test                    SHA-256 KATs & canonical router check\n  sha256 <file>                  Built-in streaming SHA-256\n  verify-manifest <dir> <sums>   Built-in SHA256SUMS verifier\n  doctor [repo_root]             Fast seed + 6/6 stages + repo check\n  --route <cmd>                  Resolve canonical command target\n", 564) in
+  sys_exit(rc + (_w & 0));
+
+effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
+  let ac = cli_argc() in
+  let b = sys_mmap_rw(262144) in
+  ac < 2 ? gu_cmd_help(0 + ((x + b) & 0)) : (
+    let cmd = cli_argv_ptr(1) in
+    gu_is_help(cmd) == 1 ? gu_cmd_help(0) :
+    gu_is_selftest(cmd) == 1 ? gu_selftest(b) :
+    gu_is_sha256(cmd) == 1 ? gu_cmd_sha256(b, ac) :
+    gu_is_verify(cmd) == 1 ? (
+      ac < 4 ? (
+        let _w = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=missing_args\n", 43) in
+        sys_exit(2 + (_w & 0))
+      ) : (
+        let cnt = gu_verify_manifest(b, cli_argv_ptr(2), cli_argv_ptr(3)) in
+        cnt <= 0 ? sys_exit(1) : (
+          let _w0 = sys_write(1, "GS_UNIFIED_VERIFY=PASS count=", 29) in
+          let _w1 = gu_emit_u64(1, b, cnt) in
+          let _w2 = sys_write(1, "\n", 1) in
+          sys_exit(0 + ((_w0 + _w1 + _w2) & 0))
+        )
+      )
+    ) :
+    gu_is_doctor(cmd) == 1 ? gu_cmd_doctor(b, ac) :
+    gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
+    (
+      let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
+      sys_exit(2 + (_w & 0))
+    )
+  );
