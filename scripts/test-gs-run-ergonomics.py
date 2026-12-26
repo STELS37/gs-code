@@ -176,7 +176,28 @@ def main():
         assert rc == 0 and out.decode().strip() == "0" and b"HINT:" in err, (rc, out, err)
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/8 task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # 9. Multi-line 4-class GS_ERR diagnostic contract under env -i PATH=""
+        diag_cases = [
+            ("syntax_error",     "E_S1_PARSE",         3, "fn ok1(x:int) -> int = x + 1;\nfn ok2(x:int) -> int = x + 2;\nfn bad(x:int) -> int = (x + 1;\n"),
+            ("unknown_import",   "E_IMPORT_UNKNOWN",   3, "// header 1\n// header 2\nimport std/does_not_exist_xyz\nfn f(x:int) -> int = x;\n"),
+            ("undefined_symbol", "E_UNDEFINED_SYMBOL", 3, "fn ok1(x:int) -> int = x + 1;\nfn ok2(x:int) -> int = x + 2;\nfn bad(x:int) -> int = nope_undef_sym(x);\n"),
+            ("effect_violation", "E_EFFECT_VIOLATION", 3, "fn ok1(x:int) -> int = x + 1;\nfn ok2(x:int) -> int = x + 2;\nfn bad(x:int) -> int = __syscall1(60, x);\n"),
+        ]
+        for dname, exp_code, exp_line, body in diag_cases:
+            dfp = os.path.join(tmp, f"diag_{dname}.gs")
+            dep = os.path.join(tmp, f"diag_{dname}.elf")
+            with open(dfp, "w") as df:
+                df.write(body)
+            dp = subprocess.run(
+                [DRIVER, "--det-compile", dfp, dep, "--no-isolate", "--regions", "0", "--scalars", "0"],
+                env={"PATH": ""}, capture_output=True, text=True,
+            )
+            combined = (dp.stderr or "") + "\n" + (dp.stdout or "")
+            marker = f"GS_ERR|{exp_code}|{dfp}:{exp_line}:"
+            assert dp.returncode != 0 and marker in combined, (dname, dp.returncode, marker, combined)
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/9 diag_exact_4class=4/4 task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
