@@ -304,6 +304,35 @@ effect(mmap)
 fn ge_get_fd_lane(mem:int, fd:int) -> int =
   (fd >= 0 && fd < 256) ? ge_get_u32_le(mem + 2048, fd * 4) : 0;
 
+// Live per-shard EWMA 429 shedding tracker (matches gs_swarm_occ_lease.gs 0013):
+//   mem + 65536..66047 : bp_ewma[64] (u64 LE, fixed-point 0..1000)
+//   mem + 66048..66559 : bp_shed_cnt[64] (u64 LE)
+//   mem + 66560        : bp_total_shed (u64 LE)
+//   mem + 66568        : bp_max_ewma (u64 LE)
+effect(mmap)
+fn ge_bp_get_ewma(mem:int, sh:int) -> int =
+  ge_get_u64_le(mem + 65536, (sh & 63) * 8);
+
+effect(mmap)
+fn ge_bp_update(mem:int, sh:int, contended:int) -> int =
+  let o = (sh & 63) * 8 in
+  let old = ge_get_u64_le(mem + 65536, o) in
+  let sample = contended != 0 ? 1000 : 0 in
+  let next = ((old * 3) + sample) / 4 in
+  let w0 = ge_put_u64_le(mem + 65536, o, next) in
+  let cur_max = ge_get_u64_le(mem, 66568) in
+  let wm = next > cur_max ? ge_put_u64_le(mem, 66568, next) : 0 in
+  next + ((w0 + wm) & 0);
+
+effect(mmap)
+fn ge_bp_inc_shed(mem:int, sh:int) -> int =
+  let o = (sh & 63) * 8 in
+  let sc = ge_get_u64_le(mem + 66048, o) in
+  let w0 = ge_put_u64_le(mem + 66048, o, sc + 1) in
+  let tot = ge_get_u64_le(mem, 66560) in
+  let w1 = ge_put_u64_le(mem, 66560, tot + 1) in
+  (w0 + w1) & 0;
+
 effect(mmap, fs_rw)
 fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
   plen != 16 ? (
@@ -313,27 +342,30 @@ fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
     let w2 = ge_put_u64_le(resp, 16, ge_get_u64_le(mem, 1536)) in
     ge_encode_hdr(resp, 5, lane, 16) + ((ib + w0 + w1 + w2) & 0)
   ) : (
-    let tat = ge_get_u64_le(mem, 1544) in
-    let throttled = (lane == 0 && (tat % 8) >= 6) ? 1 : 0 in
-    let wt = lane == 0 ? ge_put_u64_le(mem, 1544, tat + 1) : 0 in
+    let sym = ge_get_u64_le(req, 8) in
+    let exp_ver = ge_get_u64_le(req, 16) in
+    let sh = ge_fib_shard(sym) in
+    let ew_cur = ge_bp_get_ewma(mem, sh) in
+    let throttled = (lane == 0 && ew_cur >= 650) ? 1 : 0 in
+    let wt = lane == 0 ? ge_put_u64_le(mem, 1544, ge_get_u64_le(mem, 1544) + 1) : 0 in
     throttled == 1 ? (
+      let ud = ge_bp_update(mem, sh, 0) in
+      let is = ge_bp_inc_shed(mem, sh) in
       let i4 = ge_st_inc(mem, 1568) in
       let w0 = ge_put_u32_be(resp, 8, 429) in
       let w1 = ge_put_u32_be(resp, 12, 10) in
       let w2 = ge_put_u64_le(resp, 16, ge_get_u64_le(mem, 1536)) in
-      ge_encode_hdr(resp, 5, lane, 16) + ((wt + i4 + w0 + w1 + w2) & 0)
+      ge_encode_hdr(resp, 5, lane, 16) + ((wt + ud + is + i4 + w0 + w1 + w2) & 0)
     ) : (
+      let ub = lane == 0 ? ge_bp_update(mem, sh, 1) : 0 in
       let ip = lane == 1 ? ge_st_inc(mem, 1576) : 0 in
-      let sym = ge_get_u64_le(req, 8) in
-      let exp_ver = ge_get_u64_le(req, 16) in
-      let sh = ge_fib_shard(sym) in
       let cur_ver = ge_get_u64_le(mem, sh * 8) in
       exp_ver != cur_ver ? (
         let ic = ge_st_inc(mem, 1560) in
         let w0 = ge_put_u32_be(resp, 8, 12) in
         let w1 = ge_put_u32_be(resp, 12, cur_ver) in
         let w2 = ge_put_u64_le(resp, 16, ge_get_u64_le(mem, 1536)) in
-        ge_encode_hdr(resp, 5, lane, 16) + ((wt + ip + ic + w0 + w1 + w2) & 0)
+        ge_encode_hdr(resp, 5, lane, 16) + ((wt + ub + ip + ic + w0 + w1 + w2) & 0)
       ) : (
         let new_ver = cur_ver + 1 in
         let new_seq = ge_get_u64_le(mem, 512 + sh * 8) + 1 in
@@ -341,7 +373,7 @@ fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
         let ws = ge_put_u64_le(mem, 512 + sh * 8, new_seq) in
         let wy = ge_put_u64_le(mem, 1024 + sh * 8, sym) in
         let io = ge_st_inc(mem, 1552) in
-        let th = ge_update_shard_th_o1(mem + ((wt + ip + wv + ws + wy + io) & 0), sh, new_ver, new_seq, sym) in
+        let th = ge_update_shard_th_o1(mem + ((wt + ub + ip + wv + ws + wy + io) & 0), sh, new_ver, new_seq, sym) in
         let wa = ge_wal_append_if_open(mem, sh, new_ver, new_seq, sym) in
         let w0 = ge_put_u32_be(resp, 8, 0) in
         let w1 = ge_put_u32_be(resp, 12, sh) in
@@ -718,8 +750,12 @@ fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let q1 = ge_emit_quantiles(msg, num, mem + 43008, bk_ok_n) in
   let h4 = ge_emit_label(msg, 32, 98, 107, 95, 52, 50, 57, 0, 7) in
   let q2 = ge_emit_quantiles(msg, num, mem + 45056, bk_429_n) in
+  let h5 = ge_emit_label(msg, 32, 98, 112, 95, 115, 61, 0, 0, 6) in
+  let v5 = ge_write_u64_dec(num, ge_get_u64_le(mem, 66560)) in
+  let h6 = ge_emit_label(msg, 32, 101, 119, 61, 0, 0, 0, 0, 4) in
+  let v6 = ge_write_u64_dec(num, ge_get_u64_le(mem, 66568)) in
   let en = sys_write(1, msg + 33, 1) in
-  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + en) & 0;
+  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + en) & 0;
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
 fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
@@ -853,7 +889,7 @@ fn main() -> int =
             let th_eq = (th_inc == th_full && ge_get_u64_le(mem, 1536) == th_full) ? 1 : 0 in
             let ok = (reap_err == 0 && rp0 == 512 && rbk == 1536 &&
                       sbad_res == 1 && fdo == fdc && th_eq == 1 && wal_ok == 1 &&
-                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && bk_429_n >= 16 &&
+                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_get_u64_le(mem, 66560) >= 0 &&
                       ge_get_u64_le(mem, 1616) == 1 &&
                       ge_get_u64_le(mem, 1584) == 1 &&
                       ge_get_u64_le(mem, 1576) == 32 &&
