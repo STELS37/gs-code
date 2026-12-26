@@ -67,3 +67,65 @@ Input framing: 8-byte header `<ii (8192, 0)` followed by 32,768 zero bytes (8,19
 - `C_IV_12`: `9ccec5bb4a5c806a77cb91ed`
 - `FIN_KEY`: `b85c5f18aec9b19cc70eb3614bfa8577807e489acf217b5c072bb0bd54e7ef7f`
 - `VERIFY_DATA`: `c0b74949906a7c8be0d65b1b327df8ce5f760e95d37e4288860ec663a159871a`
+
+## Phase 2.5b: X25519 Key Schedule + Record AEAD (`ChaCha20-Poly1305`)
+
+- `tls13_core_p25b_gate.gs` — deterministic 36-check self-test & RFC 7748 / RFC 8448 / RFC 8439 vector gate (`MAGIC=0x54313342` / `"T13B"`)
+- Zero new `.elf` files committed; compiled into `.gs-cache/cas/tls13_core_p25b_gate.elf` (`det=1`, `zero_libc=1`, `INTERP=0 DYNAMIC=0 NEEDED=0`)
+- Reuses read-only `std/tls13.gs`, `std/tls_record.gs`, `std/hkdf.gs`, `std/hmac.gs`, `std/sha256.gs`, `std/chacha20.gs`, `std/poly1305.gs`, `std/chacha20_poly1305.gs`, `std/x25519.gs`, and `selfhost-pure-gs/integrations/tls13-pure-gs/x25519-1rtt/tls13_x25519.gs` (bundled at build time into `.gs-cache/tls13_p25b_build.gs`, zero duplication in git)
+
+### Build & Verification (Phase 2.5b)
+
+```bash
+mkdir -p .gs-cache/cas
+{ grep '^import ' selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25b_gate.gs
+  cat selfhost-pure-gs/integrations/tls13-pure-gs/x25519-1rtt/tls13_x25519.gs
+  grep -v '^import ' selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25b_gate.gs
+} > .gs-cache/tls13_p25b_build.gs
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile .gs-cache/tls13_p25b_build.gs .gs-cache/cas/tls13_core_p25b_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+Input framing: 8-byte header `<ii (10240, 0)` followed by 40,960 zero bytes (10,240 `i32` words) on `stdin` under `env -i PATH=""`.
+
+### Latest Verification Results (Phase 2.5b)
+
+- ELF64 size (CAS, untracked): `291754` bytes
+- ELF64 SHA-256: `0cfaad3e04d4a94ab3dfd3400375f20dc7bcc148aa2f2e5e0a4d87d7d75005ce`
+- Determinism & linkage: `det=1`, `zero_libc=1`, `INTERP=0 DYNAMIC=0 NEEDED=0`, `elapsed_ms=4097`
+- Gate result: `36/36 PASS` (`ok=1`, `last_fail=0`, `x25519=1`, `kdf=1`, `aead=1`, `MAGIC=0x54313342` / `"T13B"`)
+- Runtime (2 runs, `env -i PATH=""`): `20.06s` / `20.30s`
+- 2-run stdout SHA-256 parity: `07113a8c6e664b444f0a8ea94e81f1f72e145426947c0b28f43d56ad83cd0e28` (`PARITY=True`)
+
+### Region Result ABI (`s[7936..7979]`)
+
+| Word | Field | Expected |
+|---|---|---|
+| `7936` | `overall_ok` | `1` |
+| `7937` | `passed` | `36` |
+| `7938` | `total` | `36` |
+| `7939` | `last_fail` | `0` |
+| `7940` | `x25519_ok` (checks 1..8) | `1` |
+| `7941` | `kdf_ok` (checks 9..18) | `1` |
+| `7942` | `aead_ok` (checks 19..36) | `1` |
+| `7943` | `magic` | `1412510530` (`0x54313342`, `"T13B"`) |
+| `7944..7979` | per-check flags | all `1` |
+
+### Verified RFC 7748 / RFC 8448 / RFC 8439 Vectors (Phase 2.5b)
+
+- `X25519_ALICE_PUB`: `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`
+- `X25519_BOB_PUB`: `de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f`
+- `X25519_SHARED`: `4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742`
+- `EARLY_SECRET`: `33ad0a1c607ec03b09e6cd9893680ce210adf300aa1f2660e1b22e10f170f92a`
+- `DERIVED_EARLY`: `6f2615a108c702c5678f54fc9dbab69716c076189c48250cebeac3576c3611ba`
+- `HS_SECRET`: `e4e520f8ca639e6562121a8d006bbce3e012f049744806f283e99c54cab713f3`
+- `C_HS_TRAFFIC`: `15e117e6c5ac19c845044ba421f64656f5bf539595bead94bdb6264d7d164b9e`
+- `S_HS_TRAFFIC`: `8cb717e38d56cd6c58660eff0f155f6e907b4676a19ca4f4e1af3cf736056604`
+- `C_KEY_32`: `e60634f7eeb787d12547555a70f321f7b98703155004f4e310bb98b24543c0c6`
+- `C_IV_12`: `2d5966427308421cd60b11ce`
+- `REC_NONCE_SEQ1`: `2d5966427308421cd60b11cf`
+- `REC_AAD`: `170303001e`
+- `REC_OTK`: `2a576d89266f9a4081ca89cdd11c94f9417187ac1ccc5fae20c9f63d74fe69f0`
+- `REC_CT`: `cb607a6f30f49710bcd1bdc5209f`
+- `REC_TAG`: `2ee63ca9602b182f9c399a1a033c6300`
