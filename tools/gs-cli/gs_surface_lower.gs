@@ -969,7 +969,9 @@ fn begin_named_block(b:int, k_end:int, le:int, fd:int, f_off:int, z_off:int, ext
 effect(mmap, write)
 fn is_p5_hdr(b:int, p0:int, klen:int) -> int =
   is_kw_u(b, p0, klen, 7, 72057594037927935, 28550371649741165) == 1 ? 1 : (
-    (klen == 8 && (buf_u64(b, 8192 + p0) & 4294967295) == 1869639540 && (buf_u64(b, 8192 + p0 + 4) & 4294967295) == 2036821868) ? 1 : 0
+    is_kw_u(b, p0, klen, 3, 16777215, 7823724) == 1 ? 1 : (
+      (klen == 8 && (buf_u64(b, 8192 + p0) & 4294967295) == 1869639540 && (buf_u64(b, 8192 + p0 + 4) & 4294967295) == 2036821868) ? 1 : 0
+    )
   );
 
 effect(mmap, write)
