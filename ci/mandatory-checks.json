@@ -532,7 +532,11 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-std-integration"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-std-integration"
+      ]
     },
     {
       "id": "test-std-schema",
@@ -596,7 +600,11 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-dispatch-fuzz"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-dispatch-fuzz"
+      ]
     },
     {
       "id": "test-std-services",
@@ -627,7 +635,11 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-services"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-services"
+      ]
     },
     {
       "id": "test-std-service-stack",
@@ -658,7 +670,11 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-service-stack"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-service-stack"
+      ]
     },
     {
       "id": "test-std-src-tier2-wave2",
@@ -689,7 +705,11 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-src-wave2"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-src-wave2"
+      ]
     },
     {
       "id": "test-std-src-tier2-wave3",
@@ -791,7 +811,11 @@
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-phase3"
       ],
       "status": "active",
-      "exec_required": false
+      "exec_required": false,
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-phase3"
+      ]
     },
     {
       "id": "test-phase3-txlog-recovery",
@@ -828,7 +852,11 @@
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-txlog"
       ],
       "status": "active",
-      "exec_required": false
+      "exec_required": false,
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-txlog"
+      ]
     },
     {
       "id": "gs-symbol-store-selftest",
@@ -861,7 +889,11 @@
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --self-test"
       ],
       "status": "active",
-      "exec_required": false
+      "exec_required": false,
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--self-test"
+      ]
     },
     {
       "id": "test-phase3-gs-cli-wiring",
@@ -958,7 +990,11 @@
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-proof-receipt"
       ],
       "status": "active",
-      "exec_required": false
+      "exec_required": false,
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-proof-receipt"
+      ]
     },
     {
       "id": "test-phase4-prc1-replay",
@@ -993,7 +1029,11 @@
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-prc1-replay"
       ],
       "status": "active",
-      "exec_required": false
+      "exec_required": false,
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-prc1-replay"
+      ]
     },
     {
       "id": "test-phase5-target-abi",
@@ -1230,7 +1270,11 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-arena-runner"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-arena-runner"
+      ]
     },
     {
       "id": "test-arena-evolution",
@@ -1410,7 +1454,11 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-office-exact"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-office-exact"
+      ]
     },
     {
       "id": "test-gs-run-ergonomics",
@@ -1472,7 +1520,11 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-bench-tx20"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-bench-tx20"
+      ]
     },
     {
       "id": "test-greenchat-e2e",
@@ -1737,7 +1789,11 @@
       ],
       "status": "active",
       "exec_required": false,
-      "category": "symstore"
+      "category": "symstore",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-native-parity"
+      ]
     },
     {
       "id": "test-gs-cli-batch-adoption",
@@ -2119,7 +2175,11 @@
       ],
       "status": "active",
       "exec_required": false,
-      "category": "symstore"
+      "category": "symstore",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-snapshot-ci"
+      ]
     },
     {
       "id": "tls13_core_p25al_gate",
@@ -3449,7 +3509,11 @@
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-activate"
       ],
       "status": "active",
-      "category": "security-seccomp"
+      "category": "security-seccomp",
+      "direct_argv": [
+        ".gs-cache/cas/gs_symbol_store.elf",
+        "--selftest-activate"
+      ]
     },
     {
       "id": "gs-topology-guard-pure-gs",
@@ -6038,7 +6102,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "parser-stream-fuzz-guard",
@@ -6064,7 +6132,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "canonical-stack-seccomp-gate",
@@ -6151,7 +6223,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "cli-stdio-path-guard",
@@ -6177,7 +6253,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "gs-repo-invariant-gate",
@@ -6240,7 +6320,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "secret-redaction-deadline-guard",
@@ -6266,7 +6350,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "pure-lib-contract-runner",
@@ -6316,7 +6404,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "gs-spec-drift-gate",
@@ -6610,7 +6702,11 @@
       "max_age_days": 30,
       "mandatory": true,
       "status": "active",
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "alloc-stack-env-guard",
@@ -6636,7 +6732,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "replay-nonce-frame-guard",
@@ -6662,7 +6762,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "syscall-umask-tempfile-guard",
@@ -6688,7 +6792,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "consttime-mac-security-suite-gate",
@@ -6714,7 +6822,11 @@
       "real_failures": [],
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "riscv64-rec-abi-elf",
@@ -6849,7 +6961,11 @@
       },
       "real_failures": [],
       "max_age_days": 30,
-      "legacy_obligations": []
+      "legacy_obligations": [],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
+      ]
     },
     {
       "id": "blind-agent-arena-ci-runner",
@@ -6983,6 +7099,10 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
       ]
     },
     {
@@ -7177,6 +7297,10 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
       ]
     },
     {
@@ -7242,6 +7366,10 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
       ]
     },
     {
@@ -7274,6 +7402,10 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
       ]
     },
     {
@@ -7306,6 +7438,10 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
       ]
     },
     {
@@ -7338,6 +7474,10 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/ci_preflight_exists_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-ci/ci_preflight_exists_gate.gs -nt \"$CAS\" ]; then S=\"$CAS.$.src.gs\"; cat std/arena.gs tools/gs-ci/ci_preflight_exists_gate.gs > \"$S\"; nice -n 10 /usr/local/bin/gs-seed --det-compile \"$S\" \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null; RC=$?; rm -f \"$S\"; test \"$RC\" -eq 0 && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --preflight-batch"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/ci_preflight_exists_gate.elf",
+        "--preflight-batch"
       ]
     },
     {
@@ -7790,5 +7930,40 @@
     "collapsed_lines": 33,
     "collapsed_named_steps": 2
   },
-  "exempt_scripts": []
+  "exempt_scripts": [],
+  "cas_prebuild": [
+    {
+      "name": "ci_preflight_exists_gate.elf",
+      "out": ".gs-cache/cas/ci_preflight_exists_gate.elf",
+      "sources": [
+        "std/arena.gs",
+        "tools/gs-ci/ci_preflight_exists_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 19
+    },
+    {
+      "name": "gs_symbol_store.elf",
+      "out": ".gs-cache/cas/gs_symbol_store.elf",
+      "sources": [
+        "tools/gs-canon/gs_symbol_store.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 16
+    }
+  ]
 }
