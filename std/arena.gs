@@ -43,7 +43,7 @@ fn k_put_u32_le(b:int, o:int, v:int) -> int =
 effect(mmap)
 /// [arena] k get u32 le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
 fn k_get_u32_le(b:int, o:int) -> int =
-  kb(b, o) | (kb(b, o + 1) << 8) | (kb(b, o + 2) << 16) | (kb(b, o + 3) << 24);
+  buf_u64(b, o) & 4294967295;
 
 /// Arena bump-allocator memory: k put u64 le. params: (b:int, o:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)

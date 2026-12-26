@@ -380,7 +380,7 @@ effect(mmap) fn gl_wb(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
 effect(mmap) fn gl_rd32_le(p:int, off:int) -> int =
-  gl_ub(p, off) | (gl_ub(p, off + 1) << 8) | (gl_ub(p, off + 2) << 16) | (gl_ub(p, off + 3) << 24);
+  buf_u64(p, off) & 4294967295;
 
 effect(mmap) fn gl_rd64_le(p:int, off:int) -> int =
   buf_u64(p, off);

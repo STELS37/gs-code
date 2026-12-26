@@ -27,9 +27,7 @@ fn temit_put32le(b:int, o:int, v:int) -> int =
 effect(mmap)
 /// [target emit] temit put64le. Params: (b, o, lo, hi). Returns: int (negative/non-zero signals contract error).
 fn temit_put64le(b:int, o:int, lo:int, hi:int) -> int =
-  let _0 = temit_put32le(b, o, lo) in
-  let _1 = temit_put32le(b, o + 4, hi) in
-  (_0 + _1) & 0;
+  buf_set_u64(b, o, (lo & 4294967295) | ((hi & 4294967295) << 32)) & 0;
 
 effect(mmap)
 /// [target emit] temit get16le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
@@ -43,7 +41,7 @@ fn temit_get32le(b:int, o:int) -> int =
 
 effect(mmap)
 /// [target emit] temit get64le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
-fn temit_get64le(b:int, o:int) -> int = temit_get32le(b, o);
+fn temit_get64le(b:int, o:int) -> int = buf_u64(b, o);
 
 effect(mmap)
 /// [target emit] temit zero s. Params: (acc, i, b). Returns: int (negative/non-zero signals contract error).
