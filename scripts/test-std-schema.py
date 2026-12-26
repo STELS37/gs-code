@@ -579,8 +579,8 @@ def main() -> None:
         ("json-utf8-valid-3byte-ok", "json", '{"k":"€"}'.encode("utf-8"), None),
         ("json-utf8-valid-4byte-ok", "json", '{"k":"😀"}'.encode("utf-8"), None),
         ("json-surrogate-pair-emoji-ok", "json", b'{"s":"\\uD83D\\uDE00"}', None),
-        ("json-lone-high-surrogate-parsed", "json", b'{"s":"\\uD800"}', None),
-        ("json-lone-low-surrogate-parsed", "json", b'{"s":"\\uDC00"}', None),
+        ("json-lone-high-surrogate-err", "json", b'{"s":"\\uD800"}', 105),
+        ("json-lone-low-surrogate-err", "json", b'{"s":"\\uDC00"}', 105),
         ("json-exp-zero-ok", "json", b'{"n":1e0}', None),
         ("json-exp-plus-zero-ok", "json", b'{"n":1e+0}', None),
         ("json-exp-minus-zero-ok", "json", b'{"n":1e-0}', None),
@@ -589,6 +589,24 @@ def main() -> None:
         ("yaml-trailing-spaces-ok", "yaml", b"a: 1   \nb: 2  \n", None),
         ("toml-bare-key-with-dash-ok", "toml", b"foo-bar_1 = 2\n", None),
         ("env-lowercase-underscore-ok", "env", b"app_env=prod\n", None),
+        ("json-lone-high-dbff-err", "json", b'{"s":"\\uDBFF"}', 105),
+        ("json-lone-low-dfff-err", "json", b'{"s":"\\uDFFF"}', 105),
+        ("json-high-surr-ascii-err", "json", b'{"s":"\\uD83Dx"}', 105),
+        ("json-high-surr-esc-n-err", "json", b'{"s":"\\uD83D\\n"}', 105),
+        ("json-high-surr-bmp-err", "json", b'{"s":"\\uD83D\\u0041"}', 105),
+        ("json-high-surr-double-high-err", "json", b'{"s":"\\uD83D\\uD83D"}', 105),
+        ("json-surr-pair-min-ok", "json", b'{"s":"\\uD800\\uDC00"}', None),
+        ("json-surr-pair-max-ok", "json", b'{"s":"\\uDBFF\\uDFFF"}', None),
+        ("json-surr-pair-lower-ok", "json", b'{"s":"\\ud83d\\ude00"}', None),
+        ("json-utf8-overlong-c0-err", "json", b'{"s":"\xc0\xaf"}', 106),
+        ("json-utf8-overlong-c1-err", "json", b'{"s":"\xc1\x81"}', 106),
+        ("json-utf8-invalid-f5-err", "json", b'{"s":"\xf5\x80\x80\x80"}', 106),
+        ("json-utf8-invalid-ff-err", "json", b'{"s":"\xff"}', 106),
+        ("json-utf8-lone-cont-80-err", "json", b'{"s":"\x80"}', 106),
+        ("json-utf8-trunc-2byte-err", "json", b'{"s":"\xc2"}', 106),
+        ("json-utf8-trunc-3byte-err", "json", b'{"s":"\xe2\x82"}', 106),
+        ("json-utf8-trunc-4byte-err", "json", b'{"s":"\xf0\x9f\x98"}', 106),
+        ("json-utf8-max-10ffff-ok", "json", b'{"s":"\xf4\x8f\xbf\xbf"}', None),
         ("env-digit-start-key-err", "env", b"1BAD=val\n", 105),
         ("env-missing-eq-err", "env", b"JUST_A_KEY\n", 105),
         ("env-ctrl-byte-err", "env", b"K=v\x04\n", 106),
@@ -642,7 +660,7 @@ def main() -> None:
         ("ini-unclosed-dquote-err", "ini", b'[s]\nk="abc\n', 106),
         ("env-empty-key-err", "env", b"=val\n", 105),
     ]
-    assert len(vectors) >= 370, f"expected >=370 vectors, got {len(vectors)}"
+    assert len(vectors) >= 388, f"expected >=388 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
