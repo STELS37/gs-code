@@ -1,3 +1,32 @@
+// Consolidated pure-GS domain module: std/crypto_asn1_x509.gs
+// Members: std/asn1_der.gs, std/asn1_tlv_scan.gs, std/x509_tbs.gs, std/x509_tbs_layout.gs
+
+// === begin std/asn1_der.gs ===
+// Canonical GS Standard Library: std/asn1_der (ABI v1)
+// X.690 DER strict definite-length TLV parser/validator contracts (zero heap, depth<=16).
+import std/hdr_status
+import std/bits
+
+fn std_asn1_der_is_constructed(tag:int) -> int = (tag & 32) != 0 ? 1 : 0;
+fn std_asn1_der_len_is_short(len_byte:int) -> int = (len_byte >= 0 && len_byte <= 127) ? 1 : 0;
+fn std_asn1_der_len_is_indefinite(len_byte:int) -> int = len_byte == 128 ? 1 : 0;
+// === end std/asn1_der.gs ===
+
+// === begin std/asn1_tlv_scan.gs ===
+// std/asn1_tlv_scan.gs — ITU-T X.690 ASN.1 DER TLV Header Contract (Pure-GS)
+// Validates non-zero tag, short form (len_byte < 128) or long form (1..4 len octets),
+// rejects indefinite length (0x80) and reserved 0xFF, checks total bytes <= avail.
+
+import std/hdr_status
+fn asn1_tlv_validate(tag: int, len_byte: int, decoded_len: int, avail: int) -> int =
+  (tag <= 0 || tag > 254) ? gs_hdr_err1() :
+  ((len_byte == 128 || len_byte == 255) ? gs_hdr_err2() :
+  let hdr_len = len_byte < 128 ? 2 : 2 + (len_byte & 127) in
+  ((len_byte >= 128 && (len_byte & 127) > 4) ? gs_hdr_err2() :
+  ((decoded_len < 0 || avail < hdr_len + decoded_len) ? gs_hdr_err3() : gs_hdr_ok())));
+// === end std/asn1_tlv_scan.gs ===
+
+// === begin std/x509_tbs.gs ===
 // std/x509_tbs.gs — Pure-GS zero-libc RFC 5280 X.509 TBSCertificate, DER TLV,
 // UTCTime/GeneralizedTime calendar & SAN hostname wildcard validators.
 // Reuses std/x509_tbs_layout, std/asn1_der & std/hdr_status (zero duplication).
@@ -413,3 +442,19 @@ fn x509_inhibit_any_policy_5280_ok(skip_certs:int, has_ext:int, crit_flag:int) -
 fn x509_subj_dir_attr_5280_ok(attr_cnt:int, total_len:int, crit_flag:int) -> int =
   (crit_flag != 0) ? 0 :
   (attr_cnt >= 1 && attr_cnt <= 16 && total_len >= 1 && total_len <= 1024) ? 1 : 0;
+// === end std/x509_tbs.gs ===
+
+// === begin std/x509_tbs_layout.gs ===
+import std/hdr_status
+import std/asn1_der
+// std/x509_tbs_layout.gs — RFC 5280 X.509 TBSCertificate Structural Bounds Contract (Pure-GS)
+// Validates version (v1=0/v2=1/v3=2), positive serial 1..20B, notBefore<notAfter, SPKI>0.
+
+fn x509_validate_tbs(ver: int, serial_len: int, not_before: int, not_after: int,
+                     spki_len: int, has_extensions: bool) -> int =
+  ver < 0 || ver > 2 ? gs_hdr_err1() :
+  (serial_len < 1 || serial_len > gs_c_20() ? gs_hdr_err2() :
+  (not_after <= not_before ? gs_hdr_err3() :
+  (spki_len <= 0 || spki_len > 16384 ? gs_hdr_err4() :
+  (has_extensions && ver != 2 ? gs_hdr_err5() : gs_hdr_ok()))));
+// === end std/x509_tbs_layout.gs ===

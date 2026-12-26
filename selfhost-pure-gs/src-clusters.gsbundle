@@ -24095,7 +24095,7 @@ selfhost-pure-gs/src-clusters/raster-png-decode/gs_raster_png_decode_pure.gs	129
 // Pure-GS Zero-Libc Core: gs_raster_png_decode_pure
 // Deterministic PNG signature/IHDR/CRC-32/Adler-32/chunk validator and header parser
 // matching selfhost-pure-gs/src-clusters/raster-png-decode/gs_raster_png_decode.c.
-// Reuses std/crc32_ieee.gs, std/png.gs, and std/png-decode.gs.
+// Reuses std/crypto_checksum.gs, std/png.gs, and std/png-decode.gs.
 // Compiler: gs_driver_p3.elf --det-compile <src> <out> --regions 1 --scalars 0 --geo 4096,0,0,0,0,0,0,0 --region-result
 //
 // Single-region ABI (s: 4096 i32 words, 16384 bytes LE):

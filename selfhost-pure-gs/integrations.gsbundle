@@ -68857,7 +68857,7 @@ fn wr_u32le(s:ints, off:int, v:int) -> ints =
 
 // ---------------------------------------------------------------------------
 // Part A: IEEE 802.3 CRC-32 (reflected poly 0xEDB88320 = -306674912 i32)
-// Matches std/crc32_ieee.gs constants (KAT "123456789" -> 0xCBF43926 = -873187034)
+// Matches std/crypto_checksum.gs constants (KAT "123456789" -> 0xCBF43926 = -873187034)
 // ---------------------------------------------------------------------------
 fn crc32_bit_step(s:ints, k:int) -> ints =
   let c = r(s, 7306) in

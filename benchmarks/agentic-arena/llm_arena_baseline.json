@@ -486,7 +486,7 @@
     "std_math_es1_parse_closure": {
       "status": "PASS",
       "base_commit": "dc82fbb",
-      "root_cause": "gs_driver_p3.c report_launcher_err/map_bundle_line(1) attributes any non-delimiter S1 parse error in a bundled build to the first module (std/math.gs:1:1). std/math.gs itself is valid. Actual causes: (1) 108_zip_lfh_hdr_guard pulled std/crc32_ieee.gs (legacy #/use/const/brace syntax) via std/manifest.tsv; (2) 159/160/190/200/205 called undefined std_* helpers rejected by S1.",
+      "root_cause": "gs_driver_p3.c report_launcher_err/map_bundle_line(1) attributes any non-delimiter S1 parse error in a bundled build to the first module (std/math.gs:1:1). std/math.gs itself is valid. Actual causes: (1) 108_zip_lfh_hdr_guard pulled std/crypto_checksum.gs (legacy #/use/const/brace syntax) via std/manifest.tsv; (2) 159/160/190/200/205 called undefined std_* helpers rejected by S1.",
       "fixed_tasks": [
         "108_zip_lfh_hdr_guard",
         "159_validate_u64_guard",

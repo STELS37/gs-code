@@ -3,7 +3,7 @@ std/math	std/math.gs	core	1	-	Pure scalar integer helpers (abs, min, max, clamp,
 std/checksum	std/checksum.gs	core	1	std/math	Deterministic scalar checksum helper built on std/math	tier0
 std/binary	std/binary.gs	encoding	1	std/math	Canonical binary object geometry facade (backing: src/selfhost/binary.gs)	tier0
 std/utf8	std/utf8.gs	encoding	1	std/math	Strict RFC 3629 UTF-8 validation, sequence-length, overlong & surrogate rejection primitives (backing: src/selfhost/utf8.gs)	tier0
-std/base64	std/base64.gs	encoding	1	std/binary	RFC 4648 standard & URL-safe Base64 byte-stream engine with strict canonical padding checks	tier0
+std/base64	std/codec_base.gs	encoding	1	std/binary	RFC 4648 standard & URL-safe Base64 byte-stream engine with strict canonical padding checks	tier0
 std/cli	std/cli.gs	core	1	std/math	Zero-alloc deterministic CLI flag/option/arg parsing contracts (--key=val, --flag, -- terminator, dup/unknown/overflow)	tier0
 std/unicode	std/unicode.gs	encoding	1	std/utf8	Unicode scalar classification facade (backing: src/selfhost/unicode.gs)	tier0
 std/unicode-nfc	std/unicode-nfc.gs	encoding	1	std/unicode	Unicode NFC normalization	tier0
@@ -13,7 +13,7 @@ std/json-integer	std/json-integer.gs	data	1	std/json	Exact integer handling for 
 std/json-query	std/json-query.gs	data	1	std/json	JSON path query helpers	tier2
 std/path	std/path.gs	core	1	std/math	Path crossing contract facade (backing: src/selfhost/path.gs) and strict POSIX path safety contracts (rejects NUL and '..' traversal)	tier0
 std/csv	std/csv.gs	data	1	std/math	Zero-alloc RFC 4180 CSV field scanner contracts (quoted fields, escaped "", CRLF/LF)	tier2
-std/hex	std/hex.gs	encoding	1	std/math	Constant-time lower/upper hex encode/decode contracts with strict rejection	tier0
+std/hex	std/codec_base.gs	encoding	1	std/math	Constant-time lower/upper hex encode/decode contracts with strict rejection	tier0
 std/time	std/time.gs	time	1	std/datetime	RFC 3339 civil/epoch integer math contracts (leap-year aware, zero libc)	tier0
 std/sha256	std/sha256.gs	crypto	1	std/binary	FIPS 180-4 SHA-256 scalar facade + full multi-block byte-stream digest engine	tier1
 std/keccak	std/keccak.gs	crypto	1	std/sha256	Keccak state contract facade (backing: src/selfhost/keccak.gs)	tier2
@@ -47,7 +47,7 @@ std/png-decode	std/png-decode.gs	image	1	std/compression	PNG decoder helpers	tie
 std/raster-image	std/raster-image.gs	image	1	std/binary	Raster image buffer operations	tier2
 std/service-kit	src/stdlib/service-kit.gs	service	1	-	Universal thin-service kit (HTTP gate, backoff, overlay route, chunking)	tier2
 std/x25519	std/x25519.gs	crypto	1	std/sha256	RFC 7748 Curve25519 ECDH facade (backing: selfhost-pure-gs/subsystems/x25519/x25519_protocol.gs)	tier1
-std/base64-url	std/base64-url.gs	encoding	1	std/binary	RFC 4648 Base64/Base64URL facade (backing: selfhost-pure-gs/subsystems/base64-url/base64_url.gs)	tier0
+std/base64-url	std/codec_base.gs	encoding	1	std/binary	RFC 4648 Base64/Base64URL facade (backing: selfhost-pure-gs/subsystems/base64-url/base64_url.gs)	tier0
 std/durable-queue	std/durable-queue.gs	storage	1	std/storage	Universal lease & backoff queue facade (backing: selfhost-pure-gs/subsystems/durable-queue/durable_queue.gs)	tier2
 std/sha256-protocol	std/sha256-protocol.gs	crypto	1	std/sha256	HMAC/HKDF SHA-256 protocol facade (backing: selfhost-pure-gs/subsystems/sha256-protocol/sha256_protocol_i32.gs)	tier2
 std/frame-abi	std/frame-abi.gs	encoding	1	-	Zero-Copy Frame/Slice ABI v1 bounded framing and multi-slice reducers (--regions 1 --scalars 0)	tier1
@@ -68,12 +68,12 @@ std/uuid	std/uuid.gs	data	1	std/hex	RFC 4122/9562 strict UUID parse, version/var
 std/kv	std/kv.gs	data	1	std/math	Strict KEY=VAL / dotenv line parser contracts (rejects ctrl, NUL, unclosed quotes, dup keys)	tier2
 std/glob	std/glob.gs	core	1	std/math	Linear-time O(n*m) POSIX glob matcher supporting *, ?, [a-z], [!a-z] (ReDoS-immune)	tier0
 std/ini	std/ini.gs	data	1	std/math	Strict INI / systemd unit-file section + key=value parser contracts	tier2
-std/crc32c	std/crc32c.gs	crypto	1	std/bits	Castagnoli CRC-32C checksum contract (reflected poly 0x82F63B78, KAT "123456789" -> 0xE3069283)	tier2
+std/crc32c	std/crypto_checksum.gs	crypto	1	std/bits	Castagnoli CRC-32C checksum contract (reflected poly 0x82F63B78, KAT "123456789" -> 0xE3069283)	tier2
 std/varint	std/varint.gs	encoding	1	std/bits	Unsigned LEB128 + ZigZag signed varint encode/decode with strict overflow & non-canonical rejection	tier0
 std/toml_lite	std/toml_lite.gs	data	1	std/math	Strict TOML subset parser contracts: tables [a.b], key = value, strings/ints/bools	tier2
 std/xml_tok	std/xml_tok.gs	data	1	std/math	Linear-time streaming XML tokenizer contracts (rejects unclosed tags, NUL, entity bombs)	tier2
 std/hmac	std/hmac.gs	crypto	1	std/sha256	RFC 2104 HMAC-SHA256 scalar facade + full byte-stream engine & constant-time 32B compare reusing std/sha256	tier1
-std/base32	std/base32.gs	encoding	1	std/binary	RFC 4648 Base32 encode/decode contracts with strict padding & alphabet validation	tier2
+std/base32	std/codec_base.gs	encoding	1	std/binary	RFC 4648 Base32 encode/decode contracts with strict padding & alphabet validation	tier2
 std/tar	std/tar.gs	storage	1	std/path	POSIX ustar 512-byte header parser/validator (checksum, traversal/abs/symlink-escape reject)	tier2
 std/hkdf	std/hkdf.gs	crypto	1	std/hmac	RFC 5869 HKDF-SHA256 Extract+Expand scalar facade + full byte-stream engine reusing std/hmac	tier1
 std/uri	std/uri.gs	net	1	std/math	RFC 3986 strict URI parser contracts (scheme/authority/host/port/path/query/fragment)	tier1
@@ -84,34 +84,34 @@ std/bloom	std/bloom.gs	data	1	std/bits	Deterministic fixed-memory Bloom filter u
 std/msgpack	std/msgpack.gs	encoding	1	std/bits	MessagePack binary serialization core contracts (fixint/fixmap/fixarray/fixstr/nil/bool/uint/bin/str/array/map)	tier2
 std/sha512	std/sha512.gs	crypto	1	std/bits	FIPS 180-4 SHA-512 64-bit hash contracts (block=128, digest=64, rounds=80)	tier2
 std/poly1305	std/poly1305.gs	crypto	1	std/bits	RFC 8439 Poly1305 one-time authenticator contracts + full 5x26-bit byte-stream engine (key=32, tag=16, block=16)	tier1
-std/bencode	std/bencode.gs	encoding	1	std/math	Deterministic canonical Bencode contracts (int/bstr/list/dict, strict key-order & no leading/negative zero)	tier2
+std/bencode	std/codec_base.gs	encoding	1	std/math	Deterministic canonical Bencode contracts (int/bstr/list/dict, strict key-order & no leading/negative zero)	tier2
 std/chacha20_poly1305	std/chacha20_poly1305.gs	crypto	1	std/chacha20,std/poly1305	RFC 8439 Sec 2.8 AEAD_CHACHA20_POLY1305 composing std/chacha20 + std/poly1305	tier1
-std/crc64	std/crc64.gs	crypto	1	std/bits	CRC-64/ECMA-182 XZ checksum contract (poly 0xC96C5795D7870F42, KAT "123456789" -> 0x995DC9BBDF1939FA)	tier2
+std/crc64	std/crypto_checksum.gs	crypto	1	std/bits	CRC-64/ECMA-182 XZ checksum contract (poly 0xC96C5795D7870F42, KAT "123456789" -> 0x995DC9BBDF1939FA)	tier2
 std/lz4	std/lz4.gs	encoding	1	std/bits	LZ4 block format bounded encoder/decoder contracts (offset>=1, zero-heap, OOB-safe)	tier2
 std/pem	std/pem.gs	encoding	1	std/base64	RFC 7468 strict PEM armor header/footer & Base64 body contracts (reuses std/base64)	tier2
-std/asn1_der	std/asn1_der.gs	encoding	1	std/bits	X.690 DER strict definite-length TLV parser/validator contracts (zero heap, depth<=16)	tier2
+std/asn1_der	std/crypto_asn1_x509.gs	encoding	1	std/bits	X.690 DER strict definite-length TLV parser/validator contracts (zero heap, depth<=16)	tier2
 std/json_pointer	std/json_pointer.gs	data	1	std/json	RFC 6901 JSON Pointer strict parser & ~0/~1 unescape contracts (reuses std/json)	tier2
 std/hmac_sha512	std/hmac_sha512.gs	crypto	1	std/sha512	RFC 4231 / RFC 2104 HMAC-SHA512 contract facade reusing std/sha512 (block=128, digest=64)	tier2
 std/hkdf_sha512	std/hkdf_sha512.gs	crypto	1	std/hmac_sha512	RFC 5869 HKDF-SHA512 Extract+Expand contract facade reusing std/hmac_sha512	tier2
-std/adler32	std/adler32.gs	crypto	1	std/bits	RFC 1950 Adler-32 checksum contract (mod 65521, KAT "Wikipedia" -> 0x11E60398)	tier2
+std/adler32	std/crypto_checksum.gs	crypto	1	std/bits	RFC 1950 Adler-32 checksum contract (mod 65521, KAT "Wikipedia" -> 0x11E60398)	tier2
 std/netstring	std/netstring.gs	encoding	1	std/math	djb Netstrings canonical <len>:<bytes>, framing contracts (zero heap, strict bounds)	tier2
 std/siphash24	std/siphash24.gs	crypto	1	-	SipHash-2-4 pseudorandom function contract (key=16, out=8, 15B KAT 0xa129ca6149be45e5)	tier2
-std/blake2s	std/blake2s.gs	crypto	1	-	RFC 7693 BLAKE2s-256 cryptographic hash contract (block=64, digest=32, 10 rounds)	tier2
-std/base32_crockford	std/base32_crockford.gs	encoding	1	-	Crockford Base32 encoding with O/o->0, I/i/L/l->1 normalization and U/u rejection	tier2
+std/blake2s	std/crypto_checksum.gs	crypto	1	-	RFC 7693 BLAKE2s-256 cryptographic hash contract (block=64, digest=32, 10 rounds)	tier2
+std/base32_crockford	std/codec_base.gs	encoding	1	-	Crockford Base32 encoding with O/o->0, I/i/L/l->1 normalization and U/u rejection	tier2
 std/url_query	std/url_query.gs	net	1	-	strict application/x-www-form-urlencoded parser & percent-decode validator	tier2
 std/dns_wire	std/dns_wire.gs	net	1	-	RFC 1035 DNS wire-format label/name decoder & compression-pointer loop guard	tier2
 std/json_patch	std/json_patch.gs	data	1	-	RFC 6902 JSON Patch operation validator contract (zero heap, strict op codes)	tier2
-std/crc32_ieee	std/crc32_ieee.gs	encoding	1	std/math	IEEE 802.3 CRC-32 checksum contract (poly 0xEDB88320, KAT 0xCBF43926)	tier2
+std/crc32_ieee	std/crypto_checksum.gs	encoding	1	std/math	IEEE 802.3 CRC-32 checksum contract (poly 0xEDB88320, KAT 0xCBF43926)	tier2
 std/fnv1a	std/fnv1a.gs	crypto	1	-	FNV-1a 32-bit & 64-bit non-crypto hash contracts (RFC 9923 KATs)	tier2
-std/blake2b	std/blake2b.gs	crypto	1	-	RFC 7693 BLAKE2b-512 cryptographic hash contract (block=128, digest=64, 12 rounds)	tier2
+std/blake2b	std/crypto_checksum.gs	crypto	1	-	RFC 7693 BLAKE2b-512 cryptographic hash contract (block=128, digest=64, 12 rounds)	tier2
 std/xxhash64	std/xxhash64.gs	crypto	1	-	XXH64 high-speed non-cryptographic 64-bit hash contract (seed=0 KATs)	tier2
 std/murmur3	std/murmur3.gs	crypto	1	-	MurmurHash3 x86-32 non-cryptographic hash contract (fmix32 finalizer)	tier2
-std/base85	std/base85.gs	encoding	1	-	Ascii85 (Base85) encoding & decoding contract ('z' zero-tuple, overflow guard)	tier2
-std/crc16_ccitt	std/crc16_ccitt.gs	encoding	1	-	CRC-16/CCITT-FALSE checksum contract (poly=0x1021, init=0xFFFF, KAT 0x29B1)	tier2
+std/base85	std/codec_base.gs	encoding	1	-	Ascii85 (Base85) encoding & decoding contract ('z' zero-tuple, overflow guard)	tier2
+std/crc16_ccitt	std/crypto_checksum.gs	encoding	1	-	CRC-16/CCITT-FALSE checksum contract (poly=0x1021, init=0xFFFF, KAT 0x29B1)	tier2
 std/luhn	std/luhn.gs	core	1	-	ISO/IEC 7812 Luhn mod-10 check digit validator & generator (strict ASCII digits)	tier2
-std/base58	std/base58.gs	encoding	1	-	Bitcoin Base58 alphabet & validation contract (omits 0OIl, leading-zero preservation)	tier2
+std/base58	std/codec_base.gs	encoding	1	-	Bitcoin Base58 alphabet & validation contract (omits 0OIl, leading-zero preservation)	tier2
 std/tlv_ber	std/tlv_ber.gs	encoding	1	-	ITU-T X.690 BER/TLV length & tag validator (rejects indefinite & overlong lengths)	tier2
-std/crc8	std/crc8.gs	encoding	1	-	CRC-8/SMBUS checksum contract (poly=0x07, init=0x00, KAT 0xF4)	tier2
+std/crc8	std/crypto_checksum.gs	encoding	1	-	CRC-8/SMBUS checksum contract (poly=0x07, init=0x00, KAT 0xF4)	tier2
 std/fletcher32	std/fletcher32.gs	encoding	1	-	Fletcher-32 checksum contract (mod 65535, KATs 0xF04FC729/0x56502D2A/0xEBE19591)	tier2
 std/zigzag	std/zigzag.gs	encoding	1	std/math,std/varint	Signed integer ZigZag 32/64-bit bijective codec for protobuf/varint	tier0
 std/utf16	std/utf16.gs	encoding	1	std/math	RFC 2781 UTF-16LE/BE surrogate pair & byte-stream codec (rejects lone surrogates)	tier2
@@ -146,7 +146,7 @@ std/sqlite_ro_schema	std/sqlite_ro_schema.gs	storage	1	std/sqlite_ro_header,std/
 std/protobuf_wire	std/protobuf_wire.gs	encoding	1	std/varint,std/zigzag	Protocol Buffers wire tag, field-number & reserved range (19000..19999) validator	tier1
 std/quic_varint_pkt	std/quic_varint_pkt.gs	net	1	-	RFC 9000 QUIC varint prefix length, minimal encoding & long-header CID/UDP bounds contract	tier2
 std/http3_frame	std/http3_frame.gs	net	1	std/quic_varint_pkt	RFC 9114 HTTP/3 frame type, stream placement & forbidden HTTP/2 frame-type guard	tier1
-std/x509_tbs_layout	std/x509_tbs_layout.gs	crypto	1	std/asn1_der	RFC 5280 X.509 TBSCertificate version, serial, validity & extensions bounds contract	tier2
+std/x509_tbs_layout	std/crypto_asn1_x509.gs	crypto	1	std/asn1_der	RFC 5280 X.509 TBSCertificate version, serial, validity & extensions bounds contract	tier2
 std/socks5_handshake	std/socks5_handshake.gs	net	1	-	RFC 1928 SOCKS5 greeting & request command/ATYP address-length validator	tier2
 std/ntp_packet	std/ntp_packet.gs	net	1	-	RFC 5905 NTPv4 48-byte packet header, LI/VN/Mode & stratum bounds contract	tier2
 std/mqtt_fixed_hdr	std/mqtt_fixed_hdr.gs	net	1	-	MQTT v3.1.1/v5 fixed header packet type, flags, QoS & remaining-length varint validator	tier2
@@ -182,7 +182,7 @@ std/mpls_label	std/mpls_label.gs	net	1	-	RFC 3032 MPLS 32-bit shim header label/
 std/dhcpv4_hdr	std/dhcpv4_hdr.gs	net	1	-	RFC 2131 DHCPv4 240-byte fixed header & magic-cookie (0x63825363) validator	tier2
 std/syslog_pri	std/syslog_pri.gs	core	1	-	RFC 5424 syslog PRI (0..191) facility/severity codec & bounds validator	tier2
 std/json_rpc2_hdr	std/json_rpc2_hdr.gs	encoding	1	-	JSON-RPC 2.0 request/response envelope mutual-exclusion & error-code validator	tier2
-std/bencode_scan	std/bencode_scan.gs	encoding	1	std/bencode	Strict canonical Bencode depth, integer representation & dict-order validator	tier2
+std/bencode_scan	std/codec_base.gs	encoding	1	std/bencode	Strict canonical Bencode depth, integer representation & dict-order validator	tier2
 std/igmp_hdr	std/igmp_hdr.gs	net	1	-	RFC 2236/3376 IGMPv2/v3 header message type, max-resp & length validator	tier2
 std/gre_hdr	std/gre_hdr.gs	net	1	-	RFC 2784/2890 GRE header version, reserved bits & optional C/K/S length calculator	tier2
 std/sctp_chunk_hdr	std/sctp_chunk_hdr.gs	net	1	-	RFC 4960/9260 SCTP common header vtag, ports & 4-byte padded chunk validator	tier2
@@ -201,7 +201,7 @@ std/kafka_api_hdr	std/kafka_api_hdr.gs	net	1	-	Apache Kafka request frame header
 std/grpc_frame_hdr	std/grpc_frame_hdr.gs	net	1	std/grpc_length_prefix	gRPC 5-byte length-prefixed frame compression flag & 4MiB bounds validator	tier2
 std/quic_short_hdr	std/quic_short_hdr.gs	net	1	-	RFC 9000 QUIC 1-RTT short header form/fixed bits, DCID & packet-number validator	tier2
 std/tls_record_hdr	std/tls_record_hdr.gs	crypto	1	-	RFC 5246/8446 TLS 5-byte record header content type, version & length validator	tier2
-std/asn1_tlv_scan	std/asn1_tlv_scan.gs	encoding	1	-	ITU-T X.690 ASN.1 DER TLV tag, definite-length & bounds validator	tier2
+std/asn1_tlv_scan	std/crypto_asn1_x509.gs	encoding	1	-	ITU-T X.690 ASN.1 DER TLV tag, definite-length & bounds validator	tier2
 std/protobuf_varint_hdr	std/protobuf_varint_hdr.gs	encoding	1	-	Protobuf LEB128 varint tag wire type, field number (excl. 19000..19999) & length guard	tier2
 std/radius_hdr	std/radius_hdr.gs	net	1	-	RFC 2865 RADIUS 20-byte packet header code & length (20..4096) validator	tier2
 std/ldap_ber_hdr	std/ldap_ber_hdr.gs	net	1	-	RFC 4511 LDAPMessage BER envelope SEQUENCE tag, message-ID & length validator	tier2
@@ -245,7 +245,7 @@ std/gs_cli_router	std/gs_cli_router.gs	core	1	-	Unified gs multicall CLI router 
 std/ir_core	std/ir_core.gs	compiler	1	-	Unified AST + SSA/Region IR core contract (Phase 1)	tier0
 std/symbol_store	std/symbol_store.gs	storage	1	-	Content-addressed Merkle-DAG symbol store contract (Phase 3)	tier1
 std/tls_record	std/tls_record.gs	net	1	std/hdr_status,std/tls13_record_framing,std/tls_record_hdr	RFC 8446 TLS 1.3 record framing, epoch/seq nonce overflow guard & alert mapping	tier1
-std/x509_tbs	std/x509_tbs.gs	crypto	1	std/hdr_status,std/asn1_der,std/x509_tbs_layout	RFC 5280 X.509 TBSCertificate, DER TLV, Gregorian time & SAN wildcard validator reusing x509_tbs_layout	tier1
+std/x509_tbs	std/crypto_asn1_x509.gs	crypto	1	std/hdr_status,std/asn1_der,std/x509_tbs_layout	RFC 5280 X.509 TBSCertificate, DER TLV, Gregorian time & SAN wildcard validator reusing x509_tbs_layout	tier1
 std/http_engine	std/http_engine.gs	net	1	std/http1,std/websocket_frame,std/http2_frame	Pure-GS zero-libc byte-stream engines for RFC 9112 HTTP/1.1 framing, RFC 6455 WebSocket codec, and RFC 9113 HTTP/2 9-byte header codec	tier1
 std/kv_wal_engine	std/kv_wal_engine.gs	data	1	std/crc32c,std/wal_frame	Pure-GS zero-libc WAL engine (split-16 CRC-32C/FNV-1a, idempotent receipts, rev7/rev8 snapshot isolation, fail-closed migration rollback)	tier1
 std/schema_engine	std/schema_engine.gs	data	1	std/json	Unified zero-libc byte-stream config parser & declarative validator (INI/JSON/YAML/TOML/HCL)	tier1
