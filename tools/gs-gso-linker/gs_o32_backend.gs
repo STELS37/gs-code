@@ -1290,6 +1290,30 @@ fn build_manifest_path(b:int) -> int =
   sq(b1, _t);
 
 effect(mmap)
+fn zero_stdin_slot_step(b:int, i:int) -> int =
+  // mov qword ptr [rbp - 256 + i*8], 0  (48 C7 85 <disp32> 00 00 00 00)
+  emit_u32(emit_u32(emit_b3(b, 72, 199, 133), (0 - 256) + i * 8), 0);
+
+effect(mmap)
+fn copy_stdin_param_step(b:int, i:int) -> int =
+  // mov rax, [rbp - 256 + i*8] (48 8B 85 <disp32>); mov [rbp - (i+1)*8], rax (48 89 85 <disp32>)
+  let b1 = emit_u32(emit_b3(b, 72, 139, 133), (0 - 256) + i * 8) in
+  emit_u32(emit_b3(b1, 72, 137, 133), 0 - (i + 1) * 8);
+
+effect(mmap)
+fn emit_stdin_frame_abi(b:int, nparams:int) -> int =
+  let b0 = iterate(zero_stdin_slot_step, nparams, b) in
+  // lea rsi, [rbp - 256] (48 8D B5 00 FF FF FF)
+  let b1 = emit_u32(emit_b3(b0, 72, 141, 181), 0 - 256) in
+  // mov edx, nparams * 8 (BA <imm32>)
+  let b2 = emit_u32(emit_u8(b1, 186), nparams * 8) in
+  // .loop: xor eax,eax (31 C0); xor edi,edi (31 FF); syscall (0F 05); test rax,rax (48 85 C0); jle +8 (7E 08)
+  let b3 = emit_b5(emit_b6(b2, 49, 192, 49, 255, 15, 5), 72, 133, 192, 126, 8) in
+  // add rsi,rax (48 01 C6); sub rdx,rax (48 29 C2); jg -19 (7F ED)
+  let b4 = emit_b4(emit_b4(b3, 72, 1, 198, 72), 41, 194, 127, 237) in
+  iterate(copy_stdin_param_step, nparams, b4);
+
+effect(mmap)
 fn save_param_step(b:int, i:int) -> int =
   let disp = (256 - (i + 1) * 8) & 255 in
   let d32 = 0 - (i + 1) * 8 in
@@ -1417,7 +1441,7 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     let bv = iterate(init_param_var_step, nparams, sq(b, _rst)) in
     // Prologue: push rbp; mov rbp, rsp; sub rsp, 128 (16 local/param slots, 16-byte aligned)
     let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 1024) in
-    let b2 = iterate(save_param_step, nparams, b1) in
+    let b2 = (sid == 0 && nparams > 0 && nparams <= 16) ? emit_stdin_frame_abi(b1, nparams) : iterate(save_param_step, nparams, b1) in
     let b5 = is_blk == 1 ? (
       let b3 = iterate(compile_stmt_step, body_len + 4, sq(b2, wr64(b2, 240, body_off) + wr64(b2, 248, body_off + body_len))) in
       // Fallback epilogue (return 0 if control reaches end without explicit return)
