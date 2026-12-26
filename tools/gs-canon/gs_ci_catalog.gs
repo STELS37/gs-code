@@ -244,7 +244,7 @@ fn on_string(st:int, off:int, len:int) -> int =
     ck == 4 ? record_path(st, off, len) : st
   ) :
   (d == 4 && sget(st, 108) == 1) ? record_edge(st, sget(st, 17), off, len) :
-  (d == 4 && sget(st, 109) == 1) ? record_path(st, off, len) :
+  (d == 4 && sget(st, 109) == 1) ? s_inc(record_path(st, off, len), 23) :
   st;
 
 fn scan_json_step(acc:int, i:int, st:int) -> int =
@@ -282,7 +282,7 @@ fn scan_json_step(acc:int, i:int, st:int) -> int =
     let u3 = (nd == 3 && sget(u2, 106) == 1) ? (
       let ci = sget(u2, 8) in
       ci >= 512 ? sset(u2, 25, 1) :
-      sset(sset(sset(sset(u2, 17, ci), 18, 0), 22, 0), 105, 0)
+      sset(sset(sset(sset(sset(u2, 17, ci), 18, 0), 22, 0), 23, 0), 105, 0)
     ) : u2 in
     acc + (u3 & 0)
   ) :
@@ -307,7 +307,8 @@ fn scan_json_step(acc:int, i:int, st:int) -> int =
       let w1 = aset(w0, off_chk_indeg(), ci, 0) in
       let w2 = aset(w1, off_chk_done(), ci, 0) in
       let w3 = m == 1 ? s_inc(w2, 9) : w2 in
-      s_inc(w3, 8)
+      let w4 = sget(w3, 23) == 0 ? sset(w3, 24, 1) : w3 in
+      s_inc(w4, 8)
     ) : st in
     let nd = d - 1 in
     let u1 = nd < 0 ? sset(u0, 25, 1) : sset(u0, 103, nd) in
@@ -402,7 +403,7 @@ effect(openat, close)
 fn validate_buf(st:int, in_len:int, check_paths:int) -> int =
   let s0 = sset(sset(sset(st, 4, in_len), 5, st + 65536), 8, 0) in
   let s1 = sset(sset(sset(sset(s0, 9, 0), 10, 0), 11, 0), 12, 0) in
-  let s2 = sset(sset(sset(sset(s1, 25, 0), 26, 0), 31, 0), 32, 0) in
+  let s2 = sset(sset(sset(sset(sset(sset(s1, 23, 0), 24, 0), 25, 0), 26, 0), 31, 0), 32, 0) in
   let s3 = sset(sset(sset(sset(s2, 33, 0), 41, 0), 100, 0), 101, 0) in
   let s4 = sset(sset(sset(sset(s3, 103, 0), 104, 0), 105, 0), 106, 0) in
   let s5 = sset(sset(sset(sset(s4, 107, 0), 108, 0), 109, 0), 110, 0) in
@@ -410,6 +411,8 @@ fn validate_buf(st:int, in_len:int, check_paths:int) -> int =
   let s6 = s5 + (rp & 0) in
   (sget(s6, 25) != 0 || sget(s6, 103) != 0 || sget(s6, 11) == 0 || sget(s6, 12) == 0 || sget(s6, 8) == 0) ?
     (let f = sset(s6, 41, 1) in 10 + (f & 0)) :
+  sget(s6, 9) != sget(s6, 8) ? (let f = sset(s6, 41, 5) in 10 + (f & 0)) :
+  sget(s6, 24) != 0 ? (let f = sset(s6, 41, 7) in 10 + (f & 0)) :
   let rd = iterate(dup_outer_step, sget(s6, 8), 0, s6) in
   let s7 = s6 + (rd & 0) in
   sget(s7, 31) != 0 ? (let f = sset(s7, 41, 2) in 11 + (f & 0)) :
@@ -464,7 +467,9 @@ fn emit_result(st:int, rc:int) -> int =
           ec == 2 ? ob_put4(o, 68, 85, 80, 73) :
           ec == 3 ? ob_put4(o, 85, 78, 75, 68) :
           ec == 4 ? ob_put4(o, 67, 89, 67, 76) :
+          ec == 5 ? ob_put4(o, 77, 65, 78, 68) :
           ec == 6 ? ob_put4(o, 80, 65, 84, 72) :
+          ec == 7 ? ob_put4(o, 73, 78, 80, 84) :
           ob_put4(o, 73, 79, 69, 82) in
   let o = ob_put(o, 10) in
   ob_flush(o);
@@ -488,11 +493,17 @@ fn put_hdr(b:int) -> int =
   let o = pb(b, o, 107) in let o = pb(b, o, 115) in let o = pb(b, o, 34) in let o = pb(b, o, 58) in
   pb(b, o, 91);
 
-fn put_chk(b:int, off:int, id_ch:int, dep_ch:int) -> int =
+fn put_chk_ex(b:int, off:int, id_ch:int, dep_ch:int, mand_v:int, has_inp:int) -> int =
   let o = pb(b, off, 123) in
   let o = pb(b, o, 34) in let o = pb(b, o, 105) in let o = pb(b, o, 100) in
   let o = pb(b, o, 34) in let o = pb(b, o, 58) in let o = pb(b, o, 34) in
   let o = pb(b, o, id_ch) in let o = pb(b, o, 34) in let o = pb(b, o, 44) in
+  let o = pb(b, o, 34) in let o = pb(b, o, 105) in let o = pb(b, o, 110) in
+  let o = pb(b, o, 112) in let o = pb(b, o, 117) in let o = pb(b, o, 116) in
+  let o = pb(b, o, 115) in let o = pb(b, o, 34) in let o = pb(b, o, 58) in
+  let o = pb(b, o, 91) in
+  let o = has_inp == 0 ? o : pb(b, pb(b, pb(b, o, 34), 97), 34) in
+  let o = pb(b, o, 93) in let o = pb(b, o, 44) in
   let o = pb(b, o, 34) in let o = pb(b, o, 100) in let o = pb(b, o, 101) in
   let o = pb(b, o, 112) in let o = pb(b, o, 101) in let o = pb(b, o, 110) in
   let o = pb(b, o, 100) in let o = pb(b, o, 115) in let o = pb(b, o, 95) in
@@ -504,8 +515,13 @@ fn put_chk(b:int, off:int, id_ch:int, dep_ch:int) -> int =
   let o = pb(b, o, 110) in let o = pb(b, o, 100) in let o = pb(b, o, 97) in
   let o = pb(b, o, 116) in let o = pb(b, o, 111) in let o = pb(b, o, 114) in
   let o = pb(b, o, 121) in let o = pb(b, o, 34) in let o = pb(b, o, 58) in
-  let o = pb(b, o, 116) in let o = pb(b, o, 114) in let o = pb(b, o, 117) in
-  let o = pb(b, o, 101) in pb(b, o, 125);
+  let o = mand_v == 1 ?
+    pb(b, pb(b, pb(b, pb(b, o, 116), 114), 117), 101) :
+    pb(b, pb(b, pb(b, pb(b, pb(b, o, 102), 97), 108), 115), 101) in
+  pb(b, o, 125);
+
+fn put_chk(b:int, off:int, id_ch:int, dep_ch:int) -> int =
+  put_chk_ex(b, off, id_ch, dep_ch, 1, 1);
 
 effect(openat, close, write)
 fn run_selftest(st:int) -> int =
@@ -516,7 +532,7 @@ fn run_selftest(st:int) -> int =
   let o1 = put_chk(b, o1, 98, 97) in
   let o1 = pb(b, pb(b, o1, 93), 125) in
   let r1 = validate_buf(st, o1, 0) in
-  let p1 = (r1 == 0 && sget(st, 8) == 2 && sget(st, 10) == 1 && sget(st, 26) == 2) ? 1 : 0 in
+  let p1 = (r1 == 0 && sget(st, 8) == 2 && sget(st, 9) == 2 && sget(st, 10) == 1 && sget(st, 26) == 2) ? 1 : 0 in
 
   let o2 = put_hdr(b) in
   let o2 = put_chk(b, o2, 97, 98) in
@@ -540,7 +556,19 @@ fn run_selftest(st:int) -> int =
   let r4 = validate_buf(st, o4, 0) in
   let p4 = (r4 == 11 && sget(st, 41) == 2) ? 1 : 0 in
 
-  let passed = p1 + p2 + p3 + p4 in
+  let o5 = put_hdr(b) in
+  let o5 = put_chk_ex(b, o5, 97, 0, 0, 1) in
+  let o5 = pb(b, pb(b, o5, 93), 125) in
+  let r5 = validate_buf(st, o5, 0) in
+  let p5 = (r5 == 10 && sget(st, 41) == 5) ? 1 : 0 in
+
+  let o6 = put_hdr(b) in
+  let o6 = put_chk_ex(b, o6, 97, 0, 1, 0) in
+  let o6 = pb(b, pb(b, o6, 93), 125) in
+  let r6 = validate_buf(st, o6, 0) in
+  let p6 = (r6 == 10 && sget(st, 41) == 7) ? 1 : 0 in
+
+  let passed = p1 + p2 + p3 + p4 + p5 + p6 in
   let o = sset(st, 0, 0) in
   let o = ob_put4(o, 71, 83, 95, 67) in
   let o = ob_put4(o, 73, 95, 67, 65) in
@@ -548,12 +576,12 @@ fn run_selftest(st:int) -> int =
   let o = ob_put(o, 32) in
   let o = ob_put_int(o, passed) in
   let o = ob_put(o, 47) in
-  let o = ob_put(o, 52) in
+  let o = ob_put(o, 54) in
   let o = ob_put(o, 32) in
-  let o = passed == 4 ? ob_put2(o, 79, 75) : ob_put4(o, 70, 65, 73, 76) in
+  let o = passed == 6 ? ob_put2(o, 79, 75) : ob_put4(o, 70, 65, 73, 76) in
   let o = ob_put(o, 10) in
   let fl = ob_flush(o) in
-  (passed == 4 ? 0 : 1) + (fl & 0);
+  (passed == 6 ? 0 : 1) + (fl & 0);
 
 fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 ? 1 : 0;
 fn is_check_graph(p:int) -> int =
