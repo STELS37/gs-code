@@ -126,13 +126,18 @@ cmd_build() {
   echo "GS_SYMSTORE_BUILD=PASS deps=$DEP_COUNT elf=${OUT_BYTES}B sha256=$OUT_SHA"
 }
 
+OPS_ORACLE="$ROOT_DIR/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "GS_SYMSTORE_VERIFY=FAIL missing_oracle=$OPS_ORACLE" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
 check_zero_libc() {
   _bin="$1"
-  _i=0; case "$(readelf -l "$_bin" 2>/dev/null || true)" in *INTERP*) _i=1 ;; esac
-  _d=0; case "$(readelf -S "$_bin" 2>/dev/null || true)" in *DYNAMIC*) _d=1 ;; esac
-  _n=0; case "$(readelf -d "$_bin" 2>/dev/null || true)" in *NEEDED*) _n=1 ;; esac
-  if [ "$_i" != "0" ] || [ "$_d" != "0" ] || [ "$_n" != "0" ]; then
-    echo "GS_SYMSTORE_VERIFY=FAIL zero_libc_violation bin=$_bin INTERP=$_i DYN=$_d NEEDED=$_n" >&2
+  _i="$(readelf -lW "$_bin" 2>/dev/null | grep -c 'INTERP' || true)"
+  _d="$(readelf -SW "$_bin" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -dW "$_bin" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    echo "GS_SYMSTORE_VERIFY=FAIL zero_libc_violation bin=$_bin INTERP=$_i DYN=$_d NEEDED=$_n rc=${1:-?} ok=${2:-?}" >&2
     exit 1
   fi
 }

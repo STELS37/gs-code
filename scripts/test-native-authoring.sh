@@ -29,10 +29,21 @@ trap 'rm -rf "$TMPDIR_NA"' EXIT HUP INT TERM
 [ -x "$WP_CORE" ] || { echo "FAIL: missing executable $WP_CORE" >&2; exit 1; }
 [ -x "$AUTOFIX" ] || { echo "FAIL: missing executable $AUTOFIX" >&2; exit 1; }
 
-# 1. Zero-libc check on all 3 ELF64 binaries
+# 1. Zero-libc check on all 3 ELF64 binaries via pure-GS oracle
+OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "FAIL: missing oracle $OPS_ORACLE" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+_check_zl() {
+  _i="$(readelf -lW "$1" 2>/dev/null | grep -c 'INTERP' || true)"
+  _d="$(readelf -SW "$1" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -dW "$1" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  [ "${1:-2}" = "0" ] && [ "${2:-0}" = "1" ]
+}
 for elf in "$KERNEL_ELF" "$AUTH_CORE" "$WP_CORE"; do
-  if _has_str 'NEEDED' "$(readelf -d "$elf" 2>/dev/null || true)"; then
-    echo "FAIL: dynamic NEEDED found in $elf" >&2
+  if ! _check_zl "$elf"; then
+    echo "FAIL: zero-libc oracle rejected $elf" >&2
     exit 1
   fi
 done
@@ -125,7 +136,7 @@ _has_file '"guard":"y > 1"' "$TMPDIR_NA/wp.json" || { echo "FAIL: expected synth
 # 8. Compile roundtrip verification via gs-selfhost-compile.sh
 sh "$COMPILER" "$TMPDIR_NA/bif.out" "$TMPDIR_NA/bif.elf" --ordinal 0 --regions 0 --scalars 1 --scalar-result >/dev/null
 [ -x "$TMPDIR_NA/bif.elf" ] || { echo "FAIL: normalized bif.out did not compile to ELF" >&2; exit 1; }
-if _has_str 'NEEDED' "$(readelf -d "$TMPDIR_NA/bif.elf" 2>/dev/null || true)"; then
+if ! _check_zl "$TMPDIR_NA/bif.elf"; then
   echo "FAIL: compiled bif.elf is not zero-libc" >&2; exit 1;
 fi
 

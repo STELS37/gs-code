@@ -222,16 +222,18 @@ if [ ! -f "$OUT" ]; then
   exit 1
 fi
 
-# 3. Zero-libc ELF64 verification (INTERP=0, DYNAMIC=0, NEEDED=0)
+# 3. Zero-libc ELF64 verification via pure-GS oracle (INTERP=0, DYNAMIC=0, NEEDED=0)
+OPS_ORACLE="$ROOT_DIR/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "GS_BUILD_CLI=FAIL reason=missing_oracle oracle=$OPS_ORACLE" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
 if command -v readelf >/dev/null 2>&1; then
-  _rl="$(readelf -lW "$OUT" 2>/dev/null || true)"; case "$_rl" in *INTERP*|*DYNAMIC*) _bad_hdr=1 ;; *) _bad_hdr=0 ;; esac
-  if [ "$_bad_hdr" -eq 1 ]; then
-    echo "GS_BUILD_CLI=FAIL reason=elf_not_zero_libc elf=$OUT check=phdr" >&2
-    exit 1
-  fi
-  _rd="$(readelf -d "$OUT" 2>/dev/null || true)"; case "$_rd" in *NEEDED*) _bad_need=1 ;; *) _bad_need=0 ;; esac
-  if [ "$_bad_need" -eq 1 ]; then
-    echo "GS_BUILD_CLI=FAIL reason=elf_not_zero_libc elf=$OUT check=needed" >&2
+  _i="$(readelf -lW "$OUT" 2>/dev/null | grep -c 'INTERP' || true)"
+  _d="$(readelf -SW "$OUT" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -dW "$OUT" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    echo "GS_BUILD_CLI=FAIL reason=elf_not_zero_libc elf=$OUT rc=${1:-?} ok=${2:-?}" >&2
     exit 1
   fi
 fi

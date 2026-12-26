@@ -49,8 +49,18 @@ if [ -e "$WORK/bad-svc.elf" ]; then
   exit 1
 fi
 SVC_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/cap-io-service.elf")"
-case "$(readelf -l "$WORK/cap-io-service.elf" 2>/dev/null || true)" in *INTERP*|*DYNAMIC*) _bad=1 ;; *) _bad=0 ;; esac
-if [ "$_bad" -eq 1 ]; then
+OPS_ORACLE="$ROOT_DIR/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "GS_CAPABILITY_IO_E2E=FAIL reason=missing_oracle" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+_check_zl() {
+  _i="$(readelf -lW "$1" 2>/dev/null | grep -c 'INTERP' || true)"
+  _d="$(readelf -SW "$1" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -dW "$1" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  [ "${1:-2}" = "0" ] && [ "${2:-0}" = "1" ]
+}
+if ! _check_zl "$WORK/cap-io-service.elf"; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=svc_not_zero_libc" >&2
   exit 1
 fi
@@ -104,8 +114,7 @@ fi
 gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
   "$PROBE_SRC" -o "$WORK/cap_io_mmap_kv_probe.elf"
 PROBE_BYTES="$("$SCRIPT_DIR/pure-gs/gs_fsize.elf" "$WORK/cap_io_mmap_kv_probe.elf")"
-case "$(readelf -l "$WORK/cap_io_mmap_kv_probe.elf" 2>/dev/null || true)" in *INTERP*|*DYNAMIC*) _bad=1 ;; *) _bad=0 ;; esac
-if [ "$_bad" -eq 1 ]; then
+if ! _check_zl "$WORK/cap_io_mmap_kv_probe.elf"; then
   echo "GS_CAPABILITY_IO_E2E=FAIL reason=probe_not_zero_libc" >&2
   exit 1
 fi

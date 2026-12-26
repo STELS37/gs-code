@@ -28,12 +28,18 @@ fail() {
   printf 'FAIL %s: %s\n' "$1" "$2" >&2
 }
 
+OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "FAIL: missing oracle $OPS_ORACLE" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
 check_zero_libc() {
   elf="$1"
-  rel="$(readelf -l -d "$elf" 2>&1)"
-  case "$rel" in *INTERP*|*DYNAMIC*|*NEEDED*) _bad=1 ;; *) _bad=0 ;; esac
-  if [ "$_bad" -eq 1 ]; then
-    fail "$elf" "not zero-libc ELF64"
+  _i="$(readelf -lW "$elf" 2>/dev/null | grep -c 'INTERP' || true)"
+  _d="$(readelf -SW "$elf" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -dW "$elf" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+    fail "$elf" "zero-libc oracle rejected (rc=${1:-?} ok=${2:-?})"
     return 1
   fi
   return 0

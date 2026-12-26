@@ -42,7 +42,12 @@ build_one() {
   dyn_cnt=$(printf '%s\n' "$readelf_out" | grep -c 'DYNAMIC' || true)
   needed_cnt=$(printf '%s\n' "$readelf_out" | grep -c '(NEEDED)' || true)
   echo "ELF64_CHECK $name.elf INTERP=$interp_cnt DYN_SEC=$dyn_cnt NEEDED=$needed_cnt"
-  [ "$interp_cnt" = "0" ] && [ "$dyn_cnt" = "0" ] && [ "$needed_cnt" = "0" ]
+  OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+  [ -x "$OPS_ORACLE" ] || { echo "ERR: missing oracle $OPS_ORACLE" >&2; exit 1; }
+  _p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$interp_cnt"; _p32 "$dyn_cnt"; _p32 "$needed_cnt"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  [ "${1:-2}" = "0" ] && [ "${2:-0}" = "1" ]
   env -i PATH="" "$DIR/$name.elf" --check-elf64 "$DIR/$name.elf"
 }
 

@@ -27,13 +27,22 @@ bad() {
   FAIL=$((FAIL + 1))
 }
 
-# 0. Zero-libc verification on toolchain binaries
+# 0. Zero-libc verification on toolchain binaries via pure-GS oracle
+OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "FAIL: missing oracle $OPS_ORACLE" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
 for bin in "$DRV" "$LP2" "$HEX_ELF" "$BPF_VERIFY_ELF"; do
-  out="$(readelf -l -d "$bin" 2>/dev/null || true)"
   _bn="${bin%/}"; _bn="${_bn##*/}"; _bn="${_bn:-/}"
-  case "$out" in *INTERP*) bad "INTERP in $bin" ;; *) ok "INTERP=0 $_bn" ;; esac
-  case "$out" in *"(NEEDED)"*) bad "NEEDED in $bin" ;; *) ok "NEEDED=0 $_bn" ;; esac
-  case "$out" in *DYNAMIC*) bad "DYNAMIC in $bin" ;; *) ok "DYNAMIC=0 $_bn" ;; esac
+  _i="$(readelf -lW "$bin" 2>/dev/null | grep -c 'INTERP' || true)"
+  _d="$(readelf -SW "$bin" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+  _n="$(readelf -dW "$bin" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+  set -- $_res
+  if [ "${1:-2}" = "0" ] && [ "${2:-0}" = "1" ]; then
+    ok "ZERO_LIBC_ORACLE=1 $_bn"
+  else
+    bad "zero-libc oracle rejected $bin (INTERP=$_i DYNAMIC=$_d NEEDED=$_n rc=${1:-?} ok=${2:-?})"
+  fi
 done
 
 # 1. Positive compile + DET=true + runtime execution under auto-installed seccomp-BPF

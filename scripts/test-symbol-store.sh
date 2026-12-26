@@ -18,14 +18,19 @@ trap 'rm -rf "$TMPDIR_SS"' EXIT HUP INT TERM
 [ -x "$KERNEL_ELF" ] || { echo "GS_SYMBOL_STORE=FAIL (missing executable $KERNEL_ELF)" >&2; exit 1; }
 [ -x "$STORE" ] || { echo "GS_SYMBOL_STORE=FAIL (missing executable $STORE)" >&2; exit 1; }
 
-# 1. Zero-libc check
-_rd="$(readelf -d "$KERNEL_ELF" 2>/dev/null || true)"
-case "$_rd" in
-  *NEEDED*)
-    echo "GS_SYMBOL_STORE=FAIL (dynamic NEEDED found in $KERNEL_ELF)" >&2
-    exit 1
-    ;;
-esac
+# 1. Zero-libc check via pure-GS oracle
+OPS_ORACLE="$REPO_ROOT/examples/zero-libc/ops_policy_oracle_gs.elf"
+[ -x "$OPS_ORACLE" ] || { echo "GS_SYMBOL_STORE=FAIL (missing oracle $OPS_ORACLE)" >&2; exit 1; }
+_p32() { _v="$1"; printf "\\$(printf '%03o' $((_v & 255)))\\$(printf '%03o' $(((_v >> 8) & 255)))\\$(printf '%03o' $(((_v >> 16) & 255)))\\$(printf '%03o' $(((_v >> 24) & 255)))"; }
+_i="$(readelf -lW "$KERNEL_ELF" 2>/dev/null | grep -c 'INTERP' || true)"
+_d="$(readelf -SW "$KERNEL_ELF" 2>/dev/null | grep -c 'DYNAMIC' || true)"
+_n="$(readelf -dW "$KERNEL_ELF" 2>/dev/null | grep -c 'NEEDED' || true)"
+_res="$( { _p32 64; _p32 0; _p32 5; _p32 "$_i"; _p32 "$_d"; _p32 "$_n"; dd if=/dev/zero bs=240 count=1 2>/dev/null; } | env -i PATH="" "$OPS_ORACLE" | od -An -v -N 8 -t d4 | tr -s ' ' )"
+set -- $_res
+if [ "${1:-2}" != "0" ] || [ "${2:-0}" != "1" ]; then
+  echo "GS_SYMBOL_STORE=FAIL (zero-libc oracle rejected $KERNEL_ELF rc=${1:-?} ok=${2:-?})" >&2
+  exit 1
+fi
 
 # 2. Deterministic rebuild check
 REBUILT="$TMPDIR_SS/kernel_rebuild.elf"
