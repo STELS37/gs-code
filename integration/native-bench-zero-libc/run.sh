@@ -8,7 +8,7 @@ set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
-SELFHOST="$ROOT/scripts/gs-selfhost-compile.sh"
+SELFHOST="$ROOT/bootstrap/gs-seed.x86_64.elf"
 TMP_BUILD="$(mktemp -d -t gs_bench_suite.XXXXXX)"
 trap 'rm -rf "$TMP_BUILD"' EXIT
 
@@ -72,7 +72,7 @@ for name in $BENCHES; do
   elf="$DIR/$name.elf"
   if [ ! -x "$elf" ]; then
     elf="$TMP_BUILD/$name.elf"
-    "$SELFHOST" "$DIR/$name.gs" "$elf" --regions 0 --scalars 2 --scalar-result >/dev/null
+    "$SELFHOST" --det-compile "$DIR/$name.gs" "$elf" --regions 0 --scalars 2 --scalar-result >/dev/null
   fi
   bytes="$(_file_size "$elf")"
   TOTAL_BYTES=$((TOTAL_BYTES + bytes))

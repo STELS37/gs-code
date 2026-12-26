@@ -28,8 +28,8 @@ build_one() {
   else
     cp -f "$src" "$merged"
   fi
-  "$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$merged" "$WORK/${name}_r1.elf" --cli --regions 0 --scalars 1 --scalar-result
-  "$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$merged" "$WORK/${name}_r2.elf" --cli --regions 0 --scalars 1 --scalar-result
+  "$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$merged" "$WORK/${name}_r1.elf" --cli --regions 0 --scalars 1 --scalar-result
+  "$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$merged" "$WORK/${name}_r2.elf" --cli --regions 0 --scalars 1 --scalar-result
   h1=$(sha256sum "$WORK/${name}_r1.elf" | cut -d' ' -f1)
   h2=$(sha256sum "$WORK/${name}_r2.elf" | cut -d' ' -f1)
   [ "$h1" = "$h2" ] || { echo "ERR: non-deterministic pure-GS build for $name" >&2; exit 1; }
@@ -48,25 +48,25 @@ build_one() {
 
 build_one gs_audit_zero_deps
 build_one gs_verify_zero_deps
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_release_gate.gs" "$WORK/gs_verify_release_gate.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$DIR/gs_verify_release_gate.gs" "$WORK/gs_verify_release_gate.elf" --cli --regions 0 --scalars 1 --scalar-result
 build_one gs_verify_selfhost_smoke
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_unicode_nfc.gs" "$WORK/gs_verify_unicode_nfc.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$DIR/gs_verify_unicode_nfc.gs" "$WORK/gs_verify_unicode_nfc.elf" --cli --regions 0 --scalars 1 --scalar-result
 build_one gs_pure_compile
 build_one gs_audit_all_bins
 build_one gs_verify_all_sha256sums
 build_one gs_verify_git_hygiene
 build_one gs_verify_examples_manifests
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_pkg_agent_sync.gs" "$WORK/gs_verify_pkg_agent_sync.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$DIR/gs_verify_pkg_agent_sync.gs" "$WORK/gs_verify_pkg_agent_sync.elf" --cli --regions 0 --scalars 1 --scalar-result
 build_one gs_verify_fixed_point_dirs
 build_one gs_verify_selfhost_src_parity
 build_one gs_verify_apps_manifest
 build_one gs_verify_runtime_integrity
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_hooks_and_scripts.gs" "$WORK/gs_verify_hooks_and_scripts.elf" --cli --regions 0 --scalars 1 --scalar-result
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_control_plane_bins.gs" "$WORK/gs_verify_control_plane_bins.elf" --cli --regions 0 --scalars 1 --scalar-result
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_verify_gen_stack.gs" "$WORK/gs_verify_gen_stack.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$DIR/gs_verify_hooks_and_scripts.gs" "$WORK/gs_verify_hooks_and_scripts.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$DIR/gs_verify_control_plane_bins.gs" "$WORK/gs_verify_control_plane_bins.elf" --cli --regions 0 --scalars 1 --scalar-result
+"$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$DIR/gs_verify_gen_stack.gs" "$WORK/gs_verify_gen_stack.elf" --cli --regions 0 --scalars 1 --scalar-result
 build_one gs_verify_provenance
 build_one gs_verify_all_trees_master
-"$REPO_ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_test_zero_node_runner.gs" "$WORK/gs_test_zero_node_runner.elf" --no-isolate --cli --regions 0 --scalars 1 --scalar-result
+"$REPO_ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$DIR/gs_test_zero_node_runner.gs" "$WORK/gs_test_zero_node_runner.elf" --no-isolate --cli --regions 0 --scalars 1 --scalar-result
 
 env -i PATH="" "$WORK/gs_audit_zero_deps.elf" --root "$REPO_ROOT"
 env -i PATH="" "$WORK/gs_verify_zero_deps.elf" --root "$REPO_ROOT"
