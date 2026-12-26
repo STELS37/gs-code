@@ -3993,6 +3993,15 @@ jobs:
       - name: Verify systemd-importd-conf-hdr-pure-gs pure-GS gate
         run: (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-importd-conf-hdr-pure-gs/systemd_importd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'd24b0eccfd8bd7f3616716229fb1172bd77f9c50e7a45936b9ea1575feacc5ba'
 
+      - name: Verify iproute2-rt-realms-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/iproute2-rt-realms-hdr-pure-gs/iproute2_rt_realms_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '94a84e865714146c60b52222134db071371ecaef8d7dacefed54558be7a41544'
+      - name: Verify shells-etc-linux-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/shells-etc-linux-hdr-pure-gs/shells_etc_linux_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '1ebb9d4b6ca21c64a75ea5de4f05f794b5409db72404a43fc68e1253a881818c'
+      - name: Verify systemd-machined-conf-hdr-pure-gs pure-GS gate
+        run: (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-machined-conf-hdr-pure-gs/systemd_machined_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '5aa7605d25f80ee61105dee31e340433e2f93808e7792bea762a0a010fb71f2a'
+      - name: Verify textlintrc-json-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/textlintrc-json-cfg-hdr-pure-gs/textlintrc_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '564210fd7bf3f0c4450348fde152adaabd1361448a82ea0524170607ccd9c27d'
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
