@@ -10,9 +10,7 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-GS_RUN_SRC = Path("/tmp/gs_tcfp_patch/gs-run.sh")
-if not GS_RUN_SRC.exists():
-    GS_RUN_SRC = REPO / "scripts" / "gs-run.sh"
+GS_RUN_SRC = REPO / "scripts" / "gs-run.sh"
 
 PROBE_GS = "fn add2(a: int, b: int) -> int = a + b;\n"
 TASK_A_GS = """fn task_a_invoice(qty: int, unit_price: int, discount_bp: int, tax_bp: int, credit_limit: int, out_op: int) -> int =
@@ -60,8 +58,21 @@ def build_isolated_root(tmp: Path) -> Path:
     for f in real_gen.iterdir():
         if f.is_file():
             shutil.copy2(f, root / "selfhost-pure-gs" / "gen" / f.name)
-    # Do not symlink bootstrap in isolated test root so run_app_elf runs direct env_exec
-    # (avoids unrelated gs-seed.x86_64.elf --sandbox-landlock flag mismatch).
+    # Stage Landlock-capable bootstrap/gs-seed.x86_64.elf so default sandboxed runs exercise real Landlock.
+    boot_dir = root / "bootstrap"
+    boot_dir.mkdir(parents=True, exist_ok=True)
+    seed_dst = boot_dir / "gs-seed.x86_64.elf"
+    seed_src = REPO / "bootstrap" / "gs-seed.x86_64.elf"
+    use_disk_seed = False
+    if seed_src.is_file() and os.access(seed_src, os.X_OK):
+        p_probe = subprocess.run([str(seed_src), "--sandbox-landlock", "--probe"], capture_output=True)
+        use_disk_seed = (p_probe.returncode == 0)
+    if use_disk_seed:
+        os.symlink(seed_src, seed_dst)
+    else:
+        blob = subprocess.check_output(["git", "-C", str(REPO), "show", "origin/main:bootstrap/gs-seed.x86_64.elf"])
+        seed_dst.write_bytes(blob)
+        os.chmod(seed_dst, 0o755)
     return root
 
 
@@ -195,7 +206,34 @@ def main() -> int:
         assert rc == 2 and b"do not pass positional args" in err, (rc, out, err)
         passed += 1
 
-        print(f"GS_RUN_TCFP_CACHE_TESTS=PASS checks={passed}/8 cold_ms={cold_ms:.2f} warm_ms={warm_ms:.2f} speedup={cold_ms/max(warm_ms,0.01):.2f}x")
+        # 9. Explicit --no-sandbox opt-out matches default Landlock output
+        rc, out_ns, err_ns, _ = run_cmd(["sh", gs_run, "--no-sandbox", str(probe), "7", "3"])
+        assert rc == 0 and out_ns.strip() == b"10", f"no-sandbox failed: rc={rc} out={out_ns!r} err={err_ns!r}"
+        passed += 1
+
+        # 10. Negative test: missing SEED_BIN fails closed (does not silently drop to unsandboxed)
+        seed_path = root / "bootstrap" / "gs-seed.x86_64.elf"
+        seed_saved = tmp / "gs-seed.saved.elf"
+        shutil.move(str(seed_path), str(seed_saved))
+        try:
+            rc, out_m, err_m, _ = run_cmd(["sh", gs_run, str(probe), "7", "3"])
+            assert rc == 2, f"missing SEED_BIN should fail rc=2, got rc={rc} out={out_m!r} err={err_m!r}"
+            assert b"missing or not executable" in err_m and b"--no-sandbox" in err_m, f"unexpected stderr: {err_m!r}"
+            passed += 1
+
+            # 11. Negative/tamper test: stale pre-Landlock SEED_BIN fails closed with actionable guidance
+            seed_path.write_text("#!/bin/sh\necho 'ERR: unknown flag: --sandbox-landlock (try --help)' >&2\nexit 2\n", encoding="utf-8")
+            os.chmod(seed_path, 0o755)
+            rc, out_s, err_s, _ = run_cmd(["sh", gs_run, str(probe), "7", "3"])
+            assert rc == 2, f"stale SEED_BIN should fail rc=2, got rc={rc} out={out_s!r} err={err_s!r}"
+            assert b"stale/pre-Landlock" in err_s and b"--no-sandbox" in err_s, f"unexpected stderr: {err_s!r}"
+            passed += 1
+        finally:
+            if seed_path.exists() or seed_path.is_symlink():
+                seed_path.unlink()
+            shutil.move(str(seed_saved), str(seed_path))
+
+        print(f"GS_RUN_TCFP_CACHE_TESTS=PASS checks={passed}/11 cold_ms={cold_ms:.2f} warm_ms={warm_ms:.2f} speedup={cold_ms/max(warm_ms,0.01):.2f}x")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

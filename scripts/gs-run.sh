@@ -483,11 +483,32 @@ FIELDS_SPEC=""
 BATCH_MODE=0
 SANDBOX_MODE=1
 run_app_elf() {
-  if [ "$SANDBOX_MODE" = "1" ] && [ -x "$SEED_BIN" ]; then
-    env_exec "$SEED_BIN" --sandbox-landlock --landlock-ro "$1" --exec "$1"
-  else
-    env_exec "$1"
+  if [ "$SANDBOX_MODE" = "1" ]; then
+    if [ ! -x "$SEED_BIN" ]; then
+      echo "ERR: Landlock sandbox is enabled by default, but $SEED_BIN is missing or not executable (sync bootstrap/gs-seed.x86_64.elf from origin/main, or pass --no-sandbox to opt out explicitly)" >&2
+      return 2
+    fi
+    _ll_err="$TMP_DIR/landlock.err"
+    if env_exec "$SEED_BIN" --sandbox-landlock --landlock-ro "$1" --exec "$1" 2>"$_ll_err"; then
+      return 0
+    fi
+    _ll_rc=$?
+    if [ -f "$_ll_err" ]; then
+      IFS= read -r _first_err < "$_ll_err" || _first_err=""
+      case "$_first_err" in
+        *"unknown flag: --sandbox-landlock"*)
+          echo "ERR: $SEED_BIN does not support --sandbox-landlock (stale/pre-Landlock binary; sync bootstrap/gs-seed.x86_64.elf from origin/main, or pass --no-sandbox to opt out explicitly)" >&2
+          ;;
+        *)
+          while IFS= read -r _el || [ -n "$_el" ]; do
+            printf '%s\n' "$_el" >&2
+          done < "$_ll_err"
+          ;;
+      esac
+    fi
+    return "$_ll_rc"
   fi
+  env_exec "$1"
 }
 while [ $# -gt 0 ]; do
   case "$1" in
