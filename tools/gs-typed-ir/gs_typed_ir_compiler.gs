@@ -89,6 +89,8 @@ fn op_load_f32() -> int = 32;
 fn op_store_f32() -> int = 33;
 fn op_load_i32() -> int = 34;
 fn op_store_i32() -> int = 35;
+fn op_slice_get_i64() -> int = 36;
+fn op_slice_set_i64() -> int = 37;
 fn op_v128_add_i32x4() -> int = 40;
 fn op_v128_add_f32x4() -> int = 41;
 fn op_ret() -> int = 50;
@@ -190,6 +192,9 @@ fn kw_assign() -> int = 0 - 8095376746590842388; // assign
 fn kw_if() -> int = 628023482707099174; // if
 fn kw_else() -> int = 9163537027783908656; // else
 fn kw_while_bounded() -> int = 3335861388042377808; // while_bounded
+fn kw_for() -> int = 0 - 2543838790760670576; // for
+fn kw_slice_get() -> int = 0 - 8339065737393998170; // slice_get
+fn kw_slice_set() -> int = 0 - 1025224339637938870; // slice_set
 fn kw_i64() -> int = h3(105, 54, 52); // i64
 fn kw_int() -> int = h3(105, 110, 116); // int
 fn kw_f32() -> int = h3(102, 51, 50); // f32
@@ -478,6 +483,94 @@ fn parse_call2(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
     d + ((_0 + _1 + _2 + _3 + _4) & 0)
   );
 
+effect(mmap)
+fn parse_slice_get(m:int) -> int =
+  let _0 = expect_c(m, 40) in
+  let ps = parse_atom(m) in let tps = st_g(m, 112) in
+  let _1 = expect_c(m, 44) in
+  let is = parse_atom(m) in let tis = st_g(m, 112) in
+  let _2 = expect_c(m, 44) in
+  let ok = read_int(m) in let len = st_g(m, 120) in
+  let _3 = expect_c(m, 41) in
+  (st_g(m, 48) != 0) ? 0 :
+  (ok == 0 || len <= 0 || len > 256) ? (let _e = st_s(m, 48, 23) in 0) :
+  (tps != ty_ptr() || tis != ty_i64()) ? (let _e = st_s(m, 48, 21) in 0) : (
+    let d = alloc_slot(m) in
+    let _4 = emit_ir(m, op_slice_get_i64(), ty_i64(), d, ps, is, 0, len) in
+    let _5 = st_s(m, 112, ty_i64()) in
+    d + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
+  );
+
+effect(mmap)
+fn parse_slice_set(m:int) -> int =
+  let _0 = expect_c(m, 40) in
+  let ps = parse_atom(m) in let tps = st_g(m, 112) in
+  let _1 = expect_c(m, 44) in
+  let is = parse_atom(m) in let tis = st_g(m, 112) in
+  let _2 = expect_c(m, 44) in
+  let ok = read_int(m) in let len = st_g(m, 120) in
+  let _3 = expect_c(m, 44) in
+  let vs = parse_atom(m) in let tvs = st_g(m, 112) in
+  let _4 = expect_c(m, 41) in
+  let _5 = expect_c(m, 59) in
+  (st_g(m, 48) != 0) ? 1 :
+  (ok == 0 || len <= 0 || len > 256) ? (let _e = st_s(m, 48, 23) in 1) :
+  (tps != ty_ptr() || tis != ty_i64() || tvs != ty_i64()) ? (let _e = st_s(m, 48, 21) in 1) : (
+    let _6 = emit_ir(m, op_slice_set_i64(), ty_void(), 0, ps, is, vs, len) in
+    let _7 = st_s(m, 136, 1) in
+    0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)
+  );
+
+effect(mmap)
+fn parse_for_open(m:int) -> int =
+  let _0 = expect_c(m, 40) in
+  let vh = read_id(m) in
+  let _1 = expect_c(m, 44) in
+  let init_s = parse_expr(m) in let tinit = st_g(m, 112) in
+  let _2 = expect_c(m, 44) in
+  let lim_in = parse_expr(m) in let tlim = st_g(m, 112) in
+  let _3 = expect_c(m, 44) in
+  let ok = read_int(m) in let max_it = st_g(m, 120) in
+  let _4 = expect_c(m, 41) in
+  let _5 = expect_c(m, 123) in
+  let sp = st_g(m, 144) in
+  (st_g(m, 48) != 0) ? 1 :
+  (vh == 0 || ok == 0 || max_it <= 0 || max_it > 1000000 || sp >= 32) ? (let _e = st_s(m, 48, 23) in 1) :
+  (tinit != ty_i64() || tlim != ty_i64()) ? (let _e = st_s(m, 48, 21) in 1) :
+  (find_sym(m, vh) >= 0) ? (let _e = st_s(m, 48, 23) in 1) : (
+    let ivar = alloc_slot(m) in
+    let lim_s = alloc_slot(m) in
+    let cond_s = alloc_slot(m) in
+    let cslot = alloc_slot(m) in
+    let _6 = add_sym(m, vh, ty_i64(), ivar) in
+    let _7 = emit_ir(m, op_assign(), ty_i64(), ivar, init_s, 0, 0, 0) in
+    let _8 = emit_ir(m, op_assign(), ty_i64(), lim_s, lim_in, 0, 0, 0) in
+    let _9 = emit_ir(m, op_lt(), ty_i64(), cond_s, ivar, lim_s, 0, 0) in
+    let _a = emit_ir(m, op_const_i64(), ty_i64(), cslot, 0, 0, 0, 0) in
+    let _b = emit_ir(m, op_while_begin(), ty_void(), 0, cond_s, cslot, 0, max_it) in
+    let pbase = m + o_st() + 10240 + sp * 40 in
+    let _c = p64(pbase, 0, 4) + p64(pbase, 8, cslot) + p64(pbase, 16, ivar) +
+             p64(pbase, 24, lim_s) + p64(pbase, 32, cond_s) + st_s(m, 144, sp + 1) in
+    let _d = st_s(m, 136, 1) in
+    0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) & 0)
+  );
+
+effect(mmap)
+fn close_for(m:int, sp:int, pbase:int) -> int =
+  let cslot = g64(pbase, 8) in
+  let ivar = g64(pbase, 16) in
+  let lim_s = g64(pbase, 24) in
+  let cond_s = g64(pbase, 32) in
+  let one = alloc_slot(m) in
+  let nxt = alloc_slot(m) in
+  let _1 = emit_ir(m, op_const_i64(), ty_i64(), one, 0, 0, 0, 1) in
+  let _2 = emit_ir(m, op_add(), ty_i64(), nxt, ivar, one, 0, 0) in
+  let _3 = emit_ir(m, op_assign(), ty_i64(), ivar, nxt, 0, 0, 0) in
+  let _4 = emit_ir(m, op_lt(), ty_i64(), cond_s, ivar, lim_s, 0, 0) in
+  let _5 = emit_ir(m, op_while_end(), ty_void(), 0, cslot, 0, 0, 0) in
+  let _6 = st_s(m, 144, sp - 1) in
+  0 + ((_1 + _2 + _3 + _4 + _5 + _6) & 0);
+
 // Parse RHS expression: intrinsic call OR atom [binop atom]
 effect(mmap)
 fn parse_expr(m:int) -> int =
@@ -556,6 +649,7 @@ fn parse_expr(m:int) -> int =
         d + ((_0 + _1 + _2 + _3 + _4) & 0)
       )
     ) :
+    (h == kw_slice_get()) ? parse_slice_get(m) :
     (h == kw_get_f32()) ? (
       let _0 = expect_c(m, 40) in
       let ps = parse_atom(m) in let tps = st_g(m, 112) in
@@ -619,7 +713,7 @@ fn parse_stmt_s(done:int, _i:int, m:int) -> int =
       let _0 = expect_c(m, 125) in
       let sp = st_g(m, 144) in
       (sp <= 0) ? (1 + (_0 & 0)) : (
-        let pbase = m + o_st() + 10240 + (sp - 1) * 16 in
+        let pbase = m + o_st() + 10240 + (sp - 1) * 40 in
         let kind = g64(pbase, 0) in
         let cslot = g64(pbase, 8) in
         (kind == 1) ? (
@@ -641,11 +735,11 @@ fn parse_stmt_s(done:int, _i:int, m:int) -> int =
           let _1 = emit_ir(m, op_end_if(), ty_void(), 0, 0, 0, 0, 0) in
           let _2 = st_s(m, 144, sp - 1) in
           0 + ((_0 + _1 + _2) & 0)
-        ) : (
+        ) : (kind == 3) ? (
           let _1 = emit_ir(m, op_while_end(), ty_void(), 0, cslot, 0, 0, 0) in
           let _2 = st_s(m, 144, sp - 1) in
           0 + ((_0 + _1 + _2) & 0)
-        )
+        ) : (close_for(m, sp, pbase) + (_0 & 0))
       )
     ) : (
       let h = read_id(m) in
@@ -770,7 +864,7 @@ fn parse_stmt_s(done:int, _i:int, m:int) -> int =
         (st_g(m, 48) != 0) ? 1 :
         (cty != ty_i64()) ? (let _e = st_s(m, 48, 21) in 1) :
         (sp >= 32) ? (let _e = st_s(m, 48, 23) in 1) : (
-          let pbase = m + o_st() + 10240 + sp * 16 in
+          let pbase = m + o_st() + 10240 + sp * 40 in
           let _3 = p64(pbase, 0, 1) + p64(pbase, 8, 0) + st_s(m, 144, sp + 1) in
           let _4 = emit_ir(m, op_if(), ty_void(), 0, cs, 0, 0, 0) in
           let _5 = st_s(m, 136, 1) in
@@ -792,12 +886,14 @@ fn parse_stmt_s(done:int, _i:int, m:int) -> int =
           let cslot = alloc_slot(m) in
           let _4 = emit_ir(m, op_const_i64(), ty_i64(), cslot, 0, 0, 0, 0) in
           let _5 = emit_ir(m, op_while_begin(), ty_void(), 0, cs, cslot, 0, lim) in
-          let pbase = m + o_st() + 10240 + sp * 16 in
+          let pbase = m + o_st() + 10240 + sp * 40 in
           let _6 = p64(pbase, 0, 3) + p64(pbase, 8, cslot) + st_s(m, 144, sp + 1) in
           let _7 = st_s(m, 136, 1) in
           0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0)
         )
       ) :
+      (h == kw_slice_set()) ? parse_slice_set(m) :
+      (h == kw_for()) ? parse_for_open(m) :
       (let _e = st_s(m, 48, 23) in 1)
     )
   );
@@ -874,7 +970,8 @@ fn opt_dce_s(st:int, k:int, m:int) -> int =
     let c = g32(p, 20) in
     let lv = m + o_live() in
     let is_root = (op == op_ret() || op == op_store_i64() || op == op_store_f32() ||
-                   op == op_store_i32() || op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
+                   op == op_store_i32() || op == op_slice_get_i64() || op == op_slice_set_i64() ||
+                   op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
     let needed = (is_root != 0 || (dst < 256 && g32(lv, dst * 4) != 0)) ? 1 : 0 in
     (op == op_nop()) ? st :
     (needed == 0) ? (
@@ -884,9 +981,9 @@ fn opt_dce_s(st:int, k:int, m:int) -> int =
       let has_a = (op != op_const_i64() && op != op_arena()) ? 1 : 0 in
       let has_b = ((op >= op_add() && op <= op_select()) ||
                    (op >= op_f32_add() && op <= op_f32_div()) ||
-                   op == op_store_i64() || op == op_store_f32() || op == op_store_i32() ||
+                   op == op_store_i64() || op == op_store_f32() || op == op_store_i32() || op == op_slice_get_i64() || op == op_slice_set_i64() ||
                    op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
-      let has_c = (op == op_select() || op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
+      let has_c = (op == op_select() || op == op_slice_set_i64() || op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
       let _0 = (has_a != 0 && a < 256) ? p32(lv, a * 4, 1) : 0 in
       let _1 = (has_b != 0 && b < 256) ? p32(lv, b * 4, 1) : 0 in
       let _2 = (has_c != 0 && c < 256) ? p32(lv, c * 4, 1) : 0 in
@@ -928,6 +1025,20 @@ effect(mmap) fn x_st_rax(m:int, v:int) -> int = (eb3(m, 72, 137, 133) + ew32(m, 
 effect(mmap) fn x_ld_xmm0(m:int, v:int) -> int = (eb4(m, 243, 15, 16, 133) + ew32(m, x_off(v))) & 0;
 effect(mmap) fn x_ld_xmm1(m:int, v:int) -> int = (eb4(m, 243, 15, 16, 141) + ew32(m, x_off(v))) & 0;
 effect(mmap) fn x_st_xmm0(m:int, v:int) -> int = (eb4(m, 243, 15, 17, 133) + ew32(m, x_off(v))) & 0;
+
+effect(mmap)
+fn x_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
+  (x_ld_rax(m, b) + eb2(m, 72, 185) + ew64(m, imm) + eb3(m, 72, 57, 200) +
+   eb2(m, 114, 12) + eb5(m, 184, 60, 0, 0, 0) + eb5(m, 191, 99, 0, 0, 0) + eb2(m, 15, 5) +
+   eb4(m, 72, 193, 224, 3) + x_ld_rcx(m, a) + eb3(m, 72, 1, 200) +
+   eb4(m, 73, 139, 4, 4) + x_st_rax(m, dst)) & 0;
+
+effect(mmap)
+fn x_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
+  (x_ld_rax(m, b) + eb2(m, 72, 185) + ew64(m, imm) + eb3(m, 72, 57, 200) +
+   eb2(m, 114, 12) + eb5(m, 184, 60, 0, 0, 0) + eb5(m, 191, 99, 0, 0, 0) + eb2(m, 15, 5) +
+   eb4(m, 72, 193, 224, 3) + x_ld_rcx(m, a) + eb3(m, 72, 1, 200) +
+   x_ld_rcx(m, c) + eb4(m, 73, 137, 12, 4)) & 0;
 
 effect(mmap)
 fn x86_emit_s(st:int, i:int, m:int) -> int =
@@ -993,6 +1104,8 @@ fn x86_emit_s(st:int, i:int, m:int) -> int =
       // mov [r12 + rax + imm32], ecx: 41 89 8C 04 <imm32>
       let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb4(m, 65, 137, 140, 4) + ew32(m, imm) in st + _0
     ) :
+    (op == op_slice_get_i64()) ? (st + x_slice_get(m, dst, a, b, imm)) :
+    (op == op_slice_set_i64()) ? (st + x_slice_set(m, a, b, c, imm)) :
     (op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? (
       // movdqu xmm0, [r12+rax]: F3 41 0F 6F 04 04
       // movdqu xmm1, [r12+rcx]: F3 41 0F 6F 0C 0C
@@ -1127,6 +1240,22 @@ fn a_mov64_x0(m:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 effect(mmap)
+fn a_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
+  (a_ld_x0(m, b) + ew32(m, 3531603969 | ((imm & 65535) << 5)) +
+   ew32(m, 3942711327) + ew32(m, 1409286275) +
+   ew32(m, 3531606952) + ew32(m, 3531607136) + ew32(m, 3556769793) +
+   ew32(m, 3548246016) + a_ld_x1(m, a) + ew32(m, 2332098560) +
+   ew32(m, 2332033635) + ew32(m, 4181721184) + a_st_x0(m, dst)) & 0;
+
+effect(mmap)
+fn a_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
+  (a_ld_x0(m, b) + ew32(m, 3531603969 | ((imm & 65535) << 5)) +
+   ew32(m, 3942711327) + ew32(m, 1409286275) +
+   ew32(m, 3531606952) + ew32(m, 3531607136) + ew32(m, 3556769793) +
+   ew32(m, 3548246016) + a_ld_x1(m, a) + ew32(m, 2332098560) +
+   ew32(m, 2332033635) + a_ld_x1(m, c) + ew32(m, 4177526881)) & 0;
+
+effect(mmap)
 fn a64_emit_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
@@ -1190,6 +1319,8 @@ fn a64_emit_s(st:int, i:int, m:int) -> int =
       let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2332033635) +
                ew32(m, 2432696419 | ((imm & 4095) << 10)) + ew32(m, 3103785057) in st + _0
     ) :
+    (op == op_slice_get_i64()) ? (st + a_slice_get(m, dst, a, b, imm)) :
+    (op == op_slice_set_i64()) ? (st + a_slice_set(m, a, b, c, imm)) :
     (op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? (
       // add x3, x19, x0; add x4, x19, x1; add x5, x19, x2
       // ldr q0, [x3] (0x3DC00060); ldr q1, [x4] (0x3DC00081)
@@ -1333,6 +1464,18 @@ effect(mmap) fn w_get(m:int, idx:int) -> int = (eb(m, 32) + e_uleb(m, idx)) & 0;
 effect(mmap) fn w_set(m:int, idx:int) -> int = (eb(m, 33) + e_uleb(m, idx)) & 0;
 
 effect(mmap)
+fn w_slice_get(m:int, dst:int, a:int, b:int, imm:int) -> int =
+  (w_get(m, b) + eb(m, 66) + e_sleb(m, imm) + eb5(m, 90, 4, 64, 0, 11) +
+   w_get(m, a) + w_get(m, b) + eb5(m, 66, 3, 134, 124, 167) +
+   eb3(m, 41, 0, 0) + w_set(m, dst)) & 0;
+
+effect(mmap)
+fn w_slice_set(m:int, a:int, b:int, c:int, imm:int) -> int =
+  (w_get(m, b) + eb(m, 66) + e_sleb(m, imm) + eb5(m, 90, 4, 64, 0, 11) +
+   w_get(m, a) + w_get(m, b) + eb5(m, 66, 3, 134, 124, 167) +
+   w_get(m, c) + eb3(m, 55, 0, 0)) & 0;
+
+effect(mmap)
 fn wasm_emit_s(st:int, i:int, m:int) -> int =
   (i >= st_g(m, 32)) ? st : (
     let p = m + o_ir() + i * 32 in
@@ -1376,6 +1519,8 @@ fn wasm_emit_s(st:int, i:int, m:int) -> int =
     (op == op_store_f32()) ? (let _0 = w_get(m, a) + eb(m, 167) + w_get(m, ns + b) + eb2(m, 56, 0) + e_uleb(m, imm) in st + _0) :
     (op == op_load_i32()) ? (let _0 = w_get(m, a) + eb3(m, 167, 40, 0) + e_uleb(m, imm) + eb(m, 173) + w_set(m, dst) in st + _0) :
     (op == op_store_i32()) ? (let _0 = w_get(m, a) + eb(m, 167) + w_get(m, b) + eb3(m, 167, 54, 0) + e_uleb(m, imm) in st + _0) :
+    (op == op_slice_get_i64()) ? (st + w_slice_get(m, dst, a, b, imm)) :
+    (op == op_slice_set_i64()) ? (st + w_slice_set(m, a, b, c, imm)) :
     (op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? (
       let vop = (op == op_v128_add_i32x4()) ? 174 : 228 in
       let _0 = w_get(m, c) + eb(m, 167) +
