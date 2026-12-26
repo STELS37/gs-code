@@ -193,42 +193,72 @@ def summarize_lats(lats: list[float]) -> tuple[float, float]:
     return p50, p95
 
 
+def _gs_cas_key(gs_src: pathlib.Path, seed_elf: pathlib.Path, stages_dir: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    for fp in [gs_src, seed_elf]:
+        h.update(fp.read_bytes())
+    if stages_dir.is_dir():
+        for fp in sorted(stages_dir.glob("*.elf")):
+            h.update(fp.name.encode("utf-8"))
+            h.update(fp.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def _run_timed_direct(cmd: list[str], env: dict[str, str], inp_fd: int) -> tuple[int, str, float]:
+    """Low-overhead timing without Python selectors/communicate() pipe loop."""
+    with tempfile.TemporaryFile() as out_f:
+        os.lseek(inp_fd, 0, os.SEEK_SET)
+        t0 = time.perf_counter_ns()
+        p = subprocess.Popen(cmd, stdin=inp_fd, stdout=out_f, stderr=subprocess.DEVNULL, env=env)
+        rc = p.wait()
+        us = (time.perf_counter_ns() - t0) / 1000.0
+        out_f.seek(0)
+        out = out_f.read().decode("utf-8", errors="replace").strip()
+    return rc, out, us
+
+
 def measure_gs_v2(iters: int) -> dict[str, Any]:
     gs_src = ROOT / "integration" / "final-zero-legacy" / "gs_agentic_arena.gs"
     seed_elf = ROOT / "bootstrap" / "gs-seed.x86_64.elf"
     elf_path: pathlib.Path | None = GS_ARENA_ELF if GS_ARENA_ELF.is_file() else None
-    compile_ms: float | None = 0.0 if elf_path else None
-    temp_dir: tempfile.TemporaryDirectory[str] | None = None
+    compile_ms: float = 0.0
+    cas_hit = False
 
-    try:
-        if elf_path is None:
-            if not (gs_src.is_file() and seed_elf.is_file()):
-                return {
-                    "status": "BLOCKED_MISSING_PREBUILT_ELF",
-                    "runtime": "zero-libc-elf64",
-                    "detail": "integration/final-zero-legacy/gs_agentic_arena.elf evicted in Phase 0 and seed/source missing",
-                }
-            stages_dir = ROOT / "bootstrap" / "stages"
-            launcher_elf = stages_dir / "gs_launcher_p2.elf"
-            cas_dir = ROOT / ".gs-cache" / "cas"
-            cas_dir.mkdir(parents=True, exist_ok=True)
-            temp_dir = tempfile.TemporaryDirectory(prefix="gs-ab-build-", dir=str(cas_dir))
-            out_elf = pathlib.Path(temp_dir.name) / "gs_agentic_arena.elf"
+    if elf_path is None:
+        if not (gs_src.is_file() and seed_elf.is_file()):
+            return {
+                "status": "BLOCKED_MISSING_PREBUILT_ELF",
+                "runtime": "zero-libc-elf64",
+                "detail": "integration/final-zero-legacy/gs_agentic_arena.elf evicted in Phase 0 and seed/source missing",
+            }
+        stages_dir = ROOT / "bootstrap" / "stages"
+        launcher_elf = stages_dir / "gs_launcher_p2.elf"
+        cas_dir = ROOT / ".gs-cache" / "cas"
+        cas_dir.mkdir(parents=True, exist_ok=True)
+        cas_key = _gs_cas_key(gs_src, seed_elf, stages_dir)
+        cached_elf = cas_dir / f"gs_agentic_arena-{cas_key}.elf"
+        if cached_elf.is_file():
+            cas_hit = True
+            elf_path = cached_elf
+            compile_ms = 0.0
+        else:
             cenv = dict(os.environ)
             if stages_dir.is_dir():
                 cenv["GS_SELFHOST_GEN_DIR"] = str(stages_dir)
             if launcher_elf.is_file():
                 cenv["GS_LAUNCHER_PATH"] = str(launcher_elf)
+            tmp_out = cas_dir / f".tmp-{os.getpid()}-gs_agentic_arena.elf"
             tc0 = time.perf_counter_ns()
             cp = subprocess.run(
-                [str(seed_elf), "--compile", str(gs_src), str(out_elf)],
+                [str(seed_elf), "--compile", str(gs_src), str(tmp_out)],
                 capture_output=True,
                 text=True,
                 env=cenv,
                 check=False,
             )
             compile_ms = round((time.perf_counter_ns() - tc0) / 1e6, 3)
-            if cp.returncode != 0 or not out_elf.is_file():
+            if cp.returncode != 0 or not tmp_out.is_file():
+                tmp_out.unlink(missing_ok=True)
                 diag = (cp.stderr or cp.stdout).strip().splitlines()
                 return {
                     "status": "BLOCKED_MISSING_PREBUILT_ELF",
@@ -241,33 +271,34 @@ def measure_gs_v2(iters: int) -> dict[str, Any]:
                     ),
                     "cli_flags_fixed": "run-all <tasks.tsv> | bench <iters>",
                 }
-            elf_path = out_elf
+            os.chmod(tmp_out, 0o755)
+            tmp_out.replace(cached_elf)
+            elf_path = cached_elf
 
-        frame_hdr = b"\x00" * 8
-        if elf_path.exists():
-            os.chmod(elf_path, 0o755)
-        rc_all, out_all, us_all = run_timed([str(elf_path), "run-all", str(TASKS_TSV)], env={"PATH": ""}, input_data=frame_hdr)
-        bench_cmd = [str(elf_path), "bench", str(iters)]
-        rc_b, out_b, us0 = run_timed(bench_cmd, env={"PATH": ""}, input_data=frame_hdr)
+    bench_cmd = [str(elf_path), "bench", str(iters)]
+    run_all_cmd = [str(elf_path), "run-all", str(TASKS_TSV)]
+    with tempfile.TemporaryFile() as hdr_f:
+        hdr_f.write(b"\x00" * 8)
+        hdr_f.flush()
+        rc_all, out_all, us_all = _run_timed_direct(run_all_cmd, {"PATH": ""}, hdr_f.fileno())
+        rc_b, out_b, us0 = _run_timed_direct(bench_cmd, {"PATH": ""}, hdr_f.fileno())
         if rc_all != 0 or rc_b != 0:
             return {"status": "FAIL", "runtime": "zero-libc-elf64", "rc_run_all": rc_all, "rc_bench": rc_b}
-        lats = [us0, *(run_timed(bench_cmd, env={"PATH": ""}, input_data=frame_hdr)[2] for _ in range(4))]
-        p50, p95 = summarize_lats(lats)
-        return {
-            "status": "PASS",
-            "runtime": "zero-libc-elf64",
-            "compile_ms": compile_ms,
-            "time_to_green_ms": round((compile_ms or 0.0) + us_all / 1000.0, 3),
-            "latency_p50_us": p50,
-            "latency_p95_us": p95,
-            "peak_rss_kb": measure_rss_kb(bench_cmd, stdin_zero_bytes=8),
-            "binary_bytes": elf_path.stat().st_size,
-            "tasks_passed_line": out_all.splitlines()[-1].rstrip("\x00") if out_all else "",
-            "bench_preview": out_b.splitlines()[0].rstrip("\x00") if out_b else "",
-        }
-    finally:
-        if temp_dir is not None:
-            temp_dir.cleanup()
+        lats = [us0, *(_run_timed_direct(bench_cmd, {"PATH": ""}, hdr_f.fileno())[2] for _ in range(9))]
+    p50, p95 = summarize_lats(lats)
+    return {
+        "status": "PASS",
+        "runtime": "zero-libc-elf64",
+        "compile_ms": compile_ms,
+        "cas_hit": cas_hit,
+        "time_to_green_ms": round(compile_ms + us_all / 1000.0, 3),
+        "latency_p50_us": p50,
+        "latency_p95_us": p95,
+        "peak_rss_kb": measure_rss_kb(bench_cmd, stdin_zero_bytes=8),
+        "binary_bytes": elf_path.stat().st_size,
+        "tasks_passed_line": out_all.splitlines()[-1].rstrip("\x00") if out_all else "",
+        "bench_preview": out_b.splitlines()[0].rstrip("\x00") if out_b else "",
+    }
 
 
 def measure_interpreted(lang: str, runtime: str, suffix: str, src: str, cmd_fn, tasks: list[dict[str, Any]], iters: int) -> dict[str, Any]:

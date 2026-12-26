@@ -282,6 +282,63 @@ def emit_seccomp_test_elf(msg: bytes = b"SECCOMP_OK\n") -> bytes:
     return wrap_elf64_static(struct.pack(f"<{len(words)}I", *words) + bpf_bytes + msg)
 
 
+
+
+def emit_gse4_envelope_elf(opcode: int = 42, caps: int = 3) -> bytes:
+    """Emit static zero-libc AArch64 ELF64 that writes the 640-byte GSE4 frame to stdout."""
+    magic = 1196639540  # "GSE4" LE: 0x47534534
+    version = 1
+    total_bytes = 640
+    off_hdr = 256
+
+    def sub_sp(imm12: int) -> int:
+        return 0xD10003FF | (imm12 << 10)
+
+    def add_sp(imm12: int) -> int:
+        return 0x910003FF | (imm12 << 10)
+
+    def movz_w(rd: int, imm16: int) -> int:
+        return 0x52800000 | ((imm16 & 0xFFFF) << 5) | rd
+
+    def movk_w_lsl16(rd: int, imm16: int) -> int:
+        return 0x72A00000 | ((imm16 & 0xFFFF) << 5) | rd
+
+    def str_w_sp(rt: int, uoff: int) -> int:
+        assert uoff % 4 == 0
+        return 0xB90003E0 | ((uoff // 4) << 10) | rt
+
+    words = [
+        sub_sp(total_bytes),                 # allocate 640B (16B aligned)
+        0x910003E2,                          # mov x2, sp
+        a64_movz_x(3, total_bytes // 8),     # x3 = 80 qwords
+        0xF800845F,                          # loop: str xzr, [x2], #8
+        0xF1000463,                          # subs x3, x3, #1
+        0x54FFFFC1,                          # b.ne loop (-2 insns)
+        # Write GSE4 header at sp + 256 (little-endian uint32)
+        movz_w(4, magic & 0xFFFF),
+        movk_w_lsl16(4, (magic >> 16) & 0xFFFF),
+        str_w_sp(4, off_hdr + 0),
+        movz_w(4, version),
+        str_w_sp(4, off_hdr + 4),
+        movz_w(4, opcode),
+        str_w_sp(4, off_hdr + 8),
+        movz_w(4, caps),
+        str_w_sp(4, off_hdr + 12),
+        # write(1, sp, 640)
+        a64_movz_x(0, 1),
+        0x910003E1,                          # add x1, sp, #0
+        a64_movz_x(2, total_bytes),
+        a64_movz_x(8, SYS_WRITE),
+        A64_SVC0,
+        # exit_group(0)
+        add_sp(total_bytes),
+        a64_movz_x(0, 0),
+        a64_movz_x(8, SYS_EXIT_GROUP),
+        A64_SVC0,
+    ]
+    return wrap_elf64_static(struct.pack(f"<{len(words)}I", *words))
+
+
 def verify_readelf(readelf: str, path: pathlib.Path) -> None:
     out = subprocess.run([readelf, "-h", "-l", str(path)], capture_output=True, text=True, check=True).stdout
     assert "ELF64" in out and "AArch64" in out and "EXEC" in out
@@ -297,11 +354,13 @@ def main() -> int:
         "loop_sum.elf": emit_loop_sum_elf(10),
         "echo.elf": emit_echo_elf(),
         "seccomp_test.elf": emit_seccomp_test_elf(b"SECCOMP_OK\n"),
+        "gse4_envelope.elf": emit_gse4_envelope_elf(42, 3),
     }
     # Determinism check
     assert emit_loop_sum_elf(10) == specs["loop_sum.elf"]
     assert emit_echo_elf() == specs["echo.elf"]
     assert emit_seccomp_test_elf(b"SECCOMP_OK\n") == specs["seccomp_test.elf"]
+    assert emit_gse4_envelope_elf(42, 3) == specs["gse4_envelope.elf"]
 
     readelf = shutil.which("readelf")
     qemu = shutil.which("qemu-aarch64")
@@ -332,6 +391,9 @@ def main() -> int:
             rl = subprocess.run([qemu, str(pathlib.Path(td) / "loop_sum.elf")], capture_output=True, text=True, check=False)
             re_ = subprocess.run([qemu, str(pathlib.Path(td) / "echo.elf")], input="GS_A64_ECHO_OK\n", capture_output=True, text=True, check=False)
             rs = subprocess.run([qemu, str(pathlib.Path(td) / "seccomp_test.elf")], capture_output=True, text=True, check=False)
+            rg = subprocess.run([qemu, str(pathlib.Path(td) / "gse4_envelope.elf")], capture_output=True, check=False)
+            gse4_sha = hashlib.sha256(rg.stdout).hexdigest()
+            expected_gse4_sha = "d2bc5fa0e759f2ec72235b68e7b1e85f6d6efe9fe730e0ce0df8baba36fc1721"
 
             report["binaries"]["exit0.elf"]["qemu_rc"] = r0.returncode
             report["binaries"]["hello.elf"].update({"qemu_rc": rh.returncode, "stdout": rh.stdout})
@@ -339,6 +401,15 @@ def main() -> int:
             report["binaries"]["loop_sum.elf"]["qemu_rc"] = rl.returncode
             report["binaries"]["echo.elf"].update({"qemu_rc": re_.returncode, "stdout": re_.stdout})
             report["binaries"]["seccomp_test.elf"].update({"qemu_rc": rs.returncode, "stdout": rs.stdout})
+            report["binaries"]["gse4_envelope.elf"].update({
+                "qemu_rc": rg.returncode,
+                "frame_bytes": len(rg.stdout),
+                "frame_sha256": gse4_sha,
+                "matches_cross_arch_parity": (rg.returncode == 0 and len(rg.stdout) == 640 and gse4_sha == expected_gse4_sha),
+            })
+            assert rg.returncode == 0 and len(rg.stdout) == 640 and gse4_sha == expected_gse4_sha, (
+                f"AArch64 GSE4 parity mismatch: rc={rg.returncode} bytes={len(rg.stdout)} sha={gse4_sha}"
+            )
 
             assert r0.returncode == 0
             assert rh.returncode == 0 and rh.stdout == "HELLO_GS_AARCH64\n"
