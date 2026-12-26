@@ -3282,6 +3282,1737 @@ fn serve_one_step(b:int, iter_i:int) -> int =
        (let e = emit_err(b, 16806, 12672, 16854) in
         e >= -999999999 ? b : b))))))));
 
+
+// ===== ARCH-3: Semantic Impact & Graph Engine (REFS_INDEX + fail-closed) =====
+effect(mmap)
+fn a3_s_query(b:int) -> int =
+  let z0 = buf_set_byte(b, 20500, 113) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20501, 117) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20502, 101) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20503, 114) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20504, 121) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20505, 0) : 0 in
+  z5 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_graph(b:int) -> int =
+  let z0 = buf_set_byte(b, 20512, 103) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20513, 114) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20514, 97) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20515, 112) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20516, 104) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20517, 0) : 0 in
+  z5 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_tsv(b:int) -> int =
+  let z0 = buf_set_byte(b, 20524, 45) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20525, 45) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20526, 116) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20527, 115) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20528, 118) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20529, 0) : 0 in
+  z5 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_sum(b:int) -> int =
+  let z0 = buf_set_byte(b, 20536, 45) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20537, 45) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20538, 115) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20539, 117) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20540, 109) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20541, 109) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20542, 97) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 20543, 114) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 20544, 121) : 0 in
+  let z9 = z8 != 999999999 ? buf_set_byte(b, 20545, 0) : 0 in
+  z9 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_json(b:int) -> int =
+  let z0 = buf_set_byte(b, 20552, 45) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20553, 45) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20554, 106) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20555, 115) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20556, 111) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20557, 110) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20558, 0) : 0 in
+  z6 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_ns_off(b:int) -> int =
+  let z0 = buf_set_byte(b, 20564, 111) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20565, 102) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20566, 102) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20567, 105) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20568, 99) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20569, 101) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20570, 58) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 20571, 58) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 20572, 0) : 0 in
+  z8 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_ns_gam(b:int) -> int =
+  let z0 = buf_set_byte(b, 20576, 103) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20577, 97) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20578, 109) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20579, 101) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20580, 58) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20581, 58) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20582, 0) : 0 in
+  z6 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_ns_srv(b:int) -> int =
+  let z0 = buf_set_byte(b, 20588, 115) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20589, 101) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20590, 114) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20591, 118) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20592, 101) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20593, 114) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20594, 58) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 20595, 58) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 20596, 0) : 0 in
+  z8 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_ns_std(b:int) -> int =
+  let z0 = buf_set_byte(b, 20600, 115) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20601, 116) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20602, 100) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20603, 58) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20604, 58) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20605, 0) : 0 in
+  z5 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_ns_sym(b:int) -> int =
+  let z0 = buf_set_byte(b, 20612, 115) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20613, 121) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20614, 109) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20615, 115) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20616, 116) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20617, 111) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20618, 114) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 20619, 101) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 20620, 58) : 0 in
+  let z9 = z8 != 999999999 ? buf_set_byte(b, 20621, 58) : 0 in
+  let z10 = z9 != 999999999 ? buf_set_byte(b, 20622, 0) : 0 in
+  z10 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_d_off(b:int) -> int =
+  let z0 = buf_set_byte(b, 20628, 111) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20629, 102) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20630, 102) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20631, 105) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20632, 99) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20633, 101) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20634, 0) : 0 in
+  z6 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_d_gam(b:int) -> int =
+  let z0 = buf_set_byte(b, 20640, 103) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20641, 97) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20642, 109) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20643, 101) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20644, 0) : 0 in
+  z4 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_d_srv(b:int) -> int =
+  let z0 = buf_set_byte(b, 20652, 115) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20653, 101) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20654, 114) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20655, 118) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20656, 101) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20657, 114) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20658, 0) : 0 in
+  z6 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_d_std(b:int) -> int =
+  let z0 = buf_set_byte(b, 20664, 115) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20665, 116) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20666, 100) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20667, 108) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20668, 105) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20669, 98) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20670, 0) : 0 in
+  z6 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_d_sym(b:int) -> int =
+  let z0 = buf_set_byte(b, 20676, 115) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20677, 121) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20678, 109) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20679, 115) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20680, 116) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20681, 111) : 0 in
+  let z6 = z5 != 999999999 ? buf_set_byte(b, 20682, 114) : 0 in
+  let z7 = z6 != 999999999 ? buf_set_byte(b, 20683, 101) : 0 in
+  let z8 = z7 != 999999999 ? buf_set_byte(b, 20684, 0) : 0 in
+  z8 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_d_oth(b:int) -> int =
+  let z0 = buf_set_byte(b, 20692, 111) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20693, 116) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20694, 104) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20695, 101) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20696, 114) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_byte(b, 20697, 0) : 0 in
+  z5 != 999999999 ? b : b;
+effect(mmap)
+fn a3_s_none(b:int) -> int =
+  let z0 = buf_set_byte(b, 20704, 78) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, 20705, 79) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, 20706, 78) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, 20707, 69) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_byte(b, 20708, 0) : 0 in
+  z4 != 999999999 ? b : b;
+effect(mmap)
+fn init_arch3_strs(b:int) -> int =
+  let a0 = a3_s_query(b) in
+  let a1 = a3_s_graph(a0) in
+  let a2 = a3_s_tsv(a1) in
+  let a3 = a3_s_sum(a2) in
+  let a4 = a3_s_json(a3) in
+  let a5 = a3_s_ns_off(a4) in
+  let a6 = a3_s_ns_gam(a5) in
+  let a7 = a3_s_ns_srv(a6) in
+  let a8 = a3_s_ns_std(a7) in
+  let a9 = a3_s_ns_sym(a8) in
+  let a10 = a3_s_d_off(a9) in
+  let a11 = a3_s_d_gam(a10) in
+  let a12 = a3_s_d_srv(a11) in
+  let a13 = a3_s_d_std(a12) in
+  let a14 = a3_s_d_sym(a13) in
+  let a15 = a3_s_d_oth(a14) in
+  let a16 = a3_s_none(a15) in
+  a16;
+
+effect(mmap)
+fn a3_l_err_nf_j(b:int) -> int =
+  let o0 = p33_out_u8(b, 123) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 115) in
+  let o3 = p33_out_u8(o2, 116) in
+  let o4 = p33_out_u8(o3, 97) in
+  let o5 = p33_out_u8(o4, 116) in
+  let o6 = p33_out_u8(o5, 117) in
+  let o7 = p33_out_u8(o6, 115) in
+  let o8 = p33_out_u8(o7, 34) in
+  let o9 = p33_out_u8(o8, 58) in
+  let o10 = p33_out_u8(o9, 34) in
+  let o11 = p33_out_u8(o10, 69) in
+  let o12 = p33_out_u8(o11, 82) in
+  let o13 = p33_out_u8(o12, 82) in
+  let o14 = p33_out_u8(o13, 79) in
+  let o15 = p33_out_u8(o14, 82) in
+  let o16 = p33_out_u8(o15, 34) in
+  let o17 = p33_out_u8(o16, 44) in
+  let o18 = p33_out_u8(o17, 34) in
+  let o19 = p33_out_u8(o18, 99) in
+  let o20 = p33_out_u8(o19, 111) in
+  let o21 = p33_out_u8(o20, 100) in
+  let o22 = p33_out_u8(o21, 101) in
+  let o23 = p33_out_u8(o22, 34) in
+  let o24 = p33_out_u8(o23, 58) in
+  let o25 = p33_out_u8(o24, 34) in
+  let o26 = p33_out_u8(o25, 69) in
+  let o27 = p33_out_u8(o26, 95) in
+  let o28 = p33_out_u8(o27, 83) in
+  let o29 = p33_out_u8(o28, 89) in
+  let o30 = p33_out_u8(o29, 77) in
+  let o31 = p33_out_u8(o30, 66) in
+  let o32 = p33_out_u8(o31, 79) in
+  let o33 = p33_out_u8(o32, 76) in
+  let o34 = p33_out_u8(o33, 95) in
+  let o35 = p33_out_u8(o34, 78) in
+  let o36 = p33_out_u8(o35, 79) in
+  let o37 = p33_out_u8(o36, 84) in
+  let o38 = p33_out_u8(o37, 95) in
+  let o39 = p33_out_u8(o38, 70) in
+  let o40 = p33_out_u8(o39, 79) in
+  let o41 = p33_out_u8(o40, 85) in
+  let o42 = p33_out_u8(o41, 78) in
+  let o43 = p33_out_u8(o42, 68) in
+  let o44 = p33_out_u8(o43, 34) in
+  let o45 = p33_out_u8(o44, 44) in
+  let o46 = p33_out_u8(o45, 34) in
+  let o47 = p33_out_u8(o46, 113) in
+  let o48 = p33_out_u8(o47, 117) in
+  let o49 = p33_out_u8(o48, 101) in
+  let o50 = p33_out_u8(o49, 114) in
+  let o51 = p33_out_u8(o50, 121) in
+  let o52 = p33_out_u8(o51, 34) in
+  let o53 = p33_out_u8(o52, 58) in
+  let o54 = p33_out_u8(o53, 34) in
+  o54;
+effect(mmap)
+fn a3_l_err_nf_t(b:int) -> int =
+  let o0 = p33_out_u8(b, 69) in
+  let o1 = p33_out_u8(o0, 82) in
+  let o2 = p33_out_u8(o1, 82) in
+  let o3 = p33_out_u8(o2, 79) in
+  let o4 = p33_out_u8(o3, 82) in
+  let o5 = p33_out_u8(o4, 9) in
+  let o6 = p33_out_u8(o5, 69) in
+  let o7 = p33_out_u8(o6, 95) in
+  let o8 = p33_out_u8(o7, 83) in
+  let o9 = p33_out_u8(o8, 89) in
+  let o10 = p33_out_u8(o9, 77) in
+  let o11 = p33_out_u8(o10, 66) in
+  let o12 = p33_out_u8(o11, 79) in
+  let o13 = p33_out_u8(o12, 76) in
+  let o14 = p33_out_u8(o13, 95) in
+  let o15 = p33_out_u8(o14, 78) in
+  let o16 = p33_out_u8(o15, 79) in
+  let o17 = p33_out_u8(o16, 84) in
+  let o18 = p33_out_u8(o17, 95) in
+  let o19 = p33_out_u8(o18, 70) in
+  let o20 = p33_out_u8(o19, 79) in
+  let o21 = p33_out_u8(o20, 85) in
+  let o22 = p33_out_u8(o21, 78) in
+  let o23 = p33_out_u8(o22, 68) in
+  let o24 = p33_out_u8(o23, 9) in
+  o24;
+effect(mmap)
+fn a3_l_q_ex_j1(b:int) -> int =
+  let o0 = p33_out_u8(b, 123) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 115) in
+  let o3 = p33_out_u8(o2, 116) in
+  let o4 = p33_out_u8(o3, 97) in
+  let o5 = p33_out_u8(o4, 116) in
+  let o6 = p33_out_u8(o5, 117) in
+  let o7 = p33_out_u8(o6, 115) in
+  let o8 = p33_out_u8(o7, 34) in
+  let o9 = p33_out_u8(o8, 58) in
+  let o10 = p33_out_u8(o9, 34) in
+  let o11 = p33_out_u8(o10, 81) in
+  let o12 = p33_out_u8(o11, 85) in
+  let o13 = p33_out_u8(o12, 69) in
+  let o14 = p33_out_u8(o13, 82) in
+  let o15 = p33_out_u8(o14, 89) in
+  let o16 = p33_out_u8(o15, 95) in
+  let o17 = p33_out_u8(o16, 79) in
+  let o18 = p33_out_u8(o17, 75) in
+  let o19 = p33_out_u8(o18, 34) in
+  let o20 = p33_out_u8(o19, 44) in
+  let o21 = p33_out_u8(o20, 34) in
+  let o22 = p33_out_u8(o21, 109) in
+  let o23 = p33_out_u8(o22, 111) in
+  let o24 = p33_out_u8(o23, 100) in
+  let o25 = p33_out_u8(o24, 101) in
+  let o26 = p33_out_u8(o25, 34) in
+  let o27 = p33_out_u8(o26, 58) in
+  let o28 = p33_out_u8(o27, 34) in
+  let o29 = p33_out_u8(o28, 101) in
+  let o30 = p33_out_u8(o29, 120) in
+  let o31 = p33_out_u8(o30, 97) in
+  let o32 = p33_out_u8(o31, 99) in
+  let o33 = p33_out_u8(o32, 116) in
+  let o34 = p33_out_u8(o33, 34) in
+  let o35 = p33_out_u8(o34, 44) in
+  let o36 = p33_out_u8(o35, 34) in
+  let o37 = p33_out_u8(o36, 115) in
+  let o38 = p33_out_u8(o37, 121) in
+  let o39 = p33_out_u8(o38, 109) in
+  let o40 = p33_out_u8(o39, 98) in
+  let o41 = p33_out_u8(o40, 111) in
+  let o42 = p33_out_u8(o41, 108) in
+  let o43 = p33_out_u8(o42, 34) in
+  let o44 = p33_out_u8(o43, 58) in
+  let o45 = p33_out_u8(o44, 34) in
+  o45;
+effect(mmap)
+fn a3_l_q_dom(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 44) in
+  let o2 = p33_out_u8(o1, 34) in
+  let o3 = p33_out_u8(o2, 100) in
+  let o4 = p33_out_u8(o3, 111) in
+  let o5 = p33_out_u8(o4, 109) in
+  let o6 = p33_out_u8(o5, 97) in
+  let o7 = p33_out_u8(o6, 105) in
+  let o8 = p33_out_u8(o7, 110) in
+  let o9 = p33_out_u8(o8, 34) in
+  let o10 = p33_out_u8(o9, 58) in
+  let o11 = p33_out_u8(o10, 34) in
+  o11;
+effect(mmap)
+fn a3_l_q_sha(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 44) in
+  let o2 = p33_out_u8(o1, 34) in
+  let o3 = p33_out_u8(o2, 115) in
+  let o4 = p33_out_u8(o3, 104) in
+  let o5 = p33_out_u8(o4, 97) in
+  let o6 = p33_out_u8(o5, 50) in
+  let o7 = p33_out_u8(o6, 53) in
+  let o8 = p33_out_u8(o7, 54) in
+  let o9 = p33_out_u8(o8, 34) in
+  let o10 = p33_out_u8(o9, 58) in
+  let o11 = p33_out_u8(o10, 34) in
+  o11;
+effect(mmap)
+fn a3_l_q_sig(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 44) in
+  let o2 = p33_out_u8(o1, 34) in
+  let o3 = p33_out_u8(o2, 115) in
+  let o4 = p33_out_u8(o3, 105) in
+  let o5 = p33_out_u8(o4, 103) in
+  let o6 = p33_out_u8(o5, 95) in
+  let o7 = p33_out_u8(o6, 115) in
+  let o8 = p33_out_u8(o7, 104) in
+  let o9 = p33_out_u8(o8, 97) in
+  let o10 = p33_out_u8(o9, 50) in
+  let o11 = p33_out_u8(o10, 53) in
+  let o12 = p33_out_u8(o11, 54) in
+  let o13 = p33_out_u8(o12, 34) in
+  let o14 = p33_out_u8(o13, 58) in
+  let o15 = p33_out_u8(o14, 34) in
+  o15;
+effect(mmap)
+fn a3_l_q_sz(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 44) in
+  let o2 = p33_out_u8(o1, 34) in
+  let o3 = p33_out_u8(o2, 115) in
+  let o4 = p33_out_u8(o3, 105) in
+  let o5 = p33_out_u8(o4, 122) in
+  let o6 = p33_out_u8(o5, 101) in
+  let o7 = p33_out_u8(o6, 34) in
+  let o8 = p33_out_u8(o7, 58) in
+  o8;
+effect(mmap)
+fn a3_l_q_hit(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 114) in
+  let o3 = p33_out_u8(o2, 101) in
+  let o4 = p33_out_u8(o3, 102) in
+  let o5 = p33_out_u8(o4, 115) in
+  let o6 = p33_out_u8(o5, 95) in
+  let o7 = p33_out_u8(o6, 105) in
+  let o8 = p33_out_u8(o7, 110) in
+  let o9 = p33_out_u8(o8, 100) in
+  let o10 = p33_out_u8(o9, 101) in
+  let o11 = p33_out_u8(o10, 120) in
+  let o12 = p33_out_u8(o11, 95) in
+  let o13 = p33_out_u8(o12, 104) in
+  let o14 = p33_out_u8(o13, 105) in
+  let o15 = p33_out_u8(o14, 116) in
+  let o16 = p33_out_u8(o15, 34) in
+  let o17 = p33_out_u8(o16, 58) in
+  o17;
+effect(mmap)
+fn a3_l_q_px_j1(b:int) -> int =
+  let o0 = p33_out_u8(b, 123) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 115) in
+  let o3 = p33_out_u8(o2, 116) in
+  let o4 = p33_out_u8(o3, 97) in
+  let o5 = p33_out_u8(o4, 116) in
+  let o6 = p33_out_u8(o5, 117) in
+  let o7 = p33_out_u8(o6, 115) in
+  let o8 = p33_out_u8(o7, 34) in
+  let o9 = p33_out_u8(o8, 58) in
+  let o10 = p33_out_u8(o9, 34) in
+  let o11 = p33_out_u8(o10, 81) in
+  let o12 = p33_out_u8(o11, 85) in
+  let o13 = p33_out_u8(o12, 69) in
+  let o14 = p33_out_u8(o13, 82) in
+  let o15 = p33_out_u8(o14, 89) in
+  let o16 = p33_out_u8(o15, 95) in
+  let o17 = p33_out_u8(o16, 79) in
+  let o18 = p33_out_u8(o17, 75) in
+  let o19 = p33_out_u8(o18, 34) in
+  let o20 = p33_out_u8(o19, 44) in
+  let o21 = p33_out_u8(o20, 34) in
+  let o22 = p33_out_u8(o21, 109) in
+  let o23 = p33_out_u8(o22, 111) in
+  let o24 = p33_out_u8(o23, 100) in
+  let o25 = p33_out_u8(o24, 101) in
+  let o26 = p33_out_u8(o25, 34) in
+  let o27 = p33_out_u8(o26, 58) in
+  let o28 = p33_out_u8(o27, 34) in
+  let o29 = p33_out_u8(o28, 112) in
+  let o30 = p33_out_u8(o29, 114) in
+  let o31 = p33_out_u8(o30, 101) in
+  let o32 = p33_out_u8(o31, 102) in
+  let o33 = p33_out_u8(o32, 105) in
+  let o34 = p33_out_u8(o33, 120) in
+  let o35 = p33_out_u8(o34, 34) in
+  let o36 = p33_out_u8(o35, 44) in
+  let o37 = p33_out_u8(o36, 34) in
+  let o38 = p33_out_u8(o37, 113) in
+  let o39 = p33_out_u8(o38, 117) in
+  let o40 = p33_out_u8(o39, 101) in
+  let o41 = p33_out_u8(o40, 114) in
+  let o42 = p33_out_u8(o41, 121) in
+  let o43 = p33_out_u8(o42, 34) in
+  let o44 = p33_out_u8(o43, 58) in
+  let o45 = p33_out_u8(o44, 34) in
+  o45;
+effect(mmap)
+fn a3_l_q_mat(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 44) in
+  let o2 = p33_out_u8(o1, 34) in
+  let o3 = p33_out_u8(o2, 109) in
+  let o4 = p33_out_u8(o3, 97) in
+  let o5 = p33_out_u8(o4, 116) in
+  let o6 = p33_out_u8(o5, 99) in
+  let o7 = p33_out_u8(o6, 104) in
+  let o8 = p33_out_u8(o7, 101) in
+  let o9 = p33_out_u8(o8, 100) in
+  let o10 = p33_out_u8(o9, 34) in
+  let o11 = p33_out_u8(o10, 58) in
+  o11;
+effect(mmap)
+fn a3_l_q_syms(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 115) in
+  let o3 = p33_out_u8(o2, 121) in
+  let o4 = p33_out_u8(o3, 109) in
+  let o5 = p33_out_u8(o4, 98) in
+  let o6 = p33_out_u8(o5, 111) in
+  let o7 = p33_out_u8(o6, 108) in
+  let o8 = p33_out_u8(o7, 115) in
+  let o9 = p33_out_u8(o8, 34) in
+  let o10 = p33_out_u8(o9, 58) in
+  let o11 = p33_out_u8(o10, 91) in
+  o11;
+effect(mmap)
+fn a3_l_imp_j1(b:int) -> int =
+  let o0 = p33_out_u8(b, 123) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 115) in
+  let o3 = p33_out_u8(o2, 116) in
+  let o4 = p33_out_u8(o3, 97) in
+  let o5 = p33_out_u8(o4, 116) in
+  let o6 = p33_out_u8(o5, 117) in
+  let o7 = p33_out_u8(o6, 115) in
+  let o8 = p33_out_u8(o7, 34) in
+  let o9 = p33_out_u8(o8, 58) in
+  let o10 = p33_out_u8(o9, 34) in
+  let o11 = p33_out_u8(o10, 73) in
+  let o12 = p33_out_u8(o11, 77) in
+  let o13 = p33_out_u8(o12, 80) in
+  let o14 = p33_out_u8(o13, 65) in
+  let o15 = p33_out_u8(o14, 67) in
+  let o16 = p33_out_u8(o15, 84) in
+  let o17 = p33_out_u8(o16, 34) in
+  let o18 = p33_out_u8(o17, 44) in
+  let o19 = p33_out_u8(o18, 34) in
+  let o20 = p33_out_u8(o19, 115) in
+  let o21 = p33_out_u8(o20, 121) in
+  let o22 = p33_out_u8(o21, 109) in
+  let o23 = p33_out_u8(o22, 98) in
+  let o24 = p33_out_u8(o23, 111) in
+  let o25 = p33_out_u8(o24, 108) in
+  let o26 = p33_out_u8(o25, 34) in
+  let o27 = p33_out_u8(o26, 58) in
+  let o28 = p33_out_u8(o27, 34) in
+  o28;
+effect(mmap)
+fn a3_l_imp_dep(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 100) in
+  let o3 = p33_out_u8(o2, 105) in
+  let o4 = p33_out_u8(o3, 114) in
+  let o5 = p33_out_u8(o4, 101) in
+  let o6 = p33_out_u8(o5, 99) in
+  let o7 = p33_out_u8(o6, 116) in
+  let o8 = p33_out_u8(o7, 95) in
+  let o9 = p33_out_u8(o8, 100) in
+  let o10 = p33_out_u8(o9, 101) in
+  let o11 = p33_out_u8(o10, 112) in
+  let o12 = p33_out_u8(o11, 101) in
+  let o13 = p33_out_u8(o12, 110) in
+  let o14 = p33_out_u8(o13, 100) in
+  let o15 = p33_out_u8(o14, 101) in
+  let o16 = p33_out_u8(o15, 110) in
+  let o17 = p33_out_u8(o16, 116) in
+  let o18 = p33_out_u8(o17, 115) in
+  let o19 = p33_out_u8(o18, 34) in
+  let o20 = p33_out_u8(o19, 58) in
+  o20;
+effect(mmap)
+fn a3_l_imp_ns(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 110) in
+  let o3 = p33_out_u8(o2, 97) in
+  let o4 = p33_out_u8(o3, 109) in
+  let o5 = p33_out_u8(o4, 101) in
+  let o6 = p33_out_u8(o5, 115) in
+  let o7 = p33_out_u8(o6, 112) in
+  let o8 = p33_out_u8(o7, 97) in
+  let o9 = p33_out_u8(o8, 99) in
+  let o10 = p33_out_u8(o9, 101) in
+  let o11 = p33_out_u8(o10, 95) in
+  let o12 = p33_out_u8(o11, 115) in
+  let o13 = p33_out_u8(o12, 121) in
+  let o14 = p33_out_u8(o13, 109) in
+  let o15 = p33_out_u8(o14, 98) in
+  let o16 = p33_out_u8(o15, 111) in
+  let o17 = p33_out_u8(o16, 108) in
+  let o18 = p33_out_u8(o17, 115) in
+  let o19 = p33_out_u8(o18, 34) in
+  let o20 = p33_out_u8(o19, 58) in
+  o20;
+effect(mmap)
+fn a3_l_imp_tot(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 116) in
+  let o3 = p33_out_u8(o2, 111) in
+  let o4 = p33_out_u8(o3, 116) in
+  let o5 = p33_out_u8(o4, 97) in
+  let o6 = p33_out_u8(o5, 108) in
+  let o7 = p33_out_u8(o6, 95) in
+  let o8 = p33_out_u8(o7, 115) in
+  let o9 = p33_out_u8(o8, 121) in
+  let o10 = p33_out_u8(o9, 109) in
+  let o11 = p33_out_u8(o10, 98) in
+  let o12 = p33_out_u8(o11, 111) in
+  let o13 = p33_out_u8(o12, 108) in
+  let o14 = p33_out_u8(o13, 115) in
+  let o15 = p33_out_u8(o14, 34) in
+  let o16 = p33_out_u8(o15, 58) in
+  o16;
+effect(mmap)
+fn a3_l_imp_bps(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 98) in
+  let o3 = p33_out_u8(o2, 108) in
+  let o4 = p33_out_u8(o3, 97) in
+  let o5 = p33_out_u8(o4, 115) in
+  let o6 = p33_out_u8(o5, 116) in
+  let o7 = p33_out_u8(o6, 95) in
+  let o8 = p33_out_u8(o7, 114) in
+  let o9 = p33_out_u8(o8, 97) in
+  let o10 = p33_out_u8(o9, 100) in
+  let o11 = p33_out_u8(o10, 105) in
+  let o12 = p33_out_u8(o11, 117) in
+  let o13 = p33_out_u8(o12, 115) in
+  let o14 = p33_out_u8(o13, 95) in
+  let o15 = p33_out_u8(o14, 98) in
+  let o16 = p33_out_u8(o15, 112) in
+  let o17 = p33_out_u8(o16, 115) in
+  let o18 = p33_out_u8(o17, 34) in
+  let o19 = p33_out_u8(o18, 58) in
+  o19;
+effect(mmap)
+fn a3_l_imp_gates(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 97) in
+  let o3 = p33_out_u8(o2, 102) in
+  let o4 = p33_out_u8(o3, 102) in
+  let o5 = p33_out_u8(o4, 101) in
+  let o6 = p33_out_u8(o5, 99) in
+  let o7 = p33_out_u8(o6, 116) in
+  let o8 = p33_out_u8(o7, 101) in
+  let o9 = p33_out_u8(o8, 100) in
+  let o10 = p33_out_u8(o9, 95) in
+  let o11 = p33_out_u8(o10, 103) in
+  let o12 = p33_out_u8(o11, 97) in
+  let o13 = p33_out_u8(o12, 116) in
+  let o14 = p33_out_u8(o13, 101) in
+  let o15 = p33_out_u8(o14, 115) in
+  let o16 = p33_out_u8(o15, 34) in
+  let o17 = p33_out_u8(o16, 58) in
+  let o18 = p33_out_u8(o17, 91) in
+  o18;
+effect(mmap)
+fn a3_l_imp_invs(b:int) -> int =
+  let o0 = p33_out_u8(b, 93) in
+  let o1 = p33_out_u8(o0, 44) in
+  let o2 = p33_out_u8(o1, 34) in
+  let o3 = p33_out_u8(o2, 105) in
+  let o4 = p33_out_u8(o3, 110) in
+  let o5 = p33_out_u8(o4, 118) in
+  let o6 = p33_out_u8(o5, 97) in
+  let o7 = p33_out_u8(o6, 114) in
+  let o8 = p33_out_u8(o7, 105) in
+  let o9 = p33_out_u8(o8, 97) in
+  let o10 = p33_out_u8(o9, 110) in
+  let o11 = p33_out_u8(o10, 116) in
+  let o12 = p33_out_u8(o11, 115) in
+  let o13 = p33_out_u8(o12, 95) in
+  let o14 = p33_out_u8(o13, 97) in
+  let o15 = p33_out_u8(o14, 116) in
+  let o16 = p33_out_u8(o15, 95) in
+  let o17 = p33_out_u8(o16, 114) in
+  let o18 = p33_out_u8(o17, 105) in
+  let o19 = p33_out_u8(o18, 115) in
+  let o20 = p33_out_u8(o19, 107) in
+  let o21 = p33_out_u8(o20, 34) in
+  let o22 = p33_out_u8(o21, 58) in
+  let o23 = p33_out_u8(o22, 91) in
+  o23;
+effect(mmap)
+fn a3_l_g_j1(b:int) -> int =
+  let o0 = p33_out_u8(b, 123) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 115) in
+  let o3 = p33_out_u8(o2, 116) in
+  let o4 = p33_out_u8(o3, 97) in
+  let o5 = p33_out_u8(o4, 116) in
+  let o6 = p33_out_u8(o5, 117) in
+  let o7 = p33_out_u8(o6, 115) in
+  let o8 = p33_out_u8(o7, 34) in
+  let o9 = p33_out_u8(o8, 58) in
+  let o10 = p33_out_u8(o9, 34) in
+  let o11 = p33_out_u8(o10, 71) in
+  let o12 = p33_out_u8(o11, 82) in
+  let o13 = p33_out_u8(o12, 65) in
+  let o14 = p33_out_u8(o13, 80) in
+  let o15 = p33_out_u8(o14, 72) in
+  let o16 = p33_out_u8(o15, 95) in
+  let o17 = p33_out_u8(o16, 83) in
+  let o18 = p33_out_u8(o17, 85) in
+  let o19 = p33_out_u8(o18, 77) in
+  let o20 = p33_out_u8(o19, 77) in
+  let o21 = p33_out_u8(o20, 65) in
+  let o22 = p33_out_u8(o21, 82) in
+  let o23 = p33_out_u8(o22, 89) in
+  let o24 = p33_out_u8(o23, 34) in
+  let o25 = p33_out_u8(o24, 44) in
+  let o26 = p33_out_u8(o25, 34) in
+  let o27 = p33_out_u8(o26, 116) in
+  let o28 = p33_out_u8(o27, 111) in
+  let o29 = p33_out_u8(o28, 116) in
+  let o30 = p33_out_u8(o29, 97) in
+  let o31 = p33_out_u8(o30, 108) in
+  let o32 = p33_out_u8(o31, 95) in
+  let o33 = p33_out_u8(o32, 115) in
+  let o34 = p33_out_u8(o33, 121) in
+  let o35 = p33_out_u8(o34, 109) in
+  let o36 = p33_out_u8(o35, 98) in
+  let o37 = p33_out_u8(o36, 111) in
+  let o38 = p33_out_u8(o37, 108) in
+  let o39 = p33_out_u8(o38, 115) in
+  let o40 = p33_out_u8(o39, 34) in
+  let o41 = p33_out_u8(o40, 58) in
+  o41;
+effect(mmap)
+fn a3_l_g_bytes(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 116) in
+  let o3 = p33_out_u8(o2, 111) in
+  let o4 = p33_out_u8(o3, 116) in
+  let o5 = p33_out_u8(o4, 97) in
+  let o6 = p33_out_u8(o5, 108) in
+  let o7 = p33_out_u8(o6, 95) in
+  let o8 = p33_out_u8(o7, 98) in
+  let o9 = p33_out_u8(o8, 121) in
+  let o10 = p33_out_u8(o9, 116) in
+  let o11 = p33_out_u8(o10, 101) in
+  let o12 = p33_out_u8(o11, 115) in
+  let o13 = p33_out_u8(o12, 34) in
+  let o14 = p33_out_u8(o13, 58) in
+  o14;
+effect(mmap)
+fn a3_l_g_root(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 116) in
+  let o3 = p33_out_u8(o2, 114) in
+  let o4 = p33_out_u8(o3, 101) in
+  let o5 = p33_out_u8(o4, 101) in
+  let o6 = p33_out_u8(o5, 95) in
+  let o7 = p33_out_u8(o6, 114) in
+  let o8 = p33_out_u8(o7, 111) in
+  let o9 = p33_out_u8(o8, 111) in
+  let o10 = p33_out_u8(o9, 116) in
+  let o11 = p33_out_u8(o10, 34) in
+  let o12 = p33_out_u8(o11, 58) in
+  let o13 = p33_out_u8(o12, 34) in
+  o13;
+effect(mmap)
+fn a3_l_g_hit(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 44) in
+  let o2 = p33_out_u8(o1, 34) in
+  let o3 = p33_out_u8(o2, 114) in
+  let o4 = p33_out_u8(o3, 101) in
+  let o5 = p33_out_u8(o4, 102) in
+  let o6 = p33_out_u8(o5, 115) in
+  let o7 = p33_out_u8(o6, 95) in
+  let o8 = p33_out_u8(o7, 105) in
+  let o9 = p33_out_u8(o8, 110) in
+  let o10 = p33_out_u8(o9, 100) in
+  let o11 = p33_out_u8(o10, 101) in
+  let o12 = p33_out_u8(o11, 120) in
+  let o13 = p33_out_u8(o12, 95) in
+  let o14 = p33_out_u8(o13, 104) in
+  let o15 = p33_out_u8(o14, 105) in
+  let o16 = p33_out_u8(o15, 116) in
+  let o17 = p33_out_u8(o16, 34) in
+  let o18 = p33_out_u8(o17, 58) in
+  o18;
+effect(mmap)
+fn a3_l_g_doms(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 100) in
+  let o3 = p33_out_u8(o2, 111) in
+  let o4 = p33_out_u8(o3, 109) in
+  let o5 = p33_out_u8(o4, 97) in
+  let o6 = p33_out_u8(o5, 105) in
+  let o7 = p33_out_u8(o6, 110) in
+  let o8 = p33_out_u8(o7, 115) in
+  let o9 = p33_out_u8(o8, 34) in
+  let o10 = p33_out_u8(o9, 58) in
+  let o11 = p33_out_u8(o10, 123) in
+  let o12 = p33_out_u8(o11, 34) in
+  let o13 = p33_out_u8(o12, 111) in
+  let o14 = p33_out_u8(o13, 102) in
+  let o15 = p33_out_u8(o14, 102) in
+  let o16 = p33_out_u8(o15, 105) in
+  let o17 = p33_out_u8(o16, 99) in
+  let o18 = p33_out_u8(o17, 101) in
+  let o19 = p33_out_u8(o18, 34) in
+  let o20 = p33_out_u8(o19, 58) in
+  o20;
+effect(mmap)
+fn a3_l_g_gam(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 103) in
+  let o3 = p33_out_u8(o2, 97) in
+  let o4 = p33_out_u8(o3, 109) in
+  let o5 = p33_out_u8(o4, 101) in
+  let o6 = p33_out_u8(o5, 34) in
+  let o7 = p33_out_u8(o6, 58) in
+  o7;
+effect(mmap)
+fn a3_l_g_srv(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 115) in
+  let o3 = p33_out_u8(o2, 101) in
+  let o4 = p33_out_u8(o3, 114) in
+  let o5 = p33_out_u8(o4, 118) in
+  let o6 = p33_out_u8(o5, 101) in
+  let o7 = p33_out_u8(o6, 114) in
+  let o8 = p33_out_u8(o7, 34) in
+  let o9 = p33_out_u8(o8, 58) in
+  o9;
+effect(mmap)
+fn a3_l_g_std(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 115) in
+  let o3 = p33_out_u8(o2, 116) in
+  let o4 = p33_out_u8(o3, 100) in
+  let o5 = p33_out_u8(o4, 108) in
+  let o6 = p33_out_u8(o5, 105) in
+  let o7 = p33_out_u8(o6, 98) in
+  let o8 = p33_out_u8(o7, 34) in
+  let o9 = p33_out_u8(o8, 58) in
+  o9;
+effect(mmap)
+fn a3_l_g_sym(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 115) in
+  let o3 = p33_out_u8(o2, 121) in
+  let o4 = p33_out_u8(o3, 109) in
+  let o5 = p33_out_u8(o4, 115) in
+  let o6 = p33_out_u8(o5, 116) in
+  let o7 = p33_out_u8(o6, 111) in
+  let o8 = p33_out_u8(o7, 114) in
+  let o9 = p33_out_u8(o8, 101) in
+  let o10 = p33_out_u8(o9, 34) in
+  let o11 = p33_out_u8(o10, 58) in
+  o11;
+effect(mmap)
+fn a3_l_g_oth(b:int) -> int =
+  let o0 = p33_out_u8(b, 44) in
+  let o1 = p33_out_u8(o0, 34) in
+  let o2 = p33_out_u8(o1, 111) in
+  let o3 = p33_out_u8(o2, 116) in
+  let o4 = p33_out_u8(o3, 104) in
+  let o5 = p33_out_u8(o4, 101) in
+  let o6 = p33_out_u8(o5, 114) in
+  let o7 = p33_out_u8(o6, 34) in
+  let o8 = p33_out_u8(o7, 58) in
+  o8;
+effect(mmap)
+fn a3_l_gates_off(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 111) in
+  let o2 = p33_out_u8(o1, 102) in
+  let o3 = p33_out_u8(o2, 102) in
+  let o4 = p33_out_u8(o3, 105) in
+  let o5 = p33_out_u8(o4, 99) in
+  let o6 = p33_out_u8(o5, 101) in
+  let o7 = p33_out_u8(o6, 45) in
+  let o8 = p33_out_u8(o7, 109) in
+  let o9 = p33_out_u8(o8, 97) in
+  let o10 = p33_out_u8(o9, 116) in
+  let o11 = p33_out_u8(o10, 104) in
+  let o12 = p33_out_u8(o11, 45) in
+  let o13 = p33_out_u8(o12, 103) in
+  let o14 = p33_out_u8(o13, 97) in
+  let o15 = p33_out_u8(o14, 116) in
+  let o16 = p33_out_u8(o15, 101) in
+  let o17 = p33_out_u8(o16, 34) in
+  let o18 = p33_out_u8(o17, 44) in
+  let o19 = p33_out_u8(o18, 34) in
+  let o20 = p33_out_u8(o19, 115) in
+  let o21 = p33_out_u8(o20, 121) in
+  let o22 = p33_out_u8(o21, 109) in
+  let o23 = p33_out_u8(o22, 115) in
+  let o24 = p33_out_u8(o23, 116) in
+  let o25 = p33_out_u8(o24, 111) in
+  let o26 = p33_out_u8(o25, 114) in
+  let o27 = p33_out_u8(o26, 101) in
+  let o28 = p33_out_u8(o27, 45) in
+  let o29 = p33_out_u8(o28, 100) in
+  let o30 = p33_out_u8(o29, 97) in
+  let o31 = p33_out_u8(o30, 103) in
+  let o32 = p33_out_u8(o31, 34) in
+  o32;
+effect(mmap)
+fn a3_l_gates_gam(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 103) in
+  let o2 = p33_out_u8(o1, 97) in
+  let o3 = p33_out_u8(o2, 109) in
+  let o4 = p33_out_u8(o3, 101) in
+  let o5 = p33_out_u8(o4, 45) in
+  let o6 = p33_out_u8(o5, 108) in
+  let o7 = p33_out_u8(o6, 111) in
+  let o8 = p33_out_u8(o7, 111) in
+  let o9 = p33_out_u8(o8, 112) in
+  let o10 = p33_out_u8(o9, 45) in
+  let o11 = p33_out_u8(o10, 99) in
+  let o12 = p33_out_u8(o11, 111) in
+  let o13 = p33_out_u8(o12, 110) in
+  let o14 = p33_out_u8(o13, 116) in
+  let o15 = p33_out_u8(o14, 114) in
+  let o16 = p33_out_u8(o15, 97) in
+  let o17 = p33_out_u8(o16, 99) in
+  let o18 = p33_out_u8(o17, 116) in
+  let o19 = p33_out_u8(o18, 34) in
+  let o20 = p33_out_u8(o19, 44) in
+  let o21 = p33_out_u8(o20, 34) in
+  let o22 = p33_out_u8(o21, 115) in
+  let o23 = p33_out_u8(o22, 121) in
+  let o24 = p33_out_u8(o23, 109) in
+  let o25 = p33_out_u8(o24, 115) in
+  let o26 = p33_out_u8(o25, 116) in
+  let o27 = p33_out_u8(o26, 111) in
+  let o28 = p33_out_u8(o27, 114) in
+  let o29 = p33_out_u8(o28, 101) in
+  let o30 = p33_out_u8(o29, 45) in
+  let o31 = p33_out_u8(o30, 100) in
+  let o32 = p33_out_u8(o31, 97) in
+  let o33 = p33_out_u8(o32, 103) in
+  let o34 = p33_out_u8(o33, 34) in
+  o34;
+effect(mmap)
+fn a3_l_gates_srv(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 104) in
+  let o2 = p33_out_u8(o1, 116) in
+  let o3 = p33_out_u8(o2, 116) in
+  let o4 = p33_out_u8(o3, 112) in
+  let o5 = p33_out_u8(o4, 45) in
+  let o6 = p33_out_u8(o5, 107) in
+  let o7 = p33_out_u8(o6, 118) in
+  let o8 = p33_out_u8(o7, 45) in
+  let o9 = p33_out_u8(o8, 103) in
+  let o10 = p33_out_u8(o9, 97) in
+  let o11 = p33_out_u8(o10, 116) in
+  let o12 = p33_out_u8(o11, 101) in
+  let o13 = p33_out_u8(o12, 34) in
+  let o14 = p33_out_u8(o13, 44) in
+  let o15 = p33_out_u8(o14, 34) in
+  let o16 = p33_out_u8(o15, 115) in
+  let o17 = p33_out_u8(o16, 121) in
+  let o18 = p33_out_u8(o17, 109) in
+  let o19 = p33_out_u8(o18, 115) in
+  let o20 = p33_out_u8(o19, 116) in
+  let o21 = p33_out_u8(o20, 111) in
+  let o22 = p33_out_u8(o21, 114) in
+  let o23 = p33_out_u8(o22, 101) in
+  let o24 = p33_out_u8(o23, 45) in
+  let o25 = p33_out_u8(o24, 100) in
+  let o26 = p33_out_u8(o25, 97) in
+  let o27 = p33_out_u8(o26, 103) in
+  let o28 = p33_out_u8(o27, 34) in
+  o28;
+effect(mmap)
+fn a3_l_gates_std(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 115) in
+  let o2 = p33_out_u8(o1, 116) in
+  let o3 = p33_out_u8(o2, 100) in
+  let o4 = p33_out_u8(o3, 108) in
+  let o5 = p33_out_u8(o4, 105) in
+  let o6 = p33_out_u8(o5, 98) in
+  let o7 = p33_out_u8(o6, 45) in
+  let o8 = p33_out_u8(o7, 115) in
+  let o9 = p33_out_u8(o8, 101) in
+  let o10 = p33_out_u8(o9, 109) in
+  let o11 = p33_out_u8(o10, 97) in
+  let o12 = p33_out_u8(o11, 110) in
+  let o13 = p33_out_u8(o12, 116) in
+  let o14 = p33_out_u8(o13, 105) in
+  let o15 = p33_out_u8(o14, 99) in
+  let o16 = p33_out_u8(o15, 45) in
+  let o17 = p33_out_u8(o16, 105) in
+  let o18 = p33_out_u8(o17, 110) in
+  let o19 = p33_out_u8(o18, 100) in
+  let o20 = p33_out_u8(o19, 101) in
+  let o21 = p33_out_u8(o20, 120) in
+  let o22 = p33_out_u8(o21, 34) in
+  let o23 = p33_out_u8(o22, 44) in
+  let o24 = p33_out_u8(o23, 34) in
+  let o25 = p33_out_u8(o24, 115) in
+  let o26 = p33_out_u8(o25, 121) in
+  let o27 = p33_out_u8(o26, 109) in
+  let o28 = p33_out_u8(o27, 115) in
+  let o29 = p33_out_u8(o28, 116) in
+  let o30 = p33_out_u8(o29, 111) in
+  let o31 = p33_out_u8(o30, 114) in
+  let o32 = p33_out_u8(o31, 101) in
+  let o33 = p33_out_u8(o32, 45) in
+  let o34 = p33_out_u8(o33, 100) in
+  let o35 = p33_out_u8(o34, 97) in
+  let o36 = p33_out_u8(o35, 103) in
+  let o37 = p33_out_u8(o36, 34) in
+  o37;
+effect(mmap)
+fn a3_l_gates_sym(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 115) in
+  let o2 = p33_out_u8(o1, 121) in
+  let o3 = p33_out_u8(o2, 109) in
+  let o4 = p33_out_u8(o3, 115) in
+  let o5 = p33_out_u8(o4, 116) in
+  let o6 = p33_out_u8(o5, 111) in
+  let o7 = p33_out_u8(o6, 114) in
+  let o8 = p33_out_u8(o7, 101) in
+  let o9 = p33_out_u8(o8, 45) in
+  let o10 = p33_out_u8(o9, 100) in
+  let o11 = p33_out_u8(o10, 97) in
+  let o12 = p33_out_u8(o11, 103) in
+  let o13 = p33_out_u8(o12, 34) in
+  let o14 = p33_out_u8(o13, 44) in
+  let o15 = p33_out_u8(o14, 34) in
+  let o16 = p33_out_u8(o15, 115) in
+  let o17 = p33_out_u8(o16, 121) in
+  let o18 = p33_out_u8(o17, 109) in
+  let o19 = p33_out_u8(o18, 115) in
+  let o20 = p33_out_u8(o19, 116) in
+  let o21 = p33_out_u8(o20, 111) in
+  let o22 = p33_out_u8(o21, 114) in
+  let o23 = p33_out_u8(o22, 101) in
+  let o24 = p33_out_u8(o23, 45) in
+  let o25 = p33_out_u8(o24, 99) in
+  let o26 = p33_out_u8(o25, 97) in
+  let o27 = p33_out_u8(o26, 115) in
+  let o28 = p33_out_u8(o27, 34) in
+  o28;
+effect(mmap)
+fn a3_l_gates_oth(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 115) in
+  let o2 = p33_out_u8(o1, 121) in
+  let o3 = p33_out_u8(o2, 109) in
+  let o4 = p33_out_u8(o3, 115) in
+  let o5 = p33_out_u8(o4, 116) in
+  let o6 = p33_out_u8(o5, 111) in
+  let o7 = p33_out_u8(o6, 114) in
+  let o8 = p33_out_u8(o7, 101) in
+  let o9 = p33_out_u8(o8, 45) in
+  let o10 = p33_out_u8(o9, 100) in
+  let o11 = p33_out_u8(o10, 97) in
+  let o12 = p33_out_u8(o11, 103) in
+  let o13 = p33_out_u8(o12, 34) in
+  o13;
+effect(mmap)
+fn a3_l_invs_off(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 116) in
+  let o2 = p33_out_u8(o1, 120) in
+  let o3 = p33_out_u8(o2, 95) in
+  let o4 = p33_out_u8(o3, 119) in
+  let o5 = p33_out_u8(o4, 97) in
+  let o6 = p33_out_u8(o5, 108) in
+  let o7 = p33_out_u8(o6, 95) in
+  let o8 = p33_out_u8(o7, 108) in
+  let o9 = p33_out_u8(o8, 111) in
+  let o10 = p33_out_u8(o9, 99) in
+  let o11 = p33_out_u8(o10, 107) in
+  let o12 = p33_out_u8(o11, 95) in
+  let o13 = p33_out_u8(o12, 52) in
+  let o14 = p33_out_u8(o13, 48) in
+  let o15 = p33_out_u8(o14, 49) in
+  let o16 = p33_out_u8(o15, 95) in
+  let o17 = p33_out_u8(o16, 52) in
+  let o18 = p33_out_u8(o17, 48) in
+  let o19 = p33_out_u8(o18, 51) in
+  let o20 = p33_out_u8(o19, 34) in
+  let o21 = p33_out_u8(o20, 44) in
+  let o22 = p33_out_u8(o21, 34) in
+  let o23 = p33_out_u8(o22, 112) in
+  let o24 = p33_out_u8(o23, 100) in
+  let o25 = p33_out_u8(o24, 102) in
+  let o26 = p33_out_u8(o25, 95) in
+  let o27 = p33_out_u8(o26, 49) in
+  let o28 = p33_out_u8(o27, 52) in
+  let o29 = p33_out_u8(o28, 95) in
+  let o30 = p33_out_u8(o29, 98) in
+  let o31 = p33_out_u8(o30, 105) in
+  let o32 = p33_out_u8(o31, 110) in
+  let o33 = p33_out_u8(o32, 100) in
+  let o34 = p33_out_u8(o33, 105) in
+  let o35 = p33_out_u8(o34, 110) in
+  let o36 = p33_out_u8(o35, 103) in
+  let o37 = p33_out_u8(o36, 95) in
+  let o38 = p33_out_u8(o37, 53) in
+  let o39 = p33_out_u8(o38, 48) in
+  let o40 = p33_out_u8(o39, 49) in
+  let o41 = p33_out_u8(o40, 95) in
+  let o42 = p33_out_u8(o41, 53) in
+  let o43 = p33_out_u8(o42, 48) in
+  let o44 = p33_out_u8(o43, 52) in
+  let o45 = p33_out_u8(o44, 34) in
+  let o46 = p33_out_u8(o45, 44) in
+  let o47 = p33_out_u8(o46, 34) in
+  let o48 = p33_out_u8(o47, 115) in
+  let o49 = p33_out_u8(o48, 109) in
+  let o50 = p33_out_u8(o49, 116) in
+  let o51 = p33_out_u8(o50, 112) in
+  let o52 = p33_out_u8(o51, 95) in
+  let o53 = p33_out_u8(o52, 105) in
+  let o54 = p33_out_u8(o53, 109) in
+  let o55 = p33_out_u8(o54, 97) in
+  let o56 = p33_out_u8(o55, 112) in
+  let o57 = p33_out_u8(o56, 95) in
+  let o58 = p33_out_u8(o57, 54) in
+  let o59 = p33_out_u8(o58, 48) in
+  let o60 = p33_out_u8(o59, 49) in
+  let o61 = p33_out_u8(o60, 95) in
+  let o62 = p33_out_u8(o61, 54) in
+  let o63 = p33_out_u8(o62, 48) in
+  let o64 = p33_out_u8(o63, 52) in
+  let o65 = p33_out_u8(o64, 34) in
+  let o66 = p33_out_u8(o65, 44) in
+  let o67 = p33_out_u8(o66, 34) in
+  let o68 = p33_out_u8(o67, 109) in
+  let o69 = p33_out_u8(o68, 101) in
+  let o70 = p33_out_u8(o69, 109) in
+  let o71 = p33_out_u8(o70, 98) in
+  let o72 = p33_out_u8(o71, 101) in
+  let o73 = p33_out_u8(o72, 114) in
+  let o74 = p33_out_u8(o73, 115) in
+  let o75 = p33_out_u8(o74, 104) in
+  let o76 = p33_out_u8(o75, 105) in
+  let o77 = p33_out_u8(o76, 112) in
+  let o78 = p33_out_u8(o77, 95) in
+  let o79 = p33_out_u8(o78, 116) in
+  let o80 = p33_out_u8(o79, 97) in
+  let o81 = p33_out_u8(o80, 120) in
+  let o82 = p33_out_u8(o81, 95) in
+  let o83 = p33_out_u8(o82, 114) in
+  let o84 = p33_out_u8(o83, 97) in
+  let o85 = p33_out_u8(o84, 116) in
+  let o86 = p33_out_u8(o85, 101) in
+  let o87 = p33_out_u8(o86, 95) in
+  let o88 = p33_out_u8(o87, 116) in
+  let o89 = p33_out_u8(o88, 111) in
+  let o90 = p33_out_u8(o89, 108) in
+  let o91 = p33_out_u8(o90, 95) in
+  let o92 = p33_out_u8(o91, 116) in
+  let o93 = p33_out_u8(o92, 111) in
+  let o94 = p33_out_u8(o93, 97) in
+  let o95 = p33_out_u8(o94, 34) in
+  o95;
+effect(mmap)
+fn a3_l_invs_gam(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 116) in
+  let o2 = p33_out_u8(o1, 105) in
+  let o3 = p33_out_u8(o2, 99) in
+  let o4 = p33_out_u8(o3, 107) in
+  let o5 = p33_out_u8(o4, 95) in
+  let o6 = p33_out_u8(o5, 98) in
+  let o7 = p33_out_u8(o6, 117) in
+  let o8 = p33_out_u8(o7, 100) in
+  let o9 = p33_out_u8(o8, 103) in
+  let o10 = p33_out_u8(o9, 101) in
+  let o11 = p33_out_u8(o10, 116) in
+  let o12 = p33_out_u8(o11, 95) in
+  let o13 = p33_out_u8(o12, 112) in
+  let o14 = p33_out_u8(o13, 57) in
+  let o15 = p33_out_u8(o14, 53) in
+  let o16 = p33_out_u8(o15, 34) in
+  let o17 = p33_out_u8(o16, 44) in
+  let o18 = p33_out_u8(o17, 34) in
+  let o19 = p33_out_u8(o18, 100) in
+  let o20 = p33_out_u8(o19, 101) in
+  let o21 = p33_out_u8(o20, 116) in
+  let o22 = p33_out_u8(o21, 101) in
+  let o23 = p33_out_u8(o22, 114) in
+  let o24 = p33_out_u8(o23, 109) in
+  let o25 = p33_out_u8(o24, 105) in
+  let o26 = p33_out_u8(o25, 110) in
+  let o27 = p33_out_u8(o26, 105) in
+  let o28 = p33_out_u8(o27, 115) in
+  let o29 = p33_out_u8(o28, 109) in
+  let o30 = p33_out_u8(o29, 95) in
+  let o31 = p33_out_u8(o30, 50) in
+  let o32 = p33_out_u8(o31, 114) in
+  let o33 = p33_out_u8(o32, 117) in
+  let o34 = p33_out_u8(o33, 110) in
+  let o35 = p33_out_u8(o34, 34) in
+  o35;
+effect(mmap)
+fn a3_l_invs_srv(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 114) in
+  let o2 = p33_out_u8(o1, 102) in
+  let o3 = p33_out_u8(o2, 99) in
+  let o4 = p33_out_u8(o3, 57) in
+  let o5 = p33_out_u8(o4, 49) in
+  let o6 = p33_out_u8(o5, 49) in
+  let o7 = p33_out_u8(o6, 50) in
+  let o8 = p33_out_u8(o7, 95) in
+  let o9 = p33_out_u8(o8, 115) in
+  let o10 = p33_out_u8(o9, 109) in
+  let o11 = p33_out_u8(o10, 117) in
+  let o12 = p33_out_u8(o11, 103) in
+  let o13 = p33_out_u8(o12, 103) in
+  let o14 = p33_out_u8(o13, 108) in
+  let o15 = p33_out_u8(o14, 105) in
+  let o16 = p33_out_u8(o15, 110) in
+  let o17 = p33_out_u8(o16, 103) in
+  let o18 = p33_out_u8(o17, 34) in
+  let o19 = p33_out_u8(o18, 44) in
+  let o20 = p33_out_u8(o19, 34) in
+  let o21 = p33_out_u8(o20, 119) in
+  let o22 = p33_out_u8(o21, 97) in
+  let o23 = p33_out_u8(o22, 108) in
+  let o24 = p33_out_u8(o23, 95) in
+  let o25 = p33_out_u8(o24, 101) in
+  let o26 = p33_out_u8(o25, 112) in
+  let o27 = p33_out_u8(o26, 111) in
+  let o28 = p33_out_u8(o27, 99) in
+  let o29 = p33_out_u8(o28, 104) in
+  let o30 = p33_out_u8(o29, 95) in
+  let o31 = p33_out_u8(o30, 102) in
+  let o32 = p33_out_u8(o31, 101) in
+  let o33 = p33_out_u8(o32, 110) in
+  let o34 = p33_out_u8(o33, 99) in
+  let o35 = p33_out_u8(o34, 101) in
+  let o36 = p33_out_u8(o35, 34) in
+  let o37 = p33_out_u8(o36, 44) in
+  let o38 = p33_out_u8(o37, 34) in
+  let o39 = p33_out_u8(o38, 122) in
+  let o40 = p33_out_u8(o39, 101) in
+  let o41 = p33_out_u8(o40, 114) in
+  let o42 = p33_out_u8(o41, 111) in
+  let o43 = p33_out_u8(o42, 95) in
+  let o44 = p33_out_u8(o43, 108) in
+  let o45 = p33_out_u8(o44, 105) in
+  let o46 = p33_out_u8(o45, 98) in
+  let o47 = p33_out_u8(o46, 99) in
+  let o48 = p33_out_u8(o47, 95) in
+  let o49 = p33_out_u8(o48, 101) in
+  let o50 = p33_out_u8(o49, 108) in
+  let o51 = p33_out_u8(o50, 102) in
+  let o52 = p33_out_u8(o51, 34) in
+  o52;
+effect(mmap)
+fn a3_l_invs_std(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 112) in
+  let o2 = p33_out_u8(o1, 117) in
+  let o3 = p33_out_u8(o2, 114) in
+  let o4 = p33_out_u8(o3, 101) in
+  let o5 = p33_out_u8(o4, 95) in
+  let o6 = p33_out_u8(o5, 103) in
+  let o7 = p33_out_u8(o6, 115) in
+  let o8 = p33_out_u8(o7, 95) in
+  let o9 = p33_out_u8(o8, 99) in
+  let o10 = p33_out_u8(o9, 97) in
+  let o11 = p33_out_u8(o10, 110) in
+  let o12 = p33_out_u8(o11, 111) in
+  let o13 = p33_out_u8(o12, 110) in
+  let o14 = p33_out_u8(o13, 34) in
+  let o15 = p33_out_u8(o14, 44) in
+  let o16 = p33_out_u8(o15, 34) in
+  let o17 = p33_out_u8(o16, 100) in
+  let o18 = p33_out_u8(o17, 101) in
+  let o19 = p33_out_u8(o18, 116) in
+  let o20 = p33_out_u8(o19, 101) in
+  let o21 = p33_out_u8(o20, 114) in
+  let o22 = p33_out_u8(o21, 109) in
+  let o23 = p33_out_u8(o22, 105) in
+  let o24 = p33_out_u8(o23, 110) in
+  let o25 = p33_out_u8(o24, 105) in
+  let o26 = p33_out_u8(o25, 115) in
+  let o27 = p33_out_u8(o26, 109) in
+  let o28 = p33_out_u8(o27, 95) in
+  let o29 = p33_out_u8(o28, 50) in
+  let o30 = p33_out_u8(o29, 114) in
+  let o31 = p33_out_u8(o30, 117) in
+  let o32 = p33_out_u8(o31, 110) in
+  let o33 = p33_out_u8(o32, 34) in
+  o33;
+effect(mmap)
+fn a3_l_invs_sym(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 99) in
+  let o2 = p33_out_u8(o1, 97) in
+  let o3 = p33_out_u8(o2, 115) in
+  let o4 = p33_out_u8(o3, 95) in
+  let o5 = p33_out_u8(o4, 100) in
+  let o6 = p33_out_u8(o5, 105) in
+  let o7 = p33_out_u8(o6, 103) in
+  let o8 = p33_out_u8(o7, 101) in
+  let o9 = p33_out_u8(o8, 115) in
+  let o10 = p33_out_u8(o9, 116) in
+  let o11 = p33_out_u8(o10, 95) in
+  let o12 = p33_out_u8(o11, 112) in
+  let o13 = p33_out_u8(o12, 97) in
+  let o14 = p33_out_u8(o13, 114) in
+  let o15 = p33_out_u8(o14, 105) in
+  let o16 = p33_out_u8(o15, 116) in
+  let o17 = p33_out_u8(o16, 121) in
+  let o18 = p33_out_u8(o17, 34) in
+  let o19 = p33_out_u8(o18, 44) in
+  let o20 = p33_out_u8(o19, 34) in
+  let o21 = p33_out_u8(o20, 115) in
+  let o22 = p33_out_u8(o21, 99) in
+  let o23 = p33_out_u8(o22, 97) in
+  let o24 = p33_out_u8(o23, 99) in
+  let o25 = p33_out_u8(o24, 104) in
+  let o26 = p33_out_u8(o25, 101) in
+  let o27 = p33_out_u8(o26, 95) in
+  let o28 = p33_out_u8(o27, 116) in
+  let o29 = p33_out_u8(o28, 97) in
+  let o30 = p33_out_u8(o29, 103) in
+  let o31 = p33_out_u8(o30, 95) in
+  let o32 = p33_out_u8(o31, 56) in
+  let o33 = p33_out_u8(o32, 50) in
+  let o34 = p33_out_u8(o33, 98) in
+  let o35 = p33_out_u8(o34, 34) in
+  let o36 = p33_out_u8(o35, 44) in
+  let o37 = p33_out_u8(o36, 34) in
+  let o38 = p33_out_u8(o37, 114) in
+  let o39 = p33_out_u8(o38, 101) in
+  let o40 = p33_out_u8(o39, 102) in
+  let o41 = p33_out_u8(o40, 115) in
+  let o42 = p33_out_u8(o41, 95) in
+  let o43 = p33_out_u8(o42, 105) in
+  let o44 = p33_out_u8(o43, 110) in
+  let o45 = p33_out_u8(o44, 100) in
+  let o46 = p33_out_u8(o45, 101) in
+  let o47 = p33_out_u8(o46, 120) in
+  let o48 = p33_out_u8(o47, 95) in
+  let o49 = p33_out_u8(o48, 99) in
+  let o50 = p33_out_u8(o49, 111) in
+  let o51 = p33_out_u8(o50, 110) in
+  let o52 = p33_out_u8(o51, 115) in
+  let o53 = p33_out_u8(o52, 105) in
+  let o54 = p33_out_u8(o53, 115) in
+  let o55 = p33_out_u8(o54, 116) in
+  let o56 = p33_out_u8(o55, 101) in
+  let o57 = p33_out_u8(o56, 110) in
+  let o58 = p33_out_u8(o57, 99) in
+  let o59 = p33_out_u8(o58, 121) in
+  let o60 = p33_out_u8(o59, 34) in
+  o60;
+effect(mmap)
+fn a3_l_invs_oth(b:int) -> int =
+  let o0 = p33_out_u8(b, 34) in
+  let o1 = p33_out_u8(o0, 99) in
+  let o2 = p33_out_u8(o1, 97) in
+  let o3 = p33_out_u8(o2, 115) in
+  let o4 = p33_out_u8(o3, 95) in
+  let o5 = p33_out_u8(o4, 100) in
+  let o6 = p33_out_u8(o5, 105) in
+  let o7 = p33_out_u8(o6, 103) in
+  let o8 = p33_out_u8(o7, 101) in
+  let o9 = p33_out_u8(o8, 115) in
+  let o10 = p33_out_u8(o9, 116) in
+  let o11 = p33_out_u8(o10, 95) in
+  let o12 = p33_out_u8(o11, 112) in
+  let o13 = p33_out_u8(o12, 97) in
+  let o14 = p33_out_u8(o13, 114) in
+  let o15 = p33_out_u8(o14, 105) in
+  let o16 = p33_out_u8(o15, 116) in
+  let o17 = p33_out_u8(o16, 121) in
+  let o18 = p33_out_u8(o17, 34) in
+  o18;
+
+// Classify symbol at off into: 1=office, 2=game, 3=server, 4=stdlib, 5=symstore, 0=other
+effect(mmap)
+fn a3_classify_ns(b:int, off:int) -> int =
+  let sl = slen_at(b, off, 160) in
+  (sl >= 8 && p33_eq_at(b, off, 20564, 8) != 0) ? 1 :
+  ((sl >= 6 && p33_eq_at(b, off, 20576, 6) != 0) ? 2 :
+   ((sl >= 8 && p33_eq_at(b, off, 20588, 8) != 0) ? 3 :
+    ((sl >= 5 && p33_eq_at(b, off, 20600, 5) != 0) ? 4 :
+     ((sl >= 10 && p33_eq_at(b, off, 20612, 10) != 0) ? 5 :
+      (p33_line_has(b, off, off + sl, 18704, 4) != 0 ? 1 :
+       (p33_line_has(b, off, off + sl, 18720, 6) != 0 ? 1 :
+        (p33_line_has(b, off, off + sl, 18712, 4) != 0 ? 4 :
+         (p33_line_has(b, off, off + sl, 18732, 3) != 0 ? 5 : 0))))))));
+
+effect(mmap)
+fn a3_out_dom_name(b:int, dom:int) -> int =
+  dom == 1 ? out_cstr(b, 20628) :
+  (dom == 2 ? out_cstr(b, 20640) :
+   (dom == 3 ? out_cstr(b, 20652) :
+    (dom == 4 ? out_cstr(b, 20664) :
+     (dom == 5 ? out_cstr(b, 20676) : out_cstr(b, 20692)))));
+
+effect(mmap)
+fn a3_out_gates(b:int, dom:int) -> int =
+  dom == 1 ? a3_l_gates_off(b) :
+  (dom == 2 ? a3_l_gates_gam(b) :
+   (dom == 3 ? a3_l_gates_srv(b) :
+    (dom == 4 ? a3_l_gates_std(b) :
+     (dom == 5 ? a3_l_gates_sym(b) : a3_l_gates_oth(b)))));
+
+effect(mmap)
+fn a3_out_invs(b:int, dom:int) -> int =
+  dom == 1 ? a3_l_invs_off(b) :
+  (dom == 2 ? a3_l_invs_gam(b) :
+   (dom == 3 ? a3_l_invs_srv(b) :
+    (dom == 4 ? a3_l_invs_std(b) :
+     (dom == 5 ? a3_l_invs_sym(b) : a3_l_invs_oth(b)))));
+
+// Load refs using fast REFS_INDEX first (1 openat+read+close), fallback to collect_refs+sort
+effect(mmap, openat, fstat, getdents64, read, close)
+fn a3_load_store_refs(b:int, store:int) -> int =
+  load_refs_index(b, store) == 0 ?
+    (wr64(b, 3200, 1) != 999999999 ? rd64(b, 2176) : rd64(b, 2176)) :
+    (let z0 = wr64(b, 3200, 0) in
+     let b1 = z0 != 999999999 ? collect_refs(b, store) : b in
+     let b2 = sort_refs_by_name(b1) in
+     rd64(b2, 2176));
+
+// Single pass over G_REFS to gather exact_idx, match_cnt, domain stats, total_bytes
+effect(mmap)
+fn a3_scan_step(b:int, i:int) -> int =
+  let tot = rd64(b, 2176) in
+  i >= tot ? b :
+  (let ent = 6553600 + i * 320 in
+   let sym = ent + 144 in
+   let dom = a3_classify_ns(b, sym) in
+   let sz = rd64(b, ent + 304) in
+   let add_sz = sz > 0 ? sz : 0 in
+   let dslot = dom == 1 ? 3232 : (dom == 2 ? 3240 : (dom == 3 ? 3248 : (dom == 4 ? 3256 : (dom == 5 ? 3264 : 3272)))) in
+   let z1 = wr64(b, 3224, rd64(b, 3224) + add_sz) + wr64(b, dslot, rd64(b, dslot) + 1) in
+   let ex_hit = seq_at(b, sym, 8500000, 160) != 0 ? 1 : 0 in
+   let z2 = (z1 != 999999999 && ex_hit != 0) ? (wr64(b, 3208, i) + wr64(b, 3288, dom)) : 0 in
+   let ql = rd64(b, 3296) in
+   let px_hit = (ql > 0 && slen_at(b, sym, 160) >= ql && p33_eq_at(b, sym, 8500000, ql) != 0) ? 1 : 0 in
+   let z3 = (z2 != 999999999 && px_hit != 0) ? wr64(b, 3216, rd64(b, 3216) + 1) : 0 in
+   z3 != 999999999 ? b : b);
+
+effect(mmap)
+fn a3_emit_px_step(b:int, i:int) -> int =
+  let tot = rd64(b, 2176) in
+  let em = rd64(b, 3312) in
+  (i >= tot || em >= 20) ? b :
+  (let ent = 6553600 + i * 320 in
+   let sym = ent + 144 in
+   let ql = rd64(b, 3296) in
+   let px_hit = (ql > 0 && slen_at(b, sym, 160) >= ql && p33_eq_at(b, sym, 8500000, ql) != 0) ? 1 : 0 in
+   px_hit == 0 ? b :
+   (let tsv = rd64(b, 3304) in
+    let b1 = em > 0 ? p33_out_u8(b, tsv != 0 ? 44 : 44) : b in
+    let b2 = tsv != 0 ? out_cstr(b1, sym) :
+      (let x1 = p33_out_u8(b1, 34) in
+       let x2 = out_cstr(x1, sym) in
+       p33_out_u8(x2, 34)) in
+    wr64(b2, 3312, em + 1) != 999999999 ? b2 : b2));
+
+effect(mmap, write)
+fn a3_emit_not_found(b:int, tsv:int) -> int =
+  let bo = out_reset(b) in
+  let bo1 = tsv != 0 ? a3_l_err_nf_t(bo) : a3_l_err_nf_j(bo) in
+  let bo2 = out_cstr(bo1, 8500000) in
+  let bo3 = tsv != 0 ? p33_out_u8(bo2, 10) : p33_lit_end(bo2) in
+  let fl = out_flush(bo3, 1) in
+  fl >= -999999999 ? 1 : 1;
+
+effect(mmap)
+fn a3_check_tsv(b:int, argc:int, idx:int) -> int =
+  argc <= idx ? 0 :
+  (let b1 = copy_argv(b, idx, 12672) in
+   seq_at(b1, 12672, 20524, 16) != 0 ? 1 : 0);
+
+// query <store> <symbol|prefix> [--json|--tsv]
+effect(mmap, openat, fstat, getdents64, read, write, close)
+fn cmd_query(b:int) -> int =
+  let argc = cli_argc() in
+  argc < 4 ? (let e = emit_err(b, 16788, 20500, 16854) in (e >= 0 ? 2 : 2)) :
+  (let b1 = copy_argv(b, 2, 8192) in
+   let b2 = copy_argv(b1, 3, 8500000) in
+   let tsv = a3_check_tsv(b2, argc, 4) in
+   let ql = slen_at(b2, 8500000, 160) in
+   let tot = a3_load_store_refs(b2, 8192) in
+   let z = wr64(b2, 3208, -1) + wr64(b2, 3216, 0) + wr64(b2, 3224, 0) +
+           wr64(b2, 3232, 0) + wr64(b2, 3240, 0) + wr64(b2, 3248, 0) +
+           wr64(b2, 3256, 0) + wr64(b2, 3264, 0) + wr64(b2, 3272, 0) +
+           wr64(b2, 3296, ql) + wr64(b2, 3304, tsv) + wr64(b2, 3312, 0) in
+   let b3 = (z != 999999999 && tot > 0) ? iterate(a3_scan_step, tot, b2) : b2 in
+   let ex = rd64(b3, 3208) in
+   let hit = rd64(b3, 3200) in
+   ex >= 0 ?
+     (let ent = 6553600 + ex * 320 in
+      let dom = rd64(b3, 3288) in
+      let sz = rd64(b3, ent + 304) in
+      let bo = out_reset(b3) in
+      tsv != 0 ?
+        (let o1 = out_cstr(bo, 20628) in
+         let o0 = out_reset(o1) in
+         let a1 = p33_out_u8(o0, 81) in
+         let a2 = p33_out_u8(a1, 85) in
+         let a3 = p33_out_u8(a2, 69) in
+         let a4 = p33_out_u8(a3, 82) in
+         let a5 = p33_out_u8(a4, 89) in
+         let a6 = p33_out_u8(a5, 95) in
+         let a7 = p33_out_u8(a6, 79) in
+         let a8 = p33_out_u8(a7, 75) in
+         let a9 = p33_out_u8(a8, 9) in
+         let a10 = out_cstr(a9, ent + 144) in
+         let a11 = p33_out_u8(a10, 9) in
+         let a12 = a3_out_dom_name(a11, dom) in
+         let a13 = p33_out_u8(a12, 9) in
+         let a14 = out_bytes(a13, ent, 64) in
+         let a15 = p33_out_u8(a14, 9) in
+         let a16 = out_bytes(a15, ent + 72, 64) in
+         let a17 = p33_out_u8(a16, 9) in
+         let a18 = out_i64(a17, sz) in
+         let a19 = p33_out_u8(a18, 9) in
+         let a20 = out_i64(a19, hit) in
+         let a21 = p33_out_u8(a20, 10) in
+         let fl = out_flush(a21, 1) in
+         fl >= -999999999 ? 0 : 0) :
+        (let a1 = a3_l_q_ex_j1(bo) in
+         let a2 = out_cstr(a1, ent + 144) in
+         let a3 = a3_l_q_dom(a2) in
+         let a4 = a3_out_dom_name(a3, dom) in
+         let a5 = a3_l_q_sha(a4) in
+         let a6 = out_bytes(a5, ent, 64) in
+         let a7 = a3_l_q_sig(a6) in
+         let a8 = out_bytes(a7, ent + 72, 64) in
+         let a9 = a3_l_q_sz(a8) in
+         let a10 = out_i64(a9, sz) in
+         let a11 = a3_l_q_hit(a10) in
+         let a12 = out_i64(a11, hit) in
+         let a13 = p33_out_u8(a12, 125) in
+         let a14 = p33_out_u8(a13, 10) in
+         let fl = out_flush(a14, 1) in
+         fl >= -999999999 ? 0 : 0)) :
+   (let mc = rd64(b3, 3216) in
+    mc == 0 ? a3_emit_not_found(b3, tsv) :
+    (let bo = out_reset(b3) in
+     tsv != 0 ?
+       (let a1 = p33_out_u8(bo, 81) in
+        let a2 = p33_out_u8(a1, 85) in
+        let a3 = p33_out_u8(a2, 69) in
+        let a4 = p33_out_u8(a3, 82) in
+        let a5 = p33_out_u8(a4, 89) in
+        let a6 = p33_out_u8(a5, 95) in
+        let a7 = p33_out_u8(a6, 80) in
+        let a8 = p33_out_u8(a7, 88) in
+        let a9 = p33_out_u8(a8, 9) in
+        let a10 = out_cstr(a9, 8500000) in
+        let a11 = p33_out_u8(a10, 9) in
+        let a12 = out_i64(a11, mc) in
+        let a13 = p33_out_u8(a12, 9) in
+        let a14 = out_i64(a13, hit) in
+        let a15 = p33_out_u8(a14, 9) in
+        let a16 = iterate(a3_emit_px_step, tot, a15) in
+        let a17 = p33_out_u8(a16, 10) in
+        let fl = out_flush(a17, 1) in
+        fl >= -999999999 ? 0 : 0) :
+       (let a1 = a3_l_q_px_j1(bo) in
+        let a2 = out_cstr(a1, 8500000) in
+        let a3 = a3_l_q_mat(a2) in
+        let a4 = out_i64(a3, mc) in
+        let a5 = a3_l_q_hit(a4) in
+        let a6 = out_i64(a5, hit) in
+        let a7 = a3_l_q_syms(a6) in
+        let a8 = iterate(a3_emit_px_step, tot, a7) in
+        let a9 = p33_out_u8(a8, 93) in
+        let a10 = p33_out_u8(a9, 125) in
+        let a11 = p33_out_u8(a10, 10) in
+        let fl = out_flush(a11, 1) in
+        fl >= -999999999 ? 0 : 0))));
+
+// impact <store> <symbol> [--json|--tsv] (fail-closed E_SYMBOL_NOT_FOUND)
+effect(mmap, openat, fstat, getdents64, read, write, close)
+fn cmd_impact_v2(b:int) -> int =
+  let argc = cli_argc() in
+  argc < 4 ? (let e = emit_err(b, 16788, 18084, 16854) in (e >= 0 ? 2 : 2)) :
+  (let b1 = copy_argv(b, 2, 8192) in
+   let b2 = copy_argv(b1, 3, 8500000) in
+   let tsv = a3_check_tsv(b2, argc, 4) in
+   let tot = a3_load_store_refs(b2, 8192) in
+   let z = wr64(b2, 3208, -1) + wr64(b2, 3216, 0) + wr64(b2, 3224, 0) +
+           wr64(b2, 3232, 0) + wr64(b2, 3240, 0) + wr64(b2, 3248, 0) +
+           wr64(b2, 3256, 0) + wr64(b2, 3264, 0) + wr64(b2, 3272, 0) +
+           wr64(b2, 3296, 0) + wr64(b2, 3304, tsv) in
+   let b3 = (z != 999999999 && tot > 0) ? iterate(a3_scan_step, tot, b2) : b2 in
+   let ex = rd64(b3, 3208) in
+   ex < 0 ? a3_emit_not_found(b3, tsv) :
+   (let ent = 6553600 + ex * 320 in
+    let dom = rd64(b3, 3288) in
+    let dslot = dom == 1 ? 3232 : (dom == 2 ? 3240 : (dom == 3 ? 3248 : (dom == 4 ? 3256 : (dom == 5 ? 3264 : 3272)))) in
+    let ns_cnt = rd64(b3, dslot) in
+    let dep = ns_cnt > 0 ? (ns_cnt - 1) : 0 in
+    let bps = tot > 0 ? ((ns_cnt * 10000) / tot) : 0 in
+    let sz = rd64(b3, ent + 304) in
+    let hit = rd64(b3, 3200) in
+    let bo = out_reset(b3) in
+    tsv != 0 ?
+      (let a1 = p33_out_u8(bo, 73) in
+       let a2 = p33_out_u8(a1, 77) in
+       let a3 = p33_out_u8(a2, 80) in
+       let a4 = p33_out_u8(a3, 65) in
+       let a5 = p33_out_u8(a4, 67) in
+       let a6 = p33_out_u8(a5, 84) in
+       let a7 = p33_out_u8(a6, 9) in
+       let a8 = out_cstr(a7, ent + 144) in
+       let a9 = p33_out_u8(a8, 9) in
+       let a10 = a3_out_dom_name(a9, dom) in
+       let a11 = p33_out_u8(a10, 9) in
+       let a12 = out_bytes(a11, ent, 64) in
+       let a13 = p33_out_u8(a12, 9) in
+       let a14 = out_i64(a13, dep) in
+       let a15 = p33_out_u8(a14, 9) in
+       let a16 = out_i64(a15, tot) in
+       let a17 = p33_out_u8(a16, 9) in
+       let a18 = out_i64(a17, bps) in
+       let a19 = p33_out_u8(a18, 9) in
+       let a20 = out_i64(a19, hit) in
+       let a21 = p33_out_u8(a20, 9) in
+       let a22 = a3_out_gates(a21, dom) in
+       let a23 = p33_out_u8(a22, 10) in
+       let fl = out_flush(a23, 1) in
+       fl >= -999999999 ? 0 : 0) :
+      (let a1 = a3_l_imp_j1(bo) in
+       let a2 = out_cstr(a1, ent + 144) in
+       let a3 = a3_l_q_dom(a2) in
+       let a4 = a3_out_dom_name(a3, dom) in
+       let a5 = a3_l_q_sha(a4) in
+       let a6 = out_bytes(a5, ent, 64) in
+       let a7 = a3_l_q_sig(a6) in
+       let a8 = out_bytes(a7, ent + 72, 64) in
+       let a9 = a3_l_q_sz(a8) in
+       let a10 = out_i64(a9, sz) in
+       let a11 = a3_l_imp_dep(a10) in
+       let a12 = out_i64(a11, dep) in
+       let a13 = a3_l_imp_ns(a12) in
+       let a14 = out_i64(a13, ns_cnt) in
+       let a15 = a3_l_imp_tot(a14) in
+       let a16 = out_i64(a15, tot) in
+       let a17 = a3_l_imp_bps(a16) in
+       let a18 = out_i64(a17, bps) in
+       let a19 = a3_l_q_hit(a18) in
+       let a20 = out_i64(a19, hit) in
+       let a21 = a3_l_imp_gates(a20) in
+       let a22 = a3_out_gates(a21, dom) in
+       let a23 = a3_l_imp_invs(a22) in
+       let a24 = a3_out_invs(a23, dom) in
+       let a25 = p33_out_u8(a24, 93) in
+       let a26 = p33_out_u8(a25, 125) in
+       let a27 = p33_out_u8(a26, 10) in
+       let fl = out_flush(a27, 1) in
+       fl >= -999999999 ? 0 : 0)));
+
+// graph <store> [--summary] [--json|--tsv]
+effect(mmap, openat, fstat, getdents64, read, write, close)
+fn cmd_graph(b:int) -> int =
+  let argc = cli_argc() in
+  argc < 3 ? (let e = emit_err(b, 16788, 20512, 16854) in (e >= 0 ? 2 : 2)) :
+  (let b1 = copy_argv(b, 2, 8192) in
+   let tsv = (a3_check_tsv(b1, argc, 3) != 0 || a3_check_tsv(b1, argc, 4) != 0) ? 1 : 0 in
+   let tot = a3_load_store_refs(b1, 8192) in
+   let z = wr64(b1, 3208, -1) + wr64(b1, 3216, 0) + wr64(b1, 3224, 0) +
+           wr64(b1, 3232, 0) + wr64(b1, 3240, 0) + wr64(b1, 3248, 0) +
+           wr64(b1, 3256, 0) + wr64(b1, 3264, 0) + wr64(b1, 3272, 0) +
+           wr64(b1, 3296, 0) + wr64(b1, 3304, tsv) in
+   let b2 = (z != 999999999 && tot > 0) ? iterate(a3_scan_step, tot, b1) : b1 in
+   let b3 = build_path4(b2, 10112, 8192, 19550, 0, 0) in
+   let th_sz = read_ref_fast(b3, 10112, 13840, 80) in
+   let th_ok = th_sz >= 64 ? 1 : 0 in
+   let hit = rd64(b3, 3200) in
+   let tbytes = rd64(b3, 3224) in
+   let co = rd64(b3, 3232) in
+   let cg = rd64(b3, 3240) in
+   let cs = rd64(b3, 3248) in
+   let cst = rd64(b3, 3256) in
+   let csy = rd64(b3, 3264) in
+   let cot = rd64(b3, 3272) in
+   let bo = out_reset(b3) in
+   tsv != 0 ?
+     (let a1 = p33_out_u8(bo, 71) in
+      let a2 = p33_out_u8(a1, 82) in
+      let a3 = p33_out_u8(a2, 65) in
+      let a4 = p33_out_u8(a3, 80) in
+      let a5 = p33_out_u8(a4, 72) in
+      let a6 = p33_out_u8(a5, 9) in
+      let a7 = out_i64(a6, tot) in
+      let a8 = p33_out_u8(a7, 9) in
+      let a9 = out_i64(a8, tbytes) in
+      let a10 = p33_out_u8(a9, 9) in
+      let a11 = th_ok != 0 ? out_bytes(a10, 13840, 64) : out_cstr(a10, 20704) in
+      let a12 = p33_out_u8(a11, 9) in
+      let a13 = out_i64(a12, hit) in
+      let a14 = p33_out_u8(a13, 9) in
+      let a15 = out_i64(a14, co) in
+      let a16 = p33_out_u8(a15, 9) in
+      let a17 = out_i64(a16, cg) in
+      let a18 = p33_out_u8(a17, 9) in
+      let a19 = out_i64(a18, cs) in
+      let a20 = p33_out_u8(a19, 9) in
+      let a21 = out_i64(a20, cst) in
+      let a22 = p33_out_u8(a21, 9) in
+      let a23 = out_i64(a22, csy) in
+      let a24 = p33_out_u8(a23, 9) in
+      let a25 = out_i64(a24, cot) in
+      let a26 = p33_out_u8(a25, 10) in
+      let fl = out_flush(a26, 1) in
+      fl >= -999999999 ? 0 : 0) :
+     (let a1 = a3_l_g_j1(bo) in
+      let a2 = out_i64(a1, tot) in
+      let a3 = a3_l_g_bytes(a2) in
+      let a4 = out_i64(a3, tbytes) in
+      let a5 = a3_l_g_root(a4) in
+      let a6 = th_ok != 0 ? out_bytes(a5, 13840, 64) : out_cstr(a5, 20704) in
+      let a7 = a3_l_g_hit(a6) in
+      let a8 = out_i64(a7, hit) in
+      let a9 = a3_l_g_doms(a8) in
+      let a10 = out_i64(a9, co) in
+      let a11 = a3_l_g_gam(a10) in
+      let a12 = out_i64(a11, cg) in
+      let a13 = a3_l_g_srv(a12) in
+      let a14 = out_i64(a13, cs) in
+      let a15 = a3_l_g_std(a14) in
+      let a16 = out_i64(a15, cst) in
+      let a17 = a3_l_g_sym(a16) in
+      let a18 = out_i64(a17, csy) in
+      let a19 = a3_l_g_oth(a18) in
+      let a20 = out_i64(a19, cot) in
+      let a21 = p33_out_u8(a20, 125) in
+      let a22 = p33_out_u8(a21, 125) in
+      let a23 = p33_out_u8(a22, 10) in
+      let fl = out_flush(a23, 1) in
+      fl >= -999999999 ? 0 : 0));
+
 // serve <store> [--no-fsync]
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn cmd_serve(b:int) -> int =
@@ -3296,7 +5027,7 @@ fn cmd_serve(b:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn dispatch_main(b:int) -> int =
-  let b0 = init_sha256_k(init_p33_strs(init_serve_strs(init_pool(b)))) in
+  let b0 = init_sha256_k(init_arch3_strs(init_p33_strs(init_serve_strs(init_pool(b))))) in
   let argc = cli_argc() in
   argc < 2 ?
     (let rc = write_all(b0, 1, 16894, 299) in rc >= -999999999 ? 0 : 0) :
@@ -3315,8 +5046,10 @@ fn dispatch_main(b:int) -> int =
    (seq_at(b1, 12672, 16618, 16) != 0 ? cmd_dag_commit(b1) :
    (seq_at(b1, 12672, 16629, 16) != 0 ? cmd_materialize(b1) :
   (seq_at(b1, 12672, 17900, 16) != 0 ? cmd_serve(b1) :
-  (seq_at(b1, 12672, 18084, 16) != 0 ? cmd_impact(b1) :
-   (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2))))))))));
+  (seq_at(b1, 12672, 18084, 16) != 0 ? cmd_impact_v2(b1) :
+  (seq_at(b1, 12672, 20500, 16) != 0 ? cmd_query(b1) :
+  (seq_at(b1, 12672, 20512, 16) != 0 ? cmd_graph(b1) :
+   (let e = emit_err(b1, 16806, 12672, 16854) in (e >= 0 ? 2 : 2))))))))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn main() -> int =
