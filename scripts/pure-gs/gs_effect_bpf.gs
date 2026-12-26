@@ -53,16 +53,12 @@ fn or_u32(b:int, a:int, c:int) -> int =
   let u1 = wr_u32(b, 444, c) in
   iterate(or_u32_step, 24 + (u0 + u1) * 0, 0, b);
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
+  let r = bslice_find_u8(p, 0, 4096, 0) in
+  r < 0 ? 4096 : r;
 
-effect(write)
+effect(write, mmap)
 fn wr_cstr(fd:int, p:int) -> int =
   sys_write(fd, p, cstr_len(p));
 
@@ -135,6 +131,7 @@ fn eq_lit_step(acc:int, k:int, b:int) -> int =
   let p = rd_u32(b, 452) in
   buf_byte(b, 65536 + s + k) == buf_byte(p, k) ? 1 : 0;
 
+effect(mmap)
 fn eq_lit(b:int, s:int, e:int, p:int) -> int =
   let n = cstr_len(p) in
   (e - s) != n ? 0 :
@@ -142,6 +139,7 @@ fn eq_lit(b:int, s:int, e:int, p:int) -> int =
   let u1 = wr_u32(b, 452, p) in
   iterate(eq_lit_step, n + (u0 + u1) * 0, 1, b);
 
+effect(mmap)
 fn match_mode_id(mp:int) -> int =
   let n = cstr_len(mp) in
   (n == 7 && buf_byte(mp, 0) == 45 && buf_byte(mp, 1) == 45 && buf_byte(mp, 2) == 99 && buf_byte(mp, 3) == 104 && buf_byte(mp, 4) == 101 && buf_byte(mp, 5) == 99 && buf_byte(mp, 6) == 107) ? 0 :
@@ -491,12 +489,13 @@ fn find_viol_step(acc:int, u:int, b:int) -> int =
   let vb = iterate(find_viol_bit_step, 22 + (u0 + u1) * 0, 32, b) in
   vb < 32 ? (u * 32 + vb) : acc;
 
-effect(write)
+effect(write, mmap)
 fn wr_entry_fd(fd:int, b:int, off:int) -> int =
-  let l = iterate(cstr_len_step, 64, 0, b + off) % 65536 in
+  let r = bslice_find_u8(b + off, 0, 64, 0) in
+  let l = r < 0 ? 64 : r in
   sys_write(fd, b + off, l);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_violation(b:int, code:int) -> int =
   let u = code / 32 in
   let bit = code % 32 in
@@ -557,9 +556,27 @@ fn wr_eff_summary_step(acc:int, idx:int, b:int) -> int =
   acc + 1 + (w0 + w1) * 0;
 
 effect(write)
+fn wr_i64_fd(fd:int, b:int, v:int) -> int =
+  let d4 = v % 10 in
+  let v3 = v / 10 in
+  let d3 = v3 % 10 in
+  let v2 = v3 / 10 in
+  let d2 = v2 % 10 in
+  let v1 = v2 / 10 in
+  let d1 = v1 % 10 in
+  let d0 = (v1 / 10) % 10 in
+  let w0 = buf_set_byte(b, 1000, 48 + d0) in
+  let w1 = buf_set_byte(b, 1001, 48 + d1) in
+  let w2 = buf_set_byte(b, 1002, 48 + d2) in
+  let w3 = buf_set_byte(b, 1003, 48 + d3) in
+  let w4 = buf_set_byte(b, 1004, 48 + d4) in
+  let st = v >= 10000 ? 0 : (v >= 1000 ? 1 : (v >= 100 ? 2 : (v >= 10 ? 3 : 4))) in
+  sys_write(fd, b + 1000 + st + (w0 + w1 + w2 + w3 + w4) * 0, 5 - st);
+
+effect(write)
 fn wr_sc_list_step(acc:int, i:int, b:int) -> int =
   let w0 = i > 0 ? sys_write(1, ",", 1) : 0 in
-  let w1 = sys_write_i64(1, rd_u16(b, 480 + i * 2)) in
+  let w1 = wr_i64_fd(1, b, rd_u16(b, 480 + i * 2)) in
   acc + w0 + w1;
 
 fn hex_dig(d:int) -> int =
@@ -598,20 +615,20 @@ fn emit_hex_sc_step(acc:int, i:int, b:int) -> int =
   let sc = rd_u16(b, 480 + i * 2) in
   acc + emit_hex_insn(b, 21, jt, 0, sc);
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_check(b:int, entry_i:int, fcnt:int, sc_n:int) -> int =
   let mask = rd_u32(b, 23552 + entry_i * 4) in
   let a0 = sys_write(1, "GS_EFFECT_CHECK=PASS entry=", 27) in
   let a1 = wr_entry_fd(1, b, 4096 + entry_i * 64) in
   let a2 = sys_write(1, " fns=", 5) in
-  let a3 = sys_write_i64(1, fcnt) in
+  let a3 = wr_i64_fd(1, b, fcnt) in
   let a4 = sys_write(1, " effects=", 9) in
   let u0 = wr_u32(b, 448, mask) in
   let a5 = mask == 0 ? sys_write(1, "pure", 4) : iterate(wr_eff_summary_step, rd_u32(b, 296) + u0 * 0, 0, b) in
   let a6 = sys_write(1, " syscalls=", 10) in
   let a7 = iterate(wr_sc_list_step, sc_n, 0, b) in
   let a8 = sys_write(1, " bpf_insns=", 11) in
-  let a9 = sys_write_i64(1, sc_n + 6) in
+  let a9 = wr_i64_fd(1, b, sc_n + 6) in
   let aa = sys_write(1, "\n", 1) in
   sys_exit((a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + aa) > 0 ? 0 : 1);
 
@@ -661,6 +678,7 @@ fn copy_entry_step(acc:int, k:int, b:int) -> int =
   let w = buf_set_byte(b, 1024 + k, c) in
   acc + w * 0;
 
+effect(mmap)
 fn copy_entry_name(b:int, entry_p:int, aidx:int) -> int =
   let n = cstr_len(entry_p) in
   let cn = n > 63 ? 63 : n in

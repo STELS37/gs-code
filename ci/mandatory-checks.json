@@ -1276,7 +1276,8 @@
       "source": "scripts/pure-gs/gs_test_all.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/pure-gs/gs_test_all.gs"
+        "scripts/pure-gs/gs_test_all.gs",
+        "std/slice.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1295,7 +1296,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_effect_bpf.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_effect_bpf.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_effect_bpf.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --check std/ir_core.gs >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_effect_bpf.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_effect_bpf.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_effect_bpf.gs \"$CAS\" --dep std/slice.gs --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --check std/ir_core.gs >/dev/null"
       ],
       "status": "active"
     },
