@@ -734,8 +734,8 @@ case "$CMD" in
       sh "$0" "$_c" --help >/dev/null || exit 1
     done
     sh "$0" canon check >/dev/null || exit 1
-    sh "$0" ci-stats --zero-py "$ROOT/ci/mandatory-checks.json" >/dev/null || exit 1
-    sh "$0" ci-stats --uses-py "$ROOT/ci/mandatory-checks.json" >/dev/null || exit 1
+    sh "$0" ci-stats --zero-py "$ROOT/ci/checks.tsv" >/dev/null || exit 1
+    sh "$0" ci-stats --uses-py "$ROOT/ci/checks.tsv" >/dev/null || exit 1
     set +e
     for _c in doctor test canon ci-stats impact graph verify handoff lint target-route pins-list pins-prune run-sandboxed; do
       sh "$0" "$_c" --bogus-flag-xyz >/dev/null 2>&1

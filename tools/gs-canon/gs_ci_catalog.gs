@@ -1002,6 +1002,33 @@ fn run_stats_cmd(st:int, cat_path:int, mode:int) -> int =
   let path = cat_path == 0 ? st1 + 2898288 : cat_path in
   let n = read_file(st1, path) in
   n <= 0 ? (let fl = rc_emit_status(st1, path, 203, 3) in 203 + (fl & 0)) :
+  (n >= 4 && (buf_byte(st1 + 65536, 0) & 255) == 35 && (buf_byte(st1 + 65536, 1) & 255) == 105
+   && (buf_byte(st1 + 65536, 2) & 255) == 100 && (buf_byte(st1 + 65536, 3) & 255) == 9) ? (
+    let rc = validate_tsv_buf(st1, n) in
+    rc != 0 ? (let fl = emit_tsv_result(st1, rc) in rc + (fl & 0)) :
+    (mode == 1 || mode == 2) ? 0 : (
+      let cnt = sget(st1, 115) in
+      let o = sset(st1, 0, 0) in
+      let o = ob_put4(o, 71, 83, 95, 67) in
+      let o = ob_put4(o, 73, 95, 83, 84) in
+      let o = ob_put4(o, 65, 84, 83, 32) in
+      let o = ob_put4(o, 116, 111, 116, 97) in
+      let o = ob_put2(o, 108, 61) in
+      let o = ob_put_int(o, cnt) in
+      let o = ob_put4(o, 32, 109, 97, 110) in
+      let o = ob_put4(o, 100, 97, 116, 111) in
+      let o = ob_put2(o, 114, 121) in
+      let o = ob_put_int(ob_put(o, 61), cnt) in
+      let o = ob_put4(o, 32, 122, 101, 114) in
+      let o = ob_put4(o, 111, 95, 112, 121) in
+      let o = ob_put_int(ob_put(o, 61), cnt) in
+      let o = ob_put4(o, 32, 117, 115, 101) in
+      let o = ob_put4(o, 115, 95, 112, 121) in
+      let o = ob_put_int(ob_put(o, 61), 0) in
+      let fl = ob_flush(ob_put(o, 10)) in
+      (fl & 0)
+    )
+  ) :
   let u0 = bslice_put_u64_le_ret(st1, 2899152, mode) in
   let u1 = bslice_put_u64_le_ret(st1 + (u0 & 0), 2899160, 0) in
   let u2 = bslice_put_u64_le_ret(st1 + (u1 & 0), 2899168, 0) in

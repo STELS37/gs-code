@@ -233,10 +233,10 @@ for _cat in "$ROOT/ci/checks.tsv"; do
     exit 1
   fi
 done
-# CI_CATALOG_JSON_GUARD: fast pure-GS zero-libc validation of ci/mandatory-checks.json (~0.6s)
-if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/mandatory-checks\.json|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
+# CI_CATALOG_TSV_GUARD: fast pure-GS zero-libc validation of canonical ci/checks.tsv
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
   CC_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
-  (cd "$ROOT" && env -i PATH="" "$CC_BIN" check ci/mandatory-checks.json >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG check mandatory-checks.json)" >&2; exit 1; }
+  (cd "$ROOT" && env -i PATH="" "$CC_BIN" check-tsv ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG check-tsv checks.tsv)" >&2; exit 1; }
 fi
 
 # PASSPORT_INTEGRITY_GUARD: pure-GS zero-libc verifier for single-file & any *-parts/ modular entries
