@@ -354,3 +354,27 @@
 .gs-cache/cas/p1_lock_contention_backpressure_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_lock_contention_backpressure_gate.gs	.gs-cache/cas/p1_lock_contention_backpressure_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
 .gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	default	0	@GS_SEED@	--bundle	tests/tests-archive.gsbundle	tests/std/p1_parallel_cache_lock_gate.gs	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs
 .gs-cache/cas/p1_parallel_cache_lock_gate.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_p1_parallel_cache_lock_gate.gs	.gs-cache/cas/p1_parallel_cache_lock_gate.elf	--ordinal	-1	--regions	0	--scalars	8	--bool-mask	0	--scalar-result
+.gs-cache/cas/gs_symstore_build_verify.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_symstore_build_verify.gs	.gs-cache/cas/gs_symstore_build_verify.elf	--cli
+.gs-cache/cas/gs_test_cap_io_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_cap_io_e2e.gs	.gs-cache/cas/gs_test_cap_io_e2e.elf	--cli
+.gs-cache/cas/gs_test_cap_io_runtime.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_cap_io_runtime.gs	.gs-cache/cas/gs_test_cap_io_runtime.elf	--cli
+.gs-cache/cas/gs_test_cap_runtime_full.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_cap_runtime_full.gs	.gs-cache/cas/gs_test_cap_runtime_full.elf	--cli
+.gs-cache/cas/gs_test_gs_incremental_cache.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gs_incremental_cache.gs	.gs-cache/cas/gs_test_gs_incremental_cache.elf	--cli
+.gs-cache/cas/gs_test_gs_symbol_store.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gs_symbol_store.gs	.gs-cache/cas/gs_test_gs_symbol_store.elf	--cli
+.gs-cache/cas/gs_test_gs_symstore_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_gs_symstore_e2e.gs	.gs-cache/cas/gs_test_gs_symstore_e2e.elf	--cli
+.gs-cache/cas/gs_test_modular_inc_s2s4.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_modular_inc_s2s4.gs	.gs-cache/cas/gs_test_modular_inc_s2s4.elf	--cli
+.gs-cache/cas/gs_test_native_authoring.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_native_authoring.gs	.gs-cache/cas/gs_test_native_authoring.elf	--cli
+.gs-cache/cas/gs_test_patch_law_rollback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_patch_law_rollback.gs	.gs-cache/cas/gs_test_patch_law_rollback.elf	--cli
+.gs-cache/cas/scripts_gs_test_patch_replay_rollback.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_patch_replay_rollback.gs	.gs-cache/cas/scripts_gs_test_patch_replay_rollback.elf	--cli
+.gs-cache/cas/gs_test_pillar5_cli_e2e.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_pillar5_cli_e2e.gs	.gs-cache/cas/gs_test_pillar5_cli_e2e.elf	--cli
+.gs-cache/cas/gs_test_record_view_bitfield.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_record_view_bitfield.gs	.gs-cache/cas/gs_test_record_view_bitfield.elf	--cli
+.gs-cache/cas/gs_test_shift1_bitwise_frame_abi.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_shift1_bitwise_frame_abi.gs	.gs-cache/cas/gs_test_shift1_bitwise_frame_abi.elf	--cli
+.gs-cache/cas/gs_test_skip_abi_wave1.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_skip_abi_wave1.gs	.gs-cache/cas/gs_test_skip_abi_wave1.elf	--cli
+.gs-cache/cas/gs_test_skip_abi_wave2_nints.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_skip_abi_wave2_nints.gs	.gs-cache/cas/gs_test_skip_abi_wave2_nints.elf	--cli
+.gs-cache/cas/gs_test_skip_abi_wave3_text_ret.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_skip_abi_wave3_text_ret.gs	.gs-cache/cas/gs_test_skip_abi_wave3_text_ret.elf	--cli
+.gs-cache/cas/gs_test_symbol_store.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_test_symbol_store.gs	.gs-cache/cas/gs_test_symbol_store.elf	--cli
+.gs-cache/cas/gs_unified.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_unified.gs	.gs-cache/cas/gs_unified.elf	--cli
+.gs-cache/cas/gs_verify_std_imports.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_verify_std_imports.gs	.gs-cache/cas/gs_verify_std_imports.elf	--cli
+.gs-cache/cas/gs_verify_zero_deps_cli.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_verify_zero_deps_cli.gs	.gs-cache/cas/gs_verify_zero_deps_cli.elf	--cli
+.gs-cache/cas/gs_xray_audit.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_xray_audit.gs	.gs-cache/cas/gs_xray_audit.elf	--cli
+.gs-cache/cas/gs_xray_map.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/gs_xray_map.gs	.gs-cache/cas/gs_xray_map.elf	--cli
+.gs-cache/cas/scripts_policy_master_gate.elf	default	0	@GS_SEED@	--det-compile	scripts/pure-gs/scripts_policy_master_gate.gs	.gs-cache/cas/scripts_policy_master_gate.elf	--cli
