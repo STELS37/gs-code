@@ -293,6 +293,7 @@ fn tf_expr_go(s:ints,g:ints,id:int,op:int,ty:int,a:int,b:int,c:int,n:int) -> int
   op==36 && n==1 ? tf_node(s,a) :
    op==30 && ty==6 ? tf_p1(s,66,tf_n(g,id,3)) :
    op==37 && n==3 ? tf_node(s,c) :
+   op==38 && n==2 ? tf_node(tf_p0(tf_node(s,a),319),b) :
   op==45 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,31),c),b),a) :
   op==53 && n==0 ? tf_t0(s,308) :
   op==54 && n==2 ? tf_node(tf_node(tf_p0(s,309),b),a) :
@@ -478,7 +479,7 @@ ensures ints_len(result)==ints_len(s)
   __lv1076_4<1 || __lv1076_4>=ints_get(s, 3, 0) || tf_f(g,__lv1076_4,3)!=tf_n(g,id,1) || tf_qt(g,__lv1076_4,0)!=tf_n(g,id,1) || tf_qt(g,__lv1076_4,1)!=1 || tf_n(g,tf_n(g,id,6),1)!=1 || tf_n(g,tf_n(g,id,7),1)!=tf_n(g,id,1) || arity<2 || arity>8 || tf_f(g,__lv1076_4,2)!=arity || tf_np(g,__lv1076_4)<1 || tf_np(g,__lv1076_4)>24 ?
     ints_set(s,5,0) : iterate(tp_mark_arg,arity,s,g,id,lo)) :
   (let a__97053=tf_n(g,id,6),b=tf_n(g,id,7),c=tf_n(g,id,8) in
-  !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=37 || k>=44 && k<=45 || k>=32 && k<=34 || k>=48 && k<=142) ||
+  !(k>=1 && k<=2 || k==5 || k>=9 && k<=24 || k>=28 && k<=30 || k>=36 && k<=38 || k>=44 && k<=45 || k>=32 && k<=34 || k>=48 && k<=142) ||
   arity>=1 && (a__97053<lo || a__97053>=id) || arity>=2 && (b<lo || b>=id) || arity>=3 && (c<lo || c>=id) || ((k==59||k==70||k==74||k==87||k==92||k==104||k==113||k==120||k==121||k==129) && (tf_n(g,id,9)<lo || tf_n(g,id,9)>=id)) || ((k==70||k==87||k==104) && (tf_n(g,id,10)<lo || tf_n(g,id,10)>=id)) ?
     ints_set(s,5,0) :
   (k==67 ? ints_set(iterate(tp_mark_set,3,s,g,id,lo),914048+(id-lo),1) : iterate(tp_mark_set,k==70||k==87||k==104?5:(k==59||k==74||k==92||k==113||k==120||k==121||k==129?4:(arity<3?arity:3)),s,g,id,lo)));
@@ -608,6 +609,7 @@ k==140 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),396) :
 k==141 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),397) :
 k==142 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, 912000+(tf_n(g,id,9)-ints_get(s, 6, 0)), 0)),32,np+ints_get(s, 912000+(tf_n(g,id,10)-ints_get(s, 6, 0)), 0)),398) :
   k==37 || k==30 ? tf_t1(s,k==30?66:32,k==30?tf_n(g,id,3):c) :
+  k==38 ? (tf_n(g,id,1)==5 ? tf_ld2(s,b) : tf_t1(s,32,b)) :
   k==12 ? tf_t0(tf_t1(tf_t0(s,66),32,a),125) :
   k==3 ? (let __lv1079_0=tf_find_fn(s,g,tf_n(g,id,4)),__lv1079_1=tf_n(g,id,5),
       __lv1079_2=iterate(tp_push_arg,__lv1079_1,s,g,id,np) in

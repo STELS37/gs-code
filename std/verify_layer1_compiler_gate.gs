@@ -5,7 +5,8 @@
 //   3. arithmetic & bitwise ops (/, %, &, |, ^, <<, >>)
 //   4. 0-arg helper functions
 //   5. Auto-CLI compilation (without manual --cli --no-isolate) with seccomp-BPF active
-//   6. Effect-aware side-effect execution (sys_write prints under env={})
+//   6. Effect-aware DCE (S1 t==160 -> S2/S3 op==38 seq): side-effect let bindings
+//      (including ternary sys_write) execute in order without + r * 0 or != 999999999 hacks.
 
 fn l1_zero_arg() -> int = 42;
 
@@ -46,5 +47,6 @@ fn main(argc_dummy:int) -> int =
   let ok_ops = l1_ops_check() in
   let ok_ar = l1_arena_check() in
   let pass = (ok_0 + ok_ops + ok_ar) == 3 ? 1 : 0 in
-  let r = pass == 1 ? sys_write(1, "GS_LAYER1_GATE=PASS\n", 20) : sys_write(1, "GS_LAYER1_GATE=FAIL\n", 20) in
-  sys_exit((pass == 1 ? 0 : 1) + r * 0);
+  let _dce = sys_write(1, "GS_DCE_OK\n", 10) in
+  let _r = pass == 1 ? sys_write(1, "GS_LAYER1_GATE=PASS\n", 20) : sys_write(1, "GS_LAYER1_GATE=FAIL\n", 20) in
+  sys_exit(pass == 1 ? 0 : 1);
