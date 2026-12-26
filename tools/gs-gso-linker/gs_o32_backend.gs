@@ -225,27 +225,27 @@ effect(mmap)
 fn w22_gs_o32_backend_3631be_skip_ws(b:int, pos:int, lim:int) -> int =
   pos >= lim ? pos : (
     let c0 = gb(b, 2621440 + pos) in
-    (c0 != 32 && c0 != 10 && c0 != 13 && c0 != 9 && c0 != 47) ? pos : (
+    (c0 > 47 || (c0 != 32 && c0 != 10 && c0 != 13 && c0 != 9 && c0 != 47)) ? pos : (
       c0 == 47 ? skip_ws_slow(b, pos, lim) : (
         let p1 = pos + 1 in
         p1 >= lim ? p1 : (
           let c1 = gb(b, 2621440 + p1) in
-          (c1 != 32 && c1 != 10 && c1 != 13 && c1 != 9 && c1 != 47) ? p1 : (
+          (c1 > 47 || (c1 != 32 && c1 != 10 && c1 != 13 && c1 != 9 && c1 != 47)) ? p1 : (
             c1 == 47 ? skip_ws_slow(b, p1, lim) : (
               let p2 = p1 + 1 in
               p2 >= lim ? p2 : (
                 let c2 = gb(b, 2621440 + p2) in
-                (c2 != 32 && c2 != 10 && c2 != 13 && c2 != 9 && c2 != 47) ? p2 : (
+                (c2 > 47 || (c2 != 32 && c2 != 10 && c2 != 13 && c2 != 9 && c2 != 47)) ? p2 : (
                   c2 == 47 ? skip_ws_slow(b, p2, lim) : (
                     let p3 = p2 + 1 in
                     p3 >= lim ? p3 : (
                       let c3 = gb(b, 2621440 + p3) in
-                      (c3 != 32 && c3 != 10 && c3 != 13 && c3 != 9 && c3 != 47) ? p3 : (
+                      (c3 > 47 || (c3 != 32 && c3 != 10 && c3 != 13 && c3 != 9 && c3 != 47)) ? p3 : (
                         c3 == 47 ? skip_ws_slow(b, p3, lim) : (
                           let p4 = p3 + 1 in
                           p4 >= lim ? p4 : (
                             let c4 = gb(b, 2621440 + p4) in
-                            (c4 != 32 && c4 != 10 && c4 != 13 && c4 != 9 && c4 != 47) ? p4 :
+                            (c4 > 47 || (c4 != 32 && c4 != 10 && c4 != 13 && c4 != 9 && c4 != 47)) ? p4 :
                               skip_ws_slow(b, p4, lim)
                           )
                         )
@@ -1840,20 +1840,35 @@ effect(mmap)
 fn compile_expr_range(b:int, start:int, end_p:int) -> int =
   let lim = end_p - start + 4 in
   let b0 = sq(b, bslice_put_u64_le(b, 144, 0) + bslice_put_u64_le(b, 152, 0) + bslice_put_u64_le(b, 344, 0) + bslice_put_u64_le(b, 176, start) + bslice_put_u64_le(b, 168, end_p) + bslice_put_u64_le(b, 232, 1)) in
-  let c1 = lim < 16 ? lim : 16 in
+  let c1 = lim < 4 ? lim : 4 in
   let b1 = iterate(compile_expr_step, c1, b0) in
-  let b2 = (bslice_get_u64_le(b1, 72) != 0 || bslice_get_u64_le(b1, 176) >= end_p || lim <= 16) ? b1 : (
-    let r2 = lim - 16 in
-    let c2 = r2 < 32 ? r2 : 32 in
+  let b2 = (bslice_get_u64_le(b1, 72) != 0 || bslice_get_u64_le(b1, 176) >= end_p || lim <= 4) ? b1 : (
+    let r2 = lim - 4 in
+    let c2 = r2 < 4 ? r2 : 4 in
     let x2 = iterate(compile_expr_step, c2, b1) in
-    (bslice_get_u64_le(x2, 72) != 0 || bslice_get_u64_le(x2, 176) >= end_p || r2 <= 32) ? x2 : (
-      let r3 = r2 - 32 in
-      let c3 = r3 < 80 ? r3 : 80 in
+    (bslice_get_u64_le(x2, 72) != 0 || bslice_get_u64_le(x2, 176) >= end_p || r2 <= 4) ? x2 : (
+      let r3 = r2 - 4 in
+      let c3 = r3 < 8 ? r3 : 8 in
       let x3 = iterate(compile_expr_step, c3, x2) in
-      (bslice_get_u64_le(x3, 72) != 0 || bslice_get_u64_le(x3, 176) >= end_p || r3 <= 80) ? x3 : (
-        let r4 = r3 - 80 in
-        let chunks = (r4 + 15) / 16 in
-        iterate(compile_expr_step16, chunks, x3)
+      (bslice_get_u64_le(x3, 72) != 0 || bslice_get_u64_le(x3, 176) >= end_p || r3 <= 8) ? x3 : (
+        let r4 = r3 - 8 in
+        let c4 = r4 < 16 ? r4 : 16 in
+        let x4 = iterate(compile_expr_step, c4, x3) in
+        (bslice_get_u64_le(x4, 72) != 0 || bslice_get_u64_le(x4, 176) >= end_p || r4 <= 16) ? x4 : (
+          let r5 = r4 - 16 in
+          let c5 = r5 < 32 ? r5 : 32 in
+          let x5 = iterate(compile_expr_step, c5, x4) in
+          (bslice_get_u64_le(x5, 72) != 0 || bslice_get_u64_le(x5, 176) >= end_p || r5 <= 32) ? x5 : (
+            let r6 = r5 - 32 in
+            let c6 = r6 < 64 ? r6 : 64 in
+            let x6 = iterate(compile_expr_step, c6, x5) in
+            (bslice_get_u64_le(x6, 72) != 0 || bslice_get_u64_le(x6, 176) >= end_p || r6 <= 64) ? x6 : (
+              let r7 = r6 - 64 in
+              let chunks = (r7 + 15) / 16 in
+              iterate(compile_expr_step16, chunks, x6)
+            )
+          )
+        )
       )
     )
   ) in
@@ -2708,7 +2723,13 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
     hit == 1 ? (
       print_emit_summary_cas(bh, bslice_get_u64_le(bh, 3670040), bslice_get_u64_le(bh, 3670048), bslice_get_u64_le(bh, 3670056), bslice_get_u64_le(bh, 160), 1)
     ) : (
-      let b3 = iterate(parse_fns_step, 4096, sq(bh, bslice_put_u64_le(bh, 176, 0) + bslice_put_u64_le(bh, 168, src_len))) in
+      let bp0 = sq(bh, bslice_put_u64_le(bh, 176, 0) + bslice_put_u64_le(bh, 168, src_len)) in
+      let bp1 = iterate(parse_fns_step, 16, bp0) in
+      let bp2 = bslice_get_u64_le(bp1, 176) >= src_len ? bp1 : iterate(parse_fns_step, 48, bp1) in
+      let bp3 = bslice_get_u64_le(bp2, 176) >= src_len ? bp2 : iterate(parse_fns_step, 192, bp2) in
+      let bp4 = bslice_get_u64_le(bp3, 176) >= src_len ? bp3 : iterate(parse_fns_step, 512, bp3) in
+      let bp5 = bslice_get_u64_le(bp4, 176) >= src_len ? bp4 : iterate(parse_fns_step, 1024, bp4) in
+      let b3 = bslice_get_u64_le(bp5, 176) >= src_len ? bp5 : iterate(parse_fns_step, 2304, bp5) in
       let nfns = bslice_get_u64_le(b3, 48) in
       let main_idx = bslice_get_u64_le(b3, 208) in
       (nfns <= 0 || (is_lib == 0 && main_idx < 0)) ? (
