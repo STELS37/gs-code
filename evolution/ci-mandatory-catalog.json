@@ -1,6 +1,6 @@
 {
   "schema_version": "gs-ci-catalog/v1",
-  "generated_at": "2026-12-26T14:53:14Z",
+  "generated_at": "2026-12-26T14:58:00Z",
   "legacy_baseline": {
     "legacy_ci_lines": 7625,
     "legacy_named_steps": 1222,
@@ -5148,6 +5148,1552 @@
       "verified_at": "2026-12-26T14:53:47Z",
       "command": "test -s std/security_exact_frame_taxonomy_gate.gs && test -s std/consttime_mac_security_suite_gate.gs",
       "run": "test -s std/security_exact_frame_taxonomy_gate.gs && test -s std/consttime_mac_security_suite_gate.gs"
+    },
+    {
+      "id": "mandatory-catalog-selftest",
+      "category": "ci-governance",
+      "source": "tools/gs-canon/gs_catalog_gate.gs",
+      "tool": "gs-seed",
+      "exec_required": false,
+      "inputs": [
+        "ci/mandatory-checks.json",
+        "tools/gs-canon/gs_catalog_gate.gs",
+        "tests/vectors/mandatory_catalog_golden.tsv"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GS_CATALOG_SELFTEST=PASS 6/6"
+      },
+      "real_failures": [
+        "validator fails to reject missing check, duplicate id, stale input, or uncatalogued script"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "ELF=/tmp/gs_catalog_gate_selftest.$.elf; trap 'rm -f \"$ELF\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_catalog_gate.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\" && env -i PATH=\"\" \"$ELF\" --self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "local-activation-selftest",
+      "category": "activation",
+      "source": "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
+      "tool": "gs-seed",
+      "exec_required": false,
+      "inputs": [
+        "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
+        "tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and LOCAL_ACTIVATION_SELFTEST fail=0"
+      },
+      "real_failures": [
+        "non-atomic switch, missing rollback on probe failure, or duplicate write on idempotent replay"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "TMP=$(mktemp /tmp/gs_local_activate_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir tools/gs-canon/local-activate-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs -nt \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --cli --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; exec env -i PATH=\"\" \"$OUT\" --self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "hygiene-no-bak-clutter",
+      "category": "moratorium-hygiene",
+      "source": "scripts/pure-gs/gs_test_all.gs",
+      "tool": "gs-seed",
+      "exec_required": true,
+      "inputs": [
+        "scripts/pure-gs/gs_test_all.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 with 0 tracked .bak or .mcpbackup files"
+      },
+      "real_failures": [
+        "backup clutter committed to git index"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "E=$(mktemp /tmp/gs_hyg.XXXXXX.elf); trap \"rm -f \\\"$E\\\"\" EXIT; ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_test_all.gs \"$E\" --cli --regions 0 --scalars 0 >/dev/null && \"$E\" --dry-run >/dev/null && test \"$(git ls-files \"*.bak*\" | wc -l)\" -eq 0"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "pkg-cli-test",
+      "category": "pkg-cli",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#pkg-cli-test",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "package.json"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "package CLI test command regresses or introduces libc/env dependency"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "pkg-cli-bootstrap-check",
+      "category": "pkg-cli",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#bootstrap-check",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "bootstrap seed contract mismatch or broken pkg-cli check"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "bootstrap:check"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "driver-p3",
+      "category": "selfhost-compiler",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#driver-stack",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "self-host pure-GS compiler driver fails zero-env execution"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "doctor",
+      "category": "selfhost-compiler",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#doctor",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "repo doctor invariants fail"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "."
+      ],
+      "status": "active"
+    },
+    {
+      "id": "src-clusters-gate",
+      "category": "selfhost-compiler",
+      "provenance": "09d0a9f8a:.github/workflows/ci.yml#src-clusters-gate",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "source cluster master integrity gate fails"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "."
+      ],
+      "status": "active"
+    },
+    {
+      "id": "std-contract-gate",
+      "category": "std-and-services",
+      "provenance": "scripts/pure-gs/gs_test_all.gs#std-contract-gate",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "std/* contract or signature regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "release-seal",
+      "category": "integrity-seal",
+      "provenance": ".github/workflows/gs-verify-all.yml#release-seal",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "SHA256 aggregate release checksum seal mismatch across S1-S5/subsystems"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "--root",
+        "."
+      ],
+      "status": "active"
+    },
+    {
+      "id": "all-trees-master-ci-gate",
+      "category": "integrity-seal",
+      "provenance": ".github/workflows/gs-verify-all.yml#all-trees-master-ci-gate",
+      "source": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH="
+      },
+      "real_failures": [
+        "one or more registered tree gates fail parity or integrity"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "bootstrap/gs-seed.x86_64.elf",
+        "."
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-target-emit-selftest",
+      "category": "phase5-multiarch-arena",
+      "source": "tools/gs-canon/verify_target_emit_selftest.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-canon/verify_target_emit_selftest.gs",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs",
+        "std/target_layout.gs",
+        "std/target_abi.gs",
+        "std/target_header.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and KIT_PASS p=6 f=0 (pure-GS zero-libc target_layout div/mod 0, target_abi/header, wasm32-mvp add/sub via node, aarch64-linux-elf64 add/sub via qemu-aarch64)"
+      },
+      "real_failures": [
+        "target emitter CLI wrapper selftest fails"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slice.wasm /tmp/gs_exec_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-arena-runner-selftest",
+      "category": "phase5-multiarch-arena",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-canon/gs_symbol_store.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "arena runner selftest fails"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-arena-runner"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-arena-evolution",
+      "category": "phase5-multiarch-arena",
+      "source": "scripts/pure-gs/gs_test_all.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-arena/arena-parts/gs_arena_p01.gs",
+        "tools/gs-arena/arena-parts/gs_arena_p02.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "deterministic zero-libc build of annotated gs_arena_p01+p02"
+      },
+      "real_failures": [
+        "previously uncatalogued arena evolution harness regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "set -e; t=$(mktemp -d); trap \"rm -rf $t\" EXIT; cat tools/gs-arena/arena-parts/gs_arena_p01.gs tools/gs-arena/arena-parts/gs_arena_p02.gs > \"$t/a.gs\"; ./bootstrap/gs-seed.x86_64.elf --compile \"$t/a.gs\" \"$t/a1.elf\"; ./bootstrap/gs-seed.x86_64.elf --compile \"$t/a.gs\" \"$t/a2.elf\"; cmp -s \"$t/a1.elf\" \"$t/a2.elf\"; echo GS_ARENA_DET_BUILD_OK"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-effect-seccomp-bpf",
+      "category": "security-seccomp",
+      "source": "scripts/pure-gs/gs_test_all.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "scripts/pure-gs/gs_test_all.gs",
+        "std/slice.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "previously uncatalogued seccomp-BPF effect sandbox regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_auto_seccomp_elf_pipeline.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; test \"$(env -i PATH=\"\" \"$CAS\" 2 367 0 0 | od -An -tu8 | tr -d \" \")\" = 1 && test \"$(env -i PATH=\"\" \"$CAS\" 2 367 1 0 | od -An -tu8 | tr -d \" \")\" = 1"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-gs-std-dedup",
+      "category": "std-and-services",
+      "source": "scripts/pure-gs/gs_test_all.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "scripts/pure-gs/gs_test_all.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "previously uncatalogued std semantic deduplication regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_std_dedup_gate_policy.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_std_dedup_gate_policy.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_std_dedup_gate_policy.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "bench-collective-tx-20",
+      "category": "phase3-symbol-store",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-canon/gs_symbol_store.gs",
+        "std/proof_receipt.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 with 100.0% conflict detection, PRC1 rc=0, replay==rebuild root, rollback ok"
+      },
+      "real_failures": [
+        "collective 6->20 tx conflict detection, proof-carry preservation, impact caller tracking, or atomic rollback regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-bench-tx20"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-e2e-triad",
+      "category": "triad-e2e",
+      "source": "tools/gs-canon/gs_verify_e2e_triad.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-canon/gs_verify_e2e_triad.gs",
+        "integration/e2e-triad/frame_abi_triad_verifier.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
+        "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
+        "tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0"
+      },
+      "real_failures": [
+        "Cross-domain Frame-ABI v1 receipt-chain tamper, domain swap, policy downgrade, source drift, non-atomic export, history tamper, or cross-domain fingerprint collision across Office 2048 + GreenChat 256 + Slteshka 256"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_e2e_triad.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_e2e_triad.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_e2e_triad.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-game-exam-direct-and-chain",
+      "category": "universal-game-exam",
+      "source": "tools/gs-canon/verify_game_exam_and_session1200.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-canon/verify_game_exam_and_session1200.gs",
+        "examples/universal-game-exam/game_session.gs",
+        "std/session_loop.gs",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and KIT_PASS p=6 f=0 (pure-GS zero-libc 8/8 selftest, V1 migration + 12/12 neg, 1,200-tick hash=990247305, score=12, cols=1, budget missed=0, EOF rc=0)"
+      },
+      "real_failures": [
+        "regression in direct 10-term && game_core.gs exam under S4 gen2 (det 2/2, selftest 8/8, neg 9/9, v1_boundary 12/12, 1,200-tick replay final_hash=990247305, ternary 12/12 + 18/18)"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_game_exam_and_session1200.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; S1=$(mktemp /tmp/gsk3_sess_XXXXXX.gs); trap 'rm -f \"$S1\" /tmp/gs_game_session.elf' EXIT; cat std/session_loop.gs examples/universal-game-exam/game_session.gs > \"$S1\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S1\" /tmp/gs_game_session.elf --cli --regions 0 --scalars 0 >/dev/null && chmod 755 /tmp/gs_game_session.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_game_exam_and_session1200.gs -nt \"$CAS\" ]; then S2=$(mktemp /tmp/gsk3_gex_XXXXXX.gs); trap 'rm -f \"$S1\" \"$S2\" /tmp/gs_game_session.elf' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_game_exam_and_session1200.gs > \"$S2\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S2\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-game-session-1200-direct",
+      "category": "universal-game-exam",
+      "source": "tools/gs-canon/verify_game_exam_and_session1200.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-canon/verify_game_exam_and_session1200.gs",
+        "examples/universal-game-exam/game_session.gs",
+        "std/session_loop.gs",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and KIT_PASS p=6 f=0 (pure-GS zero-libc 8/8 selftest, V1 migration + 12/12 neg, 1,200-tick hash=990247305, score=12, cols=1, budget missed=0, EOF rc=0)"
+      },
+      "real_failures": [
+        "regression in persistent 1,200-tick direct 10-term && game_session.gs loop under S4 gen2 (frame budget misses, non-determinism, or state hash drift)"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_game_exam_and_session1200.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; S1=$(mktemp /tmp/gsk3_sess_XXXXXX.gs); trap 'rm -f \"$S1\" /tmp/gs_game_session.elf' EXIT; cat std/session_loop.gs examples/universal-game-exam/game_session.gs > \"$S1\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S1\" /tmp/gs_game_session.elf --cli --regions 0 --scalars 0 >/dev/null && chmod 755 /tmp/gs_game_session.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_game_exam_and_session1200.gs -nt \"$CAS\" ]; then S2=$(mktemp /tmp/gsk3_gex_XXXXXX.gs); trap 'rm -f \"$S1\" \"$S2\" /tmp/gs_game_session.elf' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_game_exam_and_session1200.gs > \"$S2\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S2\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-session-loop-all-contexts",
+      "category": "runtime",
+      "source": "tools/gs-canon/verify_game_exam_and_session1200.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-canon/verify_game_exam_and_session1200.gs",
+        "std/session_loop.gs",
+        "examples/universal-game-exam/game_session.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and all_contexts_pass=true (3/3: games, servers_and_db, interactive_apps)"
+      },
+      "real_failures": [
+        "std/session_loop.gs missing from std/manifest.tsv, nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch in any of the 3 contexts"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_game_exam_and_session1200.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; S1=$(mktemp /tmp/gsk3_sess_XXXXXX.gs); trap 'rm -f \"$S1\" /tmp/gs_game_session.elf' EXIT; cat std/session_loop.gs examples/universal-game-exam/game_session.gs > \"$S1\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S1\" /tmp/gs_game_session.elf --cli --regions 0 --scalars 0 >/dev/null && chmod 755 /tmp/gs_game_session.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_game_exam_and_session1200.gs -nt \"$CAS\" ]; then S2=$(mktemp /tmp/gsk3_gex_XXXXXX.gs); trap 'rm -f \"$S1\" \"$S2\" /tmp/gs_game_session.elf' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_game_exam_and_session1200.gs > \"$S2\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S2\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-ledger-frame-session",
+      "category": "runtime",
+      "source": "examples/zero-copy-frame-abi/ledger_frame_session.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "examples/zero-copy-frame-abi/ledger_frame_session.gs",
+        "apps/pure-gs/ledger/main.gs",
+        "std/session_loop.gs",
+        "std/manifest.tsv",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and PROD_FRAME_GATE=PASS 5/5"
+      },
+      "real_failures": [
+        "ledger Frame-ABI session worker nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch vs cold fork+exec"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; W=\"$CAS/ledger_frame_session.elf\"; G=\"$CAS/prod_frame_sessions_gate.elf\"; if [ ! -x \"$W\" ] || [ examples/zero-copy-frame-abi/ledger_frame_session.gs -nt \"$W\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/ledger_frame_session.gs \"$W\" --cli --dep std/session_loop.gs --dep apps/pure-gs/ledger/main.gs >/dev/null && chmod +x \"$W\"; fi; if [ ! -x \"$G\" ] || [ examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs \"$G\" --cli >/dev/null && chmod +x \"$G\"; fi; env -i PATH=\"\" \"$G\" \"$W\" 34"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-all-prod-frame-sessions",
+      "category": "runtime",
+      "source": "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs",
+        "examples/zero-copy-frame-abi/session_pool_supervisor.gs",
+        "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
+        "std/session_loop.gs",
+        "std/manifest.tsv",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and PROD_FRAME_GATE=PASS 5/5"
+      },
+      "real_failures": [
+        "regression in any of the 5 production Frame-ABI session workers (greenchat, slteshka, tender, office-managers-os, myvpn): det 2/2, zero-libc, neg, proto, or byte-exact parity mismatch"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; W=\"$CAS/ledger_frame_session.elf\"; G=\"$CAS/prod_frame_sessions_gate.elf\"; if [ ! -x \"$W\" ] || [ examples/zero-copy-frame-abi/ledger_frame_session.gs -nt \"$W\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/ledger_frame_session.gs \"$W\" --cli --dep std/session_loop.gs --dep apps/pure-gs/ledger/main.gs >/dev/null && chmod +x \"$W\"; fi; if [ ! -x \"$G\" ] || [ examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/prod_frame_sessions_gate.gs \"$G\" --cli >/dev/null && chmod +x \"$G\"; fi; env -i PATH=\"\" \"$G\" \"$W\" 34"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-frame-session-pool",
+      "category": "runtime",
+      "source": "std/session_loop.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/session_loop.gs",
+        "std/manifest.tsv",
+        "examples/zero-copy-frame-abi/ledger_frame_session.gs",
+        "examples/zero-copy-frame-abi/greenchat_frame_session.gs",
+        "examples/zero-copy-frame-abi/slteshka_frame_session.gs",
+        "examples/zero-copy-frame-abi/tender_frame_session.gs",
+        "examples/zero-copy-frame-abi/office_managers_frame_session.gs",
+        "examples/zero-copy-frame-abi/myvpn_frame_session.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and NATIVE_SUP_GATE=PASS checks=8/8"
+      },
+      "real_failures": [
+        "regression in persistent worker pool dispatch, SHA-256 verification, framing validation, kill-switch fallback, SIGKILL auto-restart, timeout watchdog, or concurrent parity across all 6 production Frame-ABI apps"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; W=\"$CAS/ledger_frame_session.elf\"; S=\"$CAS/session_pool_supervisor.elf\"; G=\"$CAS/native_session_supervisor_gate.elf\"; if [ ! -x \"$W\" ] || [ examples/zero-copy-frame-abi/ledger_frame_session.gs -nt \"$W\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/ledger_frame_session.gs \"$W\" --cli --dep std/session_loop.gs --dep apps/pure-gs/ledger/main.gs >/dev/null && chmod +x \"$W\"; fi; if [ ! -x \"$S\" ] || [ examples/zero-copy-frame-abi/session_pool_supervisor.gs -nt \"$S\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/session_pool_supervisor.gs \"$S\" --cli --dep std/session_loop.gs --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs >/dev/null && chmod +x \"$S\"; fi; if [ ! -x \"$G\" ] || [ examples/zero-copy-frame-abi/native_session_supervisor_gate.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/native_session_supervisor_gate.gs \"$G\" --cli >/dev/null && chmod +x \"$G\"; fi; WSHA=$(./bootstrap/gs-seed.x86_64.elf --sha256 \"$W\" | awk '{print $1}'); env -i PATH=\"\" \"$G\" \"$S\" \"$W\" \"$WSHA\" 34"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "s4-rs-hop256-cutover-contract",
+      "category": "selfhost-compiler",
+      "source": "bootstrap/stages/SHA256SUMS",
+      "tool": "gs-seed",
+      "inputs": [
+        "bootstrap/stages/native-record-emitter-linux.elf",
+        "bootstrap/stages/SHA256SUMS"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and S4_RS_HOP256_CUTOVER_CONTRACT=PASS (cutover-s4-rs-hop256.sh retired; verified via bootstrap/stages/SHA256SUMS + supply-chain-verify)"
+      },
+      "real_failures": [
+        "regression in S4 rs_hop256 10/16-term && ternary chain lowering (games & servers_and_db), broken cutover script syntax, missing --confirm-owner-window guard, or dry-run drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "(cd bootstrap/stages && sha256sum -c --strict SHA256SUMS >/dev/null) && ./bootstrap/gs-seed.x86_64.elf supply-chain-verify . >/dev/null && echo S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-s4-rs-hop256-full-cutover",
+      "category": "selfhost-cutover",
+      "source": "bootstrap/stages/SHA256SUMS",
+      "tool": "gs-seed",
+      "inputs": [
+        "bootstrap/stages/native-record-emitter-linux.elf",
+        "bootstrap/stages/SHA256SUMS"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and S4_RS_HOP256_CUTOVER_CONTRACT=PASS (cutover-s4-rs-hop256.sh retired; verified via bootstrap/stages/SHA256SUMS + supply-chain-verify)"
+      },
+      "real_failures": [
+        "regression in S4 rs_hop256 full cutover readiness (bootstrap fixpoint, 6/6 app parity, persistent game_session, instant rollback, or tamper auto-rollback)"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "(cd bootstrap/stages && sha256sum -c --strict SHA256SUMS >/dev/null) && ./bootstrap/gs-seed.x86_64.elf supply-chain-verify . >/dev/null && echo S4_RS_HOP256_CUTOVER_CONTRACT=PASS"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-native-session-pool-supervisor",
+      "category": "runtime",
+      "source": "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "examples/zero-copy-frame-abi/native_session_supervisor_gate.gs",
+        "examples/zero-copy-frame-abi/session_pool_supervisor.gs",
+        "selfhost-pure-gs/src-clusters/driver-core-cli/gs_driver_core_cli.gs",
+        "std/session_loop.gs",
+        "std/manifest.tsv",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and NATIVE_SUP_GATE=PASS checks=8/8"
+      },
+      "real_failures": [
+        "regression in pure-GS zero-libc session_pool_supervisor.gs (det 2/2, zero-libc, SHA-256 verification, env={} fork/execve, CLOCK_MONOTONIC timeout watchdog, SIGKILL auto-restart, kill-switch, framing validation, or byte-exact parity across 6 prod Frame-ABI apps)"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; W=\"$CAS/ledger_frame_session.elf\"; S=\"$CAS/session_pool_supervisor.elf\"; G=\"$CAS/native_session_supervisor_gate.elf\"; if [ ! -x \"$W\" ] || [ examples/zero-copy-frame-abi/ledger_frame_session.gs -nt \"$W\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/ledger_frame_session.gs \"$W\" --cli --dep std/session_loop.gs --dep apps/pure-gs/ledger/main.gs >/dev/null && chmod +x \"$W\"; fi; if [ ! -x \"$S\" ] || [ examples/zero-copy-frame-abi/session_pool_supervisor.gs -nt \"$S\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/session_pool_supervisor.gs \"$S\" --cli --dep std/session_loop.gs --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs >/dev/null && chmod +x \"$S\"; fi; if [ ! -x \"$G\" ] || [ examples/zero-copy-frame-abi/native_session_supervisor_gate.gs -nt \"$G\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile examples/zero-copy-frame-abi/native_session_supervisor_gate.gs \"$G\" --cli >/dev/null && chmod +x \"$G\"; fi; WSHA=$(./bootstrap/gs-seed.x86_64.elf --sha256 \"$W\" | awk '{print $1}'); env -i PATH=\"\" \"$G\" \"$S\" \"$W\" \"$WSHA\" 34"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-projects-passport-contract",
+      "category": "project-passport",
+      "source": "tools/gs-canon/gs_target_router.gs",
+      "tool": "gs-seed",
+      "exec_required": false,
+      "inputs": [
+        "tools/gs-canon/gs_target_router.gs",
+        "gs.projects.jsonl",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GS_TGT_PROJ_OK f= 0 (pure-GS zero-libc tools/gs-canon/gs_target_router.gs check-projects gs.projects.jsonl under env -i PATH=)"
+      },
+      "real_failures": [
+        "project missing from passport, emit_only target falsely claimed verified, unsupported/unacked capability, missing exam path, or invalid state migration rule"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_target_router.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_target_router.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_target_router.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" check-projects gs.projects.jsonl >/dev/null"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-multi-target-router-exam",
+      "category": "cross-platform",
+      "source": "tools/gs-canon/gs_target_router.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-canon/gs_target_router.gs",
+        "gs.projects.jsonl",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0, GS_TGT_ST_OK and GS_TGT_PROJ_OK (pure-GS zero-libc tools/gs-canon/gs_target_router.gs under env -i PATH=)"
+      },
+      "real_failures": [
+        "regression in Multi-Target Capability Router fail-closed gating or cross-target determinism/parity across x86_64-linux, wasm32-mvp, and aarch64-linux",
+        "target_cap_router_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_target_router.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_target_router.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_target_router.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" check-projects gs.projects.jsonl >/dev/null"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-multi-target-linear-mem-io-exam",
+      "category": "cross-platform",
+      "source": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "ci/platform-capabilities.json",
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and 8-byte LE scalar stdout 0 under env -i (GSF1/GSR1 framing, FNV-1a-32/KV parity, typed-IR cap gates, type_id validation, OOB guard)"
+      },
+      "real_failures": [
+        "returns 911 (GSF1/GSR1 framing), 912 (FNV-1a/KV parity), 913 (cap gate), 914 (type_id), or 915 (OOB bounds guard)"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || { env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod 755 \"$OUT\"; }; dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH=\"\" \"$OUT\" >/dev/null"
+      ],
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ]
+    },
+    {
+      "id": "verify-multi-target-game-1200-exam",
+      "category": "cross-platform",
+      "source": "integration/multi-target-game-gate/multi_target_game_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "integration/multi-target-game-gate/multi_target_game_gate.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "examples/cross-platform-exam/game_tick_crc_core.gs",
+        "ci/platform-capabilities.json"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and MULTI_TARGET_GAME_1200_EXAM_PASS (1200 ticks, 6/6 checkpoints exact, final_hash=1093765269, det=2/2 each, fail-closed 3/3)"
+      },
+      "real_failures": [
+        "regression in 1,200-tick cross-platform game loop determinism, state hash parity across x86_64/wasm32/aarch64, or fail-closed capability gating"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_game_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-game-gate/multi_target_game_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-game-gate/multi_target_game_gate.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_game_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-game-gate/multi_target_game_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-game-gate/multi_target_game_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "expected_result": "exit 0 (compiles pure-GS gate to /tmp, runs under env -i verifying checkpoints 200..1200, GSC1 framing/tamper, fail-closed audio/graphics/network)",
+      "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)"
+    },
+    {
+      "id": "test-symstore-repo-health",
+      "source": "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs",
+        "tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (gs_symstore_dag OCC 8-way disjoint + 4-way race + txlog=9)"
+      },
+      "real_failures": [
+        "symstore_dag_help_cli_argv_segfault_regression",
+        "symstore_dag_refs_index_refresh_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase3_symbol_store_txlog"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TDAG=$(mktemp /tmp/gs_symstore_dag_XXXXXX.gs); trap 'rm -f \"$TDAG\"' EXIT; \"$LNK\" link-dir tools/gs-symbol-store/dag-parts \"$TDAG\" >/dev/null; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TDAG\" \"$OUT\" --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null; T=$(mktemp -d /tmp/gs-occ-ci-XXXXXX); trap 'rm -rf \"$T\"' EXIT; env -i PATH=\"\" \"$OUT\" init \"$T/s\" >/dev/null; for s in s0 s1 s2 s3 s4 s5 s6 s7; do printf \"fn %s() -> i64 { return 1; }\\n\" \"$s\" > \"$T/$s.gs\"; done; for s in s0 s1 s2 s3 s4 s5 s6 s7; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" \"$s\" \"$T/$s.gs\" --base NONE > \"$T/$s.out\" 2>&1 & done; wait; OK=0; for s in s0 s1 s2 s3 s4 s5 s6 s7; do grep -q \"\\\"ok\\\":1\" \"$T/$s.out\" && OK=$((OK+1)); done; [ \"$OK\" = \"8\" ]; for r in r0 r1 r2 r3; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" sym_race \"$T/s0.gs\" --base NONE > \"$T/$r.out\" 2>&1 & done; wait; ROK=0; RCF=0; for r in r0 r1 r2 r3; do grep -q \"\\\"ok\\\":1\" \"$T/$r.out\" && ROK=$((ROK+1)) || { grep -q \"\\\"error\\\":\\\"CONFLICT\\\"\" \"$T/$r.out\" && RCF=$((RCF+1)); }; done; [ \"$ROK\" = \"1\" ] && [ \"$RCF\" = \"3\" ]; [ \"$(wc -l < \"$T/s/txlog/txlog.jsonl\")\" = \"9\" ]"
+      ],
+      "status": "active",
+      "category": "symstore"
+    },
+    {
+      "id": "test-gs-evolve-all7",
+      "category": "runtime",
+      "source": "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "scripts/gs",
+        "tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs",
+        "tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs",
+        "gs.projects.jsonl",
+        "apps/pure-gs/manifest.json",
+        "apps/pure-gs/greenchat/main-parts/main_p01.gs",
+        "apps/pure-gs/greenchat/main-parts/main_p02.gs",
+        "apps/pure-gs/ledger/main.gs",
+        "apps/pure-gs/myvpn/main.gs",
+        "apps/pure-gs/slteshka/main-parts/main_p01.gs",
+        "apps/pure-gs/slteshka/main-parts/main_p02.gs",
+        "apps/pure-gs/slteshka/main-parts/main_p03.gs",
+        "apps/pure-gs/tender/main-parts/main_p01.gs",
+        "apps/pure-gs/tender/main-parts/main_p02.gs",
+        "apps/pure-gs/office-managers-os/main-parts/main_p01.gs",
+        "apps/pure-gs/office-managers-os/main-parts/main_p02.gs",
+        "examples/universal-game-exam/game_core.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GS_EVOLVE_ALL7=PASS apps=7/7 passport=fail_closed tamper=rc2"
+      },
+      "real_failures": [
+        "regression in passport-driven gs-evolve across any of the 6 prod apps or universal-game-exam, scripts/gs evolve --apply/evolve-apply routing, fail-closed target/capability validation, CoW migration, auto/explicit rollback, or receipt hash-chain integrity"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf supply-chain-verify --json >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --doctor >/dev/null"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-gs-swarm-handoff-v2",
+      "category": "runtime",
+      "source": "tools/gs-canon/gs_continuation_suite.gs",
+      "tool": "tools/gs-canon/gs_continuation_suite.gs",
+      "inputs": [
+        "tools/gs-canon/gs_continuation_suite.gs",
+        "tools/gs-canon/gs_continuation.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "scripts/gs",
+        "CONTINUATION.jsonl"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 race=1w/7l"
+      },
+      "real_failures": [
+        "regression in pure-GS zero-libc gs_continuation.elf v2 flock/atomic claim/release/add-idea/gc-locks, depends_on cycle guard, malformed JSONL rejection, or scripts/gs handoff routing"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_continuation_suite.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_continuation_suite.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf build tools/gs-canon/gs_continuation_suite.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\""
+      ],
+      "status": "active",
+      "dependencies": [],
+      "cmd": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_continuation_suite.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_continuation_suite.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf build tools/gs-canon/gs_continuation_suite.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\""
+      ],
+      "expected_result": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 done=ok topo_next=ok live=ok",
+      "exec_required": false
+    },
+    {
+      "id": "verify-multi-target-game-replay-bench",
+      "category": "cross-platform",
+      "source": "integration/multi-target-game-gate/multi_target_game_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "integration/multi-target-game-gate/multi_target_game_gate.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "examples/cross-platform-exam/game_tick_crc_core.gs",
+        "ci/platform-capabilities.json"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and MULTI_TARGET_GAME_REPLAY_BENCH_PASS (tick 600 GSC1 migration x86->wasm32 & x86->aarch64 exact final_hash=1093765269, bad_checkpoints=4/4)"
+      },
+      "real_failures": [
+        "regression in cross-platform GSC1 save/resume migration, CRC checkpoint validation, or 1,200-tick persistent replay parity"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_game_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-game-gate/multi_target_game_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-game-gate/multi_target_game_gate.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_game_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-game-gate/multi_target_game_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-game-gate/multi_target_game_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "expected_result": "exit 0 (compiles pure-GS gate to /tmp, runs under env -i verifying checkpoints 200..1200, GSC1 framing/tamper, fail-closed audio/graphics/network)",
+      "real_failure_mode": "returns 921..926 (checkpoint 200..1200 drift), 927 (GSC1 framing/tamper regression), or 928 (capability deny guard regression)"
+    },
+    {
+      "id": "test-pkg-cli-work-integration",
+      "category": "pkg-cli-control-plane",
+      "source": "integration/pkg-cli-gs/pkg-work-gate-parts/gs_pkg_cli_work_gate_p01.gs",
+      "tool": "gs-seed",
+      "exec_required": true,
+      "empty_env": true,
+      "inputs": [
+        "integration/pkg-cli-gs/pkg-work-gate-parts/gs_pkg_cli_work_gate_p01.gs",
+        "integration/pkg-cli-gs/pkg-work-gate-parts/gs_pkg_cli_work_gate_p02.gs",
+        "CONTINUATION.jsonl",
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p01.gs",
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p02.gs",
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p03.gs",
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p04.gs",
+        "integration/pkg-cli-gs/pkg-cli-parts/gs_pkg_cli_p05.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and PKG_CLI_WORK_GATE_PASS checks=12 zero_libc=1 sha256=1"
+      },
+      "real_failures": [
+        "regression in pure-GS zero-libc gs_pkg_cli.elf work anchor/inspect/propose/review/compose lifecycle, FIPS 180-4 SHA-256 IDs, O_NOFOLLOW/dotdot/tamper/stale-anchor fail-closed checks, or owner_lock TTL / depends_on DAG cycle checks"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=${GS_CAS_DIR:-.gs-cache/cas}; CLI=$CAS/gs_pkg_cli.elf; OUT=$CAS/gs_pkg_cli_work_gate.elf; mkdir -p \"$CAS\"; LNK=\"$CAS/gs_symstore_link.elf\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TCLI=$(mktemp /tmp/gs_pkg_cli_XXXXXX.gs); TWG=$(mktemp /tmp/gs_pkg_wg_XXXXXX.gs); trap 'rm -f \"$TCLI\" \"$TWG\" /tmp/gs_pwg_cli.elf' EXIT; \"$LNK\" link-dir integration/pkg-cli-gs/pkg-cli-parts \"$TCLI\" >/dev/null; \"$LNK\" link-dir integration/pkg-cli-gs/pkg-work-gate-parts \"$TWG\" >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TCLI\" \"$CLI\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TWG\" \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; trap \"rm -f /tmp/gs_pwg_cli.elf\" EXIT; env -i PATH=\"$PATH\" \"$OUT\""
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-cross-platform-suite",
+      "category": "cross-platform-pillar4",
+      "source": "integration/cross-platform-suite/cross_platform_suite_gate.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "integration/cross-platform-suite/cross_platform_suite_gate.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "ci/platform-capabilities.json"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and 8-byte LE scalar stdout 0 under env -i (all 4 Pillar 4 vectors + 1,200-tick GSC1 replay + matrix honesty)"
+      },
+      "real_failures": [
+        "returns 901 (kv_fnv_core drift), 902 (GSF1/GSR1 frame or FNV-1a drift), 903 (tick-600 checkpoint drift), 904 (tick-1200 final hash drift), or 905 (matrix/passport invariant violation)"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/cross_platform_suite_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/cross-platform-suite/cross_platform_suite_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/cross-platform-suite/cross_platform_suite_gate.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "status": "active",
+      "dependencies": [
+        "sh"
+      ],
+      "cmd": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/cross_platform_suite_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/cross-platform-suite/cross_platform_suite_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/cross-platform-suite/cross_platform_suite_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ]
+    },
+    {
+      "id": "verify-typed-ir-x86-64-parity",
+      "category": "pillar4-multi-target",
+      "source": "tools/gs-typed-ir/typed_ir_parity_gate.gs",
+      "tool": "gs-seed",
+      "exec_required": true,
+      "empty_env": false,
+      "inputs": [
+        "tools/gs-typed-ir/typed_ir_parity_gate.gs",
+        "bootstrap/gs-seed.x86_64.elf",
+        "ci/platform-capabilities.json"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 under env -i PATH= and PASS: GS-TYPED-IR-PURE-GS-GATE"
+      },
+      "real_failures": [
+        "GSF1->FNV-1a-64->GSR1 framing/hash mismatch, tamper acceptance, bad frame not returning rc=3, or game_tick_crc_core.gs vector drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/typed_ir_parity_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-typed-ir/typed_ir_parity_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active"
+    },
+    {
+      "id": "verify-golden-vectors-multi-target",
+      "category": "golden-vectors-layer4",
+      "source": "tests/vectors/verify_multi_target_golden.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "tests/vectors/verify_multi_target_golden.gs",
+        "tests/vectors/multi_target_golden.tsv",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multi_target_golden.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/vectors/verify_multi_target_golden.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/vectors/verify_multi_target_golden.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "expected": "exit 0 (compiles pure-GS golden vector verifier to /tmp, env -i rc=0 val=0 across 22 frozen vectors in multi_target_golden.tsv)",
+      "real_failures": [
+        "951: kv_fnv drift",
+        "952: gsf1_io drift",
+        "953: game_1200/gsc1 drift",
+        "954: target_abi drift",
+        "955: frame_abi drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 90,
+      "legacy_obligations": [],
+      "status": "active",
+      "mandatory": true
+    },
+    {
+      "id": "gs-symbol-store-pure-gs-gate",
+      "category": "symbol-store",
+      "source": "tools/gs-canon/gs_symbol_store.gs",
+      "tool": "gs-seed",
+      "exec_required": false,
+      "inputs": [
+        "tools/gs-canon/gs_symbol_store.gs",
+        "tests/vectors/symbol_store_golden.tsv",
+        "std/symbol_store.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 and GS_SYMBOL_STORE_SELFTEST=PASS 10/10"
+      },
+      "real_failures": [
+        "symbol hash parity drift, non-commutative Merkle combine, or broken GSNP v1 header check"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "ELF=/tmp/gs_symstore_gate.$.elf; trap 'rm -f \"$ELF\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\" && env -i PATH=\"\" \"$ELF\" --self-test"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-symstore-repl-gate",
+      "source": "scripts/pure-gs/gs_test_symstore_repl.gs",
+      "inputs": [
+        "scripts/pure-gs/gs_test_symstore_repl.gs",
+        "std/slice.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Deterministic zero-libc compile check for Contour 2 pure-GS symbol-store replication test helper chain with std/slice.gs"
+      },
+      "real_failures": [
+        "symstore_repl_effect_violation",
+        "symstore_repl_missing_slice_dep",
+        "symstore_repl_nondeterministic_elf",
+        "symstore_repl_dynamic_libc_dep"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_test_symstore_repl.elf\"; T2=\"$(mktemp /tmp/gs_ssr2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_test_symstore_repl.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_symstore_repl.gs \"$CAS\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_symstore_repl.gs \"$T2\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\""
+      ],
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "symstore"
+    },
+    {
+      "id": "p5-suite-gate",
+      "source": "pillar5/gate/p5_suite_gate.gs",
+      "inputs": [
+        "pillar5/gate/p5_suite_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pillar 5 pure-GS suite gate"
+      },
+      "real_failures": [
+        "p5_suite_gate_regression",
+        "p5_suite_gate_nondet",
+        "p5_suite_gate_dynamic_libc"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/p5_suite_gate.elf\"; T2=\"$(mktemp /tmp/gs_cm.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ pillar5/gate/p5_suite_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile pillar5/gate/p5_suite_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile pillar5/gate/p5_suite_gate.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime"
+    },
+    {
+      "id": "gs-test-gsd-epoll-sig-loopback",
+      "source": "scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs",
+      "inputs": [
+        "scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS epoll signal loopback E2E test"
+      },
+      "real_failures": [
+        "gs_test_gsd_epoll_sig_loopback_regression",
+        "gs_test_gsd_epoll_sig_loopback_nondet",
+        "gs_test_gsd_epoll_sig_loopback_dynamic_libc"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_test_gsd_epoll_sig_loopback.elf\"; T2=\"$(mktemp /tmp/gs_cm.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime"
+    },
+    {
+      "id": "gs-test-gsd-loopback-sig-poll",
+      "source": "scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs",
+      "inputs": [
+        "scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS loopback signal poll E2E test"
+      },
+      "real_failures": [
+        "gs_test_gsd_loopback_sig_poll_regression",
+        "gs_test_gsd_loopback_sig_poll_nondet",
+        "gs_test_gsd_loopback_sig_poll_dynamic_libc"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_test_gsd_loopback_sig_poll.elf\"; T2=\"$(mktemp /tmp/gs_cm.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime"
+    },
+    {
+      "id": "gs-test-sigaction-e2e",
+      "source": "scripts/pure-gs/gs_test_sigaction_e2e.gs",
+      "inputs": [
+        "scripts/pure-gs/gs_test_sigaction_e2e.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS sigaction E2E test"
+      },
+      "real_failures": [
+        "gs_test_sigaction_e2e_regression",
+        "gs_test_sigaction_e2e_nondet",
+        "gs_test_sigaction_e2e_dynamic_libc"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_test_sigaction_e2e.elf\"; T2=\"$(mktemp /tmp/gs_cm.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_test_sigaction_e2e.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_sigaction_e2e.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_sigaction_e2e.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime"
+    },
+    {
+      "id": "integration-c-closure-gate",
+      "source": "integration/integration_c_closure_gate.gs",
+      "inputs": [
+        "integration/integration_c_closure_gate.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Integration pure-GS C-closure gate (--selftest)"
+      },
+      "real_failures": [
+        "integration_c_closure_gate_regression",
+        "integration_c_closure_gate_nondet"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/integration_c_closure_gate.elf\"; T2=\"$(mktemp /tmp/gs_icc.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/integration_c_closure_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/integration_c_closure_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/integration_c_closure_gate.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && env -i PATH=\"\" \"$CAS\" --selftest >/dev/null"
+      ],
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime"
+    },
+    {
+      "id": "canonical-stack-seccomp-gate",
+      "source": "integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs",
+      "inputs": [
+        "std/arena.gs",
+        "std/slice.gs",
+        "std/io.gs",
+        "std/net.gs",
+        "std/http.gs",
+        "std/json.gs",
+        "std/dns.gs",
+        "std/wal.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Live AF_INET kernel loopback + chained GSW1 WAL + seccomp sandbox gate (K4LIVE=PASS)"
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "TMP=$(mktemp /tmp/gs_k4c_XXXXXX.elf) && trap 'rm -f \"$TMP\"' EXIT && ./bootstrap/gs-seed.x86_64.elf --det-compile integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs \"$TMP\" --dep std/arena.gs --dep std/slice.gs --dep std/io.gs --dep std/net.gs --dep std/http.gs --dep std/json.gs --dep std/dns.gs --dep std/wal.gs --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$TMP\"",
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "contour4-network-seccomp"
     }
   ]
 }
