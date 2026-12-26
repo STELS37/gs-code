@@ -1811,17 +1811,37 @@ case "$CMD" in
         _o32_hash="$(_dx_sha256 "$_b_entry")"
         if [ -n "$_o32_hash" ]; then
           _o32_root="${GS_O32_CAS_DIR:-$ROOT/.gs-cache/o32-cas}"
-          _o32_cdir="$_o32_root/$_o32_hash"
+          _o32_cdir="$_o32_root/shared"
+          _o32_key_file="$_o32_cdir/.last_key"
           if ensure_gs_o32_be 2>/dev/null && ensure_gs_o32 2>/dev/null; then
-            if [ -f "$_o32_cdir/sec/manifest.o32" ]; then
-              if env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_b_out" 2>/dev/null; then
+            _o32_key="${_o32_hash}|$*"
+            _o32_hit=0
+            if [ -f "$_o32_cdir/sec/manifest.o32" ] && [ -f "$_o32_key_file" ] && \
+               [ ! "$_o32be_bin" -nt "$_o32_key_file" ] && [ ! "$_o32_bin" -nt "$_o32_key_file" ]; then
+              IFS= read -r _o32_prev < "$_o32_key_file" || _o32_prev=""
+              [ "$_o32_prev" = "$_o32_key" ] && _o32_hit=1
+            fi
+            if [ "$_o32_hit" -eq 1 ]; then
+              env -i PATH="" "$_o32_bin" link-verify "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_b_out"
+              _o32_rc=$?
+              if [ "$_o32_rc" -eq 0 ]; then
                 exit 0
+              fi
+              if [ "$_o32_rc" -eq 42 ]; then
+                exit 42
               fi
             fi
             mkdir -p "$_o32_root"
-            if env -i PATH="" "$_o32be_bin" emit "$_o32_cdir" "$_b_entry" >/dev/null 2>&1 && \
-               env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_b_out" 2>/dev/null; then
-              exit 0
+            if env -i PATH="" "$_o32be_bin" emit "$_o32_cdir" "$_b_entry" >/dev/null 2>&1; then
+              env -i PATH="" "$_o32_bin" link "$_o32_cdir" "$_o32_cdir/sec/manifest.o32" "$_b_out"
+              _o32_rc=$?
+              if [ "$_o32_rc" -eq 0 ]; then
+                printf '%s\n' "$_o32_key" > "$_o32_key_file.tmp.$$" && mv -f "$_o32_key_file.tmp.$$" "$_o32_key_file"
+                exit 0
+              fi
+              if [ "$_o32_rc" -eq 42 ]; then
+                exit 42
+              fi
             fi
           fi
         fi
