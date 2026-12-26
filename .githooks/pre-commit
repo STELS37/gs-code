@@ -51,10 +51,13 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|std/schema_core\.gs|
   VSS_BIN="/tmp/gs-pc-vss-$$.elf"
   "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tests/vectors/verify_std_schema.gs" "$VSS_BIN" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH="" "$VSS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (verify_std_schema)" >&2; exit 1; }
 fi
-[ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ] && env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^(bootstrap/|selfhost-pure-gs/|std/|tools/gs-canon/)'; then [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ] && env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null; fi
 printf '%s\n' "$STAGED_ALL" | grep -qE '^(src/selfhost/|bootstrap/stages/)' && [ -x "$SEED" ] && { env -i PATH="" "$SEED" --fixed-point >/dev/null || { echo "PRE-COMMIT FAIL (SELFHOST_FIXED_POINT — re-converge bootstrap/stages/)" >&2; exit 1; }; }
 # 5. Pure-GS canonical control plane ratchet (elf<=7, eo=0, c<=8, py<=1, mjs<=2, sh<=137, md<=416, junk=0)
-if [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
+STAGED_DEL=$(git diff --cached --name-only --diff-filter=D || true)
+ELF_ALL_CNT=$(git -C "$ROOT" ls-files '*.elf' | wc -l | tr -d ' ')
+[ "$ELF_ALL_CNT" -le 7 ] || { echo "PRE-COMMIT FAIL (TRACKED_ELFS=$ELF_ALL_CNT > 7)" >&2; exit 1; }
+if { [ -n "$STAGED_ADDED" ] || [ -n "$STAGED_DEL" ] || printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/gs-canon/gs_canon\.gs|std/|bootstrap/|selfhost-pure-gs/runtime/)'; } && [ -x "$SEED" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
   HYG_BIN="/tmp/gs-pc-canon-$$.elf"
   env -i PATH="" "$SEED" --det-compile "$ROOT/tools/gs-canon/gs_canon.gs" "$HYG_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON compile)" >&2; exit 1; }
   env -i PATH="" "$HYG_BIN" doctor "$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON doctor)" >&2; exit 1; }
