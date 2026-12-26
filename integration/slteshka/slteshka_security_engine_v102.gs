@@ -1630,10 +1630,7 @@ fn slt_eval_d83_d84_scim_ldap(w:int) -> int
 // Domain 86 (980100..980300): v12_word bits 37..39 (cors_wild, csrf_tok_ok, samesite_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v43_v12_bad(w:int) -> int =
-  w < 0 || w > 1099511627775 || (w >= 4294967296 && w < 8589934592) ? 1 :
-  let u = w >= 8589934592 ? slt_mask_lo33(w) : w in
-  u > 4294967295 ? 1 : 0;
+fn slt_v43_v12_bad(w:int) -> int = slt_v40_v10_bad(w);
 
 fn slt_v43_u32(w:int) -> int =
   w >= 8589934592 ? slt_mask_lo33(w) : w;
@@ -1666,16 +1663,9 @@ fn slt_eval_d85_d86_csp_cors(w:int) -> int
 // Domain 88 (1000100..1000300): v12_word bits 45..47 (ws_cswsh_hit, ws_rate_ok, ws_frag_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v44_v12_bad(w:int) -> int =
-  w < 0 || w > 281474976710655 || (w >= 1099511627776 && w < 2199023255552) ? 1 :
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 > 1099511627775 || (u40 >= 4294967296 && u40 < 8589934592) ? 1 :
-  let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
-  u > 4294967295 ? 1 : 0;
+fn slt_v44_v12_bad(w:int) -> int = slt_v41_v10_bad(w);
 
-fn slt_v44_u32(w:int) -> int =
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v44_u32(w:int) -> int = slt_v41_u32(w);
 
 fn slt_v44_lo25(w:int) -> int =
   let u = slt_v44_u32(w) in
@@ -1705,19 +1695,9 @@ fn slt_eval_d87_d88_gql_ws(w:int) -> int
 // Domain 90 (1020100..1020300): v12_word bits 53..55 (wh_replay, wh_hmac_ok, wh_skew_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v45_v12_bad(w:int) -> int =
-  w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  u48 > 281474976710655 || (u48 >= 1099511627776 && u48 < 2199023255552) ? 1 :
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 > 1099511627775 || (u40 >= 4294967296 && u40 < 8589934592) ? 1 :
-  let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
-  u > 4294967295 ? 1 : 0;
+fn slt_v45_v12_bad(w:int) -> int = slt_v42_v10_bad(w);
 
-fn slt_v45_u32(w:int) -> int =
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v45_u32(w:int) -> int = slt_v42_u32(w);
 
 fn slt_v45_lo25(w:int) -> int =
   let u = slt_v45_u32(w) in
@@ -1747,10 +1727,7 @@ fn slt_eval_d89_d90_jwt_wh(w:int) -> int
 // Domain 92 (1040100..1040300): v14_word bits 37..39 (ssh_bypass, ssh_rec_ok, ssh_mfa_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v46_v14_bad(w:int) -> int =
-  w < 0 || w > 1099511627775 || (w >= 4294967296 && w < 8589934592) ? 1 :
-  let u = w >= 8589934592 ? slt_mask_lo33(w) : w in
-  u > 4294967295 ? 1 : 0;
+fn slt_v46_v14_bad(w:int) -> int = slt_v40_v10_bad(w);
 
 fn slt_v46_u32(w:int) -> int =
   w >= 8589934592 ? slt_mask_lo33(w) : w;
@@ -1783,16 +1760,9 @@ fn slt_eval_d91_d92_ssh_bastion(w:int) -> int
 // Domain 94 (1060100..1060300): v14_word bits 45..47 (k8s_priv_hit, k8s_np_ok, k8s_rofs_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v47_v14_bad(w:int) -> int =
-  w < 0 || w > 281474976710655 || (w >= 1099511627776 && w < 2199023255552) ? 1 :
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 > 1099511627775 || (u40 >= 4294967296 && u40 < 8589934592) ? 1 :
-  let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
-  u > 4294967295 ? 1 : 0;
+fn slt_v47_v14_bad(w:int) -> int = slt_v41_v10_bad(w);
 
-fn slt_v47_u32(w:int) -> int =
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v47_u32(w:int) -> int = slt_v41_u32(w);
 
 fn slt_v47_lo25(w:int) -> int =
   let u = slt_v47_u32(w) in
@@ -1822,19 +1792,9 @@ fn slt_eval_d93_d94_k8s_rbac(w:int) -> int
 // Domain 96 (1080100..1080300): v14_word bits 53..55 (mesh_bypass, mesh_hdr_ok, mesh_cb_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v48_v14_bad(w:int) -> int =
-  w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  u48 > 281474976710655 || (u48 >= 1099511627776 && u48 < 2199023255552) ? 1 :
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 > 1099511627775 || (u40 >= 4294967296 && u40 < 8589934592) ? 1 :
-  let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
-  u > 4294967295 ? 1 : 0;
+fn slt_v48_v14_bad(w:int) -> int = slt_v42_v10_bad(w);
 
-fn slt_v48_u32(w:int) -> int =
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v48_u32(w:int) -> int = slt_v42_u32(w);
 
 fn slt_v48_lo25(w:int) -> int =
   let u = slt_v48_u32(w) in
@@ -1864,10 +1824,7 @@ fn slt_eval_d95_d96_mesh(w:int) -> int
 // Domain 98 (1100100..1100300): v16_word bits 37..39 (kms_export_leak, kms_unseal_ok, kms_rot_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v49_v16_bad(w:int) -> int =
-  w < 0 || w > 1099511627775 || (w >= 4294967296 && w < 8589934592) ? 1 :
-  let u = w >= 8589934592 ? slt_mask_lo33(w) : w in
-  u > 4294967295 ? 1 : 0;
+fn slt_v49_v16_bad(w:int) -> int = slt_v40_v10_bad(w);
 
 fn slt_v49_u32(w:int) -> int =
   w >= 8589934592 ? slt_mask_lo33(w) : w;
@@ -1900,16 +1857,9 @@ fn slt_eval_d97_d98_kms(w:int) -> int
 // Domain 100 (1120100..1120300): v16_word bits 45..47 (slsa_tamper, slsa_dep_ok, slsa_sig_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v50_v16_bad(w:int) -> int =
-  w < 0 || w > 281474976710655 || (w >= 1099511627776 && w < 2199023255552) ? 1 :
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 > 1099511627775 || (u40 >= 4294967296 && u40 < 8589934592) ? 1 :
-  let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
-  u > 4294967295 ? 1 : 0;
+fn slt_v50_v16_bad(w:int) -> int = slt_v41_v10_bad(w);
 
-fn slt_v50_u32(w:int) -> int =
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v50_u32(w:int) -> int = slt_v41_u32(w);
 
 fn slt_v50_lo25(w:int) -> int =
   let u = slt_v50_u32(w) in
@@ -1939,19 +1889,9 @@ fn slt_eval_d99_d100_slsa(w:int) -> int
 // Domain 102 (1140100..1140300): v16_word bits 53..55 (waf_l7_flood, waf_rl_ok, waf_tarpit_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v51_v16_bad(w:int) -> int =
-  w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  u48 > 281474976710655 || (u48 >= 1099511627776 && u48 < 2199023255552) ? 1 :
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 > 1099511627775 || (u40 >= 4294967296 && u40 < 8589934592) ? 1 :
-  let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
-  u > 4294967295 ? 1 : 0;
+fn slt_v51_v16_bad(w:int) -> int = slt_v42_v10_bad(w);
 
-fn slt_v51_u32(w:int) -> int =
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v51_u32(w:int) -> int = slt_v42_u32(w);
 
 fn slt_v51_lo25(w:int) -> int =
   let u = slt_v51_u32(w) in
@@ -1981,10 +1921,7 @@ fn slt_eval_d101_d102_waf(w:int) -> int
 // Domain 104 (1160100..1160300): v18_word bits 37..39 (tls_downgrade, tls_key_ok, tls_exp_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v52_v18_bad(w:int) -> int =
-  w < 0 || w > 1099511627775 || (w >= 4294967296 && w < 8589934592) ? 1 :
-  let u = w >= 8589934592 ? slt_mask_lo33(w) : w in
-  u > 4294967295 ? 1 : 0;
+fn slt_v52_v18_bad(w:int) -> int = slt_v40_v10_bad(w);
 
 fn slt_v52_u32(w:int) -> int =
   w >= 8589934592 ? slt_mask_lo33(w) : w;
@@ -2017,16 +1954,9 @@ fn slt_eval_d103_d104_tls(w:int) -> int
 // Domain 106 (1180100..1180300): v18_word bits 45..47 (dns_rebind, dns_axfr_ok, dns_sink_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v53_v18_bad(w:int) -> int =
-  w < 0 || w > 281474976710655 || (w >= 1099511627776 && w < 2199023255552) ? 1 :
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 > 1099511627775 || (u40 >= 4294967296 && u40 < 8589934592) ? 1 :
-  let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
-  u > 4294967295 ? 1 : 0;
+fn slt_v53_v18_bad(w:int) -> int = slt_v41_v10_bad(w);
 
-fn slt_v53_u32(w:int) -> int =
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v53_u32(w:int) -> int = slt_v41_u32(w);
 
 fn slt_v53_lo25(w:int) -> int =
   let u = slt_v53_u32(w) in
@@ -2056,19 +1986,9 @@ fn slt_eval_d105_d106_dns(w:int) -> int
 // Domain 108 (1200100..1200300): v18_word bits 53..55 (bgp_hijack, bgp_irr_ok, bgp_anycast_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
-fn slt_v54_v18_bad(w:int) -> int =
-  w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  u48 > 281474976710655 || (u48 >= 1099511627776 && u48 < 2199023255552) ? 1 :
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 > 1099511627775 || (u40 >= 4294967296 && u40 < 8589934592) ? 1 :
-  let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
-  u > 4294967295 ? 1 : 0;
+fn slt_v54_v18_bad(w:int) -> int = slt_v42_v10_bad(w);
 
-fn slt_v54_u32(w:int) -> int =
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v54_u32(w:int) -> int = slt_v42_u32(w);
 
 fn slt_v54_lo25(w:int) -> int =
   let u = slt_v54_u32(w) in
@@ -2152,10 +2072,7 @@ fn slt_v57_g1_bad(w:int) -> int =
   let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
   u > 4294967295 || (u >= 16777216 && u < 33554432) ? 1 : 0;
 
-fn slt_v57_u32(w:int) -> int =
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v57_u32(w:int) -> int = slt_v42_u32(w);
 
 fn slt_eval_d113_d114_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1260300
@@ -2235,9 +2152,7 @@ fn slt_v59_g5_bad(w:int) -> int =
   let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
   u > 4294967295 || (u >= 16777216 && u < 33554432) ? 1 : 0;
 
-fn slt_v59_u32(w:int) -> int =
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v59_u32(w:int) -> int = slt_v41_u32(w);
 
 fn slt_v59_lo25(w:int) -> int =
   let u = slt_v59_u32(w) in
@@ -2272,19 +2187,9 @@ fn slt_eval_d109_d118_g15(g1:int, g5:int) -> int
 // Domain 119 (1310100..1310300): g5_8 bits 50..52 (tpm_pcr_ok, hsm_attest_ok, uefi_sb_ok)
 // Domain 120 (1320100..1320300): g5_8 bits 53..55 (dbx_revoke_hit, ima_meas_ok, tee_quote_ok)
 
-fn slt_v60_g5_bad(w:int) -> int =
-  w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  u48 > 281474976710655 || (u48 >= 1099511627776 && u48 < 2199023255552) ? 1 :
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 > 1099511627775 || (u40 >= 4294967296 && u40 < 8589934592) ? 1 :
-  let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
-  u > 4294967295 || (u >= 16777216 && u < 33554432) ? 1 : 0;
+fn slt_v60_g5_bad(w:int) -> int = slt_v57_g1_bad(w);
 
-fn slt_v60_u32(w:int) -> int =
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v60_u32(w:int) -> int = slt_v42_u32(w);
 
 fn slt_v60_lo25(w:int) -> int =
   let u = slt_v60_u32(w) in
@@ -2322,17 +2227,12 @@ fn slt_eval_d109_d120_g15(g1:int, g5:int) -> int
 // Domain 121 (1330100..1330300): g9_12 bits 34..36 (spiffe_svid_ok, mtls_pin_ok, jwks_rot_ok)
 // Domain 122 (1340100..1340300): g9_12 bits 37..39 (dpop_replay_hit, oauth_aud_ok, pkce_s256_ok)
 
-fn slt_v61_g9_bad(w:int) -> int =
-  w < 0 || w > 1099511627775 || (w >= 4294967296 && w < 8589934592) ? 1 :
-  let u = w >= 8589934592 ? slt_mask_lo33(w) : w in
-  u > 4294967295 || (u >= 16777216 && u < 33554432) ? 1 : 0;
+fn slt_v61_g9_bad(w:int) -> int = slt_v58_g5_bad(w);
 
 fn slt_v61_u32(w:int) -> int =
   w >= 8589934592 ? slt_mask_lo33(w) : w;
 
-fn slt_v61_lo25(w:int) -> int =
-  let u = w >= 8589934592 ? slt_mask_lo33(w) : w in
-  u >= 33554432 ? slt_mask_lo25_u32(u) : u;
+fn slt_v61_lo25(w:int) -> int = slt_v58_lo25(w);
 
 fn slt_eval_d121_d122_spiffe(w:int) -> int
   ensures result >= 0 && result <= 1340300
@@ -2368,9 +2268,7 @@ fn slt_v62_g9_bad(w:int) -> int =
   let u32 = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
   u32 > 4294967295 || (u32 >= 16777216 && u32 < 33554432) ? 1 : 0;
 
-fn slt_v62_u32(w:int) -> int =
-  let u40 = w >= 2199023255552 ? slt_mask_lo41(w) : w in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v62_u32(w:int) -> int = slt_v41_u32(w);
 
 fn slt_v62_lo25(w:int) -> int =
   let u = slt_v62_u32(w) in
@@ -2414,10 +2312,7 @@ fn slt_v63_g9_bad(w:int) -> int =
   let u32 = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
   u32 > 4294967295 || (u32 >= 16777216 && u32 < 33554432) ? 1 : 0;
 
-fn slt_v63_u32(w:int) -> int =
-  let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
-  let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
-  u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
+fn slt_v63_u32(w:int) -> int = slt_v42_u32(w);
 
 fn slt_v63_lo25(w:int) -> int =
   let u = slt_v63_u32(w) in

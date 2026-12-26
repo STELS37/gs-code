@@ -96,13 +96,7 @@ fn buf_byte_app(b:int, base:int, pos:int, ch:int) -> int =
   pos + 1;
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
-fn buf_i64_app_rev(b:int, i:int) -> int =
-  let v = bslice_get_u64_le(b, 336) in
-  let cnt = bslice_get_u64_le(b, 344) in
-  v == 0 && cnt > 0 ? b :
-  (let d = v % 10 in
-   let z = buf_set_byte(b, 7168 + cnt, 48 + d) + bslice_put_u64_le_ret(b, 336, v / 10) + bslice_put_u64_le_ret(b, 344, cnt + 1) in
-   b);
+fn buf_i64_app_rev(b:int, i:int) -> int = out_i64_rev_step(b, i);
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn buf_i64_app_emit(b:int, i:int) -> int =
