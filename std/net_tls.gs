@@ -39,8 +39,6 @@ fn std_tls13_hs_type_valid(ht:int) -> int =
 // Extension types, named groups, and signature schemes (RFC 8446 §4.2)
 /// TLS 1.3 handshake/record framing: std tls13 ext supported versions. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_tls13_ext_supported_versions() -> int = 43;
-/// TLS 1.3 handshake/record framing: std tls13 group x25519. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_tls13_group_x25519() -> int = 29;
 /// TLS 1.3 handshake/record framing: std tls13 sig ecdsa secp256r1 sha256. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_tls13_sig_ecdsa_secp256r1_sha256() -> int = 1027;
 /// TLS 1.3 handshake/record framing: std tls13 sig rsa pss rsae sha256. params: (none); returns `int` (pure/deterministic contract; check caller bounds).

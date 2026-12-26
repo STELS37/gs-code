@@ -104,4 +104,55 @@ fn main() -> int =
 ```
 - **Частые ошибки и PQC-Only:**
   - Всегда проверяйте `Content-Length` / `Transfer-Encoding` через `std_http_check_framing` (защита от request smuggling).
-  - В `std/net_tls.gs` присутствует историческая константа `std_tls13_group_x25519()` — **в продакшене классический `X25519` запрещён** (только **PQC-Only**: `ML-KEM-768/1024` + `ML-DSA-65/87`).
+  - Историческая неиспользуемая константа `std_tls13_group_x25519()` (`0` живых вызовов) удалена из `std/net_tls.gs`; `std_tls13_x25519_key_share_bytes()` оставлена только из-за ссылки в `integration/suite-packs.gsbundle:155967` — **в продакшене классический `X25519` запрещён** (только **PQC-Only**: `ML-KEM-768/1024` + `ML-DSA-65/87`).
+
+## Запускаемые Layer-2 примеры (связка модулей)
+
+### L2-1. Совместная проверка времени и статуса процесса — `std/time_core.gs` + `std/proc.gs`
+- **Проверено:** `DET=2/2`, `4291 B`, `RC=0`, `sha256=f05818656bcd0f30e9e05e0461729eea414aef244b1c8750a454c0067c5c5702`
+```gs
+import "std/time_core.gs"
+import "std/proc.gs"
+fn main() -> int =
+  let ok_t = std_time_is_valid_date(2026, 12, 26) == 1 && std_time_is_valid_hms(22, 15, 0) == 1 ? 1 : 0 in
+  let ok_p = std_proc_wifexited(0) == 1 && std_proc_wtermsig(9) == 9 ? 1 : 0 in
+  ok_t + ok_p;
+```
+
+### L2-2. HTTP-фрейминг + URL + TLS 1.3 (PQC-Only) — `std/http_core.gs` + `std/url_uri.gs` + `std/net_tls.gs`
+- **Проверено:** `DET=2/2`, `3187 B`, `RC=0`, `sha256=596c50843e91c3ac043f3b38f972f74063d4c6167021a5b58412bb4c029379f6`
+```gs
+import "std/http_core.gs"
+import "std/url_uri.gs"
+import "std/net_tls.gs"
+fn main() -> int =
+  let f = std_http_check_framing(1, 0, 1, 4096, std_http_max_body_bytes()) in
+  let p = std_url_is_port_valid(443) in
+  let t = std_tls13_ct_valid(std_tls13_ct_handshake()) + std_tls13_ct_valid(std_tls13_ct_application_data()) in
+  f + p + t;
+```
+
+### L2-3. Базовый импорт арены памяти — `std/arena.gs`
+- **Проверено:** `DET=2/2`, `2862 B`, `RC=0`, `sha256=67ee92a308fb32b4899f76920fca98bb89eb1c438a3294be94869dad43c2ffae`
+```gs
+import "std/arena.gs"
+fn main() -> int =
+  0;
+```
+
+### Примечание по `std/kit.gs`, `std/fs_io.gs` и `std/hash_io.gs`
+- `std/kit.gs` является зонтичным файлом для 7 модулей (`arena`, `cli_text_util`, `fs_io`, `codec_json`, `hash_io`, `exec`, `test`).
+- `std/fs_io.gs` и `std/hash_io.gs` требуют примитивов уровня ядра/рантайма (`k_*`, `sha256_init` и явной передачи `--dep std/hash_io.gs`), поэтому не собираются как изолированный однострочник без соответствующей обвязки.
+
+## Типовые ошибки и готовое исправление
+
+| Симптом / ошибка | Причина | Каноническое исправление |
+| --- | --- | --- |
+| `ERR S1` на `import std/slice` | Короткий импорт без `.gs` и кавычек | Всегда писать `import "std/slice.gs"` |
+| `ERR S1` на `std/fs_io.gs` в однострочнике | Layer-2 модуль зависит от `k_*` примитивов `std/kit.gs` | Подключать через `--dep` / рантайм-слой `std/kit.gs`, либо использовать standalone `std/codec_config.gs` |
+| `ERR S1` на `std/hash_io.gs` с `sha256_init` | Модуль ожидает внешнюю обвязку SHA-256 | Подключать через `--dep std/hash_io.gs` (как в `gs_driver_core_cli.gs`) или `std/crypto_checksum.gs` для контрактов BLAKE2 |
+| Неверный знак/старшие биты в `u32` операциях | В GS базовый `int` — 64-битный | Использовать `u32_and`/`u32_or`/`u32_shr` из `std/bits.gs` |
+| Смешение `Content-Length` и `Transfer-Encoding` | Риск HTTP request smuggling | Всегда проверять заголовок через `std_http_check_framing(...)` из `std/http_core.gs` |
+| Попытка использовать `X25519`/`ECDSA`/`Ed25519` | Нарушение политики **PQC-Only** | Использовать только `ML-KEM-768/1024`, `ML-DSA-65/87`, `SLH-DSA` |
+| Вызов `sys_mmap` / `std/fs_io.gs` без `effect(...)` | Строгая проверка эффектов | Объявлять `effect(mmap)` (или нужную маску `openat,mmap`) перед `fn` |
+| Прямая трактовка статуса `wait4` как `exit code` | Сырой статус содержит код и сигнал | Разбирать через `std_proc_wifexited(s)` / `std_proc_wtermsig(s)` из `std/proc.gs` |
