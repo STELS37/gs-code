@@ -133,3 +133,11 @@ fn x509_ocsp_status_ok(cert_status:int, this_update:int, next_update:int, now:in
 fn x509_crl_fresh_ok(this_update:int, next_update:int, now:int, revoked_match:int) -> int =
   (revoked_match != 0 || this_update > next_update) ? 0 :
   (now >= this_update && now <= next_update) ? 1 : 0;
+// RFC 5280 §4.2 fail-closed critical extension guard: unknown critical extension MUST be rejected.
+fn x509_crit_ext_ok(is_critical:int, is_known_ext:int) -> int =
+  (is_critical == 1 && is_known_ext == 0) ? 0 : 1;
+
+// Combined intermediate chain depth, revocation freshness, and certificate policy matrix.
+fn x509_chain_rev_policy_ok(depth:int, max_depth:int, rev_fresh_ok:int, policy_ok:int) -> int =
+  (depth < 0 || max_depth < 0 || depth > max_depth) ? 0 :
+  (rev_fresh_ok == 1 && policy_ok == 1) ? 1 : 0;

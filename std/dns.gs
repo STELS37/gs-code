@@ -220,3 +220,23 @@ fn std_dns_rr_rdlen_no_overflow(cur_off:int, rdlen:int, pkt_len:int) -> int =
   (cur_off < 12 || rdlen < 0 || rdlen > 65535 || pkt_len < 22) ? 0 :
   (cur_off > (pkt_len - 10)) ? 0 :
   (rdlen <= (pkt_len - (cur_off + 10))) ? 1 : 0;
+// RFC 8659 CAA (rtype=257) minimal RDATA framing validator.
+fn std_dns_caa_rdata_ok(rtype:int, flags:int, tag_len:int, rdlen:int) -> int =
+  (rtype != 257 || flags < 0 || flags > 255) ? 0 :
+  (tag_len < 1 || tag_len > 15 || rdlen < (2 + tag_len)) ? 0 : 1;
+
+// RFC 2782 SRV (rtype=33) priority/weight/port & minimum target length validator.
+fn std_dns_srv_rdata_ok(rtype:int, priority:int, weight:int, port:int, rdlen:int) -> int =
+  (rtype != 33) ? 0 :
+  (priority < 0 || priority > 65535 || weight < 0 || weight > 65535 || port < 0 || port > 65535) ? 0 :
+  (rdlen >= 7) ? 1 : 0;
+
+// RFC 9460 SVCB (rtype=64) / HTTPS (rtype=65) priority & minimum RDATA length validator.
+fn std_dns_svcb_rdata_ok(rtype:int, svc_priority:int, rdlen:int) -> int =
+  ((rtype != 64 && rtype != 65) || svc_priority < 0 || svc_priority > 65535) ? 0 :
+  (rdlen >= 3) ? 1 : 0;
+
+// Modern DNSSEC RRSIG algorithm allowlist (RSASHA256=8, ECDSAP256=13, ECDSAP384=14, ED25519=15, ED448=16).
+fn std_dns_rrsig_alg_ok(alg:int, key_tag:int) -> int =
+  (key_tag < 0 || key_tag > 65535) ? 0 :
+  (alg == 8 || alg == 13 || alg == 14 || alg == 15 || alg == 16) ? 1 : 0;
