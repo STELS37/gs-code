@@ -2,7 +2,7 @@
 // Pure-GS zero-libc replacement for legacy ru1_wg_mesh_preflight.c.
 // Uses O_RDONLY|O_NOFOLLOW (131072), iterate(), zero libc, zero forks.
 
-fn gs_salt() -> int = 134001;
+fn w33_ru1_wg_mes_6_gs_salt() -> int = 134001;
 
 effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(read)   fn rw_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);

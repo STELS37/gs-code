@@ -10,7 +10,7 @@
 // Policy return codes:
 //   0 = OK, 1 = FAIL_INVALID, 2 = FAIL_SYMLINK (ELOOP=-40) / usage / unknown target.
 
-fn gs_salt() -> int = 132391;
+fn w33_de2_infra__3_gs_salt() -> int = 132391;
 
 effect(openat) fn dg_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(fs_ro)  fn dg_lstat(p:int, sb:int) -> int = sys_lstat(p, sb);

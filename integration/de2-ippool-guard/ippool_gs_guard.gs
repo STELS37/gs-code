@@ -3,7 +3,7 @@
 // Supports: --selftest | check-gost <p> | hash-gost <p> | count-routes <p>.
 // Uses O_NOFOLLOW (131072), zero libc, zero forks, exact FNV-1a 64-bit parity.
 
-fn gs_salt() -> int = 133761;
+fn w33_ippool_gua_4_gs_salt() -> int = 133761;
 
 effect(openat) fn ip_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(read)   fn ip_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);

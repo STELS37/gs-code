@@ -17,11 +17,11 @@
 // Composed with std/session_loop.gs at build time (zero edit to shared std/manifest.tsv).
 
 effect(mmap)
-fn gs_get(buf:int, idx:int) -> int =
+fn w33_game_sessi_2_gs_get(buf:int, idx:int) -> int =
   sloop_rd_i32(buf, idx * 4);
 
 effect(mmap)
-fn gs_set(buf:int, idx:int, v:int) -> int =
+fn w33_game_sessi_2_gs_set(buf:int, idx:int, v:int) -> int =
   sloop_wr_i32(buf, idx * 4, v);
 
 fn g_abs(x:int) -> int =
@@ -73,41 +73,41 @@ fn g_valid_state(ver:int, tick:int, aw:int, ah:int, px:int, py:int, hp:int,
 
 effect(mmap)
 fn g_set_err(buf:int, code:int) -> int =
-  gs_set(gs_set(buf, 1, code), 24, 0);
+  w33_game_sessi_2_gs_set(w33_game_sessi_2_gs_set(buf, 1, code), 24, 0);
 
 effect(mmap)
 fn g_write_state(buf:int, ver:int, tick:int, aw:int, ah:int, px:int, py:int, hp:int,
                  tx:int, ty:int, score:int, combo:int, seed:int, cols:int, hash:int) -> int =
-  let b1 = gs_set(buf, 2, ver) in
-  let b2 = gs_set(b1, 3, tick) in
-  let b3 = gs_set(b2, 4, aw) in
-  let b4 = gs_set(b3, 5, ah) in
-  let b5 = gs_set(b4, 6, px) in
-  let b6 = gs_set(b5, 7, py) in
-  let b7 = gs_set(b6, 8, hp) in
-  let b8 = gs_set(b7, 9, tx) in
-  let b9 = gs_set(b8, 10, ty) in
-  let b10 = gs_set(b9, 11, score) in
-  let b11 = gs_set(b10, 12, combo) in
-  let b12 = gs_set(b11, 13, seed) in
-  let b13 = gs_set(b12, 14, cols) in
-  gs_set(b13, 15, hash);
+  let b1 = w33_game_sessi_2_gs_set(buf, 2, ver) in
+  let b2 = w33_game_sessi_2_gs_set(b1, 3, tick) in
+  let b3 = w33_game_sessi_2_gs_set(b2, 4, aw) in
+  let b4 = w33_game_sessi_2_gs_set(b3, 5, ah) in
+  let b5 = w33_game_sessi_2_gs_set(b4, 6, px) in
+  let b6 = w33_game_sessi_2_gs_set(b5, 7, py) in
+  let b7 = w33_game_sessi_2_gs_set(b6, 8, hp) in
+  let b8 = w33_game_sessi_2_gs_set(b7, 9, tx) in
+  let b9 = w33_game_sessi_2_gs_set(b8, 10, ty) in
+  let b10 = w33_game_sessi_2_gs_set(b9, 11, score) in
+  let b11 = w33_game_sessi_2_gs_set(b10, 12, combo) in
+  let b12 = w33_game_sessi_2_gs_set(b11, 13, seed) in
+  let b13 = w33_game_sessi_2_gs_set(b12, 14, cols) in
+  w33_game_sessi_2_gs_set(b13, 15, hash);
 
 effect(mmap)
 fn g_write_gfx(buf:int, aw:int, ah:int, px:int, py:int, hp:int,
                tx:int, ty:int, hit:int) -> int =
-  let b1 = gs_set(buf, 24, 3) in
-  let b2 = gs_set(b1, 25, 1) in
-  let b3 = gs_set(b2, 26, aw) in
-  let b4 = gs_set(b3, 27, ah) in
-  let b5 = gs_set(b4, 28, 2) in
-  let b6 = gs_set(b5, 29, px) in
-  let b7 = gs_set(b6, 30, py) in
-  let b8 = gs_set(b7, 31, hp) in
-  let b9 = gs_set(b8, 32, 3) in
-  let b10 = gs_set(b9, 33, tx) in
-  let b11 = gs_set(b10, 34, ty) in
-  gs_set(b11, 35, hit == 1 ? 2 : 1);
+  let b1 = w33_game_sessi_2_gs_set(buf, 24, 3) in
+  let b2 = w33_game_sessi_2_gs_set(b1, 25, 1) in
+  let b3 = w33_game_sessi_2_gs_set(b2, 26, aw) in
+  let b4 = w33_game_sessi_2_gs_set(b3, 27, ah) in
+  let b5 = w33_game_sessi_2_gs_set(b4, 28, 2) in
+  let b6 = w33_game_sessi_2_gs_set(b5, 29, px) in
+  let b7 = w33_game_sessi_2_gs_set(b6, 30, py) in
+  let b8 = w33_game_sessi_2_gs_set(b7, 31, hp) in
+  let b9 = w33_game_sessi_2_gs_set(b8, 32, 3) in
+  let b10 = w33_game_sessi_2_gs_set(b9, 33, tx) in
+  let b11 = w33_game_sessi_2_gs_set(b10, 34, ty) in
+  w33_game_sessi_2_gs_set(b11, 35, hit == 1 ? 2 : 1);
 
 effect(mmap)
 fn g_write_audio(buf:int, hit:int, combo:int) -> int =
@@ -116,32 +116,32 @@ fn g_write_audio(buf:int, hit:int, combo:int) -> int =
   let vol = hit == 1 ? 80 : 0 in
   let raw_pitch = 440 + combo * 40 in
   let pitch = hit == 1 ? (raw_pitch > 1200 ? 1200 : raw_pitch) : 0 in
-  let b1 = gs_set(buf, 40, cnt) in
-  let b2 = gs_set(b1, 41, ev) in
-  let b3 = gs_set(b2, 42, vol) in
-  gs_set(b3, 43, pitch);
+  let b1 = w33_game_sessi_2_gs_set(buf, 40, cnt) in
+  let b2 = w33_game_sessi_2_gs_set(b1, 41, ev) in
+  let b3 = w33_game_sessi_2_gs_set(b2, 42, vol) in
+  w33_game_sessi_2_gs_set(b3, 43, pitch);
 
 effect(mmap)
 fn g_do_step(buf:int) -> int =
-  let dt = gs_get(buf, 16) in
-  let mx = gs_get(buf, 17) in
-  let my = gs_get(buf, 18) in
-  let act = gs_get(buf, 19) in
+  let dt = w33_game_sessi_2_gs_get(buf, 16) in
+  let mx = w33_game_sessi_2_gs_get(buf, 17) in
+  let my = w33_game_sessi_2_gs_get(buf, 18) in
+  let act = w33_game_sessi_2_gs_get(buf, 19) in
   (dt <= 0 || dt > 100) ? g_set_err(buf, 2) :
   ((g_valid_axis(mx) == 0 || g_valid_axis(my) == 0 || (act != 0 && act != 1)) ? g_set_err(buf, 3) :
-  (let ver = gs_get(buf, 2) in
-   let tick = gs_get(buf, 3) in
-   let aw = gs_get(buf, 4) in
-   let ah = gs_get(buf, 5) in
-   let px = gs_get(buf, 6) in
-   let py = gs_get(buf, 7) in
-   let hp = gs_get(buf, 8) in
-   let tx = gs_get(buf, 9) in
-   let ty = gs_get(buf, 10) in
-   let score = gs_get(buf, 11) in
-   let combo = gs_get(buf, 12) in
-   let seed = gs_get(buf, 13) in
-   let cols = gs_get(buf, 14) in
+  (let ver = w33_game_sessi_2_gs_get(buf, 2) in
+   let tick = w33_game_sessi_2_gs_get(buf, 3) in
+   let aw = w33_game_sessi_2_gs_get(buf, 4) in
+   let ah = w33_game_sessi_2_gs_get(buf, 5) in
+   let px = w33_game_sessi_2_gs_get(buf, 6) in
+   let py = w33_game_sessi_2_gs_get(buf, 7) in
+   let hp = w33_game_sessi_2_gs_get(buf, 8) in
+   let tx = w33_game_sessi_2_gs_get(buf, 9) in
+   let ty = w33_game_sessi_2_gs_get(buf, 10) in
+   let score = w33_game_sessi_2_gs_get(buf, 11) in
+   let combo = w33_game_sessi_2_gs_get(buf, 12) in
+   let seed = w33_game_sessi_2_gs_get(buf, 13) in
+   let cols = w33_game_sessi_2_gs_get(buf, 14) in
    g_valid_state(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) == 0 ?
      g_set_err(buf, 4) :
    (let speed = act == 1 ? 2 : 1 in
@@ -161,14 +161,14 @@ fn g_do_step(buf:int) -> int =
     let ncols = hit == 1 ? (cols + 1) : cols in
     let ntick = tick + 1 in
     let nhash = g_state_hash(ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols) in
-    let b_ok = gs_set(buf, 1, 0) in
+    let b_ok = w33_game_sessi_2_gs_set(buf, 1, 0) in
     let b_st = g_write_state(b_ok, ver, ntick, aw, ah, npx, npy, hp, ntx, nty, nscore, ncombo, nseed2, ncols, nhash) in
     let b_gfx = g_write_gfx(b_st, aw, ah, npx, npy, hp, ntx, nty, hit) in
     let b_aud = g_write_audio(b_gfx, hit, ncombo) in
-    let b_o1 = gs_set(b_aud, 48, hit) in
-    let b_o2 = gs_set(b_o1, 49, eff_step) in
-    let b_o3 = gs_set(b_o2, 50, nhash) in
-    gs_set(b_o3, 51, dt))));
+    let b_o1 = w33_game_sessi_2_gs_set(b_aud, 48, hit) in
+    let b_o2 = w33_game_sessi_2_gs_set(b_o1, 49, eff_step) in
+    let b_o3 = w33_game_sessi_2_gs_set(b_o2, 50, nhash) in
+    w33_game_sessi_2_gs_set(b_o3, 51, dt))));
 
 fn g_valid_v1(magic:int, v1ver:int, v1tick:int, v1x:int, v1y:int, v1score:int) -> int =
   magic != 1446199601 ? 0 :
@@ -180,43 +180,43 @@ fn g_valid_v1(magic:int, v1ver:int, v1tick:int, v1x:int, v1y:int, v1score:int) -
 
 effect(mmap)
 fn g_do_migrate_v1_to_v2(buf:int) -> int =
-  let magic = gs_get(buf, 48) in
-  let v1ver = gs_get(buf, 49) in
-  let v1tick = gs_get(buf, 50) in
-  let v1x = gs_get(buf, 51) in
-  let v1y = gs_get(buf, 52) in
-  let v1score = gs_get(buf, 53) in
+  let magic = w33_game_sessi_2_gs_get(buf, 48) in
+  let v1ver = w33_game_sessi_2_gs_get(buf, 49) in
+  let v1tick = w33_game_sessi_2_gs_get(buf, 50) in
+  let v1x = w33_game_sessi_2_gs_get(buf, 51) in
+  let v1y = w33_game_sessi_2_gs_get(buf, 52) in
+  let v1score = w33_game_sessi_2_gs_get(buf, 53) in
   g_valid_v1(magic, v1ver, v1tick, v1x, v1y, v1score) == 0 ?
   g_set_err(buf, 5) :
   (let seed = g_next_seed(v1tick + v1score + 42) in
    let tx = (seed % 900) + 50 in
    let ty = (g_next_seed(seed) % 900) + 50 in
    let nhash = g_state_hash(2, v1tick, 1000, 1000, v1x, v1y, 100, tx, ty, v1score, 0, seed, 0) in
-   let b_ok = gs_set(buf, 1, 0) in
+   let b_ok = w33_game_sessi_2_gs_set(buf, 1, 0) in
    let b_st = g_write_state(b_ok, 2, v1tick, 1000, 1000, v1x, v1y, 100, tx, ty, v1score, 0, seed, 0, nhash) in
-   let b_m1 = gs_set(b_st, 54, 2) in
-   gs_set(b_m1, 55, 1));
+   let b_m1 = w33_game_sessi_2_gs_set(b_st, 54, 2) in
+   w33_game_sessi_2_gs_set(b_m1, 55, 1));
 
 effect(mmap)
 fn g_do_validate(buf:int) -> int =
-  let ver = gs_get(buf, 2) in
-  let tick = gs_get(buf, 3) in
-  let aw = gs_get(buf, 4) in
-  let ah = gs_get(buf, 5) in
-  let px = gs_get(buf, 6) in
-  let py = gs_get(buf, 7) in
-  let hp = gs_get(buf, 8) in
-  let tx = gs_get(buf, 9) in
-  let ty = gs_get(buf, 10) in
-  let score = gs_get(buf, 11) in
-  let combo = gs_get(buf, 12) in
-  let seed = gs_get(buf, 13) in
-  let cols = gs_get(buf, 14) in
-  let got_hash = gs_get(buf, 15) in
+  let ver = w33_game_sessi_2_gs_get(buf, 2) in
+  let tick = w33_game_sessi_2_gs_get(buf, 3) in
+  let aw = w33_game_sessi_2_gs_get(buf, 4) in
+  let ah = w33_game_sessi_2_gs_get(buf, 5) in
+  let px = w33_game_sessi_2_gs_get(buf, 6) in
+  let py = w33_game_sessi_2_gs_get(buf, 7) in
+  let hp = w33_game_sessi_2_gs_get(buf, 8) in
+  let tx = w33_game_sessi_2_gs_get(buf, 9) in
+  let ty = w33_game_sessi_2_gs_get(buf, 10) in
+  let score = w33_game_sessi_2_gs_get(buf, 11) in
+  let combo = w33_game_sessi_2_gs_get(buf, 12) in
+  let seed = w33_game_sessi_2_gs_get(buf, 13) in
+  let cols = w33_game_sessi_2_gs_get(buf, 14) in
+  let got_hash = w33_game_sessi_2_gs_get(buf, 15) in
   let ok_s = g_valid_state(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) in
   let exp_hash = g_state_hash(ver, tick, aw, ah, px, py, hp, tx, ty, score, combo, seed, cols) in
   (ok_s == 1 && got_hash == exp_hash) ?
-    gs_set(gs_set(buf, 1, 0), 50, exp_hash) :
+    w33_game_sessi_2_gs_set(w33_game_sessi_2_gs_set(buf, 1, 0), 50, exp_hash) :
     g_set_err(buf, 4);
 
 effect(mmap)
@@ -233,11 +233,11 @@ fn g_do_selftest(buf:int) -> int =
   let h3 = g_state_hash(2, 2, 1000, 1000, 10, 20, 100, 50, 60, 0, 0, 42, 0) in
   let t8 = (h1 == h2 && h1 != h3) ? 1 : 0 in
   let passed = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 in
-  gs_set(gs_set(buf, 1, passed == 8 ? 0 : 1), 2, passed);
+  w33_game_sessi_2_gs_set(w33_game_sessi_2_gs_set(buf, 1, passed == 8 ? 0 : 1), 2, passed);
 
 effect(mmap)
 fn game_dispatch(buf:int) -> int =
-  let mode = gs_get(buf, 0) in
+  let mode = w33_game_sessi_2_gs_get(buf, 0) in
   mode == 0 ? g_do_step(buf) :
   (mode == 1 ? g_do_migrate_v1_to_v2(buf) :
   (mode == 2 ? g_do_validate(buf) :
