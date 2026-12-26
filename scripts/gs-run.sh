@@ -14,48 +14,148 @@ ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
 cd "$ROOT"
 PURE_DIR="$ROOT/selfhost-pure-gs"
 APPS_DIR="$ROOT/apps/pure-gs"
-GEN_DIR="$PURE_DIR/gen"
-LAUNCHER="$PURE_DIR/bin/gs_launcher_p2.elf"
-DRIVER_ELF="$PURE_DIR/bin/gs_driver_p3.elf"
-GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
+CAS_DIR="$CACHE_DIR/cas"
 
-FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
-MKTEMP="$ROOT/selfhost-pure-gs/bin/gs_mktemp.elf"
-CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
-"$FS_OPS" mkdir -p "$CACHE_DIR"
-TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.run.XXXXXX")
-trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
+resolve_elf() {
+  for _c in "$@"; do
+    if [ -x "$_c" ]; then
+      printf '%s\n' "$_c"
+      return 0
+    fi
+  done
+  printf '%s\n' "$1"
+}
+
+if [ -f "$CAS_DIR/native-record-instruction-atlas.s32" ]; then
+  GEN_DIR="$CAS_DIR"
+elif [ -f "$PURE_DIR/gen/native-record-instruction-atlas.s32" ]; then
+  GEN_DIR="$PURE_DIR/gen"
+else
+  GEN_DIR="$ROOT/bootstrap/stages"
+fi
+LAUNCHER=$(resolve_elf "$CAS_DIR/gs_launcher_p2.elf" "$PURE_DIR/bin/gs_launcher_p2.elf" "$ROOT/bootstrap/stages/gs_launcher_p2.elf")
+DRIVER_ELF=$(resolve_elf "$CAS_DIR/gs_driver_p3.elf" "$PURE_DIR/bin/gs_driver_p3.elf" "$SEED_BIN")
+GUARD_ELF=$(resolve_elf "$CAS_DIR/gs_elf64_guard.elf" "$PURE_DIR/bin/gs_elf64_guard.elf")
+FS_OPS_ELF=$(resolve_elf "$CAS_DIR/gs_fs_ops.elf" "$PURE_DIR/bin/gs_fs_ops.elf")
+MKTEMP_ELF=$(resolve_elf "$CAS_DIR/gs_mktemp.elf" "$PURE_DIR/bin/gs_mktemp.elf")
+CORE_UTIL_ELF=$(resolve_elf "$CAS_DIR/gs_core_util.elf" "$PURE_DIR/bin/gs_core_util.elf")
+SHA256_ELF=$(resolve_elf "$CAS_DIR/gs_sha256.elf" "$PURE_DIR/bin/gs_sha256.elf")
+PACK_LE_ELF=$(resolve_elf "$CAS_DIR/gs_pack_le.elf" "$PURE_DIR/bin/gs_pack_le.elf")
+ENV_EXEC_ELF=$(resolve_elf "$CAS_DIR/gs_env_exec.elf" "$PURE_DIR/bin/gs_env_exec.elf")
+OD_READ_ELF=$(resolve_elf "$CAS_DIR/gs_od_read.elf" "$PURE_DIR/bin/gs_od_read.elf")
+BUILD_ELF=$(resolve_elf "$CAS_DIR/gs_build.elf" "$BUILD_ELF" "$DRIVER_ELF")
+DETECT_SCALARS_ELF=$(resolve_elf "$CAS_DIR/gs_detect_scalars.elf" "$PURE_DIR/bin/gs_detect_scalars.elf")
+CLOCK_MS_ELF=$(resolve_elf "$CAS_DIR/gs_clock_ms.elf" "$PURE_DIR/bin/gs_clock_ms.elf")
+
+fs_ops() {
+  if [ -x "$FS_OPS_ELF" ]; then
+    "$FS_OPS_ELF" "$@"
+  else
+    _cmd=$1; shift
+    case "$_cmd" in
+      mkdir|rm|cp|mv|chmod) "$_cmd" "$@" ;;
+      *) echo "ERR: unsupported fs_ops subcommand: $_cmd" >&2; return 1 ;;
+    esac
+  fi
+}
+
+mktemp_cmd() {
+  if [ -x "$MKTEMP_ELF" ]; then
+    "$MKTEMP_ELF" "$@"
+  else
+    mktemp "$@"
+  fi
+}
+
+core_size() {
+  if [ -x "$CORE_UTIL_ELF" ]; then
+    "$CORE_UTIL_ELF" size "$1"
+  else
+    wc -c < "$1" | tr -d '[:space:]'
+  fi
+}
+
+core_dd_zero() {
+  if [ -x "$CORE_UTIL_ELF" ]; then
+    "$CORE_UTIL_ELF" dd if=/dev/zero bs=8 count="$1" of="$2" 2>/dev/null
+  else
+    dd if=/dev/zero bs=8 count="$1" of="$2" 2>/dev/null
+  fi
+}
+
+env_exec() {
+  if [ -x "$ENV_EXEC_ELF" ]; then
+    "$ENV_EXEC_ELF" "$@"
+  elif [ "${1:-}" = "-e" ]; then
+    shift
+    env "$@"
+  else
+    env -i PATH=/usr/local/bin:/usr/bin:/bin "$@"
+  fi
+}
+
+fs_ops mkdir -p "$CACHE_DIR"
+TMP_DIR=$(mktemp_cmd -d "$CACHE_DIR/.run.XXXXXX")
+trap 'fs_ops rm -rf "$TMP_DIR"' EXIT
 
 sha256_file() {
-  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")
-  printf '%s\n' "$1"
+  if [ -x "$SHA256_ELF" ]; then
+    set -- $("$SHA256_ELF" "$1")
+    printf '%s\n' "$1"
+  elif [ -x "$SEED_BIN" ]; then
+    set -- $("$SEED_BIN" --sha256 "$1")
+    printf '%s\n' "$1"
+  else
+    set -- $(sha256sum "$1")
+    printf '%s\n' "$1"
+  fi
 }
 
 sha256_stdin() {
-  set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf")
-  printf '%s\n' "$1"
+  if [ -x "$SHA256_ELF" ]; then
+    set -- $("$SHA256_ELF")
+    printf '%s\n' "$1"
+  else
+    set -- $(sha256sum)
+    printf '%s\n' "$1"
+  fi
 }
 
-PACK_LE="$PURE_DIR/bin/gs_pack_le.elf"
-ENV_EXEC="$PURE_DIR/bin/gs_env_exec.elf"
-pack_i64() { "$PACK_LE" u64 "$@"; }
+toolchain_fp() {
+  if [ -x "$SHA256_ELF" ]; then
+    "$SHA256_ELF" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin
+  else
+    sha256sum "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin
+  fi
+}
 
-OD_READ_ELF="$PURE_DIR/bin/gs_od_read.elf"
+pack_i64() {
+  if [ -x "$PACK_LE_ELF" ]; then
+    "$PACK_LE_ELF" u64 "$@"
+  else
+    python3 -c 'import struct,sys; sys.stdout.buffer.write(b"".join(struct.pack("<q", int(a)) for a in sys.argv[1:]))' "$@"
+  fi
+}
 
 unpack_i64() {
-  set -- $("$OD_READ_ELF" i64); printf '%s' "$1"
+  if [ -x "$OD_READ_ELF" ]; then
+    set -- $("$OD_READ_ELF" i64); printf '%s' "$1"
+  else
+    python3 -c 'import struct,sys; d=sys.stdin.buffer.read(8); print(struct.unpack("<q", d)[0] if len(d)==8 else "", end="")'
+  fi
 }
 
 check_zero_libc_elf64() {
   [ -f "$1" ] || return 1
   if [ -x "$DRIVER_ELF" ]; then
-    "$ENV_EXEC" "$DRIVER_ELF" --check-elf64 "$1" >/dev/null 2>&1 && return 0 || return 1
+    env_exec "$DRIVER_ELF" --check-elf64 "$1" >/dev/null 2>&1 && return 0 || return 1
   fi
   [ -x "$GUARD_ELF" ] || return 1
+  [ -x "$OD_READ_ELF" ] || return 1
   set -- $("$OD_READ_ELF" u2 "$1" 236 2>/dev/null)
   [ $# -ge 118 ] || return 1
-  hdr=$("$MKTEMP" "$TMP_DIR/hdr.XXXXXX")
+  hdr=$(mktemp_cmd "$TMP_DIR/hdr.XXXXXX")
   pack_i64 \
     "$(( $1 + ($2 << 16) ))" \
     "$(( $3 + (($4 & 255) << 16) ))" \
@@ -69,20 +169,38 @@ check_zero_libc_elf64() {
     "$(( ${61} + (${62} << 16) ))" \
     "$(( ${89} + (${90} << 16) ))" \
     "$(( ${117} + (${118} << 16) ))" > "$hdr"
-  g_rc=$("$ENV_EXEC" "$GUARD_ELF" < "$hdr" | unpack_i64)
-  "$FS_OPS" rm -f "$hdr"
+  g_rc=$(env_exec "$GUARD_ELF" < "$hdr" | unpack_i64)
+  fs_ops rm -f "$hdr"
   [ "$g_rc" = "0" ] && return 0 || return 1
 }
 
-DETECT_SCALARS_ELF="$PURE_DIR/bin/gs_detect_scalars.elf"
 detect_scalars() {
-  [ -x "$DETECT_SCALARS_ELF" ] || { echo "ERR: missing $DETECT_SCALARS_ELF" >&2; return 1; }
-  "$DETECT_SCALARS_ELF" "$1"
+  if [ -x "$DETECT_SCALARS_ELF" ]; then
+    "$DETECT_SCALARS_ELF" "$1"
+    return $?
+  fi
+  python3 -c 'import re,sys
+src=open(sys.argv[1], encoding="utf-8", errors="replace").read()
+m=re.search(r"\bfn\s+[A-Za-z_][A-Za-z0-9_]*\s*\(([^)]*)\)", src)
+if not m:
+    print(0)
+else:
+    inner=m.group(1).strip()
+    print(0 if not inner else len([p for p in inner.split(",") if p.strip()]))
+' "$1"
+}
+
+clock_ms() {
+  if [ -x "$CLOCK_MS_ELF" ]; then
+    "$CLOCK_MS_ELF"
+  else
+    python3 -c 'import time; print(int(time.monotonic()*1000))'
+  fi
 }
 
 resolve_app_elf() {
   gs_src="$1"
-  snap=$("$MKTEMP" "$TMP_DIR/snap.XXXXXX")
+  snap=$(mktemp_cmd "$TMP_DIR/snap.XXXXXX")
   _has_imp=0
   while IFS= read -r _il || [ -n "$_il" ]; do
     _ilt=${_il#"${_il%%[![:space:]]*}"}
@@ -90,8 +208,8 @@ resolve_app_elf() {
   done < "$gs_src"
   if [ "$_has_imp" = "1" ]; then
     : > "$snap"
-    _dep_file=$("$MKTEMP" "$TMP_DIR/deps.XXXXXX")
-    "$ROOT/scripts/pure-gs/gs_build.elf" --list-deps "$gs_src" > "$_dep_file" || { "$FS_OPS" rm -f "$_dep_file" "$snap"; echo "ERR: import resolution failed" >&2; return 1; }
+    _dep_file=$(mktemp_cmd "$TMP_DIR/deps.XXXXXX")
+    "$BUILD_ELF" --list-deps "$gs_src" > "$_dep_file" || { fs_ops rm -f "$_dep_file" "$snap"; echo "ERR: import resolution failed" >&2; return 1; }
     printf '%s\n' "$gs_src" >> "$_dep_file"
     while IFS= read -r _df || [ -n "$_df" ]; do
       [ -n "$_df" ] || continue
@@ -101,9 +219,9 @@ resolve_app_elf() {
         printf '%s\n' "$_dl" >> "$snap"
       done < "$_df"
     done < "$_dep_file"
-    "$FS_OPS" rm -f "$_dep_file"
+    fs_ops rm -f "$_dep_file"
   else
-    "$FS_OPS" cp -f "$gs_src" "$snap"
+    fs_ops cp -f "$gs_src" "$snap"
   fi
   src_h=$(sha256_file "$snap")
   abi_cache="$CACHE_DIR/sh_abi_$src_h.txt"
@@ -111,24 +229,24 @@ resolve_app_elf() {
     IFS= read -r RES_SCALARS < "$abi_cache"
   else
     RES_SCALARS=$(detect_scalars "$snap")
-    tmp_abi=$("$MKTEMP" "$TMP_DIR/abi.XXXXXX")
-    printf '%s\n' "$RES_SCALARS" > "$tmp_abi" && "$FS_OPS" mv -f "$tmp_abi" "$abi_cache"
+    tmp_abi=$(mktemp_cmd "$TMP_DIR/abi.XXXXXX")
+    printf '%s\n' "$RES_SCALARS" > "$tmp_abi" && fs_ops mv -f "$tmp_abi" "$abi_cache"
   fi
   cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$RES_SCALARS" | sha256_stdin)
   RES_ELF="$CACHE_DIR/sh_app_$cas_key.elf"
   if [ ! -x "$RES_ELF" ] || ! check_zero_libc_elf64 "$RES_ELF"; then
-    "$FS_OPS" rm -f "$RES_ELF"
-    tmp_elf=$("$MKTEMP" "$TMP_DIR/elf.XXXXXX")
+    fs_ops rm -f "$RES_ELF"
+    tmp_elf=$(mktemp_cmd "$TMP_DIR/elf.XXXXXX")
     if [ -x "$DRIVER_ELF" ]; then
-      "$ENV_EXEC" "$DRIVER_ELF" --det-compile "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result >/dev/null || { "$FS_OPS" rm -f "$tmp_elf" "$snap"; echo "ERR: gs_driver_p3.elf --det-compile failed" >&2; return 1; }
+      env_exec "$DRIVER_ELF" --det-compile "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result >/dev/null || { fs_ops rm -f "$tmp_elf" "$snap"; echo "ERR: gs_driver_p3.elf --det-compile failed" >&2; return 1; }
     else
-      "$ENV_EXEC" -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
-      check_zero_libc_elf64 "$tmp_elf" || { "$FS_OPS" rm -f "$tmp_elf" "$snap"; echo "ERR: invalid ELF64" >&2; return 1; }
+      env_exec -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
+      check_zero_libc_elf64 "$tmp_elf" || { fs_ops rm -f "$tmp_elf" "$snap"; echo "ERR: invalid ELF64" >&2; return 1; }
     fi
-    "$FS_OPS" chmod 755 "$tmp_elf"
-    "$FS_OPS" mv -f "$tmp_elf" "$RES_ELF"
+    fs_ops chmod 755 "$tmp_elf"
+    fs_ops mv -f "$tmp_elf" "$RES_ELF"
   fi
-  "$FS_OPS" rm -f "$snap"
+  fs_ops rm -f "$snap"
 }
 
 USAGE_LINE="Usage: scripts/gs-run.sh [--json] [--fields k0,k1,...] <app|file.gs|file.elf> [i64_args...] | --list | --smoke | --bench [N] | --help (hint: compiled ELFs take packed i64 LE stdin; pass decimal ints here)"
@@ -174,7 +292,7 @@ fi
 case "$1" in
   *.elf) TC_FP="" ;;
   --list|--smoke|--bench)
-    TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin) ;;
+    TC_FP=$(toolchain_fp) ;;
   *)
     TC_FP="" ;;
 esac
@@ -193,7 +311,7 @@ if [ "$1" = "--list" ]; then
     cas_key=$(printf '%s|%s|%s' "$TC_FP" "$src_h" "$sc" | sha256_stdin)
     cas_elf="$CACHE_DIR/sh_app_$cas_key.elf"
     if [ -x "$cas_elf" ] && check_zero_libc_elf64 "$cas_elf"; then
-      sz=$("$CORE_UTIL" size "$cas_elf")
+      sz=$(core_size "$cas_elf")
       printf '%s\tabi=%sq\tcas=HIT\telf=%sB\n' "$app" "$sc" "$sz"
     else
       printf '%s\tabi=%sq\tcas=MISS\n' "$app" "$sc"
@@ -211,17 +329,17 @@ if [ "$1" = "--smoke" ]; then
     (
       resolve_app_elf "$d/main.gs"
       z_in="$TMP_DIR/smoke_z_$app.in"
-      "$CORE_UTIL" dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
-      z1=$("$ENV_EXEC" "$RES_ELF" < "$z_in" | unpack_i64)
-      z2=$("$ENV_EXEC" "$RES_ELF" < "$z_in" | unpack_i64)
+      core_dd_zero "$RES_SCALARS" "$z_in"
+      z1=$(env_exec "$RES_ELF" < "$z_in" | unpack_i64)
+      z2=$(env_exec "$RES_ELF" < "$z_in" | unpack_i64)
       [ -n "$z1" ] && [ "$z1" = "$z2" ] || exit 1
       nz_args=""; i=1
       while [ "$i" -le "$RES_SCALARS" ]; do nz_args="$nz_args $i"; i=$((i + 1)); done
       nz_in="$TMP_DIR/smoke_nz_$app.in"
       # shellcheck disable=SC2086
       pack_i64 $nz_args > "$nz_in"
-      n1=$("$ENV_EXEC" "$RES_ELF" < "$nz_in" | unpack_i64)
-      n2=$("$ENV_EXEC" "$RES_ELF" < "$nz_in" | unpack_i64)
+      n1=$(env_exec "$RES_ELF" < "$nz_in" | unpack_i64)
+      n2=$(env_exec "$RES_ELF" < "$nz_in" | unpack_i64)
       [ -n "$n1" ] && [ "$n1" = "$n2" ] || exit 1
       printf 'SMOKE_%s=PASS abi=%sq zero=%s nz=%s\n' "$app" "$RES_SCALARS" "$z1" "$n1" > "$TMP_DIR/smoke_$app.out"
     ) &
@@ -243,16 +361,14 @@ if [ "$1" = "--bench" ]; then
     app=${d##*/}
     resolve_app_elf "$d/main.gs"
     z_in="$TMP_DIR/bench_$app.in"
-    "$CORE_UTIL" dd if=/dev/zero bs=8 count="$RES_SCALARS" of="$z_in" 2>/dev/null
-    CLOCK_MS_ELF="$ROOT/selfhost-pure-gs/bin/gs_clock_ms.elf"
-    [ -x "$CLOCK_MS_ELF" ] || { echo "ERR: missing $CLOCK_MS_ELF" >&2; exit 1; }
-    t0=$("$CLOCK_MS_ELF")
+    core_dd_zero "$RES_SCALARS" "$z_in"
+    t0=$(clock_ms)
     i=0
     while [ "$i" -lt "$ITERS" ]; do
-      "$ENV_EXEC" "$RES_ELF" < "$z_in" >/dev/null
+      env_exec "$RES_ELF" < "$z_in" >/dev/null
       i=$((i + 1))
     done
-    t1=$("$CLOCK_MS_ELF")
+    t1=$(clock_ms)
     dt=$((t1 - t0))
     [ "$dt" -le 0 ] && dt=1
     ops=$(( (ITERS * 1000) / dt ))
@@ -264,12 +380,11 @@ fi
 OUT_JSON=0
 FIELDS_SPEC=""
 SANDBOX_MODE=1
-SEED_BIN="$ROOT/bootstrap/gs-seed.x86_64.elf"
 run_app_elf() {
   if [ "$SANDBOX_MODE" = "1" ] && [ -x "$SEED_BIN" ]; then
-    "$ENV_EXEC" "$SEED_BIN" --sandbox-landlock --landlock-ro "$1" --exec "$1"
+    env_exec "$SEED_BIN" --sandbox-landlock --landlock-ro "$1" --exec "$1"
   else
-    "$ENV_EXEC" "$1"
+    env_exec "$1"
   fi
 }
 while [ $# -gt 0 ]; do
@@ -337,13 +452,13 @@ case "$APP" in
     ;;
   *.gs)
     [ -f "$APP" ] || { echo "ERR: gs file not found: $APP" >&2; exit 2; }
-    TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
+    TC_FP=$(toolchain_fp)
     resolve_app_elf "$APP"
     ;;
   *)
     GS_FILE="$APPS_DIR/$APP/main.gs"
     [ -f "$GS_FILE" ] || { echo "ERR: app not found: $APP ($GS_FILE). $USAGE_LINE" >&2; exit 2; }
-    TC_FP=$("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$LAUNCHER" "$GEN_DIR"/*.elf "$GEN_DIR"/native-record-instruction-atlas.s32 | sha256_stdin)
+    TC_FP=$(toolchain_fp)
     resolve_app_elf "$GS_FILE"
     ;;
 esac

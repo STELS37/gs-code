@@ -21,7 +21,18 @@ import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 GS_RUN = os.path.join(ROOT, "scripts", "gs-run.sh")
-DRIVER = os.path.join(ROOT, "selfhost-pure-gs", "bin", "gs_driver_p3.elf")
+DRIVER = next(
+    (
+        p
+        for p in (
+            os.path.join(ROOT, ".gs-cache", "cas", "gs_driver_p3.elf"),
+            os.path.join(ROOT, "selfhost-pure-gs", "bin", "gs_driver_p3.elf"),
+            os.path.join(ROOT, "bootstrap", "gs-seed.x86_64.elf"),
+        )
+        if os.path.isfile(p) and os.access(p, os.X_OK)
+    ),
+    os.path.join(ROOT, "bootstrap", "gs-seed.x86_64.elf"),
+)
 
 TASK_A_GS = """fn task_a_invoice(qty: int, unit_price: int, disc_bp: int, tax_bp: int, credit_limit: int, out_op: int) -> int =
   ((qty <= 0) || (unit_price <= 0) || (disc_bp < 0) || (tax_bp < 0) || (tax_bp > 3000) || (credit_limit < 0)) ?
