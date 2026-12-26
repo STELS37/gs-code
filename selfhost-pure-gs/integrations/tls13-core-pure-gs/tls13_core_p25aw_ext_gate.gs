@@ -1,12 +1,12 @@
-// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg TLS 1.3 Extension Gate (g48..g57: 200/200 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1128/1128 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf/bg/bh TLS 1.3 Extension Gate (g48..g58: 220/220 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1148/1148 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (200), s[2] = total (200), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..14] = g49..g57_ok (1)
+//   s[0] = all_ok (1), s[1] = passed (220), s[2] = total (220), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..15] = g49..g58_ok (1)
 //   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53+ accumulate via acc()
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
@@ -610,8 +610,68 @@ fn run_g57b(s:ints) -> ints =
   // 1128: padded/oversized PSK binder (49B vs 48B) -> illegal_parameter (47)
   acc(s, 14, (p25bg_comp_binder_alert(0, 0, 0, 8, 49, 48, 1)==47) ? 1 : 0);
 
+// KeyUpdate / request_update flooding & DoS rate guard (RFC 8446 §4.6.3)
+fn p25bh_ku_flood_alert(ku_in_flight:int, max_ku_inflight:int, ku_bytes_since:int, ku_min_bytes:int, req_upd:int, peer_busy:int) -> int =
+  (req_upd != 0 && req_upd != 1) ? 47 :
+  (max_ku_inflight < 1 || ku_in_flight < 0 || ku_in_flight >= max_ku_inflight) ? 10 :
+  (ku_bytes_since < 0 || ku_bytes_since < ku_min_bytes) ? 47 :
+  (peer_busy != 0 && req_upd == 1) ? 10 : 0;
+
+// 0-RTT EndOfEarlyData ordering, empty-body & replay guard (RFC 8446 §4.5)
+fn p25bh_eoed_order_alert(early_accepted:int, eoed_seen:int, eoed_len:int, eoed_epoch:int, hs_finished:int, data_after_eoed:int, replay_seen:int) -> int =
+  (early_accepted == 0 && eoed_seen == 1) ? 10 :
+  (eoed_seen == 1 && eoed_len != 0) ? 50 :
+  (eoed_seen == 1 && eoed_epoch != 1) ? 10 :
+  (eoed_seen == 1 && hs_finished == 1) ? 10 :
+  (early_accepted == 1 && eoed_seen == 0 && hs_finished == 1) ? 10 :
+  (data_after_eoed != 0 || replay_seen != 0) ? 10 : 0;
+
+fn run_g58a(s:ints) -> ints =
+  // 1129: valid KeyUpdate update_not_requested (0) under flood cap
+  let s = acc(s, 15, (p25bh_ku_flood_alert(0, 4, 4096, 1024, 0, 0)==0) ? 1 : 0) in
+  // 1130: valid KeyUpdate update_requested (1) when peer idle
+  let s = acc(s, 15, (p25bh_ku_flood_alert(3, 4, 1024, 1024, 1, 0)==0) ? 1 : 0) in
+  // 1131: invalid request_update (2, -1) -> illegal_parameter (47)
+  let s = acc(s, 15, (p25bh_ku_flood_alert(0, 4, 4096, 1024, 2, 0)==47 && p25bh_ku_flood_alert(0, 4, 4096, 1024, -1, 0)==47) ? 1 : 0) in
+  // 1132: invalid max_ku_inflight (0) -> unexpected_message (10)
+  let s = acc(s, 15, (p25bh_ku_flood_alert(0, 0, 4096, 1024, 0, 0)==10) ? 1 : 0) in
+  // 1133: negative ku_in_flight -> unexpected_message (10)
+  let s = acc(s, 15, (p25bh_ku_flood_alert(-1, 4, 4096, 1024, 0, 0)==10) ? 1 : 0) in
+  // 1134: KeyUpdate flood (ku_in_flight == max_ku_inflight) -> unexpected_message (10)
+  let s = acc(s, 15, (p25bh_ku_flood_alert(4, 4, 4096, 1024, 0, 0)==10) ? 1 : 0) in
+  // 1135: rapid KeyUpdate below min byte interval -> illegal_parameter (47)
+  let s = acc(s, 15, (p25bh_ku_flood_alert(0, 4, 1023, 1024, 0, 0)==47) ? 1 : 0) in
+  // 1136: negative ku_bytes_since -> illegal_parameter (47)
+  let s = acc(s, 15, (p25bh_ku_flood_alert(0, 4, -1, 1024, 0, 0)==47) ? 1 : 0) in
+  // 1137: nested update_requested while peer busy -> unexpected_message (10)
+  let s = acc(s, 15, (p25bh_ku_flood_alert(0, 4, 4096, 1024, 1, 1)==10) ? 1 : 0) in
+  // 1138: update_not_requested allowed while peer busy -> 0
+  acc(s, 15, (p25bh_ku_flood_alert(0, 4, 4096, 1024, 0, 1)==0) ? 1 : 0);
+
+fn run_g58b(s:ints) -> ints =
+  // 1139: valid EndOfEarlyData (0-RTT accepted, 0B, epoch=1, before Finished)
+  let s = acc(s, 15, (p25bh_eoed_order_alert(1, 1, 0, 1, 0, 0, 0)==0) ? 1 : 0) in
+  // 1140: valid no-0-RTT finished handshake
+  let s = acc(s, 15, (p25bh_eoed_order_alert(0, 0, 0, 0, 1, 0, 0)==0) ? 1 : 0) in
+  // 1141: EndOfEarlyData when 0-RTT not accepted -> unexpected_message (10)
+  let s = acc(s, 15, (p25bh_eoed_order_alert(0, 1, 0, 1, 0, 0, 0)==10) ? 1 : 0) in
+  // 1142: non-empty EndOfEarlyData body (1B) -> decode_error (50)
+  let s = acc(s, 15, (p25bh_eoed_order_alert(1, 1, 1, 1, 0, 0, 0)==50) ? 1 : 0) in
+  // 1143: negative EndOfEarlyData body length -> decode_error (50)
+  let s = acc(s, 15, (p25bh_eoed_order_alert(1, 1, -1, 1, 0, 0, 0)==50) ? 1 : 0) in
+  // 1144: EndOfEarlyData on wrong epoch (0 or 2) -> unexpected_message (10)
+  let s = acc(s, 15, (p25bh_eoed_order_alert(1, 1, 0, 0, 0, 0, 0)==10 && p25bh_eoed_order_alert(1, 1, 0, 2, 0, 0, 0)==10) ? 1 : 0) in
+  // 1145: EndOfEarlyData after Finished -> unexpected_message (10)
+  let s = acc(s, 15, (p25bh_eoed_order_alert(1, 1, 0, 1, 1, 0, 0)==10) ? 1 : 0) in
+  // 1146: missing EndOfEarlyData before Finished when 0-RTT accepted -> unexpected_message (10)
+  let s = acc(s, 15, (p25bh_eoed_order_alert(1, 0, 0, 1, 1, 0, 0)==10) ? 1 : 0) in
+  // 1147: 0-RTT data sent after EndOfEarlyData -> unexpected_message (10)
+  let s = acc(s, 15, (p25bh_eoed_order_alert(1, 1, 0, 1, 0, 1, 0)==10) ? 1 : 0) in
+  // 1148: replayed EndOfEarlyData -> unexpected_message (10)
+  acc(s, 15, (p25bh_eoed_order_alert(1, 1, 0, 1, 0, 0, 1)==10) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 200), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 220), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -623,5 +683,6 @@ fn main(s:ints) -> ints =
   let s = run_g55b(run_g55a(s)) in
   let s = run_g56b(run_g56a(s)) in
   let s = run_g57b(run_g57a(s)) in
-  let all_ok = (rd(s, 1) == 200 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1) ? 1 : 0 in
+  let s = run_g58b(run_g58a(s)) in
+  let all_ok = (rd(s, 1) == 220 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
