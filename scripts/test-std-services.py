@@ -65,11 +65,24 @@ def check_no_collisions() -> dict[str, tuple[int, int]]:
     return stats
 
 
+
+def resolve_gen_dir() -> Path:
+    for cand in (
+        ROOT / ".gs-cache" / "cas",
+        ROOT / "bootstrap" / "stages",
+        ROOT / "selfhost-pure-gs" / "gen",
+    ):
+        if (cand / "native-source-inventory-builder-linux.elf").is_file():
+            return cand
+    return ROOT / "bootstrap" / "stages"
+
+
 def compile_gs(src_path: Path, out_path: Path) -> None:
     res = subprocess.run(
         ["bash", str(COMPILER), str(src_path), str(out_path), "--regions", "0", "--scalars", "6"],
         capture_output=True,
         text=True,
+        env={**os.environ, "GS_SELFHOST_GEN_DIR": str(resolve_gen_dir())},
         timeout=60,
     )
     if res.returncode != 0:

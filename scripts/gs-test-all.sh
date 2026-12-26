@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Declarative dynamic test runner for GS Code (pure POSIX sh, Phase 0.3c).
+# Declarative dynamic test runner for GS Code (pure POSIX sh, Phase 0.3d).
 # Replaces manual per-gate enumerations in .github/workflows/ci.yml.
 # Usage:
 #   sh scripts/gs-test-all.sh [--all|--fast] [--dry-run] [--jobs auto|N] [--exclude FILE]
@@ -91,6 +91,16 @@ resolve_elf() {
   return 1
 }
 
+resolve_gen_dir() {
+  for _d in "$ROOT/.gs-cache/cas" "$ROOT/bootstrap/stages" "$ROOT/selfhost-pure-gs/gen"; do
+    if [ -x "$_d/native-source-inventory-builder-linux.elf" ]; then
+      printf '%s\n' "$_d"
+      return 0
+    fi
+  done
+  return 1
+}
+
 echo "gs-test-all: root=$ROOT jobs=$JOBS dry_run=$DRY_RUN"
 
 # 1. Phase 0 moratorium self-test
@@ -113,7 +123,7 @@ else
     FAIL=$((FAIL + 1))
   fi
 
-  # 3. ELF hygiene: strict fail on ANY .elf outside bootstrap/, WARN on bootstrap/stages/*.elf
+  # 3. ELF hygiene: strict fail on ANY .elf outside bootstrap/, PASS for seed-only, WARN for bootstrap/stages/*.elf
   ELF_LIST=$(git ls-files '*.elf' || true)
   ELF_COUNT=$(printf '%s\n' "$ELF_LIST" | grep -c '\.elf$' || true)
   NON_BOOT=$(printf '%s\n' "$ELF_LIST" | grep '\.elf$' | grep -v '^bootstrap/' || true)
@@ -161,19 +171,29 @@ else
   skip_missing "std-contract-gate" "not built in .gs-cache/cas"
 fi
 
-# 5. Dynamic std/* verification suites (scripts/test-std-*.py)
-STD_COMPILER_OK=0
-if resolve_elf \
-  "$ROOT/selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf" \
-  "$ROOT/.gs-cache/cas/native-source-inventory-builder-linux.elf" >/dev/null 2>&1; then
-  STD_COMPILER_OK=1
+# 5. Dynamic std/* verification suites (scripts/test-std-*.py) via .gs-cache/cas -> bootstrap/stages -> gen
+STD_READY=0
+STD_REASON="missing stage compiler"
+if STD_GEN_DIR=$(resolve_gen_dir); then
+  MISSING_HELPERS=""
+  for h in gs_u8_to_i32le.elf gs_u32le_to_u8.elf gs_od_read.elf gs_pack_le.elf gs_env_exec.elf; do
+    if [ ! -f "$ROOT/selfhost-pure-gs/bin/$h" ]; then
+      MISSING_HELPERS="${MISSING_HELPERS:+$MISSING_HELPERS,}$h"
+    fi
+  done
+  if [ -z "$MISSING_HELPERS" ]; then
+    STD_READY=1
+  else
+    STD_REASON="gen=$STD_GEN_DIR ok, missing selfhost-pure-gs/bin/{$MISSING_HELPERS}"
+  fi
 fi
+
 for t in "$ROOT"/scripts/test-std-*.py; do
   [ -f "$t" ] || continue
-  if [ "$STD_COMPILER_OK" -eq 1 ]; then
-    run_step "$(basename "$t")" python3 "$t"
+  if [ "$STD_READY" -eq 1 ]; then
+    run_step "$(basename "$t")" env "GS_SELFHOST_GEN_DIR=$STD_GEN_DIR" python3 "$t"
   else
-    skip_missing "$(basename "$t")" "missing selfhost-pure-gs/gen/native-source-inventory-builder-linux.elf; Phase 0.1c bootstrap required"
+    skip_missing "$(basename "$t")" "$STD_REASON"
   fi
 done
 
