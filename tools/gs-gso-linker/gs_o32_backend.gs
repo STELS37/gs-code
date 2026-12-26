@@ -369,6 +369,14 @@ fn parse_params_step(b:int, i:int) -> int =
     )
   );
 
+// Entrypoint priority: main (1) always wins; solve / app_main fill in if no main seen yet.
+effect(mmap)
+fn maybe_set_entry(b:int, off:int, nlen:int, fn_idx:int) -> int =
+  is_kw4(b, off, nlen, 109, 97, 105, 110) == 1 ? wr64(b, 208, fn_idx) :
+  (rd64(b, 208) < 0 && (is_kw5(b, off, nlen, 115, 111, 108, 118, 101) == 1 ||
+                        is_kw8(b, off, nlen, 97, 112, 112, 95, 109, 97, 105, 110) == 1))
+    ? wr64(b, 208, fn_idx) : 0;
+
 // Pass 1: discover all `fn <name>(...) -> int = <expr>;` OR `= { <stmts> };`
 effect(mmap)
 fn scan_beq_step(b:int, i:int) -> int =
@@ -414,7 +422,7 @@ fn parse_fns_step(b:int, i:int) -> int =
               let p_after = skip_ws(bp, p_end + 1, lim) in
               let p_next = (p_after < lim && gb(bp, 8192 + p_after) == 59) ? (p_after + 1) : (p_end + 1) in
               let _sb = wr32(bp, ent + 16, pb + 1) + wr32(bp, ent + 20, p_end - (pb + 1)) + wr32(bp, ent + 72, 1) in
-              let _sm = is_kw4(bp, p2, nlen, 109, 97, 105, 110) == 1 ? wr64(bp, 208, fn_idx) : 0 in
+              let _sm = maybe_set_entry(bp, p2, nlen, fn_idx) in
               let _sn = wr64(bp, 48, fn_idx + 1) + wr64(bp, 176, p_next) in
               sq(bp, (_sb + _sm + _sn))
             ) : (
@@ -422,7 +430,7 @@ fn parse_fns_step(b:int, i:int) -> int =
               let p_sc = scan_until_char(bp, p_eq + 1, lim, 59) in
               (p_eq < lim && p_sc < lim) ? (
                 let _sb = wr32(bp, ent + 16, p_eq + 1) + wr32(bp, ent + 20, p_sc - (p_eq + 1)) + wr32(bp, ent + 72, 0) in
-                let _sm = is_kw4(bp, p2, nlen, 109, 97, 105, 110) == 1 ? wr64(bp, 208, fn_idx) : 0 in
+                let _sm = maybe_set_entry(bp, p2, nlen, fn_idx) in
                 let _sn = wr64(bp, 48, fn_idx + 1) + wr64(bp, 176, p_sc + 1) in
                 sq(bp, (_sb + _sm + _sn))
               ) : (b_wr64(bp, 176, lim))
