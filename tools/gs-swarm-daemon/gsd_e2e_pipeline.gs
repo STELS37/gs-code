@@ -359,8 +359,13 @@ effect(mmap) fn ge_pc_selftest(mem:int, deps:int) -> int =
   let bad = ge_pc_lookup(mem + (tf & 0), 42, 5, deps) in
   (hit == 0 && miss_ep == 1 && bad == 2) ? 1 : 0;
 
-effect(mmap, write, read, net_tcp, close, exit_group) fn main(argc:int) -> int =
-  let mem = sys_mmap_rw(262144) in
+effect(mmap, proc) fn gepw16_ignore_sigpipe(act:int) -> int =
+  let z0 = gepw16_ge_put_u64_le(act, 0, 1) in let z1 = gepw16_ge_put_u64_le(act, 8, 0) in
+  let z2 = gepw16_ge_put_u64_le(act, 16, 0) in let z3 = gepw16_ge_put_u64_le(act, 24, 0) in
+  sys_rt_sigaction(13, act + ((z0 + z1 + z2 + z3) & 0), 0, 8) & 0;
+
+effect(mmap, proc, write, read, net_tcp, close, exit_group) fn main(argc:int) -> int =
+  let mem = sys_mmap_rw(262144) in let _sp = gepw16_ignore_sigpipe(mem + 102400) in
   // 1. GCRA admission: burst=10ms, emission=10ms -> 2 bulk ok, 3rd throttled (429 + retry_after>0), P0 bypasses!
   let a1 = ge_gcra_admit(mem, 0, 1000, 10, 10) in
   let a2 = ge_gcra_admit(mem, 0, 1000, 10, 10) in

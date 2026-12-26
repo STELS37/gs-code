@@ -1229,10 +1229,16 @@ effect(mmap) fn parse_tamper(a:int) -> int =
   (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 104) ? 2 :
   (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 116) ? 2 : 0;
 
-effect(mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close, time, clock_gettime, exit_group) fn main(unused:int) -> int =
+effect(mmap, proc) fn w28_casb_ignore_sigpipe(act:int) -> int =
+  let z0 = w28_casb_wr64(act, 0, 1) in let z1 = w28_casb_wr64(act, 8, 0) in
+  let z2 = w28_casb_wr64(act, 16, 0) in let z3 = w28_casb_wr64(act, 24, 0) in
+  sys_rt_sigaction(13, act + ((z0 + z1 + z2 + z3) & 0), 0, 8) & 0;
+
+effect(proc, mmap, net_unix, net_tcp, socket, connect, bind, listen, accept, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, write, close, time, clock_gettime, exit_group) fn main(unused:int) -> int =
   let argc = cli_argc() in
   let mem = sys_mmap_rw(1114112) in
   mem <= 0 ? sys_exit(1) :
+  let _sp = w28_casb_ignore_sigpipe(mem + 5920) in
   argc >= 5 && is_dk_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_discover_keys(mem, cli_argv_ptr(2), w28_casb_parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4), argc >= 6 ? cli_argv_ptr(5) : 0, argc >= 7 ? parse_tamper(cli_argv_ptr(6)) : 0)) :
   argc >= 4 && is_rk_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_refresh_keys(mem, cli_argv_ptr(2), cli_argv_ptr(3))) :
   argc >= 7 && is_sync_arg(cli_argv_ptr(1)) == 1 ? sys_exit(run_sync(mem, cli_argv_ptr(2), w28_casb_parse_u64(cli_argv_ptr(3)), cli_argv_ptr(4), cli_argv_ptr(5), cli_argv_ptr(6))) :

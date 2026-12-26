@@ -960,12 +960,9 @@ effect(mmap, write) fn gsd_write_exact_step(st:int, i:int, ctx:int) -> int =
   let rem = gsd_get_u64(ctx, 16) in let ok = gsd_get_u64(ctx, 32) in
   (rem <= 0 || ok == 0) ? (st + (i & 0)) : (
     let fd = gsd_get_u64(ctx, 0) in let base = gsd_get_u64(ctx, 8) in let done = gsd_get_u64(ctx, 24) in let nw = sys_write(fd, base + done, rem) in
-    nw <= 0 ? (
-      let u = gsd_put_u64(ctx, 32, 0) in
-      st + (u & 0)
-    ) : (
-      let u1 = gsd_put_u64(ctx, 24, done + nw) in let u2 = gsd_put_u64(ctx, 16, rem - nw) in
-      st + ((u1 + u2) & 0)
+    nw == (0 - 4) ? (st + (i & 0)) : (
+      nw <= 0 ? (let u = gsd_put_u64(ctx, 32, 0) in st + (u & 0)) :
+      (let u1 = gsd_put_u64(ctx, 24, done + nw) in let u2 = gsd_put_u64(ctx, 16, rem - nw) in st + ((u1 + u2) & 0))
     )
   );
 

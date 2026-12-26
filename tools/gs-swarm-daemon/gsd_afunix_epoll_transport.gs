@@ -566,8 +566,13 @@ effect(write, mmap) fn emit_summary(b:int, p50:int, p95:int, p99:int) -> int =
   let p = put_ch(b, p, 10) in
   sys_write(1, b + 3072, p);
 
-effect(net_tcp, clock_gettime, read, write, close, mmap, exit_group) fn main(x:int) -> int =
-  let b = gr_init_tables(sys_mmap_rw(36864)) in
+effect(mmap, proc) fn gr_ignore_sigpipe(act:int) -> int =
+  let z0 = gr_wr64(act, 0, 1) in let z1 = gr_wr64(act, 8, 0) in
+  let z2 = gr_wr64(act, 16, 0) in let z3 = gr_wr64(act, 24, 0) in
+  sys_rt_sigaction(13, act + ((z0 + z1 + z2 + z3) & 0), 0, 8) & 0;
+
+effect(net_tcp, proc, clock_gettime, read, write, close, mmap, exit_group) fn main(x:int) -> int =
+  let b = gr_init_tables(sys_mmap_rw(36864)) in let _sp = gr_ignore_sigpipe(b + 2800) in
   let lfd = gr_afunix_listen(b, 64) in
   lfd < 0 ? 11 : (
     let efd = gr_epoll_open(0) in

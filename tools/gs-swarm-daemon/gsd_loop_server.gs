@@ -567,7 +567,7 @@ effect(mmap, write) fn ge_s02_write_all_step(done:int, i:int, ctx:int) -> int =
    let buf = ge_get_u64_le(ctx, 8) in let tot = ge_get_u64_le(ctx, 16) in
    done >= tot ? done :
    (let n = sys_write(fd, buf + done, tot - done) in
-    n <= 0 ? (0 - 1) : (done + n)));
+    n == (0 - 4) ? done : (n <= 0 ? (0 - 1) : (done + n))));
 
 effect(mmap, write) fn ge_s02_write_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let c0 = ge_put_u64_le(ctx, 0, fd) in let c1 = ge_put_u64_le(ctx, 8, buf) in let c2 = ge_put_u64_le(ctx, 16, tot) in
