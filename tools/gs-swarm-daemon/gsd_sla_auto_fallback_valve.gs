@@ -309,6 +309,43 @@ fn gv_daemon_hook_dispatch(b:int, tlm_off:int, opt_in:int, boot_ok:int, qd:int, 
     )
   );
 
+// Strict ABI, error-code, and health-struct compatibility contract against resident daemon
+effect(mmap)
+fn gv_daemon_abi_check(b:int) -> int =
+  let t0 = gv_encode_gst1(b, 0, 999, 3, 0, 0, 3000, 3400, 6800) in
+  let gst_ok = ((buf_byte(b, t0) & 255) == 71 && (buf_byte(b, t0 + 1) & 255) == 83 &&
+                (buf_byte(b, t0 + 2) & 255) == 84 && (buf_byte(b, t0 + 3) & 255) == 49 &&
+                gv_rd_u16_be(b, t0 + 4) == 1) ? 1 : 0 in
+  let e_ok = gv_daemon_hook_admit(b, 0, 0, 48, 60) in
+  let e_eagain = gv_daemon_hook_admit(b, 48, 0, 48, 60) in
+  let e_emfile = gv_daemon_hook_admit(b, 0, 60, 48, 60) in
+  let e_einval = gv_daemon_hook_admit(b, -1, 0, 48, 60) in
+  let f_einval = gv_transport_flip_mode(2, 1) in
+  let f_off = gv_transport_flip_mode(0, 1) in
+  let f_noboot = gv_transport_flip_mode(1, 0) in
+  let f_on = gv_transport_flip_mode(1, 1) in
+  (gst_ok == 1 && e_ok == 0 && e_eagain == 11 && e_emfile == 24 && e_einval == -22 &&
+   f_einval == -22 && f_off == 0 && f_noboot == 0 && f_on == 1) ? 1 : 0;
+
+// Multi-round sustained burst -> backpressure shedding -> auto-fallback -> cooldown -> clean re-arm
+effect(mmap)
+fn gv_shim_round_step(b:int, r:int) -> int =
+  let t0 = gv_encode_gst1(b, 0, 300 + r * 10, 3, 0, 0, 3000, 3400, 6800) in
+  let tc = gv_encode_gst1(b, 1, 301 + r * 10, 2, 0, 1, 3000, 3500, 7100) in
+  let d0 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let dq = gv_daemon_hook_dispatch(b, t0, 1, 1, 48, 8) in
+  let df = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 60) in
+  let d1 = gv_daemon_hook_dispatch(b, tc, 1, 1, 4, 8) in
+  let c1 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let c2 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let a1 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let a2 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let a3 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let ok = (d0 == 1 && dq == 2817 && df == 6145 && d1 == 0 &&
+            c1 == 0 && c2 == 0 && a1 == 0 && a2 == 0 && a3 == 1) ? 1 : 0 in
+  let z = ok == 1 ? 0 : gv_wr_u32_be(b, 1076, gv_rd_u32_be(b, 1076) + 1) in
+  b + z * 0;
+
 effect(write, mmap)
 fn emit_soak_summary(b:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> int =
   let adm = gv_rd_u32_be(b, 1080) in
@@ -415,21 +452,26 @@ fn main(x:int) -> int =
   let h_rearm = gv_daemon_hook_health(b) in
   // Normal dispatch recovery on restored fast path
   let d_rec = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
-  let rb_e = gv_rd_u32_be(b, 1040) in
-  let ra_e = gv_rd_u32_be(b, 1044) in
-  let fl_e = gv_rd_u32_be(b, 1064) in
-  let ev_e = gv_rd_u32_be(b, 1048) in
+  // ABI compatibility contract + 10-round sustained burst/fallback/cooldown/re-arm stability soak
+  let abi_ok = gv_daemon_abi_check(b) in
+  let b2 = iterate(gv_shim_round_step, 10, b) in
+  let err2 = gv_rd_u32_be(b2, 1076) in
+  let rb_e = gv_rd_u32_be(b2, 1040) in
+  let ra_e = gv_rd_u32_be(b2, 1044) in
+  let fl_e = gv_rd_u32_be(b2, 1064) in
+  let ev_e = gv_rd_u32_be(b2, 1048) in
+  let fd_e = gv_rd_u32_be(b2, 1068) in
   // Invalid opt_in flag still fails closed to safe mode 0
-  let d_neg = gv_daemon_hook_dispatch(b, t0, 2, 1, 4, 8) in
-  let m_safe = gv_rd_u32_be(b, 1024) in
-  let ok = (win == 200 && err == 0 && m_end == 1 && rb == 10 && ra == 10 &&
-            fl == 20 && ev == 20 && fd == 0 && ring_ok == 1 &&
+  let d_neg = gv_daemon_hook_dispatch(b2, t0, 2, 1, 4, 8) in
+  let m_safe = gv_rd_u32_be(b2, 1024) in
+  let ok = (win == 200 && err == 0 && err2 == 0 && abi_ok == 1 && m_end == 1 && rb == 10 && ra == 10 &&
+            fl == 20 && ev == 20 && fd == 0 && fd_e == 0 && ring_ok == 1 &&
             r_ok == 1 && h_ok == 0 &&
             d_ok == 1 && d_bp_q == 2817 && d_bp_fd == 6145 && d_bad_adm == -22 &&
             d_fb == 0 && r_fb == 0 && h_crit == 2 &&
             c1 == 0 && c2 == 0 && r_cd == 0 &&
             a1 == 0 && a2 == 0 && a3 == 1 && r_rearm == 1 && h_rearm == 0 &&
-            d_rec == 1 && rb_e == 11 && ra_e == 11 && fl_e == 22 && ev_e == 22 &&
+            d_rec == 1 && rb_e == 21 && ra_e == 21 && fl_e == 42 && ev_e == 42 &&
             d_neg == -22 && m_safe == 0) ? 1 : 0 in
-  let w = ok == 1 ? emit_soak_summary(b, win, rb_e, ra_e, fl_e, ev_e, fd) : 0 in
+  let w = ok == 1 ? emit_soak_summary(b2, win, rb_e, ra_e, fl_e, ev_e, fd_e) : 0 in
   ok == 1 ? (0 + w * 0) : (20 + w * 0);
