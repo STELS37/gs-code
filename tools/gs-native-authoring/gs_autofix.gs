@@ -246,7 +246,7 @@ fn O_p_kelf() -> int = 720;      // "/tools/gs-native-authoring/gs_authoring_ker
 fn O_p_acore() -> int = 784;     // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.elf"
 fn O_p_wcore() -> int = 880;     // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.elf"
 fn O_p_bsh() -> int = 976;       // "/selfhost-pure-gs/gates/native-authoring-kernel-v2/build_and_test.sh"
-fn O_p_comp() -> int = 1056;     // "/scripts/gs-selfhost-compile.sh"
+fn O_p_comp() -> int = 1056;     // "/bootstrap/gs-seed.x86_64.elf"
 
 // Usage string
 fn O_usage() -> int = 1120;
@@ -366,11 +366,11 @@ fn init_strs_h(s:int) -> int =
   ps8(s, O_p_bsh() + 48, 118, 50, 47, 98, 117, 105, 108, 100) +
   ps8(s, O_p_bsh() + 56, 95, 97, 110, 100, 95, 116, 101, 115) +
   ps8(s, O_p_bsh() + 64, 116, 46, 115, 104, 0, 0, 0, 0) +
-  // "/scripts/gs-selfhost-compile.sh" (31)
-  ps8(s, O_p_comp(), 47, 115, 99, 114, 105, 112, 116, 115) +
-  ps8(s, O_p_comp() + 8, 47, 103, 115, 45, 115, 101, 108, 102) +
-  ps8(s, O_p_comp() + 16, 104, 111, 115, 116, 45, 99, 111, 109) +
-  ps8(s, O_p_comp() + 24, 112, 105, 108, 101, 46, 115, 104, 0);
+  // "/bootstrap/gs-seed.x86_64.elf" (29)
+  ps8(s, O_p_comp(), 47, 98, 111, 111, 116, 115, 116, 114) +
+  ps8(s, O_p_comp() + 8, 97, 112, 47, 103, 115, 45, 115, 101) +
+  ps8(s, O_p_comp() + 16, 101, 100, 46, 120, 56, 54, 95, 54) +
+  ps8(s, O_p_comp() + 24, 52, 46, 101, 108, 102, 0, 0, 0);
 
 // Usage string matches gs-autofix.sh lines 57-68 verbatim
 fn init_usage_1(u:int) -> int =
@@ -645,22 +645,17 @@ fn run_build(ctx:int) -> int =
   let ev = rd64(ctx, 32) in
   let stp = rd64(ctx, 16) in
   let sh = s + O_sh() in
+  let comp = rd64(ctx, 88) in
   let u1 =
-    wr64(av, 0, sh) +
-    wr64(av, 8, rd64(ctx, 88)) +
-    wr64(av, 16, rd64(ctx, 48)) +
-    wr64(av, 24, rd64(ctx, 56)) +
-    wr64(av, 32, s + O_f_ord()) +
-    wr64(av, 40, s + O_zero()) +
-    wr64(av, 48, s + O_f_reg()) +
-    wr64(av, 56, s + O_one()) +
-    wr64(av, 64, s + O_f_scl()) +
-    wr64(av, 72, s + O_zero()) +
-    wr64(av, 80, s + O_f_geo()) +
-    wr64(av, 88, s + O_f_geov()) +
-    wr64(av, 96, s + O_f_scres()) +
-    wr64(av, 104, 0) in
-  let rc1 = spawn_io(sh + (u1 & 0), av, ev, stp, 0, 0) in
+    wr64(av, 0, comp) +
+    wr64(av, 8, rd64(ctx, 48)) +
+    wr64(av, 16, rd64(ctx, 56)) +
+    wr64(av, 24, s + O_f_reg()) +
+    wr64(av, 32, s + O_one()) +
+    wr64(av, 40, s + O_f_scl()) +
+    wr64(av, 48, s + O_zero()) +
+    wr64(av, 56, 0) in
+  let rc1 = spawn_io(comp + (u1 & 0), av, ev, stp, 0, 0) in
   rc1 != 0 ? rc1 :
   let u2 = wr64(av, 0, sh) + wr64(av, 8, rd64(ctx, 80)) + wr64(av, 16, 0) in
   spawn_io(sh + (u2 & 0), av, ev, stp, 0, 0);

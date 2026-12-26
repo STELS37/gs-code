@@ -217,7 +217,7 @@ fn O_f_exprc() -> int = 348;     // "--expect-rc"
 
 // Rel paths
 fn O_p_bcli() -> int = 368;      // "/gs_build_cli.elf"
-fn O_p_comp() -> int = 392;      // "/gs-selfhost-compile.sh"
+fn O_p_comp() -> int = 392;      // "/gs"
 
 // Modes
 fn O_m_en() -> int = 424;        // "enabled"
@@ -280,10 +280,8 @@ fn init_s3(s:int) -> int =
   ps8(s, O_p_bcli(), 47, 103, 115, 95, 98, 117, 105, 108) +
   ps8(s, O_p_bcli() + 8, 100, 95, 99, 108, 105, 46, 101, 108) +
   ps1(s, O_p_bcli() + 16, 102) +
-  // "/gs-selfhost-compile.sh" (23)
-  ps8(s, O_p_comp(), 47, 103, 115, 45, 115, 101, 108, 102) +
-  ps8(s, O_p_comp() + 8, 104, 111, 115, 116, 45, 99, 111, 109) +
-  ps8(s, O_p_comp() + 16, 112, 105, 108, 101, 46, 115, 104, 0) +
+  // "/gs" (3)
+  ps4(s, O_p_comp(), 47, 103, 115, 0) +
   // "enabled"
   ps8(s, O_m_en(), 101, 110, 97, 98, 108, 101, 100, 0) +
   // "pending_s5"
@@ -392,7 +390,7 @@ fn init_strs(s:int) -> int =
 // 24: av (argv ptrs)
 // 32: ev (envp ptrs)
 // 40: bcli (path to gs_build_cli.elf)
-// 48: comp (path to gs-selfhost-compile.sh)
+// 48: comp (path to scripts/gs)
 // 56: p_list (tmp list path)
 // 64: p_cand (tmp cand elf path)
 // 72: p_err (tmp err path)
@@ -419,9 +417,7 @@ fn detect_cli_mode(ctx:int) -> int =
   let comp = rd64(ctx, 48) in
   let buf = rd64(ctx, 80) in
   let n = read_file(comp, buf, 262144) in
-  n <= 5 ? (s + O_m_pend()) :
-  let r = iterate(find_cli_step, n - 4, 0, buf, n - 4) in
-  r < 0 ? (s + O_m_en()) : (s + O_m_pend());
+  n <= 0 ? (s + O_m_pend()) : (s + O_m_en());
 
 fn parse_step(i:int, k:int, ctx:int, argc:int) -> int =
   let err = rd64(ctx, 160) in
