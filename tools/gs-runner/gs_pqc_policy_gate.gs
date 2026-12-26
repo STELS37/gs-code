@@ -5,6 +5,8 @@
 // Also checks the 3 PQC emitter files exist and runs a negative self-test.
 // Optional argv[1]: alternate tools dir to scan (for fail-closed negative testing).
 
+import "std/slice.gs"
+
 fn w28_pqcpg_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 fn w28_pqcpg_wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
 fn w28_pqcpg_sget(st:int, slot:int) -> int =
@@ -33,9 +35,6 @@ fn w28_pqcpg_sset(st:int, slot:int, v:int) -> int =
 fn lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 fn is_word(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
-fn cstr_len_s(acc:int, i:int, p:int) -> int = acc < 0 ? acc : (w28_pqcpg_ub(p, i) == 0 ? (0 - 1 - i) : i);
-fn w28_pqcpg_cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_s, 512, 0, p) in r < 0 ? (0 - 1 - r) : 512;
 
 fn copy_b_s(dst:int, i:int, src:int) -> int =
   let u = w28_pqcpg_wb(dst, i, w28_pqcpg_ub(src, i)) in dst + (u & 0);
@@ -183,7 +182,7 @@ effect(openat, read, close, mmap) fn w28_pqcpg_dirent_step(acc:int, i:int, st:in
   reclen <= 0 ? (let _u = w28_pqcpg_sset(st, 5, dlen) in acc + (_u & 0)) :
   let dtype = w28_pqcpg_ub(b, pos + 18) in
   let nptr = b + pos + 19 in
-  let nlen = w28_pqcpg_cstr_len(nptr) in
+  let nlen = bslice_cstr_len(nptr, 512) in
   let _np = w28_pqcpg_sset(st, 5, pos + reclen) in
   (w28_pqcpg_is_dot(nptr, nlen) == 1 || w28_pqcpg_is_dotdot(nptr, nlen) == 1) ? (acc + (_np & 0)) :
   let rel_len = gpqc_build_rel(st, nptr, nlen) in
@@ -212,7 +211,7 @@ effect(openat, read, getdents64, close, mmap) fn w28_pqcpg_walk_step(acc:int, i:
   let ntop = top - 1 in
   let _st0 = w28_pqcpg_sset(st, 0, ntop) in
   let src = st + 131072 + ntop * 512 in
-  let rlen = w28_pqcpg_cstr_len(src) in
+  let rlen = bslice_cstr_len(src, 512) in
   let _cr = w28_pqcpg_copy_b(st + 2048, src, rlen) in
   let _cz = w28_pqcpg_wb(st + 2048, rlen, 0) in
   let _rl = w28_pqcpg_sset(st, 7, rlen) in
@@ -231,7 +230,7 @@ effect(openat, close, mmap) fn w28_pqcpg_path_exists(path:int) -> int =
 
 fn gpqc_set_root_arg(st:int) -> int =
   let ap = cli_argv_ptr(1) in
-  let al = w28_pqcpg_cstr_len(ap) in
+  let al = bslice_cstr_len(ap, 512) in
   let _c = w28_pqcpg_copy_b(st + 1024, ap, al) in
   let _z = w28_pqcpg_wb(st + 1024, al, 0) in
   w28_pqcpg_sset(st, 10, al + ((_c + _z) & 0));

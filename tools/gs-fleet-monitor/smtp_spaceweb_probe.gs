@@ -28,6 +28,8 @@ fn eval_mail_probe(port:int, banner:int, send_rc:int, verify_rc:int, routing_rc:
   (bad != 0) ? 3 : 0;
 
 // Pure arena helpers
+import "std/arena.gs"
+
 effect(mmap) fn bp_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn bp_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn bp_rd64(b:int, o:int) -> int = buf_u64(b, o);
@@ -71,19 +73,12 @@ fn bp_copy(dst:int, src:int, n:int, sc:int) -> int =
   iterate(bp_copy_step, n, 0, sc) + (z & 0);
 
 effect(mmap)
-fn bp_parse_uint_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc : (
-    let c = bp_ub(p, i) in
-    (c < 48 || c > 57) ? (0 - 1) : (acc * 10 + (c - 48)));
-
-effect(mmap)
-fn bp_parse_uint(p:int, min_v:int, max_v:int) -> int =
+/// Parses a strict unsigned decimal integer in [min_v..max_v] via std/arena.gs:k_parse_i64 (fail-closed on leading 0, '-', or non-digit).
+fn bp_parse_uint(p:int, min_v:int, max_v:int, scr:int) -> int =
   let n = bp_cstr_len(p, 16) in
-  (n <= 0 || n >= 10) ? (0 - 1) : (
-    let c0 = bp_ub(p, 0) in
-    (n > 1 && c0 == 48) ? (0 - 1) : (
-      let v = iterate(bp_parse_uint_step, n, 0, p) in
-      (v < min_v || v > max_v) ? (0 - 1) : v));
+  (n <= 0 || n >= 10 || bp_ub(p, 0) == 45 || (n > 1 && bp_ub(p, 0) == 48)) ? (0 - 1) : (
+    let v = k_parse_i64(p, 0, n, scr) in
+    (k_get_u32_le(scr, 8) == 1 && k_get_u32_le(scr, 12) == 0 && v >= min_v && v <= max_v) ? v : (0 - 1));
 
 // Strict unit name validation: first char [A-Za-z0-9_] (blocks systemctl flag injection),
 // remaining [A-Za-z0-9_.@-], length 1..127, no ".." substring.
@@ -380,7 +375,7 @@ fn bp_parse_opt_step(mem:int, step_i:int, dummy:int) -> int =
       )
     ) : (
       bp_streq_cstr(ap, f_prt, 6, sc) == 1 ? (
-        let pv = ((seen & 2) != 0 || idx + 1 >= argc) ? (0 - 1) : bp_parse_uint(cli_argv_ptr(idx + 1), 1, 65535) in
+        let pv = ((seen & 2) != 0 || idx + 1 >= argc) ? (0 - 1) : bp_parse_uint(cli_argv_ptr(idx + 1), 1, 65535, sc) in
         pv < 0 ? (
           let z = bp_wr64(st, 24, 1) in mem + (z & 0)
         ) : (
@@ -390,7 +385,7 @@ fn bp_parse_opt_step(mem:int, step_i:int, dummy:int) -> int =
         )
       ) : (
         bp_streq_cstr(ap, f_tmo, 12, sc) == 1 ? (
-          let tv = ((seen & 4) != 0 || idx + 1 >= argc) ? (0 - 1) : bp_parse_uint(cli_argv_ptr(idx + 1), 1, 30000) in
+          let tv = ((seen & 4) != 0 || idx + 1 >= argc) ? (0 - 1) : bp_parse_uint(cli_argv_ptr(idx + 1), 1, 30000, sc) in
           tv < 0 ? (
             let z = bp_wr64(st, 24, 1) in mem + (z & 0)
           ) : (
