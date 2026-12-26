@@ -6104,6 +6104,27 @@ jobs:
       - name: Verify systemd-networkd-act-mpls-hdr-pure-gs
         run: |
           { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-mpls-hdr-pure-gs/systemd_networkd_act_mpls_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-mpls-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify analog-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/analog-yaml-cfg-hdr-pure-gs/analog_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: analog-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify dacite-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dacite-toml-hdr-pure-gs/dacite_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: dacite-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify druid-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/druid-json-cfg-hdr-pure-gs/druid_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: druid-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify rbldnsd-zone-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/rbldnsd-zone-hdr-pure-gs/rbldnsd_zone_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: rbldnsd-zone-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify snell-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/snell-json-cfg-hdr-pure-gs/snell_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: snell-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify tempo-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/tempo-exporter-yaml-cfg-hdr-pure-gs/tempo_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: tempo-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify terraform-cloud-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/terraform-cloud-hcl-hdr-pure-gs/terraform_cloud_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: terraform-cloud-hcl-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
