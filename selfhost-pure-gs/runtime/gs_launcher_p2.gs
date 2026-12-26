@@ -756,18 +756,12 @@ fn has_byte8(w:int, rep:int) -> int =
   ((x - 72340172838076673) & (x ^ -1) & (-9187201950435737472)) != 0 ? 1 : 0;
 
 effect(mmap)
-fn inf_scan_b_step(c:int, _i:int) -> int =
+fn inf_scan_one(c:int, _i:int) -> int =
   let i = rd64(c, 16) in
   let end_i = rd64(c, 40) in
   (i >= end_i) ? c :
   let src = rd64(c, 0) in
   let in_cmt = rd64(c, 24) in
-  (i + 8 <= end_i &&
-   ((in_cmt != 0 && has_byte8(buf_u64(src, i), 723401728380766730) == 0) ||
-    (in_cmt == 0 &&
-     has_byte8(buf_u64(src, i), 8319119876378817395) == 0 &&
-     has_byte8(buf_u64(src, i), 3399988123389603631) == 0))) ?
-    wr64(c, 16, i + 8) :
   let len = rd64(c, 8) in
   let ch = buf_byte(src, i) & 255 in
   (in_cmt != 0) ?
@@ -780,6 +774,28 @@ fn inf_scan_b_step(c:int, _i:int) -> int =
   wr64(c1, 16, i + 1);
 
 effect(mmap)
+fn inf_scan_b_step(c:int, _i:int) -> int =
+  let i = rd64(c, 16) in
+  let end_i = rd64(c, 40) in
+  (i >= end_i) ? c :
+  let src = rd64(c, 0) in
+  let in_cmt = rd64(c, 24) in
+  let fast = (i + 8 <= end_i) ? (
+    let w = buf_u64(src, i) in
+    (in_cmt != 0) ? (has_byte8(w, 723401728380766730) == 0 ? 1 : 0) :
+    ((has_byte8(w, 8319119876378817395) == 0 && has_byte8(w, 3399988123389603631) == 0) ? 1 : 0)
+  ) : 0 in
+  (fast != 0) ? wr64(c, 16, i + 8) :
+  let c1 = inf_scan_one(c, 0) in
+  let c2 = inf_scan_one(c1, 1) in
+  let c3 = inf_scan_one(c2, 2) in
+  let c4 = inf_scan_one(c3, 3) in
+  let c5 = inf_scan_one(c4, 4) in
+  let c6 = inf_scan_one(c5, 5) in
+  let c7 = inf_scan_one(c6, 6) in
+  inf_scan_one(c7, 7);
+
+effect(mmap)
 fn inf_scan_chunk_step(c:int, _i:int) -> int =
   let off = rd64(c, 16) in
   let tot = rd64(c, 8) in
@@ -787,7 +803,7 @@ fn inf_scan_chunk_step(c:int, _i:int) -> int =
   let rem = tot - off in
   let ch = (rem > 4096) ? 4096 : rem in
   let c0 = wr64(c, 40, off + ch) in
-  let c1 = iterate(inf_scan_b_step, ch, c0) in
+  let c1 = iterate(inf_scan_b_step, (ch + 7) / 8, c0) in
   (rd64(c1, 16) < off + ch) ? wr64(c1, 16, off + ch) : c1;
 
 effect(mmap)
@@ -835,27 +851,64 @@ fn m_copy(dst:int, src:int, n:int, m:int) -> int =
 
 // ---- Byte-to-u32 expand (for S1 source; dst is fresh zeroed anonymous mmap) ----
 effect(mmap)
-fn exp_b_fast(dst:int, i:int, src:int) -> int =
-  let _w = buf_set_byte(dst, i * 4, buf_byte(src, i) & 255) in
+fn exp_w8_fast(dst:int, i:int, src:int) -> int =
+  let w = buf_u64(src, i * 8) in
+  let o = i * 32 in
+  let _0 = buf_set_u64(dst, o, (w & 255) | (((w >> 8) & 255) << 32)) in
+  let _1 = buf_set_u64(dst, o + 8, ((w >> 16) & 255) | (((w >> 24) & 255) << 32)) in
+  let _2 = buf_set_u64(dst, o + 16, ((w >> 32) & 255) | (((w >> 40) & 255) << 32)) in
+  let _3 = buf_set_u64(dst, o + 24, ((w >> 48) & 255) | (((w >> 56) & 255) << 32)) in
+  dst + ((_0 + _1 + _2 + _3) & 0);
+
+effect(mmap)
+fn exp_b_tail(dst:int, i:int, src:int, base:int) -> int =
+  let idx = base + i in
+  let _w = buf_set_byte(dst, idx * 4, buf_byte(src, idx) & 255) in
   dst + (_w & 0);
 
 effect(mmap)
 fn expand_src_u32(dst:int, src:int, n:int, m:int) -> int =
   (n <= 0) ? 0 :
-  let _r = iterate(exp_b_fast, n, dst, src) in
-  (_r + m) & 0;
+  let q = n / 8 in
+  let r = n & 7 in
+  let d1 = (q > 0) ? iterate(exp_w8_fast, q, dst, src) : dst in
+  let d2 = (r > 0) ? iterate(exp_b_tail, r, d1, src, q * 8) : d1 in
+  (d2 + m) & 0;
 
 // ---- Unpack S5 words -> bytes (elf_buf[i] = s5_out[0x100 + i*4]) ----
 effect(mmap)
-fn unp_b_fast(dst:int, i:int, src:int) -> int =
-  let _w = buf_set_byte(dst, i, buf_byte(src, i * 4) & 255) in
+fn unp_w8_fast(dst:int, i:int, src:int) -> int =
+  let o = i * 32 in
+  let a = buf_u64(src, o) in
+  let b = buf_u64(src, o + 8) in
+  let c = buf_u64(src, o + 16) in
+  let d = buf_u64(src, o + 24) in
+  let packed =
+    (a & 255) |
+    (((a >> 32) & 255) << 8) |
+    ((b & 255) << 16) |
+    (((b >> 32) & 255) << 24) |
+    ((c & 255) << 32) |
+    (((c >> 32) & 255) << 40) |
+    ((d & 255) << 48) |
+    (((d >> 32) & 255) << 56) in
+  let _w = buf_set_u64(dst, i * 8, packed) in
+  dst + (_w & 0);
+
+effect(mmap)
+fn unp_b_tail(dst:int, i:int, src:int, base:int) -> int =
+  let idx = base + i in
+  let _w = buf_set_byte(dst, idx, buf_byte(src, idx * 4) & 255) in
   dst + (_w & 0);
 
 effect(mmap)
 fn unpack_s5_elf(dst:int, src:int, n:int, m:int) -> int =
   (n <= 0) ? 0 :
-  let _r = iterate(unp_b_fast, n, dst, src) in
-  (_r + m) & 0;
+  let q = n / 8 in
+  let r = n & 7 in
+  let d1 = (q > 0) ? iterate(unp_w8_fast, q, dst, src) : dst in
+  let d2 = (r > 0) ? iterate(unp_b_tail, r, d1, src, q * 8) : d1 in
+  (d2 + m) & 0;
 
 effect(fs_rw, mmap, exit_group)
 fn join_path(dst:int, dir:int, name:int, m:int) -> int =
@@ -1232,20 +1285,38 @@ fn imp_line_match(p:int, n:int, pos:int) -> int =
    buf_byte(p, pos + 6) == 32) ? 1 : 0;
 
 effect(mmap)
-fn imp_scan_step(acc:int, _i:int, p:int, n:int) -> int =
-  let found = acc >> 32 in
-  let pos = acc & 4294967295 in
-  (found != 0 || pos >= n) ? acc :
-  (pos > 0 && pos + 8 <= n && has_byte8(buf_u64(p, pos), 723401728380766730) == 0) ? (pos + 8) :
-  let b = buf_byte(p, pos) & 255 in
-  (pos == 0 && imp_line_match(p, n, 0) != 0) ? 4294967296 :
-  (b == 10 && imp_line_match(p, n, pos + 1) != 0) ? (4294967296 | (pos + 1)) :
-  (pos + 1);
+fn imp_chk_nl(p:int, n:int, pos:int) -> int =
+  (pos < n && (buf_byte(p, pos) & 255) == 10 && imp_line_match(p, n, pos + 1) != 0) ? 1 : 0;
+
+effect(mmap)
+fn imp_scan8_step(acc:int, i:int, p:int, n:int) -> int =
+  (acc != 0) ? 1 :
+  let pos = i * 8 in
+  let w = buf_u64(p, pos) in
+  (has_byte8(w, 723401728380766730) == 0) ? 0 :
+  (imp_chk_nl(p, n, pos) |
+   imp_chk_nl(p, n, pos + 1) |
+   imp_chk_nl(p, n, pos + 2) |
+   imp_chk_nl(p, n, pos + 3) |
+   imp_chk_nl(p, n, pos + 4) |
+   imp_chk_nl(p, n, pos + 5) |
+   imp_chk_nl(p, n, pos + 6) |
+   imp_chk_nl(p, n, pos + 7));
+
+effect(mmap)
+fn imp_tail_step(acc:int, i:int, p:int, n:int, base:int) -> int =
+  (acc != 0) ? 1 : imp_chk_nl(p, n, base + i);
 
 effect(mmap)
 fn src_has_import(p:int, n:int) -> int =
-  let r = iterate(imp_scan_step, n + 1, 0, p, n) in
-  (r >> 32) != 0 ? 1 : 0;
+  (n < 7) ? 0 :
+  (imp_line_match(p, n, 0) != 0) ? 1 :
+  let q = n / 8 in
+  let r = n & 7 in
+  let a1 = (q > 0) ? iterate(imp_scan8_step, q, 0, p, n) : 0 in
+  (a1 != 0) ? 1 :
+  let a2 = (r > 0) ? iterate(imp_tail_step, r, 0, p, n, q * 8) : 0 in
+  (a2 != 0) ? 1 : 0;
 
 effect(mmap)
 fn hex_dig(d:int) -> int = d < 10 ? 48 + d : 87 + d;
