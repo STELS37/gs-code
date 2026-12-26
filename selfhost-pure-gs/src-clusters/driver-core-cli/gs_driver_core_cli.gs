@@ -740,6 +740,65 @@ fn run_child_wait(m:int, path:int, av:int, ep:int) -> int =
     (st & 127) == 0 ? ((st >> 8) & 255) : (128 + (st & 127))));
 
 effect(mmap)
+fn v2_detect_err_stage_step(acc:int, i:int, cfg:int) -> int =
+  acc != 0 ? acc : (
+    let b = rd_u64_le(cfg, 0) in
+    let n = rd_u64_le(cfg, 8) in
+    i + 6 > n ? 0 : (
+      buf_byte(b, i) == 69 && buf_byte(b, i + 1) == 82 && buf_byte(b, i + 2) == 82 &&
+      buf_byte(b, i + 3) == 32 && buf_byte(b, i + 4) == 83 ? (
+        let d = buf_byte(b, i + 5) in
+        (d >= 49 && d <= 53) ? (d - 48) : 0
+      ) : 0
+    )
+  );
+
+effect(mmap)
+fn v2_detect_err_stage(b:int, n:int, tmp:int) -> int =
+  n < 6 ? 0 : (
+    let _w = wr_u64_le(tmp, 0, b) + wr_u64_le(tmp, 8, n) in
+    iterate(v2_detect_err_stage_step, n - 5, 0, tmp) + (_w & 0)
+  );
+
+effect(mmap, read, write, close)
+fn v2_drain_err_step(acc:int, _i:int, rfd:int, ebuf:int, cap:int) -> int =
+  acc >= cap ? acc : (
+    let n = sys_read(rfd, ebuf + acc, cap - acc) in
+    n <= 0 ? acc : (acc + n)
+  );
+
+effect(fork, execve, wait4, pipe2, dup2, read, write, close, exit_group, mmap)
+fn run_child_wait_err(m:int, path:int, av:int, ep:int) -> int =
+  let pf = o_wst(m) + 16 in
+  let pr = sys_pipe2(pf, 0) in
+  pr < 0 ? run_child_wait(m, path, av, ep) : (
+    let rfd = rd_u64_le(pf, 0) & 4294967295 in
+    let wfd = (rd_u64_le(pf, 0) >> 32) & 4294967295 in
+    let pid = sys_fork() in
+    pid < 0 ? (let _c = sys_close(rfd) + sys_close(wfd) in -1 + (_c & 0)) :
+    pid == 0 ? (
+      let _d = sys_dup2(wfd, 2) in
+      let _c = sys_close(rfd) + sys_close(wfd) in
+      let _ex = sys_execve(path, av, ep) in
+      sys_exit(127 + ((_d + _c + _ex) & 0))
+    ) : (
+      let _cw = sys_close(wfd) in
+      let ebuf = m + 7010096 in
+      let en = iterate(v2_drain_err_step, 8, 0, rfd, ebuf, 2048) in
+      let _cr = sys_close(rfd) in
+      let _rw = en > 0 ? write_all(2, ebuf, en) : 0 in
+      let _stg = v2_detect_err_stage(ebuf, en, o_tmp(m)) in
+      let _ss = wr_u64_le(o_wst(m) + 32, 0, _stg) in
+      let _z = wr_u64_le(o_wst(m), 0, 0) in
+      let w = sys_wait4(pid, o_wst(m) + ((_cw + _cr + _rw + _ss + _z) & 0), 0, 0) in
+      w < 0 ? -1 : (
+        let st = rd_u64_le(o_wst(m), 0) & 65535 in
+        (st & 127) == 0 ? ((st >> 8) & 255) : (128 + (st & 127))
+      )
+    )
+  );
+
+effect(mmap)
 fn set_gen_env(m:int, gen_dir:int) -> int =
   let es = o_envstr(m) in
   let _p1 = cstr_cat_into(es, lit_env_pfx(es) - 1, gen_dir, 512) in
@@ -1298,7 +1357,7 @@ fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) -> int =
     next_idx + 2 + ((_ef0 + _we) & 0)
   ) : next_idx;
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, getpid, exit_group)
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, getpid, exit_group)
 fn cmd_det_compile(m:int, argc:int) -> int =
   argc < 4 ? (2 + (write_all(2, o_out(m), lit_usage_det(o_out(m)) - 1) & 0)) :
   let lbin = o_lbin(m) in
@@ -1319,7 +1378,8 @@ fn cmd_det_compile(m:int, argc:int) -> int =
   let raw_next = argc > 4 ? ((iterate(copy_nodep_step, argc - 4, 4 | (3 << 16), m, 4, argc) >> 16) & 65535) : 3 in
   let next_idx = bnd_append_auto_cli(m, av, raw_next, use_bnd) in
   let _an = wr_u64_le(av, next_idx * 8, 0) in
-  let rc1 = (use_bnd < 0 || rd_u64_le(m + 6489136, 0) != 0) ? -1 : run_child_wait(m, lbin, av + (_a + (_an & 0)), o_ep(m)) in
+  let _zs = wr_u64_le(o_wst(m) + 32, 0, 0) in
+  let rc1 = (use_bnd < 0 || rd_u64_le(m + 6489136, 0) != 0) ? -1 : run_child_wait_err(m, lbin, av + (_a + ((_an + _zs) & 0)), o_ep(m)) in
   let _a2 = wr_u64_le(av, 16, p2 + (_p2 & 0)) in
   let rc2 = (use_bnd >= 0 && rc1 == 0) ? run_child_wait(m, lbin, av + (_a2 & 0), o_ep(m)) : -1 in
   let _ub = use_bnd == 1 ? sys_unlinkat(-100, m + 6353408, 0) : 0 in
@@ -1854,6 +1914,38 @@ fn lit_err_dc_eff(b:int) -> int =
   46 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6869189296457663839) + wr_u64_le(b, 32, 5713190241726056790) + wr_u64_le(b, 40, 67282331115598)) & 0);
 
 effect(mmap)
+fn lit_err_dc_s1(b:int) -> int =
+  36 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 2325356395354939185) + wr_u64_le(b, 32, 1026646898)) & 0);
+
+effect(mmap)
+fn lit_err_dc_s2(b:int) -> int =
+  38 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 6218432404555718450) + wr_u64_le(b, 32, 67282331115589)) & 0);
+
+effect(mmap)
+fn lit_err_dc_s3(b:int) -> int =
+  38 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 4847362278478077747) + wr_u64_le(b, 32, 67282331115604)) & 0);
+
+effect(mmap)
+fn lit_err_dc_s5(b:int) -> int =
+  35 + ((wr_u64_le(b, 0, 3275354309718594117) + wr_u64_le(b, 8, 2334391181975056227) + wr_u64_le(b, 16, 6007596557931933539) + wr_u64_le(b, 24, 8223655719187799861) + wr_u64_le(b, 32, 4010339)) & 0);
+
+effect(mmap)
+fn lit_err_dc_hs1(b:int) -> int =
+  48 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8389776692266885989) + wr_u64_le(b, 16, 8751724920987154529) + wr_u64_le(b, 24, 7378408509615859056) + wr_u64_le(b, 32, 7957404654212703590) + wr_u64_le(b, 40, 751660686532244591)) & 0);
+
+effect(mmap)
+fn lit_err_dc_hs2(b:int) -> int =
+  40 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8030038434941461349) + wr_u64_le(b, 16, 8751443446010442866) + wr_u64_le(b, 24, 8315178041176187501) + wr_u64_le(b, 32, 751660686533553263)) & 0);
+
+effect(mmap)
+fn lit_err_dc_hs3(b:int) -> int =
+  46 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 8026370502805906277) + wr_u64_le(b, 16, 7307775882664305778) + wr_u64_le(b, 24, 8245914370658890851) + wr_u64_le(b, 32, 7809086059004783711) + wr_u64_le(b, 40, 11490990583145)) & 0);
+
+effect(mmap)
+fn lit_err_dc_hs5(b:int) -> int =
+  35 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 3919939708320965477) + wr_u64_le(b, 16, 7160560054501662516) + wr_u64_le(b, 24, 7955997360934579823) + wr_u64_le(b, 32, 684916)) & 0);
+
+effect(mmap)
 fn lit_err_dc_s4(b:int) -> int =
   37 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 6073470532831171423) + wr_u64_le(b, 32, 262821605920)) & 0);
 
@@ -2326,13 +2418,24 @@ fn v2_has_json_flag(argc:int, start:int) -> int =
 effect(mmap, write)
 fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
-  let p0 = rc1 == 52 ? lit_err_dc_clinoeff(b) : (use_bnd < 0 ? lit_err_dc_eff(b) : lit_err_dc_s4(b)) in
+  let stg = rd_u64_le(o_wst(m) + 32, 0) in
+  let p0 = rc1 == 52 ? lit_err_dc_clinoeff(b) :
+           use_bnd < 0 ? lit_err_dc_eff(b) :
+           stg == 1 ? lit_err_dc_s1(b) :
+           stg == 2 ? lit_err_dc_s2(b) :
+           stg == 3 ? lit_err_dc_s3(b) :
+           stg == 5 ? lit_err_dc_s5(b) : lit_err_dc_s4(b) in
   let p1 = sbuf_i64(b, p0, rc1, o_tmp(m)) in
   let p2 = p1 + lit_err_dc_rc2(b + p1) in
   let p3 = sbuf_i64(b, p2, rc2, o_tmp(m)) in
   let p4 = p3 + lit_err_dc_src(b + p3) in
   let p5 = sbuf_cstr(b, p4, srcp) in
-  let p6 = p5 + (rc1 == 52 ? lit_err_dc_hclinoeff(b + p5) : (use_bnd < 0 ? lit_err_dc_heff(b + p5) : lit_err_dc_hs4(b + p5))) in
+  let p6 = p5 + (rc1 == 52 ? lit_err_dc_hclinoeff(b + p5) :
+                 use_bnd < 0 ? lit_err_dc_heff(b + p5) :
+                 stg == 1 ? lit_err_dc_hs1(b + p5) :
+                 stg == 2 ? lit_err_dc_hs2(b + p5) :
+                 stg == 3 ? lit_err_dc_hs3(b + p5) :
+                 stg == 5 ? lit_err_dc_hs5(b + p5) : lit_err_dc_hs4(b + p5)) in
   let _w = write_all(2, b, p6) in
   0 + (_w & 0);
 
@@ -2744,7 +2847,7 @@ fn cmd_bundle_extract(m:int, argc:int) -> int =
   nw != dlen ? (let _w = write_all(2, o_out(m), lit_bnd_io(o_out(m))) in 1 + ((_w + _cl + _lm) & 0)) :
   0 + ((_cl + _lm) & 0);
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group)
+effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, pipe2, dup2, unlinkat, rename, mkdirat, symlink, readlink, getpid, exit_group)
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in
   m <= 0 ? sys_exit(1) :
