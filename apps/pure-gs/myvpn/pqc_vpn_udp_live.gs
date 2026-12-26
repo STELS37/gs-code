@@ -358,69 +358,234 @@ effect(mmap) fn uv_pqc_derive_session_key(mem:int, key_in:int, key32_out:int) ->
             wr32(ti, 20, 2592) + wr32(ti, 24, 4627) + wr64(ti, 28, key_in)) & 0 in
   uv_shake256_32(ti, 36, key32_out, mem + 4096 + _h);
 
-// Cross-host direct pure-GS UDP listener (connected UDP, hardened GSCK load/commit, suite=2 PQC-Only)
+// Per-epoch PQC key separation (ep=2 preserves backward compatibility with base_key)
+effect(mmap) fn uv_epoch_key(base_key:int, ep:int) -> int =
+  ep == 2 ? base_key : mix64(base_key ^ ((ep * 11400714819323198485) & 9223372036854775807) ^ 1448104775);
+
+// Open 96-byte GSPV frame with 64-bit sliding anti-replay window and strict epoch check
+effect(mmap) fn open_frame_win(mem:int, buf:int, key:int, exp_ep:int, seq_hi:int, win:int) -> int =
+  rd32(buf, 0) != 1448104775 ? (0 - 10) :
+  let suite = rd32(buf, 8) in
+  (suite != 1 && suite != 2) ? (0 - 11) :
+  let ep = rd32(buf, 12) in
+  ep != exp_ep ? (0 - 14) :
+  let nc = rd64(buf, 16) in
+  let dup = (nc == seq_hi) ? 1 :
+            (nc > seq_hi) ? 0 :
+            let diff = seq_hi - nc in
+            (diff >= 64) ? 1 : (((win >> diff) & 1) != 0 ? 1 : 0) in
+  dup != 0 ? (0 - 15) :
+  let exp_tag = compute_mac(buf, key) in
+  rd64(buf, 88) != exp_tag ? (0 - 16) : (
+    let u1 = wr64(mem, 0, buf) + wr64(mem, 8, key) + wr64(mem, 16, ep) + wr64(mem, 24, nc) in
+    let u2 = iterate(xor_payload_step, 8, 0 + (u1 & 0), mem) in
+    nc + (u2 & 0)
+  );
+
+// Checkpoint policy: always commit on rekey, small runs (<=32), every 16 frames, and final frame
+effect(mmap, openat, write, fsync, close, rename)
+fn uv_xh_maybe_save(mem:int, ep:int, hi:int, win:int, i:int, force:int) -> int =
+  let cnt = rd64(mem, 224) in
+  let due = (force != 0 || cnt <= 32 || (i + 1) == cnt || ((i + 1) - ((i + 1) / 16) * 16) == 0) ? 1 : 0 in
+  due == 0 ? 0 :
+  let _c = wr64(mem, 232, rd64(mem, 232) + 1) in
+  uv_gsck_save_disk(mem, ep, hi, win, rd64(mem, 80) + (_c & 0));
+
+effect(mmap, net_udp, read, write)
+fn uv_xh_nack_reply(mem:int, rx:int, ep:int, seq_hi:int, base_key:int, reason:int) -> int =
+  let fd = rd64(mem, 64) in
+  let ekey = uv_epoch_key(base_key, ep) in
+  let _p = wr64(rx, 24, seq_hi) + wr64(rx, 32, reason) in
+  let _s = seal_frame(mem, rx + (_p & 0), 5, 2, ep, seq_hi, ekey) in
+  sys_write(fd, rx + (_s & 0), 96);
+
+// Cross-host direct pure-GS UDP listener (connected UDP, hardened GSCK, live rekey, 64-bit OOO window)
 effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn uv_xh_listen_step(st:int, i:int, mem:int) -> int =
-  // st packs: [0..23] ok_cnt, [24..47] rej_cnt, [48..48] err_flag
+  // st packs: [0..23] ok_cnt, [24..47] rej_cnt, [48] err_flag
   ((st >> 48) & 1) != 0 ? st :
   let fd = rd64(mem, 64) in
-  let key = rd64(mem, 72) in
+  let base_key = rd64(mem, 72) in
   let ep = rd64(mem, 96) in
   let seq_hi = rd64(mem, 104) in
   let win0 = rd64(mem, 88) in
-  let path = rd64(mem, 80) in
   let rx = mem + 512 in
   let rn = sys_read(fd, rx, 96) in
   rn != 96 ? (st | (1 << 48)) :
-  let nc = open_frame(mem, rx, key, ep, seq_hi) in
-  (nc == (0 - 15)) ? (
-    // Anti-replay: send signed NACK (mtype=5) and count replay rejection
-    let _p = wr64(rx, 24, seq_hi) in
-    let _s = seal_frame(mem, rx + (_p & 0), 5, 2, ep, seq_hi, key) in
+  let ok = st & 16777215 in
+  let rj = (st >> 24) & 16777215 in
+  let mtype = rd32(rx, 4) in
+  let req_ep = rd32(rx, 12) in
+  (mtype == 3) ? (
+    // KEY_ROTATE: strict anti-downgrade (only req_ep == ep + 1 accepted)
+    (req_ep != ep + 1) ? (
+      let _d = wr64(mem, 208, rd64(mem, 208) + 1) in
+      let _w = uv_xh_nack_reply(mem, rx, ep, seq_hi, base_key + (_d & 0), 0 - 14) in
+      (_w == 96) ? (ok | ((rj + 1) << 24)) : (st | (1 << 48))
+    ) :
+    let nkey = uv_epoch_key(base_key, req_ep) in
+    let nc = open_frame(mem, rx, nkey, req_ep, seq_hi) in
+    (nc < 0) ? (
+      let _t = (nc == (0 - 15)) ? wr64(mem, 192, rd64(mem, 192) + 1) : wr64(mem, 200, rd64(mem, 200) + 1) in
+      let _w = uv_xh_nack_reply(mem, rx, ep, seq_hi, base_key + (_t & 0), nc) in
+      (_w == 96) ? (ok | ((rj + 1) << 24)) : (st | (1 << 48))
+    ) :
+    let win1 = uv_win64_advance(win0, nc - seq_hi) in
+    let sck = uv_xh_maybe_save(mem, req_ep, nc, win1, i, 1) in
+    sck != 0 ? (st | (1 << 48)) :
+    let _u = (wr64(mem, 96, req_ep) + wr64(mem, 104, nc) + wr64(mem, 88, win1) + wr64(mem, 112, rd64(mem, 112) + 1)) & 0 in
+    let _p = wr64(rx, 24, req_ep ^ 165) in
+    let _s = seal_frame(mem, rx + ((_u + _p) & 0), 3, 2, req_ep, nc, nkey) in
     let _w = sys_write(fd, rx + (_s & 0), 96) in
-    let ok = st & 16777215 in
-    let rj = ((st >> 24) & 16777215) + 1 in
-    (_w == 96) ? (ok | (rj << 24)) : (st | (1 << 48))
+    (_w == 96) ? ((ok + 1) | (rj << 24)) : (st | (1 << 48))
   ) :
-  nc < 0 ? (st | (1 << 48)) :
-  let win1 = uv_win64_advance(win0, nc - seq_hi) in
-  let _u = (wr64(mem, 104, nc) + wr64(mem, 88, win1)) & 0 in
-  let sck = uv_gsck_save_disk(mem, ep, nc, win1, path + _u) in
+  // DATA frame: strict anti-downgrade / epoch match first
+  (req_ep != ep) ? (
+    let _d = wr64(mem, 208, rd64(mem, 208) + 1) in
+    let _w = uv_xh_nack_reply(mem, rx, ep, seq_hi, base_key + (_d & 0), 0 - 14) in
+    (_w == 96) ? (ok | ((rj + 1) << 24)) : (st | (1 << 48))
+  ) :
+  let ekey = uv_epoch_key(base_key, ep) in
+  let nc = open_frame_win(mem, rx, ekey, ep, seq_hi, win0) in
+  (nc == (0 - 15)) ? (
+    let _r = wr64(mem, 192, rd64(mem, 192) + 1) in
+    let _w = uv_xh_nack_reply(mem, rx, ep, seq_hi, base_key + (_r & 0), 0 - 15) in
+    (_w == 96) ? (ok | ((rj + 1) << 24)) : (st | (1 << 48))
+  ) :
+  (nc < 0) ? (
+    let _t = wr64(mem, 200, rd64(mem, 200) + 1) in
+    let _w = uv_xh_nack_reply(mem, rx, ep, seq_hi, base_key + (_t & 0), nc) in
+    (_w == 96) ? (ok | ((rj + 1) << 24)) : (st | (1 << 48))
+  ) :
+  let is_ooo = nc < seq_hi ? 1 : 0 in
+  let new_hi = is_ooo == 1 ? seq_hi : nc in
+  let win1 = is_ooo == 1 ? (win0 | (1 << (seq_hi - nc))) : uv_win64_advance(win0, nc - seq_hi) in
+  let _oo = is_ooo == 1 ? wr64(mem, 216, rd64(mem, 216) + 1) : 0 in
+  let _u = (wr64(mem, 104, new_hi) + wr64(mem, 88, win1) + _oo) & 0 in
+  let sck = uv_xh_maybe_save(mem, ep, new_hi, win1, i, 0) in
   sck != 0 ? (st | (1 << 48)) :
   let pl = rd64(rx, 24) in
   let _p = wr64(rx, 24, pl ^ 165) in
-  let _s = seal_frame(mem, rx + (_p & 0), 4, 2, ep, nc, key) in
+  let _s = seal_frame(mem, rx + ((_u + _p) & 0), 4, 2, ep, nc, ekey) in
   let _w = sys_write(fd, rx + (_s & 0), 96) in
-  let ok = (st & 16777215) + 1 in
-  let rj = (st >> 24) & 16777215 in
-  (_w == 96) ? (ok | (rj << 24)) : (st | (1 << 48));
+  (_w == 96) ? ((ok + 1) | (rj << 24)) : (st | (1 << 48));
 
-// Cross-host direct pure-GS UDP peer (sends suite=2 PQC-Only frames, verifies echo, commits GSCK)
+// Cross-host direct pure-GS UDP peer (sends suite=2 DATA + periodic KEY_ROTATE frames, commits GSCK)
 effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn uv_xh_peer_step(ok_cnt:int, i:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt :
   let fd = rd64(mem, 64) in
-  let key = rd64(mem, 72) in
+  let base_key = rd64(mem, 72) in
   let ep = rd64(mem, 96) in
   let seq_hi = rd64(mem, 104) in
   let win0 = rd64(mem, 88) in
-  let path = rd64(mem, 80) in
+  let rk_every = rd64(mem, 120) in
+  let cnt = rd64(mem, 224) in
   let nc = seq_hi + 1 in
-  let val = 2000000 + nc * 13 in
   let tx = mem + 512 in
   let rx = mem + 768 in
+  let do_rk = (rk_every > 0 && (i + 1) < cnt && ((i + 1) - ((i + 1) / rk_every) * rk_every) == 0) ? 1 : 0 in
+  (do_rk == 1) ? (
+    let nep = ep + 1 in
+    let nkey = uv_epoch_key(base_key, nep) in
+    let _p = wr64(tx, 24, nep) + wr64(tx, 32, ep) in
+    let _s = seal_frame(mem, tx + (_p & 0), 3, 2, nep, nc, nkey) in
+    let wn = sys_write(fd, tx + (_s & 0), 96) in
+    wn != 96 ? (0 - 30) :
+    let rn = sys_read(fd, rx, 96) in
+    rn != 96 ? (0 - 31) :
+    let rnc = open_frame(mem, rx, nkey, nep, seq_hi) in
+    (rnc != nc || rd32(rx, 4) != 3 || rd64(rx, 24) != (nep ^ 165)) ? (0 - 33) :
+    let win1 = uv_win64_advance(win0, 1) in
+    let sck = uv_xh_maybe_save(mem, nep, nc, win1, i, 1) in
+    sck != 0 ? (0 - 40) :
+    let _u = (wr64(mem, 96, nep) + wr64(mem, 104, nc) + wr64(mem, 88, win1) + wr64(mem, 112, rd64(mem, 112) + 1)) & 0 in
+    ok_cnt + 1 + _u
+  ) :
+  let ekey = uv_epoch_key(base_key, ep) in
+  let val = 2000000 + nc * 13 in
   let _p = wr64(tx, 24, val) + wr64(tx, 32, i) in
-  let _s = seal_frame(mem, tx + (_p & 0), 4, 2, ep, nc, key) in
+  let _s = seal_frame(mem, tx + (_p & 0), 4, 2, ep, nc, ekey) in
   let wn = sys_write(fd, tx + (_s & 0), 96) in
   wn != 96 ? (0 - 30) :
   let rn = sys_read(fd, rx, 96) in
   rn != 96 ? (0 - 31) :
-  let rnc = open_frame(mem, rx, key, ep, seq_hi) in
+  let rnc = open_frame(mem, rx, ekey, ep, seq_hi) in
   (rnc != nc || rd64(rx, 24) != (val ^ 165)) ? (0 - 32) :
   let win1 = uv_win64_advance(win0, 1) in
   let _u = (wr64(mem, 104, nc) + wr64(mem, 88, win1)) & 0 in
-  let sck = uv_gsck_save_disk(mem, ep, nc, win1, path + _u) in
-  sck != 0 ? (0 - 40) : (ok_cnt + 1);
+  let sck = uv_xh_maybe_save(mem, ep, nc, win1, i, 0) in
+  sck != 0 ? (0 - 40) : (ok_cnt + 1 + _u);
+
+// 8-step live wire fault-injection probe (zero Python):
+// 1) nc=hi+2 ahead, 2) nc=hi+1 OOO accept, 3) nc=hi+1 dup NACK, 4) nc=hi+3 tamper NACK,
+// 5) ep-1 downgrade NACK, 6) KEY_ROTATE ep->ep+1 accept, 7) old_ep downgrade NACK, 8) new_ep DATA accept
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
+fn uv_xh_send_expect_nack(mem:int, mtype:int, ep:int, nc:int, key:int, flip_bit:int) -> int =
+  let fd = rd64(mem, 64) in
+  let tx = mem + 512 in
+  let rx = mem + 768 in
+  let _p = wr64(tx, 24, 55500 + nc) in
+  let _s = seal_frame(mem, tx + (_p & 0), mtype, 2, ep, nc, key) in
+  let _f = flip_bit != 0 ? sb(tx + (_s & 0), 90, ub(tx, 90) ^ 1) : (_s & 0) in
+  let wn = sys_write(fd, tx + (_f & 0), 96) in
+  let rn = sys_read(fd, rx, 96) in
+  (wn == 96 && rn == 96 && rd32(rx, 4) == 5) ? 1 : 0;
+
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
+fn uv_xh_run_faults(mem:int, fd:int, base_key:int) -> int =
+  let ep = rd64(mem, 96) in
+  let hi = rd64(mem, 104) in
+  let win0 = rd64(mem, 88) in
+  let ekey = uv_epoch_key(base_key, ep) in
+  let tx = mem + 512 in
+  let rx = mem + 768 in
+  // 1) Send nc = hi + 2 (creates gap at hi + 1)
+  let _p1 = wr64(tx, 24, 3001) in
+  let _s1 = seal_frame(mem, tx + (_p1 & 0), 4, 2, ep, hi + 2, ekey) in
+  let w1 = sys_write(fd, tx + (_s1 & 0), 96) in
+  let r1 = sys_read(fd, rx, 96) in
+  (w1 != 96 || r1 != 96 || open_frame(mem, rx, ekey, ep, hi) != (hi + 2)) ? 71 :
+  // 2) Send OOO nc = hi + 1 (must ACCEPT)
+  let _p2 = wr64(tx, 24, 3002) in
+  let _s2 = seal_frame(mem, tx + (_p2 & 0), 4, 2, ep, hi + 1, ekey) in
+  let w2 = sys_write(fd, tx + (_s2 & 0), 96) in
+  let r2 = sys_read(fd, rx, 96) in
+  (w2 != 96 || r2 != 96 || open_frame(mem, rx, ekey, ep, hi) != (hi + 1)) ? 72 :
+  // 3) Duplicate nc = hi + 1 (must NACK)
+  let f3 = uv_xh_send_expect_nack(mem, 4, ep, hi + 1, ekey, 0) in
+  f3 != 1 ? 73 :
+  // 4) 1-bit tampered nc = hi + 3 (must NACK)
+  let f4 = uv_xh_send_expect_nack(mem, 4, ep, hi + 3, ekey, 1) in
+  f4 != 1 ? 74 :
+  // 5) Epoch downgrade ep - 1 (must NACK)
+  let f5 = uv_xh_send_expect_nack(mem, 4, ep - 1, hi + 4, uv_epoch_key(base_key, ep - 1), 0) in
+  f5 != 1 ? 75 :
+  // 6) KEY_ROTATE ep -> ep + 1 at nc = hi + 5 (must ACCEPT)
+  let nep = ep + 1 in
+  let nkey = uv_epoch_key(base_key, nep) in
+  let _p6 = wr64(tx, 24, nep) in
+  let _s6 = seal_frame(mem, tx + (_p6 & 0), 3, 2, nep, hi + 5, nkey) in
+  let w6 = sys_write(fd, tx + (_s6 & 0), 96) in
+  let r6 = sys_read(fd, rx, 96) in
+  (w6 != 96 || r6 != 96 || rd32(rx, 4) != 3 || open_frame(mem, rx, nkey, nep, hi + 2) != (hi + 5)) ? 76 :
+  // 7) Downgrade to old ep after rotate (must NACK)
+  let f7 = uv_xh_send_expect_nack(mem, 4, ep, hi + 6, ekey, 0) in
+  f7 != 1 ? 77 :
+  // 8) Valid DATA on new epoch at nc = hi + 7 (must ACCEPT)
+  let _p8 = wr64(tx, 24, 3008) in
+  let _s8 = seal_frame(mem, tx + (_p8 & 0), 4, 2, nep, hi + 7, nkey) in
+  let w8 = sys_write(fd, tx + (_s8 & 0), 96) in
+  let r8 = sys_read(fd, rx, 96) in
+  (w8 != 96 || r8 != 96 || open_frame(mem, rx, nkey, nep, hi + 5) != (hi + 7)) ? 78 :
+  let win1 = uv_win64_advance(win0, 7) in
+  let sck = uv_gsck_save_disk(mem, nep, hi + 7, win1, rd64(mem, 80)) in
+  sck != 0 ? 79 :
+  (wr64(mem, 96, nep) + wr64(mem, 104, hi + 7) + wr64(mem, 88, win1) + wr64(mem, 112, 1)) & 0;
+
+effect(mmap) fn uv_emit_kv(mem:int, o:int, p:int, lbl:int, v:int) -> int =
+  let u = wr32(o, p, lbl) & 0 in
+  append_dec(mem, o, p + 4 + u, v);
 
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
 fn uv_run_xh_init(mem:int, key1:int, path:int) -> int =
@@ -428,7 +593,6 @@ fn uv_run_xh_init(mem:int, key1:int, path:int) -> int =
   let rc = uv_gsck_save_disk(mem + (_dk & 0), 2, 0, 0, path) in
   rc != 0 ? sys_exit(rc) :
   let o = mem + 7680 in
-  // "GSCK_INIT_OK ep=2 seq_hi=0\n"
   let h = (sb(o,0,71)+sb(o,1,83)+sb(o,2,67)+sb(o,3,75)+sb(o,4,95)+sb(o,5,73)+sb(o,6,78)+sb(o,7,73)+
            sb(o,8,84)+sb(o,9,95)+sb(o,10,79)+sb(o,11,75)+sb(o,12,32)+sb(o,13,101)+sb(o,14,112)+sb(o,15,61)+
            sb(o,16,50)+sb(o,17,32)+sb(o,18,115)+sb(o,19,101)+sb(o,20,113)+sb(o,21,95)+sb(o,22,104)+sb(o,23,105)+
@@ -437,7 +601,7 @@ fn uv_run_xh_init(mem:int, key1:int, path:int) -> int =
   sys_exit(w == 27 ? 0 : 62);
 
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
-fn uv_run_xh(mem:int, key1:int, is_listen:int, is_replay:int, loc_s:int, rem_s:int, path:int, cnt:int) -> int =
+fn uv_run_xh(mem:int, key1:int, mode:int, loc_s:int, rem_s:int, path:int, cnt:int, rk_every:int) -> int =
   let _dk = uv_pqc_derive_session_key(mem, key1, mem + 6208) in
   let lrc = uv_gsck_load_disk(mem + (_dk & 0), path) in
   lrc != 0 ? sys_exit(lrc) :
@@ -451,21 +615,38 @@ fn uv_run_xh(mem:int, key1:int, is_listen:int, is_replay:int, loc_s:int, rem_s:i
   let ba = sys_bind(fd, sa_l, 16) in
   let ca = sys_connect(fd, sa_r, 16) in
   (ba != 0 || ca != 0) ? (let _c = sys_close(fd) in sys_exit(13 + (_c & 0))) :
-  let _u = (wr64(mem, 64, fd) + wr64(mem, 72, key1) + wr64(mem, 80, path)) & 0 in
-  (is_replay == 1) ? (
+  let _u = (wr64(mem, 64, fd) + wr64(mem, 72, key1) + wr64(mem, 80, path) +
+            wr64(mem, 112, 0) + wr64(mem, 120, rk_every) +
+            wr64(mem, 192, 0) + wr64(mem, 200, 0) + wr64(mem, 208, 0) +
+            wr64(mem, 216, 0) + wr64(mem, 224, cnt) + wr64(mem, 232, 0)) & 0 in
+  (mode == 3) ? (
+    let frc = uv_xh_run_faults(mem + _u, fd, key1) in
+    let _c = sys_close(fd) in
+    frc != 0 ? sys_exit(frc + (_c & 0)) :
+    let o = mem + 7680 in
+    let h = (sb(o,0,71)+sb(o,1,83)+sb(o,2,80)+sb(o,3,86)+sb(o,4,95)+sb(o,5,88)+sb(o,6,72)+sb(o,7,95)+
+             sb(o,8,70)+sb(o,9,65)+sb(o,10,85)+sb(o,11,76)+sb(o,12,84)+sb(o,13,83)+sb(o,14,95)+sb(o,15,79)+
+             sb(o,16,75)) & 0 in
+    let p1 = uv_emit_kv(mem, o, 17 + h, 1030776096, rd64(mem, 96)) in
+    let p2 = uv_emit_kv(mem, o, p1, 1030318112, rd64(mem, 104)) in
+    let _nl = sb(o, p2, 10) in
+    let w = sys_write(1, o, p2 + 1 + _nl) in
+    sys_exit(w == p2 + 1 ? 0 : 66)
+  ) :
+  (mode == 2) ? (
     let ep = rd64(mem, 96) in
     let seq_hi = rd64(mem, 104) in
+    let ekey = uv_epoch_key(key1, ep) in
     let tx = mem + 512 + _u in
     let rx = mem + 768 in
     let _p = wr64(tx, 24, 99999) in
-    let _s = seal_frame(mem, tx + (_p & 0), 4, 2, ep, seq_hi, key1) in
+    let _s = seal_frame(mem, tx + (_p & 0), 4, 2, ep, seq_hi, ekey) in
     let wn = sys_write(fd, tx + (_s & 0), 96) in
     let rn = sys_read(fd, rx, 96) in
     let _c = sys_close(fd) in
     let mt = rd32(rx, 4) in
     (wn != 96 || rn != 96 || mt != 5) ? sys_exit(65 + (_c & 0)) :
     let o = mem + 7680 in
-    // "GSPV_XH_REPLAY_REJ_OK nc="
     let h = (sb(o,0,71)+sb(o,1,83)+sb(o,2,80)+sb(o,3,86)+sb(o,4,95)+sb(o,5,88)+sb(o,6,72)+sb(o,7,95)+
              sb(o,8,82)+sb(o,9,69)+sb(o,10,80)+sb(o,11,76)+sb(o,12,65)+sb(o,13,89)+sb(o,14,95)+sb(o,15,82)+
              sb(o,16,69)+sb(o,17,74)+sb(o,18,95)+sb(o,19,79)+sb(o,20,75)+sb(o,21,32)+sb(o,22,110)+sb(o,23,99)+sb(o,24,61)) & 0 in
@@ -474,42 +655,41 @@ fn uv_run_xh(mem:int, key1:int, is_listen:int, is_replay:int, loc_s:int, rem_s:i
     let w = sys_write(1, o, p1 + 1 + _nl) in
     sys_exit(w == p1 + 1 ? 0 : 66)
   ) :
-  (is_listen == 1) ? (
+  (mode == 1) ? (
     let st = iterate(uv_xh_listen_step, cnt, _u, mem) in
     let _c = sys_close(fd) in
     (((st >> 48) & 1) != 0) ? sys_exit(63 + (_c & 0)) :
     let ok = st & 16777215 in
     let rj = (st >> 24) & 16777215 in
-    let hi = rd64(mem, 104) in
     let o = mem + 7680 in
-    // "GSPV_XH_LISTEN_OK ok="
     let h = (sb(o,0,71)+sb(o,1,83)+sb(o,2,80)+sb(o,3,86)+sb(o,4,95)+sb(o,5,88)+sb(o,6,72)+sb(o,7,95)+
-             sb(o,8,76)+sb(o,9,73)+sb(o,10,83)+sb(o,11,84)+sb(o,12,69)+sb(o,13,78)+sb(o,14,95)+sb(o,15,79)+sb(o,16,75)+
-             sb(o,17,32)+sb(o,18,111)+sb(o,19,107)+sb(o,20,61)) & 0 in
-    let p1 = append_dec(mem, o, 21 + h, ok) in
-    let u1 = (sb(o,p1,32)+sb(o,p1+1,114)+sb(o,p1+2,101)+sb(o,p1+3,106)+sb(o,p1+4,61)) & 0 in
-    let p2 = append_dec(mem, o, p1 + 5 + u1, rj) in
-    let u2 = (sb(o,p2,32)+sb(o,p2+1,115)+sb(o,p2+2,101)+sb(o,p2+3,113)+sb(o,p2+4,95)+sb(o,p2+5,104)+sb(o,p2+6,105)+sb(o,p2+7,61)) & 0 in
-    let p3 = append_dec(mem, o, p2 + 8 + u2, hi) in
-    let _nl = sb(o, p3, 10) in
-    let w = sys_write(1, o, p3 + 1 + _nl) in
-    sys_exit(w == p3 + 1 ? 0 : 66)
+             sb(o,8,76)+sb(o,9,73)+sb(o,10,83)+sb(o,11,84)+sb(o,12,69)+sb(o,13,78)+sb(o,14,95)+sb(o,15,79)+sb(o,16,75)) & 0 in
+    let p1 = uv_emit_kv(mem, o, 17 + h, 1030450976, ok) in
+    let p2 = uv_emit_kv(mem, o, p1, 1030386208, rj) in
+    let p3 = uv_emit_kv(mem, o, p2, 1030318112, rd64(mem, 104)) in
+    let p4 = uv_emit_kv(mem, o, p3, 1030776096, rd64(mem, 96)) in
+    let p5 = uv_emit_kv(mem, o, p4, 1030451744, rd64(mem, 112)) in
+    let p6 = uv_emit_kv(mem, o, p5, 1030713120, rd64(mem, 216)) in
+    let p7 = uv_emit_kv(mem, o, p6, 1030779424, rd64(mem, 192)) in
+    let p8 = uv_emit_kv(mem, o, p7, 1030583328, rd64(mem, 200)) in
+    let p9 = uv_emit_kv(mem, o, p8, 1031234592, rd64(mem, 208)) in
+    let _nl = sb(o, p9, 10) in
+    let w = sys_write(1, o, p9 + 1 + _nl) in
+    sys_exit(w == p9 + 1 ? 0 : 66)
   ) : (
     let ok = iterate(uv_xh_peer_step, cnt, 0 + _u, mem) in
     let _c = sys_close(fd) in
     ok != cnt ? sys_exit(64 + (_c & 0)) :
-    let hi = rd64(mem, 104) in
     let o = mem + 7680 in
-    // "GSPV_XH_PEER_OK ok="
     let h = (sb(o,0,71)+sb(o,1,83)+sb(o,2,80)+sb(o,3,86)+sb(o,4,95)+sb(o,5,88)+sb(o,6,72)+sb(o,7,95)+
-             sb(o,8,80)+sb(o,9,69)+sb(o,10,69)+sb(o,11,82)+sb(o,12,95)+sb(o,13,79)+sb(o,14,75)+
-             sb(o,15,32)+sb(o,16,111)+sb(o,17,107)+sb(o,18,61)) & 0 in
-    let p1 = append_dec(mem, o, 19 + h, ok) in
-    let u2 = (sb(o,p1,32)+sb(o,p1+1,115)+sb(o,p1+2,101)+sb(o,p1+3,113)+sb(o,p1+4,95)+sb(o,p1+5,104)+sb(o,p1+6,105)+sb(o,p1+7,61)) & 0 in
-    let p2 = append_dec(mem, o, p1 + 8 + u2, hi) in
-    let _nl = sb(o, p2, 10) in
-    let w = sys_write(1, o, p2 + 1 + _nl) in
-    sys_exit(w == p2 + 1 ? 0 : 66)
+             sb(o,8,80)+sb(o,9,69)+sb(o,10,69)+sb(o,11,82)+sb(o,12,95)+sb(o,13,79)+sb(o,14,75)) & 0 in
+    let p1 = uv_emit_kv(mem, o, 15 + h, 1030450976, ok) in
+    let p2 = uv_emit_kv(mem, o, p1, 1030318112, rd64(mem, 104)) in
+    let p3 = uv_emit_kv(mem, o, p2, 1030776096, rd64(mem, 96)) in
+    let p4 = uv_emit_kv(mem, o, p3, 1030451744, rd64(mem, 112)) in
+    let _nl = sb(o, p4, 10) in
+    let w = sys_write(1, o, p4 + 1 + _nl) in
+    sys_exit(w == p4 + 1 ? 0 : 66)
   );
 
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
@@ -529,11 +709,12 @@ fn main(unused:int) -> int =
       let c0 = argc >= 2 ? (buf_byte(a1, 0) & 255) : 0 in
       let c2 = argc >= 2 ? (buf_byte(a1, 2) & 255) : 0 in
       let mode_ch = (c0 == 45) ? c2 : c0 in
-      // Cross-host modes: --init-ckp/i, --listen/l, --peer/p, --replay/x
+      // Cross-host modes: --init-ckp/i, --listen/l, --peer/p, --replay/x, --faults/f
       (mode_ch == 105 && argc >= 3) ? uv_run_xh_init(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2)) :
-      (mode_ch == 108 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 1, 0, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4) :
-      (mode_ch == 112 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 0, 0, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4) :
-      ((mode_ch == 120 || mode_ch == 114) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 0, 1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 1) :
+      (mode_ch == 108 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
+      (mode_ch == 112 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 0, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
+      ((mode_ch == 120 || mode_ch == 114) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 2, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 1, 0) :
+      (mode_ch == 102 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 3, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 8, 0) :
       let path_ptr = argc >= 3 ? cli_argv_ptr(2) : 0 in
       (mode_ch == 114 && argc >= 3) ? uv_run_restart(mem + ((_dk + _wi) & 0), key1, path_ptr) :
       let _cp = (mode_ch == 103 && argc >= 3) ? wr64(mem, 80, path_ptr) : 0 in
