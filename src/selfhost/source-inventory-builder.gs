@@ -171,8 +171,9 @@ fn ib_builtin(src:ints,p:int,l:int) -> int =
      l==10&&ib_p3(src,p+3)==1930975&&ib_p3(src,p+6)==1716204&&ints_get(src,p+9,-1)==105 ? 135 : 1) :
   a==1882739&&l==7&&ib_p3(src,p+3)==1668703&&ints_get(src,p+6,-1)==110 ? 126 : 1;
 fn ib_tok(s:ints,k:int,p:int,l:int) -> ints =
-  let tc=ints_get(s,2,-1),at=ib_d2(s,520000)+3*tc in
-  ints_get(s,0,-1)!=1||tc>=(ints_len(s)==4194304?450000:ints_len(s)==2097152?262000:131000) ? ints_set(s,0,0) :
+  let ln=ints_len(s),tc=ints_get(s,2,-1),cap=(ln==4194304?450000:ln==2097152?262000:131000) in
+  ints_get(s,0,-1)!=1||tc>=cap ? ints_set(s,0,0) :
+  let at=(ln==4194304?2170000:ln==2097152?1080000:520000)+3*tc in
   ints_set(ib_s3(s,at,k,p,l),2,tc+1);
 
 fn ib_tok0(s:ints,k:int,p:int,l:int) -> ints = ib_tok(ints_set(s,4,0),k,p,l);
@@ -211,7 +212,10 @@ fn ib_lex_byte_go(s:ints,src:ints,i:int,st:int,c:int) -> ints =
 
 fn ib_lex_byte(s:ints,i:int,src:ints) -> ints =
   ints_get(s,0,-1)!=1 ? s :
-  ib_lex_byte_go(s,src,i,ints_get(s,4,-1),ints_get(src,i,0));
+  let st=ints_get(s,4,-1),c=ints_get(src,i,0) in
+  st==1&&((c>=97&&c<=122)||c==95||(c>=48&&c<=57)||(c>=65&&c<=90)) ? s :
+  st==0&&(c==32||c==10||c==13||c==9) ? s :
+  ib_lex_byte_go(s,src,i,st,c);
 fn ib_lex_end_go(s:ints,src:ints,n:int,st:int,p:int) -> ints =
   st==0||st==3 ? s :
   st>=1&&st<=2 ? ib_tok0(s,st==1?(ib_kw_go(src,p,(n-p),ib_p3(src,p),ib_p2(src,p))):2,p,n-p) :
@@ -460,7 +464,8 @@ fn ib_scan_tok_go(s:ints,src:ints,ti:int,st:int,tk:int,tp:int,tl:int,fc:int,fb:i
 
 fn ib_scan_tok(s:ints,ti:int,src:ints) -> ints =
   ints_get(s,0,-1)!=1 ? s :
-  let st=ints_get(s,20,-1),fc=ints_get(s,5,-1),fb=ib_fb(s,fc),tb=ib_d2(s,520000)+3*ti,tk=ints_get(s,tb,-1) in
+  let ln=ints_len(s),st=ints_get(s,20,-1),fc=ints_get(s,5,-1),tb=(ln==4194304?2170000:ln==2097152?1080000:520000)+3*ti,tk=ints_get(s,tb,-1) in
+  let fb=(ln==4194304&&fc>=4096)?1600000+48*(fc-4096):(ln==4194304&&fc>=1024)?3530000+48*(fc-1024):(ln==2097152&&fc>=1024)?850000+48*(fc-1024):(ln==4194304?1930000:ln==2097152?904288:380000)+48*fc in
   st==9 ? ib_scan_st9_go(s,tk,ti,fb,fc,ints_get(s,21,-1),ints_get(s,28,-1)) :
   ib_scan_tok_go(s,src,ti,st,tk,ints_get(s,tb+1,-1),ints_get(s,tb+2,-1),fc,fb);
 fn ib_find_fn_step(found:int,fi:int,s:ints,src:ints) -> int =
