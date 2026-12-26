@@ -2,6 +2,9 @@
 // Canonical pure-GS zero-libc port-lease & half-open connection contract
 // for reverse-WS / revSSH bridge daemons.
 //
+// Modes:
+//   (default) or --selftest             : run 9/9 contract + loopback tests (BL=9/9, exit 0)
+//   --listen <port> --upstream <port>   : run pure-GS daemon (SO_REUSEADDR, fast-drop, TCP proxy)
 // Invariants self-tested (BL=9/9, exit 0):
 //   1. superseded_release  : old cid lease released on session supersede
 //   2. public_port_taken   : active port owned by another cid -> -409
@@ -387,9 +390,119 @@ effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
   let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 57) + bl_sb(out, 6, 10) in
   sys_write(1, out + ((z0 + z1) & 0), 7);
 
+// --- CLI helpers & resident daemon mode (--listen <port> --upstream <port>) ---
+effect(mmap) fn bl_get_u64(b:int, o:int) -> int =
+  (bl_ub(b, o)) |
+  (bl_ub(b, o + 1) << 8) |
+  (bl_ub(b, o + 2) << 16) |
+  (bl_ub(b, o + 3) << 24) |
+  (bl_ub(b, o + 4) << 32) |
+  (bl_ub(b, o + 5) << 40) |
+  (bl_ub(b, o + 6) << 48) |
+  (bl_ub(b, o + 7) << 56);
+
+effect(mmap) fn bl_put_u64(b:int, o:int, v:int) -> int =
+  let a = bl_sb(b, o, v & 255) + bl_sb(b, o + 1, (v >> 8) & 255) + bl_sb(b, o + 2, (v >> 16) & 255) + bl_sb(b, o + 3, (v >> 24) & 255) in
+  let c = bl_sb(b, o + 4, (v >> 32) & 255) + bl_sb(b, o + 5, (v >> 40) & 255) + bl_sb(b, o + 6, (v >> 48) & 255) + bl_sb(b, o + 7, (v >> 56) & 255) in
+  (a + c) & 0;
+
+effect(mmap) fn bl_parse_u16_step(acc:int, i:int, ptr:int) -> int =
+  let c = bl_ub(ptr, i) in
+  (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
+
+effect(mmap) fn bl_parse_u16(ptr:int) -> int =
+  iterate(bl_parse_u16_step, 8, 0, ptr);
+
+effect(mmap) fn bl_is_listen_flag(ptr:int) -> int =
+  (bl_ub(ptr, 0) == 45 && bl_ub(ptr, 1) == 45 && bl_ub(ptr, 2) == 108 && bl_ub(ptr, 3) == 105 &&
+   bl_ub(ptr, 4) == 115 && bl_ub(ptr, 5) == 116 && bl_ub(ptr, 6) == 101 && bl_ub(ptr, 7) == 110 && bl_ub(ptr, 8) == 0) ? 1 : 0;
+
+effect(mmap, net_tcp) fn bl_ignore_sigpipe(act:int) -> int =
+  // struct sigaction: sa_handler = SIG_IGN (1), flags = 0
+  let z0 = bl_put_u64(act, 0, 1) + bl_put_u64(act, 8, 0) + bl_put_u64(act, 16, 0) + bl_put_u64(act, 24, 0) in
+  sys_rt_sigaction(13, act + (z0 & 0), 0, 8);
+
+effect(mmap, net_tcp, read, write, close) fn bl_proxy_one(sa_up:int, cfd:int, buf:int, rn:int) -> int =
+  let ufd = sys_socket(2, 1, 0) in
+  let rc = ufd >= 0 ? sys_connect(ufd, sa_up, 16) : -1 in
+  let uw = rc == 0 ? sys_write(ufd, buf, rn) : -1 in
+  let ur = uw == rn ? sys_read(ufd, buf + 256, 256) : -1 in
+  let cw = ur > 0 ? sys_write(cfd, buf + 256, ur) : -1 in
+  let cl0 = ufd >= 0 ? sys_close(ufd) : 0 in
+  let cl1 = sys_close(cfd) in
+  (cw == ur && ur > 0) ? (1 + ((cl0 + cl1) & 0)) : (-1 + ((cl0 + cl1) & 0));
+
+// One accept iteration of daemon mode; ctx layout:
+//   +0  : tbl ptr (u64)
+//   +8  : srv fd (u64)
+//   +16 : sa_up ptr (u64)
+//   +24 : done flag (u64)
+effect(mmap, net_tcp, read, write, close) fn bl_daemon_step(handled:int, i:int, ctx:int) -> int =
+  let done = bl_get_u64(ctx, 24) in
+  done != 0 ? handled : (
+    let tbl = bl_get_u64(ctx, 0) in
+    let srv = bl_get_u64(ctx, 8) in
+    let sa_up = bl_get_u64(ctx, 16) in
+    let rxbuf = tbl + 3072 in
+    let resp = tbl + 2240 in
+    let cfd = sys_accept(srv, 0, 0) in
+    cfd < 0 ? (let d = bl_put_u64(ctx, 24, 1) in handled + (d & 0)) : (
+      let rn = sys_read(cfd, rxbuf, 256) in
+      rn <= 0 ? (let cl = sys_close(cfd) in handled + (cl & 0)) : (
+        let is_get = (rn >= 4 && bl_ub(rxbuf, 0) == 71 && bl_ub(rxbuf, 1) == 69 && bl_ub(rxbuf, 2) == 84 && bl_ub(rxbuf, 3) == 32) ? 1 : 0 in
+        is_get == 1 ? (
+          let rlen = bl_fill_http_101(resp) in
+          let wn = sys_write(cfd, resp, rlen) in
+          let pk = bl_parse_ws_connect(rxbuf, rn) in
+          let dev_id = pk >> 1 in
+          let has_auth = pk & 1 in
+          let cls = ws_classify_connect(dev_id, has_auth) in
+          let cl = sys_close(cfd) in
+          (wn == rlen && cls == 1) ? (
+            let s = bl_acquire(tbl, 20002, 800 + (i & 255), dev_id, 1, 1000 + i) in
+            let rx = bl_record_rx(tbl, s, rn, 1050 + i) in
+            let rel = bl_release_if_owner(tbl, 20002, 800 + (i & 255)) in
+            handled + 1 + ((cl + rx + rel) & 0)
+          ) : (handled + 1 + (cl & 0))
+        ) : (
+          let pr = bl_proxy_one(sa_up, cfd, rxbuf, rn) in
+          handled + (pr > 0 ? 1 : 0)
+        )
+      )
+    )
+  );
+
+effect(mmap, write) fn bl_emit_listen_ok(out:int) -> int =
+  // "LISTEN=OK\n"
+  let a = bl_sb(out, 0, 76) + bl_sb(out, 1, 73) + bl_sb(out, 2, 83) + bl_sb(out, 3, 84) + bl_sb(out, 4, 69) in
+  let b = bl_sb(out, 5, 78) + bl_sb(out, 6, 61) + bl_sb(out, 7, 79) + bl_sb(out, 8, 75) + bl_sb(out, 9, 10) in
+  sys_write(1, out + ((a + b) & 0), 10);
+
 effect(mmap, net_tcp, read, write, close, exit_group)
-fn main() -> int =
-  let tbl = sys_mmap_rw(4096) in
+fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
+  let sa_br = tbl + 2048 in
+  let sa_up = tbl + 2064 in
+  let one = tbl + 2560 in
+  let act = tbl + 2624 in
+  let ctx = tbl + 2816 in
+  let out = tbl + 1024 in
+  let ig = bl_ignore_sigpipe(act) in
+  let b1 = bl_fill_sa_loopback(sa_br, listen_port) in
+  let b2 = bl_fill_sa_loopback(sa_up, upstream_port) in
+  let srv = sys_socket(2, 1, 0) in
+  let ra = srv >= 0 ? bl_enable_reuseaddr(srv, one) : -1 in
+  let rb = srv >= 0 ? sys_bind(srv, sa_br + ((ig + b1 + b2 + ra) & 0), 16) : -1 in
+  let rl = rb == 0 ? sys_listen(srv, 16) : -1 in
+  rl != 0 ? (let cl = srv >= 0 ? sys_close(srv) : 0 in sys_exit(2 + (cl & 0))) : (
+    let c0 = bl_put_u64(ctx, 0, tbl) + bl_put_u64(ctx, 8, srv) + bl_put_u64(ctx, 16, sa_up) + bl_put_u64(ctx, 24, 0) in
+    let w = bl_emit_listen_ok(out + (c0 & 0)) in
+    let _h = iterate(bl_daemon_step, 100000, 0, ctx) in
+    let cl = sys_close(srv) in
+    sys_exit(0 + ((w + _h + cl) & 0))
+  );
+
+effect(mmap, net_tcp, read, write, close, exit_group)
+fn bl_run_selftest(tbl:int) -> int =
   let out = tbl + 1024 in
   let p1 = test_superseded_release(tbl) in
   let p2 = test_public_port_taken(tbl) in
@@ -404,3 +517,11 @@ fn main() -> int =
   let w = bl_emit_result(out, passed) in
   let rc = passed == 9 ? 0 : 1 in
   sys_exit(rc + (w & 0));
+
+effect(mmap, net_tcp, read, write, close, exit_group)
+fn main() -> int =
+  let tbl = sys_mmap_rw(4096) in
+  let ac = cli_argc() in
+  (ac >= 5 && bl_is_listen_flag(cli_argv_ptr(1)) == 1)
+    ? bl_run_daemon(tbl, bl_parse_u16(cli_argv_ptr(2)), bl_parse_u16(cli_argv_ptr(4)))
+    : bl_run_selftest(tbl);
