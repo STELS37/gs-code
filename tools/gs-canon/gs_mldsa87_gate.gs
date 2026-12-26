@@ -110,9 +110,20 @@ fn sp_abs_step(acc:int, i:int, b:int) -> int =
   acc + (_a & 0);
 
 effect(mmap)
+fn sp_abs_q_step(acc:int, i:int, b:int) -> int =
+  let src = md_get32(b, 1800) in
+  let pos = md_get32(b, 1796) in
+  let _x = md_put_u64(b, pos + i * 8, buf_u64(b, pos + i * 8) ^ buf_u64(b, src + i * 8)) in
+  acc + _x;
+
+effect(mmap)
 fn sp_abs_slice(b:int, src_off:int, len:int) -> int =
+  let rate = md_get32(b, 1792) in
+  let pos = md_get32(b, 1796) in
   let _s = md_put32(b, 1800, src_off) in
-  iterate(sp_abs_step, len, _s & 0, b);
+  ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ?
+    (let _r = iterate(sp_abs_q_step, len >> 3, _s & 0, b) in md_put32(b, 1796, pos + len) + (_r & 0)) :
+    iterate(sp_abs_step, len, _s & 0, b);
 
 effect(mmap)
 fn sp_fin(b:int, suffix:int) -> int =
@@ -140,11 +151,28 @@ fn sp_sq_step(acc:int, i:int, b:int) -> int =
   acc + (_s & 0);
 
 effect(mmap)
-fn sp_sq_slice(b:int, dst_off:int, len:int) -> int =
-  let _d = md_put32(b, 1804, dst_off) in
-  iterate(sp_sq_step, len, _d & 0, b);
+fn sp_sq_q_step(acc:int, i:int, b:int) -> int =
+  let dst = md_get32(b, 1804) in
+  let pos = md_get32(b, 1796) in
+  let _x = md_put_u64(b, dst + i * 8, buf_u64(b, pos + i * 8)) in
+  acc + _x;
 
-// ---- Byte helpers ----
+effect(mmap)
+fn sp_sq_slice(b:int, dst_off:int, len:int) -> int =
+  let rate = md_get32(b, 1792) in
+  let pos = md_get32(b, 1796) in
+  let _d = md_put32(b, 1804, dst_off) in
+  ((pos & 7) == 0 && (len & 7) == 0 && pos + len < rate) ?
+    (let _r = iterate(sp_sq_q_step, len >> 3, _d & 0, b) in md_put32(b, 1796, pos + len) + (_r & 0)) :
+    iterate(sp_sq_step, len, _d & 0, b);
+
+// ---- Byte/u64 helpers ----
+effect(mmap)
+fn md_copy_q_step(acc:int, i:int, b:int) -> int =
+  let src = md_get32(b, 1800) in
+  let dst = md_get32(b, 1804) in
+  acc + md_put_u64(b, dst + i * 8, buf_u64(b, src + i * 8));
+
 effect(mmap)
 fn md_copy_step(acc:int, i:int, b:int) -> int =
   let src = md_get32(b, 1800) in
@@ -156,7 +184,14 @@ effect(mmap)
 fn md_copy(b:int, src:int, dst:int, len:int) -> int =
   let _0 = md_put32(b, 1800, src) in
   let _1 = md_put32(b, 1804, dst) in
+  (len & 7) == 0 ? iterate(md_copy_q_step, len >> 3, (_0 + _1) & 0, b) :
   iterate(md_copy_step, len, (_0 + _1) & 0, b);
+
+effect(mmap)
+fn md_eq_q_step(acc:int, i:int, b:int) -> int =
+  let src = md_get32(b, 1800) in
+  let dst = md_get32(b, 1804) in
+  acc | (buf_u64(b, src + i * 8) ^ buf_u64(b, dst + i * 8));
 
 effect(mmap)
 fn md_eq_step(acc:int, i:int, b:int) -> int =
@@ -168,7 +203,8 @@ effect(mmap)
 fn md_eq(b:int, a_off:int, b_off:int, len:int) -> int =
   let _0 = md_put32(b, 1800, a_off) in
   let _1 = md_put32(b, 1804, b_off) in
-  iterate(md_eq_step, len, 0, b) == 0 ? 1 : 0;
+  ((len & 7) == 0 ? iterate(md_eq_q_step, len >> 3, (_0 + _1) & 0, b) :
+   iterate(md_eq_step, len, (_0 + _1) & 0, b)) == 0 ? 1 : 0;
 
 // ---- Field math mod q = 8380417 ----
 fn mod_q(x:int) -> int =
