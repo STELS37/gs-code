@@ -151,7 +151,7 @@ fn scan_argv_step(acc:int, i:int, st:int) -> int =
 fn put_b(base:int, off:int, b:int) -> int =
   let u = wr_b(base, off, b) in off + 1 + (u & 0);
 
-effect(write)
+effect(write, fs_ro)
 fn run_selftest(st:int) -> int =
   // Symbol "foo" at st+256
   let u0 = put_b(st + 256, 0, 102) in
@@ -207,7 +207,7 @@ fn is_help(p:int) -> int =
 fn ob_put8(st:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int) -> int =
   ob_put4(ob_put4(st, a, b, c, d), e, f, g, h);
 
-effect(write)
+effect(write, fs_ro)
 fn run_list_domains(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put8(o, 111,102,102,105, 99,101, 95,101) in // office_e
@@ -256,7 +256,7 @@ fn run_list_domains(st:int) -> int =
   let fl = ob_flush(o) in
   0 + (fl & 0);
 
-effect(write)
+effect(write, fs_ro)
 fn run_help(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put8(o, 103,115, 95,105,109,112, 97, 99) in // gs_impac
@@ -270,7 +270,7 @@ fn run_help(st:int) -> int =
   let fl = ob_flush(o) in
   0 + (fl & 0);
 
-effect(write)
+effect(write, fs_ro)
 fn run_dry_run(st:int) -> int =
   let o = sset(st, 0, 0) in
   let o = ob_put8(o,  71, 83, 95, 73, 77, 80, 95, 68) in // GS_IMP_D

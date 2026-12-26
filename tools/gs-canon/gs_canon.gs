@@ -204,7 +204,7 @@ fn walk_dents_step(acc:int, i:int, st:int) -> int =
   let s2 = (dot == 0 && is_gs_pref(st + 4096, acc) == 1) ? s_inc(s1, 5) : s1 in
   (acc + rl) + (s2 & 0);
 
-effect(getdents64)
+effect(getdents64, fs_rw)
 fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   let fd = sget(st, 2) in
@@ -740,7 +740,7 @@ fn run_verify(st:int, seed:int, src:int) -> int =
 fn st_check(st:int, cond:int) -> int =
   cond == 1 ? s_inc(st, 18) : s_inc(st, 19);
 
-effect(write)
+effect(write, fs_ro, proc)
 fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 18, 0), 19, 0) in
   let b = s0 + 4096 in
@@ -869,7 +869,7 @@ fn check_continuation_present(st:int, root:int) -> int =
   let o = p_put4(p, o, 110, 108, 0, 0) in      // nl 
   check_file_nonempty(st + (o & 0), p, 0);
 
-effect(openat, read, close, write, exit_group)
+effect(openat, read, close, write, exit_group, proc)
 fn cmd_verify_lock(st:int, argc:int) -> int =
   argc < 3 ? sys_exit(201) :
   let root = cli_argv_ptr(2) in

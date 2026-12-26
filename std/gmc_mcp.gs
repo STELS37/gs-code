@@ -132,7 +132,7 @@ gmc_set(s1, 23, 1)) :
 let t1 = gmc_wr64(t0, 140680, 10000000) in
 let sl = gmc_fx_nanosleep(t1 + 140672, 0) in
 t1 + (sl & 0));
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
+effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap, fs_rw)
 fn gmc_capture_driver3(st:int, flag_ptr:int, a1:int, a2:int, timeout_ms:int) -> int =
 let d = gmc_put_driver_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -234,7 +234,7 @@ let p14 = gmc_wr_b(p13, off+14, 105) in let p15 = gmc_wr_b(p14, off+15, 108) in
 let p16 = gmc_wr_b(p15, off+16, 100) in let p17 = gmc_wr_b(p16, off+17, 46) in
 let p18 = gmc_wr_b(p17, off+18, 101) in let p19 = gmc_wr_b(p18, off+19, 108) in
 let p20 = gmc_wr_b(p19, off+20, 102) in gmc_wr_b(p20, off+21, 0);
-effect(execve, exit_group)
+effect(execve, exit_group, time, fs_ro, fs_rw, mem)
 fn gmc_exec_driver3(st:int, flag_ptr:int, a1:int, a2:int) -> int =
 let d = gmc_put_driver_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -245,7 +245,7 @@ let av4 = gmc_wr64(av3, 140544, 0) in
 let ep0 = gmc_wr64(av4, 140608, 0) in
 let rc = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608) in
 gmc_fx_exit(rc < 0 ? 127 : 0);
-effect(execve, exit_group)
+effect(execve, exit_group, time, fs_ro, fs_rw, mem)
 fn gmc_exec_direct(st:int, bin_ptr:int, a1:int) -> int =
 let av0 = gmc_wr64(st, 140512, bin_ptr) in
 let av1 = gmc_wr64(av0, 140520, a1) in
@@ -452,7 +452,7 @@ let v = gmc_match_obj_key(st, loff + i, loff + llen) in
 v == 0 ? 0 :
 let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 147312) in
 let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap)
+effect(pipe2, fork, dup2, close, execve, exit_group, read, wait4, kill, nanosleep, time, mmap, fs_rw)
 fn gmc_capture_symstore(st:int, timeout_ms:int) -> int =
 let d = gmc_put_symstore_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -475,7 +475,7 @@ let cr = sys_close(r_fd) in let to = gmc_get(s6 + (cr & 0), 23) in
 let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
 let s7 = gmc_set(s6, 15, clen) in gmc_set(s7, 18, code));
-effect(openat, close, mmap)
+effect(openat, close, mmap, time, proc)
 fn gmc_emit_cas_get_mcp(st:int, obj_ptr:int) -> int =
 let s0 = gmc_put_cas_dir(st, 146000) in
 let s1 = gmc_set(s0, 11, obj_ptr) in let s2 = gmc_set(s1, 27, 146036) in
@@ -664,7 +664,7 @@ let p46 = gmc_wr_b(p45, off+46, 101) in
 let p47 = gmc_wr_b(p46, off+47, 108) in
 let p48 = gmc_wr_b(p47, off+48, 102) in
 gmc_wr_b(p48, off+49, 0);
-effect(openat, close)
+effect(openat, close, time, mem, proc)
 fn gmc_resolve_impact_path(st:int, off:int) -> int =
 let s0 = gmc_put_impact_rel_path(st, off) in
 let fd0 = sys_openat(0 - 100, s0 + off, 0, 0) in

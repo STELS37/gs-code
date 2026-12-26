@@ -462,7 +462,7 @@ fn tj_hdr(st:int) -> int =
 fn tj_end(st:int, p:int) -> int =
   tj(st, tj(st, p, 93), 125);
 
-effect(write)
+effect(write, fs_ro)
 fn run_selftest(st:int) -> int =
   let p1 = tj_end(st, copy_base_entry(st, tj_hdr(st), 97, 0, 0)) in
   let r1 = validate_buf(st, st + 1142000, p1, 1) in
@@ -581,7 +581,7 @@ fn run_check(st:int, cat_path:int) -> int =
   let fl = ob_flush(ob_put(o3, 10)) in
   rc + (fl & 0);
 
-effect(write)
+effect(write, fs_ro)
 fn run_default(st:int) -> int =
   let p = set_root_dot(st) in
   let fl = ob_flush(ob_put(ob_put4(ob_put4(sset(p, 0, 0), 85, 83, 65, 71), 69, 32, 33, 33), 10)) in

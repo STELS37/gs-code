@@ -125,7 +125,7 @@ gmc_o3(s22, 34, 125, 10);
 fn gmc_is_sym_query(p:int) -> int =
 (gmc_ub(p, 0) == 113 && gmc_ub(p, 1) == 117 && gmc_ub(p, 2) == 101 &&
 gmc_ub(p, 3) == 114 && gmc_ub(p, 4) == 121 && gmc_ub(p, 5) == 0) ? 1 : 0;
-effect(execve, exit_group)
+effect(execve, exit_group, time, fs_ro, fs_rw, mem)
 fn gmc_exec_symstore(st:int, sub_ptr:int, a1:int, a2:int, a3:int) -> int =
 let d = gmc_put_symstore_path(st, 140000) in
 let av0 = gmc_wr64(d, 140512, st + 140000) in
@@ -137,7 +137,7 @@ let av5 = gmc_wr64(av4, 140552, 0) in
 let ep0 = gmc_wr64(av5, 140608, 0) in
 let rc = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608) in
 gmc_fx_exit(rc < 0 ? 127 : 0);
-effect(openat, close, mmap)
+effect(openat, close, mmap, time, proc)
 fn gmc_cas_lookup(st:int, name_ptr:int) -> int =
 let s0 = gmc_put_cas_dir(st, 146000) in
 let s1 = gmc_set(s0, 11, name_ptr) in

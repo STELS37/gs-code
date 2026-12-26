@@ -920,7 +920,7 @@ fn st_flush_if_needed(st:int) -> int =
     sset(st + (fl & 0), 0, 0)
   ) : st;
 
-effect(write)
+effect(write, fs_ro, proc)
 fn st_on_obj_end(st:int) -> int =
   let tot = rd64(st, 802008) + 1 in
   let man = rd64(st, 802016) + rd64(st, 802040) in
@@ -969,7 +969,7 @@ fn st_on_str_close(st:int, i:int) -> int =
     st_str_has_py(st, s_off, len) == 1 ? (let u = wr64(st, 802048, 1) in st + (u & 0)) : st
   ) : st;
 
-effect(write)
+effect(write, fs_ro, proc)
 fn st_scan_step(acc:int, i:int, st:int) -> int =
   sget(st, 118) == 2 ? acc :
   let c = ub(st + 65536, i) in

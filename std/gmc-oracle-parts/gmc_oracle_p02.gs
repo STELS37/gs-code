@@ -419,7 +419,7 @@ fn gmo_gsd_copy_code_step(st:int, i:int, spec:int) -> int =
 let dst = spec >> 32 in
 let src = spec & 4294967295 in
 gmc_wr_b(st, dst + i, gmc_ub(st, src + i));
-effect(read, write, close, mmap)
+effect(read, write, close, mmap, time, proc)
 fn gmo_gsd_batch_impact_transport(st:int, sock_fd:int, codes_buf:int, count:int) -> int =
 (count < 0 || count > 256) ? (0 - 1) :
 sock_fd < 0 ? gmo_batch_impact_aggregate(codes_buf, count) :

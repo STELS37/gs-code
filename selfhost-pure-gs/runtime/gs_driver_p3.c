@@ -4207,11 +4207,11 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                         has_lattice_only = 1;
                     }
                     header_mask |= bit;
-                    pending_mask |= bit;
                 }
                 if (j < in_len && in[j] == ')') j++;
                 while (j < in_len && (in[j] == ' ' || in[j] == '\t' || in[j] == '\r')) j++;
                 if (j < in_len && in[j] == '\n') { line++; header_newlines++; j++; }
+                pending_mask = header_mask;
                 (void)has_lattice_only;
                 {
                     Arena ha;
