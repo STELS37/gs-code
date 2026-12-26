@@ -2360,6 +2360,117 @@ fn op_cp_find_s(k:int, _i:int, m:int) -> int =
       k : (k + 1)
   );
 
+// === Phase 6J: Redundant self-assign elimination & safe immutable i64 const-prop ===
+effect(mmap)
+fn op_is_signed_int_s(pos:int, _i:int, m:int) -> int =
+  let endp = op_g(m, 144) in
+  (pos < 0 || pos >= endp) ? pos : (
+    let c = ub(m + o_opt_buf(), pos) in
+    (is_digit(c) != 0) ? (pos + 1) : (0 - 1)
+  );
+
+effect(mmap)
+fn op_is_signed_int_lit(m:int, ro:int, rl:int) -> int =
+  (rl <= 0 || rl > 20) ? 0 : (
+    let bp = m + o_opt_buf() in
+    let neg = (ub(bp, ro) == 45) ? 1 : 0 in
+    let ds = ro + neg in
+    let dl = rl - neg in
+    (dl <= 0) ? 0 : (
+      let _0 = op_s(m, 144, ro + rl) in
+      (iterate(op_is_signed_int_s, dl, ds + (_0 & 0), m) >= 0) ? 1 : 0
+    )
+  );
+
+// Check that `let <id>: <ty> = ...;` has exact type `i64` (never f32/ptr/slice)
+effect(mmap)
+fn op_let_ty_is_i64(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  let endp = lo + ll in
+  let _0 = op_s(m, 104, endp) in
+  let id_e = iterate(op_skip_id_s, 64, lo + 4 + (_0 & 0), m) in
+  let p1 = iterate(op_skip_ws_s, 8, id_e, m) in
+  (p1 >= endp || ub(bp, p1) != 58) ? 0 : (
+    let p2 = iterate(op_skip_ws_s, 8, p1 + 1, m) in
+    let ty_e = iterate(op_skip_id_s, 16, p2, m) in
+    (ty_e - p2 == 3 && ub(bp, p2) == 105 && ub(bp, p2 + 1) == 54 && ub(bp, p2 + 2) == 52) ? 1 : 0
+  );
+
+// Check exact pattern `assign(<id>, <id>);` (same identifier on both sides)
+effect(mmap)
+fn op_is_assign_self(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  let endp = lo + ll in
+  (ll < 12 || ub(bp, lo) != 97 || ub(bp, lo+1) != 115 || ub(bp, lo+2) != 115 ||
+   ub(bp, lo+3) != 105 || ub(bp, lo+4) != 103 || ub(bp, lo+5) != 110 || ub(bp, lo+6) != 40 ||
+   ub(bp, endp - 2) != 41 || ub(bp, endp - 1) != 59) ? 0 : (
+    let _0 = op_s(m, 104, endp) in
+    let a1_s = iterate(op_skip_ws_s, 8, lo + 7 + (_0 & 0), m) in
+    let a1_e = iterate(op_skip_id_s, 64, a1_s, m) in
+    let a1_l = a1_e - a1_s in
+    (a1_l <= 0) ? 0 : (
+      let p1 = iterate(op_skip_ws_s, 8, a1_e, m) in
+      (p1 >= endp || ub(bp, p1) != 44) ? 0 : (
+        let a2_s = iterate(op_skip_ws_s, 8, p1 + 1, m) in
+        let a2_e = iterate(op_skip_id_s, 64, a2_s, m) in
+        let a2_l = a2_e - a2_s in
+        let p2 = iterate(op_skip_ws_s, 8, a2_e, m) in
+        (a2_l == a1_l && p2 == endp - 2 && op_match_bytes(m, bp + a1_s, bp + a2_s, a1_l) != 0) ? 1 : 0
+      )
+    )
+  );
+
+// Pass R: eliminate redundant `assign(x, x);`
+effect(mmap)
+fn op_rassign_s(idx:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (idx >= n) ? n : (
+    let le = m + o_opt_ln() + idx * 32 in
+    (g64(le, 16) != 0) ? (idx + 1) : (
+      (op_is_assign_self(m, g64(le, 0), g64(le, 8)) != 0) ? (
+        let _0 = p64(le, 16, 1) + op_s(m, 8, 1) in
+        (idx + 1) + (_0 & 0)
+      ) : (idx + 1)
+    )
+  );
+
+// Check if line [lo..lo+ll) is `assign(<id>, ...)` matching st+112/120
+effect(mmap)
+fn op_line_mutates_id(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
+  (ll < 10 || ub(bp, lo) != 97 || ub(bp, lo+1) != 115 || ub(bp, lo+2) != 115 ||
+   ub(bp, lo+3) != 105 || ub(bp, lo+4) != 103 || ub(bp, lo+5) != 110 || ub(bp, lo+6) != 40) ? 0 : (
+    let _0 = op_s(m, 104, lo + ll) in
+    let a1_s = iterate(op_skip_ws_s, 8, lo + 7 + (_0 & 0), m) in
+    let a1_e = iterate(op_skip_id_s, 64, a1_s, m) in
+    (a1_e - a1_s == id_l && op_match_bytes(m, bp + a1_s, bp + id_o, id_l) != 0) ? 1 : 0
+  );
+
+// Check if any OTHER live line j != skip_i mutates id or redeclares id (let/fn shadowing guard)
+effect(mmap)
+fn op_any_mut_or_redecl_s(j:int, _i:int, m:int) -> int =
+  let n = op_g(m, 0) in
+  (j < 0 || j >= n) ? j : (
+    let skip_i = op_g(m, 40) in
+    (j == skip_i) ? (j + 1) : (
+      let le = m + o_opt_ln() + j * 32 in
+      (g64(le, 16) != 0) ? (j + 1) : (
+        let lo = g64(le, 0) in let ll = g64(le, 8) in
+        let bp = m + o_opt_buf() in
+        let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
+        let is_mut = op_line_mutates_id(m, lo, ll) in
+        let is_fn_hdr = (ll >= 3 && ub(bp, lo) == 102 && ub(bp, lo+1) == 110 && ub(bp, lo+2) == 32) ? 1 : 0 in
+        let is_fn_hit = (is_fn_hdr != 0 && op_line_uses_id(m, lo, ll) != 0) ? 1 : 0 in
+        let is_let_hdr = (ll >= 6 && ub(bp, lo) == 108 && ub(bp, lo+1) == 101 && ub(bp, lo+2) == 116 && ub(bp, lo+3) == 32) ? 1 : 0 in
+        let is_redecl = (is_let_hdr != 0 && ll > 4 + id_l &&
+                         op_match_bytes(m, bp + lo + 4, bp + id_o, id_l) != 0 &&
+                         op_is_id_c(ub(bp, lo + 4 + id_l)) == 0) ? 1 : 0 in
+        (is_mut != 0 || is_fn_hit != 0 || is_redecl != 0) ? (0 - 1) : (j + 1)
+      )
+    )
+  );
+
 effect(mmap)
 fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
   let n = op_g(m, 0) in
@@ -2371,7 +2482,13 @@ fn op_cp_collect_s(idx:int, _i:int, m:int) -> int =
         let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
         let rhs_o = op_g(m, 128) in let rhs_l = op_g(m, 136) in
         let cnt = op_g(m, 64) in
-        (op_is_tmp_off(m, id_o, id_l) != 0 && op_is_simple_atom(m, rhs_o, rhs_l) != 0 && cnt < 250) ? (
+        let is_tmp = (op_is_tmp_off(m, id_o, id_l) != 0 && op_is_simple_atom(m, rhs_o, rhs_l) != 0) ? 1 : 0 in
+        let is_c64_cand = (is_tmp == 0 && op_let_ty_is_i64(m, lo, ll) != 0 && op_is_signed_int_lit(m, rhs_o, rhs_l) != 0) ? 1 : 0 in
+        let _sv = op_s(m, 40, idx) in
+        let c64_ok = (is_c64_cand != 0 && iterate(op_any_mut_or_redecl_s, n, _sv & 0, m) >= 0) ? 1 : 0 in
+        let _q = op_s(m, 168, id_o) + op_s(m, 176, id_l) in
+        let dup = (cnt > 0 && iterate(op_cp_find_s, cnt, _q & 0, m) >= 0) ? 1 : 0 in
+        ((is_tmp != 0 || c64_ok != 0) && dup == 0 && cnt < 250) ? (
           let ce = m + o_opt_cp() + cnt * 32 in
           let _0 = p64(ce, 0, id_o) + p64(ce, 8, id_l) + p64(ce, 16, rhs_o) + p64(ce, 24, rhs_l) in
           let _1 = op_s(m, 64, cnt + 1) in
@@ -2398,7 +2515,9 @@ fn op_emit_line_cp_s(pos:int, _i:int, m:int) -> int =
       let il = ie - pos in
       let _1 = op_s(m, 168, pos) + op_s(m, 176, il) in
       let can_sub = (pos >= op_g(m, 192)) ? 1 : 0 in
-      let k = (can_sub != 0 && il >= 3 && ub(bp, pos) == 95 && ub(bp, pos+1) == 116) ?
+      let prev_c = (pos > 0) ? ub(bp, pos - 1) : 0 in
+      let next_c = (ie < endp) ? ub(bp, ie) : 0 in
+      let k = (can_sub != 0 && prev_c != 46 && next_c != 58) ?
               iterate(op_cp_find_s, op_g(m, 64), _1 & 0, m) : (0 - 1) in
       let _2 = (k >= 0 && k < op_g(m, 64)) ? (
                  let ce = m + o_opt_cp() + k * 32 in
@@ -2998,7 +3117,8 @@ fn opt_tir_round(m:int) -> int =
     let _a = iterate(op_unreach_s, n, _s0 & 0, m) in
     let _g = iterate(op_unwrap_guard_s, n, _a & 0, m) in
     let _b = iterate(op_bfold_s, n, _g & 0, m) in
-    let _c = iterate(op_cp_collect_s, n, _b & 0, m) in
+    let _ra = iterate(op_rassign_s, n, _b & 0, m) in
+    let _c = iterate(op_cp_collect_s, n, _ra & 0, m) in
     let _d = iterate(op_dce_s, n, _c & 0, m) in
     let _l = iterate(op_licm_s, n, _d & 0, m) in
     let _rs = st_s(m, 16, 0) in
@@ -3013,7 +3133,7 @@ fn opt_tir_round_s(cont:int, _i:int, m:int) -> int =
 effect(mmap)
 fn opt_tir_post(m:int) -> int =
   (g64(m + o_opt_no(), 0) != 0) ? 0 : (
-    let _0 = iterate(opt_tir_round_s, 4, 1, m) in
+    let _0 = iterate(opt_tir_round_s, 6, 1, m) in
     0 + (_0 & 0)
   );
 
