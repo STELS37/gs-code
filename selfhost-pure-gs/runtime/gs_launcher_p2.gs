@@ -751,18 +751,30 @@ fn match_sys_eff(src:int, len:int, i:int) -> int =
    match_b4(src, len, j, 1869770861) != 0) ? 128 : 0;
 
 effect(mmap)
+fn has_byte8(w:int, rep:int) -> int =
+  let x = w ^ rep in
+  ((x - 72340172838076673) & (x ^ -1) & (-9187201950435737472)) != 0 ? 1 : 0;
+
+effect(mmap)
 fn inf_scan_b_step(c:int, _i:int) -> int =
   let i = rd64(c, 16) in
   let end_i = rd64(c, 40) in
   (i >= end_i) ? c :
   let src = rd64(c, 0) in
-  let len = rd64(c, 8) in
   let in_cmt = rd64(c, 24) in
+  (i + 8 <= end_i &&
+   ((in_cmt != 0 && has_byte8(buf_u64(src, i), 723401728380766730) == 0) ||
+    (in_cmt == 0 &&
+     has_byte8(buf_u64(src, i), 8319119876378817395) == 0 &&
+     has_byte8(buf_u64(src, i), 3399988123389603631) == 0))) ?
+    wr64(c, 16, i + 8) :
+  let len = rd64(c, 8) in
   let ch = buf_byte(src, i) & 255 in
   (in_cmt != 0) ?
     ((ch == 10) ? wr64(wr64(c, 24, 0), 16, i + 1) : wr64(c, 16, i + 1)) :
   (ch == 47 && i + 1 < len && (buf_byte(src, i + 1) & 255) == 47) ?
     wr64(wr64(c, 24, 1), 16, i + 2) :
+  (ch != 115) ? wr64(c, 16, i + 1) :
   let bit = match_sys_eff(src, len, i) in
   let c1 = (bit != 0) ? wr64(c, 32, rd64(c, 32) | bit) : c in
   wr64(c1, 16, i + 1);
@@ -1179,7 +1191,7 @@ fn run_s3_s4(m:int) -> int =
   let s3_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s3_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr3 = o_ctx(m) + 512 in
-  let s3_cap = (s2_words > 1850000 || s2_f > 4095) ? 4194304 : (s2_words > 760000 || s2_f > 2048) ? 2097152 : 1048576 in
+  let s3_cap = (s2_words > 1850000 || s2_f > 4095 || s2_n > 1000) ? 4194304 : (s2_words > 760000 || s2_f > 2048 || s2_n > 500) ? 2097152 : 1048576 in
   let _h3 = wr64(wr64(hdr3, 0, s3_cap), 8, s2_words) in
   let _wh3 = write_seg(s3_fd, hdr3 + (_h3 & 0), 16, m) in
   let _c3 = write_seg(s3_fd, s2_out + 8192 + (_wh3 & 0), s2_words * 4, m) in
@@ -1194,7 +1206,7 @@ fn run_s3_s4(m:int) -> int =
   let s4_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s4_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr4 = o_ctx(m) + 512 in
-  let s4_cap = (s2_f > 4095) ? 4194304 : 2097152 in
+  let s4_cap = (s2_f > 4095 || s2_n > 2000 || ir_count > 8000) ? 4194304 : 2097152 in
   let _h4 = wr64(wr64(hdr4, 0, s4_cap), 8, loan_bytes / 4) in
   let _wh4 = write_seg(s4_fd, hdr4 + (_h4 & 0), 16, m) in
   let _c4a = write_seg(s4_fd, s3_out + 44016 + (_wh4 & 0), ir_bytes, m) in
@@ -1224,9 +1236,10 @@ fn imp_scan_step(acc:int, _i:int, p:int, n:int) -> int =
   let found = acc >> 32 in
   let pos = acc & 4294967295 in
   (found != 0 || pos >= n) ? acc :
+  (pos > 0 && pos + 8 <= n && has_byte8(buf_u64(p, pos), 723401728380766730) == 0) ? (pos + 8) :
   let b = buf_byte(p, pos) & 255 in
-  let is_bol = (pos == 0 || (buf_byte(p, pos - 1) & 255) == 10) ? 1 : 0 in
-  (is_bol != 0 && imp_line_match(p, n, pos) != 0) ? (4294967296 | pos) :
+  (pos == 0 && imp_line_match(p, n, 0) != 0) ? 4294967296 :
+  (b == 10 && imp_line_match(p, n, pos + 1) != 0) ? (4294967296 | (pos + 1)) :
   (pos + 1);
 
 effect(mmap)
@@ -1504,7 +1517,7 @@ fn run_pipeline(m:int) -> int =
   let s1_in_len = 32 + src_len * 4 in
   let s1_in = x_memfd_buf(s1_in_len, _sl, 360) in
   let s1_fd = rd64(_sl, 360) in
-  let s1_cap = (src_len > 30000) ? 4194304 : 1048576 in
+  let s1_cap = (src_len > 12000) ? 4194304 : 1048576 in
   let _h1 = wr64(wr64(wr64(wr64(s1_in, 0, s1_cap), 8, src_len), 16, src_len), 24, rd64(_sl, 0)) in
   let _e1 = expand_src_u32(s1_in + 32, rd64(_sl, 144), src_len, _sl) in
   let s1_out_len0 = run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + ((_h1 + _e1) & 0), s1_in_len, _sl, 176) in
