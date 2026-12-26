@@ -3900,12 +3900,88 @@ fn run_g46c(s:ints) -> ints =
   // 908: non-null legacy compression_methods -> illegal_parameter (47)
   wr(c4, 8851, (p25au_legacy_ext_alert(0, 0, 0, 0, 1)==47) ? 1 : 0);
 
+// p25av_replay_alert: RFC 8446 s4.2.11/s8.2 0-RTT anti-replay cache & skew guard
+fn p25av_replay_alert(is_0rtt:int, ticket_seen:int, cache_full:int, age_diff_ms:int, binder_valid:int) -> int =
+  (is_0rtt == 0) ? 0 :
+  (binder_valid == 0) ? 51 :
+  (ticket_seen != 0) ? 47 :
+  (cache_full != 0) ? 80 :
+  (age_diff_ms < 0 - 10000 || age_diff_ms > 10000) ? 47 : 0;
+
+// p25av_mfl_alert: RFC 6066 s4 max_fragment_length negotiated bounds
+fn p25av_mfl_alert(mfl_code:int, pt_len:int, in_sh_and_ee:int, mfl_mismatch:int, has_rsl:int) -> int =
+  (has_rsl != 0) ? 47 :
+  (in_sh_and_ee != 0) ? 47 :
+  (mfl_mismatch != 0) ? 47 :
+  (mfl_code < 1 || mfl_code > 4) ? 47 :
+  (mfl_code == 1 && pt_len > 512) ? 22 :
+  (mfl_code == 2 && pt_len > 1024) ? 22 :
+  (mfl_code == 3 && pt_len > 2048) ? 22 :
+  (mfl_code == 4 && pt_len > 4096) ? 22 : 0;
+
+// p25av_dc_alert: RFC 9345 delegated_credentials TTL, usage & algorithm invariants
+fn p25av_dc_alert(ttl_sec:int, key_usage_ok:int, expected_alg_ok:int, offered:int, sig_ok:int) -> int =
+  (offered == 0) ? 110 :
+  (ttl_sec < 1 || ttl_sec > 604800) ? 47 :
+  (key_usage_ok == 0) ? 42 :
+  (expected_alg_ok == 0) ? 47 :
+  (sig_ok == 0) ? 51 : 0;
+
+// g47a: checks 909..915 -> s[8852..8858] (0-RTT anti-replay cache)
+fn run_g47a(s:ints) -> ints =
+  // 909: valid non-0-RTT bypass and valid 0-RTT fresh ticket
+  let c0 = wr(s, 8852, (p25av_replay_alert(0, 1, 1, 99999, 0)==0 && p25av_replay_alert(1, 0, 0, 0, 1)==0) ? 1 : 0) in
+  // 910: invalid 0-RTT binder -> decrypt_error (51)
+  let c1 = wr(c0, 8853, (p25av_replay_alert(1, 0, 0, 0, 0)==51) ? 1 : 0) in
+  // 911: replayed ticket detected in anti-replay cache -> illegal_parameter (47)
+  let c2 = wr(c1, 8854, (p25av_replay_alert(1, 1, 0, 0, 1)==47) ? 1 : 0) in
+  // 912: anti-replay cache saturated (fail-closed) -> internal_error (80)
+  let c3 = wr(c2, 8855, (p25av_replay_alert(1, 0, 1, 0, 1)==80) ? 1 : 0) in
+  // 913: positive ticket age skew >10s -> illegal_parameter (47)
+  let c4 = wr(c3, 8856, (p25av_replay_alert(1, 0, 0, 10001, 1)==47) ? 1 : 0) in
+  // 914: negative ticket age skew <-10s -> illegal_parameter (47)
+  let c5 = wr(c4, 8857, (p25av_replay_alert(1, 0, 0, 0 - 10001, 1)==47) ? 1 : 0) in
+  // 915: exact boundary skews +10000ms and -10000ms allowed
+  wr(c5, 8858, (p25av_replay_alert(1, 0, 0, 10000, 1)==0 && p25av_replay_alert(1, 0, 0, 0 - 10000, 1)==0) ? 1 : 0);
+
+// g47b: checks 916..922 -> s[8859..8865] (max_fragment_length RFC 6066 s4)
+fn run_g47b(s:ints) -> ints =
+  // 916: valid MFL codes 1..4 at exact byte limits
+  let c0 = wr(s, 8859, (p25av_mfl_alert(1, 512, 0, 0, 0)==0 && p25av_mfl_alert(2, 1024, 0, 0, 0)==0 && p25av_mfl_alert(3, 2048, 0, 0, 0)==0 && p25av_mfl_alert(4, 4096, 0, 0, 0)==0) ? 1 : 0) in
+  // 917: MFL + RSL coexistence forbidden -> illegal_parameter (47)
+  let c1 = wr(c0, 8860, (p25av_mfl_alert(2, 512, 0, 0, 1)==47) ? 1 : 0) in
+  // 918: MFL duplicated in SH and EE -> illegal_parameter (47)
+  let c2 = wr(c1, 8861, (p25av_mfl_alert(2, 512, 1, 0, 0)==47) ? 1 : 0) in
+  // 919: server MFL code mismatches client request -> illegal_parameter (47)
+  let c3 = wr(c2, 8862, (p25av_mfl_alert(2, 512, 0, 1, 0)==47) ? 1 : 0) in
+  // 920: out-of-range MFL code (0, 5) -> illegal_parameter (47)
+  let c4 = wr(c3, 8863, (p25av_mfl_alert(0, 512, 0, 0, 0)==47 && p25av_mfl_alert(5, 512, 0, 0, 0)==47) ? 1 : 0) in
+  // 921: plaintext exceeds MFL=1 (513) or MFL=2 (1025) -> record_overflow (22)
+  let c5 = wr(c4, 8864, (p25av_mfl_alert(1, 513, 0, 0, 0)==22 && p25av_mfl_alert(2, 1025, 0, 0, 0)==22) ? 1 : 0) in
+  // 922: plaintext exceeds MFL=3 (2049) or MFL=4 (4097) -> record_overflow (22)
+  wr(c5, 8865, (p25av_mfl_alert(3, 2049, 0, 0, 0)==22 && p25av_mfl_alert(4, 4097, 0, 0, 0)==22) ? 1 : 0);
+
+// g47c: checks 923..928 -> s[8866..8871] (delegated_credentials RFC 9345)
+fn run_g47c(s:ints) -> ints =
+  // 923: valid DC (TTL=1 and max 604800s=7d)
+  let c0 = wr(s, 8866, (p25av_dc_alert(1, 1, 1, 1, 1)==0 && p25av_dc_alert(604800, 1, 1, 1, 1)==0) ? 1 : 0) in
+  // 924: unoffered delegated_credentials -> unsupported_extension (110)
+  let c1 = wr(c0, 8867, (p25av_dc_alert(3600, 1, 1, 0, 1)==110) ? 1 : 0) in
+  // 925: invalid DC TTL (0, 604801) -> illegal_parameter (47)
+  let c2 = wr(c1, 8868, (p25av_dc_alert(0, 1, 1, 1, 1)==47 && p25av_dc_alert(604801, 1, 1, 1, 1)==47) ? 1 : 0) in
+  // 926: missing delegationUsage extension / keyUsage -> bad_certificate (42)
+  let c3 = wr(c2, 8869, (p25av_dc_alert(3600, 0, 1, 1, 1)==42) ? 1 : 0) in
+  // 927: expected_cert_verify_algorithm mismatch -> illegal_parameter (47)
+  let c4 = wr(c3, 8870, (p25av_dc_alert(3600, 1, 0, 1, 1)==47) ? 1 : 0) in
+  // 928: invalid DC signature -> decrypt_error (51)
+  wr(c4, 8871, (p25av_dc_alert(3600, 1, 1, 1, 0)==51) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 908), 7939, 0) in
-  let s2 = iterate(sum_step, 908, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 928), 7939, 0) in
+  let s2 = iterate(sum_step, 928, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 908 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 928 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3952,7 +4028,8 @@ fn finalize_summary(s:ints) -> ints =
   let s47 = group_all_ok_run(s46, 849, 20, 9256) in
   let s48 = group_all_ok_run(s47, 869, 20, 9257) in
   let s49 = group_all_ok_run(s48, 889, 20, 9258) in
-  wr(s49, 7943, 1412510567); // 0x54313367 "T13g"
+  let s50 = group_all_ok_run(s49, 909, 20, 9259) in
+  wr(s50, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -4002,4 +4079,5 @@ fn main(s:ints) -> ints =
   let z24 = run_g44c(run_g44b(run_g44a(z23))) in
   let z25 = run_g45c(run_g45b(run_g45a(z24))) in
   let z26 = run_g46c(run_g46b(run_g46a(z25))) in
-  finalize_summary(z26);
+  let z27 = run_g47c(run_g47b(run_g47a(z26))) in
+  finalize_summary(z27);
