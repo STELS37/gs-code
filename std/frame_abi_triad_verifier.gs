@@ -23,20 +23,8 @@
 //   - non-zero triad domain fingerprint bindings d0, d1, d2 (rc=17)
 //   - non-zero consumer_fp31, idem_key_fp31 & valid prev_version_ok (rc=18)
 
-fn triad_magic() -> int = 1196639793;
-fn triad_schema_version() -> int = 1;
-fn triad_domain_count() -> int = 3;
 fn triad_total_expected_items() -> int = 2560;
 
-fn triad_err_ok() -> int = 0;
-fn triad_err_header() -> int = 1;
-fn triad_err_domain_order() -> int = 2;
-fn triad_err_count() -> int = 3;
-fn triad_err_membership() -> int = 4;
-fn triad_err_source_drift() -> int = 5;
-fn triad_err_policy_evo() -> int = 6;
-fn triad_err_non_atomic() -> int = 7;
-fn triad_err_history() -> int = 8;
 fn triad_err_collision() -> int = 9;
 
 fn triad_act_err_schema() -> int = 11;
@@ -57,7 +45,7 @@ fn triad_mix64(x:int) -> int =
   (b ^ (b >> 16)) & 2147483647;
 
 fn triad_f_err(frame: ints, status: int) -> ints =
-  let f1 = ints_set(frame, 0, triad_magic()) in
+  let f1 = ints_set(frame, 0, 1196639793) in
   let f2 = ints_set(f1, 1, status) in
   let f3 = ints_set(f2, 2, 0) in
   ints_set(f3, 3, status);
@@ -79,13 +67,13 @@ fn triad_validate_domain_step(acc: int, d: int, frame: ints) -> int =
   let v1re = ints_get(frame, base + 11, 0) in
   let flg = ints_get(frame, base + 12, 0) in
   let met = ints_get(frame, base + 13, 0) in
-  did != (d + 1) ? triad_err_domain_order() :
-  (cnt != triad_expected_count(d) || met <= 0 ? triad_err_count() :
-  (v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? triad_err_policy_evo() :
-  (v1mfp <= 0 || v2mfp <= 0 || v1mfp == v2mfp ? triad_err_membership() :
-  (v1sfp <= 0 || v2sfp != v1sfp ? triad_err_source_drift() :
-  ((flg & 1) != 1 ? triad_err_non_atomic() :
-  ((v1exp <= 0 || v1exp != v1re || (flg & 2) != 2) ? triad_err_history() : 0))))));
+  did != (d + 1) ? 2 :
+  (cnt != triad_expected_count(d) || met <= 0 ? 3 :
+  (v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? 6 :
+  (v1mfp <= 0 || v2mfp <= 0 || v1mfp == v2mfp ? 4 :
+  (v1sfp <= 0 || v2sfp != v1sfp ? 5 :
+  ((flg & 1) != 1 ? 7 :
+  ((v1exp <= 0 || v1exp != v1re || (flg & 2) != 2) ? 8 : 0))))));
 
 fn triad_check_collisions(frame: ints) -> int =
   let b0 = 8 in
@@ -134,7 +122,7 @@ fn triad_commit(frame: ints) -> ints =
   let c0 = triad_mix64(d0 ^ (d1 * 7 + d2 * 13)) in
   let c1 = triad_mix64(c0 ^ (sfp * 17 + mfp * 19)) in
   let rcpt = triad_mix64(c1 ^ (hfp * 23 + salt)) & 2147483647 in
-  let f0 = ints_set(frame, 0, triad_magic()) in
+  let f0 = ints_set(frame, 0, 1196639793) in
   let f1 = ints_set(f0, 1, 0) in
   let f2 = ints_set(f1, 2, 10) in
   let f3 = ints_set(f2, 3, rcpt) in
@@ -162,7 +150,7 @@ fn triad_act_commit(frame: ints) -> ints =
   let a0 = triad_mix64(triad_fp ^ (art_sha * 7 + op_kind * 13 + salt)) in
   let a1 = triad_mix64(a0 ^ (d0 * 17 + d1 * 19 + d2 * 23)) in
   let act_rcpt = triad_mix64(a1 ^ (cons_fp * 29 + idem_fp * 31)) & 2147483647 in
-  let f0 = ints_set(frame, 0, triad_magic()) in
+  let f0 = ints_set(frame, 0, 1196639793) in
   let f1 = ints_set(f0, 1, 0) in
   let f2 = ints_set(f1, 2, 20) in
   let f3 = ints_set(f2, 3, act_rcpt) in
@@ -209,9 +197,9 @@ fn triad_verify_frame(frame: ints) -> ints =
   let ver = ints_get(frame, 1, 0) in
   let op = ints_get(frame, 2, 0) in
   let nd = ints_get(frame, 3, 0) in
-  magic != triad_magic() || ver != 1 || nd != 3 ? triad_f_err(frame, triad_err_header()) :
+  magic != 1196639793 || ver != 1 || nd != 3 ? triad_f_err(frame, 1) :
   (op == 2 ? triad_verify_activation_frame(frame) :
-  (op != 1 ? triad_f_err(frame, triad_err_header()) :
+  (op != 1 ? triad_f_err(frame, 1) :
   let vrc = iterate(triad_validate_domain_step, 3, 0, frame) in
   vrc != 0 ? triad_f_err(frame, vrc) :
   let crc = triad_check_collisions(frame) in
