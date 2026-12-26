@@ -2606,11 +2606,22 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
     let uov_msg = ovf != 0 ? (
       sys_write(2, "ERR GS_ATLAS_OVERFLOW mask=", 27) + ga_write_u64(2, ovf, sc) + sys_write(2, "\n", 1)
     ) : 0 in
-    let err = ws + wc + wu + wsum + wdebt + wboot + (dang > 0 ? 1 : 0) + (ovf != 0 ? 1 : 0) in
+    let cguard = ga_check_callers_guard(wctx, fctx, sc) in
+    let err = ws + wc + wu + wsum + wdebt + wboot + (dang > 0 ? 1 : 0) + (ovf != 0 ? 1 : 0) + cguard in
     let ufp = (is_gc == 0 && err == 0 && fp_ok == 1) ? ga_fp_save(mem, pcnt, wctx, fctx, uctx, dang) : 0 in
     let nr = no_reload == 1 ? 0 : ga_notify_gsd_reload(mem) in
     (err > 0 ? 1 : 0) + ((umk + urinit + rcl + wout + uov_msg + ufp + nr) & 0)
   );
+
+/// Fail-closed guard against empty or collapsed call graphs on non-trivial repos (symbols>=1000 && callers<1000).
+effect(mmap, fs_rw) fn ga_check_callers_guard(wctx:int, fctx:int, sc:int) -> int =
+  let syms = ga_get64(wctx, 48) in let callers = ga_get64(fctx, 432) in
+  (syms >= 1000 && callers < 1000) ? (
+    let m = sys_write(2, "ERR GS_ATLAS_EMPTY_CALLERS WHAT: callers=", 41) + ga_write_u64(2, callers, sc) +
+            sys_write(2, " with symbols=", 14) + ga_write_u64(2, syms, sc) +
+            sys_write(2, " | WHY: non-trivial GS repo (>=1000 symbols) must emit >=1000 call edges (Invariant #3/#4, guards rst/raw_rec_cnt overlap) | FIX: inspect ga_do_sync_mode ctx offsets and re-run gs-atlas sync --full\n", 193) in
+    1 + (m & 0)
+  ) : 0;
 
 /// Write evolution/atlas-unused.tsv from gc_out_buf.
 effect(mmap, fs_ro, fs_rw) fn ga_write_unused_tsv(mem:int, p:int, uctx:int) -> int =
