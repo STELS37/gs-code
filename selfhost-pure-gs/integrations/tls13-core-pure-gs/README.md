@@ -567,3 +567,16 @@ Extends `tls13_core_p25u_gate.gs` (`388/388 PASS`, `209a853b`) with `tls13_core_
 - **CAS ELF64** (untracked, zero `.elf` committed): `445,306` B, SHA-256 `f5136511a5819dcbb307b3c7ce693699adc18b1915077cf991a20bacbf403e7e`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5544`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.455s`, `RUN1=0.432s`, 2-run stdout SHA-256 parity `b264b87d0b9fe9b68976e15f46b009da5b1c7e91e54172969fca8c0bf69f124e`.
 - **Region Result ABI (`s[7936..8369]`)**: `ok=1`, `passed=408/408`, `last_fail=0`, `g1..g21=1`, `magic=0x54313357` (`"T13W"`).
+
+## Phase 2.5w — `EncryptedExtensions`, `Certificate` Chain Bounds & `0-RTT` Replay Window (`428/428 PASS`)
+
+Extends `tls13_core_p25v_gate.gs` (`408/408 PASS`, `9f34bfad`) with `tls13_core_p25w_gate.gs` (`428/428 PASS`, `magic=0x54313358` `"T13X"`):
+
+- **Checks 409–415 (`g22a` — `EncryptedExtensions`, RFC 8446 §4.3.1)**: rejects forbidden handshake extensions (`key_share`, `supported_versions`, `signature_algorithms`, `pre_shared_key`), duplicate extensions, and negative types with `illegal_parameter` alert `47`.
+- **Checks 416–422 (`g22b` — `Certificate` Chain Bounds, RFC 8446 §4.4.2)**: enforces non-empty `certificate_list`, max chain depth `<=10`, per-cert size `<=16384` (else `decode_error` alert `50`), and rejects non-empty `certificate_request_context` on unsolicited server certs with alert `47`.
+- **Checks 423–428 (`g22c` — `0-RTT` Anti-Replay Ticket-Age Window, RFC 8446 §4.2.11.1/§8)**: enforces `obfuscated_ticket_age` drift cap `<=10,000 ms` (incl. exact boundaries) and nonce uniqueness rejecting stale/replayed/negative tickets.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `449370` B, SHA-256 `043385ab1f4a0b09351194a3cbf8dbfa3faad87c98f0da07085922e02b860d57`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Region Result ABI (`s[7936..8390]`)**: `ok=1`, `passed=428/428`, `last_fail=0`, `g1..g22=1`, `magic=0x54313358` (`"T13X"`), 2-run SHA-256 parity `PARITY=True`.
