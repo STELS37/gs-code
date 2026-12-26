@@ -485,13 +485,13 @@ else
   PASS=$((PASS + 1))
 fi
 
-# 0. Mandatory declarative CI catalog check (fail-closed: prevents silent-skip false greens)
-if [ ! -f "$ROOT/scripts/verify-mandatory-catalog.py" ] || [ ! -f "$ROOT/ci/mandatory-checks.json" ]; then
+# 0. Mandatory declarative CI catalog check (fail-closed, pure-GS zero-libc gs_ci_catalog.gs)
+if [ ! -f "$ROOT/tools/gs-canon/gs_ci_catalog.gs" ] || [ ! -f "$ROOT/ci/mandatory-checks.json" ]; then
   echo "FAIL: mandatory CI catalog or validator missing (fail-closed)" >&2
   exit 1
 fi
-run_step "mandatory-catalog-validate" python3 "$ROOT/scripts/verify-mandatory-catalog.py" --root "$ROOT" --catalog "$ROOT/ci/mandatory-checks.json"
-run_step "mandatory-catalog-selftest" python3 "$ROOT/scripts/verify-mandatory-catalog.py" --self-test
+run_step "mandatory-catalog-validate" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_ci_catalog.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec "$CAS" check "'"$ROOT"'/ci/mandatory-checks.json"'
+run_step "mandatory-catalog-selftest" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_ci_catalog.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec "$CAS" --selftest' 
 if [ ! -f "$ROOT/tools/gs-canon/gs_local_activate.gs" ]; then
   echo "FAIL: local activation engine missing (fail-closed)" >&2
   exit 1
