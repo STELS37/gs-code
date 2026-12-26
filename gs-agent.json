@@ -1102,7 +1102,7 @@
             "pg_parse"
           ],
           "sourceCompiler": {
-            "source": "src/selfhost/source-link.gs",
+            "source": "src/selfhost/source-link-parts/source_link_p01.gs",
             "mode": "compiler",
             "compile": [
               "node",
