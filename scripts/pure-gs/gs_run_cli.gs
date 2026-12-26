@@ -159,7 +159,7 @@ fn main(argc_dummy:int) -> int =
   let _ps = iterate(rcli_parse_step, 32, st + (_a & 0), 0) in
   let mode = k_get_u64_le(st + (_ps & 0), 24) in
   argc < 2 || mode == 1 ? (
-    let _w = sys_write(1, "Usage: scripts/gs run [--json] [--no-sandbox] [--batch] [--fields k0,k1,...] <app|file.elf> [args...]\nFlags: --help -h --list --verify-toolchain --smoke --bench\n", 160) in
+    let _w = sys_write(1, "Usage: scripts/gs run [--json] [--no-sandbox] [--batch] [--fields k0,k1,...] <app|file.elf> [args...]\nFlags: --help -h --list --verify-toolchain --smoke --bench\n", 161) in
     k_fx_exit(0 + (_w & 0))
   ) :
   mode == 2 ? (

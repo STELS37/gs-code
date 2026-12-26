@@ -1931,8 +1931,8 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:
              sys_write(fd, "  gs-atlas roadmap       # live code-bound roadmap\n", 51) +
              sys_write(fd, "  gs-atlas debt          # live computed debt + active annotations\n", 67) +
              sys_write(fd, "  gs-atlas check         # fail-closed verifier (wired in .githooks/pre-commit)\n", 80) +
-             sys_write(fd, "  gs-atlas unused        # zero-ref/dead-file candidates & quarantine state\n", 74) +
-             sys_write(fd, "  gs-atlas --gc-unused   # grace-period auto-GC (--dry-run default, --apply)\n\n", 77) in
+             sys_write(fd, "  gs-atlas unused        # zero-ref/dead-file candidates & quarantine state\n", 76) +
+             sys_write(fd, "  gs-atlas --gc-unused   # grace-period auto-GC (--dry-run default, --apply)\n\n", 78) in
     let w1 = sys_write(fd, "Live Codebase Snapshot:\n  gs_files=", 35) + ga_write_u64(fd, ga_get64(wctx, 16), sc) +
              sys_write(fd, " | std/*.gs=", 12) + ga_write_u64(fd, ga_get64(wctx, 24), sc) +
              sys_write(fd, " | *-parts/=", 12) + ga_write_u64(fd, ga_get64(wctx, 32), sc) +

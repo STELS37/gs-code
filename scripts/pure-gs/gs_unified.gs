@@ -1938,7 +1938,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_stats(b:int, ac:int) -> int =
     ) : (
       let fd = sys_openat(0 - 100, fp, 131072, 0) in
       fd < 0 ? (
-        let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=open_failed\n", 42) in
+        let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=open_failed\n", 41) in
         sys_exit(1 + (_w & 0))
       ) : (
         let c = b + 3072 in
@@ -2029,7 +2029,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_head_bytes(b:int, ac:int) -> int =
       let limit = gu_parse_u64(np) in
       let fd = sys_openat(0 - 100, fp, 131072, 0) in
       fd < 0 ? (
-        let _w = sys_write(2, "GS_UNIFIED_HEAD=FAIL reason=open_failed\n", 41) in
+        let _w = sys_write(2, "GS_UNIFIED_HEAD=FAIL reason=open_failed\n", 40) in
         sys_exit(1 + (_w & 0))
       ) : (
         let c = b + 3072 in
@@ -2347,12 +2347,12 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_tail_bytes(b:int, ac:int) -> int =
     let fp = cli_argv_ptr(2) in
     let want = gu_tb_parse_u64(cli_argv_ptr(3)) in
     want < 0 ? (
-      let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=bad_count\n", 39) in
+      let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=bad_count\n", 38) in
       sys_exit(2 + (_w & 0))
     ) : (
       let fd = sys_openat(0 - 100, fp, 131072, 0) in
       fd < 0 ? (
-        let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=open_failed\n", 41) in
+        let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=open_failed\n", 40) in
         sys_exit(1 + (_w & 0))
       ) : (
         want == 0 ? (
@@ -2364,12 +2364,12 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_tail_bytes(b:int, ac:int) -> int =
           let rc = iterate(gu_tb_chunk_step, 65536 + (_z & 0), 0, b) in
           let _cl = sys_close(fd) in
           rc < 0 ? (
-            let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=io_failed\n", 39) in
+            let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=io_failed\n", 38) in
             sys_exit(1 + ((_w + _cl) & 0))
           ) : (
             let total = rd_u64_le(c, 24) in
             (want > 65536 && total > 65536) ? (
-              let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=window_gt_64k\n", 43) in
+              let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=window_gt_64k\n", 42) in
               sys_exit(2 + ((_w + _cl) & 0))
             ) : (
               let emit = total < want ? total : want in
@@ -2806,11 +2806,11 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ) : (
     let c = cli_argv_ptr(2) in
     gu_is_doctor(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=doctor kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
-    gu_is_precommit(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=pre-commit-check kind=native target=gs_unified.elf\n", 65) in sys_exit(0 + (_w & 0))) :
-    gu_is_audit_elf(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=audit-elf kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
-    gu_is_audit_tree(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=audit-tree kind=native target=gs_unified.elf\n", 59) in sys_exit(0 + (_w & 0))) :
-    gu_is_target_route(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=target-route kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
-    gu_is_ci_stats(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=ci-stats kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
+    gu_is_precommit(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=pre-commit-check kind=native target=gs_unified.elf\n", 64) in sys_exit(0 + (_w & 0))) :
+    gu_is_audit_elf(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=audit-elf kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
+    gu_is_audit_tree(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=audit-tree kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
+    gu_is_target_route(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=target-route kind=native target=gs_unified.elf\n", 60) in sys_exit(0 + (_w & 0))) :
+    gu_is_ci_stats(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=ci-stats kind=native target=gs_unified.elf\n", 56) in sys_exit(0 + (_w & 0))) :
     gu_is_passport_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=passport-check kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_catalog_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=catalog-verify kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256-verify kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
@@ -2843,7 +2843,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   );
 
 effect(fs_rw, mmap) fn gu_cmd_help(rc:int) -> int =
-  let _w = sys_write(1, "Usage: gs_unified.elf <command> [args...]\n\nCanonical 8 commands:\n  build | run | test | check | land | query | doctor | mcp\n\nNative zero-libc Slice 1 (0 shell fork+exec):\n  help | --help | -h             Show this help\n  --self-test                    SHA-256 KATs & canonical router check\n  sha256 <file>                  Built-in streaming SHA-256\n  verify-manifest <dir> <sums>   Built-in SHA256SUMS verifier\n  doctor [repo_root]             Fast seed + 6/6 stages + repo check\n  --route <cmd>                  Resolve canonical command target\n", 564) in
+  let _w = sys_write(1, "Usage: gs_unified.elf <command> [args...]\n\nCanonical 8 commands:\n  build | run | test | check | land | query | doctor | mcp\n\nNative zero-libc Slice 1 (0 shell fork+exec):\n  help | --help | -h             Show this help\n  --self-test                    SHA-256 KATs & canonical router check\n  sha256 <file>                  Built-in streaming SHA-256\n  verify-manifest <dir> <sums>   Built-in SHA256SUMS verifier\n  doctor [repo_root]             Fast seed + 6/6 stages + repo check\n  --route <cmd>                  Resolve canonical command target\n", 547) in
   sys_exit(rc + (_w & 0));
 
 effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
