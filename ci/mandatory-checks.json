@@ -2571,7 +2571,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_gs_lower.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_gs_lower.gs -nt \"$CAS\" ]; then S=${GS_CAS_DIR:-.gs-cache/cas}/.gsk3_src_$$.gs; trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_gs_lower.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_mgl.wasm /tmp/gs_mgl_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
+        "mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_gs_lower.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_gs_lower.gs -nt \"$CAS\" ]; then S=${GS_CAS_DIR:-.gs-cache/cas}/.gsk3_src_$$.gs; trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_gs_lower.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --no-isolate --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_mgl.wasm /tmp/gs_mgl_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active"
     },
