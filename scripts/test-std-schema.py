@@ -228,8 +228,8 @@ def main() -> None:
         ("ini-cap-plus1", "ini", (b"a=" + b"x" * 65534 + b"\n"), 102),
         ("json-depth-32-ok", "json", b"[" * 32 + b"1" + b"]" * 32, None),
         ("toml-depth-8-ok", "toml", b"a = " + b"{" * 8 + b"}" * 8 + b"\n", None),
-        ("json-bad-escape", "json", b'{"a":"\q"}\n', 105),
-        ("json-bad-unicode", "json", b'{"a":"\u123G"}\n', 105),
+        ("json-bad-escape", "json", rb'{"a":"\q"}' + b"\n", 105),
+        ("json-bad-unicode", "json", rb'{"a":"\u123G"}' + b"\n", 105),
         ("ini-crlf-ok", "ini", b"[sec]\r\nport=8080\r\n", None),
         ("yaml-crlf-ok", "yaml", b"a: 1\r\nb: ok\r\n", None),
         ("toml-crlf-ok", "toml", b"[svc]\r\nport = 8080\r\n", None),
@@ -238,8 +238,16 @@ def main() -> None:
         ("mix-yaml-as-json", "json", b"a: 1\nb: ok\n", 105),
         ("live-mandatory-checks", "json", (ROOT / "ci" / "mandatory-checks.json").read_bytes(), None),
         ("live-ci-catalog", "json", (ROOT / "evolution" / "ci-mandatory-catalog.json").read_bytes(), None),
+        ("ini-empty-key", "ini", b"=val\n", 105),
+        ("yaml-empty-key", "yaml", b": 1\n", 105),
+        ("toml-empty-key", "toml", b"= 1\n", 105),
+        ("env-empty-key", "env", b"=val\n", 105),
+        ("toml-empty-value", "toml", b"k = \n", 105),
+        ("json-mismatched-arr", "json", b'{"a":[1,2}\n', 105),
+        ("json-nested-obj-32-ok", "json", b'{"a":' * 31 + b'{"z":1}' + b'}' * 31, None),
+        ("json-truncated-escape", "json", rb'{"a":"\u12"}' + b"\n", 105),
     ]
-    assert len(vectors) >= 30, f"expected >=30 vectors, got {len(vectors)}"
+    assert len(vectors) >= 42, f"expected >=42 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
