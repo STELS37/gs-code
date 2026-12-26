@@ -4,14 +4,9 @@
 
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u32_le, k_put_u64_le)
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
-fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
+effect(mmap) fn cstr_len(p:int) -> int =
+  let r = bslice_find_u8(p, 0, 4096, 0) in
+  r < 0 ? 4096 : r;
 
 effect(mmap) fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   let dst = k_get_u32_le(b, 0) in

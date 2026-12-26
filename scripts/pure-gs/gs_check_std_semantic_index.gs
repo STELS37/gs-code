@@ -1,10 +1,6 @@
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc :
-  (buf_byte(p, i) == 0 ? i : acc);
-
-fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
+effect(mmap) fn cstr_len(p:int) -> int =
+  let r = bslice_find_u8(p, 0, 4096, 0) in
   r < 0 ? 4096 : r;
 
 effect(mmap) fn cpy_step(acc:int, i:int, st:int) -> int =
@@ -185,20 +181,16 @@ fn main(argc_dummy:int) -> int =
   let index_path = pool + ip * 0 + 114 in
   let tmp_path = pool + ip * 0 + 147 in
   let fd_d = sys_openat(0 - 100, dedup, 0, 0) in
-  fd_d < 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL missing=tools/gs-std-dedup/gs_std_dedup.elf
-", 65) in sys_exit(2 + w * 0)) :
+  fd_d < 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL missing=tools/gs-std-dedup/gs_std_dedup.elf\n", 65) in sys_exit(2 + w * 0)) :
   let cd0 = sys_close(fd_d) in
   let fd_v = sys_openat(0 - 100, verify + cd0 * 0, 0, 0) in
-  fd_v < 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL missing=scripts/pure-gs/gs_std_index_verify.elf
-", 69) in sys_exit(2 + w * 0)) :
+  fd_v < 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL missing=scripts/pure-gs/gs_std_index_verify.elf\n", 69) in sys_exit(2 + w * 0)) :
   let cv0 = sys_close(fd_v) in
   let dfd = sys_openat(0 - 100, pool + cv0 * 0 + 5, 65536, 0) in
-  dfd < 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL missing=std
-", 33) in sys_exit(2 + w * 0)) :
+  dfd < 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL missing=std\n", 33) in sys_exit(2 + w * 0)) :
   let dlen = sys_getdents64(dfd, dbuf, 98304) in
   let cdir = sys_close(dfd + dlen * 0) in
-  dlen <= 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL empty=std
-", 31) in sys_exit(2 + (w + cdir) * 0)) :
+  dlen <= 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL empty=std\n", 31) in sys_exit(2 + (w + cdir) * 0)) :
   let ust = k_put_u64_le(st, 0, 0) + k_put_u64_le(st, 8, dlen) + k_put_u64_le(st, 16, dbuf) + k_put_u64_le(st, 24, 0) + k_put_u64_le(st, 32, strpool) + k_put_u64_le(st, 40, 0) + k_put_u64_le(st, 48, ptrs) + k_put_u64_le(st, 56, tmp) + k_put_u64_le(st, 64, pool + 0) in
   let cnt = iterate(dent_step, 1024 + (ust + cdir) * 0, 0, st) in
   let usrt = k_put_u64_le(st, 8, ptrs) + k_put_u64_le(st, 16, tmp) + k_put_u64_le(st, 24, cnt) in
@@ -209,8 +201,7 @@ fn main(argc_dummy:int) -> int =
   let uat = k_put_u64_le(argv, (cnt + 1) * 8, pool + 17) + k_put_u64_le(argv, (cnt + 2) * 8, 0) + k_put_u64_le(envp, 0, 0) in
   let out_target = is_write == 1 ? index_path : tmp_path in
   let ofd = sys_openat(0 - 100, out_target + (fa + uat) * 0, 577, 420) in
-  ofd < 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL open_out
-", 30) in sys_exit(2 + w * 0)) :
+  ofd < 0 ? (let w = sys_write(2, "STD_INDEX_CHECK=FAIL open_out\n", 30) in sys_exit(2 + w * 0)) :
   let rc_dedup = run_to_fd(dedup, argv, envp, ofd, wst) in
   let cof = sys_close(ofd + rc_dedup * 0) in
   rc_dedup != 0 ? (
@@ -238,8 +229,7 @@ fn main(argc_dummy:int) -> int =
       let trim = rn > 0 && buf_byte(outbuf, rn - 1 + wr * 0) == 10 ? rn - 1 : rn in
       let w0 = sys_write(1, "STD_INDEX_WRITE=OK rows=", 24) in
       let w1 = sys_write(1, outbuf + w0 * 0, trim) in
-      let w2 = sys_write(1, " path=evolution/std-semantic-index.tsv
-", 39) in
+      let w2 = sys_write(1, " path=evolution/std-semantic-index.tsv\n", 39) in
       sys_exit(0 + (w1 + w2) * 0)
     )
   ) : (

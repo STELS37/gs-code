@@ -3,20 +3,16 @@ fn rd_u16(b:int, off:int) -> int =
 
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
 
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  (acc & 1) == 1 ? acc :
-  buf_byte(p, i) == 0 ? (acc + 1) :
-  (acc + 2);
-
-fn cstr_len(p:int) -> int =
-  iterate(cstr_len_step, 512, 0, p) / 2;
+effect(mmap) fn cstr_len(p:int) -> int =
+  let r = bslice_find_u8(p, 0, 512, 0) in
+  r < 0 ? 512 : r;
 
 fn parse_u_step(acc:int, i:int, p:int) -> int =
   let c = buf_byte(p, i) in
   (c < 48 || c > 57) ? acc :
   acc * 10 + (c - 48);
 
-fn parse_u(p:int) -> int =
+effect(mmap) fn parse_u(p:int) -> int =
   let n = cstr_len(p) in
   iterate(parse_u_step, n, 0, p);
 
