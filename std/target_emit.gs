@@ -512,6 +512,19 @@ fn temit_afib_path_wasm(p:int) -> int =
   p + (_z & 0);
 
 effect(mmap,openat,write,fsync,close,exit_group)
+
+fn a64_sys_write_nr() -> int = 64;
+fn a64_sys_exit_group_nr() -> int = 94;
+fn a64_svc_insn() -> int = 3556769793;
+fn a64_write_bounds_ok(nr:int, fd:int, n:int, cap:int) -> int =
+  ((nr == 64) && (fd == 1 || fd == 2) && (n >= 0) && (n <= cap)) ? 1 : 0;
+fn wasm_mvp_op_class(op:int) -> int =
+  (op == 65) ? 1 : (op == 32 || op == 33) ? 2 :
+  (op == 106 || op == 107 || op == 108) ? 3 :
+  (op == 40 || op == 54) ? 4 : (op == 3 || op == 13) ? 5 : 0;
+fn wasm_linmem_bounds_ok(a:int, w:int, m:int) -> int =
+  ((a >= 0) && (w > 0) && (a <= m) && (w <= (m - a))) ? 1 : 0;
+
 fn main(argc:int) -> int =
   let _a = argc & 0 in
   let mem = sys_mmap_rw(16384) in
@@ -567,5 +580,9 @@ fn main(argc:int) -> int =
   (temit_write_file(qah, fah, lfah) != 0) ? sys_exit(48) :
   (temit_write_file(qal, fal, lfal) != 0) ? sys_exit(49) :
   (temit_write_file(qw, fww, lfw) != 0) ? sys_exit(50) :
+  (a64_sys_write_nr() != 64 || a64_sys_exit_group_nr() != 94 || a64_svc_insn() != 3556769793) ? sys_exit(51) :
+  (a64_write_bounds_ok(64, 1, 6, 64) != 1 || a64_write_bounds_ok(64, 1, 65, 64) != 0 || a64_write_bounds_ok(63, 1, 6, 64) != 0) ? sys_exit(52) :
+  (wasm_mvp_op_class(65) != 1 || wasm_mvp_op_class(32) != 2 || wasm_mvp_op_class(106) != 3 || wasm_mvp_op_class(40) != 4 || wasm_mvp_op_class(13) != 5 || wasm_mvp_op_class(255) != 0) ? sys_exit(53) :
+  (wasm_linmem_bounds_ok(0, 4, 65536) != 1 || wasm_linmem_bounds_ok(65533, 4, 65536) != 0 || wasm_linmem_bounds_ok(-1, 4, 65536) != 0) ? sys_exit(54) :
   let _wr = temit_print_ok(mem + 12288) in
   sys_exit((_wr == 20) ? 0 : 31);
