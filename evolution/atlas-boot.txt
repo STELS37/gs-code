@@ -13,7 +13,7 @@ Commands:
 Live Codebase Snapshot:
   gs_files=658 | std/*.gs=92 | *-parts/=0 | foreign=0
   symbols=34871 (documented=10977, doc_cov=31.4%) | debt_tags=0 | callers=118376 | dangling_refs=0 | unused=0
-  roadmap: DONE=18 IN_PROGRESS=13 REVIEW=0 BLOCKED=0 OPEN=6 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
+  roadmap: DONE=19 IN_PROGRESS=12 REVIEW=0 BLOCKED=0 OPEN=6 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
 
 Invariants:
   PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO legacy asym)
@@ -62,7 +62,7 @@ GS-PURE-VPN-44	IN_PROGRESS	apps/pure-gs/myvpn/pqc_vpn_proto.gs	gs-atlas check	Pu
 GS-CHECK-EXEC	IN_PROGRESS	tools/gs-runner/gs_runner.gs	gs-runner --selftest	Unified pure-GS direct-argv runner (gs_runner --run-tsv, env -i PATH="") replacing sh -c across ci/checks.tsv	zero_sh_direct_exec, DET=2/2	bb564ee	gs-ci-catalog-pure-gs	-	-
 GS-CAS-RUNNER-ZERO-SH	IN_PROGRESS	tools/gs-runner/gs_runner.gs	gs-runner --selftest	Native zero-/bin/sh warm CAS template executor (CAS=/ELF=/OUT=) in gs_runner --run-tsv	zero_sh_cas_exec, DET=2/2	bb564ee	gs-vector-runner-sha256	GS-CHECK-EXEC	-
 GS-STD-CONTRACT-EFFECT-AUDIT	IN_PROGRESS	std/frame_abi_eof_strict_contract.gs	gs-runner --run-tsv	Audit and fix E_CLI_NO_EFFECT mismatches on pure library std/ contract rows in ci/checks.tsv	direct_ok=6/6, fl=0	bb564ee	pure-lib-contract-runner	GS-CHECK-EXEC	-
-GS-STDLIB-SHOWCASE	IN_PROGRESS	std/manifest.tsv	gs-seed --det-compile	Applied stdlib showcase (top-10 everyday tasks, PQC-Only, verified live compile)	10/10_compile_DET=2/2, zero_libc=1, PQC-Only	b57346b	std-contract-gate	GS-V3-WAVE1	-
+GS-STDLIB-SHOWCASE	DONE	std/manifest.tsv	gs-seed --det-compile	Applied stdlib showcase (top-10 everyday tasks, PQC-Only, verified live compile)	15/15_DET=2/2_zero_libc=1_PQC_clean	2f5b348	std-contract-gate	GS-V3-WAVE1	-
 GS-REV-P3	IN_PROGRESS	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status	Phase 3 (Live Swarm 1000): gsd.service source of truth (query/lease/OCC submit/land), GSSR pool de2/de3/ru1/ru2	p95<2ms, 4_node_pool	5d7e6c2	gsd-3node-chaos-contract	GS-CHIEF-REV-2	-
 GS-REV-P4	OPEN	std/net_tls.gs	gs-atlas check	Phase 4 (Reality Exam): Office Managers/GreenChat + Pure-GS VPN PQC-Only + 60 FPS game	PQC-Only, 60FPS_16.7ms	-	gsd-e2e-pipeline-gate	GS-REV-P2,GS-REV-P3	-
 GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check	Stateless GSSR0001/GSSR0002 compute workers across de2/de3/ru1/ru2	CPU de3 <60%	-	test-gssr-worker-dispatch-pure-gs	GS-REV-P3	-
