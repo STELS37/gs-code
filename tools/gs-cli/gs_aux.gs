@@ -888,7 +888,7 @@ fn ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
     let _p = ga_put_u64_le(ctx+128, 0, buf) + ga_put_u64_le(ctx+128, 8, e) in
     let nm = iterate(ga_abi_skip_ws_step, 16, s + 2 + (_p & 0), ctx+128) in
     let is_s = (nm+4 < e && ga_ub(buf,nm)==115 && ga_ub(buf,nm+1)==111 && ga_ub(buf,nm+2)==108 && ga_ub(buf,nm+3)==118 && ga_ub(buf,nm+4)==101 && (ga_ub(buf,nm+5)==40 || ga_is_ws(ga_ub(buf,nm+5))==1)) ? 1 : 0 in
-    let is_m = (nm+3 < e && ga_ub(buf,nm)==109 && ga_ub(buf,nm+1)==97 && ga_ub(buf,nm+2)==105 && ga_ub(buf,nm+3)==110 && (ga_ub(buf,nm+4)==40 || ga_is_ws(ga_ub(buf,nm+4))==1)) ? 1 : 0 in
+    let is_m = (nm+3 < e && ga_ub(buf,nm)==109 && ga_ub(buf,nm+1)==97 && ga_ub(buf,nm+2)==105 && ga_ub(buf,nm+3)==110 && (ga_ub(buf,nm+4)==40 || ga_ub(buf,nm+4)==95 || ga_is_ws(ga_ub(buf,nm+4))==1)) ? 1 : 0 in
     (is_s == 0 && is_m == 0) ? 0 : (
       let lp = ga_abi_find_ch(ctx+128, buf, nm, e, 40) in
       let rp = lp >= 0 ? ga_abi_find_ch(ctx+128, buf, lp + 1, e, 41) : (0 - 1) in
