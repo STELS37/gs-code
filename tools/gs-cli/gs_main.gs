@@ -2367,6 +2367,11 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
   );
 
 // ---- Phase 5B: native `build` (rt==3) ----
+effect(mmap) fn gm_abs_path(mem:int, dst:int, cwd:int, p:int) -> int =
+  let c0 = buf_byte(p, 0) & 255 in
+  (c0 == 0 || c0 == 47 || c0 == 45) ? p :
+  (let _j = gm_ev_join_c(mem, dst, cwd, p) in dst + (_j & 0));
+
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_do_build(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -2375,6 +2380,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     let _w = gm_e_usage_build() in
     sys_exit(2 + (_w & 0))
   ) : (
+    let cwd_n = sys_getcwd(mem + 8192, 4096) in
     let _s = gm_ev_w_seed_sfx(mem + 3000) + gm_ev_w_cas_sfx(mem + 3080) +
              gm_p5c_w_cas(mem + 3140, 3342916023612497779, 6712421, 0, 0) + gm_p5c_w_cas(mem + 3200, 6875710706652766067, 7810700141821911395, 102, 0) +
              gm_w4(mem + 3260, 7161113929356619311, 7146423380196943208, 7310012246412718945, 100) + gm_p5b_w_inc(mem + 3320, 7810700137594451298, 102, 0) +
@@ -2396,12 +2402,17 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
         let _w = sys_write(2, "Usage: scripts/gs build --incremental <entry.gs> <output.elf> [opts...]\n", 72) in
         sys_exit(2 + (_w & 0))
       ) : (
-        let inc_bin = gm_p5_exists(mem + 5120 + (_j & 0)) == 1 ? (mem + 5120) : (mem + 5376) in
+        let raw_e = gm_arg(mem, base + 1) in
+        let raw_o = gm_arg(mem, base + 2) in
+        let inc_e = cwd_n > 0 ? gm_abs_path(mem, mem + 12288, mem + 8192, raw_e) : raw_e in
+        let inc_o = cwd_n > 0 ? gm_abs_path(mem, mem + 16384, mem + 8192, raw_o) : raw_o in
+        let _ch = has_root == 1 ? sys_chdir(root_ptr) : 0 in
+        let inc_bin = gm_p5_exists(mem + 5120 + ((_j + _ch) & 0)) == 1 ? (mem + 5120) : (mem + 5376) in
         let av = mem + 1024 in
         let _e = buf_set_u64(mem + 2048, 0, 0) +
                  buf_set_u64(av, 0, inc_bin) +
-                 buf_set_u64(av, 8, gm_arg(mem, base + 1)) +
-                 buf_set_u64(av, 16, gm_arg(mem, base + 2)) +
+                 buf_set_u64(av, 8, inc_e) +
+                 buf_set_u64(av, 16, inc_o) +
                  gm_w2o(av, 24, mem + 3580, 32, 0) in
         let ex = sys_execve(inc_bin + (_e & 0), av, mem + 2048) in
         let _w = sys_write(2, "GS_UNIFIED_CLI=FAIL (missing gs_incremental_build.elf)\n", 55) in
@@ -2418,13 +2429,16 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let _w = sys_write(2, "Usage: scripts/gs build <entry.gs> -o <output.elf> [opts...]\n", 61) in
           sys_exit(2 + (_w & 0))
         ) : (
-          let entry = gm_arg(mem, base) in
-          let out_p = is_o == 1 ? gm_arg(mem, base + 2) : gm_arg(mem, base + 1) in
+          let raw_entry = gm_arg(mem, base) in
+          let raw_out = is_o == 1 ? gm_arg(mem, base + 2) : gm_arg(mem, base + 1) in
+          let entry = cwd_n > 0 ? gm_abs_path(mem, mem + 12288, mem + 8192, raw_entry) : raw_entry in
+          let out_p = cwd_n > 0 ? gm_abs_path(mem, mem + 16384, mem + 8192, raw_out) : raw_out in
+          let _ch = has_root == 1 ? sys_chdir(root_ptr) : 0 in
           let opt_start = base + 2 + is_o in
           let _e = buf_set_u64(mem + 2048, 0, 0) in
           // Fast-path warm CAS build: prefer repo .gs-cache/cas/gs_chunk_cache.elf, fallback to /usr/local/libexec/gs/gs_chunk_cache.elf
           let _wsol = gm_p5c_w_usrlib(mem + 6144, 7160560054702728031, 7380385139297641313, 1, 41) in
-          let cc_bin = gm_p5_exists(mem + 4608 + ((_j + _wsol) & 0)) == 1 ? (mem + 4608) : (mem + 6144) in
+          let cc_bin = gm_p5_exists(mem + 4608 + ((_j + _wsol + _ch) & 0)) == 1 ? (mem + 4608) : (mem + 6144) in
           let cas_ok = (opt_start == argc && gm_p5_exists(mem + 4352) == 1 && gm_p5_exists(cc_bin) == 1) ? 1 : 0 in
           let cas_rc = cas_ok == 1 ? (
             let av = mem + 1024 in
