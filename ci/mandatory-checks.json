@@ -175,7 +175,11 @@
         "-c",
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/gs_local_activate.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_local_activate.gs \"$OUT\" --cli --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; exec env -i PATH=\"\" \"$OUT\" --self-test"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_local_activate.elf",
+        "--self-test"
+      ]
     },
     {
       "id": "phase0-moratorium-selftest",
@@ -207,7 +211,11 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_check_phase0_moratorium.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_check_phase0_moratorium.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs \"$CAS\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec env -i PATH=\"\" \"$CAS\" --self-test"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_check_phase0_moratorium.elf",
+        "--self-test"
+      ]
     },
     {
       "id": "hygiene-no-bak-clutter",
@@ -270,7 +278,13 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_pkg_cli.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" test --dry-run --dispatch=bootstrap/gs-seed.x86_64.elf"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_pkg_cli.elf",
+        "test",
+        "--dry-run",
+        "--dispatch=bootstrap/gs-seed.x86_64.elf"
+      ]
     },
     {
       "id": "pkg-cli-bootstrap-check",
@@ -302,7 +316,11 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_pkg_cli.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"$PATH\" \"$CAS\" bootstrap:check"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_pkg_cli.elf",
+        "bootstrap:check"
+      ]
     },
     {
       "id": "driver-p3",
@@ -957,7 +975,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_phase4_mutation_runner.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_phase4_mutation_runner.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_phase4_mutation_runner.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_verify_phase4_mutation_runner.elf"
+      ]
     },
     {
       "id": "gs-proof-receipt-selftest",
@@ -1332,7 +1353,11 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_cap_bpf_apps_policy.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_cap_bpf_apps_policy.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_cap_bpf_apps_policy.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_cap_bpf_apps_policy.elf",
+        "--selftest"
+      ]
     },
     {
       "id": "test-effect-seccomp-bpf",
@@ -1391,7 +1416,11 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_std_dedup_gate_policy.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_std_dedup_gate_policy.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_std_dedup_gate_policy.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_std_dedup_gate_policy.elf",
+        "--selftest"
+      ]
     },
     {
       "id": "test-office-2048-e2e",
@@ -1659,7 +1688,10 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_verify_cross_module_mutations.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_verify_cross_module_mutations.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_verify_cross_module_mutations.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_verify_cross_module_mutations.elf"
+      ]
     },
     {
       "id": "seed-supply-chain-verify",
@@ -1935,7 +1967,10 @@
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: Frame-ABI v1 u32 domain, games & db contexts, min_contexts>=2)",
       "real_failure_mode": "returns 941 (u32 guard), 942 (games ctx), 943 (db ctx), or 944 (min_contexts)",
-      "category": "multiarch"
+      "category": "multiarch",
+      "direct_argv": [
+        ".gs-cache/cas/frame_abi_domain_gate.elf"
+      ]
     },
     {
       "id": "phase24_http_kv_gate",
@@ -2509,7 +2544,12 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_target_router.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_target_router.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_target_router.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" check-projects gs.projects.jsonl >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "direct_argv": [
+        ".gs-cache/cas/gs_target_router.elf",
+        "check-projects",
+        "gs.projects.jsonl"
+      ]
     },
     {
       "id": "verify-multi-target-router-exam",
@@ -2956,6 +2996,9 @@
         "sh",
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/cross_platform_suite_gate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/cross-platform-suite/cross_platform_suite_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/cross-platform-suite/cross_platform_suite_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
+      ],
+      "direct_argv": [
+        ".gs-cache/cas/cross_platform_suite_gate.elf"
       ]
     },
     {
@@ -3021,7 +3064,11 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest"
       ],
       "status": "active",
-      "category": "ci"
+      "category": "ci",
+      "direct_argv": [
+        ".gs-cache/cas/gs_ci_catalog.elf",
+        "--selftest"
+      ]
     },
     {
       "id": "gs-activate-selftest",
@@ -3056,7 +3103,11 @@
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/gs_local_activate.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_local_activate.gs \"$OUT\" --cli --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; exec env -i PATH=\"\" \"$OUT\" --self-test"
       ],
       "status": "active",
-      "category": "runtime"
+      "category": "runtime",
+      "direct_argv": [
+        ".gs-cache/cas/gs_local_activate.elf",
+        "--self-test"
+      ]
     },
     {
       "id": "office-math-gate",
@@ -7555,7 +7606,11 @@
       ],
       "status": "active",
       "exec_required": false,
-      "empty_env": true
+      "empty_env": true,
+      "direct_argv": [
+        ".gs-cache/cas/gs_stage1_combined_driver.elf",
+        "--diag=json"
+      ]
     },
     {
       "id": "test-gs-mcp-wrapper-ghb3-e2e",
@@ -8222,6 +8277,208 @@
         "0"
       ],
       "profile": "net-test",
+      "checks_covered": 1
+    },
+    {
+      "name": "cross_platform_suite_gate.elf",
+      "out": ".gs-cache/cas/cross_platform_suite_gate.elf",
+      "sources": [
+        "integration/cross-platform-suite/cross_platform_suite_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--ordinal",
+        "-1",
+        "--regions",
+        "0",
+        "--scalars",
+        "0",
+        "--scalar-result"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "frame_abi_domain_gate.elf",
+      "out": ".gs-cache/cas/frame_abi_domain_gate.elf",
+      "sources": [
+        "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--ordinal",
+        "-1",
+        "--regions",
+        "0",
+        "--scalars",
+        "0",
+        "--scalar-result"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_cap_bpf_apps_policy.elf",
+      "out": ".gs-cache/cas/gs_cap_bpf_apps_policy.elf",
+      "sources": [
+        "std/slice.gs",
+        "scripts/pure-gs/gs_cap_bpf_apps_policy.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_check_phase0_moratorium.elf",
+      "out": ".gs-cache/cas/gs_check_phase0_moratorium.elf",
+      "sources": [
+        "std/slice.gs",
+        "scripts/pure-gs/gs_check_phase0_moratorium.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_ci_catalog.elf",
+      "out": ".gs-cache/cas/gs_ci_catalog.elf",
+      "sources": [
+        "tools/gs-canon/gs_ci_catalog.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_local_activate.elf",
+      "out": ".gs-cache/cas/gs_local_activate.elf",
+      "sources": [
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "tools/gs-canon/gs_local_activate.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 2
+    },
+    {
+      "name": "gs_pkg_cli.elf",
+      "out": ".gs-cache/cas/gs_pkg_cli.elf",
+      "sources": [
+        "std/slice.gs",
+        "integration/pkg-cli-gs/gs_pkg_cli.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 2
+    },
+    {
+      "name": "gs_stage1_combined_driver.elf",
+      "out": ".gs-cache/cas/gs_stage1_combined_driver.elf",
+      "sources": [
+        "selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_std_dedup_gate_policy.elf",
+      "out": ".gs-cache/cas/gs_std_dedup_gate_policy.elf",
+      "sources": [
+        "std/slice.gs",
+        "scripts/pure-gs/gs_std_dedup_gate_policy.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_target_router.elf",
+      "out": ".gs-cache/cas/gs_target_router.elf",
+      "sources": [
+        "std/slice.gs",
+        "tools/gs-canon/gs_target_router.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_verify_cross_module_mutations.elf",
+      "out": ".gs-cache/cas/gs_verify_cross_module_mutations.elf",
+      "sources": [
+        "tools/gs-canon/gs_verify_cross_module_mutations.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_verify_phase4_mutation_runner.elf",
+      "out": ".gs-cache/cas/gs_verify_phase4_mutation_runner.elf",
+      "sources": [
+        "tools/gs-canon/gs_verify_phase4_mutation_runner.gs"
+      ],
+      "flags": [
+        "--det-compile",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
       "checks_covered": 1
     }
   ]
