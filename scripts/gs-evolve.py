@@ -434,8 +434,23 @@ def _run_selftest_all7() -> int:
     return int(ns["main"]() or 0)
 
 
+
+def _check_exec_evolve_flags() -> None:
+    """Guard against silent upstream regression dropping exec_evolve() flags in scripts/gs."""
+    import pathlib as _pl
+    gs_sh = _pl.Path(__file__).resolve().parent / "gs"
+    text = gs_sh.read_text(encoding="utf-8")
+    start = text.find("exec_evolve() {")
+    assert start != -1, "exec_evolve() missing from scripts/gs"
+    end = text.find("\n}\n", start)
+    assert end != -1, "exec_evolve() closing brace missing from scripts/gs"
+    body = text[start:end]
+    for flag in ("--scalars", "--exam-selftest", "--cli", "--region-result", "--geo"):
+        assert flag in body, f"exec_evolve() regression: missing {flag} in scripts/gs"
+
 if __name__ == "__main__":
     if "--selftest-all7" in sys.argv[1:]:
+        _check_exec_evolve_flags()
         sys.exit(_run_selftest_all7())
     sys.exit(main())
 
