@@ -468,3 +468,14 @@ fn std_dns_dnskey_fpa_bounds_ok(flags:int, protocol:int, alg:int, key_len:int) -
 fn std_dns_rrsig_4035_window_ok(inc:int, exp:int, now_ts:int, labels:int) -> int =
   (inc < 0 || exp <= inc || labels < 1 || labels > 127) ? 0 :
   (now_ts >= inc && now_ts <= exp) ? 1 : 0;
+
+// RFC 5155 NSEC3 hash_alg(1), flags(0|1), iterations [0, 150], salt_len [0, 255].
+fn std_dns_nsec3_5155_bounds_ok(hash_alg:int, flags:int, iterations:int, salt_len:int) -> int =
+  (hash_alg != 1 || (flags != 0 && flags != 1)) ? 0 :
+  (iterations >= 0 && iterations <= 150 && salt_len >= 0 && salt_len <= 255) ? 1 : 0;
+
+// Reverse arpanet PTR label-depth bounds (IPv4=6 labels, IPv6=34 labels, target [1, 255]).
+fn std_dns_ptr_arpa_depth_ok(family:int, label_cnt:int, target_len:int) -> int =
+  (target_len < 1 || target_len > 255) ? 0 :
+  (family == 4 && label_cnt == 6) ? 1 :
+  (family == 6 && label_cnt == 34) ? 1 : 0;

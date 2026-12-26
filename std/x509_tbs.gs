@@ -341,3 +341,16 @@ fn x509_ku_sign_leaf_ok(is_ca:int, ku_bits:int, is_crl_signer:int) -> int =
   (is_ca == 0) ? (((ku_bits & 4) == 0) ? 1 : 0) :
   ((ku_bits & 4) == 0) ? 0 :
   (is_crl_signer == 1) ? (((ku_bits & 2) != 0) ? 1 : 0) : 1;
+
+// RFC 6125 SAN DNS/IP/wildcard label bounds (ip_family: 0=DNS, 4=IPv4, 6=IPv6).
+fn x509_san_6125_wc_label_ok(is_wc:int, label_cnt:int, wc_is_leftmost:int, ip_family:int) -> int =
+  (ip_family == 4 || ip_family == 6) ? 1 :
+  (ip_family != 0 || label_cnt < 1 || label_cnt > 127) ? 0 :
+  (is_wc == 0) ? 1 :
+  (label_cnt >= 3 && wc_is_leftmost == 1) ? 1 : 0;
+
+// RFC 5280 SKI/AKI key-id length (20B/32B) & match bounds; self-signed may omit AKI.
+fn x509_ski_aki_5280_keyid_ok(ski_len:int, aki_len:int, equal_flag:int, is_self_signed:int) -> int =
+  (ski_len != 20 && ski_len != 32) ? 0 :
+  (is_self_signed == 1 && aki_len == 0) ? 1 :
+  (aki_len == ski_len && equal_flag == 1) ? 1 : 0;
