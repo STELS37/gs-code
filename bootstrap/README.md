@@ -5,7 +5,7 @@ Derived `.elf` artifacts are built on demand into `.gs-cache/cas/<sha256>` and n
 
 | Artifact | Bytes | SHA-256 | Role |
 |---|---:|---|---|
-| `bootstrap/gs-seed.x86_64.elf` | `94264 B` | `388427bb815026ff5ec58ca822c7e262f01ac571b5c74a03857cfe006eba405a` | `gs multicall v14` seed |
+| `bootstrap/gs-seed.x86_64.elf` | `94264 B` | `388427bb815026ff5ec58ca822c7e262f01ac571b5c74a03857cfe006eba405a` | `gs multicall v15` seed |
 | `bootstrap/stages/gs_launcher_p2.elf` | `79069 B` | `5867847aa59288e4f1f06ad4a1e64093f84aecadbf8c8676301292b7ce804747` | stage |
 | `bootstrap/stages/native-record-elf-linker-linux.elf` | `287503 B` | `55a1bb83b1e72686d37f11a8835b195ee2ca5690584fa95a4634e6159a0f1261` | stage |
 | `bootstrap/stages/native-record-emitter-linux.elf` | `80191 B` | `6d7918c6408899c0fc924c700656c32703db9fa90b834bf8785bf0da9c03d24b` | stage |
