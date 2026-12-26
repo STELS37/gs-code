@@ -5,21 +5,9 @@
 // Zero heap, zero libc, deterministic under env -i PATH="".
 
 import "std/arena.gs"
+import "std/codec_json.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
-/// [JSON codec] j key match s. Params: (bp, i, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `j_key_match_s`.
-fn j_key_match_s(bp:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 16) != 0 ? 0 :
-    let key = k_get_u64_le(scr, 8) in
-    let kc = kb(key, i) in
-    kc == 0 ?
-      (kb(bp, i) == 34 && kb(bp, i + 1) == 58 ?
-        let _o = k_put_u32_le(scr, 20, i + 2) in k_put_u32_le(scr, 16, 1 + (_o & 0)) :
-        k_put_u32_le(scr, 16, 2)) :
-    kb(bp, i) != kc ? k_put_u32_le(scr, 16, 2) : 0 in
-  bp + (_u & 0);
 /// [HTTP core] httpc method allows body. Params: (method_id). Returns: int (negative/non-zero signals contract error).
 fn httpc_method_allows_body(method_id: int) -> int =
   ((method_id == 3) || (method_id == 4) || (method_id == 7)) ? 1 : 0;
@@ -31,29 +19,6 @@ fn httpc_valid_version(ver: int) -> int =
 /// [HTTP core] httpc valid method. Params: (method_id). Returns: int (negative/non-zero signals contract error).
 fn httpc_valid_method(method_id: int) -> int =
   ((method_id >= 1) && (method_id <= 7)) ? 1 : 0;
-/// [JSON codec] j skip ws off s. Params: (b, i, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `j_skip_ws_off_s`.
-fn j_skip_ws_off_s(b:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 24) != 0 ? 0 :
-    let p = k_get_u32_le(scr, 0) in
-    let c = kb(b, p) in
-    c == 32 || c == 9 || c == 10 || c == 13 ? k_put_u32_le(scr, 0, p + 1) :
-    k_put_u32_le(scr, 24, 1) in
-  b + (_u & 0);
-/// [JSON codec] j find key s. Params: (b, i, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `j_find_key_s`.
-fn j_find_key_s(b:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 0) != 4294967295 ? 0 :
-    let len = k_get_u32_le(scr, 4) in
-    i + 3 >= len ? 0 :
-    kb(b, i) != 34 ? 0 :
-    let _a = k_put_u32_le(scr, 16, 0) in
-    let _it = iterate(j_key_match_s, len - i, b + i + 1, scr + (_a & 0)) in
-    k_get_u32_le(scr, 16 + (_it & 0)) == 1 ?
-      k_put_u32_le(scr, 0, i + 1 + k_get_u32_le(scr, 20)) : 0 in
-  b + (_u & 0);
 /// [hdr status] gs c 16. Params: (none). Returns: int (negative/non-zero signals contract error).
 fn gs_c_16() -> int = 16;
 /// [hdr status] gs hdr err3. Params: (none). Returns: int (negative/non-zero signals contract error).
@@ -107,47 +72,6 @@ fn httpc_check_request_line(method_id: int, ver: int, target_len: int, target_fl
   (httpc_valid_method(method_id) == 0) ? 401 :
   (httpc_valid_version(ver) == 0) ? 402 :
   ((target_len <= 0) || (target_len > 8192) || (target_flags != 0)) ? 403 : 0;
-/// [JSON codec] jw push qstr. Params: (sb, s, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `jw_push_qstr`.
-fn jw_push_qstr(sb:int, s:int, scr:int) -> int =
-  let _0 = sb_push_byte(sb, 34) in
-  let _1 = sb_push_cstr(sb + (_0 & 0), s, scr) in
-  sb_push_byte(sb + (_1 & 0), 34);
-/// [JSON codec] j copy qstr s. Params: (src, i, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `j_copy_qstr_s`.
-fn j_copy_qstr_s(src:int, i:int, scr:int) -> int =
-  let _u = k_get_u32_le(scr, 12) != 0 ? 0 :
-    let cap = k_get_u32_le(scr, 16) in
-    let c = kb(src, i) in
-    c == 34 ? k_put_u32_le(scr, 12, 1) :
-    i >= cap ? k_put_u32_le(scr, 12, 2) :
-    let dst = k_get_u64_le(scr, 0) in
-    let _w = ksb(dst, i, c) in
-    k_put_u32_le(scr, 20, i + 1 + (_w & 0)) in
-  src + (_u & 0);
-/// [JSON codec] j skip ws at. Params: (b, off, end, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `j_skip_ws_at`.
-fn j_skip_ws_at(b:int, off:int, end:int, scr:int) -> int =
-  let _0 = k_put_u32_le(scr, 0, off) in
-  let _1 = k_put_u32_le(scr, 24, 0) in
-  let n = end - off in
-  let _it = n > 0 ? iterate(j_skip_ws_off_s, n < 16 ? n : 16, b, scr + ((_0+_1) & 0)) : 0 in
-  k_get_u32_le(scr, 0 + (_it & 0));
-/// [JSON codec] json find val off. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `json_find_val_off`.
-fn json_find_val_off(sl:int, key:int, scr:int) -> int =
-  let b = slice_ptr(sl) in
-  let len = slice_len(sl) in
-  let _0 = k_put_u32_le(scr, 0, 4294967295) in
-  let _1 = k_put_u32_le(scr, 4, len) in
-  let _2 = k_put_u64_le(scr, 8, key) in
-  let _it = len > 0 ? iterate(j_find_key_s, len, b, scr + ((_0+_1+_2) & 0)) : 0 in
-  let r = k_get_u32_le(scr, 0 + (_it & 0)) in
-  r == 4294967295 ? (0 - 1) : r;
 /// KV write-ahead log (WAL) core: kvc check crc and seq. params: (expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_check_crc_and_seq(expected_crc: int, actual_crc: int, prev_seq: int, next_seq: int) -> int =
   ((expected_crc == 0) || (actual_crc == 0) || (expected_crc != actual_crc)) ? 505 :
@@ -213,62 +137,15 @@ fn u32(x:int) -> int = x & 4294967295;
 effect(mmap)
 /// Pure-GS helper `jw_obj_close`.
 fn jw_obj_close(sb:int) -> int = sb_push_byte(sb, 125);
-/// [JSON codec] jw kv i64. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `jw_kv_i64`.
-fn jw_kv_i64(sb:int, key:int, val:int, scr:int) -> int =
-  let _0 = jw_push_qstr(sb, key, scr) in
-  let _1 = sb_push_byte(sb + (_0 & 0), 58) in
-  sb_push_i64(sb + (_1 & 0), val, scr);
 effect(mmap)
 /// Pure-GS helper `jw_comma`.
 fn jw_comma(sb:int) -> int = sb_push_byte(sb, 44);
-/// [JSON codec] jw kv str. Params: (sb, key, val, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `jw_kv_str`.
-fn jw_kv_str(sb:int, key:int, val:int, scr:int) -> int =
-  let _0 = jw_push_qstr(sb, key, scr) in
-  let _1 = sb_push_byte(sb + (_0 & 0), 58) in
-  jw_push_qstr(sb + (_1 & 0), val, scr);
 effect(mmap)
 /// Pure-GS helper `jw_obj_open`.
 fn jw_obj_open(sb:int) -> int = sb_push_byte(sb, 123);
-/// [JSON codec] json get str. Params: (sl, key, out_buf, out_cap, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `json_get_str`.
-fn json_get_str(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int =
-  let voff0 = json_find_val_off(sl, key, scr) in
-  voff0 < 0 ? (0 - 1) :
-  let b = slice_ptr(sl) in
-  let len = slice_len(sl) in
-  let voff = j_skip_ws_at(b, voff0, len, scr) in
-  voff >= len || kb(b, voff) != 34 ? (0 - 1) :
-  let _0 = k_put_u64_le(scr, 0, out_buf) in
-  let _1 = k_put_u32_le(scr, 12, 0) in
-  let _2 = k_put_u32_le(scr, 16, out_cap) in
-  let _3 = k_put_u32_le(scr, 20, 0) in
-  let _it = iterate(j_copy_qstr_s, len - voff - 1, b + voff + 1, scr + ((_0+_1+_2+_3) & 0)) in
-  k_get_u32_le(scr, 12 + (_it & 0)) != 1 ? (0 - 1) :
-  let ln = k_get_u32_le(scr, 20) in
-  let _z = ln < out_cap ? ksb(out_buf, ln, 0) : 0 in
-  ln + (_z & 0);
 /// KV write-ahead log (WAL) core: kvc valid op. params: (op_type: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn kvc_valid_op(op_type: int) -> int =
   ((op_type >= 1) && (op_type <= 4)) ? 1 : 0;
-/// [JSON codec] json get i64. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `json_get_i64`.
-fn json_get_i64(sl:int, key:int, scr:int) -> int =
-  let _m = k_put_u32_le(scr, 28, 0) in
-  let voff0 = json_find_val_off(sl, key, scr + (_m & 0)) in
-  voff0 < 0 ? 0 :
-  let b = slice_ptr(sl) in
-  let len = slice_len(sl) in
-  let voff = j_skip_ws_at(b, voff0, len, scr) in
-  let v = k_parse_i64(b, voff, len - voff, scr) in
-  let ok = k_get_u32_le(scr, 8) in
-  let _h = k_put_u32_le(scr, 28, ok == 1 ? 1 : 0) in
-  v + (_h & 0);
 /// KV write-ahead log (WAL) core: std kv wal verify record. params: (magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn std_kv_wal_verify_record(magic:int, version:int, op_type:int, flags:int, key_len:int, val_len:int, avail_bytes:int, expected_crc:int, actual_crc:int, prev_seq:int, next_seq:int) -> int =
   let e1 = kvc_check_frame_header(magic, version, op_type, flags) in

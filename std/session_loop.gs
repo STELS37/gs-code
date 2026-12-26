@@ -21,6 +21,8 @@
 //
 // Pure GS, zero libc, zero recursion, zero compiler hacks.
 
+import "std/binary.gs"
+
 effect(mmap)
 /// [session loop] sloop wr b. Params: (p, o, v). Returns: int (negative/non-zero signals contract error).
 fn sloop_wr_b(p:int, o:int, v:int) -> int =
@@ -30,10 +32,7 @@ fn sloop_wr_b(p:int, o:int, v:int) -> int =
 effect(mmap)
 /// [session loop] sloop rd u32. Params: (p, o). Returns: int (negative/non-zero signals contract error).
 fn sloop_rd_u32(p:int, o:int) -> int =
-  (buf_byte(p, o) & 255) |
-  ((buf_byte(p, o + 1) & 255) << 8) |
-  ((buf_byte(p, o + 2) & 255) << 16) |
-  ((buf_byte(p, o + 3) & 255) << 24);
+  std_bin_get_u32_le(p, o);
 
 effect(mmap)
 /// [session loop] sloop rd i32. Params: (p, o). Returns: int (negative/non-zero signals contract error).
@@ -44,10 +43,7 @@ fn sloop_rd_i32(p:int, o:int) -> int =
 effect(mmap)
 /// [session loop] sloop wr i32. Params: (p, o, v). Returns: int (negative/non-zero signals contract error).
 fn sloop_wr_i32(p:int, o:int, v:int) -> int =
-  let p1 = sloop_wr_b(p, o, v) in
-  let p2 = sloop_wr_b(p1, o + 1, v >> 8) in
-  let p3 = sloop_wr_b(p2, o + 2, v >> 16) in
-  sloop_wr_b(p3, o + 3, v >> 24);
+  p + (std_bin_put_u32_le(p, o, v) & 0);
 
 effect(mmap)
 /// [session loop] sloop rd64. Params: (p, o). Returns: int (negative/non-zero signals contract error).
