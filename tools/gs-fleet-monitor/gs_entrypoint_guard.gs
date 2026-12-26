@@ -3089,6 +3089,342 @@ effect(mmap, fs_ro, openat, write, close, getdents64, clock_gettime, lstat, exit
   sys_exit(w == p12 + 1 ? 0 : 79)
   ))))));
 
+
+// --disk-admission: read-only pure-GS port of /opt/server-storage-gc/bin/disk-admission.py
+// Project binding: gs-fleet-monitor / GS-FLEET-SBIN-ZERO-LIBC (no orphan scripts).
+
+/// Write literal '--disk-admission' (NUL-terminated).
+effect(mmap) fn eg_put_f_da(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 100) + eg_sb(p, 3, 105) + eg_sb(p, 4, 115) + eg_sb(p, 5, 107) + eg_sb(p, 6, 45) + eg_sb(p, 7, 97) + eg_sb(p, 8, 100) + eg_sb(p, 9, 109) + eg_sb(p, 10, 105) + eg_sb(p, 11, 115) + eg_sb(p, 12, 115) + eg_sb(p, 13, 105) + eg_sb(p, 14, 111) + eg_sb(p, 15, 110) + eg_sb(p, 16, 0);
+/// Write literal '--profile'.
+effect(mmap) fn eg_put_da_f_prof(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 114) + eg_sb(p, 4, 111) + eg_sb(p, 5, 102) + eg_sb(p, 6, 105) + eg_sb(p, 7, 108) + eg_sb(p, 8, 101) + eg_sb(p, 9, 0);
+/// Write literal '--proc-root'.
+effect(mmap) fn eg_put_da_f_procr(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 114) + eg_sb(p, 4, 111) + eg_sb(p, 5, 99) + eg_sb(p, 6, 45) + eg_sb(p, 7, 114) + eg_sb(p, 8, 111) + eg_sb(p, 9, 111) + eg_sb(p, 10, 116) + eg_sb(p, 11, 0);
+/// Write literal '--cpu-online'.
+effect(mmap) fn eg_put_da_f_cpu(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 99) + eg_sb(p, 3, 112) + eg_sb(p, 4, 117) + eg_sb(p, 5, 45) + eg_sb(p, 6, 111) + eg_sb(p, 7, 110) + eg_sb(p, 8, 108) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 101) + eg_sb(p, 12, 0);
+/// Write literal '--json'.
+effect(mmap) fn eg_put_da_f_json(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 106) + eg_sb(p, 3, 115) + eg_sb(p, 4, 111) + eg_sb(p, 5, 110) + eg_sb(p, 6, 0);
+/// Write default proc root '/proc'.
+effect(mmap) fn eg_put_da_d_proc(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 99) + eg_sb(p, 5, 0);
+/// Write default cpu online path.
+effect(mmap) fn eg_put_da_d_cpu(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 115) + eg_sb(p, 2, 121) + eg_sb(p, 3, 115) + eg_sb(p, 4, 47) + eg_sb(p, 5, 100) + eg_sb(p, 6, 101) + eg_sb(p, 7, 118) + eg_sb(p, 8, 105) + eg_sb(p, 9, 99) + eg_sb(p, 10, 101) + eg_sb(p, 11, 115) + eg_sb(p, 12, 47) + eg_sb(p, 13, 115) + eg_sb(p, 14, 121) + eg_sb(p, 15, 115) + eg_sb(p, 16, 116) + eg_sb(p, 17, 101) + eg_sb(p, 18, 109) + eg_sb(p, 19, 47) + eg_sb(p, 20, 99) + eg_sb(p, 21, 112) + eg_sb(p, 22, 117) + eg_sb(p, 23, 47) + eg_sb(p, 24, 111) + eg_sb(p, 25, 110) + eg_sb(p, 26, 108) + eg_sb(p, 27, 105) + eg_sb(p, 28, 110) + eg_sb(p, 29, 101) + eg_sb(p, 30, 0);
+/// Profile name 'default'.
+effect(mmap) fn eg_put_da_p_def(p:int) -> int =
+  eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 102) + eg_sb(p, 3, 97) + eg_sb(p, 4, 117) + eg_sb(p, 5, 108) + eg_sb(p, 6, 116) + eg_sb(p, 7, 0);
+/// Profile name 'recovery'.
+effect(mmap) fn eg_put_da_p_rec(p:int) -> int =
+  eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 99) + eg_sb(p, 3, 111) + eg_sb(p, 4, 118) + eg_sb(p, 5, 101) + eg_sb(p, 6, 114) + eg_sb(p, 7, 121) + eg_sb(p, 8, 0);
+/// Profile name 'direct'.
+effect(mmap) fn eg_put_da_p_dir(p:int) -> int =
+  eg_sb(p, 0, 100) + eg_sb(p, 1, 105) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 99) + eg_sb(p, 5, 116) + eg_sb(p, 6, 0);
+/// Profile name 'direct-stream'.
+effect(mmap) fn eg_put_da_p_dst(p:int) -> int =
+  eg_sb(p, 0, 100) + eg_sb(p, 1, 105) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 99) + eg_sb(p, 5, 116) + eg_sb(p, 6, 45) + eg_sb(p, 7, 115) + eg_sb(p, 8, 116) + eg_sb(p, 9, 114) + eg_sb(p, 10, 101) + eg_sb(p, 11, 97) + eg_sb(p, 12, 109) + eg_sb(p, 13, 0);
+/// Profile name 'direct-meta'.
+effect(mmap) fn eg_put_da_p_dmt(p:int) -> int =
+  eg_sb(p, 0, 100) + eg_sb(p, 1, 105) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 99) + eg_sb(p, 5, 116) + eg_sb(p, 6, 45) + eg_sb(p, 7, 109) + eg_sb(p, 8, 101) + eg_sb(p, 9, 116) + eg_sb(p, 10, 97) + eg_sb(p, 11, 0);
+/// Profile name 'archive-meta'.
+effect(mmap) fn eg_put_da_p_amt(p:int) -> int =
+  eg_sb(p, 0, 97) + eg_sb(p, 1, 114) + eg_sb(p, 2, 99) + eg_sb(p, 3, 104) + eg_sb(p, 4, 105) + eg_sb(p, 5, 118) + eg_sb(p, 6, 101) + eg_sb(p, 7, 45) + eg_sb(p, 8, 109) + eg_sb(p, 9, 101) + eg_sb(p, 10, 116) + eg_sb(p, 11, 97) + eg_sb(p, 12, 0);
+/// Profile name 'backup-stream'.
+effect(mmap) fn eg_put_da_p_bst(p:int) -> int =
+  eg_sb(p, 0, 98) + eg_sb(p, 1, 97) + eg_sb(p, 2, 99) + eg_sb(p, 3, 107) + eg_sb(p, 4, 117) + eg_sb(p, 5, 112) + eg_sb(p, 6, 45) + eg_sb(p, 7, 115) + eg_sb(p, 8, 116) + eg_sb(p, 9, 114) + eg_sb(p, 10, 101) + eg_sb(p, 11, 97) + eg_sb(p, 12, 109) + eg_sb(p, 13, 0);
+/// Profile name 'census'.
+effect(mmap) fn eg_put_da_p_cen(p:int) -> int =
+  eg_sb(p, 0, 99) + eg_sb(p, 1, 101) + eg_sb(p, 2, 110) + eg_sb(p, 3, 115) + eg_sb(p, 4, 117) + eg_sb(p, 5, 115) + eg_sb(p, 6, 0);
+/// Relative path '/pressure/cpu'.
+effect(mmap) fn eg_put_da_s_pcpu(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 115) + eg_sb(p, 5, 115) + eg_sb(p, 6, 117) + eg_sb(p, 7, 114) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 99) + eg_sb(p, 11, 112) + eg_sb(p, 12, 117) + eg_sb(p, 13, 0);
+/// Relative path '/pressure/io'.
+effect(mmap) fn eg_put_da_s_pio(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 115) + eg_sb(p, 5, 115) + eg_sb(p, 6, 117) + eg_sb(p, 7, 114) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 105) + eg_sb(p, 11, 111) + eg_sb(p, 12, 0);
+/// Relative path '/pressure/memory'.
+effect(mmap) fn eg_put_da_s_pmem(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 115) + eg_sb(p, 5, 115) + eg_sb(p, 6, 117) + eg_sb(p, 7, 114) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 109) + eg_sb(p, 11, 101) + eg_sb(p, 12, 109) + eg_sb(p, 13, 111) + eg_sb(p, 14, 114) + eg_sb(p, 15, 121) + eg_sb(p, 16, 0);
+/// Relative path '/loadavg'.
+effect(mmap) fn eg_put_da_s_load(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 108) + eg_sb(p, 2, 111) + eg_sb(p, 3, 97) + eg_sb(p, 4, 100) + eg_sb(p, 5, 97) + eg_sb(p, 6, 118) + eg_sb(p, 7, 103) + eg_sb(p, 8, 0);
+/// PSI key 'some avg10='.
+effect(mmap) fn eg_put_da_k_some(p:int) -> int =
+  eg_sb(p, 0, 115) + eg_sb(p, 1, 111) + eg_sb(p, 2, 109) + eg_sb(p, 3, 101) + eg_sb(p, 4, 32) + eg_sb(p, 5, 97) + eg_sb(p, 6, 118) + eg_sb(p, 7, 103) + eg_sb(p, 8, 49) + eg_sb(p, 9, 48) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
+/// PSI key 'full avg10='.
+effect(mmap) fn eg_put_da_k_full(p:int) -> int =
+  eg_sb(p, 0, 102) + eg_sb(p, 1, 117) + eg_sb(p, 2, 108) + eg_sb(p, 3, 108) + eg_sb(p, 4, 32) + eg_sb(p, 5, 97) + eg_sb(p, 6, 118) + eg_sb(p, 7, 103) + eg_sb(p, 8, 49) + eg_sb(p, 9, 48) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
+
+/// Reject paths containing '..' traversal segment (fail-closed rc=78).
+effect(mmap) fn eg_da_has_dotdot_step(acc:int, i:int, sc:int) -> int =
+  acc != 0 ? 1 : (
+    let s = eg_rd64(sc, 0) in
+    let n = eg_rd64(sc, 8) in
+    i + 1 >= n ? 0 : (
+      let b0 = eg_ub(s, i) in
+      let b1 = eg_ub(s, i + 1) in
+      (b0 == 46 && b1 == 46) ? (
+        let prev_ok = (i == 0 || eg_ub(s, i - 1) == 47) ? 1 : 0 in
+        let next_ok = (i + 2 >= n || eg_ub(s, i + 2) == 47) ? 1 : 0 in
+        (prev_ok == 1 && next_ok == 1) ? 1 : 0
+      ) : 0));
+
+/// Check whether NUL-terminated path contains a '..' traversal segment.
+effect(mmap) fn eg_da_bad_path(path:int, sc:int) -> int =
+  let n = eg_cstr_len(path, 512) in
+  (n <= 0 || n >= 510) ? 1 : (
+    let z = eg_wr64(sc, 0, path) + eg_wr64(sc, 8, n) in
+    iterate(eg_da_has_dotdot_step, n, 0, sc) + (z & 0));
+
+/// Parse decimal integer with optional '.XX' fraction into hundredths (x100).
+effect(mmap) fn eg_da_parse_x100_step(st:int, i:int, cfg:int) -> int =
+  let s = eg_rd64(cfg, 0) in
+  let n = eg_rd64(cfg, 8) in
+  let mode = eg_rd64(cfg, 16) in
+  let acc = eg_rd64(cfg, 24) in
+  let fcnt = eg_rd64(cfg, 32) in
+  (mode == 9 || i >= n) ? st : (
+    let c = eg_ub(s, i) in
+    mode == 0 ? (
+      (c >= 48 && c <= 57) ? (
+        let z = eg_wr64(cfg, 16, 1) + eg_wr64(cfg, 24, c - 48) in
+        1 + (z & 0)
+      ) : (
+        let z = eg_wr64(cfg, 16, 9) in
+        0 + (z & 0))
+    ) : mode == 1 ? (
+      (c >= 48 && c <= 57) ? (
+        let z = eg_wr64(cfg, 24, acc * 10 + (c - 48)) in
+        1 + (z & 0)
+      ) : c == 46 ? (
+        let z = eg_wr64(cfg, 16, 2) + eg_wr64(cfg, 24, acc * 100) + eg_wr64(cfg, 32, 0) in
+        1 + (z & 0)
+      ) : (
+        let z = eg_wr64(cfg, 16, 9) + eg_wr64(cfg, 24, acc * 100) in
+        1 + (z & 0))
+    ) : (
+      (c >= 48 && c <= 57 && fcnt < 2) ? (
+        let mul = fcnt == 0 ? 10 : 1 in
+        let z = eg_wr64(cfg, 24, acc + (c - 48) * mul) + eg_wr64(cfg, 32, fcnt + 1) in
+        1 + (z & 0)
+      ) : (
+        let z = eg_wr64(cfg, 16, 9) in
+        1 + (z & 0))));
+
+/// Parse decimal/float string at ptr into hundredths (x100); returns -1 on invalid input.
+effect(mmap) fn eg_da_parse_x100(ptr:int, maxn:int, cfg:int) -> int =
+  let z = eg_wr64(cfg, 0, ptr) + eg_wr64(cfg, 8, maxn) + eg_wr64(cfg, 16, 0) +
+          eg_wr64(cfg, 24, 0) + eg_wr64(cfg, 32, 0) in
+  let ok = iterate(eg_da_parse_x100_step, maxn, 0, cfg) in
+  let mode = eg_rd64(cfg, 16) in
+  let acc = eg_rd64(cfg, 24) in
+  ok == 0 ? (0 - 1 + (z & 0)) : (mode == 1 ? acc * 100 : acc) + (z & 0);
+
+/// Extract PSI avg10 value (x100) for key needle inside buffer[0..blen). Returns -1 if missing.
+effect(mmap) fn eg_da_psi_val(buf:int, blen:int, ndl:int, nlen:int, lcfg:int, sc:int, pcfg:int) -> int =
+  let pos = eg_find(buf, blen, ndl, nlen, lcfg, sc) in
+  pos < 0 ? (0 - 1) : (
+    let start = pos + nlen in
+    start >= blen ? (0 - 1) : eg_da_parse_x100(buf + start, blen - start, pcfg));
+
+/// Join directory prefix and relative suffix into NUL-terminated dst buffer (bounded to 512 B).
+effect(mmap) fn eg_da_join(dst:int, a:int, b:int, sc:int) -> int =
+  let la = eg_cstr_len(a, 240) in
+  let lb = eg_cstr_len(b, 240) in
+  let z1 = eg_copy_bytes(dst, a, la, sc) in
+  let z2 = eg_copy_bytes(dst + la, b, lb, sc) in
+  let z3 = eg_sb(dst, la + lb, 0) in
+  la + lb + ((z1 + z2 + z3) & 0);
+
+/// Parse /sys/devices/system/cpu/online (e.g. '0-15' -> 16, '0' -> 1). Returns >= 1.
+effect(mmap) fn eg_da_parse_cpus(buf:int, blen:int, sc:int) -> int =
+  blen <= 0 ? 1 : (
+    let z = eg_sb(sc, 0, 45) in
+    let p_dash = eg_find(buf, blen, sc, 1, sc + 16, sc + 80) in
+    p_dash >= 0 && p_dash + 1 < blen ? (
+      let v = eg_da_parse_x100(buf + p_dash + 1, blen - p_dash - 1, sc + 16) in
+      let c = v / 100 + 1 in
+      (c >= 1 && c <= 1024 ? c : 1) + (z & 0)
+    ) : 1 + (z & 0));
+
+/// Map profile name to numeric ID (0..7) matching policy.yaml, or -1 if invalid.
+effect(mmap) fn eg_da_profile_id(pstr:int, kbuf:int, sc:int) -> int =
+  eg_cstr_eq(pstr, kbuf + 0, 32, sc) == 1 ? 0 :
+  eg_cstr_eq(pstr, kbuf + 32, 32, sc) == 1 ? 1 :
+  eg_cstr_eq(pstr, kbuf + 64, 32, sc) == 1 ? 2 :
+  eg_cstr_eq(pstr, kbuf + 96, 32, sc) == 1 ? 3 :
+  eg_cstr_eq(pstr, kbuf + 128, 32, sc) == 1 ? 4 :
+  eg_cstr_eq(pstr, kbuf + 160, 32, sc) == 1 ? 5 :
+  eg_cstr_eq(pstr, kbuf + 192, 32, sc) == 1 ? 6 :
+  eg_cstr_eq(pstr, kbuf + 224, 32, sc) == 1 ? 7 : (0 - 1);
+
+/// Return max_cpu_psi_some_avg10 (x100) for profile id (0..7).
+effect(mmap) fn eg_da_lim_cpu_some(pid:int) -> int =
+  pid == 1 ? 4500 : pid == 2 ? 5000 : pid == 3 ? 5500 : pid == 4 ? 5500 :
+  pid == 5 ? 6000 : pid == 6 ? 7500 : pid == 7 ? 5000 : 3500;
+
+/// Return max_io_psi_some_avg10 (x100) for profile id (0..7).
+effect(mmap) fn eg_da_lim_io_some(pid:int) -> int =
+  pid == 1 ? 2500 : pid == 2 ? 2500 : pid == 3 ? 3000 : pid == 4 ? 3500 :
+  pid == 5 ? 4000 : pid == 6 ? 7000 : pid == 7 ? 3500 : 2000;
+
+/// Return max_io_psi_full_avg10 (x100) for profile id (0..7).
+effect(mmap) fn eg_da_lim_io_full(pid:int) -> int =
+  pid == 1 ? 600 : pid == 2 ? 500 : pid == 3 ? 700 : pid == 4 ? 800 :
+  pid == 5 ? 1000 : pid == 6 ? 2500 : pid == 7 ? 800 : 200;
+
+/// Return max_memory_psi_full_avg10 (x100) for profile id (0..7).
+effect(mmap) fn eg_da_lim_mem_full(pid:int) -> int =
+  pid == 1 ? 200 : pid == 2 ? 200 : pid == 3 ? 200 : pid == 4 ? 300 :
+  pid == 5 ? 400 : pid == 6 ? 500 : pid == 7 ? 300 : 100;
+
+/// Parse one optional CLI flag/value for --disk-admission (strict NUL-terminated match).
+/// State slots at st2: +0=profile, +8=proc_root, +16=cpu_online, +24=json, +32=err, +40=skip.
+effect(mmap) fn eg_da_arg_step(acc:int, i:int, ctx:int) -> int =
+  let idx = i + 2 in
+  let argc = eg_rd64(ctx, 0) in
+  let sc = eg_rd64(ctx, 8) in
+  let fbuf = eg_rd64(ctx, 16) in
+  let st2 = eg_rd64(ctx, 24) in
+  let skip = eg_rd64(st2, 40) in
+  (idx >= argc || eg_rd64(st2, 32) != 0) ? acc : (
+    skip == 1 ? (let z = eg_wr64(st2, 40, 0) in acc + (z & 0)) : (
+      let a = cli_argv_ptr(idx) in
+      eg_cstr_eq(a, fbuf + 96, 32, sc) == 1 ? (let z = eg_wr64(st2, 24, 1) in acc + (z & 0)) :
+      idx + 1 >= argc ? (let z = eg_wr64(st2, 32, 1) in acc + (z & 0)) : (
+        let v = cli_argv_ptr(idx + 1) in
+        eg_cstr_eq(a, fbuf + 0, 32, sc) == 1 ? (let z = eg_wr64(st2, 0, v) + eg_wr64(st2, 40, 1) in acc + (z & 0)) :
+        eg_cstr_eq(a, fbuf + 32, 32, sc) == 1 ? (let z = eg_wr64(st2, 8, v) + eg_wr64(st2, 40, 1) in acc + (z & 0)) :
+        eg_cstr_eq(a, fbuf + 64, 32, sc) == 1 ? (let z = eg_wr64(st2, 16, v) + eg_wr64(st2, 40, 1) in acc + (z & 0)) :
+        (let z = eg_wr64(st2, 32, 1) in acc + (z & 0)))));
+
+/// Run read-only pure-GS --disk-admission decision gate (project: gs-fleet-monitor / GS-FLEET-SBIN-ZERO-LIBC).
+/// Exit codes: 0=OK, 1=BLOCK, 2=invalid CLI/profile, 78=traversal or telemetry read failure.
+effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission(mem:int) -> int =
+  let sc = mem + 380000 in
+  let lcfg = mem + 380256 in
+  let pcfg = mem + 380512 in
+  let rctx = mem + 380768 in
+  let fbuf = mem + 381024 in
+  let kbuf = mem + 381280 in
+  let st2 = mem + 381792 in
+  let actx = mem + 381920 in
+  let pbuf = mem + 382048 in
+  let tbuf = mem + 382600 in
+  let out = mem + 386800 in
+  let def_prof = mem + 389000 in
+  let def_proc = mem + 389064 in
+  let def_cpu = mem + 389128 in
+  let rel_cpu = mem + 389200 in
+  let rel_io = mem + 389264 in
+  let rel_mem = mem + 389328 in
+  let rel_load = mem + 389392 in
+  let ksome = mem + 389456 in
+  let kfull = mem + 389488 in
+  let zf = eg_put_da_f_prof(fbuf + 0) + eg_put_da_f_procr(fbuf + 32) +
+           eg_put_da_f_cpu(fbuf + 64) + eg_put_da_f_json(fbuf + 96) +
+           eg_put_da_p_def(kbuf + 0) + eg_put_da_p_rec(kbuf + 32) +
+           eg_put_da_p_dir(kbuf + 64) + eg_put_da_p_dst(kbuf + 96) +
+           eg_put_da_p_dmt(kbuf + 128) + eg_put_da_p_amt(kbuf + 160) +
+           eg_put_da_p_bst(kbuf + 192) + eg_put_da_p_cen(kbuf + 224) +
+           eg_put_da_p_def(def_prof) + eg_put_da_d_proc(def_proc) + eg_put_da_d_cpu(def_cpu) +
+           eg_put_da_s_pcpu(rel_cpu) + eg_put_da_s_pio(rel_io) +
+           eg_put_da_s_pmem(rel_mem) + eg_put_da_s_load(rel_load) +
+           eg_put_da_k_some(ksome) + eg_put_da_k_full(kfull) in
+  let zs = eg_wr64(st2, 0, def_prof) + eg_wr64(st2, 8, def_proc) +
+           eg_wr64(st2, 16, def_cpu) + eg_wr64(st2, 24, 0) +
+           eg_wr64(st2, 32, 0) + eg_wr64(st2, 40, 0) in
+  let argc = cli_argc() in
+  let za = eg_wr64(actx, 0, argc) + eg_wr64(actx, 8, sc) +
+           eg_wr64(actx, 16, fbuf) + eg_wr64(actx, 24, st2) in
+  let zarg = iterate(eg_da_arg_step, argc > 2 ? argc - 2 : 0, 0, actx) in
+  eg_rd64(st2, 32) != 0 ? (
+    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=invalid-args why=unknown-or-incomplete-flag fix=use --disk-admission [--profile <name>] [--proc-root <dir>] [--cpu-online <path>] [--json]\n", 164) in
+    sys_exit(2 + ((zf + zs + za + zarg + we) & 0))
+  ) : (
+  let prof_ptr = eg_rd64(st2, 0) in
+  let proc_root = eg_rd64(st2, 8) in
+  let cpu_path = eg_rd64(st2, 16) in
+  let want_json = eg_rd64(st2, 24) in
+  let pid = eg_da_profile_id(prof_ptr, kbuf, sc) in
+  pid < 0 ? (
+    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=invalid-profile why=profile-not-allowed fix=use default|recovery|direct|direct-stream|direct-meta|archive-meta|backup-stream|census\n", 159) in
+    sys_exit(2 + ((zf + zs + za + zarg + we) & 0))
+  ) : (
+  (eg_da_bad_path(proc_root, sc) == 1 || eg_da_bad_path(cpu_path, sc) == 1) ? (
+    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=path-traversal why=dotdot-or-empty-path fix=pass-canonical-absolute-path\n", 100) in
+    sys_exit(78 + ((zf + zs + za + zarg + we) & 0))
+  ) : (
+  let zjc = eg_da_join(pbuf, proc_root, rel_cpu, sc) in
+  let n_cpu = eg_read_all(pbuf, tbuf, 4096, rctx) in
+  let v_cs = n_cpu > 0 ? eg_da_psi_val(tbuf, n_cpu, ksome, 11, lcfg, sc, pcfg) : (0 - 1) in
+  let zji = eg_da_join(pbuf, proc_root, rel_io, sc) in
+  let n_io = eg_read_all(pbuf, tbuf, 4096, rctx) in
+  let v_is = n_io > 0 ? eg_da_psi_val(tbuf, n_io, ksome, 11, lcfg, sc, pcfg) : (0 - 1) in
+  let v_if = n_io > 0 ? eg_da_psi_val(tbuf, n_io, kfull, 11, lcfg, sc, pcfg) : (0 - 1) in
+  let zjm = eg_da_join(pbuf, proc_root, rel_mem, sc) in
+  let n_mem = eg_read_all(pbuf, tbuf, 4096, rctx) in
+  let v_mf = n_mem > 0 ? eg_da_psi_val(tbuf, n_mem, kfull, 11, lcfg, sc, pcfg) : (0 - 1) in
+  let zjl = eg_da_join(pbuf, proc_root, rel_load, sc) in
+  let n_load = eg_read_all(pbuf, tbuf, 4096, rctx) in
+  let v_l1 = n_load > 0 ? eg_da_parse_x100(tbuf, n_load, pcfg) : (0 - 1) in
+  (v_cs < 0 || v_is < 0 || v_if < 0 || v_mf < 0 || v_l1 < 0) ? (
+    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=telemetry-read-fail why=missing-or-malformed-proc-metric fix=check-proc-pressure-and-loadavg\n", 119) in
+    sys_exit(78 + ((zjc + zji + zjm + zjl + we) & 0))
+  ) : (
+  let n_on = eg_read_all(cpu_path, tbuf, 256, rctx) in
+  let cpus = n_on > 0 ? eg_da_parse_cpus(tbuf, n_on, sc) : 1 in
+  let hard_l = cpus * 300 in
+  let lim_cs = eg_da_lim_cpu_some(pid) in
+  let lim_is = eg_da_lim_io_some(pid) in
+  let lim_if = eg_da_lim_io_full(pid) in
+  let lim_mf = eg_da_lim_mem_full(pid) in
+  let b_l = v_l1 > hard_l ? 1 : 0 in
+  let b_cs = v_cs > lim_cs ? 1 : 0 in
+  let b_is = v_is > lim_is ? 1 : 0 in
+  let b_if = v_if > lim_if ? 1 : 0 in
+  let b_mf = v_mf > lim_mf ? 1 : 0 in
+  let blocked = (b_l + b_cs + b_is + b_if + b_mf) > 0 ? 1 : 0 in
+  let fd = want_json == 1 ? 1 : (blocked == 0 ? 1 : 2) in
+  let m0 = want_json == 1 ? sys_write(1, "{\"ok\":", 6) : (blocked == 0 ? sys_write(1, "DISK_ADMISSION=OK profile=", 26) : sys_write(2, "DISK_ADMISSION=BLOCK profile=", 29)) in
+  let m1 = want_json == 1 ? (blocked == 0 ? sys_write(1, "true", 4) : sys_write(1, "false", 5)) : 0 in
+  let p1 = eg_gfw_out_cstr(out, 2000, 0, prof_ptr, sc) in
+  let zw_hdr = want_json == 1 ? (
+    let w1 = sys_write(1, ",\"profile\":\"", 12) in
+    let w2 = sys_write(1, out, p1) in
+    let w3 = sys_write(1, "\",\"cpus\":", 9) in
+    w1 + w2 + w3
+  ) : (
+    let w1 = sys_write(fd, out, p1) in
+    let w2 = sys_write(fd, " cpus=", 6) in
+    w1 + w2
+  ) in
+  let o1 = eg_gfw_out_i(out, 2000, 0, cpus, sc) in
+  let w_c = sys_write(fd, out, o1) in
+  let w_l1 = sys_write(fd, want_json == 1 ? ",\"load1_x100\":" : " load1_x100=", want_json == 1 ? 14 : 12) in
+  let o2 = eg_gfw_out_i(out, 2000, 0, v_l1, sc) in
+  let w_l1v = sys_write(fd, out, o2) in
+  let w_hl = sys_write(fd, want_json == 1 ? ",\"hard_load_x100\":" : " hard_load_x100=", want_json == 1 ? 18 : 16) in
+  let o3 = eg_gfw_out_i(out, 2000, 0, hard_l, sc) in
+  let w_hlv = sys_write(fd, out, o3) in
+  let w_cs = sys_write(fd, want_json == 1 ? ",\"cpu_some_x100\":" : " cpu_some_x100=", want_json == 1 ? 17 : 15) in
+  let o4 = eg_gfw_out_i(out, 2000, 0, v_cs, sc) in
+  let w_csv = sys_write(fd, out, o4) in
+  let w_is = sys_write(fd, want_json == 1 ? ",\"io_some_x100\":" : " io_some_x100=", want_json == 1 ? 16 : 14) in
+  let o5 = eg_gfw_out_i(out, 2000, 0, v_is, sc) in
+  let w_isv = sys_write(fd, out, o5) in
+  let w_if = sys_write(fd, want_json == 1 ? ",\"io_full_x100\":" : " io_full_x100=", want_json == 1 ? 16 : 14) in
+  let o6 = eg_gfw_out_i(out, 2000, 0, v_if, sc) in
+  let w_ifv = sys_write(fd, out, o6) in
+  let w_mf = sys_write(fd, want_json == 1 ? ",\"mem_full_x100\":" : " mem_full_x100=", want_json == 1 ? 17 : 15) in
+  let o7 = eg_gfw_out_i(out, 2000, 0, v_mf, sc) in
+  let w_mfv = sys_write(fd, out, o7) in
+  let w_end = want_json == 1 ? sys_write(1, "}\n", 2) : sys_write(fd, "\n", 1) in
+  sys_exit((blocked == 0 ? 0 : 1) + ((m0 + m1 + zw_hdr + w_c + w_l1 + w_l1v + w_hl + w_hlv + w_cs + w_csv + w_is + w_isv + w_if + w_ifv + w_mf + w_mfv + w_end) & 0))
+  ))));
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let cmdlit = mem + 256 in
@@ -3113,8 +3449,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
             eg_sb(shlit, 0, 45) + eg_sb(shlit, 1, 104) + eg_sb(shlit, 2, 0) in
   let is_help = (argc == 2 && (eg_cstr_eq(cli_argv_ptr(1), hlit, 32, sc) == 1 || eg_cstr_eq(cli_argv_ptr(1), shlit, 32, sc) == 1)) ? 1 : 0 in
   is_help == 1 ? (
-    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--backup-proof-repair|--audit-sink|--gc-freezer-watchdog|--state-orphan-gc|--help]\n", 284) in
-    sys_exit(wh == 284 ? 0 : 1 + ((z + zhl) & 0))
+    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--backup-proof-repair|--audit-sink|--gc-freezer-watchdog|--state-orphan-gc|--disk-admission|--help]\n", 301) in
+    sys_exit(wh == 301 ? 0 : 1 + ((z + zhl) & 0))
   ) : (
   let adglit = mem + 1344 in
   let drplit = mem + 1384 in
@@ -3143,6 +3479,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
   let zsog = eg_put_f_sog(soglit) in
   let is_sog = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), soglit, 32, sc) : 0 in
   is_sog == 1 ? eg_state_orphan_gc(mem) + ((zad + zon + zbpr + zas + zgfw + zsog) & 0) : (
+  let dalit = mem + 1600 in
+  let zda = eg_put_f_da(dalit) in
+  let is_da = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), dalit, 32, sc) : 0 in
+  is_da == 1 ? eg_disk_admission(mem) + ((zad + zon + zbpr + zas + zgfw + zsog + zda) & 0) : (
   let is_st = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), stlit, 32, sc) : 0 in
   is_st == 1 ? (argc == 2 ? eg_selftest(mem) : (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0)))) : (
     let selit = mem + 704 in
@@ -3218,4 +3558,4 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
                   sys_write(1, "{\"schema_version\":1,\"witness_forced_cmd\":0,\"proxy_forced_cmd\":0}\n", 65)
       ) in
       sys_exit(w == 65 ? 0 : 1 + ((z + zx) & 0))
-    )))))))))))))));
+    ))))))))))))))));
