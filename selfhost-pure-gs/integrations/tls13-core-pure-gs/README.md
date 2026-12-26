@@ -580,3 +580,17 @@ Extends `tls13_core_p25v_gate.gs` (`408/408 PASS`, `9f34bfad`) with `tls13_core_
 
 - **CAS ELF64** (untracked, zero `.elf` committed): `449370` B, SHA-256 `043385ab1f4a0b09351194a3cbf8dbfa3faad87c98f0da07085922e02b860d57`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Region Result ABI (`s[7936..8390]`)**: `ok=1`, `passed=428/428`, `last_fail=0`, `g1..g22=1`, `magic=0x54313358` (`"T13X"`), 2-run SHA-256 parity `PARITY=True`.
+
+## Phase 2.5x — `KeyUpdate`, `NewSessionTicket` & `record_size_limit` (`448/448 PASS`)
+
+Extends `tls13_core_p25w_gate.gs` (`428/428 PASS`, `0dcaa085`) with `tls13_core_p25x_gate.gs` (`448/448 PASS`, `magic=0x54313359` `"T13Y"`):
+
+- **Checks 429–435 (`g23a` — `KeyUpdate`, RFC 8446 §4.6.3)**: allows `update_not_requested (0)` and `update_requested (1)`, rejects unknown values (`2`, `255`, `-1`) and negative epochs with alert `47`, and enforces strict epoch increment (`next_epoch == cur_epoch + 1`, else alert `10`).
+- **Checks 436–442 (`g23b` — `NewSessionTicket`, RFC 8446 §4.6.1)**: rejects tickets before `Finished` with alert `10`, enforces `ticket_lifetime` in `[1, 604800]` (else alert `47`), and requires non-empty `ticket` and `ticket_nonce` (else `decode_error` alert `50`).
+- **Checks 443–448 (`g23c` — `record_size_limit`, RFC 8449)**: enforces `[64, 16385]` (else alert `47`), AEAD ciphertext cap `limit + 16` (else `record_overflow` alert `22`), rejects negative `ct_len` with alert `47`, and accepts `0 B` ciphertext.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `453,130` B, SHA-256 `0fdc6cd2556ce5be0b648a08f803e34aed96fb5f6bd2cd59a366cb8f6e017895`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.446s`, `RUN1=0.474s`, 2-run stdout SHA-256 parity `a7734c4e8bf4459c2450cce76e4ac6a743a6f531757c5bcec496c5f8a4a453a0`.
+- **Region Result ABI (`s[7936..8411]`)**: `ok=1`, `passed=448/448`, `last_fail=0`, `g1..g23=1`, `magic=0x54313359` (`"T13Y"`).
