@@ -1713,15 +1713,15 @@ fn emit_fn_step(b:int, fn_idx:int) -> int =
     let bv = iterate(init_param_var_step, nparams, sq(b, _rst)) in
     // Prologue: push rbp; mov rbp, rsp; sub rsp, 2560 (256 local/param slots + 512 B stack-arg scratch, 16-byte aligned)
     let b1 = emit_u32(emit_b3(emit_b4(bv, 85, 72, 137, 229), 72, 129, 236), 2560) in
-    let b2 = is_region_main == 1 ? emit_region_main_prologue(b1) : ((sid == 0 && nparams > 0 && nparams <= 16) ? emit_stdin_frame_abi(b1, nparams, has_eff == 0 ? 1 : 0) : iterate(save_param_step, nparams, b1)) in
+    let b2 = is_region_main == 1 ? emit_region_main_prologue(b1) : ((sid == 0 && nparams > 0 && nparams <= 16 && has_eff == 0) ? emit_stdin_frame_abi(b1, nparams, 1) : iterate(save_param_step, nparams, b1)) in
     let b5 = is_blk == 1 ? (
       let b3 = iterate(compile_stmt_step, body_len + 4, sq(b2, wr64(b2, 240, body_off) + wr64(b2, 248, body_off + body_len))) in
       // Fallback epilogue (return 0 if control reaches end without explicit return)
       emit_b4(emit_b4(b3, 49, 192, 72, 137), 236, 93, 195, 144)
     ) : (
       let b3 = compile_expr_range(b2, body_off, body_off + body_len) in
-      // Epilogue: region_main writes i32[] to stdout & returns 0
-      is_region_main == 1 ? emit_region_main_epilogue(b3) : ((sid == 0 && nparams > 0 && nparams <= 16) ? emit_scalar_frame_epilogue(b3) : emit_b6(b3, 88, 72, 137, 236, 93, 195))
+      // Epilogue: region_main writes i32[] to stdout & returns 0; pure scalar main writes <q to stdout; effectful main returns rax as exit code
+      is_region_main == 1 ? emit_region_main_epilogue(b3) : ((sid == 0 && nparams > 0 && nparams <= 16 && has_eff == 0) ? emit_scalar_frame_epilogue(b3) : emit_b6(b3, 88, 72, 137, 236, 93, 195))
     ) in
     rd64(b5, 72) != 0 ? b5 : (
       let code_len = rd64(b5, 128) in
