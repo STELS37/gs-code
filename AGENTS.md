@@ -1,101 +1,71 @@
 # AGENTS.md — Pure-GS Zero-Dependency Control Plane (`gs-code`)
 
-If you are a new AI agent connecting to `/srv/projects/gs-code`, read this first. Everything below is verified, zero-dependency, and Direct-to-Main.
+If you are a new AI agent connecting to `/srv/projects/gs-code`, read this first. Everything below follows the owner-locked **5-Contour Architecture Doctrine** (2026-12-26).
 
-## 1. Core Mission & Non-Negotiable Invariants
-- **100% Zero External Dependencies** in `selfhost-pure-gs/`, `apps/pure-gs/`, `scripts/{verify-pure-gs-revolution,gs-run,gs-land,gs-self-test,gs-doctor,build-pure-gs}.sh`, and `.githooks/pre-commit`:
-  - `0` `.py` / `.pyc` / `.js` / `.mjs` / `.cjs` / `.ts` / `.mcpbackup.*`
-  - `0` `awk` / `gawk` / `mawk` / `python` / `python3` / `node` / `perl` / `ruby`
-  - `0` `libc` (all ELF64 binaries are static `ET_EXEC` x86_64 with zero `PT_DYNAMIC`/`PT_INTERP`)
-  - `0` `/tmp` runtime scratch (isolated inside `.gs-cache/.verify.*`, `.run.*`, `.selftest.*` with `trap` cleanup)
-  - `0` polling timers, `0` `/etc/systemd/system/*.service` writes
-- **Direct-to-Main**: always verify and land via `sh scripts/gs-land.sh` (repo-local `flock`, 3× rebase/push retry, never touch unrelated dirty files owned by parallel agents).
+## 1. 5-Contour Architecture Doctrine & Non-Negotiable Invariants
+- **Single directory, direct-to-main**: NO feature branches, NO git worktrees. All agents work directly in `/srv/projects/gs-code` and land atomically on `origin/main` via `flock -x .git/gs-land.lock` + isolated `GIT_INDEX_FILE` (never touch unrelated dirty files owned by parallel agents).
+- **Zero new foreign files**: `NEW_PY=0`, `NEW_SH=0`, `NEW_MJS=0`, `NEW_C=0`, zero `.bak*` / `.mcpbackup.*`. Commit only `.gs` sources (and canonical docs); compiled `.elf` binaries live in `.gs-cache/` or `/tmp/` during verification (cleaned afterwards).
+- **Preserve `REPO_ELF_COUNT=7`**: only the 7 tracked bootstrap stage ELFs live in Git (`bootstrap/gs-seed.x86_64.elf` + 6 files under `bootstrap/stages/`).
+- **Zero libc**: all compiled ELF64 binaries are static `ET_EXEC` x86_64 with `PT_INTERP=0`, `PT_DYNAMIC=0`, `DT_NEEDED=0`.
+- **Sequential low-priority builds**: compile sequentially with `nice -n 10`, clean `/tmp` after verification.
 
-## 1.5 Universal Platform Law (`NO-PER-PROJECT-KERNELS`) — Read Before Building Anything New
-- **NEVER create a new monolithic per-project kernel under `apps/pure-gs/`**. `apps/pure-gs/` is closed to ad-hoc project kernels and holds only the 6 canonical showcase/reference apps (`GS_MANIFEST_ABI_SYNC`).
-- **Compose, don't duplicate**: every new project or service MUST compose shared platform primitives and compile as a thin domain handler (`30–150 LOC`) via multi-module `--dep`:
-  - **1-command scaffold + build + certify**: `sh scripts/gs-new-service.sh <name> <target-dir>` (uses `--dep src/stdlib/service-kit.gs`, `DET=true`, `ZERO_LIBC=true`, `< 1 s`).
-  - **Shared zero-libc subsystems (`selfhost-pure-gs/subsystems/`)**: `aes-gcm`, `sha256-protocol` (SHA-256/HMAC/HKDF), `x25519` (RFC 7748), `base64-url` (RFC 4648), `durable-queue` (idempotent lease/backoff queue), `storage`, `storage-tree`, `utf8`, `unicode`, `binary`, `png`, `keccak`, `mlkem-*`, `mldsa-*`.
-  - **Full catalog & ABI guide**: read `docs/UNIVERSAL_GS_PLATFORM.md` before writing any new crypto, queue, HTTP, or service code.
+### The 5 Closed Contours
+1. **Contour 1 — Transactional Symstore (`gs sym`)**: single-place OCC DAG (`std/symbol_store.gs` + `gs_symstore_dag`) with `gs sym lease|commit|batch-commit|query|health|materialize|gc` and atomic `gs land` projection to `origin/main`.
+2. **Contour 2 — S1–S5 v2 Compiler & Chunk Linker**: lifts legacy S1/S5 ceilings (0-arg `fn`, unary `-`, `;`, `let _ = ...`, native bitwise/div/mod, `std/arena`, per-symbol `.o32` chunk cache).
+3. **Contour 3 — Unified Native `gs` + `gs mcp` & Zero-Foreign**: collapse `scripts/gs` (44.8 KB, 1,279 LOC POSIX `.sh`) into the **8 orthogonal native commands** (`new | build | run | test | check | sym | cas | doctor`) plus `mcp` and `bootstrap` in one static zero-libc ELF (`std/gs_unified_router.gs`, `std/gs_cli_router.gs`). Zero duplicate symbols across `std/*.gs` (`STD_DUPLICATE_FNS=0`). Canonical byte/buffer/epoll I/O lives in `std/io.gs`.
+4. **Contour 4 — Real Byte-Buffer Runtime + Multi-Arch**: `std/arena`, `std/io`, `std/io_contract`, `std/net_contract`, `std/target_{abi,header,layout}.gs` with `DET=2/2`.
+5. **Contour 5 — Canonical Repo Topology & Evolution Loop**: flat directories, bounded `.gs` module sizes, generated maps/xrays, continuous dedup (`gs check --dedup`).
 
-## 1.6 Golden Pure-GS Test & Script Template (Zero `.py`/`.sh`/`.elf` in Git)
-`NEW_PY=0`, `NEW_SH=0`, `NEW_MJS=0`, `NEW_C=0` are enforced by `.githooks/pre-commit` (`C-FREEZE`, `PY-FREEZE`, `SH-FREEZE`). Commit only `.gs` sources; `.elf` binaries are compiled on demand into content-addressed `.gs-cache/bin/<sha256>.elf` (warm run `<10 ms`):
-- Scaffold: `./scripts/gs new test <name>` or `./scripts/gs new script <name>`
-- Run / Test: `./scripts/gs run <file.gs> [args...]` | `./scripts/gs test <file_or_dir>`
-- First-wave control-plane replacements (as `std/kit` lands): `scripts/gs`, `scripts/verify-mandatory-catalog.py`, `scripts/gs-local-activate.py`, `scripts/test-std-schema.py`.
+## 2. Current Verified Foreign Surface (Remaining to Retire)
+- `scripts/gs`: 44,829 B / 1,279 LOC POSIX shell wrapper (50+ subcommands mapped into the 8 orthogonal commands + `mcp` + `bootstrap`).
+- `src/mcp-stdio.mjs`: 24,530 LOC (fenced until owner-approved cutover to native `gs mcp`).
+- `src/cli.mjs`: 40,743 LOC (fenced via `/usr/local/bin/gs-code` symlink until cutover).
+- Remaining C/headers: **9 `.c` + 22 `.h`** (including fenced `selfhost-pure-gs/runtime/gs_driver_p3.c`, `src/native-tensor-cpu.c`, `tools/common/gs_tool_rt.h`).
 
+## 3. Canonical `gs sym` & Agent Workflow
+1. **Locate & inspect symbols** instead of rewriting large files:
+   - `gs sym query <symbol>` / `gs sym map` / `gs sym health --strict`
+   - Driver direct check: `./selfhost-pure-gs/bin/gs_driver_p3.elf query <file.gs> <symbol>`
+2. **Compile & verify deterministically** (sequentially with `nice -n 10`, output to `/tmp/`):
+   - `./selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile <src.gs> /tmp/<name>.a.elf [flags...]`
+   - `./selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile <src.gs> /tmp/<name>.b.elf [flags...]`
+   - Confirm identical SHA-256 (`DET=2/2`) and `./selfhost-pure-gs/bin/gs_driver_p3.elf --check-elf64 /tmp/<name>.a.elf`.
+3. **Run & test**:
+   - Feed scalar inputs via regular file redirection (`< input.txt`), not multi-process pipes.
+   - Clean `/tmp/<workdir>` before finishing.
+4. **Land directly on `origin/main`**:
+   - Acquire `flock -x .git/gs-land.lock`, build commit with an isolated `GIT_INDEX_FILE` containing only your verified paths, push to `origin/main`.
+   - Record exact SHA and verified counts in `/srv/projects/AGENT_BACKLOG.md` under `fcntl.flock`.
+
+## 4. Universal Platform Law (`NO-PER-PROJECT-KERNELS`)
+- Do **not** create monolithic per-project kernels under `apps/pure-gs/`.
+- Reuse shared modules in `std/` (canonical `std/io.gs`, `std/io_contract.gs`, `std/arena.gs`, `std/symbol_store.gs`, `std/gs_unified_router.gs`, `std/gs_cli_router.gs`) and `selfhost-pure-gs/subsystems/`.
+- Keep `std/*.gs` strictly collision-free (`STD_DUPLICATE_FNS=0`). Prefix module-internal helpers (`se_*` in `schema_engine.gs`, `pp_*` in `probe_proc.gs`, `ks_*` in `kit_selftest.gs`, `p24_*` in `phase24_http_kv_gate.gs`, `std_io_*` in `io.gs`, `gur_*` in `gs_unified_router.gs`).
+
+## 5. Golden Pure-GS Module Template
 ```gs
-// Golden pure-GS test/script template (25 lines)
-// Scaffold: ./scripts/gs new test example_check
-// Run:      ./scripts/gs test tests/example_check.gs
-import std/kit
-import std/test
+// Minimal pure-GS module template (zero-libc, DET=2/2, collision-free prefix)
+import std/io_contract
 
-fn add_checked(a:int, b:int) -> int = a + b;
+fn ex_add_checked(a:int, b:int) -> int = a + b;
 
-fn run_checks(x:int) -> int =
-  let c0 = add_checked(2, 3) == 5 ? 0 : 1 in
-  let c1 = add_checked(10, 0 - 4) == 6 ? 0 : 2 in
-  c0 + c1 + (x & 0);
+fn ex_selftest(seed:int) -> int =
+  let z = seed & 0 in
+  let c0 = ex_add_checked(2 + z, 3) == 5 ? 0 : 1 in
+  let c1 = ex_add_checked(10, -4) == 6 ? 0 : 2 in
+  c0 | c1;
 
-effect(write, exit_group)
-fn main(argc_dummy:int) -> int =
-  let fails = run_checks(cli_argc() + (argc_dummy & 0)) in
-  let _w = fails == 0
-    ? sys_write(1, "PASS: example_check\n", 20)
-    : sys_write(2, "FAIL: example_check\n", 20) in
-  sys_exit(fails == 0 ? (0 + (_w & 0)) : (1 + (_w & 0)));
+fn main(x:int) -> int = ex_selftest(x);
 ```
+> Note: Only keep `(_tok & 0)` chains where strictly required to prevent DCE from dropping side-effectful syscall/buffer calls (as documented in `std/kit_selftest.gs`); pure arithmetic expressions do not need them.
 
-## 2. One-Command Orientation & Verification
-Run these in order when starting work:
-1. `sh scripts/gs-doctor.sh` — **instant gap finder**: shows toolchain status, all 5 native ELF64 guards, all 6 canonical apps vs newer verified releases in `/tmp/gs-revolution/`, zero-dep compliance, and prioritized `NEXT_ACTION` items.
-2. `sh scripts/verify-pure-gs-revolution.sh` — full 5/5 self-hosting fixpoint + 5 native guards + all 6 apps (Self-Healing CAS). Pass `--app <name>` for ~600 ms single-app check.
-3. `sh scripts/gs-self-test.sh` — exhaustive **49/49 fail-closed** machine-code test matrix across all 5 native zero-libc control-plane ELF64 binaries (`101..109`, `201..206`, `301..312`, `401..408`, `501..506`).
-4. `sh scripts/gs-run.sh --list | --smoke | --bench [N] | <app> [i64_args...]` — zero-dependency runner & benchmark CLI.
-5. `sh scripts/gs-land.sh --sync -m "feat(pure-gs): ..."` — auto-ingests strictly newer `SHA256SUMS`-verified compiler stacks and apps (never downgrades `main.gs`), verifies, commits, and pushes to `origin/main`.
+## 6. Compiler & Runtime Notes (Verified Reality)
+- Current self-hosted driver: `selfhost-pure-gs/bin/gs_driver_p3.elf` (supports `--det-compile`, `--check-elf64`, `--list-deps`, `--doctor`, `build|run|test|query|patch|dedup`).
+- Always verify `DET=2/2` and `PT_INTERP=0 / PT_DYNAMIC=0 / DT_NEEDED=0`.
+- When passing `stdin` to zero-libc scalar ELFs, use regular file redirection (`< file`).
+- Remote shell tools may strip `${...}` braces in inline strings — prefer structured file-write tools for multi-line files.
 
-## 3. Architecture: 5 Native Zero-Libc Control-Plane Binaries (`selfhost-pure-gs/`)
-- `bin/gs_launcher_p2.elf` (`9,776 B`) + `gen/` (`S1–S5` = `226,006 B` on `stack98-rc/gen4`, `5/5` fixpoint).
-- `bin/gs_elf64_guard.elf` (`3,504 B`, `12q`, `src/gs-elf64-guard.gs`, codes `201..206`) — validates static zero-libc ELF64 headers/phdrs via 1-fork `od -An -v -tu2 -N236`.
-- `bin/gs_system_gate.elf` (`2,944 B`, `10q`, `src/gs-system-gate.gs`, codes `101..109`) — enforces zero forbidden files/interpreters, 5/5 fixpoint, S1–S5 size ceiling/no-regression, app gate.
-- `bin/gs_app_policy.elf` (`3,424 B`, `12q`, `src/gs-app-policy.gs`, codes `301..312`) — certifies every app's ABI, ELF size, guard RC, 2× build det, 5× zero + 2× nz runtime det, CAS state, and `env -i PATH=""` isolation.
-- `bin/gs_abi_guard.elf` (`3,296 B`, `10q`, `src/gs-abi-guard.gs`, codes `401..408`) — validates `gs_launcher_p2.elf` compiler ABI flags before compiling/executing.
-- `bin/gs_cas_guard.elf` (`2,672 B`, `8q`, `src/gs-cas-guard.gs`, `0=KEEP`, `1=EVICT`, codes `501..506`) — computes CAS integrity & LRU eviction decisions inside `prune_cas()`.
-
-## 4. Prioritized Backlog of Gaps (Pick One & Land!)
-Canonical multi-phase plan lives in `docs/ROADMAP.md` (`Next-phase execution plan: Closing the Agent-Native & Pure-GS Gap`). Follow `NO-PER-PROJECT-KERNELS` (Section 1.5) and pick the highest-priority unblocked item:
-
-1. **[P0 / GATES] Close failing `gs-doctor.sh` checks**: fix `GS_ZLG_SHA256SUMS_VERIFY=FAIL`, `GS_SUBSYSTEMS_SHA256=FAIL` (`2/24` subsystems), and `GS_MANIFEST_ABI_SYNC=FAIL` (restore/wire `manifest.json` and `gs_detect_scalars.elf` / `gs_abi_detect_w2.elf`) so `sh scripts/gs-doctor.sh` exits `0` with zero `FAIL`s.
-2. **[P1 / COMPILER-ABI] Native Bitwise, Div/Mod & Zero-Copy Frame ABI in `S1–S5`**: finish native x86-64 lowering for `&`, `|`, `^`, `<<`, `>>`, `/`, `%`, 0-arg functions, full 64-bit literals, and typed `struct`/Frame ABI (lifting the `--scalars 15` `stdin` ceiling) to eliminate manual bit-subtraction cascades (e.g. `apps/pure-gs/myvpn/main.gs`, target 3–10× source/token reduction).
-3. **[P2 / AGENT-UX] Port `Authoring Kernel v2` + WP-Repair to zero-libc `gs-native`**: bring deterministic auto-fix, type inference, and topological `requires` repair (`src/native-diagnostics.mjs`, `src/native-pure-repair.mjs`) into a standalone zero-libc CLI (`gs-native --check --autofix --repair --json`, `<10 ms`, `22/22` benchmark parity, 1-line counterexamples).
-4. **[P3 / INCREMENTAL] Symbol-level semantic editing (`gs-query` / `gs-patch`) & modular `S2+S4` caching**: let agents edit single functions + direct contract signatures instead of 200–258 KB monolithic `main.gs` files (80–95% token reduction), backed by content-addressed IR/ELF chunk linking (`<50 ms` incremental rebuild).
-5. **[P4 / RUNTIME] Capability-based native I/O runtime**: expose statically checked Linux syscalls (`epoll`/`io_uring`, sockets, `mmap` KV, native HTTP/1.1 + streaming JSON) so agents can ship complete zero-libc microservices without Python/Node/sh wrappers.
-6. **[P5 / BENCHMARK] Agentic Arena Benchmark & Self-Evolving Stdlib**: automated 30–50 task benchmark from real apps (`myvpn`, `greenchat`, `tender`, `office-managers-os`, `slteshka`, `ledger`) measuring total tokens (incl. retries), first-pass rate, and regressions for GS Code vs TypeScript/Python/Rust; wire `Evolution Protocol` semantic dedup into the authoring loop.
-7. **[DONE / ONGOING] Maintenance**: `slteshka` already optimized (`~1.35 s/op` -> `~0.61–1.02 ms/op`, `953/953` parity); monitor `office-managers-os` (`~2.6–3.8 ms/op`), add corrupt-CAS auto-healing test (`cas=HEALED`) to `gs-self-test.sh`, and keep `MCPBACKUP_COUNT=0` (never touch unrelated dirty files owned by parallel agents).
-
-## 5. Verified Pure-GS Compiler & Runtime Gotchas (Do Not Re-Discover)
-- S1 does **not** support `%`, `/`, `&`, `>>` operators, zero-arg `fn f()`, or integer literals `> 2^31 - 1`. Use `+`, `-`, `*`, comparisons, `?:`, `let ... in ...`.
-- S5 max scalar parameter count is **`15`** (`--scalars 16` fails `ERR S5`).
-- S1 max function count ceiling is **`512`** functions per compilation unit.
-- Zero-libc runtime entry stub rejects negative scalar inputs outside safe range (`RC=3`). Keep guard/policy scalar inputs non-negative (e.g. `ordinal_mode=0` for auto `-1`).
-- Zero-libc ELF64 binaries perform a single `read(0, buf, N)`. Always feed input via regular file redirection (`< "$file"`), never multi-process pipes (avoids short-read).
-- Remote shell tools may strip `${...}` braces in inline strings — always write scripts with file-write tools instead of heredoc brace interpolation.
-
-## 6. Safety Fences (Never Touch)
-- Live `/opt/` deployments
-- `src/selfhost/sha256.gs`
-- `/etc/systemd/system/*.service`
-- Active MyVPN production traffic (`ru1`/`ru2`/`de2`)
-- `trading-executor-daemon.service`
-
-## 7. Universal GS Platform Directive (`docs/UNIVERSAL_GS_ARCHITECTURE.md`)
-- Build complete programs in pure GS by reusing `std/` and `selfhost-pure-gs/subsystems/` — do **not** create disposable one-off micro-kernels when logic belongs in a shared module.
-- Canonical zero-libc CLI pipeline (0 Node / Python / awk / perl / ruby):
-  - `scripts/gs-selfhost-compile.sh` (canonical `selfhost-pure-gs/gen/` default, `GS_COMPILER_DRIVER_SYNC=PASS`)
-  - `scripts/verify-zero-deps.sh` (`GS_VERIFY_ZERO_DEPS_NATIVE=PASS`)
-  - `scripts/seal-native-runtime.sh --check` (`GS_SEAL_NATIVE_RUNTIME=PASS`)
-  - `integration/native-bench-zero-libc/run.sh` (14/14 pure-GS ELF64 benchmarks, `GS_NATIVE_BENCH_ZERO_LIBC=PASS`)
-  - `scripts/gs-doctor.sh` (`GS_DOCTOR_GATE_RC=0`, `GS_SEAL_AND_ZERO_DEPS_NATIVE=PASS`)
-  - `scripts/gs-selfhost-bootstrap.sh` (`5/5` bit-exact fixpoint), `scripts/gs-self-test.sh` (`1270/1270`), `parity-3775` harness.
-
+## 7. Safety Fences (Never Touch Without Owner Approval)
+- Live `/opt/` deployments and `/etc/systemd/system/*.service`
+- Fenced binaries/files: `src/mcp-stdio.mjs`, `/usr/local/bin/gs-code`, `src/selfhost/sha256.gs`, `selfhost-pure-gs/runtime/gs_driver_p3.c`, `src/native-tensor-cpu.c`, `tools/common/gs_tool_rt.h`
+- Active MyVPN production traffic (`ru1`/`ru2`/`de2`) and `trading-executor-daemon.service`

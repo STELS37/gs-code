@@ -1,4 +1,4 @@
-// std/io.gs — Pure-GS zero-libc epoll event loop & non-blocking buffer foundation.
+// std/io.gs — Canonical pure-GS zero-libc epoll event loop, non-blocking buffer & byte I/O helpers.
 // Reuses std/io_contract.gs (zero duplication) and aligns with src/selfhost/cap-io-policy.gs.
 
 import std/hdr_status;
@@ -43,7 +43,7 @@ fn std_io_cap_event_loop_allows(nr:int) -> int =
   std_io_cap_hard_denied(nr) == 1 ? 0 :
   (nr == 291 || nr == 233 || nr == 232 || nr == 281 || nr == 228 || nr == 3) ? 1 : 0;
 
-// Error classification helpers reusing 11.
+// Error classification helpers reusing 11 (EAGAIN/EWOULDBLOCK) and 4 (EINTR).
 fn std_io_is_wouldblock(ret:int) -> int =
   ret == (0 - 11) ? 1 : 0;
 
@@ -75,3 +75,26 @@ fn std_io_nb_write_step(head:int, tail:int, cap:int, ret:int) -> int =
   (cap <= 0 || head < 0 || tail < head || tail > cap) ? (0 - 1) :
   ret > 0 ? (head + ret <= tail ? head + ret : (0 - 1)) :
   (ret == (0 - 11) || ret == (0 - 4)) ? head : (0 - 1);
+
+// Canonical zero-libc byte & little-endian integer buffer helpers
+// (consolidated from duplicated local helpers in std/schema_engine.gs and std/probe_proc.gs).
+fn std_io_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+
+fn std_io_wr_b(p:int, off:int, v:int) -> int =
+  let rc = buf_set_byte(p, off, v & 255) in (rc >= 0) ? p : p;
+
+fn std_io_rd32le(p:int, off:int) -> int =
+  std_io_ub(p, off) | (std_io_ub(p, off + 1) << 8) | (std_io_ub(p, off + 2) << 16) | (std_io_ub(p, off + 3) << 24);
+
+fn std_io_rd64le(p:int, off:int) -> int =
+  (std_io_rd32le(p, off) & 4294967295) | ((std_io_rd32le(p, off + 4) & 4294967295) << 32);
+
+fn std_io_wr32le(p:int, off:int, v:int) -> int =
+  let p1 = std_io_wr_b(p, off, v) in
+  let p2 = std_io_wr_b(p1, off + 1, v >> 8) in
+  let p3 = std_io_wr_b(p2, off + 2, v >> 16) in
+  std_io_wr_b(p3, off + 3, v >> 24);
+
+fn std_io_wr64le(p:int, off:int, v:int) -> int =
+  let p1 = std_io_wr32le(p, off, v & 4294967295) in
+  std_io_wr32le(p1, off + 4, (v >> 32) & 4294967295);
