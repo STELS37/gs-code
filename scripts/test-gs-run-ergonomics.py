@@ -197,7 +197,46 @@ def main():
             assert dp.returncode != 0 and marker in combined, (dname, dp.returncode, marker, combined)
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/9 diag_exact_4class=4/4 task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # 10. Multi-file / deep-line GS_ERR diagnostics + representative Pillar-5 compile parity
+        deep_syn_body = "".join(f"fn ok_{i}(x:int) -> int = x + {i};\n" for i in range(1, 16)) + "fn bad_deep(x:int) -> int = (x + 1;\n"
+        helper_body = "fn p5_helper(x:int) -> int = x + 42;\n"
+        entry_undef_body = "import ./p5_helper.gs\nfn ok_e(x:int) -> int = p5_helper(x);\nfn bad_e(x:int) -> int = nope_missing_p5_sym(x);\n"
+        eff_body = "fn e1(x:int) -> int = x + 1;\nfn e2(x:int) -> int = x + 2;\nfn e3(x:int) -> int = x + 3;\nfn e4(x:int) -> int = x + 4;\nfn bad_eff(x:int) -> int = __syscall1(60, x);\n"
+        helper_fp = os.path.join(tmp, "p5_helper.gs")
+        with open(helper_fp, "w") as hf:
+            hf.write(helper_body)
+        mf_cases = [
+            ("deep_syn",       "E_S1_PARSE",         16, deep_syn_body),
+            ("p5_entry_undef", "E_UNDEFINED_SYMBOL",  3, entry_undef_body),
+            ("p5_eff",         "E_EFFECT_VIOLATION",  5, eff_body),
+        ]
+        for mname, exp_code, exp_line, body in mf_cases:
+            mfp = os.path.join(tmp, f"{mname}.gs")
+            mep = os.path.join(tmp, f"{mname}.elf")
+            with open(mfp, "w") as mf:
+                mf.write(body)
+            mp = subprocess.run(
+                [DRIVER, "--det-compile", mfp, mep, "--no-isolate", "--regions", "0", "--scalars", "0"],
+                env={"PATH": ""}, capture_output=True, text=True,
+            )
+            combined = (mp.stderr or "") + "\n" + (mp.stdout or "")
+            marker = f"GS_ERR|{exp_code}|{mfp}:{exp_line}:"
+            assert mp.returncode != 0 and marker in combined, (mname, mp.returncode, marker, combined)
+        myvpn_src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "apps", "pure-gs", "myvpn", "main.gs")
+        myvpn_e1 = os.path.join(tmp, "myvpn_1.elf")
+        myvpn_e2 = os.path.join(tmp, "myvpn_2.elf")
+        for out_elf in (myvpn_e1, myvpn_e2):
+            cp = subprocess.run(
+                [DRIVER, "--det-compile", myvpn_src, out_elf, "--no-isolate", "--regions", "0", "--scalars", "0"],
+                env={"PATH": ""}, capture_output=True, text=True,
+            )
+            assert cp.returncode == 0 and os.path.isfile(out_elf), (cp.returncode, cp.stdout, cp.stderr)
+        with open(myvpn_e1, "rb") as f1, open(myvpn_e2, "rb") as f2:
+            b1, b2 = f1.read(), f2.read()
+        assert b1 == b2 and len(b1) > 0, (len(b1), len(b2))
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/10 diag_exact_4class=4/4 multi_file_p5=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
