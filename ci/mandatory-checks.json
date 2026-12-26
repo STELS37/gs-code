@@ -5310,6 +5310,45 @@
       "category": "runtime",
       "tool": "gs-seed",
       "legacy_obligations": []
+    },
+    {
+      "id": "test-compute-pool-cpk1-repl-e2e-pure-gs",
+      "source": "std/compute_pool_cpk1_repl_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/compute_pool_cpk1_repl_e2e.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_CPK1_REPL=PASS repl=136B failover=OK sigkill=9 key_rot=1->2 tree_head=OK rev_neg=401 stale_neg=409 mac_neg=401 tamper_neg=422 zero_libc=1"
+      },
+      "real_failures": [
+        "cpk1_repl_pull_or_apply_failed",
+        "cpk1_repl_tamper_accepted",
+        "cpk1_repl_leader_failover_broken",
+        "cpk1_repl_post_failover_tree_head_mismatch",
+        "cpk1_repl_revoked_key_accepted",
+        "cpk1_repl_stale_gen_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_pool_cpk1_repl_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_pool_cpk1_repl_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_repl_e2e.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "title": "Pure-GS zero-libc Phase 3/4 live CPK1 WAL replication & leader failover E2E",
+      "description": "Forked Leader->Follower TCP replication of 136B CPK1+tail payload, cold fsync persist, SIGKILL leader failover, epoch 1->2 key rotation, unified TREE_HEAD parity, and fail-closed rejects (401/409/422) (DET=2/2)",
+      "failure_tags": [
+        "compute_pool_cpk1_repl_e2e_fail"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
