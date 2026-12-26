@@ -1237,6 +1237,8 @@ fn copy_nodep_step(st:int, i:int, m:int, start_idx:int, argc:int) -> int =
   cur >= argc ? st :
   cstr_eq(cli_argv_ptr(cur), o_tmp(m) + 1024) == 1 ?
     ((cur + 2) | (out_n << 16)) :
+  dcli_is_diag_json(cli_argv_ptr(cur), o_tmp(m) + 1088) == 1 ?
+    ((cur + 1) | (out_n << 16)) :
     let _w = wr_u64_le(o_av(m), out_n * 8, cli_argv_ptr(cur)) in
     ((cur + 1) | ((out_n + 1) << 16)) + (_w & 0);
 
@@ -1500,11 +1502,16 @@ fn cmd_bootstrap(m:int, argc:int) -> int =
 // Stage 2.2: --diag=json flag, i64 idiv/mod guards, 7+ arg frame offsets, multiline 64-arg sig check.
 effect(mmap)
 fn lit_cmd_diag_json(b:int) -> int =
-  11 + ((wr_u64_le(b, 0, 7735584950171544877) + wr_u32_le(b, 8, 7237483)) & 0);
+  11 + ((wr_u64_le(b, 0, 7655388609677372717) + wr_u32_le(b, 8, 7237491)) & 0);
+
+effect(mmap)
+fn lit_cmd_diag_json_dash(b:int) -> int =
+  11 + ((wr_u64_le(b, 0, 7650885010050002221) + wr_u32_le(b, 8, 7237491)) & 0);
 
 effect(mmap)
 fn dcli_is_diag_json(ptr:int, tmp:int) -> int =
-  cstr_eq(ptr, tmp + (lit_cmd_diag_json(tmp) & 0));
+  cstr_eq(ptr, tmp + (lit_cmd_diag_json(tmp) & 0)) == 1 ? 1 :
+  cstr_eq(ptr, tmp + (lit_cmd_diag_json_dash(tmp) & 0));
 
 fn dcli_i64_min() -> int = 0 - 9223372036854775807 - 1;
 fn dcli_idiv_safe(a:int, b:int) -> int =

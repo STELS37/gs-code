@@ -6,9 +6,9 @@
 // Reuses std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs} read-only.
 // 88 deterministic checks, zero libc, MAGIC=0x54313347 ("T13G"), geo=10240,0,0,0,0,0,0,0.
 
-import std/crypto_aead_hash
-import std/net_tls
-import std/crypto_asn1_x509
+import "std/crypto_aead_hash.gs"
+import "std/net_tls.gs"
+import "std/crypto_asn1_x509.gs"
 
 fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);

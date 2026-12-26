@@ -1,5 +1,5 @@
 // Pure-GS zero-libc policy core for scripts/test-cap-bpf-apps.sh
-import std/slice
+import "std/slice.gs"
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 

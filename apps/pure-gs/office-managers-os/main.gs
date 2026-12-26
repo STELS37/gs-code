@@ -1,6 +1,6 @@
 // Consolidated domain module: apps/pure-gs/office-managers-os/main.gs
 
-import std/policy-eval
+import "std/policy-eval.gs"
 // Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
 
 enum OmGovernanceVerdict {

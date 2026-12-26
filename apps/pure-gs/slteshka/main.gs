@@ -1,4 +1,4 @@
-import std/bits
+import "std/bits.gs"
 // Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
 
 enum SlteshkaVerdict {

@@ -1,4 +1,4 @@
-import std/bits
+import "std/bits.gs"
 // MyVPN GS v326: OPEN rb_disp [47:32] block2 [43:40] bit0 action=491 (rtt_b[40]=1099511627776 dc, block2>block1>block0, rb[47:32]>ra fc_q16 [31:16])
 // Phase 3 native bitwise migration: zero mvpn_v326_st cascades, direct x86-64 & / >> bit extraction.
 // Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):

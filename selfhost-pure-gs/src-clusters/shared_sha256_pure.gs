@@ -1,4 +1,4 @@
-import std/sha256
+import "std/sha256.gs"
 
 // Shared pure-GS zero-libc FIPS 180-4 SHA-256 helper (extracted from scripts/pure-gs/gs_release_seal.gs).
 // Fast word-packed u64 implementation: zero extra RAM (1024 B ctx), 8x register-unrolled rounds,

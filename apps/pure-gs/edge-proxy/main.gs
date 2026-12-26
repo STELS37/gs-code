@@ -9,15 +9,15 @@
 //   - Pure expression-form (Stage 1 compatible); DET=1, zero_libc=1
 //   - Self-test returns 0 iff all 44 deterministic checks PASS
 
-import std/io_contract;
-import std/net_contract;
-import std/http_core;
-import std/kv_wal_core;
+import "std/io_contract.gs";
+import "std/net_contract.gs";
+import "std/http_core.gs";
+import "std/kv_wal_core.gs";
 // std/schema removed in Phase 0.4f; scalar envelope checks aligned with std/schema_engine.gs limits below.
-import std/net_dns;
-import std/net_tls;
-import std/crypto_asn1_x509;
-import std/crypto_aead_hash;
+import "std/net_dns.gs";
+import "std/net_tls.gs";
+import "std/crypto_asn1_x509.gs";
+import "std/crypto_aead_hash.gs";
 
 // ---- Edge-proxy bounded limits & protocol constants ----
 fn ep_magic() -> int = 1162102608;          // "EDGP" (0x45444750)
