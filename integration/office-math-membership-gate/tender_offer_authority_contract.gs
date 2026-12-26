@@ -267,8 +267,38 @@ fn toa_selftest_part5() -> int =
   let c62 = (toa_pdf_binding_ok(1, 1, 4096, 4096, 8881, 8881, 9002, 9001) == 504) ? 1 : 0 in
   c51 + c52 + c53 + c54 + c55 + c56 + c57 + c58 + c59 + c60 + c61 + c62;
 
+// MP-6j: SMTP/IMAP reply_plan envelope adapter boundary guard
+// Returns: 0=ok, 601=threading_mismatch, 602=dup_retry_key, 603=crlf_injection, 604=allowlist_or_bcc_leak
+fn toa_smtp_imap_ok(thread_ok: int, seen_retry_h: int, retry_h: int,
+                    crlf_detected: int, allow_ok: int, bcc_leak: int) -> int =
+  (thread_ok != 1) ? 601 :
+  (seen_retry_h == retry_h) ? 602 :
+  (crlf_detected != 0) ? 603 :
+  ((allow_ok != 1 || bcc_leak != 0) ? 604 : 0);
+
+// MP-6j: strict fail-closed priority across cutover boundaries (401..403 > 501..504 > 601..604)
+fn toa_cutover_decide(tx_rc: int, pdf_rc: int, mail_rc: int) -> int =
+  (tx_rc != 0) ? tx_rc :
+  (pdf_rc != 0) ? pdf_rc : mail_rc;
+
+// MP-6j: 12 SMTP/IMAP adapter & cutover priority checks (c63..c74)
+fn toa_selftest_part6() -> int =
+  let c63 = (toa_smtp_imap_ok(1, 0, 555, 0, 1, 0) == 0) ? 1 : 0 in
+  let c64 = (toa_smtp_imap_ok(0, 0, 555, 0, 1, 0) == 601) ? 1 : 0 in
+  let c65 = (toa_smtp_imap_ok(1, 555, 555, 0, 1, 0) == 602) ? 1 : 0 in
+  let c66 = (toa_smtp_imap_ok(1, 0, 555, 1, 1, 0) == 603) ? 1 : 0 in
+  let c67 = (toa_smtp_imap_ok(1, 0, 555, 0, 0, 0) == 604) ? 1 : 0 in
+  let c68 = (toa_smtp_imap_ok(1, 0, 555, 0, 1, 1) == 604) ? 1 : 0 in
+  let c69 = (toa_smtp_imap_ok(0, 555, 555, 1, 0, 1) == 601) ? 1 : 0 in
+  let c70 = (toa_smtp_imap_ok(1, 555, 555, 1, 0, 1) == 602) ? 1 : 0 in
+  let c71 = (toa_smtp_imap_ok(1, 0, 555, 1, 0, 1) == 603) ? 1 : 0 in
+  let c72 = (toa_cutover_decide(401, 502, 603) == 401) ? 1 : 0 in
+  let c73 = (toa_cutover_decide(0, 503, 604) == 503) ? 1 : 0 in
+  let c74 = (toa_cutover_decide(0, 0, 604) == 604) ? 1 : 0 in
+  c63 + c64 + c65 + c66 + c67 + c68 + c69 + c70 + c71 + c72 + c73 + c74;
+
 fn toa_selftest() -> int =
-  let passed = toa_selftest_part1() + toa_selftest_part2() + toa_selftest_part3() + toa_selftest_part4() + toa_selftest_part5() in
-  (passed == 62) ? 0 : (62 - passed);
+  let passed = toa_selftest_part1() + toa_selftest_part2() + toa_selftest_part3() + toa_selftest_part4() + toa_selftest_part5() + toa_selftest_part6() in
+  (passed == 74) ? 0 : (74 - passed);
 
 fn main(x: int) -> int = toa_selftest();

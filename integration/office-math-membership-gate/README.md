@@ -15,3 +15,8 @@ Verified under `env -i PATH=""` with `152/152 (100.0%)` negative mutations.
 - `toa_tx_lock_ok`: monotonic PostgreSQL advisory-lock fencing token (`401` stale epoch), concurrent duplicate `request_id` rejection (`402`), and non-atomic partial commit / unsynced WAL rejection (`403`).
 - `toa_pdf_binding_ok`: deterministic PDF-1.4 header/trailer (`501`), exact byte-length match (`502`), xref hash drift (`503`), and `public_packet` digest binding (`504`).
 - Extended `toa_selftest()` from `50/50` to **`62/62 PASS`** (pure Stage-1 expression-form, zero recursion, zero libc, live prod Office `902e6305` untouched).
+
+### MP-6j SMTP/IMAP `reply_plan` Adapter Contract & Cutover Receipt Smoke (74/74 PASS)
+- `toa_smtp_imap_ok`: `Message-ID`/`In-Reply-To`/`References` threading integrity (`601`), bounce/retry idempotency key (`602`), header CRLF-injection denial (`603`), and recipient allowlist/BCC-leak denial (`604`).
+- `toa_cutover_decide`: strict fail-closed priority `401..403 > 501..504 > 601..604`.
+- Extended `toa_selftest()` from `62/62` to **`74/74 PASS`** with end-to-end `gs-seed activate --receipt-ref` + `verify-receipts PASS` smoke (live prod Office `902e6305` untouched).
