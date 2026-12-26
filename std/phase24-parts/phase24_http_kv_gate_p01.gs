@@ -1,0 +1,1164 @@
+// Phase 2.4 Production Gate: std/http_engine (HTTP/1.1 + WS + HTTP/2) & std/kv_wal_engine (CRC-32C + mmap WAL)
+// Compiled with in-repo bootstrap/stages/ (zero new tracked .elf binaries):
+//   GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" GS_LAUNCHER_PATH="$PWD/bootstrap/stages/gs_launcher_p2.elf"
+//
+// Region ABI (s: 8192 i32 words, 32768 B LE):
+//   s[0..511]     : Scratch input buffer (HTTP/WS/H2/CRC)
+//   s[512..767]   : Scratch output / unmask / encode buffer
+//   s[1024..1047] : http_engine HTTP/1.1 state
+//   s[1056..1071] : http_engine WS state
+//   s[1080..1091] : http_engine HTTP/2 state
+//   s[1120..1135] : kv_wal_engine recovery/append state
+//   s[2048..3071] : WAL append-only mmap-like byte buffer
+//   s[3072..3200] : WAL key/value source scratch
+//   s[7936..7943] : Summary (overall_ok, passed, total, last_fail, http_ok, kv_ok, abi_ver, magic)
+//   s[7944..8151] : Per-check PASS(1)/FAIL(0) flags for checks 1..208
+//   s[5800..6099] : MP-KV5 tombstone compaction & trailer-smuggling scratch
+//   s[5600..5799] : MP-KV4 compacted WAL & chunked-smuggling scratch
+//   s[5200..5263] : MP-KV3 rev9 payload & migration checksum scratch
+//   s[5000..5015] : MP-KV2 E2E HTTP->KV->WAL router response state
+//   magic = 0x50323447 ("P24G") = 1345467463, abi_ver = 1
+//
+// Pure-GS linear-branchless canon (avoids bootstrap/stages eager ternary eval):
+//   - Gate writes with kw_cwr / kw_cwr_from / kw_cadd instead of mutating `? :` branches
+//   - Pass mutating call results once to a single-use `*_done(a)` helper
+import std/http_engine
+import std/kv_wal_engine
+
+fn p24_p4(s:ints, i:int, a:int, b:int, c:int, d:int) -> ints =
+  he_wr(he_wr(he_wr(he_wr(s, i, a), i + 1, b), i + 2, c), i + 3, d);
+
+fn rec(s:ints, id:int, ok:int) -> ints =
+  let s1 = he_wr(s, 7944 + id - 1, ok) in
+  ok == 0 ? he_wr(s1, 7939, id) : s1;
+
+// ---------------------------------------------------------------------------
+// HTTP/1.1 Checks (1..16)
+// ---------------------------------------------------------------------------
+// 1: GET /a HTTP/1.1\r\nHost: x\r\n\r\n (28B)
+fn c01(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 97, 32, 72), 8, 84, 84, 80, 47) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 49, 46, 49, 13), 16, 10, 72, 111, 115), 20, 116, 58, 32, 120) in
+  let a = http1_parse(p24_p4(s2, 24, 13, 10, 13, 10), 0, 28) in
+  rec(a, 1, (he_rd(a, 1024) == 1 && he_rd(a, 1026) == 0 && he_rd(a, 1027) == 1 &&
+             he_rd(a, 1029) == 1 && he_rd(a, 1034) == 1 && he_rd(a, 1037) == 28) ? 1 : 0);
+
+// 2: POST / HTTP/1.1\r\nContent-Length: 42\r\n\r\n (39B)
+fn c02(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 79, 83, 84), 4, 32, 47, 32, 72), 8, 84, 84, 80, 47) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 49, 46, 49, 13), 16, 10, 67, 111, 110), 20, 116, 101, 110, 116) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 45, 76, 101, 110), 28, 103, 116, 104, 58), 32, 32, 52, 50, 13) in
+  let a = http1_parse(he_wr(he_wr(he_wr(s3, 36, 10), 37, 13), 38, 10), 0, 39) in
+  rec(a, 2, (he_rd(a, 1024) == 1 && he_rd(a, 1030) == 1 && he_rd(a, 1032) == 42) ? 1 : 0);
+
+// 3: POST / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n (48B)
+fn c03(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 79, 83, 84), 4, 32, 47, 32, 72), 8, 84, 84, 80, 47) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 49, 46, 49, 13), 16, 10, 84, 114, 97), 20, 110, 115, 102, 101) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 114, 45, 69, 110), 28, 99, 111, 100, 105), 32, 110, 103, 58, 32) in
+  let s4 = p24_p4(p24_p4(s3, 36, 99, 104, 117, 110), 40, 107, 101, 100, 13) in
+  let a = http1_parse(he_wr(he_wr(he_wr(s4, 44, 10), 45, 13), 46, 10), 0, 47) in
+  rec(a, 3, (he_rd(a, 1024) == 1 && he_rd(a, 1031) == 1) ? 1 : 0);
+
+// 4: HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n (38B)
+fn c04(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 72, 84, 84, 80), 4, 47, 49, 46, 49), 8, 32, 50, 48, 48) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 32, 79, 75, 13), 16, 10, 67, 111, 110), 20, 116, 101, 110, 116) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 45, 76, 101, 110), 28, 103, 116, 104, 58), 32, 32, 53, 13, 10) in
+  let a = http1_parse(he_wr(he_wr(s3, 36, 13), 37, 10), 0, 38) in
+  rec(a, 4, (he_rd(a, 1024) == 1 && he_rd(a, 1026) == 1 && he_rd(a, 1028) == 200 && he_rd(a, 1032) == 5) ? 1 : 0);
+
+// 5: HTTP/1.0 404 Not Found\r\n\r\n (26B) -> keepalive=0
+fn c05(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 72, 84, 84, 80), 4, 47, 49, 46, 48), 8, 32, 52, 48, 52) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 32, 78, 111, 116), 16, 32, 70, 111, 117), 20, 110, 100, 13, 10) in
+  let a = http1_parse(he_wr(he_wr(s2, 24, 13), 25, 10), 0, 26) in
+  rec(a, 5, (he_rd(a, 1024) == 1 && he_rd(a, 1026) == 1 && he_rd(a, 1027) == 0 && he_rd(a, 1028) == 404 && he_rd(a, 1034) == 0) ? 1 : 0);
+
+// 6: Connection: close overrides HTTP/1.1 keep-alive (38B)
+fn c06(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 32, 72, 84), 8, 84, 80, 47, 49) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 46, 49, 13, 10), 16, 67, 111, 110, 110), 20, 101, 99, 116, 105) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 111, 110, 58, 32), 28, 99, 108, 111, 115), 32, 101, 13, 10, 13) in
+  let a = http1_parse(he_wr(s3, 36, 10), 0, 37) in
+  rec(a, 6, (he_rd(a, 1024) == 1 && he_rd(a, 1034) == 0) ? 1 : 0);
+
+// 7: HTTP/1.0 with Connection: keep-alive -> keepalive=1 (44B)
+fn c07(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 32, 72, 84), 8, 84, 80, 47, 49) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 46, 48, 13, 10), 16, 67, 111, 110, 110), 20, 101, 99, 116, 105) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 111, 110, 58, 32), 28, 107, 101, 101, 112), 32, 45, 97, 108, 105) in
+  let s4 = p24_p4(p24_p4(s3, 36, 118, 101, 13, 10), 40, 13, 10, 0, 0) in
+  let a = http1_parse(s4, 0, 42) in
+  rec(a, 7, (he_rd(a, 1024) == 1 && he_rd(a, 1034) == 1) ? 1 : 0);
+
+// 8: Upgrade: websocket -> is_ws_upgrade=1 (38B)
+fn c08(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 32, 72, 84), 8, 84, 80, 47, 49) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 46, 49, 13, 10), 16, 85, 112, 103, 114), 20, 97, 100, 101, 58) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 32, 119, 101, 98), 28, 115, 111, 99, 107), 32, 101, 116, 13, 10) in
+  let a = http1_parse(he_wr(he_wr(s3, 36, 13), 37, 10), 0, 38) in
+  rec(a, 8, (he_rd(a, 1024) == 1 && he_rd(a, 1035) == 1) ? 1 : 0);
+
+// 9: CL + TE framing conflict (RFC 9112 §6.3 smuggling guard) -> err=-3
+fn c09(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 79, 83, 84), 4, 32, 47, 32, 72), 8, 84, 84, 80, 47) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 49, 46, 49, 13), 16, 10, 67, 111, 110), 20, 116, 101, 110, 116) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 45, 76, 101, 110), 28, 103, 116, 104, 58), 32, 32, 53, 13, 10) in
+  let s4 = p24_p4(p24_p4(p24_p4(s3, 36, 84, 114, 97, 110), 40, 115, 102, 101, 114), 44, 45, 69, 110, 99) in
+  let s5 = p24_p4(p24_p4(p24_p4(s4, 48, 111, 100, 105, 110), 52, 103, 58, 32, 99), 56, 104, 117, 110, 107) in
+  let a = http1_parse(p24_p4(he_wr(he_wr(s5, 60, 101), 61, 100), 62, 13, 10, 13, 10), 0, 66) in
+  rec(a, 9, (he_rd(a, 1024) == 0 && he_rd(a, 1025) == -3) ? 1 : 0);
+
+// 10: Bad HTTP version (HTTP/1.9) -> err=-2
+fn c10(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 32, 72, 84), 8, 84, 80, 47, 49) in
+  let a = http1_parse(p24_p4(s1, 12, 46, 57, 13, 10), 0, 16) in
+  rec(a, 10, (he_rd(a, 1024) == 0 && he_rd(a, 1025) == -2) ? 1 : 0);
+
+// 11: Bad status code (HTTP/1.1 999 X\r\n\r\n) -> err=-7
+fn c11(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 72, 84, 84, 80), 4, 47, 49, 46, 49), 8, 32, 57, 57, 57) in
+  let a = http1_parse(p24_p4(he_wr(he_wr(s1, 12, 32), 13, 88), 14, 13, 10, 13, 10), 0, 18) in
+  rec(a, 11, (he_rd(a, 1024) == 0 && he_rd(a, 1025) == -7) ? 1 : 0);
+
+// 12: Non-digit Content-Length: abc -> err=-6
+fn c12(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 32, 72, 84), 8, 84, 80, 47, 49) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 46, 49, 13, 10), 16, 67, 111, 110, 116), 20, 101, 110, 116, 45) in
+  let s3 = p24_p4(p24_p4(s2, 24, 76, 101, 110, 103), 28, 116, 104, 58, 32) in
+  let a = http1_parse(p24_p4(he_wr(he_wr(he_wr(s3, 32, 97), 33, 98), 34, 99), 35, 13, 10, 13, 10), 0, 39) in
+  rec(a, 12, (he_rd(a, 1024) == 0 && he_rd(a, 1025) == -6) ? 1 : 0);
+
+// 13: Header missing colon -> err=-4
+fn c13(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 32, 72, 84), 8, 84, 80, 47, 49) in
+  let s2 = p24_p4(p24_p4(s1, 12, 46, 49, 13, 10), 16, 66, 65, 68, 13) in
+  let a = http1_parse(he_wr(he_wr(he_wr(s2, 20, 10), 21, 13), 22, 10), 0, 23) in
+  rec(a, 13, (he_rd(a, 1024) == 0 && he_rd(a, 1025) == -4) ? 1 : 0);
+
+// 14: Incomplete request (no \r\n) -> err=-8
+fn c14(s:ints) -> ints =
+  let s1 = p24_p4(s, 0, 71, 69, 84, 32) in
+  let a = http1_parse(s1, 0, 4) in
+  rec(a, 14, (he_rd(a, 1024) == 0 && he_rd(a, 1025) == -8) ? 1 : 0);
+
+// 15: Empty input -> err=-8
+fn c15(s:ints) -> ints =
+  let a = http1_parse(s, 0, 0) in
+  rec(a, 15, (he_rd(a, 1024) == 0 && he_rd(a, 1025) == -8) ? 1 : 0);
+
+// 16: Bad header value control char (NUL) -> err=-4
+fn c16(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 32, 72, 84), 8, 84, 80, 47, 49) in
+  let s2 = p24_p4(p24_p4(s1, 12, 46, 49, 13, 10), 16, 88, 58, 32, 0) in
+  let a = http1_parse(p24_p4(s2, 20, 13, 10, 13, 10), 0, 24) in
+  rec(a, 16, (he_rd(a, 1024) == 0 && he_rd(a, 1025) == -4) ? 1 : 0);
+
+// ---------------------------------------------------------------------------
+// WebSocket Checks (17..24)
+// ---------------------------------------------------------------------------
+// 17+18: Masked text frame "Hi" (key 0x37,0xFA,0x21,0x3D) -> unmask & roundtrip encode
+fn c17_18(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 0, 129, 130, 55, 250), 4, 33, 61, 72 ^ 55, 105 ^ 250) in
+  let a = ws_decode_frame(s1, 0, 8, 512) in
+  let ok17 = (he_rd(a, 1056) == 1 && he_rd(a, 1058) == 1 && he_rd(a, 1060) == 1 &&
+              he_rd(a, 1061) == 1 && he_rd(a, 1062) == 2 && he_rb(a, 512) == 72 && he_rb(a, 513) == 105) ? 1 : 0 in
+  let b = ws_encode_frame(rec(a, 17, ok17), 1, 1, 512, 2, 540) in
+  let ok18 = (he_rd(b, 1056) == 1 && he_rd(b, 1064) == 4 && he_rb(b, 540) == 129 &&
+              he_rb(b, 541) == 2 && he_rb(b, 542) == 72 && he_rb(b, 543) == 105) ? 1 : 0 in
+  rec(b, 18, ok18);
+
+// 19: Unmasked binary frame len=126 (ext 16-bit) -> hdr_len=4, total=130
+fn c19(s:ints) -> ints =
+  let s1 = p24_p4(s, 0, 130, 126, 0, 126) in
+  let a = ws_decode_frame(s1, 0, 130, -1) in
+  rec(a, 19, (he_rd(a, 1056) == 1 && he_rd(a, 1060) == 2 && he_rd(a, 1062) == 126 && he_rd(a, 1063) == 4 && he_rd(a, 1064) == 130) ? 1 : 0);
+
+// 20: Truncated WS frame (<2B) -> err=-1
+fn c20(s:ints) -> ints =
+  let a = ws_decode_frame(he_wr(s, 0, 129), 0, 1, -1) in
+  rec(a, 20, (he_rd(a, 1056) == 0 && he_rd(a, 1057) == -1) ? 1 : 0);
+
+// 21: Non-zero RSV bits -> reject (ok=0)
+fn c21(s:ints) -> ints =
+  let a = ws_decode_frame(he_wr(he_wr(s, 0, 193), 1, 0), 0, 2, -1) in
+  rec(a, 21, he_rd(a, 1056) == 0 ? 1 : 0);
+
+// 22: Fragmented Ping control frame (FIN=0, op=9) -> reject
+fn c22(s:ints) -> ints =
+  let a = ws_decode_frame(he_wr(he_wr(s, 0, 9), 1, 0), 0, 2, -1) in
+  rec(a, 22, he_rd(a, 1056) == 0 ? 1 : 0);
+
+// 23: Control frame len=126 (>125) -> reject
+fn c23(s:ints) -> ints =
+  let a = ws_decode_frame(p24_p4(s, 0, 137, 126, 0, 126), 0, 130, -1) in
+  rec(a, 23, he_rd(a, 1056) == 0 ? 1 : 0);
+
+// 24: 64-bit extended length (len7=127) -> err=-4
+fn c24(s:ints) -> ints =
+  let a = ws_decode_frame(he_wr(he_wr(s, 0, 130), 1, 127), 0, 10, -1) in
+  rec(a, 24, (he_rd(a, 1056) == 0 && he_rd(a, 1057) == -4) ? 1 : 0);
+
+// ---------------------------------------------------------------------------
+// HTTP/2 9-Byte Frame Header Checks (25..32)
+// ---------------------------------------------------------------------------
+// 25: Valid DATA frame (len=16, type=0, flags=1, sid=3)
+fn c25(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 0, 0, 0, 16, 0), 4, 1, 0, 0, 0) in
+  let a = h2_decode_header(he_wr(s1, 8, 3), 0, 9, 16384) in
+  rec(a, 25, (he_rd(a, 1080) == 1 && he_rd(a, 1082) == 16 && he_rd(a, 1083) == 0 &&
+              he_rd(a, 1084) == 1 && he_rd(a, 1085) == 3 && he_rd(a, 1086) == 0) ? 1 : 0);
+
+// 26: Valid SETTINGS frame (len=6, type=4, flags=0, sid=0)
+fn c26(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 0, 0, 0, 6, 4), 4, 0, 0, 0, 0) in
+  let a = h2_decode_header(he_wr(s1, 8, 0), 0, 9, 16384) in
+  rec(a, 26, (he_rd(a, 1080) == 1 && he_rd(a, 1082) == 6 && he_rd(a, 1083) == 4 && he_rd(a, 1085) == 0) ? 1 : 0);
+
+// 27: Encode + decode roundtrip (HEADERS len=258, type=1, flags=5, sid=7)
+fn c27(s:ints) -> ints =
+  let a = h2_encode_header(s, 560, 258, 1, 5, 7, 16384) in
+  let b = h2_decode_header(a, 560, 9, 16384) in
+  rec(b, 27, (he_rd(b, 1080) == 1 && he_rd(b, 1082) == 258 && he_rd(b, 1083) == 1 &&
+              he_rd(b, 1084) == 5 && he_rd(b, 1085) == 7) ? 1 : 0);
+
+// 28: Truncated H2 header (<9B) -> err=-1
+fn c28(s:ints) -> ints =
+  let a = h2_decode_header(s, 0, 8, 16384) in
+  rec(a, 28, (he_rd(a, 1080) == 0 && he_rd(a, 1081) == -1) ? 1 : 0);
+
+// 29: Reserved bit set on stream_id -> err=-6
+fn c29(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 0, 0, 0, 0, 0), 4, 0, 128, 0, 0) in
+  let a = h2_decode_header(he_wr(s1, 8, 1), 0, 9, 16384) in
+  rec(a, 29, (he_rd(a, 1080) == 0 && he_rd(a, 1081) == -6) ? 1 : 0);
+
+// 30: Frame length > max_frame (16385 > 16384) -> reject
+fn c30(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 0, 0, 64, 1, 0), 4, 0, 0, 0, 0) in
+  let a = h2_decode_header(he_wr(s1, 8, 1), 0, 9, 16384) in
+  rec(a, 30, he_rd(a, 1080) == 0 ? 1 : 0);
+
+// 31: DATA frame on stream 0 -> reject
+fn c31(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 0, 0, 0, 4, 0), 4, 0, 0, 0, 0) in
+  let a = h2_decode_header(he_wr(s1, 8, 0), 0, 9, 16384) in
+  rec(a, 31, he_rd(a, 1080) == 0 ? 1 : 0);
+
+// 32: SETTINGS frame on non-zero stream -> reject
+fn c32(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 0, 0, 0, 6, 4), 4, 0, 0, 0, 0) in
+  let a = h2_decode_header(he_wr(s1, 8, 1), 0, 9, 16384) in
+  rec(a, 32, he_rd(a, 1080) == 0 ? 1 : 0);
+
+// ---------------------------------------------------------------------------
+// CRC-32C KAT + Append-Only WAL Checks (33..44)
+// ---------------------------------------------------------------------------
+// 33: CRC-32C KAT "123456789" -> 0xE3069283 (lo16=0x9283, hi16=0xE306)
+fn c33(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 0, 49, 50, 51, 52), 4, 53, 54, 55, 56) in
+  let a = wal_crc32c(he_wr(s1, 8, 57), 0, 9, 1134, 1135) in
+  rec(a, 33, (he_rd(a, 1134) == (std_crc32c_kat_123456789() & 65535) &&
+              he_rd(a, 1135) == ((std_crc32c_kat_123456789() >> 16) & 65535)) ? 1 : 0);
+
+fn seed_wal_kv(s:ints) -> ints =
+  let s1 = p24_p4(s, 3072, 107, 49, 118, 49) in
+  let s2 = p24_p4(s1, 3076, 107, 50, 118, 97) in
+  he_wr(s2, 3080, 108);
+
+// 34..37: Append 4 WAL records into s[2048..] (total = 107B)
+fn c34_37(s:ints) -> ints =
+  let s0 = seed_wal_kv(s) in
+  let s1 = wal_append_record(s0, 2048, 256, 1, 1, 1, 3072, 2, 3074, 2) in
+  let s1r = rec(s1, 34, he_rd(s1, 1133) == 28 ? 1 : 0) in
+  let s2 = wal_append_record(s1r, 2076, 228, 1, 1, 2, 3076, 2, 3078, 3) in
+  let s2r = rec(s2, 35, he_rd(s2, 1133) == 29 ? 1 : 0) in
+  let s3 = wal_append_record(s2r, 2105, 199, 2, 1, 3, 3072, 2, 3074, 0) in
+  let s3r = rec(s3, 36, he_rd(s3, 1133) == 26 ? 1 : 0) in
+  let s4 = wal_append_record(s3r, 2131, 173, 3, 2, 1, 3072, 0, 3074, 0) in
+  rec(s4, 37, he_rd(s4, 1133) == 24 ? 1 : 0);
+
+// 38: Recover all 4 clean records (107B)
+fn c38(s:ints) -> ints =
+  let a = wal_recover_scan(s, 2048, 107, 16) in
+  rec(a, 38, (he_rd(a, 1120) == 1 && he_rd(a, 1121) == 0 && he_rd(a, 1122) == 4 &&
+              he_rd(a, 1123) == 107 && he_rd(a, 1124) == 2 && he_rd(a, 1125) == 1 &&
+              he_rd(a, 1126) == 2 && he_rd(a, 1127) == 1 && he_rd(a, 1128) == 1 &&
+              he_rd(a, 1129) == 0) ? 1 : 0);
+
+// 39: Empty WAL recovery
+fn c39(s:ints) -> ints =
+  let a = wal_recover_scan(s, 2048, 0, 16) in
+  rec(a, 39, (he_rd(a, 1120) == 1 && he_rd(a, 1121) == 0 && he_rd(a, 1122) == 0 && he_rd(a, 1123) == 0) ? 1 : 0);
+
+// 40: Torn tail (append 10 partial bytes after 107B -> buf_len=117)
+fn c40(s:ints) -> ints =
+  let s1 = p24_p4(s, 2155, 49, 76, 65, 87) in
+  let a = wal_recover_scan(s1, 2048, 117, 16) in
+  rec(a, 40, (he_rd(a, 1120) == 1 && he_rd(a, 1121) == -7 && he_rd(a, 1122) == 4 &&
+              he_rd(a, 1123) == 107 && he_rd(a, 1129) == 1) ? 1 : 0);
+
+// 41: Corrupt CRC on record 1 -> ok=0, stop_err=-5 (strict single-use helper)
+fn c41_done(a:ints, old_b:int) -> ints =
+  let ok = (he_rd(a, 1120) == 0 && he_rd(a, 1121) == -5 && he_rd(a, 1122) == 0) ? 1 : 0 in
+  rec(he_wr(a, 2068, old_b), 41, ok);
+
+fn c41(s:ints) -> ints =
+  let old_b = he_rb(s, 2068) in
+  c41_done(wal_recover_scan(he_wr(s, 2068, old_b ^ 1), 2048, 107, 16), old_b);
+
+// 42: Bad magic on record 1 -> ok=0, stop_err=-1 (strict single-use helper)
+fn c42_done(a:ints, old_b:int) -> ints =
+  let ok = (he_rd(a, 1120) == 0 && he_rd(a, 1121) == -1) ? 1 : 0 in
+  rec(he_wr(a, 2048, old_b), 42, ok);
+
+fn c42(s:ints) -> ints =
+  let old_b = he_rb(s, 2048) in
+  c42_done(wal_recover_scan(he_wr(s, 2048, 0), 2048, 107, 16), old_b);
+
+// 43: Non-monotonic seq (append e=1,seq=2 then e=1,seq=2 into s[2200..]) -> ok=0, stop_err=-2
+fn c43(s:ints) -> ints =
+  let s1 = wal_append_record(s, 2200, 128, 1, 1, 2, 3072, 2, 3074, 2) in
+  let s2 = wal_append_record(s1, 2228, 100, 1, 1, 2, 3072, 2, 3074, 2) in
+  let a = wal_recover_scan(s2, 2200, 56, 8) in
+  rec(a, 43, (he_rd(a, 1120) == 0 && he_rd(a, 1121) == -2 && he_rd(a, 1122) == 1 && he_rd(a, 1123) == 28) ? 1 : 0);
+
+// 44: Buffer too small for append -> out_written == -1
+fn c44(s:ints) -> ints =
+  let a = wal_append_record(s, 2400, 20, 1, 1, 1, 3072, 2, 3074, 2) in
+  rec(a, 44, he_rd(a, 1133) == -1 ? 1 : 0);
+
+// ---------------------------------------------------------------------------
+// MP-KV Checks: Idempotent Receipts (45..52)
+// Each mutating call binds once and passes `a` to a single-use `*_done(a)` helper.
+// ---------------------------------------------------------------------------
+fn seed_mpkv_bufs(s:ints) -> ints =
+  let s1 = p24_p4(s, 3072, 107, 49, 118, 49) in
+  let s2 = p24_p4(s1, 3076, 107, 50, 118, 97) in
+  let s3 = he_wr(s2, 3080, 108) in
+  let s4 = p24_p4(s3, 3100, 82, 69, 86, 55) in
+  let s5 = he_wr(he_wr(he_wr(s4, 3104, 86), 3105, 65), 3106, 76) in
+  let s6 = p24_p4(p24_p4(s5, 3120, 82, 69, 86, 56), 3124, 78, 69, 87, 68) in
+  let s7 = he_wr(he_wr(he_wr(s6, 3128, 65), 3129, 84), 3130, 65) in
+  let s8 = p24_p4(s7, 3140, 82, 69, 86, 56) in
+  he_wr(he_wr(he_wr(s8, 3144, 79), 3145, 75), 3146, 33);
+
+// 45: Fresh idempotent put req_id=101, rev=7
+fn c45_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4257) == 0 && he_rd(a, 4258) == 0 && he_rd(a, 4259) == 1 &&
+            he_rd(a, 4260) == 7 && he_rd(a, 4266) == 1 && he_rd(a, 4256) == 1) ? 1 : 0 in
+  rec(a, 45, ok);
+fn c45(s:ints) -> ints =
+  c45_done(kv_idemp_put(kv_idemp_set_kv(kv_idemp_init(seed_mpkv_bufs(s), 512), 3072, 2, 3074, 2), 2560, 101, 1, 7));
+
+// 46: Response-loss replay of req_id=101 -> zero duplicate WAL append
+fn c46_done(a:ints, prev_pos:int, prev_clo:int, prev_chi:int) -> ints =
+  let ok = (he_rd(a, 4257) == 1 && he_rd(a, 4258) == 1 && he_rd(a, 4259) == 1 &&
+            he_rd(a, 4260) == 7 && he_rd(a, 4266) == 1 && he_rd(a, 4256) == 1 &&
+            he_rd(a, 4264) == prev_pos && he_rd(a, 4270) == 1 &&
+            he_rd(a, 4261) == prev_clo && he_rd(a, 4262) == prev_chi) ? 1 : 0 in
+  rec(a, 46, ok);
+fn c46(s:ints) -> ints =
+  let prev_pos = he_rd(s, 4264) in
+  let prev_clo = he_rd(s, 4261) in
+  let prev_chi = he_rd(s, 4262) in
+  c46_done(kv_idemp_put(s, 2560, 101, 1, 7), prev_pos, prev_clo, prev_chi);
+
+// 47: Distinct req_id=102, rev=8 -> seq=2, wal_written_count=2
+fn c47_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4257) == 0 && he_rd(a, 4258) == 0 && he_rd(a, 4259) == 2 &&
+            he_rd(a, 4260) == 8 && he_rd(a, 4266) == 2 && he_rd(a, 4256) == 2) ? 1 : 0 in
+  rec(a, 47, ok);
+fn c47(s:ints) -> ints =
+  c47_done(kv_idemp_put(kv_idemp_set_kv(s, 3076, 2, 3078, 3), 2560, 102, 1, 8));
+
+// 48: Replay req_id=101 after req_id=102 -> still returns seq=1, rev=7, wal_off=0
+fn c48_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4257) == 1 && he_rd(a, 4258) == 1 && he_rd(a, 4259) == 1 &&
+            he_rd(a, 4260) == 7 && he_rd(a, 4263) == 0 && he_rd(a, 4266) == 2 &&
+            he_rd(a, 4270) == 2) ? 1 : 0 in
+  rec(a, 48, ok);
+fn c48(s:ints) -> ints =
+  c48_done(kv_idemp_put(s, 2560, 101, 1, 9));
+
+// 49: WAL recovery scanner confirms exactly 2 unique records (no dup on disk)
+fn c49_done(a:ints, wlen:int) -> ints =
+  let ok = (he_rd(a, 1120) == 1 && he_rd(a, 1121) == 0 && he_rd(a, 1122) == 2 &&
+            he_rd(a, 1123) == wlen && he_rd(a, 1125) == 2) ? 1 : 0 in
+  rec(a, 49, ok);
+fn c49(s:ints) -> ints =
+  let wlen = he_rd(s, 4264) in
+  c49_done(wal_recover_scan(s, 2560, wlen, 8), wlen);
+
+// 50: Zero request_id rejected (-1)
+fn c50_done(a:ints, prev_cnt:int) -> ints =
+  let ok = (he_rd(a, 4257) == -1 && he_rd(a, 4258) == 0 && he_rd(a, 4266) == prev_cnt) ? 1 : 0 in
+  rec(a, 50, ok);
+fn c50(s:ints) -> ints =
+  let prev_cnt = he_rd(s, 4266) in
+  c50_done(kv_idemp_put(s, 2560, 0, 1, 7), prev_cnt);
+
+// 51: Negative request_id rejected (-1)
+fn c51_done(a:ints, prev_cnt:int) -> ints =
+  let ok = (he_rd(a, 4257) == -1 && he_rd(a, 4258) == 0 && he_rd(a, 4266) == prev_cnt) ? 1 : 0 in
+  rec(a, 51, ok);
+fn c51(s:ints) -> ints =
+  let prev_cnt = he_rd(s, 4266) in
+  c51_done(kv_idemp_put(s, 2560, -5, 1, 7), prev_cnt);
+
+// 52: Receipt table full (16 slots) fails closed (-2)
+fn fill_rcpt_step(s:ints, i:int, base_req:int) -> ints =
+  kv_idemp_put(s, 2560, base_req + i, 1, 8);
+fn c52_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4256) == 16 && he_rd(a, 4257) == -2 && he_rd(a, 4258) == 0) ? 1 : 0 in
+  rec(a, 52, ok);
+fn c52(s:ints) -> ints =
+  c52_done(kv_idemp_put(iterate(fill_rcpt_step, 14, kv_idemp_set_kv(s, 3072, 2, 3074, 2), 200), 2560, 999, 1, 8));
+
+// ---------------------------------------------------------------------------
+// MP-KV Checks: rev7 / rev8 Dual-Version Snapshot Isolation (53..60)
+// ---------------------------------------------------------------------------
+fn c53_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 && he_rd(a, 4377) == 7 &&
+            he_rb(a, 512) == 82 && he_rb(a, 515) == 55) ? 1 : 0 in
+  rec(a, 53, ok);
+fn c53(s:ints) -> ints =
+  c53_done(kv_snap_read_active(kv_snap_set_active(kv_snap_store_slot(kv_snap_init(s), 0, 7, 3100, 7), 7), 512));
+
+fn c54_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4369) == 1) ? 1 : 0 in
+  rec(a, 54, ok);
+fn c54(s:ints) -> ints =
+  c54_done(kv_snap_pin(s, 7));
+
+fn c55_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 8 && he_rd(a, 4369) == 1 && he_rd(a, 4370) == 8) ? 1 : 0 in
+  rec(a, 55, ok);
+fn c55(s:ints) -> ints =
+  c55_done(kv_snap_set_active(kv_snap_store_slot(s, 1, 8, 3120, 11), 8));
+
+fn c56_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 && he_rd(a, 4377) == 7 &&
+            he_rb(a, 515) == 55 && he_rd(a, 4378) == he_rd(a, 4367) &&
+            he_rd(a, 4379) == he_rd(a, 4368)) ? 1 : 0 in
+  rec(a, 56, ok);
+fn c56(s:ints) -> ints =
+  c56_done(kv_snap_read(s, 7, 512));
+
+fn c57_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 8 && he_rd(a, 4377) == 11 &&
+            he_rb(a, 547) == 56 && he_rb(a, 548) == 78 &&
+            he_rd(a, 4378) == he_rd(a, 4372) && he_rd(a, 4379) == he_rd(a, 4373)) ? 1 : 0 in
+  rec(a, 57, ok);
+fn c57(s:ints) -> ints =
+  c57_done(kv_snap_read_active(s, 544));
+
+fn c58(s:ints) -> ints =
+  let diff = (he_rd(s, 4367) != he_rd(s, 4372) || he_rd(s, 4368) != he_rd(s, 4373)) ? 1 : 0 in
+  rec(s, 58, diff);
+
+fn c59_done(b:ints, p_err:int) -> ints =
+  let ok = (p_err == -1 && he_rd(b, 4375) == -1) ? 1 : 0 in
+  rec(b, 59, ok);
+fn c59_pin(a:ints) -> ints =
+  let p_err = he_rd(a, 4375) in
+  c59_done(kv_snap_read(a, 99, 576), p_err);
+fn c59(s:ints) -> ints =
+  c59_pin(kv_snap_pin(s, 99));
+
+fn c60_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4369) == 0) ? 1 : 0 in
+  rec(a, 60, ok);
+fn c60(s:ints) -> ints =
+  c60_done(kv_snap_unpin(kv_snap_unpin(s, 7), 7));
+
+// ---------------------------------------------------------------------------
+// MP-KV Checks: CRC-32C + FNV-1a Migration Integrity & Rollback (61..68)
+// ---------------------------------------------------------------------------
+fn c61_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4926) == 45340 && he_rd(a, 4927) == 48006) ? 1 : 0 in
+  rec(a, 61, ok);
+fn c61(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 0, 49, 50, 51, 52), 4, 53, 54, 55, 56) in
+  c61_done(wal_fnv1a(he_wr(s1, 8, 57), 0, 9, 4926, 4927));
+
+fn c62_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 7 && he_rd(a, 4922) == 0 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 62, ok);
+fn c62(s:ints) -> ints =
+  c62_done(wal_fnv1a(wal_crc32c(kv_snap_set_active(s, 7), 3140, 7, 4940, 4941), 3140, 7, 4942, 4943));
+
+fn c63_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4920) == -1 && he_rd(a, 4364) == 7 &&
+            he_rd(a, 4921) == 7 && he_rd(a, 4922) == 1 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 63, ok);
+fn c63(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) ^ 1 in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) in
+  c63_done(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 1, 8, 3140, 7));
+
+fn c64_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4920) == -2 && he_rd(a, 4364) == 7 &&
+            he_rd(a, 4921) == 7 && he_rd(a, 4922) == 2 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 64, ok);
+fn c64(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) ^ 1 in
+  c64_done(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 1, 8, 3140, 7));
+
+fn c65_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4920) == -3 && he_rd(a, 4364) == 7 &&
+            he_rd(a, 4921) == 7 && he_rd(a, 4922) == 3 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 65, ok);
+fn c65(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) in
+  c65_done(kv_migrate_activate(kv_mig_set_manifest(s, 8, c0, c1, f0, f1), 1, 8, 3140, 7));
+
+fn c66_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4920) == -4 && he_rd(a, 4364) == 7 &&
+            he_rd(a, 4922) == 4 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 66, ok);
+fn c66(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) in
+  c66_done(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 2, 8, 3140, 7));
+
+fn c67_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 7 &&
+            he_rd(a, 4377) == 7 && he_rb(a, 611) == 55) ? 1 : 0 in
+  rec(a, 67, ok);
+fn c67(s:ints) -> ints =
+  c67_done(kv_snap_read_active(s, 608));
+
+fn c68_done(b:ints) -> ints =
+  let ok = (he_rd(b, 4920) == 0 && he_rd(b, 4921) == 8 && he_rd(b, 4923) == 1 &&
+            he_rd(b, 4364) == 8 && he_rd(b, 4376) == 8 && he_rd(b, 4377) == 7 &&
+            he_rb(b, 644) == 79 && he_rb(b, 645) == 75 && he_rb(b, 646) == 33) ? 1 : 0 in
+  rec(b, 68, ok);
+fn c68(s:ints) -> ints =
+  let c0 = he_rd(s, 4940) in
+  let c1 = he_rd(s, 4941) in
+  let f0 = he_rd(s, 4942) in
+  let f1 = he_rd(s, 4943) in
+  c68_done(kv_snap_read_active(kv_migrate_activate(kv_mig_set_manifest(s, 7, c0, c1, f0, f1), 1, 8, 3140, 7), 640));
+
+// ---------------------------------------------------------------------------
+// MP-KV2: End-to-End HTTP/1.1 -> KV -> WAL & Pinned Snapshot Router (69..88)
+//
+// Routes parsed after http1_parse(s, req_off, req_len) succeeds (s[1024] == 1):
+//   1 = PUT /kv       (requires X-Req-Id: <pos int>; idempotent WAL + receipt)
+//   2 = GET /v/rev7   (pinned snapshot read for rev7)
+//   3 = GET /v/rev8   (pinned snapshot read for rev8)
+//   4 = GET /v/active (reads current active snapshot rev)
+//   5 = POST /mig/rev8 (verified CRC-32C + FNV-1a migration; 409 rollback on mismatch)
+//   0 = unknown route / HTTP framing error
+//
+// Response state block at s[5000..5015]:
+//   5000: http_status, 5001: route_id, 5002: req_id_parsed, 5003: idemp_dup,
+//   5004: wal_seq,     5005: snap_rev, 5006: snap_len,      5007: snap_crc_lo,
+//   5008: snap_crc_hi, 5009: active_rev_after, 5010: mig_err,
+//   5011: mig_rollbacks, 5012: mig_commits, 5013: wal_written, 5014: dup_replays,
+//   5015: rcpt_count
+// ---------------------------------------------------------------------------
+fn hkr_eq(s:ints, off:int, b0:int, b1:int, b2:int, b3:int) -> int =
+  (he_rb(s, off) == b0 && he_rb(s, off + 1) == b1 && he_rb(s, off + 2) == b2 && he_rb(s, off + 3) == b3) ? 1 : 0;
+
+// Detect route from request line at s[req_off..].
+fn hkr_match_route(s:ints, req_off:int) -> int =
+  // "PUT /kv " (80,85,84,32,47,107,118,32)
+  let r1 = (hkr_eq(s, req_off, 80, 85, 84, 32) == 1 && hkr_eq(s, req_off + 4, 47, 107, 118, 32) == 1) ? 1 : 0 in
+  // "GET /v/rev7 "
+  let r2 = (hkr_eq(s, req_off, 71, 69, 84, 32) == 1 && hkr_eq(s, req_off + 4, 47, 118, 47, 114) == 1 &&
+            hkr_eq(s, req_off + 8, 101, 118, 55, 32) == 1) ? 1 : 0 in
+  // "GET /v/rev8 "
+  let r3 = (hkr_eq(s, req_off, 71, 69, 84, 32) == 1 && hkr_eq(s, req_off + 4, 47, 118, 47, 114) == 1 &&
+            hkr_eq(s, req_off + 8, 101, 118, 56, 32) == 1) ? 1 : 0 in
+  // "GET /v/active "
+  let r4 = (hkr_eq(s, req_off, 71, 69, 84, 32) == 1 && hkr_eq(s, req_off + 4, 47, 118, 47, 97) == 1 &&
+            hkr_eq(s, req_off + 8, 99, 116, 105, 118) == 1 && he_rb(s, req_off + 12) == 101 && he_rb(s, req_off + 13) == 32) ? 1 : 0 in
+  // "POST /mig/rev8 "
+  let r5 = (hkr_eq(s, req_off, 80, 79, 83, 84) == 1 && hkr_eq(s, req_off + 4, 32, 47, 109, 105) == 1 &&
+            hkr_eq(s, req_off + 8, 103, 47, 114, 101) == 1 && he_rb(s, req_off + 12) == 118 &&
+            he_rb(s, req_off + 13) == 56 && he_rb(s, req_off + 14) == 32) ? 1 : 0 in
+  r1 != 0 ? 1 : r2 != 0 ? 2 : r3 != 0 ? 3 : r4 != 0 ? 4 : r5 != 0 ? 5 : 0;
+
+// Scan request headers for "X-Req-Id: " (88,45,82,101,113,45,73,100,58,32) and parse decimal digits.
+// Uses scratch s[5020] (found), s[5021] (acc), s[5022] (digit_done).
+fn hkr_parse_digit_step(s:ints, i:int, start:int, end_off:int) -> ints =
+  let done = he_rd(s, 5022) in
+  let pos = start + i in
+  let in_bounds = (done == 0 && pos < end_off) ? 1 : 0 in
+  let b = in_bounds != 0 ? he_rb(s, pos) : 0 in
+  let is_d = (in_bounds != 0 && b >= 48 && b <= 57) ? 1 : 0 in
+  let acc = he_rd(s, 5021) in
+  let s1 = kw_cwr(s, 5021, acc * 10 + (b - 48), is_d) in
+  let s2 = kw_cwr(s1, 5020, 1, is_d) in
+  kw_cwr(s2, 5022, 1, (in_bounds != 0 && is_d == 0) ? 1 : 0);
+
+fn hkr_find_req_id_step(s:ints, i:int, req_off:int, req_len:int) -> ints =
+  let found = he_rd(s, 5020) in
+  let pos = req_off + i in
+  let avail = (found == 0 && (i + 11) <= req_len) ? 1 : 0 in
+  let m = (avail != 0 &&
+           hkr_eq(s, pos, 88, 45, 82, 101) == 1 &&
+           hkr_eq(s, pos + 4, 113, 45, 73, 100) == 1 &&
+           he_rb(s, pos + 8) == 58 && he_rb(s, pos + 9) == 32) ? 1 : 0 in
+  let s1 = kw_cwr(s, 5021, 0, m) in
+  let s2 = kw_cwr(s1, 5022, 0, m) in
+  m != 0 ? iterate(hkr_parse_digit_step, 10, s2, pos + 10, req_off + req_len) : s2;
+
+fn hkr_parse_req_id(s:ints, req_off:int, req_len:int) -> ints =
+  let s0 = he_wr(he_wr(he_wr(s, 5020, 0), 5021, -1), 5022, 0) in
+  iterate(hkr_find_req_id_step, req_len, s0, req_off, req_len);
+
+// Branchless router tail: writes summary fields into s[5000..5015].
+// Reads s[5023] internally so callers pass s7 strictly once (linear SSA).
+fn hkr_finish_resp(s:ints, route:int, req_id:int) -> ints =
+  let s1 = kw_cwr_from(he_wr(he_wr(s, 5001, route), 5002, req_id), 5000, 5023, 1) in
+  let s2 = kw_cwr_from(s1, 5003, 4258, 1) in
+  let s3 = kw_cwr_from(s2, 5004, 4259, 1) in
+  let s4 = kw_cwr_from(s3, 5005, 4376, 1) in
+  let s5 = kw_cwr_from(s4, 5006, 4377, 1) in
+  let s6 = kw_cwr_from(s5, 5007, 4378, 1) in
+  let s7 = kw_cwr_from(s6, 5008, 4379, 1) in
+  let s8 = kw_cwr_from(s7, 5009, 4364, 1) in
+  let s9 = kw_cwr_from(s8, 5010, 4920, 1) in
+  let s10 = kw_cwr_from(s9, 5011, 4922, 1) in
+  let s11 = kw_cwr_from(s10, 5012, 4923, 1) in
+  let s12 = kw_cwr_from(s11, 5013, 4266, 1) in
+  let s13 = kw_cwr_from(s12, 5014, 4270, 1) in
+  kw_cwr_from(s13, 5015, 4256, 1);
+
+// Strictly linear conditional execution via iterate(step, 0|1, s, ...):
+// - Skips mutation completely when en==0 (avoids eager ternary eval).
+// - Writes HTTP status into s[5023] inside each step so no mutating call
+//   result is ever referenced more than once by its caller.
+fn hkr_put_status(s:ints) -> ints =
+  let st = he_rd(s, 4257) in
+  let http_st = (st == 0 || st == 1) ? 200 : st == -2 ? 507 : st == -1 ? 400 : 500 in
+  he_wr(s, 5023, http_st);
+
+fn hkr_snap_status(s:ints) -> ints =
+  he_wr(s, 5023, he_rd(s, 4375) == 0 ? 200 : 404);
+
+fn hkr_mig_status(s:ints) -> ints =
+  he_wr(s, 5023, he_rd(s, 4920) == 0 ? 200 : 409);
+
+fn hkr_put_step(s:ints, i:int, req_id:int) -> ints =
+  hkr_put_status(kv_idemp_put(s, 2700, req_id, 1, he_rd(s, 4364)));
+
+fn hkr_snap_step(s:ints, i:int, rev:int, dst_off:int) -> ints =
+  hkr_snap_status(kv_snap_read(s, rev, dst_off));
+
+fn hkr_active_step(s:ints, i:int, dst_off:int) -> ints =
+  hkr_snap_status(kv_snap_read_active(s, dst_off));
+
+fn hkr_mig_step(s:ints, i:int, src:int, len:int) -> ints =
+  hkr_mig_status(kv_migrate_activate(s, 1, 8, src, len));
+
+fn hkr_exec_put_if(s:ints, en:int, req_id:int) -> ints =
+  let bad = (en != 0 && req_id <= 0) ? 1 : 0 in
+  let do_put = (en != 0 && req_id > 0) ? 1 : 0 in
+  iterate(hkr_put_step, do_put, kw_cwr(s, 5023, 400, bad), req_id);
+
+fn hkr_exec_snap_if(s:ints, en:int, rev:int, dst_off:int) -> ints =
+  iterate(hkr_snap_step, en, s, rev, dst_off);
+
+fn hkr_exec_active_if(s:ints, en:int, dst_off:int) -> ints =
+  iterate(hkr_active_step, en, s, dst_off);
+
+fn hkr_exec_mig_if(s:ints, en:int, src:int, len:int) -> ints =
+  iterate(hkr_mig_step, en, s, src, len);
+
+fn hkr_dispatch_parsed(s:ints, h_ok:int, route:int, req_id:int) -> ints =
+  let is_bad = h_ok == 0 ? 1 : 0 in
+  let is_put = (h_ok != 0 && route == 1) ? 1 : 0 in
+  let is_r7 = (h_ok != 0 && route == 2) ? 1 : 0 in
+  let is_r8 = (h_ok != 0 && route == 3) ? 1 : 0 in
+  let is_act = (h_ok != 0 && route == 4) ? 1 : 0 in
+  let is_mig = (h_ok != 0 && route == 5) ? 1 : 0 in
+  let is_404 = (h_ok != 0 && route == 0) ? 1 : 0 in
+  let s0 = he_wr(s, 5023, 0) in
+  let s1 = kw_cwr(s0, 5023, 400, is_bad) in
+  let s2 = kw_cwr(s1, 5023, 404, is_404) in
+  let s3 = hkr_exec_put_if(s2, is_put, req_id) in
+  let s4 = hkr_exec_snap_if(s3, is_r7, 7, 700) in
+  let s5 = hkr_exec_snap_if(s4, is_r8, 8, 720) in
+  let s6 = hkr_exec_active_if(s5, is_act, 740) in
+  let s7 = hkr_exec_mig_if(s6, is_mig, 3170, 8) in
+  hkr_finish_resp(s7, h_ok != 0 ? route : 0, req_id);
+
+fn hkr_after_parse(s:ints, req_off:int, req_len:int) -> ints =
+  let h_ok = he_rd(s, 1024) in
+  let route = h_ok != 0 ? hkr_match_route(s, req_off) : 0 in
+  let s1 = (h_ok != 0 && route == 1) ? hkr_parse_req_id(s, req_off, req_len) : he_wr(s, 5021, -1) in
+  let req_id = he_rd(s1, 5021) in
+  hkr_dispatch_parsed(s1, h_ok, route, req_id);
+
+fn http_kv_dispatch(s:ints, req_off:int, req_len:int) -> ints =
+  hkr_after_parse(http1_parse(s, req_off, req_len), req_off, req_len);
+
+// Helpers to write HTTP request strings into s[0..]
+fn seed_e2e_bufs(s:ints) -> ints =
+  // "REV7IMM" (7B) at s[3150..3156]
+  let s1 = p24_p4(s, 3150, 82, 69, 86, 55) in
+  let s2 = he_wr(he_wr(he_wr(s1, 3154, 73), 3155, 77), 3156, 77) in
+  // "REV8LIVE" (8B) at s[3170..3177]
+  let s3 = p24_p4(p24_p4(s2, 3170, 82, 69, 86, 56), 3174, 76, 73, 86, 69) in
+  // key "ek" (2B) at 3180, val "vA" (2B) at 3182, val "vB" (2B) at 3184
+  let s4 = p24_p4(s3, 3180, 101, 107, 118, 65) in
+  he_wr(he_wr(s4, 3184, 118), 3185, 66);
+
+// PUT /kv HTTP/1.1 with Host: x and X-Req-Id: DDD (44B)
+
+fn put_kv_req(s:ints, d0:int, d1:int, d2:int) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 72, 111), 20, 115, 116, 58, 32) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 120, 13, 10, 88), 28, 45, 82, 101, 113), 32, 45, 73, 100, 58) in
+  let s4 = p24_p4(p24_p4(s3, 36, 32, d0, d1, d2), 40, 13, 10, 13, 10) in
+  s4;
+
+// 69: Init clean E2E HTTP->KV->WAL state (rev7="REV7IMM", active_rev=7, wal_cap=512)
+fn c69_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 7 && he_rd(a, 4266) == 0 && he_rd(a, 4922) == 0 && he_rd(a, 4923) == 0) ? 1 : 0 in
+  rec(a, 69, ok);
+fn c69(s:ints) -> ints =
+  let s0 = kv_idemp_set_kv(kv_idemp_init(seed_e2e_bufs(s), 512), 3180, 2, 3182, 2) in
+  let s1 = kv_snap_set_active(kv_snap_store_slot(kv_snap_init(s0), 0, 7, 3150, 7), 7) in
+  let s2 = wal_crc32c(s1, 3170, 8, 4944, 4945) in
+  c69_done(wal_fnv1a(s2, 3170, 8, 4946, 4947));
+
+// Shared multi-callsite checkers (prevents single-callsite inlining from
+// re-evaluating the mutating http_kv_dispatch argument across he_rd(a, ...)).
+fn hkr_chk_put(a:ints, id:int, exp_req:int, exp_dup:int, exp_seq:int, exp_wal:int, exp_dupc:int, exp_arev:int) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 1 && he_rd(a, 5002) == exp_req &&
+            he_rd(a, 5003) == exp_dup && he_rd(a, 5004) == exp_seq &&
+            he_rd(a, 5013) == exp_wal && he_rd(a, 5014) == exp_dupc &&
+            (exp_arev == 0 || he_rd(a, 5009) == exp_arev)) ? 1 : 0 in
+  rec(a, id, ok);
+
+fn hkr_chk_mig(a:ints, id:int, exp_st:int, exp_err:int, exp_arev:int, exp_rb:int, exp_cm:int) -> ints =
+  let ok = (he_rd(a, 5000) == exp_st && he_rd(a, 5001) == 5 && he_rd(a, 5010) == exp_err &&
+            he_rd(a, 5009) == exp_arev && he_rd(a, 5011) == exp_rb && he_rd(a, 5012) == exp_cm) ? 1 : 0 in
+  rec(a, id, ok);
+
+// 70: PUT /kv X-Req-Id: 701 -> 200, dup=0, seq=1, wal_written=1
+fn c70(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 70, 701, 0, 1, 1, 0, 0);
+
+// 71: Replay PUT /kv X-Req-Id: 701 -> 200, dup=1, seq=1, wal_written still 1
+fn c71(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 71, 701, 1, 1, 1, 1, 0);
+
+// 72: Second PUT /kv X-Req-Id: 702 body="vB" -> 200, dup=0, seq=2, wal_written=2
+fn c72(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3184, 2), 55, 48, 50), 0, 44), 72, 702, 0, 2, 2, 1, 0);
+
+// 73: WAL recovery scanner confirms exactly 2 unique records at s[2700..]
+fn c73_done(a:ints, wlen:int) -> ints =
+  let ok = (he_rd(a, 1120) == 1 && he_rd(a, 1121) == 0 && he_rd(a, 1122) == 2 && he_rd(a, 1123) == wlen) ? 1 : 0 in
+  rec(a, 73, ok);
+fn c73(s:ints) -> ints =
+  let wlen = he_rd(s, 4264) in
+  c73_done(wal_recover_scan(s, 2700, wlen, 8), wlen);
+
+// 74: PUT /kv missing X-Req-Id -> 400, wal_written still 2
+fn c74_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 1 && he_rd(a, 5013) == 2) ? 1 : 0 in
+  rec(a, 74, ok);
+fn c74(s:ints) -> ints =
+  // PUT /kv HTTP/1.1 Host: x (29B)
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 72, 111), 20, 115, 116, 58, 32) in
+  let s3 = p24_p4(he_wr(s2, 24, 120), 25, 13, 10, 13, 10) in
+  c74_done(http_kv_dispatch(s3, 0, 29));
+
+// 75: PUT /kv X-Req-Id: 000 -> 400, wal_written still 2
+fn c75_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 1 && he_rd(a, 5013) == 2) ? 1 : 0 in
+  rec(a, 75, ok);
+fn c75(s:ints) -> ints =
+  c75_done(http_kv_dispatch(put_kv_req(s, 48, 48, 48), 0, 44));
+
+// 76: Smuggled HTTP/1.1 CL + TE: chunked -> 400, route=0, wal_written still 2
+fn c76_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5001) == 0 && he_rd(a, 5013) == 2) ? 1 : 0 in
+  rec(a, 76, ok);
+fn c76(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 67, 111), 20, 110, 116, 101, 110) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 116, 45, 76, 101), 28, 110, 103, 116, 104), 32, 58, 32, 50, 13) in
+  let s4 = p24_p4(p24_p4(p24_p4(s3, 36, 10, 84, 114, 97), 40, 110, 115, 102, 101), 44, 114, 45, 69, 110) in
+  let s5 = p24_p4(p24_p4(p24_p4(s4, 48, 99, 111, 100, 105), 52, 110, 103, 58, 32), 56, 99, 104, 117, 110) in
+  let s6 = p24_p4(p24_p4(s5, 60, 107, 101, 100, 13), 64, 10, 13, 10, 0) in
+  c76_done(http_kv_dispatch(s6, 0, 67));
+
+// GET /v/rev7 HTTP/1.1 Host: x (33B)
+fn get_rev_req(s:ints, b10:int) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 118, 47, 114), 8, 101, 118, b10, 32) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 72, 84, 84, 80), 16, 47, 49, 46, 49), 20, 13, 10, 72, 111) in
+  let s3 = p24_p4(p24_p4(s2, 24, 115, 116, 58, 32), 28, 120, 13, 10, 13) in
+  he_wr(s3, 32, 10);
+
+// 77: Pin open reader on rev7 + GET /v/rev7 -> 200, rev=7, "REV7IMM"
+fn c77_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 2 && he_rd(a, 5005) == 7 &&
+            he_rd(a, 5006) == 7 && he_rd(a, 4369) == 1 && he_rb(a, 703) == 55 && he_rb(a, 704) == 73) ? 1 : 0 in
+  rec(a, 77, ok);
+fn c77(s:ints) -> ints =
+  c77_done(http_kv_dispatch(get_rev_req(kv_snap_pin(s, 7), 55), 0, 33));
+
+// GET /v/active HTTP/1.1 Host: x (35B)
+fn get_active_req(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 118, 47, 97), 8, 99, 116, 105, 118) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 101, 32, 72, 84), 16, 84, 80, 47, 49), 20, 46, 49, 13, 10) in
+  let s3 = p24_p4(p24_p4(s2, 24, 72, 111, 115, 116), 28, 58, 32, 120, 13) in
+  he_wr(he_wr(he_wr(s3, 32, 10), 33, 13), 34, 10);
+
+// 78: GET /v/active before migration -> 200, rev=7
+fn c78_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 4 && he_rd(a, 5005) == 7 && he_rd(a, 5006) == 7) ? 1 : 0 in
+  rec(a, 78, ok);
+fn c78(s:ints) -> ints =
+  c78_done(http_kv_dispatch(get_active_req(s), 0, 35));
+
+// 79: GET /v/rev8 before migration exists -> 404 fail-closed
+fn c79_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 404 && he_rd(a, 5001) == 3) ? 1 : 0 in
+  rec(a, 79, ok);
+fn c79(s:ints) -> ints =
+  c79_done(http_kv_dispatch(get_rev_req(s, 56), 0, 33));
+
+// POST /mig/rev8 HTTP/1.1 Host: x (36B)
+fn post_mig_req(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 79, 83, 84), 4, 32, 47, 109, 105), 8, 103, 47, 114, 101) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 118, 56, 32, 72), 16, 84, 84, 80, 47), 20, 49, 46, 49, 13) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 10, 72, 111, 115), 28, 116, 58, 32, 120), 32, 13, 10, 13, 10) in
+  s3;
+
+// 80: POST /mig/rev8 with tampered CRC-32C -> 409 rollback, active stays 7
+fn c80(s:ints) -> ints =
+  let c0 = he_rd(s, 4944) ^ 1 in
+  let c1 = he_rd(s, 4945) in
+  let f0 = he_rd(s, 4946) in
+  let f1 = he_rd(s, 4947) in
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 80, 409, -1, 7, 1, 0);
+
+// 81: POST /mig/rev8 with tampered FNV-1a -> 409 rollback, active stays 7
+fn c81(s:ints) -> ints =
+  let c0 = he_rd(s, 4944) in
+  let c1 = he_rd(s, 4945) in
+  let f0 = he_rd(s, 4946) in
+  let f1 = he_rd(s, 4947) ^ 1 in
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 81, 409, -2, 7, 2, 0);
+
+// 82: POST /mig/rev8 with length mismatch -> 409 rollback, active stays 7
+fn c82(s:ints) -> ints =
+  let c0 = he_rd(s, 4944) in
+  let c1 = he_rd(s, 4945) in
+  let f0 = he_rd(s, 4946) in
+  let f1 = he_rd(s, 4947) in
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 9, c0, c1, f0, f1)), 0, 36), 82, 409, -3, 7, 3, 0);
+
+// 83: POST /mig/rev8 valid CRC-32C + FNV-1a + len -> 200 commit, active=8
+fn c83(s:ints) -> ints =
+  let c0 = he_rd(s, 4944) in
+  let c1 = he_rd(s, 4945) in
+  let f0 = he_rd(s, 4946) in
+  let f1 = he_rd(s, 4947) in
+  hkr_chk_mig(http_kv_dispatch(post_mig_req(kv_mig_set_manifest(s, 8, c0, c1, f0, f1)), 0, 36), 83, 200, 0, 8, 3, 1);
+
+// 84: Pinned GET /v/rev7 AFTER rev8 activated -> still reads immutable "REV7IMM"
+fn c84_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 2 && he_rd(a, 5005) == 7 &&
+            he_rd(a, 5006) == 7 && he_rd(a, 4369) == 1 && he_rb(a, 703) == 55 &&
+            he_rb(a, 704) == 73 && he_rd(a, 5007) == he_rd(a, 4367) &&
+            he_rd(a, 5008) == he_rd(a, 4368)) ? 1 : 0 in
+  rec(a, 84, ok);
+fn c84(s:ints) -> ints =
+  c84_done(http_kv_dispatch(get_rev_req(s, 55), 0, 33));
+
+// 85: New GET /v/active AFTER rev8 activated -> reads "REV8LIVE"
+fn c85_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 4 && he_rd(a, 5005) == 8 &&
+            he_rd(a, 5006) == 8 && he_rb(a, 743) == 56 && he_rb(a, 744) == 76) ? 1 : 0 in
+  rec(a, 85, ok);
+fn c85(s:ints) -> ints =
+  c85_done(http_kv_dispatch(get_active_req(s), 0, 35));
+
+// 86: Explicit GET /v/rev8 -> 200, rev=8, distinct CRC from rev7
+fn c86_done(a:ints) -> ints =
+  let diff = (he_rd(a, 4367) != he_rd(a, 4372) || he_rd(a, 4368) != he_rd(a, 4373)) ? 1 : 0 in
+  let ok = (he_rd(a, 5000) == 200 && he_rd(a, 5001) == 3 && he_rd(a, 5005) == 8 &&
+            he_rd(a, 5006) == 8 && diff == 1) ? 1 : 0 in
+  rec(a, 86, ok);
+fn c86(s:ints) -> ints =
+  c86_done(http_kv_dispatch(get_rev_req(s, 56), 0, 33));
+
+// 87: Unknown route GET /nope -> 404, route=0
+fn c87_done(a:ints) -> ints =
+  let ok = (he_rd(a, 5000) == 404 && he_rd(a, 5001) == 0) ? 1 : 0 in
+  rec(a, 87, ok);
+fn c87(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 71, 69, 84, 32), 4, 47, 110, 111, 112), 8, 101, 32, 72, 84) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 84, 80, 47, 49), 16, 46, 49, 13, 10), 20, 72, 111, 115, 116) in
+  let s3 = p24_p4(p24_p4(s2, 24, 58, 32, 120, 13), 28, 10, 13, 10, 0) in
+  c87_done(http_kv_dispatch(s3, 0, 31));
+
+// 88: Replay PUT /kv X-Req-Id: 701 AFTER migration to rev8 -> still returns dup=1, seq=1, wal_written=2
+fn c88(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 88, 701, 1, 1, 2, 2, 8);
+
+// ---------------------------------------------------------------------------
+// MP-KV3: Torn WAL Crash-Recovery, 3-Rev (rev7->rev8->rev9) Isolation,
+// Keep-Alive Replay & Malformed/Oversized HTTP Rejections (checks 89..108)
+// ---------------------------------------------------------------------------
+
+// Shared multi-callsite checkers (prevents eager single-callsite re-eval)
+fn wal_chk_scan(a:ints, id:int, e_ok:int, e_err:int, e_cnt:int, e_bytes:int, e_torn:int) -> ints =
+  let ok = (he_rd(a, 1120) == e_ok && he_rd(a, 1121) == e_err &&
+            he_rd(a, 1122) == e_cnt && he_rd(a, 1123) == e_bytes &&
+            he_rd(a, 1129) == e_torn) ? 1 : 0 in
+  rec(a, id, ok);
+
+fn hkr_chk_bad_http(a:ints, id:int, exp_wal:int) -> ints =
+  let ok = (he_rd(a, 5000) == 400 && he_rd(a, 5013) == exp_wal) ? 1 : 0 in
+  rec(a, id, ok);
+
+fn snap_eq8(s:ints, off:int, b0:int, b1:int, b2:int, b3:int, b4:int, b5:int, b6:int, b7:int) -> int =
+  (he_rb(s, off) == b0 && he_rb(s, off + 1) == b1 &&
+   he_rb(s, off + 2) == b2 && he_rb(s, off + 3) == b3 &&
+   he_rb(s, off + 4) == b4 && he_rb(s, off + 5) == b5 &&
+   he_rb(s, off + 6) == b6 && he_rb(s, off + 7) == b7) ? 1 : 0;
+
+fn kv_chk_mig_only(a:ints, id:int, e_err:int, e_arev:int, e_rb:int, e_cm:int) -> ints =
+  let ok = (he_rd(a, 4920) == e_err && he_rd(a, 4364) == e_arev &&
+            he_rd(a, 4922) == e_rb && he_rd(a, 4923) == e_cm) ? 1 : 0 in
+  rec(a, id, ok);
+
+// Group A: Torn/Truncated WAL Tail Crash-Recovery on E2E WAL buffer s[2700..] (2x28B = 56B)
+// 89: Clean recovery of 2 committed records (56B)
+fn c89(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 56, 8), 89, 1, 0, 2, 56, 0);
+
+// 90: Tail truncated by 1 byte (55B) -> discard rec #2 cleanly, preserve rec #1 (28B)
+fn c90(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 55, 8), 90, 1, -7, 1, 28, 1);
+
+// 91: Tail truncated inside rec #2 header (31B) -> discard rec #2, preserve rec #1 (28B)
+fn c91(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 31, 8), 91, 1, -7, 1, 28, 1);
+
+// 92: Corrupt CRC byte on rec #2 (restore byte afterward) -> stop_err=-5, preserve rec #1
+fn c92_done(a:ints, old_b:int) -> ints =
+  let ok = (he_rd(a, 1120) == 0 && he_rd(a, 1121) == -5 &&
+            he_rd(a, 1122) == 1 && he_rd(a, 1123) == 28 && he_rd(a, 1129) == 0) ? 1 : 0 in
+  rec(he_wr(a, 2755, old_b), 92, ok);
+fn c92(s:ints) -> ints =
+  let old_b = he_rb(s, 2755) in
+  c92_done(wal_recover_scan(he_wr(s, 2755, old_b ^ 1), 2700, 56, 8), old_b);
+
+// 93: Truncated first frame (4B) -> 0 committed records, 0 valid bytes, torn=1
+fn c93(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 4, 8), 93, 1, -7, 0, 0, 1);
+
+// 94: Empty WAL buffer (0B) -> clean ok=1, err=0, count=0, valid_bytes=0
+fn c94(s:ints) -> ints =
+  wal_chk_scan(wal_recover_scan(s, 2700, 0, 8), 94, 1, 0, 0, 0, 0);
+
+// Group B: 3-Revision rev7 -> rev8 -> rev9 Concurrent Pinned Isolation & Tampered rev9 Rollback
+// 95: Seed "REV9PROD" (8B) at s[5200..5207], compute CRC-32C (5210..5211) & FNV-1a (5212..5213)
+fn c95_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 8 && (he_rd(a, 5210) != 0 || he_rd(a, 5211) != 0) &&
+            (he_rd(a, 5212) != 0 || he_rd(a, 5213) != 0)) ? 1 : 0 in
+  rec(a, 95, ok);
+fn c95(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(s, 5200, 82, 69, 86, 57), 5204, 80, 82, 79, 68) in
+  let s2 = wal_crc32c(s1, 5200, 8, 5210, 5211) in
+  c95_done(wal_fnv1a(s2, 5200, 8, 5212, 5213));
+
+fn kv_chk_pin(a:ints, id:int, exp_cnt:int) -> ints =
+  rec(a, id, (he_rd(a, 4375) == 0 && he_rd(a, 4374) == exp_cnt) ? 1 : 0);
+
+// 96: Pin rev8 before attempting rev9 migration -> err=0, pin_count=1
+fn c96(s:ints) -> ints =
+  kv_chk_pin(kv_snap_pin(s, 8), 96, 1);
+
+// 97: Tampered rev9 CRC-32C -> fail-closed rollback (-1), active stays 8, rb=4, cm=1
+fn c97(s:ints) -> ints =
+  let c0 = he_rd(s, 5210) ^ 1 in
+  let c1 = he_rd(s, 5211) in
+  let f0 = he_rd(s, 5212) in
+  let f1 = he_rd(s, 5213) in
+  kv_chk_mig_only(kv_migrate_activate(kv_mig_set_manifest(s, 8, c0, c1, f0, f1), 0, 9, 5200, 8), 97, -1, 8, 4, 1);
+
+// 98: Tampered rev9 FNV-1a -> fail-closed rollback (-2), active stays 8, rb=5, cm=1
+fn c98(s:ints) -> ints =
+  let c0 = he_rd(s, 5210) in
+  let c1 = he_rd(s, 5211) in
+  let f0 = he_rd(s, 5212) in
+  let f1 = he_rd(s, 5213) ^ 1 in
+  kv_chk_mig_only(kv_migrate_activate(kv_mig_set_manifest(s, 8, c0, c1, f0, f1), 0, 9, 5200, 8), 98, -2, 8, 5, 1);
+
+// 99: Tampered rev9 length -> fail-closed rollback (-3), active stays 8, rb=6, cm=1
+fn c99(s:ints) -> ints =
+  let c0 = he_rd(s, 5210) in
+  let c1 = he_rd(s, 5211) in
+  let f0 = he_rd(s, 5212) in
+  let f1 = he_rd(s, 5213) in
+  kv_chk_mig_only(kv_migrate_activate(kv_mig_set_manifest(s, 10, c0, c1, f0, f1), 0, 9, 5200, 8), 99, -3, 8, 6, 1);
+
+// 100: Pinned rev8 remains immutable "REV8LIVE" after 3 failed rev9 migrations
+fn c100(s:ints) -> ints =
+  let a = kv_snap_read(s, 8, 5220) in
+  rec(a, 100, (he_rd(a, 4375) == 0 && he_rd(a, 4376) == 8 && he_rd(a, 4377) == 8 &&
+               snap_eq8(a, 5220, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0);
+
+// 101: Valid rev9 manifest commits -> active=9, cm=2, rb=6, read_active="REV9PROD"
+fn c101_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4375) == 0 && he_rd(a, 4364) == 9 && he_rd(a, 4923) == 2 &&
+            he_rd(a, 4922) == 6 && snap_eq8(a, 5230, 82, 69, 86, 57, 80, 82, 79, 68) == 1) ? 1 : 0 in
+  rec(a, 101, ok);
+fn c101(s:ints) -> ints =
+  let c0 = he_rd(s, 5210) in
+  let c1 = he_rd(s, 5211) in
+  let f0 = he_rd(s, 5212) in
+  let f1 = he_rd(s, 5213) in
+  let s1 = kv_migrate_activate(kv_mig_set_manifest(s, 8, c0, c1, f0, f1), 0, 9, 5200, 8) in
+  c101_done(kv_snap_read_active(s1, 5230));
+
+// 102: Concurrent pinned rev8 still reads "REV8LIVE" while active=9, then unpin -> pin_count=0
+fn c102_done(a:ints) -> ints =
+  let ok = (he_rd(a, 4364) == 9 && he_rd(a, 4374) == 0 &&
+            snap_eq8(a, 5240, 82, 69, 86, 56, 76, 73, 86, 69) == 1) ? 1 : 0 in
+  rec(a, 102, ok);
+fn c102(s:ints) -> ints =
+  let s1 = kv_snap_read(s, 8, 5240) in
+  let s2 = kv_snap_unpin(s1, 8) in
+  c102_done(s2);
+
+// Group C: Keep-Alive Pipeline Replay Across rev8->rev9 & Malformed/Oversized Rejections
+// 103: Replay PUT /kv X-Req-Id: 701 across rev8->rev9 boundary -> 200, dup=1, seq=1, wal=2, active=9
+fn c103(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 49), 0, 44), 103, 701, 1, 1, 2, 3, 9);
+
+// 104: New PUT /kv X-Req-Id: 703 on rev9 -> 200, dup=0, seq=3, wal=3, active=9
+fn c104(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(kv_idemp_set_kv(s, 3180, 2, 3182, 2), 55, 48, 51), 0, 44), 104, 703, 0, 3, 3, 3, 9);
+
+// 105: Back-to-back keep-alive replay X-Req-Id: 703 -> 200, dup=1, seq=3, wal=3, dupc=4, active=9
+fn c105(s:ints) -> ints =
+  hkr_chk_put(http_kv_dispatch(put_kv_req(s, 55, 48, 51), 0, 44), 105, 703, 1, 3, 3, 4, 9);
+
+// 106: Malformed header (missing colon: "BadHdr\r\n") -> 400, wal unchanged (3)
+fn c106(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 66, 97), 20, 100, 72, 100, 114) in
+  let s3 = p24_p4(s2, 24, 13, 10, 13, 10) in
+  hkr_chk_bad_http(http_kv_dispatch(s3, 0, 28), 106, 3);
+
+// 107: Oversized Content-Length: 9999999999 -> 400, wal unchanged (3)
+fn c107(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 47, 49, 46, 49), 16, 13, 10, 72, 111), 20, 115, 116, 58, 32) in
+  let s3 = p24_p4(p24_p4(p24_p4(s2, 24, 120, 13, 10, 67), 28, 111, 110, 116, 101), 32, 110, 116, 45, 76) in
+  let s4 = p24_p4(p24_p4(p24_p4(s3, 36, 101, 110, 103, 116), 40, 104, 58, 32, 57), 44, 57, 57, 57, 57) in
+  let s5 = p24_p4(p24_p4(s4, 48, 57, 57, 57, 57), 52, 57, 13, 10, 13) in
+  hkr_chk_bad_http(http_kv_dispatch(he_wr(s5, 56, 10), 0, 57), 107, 3);
+
+// 108: Bare LF / missing CRLF line ending in header -> 400, wal unchanged (3)
+fn c108(s:ints) -> ints =
+  let s1 = p24_p4(p24_p4(p24_p4(s, 0, 80, 85, 84, 32), 4, 47, 107, 118, 32), 8, 72, 84, 84, 80) in
+  let s2 = p24_p4(p24_p4(p24_p4(s1, 12, 47, 49, 46, 49), 16, 10, 72, 111, 115), 20, 116, 58, 32, 120) in
+  let s3 = p24_p4(s2, 24, 10, 10, 0, 0) in
+  hkr_chk_bad_http(http_kv_dispatch(s3, 0, 26), 108, 3);
+
+// ---------------------------------------------------------------------------
+// MP-KV4: WAL Compaction/Checkpoint Recovery, Multi-Reader Burst Pinning &
+// Adversarial HTTP/1.1 Chunked Transfer-Encoding Smuggling (checks 109..128)
+// ---------------------------------------------------------------------------
+
+// Shared multi-callsite helper for chunked-framing validation (returns 0 on valid, <0 on error).
+// s[5760]: pos, s[5761]: done, s[5762]: err, s[5763]: chunk_sz, s[5764]: bad_hdr
+fn hex_val(b:int) -> int =
+  (b >= 48 && b <= 57) ? (b - 48) :
+  (b >= 97 && b <= 102) ? (b - 87) :
+  (b >= 65 && b <= 70) ? (b - 55) : -1;
+
+fn chk_parse_sz_step(s:ints, i:int, end:int) -> ints =
+  let done = he_rd(s, 5761) in
+  let pos = he_rd(s, 5760) in
+  (done != 0 || pos >= end) ? s :
+  let b = he_rb(s, pos) in
+  b == 13 ? he_wr(he_wr(s, 5761, 1), 5760, pos) :
+  let hv = hex_val(b) in
+  hv < 0 ? he_wr(he_wr(s, 5761, 1), 5762, -3) :
+  let cur = he_rd(s, 5763) in
+  cur > 16777215 ? he_wr(he_wr(s, 5761, 1), 5762, -3) :
+  he_wr(he_wr(s, 5763, cur * 16 + hv), 5760, pos + 1);
+
+fn chk_after_chunk_hdr(s:ints, end:int) -> ints =
+  let err = he_rd(s, 5762) in
+  let pos = he_rd(s, 5760) in
+  let sz = he_rd(s, 5763) in
+  err != 0 ? s :
+  (pos + 1 >= end || he_rb(s, pos) != 13 || he_rb(s, pos + 1) != 10) ? he_wr(s, 5762, -3) :
+  let data_off = pos + 2 in
+  sz == 0 ?
+    ((data_off + 1 < end && he_rb(s, data_off) == 13 && he_rb(s, data_off + 1) == 10) ?
+      he_wr(s, 5761, 2) : he_wr(s, 5762, -5)) :
+  let trail_off = data_off + sz in
+  (trail_off + 1 >= end) ? he_wr(s, 5762, -5) :
+  (he_rb(s, trail_off) != 13 || he_rb(s, trail_off + 1) != 10) ? he_wr(s, 5762, -4) :
+  he_wr(he_wr(s, 5760, trail_off + 2), 5761, 0);
+
+fn chk_body_step(s:ints, i:int, end:int) -> ints =
+  let err = he_rd(s, 5762) in
+  let done = he_rd(s, 5761) in
+  (err != 0 || done == 2) ? s :
+  let pos = he_rd(s, 5760) in
+  pos >= end ? he_wr(s, 5762, -5) :
+  let s1 = he_wr(he_wr(s, 5761, 0), 5763, 0) in
+  let s2 = iterate(chk_parse_sz_step, 16, s1, end) in
+  chk_after_chunk_hdr(s2, end);
+
+fn chk_chunk_body(s:ints, off:int, len:int) -> ints =
+  let s0 = he_wr(he_wr(he_wr(he_wr(s, 5760, off), 5761, 0), 5762, 0), 5763, 0) in
+  let s1 = iterate(chk_body_step, 8, s0, off + len) in
+  let err = he_rd(s1, 5762) in
+  let done = he_rd(s1, 5761) in
+  (err != 0) ? s1 : (done == 2 ? s1 : he_wr(s1, 5762, -5));
+
+fn chk_te_match_at(s:ints, pos:int, end:int) -> int =
+  (pos + 18 <= end &&
+   he_rb(s, pos) == 84 && he_rb(s, pos + 1) == 114 && he_rb(s, pos + 2) == 97 &&
+   he_rb(s, pos + 3) == 110 && he_rb(s, pos + 4) == 115 && he_rb(s, pos + 5) == 102 &&
+   he_rb(s, pos + 6) == 101 && he_rb(s, pos + 7) == 114 && he_rb(s, pos + 8) == 45 &&
+   he_rb(s, pos + 9) == 69 && he_rb(s, pos + 10) == 110 && he_rb(s, pos + 11) == 99 &&
+   he_rb(s, pos + 12) == 111 && he_rb(s, pos + 13) == 100 && he_rb(s, pos + 14) == 105 &&
+   he_rb(s, pos + 15) == 110 && he_rb(s, pos + 16) == 103 && he_rb(s, pos + 17) == 58) ? 1 : 0;
+
+fn chk_te_cnt_step(s:ints, i:int, base:int, end:int) -> ints =
+  let m = chk_te_match_at(s, base + i, end) in
+  kw_cadd(s, 5764, 1, m);
+
+fn chk_dup_te(s:ints, off:int, len:int) -> ints =
+  let s0 = he_wr(s, 5764, 0) in
+  let s1 = iterate(chk_te_cnt_step, len, s0, off, off + len) in
+  he_wr(s1, 5762, he_rd(s1, 5764) > 1 ? -2 : 0);
+
+fn chk_rc(a:ints, id:int, exp_err:int) -> ints =
+  rec(a, id, he_rd(a, 5762) == exp_err ? 1 : 0);
+
+// Group A: WAL Compaction/Checkpoint Preservation & Mid-Compaction Recovery
+// 109: Append 2 compacted checkpoint records (seq=10,11 in epoch=2) at s[5600..] -> 56B

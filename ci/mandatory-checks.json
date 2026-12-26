@@ -147,8 +147,7 @@
       "exec_required": false,
       "inputs": [
         "tools/gs-canon/gs_local_activate.gs",
-        "bootstrap/gs-seed.x86_64.elf",
-        "docs/LOCAL_CONTINUOUS_ACTIVATION.md"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -2842,7 +2841,6 @@
       "inputs": [
         "integration/cross-platform-suite/cross_platform_suite_gate.gs",
         "scripts/gs-selfhost-compile.sh",
-        "docs/GS_MULTI_TARGET_ARCHITECTURE.md",
         "ci/platform-capabilities.json"
       ],
       "depends_on": [],
@@ -3106,7 +3104,6 @@
       "inputs": [
         "tests/vectors/verify_multi_target_golden.gs",
         "tests/vectors/multi_target_golden.tsv",
-        "docs/GS_GOLDEN_VECTORS_SPEC.md",
         "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
