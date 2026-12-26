@@ -3827,12 +3827,85 @@ fn run_g45c(s:ints) -> ints =
   // 888: valid zero-length alert/handshake inner record (pt_len=1, pad_len=0, inner=21/22)
   wr(c4, 8831, (p25at_inner_alert(1, 0, 21, 0, 16385)==0 && p25at_inner_alert(1, 0, 22, 0, 16385)==0) ? 1 : 0);
 
+// p25au_eoed_alert: RFC 8446 s4.5/s7.1 EndOfEarlyData ordering & post-EOED guard
+fn p25au_eoed_alert(early_accepted:int, eoed_len:int, eoed_count:int, after_server_fin:int, data_after_eoed:int) -> int =
+  (early_accepted == 0) ? 10 :
+  (eoed_len != 0) ? 50 :
+  (eoed_count > 1) ? 10 :
+  (after_server_fin == 0) ? 10 :
+  (data_after_eoed != 0) ? 10 : 0;
+
+// p25au_cert_alert: RFC 8446 s4.4.2 Certificate chain depth, ctx & entry bounds
+fn p25au_cert_alert(chain_depth:int, cert_type:int, entry_len:int, bad_ext:int, time_ok:int) -> int =
+  (cert_type != 0 && cert_type != 2) ? 43 :
+  (chain_depth < 1 || chain_depth > 16) ? 48 :
+  (entry_len < 1 || entry_len > 65535) ? 50 :
+  (bad_ext != 0) ? 110 :
+  (time_ok == 0) ? 45 : 0;
+
+// p25au_legacy_ext_alert: RFC 8446 s4.1.2/s4.2 legacy extension rejection in TLS 1.3
+fn p25au_legacy_ext_alert(has_reneg:int, has_heartbeat:int, has_legacy_ticket:int, has_npn:int, has_comp_meth:int) -> int =
+  (has_reneg != 0) ? 47 :
+  (has_heartbeat != 0) ? 47 :
+  (has_legacy_ticket != 0) ? 47 :
+  (has_npn != 0) ? 110 :
+  (has_comp_meth != 0) ? 47 : 0;
+
+// g46a: checks 889..895 -> s[8832..8838] (EndOfEarlyData RFC 8446 s4.5)
+fn run_g46a(s:ints) -> ints =
+  // 889: valid EOED after server Finished when early_data accepted
+  let c0 = wr(s, 8832, (p25au_eoed_alert(1, 0, 1, 1, 0)==0) ? 1 : 0) in
+  // 890: EOED sent when early_data was not accepted -> unexpected_message (10)
+  let c1 = wr(c0, 8833, (p25au_eoed_alert(0, 0, 1, 1, 0)==10) ? 1 : 0) in
+  // 891: non-empty EOED payload -> decode_error (50)
+  let c2 = wr(c1, 8834, (p25au_eoed_alert(1, 1, 1, 1, 0)==50 && p25au_eoed_alert(1, 0 - 1, 1, 1, 0)==50) ? 1 : 0) in
+  // 892: duplicate EOED -> unexpected_message (10)
+  let c3 = wr(c2, 8835, (p25au_eoed_alert(1, 0, 2, 1, 0)==10) ? 1 : 0) in
+  // 893: EOED before server Finished -> unexpected_message (10)
+  let c4 = wr(c3, 8836, (p25au_eoed_alert(1, 0, 1, 0, 0)==10) ? 1 : 0) in
+  // 894: 0-RTT early_data record arriving after EOED -> unexpected_message (10)
+  let c5 = wr(c4, 8837, (p25au_eoed_alert(1, 0, 1, 1, 1)==10) ? 1 : 0) in
+  // 895: valid EOED count=0 before client finishes early flight
+  wr(c5, 8838, (p25au_eoed_alert(1, 0, 0, 1, 0)==0) ? 1 : 0);
+
+// g46b: checks 896..902 -> s[8839..8845] (Certificate chain bounds RFC 8446 s4.4.2)
+fn run_g46b(s:ints) -> ints =
+  // 896: valid X.509 (0) and RPK (2) single-cert chain
+  let c0 = wr(s, 8839, (p25au_cert_alert(1, 0, 1024, 0, 1)==0 && p25au_cert_alert(1, 2, 256, 0, 1)==0) ? 1 : 0) in
+  // 897: unsupported cert_type (1 OpenPGP) -> unsupported_certificate (43)
+  let c1 = wr(c0, 8840, (p25au_cert_alert(1, 1, 512, 0, 1)==43) ? 1 : 0) in
+  // 898: chain_depth out of bounds (0, 17) -> unknown_ca (48)
+  let c2 = wr(c1, 8841, (p25au_cert_alert(0, 0, 512, 0, 1)==48 && p25au_cert_alert(17, 0, 512, 0, 1)==48) ? 1 : 0) in
+  // 899: cert entry_len out of bounds (0, 65536) -> decode_error (50)
+  let c3 = wr(c2, 8842, (p25au_cert_alert(1, 0, 0, 0, 1)==50 && p25au_cert_alert(1, 0, 65536, 0, 1)==50) ? 1 : 0) in
+  // 900: forbidden extension in CertificateEntry -> unsupported_extension (110)
+  let c4 = wr(c3, 8843, (p25au_cert_alert(2, 0, 1024, 1, 1)==110) ? 1 : 0) in
+  // 901: expired or not-yet-valid certificate -> certificate_expired (45)
+  let c5 = wr(c4, 8844, (p25au_cert_alert(2, 0, 1024, 0, 0)==45) ? 1 : 0) in
+  // 902: valid max chain_depth=16
+  wr(c5, 8845, (p25au_cert_alert(16, 0, 65535, 0, 1)==0) ? 1 : 0);
+
+// g46c: checks 903..908 -> s[8846..8851] (Legacy extension prohibitions in TLS 1.3)
+fn run_g46c(s:ints) -> ints =
+  // 903: clean TLS 1.3 CH with no legacy extensions
+  let c0 = wr(s, 8846, (p25au_legacy_ext_alert(0, 0, 0, 0, 0)==0) ? 1 : 0) in
+  // 904: renegotiation_info negotiated in TLS 1.3 -> illegal_parameter (47)
+  let c1 = wr(c0, 8847, (p25au_legacy_ext_alert(1, 0, 0, 0, 0)==47) ? 1 : 0) in
+  // 905: RFC 6520 heartbeat forbidden in TLS 1.3 -> illegal_parameter (47)
+  let c2 = wr(c1, 8848, (p25au_legacy_ext_alert(0, 1, 0, 0, 0)==47) ? 1 : 0) in
+  // 906: legacy RFC 5077 session_ticket extension -> illegal_parameter (47)
+  let c3 = wr(c2, 8849, (p25au_legacy_ext_alert(0, 0, 1, 0, 0)==47) ? 1 : 0) in
+  // 907: deprecated NPN extension -> unsupported_extension (110)
+  let c4 = wr(c3, 8850, (p25au_legacy_ext_alert(0, 0, 0, 1, 0)==110) ? 1 : 0) in
+  // 908: non-null legacy compression_methods -> illegal_parameter (47)
+  wr(c4, 8851, (p25au_legacy_ext_alert(0, 0, 0, 0, 1)==47) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 888), 7939, 0) in
-  let s2 = iterate(sum_step, 888, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 908), 7939, 0) in
+  let s2 = iterate(sum_step, 908, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 888 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 908 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3878,7 +3951,8 @@ fn finalize_summary(s:ints) -> ints =
   let s46 = group_all_ok_run(s45, 829, 20, 9255) in
   let s47 = group_all_ok_run(s46, 849, 20, 9256) in
   let s48 = group_all_ok_run(s47, 869, 20, 9257) in
-  wr(s48, 7943, 1412510567); // 0x54313367 "T13g"
+  let s49 = group_all_ok_run(s48, 889, 20, 9258) in
+  wr(s49, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -3927,4 +4001,5 @@ fn main(s:ints) -> ints =
   let z23 = run_g43c(run_g43b(run_g43a(z22))) in
   let z24 = run_g44c(run_g44b(run_g44a(z23))) in
   let z25 = run_g45c(run_g45b(run_g45a(z24))) in
-  finalize_summary(z25);
+  let z26 = run_g46c(run_g46b(run_g46a(z25))) in
+  finalize_summary(z26);
