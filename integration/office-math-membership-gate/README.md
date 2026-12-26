@@ -261,3 +261,23 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - Guard `106`: bounded histogram bucket index (`idx == min(val / width, num_buckets - 1)`, `width > 0`, `num_buckets >= 1`).
   - Guard `107`: two-copy replication digest parity (`primary_hash == replica_hash > 0`, `replica_lag <= max_lag`).
   - Guard `108`: fixed-point hysteresis switch (`on` on `val >= high_th`, `off` on `val <= low_th`, hold `prev_state` inside band; `low_th < high_th`).
+
+### MP-6ac — Attest `gs multicall v24 --verify-runtime`, `MP-2t` & `Phase 2.5x` in Quad-Domain CAS
+
+- **Verified base commit**: `e6d91b8f1ee855f2f16ae24eb8e2613a9a9930e2` (`STELS37/gs-code` `origin/main`, isolated shallow clone on `de2-netcup`, prod untouched).
+- **Cold Gate Results**:
+  - `bootstrap/gs-seed.x86_64.elf supply-chain-verify --verify-runtime --json --strict-headroom .`: `{"status":"PASS","elf_ok":7,"elf_expected":7,"total_bytes":711912,"cap_bytes":1048576,"headroom_bytes":336664,"headroom_warn":false,"runtime_ok":39,"runtime_fail":0,"zero_libc":true}`
+  - `office-math-gate`: `OFFICE_MATH_GATE=PASS	selftest=0	mig78=0	fx_v2=0	adv=0	mp2f=0	mp2g=0	mp2h=0	mp2i=0	mp2j=0	mp2k=0	mp2l=0	mp2m=0	mp2n=0	mp2o=0	mp2p=0	mp2q=0	mp2r=0	mp2s=0	mp2t=0	mp2u=0	om_gov_failclosed=-1	om_gov_emerg=9001	tender_offer=0`
+  - `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25x_gate.gs`: `PASS 448/448 rc=0 ok=1 magic=0x54313359`
+  - `std/phase24_http_kv_gate.gs`: `PASS 288/288 ok=1 fail=0 magic=0x50323447`
+- **Quad-Domain CAS (`env -i PATH=""` native `bootstrap/gs-seed.x86_64.elf`)**:
+  - `pins-list`: `GS_PINS_LIST=OK pins_dir=/tmp/mp6ac_run2.Adpy5J/pins total=4 live=4 missing=0` (2-line chain on `kv_consumer`, `receipts=2`).
+  - `receipts-verify-all --json`: `{"status":"PASS","total":4,"pass":4,"fail":0,"consumers":[{"consumer":"/tmp/mp6ac_run2.Adpy5J/kv_consumer","status":"PASS","lines":2,"head":"708eb0ddff6f98f82ec87d3575bc001928af502fdb2d3f204b763c4f95f3b823"},{"consumer":"/tmp/mp6ac_run2.Adpy5J/tls_consumer","status":"PASS","lines":1,"head":"97c721ab672a3e2b6a8fb00be75ce2caee1c408e7a897e6fb2045945b45c991e"},{"consumer":"/tmp/mp6ac_run2.Adpy5J/office_consumer","status":"PASS","lines":1,"head":"2f3abde58938cc1fc6e299e08a887b34587aea798523417cf1913e2cee6284e7"},{"consumer":"/tmp/mp6ac_run2.Adpy5J/scv_consumer","status":"PASS","lines":1,"head":"bd55cdc8a4285b69d1867d0a37c3c531bac918832b2cd2651ba1abffadb9ec7b"}]}`
+  - `cache-stats --json`: `{"status":"OK","dir":"/tmp/mp6ac_run2.Adpy5J/cas","exists":true,"files":5,"valid":5,"corrupt":0,"non_cas":0,"total_bytes":323783}`
+  - **2-line chain tamper rejection (`kv_consumer_bad`, line 1 `mp6ac-kv-1` -> `mp6ac-BAD1`)**: `rc=1` (`{"status":"FAIL","code":"RECEIPT_CHAIN_BREAK","detail":"prev_receipt_sha256 mismatch","consumer":"/tmp/mp6ac_run2.Adpy5J/kv_consumer_bad","line":2}`).
+  - **Quota-GC dry-run**: `{"status":"OK","dir":"/tmp/mp6ac_run2.Adpy5J/cas","exists":true,"scanned":7,"kept":6,"pins_consumers":4,"pinned_kept":5,"removed_corrupt":0,"removed_tmp":1,"bytes_freed":10,"dry_run":true}`
+  - **Quota-GC (`--max-bytes 1 --min-age 0`)**: `{"status":"OK","dir":"/tmp/mp6ac_run2.Adpy5J/cas","exists":true,"scanned":7,"kept":5,"pins_consumers":4,"pinned_kept":5,"removed_corrupt":0,"removed_tmp":1,"bytes_freed":37,"max_bytes":1,"evicted_quota":1,"min_age":0,"skipped_min_age":0,"dry_run":false}`
+  - **Post-GC `receipts-verify-all --json`**: `{"status":"PASS","total":4,"pass":4,"fail":0,"consumers":[{"consumer":"/tmp/mp6ac_run2.Adpy5J/kv_consumer","status":"PASS","lines":2,"head":"708eb0ddff6f98f82ec87d3575bc001928af502fdb2d3f204b763c4f95f3b823"},{"consumer":"/tmp/mp6ac_run2.Adpy5J/tls_consumer","status":"PASS","lines":1,"head":"97c721ab672a3e2b6a8fb00be75ce2caee1c408e7a897e6fb2045945b45c991e"},{"consumer":"/tmp/mp6ac_run2.Adpy5J/office_consumer","status":"PASS","lines":1,"head":"2f3abde58938cc1fc6e299e08a887b34587aea798523417cf1913e2cee6284e7"},{"consumer":"/tmp/mp6ac_run2.Adpy5J/scv_consumer","status":"PASS","lines":1,"head":"bd55cdc8a4285b69d1867d0a37c3c531bac918832b2cd2651ba1abffadb9ec7b"}]}`
+- **Moratorium & Drift Check**:
+  - `ELF_COUNT=7`, `WASM_COUNT=0`, `PY_COUNT=69`, `CI_LINES=33`, `PRECOMMIT_LINES=35`.
+  - Stray ELFs seen at verification base: `none` (clean!).
