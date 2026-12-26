@@ -14,6 +14,7 @@ Usage: scripts/gs <command> [args...]
 Commands:
   help         Show this help message
   doctor       Run zero-libc project doctor & gates (scripts/gs-doctor.sh)
+  ci-stats     CI catalog stats via pure-GS gs_ci_catalog ([--uses-py|--zero-py] [catalog.json])
   test         Run pure-GS test(s) (<file.gs|dir> [--json|--tap]) or self-test suite
   bench        Run zero-libc ELF64 benchmark suite (integration/native-bench-zero-libc/run.sh)
   seal         Verify/emit runtime seal digest (scripts/pure-gs/gs_seal_native_runtime.elf)
@@ -882,6 +883,31 @@ case "$CMD" in
   lint|audit-tree|audit-tmp|exec-det)
     ensure_gs_canon
     exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
+    ;;
+  ci-stats)
+    _cs_mode="--stats"
+    _cs_cat="$ROOT/ci/mandatory-checks.json"
+    for _cs_a in "$@"; do
+      case "$_cs_a" in
+        --uses-py) _cs_mode="--list-uses-py" ;;
+        --zero-py) _cs_mode="--list-zero-py" ;;
+        -*)
+          echo "ERR: unknown ci-stats option '$_cs_a'" >&2
+          exit 2
+          ;;
+        *) _cs_cat="$_cs_a" ;;
+      esac
+    done
+    _cs_src="$ROOT/tools/gs-canon/gs_ci_catalog.gs"
+    _cs_bin="$ROOT/.gs-cache/cas/gs_ci_catalog.elf"
+    if [ ! -x "$_cs_bin" ] || [ "$_cs_src" -nt "$_cs_bin" ]; then
+      mkdir -p "$ROOT/.gs-cache/cas"
+      _cs_tmp="$_cs_bin.tmp.$"
+      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_cs_src" "$_cs_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_cs_tmp"; echo "GS_CI_STATS=FAIL reason=COMPILE" >&2; exit 1; }
+      chmod 755 "$_cs_tmp"
+      mv -f "$_cs_tmp" "$_cs_bin"
+    fi
+    exec env -i PATH="" "$_cs_bin" "$_cs_mode" "$_cs_cat"
     ;;
   canon)
     if [ "${1:-}" = "check" ]; then
