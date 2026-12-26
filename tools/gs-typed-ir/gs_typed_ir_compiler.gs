@@ -1,0 +1,1290 @@
+// tools/gs-typed-ir/gs_typed_ir_compiler.gs
+// Phase 1: Unified Pure-GS Zero-Libc Typed SSA IR Multi-Arch Compiler (GS-TIR v1)
+// Pipeline: .gs (struct/i64/f32/ptr/v128) -> Lexer/Parser -> Typed SSA IR ->
+//           Fail-Closed Type-Checker -> Const-Fold + DCE -> {x86_64 ELF64, AArch64 ELF64, WASM32}
+//
+// CLI:
+//   gs_typed_ir_compiler --target <x86_64|aarch64|wasm32> <input.gs> <output>
+//   gs_typed_ir_compiler --check <input.gs>
+//   gs_typed_ir_compiler --selftest
+//
+// Exit codes (fail-closed):
+//   0  = OK
+//   2  = usage / bad args
+//   10 = I/O error
+//   21 = E_TYPE_MISMATCH
+//   22 = E_UNKNOWN_SYMBOL_OR_FIELD
+//   23 = E_PARSE
+
+// === Arena Layout (2 MiB) ===
+// 0..262143       : src_buf (256 KiB)
+// 262144..266239  : structs[64] * 32B (name_hash, f_start, f_cnt, total_sz)
+// 266240..282623  : fields[512] * 32B (st_idx, name_hash, ty, byte_off)
+// 282624..290815  : syms[256]   * 32B (name_hash, ty, slot, cflag/cval)
+// 294912..425983  : ir[4096]    * 32B (op, ty, dst, a, b, c, imm64)
+// 425984..442367  : live[4096]  * 4B  (DCE liveness bitmap)
+// 458752..475135  : opt_c[256]  * 16B (const-fold flag, val)
+// 524288..1048575 : out_buf (512 KiB)
+// 1048576..1064959: state (16 KiB)
+//   st+0   : src_len
+//   st+8   : n_structs
+//   st+16  : n_fields
+//   st+24  : n_syms
+//   st+32  : n_ir
+//   st+40  : next_slot
+//   st+48  : err_code
+//   st+56  : pos (parser cursor)
+//   st+64  : has_ret
+//   st+72  : folded_cnt
+//   st+80  : dce_cnt
+//   st+88  : out_len
+//   st+96  : wasm_body_off
+//   st+104 : tmp_hash
+//   st+112 : tmp_ty
+//   st+120 : tmp_val
+
+fn o_structs() -> int = 262144;
+fn o_fields() -> int = 266240;
+fn o_syms() -> int = 282624;
+fn o_ir() -> int = 294912;
+fn o_live() -> int = 425984;
+fn o_optc() -> int = 458752;
+fn o_out() -> int = 524288;
+fn o_st() -> int = 1048576;
+
+// Types
+fn ty_void() -> int = 0;
+fn ty_i64() -> int = 1;
+fn ty_f32() -> int = 2;
+fn ty_ptr() -> int = 3;
+
+// Opcodes
+fn op_nop() -> int = 0;
+fn op_const_i64() -> int = 1;
+fn op_arena() -> int = 2;
+fn op_add() -> int = 3;
+fn op_sub() -> int = 4;
+fn op_mul() -> int = 5;
+fn op_and() -> int = 6;
+fn op_or() -> int = 7;
+fn op_xor() -> int = 8;
+fn op_shl() -> int = 9;
+fn op_sar() -> int = 10;
+fn op_eq() -> int = 11;
+fn op_ne() -> int = 12;
+fn op_lt() -> int = 13;
+fn op_gt() -> int = 14;
+fn op_select() -> int = 15;
+fn op_f32_from_i64() -> int = 20;
+fn op_f32_to_i64() -> int = 21;
+fn op_f32_bits() -> int = 22;
+fn op_f32_from_bits() -> int = 23;
+fn op_f32_add() -> int = 24;
+fn op_f32_sub() -> int = 25;
+fn op_f32_mul() -> int = 26;
+fn op_f32_div() -> int = 27;
+fn op_load_i64() -> int = 30;
+fn op_store_i64() -> int = 31;
+fn op_load_f32() -> int = 32;
+fn op_store_f32() -> int = 33;
+fn op_load_i32() -> int = 34;
+fn op_store_i32() -> int = 35;
+fn op_v128_add_i32x4() -> int = 40;
+fn op_v128_add_f32x4() -> int = 41;
+fn op_ret() -> int = 50;
+
+// === Low-level memory helpers ===
+effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
+effect(mmap) fn sb(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255) & 0;
+
+effect(mmap)
+fn g32(p:int, o:int) -> int =
+  ub(p, o) | (ub(p, o + 1) << 8) | (ub(p, o + 2) << 16) | (ub(p, o + 3) << 24);
+
+effect(mmap)
+fn g64(p:int, o:int) -> int =
+  (g32(p, o) & 4294967295) | ((g32(p, o + 4) & 4294967295) << 32);
+
+effect(mmap)
+fn p16(p:int, o:int, v:int) -> int =
+  (sb(p, o, v) + sb(p, o + 1, v >> 8)) & 0;
+
+effect(mmap)
+fn p32(p:int, o:int, v:int) -> int =
+  (p16(p, o, v) + p16(p, o + 2, v >> 16)) & 0;
+
+effect(mmap)
+fn p64(p:int, o:int, v:int) -> int =
+  (p32(p, o, v) + p32(p, o + 4, v >> 32)) & 0;
+
+effect(mmap) fn st_g(m:int, off:int) -> int = g64(m + o_st(), off);
+effect(mmap) fn st_s(m:int, off:int, v:int) -> int = p64(m + o_st(), off, v);
+
+effect(mmap)
+fn zero_s(p:int, i:int, _u:int) -> int = p + sb(p, i, 0);
+
+effect(mmap)
+fn zero_mem(p:int, n:int) -> int = (n <= 0) ? 0 : (iterate(zero_s, n, p, 0) & 0);
+
+effect(mmap)
+fn copy_s(st:int, i:int, ctx:int) -> int =
+  let dst = g64(ctx, 0) in
+  let src = g64(ctx, 8) in
+  st + sb(dst, i, ub(src, i));
+
+effect(mmap)
+fn copy_mem(m:int, dst:int, src:int, n:int) -> int =
+  (n <= 0) ? 0 : (
+    let c = m + o_st() + 4096 in
+    let _0 = p64(c, 0, dst) + p64(c, 8, src) in
+    iterate(copy_s, n, _0 & 0, c) & 0
+  );
+
+// === Output emitter helpers ===
+effect(mmap)
+fn eb(m:int, v:int) -> int =
+  let n = st_g(m, 88) in
+  let _0 = sb(m + o_out(), n, v) in
+  st_s(m, 88, n + 1 + _0);
+
+effect(mmap) fn eb2(m:int, a:int, b:int) -> int = (eb(m, a) + eb(m, b)) & 0;
+effect(mmap) fn eb3(m:int, a:int, b:int, c:int) -> int = (eb2(m, a, b) + eb(m, c)) & 0;
+effect(mmap) fn eb4(m:int, a:int, b:int, c:int, d:int) -> int = (eb2(m, a, b) + eb2(m, c, d)) & 0;
+effect(mmap) fn eb5(m:int, a:int, b:int, c:int, d:int, e:int) -> int = (eb4(m, a, b, c, d) + eb(m, e)) & 0;
+effect(mmap) fn eb6(m:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (eb4(m, a, b, c, d) + eb2(m, e, f)) & 0;
+
+effect(mmap)
+fn ew32(m:int, v:int) -> int =
+  let n = st_g(m, 88) in
+  let _0 = p32(m + o_out(), n, v) in
+  st_s(m, 88, n + 4 + _0);
+
+effect(mmap)
+fn ew64(m:int, v:int) -> int =
+  let n = st_g(m, 88) in
+  let _0 = p64(m + o_out(), n, v) in
+  st_s(m, 88, n + 8 + _0);
+
+// === FNV-1a 64-bit identifier hash ===
+fn fnv_step(h:int, c:int) -> int = (h ^ (c & 255)) * 1099511628211;
+fn fnv_init() -> int = 0 - 3750763034362895579;
+
+// Known keyword / intrinsic FNV-1a-64 hashes (computed deterministically)
+fn h2(a:int, b:int) -> int = fnv_step(fnv_step(fnv_init(), a), b);
+fn h3(a:int, b:int, c:int) -> int = fnv_step(h2(a, b), c);
+fn h4(a:int, b:int, c:int, d:int) -> int = fnv_step(h3(a, b, c), d);
+fn h5(a:int, b:int, c:int, d:int, e:int) -> int = fnv_step(h4(a, b, c, d), e);
+fn h6(a:int, b:int, c:int, d:int, e:int, f:int) -> int = fnv_step(h5(a, b, c, d, e), f);
+
+fn kw_struct() -> int = h6(115, 116, 114, 117, 99, 116); // struct
+fn kw_fn() -> int = h2(102, 110); // fn
+fn kw_let() -> int = h3(108, 101, 116); // let
+fn kw_return() -> int = h6(114, 101, 116, 117, 114, 110); // return
+fn kw_i64() -> int = h3(105, 54, 52); // i64
+fn kw_int() -> int = h3(105, 110, 116); // int
+fn kw_f32() -> int = h3(102, 51, 50); // f32
+fn kw_ptr() -> int = h3(112, 116, 114); // ptr
+fn kw_arena() -> int = h5(97, 114, 101, 110, 97); // arena
+fn kw_get() -> int = h3(103, 101, 116); // get
+fn kw_set() -> int = h3(115, 101, 116); // set
+fn kw_select() -> int = h6(115, 101, 108, 101, 99, 116); // select
+fn kw_get_i32() -> int = fnv_step(h6(103, 101, 116, 95, 105, 51), 50); // get_i32
+fn kw_set_i32() -> int = fnv_step(h6(115, 101, 116, 95, 105, 51), 50); // set_i32
+fn kw_get_f32() -> int = fnv_step(h6(103, 101, 116, 95, 102, 51), 50); // get_f32
+fn kw_set_f32() -> int = fnv_step(h6(115, 101, 116, 95, 102, 51), 50); // set_f32
+
+fn kw_f32_add() -> int = fnv_step(h6(102, 51, 50, 95, 97, 100), 100); // f32_add
+fn kw_f32_sub() -> int = fnv_step(h6(102, 51, 50, 95, 115, 117), 98);  // f32_sub
+fn kw_f32_mul() -> int = fnv_step(h6(102, 51, 50, 95, 109, 117), 108); // f32_mul
+fn kw_f32_div() -> int = fnv_step(h6(102, 51, 50, 95, 100, 105), 118); // f32_div
+fn kw_f32_bits() -> int = fnv_step(fnv_step(h6(102, 51, 50, 95, 98, 105), 116), 115); // f32_bits
+fn kw_f32_from_i64() -> int =
+  fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 105), 54), 52);
+fn kw_f32_to_i64() -> int =
+  fnv_step(fnv_step(fnv_step(fnv_step(h6(102, 51, 50, 95, 116, 111), 95), 105), 54), 52);
+fn kw_f32_from_bits() -> int =
+  fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(102, 51, 50, 95, 102, 114), 111), 109), 95), 98), 105), 116), 115);
+fn kw_v128_add_i32x4() -> int =
+  fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 105), 51), 50), 120), 52);
+fn kw_v128_add_f32x4() -> int =
+  fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 102), 51), 50), 120), 52);
+
+// === Character classification ===
+fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+fn is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+fn is_id0(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
+fn is_id(c:int) -> int = (is_id0(c) != 0 || is_dig(c) != 0) ? 1 : 0;
+
+// === Lexer helpers ===
+effect(mmap)
+fn skip_line_s(pos:int, _i:int, m:int) -> int =
+  let n = st_g(m, 0) in
+  (pos >= n || ub(m, pos) == 10) ? pos : (pos + 1);
+
+effect(mmap)
+fn skip_ws_s(pos:int, _i:int, m:int) -> int =
+  let n = st_g(m, 0) in
+  (pos >= n) ? pos :
+  (is_ws(ub(m, pos)) != 0) ? (pos + 1) :
+  ((pos + 1 < n && ub(m, pos) == 47 && ub(m, pos + 1) == 47) ? iterate(skip_line_s, 1024, pos + 2, m) : pos);
+
+effect(mmap)
+fn skip_ws(m:int) -> int =
+  let p = iterate(skip_ws_s, 4096, st_g(m, 56), m) in
+  st_s(m, 56, p);
+
+effect(mmap)
+fn peek_c(m:int) -> int =
+  let _0 = skip_ws(m) in
+  let p = st_g(m, 56) in
+  let n = st_g(m, 0) in
+  (p < n) ? ub(m, p) : 0;
+
+effect(mmap)
+fn expect_c(m:int, ch:int) -> int =
+  let c = peek_c(m) in
+  (c == ch) ? (let _0 = st_s(m, 56, st_g(m, 56) + 1) in 1) : (let _0 = st_s(m, 48, 23) in 0);
+
+effect(mmap)
+fn read_id_s(st:int, _i:int, m:int) -> int =
+  let pos = st_g(m, 56) in
+  let n = st_g(m, 0) in
+  (pos >= n || is_id(ub(m, pos)) == 0) ? st : (
+    let c = ub(m, pos) in
+    let _0 = st_s(m, 56, pos + 1) in
+    let _1 = st_s(m, 104, fnv_step(st_g(m, 104), c)) in
+    st + 1 + ((_0 + _1) & 0)
+  );
+
+effect(mmap)
+fn read_id(m:int) -> int =
+  let _0 = skip_ws(m) in
+  let pos = st_g(m, 56) in
+  let n = st_g(m, 0) in
+  (pos >= n || is_id0(ub(m, pos)) == 0) ? 0 : (
+    let _1 = st_s(m, 104, fnv_init()) in
+    let cnt = iterate(read_id_s, 128, 0 + _1, m) in
+    (cnt > 0) ? st_g(m, 104) : 0
+  );
+
+effect(mmap)
+fn read_int_s(st:int, _i:int, m:int) -> int =
+  let pos = st_g(m, 56) in
+  let n = st_g(m, 0) in
+  (pos >= n || is_dig(ub(m, pos)) == 0) ? st : (
+    let d = ub(m, pos) - 48 in
+    let _0 = st_s(m, 56, pos + 1) in
+    let _1 = st_s(m, 120, st_g(m, 120) * 10 + d) in
+    st + 1 + ((_0 + _1) & 0)
+  );
+
+effect(mmap)
+fn read_int(m:int) -> int =
+  let _0 = skip_ws(m) in
+  let pos = st_g(m, 56) in
+  let neg = (pos < st_g(m, 0) && ub(m, pos) == 45) ? 1 : 0 in
+  let _1 = (neg != 0) ? st_s(m, 56, pos + 1) : 0 in
+  let _2 = st_s(m, 120, 0) in
+  let cnt = iterate(read_int_s, 32, 0 + ((_0 + _1 + _2) & 0), m) in
+  let v = st_g(m, 120) in
+  let _3 = st_s(m, 120, (neg != 0) ? (0 - v) : v) in
+  (cnt > 0) ? (1 + _3) : 0;
+
+// === Tables: structs, fields, syms, IR ===
+effect(mmap)
+fn parse_type(m:int) -> int =
+  let h = read_id(m) in
+  (h == kw_i64() || h == kw_int()) ? ty_i64() :
+  (h == kw_f32()) ? ty_f32() :
+  (h == kw_ptr()) ? ty_ptr() :
+  (let _0 = st_s(m, 48, 23) in 0);
+
+effect(mmap)
+fn find_struct_s(res:int, i:int, m:int) -> int =
+  (res >= 0 || i >= st_g(m, 8)) ? res :
+  (g64(m + o_structs() + i * 32, 0) == st_g(m, 104)) ? i : res;
+
+effect(mmap)
+fn find_struct(m:int, h:int) -> int =
+  let _0 = st_s(m, 104, h) in
+  iterate(find_struct_s, 64, (0 - 1) + _0, m);
+
+effect(mmap)
+fn find_field_s(res:int, i:int, m:int) -> int =
+  (res >= 0 || i >= st_g(m, 16)) ? res : (
+    let fp = m + o_fields() + i * 32 in
+    (g64(fp, 0) == st_g(m, 112) && g64(fp, 8) == st_g(m, 104)) ? i : res
+  );
+
+effect(mmap)
+fn find_field(m:int, st_idx:int, fh:int) -> int =
+  let _0 = st_s(m, 112, st_idx) + st_s(m, 104, fh) in
+  iterate(find_field_s, 512, (0 - 1) + _0, m);
+
+effect(mmap)
+fn find_sym_s(res:int, i:int, m:int) -> int =
+  (res >= 0 || i >= st_g(m, 24)) ? res :
+  (g64(m + o_syms() + i * 32, 0) == st_g(m, 104)) ? i : res;
+
+effect(mmap)
+fn find_sym(m:int, h:int) -> int =
+  let _0 = st_s(m, 104, h) in
+  iterate(find_sym_s, 256, (0 - 1) + _0, m);
+
+effect(mmap)
+fn add_sym(m:int, h:int, ty:int, slot:int) -> int =
+  let n = st_g(m, 24) in
+  (n >= 255) ? (let _0 = st_s(m, 48, 23) in 0 - 1) : (
+    let p = m + o_syms() + n * 32 in
+    let _0 = p64(p, 0, h) + p64(p, 8, ty) + p64(p, 16, slot) + p64(p, 24, 0) in
+    let _1 = st_s(m, 24, n + 1) in
+    n + ((_0 + _1) & 0)
+  );
+
+effect(mmap)
+fn alloc_slot(m:int) -> int =
+  let s = st_g(m, 40) in
+  let _0 = st_s(m, 40, s + 1) in
+  s + _0;
+
+effect(mmap)
+fn emit_ir(m:int, op:int, ty:int, dst:int, a:int, b:int, c:int, imm:int) -> int =
+  let n = st_g(m, 32) in
+  (n >= 4095) ? (let _0 = st_s(m, 48, 23) in 0 - 1) : (
+    let p = m + o_ir() + n * 32 in
+    let _0 = p32(p, 0, op) + p32(p, 4, ty) + p32(p, 8, dst) + p32(p, 12, a) +
+             p32(p, 16, b) + p32(p, 20, c) + p64(p, 24, imm) in
+    let _1 = st_s(m, 32, n + 1) in
+    n + ((_0 + _1) & 0)
+  );
+
+// === Struct Parser: struct Name { f1: f32, f2: i64 } ===
+effect(mmap)
+fn parse_struct_fields_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || st_g(m, 48) != 0) ? 1 : (
+    let c = peek_c(m) in
+    (c == 125) ? (let _0 = expect_c(m, 125) in 1) : (
+      let fh = read_id(m) in
+      let _1 = expect_c(m, 58) in
+      let fty = parse_type(m) in
+      (fh == 0 || st_g(m, 48) != 0) ? (let _e = st_s(m, 48, 23) in 1) : (
+        let sidx = st_g(m, 8) - 1 in
+        let sp = m + o_structs() + sidx * 32 in
+        let cur_sz = g64(sp, 24) in
+        let align = (fty == ty_f32()) ? 4 : 8 in
+        let fsz = (fty == ty_f32()) ? 4 : 8 in
+        let off = ((cur_sz + align - 1) / align) * align in
+        let fi = st_g(m, 16) in
+        let fp = m + o_fields() + fi * 32 in
+        let _2 = p64(fp, 0, sidx) + p64(fp, 8, fh) + p64(fp, 16, fty) + p64(fp, 24, off) in
+        let _3 = st_s(m, 16, fi + 1) + p64(sp, 16, g64(sp, 16) + 1) + p64(sp, 24, off + fsz) in
+        let nc = peek_c(m) in
+        let _4 = (nc == 44) ? expect_c(m, 44) : 0 in
+        0 + ((_2 + _3 + _4) & 0)
+      )
+    )
+  );
+
+effect(mmap)
+fn parse_struct(m:int) -> int =
+  let sh = read_id(m) in
+  let _0 = expect_c(m, 123) in
+  (sh == 0 || st_g(m, 48) != 0) ? (let _e = st_s(m, 48, 23) in 0) : (
+    let si = st_g(m, 8) in
+    let sp = m + o_structs() + si * 32 in
+    let _1 = p64(sp, 0, sh) + p64(sp, 8, st_g(m, 16)) + p64(sp, 16, 0) + p64(sp, 24, 0) in
+    let _2 = st_s(m, 8, si + 1) in
+    iterate(parse_struct_fields_s, 64, 0 + ((_0 + _1 + _2) & 0), m) & 0
+  );
+
+// === Operand / Expression Parser (returns slot; sets st+112 = type) ===
+effect(mmap)
+fn parse_atom(m:int) -> int =
+  let c = peek_c(m) in
+  (is_dig(c) != 0 || c == 45) ? (
+    let ok = read_int(m) in
+    (ok == 0) ? (let _e = st_s(m, 48, 23) in 0) : (
+      let s = alloc_slot(m) in
+      let _0 = emit_ir(m, op_const_i64(), ty_i64(), s, 0, 0, 0, st_g(m, 120)) in
+      let _1 = st_s(m, 112, ty_i64()) in
+      s + ((_0 + _1) & 0)
+    )
+  ) : (
+    let h = read_id(m) in
+    (h == 0) ? (let _e = st_s(m, 48, 23) in 0) : (
+      let idx = find_sym(m, h) in
+      (idx < 0) ? (let _e = st_s(m, 48, 22) in 0) : (
+        let sp = m + o_syms() + idx * 32 in
+        let _0 = st_s(m, 112, g64(sp, 8)) in
+        g64(sp, 16) + _0
+      )
+    )
+  );
+
+// Parse StructName.field -> returns field index (or -1 + sets err=22)
+effect(mmap)
+fn parse_struct_field_ref(m:int) -> int =
+  let sh = read_id(m) in
+  let _0 = expect_c(m, 46) in
+  let fh = read_id(m) in
+  (st_g(m, 48) != 0 || sh == 0 || fh == 0) ? (let _e = st_s(m, 48, 23) in 0 - 1) : (
+    let si = find_struct(m, sh) in
+    (si < 0) ? (let _e = st_s(m, 48, 22) in 0 - 1) : (
+      let fi = find_field(m, si, fh) in
+      (fi < 0) ? (let _e = st_s(m, 48, 22) in 0 - 1) : (fi + (_0 & 0))
+    )
+  );
+
+// Helper for 1-arg intrinsic call: fn(a)
+effect(mmap)
+fn parse_call1(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
+  let _0 = expect_c(m, 40) in
+  let a = parse_atom(m) in
+  let ta = st_g(m, 112) in
+  let _1 = expect_c(m, 41) in
+  (st_g(m, 48) != 0) ? 0 :
+  (ta != exp_ty) ? (let _e = st_s(m, 48, 21) in 0) : (
+    let d = alloc_slot(m) in
+    let _2 = emit_ir(m, op, ret_ty, d, a, 0, 0, 0) in
+    let _3 = st_s(m, 112, ret_ty) in
+    d + ((_0 + _1 + _2 + _3) & 0)
+  );
+
+// Helper for 2-arg intrinsic call: fn(a, b)
+effect(mmap)
+fn parse_call2(m:int, op:int, exp_ty:int, ret_ty:int) -> int =
+  let _0 = expect_c(m, 40) in
+  let a = parse_atom(m) in
+  let ta = st_g(m, 112) in
+  let _1 = expect_c(m, 44) in
+  let b = parse_atom(m) in
+  let tb = st_g(m, 112) in
+  let _2 = expect_c(m, 41) in
+  (st_g(m, 48) != 0) ? 0 :
+  (ta != exp_ty || tb != exp_ty) ? (let _e = st_s(m, 48, 21) in 0) : (
+    let d = alloc_slot(m) in
+    let _3 = emit_ir(m, op, ret_ty, d, a, b, 0, 0) in
+    let _4 = st_s(m, 112, ret_ty) in
+    d + ((_0 + _1 + _2 + _3 + _4) & 0)
+  );
+
+// Parse RHS expression: intrinsic call OR atom [binop atom]
+effect(mmap)
+fn parse_expr(m:int) -> int =
+  let save_p = st_g(m, 56) in
+  let c0 = peek_c(m) in
+  let is_call_cand = (is_id0(c0) != 0) ? 1 : 0 in
+  let h = (is_call_cand != 0) ? read_id(m) : 0 in
+  let after_id = (is_call_cand != 0) ? peek_c(m) : 0 in
+  (is_call_cand != 0 && after_id == 40) ? (
+    // Intrinsic call!
+    (h == kw_arena()) ? (
+      let _0 = expect_c(m, 40) in
+      let ok = read_int(m) in
+      let off = st_g(m, 120) in
+      let _1 = expect_c(m, 41) in
+      (ok == 0 || st_g(m, 48) != 0) ? (let _e = st_s(m, 48, 23) in 0) : (
+        let d = alloc_slot(m) in
+        let _2 = emit_ir(m, op_arena(), ty_ptr(), d, 0, 0, 0, off) in
+        let _3 = st_s(m, 112, ty_ptr()) in
+        d + ((_0 + _1 + _2 + _3) & 0)
+      )
+    ) :
+    (h == kw_f32_from_i64()) ? parse_call1(m, op_f32_from_i64(), ty_i64(), ty_f32()) :
+    (h == kw_f32_to_i64()) ? parse_call1(m, op_f32_to_i64(), ty_f32(), ty_i64()) :
+    (h == kw_f32_bits()) ? parse_call1(m, op_f32_bits(), ty_f32(), ty_i64()) :
+    (h == kw_f32_from_bits()) ? parse_call1(m, op_f32_from_bits(), ty_i64(), ty_f32()) :
+    (h == kw_f32_add()) ? parse_call2(m, op_f32_add(), ty_f32(), ty_f32()) :
+    (h == kw_f32_sub()) ? parse_call2(m, op_f32_sub(), ty_f32(), ty_f32()) :
+    (h == kw_f32_mul()) ? parse_call2(m, op_f32_mul(), ty_f32(), ty_f32()) :
+    (h == kw_f32_div()) ? parse_call2(m, op_f32_div(), ty_f32(), ty_f32()) :
+    (h == kw_select()) ? (
+      let _0 = expect_c(m, 40) in
+      let ca = parse_atom(m) in let tca = st_g(m, 112) in
+      let _1 = expect_c(m, 44) in
+      let tb_s = parse_atom(m) in let ttb = st_g(m, 112) in
+      let _2 = expect_c(m, 44) in
+      let fb_s = parse_atom(m) in let tfb = st_g(m, 112) in
+      let _3 = expect_c(m, 41) in
+      (st_g(m, 48) != 0) ? 0 :
+      (tca != ty_i64() || ttb != tfb) ? (let _e = st_s(m, 48, 21) in 0) : (
+        let d = alloc_slot(m) in
+        let _4 = emit_ir(m, op_select(), ttb, d, ca, tb_s, fb_s, 0) in
+        let _5 = st_s(m, 112, ttb) in
+        d + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
+      )
+    ) :
+    (h == kw_get()) ? (
+      let _0 = expect_c(m, 40) in
+      let ps = parse_atom(m) in let tps = st_g(m, 112) in
+      let _1 = expect_c(m, 44) in
+      let fi = parse_struct_field_ref(m) in
+      let _2 = expect_c(m, 41) in
+      (st_g(m, 48) != 0 || fi < 0) ? 0 :
+      (tps != ty_ptr()) ? (let _e = st_s(m, 48, 21) in 0) : (
+        let fp = m + o_fields() + fi * 32 in
+        let fty = g64(fp, 16) in
+        let foff = g64(fp, 24) in
+        let d = alloc_slot(m) in
+        let lop = (fty == ty_f32()) ? op_load_f32() : op_load_i64() in
+        let _3 = emit_ir(m, lop, fty, d, ps, 0, 0, foff) in
+        let _4 = st_s(m, 112, fty) in
+        d + ((_0 + _1 + _2 + _3 + _4) & 0)
+      )
+    ) :
+    (h == kw_get_i32()) ? (
+      let _0 = expect_c(m, 40) in
+      let ps = parse_atom(m) in let tps = st_g(m, 112) in
+      let _1 = expect_c(m, 44) in
+      let ok = read_int(m) in let off = st_g(m, 120) in
+      let _2 = expect_c(m, 41) in
+      (ok == 0 || st_g(m, 48) != 0) ? 0 :
+      (tps != ty_ptr()) ? (let _e = st_s(m, 48, 21) in 0) : (
+        let d = alloc_slot(m) in
+        let _3 = emit_ir(m, op_load_i32(), ty_i64(), d, ps, 0, 0, off) in
+        let _4 = st_s(m, 112, ty_i64()) in
+        d + ((_0 + _1 + _2 + _3 + _4) & 0)
+      )
+    ) :
+    (h == kw_get_f32()) ? (
+      let _0 = expect_c(m, 40) in
+      let ps = parse_atom(m) in let tps = st_g(m, 112) in
+      let _1 = expect_c(m, 44) in
+      let ok = read_int(m) in let off = st_g(m, 120) in
+      let _2 = expect_c(m, 41) in
+      (ok == 0 || st_g(m, 48) != 0) ? 0 :
+      (tps != ty_ptr()) ? (let _e = st_s(m, 48, 21) in 0) : (
+        let d = alloc_slot(m) in
+        let _3 = emit_ir(m, op_load_f32(), ty_f32(), d, ps, 0, 0, off) in
+        let _4 = st_s(m, 112, ty_f32()) in
+        d + ((_0 + _1 + _2 + _3 + _4) & 0)
+      )
+    ) :
+    (let _e = st_s(m, 48, 22) in 0)
+  ) : (
+    // Rewind and parse atom [binop atom]
+    let _r = st_s(m, 56, save_p) in
+    let lhs = parse_atom(m + _r) in
+    let tl = st_g(m, 112) in
+    (st_g(m, 48) != 0) ? 0 : (
+      let oc = peek_c(m) in
+      let p = st_g(m, 56) in
+      let n = st_g(m, 0) in
+      let c2 = (p + 1 < n) ? ub(m, p + 1) : 0 in
+      let bop =
+        (oc == 43) ? op_add() :
+        (oc == 45) ? op_sub() :
+        (oc == 42) ? op_mul() :
+        (oc == 38) ? op_and() :
+        (oc == 124) ? op_or() :
+        (oc == 94) ? op_xor() :
+        (oc == 60 && c2 == 60) ? op_shl() :
+        (oc == 62 && c2 == 62) ? op_sar() :
+        (oc == 61 && c2 == 61) ? op_eq() :
+        (oc == 33 && c2 == 61) ? op_ne() :
+        (oc == 60) ? op_lt() :
+        (oc == 62) ? op_gt() : 0 in
+      (bop == 0) ? lhs : (
+        let adv = (bop == op_shl() || bop == op_sar() || bop == op_eq() || bop == op_ne()) ? 2 : 1 in
+        let _0 = st_s(m, 56, p + adv) in
+        let rhs = parse_atom(m + _0) in
+        let tr = st_g(m, 112) in
+        (st_g(m, 48) != 0) ? 0 :
+        (tl != ty_i64() || tr != ty_i64()) ? (let _e = st_s(m, 48, 21) in 0) : (
+          let d = alloc_slot(m) in
+          let _1 = emit_ir(m, bop, ty_i64(), d, lhs, rhs, 0, 0) in
+          let _2 = st_s(m, 112, ty_i64()) in
+          d + ((_1 + _2) & 0)
+        )
+      )
+    )
+  );
+
+// === Statement Parser inside fn main() -> i64 { ... } ===
+effect(mmap)
+fn parse_stmt_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || st_g(m, 48) != 0) ? 1 : (
+    let c = peek_c(m) in
+    (c == 125) ? (let _0 = expect_c(m, 125) in 1) : (
+      let h = read_id(m) in
+      (h == 0) ? (let _e = st_s(m, 48, 23) in 1) :
+      (h == kw_let()) ? (
+        let vh = read_id(m) in
+        let _0 = expect_c(m, 58) in
+        let vty = parse_type(m) in
+        let _1 = expect_c(m, 61) in
+        let s = parse_expr(m) in
+        let ety = st_g(m, 112) in
+        let _2 = expect_c(m, 59) in
+        (st_g(m, 48) != 0) ? 1 :
+        (vty != ety) ? (let _e = st_s(m, 48, 21) in 1) : (
+          let _3 = add_sym(m, vh, vty, s) in
+          0 + ((_0 + _1 + _2 + _3) & 0)
+        )
+      ) :
+      (h == kw_set()) ? (
+        let _0 = expect_c(m, 40) in
+        let ps = parse_atom(m) in let tps = st_g(m, 112) in
+        let _1 = expect_c(m, 44) in
+        let fi = parse_struct_field_ref(m) in
+        let _2 = expect_c(m, 44) in
+        let vs = parse_atom(m) in let tvs = st_g(m, 112) in
+        let _3 = expect_c(m, 41) in
+        let _4 = expect_c(m, 59) in
+        (st_g(m, 48) != 0 || fi < 0) ? 1 : (
+          let fp = m + o_fields() + fi * 32 in
+          let fty = g64(fp, 16) in
+          let foff = g64(fp, 24) in
+          (tps != ty_ptr() || tvs != fty) ? (let _e = st_s(m, 48, 21) in 1) : (
+            let sop = (fty == ty_f32()) ? op_store_f32() : op_store_i64() in
+            let _5 = emit_ir(m, sop, ty_void(), 0, ps, vs, 0, foff) in
+            0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
+          )
+        )
+      ) :
+      (h == kw_set_i32()) ? (
+        let _0 = expect_c(m, 40) in
+        let ps = parse_atom(m) in let tps = st_g(m, 112) in
+        let _1 = expect_c(m, 44) in
+        let ok = read_int(m) in let off = st_g(m, 120) in
+        let _2 = expect_c(m, 44) in
+        let vs = parse_atom(m) in let tvs = st_g(m, 112) in
+        let _3 = expect_c(m, 41) in
+        let _4 = expect_c(m, 59) in
+        (ok == 0 || st_g(m, 48) != 0) ? 1 :
+        (tps != ty_ptr() || tvs != ty_i64()) ? (let _e = st_s(m, 48, 21) in 1) : (
+          let _5 = emit_ir(m, op_store_i32(), ty_void(), 0, ps, vs, 0, off) in
+          0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
+        )
+      ) :
+      (h == kw_set_f32()) ? (
+        let _0 = expect_c(m, 40) in
+        let ps = parse_atom(m) in let tps = st_g(m, 112) in
+        let _1 = expect_c(m, 44) in
+        let ok = read_int(m) in let off = st_g(m, 120) in
+        let _2 = expect_c(m, 44) in
+        let vs = parse_atom(m) in let tvs = st_g(m, 112) in
+        let _3 = expect_c(m, 41) in
+        let _4 = expect_c(m, 59) in
+        (ok == 0 || st_g(m, 48) != 0) ? 1 :
+        (tps != ty_ptr() || tvs != ty_f32()) ? (let _e = st_s(m, 48, 21) in 1) : (
+          let _5 = emit_ir(m, op_store_f32(), ty_void(), 0, ps, vs, 0, off) in
+          0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
+        )
+      ) :
+      (h == kw_v128_add_i32x4() || h == kw_v128_add_f32x4()) ? (
+        let vop = (h == kw_v128_add_i32x4()) ? op_v128_add_i32x4() : op_v128_add_f32x4() in
+        let _0 = expect_c(m, 40) in
+        let pa = parse_atom(m) in let ta = st_g(m, 112) in
+        let _1 = expect_c(m, 44) in
+        let pb = parse_atom(m) in let tb = st_g(m, 112) in
+        let _2 = expect_c(m, 44) in
+        let pc = parse_atom(m) in let tc = st_g(m, 112) in
+        let _3 = expect_c(m, 41) in
+        let _4 = expect_c(m, 59) in
+        (st_g(m, 48) != 0) ? 1 :
+        (ta != ty_ptr() || tb != ty_ptr() || tc != ty_ptr()) ? (let _e = st_s(m, 48, 21) in 1) : (
+          let _5 = emit_ir(m, vop, ty_void(), 0, pa, pb, pc, 0) in
+          0 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0)
+        )
+      ) :
+      (h == kw_return()) ? (
+        let s = parse_expr(m) in
+        let rty = st_g(m, 112) in
+        let _0 = expect_c(m, 59) in
+        (st_g(m, 48) != 0) ? 1 :
+        (rty != ty_i64()) ? (let _e = st_s(m, 48, 21) in 1) : (
+          let _1 = emit_ir(m, op_ret(), ty_i64(), 0, s, 0, 0, 0) in
+          let _2 = st_s(m, 64, 1) in
+          0 + ((_0 + _1 + _2) & 0)
+        )
+      ) :
+      (let _e = st_s(m, 48, 23) in 1)
+    )
+  );
+
+// === Top-level Module Parser ===
+effect(mmap)
+fn parse_top_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || st_g(m, 48) != 0) ? 1 : (
+    let c = peek_c(m) in
+    (c == 0) ? 1 : (
+      let h = read_id(m) in
+      (h == kw_struct()) ? (let _0 = parse_struct(m) in 0 + _0) :
+      (h == kw_fn()) ? (
+        let _fn = read_id(m) in
+        let _0 = expect_c(m, 40) + expect_c(m, 41) + expect_c(m, 45) + expect_c(m, 62) in
+        let rty = parse_type(m) in
+        let _1 = expect_c(m, 123) in
+        (st_g(m, 48) != 0) ? 1 :
+        (rty != ty_i64()) ? (let _e = st_s(m, 48, 21) in 1) :
+        (let _2 = iterate(parse_stmt_s, 1024, 0 + ((_fn + _0 + _1) & 0), m) in 0 + (_2 & 0))
+      ) :
+      (let _e = st_s(m, 48, 23) in 1)
+    )
+  );
+
+// === SSA Optimization Pass: Constant Folding + Dead-Code Elimination ===
+effect(mmap)
+fn opt_fold_s(st:int, i:int, m:int) -> int =
+  (i >= st_g(m, 32)) ? st : (
+    let p = m + o_ir() + i * 32 in
+    let op = g32(p, 0) in
+    let dst = g32(p, 8) in
+    let a = g32(p, 12) in
+    let b = g32(p, 16) in
+    let oc = m + o_optc() in
+    (op == op_const_i64() && dst < 256) ? (
+      let _0 = p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, g64(p, 24)) in
+      st + _0
+    ) :
+    ((op >= op_add() && op <= op_gt()) && a < 256 && b < 256 &&
+     g64(oc + a * 16, 0) == 1 && g64(oc + b * 16, 0) == 1) ? (
+      let va = g64(oc + a * 16, 8) in
+      let vb = g64(oc + b * 16, 8) in
+      let vr =
+        (op == op_add()) ? (va + vb) :
+        (op == op_sub()) ? (va - vb) :
+        (op == op_mul()) ? (va * vb) :
+        (op == op_and()) ? (va & vb) :
+        (op == op_or()) ? (va | vb) :
+        (op == op_xor()) ? (va ^ vb) :
+        (op == op_shl()) ? (va << (vb & 63)) :
+        (op == op_sar()) ? (va >> (vb & 63)) :
+        (op == op_eq()) ? ((va == vb) ? 1 : 0) :
+        (op == op_ne()) ? ((va != vb) ? 1 : 0) :
+        (op == op_lt()) ? ((va < vb) ? 1 : 0) :
+        ((va > vb) ? 1 : 0) in
+      let _0 = p32(p, 0, op_const_i64()) + p32(p, 12, 0) + p32(p, 16, 0) + p64(p, 24, vr) in
+      let _1 = (dst < 256) ? (p64(oc + dst * 16, 0, 1) + p64(oc + dst * 16, 8, vr)) : 0 in
+      let _2 = st_s(m, 72, st_g(m, 72) + 1) in
+      st + ((_0 + _1 + _2) & 0)
+    ) : st
+  );
+
+effect(mmap)
+fn opt_dce_s(st:int, k:int, m:int) -> int =
+  let n = st_g(m, 32) in
+  (k >= n) ? st : (
+    let i = n - 1 - k in
+    let p = m + o_ir() + i * 32 in
+    let op = g32(p, 0) in
+    let dst = g32(p, 8) in
+    let a = g32(p, 12) in
+    let b = g32(p, 16) in
+    let c = g32(p, 20) in
+    let lv = m + o_live() in
+    let is_root = (op == op_ret() || op == op_store_i64() || op == op_store_f32() ||
+                   op == op_store_i32() || op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
+    let needed = (is_root != 0 || (dst < 256 && g32(lv, dst * 4) != 0)) ? 1 : 0 in
+    (op == op_nop()) ? st :
+    (needed == 0) ? (
+      let _0 = p32(p, 0, op_nop()) + st_s(m, 80, st_g(m, 80) + 1) in
+      st + _0
+    ) : (
+      let has_a = (op != op_const_i64() && op != op_arena()) ? 1 : 0 in
+      let has_b = ((op >= op_add() && op <= op_select()) ||
+                   (op >= op_f32_add() && op <= op_f32_div()) ||
+                   op == op_store_i64() || op == op_store_f32() || op == op_store_i32() ||
+                   op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
+      let has_c = (op == op_select() || op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? 1 : 0 in
+      let _0 = (has_a != 0 && a < 256) ? p32(lv, a * 4, 1) : 0 in
+      let _1 = (has_b != 0 && b < 256) ? p32(lv, b * 4, 1) : 0 in
+      let _2 = (has_c != 0 && c < 256) ? p32(lv, c * 4, 1) : 0 in
+      st + ((_0 + _1 + _2) & 0)
+    )
+  );
+
+effect(mmap)
+fn run_optimize(m:int) -> int =
+  let _0 = zero_mem(m + o_optc(), 4096) + zero_mem(m + o_live(), 1024) in
+  let n = st_g(m, 32) in
+  let _1 = iterate(opt_fold_s, n, _0, m) in
+  let _2 = iterate(opt_dce_s, n, _1, m) in
+  _2 & 0;
+
+// === Shared ELF64 Header (120 B) ===
+effect(mmap)
+fn write_elf64_hdr(m:int, mach:int, filesz:int) -> int =
+  let b = m + o_out() in
+  let _z = zero_mem(b, 120) in
+  let _0 = sb(b, 0, 127) + sb(b, 1, 69) + sb(b, 2, 76) + sb(b, 3, 70) +
+           sb(b, 4, 2) + sb(b, 5, 1) + sb(b, 6, 1) in
+  let _1 = p16(b, 16, 2) + p16(b, 18, mach) + p32(b, 20, 1) in
+  let _2 = p64(b, 24, 4194304 + 120) + p64(b, 32, 64) in
+  let _3 = p16(b, 52, 64) + p16(b, 54, 56) + p16(b, 56, 1) + p16(b, 58, 64) in
+  let _4 = p32(b, 64, 1) + p32(b, 68, 5) + p64(b, 80, 4194304) + p64(b, 88, 4194304) in
+  let _5 = p64(b, 96, filesz) + p64(b, 104, filesz) + p64(b, 112, 4096) in
+  (_z + _0 + _1 + _2 + _3 + _4 + _5) & 0;
+
+// === BACKEND 1: x86_64 Linux ELF64 (SSE2 f32 + v128 SIMD) ===
+// Slot v -> [rbp - 8*(v+1)]; r12 = arena base [rbp - 4096]
+fn x_off(v:int) -> int = 0 - ((v + 1) * 8);
+
+effect(mmap) fn x_ld_rax(m:int, v:int) -> int = (eb3(m, 72, 139, 133) + ew32(m, x_off(v))) & 0;
+effect(mmap) fn x_ld_rcx(m:int, v:int) -> int = (eb3(m, 72, 139, 141) + ew32(m, x_off(v))) & 0;
+effect(mmap) fn x_ld_rdx(m:int, v:int) -> int = (eb3(m, 72, 139, 149) + ew32(m, x_off(v))) & 0;
+effect(mmap) fn x_st_rax(m:int, v:int) -> int = (eb3(m, 72, 137, 133) + ew32(m, x_off(v))) & 0;
+effect(mmap) fn x_ld_xmm0(m:int, v:int) -> int = (eb4(m, 243, 15, 16, 133) + ew32(m, x_off(v))) & 0;
+effect(mmap) fn x_ld_xmm1(m:int, v:int) -> int = (eb4(m, 243, 15, 16, 141) + ew32(m, x_off(v))) & 0;
+effect(mmap) fn x_st_xmm0(m:int, v:int) -> int = (eb4(m, 243, 15, 17, 133) + ew32(m, x_off(v))) & 0;
+
+effect(mmap)
+fn x86_emit_s(st:int, i:int, m:int) -> int =
+  (i >= st_g(m, 32)) ? st : (
+    let p = m + o_ir() + i * 32 in
+    let op = g32(p, 0) in
+    let dst = g32(p, 8) in
+    let a = g32(p, 12) in
+    let b = g32(p, 16) in
+    let c = g32(p, 20) in
+    let imm = g64(p, 24) in
+    (op == op_nop()) ? st :
+    (op == op_const_i64() || op == op_arena()) ? (
+      let _0 = eb2(m, 72, 184) + ew64(m, imm) + x_st_rax(m, dst) in st + _0
+    ) :
+    (op == op_add()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 1, 200) + x_st_rax(m, dst) in st + _0) :
+    (op == op_sub()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 41, 200) + x_st_rax(m, dst) in st + _0) :
+    (op == op_mul()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb4(m, 72, 15, 175, 193) + x_st_rax(m, dst) in st + _0) :
+    (op == op_and()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 33, 200) + x_st_rax(m, dst) in st + _0) :
+    (op == op_or())  ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 9, 200) + x_st_rax(m, dst) in st + _0) :
+    (op == op_xor()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 49, 200) + x_st_rax(m, dst) in st + _0) :
+    (op == op_shl()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 211, 224) + x_st_rax(m, dst) in st + _0) :
+    (op == op_sar()) ? (let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 211, 248) + x_st_rax(m, dst) in st + _0) :
+    (op >= op_eq() && op <= op_gt()) ? (
+      let cc = (op == op_eq()) ? 148 : (op == op_ne()) ? 149 : (op == op_lt()) ? 156 : 159 in
+      let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb3(m, 72, 57, 200) +
+               eb3(m, 15, cc, 192) + eb4(m, 72, 15, 182, 192) + x_st_rax(m, dst) in st + _0
+    ) :
+    (op == op_select()) ? (
+      let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + x_ld_rdx(m, c) +
+               eb3(m, 72, 133, 192) + eb4(m, 72, 15, 68, 202) +
+               eb3(m, 72, 137, 141) + ew32(m, x_off(dst)) in st + _0
+    ) :
+    (op == op_f32_from_i64()) ? (let _0 = x_ld_rax(m, a) + eb5(m, 243, 72, 15, 42, 192) + x_st_xmm0(m, dst) in st + _0) :
+    (op == op_f32_to_i64())   ? (let _0 = x_ld_xmm0(m, a) + eb5(m, 243, 72, 15, 44, 192) + x_st_rax(m, dst) in st + _0) :
+    (op == op_f32_bits())     ? (let _0 = x_ld_xmm0(m, a) + eb4(m, 102, 15, 126, 192) + x_st_rax(m, dst) in st + _0) :
+    (op == op_f32_from_bits())? (let _0 = x_ld_rax(m, a) + eb4(m, 102, 15, 110, 192) + x_st_xmm0(m, dst) in st + _0) :
+    (op == op_f32_add()) ? (let _0 = x_ld_xmm0(m, a) + x_ld_xmm1(m, b) + eb4(m, 243, 15, 88, 193) + x_st_xmm0(m, dst) in st + _0) :
+    (op == op_f32_sub()) ? (let _0 = x_ld_xmm0(m, a) + x_ld_xmm1(m, b) + eb4(m, 243, 15, 92, 193) + x_st_xmm0(m, dst) in st + _0) :
+    (op == op_f32_mul()) ? (let _0 = x_ld_xmm0(m, a) + x_ld_xmm1(m, b) + eb4(m, 243, 15, 89, 193) + x_st_xmm0(m, dst) in st + _0) :
+    (op == op_f32_div()) ? (let _0 = x_ld_xmm0(m, a) + x_ld_xmm1(m, b) + eb4(m, 243, 15, 94, 193) + x_st_xmm0(m, dst) in st + _0) :
+    (op == op_load_i64()) ? (
+      // mov rax, [r12 + rax + imm32]: 49 8B 84 04 <imm32>
+      let _0 = x_ld_rax(m, a) + eb4(m, 73, 139, 132, 4) + ew32(m, imm) + x_st_rax(m, dst) in st + _0
+    ) :
+    (op == op_store_i64()) ? (
+      // mov [r12 + rax + imm32], rcx: 49 89 8C 04 <imm32>
+      let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb4(m, 73, 137, 140, 4) + ew32(m, imm) in st + _0
+    ) :
+    (op == op_load_f32()) ? (
+      // movss xmm0, [r12 + rax + imm32]: F3 41 0F 10 84 04 <imm32>
+      let _0 = x_ld_rax(m, a) + eb6(m, 243, 65, 15, 16, 132, 4) + ew32(m, imm) + x_st_xmm0(m, dst) in st + _0
+    ) :
+    (op == op_store_f32()) ? (
+      // movss [r12 + rax + imm32], xmm0: F3 41 0F 11 84 04 <imm32>
+      let _0 = x_ld_rax(m, a) + x_ld_xmm0(m, b) + eb6(m, 243, 65, 15, 17, 132, 4) + ew32(m, imm) in st + _0
+    ) :
+    (op == op_load_i32()) ? (
+      // mov eax, [r12 + rax + imm32]: 41 8B 84 04 <imm32>
+      let _0 = x_ld_rax(m, a) + eb4(m, 65, 139, 132, 4) + ew32(m, imm) + x_st_rax(m, dst) in st + _0
+    ) :
+    (op == op_store_i32()) ? (
+      // mov [r12 + rax + imm32], ecx: 41 89 8C 04 <imm32>
+      let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + eb4(m, 65, 137, 140, 4) + ew32(m, imm) in st + _0
+    ) :
+    (op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? (
+      // movdqu xmm0, [r12+rax]: F3 41 0F 6F 04 04
+      // movdqu xmm1, [r12+rcx]: F3 41 0F 6F 0C 0C
+      // paddd (66 0F FE C1) or addps (0F 58 C1)
+      // movdqu [r12+rdx], xmm0: F3 41 0F 7F 04 14
+      let _0 = x_ld_rax(m, a) + x_ld_rcx(m, b) + x_ld_rdx(m, c) +
+               eb6(m, 243, 65, 15, 111, 4, 4) +
+               eb6(m, 243, 65, 15, 111, 12, 12) in
+      let _1 = (op == op_v128_add_i32x4()) ? eb4(m, 102, 15, 254, 193) : eb3(m, 15, 88, 193) in
+      let _2 = eb6(m, 243, 65, 15, 127, 4, 20) in
+      st + ((_0 + _1 + _2) & 0)
+    ) :
+    (op == op_ret()) ? (
+      // mov [rbp-8], rax; write(1, rbp-8, 8); exit(0)
+      let _0 = x_ld_rax(m, a) + x_st_rax(m, 0) +
+               eb5(m, 184, 1, 0, 0, 0) +           // mov eax, 1 (sys_write)
+               eb5(m, 191, 1, 0, 0, 0) +           // mov edi, 1
+               eb4(m, 72, 141, 117, 248) +         // lea rsi, [rbp-8]
+               eb5(m, 186, 8, 0, 0, 0) +           // mov edx, 8
+               eb2(m, 15, 5) +                     // syscall
+               eb5(m, 184, 60, 0, 0, 0) +          // mov eax, 60 (sys_exit)
+               eb2(m, 49, 255) +                   // xor edi, edi
+               eb2(m, 15, 5) in                    // syscall
+      st + _0
+    ) : st
+  );
+
+effect(mmap)
+fn emit_x86_64(m:int) -> int =
+  let _0 = st_s(m, 88, 120) in
+  // Prologue: push rbp; mov rbp, rsp; sub rsp, 4096; lea r12, [rbp - 4096]
+  let _1 = eb4(m, 85, 72, 137, 229) +
+           eb3(m, 72, 129, 236) + ew32(m, 4096) +
+           eb3(m, 76, 141, 165) + ew32(m, 0 - 4096) in
+  let _2 = iterate(x86_emit_s, st_g(m, 32), (_0 + _1) & 0, m) in
+  let _3 = write_elf64_hdr(m, 62, st_g(m, 88)) in
+  (_2 + _3) & 0;
+
+// === BACKEND 2: AArch64 Linux ELF64 (ARM64 FP f32 + NEON v128 SIMD) ===
+// SSA slots v=0..255 at [sp, #8*v]; x19 = sp + 2048 (arena base)
+effect(mmap) fn a_ld_x0(m:int, v:int) -> int = ew32(m, 4181722080 | (v << 10)); // ldr x0, [sp, #8*v]
+effect(mmap) fn a_ld_x1(m:int, v:int) -> int = ew32(m, 4181722081 | (v << 10)); // ldr x1, [sp, #8*v]
+effect(mmap) fn a_ld_x2(m:int, v:int) -> int = ew32(m, 4181722082 | (v << 10)); // ldr x2, [sp, #8*v]
+effect(mmap) fn a_st_x0(m:int, v:int) -> int = ew32(m, 4177527776 | (v << 10)); // str x0, [sp, #8*v]
+effect(mmap) fn a_ld_s0(m:int, v:int) -> int = ew32(m, 3175089120 | ((v * 2) << 10)); // ldr s0, [sp, #8*v]
+effect(mmap) fn a_ld_s1(m:int, v:int) -> int = ew32(m, 3175089121 | ((v * 2) << 10)); // ldr s1, [sp, #8*v]
+effect(mmap) fn a_st_s0(m:int, v:int) -> int = ew32(m, 3170894816 | ((v * 2) << 10)); // str s0, [sp, #8*v]
+
+effect(mmap)
+fn a_mov64_x0(m:int, v:int) -> int =
+  let _0 = ew32(m, 3531603968 | ((v & 65535) << 5)) in                   // movz x0, lo16
+  let _1 = ew32(m, 4070572032 | (((v >> 16) & 65535) << 5)) in           // movk x0, lsl 16
+  let _2 = ew32(m, 4072669184 | (((v >> 32) & 65535) << 5)) in           // movk x0, lsl 32
+  let _3 = ew32(m, 4074766336 | (((v >> 48) & 65535) << 5)) in           // movk x0, lsl 48
+  (_0 + _1 + _2 + _3) & 0;
+
+effect(mmap)
+fn a64_emit_s(st:int, i:int, m:int) -> int =
+  (i >= st_g(m, 32)) ? st : (
+    let p = m + o_ir() + i * 32 in
+    let op = g32(p, 0) in
+    let dst = g32(p, 8) in
+    let a = g32(p, 12) in
+    let b = g32(p, 16) in
+    let c = g32(p, 20) in
+    let imm = g64(p, 24) in
+    (op == op_nop()) ? st :
+    (op == op_const_i64() || op == op_arena()) ? (let _0 = a_mov64_x0(m, imm) + a_st_x0(m, dst) in st + _0) :
+    (op == op_add()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2332098560) + a_st_x0(m, dst) in st + _0) : // add x0,x0,x1
+    (op == op_sub()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 3405840384) + a_st_x0(m, dst) in st + _0) : // sub x0,x0,x1
+    (op == op_mul()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2600565760) + a_st_x0(m, dst) in st + _0) : // mul x0,x0,x1
+    (op == op_and()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2315321344) + a_st_x0(m, dst) in st + _0) : // and x0,x0,x1
+    (op == op_or())  ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2852192256) + a_st_x0(m, dst) in st + _0) : // orr x0,x0,x1
+    (op == op_xor()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 3389063168) + a_st_x0(m, dst) in st + _0) : // eor x0,x0,x1
+    (op == op_shl()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2596347904) + a_st_x0(m, dst) in st + _0) : // lslv x0,x0,x1
+    (op == op_sar()) ? (let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2596349952) + a_st_x0(m, dst) in st + _0) : // asrv x0,x0,x1
+    (op >= op_eq() && op <= op_gt()) ? (
+      // cond: eq=0, ne=1, lt=11, gt=12; cset inverts cond (cond^1)
+      let ic = (op == op_eq()) ? 1 : (op == op_ne()) ? 0 : (op == op_lt()) ? 10 : 13 in
+      let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 3942711327) + // cmp x0, x1
+               ew32(m, 2594113504 | (ic << 12)) + a_st_x0(m, dst) in st + _0
+    ) :
+    (op == op_select()) ? (
+      // cmp x0, #0 (0xF100001F); csel x0, x1, x2, ne (0x9A821020)
+      let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + a_ld_x2(m, c) +
+               ew32(m, 4043309087) + ew32(m, 2592215072) + a_st_x0(m, dst) in st + _0
+    ) :
+    (op == op_f32_from_i64())  ? (let _0 = a_ld_x0(m, a) + ew32(m, 2653028352) + a_st_s0(m, dst) in st + _0) : // scvtf s0, x0
+    (op == op_f32_to_i64())    ? (let _0 = a_ld_s0(m, a) + ew32(m, 2654470144) + a_st_x0(m, dst) in st + _0) : // fcvtzs x0, s0
+    (op == op_f32_bits())      ? (let _0 = a_ld_s0(m, a) + ew32(m, 505806848) + a_st_x0(m, dst) in st + _0) :  // fmov w0, s0
+    (op == op_f32_from_bits()) ? (let _0 = a_ld_x0(m, a) + ew32(m, 505872384) + a_st_s0(m, dst) in st + _0) :  // fmov s0, w0
+    (op == op_f32_add()) ? (let _0 = a_ld_s0(m, a) + a_ld_s1(m, b) + ew32(m, 505489408) + a_st_s0(m, dst) in st + _0) : // fadd s0,s0,s1
+    (op == op_f32_sub()) ? (let _0 = a_ld_s0(m, a) + a_ld_s1(m, b) + ew32(m, 505493504) + a_st_s0(m, dst) in st + _0) : // fsub s0,s0,s1
+    (op == op_f32_mul()) ? (let _0 = a_ld_s0(m, a) + a_ld_s1(m, b) + ew32(m, 505481216) + a_st_s0(m, dst) in st + _0) : // fmul s0,s0,s1
+    (op == op_f32_div()) ? (let _0 = a_ld_s0(m, a) + a_ld_s1(m, b) + ew32(m, 505485312) + a_st_s0(m, dst) in st + _0) : // fdiv s0,s0,s1
+    (op == op_load_i64()) ? (
+      // add x3, x19, x0 (0x8B000263); add x3, x3, #imm (0x91000063|(imm<<10)); ldr x0, [x3] (0xF9400060)
+      let _0 = a_ld_x0(m, a) + ew32(m, 2332033635) + ew32(m, 2432696419 | ((imm & 4095) << 10)) +
+               ew32(m, 4181721184) + a_st_x0(m, dst) in st + _0
+    ) :
+    (op == op_store_i64()) ? (
+      let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2332033635) +
+               ew32(m, 2432696419 | ((imm & 4095) << 10)) + ew32(m, 4177526881) in st + _0
+    ) :
+    (op == op_load_f32()) ? (
+      let _0 = a_ld_x0(m, a) + ew32(m, 2332033635) + ew32(m, 2432696419 | ((imm & 4095) << 10)) +
+               ew32(m, 3175088224) + a_st_s0(m, dst) in st + _0
+    ) :
+    (op == op_store_f32()) ? (
+      let _0 = a_ld_x0(m, a) + a_ld_s0(m, b) + ew32(m, 2332033635) +
+               ew32(m, 2432696419 | ((imm & 4095) << 10)) + ew32(m, 3170893920) in st + _0
+    ) :
+    (op == op_load_i32()) ? (
+      let _0 = a_ld_x0(m, a) + ew32(m, 2332033635) + ew32(m, 2432696419 | ((imm & 4095) << 10)) +
+               ew32(m, 3107979360) + a_st_x0(m, dst) in st + _0
+    ) :
+    (op == op_store_i32()) ? (
+      let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + ew32(m, 2332033635) +
+               ew32(m, 2432696419 | ((imm & 4095) << 10)) + ew32(m, 3103785057) in st + _0
+    ) :
+    (op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? (
+      // add x3, x19, x0; add x4, x19, x1; add x5, x19, x2
+      // ldr q0, [x3] (0x3DC00060); ldr q1, [x4] (0x3DC00081)
+      // add v0.4s,v0.4s,v1.4s (0x4EA18400) or fadd v0.4s,v0.4s,v1.4s (0x4E21D400)
+      // str q0, [x5] (0x3D8000A0)
+      let _0 = a_ld_x0(m, a) + a_ld_x1(m, b) + a_ld_x2(m, c) +
+               ew32(m, 2332033635) + ew32(m, 2332099172) + ew32(m, 2332164709) +
+               ew32(m, 1035993184) + ew32(m, 1035993217) in
+      let _1 = (op == op_v128_add_i32x4()) ? ew32(m, 1319207936) : ew32(m, 1310839808) in
+      let _2 = ew32(m, 1031798944) in
+      st + ((_0 + _1 + _2) & 0)
+    ) :
+    (op == op_ret()) ? (
+      // str x0, [sp]; write(1, sp, 8); exit(0)
+      let _0 = a_ld_x0(m, a) + a_st_x0(m, 0) +
+               ew32(m, 3531606024) + // movz x8, #64 (write)
+               ew32(m, 3531604000) + // movz x0, #1
+               ew32(m, 2432697313) + // mov x1, sp (add x1, sp, #0)
+               ew32(m, 3531604226) + // movz x2, #8
+               ew32(m, 3556769793) + // svc #0
+               ew32(m, 3531606952) + // movz x8, #93 (exit)
+               ew32(m, 3531603968) + // movz x0, #0
+               ew32(m, 3556769793) in // svc #0
+      st + _0
+    ) : st
+  );
+
+effect(mmap)
+fn emit_aarch64(m:int) -> int =
+  let _0 = st_s(m, 88, 120) in
+  // Prologue: sub sp, sp, #4096 (0xD14007FF); add x19, sp, #2048 (0x912003F3)
+  let _1 = ew32(m, 3510634495) + ew32(m, 2434794483) in
+  let _2 = iterate(a64_emit_s, st_g(m, 32), (_0 + _1) & 0, m) in
+  let _3 = write_elf64_hdr(m, 183, st_g(m, 88)) in
+  (_2 + _3) & 0;
+
+// === BACKEND 3: WASM32 MVP + SIMD 128 ===
+// Locals: 0..n_slots-1 = i64; n_slots..2*n_slots-1 = f32
+effect(mmap)
+fn uleb_s(v:int, _i:int, m:int) -> int =
+  (v < 0) ? v : (
+    let b = v & 127 in
+    let nv = v >> 7 in
+    let _0 = eb(m, (nv != 0) ? (b | 128) : b) in
+    (nv == 0) ? ((0 - 1) + _0) : (nv + _0)
+  );
+
+effect(mmap)
+fn e_uleb(m:int, v:int) -> int = (v == 0) ? eb(m, 0) : (iterate(uleb_s, 10, v, m) & 0);
+
+effect(mmap)
+fn sleb_s(v:int, _i:int, m:int) -> int =
+  (st_g(m, 120) != 0) ? v : (
+    let b = v & 127 in
+    let nv = v >> 7 in
+    let done = ((nv == 0 && (b & 64) == 0) || (nv == (0 - 1) && (b & 64) != 0)) ? 1 : 0 in
+    let _0 = eb(m, (done != 0) ? b : (b | 128)) in
+    let _1 = (done != 0) ? st_s(m, 120, 1) : 0 in
+    nv + ((_0 + _1) & 0)
+  );
+
+effect(mmap)
+fn e_sleb(m:int, v:int) -> int =
+  let _0 = st_s(m, 120, 0) in
+  iterate(sleb_s, 12, v + _0, m) & 0;
+
+effect(mmap) fn w_get(m:int, idx:int) -> int = (eb(m, 32) + e_uleb(m, idx)) & 0;
+effect(mmap) fn w_set(m:int, idx:int) -> int = (eb(m, 33) + e_uleb(m, idx)) & 0;
+
+effect(mmap)
+fn wasm_emit_s(st:int, i:int, m:int) -> int =
+  (i >= st_g(m, 32)) ? st : (
+    let p = m + o_ir() + i * 32 in
+    let op = g32(p, 0) in
+    let ty = g32(p, 4) in
+    let dst = g32(p, 8) in
+    let a = g32(p, 12) in
+    let b = g32(p, 16) in
+    let c = g32(p, 20) in
+    let imm = g64(p, 24) in
+    let ns = st_g(m, 40) in
+    (op == op_nop()) ? st :
+    (op == op_const_i64() || op == op_arena()) ? (let _0 = eb(m, 66) + e_sleb(m, imm) + w_set(m, dst) in st + _0) :
+    (op >= op_add() && op <= op_sar()) ? (
+      let wb = (op == op_add()) ? 124 : (op == op_sub()) ? 125 : (op == op_mul()) ? 126 :
+               (op == op_and()) ? 131 : (op == op_or()) ? 132 : (op == op_xor()) ? 133 :
+               (op == op_shl()) ? 134 : 135 in
+      let _0 = w_get(m, a) + w_get(m, b) + eb(m, wb) + w_set(m, dst) in st + _0
+    ) :
+    (op >= op_eq() && op <= op_gt()) ? (
+      let wb = (op == op_eq()) ? 81 : (op == op_ne()) ? 82 : (op == op_lt()) ? 83 : 85 in
+      let _0 = w_get(m, a) + w_get(m, b) + eb2(m, wb, 173) + w_set(m, dst) in st + _0
+    ) :
+    (op == op_select()) ? (
+      let base = (ty == ty_f32()) ? ns : 0 in
+      // push b, push c, push (a != 0 : i32), select (0x1B), set dst
+      let _0 = w_get(m, base + b) + w_get(m, base + c) + w_get(m, a) +
+               eb4(m, 66, 0, 82, 27) + w_set(m, base + dst) in st + _0
+    ) :
+    (op == op_f32_from_i64())  ? (let _0 = w_get(m, a) + eb(m, 180) + w_set(m, ns + dst) in st + _0) :
+    (op == op_f32_to_i64())    ? (let _0 = w_get(m, ns + a) + eb(m, 174) + w_set(m, dst) in st + _0) :
+    (op == op_f32_bits())      ? (let _0 = w_get(m, ns + a) + eb2(m, 188, 173) + w_set(m, dst) in st + _0) :
+    (op == op_f32_from_bits()) ? (let _0 = w_get(m, a) + eb2(m, 167, 190) + w_set(m, ns + dst) in st + _0) :
+    (op >= op_f32_add() && op <= op_f32_div()) ? (
+      let wb = (op == op_f32_add()) ? 146 : (op == op_f32_sub()) ? 147 : (op == op_f32_mul()) ? 148 : 149 in
+      let _0 = w_get(m, ns + a) + w_get(m, ns + b) + eb(m, wb) + w_set(m, ns + dst) in st + _0
+    ) :
+    (op == op_load_i64()) ? (let _0 = w_get(m, a) + eb3(m, 167, 41, 0) + e_uleb(m, imm) + w_set(m, dst) in st + _0) :
+    (op == op_store_i64()) ? (let _0 = w_get(m, a) + eb(m, 167) + w_get(m, b) + eb2(m, 55, 0) + e_uleb(m, imm) in st + _0) :
+    (op == op_load_f32()) ? (let _0 = w_get(m, a) + eb3(m, 167, 42, 0) + e_uleb(m, imm) + w_set(m, ns + dst) in st + _0) :
+    (op == op_store_f32()) ? (let _0 = w_get(m, a) + eb(m, 167) + w_get(m, ns + b) + eb2(m, 56, 0) + e_uleb(m, imm) in st + _0) :
+    (op == op_load_i32()) ? (let _0 = w_get(m, a) + eb3(m, 167, 40, 0) + e_uleb(m, imm) + eb(m, 173) + w_set(m, dst) in st + _0) :
+    (op == op_store_i32()) ? (let _0 = w_get(m, a) + eb(m, 167) + w_get(m, b) + eb3(m, 167, 54, 0) + e_uleb(m, imm) in st + _0) :
+    (op == op_v128_add_i32x4() || op == op_v128_add_f32x4()) ? (
+      let vop = (op == op_v128_add_i32x4()) ? 174 : 228 in
+      let _0 = w_get(m, c) + eb(m, 167) +
+               w_get(m, a) + eb5(m, 167, 253, 0, 0, 0) +
+               w_get(m, b) + eb5(m, 167, 253, 0, 0, 0) +
+               eb3(m, 253, vop, 1) +
+               eb4(m, 253, 11, 0, 0) in st + _0
+    ) :
+    (op == op_ret()) ? (let _0 = w_get(m, a) + eb(m, 15) in st + _0) : st
+  );
+
+effect(mmap)
+fn emit_wasm32(m:int) -> int =
+  // First emit function body into temporary region at out_buf + 262144
+  let _0 = st_s(m, 88, 262144) in
+  let ns = st_g(m, 40) in
+  let n_loc = (ns > 0) ? ns : 1 in
+  // Locals header: 2 groups: (n_loc, i64=0x7E), (n_loc, f32=0x7D)
+  let _1 = eb(m, 2) + e_uleb(m, n_loc) + eb(m, 126) + e_uleb(m, n_loc) + eb(m, 125) in
+  let _2 = iterate(wasm_emit_s, st_g(m, 32), (_0 + _1) & 0, m) in
+  let _3 = eb(m, 11) in // end
+  let body_len = st_g(m, 88) - 262144 in
+  // Now emit full WASM32 module at out_buf + 0
+  let _4 = st_s(m, 88, 0) in
+  // Magic + version
+  let _5 = eb4(m, 0, 97, 115, 109) + eb4(m, 1, 0, 0, 0) in
+  // Type section (id=1): 1 func () -> i64
+  let _6 = eb6(m, 1, 5, 1, 96, 0, 1) + eb(m, 126) in
+  // Function section (id=3): 1 func of type 0
+  let _7 = eb4(m, 3, 2, 1, 0) in
+  // Memory section (id=5): 1 memory min=1 page
+  let _8 = eb5(m, 5, 3, 1, 0, 1) in
+  // Export section (id=7): "main"->func 0, "memory"->mem 0
+  let _9 = eb5(m, 7, 17, 2, 4, 109) + eb5(m, 97, 105, 110, 0, 0) +
+           eb5(m, 6, 109, 101, 109, 111) + eb4(m, 114, 121, 2, 0) in
+  // Code section (id=10): 1 body
+  // Compute uleb size of body_len
+  let bl_sz = (body_len < 128) ? 1 : (body_len < 16384) ? 2 : 3 in
+  let sec_sz = 1 + bl_sz + body_len in
+  let _a = eb(m, 10) + e_uleb(m, sec_sz) + eb(m, 1) + e_uleb(m, body_len) in
+  let cur = st_g(m, 88) in
+  let _b = copy_mem(m, m + o_out() + cur, m + o_out() + 262144, body_len) in
+  let _c = st_s(m, 88, cur + body_len) in
+  (_2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c) & 0;
+
+// === Compile pipeline entry ===
+effect(mmap)
+fn compile_buf(m:int, slen:int, target:int) -> int =
+  let _0 = zero_mem(m + o_st(), 256) in
+  let _1 = st_s(m, 0, slen) in
+  let _2 = iterate(parse_top_s, 128, (_0 + _1) & 0, m) in
+  let err = st_g(m, 48) in
+  (err != 0) ? err :
+  (st_g(m, 64) == 0) ? 23 : (
+    let _3 = run_optimize(m) in
+    (target == 0) ? 0 :
+    (target == 1) ? emit_x86_64(m + _3) :
+    (target == 2) ? emit_aarch64(m + _3) :
+    (target == 3) ? emit_wasm32(m + _3) : 2
+  );
+
+// === CLI helpers ===
+effect(mmap)
+fn streq_c(p:int, q:int, n:int) -> int =
+  (n <= 0) ? 1 : (ub(p, n - 1) == ub(q, n - 1) ? streq_c(p, q, n - 1) : 0);
+
+effect(mmap)
+fn is_flag_selftest(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 &&
+   ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 &&
+   ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
+
+effect(mmap)
+fn is_flag_check(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 && ub(p, 3) == 104 &&
+   ub(p, 4) == 101 && ub(p, 5) == 99 && ub(p, 6) == 107 && ub(p, 7) == 0) ? 1 : 0;
+
+effect(mmap)
+fn is_flag_target(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 116 && ub(p, 3) == 97 &&
+   ub(p, 4) == 114 && ub(p, 5) == 103 && ub(p, 6) == 101 && ub(p, 7) == 116 && ub(p, 8) == 0) ? 1 : 0;
+
+effect(mmap)
+fn parse_target_arg(p:int) -> int =
+  (ub(p, 0) == 120 && ub(p, 1) == 56 && ub(p, 2) == 54 && ub(p, 3) == 95 && ub(p, 4) == 54 && ub(p, 5) == 52 && ub(p, 6) == 0) ? 1 :
+  (ub(p, 0) == 97 && ub(p, 1) == 97 && ub(p, 2) == 114 && ub(p, 3) == 99 && ub(p, 4) == 104 && ub(p, 5) == 54 && ub(p, 6) == 52 && ub(p, 7) == 0) ? 2 :
+  (ub(p, 0) == 119 && ub(p, 1) == 97 && ub(p, 2) == 115 && ub(p, 3) == 109 && ub(p, 4) == 51 && ub(p, 5) == 50 && ub(p, 6) == 0) ? 3 : 0;
+
+effect(openat, read, close, mmap)
+fn read_file(m:int, path_p:int) -> int =
+  let fd = sys_openat(0 - 100, path_p, 0, 0) in
+  (fd < 0) ? (0 - 1) : (
+    let n = sys_read(fd, m, 262140) in
+    let _c = sys_close(fd) in
+    (n < 0) ? (0 - 1) : (n + (_c & 0))
+  );
+
+effect(openat, write, close, mmap)
+fn write_file(m:int, path_p:int, len:int, mode:int) -> int =
+  let fd = sys_openat(0 - 100, path_p, 577, mode) in
+  (fd < 0) ? (0 - 1) : (
+    let w = sys_write(fd, m + o_out(), len) in
+    let _c = sys_close(fd) in
+    (w != len) ? (0 - 1) : (0 + (_c & 0))
+  );
+
+effect(write, mmap)
+fn emit_ok(m:int) -> int =
+  let p = m + o_st() + 8192 in
+  // "GS_TYPED_IR_OK\n" (15 bytes)
+  let _0 = sb(p, 0, 71) + sb(p, 1, 83) + sb(p, 2, 95) + sb(p, 3, 84) +
+           sb(p, 4, 89) + sb(p, 5, 80) + sb(p, 6, 69) + sb(p, 7, 68) +
+           sb(p, 8, 95) + sb(p, 9, 73) + sb(p, 10, 82) + sb(p, 11, 95) +
+           sb(p, 12, 79) + sb(p, 13, 75) + sb(p, 14, 10) in
+  let _w = sys_write(1, p + (_0 & 0), 15) in
+  (_w == 15) ? 0 : 10;
+
+effect(mmap)
+fn fill_selftest_src(m:int) -> int =
+  // "fn main()->i64{let a:i64=20+22;return a;}" (41 bytes)
+  let _0 = sb(m, 0, 102) + sb(m, 1, 110) + sb(m, 2, 32) + sb(m, 3, 109) + sb(m, 4, 97) + sb(m, 5, 105) + sb(m, 6, 110) + sb(m, 7, 40) in
+  let _1 = sb(m, 8, 41) + sb(m, 9, 45) + sb(m, 10, 62) + sb(m, 11, 105) + sb(m, 12, 54) + sb(m, 13, 52) + sb(m, 14, 123) + sb(m, 15, 108) in
+  let _2 = sb(m, 16, 101) + sb(m, 17, 116) + sb(m, 18, 32) + sb(m, 19, 97) + sb(m, 20, 58) + sb(m, 21, 105) + sb(m, 22, 54) + sb(m, 23, 52) in
+  let _3 = sb(m, 24, 61) + sb(m, 25, 50) + sb(m, 26, 48) + sb(m, 27, 43) + sb(m, 28, 50) + sb(m, 29, 50) + sb(m, 30, 59) + sb(m, 31, 114) in
+  let _4 = sb(m, 32, 101) + sb(m, 33, 116) + sb(m, 34, 117) + sb(m, 35, 114) + sb(m, 36, 110) + sb(m, 37, 32) + sb(m, 38, 97) + sb(m, 39, 59) + sb(m, 40, 125) in
+  41 + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+effect(openat, read, write, close, mmap, exit_group)
+fn main(argc_dummy:int) -> int =
+  let argc = cli_argc() in
+  let m = sys_mmap_rw(2097152) in
+  (m <= 0) ? sys_exit(10) :
+  (argc < 2) ? sys_exit(2) :
+  let a1 = cli_argv_ptr(1) in
+  (is_flag_selftest(a1) != 0) ? (
+    let slen = fill_selftest_src(m) in
+    let rc1 = compile_buf(m, slen, 1) in
+    let rc2 = (rc1 == 0) ? compile_buf(m, slen, 2) : rc1 in
+    let rc3 = (rc2 == 0) ? compile_buf(m, slen, 3) : rc2 in
+    sys_exit((rc3 == 0) ? emit_ok(m) : rc3)
+  ) :
+  (is_flag_check(a1) != 0 && argc >= 3) ? (
+    let n = read_file(m, cli_argv_ptr(2)) in
+    (n <= 0) ? sys_exit(10) : (
+      let rc = compile_buf(m, n, 0) in
+      sys_exit((rc == 0) ? emit_ok(m) : rc)
+    )
+  ) :
+  (is_flag_target(a1) != 0 && argc >= 5) ? (
+    let tgt = parse_target_arg(cli_argv_ptr(2)) in
+    (tgt == 0) ? sys_exit(2) : (
+      let n = read_file(m, cli_argv_ptr(3)) in
+      (n <= 0) ? sys_exit(10) : (
+        let rc = compile_buf(m, n, tgt) in
+        (rc != 0) ? sys_exit(rc) : (
+          let mode = (tgt == 3) ? 420 : 493 in
+          let wr = write_file(m, cli_argv_ptr(4), st_g(m, 88), mode) in
+          sys_exit((wr == 0) ? emit_ok(m) : 10)
+        )
+      )
+    )
+  ) : sys_exit(2);
