@@ -2,12 +2,14 @@
 // Canonical pure-GS zero-libc port-lease & half-open connection contract
 // for reverse-WS / revSSH bridge daemons.
 //
-// Invariants self-tested (BL=5/5, exit 0):
+// Invariants self-tested (BL=7/7, exit 0):
 //   1. superseded_release  : old cid lease released on session supersede
 //   2. public_port_taken   : active port owned by another cid -> -409
 //   3. first_byte_timeout  : 0 rx bytes past 5000 ms -> CLOSE_FIRST_BYTE (2)
 //   4. idle_timeout        : no activity past 60000 ms -> CLOSE_IDLE (3)
 //   5. half_open_bridge    : active keepalive >= 3 missed probes -> CLOSE_HALF_OPEN (4)
+//   6. unknown_device_drop : dev_id<=0 or has_auth==0 -> fast-drop (0 slots allocated)
+//   7. valid_device_life   : valid dev_id acquires, handles rx, keeps alive, releases
 //
 // Action codes: 0=KEEP, 2=CLOSE_FIRST_BYTE, 3=CLOSE_IDLE, 4=CLOSE_HALF_OPEN
 // Error codes:  0=OK, -404=NOT_FOUND, -409=PUBLIC_PORT_TAKEN, -507=TABLE_FULL
@@ -208,9 +210,31 @@ effect(mmap) fn test_half_open_bridge(tbl:int) -> int =
   let c = bl_release_if_owner(tbl, 20005, 501) in
   (a_two == 0 && a_three == 4) ? 1 + ((rx0 + p1 + p2 + rx1 + q1 + q2 + q3 + c) & 0) : 0;
 
+// Zero-allocation fast-drop classifier for healthcheck probes / unauthenticated WS connects.
+// Returns 0 = DROP_UNKNOWN_NO_SESSION, 1 = ACCEPT_REGISTER.
+effect(mmap) fn ws_classify_connect(dev_id:int, has_auth:int) -> int =
+  (dev_id <= 0 || has_auth == 0) ? 0 : 1;
+
+// 6. unknown_device_fast_drop
+effect(mmap) fn test_unknown_device_fast_drop(tbl:int) -> int =
+  let a = ws_classify_connect(0, 0) + ws_classify_connect(0, 1) + ws_classify_connect(42, 0) in
+  let ok_accept = ws_classify_connect(42, 1) in
+  let free_slot = bl_find_free(tbl) in
+  (a == 0 && ok_accept == 1 && free_slot == 0) ? 1 : 0;
+
+// 7. valid_device_lifecycle
+effect(mmap) fn test_valid_device_lifecycle(tbl:int) -> int =
+  let cls = ws_classify_connect(77, 1) in
+  let s = bl_acquire(tbl, 20002, 901, 77, 1, 1000) in
+  let rx = bl_record_rx(tbl, s, 128, 1200) in
+  let live = bl_classify_liveness(tbl, s, 15000) in
+  let rel = bl_release_if_owner(tbl, 20002, 901) in
+  (cls == 1 && s == 0 && live == 0 && rel == 0) ? 1 + (rx & 0) : 0;
+
 effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
+  // "BL=<d>/7\n"
   let z0 = bl_sb(out, 0, 66) + bl_sb(out, 1, 76) + bl_sb(out, 2, 61) in
-  let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 53) + bl_sb(out, 6, 10) in
+  let z1 = bl_sb(out, 3, 48 + passed) + bl_sb(out, 4, 47) + bl_sb(out, 5, 55) + bl_sb(out, 6, 10) in
   sys_write(1, out + ((z0 + z1) & 0), 7);
 
 effect(mmap, write, exit_group)
@@ -222,7 +246,9 @@ fn main() -> int =
   let p3 = test_first_byte_timeout(tbl) in
   let p4 = test_idle_timeout(tbl) in
   let p5 = test_half_open_bridge(tbl) in
-  let passed = p1 + p2 + p3 + p4 + p5 in
+  let p6 = test_unknown_device_fast_drop(tbl) in
+  let p7 = test_valid_device_lifecycle(tbl) in
+  let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 in
   let w = bl_emit_result(out, passed) in
-  let rc = passed == 5 ? 0 : 1 in
+  let rc = passed == 7 ? 0 : 1 in
   sys_exit(rc + (w & 0));
