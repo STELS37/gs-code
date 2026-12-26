@@ -4574,6 +4574,39 @@ jobs:
       - name: Verify zfs-conf-hdr-pure-gs
         run: |
           h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/zfs-conf-hdr-pure-gs/zfs_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "b8348d0edb78dc91dfbc06b206ee6c23c36a752ef904d077c673f823b1f36b1d" || { echo "FAIL: zfs-conf-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify bandit-toml-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/bandit-toml-hdr-pure-gs/bandit_toml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "236a61ef05120401bbf997b1a070530d6654754a2aec6c9098d9e61379b55baa" || { echo "FAIL: bandit-toml-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify dnsdist-conf-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/dnsdist-conf-hdr-pure-gs/dnsdist_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "c033448d0e42d18466463f677697bb513a9701770b33b11f6c2370007e9beed1" || { echo "FAIL: dnsdist-conf-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify drizzle-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/drizzle-json-cfg-hdr-pure-gs/drizzle_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "2c7beb4626417dc685b00c6c55640da931cec73abb355290529ca5145d0e70bc" || { echo "FAIL: drizzle-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify fresh-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/fresh-json-cfg-hdr-pure-gs/fresh_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "2bd00094ccc0c904fffbd744648da8da2a43211c8edcf313f66c91897915dbc5" || { echo "FAIL: fresh-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify isisd-conf-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/isisd-conf-hdr-pure-gs/isisd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "46988e44792a64871007e32165f253e8984e1ceb9c3b199269d77b03dd9f3ffd" || { echo "FAIL: isisd-conf-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify jsonlint-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/jsonlint-json-cfg-hdr-pure-gs/jsonlint_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "798acd3a6d043a79fdd3e35d6e3ba52a437252e7d02fbe0e65f76273859ad462" || { echo "FAIL: jsonlint-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify kics-hcl-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/kics-hcl-hdr-pure-gs/kics_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "5389ad87b6e5e639ec76956387391adf9c0bf3134dcf85c03fd143ea59e4804a" || { echo "FAIL: kics-hcl-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify systemd-networkd-lldp-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-lldp-hdr-pure-gs/systemd_networkd_lldp_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "40f3014f4c753ea710198a2924fa0dc41a92a2f08ce79ee92fe0a2223d5f5434" || { echo "FAIL: systemd-networkd-lldp-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify traefik-toml-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/traefik-toml-hdr-pure-gs/traefik_toml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "2f48e3576079f1a41310301fce46a5b1e6eab99f01b773f777e3179cc105c9f6" || { echo "FAIL: traefik-toml-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify varnish-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/varnish-exporter-yaml-cfg-hdr-pure-gs/varnish_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "d3ea670861dd7cc970104bb9a7324e7ff34c1cc089210db3cafb89cb354b75a1" || { echo "FAIL: varnish-exporter-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify winlogbeat-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/winlogbeat-yaml-cfg-hdr-pure-gs/winlogbeat_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "e50b4954d68201c5c1fd5932896b341d63901028f515bc9f3bae660127b14496" || { echo "FAIL: winlogbeat-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
