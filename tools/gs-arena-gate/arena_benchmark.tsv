@@ -1,0 +1,6 @@
+task	gs_compile_ms	rs_compile_ms	gs_bin_bytes	rs_bin_bytes	gs_p50_us	rs_p50_us	py_p50_us	gs_det	gs_chars	rs_chars	py_chars	p0_friction
+kv_wal_health	68.0	113.9	1602	4498136	285	1007	14555	true	201	202	96	PY_CHAR_GAP
+wire_parser	50.8	115.1	1634	4498568	312	1137	14882	true	201	140	97	RS_PY_CHAR_GAP
+concurrent_state	41.6	97.3	1586	4498352	294	974	13492	true	190	160	117	RS_PY_CHAR_GAP
+schema_refactor	47.8	122.2	1618	4498152	297	930	13667	true	163	138	99	RS_PY_CHAR_GAP
+compiler_dx	-	-	-	-	-	-	-	true	-	-	-	CLI_FLAG_SILENT_ZERO_FOR_PURE_MAIN
