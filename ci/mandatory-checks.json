@@ -4923,6 +4923,35 @@
       "category": "runtime",
       "tool": "gs-seed",
       "legacy_obligations": []
+    },
+    {
+      "id": "effect_all7_lattices_e2e",
+      "source": "std/effect_all7_lattices_e2e.gs",
+      "inputs": [
+        "std/effect_all7_lattices_e2e.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Live all-7-lattices combined seccomp-BPF E2E gate (--cli --isolate, len=270, env -i PATH=\"\", rc=42) exercising clock_gettime, mmap, pipe2+poll, openat RO/WO, and TCP loopback"
+      },
+      "real_failures": [
+        "seccomp_sock_fprog_len_truncated_einval",
+        "effect_all7_syscall_sigsys",
+        "tcp_loopback_roundtrip_mismatch"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_all7_ci_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile std/effect_all7_lattices_e2e.gs \"$TMPD/all7.elf\" --cli --isolate >/dev/null && set +e; env -i PATH=\"\" \"$TMPD/all7.elf\" >/dev/null 2>&1; rc=$?; set -e; [ \"$rc\" -eq 42 ]"
+      ],
+      "status": "active",
+      "category": "runtime",
+      "tool": "gs-seed",
+      "legacy_obligations": []
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
