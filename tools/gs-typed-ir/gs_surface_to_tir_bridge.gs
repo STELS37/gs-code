@@ -1,5 +1,5 @@
 // tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
-// Revolution 2.0 Phase 6B+6C: Pure-GS Zero-Libc Bridge (GS-TIR v4)
+// Revolution 2.0 Phase 6B-6E: Pure-GS Zero-Libc Bridge (GS-TIR v4 + const-fold/id-opt)
 // Lowers high-level gs-surface (enum, struct, let, slice<i64,N>, arr[idx],
 // compound binary expressions, if/else, for i in a..b, while_bounded, return)
 // into valid GS-TIR v3 for tools/gs-typed-ir/gs_typed_ir_compiler.gs.
@@ -408,8 +408,76 @@ fn alloc_tmp(m:int) -> int =
   let _0 = st_s(m, 48, t + 1) in
   t + (_0 & 0);
 
+// === Phase 6E: Safe Pure-i64 Constant Folding & Algebraic Identity Pass ===
+// Controlled by flag at m + 2905000 (0 = opt ON [default], 1 = --no-opt).
+// Never touches slice_get/slice_set bounds checks or OOB_TRAP semantics.
+// Only folds provably-i64 literals (and _tN temps for algebraic identities),
+// so ptr type-checking (rc=21) is preserved identically.
+fn o_opt_no() -> int = 2905000;
+
 effect(mmap)
-fn emit_bin_tmp(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int =
+fn pool_is_tmp(m:int, off:int, len:int) -> int =
+  (len >= 3 && ub(m + o_pool() + off, 0) == 95 && ub(m + o_pool() + off, 1) == 116 &&
+   is_digit(ub(m + o_pool() + off, 2)) != 0) ? 1 : 0;
+
+effect(mmap)
+fn pool_parse_i64_s(st:int, i:int, m:int) -> int =
+  (st < 0) ? st : (
+    let base = st_g(m, 272) in
+    let c = ub(m + o_pool() + base, i) in
+    (is_digit(c) == 0) ? (0 - 1) : (
+      let acc = st_g(m, 280) in
+      let _0 = st_s(m, 280, acc * 10 + (c - 48)) in
+      1 + (_0 & 0)
+    )
+  );
+
+effect(mmap)
+fn try_parse_pool_i64(m:int, off:int, len:int) -> int =
+  (len <= 0 || len > 18) ? 0 : (
+    let p = m + o_pool() + off in
+    let neg = (ub(p, 0) == 45) ? 1 : 0 in
+    let start = neg in
+    let digits = len - start in
+    (digits <= 0) ? 0 : (
+      let _0 = st_s(m, 272, off + start) + st_s(m, 280, 0) in
+      let ok = iterate(pool_parse_i64_s, digits, _0 & 0, m) in
+      (ok < 0) ? 0 : (
+        let v = st_g(m, 280) in
+        let sv = (neg != 0) ? (0 - v) : v in
+        let _1 = st_s(m, 264, sv) in
+        1 + (_1 & 0)
+      )
+    )
+  );
+
+fn can_fold_bin(op_kind:int, rv:int) -> int =
+  (op_kind == 7 || op_kind == 8) ? ((rv >= 0 && rv < 63) ? 1 : 0) : 1;
+
+fn eval_fold_bin(lv:int, rv:int, op_kind:int) -> int =
+  (op_kind == 1) ? (lv + rv) :
+  (op_kind == 2) ? (lv - rv) :
+  (op_kind == 3) ? (lv * rv) :
+  (op_kind == 4) ? (lv & rv) :
+  (op_kind == 5) ? (lv | rv) :
+  (op_kind == 6) ? (lv ^ rv) :
+  (op_kind == 7) ? (lv << (rv & 63)) :
+  (op_kind == 8) ? (lv >> (rv & 63)) :
+  (op_kind == 9) ? ((lv == rv) ? 1 : 0) :
+  (op_kind == 10) ? ((lv != rv) ? 1 : 0) :
+  (op_kind == 11) ? ((lv < rv) ? 1 : 0) :
+  ((lv > rv) ? 1 : 0);
+
+effect(mmap)
+fn pool_copy_slice(m:int, off:int, len:int) -> int =
+  let dst = st_g(m, 136) in
+  let _0 = copy_bytes(m, m + o_pool() + dst, m + o_pool() + off, len) in
+  let _1 = st_s(m, 136, dst + len) + st_s(m, 160, 0) in
+  let _2 = st_s(m, 144, dst) + st_s(m, 152, len) in
+  (_0 + _1 + _2) & 0;
+
+effect(mmap)
+fn emit_bin_tmp_raw(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int =
   // op_kind: 1=+, 2=-, 3=*, 4=&, 5=|, 6=^, 7=<<, 8=>>, 9===, 10=!=, 11=<, 12=>
   let tid = alloc_tmp(m) in
   let _0 = out_tmp_decl_open(m, tid) in
@@ -431,6 +499,35 @@ fn emit_bin_tmp(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> i
   let _4 = pool_set_tmp(m, tid) in
   let _5 = st_s(m, 160, 0) in
   (_0 + _1 + _2 + _3 + _4 + _5) & 0;
+
+effect(mmap)
+fn emit_bin_tmp(m:int, loff:int, llen:int, op_kind:int, roff:int, rlen:int) -> int =
+  (g64(m + o_opt_no(), 0) != 0) ? emit_bin_tmp_raw(m, loff, llen, op_kind, roff, rlen) : (
+    let lk = try_parse_pool_i64(m, loff, llen) in
+    let lv = st_g(m, 264) in
+    let rk = try_parse_pool_i64(m, roff, rlen) in
+    let rv = st_g(m, 264) in
+    (lk != 0 && rk != 0 && can_fold_bin(op_kind, rv) != 0) ? (
+      let fv = eval_fold_bin(lv, rv, op_kind) in
+      (pool_fmt_i64(m, fv) + st_s(m, 160, 1) + st_s(m, 168, fv)) & 0
+    ) :
+    // Algebraic identities when non-const operand is a pure _tN i64 temp
+    (rk != 0 && pool_is_tmp(m, loff, llen) != 0 && (
+      (rv == 0 && (op_kind == 1 || op_kind == 2 || op_kind == 5 || op_kind == 6 || op_kind == 7 || op_kind == 8)) ||
+      (rv == 1 && op_kind == 3)
+    )) ? pool_copy_slice(m, loff, llen) :
+    (lk != 0 && pool_is_tmp(m, roff, rlen) != 0 && (
+      (lv == 0 && (op_kind == 1 || op_kind == 5 || op_kind == 6)) ||
+      (lv == 1 && op_kind == 3)
+    )) ? pool_copy_slice(m, roff, rlen) :
+    (rk != 0 && rv == 0 && pool_is_tmp(m, loff, llen) != 0 && (op_kind == 3 || op_kind == 4)) ? (
+      (pool_fmt_i64(m, 0) + st_s(m, 160, 1) + st_s(m, 168, 0)) & 0
+    ) :
+    (lk != 0 && lv == 0 && pool_is_tmp(m, roff, rlen) != 0 && (op_kind == 3 || op_kind == 4)) ? (
+      (pool_fmt_i64(m, 0) + st_s(m, 160, 1) + st_s(m, 168, 0)) & 0
+    ) :
+    emit_bin_tmp_raw(m, loff, llen, op_kind, roff, rlen)
+  );
 
 // Non-recursive atom/simple-binop helper (avoids mutual recursion in S2)
 effect(mmap)
@@ -2060,6 +2157,11 @@ fn is_flag_check(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 99 && ub(p, 3) == 104 &&
    ub(p, 4) == 101 && ub(p, 5) == 99 && ub(p, 6) == 107 && ub(p, 7) == 0) ? 1 : 0;
 
+effect(mmap)
+fn is_flag_no_opt(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 110 && ub(p, 3) == 111 &&
+   ub(p, 4) == 45 && ub(p, 5) == 111 && ub(p, 6) == 112 && ub(p, 7) == 116 && ub(p, 8) == 0) ? 1 : 0;
+
 effect(openat, read, close, mmap)
 fn read_file(m:int, path_p:int) -> int =
   let fd = sys_openat(0 - 100, path_p, 0, 0) in
@@ -2115,6 +2217,14 @@ fn main(argc_dummy:int) -> int =
   (is_flag_check(a1) != 0 && argc >= 3) ? (
     let rc = compile_file_v4(m, cli_argv_ptr(2)) in
     sys_exit((rc == 0) ? emit_ok(m) : rc)
+  ) :
+  (is_flag_no_opt(a1) != 0 && argc >= 4) ? (
+    let _no = p64(m + o_opt_no(), 0, 1) in
+    let rc = compile_file_v4(m, cli_argv_ptr(2)) in
+    (rc != 0) ? sys_exit(rc + (_no & 0)) : (
+      let wr = write_file(m, cli_argv_ptr(3), st_g(m, 16)) in
+      sys_exit((wr == 0) ? emit_ok(m) : 10)
+    )
   ) :
   (argc >= 3) ? (
     let rc = compile_file_v4(m, cli_argv_ptr(1)) in
