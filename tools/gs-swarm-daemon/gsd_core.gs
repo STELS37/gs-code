@@ -242,7 +242,7 @@ effect(mmap, openat, write, fsync, close)
 fn gsd_txlog_persist(mem:int, rec_count:int) -> int =
   let p = mem + 49152 in
   let wp = gsd_write_path(p) in
-  let fd = sys_openat(0 - 100, p, 577, 420) in
+  let fd = sys_openat(0 - 100, p, 655937, 420) in
   fd < 0 ? 0 :
   let nbytes = rec_count * 24 in
   let nw = sys_write(fd, mem + 40960, nbytes) in
@@ -253,7 +253,7 @@ fn gsd_txlog_persist(mem:int, rec_count:int) -> int =
 effect(mmap, openat, read, close)
 fn gsd_txlog_recover(mem:int, rec_count:int) -> int =
   let p = mem + 49152 in
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 0 :
   let nbytes = rec_count * 24 in
   let nr = sys_read(fd, mem + 81920, nbytes) in

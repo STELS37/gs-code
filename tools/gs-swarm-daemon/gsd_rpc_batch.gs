@@ -381,7 +381,7 @@ fn gr_batch_flush(mem:int) -> int =
   let h0 = gr_put_u64_le(hdr, 0, ep) in
   let h1 = gr_put_u64_le(hdr, 8, prev_h) in
   let h2 = gr_put_u64_le(hdr, 16, chain_th) in
-  let fd = sys_openat(0 - 100, p, 577, 420) in
+  let fd = sys_openat(0 - 100, p, 655937, 420) in
   fd < 0 ? 0 :
   let w0 = sys_write(fd, hdr, 24) in
   let nbytes = rc * 24 in

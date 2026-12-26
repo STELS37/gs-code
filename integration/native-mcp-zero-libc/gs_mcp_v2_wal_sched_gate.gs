@@ -157,10 +157,10 @@ fn spath(b:int)->int=
 effect(openat,read,write,close) fn snap_rt(m:int,hs:int,rs:int)->int=
   let pb=m+12800 in let sb=m+13056 in let rb=m+13312 in
   let _p=spath(pb)+senc(sb,hs) in
-  let fw=sys_openat(0-100,pb+(_p&0),577,420) in
+  let fw=sys_openat(0-100,pb+(_p&0),655937,420) in
   let wr=fw>=0?sys_write(fw,sb,72):(0-1) in
   let _cw=fw>=0?sys_close(fw+(wr&0)):0 in
-  let fr=wr==72?sys_openat(0-100,pb+(_cw&0),0,0):(0-1) in
+  let fr=wr==72?sys_openat(0-100,pb+(_cw&0),655360,0):(0-1) in
   let rd=fr>=0?sys_read(fr,rb,72):(0-1) in
   let _cr=fr>=0?sys_close(fr+(rd&0)):0 in
   let ok=(rd==72&&sdec(rb+(_cr&0),rs)==1&&sdec(rb,m+13824)==1&&sdec(rb,m+14080)==1&&g64(rs,0)==g64(hs,0)&&g64(rs,48)==g64(hs,48))?1:0 in

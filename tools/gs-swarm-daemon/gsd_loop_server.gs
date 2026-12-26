@@ -241,7 +241,7 @@ effect(mmap, proc, read, write, close, fs_rw)
 fn ge_verify_wal_recovery(mem:int, sa_p0:int, sa_bk:int) -> int =
   let pbuf = mem + 56384 in
   let wp = ge_wal_write_path(pbuf) in
-  let rfd = sys_openat(0 - 100, pbuf, 0, 0) in
+  let rfd = sys_openat(0 - 100, pbuf, 655360, 0) in
   rfd < 0 ? 41 : (
     let mem2 = sys_mmap_rw(65536) in
     let il = ge_init_leaves(mem2) in
@@ -1272,7 +1272,7 @@ effect(mmap, read, write, close, fs_rw)
 fn ge_wm_save(mem:int, seq:int, th:int) -> int =
   let p = mem + 115200 in
   let _p = ge_xnode_write_wm_path(p) in
-  let fd = sys_openat(0 - 100, p, 577, 420) in
+  let fd = sys_openat(0 - 100, p, 655937, 420) in
   fd < 0 ? (0 - 1) :
   (let wb = mem + 115264 in
    let _0 = ge_put_u64_le(wb, 0, 5137024188) in
@@ -1287,7 +1287,7 @@ effect(mmap, read, close, fs_rw)
 fn ge_wm_load(mem:int, out:int) -> int =
   let p = mem + 115200 in
   let _p = ge_xnode_write_wm_path(p) in
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? (0 + (_p & 0)) :
   (let n = sys_read(fd, out, 24) in
    let _cl = sys_close(fd) in
@@ -1653,7 +1653,7 @@ effect(mmap, net_tcp, fs_rw, read, close)
 fn ge_auth_load_key(mem:int, out_buf:int) -> int =
   let pbuf = mem + 117100 in
   let _p = ge_xnode_write_key_path(pbuf) in
-  let fd = sys_openat(0 - 100, pbuf, 0, 0) in
+  let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
   fd < 0 ? (0 + (_p & 0)) :
   (let n = sys_read(fd, out_buf, 8) in
    let _c = sys_close(fd) in
@@ -1663,7 +1663,7 @@ fn ge_auth_load_key(mem:int, out_buf:int) -> int =
 effect(mmap, net_tcp, fs_rw, read, close)
 fn ge_auth_load_key_req(mem:int, req:int, out_buf:int) -> int =
   buf_byte(req, 48) == 0 ? ge_auth_load_key(mem, out_buf) :
-  (let fd = sys_openat(0 - 100, req + 48, 0, 0) in
+  (let fd = sys_openat(0 - 100, req + 48, 655360, 0) in
    fd < 0 ? 0 :
    (let n = sys_read(fd, out_buf, 8) in
     let _c = sys_close(fd) in
@@ -2116,7 +2116,7 @@ fn ge_mesh_ckp_save(mem:int, key:int, dctx:int) -> int =
   let _w4 = ge_put_u64_le(fbuf, 32, th) in
   let _w5 = ge_put_u64_le(fbuf, 40, nid) in
   let _w6 = ge_put_u64_le(fbuf, 48, mac) in
-  let fd = sys_openat(0 - 100, pbuf, 577, 420) in
+  let fd = sys_openat(0 - 100, pbuf, 655937, 420) in
   fd < 0 ? (0 + ((_p + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0)) :
   (let nw = sys_write(fd, fbuf, 56) in
    let _fs = sys_fsync(fd) in
@@ -2129,7 +2129,7 @@ fn ge_mesh_ckp_load(mem:int, key:int, dctx:int) -> int =
   let pbuf = buf_byte(req, 176) != 0 ? (req + 176) : (mem + 119000) in
   let fbuf = mem + 119040 in
   let _p = buf_byte(req, 176) != 0 ? 0 : ge_mesh_ckp_write_path(pbuf) in
-  let fd = sys_openat(0 - 100, pbuf, 0, 0) in
+  let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
   fd < 0 ? (0 + (_p & 0)) :
   (let nr = sys_read(fd, fbuf, 56) in
    let _cl = sys_close(fd) in
@@ -2240,7 +2240,7 @@ fn ge_mesh_peers_autopoll(mem:int, dctx:int) -> int =
   let path = buf_byte(req, 304) != 0 ? (req + 304) : (mem + 119100) in
   let pbuf = mem + 120512 in
   let _p = buf_byte(req, 304) != 0 ? 0 : ge_mesh_peers_write_path(path) in
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 + (_p & 0)) :
   (let nr = sys_read(fd, pbuf, 128) in
    let _cl = sys_close(fd) in
@@ -2492,7 +2492,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_maybe_run(mem:int) -> int =
   let pbuf = mem + 115000 in
   let _p = ge_xnode_write_req_path(pbuf) in
-  let fd = sys_openat(0 - 100, pbuf, 0, 0) in
+  let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
   fd < 0 ? (0 + (_p & 0)) :
   (let req = mem + 120000 in
    let _z0 = buf_set_byte(req, 48, 0) in
@@ -2819,7 +2819,7 @@ fn main() -> int =
   let mem = sys_mmap_rw(262144) in
   let _xn = ge_xnode_has_flag() != 0 ? ge_xnode_maybe_run(mem) : 0 in
   let wp_init = ge_wal_write_path(mem + 56384) in
-  let wal_fd = sys_openat(0 - 100, mem + 56384, 578, 420) in
+  let wal_fd = sys_openat(0 - 100, mem + 56384, 655938, 420) in
   let wfd_s = ge_put_u64_le(mem, 1688, wal_fd + (wp_init & 0)) in
   let wal_guard = wal_fd < 0 ? sys_exit(49) : (wfd_s & 0) in
   let wal_clr = wal_guard & 0 in
