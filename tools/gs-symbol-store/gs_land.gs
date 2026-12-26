@@ -84,6 +84,7 @@ fn ht_tag2(st:int, sym_off:int, sym_len:int, sha_off:int) -> int =
   let c = h2_buf(b, st, sha_off, 64) in
   c == 0 ? 1 : c;
 
+effect(mmap)
 fn ht_probe_find_step(st:int, i:int, h1:int, h2:int) -> int =
   sget(st, 0) != 0 ? st :
   (let idx = (h1 + i) & ht_mask() in
@@ -101,6 +102,7 @@ fn ht_contains(st:int, h1:int, h2:int) -> int =
    (let st3 = iterate(ht_probe_find_step, 128, st1, h1, h2) in
     sget(st3, 0) == 1 ? 1 : 0));
 
+effect(mmap)
 fn ht_probe_ins_step(st:int, i:int, h1:int, h2:int) -> int =
   sget(st, 0) != 0 ? st :
   (let idx = (h1 + i) & ht_mask() in
@@ -188,6 +190,7 @@ effect(mmap)
 fn copy_bytes(st:int, dst:int, src:int, n:int) -> int =
   iterate(copy_bytes_step, n, st, dst, src, n);
 
+effect(mmap)
 fn slen_step(st:int, j:int, base:int) -> int =
   sget(st, 0) != 0 ? st :
   (buf_byte(st, base + j) == 0 ? sset(st, 0, j + 1) : st);
@@ -519,6 +522,7 @@ fn release_lock(st:int) -> int =
   let u = sys_unlink(st + 2048) in
   st + (u & 0);
 
+effect(mmap)
 fn find_byte_step(st:int, i:int, base:int, limit:int, ch:int) -> int =
   sget(st, 0) != 0 ? st :
   (let p = sget(st, 1) + i in
@@ -541,6 +545,7 @@ fn find_byte(st:int, base:int, pos:int, limit:int, ch:int) -> int =
      let r4 = sget(st4, 0) in
      r4 > 0 ? (r4 - 1) : limit)));
 
+effect(mmap)
 fn find_last_nl_step(st:int, i:int, base:int, total:int) -> int =
   sget(st, 0) != 0 ? st :
   (let idx = total - 1 - i in
@@ -573,6 +578,7 @@ fn jsonl_has_ok_true(st:int, base:int, ls:int, le:int) -> int =
    buf_byte(st, base + ls + 9) == 101 &&
    buf_byte(st, base + le - 1) == 125) ? 1 : 0;
 
+effect(mmap)
 fn match_sha_key_step(st:int, i:int, base:int, le:int) -> int =
   sget(st, 0) != 0 ? st :
   (let p = sget(st, 1) + i in
@@ -586,6 +592,7 @@ fn match_sha_key_step(st:int, i:int, base:int, le:int) -> int =
      buf_byte(st, base + p + 6) == 58 &&
      buf_byte(st, base + p + 7) == 34) ? sset(st, 0, p + 1) : st));
 
+effect(mmap)
 fn match_sym_key_step(st:int, i:int, base:int, le:int) -> int =
   sget(st, 0) != 0 ? st :
   (let p = sget(st, 1) + i in
@@ -599,6 +606,7 @@ fn match_sym_key_step(st:int, i:int, base:int, le:int) -> int =
      buf_byte(st, base + p + 6) == 58 &&
      buf_byte(st, base + p + 7) == 34) ? sset(st, 0, p + 1) : st));
 
+effect(mmap)
 fn match_base_key_step(st:int, i:int, base:int, le:int) -> int =
   sget(st, 0) != 0 ? st :
   (let p = sget(st, 1) + i in

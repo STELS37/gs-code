@@ -1257,12 +1257,25 @@ case "$CMD" in
       mkdir -p "$(dirname "$_mcp_bin")"
       if [ ! -x "$_mcp_bin" ]; then
         _mcp_lnk="$ROOT/.gs-cache/cas/gs_symstore_link.elf"
-        if [ ! -x "$_mcp_lnk" ]; then nice -n 10 "$ROOT/scripts/gs-selfhost-compile.sh" "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_mcp_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 755 "$_mcp_lnk"; fi
+        if [ ! -x "$_mcp_lnk" ]; then nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_mcp_lnk" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 "$_mcp_lnk"; fi
         _mcp_src=$(mktemp /tmp/gs_mcp_stdio_XXXXXX.gs)
         "$_mcp_lnk" link-dir "$ROOT/integration/native-mcp-zero-libc/mcp-stdio-parts" "$_mcp_src" >/dev/null
         nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_mcp_src" "$_mcp_bin" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
         rm -f "$_mcp_src"
         chmod +x "$_mcp_bin"
+      fi
+      _mcp_spec_src="$ROOT/tools/gs-spec-gen/gs_spec_gen.gs"
+      _mcp_spec_dep="$ROOT/std/arena.gs"
+      _mcp_spec_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_spec_gen.elf"
+      if [ ! -x "$_mcp_spec_bin" ] || [ "$_mcp_spec_src" -nt "$_mcp_spec_bin" ] || [ "$_mcp_spec_dep" -nt "$_mcp_spec_bin" ]; then
+        nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_mcp_spec_src" "$_mcp_spec_bin" --dep "$_mcp_spec_dep" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+        chmod +x "$_mcp_spec_bin"
+      fi
+      _mcp_land_src="$ROOT/tools/gs-symbol-store/gs_land.gs"
+      _mcp_land_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_land.elf"
+      if [ ! -x "$_mcp_land_bin" ] || [ "$_mcp_land_src" -nt "$_mcp_land_bin" ]; then
+        nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_mcp_land_src" "$_mcp_land_bin" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+        chmod +x "$_mcp_land_bin"
       fi
     }
     case "${1:-}" in
