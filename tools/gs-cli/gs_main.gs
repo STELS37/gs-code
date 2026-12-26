@@ -30,19 +30,10 @@ effect(mmap) fn gm_get_u32_le(b:int, o:int) -> int =
   (gm_ub(b, o + 3) << 24);
 
 effect(mmap) fn gm_get_u64_le(b:int, o:int) -> int =
-  gm_ub(b, o) |
-  (gm_ub(b, o + 1) << 8) |
-  (gm_ub(b, o + 2) << 16) |
-  (gm_ub(b, o + 3) << 24) |
-  (gm_ub(b, o + 4) << 32) |
-  (gm_ub(b, o + 5) << 40) |
-  (gm_ub(b, o + 6) << 48) |
-  (gm_ub(b, o + 7) << 56);
+  buf_u64(b, o);
 
 effect(mmap) fn gm_put_u64_le(b:int, o:int, v:int) -> int =
-  let a = gm_sb(b, o, v & 255) + gm_sb(b, o + 1, (v >> 8) & 255) + gm_sb(b, o + 2, (v >> 16) & 255) + gm_sb(b, o + 3, (v >> 24) & 255) in
-  let c = gm_sb(b, o + 4, (v >> 32) & 255) + gm_sb(b, o + 5, (v >> 40) & 255) + gm_sb(b, o + 6, (v >> 48) & 255) + gm_sb(b, o + 7, (v >> 56) & 255) in
-  (a + c) & 0;
+  buf_set_u64(b, o, v) & 0;
 
 // ---- Short string comparators (NUL-terminated argv) ----
 effect(mmap) fn gm_eq2(p:int, a:int, b:int) -> int =
@@ -3899,17 +3890,7 @@ effect(mmap)
 effect(mmap)
 effect(mmap)
 effect(mmap)
-effect(mmap)
-fn ga_strlen_step(acc:int, i:int, ctx:int) -> int =
-  let p = gm_get_u64_le(ctx, 0) in
-  let done = acc < 0 ? 1 : 0 in
-  done == 1 ? acc : (gm_ub(p, i) == 0 ? (0 - 1 - i) : 0);
 
-effect(mmap)
-fn ga_strlen(ctx:int, p:int) -> int =
-  let _s = gm_put_u64_le(ctx, 0, p) in
-  let r = iterate(ga_strlen_step, 4096, 0 + (_s & 0), ctx) in
-  r < 0 ? (0 - 1 - r) : 4096;
 
 effect(mmap)
 fn ga_copy_step(acc:int, i:int, ctx:int) -> int =
@@ -3920,8 +3901,8 @@ fn ga_copy_step(acc:int, i:int, ctx:int) -> int =
 
 effect(mmap)
 fn ga_join(mem:int, out:int, a:int, b:int) -> int =
-  let na = ga_strlen(mem + 64, a) in
-  let nb = ga_strlen(mem + 64, b) in
+  let na = gm_cstr_len(a) in
+  let nb = gm_cstr_len(b) in
   let _c1 = gm_put_u64_le(mem + 96, 0, a) + gm_put_u64_le(mem + 96, 8, out) in
   let _p1 = iterate(ga_copy_step, na, 0 + (_c1 & 0), mem + 96) in
   let _c2 = gm_put_u64_le(mem + 96, 0, b) + gm_put_u64_le(mem + 96, 8, out + na) in
@@ -3967,8 +3948,8 @@ fn ga_contains_outer(acc:int, i:int, ctx:int) -> int =
 
 effect(mmap)
 fn ga_contains(ctx:int, p:int, w:int) -> int =
-  let np = ga_strlen(ctx + 32, p) in
-  let nw = ga_strlen(ctx + 32, w) in
+  let np = gm_cstr_len(p) in
+  let nw = gm_cstr_len(w) in
   nw == 0 ? 1 : (
     nw > np ? 0 : (
       let lim = np - nw + 1 in
@@ -3981,8 +3962,8 @@ fn ga_contains(ctx:int, p:int, w:int) -> int =
 
 effect(mmap)
 fn ga_in_list(ctx:int, p:int, list:int) -> int =
-  let np = ga_strlen(ctx + 64, p) in
-  let nl = ga_strlen(ctx + 64, list) in
+  let np = gm_cstr_len(p) in
+  let nl = gm_cstr_len(list) in
   (np == 0 || np + 2 > nl) ? 0 : (
     let _l = gm_sb(ctx + 128, 0, 124) in
     let _c = gm_put_u64_le(ctx + 96, 0, p) + gm_put_u64_le(ctx + 96, 8, ctx + 129) in
@@ -4366,7 +4347,7 @@ fn ga_check_no_dash_step(acc:int, i:int, ctx:int) -> int =
 
 effect(mmap)
 fn ga_emit_route(mem:int, sub:int) -> int =
-  let sn = ga_strlen(mem + 64, sub) in
+  let sn = gm_cstr_len(sub) in
   let _wb = ga_w_r_build(mem + 4096) in
   let _wr = ga_w_r_run(mem + 4224) in
   let _wt = ga_w_r_test(mem + 4352) in
@@ -4439,7 +4420,7 @@ fn ga_do_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
       ga_exec_vec(mem, mem + 1024 + ((_ac + _ae) & 0), av)
     ) :
     ga_is_dash(sub) == 1 ? (
-      let sn = ga_strlen(mem + 64, sub) in
+      let sn = gm_cstr_len(sub) in
       let _w = sys_write(2, "ERR: unknown check option '", 27) + sys_write(2, sub, sn) + sys_write(2, "'\n", 2) in
       sys_exit(2 + (_w & 0))
     ) : (
@@ -4463,8 +4444,8 @@ fn ga_do_lint(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int =
   let bad = n > 0 ? iterate(ga_check_no_dash_step, n, 0 + (_cb & 0), mem + 8000) : 0 in
   bad > 0 ? (
     let bp = cli_argv_ptr(base + bad - 1) in
-    let cn = ga_strlen(mem + 64, cmd) in
-    let bn = ga_strlen(mem + 64, bp) in
+    let cn = gm_cstr_len(cmd) in
+    let bn = gm_cstr_len(bp) in
     let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, cmd, cn) + sys_write(2, " option '", 9) + sys_write(2, bp, bn) + sys_write(2, "'\n", 2) in
     sys_exit(2 + (_w & 0))
   ) : (
@@ -4512,7 +4493,7 @@ fn ga_do_canon(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let n = argc - base in
   (n > 0 && gm_p5b_is_selftest(cli_argv_ptr(base)) == 0 && ga_is_dash(cli_argv_ptr(base)) == 1) ? (
     let p = cli_argv_ptr(base) in
-    let pn = ga_strlen(mem + 64, p) in
+    let pn = gm_cstr_len(p) in
     let _w = sys_write(2, "ERR: unknown canon option '", 27) + sys_write(2, p, pn) + sys_write(2, "'\n", 2) in
     sys_exit(2 + (_w & 0))
   ) : (
@@ -4540,7 +4521,7 @@ fn ga_do_target_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   ) in
   ok == 0 ? (
     let p = cli_argv_ptr(base) in
-    let pn = ga_strlen(mem + 64, p) in
+    let pn = gm_cstr_len(p) in
     let _w = sys_write(2, "ERR: unknown target-route option '", 34) + sys_write(2, p, pn) + sys_write(2, "'\n", 2) in
     sys_exit(2 + (_w & 0))
   ) : (
@@ -4577,7 +4558,7 @@ fn ga_do_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let bad = n > 0 ? iterate(ga_check_test_opts_step, n, 0 + (_cb & 0), mem + 7000) : 0 in
   bad > 0 ? (
     let bp = cli_argv_ptr(base + bad - 1) in
-    let bn = ga_strlen(mem + 64, bp) in
+    let bn = gm_cstr_len(bp) in
     let _w = sys_write(2, "ERR: unknown test option '", 26) + sys_write(2, bp, bn) + sys_write(2, "'\n", 2) in
     sys_exit(2 + (_w & 0))
   ) : (
@@ -4790,12 +4771,12 @@ fn ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
     let buf = sys_mmap_rw(262144) in
     let n = ga_read_file(src, buf, 262144) in
     n < 0 ? (
-      let sn = ga_strlen(mem + 64, src) in
+      let sn = gm_cstr_len(src) in
       let _w = sys_write(2, "GS_ABI_FAIL: source file not found: ", 36) + sys_write(2, src, sn) + sys_write(2, "\n", 1) in
       sys_exit(2 + (_w & 0))
     ) : (
       ga_is_cli_buf(mem + 9000, buf) == 1 ? (
-        let sn = ga_strlen(mem + 64, src) in
+        let sn = gm_cstr_len(src) in
         let _w = sys_write(2, "GS_ABI_FAIL: ambiguous/CLI entry in ", 36) + sys_write(2, src, sn) + sys_write(2, "\n", 1) in
         sys_exit(2 + (_w & 0))
       ) : (
@@ -4809,7 +4790,7 @@ fn ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
         let mn_cnt = gm_get_u64_le(st, 32) in
         let err = gm_get_u64_le(st, 64) in
         (err != 0 || sn_cnt > 1 || (sn_cnt == 0 && mn_cnt != 1)) ? (
-          let sn = ga_strlen(mem + 64, src) in
+          let sn = gm_cstr_len(src) in
           let _w = sys_write(2, "GS_ABI_FAIL: cannot infer ABI for ", 34) + sys_write(2, src, sn) + sys_write(2, "\n", 1) in
           sys_exit(2 + (_w + _sc & 0))
         ) : (
@@ -5114,7 +5095,7 @@ fn ga_do_dx_test(mem:int, argc:int, base:int, root_ptr:int) -> int =
     let src_buf = sys_mmap_rw(262144) in
     let bin_out = mem + 13512 in
     let br = ga_dx_build(mem, root_ptr, src_ptr, bin_out, src_buf) in
-    let sn = ga_strlen(mem + 64, src_ptr) in
+    let sn = gm_cstr_len(src_ptr) in
     let out = mem + 12256 in
     br < 0 ? (
       json == 1 ? (
@@ -5175,8 +5156,8 @@ fn ga_do_opt_guard(mem:int, argc:int, base:int) -> int =
     let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base + 1) in
     bad < 0 ? sys_exit(0) : (
       let a = cli_argv_ptr(base + 1 + bad) in
-      let nm = ga_strlen(mem + 64, name) in
-      let an = ga_strlen(mem + 64, a) in
+      let nm = gm_cstr_len(name) in
+      let an = gm_cstr_len(a) in
       let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, name, nm) + sys_write(2, " option '", 9) + sys_write(2, a, an) + sys_write(2, "'\n", 2) in
       sys_exit(2 + (_w & 0))
     )
@@ -5419,7 +5400,7 @@ fn ga_do_canon_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base) in
   bad >= 0 ? (
     let a = cli_argv_ptr(base + bad) in
-    let _w = sys_write(2, "ERR: unknown canon option '", 27) + sys_write(2, a, ga_strlen(mem + 64, a)) + sys_write(2, "'\n", 2) in
+    let _w = sys_write(2, "ERR: unknown canon option '", 27) + sys_write(2, a, gm_cstr_len(a)) + sys_write(2, "'\n", 2) in
     sys_exit(2 + (_w & 0))
   ) : (
     let _ws = gm_put_u64_le(mem+53500,0,7161113929356619311) + gm_put_u64_le(mem+53500,8,7435288371925050728) + gm_put_u64_le(mem+53500,16,6876556200912314227) + gm_put_u64_le(mem+53500,24,112615740027510) + gm_put_u64_le(mem+53600,0,7435288419375215663) + gm_put_u64_le(mem+53600,8,3417791687091760499) + gm_put_u64_le(mem+53600,16,7957700431145038695) + gm_put_u64_le(mem+53600,24,7563054) + gm_put_u64_le(mem+53900,0,7596573318853194543) + gm_put_u64_le(mem+53900,8,495652332899) in
@@ -5522,7 +5503,7 @@ fn ga_do_replay(mem:int, argc:int, base:int, root_ptr:int) -> int =
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
 fn ga_do_run_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let first = argc > base ? cli_argv_ptr(base) : 0 in
-  let fl = first > 0 ? ga_strlen(mem + 64, first) : 0 in
+  let fl = first > 0 ? gm_cstr_len(first) : 0 in
   (first > 0 && (fl >= 3 && gm_ub(first,fl-3)==46 && gm_ub(first,fl-2)==103 && gm_ub(first,fl-1)==115) && ga_file_exists(first) == 1) ? ga_do_dx_run(mem, argc, base, root_ptr) : (
     let _ws = gm_put_u64_le(mem+53500,0,7161113929356619311) + gm_put_u64_le(mem+53500,8,7435288371925050728) + gm_put_u64_le(mem+53500,16,7810191106812043123) + gm_put_u64_le(mem+53500,24,439905234537) + gm_put_u64_le(mem+53600,0,8319398009853145903) + gm_put_u64_le(mem+53600,8,8315665150698156079) + gm_put_u64_le(mem+53600,16,6876562815129446191) + gm_put_u64_le(mem+53600,24,126886997486691) + gm_put_u64_le(mem+53900,0,7310012001352446767) + gm_put_u64_le(mem+53900,8,495652331886) + gm_put_u64_le(mem+54100,0,7596555726667150127) + gm_put_u64_le(mem+54100,8,8391718434515547231) + gm_put_u64_le(mem+54100,16,495652334697) + gm_put_u64_le(mem+54300,0,7311705249259221807) + gm_put_u64_le(mem+54300,8,1936141923) in
     let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) + ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + ga_build_rp(mem,root_ptr,mem+54000,mem+54100) + ga_build_rp(mem,root_ptr,mem+54200,mem+54300) in
@@ -5536,7 +5517,7 @@ fn ga_do_handoff(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base) in
   bad >= 0 ? (
     let a = cli_argv_ptr(base + bad) in
-    let _w = sys_write(2, "ERR: unknown handoff option '", 29) + sys_write(2, a, ga_strlen(mem + 64, a)) + sys_write(2, "'\n", 2) in
+    let _w = sys_write(2, "ERR: unknown handoff option '", 29) + sys_write(2, a, gm_cstr_len(a)) + sys_write(2, "'\n", 2) in
     sys_exit(2 + (_w & 0))
   ) : (
     let _ws = gm_put_u64_le(mem+53500,0,7161113929356619311) + gm_put_u64_le(mem+53500,8,7435288371925050728) + gm_put_u64_le(mem+53500,16,8386654066593849203) + gm_put_u64_le(mem+53500,24,1718379822) + gm_put_u64_le(mem+53600,0,7435288419375215663) + gm_put_u64_le(mem+53600,8,3417791687091760499) + gm_put_u64_le(mem+53600,16,7161128497717408615) + gm_put_u64_le(mem+53600,24,1936141940) + gm_put_u64_le(mem+53800,0,7218553816783531309) + gm_put_u64_le(mem+53800,8,126918051589487) in
@@ -5562,7 +5543,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
 fn ga_do_impact_graph(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int =
   let first = argc > base ? cli_argv_ptr(base) : 0 in
   (first > 0 && gm_ub(first, 0) == 45 && ga_is_impact_ok_opt(first) == 0) ? (
-    let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, cmd, ga_strlen(mem + 64, cmd)) + sys_write(2, " option '", 9) + sys_write(2, first, ga_strlen(mem + 64, first)) + sys_write(2, "'\n", 2) in
+    let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, cmd, gm_cstr_len(cmd)) + sys_write(2, " option '", 9) + sys_write(2, first, gm_cstr_len(first)) + sys_write(2, "'\n", 2) in
     sys_exit(2 + (_w & 0))
   ) : (
     let use_imp = ((first > 0 && ga_is_impact_ok_opt(first) == 1) || (is_graph == 1 && first == 0)) ? 1 : 0 in
@@ -5606,7 +5587,7 @@ fn ga_do_test_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
   let a0 = argc > base ? cli_argv_ptr(base) : 0 in
   let a1 = argc > (base + 1) ? cli_argv_ptr(base + 1) : 0 in
   let tf = (a0 > 0 && (ga_is_json_flag(a0) == 1 || ga_is_tap_flag(a0) == 1)) ? a1 : a0 in
-  let tfl = tf > 0 ? ga_strlen(mem + 64, tf) : 0 in
+  let tfl = tf > 0 ? gm_cstr_len(tf) : 0 in
   (tf > 0 && (tfl >= 3 && gm_ub(tf,tfl-3)==46 && gm_ub(tf,tfl-2)==103 && gm_ub(tf,tfl-1)==115)) ? ga_do_dx_test(mem, argc, base, root_ptr) : ga_do_test(mem, argc, base, root_ptr);
 
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
@@ -5656,7 +5637,7 @@ fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
     let cmd = cli_argv_ptr(base) in
     let abase = base + 1 in
     (argc > abase && ga_is_help_skip(cmd) == 0 && ga_is_help_flag(cli_argv_ptr(abase)) == 1) ? (
-      let _w = sys_write(1, "Usage: scripts/gs ", 18) + sys_write(1, cmd, ga_strlen(mem + 64, cmd)) + sys_write(1, " [options]\n", 11) in
+      let _w = sys_write(1, "Usage: scripts/gs ", 18) + sys_write(1, cmd, gm_cstr_len(cmd)) + sys_write(1, " [options]\n", 11) in
       sys_exit(0 + (_w & 0))
     ) :
     ga_is_help_cmd(cmd) == 1 ? (
@@ -5668,7 +5649,7 @@ fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
     ga_is_doctor_cmd(cmd) == 1 ? (
       (argc > abase && gm_ub(cli_argv_ptr(abase), 0) == 45 && ga_is_doctor_ok(cli_argv_ptr(abase)) == 0) ? (
         let a = cli_argv_ptr(abase) in
-        let _w = sys_write(2, "ERR: unknown doctor option '", 28) + sys_write(2, a, ga_strlen(mem + 64, a)) + sys_write(2, "'\n", 2) in
+        let _w = sys_write(2, "ERR: unknown doctor option '", 28) + sys_write(2, a, gm_cstr_len(a)) + sys_write(2, "'\n", 2) in
         sys_exit(2 + (_w & 0))
       ) : ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1)
     ) :
@@ -5680,7 +5661,7 @@ fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
       let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), abase) in
       bad >= 0 ? (
         let a = cli_argv_ptr(abase + bad) in
-        let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, cmd, ga_strlen(mem + 64, cmd)) + sys_write(2, " option '", 9) + sys_write(2, a, ga_strlen(mem + 64, a)) + sys_write(2, "'\n", 2) in
+        let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, cmd, gm_cstr_len(cmd)) + sys_write(2, " option '", 9) + sys_write(2, a, gm_cstr_len(a)) + sys_write(2, "'\n", 2) in
         sys_exit(2 + (_w & 0))
       ) : ga_exec_seed(mem, root_ptr, cmd, argc, abase, 0)
     ) :
@@ -5712,7 +5693,7 @@ fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
     ga_is_dx_test(cmd) == 1 ? ga_do_dx_test(mem, argc, abase, root_ptr) :
     ga_is_opt_guard(cmd) == 1 ? ga_do_opt_guard(mem, argc, abase) :
     (
-      let _w = sys_write(2, "Unknown command: ", 17) + sys_write(2, cmd, ga_strlen(mem + 64, cmd)) + sys_write(2, "\n", 1) in
+      let _w = sys_write(2, "Unknown command: ", 17) + sys_write(2, cmd, gm_cstr_len(cmd)) + sys_write(2, "\n", 1) in
       sys_exit(2 + (_w & 0))
     )
   );
