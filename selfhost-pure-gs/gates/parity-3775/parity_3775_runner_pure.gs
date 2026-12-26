@@ -140,6 +140,18 @@ fn s_tag_elf(d:int) -> int =
   let w0 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 0, 7304615631883825198) in
   let w3 = p3775_wr_bn(d, 8, 6252140, 3) in
   w27_p3775_wr_b(d, 11, 0) + ((w0 + w3) & 0);
+/// Write fail-closed --jobs WHAT/WHY/FIX diagnostic string into d.
+fn s_err_j(d:int) -> int =
+  let w0 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 0, 3701775637264089424) in
+  let w1 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 8, 4202511860193638199) in
+  let w2 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 16, 7017238601478461216) in
+  let w3 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 24, 6278144747167702884) in
+  let w4 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 32, 7162254444799547720) in
+  let w5 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 40, 8031148701166888308) in
+  let w6 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 48, 4420363599801102687) in
+  let w7 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 56, 7650821229954425200) in
+  let w8 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 64, 3543820746376831599) in
+  p3775_wr_bn(d, 72, 2614, 3) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) & 0);
 fn s_err_m(d:int) -> int =
   let w0 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 0, 3701775637264089424) in
   let w1 = w23_parity_3775_runner_pure_e3a824_wr64le(d, 8, 4202511860193638199) in
@@ -289,19 +301,15 @@ fn p3775_len_step(st:int, _i:int) -> int =
   (let p = w23_parity_3775_runner_pure_e3a824_rd64le(st, 8) in let n = w23_parity_3775_runner_pure_e3a824_rd64le(st, 16) in
    (w27_p3775_ub(p, n) == 0) ? w23_parity_3775_runner_pure_e3a824_wr64le(st, 0, 1) : w23_parity_3775_runner_pure_e3a824_wr64le(st, 16, n + 1));
 
-fn p3775_eq_step(st:int, i:int) -> int =
-  (w23_parity_3775_runner_pure_e3a824_rd64le(st, 0) != 0) ? st :
-  (let ca = w27_p3775_ub(w23_parity_3775_runner_pure_e3a824_rd64le(st, 8), i) in let cb = w27_p3775_ub(w23_parity_3775_runner_pure_e3a824_rd64le(st, 16), i) in
-   (ca != cb) ? w23_parity_3775_runner_pure_e3a824_wr64le(st, 0, 2) : ((ca == 0) ? w23_parity_3775_runner_pure_e3a824_wr64le(st, 0, 1) : st));
-fn p3775_cstr_eq(a:int, b:int, scr:int) -> int =
-  (w23_parity_3775_runner_pure_e3a824_rd64le(iterate(p3775_eq_step, 512, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, 0), 8, a), 16, b)), 0) == 1) ? 1 : 0;
+/// Compare two NUL-terminated C-strings (max 512 B) via canonical std/slice bslice_cstr_eq.
+fn p3775_cstr_eq(a:int, b:int, _scr:int) -> int = bslice_cstr_eq(a, b, 512);
 
 fn p3775_parse_u64(p:int, scr:int) -> int =
   (p <= 0 || w27_p3775_ub(p, 0) == 45) ? 0 : k_parse_i64(p, 0, 32, scr);
 
 fn p3775_join_path(out:int, cap:int, a:int, b:int, scr:int) -> int =
-  let la = bslice_cstr_len(a, scr) in
-  let lb = bslice_cstr_len(b, scr) in
+  let la = bslice_cstr_len(a, 512) in
+  let lb = bslice_cstr_len(b, 512) in
   let ns = (la > 0 && w27_p3775_ub(a, la - 1) != 47) ? 1 : 0 in
   (la + ns + lb + 1 > cap) ? (0 - 1) :
   (let _c1 = (bslice_copy_n(out, 0, a, 0, la) + (scr & 0)) in
@@ -330,8 +338,8 @@ fn p3775_fmt_u64(dst:int, v:int, rev:int, scr:int) -> int =
 
 fn fmt_worker_path(out:int, dir:int, tag:int, pid:int, num:int, rev:int, scr:int) -> int =
   let ln = p3775_fmt_u64(num, pid, rev, scr) in
-  let ld = bslice_cstr_len(dir, scr) in
-  let lt = bslice_cstr_len(tag, scr) in
+  let ld = bslice_cstr_len(dir, 512) in
+  let lt = bslice_cstr_len(tag, 512) in
   let ns = (ld == 0 || w27_p3775_ub(dir, ld - 1) != 47) ? 1 : 0 in
   let _c1 = (bslice_copy_n(out, 0, dir, 0, ld) + (scr & 0)) in
   let _sl = (ns != 0) ? w27_p3775_wr_b(out, ld, 47) : 0 in
@@ -353,7 +361,8 @@ fn p3775_w_all(fd:int, buf:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (w23_parity_3775_runner_pure_e3a824_rd64le(iterate(p3775_write_all_step, 1024, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, n)), 0) == 1) ? 0 : (0 - 1);
 effect(write, mmap)
-fn w_str(fd:int, s:int, scr:int, wscr:int) -> int = p3775_w_all(fd, s, bslice_cstr_len(s, scr), wscr);
+/// Write a NUL-terminated string (bounded to 512 B) to fd.
+fn w_str(fd:int, s:int, scr:int, wscr:int) -> int = p3775_w_all(fd, s, bslice_cstr_len(s, 512), wscr);
 effect(write, mmap)
 fn w_u64(fd:int, v:int, num:int, rev:int, scr:int, wscr:int) -> int =
   let ln = p3775_fmt_u64(num, v, rev, scr) in p3775_w_all(fd, num, ln, wscr);
@@ -556,7 +565,7 @@ fn run_load_src(root:int, rel:int, cached_rel:int, cached_len_p:int, full_p:int,
    (jp != 0) ? (0 - 1) :
    (let sl = p3775_read_file_into(full_p, src_buf, 524288, scr) in
     (sl <= 0) ? (0 - 1) :
-    (let rl = bslice_cstr_len(rel, scr) in
+    (let rl = bslice_cstr_len(rel, 512) in
      (rl >= 512) ? (0 - 1) :
      (let _cr = (bslice_copy_n(cached_rel, 0, rel, 0, rl + 1) + (scr & 0)) in
       let _cl = w23_parity_3775_runner_pure_e3a824_wr64le(cached_len_p, 0, sl) in
@@ -784,11 +793,12 @@ fn p3775_parse_args_step(st:int, _k:int) -> int =
      w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(st, 48, 0), 0, i + 1) :
    (p3775_cstr_eq(a, s_f_json(scr + 48), scr) != 0) ?
      w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(st, 56, 1), 0, i + 1) :
-   (p3775_cstr_eq(a, s_f_jobs(scr + 48), scr) != 0 && i + 1 < ac) ?
-     (let j0 = p3775_parse_u64(cli_argv_ptr(i + 1), scr) in
-      let j1 = (j0 < 1) ? 1 : j0 in
-      let j2 = (j1 > 16) ? 16 : j1 in
-      w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(st, 64, j2), 0, i + 2)) :
+   (p3775_cstr_eq(a, s_f_jobs(scr + 48), scr) != 0) ?
+     ((i + 1 >= ac) ? w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(st, 72, 1), 0, ac) :
+      (let j0 = p3775_parse_u64(cli_argv_ptr(i + 1), scr) in
+       (j0 < 1 || j0 > 16) ?
+         w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(st, 72, 1), 0, ac) :
+         w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(st, 64, j0), 0, i + 2))) :
    w23_parity_3775_runner_pure_e3a824_wr64le(st, 0, i + 1));
 
 // Spawn workers step
@@ -925,18 +935,21 @@ fn main() -> int =
    let _ap6 = w23_parity_3775_runner_pure_e3a824_wr64le(ast, 48, 0) in
    let _ap7 = w23_parity_3775_runner_pure_e3a824_wr64le(ast, 56, 0) in
    let _ap8 = w23_parity_3775_runner_pure_e3a824_wr64le(ast, 64, 8) in
-   let af = iterate(p3775_parse_args_step, 32, ast + ((_cl0 + _dr + _dm + _dt + _ap0 + _ap1 + _ap2 + _ap3 + _ap4 + _ap5 + _ap6 + _ap7 + _ap8) & 0)) in
+   let _ap9 = w23_parity_3775_runner_pure_e3a824_wr64le(ast, 72, 0) in
+   let af = iterate(p3775_parse_args_step, 32, ast + ((_cl0 + _dr + _dm + _dt + _ap0 + _ap1 + _ap2 + _ap3 + _ap4 + _ap5 + _ap6 + _ap7 + _ap8 + _ap9) & 0)) in
    let root = w23_parity_3775_runner_pure_e3a824_rd64le(af, 24) in
    let man_rel = w23_parity_3775_runner_pure_e3a824_rd64le(af, 32) in
    let tmp_dir = w23_parity_3775_runner_pure_e3a824_rd64le(af, 40) in
    let quick_mode = w23_parity_3775_runner_pure_e3a824_rd64le(af, 48) in
    let json_mode = w23_parity_3775_runner_pure_e3a824_rd64le(af, 56) in
    let jobs = w23_parity_3775_runner_pure_e3a824_rd64le(af, 64) in
-   let jm = (w27_p3775_ub(man_rel, 0) == 47) ?
-     (let ml = bslice_cstr_len(man_rel, scr) in
-      (ml >= 512) ? (0 - 1) : (bslice_copy_n(mpath, 0, man_rel, 0, ml + 1) + (scr & 0))) :
+   let arg_err = w23_parity_3775_runner_pure_e3a824_rd64le(af, 72) in
+   (arg_err != 0) ? (let _e = w_str(2, s_err_j(scr + 48), scr, wscr) in w27_p3775_fx_exit(2 + (_e & 0))) :
+   (let jm = (w27_p3775_ub(man_rel, 0) == 47) ?
+     (let ml = bslice_cstr_len(man_rel, 512) in
+      (ml >= 512) ? (0 - 1) : (let _cp = bslice_copy_n(mpath, 0, man_rel, 0, ml + 1) in 0 + ((_cp + scr) & 0))) :
      p3775_join_path(mpath, 512, root, man_rel, scr) in
-   (jm != 0) ? w27_p3775_fx_exit(2) :
+   (jm != 0) ? (let _e = w_str(2, s_err_m(scr + 48), scr, wscr) in w27_p3775_fx_exit(2 + (_e & 0))) :
    (let jg = p3775_join_path(gen_dir, 512, root, s_gen_dir(scr + 48), scr) in
     let jb = p3775_join_path(g_builder, 512, gen_dir, s_builder(scr + 48), scr) in
     let jr = p3775_join_path(g_resolver, 512, gen_dir, s_resolver(scr + 48), scr) in
@@ -1048,4 +1061,4 @@ fn main() -> int =
            let _o20 = w_u64(1, elapsed_ms, num, rev, scr, wscr) in
            let _o21 = w_str(1, p3775_s_nl(scr + 48), scr, wscr) in
            0 + ((_o1 + _o2 + _o3 + _o4 + _o5 + _o6 + _o7 + _o8 + _o9 + _o10 + _o11 + _o12 + _o13 + _o14 + _o15 + _o16 + _o17 + _o18 + _o19 + _o20 + _o21) & 0)) in
-        w27_p3775_fx_exit(((fail_n == 0 && pass_n == total_n) ? 0 : 1) + (_out & 0))))))));
+        w27_p3775_fx_exit(((fail_n == 0 && pass_n == total_n) ? 0 : 1) + (_out & 0)))))))));
