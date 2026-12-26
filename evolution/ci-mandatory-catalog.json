@@ -6893,6 +6893,31 @@
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/vpn_chacha_quic_x509.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; ./scripts/gs compile integration/contour4-vpn-transport/vpn_chacha_quic_x509.gs \"$OUT\" --cli --regions 0 --scalars 0 && env -i \"$OUT\""
       ],
       "status": "active"
+    },
+    {
+      "id": "gs-fleet-cutover-preflight",
+      "category": "runtime",
+      "source": "tools/gs-fleet-watchdog/fleet_cutover_preflight.gs",
+      "tool": "gs-native-linux",
+      "inputs": [
+        "tools/gs-fleet-watchdog/fleet_cutover_preflight.gs",
+        "tools/gs-fleet-watchdog/CUTOVER_MANIFEST.md",
+        "src/generated/gs-native-linux.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "DET=2/2 zero-libc Frame-ABI v1 pre-flight check returns 0/1 ready or 20..23 fail-closed block"
+      },
+      "real_failures": [
+        "regression in cutover pre-flight RSS/FD/WAL/rollback/fenced gate logic or non-deterministic zero-libc emission"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ]
     }
   ]
 }
