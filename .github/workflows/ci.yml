@@ -4160,6 +4160,13 @@ jobs:
       - name: Verify sentinel-hcl-cfg-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sentinel-hcl-cfg-hdr-pure-gs/sentinel_hcl_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "d19c809faddfc431cd8446c3ca7f00625cbd7219ab4bda26f2c84a53380d2b8a" ]
 
+      - name: Verify flake8-ini-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/flake8-ini-hdr-pure-gs/flake8_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "7b654bde69fd7b788deae5fa9fdd3cb711fb869c9cff474de753b1253667e70b" ]
+      - name: Verify levant-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/levant-cfg-hdr-pure-gs/levant_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "e57b8d127e786273b547a8f2e65bc8f5010b5bbecfde59b3011ffb84822a91f1" ]
+      - name: Verify systemd-networkd-vti-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-vti-hdr-pure-gs/systemd_networkd_vti_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "34c247bc79567bf2c73071166623fbffc83f2603763af970ebe2e8b1e80a0cd0" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
