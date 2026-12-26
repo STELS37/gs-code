@@ -1509,6 +1509,34 @@ jobs:
         run: |
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/sqlite-btree-hdr-pure-gs/sqlite_btree_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1 42 42 0 1 1 1 1397836851" ] && echo "SQLITE_BTREE_HDR_PURE_GS_GATE=PASS" || { echo "SQLITE_BTREE_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify dsd-dsf-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dsd-dsf-pure-gs/dsd_dsf_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "c334002dd5740772abab08ebc2b6ef7d16060e4242648f65a5344722c220e056" ] && echo "DSD_DSF_PURE_GS_GATE=PASS" || { echo "DSD_DSF_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify gfs2-sb-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/gfs2-sb-pure-gs/gfs2_sb_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 48 48 0 12 1 1195791154 1" ] && echo "GFS2_SB_PURE_GS_GATE=PASS" || { echo "GFS2_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify ico-cur-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ico-cur-hdr-pure-gs/ico_cur_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1229147953" ] && echo "ICO_CUR_HDR_PURE_GS_GATE=PASS" || { echo "ICO_CUR_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify leveldb-sst-footer-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/leveldb-sst-footer-pure-gs/leveldb_sst_footer_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1397970006" ] && echo "LEVELDB_SST_FOOTER_PURE_GS_GATE=PASS" || { echo "LEVELDB_SST_FOOTER_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify mp3-id3v2-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/mp3-id3v2-hdr-pure-gs/mp3_id3v2_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "e477c88b6eaf23f00f9daffff60955c6e317ad1f3a91e18e29a0aca96fe7e589" ] && echo "MP3_ID3V2_HDR_PURE_GS_GATE=PASS" || { echo "MP3_ID3V2_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify romfs-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/romfs-hdr-pure-gs/romfs_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1380795987" ] && echo "ROMFS_HDR_PURE_GS_GATE=PASS" || { echo "ROMFS_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify xar-toc-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/xar-toc-hdr-pure-gs/xar_toc_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1480675889" ] && echo "XAR_TOC_HDR_PURE_GS_GATE=PASS" || { echo "XAR_TOC_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
