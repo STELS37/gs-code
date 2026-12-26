@@ -497,10 +497,10 @@
     },
     {
       "id": "test-phase5-target-header",
-      "source": "scripts/test-phase5-target-header.py",
+      "source": "scripts/test-phase5-target-abi.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase5-target-header.py"
+        "scripts/test-phase5-target-abi.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -520,16 +520,17 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase5-target-header.py"
+        "scripts/test-phase5-target-abi.py",
+        "--header"
       ],
       "status": "active"
     },
     {
       "id": "test-phase5-target-layout",
-      "source": "scripts/test-phase5-target-layout.py",
+      "source": "scripts/test-phase5-target-abi.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase5-target-layout.py"
+        "scripts/test-phase5-target-abi.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -549,7 +550,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase5-target-layout.py"
+        "scripts/test-phase5-target-abi.py",
+        "--layout"
       ],
       "status": "active"
     },
@@ -729,10 +731,10 @@
     },
     {
       "id": "test-std-src-tier2-wave3",
-      "source": "scripts/test-std-src-tier2-wave3.py",
+      "source": "scripts/test-std-src-tier2-wave2.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-std-src-tier2-wave3.py"
+        "scripts/test-std-src-tier2-wave2.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -752,7 +754,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-std-src-tier2-wave3.py"
+        "scripts/test-std-src-tier2-wave2.py",
+        "--wave3"
       ],
       "status": "active"
     },
@@ -1511,10 +1514,10 @@
     },
     {
       "id": "test-multiarch-gs-lower",
-      "source": "scripts/test-multiarch-gs-lower.py",
+      "source": "scripts/test-multiarch-exec-slice.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-multiarch-gs-lower.py"
+        "scripts/test-multiarch-exec-slice.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1533,7 +1536,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-multiarch-gs-lower.py"
+        "scripts/test-multiarch-exec-slice.py",
+        "--gs-lower"
       ],
       "status": "active"
     }

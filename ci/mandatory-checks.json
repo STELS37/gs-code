@@ -371,10 +371,10 @@
     {
       "id": "test-std-src-tier2-wave3",
       "category": "std-and-services",
-      "source": "scripts/test-std-src-tier2-wave3.py",
+      "source": "scripts/test-std-src-tier2-wave2.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-std-src-tier2-wave3.py"
+        "scripts/test-std-src-tier2-wave2.py"
       ],
       "dependencies": [
         "python3"
@@ -555,10 +555,10 @@
     {
       "id": "test-phase5-target-header",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/test-phase5-target-header.py",
+      "source": "scripts/test-phase5-target-abi.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase5-target-header.py"
+        "scripts/test-phase5-target-abi.py"
       ],
       "dependencies": [
         "python3"
@@ -573,10 +573,10 @@
     {
       "id": "test-phase5-target-layout",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/test-phase5-target-layout.py",
+      "source": "scripts/test-phase5-target-abi.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase5-target-layout.py"
+        "scripts/test-phase5-target-abi.py"
       ],
       "dependencies": [
         "python3"
@@ -1062,10 +1062,10 @@
     {
       "id": "verify-game-session-1200-direct",
       "category": "universal-game-exam",
-      "source": "scripts/verify-game-session-1200-direct.py",
+      "source": "scripts/verify-game-exam-direct-and-chain.py",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-game-session-1200-direct.py",
+        "scripts/verify-game-exam-direct-and-chain.py",
         "examples/universal-game-exam/game_session.gs",
         "std/session_loop.gs",
         "src/selfhost/record-emitter.gs",
@@ -1181,10 +1181,10 @@
     {
       "id": "verify-ledger-frame-session",
       "category": "runtime",
-      "source": "scripts/verify-ledger-frame-session.py",
+      "source": "scripts/verify-all-prod-frame-sessions.py",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-ledger-frame-session.py",
+        "scripts/verify-all-prod-frame-sessions.py",
         "examples/zero-copy-frame-abi/ledger_frame_session.gs",
         "apps/pure-gs/ledger/main.gs",
         "std/session_loop.gs",
@@ -1235,12 +1235,11 @@
     {
       "id": "verify-frame-session-pool",
       "category": "runtime",
-      "source": "scripts/verify-frame-session-pool.py",
+      "source": "scripts/verify-all-prod-frame-sessions.py",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-frame-session-pool.py",
-        "scripts/frame_session_pool.py",
         "scripts/verify-all-prod-frame-sessions.py",
+        "scripts/frame_session_pool.py",
         "std/session_loop.gs",
         "std/manifest.tsv",
         "examples/zero-copy-frame-abi/ledger_frame_session.gs",
@@ -1308,10 +1307,10 @@
     {
       "id": "test-multiarch-gs-lower",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/test-multiarch-gs-lower.py",
+      "source": "scripts/test-multiarch-exec-slice.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-multiarch-gs-lower.py",
+        "scripts/test-multiarch-exec-slice.py",
         "scripts/gs_mini_lower.py",
         "scripts/gs-target-emit.py",
         "ci/platform-capabilities.json"
