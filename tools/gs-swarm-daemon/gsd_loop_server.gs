@@ -8,69 +8,86 @@ import "gsd_cli_common.gs"
 //   - Split CLOCK_MONOTONIC latency telemetry: accepted commits (status=0) vs GCRA rejections (status=429)
 //   - Adaptive 429 shedding bridge contract: matches gs_swarm_occ_lease.gs bp_ewma[64]/bp_shed_cnt[64] (0..1000, thresh=650)
 
+/// Write a big-endian 16-bit unsigned integer into the buffer.
 effect(mmap) fn ge_put_u16_be(b:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(b, off, (v >> 8) & 255) in let b1 = buf_set_byte(b, off + 1, v & 255) in
   (b0 + b1) & 0;
 
 
+/// Read a big-endian 16-bit unsigned integer from the buffer.
 effect(mmap) fn ge_get_u16_be(b:int, off:int) -> int = ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
 
+/// Write a big-endian 32-bit unsigned integer into the buffer.
 effect(mmap) fn ge_put_u32_be(b:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(b, off, (v >> 24) & 255) in let b1 = buf_set_byte(b, off + 1, (v >> 16) & 255) in let b2 = buf_set_byte(b, off + 2, (v >> 8) & 255) in let b3 = buf_set_byte(b, off + 3, v & 255) in
   (b0 + b1 + b2 + b3) & 0;
 
 
+/// Write a little-endian 32-bit unsigned integer into the buffer.
 effect(mmap) fn ge_put_u32_le(b:int, off:int, v:int) -> int =
   let b0 = buf_set_byte(b, off, v & 255) in let b1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in let b2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in let b3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   (b0 + b1 + b2 + b3) & 0;
 
 
+/// Write a little-endian 64-bit unsigned integer into the buffer.
 effect(mmap) fn ge_put_u64_le(b:int, off:int, v:int) -> int =
   let l0 = ge_put_u32_le(b, off, v) in let l1 = ge_put_u32_le(b, off + 4, v >> 32) in
   (l0 + l1) & 0;
 
+/// Read a little-endian 64-bit unsigned integer from the buffer.
 effect(mmap) fn ge_get_u64_le(b:int, off:int) -> int =
   let lo = gsd_c_get_u32_le(b, off) in let hi = gsd_c_get_u32_le(b, off + 4) in
   lo | (hi << 32);
 
+/// Map a key hash to a shard index using Fibonacci hashing.
 fn ge_fib_shard(sym:int) -> int = ((sym * 11400714819323198485) >> 56) & 63;
 
+/// Execute one mixing step for the leaf/shard state hash.
 fn ge_hash_step(h:int, x:int) -> int = ((h ^ x) * 1099511628211) & 9223372036854775807;
 
+/// Compute the deterministic hash for a shard leaf entry.
 fn ge_leaf_hash(sh:int, ver:int, seq:int, sym:int) -> int =
   let h0 = ge_hash_step(1469598103934665603, sh) in let h1 = ge_hash_step(h0, ver) in let h2 = ge_hash_step(h1, seq) in
   ge_hash_step(h2, sym);
 
+/// Return the current monotonic timestamp in microseconds.
 effect(mmap, time) fn ge_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in let sec = ge_get_u64_le(ts, 0) in let nsec = ge_get_u64_le(ts, 8) in
   (sec * 1000000) + (nsec / 1000) + (r & 0);
 
+/// Increment a daemon loop status/telemetry counter slot.
 effect(mmap) fn ge_st_inc(st:int, off:int) -> int =
   let v = ge_get_u64_le(st, off) + 1 in let w = ge_put_u64_le(st, off, v) in
   v + (w & 0);
 
+/// Initialize one shard leaf hash slot during startup.
 effect(mmap) fn ge_init_leaves_step(acc:int, sh:int, mem:int) -> int =
   let lf = ge_leaf_hash(sh, 0, 0, 0) in let wl = ge_put_u64_le(mem + 28672, sh * 8, lf) in
   (acc ^ lf) + (wl & 0);
 
+/// Initialize all shard leaf hash entries in the loop server state.
 effect(mmap) fn ge_init_leaves(mem:int) -> int =
   let th = iterate(ge_init_leaves_step, 64, 0, mem) in let wt = ge_put_u64_le(mem, 1536, th) in
   th + (wt & 0);
 
 // Strictly O(1) incremental dirty-shard TREE_HEAD update.
+/// Update the aggregate tree hash in O(1) after a shard leaf change.
 effect(mmap) fn ge_update_shard_th_o1(mem:int, sh:int, new_ver:int, new_seq:int, sym:int) -> int =
   let old_lf = ge_get_u64_le(mem + 28672, sh * 8) in let new_lf = ge_leaf_hash(sh, new_ver, new_seq, sym) in let old_th = ge_get_u64_le(mem, 1536) in let new_th = old_th ^ old_lf ^ new_lf in
   let wl = ge_put_u64_le(mem + 28672, sh * 8, new_lf) in let wt = ge_put_u64_le(mem, 1536, new_th) in let dm = ge_get_u64_le(mem, 1680) | (1 << sh) in let wd = ge_put_u64_le(mem, 1680, dm) in
   new_th + ((wl + wt + wd) & 0);
 
 // Full 64-shard recompute for bit-exact parity audit on snapshot/shutdown.
+/// Accumulate one shard leaf hash during full tree-hash recomputation.
 effect(mmap) fn ge_full_th_step(acc:int, sh:int, mem:int) -> int =
   let ver = ge_get_u64_le(mem, sh * 8) in let seq = ge_get_u64_le(mem, 512 + sh * 8) in let sym = ge_get_u64_le(mem, 1024 + sh * 8) in
   acc ^ ge_leaf_hash(sh, ver, seq, sym);
 
+/// Recompute the full aggregate tree hash across all shards.
 effect(mmap) fn ge_full_recompute_th(mem:int) -> int = iterate(ge_full_th_step, 64, 0, mem);
 
 // Reusable lane router for gs mcp clients: P0 (contract-bump/urgent) -> dedicated P0 port, bulk -> bulk port.
+/// Classify an incoming MCP request into its scheduling lane.
 fn ge_mcp_route_lane(is_p0:int, port_p0:int, port_bk:int) -> int = is_p0 != 0 ? port_p0 : port_bk;
 
 // 40B GWAL binary record layout:
@@ -80,12 +97,15 @@ fn ge_mcp_route_lane(is_p0:int, port_p0:int, port_bk:int) -> int = is_p0 != 0 ? 
 //   16..23 u64_le new_seq
 //   24..31 u64_le sym
 //   32..39 u64_le checksum
+/// Compute the integrity checksum over a WAL record buffer.
 fn ge_wal_checksum(sh:int, ver:int, seq:int, sym:int) -> int = ((sh * 1099511628211) ^ (ver * 1315423911) ^ (seq * 2654435761) ^ (sym * 40503) ^ 1469598103934665603) & 4294967295;
 
+/// Convert a 4-bit nibble into a lowercase ASCII hex byte.
 fn ge_hex_nib(n:int) -> int =
   let v = n & 15 in
   v < 10 ? (48 + v) : (87 + v);
 
+/// Format the WAL record file path for a given sequence/slot.
 effect(mmap, proc) fn ge_wal_write_path(buf:int) -> int =
   // "/tmp/gsd_loop_wal_XXXXXXXX.bin\0" (31 bytes, PID-isolated for parallel instances)
   let pid = sys_getpid() & 4294967295 in let b17_u0 = gsd_c_pack8(buf, 0, 7238242479561864239, 8) in let b17_u1 = gsd_c_pack8(buf, 8, 7023187080418126943, 8) in let b17 = gsd_c_pack8(buf, 16, 24428, 2) in
@@ -95,11 +115,13 @@ effect(mmap, proc) fn ge_wal_write_path(buf:int) -> int =
   let e4 = gsd_c_pack8(buf, 26, 1852400174, 5) in
   (b17_u0 + b17_u1 + b17 + h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 + e4) & 0;
 
+/// Loop server engine helper: wal encode rec.
 effect(mmap) fn ge_wal_encode_rec(buf:int, sh:int, ver:int, seq:int, sym:int) -> int =
   let b3 = gsd_c_pack8(buf, 0, 1279350599, 4) in let w0 = ge_put_u32_le(buf, 4, sh) in let w1 = ge_put_u64_le(buf, 8, ver) in let w2 = ge_put_u64_le(buf, 16, seq) in
   let w3 = ge_put_u64_le(buf, 24, sym) in let w4 = ge_put_u64_le(buf, 32, ge_wal_checksum(sh, ver, seq, sym)) in
   40 + ((b3 + w0 + w1 + w2 + w3 + w4) & 0);
 
+/// Loop server engine helper: wal decode ok.
 effect(mmap) fn ge_wal_decode_ok(buf:int, n:int) -> int =
   n != 40 ? 0 :
   ((buf_byte(buf, 0) & 255) != 71 ||
@@ -111,6 +133,7 @@ effect(mmap) fn ge_wal_decode_ok(buf:int, n:int) -> int =
     (sh >= 0 && sh < 64 && chk == ge_wal_checksum(sh, ver, seq, sym)) ? 1 : 0
   );
 
+/// Loop server engine helper: wal append if open.
 effect(mmap, write, fs_rw) fn ge_wal_append_if_open(mem:int, sh:int, ver:int, seq:int, sym:int) -> int =
   let fd = ge_get_u64_le(mem, 1688) in
   fd <= 0 ? 0 : (
@@ -118,6 +141,7 @@ effect(mmap, write, fs_rw) fn ge_wal_append_if_open(mem:int, sh:int, ver:int, se
     ((wr == 40 && fs == 0) ? 1 : 0) + (elen & 0)
   );
 
+/// Loop server engine helper: wal replay step.
 effect(mmap, read) fn ge_wal_replay_step(acc:int, idx:int, ctx:int) -> int =
   let fd = ge_get_u64_le(ctx, 0) in let mem2 = ge_get_u64_le(ctx, 8) in let rec = ge_get_u64_le(ctx, 16) in let n = sys_read(fd, rec, 40) in
   n == 0 ? acc :
@@ -129,6 +153,7 @@ effect(mmap, read) fn ge_wal_replay_step(acc:int, idx:int, ctx:int) -> int =
     )
   );
 
+/// Loop server engine helper: verify wal recovery.
 effect(mmap, proc, read, write, close, fs_rw) fn ge_verify_wal_recovery(mem:int, sa_p0:int, sa_bk:int) -> int =
   let pbuf = mem + 56384 in let wp = ge_wal_write_path(pbuf) in let rfd = sys_openat(0 - 100, pbuf, 655360, 0) in
   rfd < 0 ? 41 : (
@@ -148,26 +173,32 @@ effect(mmap, proc, read, write, close, fs_rw) fn ge_verify_wal_recovery(mem:int,
     code + ((cr + te + flip) & 0)
   );
 
+/// Loop server engine helper: encode hdr.
 effect(mmap) fn ge_encode_hdr(b:int, op:int, lane:int, plen:int) -> int =
   let b3 = gsd_c_pack8(b, 0, 826561351, 4) in let b4 = buf_set_byte(b, 4, op & 255) in let b5 = buf_set_byte(b, 5, lane & 255) in let b6 = ge_put_u16_be(b, 6, plen) in
   (8 + plen) + ((b3 + b4 + b5 + b6) & 0);
 
+/// Loop server engine helper: magic ok.
 effect(mmap) fn ge_magic_ok(b:int) -> int =
   ((buf_byte(b, 0) & 255) == 71 &&
    (buf_byte(b, 1) & 255) == 83 &&
    (buf_byte(b, 2) & 255) == 68 &&
    (buf_byte(b, 3) & 255) == 49) ? 1 : 0;
 
+/// Loop server engine helper: make sockaddr.
 effect(mmap) fn ge_make_sockaddr(sa:int, port:int) -> int =
   let b1 = gsd_c_pack8(sa, 0, 2, 2) in let b2 = buf_set_byte(sa, 2, (port >> 8) & 255) in let b3 = buf_set_byte(sa, 3, port & 255) in let b7 = gsd_c_pack8(sa, 4, 16777343, 4) in let b8 = ge_put_u64_le(sa, 8, 0) in
   (b1 + b2 + b3 + b7 + b8) & 0;
 
+/// Loop server engine helper: put epoll ev.
 effect(mmap) fn ge_put_epoll_ev(ev:int, events:int, fd:int) -> int =
   let w0 = ge_put_u32_le(ev, 0, events) in let w1 = ge_put_u64_le(ev, 4, fd) in
   (w0 + w1) & 0;
 
+/// Loop server engine helper: set fd lane.
 effect(mmap) fn ge_set_fd_lane(mem:int, fd:int, lane:int) -> int = (fd >= 0 && fd < 256) ? ge_put_u32_le(mem + 2048, fd * 4, lane) : 0;
 
+/// Loop server engine helper: get fd lane.
 effect(mmap) fn ge_get_fd_lane(mem:int, fd:int) -> int = (fd >= 0 && fd < 256) ? gsd_c_get_u32_le(mem + 2048, fd * 4) : 0;
 
 // Live per-shard EWMA 429 shedding tracker (matches gs_swarm_occ_lease.gs 0013):
@@ -175,17 +206,21 @@ effect(mmap) fn ge_get_fd_lane(mem:int, fd:int) -> int = (fd >= 0 && fd < 256) ?
 //   mem + 66048..66559 : bp_shed_cnt[64] (u64 LE)
 //   mem + 66560        : bp_total_shed (u64 LE)
 //   mem + 66568        : bp_max_ewma (u64 LE)
+/// Loop server engine helper: bp get ewma.
 effect(mmap) fn ge_bp_get_ewma(mem:int, sh:int) -> int = ge_get_u64_le(mem + 65536, (sh & 63) * 8);
 
+/// Loop server engine helper: bp update.
 effect(mmap) fn ge_bp_update(mem:int, sh:int, contended:int) -> int =
   let o = (sh & 63) * 8 in let old = ge_get_u64_le(mem + 65536, o) in let sample = contended != 0 ? 1000 : 0 in let next = ((old * 3) + sample) / 4 in
   let w0 = ge_put_u64_le(mem + 65536, o, next) in let cur_max = ge_get_u64_le(mem, 66568) in let wm = next > cur_max ? ge_put_u64_le(mem, 66568, next) : 0 in
   next + ((w0 + wm) & 0);
 
+/// Loop server engine helper: bp inc shed.
 effect(mmap) fn ge_bp_inc_shed(mem:int, sh:int) -> int =
   let o = (sh & 63) * 8 in let sc = ge_get_u64_le(mem + 66048, o) in let w0 = ge_put_u64_le(mem + 66048, o, sc + 1) in let tot = ge_get_u64_le(mem, 66560) in let w1 = ge_put_u64_le(mem, 66560, tot + 1) in
   (w0 + w1) & 0;
 
+/// Loop server engine helper: dispatch occ.
 effect(mmap, fs_rw) fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
   plen != 16 ? (
     let ib = ge_st_inc(mem, 1584) in let w0 = ge_put_u32_be(resp, 8, 22) in let w1 = ge_put_u32_be(resp, 12, 0) in let w2 = ge_put_u64_le(resp, 16, ge_get_u64_le(mem, 1536)) in
@@ -211,11 +246,13 @@ effect(mmap, fs_rw) fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, ple
     )
   );
 
+/// Loop server engine helper: agg step.
 effect(mmap) fn ge_agg_step(acc:int, i:int, req:int) -> int =
   let c = buf_byte(req, 8 + i) & 255 in let passed = (acc >> 16) & 65535 in let failed = (acc >> 32) & 65535 in let total = acc & 65535 in
   c == 0 ? ((failed << 32) | ((passed + 1) << 16) | (total + 1)) :
            (((failed + 1) << 32) | (passed << 16) | (total + 1));
 
+/// Loop server engine helper: dispatch batch impact.
 effect(mmap) fn ge_dispatch_batch_impact(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
   (plen < 0 || plen > 256) ? (
     let ib = ge_st_inc(mem, 1584) in let w0 = ge_put_u32_be(resp, 8, 94) in let w1 = ge_put_u32_be(resp, 12, plen) in let w2 = ge_put_u64_le(resp, 16, 0) in
@@ -225,6 +262,7 @@ effect(mmap) fn ge_dispatch_batch_impact(mem:int, req:int, resp:int, lane:int, p
     ge_encode_hdr(resp, 4, lane, 16) + ((w0 + w1 + w2) & 0)
   );
 
+/// Loop server engine helper: write all step.
 effect(mmap, write) fn ge_write_all_step(acc:int, i:int, wctx:int) -> int =
   let err = ge_get_u64_le(wctx, 32) in
   let off = ge_get_u64_le(wctx, 24) in
@@ -237,6 +275,7 @@ effect(mmap, write) fn ge_write_all_step(acc:int, i:int, wctx:int) -> int =
     (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = ge_put_u64_le(wctx, 32, 1) in acc + (u & 0))
   );
 
+/// Loop server engine helper: write all.
 effect(mmap, write) fn ge_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
     let _i = ge_put_u64_le(wctx, 0, fd) + ge_put_u64_le(wctx, 8, buf) + ge_put_u64_le(wctx, 16, total) + ge_put_u64_le(wctx, 24, 0) + ge_put_u64_le(wctx, 32, 0) in
@@ -246,6 +285,7 @@ effect(mmap, write) fn ge_write_all(wctx:int, fd:int, buf:int, total:int) -> int
     (err == 0 && off == total) ? (off + (_n & 0)) : (0 - 1)
   );
 
+/// Loop server engine helper: send ctrl batch.
 effect(mmap, read, write) fn ge_send_ctrl_batch(mem:int, cfd:int) -> int =
   let req = mem + 28672 in let resp = mem + 28800 in let h0 = ge_encode_hdr(req, 4, 0, 3) in let c2 = gsd_c_pack8(req, 8, 256, 3) in
   let wr = ge_write_all(mem + 261000, cfd, req + ((h0 + c2) & 0), 11) in let rr = wr == 11 ? sys_read(cfd, resp, 24) : (0 - 1) in let exp_agg = (1 << 32) | (2 << 16) | 3 in
@@ -253,6 +293,7 @@ effect(mmap, read, write) fn ge_send_ctrl_batch(mem:int, cfd:int) -> int =
    gsd_c_get_u32_be(resp, 8) == 0 && gsd_c_get_u32_be(resp, 12) == 3 &&
    ge_get_u64_le(resp, 16) == exp_agg) ? 1 : 0;
 
+/// Loop server engine helper: dispatch.
 effect(mmap, fs_rw) fn ge_dispatch(mem:int, req:int, resp:int) -> int =
   let rs = ge_st_inc(mem, 1608) in
   ge_magic_ok(req) == 0 ? (
@@ -275,6 +316,7 @@ effect(mmap, fs_rw) fn ge_dispatch(mem:int, req:int, resp:int) -> int =
     )
   );
 
+/// Loop server engine helper: client ka step.
 effect(mmap, net_tcp, read, write, close, time) fn ge_client_ka_step(errs:int, i:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in let lane = ge_get_u64_le(ctx, 8) in let cid = ge_get_u64_le(ctx, 16) in let pipe_w = ge_get_u64_le(ctx, 24) in let cfd = ge_get_u64_le(ctx, 32) in let ts = mem + 4160 in
   let creq = mem + 8192 in let cresp = mem + 12288 in let sym = ((cid * 100) + i + 1) in let ws = ge_put_u64_le(creq, 8, sym) in let wv = ge_put_u64_le(creq, 16, 0) in let rlen = ge_encode_hdr(creq, 5, lane, 16) in
@@ -283,6 +325,7 @@ effect(mmap, net_tcp, read, write, close, time) fn ge_client_ka_step(errs:int, i
   let w1 = ge_put_u64_le(wp_buf, 8, st_code) in let pw = sys_write(pipe_w, wp_buf, 16) in let ok = (wr == rlen && rh == 24 && pw == 16 && (st_code == 0 || st_code == 12 || (lane == 0 && st_code == 429))) ? 1 : 0 in
   ok == 1 ? (errs + ((ws + wv + w0 + w1) & 0)) : (errs + 1);
 
+/// Loop server engine helper: spawn ka client.
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group) fn ge_spawn_ka_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r_other:int, lfd_p0:int, lfd_bk:int, ep:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? (0 - 1) :
@@ -300,6 +343,7 @@ effect(mmap, net_tcp, proc, read, write, close, time, exit_group) fn ge_spawn_ka
     )
   );
 
+/// Loop server engine helper: srv accept on.
 effect(mmap, net_tcp, read, write, close) fn ge_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
   let afd = sys_accept(lfd, 0, 0) in
   afd < 0 ? 0 : (
@@ -307,6 +351,7 @@ effect(mmap, net_tcp, read, write, close) fn ge_srv_accept_on(mem:int, ep:int, l
     (io + sl + pe + ea) & 0
   );
 
+/// Loop server engine helper: srv handle fd.
 effect(mmap, net_tcp, read, write, close) fn ge_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
   let sreq = mem + 16384 in let sresp = mem + 20480 in let ev = mem + 4224 in let hn = sys_read(fd, sreq, 8) in
   hn <= 0 ? (
@@ -318,6 +363,7 @@ effect(mmap, net_tcp, read, write, close) fn ge_srv_handle_fd(mem:int, ep:int, f
     ((pok + wn) & 0)
   );
 
+/// Loop server engine helper: partition ev step.
 effect(mmap) fn ge_partition_ev_step(acc:int, idx:int, mem:int) -> int =
   let evs = mem + 4352 in let fd = ge_get_u64_le(evs, (idx * 12) + 4) in let lfd_p0 = ge_get_u64_le(mem, 1640) in let lfd_bk = ge_get_u64_le(mem, 1648) in
   let is_p0 = (fd == lfd_p0 || (fd != lfd_bk && ge_get_fd_lane(mem, fd) == 1)) ? 1 : 0 in
@@ -329,16 +375,19 @@ effect(mmap) fn ge_partition_ev_step(acc:int, idx:int, mem:int) -> int =
     acc + ((wb + wl) & 0)
   );
 
+/// Loop server engine helper: drain p0 step.
 effect(mmap, net_tcp, read, write, close) fn ge_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in let ep = ge_get_u64_le(ctx, 8) in let fd = ge_get_u64_le(mem + 3072, idx * 8) in let lfd_p0 = ge_get_u64_le(mem, 1640) in
   let r = fd == lfd_p0 ? ge_srv_accept_on(mem, ep, fd, 1) : ge_srv_handle_fd(mem, ep, fd) in
   acc + (r & 0);
 
+/// Loop server engine helper: drain bk step.
 effect(mmap, net_tcp, read, write, close) fn ge_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in let ep = ge_get_u64_le(ctx, 8) in let fd = ge_get_u64_le(mem + 3584, idx * 8) in let lfd_bk = ge_get_u64_le(mem, 1648) in
   let r = fd == lfd_bk ? ge_srv_accept_on(mem, ep, fd, 0) : ge_srv_handle_fd(mem, ep, fd) in
   acc + (r & 0);
 
+/// Loop server engine helper: epoll tick step.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_epoll_tick_step(done:int, iter:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in let ep = ge_get_u64_le(ctx, 8) in let target_reqs = ge_get_u64_le(ctx, 16) in let target_closed = ge_get_u64_le(ctx, 24) in
   (done == 1 || (ge_get_u64_le(mem, 1608) >= target_reqs && ge_get_u64_le(mem, 1600) >= target_closed)) ? 1 : (
@@ -351,6 +400,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_epoll_tick_step(done:int,
     )
   );
 
+/// Loop server engine helper: split p0 step.
 effect(mmap) fn ge_split_p0_step(cnt:int, i:int, mem:int) -> int =
   let rtt = ge_get_u64_le(mem + 32768, i * 16) in let st = ge_get_u64_le(mem + 32768, i * 16 + 8) in
   st == 0 ? (
@@ -358,6 +408,7 @@ effect(mmap) fn ge_split_p0_step(cnt:int, i:int, mem:int) -> int =
     cnt + 1 + (w & 0)
   ) : cnt;
 
+/// Loop server engine helper: split bk step.
 effect(mmap) fn ge_split_bk_step(acc:int, i:int, mem:int) -> int =
   let rtt = ge_get_u64_le(mem + 34816, i * 16) in let st = ge_get_u64_le(mem + 34816, i * 16 + 8) in
   st == 0 ? (
@@ -369,6 +420,7 @@ effect(mmap) fn ge_split_bk_step(acc:int, i:int, mem:int) -> int =
     acc + ((w + wi) & 0)
   ) : acc;
 
+/// Loop server engine helper: sort inner step.
 effect(mmap) fn ge_sort_inner_step(pos:int, k:int, ctx:int) -> int =
   let arr = ge_get_u64_le(ctx, 0) in let key = ge_get_u64_le(ctx, 8) in
   pos <= 0 ? 0 : (
@@ -379,15 +431,18 @@ effect(mmap) fn ge_sort_inner_step(pos:int, k:int, ctx:int) -> int =
     )
   );
 
+/// Loop server engine helper: sort outer step.
 effect(mmap) fn ge_sort_outer_step(acc:int, i:int, ctx:int) -> int =
   let arr = ge_get_u64_le(ctx, 0) in let idx = i + 1 in let key = ge_get_u64_le(arr, idx * 8) in let wk = ge_put_u64_le(ctx, 8, key) in
   let pos = iterate(ge_sort_inner_step, idx, idx, ctx + (wk & 0)) in let wp = ge_put_u64_le(arr, pos * 8, key) in
   acc + (wp & 0);
 
+/// Loop server engine helper: sort u64.
 effect(mmap) fn ge_sort_u64(arr:int, n:int, ctx:int) -> int =
   let w0 = ge_put_u64_le(ctx, 0, arr) in
   n <= 1 ? 0 : iterate(ge_sort_outer_step, n - 1, 0, ctx + (w0 & 0));
 
+/// Loop server engine helper: read exact step.
 effect(mmap, read) fn ge_read_exact_step(done:int, k:int, ctx:int) -> int =
   let fd = ge_get_u64_le(ctx, 0) in let dst = ge_get_u64_le(ctx, 8) in let need = ge_get_u64_le(ctx, 16) in
   done >= need ? done : (
@@ -395,10 +450,12 @@ effect(mmap, read) fn ge_read_exact_step(done:int, k:int, ctx:int) -> int =
     got <= 0 ? done : (done + got)
   );
 
+/// Loop server engine helper: read exact.
 effect(mmap, read) fn ge_read_exact(fd:int, dst:int, need:int, ctx:int) -> int =
   let w0 = ge_put_u64_le(ctx, 0, fd) in let w1 = ge_put_u64_le(ctx, 8, dst) in let w2 = ge_put_u64_le(ctx, 16, need) in
   iterate(ge_read_exact_step, 128, 0, ctx + ((w0 + w1 + w2) & 0));
 
+/// Loop server engine helper: fmt dec step.
 effect(mmap) fn ge_fmt_dec_step(pos:int, k:int, ctx:int) -> int =
   let tmp = ge_get_u64_le(ctx, 0) in let v = ge_get_u64_le(ctx, 8) in
   v == 0 ? pos : (
@@ -406,10 +463,12 @@ effect(mmap) fn ge_fmt_dec_step(pos:int, k:int, ctx:int) -> int =
     pos + 1 + ((w + wv) & 0)
   );
 
+/// Loop server engine helper: copy rev step.
 effect(mmap) fn ge_copy_rev_step(dst:int, i:int, ctx:int) -> int =
   let tmp = ge_get_u64_le(ctx, 0) in let len = ge_get_u64_le(ctx, 16) in let w = buf_set_byte(dst, i, buf_byte(tmp, (len - 1) - i) & 255) in
   dst + (w & 0);
 
+/// Loop server engine helper: write u64 dec.
 effect(mmap, write) fn ge_write_u64_dec(buf:int, v:int) -> int =
   v == 0 ? (
     let b0 = buf_set_byte(buf, 0, 48) in
@@ -420,11 +479,13 @@ effect(mmap, write) fn ge_write_u64_dec(buf:int, v:int) -> int =
     sys_write(1, buf, len) + (cp & 0)
   );
 
+/// Loop server engine helper: emit label.
 effect(mmap, write) fn ge_emit_label(buf:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, n:int) -> int =
   let w0 = buf_set_byte(buf, 0, a) in let w1 = buf_set_byte(buf, 1, b) in let w2 = buf_set_byte(buf, 2, c) in let w3 = buf_set_byte(buf, 3, d) in let w4 = buf_set_byte(buf, 4, e) in let w5 = buf_set_byte(buf, 5, f) in
   let w6 = buf_set_byte(buf, 6, g) in let w7 = buf_set_byte(buf, 7, h) in
   sys_write(1, buf, n) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0);
 
+/// Loop server engine helper: emit quantiles.
 effect(mmap, write) fn ge_emit_quantiles(msg:int, num:int, arr:int, n:int) -> int =
   let s0 = ge_emit_label(msg, 47, 0, 0, 0, 0, 0, 0, 0, 1) in let v0 = ge_write_u64_dec(num, n) in
   let s1 = ge_emit_label(msg, 47, 0, 0, 0, 0, 0, 0, 0, 1) in let v1 = ge_write_u64_dec(num, n > 0 ? ge_get_u64_le(arr, (n / 2) * 8) : 0) in
@@ -438,12 +499,15 @@ effect(mmap, write) fn ge_emit_quantiles(msg:int, num:int, arr:int, n:int) -> in
 // Hot single-shard EWMA burst proof (ew >= 650 -> real 429 shedding + recovery)
 // Uses disjoint scratch arena mem + 67584..69631 (leaves live shard/WAL untouched)
 // =========================================================================
+/// Loop server engine helper: bpb ew get.
 effect(mmap) fn ge_bpb_ew_get(mem:int, sh:int) -> int = ge_get_u64_le(mem + 67584, (sh & 63) * 8);
 
+/// Loop server engine helper: bpb ew upd.
 effect(mmap) fn ge_bpb_ew_upd(mem:int, sh:int, cont:int) -> int =
   let o = (sh & 63) * 8 in let old = ge_get_u64_le(mem + 67584, o) in let nxt = ((old * 3) + (cont != 0 ? 1000 : 0)) / 4 in let _w = ge_put_u64_le(mem + 67584, o, nxt) in
   nxt;
 
+/// Loop server engine helper: bpb burst step.
 effect(mmap) fn ge_bpb_burst_step(st:int, _i:int, mem:int) -> int =
   let peak = (st >> 16) & 65535 in let shed = st & 65535 in let cur = ge_bpb_ew_get(mem, 57) in
   cur >= 650 ?
@@ -453,8 +517,10 @@ effect(mmap) fn ge_bpb_burst_step(st:int, _i:int, mem:int) -> int =
      let np = nx > peak ? nx : peak in
      (np << 16) | shed);
 
+/// Loop server engine helper: bpb calm step.
 effect(mmap) fn ge_bpb_calm_step(acc:int, _i:int, mem:int) -> int = ge_bpb_ew_upd(mem, 57, 0) + (acc & 0);
 
+/// Loop server engine helper: bp burst selftest.
 effect(mmap) fn ge_bp_burst_selftest(mem:int) -> int =
   let _z0 = ge_put_u64_le(mem + 67584, 57 * 8, 0) in let _z1 = ge_put_u64_le(mem + 67584, 12 * 8, 0) in let st = iterate(ge_bpb_burst_step, 12, 0, mem) in let peak = (st >> 16) & 65535 in
   let shed = st & 65535 in let cold_ew = ge_bpb_ew_get(mem, 12) in let after = iterate(ge_bpb_calm_step, 12, 0, mem) in
@@ -472,26 +538,32 @@ effect(mmap) fn ge_bp_burst_selftest(mem:int) -> int =
 //   48..   : rec_cnt * 40 B GWAL records
 // Return codes: 0=OK, 6=BAD_MAGIC/TRUNC/SEQ_GAP, 7=BASE_TH_MISMATCH, 8=TAMPER
 // =========================================================================
+/// Loop server engine helper: s02 hash step.
 effect(mmap) fn ge_s02_hash_step(h:int, i:int, ctx:int) -> int =
   let ptr = ge_get_u64_le(ctx, 0) in let b = buf_byte(ptr, i) & 255 in
   ((h ^ b) * 1099511628211) & 18446744073709551615;
 
+/// Loop server engine helper: s02 hash.
 effect(mmap) fn ge_s02_hash(mem:int, ptr:int, n:int) -> int =
   let ctx = mem + 69632 in let _w = ge_put_u64_le(ctx, 0, ptr) in
   iterate(ge_s02_hash_step, n, 14695981039346656037, ctx);
 
+/// Loop server engine helper: s02 write magic.
 effect(mmap) fn ge_s02_write_magic(b:int) -> int =
   let w7 = gsd_c_pack8(b, 0, 3616478742195688263, 8) in
   (w7) & 0;
 
+/// Loop server engine helper: s02 magic ok.
 effect(mmap) fn ge_s02_magic_ok(b:int) -> int =
   (buf_byte(b, 0) == 71 && buf_byte(b, 1) == 83 &&
    buf_byte(b, 2) == 83 && buf_byte(b, 3) == 78 &&
    buf_byte(b, 4) == 65 && buf_byte(b, 5) == 80 &&
    buf_byte(b, 6) == 48 && buf_byte(b, 7) == 50) ? 1 : 0;
 
+/// Loop server engine helper: s02 verify recs step.
 effect(mmap) fn ge_s02_verify_recs_step(ok:int, i:int, buf:int) -> int = ok == 0 ? 0 : ge_wal_decode_ok(buf + (i * 40), 40);
 
+/// Loop server engine helper: s02 validate.
 effect(mmap) fn ge_s02_validate(mem:int, buf:int, len:int, exp_seq:int, exp_th:int) -> int =
   (len < 48 || ge_s02_magic_ok(buf) == 0) ? 6 :
   (let bseq = ge_get_u64_le(buf, 8) in
@@ -501,6 +573,7 @@ effect(mmap) fn ge_s02_validate(mem:int, buf:int, len:int, exp_seq:int, exp_th:i
     (ge_s02_hash(mem, buf + 48, rcnt * 40) != csum ? 8 :
      (iterate(ge_s02_verify_recs_step, rcnt, 1, buf + 48) == 1 ? 0 : 8))));
 
+/// Loop server engine helper: snap02 gwal selftest.
 effect(mmap) fn ge_snap02_gwal_selftest(mem:int) -> int =
   let db = mem + 70000 in let r0 = ge_wal_encode_rec(db + 48, 1, 1, 1, 1001) in let r1 = ge_wal_encode_rec(db + 88, 2, 1, 1, 1002) in let r2 = ge_wal_encode_rec(db + 128, 3, 2, 2, 1003) in
   let h = ge_s02_hash(mem, db + 48, 120) in let _m = ge_s02_write_magic(db) in let _b = ge_put_u64_le(db, 8, 10) in let _n = ge_put_u64_le(db, 16, 13) in
@@ -524,15 +597,18 @@ effect(mmap) fn ge_snap02_gwal_selftest(mem:int) -> int =
 // Uses disjoint arena mem + 74000..78095; verifies byte-exact TREE_HEAD convergence
 // and fail-closed reject (7/6/6/8) leaving replica shard state untouched.
 // =========================================================================
+/// Loop server engine helper: s02 apply gwal step.
 effect(mmap) fn ge_s02_apply_gwal_step(th:int, i:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in let rbuf = ge_get_u64_le(ctx, 8) in let base = rbuf + 48 + (i * 40) in let sh = ge_get_u64_le(base, 8) in let ver = ge_get_u64_le(base, 16) in let seq = ge_get_u64_le(base, 24) in
   let sym = ge_get_u64_le(base, 32) in let wv = ge_put_u64_le(mem + 74000, sh * 8, ver) in let ws = ge_put_u64_le(mem + 74512, sh * 8, seq) in let wy = ge_put_u64_le(mem + 75024, sh * 8, sym) in
   (((th ^ ((sh << 32) | ver) ^ ((seq << 16) ^ sym)) * 1099511628211) & 18446744073709551615) + ((wv + ws + wy) & 0);
 
+/// Loop server engine helper: s02 apply and th.
 effect(mmap) fn ge_s02_apply_and_th(mem:int, rbuf:int, rcnt:int, init_th:int) -> int =
   let ctx = mem + 75600 in let w0 = ge_put_u64_le(ctx, 0, mem) in let w1 = ge_put_u64_le(ctx, 8, rbuf) in
   iterate(ge_s02_apply_gwal_step, rcnt, init_th, ctx + ((w0 + w1) & 0));
 
+/// Loop server engine helper: s02 replica child.
 effect(mmap, proc, read, write, close, exit_group) fn ge_s02_replica_child(mem:int, rfd:int, wfd:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
   let _cw = sys_close(wfd) in let rbuf = mem + 76000 in let nr = sys_read(rfd, rbuf, 4096) in let _cr = sys_close(rfd) in let rc = ge_s02_validate(mem, rbuf, nr, exp_seq, exp_th) in
   rc != 0 ? sys_exit(rc) :
@@ -540,6 +616,7 @@ effect(mmap, proc, read, write, close, exit_group) fn ge_s02_replica_child(mem:i
    let r_th = ge_s02_apply_and_th(mem, rbuf, rcnt, exp_th) in
    sys_exit(r_th == prim_th ? 0 : 9));
 
+/// Loop server engine helper: s02 repl one.
 effect(mmap, proc, read, write, close, exit_group) fn ge_s02_repl_one(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
   let pfds = mem + 75700 in let prc = sys_pipe2(pfds, 0) in
   prc < 0 ? 99 :
@@ -551,6 +628,7 @@ effect(mmap, proc, read, write, close, exit_group) fn ge_s02_repl_one(mem:int, t
      let wr = sys_write(wfd, txbuf, txlen) in let _cw = sys_close(wfd) in let ws = mem + 75716 in let _wp = sys_wait4(pid, ws, 0, 0) in let status = gsd_c_get_u32_le(ws, 0) in let ecode = (status >> 8) & 255 in
      (wr == txlen) ? ecode : 97)));
 
+/// Loop server engine helper: s02 repl pipe selftest.
 effect(mmap, proc, read, write, close, exit_group) fn ge_s02_repl_pipe_selftest(mem:int) -> int =
   let tx = mem + 77000 in let r0 = ge_wal_encode_rec(tx + 48, 1, 1, 1, 2001) in let r1 = ge_wal_encode_rec(tx + 88, 2, 1, 1, 2002) in let r2 = ge_wal_encode_rec(tx + 128, 3, 2, 2, 2003) in
   let h = ge_s02_hash(mem, tx + 48, 120) in let _m = ge_s02_write_magic(tx) in let _b = ge_put_u64_le(tx, 8, 20) in let _n = ge_put_u64_le(tx, 16, 23) in
@@ -575,13 +653,16 @@ effect(mmap, proc, read, write, close, exit_group) fn ge_s02_repl_pipe_selftest(
 // auto catch-up, and optional /var/lib/gsd/gsd.req standalone daemon mode.
 // Uses disjoint arena mem + 78200..81919 and mem + 98304..131071.
 // =========================================================================
+/// Loop server engine helper: s02 tcp sa ip.
 effect(mmap) fn ge_s02_tcp_sa_ip(sa:int, a:int, b:int, c:int, d:int, port:int) -> int =
   let w1 = gsd_c_pack8(sa, 0, 2, 2) in let w2 = ge_put_u16_be(sa, 2, port) in let w3 = buf_set_byte(sa, 4, a) in let w4 = buf_set_byte(sa, 5, b) in let w5 = buf_set_byte(sa, 6, c) in let w6 = buf_set_byte(sa, 7, d) in
   let w7 = ge_put_u64_le(sa, 8, 0) in
   (w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
 
+/// Loop server engine helper: s02 tcp sa.
 effect(mmap) fn ge_s02_tcp_sa(sa:int, port:int) -> int = ge_s02_tcp_sa_ip(sa, 127, 0, 0, 1, port);
 
+/// Loop server engine helper: s02 write all step.
 effect(mmap, write) fn ge_s02_write_all_step(done:int, i:int, ctx:int) -> int =
   done < 0 ? done :
   (let fd = ge_get_u64_le(ctx, 0) in
@@ -590,10 +671,12 @@ effect(mmap, write) fn ge_s02_write_all_step(done:int, i:int, ctx:int) -> int =
    (let n = sys_write(fd, buf + done, tot - done) in
     n == (0 - 4) ? done : (n <= 0 ? (0 - 1) : (done + n))));
 
+/// Loop server engine helper: s02 write all.
 effect(mmap, write) fn ge_s02_write_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let c0 = ge_put_u64_le(ctx, 0, fd) in let c1 = ge_put_u64_le(ctx, 8, buf) in let c2 = ge_put_u64_le(ctx, 16, tot) in
   iterate(ge_s02_write_all_step, 128, 0, ctx + ((c0 + c1 + c2) & 0));
 
+/// Loop server engine helper: s02 read all step.
 effect(mmap, net_tcp, read) fn ge_s02_read_all_step(got:int, i:int, ctx:int) -> int =
   let err = ge_get_u64_le(ctx, 40) in
   err != 0 ? got :
@@ -607,6 +690,7 @@ effect(mmap, net_tcp, read) fn ge_s02_read_all_step(got:int, i:int, ctx:int) -> 
       n == 0 ? (let _e = ge_put_u64_le(ctx, 40, 1) in got + (_e & 0)) :
       (n < 0 ? (let _e = ge_put_u64_le(ctx, 40, 93) in got + (_e & 0)) : (got + n))))));
 
+/// Loop server engine helper: s02 read all timed.
 effect(mmap, net_tcp, read, close) fn ge_s02_read_all_timed(mem:int, fd:int, buf:int, maxl:int, tmo_ms:int, ctx:int) -> int =
   let ep = sys_epoll_create1(0) in
   ep < 0 ? (0 - 94) :
@@ -619,6 +703,7 @@ effect(mmap, net_tcp, read, close) fn ge_s02_read_all_timed(mem:int, fd:int, buf
     let got = iterate(ge_s02_read_all_step, 256, 0, ctx + ((_pe + c0 + c1 + c2 + c3 + c4 + c5 + c6) & 0)) in let err = ge_get_u64_le(ctx, 40) in let _ce = sys_close(ep) in
     err == 95 ? (0 - 95) : (err >= 93 ? (0 - err) : (got + (_ce & 0)))));
 
+/// Loop server engine helper: s02 tcp replica child.
 effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_tcp_replica_child(mem:int, port:int, exp_seq:int, exp_th:int, prim_th:int, tmo_ms:int) -> int =
   let cfd = sys_socket(2, 1, 0) in
   cfd < 0 ? sys_exit(91) :
@@ -635,6 +720,7 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_tcp_replic
        let r_th = ge_s02_apply_and_th(mem, rbuf, rcnt, exp_th) in
        sys_exit(r_th == prim_th ? 0 : 9))))));
 
+/// Loop server engine helper: s02 repl tcp mode.
 effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_repl_tcp_mode(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int, send_mode:int, tmo_ms:int) -> int =
   let lfd = sys_socket(2, 1, 0) in
   lfd < 0 ? 99 :
@@ -658,19 +744,23 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_repl_tcp_m
       let _ca = afd >= 0 ? sys_close(afd) : 0 in let _cl = sys_close(lfd) in let ws = mem + 78260 in let _wp = send_mode == 2 ? 0 : sys_wait4(pid, ws, 0, 0) in let ecode = (gsd_c_get_u32_le(ws, 0) >> 8) & 255 in
       (send_mode == 2 || wr == txlen) ? ecode : 96))));
 
+/// Loop server engine helper: s02 repl tcp one.
 effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_repl_tcp_one(mem:int, txbuf:int, txlen:int, exp_seq:int, exp_th:int, prim_th:int) -> int =
   ge_s02_repl_tcp_mode(mem, txbuf, txlen, exp_seq, exp_th, prim_th, 0, 2000);
 
+/// Loop server engine helper: s02 fill recs step.
 effect(mmap) fn ge_s02_fill_recs_step(ok:int, i:int, ctx:int) -> int =
   let base = ge_get_u64_le(ctx, 0) in let salt = ge_get_u64_le(ctx, 8) in let rc = ge_wal_encode_rec(base + i * 40, (i * 7 + salt) & 63, i + 1, i + 1, salt * 100 + i + 1) in
   rc == 40 ? ok : 0;
 
+/// Loop server engine helper: s02 build frame.
 effect(mmap) fn ge_s02_build_frame(mem:int, tx:int, base_seq:int, rcnt:int, base_th:int, salt:int) -> int =
   let ctx = mem + 78900 in let c0 = ge_put_u64_le(ctx, 0, tx + 48) in let c1 = ge_put_u64_le(ctx, 8, salt) in let rok = iterate(ge_s02_fill_recs_step, rcnt, 1, ctx + ((c0 + c1) & 0)) in
   let plen = rcnt * 40 in let h = ge_s02_hash(mem, tx + 48, plen) in let _m = ge_s02_write_magic(tx) in let _b = ge_put_u64_le(tx, 8, base_seq) in
   let _n = ge_put_u64_le(tx, 16, base_seq + rcnt) in let _c = ge_put_u64_le(tx, 24, rcnt) in let _t = ge_put_u64_le(tx, 32, base_th) in let _s = ge_put_u64_le(tx, 40, h) in
   rok == 1 ? (48 + plen) : 0;
 
+/// Loop server engine helper: s02 repl tcp selftest.
 effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_repl_tcp_selftest(mem:int) -> int =
   let tx = mem + 79000 in let tlen = ge_s02_build_frame(mem, tx, 30, 3, 555666777, 30) in
   let prim_th = ge_s02_apply_and_th(mem, tx, 3, 555666777) in let rc_ok = ge_s02_repl_tcp_one(mem, tx, tlen, 30, 555666777, prim_th) in let rc_frag = ge_s02_repl_tcp_mode(mem, tx, tlen, 30, 555666777, prim_th, 1, 2000) in
@@ -688,30 +778,37 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group) fn ge_s02_repl_tcp_s
 // first, falling back to /tmp/gs_s02_xnode.req for isolated CI tests; 48-byte binary config).
 // Absent during CI gsd-loop-server-gate -> zero side effects.
 // =========================================================================
+/// Loop server engine helper: xnode write state req path.
 effect(mmap) fn ge_xnode_write_state_req_path(buf:int) -> int =
   let b21_u0 = gsd_c_pack8(buf, 0, 7091318039309809199, 8) in let b21_u1 = gsd_c_pack8(buf, 8, 7238242479360927535, 8) in let b21 = gsd_c_pack8(buf, 16, 1902473774, 5) in
   (b21_u0 + b21_u1 + b21) & 0;
 
+/// Loop server engine helper: xnode write req path.
 effect(mmap) fn ge_xnode_write_req_path(buf:int) -> int =
   let b21_u0 = gsd_c_pack8(buf, 0, 6877954509372224559, 8) in let b21_u1 = gsd_c_pack8(buf, 8, 7237124589479932019, 8) in let b21 = gsd_c_pack8(buf, 16, 487033286245, 6) in
   (b21_u0 + b21_u1 + b21) & 0;
 
+/// Loop server engine helper: xnode write wm path.
 effect(mmap) fn ge_xnode_write_wm_path(buf:int) -> int =
   let b23_u0 = gsd_c_pack8(buf, 0, 6877954509372224559, 8) in let b23_u1 = gsd_c_pack8(buf, 8, 7813856895385612403, 8) in let b23 = gsd_c_pack8(buf, 16, 31078117844809567, 8) in
   (b23_u0 + b23_u1 + b23) & 0;
 
+/// Loop server engine helper: hex nibble.
 effect(mmap) fn ge_hex_nibble(n:int) -> int =
   let d = n & 15 in
   d < 10 ? (48 + d) : (87 + d);
 
+/// Loop server engine helper: hex step.
 effect(mmap) fn ge_hex_step(dummy:int, i:int, ctx:int) -> int =
   let buf = ge_get_u64_le(ctx, 0) in let val = ge_get_u64_le(ctx, 8) in let sh = (15 - i) * 4 in let _w = buf_set_byte(buf, i, ge_hex_nibble(val >> sh)) in
   dummy + (_w & 0);
 
+/// Loop server engine helper: write u64 hex.
 effect(mmap, write) fn ge_write_u64_hex(buf:int, val:int) -> int =
   let c0 = ge_put_u64_le(buf + 32, 0, buf) in let c1 = ge_put_u64_le(buf + 32, 8, val) in let _l = iterate(ge_hex_step, 16, 0, (buf + 32) + ((c0 + c1) & 0)) in let _w = sys_write(1, buf, 16) in
   (_l + _w) & 0;
 
+/// Loop server engine helper: xnode emit ok.
 effect(mmap, write) fn ge_xnode_emit_ok(mem:int, seq:int, th:int, nbytes:int) -> int =
   let msg = mem + 114688 in let num = mem + 114816 in let nl = buf_set_byte(msg + 64, 0, 10) in let _0 = ge_emit_label(msg, 88, 78, 79, 68, 69, 95, 79, 75, 8) in
   let _1 = ge_emit_label(msg, 32, 115, 101, 113, 61, 0, 0, 0, 5) in let _2 = ge_write_u64_dec(num, seq) in let _3 = ge_emit_label(msg, 32, 116, 104, 61, 0, 0, 0, 0, 4) in let _4 = ge_write_u64_hex(num, th) in
@@ -719,6 +816,7 @@ effect(mmap, write) fn ge_xnode_emit_ok(mem:int, seq:int, th:int, nbytes:int) ->
   (nl + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _e) & 0;
 
 // Persistent exact-length read with epoll_wait timeout (for framed stream)
+/// Loop server engine helper: s02 read exact timed.
 effect(mmap, net_tcp, read, close) fn ge_s02_read_exact_timed(fd:int, buf:int, want:int, tmo_ms:int, ctx:int) -> int =
   let ep = sys_epoll_create1(0) in
   ep < 0 ? (0 - 94) :
@@ -732,6 +830,7 @@ effect(mmap, net_tcp, read, close) fn ge_s02_read_exact_timed(fd:int, buf:int, w
     err == 95 ? (0 - 95) : (got == want ? got : (0 - 6))));
 
 // Disk watermark persistence (24 B: magic, seq, th)
+/// Loop server engine helper: wm save.
 effect(mmap, read, write, close, fs_rw) fn ge_wm_save(mem:int, seq:int, th:int) -> int =
   let p = mem + 115200 in let _p = ge_xnode_write_wm_path(p) in let fd = sys_openat(0 - 100, p, 655937, 420) in
   fd < 0 ? (0 - 1) :
@@ -739,6 +838,7 @@ effect(mmap, read, write, close, fs_rw) fn ge_wm_save(mem:int, seq:int, th:int) 
    let _0 = ge_put_u64_le(wb, 0, 5137024188) in let _1 = ge_put_u64_le(wb, 8, seq) in let _2 = ge_put_u64_le(wb, 16, th) in let wn = sys_write(fd, wb, 24) in let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in
    wn == 24 ? (0 + ((_p + _0 + _1 + _2 + _fs + _cl) & 0)) : (0 - 1));
 
+/// Loop server engine helper: wm load.
 effect(mmap, read, close, fs_rw) fn ge_wm_load(mem:int, out:int) -> int =
   let p = mem + 115200 in let _p = ge_xnode_write_wm_path(p) in let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? (0 + (_p & 0)) :
@@ -748,6 +848,7 @@ effect(mmap, read, close, fs_rw) fn ge_wm_load(mem:int, out:int) -> int =
 
 // Long-lived multi-checkpoint streaming primary loop (4-byte len prefix + GSSNAP02 + 8B ACK)
 // state ctx at mem + 115500: [0]=mem [8]=afd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=rcnt [48]=tot_bytes [56]=err [64]=tmo_ms [72]=pause_after
+/// Loop server engine helper: stream prim step.
 effect(mmap, net_tcp, read, write, close) fn ge_stream_prim_step(done:int, i:int, sctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(sctx, 16) in
@@ -765,6 +866,7 @@ effect(mmap, net_tcp, read, write, close) fn ge_stream_prim_step(done:int, i:int
 
 // Long-lived multi-checkpoint streaming replica loop
 // sctx at mem + 115700: [0]=mem [8]=cfd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=tot_bytes [48]=err [56]=tmo_ms [64]=persist_wm [72]=pause_ms
+/// Loop server engine helper: stream rep step.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_stream_rep_step(done:int, i:int, sctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(sctx, 16) in
@@ -793,6 +895,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_stream_rep_step(done:int,
          ) : 0 in
          0 + ((_wm + _a0 + _a1 + _s1 + _s2 + _s3 + _sl) & 0))))))));
 
+/// Loop server engine helper: stream loopback selftest.
 effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_rw) fn ge_stream_loopback_selftest(mem:int) -> int =
   let lfd = sys_socket(2, 1, 0) in
   lfd < 0 ? 0 :
@@ -822,6 +925,7 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_rw) fn ge_stream_
       let _ca = afd >= 0 ? sys_close(afd) : 0 in let _cl = sys_close(lfd) in let ws = mem + 78260 in let _wp = sys_wait4(pid, ws, 0, 0) in let ecode = (gsd_c_get_u32_le(ws, 0) >> 8) & 255 in
       (st == 1 && ecode == 0 && ge_get_u64_le(pctx, 48) == 504) ? 1 : 0))));
 
+/// Loop server engine helper: xnode primary.
 effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_primary(mem:int, req:int) -> int =
   let fault = buf_byte(req, 1) in let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
   let base_seq = ge_get_u64_le(req, 8) in let rcnt = ge_get_u64_le(req, 16) in let base_th = ge_get_u64_le(req, 24) in let tmo_ms = ge_get_u64_le(req, 40) in
@@ -849,6 +953,7 @@ effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_primary(mem:in
      let _ca = afd >= 0 ? sys_close(afd) : 0 in let _cl = sys_close(lfd) in let _em = ge_xnode_emit_ok(mem, base_seq + rcnt, prim_th, send_len) in
      sys_exit((fault == 3 || wr == send_len) ? (0 + ((_tam + _em) & 0)) : 96))));
 
+/// Loop server engine helper: xnode replica.
 effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_replica(mem:int, req:int) -> int =
   let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in let exp_seq = ge_get_u64_le(req, 8) in
   let exp_th = ge_get_u64_le(req, 24) in let prim_th = ge_get_u64_le(req, 32) in let tmo_ms = ge_get_u64_le(req, 40) in let cfd = sys_socket(2, 1, 0) in
@@ -868,6 +973,7 @@ effect(mmap, net_tcp, read, write, close, exit_group) fn ge_xnode_replica(mem:in
        (let _em = ge_xnode_emit_ok(mem, exp_seq + rcnt, r_th, nr) in
         sys_exit(0 + (_em & 0))))))));
 
+/// Loop server engine helper: xnode primary stream.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_primary_stream(mem:int, req:int) -> int =
   let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in let target_seq = ge_get_u64_le(req, 8) in
   let rcnt = ge_get_u64_le(req, 16) in let tmo_ms = ge_get_u64_le(req, 40) in let lfd = sys_socket(2, 1, 0) in
@@ -887,6 +993,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_primary
      let fseq = ge_get_u64_le(pctx, 16) in let fth = ge_get_u64_le(pctx, 24) in let fbytes = ge_get_u64_le(pctx, 48) in let _em = ge_xnode_emit_ok(mem, fseq, fth, fbytes) in
      sys_exit(st == 1 ? (0 + (_em & 0)) : 96))));
 
+/// Loop server engine helper: connect retry step.
 effect(mmap, net_tcp, read, write, close) fn ge_connect_retry_step(cfd:int, i:int, ctx:int) -> int =
   cfd >= 0 ? cfd :
   (let sa = ge_get_u64_le(ctx, 0) in
@@ -898,6 +1005,7 @@ effect(mmap, net_tcp, read, write, close) fn ge_connect_retry_step(cfd:int, i:in
      let ep = sys_epoll_create1(0) in let ev = ctx + 16 in let _tw = ep >= 0 ? sys_epoll_wait(ep, ev, 1, 100 + i * 50) : 0 in let _ce = ep >= 0 ? sys_close(ep) : 0 in
      (0 - 1) + ((_cs + _tw + _ce) & 0))));
 
+/// Loop server engine helper: xnode replica stream.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_replica_stream(mem:int, req:int) -> int =
   let pause_ms = buf_byte(req, 1) * 50 in let port = (buf_byte(req, 2) | (buf_byte(req, 3) << 8)) in let a = buf_byte(req, 4) in let b = buf_byte(req, 5) in let c = buf_byte(req, 6) in let d = buf_byte(req, 7) in
   let req_seq = ge_get_u64_le(req, 8) in let target_seq = ge_get_u64_le(req, 16) in let req_th = ge_get_u64_le(req, 24) in let prim_th = ge_get_u64_le(req, 32) in
@@ -922,6 +1030,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_replica
 // Standalone Auth WireGuard Streaming + Key File + Term Fencing (qwg=1)
 // ============================================================
 
+/// Loop server engine helper: xnode write key path.
 fn ge_xnode_write_key_path(buf:int) -> int =
   // "/tmp/gs_s02_auth.key\0" (21 bytes)
   let _0 = ge_put_u64_le(buf, 0, 6877954509372224559) in let _1 = ge_put_u64_le(buf, 8, 7526769938312343667) in let _6 = gsd_c_pack8(buf, 16, 2036689710, 5) in
@@ -929,6 +1038,7 @@ fn ge_xnode_write_key_path(buf:int) -> int =
 
 // Load 8-byte secret key from /tmp/gs_s02_auth.key into out_buf
 // Returns 1 on success, 0 on missing/short file
+/// Loop server engine helper: auth load key.
 effect(mmap, net_tcp, fs_rw, read, close) fn ge_auth_load_key(mem:int, out_buf:int) -> int =
   let pbuf = mem + 117100 in let _p = ge_xnode_write_key_path(pbuf) in let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
   fd < 0 ? (0 + (_p & 0)) :
@@ -937,6 +1047,7 @@ effect(mmap, net_tcp, fs_rw, read, close) fn ge_auth_load_key(mem:int, out_buf:i
    n == 8 ? (1 + (_c & 0)) : 0);
 
 // Parameterized key loader: uses req+48 if non-empty, else default /tmp/gs_s02_auth.key
+/// Loop server engine helper: auth load key req.
 effect(mmap, net_tcp, fs_rw, read, close) fn ge_auth_load_key_req(mem:int, req:int, out_buf:int) -> int =
   buf_byte(req, 48) == 0 ? ge_auth_load_key(mem, out_buf) :
   (let fd = sys_openat(0 - 100, req + 48, 655360, 0) in
@@ -947,6 +1058,7 @@ effect(mmap, net_tcp, fs_rw, read, close) fn ge_auth_load_key_req(mem:int, req:i
 
 // Standalone authenticated streaming replica step WITH disk fsync watermark + pause_ms
 // rctx at mem + 117200: [0]=mem [8]=cfd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=tot_b [48]=err [56]=tmo_ms [64]=key [72]=chal [80]=persist_wm [88]=pause_ms
+/// Loop server engine helper: astream rep step wm.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_rep_step_wm(done:int, i:int, rctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(rctx, 16) in
@@ -980,6 +1092,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_rep_step_wm(done:
           0 + ((_wm + _a0 + _a1 + _s1 + _s2 + _s3 + _pz) & 0)))))))));
 
 // mode == 5: standalone AUTH-PRIMARY-STREAM with key file + term fencing
+/// Loop server engine helper: xnode auth primary stream.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_auth_primary_stream(mem:int, req:int) -> int =
   let kbuf = mem + 117420 in let has_k = ge_auth_load_key(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
@@ -1012,6 +1125,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_auth_pr
          sys_exit((st == 1 && perr == 0) ? (0 + ((_ca + _cl + _em) & 0)) : (perr != 0 ? perr : 96)))))))));
 
 // mode == 6: standalone AUTH-REPLICA-STREAM with key file, fsync watermark & term fencing
+/// Loop server engine helper: xnode auth replica stream.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_auth_replica_stream(mem:int, req:int) -> int =
   let kbuf = mem + 117520 in let has_k = ge_auth_load_key(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
@@ -1040,17 +1154,20 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_auth_re
       sys_exit((st == 1 && rerr == 0) ? (0 + ((_cc + _em) & 0)) : (rerr != 0 ? rerr : 94))))));
 
 // Local selftest for term fencing helper invariants (emits qwg=1)
+/// Loop server engine helper: term fence selftest.
 fn ge_term_fence_selftest(mem:int) -> int =
   let k = 777123456789 in let c = 999111 in let t1 = ge_s02_auth_tag(k, c, 30 ^ 0 ^ 1) in let t2 = ge_s02_auth_tag(k, c, 30 ^ 0 ^ 2) in let _p = ge_xnode_write_key_path(mem + 117100) in
   (t1 != t2 && _p == 20) ? 1 : 0;
 
 // Quorum health & epoch key-rotation invariant verifier (emits qkr=1)
+/// Loop server engine helper: qkr accept.
 fn ge_qkr_accept(cur_term:int, cur_kep:int, req_term:int, req_kep:int, grace:int, healthy:int) -> int =
   (healthy < 2) ? 92 :
   (req_term < cur_term) ? 94 :
   (req_kep < cur_kep && grace == 0) ? 93 :
   (req_kep < cur_kep - 1) ? 93 : 1;
 
+/// Loop server engine helper: quorum kep health selftest.
 fn ge_quorum_kep_health_selftest(mem:int) -> int =
   let k1 = ge_s02_mix64(110011) in let k2 = ge_s02_mix64(220022) in let k3 = ge_s02_mix64(330033) in let q3 = ge_qkr_accept(1, 1, 1, 1, 0, 3) in
   let q2 = ge_qkr_accept(1, 1, 1, 1, 0, 2) in let q1 = ge_qkr_accept(1, 1, 1, 1, 0, 1) in let g1 = ge_qkr_accept(2, 2, 2, 1, 1, 2) in let r1 = ge_qkr_accept(2, 2, 2, 1, 0, 2) in
@@ -1059,8 +1176,10 @@ fn ge_quorum_kep_health_selftest(mem:int) -> int =
   (q3 == 1 && q2 == 1 && q1 == 92 && g1 == 1 && r1 == 93 && r2 == 93 && f1 == 94 && e1 == 1 && m1 != m2 && m2 != m3 && m1 != m3 && _m == 0) ? 1 : 0;
 
 // Autonomous heartbeat quorum & deterministic leader re-election verifier (emits qhb=1)
+/// Loop server engine helper: hb count.
 fn ge_hb_count(mask:int) -> int = (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
 
+/// Loop server engine helper: hb elect.
 fn ge_hb_elect(cur_leader:int, cur_term:int, alive_mask:int) -> int =
   let cnt = ge_hb_count(alive_mask) in
   cnt < 2 ? 0 :
@@ -1069,6 +1188,7 @@ fn ge_hb_elect(cur_leader:int, cur_term:int, alive_mask:int) -> int =
    ((alive_mask & 2) != 0 ? (((cur_term + 1) << 4) | 1) :
     (((cur_term + 1) << 4) | 2)))));
 
+/// Loop server engine helper: quorum heartbeat elect selftest.
 fn ge_quorum_heartbeat_elect_selftest(mem:int) -> int =
   // 3/3 alive keeps leader 0 at term 1
   let e0 = ge_hb_elect(0, 1, 7) in
@@ -1086,6 +1206,7 @@ fn ge_quorum_heartbeat_elect_selftest(mem:int) -> int =
 
 
 // Autonomous mesh TCP heartbeat & deterministic leader re-election (mode 7=server, 8=client)
+/// Loop server engine helper: mesh hb srv step.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_hb_srv_step(done:int, i:int, hctx:int) -> int =
   done != 0 ? done :
   (let done_b = ge_get_u64_le(hctx, 72) in
@@ -1118,6 +1239,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_hb_srv_step(done:int
           let _s3 = ge_put_u64_le(hctx, 88, elect) in let _s4 = ge_put_u64_le(hctx, 104, ge_get_u64_le(hctx, 104) + 64) in
           0 + ((_a0 + _a1 + _a2 + _a3 + _ca + _s0 + _s1 + _s2 + _s3 + _s4) & 0)))))))));
 
+/// Loop server engine helper: xnode mesh hb server.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_hb_server(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in let kok = ge_auth_load_key(mem, kbuf) in
   kok != 1 ? sys_exit(93) :
@@ -1145,6 +1267,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_hb
          sys_exit(0 + ((_ce + _cl + em) & 0))) :
         sys_exit(err != 0 ? err : 95)))));
 
+/// Loop server engine helper: xnode mesh hb client.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_hb_client(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in let kok = ge_auth_load_key(mem, kbuf) in
   kok != 1 ? sys_exit(93) :
@@ -1171,14 +1294,17 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_hb
 // Unified long-lived autonomous mesh daemon (mode 9) + client (mode 10)
 
 // Signed durable mesh checkpoint (CKP1, 56B) + peer list auto-poll (/tmp/gs_mesh_peers.cfg)
+/// Loop server engine helper: mesh ckp write path.
 fn ge_mesh_ckp_write_path(buf:int) -> int =
   let p0 = ge_put_u64_le(buf, 0, 6877954509372224559) in let p1 = ge_put_u64_le(buf, 8, 8100677616181405037) in let p2 = ge_put_u32_le(buf, 16, 1852400174) in let p3 = buf_set_byte(buf, 20, 0) in
   0 + ((p0 + p1 + p2 + p3) & 0);
 
+/// Loop server engine helper: mesh peers write path.
 fn ge_mesh_peers_write_path(buf:int) -> int =
   let p0 = ge_put_u64_le(buf, 0, 6877954509372224559) in let p1 = ge_put_u64_le(buf, 8, 7306369525555094893) in let p2 = ge_put_u64_le(buf, 16, 113689448313714) in
   0 + ((p0 + p1 + p2) & 0);
 
+/// Loop server engine helper: mesh ckp save.
 effect(mmap, net_tcp, fs_rw, read, write, close) fn ge_mesh_ckp_save(mem:int, key:int, dctx:int) -> int =
   let req = mem + 120000 in let pbuf = buf_byte(req, 176) != 0 ? (req + 176) : (mem + 119000) in let fbuf = mem + 119040 in let _p = buf_byte(req, 176) != 0 ? 0 : ge_mesh_ckp_write_path(pbuf) in
   let term = ge_get_u64_le(dctx, 40) in let kep = ge_get_u64_le(dctx, 48) in let seq = ge_get_u64_le(dctx, 72) in let th = ge_get_u64_le(dctx, 80) in
@@ -1190,6 +1316,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close) fn ge_mesh_ckp_save(mem:int, ke
    let _fs = sys_fsync(fd) in let _cl = sys_close(fd) in
    nw == 56 ? (1 + ((_fs + _cl) & 0)) : 0);
 
+/// Loop server engine helper: mesh ckp load.
 effect(mmap, net_tcp, fs_rw, read, close) fn ge_mesh_ckp_load(mem:int, key:int, dctx:int) -> int =
   let req = mem + 120000 in let pbuf = buf_byte(req, 176) != 0 ? (req + 176) : (mem + 119000) in let fbuf = mem + 119040 in let _p = buf_byte(req, 176) != 0 ? 0 : ge_mesh_ckp_write_path(pbuf) in
   let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
@@ -1210,14 +1337,17 @@ effect(mmap, net_tcp, fs_rw, read, close) fn ge_mesh_ckp_load(mem:int, key:int, 
 
 // Per-peer exponential backoff table at mem+120700 (16 x 16B: [0]=fail_count [8]=next_retry_tick)
 // Probe epoll event at mem+120960, tick counter at mem+120980
+/// Loop server engine helper: mesh backoff zero step.
 fn ge_mesh_backoff_zero_step(acc:int, idx:int, base:int) -> int =
   let off = base + (idx * 16) in let _z0 = ge_put_u64_le(off, 0, 0) in let _z1 = ge_put_u64_le(off, 8, 0) in
   acc + ((_z0 + _z1) & 0);
 
+/// Loop server engine helper: mesh backoff fail.
 fn ge_mesh_backoff_fail(boff:int, fails:int, tick:int) -> int =
   let nf = fails + 1 in let sh = nf > 5 ? 5 : nf in let delay = 1 << sh in let cap = delay > 32 ? 32 : delay in let _b0 = ge_put_u64_le(boff, 0, nf) in let _b1 = ge_put_u64_le(boff, 8, tick + cap) in
   (_b0 + _b1) & 0;
 
+/// Loop server engine helper: mesh th at step.
 effect(mmap) fn ge_mesh_th_at_step(th:int, idx:int, ctx:int) -> int =
   let tgt = ge_get_u64_le(ctx, 8) in let bseq = idx * 3 in
   bseq >= tgt ? th :
@@ -1225,12 +1355,14 @@ effect(mmap) fn ge_mesh_th_at_step(th:int, idx:int, ctx:int) -> int =
    let tx = mem + 106496 in let rem = tgt - bseq in let rcnt = rem >= 3 ? 3 : rem in let flen = ge_s02_build_frame(mem, tx, bseq, rcnt, th, bseq + 30) in
    flen > 0 ? ge_s02_apply_and_th(mem, tx, rcnt, th) : th);
 
+/// Loop server engine helper: mesh th at.
 effect(mmap) fn ge_mesh_th_at(mem:int, tgt:int) -> int =
   tgt <= 0 ? 0 :
   (let ctx = mem + 118900 in
    let _c0 = ge_put_u64_le(ctx, 0, mem) in let _c1 = ge_put_u64_le(ctx, 8, tgt) in let n = (tgt + 2) / 3 in
    iterate(ge_mesh_th_at_step, n, 0, ctx + ((_c0 + _c1) & 0)));
 
+/// Loop server engine helper: mesh pull one.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_pull_one(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:int, nk:int) -> int =
   let l_seq = ge_get_u64_le(dctx, 72) in let l_th = ge_get_u64_le(dctx, 80) in let pfd = sys_socket(2, 2049, 0) in
   pfd < 0 ? 0 :
@@ -1264,8 +1396,10 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_pull_one(mem:int, dc
         1 + ((_cc + _ck) & 0)))))));
 
 // Native AF_UNIX listener helpers (mem+121000=path[109B], mem+121160=ctx[24B], mem+121200=sockaddr_un[112B], mem+121320=statbuf[256B])
+/// Loop server engine helper: unix path len step.
 effect(mmap) fn ge_unix_path_len_step(acc:int, i:int, p:int) -> int = acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 
+/// Loop server engine helper: unix copy step.
 effect(mmap) fn ge_unix_copy_step(acc:int, i:int, ctx:int) -> int =
   let plen = ge_get_u64_le(ctx, 16) in
   i >= plen ? acc :
@@ -1273,12 +1407,14 @@ effect(mmap) fn ge_unix_copy_step(acc:int, i:int, ctx:int) -> int =
    let dst = ge_get_u64_le(ctx, 8) in let _w = buf_set_byte(dst, i, buf_byte(src, i)) in
    acc + 1 + (_w & 0));
 
+/// Loop server engine helper: unix build sa.
 effect(mmap) fn ge_unix_build_sa(sun:int, upath:int, plen:int, ctx:int) -> int =
   let _f1 = gsd_c_pack8(sun, 0, 1, 2) in let _c0 = ge_put_u64_le(ctx, 0, upath) in let _c1 = ge_put_u64_le(ctx, 8, sun + 2) in let _c2 = ge_put_u64_le(ctx, 16, plen) in
   let _cp = iterate(ge_unix_copy_step, 107, 0, ctx + ((_f1 + _c0 + _c1 + _c2) & 0)) in let _z = buf_set_byte(sun, 2 + plen, 0) in
   (2 + plen + 1) + ((_cp + _z) & 0);
 
 // Returns >= 0 (listening fd), -1 (disabled), or negative exit code (-91/-92) on fail-closed error
+/// Loop server engine helper: unix open listen.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_unix_open_listen(mem:int, upath:int, umode:int) -> int =
   buf_byte(upath, 0) == 0 ? (0 - 1) :
   (let plen = iterate(ge_unix_path_len_step, 108, 0 - 1, upath) in
@@ -1306,6 +1442,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_unix_open_listen(mem:int,
         ufd))))));
 
 // Bounded burst pull context at mem+119000 (80B): [0]=mem [8]=dctx [16]=sa [24]=key [32]=nid [40]=am [48]=nt [56]=nk [64]=p_seq [72]=done
+/// Loop server engine helper: mesh pull burst step.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_pull_burst_step(acc:int, idx:int, bctx:int) -> int =
   ge_get_u64_le(bctx, 72) != 0 ? acc :
   (let dctx = ge_get_u64_le(bctx, 8) in
@@ -1316,12 +1453,14 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_pull_burst_step(acc:
     let pr = ge_mesh_pull_one(mem, dctx, sa, key, nid, am, nt, nk) in
     pr == 1 ? (acc + 1) : (let _d = ge_put_u64_le(bctx, 72, 1) in acc + (_d & 0))));
 
+/// Loop server engine helper: mesh pull burst.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_pull_burst(mem:int, dctx:int, sa:int, key:int, nid:int, am:int, nt:int, nk:int, p_seq:int) -> int =
   let bctx = mem + 119000 in let _b0 = ge_put_u64_le(bctx, 0, mem) in let _b1 = ge_put_u64_le(bctx, 8, dctx) in let _b2 = ge_put_u64_le(bctx, 16, sa) in
   let _b3 = ge_put_u64_le(bctx, 24, key) in let _b4 = ge_put_u64_le(bctx, 32, nid) in let _b5 = ge_put_u64_le(bctx, 40, am) in let _b6 = ge_put_u64_le(bctx, 48, nt) in
   let _b7 = ge_put_u64_le(bctx, 56, nk) in let _b8 = ge_put_u64_le(bctx, 64, p_seq) in let _b9 = ge_put_u64_le(bctx, 72, 0) in let bcap = ge_get_u64_le(dctx, 120) in let eff_cap = (bcap >= 1 && bcap <= 128) ? bcap : 32 in
   iterate(ge_mesh_pull_burst_step, eff_cap, 0, bctx + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9) & 0));
 
+/// Loop server engine helper: mesh peer probe step.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
   let cnt = ge_get_u64_le(pctx, 16) in
   idx >= cnt ? acc :
@@ -1359,6 +1498,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_peer_probe_step(acc:
            acc + 1 + ((_z0 + _z1 + _u0 + _u1 + _ck + _pl) & 0)) :
           (let _bf = ge_mesh_backoff_fail(boff, fails, tick) in acc + (_bf & 0))))))));
 
+/// Loop server engine helper: mesh peers autopoll.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_peers_autopoll(mem:int, dctx:int) -> int =
   let req = mem + 120000 in let path = buf_byte(req, 304) != 0 ? (req + 304) : (mem + 119100) in let pbuf = mem + 120512 in let _p = buf_byte(req, 304) != 0 ? 0 : ge_mesh_peers_write_path(path) in
   let fd = sys_openat(0 - 100, path, 655360, 0) in
@@ -1372,26 +1512,32 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_mesh_peers_autopoll(mem:i
     iterate(ge_mesh_peer_probe_step, 16, 0, pctx + ((_c0 + _c1 + _c2 + _c3 + _tk) & 0))));
 
 // === Embedded Resident RAM Atlas Dispatcher ===
+/// Swarm-loop IPC/auth helper: put u32.
 effect(mmap) fn gsa_put_u32(b:int, off:int, v:int) -> int =
   let a = buf_set_byte(b, off, v & 255) in let c = buf_set_byte(b, off + 1, (v >> 8) & 255) in let d = buf_set_byte(b, off + 2, (v >> 16) & 255) in let e = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   (a + c + d + e) & 0;
 
+/// Swarm-loop IPC/auth helper: put u64.
 effect(mmap) fn gsa_put_u64(b:int, off:int, v:int) -> int =
   let lo = gsa_put_u32(b, off, v & 4294967295) in let hi = gsa_put_u32(b, off + 4, (v >> 32) & 4294967295) in
   (lo + hi) & 0;
 
+/// Swarm-loop IPC/auth helper: get u64.
 effect(mmap) fn gsa_get_u64(b:int, off:int) -> int =
   (gsd_c_get_u32_le(b, off) & 4294967295) |
   ((gsd_c_get_u32_le(b, off + 4) & 4294967295) << 32);
 
+/// Swarm-loop IPC/auth helper: mix62.
 effect(mmap) fn gsa_mix62(h:int, v:int) -> int =
   let x = ((h ^ (v & 4611686018427387903)) * 1099511628211) & 4611686018427387903 in
   x == 0 ? 1 : x;
 
 
+/// Swarm-loop IPC/auth helper: emit b.
 effect(mmap) fn gsa_emit_b(out:int, pos:int, c:int) -> int =
   let u = buf_set_byte(out, pos, c & 255) in pos + 1 + (u & 0);
 
+/// Swarm-loop IPC/auth helper: emit pack8.
 effect(mmap) fn gsa_emit_pack8(out:int, pos:int, w:int, n:int) -> int =
   let p1 = gsa_emit_b(out, pos, w & 255) in let p2 = n > 1 ? gsa_emit_b(out, p1, (w >> 8) & 255) : p1 in
   let p3 = n > 2 ? gsa_emit_b(out, p2, (w >> 16) & 255) : p2 in let p4 = n > 3 ? gsa_emit_b(out, p3, (w >> 24) & 255) : p3 in
@@ -1399,17 +1545,20 @@ effect(mmap) fn gsa_emit_pack8(out:int, pos:int, w:int, n:int) -> int =
   n > 7 ? gsa_emit_b(out, p7, (w >> 56) & 255) : p7;
 
 
+/// Swarm-loop IPC/auth helper: write atlas prefix.
 effect(mmap) fn gsa_write_atlas_prefix(dst:int) -> int =
   // "/srv/projects/gs-code/evolution/atlas-" (38 bytes)
   let p = gsa_emit_pack8(dst, 0, 8030604434708001583, 8) in let p = gsa_emit_pack8(dst, p, 8315667409883325802, 8) in
   let p = gsa_emit_pack8(dst, p, 8531277181646496557, 8) in let p = gsa_emit_pack8(dst, p, 3417791665936886895, 8) in let p = gsa_emit_pack8(dst, p, 495555736673, 5) in
   gsa_emit_b(dst, p, 45);
 
+/// Swarm-loop IPC/auth helper: write atlas prefix primary.
 effect(mmap) fn gsa_write_atlas_prefix_primary(dst:int) -> int =
   // "/var/lib/gsd/atlas-" (19 bytes, primary; falls back to legacy /srv/projects/gs-code/evolution/atlas-)
   let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsa_emit_pack8(dst, p, 7814978109571295023, 8) in let p = gsa_emit_pack8(dst, p, 29537, 2) in
   gsa_emit_b(dst, p, 45);
 
+/// Swarm-loop IPC/auth helper: write atlas suffix.
 effect(mmap) fn gsa_write_atlas_suffix(dst:int, p:int, kind:int) -> int =
   kind == 0 ? (
     let p = gsa_emit_pack8(dst, p, 8392585648475696994, 8) in
@@ -1430,6 +1579,7 @@ effect(mmap) fn gsa_write_atlas_suffix(dst:int, p:int, kind:int) -> int =
     gsa_emit_b(dst, p, 0) & 0
   );
 
+/// Swarm-loop IPC/auth helper: read loop step.
 effect(mmap, read) fn gsa_read_loop_step(tot:int, i:int, mem:int) -> int =
   let fd = gsa_get_u64(mem, 704) in let dst = gsa_get_u64(mem, 712) in let maxl = gsa_get_u64(mem, 720) in let done = gsa_get_u64(mem, 728) in
   (done == 1 || tot >= maxl) ? tot : (
@@ -1437,8 +1587,10 @@ effect(mmap, read) fn gsa_read_loop_step(tot:int, i:int, mem:int) -> int =
     n <= 0 ? (let u = gsa_put_u64(mem, 728, 1) in tot + ((u + i) & 0)) : (tot + n + (i & 0))
   );
 
+/// Swarm-loop IPC/auth helper: write atlas path.
 effect(mmap) fn gsa_write_atlas_path(dst:int, kind:int) -> int = gsa_write_atlas_suffix(dst, gsa_write_atlas_prefix(dst), kind);
 
+/// Swarm-loop IPC/auth helper: open atlas file.
 effect(mmap, fs_ro, read, close) fn gsa_open_atlas_file(pbuf:int, kind:int) -> int =
   let p0 = gsa_write_atlas_prefix_primary(pbuf) in let u0 = gsa_write_atlas_suffix(pbuf, p0, kind) in let fd0 = sys_openat(0 - 100, pbuf + (u0 & 0), 131072, 0) in
   fd0 >= 0 ? fd0 : (
@@ -1446,6 +1598,7 @@ effect(mmap, fs_ro, read, close) fn gsa_open_atlas_file(pbuf:int, kind:int) -> i
     sys_openat(0 - 100, pbuf + (u1 & 0), 131072, 0)
   );
 
+/// Swarm-loop IPC/auth helper: load atlas file.
 effect(mmap, fs_ro, read, close) fn gsa_load_atlas_file(mem:int, kind:int, dst:int, maxl:int) -> int =
   let pbuf = mem + 1408 in let fd = gsa_open_atlas_file(pbuf, kind) in
   fd < 0 ? 0 : (
@@ -1455,10 +1608,12 @@ effect(mmap, fs_ro, read, close) fn gsa_load_atlas_file(mem:int, kind:int, dst:i
   );
 
 // --- O(1) 131,072-bucket FNV-1a Hash Index over column 2 (function name) ---
+/// Swarm-loop IPC/auth helper: ht clear step.
 effect(mmap) fn gsa_ht_clear_step(acc:int, i:int, ht:int) -> int =
   let u = gsa_put_u64(ht, i * 8, 0) in acc + (u & 0);
 
 
+/// Swarm-loop IPC/auth helper: ht insert step.
 effect(mmap) fn gsa_ht_insert_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let ht = mem + 8388608 in let b0 = gsa_get_u64(mem, 776) in let packed = gsa_get_u64(mem, 784) in let slot = ((b0 + k) & 131071) * 8 in let cur = gsa_get_u64(ht, slot) in
@@ -1469,28 +1624,35 @@ effect(mmap) fn gsa_ht_insert_step(done:int, k:int, mem:int) -> int =
   );
 
 // --- 32 KiB (262,144-bit) Zero-False-Negative Trigram Bloom Filter at mem[16737280..16770047] ---
+/// Swarm-loop IPC/auth helper: tri hash.
 effect(mmap) fn gsa_tri_hash(b0:int, b1:int, b2:int) -> int = ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 262143;
 
+/// Swarm-loop IPC/auth helper: tri set.
 effect(mmap) fn gsa_tri_set(mem:int, b0:int, b1:int, b2:int) -> int =
   let h = gsa_tri_hash(b0, b1, b2) in let bm = mem + 16737280 in let off = h >> 3 in let mask = 1 << (h & 7) in
   buf_set_byte(bm, off, (buf_byte(bm, off) & 255) | mask);
 
+/// Swarm-loop IPC/auth helper: tri has.
 effect(mmap) fn gsa_tri_has(mem:int, b0:int, b1:int, b2:int) -> int =
   let h = gsa_tri_hash(b0, b1, b2) in let bm = mem + 16737280 in let off = h >> 3 in let mask = 1 << (h & 7) in
   ((buf_byte(bm, off) & 255) & mask) != 0 ? 1 : 0;
 
+/// Swarm-loop IPC/auth helper: tri clear step.
 effect(mmap) fn gsa_tri_clear_step(acc:int, i:int, bm:int) -> int = acc + (gsa_put_u64(bm, i << 3, 0) & 0);
 
+/// Swarm-loop IPC/auth helper: tri patch step.
 effect(mmap) fn gsa_tri_patch_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let u = gsa_tri_set(mem, buf_byte(rx, 12 + i) & 255, buf_byte(rx, 13 + i) & 255, buf_byte(rx, 14 + i) & 255) in
   acc + (u & 0);
 
+/// Swarm-loop IPC/auth helper: tri check step.
 effect(mmap) fn gsa_tri_check_step(ok:int, i:int, mem:int) -> int =
   ok == 0 ? 0 : (
     let rx = mem + 2048 in let qs = gsa_get_u64(mem, 704) + i in
     gsa_tri_has(mem, buf_byte(rx, qs) & 255, buf_byte(rx, qs + 1) & 255, buf_byte(rx, qs + 2) & 255)
   );
 
+/// Swarm-loop IPC/auth helper: idx one.
 effect(mmap) fn gsa_idx_one(st:int, i:int, b0:int, b1:int, c:int, mem:int) -> int =
   // Inlined trigram Bloom set + fast col-1 hash + line-end HT insert
   let htri = ((b0 * 40503) ^ (b1 * 2654435761) ^ (c * 1597334677)) & 262143 in let bm = mem + 16737280 in let toff = htri >> 3 in let tmask = 1 << (htri & 7) in
@@ -1513,6 +1675,7 @@ effect(mmap) fn gsa_idx_one(st:int, i:int, b0:int, b1:int, c:int, mem:int) -> in
     st + (u & 0)
   ) : st;
 
+/// Swarm-loop IPC/auth helper: index byte step.
 effect(mmap) fn gsa_index_byte_step(st:int, i:int, mem:int) -> int =
   let syms = mem + 262144 in let c = buf_byte(syms, i) & 255 in
   i >= 2 ? gsa_idx_one(st, i, buf_byte(syms, i - 2) & 255, buf_byte(syms, i - 1) & 255, c, mem) : (
@@ -1536,8 +1699,10 @@ effect(mmap) fn gsa_index_chunk8_step(st:int, k:int, mem:int) -> int =
   let s5 = gsa_idx_one(s4, b + 5, c3, c4, c5, mem) in let s6 = gsa_idx_one(s5, b + 6, c4, c5, c6, mem) in
   gsa_idx_one(s6, b + 7, c5, c6, c7, mem);
 
+/// Swarm-loop IPC/auth helper: index tail step.
 effect(mmap) fn gsa_index_tail_step(st:int, j:int, mem:int) -> int = gsa_index_byte_step(st, gsa_get_u64(mem, 720) + j, mem);
 
+/// Swarm-loop IPC/auth helper: index chunk8 step off.
 effect(mmap) fn gsa_index_chunk8_step_off(st:int, k:int, mem:int) -> int = gsa_index_chunk8_step(st, k + 1, mem);
 
 /// Build 131,072-bucket FNV-1a RAM hash index across all indexed functions.
@@ -1553,6 +1718,7 @@ effect(mmap) fn gsa_build_ht(mem:int) -> int =
 
 // --- O(1) Incremental Single-Symbol Upsert (GS-V3-WAVE3-GSD-INOTIFY-ATLAS-SYMBOL-SYNC) ---
 
+/// Swarm-loop IPC/auth helper: format atlas stats.
 effect(mmap) fn gsa_format_atlas_stats(mem:int, out:int) -> int =
   // "OK syms=<S> dead=<D> ht=<H> cap=8126000\n"
   let p = gsa_emit_pack8(out, 0, 4428003227025296207, 8) in let p = gsa_emit_u64_dec(mem, out, p, gsa_get_u64(mem, 584)) in
@@ -1561,6 +1727,7 @@ effect(mmap) fn gsa_format_atlas_stats(mem:int, out:int) -> int =
   gsa_emit_b(out, p, 10);
 
 
+/// Swarm-loop IPC/auth helper: cht insert step.
 effect(mmap) fn gsa_cht_insert_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let cht = mem + 20971520 in let b0 = gsa_get_u64(mem, 776) in let packed = gsa_get_u64(mem, 784) in let slot = ((b0 + k) & 131071) * 8 in let cur = gsa_get_u64(cht, slot) in
@@ -1570,6 +1737,7 @@ effect(mmap) fn gsa_cht_insert_step(done:int, k:int, mem:int) -> int =
     ) : 0
   );
 
+/// Swarm-loop IPC/auth helper: cindex byte step.
 effect(mmap) fn gsa_cindex_byte_step(st:int, i:int, mem:int) -> int =
   // st packs: bits[0..23] = line_start, bits[24..25] = col (0=callee, 1+)
   let cb = mem + 16777216 in let c = buf_byte(cb, i) & 255 in let ls = st & 16777215 in let col = (st >> 24) & 3 in
@@ -1591,6 +1759,7 @@ effect(mmap) fn gsa_cindex_byte_step(st:int, i:int, mem:int) -> int =
     st + (u & 0)
   ) : st;
 
+/// Swarm-loop IPC/auth helper: build cht.
 effect(mmap) fn gsa_build_cht(mem:int) -> int =
   let clen = gsa_get_u64(mem, 600) in let u0 = gsa_put_u64(mem, 608, 0) in let u1 = iterate(gsa_ht_clear_step, 131072, 0, mem + 20971520 + (u0 & 0)) in let u2 = gsa_put_u64(mem, 792, 1469598103934665603) in
   clen <= 0 ? ((u1 + u2) & 0) : (
@@ -1603,10 +1772,12 @@ effect(mmap) fn gsa_copy_u64_step(acc:int, i:int, mem:int) -> int =
   let dst = gsa_get_u64(mem, 856) in let src = gsa_get_u64(mem, 864) in let off = i * 8 in let u = gsa_put_u64(dst, off, gsa_get_u64(src, off)) in
   acc + (u & 0);
 
+/// Swarm-loop IPC/auth helper: copy b step.
 effect(mmap) fn gsa_copy_b_step(acc:int, i:int, mem:int) -> int =
   let dst = gsa_get_u64(mem, 856) in let src = gsa_get_u64(mem, 864) in let off = gsa_get_u64(mem, 872) + i in let u = buf_set_byte(dst, off, buf_byte(src, off) & 255) in
   acc + (u & 0);
 
+/// Swarm-loop IPC/auth helper: copy buf.
 effect(mmap) fn gsa_copy_buf(mem:int, dst:int, src:int, len:int) -> int =
   len <= 0 ? 0 : (
     let u0 = gsa_put_u64(mem, 856, dst) in let u1 = gsa_put_u64(mem, 864, src) in let words = len >> 3 in let base = words * 8 in let tail = len - base in let u2 = gsa_put_u64(mem, 872, base) in
@@ -1619,6 +1790,7 @@ effect(mmap) fn gsa_val_tsv_step(acc:int, i:int, mem:int) -> int =
   let src = gsa_get_u64(mem, 864) in let b = buf_byte(src, i) & 255 in
   b == 0 ? (acc | 4) : (b == 9 ? (acc | 1) : (b == 10 ? (acc | 2) : acc));
 
+/// Swarm-loop IPC/auth helper: validate tsv.
 effect(mmap) fn gsa_validate_tsv(mem:int, buf:int, len:int) -> int =
   len <= 0 ? 0 : (
     (buf_byte(buf, 0) & 255) != 35 ? 0 : (
@@ -1627,6 +1799,7 @@ effect(mmap) fn gsa_validate_tsv(mem:int, buf:int, len:int) -> int =
     )
   );
 
+/// Swarm-loop IPC/auth helper: format reload err.
 effect(mmap) fn gsa_format_reload_err(out:int) -> int =
   // "ERR reload_failed\n"
   let p = gsa_emit_pack8(out, 0, 8028903776537694789, 8) in let p = gsa_emit_pack8(out, p, 7308332162365744225, 8) in let p = gsa_emit_pack8(out, p, 100, 1) in
@@ -1649,6 +1822,7 @@ effect(mmap, fs_ro, read, close) fn gsa_reload_atlas_atomic(mem:int) -> int =
 
 /// Load all Living Atlas artifacts into resident RAM cache and rebuild O(1) hash index.
 
+/// Swarm-loop IPC/auth helper: emit dec rev step.
 effect(mmap) fn gsa_emit_dec_rev_step(st:int, i:int, mem:int) -> int =
   let n = gsa_get_u64(mem, 624) in let cnt = gsa_get_u64(mem, 632) in
   (n == 0 && cnt > 0) ? st : (
@@ -1656,37 +1830,44 @@ effect(mmap) fn gsa_emit_dec_rev_step(st:int, i:int, mem:int) -> int =
     st + ((u0 + u1 + u2 + i) & 0)
   );
 
+/// Swarm-loop IPC/auth helper: emit dec copy step.
 effect(mmap) fn gsa_emit_dec_copy_step(pos:int, i:int, mem:int) -> int =
   let cnt = gsa_get_u64(mem, 632) in let out = gsa_get_u64(mem, 616) in
   gsa_emit_b(out, pos, buf_byte(mem + 640, (cnt - 1) - i));
 
+/// Swarm-loop IPC/auth helper: emit u64 dec.
 effect(mmap) fn gsa_emit_u64_dec(mem:int, out:int, pos:int, val:int) -> int =
   let u0 = gsa_put_u64(mem, 616, out) in let u1 = gsa_put_u64(mem, 624, val < 0 ? 0 : val) in let u2 = gsa_put_u64(mem, 632, 0) in let r0 = iterate(gsa_emit_dec_rev_step, 20, 0, mem + ((u0 + u1 + u2) & 0)) in
   let cnt = gsa_get_u64(mem, 632) in
   iterate(gsa_emit_dec_copy_step, cnt, pos + (r0 & 0), mem);
 
 
+/// Swarm-loop IPC/auth helper: format err.
 effect(mmap) fn gsa_format_err(out:int) -> int =
   // "ERR bad_cmd\n"
   let p = gsa_emit_pack8(out, 0, 6873726005351174725, 8) in let p = gsa_emit_pack8(out, p, 6581603, 3) in
   gsa_emit_b(out, p, 10);
 
 
+/// Swarm-loop IPC/auth helper: hash q step.
 effect(mmap) fn gsa_hash_q_step(h:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let qs = gsa_get_u64(mem, 704) in
   gsa_mix62(h, buf_byte(rx, qs + i) & 255);
 
+/// Swarm-loop IPC/auth helper: match at step.
 effect(mmap) fn gsa_match_at_step(ok:int, j:int, mem:int) -> int =
   ok == 0 ? 0 : (
     let syms = mem + 262144 in let rx = mem + 2048 in let pos = gsa_get_u64(mem, 760) in let q_start = gsa_get_u64(mem, 704) in
     (buf_byte(syms, pos + j) & 255) == (buf_byte(rx, q_start + j) & 255) ? 1 : 0
   );
 
+/// Swarm-loop IPC/auth helper: copy line step.
 effect(mmap) fn gsa_copy_line_step(op:int, j:int, mem:int) -> int =
   let syms = mem + 262144 in let tx = mem + 4096 in let ls = gsa_get_u64(mem, 768) in
   op >= 60000 ? op : gsa_emit_b(tx, op, buf_byte(syms, ls + j) & 255);
 
 
+/// Swarm-loop IPC/auth helper: find tab1 step.
 effect(mmap) fn gsa_find_tab1_step(pos:int, i:int, mem:int) -> int =
   pos >= 0 ? pos : (
     let syms = mem + 262144 in let ls = gsa_get_u64(mem, 768) in
@@ -1694,10 +1875,12 @@ effect(mmap) fn gsa_find_tab1_step(pos:int, i:int, mem:int) -> int =
   );
 
 
+/// Swarm-loop IPC/auth helper: q copy def step.
 effect(mmap) fn gsa_q_copy_def_step(op:int, j:int, mem:int) -> int =
   let syms = mem + 262144 in let tx = mem + 4096 in let ls = gsa_get_u64(mem, 768) in
   op >= 900 ? op : gsa_emit_b(tx, op, buf_byte(syms, ls + j) & 255);
 
+/// Swarm-loop IPC/auth helper: q ht probe step.
 effect(mmap) fn gsa_q_ht_probe_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let ht = mem + 8388608 in let b0 = gsa_get_u64(mem, 776) in let qtag = gsa_get_u64(mem, 784) in let slot = ((b0 + k) & 131071) * 8 in let v = gsa_get_u64(ht, slot) in
@@ -1724,16 +1907,19 @@ effect(mmap) fn gsa_q_ht_probe_step(done:int, k:int, mem:int) -> int =
     )
   );
 
+/// Swarm-loop IPC/auth helper: q match cb step.
 effect(mmap) fn gsa_q_match_cb_step(ok:int, j:int, mem:int) -> int =
   ok == 0 ? 0 : (
     let rx = mem + 2048 in let cb = mem + 16777216 in let qs = gsa_get_u64(mem, 704) in let ls = gsa_get_u64(mem, 768) in
     (buf_byte(rx, qs + j) & 255) == (buf_byte(cb, ls + j) & 255) ? 1 : 0
   );
 
+/// Swarm-loop IPC/auth helper: q copy caller step.
 effect(mmap) fn gsa_q_copy_caller_step(op:int, j:int, mem:int) -> int =
   let cb = mem + 16777216 in let tx = mem + 4096 in let start = gsa_get_u64(mem, 760) in
   op >= 1590 ? op : gsa_emit_b(tx, op, buf_byte(cb, start + j) & 255);
 
+/// Swarm-loop IPC/auth helper: q cht probe step.
 effect(mmap) fn gsa_q_cht_probe_step(done:int, k:int, mem:int) -> int =
   done == 1 ? 1 : (
     let cht = mem + 20971520 in let b0 = gsa_get_u64(mem, 776) in let qtag = gsa_get_u64(mem, 784) in let slot = ((b0 + k) & 131071) * 8 in let v = gsa_get_u64(cht, slot) in
@@ -1755,15 +1941,18 @@ effect(mmap) fn gsa_q_cht_probe_step(done:int, k:int, mem:int) -> int =
     )
   );
 
+/// Swarm-loop IPC/auth helper: format not found.
 effect(mmap) fn gsa_format_not_found(out:int) -> int =
   // "ERR not_found\n" (14 bytes)
   let p = gsa_emit_pack8(out, 0, 6878245049680941637, 8) in let p = gsa_emit_pack8(out, p, 431349919590, 5) in
   gsa_emit_b(out, p, 10);
 
+/// Swarm-loop IPC/auth helper: q shift step.
 effect(mmap) fn gsa_q_shift_step(acc:int, i:int, mem:int) -> int =
   let tx = mem + 4096 in let dst = gsa_get_u64(mem, 824) in let src = gsa_get_u64(mem, 832) in let u = buf_set_byte(tx, dst + i, buf_byte(tx, src + i) & 255) in
   acc + (u & 0);
 
+/// Swarm-loop IPC/auth helper: atlas query.
 effect(mmap) fn gsa_atlas_query(mem:int, q_start:int, q_len:int) -> int =
   let tx = mem + 4096 in
   q_len <= 0 ? 0 : (
@@ -1788,15 +1977,18 @@ effect(mmap) fn gsa_atlas_query(mem:int, q_start:int, q_len:int) -> int =
     )
   );
 
+/// Swarm-loop IPC/auth helper: trim qlen12 step.
 effect(mmap) fn gsa_trim_qlen12_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let c = buf_byte(rx, 12 + i) & 255 in
   (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
 
+/// Swarm-loop IPC/auth helper: trim qlen step.
 effect(mmap) fn gsa_trim_qlen_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let c = buf_byte(rx, 11 + i) & 255 in
   (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
 
 
+/// Swarm-loop IPC/auth helper: get amem.
 effect(mmap, fs_ro, read, close) fn gsa_get_amem(mem:int) -> int =
   let cur = ge_get_u64_le(mem, 121600) in
   cur != 0 ? cur : (
@@ -1807,10 +1999,12 @@ effect(mmap, fs_ro, read, close) fn gsa_get_amem(mem:int) -> int =
     )
   );
 
+/// Swarm-loop IPC/auth helper: copy req step.
 effect(mmap) fn gsa_copy_req_step(acc:int, i:int, ctx:int) -> int =
   let dst = ge_get_u64_le(ctx, 0) in let src = ge_get_u64_le(ctx, 8) in
   acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
 
+/// Swarm-loop IPC/auth helper: handle unix.
 effect(mmap, fs_ro, read, write, close) fn gsa_handle_unix(mem:int, afd:int, req:int, n:int) -> int =
   let am = gsa_get_amem(mem) in
   am == 0 ? (let _w = sys_write(afd, "ERR atlas_init\n", 15) in _w & 0) : (
@@ -1831,6 +2025,7 @@ effect(mmap, fs_ro, read, write, close) fn gsa_handle_unix(mem:int, afd:int, req
     (let l = gsa_format_err(tx + (_cp & 0)) in let w = sys_write(afd, tx, l) in w & 0)
   );
 
+/// Loop server engine helper: mesh d read req.
 effect(mmap, net_tcp, read) fn ge_mesh_d_read_req(mem:int, afd:int, is_unix:int, req_u:int, u_n:int, req_f:int, tmo_ms:int) -> int =
   is_unix == 1 ? (
     u_n <= 0 ? 0 : (
@@ -1840,11 +2035,16 @@ effect(mmap, net_tcp, read) fn ge_mesh_d_read_req(mem:int, afd:int, is_unix:int,
   ) : ge_s02_read_exact_timed(afd, req_f, 32, tmo_ms, mem + 78600);
 
 // === Embedded PQC-Only SHAKE256 CAS Fetch Handler (GSCASQ1/GSCASR1) ===
+/// Swarm-loop codec/protocol helper: ub.
 effect(mmap) fn gsc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Swarm-loop codec/protocol helper: sb.
 effect(mmap) fn gsc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
+/// Swarm-loop codec/protocol helper: pk64 put.
 effect(mmap) fn gsc_pk64_put(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
+/// Swarm-loop codec/protocol helper: rotl64.
 effect(mmap) fn gsc_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >> (64 - n)) & ((1 << n) - 1)));
 
+/// Swarm-loop codec/protocol helper: pk init rc.
 effect(mmap) fn gsc_pk_init_rc(kb:int) -> int =
   let _0 = gsc_pk64_put(kb, 440, 1) + gsc_pk64_put(kb, 448, 32898) +
            gsc_pk64_put(kb, 456, -9223372036854742902) + gsc_pk64_put(kb, 464, -9223372034707259392) +
@@ -1860,8 +2060,10 @@ effect(mmap) fn gsc_pk_init_rc(kb:int) -> int =
            gsc_pk64_put(kb, 616, 2147483649) + gsc_pk64_put(kb, 624, -9223372034707259384) in
   (_0 + _1 + _2 + _3) & 0;
 
+/// Swarm-loop codec/protocol helper: pk zero a.
 effect(mmap) fn gsc_pk_zero_a(acc:int, i:int, kb:int) -> int = acc + gsc_pk64_put(kb, i * 8, 0);
 
+/// Swarm-loop codec/protocol helper: pk round step.
 effect(mmap) fn gsc_pk_round_step(acc:int, r:int, kb:int) -> int =
   let c0 = buf_u64(kb, 0) ^ buf_u64(kb, 40) ^ buf_u64(kb, 80) ^ buf_u64(kb, 120) ^ buf_u64(kb, 160) in let c1 = buf_u64(kb, 8) ^ buf_u64(kb, 48) ^ buf_u64(kb, 88) ^ buf_u64(kb, 128) ^ buf_u64(kb, 168) in
   let c2 = buf_u64(kb, 16) ^ buf_u64(kb, 56) ^ buf_u64(kb, 96) ^ buf_u64(kb, 136) ^ buf_u64(kb, 176) in let c3 = buf_u64(kb, 24) ^ buf_u64(kb, 64) ^ buf_u64(kb, 104) ^ buf_u64(kb, 144) ^ buf_u64(kb, 184) in
@@ -1914,12 +2116,15 @@ effect(mmap) fn gsc_pk_round_step(acc:int, r:int, kb:int) -> int =
            gsc_pk64_put(k2, 192, y4 ^ ((y0 ^ -1) & y1)) in
   acc + ((z1 + z2 + z3 + z4 + z5) & 0);
 
+/// Swarm-loop codec/protocol helper: pk keccak f.
 effect(mmap) fn gsc_pk_keccak_f(kb:int) -> int = iterate(gsc_pk_round_step, 24, 0, kb);
 
+/// Swarm-loop codec/protocol helper: pk xor 136 step.
 effect(mmap) fn gsc_pk_xor_136_step(acc:int, i:int, ctx:int) -> int =
   let kb = ge_get_u64_le(ctx, 0) in let src = ge_get_u64_le(ctx, 8) in
   acc + gsc_pk64_put(kb, i * 8, buf_u64(kb, i * 8) ^ buf_u64(src, i * 8));
 
+/// Swarm-loop codec/protocol helper: pk abs block step.
 effect(mmap) fn gsc_pk_abs_block_step(pos:int, i:int, ctx:int) -> int =
   let kb = ge_get_u64_le(ctx, 0) in let base = ge_get_u64_le(ctx, 8) in let len = ge_get_u64_le(ctx, 16) in
   (len - pos) < 136 ? pos : (
@@ -1927,14 +2132,17 @@ effect(mmap) fn gsc_pk_abs_block_step(pos:int, i:int, ctx:int) -> int =
     pos + 136 + ((_x + _f) & 0)
   );
 
+/// Swarm-loop codec/protocol helper: pk xor tail step.
 effect(mmap) fn gsc_pk_xor_tail_step(acc:int, i:int, ctx:int) -> int =
   let kb = ge_get_u64_le(ctx, 0) in let src = ge_get_u64_le(ctx, 8) in
   acc + gsc_sb(kb, i, gsc_ub(kb, i) ^ gsc_ub(src, i));
 
+/// Swarm-loop codec/protocol helper: pk out32 step.
 effect(mmap) fn gsc_pk_out32_step(acc:int, i:int, ctx:int) -> int =
   let kb = ge_get_u64_le(ctx, 0) in let dst = ge_get_u64_le(ctx, 8) in
   acc + gsc_sb(dst, i, gsc_ub(kb, i));
 
+/// Swarm-loop codec/protocol helper: shake256 32.
 effect(mmap) fn gsc_shake256_32(cm:int, src:int, len:int, dst:int) -> int =
   let kb = cm + 4096 in let ctx = cm + 5120 in let _z = iterate(gsc_pk_zero_a, 25, 0, kb) in let _c = ge_put_u64_le(ctx, 0, kb) + ge_put_u64_le(ctx, 8, src) + ge_put_u64_le(ctx, 16, len) in
   let nblk = len / 136 in let pos = nblk > 0 ? iterate(gsc_pk_abs_block_step, nblk, 0 + ((_z + _c) & 0), ctx) : ((_z + _c) & 0) in
@@ -1943,16 +2151,19 @@ effect(mmap) fn gsc_shake256_32(cm:int, src:int, len:int, dst:int) -> int =
   let _p1 = gsc_sb(kb, 135, gsc_ub(kb, 135) ^ 128) in let _f = gsc_pk_keccak_f(kb + ((_t1 + _p0 + _p1) & 0)) in let _o0 = ge_put_u64_le(ctx, 0, kb) + ge_put_u64_le(ctx, 8, dst) in
   iterate(gsc_pk_out32_step, 32, 0 + ((_f + _o0) & 0), ctx) & 0;
 
+/// Swarm-loop codec/protocol helper: copy step.
 effect(mmap) fn gsc_copy_step(acc:int, i:int, ctx:int) -> int =
   let s = ge_get_u64_le(ctx, 0) in let d = ge_get_u64_le(ctx, 8) in
   acc + gsc_sb(d, i, gsc_ub(s, i));
 
+/// Swarm-loop codec/protocol helper: copy b.
 effect(mmap) fn gsc_copy_b(ctx:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : (
     let _u = ge_put_u64_le(ctx, 0, src) + ge_put_u64_le(ctx, 8, dst) in
     iterate(gsc_copy_step, n, 0 + (_u & 0), ctx) & 0
   );
 
+/// Swarm-loop codec/protocol helper: compute pqc tag.
 effect(mmap) fn gsc_compute_pqc_tag(cm:int, k_eff:int, size:int, key_hex:int, elf_shake:int, dst:int) -> int =
   let mb = cm + 5376 in let cp = cm + 5568 in let _0 = gsc_copy_b(cp, mb, k_eff, 32) in
   let _1 = gsc_sb(mb, 32, 71) + gsc_sb(mb, 33, 83) + gsc_sb(mb, 34, 67) + gsc_sb(mb, 35, 65) +
@@ -1960,28 +2171,35 @@ effect(mmap) fn gsc_compute_pqc_tag(cm:int, k_eff:int, size:int, key_hex:int, el
   let _2 = ge_put_u64_le(mb, 40, size) in let _3 = gsc_copy_b(cp, mb + 48, key_hex, 32) in let _4 = gsc_copy_b(cp, mb + 80, elf_shake, 32) in
   gsc_shake256_32(cm, mb + ((_0 + _1 + _2 + _3 + _4) & 0), 112, dst);
 
+/// Swarm-loop codec/protocol helper: is hex32 step.
 effect(mmap) fn gsc_is_hex32_step(acc:int, i:int, p:int) -> int =
   let c = gsc_ub(p, i) in let ok = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0 in
   (acc == 1 && ok == 1) ? 1 : 0;
 
+/// Swarm-loop codec/protocol helper: is hex32.
 effect(mmap) fn gsc_is_hex32(p:int) -> int = iterate(gsc_is_hex32_step, 32, 1, p);
 
+/// Swarm-loop codec/protocol helper: eq q magic.
 effect(mmap) fn gsc_eq_q_magic(p:int) -> int =
   (gsc_ub(p, 0) == 71 && gsc_ub(p, 1) == 83 && gsc_ub(p, 2) == 67 && gsc_ub(p, 3) == 65 &&
    gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 81 && gsc_ub(p, 6) == 49 && gsc_ub(p, 7) == 0) ? 1 : 0;
 
+/// Swarm-loop codec/protocol helper: eq l magic.
 effect(mmap) fn gsc_eq_l_magic(p:int) -> int =
   (gsc_ub(p, 0) == 71 && gsc_ub(p, 1) == 83 && gsc_ub(p, 2) == 67 && gsc_ub(p, 3) == 65 &&
    gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 76 && gsc_ub(p, 6) == 49 && gsc_ub(p, 7) == 0) ? 1 : 0;
 
+/// Swarm-loop codec/protocol helper: eq l2 magic.
 effect(mmap) fn gsc_eq_l2_magic(p:int) -> int =
   (gsc_ub(p, 0) == 71 && gsc_ub(p, 1) == 83 && gsc_ub(p, 2) == 67 && gsc_ub(p, 3) == 65 &&
    gsc_ub(p, 4) == 83 && gsc_ub(p, 5) == 76 && gsc_ub(p, 6) == 50 && gsc_ub(p, 7) == 0) ? 1 : 0;
 
+/// Swarm-loop codec/protocol helper: put keys path.
 effect(mmap) fn gsc_put_keys_path(dst:int) -> int =
   let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsa_emit_pack8(dst, p, 8314035442302543663, 8) in let p = gsa_emit_pack8(dst, p, 7307985824928854829, 8) in let p = gsa_emit_pack8(dst, p, 29561, 2) in
   gsa_emit_b(dst, p, 0) & 0;
 
+/// Swarm-loop codec/protocol helper: handle cas list.
 effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas_list(mem:int, afd:int) -> int =
   let cm = gsc_get_cmem(mem) in
   cm == 0 ? 0 : (
@@ -1993,6 +2211,7 @@ effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas_list(mem:int, afd:int)
     (w1 + w2) & 0
   );
 
+/// Swarm-loop codec/protocol helper: handle cas list auth.
 effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas_list_auth(mem:int, afd:int) -> int =
   let cm = gsc_get_cmem(mem) in
   cm == 0 ? 0 : (
@@ -2013,14 +2232,17 @@ effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas_list_auth(mem:int, afd
     )
   );
 
+/// Swarm-loop codec/protocol helper: write r magic.
 effect(mmap) fn gsc_write_r_magic(p:int) -> int =
   (gsc_sb(p, 0, 71) + gsc_sb(p, 1, 83) + gsc_sb(p, 2, 67) + gsc_sb(p, 3, 65) +
    gsc_sb(p, 4, 83) + gsc_sb(p, 5, 82) + gsc_sb(p, 6, 49) + gsc_sb(p, 7, 0)) & 0;
 
+/// Swarm-loop codec/protocol helper: is valid elf64.
 effect(mmap) fn gsc_is_valid_elf64(buf:int, sz:int) -> int =
   (sz >= 120 && sz <= 1048576 && gsc_ub(buf, 0) == 127 && gsc_ub(buf, 1) == 69 &&
    gsc_ub(buf, 2) == 76 && gsc_ub(buf, 3) == 70 && gsc_ub(buf, 4) == 2) ? 1 : 0;
 
+/// Swarm-loop codec/protocol helper: read file step.
 effect(mmap, fs_ro, read) fn gsc_read_file_step(acc:int, i:int, ctx:int) -> int =
   acc < 0 ? acc :
   gsc_ub(ctx, 24) != 0 ? acc :
@@ -2031,6 +2253,7 @@ effect(mmap, fs_ro, read) fn gsc_read_file_step(acc:int, i:int, ctx:int) -> int 
   n == 0 ? (let _d = gsc_sb(ctx, 24, 1) in acc + (_d & 0)) :
   acc + n;
 
+/// Swarm-loop codec/protocol helper: read file all.
 effect(mmap, fs_ro, read, close) fn gsc_read_file_all(cm:int, path:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -2039,6 +2262,7 @@ effect(mmap, fs_ro, read, close) fn gsc_read_file_all(cm:int, path:int, dst:int,
     n + (cl & 0)
   );
 
+/// Swarm-loop codec/protocol helper: put cas path.
 effect(mmap) fn gsc_put_cas_path(dst:int, key_hex:int, cp:int) -> int =
   let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsa_emit_pack8(dst, p, 8314035442302543663, 8) in let p = gsa_emit_pack8(dst, p, 47, 1) in let _k = gsc_copy_b(cp, dst + p, key_hex, 32) in
   let p2 = p + 32 in
@@ -2046,6 +2270,7 @@ effect(mmap) fn gsc_put_cas_path(dst:int, key_hex:int, cp:int) -> int =
            gsc_sb(dst, p2 + 2, 108) + gsc_sb(dst, p2 + 3, 102) + gsc_sb(dst, p2 + 4, 0) in
   (_k + _e) & 0;
 
+/// Swarm-loop codec/protocol helper: put key path.
 effect(mmap) fn gsc_put_key_path(dst:int, use_auth:int) -> int =
   let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsa_emit_pack8(dst, p, 203548747567, 5) in
   use_auth == 0 ? (
@@ -2056,6 +2281,7 @@ effect(mmap) fn gsc_put_key_path(dst:int, use_auth:int) -> int =
     gsc_sb(dst, p, 0)
   );
 
+/// Swarm-loop codec/protocol helper: load k eff.
 effect(mmap, fs_ro, read, close) fn gsc_load_k_eff(cm:int) -> int =
   let kp = cm + 6144 in let rb = cm + 5632 in let _p0 = gsc_put_key_path(kp, 0) in let fd0 = sys_openat(0 - 100, kp + (_p0 & 0), 131072, 0) in
   let fd = fd0 >= 0 ? fd0 : (
@@ -2067,6 +2293,7 @@ effect(mmap, fs_ro, read, close) fn gsc_load_k_eff(cm:int) -> int =
     n <= 0 ? ((0 - 2) + (cl & 0)) : (gsc_shake256_32(cm, rb, n, cm + 6016) + (cl & 0))
   );
 
+/// Swarm-loop codec/protocol helper: get cmem.
 effect(mmap) fn gsc_get_cmem(mem:int) -> int =
   let cur = ge_get_u64_le(mem, 121624) in
   cur != 0 ? cur : (
@@ -2077,6 +2304,7 @@ effect(mmap) fn gsc_get_cmem(mem:int) -> int =
     )
   );
 
+/// Swarm-loop codec/protocol helper: handle cas.
 effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas(mem:int, afd:int, req40:int) -> int =
   gsc_is_hex32(req40 + 8) != 1 ? 0 : (
     let cm = gsc_get_cmem(mem) in
@@ -2101,6 +2329,7 @@ effect(mmap, fs_ro, read, write, close) fn gsc_handle_cas(mem:int, afd:int, req4
     )
   );
 
+/// Loop server engine helper: mesh d dispatch unix.
 effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_dispatch_unix(mem:int, afd:int, req_u:int, u_n:int) -> int =
   let is_atlas = (u_n >= 11 &&
     (buf_byte(req_u, 0) & 255) == 65 && (buf_byte(req_u, 1) & 255) == 84 &&
@@ -2116,6 +2345,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_dispatch_un
       let r2 = ge_s02_read_exact_timed(afd, req_f + u_n, 40 - u_n, 500, mem + 78600 + (_cp & 0)) in let _ch = r2 == (40 - u_n) ? gsc_handle_cas(mem, afd, req_f) : 0 in
       let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) : 0))));
 
+/// Loop server engine helper: mesh d step.
 effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
   done != 0 ? done :
   (let mem = ge_get_u64_le(dctx, 0) in
@@ -2194,8 +2424,10 @@ effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_step(done:i
          is_stop + ((_a0 + _a1 + _a2 + _a3 + _wa + _ca) & 0)))))))))))))));
 
 // Unbounded flat epoch loop for mode 9 (1e9 * 1024 iterate ticks; exits only on op=3 stop or idle tmo_ms/error)
+/// Loop server engine helper: mesh d epoch step.
 effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_epoch_step(done:int, i:int, dctx:int) -> int = done != 0 ? done : iterate(ge_mesh_d_step, 1024, 0, dctx);
 
+/// Loop server engine helper: xnode mesh daemon.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, fs_ro) fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in let kok = ge_auth_load_key_req(mem, req, kbuf) in
   kok != 1 ? sys_exit(93) :
@@ -2231,6 +2463,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, fs_ro) fn ge_xnode_
          sys_exit(0 + ((_cu + _ce + _cl + em) & 0))) :
         sys_exit(err != 0 ? err : 95)))))));
 
+/// Loop server engine helper: xnode mesh client op.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_client_op(mem:int, req:int) -> int =
   let kbuf = mem + 115200 in let kok = ge_auth_load_key_req(mem, req, kbuf) in
   kok != 1 ? sys_exit(93) :
@@ -2273,6 +2506,7 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw) fn ge_xnode_mesh_cl
               (let em = ge_xnode_emit_ok(mem, a2, (a1 >> 8) & 15, 64) in sys_exit(0 + (em & 0))) :
               sys_exit(97)))))));
 
+/// Loop server engine helper: xnode flag step.
 effect(mmap) fn ge_xnode_flag_step(acc:int, i:int, argc:int) -> int =
   acc != 0 ? 1 :
   (i + 1 >= argc ? 0 :
@@ -2283,10 +2517,12 @@ effect(mmap) fn ge_xnode_flag_step(acc:int, i:int, argc:int) -> int =
       buf_byte(p, 4) == 111 && buf_byte(p, 5) == 100 &&
       buf_byte(p, 6) == 101 && buf_byte(p, 7) == 0) ? 1 : 0));
 
+/// Loop server engine helper: xnode has flag.
 effect(mmap) fn ge_xnode_has_flag() -> int =
   let argc = cli_argc() in
   argc <= 1 ? 0 : iterate(ge_xnode_flag_step, argc - 1, 0, argc);
 
+/// Loop server engine helper: xnode maybe run.
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, proc, fs_ro) fn ge_xnode_maybe_run(mem:int) -> int =
   let pbuf = mem + 115000 in let _ps = ge_xnode_write_state_req_path(pbuf) in let fd_s = sys_openat(0 - 100, pbuf, 655360, 0) in let _pf = fd_s < 0 ? ge_xnode_write_req_path(pbuf) : 0 in
   let fd = fd_s >= 0 ? fd_s : sys_openat(0 - 100, pbuf, 655360, 0) in
@@ -2313,25 +2549,30 @@ effect(mmap, net_tcp, read, write, close, exit_group, fs_rw, proc, fs_ro) fn ge_
 // Authenticated GSSNAP02 Streaming + 1->2 Quorum/Failover (qau=1)
 // ============================================================
 
+/// Loop server engine helper: s02 mix64.
 effect(mmap) fn ge_s02_mix64(x:int) -> int =
   let z0 = (x ^ (x >> 30)) * 0 - 0 in let a = (x ^ ((x >> 30) & 17179869183)) in let b = a * 2654435761 in let c = (b ^ ((b >> 27) & 137438953471)) in let d = c * 2246822519 in
   (d ^ ((d >> 31) & 8589934591)) + (z0 & 0);
 
 // mac ctx at mctx: [0]=buf [8]=len [16]=acc
+/// Loop server engine helper: s02 mac byte step.
 fn ge_s02_mac_byte_step(acc:int, i:int, mctx:int) -> int =
   let len = ge_get_u64_le(mctx, 8) in
   i >= len ? acc :
   (let b = buf_byte(ge_get_u64_le(mctx, 0), i) in
    ge_s02_mix64(acc ^ (b + (i * 131) + 17)));
 
+/// Loop server engine helper: s02 auth tag.
 fn ge_s02_auth_tag(key:int, challenge:int, state_val:int) -> int = ge_s02_mix64(ge_s02_mix64(key ^ challenge) ^ (state_val + 9973));
 
+/// Compute the S02 authenticated stream frame MAC.
 fn ge_s02_frame_mac(mctx:int, key:int, challenge:int, seq:int, buf:int, blen:int) -> int =
   let _m0 = ge_put_u64_le(mctx, 0, buf) in let _m1 = ge_put_u64_le(mctx, 8, blen) in let seed = ge_s02_mix64(key ^ challenge ^ (seq * 6364136223846793005)) in
   iterate(ge_s02_mac_byte_step, 4096, seed + ((_m0 + _m1) & 0), mctx);
 
 // Authenticated streaming primary step
 // sctx at mem + 116100: [0]=mem [8]=afd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=rcnt [48]=tot_b [56]=err [64]=tmo_ms [72]=key [80]=chal [88]=tamper_mac
+/// Execute one primary-node authenticated replication stream step.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_prim_step(done:int, i:int, sctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(sctx, 16) in
@@ -2352,6 +2593,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_prim_step(done:in
 
 // Authenticated streaming replica step
 // rctx at mem + 116500: [0]=mem [8]=cfd [16]=cur_seq [24]=cur_th [32]=target_seq [40]=tot_b [48]=err [56]=tmo_ms [64]=key [72]=chal
+/// Execute one replica-node authenticated replication stream step.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_rep_step(done:int, i:int, rctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(rctx, 16) in
@@ -2380,6 +2622,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_rep_step(done:int
           0 + ((_a0 + _a1 + _s1 + _s2 + _s3) & 0)))))))));
 
 // One authenticated session on an accepted fd (server side)
+/// Serve authenticated replication stream frames from the primary node.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_prim_serve(mem:int, afd:int, key:int, chal:int, target_seq:int, rcnt:int, tmac:int, out_bytes:int) -> int =
   let cbuf = mem + 116300 in let _c0 = ge_put_u64_le(cbuf, 0, chal) in let wc = ge_s02_write_all(afd, cbuf, 8, mem + 78500) in let hbuf = mem + 116316 in
   let rh = wc == 8 ? ge_s02_read_exact_timed(afd, hbuf, 24, 2000, mem + 78600) : (0 - 1) in
@@ -2396,6 +2639,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_prim_serve(mem:in
     (st == 1 && ge_get_u64_le(pctx, 56) == 0) ? (0 + ((_ob + _oth) & 0)) : 96));
 
 // One authenticated replica session over TCP loopback
+/// Run the authenticated replication stream consumer on a replica node.
 effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_rep_run(mem:int, sa:int, key:int, sseq:int, sth:int, target_seq:int, out_res:int) -> int =
   let cfd = sys_socket(2, 1, 0) in
   cfd < 0 ? 91 :
@@ -2413,6 +2657,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_astream_rep_run(mem:int, 
      let _o0 = ge_put_u64_le(out_res, 0, ge_get_u64_le(rctx, 16)) in let _o1 = ge_put_u64_le(out_res, 8, ge_get_u64_le(rctx, 24)) in let _o2 = ge_put_u64_le(out_res, 16, ge_get_u64_le(rctx, 40)) in
      (st == 1 && rerr == 0) ? (0 + ((_o0 + _o1 + _o2) & 0)) : (rerr != 0 ? rerr : 94))));
 
+/// Run built-in authenticated quorum replication self-tests.
 effect(mmap, net_tcp, proc, read, write, close, fs_rw, exit_group) fn ge_quorum_auth_selftest(mem:int) -> int =
   let key = 12345678901234567 in let bad_key = 98765432109876543 in let tx0 = mem + 106496 in let _b0 = ge_s02_build_frame(mem, tx0, 30, 3, 0, 30) in
   let th33 = ge_s02_apply_and_th(mem, tx0, 3, 0) in let sa = mem + 116900 in let sl = mem + 116916 in let _w = ge_put_u32_le(sl, 0, 16) in let _s = ge_make_sockaddr(sa, 0) in let lfd = sys_socket(2, 1, 0) in
@@ -2463,10 +2708,13 @@ effect(mmap, net_tcp, proc, read, write, close, fs_rw, exit_group) fn ge_quorum_
 // Encrypt-then-MAC + Epoch Key Rotation (mode 11/12, etm=1)
 // ============================================================
 
+/// Derive the S02 stream encryption subkey for an epoch.
 effect(mmap) fn ge_s02_enc_subkey(key:int, epoch:int) -> int = ge_s02_mix64(key ^ (epoch * 2654435761) ^ 20817);
 
+/// Derive the S02 stream MAC subkey for an epoch.
 effect(mmap) fn ge_s02_mac_subkey(key:int, epoch:int) -> int = ge_s02_mix64(key ^ (epoch * 2246822519) ^ 29041);
 
+/// Apply one byte/word XOR keystream step for S02 stream encryption.
 effect(mmap) fn ge_s02_xor_step(st:int, i:int, xctx:int) -> int =
   let len = ge_get_u64_le(xctx, 8) in
   i >= len ? st :
@@ -2474,10 +2722,12 @@ effect(mmap) fn ge_s02_xor_step(st:int, i:int, xctx:int) -> int =
    let seed = ge_get_u64_le(xctx, 16) in let ks = ge_s02_mix64(seed ^ (i * 2654435761)) & 255 in let _w = buf_set_byte(buf, i, buf_byte(buf, i) ^ ks) in
    0 + ((st + _w) & 0));
 
+/// Encrypt or decrypt an S02 frame payload using XOR keystream.
 effect(mmap) fn ge_s02_xor_payload(xctx:int, enc_key:int, chal:int, seq:int, buf:int, blen:int) -> int =
   let _x0 = ge_put_u64_le(xctx, 0, buf) in let _x1 = ge_put_u64_le(xctx, 8, blen) in let _x2 = ge_put_u64_le(xctx, 16, ge_s02_mix64(enc_key ^ chal ^ (seq * 6364136223846793005))) in
   iterate(ge_s02_xor_step, 4096, 0 + ((_x0 + _x1 + _x2) & 0), xctx);
 
+/// Load the active authentication key and epoch counter.
 effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, close) fn ge_auth_load_key_epoch(mem:int, out_buf:int) -> int =
   let pbuf = mem + 132000 in let _p = ge_xnode_write_key_path(pbuf) in let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
   fd < 0 ? (0 + (_p & 0)) :
@@ -2486,6 +2736,7 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, close) fn ge_auth_load_key_epoch
    n == 16 ? (1 + (_c & 0)) :
    (n == 8 ? (let _e = ge_put_u64_le(out_buf, 8, 1) in 1 + ((_c + _e) & 0)) : 0));
 
+/// Execute one Encrypt-then-MAC replication frame send step on primary.
 effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_etm_prim_step(done:int, i:int, sctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(sctx, 16) in
@@ -2505,6 +2756,7 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_
      let _s2 = ge_put_u64_le(sctx, 24, next_th) in let _s3 = ge_put_u64_le(sctx, 48, tot_b + tlen) in
      0 + ((_en + _ct_tam + _hl + _hm + _s1 + _s2 + _s3) & 0))));
 
+/// Execute one Encrypt-then-MAC replication frame verify step on replica.
 effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_etm_rep_step(done:int, i:int, rctx:int) -> int =
   done != 0 ? done :
   (let cur_seq = ge_get_u64_le(rctx, 16) in
@@ -2534,6 +2786,7 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_
           let _s2 = ge_put_u64_le(rctx, 24, next_th) in let _s3 = ge_put_u64_le(rctx, 40, tot_b + flen) in
           0 + ((_de + _wm + _a0 + _a1 + _s1 + _s2 + _s3) & 0)))))))));
 
+/// Run cross-node Encrypt-then-MAC replication stream as primary.
 effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_xnode_etm_primary_stream(mem:int, req:int) -> int =
   let kbuf = mem + 132700 in let has_k = ge_auth_load_key_epoch(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
@@ -2567,6 +2820,7 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_
          let _em = ge_xnode_emit_ok(mem, fseq, fth, ftot) in
          sys_exit((st == 1 && perr == 0) ? (0 + ((_ca + _cl + _em) & 0)) : (perr != 0 ? perr : 96)))))))));
 
+/// Run cross-node Encrypt-then-MAC replication stream as replica.
 effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_xnode_etm_replica_stream(mem:int, req:int) -> int =
   let kbuf = mem + 132820 in let has_k = ge_auth_load_key_epoch(mem, kbuf) in
   has_k != 1 ? sys_exit(94) :
@@ -2595,6 +2849,7 @@ effect(mmap, net_tcp, proc, read, write, close, exit_group, fs_ro, fs_rw) fn ge_
        let ftot = ge_get_u64_le(rctx, 40) in let _em = ge_xnode_emit_ok(mem, fseq, fth, ftot) in
        sys_exit((st == 1 && rerr == 0) ? (0 + ((_cc + _em) & 0)) : (rerr != 0 ? rerr : 94)))))));
 
+/// Run built-in Encrypt-then-MAC key-epoch rollover self-test.
 effect(mmap) fn ge_etm_epoch_selftest(mem:int) -> int =
   let k = 123456789987654321 in let ek1 = ge_s02_enc_subkey(k, 1) in let mk1 = ge_s02_mac_subkey(k, 1) in let ek2 = ge_s02_enc_subkey(k, 2) in let mk2 = ge_s02_mac_subkey(k, 2) in let b = mem + 133000 in
   let _w0 = ge_put_u64_le(b, 0, 513702418800112233) in let _w1 = ge_put_u64_le(b, 8, 998877665544332211) in let _e = ge_s02_xor_payload(mem + 133040, ek1, 4242, 30, b, 16) in let ct0 = ge_get_u64_le(b, 0) in
@@ -2605,6 +2860,7 @@ effect(mmap) fn ge_etm_epoch_selftest(mem:int) -> int =
    ct0 != 513702418800112233 && m0 != m1 &&
    pt0 == 513702418800112233 && pt1 == 998877665544332211) ? (1 + ((_w0 + _w1 + _e + _f + _u + _d) & 0)) : 0;
 
+/// Emit the loop server telemetry/status report.
 effect(mmap, write) fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let msg = mem + 24576 in let num = mem + 24704 in let nl = buf_set_byte(msg + 33, 0, 10) in let h0 = ge_emit_label(msg, 71, 83, 68, 95, 76, 79, 79, 80, 8) in
   let h1 = ge_emit_label(msg, 95, 79, 75, 32, 116, 104, 95, 101, 8) in let h2 = ge_emit_label(msg, 113, 61, 49, 32, 119, 97, 108, 61, 8) in
@@ -2621,15 +2877,18 @@ effect(mmap, write) fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_
   let h17 = ge_emit_label(msg, 32, 101, 116, 109, 61, 49, 0, 0, 6) in let en = sys_write(1, msg + 33, 1) in
   (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + h7 + h8 + h9 + h10 + h11 + h12 + h13 + h14 + h15 + h16 + h17 + en) & 0;
 
+/// Send a control message frame to the coordinator/worker socket.
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group) fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
   let creq = mem + 8192 in let cresp = mem + 12288 in let rlen = ge_encode_hdr(creq, op, 1, 0) in let bm = bad_magic == 1 ? buf_set_byte(creq, 0, 88) : 0 in
   let wr = ge_write_all(mem + 261000, cfd, creq, rlen) in let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in
   rh == 24 ? (gsd_c_get_u32_be(cresp, 8) + (bm & 0)) : (0 - 2);
 
+/// Reap one finished child/worker slot during the loop tick.
 effect(mmap, proc) fn ge_reap_step(errs:int, i:int, mem:int) -> int =
   let pid = ge_get_u64_le(mem + 4928, i * 8) in let wstat = mem + 4896 in let wp = sys_wait4(pid, wstat, 0, 0) in let st = gsd_c_get_u32_le(wstat, 0) in
   (wp == pid && st == 0) ? errs : (errs + 1);
 
+/// Swarm daemon loop server entrypoint initializing sharded state, listeners, and event loop.
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group, fs_rw) fn main() -> int =
   let mem = sys_mmap_rw(262144) in let _sp_a = ge_put_u64_le(mem + 4224, 0, 1) + ge_put_u64_le(mem + 4224, 8, 0) + ge_put_u64_le(mem + 4224, 16, 0) + ge_put_u64_le(mem + 4224, 24, 0) in let _sp = sys_rt_sigaction(13, mem + 4224 + (_sp_a & 0), 0, 8) in let _xn = ge_xnode_has_flag() != 0 ? ge_xnode_maybe_run(mem + (_sp & 0)) : 0 in let wp_init = ge_wal_write_path(mem + 56384) in let wal_fd = sys_openat(0 - 100, mem + 56384, 655938, 420) in
   let wfd_s = ge_put_u64_le(mem, 1688, wal_fd + (wp_init & 0)) in let wal_guard = wal_fd < 0 ? sys_exit(49) : (wfd_s & 0) in let wal_clr = wal_guard & 0 in
