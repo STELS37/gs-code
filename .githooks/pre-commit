@@ -3125,3 +3125,10 @@ test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 co
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/eslint-rc-json-hdr-pure-gs/eslint_rc_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "2db56398f91f343cc9498cae305fae8ac903464aeff7cf0cfbe2ff26cb700454" || exit 1
 # iptables-save-rule-hdr-pure-gs (nw=8192, 58ms)
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/iptables-save-rule-hdr-pure-gs/iptables_save_rule_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "280f3042a6ad8386af6692f1703eeb70712727aefa8b21d4d9bc40edceb05ee0" || exit 1
+
+# editorconfig-ini-hdr-pure-gs (nw=8192, 52ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/editorconfig-ini-hdr-pure-gs/editorconfig_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "34f855ad75939311687fec335472a608b2f01dccd21eff4ca3eef9c8c93dfe1e" || exit 1
+# nsswitch-conf-hdr-pure-gs (nw=8192, 13ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/nsswitch-conf-hdr-pure-gs/nsswitch_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "2b3f50a0fbc4e79fe691ec38aff7c2b10379d9ee78ac5dbd82a488a104377843" || exit 1
+# sysctl-conf-kv-hdr-pure-gs (nw=8192, 9ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/sysctl-conf-kv-hdr-pure-gs/sysctl_conf_kv_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "5e7c03ad47fe56c6fb129303695f2c78caa6f1403d6a86201be59929d6793bdc" || exit 1

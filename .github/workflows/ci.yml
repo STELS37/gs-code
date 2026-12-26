@@ -3600,6 +3600,15 @@ jobs:
       - name: Verify iptables-save-rule-hdr-pure-gs (CI+pre-commit)
         run: |
           test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/iptables-save-rule-hdr-pure-gs/iptables_save_rule_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "280f3042a6ad8386af6692f1703eeb70712727aefa8b21d4d9bc40edceb05ee0"
+      - name: Verify editorconfig-ini-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/editorconfig-ini-hdr-pure-gs/editorconfig_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "34f855ad75939311687fec335472a608b2f01dccd21eff4ca3eef9c8c93dfe1e"
+      - name: Verify nsswitch-conf-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/nsswitch-conf-hdr-pure-gs/nsswitch_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "2b3f50a0fbc4e79fe691ec38aff7c2b10379d9ee78ac5dbd82a488a104377843"
+      - name: Verify sysctl-conf-kv-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/sysctl-conf-kv-hdr-pure-gs/sysctl_conf_kv_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "5e7c03ad47fe56c6fb129303695f2c78caa6f1403d6a86201be59929d6793bdc"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
