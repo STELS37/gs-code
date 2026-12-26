@@ -130,8 +130,8 @@ fn r61_synth_step(acc:int, idx:int, st:int) -> int =
 effect(fs_ro)
 fn r61_read_step(acc:int, i:int, st:int) -> int =
   r61_get64(st, 5) != 0 ? acc :
-  acc >= 4095 ? (let _e = r61_put64(st, 5, 1) in acc + (_e & 0)) :
-  let n = sys_read(0, r61_get64(st, 0) + acc, 4095 - acc) in
+  acc >= 65535 ? (let _e = r61_put64(st, 5, 1) in acc + (_e & 0)) :
+  let n = sys_read(0, r61_get64(st, 0) + acc, 65535 - acc) in
   n <= 0 ? (let _e = r61_put64(st, 5, 1) in acc + (_e & 0)) : (acc + n + (i & 0));
 
 fn r61_write_ok(b:int) -> int =
@@ -218,7 +218,7 @@ fn r61_build_bpf(b:int, base:int, mask:int) -> int =
   let o9 = (mask & 128) != 0 ? r61_allow(b, o8, 113) : o8 in
   let o10 = (mask & 256) != 0 ? r61_allow(b, r61_allow(b, r61_allow(b, o9, 20), 21), 22) : o9 in
   let o11 = (mask & 1024) != 0 ? r61_allow(b, o10, 61) : o10 in
-  let o12a = (mask & 2048) != 0 ? r61_allow(b, r61_allow(b, r61_allow(b, o11, 220), 221), 260) : o11 in
+  let o12a = (mask & 2048) != 0 ? r61_allow(b, r61_allow(b, r61_allow_arg_eq(b, o11, 220, 16, 2114068480, 0), 221), 260) : o11 in
   let o12 = (mask & 2048) != 0 ? r61_allow_arg_eq(b, o12a, 59, 24, 4294440959, 0) : o11 in
   r61_insn(b, o12, 6, 0, 0, 0);
 
@@ -561,22 +561,22 @@ fn r61_parse_mode() -> int =
 
 effect(fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
-  let mem = sys_mmap_rw(32768) in
-  let outb = mem + 8320 in
-  let st = mem + 8448 in
-  let _i = r61_put64(st, 0, mem) + r61_put64(st, 1, mem + 4096) +
-           r61_put64(st, 2, mem + 8192) + r61_put64(st, 3, 0) +
+  let mem = sys_mmap_rw(163840) in
+  let outb = mem + 131200 in
+  let st = mem + 131328 in
+  let _i = r61_put64(st, 0, mem) + r61_put64(st, 1, mem + 65536) +
+           r61_put64(st, 2, mem + 131072) + r61_put64(st, 3, 0) +
            r61_put64(st, 4, 999) + r61_put64(st, 5, 0) in
   let mode = r61_parse_mode() + ((argc_dummy - argc_dummy) + (_i & 0)) in
   mode == 2 ? (
-    let elfb = mem + 16384 in
+    let elfb = mem + 139264 in
     let sz = r61_emit_init_elf(elfb) in
     sz == 16384 ? (
       let _w = sys_write(1, elfb, 16384) in 0
     ) : 50
   ) :
   mode == 1 ? (
-    let n = iterate(r61_read_step, 4096, 0, st) in
+    let n = iterate(r61_read_step, 8192, 0, st) in
     let pass = r61_verify_buf(st, n) in
     pass == 61 ? (
       let olen = r61_write_ok(outb) in

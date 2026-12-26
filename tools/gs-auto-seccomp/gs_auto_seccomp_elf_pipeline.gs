@@ -12,6 +12,7 @@
 //           arch=2 wasm32 capability-boundary count (0 Linux seccomp insns)
 //   mode=2: validate BPF header & default-deny tail (8B LE 1/0)
 //   mode=3: emit raw Classic BPF sock_filter[] bytes for <mask> <arch> <deny>
+//   mode=5: emit unified single-line effect manifest (supported_mask=4095, wx=6, pipe2=~0x80800, clone_deny=0x7e022000)
 // Effect bitmask: 1=read 2=write 4=exit_group 8=mmap 16=fs_ro 32=fs_rw 64=net_tcp 128=time 256=epoll
 // arch: 0=x86_64 (0xc000003e) 1=aarch64 (0xc00000b7) 2=wasm32 (capability-import boundary)
 // deny: 0=SECCOMP_RET_KILL_PROCESS (0x80000000) 1=SECCOMP_RET_ERRNO|EPERM (0x00050001)
@@ -120,7 +121,7 @@ fn bpf_insn_count(mask:int, arch:int) -> int =
   + ((mask & 64) != 0 ? 4 : 0)
   + ((mask & 512) != 0 ? 4 : 0)
   + ((mask & 8) != 0 ? 8 : 0)
-  + ((mask & 2048) != 0 ? 4 : 0)
+  + ((mask & 2048) != 0 ? 8 : 0)
   + 1;
 
 fn put_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
@@ -173,7 +174,7 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o11 = (mask & 128) != 0 ? put_allow(b, o10u, nr_clock_gettime(arch)) : o10u in
   let o12 = (mask & 256) != 0 ? put_allow(b, put_allow(b, put_allow(b, o11, nr_epoll_create1(arch)), nr_epoll_ctl(arch)), nr_epoll_wait(arch)) : o11 in
   let o13 = (mask & 1024) != 0 ? put_allow(b, o12, nr_getdents64(arch)) : o12 in
-  let o14a = (mask & 2048) != 0 ? put_allow(b, put_allow(b, put_allow(b, o13, nr_clone(arch)), nr_execve(arch)), nr_wait4(arch)) : o13 in
+  let o14a = (mask & 2048) != 0 ? put_allow(b, put_allow(b, put_allow_arg_eq(b, o13, nr_clone(arch), 16, 2114068480, 0), nr_execve(arch)), nr_wait4(arch)) : o13 in
   let o14 = (mask & 2048) != 0 ? put_allow_arg_eq(b, o14a, nr_pipe2(arch), 24, 4294440959, 0) : o13 in
   put_insn(b, o14, 6, 0, 0, deny_ret_val(deny));
 
@@ -330,6 +331,48 @@ fn validate_bpf(mask:int, arch:int, deny:int) -> int =
   arch == 2 ? 1 :
   (bpf_insn_count(mask, arch) >= 5 ? 1 : 0);
 
+fn mf_put_dec(b:int, off:int, v:int) -> int =
+  v >= 1000 ? (
+    let d3 = v / 1000 in let r3 = v - d3 * 1000 in
+    let d2 = r3 / 100 in let r2 = r3 - d2 * 100 in
+    let d1 = r2 / 10 in let d0 = r2 - d1 * 10 in
+    let _w = pb(b, off, 48 + d3) + pb(b, off + 1, 48 + d2) + pb(b, off + 2, 48 + d1) + pb(b, off + 3, 48 + d0) in
+    off + 4 + (_w & 0)
+  ) : v >= 100 ? (
+    let d2 = v / 100 in let r2 = v - d2 * 100 in
+    let d1 = r2 / 10 in let d0 = r2 - d1 * 10 in
+    let _w = pb(b, off, 48 + d2) + pb(b, off + 1, 48 + d1) + pb(b, off + 2, 48 + d0) in
+    off + 3 + (_w & 0)
+  ) : v >= 10 ? (
+    let d1 = v / 10 in let d0 = v - d1 * 10 in
+    let _w = pb(b, off, 48 + d1) + pb(b, off + 1, 48 + d0) in
+    off + 2 + (_w & 0)
+  ) : (
+    let _w = pb(b, off, 48 + v) in
+    off + 1 + (_w & 0)
+  );
+
+effect(write)
+fn emit_manifest(b:int, mask:int, arch:int, deny:int) -> int =
+  let insns = bpf_insn_count(mask, arch) in
+  let _0 = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 95) + pb(b, 3, 83) + pb(b, 4, 69) + pb(b, 5, 67) + pb(b, 6, 67) + pb(b, 7, 79) +
+           pb(b, 8, 77) + pb(b, 9, 80) + pb(b, 10, 95) + pb(b, 11, 77) + pb(b, 12, 65) + pb(b, 13, 78) + pb(b, 14, 73) + pb(b, 15, 70) +
+           pb(b, 16, 69) + pb(b, 17, 83) + pb(b, 18, 84) + pb(b, 19, 32) + pb(b, 20, 115) + pb(b, 21, 117) + pb(b, 22, 112) + pb(b, 23, 61) in
+  let o1 = mf_put_dec(b, 24, 4095) in
+  let _1 = pb(b, o1, 32) + pb(b, o1 + 1, 109) + pb(b, o1 + 2, 61) in
+  let o2 = mf_put_dec(b, o1 + 3, mask) in
+  let _2 = pb(b, o2, 32) + pb(b, o2 + 1, 97) + pb(b, o2 + 2, 61) in
+  let o3 = mf_put_dec(b, o2 + 3, arch) in
+  let _3 = pb(b, o3, 32) + pb(b, o3 + 1, 100) + pb(b, o3 + 2, 61) in
+  let o4 = mf_put_dec(b, o3 + 3, deny) in
+  let _4 = pb(b, o4, 32) + pb(b, o4 + 1, 105) + pb(b, o4 + 2, 61) in
+  let o5 = mf_put_dec(b, o4 + 3, insns) in
+  let _5 = pb(b, o5, 32) + pb(b, o5 + 1, 99) + pb(b, o5 + 2, 108) + pb(b, o5 + 3, 111) + pb(b, o5 + 4, 110) + pb(b, o5 + 5, 101) + pb(b, o5 + 6, 95) +
+           pb(b, o5 + 7, 100) + pb(b, o5 + 8, 61) + pb(b, o5 + 9, 48) + pb(b, o5 + 10, 120) + pb(b, o5 + 11, 55) + pb(b, o5 + 12, 101) +
+           pb(b, o5 + 13, 48) + pb(b, o5 + 14, 50) + pb(b, o5 + 15, 50) + pb(b, o5 + 16, 48) + pb(b, o5 + 17, 48) + pb(b, o5 + 18, 48) + pb(b, o5 + 19, 10) in
+  let total = o5 + 20 in
+  (((_0 + _1 + _2 + _3 + _4 + _5) & 0) == 0 && fx_write(1, b, total) == total) ? 0 : 1;
+
 effect(mmap, write)
 fn main(argc_dummy:int) -> int =
   let ac = cli_argc() + (argc_dummy - argc_dummy) in
@@ -345,5 +388,6 @@ fn main(argc_dummy:int) -> int =
     mode == 1 ? emit_i64(b, bpf_insn_count(mask, arch)) :
     mode == 2 ? emit_i64(b, validate_bpf(mask, arch, deny)) :
     mode == 3 ? (arch == 2 ? 2 : emit_raw_bpf(b, mask, arch, deny)) :
-    mode == 4 ? emit_a64_failclosed_elf(b, mask, deny, probe) : 2
+    mode == 4 ? emit_a64_failclosed_elf(b, mask, deny, probe) :
+    mode == 5 ? emit_manifest(b, mask, arch, deny) : 2
   );
