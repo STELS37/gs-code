@@ -585,6 +585,36 @@ fn ver_step(b:int, i:int) -> int =
    let zm = wr64(b, 3536, rd64(b, 3464) | rd64(b, 3456) | rd64(b, 3512)) in
    b + ((z_tok + z + zm) & 0))));
 
+fn ver_has_sp(q:int) -> int =
+  let m = 9259542123273814144 in
+  let o = 72340172838076673 in
+  let x0 = q in
+  let x1 = q ^ 2459565876494606882 in
+  let x2 = q ^ 2893606913523066920 in
+  let x3 = q ^ 2965947086361143593 in
+  let x4 = q ^ 3255307777713450285 in
+  let x5 = q ^ 3399988123389603631 in
+  let x6 = q ^ 6582955728264977243 in
+  let x7 = q ^ 6727636073941130589 in
+  let x8 = q ^ 7306357456645743973 in
+  let x9 = q ^ 7378697629483820646 in
+  let x10 = q ^ 8897841259083430779 in
+  let x11 = q ^ 9042521604759584125 in
+  ((((x0 - o) & (x0 ^ -1)) | ((x1 - o) & (x1 ^ -1)) | ((x2 - o) & (x2 ^ -1)) | ((x3 - o) & (x3 ^ -1)) |
+    ((x4 - o) & (x4 ^ -1)) | ((x5 - o) & (x5 ^ -1)) | ((x6 - o) & (x6 ^ -1)) | ((x7 - o) & (x7 ^ -1)) |
+    ((x8 - o) & (x8 ^ -1)) | ((x9 - o) & (x9 ^ -1)) | ((x10 - o) & (x10 ^ -1)) | ((x11 - o) & (x11 ^ -1))) & m);
+
+effect(mmap)
+fn ver_step8(b:int, g:int) -> int =
+  let err = rd64(b, 3480) in
+  err != 0 ? b :
+  (let off = rd64(b, 3488) in
+   let i = g << 3 in
+   let md = rd64(b, 3536) in
+   let sp = md != 0 ? 1 : ver_has_sp(buf_u64(b, off + i)) in
+   sp == 0 ? b :
+   ver_step(ver_step(ver_step(ver_step(ver_step(ver_step(ver_step(ver_step(b, i), i + 1), i + 2), i + 3), i + 4), i + 5), i + 6), i + 7));
+
 effect(mmap)
 fn verify_gs_source(b:int, src_off:int, len:int) -> int =
   len <= 0 ? -1 :
@@ -593,7 +623,23 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
            wr64(b, 3480, 0) + wr64(b, 3488, src_off) +
            wr64(b, 3496, 0) + wr64(b, 3504, 0) + wr64(b, 3512, 0) +
            wr64(b, 3520, len) + wr64(b, 3528, 0) + wr64(b, 3536, 0) in
-   let b1 = iterate(ver_step, len, b + (z & 0)) in
+   let n8 = len >> 3 in
+   let b0 = n8 > 0 ? iterate(ver_step8, n8, b + (z & 0)) : (b + (z & 0)) in
+   let base = n8 << 3 in
+   let rem = len & 7 in
+   let b1 = rem > 0 ?
+     (let b_a = ver_step(b0, base) in
+      rem == 1 ? b_a :
+      (let b_b = ver_step(b_a, base + 1) in
+       rem == 2 ? b_b :
+       (let b_c = ver_step(b_b, base + 2) in
+        rem == 3 ? b_c :
+        (let b_d = ver_step(b_c, base + 3) in
+         rem == 4 ? b_d :
+         (let b_e = ver_step(b_d, base + 4) in
+          rem == 5 ? b_e :
+          (let b_f = ver_step(b_e, base + 5) in
+           rem == 6 ? b_f : ver_step(b_f, base + 6))))))) : b0 in
    (rd64(b1, 3480) == 0 && rd64(b1, 3456) == 0 && rd64(b1, 3512) == 0 &&
     rd64(b1, 3432) == 0 && rd64(b1, 3440) == 0 && rd64(b1, 3448) == 0 &&
     rd64(b1, 3504) >= rd64(b1, 3496)) ? 0 : -1);
