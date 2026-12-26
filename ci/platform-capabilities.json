@@ -249,7 +249,7 @@
       "description": "Opt-in full 64-bit two's complement signed i64 scalar Frame-ABI contract (proto-verified across 2 independent contexts: games and servers_and_db, preserving default unsigned u32 fail-closed rc=3 ABI).",
       "backing_refs": [
         "docs/FRAME_ABI_SCALAR_DOMAIN_CONTRACT.md",
-        "scripts/test-frame-abi-signed-i64-proto.py",
+        "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs",
         "src/selfhost/record-instruction-atlas.gs"
       ],
       "effect_tokens": [

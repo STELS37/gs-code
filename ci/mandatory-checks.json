@@ -635,10 +635,10 @@
     {
       "id": "test-std-src-tier2-wave2",
       "category": "std-and-services",
-      "source": "scripts/test-std-src-tier2-wave2.py",
+      "source": "scripts/test-std-integration-tier2.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-std-src-tier2-wave2.py"
+        "scripts/test-std-integration-tier2.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -658,17 +658,18 @@
       ],
       "command": [
         "python3",
-        "scripts/test-std-src-tier2-wave2.py"
+        "scripts/test-std-integration-tier2.py",
+        "--selftest-src-wave2"
       ],
       "status": "active"
     },
     {
       "id": "test-std-src-tier2-wave3",
       "category": "std-and-services",
-      "source": "scripts/test-std-src-tier2-wave2.py",
+      "source": "scripts/test-std-integration-tier2.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-std-src-tier2-wave2.py"
+        "scripts/test-std-integration-tier2.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1902,10 +1903,10 @@
     },
     {
       "id": "test-multiarch-exec-slice",
-      "source": "scripts/test-multiarch-exec-slice.py",
+      "source": "scripts/gs-multi-target-router.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-multiarch-exec-slice.py"
+        "scripts/gs-multi-target-router.py"
       ],
       "depends_on": [],
       "expected": {
@@ -1920,16 +1921,17 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-multiarch-exec-slice.py"
+        "scripts/gs-multi-target-router.py",
+        "--selftest-multiarch-exec-slice"
       ],
       "status": "active"
     },
     {
       "id": "test-multiarch-target-emit-caps",
-      "source": "scripts/test-multiarch-exec-slice.py",
+      "source": "scripts/gs-multi-target-router.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-multiarch-exec-slice.py"
+        "scripts/gs-multi-target-router.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1946,8 +1948,9 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-multiarch-exec-slice.py",
-        "--emit-caps"
+        "scripts/gs-multi-target-router.py",
+        "--emit-caps",
+        "--selftest-multiarch-exec-slice"
       ],
       "status": "active"
     },
