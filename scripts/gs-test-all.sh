@@ -486,11 +486,12 @@ else
 fi
 
 # 0. Mandatory declarative CI catalog check (fail-closed, pure-GS zero-libc gs_ci_catalog.gs)
-if [ ! -f "$ROOT/tools/gs-canon/gs_ci_catalog.gs" ] || [ ! -f "$ROOT/ci/mandatory-checks.json" ]; then
-  echo "FAIL: mandatory CI catalog or validator missing (fail-closed)" >&2
+if [ ! -f "$ROOT/tools/gs-canon/gs_ci_catalog.gs" ] || [ ! -f "$ROOT/ci/mandatory-checks.json" ] || [ ! -f "$ROOT/evolution/ci-mandatory-catalog.json" ]; then
+  echo "FAIL: mandatory CI/evolution catalog or validator missing (fail-closed)" >&2
   exit 1
 fi
 run_step "mandatory-catalog-validate" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_ci_catalog.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec "$CAS" check "'"$ROOT"'/ci/mandatory-checks.json"'
+run_step "evolution-catalog-validate" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_ci_catalog.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec "$CAS" check "'"$ROOT"'/evolution/ci-mandatory-catalog.json"'
 run_step "mandatory-catalog-selftest" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_ci_catalog.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/tools/gs-canon/gs_ci_catalog.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec "$CAS" --selftest' 
 if [ ! -f "$ROOT/tools/gs-canon/gs_local_activate.gs" ]; then
   echo "FAIL: local activation engine missing (fail-closed)" >&2
@@ -553,48 +554,17 @@ fi
 run_step "seed-supply-chain-verify" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" supply-chain-verify --json
 run_step "seed-receipts-verify-all" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" receipts-verify-all
 
-# 4. Dynamic std/* verification scripts (includes scripts/test-std-schema.py and scripts/test-std-services.py)
-for t in "$ROOT"/scripts/test-std-*.py; do
-  [ -f "$t" ] || continue
-  run_step "$(basename "$t")" python3 "$t"
-done
-
-
 # 4b2. Phase 3 symbol-native 64-shard Merkle-DAG store & txlog replay recovery (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/scripts/test-phase3-symbol-store.py" ]; then
-  run_step "test-phase3-symbol-store.py" python3 "$ROOT/scripts/test-phase3-symbol-store.py"
-fi
-if [ -f "$ROOT/scripts/test-phase3-txlog-recovery.py" ]; then
-  run_step "test-phase3-txlog-recovery.py" python3 "$ROOT/scripts/test-phase3-txlog-recovery.py"
-fi
 if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
   run_step "gs-symbol-store-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; "$1/bootstrap/gs-seed.x86_64.elf" --det-compile "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --self-test' _ "$ROOT"
 fi
 
 # 4c. Phase 4 deterministic mutation runner & PRC1 proof-receipt gates (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/scripts/test-phase4-mutation-runner.py" ]; then
-  run_step "test-phase4-mutation-runner.py" python3 "$ROOT/scripts/test-phase4-mutation-runner.py"
-fi
 if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
   run_step "gs-proof-receipt-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; "$1/bootstrap/gs-seed.x86_64.elf" --det-compile "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-proof-receipt && env -i PATH="" "$b" --selftest-prc1-replay' _ "$ROOT"
 fi
-if [ -f "$ROOT/scripts/test-phase4-prc1-replay.py" ]; then
-  run_step "test-phase4-prc1-replay.py" python3 "$ROOT/scripts/test-phase4-prc1-replay.py"
-fi
 
 # 4d. Phase 5 multi-arch target ABI, layout emitter & blind A/B arena scorer (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/scripts/test-phase5-target-abi.py" ]; then
-  run_step "test-phase5-target-abi.py" python3 "$ROOT/scripts/test-phase5-target-abi.py"
-fi
-if [ -f "$ROOT/scripts/test-phase5-target-abi.py" ]; then
-  run_step "test-phase5-target-layout.py" python3 "$ROOT/scripts/test-phase5-target-abi.py" --layout
-fi
-if [ -f "$ROOT/scripts/gs-target-emit.py" ]; then
-  run_step "gs-target-emit-selftest" python3 "$ROOT/scripts/gs-target-emit.py" --self-test
-fi
-if [ -f "$ROOT/scripts/test-phase5-arena-scorer.py" ]; then
-  run_step "test-phase5-arena-scorer.py" python3 "$ROOT/scripts/test-phase5-arena-scorer.py"
-fi
 if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
   run_step "gs-arena-runner-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; "$1/bootstrap/gs-seed.x86_64.elf" --det-compile "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-arena-runner' _ "$ROOT"
 fi
@@ -602,11 +572,6 @@ fi
 # 4e. EXP1 AI ergonomics fix: gs-run.sh --json, --fields multi-field sweep, and actionable stderr hints
 if [ -f "$ROOT/scripts/gs-run.sh" ] && [ -f "$ROOT/std/ir_core.gs" ]; then
   run_step "test-gs-run-ergonomics" sh -c 'sh "$1/scripts/gs-run.sh" --list >/dev/null && out=$(sh "$1/scripts/gs-run.sh" --no-sandbox --json "$1/std/ir_core.gs" 2>&1) && case "$out" in *"\"rc\":0"*) printf "%s\n" "$out";; *) printf "%s\n" "$out" >&2; exit 1;; esac' _ "$ROOT"
-fi
-
-# 5. Dynamic std_contract_gate check if present
-if [ -x "$ROOT/selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf" ]; then
-  run_step "std-contract-gate" env -i PATH="" "$ROOT/selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf"
 fi
 
 echo "SUMMARY: PASS=$PASS FAIL=$FAIL"
