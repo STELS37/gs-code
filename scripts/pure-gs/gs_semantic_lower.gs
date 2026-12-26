@@ -20,10 +20,10 @@ fn rd_i32(b:int, off:int) -> int =
   u >= 2147483648 ? (u - 4294967296) : u;
 
 fn wr_u32(b:int, off:int, v:int) -> int =
-  let r0 = buf_set_byte(b, off, v % 256) in
-  let r1 = buf_set_byte(b, off + 1, (v / 256) % 256) in
-  let r2 = buf_set_byte(b, off + 2, (v / 65536) % 256) in
-  let r3 = buf_set_byte(b, off + 3, (v / 16777216) % 256) in
+  let r0 = buf_set_byte(b, off, v & 255) in
+  let r1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
+  let r2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
+  let r3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   r0 + r1 + r2 + r3;
 
 fn rd_u64(b:int, off:int) -> int =
