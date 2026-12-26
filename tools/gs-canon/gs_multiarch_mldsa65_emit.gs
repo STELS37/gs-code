@@ -1,3 +1,4 @@
+import "gc_emit_common.gs"
 // tools/gs-canon/gs_multiarch_mldsa65_emit.gs — Pure-GS zero-libc 3-way ML-DSA-65 (FIPS 204, strict PQC-Only) emitter.
 // Full KeyGen / Sign / Verify + negative tamper/framing tests on GSE4 framed packet (70 B).
 // c_tilde=a3553f46e2e3576913bb741e6499cc40378d2da33a4956fb2b5407db7afd7237e51e3d63929f8046d96cd0d1f34818d6 (48 B)
@@ -7,41 +8,12 @@
 // Modes: 0=valid (rc=0, 48B c_tilde), 1=sig[0]^=1 tamper (rc=41),
 //        2=truncated (rc=42), 3=len overflow (rc=43), 4=bad magic (rc=44), 5=bad seq/replay (rc=45).
 
-effect(mmap) fn gc_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
-effect(mmap) fn gc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
-effect(mmap)
-fn gc_put16le(b:int, o:int, v:int) -> int =
-  let _0 = gc_sb(b, o, v & 255) in
-  let _1 = gc_sb(b, o + 1, (v >> 8) & 255) in
-  (_0 + _1) & 0;
 
-effect(mmap)
-fn gc_put32le(b:int, o:int, v:int) -> int =
-  let _0 = gc_put16le(b, o, v & 65535) in
-  let _1 = gc_put16le(b, o + 2, (v >> 16) & 65535) in
-  (_0 + _1) & 0;
 
-effect(mmap)
-fn gc_put64le(b:int, o:int, lo:int, hi:int) -> int =
-  let _0 = gc_put32le(b, o, lo) in
-  let _1 = gc_put32le(b, o + 4, hi) in
-  (_0 + _1) & 0;
 
-effect(mmap)
-fn gc_get16le(b:int, o:int) -> int =
-  gc_u8(b, o) | (gc_u8(b, o + 1) << 8);
 
-effect(mmap)
-fn gc_get32le(b:int, o:int) -> int =
-  gc_u8(b, o) | (gc_u8(b, o + 1) << 8) | (gc_u8(b, o + 2) << 16) | (gc_u8(b, o + 3) << 24);
 
-effect(mmap)
-fn gc_verify_elf64(b:int, exp_mach:int, exp_sz:int) -> int =
-  (exp_sz < 64) ? 0 :
-  (gc_u8(b, 0) != 127 || gc_u8(b, 1) != 69 || gc_u8(b, 2) != 76 || gc_u8(b, 3) != 70) ? 0 :
-  (gc_u8(b, 4) != 2 || gc_u8(b, 5) != 1 || gc_u8(b, 6) != 1) ? 0 :
-  (gc_get16le(b, 16) != 2 || gc_get16le(b, 18) != exp_mach) ? 0 : 1;
 
 effect(mmap)
 fn x64_c0(b:int) -> int =
@@ -3892,14 +3864,6 @@ fn gc_ok_msg(p:int) -> int =
   let _b18 = gc_sb(p, 18, 0) in
   p + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18) & 0);
 
-effect(openat,write,fsync,close)
-fn gc_write_file(path:int, buf:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 493) in
-  (fd < 0) ? (0 - 1) :
-  let nw = sys_write(fd, buf, len) in
-  let _fs = sys_fsync(fd) in
-  let _cl = sys_close(fd) in
-  (nw == len) ? 0 : (0 - 2);
 
 effect(mmap,write)
 fn gc_print_ok(p:int) -> int =
