@@ -558,6 +558,9 @@ fn run_selftest(st:int) -> int =
 fn is_selftest(p:int) -> int = ub(p, 0) == 45 && ub(p, 2) == 115 ? 1 : 0;
 fn is_check_graph(p:int) -> int =
   ub(p, 0) == 99 && ub(p, 5) == 45 && ub(p, 6) == 103 ? 1 : 0;
+fn is_no_discovery(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 110 && ub(p, 3) == 111
+  && ub(p, 4) == 45 && ub(p, 5) == 100 ? 1 : 0;
 fn is_check(p:int) -> int =
   (ub(p, 0) == 99 && ub(p, 1) == 104 && ub(p, 2) == 101)
   || (ub(p, 0) == 118 && ub(p, 1) == 97 && ub(p, 2) == 108) ? 1 : 0;
@@ -570,7 +573,7 @@ fn main(argc_dummy:int) -> int =
   st < 0 ? sys_exit(202) :
   let a1 = cli_argv_ptr(1) in
   is_selftest(a1) == 1 ? sys_exit(run_selftest(st)) :
-  is_check(a1) == 1 ? (
+  (is_check(a1) == 1 || is_no_discovery(a1) == 1) ? (
     argc < 3 ? sys_exit(201) :
     let chk_p = is_check_graph(a1) == 1 ? 0 : 1 in
     let path = cli_argv_ptr(2) in

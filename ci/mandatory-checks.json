@@ -1723,11 +1723,13 @@
     {
       "id": "test-pkg-cli-contracts",
       "category": "pkg-cli",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "scripts/gs-selfhost-compile.sh",
+      "source": "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
+      "tool": "sh",
       "inputs": [
         "integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs",
-        "integration/pkg-cli-gs/gs_pkg_cli.gs"
+        "integration/pkg-cli-gs/gs_pkg_cli.gs",
+        "integration/pkg-cli-gs/SHA256SUMS",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1751,7 +1753,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p .gs-cache/cas && sh scripts/gs-selfhost-compile.sh integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs .gs-cache/cas/gs_pkg_cli_work_gate.elf && .gs-cache/cas/gs_pkg_cli_work_gate.elf"
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_pkg_cli_work_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" >/dev/null; env -i PATH=\"$PATH\" \"$OUT\""
       ]
     },
     {
