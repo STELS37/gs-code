@@ -191,3 +191,69 @@
 | `M138` | `symstore` | `replay_txlog_record_hash` | `gs-symbol-store-selftest` | KILLED | 321.2 | `AssertionError: expected ERR_TXLOG_REPLAY (313) for record_hash mismatch` |
 | `M139` | `symstore` | `replay_rebuild_root` | `gs-symbol-store-selftest` | KILLED | 353.5 | `AssertionError` |
 | `M140` | `symstore` | `replay_shard_root_mismatch` | `gs-symbol-store-selftest` | KILLED | 273.0 | `AssertionError: expected ERR_BAD_HASH (302) for shard_root mismatch` |
+
+## Expansion to 180 Mutations: `pkg-cli-gs`, `gs-run.sh` TC_FP/Batch & Slteshka Fanout Guard (`GS-MASTER-MUTATION-180-EXPANSION`)
+
+**New Domains Verified Run (`M141`..`M180`):** **40 / 40 KILLED (100.0%)**, `survived=0`, `errors=0`.  
+**Full 180-Mutant Run (`/tmp/gs_mut180_full.json`):** **`139 / 180` KILLED (`77.22%`)**, `survived=6`, `errors=35`, `elapsed_ms=91621.6` (`--jobs 4`, isolated `/tmp/` copies, all 12/12 baselines `rc=0`).
+
+| Domain | Target Module(s) | Mandatory Check | Final Run |
+|---|---|---|---|
+| J (`M141`..`M160`) | `integration/pkg-cli-gs/gs_pkg_cli.gs` | `test-pkg-cli-contracts` | **20 / 20 killed (100%)** |
+| K (`M161`..`M174`) | `scripts/gs-run.sh` (`TC_FP` / `--verify-toolchain` / `--batch`) | `test-gs-run-tcfp-cache` | **14 / 14 killed (100%)** |
+| K (`M175`..`M180`) | `integration/slteshka/slteshka_security_engine_v102.gs` (`let prev` fanout guard) | `test-slteshka-sec-guard` | **6 / 6 killed (100%)** |
+| **New Total (J..K)** | **3 targets / 2 new suites + 1 extended suite** | **3 declarative checks** | **40 / 40 killed (100.0%)** |
+
+### Real Test Coverage Gaps Closed (2 Survivors -> 0 in New Domains)
+
+- **`scripts/test-gs-run-tcfp-cache.py` (2 gaps closed):** `M163` (`bad_version` cache header now asserts exact `corrupt TC_FP cache format` marker instead of falling through to `is_sha256_hex`), `M174` (`--batch --fields "status,,total"` now tested to fail closed with `rc=2` and `empty field name`).
+- **Harness fixes (3 search errors resolved):** `M151` (`work_json_validate` disambiguated with error-print line), `M161` (`tcfp_hex_len` escaped shell length expression), `M177` (`slt_v102_neg_sentinel` disambiguated with `slt_v102_post(` call line).
+
+### Documented Remainder (Pre-Existing Concurrent Dedup Drift on `origin/main`)
+
+Concurrent `Phase 0.4l`/`0.4m` const-getter inlining commits (`242790b77`, `93a6d8904`) on `origin/main` changed 35 search strings in `std/office_exact_contract.gs`, `std/office_2048_contract.gs`, `std/greenchat_e2e_contract.gs`, `std/slteshka_e2e_contract.gs`, `std/proof_receipt.gs`, and `std/frame_abi_triad_verifier.gs`, causing `35 ERROR` + `6 SURVIVED` (`M113..M120`) in Domains A/B/D/E/F/H during the full 180-mutant run (non-killed IDs: `M03` (ERROR), `M22` (ERROR), `M23` (ERROR), `M24` (ERROR), `M31` (ERROR), `M32` (ERROR), `M45` (ERROR), `M46` (ERROR), `M47` (ERROR), `M48` (ERROR), `M49` (ERROR), `M50` (ERROR), `M51` (ERROR), `M52` (ERROR), `M65` (ERROR), `M66` (ERROR), `M67` (ERROR), `M68` (ERROR), `M69` (ERROR), `M70` (ERROR), `M76` (ERROR), `M82` (ERROR), `M101` (ERROR), `M102` (ERROR), `M103` (ERROR), `M104` (ERROR), `M105` (ERROR), `M106` (ERROR), `M107` (ERROR), `M108` (ERROR), `M109` (ERROR), `M110` (ERROR), `M111` (ERROR), `M113` (SURVIVED), `M114` (SURVIVED), `M115` (SURVIVED), `M116` (ERROR), `M117` (SURVIVED), `M118` (ERROR), `M119` (SURVIVED), `M120` (SURVIVED)). All untouched domains remained 100% killed (`catalog` 6/6, `local_activate` 15/15, `symstore` 20/20, `pkg_cli` 20/20, `gs_run_tcfp` 14/14, `slteshka_sec_guard` 6/6).
+
+### Verified `M141`..`M180` Ledger
+
+| ID | Domain | Category | Check | Status | Time (ms) | Kill Reason |
+|---|---|---|---|---|---:|---|
+| `M141` | `pkg_cli` | `has_dotdot_empty` | `test-pkg-cli-contracts` | KILLED | 847.6 | `AssertionError: FAIL has_dotdot_empty: empty path must fail closed (1)` |
+| `M142` | `pkg_cli` | `read_file_nofollow_dotdot` | `test-pkg-cli-contracts` | KILLED | 877.5 | `AssertionError: FAIL read_file_nofollow_dotdot: must return -22` |
+| `M143` | `pkg_cli` | `read_file_nofollow_open_neg` | `test-pkg-cli-contracts` | KILLED | 675.6 | `AssertionError: FAIL read_file_nofollow_open_neg: must propagate negative fd` |
+| `M144` | `pkg_cli` | `validate_json_brace` | `test-pkg-cli-contracts` | KILLED | 794.2 | `AssertionError: FAIL validate_json_brace: must require '{'` |
+| `M145` | `pkg_cli` | `validate_json_ok_flag` | `test-pkg-cli-contracts` | KILLED | 759.5 | `AssertionError: FAIL validate_json_ok_flag: must require ok == 1` |
+| `M146` | `pkg_cli` | `is_json_container_empty` | `test-pkg-cli-contracts` | KILLED | 883.5 | `AssertionError: FAIL is_json_container_empty: n <= 0 must return 0` |
+| `M147` | `pkg_cli` | `is_json_container_arr` | `test-pkg-cli-contracts` | KILLED | 834.6 | `AssertionError: FAIL is_json_container_arr: must return 0 for non-object/non-array` |
+| `M148` | `pkg_cli` | `dir_skip_dot` | `test-pkg-cli-contracts` | KILLED | 828.4 | `AssertionError: FAIL dir_skip_dot: must skip both . and ..` |
+| `M149` | `pkg_cli` | `dir_open_fail` | `test-pkg-cli-contracts` | KILLED | 813.6 | `AssertionError: FAIL dir_open_fail: must return -1 on open failure` |
+| `M150` | `pkg_cli` | `work_argc4_guard` | `test-pkg-cli-contracts` | KILLED | 747.2 | `AssertionError: FAIL work_argc4_guard: missing payload arg must exit 1` |
+| `M151` | `pkg_cli` | `work_json_validate` | `test-pkg-cli-contracts` | KILLED | 938.9 | `AssertionError: FAIL work_json_validate: must reject invalid JSON` |
+| `M152` | `pkg_cli` | `work_key_required` | `test-pkg-cli-contracts` | KILLED | 734.2 | `AssertionError: FAIL work_key_required: must require payload key` |
+| `M153` | `pkg_cli` | `evo_known_op_guard` | `test-pkg-cli-contracts` | KILLED | 1703.5 | `AssertionError: FAIL evo_known_op_guard: unknown op must exit 1` |
+| `M154` | `pkg_cli` | `evo_dotdot_guard` | `test-pkg-cli-contracts` | KILLED | 1580.0 | `AssertionError: FAIL evo_dotdot_guard: dotdot store path must exit 1` |
+| `M155` | `pkg_cli` | `evo_query_argc_cap` | `test-pkg-cli-contracts` | KILLED | 1277.6 | `AssertionError: FAIL evo_query_argc_cap: query op must cap argc <= 5` |
+| `M156` | `pkg_cli` | `evo_req1_guard` | `test-pkg-cli-contracts` | KILLED | 1619.9 | `AssertionError: FAIL evo_req1_guard: req1 op must require argc >= 5` |
+| `M157` | `pkg_cli` | `evo_pair_argc_guard` | `test-pkg-cli-contracts` | KILLED | 1970.6 | `AssertionError: FAIL evo_pair_argc_guard: pair op must require argc == 6` |
+| `M158` | `pkg_cli` | `mig_plan_validate` | `test-pkg-cli-contracts` | KILLED | 1639.7 | `AssertionError: FAIL mig_plan_validate: must validate JSON object AND required marker` |
+| `M159` | `pkg_cli` | `mig_verify_container` | `test-pkg-cli-contracts` | KILLED | 1951.3 | `AssertionError: FAIL mig_verify_container: must validate JSON container` |
+| `M160` | `pkg_cli` | `mig_verify_fail_rc` | `test-pkg-cli-contracts` | KILLED | 1450.9 | `AssertionError: FAIL mig_verify_fail_rc: must return fail-closed rc=3` |
+| `M161` | `gs_run_tcfp` | `tcfp_hex_len` | `test-gs-run-tcfp-cache` | KILLED | 607.5 | `AssertionError: ('short_hex', 0, b'3\n', b'')` |
+| `M162` | `gs_run_tcfp` | `tcfp_hex_charset` | `test-gs-run-tcfp-cache` | KILLED | 612.5 | `AssertionError: ('non_hex', 0, b'3\n', b'')` |
+| `M163` | `gs_run_tcfp` | `tcfp_cache_version` | `test-gs-run-tcfp-cache` | KILLED | 613.7 | `AssertionError: ('bad_version', 1, b'', b'ERR: corrupt TC_FP cache header in /tmp/gs_tcfp_test_0oqu976f/repo/.gs-cache/tc_fp.cache (fail-closed)\n')` |
+| `M164` | `gs_run_tcfp` | `tcfp_corrupt_header_fail` | `test-gs-run-tcfp-cache` | KILLED | 710.1 | `AssertionError: ('short_hex', 0, b'3\n', b'')` |
+| `M165` | `gs_run_tcfp` | `tcfp_empty_manifest_fail` | `test-gs-run-tcfp-cache` | KILLED | 728.3 | `AssertionError: ('missing_manifest', 0, b'3\n', b'')` |
+| `M166` | `gs_run_tcfp` | `tcfp_bad_format_fail` | `test-gs-run-tcfp-cache` | KILLED | 621.9 | `AssertionError: ('empty', 0, b'3\n', b'WARN: skipping format\n')` |
+| `M167` | `gs_run_tcfp` | `tcfp_verify_mismatch_guard` | `test-gs-run-tcfp-cache` | KILLED | 565.4 | `AssertionError: (0, b'', b'')` |
+| `M168` | `gs_run_tcfp` | `tcfp_manifest_compare` | `test-gs-run-tcfp-cache` | KILLED | 652.4 | `AssertionError: cache failed to invalidate on byte+mtime change: b579c47388980d265995c161931630d01775e5d58d1dc83ec5757fae4540d7ba == b579c47388980d265995c161931630d01775e5d58d1dc83ec5757fae4540d7ba` |
+| `M169` | `gs_run_tcfp` | `tcfp_manifest_size` | `test-gs-run-tcfp-cache` | KILLED | 606.4 | `AssertionError: cache failed to invalidate on size-only change: 0a5a742911f813ff7e6d8d9a17a4afc7c091b6d09c42ac154394675da4a8de2f == 0a5a742911f813ff7e6d8d9a17a4afc7c091b6d09c42ac154394675da4a8de2f` |
+| `M170` | `gs_run_tcfp` | `tcfp_manifest_mtime` | `test-gs-run-tcfp-cache` | KILLED | 565.5 | `AssertionError: cache failed to invalidate on byte+mtime change: 3086937e880b74c46753f3e58b0138021bb2fc8e99da61cf8e9e235a0d4847c6 == 3086937e880b74c46753f3e58b0138021bb2fc8e99da61cf8e9e235a0d4847c6` |
+| `M171` | `gs_run_tcfp` | `batch_positional_reject` | `test-gs-run-tcfp-cache` | KILLED | 1785.9 | `AssertionError: (0, b'', b'')` |
+| `M172` | `gs_run_tcfp` | `batch_skip_comments` | `test-gs-run-tcfp-cache` | KILLED | 1446.2 | `AssertionError: (2, b'', b"ERR: --batch line 1 invalid decimal i64 arg '#'. Hint: each line must contain space-separated decimal ints.\n")` |
+| `M173` | `gs_run_tcfp` | `batch_i64_validate` | `test-gs-run-tcfp-cache` | KILLED | 1813.3 | `AssertionError: (2, b'', b'/tmp/gs_tcfp_test_r3wfac_n/repo/scripts/gs-run.sh: 230: Illegal number: nope\n')` |
+| `M174` | `gs_run_tcfp` | `batch_fields_empty_err` | `test-gs-run-tcfp-cache` | KILLED | 1790.1 | `AssertionError: (0, b'status=0 =990 total=1010\n', b'')` |
+| `M175` | `slteshka_sec_guard` | `slt_v86_let_prev_fanout` | `test-slteshka-sec-guard` | KILLED | 1588.7 | `AssertionError: FAIL slt_v86_post: slt_v85_post( called 2 times (expected 1; exponential fanout risk)` |
+| `M176` | `slteshka_sec_guard` | `slt_v102_let_prev_fanout` | `test-slteshka-sec-guard` | KILLED | 1800.7 | `AssertionError: FAIL slt_v102_post: slt_v101_post( called 2 times (expected 1; exponential fanout risk)` |
+| `M177` | `slteshka_sec_guard` | `slt_v102_neg_sentinel` | `test-slteshka-sec-guard` | KILLED | 1944.4 | `AssertionError: FAIL slt_v102_neg_sentinel: must guard v22, v24, v26 < 0 -> 99000` |
+| `M178` | `slteshka_sec_guard` | `slt_v102_early_guard` | `test-slteshka-sec-guard` | KILLED | 2500.5 | `AssertionError: FAIL slt_v102_post: early guard must return r` |
+| `M179` | `slteshka_sec_guard` | `slt_v102_enforce_bit` | `test-slteshka-sec-guard` | KILLED | 1965.5 | `AssertionError: FAIL slt_v102_post: enforce bit mapping mutated` |
+| `M180` | `slteshka_sec_guard` | `slt_v102_strip_v22` | `test-slteshka-sec-guard` | KILLED | 1021.0 | `AssertionError: FAIL slt_v102_strip_v22: entry must strip v22_word` |

@@ -145,6 +145,8 @@ def main() -> int:
             cache_file.write_text(content, encoding="utf-8")
             rc, out, err, _ = run_cmd(["sh", gs_run, str(probe), "1", "2"])
             assert rc != 0 and b"corrupt TC_FP cache" in err, (label, rc, out, err)
+            if label == "bad_version":
+                assert b"corrupt TC_FP cache format" in err, (label, rc, out, err)
         # Remove corrupt cache and ensure clean recovery
         cache_file.unlink()
         rc, out, err, _ = run_cmd(["sh", gs_run, str(probe), "3", "4"])
@@ -177,6 +179,11 @@ def main() -> int:
         assert rc == 2 and b"invalid decimal i64" in err, (rc, out, err)
         rc, out, err, _ = run_cmd(["sh", gs_run, "--batch", str(probe), "1", "2"])
         assert rc == 2 and b"do not pass positional args" in err, (rc, out, err)
+        rc, out, err, _ = run_cmd(
+            ["sh", gs_run, "--batch", "--fields", "status,,total", str(task_a)],
+            stdin_bytes=b"2 500 1000 1000 2000\n",
+        )
+        assert rc == 2 and b"empty field name" in err, (rc, out, err)
         passed += 1
 
         # 9. Explicit --no-sandbox opt-out matches default Landlock output

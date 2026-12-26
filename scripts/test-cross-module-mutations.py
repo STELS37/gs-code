@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Cross-module mutation-testing harness for Master Plan P4 (140 mutations).
+"""Cross-module mutation-testing harness for Master Plan P4 (180 mutations).
 
-Runs 140 meaningful semantic mutations in isolated /tmp/ copies sourced from
+Runs 180 meaningful semantic mutations in isolated /tmp/ copies sourced from
 `origin/main` (falling back to working tree only if a file is not yet committed),
 never mutating the repository working tree.
 
@@ -12,8 +12,11 @@ Targets & declarative mandatory catalog checks:
                          -> verify-mandatory-catalog.py / mandatory-catalog-selftest
   - Domain H (M101..M120): std/frame_abi_triad_verifier.gs -> verify-e2e-triad
   - Domain I (M121..M140): scripts/gs-symbol-store.py -> gs-symbol-store-selftest
+  - Domain J (M141..M160): integration/pkg-cli-gs/gs_pkg_cli.gs -> test-pkg-cli-contracts
+  - Domain K (M161..M180): scripts/gs-run.sh + integration/slteshka/slteshka_security_engine_v102.gs
+                         -> test-gs-run-tcfp-cache / test-slteshka-sec-guard
 
-Exits 0 iff baseline checks pass AND all 140/140 mutants are killed by their
+Exits 0 iff baseline checks pass AND all 180/180 mutants are killed by their
 declared mandatory check (matching expected failure signatures for catalog checks).
 """
 from __future__ import annotations
@@ -920,6 +923,242 @@ def _build_mutants() -> list[Mutant]:
               'if shard_obj.get("shard_root") != new_r:',
               'if False:',
               "gs-symbol-store-selftest"),
+
+        # ---- Domain J: integration/pkg-cli-gs/gs_pkg_cli.gs (20 mutations) ----
+        Mutant("M141", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "has_dotdot_empty",
+              "Allow empty path in has_dotdot (should fail closed 1)",
+              'buf_byte(b, off) == 0 ? 1 : (',
+              'buf_byte(b, off) == 0 ? 0 : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M142", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "read_file_nofollow_dotdot",
+              "Bypass has_dotdot rejection in read_file_nofollow",
+              'has_dotdot(b, path) != 0 ? (0 - 22) : (',
+              '(0 == 1) ? (0 - 22) : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M143", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "read_file_nofollow_open_neg",
+              "Swallow negative open fd in read_file_nofollow",
+              'fd < 0 ? fd : (',
+              'fd < 0 ? 0 : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M144", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "validate_json_brace",
+              "Drop opening brace '{' check in validate_json_object",
+              '(p >= blen || buf_byte(z3, buf + p) != 123) ? 0 : (',
+              '(p >= blen) ? 0 : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M145", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "validate_json_ok_flag",
+              "Relax ok == 1 check to >= 0 in validate_json_object",
+              'rd64(k8, 157372) == 1 ? (',
+              'rd64(k8, 157372) >= 0 ? (',
+              "test-pkg-cli-contracts"),
+        Mutant("M146", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "is_json_container_empty",
+              "Accept empty buffer in is_json_container",
+              'n <= 0 ? 0 : (',
+              'n <= 0 ? 1 : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M147", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "is_json_container_arr",
+              "Accept non-object/non-array byte in is_json_container",
+              'c == 123 ? validate_json_object(z3, start_off, n) : (c == 91 ? 1 : 0)',
+              'c == 123 ? validate_json_object(z3, start_off, n) : (c == 91 ? 1 : 1)',
+              "test-pkg-cli-contracts"),
+        Mutant("M148", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "dir_skip_dot",
+              "Count '..' as real directory entry in step_ev_dir_inner",
+              '(is_dot == 1 || is_dotdot == 1) ? z0 : wr64(z0, 198072, rd64(z0, 198072) + 1)',
+              '(is_dot == 1) ? z0 : wr64(z0, 198072, rd64(z0, 198072) + 1)',
+              "test-pkg-cli-contracts"),
+        Mutant("M149", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "dir_open_fail",
+              "Return 0 instead of -1 on open failure in count_dir_entries",
+              'dfd < 0 ? (0 - 1) : (',
+              'dfd < 0 ? 0 : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M150", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "work_argc4_guard",
+              "Return rc=0 instead of rc=1 when cmd_work misses payload arg",
+              'argc < 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (',
+              'argc < 4 ? (put_e(b, 172080, 67) != 999999999 ? 0 : 0) : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M151", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "work_json_validate",
+              "Bypass invalid JSON rejection in cmd_work",
+              'validate_json_object(b, 0, sz) == 0 ? (\n                  put_e(b, 172216, 61)',
+              'validate_json_object(b, 0, sz) < 0 ? (\n                  put_e(b, 172216, 61)',
+              "test-pkg-cli-contracts"),
+        Mutant("M152", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "work_key_required",
+              "Bypass required key check in cmd_work",
+              'find_sub(b, 0, sz, 200096, 8) == 0 ? (',
+              'find_sub(b, 0, sz, 200096, 8) < 0 ? (',
+              "test-pkg-cli-contracts"),
+        Mutant("M153", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "evo_known_op_guard",
+              "Bypass unknown op rejection in cmd_evolution_store",
+              'is_ev_known_op(b) == 0 ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (',
+              'is_ev_known_op(b) < 0 ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M154", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "evo_dotdot_guard",
+              "Bypass dotdot store path rejection in cmd_evolution_store",
+              'has_dotdot(b, 150528) != 0 ? (put_e(b, 203224, 47) != 999999999 ? 1 : 1) : (',
+              '(0 == 1) ? (put_e(b, 203224, 47) != 999999999 ? 1 : 1) : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M155", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "evo_query_argc_cap",
+              "Loosen query op argc > 5 cap in cmd_evolution_store",
+              'argc > 5 ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (',
+              'argc > 9 ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M156", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "evo_req1_guard",
+              "Loosen req1 op argc < 5 guard in cmd_evolution_store",
+              '(is_ev_req1_op(b) == 1 && argc < 5) ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (',
+              '(is_ev_req1_op(b) == 1 && argc < 4) ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M157", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "evo_pair_argc_guard",
+              "Loosen pair op argc != 6 guard in cmd_evolution_store",
+              '(st_eq(b, 151552, 202160) == 1 && argc != 6) ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (',
+              '(st_eq(b, 151552, 202160) == 1 && argc < 5) ? (put_e(b, 172376, 761) != 999999999 ? 1 : 1) : (',
+              "test-pkg-cli-contracts"),
+        Mutant("M158", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "mig_plan_validate",
+              "Drop required marker check in cmd_migration_plan",
+              '(validate_json_object(b, 0, sz) == 0 || find_sub(b, 0, sz, 202232, 18) == 0) ? (',
+              '(validate_json_object(b, 0, sz) == 0) ? (',
+              "test-pkg-cli-contracts"),
+        Mutant("M159", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "mig_verify_container",
+              "Bypass JSON container validation in cmd_migration_verify",
+              'is_json_container(b, 262144, csz) == 0 ? (',
+              'is_json_container(b, 262144, csz) < 0 ? (',
+              "test-pkg-cli-contracts"),
+        Mutant("M160", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "mig_verify_fail_rc",
+              "Return rc=0 instead of fail-closed rc=3 in cmd_migration_verify",
+              'p != 999999999 ? 3 : 3',
+              'p != 999999999 ? 0 : 0',
+              "test-pkg-cli-contracts"),
+
+        # ---- Domain K: scripts/gs-run.sh + slteshka_security_engine_v102.gs (20 mutations) ----
+        Mutant("M161", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_hex_len",
+              "Accept short hex fingerprint in is_sha256_hex",
+              '[ "${#_h}" -eq 64 ] || return 1',
+              '[ "${#_h}" -ge 8 ] || return 1',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M162", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_hex_charset",
+              "Accept non-hex [g-z] chars in is_sha256_hex",
+              '*[!0-9a-f]*) return 1 ;;',
+              '*[!0-9a-z]*) return 1 ;;',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M163", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_cache_version",
+              "Accept arbitrary v* cache format header instead of v1",
+              "'v1 '*)",
+              "'v'*)",
+              "test-gs-run-tcfp-cache"),
+        Mutant("M164", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_corrupt_header_fail",
+              "Bypass corrupt TC_FP cache header fail-closed check",
+              'if ! is_sha256_hex "$_cached_fp"; then',
+              'if false; then',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M165", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_empty_manifest_fail",
+              "Bypass missing manifest fail-closed check in TC_FP cache",
+              'if [ -z "$_cached_mf" ]; then',
+              'if false; then',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M166", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_bad_format_fail",
+              "Warn instead of failing closed on bad TC_FP cache format",
+              'echo "ERR: corrupt TC_FP cache format in $TC_FP_CACHE (fail-closed)" >&2\n        return 1',
+              'echo "WARN: skipping format" >&2\n        _cached_ok=0',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M167", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_verify_mismatch_guard",
+              "Bypass --verify-toolchain same-mtime mismatch guard",
+              'if [ "$_cached_ok" = "1" ] && [ "$_cached_mf" = "$_live_mf" ] && [ "$_cached_fp" != "$_fresh_fp" ]; then',
+              'if false; then',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M168", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_manifest_compare",
+              "Ignore live manifest drift on TC_FP cache hit",
+              'if [ "$_cached_ok" = "1" ] && [ "$_cached_mf" = "$_live_mf" ]; then',
+              'if [ "$_cached_ok" = "1" ]; then',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M169", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_manifest_size",
+              "Drop file size (%s) from toolchain_manifest",
+              "stat -c '%n|%.9Y|%s' \"$@\" 2>/dev/null",
+              "stat -c '%n|%.9Y' \"$@\" 2>/dev/null",
+              "test-gs-run-tcfp-cache"),
+        Mutant("M170", "gs_run_tcfp", "scripts/gs-run.sh", "tcfp_manifest_mtime",
+              "Drop mtime_ns (%.9Y) from toolchain_manifest",
+              "stat -c '%n|%.9Y|%s' \"$@\" 2>/dev/null",
+              "stat -c '%n|%s' \"$@\" 2>/dev/null",
+              "test-gs-run-tcfp-cache"),
+        Mutant("M171", "gs_run_tcfp", "scripts/gs-run.sh", "batch_positional_reject",
+              "Allow positional args with --batch",
+              'if [ $# -gt 0 ]; then\n    echo "ERR: --batch reads space-separated decimal i64 args per line from stdin (do not pass positional args)." >&2\n    exit 2\n  fi',
+              'if false; then\n    exit 2\n  fi',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M172", "gs_run_tcfp", "scripts/gs-run.sh", "batch_skip_comments",
+              "Stop skipping '#' comment lines in --batch",
+              "''|'#'*) continue ;;",
+              "'') continue ;;",
+              "test-gs-run-tcfp-cache"),
+        Mutant("M173", "gs_run_tcfp", "scripts/gs-run.sh", "batch_i64_validate",
+              "Bypass is_i64 validation in --batch",
+              'if ! is_i64 "$_tok"; then',
+              'if false; then',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M174", "gs_run_tcfp", "scripts/gs-run.sh", "batch_fields_empty_err",
+              "Bypass empty field name rejection in --batch",
+              'if [ -z "$_b_fk" ]; then',
+              'if false; then',
+              "test-gs-run-tcfp-cache"),
+        Mutant("M175", "slteshka_sec_guard", "integration/slteshka/slteshka_security_engine_v102.gs", "slt_v86_let_prev_fanout",
+              "Re-introduce 2x eager-ternary fanout in slt_v86_post",
+              "  let prev = slt_v85_post(r, v26_word, quorum_word) in\n"
+              "  r != 3000051 ? r :\n"
+              "    (v24_word >= 4611686018427387904 ?\n"
+              "      let b = slt_v86_v24_b24_b23(v24_word) in\n"
+              "      (b != 0 ?\n"
+              "        let e = slt_v76_enforce(quorum_word) in\n"
+              "        (b >= 2 ? (e == 1 ? 4840100 : 4840101) : (e == 1 ? 4830100 : 4830101)) :\n"
+              "        prev) :\n"
+              "      prev);",
+              "  let prev = slt_v85_post(r, v26_word, quorum_word) in\n"
+              "  r != 3000051 ? r :\n"
+              "    (v24_word >= 4611686018427387904 ?\n"
+              "      let b = slt_v86_v24_b24_b23(v24_word) in\n"
+              "      (b != 0 ?\n"
+              "        let e = slt_v76_enforce(quorum_word) in\n"
+              "        (b >= 2 ? (e == 1 ? 4840100 : 4840101) : (e == 1 ? 4830100 : 4830101)) :\n"
+              "        slt_v85_post(r, v26_word, quorum_word)) :\n"
+              "      prev);",
+              "test-slteshka-sec-guard"),
+        Mutant("M176", "slteshka_sec_guard", "integration/slteshka/slteshka_security_engine_v102.gs", "slt_v102_let_prev_fanout",
+              "Re-introduce 2x eager-ternary fanout in slt_v102_post",
+              "  let prev = slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word) in\n"
+              "  r != 3000051 ? r :\n"
+              "    (v22_word >= 6917529027641081856 ?\n"
+              "      let b = slt_v102_v22_b10_b9(v22_word) in\n"
+              "      (b != 0 ?\n"
+              "        let e = slt_v76_enforce(quorum_word) in\n"
+              "        (b >= 2 ? (e == 1 ? 5160100 : 5160101) : (e == 1 ? 5150100 : 5150101)) :\n"
+              "        prev) :\n"
+              "      prev);",
+              "  let prev = slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word) in\n"
+              "  r != 3000051 ? r :\n"
+              "    (v22_word >= 6917529027641081856 ?\n"
+              "      let b = slt_v102_v22_b10_b9(v22_word) in\n"
+              "      (b != 0 ?\n"
+              "        let e = slt_v76_enforce(quorum_word) in\n"
+              "        (b >= 2 ? (e == 1 ? 5160100 : 5160101) : (e == 1 ? 5150100 : 5150101)) :\n"
+              "        slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word)) :\n"
+              "      prev);",
+              "test-slteshka-sec-guard"),
+        Mutant("M177", "slteshka_sec_guard", "integration/slteshka/slteshka_security_engine_v102.gs", "slt_v102_neg_sentinel",
+              "Drop v26_word < 0 guard in slteshka_security_engine_v102",
+              "(v22_word < 0 || v24_word < 0 || v26_word < 0) ? 99000 :\n    slt_v102_post(",
+              "(v22_word < 0 || v24_word < 0) ? 99000 :\n    slt_v102_post(",
+              "test-slteshka-sec-guard"),
+        Mutant("M178", "slteshka_sec_guard", "integration/slteshka/slteshka_security_engine_v102.gs", "slt_v102_early_guard",
+              "Return prev instead of r on early guard in slt_v102_post",
+              "  let prev = slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word) in\n  r != 3000051 ? r :",
+              "  let prev = slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word) in\n  r != 3000051 ? prev :",
+              "test-slteshka-sec-guard"),
+        Mutant("M179", "slteshka_sec_guard", "integration/slteshka/slteshka_security_engine_v102.gs", "slt_v102_enforce_bit",
+              "Collapse enforce bit 5160101 -> 5160100 in slt_v102_post",
+              '(b >= 2 ? (e == 1 ? 5160100 : 5160101) : (e == 1 ? 5150100 : 5150101))',
+              '(b >= 2 ? (e == 1 ? 5160100 : 5160100) : (e == 1 ? 5150100 : 5150101))',
+              "test-slteshka-sec-guard"),
+        Mutant("M180", "slteshka_sec_guard", "integration/slteshka/slteshka_security_engine_v102.gs", "slt_v102_strip_v22",
+              "Pass unstripped v22_word to base engine in slteshka_security_engine_v102",
+              'slt_v102_strip_v22(v22_word),',
+              'v22_word,',
+              "test-slteshka-sec-guard"),
     ]
 
 
@@ -978,6 +1217,13 @@ def _make_isolated_root(tmp_parent: Path, copy_dirs: set[str], ref_files: list[s
             old_root = 'ROOT = Path("/srv/projects/gs-code")'
             if old_root in txt:
                 e2e.write_text(txt.replace(old_root, "ROOT = Path(__file__).resolve().parent.parent", 1), encoding="utf-8")
+    # Isolate REPO and GS_RUN_SRC in scripts/test-gs-run-tcfp-cache.py
+    tcfp = iso / "scripts" / "test-gs-run-tcfp-cache.py"
+    if tcfp.is_file() and not tcfp.is_symlink():
+        txt = tcfp.read_text(encoding="utf-8")
+        txt = txt.replace('REPO = Path("/srv/projects/gs-code")', 'REPO = Path(__file__).resolve().parent.parent', 1)
+        txt = txt.replace('GS_RUN_SRC = Path("/tmp/gs_tcfp_patch/gs-run.sh")', 'GS_RUN_SRC = REPO / "scripts" / "gs-run.sh"', 1)
+        tcfp.write_text(txt, encoding="utf-8")
     # Isolate ELF_A/ELF_B in scripts/test-std-office-exact-contract.py to avoid shared /tmp/ races
     oec = iso / "scripts" / "test-std-office-exact-contract.py"
     if oec.is_file() and not oec.is_symlink():
@@ -1040,6 +1286,12 @@ def _run_check(iso: Path, check_id: str) -> subprocess.CompletedProcess[str]:
         cmd = ["python3", "scripts/verify-e2e-triad.py", "--cache-dir", str(iso.parent / "triad_cache")]
     elif check_id == "gs-symbol-store-selftest":
         cmd = ["python3", "scripts/gs-symbol-store.py", "--self-test"]
+    elif check_id == "test-pkg-cli-contracts":
+        cmd = ["python3", "scripts/test-pkg-cli-contracts.py"]
+    elif check_id == "test-gs-run-tcfp-cache":
+        cmd = ["python3", "scripts/test-gs-run-tcfp-cache.py"]
+    elif check_id == "test-slteshka-sec-guard":
+        cmd = ["python3", "scripts/test-slteshka-sec-guard.py"]
     else:
         raise ValueError(f"unknown check_id: {check_id}")
     return subprocess.run(cmd, cwd=str(iso), capture_output=True, text=True, timeout=120)
@@ -1074,6 +1326,15 @@ def _run_single_mutant(m: Mutant) -> dict:
         ref_files.append("scripts/verify-e2e-triad.py")
     elif m.check_id == "gs-symbol-store-selftest":
         copy_dirs.add("scripts")
+    elif m.check_id == "test-pkg-cli-contracts":
+        copy_dirs.update({"scripts", "integration"})
+        ref_files.append("scripts/test-pkg-cli-contracts.py")
+    elif m.check_id == "test-gs-run-tcfp-cache":
+        copy_dirs.add("scripts")
+        ref_files.append("scripts/test-gs-run-tcfp-cache.py")
+    elif m.check_id == "test-slteshka-sec-guard":
+        copy_dirs.update({"scripts", "integration"})
+        ref_files.append("scripts/test-slteshka-sec-guard.py")
 
     with tempfile.TemporaryDirectory(prefix=f"gs_mut100_{m.mid}_") as td:
         iso = _make_isolated_root(Path(td), copy_dirs, ref_files)
@@ -1167,7 +1428,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="gs_mut100_baseline_") as td:
         iso = _make_isolated_root(
             Path(td),
-            {"std", "scripts", "ci"},
+{"std", "scripts", "ci", "integration"},
             [
                 "std/office_exact_contract.gs",
                 "std/office_2048_contract.gs",
@@ -1186,6 +1447,12 @@ def main() -> int:
                 "std/frame_abi_triad_verifier.gs",
                 "scripts/verify-e2e-triad.py",
                 "scripts/gs-symbol-store.py",
+                "integration/pkg-cli-gs/gs_pkg_cli.gs",
+                "scripts/test-pkg-cli-contracts.py",
+                "scripts/gs-run.sh",
+                "scripts/test-gs-run-tcfp-cache.py",
+                "integration/slteshka/slteshka_security_engine_v102.gs",
+                "scripts/test-slteshka-sec-guard.py",
             ],
         )
         for dom, cid in [
@@ -1198,6 +1465,9 @@ def main() -> int:
             ("local_activate", "local-activation-selftest"),
             ("triad_verifier", "verify-e2e-triad"),
             ("symstore", "gs-symbol-store-selftest"),
+            ("pkg_cli", "test-pkg-cli-contracts"),
+            ("gs_run_tcfp", "test-gs-run-tcfp-cache"),
+            ("slteshka_sec_guard", "test-slteshka-sec-guard"),
         ]:
             if dom in domains:
                 p = _run_check(iso, cid)

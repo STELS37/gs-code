@@ -943,6 +943,44 @@
       "expected_result": "exit 0",
       "real_failure_mode": "non-zero exit or assertion failure in scripts/test-gs-cli-batch-adoption.py",
       "mandatory": true
+    },
+    {
+      "id": "test-pkg-cli-contracts",
+      "category": "pkg-cli",
+      "source": "scripts/test-pkg-cli-contracts.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-pkg-cli-contracts.py",
+        "integration/pkg-cli-gs/gs_pkg_cli.gs"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "expected_result": "exit 0 and PKG_CLI_CONTRACTS_PASS",
+      "real_failure_mode": "gs_pkg_cli.gs work/evolution/migration-verify fail-closed contracts or dotdot/JSON guards regress",
+      "cmd": [
+        "python3",
+        "scripts/test-pkg-cli-contracts.py"
+      ]
+    },
+    {
+      "id": "test-slteshka-sec-guard",
+      "category": "slteshka",
+      "source": "scripts/test-slteshka-sec-guard.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-slteshka-sec-guard.py",
+        "integration/slteshka/slteshka_security_engine_v102.gs"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "expected_result": "exit 0 and SLTESHA_SEC_GUARD_PASS",
+      "real_failure_mode": "slt_v86_post..slt_v102_post re-introduce exponential 2^17 eager-ternary fanout or drop negative/strip guards",
+      "cmd": [
+        "python3",
+        "scripts/test-slteshka-sec-guard.py"
+      ]
     }
   ]
 }
