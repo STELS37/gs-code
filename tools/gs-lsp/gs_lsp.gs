@@ -1404,6 +1404,76 @@ effect(mmap, net_tcp, read, write, close) fn lsp_ipc_xchg(mem:int, cmd:int, clen
     )
   );
 
+// --- gs_lsp 6.1: ATLAS_BRIEF hover card helpers (resident RAM brief + graceful fallback) ---
+/// Return 1 if raw buffer window [raw..raw+rlen-1] contains "MATCH=0\n".
+effect(mmap) fn lsp_hv_brief_miss_step(found:int, i:int, cfg:int) -> int =
+  found != 0 ? 1 : (
+    let raw = buf_u64(cfg, 0) in let lim = buf_u64(cfg, 8) in
+    (i + 8 <= lim &&
+     lsp_ub(raw, i) == 77 && lsp_ub(raw, i + 1) == 65 &&
+     lsp_ub(raw, i + 2) == 84 && lsp_ub(raw, i + 3) == 67 &&
+     lsp_ub(raw, i + 4) == 72 && lsp_ub(raw, i + 5) == 61 &&
+     lsp_ub(raw, i + 6) == 48 && lsp_ub(raw, i + 7) == 10) ? 1 : 0
+  );
+
+/// Check whether an ATLAS_BRIEF response reports a miss ("MATCH=0\n").
+effect(mmap) fn lsp_hv_brief_is_miss(raw:int, rlen:int, cfg:int) -> int =
+  rlen < 8 ? 1 : (
+    let lim = rlen > 512 ? 512 : rlen in
+    let _c = lsp_p2(cfg, 0, raw, lim) in
+    iterate(lsp_hv_brief_miss_step, lim - 7, 0, cfg) + (_c & 0)
+  );
+
+/// JSON-escape one byte of an ATLAS_BRIEF response into out (capped at 1536 B).
+effect(mmap) fn lsp_hv_brief_esc_step(pos:int, i:int, cfg:int) -> int =
+  let lim = buf_u64(cfg, 16) in
+  (i >= lim || pos >= 1532) ? pos : (
+    let c = lsp_ub(buf_u64(cfg, 0), i) in let dst = buf_u64(cfg, 8) in
+    c == 13 ? pos : (
+      c == 10 ? (
+        let _u = buf_set_byte(dst, pos, 92) + buf_set_byte(dst, pos + 1, 110) in
+        pos + 2 + (_u & 0)
+      ) : (
+        (c == 34 || c == 92) ? (
+          let _u = buf_set_byte(dst, pos, 92) + buf_set_byte(dst, pos + 1, c) in
+          pos + 2 + (_u & 0)
+        ) : (
+          let oc = (c == 9 || c < 32 || c == 127) ? 32 : c in
+          let _u = buf_set_byte(dst, pos, oc) in
+          pos + 1 + (_u & 0)
+        )
+      )
+    )
+  );
+
+/// Validate and JSON-escape an ATLAS_BRIEF response into out; returns escaped length or 0 on miss/invalid.
+effect(mmap) fn lsp_hv_brief_format(raw:int, rlen:int, out:int, cfg:int) -> int =
+  (rlen < 12 ||
+   lsp_ub(raw, 0) != 66 || lsp_ub(raw, 1) != 82 ||
+   lsp_ub(raw, 2) != 73 || lsp_ub(raw, 3) != 69 ||
+   lsp_ub(raw, 4) != 70 || lsp_ub(raw, 5) != 32 ||
+   lsp_ub(raw, 6) != 113 || lsp_ub(raw, 7) != 61) ? 0 : (
+    lsp_hv_brief_is_miss(raw, rlen, cfg) == 1 ? 0 : (
+      let lim = rlen > 4096 ? 4096 : rlen in
+      let _c = lsp_p2(cfg, 0, raw, out) + buf_set_u64(cfg, 16, lim) in
+      iterate(lsp_hv_brief_esc_step, lim, 0, cfg) + (_c & 0)
+    )
+  );
+
+/// Query resident atlas ATLAS_BRIEF <sym> via /run/gsd/gsd-ipc.sock; returns 1 on hit (len at mem+127680), 0 on miss/unavailable.
+effect(mmap, net_tcp, read, write, close) fn lsp_hv_query_brief(mem:int, cfg:int, q:int, qlen:int, out:int) -> int =
+  (qlen <= 0 || qlen > 95) ? 0 : (
+    let cmd = mem + 127536 in
+    let _p0 = lsp_p2(cmd, 0, 5927404870755439681, 541476169) in
+    let _cp = lsp_copy_bytes(cmd + 12, q, qlen, cfg) + buf_set_byte(cmd, 12 + qlen, 10) in
+    let abuf = mem + 262144 in
+    let rn = lsp_ipc_xchg(mem, cmd + ((_p0 + _cp) & 0), 13 + qlen, abuf) in
+    rn <= 0 ? 0 : (
+      let flen = lsp_hv_brief_format(abuf, rn, out, cfg) in
+      flen <= 0 ? 0 : (let _w = buf_set_u64(mem, 127680, flen) in 1 + (_w & 0))
+    )
+  );
+
 // --- gs_lsp 4.2: ATLAS_VERSION client cache (32 slots x 1024 B @ mem+327680, meta @ mem+458752) ---
 effect(mmap) fn lsp_cache_clear_step(acc:int, i:int, mem:int) -> int =
   acc + (buf_set_u64(mem + 327680 + i * 4096, 0, 0) & 0);
@@ -1634,9 +1704,12 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_query(buf:int, n
   let at_hit = (mode == 0 && need_at == 1) ? (c_def >= 0 ? 1 : (let r = lsp_atlas_scan(mem, cfg, mem + 24584, sym_len, 0) in let _st = r == 1 ? (let pl = buf_u64(mem, 127088) in let tmp = mem + 110592 in let _pk = lsp_p2(tmp, 0, buf_u64(mem, 127096), pl) + lsp_copy_bytes(tmp + 16, mem + 127104, pl, cfg) in lsp_cache_put(mem, cfg, 0, mem + 24584, sym_len, aver, tmp + (_pk & 0), pl + 16)) : 0 in r + (_st & 0))) : 0 in
   let c_hv = (mode == 1 && need_at == 1) ? lsp_cache_find(mem, cfg, 7, mem + 24584, sym_len, aver) : -1 in
   let _ch_ld = c_hv >= 0 ? (let sl = mem + 327680 + c_hv * 4096 in let dl = buf_u64(sl, 24) in buf_set_u64(mem, 127680, dl) + lsp_copy_bytes(mem + 127700, sl + 128, dl, cfg)) : 0 in
-  let hv_hit = (mode == 1 && need_at == 1) ? (c_hv >= 0 ? 1 : (let r = lsp_ipc_query_atlas(mem, cfg, mem + 24584, sym_len, 7) in let _st = r == 1 ? lsp_cache_put(mem, cfg, 7, mem + 24584, sym_len, aver, mem + 127700, buf_u64(mem, 127680)) : 0 in r + (_st & 0))) : 0 in
+  let hv_brief = (mode == 1 && need_at == 1 && c_hv < 0) ? lsp_hv_query_brief(mem, cfg, mem + 24584, sym_len, mem + 127700) : 0 in
+  let hv_hit = (mode == 1 && need_at == 1) ? (c_hv >= 0 ? 1 : (hv_brief == 1 ? (let _st = lsp_cache_put(mem, cfg, 7, mem + 24584, sym_len, aver, mem + 127700, buf_u64(mem, 127680)) in 1 + (_st & 0)) : (let r = lsp_ipc_query_atlas(mem, cfg, mem + 24584, sym_len, 7) in let _st = r == 1 ? lsp_cache_put(mem, cfg, 7, mem + 24584, sym_len, aver, mem + 127700, buf_u64(mem, 127680)) : 0 in r + (_st & 0)))) : 0 in
   let hv_len0 = hv_hit == 1 ? buf_u64(mem, 127680) : 0 in
-  let hv_canon = (hv_hit == 1 && hv_len0 > 0) ? lsp_hv_has_canon(mem + 127700, hv_len0, cfg) : 0 in
+  let hv_has_prot = (hv_hit == 1 && hv_len0 > 0) ? lsp_hv_has_canon(mem + 127700, hv_len0, cfg) : 0 in
+  let hv_is_brief = (hv_hit == 1 && hv_len0 >= 8 && lsp_ub(mem + 127700, 0) == 66 && lsp_ub(mem + 127700, 1) == 82 && lsp_ub(mem + 127700, 2) == 73 && lsp_ub(mem + 127700, 3) == 69 && lsp_ub(mem + 127700, 4) == 70) ? 1 : 0 in
+  let hv_canon = (hv_has_prot == 1 && hv_is_brief == 0) ? 1 : 0 in
   let _hv_cb = hv_canon == 1 ? lsp_hv_put_canon_badge(mem + 127700 + hv_len0) : 0 in
   let hv_len = hv_canon == 1 ? (hv_len0 + 72) : hv_len0 in
   let loc_si = (mode == 1 && ok == 0 && hv_hit == 0 && sym_len > 0) ? lsp_hv_find_doc_sym(mem + 24584, sym_len, mem, cfg) : -1 in
@@ -2188,9 +2261,17 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let sig_ap_ok = (sg_h1 == 1 && buf_u64(cfg, 120) == 2 && buf_u64(mem, 24648) == 5 && lsp_ub(mem, 24584) == 109) ? (1 + (_sg_w & 0)) : (0 + (_sg_w & 0)) in
   let sg_h2 = lsp_sig_find_call(_ml_d + 192, 36, 1, 19, cfg, mem) in
   let sig_ns_ok = (sg_h2 == 1 && buf_u64(cfg, 120) == 1 && buf_u64(mem, 24648) == 5 && lsp_ub(mem, 24584) == 111) ? 1 : 0 in
-  let ok = (hv_ml_ok == 1 && hv_tr_ok == 1 && sig_ap_ok == 1 && sig_ns_ok == 1 && hv_loc_ok == 1 && hv_can_ok == 1 && hv_mis_ok == 1 && fm_tc_ok == 1 && fm_np_ok == 1 && fm_be_ok == 1 && rn_tr_ok == 1 && rn_lr_ok == 1 && rn_dn_ok == 1 && ipc_emp_ok == 1 && ca_ok == 1 && ca_deny_ok == 1 && ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=86 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,ipc_ws_empty_fast,ca_lru_allow,ca_lru_deny_kw_miss,rn_uni_trans,rn_uni_lru,rn_uni_deny,fmt_trim_crlf,fmt_noop_clean,fmt_bounds_empty,hv_local_doc,hv_canon_badge,hv_miss_hint,hv_multiline_doc,hv_trans_card,sig_active_param,sig_active_nested,shutdown)
-", 1217) : 0 in
+  // gs_lsp 6.1: steps 87..89 (hv_brief_card, hv_brief_miss_fb, hv_brief_bounds)
+  let _br_d = mem + 58624 in
+  let _br_w1 = buf_set_u64(_br_d, 0, 4427355394864140866) + buf_set_u64(_br_d, 8, 8031079521690323558) + buf_set_u64(_br_d, 16, 7146495070721764463) + buf_set_u64(_br_d, 24, 7434986891179421281) + buf_set_u64(_br_d, 32, 4996192269971307123) + buf_set_u64(_br_d, 40, 8315650671940880722) + buf_set_u64(_br_d, 48, 7142835871278194989) + buf_set_byte(_br_d, 56, 104) + buf_set_byte(_br_d, 57, 101) + buf_set_byte(_br_d, 58, 99) + buf_set_byte(_br_d, 59, 107) + buf_set_byte(_br_d, 60, 10) in
+  let _br_fl = lsp_hv_brief_format(_br_d, 61, mem + 925696, cfg) in
+  let hv_br_ok = (_br_fl > 61 && lsp_hv_has_canon(mem + 925696, _br_fl, cfg) == 1) ? (1 + (_br_w1 & 0)) : (0 + (_br_w1 & 0)) in
+  let _br_w2 = buf_set_u64(_br_d + 128, 0, 4427355394864140866) + buf_set_u64(_br_d + 128, 8, 4415853463788653176) + buf_set_byte(_br_d + 128, 16, 48) + buf_set_byte(_br_d + 128, 17, 10) in
+  let hv_bm_ok = lsp_hv_brief_format(_br_d + 128, 18, mem + 925696, cfg) == 0 ? (1 + (_br_w2 & 0)) : (0 + (_br_w2 & 0)) in
+  let hv_bb_ok = (lsp_hv_brief_format(_br_d, 0, mem + 925696, cfg) == 0 && lsp_hv_brief_format(_br_d + 128, 4, mem + 925696, cfg) == 0 && lsp_hv_brief_format(_br_d, 8000, mem + 925696, cfg) <= 1536) ? 1 : 0 in
+  let ok = (hv_br_ok == 1 && hv_bm_ok == 1 && hv_bb_ok == 1 && hv_ml_ok == 1 && hv_tr_ok == 1 && sig_ap_ok == 1 && sig_ns_ok == 1 && hv_loc_ok == 1 && hv_can_ok == 1 && hv_mis_ok == 1 && fm_tc_ok == 1 && fm_np_ok == 1 && fm_be_ok == 1 && rn_tr_ok == 1 && rn_lr_ok == 1 && rn_dn_ok == 1 && ipc_emp_ok == 1 && ca_ok == 1 && ca_deny_ok == 1 && ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=89 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,ipc_ws_empty_fast,ca_lru_allow,ca_lru_deny_kw_miss,rn_uni_trans,rn_uni_lru,rn_uni_deny,fmt_trim_crlf,fmt_noop_clean,fmt_bounds_empty,hv_local_doc,hv_canon_badge,hv_miss_hint,hv_multiline_doc,hv_trans_card,sig_active_param,sig_active_nested,hv_brief_card,hv_brief_miss_fb,hv_brief_bounds,shutdown)
+", 1264) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
 
