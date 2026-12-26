@@ -6959,7 +6959,21 @@ fn mv_sha256_to(b:int, src_off:int, src_len:int, dst_off:int) -> int =
 
 
 effect(proc) fn fx_mv_fork() -> int = sys_fork();
+effect(proc) fn fx_mv_getpid() -> int = sys_getpid();
 effect(proc) fn fx_mv_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
+effect(mmap)
+fn mv_stamp_pid8(b:int, off:int, pid:int) -> int =
+  let p0 = pid < 0 ? 0 : (pid % 100000000) in
+  let d0 = 48 + ((p0 / 10000000) % 10) in
+  let d1 = 48 + ((p0 / 1000000) % 10) in
+  let d2 = 48 + ((p0 / 100000) % 10) in
+  let d3 = 48 + ((p0 / 10000) % 10) in
+  let d4 = 48 + ((p0 / 1000) % 10) in
+  let d5 = 48 + ((p0 / 100) % 10) in
+  let d6 = 48 + ((p0 / 10) % 10) in
+  let d7 = 48 + (p0 % 10) in
+  let w = d0 | (d1 << 8) | (d2 << 16) | (d3 << 24) | (d4 << 32) | (d5 << 40) | (d6 << 48) | (d7 << 56) in
+  wr64(b, off, w);
 
 effect(mmap)
 fn mv_init_strs1(b:int) -> int =
@@ -6972,8 +6986,8 @@ fn mv_init_strs1(b:int) -> int =
   let m6 = wr64(m5, 772344, 7811898643973352820) in
   let m7 = wr64(m6, 772352, 1752378981) in
   let m8 = wr64(m7, 772368, 6877954509372224559) in
-  let m9 = wr64(m8, 772376, 3342626916210275949) in
-  let m10 = wr64(m9, 772384, 6712421) in
+  let m9 = wr64(m8, 772376, 3472328296230778477) in
+  let m10 = wr64(m9, 772384, 28829629446893616) in
   let m11 = wr64(m10, 772400, 7020664749254716717) in
   let m12 = wr64(m11, 772408, 108) in
   let m13 = wr64(m12, 772416, 12589) in
@@ -7023,7 +7037,8 @@ effect(mmap, openat, close, proc, unlinkat, exit_group)
 fn mv_exec_gs(b:int) -> int =
   let _s1 = mv_init_strs1(b) in
   let _s2 = mv_init_strs2(b + (_s1 & 0)) in
-  let b0 = b + ((_s1 + _s2) & 0) in
+  let pid = fx_mv_getpid() in
+  let b0 = mv_stamp_pid8(b + ((_s1 + _s2) & 0), 772379, pid) in
   let cfd = fx_open_nf(b0 + 772304) in
   cfd < 0 ? 0 : (
     let ccl = fx_close(cfd) in
@@ -7052,7 +7067,7 @@ fn mv_exec_gs(b:int) -> int =
         fx_exit(ex1 >= 0 ? 127 : 127)
       ) : (
         let w1 = fx_mv_wait4(p1, e2 + 772928) in
-        let st1 = (rd32(e2 + (w1 & 0), 772928) >> 8) & 255 in
+        let st1 = rd32(e2 + (w1 & 0), 772928) in
         st1 != 0 ? (
           let u1 = fx_evj_unlinkat(e2 + 772368) in
           u1 != 999999999 ? 2 : 2
@@ -7069,7 +7084,7 @@ fn mv_exec_gs(b:int) -> int =
               fx_exit(ex2 >= 0 ? 127 : 127)
             ) : (
               let w2 = fx_mv_wait4(p2, r1 + 772928) in
-              let st2 = (rd32(r1 + (w2 & 0), 772928) >> 8) & 255 in
+              let st2 = rd32(r1 + (w2 & 0), 772928) in
               let u3 = fx_evj_unlinkat(r1 + 772368) in
               let _ch = u3 & 0 in
               st2 == 0 ? (1 + _ch) : (3 + _ch)

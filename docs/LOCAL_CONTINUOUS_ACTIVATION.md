@@ -164,3 +164,19 @@ python3 scripts/gs-local-activate.py \
   - `gs_pkg_cli_work_gate.elf`: **129,917 B**, sha256 `f2fa73bc120a6968a29206845fa3877658109fd1cfe942f0c656ad57279b3624`
   - **`PKG_CLI_WORK_GATE_PASS checks=17 zero_libc=1 sha256=1`**, `SHA256SUMS 4/4 OK`.
 - **Live status**: `/usr/local/bin/gs-code` intentionally remains on Node `v0.5.0`; fenced `src/selfhost/sha256.gs`, `src/mcp-stdio.mjs`, `gs_driver_p3.elf`, and `native-record-emitter-linux.elf` untouched.
+
+## GS-PKG-CLI-PRE-CUTOVER-PARITY-AND-EXTEND-MIGRATION-VERIFY (2026-12-26)
+
+- **Hardened `mv_exec_gs` / `cmd_migration_verify` (`integration/pkg-cli-gs/gs_pkg_cli.gs`)**:
+  - Replaced fixed `/tmp/gs_mv_exec.elf` with PID-scoped `/tmp/gs_mv_<8-digit-pid>.elf` (`sys_getpid()` + `mv_stamp_pid8`) so concurrent `migration-verify` runs never collide on `/tmp`.
+  - Fixed wait-status check from `WEXITSTATUS`-only (`(rd32 >> 8) & 255`) to full raw status (`rd32 != 0`), so signal-killed children (`WIFSIGNALED`, e.g., `SIGSYS`/`SIGSEGV`) fail closed instead of masking as `exit 0`.
+  - Documented compiler `--no-isolate --cli` requirement for `gs_pkg_cli.elf`: adding seccomp BPF (`effect(kill, nanosleep)` or omitting `--no-isolate`) causes inherited `SIGSYS` on child `/bin/sh` `mmap(NULL, 8192, ...)` during `fork/execve`.
+- **Node `v0.5.0` vs pure-GS `gs_pkg_cli.elf` parity matrix**:
+  - EXACT (`rc` + stdout): `--version`, `--help`, `evolution --help`, `work bogus`, `evolution unknown-op /tmp`, `no-such-cmd`, `migration-verify` (no-args).
+  - DIFF (pre-cutover gaps): `providers`, `guide`, `guide selfhost` (Node `rc=0`, pure-GS `rc=1`).
+- **Verified deterministic build (`DET=2/2` under `env -i PATH=/usr/bin:/bin --no-isolate --cli`, `PT_INTERP=0 / PT_DYNAMIC=0 / DT_NEEDED=0`)**:
+  - `gs_pkg_cli.elf`: **571,901 B**, sha256 `b7a50191480d84696f7f698abaffead3a666e94115158e5e234bf99f5275d922`
+  - `gs_pkg_cli_work_gate.elf`: **129,917 B**, sha256 `f2fa73bc120a6968a29206845fa3877658109fd1cfe942f0c656ad57279b3624`
+  - **`PKG_CLI_WORK_GATE_PASS checks=17 zero_libc=1 sha256=1`**, `CONC_RC=0,0`, `TMP_CLEAN=OK`, `SHA256SUMS 4/4 OK`.
+- **Cleanup**: removed stray untracked `scripts/test-pkg-cli-work-integration.py` from disk (`NEW_PY=0 NEW_SH=0 NEW_MJS=0 NEW_C=0 NEW_BAK=0`).
+- **Live status**: `/usr/local/bin/gs-code` remains on Node `v0.5.0` (owner-gated cutover).
