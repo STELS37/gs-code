@@ -2879,13 +2879,26 @@ effect(mmap) fn ga_og_init_keys(sc:int) -> int =
   (a0 + a1 + a2 + a3 + a4 + a5 + b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 +
    c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0;
 
+/// Write NUL-terminated path "apps/pure-gs/gs.projects.jsonl".
+effect(mmap) fn ga_og_p_reg(p:int) -> int =
+  let x0 = ga_sb(p, 0, 97) in let x1 = ga_sb(p, 1, 112) in let x2 = ga_sb(p, 2, 112) in let x3 = ga_sb(p, 3, 115) in let x4 = ga_sb(p, 4, 47) in let x5 = ga_sb(p, 5, 112) in let x6 = ga_sb(p, 6, 117) in let x7 = ga_sb(p, 7, 114) in let x8 = ga_sb(p, 8, 101) in let x9 = ga_sb(p, 9, 45) in let x10 = ga_sb(p, 10, 103) in let x11 = ga_sb(p, 11, 115) in let x12 = ga_sb(p, 12, 47) in let x13 = ga_sb(p, 13, 103) in let x14 = ga_sb(p, 14, 115) in let x15 = ga_sb(p, 15, 46) in let x16 = ga_sb(p, 16, 112) in let x17 = ga_sb(p, 17, 114) in let x18 = ga_sb(p, 18, 111) in let x19 = ga_sb(p, 19, 106) in let x20 = ga_sb(p, 20, 101) in let x21 = ga_sb(p, 21, 99) in let x22 = ga_sb(p, 22, 116) in let x23 = ga_sb(p, 23, 115) in let x24 = ga_sb(p, 24, 46) in let x25 = ga_sb(p, 25, 106) in let x26 = ga_sb(p, 26, 115) in let x27 = ga_sb(p, 27, 111) in let x28 = ga_sb(p, 28, 110) in let x29 = ga_sb(p, 29, 108) in let x30 = ga_sb(p, 30, 0) in
+  p + ((x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9 + x10 + x11 + x12 + x13 + x14 + x15 + x16 + x17 + x18 + x19 + x20 + x21 + x22 + x23 + x24 + x25 + x26 + x27 + x28 + x29 + x30) & 0);
+/// Write NUL-terminated path "evolution/atlas-symbols.tsv".
+effect(mmap) fn ga_og_p_sym(p:int) -> int =
+  let x0 = ga_sb(p, 0, 101) in let x1 = ga_sb(p, 1, 118) in let x2 = ga_sb(p, 2, 111) in let x3 = ga_sb(p, 3, 108) in let x4 = ga_sb(p, 4, 117) in let x5 = ga_sb(p, 5, 116) in let x6 = ga_sb(p, 6, 105) in let x7 = ga_sb(p, 7, 111) in let x8 = ga_sb(p, 8, 110) in let x9 = ga_sb(p, 9, 47) in let x10 = ga_sb(p, 10, 97) in let x11 = ga_sb(p, 11, 116) in let x12 = ga_sb(p, 12, 108) in let x13 = ga_sb(p, 13, 97) in let x14 = ga_sb(p, 14, 115) in let x15 = ga_sb(p, 15, 45) in let x16 = ga_sb(p, 16, 115) in let x17 = ga_sb(p, 17, 121) in let x18 = ga_sb(p, 18, 109) in let x19 = ga_sb(p, 19, 98) in let x20 = ga_sb(p, 20, 111) in let x21 = ga_sb(p, 21, 108) in let x22 = ga_sb(p, 22, 115) in let x23 = ga_sb(p, 23, 46) in let x24 = ga_sb(p, 24, 116) in let x25 = ga_sb(p, 25, 115) in let x26 = ga_sb(p, 26, 118) in let x27 = ga_sb(p, 27, 0) in
+  p + ((x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9 + x10 + x11 + x12 + x13 + x14 + x15 + x16 + x17 + x18 + x19 + x20 + x21 + x22 + x23 + x24 + x25 + x26 + x27) & 0);
+/// Write NUL-terminated path "evolution/atlas-summary.tsv".
+effect(mmap) fn ga_og_p_sum(p:int) -> int =
+  let x0 = ga_sb(p, 0, 101) in let x1 = ga_sb(p, 1, 118) in let x2 = ga_sb(p, 2, 111) in let x3 = ga_sb(p, 3, 108) in let x4 = ga_sb(p, 4, 117) in let x5 = ga_sb(p, 5, 116) in let x6 = ga_sb(p, 6, 105) in let x7 = ga_sb(p, 7, 111) in let x8 = ga_sb(p, 8, 110) in let x9 = ga_sb(p, 9, 47) in let x10 = ga_sb(p, 10, 97) in let x11 = ga_sb(p, 11, 116) in let x12 = ga_sb(p, 12, 108) in let x13 = ga_sb(p, 13, 97) in let x14 = ga_sb(p, 14, 115) in let x15 = ga_sb(p, 15, 45) in let x16 = ga_sb(p, 16, 115) in let x17 = ga_sb(p, 17, 117) in let x18 = ga_sb(p, 18, 109) in let x19 = ga_sb(p, 19, 109) in let x20 = ga_sb(p, 20, 97) in let x21 = ga_sb(p, 21, 114) in let x22 = ga_sb(p, 22, 121) in let x23 = ga_sb(p, 23, 46) in let x24 = ga_sb(p, 24, 116) in let x25 = ga_sb(p, 25, 115) in let x26 = ga_sb(p, 26, 118) in let x27 = ga_sb(p, 27, 0) in
+  p + ((x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7 + x8 + x9 + x10 + x11 + x12 + x13 + x14 + x15 + x16 + x17 + x18 + x19 + x20 + x21 + x22 + x23 + x24 + x25 + x26 + x27) & 0);
+
 /// Fail-closed guard verifying a .gs script has a valid project passport and atlas entry.
 effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, mem:int) -> int =
   ac < 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n", 210) in 2 + (w & 0)) : (
     let tptr = cli_argv_ptr(2) in
     let tlen = ga_strlen(tptr, 257, mem + 131072) in
     (tlen <= 0 || tlen > 256 || ga_ub(tptr, tlen) != 0) ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: missing or invalid script path argument (expected 1..256 bytes)\n  WHY:  every script must bind to a project passport and atlas entry.\n  FIX:  run gs-atlas --check-orphan <rel_path.gs>\n", 210) in 2 + (w & 0)) : (
-      let jfd = sys_openat(0 - 100, "apps/pure-gs/gs.projects.jsonl", 131072, 0) in
+      let pbuf = mem + 270336 in let jfd = sys_openat(0 - 100, ga_og_p_reg(pbuf), 131072, 0) in
       jfd < 0 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: cannot read apps/pure-gs/gs.projects.jsonl\n  WHY:  fail-closed orphan guard requires the canonical project registry.\n  FIX:  run from repo root where apps/pure-gs/gs.projects.jsonl exists\n", 214) in 1 + (w & 0)) : (
         let sc = mem + 262144 in
         let st = mem + 266240 in
@@ -2903,11 +2916,11 @@ effect(mmap, fs_ro, fs_rw, read, write, close) fn ga_check_orphan_guard(ac:int, 
         jrv == 1 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script has no passport entry in apps/pure-gs/gs.projects.jsonl\n  WHY:  standalone orphan scripts without a project owner are forbidden.\n  FIX:  add JSONL entry with exact path, description, context to apps/pure-gs/gs.projects.jsonl\n", 258) in 1 + (w & 0)) : (
           jrv == 2 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder description\n  WHY:  every project-bound script must state its purpose.\n  FIX:  set non-empty non-placeholder \"description\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
             jrv == 3 ? (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script passport has empty or placeholder context\n  WHY:  every project-bound script must state its project context.\n  FIX:  set non-empty non-placeholder \"context\" in apps/pure-gs/gs.projects.jsonl\n", 224) in 1 + (w & 0)) : (
-              let sfd = sys_openat(0 - 100, "evolution/atlas-symbols.tsv", 131072, 0) in
+              let sfd = sys_openat(0 - 100, ga_og_p_sym(pbuf), 131072, 0) in
               let slen = sfd < 0 ? 0 : ga_og_read_all(sfd, abuf, 16777216, st) in
               let in_sym = slen > 0 ? (ga_og_find(abuf, slen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
               in_sym == 1 ? 0 : (
-                let yfd = sys_openat(0 - 100, "evolution/atlas-summary.tsv", 131072, 0) in
+                let yfd = sys_openat(0 - 100, ga_og_p_sum(pbuf), 131072, 0) in
                 let ylen = yfd < 0 ? 0 : ga_og_read_all(yfd, abuf, 16777216, st) in
                 let in_sum = ylen > 0 ? (ga_og_find(abuf, ylen, tptr, tlen, st) >= 0 ? 1 : 0) : 0 in
                 in_sum == 1 ? 0 : (let w = sys_write(2, "ORPHAN_GUARD FAIL\n  WHAT: script missing from evolution/atlas-symbols.tsv and evolution/atlas-summary.tsv\n  WHY:  every project-bound script must be indexed in the live Atlas.\n  FIX:  run gs-atlas sync before committing\n", 220) in 1 + (w & 0))
