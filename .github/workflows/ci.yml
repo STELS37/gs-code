@@ -4167,6 +4167,19 @@ jobs:
       - name: Verify systemd-networkd-vti-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-vti-hdr-pure-gs/systemd_networkd_vti_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "34c247bc79567bf2c73071166623fbffc83f2603763af970ebe2e8b1e80a0cd0" ]
 
+      - name: Verify login-defs-etc-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/login-defs-etc-hdr-pure-gs/login_defs_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "1af517c7303827ea0999125cb513e8ba7b468a72c3d6bae209f17669f39f94d8" ]
+      - name: Verify pdns-recursor-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pdns-recursor-conf-hdr-pure-gs/pdns_recursor_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "ed31c4d9edc6c3637ae67d8a327903429baf89af47ab4f5f9ae01960c97ac0fe" ]
+      - name: Verify systemd-networkd-vrf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-vrf-hdr-pure-gs/systemd_networkd_vrf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "1eac6fad627be1bb4ea91c6c7b6e835f5e0f7bb2544b7fd323accefcb4e976cd" ]
+      - name: Verify taprc-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/taprc-json-cfg-hdr-pure-gs/taprc_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "71e0d47d8a5fa61cfad718d4645c2b6601f0e6034d197b37e85fb57092aac037" ]
+      - name: Verify tf-override-hcl-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/tf-override-hcl-hdr-pure-gs/tf_override_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "54f055a8ad3631a3324c3a9a6f3aa437816d8b73c292bae16d2784d6ccda7a4c" ]
+      - name: Verify victoriametrics-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/victoriametrics-yaml-cfg-hdr-pure-gs/victoriametrics_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "a6e65fa7dbef5aac777a7c5a17174f254eeed891e507606807b7b5b9f77e5ec3" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
