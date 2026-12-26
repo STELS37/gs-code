@@ -56,7 +56,7 @@ fn read_nofollow(b:int, path_off:int, dst_off:int, maxn:int) -> int =
 
 effect(mmap, write)
 fn emit_slice(b:int, off:int, len:int) -> int =
-  len <= 0 ? b : sq(b, sys_write(buf_u64(b, 192), b + 8192 + off, len));
+  len <= 0 ? b : sq(b, sys_write(buf_u64(b, 192), b + 3407872 + off, len));
 
 effect(mmap)
 fn dec_rev_step(b:int, i:int) -> int =
@@ -99,7 +99,7 @@ effect(mmap)
 fn skip_ws_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
-  (p < e && is_ws(gb(b, 8192 + p)) == 1) ? b_wr64(b, 200, p + 1) : b;
+  (p < e && is_ws(gb(b, 3407872 + p)) == 1) ? b_wr64(b, 200, p + 1) : b;
 
 effect(mmap)
 fn skip_ws(b:int, p:int, e:int) -> int =
@@ -109,7 +109,7 @@ effect(mmap)
 fn scan_id_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
-  (p < e && is_ident(gb(b, 8192 + p)) == 1) ? b_wr64(b, 200, p + 1) : b;
+  (p < e && is_ident(gb(b, 3407872 + p)) == 1) ? b_wr64(b, 200, p + 1) : b;
 
 effect(mmap)
 fn scan_id(b:int, p:int, e:int) -> int =
@@ -119,8 +119,8 @@ effect(mmap)
 fn scan_num_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
-  (p < e && is_digit(gb(b, 8192 + p)) == 1) ? (
-    let v = buf_u64(b, 224) * 10 + (gb(b, 8192 + p) - 48) in
+  (p < e && is_digit(gb(b, 3407872 + p)) == 1) ? (
+    let v = buf_u64(b, 224) * 10 + (gb(b, 3407872 + p) - 48) in
     sq(b, buf_set_u64(b, 224, v) + buf_set_u64(b, 200, p + 1))
   ) : b;
 
@@ -133,7 +133,7 @@ effect(mmap)
 fn scan_nl_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
-  (p < e && gb(b, 8192 + p) != 10) ? b_wr64(b, 200, p + 1) : b;
+  (p < e && gb(b, 3407872 + p) != 10) ? b_wr64(b, 200, p + 1) : b;
 
 effect(mmap)
 fn scan_nl(b:int, p:int, e:int) -> int =
@@ -143,7 +143,7 @@ effect(mmap)
 fn slice_eq_step(acc:int, i:int, b:int) -> int =
   let o1 = buf_u64(b, 200) in
   let o2 = buf_u64(b, 208) in
-  acc == 0 ? 0 : (gb(b, 8192 + o1 + i) == gb(b, 8192 + o2 + i) ? 1 : 0);
+  acc == 0 ? 0 : (gb(b, 3407872 + o1 + i) == gb(b, 3407872 + o2 + i) ? 1 : 0);
 
 effect(mmap)
 fn slice_eq(b:int, o1:int, l1:int, o2:int, l2:int) -> int =
@@ -152,11 +152,11 @@ fn slice_eq(b:int, o1:int, l1:int, o2:int, l2:int) -> int =
 
 effect(mmap)
 fn is_kw_u(b:int, o:int, l:int, wl:int, m:int, w:int) -> int =
-  (l == wl && (buf_u64(b, 8192 + o) & m) == w) ? 1 : 0;
+  (l == wl && (buf_u64(b, 3407872 + o) & m) == w) ? 1 : 0;
 
 effect(mmap)
 fn is_kw_u2(b:int, o:int, l:int, wl:int, w0:int, m1:int, w1:int) -> int =
-  (l == wl && buf_u64(b, 8192 + o) == w0 && (buf_u64(b, 8192 + o + 8) & m1) == w1) ? 1 : 0;
+  (l == wl && buf_u64(b, 3407872 + o) == w0 && (buf_u64(b, 3407872 + o + 8) & m1) == w1) ? 1 : 0;
 
 effect(mmap)
 fn is_while_bounded(b:int, o:int, l:int) -> int = is_kw_u2(b, o, l, 13, 8026082375142828151, 1099511627775, 431197810293);
@@ -238,7 +238,7 @@ fn parse_lut_entry(b:int, p0:int, le:int, fd:int) -> int =
   let k_e = scan_id(b, p0, le) in
   let key = scan_int(b, p0, k_e) in
   let p1 = skip_ws(b, k_e, le) in
-  (p1 < le && gb(b, 8192 + p1) == 61) ? (
+  (p1 < le && gb(b, 3407872 + p1) == 61) ? (
     let v_s = skip_ws(b, p1 + 1, le) in
     let val = scan_int(b, v_s, le) in
     let b1 = b_wr64(b, 712, buf_u64(b, 712) + 1) in
@@ -692,7 +692,7 @@ fn find_byte_step(b:int, i:int) -> int =
   let cur = buf_u64(b, 792) in
   let lim = buf_u64(b, 800) in
   (found >= 0 || cur >= lim) ? b : (
-    gb(b, 8192 + cur) == buf_u64(b, 784) ? b_wr64(b, 808, cur) : b_wr64(b, 792, cur + 1)
+    gb(b, 3407872 + cur) == buf_u64(b, 784) ? b_wr64(b, 808, cur) : b_wr64(b, 792, cur + 1)
   );
 
 effect(mmap)
@@ -705,7 +705,7 @@ effect(mmap)
 fn dup_eq_step(b:int, i:int) -> int =
   let len = buf_u64(b, 880) in
   (buf_u64(b, 888) == 0 || i >= len) ? b : (
-    gb(b, 8192 + buf_u64(b, 864) + i) == gb(b, 8192 + buf_u64(b, 872) + i) ? b : b_wr64(b, 888, 0)
+    gb(b, 3407872 + buf_u64(b, 864) + i) == gb(b, 3407872 + buf_u64(b, 872) + i) ? b : b_wr64(b, 888, 0)
   );
 
 effect(mmap)
@@ -809,7 +809,7 @@ fn check_dup_decl(b:int, off:int, len:int) -> int =
     let b1 = sq(b, buf_set_u64(b, 936, off) + buf_set_u64(b, 944, len) + buf_set_u64(b, 952, 0)) in
     let b2 = iterate(dup_decl_step, 64, b1) in
     buf_u64(b2, 952) == 1 ? b_wr64(b2, 24, 26) : (
-      let dh = imp_hash_slice(b2, 8192 + off, len) in
+      let dh = imp_hash_slice(b2, 3407872 + off, len) in
       let b3 = imp_decl_hash_add(b2, dh) in
       buf_u64(b3, 24) != 0 ? b3 : (
         cnt >= 64 ? b3 : sq(b3, buf_set_u64(b3, 84000 + cnt * 16, off) + buf_set_u64(b3, 84008 + cnt * 16, len) + buf_set_u64(b3, 928, cnt + 1))
@@ -851,7 +851,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
     buf_u64(b_d, 24) != 0 ? b_d : (
       buf_u64(b_d, 56) == 1 ? (
         let p1 = skip_ws(b_d, id_e, le) in
-        (p1 < le && gb(b_d, 8192 + p1) == 58) ? (
+        (p1 < le && gb(b_d, 3407872 + p1) == 58) ? (
           let t_start = skip_ws(b_d, p1 + 1, le) in
           let t_end = scan_id(b_d, t_start, le) in
           let w = type_width(b_d, t_start, t_end - t_start) in
@@ -864,7 +864,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
       ) : (
         buf_u64(b_d, 64) == 1 ? (
           let p1 = skip_ws(b_d, id_e, le) in
-          (p1 < le && gb(b_d, 8192 + p1) == 61) ? (
+          (p1 < le && gb(b_d, 3407872 + p1) == 61) ? (
             let n_start = skip_ws(b_d, p1 + 1, le) in
             let val = scan_int(b_d, n_start, le) in
             let cnt = buf_u64(b_d, 72) in
@@ -878,7 +878,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
         ) : (
           buf_u64(b_d, 144) == 1 ? (
             let p1 = skip_ws(b_d, id_e, le) in
-            (p1 < le && gb(b_d, 8192 + p1) == 61) ? (
+            (p1 < le && gb(b_d, 3407872 + p1) == 61) ? (
               let n_start = skip_ws(b_d, p1 + 1, le) in
               let bit = scan_int(b_d, n_start, le) in
               let m = bit_mask(bit) in
@@ -891,7 +891,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
             buf_u64(b_d, 704) == 1 ? parse_lut_entry(b_d, p0, le, fd) : (
               buf_u64(b_d, 656) == 1 ? (
                 let p1 = skip_ws(b_d, id_e, le) in
-                (p1 < le && gb(b_d, 8192 + p1) == 61) ? (
+                (p1 < le && gb(b_d, 3407872 + p1) == 61) ? (
                   let n_start = skip_ws(b_d, p1 + 1, le) in
                   let code = scan_int(b_d, n_start, le) in
                   code == 0 ? b_wr64(b_d, 24, 12) : (
@@ -906,7 +906,7 @@ fn parse_block_item(b:int, p0:int, le:int, fd:int) -> int =
                 ) : b_wr64(b_d, 24, 13)
               ) : (
                 let p1 = skip_ws(b_d, id_e, le) in
-                (p1 < le && gb(b_d, 8192 + p1) == 61) ? (
+                (p1 < le && gb(b_d, 3407872 + p1) == 61) ? (
                   let n_start = skip_ws(b_d, p1 + 1, le) in
                   let val = scan_int(b_d, n_start, le) in
                   let en_off = buf_u64(b_d, 616) in
@@ -970,7 +970,7 @@ effect(mmap, write)
 fn is_p5_hdr(b:int, p0:int, klen:int) -> int =
   is_kw_u(b, p0, klen, 7, 72057594037927935, 28550371649741165) == 1 ? 1 : (
     is_kw_u(b, p0, klen, 3, 16777215, 7823724) == 1 ? 1 : (
-      (klen == 8 && (buf_u64(b, 8192 + p0) & 4294967295) == 1869639540 && (buf_u64(b, 8192 + p0 + 4) & 4294967295) == 2036821868) ? 1 : 0
+      (klen == 8 && (buf_u64(b, 3407872 + p0) & 4294967295) == 1869639540 && (buf_u64(b, 3407872 + p0 + 4) & 4294967295) == 2036821868) ? 1 : 0
     )
   );
 
@@ -982,7 +982,7 @@ fn emit_or_skip_p5(b:int, p0:int, k_end:int, le:int, fd:int) -> int =
     let cb = ob >= 0 ? find_byte(b, ob + 1, le, 125) : -1 in
     cb >= 0 ? b : b_wr64(b, 1008, 1)
   ) : (
-    (is_kw_u(b, p0, klen, 4, 4294967295, 1701080942) == 1 && k_end < le && gb(b, 8192 + k_end) == 40) ? b : (
+    (is_kw_u(b, p0, klen, 4, 4294967295, 1701080942) == 1 && k_end < le && gb(b, 3407872 + k_end) == 40) ? b : (
       let b1 = emit_slice(b, p0, le - p0) in
       sq(b1, sys_write(fd, "\n", 1))
     )
@@ -992,8 +992,8 @@ fn parse_line(b:int, ls:int, le:int) -> int =
   let fd = buf_u64(b, 192) in
   let p0 = skip_ws(b, ls, le) in
   p0 >= le ? b : (
-    let c0 = gb(b, 8192 + p0) in
-    (c0 == 47 && p0 + 1 < le && gb(b, 8192 + p0 + 1) == 47) ? b : (
+    let c0 = gb(b, 3407872 + p0) in
+    (c0 == 47 && p0 + 1 < le && gb(b, 3407872 + p0 + 1) == 47) ? b : (
       buf_u64(b, 1008) == 1 ? (c0 == 125 ? b_wr64(b, 1008, 0) : b) : (
       (c0 == 125 && (buf_u64(b, 56) == 1 || buf_u64(b, 64) == 1 || buf_u64(b, 144) == 1 || buf_u64(b, 736) == 1 || buf_u64(b, 704) == 1 || buf_u64(b, 656) == 1 || buf_u64(b, 600) == 1)) ? close_block(b) : (
         (buf_u64(b, 56) == 1 || buf_u64(b, 64) == 1 || buf_u64(b, 144) == 1 || buf_u64(b, 736) == 1 || buf_u64(b, 704) == 1 || buf_u64(b, 656) == 1 || buf_u64(b, 600) == 1) ? parse_block_item(b, p0, le, fd) : (
@@ -1029,7 +1029,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                 let n_s = skip_ws(b, k_end, le) in
                 let n_e = scan_id(b, n_s, le) in
                 let p1 = skip_ws(b, n_e, le) in
-                let c1 = p1 < le ? gb(b, 8192 + p1) : 0 in
+                let c1 = p1 < le ? gb(b, 3407872 + p1) : 0 in
                 let p2 = c1 == 58 ? (
                   let t_s = skip_ws(b, p1 + 1, le) in
                   let t_e = scan_id(b, t_s, le) in
@@ -1037,7 +1037,7 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                   let ok_t = (tw > 0 || is_kw_u(b, t_s, t_e - t_s, 3, 16777215, 7630441) == 1) ? 1 : 0 in
                   ok_t == 1 ? skip_ws(b, t_e, le) : -1
                 ) : p1 in
-                (p2 >= 0 && p2 < le && gb(b, 8192 + p2) == 61) ? (
+                (p2 >= 0 && p2 < le && gb(b, 3407872 + p2) == 61) ? (
                   let v_s = skip_ws(b, p2 + 1, le) in
                   let val = scan_int(b, v_s, le) in
                   let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
@@ -1172,7 +1172,7 @@ fn imp_scan_step(b:int, i:int) -> int =
   let pos = buf_u64(b, 976) in
   let le = buf_u64(b, 968) in
   (done == 1 || pos >= le) ? b : (
-    let ch = gb(b, 8192 + pos) in
+    let ch = gb(b, 3407872 + pos) in
     (ch == 34 || ch == 32 || ch == 9 || ch == 59 || ch == 10 || ch == 13) ? b_wr64(b, 984, 1) : b_wr64(b, 976, pos + 1)
   );
 
@@ -1186,7 +1186,7 @@ fn imp_copy_rel_step(b:int, i:int) -> int =
   let dlen = buf_u64(b, 960) in
   let p_s = buf_u64(b, 992) in
   let plen = buf_u64(b, 976) in
-  i >= plen ? b : sq(b, sb(b, 2700 + dlen + i, gb(b, 8192 + p_s + i)));
+  i >= plen ? b : sq(b, sb(b, 2700 + dlen + i, gb(b, 3407872 + p_s + i)));
 
 effect(mmap)
 fn imp_last_slash_step(b:int, i:int) -> int =
@@ -1199,14 +1199,14 @@ fn imp_last_slash_step(b:int, i:int) -> int =
 effect(mmap, openat, write, close)
 fn parse_import_decl(b:int, k_end:int, le:int, fd:int) -> int =
   let s0 = skip_ws(b, k_end, le) in
-  let is_q = (s0 < le && gb(b, 8192 + s0) == 34) ? 1 : 0 in
+  let is_q = (s0 < le && gb(b, 3407872 + s0) == 34) ? 1 : 0 in
   let p_s = is_q == 1 ? s0 + 1 : s0 in
   let b0 = sq(b, buf_set_u64(b, 968, le) + buf_set_u64(b, 976, p_s) + buf_set_u64(b, 984, 0) + buf_set_u64(b, 992, p_s)) in
   let b0a = iterate(imp_scan_step, 240, b0) in
   let p_e = buf_u64(b0a, 976) in
   let plen = p_e - p_s in
   (plen <= 0 || plen >= 200) ? b_wr64(b0a, 24, 28) : (
-    let is_abs = gb(b0a, 8192 + p_s) == 47 ? 1 : 0 in
+    let is_abs = gb(b0a, 3407872 + p_s) == 47 ? 1 : 0 in
     let b1 = sq(b0a, buf_set_u64(b0a, 960, 0) + buf_set_u64(b0a, 976, plen) + buf_set_u64(b0a, 984, 0)) in
     let b2 = is_abs == 1 ? b1 : iterate(imp_last_slash_step, 400, b1) in
     let dlen = buf_u64(b2, 960) in
@@ -1505,13 +1505,13 @@ fn idfs_merge_append_step(b:int, i:int) -> int =
   let n = buf_u64(b, 104176) in
   let src = buf_u64(b, 104184) in
   let mpos = buf_u64(b, 104168) in
-  (i >= n || (mpos + i) >= 65500) ? b : sq(b, sb(b, 710000 + mpos + i, gb(b, src + i)));
+  i >= n ? b : ((mpos + i) >= 262000 ? b_wr64(b, 24, 27) : sq(b, sb(b, 3145728 + mpos + i, gb(b, src + i))));
 
 
 effect(mmap)
 fn idfs_copy_merged_step(b:int, i:int) -> int =
   let n = buf_u64(b, 104168) in
-  i >= n ? b : sq(b, sb(b, 8192 + i, gb(b, 710000 + i)));
+  i >= n ? b : sq(b, sb(b, 3407872 + i, gb(b, 3145728 + i)));
 
 effect(mmap)
 fn idfs_dep_record(b:int, ph:int, buf_off:int, buf_len:int) -> int =
@@ -1702,8 +1702,8 @@ fn v9_ns_append_step(b:int, i:int) -> int =
         sq(b1, buf_set_u64(b1, 104168, mpos + (id_e - cur)) + buf_set_u64(b1, 875976, mpos + (id_e - cur)) + buf_set_u64(b1, 875960, id_e))
       )
     ) : (
-      (out < 65500) ?
-        sq(b, sb(b, 710000 + out, c) + buf_set_u64(b, 875976, out + 1) + buf_set_u64(b, 104168, out + 1) + buf_set_u64(b, 875960, cur + 1)) :
+      (out < 262000) ?
+        sq(b, sb(b, 3145728 + out, c) + buf_set_u64(b, 875976, out + 1) + buf_set_u64(b, 104168, out + 1) + buf_set_u64(b, 875960, cur + 1)) :
         sq(b, buf_set_u64(b, 875960, cur + 1))
     )
   );
@@ -1711,7 +1711,7 @@ fn v9_ns_append_step(b:int, i:int) -> int =
 effect(mmap)
 fn v9_merge_line_ns(b:int, line_off:int, line_len:int) -> int =
   let mpos = buf_u64(b, 104168) in
-  (mpos + line_len + 1) >= 65500 ? b : (
+  (mpos + line_len + 1) >= 262000 ? b_wr64(b, 24, 27) : (
     let ml = buf_u64(b, 104248) in
     let fidx = buf_u64(b, 104240) in
     let cln = buf_u64(b, 104272) in
@@ -1720,7 +1720,7 @@ fn v9_merge_line_ns(b:int, line_off:int, line_len:int) -> int =
     let b2 = iterate(v9_ns_append_step, 512, b1) in
     buf_u64(b2, 24) != 0 ? b2 : (
       let mp2 = buf_u64(b2, 104168) in
-      let b3 = sq(b2, sb(b2, 710000 + mp2, 10)) in
+      let b3 = sq(b2, sb(b2, 3145728 + mp2, 10)) in
       b_wr64(b3, 104168, mp2 + 1)
     )
   );
@@ -1754,19 +1754,19 @@ fn v91_set_gs_ext(b:int, off:int, plen:int) -> int =
 /// Read import target trying parent-dir path, parent-dir+".gs", cwd path, and cwd+".gs".
 effect(mmap, openat, read, close)
 fn v91_read_imp_fb(b:int, ch_p:int, dlen:int, p_s:int, plen:int, is_abs:int, ch_buf:int) -> int =
-  let rn0 = read_nofollow(b, ch_p, ch_buf, 65535) in
+  let rn0 = read_nofollow(b, ch_p, ch_buf, 262143) in
   rn0 >= 0 ? rn0 : (
     let b1 = v91_set_gs_ext(b, ch_p, dlen + plen) in
-    let rn1 = read_nofollow(b1, ch_p, ch_buf, 65535) in
+    let rn1 = read_nofollow(b1, ch_p, ch_buf, 262143) in
     rn1 >= 0 ? rn1 : (
       let _z = sb(b1, ch_p + dlen + plen, 0) in
       is_abs == 1 ? (rn1 + (_z & 0)) : (
         let b2 = iterate(idfs_copy_n_step, 240, sq(b1, buf_set_u64(b1, 104080, plen) + buf_set_u64(b1, 104144, p_s) + buf_set_u64(b1, 104152, ch_p))) in
         let b3 = sq(b2, sb(b2, ch_p + plen, 0)) in
-        let rn2 = read_nofollow(b3, ch_p, ch_buf, 65535) in
+        let rn2 = read_nofollow(b3, ch_p, ch_buf, 262143) in
         rn2 >= 0 ? rn2 : (
           let b4 = v91_set_gs_ext(b3, ch_p, plen) in
-          read_nofollow(b4, ch_p, ch_buf, 65535)
+          read_nofollow(b4, ch_p, ch_buf, 262143)
         )
       )
     )
@@ -1780,7 +1780,7 @@ fn imp_dfs_step(b:int, i:int) -> int =
     let st_off = 105000 + d * 64 in
     let pos = buf_u64(b, st_off) in
     let total = buf_u64(b, st_off + 8) in
-    let buf_off = 120000 + d * 65536 in
+    let buf_off = 1048576 + d * 262144 in
     pos >= total ? (
       let fidx = buf_u64(b, st_off + 24) in
       let b_m0 = buf_u64(b, 875952) == 0 ? b : idfs_emit_nonimport_file(b, buf_off, total, fidx) in
@@ -1823,9 +1823,9 @@ fn imp_dfs_step(b:int, i:int) -> int =
                 let b5a = v9_parse_as_alias(b5, p_e, abs_le, par_p, cur_ln) in
                 buf_u64(b5a, 24) != 0 ? b5a : (
                   imp_find_h(b5a, 100000, vc, ch_h) == 1 ? (buf_u64(b5a, 882000) == 1 ? bg_mix_visited_child(b5a, d, ch_h) : b5a) : (
-                    let ch_buf = 120000 + (d + 1) * 65536 in
+                    let ch_buf = 1048576 + (d + 1) * 262144 in
                     let rn = v91_read_imp_fb(b5a, ch_p, dlen, p_s, plen, is_abs, ch_buf) in
-                    rn < 0 ? v86_fail_at(b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d)
+                    rn < 0 ? v86_fail_at(b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 28, par_p, cur_ln) : (rn >= 262143 ? v86_fail_at(b_wr64(b5a, 104280, (p_s - abs_pos) + 1), 27, par_p, cur_ln) : imp_push_frame(b5a, ch_p, ch_buf, ch_h, rn, vc, ac, d))
                   )
                 )
               )
@@ -1846,15 +1846,15 @@ effect(mmap, openat, read, close)
 fn run_imp_dfs(b:int, root_len:int) -> int =
   let b1 = sq(b, buf_set_u64(b, 104000, 0) + buf_set_u64(b, 104008, 0) + buf_set_u64(b, 104016, 0) + buf_set_u64(b, 104048, 0) + buf_set_u64(b, 104072, 0) + buf_set_u64(b, 104168, 0) + buf_set_u64(b, 104192, 0) + buf_set_u64(b, 104240, 0) + buf_set_u64(b, 104248, 0) + buf_set_u64(b, 104256, 0) + buf_set_u64(b, 104264, 0) + buf_set_u64(b, 104272, 0) + buf_set_u64(b, 104280, 0) + buf_set_u64(b, 875992, 0) + sb(b, 776000, 0)) in
   let b2 = iterate(idfs_copy_z_step, 400, sq(b1, buf_set_u64(b1, 104144, 4096) + buf_set_u64(b1, 104152, 110000))) in
-  let rn0 = read_nofollow(b2, 110000, 120000, 65535) in
-  rn0 < 0 ? v86_fail_at(b2, 28, 110000, 1) : (
+  let rn0 = read_nofollow(b2, 110000, 1048576, 262143) in
+  rn0 < 0 ? v86_fail_at(b2, 28, 110000, 1) : (rn0 >= 262143 ? v86_fail_at(b2, 27, 110000, 1) : (
     let rh = imp_hash_z(b2, 110000) in
     let b2r = v86_reg_file(b2, 110000) in
-    let b2d = idfs_dep_record(b2r, rh, 120000, rn0) in
+    let b2d = idfs_dep_record(b2r, rh, 1048576, rn0) in
     let b3 = sq(b2d, buf_set_u64(b2d, 100000, rh) + buf_set_u64(b2d, 104000, 1) + buf_set_u64(b2d, 101024, rh) + buf_set_u64(b2d, 104008, 1) + buf_set_u64(b2d, 105000, 0) + buf_set_u64(b2d, 105008, rn0) + buf_set_u64(b2d, 105016, rh) + buf_set_u64(b2d, 105024, 0) + buf_set_u64(b2d, 105032, 1)) in
     let b4 = iterate(imp_dfs_step, 8192, b3) in
     (buf_u64(b4, 24) == 0 && buf_u64(b4, 104048) >= 0) ? b_wr64(b4, 24, 27) : b4
-  );
+  ));
 
 effect(mmap, openat, write, close)
 fn lower_line_step(b:int, i:int) -> int =
@@ -1870,8 +1870,8 @@ fn lower_line_step(b:int, i:int) -> int =
 
 effect(mmap, openat, read, write, close)
 fn cmd_lower(b:int, jmode:int) -> int =
-  let n = read_nofollow(b, 4096, 8192, 65536) in
-  n < 0 ? sq(3, sys_write(1, "ERR: cannot read input\n", 23)) : (
+  let n = read_nofollow(b, 4096, 3407872, 262144) in
+  n < 0 ? sq(3, sys_write(1, "ERR: cannot read input\n", 23)) : (n >= 262144 ? sq(27, sys_write(1, "ERR: input exceeds 256KB\n", 25)) : (
     let fd = sys_openat(-100, b + 4608, 577, 420) in
     fd < 0 ? sq(4, sys_write(1, "ERR: cannot open output\n", 24)) : (
       let _z = buf_set_u64(b, 24, 0) + buf_set_u64(b, 56, 0) + buf_set_u64(b, 64, 0) +
@@ -1882,7 +1882,7 @@ fn cmd_lower(b:int, jmode:int) -> int =
       let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset, enum, match, const, result_err, for_range, lookup_table, fsm)\n", 140) : 0 in
       let b0d = run_imp_dfs(sq(b, _hdr + buf_set_u64(b, 875952, 1)), n) in
       let mlen = buf_u64(b0d, 104168) in
-      let b0m = (buf_u64(b0d, 24) != 0 || mlen <= 0) ? b0d : sq(iterate(idfs_copy_merged_step, 65500, b0d), buf_set_u64(b0d, 112, 0) + buf_set_u64(b0d, 120, mlen) + buf_set_u64(b0d, 104016, 0)) in
+      let b0m = (buf_u64(b0d, 24) != 0 || mlen <= 0) ? b0d : mlen >= 262000 ? b_wr64(b0d, 24, 27) : sq(iterate(idfs_copy_merged_step, 262000, b0d), buf_set_u64(b0d, 112, 0) + buf_set_u64(b0d, 120, mlen) + buf_set_u64(b0d, 104016, 0)) in
       let b1 = buf_u64(b0m, 24) != 0 ? b0m : iterate(lower_line_step, 4096, b0m) in
       let unclosed = (buf_u64(b1, 56) != 0 || buf_u64(b1, 64) != 0 || buf_u64(b1, 144) != 0 || buf_u64(b1, 600) != 0 || buf_u64(b1, 656) != 0 || buf_u64(b1, 704) != 0 || buf_u64(b1, 736) != 0 || buf_u64(b1, 1008) != 0) ? 1 : 0 in
       let trunc = buf_u64(b1, 112) < buf_u64(b1, 120) ? 1 : 0 in
@@ -1942,7 +1942,7 @@ fn cmd_lower(b:int, jmode:int) -> int =
         )
       )) : 5
     )
-  );
+  ));
 
 effect(pure)
 fn st_find_step(s:int, i:int) -> int = s < 0 ? s : (i == 7 ? (0 - (i * 10 + 1)) : (s + 1));
@@ -2039,7 +2039,7 @@ fn bg_emit_line_step(b:int, i:int) -> int =
       idfs_kw_is_import(b1, p0, k_end - p0) == 1 ? b1 : (
         let llen = le - p in
         let wp = buf_u64(b1, 882048) in
-        (wp + llen + 1 >= 65500) ? b1 : (
+        (wp + llen + 1 >= 262000) ? b1 : (
           let b2 = iterate(bg_copy_bytes_step, 512,
             sq(b1, buf_set_u64(b1, 882056, 890000 + wp) + buf_set_u64(b1, 882064, p) + buf_set_u64(b1, 882072, llen))) in
           sq(b2, sb(b2, 890000 + wp + llen, 10) + buf_set_u64(b2, 882048, wp + llen + 1))
@@ -2232,7 +2232,7 @@ fn cmd_dep_hash(b:int, pqc:int, jmode:int) -> int =
 
 effect(mmap, openat, read, write, close, exit)
 fn main() -> int =
-  let b0 = sys_mmap_rw(1048576) in
+  let b0 = sys_mmap_rw(4194304) in
   let argc = cli_argc() in
   argc < 2 ? (
     sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower lower <in.gss> <out.gs> | selftest\n", 59)))
