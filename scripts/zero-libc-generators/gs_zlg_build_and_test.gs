@@ -1,3 +1,5 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+
 // Pure-GS zero-libc orchestrator helper for scripts/zero-libc-generators/.
 // Replaces shell readelf/grep/sha256sum checks, manifest directory checks, and
 // tamper verification without libc or /bin/sh.
