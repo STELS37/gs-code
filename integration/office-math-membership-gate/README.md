@@ -412,3 +412,12 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
 - `scripts/test-std-schema.py`: `TEST_STD_SCHEMA_ENGINE=PASS det=1 zero_libc=1 sums=259 manifest=259 imports=14 neg_guard=6/6 selftest=20/20 vectors=402/402 sha256=c873641d560cc62d`
 - Quad-Domain CAS (`env -i PATH=""` native `bootstrap/gs-seed.x86_64.elf`): `pins-list total=4 live=4 missing=0` (`kv_consumer` 2-line chain, `receipts=2`), `receipts-verify-all --json PASS total=4 pass=4 fail=0` (pre- & post-GC), `cache-stats --json OK files=5 valid=5 corrupt=0 non_cas=0 total_bytes=587279`, 2-line tamper (`kv_consumer_bad`, `mp6ah-kv-1` -> `mp6ah-BAD1`) `rc=1` `RECEIPT_CHAIN_BREAK` (`prev_receipt_sha256 mismatch`, `line: 2`), `cache-gc --dry-run` (`scanned=7 kept=6 pinned_kept=5 removed_tmp=1 bytes_freed=10`), `cache-gc --max-bytes 1 --min-age 0` (`scanned=7 kept=5 pinned_kept=5 removed_tmp=1 evicted_quota=1 bytes_freed=37`)
 - Moratorium snapshot: `ELF_COUNT=7` (`STRAY_ELFS=none`), `WASM_COUNT=0`, `CI_LINES=33`, `PRECOMMIT_LINES=42`
+
+### MP-6ak Cold Attestation (Verified on `9171e874a562a70f214266d5ab18990ba2c3c4d2`)
+- `doctor --verify-runtime --json`: `{"status":"PASS","mode":"self-contained","seed_ok":true,"seed_bytes":118368,"seed_sha256":"fac658be0c8cc36398792d19558caf9a3a8104431764588901442eb935d5d4f1","launcher":"/tmp/gs-mp6ak-all.EUSJZW/repo/bootstrap/stages/gs_launcher_p2.elf","launcher_ok":true,"gen_dir":"/tmp/gs-mp6ak-all.EUSJZW/repo/bootstrap/stages","stages_ok":5,"stages_expected":5,"supply_chain":"PASS","elf_ok":7,"elf_expected":7,"total_bytes":739352,"cap_bytes":1048576,"headroom_bytes":309224,"runtime_ok":39,"runtime_fail":0,"zero_libc":true}`
+- `supply-chain-verify --verify-runtime --json --strict-headroom .`: `{"status":"PASS","elf_ok":7,"elf_expected":7,"total_bytes":739352,"cap_bytes":1048576,"headroom_bytes":309224,"headroom_warn":false,"runtime_ok":39,"runtime_fail":0,"zero_libc":true}`
+- `scripts/test-std-schema.py`: `    assert not missing, f"std/SHA256SUMS missing {len(missing)} .gs file(s): {missing[:5]}"
+           ^^^^^^^^^^^
+AssertionError: std/SHA256SUMS missing 1 .gs file(s): ['target_cap_router.gs']`
+- `scripts/gs office-math-gate`: `OFFICE_MATH_GATE=PASS	selftest=0	mig78=0	fx_v2=0	adv=0	mp2f=0	mp2g=0	mp2h=0	mp2i=0	om_gov_failclosed=-1	om_gov_emerg=9001	tender_offer=0`
+- Counts: `ELF=7` (`STRAY=none`), `WASM=0`, `PY=55`, `SH=139`, `MD=416`, `CI_LINES=52`, `PRECOMMIT_LINES=43`
