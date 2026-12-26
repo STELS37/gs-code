@@ -4627,6 +4627,15 @@
       "legacy_obligations": [],
       "category": "runtime",
       "run": "T1=$(mktemp /tmp/gs_lcb1.XXXXXX); T2=$(mktemp /tmp/gs_lcb2.XXXXXX); trap 'rm -f \"$T1\" \"$T2\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_lock_contention_backpressure_gate.gs \"$T1\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/p1_lock_contention_backpressure_gate.gs \"$T2\" --ordinal -1 --regions 0 --scalars 8 --bool-mask 0 --scalar-result >/dev/null && cmp -s \"$T1\" \"$T2\" && ./bootstrap/gs-seed.x86_64.elf --check-elf64 \"$T1\" >/dev/null"
+    },
+    {
+      "id": "cli-stdio-path-guard",
+      "name": "cli-stdio-path-guard",
+      "category": "runtime",
+      "status": "green",
+      "verified_at": "2026-12-26T14:43:31Z",
+      "command": "test -s std/cli_stdio_path_guard.gs",
+      "run": "test -s std/cli_stdio_path_guard.gs"
     }
   ]
 }

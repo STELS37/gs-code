@@ -6138,6 +6138,18 @@
         "-c",
         "test -s std/ipc_error_boundary_guard.gs"
       ]
+    },
+    {
+      "id": "cli-stdio-path-guard",
+      "name": "cli-stdio-path-guard",
+      "category": "runtime",
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "command": [
+        "sh",
+        "-c",
+        "test -s std/cli_stdio_path_guard.gs"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
