@@ -157,3 +157,12 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - Guard `91`: monotonic idempotency window (`req_id` within `[seen_hw - window, seen_hw + max_step]`; rejects stale replay or out-of-window jump).
   - Guard `92`: bounded exponential retry/backoff cap (`attempt`, `base_delay`, `max_delay` -> exact capped delay; rejects zero base or `attempt > 10`).
   - Guard `93`: two-phase version fence (`expected_rev == current_rev`, `new_rev == current_rev + 1`, `lock_owner == caller_id` packed in `fence_cfg`).
+
+### MP-6x Quad-Domain CAS Re-Attestation (`mp2o=0` + `mp2p=0` + Fail-Closed Tamper Test)
+- **Verified at**: `da1278937d96af477930de86a6f3cf4e8c59a8e5` (`ELF_COUNT_TRACKED=7`, `WASM_COUNT=0`, `PY_COUNT=67`, `CI_LINES=33`, `PRECOMMIT_LINES=34`, `sh .githooks/pre-commit rc=0`; live prod `/opt/office-internal-managers/current` strictly untouched).
+- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `mp2j=0`, `mp2k=0`, `mp2l=0`, `mp2m=0`, `mp2n=0`, `mp2o=0`, `mp2p=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`).
+- **`supply-chain-verify --json --strict-headroom`**: `status=PASS`, `elf_ok=7/7`, `total_bytes=733320`, `cap_bytes=1048576`, `headroom_bytes=315256`, `headroom_warn=false`, `zero_libc=true`.
+- **Quad-domain shared CAS under `env -i PATH=""`** (Office + Game `std/game_loop_contract.gs` `14,868 B` + Server `std/phase24_http_kv_gate.gs` `118,175 B` + Supply-Chain report):
+  - Clean `receipts-verify-all --json "$CAS"`: `status=PASS`, `total=4`, `pass=4`, `fail=0`.
+  - Negative tamper copy (`game_consumer_bad`): `rc=1`, `status=FAIL`, `code=RECEIPTS_VERIFY_ALL_FAIL`, `total=4`, `pass=3`, `fail=1` (caught at `line: 2`).
+  - Post-tamper `pins-list`: `GS_PINS_LIST=OK total=4 live=4 missing=0` (live pins undisturbed).
