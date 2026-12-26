@@ -2394,6 +2394,50 @@ jobs:
         run: |
           H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/zxtap-spectrum-hdr-pure-gs/zxtap_spectrum_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
           [ "$H" = "69ab2599a4fafac54425d3ba5040cadbe3101ceeb805463f762022026f280c17" ] && echo "ZXTAP_SPECTRUM_HDR_PURE_GS_GATE=PASS" || { echo "ZXTAP_SPECTRUM_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify atr-atari8-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/atr-atari8-disk-pure-gs/atr_atari8_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "f508ddbbdaaf77cbfa084a7455212e88491e4be560413219a210f5deea5fb038" ] && echo "ATR_ATARI8_DISK_PURE_GS_GATE=PASS" || { echo "ATR_ATARI8_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify cdtext-pack-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/cdtext-pack-pure-gs/cdtext_pack_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "0d8cb7e58d111be967ae982c224279ba874c0aeb7ab4327074c2cb06b3e6f865" ] && echo "CDTEXT_PACK_PURE_GS_GATE=PASS" || { echo "CDTEXT_PACK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify col-coleco-rom-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/col-coleco-rom-pure-gs/col_coleco_rom_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "468d10d61aec6c35351eb5698ae40c4c0604bdf1d6117ca3a546a9d1b6dc8430" ] && echo "COL_COLECO_ROM_PURE_GS_GATE=PASS" || { echo "COL_COLECO_ROM_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify dmg-udif-trailer-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dmg-udif-trailer-pure-gs/dmg_udif_trailer_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "c20b9c368f0d254d01183babd4835ab30ff397fccbe6f572b28c4707a38f7f82" ] && echo "DMG_UDIF_TRAILER_PURE_GS_GATE=PASS" || { echo "DMG_UDIF_TRAILER_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify dmk-trs80-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dmk-trs80-disk-pure-gs/dmk_trs80_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "802bcc50df14b25a92758afab9d0acfc27ab74ffb4c91493488b06b12db1257d" ] && echo "DMK_TRS80_DISK_PURE_GS_GATE=PASS" || { echo "DMK_TRS80_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify pdi-instantcopy-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/pdi-instantcopy-hdr-pure-gs/pdi_instantcopy_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "a6d790c4adaeb30408a818eeb870c15c2d0c21148c79bb98de2281b234a51b3c" ] && echo "PDI_INSTANTCOPY_HDR_PURE_GS_GATE=PASS" || { echo "PDI_INSTANTCOPY_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify scp-supercard-pro-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/scp-supercard-pro-pure-gs/scp_supercard_pro_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "1a3e5fefab1ab3e8a77eb919acbb78fc060fca70bcab589d75d74507e6865849" ] && echo "SCP_SUPERCARD_PRO_PURE_GS_GATE=PASS" || { echo "SCP_SUPERCARD_PRO_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify st-atarist-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/st-atarist-disk-pure-gs/st_atarist_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "a0af94f94f7cb3136f6fc586ed14c96bcd342f4243e07f941f7cc0108e58faa5" ] && echo "ST_ATARIST_DISK_PURE_GS_GATE=PASS" || { echo "ST_ATARIST_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify td0-teledisk-hdr-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/td0-teledisk-hdr-pure-gs/td0_teledisk_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "3e5d1d068071d37def73bd8315947622c6cafbf19941f62d5d556f0ab367ad10" ] && echo "TD0_TELEDISK_HDR_PURE_GS_GATE=PASS" || { echo "TD0_TELEDISK_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify toc-cdrdao-txt-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/toc-cdrdao-txt-pure-gs/toc_cdrdao_txt_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "e2ec9d16fb51bcd180291d678f6439d8ed823ca261a20cbdc7183936222c1b6f" ] && echo "TOC_CDRDAO_TXT_PURE_GS_GATE=PASS" || { echo "TOC_CDRDAO_TXT_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify woz-apple2-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/woz-apple2-disk-pure-gs/woz_apple2_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "0ac263796e1f4fd2004f9845f2bd5398c8bf608a3ab928a516529474716a303b" ] && echo "WOZ_APPLE2_DISK_PURE_GS_GATE=PASS" || { echo "WOZ_APPLE2_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
