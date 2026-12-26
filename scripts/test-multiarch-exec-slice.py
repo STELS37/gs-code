@@ -64,10 +64,14 @@ def emit_exec(target: str, op: str, out_dir: Path, a: int = 19, b: int = 23) -> 
 
 def main() -> int:
     caps = json.loads(CAPS_JSON.read_text(encoding="utf-8"))
+    cap_statuses = {}
     for tname in ("wasm32-mvp", "aarch64-linux-elf64"):
         t = caps["targets"][tname]
-        assert t["emitter_status"] == "emit_only", f"unexpected status for {tname}: {t}"
-        assert t["exec_verified"] is False, f"unexpected exec_verified for {tname}: {t}"
+        st = t["emitter_status"]
+        assert st in ("emit_only", "exec_slice_pure_scalar", "exec_slice_linear_mem_io"), f"unexpected status for {tname}: {t}"
+        exp_ev = st in ("exec_slice_pure_scalar", "exec_slice_linear_mem_io")
+        assert t["exec_verified"] is exp_ev, f"unexpected exec_verified for {tname}: {t}"
+        cap_statuses[tname] = st
 
     node_bin = shutil.which("node")
     qemu_bin = shutil.which("qemu-aarch64")
@@ -129,7 +133,7 @@ def main() -> int:
     print(
         f"PASS: GS-MULTIARCH-TARGET-EMIT-WASM32-AARCH64-WIRE det=2/2 fail_closed=rc2 "
         f"wasm32_add={w_add1['bytes']}B:{w_add1['sha256_12']} wasm32_sub={w_sub1['bytes']}B:{w_sub1['sha256_12']} "
-        f"aarch64_add=42:{a_add1['sha256_12']} aarch64_sub=63:{a_sub1['sha256_12']} caps_honest=emit_only"
+        f"aarch64_add=42:{a_add1['sha256_12']} aarch64_sub=63:{a_sub1['sha256_12']} caps_honest={cap_statuses['wasm32-mvp']}"
     )
     return 0
 

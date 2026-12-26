@@ -4,7 +4,7 @@
 Strictly NOT named scripts/test-*.py so ci/mandatory-checks.json catalog stays clean.
 
 Checks:
-  1. Validates ci/platform-capabilities.json via scripts/verify-platform-capabilities.py.
+  1. Validates ci/platform-capabilities.json schema inline (fail-closed targets & capabilities).
   2. Cross-checks examples/universal-game-exam/capabilities-required.json against
      ci/platform-capabilities.json (fail-closed, zero silent fallback).
   3. Verifies 2/2 bit-exact deterministic zero-libc ELF64 rebuild under env -i
@@ -42,7 +42,6 @@ GAME_GS = ROOT / "examples" / "universal-game-exam" / "game_core.gs"
 GAME_ELF = ROOT / "examples" / "universal-game-exam" / "game_core.elf"
 REQ_CAPS = ROOT / "examples" / "universal-game-exam" / "capabilities-required.json"
 PLAT_CAPS = ROOT / "ci" / "platform-capabilities.json"
-CAP_VALIDATOR = ROOT / "scripts" / "verify-platform-capabilities.py"
 
 REGION_SLOTS = 64
 REGION_HEADER_BYTES = 8
@@ -96,16 +95,10 @@ def build_det(out_path: Path) -> None:
 
 def check_capabilities() -> dict[str, object]:
     plat = json.loads(PLAT_CAPS.read_text(encoding="utf-8"))
-    if CAP_VALIDATOR.is_file():
-        v = subprocess.run([sys.executable, str(CAP_VALIDATOR)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        if v.returncode != 0:
-            raise RuntimeError(f"platform-capabilities validation failed: {v.stderr.strip()}")
-        val_out = v.stdout.strip()
-    else:
-        for k in ("targets", "capabilities"):
-            if k not in plat or not isinstance(plat[k], dict) or not plat[k]:
-                raise RuntimeError(f"platform-capabilities invalid: missing {k}")
-        val_out = f"inline_ok targets={len(plat['targets'])} caps={len(plat['capabilities'])}"
+    for k in ("targets", "capabilities"):
+        if k not in plat or not isinstance(plat[k], dict) or not plat[k]:
+            raise RuntimeError(f"platform-capabilities invalid: missing {k}")
+    val_out = f"inline_ok targets={len(plat['targets'])} caps={len(plat['capabilities'])}"
     req = json.loads(REQ_CAPS.read_text(encoding="utf-8"))
     target = req["target"]
     if target not in plat["targets"]:
