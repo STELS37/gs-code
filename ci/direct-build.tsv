@@ -287,3 +287,32 @@
 .gs-cache/cas/gs_effect_net_sep_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_effect_net_sep_gate.gs	.gs-cache/cas/gs_effect_net_sep_gate.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_runner.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_runner.gs	.gs-cache/cas/gs_runner.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_runner_net.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_runner_net.gs	.gs-cache/cas/gs_runner_net.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_main.elf	default	0	@GS_SEED@	--det-compile	tools/gs-cli/gs_main.gs	.gs-cache/cas/gs_main.elf	--cli
+.gs-cache/cas/gs_fleet_manifest_gc.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	.gs-cache/cas/gs_fleet_manifest_gc.elf	--cli
+.gs-cache/cas/gs_fuzz.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fuzz/gs_fuzz.gs	.gs-cache/cas/gs_fuzz.elf	--cli
+.gs-cache/cas/gs_catalog_dag_guard.elf	default	0	@GS_SEED@	--det-compile	tools/gs-spec-gen/gs_catalog_dag_guard.gs	.gs-cache/cas/gs_catalog_dag_guard.elf	--cli
+.gs-cache/cas/gs_std_dedup.elf	default	0	@GS_SEED@	--det-compile	tools/gs-std-dedup/gs_std_dedup.gs	.gs-cache/cas/gs_std_dedup.elf	--cli
+.gs-cache/cas/gs_sugar.elf	default	0	@GS_SEED@	--det-compile	tools/gs-sugar/gs_sugar.gs	.gs-cache/cas/gs_sugar.elf	--cli
+.gs-cache/cas/gs_gsd_ctl.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gs_gsd_ctl.gs	.gs-cache/cas/gs_gsd_ctl.elf	--cli
+.gs-cache/cas/gsd_afunix_epoll_transport.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_afunix_epoll_transport.gs	.gs-cache/cas/gsd_afunix_epoll_transport.elf	--cli
+.gs-cache/cas/gsd_cas_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_cas_bridge.gs	.gs-cache/cas/gsd_cas_bridge.elf	--cli
+.gs-cache/cas/gsd_core.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_core.gs	.gs-cache/cas/gsd_core.elf	--cli
+.gs-cache/cas/gsd_main.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_main.gs	.gs-cache/cas/gsd_main.elf	--cli
+.gs-cache/cas/gsd_pack_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_pack_bridge.gs	.gs-cache/cas/gsd_pack_bridge.elf	--cli
+.gs-cache/cas/gsd_resident.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_resident.gs	.gs-cache/cas/gsd_resident.elf	--cli
+.gs-cache/cas/gsd_sla_auto_fallback_valve.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_sla_auto_fallback_valve.gs	.gs-cache/cas/gsd_sla_auto_fallback_valve.elf	--cli
+.gs-cache/cas/gsd_sock_status.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_sock_status.gs	.gs-cache/cas/gsd_sock_status.elf	--cli
+.gs-cache/cas/gs_symstore_engine.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_engine.gs	.gs-cache/cas/gs_symstore_engine.elf	--cli
+.gs-cache/cas/gs_symstore_occ.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_occ.gs	.gs-cache/cas/gs_symstore_occ.elf	--cli
+.gs-cache/cas/symbol_store_core.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/symbol_store_core.gs	.gs-cache/cas/symbol_store_core.elf	--cli
+.gs-cache/cas/gs_typed_ir_compiler.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_typed_ir_compiler.gs	.gs-cache/cas/gs_typed_ir_compiler.elf	--cli
+.gs-cache/cas/gs_typed_ir_f32_3way.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_typed_ir_f32_3way.gs	.gs-cache/cas/gs_typed_ir_f32_3way.elf	--cli
+.gs-cache/cas/gs_e2e_v2_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_e2e_v2_gate.gs	.gs-cache/cas/gs_e2e_v2_gate.elf	--cli
+.gs-cache/cas/gs_game60_exam.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_game60_exam.gs	.gs-cache/cas/gs_game60_exam.elf	--cli
+.gs-cache/cas/gs_law_effect_sandbox_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_law_effect_sandbox_gate.gs	.gs-cache/cas/gs_law_effect_sandbox_gate.elf	--cli
+.gs-cache/cas/gs_rpc_effect_binder.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_rpc_effect_binder.gs	.gs-cache/cas/gs_rpc_effect_binder.elf	--cli
+.gs-cache/cas/gs_rpc_sandbox_ipc_stress.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_rpc_sandbox_ipc_stress.gs	.gs-cache/cas/gs_rpc_sandbox_ipc_stress.elf	--cli
+.gs-cache/cas/gs_unified_rpc_sandbox_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_unified_rpc_sandbox_gate.gs	.gs-cache/cas/gs_unified_rpc_sandbox_gate.elf	--cli
+.gs-cache/cas/gsd_chaos_1000.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gsd_chaos_1000.gs	.gs-cache/cas/gsd_chaos_1000.elf	--cli
+.gs-cache/cas/gsd_gsd_core.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gsd_core.gs	.gs-cache/cas/gsd_gsd_core.elf	--cli
+.gs-cache/cas/mcp_webagents_hot.elf	default	0	@GS_SEED@	--det-compile	tools/mcp-webagents-hot/mcp_webagents_hot.gs	.gs-cache/cas/mcp_webagents_hot.elf	--cli
