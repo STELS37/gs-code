@@ -6733,6 +6733,20 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/stage3_multiarch_e2e.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/stage3_multiarch_e2e.gs -nt \"$CAS\" ]; then nice -n 10 /usr/local/bin/gs --det-compile tests/stage3_multiarch_e2e.gs \"$CAS\" --cli >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
       "status": "active"
+    },
+    {
+      "id": "gssr-lru-dispatch",
+      "category": "compute-worker",
+      "source": "tools/gs-compute-worker/gssr_lru_dispatch.gs",
+      "tool": "gs-code",
+      "inputs": [
+        "tools/gs-compute-worker/gssr_lru_dispatch.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (zero-libc pure-GS GSSR0001 LRU-256 priority-lane admission, CAS dispatch & frame-length guard selftest)"
+      }
     }
   ]
 }
