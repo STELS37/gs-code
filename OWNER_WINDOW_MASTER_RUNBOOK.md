@@ -102,3 +102,11 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
   2. Run shadow-mirror gate (`env -i /opt/slteshka-ta-gs/bin/ta_shadow_cmp.elf < /run/slteshka-ta/shadow.log`) requiring `rc=0`, `status=PASS`, `mismatch=0`, `p95_us<=2000`.
   3. Ramp canary traffic `5% -> 25% -> 100%` (requiring `rc=0` at each step) and reduce JVM memory cap stepwise `4.5 -> 3.0 -> 2.0 GiB` between health checks.
   4. **Rollback (`<5 s`)**: `systemctl disable --now transport-accounting-gs.service` and restore upstream routing to the warm JVM container.
+
+## slteshka-microservices Pure-GS Zero-Libc Owner-Window Closeout (`de2` / `de3`)
+
+- Pre-flight owner-window gate: `slteshka_owner_acceptance_gate` (`15,309 B`, `DET=2/2`, `ZERO_LIBC=1`, `FD_DELTA=0`).
+- Coverage: `scripts` `45/45`, `qa` `7/7`, `ops_deploy_adapters` `6/6` (`ops_deploy_unified_adapter_gate`, `25,949 B`, `DET=2/2`, `ZERO_LIBC=1`, `MATRIX=16/16`, `FD_DELTA=0`), `docs` `3/3`.
+- Fail-closed matrix: `10/10` (`rc=0` only on exact 5-line packet; `rc=2` on any tampered/missing/extra/empty input).
+- Cutover & `<1 min` rollback: pre-flight gate (`rc=0`) -> atomic symlink swap; dry-run rollback drill to `pre-unified-gs-cutover-20261226` verified in `1.90 ms` (`fail_rc=2` -> restore -> re-verify `rc=0`).
+- Constraints verified: live services/containers untouched, `NEW_PY=0`, `NEW_SH=0`, `NEW_MJS=0`, `NEW_C=0`, `NEW_BAK=0`.
