@@ -6699,6 +6699,39 @@ jobs:
       - name: Verify vault-aws-hcl-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-aws-hcl-hdr-pure-gs/vault_aws_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-aws-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify beanie-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/beanie-toml-hdr-pure-gs/beanie_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: beanie-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-hddtemp-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-hddtemp-etc-hdr-pure-gs/default_hddtemp_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-hddtemp-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify knotd-checkconf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/knotd-checkconf-hdr-pure-gs/knotd_checkconf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: knotd-checkconf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify kong-gateway-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/kong-gateway-yaml-cfg-hdr-pure-gs/kong_gateway_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: kong-gateway-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify nosh-service-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nosh-service-hdr-pure-gs/nosh_service_hdr_pure.elf >/dev/null || { echo 'FAIL: nosh-service-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify opensearch-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/opensearch-exporter-yaml-cfg-hdr-pure-gs/opensearch_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: opensearch-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-xauth-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-xauth-conf-etc-hdr-pure-gs/pam_xauth_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-xauth-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify scylladb-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/scylladb-json-cfg-hdr-pure-gs/scylladb_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: scylladb-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify solid-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/solid-yaml-cfg-hdr-pure-gs/solid_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: solid-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-workload-rules-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-workload-rules-conf-hdr-pure-gs/splunk_workload_rules_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-workload-rules-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-azure-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-azure-hcl-hdr-pure-gs/vault_azure_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-azure-hcl-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
