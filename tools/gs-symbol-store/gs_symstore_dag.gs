@@ -168,12 +168,12 @@ fn zero_bytes(b:int, dst:int, n:int) -> int =
 // ---- CLI argv helper ----
 effect(mmap)
 fn copy_argv_step(b:int, j:int) -> int =
-  let c = cli_argv_byte(rd64(b, 2024), j) in
-  let dst = rd64(b, 96) in
-  let z = rd64(b, 72) != 0 ? 0 :
-    (c < 0 || c == 0 ? (wr64(b, 72, 1) + buf_set_byte(b, dst + j, 0)) :
-                        buf_set_byte(b, dst + j, c)) in
-  b + (z & 0);
+  rd64(b, 72) != 0 ? b :
+  (let c = cli_argv_byte(rd64(b, 2024), j) in
+   let dst = rd64(b, 96) in
+   let z = (c < 0 || c == 0 ? (wr64(b, 72, 1) + buf_set_byte(b, dst + j, 0)) :
+                               buf_set_byte(b, dst + j, c)) in
+   b + (z & 0));
 
 effect(mmap)
 fn copy_argv(b:int, idx:int, dst:int) -> int =

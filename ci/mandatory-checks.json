@@ -2676,7 +2676,7 @@
         "description": "exit 0"
       },
       "real_failures": [
-        "regression in scripts/test-symstore-repo-health.py",
+        "symstore_dag_help_cli_argv_segfault_regression",
         "symstore_dag_refs_index_refresh_regression"
       ],
       "verified_at": "2026-12-26",
@@ -2688,7 +2688,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_symstore_dag.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null"
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/gs_symstore_dag.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_symstore_dag.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null"
       ],
       "status": "active"
     },
