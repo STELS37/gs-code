@@ -1219,9 +1219,51 @@ effect(mmap, write) fn lsp_run_self_e2e(mem:int) -> int =
   let d_bad = lsp_diagnose(tb, 9) in
   let _t1 = lsp_sb(tb,0,123)+lsp_sb(tb,1,125) in
   let d_ok = lsp_diagnose(tb, 2) in
-  let ok = (nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=10 (init,didOpen,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,shutdown)\n", 137) : 0 in
-  ok + ((_r0 + _sv + _c0 + _c1 + _re + _t0 + _t1 + _w) & 0);
+  let neg_cl = lsp_check_trunc_cl(9999, 2) in
+  let neg_dp = lsp_depth_guard(9) in
+  let mp = mem + 55552 in
+  let _mp = buf_set_u64(mp, 0, 5402022994749271855) + buf_set_u64(mp, 8, 8390049641736793961) + lsp_sb(mp, 16, 0) in
+  let neg_mi = lsp_open_imp_safe(mp) in
+  let ok = (nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=13 (init,didOpen,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,shutdown)\n", 169) : 0 in
+  ok + ((_r0 + _sv + _c0 + _c1 + _re + _t0 + _t1 + _mp + _w) & 0);
+
+
+/// --- gs_lsp 2.4: build-graph cache lookup + negative guards ---
+effect(mmap)
+fn lsp_bg_copy_step(dst:int, i:int, cfg:int) -> int =
+  let n = buf_u64(cfg, 16) in
+  i >= n ? dst : lsp_sb(dst, i, buf_u8(buf_u64(cfg, 0), i)) + 0 * dst;
+
+effect(mmap, openat, read, close)
+fn lsp_try_bg_cache(dir:int, dlen:int, hex64:int, out_buf:int, max_len:int, mem:int) -> int =
+  let pb = mem + 55808 in
+  let cfg = mem + 56320 in
+  let _c0 = buf_set_u64(cfg, 0, dir) + buf_set_u64(cfg, 16, dlen) in
+  let _p0 = iterate(lsp_bg_copy_step, 128, pb, cfg) in
+  let _sl = lsp_sb(pb, dlen, 47) in
+  let _c1 = buf_set_u64(cfg, 0, hex64) + buf_set_u64(cfg, 16, 64) in
+  let _p1 = iterate(lsp_bg_copy_step, 64, pb + dlen + 1, cfg) in
+  let _ex = lsp_sb(pb, dlen + 65, 46) + lsp_sb(pb, dlen + 66, 103) + lsp_sb(pb, dlen + 67, 115) + lsp_sb(pb, dlen + 68, 0) in
+  let fd = sys_openat(-100, pb, 131072, 0) in
+  fd < 0 ? -1 + ((_c0 + _p0 + _sl + _c1 + _p1 + _ex) & 0) : (
+    let n = sys_read(fd, out_buf, max_len) in
+    let _cl = sys_close(fd) in
+    let hits = buf_u64(mem, 65568) in
+    let _h = n > 0 ? buf_set_u64(mem, 65568, hits + 1) : 0 in
+    n + (_cl + _h) * 0
+  );
+
+effect(pure)
+fn lsp_depth_guard(d:int) -> int = d > 8 ? 0 : 1;
+
+effect(mmap)
+fn lsp_check_trunc_cl(cl:int, avail:int) -> int = (cl <= 0 || cl > avail) ? -1 : cl;
+
+effect(mmap, openat, close)
+fn lsp_open_imp_safe(path:int) -> int =
+  let fd = sys_openat(-100, path, 131072, 0) in
+  fd < 0 ? -28 : (sys_close(fd) * 0);
 
 effect(mmap, openat, read, close, write, exit_group)
 fn main() -> int =

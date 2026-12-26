@@ -1272,30 +1272,48 @@ effect(mmap)
 fn sha_init_k(b:int) -> int =
   let k = 700000 in
   sq(b,
-    bslice_put_u32_le(b, k+0, 1116352408) + bslice_put_u32_le(b, k+4, 1899447441) + bslice_put_u32_le(b, k+8, 3049323471) + bslice_put_u32_le(b, k+12, 3921009573) +
-    bslice_put_u32_le(b, k+16, 961987163) + bslice_put_u32_le(b, k+20, 1508970993) + bslice_put_u32_le(b, k+24, 2453635748) + bslice_put_u32_le(b, k+28, 2870763221) +
-    bslice_put_u32_le(b, k+32, 3624381080) + bslice_put_u32_le(b, k+36, 310598401) + bslice_put_u32_le(b, k+40, 607225278) + bslice_put_u32_le(b, k+44, 1426881987) +
-    bslice_put_u32_le(b, k+48, 1925078388) + bslice_put_u32_le(b, k+52, 2162078206) + bslice_put_u32_le(b, k+56, 2614888103) + bslice_put_u32_le(b, k+60, 3248222580) +
-    bslice_put_u32_le(b, k+64, 3835390401) + bslice_put_u32_le(b, k+68, 4022224774) + bslice_put_u32_le(b, k+72, 264347078) + bslice_put_u32_le(b, k+76, 604807628) +
-    bslice_put_u32_le(b, k+80, 770255983) + bslice_put_u32_le(b, k+84, 1249150122) + bslice_put_u32_le(b, k+88, 1555081692) + bslice_put_u32_le(b, k+92, 1996064986) +
-    bslice_put_u32_le(b, k+96, 2554220882) + bslice_put_u32_le(b, k+100, 2821834349) + bslice_put_u32_le(b, k+104, 2952996808) + bslice_put_u32_le(b, k+108, 3210313671) +
-    bslice_put_u32_le(b, k+112, 3336571891) + bslice_put_u32_le(b, k+116, 3584528711) + bslice_put_u32_le(b, k+120, 113926993) + bslice_put_u32_le(b, k+124, 338241895) +
-    bslice_put_u32_le(b, k+128, 666307205) + bslice_put_u32_le(b, k+132, 773529912) + bslice_put_u32_le(b, k+136, 1294757372) + bslice_put_u32_le(b, k+140, 1396182291) +
-    bslice_put_u32_le(b, k+144, 1695183700) + bslice_put_u32_le(b, k+148, 1986661051) + bslice_put_u32_le(b, k+152, 2177026350) + bslice_put_u32_le(b, k+156, 2456956037) +
-    bslice_put_u32_le(b, k+160, 2730485921) + bslice_put_u32_le(b, k+164, 2820302411) + bslice_put_u32_le(b, k+168, 3259730800) + bslice_put_u32_le(b, k+172, 3345764771) +
-    bslice_put_u32_le(b, k+176, 3516065817) + bslice_put_u32_le(b, k+180, 3600352804) + bslice_put_u32_le(b, k+184, 4094571909) + bslice_put_u32_le(b, k+188, 275423344) +
-    bslice_put_u32_le(b, k+192, 430227734) + bslice_put_u32_le(b, k+196, 506948616) + bslice_put_u32_le(b, k+200, 659060556) + bslice_put_u32_le(b, k+204, 883997877) +
-    bslice_put_u32_le(b, k+208, 958139571) + bslice_put_u32_le(b, k+212, 1322822218) + bslice_put_u32_le(b, k+216, 1537002063) + bslice_put_u32_le(b, k+220, 1747873779) +
-    bslice_put_u32_le(b, k+224, 1955562222) + bslice_put_u32_le(b, k+228, 2024104815) + bslice_put_u32_le(b, k+232, 2227730452) + bslice_put_u32_le(b, k+236, 2361852424) +
-    bslice_put_u32_le(b, k+240, 2428436474) + bslice_put_u32_le(b, k+244, 2756734187) + bslice_put_u32_le(b, k+248, 3204031479) + bslice_put_u32_le(b, k+252, 3329325298)
+    buf_set_u64(b, k+0, 8158064640682241944) +
+    buf_set_u64(b, k+8, -1606136187322303537) +
+    buf_set_u64(b, k+16, 6480981066509632091) +
+    buf_set_u64(b, k+24, -6116909922501295452) +
+    buf_set_u64(b, k+32, 1334009978109274776) +
+    buf_set_u64(b, k+40, 6128411470023722430) +
+    buf_set_u64(b, k+48, -9160688885620122252) +
+    buf_set_u64(b, k+56, -4495734319865919833) +
+    buf_set_u64(b, k+64, -1171420208383170111) +
+    buf_set_u64(b, k+72, 2597628982895680966) +
+    buf_set_u64(b, k+80, 5365058922554666095) +
+    buf_set_u64(b, k+88, 8573033837115779548) +
+    buf_set_u64(b, k+96, -6327057827470880430) +
+    buf_set_u64(b, k+104, -4658551843909851192) +
+    buf_set_u64(b, k+112, -3051310485054944269) +
+    buf_set_u64(b, k+120, 1452737877275992913) +
+    buf_set_u64(b, k+128, 3322285675184065157) +
+    buf_set_u64(b, k+136, 5996557280394112508) +
+    buf_set_u64(b, k+144, 8532644243977171796) +
+    buf_set_u64(b, k+152, -7894198244907759314) +
+    buf_set_u64(b, k+160, -6333637450904115039) +
+    buf_set_u64(b, k+168, -4076793798895891600) +
+    buf_set_u64(b, k+176, -2983346522951587815) +
+    buf_set_u64(b, k+184, 1182934259129529733) +
+    buf_set_u64(b, k+192, 2177327726902690070) +
+    buf_set_u64(b, k+200, 3796741972107491148) +
+    buf_set_u64(b, k+208, 5681478165690322099) +
+    buf_set_u64(b, k+216, 7507060719877933647) +
+    buf_set_u64(b, k+224, 8693463986056692462) +
+    buf_set_u64(b, k+232, -8302665152423495660) +
+    buf_set_u64(b, k+240, -6606660894350966790) +
+    buf_set_u64(b, k+248, -4147400797850065929)
   );
 
 effect(mmap)
 fn sha_init_h(b:int) -> int =
   let h = 700512 in
   sq(b,
-    bslice_put_u32_le(b, h+0, 1779033703) + bslice_put_u32_le(b, h+4, 3144134277) + bslice_put_u32_le(b, h+8, 1013904242) + bslice_put_u32_le(b, h+12, 2773480762) +
-    bslice_put_u32_le(b, h+16, 1359893119) + bslice_put_u32_le(b, h+20, 2600822924) + bslice_put_u32_le(b, h+24, 528734635) + bslice_put_u32_le(b, h+28, 1541459225)
+    buf_set_u64(b, h+0, -4942790177982912921) +
+    buf_set_u64(b, h+8, -6534734903820487822) +
+    buf_set_u64(b, h+16, -7276294671082564993) +
+    buf_set_u64(b, h+24, 6620516960021240235)
   );
 
 effect(mmap)
@@ -2154,45 +2172,9 @@ fn cmd_lower(b:int, jmode:int) -> int =
           let bj3f = sq(bj3e, sys_write(1, ",\"decls\":", 9)) in
           let bj3g = emit_int_fd(bj3f, 1, buf_u64(bj3f, 928)) in
           let bj4 = sq(bj3g, sys_write(1, ",\"message\":\"", 12)) in
-          let bj5 = err == 21 ? sq(bj4, sys_write(1, "duplicate field/variant", 23)) : (
-            err == 22 ? sq(bj4, sys_write(1, "duplicate fsm transition", 24)) : (
-              err == 23 ? sq(bj4, sys_write(1, "invalid array count or syntax", 29)) : (
-                err == 24 ? sq(bj4, sys_write(1, "invalid view syntax, expected on", 32)) : (
-                  err == 25 ? sq(bj4, sys_write(1, "invalid while_bounded bound/step", 32)) : (
-                    err == 26 ? sq(bj4, sys_write(1, "duplicate declaration name", 26)) : (
-                      err == 27 ? sq(bj4, sys_write(1, "input line limit exceeded", 25)) : (
-                      err == 28 ? sq(bj4, sys_write(1, "missing imported file", 21)) : (
-                      err == 29 ? sq(bj4, sys_write(1, "cyclic import", 13)) : (
-                      err == 30 ? sq(bj4, sys_write(1, "duplicate import alias", 22)) : (
-                      err == 31 ? sq(bj4, sys_write(1, "unknown import alias", 20)) : (
-                        sq(bj4, sys_write(1, "surface error", 13))
-                      )))))
-                    )
-                  )
-                )
-              )
-            )
-          ) in
+          let bj5 = v86_emit_err_msg(bj4, err) in
           let bj5a = sq(bj5, sys_write(1, "\",\"error\":\"", 11)) in
-          let bj5b = err == 21 ? sq(bj5a, sys_write(1, "duplicate field/variant", 23)) : (
-            err == 22 ? sq(bj5a, sys_write(1, "duplicate fsm transition", 24)) : (
-              err == 23 ? sq(bj5a, sys_write(1, "invalid array count or syntax", 29)) : (
-                err == 24 ? sq(bj5a, sys_write(1, "invalid view syntax, expected on", 32)) : (
-                  err == 25 ? sq(bj5a, sys_write(1, "invalid while_bounded bound/step", 32)) : (
-                    err == 26 ? sq(bj5a, sys_write(1, "duplicate declaration name", 26)) : (
-                      err == 27 ? sq(bj5a, sys_write(1, "input line limit exceeded", 25)) : (
-                      err == 28 ? sq(bj5a, sys_write(1, "missing imported file", 21)) : (
-                      err == 29 ? sq(bj5a, sys_write(1, "cyclic import", 13)) : (
-                      err == 30 ? sq(bj5a, sys_write(1, "duplicate import alias", 22)) : (
-                      err == 31 ? sq(bj5a, sys_write(1, "unknown import alias", 20)) : (
-                        sq(bj5a, sys_write(1, "surface error", 13))
-                      )))))
-                    )
-                  )
-                )
-              )
-            )
-          ) in
+          let bj5b = v86_emit_err_msg(bj5a, err) in
           let bj6 = sq(bj5b, sys_write(1, "\"}\n", 3)) in
           (10 + err) + (bj6 & 0)
         ) : (
@@ -2200,27 +2182,11 @@ fn cmd_lower(b:int, jmode:int) -> int =
           let b1f = v86_emit_z_fd(sq(b1e, _e0), 1, 776000) in
           let _e0c = sys_write(1, ":", 1) in
           let b2 = emit_int_fd(sq(b1f, _e0c), 1, rln) in
-          let b3 = err == 21 ? sq(b2, sys_write(1, ": duplicate field/variant (code=21)\n", 36)) : (
-            err == 22 ? sq(b2, sys_write(1, ": duplicate fsm transition (code=22)\n", 37)) : (
-              err == 23 ? sq(b2, sys_write(1, ": invalid array count or syntax (code=23)\n", 42)) : (
-                err == 24 ? sq(b2, sys_write(1, ": invalid view syntax, expected 'on' (code=24)\n", 47)) : (
-                  err == 25 ? sq(b2, sys_write(1, ": invalid while_bounded bound/step (code=25)\n", 45)) : (
-                    err == 26 ? sq(b2, sys_write(1, ": duplicate declaration name (code=26)\n", 39)) : (
-                      err == 27 ? sq(b2, sys_write(1, ": input line limit exceeded (code=27)\n", 38)) : (
-                      err == 28 ? sq(b2, sys_write(1, ": missing imported file (code=28)\n", 35)) : (
-                      err == 29 ? sq(b2, sys_write(1, ": cyclic import (code=29)\n", 26)) : (
-                      err == 30 ? sq(b2, sys_write(1, ": duplicate import alias (code=30)\n", 35)) : (
-                      err == 31 ? sq(b2, sys_write(1, ": unknown import alias (code=31)\n", 33)) : (
-                        let _e1 = sys_write(1, ": surface error code=", 21) in
-                        let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
-                        sq(b2a, sys_write(1, "\n", 1))
-                      )))))
-                    )
-                  )
-                )
-              )
-            )
-          ) in
+          let b2p = sq(b2, sys_write(1, ": ", 2)) in
+          let b2m = v86_emit_err_msg(b2p, err) in
+          let b2c = sq(b2m, sys_write(1, " (code=", 7)) in
+          let b2e = emit_int_fd(b2c, 1, err) in
+          let b3 = sq(b2e, sys_write(1, ")\n", 2)) in
           sq(10 + err, sys_write(1, "SURFACE_LOWER=FAIL\n", 19))
         )
       )) : 5
@@ -2439,6 +2405,23 @@ fn cmd_build_graph(b:int, jmode:int) -> int =
     )
   );
 
+
+/// Shared JSON/text error message emitter (v9.8 shrink).
+effect(mmap, write)
+fn v86_emit_err_msg(b:int, err:int) -> int =
+  err == 21 ? sq(b, sys_write(1, "duplicate field/variant", 23)) : (
+  err == 22 ? sq(b, sys_write(1, "duplicate fsm transition", 24)) : (
+  err == 23 ? sq(b, sys_write(1, "invalid array count or syntax", 29)) : (
+  err == 24 ? sq(b, sys_write(1, "invalid view syntax, expected on", 32)) : (
+  err == 25 ? sq(b, sys_write(1, "invalid while_bounded bound/step", 32)) : (
+  err == 26 ? sq(b, sys_write(1, "duplicate declaration name", 26)) : (
+  err == 27 ? sq(b, sys_write(1, "input line limit exceeded", 25)) : (
+  err == 28 ? sq(b, sys_write(1, "missing imported file", 21)) : (
+  err == 29 ? sq(b, sys_write(1, "cyclic import", 13)) : (
+  err == 30 ? sq(b, sys_write(1, "duplicate import alias", 22)) : (
+  err == 31 ? sq(b, sys_write(1, "unknown import alias", 20)) : (
+  sq(b, sys_write(1, "surface error", 13)))))))))))));
+
 effect(mmap, openat, read, write, close)
 fn cmd_dep_hash(b:int, pqc:int, jmode:int) -> int =
   let b0 = b_wr64(b, 24, 0) in
@@ -2459,13 +2442,9 @@ fn cmd_dep_hash(b:int, pqc:int, jmode:int) -> int =
       let bj3a = sq(bj3, sys_write(1, ",\"col\":", 7)) in
       let bj3b = emit_int_fd(bj3a, 1, rcl) in
       let bj3c = sq(bj3b, sys_write(1, ",\"message\":\"", 12)) in
-      let bj5 = err == 28 ? sq(bj3c, sys_write(1, "missing imported file", 21)) : (
-                err == 29 ? sq(bj3c, sys_write(1, "cyclic import", 13)) :
-                sq(bj3c, sys_write(1, "dep-hash error", 14))) in
+      let bj5 = v86_emit_err_msg(bj3c, err) in
       let bj5a = sq(bj5, sys_write(1, "\",\"error\":\"", 11)) in
-      let bj5b = err == 28 ? sq(bj5a, sys_write(1, "missing imported file", 21)) : (
-                 err == 29 ? sq(bj5a, sys_write(1, "cyclic import", 13)) :
-                 sq(bj5a, sys_write(1, "dep-hash error", 14))) in
+      let bj5b = v86_emit_err_msg(bj5a, err) in
       let bj6 = sq(bj5b, sys_write(1, "\"}\n", 3)) in
       (10 + err) + (bj6 & 0)
     ) : (
