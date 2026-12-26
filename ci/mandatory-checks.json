@@ -208,7 +208,7 @@
       "id": "hygiene-no-bak-clutter",
       "category": "moratorium-hygiene",
       "source": "scripts/pure-gs/gs_test_all.gs",
-      "tool": "git",
+      "tool": "gs-seed",
       "exec_required": true,
       "inputs": [
         "scripts/pure-gs/gs_test_all.gs"
@@ -228,8 +228,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "git",
-        "scripts/pure-gs/gs_test_all.gs"
+        "sh",
+        "-c",
+        "E=$(mktemp /tmp/gs_hyg.XXXXXX.elf); trap \"rm -f \\\"$E\\\"\" EXIT; ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_test_all.gs \"$E\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && \"$E\" --dry-run >/dev/null && test \"$(git ls-files \"*.bak*\" | wc -l)\" -eq 0"
       ],
       "status": "active"
     },

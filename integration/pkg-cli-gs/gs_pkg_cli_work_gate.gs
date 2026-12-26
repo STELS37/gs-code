@@ -1179,6 +1179,34 @@ fn step_read_src(b:int, i:int) -> int =
     n <= 0 ? b : wr64(b, 85312, pos + n)
   );
 
+effect(mmap)
+fn init_cn_split(b:int) -> int =
+  let xw0 = wr64(b, 706000, 8386109769549901417) in
+  let xw8 = wr64(xw0, 706008, 3271701783884230505) in
+  let xw16 = wr64(xw8, 706016, 7435288396792687715) in
+  let xw24 = wr64(xw16, 706024, 8031993358227365747) in
+  let xw32 = wr64(xw24, 706032, 495652334450) in
+  let xe0 = wr64(xw32, 706064, 8386109769549901417) in
+  let xe8 = wr64(xe0, 706072, 3271701783884230505) in
+  let xe16 = wr64(xe8, 706080, 7435288396792687715) in
+  let xe24 = wr64(xe16, 706088, 8531329966912069491) in
+  let xe32 = wr64(xe24, 706096, 3345734071898958959) in
+  let xe40 = wr64(xe32, 706104, 29543) in
+  xe40;
+
+effect(mmap, openat, read, close)
+fn scan_src_mask(b:int, path_off:int) -> int =
+  let fd = fx_open_nf(b + path_off) in
+  fd < 0 ? 0 : (
+    let q0 = wr64(b, 85304, fd) in
+    let q1 = wr64(q0, 85312, 0) in
+    let q2 = iterate(step_read_src, 16, q1) in
+    let sz = rd64(q2, 85312) in
+    let cl = fx_close(fd + (sz & 0)) in
+    let b1 = b + (cl & 0) in
+    (buf_contains_big(b1, 131072, sz, 700000, 27) << 0) | (buf_contains_big(b1, 131072, sz, 700032, 37) << 1) | (buf_contains_big(b1, 131072, sz, 700072, 13) << 2) | (buf_contains_big(b1, 131072, sz, 700088, 49) << 3) | (buf_contains_big(b1, 131072, sz, 700144, 23) << 4) | (buf_contains_big(b1, 131072, sz, 700168, 12) << 5) | (buf_contains_big(b1, 131072, sz, 700184, 69) << 6) | (buf_contains_big(b1, 131072, sz, 700256, 77) << 7) | (buf_contains_big(b1, 131072, sz, 700336, 19) << 8) | (buf_contains_big(b1, 131072, sz, 700360, 57) << 9) | (buf_contains_big(b1, 131072, sz, 700424, 37) << 10) | (buf_contains_big(b1, 131072, sz, 700464, 55) << 11) | (buf_contains_big(b1, 131072, sz, 700520, 71) << 12) | (buf_contains_big(b1, 131072, sz, 700592, 74) << 13) | (buf_contains_big(b1, 131072, sz, 700672, 57) << 14) | (buf_contains_big(b1, 131072, sz, 700736, 84) << 15) | (buf_contains_big(b1, 131072, sz, 700824, 93) << 16) | (buf_contains_big(b1, 131072, sz, 700920, 78) << 17) | (buf_contains_big(b1, 131072, sz, 701000, 40) << 18) | (buf_contains_big(b1, 131072, sz, 701040, 66) << 19)
+  );
+
 effect(mmap, openat, read, close)
 fn check_source_contracts(b:int) -> int =
   let c0 = init_cn_0(b) in
@@ -1186,18 +1214,10 @@ fn check_source_contracts(b:int) -> int =
   let c2 = init_cn_2(b + (c1 & 0)) in
   let c3 = init_cn_3(b + (c2 & 0)) in
   let ce = init_cn_extra(b + (c3 & 0)) in
-  let b0 = b + ((c0 + c1 + c2 + c3 + ce) & 0) in
-  let fd = fx_open_nf(b0 + 705000) in
-  fd < 0 ? 0 : (
-    let q0 = wr64(b0, 85304, fd) in
-    let q1 = wr64(q0, 85312, 0) in
-    let q2 = iterate(step_read_src, 16, q1) in
-    let sz = rd64(q2, 85312) in
-    let cl = fx_close(fd + (sz & 0)) in
-    let b1 = b0 + (cl & 0) in
-    let ok = buf_contains_big(b1, 131072, sz, 700000, 27) + buf_contains_big(b1, 131072, sz, 700032, 37) + buf_contains_big(b1, 131072, sz, 700072, 13) + buf_contains_big(b1, 131072, sz, 700088, 49) + buf_contains_big(b1, 131072, sz, 700144, 23) + buf_contains_big(b1, 131072, sz, 700168, 12) + buf_contains_big(b1, 131072, sz, 700184, 69) + buf_contains_big(b1, 131072, sz, 700256, 77) + buf_contains_big(b1, 131072, sz, 700336, 19) + buf_contains_big(b1, 131072, sz, 700360, 57) + buf_contains_big(b1, 131072, sz, 700424, 37) + buf_contains_big(b1, 131072, sz, 700464, 55) + buf_contains_big(b1, 131072, sz, 700520, 71) + buf_contains_big(b1, 131072, sz, 700592, 74) + buf_contains_big(b1, 131072, sz, 700672, 57) + buf_contains_big(b1, 131072, sz, 700736, 84) + buf_contains_big(b1, 131072, sz, 700824, 93) + buf_contains_big(b1, 131072, sz, 700920, 78) + buf_contains_big(b1, 131072, sz, 701000, 40) + buf_contains_big(b1, 131072, sz, 701040, 66) in
-    ok == 20 ? 1 : 0
-  );
+  let cs = init_cn_split(b + (ce & 0)) in
+  let b0 = b + ((c0 + c1 + c2 + c3 + ce + cs) & 0) in
+  (scan_src_mask(b0, 705000) | scan_src_mask(b0, 706000) | scan_src_mask(b0, 706064)) == 1048575 ? 1 : 0;
+
 
 effect(mmap, openat, close, proc, exit_group)
 fn run_argv3(b:int, a1_off:int, a2_off:int, a3_off:int) -> int =
