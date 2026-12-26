@@ -402,3 +402,14 @@ fn x509_policy_constraints_5280_ok(req_explicit:int, inhibit_map:int, has_req:in
   (has_req == 0 && has_inhibit == 0) ? 0 :
   (has_req == 1 && (req_explicit < 0 || req_explicit > 16)) ? 0 :
   (has_inhibit == 1 && (inhibit_map < 0 || inhibit_map > 16)) ? 0 : 1;
+
+// RFC 5280 InhibitAnyPolicy skipCerts [0, 16]; must be critical when present.
+fn x509_inhibit_any_policy_5280_ok(skip_certs:int, has_ext:int, crit_flag:int) -> int =
+  (has_ext == 0) ? ((crit_flag == 0 && skip_certs == 0) ? 1 : 0) :
+  (has_ext != 1 || crit_flag != 1) ? 0 :
+  (skip_certs >= 0 && skip_certs <= 16) ? 1 : 0;
+
+// RFC 5280 SubjectDirectoryAttributes non-critical, non-empty bounded length [1, 1024].
+fn x509_subj_dir_attr_5280_ok(attr_cnt:int, total_len:int, crit_flag:int) -> int =
+  (crit_flag != 0) ? 0 :
+  (attr_cnt >= 1 && attr_cnt <= 16 && total_len >= 1 && total_len <= 1024) ? 1 : 0;

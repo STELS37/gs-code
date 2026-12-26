@@ -527,3 +527,15 @@ fn std_dns_svcb_9460_keyorder_ok(prev_key:int, cur_key:int, val_len:int, param_c
   (prev_key < -1 || prev_key > 65534 || cur_key < 0 || cur_key > 65535) ? 0 :
   (cur_key <= prev_key) ? 0 :
   (val_len >= 0 && val_len <= 1024) ? 1 : 0;
+
+// RFC 3403 NAPTR order/pref [0, 65535], flag_code {0="",1=s,2=a,3=u,4=p}, svc_len [0, 255].
+fn std_dns_naptr_3403_opf_ok(order:int, pref:int, flag_code:int, svc_len:int) -> int =
+  (order < 0 || order > 65535 || pref < 0 || pref > 65535) ? 0 :
+  (flag_code < 0 || flag_code > 4) ? 0 :
+  (svc_len >= 0 && svc_len <= 255) ? 1 : 0;
+
+// RFC 4255/6594/7479 SSHFP alg {1=RSA,2=DSA,3=ECDSA,4=Ed25519}, fp_type 1(SHA-1=20B)/2(SHA-256=32B).
+fn std_dns_sshfp_4255_afp_ok(alg:int, fp_type:int, fp_len:int) -> int =
+  (alg < 1 || alg > 4) ? 0 :
+  (fp_type == 1) ? ((fp_len == 20) ? 1 : 0) :
+  (fp_type == 2) ? ((fp_len == 32) ? 1 : 0) : 0;
