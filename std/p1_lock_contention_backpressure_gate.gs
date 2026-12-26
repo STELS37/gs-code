@@ -1,5 +1,5 @@
 fn contention_admission_check(writers: int, max_writers: int, lock_conflicts: int, retries_exhausted: int, all_committed: int) -> int =
-    (writers < 8 || writers > 1024) ? 101
+    (writers < 8 || writers > 2048) ? 101
     : ((writers > max_writers) ? 102
     : ((lock_conflicts != 0) ? 103
     : ((retries_exhausted != 0) ? 104
@@ -103,6 +103,16 @@ fn swarm1024_merkle_proof_check(writers: int, committed: int, dupes: int, proofs
     : ((max_wait_ms > 5000) ? 217
     : 0))))));
 
+fn dual_shard_2048_check(writers: int, committed: int, dupes: int, shard_barrier_ok: int, consistency_ok: int, crash_rec_ok: int, max_wait_ms: int) -> int =
+    (writers < 2048) ? 221
+    : ((committed != writers) ? 222
+    : ((dupes != 0) ? 223
+    : ((shard_barrier_ok != 1) ? 224
+    : ((consistency_ok != 1) ? 225
+    : ((crash_rec_ok != 1) ? 226
+    : ((max_wait_ms > 5000) ? 227
+    : 0))))));
+
 fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
     (mode == 1) ? contention_admission_check(a1, a2, a3, a4, a5)
     : ((mode == 2) ? timeout_backpressure_check(a1, a2, a3, a4, a5)
@@ -116,4 +126,5 @@ fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int
     : ((mode == 10) ? wal_rotation_replay_check(a1, a2, a3, a4, a5, a6, a7)
     : ((mode == 11) ? gc_crash_fuzz_check(a1, a2, a3, a4, a5, a6, a7)
     : ((mode == 12) ? swarm1024_merkle_proof_check(a1, a2, a3, a4, a5, a6, a7)
-    : 250)))))))))));
+    : ((mode == 13) ? dual_shard_2048_check(a1, a2, a3, a4, a5, a6, a7)
+    : 250))))))))))));
