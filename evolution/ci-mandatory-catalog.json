@@ -3295,6 +3295,39 @@
       ],
       "status": "active",
       "tool": "gs-seed"
+    },
+    {
+      "id": "gsd-mcp-crash-fallback-e2e",
+      "category": "gsd-transport",
+      "source": "std/gsd_mcp_crash_fallback_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/gsd_mcp_crash_fallback_e2e.gs",
+        "std/gmc-oracle-parts/gmc_oracle_p02.gs",
+        "tools/gs-swarm-daemon/gsd_loop_server.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "100-request persistent TCP loopback GSD1 burst latency gate (op=1 context, op=2 ?hole, op=4 batch_impact) verifying exact p99 < 5000 us + fail-closed bad-magic/oversize/unreachable negative checks"
+      },
+      "real_failures": [
+        "persistent_socket_latency_regression_over_5ms",
+        "gsd1_batch_impact_wire_mismatch",
+        "malformed_frame_accepted_fail_open"
+      ],
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_mcp_crash_fallback_e2e.gs \"$TMPD/burst.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_BURST_N=100 ' && echo \"$OUT GSD1_BURST_P99_PASS\""
+      ],
+      "status": "active",
+      "title": "gs mcp v2 batch impact <-> live epoll GSD1 daemon + mid-session crash fallback E2E",
+      "description": "Connects gmo_batch_impact_aggregate client to live Linux epoll GSD1 daemon over bind(0)+getsockname() loopback TCP; verifies healthy op=4 all-pass/partial-fail, active-daemon bad-magic fail-closed (status=99), mid-session SIGKILL+wait4 reap, and transparent local fallback without state corruption (DET=2/2, zero-libc)",
+      "failure_tags": [
+        "gsd_mcp_crash_fallback_e2e_fail"
+      ]
     }
   ]
 }
