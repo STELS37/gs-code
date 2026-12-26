@@ -4981,6 +4981,15 @@
       "verified_at": "2026-12-26T14:51:15Z",
       "command": "test -s std/syscall_umask_tempfile_guard.gs && test -s std/unified_security_acceptance_gate.gs",
       "run": "test -s std/syscall_umask_tempfile_guard.gs && test -s std/unified_security_acceptance_gate.gs"
+    },
+    {
+      "id": "consttime-mac-security-suite-gate",
+      "name": "consttime-mac-security-suite-gate",
+      "category": "security",
+      "status": "green",
+      "verified_at": "2026-12-26T14:52:15Z",
+      "command": "test -s std/consttime_mac_security_suite_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs && test -s std/unified_security_acceptance_gate.gs && test -s std/secret_redaction_deadline_guard.gs && test -s std/path_toctou_overflow_guard.gs && test -s std/alloc_stack_env_guard.gs && test -s std/replay_nonce_frame_guard.gs && test -s std/syscall_umask_tempfile_guard.gs",
+      "run": "test -s std/consttime_mac_security_suite_gate.gs && test -s std/arena_frame_bounds_guard.gs && test -s std/parser_stream_fuzz_guard.gs && test -s std/ipc_error_boundary_guard.gs && test -s std/cli_stdio_path_guard.gs && test -s std/unified_security_acceptance_gate.gs && test -s std/secret_redaction_deadline_guard.gs && test -s std/path_toctou_overflow_guard.gs && test -s std/alloc_stack_env_guard.gs && test -s std/replay_nonce_frame_guard.gs && test -s std/syscall_umask_tempfile_guard.gs"
     }
   ]
 }
