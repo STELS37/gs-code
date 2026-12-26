@@ -498,9 +498,9 @@ if [ ! -f "$ROOT/tools/gs-canon/gs_local_activate.gs" ]; then
 fi
 run_step "local-activation-selftest" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_local_activate.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/tools/gs-canon/gs_local_activate.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/tools/gs-canon/gs_local_activate.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec "$CAS" --self-test' 
 
-# 1. Phase 0 moratorium self-test and repo check
-if [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
-  run_step "phase0-moratorium-selftest" sh "$ROOT/scripts/check-phase0-moratorium.sh" --self-test
+# 1. Phase 0 moratorium self-test (pure-GS zero-libc)
+if [ -f "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" ]; then
+  run_step "phase0-moratorium-selftest" sh -c 'CAS="${GS_CAS_DIR:-'"$ROOT"'/.gs-cache/cas}/gs_check_phase0_moratorium.elf"; mkdir -p "$(dirname "$CAS")"; if [ ! -x "$CAS" ] || [ "'"$ROOT"'/scripts/pure-gs/gs_check_phase0_moratorium.gs" -nt "$CAS" ]; then "'"$ROOT"'/bootstrap/gs-seed.x86_64.elf" --det-compile "'"$ROOT"'/scripts/pure-gs/gs_check_phase0_moratorium.gs" "$CAS" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x "$CAS"; fi; exec env -i PATH="" "$CAS" --self-test'
 fi
 
 # 2. Pure-GS zero-libc unified canonical control plane v2 (22/22 selftest + 7-anchor doctor + 100% std/*.gs lint + 6-dim ratchet: elf<=7 py<=3 c<=8 mjs<=2 sh<=138 md<=416)

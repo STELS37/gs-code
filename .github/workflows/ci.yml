@@ -19,8 +19,10 @@ jobs:
           fetch-depth: 0
       - name: Phase 0 moratorium & self-host doctor/fixed-point
         run: |
-          sh scripts/check-phase0-moratorium.sh --self-test
-          [ "}" = "pull_request" ] && sh scripts/check-phase0-moratorium.sh --base "origin/}" || true
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs .gs-cache/cas/gs_check_phase0_moratorium.elf --no-isolate --cli --regions 0 --scalars 0
+          env -i PATH="" .gs-cache/cas/gs_check_phase0_moratorium.elf --self-test
+          [ "}" = "pull_request" ] && .gs-cache/cas/gs_check_phase0_moratorium.elf --base "origin/}" || true
           ./bootstrap/gs-seed.x86_64.elf --doctor
           ./bootstrap/gs-seed.x86_64.elf --fixed-point
       - name: Control-plane graph & smart verify

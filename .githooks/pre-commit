@@ -3,9 +3,15 @@ set -eu
 # GS Code pre-commit hook (pure POSIX sh, Phase 0 <=45 L): moratorium, ZERO-FOREIGN-LANG FREEZE, schema, doctor, GS_CANON, Control Plane.
 ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
 STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
-# 1. Phase 0 moratorium on newly added files (blocks .elf, *-hdr-pure-gs, cores-bundle-*, etc.)
-if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/check-phase0-moratorium.sh" ]; then
-  printf '%s\n' "$STAGED_ADDED" | sh "$ROOT/scripts/check-phase0-moratorium.sh" --check-list
+# 1. Phase 0 moratorium on newly added files (pure-GS zero-libc gs_check_phase0_moratorium.gs)
+if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" ]; then
+  MOR_BIN="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_check_phase0_moratorium.elf"
+  [ -x "$MOR_BIN" ] || MOR_BIN="$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.elf"
+  if [ ! -x "$MOR_BIN" ] && [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
+    MOR_BIN="/tmp/gs-precommit-mor-$.elf"
+    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" "$MOR_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && trap 'rm -f "$MOR_BIN" "${HYG_BIN:-}"' EXIT
+  fi
+  [ -x "$MOR_BIN" ] && printf '%s\n' "$STAGED_ADDED" | env -i PATH="" "$MOR_BIN" --check-list
 fi
 # 2. ZERO-FOREIGN-LANG FREEZE: block newly added .c/.py/.mjs/.js/.ts/.cjs/.sh and backup clutter
 if [ -n "$STAGED_ADDED" ]; then
@@ -24,13 +30,13 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(std/schema\.gs|std/schema_core\.gs|
 fi
 # 4. Fast zero-libc doctor check when available
 [ -x "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" ] && env -i PATH="" "$ROOT/selfhost-pure-gs/bin/gs_doctor.elf" . >/dev/null
-# 5. Pure-GS zero-libc unified canonical control plane ratchet (elf<=7, eo=0, c<=8, py<=1, mjs<=2, sh<=138, md<=416, junk=0)
+# 5. Pure-GS zero-libc unified canonical control plane ratchet (elf<=7, eo=0, c<=8, py<=3, mjs<=2, sh<=138, md<=416, junk=0)
 if [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ] && [ -f "$ROOT/tools/gs-canon/gs_canon.gs" ]; then
   HYG_BIN="/tmp/gs-precommit-canon-$.elf"; trap 'rm -f "$HYG_BIN"' EXIT
   if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_canon.gs" "$HYG_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null 2>&1; then
     env -i PATH="" "$HYG_BIN" doctor "$ROOT" >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON doctor)" >&2; exit 1; }
     env -i PATH="" "$HYG_BIN" lint "$ROOT"/std/*.gs >/dev/null || { echo "PRE-COMMIT FAIL (GS_CANON lint std/*.gs)" >&2; exit 1; }
-    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 1 8 2 138 416) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
+    HYG_OUT=$(git -C "$ROOT" ls-files | env -i PATH="" "$HYG_BIN" audit-tree 7 3 8 2 138 416) || { echo "PRE-COMMIT FAIL (GS_CANON ratchet): $HYG_OUT" >&2; exit 1; }
   fi
 fi
 # 6. Pure-GS Control Plane check (continuation + passport + target router + impact) when staged

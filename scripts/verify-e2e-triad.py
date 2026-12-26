@@ -36,7 +36,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 VERIFIER_GS = ROOT / "integration" / "e2e-triad" / "frame_abi_triad_verifier.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
-MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
+MORATORIUM = ROOT / "scripts" / "pure-gs" / "gs_check_phase0_moratorium.elf"
 ACTIVATE_GS = ROOT / "tools" / "gs-canon" / "gs_local_activate.gs"
 GS_SEED_BIN = Path(os.environ.get("GS_SEED_BIN", str(ROOT / "bootstrap" / "gs-seed.x86_64.elf")))
 
@@ -886,7 +886,7 @@ def main() -> None:
 
     fn_count, max_args, cross_dups = check_static_contract()
     res_mor = subprocess.run(
-        ["sh", str(MORATORIUM), "--check-list"],
+        [str(MORATORIUM), "--check-list"],
         input="integration/e2e-triad/frame_abi_triad_verifier.gs\nscripts/verify-e2e-triad.py\n",
         capture_output=True,
         text=True,

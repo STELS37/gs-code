@@ -1,0 +1,419 @@
+// Pure-GS zero-libc replacement for scripts/check-phase0-moratorium.sh
+// Rejects newly added paths matching:
+//   - *-hdr-pure-gs (path segment anywhere in path)
+//   - *cores-bundle-* (anywhere in path)
+//   - gs_coreutils_elim_w*.gs (basename)
+//   - SCORECARD_*.md (basename)
+//   - *.elf (basename, except bootstrap/gs-seed.x86_64.elf)
+//
+// Usage:
+//   gs_check_phase0_moratorium.elf --self-test
+//   gs_check_phase0_moratorium.elf --check-list < paths.txt
+//   gs_check_phase0_moratorium.elf [--base <git-ref>]
+
+fn wr32(b:int, off:int, v:int) -> int =
+  let a = buf_set_byte(b, off, v & 255) in
+  let c = buf_set_byte(b, off + 1, (v >> 8) & 255) in
+  let d = buf_set_byte(b, off + 2, (v >> 16) & 255) in
+  let e = buf_set_byte(b, off + 3, (v >> 24) & 255) in
+  a + c + d + e;
+
+fn rd32(b:int, off:int) -> int =
+  buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
+
+fn wr64(b:int, off:int, v:int) -> int =
+  wr32(b, off, v & 4294967295) + wr32(b, off + 4, (v >> 32) & 4294967295);
+
+fn rd64(b:int, off:int) -> int =
+  rd32(b, off) + (rd32(b, off + 4) << 32);
+
+fn cstr_len_step(acc:int, k:int, p:int) -> int =
+  let done = acc / 65536 in
+  let n = acc % 65536 in
+  done == 1 ? acc :
+  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
+
+fn cstr_len(p:int) -> int =
+  (iterate(cstr_len_step, 1024, 0, p)) % 65536;
+
+fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
+  let dst = rd32(b, 0) in
+  let n = rd32(b, 4) in
+  let src = rd64(b, 8) in
+  k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
+
+fn copy_cstr_ptr(b:int, dst_off:int, src:int, max_len:int) -> int =
+  let raw = cstr_len(src) in
+  let n = raw < max_len ? raw : max_len in
+  let w0 = wr32(b, 0, dst_off) in
+  let w1 = wr32(b, 4, n) in
+  let w2 = wr64(b, 8, src) in
+  let w3 = iterate(copy_from_ptr_step, max_len, 0, b) in
+  let w4 = buf_set_byte(b, dst_off + n, 0) in
+  n + (w0 + w1 + w2 + w3 + w4) * 0;
+
+fn bytes_eq_step(acc:int, k:int, b:int) -> int =
+  let a = rd32(b, 0) in
+  let c = rd32(b, 4) in
+  let n = rd32(b, 8) in
+  k >= n ? acc :
+  buf_byte(b, a + k) == buf_byte(b, c + k) ? acc : 0;
+
+fn bytes_eq(b:int, off1:int, off2:int, n:int) -> int =
+  let w0 = wr32(b, 0, off1) in
+  let w1 = wr32(b, 4, off2) in
+  let w2 = wr32(b, 8, n) in
+  iterate(bytes_eq_step, n, 1, b) + (w0 + w1 + w2) * 0;
+
+fn contains_step(acc:int, k:int, b:int) -> int =
+  acc == 1 ? 1 :
+  let base = rd32(b, 16) in
+  let n = rd32(b, 20) in
+  let pat = rd32(b, 24) in
+  let plen = rd32(b, 28) in
+  (k + plen > n) ? 0 : bytes_eq(b, base + k, pat, plen);
+
+fn buf_contains(b:int, off:int, n:int, pat_off:int, plen:int) -> int =
+  n < plen ? 0 :
+  let w0 = wr32(b, 16, off) in
+  let w1 = wr32(b, 20, n) in
+  let w2 = wr32(b, 24, pat_off) in
+  let w3 = wr32(b, 28, plen) in
+  iterate(contains_step, n - plen + 1, 0, b) + (w0 + w1 + w2 + w3) * 0;
+
+fn match_hdr_step(acc:int, k:int, b:int) -> int =
+  acc == 1 ? 1 :
+  let base = rd32(b, 16) in
+  let n = rd32(b, 20) in
+  let pat = rd32(b, 24) in
+  (k + 12 > n) ? 0 :
+  let eq = bytes_eq(b, base + k, pat, 12) in
+  eq == 0 ? 0 :
+  (k + 12 == n) ? 1 :
+  buf_byte(b, base + k + 12) == 47 ? 1 : 0;
+
+fn is_hdr_pure_gs(b:int, off:int, n:int) -> int =
+  n < 12 ? 0 :
+  let w0 = wr32(b, 16, off) in
+  let w1 = wr32(b, 20, n) in
+  let w2 = wr32(b, 24, 512) in
+  iterate(match_hdr_step, n - 11, 0, b) + (w0 + w1 + w2) * 0;
+
+fn base_start_step(acc:int, k:int, b:int) -> int =
+  let base = rd32(b, 32) in
+  let n = rd32(b, 36) in
+  k >= n ? acc :
+  buf_byte(b, base + k) == 47 ? (k + 1) : acc;
+
+fn basename_start(b:int, off:int, n:int) -> int =
+  let w0 = wr32(b, 32, off) in
+  let w1 = wr32(b, 36, n) in
+  iterate(base_start_step, n, 0, b) + (w0 + w1) * 0;
+
+fn init_patterns(b:int) -> int =
+  // 512: "-hdr-pure-gs" (12)
+  let s0 = buf_set_byte(b, 512, 45) + buf_set_byte(b, 513, 104) + buf_set_byte(b, 514, 100) + buf_set_byte(b, 515, 114) +
+           buf_set_byte(b, 516, 45) + buf_set_byte(b, 517, 112) + buf_set_byte(b, 518, 117) + buf_set_byte(b, 519, 114) +
+           buf_set_byte(b, 520, 101) + buf_set_byte(b, 521, 45) + buf_set_byte(b, 522, 103) + buf_set_byte(b, 523, 115) in
+  // 544: "cores-bundle-" (13)
+  let s1 = buf_set_byte(b, 544, 99) + buf_set_byte(b, 545, 111) + buf_set_byte(b, 546, 114) + buf_set_byte(b, 547, 101) +
+           buf_set_byte(b, 548, 115) + buf_set_byte(b, 549, 45) + buf_set_byte(b, 550, 98) + buf_set_byte(b, 551, 117) +
+           buf_set_byte(b, 552, 110) + buf_set_byte(b, 553, 100) + buf_set_byte(b, 554, 108) + buf_set_byte(b, 555, 101) +
+           buf_set_byte(b, 556, 45) in
+  // 576: "gs_coreutils_elim_w" (19)
+  let s2 = buf_set_byte(b, 576, 103) + buf_set_byte(b, 577, 115) + buf_set_byte(b, 578, 95) + buf_set_byte(b, 579, 99) +
+           buf_set_byte(b, 580, 111) + buf_set_byte(b, 581, 114) + buf_set_byte(b, 582, 101) + buf_set_byte(b, 583, 117) +
+           buf_set_byte(b, 584, 116) + buf_set_byte(b, 585, 105) + buf_set_byte(b, 586, 108) + buf_set_byte(b, 587, 115) +
+           buf_set_byte(b, 588, 95) + buf_set_byte(b, 589, 101) + buf_set_byte(b, 590, 108) + buf_set_byte(b, 591, 105) +
+           buf_set_byte(b, 592, 109) + buf_set_byte(b, 593, 95) + buf_set_byte(b, 594, 119) in
+  // 608: "SCORECARD_" (10)
+  let s3 = buf_set_byte(b, 608, 83) + buf_set_byte(b, 609, 67) + buf_set_byte(b, 610, 79) + buf_set_byte(b, 611, 82) +
+           buf_set_byte(b, 612, 69) + buf_set_byte(b, 613, 67) + buf_set_byte(b, 614, 65) + buf_set_byte(b, 615, 82) +
+           buf_set_byte(b, 616, 68) + buf_set_byte(b, 617, 95) in
+  // 640: "bootstrap/gs-seed.x86_64.elf" (28)
+  let s4 = buf_set_byte(b, 640, 98) + buf_set_byte(b, 641, 111) + buf_set_byte(b, 642, 111) + buf_set_byte(b, 643, 116) +
+           buf_set_byte(b, 644, 115) + buf_set_byte(b, 645, 116) + buf_set_byte(b, 646, 114) + buf_set_byte(b, 647, 97) +
+           buf_set_byte(b, 648, 112) + buf_set_byte(b, 649, 47) + buf_set_byte(b, 650, 103) + buf_set_byte(b, 651, 115) +
+           buf_set_byte(b, 652, 45) + buf_set_byte(b, 653, 115) + buf_set_byte(b, 654, 101) + buf_set_byte(b, 655, 101) +
+           buf_set_byte(b, 656, 100) + buf_set_byte(b, 657, 46) + buf_set_byte(b, 658, 120) + buf_set_byte(b, 659, 56) +
+           buf_set_byte(b, 660, 54) + buf_set_byte(b, 661, 95) + buf_set_byte(b, 662, 54) + buf_set_byte(b, 663, 52) +
+           buf_set_byte(b, 664, 46) + buf_set_byte(b, 665, 101) + buf_set_byte(b, 666, 108) + buf_set_byte(b, 667, 102) in
+  (s0 + s1 + s2 + s3 + s4) & 1;
+
+fn init_git_strs(b:int) -> int =
+  // 2600: "/usr/bin/git\0"
+  let g0 = buf_set_byte(b, 2600, 47) + buf_set_byte(b, 2601, 117) + buf_set_byte(b, 2602, 115) + buf_set_byte(b, 2603, 114) +
+           buf_set_byte(b, 2604, 47) + buf_set_byte(b, 2605, 98) + buf_set_byte(b, 2606, 105) + buf_set_byte(b, 2607, 110) +
+           buf_set_byte(b, 2608, 47) + buf_set_byte(b, 2609, 103) + buf_set_byte(b, 2610, 105) + buf_set_byte(b, 2611, 116) +
+           buf_set_byte(b, 2612, 0) in
+  // 2624: "diff\0"
+  let g1 = buf_set_byte(b, 2624, 100) + buf_set_byte(b, 2625, 105) + buf_set_byte(b, 2626, 102) + buf_set_byte(b, 2627, 102) +
+           buf_set_byte(b, 2628, 0) in
+  // 2640: "--cached\0"
+  let g2 = buf_set_byte(b, 2640, 45) + buf_set_byte(b, 2641, 45) + buf_set_byte(b, 2642, 99) + buf_set_byte(b, 2643, 97) +
+           buf_set_byte(b, 2644, 99) + buf_set_byte(b, 2645, 104) + buf_set_byte(b, 2646, 101) + buf_set_byte(b, 2647, 100) +
+           buf_set_byte(b, 2648, 0) in
+  // 2656: "--name-only\0"
+  let g3 = buf_set_byte(b, 2656, 45) + buf_set_byte(b, 2657, 45) + buf_set_byte(b, 2658, 110) + buf_set_byte(b, 2659, 97) +
+           buf_set_byte(b, 2660, 109) + buf_set_byte(b, 2661, 101) + buf_set_byte(b, 2662, 45) + buf_set_byte(b, 2663, 111) +
+           buf_set_byte(b, 2664, 110) + buf_set_byte(b, 2665, 108) + buf_set_byte(b, 2666, 121) + buf_set_byte(b, 2667, 0) in
+  // 2672: "--diff-filter=A\0"
+  let g4 = buf_set_byte(b, 2672, 45) + buf_set_byte(b, 2673, 45) + buf_set_byte(b, 2674, 100) + buf_set_byte(b, 2675, 105) +
+           buf_set_byte(b, 2676, 102) + buf_set_byte(b, 2677, 102) + buf_set_byte(b, 2678, 45) + buf_set_byte(b, 2679, 102) +
+           buf_set_byte(b, 2680, 105) + buf_set_byte(b, 2681, 108) + buf_set_byte(b, 2682, 116) + buf_set_byte(b, 2683, 101) +
+           buf_set_byte(b, 2684, 114) + buf_set_byte(b, 2685, 61) + buf_set_byte(b, 2686, 65) + buf_set_byte(b, 2687, 0) in
+  // 2696: "HEAD\0"
+  let g5 = buf_set_byte(b, 2696, 72) + buf_set_byte(b, 2697, 69) + buf_set_byte(b, 2698, 65) + buf_set_byte(b, 2699, 68) +
+           buf_set_byte(b, 2700, 0) in
+  (g0 + g1 + g2 + g3 + g4 + g5) & 1;
+
+fn is_forbidden(b:int, off:int, n:int) -> int =
+  n <= 0 ? 0 :
+  is_hdr_pure_gs(b, off, n) == 1 ? 1 :
+  buf_contains(b, off, n, 544, 13) == 1 ? 1 :
+  let bs = basename_start(b, off, n) in
+  let bo = off + bs in
+  let bn = n - bs in
+  let m_elim = (bn >= 22 && bytes_eq(b, bo, 576, 19) == 1 &&
+                buf_byte(b, bo + bn - 3) == 46 &&
+                buf_byte(b, bo + bn - 2) == 103 &&
+                buf_byte(b, bo + bn - 1) == 115) ? 1 : 0 in
+  m_elim == 1 ? 1 :
+  let m_score = (bn >= 13 && bytes_eq(b, bo, 608, 10) == 1 &&
+                 buf_byte(b, bo + bn - 3) == 46 &&
+                 buf_byte(b, bo + bn - 2) == 109 &&
+                 buf_byte(b, bo + bn - 1) == 100) ? 1 : 0 in
+  m_score == 1 ? 1 :
+  let m_elf = (bn >= 4 &&
+               buf_byte(b, bo + bn - 4) == 46 &&
+               buf_byte(b, bo + bn - 3) == 101 &&
+               buf_byte(b, bo + bn - 2) == 108 &&
+               buf_byte(b, bo + bn - 1) == 102) ? 1 : 0 in
+  m_elf == 0 ? 0 :
+  (n == 28 && bytes_eq(b, off, 640, 28) == 1) ? 0 : 1;
+
+fn fmt_u64_rev_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 65536 in
+  let len = acc % 65536 in
+  done == 1 ? acc :
+  let tmp = rd32(b, 44) in
+  let v = rd64(b, 56) in
+  let d0 = buf_set_byte(b, tmp + len, 48 + (v % 10)) in
+  let nv = v / 10 in
+  let w0 = wr64(b, 56, nv) in
+  let nlen = len + 1 in
+  (nv == 0 ? (65536 + nlen) : nlen) + (d0 + w0) * 0;
+
+fn fmt_u64_rev_copy(acc:int, k:int, b:int) -> int =
+  let dst = rd32(b, 40) in
+  let tmp = rd32(b, 44) in
+  let n = rd32(b, 48) in
+  k < n ? buf_set_byte(b, dst + k, buf_byte(b, tmp + n - 1 - k)) : 0;
+
+fn fmt_u64(b:int, dst_off:int, v:int) -> int =
+  let tmp = 3264 in
+  let w0 = wr32(b, 40, dst_off) in
+  let w1 = wr32(b, 44, tmp) in
+  let wv = wr64(b, 56, v) in
+  let n = (iterate(fmt_u64_rev_step, 24, 0, b)) % 65536 in
+  let w2 = wr32(b, 48, n) in
+  let w3 = iterate(fmt_u64_rev_copy, 24, 0, b) in
+  n + (w0 + w1 + wv + w2 + w3) * 0;
+
+effect(write)
+fn report_block(b:int, off:int, n:int) -> int =
+  let w0 = sys_write(2, "MORATORIUM_BLOCK: ", 18) in
+  let w1 = sys_write(2, b + off, n) in
+  let w2 = sys_write(2, "\n", 1) in
+  1 + (w0 + w1 + w2) * 0;
+
+effect(write)
+fn report_fail_count(b:int, bad:int) -> int =
+  let w0 = sys_write(2, "PHASE0_MORATORIUM_FAIL count=", 29) in
+  let nl = fmt_u64(b, 3200, bad) in
+  let w1 = sys_write(2, b + 3200, nl) in
+  let w2 = sys_write(2, "\n", 1) in
+  1 + (w0 + w1 + w2) * 0;
+
+effect(write)
+fn report_ok(x:int) -> int =
+  let w0 = sys_write(1, "PHASE0_MORATORIUM_OK\n", 21) in
+  0 + (w0 + x) * 0;
+
+effect(write)
+fn check_line(b:int, off:int, n:int, bad:int) -> int =
+  n <= 0 ? bad :
+  let n2 = buf_byte(b, off + n - 1) == 13 ? (n - 1) : n in
+  n2 <= 0 ? bad :
+  is_forbidden(b, off, n2) == 1 ? (bad + report_block(b, off, n2)) : bad;
+
+effect(write)
+fn scan_buf_step(acc:int, pos:int, b:int) -> int =
+  let len = rd32(b, 64) in
+  let start = rd32(b, 68) in
+  pos > len ? acc :
+  pos == len ? (
+    let w0 = wr32(b, 68, len + 1) in
+    check_line(b, 4096 + start, pos - start, acc) + w0 * 0
+  ) :
+  buf_byte(b, 4096 + pos) == 10 ? (
+    let nacc = check_line(b, 4096 + start, pos - start, acc) in
+    let w0 = wr32(b, 68, pos + 1) in
+    nacc + w0 * 0
+  ) : acc;
+
+effect(read, write)
+fn read_all_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 1048576 in
+  let total = acc % 1048576 in
+  done == 1 ? acc :
+  total >= 61440 ? (1048576 + total) :
+  let fd = rd32(b, 72) in
+  let r = sys_read(fd, b + 4096 + total, 61440 - total) in
+  r <= 0 ? (1048576 + total) : (total + r);
+
+effect(read, write)
+fn check_fd(fd:int, b:int) -> int =
+  let wf = wr32(b, 72, fd) in
+  let total = (iterate(read_all_step, 1024, 0, b)) % 1048576 in
+  let wl = wr32(b, 64, total) in
+  let ws = wr32(b, 68, 0) in
+  let bad = iterate(scan_buf_step, total + 1, 0, b) in
+  (bad > 0 ? report_fail_count(b, bad) : report_ok(0)) + (wf + wl + ws) * 0;
+
+fn put_c(b:int, off:int, c:int) -> int = buf_set_byte(b, 1024 + off, c);
+
+fn st_hdr(b:int) -> int =
+  let d = put_c(b,0,105)+put_c(b,1,110)+put_c(b,2,116)+put_c(b,3,101)+put_c(b,4,103)+put_c(b,5,114)+put_c(b,6,97)+put_c(b,7,116)+put_c(b,8,105)+put_c(b,9,111)+put_c(b,10,110)+put_c(b,11,47)+put_c(b,12,102)+put_c(b,13,111)+put_c(b,14,111)+put_c(b,15,45)+put_c(b,16,104)+put_c(b,17,100)+put_c(b,18,114)+put_c(b,19,45)+put_c(b,20,112)+put_c(b,21,117)+put_c(b,22,114)+put_c(b,23,101)+put_c(b,24,45)+put_c(b,25,103)+put_c(b,26,115)+put_c(b,27,47)+put_c(b,28,98)+put_c(b,29,97)+put_c(b,30,114)+put_c(b,31,46)+put_c(b,32,103)+put_c(b,33,115) in
+  is_forbidden(b, 1024, 34) + d * 0;
+
+fn st_elim(b:int) -> int =
+  let d = put_c(b,0,115)+put_c(b,1,101)+put_c(b,2,108)+put_c(b,3,102)+put_c(b,4,104)+put_c(b,5,111)+put_c(b,6,115)+put_c(b,7,116)+put_c(b,8,45)+put_c(b,9,112)+put_c(b,10,117)+put_c(b,11,114)+put_c(b,12,101)+put_c(b,13,45)+put_c(b,14,103)+put_c(b,15,115)+put_c(b,16,47)+put_c(b,17,103)+put_c(b,18,115)+put_c(b,19,95)+put_c(b,20,99)+put_c(b,21,111)+put_c(b,22,114)+put_c(b,23,101)+put_c(b,24,117)+put_c(b,25,116)+put_c(b,26,105)+put_c(b,27,108)+put_c(b,28,115)+put_c(b,29,95)+put_c(b,30,101)+put_c(b,31,108)+put_c(b,32,105)+put_c(b,33,109)+put_c(b,34,95)+put_c(b,35,119)+put_c(b,36,57)+put_c(b,37,57)+put_c(b,38,46)+put_c(b,39,103)+put_c(b,40,115) in
+  is_forbidden(b, 1024, 41) + d * 0;
+
+fn st_cb(b:int) -> int =
+  let d = put_c(b,0,105)+put_c(b,1,110)+put_c(b,2,116)+put_c(b,3,101)+put_c(b,4,103)+put_c(b,5,114)+put_c(b,6,97)+put_c(b,7,116)+put_c(b,8,105)+put_c(b,9,111)+put_c(b,10,110)+put_c(b,11,47)+put_c(b,12,99)+put_c(b,13,111)+put_c(b,14,114)+put_c(b,15,101)+put_c(b,16,115)+put_c(b,17,45)+put_c(b,18,98)+put_c(b,19,117)+put_c(b,20,110)+put_c(b,21,100)+put_c(b,22,108)+put_c(b,23,101)+put_c(b,24,45)+put_c(b,25,49)+put_c(b,26,50)+put_c(b,27,51)+put_c(b,28,47)+put_c(b,29,97)+put_c(b,30,46)+put_c(b,31,103)+put_c(b,32,115) in
+  is_forbidden(b, 1024, 33) + d * 0;
+
+fn st_sc(b:int) -> int =
+  let d = put_c(b,0,100)+put_c(b,1,111)+put_c(b,2,99)+put_c(b,3,115)+put_c(b,4,47)+put_c(b,5,83)+put_c(b,6,67)+put_c(b,7,79)+put_c(b,8,82)+put_c(b,9,69)+put_c(b,10,67)+put_c(b,11,65)+put_c(b,12,82)+put_c(b,13,68)+put_c(b,14,95)+put_c(b,15,87)+put_c(b,16,57)+put_c(b,17,57)+put_c(b,18,57)+put_c(b,19,46)+put_c(b,20,109)+put_c(b,21,100) in
+  is_forbidden(b, 1024, 22) + d * 0;
+
+fn st_elf1(b:int) -> int =
+  let d = put_c(b,0,115)+put_c(b,1,101)+put_c(b,2,108)+put_c(b,3,102)+put_c(b,4,104)+put_c(b,5,111)+put_c(b,6,115)+put_c(b,7,116)+put_c(b,8,45)+put_c(b,9,112)+put_c(b,10,117)+put_c(b,11,114)+put_c(b,12,101)+put_c(b,13,45)+put_c(b,14,103)+put_c(b,15,115)+put_c(b,16,47)+put_c(b,17,98)+put_c(b,18,105)+put_c(b,19,110)+put_c(b,20,47)+put_c(b,21,100)+put_c(b,22,101)+put_c(b,23,114)+put_c(b,24,105)+put_c(b,25,118)+put_c(b,26,101)+put_c(b,27,100)+put_c(b,28,95)+put_c(b,29,116)+put_c(b,30,111)+put_c(b,31,111)+put_c(b,32,108)+put_c(b,33,46)+put_c(b,34,101)+put_c(b,35,108)+put_c(b,36,102) in
+  is_forbidden(b, 1024, 37) + d * 0;
+
+fn st_elf2(b:int) -> int =
+  let d = put_c(b,0,116)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,108)+put_c(b,4,115)+put_c(b,5,47)+put_c(b,6,103)+put_c(b,7,115)+put_c(b,8,45)+put_c(b,9,115)+put_c(b,10,121)+put_c(b,11,109)+put_c(b,12,98)+put_c(b,13,111)+put_c(b,14,108)+put_c(b,15,45)+put_c(b,16,115)+put_c(b,17,116)+put_c(b,18,111)+put_c(b,19,114)+put_c(b,20,101)+put_c(b,21,47)+put_c(b,22,103)+put_c(b,23,115)+put_c(b,24,95)+put_c(b,25,115)+put_c(b,26,121)+put_c(b,27,109)+put_c(b,28,115)+put_c(b,29,116)+put_c(b,30,111)+put_c(b,31,114)+put_c(b,32,101)+put_c(b,33,95)+put_c(b,34,100)+put_c(b,35,97)+put_c(b,36,103)+put_c(b,37,46)+put_c(b,38,101)+put_c(b,39,108)+put_c(b,40,102) in
+  is_forbidden(b, 1024, 41) + d * 0;
+
+fn st_seed(b:int) -> int =
+  let d = put_c(b,0,98)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,116)+put_c(b,4,115)+put_c(b,5,116)+put_c(b,6,114)+put_c(b,7,97)+put_c(b,8,112)+put_c(b,9,47)+put_c(b,10,103)+put_c(b,11,115)+put_c(b,12,45)+put_c(b,13,115)+put_c(b,14,101)+put_c(b,15,101)+put_c(b,16,100)+put_c(b,17,46)+put_c(b,18,120)+put_c(b,19,56)+put_c(b,20,54)+put_c(b,21,95)+put_c(b,22,54)+put_c(b,23,52)+put_c(b,24,46)+put_c(b,25,101)+put_c(b,26,108)+put_c(b,27,102) in
+  (is_forbidden(b, 1024, 28) == 0 ? 1 : 0) + d * 0;
+
+fn st_seed_sha(b:int) -> int =
+  let d = put_c(b,0,98)+put_c(b,1,111)+put_c(b,2,111)+put_c(b,3,116)+put_c(b,4,115)+put_c(b,5,116)+put_c(b,6,114)+put_c(b,7,97)+put_c(b,8,112)+put_c(b,9,47)+put_c(b,10,103)+put_c(b,11,115)+put_c(b,12,45)+put_c(b,13,115)+put_c(b,14,101)+put_c(b,15,101)+put_c(b,16,100)+put_c(b,17,46)+put_c(b,18,120)+put_c(b,19,56)+put_c(b,20,54)+put_c(b,21,95)+put_c(b,22,54)+put_c(b,23,52)+put_c(b,24,46)+put_c(b,25,101)+put_c(b,26,108)+put_c(b,27,102)+put_c(b,28,46)+put_c(b,29,115)+put_c(b,30,104)+put_c(b,31,97)+put_c(b,32,50)+put_c(b,33,53)+put_c(b,34,54) in
+  (is_forbidden(b, 1024, 35) == 0 ? 1 : 0) + d * 0;
+
+fn st_gitignore(b:int) -> int =
+  let d = put_c(b,0,46)+put_c(b,1,103)+put_c(b,2,105)+put_c(b,3,116)+put_c(b,4,105)+put_c(b,5,103)+put_c(b,6,110)+put_c(b,7,111)+put_c(b,8,114)+put_c(b,9,101) in
+  (is_forbidden(b, 1024, 10) == 0 ? 1 : 0) + d * 0;
+
+fn st_self(b:int) -> int =
+  let d = put_c(b,0,115)+put_c(b,1,99)+put_c(b,2,114)+put_c(b,3,105)+put_c(b,4,112)+put_c(b,5,116)+put_c(b,6,115)+put_c(b,7,47)+put_c(b,8,112)+put_c(b,9,117)+put_c(b,10,114)+put_c(b,11,101)+put_c(b,12,45)+put_c(b,13,103)+put_c(b,14,115)+put_c(b,15,47)+put_c(b,16,103)+put_c(b,17,115)+put_c(b,18,95)+put_c(b,19,99)+put_c(b,20,104)+put_c(b,21,101)+put_c(b,22,99)+put_c(b,23,107)+put_c(b,24,95)+put_c(b,25,112)+put_c(b,26,104)+put_c(b,27,97)+put_c(b,28,115)+put_c(b,29,101)+put_c(b,30,48)+put_c(b,31,95)+put_c(b,32,109)+put_c(b,33,111)+put_c(b,34,114)+put_c(b,35,97)+put_c(b,36,116)+put_c(b,37,111)+put_c(b,38,114)+put_c(b,39,105)+put_c(b,40,117)+put_c(b,41,109)+put_c(b,42,46)+put_c(b,43,103)+put_c(b,44,115) in
+  (is_forbidden(b, 1024, 45) == 0 ? 1 : 0) + d * 0;
+
+fn st_stdio(b:int) -> int =
+  let d = put_c(b,0,115)+put_c(b,1,116)+put_c(b,2,100)+put_c(b,3,47)+put_c(b,4,105)+put_c(b,5,111)+put_c(b,6,46)+put_c(b,7,103)+put_c(b,8,115) in
+  (is_forbidden(b, 1024, 9) == 0 ? 1 : 0) + d * 0;
+
+effect(write)
+fn run_self_test(b:int) -> int =
+  let pass = st_hdr(b) + st_elim(b) + st_cb(b) + st_sc(b) + st_elf1(b) + st_elf2(b) +
+             st_seed(b) + st_seed_sha(b) + st_gitignore(b) + st_self(b) + st_stdio(b) in
+  let fail = 11 - pass in
+  let w0 = sys_write(1, "PHASE0_MORATORIUM_SELFTEST pass=", 32) in
+  let n1 = fmt_u64(b, 3200, pass) in
+  let w1 = sys_write(1, b + 3200, n1) in
+  let w2 = sys_write(1, " fail=", 6) in
+  let n2 = fmt_u64(b, 3200, fail) in
+  let w3 = sys_write(1, b + 3200, n2) in
+  let w4 = sys_write(1, "\n", 1) in
+  (fail == 0 ? 0 : 1) + (w0 + w1 + w2 + w3 + w4) * 0;
+
+fn is_selftest_arg(p:int) -> int =
+  cstr_len(p) == 11 &&
+  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 &&
+  buf_byte(p,4)==108 && buf_byte(p,5)==102 && buf_byte(p,6)==45 && buf_byte(p,7)==116 &&
+  buf_byte(p,8)==101 && buf_byte(p,9)==115 && buf_byte(p,10)==116 ? 1 : 0;
+
+fn is_checklist_arg(p:int) -> int =
+  cstr_len(p) == 12 &&
+  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==99 && buf_byte(p,3)==104 &&
+  buf_byte(p,4)==101 && buf_byte(p,5)==99 && buf_byte(p,6)==107 && buf_byte(p,7)==45 &&
+  buf_byte(p,8)==108 && buf_byte(p,9)==105 && buf_byte(p,10)==115 && buf_byte(p,11)==116 ? 1 : 0;
+
+fn is_base_arg(p:int) -> int =
+  cstr_len(p) == 6 &&
+  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==98 && buf_byte(p,3)==97 &&
+  buf_byte(p,4)==115 && buf_byte(p,5)==101 ? 1 : 0;
+
+effect(proc, read, write, close)
+fn run_git_diff_check(b:int, is_base:int, ref_ptr:int) -> int =
+  let gp = sys_pipe2(b + 3144, 0) in
+  let rfd = rd32(b, 3144) in
+  let wfd = rd32(b, 3148) in
+  let pid = sys_fork() in
+  pid == 0 ? (
+    let c0 = sys_close(rfd) in
+    let d1 = sys_dup2(wfd, 1) in
+    let c1 = sys_close(wfd) in
+    let e0 = wr64(b, 3136, 0) in
+    let ex = is_base == 1 ? (
+      let a0 = wr64(b, 3072, b + 2600) in
+      let a1 = wr64(b, 3080, b + 2624) in
+      let a2 = wr64(b, 3088, b + 2656) in
+      let a3 = wr64(b, 3096, b + 2672) in
+      let a4 = wr64(b, 3104, ref_ptr) in
+      let a5 = wr64(b, 3112, b + 2696) in
+      let a6 = wr64(b, 3120, 0) in
+      sys_execve(b + 2600, b + 3072, b + 3136) + (a0 + a1 + a2 + a3 + a4 + a5 + a6) * 0
+    ) : (
+      let a0 = wr64(b, 3072, b + 2600) in
+      let a1 = wr64(b, 3080, b + 2624) in
+      let a2 = wr64(b, 3088, b + 2640) in
+      let a3 = wr64(b, 3096, b + 2656) in
+      let a4 = wr64(b, 3104, b + 2672) in
+      let a5 = wr64(b, 3112, 0) in
+      sys_execve(b + 2600, b + 3072, b + 3136) + (a0 + a1 + a2 + a3 + a4 + a5) * 0
+    ) in
+    sys_exit(127 + (c0 + d1 + c1 + e0 + ex) * 0)
+  ) : (
+    let cw = sys_close(wfd) in
+    let rc = check_fd(rfd, b) in
+    let cr = sys_close(rfd) in
+    let wt = sys_wait4(pid, b + 3152, 0, 0) in
+    rc + (gp + cw + cr + wt) * 0
+  );
+
+effect(write, read, close, proc, mmap, exit_group)
+fn main(x:int) -> int =
+  let b = sys_mmap_rw(69632) in
+  let ip = init_patterns(b) in
+  let ig = init_git_strs(b) in
+  let argc = cli_argc() in
+  let rc = argc <= 1 ? run_git_diff_check(b, 0, 0) : (
+    let a1 = cli_argv_ptr(1) in
+    is_selftest_arg(a1) == 1 ? run_self_test(b) :
+    is_checklist_arg(a1) == 1 ? check_fd(0, b) :
+    is_base_arg(a1) == 1 ? (
+      argc >= 3 ? (
+        let r0 = copy_cstr_ptr(b, 2048, cli_argv_ptr(2), 512) in
+        run_git_diff_check(b, 1, b + 2048) + r0 * 0
+      ) : run_git_diff_check(b, 1, b + 2696)
+    ) : (
+      let u0 = sys_write(2, "Usage: gs_check_phase0_moratorium.elf [--self-test | --check-list | --base <ref>]\n", 82) in
+      2 + u0 * 0
+    )
+  ) in
+  sys_exit(rc + (x + ip + ig) * 0);
