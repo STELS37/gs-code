@@ -3,7 +3,7 @@
 //   1) Durable GWAL WAL + safe post-checkpoint compaction
 //   2) Idempotent dedup ring (256 slots, flags=3) + 4-worker bounded scheduler
 //   3) GSNP on-disk checkpoint + 3-replica quorum failover & split-brain reject
-//   4) Epoch-bound replica auth, key rotation & lagging-replica tail catch-up
+//   4) Epoch-bound replica auth, multi-epoch key rotation & lagging catch-up soak
 // Single sys_mmap_rw(65536) arena, zero dynamic alloc, zero external libs.
 
 fn g1(b:int,o:int)->int=buf_byte(b,o)&255;
@@ -191,6 +191,24 @@ fn rcatch(wal:int,lr:int,ld:int,ep:int,key:int,tag:int,aep:int,akey:int)->int=
    (let _w=p64(lr,0,sq)+p64(lr,op*8,g64(lr,op*8)+1)+p64(lr,48,g64(lr,48)*31+res+sq) in
     (g64(lr+(_w&0),0)==g64(ld,0)&&g64(lr,48)==g64(ld,48))?1:(0-1)):(0-1));
 
+effect(read,write) fn skstep(i_r:int,acc:int,ctx:int)->int=
+  let sv=g64(ctx,8) in let cb=g64(ctx,0) in let tx=g64(ctx,16) in let rx=g64(ctx,24) in
+  let ld=g64(ctx,64) in let wal=g64(ctx,80) in let dd=g64(ctx,88) in let sc=g64(ctx,96) in
+  let m=g64(ctx,120) in let ep=g64(m+14592,0)+1 in let pk=g64(m+14600,0) in
+  let nk=pk*31+ep+g64(ld,48) in
+  let _e=p64(m+14592,0,ep)+p64(m+14608,0,pk)+p64(m+14600,0,nk) in
+  let cid=1024+ep-1+((_e+i_r)&0) in
+  let fl=enc(tx+(p64(tx,16,500+cid)&0),(cid%5)+1,8,cid,0,8) in
+  let wn=wall(cb,tx,fl) in let dn=wn==fl?srv1(sv,rx,ld,wal,dd,sc):0 in
+  let rn=dn==1?rfrm(cb,tx,256):(0-1) in let sqn=g64(ld+(dn&0),0) in
+  let tg=amak(ep,nk,sqn,g64(ld,48)) in
+  let sk=rcatch(wal,m+14080,ld,ep,pk,tg,ep,nk)==(0-1)?1:0 in
+  let cu=rcatch(wal,m+14080,ld,ep,nk,tg+(sk&0),ep,nk)==1?1:0 in
+  let wc=wcmp(wal,m+14464,cu,sqn)==1?1:0 in
+  let ok=(cres(tx,rn,(cid%5)+1,cid)==1&&g64(tx,24)==sqn&&sk==1&&cu==1&&wc==1)?1:0 in
+  let prev=g64(m+14616,0) in let _p=p64(m+14616,0,prev+ok) in
+  acc+ok+(_p&0);
+
 fn crpl(ctx:int,hs:int,sb:int,db:int)->int=
   let _w=p64(hs,0,0)+p64(hs,8,0)+p64(hs,16,0)+p64(hs,24,0)+p64(hs,32,0)+p64(hs,40,0)+p64(hs,48,0)+p64(ctx,104,0)+p64(ctx,112,0) in
   let _i=iterate(wrpl,512,0,ctx+(_w&0)) in
@@ -218,7 +236,7 @@ effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int
   let cb=cca==0?sys_socket(1,2,0):(0-1) in let bb=cb>=0?sys_bind(cb,m+256,al):(0-1) in
   let ccb=bb==0?sys_connect(cb,m,al):(0-1) in let csa=ccb==0?sys_connect(sv,m+128,al):(0-1) in
   let ctx=m+2752 in let hs=m+3072 in let tx=m+384 in let rx=m+1152 in let wal=m+16384 in
-  let _ic=p64(ctx,0,ca)+p64(ctx,8,sv)+p64(ctx,16,tx)+p64(ctx,24,rx)+p64(ctx,32,m+2688)+p64(ctx,40,m+4096)+p64(ctx,48,0)+p64(ctx,56,0)+p64(ctx,64,hs)+p64(ctx,80,wal)+p64(ctx,88,m+6144)+p64(ctx,96,m+5120) in
+  let _ic=p64(ctx,0,ca)+p64(ctx,8,sv)+p64(ctx,16,tx)+p64(ctx,24,rx)+p64(ctx,32,m+2688)+p64(ctx,40,m+4096)+p64(ctx,48,0)+p64(ctx,56,0)+p64(ctx,64,hs)+p64(ctx,80,wal)+p64(ctx,88,m+6144)+p64(ctx,96,m+5120)+p64(ctx,120,m) in
   let _iA=csa==0?iterate(bstep,128,0,ctx+(_ic&0)):0 in
   let rpl=crpl(ctx,hs,g64(hs+(_iA&0),0),g64(hs+(_iA&0),48)) in
   let csb=csa==0?sys_connect(sv,m+256,al+(rpl&0)):(0-1) in
@@ -237,25 +255,19 @@ effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int
   let qst=qchk(m,1024,g64(hs,48),1,1)==(0-1)?1:0 in
   let qok=qchk(m,1024,g64(hs,48),1,2)==1?1:0 in
   let qsp=qchk(m,1024,g64(hs,48)+1,1,2)==(0-1)?1:0 in
-  let k1=1511456769 in let k2=k1*31+2+g64(hs,48) in
   let _k=sys_close(sv+(wck+qok+qst+qsp&0)) in
   let sv2=sys_socket(1+(_k&0),2,0) in let b2=sv2>=0?sys_bind(sv2,m+14336,al):(0-1) in
   let cb2=b2==0?sys_connect(cb,m+14336,al):(0-1) in
   let cs2=cb2==0?sys_connect(sv2,m+256,al):(0-1) in
-  let fln=enc(tx+(p64(tx,16,1525)&0),1,8,1025,0,8) in
-  let wn=cs2==0?wall(cb,tx,fln):(0-1) in
-  let dn=wn==fln?srv1(sv2,rx,m+13568,wal,m+6144,m+5120):0 in
-  let rn=dn==1?rfrm(cb,tx,256):(0-1) in let sqn=g64(m+13568+(dn&0),0) in
-  let fok=(cres(tx,rn,1,1025)==1&&g16(tx,12)==1&&g64(tx,24)==1025&&sqn==1025&&g32(wal,0)==1279350599)?1:0 in
-  let tag2=amak(2,k2,sqn,g64(m+13568,48)) in
-  let nsk=rcatch(wal,m+14080,m+13568,2,k1,tag2,2,k2)==(0-1)?1:0 in
-  let nse=rcatch(wal,m+14080,m+13568,1,k2,tag2,2,k2)==(0-1)?1:0 in
-  let ntm=rcatch(wal,m+14080,m+13568,2,k2,tag2+1,2,k2)==(0-1)?1:0 in
-  let cuk=rcatch(wal,m+14080,m+13568,2,k2,tag2+(nsk+nse+ntm&0),2,k2)==1?1:0 in
-  let _cn=p64(ctx,8,sv2+(fok+cuk&0)) in
-  let ng=negs(m+1920,m+5120,wal,ctx+(_cn&0),cs2)+sntg+wneg+qst+qsp+nsk+nse+ntm in
+  let _sc=p64(ctx,8,sv2)+p64(ctx,64,m+13568)+p64(m+14592,0,1)+p64(m+14600,0,1511456769)+p64(m+14616,0,0) in
+  let _sk=cs2==0?iterate(skstep,4,0,ctx+(_sc&0)):0 in
+  let skok=g64(m+14616+(_sk&0),0)==4?1:0 in
+  let sqn=g64(m+13568+(_sk&0),0) in
+  let nse=aver(1,g64(m+14600,0),sqn,g64(m+13568,48),amak(1,g64(m+14600,0),sqn,g64(m+13568,48)),5,g64(m+14600,0))==(0-1)?1:0 in
+  let ntm=aver(5,g64(m+14600,0),sqn,g64(m+13568,48),amak(5,g64(m+14600,0),sqn,g64(m+13568,48))+1,5,g64(m+14600,0))==(0-1)?1:0 in
+  let ng=negs(m+1920,m+5120,wal,ctx+(skok&0),cs2)+sntg+wneg+qst+qsp+skok+nse+ntm in
   let _cl=sys_close(sv2+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
   let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv2?0:1 in let _cp=sys_close(pr) in
-  let ps=(okc==1024&&sqn==1025&&rpl==1&&dup==1&&snok==1&&wck==1&&qok==1&&fok==1&&cuk==1&&p99<5000&&ng==14&&fdl==0)?1:0 in
+  let ps=(okc==1024&&sqn==1028&&rpl==1&&dup==1&&snok==1&&wck==1&&qok==1&&skok==1&&p99<5000&&ng==14&&fdl==0)?1:0 in
   let _e=emit(m+3584,okc,sqn,rpl,p50,p95,p99,mx,dup,ng,fdl,ps) in
   sys_exit((ps==1?0:1)+((_e+_cp+x)&0));
