@@ -3411,6 +3411,9 @@ jobs:
       - name: Verify pure-GS iges-cad-ascii-hdr-pure-gs gate (nw=8192, 4ms)
         run: |
           test -x selfhost-pure-gs/integrations/iges-cad-ascii-hdr-pure-gs/iges_cad_ascii_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/iges-cad-ascii-hdr-pure-gs/iges_cad_ascii_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "f921e696d3317aa77e7203a41136d94579baa3a7bb0d546752207fb7dd291732"  # iges-cad-ascii-hdr-pure-gs (nw=8192, 4ms)
+      - name: Verify pure-GS asyncapi-v3-spec-hdr-pure-gs gate (nw=8192, 87ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/asyncapi-v3-spec-hdr-pure-gs/asyncapi_v3_spec_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/asyncapi-v3-spec-hdr-pure-gs/asyncapi_v3_spec_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "eca09cda22a57e5cc192fe336e4133b675f538ae9126c5f94507e78c469d955c"  # asyncapi-v3-spec-hdr-pure-gs (nw=8192, 87ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
