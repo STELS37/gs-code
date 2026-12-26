@@ -379,6 +379,8 @@ effect(mmap) fn gh_hdr_loop_s(pos:int, i:int, cfg_h:int) -> int =
     )
   );
 
+
+
 effect(write, mmap) fn gh_send_resp(cfd:int, code:int, rid_buf:int, rid_len:int, rid_ok:int, is_rw:int) -> int =
   let _w0 =
     code == 200 ? sys_write(cfd, "HTTP/1.1 200 OK\r\n", 17) :
@@ -387,9 +389,11 @@ effect(write, mmap) fn gh_send_resp(cfd:int, code:int, rid_buf:int, rid_len:int,
     code == 403 ? sys_write(cfd, "HTTP/1.1 403 Forbidden\r\n", 24) :
     code == 404 ? sys_write(cfd, "HTTP/1.1 404 Not Found\r\n", 24) :
     code == 405 ? sys_write(cfd, "HTTP/1.1 405 Method Not Allowed\r\n", 33) :
+    code == 502 ? sys_write(cfd, "HTTP/1.1 502 Bad Gateway\r\n", 26) :
+    code == 504 ? sys_write(cfd, "HTTP/1.1 504 Gateway Timeout\r\n", 30) :
     sys_write(cfd, "HTTP/1.1 413 Payload Too Large\r\n", 32) in
   let _w1 = sys_write(cfd, "Content-Type: application/json\r\nConnection: close\r\nX-Gateway-Engine: gs-zero-libc\r\nX-Request-Id: ", 97) in
-  let _w2 = rid_ok == 1 ? sys_write(cfd, rid_buf, rid_len) : sys_write(cfd, "gw-131971-gen", 13) in
+  let _w2 = rid_ok == 1 ? sys_write(cfd, rid_buf, rid_len) : sys_write(cfd, "gw-132461-gen", 13) in
   let _w3 = sys_write(cfd, "\r\n", 2) in
   let _w4 = is_rw == 1 ? sys_write(cfd, "X-Gateway-Rewrite: /api/\r\n", 26) : 0 in
   let _w5 =
@@ -399,8 +403,73 @@ effect(write, mmap) fn gh_send_resp(cfd:int, code:int, rid_buf:int, rid_len:int,
     code == 403 ? sys_write(cfd, "\r\n{\"error\":\"forbidden\"}\n", 24) :
     code == 404 ? sys_write(cfd, "\r\n{\"error\":\"route_not_found\",\"failClosed\":true}\n", 48) :
     code == 405 ? sys_write(cfd, "\r\n{\"error\":\"method_not_allowed\"}\n", 33) :
+    code == 502 ? sys_write(cfd, "\r\n{\"error\":\"bad_gateway\",\"failClosed\":true}\n", 44) :
+    code == 504 ? sys_write(cfd, "\r\n{\"error\":\"gateway_timeout\",\"failClosed\":true}\n", 48) :
     sys_write(cfd, "\r\n{\"error\":\"payload_too_large\"}\n", 32) in
   (_w0 + _w1 + _w2 + _w3 + _w4 + _w5) & 0;
+
+effect(net_tcp, mmap) fn gh_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
+  let u0 = gh_p64_le(tv, 0, secs) in
+  let u1 = gh_p64_le(tv, 8, usecs) in
+  let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
+  let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
+  (r1 + r2) & 0;
+
+effect(net_tcp, read, write, mmap)
+fn gh_proxy_pump_step(acc:int, i:int, pctx:int) -> int =
+  let done = gh_g64_le(pctx, 24) in
+  done != 0 ? acc : (
+    let ufd = gh_g64_le(pctx, 0) in
+    let cfd = gh_g64_le(pctx, 8) in
+    let buf = gh_g64_le(pctx, 16) in
+    let nr = sys_read(ufd, buf, 16384) in
+    nr == (0 - 11) || nr == (0 - 110) ? (
+      let _d = gh_p64_le(pctx, 24, 2) in
+      acc + (_d & 0) + (i & 0)
+    ) :
+    nr <= 0 ? (
+      let _d = gh_p64_le(pctx, 24, 1) in
+      acc + (_d & 0)
+    ) : (
+      let _wf = sys_write(cfd, buf, nr) in
+      acc + nr + (_wf & 0)
+    )
+  );
+
+// Returns 0 if proxied and forwarded, 502 on connect/read failure, 504 on timeout.
+effect(net_tcp, read, write, close, mmap)
+fn gh_proxy_upstream(cfd:int, req:int, rlen:int, nl0:int, mem:int, up_port:int, rid_buf:int, rid_len:int, rid_ok:int, is_rw:int) -> int =
+  let sa_up = mem + 41088 in
+  let tv = mem + 41152 in
+  let up_resp = mem + 16384 in
+  let pctx = mem + 39936 in
+  let ufd = sys_socket(2, 1, 0) in
+  ufd < 0 ? 502 : (
+    let _to = gh_set_sock_timeo(ufd, tv, 1, 0) in
+    let _f = gh_p16_le(sa_up, 0, 2) in
+    let _p = gh_p16_be(sa_up, 2, up_port) in
+    let _i = gh_sb(sa_up, 4, 127) + gh_sb(sa_up, 5, 0) + gh_sb(sa_up, 6, 0) + gh_sb(sa_up, 7, 1) in
+    let cr = sys_connect(ufd, sa_up + ((_to + _f + _p + _i) & 0), 16) in
+    cr < 0 ? (
+      let _cl = sys_close(ufd) in
+      (cr == (0 - 110) || cr == (0 - 11)) ? (504 + (_cl & 0)) : (502 + (_cl & 0))
+    ) : (
+      let hdr_split = (nl0 >= 0 && nl0 < rlen) ? (nl0 + 1) : rlen in
+      let _w0 = sys_write(ufd, req, hdr_split) in
+      let _w1 = sys_write(ufd, "X-Request-Id: ", 14) in
+      let _w2 = rid_ok == 1 ? sys_write(ufd, rid_buf, rid_len) : sys_write(ufd, "gw-132461-gen", 13) in
+      let _w3 = sys_write(ufd, "\r\nX-Gateway-Engine: gs-zero-libc\r\n", 34) in
+      let _w4 = is_rw == 1 ? sys_write(ufd, "X-Gateway-Rewrite: /api/\r\n", 26) : 0 in
+      let _w5 = hdr_split < rlen ? sys_write(ufd, req + hdr_split, rlen - hdr_split) : 0 in
+      let _pc = gh_p64_le(pctx, 0, ufd) + gh_p64_le(pctx, 8, cfd) + gh_p64_le(pctx, 16, up_resp) + gh_p64_le(pctx, 24, 0) in
+      let total = iterate(gh_proxy_pump_step, 16, 0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _pc) & 0), pctx) in
+      let timed_out = gh_g64_le(pctx, 24) == 2 ? 1 : 0 in
+      let _cl = sys_close(ufd) in
+      (total == 0 && timed_out == 1) ? (504 + (_cl & 0)) :
+      total <= 0 ? (502 + (_cl & 0)) :
+      (_cl & 0)
+    )
+  );
 
 effect(net_tcp, read, write, close, mmap)
 fn gh_handle_conn(cfd:int, mem:int) -> int =
@@ -408,7 +477,9 @@ fn gh_handle_conn(cfd:int, mem:int) -> int =
   let st = mem + 41216 in
   let cfg = mem + 39680 in
   let sec = mem + 41472 in
-  let rlen = sys_read(cfd, req, 16384) in
+  let tv = mem + 41152 in
+  let _cto = gh_set_sock_timeo(cfd, tv, 1, 0) in
+  let rlen = sys_read(cfd, req + (_cto & 0), 16384) in
   rlen <= 4 ? sys_close(cfd) : (
     let _uz = gh_zero(st + 64, 64) in
     let sp1 = gh_find_ch(req, rlen, 32, cfg) in
@@ -424,9 +495,12 @@ fn gh_handle_conn(cfd:int, mem:int) -> int =
     let rid = gh_match_route(path, plen) in
     let is_rw = rid == 2 ? 1 : 0 in
     let sec_len = gh_g64_le(st, 32) in
+    let up_port = gh_g64_le(st, 40) in
     let has_jwt = gh_g64_le(st, 112) in
     let jwt_len = gh_g64_le(st, 120) in
     let jwt_ok = has_jwt == 1 ? gh_verify_jwt_hs256(mem + 33792, jwt_len, sec, sec_len, mem) : 0 in
+    let rid_ok = gh_g64_le(st, 96) in
+    let rid_len = gh_g64_le(st, 104) in
     let code =
       fr != 0 ? fr :
       rid == 99 ? 200 :
@@ -436,7 +510,11 @@ fn gh_handle_conn(cfd:int, mem:int) -> int =
       (rid == 15 && is_post == 1) ? 405 :
       jwt_ok == 0 ? 401 :
       200 in
-    let _sw = gh_send_resp(cfd, code, mem + 32768, gh_g64_le(st, 104), gh_g64_le(st, 96), is_rw + (_hs & 0)) in
+    let _sw =
+      (code == 200 && rid != 99 && up_port > 0) ? (
+        let prc = gh_proxy_upstream(cfd, req, rlen, nl0, mem, up_port, mem + 32768, rid_len, rid_ok, is_rw + (_hs & 0)) in
+        prc != 0 ? gh_send_resp(cfd, prc, mem + 32768, rid_len, rid_ok, is_rw) : 0
+      ) : gh_send_resp(cfd, code, mem + 32768, rid_len, rid_ok, is_rw + (_hs & 0)) in
     sys_close(cfd + (_sw & 0))
   );
 
@@ -505,7 +583,7 @@ effect(mmap) fn gh_is_selftest_arg(p:int) -> int =
 
 // Usage:
 //   slteshka_gateway_http.elf --selftest
-//   slteshka_gateway_http.elf <port> <max_req> <jwt_secret>
+//   slteshka_gateway_http.elf <port> <max_req> <jwt_secret> [upstream_port]
 effect(net_tcp, openat, read, write, close, mmap, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
@@ -522,8 +600,10 @@ fn main() -> int =
     let max_req = argc >= 3 ? gh_parse_int(cli_argv_ptr(2), 8) : 12 in
     let sp = argc >= 4 ? cli_argv_ptr(3) : sec in
     let sl = argc >= 4 ? gh_cstr_len(sp) : 0 in
+    let up_port = argc >= 5 ? gh_parse_int(cli_argv_ptr(4), 6) : 0 in
     let _cs = sl > 0 ? gh_copy(sec, sp, sl, cfg) : 0 in
     let _sl = gh_p64_le(st, 32, sl) in
+    let _up = gh_p64_le(st, 40, up_port) in
     let rc = gh_serve(mem, port, max_req) in
-    sys_exit(rc + ((_cs + _sl) & 0))
+    sys_exit(rc + ((_cs + _sl + _up) & 0))
   );
