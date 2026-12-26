@@ -52,15 +52,15 @@ fn argv_len_step(b:int, _k:int) -> int =
   done != 0 ? b : (
     let i = rd64(b, 8) in
     let c = cli_argv_byte(rd64(b, 0), i) in
-    c == 0 ? (let _d = wr64(b, 16, 1) in _d != 999999999 ? b : b) : (
-      let _n = wr64(b, 8, i + 1) in _n != 999999999 ? b : b
+    c == 0 ? (let _d = wr64(b, 16, 1) in b) : (
+      let _n = wr64(b, 8, i + 1) in b
     )
   );
 
 effect(mmap)
 fn argv_len(b:int, idx:int) -> int =
   let _z = wr64(b, 0, idx) + wr64(b, 8, 0) + wr64(b, 16, 0) in
-  let bm = _z != 999999999 ? iterate(argv_len_step, 512, b) : b in
+  let bm = iterate(argv_len_step, 512, b) in
   rd64(bm, 8);
 
 effect(mmap)
@@ -85,7 +85,7 @@ fn copy_argv_step(b:int, _k:int) -> int =
 effect(mmap)
 fn copy_argv(b:int, idx:int, dst:int, cap:int) -> int =
   let _z = wr64(b, 0, idx) + wr64(b, 8, dst) + wr64(b, 32, cap) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-  let bm = _z != 999999999 ? iterate(copy_argv_step, cap + 1, b) : b in
+  let bm = iterate(copy_argv_step, cap + 1, b) in
   rd64(bm, 16);
 
 effect(mmap)
@@ -101,7 +101,7 @@ fn mem_copy_step(b:int, _k:int) -> int =
 effect(mmap)
 fn mem_copy(b:int, src:int, dst:int, n:int) -> int =
   let _z = wr64(b, 0, src) + wr64(b, 8, dst) + wr64(b, 16, n) + wr64(b, 24, 0) in
-  let bm = _z != 999999999 ? iterate(mem_copy_step, n, b) : b in
+  let bm = iterate(mem_copy_step, n, b) in
   rd64(bm, 24);
 
 effect(mmap)
@@ -112,9 +112,9 @@ fn mem_eq_step(b:int, _k:int) -> int =
     let n = rd64(b, 32) in
     i >= n ? b : (
       buf_byte(b, rd64(b, 0) + i) != buf_byte(b, rd64(b, 8) + i) ? (
-        let _f = wr64(b, 24, 1) in _f != 999999999 ? b : b
+        let _f = wr64(b, 24, 1) in b
       ) : (
-        let _u = wr64(b, 16, i + 1) in _u != 999999999 ? b : b
+        let _u = wr64(b, 16, i + 1) in b
       )
     )
   );
@@ -122,7 +122,7 @@ fn mem_eq_step(b:int, _k:int) -> int =
 effect(mmap)
 fn mem_eq(b:int, aoff:int, boff:int, n:int) -> int =
   let _z = wr64(b, 0, aoff) + wr64(b, 8, boff) + wr64(b, 32, n) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-  let bm = _z != 999999999 ? iterate(mem_eq_step, n, b) : b in
+  let bm = iterate(mem_eq_step, n, b) in
   rd64(bm, 24) == 0 ? 1 : 0;
 
 fn hex_char(v:int) -> int =
@@ -169,10 +169,10 @@ fn rev_copy_step(b:int, _k:int) -> int =
 effect(mmap, write)
 fn print_u64(b:int, fd:int, v:int) -> int =
   let _z = wr64(b, 0, v) + wr64(b, 8, 0) + wr64(b, 16, 0) in
-  let bm = _z != 999999999 ? iterate(fmt_u64_step, 24, b) : b in
+  let bm = iterate(fmt_u64_step, 24, b) in
   let n = rd64(bm, 8) in
   let _r = wr64(bm, 24, 0) in
-  let br = _r != 999999999 ? iterate(rev_copy_step, n, bm) : bm in
+  let br = iterate(rev_copy_step, n, bm) in
   sys_write(fd, br + 4200, rd64(br, 24));
 
 effect(mmap)
@@ -191,7 +191,7 @@ fn hex_enc_step(b:int, _k:int) -> int =
 effect(mmap)
 fn hex_enc(b:int, src:int, dst:int, n:int) -> int =
   let _z = wr64(b, 0, src) + wr64(b, 8, dst) + wr64(b, 16, n) + wr64(b, 24, 0) in
-  let bm = _z != 999999999 ? iterate(hex_enc_step, n, b) : b in
+  let bm = iterate(hex_enc_step, n, b) in
   rd64(bm, 24) * 2;
 
 effect(mmap)
@@ -203,7 +203,7 @@ fn hex_dec_step(b:int, _k:int) -> int =
     i >= n ? b : (
       let hi = hex_val(buf_byte(b, rd64(b, 0) + (i * 2))) in
       let lo = hex_val(buf_byte(b, rd64(b, 0) + (i * 2) + 1)) in
-      (hi < 0 || lo < 0) ? (let _f = wr64(b, 32, 1) in _f != 999999999 ? b : b) : (
+      (hi < 0 || lo < 0) ? (let _f = wr64(b, 32, 1) in b) : (
         let _w = buf_set_byte(b, rd64(b, 8) + i, (hi << 4) | lo) in
         let _u = wr64(b, 24, i + 1) in
         (_w + _u) != 999999999 ? b : b
@@ -216,7 +216,7 @@ fn hex_dec(b:int, src:int, slen:int, dst:int) -> int =
   (slen & 1) != 0 ? -1 : (
     let n = slen >> 1 in
     let _z = wr64(b, 0, src) + wr64(b, 8, dst) + wr64(b, 16, n) + wr64(b, 24, 0) + wr64(b, 32, 0) in
-    let bm = _z != 999999999 ? iterate(hex_dec_step, n, b) : b in
+    let bm = iterate(hex_dec_step, n, b) in
     rd64(bm, 32) == 0 ? n : -1
   );
 
@@ -227,10 +227,10 @@ fn parse_u64_step(b:int, _k:int) -> int =
   done != 0 ? b : (
     let i = rd64(b, 8) in
     let c = buf_byte(b, rd64(b, 0) + i) in
-    c == 0 ? (let _f = wr64(b, 24, i > 0 ? 1 : 2) in _f != 999999999 ? b : b) : (
-      (c < 48 || c > 57) ? (let _f = wr64(b, 24, 2) in _f != 999999999 ? b : b) : (
+    c == 0 ? (let _f = wr64(b, 24, i > 0 ? 1 : 2) in b) : (
+      (c < 48 || c > 57) ? (let _f = wr64(b, 24, 2) in b) : (
         let _u = wr64(b, 16, rd64(b, 16) * 10 + (c - 48)) + wr64(b, 8, i + 1) in
-        _u != 999999999 ? b : b
+        b
       )
     )
   );
@@ -238,7 +238,7 @@ fn parse_u64_step(b:int, _k:int) -> int =
 effect(mmap)
 fn parse_u64(b:int, off:int) -> int =
   let _z = wr64(b, 0, off) + wr64(b, 8, 0) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-  let bm = _z != 999999999 ? iterate(parse_u64_step, 32, b) : b in
+  let bm = iterate(parse_u64_step, 32, b) in
   rd64(bm, 24) == 1 ? rd64(bm, 16) : -1;
 
 effect(mmap)
@@ -263,7 +263,7 @@ effect(mmap)
 fn tls13_make_nonce(b:int, iv_off:int, seq:int, nonce_off:int) -> int =
   let _c = mem_copy(b, iv_off, nonce_off, 12) in
   let _z = _c != 999999999 ? (wr64(b, 0, nonce_off) + wr64(b, 8, seq) + wr64(b, 16, 0)) : 0 in
-  let bm = _z != 999999999 ? iterate(nonce_xor_step, 8, b) : b in
+  let bm = iterate(nonce_xor_step, 8, b) in
   rd64(bm, 16) == 8 ? 0 : 1;
 
 // --- build_client_hello / parse_client_hello ---
@@ -318,7 +318,7 @@ fn scan_ch_ext_step(b:int, _k:int) -> int =
       let et = get_u16(b, buf + p) in
       let el = get_u16(b, buf + p + 2) in
       let p1 = p + 4 in
-      p1 + el > end ? (let _f = wr64(b, 160, 2) in _f != 999999999 ? b : b) : (
+      p1 + el > end ? (let _f = wr64(b, 160, 2) in b) : (
         let _v13 = (et == 43 && el >= 3 && get_u16(b, buf + p1 + 1) == 772) ? wr64(b, 152, rd64(b, 152) | 1) : 0 in
         let _ks = (et == 51 && el >= 38 && get_u16(b, buf + p1 + 2) == 29 && get_u16(b, buf + p1 + 4) == 32) ? (
           let _cp = mem_copy(b, buf + p1 + 6, rd64(b, 168), 32) in
@@ -347,7 +347,7 @@ fn parse_client_hello(b:int, buf:int, len:int, out_pub:int) -> int =
           let p4 = p3 + 2 in
           p4 + ex_len != len ? 0 : (
             let _z = wr64(b, 128, buf) + wr64(b, 136, p4) + wr64(b, 144, len) + wr64(b, 152, 0) + wr64(b, 160, 0) + wr64(b, 168, out_pub) in
-            let bm = _z != 999999999 ? iterate(scan_ch_ext_step, 32, b) : b in
+            let bm = iterate(scan_ch_ext_step, 32, b) in
             (rd64(bm, 160) == 0 && rd64(bm, 152) == 3) ? 1 : 0
           )
         )
@@ -382,7 +382,7 @@ fn scan_sh_ext_step(b:int, _k:int) -> int =
       let et = get_u16(b, buf + p) in
       let el = get_u16(b, buf + p + 2) in
       let p1 = p + 4 in
-      p1 + el > end ? (let _f = wr64(b, 160, 2) in _f != 999999999 ? b : b) : (
+      p1 + el > end ? (let _f = wr64(b, 160, 2) in b) : (
         let _v13 = (et == 43 && el == 2 && get_u16(b, buf + p1) == 772) ? wr64(b, 152, rd64(b, 152) | 1) : 0 in
         let _ks = (et == 51 && el == 36 && get_u16(b, buf + p1) == 29 && get_u16(b, buf + p1 + 2) == 32) ? (
           let _cp = mem_copy(b, buf + p1 + 4, rd64(b, 168), 32) in
@@ -409,7 +409,7 @@ fn parse_server_hello(b:int, buf:int, len:int, out_pub:int) -> int =
           let p2 = p1 + 5 in
           p2 + ex_len != len ? 0 : (
             let _z = wr64(b, 128, buf) + wr64(b, 136, p2) + wr64(b, 144, len) + wr64(b, 152, 0) + wr64(b, 160, 0) + wr64(b, 168, out_pub) in
-            let bm = _z != 999999999 ? iterate(scan_sh_ext_step, 32, b) : b in
+            let bm = iterate(scan_sh_ext_step, 32, b) in
             (rd64(bm, 160) == 0 && rd64(bm, 152) == 3) ? suite : 0
           )
         )
@@ -457,7 +457,7 @@ fn fill_seq_step(b:int, _k:int) -> int =
 effect(mmap)
 fn fill_seq(b:int, dst:int, base:int, n:int) -> int =
   let _z = wr64(b, 0, dst) + wr64(b, 8, base) + wr64(b, 16, 0) in
-  let bm = _z != 999999999 ? iterate(fill_seq_step, n, b) : b in
+  let bm = iterate(fill_seq_step, n, b) in
   rd64(bm, 16);
 
 // --- CLI Commands ---
