@@ -381,7 +381,7 @@ static i64 spawn_launcher_quiet(char *const argv[]) {
     envp[2] = 0;
     i64 pid = gs_sys_fork();
     if (pid == 0) {
-        i64 dn = gs_sys_openat(AT_FDCWD, "/dev/null", 1 /* O_WRONLY */, 0);
+        i64 dn = gs_sys_openat(AT_FDCWD, "/dev/null", 0x20001 /* O_WRONLY | O_NOFOLLOW */, 0);
         if (dn >= 0) {
             gs_sys_dup2((i32)dn, 2);
             if (dn > 2) gs_sys_close((i32)dn);
@@ -7445,7 +7445,7 @@ static int selftest_run_self(const char *self_path, char *const argv[]) {
     i64 pid = gs_sys_fork();
     if (pid < 0) return -1;
     if (pid == 0) {
-        i64 devnull = gs_sys_openat(AT_FDCWD, "/dev/null", 1, 0);
+        i64 devnull = gs_sys_openat(AT_FDCWD, "/dev/null", 0x20001, 0);
         if (devnull >= 0) { gs_sys_dup2(devnull, 1); gs_sys_dup2(devnull, 2); if (devnull > 2) gs_sys_close(devnull); }
         gs_sys_execve(self_path, argv, empty_env);
         gs_sys_exit_group(127);
@@ -7463,7 +7463,7 @@ static int selftest_run_self_out(const char *self_path, char *const argv[], cons
     if (pid == 0) {
         i64 ofd = gs_sys_openat(AT_FDCWD, out_path, 0xA0241, 0600);
         if (ofd >= 0) { gs_sys_dup2(ofd, 1); if (ofd > 2) gs_sys_close(ofd); }
-        i64 devnull = gs_sys_openat(AT_FDCWD, "/dev/null", 1, 0);
+        i64 devnull = gs_sys_openat(AT_FDCWD, "/dev/null", 0x20001, 0);
         if (devnull >= 0) { gs_sys_dup2(devnull, 2); if (devnull > 2) gs_sys_close(devnull); }
         gs_sys_execve(self_path, argv, empty_env);
         gs_sys_exit_group(127);
