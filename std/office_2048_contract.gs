@@ -5,6 +5,8 @@
 // batch integrity gate (sum, currency, row membership, source identity),
 // atomic history preservation gate, AND single-call Frame-ABI batch execution for all 2,048 rows.
 
+import std/frame_abi_contract_core
+
 fn o2048_currency_valid(curr_code:int) -> int =
   (curr_code == 643 || curr_code == 840 || curr_code == 978 || curr_code == 156) ? 1 : 0;
 
@@ -22,10 +24,7 @@ fn o2048_policy_decide(amount_minor:int, curr_code:int, limit_minor:int, policy_
   (kyc_ok == 0 ? 1 :
   (amount_minor > limit_minor ? 2 : 3)));
 
-fn o2048_mix64(x:int) -> int =
-  let a = (x ^ (x >> 17)) * 1315423911 in
-  let b = (a ^ (a >> 13)) * 2654435761 in
-  (b ^ (b >> 16)) & 2147483647;
+fn o2048_mix64(x: int) -> int = frame_abi_mix64(x);
 
 fn o2048_row_digest(row_id:int, amount_minor:int, curr_code:int, reject_cat:int, src_id:int, salt:int) -> int =
   (row_id < 1 || amount_minor < 0 || o2048_currency_valid(curr_code) == 0 ||
@@ -72,11 +71,7 @@ fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
 //   [11]=rej_sanctions, [12]=rej_kyc, [13]=rej_limit, [14]=approve_std
 //   [15]=policy_ver, [16]=salt, [17]=vat_bps, [18]=limit_minor, [19]=receipt_fp31
 
-fn o2048_f_err(frame: ints, status: int) -> ints =
-  let f1 = ints_set(frame, 0, 1196639793) in
-  let f2 = ints_set(f1, 1, status) in
-  let f3 = ints_set(f2, 2, 0) in
-  ints_set(f3, 3, status);
+fn o2048_f_err(frame: ints, status: int) -> ints = frame_abi_f_err(frame, status);
 
 fn o2048_f_validate_step(acc: int, i: int, frame: ints) -> int =
   acc != 0 ? acc :

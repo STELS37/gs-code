@@ -228,6 +228,7 @@ std/btrfs_sb_hdr	std/btrfs_sb_hdr.gs	io	1	-	Btrfs 4096-byte superblock magic, po
 std/zfs_uber_hdr	std/zfs_uber_hdr.gs	io	1	-	ZFS 128-byte uberblock magic (0x00BAB10C), version (1..5000) & txg>=1 validator	tier2
 std/gpt_hdr_check	std/gpt_hdr_check.gs	io	1	-	UEFI GPT header signature, revision (0x00010000), hdr_size & block_size validator	tier2
 std/hdr_status	std/hdr_status.gs	core	1	-	Canonical status/error code helpers shared by pure-GS header validators	tier0
+std/frame_abi_contract_core	std/frame_abi_contract_core.gs	core	1	-	Domain-neutral Frame-ABI v1 mix64 and error-frame helpers shared by contract modules	tier0
 std/sha1	std/sha1.gs	crypto	1	-	FIPS 180-4 SHA-1 multi-block byte-stream digest engine (block=64, digest=20, rounds=80)	tier2
 std/hmac_sha1	std/hmac_sha1.gs	crypto	1	std/sha1	RFC 2104 / RFC 2202 HMAC-SHA1 byte-stream engine reusing std/sha1 (block=64, digest=20)	tier2
 std/totp	std/totp.gs	crypto	1	std/hmac_sha1	RFC 4226 HOTP & RFC 6238 TOTP pure-GS zero-libc engine reusing std/hmac_sha1 (digits=6..8, min_secret=10B, ct_eq)	tier2

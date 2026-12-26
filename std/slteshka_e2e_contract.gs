@@ -6,10 +6,9 @@
 
 
 
-fn slt_mix64(x:int) -> int =
-  let a = (x ^ (x >> 17)) * 1315423911 in
-  let b = (a ^ (a >> 13)) * 2654435761 in
-  (b ^ (b >> 16)) & 2147483647;
+import std/frame_abi_contract_core
+
+fn slt_mix64(x: int) -> int = frame_abi_mix64(x);
 
 fn slt_f_sev_step(acc: int, i: int, frame: ints) -> int =
   acc + ints_get(frame, 8 + i * 5 + 1, 0);
@@ -70,11 +69,7 @@ fn slt_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
 
 // --- Frame-ABI v1 Single-Call Batch Evaluator (ordinal -1, --regions 1 --scalars 0 --geo 1296,0,0,0,0,0,0,0 --region-result) ---
 
-fn slt_f_err(frame: ints, status: int) -> ints =
-  let f1 = ints_set(frame, 0, 1196639793) in
-  let f2 = ints_set(f1, 1, status) in
-  let f3 = ints_set(f2, 2, 0) in
-  ints_set(f3, 3, status);
+fn slt_f_err(frame: ints, status: int) -> ints = frame_abi_f_err(frame, status);
 
 fn slt_f_validate_step(acc: int, i: int, frame: ints) -> int =
   acc != 0 ? acc :

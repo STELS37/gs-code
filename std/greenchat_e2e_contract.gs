@@ -4,16 +4,15 @@
 // order/identity-sensitive message digest (catches identical-count/score substitutions),
 // batch integrity & history preservation gates, AND single-call Frame-ABI batch execution (up to 256 messages).
 
+import std/frame_abi_contract_core
+
 fn gc_channel_valid(channel_id:int) -> int =
   (channel_id >= 1 && channel_id <= 4) ? 1 : 0;
 
 fn gc_source_valid(src_id:int) -> int =
   (src_id >= 1 && src_id <= 4) ? 1 : 0;
 
-fn gc_mix64(x:int) -> int =
-  let a = (x ^ (x >> 17)) * 1315423911 in
-  let b = (a ^ (a >> 13)) * 2654435761 in
-  (b ^ (b >> 16)) & 2147483647;
+fn gc_mix64(x: int) -> int = frame_abi_mix64(x);
 
 fn gc_policy_decide(risk_score:int, channel_id:int, escalate_thr:int, policy_ver:int, pii_flag:int, spam_flag:int) -> int =
   (gc_channel_valid(channel_id) == 0 || risk_score < 0 || risk_score > 1000 ||
@@ -63,11 +62,7 @@ fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   (op == 11 ? gc_check_history_preserved(a, b, c, d, e, 0) : -99)))))))))));
 
 // --- Frame-ABI v1 Single-Call Batch Evaluator (ordinal -1, --regions 1 --scalars 0 --geo 1296,0,0,0,0,0,0,0 --region-result) ---
-fn gc_f_err(frame: ints, status: int) -> ints =
-  let f1 = ints_set(frame, 0, 1196639793) in
-  let f2 = ints_set(f1, 1, status) in
-  let f3 = ints_set(f2, 2, 0) in
-  ints_set(f3, 3, status);
+fn gc_f_err(frame: ints, status: int) -> ints = frame_abi_f_err(frame, status);
 
 fn gc_f_validate_step(acc: int, i: int, frame: ints) -> int =
   acc != 0 ? acc :

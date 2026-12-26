@@ -23,6 +23,8 @@
 //   - non-zero triad domain fingerprint bindings d0, d1, d2 (rc=17)
 //   - non-zero consumer_fp31, idem_key_fp31 & valid prev_version_ok (rc=18)
 
+import std/frame_abi_contract_core
+
 fn triad_total_expected_items() -> int = 2560;
 
 fn triad_err_collision() -> int = 9;
@@ -36,16 +38,9 @@ fn triad_act_err_identity() -> int = 18;
 fn triad_expected_count(d:int) -> int =
   d == 0 ? 2048 : (d == 1 ? 256 : (d == 2 ? 256 : 0));
 
-fn triad_mix64(x:int) -> int =
-  let a = (x ^ (x >> 17)) * 1315423911 in
-  let b = (a ^ (a >> 13)) * 2654435761 in
-  (b ^ (b >> 16)) & 2147483647;
+fn triad_mix64(x: int) -> int = frame_abi_mix64(x);
 
-fn triad_f_err(frame: ints, status: int) -> ints =
-  let f1 = ints_set(frame, 0, 1196639793) in
-  let f2 = ints_set(f1, 1, status) in
-  let f3 = ints_set(f2, 2, 0) in
-  ints_set(f3, 3, status);
+fn triad_f_err(frame: ints, status: int) -> ints = frame_abi_f_err(frame, status);
 
 fn triad_validate_domain_step(acc: int, d: int, frame: ints) -> int =
   acc != 0 ? acc :
