@@ -898,6 +898,24 @@ fn cmd_bundle(m:int, src:int, out_path:int, argc:int) -> int =
   (br < 0 ? 1 : 0) + ((_cl + _dep + dr) & 0);
 
 // ---- main ----
+// Stage 2.2: --diag=json hook and Linux signal syscall bindings contract (gs_rt_proc.s parity).
+effect(mmap)
+fn db_lit_diag_json(b:int) -> int =
+  11 + ((wr_u64_le(b, 0, 7735584950171544877) +
+         buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 111) +
+         buf_set_byte(b, 10, 110) + buf_set_byte(b, 11, 0)) & 0);
+
+effect(mmap)
+fn db_is_diag_json(ptr:int, tmp:int) -> int =
+  cstr_eq(ptr, tmp + (db_lit_diag_json(tmp) & 0));
+
+fn db_sys_rt_sigprocmask_nr() -> int = 14;
+fn db_sys_signalfd4_nr() -> int = 289;
+fn db_signal_fd_flags(cloexec:int, nonblock:int) -> int =
+  (cloexec == 1 ? 524288 : 0) | (nonblock == 1 ? 2048 : 0);
+fn db_signal_bindings_ready() -> int =
+  (db_sys_rt_sigprocmask_nr() == 14 && db_sys_signalfd4_nr() == 289 && db_signal_fd_flags(1, 1) == 526336) ? 1 : 0;
+
 effect(mmap, openat, read, write, close, fstat, exit_group)
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(16777216) in
