@@ -3678,6 +3678,12 @@ jobs:
       - name: Verify systemd-tmpfiles-hdr-pure-gs (CI+pre-commit)
         run: |
           test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-tmpfiles-hdr-pure-gs/systemd_tmpfiles_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "6e8170327874b59daba015fdceea571e5859d7007919b50141c7d3ac11207125"
+      - name: Verify stylelint-json-cfg-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/stylelint-json-cfg-hdr-pure-gs/stylelint_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "6d3fd716e7d1da97a2a27525258fdf393ff3ca5ff87412946bad440222a727a8"
+      - name: Verify webmanifest-json-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/webmanifest-json-hdr-pure-gs/webmanifest_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "a8caaa90a119a3ec4e6c921578ef070a161de064d8624e8a8a79b39e3d1846c5"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
