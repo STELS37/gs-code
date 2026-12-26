@@ -280,6 +280,32 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
 
 fn is_cat_bin(p:int) -> int = (ub(p, 0) == 64 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 116 && ub(p, 4) == 0) ? 1 : 0;
 
+// @capture <out_file> <bin> [arg1 ...]
+fn is_capture_bin(p:int) -> int =
+  (ub(p, 0) == 64 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 112 &&
+   ub(p, 4) == 116 && ub(p, 5) == 117 && ub(p, 6) == 114 && ub(p, 7) == 101 && ub(p, 8) == 0) ? 1 : 0;
+
+effect(openat, write, close, dup2, fork, execve, wait4, exit_group, fs_rw, mmap)
+fn run_capture_argv(st:int, argc:int) -> int =
+  argc < 3 ? 1 :
+  let outp = bslice_get_u64_le(st, 16384 + 8) in
+  let bin = bslice_get_u64_le(st, 16384 + 16) in
+  let ofd = sys_openat(0 - 100, outp, 577, 420) in
+  ofd < 0 ? 1 :
+  let u0 = bslice_put_u64_le_ret(st, 576, 0) in
+  let pid = sys_fork() + (u0 & 0) in
+  pid < 0 ? (254 + (sys_close(ofd) & 0)) :
+  pid == 0 ? (
+    let d1 = sys_dup2(ofd, 1) in
+    let c0 = sys_close(ofd + (d1 & 0)) in
+    let ex = sys_execve(bin, st + 16384 + 16 + (c0 & 0), st + 576) in
+    sys_exit(127 + (ex & 0))
+  ) :
+  let cl = sys_close(ofd) in
+  let zw = bslice_put_u64_le_ret(st, 528, 0) in
+  let wp = sys_wait4(pid + (zw & 0) + (cl & 0), st + 528, 0, 0) in
+  wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528));
+
 fn is_bundle_flag(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 98 && ub(p, 3) == 117 &&
    ub(p, 4) == 110 && ub(p, 5) == 100 && ub(p, 6) == 108 && ub(p, 7) == 101 && ub(p, 8) == 0) ? 1 : 0;
@@ -346,14 +372,15 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
   let bin = bslice_get_u64_le(s2 + (z & 0), 16384) in
   let want_rc = w24_rob_sget(s2, 34) in
   let is_cat = is_cat_bin(bin) in
+  let is_cap = is_capture_bin(bin) in
   let skip_p = (is_cat != 0 && argc >= 3) ? bslice_get_u64_le(s2, 16384 + 8) :
     ((argc >= 5 && is_bundle_flag(bslice_get_u64_le(s2, 16384 + 8)) != 0) ? bslice_get_u64_le(s2, 16384 + 32) :
     (argc >= 4 ? bslice_get_u64_le(s2, 16384 + 24) : 0)) in
-  let skip_ex = (w24_rob_sget(s2, 38) == 1 && skip_p != 0) ? (
+  let skip_ex = (is_cap == 0 && w24_rob_sget(s2, 38) == 1 && skip_p != 0) ? (
     let tf = sys_openat(0 - 100, skip_p, 0, 0) in
     tf >= 0 ? (1 + (sys_close(tf) & 0)) : 0
   ) : 0 in
-  let rc = skip_ex != 0 ? want_rc : (is_cat != 0 ? run_cat_argv(s2, argc) : run_direct_argv(s2, bin, s2 + 16384)) in
+  let rc = skip_ex != 0 ? want_rc : (is_cat != 0 ? run_cat_argv(s2, argc) : (is_cap != 0 ? run_capture_argv(s2, argc) : run_direct_argv(s2, bin, s2 + 16384))) in
   let s3 = rc == want_rc ? sset(s2, 11, w24_rob_sget(s2, 11) + 1) : sset(s2, 12, w24_rob_sget(s2, 12) + 1) in
   next_pos + (s3 & 0);
 
