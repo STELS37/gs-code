@@ -2820,33 +2820,107 @@ fn op_licm_s(idx:int, _i:int, m:int) -> int =
     )
   );
 
-// Check if line [lo..lo+ll) is `let <id>: i64 = <lhs> * 2|4|8|16;`
-// If so returns shift count (1/2/3/4) and stores prefix len (up to ` *`) in st+344; else returns 0
+// === Phase 6L: Generalized i64 pow2 strength reduction (2^1..2^62) & intra-block redundant slice_get elimination ===
+effect(mmap)
+fn op_sr_rskip_dig_s(pos:int, _i:int, m:int) -> int =
+  let minp = op_g(m, 472) in
+  (pos <= minp) ? pos : (
+    (is_digit(ub(m + o_opt_buf(), pos - 1)) != 0) ? (pos - 1) : pos
+  );
+
+effect(mmap)
+fn op_sr_log2_s(st:int, i:int, _m:int) -> int =
+  let v = st >> 8 in
+  (v <= 1) ? st : (
+    ((v & 1) != 0) ? 0 : (((v >> 1) << 8) | (i + 1))
+  );
+
+// Check if line [lo..lo+ll) is `let <id>: i64 = <lhs> * <pow2>;` (pow2 in 2..1<<62)
+// Returns shift count (1..62) and stores prefix len (up to ` *`) in st+344; else 0.
+// Strictly i64 only (never touches f32 IEEE-754).
 effect(mmap)
 fn op_sr_match(m:int, lo:int, ll:int) -> int =
   let bp = m + o_opt_buf() in
   (ll < 16 || op_parse_let(m, lo, ll) == 0) ? 0 : (
-    // Check `: i64 = `
     let id_e = op_g(m, 112) + op_g(m, 120) in
     (ub(bp, id_e) != 58 || ub(bp, id_e+1) != 32 || ub(bp, id_e+2) != 105 ||
      ub(bp, id_e+3) != 54 || ub(bp, id_e+4) != 52 || ub(bp, id_e+5) != 32 ||
      ub(bp, id_e+6) != 61 || ub(bp, id_e+7) != 32) ? 0 : (
       let endp = lo + ll in
       (ub(bp, endp - 1) != 59) ? 0 : (
-        (endp - 5 >= id_e + 8 && ub(bp, endp - 5) == 32 && ub(bp, endp - 4) == 42 && ub(bp, endp - 3) == 32 && ub(bp, endp - 2) == 50) ? (
-          let _0 = op_s(m, 344, (endp - 5) - lo) in 1 + (_0 & 0)
-        ) :
-        (endp - 5 >= id_e + 8 && ub(bp, endp - 5) == 32 && ub(bp, endp - 4) == 42 && ub(bp, endp - 3) == 32 && ub(bp, endp - 2) == 52) ? (
-          let _0 = op_s(m, 344, (endp - 5) - lo) in 2 + (_0 & 0)
-        ) :
-        (endp - 5 >= id_e + 8 && ub(bp, endp - 5) == 32 && ub(bp, endp - 4) == 42 && ub(bp, endp - 3) == 32 && ub(bp, endp - 2) == 56) ? (
-          let _0 = op_s(m, 344, (endp - 5) - lo) in 3 + (_0 & 0)
-        ) :
-        (endp - 6 >= id_e + 8 && ub(bp, endp - 6) == 32 && ub(bp, endp - 5) == 42 && ub(bp, endp - 4) == 32 && ub(bp, endp - 3) == 49 && ub(bp, endp - 2) == 54) ? (
-          let _0 = op_s(m, 344, (endp - 6) - lo) in 4 + (_0 & 0)
-        ) : 0
+        let _m0 = op_s(m, 472, id_e + 8) in
+        let ds = iterate(op_sr_rskip_dig_s, 20, (endp - 1) + (_m0 & 0), m) in
+        let dl = (endp - 1) - ds in
+        (dl <= 0 || dl > 19 || ds < id_e + 12 ||
+         ub(bp, ds - 3) != 32 || ub(bp, ds - 2) != 42 || ub(bp, ds - 1) != 32) ? 0 : (
+          let _p = op_s(m, 464, ds) in
+          let val = iterate(op_cf_parse_u_s, dl, _p & 0, m) in
+          (val <= 1 || (val & (val - 1)) != 0) ? 0 : (
+            let sh = iterate(op_sr_log2_s, 63, val << 8, m) & 255 in
+            (sh <= 0 || sh > 62) ? 0 : (
+              let _0 = op_s(m, 344, (ds - 3) - lo) in
+              sh + (_0 & 0)
+            )
+          )
+        )
       )
     )
+  );
+
+// Check if line [lo..lo+ll) is `let <id>: i64 = slice_get(...);`
+effect(mmap)
+fn op_is_let_slice_get(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll < 26 || op_parse_let(m, lo, ll) == 0) ? 0 : (
+    (op_let_ty_is_i64(m, lo, ll) == 0) ? 0 : (
+      let ro = op_g(m, 128) in let rl = op_g(m, 136) in
+      (rl < 12 ||
+       ub(bp, ro) != 115 || ub(bp, ro+1) != 108 || ub(bp, ro+2) != 105 ||
+       ub(bp, ro+3) != 99 || ub(bp, ro+4) != 101 || ub(bp, ro+5) != 95 ||
+       ub(bp, ro+6) != 103 || ub(bp, ro+7) != 101 || ub(bp, ro+8) != 116 ||
+       ub(bp, ro+9) != 40) ? 0 : 1
+    )
+  );
+
+// Check if line [lo..lo+ll) invalidates intra-block slice_get cache
+effect(mmap)
+fn op_rload_is_barrier(m:int, lo:int, ll:int) -> int =
+  let bp = m + o_opt_buf() in
+  (ll <= 0) ? 0 : (
+    let c0 = ub(bp, lo) in
+    let ce = ub(bp, lo + ll - 1) in
+    // Braces, control flow, return, assign, slice_set -> barrier
+    (ce == 123 || c0 == 125 || c0 == 105 || c0 == 101 || c0 == 119 || c0 == 102 ||
+     c0 == 114 || c0 == 97 ||
+     (ll >= 9 && c0 == 115 && ub(bp, lo+6) == 115)) ? 1 : 0
+  );
+
+// Pass RL: replace duplicate straight-line `let v2: i64 = slice_get(args);` with `let v2: i64 = v1;`
+// (stores rewrite info in o_opt_cp()? No — emits directly in op_emit_one_idx via line flag in st+480..512)
+// Uses st+480: valid(0/1), 488: prev_id_o, 496: prev_id_l, 504: prev_rhs_o, 512: prev_rhs_l
+// Note: first slice_get (and its bounds check) is ALWAYS preserved!
+effect(mmap)
+fn op_rload_check_emit(m:int, lo:int, ll:int) -> int =
+  (op_is_let_slice_get(m, lo, ll) != 0) ? (
+    let id_o = op_g(m, 112) in let id_l = op_g(m, 120) in
+    let ro = op_g(m, 128) in let rl = op_g(m, 136) in
+    let bp = m + o_opt_buf() in
+    let v = op_g(m, 480) in
+    let pro = op_g(m, 504) in let prl = op_g(m, 512) in
+    (v != 0 && rl == prl && op_match_bytes(m, bp + ro, bp + pro, rl) != 0) ? (
+      let pio = op_g(m, 488) in let pil = op_g(m, 496) in
+      let _0 = out_slice(m, bp + lo, ro - lo) + out_slice(m, bp + pio, pil) +
+               out_b(m, 59) + out_b(m, 10) + op_s(m, 8, 1) in
+      1 + (_0 & 0)
+    ) : (
+      let _0 = op_s(m, 480, 1) + op_s(m, 488, id_o) + op_s(m, 496, id_l) +
+               op_s(m, 504, ro) + op_s(m, 512, rl) in
+      0 + (_0 & 0)
+    )
+  ) : (
+    let _0 = (op_rload_is_barrier(m, lo, ll) != 0 ||
+              op_line_has_effect(m, m + o_opt_buf() + lo, ll) != 0) ? op_s(m, 480, 0) : 0 in
+    0 + (_0 & 0)
   );
 
 // Phase 6H: pure i64 constant folding & algebraic simplification
@@ -2988,6 +3062,7 @@ fn op_emit_one_idx(m:int, idx:int) -> int =
   let le = m + o_opt_ln() + idx * 32 in
   let lo = g64(le, 0) in let ll = g64(le, 8) in
   let bp = m + o_opt_buf() in
+  (op_rload_check_emit(m, lo, ll) != 0) ? 0 :
   let cf = op_cfold_match(m, lo, ll) in
   (cf > 0) ? (
     let plen = op_g(m, 360) in
@@ -3003,7 +3078,7 @@ fn op_emit_one_idx(m:int, idx:int) -> int =
       let plen = op_g(m, 344) in
       let _0 = out_slice(m, bp + lo, plen) +
                out_b(m, 32) + out_b(m, 60) + out_b(m, 60) + out_b(m, 32) +
-               out_b(m, 48 + sh) + out_b(m, 59) + out_b(m, 10) + op_s(m, 8, 1) in
+               out_i64(m, sh) + out_b(m, 59) + out_b(m, 10) + op_s(m, 8, 1) in
       _0 & 0
     ) : (
       let sub_start = (op_parse_let(m, lo, ll) != 0) ? op_g(m, 128) : lo in
@@ -3113,7 +3188,7 @@ fn opt_tir_round(m:int) -> int =
   (blen <= 0 || blen >= 520000) ? 0 : (
     let _cp = bslice_copy_n(m + o_opt_buf(), 0, m + o_out(), 0, blen) in
     let n = op_split_lines(m, blen + (_cp & 0)) in
-    let _s0 = op_s(m, 8, 0) + op_s(m, 16, 0 - 1) + op_s(m, 32, 0) + op_s(m, 64, 0) in
+    let _s0 = op_s(m, 8, 0) + op_s(m, 16, 0 - 1) + op_s(m, 32, 0) + op_s(m, 64, 0) + op_s(m, 480, 0) in
     let _a = iterate(op_unreach_s, n, _s0 & 0, m) in
     let _g = iterate(op_unwrap_guard_s, n, _a & 0, m) in
     let _b = iterate(op_bfold_s, n, _g & 0, m) in
