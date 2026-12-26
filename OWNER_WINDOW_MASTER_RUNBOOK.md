@@ -25,3 +25,45 @@ Pure-VPN 4.4 (`vpn_transport_proto.gs` + `vpn_chacha_quic_x509.gs`, zero-libc, s
 
 - `std/gsd_sock.gs`, `tools/gs-swarm-daemon/gsd_sock_status.gs`, and `tools/gs-swarm-daemon/gsd_cutover_canary_cli.gs` track `LISTEN_FDS=1` socket activation readiness in `origin/main`.
 - `std/gssr_worker_dispatch.gs`, `tools/gs-compute-worker/gssr_lru_dispatch.gs`, and `tools/gs-compute-worker/systemd/gssr-worker.service` track the 4-worker LRU fanout dispatcher in `origin/main`.
+
+## Unified Dependency-Ordered Owner-Window Execution Checklist (`de3`, `de2`, `ru-spaceweb`)
+
+Repo baseline at checklist lock: `TOTAL_TRACKED=791` (`<800`), `STD_COUNT=93` (`<100`), `*-parts/=0/0`, mandatory CI catalogs `222/222` (`BROKEN=0`), `bootstrap/stages/SHA256SUMS` `6/6` OK, single `SHA256SUMS`, `REPO_ELF_COUNT=7`.
+Global precondition: confirm zero active writers holding `/srv/projects/gs-code/.git/gs-land.lock` and capture timestamp `TS=$(date -u +%Y%m%dT%H%M%SZ)`.
+
+| Step | Node(s) | Component | Prerequisite / Gate | Verify | `<1 min` Rollback |
+|---:|---|---|---|---|---|
+| 1 | `de3` | `gs-code` CLI & sync | Dry-run verified (`FF_OK=True`, `CONFLICTS=0`, `14` dirty entries, `1` local-only file `integration/contour4-tls13-unified/SHA256SUMS`) | `status --porcelain=v1` empty, `bootstrap/stages/SHA256SUMS` `6/6`, CI `222/222` | Restore saved `head.patch` / `index.patch` / `preserved/` from `/var/backups/gs-code-reconcile-$TS` onto safety ref |
+| 2 | `de3` | `gsd` (`LISTEN_FDS=1`) | Step 1 green; `gsd_sock_status` + `gsd_cutover_canary_cli` ready | Socket activation `LISTEN_FDS=1`, `FD_DELTA=0`, warm WAL replay green | `systemctl stop gsd.service && systemctl disable gsd.socket` and revert unit drop-in from backup |
+| 3 | `de3` | `gssr_lru_dispatch` | Step 2 green; `gssr-worker.service` deployed | 4-worker LRU fanout health OK, AF_UNIX latency within SLA | `systemctl stop gssr-worker.service` and restore previous worker unit file |
+| 4 | `de3` | `mcp-secret-replica` | Step 2 green; vault schema synced | Replica health/stat OK, zero plaintext leaks | `systemctl stop mcp-secret-replica.service` and re-enable prior secret reader path |
+| 5 | `de3` / `de2` | Browser `7x 90-mem-limits.conf` | Backup existing drop-ins to `/var/backups/systemd-dropins-$TS` | `systemctl daemon-reload`, active browser services within cgroup caps | Remove `90-mem-limits.conf` drop-ins + `systemctl daemon-reload && systemctl restart <unit>` |
+| 6 | `de3` / `de2` | `10-gs-fastpath.conf` & `20-gs-tunnel-watchdog.conf` | Step 5 green | Watchdog active, fast-path socket checks OK, zero restart storm | Remove `10-gs-fastpath.conf` / `20-gs-tunnel-watchdog.conf` + `systemctl daemon-reload` |
+| 7 | `de2` / `ru-spaceweb` | `Pure-VPN 4.4` | Steps 2 & 6 green; staged canary (`vpn_transport_proto.gs` + `vpn_chacha_quic_x509.gs`, `2/2` PASS) | Handshake/throughput OK, `FD_DELTA=0`, decoy ALPN h2 `HTTP/1.1 200 OK` | `systemctl stop <pure-vpn-unit>` and restore prior Xray/WG routing (`<1 min`) |
+| 8 | `de2` / `ru-spaceweb` | `de2` mail (`gsmail_seccomp.h` + SpaceWeb 35 ящиков + `reference.v1.json`) | Backup SpaceWeb mailbox list + prior `reference.v1.json` | 35/35 SpaceWeb mailboxes verified, `gsmail_seccomp.h` filter green, `reference.v1.json` schema match | Restore previous `reference.v1.json` & mail service unit, reload mail daemon |
+| 9 | `de2` / `de3` | `transport-accounting-gs` v2 | Step 7 green; prior JVM/legacy exporter snapshot saved | Zero-libc sidecar RSS `<1 MB`, parity against ledger/accounting window | Stop v2 sidecar and re-enable prior accounting service from backup |
+| 10 | `de3` | `mail-mx2` (`mx2_canary_29`) | Step 8 green | `mx2_canary_29` canary checks PASS, zero queue stalls | Revert MX2 canary toggle and restore previous MX2 route config |
+| 11 | `de3` / Play Console | `green_chat` (`112 chattr +i` + Play Console) | Steps 1..10 green; owner approval for immutable flag flip & Play Console rollout | Immutable inventory recorded (`112` paths), Play Console staged rollout verified | Pause Play Console rollout; selectively `chattr -i` only paths from saved manifest before revert |
+
+### Step 1 Detailed Commands (`de3:/srv/projects/gs-code`, NO blind `git reset --hard`)
+
+```bash
+TS=$(date -u +%Y%m%dT%H%M%SZ)
+BKP="/var/backups/gs-code-reconcile-$TS"
+mkdir -p "$BKP"
+git -C /srv/projects/gs-code status --porcelain=v1 -uall > "$BKP/status.txt"
+git -C /srv/projects/gs-code diff --binary HEAD > "$BKP/head.patch"
+git -C /srv/projects/gs-code diff --binary --cached > "$BKP/index.patch"
+git -C /srv/projects/gs-code ls-files --others --exclude-standard -z | tar --null -T - -C /srv/projects/gs-code -czf "$BKP/untracked.tar.gz"
+# Verify 0 active writers on .git/gs-land.lock, save safety branch if approved, then:
+git -C /srv/projects/gs-code fetch origin main
+git -C /srv/projects/gs-code merge --ff-only origin/main
+(cd /srv/projects/gs-code/bootstrap/stages && sha256sum -c SHA256SUMS)
+```
+
+### Universal `<1 min` Rollback Rule
+
+1. Stop only the newly flipped unit(s) (never bulk-stop unrelated production services).
+2. Restore the saved backup drop-in / config / binary from `/var/backups/*-$TS`.
+3. Run `systemctl daemon-reload` when systemd unit/drop-in files change, then restart the previous healthy unit and re-run its smoke check.
+4. For `gs-code`, leave `/var/backups/gs-code-reconcile-$TS` intact until 24h post-window stability is confirmed.
