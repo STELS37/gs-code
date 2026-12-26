@@ -2,8 +2,7 @@
 // Covers IPv4 parsing, URL parsing (http://, numeric/localhost, port 1..65535, path/query),
 // RFC 7230 header validation (tchar + strict CRLF/CTL rejection), HTTP/1.1 chunked decoder,
 // status-line code parsing, and --selftest.
-// Note: full socket binary gs_http_probe.c is RETAINED because sys_getsockname (51) and
-// sys_getsockopt (55) are absent from selfhost-pure-gs/runtime/gs_driver_p3.c.
+// Full socket C probe gs_http_probe.c retired (Contour 3/4, C: 7 -> 6); zero live callers.
 
 effect(mmap)
 fn wr64(b:int, off:int, v:int) -> int =
@@ -95,7 +94,7 @@ fn print_int_ln(b:int, v:int) -> int =
   let av = v < 0 ? (0 - v) : v in
   let _w = av == 0 ? ob(b, 48) : (
     let _z = wr64(b, 48, av) + wr64(b, 56, 0) in
-    let b1 = iterate(wr_u32_step, 16, b) in
+    let b1 = _z != 999999999 ? iterate(wr_u32_step, 16, b) : b in
     let b2 = iterate(wr_u32_rev_step, 16, b1) in
     (b2 & 0)
   ) in
@@ -103,30 +102,48 @@ fn print_int_ln(b:int, v:int) -> int =
   (_p + _neg + _w + _nl) != 999999999 ? out_flush(b) : 0;
 
 effect(mmap)
+fn argv_len_step(b:int, _k:int) -> int =
+  rd64(b, 0) != 0 ? b : (
+    let l = rd64(b, 8) in
+    cli_argv_byte(rd64(b, 16), l) == 0
+      ? (wr64(b, 0, 1) != 999999999 ? b : b)
+      : (wr64(b, 8, l + 1) != 999999999 ? b : b)
+  );
+
+effect(mmap)
+fn argv_len(b:int, idx:int) -> int =
+  let _z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 16, idx) in
+  let _b = _z != 999999999 ? iterate(argv_len_step, 512, b) : b in
+  rd64(_b, 8);
+
+effect(mmap)
 fn copy_argv_step(b:int, _k:int) -> int =
-  rd64(b, 24) != 0 ? b : (
-    let idx = rd64(b, 0) in
-    let pos = rd64(b, 16) in
-    let dst = rd64(b, 8) in
-    let ch = cli_argv_byte(idx, pos) in
-    ch == 0 ? (
-      let _z = buf_set_byte(b, dst + pos, 0) + wr64(b, 24, 1) in
-      b
+  rd64(b, 0) != 0 ? b : (
+    let i = rd64(b, 8) in
+    let mx = rd64(b, 24) in
+    i >= mx ? (
+      let _e = buf_set_byte(b, rd64(b, 48) + i, 0) in
+      let _d = wr64(b, 0, 1) in
+      (_e + _d) != 999999999 ? b : b
     ) : (
-      let _s = buf_set_byte(b, dst + pos, ch) + wr64(b, 16, pos + 1) in
-      b
+      let ch = cli_argv_byte(rd64(b, 40), i) in
+      ch == 0 ? (
+        let _e = buf_set_byte(b, rd64(b, 48) + i, 0) in
+        let _d = wr64(b, 0, 1) in
+        (_e + _d) != 999999999 ? b : b
+      ) : (
+        let _c = buf_set_byte(b, rd64(b, 48) + i, ch) in
+        let _n = wr64(b, 8, i + 1) in
+        (_c + _n) != 999999999 ? b : b
+      )
     )
   );
 
 effect(mmap)
-fn copy_argv(b:int, idx:int, dst:int) -> int =
-  let _z = wr64(b, 0, idx) + wr64(b, 8, dst) + wr64(b, 16, 0) + wr64(b, 24, 0) in
-  let bo = iterate(copy_argv_step, 1020, b) in
-  let _t = buf_set_byte(bo, dst + rd64(bo, 16), 0) in
-  _t != 999999999 ? rd64(bo, 16) : 0;
-
-effect(mmap)
-fn argv_len(b:int, idx:int) -> int = copy_argv(b, idx, 1024);
+fn copy_argv(b:int, argi:int, dst:int, maxlen:int) -> int =
+  let _z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 24, maxlen) + wr64(b, 40, argi) + wr64(b, 48, dst) in
+  let _b = _z != 999999999 ? iterate(copy_argv_step, maxlen + 1, b) : b in
+  rd64(_b, 8);
 
 // --- 1. parse_ipv4(b, off, len) -> 1 valid, 0 invalid (stores octets in 96..99) ---
 // 64: base, 72: pos, 80: len, 88: octet_idx, 96: cur_val, 104: digits, 112: fail
@@ -138,18 +155,18 @@ fn ipv4_step(b:int, _k:int) -> int =
     gs_is_digit(c) == 1 ? (
       let nv = rd64(b, 96) * 10 + (c - 48) in
       let nd = rd64(b, 104) + 1 in
-      (nv > 255 || nd > 3) ? (let _e = wr64(b, 112, 1) in b) : (
+      (nv > 255 || nd > 3) ? (let _e = wr64(b, 112, 1) in (_e != 999999999 ? b : b)) : (
         let _u = wr64(b, 96, nv) + wr64(b, 104, nd) + wr64(b, 72, pos + 1) in
-        b
+        (_u != 999999999 ? b : b)
       )
     ) : c == 46 ? (
       let d = rd64(b, 104) in
       let oi = rd64(b, 88) in
-      (d == 0 || oi >= 3) ? (let _e = wr64(b, 112, 1) in b) : (
+      (d == 0 || oi >= 3) ? (let _e = wr64(b, 112, 1) in (_e != 999999999 ? b : b)) : (
         let _u = wr64(b, 88, oi + 1) + wr64(b, 96, 0) + wr64(b, 104, 0) + wr64(b, 72, pos + 1) in
-        b
+        (_u != 999999999 ? b : b)
       )
-    ) : (let _e = wr64(b, 112, 1) in b)
+    ) : (let _e = wr64(b, 112, 1) in (_e != 999999999 ? b : b))
   );
 
 effect(mmap)
@@ -157,7 +174,7 @@ fn parse_ipv4(b:int, off:int, len:int) -> int =
   (len < 7 || len > 15) ? 0 : (
     let _z = wr64(b, 64, off) + wr64(b, 72, 0) + wr64(b, 80, len)
            + wr64(b, 88, 0) + wr64(b, 96, 0) + wr64(b, 104, 0) + wr64(b, 112, 0) in
-    let bo = iterate(ipv4_step, len, b) in
+    let bo = _z != 999999999 ? iterate(ipv4_step, len, b) : b in
     (rd64(bo, 112) == 0 && rd64(bo, 88) == 3 && rd64(bo, 104) > 0 && rd64(bo, 72) == len) ? 1 : 0
   );
 
@@ -170,18 +187,18 @@ fn hdr_step(b:int, _k:int) -> int =
     let c = buf_byte(b, rd64(b, 256) + pos) in
     rd64(b, 280) == 0 ? (
       c == 58 ? (
-        rd64(b, 288) == 0 ? (let _e = wr64(b, 296, 1) in b) : (
+        rd64(b, 288) == 0 ? (let _e = wr64(b, 296, 1) in (_e != 999999999 ? b : b)) : (
           let _u = wr64(b, 280, 1) + wr64(b, 264, pos + 1) in
-          b
+          (_u != 999999999 ? b : b)
         )
       ) : gs_is_tchar(c) == 1 ? (
         let _u = wr64(b, 288, rd64(b, 288) + 1) + wr64(b, 264, pos + 1) in
-        b
-      ) : (let _e = wr64(b, 296, 1) in b)
+        (_u != 999999999 ? b : b)
+      ) : (let _e = wr64(b, 296, 1) in (_e != 999999999 ? b : b))
     ) : (
-      (c == 13 || c == 10 || c == 127 || (c != 9 && c < 32)) ? (let _e = wr64(b, 296, 1) in b) : (
+      (c == 13 || c == 10 || c == 127 || (c != 9 && c < 32)) ? (let _e = wr64(b, 296, 1) in (_e != 999999999 ? b : b)) : (
         let _u = wr64(b, 264, pos + 1) in
-        b
+        (_u != 999999999 ? b : b)
       )
     )
   );
@@ -191,7 +208,7 @@ fn gs_validate_header(b:int, off:int, len:int) -> int =
   len <= 0 ? 0 : (
     let _z = wr64(b, 256, off) + wr64(b, 264, 0) + wr64(b, 272, len)
            + wr64(b, 280, 0) + wr64(b, 288, 0) + wr64(b, 296, 0) in
-    let bo = iterate(hdr_step, len, b) in
+    let bo = _z != 999999999 ? iterate(hdr_step, len, b) : b in
     (rd64(bo, 296) == 0 && rd64(bo, 280) == 1 && rd64(bo, 288) > 0) ? 1 : 0
   );
 
@@ -215,7 +232,7 @@ fn scan_host_end_step(b:int, _k:int) -> int =
   let lim = rd64(b, 144) in
   (rd64(b, 152) != 0 || p >= lim) ? b : (
     let c = buf_byte(b, p) in
-    (c == 58 || c == 47 || c == 63) ? (let _e = wr64(b, 152, 1) in b) : (let _e = wr64(b, 136, p + 1) in b)
+    (c == 58 || c == 47 || c == 63) ? (let _e = wr64(b, 152, 1) in (_e != 999999999 ? b : b)) : (let _e = wr64(b, 136, p + 1) in (_e != 999999999 ? b : b))
   );
 
 effect(mmap)
@@ -227,11 +244,11 @@ fn scan_port_step(b:int, _k:int) -> int =
     gs_is_digit(c) == 1 ? (
       let pv = rd64(b, 160) * 10 + (c - 48) in
       let dg = rd64(b, 176) + 1 in
-      (pv > 65535 || dg > 5) ? (let _e = wr64(b, 168, 1) in b) : (
+      (pv > 65535 || dg > 5) ? (let _e = wr64(b, 168, 1) in (_e != 999999999 ? b : b)) : (
         let _u = wr64(b, 160, pv) + wr64(b, 176, dg) + wr64(b, 136, p + 1) in
-        b
+        (_u != 999999999 ? b : b)
       )
-    ) : (let _e = wr64(b, 152, 1) in b)
+    ) : (let _e = wr64(b, 152, 1) in (_e != 999999999 ? b : b))
   );
 
 effect(mmap)
@@ -247,7 +264,7 @@ fn parse_url_port(b:int, off:int, len:int) -> int =
     let hstart = off + 7 in
     let lim = off + len in
     let _z = wr64(b, 136, hstart) + wr64(b, 144, lim) + wr64(b, 152, 0) in
-    let bh = iterate(scan_host_end_step, len, b) in
+    let bh = _z != 999999999 ? iterate(scan_host_end_step, len, b) : b in
     let hend = rd64(bh, 136) in
     let hlen = hend - hstart in
     (hlen == 0 || (parse_ipv4(bh, hstart, hlen) == 0 && is_localhost_span(bh, hstart, hlen) == 0)) ? 0 : (
@@ -257,7 +274,7 @@ fn parse_url_port(b:int, off:int, len:int) -> int =
         sep != 58 ? 0 : (
           let _pz = wr64(bh, 136, hend + 1) + wr64(bh, 144, lim) + wr64(bh, 152, 0)
                   + wr64(bh, 160, 0) + wr64(bh, 168, 0) + wr64(bh, 176, 0) in
-          let bp = iterate(scan_port_step, 8, bh) in
+          let bp = _pz != 999999999 ? iterate(scan_port_step, 8, bh) : bh in
           let pend = rd64(bp, 136) in
           let pv = rd64(bp, 160) in
           let dg = rd64(bp, 176) in
@@ -295,48 +312,48 @@ fn chunk_step(b:int, _k:int) -> int =
     let lim = rd64(b, 336) in
     let ph = rd64(b, 384) in
     ph == 0 ? (
-      pos >= lim ? (let _e = wr64(b, 360, 1) in b) : (
+      pos >= lim ? (let _e = wr64(b, 360, 1) in (_e != 999999999 ? b : b)) : (
         let c = buf_byte(b, rd64(b, 320) + pos) in
         let hv = gs_hex_val(c) in
         hv >= 0 ? (
           let sz = rd64(b, 368) in
-          sz > 268435455 ? (let _e = wr64(b, 360, 1) in b) : (
+          sz > 268435455 ? (let _e = wr64(b, 360, 1) in (_e != 999999999 ? b : b)) : (
             let _u = wr64(b, 368, (sz << 4) | hv) + wr64(b, 376, rd64(b, 376) + 1) + wr64(b, 328, pos + 1) in
-            b
+            (_u != 999999999 ? b : b)
           )
-        ) : rd64(b, 376) == 0 ? (let _e = wr64(b, 360, 1) in b) : (let _e = wr64(b, 384, 1) in b)
+        ) : rd64(b, 376) == 0 ? (let _e = wr64(b, 360, 1) in (_e != 999999999 ? b : b)) : (let _e = wr64(b, 384, 1) in (_e != 999999999 ? b : b))
       )
     ) : ph == 1 ? (
-      pos >= lim ? (let _e = wr64(b, 360, 1) in b) : (
+      pos >= lim ? (let _e = wr64(b, 360, 1) in (_e != 999999999 ? b : b)) : (
         let c = buf_byte(b, rd64(b, 320) + pos) in
         let _p = wr64(b, 328, pos + 1) in
         c == 10 ? (
-          rd64(b, 368) == 0 ? (let _e = wr64(b, 352, 1) in b) : (
-            _p != 999999999 ? (let _e = wr64(b, 384, 2) in b) : b
+          rd64(b, 368) == 0 ? (let _e = wr64(b, 352, 1) in ((_p + _e) != 999999999 ? b : b)) : (
+            _p != 999999999 ? (let _e = wr64(b, 384, 2) in (_e != 999999999 ? b : b)) : b
           )
-        ) : (b)
+        ) : (_p != 999999999 ? b : b)
       )
     ) : ph == 2 ? (
       let sz = rd64(b, 368) in
-      sz == 0 ? (let _e = wr64(b, 384, 3) in b) :
-      pos >= lim ? (let _e = wr64(b, 360, 1) in b) : (
+      sz == 0 ? (let _e = wr64(b, 384, 3) in (_e != 999999999 ? b : b)) :
+      pos >= lim ? (let _e = wr64(b, 360, 1) in (_e != 999999999 ? b : b)) : (
         let out = rd64(b, 344) in
         let _cp = out < 4096 ? buf_set_byte(b, 4096 + out, buf_byte(b, rd64(b, 320) + pos)) : 0 in
         let _u = wr64(b, 344, out + 1) + wr64(b, 328, pos + 1) + wr64(b, 368, sz - 1) in
         (_cp + _u) != 999999999 ? b : b
       )
     ) : ph == 3 ? (
-      pos >= lim ? (let _e = wr64(b, 360, 1) in b) : (
+      pos >= lim ? (let _e = wr64(b, 360, 1) in (_e != 999999999 ? b : b)) : (
         let c = buf_byte(b, rd64(b, 320) + pos) in
-        c == 13 ? (let _u = wr64(b, 328, pos + 1) + wr64(b, 384, 4) in b) :
-        c == 10 ? (let _u = wr64(b, 328, pos + 1) + wr64(b, 368, 0) + wr64(b, 376, 0) + wr64(b, 384, 0) in b) :
-        (let _e = wr64(b, 360, 1) in b)
+        c == 13 ? (let _u = wr64(b, 328, pos + 1) + wr64(b, 384, 4) in (_u != 999999999 ? b : b)) :
+        c == 10 ? (let _u = wr64(b, 328, pos + 1) + wr64(b, 368, 0) + wr64(b, 376, 0) + wr64(b, 384, 0) in (_u != 999999999 ? b : b)) :
+        (let _e = wr64(b, 360, 1) in (_e != 999999999 ? b : b))
       )
     ) : (
-      pos >= lim ? (let _e = wr64(b, 360, 1) in b) : (
-        buf_byte(b, rd64(b, 320) + pos) != 10 ? (let _e = wr64(b, 360, 1) in b) : (
+      pos >= lim ? (let _e = wr64(b, 360, 1) in (_e != 999999999 ? b : b)) : (
+        buf_byte(b, rd64(b, 320) + pos) != 10 ? (let _e = wr64(b, 360, 1) in (_e != 999999999 ? b : b)) : (
           let _u = wr64(b, 328, pos + 1) + wr64(b, 368, 0) + wr64(b, 376, 0) + wr64(b, 384, 0) in
-          b
+          (_u != 999999999 ? b : b)
         )
       )
     )
@@ -346,7 +363,7 @@ effect(mmap)
 fn decode_chunked_len(b:int, off:int, len:int) -> int =
   let _z = wr64(b, 320, off) + wr64(b, 328, 0) + wr64(b, 336, len) + wr64(b, 344, 0)
          + wr64(b, 352, 0) + wr64(b, 360, 0) + wr64(b, 368, 0) + wr64(b, 376, 0) + wr64(b, 384, 0) in
-  let bo = iterate(chunk_step, len * 3 + 16, b) in
+  let bo = _z != 999999999 ? iterate(chunk_step, len * 3 + 16, b) : b in
   (rd64(bo, 360) == 0 && rd64(bo, 352) == 1) ? rd64(bo, 344) : -1;
 
 // --- CLI handlers ---
@@ -393,95 +410,48 @@ fn cmd_selftest(b:int) -> int =
 
 effect(mmap, write)
 fn cmd_parse_ipv4(b:int) -> int =
-  let n = copy_argv(b, 2, 1024) in
+  let n = copy_argv(b, 2, 1024, 511) in
   let r = parse_ipv4(b, 1024, n) in
   let _p = print_int_ln(b, r) in
   _p != 999999999 ? (r == 1 ? 0 : 1) : 1;
 
 effect(mmap, write)
 fn cmd_validate_hdr(b:int) -> int =
-  let n = copy_argv(b, 2, 1024) in
+  let n = copy_argv(b, 2, 1024, 511) in
   let r = gs_validate_header(b, 1024, n) in
   let _p = print_int_ln(b, r) in
   _p != 999999999 ? (r == 1 ? 0 : 1) : 1;
 
 effect(mmap, write)
 fn cmd_parse_url(b:int) -> int =
-  let n = copy_argv(b, 2, 1024) in
+  let n = copy_argv(b, 2, 1024, 511) in
   let r = parse_url_port(b, 1024, n) in
   let _p = print_int_ln(b, r) in
   _p != 999999999 ? (r > 0 ? 0 : 1) : 1;
 
 effect(mmap, write)
 fn cmd_parse_status(b:int) -> int =
-  let n = copy_argv(b, 2, 1024) in
+  let n = copy_argv(b, 2, 1024, 511) in
   let r = parse_http_status(b, 1024, n) in
   let _p = print_int_ln(b, r) in
   _p != 999999999 ? (r >= 100 && r <= 599 ? 0 : 1) : 1;
 
 effect(mmap, write)
 fn cmd_decode_chunked(b:int) -> int =
-  let n = copy_argv(b, 2, 1024) in
+  let n = copy_argv(b, 2, 1024, 511) in
   let r = decode_chunked_len(b, 1024, n) in
   let _p = print_int_ln(b, r) in
   _p != 999999999 ? (r >= 0 ? 0 : 1) : 1;
 
 effect(mmap, write)
-fn is_flag_selftest(b:int) -> int =
-  argv_len(b, 1) == 10 && buf_byte(b, 1024) == 45 && buf_byte(b, 1025) == 45
-  && buf_byte(b, 1026) == 115 && buf_byte(b, 1027) == 101 && buf_byte(b, 1028) == 108
-  && buf_byte(b, 1029) == 102 && buf_byte(b, 1030) == 116 && buf_byte(b, 1031) == 101
-  && buf_byte(b, 1032) == 115 && buf_byte(b, 1033) == 116 ? 1 : 0;
-
-effect(mmap, write)
-fn is_flag_ipv4(b:int) -> int =
-  argv_len(b, 1) == 12 && buf_byte(b, 1024) == 45 && buf_byte(b, 1025) == 45
-  && buf_byte(b, 1026) == 112 && buf_byte(b, 1027) == 97 && buf_byte(b, 1028) == 114
-  && buf_byte(b, 1029) == 115 && buf_byte(b, 1030) == 101 && buf_byte(b, 1031) == 45
-  && buf_byte(b, 1032) == 105 && buf_byte(b, 1033) == 112 && buf_byte(b, 1034) == 118
-  && buf_byte(b, 1035) == 52 ? 1 : 0;
-
-effect(mmap, write)
-fn is_flag_hdr(b:int) -> int =
-  argv_len(b, 1) == 14 && buf_byte(b, 1024) == 45 && buf_byte(b, 1025) == 45
-  && buf_byte(b, 1026) == 118 && buf_byte(b, 1027) == 97 && buf_byte(b, 1028) == 108
-  && buf_byte(b, 1029) == 105 && buf_byte(b, 1030) == 100 && buf_byte(b, 1031) == 97
-  && buf_byte(b, 1032) == 116 && buf_byte(b, 1033) == 101 && buf_byte(b, 1034) == 45
-  && buf_byte(b, 1035) == 104 && buf_byte(b, 1036) == 100 && buf_byte(b, 1037) == 114 ? 1 : 0;
-
-effect(mmap, write)
-fn is_flag_url(b:int) -> int =
-  argv_len(b, 1) == 11 && buf_byte(b, 1024) == 45 && buf_byte(b, 1025) == 45
-  && buf_byte(b, 1026) == 112 && buf_byte(b, 1027) == 97 && buf_byte(b, 1028) == 114
-  && buf_byte(b, 1029) == 115 && buf_byte(b, 1030) == 101 && buf_byte(b, 1031) == 45
-  && buf_byte(b, 1032) == 117 && buf_byte(b, 1033) == 114 && buf_byte(b, 1034) == 108 ? 1 : 0;
-
-effect(mmap, write)
-fn is_flag_status(b:int) -> int =
-  argv_len(b, 1) == 14 && buf_byte(b, 1024) == 45 && buf_byte(b, 1025) == 45
-  && buf_byte(b, 1026) == 112 && buf_byte(b, 1027) == 97 && buf_byte(b, 1028) == 114
-  && buf_byte(b, 1029) == 115 && buf_byte(b, 1030) == 101 && buf_byte(b, 1031) == 45
-  && buf_byte(b, 1032) == 115 && buf_byte(b, 1033) == 116 && buf_byte(b, 1034) == 97
-  && buf_byte(b, 1035) == 116 && buf_byte(b, 1036) == 117 && buf_byte(b, 1037) == 115 ? 1 : 0;
-
-effect(mmap, write)
-fn is_flag_chunked(b:int) -> int =
-  argv_len(b, 1) == 16 && buf_byte(b, 1024) == 45 && buf_byte(b, 1025) == 45
-  && buf_byte(b, 1026) == 100 && buf_byte(b, 1027) == 101 && buf_byte(b, 1028) == 99
-  && buf_byte(b, 1029) == 111 && buf_byte(b, 1030) == 100 && buf_byte(b, 1031) == 101
-  && buf_byte(b, 1032) == 45 && buf_byte(b, 1033) == 99 && buf_byte(b, 1034) == 104
-  && buf_byte(b, 1035) == 117 && buf_byte(b, 1036) == 110 && buf_byte(b, 1037) == 107
-  && buf_byte(b, 1038) == 101 && buf_byte(b, 1039) == 100 ? 1 : 0;
-
-effect(mmap, write)
 fn dispatch(b:int, argc:int) -> int =
   argc < 2 ? (let _u = wr_usage(b) in _u != 999999999 ? 2 : 2) : (
-    let r0 = (argc == 2 && is_flag_selftest(b) == 1) ? cmd_selftest(b) : -1 in
-    let r1 = r0 >= 0 ? r0 : ((argc == 3 && is_flag_ipv4(b) == 1) ? cmd_parse_ipv4(b) : -1) in
-    let r2 = r1 >= 0 ? r1 : ((argc == 3 && is_flag_hdr(b) == 1) ? cmd_validate_hdr(b) : -1) in
-    let r3 = r2 >= 0 ? r2 : ((argc == 3 && is_flag_url(b) == 1) ? cmd_parse_url(b) : -1) in
-    let r4 = r3 >= 0 ? r3 : ((argc == 3 && is_flag_status(b) == 1) ? cmd_parse_status(b) : -1) in
-    let r5 = r4 >= 0 ? r4 : ((argc == 3 && is_flag_chunked(b) == 1) ? cmd_decode_chunked(b) : -1) in
+    let r0 = ((argv_len(b, 1) == 10 && cli_argv_byte(1, 0) == 45 && cli_argv_byte(1, 1) == 45 && cli_argv_byte(1, 2) == 115 && cli_argv_byte(1, 3) == 101 && cli_argv_byte(1, 4) == 108 && cli_argv_byte(1, 5) == 102 && cli_argv_byte(1, 6) == 116 && cli_argv_byte(1, 7) == 101 && cli_argv_byte(1, 8) == 115 && cli_argv_byte(1, 9) == 116) && argc == 2) ? cmd_selftest(b) : -1 in
+    let r1 = r0 >= 0 ? r0 : (((argv_len(b, 1) == 12 && cli_argv_byte(1, 0) == 45 && cli_argv_byte(1, 1) == 45 && cli_argv_byte(1, 2) == 112 && cli_argv_byte(1, 3) == 97 && cli_argv_byte(1, 4) == 114 && cli_argv_byte(1, 5) == 115 && cli_argv_byte(1, 6) == 101 && cli_argv_byte(1, 7) == 45 && cli_argv_byte(1, 8) == 105 && cli_argv_byte(1, 9) == 112 && cli_argv_byte(1, 10) == 118 && cli_argv_byte(1, 11) == 52) && argc == 3) ? cmd_parse_ipv4(b) : -1) in
+    let r2 = r1 >= 0 ? r1 : (((argv_len(b, 1) == 14 && cli_argv_byte(1, 0) == 45 && cli_argv_byte(1, 1) == 45 && cli_argv_byte(1, 2) == 118 && cli_argv_byte(1, 3) == 97 && cli_argv_byte(1, 4) == 108 && cli_argv_byte(1, 5) == 105 && cli_argv_byte(1, 6) == 100 && cli_argv_byte(1, 7) == 97 && cli_argv_byte(1, 8) == 116 && cli_argv_byte(1, 9) == 101 && cli_argv_byte(1, 10) == 45 && cli_argv_byte(1, 11) == 104 && cli_argv_byte(1, 12) == 100 && cli_argv_byte(1, 13) == 114) && argc == 3) ? cmd_validate_hdr(b) : -1) in
+    let r3 = r2 >= 0 ? r2 : (((argv_len(b, 1) == 11 && cli_argv_byte(1, 0) == 45 && cli_argv_byte(1, 1) == 45 && cli_argv_byte(1, 2) == 112 && cli_argv_byte(1, 3) == 97 && cli_argv_byte(1, 4) == 114 && cli_argv_byte(1, 5) == 115 && cli_argv_byte(1, 6) == 101 && cli_argv_byte(1, 7) == 45 && cli_argv_byte(1, 8) == 117 && cli_argv_byte(1, 9) == 114 && cli_argv_byte(1, 10) == 108) && argc == 3) ? cmd_parse_url(b) : -1) in
+    let r4 = r3 >= 0 ? r3 : (((argv_len(b, 1) == 14 && cli_argv_byte(1, 0) == 45 && cli_argv_byte(1, 1) == 45 && cli_argv_byte(1, 2) == 112 && cli_argv_byte(1, 3) == 97 && cli_argv_byte(1, 4) == 114 && cli_argv_byte(1, 5) == 115 && cli_argv_byte(1, 6) == 101 && cli_argv_byte(1, 7) == 45 && cli_argv_byte(1, 8) == 115 && cli_argv_byte(1, 9) == 116 && cli_argv_byte(1, 10) == 97 && cli_argv_byte(1, 11) == 116 && cli_argv_byte(1, 12) == 117 && cli_argv_byte(1, 13) == 115) && argc == 3) ? cmd_parse_status(b) : -1) in
+    let r5 = r4 >= 0 ? r4 : (((argv_len(b, 1) == 16 && cli_argv_byte(1, 0) == 45 && cli_argv_byte(1, 1) == 45 && cli_argv_byte(1, 2) == 100 && cli_argv_byte(1, 3) == 101 && cli_argv_byte(1, 4) == 99 && cli_argv_byte(1, 5) == 111 && cli_argv_byte(1, 6) == 100 && cli_argv_byte(1, 7) == 101 && cli_argv_byte(1, 8) == 45 && cli_argv_byte(1, 9) == 99 && cli_argv_byte(1, 10) == 104 && cli_argv_byte(1, 11) == 117 && cli_argv_byte(1, 12) == 110 && cli_argv_byte(1, 13) == 107 && cli_argv_byte(1, 14) == 101 && cli_argv_byte(1, 15) == 100) && argc == 3) ? cmd_decode_chunked(b) : -1) in
     r5 >= 0 ? r5 : (let _u = wr_usage(b) in _u != 999999999 ? 2 : 2)
   );
 
