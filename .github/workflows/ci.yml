@@ -3564,6 +3564,15 @@ jobs:
       - name: Verify tsconfig-json-ts-hdr-pure-gs (CI+pre-commit)
         run: |
           test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/tsconfig-json-ts-hdr-pure-gs/tsconfig_json_ts_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "66696302c38211196065cbd17b6c026967198d374fb5580006b8950ce68a962c"
+      - name: Verify geohash-base32-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/geohash-base32-hdr-pure-gs/geohash_base32_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "7d4ee3ff686f3a36b003c5a866da543f01f99ac8a3d42746d0ad092229c86dc7"
+      - name: Verify gitmodules-ini-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/gitmodules-ini-hdr-pure-gs/gitmodules_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "78624abb7f17a728362749f2eede6b39b66151204426c818b69b98b36c57a4fe"
+      - name: Verify resolv-conf-dns-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/resolv-conf-dns-hdr-pure-gs/resolv_conf_dns_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "9a585cd62ce2005989ac6e536200cba6885a7f1369ddaa0fd7021c7ebabc7d09"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
