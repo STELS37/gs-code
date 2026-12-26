@@ -3093,9 +3093,7 @@
         "docs/GS_GOLDEN_VECTORS_SPEC.md",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "depends_on": [
-        "sh"
-      ],
+      "depends_on": [],
       "command": [
         "sh",
         "-c",
