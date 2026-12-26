@@ -25,11 +25,11 @@ MYVPN_SRC="$ROOT_DIR/apps/pure-gs/myvpn/main.gs"
 BITS_SRC="$ROOT_DIR/std/bits.gs"
 
 extract_metric() {
-  printf '%s\n' "$1" | sed -n "s/.*${2}=\([0-9][0-9]*\).*/\1/p" | sed -n '1p'
+  _m_rest="${1#*${2}=}"; [ "$_m_rest" != "$1" ] || return 0; _m_val=""; while [ -n "$_m_rest" ]; do _ch="$(printf '%.1s' "$_m_rest")"; case "$_ch" in [0-9]) _m_val="$_m_val$_ch"; _m_rest="${_m_rest#?}" ;; *) break ;; esac; done; [ -n "$_m_val" ] && printf '%s\n' "$_m_val" || true
 }
 
 extract_token() {
-  printf '%s\n' "$1" | sed -n "s/.*${2}=\([^ ]*\).*/\1/p" | sed -n '1p'
+  _m_rest="${1#*${2}=}"; [ "$_m_rest" != "$1" ] || return 0; _m_val="${_m_rest%% *}"; _m_val="${_m_val%%$'\n'*}"; printf '%s\n' "$_m_val"
 }
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-mod-inc-full-XXXXXX")"
@@ -93,17 +93,17 @@ for mf in "$S2_MOD_FILE" "$S4_MOD_FILE" "$S4_FRAG_FILE" "$S5_LINK_FILE" "$SYM_CL
   }
 done
 for k in module_sha256 stage_elf_sha256 imports_closure_sha256 sym_closure_sha256 sym_kernel_sha256; do
-  grep -q "^${k}	" "$S2_MOD_FILE" || {
+  _tab="$(printf '\t')"; _ok=0; while IFS= read -r _fl || [ -n "$_fl" ]; do case "$_fl" in "${k}${_tab}"*) _ok=1; break ;; esac; done < "$S2_MOD_FILE"; [ "$_ok" -eq 1 ] || {
     echo "GS_MODULAR_INC_S2S4=FAIL reason=s2_missing_key_$k file=$S2_MOD_FILE" >&2
     exit 1
   }
-  grep -q "^${k}	" "$S4_MOD_FILE" || {
+  _tab="$(printf '\t')"; _ok=0; while IFS= read -r _fl || [ -n "$_fl" ]; do case "$_fl" in "${k}${_tab}"*) _ok=1; break ;; esac; done < "$S4_MOD_FILE"; [ "$_ok" -eq 1 ] || {
     echo "GS_MODULAR_INC_S2S4=FAIL reason=s4_missing_key_$k file=$S4_MOD_FILE" >&2
     exit 1
   }
 done
 for k in s2_key s4_key s4_len s4_off imports_closure_sha256 sym_closure_sha256 sym_kernel_sha256 elf_sha256; do
-  grep -q "^${k}	" "$S5_LINK_FILE" || {
+  _tab="$(printf '\t')"; _ok=0; while IFS= read -r _fl || [ -n "$_fl" ]; do case "$_fl" in "${k}${_tab}"*) _ok=1; break ;; esac; done < "$S5_LINK_FILE"; [ "$_ok" -eq 1 ] || {
     echo "GS_MODULAR_INC_S2S4=FAIL reason=s5_missing_key_$k file=$S5_LINK_FILE" >&2
     exit 1
   }
@@ -163,7 +163,7 @@ esac
 
 NEW_S2_KEY="$(extract_token "$INV_ERR" s2_key)"
 NEW_S2_MOD="$(first_match "$CACHE/s2" "${NEW_S2_KEY}*.mod.tsv")"
-[ -f "$NEW_S2_MOD" ] && grep -q "$DEP_B_SHA_ORIG" "$NEW_S2_MOD" || {
+_ok=0; if [ -f "$NEW_S2_MOD" ]; then while IFS= read -r _fl || [ -n "$_fl" ]; do case "$_fl" in *"$DEP_B_SHA_ORIG"*) _ok=1; break ;; esac; done < "$NEW_S2_MOD"; fi; [ "$_ok" -eq 1 ] || {
   echo "GS_MODULAR_INC_S2S4=FAIL reason=sibling_dep_b_hash_missing" >&2
   exit 1
 }
@@ -181,7 +181,7 @@ MYVPN_CACHE="$WORK/myvpn_cas"
 MYVPN_COPY="$WORK/myvpn_app/main.gs"
 BITS_COPY="$WORK/myvpn_app/bits.gs"
 mkdir -p "$WORK/myvpn_app"
-grep -v '^import std/bits$' "$MYVPN_SRC" > "$MYVPN_COPY"
+while IFS= read -r _ml || [ -n "$_ml" ]; do [ "$_ml" = "import std/bits" ] || printf '%s\n' "$_ml"; done < "$MYVPN_SRC" > "$MYVPN_COPY"
 cp "$BITS_SRC" "$BITS_COPY"
 
 MV_COLD_ERR="$(sh "$INC" "$MYVPN_COPY" "$WORK/mv_cold.elf" --cache-dir "$MYVPN_CACHE" --metrics --dep "$BITS_COPY" --regions 0 --scalars 15 --scalar-result 2>&1)"

@@ -4,6 +4,9 @@
 # and 1,000 concurrent disjoint transactions). Zero Python/Node/JS.
 set -eu
 
+_has_file() { while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"$1"*) return 0 ;; esac; done < "$2"; return 1; }
+_has_str() { case "$2" in *"$1"*) return 0 ;; esac; return 1; }
+
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 TOOL_DIR="$REPO_ROOT/tools/gs-symbol-store"
 CORE_SH="$TOOL_DIR/gs-symbol-store.sh"
@@ -21,7 +24,7 @@ mkdir -p "$PDIR"
 # 0. Binary hygiene: zero-libc static ELFs
 for elf in "$CORE_ELF" "$CAS_ELF"; do
   [ -x "$elf" ] || { echo "FAIL: missing $elf" >&2; exit 1; }
-  if readelf -d "$elf" 2>/dev/null | grep -q 'NEEDED'; then
+  if _has_str 'NEEDED' "$(readelf -d "$elf" 2>/dev/null || true)"; then
     echo "FAIL: dynamic NEEDED in $elf" >&2
     exit 1
   fi
@@ -42,7 +45,7 @@ fn top_entry(x:int) -> int =
 GS
 
 # 2. Initialize CAS store and commit all 3 symbols (NONE CAS)
-env -i PATH="" "$CAS_ELF" init "$STORE" | grep -q 'GS_SYMSTORE_CAS_INIT=OK'
+_has_str 'GS_SYMSTORE_CAS_INIT=OK' "$(env -i PATH="" "$CAS_ELF" init "$STORE")"
 BASE_V1="$(env -i PATH="" "$CAS_ELF" put "$STORE" base_leaf "$PDIR/base.gs" --expect-sha256 NONE --json)"
 MID_V1="$(env -i PATH="" "$CAS_ELF" put "$STORE" mid_wrap "$PDIR/mid.gs" --expect-sha256 NONE --json)"
 TOP_V1="$(env -i PATH="" "$CAS_ELF" put "$STORE" top_entry "$PDIR/top.gs" --expect-sha256 NONE --json)"
@@ -90,8 +93,8 @@ _t="$SNAP_B"; _t="${_t#*\"snapshot\":\"}"; SNAP_SHA_B="${_t%%\"*}"
 [ -n "$SNAP_SHA_A" ] && [ "$SNAP_SHA_A" = "$SNAP_SHA_B" ]
 
 # Snapshot list & verify
-env -i PATH="" "$CAS_ELF" snapshot list "$STORE" --json | grep -q "$SNAP_SHA_A"
-env -i PATH="" "$CAS_ELF" snapshot verify "$STORE" "$SNAP_SHA_A" --json | grep -q '"symbols":3'
+_has_str "$SNAP_SHA_A" "$(env -i PATH="" "$CAS_ELF" snapshot list "$STORE" --json)"
+_has_str '"symbols":3' "$(env -i PATH="" "$CAS_ELF" snapshot verify "$STORE" "$SNAP_SHA_A" --json)"
 
 # 7. ABI change on base_leaf -> abi_changed:true -> core invalidate -> parallel CAS updates on mid_wrap & top_entry
 cat > "$PDIR/base.gs" << 'GS'
@@ -126,8 +129,8 @@ env -i PATH="" "$CAS_ELF" put "$STORE" top_entry "$PDIR/top.gs" --expect-sha256 
 PID_T=$!
 wait "$PID_M"
 wait "$PID_T"
-grep -q '"status":"COMMIT"' "$TMPDIR_E/mid_p.json"
-grep -q '"status":"COMMIT"' "$TMPDIR_E/top_p.json"
+_has_file '"status":"COMMIT"' "$TMPDIR_E/mid_p.json"
+_has_file '"status":"COMMIT"' "$TMPDIR_E/top_p.json"
 
 # At this point objects dir has:
 #   3 live (v3 base, v2 mid, v2 top)
@@ -148,7 +151,7 @@ case "$GC_SNAP" in
   *'"live":6'*'"scanned":7'*'"deleted":1'*'"dry_run":false'*) ;;
   *) echo "FAIL: gc (pin snapshots) unexpected: $GC_SNAP" >&2; exit 1 ;;
 esac
-env -i PATH="" "$CAS_ELF" snapshot verify "$STORE" "$SNAP_SHA_A" --json | grep -q '"status":"OK"'
+_has_str '"status":"OK"' "$(env -i PATH="" "$CAS_ELF" snapshot verify "$STORE" "$SNAP_SHA_A" --json)"
 
 # 10. GC --ignore-snapshots deletes the 3 snapshot-only objects, keeps 3 live refs intact
 GC_FORCE="$(env -i PATH="" "$CAS_ELF" gc "$STORE" --ignore-snapshots --json)"
@@ -159,11 +162,11 @@ esac
 
 # Live index & gets still work after aggressive GC
 IDX_OUT="$(env -i PATH="" "$CAS_ELF" index "$STORE" --json)"
-printf "%s\n" "$IDX_OUT" | grep -q '"count":3' || { echo "FAIL: index count: $IDX_OUT" >&2; exit 1; }
-for s in base_leaf mid_wrap top_entry; do printf "%s\n" "$IDX_OUT" | grep -q "\"$s\"" || { echo "FAIL: index missing $s: $IDX_OUT" >&2; exit 1; }; done
-env -i PATH="" "$CAS_ELF" get "$STORE" base_leaf | grep -q 'base_leaf(x:int, k:int)'
-env -i PATH="" "$CAS_ELF" get "$STORE" mid_wrap | grep -q 'base_leaf(x, 7)'
-env -i PATH="" "$CAS_ELF" get "$STORE" top_entry | grep -q 'mid_wrap(x) + 20'
+_has_str '"count":3' "$IDX_OUT" || { echo "FAIL: index count: $IDX_OUT" >&2; exit 1; }
+for s in base_leaf mid_wrap top_entry; do _has_str "\"$s\"" "$IDX_OUT" || { echo "FAIL: index missing $s: $IDX_OUT" >&2; exit 1; }; done
+_has_str 'base_leaf(x:int, k:int)' "$(env -i PATH="" "$CAS_ELF" get "$STORE" base_leaf)"
+_has_str 'base_leaf(x, 7)' "$(env -i PATH="" "$CAS_ELF" get "$STORE" mid_wrap)"
+_has_str 'mid_wrap(x) + 20' "$(env -i PATH="" "$CAS_ELF" get "$STORE" top_entry)"
 
 # Negative: snapshot verify must now detect dangling objects (since --ignore-snapshots removed them)
 if env -i PATH="" "$CAS_ELF" snapshot verify "$STORE" "$SNAP_SHA_A" >/dev/null 2>&1; then

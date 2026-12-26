@@ -6,6 +6,8 @@
 #   (c) combining --law + --replay works atomically (both pass persists; either fail rolls back)
 set -euo pipefail
 
+_has_file() { while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"$1"*) return 0 ;; esac; done < "$2"; return 1; }
+
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 PATCH="$SCRIPT_DIR/gs-patch.sh"
@@ -44,8 +46,8 @@ printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = (r == 0 && 
 
 # (a) Positive --replay case: passes and persists on disk
 "$PATCH" "$TARGET" policy_route "$REPL" --replay "$ELF" "$TSV" > "$TMP/pos_replay.out" 2>&1
-grep -q 'GS_REPLAY=PASS' "$TMP/pos_replay.out"
-grep -q 'loss >= 15' "$TARGET"
+_has_file 'GS_REPLAY=PASS' "$TMP/pos_replay.out"
+_has_file 'loss >= 15' "$TARGET"
 
 # (b) Negative --replay case: mutated trace -> rolls back byte-for-byte with FIRST_DIVERGENCE
 PRE_SHA="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
@@ -65,15 +67,15 @@ if [ "$PRE_SHA" != "$POST_SHA" ]; then
   echo "FAIL: target file not rolled back byte-for-byte on --replay ($PRE_SHA != $POST_SHA)" >&2
   exit 1
 fi
-grep -q 'FIRST_DIVERGENCE' "$TMP/neg_replay.out"
-grep -q 'GS_PATCH=ROLLBACK reason=replay' "$TMP/neg_replay.out"
+_has_file 'FIRST_DIVERGENCE' "$TMP/neg_replay.out"
+_has_file 'GS_PATCH=ROLLBACK reason=replay' "$TMP/neg_replay.out"
 
 # (c1) Combined --law (PASS) + --replay (PASS): persists
 printf '%s\n' 'fn policy_route(r: int, dpi: int, loss: int) -> int = (r == 0 && dpi == 1 && loss >= 12) ? 3 : 0;' > "$REPL"
 "$PATCH" "$TARGET" policy_route "$REPL" --law "$PASS_LAW" --replay "$ELF" "$TSV" > "$TMP/combo_pos.out" 2>&1
-grep -q 'GS_LAW_CHECK=PASS' "$TMP/combo_pos.out"
-grep -q 'GS_REPLAY=PASS' "$TMP/combo_pos.out"
-grep -q 'loss >= 12' "$TARGET"
+_has_file 'GS_LAW_CHECK=PASS' "$TMP/combo_pos.out"
+_has_file 'GS_REPLAY=PASS' "$TMP/combo_pos.out"
+_has_file 'loss >= 12' "$TARGET"
 
 # (c2) Combined --law (FAIL) + --replay (PASS): rolls back byte-for-byte
 COMBO_SHA1="$("$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT/scripts/pure-gs/gs_release_seal.elf" --sha256 "$TARGET")"
@@ -87,8 +89,8 @@ if [ "$RC_LAW" -eq 0 ] || [ "$COMBO_SHA1" != "$COMBO_SHA2" ]; then
   echo "FAIL: combo --law fail did not roll back byte-for-byte" >&2
   exit 1
 fi
-grep -q 'VIOLATION law:ru_dpi_bypass_mandatory' "$TMP/combo_law_fail.out"
-grep -q 'GS_PATCH=ROLLBACK reason=law_manifest' "$TMP/combo_law_fail.out"
+_has_file 'VIOLATION law:ru_dpi_bypass_mandatory' "$TMP/combo_law_fail.out"
+_has_file 'GS_PATCH=ROLLBACK reason=law_manifest' "$TMP/combo_law_fail.out"
 
 # (c3) Combined --law (PASS) + --replay (FAIL): rolls back byte-for-byte
 set +e
@@ -100,7 +102,7 @@ if [ "$RC_REP" -eq 0 ] || [ "$COMBO_SHA1" != "$COMBO_SHA3" ]; then
   echo "FAIL: combo --replay fail did not roll back byte-for-byte" >&2
   exit 1
 fi
-grep -q 'FIRST_DIVERGENCE' "$TMP/combo_replay_fail.out"
-grep -q 'GS_PATCH=ROLLBACK reason=replay' "$TMP/combo_replay_fail.out"
+_has_file 'FIRST_DIVERGENCE' "$TMP/combo_replay_fail.out"
+_has_file 'GS_PATCH=ROLLBACK reason=replay' "$TMP/combo_replay_fail.out"
 
 echo "TEST_GS_PATCH_REPLAY_ROLLBACK=PASS pos=persisted neg=rollback_byte_exact combo=3/3 sha256=$COMBO_SHA3"

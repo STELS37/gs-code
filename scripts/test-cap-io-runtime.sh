@@ -29,7 +29,7 @@ first_i64() {
 }
 
 extract_metric() {
-  printf '%s\n' "$1" | sed -n "s/.*${2}=\([0-9][0-9]*\).*/\1/p"
+  _m_rest="${1#*${2}=}"; [ "$_m_rest" != "$1" ] || return 0; _m_val=""; while [ -n "$_m_rest" ]; do _ch="$(printf '%.1s' "$_m_rest")"; case "$_ch" in [0-9]) _m_val="$_m_val$_ch"; _m_rest="${_m_rest#?}" ;; *) break ;; esac; done; [ -n "$_m_val" ] && printf '%s\n' "$_m_val" || true
 }
 
 mkdir -p "$ROOT_DIR/.gs-cache"
@@ -117,9 +117,11 @@ MMAP_BIT="$("$ENV_EXEC" "$WORK/mmap-cap.elf" < /dev/null | first_i64)"
 STRACE_STATUS="SKIP_NO_STRACE"
 if command -v strace >/dev/null 2>&1; then
   { "$PACK" u64 100; "$PACK" u64 2024; } | strace -f -o "$WORK/pilot.strace" "$ENV_EXEC" "$WORK/pilot.warm.elf" > "$WORK/pilot.strace.out" 2>/dev/null || true
-  if grep -q "PR_SET_NO_NEW_PRIVS" "$WORK/pilot.strace" && grep -q "seccomp(" "$WORK/pilot.strace"; then
+  _hp=0; _hs=0; while IFS= read -r _sl || [ -n "$_sl" ]; do case "$_sl" in *PR_SET_NO_NEW_PRIVS*) _hp=1 ;; esac; case "$_sl" in *'seccomp('*) _hs=1 ;; esac; done < "$WORK/pilot.strace"
+  if [ "$_hp" -eq 1 ] && [ "$_hs" -eq 1 ]; then
     # After seccomp() is installed, zero open/openat/socket/ptrace/bpf/mount/io_uring_setup/PROT_EXEC
-    if { _seen=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in seccomp\(*) _seen=1; continue ;; esac; [ "$_seen" -eq 1 ] && printf '%s\n' "$_l"; done < "$WORK/pilot.strace"; } | grep -qE '^(open|openat|socket|execve|execveat|ptrace|bpf|mount|kexec_load|io_uring_setup)\(|PROT_EXEC'; then
+    _bad_sc=0; _seen=0; while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in 'seccomp('*) _seen=1; continue ;; esac; [ "$_seen" -eq 1 ] || continue; case "$_l" in 'open('*|'openat('*|'socket('*|'execve('*|'execveat('*|'ptrace('*|'bpf('*|'mount('*|'kexec_load('*|'io_uring_setup('*|*PROT_EXEC*) _bad_sc=1; break ;; esac; done < "$WORK/pilot.strace"
+    if [ "$_bad_sc" -eq 1 ]; then
       echo "GS_CAPABILITY_IO_SPEC_SMOKE=FAIL reason=forbidden_syscall_after_seccomp" >&2
       exit 1
     fi

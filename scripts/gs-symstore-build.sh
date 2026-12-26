@@ -23,7 +23,7 @@ BUILD_SH="$SCRIPT_DIR/gs-build.sh"
 
 sym_key() {
   # Convert "std/foo-bar" or path to a deterministic CAS symbol name
-  printf '%s' "$1" | sed 's|^/||; s|/|__|g; s|\.gs$||'
+  _k="${1#/}"; _k="${_k%.gs}"; _out=""; while :; do case "$_k" in */* ) _out="${_out}${_k%%/*}__"; _k="${_k#*/}" ;; * ) _out="${_out}${_k}"; break ;; esac; done; printf '%s' "$_out"
 }
 
 sym_key_from_path() {
@@ -103,13 +103,13 @@ cmd_build() {
       echo "GS_SYMSTORE_BUILD=FAIL sha_mismatch symbol=$KEY expected=$EXPECTED_SHA actual=$ACTUAL_SHA" >&2
       exit 1
     fi
-    grep -v '^import ' "$MAT" > "$WORK/${KEY}.noimp.gs"
+    while IFS= read -r _il || [ -n "$_il" ]; do case "$_il" in 'import '*) ;; *) printf '%s\n' "$_il" ;; esac; done < "$MAT" > "$WORK/${KEY}.noimp.gs"
     printf '%s\n' "$WORK/${KEY}.noimp.gs" >> "$DEP_ARGS_FILE"
     DEP_COUNT=$((DEP_COUNT + 1))
   done < "$DEP_LIST_FILE"
 
   ENTRY_MAT="$WORK/entry_combined.gs"
-  grep -v '^import ' "$ENTRY" > "$ENTRY_MAT"
+  while IFS= read -r _il || [ -n "$_il" ]; do case "$_il" in 'import '*) ;; *) printf '%s\n' "$_il" ;; esac; done < "$ENTRY" > "$ENTRY_MAT"
   CMD_SH="$WORK/run_driver.sh"
   {
     printf '%s --compile %s %s' "'$DRIVER'" "'$ENTRY_MAT'" "'$OUT'"
@@ -128,9 +128,9 @@ cmd_build() {
 
 check_zero_libc() {
   _bin="$1"
-  _i="$(readelf -l "$_bin" | grep -c 'INTERP' || true)"
-  _d="$(readelf -S "$_bin" | grep -c 'DYNAMIC' || true)"
-  _n="$(readelf -d "$_bin" 2>/dev/null | grep -c 'NEEDED' || true)"
+  _i=0; case "$(readelf -l "$_bin" 2>/dev/null || true)" in *INTERP*) _i=1 ;; esac
+  _d=0; case "$(readelf -S "$_bin" 2>/dev/null || true)" in *DYNAMIC*) _d=1 ;; esac
+  _n=0; case "$(readelf -d "$_bin" 2>/dev/null || true)" in *NEEDED*) _n=1 ;; esac
   if [ "$_i" != "0" ] || [ "$_d" != "0" ] || [ "$_n" != "0" ]; then
     echo "GS_SYMSTORE_VERIFY=FAIL zero_libc_violation bin=$_bin INTERP=$_i DYN=$_d NEEDED=$_n" >&2
     exit 1
@@ -182,7 +182,7 @@ cmd_verify() {
     "$CAS" get "$STORE" "$KEY" > "$MAT"
     ACT="$("$ROOT_DIR/selfhost-pure-gs/bin/gs_env_exec.elf" "$ROOT_DIR/scripts/pure-gs/gs_release_seal.elf" --sha256 "$MAT")"
     [ "$EXP" = "$ACT" ] || { echo "GS_SYMSTORE_VERIFY=FAIL sha_mismatch=$KEY" >&2; exit 1; }
-    grep -v '^import ' "$MAT" > "$WORK/${KEY}.noimp.gs"
+    while IFS= read -r _il || [ -n "$_il" ]; do case "$_il" in 'import '*) ;; *) printf '%s\n' "$_il" ;; esac; done < "$MAT" > "$WORK/${KEY}.noimp.gs"
     printf '%s\n' "$WORK/${KEY}.noimp.gs" >> "$DEP_FILES"
     DEP_COUNT=$((DEP_COUNT + 1))
   done < "$DEP_LIST_FILE"
@@ -190,7 +190,7 @@ cmd_verify() {
   [ "$DEP_COUNT" -ge 50 ] || { echo "GS_SYMSTORE_VERIFY=FAIL deps=$DEP_COUNT (<50)" >&2; exit 1; }
 
   # Strip import lines from entry for gs_driver_p3 explicit --dep compilation
-  grep -v '^import ' "$WORK/consumer_cas.gs" > "$WORK/entry_clean.gs"
+  while IFS= read -r _il || [ -n "$_il" ]; do case "$_il" in 'import '*) ;; *) printf '%s\n' "$_il" ;; esac; done < "$WORK/consumer_cas.gs" > "$WORK/entry_clean.gs"
   RUN1="$WORK/run1.sh"
   RUN2="$WORK/run2.sh"
   {

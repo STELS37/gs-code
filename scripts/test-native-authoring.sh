@@ -7,6 +7,10 @@
 
 set -eu
 
+_has_file() { while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"$1"*) return 0 ;; esac; done < "$2"; return 1; }
+_has_line() { while IFS= read -r _l || [ -n "$_l" ]; do [ "$_l" = "$1" ] && return 0; done < "$2"; return 1; }
+_has_str() { case "$2" in *"$1"*) return 0 ;; esac; return 1; }
+
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 TOOL_DIR="$REPO_ROOT/tools/gs-native-authoring"
 CORE_DIR="$REPO_ROOT/selfhost-pure-gs/gates/native-authoring-kernel-v2"
@@ -27,7 +31,7 @@ trap 'rm -rf "$TMPDIR_NA"' EXIT HUP INT TERM
 
 # 1. Zero-libc check on all 3 ELF64 binaries
 for elf in "$KERNEL_ELF" "$AUTH_CORE" "$WP_CORE"; do
-  if readelf -d "$elf" 2>/dev/null | grep -q 'NEEDED'; then
+  if _has_str 'NEEDED' "$(readelf -d "$elf" 2>/dev/null || true)"; then
     echo "FAIL: dynamic NEEDED found in $elf" >&2
     exit 1
   fi
@@ -53,8 +57,8 @@ fi
 
 # 4. Built-in selftests in empty env on both zero-libc ELF64 kernels
 sh "$REPO_ROOT/scripts/gs" autofix --selftest > "$TMPDIR_NA/selftest.out"
-grep -q 'KERNEL_V2_SELFTEST: 6/6 PASS' "$TMPDIR_NA/selftest.out" || { echo "FAIL: authoring core selftest failed" >&2; exit 1; }
-grep -q 'WP_REPAIR_V2_SELFTEST: 6/6 PASS' "$TMPDIR_NA/selftest.out" || { echo "FAIL: wp repair core selftest failed" >&2; exit 1; }
+_has_file 'KERNEL_V2_SELFTEST: 6/6 PASS' "$TMPDIR_NA/selftest.out" || { echo "FAIL: authoring core selftest failed" >&2; exit 1; }
+_has_file 'WP_REPAIR_V2_SELFTEST: 6/6 PASS' "$TMPDIR_NA/selftest.out" || { echo "FAIL: wp repair core selftest failed" >&2; exit 1; }
 
 # 5. Pure-GS gs_authoring_kernel.elf --classify ABI verification
 : > "$TMPDIR_NA/empty.gs"
@@ -70,42 +74,42 @@ printf 'export def long_sample_function(alpha: integer, beta: string) -> boolean
 ALIAS_IN="$TMPDIR_NA/alias.gs"
 printf 'export def check(x: integer, s: string) -> boolean => return x === 1 and not (s !== "ok");;\n' > "$ALIAS_IN"
 sh "$REPO_ROOT/scripts/gs" autofix "$ALIAS_IN" > "$TMPDIR_NA/alias.out"
-grep -q '^fn check(x: int, s: text) -> bool = x == 1 && ! (s != "ok");$' "$TMPDIR_NA/alias.out" || {
+_has_line 'fn check(x: int, s: text) -> bool = x == 1 && ! (s != "ok");' "$TMPDIR_NA/alias.out" || {
   echo "FAIL: alias normalization unexpected:" >&2; cat "$TMPDIR_NA/alias.out" >&2; exit 1;
 }
 
 SLICE_IN="$TMPDIR_NA/slice.gs"
 printf 'fn head(s: text) -> text = s[0..4];\n' > "$SLICE_IN"
 sh "$REPO_ROOT/scripts/gs" autofix "$SLICE_IN" > "$TMPDIR_NA/slice.out"
-grep -q '^fn head(s: text) -> text = text_slice(s, 0, 4);$' "$TMPDIR_NA/slice.out" || {
+_has_line 'fn head(s: text) -> text = text_slice(s, 0, 4);' "$TMPDIR_NA/slice.out" || {
   echo "FAIL: text-slice-lowering failed:" >&2; cat "$TMPDIR_NA/slice.out" >&2; exit 1;
 }
 
 BLOCK_IN="$TMPDIR_NA/block.gs"
 printf 'fn add1(x: int) -> int { let y = x + 1; return y; }\n' > "$BLOCK_IN"
 sh "$REPO_ROOT/scripts/gs" autofix "$BLOCK_IN" > "$TMPDIR_NA/block.out"
-grep -q '^fn add1(x: int) -> int = let y = x + 1 in y;$' "$TMPDIR_NA/block.out" || {
+_has_line 'fn add1(x: int) -> int = let y = x + 1 in y;' "$TMPDIR_NA/block.out" || {
   echo "FAIL: pure-block-to-let failed:" >&2; cat "$TMPDIR_NA/block.out" >&2; exit 1;
 }
 
 BIF_IN="$TMPDIR_NA/bif.gs"
 printf 'fn abs_val(x: int) -> int = if (x > 0) { return x; } else { return -x; };\n' > "$BIF_IN"
 sh "$REPO_ROOT/scripts/gs" autofix "$BIF_IN" > "$TMPDIR_NA/bif.out"
-grep -q '^fn abs_val(x: int) -> int = ((x > 0) ? (x) : (-x));$' "$TMPDIR_NA/bif.out" || {
+_has_line 'fn abs_val(x: int) -> int = ((x > 0) ? (x) : (-x));' "$TMPDIR_NA/bif.out" || {
   echo "FAIL: brace-if-to-ternary failed:" >&2; cat "$TMPDIR_NA/bif.out" >&2; exit 1;
 }
 
 IF_IN="$TMPDIR_NA/if.gs"
 printf 'fn clamp0(x: int) -> int = if (x > 0) x else 0;\n' > "$IF_IN"
 sh "$REPO_ROOT/scripts/gs" autofix "$IF_IN" > "$TMPDIR_NA/if.out"
-grep -q '^fn clamp0(x: int) -> int = (x > 0) ? x : 0;$' "$TMPDIR_NA/if.out" || {
+_has_line 'fn clamp0(x: int) -> int = (x > 0) ? x : 0;' "$TMPDIR_NA/if.out" || {
   echo "FAIL: if-to-ternary failed:" >&2; cat "$TMPDIR_NA/if.out" >&2; exit 1;
 }
 
 LEN_IN="$TMPDIR_NA/len.gs"
 printf 'fn bad(s: text) -> int = len(s);\n' > "$LEN_IN"
 sh "$REPO_ROOT/scripts/gs" autofix "$LEN_IN" > "$TMPDIR_NA/len.out"
-grep -q '^fn bad(s: text) -> int = text_len(s);$' "$TMPDIR_NA/len.out" || {
+_has_line 'fn bad(s: text) -> int = text_len(s);' "$TMPDIR_NA/len.out" || {
   echo "FAIL: type-directed-primitive len->text_len failed:" >&2; cat "$TMPDIR_NA/len.out" >&2; exit 1;
 }
 
@@ -113,14 +117,14 @@ grep -q '^fn bad(s: text) -> int = text_len(s);$' "$TMPDIR_NA/len.out" || {
 WP_IN="$TMPDIR_NA/wp.gs"
 printf 'fn leaf(x: Int) requires x > 0 = x;\nfn mid(y: Int) = leaf(y - 1);\n' > "$WP_IN"
 sh "$REPO_ROOT/scripts/gs" autofix --repair --json "$WP_IN" > "$TMPDIR_NA/wp.json"
-grep -q '"schema":"gs-code/native-wp-repair-v2"' "$TMPDIR_NA/wp.json" || { echo "FAIL: missing wp schema" >&2; cat "$TMPDIR_NA/wp.json" >&2; exit 1; }
-grep -q '"status":"repaired"' "$TMPDIR_NA/wp.json" || { echo "FAIL: expected wp status repaired" >&2; cat "$TMPDIR_NA/wp.json" >&2; exit 1; }
-grep -q '"guard":"y > 1"' "$TMPDIR_NA/wp.json" || { echo "FAIL: expected synthesized guard y > 1" >&2; cat "$TMPDIR_NA/wp.json" >&2; exit 1; }
+_has_file '"schema":"gs-code/native-wp-repair-v2"' "$TMPDIR_NA/wp.json" || { echo "FAIL: missing wp schema" >&2; cat "$TMPDIR_NA/wp.json" >&2; exit 1; }
+_has_file '"status":"repaired"' "$TMPDIR_NA/wp.json" || { echo "FAIL: expected wp status repaired" >&2; cat "$TMPDIR_NA/wp.json" >&2; exit 1; }
+_has_file '"guard":"y > 1"' "$TMPDIR_NA/wp.json" || { echo "FAIL: expected synthesized guard y > 1" >&2; cat "$TMPDIR_NA/wp.json" >&2; exit 1; }
 
 # 8. Compile roundtrip verification via gs-selfhost-compile.sh
 sh "$COMPILER" "$TMPDIR_NA/bif.out" "$TMPDIR_NA/bif.elf" --ordinal 0 --regions 0 --scalars 1 --scalar-result >/dev/null
 [ -x "$TMPDIR_NA/bif.elf" ] || { echo "FAIL: normalized bif.out did not compile to ELF" >&2; exit 1; }
-if readelf -d "$TMPDIR_NA/bif.elf" 2>/dev/null | grep -q 'NEEDED'; then
+if _has_str 'NEEDED' "$(readelf -d "$TMPDIR_NA/bif.elf" 2>/dev/null || true)"; then
   echo "FAIL: compiled bif.elf is not zero-libc" >&2; exit 1;
 fi
 
@@ -130,8 +134,8 @@ printf 'fn loop(x: int) -> int { while (x > 0) { x = x - 1; } return x; }\n' > "
 if sh "$REPO_ROOT/scripts/gs" autofix --json "$NEG_IMP" > "$TMPDIR_NA/neg_imp.json"; then
   echo "FAIL: imperative while block should return non-zero" >&2; exit 1;
 fi
-grep -q '"ok":false' "$TMPDIR_NA/neg_imp.json" || { echo "FAIL: expected ok:false for while block" >&2; exit 1; }
-grep -q '"code":"dialect_syntax"' "$TMPDIR_NA/neg_imp.json" || { echo "FAIL: expected dialect_syntax for while block" >&2; exit 1; }
+_has_file '"ok":false' "$TMPDIR_NA/neg_imp.json" || { echo "FAIL: expected ok:false for while block" >&2; exit 1; }
+_has_file '"code":"dialect_syntax"' "$TMPDIR_NA/neg_imp.json" || { echo "FAIL: expected dialect_syntax for while block" >&2; exit 1; }
 
 NEG_IDX="$TMPDIR_NA/neg_idx.gs"
 printf 'fn first(xs: ints) -> int = xs[0];\n' > "$NEG_IDX"
@@ -145,8 +149,8 @@ cmp -s "$CLEAN_IN" "$TMPDIR_NA/clean.out" || { echo "FAIL: clean GS code should 
 
 # 10. Strict deterministic JSON schema & --check exit code checks
 sh "$REPO_ROOT/scripts/gs" autofix --json --deterministic "$BIF_IN" > "$TMPDIR_NA/det.json"
-grep -q '"schema":"gs-code/native-diagnostics-v2"' "$TMPDIR_NA/det.json" || { echo "FAIL: missing diagnostics-v2 schema" >&2; exit 1; }
-grep -q '"elapsedUs":0' "$TMPDIR_NA/det.json" || { echo "FAIL: expected elapsedUs:0 in --deterministic mode" >&2; exit 1; }
+_has_file '"schema":"gs-code/native-diagnostics-v2"' "$TMPDIR_NA/det.json" || { echo "FAIL: missing diagnostics-v2 schema" >&2; exit 1; }
+_has_file '"elapsedUs":0' "$TMPDIR_NA/det.json" || { echo "FAIL: expected elapsedUs:0 in --deterministic mode" >&2; exit 1; }
 if sh "$REPO_ROOT/scripts/gs" autofix --check "$ALIAS_IN" >/dev/null 2>&1; then
   echo "FAIL: --check should return 1 for unnormalized input" >&2; exit 1;
 fi
@@ -154,7 +158,7 @@ sh "$REPO_ROOT/scripts/gs" autofix --check "$CLEAN_IN" >/dev/null
 
 # 11. Docs roadmap presence check
 for sec in "Bitwise / Frame ABI" "Native Authoring Kernel v2" "Symbol-Level Semantic Store" "Modular Incremental Build" "Capability-Based Zero-Libc I/O Runtime" "Agentic Arena Benchmark"; do
-  grep -q "$sec" "$REPO_ROOT/docs/NEXT_GEN_GS_ROADMAP.md" || {
+  _has_file "$sec" "$REPO_ROOT/docs/NEXT_GEN_GS_ROADMAP.md" || {
     echo "FAIL: missing roadmap section '$sec'" >&2
     exit 1
   }

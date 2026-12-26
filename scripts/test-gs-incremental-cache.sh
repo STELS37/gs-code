@@ -28,7 +28,7 @@ fi
 extract_metric() {
   _line="$1"
   _key="$2"
-  printf '%s\n' "$_line" | sed -n "s/.*${_key}=\([0-9][0-9]*\).*/\1/p"
+  _m_rest="${_line#*${_key}=}"; [ "$_m_rest" != "$_line" ] || return 0; _m_val=""; while [ -n "$_m_rest" ]; do _ch="$(printf '%.1s' "$_m_rest")"; case "$_ch" in [0-9]) _m_val="$_m_val$_ch"; _m_rest="${_m_rest#?}" ;; *) break ;; esac; done; [ -n "$_m_val" ] && printf '%s\n' "$_m_val" || true
 }
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gs-inc-smoke-XXXXXX")"

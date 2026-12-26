@@ -3,6 +3,10 @@
 # (0 Node, 0 Python, 0 awk, 0 /tmp scratch, 0 libc runtime)
 set -eu
 
+_has_file() { while IFS= read -r _l || [ -n "$_l" ]; do case "$_l" in *"$1"*) return 0 ;; esac; done < "$2"; return 1; }
+_has_line() { while IFS= read -r _l || [ -n "$_l" ]; do [ "$_l" = "$1" ] && return 0; done < "$2"; return 1; }
+_has_str() { case "$2" in *"$1"*) return 0 ;; esac; return 1; }
+
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 DEDUP="$SCRIPT_DIR/gs-std-dedup-check.sh"
@@ -26,16 +30,16 @@ fn novel_fn(x:int, y:int) -> int = x * 7 + y * 13 + 42;
 GSEOF
 
 OUT_DUP="$(sh "$DEDUP" "$WORK/dup.gs")"
-printf '%s\n' "$OUT_DUP" | grep -q 'STD_DEDUP_HINT fn=my_is_port .*reuse=std/net-address:std_net_is_port' || {
+_has_str 'STD_DEDUP_HINT fn=my_is_port ' "$OUT_DUP" && _has_str 'reuse=std/net-address:std_net_is_port' "$OUT_DUP" || {
   echo "GS_STD_DEDUP_GATE=FAIL missing_hint=my_is_port out=$OUT_DUP" >&2; exit 1
 }
-printf '%s\n' "$OUT_DUP" | grep -q 'STD_DEDUP_HINT fn=my_in_range .*reuse=std/policy-eval:std_in_range' || {
+_has_str 'STD_DEDUP_HINT fn=my_in_range ' "$OUT_DUP" && _has_str 'reuse=std/policy-eval:std_in_range' "$OUT_DUP" || {
   echo "GS_STD_DEDUP_GATE=FAIL missing_hint=my_in_range out=$OUT_DUP" >&2; exit 1
 }
-printf '%s\n' "$OUT_DUP" | grep -q 'STD_DEDUP_HINT fn=my_http_lower .*reuse=std/http:std_http_lower' || {
+_has_str 'STD_DEDUP_HINT fn=my_http_lower ' "$OUT_DUP" && _has_str 'reuse=std/http:std_http_lower' "$OUT_DUP" || {
   echo "GS_STD_DEDUP_GATE=FAIL missing_hint=my_http_lower out=$OUT_DUP" >&2; exit 1
 }
-printf '%s\n' "$OUT_DUP" | grep -q 'GS_STD_DEDUP_CHECK=PASS checked=4 hints=3 ' || {
+_has_str 'GS_STD_DEDUP_CHECK=PASS checked=4 hints=3 ' "$OUT_DUP" || {
   echo "GS_STD_DEDUP_GATE=FAIL bad_summary_dup out=$OUT_DUP" >&2; exit 1
 }
 
@@ -51,7 +55,7 @@ fn custom_score(a:int, b:int) -> int = (a * 31 + b * 17) ^ 99991;
 GSEOF
 
 OUT_CLEAN="$(sh "$DEDUP" "$WORK/clean.gs" --strict)"
-printf '%s\n' "$OUT_CLEAN" | grep -q 'GS_STD_DEDUP_CHECK=PASS checked=1 hints=0 ' || {
+_has_str 'GS_STD_DEDUP_CHECK=PASS checked=1 hints=0 ' "$OUT_CLEAN" || {
   echo "GS_STD_DEDUP_GATE=FAIL bad_summary_clean out=$OUT_CLEAN" >&2; exit 1
 }
 
@@ -61,17 +65,17 @@ fn my_is_port(p:int) -> int = (p >= 1 && p <= 65535) ? 1 : 0;
 fn caller(p:int) -> int = my_is_port(p) + 1;
 GSEOF
 OUT_DRY="$(sh "$DEDUP" "$WORK/af.gs" --autofix --dry-run)"
-printf '%s\n' "$OUT_DRY" | grep -q 'GS_STD_DEDUP_AUTOFIX=PASS fixed=1 dry_run=1 ' || {
+_has_str 'GS_STD_DEDUP_AUTOFIX=PASS fixed=1 dry_run=1 ' "$OUT_DRY" || {
   echo "GS_STD_DEDUP_GATE=FAIL bad_autofix_dry out=$OUT_DRY" >&2; exit 1
 }
 OUT_AF="$(sh "$DEDUP" "$WORK/af.gs" --autofix --strict)"
-printf '%s\n' "$OUT_AF" | grep -q 'GS_STD_DEDUP_AUTOFIX=PASS fixed=1 remaining=0 dry_run=0 ' || {
+_has_str 'GS_STD_DEDUP_AUTOFIX=PASS fixed=1 remaining=0 dry_run=0 ' "$OUT_AF" || {
   echo "GS_STD_DEDUP_GATE=FAIL bad_autofix_live out=$OUT_AF" >&2; exit 1
 }
-grep -q '^import std/net-address$' "$WORK/af.gs" || {
+_has_line 'import std/net-address' "$WORK/af.gs" || {
   echo "GS_STD_DEDUP_GATE=FAIL autofix_missing_import" >&2; exit 1
 }
-grep -q 'std_net_is_port(p)' "$WORK/af.gs" || {
+_has_file 'std_net_is_port(p)' "$WORK/af.gs" || {
   echo "GS_STD_DEDUP_GATE=FAIL autofix_call_not_rewritten" >&2; exit 1
 }
 

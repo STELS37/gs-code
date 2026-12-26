@@ -163,7 +163,8 @@ done
 # 0. Pre-check S5 --cli capability
 CLI_STATE="off"
 if [ "$WANT_CLI" = "1" ]; then
-  if [ -f "$GS_COMPILE" ] && grep -q -- '--cli' "$GS_COMPILE"; then
+  _hcli=0; if [ -f "$GS_COMPILE" ]; then while IFS= read -r _cl || [ -n "$_cl" ]; do case "$_cl" in *--cli*) _hcli=1; break ;; esac; done < "$GS_COMPILE"; fi
+  if [ "$_hcli" -eq 1 ]; then
     append_line "--cli" "$FWD_FILE"
     FWD_COUNT=$((FWD_COUNT + 1))
     CLI_STATE="enabled"
@@ -179,7 +180,8 @@ fi
 
 # 1. Static unified effect(...) check and optional BPF binary emission
 EFFECT_STATE="none"
-if grep -qE '^[[:space:]]*effect[[:space:]]*\(' "$ENTRY"; then
+_he=0; _tab=$(printf '\t'); while IFS= read -r _el || [ -n "$_el" ]; do _et="${_el#${_el%%[![:space:]]*}}"; case "$_et" in "effect("*|"effect ("*|"effect${_tab}("*) _he=1; break ;; esac; done < "$ENTRY"
+if [ "$_he" -eq 1 ]; then
   if [ -f "$EFFECT_BPF" ]; then
     sh "$EFFECT_BPF" --check "$ENTRY" >/dev/null
     if [ -n "$BPF_OUT" ]; then
@@ -203,7 +205,7 @@ run_build() {
     printf 'exec sh "$1" "$2" "$3"'
     if [ "$FWD_COUNT" -gt 0 ]; then
       while IFS= read -r _a; do
-        _esc="$(printf '%s' "$_a" | sed "s/'/'\\\\\\\\''/g")"
+        _esc=""; _r="$_a"; while :; do case "$_r" in *\'* ) _esc="${_esc}${_r%%\'*}'\\''"; _r="${_r#*\'}" ;; * ) _esc="${_esc}${_r}"; break ;; esac; done
         printf " '%s'" "$_esc"
       done < "$FWD_FILE"
     fi
@@ -222,11 +224,13 @@ fi
 
 # 3. Zero-libc ELF64 verification (INTERP=0, DYNAMIC=0, NEEDED=0)
 if command -v readelf >/dev/null 2>&1; then
-  if readelf -lW "$OUT" 2>/dev/null | grep -qE '\b(INTERP|DYNAMIC)\b'; then
+  _rl="$(readelf -lW "$OUT" 2>/dev/null || true)"; case "$_rl" in *INTERP*|*DYNAMIC*) _bad_hdr=1 ;; *) _bad_hdr=0 ;; esac
+  if [ "$_bad_hdr" -eq 1 ]; then
     echo "GS_BUILD_CLI=FAIL reason=elf_not_zero_libc elf=$OUT check=phdr" >&2
     exit 1
   fi
-  if readelf -d "$OUT" 2>/dev/null | grep -q 'NEEDED'; then
+  _rd="$(readelf -d "$OUT" 2>/dev/null || true)"; case "$_rd" in *NEEDED*) _bad_need=1 ;; *) _bad_need=0 ;; esac
+  if [ "$_bad_need" -eq 1 ]; then
     echo "GS_BUILD_CLI=FAIL reason=elf_not_zero_libc elf=$OUT check=needed" >&2
     exit 1
   fi
@@ -254,7 +258,7 @@ if [ -n "$EXPECT_RC" ]; then
   {
     printf '#!/bin/sh\nset +e\nenv -i PATH="" "$1"'
     while IFS= read -r _sa; do
-      _sesc="$(printf '%s' "$_sa" | sed "s/'/'\\\\\\\\''/g")"
+      _sesc=""; _r="$_sa"; while :; do case "$_r" in *\'* ) _sesc="${_sesc}${_r%%\'*}'\\''"; _r="${_r#*\'}" ;; * ) _sesc="${_sesc}${_r}"; break ;; esac; done
       printf " '%s'" "$_sesc"
     done < "$SMOKE_ARGS_FILE"
     printf ' < /dev/null >/dev/null 2>&1\nprintf "%%s\\n" "$?"\n'

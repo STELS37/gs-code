@@ -3,6 +3,8 @@
 # + gs-symstore-repl.sh dispatcher). Zero Python/Node/JS.
 set -eu
 
+_has_str() { case "$2" in *"$1"*) return 0 ;; esac; return 1; }
+
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 TOOL_DIR="$REPO_ROOT/tools/gs-symbol-store"
 CAS_ELF="$TOOL_DIR/gs_symstore_cas.elf"
@@ -26,10 +28,10 @@ _t="$S1_OUT"; _t="${_t#*\"snapshot\":\"}"; S1_SHA="${_t%%\"*}"
 
 # 2. Full sync A -> empty B
 SYNC1="$(sh "$REPL_SH" sync-local "$SA" "$SB" --json)"
-printf '%s\n' "$SYNC1" | grep -q '"objects":3,"skipped":0,"refs":3,"snapshots":1'
-printf '%s\n' "$SYNC1" | grep -q '"objects_new":3,"objects_dup":0,"refs_swapped":3,"snapshots_new":1'
-env -i PATH="" "$CAS_ELF" snapshot verify "$SB" "$S1_SHA" --json | grep -q '"symbols":3'
-env -i PATH="" "$CAS_ELF" get "$SB" s2 | grep -q 'x + 2'
+_has_str '"objects":3,"skipped":0,"refs":3,"snapshots":1' "$SYNC1"
+_has_str '"objects_new":3,"objects_dup":0,"refs_swapped":3,"snapshots_new":1' "$SYNC1"
+_has_str '"symbols":3' "$(env -i PATH="" "$CAS_ELF" snapshot verify "$SB" "$S1_SHA" --json)"
+_has_str 'x + 2' "$(env -i PATH="" "$CAS_ELF" get "$SB" s2)"
 
 # 3. Mutate s2 + add s4 + snapshot S2 on A
 S2_PREV="$(env -i PATH="" "$CAS_ELF" get "$SA" s2 --sha-only)"
@@ -41,11 +43,11 @@ _t="$S2_OUT"; _t="${_t#*\"snapshot\":\"}"; S2_SHA="${_t%%\"*}"
 
 # 4. Delta sync A -> B: MUST skip 3 existing objects and send ONLY 2 new ones!
 SYNC2="$(sh "$REPL_SH" sync-local "$SA" "$SB" --json)"
-printf '%s\n' "$SYNC2" | grep -q '"objects":2,"skipped":3,"refs":4,"snapshots":2'
-printf '%s\n' "$SYNC2" | grep -q '"objects_new":2,"objects_dup":0,"refs_swapped":4,"snapshots_new":1'
-env -i PATH="" "$CAS_ELF" snapshot verify "$SB" "$S2_SHA" --json | grep -q '"symbols":4'
-env -i PATH="" "$CAS_ELF" get "$SB" s2 | grep -q 'x + 200'
-env -i PATH="" "$CAS_ELF" get "$SB" s4 | grep -q 'x + 4'
+_has_str '"objects":2,"skipped":3,"refs":4,"snapshots":2' "$SYNC2"
+_has_str '"objects_new":2,"objects_dup":0,"refs_swapped":4,"snapshots_new":1' "$SYNC2"
+_has_str '"symbols":4' "$(env -i PATH="" "$CAS_ELF" snapshot verify "$SB" "$S2_SHA" --json)"
+_has_str 'x + 200' "$(env -i PATH="" "$CAS_ELF" get "$SB" s2)"
+_has_str 'x + 4' "$(env -i PATH="" "$CAS_ELF" get "$SB" s4)"
 
 # 5. Deterministic parity: B snapshot matches A snapshot
 SB_S2_OUT="$(env -i PATH="" "$CAS_ELF" snapshot create "$SB" --json)"
@@ -53,14 +55,14 @@ _t="$SB_S2_OUT"; _t="${_t#*\"snapshot\":\"}"; SB_S2_SHA="${_t%%\"*}"
 [ "$SB_S2_SHA" = "$S2_SHA" ]
 
 # 6. Export full bundle + dry-run import on fresh C (must leave C empty)
-env -i PATH="" "$CAS_ELF" export "$SA" "$TMPD/full.gssr" --json | grep -q '"status":"OK"'
+_has_str '"status":"OK"' "$(env -i PATH="" "$CAS_ELF" export "$SA" "$TMPD/full.gssr" --json)"
 DRY_OUT="$(env -i PATH="" "$CAS_ELF" import "$SC" "$TMPD/full.gssr" --dry-run --json)"
-printf '%s\n' "$DRY_OUT" | grep -q '"dry_run":true'
+_has_str '"dry_run":true' "$DRY_OUT"
 [ ! -d "$SC/refs" ]
 
 # 7. Idempotent re-import on B succeeds with objects_dup=5
 REIMP="$(env -i PATH="" "$CAS_ELF" import "$SB" "$TMPD/full.gssr" --json)"
-printf '%s\n' "$REIMP" | grep -q '"objects_new":0,"objects_dup":5'
+_has_str '"objects_new":0,"objects_dup":5' "$REIMP"
 
 # 8. Integrity-check negative test: flip 1 byte in bundle -> MUST fail rc=3 with E_BUNDLE_CORRUPT
 cp "$TMPD/full.gssr" "$TMPD/corrupt.gssr"
