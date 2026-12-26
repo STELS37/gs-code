@@ -7078,6 +7078,40 @@
         "-c",
         "test -s integration/fleet-sidecars/gs_mail_mx2_sidecar.gs"
       ]
+    },
+    {
+      "id": "gs-stage1-combined-driver",
+      "category": "selfhost-compiler",
+      "provenance": "stage2.2:gs_stage1_combined_driver",
+      "source": "selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "DET=2/2 zero-libc combined pure-GS Stage-1 driver compiles and passes --list-deps, --bundle, and --diag=json"
+      },
+      "real_failures": [
+        "combined_driver_missing_bundle_dispatch",
+        "combined_driver_missing_diag_json",
+        "combined_driver_unreferenced_archived"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "phase1_ir_cli"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_stage1_combined_driver.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile selfhost-pure-gs/src-clusters/driver-bundler/gs_stage1_combined_driver.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --diag=json >/dev/null"
+      ],
+      "status": "active",
+      "exec_required": false,
+      "empty_env": true
     }
   ]
 }
