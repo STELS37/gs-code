@@ -84,3 +84,10 @@
 | `std/greenchat_e2e_contract.gs` | 9 | `ci/mandatory-checks.json`, `docs/MUTATION_TESTING_100_REPORT.md`, `docs/MUTATION_TESTING_30_REPORT.md`, `evolution/std-semantic-index.tsv`, `scripts/test-cross-module-mutations.py`, `scripts/test-greenchat-e2e.py`, `scripts/verify-e2e-triad.py`, `std/SHA256SUMS`, `std/slteshka_e2e_contract.gs` |
 | `std/slteshka_e2e_contract.gs` | 8 | `ci/mandatory-checks.json`, `docs/MUTATION_TESTING_100_REPORT.md`, `docs/MUTATION_TESTING_30_REPORT.md`, `evolution/std-semantic-index.tsv`, `scripts/test-cross-module-mutations.py`, `scripts/test-slteshka-e2e.py`, `scripts/verify-e2e-triad.py`, `std/SHA256SUMS` |
 | `std/frame_abi_triad_verifier.gs` | 7 | `ci/mandatory-checks.json`, `docs/MUTATION_TESTING_100_REPORT.md`, `evolution/std-semantic-index.tsv`, `scripts/test-cross-module-mutations.py`, `scripts/verify-e2e-triad.py`, `selfhost-pure-gs/runtime/gs_driver_p3.c`, `std/SHA256SUMS` |
+
+### 4-Module `std/` Domain Contract Decoupling Plan (Phase 1.17)
+
+1. Extract shared generic helpers (`mix64` hash mixer and `f_err` frame error builder) into a domain-neutral `std/frame_abi_contract_core.gs` module (used by all 4 modules; zero app names).
+2. Move the 3 app-specific E2E contracts (`office_2048_contract.gs`, `greenchat_e2e_contract.gs`, `slteshka_e2e_contract.gs`) under `integration/e2e-contracts/` (or `apps/<app>/contracts/`) and move `frame_abi_triad_verifier.gs` under `integration/e2e-triad/`.
+3. Update `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `ci/mandatory-checks.json`, `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, and the 3 app E2E test scripts (`test-office-2048-e2e.py`, `test-greenchat-e2e.py`, `test-slteshka-e2e.py`) in one atomic commit, keeping `selfhost-pure-gs/runtime/gs_driver_p3.c` references aligned.
+4. Keep compatibility symlinks absent (clean cutover) and verify `CATALOG_OK`, `GS_DOCTOR=PASS`, and all E2E triad tests before deleting the old `std/` copies.

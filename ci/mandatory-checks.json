@@ -981,6 +981,19 @@
         "python3",
         "scripts/test-slteshka-sec-guard.py"
       ]
+    },
+    {
+      "id": "test-frame-abi-signed-i64-proto",
+      "source": "scripts/test-frame-abi-signed-i64-proto.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-frame-abi-signed-i64-proto.py"
+      ],
+      "dependencies": [],
+      "cmd": "python3 scripts/test-frame-abi-signed-i64-proto.py",
+      "expected_result": "exit 0",
+      "real_failure_mode": "non-zero exit or assertion failure in scripts/test-frame-abi-signed-i64-proto.py",
+      "mandatory": true
     }
   ]
 }

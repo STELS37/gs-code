@@ -1289,6 +1289,33 @@
         "scripts/test-gs-cli-batch-adoption.py"
       ],
       "status": "active"
+    },
+    {
+      "id": "test-frame-abi-signed-i64-proto",
+      "source": "scripts/test-frame-abi-signed-i64-proto.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-frame-abi-signed-i64-proto.py",
+        "src/selfhost/record-instruction-atlas.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "u32_scalar_guard_bypassed",
+        "signed_i64_proto_nondeterministic",
+        "twos_complement_result_mismatch"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "python3",
+        "scripts/test-frame-abi-signed-i64-proto.py"
+      ],
+      "status": "active"
     }
   ]
 }
