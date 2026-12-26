@@ -17,6 +17,8 @@
 .global gs_sys_kill
 .global gs_sys_dup2
 .global gs_sys_rt_sigaction
+.global gs_sys_rt_sigprocmask
+.global gs_sys_signalfd4
 
 # int64_t gs_sys_fork(void)
 gs_sys_fork:
@@ -98,5 +100,19 @@ gs_sys_dup2:
 gs_sys_rt_sigaction:
     mov r10, rcx            # sigsetsize -> r10
     mov eax, 13             # SYS_rt_sigaction
+    syscall
+    ret
+
+# int64_t gs_sys_rt_sigprocmask(int64_t how, const void *set, void *oldset, uint64_t sigsetsize)
+gs_sys_rt_sigprocmask:
+    mov r10, rcx            # sigsetsize -> r10
+    mov eax, 14             # SYS_rt_sigprocmask
+    syscall
+    ret
+
+# int64_t gs_sys_signalfd4(int64_t ufd, const void *mask, uint64_t sizemask, int64_t flags)
+gs_sys_signalfd4:
+    mov r10, rcx            # flags -> r10
+    mov eax, 289            # SYS_signalfd4
     syscall
     ret
