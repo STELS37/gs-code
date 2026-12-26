@@ -500,3 +500,17 @@ Extends `tls13_core_p25p_gate.gs` (`288/288 PASS`, `17780b89`) with `tls13_core_
 
 - **CAS ELF64** (untracked, zero `.elf` committed): `424314` B, SHA-256 `8c1228000dd0ab84fd8d5d64886e077e3ec0c60e3a5a66e9c2703e0f1149dd9d`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Region Result ABI (`s[7936..8264]`)**: `ok=1`, `passed=308/308`, `last_fail=0`, `g1..g16=1`, `magic=0x54313352` (`"T13R"`), 2-run SHA-256 parity `PARITY=True`.
+
+## Phase 2.5r — `key_share`, `psk_key_exchange_modes` & `NewSessionTicket` Bounds (`328/328 PASS`)
+
+Extends `tls13_core_p25q_gate.gs` (`308/308 PASS`, `c24bab74`) with `tls13_core_p25r_gate.gs` (`95,506` B, `328/328 PASS`, `magic=0x54313353` `"T13S"`):
+
+- **Checks 309–315 (`g17a` — `key_share`, RFC 8446 §4.2.8)**: accepts `x25519` (`32B`) and `secp256r1` (`65B` uncompressed); rejects wrong key lengths, duplicate groups, and unknown groups with `illegal_parameter` alert `47`; allows single `HelloRetryRequest` and rejects `>1` HRR loop (and negative count) with `unexpected_message` alert `10`.
+- **Checks 316–322 (`g17b` — `psk_key_exchange_modes`, RFC 8446 §4.2.9)**: allows `psk_dhe_ke` (`1`) under PFS; rejects `psk_ke` (`0`) when PFS required, empty lists, duplicate modes, and unknown values with alert `47`; mixed `[psk_ke, psk_dhe_ke]` succeeds via `psk_dhe_ke`.
+- **Checks 323–328 (`g17c` — `NewSessionTicket`, RFC 8446 §4.6.1)**: enforces `ticket_lifetime` in `[1, 604800]` (7 days); rejects zero, negative, and oversized lifetimes with alert `47`; enforces strictly monotonic unique `ticket_nonce` replay rejection.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `428,682` B, SHA-256 `2d57f6a06264d9638a5f491160bfc679c7e52b761c5731d5dad20197eac8c1c1`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4910`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.509s`, `RUN1=0.788s`, 2-run stdout SHA-256 parity `c445868ad265365a122eeadc25e583e78eaade4d673c5d98ce070e6316f72ce9`.
+- **Region Result ABI (`s[7936..8285]`)**: `ok=1`, `passed=328/328`, `last_fail=0`, `g1..g17=1`, `magic=0x54313353` (`"T13S"`).
