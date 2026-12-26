@@ -344,5 +344,64 @@
       }
     },
     "llm_api_scores": null
+  },
+  "mp4g_pin_load_rcx_peephole": {
+    "description": "Exact-length 3B->3B peephole in S4 record-emitter.gs: op==32 (r12/r13/r14) + pop %rcx -> mov %r12..14, %rcx when can_nxt==1 && f_66_as==0",
+    "selfhost_fixed_point": "5/5_PASS",
+    "arena_before": {
+      "wall_med_ms": 3594.45,
+      "utime_med_ms": 2884.61,
+      "elf_bytes": 256682,
+      "sha256": "df8889b7a6be7044bbb7aa82a9dbef53f1b3ec3022a9c4fa4c49c873a6ce3703",
+      "push_pop_r12_14_rcx": 6,
+      "mov_r12_14_rcx": 0,
+      "wall_runs_ms": [
+        3550.4,
+        3699.6,
+        3594.4
+      ]
+    },
+    "arena_after": {
+      "wall_med_ms": 3181.0,
+      "utime_med_ms": 2894.99,
+      "elf_bytes": 256682,
+      "sha256": "3f60ebd829fe77ec309fd9dfffe585b7537aca177158c2e557e14626c7ac25ee",
+      "push_pop_r12_14_rcx": 0,
+      "mov_r12_14_rcx": 6,
+      "wall_runs_ms": [
+        3531.6,
+        3181.0,
+        3173.4
+      ]
+    },
+    "ship_before": {
+      "wall_med_ms": 39.77,
+      "utime_med_ms": 24.27,
+      "elf_bytes": 2391,
+      "sha256": "524ca53f2d59f8f6e3d30dc5e67672632c45ed11f42719dc1b0d79a214a58bde",
+      "push_pop_r12_14_rcx": 2,
+      "mov_r12_14_rcx": 0,
+      "wall_runs_ms": [
+        39.8,
+        60.9,
+        39.2
+      ]
+    },
+    "ship_after": {
+      "wall_med_ms": 36.16,
+      "utime_med_ms": 29.22,
+      "elf_bytes": 2391,
+      "sha256": "c03ffcf17115a87d064c83a4911d52a577d0e03a8c12c50fc164cc482872f6b5",
+      "push_pop_r12_14_rcx": 0,
+      "mov_r12_14_rcx": 2,
+      "wall_runs_ms": [
+        40.5,
+        36.2,
+        32.8
+      ]
+    },
+    "runtime_parity_arena": true,
+    "runtime_parity_ship": true,
+    "llm_api_scores": null
   }
 }
