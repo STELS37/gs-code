@@ -1826,6 +1826,7 @@ case "$CMD" in
     _sb_sha256=""
     _sb_mask="3087"
     _sb_strict_dir=0
+    _sb_nested=0
     while [ "$#" -gt 0 ]; do
       case "$1" in
         --sha256)
@@ -1840,6 +1841,10 @@ case "$CMD" in
           _sb_strict_dir=1
           shift
           ;;
+        --allow-nested-seccomp)
+          _sb_nested=1
+          shift
+          ;;
         -*)
           echo "ERR: unknown run-sandboxed option '$1'" >&2
           exit 2
@@ -1850,7 +1855,7 @@ case "$CMD" in
       esac
     done
     if [ "$#" -lt 1 ]; then
-      echo "usage: scripts/gs run-sandboxed [--sha256 <64-lower-hex>] [--mask <effect_mask>] [--strict-dir] <zero-libc-elf64> [args...]" >&2
+      echo "usage: scripts/gs run-sandboxed [--sha256 <64-lower-hex>] [--mask <effect_mask>] [--strict-dir] [--allow-nested-seccomp] <zero-libc-elf64> [args...]" >&2
       exit 2
     fi
     _sb_target="$1"
@@ -1915,7 +1920,11 @@ case "$CMD" in
       _sb_tmp=$(mktemp -d "${TMPDIR:-/tmp}/gs-sb.XXXXXX")
       trap 'rm -rf "$_sb_tmp"' EXIT INT TERM
       "$_sb_pipe" 6 4 "$_sb_arch" 0 "$_sb_mask" > "$_sb_tmp/prof.gsbf"
-      "$_sb_adap" 5 "$_sb_target" "$_sb_sha256" < "$_sb_tmp/prof.gsbf" > "$_sb_tmp/wrap.elf"
+      if [ "$_sb_nested" -eq 1 ]; then
+        "$_sb_adap" 5 "$_sb_target" "$_sb_sha256" 1 < "$_sb_tmp/prof.gsbf" > "$_sb_tmp/wrap.elf"
+      else
+        "$_sb_adap" 5 "$_sb_target" "$_sb_sha256" < "$_sb_tmp/prof.gsbf" > "$_sb_tmp/wrap.elf"
+      fi
       chmod 700 "$_sb_tmp/wrap.elf"
       for _sb_env in "$ROOT/.gs-cache/cas/gs_env_exec.elf" "$ROOT/.gs-cache/gs_env_exec.elf"; do
         if [ -x "$_sb_env" ]; then
