@@ -21,21 +21,27 @@ fn cw_fnv_u32(h:int, v:int) -> int =
   cw_fnv_step(h2, (v >> 24) & 255);
 
 effect(mmap)
-/// [compute pool cpk1 wire] cw fnv buf step. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
-fn cw_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
-  let len = k_get_u32_le(ctx, 8) in
-  i >= len ? acc :
-  let buf = k_get_u64_le(ctx, 0) in
-  let off = k_get_u32_le(ctx, 12) in
-  cw_fnv_step(acc, kb(buf, off + i));
+/// [compute pool cpk1 wire] cw fnv q step. Params: (h, i, ptr). Returns: int (8-byte unrolled exact FNV-1a 32-bit step).
+fn cw_fnv_q_step(h:int, i:int, ptr:int) -> int =
+  let w = buf_u64(ptr, i << 3) in
+  let h0 = cw_fnv_u32(h, w) in
+  cw_fnv_u32(h0, w >> 32);
 
 effect(mmap)
-/// [compute pool cpk1 wire] cw fnv buf. Params: (buf, off, len, ctx). Returns: int (negative/non-zero signals contract error).
+/// [compute pool cpk1 wire] cw fnv b step. Params: (h, i, ptr). Returns: int (byte tail FNV-1a 32-bit step).
+fn cw_fnv_b_step(h:int, i:int, ptr:int) -> int =
+  cw_fnv_step(h, buf_byte(ptr, i) & 255);
+
+effect(mmap)
+/// [compute pool cpk1 wire] cw fnv buf. Params: (buf, off, len, ctx). Returns: int (exact 32-bit FNV-1a CRC, 8-byte unrolled).
 fn cw_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u64_le(ctx, 0, buf) in
-  let _1 = k_put_u32_le(ctx, 8, len) in
-  let _2 = k_put_u32_le(ctx, 12, off) in
-  iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
+  len <= 0 ? (2166136261 + (ctx & 0)) :
+  let base = buf + off + (ctx & 0) in
+  let nq = len >> 3 in
+  let pos = nq << 3 in
+  let rem = len - pos in
+  let h1 = nq > 0 ? iterate(cw_fnv_q_step, nq, 2166136261, base) : 2166136261 in
+  rem > 0 ? iterate(cw_fnv_b_step, rem, h1, base + pos) : h1;
 
 /// [compute pool cpk1 wire] cw epoch key. Params: (epoch, gen). Returns: int (negative/non-zero signals contract error).
 fn cw_epoch_key(epoch:int, gen:int) -> int =

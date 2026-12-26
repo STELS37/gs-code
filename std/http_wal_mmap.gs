@@ -66,15 +66,32 @@ effect(mmap)
 fn std_wal_hash_step(h:int, i:int, ptr:int) -> int =
   std_wal_mix(h, bslice_u8(ptr, i));
 
+effect(mmap)
+/// [kv wal core] std wal hash q step. Params: (h, i, ptr). Returns: int (8-byte unrolled exact FNV-1a chain step).
+fn std_wal_hash_q_step(h:int, i:int, ptr:int) -> int =
+  let w = buf_u64(ptr, i << 3) in
+  let h0 = std_wal_mix(h, w) in
+  let h1 = std_wal_mix(h0, w >> 8) in
+  let h2 = std_wal_mix(h1, w >> 16) in
+  let h3 = std_wal_mix(h2, w >> 24) in
+  let h4 = std_wal_mix(h3, w >> 32) in
+  let h5 = std_wal_mix(h4, w >> 40) in
+  let h6 = std_wal_mix(h5, w >> 48) in
+  std_wal_mix(h6, w >> 56);
+
 /// KV write-ahead log (WAL) core: std wal compute tag. params: (frame_ptr:int, frame_len:int, payload_len:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
-/// [kv wal core] std wal compute tag. Params: (frame_ptr, frame_len, payload_len). Returns: int (negative/non-zero signals contract error).
+/// [kv wal core] std wal compute tag. Params: (frame_ptr, frame_len, payload_len). Returns: int (exact 64-bit FNV-1a chain tag, 8-byte unrolled).
 fn std_wal_compute_tag(frame_ptr:int, frame_len:int, payload_len:int) -> int =
   (frame_ptr <= 0 || frame_len < 24) ? 0 :
   let h0 = 1469598103934665603 & 9223372036854775807 in
-  let h1 = iterate(std_wal_hash_step, 24, h0, frame_ptr) in
+  let h1 = iterate(std_wal_hash_q_step, 3, h0, frame_ptr) in
   (payload_len <= 0 || 32 + payload_len > frame_len) ? h1 :
-  iterate(std_wal_hash_step, payload_len, h1, frame_ptr + 32);
+  let nq = payload_len >> 3 in
+  let pos = nq << 3 in
+  let rem = payload_len - pos in
+  let h2 = nq > 0 ? iterate(std_wal_hash_q_step, nq, h1, frame_ptr + 32) : h1 in
+  rem > 0 ? iterate(std_wal_hash_step, rem, h2, frame_ptr + 32 + pos) : h2;
 
 /// KV write-ahead log (WAL) core: std wal write u32 le. params: (ptr:int, len:int, off:int, v:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
