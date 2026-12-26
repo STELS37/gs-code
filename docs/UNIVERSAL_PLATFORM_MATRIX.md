@@ -91,3 +91,29 @@
 2. Move the 3 app-specific E2E contracts (`office_2048_contract.gs`, `greenchat_e2e_contract.gs`, `slteshka_e2e_contract.gs`) under `integration/e2e-contracts/` (or `apps/<app>/contracts/`) and move `frame_abi_triad_verifier.gs` under `integration/e2e-triad/`.
 3. Update `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `ci/mandatory-checks.json`, `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, and the 3 app E2E test scripts (`test-office-2048-e2e.py`, `test-greenchat-e2e.py`, `test-slteshka-e2e.py`) in one atomic commit, keeping `selfhost-pure-gs/runtime/gs_driver_p3.c` references aligned.
 4. Keep compatibility symlinks absent (clean cutover) and verify `CATALOG_OK`, `GS_DOCTOR=PASS`, and all E2E triad tests before deleting the old `std/` copies.
+
+#### Step 1 Interface Spec: `std/frame_abi_contract_core.gs` (Phase 1.19)
+
+Minimal domain-neutral helper surface extracted from all 4 contracts (exact byte-identical bodies verified in `std/frame_abi_triad_verifier.gs:39-48`):
+
+```gs
+fn frame_abi_mix64(x: int) -> int =
+  let a = (x ^ (x >> 17)) * 1315423911 in
+  let b = (a ^ (a >> 13)) * 2654435761 in
+  (b ^ (b >> 16)) & 2147483647;
+
+fn frame_abi_f_err(frame: ints, status: int) -> ints =
+  let f1 = ints_set(frame, 0, 1196639793) in
+  let f2 = ints_set(f1, 1, status) in
+  let f3 = ints_set(f2, 2, 0) in
+  ints_set(f3, 3, status);
+```
+
+Exact replacement readiness map before moving the 4 modules out of `std/`:
+
+| Module | Lines | Duplicate Helpers | External Callers to Update Atomically |
+| --- | ---: | --- | --- |
+| `std/office_2048_contract.gs` | 183 | `o2048_mix64:25`, `o2048_f_err:75` | `ci/mandatory-checks.json:726,843,866`, `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `scripts/test-office-2048-e2e.py`, `scripts/test-cross-module-mutations.py`, `scripts/verify-e2e-triad.py` |
+| `std/greenchat_e2e_contract.gs` | 168 | `gc_mix64:13`, `gc_f_err:66` | `ci/mandatory-checks.json:803,844`, `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `scripts/test-greenchat-e2e.py`, `scripts/test-cross-module-mutations.py`, `scripts/verify-e2e-triad.py` |
+| `std/slteshka_e2e_contract.gs` | 174 | `slt_mix64:9`, `slt_f_err:73` | `ci/mandatory-checks.json:822,845`, `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `scripts/test-slteshka-e2e.py`, `scripts/test-cross-module-mutations.py`, `scripts/verify-e2e-triad.py` |
+| `std/frame_abi_triad_verifier.gs` | 203 | `triad_mix64:39`, `triad_f_err:44` | `ci/mandatory-checks.json:841`, `std/SHA256SUMS`, `evolution/std-semantic-index.tsv`, `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, `selfhost-pure-gs/runtime/gs_driver_p3.c:5095` (comment only) |
