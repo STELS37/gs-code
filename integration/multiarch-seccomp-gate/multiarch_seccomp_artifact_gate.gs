@@ -1,15 +1,19 @@
 // integration/multiarch-seccomp-gate/multiarch_seccomp_artifact_gate.gs
 // Contour 4 / Mission 4.3: End-to-End Multiarch (x86_64 + aarch64)
 // seccomp-BPF Artifact Verification Gate.
-// Emits static zero-libc ELF64 artifacts for both x86_64 (e_machine=62) and
-// aarch64 (e_machine=183) with embedded effect-driven cBPF seccomp filters,
-// verifies paired positive/negative enforcement on both arches via built-in
-// cBPF VM, verifies cross-arch spoof rejection, and confirms 2-run byte parity.
+// Consumes real auto-generated cBPF streams from
+// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (mode=3, mask=127)
+// on stdin (fail-closed on empty/truncated input), wraps them in static
+// zero-libc ELF64 artifacts for both x86_64 (e_machine=62) and aarch64
+// (e_machine=183), verifies paired positive/negative enforcement (incl.
+// W^X and SOCK_STREAM/SOCK_DGRAM/SOCK_RAW), cross-arch spoof rejection,
+// and 2-run byte parity.
 
 fn ma_arch_x86() -> int = 3221225534;     // AUDIT_ARCH_X86_64  (0xC000003E)
 fn ma_arch_a64() -> int = 3221225655;     // AUDIT_ARCH_AARCH64 (0xC00000B7)
 fn ma_ret_allow() -> int = 2147418112;    // SECCOMP_RET_ALLOW        (0x7FFF0000)
 fn ma_ret_kill() -> int = 2147483648;     // SECCOMP_RET_KILL_PROCESS (0x80000000)
+fn ma_bpf_bytes() -> int = 392;           // mask=127 auto-BPF: 49 insns * 8 B
 
 effect(mmap) fn ma_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn ma_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
@@ -31,64 +35,38 @@ effect(mmap) fn ma_zero_s(dst:int, i:int, _u:int) -> int =
 effect(mmap) fn ma_zero(b:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(ma_zero_s, n, b, 0) & 0);
 
-effect(mmap) fn ma_ins(p:int, idx:int, op:int, jt:int, jf:int, k:int) -> int =
-  let o = idx * 8 in
-  let _0 = ma_p16(p, o, op) in
-  let _1 = ma_sb(p, o + 2, jt) in
-  let _2 = ma_sb(p, o + 3, jf) in
-  let _3 = ma_p32(p, o + 4, k) in
-  idx + 1 + ((_0 + _1 + _2 + _3) & 0);
+effect(mmap) fn ma_copy_s(dst:int, i:int, src:int) -> int =
+  let _w = ma_sb(dst, i, ma_ub(src, i)) in dst + (_w & 0);
+effect(mmap) fn ma_copy(dst:int, src:int, n:int) -> int =
+  (n <= 0) ? 0 : (iterate(ma_copy_s, n, dst, src) & 0);
 
-effect(mmap) fn ma_allow(p:int, idx:int, k:int) -> int =
-  let i1 = ma_ins(p, idx, 21, 0, 1, k) in
-  ma_ins(p, i1, 6, 0, 0, ma_ret_allow());
+effect(fs_ro, mmap) fn ma_read_step(st:int, _i:int, ctx:int) -> int =
+  let rem = ma_g32(st, 0) in
+  (rem == 0 || ma_g32(st, 4) != 0) ? st : (
+    let base = ma_g32(ctx, 0) | (ma_g32(ctx, 4) << 32) in
+    let off = ma_g32(st, 8) in
+    let r = sys_read(0, base + off, rem) in
+    (r <= 0) ? (
+      let _e = ma_p32(st, 4, 1) in st + (_e & 0)
+    ) : (
+      let _0 = ma_p32(st, 0, rem - r) in
+      let _1 = ma_p32(st, 8, off + r) in
+      st + ((_0 + _1) & 0)
+    )
+  );
 
-effect(mmap) fn ma_allow_opt(p:int, idx:int, en:int, k:int) -> int =
-  (en != 0) ? ma_allow(p, idx, k) : idx;
-
-effect(mmap)
-fn ma_emit_bpf(p:int, arch:int, e_time:int, e_ro:int, e_rw:int, e_net:int, e_mem:int, e_dir:int, e_proc:int) -> int =
-  let e_fs = (e_ro != 0 || e_rw != 0) ? 1 : 0 in
-  let i0 = ma_ins(p, 0,  32, 0, 0, 4) in
-  let i1 = ma_ins(p, i0, 21, 1, 0, (arch == 0) ? ma_arch_x86() : ma_arch_a64()) in
-  let i2 = ma_ins(p, i1, 6,  0, 0, ma_ret_kill()) in
-  let i3 = ma_ins(p, i2, 32, 0, 0, 0) in
-  let i4 = ma_allow(p, i3, (arch == 0) ? 0   : 63) in
-  let i5 = ma_allow(p, i4, (arch == 0) ? 1   : 64) in
-  let i6 = ma_allow(p, i5, (arch == 0) ? 60  : 93) in
-  let i7 = ma_allow(p, i6, (arch == 0) ? 231 : 94) in
-  let t0 = ma_allow_opt(p, i7, e_time, (arch == 0) ? 228 : 113) in
-  let t1 = ma_allow_opt(p, t0, e_time, (arch == 0) ? 35  : 101) in
-  let t2 = ma_allow_opt(p, t1, e_time, (arch == 0) ? 318 : 278) in
-  let f0 = ma_allow_opt(p, t2, e_fs,   (arch == 0) ? 257 : 56) in
-  let f1 = ma_allow_opt(p, f0, e_fs,   (arch == 0) ? 3   : 57) in
-  let f2 = ma_allow_opt(p, f1, e_fs,   (arch == 0) ? 5   : 80) in
-  let f3 = ma_allow_opt(p, f2, e_fs,   (arch == 0) ? 8   : 62) in
-  let w0 = ma_allow_opt(p, f3, e_rw,   (arch == 0) ? 74  : 82) in
-  let w1 = ma_allow_opt(p, w0, e_rw,   (arch == 0) ? 77  : 46) in
-  let w2 = ma_allow_opt(p, w1, e_rw,   (arch == 0) ? 316 : 276) in
-  let n0 = ma_allow_opt(p, w2, e_net,  (arch == 0) ? 41  : 198) in
-  let n1 = ma_allow_opt(p, n0, e_net,  (arch == 0) ? 42  : 203) in
-  let n2 = ma_allow_opt(p, n1, e_net,  (arch == 0) ? 43  : 202) in
-  let n3 = ma_allow_opt(p, n2, e_net,  (arch == 0) ? 49  : 200) in
-  let n4 = ma_allow_opt(p, n3, e_net,  (arch == 0) ? 50  : 201) in
-  let n5 = ma_allow_opt(p, n4, e_net,  (arch == 0) ? 44  : 206) in
-  let n6 = ma_allow_opt(p, n5, e_net,  (arch == 0) ? 45  : 207) in
-  let m0 = ma_allow_opt(p, n6, e_mem,  (arch == 0) ? 9   : 222) in
-  let m1 = ma_allow_opt(p, m0, e_mem,  (arch == 0) ? 11  : 215) in
-  let m2 = ma_allow_opt(p, m1, e_mem,  (arch == 0) ? 12  : 214) in
-  let d0 = ma_allow_opt(p, m2, e_dir,  (arch == 0) ? 217 : 61) in
-  let r0 = ma_allow_opt(p, d0, e_proc, (arch == 0) ? 56  : 220) in
-  let r1 = ma_allow_opt(p, r0, e_proc, (arch == 0) ? 59  : 221) in
-  let r2 = ma_allow_opt(p, r1, e_proc, (arch == 0) ? 61  : 260) in
-  let r3 = ma_allow_opt(p, r2, e_proc, (arch == 0) ? 293 : 59) in
-  ma_ins(p, r3, 6, 0, 0, ma_ret_kill());
+effect(fs_ro, mmap) fn ma_read_exact(dst:int, need:int, st:int, ctx:int) -> int =
+  let _0 = ma_p32(st, 0, need) in
+  let _1 = ma_p32(st, 4, 0) in
+  let _2 = ma_p32(st, 8, 0) in
+  let _3 = ma_p32(ctx, 0, dst & 4294967295) in
+  let _4 = ma_p32(ctx, 4, (dst >> 32) & 4294967295) in
+  let st2 = iterate(ma_read_step, need, st + ((_0 + _1 + _2 + _3 + _4) & 0), ctx) in
+  (ma_g32(st2, 0) == 0 && ma_g32(st2, 4) == 0) ? need : (0 - 1);
 
 effect(mmap)
-fn ma_emit_elf64(buf:int, arch:int, e_time:int, e_ro:int, e_rw:int, e_net:int, e_mem:int, e_dir:int, e_proc:int) -> int =
-  let _z = ma_zero(buf, 1024) in
-  let nins = ma_emit_bpf(buf + 136, arch, e_time, e_ro, e_rw, e_net, e_mem, e_dir, e_proc) in
-  let fsz = 136 + nins * 8 in
+fn ma_wrap_elf64(buf:int, arch:int, bpf_len:int) -> int =
+  let fsz = 136 + bpf_len in
   let em = (arch == 0) ? 62 : 183 in
   let _0  = ma_p32(buf, 0, 1179403647) in
   let _1  = ma_sb(buf, 4, 2) in
@@ -125,7 +103,7 @@ fn ma_emit_elf64(buf:int, arch:int, e_time:int, e_ro:int, e_rw:int, e_net:int, e
     let d = ma_p32(buf, 132, 3558866944) in // brk #0
     (a + b + c + d) & 0
   ) in
-  fsz + ((_z + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20) & 0);
+  fsz + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20) & 0);
 
 effect(mmap) fn ma_vm_step(st:int, _i:int, ctx:int) -> int =
   let done = ma_g32(st, 8) in
@@ -146,9 +124,16 @@ effect(mmap) fn ma_vm_step(st:int, _i:int, ctx:int) -> int =
       let k  = ma_g32(prog, o + 4) in
       let q_arch = ma_g32(ctx, 12) in
       let q_nr   = ma_g32(ctx, 16) in
+      let q_a0   = ma_g32(ctx, 20) in
+      let q_a1   = ma_g32(ctx, 24) in
+      let q_a2   = ma_g32(ctx, 28) in
       (op == 32) ? (
-        let nv = (k == 4) ? q_arch : ((k == 0) ? q_nr : 0) in
+        let nv = (k == 4) ? q_arch : ((k == 0) ? q_nr : ((k == 16) ? q_a0 : ((k == 24) ? q_a1 : ((k == 32) ? q_a2 : 0)))) in
         let _0 = ma_p32(st, 4, nv) in
+        let _1 = ma_p32(st, 0, pc + 1) in
+        st + ((_0 + _1) & 0)
+      ) : (op == 84) ? (
+        let _0 = ma_p32(st, 4, acc & k) in
         let _1 = ma_p32(st, 0, pc + 1) in
         st + ((_0 + _1) & 0)
       ) : (op == 21) ? (
@@ -167,7 +152,7 @@ effect(mmap) fn ma_vm_step(st:int, _i:int, ctx:int) -> int =
     )
   );
 
-effect(mmap) fn ma_vm_eval(prog:int, nins:int, arch:int, nr:int, st:int, ctx:int) -> int =
+effect(mmap) fn ma_vm_eval(prog:int, nins:int, arch:int, nr:int, a0:int, a1:int, a2:int, st:int, ctx:int) -> int =
   let _0 = ma_p32(st, 0, 0) in
   let _1 = ma_p32(st, 4, 0) in
   let _2 = ma_p32(st, 8, 0) in
@@ -177,14 +162,20 @@ effect(mmap) fn ma_vm_eval(prog:int, nins:int, arch:int, nr:int, st:int, ctx:int
   let _6 = ma_p32(ctx, 8, nins) in
   let _7 = ma_p32(ctx, 12, arch) in
   let _8 = ma_p32(ctx, 16, nr) in
-  let st2 = iterate(ma_vm_step, nins + 2, st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0), ctx) in
+  let _9 = ma_p32(ctx, 20, a0) in
+  let _a = ma_p32(ctx, 24, a1) in
+  let _b = ma_p32(ctx, 28, a2) in
+  let st2 = iterate(ma_vm_step, nins + 6, st + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b) & 0), ctx) in
   ma_g32(st2, 12);
 
-effect(mmap) fn ma_chk(ex:int, ea:int, nins:int, xnr:int, anr:int, want:int, st:int, ctx:int) -> int =
+effect(mmap) fn ma_chk_args(ex:int, ea:int, nins:int, xnr:int, anr:int, a0:int, a1:int, a2:int, want:int, st:int, ctx:int) -> int =
   let exp = (want != 0) ? ma_ret_allow() : ma_ret_kill() in
-  let rx = ma_vm_eval(ex + 136, nins, ma_arch_x86(), xnr, st, ctx) in
-  let ra = ma_vm_eval(ea + 136, nins, ma_arch_a64(), anr, st, ctx) in
+  let rx = ma_vm_eval(ex + 136, nins, ma_arch_x86(), xnr, a0, a1, a2, st, ctx) in
+  let ra = ma_vm_eval(ea + 136, nins, ma_arch_a64(), anr, a0, a1, a2, st, ctx) in
   (rx == exp && ra == exp) ? 0 : 1;
+
+effect(mmap) fn ma_chk(ex:int, ea:int, nins:int, xnr:int, anr:int, want:int, st:int, ctx:int) -> int =
+  ma_chk_args(ex, ea, nins, xnr, anr, 0, 0, 0, want, st, ctx);
 
 effect(mmap) fn ma_fnv_step(st:int, i:int, ctx:int) -> int =
   let p = ma_g32(ctx, 0) | (ma_g32(ctx, 4) << 32) in
@@ -194,24 +185,24 @@ effect(mmap) fn ma_fnv_step(st:int, i:int, ctx:int) -> int =
   let _0 = ma_p32(st, 0, nh) in
   st + (_0 & 0);
 
-effect(mmap) fn ma_fnv32(p:int, nbytes:int, st:int, ctx:int) -> int =
+effect(mmap) fn ma_fnv32(p:int, n:int, st:int, ctx:int) -> int =
   let _0 = ma_p32(st, 0, 2166136261) in
   let _1 = ma_p32(ctx, 0, p & 4294967295) in
   let _2 = ma_p32(ctx, 4, (p >> 32) & 4294967295) in
-  let st2 = iterate(ma_fnv_step, nbytes, st + ((_0 + _1 + _2) & 0), ctx) in
+  let st2 = iterate(ma_fnv_step, n, st + ((_0 + _1 + _2) & 0), ctx) in
   ma_g32(st2, 0);
 
 effect(mmap) fn ma_write_ok(outb:int) -> int =
-  let _0  = ma_sb(outb, 0,  77) in // M
-  let _1  = ma_sb(outb, 1,  65) in // A
-  let _2  = ma_sb(outb, 2,  95) in // _
-  let _3  = ma_sb(outb, 3,  65) in // A
-  let _4  = ma_sb(outb, 4,  82) in // R
-  let _5  = ma_sb(outb, 5,  84) in // T
-  let _6  = ma_sb(outb, 6,  73) in // I
-  let _7  = ma_sb(outb, 7,  70) in // F
-  let _8  = ma_sb(outb, 8,  65) in // A
-  let _9  = ma_sb(outb, 9,  67) in // C
+  let _0 = ma_sb(outb, 0, 77) in   // M
+  let _1 = ma_sb(outb, 1, 65) in   // A
+  let _2 = ma_sb(outb, 2, 95) in   // _
+  let _3 = ma_sb(outb, 3, 65) in   // A
+  let _4 = ma_sb(outb, 4, 82) in   // R
+  let _5 = ma_sb(outb, 5, 84) in   // T
+  let _6 = ma_sb(outb, 6, 73) in   // I
+  let _7 = ma_sb(outb, 7, 70) in   // F
+  let _8 = ma_sb(outb, 8, 65) in   // A
+  let _9 = ma_sb(outb, 9, 67) in   // C
   let _10 = ma_sb(outb, 10, 84) in // T
   let _11 = ma_sb(outb, 11, 95) in // _
   let _12 = ma_sb(outb, 12, 79) in // O
@@ -219,7 +210,7 @@ effect(mmap) fn ma_write_ok(outb:int) -> int =
   let _14 = ma_sb(outb, 14, 10) in // \n
   15 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14) & 0);
 
-effect(write, mmap, exit_group)
+effect(read, fs_ro, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   (mem < 0) ? 10 : (
@@ -230,41 +221,62 @@ fn main(argc_dummy:int) -> int =
     let st  = mem + 4096 in
     let ctx = mem + 4160 in
     let outb = mem + 4224 in
-    let sx1 = ma_emit_elf64(ex1, 0, 0, 0, 1, 1, 1, 0, 0) in
-    let sa1 = ma_emit_elf64(ea1, 1, 0, 0, 1, 1, 1, 0, 0) in
-    let sx2 = ma_emit_elf64(ex2, 0, 0, 0, 1, 1, 1, 0, 0) in
-    let sa2 = ma_emit_elf64(ea2, 1, 0, 0, 1, 1, 1, 0, 0) in
-    let nins = (sx1 - 136) / 8 in
-    let hdr_err = ((sx1 != sa1) || (sx1 != sx2) || (sa1 != sa2)
-                || (ma_g32(ex1, 0) != 1179403647) || (ma_g32(ea1, 0) != 1179403647)
-                || (ma_g16(ex1, 18) != 62) || (ma_g16(ea1, 18) != 183)
-                || (ma_g16(ex1, 56) != 1) || (ma_g16(ea1, 56) != 1)) ? 1 : 0 in
-    let hx1 = ma_fnv32(ex1, sx1, st, ctx) in
-    let hx2 = ma_fnv32(ex2, sx2, st, ctx) in
-    let ha1 = ma_fnv32(ea1, sa1, st, ctx) in
-    let ha2 = ma_fnv32(ea2, sa2, st, ctx) in
-    let det_err = ((hx1 != hx2) || (ha1 != ha2) || (hx1 == ha1)) ? 2 : 0 in
-    let sp_err = ((ma_vm_eval(ex1 + 136, nins, ma_arch_a64(), 0, st, ctx) != ma_ret_kill())
-               || (ma_vm_eval(ea1 + 136, nins, ma_arch_x86(), 63, st, ctx) != ma_ret_kill())) ? 4 : 0 in
-    let pf_err =
-      ma_chk(ex1, ea1, nins, 0,   63,  1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 1,   64,  1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 60,  93,  1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 231, 94,  1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 257, 56,  1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 74,  82,  1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 41,  198, 1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 42,  203, 1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 9,   222, 1, st, ctx)
-      + ma_chk(ex1, ea1, nins, 228, 113, 0, st, ctx)
-      + ma_chk(ex1, ea1, nins, 217, 61,  0, st, ctx)
-      + ma_chk(ex1, ea1, nins, 59,  221, 0, st, ctx)
-      + ma_chk(ex1, ea1, nins, 101, 117, 0, st, ctx)
-      + ma_chk(ex1, ea1, nins, 169, 142, 0, st, ctx) in
-    let errs = hdr_err + det_err + sp_err + pf_err in
-    (errs != 0) ? (20 + (errs & 63)) : (
-      let olen = ma_write_ok(outb) in
-      let _w = sys_write(1, outb, olen) in
-      0
+    let _zx = ma_zero(ex1, 1024) in
+    let _za = ma_zero(ea1, 1024) in
+    let _zx2 = ma_zero(ex2, 1024) in
+    let _za2 = ma_zero(ea2, 1024) in
+    let rx = ma_read_exact(ex1 + 136, ma_bpf_bytes(), st, ctx) in
+    let ra = (rx == ma_bpf_bytes()) ? ma_read_exact(ea1 + 136, ma_bpf_bytes(), st, ctx) : (0 - 1) in
+    (rx != ma_bpf_bytes() || ra != ma_bpf_bytes()) ? 19 : (
+      let _cx = ma_copy(ex2 + 136, ex1 + 136, ma_bpf_bytes()) in
+      let _ca = ma_copy(ea2 + 136, ea1 + 136, ma_bpf_bytes()) in
+      let sx1 = ma_wrap_elf64(ex1, 0, rx) in
+      let sa1 = ma_wrap_elf64(ea1, 1, ra) in
+      let sx2 = ma_wrap_elf64(ex2, 0, rx) in
+      let sa2 = ma_wrap_elf64(ea2, 1, ra) in
+      let nins = rx / 8 in
+      let hdr_err = ((sx1 != sa1) || (sx1 != sx2) || (sa1 != sa2)
+                  || (ma_g32(ex1, 0) != 1179403647) || (ma_g32(ea1, 0) != 1179403647)
+                  || (ma_g16(ex1, 18) != 62) || (ma_g16(ea1, 18) != 183)
+                  || (ma_g16(ex1, 56) != 1) || (ma_g16(ea1, 56) != 1)) ? 1 : 0 in
+      let hx1 = ma_fnv32(ex1, sx1, st, ctx) in
+      let hx2 = ma_fnv32(ex2, sx2, st, ctx) in
+      let ha1 = ma_fnv32(ea1, sa1, st, ctx) in
+      let ha2 = ma_fnv32(ea2, sa2, st, ctx) in
+      let det_err = ((hx1 != hx2) || (ha1 != ha2) || (hx1 == ha1)) ? 2 : 0 in
+      let sp_err = ((ma_vm_eval(ex1 + 136, nins, ma_arch_a64(), 0, 0, 0, 0, st, ctx) != ma_ret_kill())
+                 || (ma_vm_eval(ea1 + 136, nins, ma_arch_x86(), 63, 0, 0, 0, st, ctx) != ma_ret_kill())) ? 4 : 0 in
+      let pf_err =
+        ma_chk(ex1, ea1, nins, 0,   63,  1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 1,   64,  1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 60,  93,  1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 231, 94,  1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 257, 56,  1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 3,   57,  1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 5,   80,  1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 74,  82,  1, st, ctx)
+        + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 1, 0, 1, st, ctx)
+        + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 2, 0, 0, st, ctx)
+        + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 3, 0, 0, st, ctx)
+        + ma_chk(ex1, ea1, nins, 49,  200, 1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 50,  201, 1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 288, 242, 1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 54,  208, 1, st, ctx)
+        + ma_chk_args(ex1, ea1, nins, 9,  222, 0, 0, 3, 1, st, ctx)
+        + ma_chk_args(ex1, ea1, nins, 9,  222, 0, 0, 6, 0, st, ctx)
+        + ma_chk_args(ex1, ea1, nins, 10, 226, 0, 0, 3, 1, st, ctx)
+        + ma_chk_args(ex1, ea1, nins, 10, 226, 0, 0, 6, 0, st, ctx)
+        + ma_chk(ex1, ea1, nins, 11,  215, 1, st, ctx)
+        + ma_chk(ex1, ea1, nins, 228, 113, 0, st, ctx)
+        + ma_chk(ex1, ea1, nins, 217, 61,  0, st, ctx)
+        + ma_chk(ex1, ea1, nins, 59,  221, 0, st, ctx)
+        + ma_chk(ex1, ea1, nins, 101, 117, 0, st, ctx)
+        + ma_chk(ex1, ea1, nins, 169, 142, 0, st, ctx) in
+      let errs = hdr_err + det_err + sp_err + pf_err + ((_zx + _za + _zx2 + _za2 + _cx + _ca) & 0) in
+      (errs != 0) ? (20 + (errs & 63)) : (
+        let olen = ma_write_ok(outb) in
+        let _w = sys_write(1, outb, olen) in
+        (_w == olen) ? 0 : 1
+      )
     )
   );
