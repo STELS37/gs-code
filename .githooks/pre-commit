@@ -2568,6 +2568,14 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/wii-wad-container-pure-gs/wii_wad_c
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/wii-wad-container-pure-gs/wii_wad_container_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "445801b7c305a11acf695d372dd182b96c240764013808252e8ad70e2b6fc9b3" ] && echo "WII_WAD_CONTAINER_PURE_GS_GATE=PASS" || { echo "WII_WAD_CONTAINER_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/msx-rom-ab-pure-gs/msx_rom_ab_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/msx-rom-ab-pure-gs/msx_rom_ab_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "be0b9743e21bad1e4bc0e0d4664a44def03ddf989a54c0adbb30b81032071bad" ] && echo "MSX_ROM_AB_PURE_GS_GATE=PASS" || { echo "MSX_ROM_AB_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/sega-32x-hdr-pure-gs/sega_32x_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sega-32x-hdr-pure-gs/sega_32x_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "7a2809ee2287df0586459ef04475d7077c1b357855e6366e24f1417251d4fe83" ] && echo "SEGA_32X_HDR_PURE_GS_GATE=PASS" || { echo "SEGA_32X_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
