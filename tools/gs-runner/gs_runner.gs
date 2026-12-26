@@ -255,6 +255,45 @@ fn parse_arr_step(acc:int, i:int, st:int) -> int =
   ) :
   (let u = sset(st, 19, 1) in acc + (u & 0));
 
+// V24: Parse optional "expected_rc": <0..255> within the same JSON object (stop at '}').
+fn is_expected_rc_key(buf:int, pos:int, n:int) -> int =
+  pos + 14 >= n ? 0 :
+  (ub(buf, pos) == 34 && ub(buf, pos + 1) == 101 && ub(buf, pos + 2) == 120 &&
+   ub(buf, pos + 3) == 112 && ub(buf, pos + 4) == 101 && ub(buf, pos + 5) == 99 &&
+   ub(buf, pos + 6) == 116 && ub(buf, pos + 7) == 101 && ub(buf, pos + 8) == 100 &&
+   ub(buf, pos + 9) == 95 && ub(buf, pos + 10) == 114 && ub(buf, pos + 11) == 99 &&
+   ub(buf, pos + 12) == 34 && ub(buf, pos + 13) == 58) ? 1 : 0;
+
+fn parse_dec_u8_step(acc:int, i:int, st:int) -> int =
+  let cur = sget(st, 23) in
+  let n = sget(st, 14) in
+  cur >= n ? acc :
+  let c = ub(st + 131072, cur) in
+  (c < 48 || c > 57) ? acc :
+  let u = sset(st, 23, cur + 1) in
+  ((acc * 10) + (c - 48)) + (u & 0);
+
+fn scan_expected_rc_step(acc:int, i:int, st:int) -> int =
+  // acc: -1 = stopped/found, otherwise current scan position
+  acc < 0 ? acc :
+  let n = sget(st, 14) in
+  let buf = st + 131072 in
+  acc >= n ? (0 - 1) :
+  let ch = ub(buf, acc) in
+  ch == 125 ? (0 - 1) :
+  is_expected_rc_key(buf, acc, n) == 1 ? (
+    let p0 = iterate(skip_ws_step, 16, acc + 14, buf) in
+    let u0 = sset(st, 23, p0) in
+    let val = iterate(parse_dec_u8_step, 4, 0, u0) in
+    let u1 = sset(st, 22, (sget(st, 23) > p0 && val >= 0 && val <= 255) ? val : 0) in
+    (0 - 1) + (u1 & 0)
+  ) : (acc + 1);
+
+fn find_expected_rc(st:int, p_after_arr:int) -> int =
+  let u0 = sset(st, 22, 0) in
+  let r = iterate(scan_expected_rc_step, 256, p_after_arr, u0) in
+  sget(st + (r & 0), 22);
+
 effect(fork, execve, wait4, exit_group, mmap)
 fn exec_parsed_array(st:int, p_after_bracket:int) -> int =
   let s0 = sset(sset(sset(sset(st, 17, 0), 18, 0), 19, 0), 20, 0) in
@@ -267,8 +306,9 @@ fn exec_parsed_array(st:int, p_after_bracket:int) -> int =
   ) :
   let z = bslice_put_u64_le_ret(st, 16384 + argc * 8, 0) in
   let bin = bslice_get_u64_le(st + (z & 0), 16384) in
+  let want_rc = find_expected_rc(st, sget(st, 21)) in
   let rc = run_direct_argv(st, bin, st + 16384) in
-  rc == 0 ? (
+  rc == want_rc ? (
     let ok = sset(st, 11, sget(st, 11) + 1) in ok & 0
   ) : (
     let fl = sset(st, 12, sget(st, 12) + 1) in fl & 0
