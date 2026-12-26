@@ -20,21 +20,12 @@ fn rd_u64(b:int, off:int) -> int =
 fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let idx = bslice_find_u8(p, 0, 4096, 0) in
-  idx < 0 ? 4096 : idx;
-
-effect(mmap)
-fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
-  bslice_copy_n(b, dst_off, b, src_off, len);
-
 fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   buf_set_byte(b, rd_u32(b, 0) + i, buf_byte(rd_u64(b, 24), i)) + acc * 0;
 
 effect(mmap)
 fn copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
-  let n = cstr_len(src_ptr) in
+  let n = bslice_cstr_len(src_ptr, 4096) in
   let cn = n > max_len ? max_len : n in
   let u0 = wr_u32(b, 0, dst_off) in
   let u1 = wr_u64(b, 24, src_ptr) in
@@ -96,7 +87,7 @@ fn scan_dir_step(acc:int, k:int, b:int) -> int =
   let c2 = buf_byte(b, noff + 2) in
   let is_dot = (c0 == 46 && (c1 == 0 || (c1 == 46 && c2 == 0))) ? 1 : 0 in
   is_dot == 1 ? (pos + reclen) : (
-    let nlen = cstr_len(b + noff) in
+    let nlen = bslice_cstr_len(b + noff, 4096) in
     let mode = rd_u32(b, 84) in
     let hit = mode == 0 ? 1 :
               mode == 1 ? ends_with_elf(b, noff, nlen) :
@@ -220,7 +211,7 @@ fn do_selftest(b:int) -> int =
 
 effect(openat, read, write, close, mmap, proc, mem)
 fn check_seed_inv(b:int, rlen:int) -> int =
-  let c0 = copy_bytes(b, 2048, 1024, rlen) in
+  let c0 = bslice_copy_n(b, 2048, b, 1024, rlen) in
   let bl = put_bootstrap(b, 2048 + rlen) in
   let s1 = scan_dir_count(b, b + 2048, 1, 0, 0) in
   let cnt1 = s1 == 1 ? rd_u32(b, 80) : 0 in
@@ -239,11 +230,11 @@ fn check_seed_inv(b:int, rlen:int) -> int =
 
 effect(openat, read, write, close, proc, exit_group, mmap, mem)
 fn check_seed_sha(b:int, rlen:int) -> int =
-  let c1 = copy_bytes(b, 3072, 1024, rlen) in
+  let c1 = bslice_copy_n(b, 3072, b, 1024, rlen) in
   let bl = put_bootstrap(b, 3072 + rlen) in
   let sdl = put_seed(b, 3072 + rlen + bl) in
   let tlen = rlen + bl + sdl in
-  let c2 = copy_bytes(b, 5120, 3072, tlen) in
+  let c2 = bslice_copy_n(b, 5120, b, 3072, tlen) in
   let shl = put_sha256_ext(b, 5120 + tlen) in
   let sfd = sys_openat(0 - 100, b + 5120, 0, 0) in
   let exp_ok = sfd >= 0 ? (
@@ -263,14 +254,14 @@ fn check_seed_sha(b:int, rlen:int) -> int =
 
 effect(openat, read, write, close, mmap, proc, mem)
 fn check_cas_and_kill(b:int, rlen:int) -> int =
-  let c0 = copy_bytes(b, 2048, 1024, rlen) in
+  let c0 = bslice_copy_n(b, 2048, b, 1024, rlen) in
   let lc = put_cas(b, 2048 + rlen) in
   let s3 = scan_dir_count(b, b + 2048, 0, 0, 0) in
   let cas_cnt = s3 == 1 ? rd_u32(b, 80) : 0 in
   let p0 = sys_write(1, "GS_CAS_DIR=.gs-cache/cas entries=", 33) in
   let p1 = sys_write_i64(1, cas_cnt) in
   let p2 = sys_write(1, "\n", 1) in
-  let c1 = copy_bytes(b, 2048, 1024, rlen) in
+  let c1 = bslice_copy_n(b, 2048, b, 1024, rlen) in
   let ls = put_selfhost(b, 2048 + rlen) in
   let s4 = scan_dir_count(b, b + 2048, 2, 0, 0) in
   let cb_cnt = s4 == 1 ? rd_u32(b, 80) : 0 in

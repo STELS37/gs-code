@@ -352,14 +352,6 @@ fn arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
   let _w = slice_make(out_hdr, p, sz) in
   (_w & 0);
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc :
-  (buf_byte(p, i) == 0 ? i : acc);
-
-fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
-  r < 0 ? 4096 : r;
-
 effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let hay = k_get_u64_le(st, 0) in
@@ -388,7 +380,7 @@ effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
 
 effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
-  let n = cstr_len(s) in
+  let n = bslice_cstr_len(s, 4096) in
   sys_write(fd, s, n);
 
 effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =

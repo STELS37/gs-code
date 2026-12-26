@@ -26,15 +26,6 @@ fn wr_u32_le(b:int, o:int, v:int) -> int =
   let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
   (_0 + _1 + _2 + _3) >= 0 ? 0 : 1;
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 512, 0) in
-  r < 0 ? 512 : r;
-
-effect(mmap)
-fn copy_bytes(dst:int, src:int, n:int) -> int =
-  bslice_copy_n(dst, 0, src, 0, n);
-
 fn is_dot_or_dotdot(p:int) -> int =
   let c0 = buf_byte(p, 0) in
   let c1 = buf_byte(p, 1) in
@@ -49,13 +40,13 @@ fn eq_hex64(b:int, exp_off:int) -> int =
 
 effect(mmap)
 fn ends3(p:int, c0:int, c1:int, c2:int) -> int =
-  let l = cstr_len(p) in
+  let l = bslice_cstr_len(p, 512) in
   l < 3 ? 0 :
   (buf_byte(p, l - 3) == c0 && buf_byte(p, l - 2) == c1 && buf_byte(p, l - 1) == c2) ? 1 : 0;
 
 effect(mmap)
 fn ends4(p:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  let l = cstr_len(p) in
+  let l = bslice_cstr_len(p, 512) in
   l < 4 ? 0 :
   (buf_byte(p, l - 4) == c0 && buf_byte(p, l - 3) == c1 && buf_byte(p, l - 2) == c2 && buf_byte(p, l - 1) == c3) ? 1 : 0;
 
@@ -74,7 +65,7 @@ fn is_forbidden(p:int) -> int =
   ends3(p, 46, 116, 115) == 1 ? 1 :
   ends3(p, 46, 112, 121) == 1 ? 1 :
   ends4(p, 46, 112, 121, 99) == 1 ? 1 :
-  let l = cstr_len(p) in
+  let l = bslice_cstr_len(p, 512) in
   l < 11 ? 0 : iterate(has_mcpbackup_step, l - 10, 0, p);
 
 effect(mmap)
@@ -83,15 +74,15 @@ fn is_elf_ext(p:int) -> int =
 
 effect(mmap)
 fn join_into(dst:int, dir:int, name:int) -> int =
-  let dl = cstr_len(dir) in
-  let nl = cstr_len(name) in
+  let dl = bslice_cstr_len(dir, 512) in
+  let nl = bslice_cstr_len(name, 512) in
   let dl1 = (dl > 1 && buf_byte(dir, dl - 1) == 47) ? (dl - 1) : dl in
   let need = (dl1 > 0 && buf_byte(dir, dl1 - 1) != 47) ? 1 : 0 in
   let total = dl1 + need + nl in
   total >= 511 ? (0 - 1) :
-  let _c0 = copy_bytes(dst, dir, dl1) in
+  let _c0 = bslice_copy_n(dst, 0, dir, 0, dl1) in
   let _sl = need == 1 ? buf_set_byte(dst, dl1, 47) : 0 in
-  let _c1 = copy_bytes(dst + dl1 + need, name, nl) in
+  let _c1 = bslice_copy_n(dst + dl1 + need, 0, name, 0, nl) in
   let _z = buf_set_byte(dst, total, 0) in
   (_c0 + _sl + _c1 + _z) >= 0 ? total : (0 - 1);
 
@@ -220,8 +211,8 @@ fn verify_one_sum_line(b:int, start:int, len:int) -> int =
   let foff = (foff0 < len1 && (buf_byte(base, foff0) == 32 || buf_byte(base, foff0) == 42)) ? (foff0 + 1) : foff0 in
   let flen = len1 - foff in
   (flen <= 0 || flen >= 255) ? inc_u64(b, 8480) :
-  let _ce = copy_bytes(b + 10240, base, 64) in
-  let _cf = copy_bytes(b + 10304, base + foff, flen) in
+  let _ce = bslice_copy_n(b + 10240, 0, base, 0, 64) in
+  let _cf = bslice_copy_n(b + 10304, 0, base + foff, 0, flen) in
   let _zf = buf_set_byte(b + 10304 + (_cf & 0), flen, 0) in
   let jl = join_into(b + 9216, b + 8704, b + 10304 + ((_ce + _cf + _zf) & 0)) in
   jl < 0 ? inc_u64(b, 8480) :

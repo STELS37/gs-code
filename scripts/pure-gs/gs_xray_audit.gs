@@ -23,15 +23,6 @@ fn is_alpha(c:int) -> int =
 fn is_alnum(c:int) -> int =
   (is_alpha(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
-fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
-
 fn copy_bb_step(acc:int, k:int, b:int) -> int =
   let dst = rd_u32(b, 296) in
   let src = rd_u32(b, 300) in
@@ -121,7 +112,7 @@ fn fmt_u(b:int, v:int) -> int =
     n + rv * 0
   );
 
-effect(write)
+effect(write, mmap)
 fn wr_u(b:int, v:int) -> int =
   let n = fmt_u(b, v) in
   sys_write(1, b + 2048, n);
@@ -143,21 +134,21 @@ effect(write)
 fn wr_sp_step(acc:int, k:int, d:int) -> int =
   acc + sys_write(1, " ", 1);
 
-effect(write)
+effect(write, mmap)
 fn wr_pad_left(b:int, v:int, width:int) -> int =
   let n = fmt_u(b, v) in
   let sp = width > n ? iterate(wr_sp_step, width - n, 0, 0) : 0 in
   let w = sys_write(1, b + 2048, n) in
   sp + w;
 
-effect(write)
+effect(write, mmap)
 fn wr_pad_right(b:int, v:int, width:int) -> int =
   let n = fmt_u(b, v) in
   let w = sys_write(1, b + 2048, n) in
   let sp = width > n ? iterate(wr_sp_step, width - n, 0, 0) : 0 in
   w + sp;
 
-effect(write)
+effect(write, mmap)
 fn wr_jesc_byte(c:int) -> int =
   c == 92 ? sys_write(1, "\\\\", 2) :
   c == 34 ? sys_write(1, "\\\"", 2) :
@@ -629,7 +620,7 @@ fn emit_uncov_txt_step(acc:int, fid:int, b:int) -> int =
 effect(openat, read, write, close, exit_group)
 fn audit_one_file_step(acc:int, idx:int, b:int) -> int =
   let fp = cli_argv_ptr(2 + idx) in
-  let fplen = cstr_len(fp) in
+  let fplen = bslice_cstr_len(fp, 4096) in
   let fd = sys_openat(0 - 100, fp, 0, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b) : (0 - 1) in
   let sz = fst == 0 ? rd_u64(b, 48) : 0 in

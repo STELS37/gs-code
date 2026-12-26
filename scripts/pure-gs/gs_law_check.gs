@@ -16,11 +16,6 @@ fn wr_u64(b:int, off:int, v:int) -> int =
 fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let idx = bslice_find_u8(p, 0, 4096, 0) in
-  idx < 0 ? 4096 : idx;
-
 fn is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 
@@ -38,10 +33,6 @@ fn is_node_char(c:int) -> int =
 
 fn is_tok_stop(c:int) -> int =
   (is_ws(c) == 1 || c == 40 || c == 41 || c == 61 || c == 33 || c == 60 || c == 62 || c == 124 || c == 38) ? 1 : 0;
-
-effect(mmap)
-fn copy_bytes(dst:int, src:int, n:int) -> int =
-  bslice_copy_n(dst, 0, src, 0, n);
 
 fn copy_mem_step(acc:int, i:int, st:int) -> int =
   let dst = rd_u64(st, 240) in
@@ -683,7 +674,7 @@ fn parse_file_lines_step(acc:int, i:int, st:int) -> int =
 
 effect(openat, read, close, write, mmap, exit_group)
 fn read_and_parse_file(st:int, fpath_ptr:int) -> int =
-  let flen_path = cstr_len(fpath_ptr) in
+  let flen_path = bslice_cstr_len(fpath_ptr, 4096) in
   let fd = sys_openat(0 - 100, fpath_ptr, 0, 0) in
   fd < 0 ? 2 :
   let n = sys_read(fd, st + 4096, 65536) in
@@ -1090,7 +1081,7 @@ fn check_forbid_step(acc:int, i:int, st:int) -> int =
   let u5 = iterate(bfs_loop_step, 512 + (u1 + u2 + u3 + u4) * 0, 0, st) in
   acc + check_forbid_after_bfs(st + u5 * 0, soff, slen, doff, dlen);
 
-effect(write)
+effect(write, mmap)
 fn write_json_str_step(acc:int, i:int, st:int) -> int =
   let ptr = rd_u64(st, 240) in
   let c = buf_byte(ptr, i) in
@@ -1098,21 +1089,21 @@ fn write_json_str_step(acc:int, i:int, st:int) -> int =
   let w = (c == 34 || c == 92) ? (sys_write(1, st + 250 + u0 * 0, 1) + sys_write(1, ptr + i, 1)) : sys_write(1, ptr + i, 1) in
   acc + w * 0 + 1;
 
-effect(write)
+effect(write, mmap)
 fn write_json_str(st:int, ptr:int, n:int) -> int =
   let uq = buf_set_byte(st, 251, 34) in
   let u0 = sys_write(1, st + 251 + uq * 0, 1) + wr_u64(st, 240, ptr) in
   let u1 = n <= 0 ? 0 : iterate(write_json_str_step, n + u0 * 0, 0, st) in
   sys_write(1, st + 251, 1) + u1 * 0;
 
-effect(write)
+effect(write, mmap)
 fn emit_viol_plain_step(acc:int, i:int, st:int) -> int =
   let base = st + 483328 + i * 16 in
   let off = rd_u64(base, 0) in
   let len = rd_u64(base, 8) in
   acc + sys_write(1, st + off, len) + sys_write(1, "\n", 1);
 
-effect(write)
+effect(write, mmap)
 fn emit_viol_json_step(acc:int, i:int, st:int) -> int =
   let base = st + 483328 + i * 16 in
   let off = rd_u64(base, 0) in
@@ -1121,7 +1112,7 @@ fn emit_viol_json_step(acc:int, i:int, st:int) -> int =
   let u1 = write_json_str(st, st + off, len) in
   acc + u0 + u1;
 
-effect(write, exit_group)
+effect(write, exit_group, mmap)
 fn emit_report(st:int) -> int =
   let jmode = rd_u64(st, 0) in
   let nfiles = rd_u64(st, 8) in

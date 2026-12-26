@@ -23,16 +23,6 @@ fn wr_u64_le(b:int, o:int, v:int) -> int =
   (_0 + _1) >= 0 ? 0 : 1;
 
 // Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
-effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 512, 0) in
-  r < 0 ? 512 : r;
-
-effect(mmap)
-fn copy_bytes(dst:int, src:int, len:int) -> int =
-  let _r = len > 0 ? bslice_copy_n(dst, 0, src, 0, len) : 0 in
-  _r >= 0 ? 0 : 1;
-
 fn is_dot_or_dotdot(p:int) -> int =
   let c0 = buf_byte(p, 0) in
   let c1 = buf_byte(p, 1) in
@@ -41,21 +31,21 @@ fn is_dot_or_dotdot(p:int) -> int =
 
 effect(mmap)
 fn ends_with_elf(p:int) -> int =
-  let l = cstr_len(p) in
+  let l = bslice_cstr_len(p, 512) in
   l < 4 ? 0 :
   (buf_byte(p, l - 4) == 46 && buf_byte(p, l - 3) == 101 && buf_byte(p, l - 2) == 108 && buf_byte(p, l - 1) == 102) ? 1 : 0;
 
 effect(mmap)
 fn join_into(dst:int, dir:int, name:int) -> int =
-  let dl = cstr_len(dir) in
-  let nl = cstr_len(name) in
+  let dl = bslice_cstr_len(dir, 512) in
+  let nl = bslice_cstr_len(name, 512) in
   let dl1 = (dl > 1 && buf_byte(dir, dl - 1) == 47) ? (dl - 1) : dl in
   let need = (dl1 > 0 && buf_byte(dir, dl1 - 1) != 47) ? 1 : 0 in
   let total = dl1 + need + nl in
   total >= 511 ? (0 - 1) :
-  let _c0 = copy_bytes(dst, dir, dl1) in
+  let _c0 = bslice_copy_n(dst, 0, dir, 0, dl1) in
   let _sl = need == 1 ? buf_set_byte(dst, dl1, 47) : 0 in
-  let _c1 = copy_bytes(dst + dl1 + need, name, nl) in
+  let _c1 = bslice_copy_n(dst + dl1 + need, 0, name, 0, nl) in
   let _z = buf_set_byte(dst, total, 0) in
   (_c0 + _sl + _c1 + _z) >= 0 ? total : (0 - 1);
 
@@ -63,10 +53,10 @@ effect(mmap)
 fn push_stack(b:int, path:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
-  let l = cstr_len(path) in
+  let l = bslice_cstr_len(path, 512) in
   l >= 511 ? (0 - 1) :
   let slot = b + 524288 + sp * 512 in
-  let _c = copy_bytes(slot, path, l) in
+  let _c = bslice_copy_n(slot, 0, path, 0, l) in
   let _z = buf_set_byte(slot, l, 0) in
   let _s = wr_u64_le(b, 8448, sp + 1) in
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
@@ -77,8 +67,8 @@ fn pop_stack_to_cur(b:int) -> int =
   sp <= 0 ? (0 - 1) :
   let nsp = sp - 1 in
   let slot = b + 524288 + nsp * 512 in
-  let l = cstr_len(slot) in
-  let _c = copy_bytes(b + 26624, slot, l) in
+  let l = bslice_cstr_len(slot, 512) in
+  let _c = bslice_copy_n(b + 26624, 0, slot, 0, l) in
   let _z = buf_set_byte(b + 26624, l, 0) in
   let _s = wr_u64_le(b, 8448, nsp) in
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);

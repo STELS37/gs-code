@@ -44,22 +44,13 @@ fn hash_file_path(b:int, path:int) -> int =
   (rem != 0 || _st < 0 || _cl != 0) ? (0 - 1) : s256_final_hex(b);
 
 effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 512, 0) in
-  r < 0 ? 512 : r;
-
-effect(mmap)
-fn copy_bytes(dst:int, src:int, n:int) -> int =
-  bslice_copy_n(dst, 0, src, 0, n);
-
-effect(mmap)
 fn join_into(dst:int, a:int, b:int) -> int =
-  let la = cstr_len(a) in
-  let lb = cstr_len(b) in
+  let la = bslice_cstr_len(a, 512) in
+  let lb = bslice_cstr_len(b, 512) in
   (la + lb + 2 > 511) ? (0 - 1) :
-  let _0 = copy_bytes(dst, a, la) in
+  let _0 = bslice_copy_n(dst, 0, a, 0, la) in
   let _1 = buf_set_byte(dst, la, 47) in
-  let _2 = copy_bytes(dst + la + 1, b, lb) in
+  let _2 = bslice_copy_n(dst + la + 1, 0, b, 0, lb) in
   let _3 = buf_set_byte(dst + la + 1 + lb, 0, 0) in
   (_0 + _1 + _2 + _3) >= 0 ? (la + lb + 1) : (0 - 1);
 
@@ -68,9 +59,9 @@ fn push_stack(b:int, p:int, dir_idx:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
   let dst = b + 524288 + sp * 512 in
-  let lp = cstr_len(p) in
+  let lp = bslice_cstr_len(p, 512) in
   lp >= 510 ? (0 - 1) :
-  let _c = copy_bytes(dst, p, lp) in
+  let _c = bslice_copy_n(dst, 0, p, 0, lp) in
   let _z = buf_set_byte(dst, lp, 0) in
   let _d = buf_set_byte(dst, 511, dir_idx) in
   let _s = wr_u64_le(b, 8448, sp + 1) in
@@ -90,7 +81,7 @@ fn is_skip_dir(name:int) -> int =
 
 effect(mmap)
 fn is_code_file(name:int) -> int =
-  let n = cstr_len(name) in
+  let n = bslice_cstr_len(name, 512) in
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 109 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 99 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
   (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
@@ -305,8 +296,8 @@ fn dfs_step(acc:int, i:int, b:int) -> int =
   let _ws = wr_u64_le(b, 8448, nsp) in
   let src = b + 524288 + nsp * 512 in
   let dir_idx = buf_byte(src, 511) in
-  let lp = cstr_len(src) in
-  let _cp = copy_bytes(b + 8720, src, lp) in
+  let lp = bslice_cstr_len(src, 512) in
+  let _cp = bslice_copy_n(b + 8720, 0, src, 0, lp) in
   let _z = buf_set_byte(b + 8720, lp, 0) in
   let _wd = wr_u64_le(b, 8464, dir_idx) in
   let fd = sys_openat(0 - 100, b + 8720 + ((_ws + _cp + _z + _wd) & 0), 720896, 0) in
@@ -365,7 +356,7 @@ fn do_sha256(b:int, path:int) -> int =
   rc != 0 ? sys_exit(1) :
   let _0 = sys_write(1, b + 240, 64) in
   let _1 = sys_write(1, "  ", 2) in
-  let _2 = sys_write(1, path, cstr_len(path)) in
+  let _2 = sys_write(1, path, bslice_cstr_len(path, 512)) in
   let _3 = sys_write(1, "\n", 1) in
   sys_exit((_0 + _1 + _2 + _3) >= 0 ? 0 : 1);
 
@@ -436,8 +427,8 @@ fn zero_counts_step(acc:int, i:int, b:int) -> int =
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn run_root(b:int, root:int) -> int =
-  let lr = cstr_len(root) in
-  let _cp = copy_bytes(b + 9744, root, lr) in
+  let lr = bslice_cstr_len(root, 512) in
+  let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
   let _zr = buf_set_byte(b + 9744, lr, 0) in
   let _s0 = buf_set_byte(b + 9232, 0, 115) in let _s1 = buf_set_byte(b + 9232, 1, 114) in
   let _s2 = buf_set_byte(b + 9232, 2, 99) in let _s3 = buf_set_byte(b + 9232, 3, 0) in

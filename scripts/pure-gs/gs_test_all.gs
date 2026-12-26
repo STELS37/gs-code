@@ -31,21 +31,12 @@ effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
   let w1 = wr_u32(b, off + 4, (v >> 32) & 4294967295) in
   w0 + w1;
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
-fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 256, 0, p)) % 65536;
-
 fn parse_uint_step(acc:int, i:int, p:int) -> int =
   let c = buf_byte(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : -1000000000;
 
 fn parse_uint(p:int) -> int =
-  let n = cstr_len(p) in
+  let n = bslice_cstr_len(p, 256) in
   n <= 0 ? -1 :
   let v = iterate(parse_uint_step, n, 0, p) in
   v < 0 ? -1 : v;
@@ -181,7 +172,7 @@ effect(fork, execve, wait4, mmap, exit_group) fn exec_child(b:int, bin:int, arg1
   (st & 127) != 0 ? 128 : ((st >> 8) & 255);
 
 fn match_flag(p:int, c0:int, c1:int, c2:int, len:int) -> int =
-  (cstr_len(p) == len && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == c0 && buf_byte(p, 3) == c1 && buf_byte(p, 4) == c2) ? 1 : 0;
+  (bslice_cstr_len(p, 256) == len && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == c0 && buf_byte(p, 3) == c1 && buf_byte(p, 4) == c2) ? 1 : 0;
 
 effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run_main(b:int) -> int =
   let argc = cli_argc() in

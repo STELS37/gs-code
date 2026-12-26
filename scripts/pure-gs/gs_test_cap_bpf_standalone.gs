@@ -368,14 +368,6 @@ fn rd_u64(b:int, off:int) -> int =
 fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc :
-  (buf_byte(p, i) == 0 ? i : acc);
-
-fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
-  r < 0 ? 4096 : r;
-
 fn cpy_step(acc:int, i:int, st:int) -> int =
   let src = rd_u64(st, 0) in
   let dst = rd_u64(st, 8) in
@@ -452,7 +444,7 @@ effect(fs_rw, mem) fn emit_u64(fd:int, st:int, sz:int) -> int =
   0 + r * 0;
 
 effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
-  let n = cstr_len(s) in
+  let n = bslice_cstr_len(s, 4096) in
   sys_write(fd, s, n);
 
 fn read_all_step(acc:int, i:int, st:int) -> int =

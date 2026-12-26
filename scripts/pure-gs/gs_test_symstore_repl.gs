@@ -16,9 +16,6 @@ fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
 effect(mmap)
-fn cstr_len(p:int) -> int =
-  let r = bslice_find_u8(p, 0, 4096, 0) in r >= 0 ? r : 4096;
-effect(mmap)
 fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
   bslice_copy_n(dst, 0, src, 0, n) + (tmp & 0);
 effect(mmap)
@@ -100,7 +97,7 @@ fn emit_u64(fd:int, st:int, sz:int) -> int =
 
 effect(mmap, fs_rw)
 fn emit_cstr(fd:int, s:int) -> int =
-  let n = cstr_len(s) in
+  let n = bslice_cstr_len(s, 4096) in
   sys_write(fd, s, n);
 
 fn read_all_step(acc:int, i:int, st:int) -> int =
