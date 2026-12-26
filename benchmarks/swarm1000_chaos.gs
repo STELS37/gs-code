@@ -355,7 +355,7 @@ effect(mmap) fn tcp_wal_path(b:int) -> int =
 
 effect(mmap, openat, write, fsync, close) fn wal_write_fsync(b:int, nbytes:int) -> int =
   let p = tcp_wal_path(b) in
-  let fd = sys_openat(0 - 100, p, 577, 420) in
+  let fd = sys_openat(0 - 100, p, 655937, 420) in
   fd < 0 ? 0 :
   let nw = sys_write(fd, b + 320000, nbytes) in
   let fs = sys_fsync(fd + (nw & 0)) in
@@ -364,7 +364,7 @@ effect(mmap, openat, write, fsync, close) fn wal_write_fsync(b:int, nbytes:int) 
 
 effect(mmap, openat, read, close) fn wal_read_back(b:int, nbytes:int) -> int =
   let p = tcp_wal_path(b) in
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 0 :
   let nr = sys_read(fd, b + 410000, nbytes) in
   let cl = sys_close(fd + (nr & 0)) in

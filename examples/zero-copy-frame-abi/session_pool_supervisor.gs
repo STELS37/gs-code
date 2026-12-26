@@ -135,7 +135,7 @@ effect(mmap, openat, fstat, read, close)
 fn sup_verify_sha256(m:int) -> int =
   let path = sloop_rd64(m, 80) in
   let exp_hex = sloop_rd64(m, 88) in
-  let fd = sfx_openat(0 - 100, path, 524288, 0) in // O_RDONLY | O_CLOEXEC
+  let fd = sfx_openat(0 - 100, path, 655360, 0) in // O_RDONLY | O_NOFOLLOW | O_CLOEXEC
   fd < 0 ? 0 :
   let st = sup_o_stat(m) in
   let sr = sfx_fstat(fd, st) in
