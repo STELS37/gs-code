@@ -6821,6 +6821,25 @@
         "OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_chaos_accept_cli.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; /usr/local/libexec/gs/bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_chaos_accept_cli.gs \"$OUT\" --cli --no-isolate --regions 0 --scalars 0 && chmod +x \"$OUT\" && env -i PATH=\"\" \"$OUT\" 10000 10000 0 0 1 1 0 109 10000"
       ],
       "status": "active"
+    },
+    {
+      "id": "mcp-webagents-afunix-selftest",
+      "source": "tools/gs-mcp-runtime/mcp_afunix_server.gs",
+      "inputs": [],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Standalone zero-libc pure-GS AF_UNIX epoll server self-test (MCP_AFUNIX_SELFTEST=PASS)"
+      },
+      "real_failures": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": "TMP=$(mktemp /tmp/gs_mcp_afunix_XXXXXX.elf) && trap 'rm -f \"$TMP\"' EXIT && ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-mcp-runtime/mcp_afunix_server.gs \"$TMP\" --cli --regions 0 --scalars 0 && env -i PATH=\"\" \"$TMP\" --selftest",
+      "status": "active",
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "mcp-runtime"
     }
   ]
 }
