@@ -46,3 +46,8 @@ Extended with `mode=10` (`62..64`), `mode=11` (`65..67`), `mode=12` (`68..70`), 
 - **Shadow lifecycle `rev7 -> rev8 -> rev9`**: deterministic `public_packet`, `reply_plan`, and PDF-1.4 digests verified with `gs-seed activate --receipt-ref` + `verify-receipts PASS` (`lines=3`).
 - **Read-only live prod check (`de3-netcup`)**: `/opt/office-internal-managers/current -> /opt/office-internal-managers/releases/902e6305cc228f395408f5fdbc5c772d17cb885` and `tender_offer_authority.py` (`54,238 B`, `04f8808f54e6977a3e97683eb359a8ade822470afe71e0815b77056d3e7f1c1d`) — zero drift, zero mutations.
 - **Rollback trigger criteria**: any `101..604` mismatch in shadow diff, any `verify-receipts` failure, any non-zero `safety_flags_mask`, or any PostgreSQL/PDF/SMTP divergence during canary soak triggers immediate `gs-seed rollback` back to the pinned previous SHA.
+
+### MP-5 Native Zero-Python Activation Route (`scripts/gs` -> `gs-seed.x86_64.elf`)
+- Mandatory activation, idempotent replay, rollback, and hash-chained `receipts.jsonl` verification are now exposed directly in pure POSIX `sh` with zero Python via `sh scripts/gs activate|rollback|verify-receipts|pins-list|pins-prune` (delegating to `bootstrap/gs-seed.x86_64.elf`).
+- Legacy `scripts/gs-activate.py` remains only for its optional test harness (`--landlock-check` and `--self-test` HTTP/lifecycle report wrapper); it is no longer required for the activation/replay/receipt hot path.
+- Verified parity on isolated `rev7 -> rev8 -> idempotent replay -> rollback -> verify-receipts`: identical `receipts.jsonl` schema and idempotent replay (`lines=2` before rollback, `lines=3` after rollback, no duplicate entry), `~4 ms` native vs `~320 ms` via Python wrapper.
