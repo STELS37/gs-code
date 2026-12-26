@@ -3,19 +3,9 @@ import "gc_emit_common.gs"
 // Deduplicated from gs_multiarch_pq_handshake_emit.gs & gs_multiarch_pq_l5_emit.gs.
 
 
-effect(mmap) fn gc_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
-effect(mmap) fn gc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
-
-effect(mmap)
-
-effect(mmap)
-
-effect(mmap)
-
-effect(mmap)
-fn gc_verify_elf64(b:int, exp_mach:int, exp_sz:int) -> int =
+fn gc_pq_verify_elf64(b:int, exp_mach:int, exp_sz:int) -> int =
   (exp_sz < 64) ? 0 :
   (gc_u8(b, 0) != 127 || gc_u8(b, 1) != 69 || gc_u8(b, 2) != 76 || gc_u8(b, 3) != 70) ? 0 :
   (gc_u8(b, 4) != 2 || gc_u8(b, 5) != 1) ? 0 :
@@ -4998,7 +4988,7 @@ fn gc_path_w32_raw(p:int, is_l5:int) -> int =
   21;
 
 effect(mmap)
-fn gc_ok_msg(p:int, is_l5:int) -> int =
+fn gc_pq_ok_msg(p:int, is_l5:int) -> int =
   let _0 = gc_sb(p, 0, 71) in
   let _1 = gc_sb(p, 1, 83) in
   let _2 = gc_sb(p, 2, 95) in
@@ -5035,7 +5025,7 @@ fn gc_path(p:int, arch:int, m:int, is_l5:int) -> int =
   p + ((_w + _p) & 0);
 
 effect(openat,write,fsync,close)
-fn gc_write_file(path:int, buf:int, len:int) -> int =
+fn gc_pq_write_file(path:int, buf:int, len:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 493) in
   (fd < 0) ? (0 - 1) :
   let wn = sys_write(fd, buf, len) in
@@ -5044,8 +5034,8 @@ fn gc_write_file(path:int, buf:int, len:int) -> int =
   ((wn != len) || _cl != 0) ? (0 - 2) : 0;
 
 effect(mmap,write)
-fn gc_print_ok(p:int, is_l5:int) -> int =
-  let n = gc_ok_msg(p, is_l5) in
+fn gc_pq_print_ok(p:int, is_l5:int) -> int =
+  let n = gc_pq_ok_msg(p, is_l5) in
   let wn = sys_write(1, p, n) in
   (wn == n) ? 0 : (0 - 1);
 
@@ -5055,8 +5045,8 @@ fn gc_emit_arch_mode(buf:int, pbuf:int, arch:int, m:int, is_l5:int) -> int =
   let _pt = (arch == 0) ? gc_patch_x64(buf, m) : gc_patch_a64(buf, m) in
   let exp_m = (arch == 0) ? 62 : 183 in
   let exp_sz = (arch == 0) ? 5852 : 5684 in
-  (len != exp_sz || gc_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
-  gc_write_file(gc_path(pbuf, arch, m, is_l5), buf, len + (_pt & 0));
+  (len != exp_sz || gc_pq_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
+  gc_pq_write_file(gc_path(pbuf, arch, m, is_l5), buf, len + (_pt & 0));
 
 effect(mmap,openat,write,fsync,close)
 fn gc_pq_run(is_l5:int) -> int =
@@ -5087,6 +5077,6 @@ fn gc_pq_run(is_l5:int) -> int =
     _a0 | _a1 | _a2 | _a3 | _a4 | _a5 | _a6 | _a7 | _a8 | _a9) != 0) ? sys_exit(62) :
   (lw != 6509 || gc_u8(mem + 196608, 0) != 0 || gc_u8(mem + 196608, 1) != 97 ||
    gc_u8(mem + 196608, 2) != 115 || gc_u8(mem + 196608, 3) != 109 || gc_get32le(mem + 196608, 4) != 1) ? sys_exit(64) :
-  let _ww = gc_write_file(gc_path(mem + 229376, 2, 0, is_l5), mem + 196608, lw) in
+  let _ww = gc_pq_write_file(gc_path(mem + 229376, 2, 0, is_l5), mem + 196608, lw) in
   (_ww != 0) ? sys_exit(65) :
-  (gc_print_ok(mem + 245760, is_l5) == 0) ? 0 : sys_exit(66);
+  (gc_pq_print_ok(mem + 245760, is_l5) == 0) ? 0 : sys_exit(66);

@@ -6,8 +6,6 @@ import "gc_emit_common.gs"
 // Modes: 0=valid (rc=0, 6d225bbc), 1=bad seq (rc=21), 2=replay (rc=22),
 //        3=truncated (rc=23), 4=tampered payload/checksum (rc=24), 5=bad magic (rc=25).
 
-effect(mmap) fn gc_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
-effect(mmap) fn gc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
 
@@ -18,7 +16,7 @@ effect(mmap)
 effect(mmap)
 
 effect(mmap)
-fn gc_get32le(b:int, o:int) -> int =
+fn gc_gse4_get32le(b:int, o:int) -> int =
   gc_get16le(b, o) | (gc_get16le(b, o + 2) << 16);
 
 effect(mmap)
@@ -58,14 +56,14 @@ fn gc_elf64_hdr(buf:int, e_machine:int, filesz:int) -> int =
   120 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _l + _m) & 0);
 
 effect(mmap)
-fn gc_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> int =
+fn gc_gse4_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> int =
   (gc_u8(buf, 0) == 127 && gc_u8(buf, 1) == 69 &&
    gc_u8(buf, 2) == 76 && gc_u8(buf, 3) == 70 &&
    gc_u8(buf, 4) == 2 && gc_get16le(buf, 18) == exp_machine &&
-   gc_get32le(buf, 96) == exp_filesz) ? 1 : 0;
+   gc_gse4_get32le(buf, 96) == exp_filesz) ? 1 : 0;
 
 effect(mmap,openat,write,fsync,close)
-fn gc_write_file(path:int, buf:int, n:int) -> int =
+fn gc_gse4_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 577, 493) in
   (fd < 0) ? (0 - 1) :
   let wr = sys_write(fd, buf, n) in
@@ -74,7 +72,7 @@ fn gc_write_file(path:int, buf:int, n:int) -> int =
   (wr == n && _fs == 0 && _cl == 0) ? 0 : (0 - 2);
 
 effect(mmap,write)
-fn gc_print_ok(out:int) -> int =
+fn gc_gse4_print_ok(out:int) -> int =
   let _0 = gc_sb(out, 0, 71) in let _1 = gc_sb(out, 1, 83) in let _2 = gc_sb(out, 2, 69) in
   let _3 = gc_sb(out, 3, 52) in let _4 = gc_sb(out, 4, 95) in let _5 = gc_sb(out, 5, 67) in
   let _6 = gc_sb(out, 6, 72) in let _7 = gc_sb(out, 7, 65) in let _8 = gc_sb(out, 8, 73) in
@@ -308,8 +306,8 @@ fn gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
   let len = (arch == 0) ? gc_build_x64(buf, m) : gc_build_a64(buf, m) in
   let exp_m = (arch == 0) ? 62 : 183 in
   let exp_sz = (arch == 0) ? 472 : 540 in
-  (len != exp_sz || gc_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
-  gc_write_file(gc_path(pbuf, arch, m), buf, len);
+  (len != exp_sz || gc_gse4_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
+  gc_gse4_write_file(gc_path(pbuf, arch, m), buf, len);
 
 effect(mmap,openat,write,fsync,close)
 fn main(argc:int) -> int =
@@ -330,7 +328,7 @@ fn main(argc:int) -> int =
   let lw = gc_build_w32(mem + 4096) in
   ((_x0 | _x1 | _x2 | _x3 | _x4 | _x5 | _a0 | _a1 | _a2 | _a3 | _a4 | _a5) != 0) ? sys_exit(62) :
   (lw != 303 || gc_u8(mem + 4096, 0) != 0 || gc_u8(mem + 4096, 1) != 97 ||
-   gc_u8(mem + 4096, 2) != 115 || gc_u8(mem + 4096, 3) != 109 || gc_get32le(mem + 4096, 4) != 1) ? sys_exit(64) :
-  let _ww = gc_write_file(gc_path(mem + 8192, 2, 0), mem + 4096, lw) in
+   gc_u8(mem + 4096, 2) != 115 || gc_u8(mem + 4096, 3) != 109 || gc_gse4_get32le(mem + 4096, 4) != 1) ? sys_exit(64) :
+  let _ww = gc_gse4_write_file(gc_path(mem + 8192, 2, 0), mem + 4096, lw) in
   (_ww != 0) ? sys_exit(65) :
-  (gc_print_ok(mem + 12288) == 0) ? 0 : sys_exit(66);
+  (gc_gse4_print_ok(mem + 12288) == 0) ? 0 : sys_exit(66);

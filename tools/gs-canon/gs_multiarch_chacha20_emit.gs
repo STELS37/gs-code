@@ -845,7 +845,6 @@ fn gc_ok_msg(p:int) -> int =
   p + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _z) & 0);
 
 
-effect(mmap,write)
 
 effect(mmap,openat,write,fsync,close)
 fn gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
@@ -854,6 +853,9 @@ fn gc_emit_arch_modes(buf:int, pbuf:int, arch:int, m:int) -> int =
   let exp_sz = (arch == 0) ? 1024 : 1692 in
   (len != exp_sz || gc_verify_elf64(buf, exp_m, exp_sz) != 1) ? (0 - 1) :
   gc_write_file(gc_path(pbuf, arch, m), buf, len);
+
+effect(mmap,write)
+fn gc_print_ok(p:int) -> int = gc_print_ok_len(gc_ok_msg(p), 19);
 
 effect(mmap,openat,write,fsync,close)
 fn main(argc:int) -> int =

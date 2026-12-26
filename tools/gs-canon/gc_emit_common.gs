@@ -45,7 +45,7 @@ fn gc_write_file(path:int, buf:int, len:int) -> int =
   let _cl = sys_close(fd) in
   (nw == len) ? 0 : (0 - 2);
 
-fn gc_print_ok(p:int) -> int =
-  let msg = gc_ok_msg(p) in
-  let nw = sys_write(1, msg, 19) in
-  (nw == 19) ? 0 : (0 - 1);
+effect(mmap,write)
+fn gc_print_ok_len(msg:int, len:int) -> int =
+  let nw = sys_write(1, msg, len) in
+  (nw == len) ? 0 : (0 - 1);
