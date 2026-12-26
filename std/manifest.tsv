@@ -278,3 +278,4 @@ std/test	std/test.gs	core	1	std/arena	std/kit Layer 2 testing: assert_eq, assert
 std/slice	std/slice.gs	core	1	-	Canonical zero-copy ByteSlice {ptr, len} bounds, LE/BE, find, split, trim, prefix/suffix helpers	tier1
 std/arena_service_stack	std/arena_service_stack.gs	service	1	std/arena,std/json_io,std/http_service,std/kv_wal,std/dns_wire,std/tls_record	Contour 4 Mission 4.2 zero-copy production stack (HTTP/1.1, JSON schema, DNS, TLS 1.3, WAL) over arenas	tier2
 std/shared_sha256_pure	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	core	1	-	Unfenced pure-GS SHA-256 cluster dependency for std/hash_io	tier1
+std/mmap_frame_abi	std/mmap_frame_abi.gs	core	1	-	Zero-copy bridge unifying effect(net_tcp) CLI mmap buffers with Frame-ABI word/byte semantics	tier1
