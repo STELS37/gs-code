@@ -1,64 +1,47 @@
-// tender_offer_authority_contract.gs
-// Pure-GS zero-libc contract + native 2,048-row Office pipeline mirroring live de3-netcup
-// tender_offer_authority.py (54,238 B, sha256: 04f8808f54e6977a3e97683eb359a8ade822470afe71e0815b77056d3e7f1c1d, L895-L974).
-// Local training contour ONLY — zero mutations to prod /opt/office-internal-managers/current (902e6305).
+// Tender Offer Authority Pure-GS Zero-Libc Contract (MP-6c / MP-6d / MP-6f)
+// Mirrors read-only de3-netcup tender_offer_authority.py (54,238 B, sha256: 04f8808f...1c1d)
+// Strict Stage-1 expression-form, zero recursion, zero libc.
 //
-// Stage-1 --scalar-result ABI: reads 8-byte LE i64 on stdin, writes 8-byte LE i64 on stdout.
-// Return value 0 = 32/32 deterministic checks PASS (incl. 2,048-row native rev7->rev8 run).
+// Rejection codes:
+//   check_price:   101..108 (state/safety, manager, freshness, opp_id, v2_unit, v1_unit, curr/tax, tol)
+//   validate_send: 201..207 (mail_ctx, source_message_key, case_key, plan, to/cc, public_offer, packet)
+//   public_packet: 301..304 (schema/size, canonical order/hash, missing offer, private hash leak)
 //
-// check_price explicit rejection codes (8):
-//   101 = TENDER_OFFER_DECISION_NOT_ACTIVE
-//   102 = TENDER_OFFER_DECISION_WRONG_MANAGER
-//   103 = TENDER_OFFER_PROOF_CHANGED
-//   104 = TENDER_OFFER_OPPORTUNITY_MISMATCH
-//   105 = TENDER_OFFER_GRID_ENVELOPE_UNIT_MISMATCH   (V2 requires rate_unit == RUB_TON [1])
-//   106 = TENDER_OFFER_RATE_UNIT_MISMATCH            (V1 requires rate_unit in {meta, scope})
-//   107 = TENDER_OFFER_TAX_CURRENCY_MISMATCH         (tax_mode in {1=VAT_EXCLUDED, 2=VAT_PLUS, 3="+ NDS"})
-//   108 = TENDER_OFFER_SEND_RATE_CHANGED             (tol: V2=1 cent [0.01], V1=0)
-//
-// validate_send explicit rejection codes (7):
-//   201 = TENDER_OFFER_REQUIRES_EXACT_MAIL_REPLY
-//   202 = TENDER_OFFER_REPLY_SOURCE_MISMATCH
-//   203 = TENDER_OFFER_SEND_CASE_MISMATCH
-//   204 = TENDER_OFFER_REPLY_PLAN_UNAVAILABLE
-//   205 = TENDER_OFFER_RECIPIENT_CHANGED
-//   206 = TENDER_OFFER_PUBLIC_FORM_NOT_ATTACHED
-//   207 = TENDER_OFFER_PUBLIC_PACKET_CHANGED
-//
-// Hard safety consequence flags (all strictly false = 0):
-//   bit 0: can_send_from_price_check = 0
-//   bit 1: firm_buy_verified         = 0
-//   bit 2: fleet_reserved            = 0
-//   bit 3: confirms_transport_order  = 0
+// Safety flags mask (all strictly 0):
+//   bit0=certifies_buy, bit1=reserves_fleet, bit2=confirms_transport_order, bit3=auto_send_enabled
+
 fn toa_safety_flags_mask() -> int = 0;
 
 fn toa_abs_diff(a: int, b: int) -> int =
   (a >= b) ? (a - b) : (b - a);
 
+// tax_mode in {1: VAT_EXCLUDED, 2: VAT_PLUS, 3: "+ НДС"}
 fn toa_tax_mode_ok(tax_mode: int) -> int =
   (tax_mode == 1 || tax_mode == 2 || tax_mode == 3) ? 1 : 0;
 
-fn toa_pack_state(purpose_ok: int, invalidated: int, mode_road: int, state_prot: int, is_v2: int) -> int =
-  purpose_ok | (invalidated << 1) | (mode_road << 2) | (state_prot << 3) | (is_v2 << 4);
+fn toa_pack_state(approved: int, invalidated: int, mode_road: int, state_prot: int, is_v2: int) -> int =
+  approved | (invalidated << 1) | (mode_road << 2) | (state_prot << 3) | (is_v2 << 4);
 
-fn toa_pack_units(rate_unit: int, meta_unit: int, scope_unit: int, currency: int, scope_curr: int, tax_mode: int) -> int =
-  rate_unit | (meta_unit << 4) | (scope_unit << 8) | (currency << 12) | (scope_curr << 16) | (tax_mode << 20);
+fn toa_pack_units(rate_unit: int, meta_unit: int, scope_unit: int,
+                  currency: int, scope_curr: int, tax_mode: int) -> int =
+  rate_unit | (meta_unit << 3) | (scope_unit << 6) |
+  (currency << 9) | (scope_curr << 12) | (tax_mode << 15);
 
 fn toa_check_price(state_pack: int, dec_mgr: int, case_mgr: int,
                    fresh_h: int, meta_h: int, opp_id: int, meta_opp: int,
                    unit_pack: int, supplied_cents: int, expected_cents: int) -> int =
-  let purpose_ok = state_pack & 1 in
+  let approved = state_pack & 1 in
   let invalidated = (state_pack >> 1) & 1 in
   let mode_road = (state_pack >> 2) & 1 in
   let state_prot = (state_pack >> 3) & 1 in
   let is_v2 = (state_pack >> 4) & 1 in
-  let rate_unit = unit_pack & 15 in
-  let meta_unit = (unit_pack >> 4) & 15 in
-  let scope_unit = (unit_pack >> 8) & 15 in
-  let currency = (unit_pack >> 12) & 15 in
-  let scope_curr = (unit_pack >> 16) & 15 in
-  let tax_mode = (unit_pack >> 20) & 15 in
-  (purpose_ok != 1 || invalidated != 0 || mode_road != 1 || state_prot != 1) ? 101 :
+  let rate_unit = unit_pack & 7 in
+  let meta_unit = (unit_pack >> 3) & 7 in
+  let scope_unit = (unit_pack >> 6) & 7 in
+  let currency = (unit_pack >> 9) & 7 in
+  let scope_curr = (unit_pack >> 12) & 7 in
+  let tax_mode = (unit_pack >> 15) & 7 in
+  (approved != 1 || invalidated != 0 || mode_road != 1 || state_prot != 1) ? 101 :
   (dec_mgr != case_mgr) ? 102 :
   (fresh_h != meta_h) ? 103 :
   (opp_id != meta_opp) ? 104 :
@@ -87,6 +70,33 @@ fn toa_validate_send(price_rc: int, ctx_pack: int,
    (has_public_offer != 1 ? 206 :
     (pkt_ok != 1 ? 207 : 0)));
 
+// MP-6f: deterministic public_packet canonical ordering, hash, size, offer presence & private-leak guard
+// pkt_flags: bit0=exact_schema_keys, bit1=offer_in_packet, bit2=private_hash_present
+fn toa_public_packet_ok(pkt_flags: int, size_bytes: int,
+                        pkt_canon_h: int, case_pkt_h: int) -> int =
+  let schema_ok = pkt_flags & 1 in
+  let has_offer = (pkt_flags >> 1) & 1 in
+  let priv_leak = (pkt_flags >> 2) & 1 in
+  (schema_ok != 1 || size_bytes <= 0) ? 301 :
+  (pkt_canon_h != case_pkt_h) ? 302 :
+  (has_offer != 1) ? 303 :
+  (priv_leak != 0) ? 304 : 0;
+
+// MP-6f: reply-plan recipient & case_key / source_message_key binding check
+fn toa_reply_plan_ok(src_h: int, meta_src_h: int,
+                     case_h: int, meta_case_h: int,
+                     provider_ok: int, to_h: int, env_to_h: int,
+                     cc_h: int, env_cc_h: int) -> int =
+  (src_h != meta_src_h) ? 202 :
+  (case_h != meta_case_h) ? 203 :
+  (provider_ok != 1) ? 204 :
+  ((to_h == 0 || to_h != env_to_h || cc_h != env_cc_h) ? 205 : 0);
+
+// MP-6f: combined fail-closed gate prioritizing 101..108 > 201..207 > 301..304
+fn toa_decide_full(price_rc: int, send_rc: int, pkt_rc: int) -> int =
+  (price_rc != 0) ? price_rc :
+  (send_rc != 0) ? send_rc : pkt_rc;
+
 // ---- Native 2,048-row Office pipeline attested by the 15-code contract (zero recursion) ----
 fn toa_row_eval(idx: int, is_rev8: int) -> int =
   let tax_mode = (idx % 3) + 1 in
@@ -100,7 +110,8 @@ fn toa_row_eval(idx: int, is_rev8: int) -> int =
   let u = toa_pack_units(rate_unit, 1, 2, curr, scope_curr, tax_mode) in
   let prc = toa_check_price(st, 7, 7, 99, 99, 42, 42, u, supplied, expected) in
   let vrc = toa_validate_send(prc, toa_pack_ctx(1, 1, 1, 1), 11, 11, 22, 22, 33, 33, 44, 44) in
-  (vrc == 0) ? 1 : 0;
+  let krc = toa_public_packet_ok(3, 1024 + idx, 9001, 9001) in
+  (toa_decide_full(prc, vrc, krc) == 0) ? 1 : 0;
 
 fn toa_eval_8(base: int, is_rev8: int) -> int =
   toa_row_eval(base, is_rev8) + toa_row_eval(base + 1, is_rev8) +
@@ -194,8 +205,33 @@ fn toa_selftest_part3() -> int =
   let c32 = (toa_activate_once(0, 777, 8, 7) == (0 - 1)) ? 1 : 0 in
   c25 + c26 + c27 + c28 + c29 + c30 + c31 + c32;
 
+// MP-6f: public_packet canonical ordering/hash/size/leak + reply-plan to/cc/case_key/source_message_key (c33..c50)
+fn toa_selftest_part4() -> int =
+  let c33 = (toa_public_packet_ok(3, 1024, 9001, 9001) == 0) ? 1 : 0 in
+  let c34 = (toa_public_packet_ok(2, 1024, 9001, 9001) == 301) ? 1 : 0 in
+  let c35 = (toa_public_packet_ok(3, 0, 9001, 9001) == 301) ? 1 : 0 in
+  let c36 = (toa_public_packet_ok(3, 0 - 1, 9001, 9001) == 301) ? 1 : 0 in
+  let c37 = (toa_public_packet_ok(3, 1024, 9002, 9001) == 302) ? 1 : 0 in
+  let c38 = (toa_public_packet_ok(1, 1024, 9001, 9001) == 303) ? 1 : 0 in
+  let c39 = (toa_public_packet_ok(7, 1024, 9001, 9001) == 304) ? 1 : 0 in
+  let d_pkt_ab = toa_pair_digest(101, 500, 102, 600) in
+  let d_pkt_ba = toa_pair_digest(102, 600, 101, 500) in
+  let c40 = (toa_public_packet_ok(3, 1100, d_pkt_ba, d_pkt_ab) == 302) ? 1 : 0 in
+  let c41 = (toa_reply_plan_ok(11, 11, 22, 22, 1, 33, 33, 44, 44) == 0) ? 1 : 0 in
+  let c42 = (toa_reply_plan_ok(10, 11, 22, 22, 1, 33, 33, 44, 44) == 202) ? 1 : 0 in
+  let c43 = (toa_reply_plan_ok(11, 11, 21, 22, 1, 33, 33, 44, 44) == 203) ? 1 : 0 in
+  let c44 = (toa_reply_plan_ok(11, 11, 22, 22, 0, 33, 33, 44, 44) == 204) ? 1 : 0 in
+  let c45 = (toa_reply_plan_ok(11, 11, 22, 22, 1, 0, 0, 44, 44) == 205) ? 1 : 0 in
+  let c46 = (toa_reply_plan_ok(11, 11, 22, 22, 1, 34, 33, 44, 44) == 205) ? 1 : 0 in
+  let c47 = (toa_reply_plan_ok(11, 11, 22, 22, 1, 33, 33, 45, 44) == 205) ? 1 : 0 in
+  let c48 = (toa_decide_full(101, 202, 304) == 101) ? 1 : 0 in
+  let c49 = (toa_decide_full(0, 205, 304) == 205) ? 1 : 0 in
+  let c50 = (toa_decide_full(0, 0, 304) == 304) ? 1 : 0 in
+  c33 + c34 + c35 + c36 + c37 + c38 + c39 + c40 + c41 + c42 +
+  c43 + c44 + c45 + c46 + c47 + c48 + c49 + c50;
+
 fn toa_selftest() -> int =
-  let passed = toa_selftest_part1() + toa_selftest_part2() + toa_selftest_part3() in
-  (passed == 32) ? 0 : (32 - passed);
+  let passed = toa_selftest_part1() + toa_selftest_part2() + toa_selftest_part3() + toa_selftest_part4() in
+  (passed == 50) ? 0 : (50 - passed);
 
 fn main(x: int) -> int = toa_selftest();
