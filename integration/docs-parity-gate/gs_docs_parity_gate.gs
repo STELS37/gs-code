@@ -1,27 +1,18 @@
 // Pure-GS zero-libc replacement for integration/docs-parity-gate/gs_docs_parity_gate.c
 
 effect(mmap)
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  buf_set_byte(b, off + i, (v >> (i << 3)) & 255) + (acc & 0);
+
 fn wr64(b:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(b, off, v & 255) in
-  let _1 = _0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
-  let _2 = _1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
-  let _3 = _2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
-  let _4 = _3 != 999999999 ? buf_set_byte(b, off + 4, (v >> 32) & 255) : 0 in
-  let _5 = _4 != 999999999 ? buf_set_byte(b, off + 5, (v >> 40) & 255) : 0 in
-  let _6 = _5 != 999999999 ? buf_set_byte(b, off + 6, (v >> 48) & 255) : 0 in
-  let _7 = _6 != 999999999 ? buf_set_byte(b, off + 7, (v >> 56) & 255) : 0 in
-  _7 != 999999999 ? b : b;
+  b + (iterate(wr64_step, 8, 0, b, off, v) & 0);
 
 effect(mmap)
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
 
 effect(mmap)
 fn rd16le(b:int, off:int) -> int =
@@ -30,1432 +21,1432 @@ fn rd16le(b:int, off:int) -> int =
 effect(mmap)
 fn init_k_0(b:int) -> int =
   let _i0 = buf_set_byte(b, 1024, 105) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1025, 110)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1026, 116)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1027, 101)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1028, 103)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1029, 114)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1030, 97)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1031, 116)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1032, 105)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1033, 111)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1034, 110)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1035, 47)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1036, 0)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1037, 115)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1038, 99)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1039, 114)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1040, 105)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1041, 112)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1042, 116)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1043, 115)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1044, 47)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1045, 0)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1046, 115)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1047, 114)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1048, 99)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1049, 47)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1050, 0)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1051, 101)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1052, 120)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1053, 97)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1054, 109)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1055, 112)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1056, 108)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1057, 101)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1058, 115)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1059, 47)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1060, 0)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1061, 100)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1062, 111)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1063, 99)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1064, 115)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1065, 47)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1066, 0)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1067, 101)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1068, 118)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1069, 111)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1070, 108)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1071, 117)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1025, 110)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1026, 116)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1027, 101)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1028, 103)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1029, 114)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1030, 97)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1031, 116)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1032, 105)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1033, 111)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1034, 110)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1035, 47)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1036, 0)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1037, 115)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1038, 99)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1039, 114)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1040, 105)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1041, 112)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1042, 116)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1043, 115)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1044, 47)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1045, 0)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1046, 115)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1047, 114)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1048, 99)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1049, 47)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1050, 0)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1051, 101)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1052, 120)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1053, 97)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1054, 109)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1055, 112)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1056, 108)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1057, 101)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1058, 115)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1059, 47)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1060, 0)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1061, 100)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1062, 111)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1063, 99)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1064, 115)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1065, 47)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1066, 0)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1067, 101)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1068, 118)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1069, 111)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1070, 108)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1071, 117)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_1(b:int) -> int =
   let _i0 = buf_set_byte(b, 1072, 116) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1073, 105)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1074, 111)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1075, 110)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1076, 47)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1077, 0)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1078, 112)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1079, 97)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1080, 99)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1081, 107)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1082, 97)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1083, 103)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1084, 101)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1085, 46)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1086, 106)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1087, 115)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1088, 111)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1089, 110)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1090, 0)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1091, 82)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1092, 69)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1093, 65)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1094, 68)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1095, 77)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1096, 69)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1097, 46)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1098, 109)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1099, 100)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1100, 0)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1101, 65)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1102, 71)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1103, 69)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1104, 78)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1105, 84)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1106, 83)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1107, 46)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1108, 109)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1109, 100)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1110, 0)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1111, 67)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1112, 73)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1113, 84)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1114, 65)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1115, 84)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1116, 73)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1117, 79)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1118, 78)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1119, 46)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1073, 105)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1074, 111)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1075, 110)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1076, 47)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1077, 0)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1078, 112)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1079, 97)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1080, 99)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1081, 107)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1082, 97)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1083, 103)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1084, 101)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1085, 46)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1086, 106)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1087, 115)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1088, 111)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1089, 110)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1090, 0)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1091, 82)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1092, 69)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1093, 65)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1094, 68)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1095, 77)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1096, 69)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1097, 46)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1098, 109)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1099, 100)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1100, 0)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1101, 65)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1102, 71)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1103, 69)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1104, 78)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1105, 84)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1106, 83)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1107, 46)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1108, 109)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1109, 100)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1110, 0)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1111, 67)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1112, 73)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1113, 84)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1114, 65)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1115, 84)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1116, 73)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1117, 79)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1118, 78)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1119, 46)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_2(b:int) -> int =
   let _i0 = buf_set_byte(b, 1120, 99) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1121, 102)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1122, 102)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1123, 0)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1124, 67)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1125, 79)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1126, 78)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1127, 84)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1128, 82)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1129, 73)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1130, 66)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1131, 85)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1132, 84)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1133, 73)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1134, 78)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1135, 71)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1136, 46)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1137, 109)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1138, 100)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1139, 0)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1140, 76)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1141, 73)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1142, 67)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1143, 69)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1144, 78)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1145, 83)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1146, 69)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1147, 0)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1148, 103)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1149, 115)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1150, 45)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1151, 97)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1152, 103)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1153, 101)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1154, 110)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1155, 116)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1156, 46)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1157, 106)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1158, 115)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1159, 111)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1160, 110)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1161, 0)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1162, 115)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1163, 99)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1164, 114)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1165, 105)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1166, 112)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1167, 116)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1121, 102)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1122, 102)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1123, 0)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1124, 67)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1125, 79)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1126, 78)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1127, 84)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1128, 82)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1129, 73)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1130, 66)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1131, 85)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1132, 84)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1133, 73)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1134, 78)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1135, 71)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1136, 46)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1137, 109)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1138, 100)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1139, 0)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1140, 76)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1141, 73)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1142, 67)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1143, 69)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1144, 78)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1145, 83)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1146, 69)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1147, 0)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1148, 103)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1149, 115)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1150, 45)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1151, 97)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1152, 103)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1153, 101)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1154, 110)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1155, 116)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1156, 46)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1157, 106)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1158, 115)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1159, 111)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1160, 110)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1161, 0)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1162, 115)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1163, 99)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1164, 114)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1165, 105)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1166, 112)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1167, 116)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_3(b:int) -> int =
   let _i0 = buf_set_byte(b, 1168, 115) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1169, 0)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1170, 115)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1171, 114)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1172, 99)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1173, 0)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1174, 101)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1175, 120)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1176, 97)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1177, 109)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1178, 112)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1179, 108)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1180, 101)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1181, 115)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1182, 0)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1183, 100)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1184, 111)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1185, 99)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1186, 115)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1187, 0)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1188, 105)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1189, 110)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1190, 116)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1191, 101)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1192, 103)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1193, 114)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1194, 97)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1195, 116)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1196, 105)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1197, 111)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1198, 110)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1199, 0)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1200, 46)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1201, 47)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1202, 0)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1203, 104)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1204, 116)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1205, 116)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1206, 112)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1207, 58)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1208, 47)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1209, 47)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1210, 0)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1211, 104)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1212, 116)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1213, 116)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1214, 112)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1215, 115)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1169, 0)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1170, 115)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1171, 114)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1172, 99)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1173, 0)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1174, 101)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1175, 120)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1176, 97)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1177, 109)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1178, 112)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1179, 108)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1180, 101)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1181, 115)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1182, 0)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1183, 100)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1184, 111)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1185, 99)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1186, 115)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1187, 0)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1188, 105)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1189, 110)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1190, 116)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1191, 101)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1192, 103)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1193, 114)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1194, 97)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1195, 116)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1196, 105)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1197, 111)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1198, 110)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1199, 0)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1200, 46)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1201, 47)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1202, 0)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1203, 104)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1204, 116)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1205, 116)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1206, 112)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1207, 58)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1208, 47)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1209, 47)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1210, 0)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1211, 104)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1212, 116)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1213, 116)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1214, 112)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1215, 115)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_4(b:int) -> int =
   let _i0 = buf_set_byte(b, 1216, 58) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1217, 47)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1218, 47)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1219, 0)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1220, 109)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1221, 97)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1222, 105)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1223, 108)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1224, 116)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1225, 111)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1226, 58)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1227, 0)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1228, 100)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1229, 97)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1230, 116)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1231, 97)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1232, 58)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1233, 0)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1234, 46)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1235, 109)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1236, 100)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1237, 0)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1238, 100)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1239, 111)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1240, 99)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1241, 115)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1242, 47)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1243, 90)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1244, 69)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1245, 82)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1246, 79)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1247, 95)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1248, 78)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1249, 79)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1250, 68)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1251, 69)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1252, 95)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1253, 83)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1254, 84)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1255, 65)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1256, 84)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1257, 85)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1258, 83)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1259, 46)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1260, 109)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1261, 100)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1262, 0)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1263, 46)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1217, 47)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1218, 47)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1219, 0)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1220, 109)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1221, 97)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1222, 105)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1223, 108)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1224, 116)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1225, 111)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1226, 58)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1227, 0)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1228, 100)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1229, 97)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1230, 116)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1231, 97)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1232, 58)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1233, 0)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1234, 46)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1235, 109)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1236, 100)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1237, 0)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1238, 100)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1239, 111)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1240, 99)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1241, 115)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1242, 47)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1243, 90)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1244, 69)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1245, 82)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1246, 79)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1247, 95)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1248, 78)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1249, 79)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1250, 68)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1251, 69)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1252, 95)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1253, 83)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1254, 84)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1255, 65)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1256, 84)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1257, 85)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1258, 83)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1259, 46)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1260, 109)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1261, 100)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1262, 0)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1263, 46)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_5(b:int) -> int =
   let _i0 = buf_set_byte(b, 1264, 0) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1265, 45)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1266, 45)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1267, 115)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1268, 101)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1269, 108)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1270, 102)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1271, 116)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1272, 101)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1273, 115)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1274, 116)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1275, 0)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1276, 45)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1277, 45)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1278, 100)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1279, 111)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1280, 99)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1281, 0)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1282, 117)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1283, 115)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1284, 97)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1285, 103)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1286, 101)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1287, 58)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1288, 32)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1289, 103)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1290, 115)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1291, 95)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1292, 100)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1293, 111)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1294, 99)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1295, 115)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1296, 95)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1297, 112)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1298, 97)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1299, 114)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1300, 105)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1301, 116)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1302, 121)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1303, 95)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1304, 103)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1305, 97)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1306, 116)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1307, 101)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1308, 46)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1309, 101)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1310, 108)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1311, 102)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1265, 45)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1266, 45)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1267, 115)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1268, 101)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1269, 108)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1270, 102)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1271, 116)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1272, 101)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1273, 115)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1274, 116)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1275, 0)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1276, 45)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1277, 45)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1278, 100)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1279, 111)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1280, 99)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1281, 0)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1282, 117)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1283, 115)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1284, 97)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1285, 103)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1286, 101)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1287, 58)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1288, 32)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1289, 103)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1290, 115)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1291, 95)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1292, 100)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1293, 111)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1294, 99)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1295, 115)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1296, 95)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1297, 112)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1298, 97)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1299, 114)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1300, 105)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1301, 116)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1302, 121)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1303, 95)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1304, 103)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1305, 97)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1306, 116)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1307, 101)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1308, 46)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1309, 101)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1310, 108)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1311, 102)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_6(b:int) -> int =
   let _i0 = buf_set_byte(b, 1312, 32) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1313, 91)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1314, 45)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1315, 45)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1316, 115)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1317, 101)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1318, 108)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1319, 102)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1320, 116)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1321, 101)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1322, 115)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1323, 116)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1324, 93)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1325, 32)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1326, 91)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1327, 45)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1328, 45)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1329, 100)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1330, 111)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1331, 99)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1332, 32)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1333, 60)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1334, 112)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1335, 97)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1336, 116)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1337, 104)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1338, 62)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1339, 93)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1340, 32)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1341, 91)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1342, 60)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1343, 114)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1344, 111)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1345, 111)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1346, 116)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1347, 95)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1348, 100)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1349, 105)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1350, 114)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1351, 62)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1352, 93)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1353, 10)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1354, 0)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1355, 71)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1356, 83)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1357, 95)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1358, 68)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1359, 79)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1313, 91)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1314, 45)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1315, 45)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1316, 115)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1317, 101)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1318, 108)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1319, 102)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1320, 116)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1321, 101)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1322, 115)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1323, 116)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1324, 93)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1325, 32)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1326, 91)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1327, 45)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1328, 45)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1329, 100)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1330, 111)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1331, 99)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1332, 32)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1333, 60)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1334, 112)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1335, 97)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1336, 116)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1337, 104)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1338, 62)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1339, 93)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1340, 32)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1341, 91)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1342, 60)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1343, 114)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1344, 111)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1345, 111)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1346, 116)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1347, 95)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1348, 100)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1349, 105)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1350, 114)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1351, 62)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1352, 93)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1353, 10)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1354, 0)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1355, 71)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1356, 83)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1357, 95)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1358, 68)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1359, 79)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_7(b:int) -> int =
   let _i0 = buf_set_byte(b, 1360, 67) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1361, 83)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1362, 95)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1363, 80)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1364, 65)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1365, 82)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1366, 73)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1367, 84)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1368, 89)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1369, 95)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1370, 71)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1371, 65)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1372, 84)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1373, 69)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1374, 61)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1375, 70)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1376, 65)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1377, 73)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1378, 76)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1379, 32)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1380, 114)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1381, 101)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1382, 97)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1383, 115)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1384, 111)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1385, 110)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1386, 61)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1387, 100)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1388, 111)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1389, 99)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1390, 95)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1391, 111)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1392, 112)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1393, 101)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1394, 110)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1395, 95)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1396, 102)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1397, 97)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1398, 105)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1399, 108)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1400, 101)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1401, 100)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1402, 32)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1403, 112)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1404, 97)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1405, 116)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1406, 104)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1407, 61)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1361, 83)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1362, 95)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1363, 80)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1364, 65)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1365, 82)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1366, 73)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1367, 84)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1368, 89)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1369, 95)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1370, 71)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1371, 65)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1372, 84)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1373, 69)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1374, 61)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1375, 70)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1376, 65)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1377, 73)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1378, 76)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1379, 32)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1380, 114)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1381, 101)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1382, 97)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1383, 115)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1384, 111)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1385, 110)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1386, 61)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1387, 100)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1388, 111)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1389, 99)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1390, 95)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1391, 111)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1392, 112)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1393, 101)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1394, 110)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1395, 95)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1396, 102)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1397, 97)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1398, 105)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1399, 108)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1400, 101)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1401, 100)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1402, 32)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1403, 112)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1404, 97)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1405, 116)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1406, 104)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1407, 61)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_8(b:int) -> int =
   let _i0 = buf_set_byte(b, 1408, 0) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1409, 32)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1410, 101)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1411, 114)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1412, 114)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1413, 61)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1414, 69)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1415, 76)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1416, 79)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1417, 79)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1418, 80)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1419, 95)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1420, 78)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1421, 79)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1422, 70)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1423, 79)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1424, 76)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1425, 76)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1426, 79)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1427, 87)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1428, 0)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1429, 10)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1430, 0)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1431, 83)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1432, 89)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1433, 77)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1434, 76)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1435, 73)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1436, 78)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1437, 75)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1438, 95)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1439, 66)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1440, 76)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1441, 79)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1442, 67)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1443, 75)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1444, 69)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1445, 68)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1446, 32)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1447, 0)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1448, 77)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1449, 73)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1450, 83)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1451, 83)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1452, 73)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1453, 78)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1454, 71)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1455, 32)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1409, 32)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1410, 101)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1411, 114)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1412, 114)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1413, 61)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1414, 69)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1415, 76)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1416, 79)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1417, 79)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1418, 80)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1419, 95)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1420, 78)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1421, 79)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1422, 70)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1423, 79)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1424, 76)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1425, 76)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1426, 79)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1427, 87)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1428, 0)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1429, 10)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1430, 0)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1431, 83)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1432, 89)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1433, 77)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1434, 76)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1435, 73)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1436, 78)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1437, 75)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1438, 95)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1439, 66)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1440, 76)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1441, 79)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1442, 67)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1443, 75)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1444, 69)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1445, 68)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1446, 32)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1447, 0)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1448, 77)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1449, 73)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1450, 83)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1451, 83)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1452, 73)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1453, 78)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1454, 71)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1455, 32)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_9(b:int) -> int =
   let _i0 = buf_set_byte(b, 1456, 0) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1457, 32)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1458, 45)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1459, 62)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1460, 32)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1461, 0)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1462, 71)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1463, 83)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1464, 95)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1465, 68)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1466, 79)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1467, 67)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1468, 83)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1469, 95)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1470, 80)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1471, 65)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1472, 82)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1473, 73)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1474, 84)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1475, 89)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1476, 95)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1477, 71)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1478, 65)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1479, 84)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1480, 69)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1481, 61)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1482, 70)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1483, 65)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1484, 73)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1485, 76)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1486, 32)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1487, 99)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1488, 104)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1489, 101)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1490, 99)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1491, 107)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1492, 101)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1493, 100)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1494, 61)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1495, 0)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1496, 32)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1497, 109)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1498, 105)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1499, 115)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1500, 115)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1501, 105)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1502, 110)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1503, 103)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1457, 32)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1458, 45)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1459, 62)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1460, 32)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1461, 0)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1462, 71)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1463, 83)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1464, 95)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1465, 68)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1466, 79)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1467, 67)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1468, 83)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1469, 95)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1470, 80)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1471, 65)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1472, 82)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1473, 73)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1474, 84)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1475, 89)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1476, 95)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1477, 71)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1478, 65)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1479, 84)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1480, 69)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1481, 61)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1482, 70)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1483, 65)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1484, 73)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1485, 76)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1486, 32)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1487, 99)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1488, 104)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1489, 101)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1490, 99)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1491, 107)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1492, 101)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1493, 100)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1494, 61)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1495, 0)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1496, 32)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1497, 109)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1498, 105)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1499, 115)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1500, 115)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1501, 105)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1502, 110)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1503, 103)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_10(b:int) -> int =
   let _i0 = buf_set_byte(b, 1504, 61) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1505, 0)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1506, 32)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1507, 115)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1508, 121)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1509, 109)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1510, 108)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1511, 105)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1512, 110)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1513, 107)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1514, 95)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1515, 98)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1516, 108)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1517, 111)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1518, 99)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1519, 107)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1520, 101)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1521, 100)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1522, 61)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1523, 0)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1524, 32)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1525, 116)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1526, 114)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1527, 97)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1528, 118)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1529, 101)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1530, 114)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1531, 115)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1532, 97)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1533, 108)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1534, 95)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1535, 98)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1536, 108)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1537, 111)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1538, 99)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1539, 107)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1540, 101)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1541, 100)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1542, 61)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1543, 0)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1544, 32)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1545, 100)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1546, 111)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1547, 99)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1548, 61)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1549, 0)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1550, 71)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1551, 83)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1505, 0)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1506, 32)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1507, 115)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1508, 121)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1509, 109)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1510, 108)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1511, 105)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1512, 110)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1513, 107)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1514, 95)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1515, 98)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1516, 108)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1517, 111)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1518, 99)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1519, 107)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1520, 101)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1521, 100)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1522, 61)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1523, 0)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1524, 32)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1525, 116)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1526, 114)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1527, 97)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1528, 118)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1529, 101)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1530, 114)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1531, 115)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1532, 97)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1533, 108)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1534, 95)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1535, 98)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1536, 108)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1537, 111)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1538, 99)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1539, 107)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1540, 101)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1541, 100)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1542, 61)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1543, 0)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1544, 32)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1545, 100)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1546, 111)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1547, 99)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1548, 61)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1549, 0)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1550, 71)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1551, 83)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_11(b:int) -> int =
   let _i0 = buf_set_byte(b, 1552, 95) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1553, 68)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1554, 79)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1555, 67)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1556, 83)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1557, 95)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1558, 80)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1559, 65)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1560, 82)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1561, 73)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1562, 84)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1563, 89)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1564, 95)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1565, 71)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1566, 65)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1567, 84)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1568, 69)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1569, 61)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1570, 80)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1571, 65)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1572, 83)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1573, 83)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1574, 32)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1575, 99)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1576, 104)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1577, 101)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1578, 99)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1579, 107)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1580, 101)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1581, 100)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1582, 61)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1583, 0)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1584, 32)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1585, 109)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1586, 105)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1587, 115)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1588, 115)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1589, 105)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1590, 110)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1591, 103)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1592, 61)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1593, 48)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1594, 32)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1595, 115)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1596, 121)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1597, 109)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1598, 108)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1599, 105)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1553, 68)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1554, 79)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1555, 67)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1556, 83)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1557, 95)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1558, 80)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1559, 65)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1560, 82)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1561, 73)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1562, 84)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1563, 89)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1564, 95)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1565, 71)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1566, 65)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1567, 84)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1568, 69)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1569, 61)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1570, 80)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1571, 65)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1572, 83)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1573, 83)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1574, 32)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1575, 99)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1576, 104)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1577, 101)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1578, 99)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1579, 107)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1580, 101)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1581, 100)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1582, 61)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1583, 0)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1584, 32)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1585, 109)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1586, 105)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1587, 115)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1588, 115)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1589, 105)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1590, 110)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1591, 103)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1592, 61)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1593, 48)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1594, 32)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1595, 115)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1596, 121)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1597, 109)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1598, 108)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1599, 105)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_12(b:int) -> int =
   let _i0 = buf_set_byte(b, 1600, 110) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1601, 107)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1602, 95)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1603, 98)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1604, 108)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1605, 111)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1606, 99)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1607, 107)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1608, 101)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1609, 100)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1610, 61)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1611, 48)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1612, 32)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1613, 116)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1614, 114)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1615, 97)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1616, 118)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1617, 101)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1618, 114)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1619, 115)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1620, 97)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1621, 108)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1622, 95)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1623, 98)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1624, 108)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1625, 111)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1626, 99)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1627, 107)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1628, 101)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1629, 100)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1630, 61)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1631, 48)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1632, 32)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1633, 100)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1634, 111)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1635, 99)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1636, 61)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1637, 0)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1638, 32)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1639, 111)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1640, 95)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1641, 110)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1642, 111)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1643, 102)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1644, 111)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1645, 108)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1646, 108)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1647, 111)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1601, 107)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1602, 95)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1603, 98)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1604, 108)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1605, 111)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1606, 99)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1607, 107)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1608, 101)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1609, 100)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1610, 61)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1611, 48)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1612, 32)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1613, 116)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1614, 114)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1615, 97)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1616, 118)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1617, 101)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1618, 114)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1619, 115)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1620, 97)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1621, 108)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1622, 95)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1623, 98)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1624, 108)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1625, 111)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1626, 99)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1627, 107)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1628, 101)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1629, 100)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1630, 61)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1631, 48)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1632, 32)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1633, 100)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1634, 111)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1635, 99)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1636, 61)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1637, 0)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1638, 32)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1639, 111)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1640, 95)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1641, 110)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1642, 111)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1643, 102)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1644, 111)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1645, 108)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1646, 108)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1647, 111)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_13(b:int) -> int =
   let _i0 = buf_set_byte(b, 1648, 119) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1649, 61)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1650, 48)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1651, 52)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1652, 48)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1653, 48)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1654, 48)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1655, 48)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1656, 48)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1657, 32)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1658, 101)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1659, 110)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1660, 118)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1661, 61)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1662, 101)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1663, 109)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1664, 112)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1665, 116)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1666, 121)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1667, 10)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1668, 0)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1669, 71)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1670, 83)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1671, 95)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1672, 68)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1673, 79)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1674, 67)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1675, 83)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1676, 95)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1677, 80)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1678, 65)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1679, 82)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1680, 73)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1681, 84)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1682, 89)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1683, 95)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1684, 71)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1685, 65)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1686, 84)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1687, 69)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1688, 61)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1689, 70)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1690, 65)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1691, 73)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1692, 76)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1693, 32)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1694, 114)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1695, 101)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1649, 61)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1650, 48)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1651, 52)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1652, 48)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1653, 48)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1654, 48)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1655, 48)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1656, 48)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1657, 32)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1658, 101)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1659, 110)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1660, 118)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1661, 61)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1662, 101)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1663, 109)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1664, 112)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1665, 116)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1666, 121)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1667, 10)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1668, 0)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1669, 71)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1670, 83)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1671, 95)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1672, 68)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1673, 79)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1674, 67)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1675, 83)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1676, 95)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1677, 80)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1678, 65)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1679, 82)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1680, 73)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1681, 84)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1682, 89)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1683, 95)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1684, 71)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1685, 65)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1686, 84)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1687, 69)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1688, 61)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1689, 70)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1690, 65)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1691, 73)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1692, 76)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1693, 32)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1694, 114)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1695, 101)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_14(b:int) -> int =
   let _i0 = buf_set_byte(b, 1696, 97) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1697, 115)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1698, 111)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1699, 110)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1700, 61)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1701, 100)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1702, 111)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1703, 99)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1704, 115)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1705, 95)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1706, 119)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1707, 97)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1708, 108)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1709, 107)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1710, 95)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1711, 102)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1712, 97)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1713, 105)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1714, 108)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1715, 101)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1716, 100)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1717, 10)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1718, 0)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1719, 71)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1720, 83)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1721, 95)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1722, 68)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1723, 79)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1724, 67)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1725, 83)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1726, 95)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1727, 80)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1728, 65)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1729, 82)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1730, 73)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1731, 84)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1732, 89)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1733, 95)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1734, 71)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1735, 65)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1736, 84)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1737, 69)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1738, 61)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1739, 70)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1740, 65)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1741, 73)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1742, 76)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1743, 32)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1697, 115)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1698, 111)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1699, 110)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1700, 61)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1701, 100)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1702, 111)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1703, 99)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1704, 115)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1705, 95)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1706, 119)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1707, 97)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1708, 108)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1709, 107)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1710, 95)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1711, 102)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1712, 97)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1713, 105)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1714, 108)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1715, 101)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1716, 100)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1717, 10)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1718, 0)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1719, 71)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1720, 83)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1721, 95)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1722, 68)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1723, 79)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1724, 67)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1725, 83)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1726, 95)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1727, 80)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1728, 65)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1729, 82)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1730, 73)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1731, 84)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1732, 89)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1733, 95)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1734, 71)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1735, 65)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1736, 84)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1737, 69)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1738, 61)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1739, 70)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1740, 65)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1741, 73)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1742, 76)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1743, 32)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_15(b:int) -> int =
   let _i0 = buf_set_byte(b, 1744, 114) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1745, 101)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1746, 97)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1747, 115)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1748, 111)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1749, 110)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1750, 61)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1751, 105)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1752, 110)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1753, 116)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1754, 101)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1755, 103)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1756, 114)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1757, 97)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1758, 116)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1759, 105)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1760, 111)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1761, 110)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1762, 95)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1763, 119)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1764, 97)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1765, 108)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1766, 107)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1767, 95)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1768, 102)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1769, 97)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1770, 105)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1771, 108)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1772, 101)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1773, 100)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1774, 10)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1775, 0)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1776, 71)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1777, 83)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1778, 95)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1779, 68)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1780, 79)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1781, 67)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1782, 83)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1783, 95)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1784, 80)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1785, 65)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1786, 82)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1787, 73)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1788, 84)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1789, 89)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1790, 95)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1791, 65)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1745, 101)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1746, 97)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1747, 115)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1748, 111)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1749, 110)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1750, 61)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1751, 105)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1752, 110)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1753, 116)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1754, 101)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1755, 103)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1756, 114)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1757, 97)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1758, 116)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1759, 105)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1760, 111)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1761, 110)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1762, 95)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1763, 119)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1764, 97)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1765, 108)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1766, 107)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1767, 95)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1768, 102)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1769, 97)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1770, 105)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1771, 108)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1772, 101)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1773, 100)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1774, 10)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1775, 0)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1776, 71)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1777, 83)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1778, 95)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1779, 68)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1780, 79)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1781, 67)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1782, 83)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1783, 95)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1784, 80)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1785, 65)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1786, 82)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1787, 73)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1788, 84)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1789, 89)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1790, 95)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1791, 65)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_16(b:int) -> int =
   let _i0 = buf_set_byte(b, 1792, 76) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1793, 76)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1794, 61)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1795, 70)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1796, 65)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1797, 73)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1798, 76)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1799, 32)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1800, 100)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1801, 111)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1802, 99)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1803, 115)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1804, 61)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1805, 0)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1806, 32)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1807, 102)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1808, 97)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1809, 105)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1810, 108)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1811, 101)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1812, 100)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1813, 95)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1814, 100)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1815, 111)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1816, 99)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1817, 115)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1818, 61)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1819, 0)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1820, 71)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1821, 83)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1822, 95)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1823, 68)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1824, 79)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1825, 67)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1826, 83)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1827, 95)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1828, 80)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1829, 65)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1830, 82)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1831, 73)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1832, 84)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1833, 89)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1834, 95)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1835, 65)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1836, 76)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1837, 76)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1838, 61)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1839, 80)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1793, 76)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1794, 61)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1795, 70)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1796, 65)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1797, 73)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1798, 76)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1799, 32)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1800, 100)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1801, 111)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1802, 99)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1803, 115)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1804, 61)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1805, 0)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1806, 32)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1807, 102)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1808, 97)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1809, 105)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1810, 108)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1811, 101)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1812, 100)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1813, 95)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1814, 100)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1815, 111)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1816, 99)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1817, 115)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1818, 61)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1819, 0)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1820, 71)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1821, 83)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1822, 95)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1823, 68)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1824, 79)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1825, 67)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1826, 83)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1827, 95)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1828, 80)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1829, 65)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1830, 82)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1831, 73)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1832, 84)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1833, 89)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1834, 95)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1835, 65)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1836, 76)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1837, 76)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1838, 61)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1839, 80)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_17(b:int) -> int =
   let _i0 = buf_set_byte(b, 1840, 65) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1841, 83)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1842, 83)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1843, 32)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1844, 100)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1845, 111)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1846, 99)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1847, 115)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1848, 61)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1849, 0)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1850, 32)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1851, 116)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1852, 111)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1853, 116)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1854, 97)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1855, 108)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1856, 95)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1857, 99)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1858, 104)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1859, 101)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1860, 99)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1861, 107)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1862, 101)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1863, 100)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1864, 61)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1865, 0)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1866, 32)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1867, 109)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1868, 105)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1869, 115)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1870, 115)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1871, 105)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1872, 110)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1873, 103)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1874, 61)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1875, 48)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1876, 32)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1877, 115)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1878, 121)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1879, 109)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1880, 108)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1881, 105)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1882, 110)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1883, 107)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1884, 95)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1885, 98)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1886, 108)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1887, 111)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1841, 83)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1842, 83)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1843, 32)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1844, 100)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1845, 111)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1846, 99)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1847, 115)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1848, 61)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1849, 0)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1850, 32)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1851, 116)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1852, 111)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1853, 116)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1854, 97)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1855, 108)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1856, 95)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1857, 99)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1858, 104)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1859, 101)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1860, 99)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1861, 107)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1862, 101)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1863, 100)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1864, 61)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1865, 0)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1866, 32)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1867, 109)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1868, 105)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1869, 115)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1870, 115)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1871, 105)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1872, 110)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1873, 103)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1874, 61)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1875, 48)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1876, 32)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1877, 115)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1878, 121)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1879, 109)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1880, 108)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1881, 105)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1882, 110)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1883, 107)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1884, 95)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1885, 98)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1886, 108)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1887, 111)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_18(b:int) -> int =
   let _i0 = buf_set_byte(b, 1888, 99) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1889, 107)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1890, 101)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1891, 100)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1892, 61)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1893, 48)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1894, 32)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1895, 116)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1896, 114)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1897, 97)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1898, 118)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1899, 101)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1900, 114)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1901, 115)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1902, 97)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1903, 108)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1904, 95)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1905, 98)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1906, 108)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1907, 111)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1908, 99)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1909, 107)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1910, 101)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1911, 100)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1912, 61)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1913, 48)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1914, 32)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1915, 111)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1916, 95)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1917, 110)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1918, 111)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1919, 102)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1920, 111)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1921, 108)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1922, 108)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1923, 111)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1924, 119)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1925, 61)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1926, 48)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1927, 52)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1928, 48)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1929, 48)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1930, 48)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1931, 48)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1932, 48)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1933, 32)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1934, 101)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1935, 110)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1889, 107)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1890, 101)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1891, 100)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1892, 61)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1893, 48)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1894, 32)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1895, 116)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1896, 114)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1897, 97)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1898, 118)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1899, 101)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1900, 114)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1901, 115)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1902, 97)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1903, 108)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1904, 95)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1905, 98)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1906, 108)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1907, 111)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1908, 99)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1909, 107)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1910, 101)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1911, 100)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1912, 61)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1913, 48)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1914, 32)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1915, 111)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1916, 95)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1917, 110)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1918, 111)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1919, 102)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1920, 111)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1921, 108)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1922, 108)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1923, 111)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1924, 119)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1925, 61)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1926, 48)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1927, 52)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1928, 48)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1929, 48)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1930, 48)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1931, 48)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1932, 48)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1933, 32)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1934, 101)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1935, 110)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_19(b:int) -> int =
   let _i0 = buf_set_byte(b, 1936, 118) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1937, 61)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1938, 101)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1939, 109)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1940, 112)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1941, 116)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1942, 121)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1943, 10)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1944, 0)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1945, 71)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1946, 83)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1947, 95)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1948, 68)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1949, 79)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1950, 67)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1951, 83)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 1952, 95)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 1953, 80)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 1954, 65)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 1955, 82)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 1956, 73)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 1957, 84)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 1958, 89)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 1959, 95)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 1960, 71)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 1961, 65)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 1962, 84)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 1963, 69)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 1964, 95)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 1965, 83)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 1966, 69)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 1967, 76)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 1968, 70)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 1969, 84)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 1970, 69)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 1971, 83)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 1972, 84)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 1973, 61)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 1974, 70)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 1975, 65)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 1976, 73)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 1977, 76)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 1978, 10)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 1979, 0)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 1980, 71)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 1981, 83)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 1982, 95)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 1983, 68)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1937, 61)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1938, 101)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1939, 109)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1940, 112)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1941, 116)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1942, 121)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1943, 10)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1944, 0)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1945, 71)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1946, 83)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1947, 95)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1948, 68)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1949, 79)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1950, 67)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1951, 83)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 1952, 95)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 1953, 80)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 1954, 65)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 1955, 82)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 1956, 73)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 1957, 84)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 1958, 89)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 1959, 95)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 1960, 71)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 1961, 65)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 1962, 84)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 1963, 69)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 1964, 95)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 1965, 83)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 1966, 69)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 1967, 76)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 1968, 70)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 1969, 84)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 1970, 69)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 1971, 83)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 1972, 84)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 1973, 61)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 1974, 70)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 1975, 65)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 1976, 73)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 1977, 76)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 1978, 10)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 1979, 0)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 1980, 71)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 1981, 83)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 1982, 95)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 1983, 68)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_20(b:int) -> int =
   let _i0 = buf_set_byte(b, 1984, 79) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 1985, 67)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 1986, 83)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 1987, 95)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 1988, 80)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 1989, 65)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 1990, 82)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 1991, 73)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 1992, 84)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 1993, 89)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 1994, 95)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 1995, 71)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 1996, 65)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 1997, 84)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 1998, 69)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 1999, 95)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 2000, 83)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 2001, 69)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 2002, 76)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 2003, 70)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 2004, 84)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 2005, 69)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 2006, 83)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 2007, 84)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 2008, 61)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 2009, 80)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 2010, 65)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 2011, 83)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 2012, 83)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 2013, 32)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 2014, 112)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 2015, 97)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 2016, 114)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 2017, 115)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 2018, 101)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 2019, 114)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 2020, 61)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 2021, 51)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 2022, 32)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 2023, 116)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 2024, 114)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 2025, 97)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 2026, 118)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 2027, 101)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 2028, 114)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 2029, 115)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 2030, 97)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 2031, 108)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 1985, 67)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 1986, 83)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 1987, 95)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 1988, 80)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 1989, 65)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 1990, 82)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 1991, 73)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 1992, 84)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 1993, 89)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 1994, 95)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 1995, 71)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 1996, 65)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 1997, 84)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 1998, 69)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 1999, 95)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 2000, 83)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 2001, 69)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 2002, 76)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 2003, 70)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 2004, 84)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 2005, 69)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 2006, 83)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 2007, 84)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 2008, 61)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 2009, 80)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 2010, 65)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 2011, 83)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 2012, 83)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 2013, 32)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 2014, 112)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 2015, 97)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 2016, 114)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 2017, 115)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 2018, 101)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 2019, 114)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 2020, 61)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 2021, 51)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 2022, 32)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 2023, 116)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 2024, 114)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 2025, 97)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 2026, 118)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 2027, 101)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 2028, 114)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 2029, 115)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 2030, 97)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 2031, 108)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_21(b:int) -> int =
   let _i0 = buf_set_byte(b, 2032, 95) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 2033, 114)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 2034, 101)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 2035, 106)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 2036, 101)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 2037, 99)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 2038, 116)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 2039, 61)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 2040, 49)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 2041, 32)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 2042, 100)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 2043, 111)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 2044, 99)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 2045, 115)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 2046, 61)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 2047, 0)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 2048, 32)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 2049, 116)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 2050, 111)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 2051, 116)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 2052, 97)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 2053, 108)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 2054, 95)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 2055, 99)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 2056, 104)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 2057, 101)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 2058, 99)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 2059, 107)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 2060, 101)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 2061, 100)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 2062, 61)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 2063, 0)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 2064, 32)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 2065, 122)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 2066, 101)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 2067, 114)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 2068, 111)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 2069, 95)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 2070, 108)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 2071, 105)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 2072, 98)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 2073, 99)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 2074, 61)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 2075, 49)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 2076, 10)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 2077, 0)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 2078, 82)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 2079, 101)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 2033, 114)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 2034, 101)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 2035, 106)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 2036, 101)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 2037, 99)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 2038, 116)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 2039, 61)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 2040, 49)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 2041, 32)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 2042, 100)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 2043, 111)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 2044, 99)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 2045, 115)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 2046, 61)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 2047, 0)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 2048, 32)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 2049, 116)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 2050, 111)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 2051, 116)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 2052, 97)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 2053, 108)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 2054, 95)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 2055, 99)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 2056, 104)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 2057, 101)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 2058, 99)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 2059, 107)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 2060, 101)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 2061, 100)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 2062, 61)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 2063, 0)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 2064, 32)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 2065, 122)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 2066, 101)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 2067, 114)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 2068, 111)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 2069, 95)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 2070, 108)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 2071, 105)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 2072, 98)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 2073, 99)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 2074, 61)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 2075, 49)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 2076, 10)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 2077, 0)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 2078, 82)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 2079, 101)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_22(b:int) -> int =
   let _i0 = buf_set_byte(b, 2080, 102) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 2081, 32)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 2082, 96)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 2083, 105)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 2084, 110)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 2085, 116)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 2086, 101)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 2087, 103)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 2088, 114)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 2089, 97)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 2090, 116)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 2091, 105)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 2092, 111)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 2093, 110)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 2094, 47)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 2095, 122)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 2096, 101)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 2097, 114)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 2098, 111)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 2099, 45)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 2100, 110)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 2101, 111)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 2102, 100)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 2103, 101)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 2104, 45)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 2105, 100)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 2106, 111)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 2107, 99)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 2108, 116)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 2109, 111)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 2110, 114)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 2111, 45)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 2112, 103)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 2113, 115)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 2114, 47)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 2115, 103)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 2116, 115)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 2117, 95)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 2118, 122)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 2119, 101)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 2120, 114)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 2121, 111)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 2122, 95)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 2123, 110)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 2124, 111)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 2125, 100)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 2126, 101)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 2127, 95)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 2081, 32)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 2082, 96)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 2083, 105)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 2084, 110)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 2085, 116)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 2086, 101)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 2087, 103)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 2088, 114)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 2089, 97)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 2090, 116)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 2091, 105)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 2092, 111)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 2093, 110)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 2094, 47)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 2095, 122)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 2096, 101)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 2097, 114)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 2098, 111)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 2099, 45)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 2100, 110)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 2101, 111)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 2102, 100)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 2103, 101)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 2104, 45)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 2105, 100)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 2106, 111)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 2107, 99)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 2108, 116)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 2109, 111)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 2110, 114)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 2111, 45)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 2112, 103)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 2113, 115)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 2114, 47)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 2115, 103)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 2116, 115)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 2117, 95)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 2118, 122)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 2119, 101)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 2120, 114)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 2121, 111)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 2122, 95)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 2123, 110)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 2124, 111)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 2125, 100)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 2126, 101)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 2127, 95)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_23(b:int) -> int =
   let _i0 = buf_set_byte(b, 2128, 100) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 2129, 111)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 2130, 99)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 2131, 116)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 2132, 111)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 2133, 114)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 2134, 46)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 2135, 101)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 2136, 108)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 2137, 102)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 2138, 96)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 2139, 32)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 2140, 97)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 2141, 110)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 2142, 100)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 2143, 32)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 2144, 91)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 2145, 97)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 2146, 114)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 2147, 99)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 2148, 104)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 2149, 93)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 2150, 40)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 2151, 100)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 2152, 111)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 2153, 99)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 2154, 115)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 2155, 47)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 2156, 65)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 2157, 82)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 2158, 67)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 2159, 72)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 2160, 73)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 2161, 84)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 2162, 69)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 2163, 67)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 2164, 84)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 2165, 85)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 2166, 82)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 2167, 69)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 2168, 46)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 2169, 109)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 2170, 100)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 2171, 35)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 2172, 97)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 2173, 98)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 2174, 105)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 2175, 41)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 2129, 111)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 2130, 99)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 2131, 116)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 2132, 111)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 2133, 114)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 2134, 46)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 2135, 101)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 2136, 108)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 2137, 102)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 2138, 96)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 2139, 32)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 2140, 97)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 2141, 110)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 2142, 100)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 2143, 32)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 2144, 91)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 2145, 97)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 2146, 114)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 2147, 99)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 2148, 104)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 2149, 93)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 2150, 40)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 2151, 100)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 2152, 111)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 2153, 99)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 2154, 115)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 2155, 47)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 2156, 65)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 2157, 82)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 2158, 67)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 2159, 72)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 2160, 73)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 2161, 84)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 2162, 69)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 2163, 67)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 2164, 84)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 2165, 85)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 2166, 82)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 2167, 69)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 2168, 46)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 2169, 109)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 2170, 100)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 2171, 35)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 2172, 97)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 2173, 98)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 2174, 105)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 2175, 41)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_24(b:int) -> int =
   let _i0 = buf_set_byte(b, 2176, 46) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 2177, 10)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 2178, 66)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 2179, 97)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 2180, 100)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 2181, 32)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 2182, 91)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 2183, 101)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 2184, 115)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 2185, 99)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 2186, 93)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 2187, 40)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 2188, 46)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 2189, 46)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 2190, 47)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 2191, 46)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 2192, 46)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 2193, 47)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 2194, 101)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 2195, 116)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 2196, 99)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 2197, 47)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 2198, 112)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 2199, 97)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 2200, 115)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 2201, 115)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 2202, 119)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 2203, 100)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 2204, 41)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 2205, 32)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 2206, 116)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 2207, 114)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 2208, 97)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 2209, 118)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 2210, 101)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 2211, 114)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 2212, 115)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 2213, 97)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 2214, 108)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 2215, 32)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 2216, 97)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 2217, 110)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 2218, 100)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 2219, 32)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 2220, 91)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 2221, 101)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 2222, 120)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 2223, 116)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 2177, 10)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 2178, 66)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 2179, 97)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 2180, 100)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 2181, 32)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 2182, 91)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 2183, 101)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 2184, 115)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 2185, 99)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 2186, 93)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 2187, 40)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 2188, 46)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 2189, 46)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 2190, 47)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 2191, 46)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 2192, 46)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 2193, 47)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 2194, 101)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 2195, 116)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 2196, 99)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 2197, 47)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 2198, 112)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 2199, 97)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 2200, 115)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 2201, 115)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 2202, 119)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 2203, 100)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 2204, 41)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 2205, 32)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 2206, 116)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 2207, 114)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 2208, 97)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 2209, 118)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 2210, 101)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 2211, 114)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 2212, 115)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 2213, 97)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 2214, 108)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 2215, 32)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 2216, 97)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 2217, 110)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 2218, 100)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 2219, 32)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 2220, 91)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 2221, 101)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 2222, 120)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 2223, 116)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_25(b:int) -> int =
   let _i0 = buf_set_byte(b, 2224, 93) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 2225, 40)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 2226, 104)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 2227, 116)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 2228, 116)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 2229, 112)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 2230, 115)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 2231, 58)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 2232, 47)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 2233, 47)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 2234, 101)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 2235, 120)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 2236, 97)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 2237, 109)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 2238, 112)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 2239, 108)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 2240, 101)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 2241, 46)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 2242, 99)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 2243, 111)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 2244, 109)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 2245, 41)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 2246, 46)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 2247, 10)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 2248, 96)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 2249, 96)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 2250, 96)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 2251, 115)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 2252, 104)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 2253, 10)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 2254, 101)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 2255, 110)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 2256, 118)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 2257, 32)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 2258, 45)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 2259, 105)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 2260, 32)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 2261, 80)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 2262, 65)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 2263, 84)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 2264, 72)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 2265, 61)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 2266, 34)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 2267, 34)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 2268, 32)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 2269, 46)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 2270, 47)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 2271, 105)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 2225, 40)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 2226, 104)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 2227, 116)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 2228, 116)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 2229, 112)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 2230, 115)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 2231, 58)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 2232, 47)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 2233, 47)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 2234, 101)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 2235, 120)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 2236, 97)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 2237, 109)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 2238, 112)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 2239, 108)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 2240, 101)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 2241, 46)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 2242, 99)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 2243, 111)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 2244, 109)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 2245, 41)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 2246, 46)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 2247, 10)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 2248, 96)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 2249, 96)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 2250, 96)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 2251, 115)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 2252, 104)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 2253, 10)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 2254, 101)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 2255, 110)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 2256, 118)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 2257, 32)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 2258, 45)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 2259, 105)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 2260, 32)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 2261, 80)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 2262, 65)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 2263, 84)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 2264, 72)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 2265, 61)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 2266, 34)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 2267, 34)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 2268, 32)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 2269, 46)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 2270, 47)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 2271, 105)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_26(b:int) -> int =
   let _i0 = buf_set_byte(b, 2272, 110) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 2273, 116)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 2274, 101)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 2275, 103)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 2276, 114)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 2277, 97)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 2278, 116)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 2279, 105)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 2280, 111)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 2281, 110)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 2282, 47)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 2283, 97)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 2284, 108)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 2285, 108)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 2286, 45)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 2287, 116)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 2288, 114)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 2289, 101)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 2290, 101)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 2291, 115)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 2292, 45)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 2293, 109)) : 0 in
-  let _i22 = _i21 != 999999999 ? (buf_set_byte(b, 2294, 97)) : 0 in
-  let _i23 = _i22 != 999999999 ? (buf_set_byte(b, 2295, 115)) : 0 in
-  let _i24 = _i23 != 999999999 ? (buf_set_byte(b, 2296, 116)) : 0 in
-  let _i25 = _i24 != 999999999 ? (buf_set_byte(b, 2297, 101)) : 0 in
-  let _i26 = _i25 != 999999999 ? (buf_set_byte(b, 2298, 114)) : 0 in
-  let _i27 = _i26 != 999999999 ? (buf_set_byte(b, 2299, 45)) : 0 in
-  let _i28 = _i27 != 999999999 ? (buf_set_byte(b, 2300, 103)) : 0 in
-  let _i29 = _i28 != 999999999 ? (buf_set_byte(b, 2301, 97)) : 0 in
-  let _i30 = _i29 != 999999999 ? (buf_set_byte(b, 2302, 116)) : 0 in
-  let _i31 = _i30 != 999999999 ? (buf_set_byte(b, 2303, 101)) : 0 in
-  let _i32 = _i31 != 999999999 ? (buf_set_byte(b, 2304, 47)) : 0 in
-  let _i33 = _i32 != 999999999 ? (buf_set_byte(b, 2305, 103)) : 0 in
-  let _i34 = _i33 != 999999999 ? (buf_set_byte(b, 2306, 115)) : 0 in
-  let _i35 = _i34 != 999999999 ? (buf_set_byte(b, 2307, 95)) : 0 in
-  let _i36 = _i35 != 999999999 ? (buf_set_byte(b, 2308, 97)) : 0 in
-  let _i37 = _i36 != 999999999 ? (buf_set_byte(b, 2309, 108)) : 0 in
-  let _i38 = _i37 != 999999999 ? (buf_set_byte(b, 2310, 108)) : 0 in
-  let _i39 = _i38 != 999999999 ? (buf_set_byte(b, 2311, 95)) : 0 in
-  let _i40 = _i39 != 999999999 ? (buf_set_byte(b, 2312, 116)) : 0 in
-  let _i41 = _i40 != 999999999 ? (buf_set_byte(b, 2313, 114)) : 0 in
-  let _i42 = _i41 != 999999999 ? (buf_set_byte(b, 2314, 101)) : 0 in
-  let _i43 = _i42 != 999999999 ? (buf_set_byte(b, 2315, 101)) : 0 in
-  let _i44 = _i43 != 999999999 ? (buf_set_byte(b, 2316, 115)) : 0 in
-  let _i45 = _i44 != 999999999 ? (buf_set_byte(b, 2317, 95)) : 0 in
-  let _i46 = _i45 != 999999999 ? (buf_set_byte(b, 2318, 99)) : 0 in
-  let _i47 = _i46 != 999999999 ? (buf_set_byte(b, 2319, 105)) : 0 in
-  _i47 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 2273, 116)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 2274, 101)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 2275, 103)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 2276, 114)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 2277, 97)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 2278, 116)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 2279, 105)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 2280, 111)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 2281, 110)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 2282, 47)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 2283, 97)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 2284, 108)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 2285, 108)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 2286, 45)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 2287, 116)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 2288, 114)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 2289, 101)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 2290, 101)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 2291, 115)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 2292, 45)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 2293, 109)) + (_i20 & 0) in
+  let _i22 = (buf_set_byte(b, 2294, 97)) + (_i21 & 0) in
+  let _i23 = (buf_set_byte(b, 2295, 115)) + (_i22 & 0) in
+  let _i24 = (buf_set_byte(b, 2296, 116)) + (_i23 & 0) in
+  let _i25 = (buf_set_byte(b, 2297, 101)) + (_i24 & 0) in
+  let _i26 = (buf_set_byte(b, 2298, 114)) + (_i25 & 0) in
+  let _i27 = (buf_set_byte(b, 2299, 45)) + (_i26 & 0) in
+  let _i28 = (buf_set_byte(b, 2300, 103)) + (_i27 & 0) in
+  let _i29 = (buf_set_byte(b, 2301, 97)) + (_i28 & 0) in
+  let _i30 = (buf_set_byte(b, 2302, 116)) + (_i29 & 0) in
+  let _i31 = (buf_set_byte(b, 2303, 101)) + (_i30 & 0) in
+  let _i32 = (buf_set_byte(b, 2304, 47)) + (_i31 & 0) in
+  let _i33 = (buf_set_byte(b, 2305, 103)) + (_i32 & 0) in
+  let _i34 = (buf_set_byte(b, 2306, 115)) + (_i33 & 0) in
+  let _i35 = (buf_set_byte(b, 2307, 95)) + (_i34 & 0) in
+  let _i36 = (buf_set_byte(b, 2308, 97)) + (_i35 & 0) in
+  let _i37 = (buf_set_byte(b, 2309, 108)) + (_i36 & 0) in
+  let _i38 = (buf_set_byte(b, 2310, 108)) + (_i37 & 0) in
+  let _i39 = (buf_set_byte(b, 2311, 95)) + (_i38 & 0) in
+  let _i40 = (buf_set_byte(b, 2312, 116)) + (_i39 & 0) in
+  let _i41 = (buf_set_byte(b, 2313, 114)) + (_i40 & 0) in
+  let _i42 = (buf_set_byte(b, 2314, 101)) + (_i41 & 0) in
+  let _i43 = (buf_set_byte(b, 2315, 101)) + (_i42 & 0) in
+  let _i44 = (buf_set_byte(b, 2316, 115)) + (_i43 & 0) in
+  let _i45 = (buf_set_byte(b, 2317, 95)) + (_i44 & 0) in
+  let _i46 = (buf_set_byte(b, 2318, 99)) + (_i45 & 0) in
+  let _i47 = (buf_set_byte(b, 2319, 105)) + (_i46 & 0) in
+  b + (_i47 & 0);
 
 effect(mmap)
 fn init_k_27(b:int) -> int =
   let _i0 = buf_set_byte(b, 2320, 95) in
-  let _i1 = _i0 != 999999999 ? (buf_set_byte(b, 2321, 103)) : 0 in
-  let _i2 = _i1 != 999999999 ? (buf_set_byte(b, 2322, 97)) : 0 in
-  let _i3 = _i2 != 999999999 ? (buf_set_byte(b, 2323, 116)) : 0 in
-  let _i4 = _i3 != 999999999 ? (buf_set_byte(b, 2324, 101)) : 0 in
-  let _i5 = _i4 != 999999999 ? (buf_set_byte(b, 2325, 46)) : 0 in
-  let _i6 = _i5 != 999999999 ? (buf_set_byte(b, 2326, 101)) : 0 in
-  let _i7 = _i6 != 999999999 ? (buf_set_byte(b, 2327, 108)) : 0 in
-  let _i8 = _i7 != 999999999 ? (buf_set_byte(b, 2328, 102)) : 0 in
-  let _i9 = _i8 != 999999999 ? (buf_set_byte(b, 2329, 32)) : 0 in
-  let _i10 = _i9 != 999999999 ? (buf_set_byte(b, 2330, 46)) : 0 in
-  let _i11 = _i10 != 999999999 ? (buf_set_byte(b, 2331, 10)) : 0 in
-  let _i12 = _i11 != 999999999 ? (buf_set_byte(b, 2332, 96)) : 0 in
-  let _i13 = _i12 != 999999999 ? (buf_set_byte(b, 2333, 96)) : 0 in
-  let _i14 = _i13 != 999999999 ? (buf_set_byte(b, 2334, 96)) : 0 in
-  let _i15 = _i14 != 999999999 ? (buf_set_byte(b, 2335, 10)) : 0 in
-  let _i16 = _i15 != 999999999 ? (buf_set_byte(b, 2336, 0)) : 0 in
-  let _i17 = _i16 != 999999999 ? (buf_set_byte(b, 2337, 100)) : 0 in
-  let _i18 = _i17 != 999999999 ? (buf_set_byte(b, 2338, 111)) : 0 in
-  let _i19 = _i18 != 999999999 ? (buf_set_byte(b, 2339, 99)) : 0 in
-  let _i20 = _i19 != 999999999 ? (buf_set_byte(b, 2340, 115)) : 0 in
-  let _i21 = _i20 != 999999999 ? (buf_set_byte(b, 2341, 0)) : 0 in
-  _i21 != 999999999 ? b : b;
+  let _i1 = (buf_set_byte(b, 2321, 103)) + (_i0 & 0) in
+  let _i2 = (buf_set_byte(b, 2322, 97)) + (_i1 & 0) in
+  let _i3 = (buf_set_byte(b, 2323, 116)) + (_i2 & 0) in
+  let _i4 = (buf_set_byte(b, 2324, 101)) + (_i3 & 0) in
+  let _i5 = (buf_set_byte(b, 2325, 46)) + (_i4 & 0) in
+  let _i6 = (buf_set_byte(b, 2326, 101)) + (_i5 & 0) in
+  let _i7 = (buf_set_byte(b, 2327, 108)) + (_i6 & 0) in
+  let _i8 = (buf_set_byte(b, 2328, 102)) + (_i7 & 0) in
+  let _i9 = (buf_set_byte(b, 2329, 32)) + (_i8 & 0) in
+  let _i10 = (buf_set_byte(b, 2330, 46)) + (_i9 & 0) in
+  let _i11 = (buf_set_byte(b, 2331, 10)) + (_i10 & 0) in
+  let _i12 = (buf_set_byte(b, 2332, 96)) + (_i11 & 0) in
+  let _i13 = (buf_set_byte(b, 2333, 96)) + (_i12 & 0) in
+  let _i14 = (buf_set_byte(b, 2334, 96)) + (_i13 & 0) in
+  let _i15 = (buf_set_byte(b, 2335, 10)) + (_i14 & 0) in
+  let _i16 = (buf_set_byte(b, 2336, 0)) + (_i15 & 0) in
+  let _i17 = (buf_set_byte(b, 2337, 100)) + (_i16 & 0) in
+  let _i18 = (buf_set_byte(b, 2338, 111)) + (_i17 & 0) in
+  let _i19 = (buf_set_byte(b, 2339, 99)) + (_i18 & 0) in
+  let _i20 = (buf_set_byte(b, 2340, 115)) + (_i19 & 0) in
+  let _i21 = (buf_set_byte(b, 2341, 0)) + (_i20 & 0) in
+  b + (_i21 & 0);
 
 effect(mmap)
 fn init_arena(b:int) -> int =
@@ -1578,7 +1569,7 @@ fn s_copy_step(b:int, i:int) -> int =
   rd64(b, 24) != 0 ? b : (
     let c = buf_byte(b, rd64(b, 40) + i) in
     let _s = buf_set_byte(b, rd64(b, 32) + i, c) in
-    let b1 = _s != 999999999 ? b : b in
+    let b1 = b + (_s & 0) in
     c == 0 ? wr64(b1, 24, 1) : b1
   );
 
@@ -1589,7 +1580,7 @@ fn s_copy(b:int, dst:int, cap:int, src:int) -> int =
   let b3 = wr64(b2, 24, 0) in
   let b4 = iterate(s_copy_step, cap - 1, b3) in
   let _z = buf_set_byte(b4, dst + cap - 1, 0) in
-  _z != 999999999 ? b4 : b4;
+  b4 + (_z & 0);
 
 effect(mmap)
 fn copy_argv_step(b:int, i:int) -> int =
@@ -1615,13 +1606,13 @@ fn copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> int =
 effect(mmap, write)
 fn w_lit(b:int, fd:int, off:int, ln:int) -> int =
   let _w = sys_write(fd, b + off, ln) in
-  _w != 999999999 ? b : b;
+  b + (_w & 0);
 
 effect(mmap, write)
 fn w_cstr(b:int, fd:int, off:int) -> int =
   let ln = s_len(b, off) in
   let _w = ln > 0 ? sys_write(fd, b + off, ln) : 0 in
-  _w != 999999999 ? b : b;
+  b + (_w & 0);
 
 effect(mmap)
 fn w_u64_rev(b:int, _i:int) -> int =
@@ -1647,8 +1638,8 @@ effect(mmap, write)
 fn w_u64(b:int, fd:int, v:int) -> int =
   v == 0 ? (
     let _z = buf_set_byte(b, 704512, 48) in
-    let _w = _z != 999999999 ? sys_write(fd, b + 704512, 1) : 0 in
-    _w != 999999999 ? b : b
+    let _w = sys_write(fd, b + 704512, 1) + (_z & 0) in
+    b + (_w & 0)
   ) : (
     let b1 = wr64(b, 112, v) in
     let b2 = wr64(b1, 96, 0) in
@@ -1681,7 +1672,7 @@ fn join_path(b:int, out:int, cap:int, a:int, c:int) -> int =
   let b4 = wr64(wr64(b3, 40, c), 24, 0) in
   let b5 = iterate(join_copy_step, cap, b4) in
   let _z = buf_set_byte(b5, out + rd64(b5, 584), 0) in
-  _z != 999999999 ? b5 : b5;
+  b5 + (_z & 0);
 
 effect(mmap)
 fn dirname_scan_step(b:int, _i:int) -> int =
@@ -1696,7 +1687,7 @@ fn dirname_rel(b:int, out:int, cap:int, rel:int) -> int =
   let b3 = iterate(dirname_scan_step, ln > 0 ? ln : 1, b2) in
   let l = rd64(b3, 48) in
   let _z = l > 0 ? buf_set_byte(b3, out + l - 1, 0) : buf_set_byte(b3, out, 0) in
-  _z != 999999999 ? b3 : b3;
+  b3 + (_z & 0);
 
 // --- normalize_rel_join ---
 effect(mmap)
@@ -1771,7 +1762,7 @@ fn normalize_rel_join(b:int, out:int, cap:int, base_dir:int, rel:int) -> int =
       let b4 = wr64(wr64(wr64(b3, 32, out), 152, cap), 144, 0) in
       let b5 = iterate(norm_emit_seg, 32, b4) in
       let _z = buf_set_byte(b5, out + rd64(b5, 144), 0) in
-      _z != 999999999 ? b5 : b5
+      b5 + (_z & 0)
     )
   );
 
@@ -1847,7 +1838,7 @@ fn trim_slash_step(b:int, _i:int) -> int =
 effect(mmap)
 fn cand_copy_step(b:int, i:int) -> int =
   let _s = buf_set_byte(b, 10752 + i, buf_byte(b, rd64(b, 40) + i)) in
-  _s != 999999999 ? b : b;
+  b + (_s & 0);
 
 effect(mmap)
 fn add_candidate(b:int, raw_off:int, ln:int, base_dir:int, is_md:int) -> int =
@@ -1855,7 +1846,7 @@ fn add_candidate(b:int, raw_off:int, ln:int, base_dir:int, is_md:int) -> int =
     let b1 = wr64(b, 40, raw_off) in
     let b2 = iterate(cand_copy_step, ln, b1) in
     let _z = buf_set_byte(b2, 10752 + ln, 0) in
-    let b3 = _z != 999999999 ? b2 : b2 in
+    let b3 = b2 + (_z & 0) in
     let start = s_starts_with(b3, 10752, 1200) != 0 ? 10754 : 10752 in
     let plen0 = s_len(b3, start) in
     let b4 = wr64(wr64(b3, 176, start), 184, plen0) in
@@ -2033,8 +2024,8 @@ fn read_opened(b:int, fd:int, dst:int, cap:int) -> int =
   let _cl = sys_close(fd) in
   let err = rd64(b2, 336) in
   let tot = rd64(b2, 320) in
-  let _z = _cl != 999999999 ? buf_set_byte(b2, dst + tot, 0) : 0 in
-  let b3 = _z != 999999999 ? b2 : b2 in
+  let _z = buf_set_byte(b2, dst + tot, 0) + (_cl & 0) in
+  let b3 = b2 + (_z & 0) in
   wr64(b3, 664, err < 0 ? err : tot);
 
 effect(mmap, openat, read, close)
@@ -2064,7 +2055,7 @@ fn chk_one_path(b:int, _i:int) -> int =
       w_lit(t3, 2, 1429, 1)
     ) : (
       let _cl = sys_close(fd) in
-      _cl != 999999999 ? b1 : b1
+      b1 + (_cl & 0)
     ) in
     wr64(b2, 368, i + 1)
   );
@@ -2175,7 +2166,7 @@ fn walk_one_opened(b:int, dfd:int) -> int =
   let b1 = wr64(wr64(wr64(b, 312, dfd), 424, 0), 416, 0) in
   let b2 = iterate(walk_getdents_loop, 64, b1) in
   let _cl = sys_close(dfd) in
-  _cl != 999999999 ? b2 : b2;
+  b2 + (_cl & 0);
 
 effect(mmap, openat, getdents64, close)
 fn walk_stack_step(b:int, _i:int) -> int =
@@ -2282,7 +2273,7 @@ fn run_selftest(b:int) -> int =
   let b2 = extract_paths_from_md(b1, 2078, 258, 2337, 1) in
   (rd64(b2, 8) != 3 || rd64(b2, 264) != 1) ? (
     let _w = w_lit(b2, 2, 1945, 34) in
-    sys_exit(_w != 999999999 ? 1 : 1)
+    sys_exit(1 + (_w & 0))
   ) : (
     let b3 = s_copy(b2, 8192, 512, 1263) in
     let b4 = check_all_docs(b3) in
@@ -2292,7 +2283,7 @@ fn run_selftest(b:int) -> int =
       let o2 = w_lit(o1, 1, 2048, 15) in
       let o3 = w_u64(o2, 1, rd64(o2, 376)) in
       let _o4 = w_lit(o3, 1, 2064, 13) in
-      sys_exit(_o4 != 999999999 ? 0 : 0)
+      sys_exit(0 + (_o4 & 0))
     )
   );
 
@@ -2319,7 +2310,7 @@ fn run_main(b:int) -> int =
   rd64(b2, 512) != 0 ? run_selftest(b2) :
   rd64(b2, 504) != 0 ? (
     let _w = w_lit(b2, 2, 1282, 72) in
-    sys_exit(_w != 999999999 ? 2 : 2)
+    sys_exit(2 + (_w & 0))
   ) : rd64(b2, 496) != 0 ? (
     let b3 = check_doc(b2, 8704, 0, 1, 0, 1) in
     sys_exit(rd64(b3, 656))
