@@ -380,9 +380,22 @@ fn scrw_soak(m:int,sqn:int)->int=
   let b6=(sdec(sb,rs)==1&&g64(rs,0)==sqn&&g64(rs,48)==dg)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+fn cabp_soak(m:int,sqn:int)->int=
+  let bw=m+49152 in let st=m+57344 in let ep=g64(m+14592,0) in
+  let b1=(bp_adm(63,64)==1&&bp_adm(64,64)==(0-1)&&bp_adm(65,64)==(0-1))?1:0 in
+  let b2=wcmp(m+16384,st,0,sqn)==(0-1)?1:0 in
+  let _bs=p64(st,0,bw)+p64(st,8,0) in
+  let br=iterate(df_step,64,0,st+(_bs&0)) in
+  let b3=(br==64&&wa_chk(bw,0)==1&&wa_chk(bw,63)==1)?1:0 in
+  let b4=(bp_adm(48,64)==1&&bp_adm(16,64)==1&&bp_adm(0,64)==1)?1:0 in
+  let b5=(sqn>=1028&&xchk(1,ep,5,4999,0,3)==1)?1:0 in
+  let _fc=p64(st,8,0) in let _cl=iterate(wab_clr,64,0,st+(_fc&0)) in
+  let b6=(g32(bw+(_cl&0),0)==0&&g32(bw,63*32)==0)?1:0 in
+  (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
+
 fn fgate(m:int,sqn:int)->int=
   let ep=g64(m+14592,0) in
-  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63&&qlsb_soak(m,sqn)==63&&jcrb_soak(m,sqn)==63&&scrw_soak(m,sqn)==63)?1:0;
+  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63&&qlsb_soak(m,sqn)==63&&jcrb_soak(m,sqn)==63&&scrw_soak(m,sqn)==63&&cabp_soak(m,sqn)==63)?1:0;
 
 fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
 
