@@ -5081,6 +5081,115 @@ effect(mmap, fs_ro, openat, read, close, write) fn fg_do_wp(argc:int, mem:int) -
     )
   );
 
+
+// ===== Mailbox longterm backup (GS-FLEET-SBIN-ZERO-LIBC) =====
+/// Initializes mailbox-longterm-backup string pool iw0.
+effect(mmap) fn fg_mb_iw0(b:int) -> int = buf_set_u64(b,0,8026096685789556013) + buf_set_u64(b,8,7310581819142581624) + buf_set_u64(b,16,8460965594855730546) + buf_set_u64(b,24,7811882150188089456) + buf_set_u64(b,32,7453016943754768226) + buf_set_u64(b,40,7161112829745063284) + buf_set_u64(b,48,7380385434711389547) + buf_set_u64(b,56,7218475257721742708) + buf_set_u64(b,64,3242713182412568946) + buf_set_u64(b,72,8678263224730217773) + buf_set_u64(b,80,8243122680554810413) + buf_set_u64(b,88,8103501179102834029) + buf_set_u64(b,96,7811882150188089432) + buf_set_u64(b,104,7453016943754768226) + buf_set_u64(b,112,7161112829745063284) + buf_set_u64(b,120,3418902227350222187);
+/// Initializes mailbox-longterm-backup string pool iw1.
+effect(mmap) fn fg_mb_iw1(b:int) -> int = buf_set_u64(b,128,8027796281842295149) + buf_set_u64(b,136,8241998737307825267) + buf_set_u64(b,144,8516025886005357871) + buf_set_u64(b,152,3416934072498221665) + buf_set_u64(b,160,8391162071780320612) + buf_set_u64(b,168,8317990617786180457) + buf_set_u64(b,176,8028843334840579177) + buf_set_u64(b,184,3418902227350219619) + buf_set_u64(b,192,8534995789211134316) + buf_set_u64(b,200,7021797314963272293) + buf_set_u64(b,208,7018630648259503463) + buf_set_u64(b,216,7811882150226257268) + buf_set_u64(b,224,7453016943754768226) + buf_set_u64(b,232,7378707280393561460) + buf_set_u64(b,240,8243124630319294835) + buf_set_u64(b,248,8316510670626055785);
+/// Initializes mailbox-longterm-backup string pool iw2.
+effect(mmap) fn fg_mb_iw2(b:int) -> int = buf_set_u64(b,256,3418922014264553071) + buf_set_u64(b,264,8391162071817808226) + buf_set_u64(b,272,7165064753834910569) + buf_set_u64(b,280,8103501179102822507) + buf_set_u64(b,288,32762592274376192) + buf_set_u64(b,296,7020267838157106477) + buf_set_u64(b,304,8387794255836179561) + buf_set_u64(b,312,8027716007091860069) + buf_set_u64(b,320,7306363812251202675) + buf_set_u64(b,328,34177672043310448) + buf_set_u64(b,336,7306363812251185459) + buf_set_u64(b,344,8749486259312209264) + buf_set_u64(b,352,7307984491639091712) + buf_set_u64(b,360,7526762302095061093) + buf_set_u64(b,368,3242644723835369836) + buf_set_u64(b,376,7311925430773443373);
+/// Initializes mailbox-longterm-backup string pool iw3.
+effect(mmap) fn fg_mb_iw3(b:int) -> int = buf_set_u64(b,384,13564676989022817) + buf_set_u64(b,392,8751390605029044271) + buf_set_u64(b,400,7810770566350843763) + buf_set_u64(b,408,7881702269307021359) + buf_set_u64(b,416,5278585310069325925) + buf_set_u64(b,424,4846227651298280012) + buf_set_u64(b,432,5065499905268667723) + buf_set_u64(b,440,5999164402972181844) + buf_set_u64(b,448,5278585310069328467) + buf_set_u64(b,456,4846227651298280012) + buf_set_u64(b,464,5065499905268667723) + buf_set_u64(b,472,5278577467476624724) + buf_set_u64(b,480,5278585310069328460) + buf_set_u64(b,488,4846227651298280012) + buf_set_u64(b,496,5933864437647693131) + buf_set_u64(b,504,6000776347062718037);
+/// Initializes mailbox-longterm-backup string pool iw4.
+effect(mmap) fn fg_mb_iw4(b:int) -> int = buf_set_u64(b,512,6363377693911764319) + buf_set_u64(b,520,4418125016189715039) + buf_set_u64(b,528,4705521996950817615) + buf_set_u64(b,536,4702425793819724873) + buf_set_u64(b,544,5931879788843453251) + buf_set_u64(b,552,6000776381289611615) + buf_set_u64(b,560,6363377693911764319) + buf_set_u64(b,568,4418125016189715039) + buf_set_u64(b,576,5496996620749918789) + buf_set_u64(b,584,6000776385718604383) + buf_set_u64(b,592,6363377693911764319) + buf_set_u64(b,600,4418125016189715039) + buf_set_u64(b,608,5423265565719548485) + buf_set_u64(b,616,5496996620749981450) + buf_set_u64(b,624,5423250129607479106) + buf_set_u64(b,632,5935553347200045141);
+/// Initializes mailbox-longterm-backup string pool iw5.
+effect(mmap) fn fg_mb_iw5(b:int) -> int = buf_set_u64(b,640,8888709573655155525) + buf_set_u64(b,648,3558162813679855906) + buf_set_u64(b,656,3180161891840504418) + buf_set_u64(b,664,2466321564961436706) + buf_set_u64(b,672,3256719550794838066) + buf_set_u64(b,680,3472339291346318898) + buf_set_u64(b,688,6583555816781000762) + buf_set_u64(b,696,4189022124003041915) + buf_set_u64(b,704,3616721686548722210) + buf_set_u64(b,712,3475143046599160365) + buf_set_u64(b,720,6736578388366998064) + buf_set_u64(b,728,2466321560594709339) + buf_set_u64(b,736,3775198888783393121) + buf_set_u64(b,744,4189021006118878498) + buf_set_u64(b,752,4189022124003041826) + buf_set_u64(b,760,34);
+/// Initializes mailbox-longterm-backup string pool.
+effect(mmap) fn fg_mb_init_strs(b:int) -> int = fg_mb_iw0(b) + fg_mb_iw1(b) + fg_mb_iw2(b) + fg_mb_iw3(b) + fg_mb_iw4(b) + fg_mb_iw5(b);
+
+/// Matches NUL-terminated CLI flag --mailbox-longterm-backup.
+effect(mmap) fn fg_eq_mb_bak(p:int, mem:int) -> int =
+  let s = mem + 325632 in let c = mem + 326656 in let _i = fg_mb_init_strs(s) in
+  fg_sc_eq_str(p, fg_ugrd_cstr_len(p), s + 0, 25, c + (_i & 0));
+
+/// Matches NUL-terminated CLI flag --mailbox-longterm-backup-selftest.
+effect(mmap) fn fg_eq_mb_st(p:int, mem:int) -> int =
+  let s = mem + 325632 in let c = mem + 326656 in let _i = fg_mb_init_strs(s) in
+  fg_sc_eq_str(p, fg_ugrd_cstr_len(p), s + 26, 34, c + (_i & 0));
+
+/// Matches NUL-terminated CLI flag --dry-run for mailbox backup.
+effect(mmap) fn fg_eq_mb_dry(p:int, mem:int) -> int =
+  let s = mem + 325632 in let c = mem + 326656 in let _i = fg_mb_init_strs(s) in
+  fg_sc_eq_str(p, fg_ugrd_cstr_len(p), s + 61, 9, c + (_i & 0));
+
+/// Iterate step scanning for needle sub-slice in JSON buffer.
+effect(mmap) fn fg_mb_find_step(acc:int, i:int, cfg:int) -> int =
+  acc >= 0 ? acc : (
+    let b = buf_u64(cfg, 0) in let n = buf_u64(cfg, 8) in
+    let k = buf_u64(cfg, 16) in let kl = buf_u64(cfg, 24) in
+    i + kl > n ? acc : (
+      fg_sc_eq_str(b + i, kl, k, kl, cfg + 32) == 1 ? i : acc
+    )
+  );
+
+/// Finds key substring offset in bounded buffer or -1.
+effect(mmap) fn fg_mb_find(b:int, n:int, k:int, kl:int, cfg:int) -> int =
+  (n <= 0 || kl <= 0 || kl > n || n > 1024) ? (0 - 1) : (
+    let _c = buf_set_u64(cfg, 0, b) + buf_set_u64(cfg, 8, n) +
+             buf_set_u64(cfg, 16, k) + buf_set_u64(cfg, 24, kl) in
+    iterate(fg_mb_find_step, n, 0 - 1, cfg + (_c & 0))
+  );
+
+/// Validates snapshot JSON buffer has non-empty id and time fields.
+effect(mmap) fn fg_mb_json_ok(b:int, n:int, s:int, cfg:int) -> int =
+  let p1 = fg_mb_find(b, n, s + 747, 6, cfg) in
+  let p2 = fg_mb_find(b, n, s + 753, 8, cfg) in
+  (p1 >= 0 && p2 >= 0 && p1 + 7 < n && fg_ub(b, p1 + 6) != 34 && p2 + 9 < n && fg_ub(b, p2 + 8) != 34) ? 1 : 0;
+
+/// Built-in positive and negative selftest for --mailbox-longterm-backup.
+effect(mmap, write) fn fg_mb_selftest(mem:int) -> int =
+  let s = mem + 325632 in let c = mem + 326656 in let _i = fg_mb_init_strs(s) in
+  let ok1 = fg_eq_mb_bak(s + 0, mem) == 1 ? 1 : 0 in
+  let ok2 = fg_eq_mb_st(s + 26, mem) == 1 ? 1 : 0 in
+  let ok3 = fg_eq_mb_dry(s + 61, mem) == 1 ? 1 : 0 in
+  let ok4 = fg_eq_mb_bak(s + 71, mem) == 0 ? 1 : 0 in
+  let ok5 = fg_eq_mb_bak(s + 98, mem) == 0 ? 1 : 0 in
+  let ok6 = fg_mb_json_ok(s + 646, 49, s, c) == 1 ? 1 : 0 in
+  let ok7 = fg_mb_json_ok(s + 646, 0, s, c) == 0 ? 1 : 0 in
+  let ok8 = fg_mb_json_ok(s + 695, 33, s, c) == 0 ? 1 : 0 in
+  let ok9 = fg_mb_json_ok(s + 728, 19, s, c) == 0 ? 1 : 0 in
+  let ok = (ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 + ok8 + ok9) == 9 ? 1 : 0 in
+  let w = ok == 1 ? sys_write(1, s + 418, 32) : sys_write(1, s + 450, 32) in
+  ok == 1 && w == 32 ? (0 + (_i & 0)) : 1;
+
+/// Executes fail-closed --mailbox-longterm-backup [--dry-run].
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, fork, execve, wait4, exit_group) fn fg_do_mb_bak(argc:int, mem:int) -> int =
+  let s = mem + 325632 in let _i = fg_mb_init_strs(s) in
+  let is_dry = (argc == 3 && fg_eq_mb_dry(cli_argv_ptr(2), mem) == 1) ? 1 : 0 in
+  (argc != 2 && is_dry == 0) ? (let w = sys_write(1, s + 531, 27) in 64 + ((_i + w) & 0)) : (
+    let mfd = sys_openat(0 - 100, s + 123, 196608, 0) in
+    mfd < 0 ? (let w = sys_write(1, s + 558, 32) in 2 + ((_i + w) & 0)) : (
+      let _mc = sys_close(mfd) in
+      is_dry == 1 ? (let w = sys_write(1, s + 482, 28) in 0 + ((_i + _mc + w) & 0)) : (
+        let lfd = sys_openat(0 - 100, s + 150, 131137, 384) in
+        lfd < 0 ? (let w = sys_write(1, s + 590, 27) in 1 + ((_i + _mc + w) & 0)) : (
+          let fl = sys_flock(lfd, 2) in
+          fl < 0 ? (let _lc = sys_close(lfd) in let w = sys_write(1, s + 590, 27) in 75 + ((_i + _mc + _lc + w) & 0)) : (
+            let _ug = sys_unlinkat(0 - 100, s + 187, 0) in
+            let hb = mem + 326800 in let hfd = sys_openat(0 - 100, s + 392, 131072, 0) in
+            let hn = hfd >= 0 ? sys_read(hfd, hb, 127) : 0 in
+            let _hc = hfd >= 0 ? sys_close(hfd) : 0 in
+            let hlen = (hn > 0 && fg_ub(hb, hn - 1) == 10) ? hn - 1 : (hn > 0 ? hn : 0) in
+            let _hz = fg_sb(hb, hlen, 0) in
+            let envp = mem + 327000 in let wstat = mem + 327024 in let argv = mem + 327040 in
+            let _e0 = buf_set_u64(envp, 0, 0) in
+            let _a1 = buf_set_u64(argv, 0, s + 259) + buf_set_u64(argv, 8, s + 275) + buf_set_u64(argv, 16, 0) in
+            let r1 = fg_run_argv(s + 259, argv, envp, wstat) + ((_ug + _hc + _hz + _e0 + _a1) & 0) in
+            let _a2 = buf_set_u64(argv, 8, s + 282) + buf_set_u64(argv, 16, s + 140) + buf_set_u64(argv, 24, s + 296) + buf_set_u64(argv, 32, s + 302) + buf_set_u64(argv, 40, s + 316) + buf_set_u64(argv, 48, hb) + buf_set_u64(argv, 56, 0) in
+            let r2 = r1 != 0 ? r1 : fg_run_argv(s + 259, argv, envp, wstat) + (_a2 & 0) in
+            let _a3 = buf_set_u64(argv, 8, s + 289) + buf_set_u64(argv, 16, s + 296) + buf_set_u64(argv, 24, s + 302) + buf_set_u64(argv, 32, s + 323) + buf_set_u64(argv, 40, s + 336) + buf_set_u64(argv, 48, s + 339) + buf_set_u64(argv, 56, s + 353) + buf_set_u64(argv, 64, s + 356) + buf_set_u64(argv, 72, s + 371) + buf_set_u64(argv, 80, s + 375) + buf_set_u64(argv, 88, s + 389) + buf_set_u64(argv, 96, 0) in
+            let r3 = r2 != 0 ? r2 : fg_run_argv(s + 259, argv, envp, wstat) + (_a3 & 0) in
+            let _ul = sys_flock(lfd, 8) in let _lc = sys_close(lfd) in
+            r3 != 0 ? (let w = sys_write(1, s + 617, 29) in r3 + ((_ul + _lc + w) & 0)) : (
+              let w = sys_write(1, s + 510, 21) in 0 + ((_ul + _lc + w) & 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
 /// Program entrypoint dispatching fleet-manifest-gc CLI subcommands.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(524288) in let argc = cli_argc() in let is_st = argc >= 2 ? fg_eq_selftest(cli_argv_ptr(1)) : 0 in
@@ -5131,7 +5240,13 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     let is_wpc = argc >= 3 ? fg_eq_wp_chk(cli_argv_ptr(1), mem) : 0 in
     is_wpc == 1 ? sys_exit(fg_wp_check_path(cli_argv_ptr(2), mem)) : (
       let is_wp = argc >= 2 ? fg_eq_wp(cli_argv_ptr(1), mem) : 0 in
-      is_wp == 1 ? sys_exit(fg_do_wp(argc, mem)) : fg_run_default_or_fsgc(argc, mem)
+      is_wp == 1 ? sys_exit(fg_do_wp(argc, mem)) : (
+      let is_mbst = argc >= 2 ? fg_eq_mb_st(cli_argv_ptr(1), mem) : 0 in
+      is_mbst == 1 ? sys_exit(fg_mb_selftest(mem)) : (
+        let is_mb = argc >= 2 ? fg_eq_mb_bak(cli_argv_ptr(1), mem) : 0 in
+        is_mb == 1 ? sys_exit(fg_do_mb_bak(argc, mem)) : fg_run_default_or_fsgc(argc, mem)
+      )
+    )
     )
       )
     )
