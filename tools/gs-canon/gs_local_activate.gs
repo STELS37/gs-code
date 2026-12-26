@@ -1771,6 +1771,104 @@ fn do_rollback(st:int, state_dir:int, consumer:int, from_key:int, idem_key:int, 
   let w = write_out(st + 70000, jlen) in
   (wr < 0 ? 3 : crc == 0 ? 0 : 1) + ((u + w) & 0);
 
+fn s_chk_v2(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 34, 115, 99, 104) in
+  let p = bp_put4(p, 101, 109, 97, 34) in
+  let p = bp_put4(p, 58, 32, 34, 103) in
+  let p = bp_put4(p, 115, 45, 108, 111) in
+  let p = bp_put4(p, 99, 97, 108, 45) in
+  let p = bp_put4(p, 97, 99, 116, 105) in
+  let p = bp_put4(p, 118, 97, 116, 105) in
+  let p = bp_put4(p, 111, 110, 45, 114) in
+  let p = bp_put4(p, 101, 99, 101, 105) in
+  let p = bp_put4(p, 112, 116, 47, 118) in
+  let p = bp_put(p, 50) in
+  let p = bp_put(p, 34) in
+  pool_end(p);
+fn s_chk_conf(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 34, 115, 116, 97) in
+  let p = bp_put4(p, 116, 101, 34, 58) in
+  let p = bp_put4(p, 32, 34, 67, 111) in
+  let p = bp_put4(p, 110, 102, 105, 114) in
+  let p = bp_put4(p, 109, 101, 100, 34) in
+  pool_end(p);
+fn s_chk_pnone(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 34, 112, 114, 101) in
+  let p = bp_put4(p, 118, 95, 118, 101) in
+  let p = bp_put4(p, 114, 115, 105, 111) in
+  let p = bp_put4(p, 110, 34, 58, 32) in
+  let p = bp_put4(p, 34, 110, 111, 110) in
+  let p = bp_put(p, 101) in
+  let p = bp_put(p, 34) in
+  pool_end(p);
+fn s_chk_rep_t(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 34, 105, 100, 101) in
+  let p = bp_put4(p, 109, 112, 111, 116) in
+  let p = bp_put4(p, 101, 110, 116, 95) in
+  let p = bp_put4(p, 114, 101, 112, 108) in
+  let p = bp_put4(p, 97, 121, 34, 58) in
+  let p = bp_put4(p, 32, 116, 114, 117) in
+  let p = bp_put(p, 101) in
+  pool_end(p);
+fn s_chk_rbc(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 34, 115, 116, 97) in
+  let p = bp_put4(p, 116, 101, 34, 58) in
+  let p = bp_put4(p, 32, 34, 82, 111) in
+  let p = bp_put4(p, 108, 108, 101, 100) in
+  let p = bp_put4(p, 66, 97, 99, 107) in
+  let p = bp_put4(p, 67, 111, 110, 102) in
+  let p = bp_put4(p, 105, 114, 109, 101) in
+  let p = bp_put(p, 100) in
+  let p = bp_put(p, 34) in
+  pool_end(p);
+fn s_chk_nv1(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 34, 110, 101, 119) in
+  let p = bp_put4(p, 95, 118, 101, 114) in
+  let p = bp_put4(p, 115, 105, 111, 110) in
+  let p = bp_put4(p, 34, 58, 32, 34) in
+  let p = bp_put(p, 118) in
+  let p = bp_put(p, 49) in
+  let p = bp_put(p, 34) in
+  pool_end(p);
+fn s_chk_rb(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 34, 115, 116, 97) in
+  let p = bp_put4(p, 116, 101, 34, 58) in
+  let p = bp_put4(p, 32, 34, 82, 79) in
+  let p = bp_put4(p, 76, 76, 66, 65) in
+  let p = bp_put(p, 67) in
+  let p = bp_put(p, 75) in
+  let p = bp_put(p, 34) in
+  pool_end(p);
+fn s_chk_rbt(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 34, 114, 111, 108) in
+  let p = bp_put4(p, 108, 101, 100, 95) in
+  let p = bp_put4(p, 98, 97, 99, 107) in
+  let p = bp_put4(p, 34, 58, 32, 116) in
+  let p = bp_put(p, 114) in
+  let p = bp_put(p, 117) in
+  let p = bp_put(p, 101) in
+  pool_end(p);
+fn s_chk_okf(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 34, 111, 107, 34) in
+  let p = bp_put4(p, 58, 32, 102, 97) in
+  let p = bp_put(p, 108) in
+  let p = bp_put(p, 115) in
+  let p = bp_put(p, 101) in
+  pool_end(p);
+fn st_has(st:int, needle:int) -> int = buf_find(st, st + 70000, 4096, needle) >= 0 ? 1 : 0;
+fn st_eq_v1(st:int, link:int) -> int =
+  let t = readlink_pool(st, link) in
+  t == 0 ? 0 : cstr_eq(st, infer_version(st, t), s_st_t1(st));
+
 // Quiet wrapper for --self-test (suppresses receipt stdout)
 fn st_write_file(st:int, path:int, data:int) -> int =
   let len = cstr_len(st, data) in
@@ -1815,22 +1913,24 @@ fn run_selftest(st:int) -> int =
   let z = (u0+u1+u2+u3+u4+u5+u6) & 0 in
   // 1. activate v1
   let r1 = do_activate(st + z, state, s_def_cons(st), a1, s_st_t1(st), s_st_g1(st), s_st_p1(st), s_st_iv1(st), link, 0, 0, st + 400000, 2) in
-  r1 != 0 ? 11 :
+  (r1 != 0 || st_has(st, s_chk_v2(st)) == 0 || st_has(st, s_chk_conf(st)) == 0 || st_has(st, s_chk_pnone(st)) == 0) ? 11 :
   // 2. rollback on initial v1 must fail closed (rc=2)
   let rbad = do_rollback(st, state, s_def_cons(st), s_st_iv1(st), s_st_rbb(st), s_op_rb(st), s_op_rb(st), link, 0, st + 400000, 2) in
   rbad != 2 ? 12 :
   // 3. activate v2
   let r2 = do_activate(st, state, s_def_cons(st), a2, s_st_t2(st), s_st_g2(st), s_st_p2(st), s_st_iv2(st), link, 0, 0, st + 400000, 2) in
-  r2 != 0 ? 13 :
+  (r2 != 0 || st_has(st, s_chk_conf(st)) == 0) ? 13 :
   // 4. replay idem-v2
   let r2p = do_activate(st, state, s_def_cons(st), a2, s_st_t2(st), s_st_g2(st), s_st_p2(st), s_st_iv2(st), link, 0, 0, st + 400000, 2) in
-  r2p != 0 ? 14 :
-  // 5. explicit rollback v2 -> v1 with confirming probe
+  (r2p != 0 || st_has(st, s_chk_rep_t(st)) == 0) ? 14 :
+  // 5. explicit rollback v2 -> v1 with confirming probe + replay
   let rb1 = do_rollback(st, state, s_def_cons(st), s_st_iv2(st), s_st_rb1(st), s_op_rb(st), s_op_rb(st), link, 0, st + 401000, 5) in
-  rb1 != 0 ? 15 :
+  (rb1 != 0 || st_has(st, s_chk_v2(st)) == 0 || st_has(st, s_chk_rbc(st)) == 0 || st_has(st, s_chk_nv1(st)) == 0 || st_eq_v1(st, link) == 0) ? 15 :
+  let rb1p = do_rollback(st, state, s_def_cons(st), s_st_iv2(st), s_st_rb1(st), s_op_rb(st), s_op_rb(st), link, 0, st + 401000, 5) in
+  (rb1p != 0 || st_has(st, s_chk_rep_t(st)) == 0) ? 17 :
   // 6. activate failing v3 -> auto-rollback to v1 (rc=1)
   let r3 = do_activate(st, state, s_def_cons(st), a3, s_st_t3(st), s_st_g3(st), s_st_p3(st), s_st_iv3(st), link, 0, 0, st + 400000, 2) in
-  r3 != 1 ? 16 :
+  (r3 != 1 || st_has(st, s_chk_rb(st)) == 0 || st_has(st, s_chk_rbt(st)) == 0 || st_has(st, s_chk_okf(st)) == 0 || st_eq_v1(st, link) == 0) ? 16 :
   let ok = write_out(s_st_pass(st), cstr_len(st, s_st_pass(st))) in
   0 + (ok & 0);
 
