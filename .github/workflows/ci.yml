@@ -27,14 +27,17 @@ jobs:
           ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --fixed-point
       - name: Control-plane graph & smart verify
         run: |
-          scripts/gs graph --json >/dev/null
+          GS="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"
+          [ -x "$GS" ] || GS=".gs-cache/cas/gs.elf"
+          [ -x "$GS" ] || { echo "ERR: gs.elf not found" >&2; exit 127; }
+          "$GS" dispatch --root "$PWD" graph --json >/dev/null
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             CHANGED="$(git diff --name-only --diff-filter=ACMR "origin/${{ github.base_ref }}...HEAD")"
           elif [ "${{ github.event_name }}" = "push" ] && [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
             CHANGED="$(git diff --name-only --diff-filter=ACMR "${{ github.event.before }}...HEAD")"
           else CHANGED=""; fi
-          if [ -n "$CHANGED" ]; then printf '%s\n' "$CHANGED" | xargs -r -d '\n' scripts/gs verify --changed-files
-          else scripts/gs verify; fi
+          if [ -n "$CHANGED" ]; then printf '%s\n' "$CHANGED" | xargs -r -d '\n' "$GS" dispatch --root "$PWD" verify --changed-files
+          else "$GS" dispatch --root "$PWD" verify; fi
       - name: Run unified dynamic test suite
         run: mkdir -p .gs-cache/cas && ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --compile scripts/pure-gs/gs_test_all.gs .gs-cache/cas/gs_test_all.elf --regions 0 --scalars 0 && env -i PATH="" .gs-cache/cas/gs_test_all.elf --selftest
       - name: Blind arena & fleet cutover gates
@@ -184,8 +187,11 @@ jobs:
           done
       - name: Verify canonical ci/checks.tsv graph & nightly list
         run: |
-          sh scripts/gs ci-graph --check
-          _n_cnt="$(sh scripts/gs ci-graph --nightly-ids | wc -l | tr -d ' ')"
+          GS="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"
+          [ -x "$GS" ] || GS=".gs-cache/cas/gs.elf"
+          [ -x "$GS" ] || { echo "ERR: gs.elf not found" >&2; exit 127; }
+          "$GS" dispatch --root "$PWD" ci-graph --check
+          _n_cnt="$("$GS" dispatch --root "$PWD" ci-graph --nightly-ids | wc -l | tr -d ' ')"
           echo "CI_GRAPH_NIGHTLY_COUNT=$_n_cnt"
           [ "$_n_cnt" -ge 200 ] || { echo "CI_GRAPH_NIGHTLY_COUNT too low: $_n_cnt" >&2; exit 1; }
       - name: Validate mandatory catalogs with gs_catalog_gate

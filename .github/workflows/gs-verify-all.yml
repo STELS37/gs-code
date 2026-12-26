@@ -38,7 +38,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run unified pure-POSIX verification pipeline (0 Node, 0 Python)
-        run: sh scripts/gs verify-all
+        run: |
+          GS="${GS_BIN:-/usr/local/libexec/gs/gs.elf}"
+          [ -x "$GS" ] || GS=".gs-cache/cas/gs.elf"
+          [ -x "$GS" ] || { echo "ERR: gs.elf not found" >&2; exit 127; }
+          "$GS" dispatch --root "$PWD" verify-all
 
       - name: Verify aggregate release checksum seal (S1-S5, benches, contracts, subsystems)
         run: env -i PATH="" ./scripts/pure-gs/gs_release_seal.elf --root .
