@@ -63,7 +63,9 @@ fn dc_regular_prep(s:ints,g:ints,row:int,loc:int,op:int,n:int,id:int,cq:int,cp:i
 
 fn dc_closed_step(old:int,i:int,s:ints,id:int) -> int = old>=0 ? old : (let at=920000+44*i in arena_get_or_neg1(s,at)==id ? at : -1);
 fn dc_ints_len_call(s:ints,hd:int) -> int =
- let at=iterate(dc_closed_step,arena_get_or_neg1(s,3),-1,s,arena_get_or_neg1(s,hd+4)) in
+ let cid=arena_get_or_neg1(s,hd+4),
+ q=(cid>=0&&cid<65536 ? arena_get_or_neg1(s,973072+cid)-1 : -1),
+ at=(q>=0&&q<1024&&arena_get_or_neg1(s,971024+q)==1 ? 920000+44*(arena_get_or_neg1(s,1038608+q)-1) : iterate(dc_closed_step,arena_get_or_neg1(s,3),-1,s,cid)) in
  at>=0&&(let a2=arena_get_or_neg1(s,at+2) in a2==0||(a2==1&&arena_get_or_neg1(s,at+24)==1))&&arena_get_or_neg1(s,at+3)==3 ? (let th=(2057+26*((arena_get_or_neg1(s,at+1))-1)) in arena_get_or_neg1(s,th)==42 ? arena_get_or_neg1(s,th+3) : 0) : 0;
 
 
@@ -114,7 +116,7 @@ fn dc_signature(s:ints,k:int,g:ints,p:int,at:int) -> ints = arena_get_or_neg1(s,
 fn dc_close(s:ints,q:int,p:int,g:ints) -> ints = arena_get_or_neg1(s,5)!=1?s:
  let n=arena_get_or_neg1(s,3),top=arena_get_or_neg1(s,880000+arena_get_or_neg1(g,p+6)),rt=dc_type(arena_get_or_neg1(g,p+8)),at=920000+44*n,a=arena_get_or_neg1(g,p+7) in
  top<1||rt!=dc_typeof(s,top)?dc_bad(s):
- ints_set(iterate(dc_signature,a,arena_set2(dc_s4(s,at,arena_get_or_neg1(g,p),top,a,rt),971024+q,1,972048+n,q),g,p,at),3,n+1);
+ ints_set(iterate(dc_signature,a,ints_set(arena_set2(dc_s4(s,at,arena_get_or_neg1(g,p),top,a,rt),971024+q,1,972048+n,q),1038608+q,n+1),g,p,at),3,n+1);
 fn dc_ready(s:ints,q:int,p:int,g:ints,n:int) -> ints = arena_get_or_neg1(s,7)!=1?s:
  dc_close(iterate(dc_row,n,ints_set(s,7,0),g,p),q,p,g);
 fn dc_one(s:ints,q:int,g:ints) -> ints = arena_get_or_neg1(s,5)!=1||arena_get_or_neg1(s,971024+q)==1?s:

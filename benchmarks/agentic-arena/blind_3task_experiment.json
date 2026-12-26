@@ -158,5 +158,70 @@
     "bootstrap/stages/native-source-inventory-builder-linux.elf": "b355ad726962c7f46b161463c7654eac6b84f1a3a59e934aa3b4cc4becf09f9d",
     "bootstrap/stages/native-source-inventory-resolver-linux.elf": "d4121e1c5ef879ee28d60daf13c759e4bf69d6b9d16143d8751ed99a4de581d3"
   },
-  "toolchain_frozen_sha256": "a59a364fa14478848830e21ec48bbb62e5d12abe71455268704e103f1c24486a"
+  "toolchain_frozen_sha256": "a59a364fa14478848830e21ec48bbb62e5d12abe71455268704e103f1c24486a",
+  "mp4d_hot_path_profiling": {
+    "status": "MEASURED_AND_PATCHED",
+    "base_commit": "853b1961ac2db9b8f3cb066cf1860fea3be6a3d5",
+    "load_average_de2": "22.72, 20.19, 19.38 (16 vCPU)",
+    "arena_strace_breakdown_ms": {
+      "source": "integration/final-zero-legacy/gs_agentic_arena.gs (111755 B, 1955 lines, 93 fn defs)",
+      "launcher": 83.88,
+      "S1_builder": 552.22,
+      "S2_resolver": 1095.62,
+      "S3_projector": 694.63,
+      "S4_emitter": 933.1,
+      "S5_linker": 204.92,
+      "total_strace_ms": 3564.38,
+      "syscalls_total_ms_strace_c": 50.57,
+      "syscalls_count": 144,
+      "utime_ms": 2988.83,
+      "stime_ms": 152.4,
+      "nvcsw": 11,
+      "nivcsw": 9566,
+      "diagnosis": "99%+ of cold compile is pure userspace CPU inside S1-S4 (not syscalls/I/O); fixed 4-8 MB linear arenas and uninlined iterate/ints_get/ints_set codegen dominate."
+    },
+    "rejected_experiment": {
+      "change": "dc_one_rev (reverse pass order in S2 dc_pass)",
+      "reason": "Changed closed function order and output SHA-256 (df8889b7a6be7044 -> 81c79e228692c261) and slowed S2 (1095.62 -> 1397.10 ms under strace) because gs_agentic_arena.gs is bottom-up ordered."
+    },
+    "applied_optimization": {
+      "files": [
+        "src/selfhost/source-inventory-resolver.gs",
+        "selfhost-pure-gs/src/source-inventory-resolver.gs"
+      ],
+      "mirror_sha256": "e630a6d9062db7188d8f90c095ca1049f8cdd16099326938e2c37bca846241da",
+      "change": "Replaced O(F) linear scan dc_closed_step in dc_ints_len_call with O(1) direct index table s[1038608+q]=n+1 (guarded by s[971024+q]==1 zeroed in dc_init); linear fallback retained for cid>=65536.",
+      "rebuilt_s2_temp_only": {
+        "bytes": 39215,
+        "gen1_sha256": "bacac406dd016e9bb6c7d947608ca6cf696dcc47ba68b2b596972ee5dc180333",
+        "gen2_sha256": "bacac406dd016e9bb6c7d947608ca6cf696dcc47ba68b2b596972ee5dc180333",
+        "det_selfhost_match": true,
+        "committed_to_git": false
+      }
+    },
+    "before_after_3run_median": {
+      "gs_agentic_arena_gs": {
+        "output_bytes": 256682,
+        "output_sha256": "df8889b7a6be7044bbb7aa82a9dbef53f1b3ec3022a9c4fa4c49c873a6ce3703",
+        "before_wall_ms": 3313.8,
+        "after_wall_ms": 3384.31,
+        "before_utime_ms": 2966.58,
+        "after_utime_ms": 2961.42,
+        "utime_delta_ms": -5.16,
+        "utime_delta_pct": -0.17
+      },
+      "ship_gs_3fn": {
+        "output_bytes": 2263,
+        "output_sha256_prefix": "2b0b2add9a40f358",
+        "before_wall_ms": 34.58,
+        "after_wall_ms": 43.12,
+        "before_utime_ms": 30.51,
+        "after_utime_ms": 30.27,
+        "utime_delta_ms": -0.24,
+        "utime_delta_pct": -0.79
+      },
+      "note": "Honest result: eliminating the O(F) dc_closed_step scan saves only ~0.17% CPU on gs_agentic_arena.gs (-5.16 ms utime) because t==43 call-result length lookups are rare there; the remaining ~2.96 s userspace CPU requires deeper S1-S4 codegen/IR optimization (inlining/register-caching ints_get/ints_set or persistent compiler worker)."
+    },
+    "llm_api_scores": null
+  }
 }
