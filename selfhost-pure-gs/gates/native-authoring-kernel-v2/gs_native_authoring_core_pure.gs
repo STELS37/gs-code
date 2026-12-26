@@ -1,10 +1,14 @@
 // Pure-GS zero-libc replacement for selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_authoring_core.c
 // Built with: gs_driver_p3.elf --det-compile gs_native_authoring_core_pure.gs gs_native_authoring_core.elf --cli --no-isolate --regions 0 --scalars 0
 
+/// Read an unsigned byte from the buffer at offset.
 fn nac_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Write a single byte into the buffer at offset.
 fn nac_wr_b(b:int, off:int, v:int) -> int =
   let rc = buf_set_byte(b, off, v & 255) in (rc >= 0) ? b : b;
+/// Read a little-endian 16-bit unsigned integer from the buffer.
 fn nac_rd16le(p:int, off:int) -> int = nac_ub(p, off) | (nac_ub(p, off + 1) << 8);
+/// Write a sequence of bytes into the destination buffer.
 fn nacp18_wr_bn(b:int, off:int, w:int, n:int) -> int =
   let b0 = nac_wr_b(b, off, w & 255) in
   let b1 = n > 1 ? nac_wr_b(b0, off + 1, (w >> 8) & 255) : b0 in
@@ -14,28 +18,42 @@ fn nacp18_wr_bn(b:int, off:int, w:int, n:int) -> int =
   let b5 = n > 5 ? nac_wr_b(b4, off + 5, (w >> 40) & 255) : b4 in
   let b6 = n > 6 ? nac_wr_b(b5, off + 6, (w >> 48) & 255) : b5 in
   n > 7 ? nac_wr_b(b6, off + 7, (w >> 56) & 255) : b6;
+/// Read a little-endian 32-bit unsigned integer from the buffer.
 fn rd32le(p:int, off:int) -> int =
   nac_ub(p, off) | (nac_ub(p, off + 1) << 8) | (nac_ub(p, off + 2) << 16) | (nac_ub(p, off + 3) << 24);
+/// Read a big-endian 32-bit unsigned integer from the buffer.
 fn nac_rd32be(p:int, off:int) -> int =
   ((nac_ub(p, off) << 24) | (nac_ub(p, off + 1) << 16) | (nac_ub(p, off + 2) << 8) | nac_ub(p, off + 3)) & 4294967295;
+/// Read a little-endian 64-bit unsigned integer from the buffer.
 fn rd64le(p:int, off:int) -> int =
   (rd32le(p, off) & 4294967295) | ((rd32le(p, off + 4) & 4294967295) << 32);
+/// Write a little-endian 32-bit unsigned integer into the buffer.
 fn wr32le(b:int, off:int, v:int) -> int =
   let b1 = nac_wr_b(b, off, v) in let b2 = nac_wr_b(b1, off + 1, v >> 8) in
   let b3 = nac_wr_b(b2, off + 2, v >> 16) in nac_wr_b(b3, off + 3, v >> 24);
+/// Write a big-endian 32-bit unsigned integer into the buffer.
 fn nac_wr32be(b:int, off:int, v:int) -> int =
   let b1 = nac_wr_b(b, off, v >> 24) in let b2 = nac_wr_b(b1, off + 1, v >> 16) in
   let b3 = nac_wr_b(b2, off + 2, v >> 8) in nac_wr_b(b3, off + 3, v);
+/// Write a little-endian 64-bit unsigned integer into the buffer.
 fn wr64le(b:int, off:int, v:int) -> int =
   let b1 = wr32le(b, off, v & 4294967295) in wr32le(b1, off + 4, (v >> 32) & 4294967295);
 
+/// Return capability effect constant for mmap operations.
 effect(mmap) fn nac_fx_mmap(n:int) -> int = sys_mmap_rw(n);
+/// Return capability effect constant for read operations.
 effect(read) fn nac_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Return capability effect constant for write operations.
 effect(write) fn nac_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Return capability effect constant for close operations.
 effect(close) fn nac_fx_close(fd:int) -> int = sys_close(fd);
+/// Return capability effect constant for fstat operations.
 effect(fstat) fn nac_fx_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
+/// Return capability effect constant for openat operations.
 effect(openat) fn nac_fx_openat(dfd:int, p:int, fl:int, mode:int) -> int = sys_openat(dfd, p, fl, mode);
+/// Return capability effect constant for clock_gettime operations.
 effect(clock_gettime) fn nac_fx_clock_gettime(cid:int, tp:int) -> int = sys_clock_gettime(cid, tp);
+/// Return capability effect constant for exit operations.
 effect(exit_group) fn nac_fx_exit(c:int) -> int = sys_exit(c);
 
 // Arena offsets (base = mem, size = 524288)
@@ -56,335 +74,448 @@ effect(exit_group) fn nac_fx_exit(c:int) -> int = sys_exit(c);
 // 430912: str_pool (16384)
 // 447296: work    (65536)
 
+/// Return global arena offset pointer for cur.
 effect(mmap) fn g_cur(g:int) -> int = rd64le(g, 0);
+/// Return global arena offset pointer for nxt.
 fn g_nxt(g:int) -> int = rd64le(g, 8);
+/// Return global arena offset pointer for len.
 fn g_len(g:int) -> int = rd64le(g, 16);
+/// Return global arena offset pointer for fixc.
 fn g_fixc(g:int) -> int = rd64le(g, 24);
+/// Return global arena offset pointer for envc.
 fn g_envc(g:int) -> int = rd64le(g, 40);
+/// Return global arena offset pointer for mask.
 fn g_mask(g:int) -> int = rd64le(g, 48);
+/// Return global arena offset pointer for tmp.
 fn g_tmp(g:int) -> int = rd64le(g, 56);
+/// Native authoring P18 helper: g out.
 fn nacp18_g_out(g:int) -> int = rd64le(g, 64);
+/// Native authoring core helper: g opos.
 fn nac_g_opos(g:int) -> int = rd64le(g, 72);
+/// Return global arena offset pointer for ocap.
 fn g_ocap(g:int) -> int = rd64le(g, 80);
+/// Return global arena offset pointer for fixes.
 fn g_fixes(g:int) -> int = rd64le(g, 88);
+/// Return global arena offset pointer for env.
 fn g_env(g:int) -> int = rd64le(g, 96);
+/// Native authoring core helper: g scr.
 fn nac_g_scr(g:int) -> int = rd64le(g, 104);
+/// Native authoring core helper: g sp.
 fn nac_g_sp(g:int) -> int = rd64le(g, 112);
+/// Return global arena offset pointer for tpos.
 fn g_tpos(g:int) -> int = rd64le(g, 120);
 
+/// String/whitespace/slice helper for authoring core: s selftest.
 fn ws_s_selftest(p:int) -> int =
   let _w0 = wr64le(p, 0, 7310580710873705773) in
   let _w3 = nacp18_wr_bn(p, 8, 29811, 3) in
   0 + ((_w0 + _w3) & 0);
+/// String/whitespace/slice helper for authoring core: s autofix.
 fn ws_s_autofix(p:int) -> int =
   let _w0 = wr64le(p, 16, 7594880367583112493) in
   let _w2 = nacp18_wr_bn(p, 24, 120, 2) in
   0 + ((_w0 + _w2) & 0);
+/// String/whitespace/slice helper for authoring core: s json.
 fn ws_s_json(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 32, 121424956763437, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s det.
 fn ws_s_det(p:int) -> int =
   let _w0 = wr64le(p, 40, 7886477448070835501) in
   let _w8 = nacp18_wr_bn(p, 48, 27981971567767145, 8) in
   0 + ((_w0 + _w8) & 0);
+/// String/whitespace/slice helper for authoring core: s mask only.
 fn ws_s_mask_only(p:int) -> int =
   let _w0 = wr64le(p, 56, 8011177455461936429) in
   let _w4 = nacp18_wr_bn(p, 64, 7957614, 4) in
   0 + ((_w0 + _w4) & 0);
+/// String/whitespace/slice helper for authoring core: s max passes.
 fn ws_s_max_passes(p:int) -> int =
   let _w0 = wr64le(p, 72, 7021161814124473645) in
   let _w5 = nacp18_wr_bn(p, 80, 1936028531, 5) in
   0 + ((_w0 + _w5) & 0);
+/// String/whitespace/slice helper for authoring core: s ce1line.
 fn ws_s_ce1line(p:int) -> int =
   let _w0 = wr64le(p, 88, 7956009176136887597) in
   let _w2 = nacp18_wr_bn(p, 96, 101, 2) in
   0 + ((_w0 + _w2) & 0);
+/// String/whitespace/slice helper for authoring core: s dash.
 fn ws_s_dash(p:int) -> int =
   let _w1 = nacp18_wr_bn(p, 104, 45, 2) in
   0 + ((_w1) & 0);
+/// String/whitespace/slice helper for authoring core: s fn.
 fn ws_s_fn(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 112, 28262, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s def.
 fn ws_s_def(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 120, 6710628, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s function.
 fn ws_s_function(p:int) -> int =
   let _w0 = wr64le(p, 128, 7957695015192261990) in
   let _w1 = nac_wr_b(p, 136, 0) in
   0 + ((_w0 + _w1) & 0);
+/// String/whitespace/slice helper for authoring core: s export.
 fn ws_s_export(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 144, 128034844735589, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s public.
 fn ws_s_public(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 152, 109304441107824, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s private.
 fn ws_s_private(p:int) -> int =
   let _w7 = nacp18_wr_bn(p, 160, 28556934595048048, 8) in
   0 + ((_w7) & 0);
+/// String/whitespace/slice helper for authoring core: s pub.
 fn ws_s_pub(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 168, 6452592, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s if.
 fn ws_s_if(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 176, 26217, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s else.
 fn ws_s_else(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 184, 1702063205, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s return.
 fn ws_s_return(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 192, 121437875889522, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s let.
 fn ws_s_let(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 200, 7628140, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s const.
 fn ws_s_const(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 208, 500152823651, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s for.
 fn ws_s_for(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 216, 7499622, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s while.
 fn ws_s_while(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 224, 435610544247, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s switch.
 fn ws_s_switch(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 232, 114776364119923, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s try.
 fn ws_s_try(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 240, 7959156, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s throw.
 fn ws_s_throw(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 248, 512970877044, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s var.
 fn ws_s_var(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 256, 7496054, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s and.
 fn ws_s_and(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 264, 6581857, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s or.
 fn ws_s_or(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 272, 29295, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s not.
 fn ws_s_not(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 280, 7630702, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s text.
 fn ws_s_text(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 288, 1954047348, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s int.
 fn ws_s_int(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 296, 7630441, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s bool.
 fn ws_s_bool(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 304, 1819242338, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s ints.
 fn ws_s_ints(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 312, 1937010281, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s string.
 fn ws_s_string(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 320, 113723913172083, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s str.
 fn ws_s_str(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 328, 7500915, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s String.
 fn ws_s_String(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 336, 113723913172051, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s number.
 fn ws_s_number(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 344, 125779768604014, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s integer.
 fn ws_s_integer(p:int) -> int =
   let _w7 = nacp18_wr_bn(p, 352, 32199642103180905, 8) in
   0 + ((_w7) & 0);
+/// String/whitespace/slice helper for authoring core: s Integer.
 fn ws_s_Integer(p:int) -> int =
   let _w7 = nacp18_wr_bn(p, 360, 32199642103180873, 8) in
   0 + ((_w7) & 0);
+/// String/whitespace/slice helper for authoring core: s i64.
 fn ws_s_i64(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 368, 3421801, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s i32.
 fn ws_s_i32(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 376, 3289961, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s u64.
 fn ws_s_u64(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 384, 3421813, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s u32.
 fn ws_s_u32(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 392, 3289973, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s bigint.
 fn ws_s_bigint(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 400, 128017563609442, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s BigInt.
 fn ws_s_BigInt(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 408, 128017026738498, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s boolean.
 fn ws_s_boolean(p:int) -> int =
   let _w7 = nacp18_wr_bn(p, 416, 31069335677005666, 8) in
   0 + ((_w7) & 0);
+/// String/whitespace/slice helper for authoring core: s Boolean.
 fn ws_s_Boolean(p:int) -> int =
   let _w7 = nacp18_wr_bn(p, 424, 31069335677005634, 8) in
   0 + ((_w7) & 0);
+/// String/whitespace/slice helper for authoring core: s ints list.
 fn ws_s_ints_list(p:int) -> int =
   let _w0 = wr64le(p, 432, 8316297344131034729) in
   let _w2 = nacp18_wr_bn(p, 440, 116, 2) in
   0 + ((_w0 + _w2) & 0);
+/// String/whitespace/slice helper for authoring core: s array.
 fn ws_s_array(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 448, 521325933153, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s list.
 fn ws_s_list(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 456, 1953720684, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s text len.
 fn ws_s_text_len(p:int) -> int =
   let _w0 = wr64le(p, 464, 7954883474051589492) in
   let _w1 = nac_wr_b(p, 472, 0) in
   0 + ((_w0 + _w1) & 0);
+/// String/whitespace/slice helper for authoring core: s ints len.
 fn ws_s_ints_len(p:int) -> int =
   let _w0 = wr64le(p, 480, 7954883474034552425) in
   let _w1 = nac_wr_b(p, 488, 0) in
   0 + ((_w0 + _w1) & 0);
+/// String/whitespace/slice helper for authoring core: s len.
 fn ws_s_len(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 496, 7234924, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s length.
 fn ws_s_length(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 504, 114849160783212, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s text slice.
 fn ws_s_text_slice(p:int) -> int =
   let _w0 = wr64le(p, 512, 7596573525280318836) in
   let _w4 = nacp18_wr_bn(p, 520, 2647395, 4) in
   0 + ((_w0 + _w4) & 0);
+/// String/whitespace/slice helper for authoring core: s comma sp.
 fn ws_s_comma_sp(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 528, 8236, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s semi.
 fn ws_s_semi(p:int) -> int =
   let _w1 = nacp18_wr_bn(p, 536, 59, 2) in
   0 + ((_w1) & 0);
+/// String/whitespace/slice helper for authoring core: s eq.
 fn ws_s_eq(p:int) -> int =
   let _w1 = nacp18_wr_bn(p, 544, 61, 2) in
   0 + ((_w1) & 0);
+/// String/whitespace/slice helper for authoring core: s eq2.
 fn ws_s_eq2(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 552, 15677, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s ne2.
 fn ws_s_ne2(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 560, 15649, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s amp2.
 fn ws_s_amp2(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 568, 9766, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s pipe2.
 fn ws_s_pipe2(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 576, 31868, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s bang.
 fn ws_s_bang(p:int) -> int =
   let _w1 = nacp18_wr_bn(p, 584, 33, 2) in
   0 + ((_w1) & 0);
+/// String/whitespace/slice helper for authoring core: s qmark.
 fn ws_s_qmark(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 592, 2113312, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s colon sp.
 fn ws_s_colon_sp(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 600, 2112032, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s lp2.
 fn ws_s_lp2(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 608, 10280, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s rp2.
 fn ws_s_rp2(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 616, 10537, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s mid q.
 fn ws_s_mid_q(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 624, 172339699753, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s mid c.
 fn ws_s_mid_c(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 632, 172339372073, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s let sp.
 fn ws_s_let_sp(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 640, 544499052, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s eq sp.
 fn ws_s_eq_sp(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 648, 2112800, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s in sp.
 fn ws_s_in_sp(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 656, 544106784, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s math abs.
 fn ws_s_math_abs(p:int) -> int =
   let _w0 = wr64le(p, 664, 8314314714028204365) in
   let _w1 = nac_wr_b(p, 672, 0) in
   0 + ((_w0 + _w1) & 0);
+/// String/whitespace/slice helper for authoring core: s abs.
 fn ws_s_abs(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 680, 7561825, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s math min.
 fn ws_s_math_min(p:int) -> int =
   let _w0 = wr64le(p, 688, 7956010262815072589) in
   let _w1 = nac_wr_b(p, 696, 0) in
   0 + ((_w0 + _w1) & 0);
+/// String/whitespace/slice helper for authoring core: s min.
 fn ws_s_min(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 704, 7235949, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s math max.
 fn ws_s_math_max(p:int) -> int =
   let _w0 = wr64le(p, 712, 8674334403380666701) in
   let _w1 = nac_wr_b(p, 720, 0) in
   0 + ((_w0 + _w1) & 0);
+/// String/whitespace/slice helper for authoring core: s max.
 fn ws_s_max(p:int) -> int =
   let _w3 = nacp18_wr_bn(p, 728, 7889261, 4) in
   0 + ((_w3) & 0);
+/// String/whitespace/slice helper for authoring core: s clamp.
 fn ws_s_clamp(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 736, 482871438435, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s dialect syntax.
 fn ws_s_dialect_syntax(p:int) -> int =
   let _w0 = wr64le(p, 744, 6878231818162760036) in
   let _w7 = nacp18_wr_bn(p, 752, 132359960557939, 7) in
   0 + ((_w0 + _w7) & 0);
+/// String/whitespace/slice helper for authoring core: s syntax error.
 fn ws_s_syntax_error(p:int) -> int =
   let _w0 = wr64le(p, 760, 7304689480578791795) in
   let _w5 = nacp18_wr_bn(p, 768, 1919906418, 5) in
   0 + ((_w0 + _w5) & 0);
+/// String/whitespace/slice helper for authoring core: s schema.
 fn ws_s_schema(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 776, 107122480669555, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s schema v2.
 fn ws_s_schema_v2(p:int) -> int =
   let _w0 = wr64le(p, 784, 3415246321998459751) in
   let _w1 = wr64le(p, 792, 7218537336994554222) in
   let _w2 = wr64le(p, 800, 7598825393711702377) in
   let _w8 = nacp18_wr_bn(p, 808, 216731054947, 6) in
   0 + ((_w0 + _w1 + _w2 + _w8) & 0);
+/// String/whitespace/slice helper for authoring core: s stage.
 fn ws_s_stage(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 816, 435526136947, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s compile.
 fn ws_s_compile(p:int) -> int =
   let _w7 = nacp18_wr_bn(p, 824, 28548172761362275, 8) in
   0 + ((_w7) & 0);
+/// String/whitespace/slice helper for authoring core: s verify.
 fn ws_s_verify(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 832, 133480762729846, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s sem hash.
 fn ws_s_sem_hash(p:int) -> int =
   let _w0 = wr64le(p, 840, 7163384699739268467) in
   let _w5 = nacp18_wr_bn(p, 848, 1752392008, 5) in
   0 + ((_w0 + _w5) & 0);
+/// String/whitespace/slice helper for authoring core: s kind.
 fn ws_s_kind(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 856, 1684957547, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s offset.
 fn ws_s_offset(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 864, 127979076609647, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s before.
 fn ws_s_before(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 872, 111542169658722, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s after.
 fn ws_s_after(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 880, 491328398945, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s description.
 fn ws_s_description(p:int) -> int =
   let _w0 = wr64le(p, 888, 8390322045806929252) in
   let _w4 = nacp18_wr_bn(p, 896, 7237481, 4) in
   0 + ((_w0 + _w4) & 0);
+/// String/whitespace/slice helper for authoring core: s source.
 fn ws_s_source(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 904, 111477796466547, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s severity.
 fn ws_s_severity(p:int) -> int =
   let _w0 = wr64le(p, 912, 8751735915937162611) in
   let _w1 = nac_wr_b(p, 920, 0) in
   0 + ((_w0 + _w1) & 0);
+/// String/whitespace/slice helper for authoring core: s error.
 fn ws_s_error(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 928, 491496043109, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s code.
 fn ws_s_code(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 936, 1701080931, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s message.
 fn ws_s_message(p:int) -> int =
   let _w7 = nacp18_wr_bn(p, 944, 28542640894207341, 8) in
   0 + ((_w7) & 0);
+/// String/whitespace/slice helper for authoring core: s err msg.
 fn ws_s_err_msg(p:int) -> int =
   let _w0 = wr64le(p, 952, 8245933071047814741) in
   let _w1 = wr64le(p, 960, 8439871523302696308) in
@@ -395,37 +526,46 @@ fn ws_s_err_msg(p:int) -> int =
   let _w6 = wr64le(p, 1000, 7307970431563689005) in
   let _w11 = nacp18_wr_bn(p, 1008, 1818586738, 5) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w11) & 0);
+/// String/whitespace/slice helper for authoring core: s elapsed us.
 fn ws_s_elapsed_us(p:int) -> int =
   let _w0 = wr64le(p, 1016, 6153154537376017509) in
   let _w2 = nacp18_wr_bn(p, 1024, 115, 2) in
   0 + ((_w0 + _w2) & 0);
+/// String/whitespace/slice helper for authoring core: s ce1 key.
 fn ws_s_ce1_key(p:int) -> int =
   let _w0 = wr64le(p, 1032, 7310016695919538019) in
   let _w1 = wr64le(p, 1040, 3557673747063071096) in
   let _w6 = nacp18_wr_bn(p, 1048, 1701734764, 5) in
   0 + ((_w0 + _w1 + _w6) & 0);
+/// String/whitespace/slice helper for authoring core: s json ok pfx.
 fn ws_s_json_ok_pfx(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 1056, 63919505744428, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s true.
 fn ws_s_true(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 1064, 1702195828, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s false.
 fn ws_s_false(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 1072, 435728179558, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s json af pfx.
 fn ws_s_json_af_pfx(p:int) -> int =
   let _w0 = wr64le(p, 1080, 7585873168328368684) in
   let _w1 = wr64le(p, 1088, 8102082530363712120) in
   let _w9 = nacp18_wr_bn(p, 1096, 25678142268336492, 8) in
   0 + ((_w0 + _w1 + _w9) & 0);
+/// String/whitespace/slice helper for authoring core: s json af mid.
 fn ws_s_json_af_mid(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 1104, 11357, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s json diag pfx.
 fn ws_s_json_diag_pfx(p:int) -> int =
   let _w0 = wr64le(p, 1112, 8029468853725831724) in
   let _w1 = wr64le(p, 1120, 6573604485085099123) in
   let _w2 = nac_wr_b(p, 1128, 0) in
   0 + ((_w0 + _w1 + _w2) & 0);
+/// String/whitespace/slice helper for authoring core: s json ce pfx.
 fn ws_s_json_ce_pfx(p:int) -> int =
   let _w0 = wr64le(p, 1136, 7020378893159965307) in
   let _w1 = wr64le(p, 1144, 8026308934579141154) in
@@ -445,27 +585,34 @@ fn ws_s_json_ce_pfx(p:int) -> int =
   let _w15 = wr64le(p, 1256, 8386103206907109236) in
   let _w21 = nacp18_wr_bn(p, 1264, 189556223849, 6) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w13 + _w14 + _w15 + _w21) & 0);
+/// String/whitespace/slice helper for authoring core: s json ce sfx.
 fn ws_s_json_ce_sfx(p:int) -> int =
   let _w4 = nacp18_wr_bn(p, 1272, 175988093, 5) in
   0 + ((_w4) & 0);
+/// String/whitespace/slice helper for authoring core: s ce arrow.
 fn ws_s_ce_arrow(p:int) -> int =
   let _w5 = nacp18_wr_bn(p, 1280, 138483146793, 6) in
   0 + ((_w5) & 0);
+/// String/whitespace/slice helper for authoring core: s ce violates.
 fn ws_s_ce_violates(p:int) -> int =
   let _w0 = wr64le(p, 1288, 7310575213482702368) in
   let _w3 = nacp18_wr_bn(p, 1296, 8307, 3) in
   0 + ((_w0 + _w3) & 0);
+/// String/whitespace/slice helper for authoring core: s st pfx.
 fn ws_s_st_pfx(p:int) -> int =
   let _w0 = wr64le(p, 1304, 6223777070599783755) in
   let _w1 = wr64le(p, 1312, 4995695180055273266) in
   let _w6 = nacp18_wr_bn(p, 1320, 540693587, 5) in
   0 + ((_w0 + _w1 + _w6) & 0);
+/// String/whitespace/slice helper for authoring core: s st pass.
 fn ws_s_st_pass(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 1328, 11352995352608, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s st fail.
 fn ws_s_st_fail(p:int) -> int =
   let _w6 = nacp18_wr_bn(p, 1336, 11322762806816, 7) in
   0 + ((_w6) & 0);
+/// String/whitespace/slice helper for authoring core: s st t1.
 fn ws_s_st_t1(p:int) -> int =
   let _w0 = wr64le(p, 1344, 2322295175212199526) in
   let _w1 = wr64le(p, 1352, 2323048345212839284) in
@@ -474,6 +621,7 @@ fn ws_s_st_t1(p:int) -> int =
   let _w4 = wr64le(p, 1376, 7070772799877361440) in
   let _w7 = nacp18_wr_bn(p, 1384, 25697, 3) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w7) & 0);
+/// String/whitespace/slice helper for authoring core: s st t2.
 fn ws_s_st_t2(p:int) -> int =
   let _w0 = wr64le(p, 1392, 7359009825968126053) in
   let _w1 = wr64le(p, 1400, 7000973659785666670) in
@@ -484,6 +632,7 @@ fn ws_s_st_t2(p:int) -> int =
   let _w6 = wr64le(p, 1440, 4263046412618457384) in
   let _w7 = nac_wr_b(p, 1448, 0) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0);
+/// String/whitespace/slice helper for authoring core: s st t3.
 fn ws_s_st_t3(p:int) -> int =
   let _w0 = wr64le(p, 1456, 7957695015192261990) in
   let _w1 = wr64le(p, 1464, 8029180536799192608) in
@@ -504,6 +653,7 @@ fn ws_s_st_t3(p:int) -> int =
   let _w16 = wr64le(p, 1584, 7310293694231245429) in
   let _w20 = nacp18_wr_bn(p, 1592, 8200251, 4) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w13 + _w14 + _w15 + _w16 + _w20) & 0);
+/// String/whitespace/slice helper for authoring core: s st t4.
 fn ws_s_st_t4(p:int) -> int =
   let _w0 = wr64le(p, 1600, 7957695015192261990) in
   let _w1 = wr64le(p, 1608, 2322289677777072928) in
@@ -520,6 +670,7 @@ fn ws_s_st_t4(p:int) -> int =
   let _w12 = wr64le(p, 1696, 6998715258809640306) in
   let _w18 = nacp18_wr_bn(p, 1704, 537411674979, 6) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w18) & 0);
+/// String/whitespace/slice helper for authoring core: s st t5.
 fn ws_s_st_t5(p:int) -> int =
   let _w0 = wr64le(p, 1712, 7957695015192261990) in
   let _w1 = wr64le(p, 1720, 2322300673010789664) in
@@ -531,17 +682,21 @@ fn ws_s_st_t5(p:int) -> int =
   let _w7 = wr64le(p, 1768, 7958552634295722043) in
   let _w13 = nacp18_wr_bn(p, 1776, 537411674400, 6) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w13) & 0);
+/// String/whitespace/slice helper for authoring core: s st t6 fn.
 fn ws_s_st_t6_fn(p:int) -> int =
   let _w0 = wr64le(p, 1784, 8602282538829113719) in
   let _w1 = nac_wr_b(p, 1792, 0) in
   0 + ((_w0 + _w1) & 0);
+/// String/whitespace/slice helper for authoring core: s st t6 args.
 fn ws_s_st_t6_args(p:int) -> int =
   let _w0 = wr64le(p, 1800, 6998642428109152610) in
   let _w6 = nacp18_wr_bn(p, 1808, 206984541293, 6) in
   0 + ((_w0 + _w6) & 0);
+/// String/whitespace/slice helper for authoring core: s st t6 act.
 fn ws_s_st_t6_act(p:int) -> int =
   let _w2 = nacp18_wr_bn(p, 1816, 13613, 3) in
   0 + ((_w2) & 0);
+/// String/whitespace/slice helper for authoring core: s st t6 cl.
 fn ws_s_st_t6_cl(p:int) -> int =
   let _w0 = wr64le(p, 1824, 4476706038782059890) in
   let _w1 = wr64le(p, 1832, 8223614864769163325) in
@@ -566,107 +721,130 @@ fn ws_s_st_t6_cl(p:int) -> int =
   let _w20 = wr64le(p, 1984, 3472328296227680304) in
   let _w22 = nacp18_wr_bn(p, 1992, 48, 2) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w13 + _w14 + _w15 + _w16 + _w17 + _w18 + _w19 + _w20 + _w22) & 0);
+/// String/whitespace/slice helper for authoring core: s empty.
 fn ws_s_empty(p:int) -> int =
   let _w0 = nac_wr_b(p, 2000, 0) in
   0 + ((_w0) & 0);
+/// String/whitespace/slice helper for authoring core: s k strip think pre.
 fn ws_s_k_strip_think_pre(p:int) -> int =
   let _w0 = wr64le(p, 2008, 7526690838071637107) in
   let _w1 = wr64le(p, 2016, 7018141420450705001) in
   let _w6 = nacp18_wr_bn(p, 2024, 1701601901, 5) in
   0 + ((_w0 + _w1 + _w6) & 0);
+/// String/whitespace/slice helper for authoring core: s k strip think trl.
 fn ws_s_k_strip_think_trl(p:int) -> int =
   let _w0 = wr64le(p, 2032, 7526690838071637107) in
   let _w1 = wr64le(p, 2040, 7593476290027155049) in
   let _w6 = nacp18_wr_bn(p, 2048, 1735289196, 5) in
   0 + ((_w0 + _w1 + _w6) & 0);
+/// String/whitespace/slice helper for authoring core: s k strip fence.
 fn ws_s_k_strip_fence(p:int) -> int =
   let _w0 = wr64le(p, 2056, 7020317354969166963) in
   let _w1 = wr64le(p, 2064, 7362662425069644658) in
   let _w6 = nacp18_wr_bn(p, 2072, 1701015141, 5) in
   0 + ((_w0 + _w1 + _w6) & 0);
+/// String/whitespace/slice helper for authoring core: s k strip trailing.
 fn ws_s_k_strip_trailing(p:int) -> int =
   let _w0 = wr64le(p, 2080, 8247266778450916467) in
   let _w1 = wr64le(p, 2088, 7650885065885116769) in
   let _w5 = nacp18_wr_bn(p, 2096, 7040629, 4) in
   0 + ((_w0 + _w1 + _w5) & 0);
+/// String/whitespace/slice helper for authoring core: s k collapse semi.
 fn ws_s_k_collapse_semi(p:int) -> int =
   let _w0 = wr64le(p, 2104, 7310310183885631331) in
   let _w1 = wr64le(p, 2112, 8299423229323076909) in
   let _w2 = wr64le(p, 2120, 7957698292251979109) in
   let _w4 = nacp18_wr_bn(p, 2128, 115, 2) in
   0 + ((_w0 + _w1 + _w2 + _w4) & 0);
+/// String/whitespace/slice helper for authoring core: s k slice.
 fn ws_s_k_slice(p:int) -> int =
   let _w0 = wr64le(p, 2136, 7596573310531954036) in
   let _w1 = wr64le(p, 2144, 8243126013411550563) in
   let _w5 = nacp18_wr_bn(p, 2152, 6778473, 4) in
   0 + ((_w0 + _w1 + _w5) & 0);
+/// String/whitespace/slice helper for authoring core: s k vis.
 fn ws_s_k_vis(p:int) -> int =
   let _w0 = wr64le(p, 2160, 7596562542864066934) in
   let _w1 = wr64le(p, 2168, 7594869363789625716) in
   let _w3 = nacp18_wr_bn(p, 2176, 120, 2) in
   0 + ((_w0 + _w1 + _w3) & 0);
+/// String/whitespace/slice helper for authoring core: s k kw.
 fn ws_s_k_kw(p:int) -> int =
   let _w0 = wr64le(p, 2184, 3270865052449203563) in
   let _w6 = nacp18_wr_bn(p, 2192, 495555538017, 6) in
   0 + ((_w0 + _w6) & 0);
+/// String/whitespace/slice helper for authoring core: s k op.
 fn ws_s_k_op(p:int) -> int =
   let _w0 = wr64le(p, 2200, 8245937404618567791) in
   let _w7 = nacp18_wr_bn(p, 2208, 126862217732397, 7) in
   0 + ((_w0 + _w7) & 0);
+/// String/whitespace/slice helper for authoring core: s k bool.
 fn ws_s_k_bool(p:int) -> int =
   let _w0 = wr64le(p, 2216, 3273661067383762786) in
   let _w8 = nacp18_wr_bn(p, 2224, 28273320742446443, 8) in
   0 + ((_w0 + _w8) & 0);
+/// String/whitespace/slice helper for authoring core: s k type.
 fn ws_s_k_type(p:int) -> int =
   let _w0 = wr64le(p, 2232, 7596553519070476660) in
   let _w3 = nacp18_wr_bn(p, 2240, 29537, 3) in
   0 + ((_w0 + _w3) & 0);
+/// String/whitespace/slice helper for authoring core: s k arrow.
 fn ws_s_k_arrow(p:int) -> int =
   let _w0 = wr64le(p, 2248, 7002378775432357224) in
   let _w5 = nacp18_wr_bn(p, 2256, 2003792498, 5) in
   0 + ((_w0 + _w5) & 0);
+/// String/whitespace/slice helper for authoring core: s k rm ret.
 fn ws_s_k_rm_ret(p:int) -> int =
   let _w0 = wr64le(p, 2264, 8227343653625750898) in
   let _w6 = nacp18_wr_bn(p, 2272, 474366702693, 6) in
   0 + ((_w0 + _w6) & 0);
+/// String/whitespace/slice helper for authoring core: s k bif.
 fn ws_s_k_bif(p:int) -> int =
   let _w0 = wr64le(p, 2280, 7379479377905545826) in
   let _w1 = wr64le(p, 2288, 7958535041169978413) in
   let _w5 = nacp18_wr_bn(p, 2296, 7959137, 4) in
   0 + ((_w0 + _w1 + _w5) & 0);
+/// String/whitespace/slice helper for authoring core: s k pblk.
 fn ws_s_k_pblk(p:int) -> int =
   let _w0 = wr64le(p, 2304, 8028900182809802096) in
   let _w1 = wr64le(p, 2312, 7308266252029225827) in
   let _w3 = nacp18_wr_bn(p, 2320, 116, 2) in
   0 + ((_w0 + _w1 + _w3) & 0);
+/// String/whitespace/slice helper for authoring core: s k if.
 fn ws_s_k_if(p:int) -> int =
   let _w0 = wr64le(p, 2328, 7310518051842909801) in
   let _w6 = nacp18_wr_bn(p, 2336, 521610030706, 6) in
   0 + ((_w0 + _w6) & 0);
+/// String/whitespace/slice helper for authoring core: s k slet.
 fn ws_s_k_slet(p:int) -> int =
   let _w0 = wr64le(p, 2344, 8028914708455974259) in
   let _w1 = wr64le(p, 2352, 8031094013449481582) in
   let _w5 = nacp18_wr_bn(p, 2360, 7235885, 4) in
   0 + ((_w0 + _w1 + _w5) & 0);
+/// String/whitespace/slice helper for authoring core: s k pyt.
 fn ws_s_k_pyt(p:int) -> int =
   let _w0 = wr64le(p, 2368, 8371468707124509040) in
   let _w7 = nacp18_wr_bn(p, 2376, 133532167860837, 7) in
   0 + ((_w0 + _w7) & 0);
+/// String/whitespace/slice helper for authoring core: s k math.
 fn ws_s_k_math(p:int) -> int =
   let _w0 = wr64le(p, 2384, 7594310515400401261) in
   let _w1 = wr64le(p, 2392, 8243126013411552623) in
   let _w5 = nacp18_wr_bn(p, 2400, 6778473, 4) in
   0 + ((_w0 + _w1 + _w5) & 0);
+/// String/whitespace/slice helper for authoring core: s k tdir.
 fn ws_s_k_tdir(p:int) -> int =
   let _w0 = wr64le(p, 2408, 8244230739016579444) in
   let _w1 = wr64le(p, 2416, 8246140826937484133) in
   let _w9 = nacp18_wr_bn(p, 2424, 28559167944486249, 8) in
   0 + ((_w0 + _w1 + _w9) & 0);
+/// String/whitespace/slice helper for authoring core: s k msemi.
 fn ws_s_k_msemi(p:int) -> int =
   let _w0 = wr64le(p, 2432, 3271705053495519597) in
   let _w1 = wr64le(p, 2440, 8028914708455974259) in
   let _w3 = nacp18_wr_bn(p, 2448, 110, 2) in
   0 + ((_w0 + _w1 + _w3) & 0);
+/// String/whitespace/slice helper for authoring core: s desc auto.
 fn ws_s_desc_auto(p:int) -> int =
   let _w0 = wr64le(p, 2456, 8820700510885670734) in
   let _w1 = wr64le(p, 2464, 7312192650698843237) in
@@ -674,6 +852,7 @@ fn ws_s_desc_auto(p:int) -> int =
   let _w3 = wr64le(p, 2480, 2329283692581778800) in
   let _w10 = nacp18_wr_bn(p, 2488, 119182900487531, 7) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w10) & 0);
+/// Initialize constant string/table for str g0.
 fn init_str_g0(p:int) -> int =
   let _s0 = ws_s_selftest(p) in
   let _s1 = ws_s_autofix(p) in
@@ -691,6 +870,7 @@ fn init_str_g0(p:int) -> int =
   let _s13 = ws_s_private(p) in
   let _s14 = ws_s_pub(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) & 0);
+/// Initialize constant string/table for str g1.
 fn init_str_g1(p:int) -> int =
   let _s0 = ws_s_if(p) in
   let _s1 = ws_s_else(p) in
@@ -708,6 +888,7 @@ fn init_str_g1(p:int) -> int =
   let _s13 = ws_s_not(p) in
   let _s14 = ws_s_text(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) & 0);
+/// Initialize constant string/table for str g2.
 fn init_str_g2(p:int) -> int =
   let _s0 = ws_s_int(p) in
   let _s1 = ws_s_bool(p) in
@@ -725,6 +906,7 @@ fn init_str_g2(p:int) -> int =
   let _s13 = ws_s_bigint(p) in
   let _s14 = ws_s_BigInt(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) & 0);
+/// Initialize constant string/table for str g3.
 fn init_str_g3(p:int) -> int =
   let _s0 = ws_s_boolean(p) in
   let _s1 = ws_s_Boolean(p) in
@@ -742,6 +924,7 @@ fn init_str_g3(p:int) -> int =
   let _s13 = ws_s_eq2(p) in
   let _s14 = ws_s_ne2(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) & 0);
+/// Initialize constant string/table for str g4.
 fn init_str_g4(p:int) -> int =
   let _s0 = ws_s_amp2(p) in
   let _s1 = ws_s_pipe2(p) in
@@ -759,6 +942,7 @@ fn init_str_g4(p:int) -> int =
   let _s13 = ws_s_abs(p) in
   let _s14 = ws_s_math_min(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) & 0);
+/// Initialize constant string/table for str g5.
 fn init_str_g5(p:int) -> int =
   let _s0 = ws_s_min(p) in
   let _s1 = ws_s_math_max(p) in
@@ -776,6 +960,7 @@ fn init_str_g5(p:int) -> int =
   let _s13 = ws_s_offset(p) in
   let _s14 = ws_s_before(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) & 0);
+/// Initialize constant string/table for str g6.
 fn init_str_g6(p:int) -> int =
   let _s0 = ws_s_after(p) in
   let _s1 = ws_s_description(p) in
@@ -793,6 +978,7 @@ fn init_str_g6(p:int) -> int =
   let _s13 = ws_s_json_af_pfx(p) in
   let _s14 = ws_s_json_af_mid(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) & 0);
+/// Initialize constant string/table for str g7.
 fn init_str_g7(p:int) -> int =
   let _s0 = ws_s_json_diag_pfx(p) in
   let _s1 = ws_s_json_ce_pfx(p) in
@@ -810,6 +996,7 @@ fn init_str_g7(p:int) -> int =
   let _s13 = ws_s_st_t6_fn(p) in
   let _s14 = ws_s_st_t6_args(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) & 0);
+/// Initialize constant string/table for str g8.
 fn init_str_g8(p:int) -> int =
   let _s0 = ws_s_st_t6_act(p) in
   let _s1 = ws_s_st_t6_cl(p) in
@@ -827,6 +1014,7 @@ fn init_str_g8(p:int) -> int =
   let _s13 = ws_s_k_type(p) in
   let _s14 = ws_s_k_arrow(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) & 0);
+/// Initialize constant string/table for str g9.
 fn init_str_g9(p:int) -> int =
   let _s0 = ws_s_k_rm_ret(p) in
   let _s1 = ws_s_k_bif(p) in
@@ -839,6 +1027,7 @@ fn init_str_g9(p:int) -> int =
   let _s8 = ws_s_k_msemi(p) in
   let _s9 = ws_s_desc_auto(p) in
   0 + ((_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9) & 0);
+/// Native authoring P18 helper: init strings.
 fn nacp18_init_strings(p:int) -> int =
   let _g0 = init_str_g0(p) in
   let _g1 = init_str_g1(p) in
@@ -852,6 +1041,7 @@ fn nacp18_init_strings(p:int) -> int =
   let _g9 = init_str_g9(p) in
   0 + ((_g0 + _g1 + _g2 + _g3 + _g4 + _g5 + _g6 + _g7 + _g8 + _g9) & 0);
 
+/// Native authoring P18 helper: sha k init.
 fn nacp18_sha_k_init(kp:int) -> int =
   let _k0 = wr32le(kp, 0, 1116352408) in
   let _k1 = wr32le(kp, 4, 1899447441) in
@@ -919,47 +1109,63 @@ fn nacp18_sha_k_init(kp:int) -> int =
   let _k63 = wr32le(kp, 252, 3329325298) in
   0 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k16 + _k17 + _k18 + _k19 + _k20 + _k21 + _k22 + _k23 + _k24 + _k25 + _k26 + _k27 + _k28 + _k29 + _k30 + _k31 + _k32 + _k33 + _k34 + _k35 + _k36 + _k37 + _k38 + _k39 + _k40 + _k41 + _k42 + _k43 + _k44 + _k45 + _k46 + _k47 + _k48 + _k49 + _k50 + _k51 + _k52 + _k53 + _k54 + _k55 + _k56 + _k57 + _k58 + _k59 + _k60 + _k61 + _k62 + _k63) & 0);
 
+/// Native authoring core helper: kind off.
 fn nac_kind_off(kid:int) -> int = (kid == 1) ? 2008 : ((kid == 2) ? 2032 : ((kid == 3) ? 2056 : ((kid == 4) ? 2080 : ((kid == 5) ? 2104 : ((kid == 6) ? 2136 : ((kid == 7) ? 2160 : ((kid == 8) ? 2184 : ((kid == 9) ? 2200 : ((kid == 10) ? 2216 : ((kid == 11) ? 2232 : ((kid == 12) ? 2248 : ((kid == 13) ? 2264 : ((kid == 14) ? 2280 : ((kid == 15) ? 2304 : ((kid == 16) ? 2328 : ((kid == 17) ? 2344 : ((kid == 18) ? 2368 : ((kid == 19) ? 2384 : ((kid == 20) ? 2408 : ((kid == 21) ? 2432 : (0)))))))))))))))))))));
+/// Native authoring core helper: kind len.
 fn nac_kind_len(kid:int) -> int = (kid == 1) ? 20 : ((kid == 2) ? 20 : ((kid == 3) ? 20 : ((kid == 4) ? 19 : ((kid == 5) ? 25 : ((kid == 6) ? 19 : ((kid == 7) ? 17 : ((kid == 8) ? 13 : ((kid == 9) ? 14 : ((kid == 10) ? 15 : ((kid == 11) ? 10 : ((kid == 12) ? 12 : ((kid == 13) ? 13 : ((kid == 14) ? 19 : ((kid == 15) ? 17 : ((kid == 16) ? 13 : ((kid == 17) ? 19 : ((kid == 18) ? 14 : ((kid == 19) ? 19 : ((kid == 20) ? 23 : ((kid == 21) ? 17 : (0)))))))))))))))))))));
 
 
+/// Native authoring core helper: is alpha.
 fn nac_is_alpha(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
+/// Native authoring core helper: is digit.
 fn nac_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+/// Native authoring P18 helper: is alnum.
 fn nacp18_is_alnum(c:int) -> int = (nac_is_alpha(c) != 0 || nac_is_digit(c) != 0) ? 1 : 0;
+/// Native authoring core helper: is ws.
 fn nac_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+/// Native authoring core helper: to lower.
 fn nac_to_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 
 
+/// Native authoring P18 helper: mem zero step.
 fn nacp18_mem_zero_step(st:int, _k:int) -> int =
   let i = rd64le(st, 16) in
   let n = rd64le(st, 0) in
   (i >= n) ? st : (let _w = nac_wr_b(rd64le(st, 8), i, 0) in wr64le(st, 16, i + 1) + (_w & 0));
+/// Native authoring P18 helper: mem zero.
 fn nacp18_mem_zero(dst:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 : (iterate(nacp18_mem_zero_step, n, wr64le(wr64le(wr64le(scr, 0, n), 8, dst), 16, 0)) & 0);
 
+/// Native authoring P18 helper: mem eq step.
 fn nacp18_mem_eq_step(st:int, _k:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let i = rd64le(st, 24) in
    let n = rd64le(st, 32) in
    (i >= n) ? wr64le(st, 0, 1) :
    ((nac_ub(rd64le(st, 8), i) != nac_ub(rd64le(st, 16), i)) ? wr64le(st, 0, 2) : wr64le(st, 24, i + 1)));
+/// Native authoring P18 helper: mem eq.
 fn nacp18_mem_eq(a:int, b:int, n:int, scr:int) -> int =
   (n <= 0) ? 1 :
   ((rd64le(iterate(nacp18_mem_eq_step, n + 1, wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, a), 16, b), 24, 0), 32, n)), 0) == 1) ? 1 : 0);
 
+/// Native authoring P18 helper: len step.
 fn nacp18_len_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let p = rd64le(st, 8) in let n = rd64le(st, 16) in
    (nac_ub(p, n) == 0) ? wr64le(st, 0, 1) : wr64le(st, 16, n + 1));
 
+/// Native authoring core helper: slice eq.
 fn nac_slice_eq(s:int, slen:int, c:int, clen:int, scr:int) -> int =
   (slen != clen) ? 0 : nacp18_mem_eq(s, c, slen, scr);
+/// Native authoring core helper: starts with.
 fn starts_with(s:int, rem:int, c:int, clen:int, scr:int) -> int =
   (rem < clen) ? 0 : nacp18_mem_eq(s, c, clen, scr);
 
+/// Native authoring core helper: cstr eq lit.
 fn nac_cstr_eq_lit(a:int, lit:int, llen:int, scr:int) -> int =
   let al = bslice_cstr_len(a, scr) in nac_slice_eq(a, al, lit, llen, scr);
 
+/// Native authoring core helper: parse u32 step.
 fn nac_parse_u32_step(st:int, _k:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let p = rd64le(st, 8) in let i = rd64le(st, 16) in
@@ -968,28 +1174,35 @@ fn nac_parse_u32_step(st:int, _k:int) -> int =
    ((nac_is_digit(c) == 0) ? wr64le(st, 0, 2) :
     (let nv = rd64le(st, 24) * 10 + (c - 48) in
      (nv > 100000) ? wr64le(st, 0, 2) : wr64le(wr64le(st, 16, i + 1), 24, nv))));
+/// Native authoring P18 helper: parse u32.
 fn nacp18_parse_u32(p:int, out_p:int, scr:int) -> int =
   (nac_ub(p, 0) == 0) ? 0 :
   (let rf = iterate(nac_parse_u32_step, 16, wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, p), 16, 0), 24, 0)) in
    (rd64le(rf, 0) != 1) ? 0 : (let _w = wr64le(out_p, 0, rd64le(rf, 24)) in 1 + (_w & 0)));
 
 // Output arena helpers
+/// Native authoring P18 helper: out reset.
 fn nacp18_out_reset(g:int) -> int = wr64le(g, 72, 0);
+/// Native authoring core helper: out putc.
 fn nac_out_putc(g:int, c:int) -> int =
   let pos = nac_g_opos(g) in let cap = g_ocap(g) in
   (pos >= cap) ? (0 - 1) : (let _w = nac_wr_b(nacp18_g_out(g), pos, c) in wr64le(g, 72, pos + 1) + (_w & 0));
+/// Native authoring core helper: out put.
 fn nac_out_put(g:int, s:int, n:int) -> int =
   (n <= 0) ? 0 :
   (let pos = nac_g_opos(g) in let cap = g_ocap(g) in
    (pos + n > cap) ? (0 - 1) :
    (let _c = (bslice_copy_n(nacp18_g_out(g) + pos, 0, s, 0, n) + (nac_g_scr(g) & 0)) in
     wr64le(g, 72, pos + n) + (_c & 0)));
+/// Native authoring P18 helper: fmt digits step.
 fn nacp18_fmt_digits_step(st:int, _k:int) -> int =
   let v = rd64le(st, 0) in let r = rd64le(st, 8) in
   (v <= 0) ? st : (let _w = nac_wr_b(rd64le(st, 16), r, 48 + (v % 10)) in wr64le(wr64le(st, 0, v / 10), 8, r + 1) + (_w & 0));
+/// Native authoring core helper: out rev step.
 fn nac_out_rev_step(st:int, _k:int) -> int =
   let i = rd64le(st, 24) in let r = rd64le(st, 0) in
   (i >= r) ? st : (let _w = nac_wr_b(rd64le(st, 16), i, nac_ub(rd64le(st, 8), r - 1 - i)) in wr64le(st, 24, i + 1) + (_w & 0));
+/// Native authoring core helper: out put i64.
 fn nac_out_put_i64(g:int, v:int) -> int =
   let scr = nac_g_scr(g) in
   (v == 0) ? nac_out_putc(g, 48) :
@@ -1004,10 +1217,13 @@ fn nac_out_put_i64(g:int, v:int) -> int =
    nac_out_put(g, dst + (_cf & 0), r));
 
 // Temp arena helpers (g_tmp)
+/// Token/text analysis helper: reset.
 fn ta_reset(g:int) -> int = wr64le(g, 120, 0);
+/// Token/text analysis helper: putc.
 fn ta_putc(g:int, c:int) -> int =
   let p = g_tpos(g) in
   (p >= 65536) ? (0 - 1) : (let _w = nac_wr_b(g_tmp(g), p, c) in wr64le(g, 120, p + 1) + (_w & 0));
+/// Token/text analysis helper: put.
 fn ta_put(g:int, s:int, n:int) -> int =
   (n <= 0) ? 0 :
   (let p = g_tpos(g) in
@@ -1017,6 +1233,7 @@ fn ta_put(g:int, s:int, n:int) -> int =
 
 // I/O write_all
 effect(write, mmap)
+/// Native authoring P18 helper: write all step.
 fn nacp18_write_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let off = rd64le(st, 24) in let tot = rd64le(st, 32) in
@@ -1024,11 +1241,13 @@ fn nacp18_write_all_step(st:int, _i:int) -> int =
    (let w = nac_fx_write(rd64le(st, 8), rd64le(st, 16) + off, tot - off) in
     (w <= 0) ? wr64le(st, 0, 2) : wr64le(st, 24, off + w)));
 effect(write, mmap)
+/// Native authoring P18 helper: w all.
 fn nacp18_w_all(fd:int, buf:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 :
   (rd64le(iterate(nacp18_write_all_step, 1024, wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, n)), 0) == 1) ? 0 : (0 - 1);
 
 // JSON emission helpers
+/// Native authoring core helper: json esc step.
 fn nac_json_esc_step(st:int, _k:int) -> int =
   let i = rd64le(st, 24) in let n = rd64le(st, 16) in
   (i >= n) ? st :
@@ -1042,24 +1261,29 @@ fn nac_json_esc_step(st:int, _k:int) -> int =
             (c < 32)  ? nac_out_putc(g, 32) :
             nac_out_putc(g, c) in
    wr64le(st, 24, i + 1) + (_e & 0));
+/// Native authoring core helper: json emit str.
 fn nac_json_emit_str(g:int, s:int, n:int) -> int =
   let _q1 = nac_out_putc(g, 34) in
   let wst = nac_g_scr(g) + 512 in
   let _es = (n > 0) ? iterate(nac_json_esc_step, n, wr64le(wr64le(wr64le(wr64le(wst, 0, g), 8, s), 16, n + (_q1 & 0)), 24, 0)) : 0 in
   nac_out_putc(g + (_q1 & 0), 34 + (_es & 0));
+/// JSON encoding helper: emit kv str.
 fn json_emit_kv_str(g:int, k:int, kl:int, v:int, vl:int) -> int =
   let _a = nac_json_emit_str(g, k, kl) in
   let _b = nac_out_putc(g, 58 + (_a & 0)) in
   nac_json_emit_str(g, v + (_b & 0), vl);
+/// JSON encoding helper: emit kv i64.
 fn json_emit_kv_i64(g:int, k:int, kl:int, val:int) -> int =
   let _a = nac_json_emit_str(g, k, kl) in
   let _b = nac_out_putc(g, 58 + (_a & 0)) in
   nac_out_put_i64(g, val + (_b & 0));
 
 // Simple SHA-256 (FIPS 180-4)
+/// Native authoring P18 helper: rotr32.
 fn nacp18_rotr32(x:int, n:int) -> int =
   let ux = x & 4294967295 in
   ((ux >> n) | (ux << (32 - n))) & 4294967295;
+/// Native authoring core helper: sha w step.
 fn nac_sha_w_step(st:int, _k:int) -> int =
   let i = rd64le(st, 8) in
   let wp = rd64le(st, 0) in
@@ -1071,12 +1295,14 @@ fn nac_sha_w_step(st:int, _k:int) -> int =
    let nv = (rd32le(wp, (i - 16) * 4) + s0 + rd32le(wp, (i - 7) * 4) + s1) & 4294967295 in
    let _w = wr32le(wp, i * 4, nv) in
    wr64le(st, 8, i + 1) + (_w & 0));
+/// Native authoring P18 helper: sha load w step.
 fn nacp18_sha_load_w_step(st:int, _k:int) -> int =
   let i = rd64le(st, 16) in
   (i >= 16) ? st :
   (let v = nac_rd32be(rd64le(st, 0), i * 4) in
    let _w = wr32le(rd64le(st, 8), i * 4, v) in
    wr64le(st, 16, i + 1) + (_w & 0));
+/// Native authoring P18 helper: sha rnd step.
 fn nacp18_sha_rnd_step(st:int, _k:int) -> int =
   let i = rd64le(st, 16) in
   (i >= 64) ? st :
@@ -1096,6 +1322,7 @@ fn nacp18_sha_rnd_step(st:int, _k:int) -> int =
    let _w5 = wr32le(vp, 8, b) in let _w6 = wr32le(vp, 4, a) in
    let _w7 = wr32le(vp, 0, (t1 + t2) & 4294967295) in
    wr64le(st, 16, i + 1) + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0));
+/// Native authoring P18 helper: sha compress.
 fn nacp18_sha_compress(hp:int, blk:int, kp:int, wp:int, vp:int, scr:int) -> int =
   let _lw = iterate(nacp18_sha_load_w_step, 16, wr64le(wr64le(wr64le(scr, 0, blk), 8, wp), 16, 0)) in
   let _ws = iterate(nac_sha_w_step, 48, wr64le(wr64le(scr + (_lw & 0), 0, wp), 8, 16)) in
@@ -1110,12 +1337,15 @@ fn nacp18_sha_compress(hp:int, blk:int, kp:int, wp:int, vp:int, scr:int) -> int 
   let _a6 = wr32le(hp, 24, (rd32le(hp, 24) + rd32le(vp, 24)) & 4294967295) in
   let _a7 = wr32le(hp, 28, (rd32le(hp, 28) + rd32le(vp, 28)) & 4294967295) in
   0 + ((_rn + _a0 + _a1 + _a2 + _a3 + _a4 + _a5 + _a6 + _a7) & 0);
+/// Native authoring P18 helper: sha blk step.
 fn nacp18_sha_blk_step(st:int, _k:int) -> int =
   let bi = rd64le(st, 48) in let nb = rd64le(st, 56) in
   (bi >= nb) ? st :
   (let _c = nacp18_sha_compress(rd64le(st, 8), rd64le(st, 0) + bi * 64, rd64le(st, 16), rd64le(st, 24), rd64le(st, 32), rd64le(st, 40)) in
    wr64le(st, 48, bi + 1) + (_c & 0));
+/// Native authoring P18 helper: hex dig.
 fn nacp18_hex_dig(v:int) -> int = (v < 10) ? (48 + v) : (87 + v);
+/// Native authoring P18 helper: sha hex step.
 fn nacp18_sha_hex_step(st:int, _k:int) -> int =
   let i = rd64le(st, 16) in
   (i >= 8) ? st :
@@ -1125,6 +1355,7 @@ fn nacp18_sha_hex_step(st:int, _k:int) -> int =
    let _4 = nac_wr_b(hp, o + 4, nacp18_hex_dig((w >> 12) & 15)) in let _5 = nac_wr_b(hp, o + 5, nacp18_hex_dig((w >> 8) & 15)) in
    let _6 = nac_wr_b(hp, o + 6, nacp18_hex_dig((w >> 4) & 15)) in let _7 = nac_wr_b(hp, o + 7, nacp18_hex_dig(w & 15)) in
    wr64le(st, 16, i + 1) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0));
+/// Native authoring core helper: sha256 hex.
 fn nac_sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
   let hp = sha in
   let kp = sha + 32 in
@@ -1159,10 +1390,12 @@ fn nac_sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
   0 + (_hx & 0);
 
 
+/// Character-class/bitmask helper: skip cmt step.
 fn mask_skip_cmt_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let len = rd64le(st, 8) in
   (i >= len || nac_ub(rd64le(st, 16), i) == 10) ? st :
   (let _w = nac_wr_b(rd64le(st, 24), i, 32) in wr64le(st, 0, i + 1) + (_w & 0));
+/// Character-class/bitmask helper: skip str step.
 fn mask_skip_str_step(st:int, _k:int) -> int =
   (rd64le(st, 32) != 0) ? st :
   (let i = rd64le(st, 0) in let len = rd64le(st, 8) in
@@ -1176,6 +1409,7 @@ fn mask_skip_str_step(st:int, _k:int) -> int =
     (c == q) ?
       (let _w1 = nac_wr_b(out, i, 32) in wr64le(wr64le(st, 0, i + 1), 32, 1) + (_w1 & 0)) :
       (let _w1 = nac_wr_b(out, i, (c == 10) ? 10 : 32) in wr64le(st, 0, i + 1) + (_w1 & 0))));
+/// Character-class/bitmask helper: step.
 fn mask_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let len = rd64le(st, 8) in
   (i >= len) ? st :
@@ -1188,16 +1422,20 @@ fn mask_step(st:int, _k:int) -> int =
       let _s0 = wr64le(wr64le(wr64le(st, 0, i + 1), 32, 0), 40, ch) in
       iterate(mask_skip_str_step, len - i, _s0 + (_wq & 0))) :
      (let _w = nac_wr_b(out, i, ch) in wr64le(st, 0, i + 1) + (_w & 0)));
+/// Character-class/bitmask helper: strings and comments.
 fn mask_strings_and_comments(src:int, len:int, out:int, scr:int) -> int =
   let _mf = (len > 0) ? iterate(mask_step, len, wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, len), 16, src), 24, out)) : 0 in
   nac_wr_b(out, len, 0) + (_mf & 0);
 
+/// Native authoring P18 helper: trim l step.
 fn nacp18_trim_l_step(st:int, _k:int) -> int =
   let a = rd64le(st, 0) in let b = rd64le(st, 8) in
   (a >= b || nac_is_ws(nac_ub(rd64le(st, 16), a)) == 0) ? st : wr64le(st, 0, a + 1);
+/// Native authoring P18 helper: trim r step.
 fn nacp18_trim_r_step(st:int, _k:int) -> int =
   let a = rd64le(st, 0) in let b = rd64le(st, 8) in
   (b <= a || nac_is_ws(nac_ub(rd64le(st, 16), b - 1)) == 0) ? st : wr64le(st, 8, b - 1);
+/// Native authoring core helper: trim span.
 fn trim_span(s:int, sp_p:int, ep_p:int, scr:int) -> int =
   let a = rd64le(sp_p, 0) in let b = rd64le(ep_p, 0) in
   let n = (b > a) ? (b - a) : 0 in
@@ -1208,6 +1446,7 @@ fn trim_span(s:int, sp_p:int, ep_p:int, scr:int) -> int =
    let _sb = wr64le(ep_p, 0, rd64le(l2, 8)) in
    0 + ((_sa + _sb) & 0));
 
+/// Native authoring core helper: fm step.
 fn fm_step(st:int, _k:int) -> int =
   (rd64le(st, 32) != 0) ? st :
   (let i = rd64le(st, 0) in let len = rd64le(st, 8) in
@@ -1217,29 +1456,37 @@ fn fm_step(st:int, _k:int) -> int =
     (c == oc) ? wr64le(wr64le(st, 24, d + 1), 0, i + 1) :
     (c == cc) ? ((d == 1) ? wr64le(st, 32, 1) : wr64le(wr64le(st, 24, d - 1), 0, i + 1)) :
     wr64le(st, 0, i + 1)));
+/// Search helper: matching.
 fn find_matching(m:int, len:int, open_idx:int, oc:int, cc:int, scr:int) -> int =
   (open_idx >= len) ? (0 - 1) :
   (let rf = iterate(fm_step, len - open_idx, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, open_idx), 8, len), 16, m), 24, 0), 32, 0), 40, oc), 48, cc)) in
    (rd64le(rf, 32) == 1) ? rd64le(rf, 0) : (0 - 1));
 
+/// Native authoring P18 helper: skip ws step.
 fn nacp18_skip_ws_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let len = rd64le(st, 8) in
   (i >= len || nac_is_ws(nac_ub(rd64le(st, 16), i)) == 0) ? st : wr64le(st, 0, i + 1);
+/// Native authoring P18 helper: skip ws.
 fn nacp18_skip_ws(s:int, len:int, pos:int, scr:int) -> int =
   (pos >= len) ? pos : rd64le(iterate(nacp18_skip_ws_step, len - pos, wr64le(wr64le(wr64le(scr, 0, pos), 8, len), 16, s)), 0);
 
+/// Source cursor skip helper: alnum step.
 fn skip_alnum_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let len = rd64le(st, 8) in
   (i >= len || nacp18_is_alnum(nac_ub(rd64le(st, 16), i)) == 0) ? st : wr64le(st, 0, i + 1);
+/// Source cursor skip helper: alnum.
 fn skip_alnum(s:int, len:int, pos:int, scr:int) -> int =
   (pos >= len) ? pos : rd64le(iterate(skip_alnum_step, len - pos, wr64le(wr64le(wr64le(scr, 0, pos), 8, len), 16, s)), 0);
 
+/// Source cursor skip helper: to ch step.
 fn skip_to_ch_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let len = rd64le(st, 8) in
   (i >= len || nac_ub(rd64le(st, 16), i) == rd64le(st, 24)) ? st : wr64le(st, 0, i + 1);
+/// Source cursor skip helper: to ch.
 fn skip_to_ch(s:int, len:int, pos:int, ch:int, scr:int) -> int =
   (pos >= len) ? len : rd64le(iterate(skip_to_ch_step, len - pos, wr64le(wr64le(wr64le(wr64le(scr, 0, pos), 8, len), 16, s), 24, ch)), 0);
 
+/// Search helper: semi0 step.
 fn find_semi0_step(st:int, _k:int) -> int =
   (rd64le(st, 32) != 0) ? st :
   (let i = rd64le(st, 0) in let len = rd64le(st, 8) in
@@ -1249,12 +1496,14 @@ fn find_semi0_step(st:int, _k:int) -> int =
     ((c == 41 || c == 93 || c == 125) && d > 0) ? wr64le(wr64le(st, 24, d - 1), 0, i + 1) :
     (c == 59 && d == 0) ? wr64le(st, 32, 1) :
     wr64le(st, 0, i + 1)));
+/// Search helper: semi0.
 fn find_semi0(m:int, start:int, end_p:int, scr:int) -> int =
   (start >= end_p) ? (0 - 1) :
   (let rf = iterate(find_semi0_step, end_p - start, wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, start), 8, end_p), 16, m), 24, 0), 32, 0)) in
    (rd64le(rf, 32) == 1) ? rd64le(rf, 0) : (0 - 1));
 
 
+/// Predicate helper: bad kw.
 fn is_bad_kw(w:int, wl:int, sp:int, scr:int) -> int =
   (nac_slice_eq(w, wl, sp + 216, 3, scr) != 0 ||
    nac_slice_eq(w, wl, sp + 224, 5, scr) != 0 ||
@@ -1263,6 +1512,7 @@ fn is_bad_kw(w:int, wl:int, sp:int, scr:int) -> int =
    nac_slice_eq(w, wl, sp + 248, 5, scr) != 0 ||
    nac_slice_eq(w, wl, sp + 256, 3, scr) != 0) ? 1 : 0;
 
+/// Native authoring core helper: bad kw step.
 fn bad_kw_step(st:int, _k:int) -> int =
   (rd64le(st, 24) != 0) ? st :
   (let i = rd64le(st, 0) in let len = rd64le(st, 8) in
@@ -1273,10 +1523,12 @@ fn bad_kw_step(st:int, _k:int) -> int =
      let j = skip_alnum(m, len, i, scr + 64) in
      (is_bad_kw(m + i, j - i, rd64le(st, 32), scr + 64) != 0) ?
        wr64le(st, 24, 1) : wr64le(st, 0, j))));
+/// Native authoring core helper: contains bad stmt kw.
 fn contains_bad_stmt_kw(m:int, len:int, sp:int, scr:int) -> int =
   (len <= 0) ? 0 :
   ((rd64le(iterate(bad_kw_step, len, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, len), 16, m), 24, 0), 32, sp), 40, scr)), 24) != 0) ? 1 : 0);
 
+/// Predicate helper checking fn decl step.
 fn has_fn_decl_step(st:int, _k:int) -> int =
   (rd64le(st, 24) != 0) ? st :
   (let i = rd64le(st, 0) in let len = rd64le(st, 8) in
@@ -1294,10 +1546,12 @@ fn has_fn_decl_step(st:int, _k:int) -> int =
          let j3 = nacp18_skip_ws(s, len, j2, scr) in
          (j3 < len && nac_ub(s, j3) == 40) ? wr64le(st, 24, 1) : wr64le(st, 0, i + 1)) :
         wr64le(st, 0, i + 1)))));
+/// Predicate helper checking fn decl.
 fn has_fn_decl(s:int, len:int, sp:int, scr:int) -> int =
   (len < 4) ? 0 :
   ((rd64le(iterate(has_fn_decl_step, len, wr64le(wr64le(wr64le(wr64le(wr64le(wr64le(scr, 0, 0), 8, len), 16, s), 24, 0), 32, sp), 40, scr)), 24) != 0) ? 1 : 0);
 
+/// Predicate helper: decl kw at.
 fn is_decl_kw_at(m:int, len:int, i:int, sp:int, scr:int) -> int =
   (starts_with(m + i, len - i, sp + 144, 6, scr) != 0 && (i + 6 == len || nacp18_is_alnum(nac_ub(m, i + 6)) == 0)) ? 1 :
   (starts_with(m + i, len - i, sp + 168, 3, scr) != 0 && (i + 3 == len || nacp18_is_alnum(nac_ub(m, i + 3)) == 0)) ? 1 :
@@ -1307,11 +1561,13 @@ fn is_decl_kw_at(m:int, len:int, i:int, sp:int, scr:int) -> int =
   (starts_with(m + i, len - i, sp + 120, 3, scr) != 0 && (i + 3 == len || nacp18_is_alnum(nac_ub(m, i + 3)) == 0)) ? 1 :
   (starts_with(m + i, len - i, sp + 112, 2, scr) != 0 && (i + 2 == len || nacp18_is_alnum(nac_ub(m, i + 2)) == 0)) ? 1 : 0;
 
+/// Predicate helper checking brace step.
 fn has_brace_step(st:int, _k:int) -> int =
   (rd64le(st, 24) != 0) ? st :
   (let i = rd64le(st, 0) in let len = rd64le(st, 8) in
    (i >= len) ? st :
    ((nac_ub(rd64le(st, 16), i) == 123) ? wr64le(st, 24, 1) : wr64le(st, 0, i + 1)));
+/// Native authoring core helper: check residual error.
 fn check_residual_error(g:int) -> int =
   let cur = g_cur(g) in let len = g_len(g) in let m = g_mask(g) in let scr = nac_g_scr(g) in let sp = nac_g_sp(g) in
   let _mk = mask_strings_and_comments(cur, len, m, scr) in
@@ -1320,6 +1576,7 @@ fn check_residual_error(g:int) -> int =
    ((has_fn_decl(m, len, sp, scr) == 0) ? 2 : 0));
 
 // apply_edit: returns 1 changed, 0 no-op, -1 overflow
+/// Native authoring core helper: apply edit.
 fn apply_edit(g:int, kid:int, start:int, end_p:int, rep:int, rep_len:int) -> int =
   let clen = g_len(g) in let cur = g_cur(g) in let nxt = g_nxt(g) in let scr = nac_g_scr(g) in
   (start > end_p || end_p > clen) ? 0 :
@@ -1349,6 +1606,7 @@ fn apply_edit(g:int, kid:int, start:int, end_p:int, rep:int, rep_len:int) -> int
      1 + ((_zz + _s0 + _s1 + _s2) & 0))));
 
 
+/// Native authoring core helper: map type alias.
 fn map_type_alias(t:int, tlen:int, sp:int, scr:int) -> int =
   (nac_slice_eq(t, tlen, sp + 320, 6, scr) != 0 ||
    nac_slice_eq(t, tlen, sp + 328, 3, scr) != 0 ||
@@ -1369,6 +1627,7 @@ fn map_type_alias(t:int, tlen:int, sp:int, scr:int) -> int =
    nac_slice_eq(t, tlen, sp + 456, 4, scr) != 0) ? 4 : 0;
 
 // Enclosing fn param env collector
+/// Collection pass helper: env inner step.
 fn collect_env_inner_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let end_p = rd64le(st, 8) in let ec = rd64le(st, 24) in
   (i >= end_p || ec >= 32) ? st :
@@ -1395,6 +1654,7 @@ fn collect_env_inner_step(st:int, _k:int) -> int =
       (let nx = skip_to_ch(m, end_p, i2, 44, scr) in
        wr64le(st, 0, (nx < end_p) ? (nx + 1) : end_p))));
 
+/// Collection pass helper: env fn step.
 fn collect_env_fn_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let tpos = rd64le(st, 8) in
   (i + 3 >= tpos) ? st :
@@ -1413,6 +1673,7 @@ fn collect_env_fn_step(st:int, _k:int) -> int =
         wr64le(st, 0, i + 1)) :
    wr64le(st, 0, i + 1));
 
+/// Collection pass helper: enclosing env.
 fn collect_enclosing_env(g:int, tpos:int) -> int =
   let m = g_mask(g) in let len = g_len(g) in let sp = nac_g_sp(g) in let scr = nac_g_scr(g) in
   let fst = scr + 1024 in
@@ -1431,6 +1692,7 @@ fn collect_enclosing_env(g:int, tpos:int) -> int =
    let rf = iterate(collect_env_inner_step, 32, ist + ((_i0 + _i1 + _i2 + _i3 + _i4 + _i5 + _i6) & 0)) in
    wr64le(g, 40, rd64le(rf, 24)));
 
+/// Lookup helper: env step.
 fn lookup_env_step(st:int, _k:int) -> int =
   (rd64le(st, 32) != 0) ? st :
   (let i = rd64le(st, 0) in let ec = rd64le(st, 8) in
@@ -1439,6 +1701,7 @@ fn lookup_env_step(st:int, _k:int) -> int =
     let nl = rd64le(st, 24) in
     (rd64le(ep, 0) == nl && nacp18_mem_eq(ep + 16, rd64le(st, 40), nl, rd64le(st, 48)) != 0) ?
       wr64le(st, 32, rd64le(ep, 8)) : wr64le(st, 0, i + 1)));
+/// Lookup helper: env type.
 fn lookup_env_type(g:int, name:int, nlen:int) -> int =
   let ec = g_envc(g) in
   (ec <= 0) ? 0 :
@@ -1451,6 +1714,7 @@ fn lookup_env_type(g:int, name:int, nlen:int) -> int =
 
 
 // Rule 0d: collapse empty semicolons ;; -> ;
+/// Rewrite/autofix rule helper: collapse semi step.
 fn r_collapse_semi_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1462,17 +1726,20 @@ fn r_collapse_semi_step(st:int, _k:int) -> int =
          wr64le(st, 16, apply_edit(g, 5, i, j + 1, nac_g_sp(g) + 536, 1)) :
          wr64le(st, 0, i + 1)) :
       wr64le(st, 0, i + 1)));
+/// Rewrite/autofix rule helper: collapse semi.
 fn r_collapse_semi(g:int) -> int =
   let len = g_len(g) in (len <= 1) ? 0 :
   rd64le(iterate(r_collapse_semi_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 0e: ident[a..b] -> text_slice(ident, a, b)
+/// Search helper: dotdot step.
 fn find_dotdot_step(st:int, _k:int) -> int =
   (rd64le(st, 24) != 0) ? st :
   (let p = rd64le(st, 0) in let lim = rd64le(st, 8) in
    (p + 1 >= lim) ? st :
    (let m = rd64le(st, 16) in
     (nac_ub(m, p) == 46 && nac_ub(m, p + 1) == 46) ? wr64le(st, 24, 1) : wr64le(st, 0, p + 1)));
+/// Rewrite/autofix rule helper: slice step.
 fn r_slice_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1508,11 +1775,13 @@ fn r_slice_step(st:int, _k:int) -> int =
              wr64le(st, 0, id_e)) :
           wr64le(st, 0, id_e)) :
        wr64le(st, 0, id_e))));
+/// Rewrite/autofix rule helper: slice.
 fn r_slice(g:int) -> int =
   let len = g_len(g) in (len <= 3) ? 0 :
   rd64le(iterate(r_slice_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 1a: visibility prefix stripping
+/// Rewrite/autofix rule helper: vis step.
 fn r_vis_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1530,11 +1799,13 @@ fn r_vis_step(st:int, _k:int) -> int =
        (starts_with(m + j, len - j, sp + 120, 3, scr) != 0 && nac_is_ws(nac_ub(m, j + 3)) != 0)) ?
          wr64le(st, 16, apply_edit(g, 7, i, j, sp + 2000, 0)) :
          wr64le(st, 0, i + 1)))));
+/// Rewrite/autofix rule helper: vis.
 fn r_vis(g:int) -> int =
   let len = g_len(g) in (len <= 4) ? 0 :
   rd64le(iterate(r_vis_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 1: function|def -> fn
+/// Rewrite/autofix rule helper: kw step.
 fn r_kw_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1552,11 +1823,13 @@ fn r_kw_step(st:int, _k:int) -> int =
            wr64le(st, 16, apply_edit(g, 8, i, i + kl, sp + 112, 2)) :
            wr64le(st, 0, i + 1)) :
         wr64le(st, 0, i + 1)))));
+/// Rewrite/autofix rule helper: kw.
 fn r_kw(g:int) -> int =
   let len = g_len(g) in (len <= 4) ? 0 :
   rd64le(iterate(r_kw_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 2: === / !== -> == / !=
+/// Rewrite/autofix rule helper: op step.
 fn r_op_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1567,11 +1840,13 @@ fn r_op_step(st:int, _k:int) -> int =
     (nac_ub(m, i) == 33 && nac_ub(m, i + 1) == 61 && nac_ub(m, i + 2) == 61) ?
       wr64le(st, 16, apply_edit(g, 9, i, i + 3, sp + 560, 2)) :
       wr64le(st, 0, i + 1)));
+/// Rewrite/autofix rule helper: op.
 fn r_op(g:int) -> int =
   let len = g_len(g) in (len < 3) ? 0 :
   rd64le(iterate(r_op_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 2b: and / or / not -> && / || / !
+/// Rewrite/autofix rule helper: bool step.
 fn r_bool_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1585,11 +1860,13 @@ fn r_bool_step(st:int, _k:int) -> int =
     (starts_with(m + i, len - i, sp + 280, 3, scr) != 0 && i + 3 < len && (nac_is_ws(nac_ub(m, i + 3)) != 0 || nac_ub(m, i + 3) == 40)) ?
       wr64le(st, 16, apply_edit(g, 10, i, i + 3, sp + 584, 1)) :
       wr64le(st, 0, i + 1)));
+/// Rewrite/autofix rule helper: bool.
 fn r_bool(g:int) -> int =
   let len = g_len(g) in (len < 3) ? 0 :
   rd64le(iterate(r_bool_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 3: TYPE_ALIASES after ':' or '->'
+/// Rewrite/autofix rule helper: type step.
 fn r_type_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1609,11 +1886,13 @@ fn r_type_step(st:int, _k:int) -> int =
            wr64le(st, 16, apply_edit(g, 11, ts, te, rp, rl))) :
           wr64le(st, 0, i + 1)) :
        wr64le(st, 0, i + 1))));
+/// Rewrite/autofix rule helper: type.
 fn r_type(g:int) -> int =
   let len = g_len(g) in (len < 3) ? 0 :
   rd64le(iterate(r_type_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 4: fn name(...) ... => -> =
+/// Search helper: arrow step.
 fn find_arrow_step(st:int, _k:int) -> int =
   (rd64le(st, 24) != 0) ? st :
   (let p = rd64le(st, 0) in let len = rd64le(st, 8) in
@@ -1623,6 +1902,7 @@ fn find_arrow_step(st:int, _k:int) -> int =
     (c == 61 || c == 59 || c == 123) ? wr64le(st, 24, 2) :
     (c == 45 && nac_ub(m, p + 1) == 62) ? wr64le(st, 0, p + 2) :
     wr64le(st, 0, p + 1)));
+/// Rewrite/autofix rule helper: arrow step.
 fn r_arrow_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1644,11 +1924,13 @@ fn r_arrow_step(st:int, _k:int) -> int =
             wr64le(st, 0, i + 1)) :
          wr64le(st, 0, i + 1)) :
       wr64le(st, 0, i + 1)));
+/// Rewrite/autofix rule helper: arrow.
 fn r_arrow(g:int) -> int =
   let len = g_len(g) in (len < 6) ? 0 :
   rd64le(iterate(r_arrow_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 5: remove `return` immediately after `=`
+/// Rewrite/autofix rule helper: rm ret step.
 fn r_rm_ret_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1663,11 +1945,13 @@ fn r_rm_ret_step(st:int, _k:int) -> int =
           wr64le(st, 16, apply_edit(g, 13, j, re, sp + 2000, 0))) :
          wr64le(st, 0, i + 1)) :
       wr64le(st, 0, i + 1)));
+/// Rewrite/autofix rule helper: rm ret.
 fn r_rm_ret(g:int) -> int =
   let len = g_len(g) in (len < 8) ? 0 :
   rd64le(iterate(r_rm_ret_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 6a: brace-delimited if (c) { return t; } else { return e; }
+/// Native authoring core helper: strip ret semi.
 fn strip_ret_semi(g:int, sp_p:int, ep_p:int) -> int =
   let cur = g_cur(g) in let scr = nac_g_scr(g) in let sp = nac_g_sp(g) in
   let _t0 = trim_span(cur, sp_p, ep_p, scr) in
@@ -1679,6 +1963,7 @@ fn strip_ret_semi(g:int, sp_p:int, ep_p:int) -> int =
   (starts_with(cur + s1, e1 - s1, sp + 192, 6, scr) != 0 && s1 + 6 < e1 && nac_is_ws(nac_ub(cur, s1 + 6)) != 0) ?
     (let _ws = wr64le(sp_p, 0, s1 + 6 + (_t1 & 0)) in trim_span(cur, sp_p, ep_p, scr + (_ws & 0))) : (0 + (_t1 & 0));
 
+/// Rewrite/autofix rule helper: brace if step.
 fn r_brace_if_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1721,11 +2006,13 @@ fn r_brace_if_step(st:int, _k:int) -> int =
                let _o7 = ta_put(g, sp + 616, 2) in
                wr64le(st, 16, apply_edit(g, 14, i, cb2 + 1, g_tmp(g) + ((_tc + _tt + _te + _o0 + _o1 + _o2 + _o3 + _o4 + _o5 + _o6 + _o7) & 0), g_tpos(g)))) :
               wr64le(st, 0, i + 1)))))))))));
+/// Rewrite/autofix rule helper: brace if.
 fn r_brace_if(g:int) -> int =
   let len = g_len(g) in (len < 10) ? 0 :
   rd64le(iterate(r_brace_if_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 5b: pure guard block { if (c) return e; const/let x = v; return final; }
+/// Native authoring core helper: parse guard step.
 fn parse_guard_step(st:int, _k:int) -> int =
   (rd64le(st, 48) != 0) ? st :
   (let i = rd64le(st, 0) in let raw_e = rd64le(st, 8) in
@@ -1788,6 +2075,7 @@ fn parse_guard_step(st:int, _k:int) -> int =
          let _w3 = wr64le(eptr, 24, rd64le(ps + (_tv & 0), 0)) in let _w4 = wr64le(eptr, 32, rd64le(ps + (_tv & 0), 8)) in
          wr64le(wr64le(st, 24, nst + 1), 0, nx) + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))))))));
 
+/// Output emission helper: guard step.
 fn emit_guard_step(st:int, i:int) -> int =
   let ns = rd64le(st, 0) in (i >= ns) ? st :
   (let g = rd64le(st, 8) in let cur = g_cur(g) in let sp = nac_g_sp(g) in
@@ -1807,9 +2095,11 @@ fn emit_guard_step(st:int, i:int) -> int =
       let _3 = ta_put(g, cur + b_s, b_e - b_s) in
       let _4 = ta_put(g, sp + 656, 4) in
       st + ((_0 + _1 + _2 + _3 + _4) & 0)));
+/// Output emission helper: close parens step.
 fn emit_close_parens_step(st:int, i:int) -> int =
   (i >= rd64le(st, 0)) ? st : (let _w = ta_putc(rd64le(st, 8), 41) in st + (_w & 0));
 
+/// Native authoring core helper: try pure guard block.
 fn try_pure_guard_block(g:int, ob:int, cb:int, has_eq:int) -> int =
   let m = g_mask(g) in let cur = g_cur(g) in let sp = nac_g_sp(g) in let scr = nac_g_scr(g) in
   (contains_bad_stmt_kw(m + ob + 1, cb - (ob + 1), sp, scr) != 0) ? 0 :
@@ -1834,6 +2124,7 @@ fn try_pure_guard_block(g:int, ob:int, cb:int, has_eq:int) -> int =
     let _sm = (has_eq == 0) ? ta_putc(g, 59 + (_cp & 0)) : (0 + (_cp & 0)) in
     apply_edit(g, 15, (has_eq == 0 && ob > 0 && nac_is_ws(nac_ub(cur, ob - 1)) != 0) ? (ob - 1) : ob, cb + 1, g_tmp(g) + (_sm & 0), g_tpos(g))));
 
+/// Rewrite/autofix rule helper: pure block step.
 fn r_pure_block_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1853,11 +2144,13 @@ fn r_pure_block_step(st:int, _k:int) -> int =
             wr64le(st, 0, i + 1)) :
          wr64le(st, 0, i + 1)) :
       wr64le(st, 0, i + 1)));
+/// Rewrite/autofix rule helper: pure block.
 fn r_pure_block(g:int) -> int =
   let len = g_len(g) in (len < 10) ? 0 :
   rd64le(iterate(r_pure_block_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 6: single-expression if (c) t else e
+/// Search helper: else step.
 fn find_else_step(st:int, _k:int) -> int =
   (rd64le(st, 24) != 0) ? st :
   (let p = rd64le(st, 0) in let len = rd64le(st, 8) in
@@ -1867,6 +2160,7 @@ fn find_else_step(st:int, _k:int) -> int =
     (starts_with(m + p, len - p, rd64le(st, 32) + 184, 4, rd64le(st, 40)) != 0 &&
      nacp18_is_alnum(nac_ub(m, p - 1)) == 0 && (p + 4 >= len || nacp18_is_alnum(nac_ub(m, p + 4)) == 0)) ?
       wr64le(st, 24, 1) : wr64le(st, 0, p + 1)));
+/// Rewrite/autofix rule helper: if ternary step.
 fn r_if_ternary_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1898,11 +2192,13 @@ fn r_if_ternary_step(st:int, _k:int) -> int =
            let _o5 = ta_put(g, cur + es, ee - es) in
            wr64le(st, 16, apply_edit(g, 16, i, semi, g_tmp(g) + ((_te + _o0 + _o1 + _o2 + _o3 + _o4 + _o5) & 0), g_tpos(g)))) :
           wr64le(st, 0, i + 1)))))));
+/// Rewrite/autofix rule helper: if ternary.
 fn r_if_ternary(g:int) -> int =
   let len = g_len(g) in (len < 10) ? 0 :
   rd64le(iterate(r_if_ternary_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 7c: Math.abs(x) -> ((x < 0) ? (0 - (x)) : (x))
+/// Rewrite/autofix rule helper: math step.
 fn r_math_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1936,11 +2232,13 @@ fn r_math_step(st:int, _k:int) -> int =
            let _o12 = ta_putc(g, 41) in
            wr64le(st, 16, apply_edit(g, 19, i, cp + 1, g_tmp(g) + ((_ta + _o0 + _o1 + _o2 + _o3 + _o4 + _o5 + _o6 + _o7 + _o8 + _o9 + _o10 + _o11 + _o12) & 0), g_tpos(g)))) :
           wr64le(st, 0, i + 1)))))));
+/// Rewrite/autofix rule helper: math.
 fn r_math(g:int) -> int =
   let len = g_len(g) in (len < 5) ? 0 :
   rd64le(iterate(r_math_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 7: len(x) / length(x) -> text_len(x) / ints_len(x)
+/// Rewrite/autofix rule helper: len step.
 fn r_len_step(st:int, _k:int) -> int =
   (rd64le(st, 16) != 0) ? st :
   (let i = rd64le(st, 0) in let g = rd64le(st, 8) in let len = g_len(g) in
@@ -1965,11 +2263,13 @@ fn r_len_step(st:int, _k:int) -> int =
            (tid == 2) ? wr64le(st, 16, apply_edit(g, 20, i, i + kl, sp + 480, 8)) :
            wr64le(st, 0, i + 1)) :
           wr64le(st, 0, i + 1)))))));
+/// Rewrite/autofix rule helper: len.
 fn r_len(g:int) -> int =
   let len = g_len(g) in (len < 5) ? 0 :
   rd64le(iterate(r_len_step, len, wr64le(wr64le(wr64le(nac_g_scr(g) + 1536, 0, 0), 8, g), 16, 0)), 16);
 
 // Rule 8: missing trailing semicolon
+/// Rewrite/autofix rule helper: miss semi.
 fn r_miss_semi(g:int) -> int =
   let len = g_len(g) in let cur = g_cur(g) in let m = g_mask(g) in let sp = nac_g_sp(g) in let scr = nac_g_scr(g) in
   let ps = scr + 192 in
@@ -1981,6 +2281,7 @@ fn r_miss_semi(g:int) -> int =
     apply_edit(g, 21, te, te, sp + 536, 1) : 0;
 
 // autofix_one_pass: returns 1 changed, 0 done, -1 overflow
+/// Run one autofix rewrite pass over the loaded GS source buffer.
 fn autofix_one_pass(g:int) -> int =
   let _mk = mask_strings_and_comments(g_cur(g), g_len(g), g_mask(g), nac_g_scr(g)) in
   let r0d = r_collapse_semi(g + (_mk & 0)) in (r0d != 0) ? r0d :
@@ -1999,11 +2300,13 @@ fn autofix_one_pass(g:int) -> int =
   let r7 = r_len(g) in (r7 != 0) ? r7 :
   r_miss_semi(g);
 
+/// Execute one bounded iteration step of the multi-pass autofix loop.
 fn autofix_loop_step(st:int, _k:int) -> int =
   (rd64le(st, 8) != 0) ? st :
   (let r = autofix_one_pass(rd64le(st, 0)) in
    (r < 0) ? wr64le(st, 8, 2) :
    ((r == 0) ? wr64le(st, 8, 1) : st));
+/// Execute the full autofix loop until convergence or pass limit.
 fn nac_run_autofix(g:int, max_passes:int) -> int =
   let _r0 = wr64le(g, 24, 0) in
   let _r1 = wr64le(g, 32, 0) in
@@ -2011,18 +2314,21 @@ fn nac_run_autofix(g:int, max_passes:int) -> int =
   ((rd64le(iterate(autofix_loop_step, max_passes, wr64le(wr64le(nac_g_scr(g) + 3072, 0, g + ((_r0 + _r1) & 0)), 8, 0)), 8) == 2) ? (0 - 1) : 0);
 
 
+/// Strip one trailing newline byte while formatting a compact error line.
 fn ce_strip_nl_step(st:int, _k:int) -> int =
   let i = rd64le(st, 0) in let n = rd64le(st, 8) in
   (i >= n) ? st :
   (let p = rd64le(st, 16) in let c = nac_ub(p, i) in
    let _w = (c == 10 || c == 13) ? nac_wr_b(p, i, 32) : 0 in
    wr64le(st, 0, i + 1) + (_w & 0));
+/// Append a NUL-terminated C-string into the compact error formatter buffer.
 fn ce_append_cstr(dst:int, cap:int, pos_p:int, s:int, scr:int) -> int =
   let sl = bslice_cstr_len(s, scr) in
   let p = rd64le(pos_p, 0) in
   let cp = (p + sl > cap) ? (cap - p) : sl in
   let _c = (cp > 0) ? (bslice_copy_n(dst + p, 0, s, 0, cp) + (scr & 0)) : 0 in
   wr64le(pos_p, 0, p + cp) + (_c & 0);
+/// Format a diagnostic message into a single-line compact error string.
 fn format_ce1line(dst:int, fn_s:int, args_s:int, act_s:int, cl_s:int, raw:int, sp:int, scr:int) -> int =
   let pp = scr + 192 in
   let _p0 = wr64le(pp, 0, 0) in
@@ -2043,6 +2349,7 @@ fn format_ce1line(dst:int, fn_s:int, args_s:int, act_s:int, cl_s:int, raw:int, s
    160 + ((_h + _d1 + _d2 + _d3 + _t) & 0));
 
 effect(read, mmap)
+/// Execute one read(2) loop step loading input file bytes.
 fn nac_read_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let got = rd64le(st, 24) in let cap = rd64le(st, 32) in
@@ -2051,6 +2358,7 @@ fn nac_read_all_step(st:int, _i:int) -> int =
     (r <= 0) ? wr64le(st, 0, (r == 0) ? 1 : 2) : wr64le(st, 24, got + r)));
 
 effect(openat, read, close, fstat, mmap)
+/// Read an entire input source file into the authoring core arena buffer.
 fn nac_read_input_file(path:int, buf:int, stat_buf:int, len_out:int, scr:int) -> int =
   let is_stdin = (nac_ub(path, 0) == 45 && nac_ub(path, 1) == 0) ? 1 : 0 in
   let fd = (is_stdin != 0) ? 0 : nac_fx_openat(0 - 100, path, 655360, 0) in
@@ -2070,6 +2378,7 @@ fn nac_read_input_file(path:int, buf:int, stat_buf:int, len_out:int, scr:int) ->
     (extra > 0) ? (5 + (_cl & 0)) :
     (let _z = nac_wr_b(buf, tot, 0) in let _l = wr64le(len_out, 0, tot) in 0 + ((_cl + _z + _l) & 0))));
 
+/// Emit one recorded autofix edit entry into JSON output.
 fn emit_fix_step(st:int, i:int) -> int =
   let fc = rd64le(st, 0) in (i >= fc) ? st :
   (let g = rd64le(st, 8) in let sp = nac_g_sp(g) in
@@ -2090,6 +2399,7 @@ fn emit_fix_step(st:int, i:int) -> int =
    st + ((_o0 + _o1 + _o2 + _o3 + _o4 + _o5 + _o6 + _o7 + _o8 + _o9 + _o10) & 0));
 
 effect(write, mmap)
+/// Emit the structured JSON report of applied fixes and diagnostics.
 fn run_json_output(g:int, sha:int, err_id:int, af_used:int, elapsed_us:int, det_mode:int) -> int =
   let sp = nac_g_sp(g) in let scr = nac_g_scr(g) in
   let hex = sha + 640 in
@@ -2129,16 +2439,19 @@ fn run_json_output(g:int, sha:int, err_id:int, af_used:int, elapsed_us:int, det_
   ((err_id != 0) ? 1 : 0) + (_w & 0);
 
 // Selftest (6/6)
+/// Check one assertion byte step during self-test verification.
 fn t1_check_step(st:int, i:int) -> int =
   let m = rd64le(st, 0) in
   let bad = (i >= 16 && i < 31 && nac_ub(m, i) != 32) ? 1 : ((i >= 33 && nac_ub(m, i) != 32) ? 1 : 0) in
   (bad != 0) ? wr64le(st, 8, 0) : st;
+/// Load embedded self-test fixture source bytes into the input buffer.
 fn load_test_src(g:int, src_p:int, slen:int) -> int =
   let _c = (bslice_copy_n(g_cur(g), 0, src_p, 0, slen) + (nac_g_scr(g) & 0)) in
   let _z = nac_wr_b(g_cur(g), slen, 0) in
   wr64le(g, 16, slen) + ((_c + _z) & 0);
 
 effect(write, mmap)
+/// Run built-in native authoring core self-tests and verify expected fixes.
 fn nac_run_selftest(g:int, ce_buf:int, ce_raw:int) -> int =
   let sp = nac_g_sp(g) in let scr = nac_g_scr(g) in
   // T1
@@ -2176,6 +2489,7 @@ fn nac_run_selftest(g:int, ce_buf:int, ce_raw:int) -> int =
 // CLI argument parser state in ast:
 //  0: i, 8: argc, 16: sp, 24: scr, 32: selftest, 40: autofix, 48: json, 56: det,
 //  64: mask_only, 72: max_passes, 80: input_path, 88: ce_mode, 96: ce_i, 104: err
+/// Parse one CLI argument token into the authoring core configuration.
 fn nacp18_parse_args_step(st:int, _k:int) -> int =
   (rd64le(st, 104) != 0 || rd64le(st, 32) != 0 || rd64le(st, 88) != 0) ? st :
   (let i = rd64le(st, 0) in let ac = rd64le(st, 8) in
@@ -2202,6 +2516,7 @@ fn nacp18_parse_args_step(st:int, _k:int) -> int =
       wr64le(wr64le(st, 80, a), 0, i + 1)));
 
 effect(mmap, openat, read, write, close, fstat, clock_gettime, exit_group)
+/// Native authoring core CLI entrypoint initializing buffers, parsing flags, and running autofix/selftest.
 fn main() -> int =
   let mem = nac_fx_mmap(524288) in
   (mem < 0) ? nac_fx_exit(3) :
