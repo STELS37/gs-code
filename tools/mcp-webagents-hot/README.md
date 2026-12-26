@@ -67,3 +67,18 @@ server {
 ```
 
 Rollback: switch `mcp_webagents_gs` back to `mcp_webagents_py` and `nginx -t && systemctl reload nginx` (live `:8011` units remain running untouched). Keeps `NEW_NON_GS=0`.
+
+## v5 Read-Only `mcp_fs_search` + Live nginx Split-Route Canary (`de3-netcup:8010`)
+
+- Binary: `96,259 B`, `DET=2/2`, `INTERP=0 NEEDED=0` (`ZERO_LIBC=OK`), `SHA256=b67ee721411100235ed3e4e59dd597e2a6176c3a3b0820012a0c450fe8c8829f`.
+- Selftest: `MCP_HOT_SELFTEST_OK checks=12` (adds `mcp_fs_search` bounded hit-counting + negative path/pattern validation).
+- Live E2E (`de3-netcup:18411`, `/opt/gs-code-live/docs/ARCHITECTURE.md`): `V5_E2E_OK checks=7/7`, `FD_DELTA=0` (`5->5`), `VmRSS=156 KiB`, `gsd_sock=1`.
+  - `mcp_read`: `{"ok":true,"nofollow":true,"bytes":1201}`
+  - `mcp_fs_search` (`pattern="GS"`): `{"ok":true,"hits":2,"bytes":1201,"gsd_sock":1}`
+  - Negatives (`../etc/passwd`, `/etc/passwd`, `""`, 129-byte pattern): all `-32602`.
+- Live nginx split-route canary (`de3-netcup`, `/etc/nginx/conf.d/mcp-webagents-split-canary.conf`, `127.0.0.1:8010`, backup `/var/backups/mcp-split-canary-20261226T155123Z`):
+  - `GET /health` & `GET /ready` -> `:18411` (`200/200`, `served_delta=3`, `VmRSS=156->156 KiB`, nginx keepalive `fds=5->7`).
+  - `POST /mcp` -> `:8011` (`401`, `served_delta=1` — GS untouched).
+  - Rollback flip (`mcp_webagents_gs -> mcp_webagents_py`) -> `GET /health` returns `200`, `served_delta=1` (routed to Python `:8011`).
+  - Restore canary -> `GET /health` & `GET /ready` return `200/200`, `served_delta=3`.
+  - Live `:8011` (`mcp-webagents-node.service`, `MainPID=3294268`, `NRestarts=0`) untouched.
