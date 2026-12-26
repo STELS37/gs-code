@@ -326,3 +326,4 @@
 .gs-cache/cas/gs_symstore_dag.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_symstore_dag.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gsd_pack_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_pack_bridge.gs	.gs-cache/cas/gsd_pack_bridge.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gsd_resident.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-daemon/gsd_resident.gs	.gs-cache/cas/gsd_resident.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_syswrite_len_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-ci/gs_syswrite_len_gate.gs	.gs-cache/cas/gs_syswrite_len_gate.elf
