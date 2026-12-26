@@ -1,0 +1,34 @@
+{
+  "schema_version": "gs-example-capabilities/v1",
+  "example": "examples/universal-game-exam/game_core.gs",
+  "platform_manifest_ref": "ci/platform-capabilities.json",
+  "target": "x86_64-linux-elf64",
+  "effect_contract": "pure_state_step_isolated_from_io",
+  "required_capabilities": {
+    "graphics": {
+      "usage": "typed_draw_command_stream_in_region_buffer",
+      "accepted_statuses": ["supported", "partial"]
+    },
+    "audio": {
+      "usage": "typed_audio_event_queue_in_region_buffer_no_device_adapter",
+      "accepted_statuses": ["planned", "partial", "supported"],
+      "adapter_deferred_fail_closed": true
+    },
+    "input": {
+      "usage": "structured_input_event_slots_in_frame_abi_v1",
+      "accepted_statuses": ["supported", "partial"]
+    },
+    "timers_time": {
+      "usage": "caller_supplied_fixed_dt_ms_no_wall_clock_in_core",
+      "accepted_statuses": ["supported"]
+    },
+    "storage": {
+      "usage": "versioned_save_v1_to_v2_migration_in_region_buffer",
+      "accepted_statuses": ["supported"]
+    },
+    "effects": {
+      "usage": "zero_libc_isolated_pure_step_no_syscalls_in_core",
+      "accepted_statuses": ["supported"]
+    }
+  }
+}
