@@ -2498,6 +2498,50 @@ jobs:
         run: |
           H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/udi-zxspectrum-disk-pure-gs/udi_zxspectrum_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
           [ "$H" = "4aea0e4c0d5e6087a6646781d25e0e5df08968a0ac6b5f2ee2afdc599d5ca7d3" ] && echo "UDI_ZXSPECTRUM_DISK_PURE_GS_GATE=PASS" || { echo "UDI_ZXSPECTRUM_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify csw-tape-wave-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/csw-tape-wave-pure-gs/csw_tape_wave_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "41fd61fd4ea15e30670576350dfedfe19df17e296a732b4f146a9e61a34b7d4d" ] && echo "CSW_TAPE_WAVE_PURE_GS_GATE=PASS" || { echo "CSW_TAPE_WAVE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify d71-c128-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/d71-c128-disk-pure-gs/d71_c128_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "e7e0b7b624e6c01cde1768e9f0054f8456a93b9ee69ca7a90a0c3e75a34e477a" ] && echo "D71_C128_DISK_PURE_GS_GATE=PASS" || { echo "D71_C128_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify d81-c1581-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/d81-c1581-disk-pure-gs/d81_c1581_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "70abd96df7f5fc68dab7dd93000ace4e2c003cd6899d15d964063236e738546d" ] && echo "D81_C1581_DISK_PURE_GS_GATE=PASS" || { echo "D81_C1581_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify dsd-acorn-dfs-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/dsd-acorn-dfs-pure-gs/dsd_acorn_dfs_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "bcd29457781d4ef51b94a497beb9d9d5f8946ef5c7d67edd56c62e370dbb8551" ] && echo "DSD_ACORN_DFS_PURE_GS_GATE=PASS" || { echo "DSD_ACORN_DFS_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify fdi-spectrum-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/fdi-spectrum-disk-pure-gs/fdi_spectrum_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "fca8c6d60b3baf7f184fe947f07864da60ea2165209ccd7690ac6b2bde8258df" ] && echo "FDI_SPECTRUM_DISK_PURE_GS_GATE=PASS" || { echo "FDI_SPECTRUM_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify jv1-trs80-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/jv1-trs80-disk-pure-gs/jv1_trs80_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "0386a7dc538d690e9bf7db3eb7c5bc31b8df3af7fcfe6868c734e6bbcdd20fa4" ] && echo "JV1_TRS80_DISK_PURE_GS_GATE=PASS" || { echo "JV1_TRS80_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify jv3-trs80-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/jv3-trs80-disk-pure-gs/jv3_trs80_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "bf4e9cba64c3b53c730c5e2689bcd49bccce9947007d9b86599005972e7abb59" ] && echo "JV3_TRS80_DISK_PURE_GS_GATE=PASS" || { echo "JV3_TRS80_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify mgt-samcoupe-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/mgt-samcoupe-disk-pure-gs/mgt_samcoupe_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "8ddd3b2eb50905e3257a2bbc3762e6b2bd925a8a9aba022cc85f974999bb1c74" ] && echo "MGT_SAMCOUPE_DISK_PURE_GS_GATE=PASS" || { echo "MGT_SAMCOUPE_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify ndif-apple-disk-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ndif-apple-disk-pure-gs/ndif_apple_disk_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "57eb36e9a6eae60e2d02bb2cd0a4974be50d4686dab8856ca9c23dcf8ef9eac8" ] && echo "NDIF_APPLE_DISK_PURE_GS_GATE=PASS" || { echo "NDIF_APPLE_DISK_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify p64-c64-flux-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/p64-c64-flux-pure-gs/p64_c64_flux_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "63720ea8226e780fc6035c5f5c6f250ca33353f700fe4df59f0a02ff4cce28b8" ] && echo "P64_C64_FLUX_PURE_GS_GATE=PASS" || { echo "P64_C64_FLUX_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify uef-acorn-tape-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/uef-acorn-tape-pure-gs/uef_acorn_tape_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "169b759a5eadb5cf90315f99682e8134ef6418c605c301d323e43509f7f24a35" ] && echo "UEF_ACORN_TAPE_PURE_GS_GATE=PASS" || { echo "UEF_ACORN_TAPE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
