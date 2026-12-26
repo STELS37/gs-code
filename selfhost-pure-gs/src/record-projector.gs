@@ -1,1 +1,0 @@
-../../src/selfhost/record-projector.gs

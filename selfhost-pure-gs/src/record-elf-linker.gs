@@ -1,1 +1,0 @@
-../../src/selfhost/record-elf-linker.gs

@@ -1,1 +1,0 @@
-../../src/selfhost/unicode-nfc.gs
