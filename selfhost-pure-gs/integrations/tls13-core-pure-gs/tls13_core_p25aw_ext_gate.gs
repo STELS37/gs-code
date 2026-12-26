@@ -1,13 +1,13 @@
-// Phase 2.5aw/ax/ay/az/ba/bb TLS 1.3 Extension Gate (g48+g49+g50+g51+g52: 100/100 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1028/1028 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb/bc TLS 1.3 Extension Gate (g48..g53: 120/120 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1048/1048 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (100), s[2] = total (100), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6] = g49_ok (1), s[7] = g50_ok (1), s[8] = g51_ok (1), s[9] = g52_ok (1)
-//   s[16..35] = g48 (929..948), s[36..55] = g49 (949..968), s[56..75] = g50 (969..988), s[76..95] = g51 (989..1008), s[96..115] = g52 (1009..1028)
+//   s[0] = all_ok (1), s[1] = passed (120), s[2] = total (120), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6] = g49_ok (1), s[7] = g50_ok (1), s[8] = g51_ok (1), s[9] = g52_ok (1), s[10] = g53_ok (1)
+//   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53 accumulates into s[1]/s[3]/s[10]
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
 fn rd(s:ints, i:int) -> int = ints_get(s, i, 0);
@@ -307,13 +307,82 @@ fn sum_step(s:ints, i:int) -> ints =
   let g52 = (i >= 80 && ok != 1) ? 0 : rd(s, 9) in
   wr(wr(wr(wr(wr(wr(wr(s, 1, p), 3, f), 4, g48), 6, g49), 7, g50), 8, g51), 9, g52);
 
+fn acc(s:ints, gslot:int, ok:int) -> ints =
+  let p = rd(s, 1) + (ok == 1 ? 1 : 0) in
+  let f = rd(s, 3) + (ok == 1 ? 0 : 1) in
+  let g = (ok == 1) ? rd(s, gslot) : 0 in
+  wr(wr(wr(s, 1, p), 3, f), gslot, g);
+
+// ALPN (RFC 7301) & SNI (RFC 6066) canonicalization guard
+fn p25bc_alpn_sni_alert(sni_ok:int, sni_len:int, sni_canon:int, alpn_offered:int, alpn_len:int, alpn_match:int) -> int =
+  (sni_len < 0 || sni_len > 255 || alpn_len < 0 || alpn_len > 255) ? 50 :
+  (sni_len > 0 && (sni_ok == 0 || sni_canon == 0)) ? 112 :
+  (alpn_offered == 0 && alpn_len > 0) ? 110 :
+  (alpn_offered == 1 && alpn_len > 0 && alpn_match == 0) ? 120 : 0;
+
+// signature_algorithms downgrade & CertificateVerify transcript/scheme guard (RFC 8446 §4.4.3)
+// schemes: 1027=ecdsa_secp256r1_sha256, 2055=ed25519, 513=rsa_pkcs1_sha1, 1025=rsa_pkcs1_sha256
+// cert_key_kind: 1=ECDSA_P256, 2=Ed25519, 3=RSA
+fn p25bc_sig_cv_alert(scheme:int, min_tier:int, cert_key_kind:int, transcript_ok:int, sig_ok:int, is_tls13:int) -> int =
+  (is_tls13 == 1 && (scheme == 513 || scheme == 1025)) ? 47 :
+  (scheme != 1027 && scheme != 2055) ? 47 :
+  (min_tier == 2 && scheme != 2055) ? 71 :
+  (scheme == 1027 && cert_key_kind != 1) ? 47 :
+  (scheme == 2055 && cert_key_kind != 2) ? 47 :
+  (transcript_ok == 0 || sig_ok == 0) ? 51 : 0;
+
+fn run_g53a(s:ints) -> ints =
+  // 1029: valid canonical SNI + matching ALPN (h2)
+  let s = acc(s, 10, (p25bc_alpn_sni_alert(1, 11, 1, 1, 2, 1)==0) ? 1 : 0) in
+  // 1030: valid no-SNI + no-ALPN
+  let s = acc(s, 10, (p25bc_alpn_sni_alert(1, 0, 1, 0, 0, 0)==0) ? 1 : 0) in
+  // 1031: max valid SNI (255) & ALPN (255)
+  let s = acc(s, 10, (p25bc_alpn_sni_alert(1, 255, 1, 1, 255, 1)==0) ? 1 : 0) in
+  // 1032: oversized/negative SNI length -> decode_error (50)
+  let s = acc(s, 10, (p25bc_alpn_sni_alert(1, -1, 1, 0, 0, 0)==50 && p25bc_alpn_sni_alert(1, 256, 1, 0, 0, 0)==50) ? 1 : 0) in
+  // 1033: oversized/negative ALPN length -> decode_error (50)
+  let s = acc(s, 10, (p25bc_alpn_sni_alert(1, 11, 1, 1, -1, 1)==50 && p25bc_alpn_sni_alert(1, 11, 1, 1, 256, 1)==50) ? 1 : 0) in
+  // 1034: non-canonical SNI (uppercase / trailing dot / IP literal) -> unrecognized_name (112)
+  let s = acc(s, 10, (p25bc_alpn_sni_alert(1, 11, 0, 1, 2, 1)==112) ? 1 : 0) in
+  // 1035: unrecognized SNI host -> unrecognized_name (112)
+  let s = acc(s, 10, (p25bc_alpn_sni_alert(0, 11, 1, 1, 2, 1)==112) ? 1 : 0) in
+  // 1036: unoffered ALPN sent by server -> unsupported_extension (110)
+  let s = acc(s, 10, (p25bc_alpn_sni_alert(1, 11, 1, 0, 2, 1)==110) ? 1 : 0) in
+  // 1037: ALPN protocol mismatch -> no_application_protocol (120)
+  let s = acc(s, 10, (p25bc_alpn_sni_alert(1, 11, 1, 1, 2, 0)==120) ? 1 : 0) in
+  // 1038: empty ALPN offered with valid SNI -> 0
+  acc(s, 10, (p25bc_alpn_sni_alert(1, 11, 1, 1, 0, 0)==0) ? 1 : 0);
+
+fn run_g53b(s:ints) -> ints =
+  // 1039: valid TLS 1.3 Ed25519 CertificateVerify
+  let s = acc(s, 10, (p25bc_sig_cv_alert(2055, 2, 2, 1, 1, 1)==0) ? 1 : 0) in
+  // 1040: valid TLS 1.3 ECDSA P-256 SHA-256 CertificateVerify (min_tier=1)
+  let s = acc(s, 10, (p25bc_sig_cv_alert(1027, 1, 1, 1, 1, 1)==0) ? 1 : 0) in
+  // 1041: legacy rsa_pkcs1_sha1 (0x0201) forbidden in TLS 1.3 -> illegal_parameter (47)
+  let s = acc(s, 10, (p25bc_sig_cv_alert(513, 1, 3, 1, 1, 1)==47) ? 1 : 0) in
+  // 1042: legacy rsa_pkcs1_sha256 (0x0401) forbidden in TLS 1.3 CV -> illegal_parameter (47)
+  let s = acc(s, 10, (p25bc_sig_cv_alert(1025, 1, 3, 1, 1, 1)==47) ? 1 : 0) in
+  // 1043: unknown signature scheme -> illegal_parameter (47)
+  let s = acc(s, 10, (p25bc_sig_cv_alert(9999, 1, 1, 1, 1, 1)==47) ? 1 : 0) in
+  // 1044: downgrade ECDSA P-256 when policy requires Ed25519 -> insufficient_security (71)
+  let s = acc(s, 10, (p25bc_sig_cv_alert(1027, 2, 1, 1, 1, 1)==71) ? 1 : 0) in
+  // 1045: ECDSA P-256 scheme paired with Ed25519/RSA cert key -> illegal_parameter (47)
+  let s = acc(s, 10, (p25bc_sig_cv_alert(1027, 1, 2, 1, 1, 1)==47 && p25bc_sig_cv_alert(1027, 1, 3, 1, 1, 1)==47) ? 1 : 0) in
+  // 1046: Ed25519 scheme paired with ECDSA/RSA cert key -> illegal_parameter (47)
+  let s = acc(s, 10, (p25bc_sig_cv_alert(2055, 2, 1, 1, 1, 1)==47 && p25bc_sig_cv_alert(2055, 2, 3, 1, 1, 1)==47) ? 1 : 0) in
+  // 1047: CertificateVerify transcript hash binding mismatch -> decrypt_error (51)
+  let s = acc(s, 10, (p25bc_sig_cv_alert(2055, 2, 2, 0, 1, 1)==51) ? 1 : 0) in
+  // 1048: CertificateVerify invalid signature -> decrypt_error (51)
+  acc(s, 10, (p25bc_sig_cv_alert(2055, 2, 2, 1, 0, 1)==51) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 100), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 120), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
   let s = run_g51b(run_g51a(s)) in
   let s = run_g52b(run_g52a(s)) in
   let s = iterate(sum_step, 100, s) in
-  let all_ok = (rd(s, 1) == 100 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1) ? 1 : 0 in
+  let s = run_g53b(run_g53a(s)) in
+  let all_ok = (rd(s, 1) == 120 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
