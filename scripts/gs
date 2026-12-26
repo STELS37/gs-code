@@ -471,9 +471,9 @@ _gs_o32_cas_eligible() {
       *) return 1 ;;
     esac
   done
-  # Allow multi-function pure modules and pure fn solve(...) helpers when fn main() -> int is present;
-  # fail closed to gs-seed for imports, effects, syscalls, ints/strings/ternary/let-in/match/requires or no main().
-  if grep -qE '^[[:space:]]*import[[:space:]]|effect[[:space:]]*\(|sys_[a-z]|cli_argc|\bints\b|"|\?|\bmatch\b|\brequires\b|\bin\b' "$_ec_src" 2>/dev/null; then
+  # Allow multi-function pure modules, pure fn solve(...) helpers, ternary ? :, and let ... in when fn main() -> int is present;
+  # fail closed to gs-seed for imports, effects, syscalls, ints/strings/match/requires or no main().
+  if grep -qE '^[[:space:]]*import[[:space:]]|effect[[:space:]]*\(|sys_[a-z]|cli_argc|\bints\b|"|\bmatch\b|\brequires\b' "$_ec_src" 2>/dev/null; then
     return 1
   fi
   grep -qE '^[[:space:]]*fn[[:space:]]+main[[:space:]]*\([[:space:]]*\)[[:space:]]*->[[:space:]]*int([[:space:]]|=|$)' "$_ec_src" 2>/dev/null
