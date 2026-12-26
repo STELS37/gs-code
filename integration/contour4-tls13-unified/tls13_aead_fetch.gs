@@ -1645,9 +1645,36 @@ fn ev_handle_policy_matrix(b:int, sid:int, seq:int, flags:int) -> int =
   let r3 = wr16be(r2, 3854, (is_hyst == 1 ? rd64(r2, 2360) : policy_total_drops(r2)) & 65535) in
   mux_send_frame(r3, 18, sid, seq, 8, 3848);
 
+// ---- Mission 4.4 Dynamic Path-MTU Adaptation & Half-Open Reaping (ftype=19) ----
+//   4016 = path_mtu_cap       (0=disabled, nominal=1024, downgrade 1024->512->256)
+//   4024 = mtu_drop_cnt       (oversize frames throttled by Path-MTU)
+//   4032 = half_open_mask     (bitmask of up to 16 half-open streams)
+//   4040 = half_open_reap_cnt (reaped half-open stream count)
+effect(mmap)
+fn mtu_step_down(cap:int) -> int =
+  cap > 512 ? 512 : 256;
+
+effect(mmap)
+fn mtu_reap_step(b:int, i:int) -> int =
+  let m = rd64(b, 4032) in
+  (m & (1 << i)) != 0 ? wr64(wr64(b, 4032, m ^ (1 << i)), 4040, rd64(b, 4040) + 1) : b;
+
+effect(net_tcp, read, write, close, mmap)
+fn ev_handle_mtu_reap(b:int, sid:int, seq:int, flags:int) -> int =
+  let b0 = (flags & 1) != 0 ? (rd64(b, 4016) == 0 ? wr64(b, 4016, 1024) : b) : b in
+  let b1 = (flags & 2) != 0 ? wr64(b0, 4016, mtu_step_down(rd64(b0, 4016) == 0 ? 1024 : rd64(b0, 4016))) : b0 in
+  let b2 = (flags & 4) != 0 ? wr64(b1, 4032, rd64(b1, 4032) | (1 << sid)) : b1 in
+  let b3 = (flags & 8) != 0 ? iterate(mtu_reap_step, 16, b2) : b2 in
+  let r0 = wr16be(b3, 3848, rd64(b3, 4016) & 65535) in
+  let r1 = wr16be(r0, 3850, rd64(r0, 4024) & 65535) in
+  let r2 = wr16be(r1, 3852, rd64(r1, 4032) & 65535) in
+  let r3 = wr16be(r2, 3854, rd64(r2, 4040) & 65535) in
+  mux_send_frame(r3, 19, sid, seq, 8, 3848);
+
 effect(net_tcp, read, write, close, mmap)
 fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
   let b_ev = wr64(wr64(wr64(b, 3816, rd64(b, 3816) + 1), 3808, rd64(b, 3808) | (1 << sid)), 3840, 1) in
+  ftype == 19 ? ev_handle_mtu_reap(b_ev, sid, seq, flags) : (
   ftype == 18 ? ev_handle_policy_matrix(b_ev, sid, seq, flags) : (
   ftype == 17 ? ev_handle_accept_gate(b_ev, sid, seq, flags) : (
   ftype == 15 ? ev_handle_tenant_drain(ev_mark_mask(b_ev, 16), sid, seq) : (
@@ -1655,6 +1682,12 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
       (ftype == 1 || ftype == 6) ? (
         let t_sid = (ftype == 6 ? (flags & 15) : sid) in
         let tid = t_sid & 3 in
+        let mtu_cap = rd64(b_ev, 4016) in
+        (mtu_cap > 0 && plen > mtu_cap) ? (
+          let bm0 = wr64(wr64(b_ev, 4024, rd64(b_ev, 4024) + 1), 4016, mtu_step_down(mtu_cap)) in
+          let bm1 = wr64(bm0, 3832, rd64(bm0, 3832) + 1) in
+          mux_send_frame(bm1, 8, t_sid, seq, 0, 32780)
+        ) : (
         let l_on = (rd64(b_ev, 3984) & 1) != 0 ? 1 : 0 in
         let l_deg = rd64(b_ev, 3968) in
         let l_cap = policy_lane_cap(tid, l_deg) in
@@ -1676,13 +1709,14 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
             ftype == 5 ? wr64(br, 3840, 3) : br
           )
         )
+        )
       ) : (
         let bm = ftype == 12 ? ev_mark_mask(b_ev, 2) : ((ftype == 13 || ftype == 14) ? ev_mark_mask(b_ev, 8) : b_ev) in
         let br = relay_dispatch(bm, ftype, sid, seq, flags, plen) in
         ftype == 5 ? wr64(br, 3840, 3) : br
       )
     )
-  )));
+  ))));
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_process_one(b:int, rct_len:int) -> int =
