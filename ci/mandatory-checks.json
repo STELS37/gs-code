@@ -520,9 +520,7 @@
         "std/schema_core.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -3098,6 +3096,37 @@
       "legacy_obligations": [],
       "status": "active",
       "mandatory": true
+    },
+    {
+      "id": "gs-vector-runner-sha256",
+      "source": "tests/vectors/gs_vector_runner.gs",
+      "tool": "sh",
+      "inputs": [
+        "tests/vectors/gs_vector_runner.gs",
+        "tests/vectors/sha256_nist.tsv",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "sha256_nist_vector_mismatch",
+        "golden_vector_runner_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/gvrun_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/vectors/gs_vector_runner.gs \"$OUT\" --cli >/dev/null && \"$OUT\" tests/vectors/sha256_nist.tsv >/dev/null"
+      ],
+      "status": "active",
+      "category": "std-and-services"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

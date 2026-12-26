@@ -592,14 +592,15 @@
     },
     {
       "id": "test-std-schema",
-      "source": "scripts/test-std-schema.py",
-      "tool": "python3",
+      "source": "tests/vectors/verify_std_schema.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-std-schema.py"
+        "tests/vectors/verify_std_schema.gs",
+        "tests/vectors/std_schema_golden.tsv",
+        "std/schema_core.gs",
+        "scripts/gs-selfhost-compile.sh"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -614,8 +615,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/test-std-schema.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/vss_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh tests/vectors/verify_std_schema.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1657,6 +1659,36 @@
         "python3",
         "scripts/gs_typed_ir.py",
         "--test-bridge"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "gs-vector-runner-sha256",
+      "source": "tests/vectors/gs_vector_runner.gs",
+      "tool": "sh",
+      "inputs": [
+        "tests/vectors/gs_vector_runner.gs",
+        "tests/vectors/sha256_nist.tsv",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "sha256_nist_vector_mismatch",
+        "golden_vector_runner_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "std_modules_contracts"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/gvrun_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/vectors/gs_vector_runner.gs \"$OUT\" --cli >/dev/null && \"$OUT\" tests/vectors/sha256_nist.tsv >/dev/null"
       ],
       "status": "active"
     }
