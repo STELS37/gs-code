@@ -1,0 +1,8 @@
+# Declarative canonical hardening baseline for managed ru2 (10.66.0.6) systemd units.
+# Salt: 133063 (FLEET-UNIT-DRIFT-DE2-RU1-RU2-POLICY-AND-APPLY-V1)
+# Columns: unit	unit_source	ProtectSystem	ProtectHome	MemoryMax	LimitNOFILE	RuntimeDirectoryPreserve
+gsd.service	tools/gs-swarm-daemon/systemd/gsd.service	strict	true	512M	65536	yes
+gs-chat-proxy.service	-	strict	read-only	256M	65536	no
+mcp-cloudflared-ha-canary.service	-	strict	yes	256M	65536	no
+mcp-webagents-canonical-auth-watch.service	-	strict	yes	256M	65536	no
+mcp-webagents-edge-connector-watch.service	-	strict	yes	256M	65536	no
