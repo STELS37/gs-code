@@ -427,10 +427,10 @@ Execute the following phases in priority order; every phase is gated by reproduc
 3. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs` — `255,936 B`
 4. `tools/gs-symbol-store/gs_symstore_cas.gs` — `221,099 B`
 5. `integration/slteshka/slteshka_security_engine_v102.gs` — `216,915 B`
-6. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ak_gate.gs` — `202,077 B`
+6. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ak_gate.gs` *(pruned)* — `202,077 B`
 7. `selfhost-pure-gs/gates/abi-v2-live-e2e/w46_rodata_dedup_scale.gs` — `201,268 B`
-8. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aj_gate.gs` — `196,991 B`
-9. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ai_gate.gs` — `191,821 B`
+8. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aj_gate.gs` *(pruned)* — `196,991 B`
+9. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ai_gate.gs` *(pruned)* — `191,821 B`
 10. `integration/test-mjs-core-gate/gs_test_mjs_behaviors.gs` — `186,707 B`
 
 **Top-5 largest directories (depth 2, by tracked file count):**

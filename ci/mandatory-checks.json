@@ -2286,35 +2286,6 @@
       "status": "active"
     },
     {
-      "id": "tls13_core_p25ab_gate",
-      "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs",
-      "tool": "gs-seed",
-      "inputs": [
-        "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs",
-        "scripts/gs-selfhost-compile.sh"
-      ],
-      "depends_on": [],
-      "expected": {
-        "exit_code": 0,
-        "description": "TLS13_CORE_P25AB_GATE=PASS"
-      },
-      "real_failures": [
-        "TLS 1.3 handshake/0-RTT/KeyUpdate/record protection regression, X.509/HKDF/ChaCha20-Poly1305 mismatch, or dynamic libc leak"
-      ],
-      "verified_at": "2026-12-26",
-      "max_age_days": 30,
-      "mandatory": true,
-      "legacy_obligations": [
-        "network_http_dns_tls_gates"
-      ],
-      "command": [
-        "sh",
-        "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/tls13_core_p25ab_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ab_gate.gs \"$CAS\" --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result >/dev/null && chmod +x \"$CAS\"; fi; TD=$(mktemp -d); trap 'rm -rf \"$TD\"' EXIT; { printf \"\\000\\050\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=40960 count=1 2>/dev/null; } | env -i PATH=\"\" \"$CAS\" > \"$TD/out\"; [ \"$(wc -c < \"$TD/out\")\" -eq 40960 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 528 ] && [ \"$4\" -eq 0 ] && [ \"$8\" -eq 1412510557 ]; printf \"TLS13_CORE_P25AB_GATE=PASS %s/%s\\n\" \"$2\" \"$3\""
-      ],
-      "status": "active"
-    },
-    {
       "id": "verify-s4-rs-hop256-full-cutover",
       "category": "selfhost-cutover",
       "source": "tools/gs-canon/verify_s4_rs_hop256.gs",
