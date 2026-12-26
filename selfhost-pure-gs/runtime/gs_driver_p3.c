@@ -2747,7 +2747,7 @@ static int ef_bpf_insns_for_mask(i32 mask) {
     int any_rd = (ro || rw || nt) ? 1 : 0;
     int any_wr = (rw || nt) ? 1 : 0;
     int any_fs = (ro || rw) ? 1 : 0;
-    return 57 + 2 * any_rd - 3 * any_wr + 15 * t + 40 * any_fs + 54 * rw + 38 * nt + 4 * mm + 62 * pr;
+    return 57 + 2 * any_rd - 3 * any_wr + 15 * t + 40 * any_fs + 54 * rw + 42 * nt + 4 * mm + 62 * pr;
 }
 
 static void ef_emit_bpf_info(i32 mask) {
