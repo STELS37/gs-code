@@ -755,24 +755,47 @@ effect(mmap) fn ga_tok_back_step(st:int, k:int, buf:int) -> int =
     )
   );
 
-/// SWAR u64 scanner finding ".gs" basename mentions in buf[0..n) and crediting base_ht.
+/// Helper: credit base_ht entries matching hash h (if slot is occupied).
+effect(mmap) fn ga_hit_base_ht(ctx:int, h:int) -> int =
+  let ht = ga_get64(ctx, 144) + 40589824 in
+  ga_get64(ht, (h & 65535) * 16) == 0 ? 0 : (
+    let excl = ga_get64(ctx, 376) in
+    let u0 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, excl) in
+    let r = iterate(ga_base_ht_hit_step, 64, 0, ctx + (u0 & 0)) in
+    1 + (r & 0)
+  );
+
+/// Hash stem[0..slen) with ".gs" suffix appended (zero-copy).
+effect(mmap) fn ga_hash_stem_gs(stem:int, slen:int) -> int =
+  let h0 = ga_hash_slice(stem, slen) in
+  ga_mix62(ga_mix62(ga_mix62(h0, 46), 103), 115);
+
+/// SWAR u64 scanner finding ".gs" and ".elf" (mapped to "<stem>.gs" / stripping "gs_") mentions.
 effect(mmap) fn ga_mention_byte(ctx:int, i:int, buf:int) -> int =
   let n = ga_get64(ctx, 368) in
-  (i < 1 || i + 2 >= n) ? ctx : (
-    let ok = (ga_ub(buf, i) == 46 && ga_ub(buf, i + 1) == 103 && ga_ub(buf, i + 2) == 115 &&
-              (i + 3 >= n || ga_is_ident(ga_ub(buf, i + 3)) == 0)) ? 1 : 0 in
-    ok == 0 ? ctx : (
+  (i < 1 || i + 2 >= n || ga_ub(buf, i) != 46) ? ctx : (
+    let c1 = ga_ub(buf, i + 1) in
+    let c2 = ga_ub(buf, i + 2) in
+    let is_gs = (c1 == 103 && c2 == 115 && (i + 3 >= n || ga_is_ident(ga_ub(buf, i + 3)) == 0)) ? 1 : 0 in
+    let is_elf = (is_gs == 0 && i + 3 < n && c1 == 101 && c2 == 108 && ga_ub(buf, i + 3) == 102 &&
+                  (i + 4 >= n || ga_is_ident(ga_ub(buf, i + 4)) == 0)) ? 1 : 0 in
+    (is_gs == 0 && is_elf == 0) ? ctx : (
       let st0 = iterate(ga_tok_back_step, 96, i, buf) in
       let ts = st0 & 16777215 in
-      let tlen = (i + 3) - ts in
-      (tlen < 4 || tlen > 96) ? ctx : (
-        let h = ga_hash_slice(buf + ts, tlen) in
-        let ht = ga_get64(ctx, 144) + 40589824 in
-        ga_get64(ht, (h & 65535) * 16) == 0 ? ctx : (
-          let excl = ga_get64(ctx, 376) in
-          let u0 = ga_put64(ctx, 240, h) + ga_put64(ctx, 248, excl) in
-          let r = iterate(ga_base_ht_hit_step, 64, 0, ctx + (u0 & 0)) in
-          ctx + (r & 0)
+      is_gs == 1 ? (
+        let tlen = (i + 3) - ts in
+        (tlen < 4 || tlen > 96) ? ctx : (
+          let u = ga_hit_base_ht(ctx, ga_hash_slice(buf + ts, tlen)) in
+          ctx + (u & 0)
+        )
+      ) : (
+        let slen = i - ts in
+        (slen < 1 || slen > 92) ? ctx : (
+          let hit0 = ga_hit_base_ht(ctx, ga_hash_stem_gs(buf + ts, slen)) in
+          let hit1 = (hit0 == 0 && slen >= 4 &&
+                      ga_ub(buf, ts) == 103 && ga_ub(buf, ts + 1) == 115 && ga_ub(buf, ts + 2) == 95) ?
+                     ga_hit_base_ht(ctx, ga_hash_stem_gs(buf + ts + 3, slen - 3)) : 0 in
+          ctx + ((hit0 + hit1) & 0)
         )
       )
     )
@@ -1092,12 +1115,15 @@ effect(mmap) fn ga_is_self_atlas_report(dir_p:int, dlen:int, name_p:int, nlen:in
     is_rm == 1 ? 0 : 1
   );
 
-/// Check if file is in root (.), .githooks, .github, or ci/ where extensionless text/hooks live.
+/// Check if file is in root (.), .githooks, .github, ci/, or scripts/ where extensionless text/hooks live.
 effect(mmap) fn ga_is_ref_dir_special(dir_p:int, dlen:int) -> int =
   dlen == 1 ? 1 : (
     let o = (dlen >= 2 && ga_ub(dir_p, 0) == 46 && ga_ub(dir_p, 1) == 47) ? 2 : 0 in
     let rem = dlen - o in
     (rem == 2 && ga_ub(dir_p, o) == 99 && ga_ub(dir_p, o + 1) == 105) ? 1 :
+    (rem == 7 && ga_ub(dir_p, o) == 115 && ga_ub(dir_p, o + 1) == 99 && ga_ub(dir_p, o + 2) == 114 &&
+     ga_ub(dir_p, o + 3) == 105 && ga_ub(dir_p, o + 4) == 112 && ga_ub(dir_p, o + 5) == 116 &&
+     ga_ub(dir_p, o + 6) == 115) ? 1 :
     (rem >= 7 && ga_ub(dir_p, o) == 46 && ga_ub(dir_p, o + 1) == 103 && ga_ub(dir_p, o + 2) == 105 &&
      ga_ub(dir_p, o + 3) == 116 && ga_ub(dir_p, o + 4) == 104 &&
      (ga_ub(dir_p, o + 5) == 111 || ga_ub(dir_p, o + 5) == 117)) ? 1 : 0
