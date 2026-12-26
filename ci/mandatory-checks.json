@@ -2377,18 +2377,18 @@
     {
       "id": "gs-projects-passport-contract",
       "category": "project-passport",
-      "source": "gs.projects.jsonl",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_target_router.gs",
+      "tool": "bash",
       "exec_required": false,
       "inputs": [
+        "tools/gs-canon/gs_target_router.gs",
         "gs.projects.jsonl",
-        "ci/platform-capabilities.json",
-        "apps/pure-gs/manifest.json"
+        "scripts/gs-selfhost-compile.sh"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 with GS_PROJECTS_PASSPORT=PASS and GS_PROJECTS_PASSPORT_SELFTEST=PASS fail=0"
+        "description": "exit 0 and GS_TGT_PROJ_OK f= 0 (pure-GS zero-libc tools/gs-canon/gs_target_router.gs check-projects gs.projects.jsonl under env -i PATH=)"
       },
       "real_failures": [
         "project missing from passport, emit_only target falsely claimed verified, unsupported/unacked capability, missing exam path, or invalid state migration rule"
@@ -2400,9 +2400,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/gs-multi-target-router.py",
-        "--selftest-platform-caps"
+        "bash",
+        "-c",
+        "set -euo pipefail; E=$(mktemp /tmp/gs_target_router.XXXXXX.elf); trap 'rm -f \"$E\"' EXIT; scripts/gs-selfhost-compile.sh tools/gs-canon/gs_target_router.gs \"$E\" --cli --no-isolate --scalar-result; env -i PATH= \"$E\" check-projects gs.projects.jsonl"
       ],
       "status": "active"
     },
