@@ -1070,7 +1070,8 @@ effect(mmap, fs_ro, fstat, read, close) fn gsd_reload_atlas_atomic(mem:int) -> i
         sym_app == 1 ? gsd_build_ht_append(mem + (u4 & 0), prev_b3, b3) : gsd_build_ht(mem + (u4 & 0))
       ) in
       let bc = same_cal == 1 ? (bh & 0) : gsd_build_cht(mem + (bh & 0)) in
-      let dmask = ((b0 > 0 || b1 > 0 || b2 > 0) ? 1 : 0) + (same_sym == 0 ? 2 : 0) + (same_cal == 0 ? 4 : 0) in
+      let _sr_inv = b1 > 0 ? gsd_sr_cache_rebuild(mem + (bc & 0)) : 0 in
+      let dmask = ((b0 > 0 || b1 > 0 || b2 > 0) ? 1 : 0) + (same_sym == 0 ? 2 : 0) + (same_cal == 0 ? 4 : 0) + (_sr_inv & 0) in
       let ud = gsd_put_u64(mem + (bc & 0), 2008, dmask) in
       1 + (ud & 0)
     )
@@ -2317,6 +2318,25 @@ effect(mmap) fn gsd_atlas_swarm_ready(mem:int) -> int =
     )
   );
 
+/// Invalidate precomputed ATLAS_SWARM_READY response cache slot (mem[2032]=len, mem[2040]=roadmap_len).
+effect(mmap) fn gsd_sr_cache_invalidate(mem:int) -> int =
+  let u0 = gsd_put_u64(mem, 2032, 0) in
+  gsd_put_u64(mem + (u0 & 0), 2040, 0) & 0;
+
+/// Rebuild precomputed ATLAS_SWARM_READY response into mem+73500000 (max 61440 B, fail-closed).
+effect(mmap) fn gsd_sr_cache_rebuild(mem:int) -> int =
+  let rl = gsd_get_u64(mem, 568) in
+  let l = gsd_atlas_swarm_ready(mem) in
+  (rl <= 0 || l <= 0 || l > 61440) ? (
+    let _inv = gsd_sr_cache_invalidate(mem) in
+    l + (_inv & 0)
+  ) : (
+    let _cp = gsd_copy_buf(mem, mem + 73500000, mem + 4096, l) in
+    let _u0 = gsd_put_u64(mem + (_cp & 0), 2040, rl) in
+    let _u1 = gsd_put_u64(mem + (_u0 & 0), 2032, l) in
+    l + (_u1 & 0)
+  );
+
 effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_one(mem:int, cfd:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in let n = gsd_read_frame(mem, cfd) in
   n <= 0 ? (0 - 1) :
@@ -2328,8 +2348,14 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
     (n >= 10 && b0 == 65 && b1 == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 5) & 255) == 95) ? (
       let _rq = gsd_inc_u64(mem, 1936) in let b6 = buf_byte(rx, 6) & 255 in
       gsd_is_swarm_ready_cmd(rx, n) == 1 ? (
-        let l = gsd_atlas_swarm_ready(mem) in
-        gsd_write_all(mem + 75497000, cfd, tx, l)
+        let rl = gsd_get_u64(mem, 568) in
+        let clen = gsd_get_u64(mem, 2032) in
+        let crl = gsd_get_u64(mem, 2040) in
+        (rl <= 0) ? gsd_write_all(mem + 75497000, cfd, tx, gsd_format_atlas_empty_err(tx)) :
+        (clen > 0 && clen <= 61440 && crl == rl) ? gsd_write_all(mem + 75497000, cfd, mem + 73500000, clen) : (
+          let l = gsd_sr_cache_rebuild(mem) in
+          (l > 0 && l <= 61440 && gsd_get_u64(mem, 2032) == l) ? gsd_write_all(mem + 75497000, cfd, mem + 73500000, l) : gsd_write_all(mem + 75497000, cfd, tx, l)
+        )
       ) :
       gsd_is_brief_cmd(rx, n) == 1 ? (
         let l = gsd_atlas_brief(mem, n) in
@@ -2772,7 +2798,7 @@ effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
             gsd_st_disjoint(34603008, 34603072, 35717120, 35718720, lim)) in
   let r1 = (gsd_st_disjoint(35717120, 35718720, 35718720, 52495936, lim) &
             gsd_st_disjoint(52495936, 54593088, 54593088, 56690240, lim) &
-            gsd_st_disjoint(56690240, 73467456, 0, 512, lim)) in
+            gsd_st_disjoint(56690240, 73467456, 73500000, 73565536, lim) & gsd_st_disjoint(73500000, 73565536, 75497000, 75497472, lim)) in
   // CLI full \0-termination fail-closed guard on scratch buffer
   let b = mem + 61440 in
   let u0 = gsd_emit_pack8(b, 0, 7310580710873705773, 8) in // "--selfte"
@@ -2959,8 +2985,13 @@ effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
                 gsd_st_has4(mem, lb, 119, 104, 97, 116) == 1 &&
                 gsd_st_has4(mem, lb, 119, 104, 121, 61) == 1 &&
                 gsd_st_has4(mem, lb, 102, 105, 120, 61) == 1) ? 1 : 0 in
+  let uc1 = gsd_put_u64(mem, 568, p10) in
+  let l_cr = gsd_sr_cache_rebuild(mem + (uc1 & 0)) in
+  let ok_cr = (l_cr > 20 && l_cr <= 61440 && gsd_get_u64(mem, 2032) == l_cr && gsd_get_u64(mem, 2040) == p10) ? 1 : 0 in
+  let ui = gsd_sr_cache_invalidate(mem) in
+  let ok_ci = (gsd_get_u64(mem + (ui & 0), 2032) == 0 && gsd_get_u64(mem, 2040) == 0) ? 1 : 0 in
   let ur = gsd_put_u64(mem, 568, sav_rl) in
-  (ok_rm1 == 1 && ok_rm0 == 1 && ok_v1 == 1 && ok_v0 == 1 && ok_sr1 == 1 && ok_sr0 == 1 && ok_err == 1 && ok_6col == 1 && ok_10col == 1 && ok_bad == 1 ? 1 : 0) + (ur & 0);
+  (ok_rm1 == 1 && ok_rm0 == 1 && ok_v1 == 1 && ok_v0 == 1 && ok_sr1 == 1 && ok_sr0 == 1 && ok_err == 1 && ok_6col == 1 && ok_10col == 1 && ok_bad == 1 && ok_cr == 1 && ok_ci == 1 ? 1 : 0) + (ur & 0);
 
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
   let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in
