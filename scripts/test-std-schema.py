@@ -461,8 +461,24 @@ def main() -> None:
         ("rfc-json-trail-bs-quote", "json", rb'{"a":"x\"', 106),
         ("rfc-json-trail-bs-eof", "json", rb'{"a":"x\\', 106),
         ("rfc-json-bad-esc-single", "json", rb'{"a":"\'"' + b"}\n", 105),
+        ("live-scv-strict-headroom-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "supply-chain-verify", "--json", "--strict-headroom"], capture_output=True, check=False).stdout, None),
+        ("live-scv-bogus-flag-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "supply-chain-verify", "--bogus-flag-xyz", "--json"], capture_output=True, check=False).stdout, None),
+        ("live-pins-list-json-v23", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "pins-list", "--json"], capture_output=True, check=False).stdout, None),
+        ("bnd-json-arr-depth-32-ok", "json", b"[" * 32 + b"0" + b"]" * 32, None),
+        ("bnd-json-arr-depth-33-err", "json", b"[" * 33 + b"0" + b"]" * 33, 104),
+        ("bnd-json-u-trunc-3", "json", rb'{"u":"\u123"}' + b"\n", 105),
+        ("bnd-json-u-surrogate-pair-ok", "json", rb'{"u":"\uD834\uDD1E"}' + b"\n", None),
+        ("bnd-json-int64-min-max-ok", "json", b'{"min":-9223372036854775808,"max":9223372036854775807}\n', None),
+        ("bnd-json-bool-True-err", "json", b'{"b":True}\n', 105),
+        ("bnd-json-bool-FALSE-err", "json", b'{"b":FALSE}\n', 105),
+        ("bnd-json-null-NULL-err", "json", b'{"n":NULL}\n', 105),
+        ("bnd-json-undef-err", "json", b'{"u":undefined}\n', 105),
+        ("bnd-json-trail-dot-err", "json", b'{"x":42.}\n', 105),
+        ("bnd-json-lead-plus-err", "json", b'{"x":+42}\n', 105),
+        ("bnd-json-lead-dot-err", "json", b'{"x":.42}\n', 105),
+        ("bnd-json-neg-lead-dot-err", "json", b'{"x":-.42}\n', 105),
     ]
-    assert len(vectors) >= 230, f"expected >=230 vectors, got {len(vectors)}"
+    assert len(vectors) >= 247, f"expected >=247 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
