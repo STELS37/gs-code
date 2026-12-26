@@ -2868,15 +2868,79 @@ fn run_v14_c(s:ints) -> ints =
   let b2 = 16 <= 15 ? 1 : 0 in
   rec(s5, 328, (b2 == 0 && (b2 == 1 ? 15 : 16) == 16) ? 1 : 0);
 
+// ---------------------------------------------------------------------------
+// MP-KV16: RFC 9112 Chunked Smuggling & KV WAL Torn-Write/Compaction Fence
+// Scratch: s[7825..7829]
+// ---------------------------------------------------------------------------
+
+fn v16_ch(s:ints, has_te:int, has_cl:int, ch_len:int, crlf_ok:int, trail:int) -> ints =
+  let bad = ((has_te == 1 && has_cl == 1) || ch_len < 0 || ch_len > 1048576 || crlf_ok == 0 || trail > 0) ? 1 : 0 in
+  he_wr(he_wr(s, 7825, bad == 1 ? 400 : 200), 7826, bad == 1 ? 0 : 1);
+
+fn v16_wf(s:ints, cur_lsn:int, frm_lsn:int, crc_ok:int, partial:int, flushing:int, is_wr:int) -> ints =
+  let bar = (flushing == 1 && is_wr == 1) ? 1 : 0 in
+  let bad = (bar == 0 && is_wr == 1 && (crc_ok == 0 || partial == 1 || frm_lsn <= cur_lsn)) ? 1 : 0 in
+  let rc = bar == 1 ? -2 : (bad == 1 ? -1 : 0) in
+  let nlsn = (rc == 0 && is_wr == 1) ? frm_lsn : cur_lsn in
+  he_wr(he_wr(s, 7827, rc), 7828, nlsn);
+
+fn v16_a(s:ints) -> ints =
+  let a0 = v16_ch(s, 1, 0, 5, 1, 0) in
+  let s1 = rec(a0, 349, (he_rd(a0, 7825) == 200 && he_rd(a0, 7826) == 1) ? 1 : 0) in
+  let a1 = v16_ch(s1, 1, 1, 5, 1, 0) in
+  let s2 = rec(a1, 350, (he_rd(a1, 7825) == 400 && he_rd(a1, 7826) == 0) ? 1 : 0) in
+  let a2 = v16_ch(s2, 1, 1, 0, 1, 0) in
+  let s3 = rec(a2, 351, (he_rd(a2, 7825) == 400 && he_rd(a2, 7826) == 0) ? 1 : 0) in
+  let a3 = v16_ch(s3, 1, 0, -1, 1, 0) in
+  let s4 = rec(a3, 352, (he_rd(a3, 7825) == 400 && he_rd(a3, 7826) == 0) ? 1 : 0) in
+  let a4 = v16_ch(s4, 1, 0, 1048577, 1, 0) in
+  rec(a4, 353, (he_rd(a4, 7825) == 400 && he_rd(a4, 7826) == 0) ? 1 : 0);
+
+fn v16_b(s:ints) -> ints =
+  let a0 = v16_ch(s, 1, 0, 5, 0, 0) in
+  let s1 = rec(a0, 354, (he_rd(a0, 7825) == 400 && he_rd(a0, 7826) == 0) ? 1 : 0) in
+  let a1 = v16_ch(s1, 1, 0, 0, 1, 1) in
+  let s2 = rec(a1, 355, (he_rd(a1, 7825) == 400 && he_rd(a1, 7826) == 0) ? 1 : 0) in
+  let a2 = v16_ch(s2, 1, 0, 0, 1, 18) in
+  let s3 = rec(a2, 356, (he_rd(a2, 7825) == 400 && he_rd(a2, 7826) == 0) ? 1 : 0) in
+  let a3 = v16_ch(s3, 1, 0, 0, 1, 0) in
+  let s4 = rec(a3, 357, (he_rd(a3, 7825) == 200 && he_rd(a3, 7826) == 1) ? 1 : 0) in
+  let a4 = v16_ch(s4, 0, 1, 12, 1, 0) in
+  rec(a4, 358, (he_rd(a4, 7825) == 200 && he_rd(a4, 7826) == 1) ? 1 : 0);
+
+fn v16_c(s:ints) -> ints =
+  let b0 = v16_wf(s, 100, 101, 1, 0, 0, 1) in
+  let s1 = rec(b0, 359, (he_rd(b0, 7827) == 0 && he_rd(b0, 7828) == 101) ? 1 : 0) in
+  let b1 = v16_wf(s1, 100, 101, 1, 1, 0, 1) in
+  let s2 = rec(b1, 360, (he_rd(b1, 7827) == -1 && he_rd(b1, 7828) == 100) ? 1 : 0) in
+  let b2 = v16_wf(s2, 100, 101, 0, 0, 0, 1) in
+  let s3 = rec(b2, 361, (he_rd(b2, 7827) == -1 && he_rd(b2, 7828) == 100) ? 1 : 0) in
+  let b3 = v16_wf(s3, 100, 101, 0, 1, 0, 1) in
+  let s4 = rec(b3, 362, (he_rd(b3, 7827) == -1 && he_rd(b3, 7828) == 100) ? 1 : 0) in
+  let b4 = v16_wf(s4, 100, 100, 1, 0, 0, 1) in
+  rec(b4, 363, (he_rd(b4, 7827) == -1 && he_rd(b4, 7828) == 100) ? 1 : 0);
+
+fn v16_d(s:ints) -> ints =
+  let b0 = v16_wf(s, 100, 99, 1, 0, 0, 1) in
+  let s1 = rec(b0, 364, (he_rd(b0, 7827) == -1 && he_rd(b0, 7828) == 100) ? 1 : 0) in
+  let b1 = v16_wf(s1, 100, 101, 1, 0, 1, 1) in
+  let s2 = rec(b1, 365, (he_rd(b1, 7827) == -2 && he_rd(b1, 7828) == 100) ? 1 : 0) in
+  let b2 = v16_wf(s2, 100, 100, 1, 0, 1, 0) in
+  let s3 = rec(b2, 366, (he_rd(b2, 7827) == 0 && he_rd(b2, 7828) == 100) ? 1 : 0) in
+  let b3 = v16_wf(s3, 101, 102, 1, 0, 0, 1) in
+  let s4 = rec(b3, 367, (he_rd(b3, 7827) == 0 && he_rd(b3, 7828) == 102) ? 1 : 0) in
+  let b4 = v16_wf(s4, 102, 200, 1, 0, 0, 1) in
+  rec(b4, 368, (he_rd(b4, 7827) == 0 && he_rd(b4, 7828) == 200) ? 1 : 0);
+
 fn finish(s:ints) -> ints =
   let s1 = iterate(sum_step, 32, he_wr(s, 1598, 0), 0, 1598) in
-  let s2 = iterate(sum_step, 316, he_wr(s1, 1597, 0), 32, 1597) in
+  let s2 = iterate(sum_step, 336, he_wr(s1, 1597, 0), 32, 1597) in
   let http_ok = he_rd(s2, 1598) == 32 ? 1 : 0 in
-  let kv_ok = he_rd(s2, 1597) == 316 ? 1 : 0 in
+  let kv_ok = he_rd(s2, 1597) == 336 ? 1 : 0 in
   let passed = he_rd(s2, 1598) + he_rd(s2, 1597) in
-  let ok = (passed == 348 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
+  let ok = (passed == 368 && http_ok == 1 && kv_ok == 1) ? 1 : 0 in
   he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(he_wr(s2,
-    7936, ok), 7937, passed), 7938, 348), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
+    7936, ok), 7937, passed), 7938, 368), 7940, http_ok), 7941, kv_ok), 7942, 1), 7943, 1345467463);
 
 fn main(s:ints) -> ints =
   let s0 = he_zero_range(s, 7936, 24) in
@@ -2898,4 +2962,5 @@ fn main(s:ints) -> ints =
   let s16 = run_v13_c(run_v13_b(run_v13_a(s15))) in
   let s17 = run_v14_c(v14_b2(v14_b1(v14_a2(v14_a1(s16))))) in
   let s18 = run_v15_c(run_v15_b(run_v15_a(s17))) in
-  finish(s18);
+  let s19 = v16_d(v16_c(v16_b(v16_a(s18)))) in
+  finish(s19);
