@@ -1151,7 +1151,7 @@ fn b_trim_lead(p:int, n:int) -> int =
 effect(mmap)
 fn b_is_fn_open(p:int, n:int) -> int =
   n < 4 ? 0 :
-  (buf_byte(p, 0) == 102 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 32 && b_has_byte(p, n, 40) == 1 && b_has_byte(p, n, 41) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 102 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 32 && b_has_byte(p, n, 40) == 1 && (b_has_byte(p, n, 41) == 0 || b_has_byte(p, n, 61) == 0)) ? 1 : 0;
 
 effect(mmap, write)
 fn emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
@@ -1169,7 +1169,7 @@ fn emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
   st == 0 ?
     (b_is_fn_open(lp, llen) == 1 ?
       (let _w = write_all(out_fd, lp, llen) in
-       let _s = buf_set_byte(st_p, 0, 1) in
+       let _s = buf_set_byte(st_p, 0, b_has_byte(lp, llen, 41) == 1 ? 2 : 1) in
        next_pos + ((_w + _s) & 0)) :
       (let _w = write_all(out_fd, lp, next_pos - pos) in
        next_pos + (_w & 0))) :
