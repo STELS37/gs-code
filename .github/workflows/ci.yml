@@ -4670,6 +4670,39 @@ jobs:
       - name: Verify typeorm-json-cfg-hdr-pure-gs
         run: |
           h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/typeorm-json-cfg-hdr-pure-gs/typeorm_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "b53db081aa7e404869b1000aa3a71143bf17f38ea44f45b7e13b78e8418f7617" || { echo "FAIL: typeorm-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify adjtime-etc-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/adjtime-etc-hdr-pure-gs/adjtime_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "134b6a6ecfa16d0356ca3ff689d451fcc72b85359e276063a399815805b6f50c" || { echo "FAIL: adjtime-etc-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify coredns-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/coredns-exporter-yaml-cfg-hdr-pure-gs/coredns_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "7fe9a92216dd4f0e0acc6790545f42c073de1ad748c78547695d9a60f237b08b" || { echo "FAIL: coredns-exporter-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify cron-allow-etc-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/cron-allow-etc-hdr-pure-gs/cron_allow_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "b3ebd267195fc072b69e647b473ce20027b46e41439e05a6c082b30c4721246b" || { echo "FAIL: cron-allow-etc-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify elastic-agent-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/elastic-agent-yaml-cfg-hdr-pure-gs/elastic_agent_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "c276e9566f0ee22cca6c33be0c6be624c427c3eac2d0a280e7772206589c2b7e" || { echo "FAIL: elastic-agent-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify flake8-toml-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/flake8-toml-hdr-pure-gs/flake8_toml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "dbdab8a52f422ac2200f6f41cf3a7bdc13e9a2e50332c2ca4b9582a3d04c7779" || { echo "FAIL: flake8-toml-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify mikroorm-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/mikroorm-json-cfg-hdr-pure-gs/mikroorm_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "5ea10cbefec25e52b18c6b41715c36c96077517e8558abe08442dddf535294e5" || { echo "FAIL: mikroorm-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify motd-etc-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/motd-etc-hdr-pure-gs/motd_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "74acc2df044c52d7d1478db9557dd5e1f3716f2977158283818f595662e4733a" || { echo "FAIL: motd-etc-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify nats-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nats-exporter-yaml-cfg-hdr-pure-gs/nats_exporter_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "07b7168d48f105acf63c42742b2a2fc2ecf4c21406366c627ba0fc3e64a50970" || { echo "FAIL: nats-exporter-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify ripngd-conf-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/ripngd-conf-hdr-pure-gs/ripngd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "8b8a946ec42242303034410ca3501d912f50257bb1715b48953c6f24fac36044" || { echo "FAIL: ripngd-conf-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify systemd-networkd-address-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-address-hdr-pure-gs/systemd_networkd_address_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "4bdde22e87a7b5bcaa734ef52115b10561d2931bc112e885a09c7f44e084a5e7" || { echo "FAIL: systemd-networkd-address-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify systemd-networkd-cake-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-cake-hdr-pure-gs/systemd_networkd_cake_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "e18fc994d313186c23110982b6c76e2e2873aff7014e3b0a33405d11e3ac0382" || { echo "FAIL: systemd-networkd-cake-hdr-pure-gs" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
