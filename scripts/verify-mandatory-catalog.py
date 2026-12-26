@@ -16,6 +16,7 @@ Usage:
 """
 
 import argparse
+import fcntl
 import glob
 import json
 import os
@@ -23,6 +24,129 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+# Canonical source-file relocations applied by --repair-moved-inputs and
+# --merge-catalog so concurrent landings never resurrect pre-refactor paths.
+MOVED_INPUT_REMAP = {
+    "std/office_exact_contract.gs": "integration/e2e-contracts/office_exact_contract.gs",
+    "std/office_2048_contract.gs": "integration/e2e-contracts/office_2048_contract.gs",
+    "std/greenchat_e2e_contract.gs": "integration/e2e-contracts/greenchat_e2e_contract.gs",
+    "std/slteshka_e2e_contract.gs": "integration/e2e-contracts/slteshka_e2e_contract.gs",
+    "std/frame_abi_triad_verifier.gs": "integration/e2e-triad/frame_abi_triad_verifier.gs",
+}
+
+# Gitignored runtime binaries that belong in `dependencies`, not tracked `inputs`.
+RUNTIME_BINARY_DEPS = {
+    "selfhost-pure-gs/bin/gs_driver_p3.elf",
+    "selfhost-pure-gs/runtime/gs_driver_p3.elf",
+}
+
+
+def repair_entry_paths(entry, remap=None):
+    """Canonicalize relocated input paths and move runtime binaries to dependencies."""
+    if not isinstance(entry, dict):
+        return entry, 0
+    mapping = MOVED_INPUT_REMAP if remap is None else remap
+    changed = 0
+    out = dict(entry)
+    inputs = out.get("inputs")
+    deps = list(out.get("dependencies") or []) if isinstance(out.get("dependencies"), list) else []
+    if isinstance(inputs, list):
+        new_inputs = []
+        seen = set()
+        for inp in inputs:
+            if not isinstance(inp, str):
+                new_inputs.append(inp)
+                continue
+            mapped = mapping.get(inp, inp)
+            if mapped != inp:
+                changed += 1
+            if mapped in RUNTIME_BINARY_DEPS:
+                if mapped not in deps:
+                    deps.append(mapped)
+                changed += 1
+                continue
+            if mapped not in seen:
+                seen.add(mapped)
+                new_inputs.append(mapped)
+        out["inputs"] = new_inputs
+    if deps and isinstance(out.get("dependencies"), list):
+        out["dependencies"] = deps
+    return out, changed
+
+
+def merge_catalog_data(base_data, incoming_data, prefer_incoming=False, repair_paths=True):
+    """Deterministic union merge of two catalog dicts by check `id`.
+
+    Never drops a check present only in `base_data` or only in `incoming_data`.
+    Preserves `base_data` order and appends newly introduced IDs in sorted order.
+    """
+    base_checks = base_data.get("checks") if isinstance(base_data.get("checks"), list) else []
+    inc_checks = incoming_data.get("checks") if isinstance(incoming_data.get("checks"), list) else []
+    by_id = {}
+    order = []
+    for entry in base_checks:
+        if not isinstance(entry, dict) or not entry.get("id"):
+            continue
+        cid = entry["id"]
+        if cid not in by_id:
+            order.append(cid)
+        by_id[cid] = entry
+    added = []
+    for entry in inc_checks:
+        if not isinstance(entry, dict) or not entry.get("id"):
+            continue
+        cid = entry["id"]
+        if cid not in by_id:
+            by_id[cid] = entry
+            added.append(cid)
+        elif prefer_incoming:
+            by_id[cid] = entry
+    merged_checks = []
+    repairs = 0
+    for cid in order + sorted(added):
+        entry = by_id[cid]
+        if repair_paths:
+            entry, n = repair_entry_paths(entry)
+            repairs += n
+        merged_checks.append(entry)
+
+    out = dict(base_data)
+    out["checks"] = merged_checks
+    exempt = sorted(set(base_data.get("exempt_scripts") or []) | set(incoming_data.get("exempt_scripts") or []))
+    if exempt or "exempt_scripts" in base_data or "exempt_scripts" in incoming_data:
+        out["exempt_scripts"] = exempt
+    return out, {"added": len(added), "total": len(merged_checks), "repairs": repairs}
+
+
+def atomic_write_json(path, data, lock_path=None):
+    """Write JSON atomically via temp file + os.replace (optionally under flock)."""
+    payload = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    target_dir = os.path.dirname(os.path.abspath(path)) or "."
+    os.makedirs(target_dir, exist_ok=True)
+
+    def _write():
+        fd, tmp_path = tempfile.mkstemp(prefix=".mandatory_checks_", suffix=".tmp", dir=target_dir)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(payload)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, path)
+        except Exception:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            raise
+
+    if lock_path:
+        with open(lock_path, "a+", encoding="utf-8") as lf:
+            fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+            try:
+                _write()
+            finally:
+                fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
+    else:
+        _write()
 
 REQUIRED_FIELDS = (
     "id",
@@ -268,6 +392,39 @@ def run_self_test():
         # 7. Missing catalog file fails closed
         expect("missing_catalog", validate_catalog(os.path.join(tmp, "absent.json"), tmp), False)
 
+        # 8. Deterministic union merge preserves checks present only on either side
+        base_m = {"checks": [make_entry(id="a-check"), make_entry(id="b-check")]}
+        inc_m = {"checks": [make_entry(id="b-check"), make_entry(id="c-check")]}
+        merged, stats = merge_catalog_data(base_m, inc_m, prefer_incoming=False, repair_paths=False)
+        merged_ids = [c["id"] for c in merged["checks"]]
+        if merged_ids == ["a-check", "b-check", "c-check"] and stats["added"] == 1:
+            passed += 1
+        else:
+            failed += 1
+            sys.stderr.write(f"SELFTEST_FAIL[union_merge]: got ids={merged_ids} stats={stats}\n")
+
+        # 9. Path repair canonicalizes moved contract paths and relocates runtime binary to deps
+        stale_entry = make_entry(
+            id="moved-check",
+            inputs=[
+                "std/office_2048_contract.gs",
+                "selfhost-pure-gs/bin/gs_driver_p3.elf",
+                "scripts/test-good.py",
+            ],
+            dependencies=["python3"],
+        )
+        repaired, n_rep = repair_entry_paths(stale_entry)
+        if (
+            n_rep == 2
+            and "integration/e2e-contracts/office_2048_contract.gs" in repaired["inputs"]
+            and "selfhost-pure-gs/bin/gs_driver_p3.elf" not in repaired["inputs"]
+            and "selfhost-pure-gs/bin/gs_driver_p3.elf" in repaired["dependencies"]
+        ):
+            passed += 1
+        else:
+            failed += 1
+            sys.stderr.write(f"SELFTEST_FAIL[repair_paths]: n={n_rep} entry={repaired}\n")
+
         print(f"CATALOG_VALIDATOR_SELFTEST pass={passed} fail={failed}")
         return 0 if failed == 0 else 1
     finally:
@@ -283,12 +440,48 @@ def main():
     parser.add_argument("--no-discovery", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--run-check", default=None)
+    parser.add_argument("--merge-catalog", default=None, help="Union-merge checks from PATH into --catalog by id")
+    parser.add_argument("--prefer-incoming", action="store_true", help="When merging, let incoming override matching id")
+    parser.add_argument("--repair-moved-inputs", action="store_true", help="Canonicalize relocated inputs and runtime binary deps")
+    parser.add_argument("--write-out", default=None, help="Write merged/repaired catalog atomically to PATH")
+    parser.add_argument("--lock", default=None, help="Optional flock path used during --write-out")
     args = parser.parse_args()
 
     if args.self_test:
         sys.exit(run_self_test())
 
     catalog = args.catalog or os.path.join(args.root, "ci", "mandatory-checks.json")
+    if args.merge_catalog or args.repair_moved_inputs:
+        with open(catalog, "r", encoding="utf-8") as f:
+            base_data = json.load(f)
+        if args.merge_catalog:
+            with open(args.merge_catalog, "r", encoding="utf-8") as f:
+                inc_data = json.load(f)
+        else:
+            inc_data = {"checks": []}
+        merged, stats = merge_catalog_data(
+            base_data,
+            inc_data,
+            prefer_incoming=args.prefer_incoming,
+            repair_paths=args.repair_moved_inputs or bool(args.merge_catalog),
+        )
+        out_path = args.write_out or catalog
+        atomic_write_json(out_path, merged, lock_path=args.lock)
+        print(
+            f"MANDATORY_CATALOG_MERGED total={stats['total']} added={stats['added']} repairs={stats['repairs']} out={out_path}"
+        )
+        res = validate_catalog(out_path, args.root, check_discovery=not args.no_discovery)
+        if args.json:
+            print(json.dumps(res, indent=2))
+        elif not res["ok"]:
+            print(
+                f"MANDATORY_CATALOG_FAIL checks={res['checks_count']} errors={len(res['errors'])}",
+                file=sys.stderr,
+            )
+            for err in res["errors"]:
+                print(f"  - {err}", file=sys.stderr)
+        sys.exit(0 if res["ok"] else 1)
+
     if args.run_check:
         sys.exit(run_check(catalog, args.root, args.run_check))
 

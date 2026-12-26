@@ -1553,17 +1553,79 @@ def _run_single_mutant(m: Mutant) -> dict:
         }
 
 
+def _select_mutants(mutants: list[Mutant], only: str, domain: str, changed_files: list[str], changed_since: str) -> tuple[list[Mutant], int]:
+    """Filter mutants by ID, domain, or changed files (returns (selected, rc_override))."""
+    all_domains = sorted({m.domain for m in mutants})
+    selected = list(mutants)
+    if only:
+        wanted = {x.strip() for x in only.split(",") if x.strip()}
+        selected = [m for m in selected if m.mid in wanted]
+    if domain:
+        wanted_doms = {x.strip() for x in domain.split(",") if x.strip()}
+        unknown = sorted(wanted_doms - set(all_domains))
+        if unknown:
+            sys.stderr.write(f"UNKNOWN_DOMAIN: {','.join(unknown)} (valid: {','.join(all_domains)})\n")
+            return [], 2
+        selected = [m for m in selected if m.domain in wanted_doms]
+    paths: set[str] = set()
+    for p in changed_files:
+        norm = p.strip().lstrip("./").replace("\\", "/")
+        if norm:
+            paths.add(norm)
+    if changed_since:
+        proc = subprocess.run(
+            ["git", "diff", "--name-only", changed_since, "HEAD"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0:
+            sys.stderr.write(f"GIT_DIFF_FAIL ({changed_since}): {proc.stderr.strip()}\n")
+            return [], 2
+        for line in proc.stdout.splitlines():
+            norm = line.strip().lstrip("./").replace("\\", "/")
+            if norm:
+                paths.add(norm)
+    if changed_files or changed_since:
+        if not paths:
+            print("NO_CHANGED_FILES: 0 mutants selected")
+            return [], 0
+        selected = [m for m in selected if m.target_rel in paths]
+        if not selected:
+            print(f"NO_MATCHING_MUTANTS for {len(paths)} changed file(s)")
+            return [], 0
+    return selected, -1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json-out", default="", help="Write structured JSON report to path")
     ap.add_argument("--only", default="", help="Comma-separated mutant IDs to run")
+    ap.add_argument("--domain", default="", help="Comma-separated domain keys to run (fast targeted mode)")
+    ap.add_argument("--changed-files", nargs="*", default=[], help="Run only mutants targeting these repo-relative files")
+    ap.add_argument("--changed-since", default="", help="Run only mutants targeting files changed since this git ref")
+    ap.add_argument("--list-domains", action="store_true", help="List available mutation domains and exit 0")
     ap.add_argument("--jobs", type=int, default=4, help="Parallel worker count")
     args = ap.parse_args()
 
-    mutants = _build_mutants()
-    if args.only:
-        wanted = {x.strip() for x in args.only.split(",") if x.strip()}
-        mutants = [m for m in mutants if m.mid in wanted]
+    all_mutants = _build_mutants()
+    if args.list_domains:
+        counts: dict[str, int] = {}
+        targets: dict[str, set[str]] = {}
+        for m in all_mutants:
+            counts[m.domain] = counts.get(m.domain, 0) + 1
+            targets.setdefault(m.domain, set()).add(m.target_rel)
+        for dm in counts:
+            print(f"{dm:20s} {counts[dm]:3d}  {', '.join(sorted(targets[dm]))}")
+        print(f"TOTAL                {len(all_mutants):3d}")
+        return 0
+
+    mutants, rc_override = _select_mutants(all_mutants, args.only, args.domain, args.changed_files, args.changed_since)
+    if rc_override >= 0:
+        return rc_override
+    if not mutants:
+        sys.stderr.write("NO_MUTANTS_SELECTED\n")
+        return 2
 
     t_start = time.monotonic()
     domains = {m.domain for m in mutants}
