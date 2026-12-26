@@ -539,8 +539,8 @@ fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let b2 = _init != 999999999 ? iterate(sym_line_step, 128, b) : b in
   let err = rd64(b2, 120) in
   err != 0 ? (
-    let _w = err == 42 ? sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) :
-                         sys_write(1, "O32_CACHE_ERR=BUILD_FAIL\n", 25) in
+    let _w = rd64(b, 3400192) != 0 ? 0 : (err == 42 ? sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) :
+                         sys_write(1, "O32_CACHE_ERR=BUILD_FAIL\n", 25)) in
     _w != 999999999 ? err : err
   ) : (
     let cur = rd64(b2, 128) in
@@ -550,7 +550,7 @@ fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
     let b4 = sha256_raw_hex(b3, 2228224, total_sz) in
     let wrc = write_nofollow(b4, 5632, 2228224, total_sz, 493) in
     wrc < 0 ? (
-      let _w = sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
+      let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
       _w != 999999999 ? 3 : 3
     ) : (
       // Persist fast-path index.o32
@@ -587,7 +587,7 @@ fn cmd_build(b:int, force_verify:int) -> int =
   let b2 = build_index_path(b1d, obj_len) in
   let mlen = read_nofollow(b2, 5120, 8192, 65000) in
   (_mk1 < -17 || _mk2 < -17 || mlen <= 0) ? (
-    let _w = sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
+    let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
     _w != 999999999 ? 2 : 2
   ) : (
     let mfv = fnv64_buf(b2, 8192, mlen) in
@@ -609,7 +609,7 @@ fn cmd_build(b:int, force_verify:int) -> int =
           let b5 = emit_pro_epi(b4, cur) in
           let wrc = write_nofollow(b5, 5632, 2228224, cur + 14, 493) in
           wrc < 0 ? (
-            let _w = sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
+            let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
             _w != 999999999 ? 3 : 3
           ) : print_summary(b5, tot, 0, tot, 1, 262144 + 32, rd64(b5, 160))
         ) : cmd_full(b4, mlen, obj_len, mfv, rd64(b4, 160))
@@ -875,6 +875,7 @@ fn fast_link_entry_step(b:int, i:int) -> int =
 
 effect(mmap, write, clock_gettime)
 fn print_link_summary(b:int, hits:int, misses:int, tot:int, relocs:int, fast:int, sha_off:int, t0:int) -> int =
+  rd64(b, 3400192) != 0 ? 0 :
   let t1 = now_us(b) in
   let dt = t1 - t0 in
   let _w0 = sys_write(1, "O32_LINK hits=", 14) in
@@ -1028,15 +1029,15 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let b2 = (_init + _stub) != 999999999 ? iterate(link_line_step, 1040, bz) : bz in
   let err1 = rd64(b2, 120) in
   err1 != 0 ? (
-    let _w = err1 == 42 ? sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) :
-                          sys_write(1, "O32_CACHE_ERR=LINK_FAIL\n", 24) in
+    let _w = rd64(b, 3400192) != 0 ? 0 : (err1 == 42 ? sys_write(1, "O32_CACHE_ERR=TAMPER\n", 21) :
+                          sys_write(1, "O32_CACHE_ERR=LINK_FAIL\n", 24)) in
     _w != 999999999 ? err1 : err1
   ) : (
     let reloc_cnt = rd64(b2, 168) in
     let b3 = iterate(patch_reloc_step, reloc_cnt, b2) in
     let err2 = rd64(b3, 120) in
     err2 != 0 ? (
-      let _w = sys_write(1, "O32_CACHE_ERR=UNRESOLVED_SYM\n", 29) in
+      let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=UNRESOLVED_SYM\n", 29) in
       _w != 999999999 ? err2 : err2
     ) : (
       let total_sz = rd64(b3, 128) in
@@ -1045,7 +1046,7 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
       let b5 = sha256_raw_hex(b4, 2228224, total_sz) in
       let wrc = write_nofollow(b5, 5632, 2228224, total_sz, 493) in
       wrc < 0 ? (
-        let _w = sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
+        let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
         _w != 999999999 ? 3 : 3
       ) : (
         let _ih =
@@ -1275,7 +1276,7 @@ fn cmd_link(b:int, force_verify:int) -> int =
   let b2 = build_indexr_path(b1d, obj_len) in
   let mlen = read_nofollow(b2, 5120, 8192, 65000) in
   (_mk1 < -17 || _mk2 < -17 || mlen <= 0) ? (
-    let _w = sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
+    let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
     _w != 999999999 ? 2 : 2
   ) : (
     let mfv0 = fnv64_fast_buf(b2, 8192, mlen) in
@@ -1308,7 +1309,7 @@ fn cmd_link(b:int, force_verify:int) -> int =
           let elf_off = 2752512 + 96 + tot * 88 in
           let wrc = write_nofollow(b4, 5632, elf_off, total_sz, 493) in
           wrc < 0 ? (
-            let _w = sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
+            let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
             _w != 999999999 ? 3 : 3
           ) : print_link_summary(wr64(b4, 520016, 0) != 999999999 ? b4 : b4, tot, 0, tot, reloc_cnt, 1, 2752512 + 32, rd64(b4, 160))
         ) : cmd_link_full(b4, mlen, obj_len, mfv, rd64(b4, 160))
@@ -1437,7 +1438,7 @@ fn serve_step(b:int, _i:int) -> int =
       let obj_len = cdir_len + 4 in
       let mlen = read_nofollow(b0, 5120, 8192, 65000) in
       mlen <= 0 ? (
-        let _w = sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
+        let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
         let _rc = wr64(b0, 3400056, 2) in
         (_w + _rc) != 999999999 ? b0 : b0
       ) : (
@@ -1460,7 +1461,7 @@ fn serve_step(b:int, _i:int) -> int =
           let osz = stat_nofollow(b2s, 5632) in
           let wrc = osz == total_sz ? total_sz : write_nofollow(b2s, 5632, elf_off, total_sz, 493) in
           wrc < 0 ? (
-            let _w = sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
+            let _w = rd64(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=OUT_IO\n", 21) in
             let _rc = wr64(b2s, 3400056, 3) in
             (_w + _rc) != 999999999 ? b2s : b2s
           ) : (
@@ -1503,6 +1504,140 @@ fn cmd_link_serve(b:int) -> int =
   let b3 = iterate(serve_step, 4096, b2) in
   rd64(b3, 3400056);
 
+
+// =====================================================================
+// Framed Zero-Libc IPC Relink Bridge (link-ipc <cache_dir> <manifest> <out_elf>)
+// Request  (16 B): 'G','3','I','R', version:u32=1, opcode:u32 (1=fast,2=verify,3=quit,4=ping), seq:u32
+// Response (32 B): 'G','3','I','A', status:u32, seq:u32, flags:u32, total:u32, relocs:u32, relink_us:u64
+// Zero dynamic allocations, fail-closed status=90 on malformed frame, status=42 on tamper.
+effect(mmap, write)
+fn emit_ipc_ack(b:int, status:int, seq:int, flags:int, tot:int, relocs:int, elapsed_us:int) -> int =
+  let _h =
+    sb(b, 3400128 + 0, 71) + sb(b, 3400128 + 1, 51) +
+    sb(b, 3400128 + 2, 73) + sb(b, 3400128 + 3, 65) +
+    wr32(b, 3400128 + 4, status) +
+    wr32(b, 3400128 + 8, seq) +
+    wr32(b, 3400128 + 12, flags) +
+    wr32(b, 3400128 + 16, tot) +
+    wr32(b, 3400128 + 20, relocs) +
+    wr64(b, 3400128 + 24, elapsed_us) in
+  _h != 999999999 ? sys_write(1, b + 3400128, 32) : -1;
+
+effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
+fn ipc_step(b:int, _i:int) -> int =
+  rd64(b, 3400048) != 0 ? b : (
+    let nr = sys_read(0, b + 3400064, 16) in
+    nr == 0 ? (
+      wr64(b, 3400048, 1) != 999999999 ? b : b
+    ) : (
+      let magic_ok = (nr == 16 &&
+                      gb(b, 3400064 + 0) == 71 &&
+                      gb(b, 3400064 + 1) == 51 &&
+                      gb(b, 3400064 + 2) == 73 &&
+                      gb(b, 3400064 + 3) == 82 &&
+                      rd32(b, 3400064 + 4) == 1) ? 1 : 0 in
+      let op = magic_ok == 1 ? rd32(b, 3400064 + 8) : 0 in
+      let seq = magic_ok == 1 ? rd32(b, 3400064 + 12) : 0 in
+      (magic_ok == 0 || op < 1 || op > 4) ? (
+        let _a = emit_ipc_ack(b, 90, seq, 2, 0, 0, 0) in
+        let _rc = wr64(b, 3400056, 90) in
+        (_a + _rc) != 999999999 ? b : b
+      ) : (
+        op == 3 ? (
+          let _a = emit_ipc_ack(b, 0, seq, 0, rd64(b, 3400016), rd64(b, 3400032), 0) in
+          let _q = wr64(b, 3400048, 1) + wr64(b, 3400056, 0) in
+          (_a + _q) != 999999999 ? b : b
+        ) : (
+          op == 4 ? (
+            let _a = emit_ipc_ack(b, 0, seq, 1, rd64(b, 3400016), rd64(b, 3400032), 0) in
+            let _rc = wr64(b, 3400056, 0) in
+            (_a + _rc) != 999999999 ? b : b
+          ) : (
+            let t0 = now_us(b) in
+            let _st0 = wr64(b, 160, t0) + wr64(b, 136, op == 2 ? 1 : 0) in
+            let b0 = _st0 != 999999999 ? b : b in
+            let cdir_len = cstrlen(b0, 4096, 480) in
+            let obj_len = cdir_len + 4 in
+            let mlen = read_nofollow(b0, 5120, 8192, 65000) in
+            mlen <= 0 ? (
+              let _a = emit_ipc_ack(b0, 2, seq, 0, 0, 0, now_us(b0) - t0) in
+              let _rc = wr64(b0, 3400056, 2) in
+              (_a + _rc) != 999999999 ? b0 : b0
+            ) : (
+              let mfv0 = fnv64_fast_buf(b0, 8192, mlen) in
+              let has_slabs = derive_slabs_path(b0) in
+              let smlen = has_slabs == 1 ? read_nofollow(b0, 920000, 920512, 65000) : -1 in
+              let b2s = smlen > 0 ? (
+                let _hs0 = wr64(b0, 48, smlen) + wr64(b0, 56, obj_len) + wr64(b0, 64, 0) + wr64(b0, 120, 0) + wr64(b0, 256, (mfv0 ^ smlen) * 1099511628211) in
+                _hs0 != 999999999 ? iterate(hash_slab_line_step, 128, b0) : b0
+              ) : (
+                let _hs0 = wr64(b0, 48, mlen) + wr64(b0, 56, obj_len) + wr64(b0, 64, 0) + wr64(b0, 120, 0) + wr64(b0, 256, mfv0) in
+                _hs0 != 999999999 ? iterate(hash_sec_line_step, 1040, b0) : b0
+              ) in
+              let mfv = rd64(b2s, 256) in
+              (op == 1 && rd64(b2s, 3400040) == 1 && rd64(b2s, 120) == 0 && rd64(b2s, 3400008) == mlen && rd64(b2s, 3400000) == mfv) ? (
+                let tot = rd64(b2s, 3400016) in
+                let total_sz = rd64(b2s, 3400024) in
+                let reloc_cnt = rd64(b2s, 3400032) in
+                let elf_off = 2752512 + 96 + tot * 88 in
+                let osz = stat_nofollow(b2s, 5632) in
+                let wrc = osz == total_sz ? total_sz : write_nofollow(b2s, 5632, elf_off, total_sz, 493) in
+                let dt = now_us(b2s) - t0 in
+                wrc < 0 ? (
+                  let _a = emit_ipc_ack(b2s, 3, seq, 0, tot, reloc_cnt, dt) in
+                  let _rc = wr64(b2s, 3400056, 3) in
+                  (_a + _rc) != 999999999 ? b2s : b2s
+                ) : (
+                  let _a = emit_ipc_ack(b2s, 0, seq, 1, tot, reloc_cnt, dt) in
+                  let _rc = wr64(b2s, 3400056, 0) in
+                  (_a + _rc) != 999999999 ? b2s : b2s
+                )
+              ) : (
+                // Redirect stdout summary away from IPC channel by temporarily closing/ignoring?
+                // Instead, use cmd_link with quiet flag at b+3400192!
+                let _qm = wr64(b2s, 3400192, 1) in
+                let rc = _qm != 999999999 ? cmd_link(b2s, op == 2 ? 1 : 0) : 2 in
+                let _qc = wr64(b2s, 3400192, 0) in
+                let dt = now_us(b2s) - t0 in
+                let ok = (rc == 0 &&
+                          gb(b2s, 2752512) == 71 && gb(b2s, 2752512 + 1) == 82 &&
+                          gb(b2s, 2752512 + 2) == 51 && gb(b2s, 2752512 + 3) == 50 &&
+                          rd32(b2s, 2752512 + 4) == 3) ? 1 : 0 in
+                let _sv = ok == 1 ? (
+                  wr64(b2s, 3400000, rd64(b2s, 2752512 + 16)) +
+                  wr64(b2s, 3400008, rd32(b2s, 2752512 + 12)) +
+                  wr64(b2s, 3400016, rd32(b2s, 2752512 + 8)) +
+                  wr64(b2s, 3400024, rd32(b2s, 2752512 + 24)) +
+                  wr64(b2s, 3400032, rd32(b2s, 2752512 + 28)) +
+                  wr64(b2s, 3400040, 1) +
+                  wr64(b2s, 3400056, 0)
+                ) : (
+                  wr64(b2s, 3400040, 0) + wr64(b2s, 3400056, rc)
+                ) in
+                let fl = rc == 42 ? 2 : 0 in
+                let _a = (_qc + _sv) != 999999999 ? emit_ipc_ack(b2s, rc, seq, fl, rd64(b2s, 3400016), rd64(b2s, 3400032), dt) : -1 in
+                _a != 999999999 ? b2s : b2s
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime)
+fn cmd_link_ipc(b:int) -> int =
+  let cdir_len = cstrlen(b, 4096, 480) in
+  let b1 = memcpy_buf(b, 4608, 4096, cdir_len) in
+  let _ob =
+    sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
+    sb(b1, 4608 + cdir_len + 2, 98) + sb(b1, 4608 + cdir_len + 3, 106) +
+    sb(b1, 4608 + cdir_len + 4, 0) in
+  let _init = _ob + wr64(b1, 3400040, 0) + wr64(b1, 3400048, 0) + wr64(b1, 3400056, 0) + wr64(b1, 3400192, 0) in
+  let b2 = _init != 999999999 ? build_indexr_path(b1, cdir_len + 4) : b1 in
+  let b3 = iterate(ipc_step, 4096, b2) in
+  rd64(b3, 3400056);
+
 effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clock_gettime, exit)
 fn main() -> int =
   let b0 = sys_mmap_rw(4194304) in
@@ -1537,11 +1672,14 @@ fn main() -> int =
                    gb(b1, 2563) == 107 && gb(b1, 2564) == 45 && gb(b1, 2565) == 115 &&
                    gb(b1, 2566) == 101 && gb(b1, 2567) == 114 && gb(b1, 2568) == 118 &&
                    gb(b1, 2569) == 101 && gb(b1, 2570) == 0) ? 1 : 0 in
-      (is_b == 1 || is_v == 1 || is_l == 1 || is_lv == 1 || is_ls == 1) ? (
+      let is_li = (gb(b1, 2560) == 108 && gb(b1, 2561) == 105 && gb(b1, 2562) == 110 &&
+                   gb(b1, 2563) == 107 && gb(b1, 2564) == 45 && gb(b1, 2565) == 105 &&
+                   gb(b1, 2566) == 112 && gb(b1, 2567) == 99 && gb(b1, 2568) == 0) ? 1 : 0 in
+      (is_b == 1 || is_v == 1 || is_l == 1 || is_lv == 1 || is_ls == 1 || is_li == 1) ? (
         let b2 = copy_argv_z(b1, 2, 4096, 480) in
         let b3 = copy_argv_z(b2, 3, 5120, 480) in
         let b4 = copy_argv_z(b3, 4, 5632, 480) in
-        is_ls == 1 ? sys_exit(cmd_link_serve(b4)) : ((is_l == 1 || is_lv == 1) ? sys_exit(cmd_link(b4, is_lv)) : sys_exit(cmd_build(b4, is_v)))
+        is_li == 1 ? sys_exit(cmd_link_ipc(b4)) : (is_ls == 1 ? sys_exit(cmd_link_serve(b4)) : ((is_l == 1 || is_lv == 1) ? sys_exit(cmd_link(b4, is_lv)) : sys_exit(cmd_build(b4, is_v))))
       ) : (
         let _w = sys_write(1, "O32_CACHE_ERR=BAD_CMD\n", 22) in
         sys_exit(_w != 999999999 ? 2 : 2)
