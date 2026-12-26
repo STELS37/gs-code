@@ -281,7 +281,8 @@ fn read_file_nofollow(b:int, path_off:int, dst:int, cap:int) -> int =
 
 effect(mmap)
 fn find_last_slash_step(b:int, i:int) -> int =
-  let z = buf_byte(b, 9216 + i) == 47 ? wr64(b, 1960, i + 1) : 0 in
+  let c = buf_byte(b, 9216 + i) in
+  let z = c == 47 ? wr64(b, 1960, i + 1) : 0 in
   z != 999999999 ? b : b;
 
 effect(mmap, openat, read, close, write)
@@ -293,11 +294,13 @@ fn verify_one_line(b:int, line_start:int, line_end:int) -> int =
     bad_fmt == 1 ? (let z = wr64(b, 1952, 1) in z != 999999999 ? b : b) : (
       let dlen = rd64(b, 1960) in
       let flen = llen - 66 in
-      let z0 = wr64(b, 1864, 13312) + wr64(b, 1872, 14336) in
-      let b1 = z0 != 999999999 ? (dlen > 0 ? iterate(copy_buf_step, dlen, b) : b) : b in
-      let z1 = wr64(b1, 1864, 65536 + line_start + 66) + wr64(b1, 1872, 14336 + dlen) in
+      let is_abs = buf_byte(b, 65536 + line_start + 66) == 47 ? 1 : 0 in
+      let pfx = is_abs == 1 ? 0 : dlen in
+      let z0 = wr64(b, 1864, 9216) + wr64(b, 1872, 14336) in
+      let b1 = (pfx > 0 && z0 != 999999999) ? iterate(copy_buf_step, pfx, b) : b in
+      let z1 = wr64(b1, 1864, 65536 + line_start + 66) + wr64(b1, 1872, 14336 + pfx) in
       let b2 = z1 != 999999999 ? iterate(copy_buf_step, flen, b1) : b1 in
-      let z2 = buf_set_byte(b2, 14336 + dlen + flen, 0) in
+      let z2 = buf_set_byte(b2, 14336 + pfx + flen, 0) in
       let b3 = z2 != 999999999 ? read_file_nofollow(b2, 14336, 131072, 1048576) : b2 in
       rd64(b3, 1896) != 1 ? (let z = wr64(b3, 1952, 2) in z != 999999999 ? b3 : b3) : (
         let ftot = rd64(b3, 1888) in
