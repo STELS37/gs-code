@@ -828,6 +828,16 @@ effect(mmap) fn ga_fleet_hit(ctx:int, p:int, plen:int, sb:int) -> int =
   let h8 = ga_match_at(ctx, p, plen, sb + (u8 & 0), 13) in
   (h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 + h8) > 0 ? 1 : 0;
 
+/// Exact fail-closed protection for the 6 dynamically-referenced modules (DYNAMIC_KEEP).
+effect(mmap) fn ga_dynamic_keep_hit(ctx:int, p:int, plen:int, sb:int) -> int =
+  let d0 = plen == 26 ? (let u = ga_sb(sb,0,115)+ga_sb(sb,1,114)+ga_sb(sb,2,99)+ga_sb(sb,3,47)+ga_sb(sb,4,115)+ga_sb(sb,5,101)+ga_sb(sb,6,108)+ga_sb(sb,7,102)+ga_sb(sb,8,104)+ga_sb(sb,9,111)+ga_sb(sb,10,115)+ga_sb(sb,11,116)+ga_sb(sb,12,47)+ga_sb(sb,13,119)+ga_sb(sb,14,97)+ga_sb(sb,15,115)+ga_sb(sb,16,109)+ga_sb(sb,17,51)+ga_sb(sb,18,50)+ga_sb(sb,19,45)+ga_sb(sb,20,109)+ga_sb(sb,21,118)+ga_sb(sb,22,112)+ga_sb(sb,23,46)+ga_sb(sb,24,103)+ga_sb(sb,25,115) in ga_slices_eq(ctx, p, sb + (u & 0), 26)) : 0 in
+  let d1 = plen == 23 ? (let u = ga_sb(sb,0,115)+ga_sb(sb,1,114)+ga_sb(sb,2,99)+ga_sb(sb,3,47)+ga_sb(sb,4,115)+ga_sb(sb,5,101)+ga_sb(sb,6,108)+ga_sb(sb,7,102)+ga_sb(sb,8,104)+ga_sb(sb,9,111)+ga_sb(sb,10,115)+ga_sb(sb,11,116)+ga_sb(sb,12,47)+ga_sb(sb,13,101)+ga_sb(sb,14,109)+ga_sb(sb,15,105)+ga_sb(sb,16,116)+ga_sb(sb,17,116)+ga_sb(sb,18,101)+ga_sb(sb,19,114)+ga_sb(sb,20,46)+ga_sb(sb,21,103)+ga_sb(sb,22,115) in ga_slices_eq(ctx, p, sb + (u & 0), 23)) : 0 in
+  let d2 = plen == 23 ? (let u = ga_sb(sb,0,115)+ga_sb(sb,1,114)+ga_sb(sb,2,99)+ga_sb(sb,3,47)+ga_sb(sb,4,115)+ga_sb(sb,5,116)+ga_sb(sb,6,100)+ga_sb(sb,7,108)+ga_sb(sb,8,105)+ga_sb(sb,9,98)+ga_sb(sb,10,47)+ga_sb(sb,11,119)+ga_sb(sb,12,115)+ga_sb(sb,13,95)+ga_sb(sb,14,98)+ga_sb(sb,15,117)+ga_sb(sb,16,110)+ga_sb(sb,17,100)+ga_sb(sb,18,108)+ga_sb(sb,19,101)+ga_sb(sb,20,46)+ga_sb(sb,21,103)+ga_sb(sb,22,115) in ga_slices_eq(ctx, p, sb + (u & 0), 23)) : 0 in
+  let d3 = plen == 36 ? (let u = ga_sb(sb,0,116)+ga_sb(sb,1,111)+ga_sb(sb,2,111)+ga_sb(sb,3,108)+ga_sb(sb,4,115)+ga_sb(sb,5,47)+ga_sb(sb,6,103)+ga_sb(sb,7,115)+ga_sb(sb,8,45)+ga_sb(sb,9,97)+ga_sb(sb,10,114)+ga_sb(sb,11,101)+ga_sb(sb,12,110)+ga_sb(sb,13,97)+ga_sb(sb,14,47)+ga_sb(sb,15,97)+ga_sb(sb,16,114)+ga_sb(sb,17,101)+ga_sb(sb,18,110)+ga_sb(sb,19,97)+ga_sb(sb,20,95)+ga_sb(sb,21,115)+ga_sb(sb,22,99)+ga_sb(sb,23,111)+ga_sb(sb,24,114)+ga_sb(sb,25,101)+ga_sb(sb,26,95)+ga_sb(sb,27,107)+ga_sb(sb,28,101)+ga_sb(sb,29,114)+ga_sb(sb,30,110)+ga_sb(sb,31,101)+ga_sb(sb,32,108)+ga_sb(sb,33,46)+ga_sb(sb,34,103)+ga_sb(sb,35,115) in ga_slices_eq(ctx, p, sb + (u & 0), 36)) : 0 in
+  let d4 = plen == 53 ? (let u = ga_sb(sb,0,105)+ga_sb(sb,1,110)+ga_sb(sb,2,116)+ga_sb(sb,3,101)+ga_sb(sb,4,103)+ga_sb(sb,5,114)+ga_sb(sb,6,97)+ga_sb(sb,7,116)+ga_sb(sb,8,105)+ga_sb(sb,9,111)+ga_sb(sb,10,110)+ga_sb(sb,11,47)+ga_sb(sb,12,115)+ga_sb(sb,13,108)+ga_sb(sb,14,116)+ga_sb(sb,15,101)+ga_sb(sb,16,115)+ga_sb(sb,17,104)+ga_sb(sb,18,107)+ga_sb(sb,19,97)+ga_sb(sb,20,47)+ga_sb(sb,21,115)+ga_sb(sb,22,108)+ga_sb(sb,23,116)+ga_sb(sb,24,101)+ga_sb(sb,25,115)+ga_sb(sb,26,104)+ga_sb(sb,27,107)+ga_sb(sb,28,97)+ga_sb(sb,29,95)+ga_sb(sb,30,115)+ga_sb(sb,31,101)+ga_sb(sb,32,99)+ga_sb(sb,33,117)+ga_sb(sb,34,114)+ga_sb(sb,35,105)+ga_sb(sb,36,116)+ga_sb(sb,37,121)+ga_sb(sb,38,95)+ga_sb(sb,39,101)+ga_sb(sb,40,110)+ga_sb(sb,41,103)+ga_sb(sb,42,105)+ga_sb(sb,43,110)+ga_sb(sb,44,101)+ga_sb(sb,45,95)+ga_sb(sb,46,118)+ga_sb(sb,47,49)+ga_sb(sb,48,48)+ga_sb(sb,49,50)+ga_sb(sb,50,46)+ga_sb(sb,51,103)+ga_sb(sb,52,115) in ga_slices_eq(ctx, p, sb + (u & 0), 53)) : 0 in
+  let d5 = plen == 48 ? (let u = ga_sb(sb,0,98)+ga_sb(sb,1,101)+ga_sb(sb,2,110)+ga_sb(sb,3,99)+ga_sb(sb,4,104)+ga_sb(sb,5,109)+ga_sb(sb,6,97)+ga_sb(sb,7,114)+ga_sb(sb,8,107)+ga_sb(sb,9,115)+ga_sb(sb,10,47)+ga_sb(sb,11,97)+ga_sb(sb,12,103)+ga_sb(sb,13,101)+ga_sb(sb,14,110)+ga_sb(sb,15,116)+ga_sb(sb,16,105)+ga_sb(sb,17,99)+ga_sb(sb,18,45)+ga_sb(sb,19,97)+ga_sb(sb,20,114)+ga_sb(sb,21,101)+ga_sb(sb,22,110)+ga_sb(sb,23,97)+ga_sb(sb,24,47)+ga_sb(sb,25,98)+ga_sb(sb,26,108)+ga_sb(sb,27,105)+ga_sb(sb,28,110)+ga_sb(sb,29,100)+ga_sb(sb,30,95)+ga_sb(sb,31,97)+ga_sb(sb,32,114)+ga_sb(sb,33,101)+ga_sb(sb,34,110)+ga_sb(sb,35,97)+ga_sb(sb,36,95)+ga_sb(sb,37,108)+ga_sb(sb,38,97)+ga_sb(sb,39,117)+ga_sb(sb,40,110)+ga_sb(sb,41,99)+ga_sb(sb,42,104)+ga_sb(sb,43,101)+ga_sb(sb,44,114)+ga_sb(sb,45,46)+ga_sb(sb,46,103)+ga_sb(sb,47,115) in ga_slices_eq(ctx, p, sb + (u & 0), 48)) : 0 in
+  (d0 + d1 + d2 + d3 + d4 + d5) > 0 ? 1 : 0;
+
 effect(mmap) fn ga_protected_reason(ctx:int, p:int, plen:int, flags:int) -> int =
   let sb = ga_get64(ctx, 144) + 46881280 + 3000 in
   (flags & 1) == 1 ? 1 :
@@ -840,7 +850,8 @@ effect(mmap) fn ga_protected_reason(ctx:int, p:int, plen:int, flags:int) -> int 
    ga_match_at(ctx, p, plen, sb + (ua & 0), 9) == 1) ? 7 :
   (let us = ga_sb(sb,0,83)+ga_sb(sb,1,72)+ga_sb(sb,2,65)+ga_sb(sb,3,50)+ga_sb(sb,4,53)+ga_sb(sb,5,54)+ga_sb(sb,6,83)+ga_sb(sb,7,85)+ga_sb(sb,8,77)+ga_sb(sb,9,83) in
    ga_match_at(ctx, p, plen, sb + (us & 0), 10) == 1) ? 8 :
-  ga_fleet_hit(ctx, p, plen, sb) == 1 ? 9 : 0;
+  ga_fleet_hit(ctx, p, plen, sb) == 1 ? 9 :
+  ga_dynamic_keep_hit(ctx, p, plen, sb) == 1 ? 10 : 0;
 
 /// Append human-readable protection reason code (byte-safe, zero string literals).
 effect(mmap) fn ga_append_reason(buf:int, lp:int, cap:int, r:int) -> int =
@@ -854,6 +865,7 @@ effect(mmap) fn ga_append_reason(buf:int, lp:int, cap:int, r:int) -> int =
   r == 7 ? (ga_append_b(buf,lp,cap,97)+ga_append_b(buf,lp,cap,103)+ga_append_b(buf,lp,cap,101)+ga_append_b(buf,lp,cap,110)+ga_append_b(buf,lp,cap,116)+ga_append_b(buf,lp,cap,115)+ga_append_b(buf,lp,cap,95)+ga_append_b(buf,lp,cap,109)+ga_append_b(buf,lp,cap,100)) :
   r == 8 ? (ga_append_b(buf,lp,cap,115)+ga_append_b(buf,lp,cap,104)+ga_append_b(buf,lp,cap,97)+ga_append_b(buf,lp,cap,50)+ga_append_b(buf,lp,cap,53)+ga_append_b(buf,lp,cap,54)) :
   r == 9 ? (ga_append_b(buf,lp,cap,102)+ga_append_b(buf,lp,cap,108)+ga_append_b(buf,lp,cap,101)+ga_append_b(buf,lp,cap,101)+ga_append_b(buf,lp,cap,116)+ga_append_b(buf,lp,cap,95)+ga_append_b(buf,lp,cap,112)+ga_append_b(buf,lp,cap,114)+ga_append_b(buf,lp,cap,111)+ga_append_b(buf,lp,cap,116)) :
+  r == 10 ? (ga_append_b(buf,lp,cap,100)+ga_append_b(buf,lp,cap,121)+ga_append_b(buf,lp,cap,110)+ga_append_b(buf,lp,cap,97)+ga_append_b(buf,lp,cap,109)+ga_append_b(buf,lp,cap,105)+ga_append_b(buf,lp,cap,99)+ga_append_b(buf,lp,cap,95)+ga_append_b(buf,lp,cap,107)+ga_append_b(buf,lp,cap,101)+ga_append_b(buf,lp,cap,101)+ga_append_b(buf,lp,cap,112)) :
            (ga_append_b(buf,lp,cap,100)+ga_append_b(buf,lp,cap,105)+ga_append_b(buf,lp,cap,114)+ga_append_b(buf,lp,cap,116)+ga_append_b(buf,lp,cap,121)+ga_append_b(buf,lp,cap,95)+ga_append_b(buf,lp,cap,103)+ga_append_b(buf,lp,cap,105)+ga_append_b(buf,lp,cap,116));
 
 /// Parse unsigned decimal integer from buf[s..e).

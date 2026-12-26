@@ -33,10 +33,10 @@ src/pure-gs/src_pure_gs_policy_master_gate.gs	1798317125	0	1	entry_main
 src/selfhost/deployment-state.gs	1798315113	0	0	zero_ref
 src/selfhost/elf-epoll.gs	1798315113	0	0	zero_ref
 src/selfhost/elf-mmap-kv.gs	1798315113	0	0	zero_ref
-src/selfhost/emitter.gs	1798315351	0	0	zero_ref
+src/selfhost/emitter.gs	1798315351	0	1	dynamic_keep
 src/selfhost/frame-envelope-bindgen.gs	1798315113	0	0	zero_ref
 src/selfhost/unicode_nfc.gs	1798315113	0	0	zero_ref
-src/selfhost/wasm32-mvp.gs	1798315113	0	0	zero_ref
+src/selfhost/wasm32-mvp.gs	1798315113	0	1	dynamic_keep
 src/stdlib/service-kit.gs	1798315113	0	0	zero_ref
 test/non-src-supreme-gate/non_src_supreme_gate.gs	1798315113	0	0	zero_ref
 tools/gs-arena/arena_entry_kernel.gs	1798315113	0	0	zero_ref
