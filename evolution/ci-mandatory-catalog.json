@@ -476,10 +476,13 @@
     },
     {
       "id": "test-phase5-target-abi",
-      "source": "scripts/test-phase5-target-abi.py",
-      "tool": "python3",
+      "source": "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-phase5-target-abi.py"
+        "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
+        "std/target_abi.gs",
+        "std/target_header.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -499,17 +502,21 @@
         "phase5_target_abi_layout"
       ],
       "command": [
-        "python3",
-        "scripts/test-phase5-target-abi.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/p5abi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active"
     },
     {
       "id": "test-phase5-target-header",
-      "source": "scripts/test-phase5-target-abi.py",
-      "tool": "python3",
+      "source": "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-phase5-target-abi.py"
+        "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
+        "std/target_abi.gs",
+        "std/target_header.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -528,18 +535,21 @@
         "phase5_target_abi_layout"
       ],
       "command": [
-        "python3",
-        "scripts/test-phase5-target-abi.py",
-        "--header"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/p5abi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active"
     },
     {
       "id": "test-phase5-target-layout",
-      "source": "scripts/test-phase5-target-abi.py",
-      "tool": "python3",
+      "source": "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-phase5-target-abi.py"
+        "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
+        "std/target_abi.gs",
+        "std/target_header.gs"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -558,9 +568,9 @@
         "phase5_target_abi_layout"
       ],
       "command": [
-        "python3",
-        "scripts/test-phase5-target-abi.py",
-        "--layout"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/p5abi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1336,11 +1346,12 @@
     },
     {
       "id": "test-frame-abi-signed-i64-proto",
-      "source": "scripts/test-frame-abi-signed-i64-proto.py",
-      "tool": "python3",
+      "source": "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs",
+      "tool": "sh",
       "inputs": [
-        "scripts/test-frame-abi-signed-i64-proto.py",
-        "src/selfhost/record-instruction-atlas.gs"
+        "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
+        "ci/platform-capabilities.json"
       ],
       "depends_on": [],
       "expected": {
@@ -1356,8 +1367,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/test-frame-abi-signed-i64-proto.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/fabi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/frame-abi-domain-gate/frame_abi_domain_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1773,6 +1785,33 @@
         "sh",
         "-c",
         "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_schema_gate.elf && { [ -x \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" std/manifest.tsv std/SHA256SUMS >/dev/null"
+      ],
+      "status": "active"
+    },
+    {
+      "id": "test-cap-bpf-apps",
+      "source": "scripts/test-cap-bpf-apps.sh",
+      "tool": "sh",
+      "inputs": [
+        "scripts/test-cap-bpf-apps.sh"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "cap_bpf_sandbox_parity_fail",
+        "cap_bpf_app_blocked"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "scripts/test-cap-bpf-apps.sh"
       ],
       "status": "active"
     }

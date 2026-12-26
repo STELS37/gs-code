@@ -988,8 +988,9 @@
         "phase5_target_abi_layout"
       ],
       "command": [
-        "python3",
-        "scripts/test-phase5-target-abi.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/p5abi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active",
       "dependencies": [
@@ -1031,8 +1032,9 @@
         "phase5_target_abi_layout"
       ],
       "command": [
-        "python3",
-        "scripts/test-phase5-target-header.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/p5abi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active",
       "dependencies": [
@@ -1074,8 +1076,9 @@
         "phase5_target_abi_layout"
       ],
       "command": [
-        "python3",
-        "scripts/test-phase5-target-layout.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/p5abi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active",
       "dependencies": [
@@ -1792,8 +1795,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/test-frame-abi-signed-i64-proto.py"
+        "sh",
+        "-c",
+        "OUT=$(mktemp /tmp/fabi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/frame-abi-domain-gate/frame_abi_domain_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active",
       "dependencies": [
