@@ -75,11 +75,16 @@ fi
 [ -x "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" ] && \
   run_step "src-clusters-gate" env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/gs_src_clusters_gate.elf" .
 
-# 4. Dynamic std/* verification scripts (includes scripts/test-std-schema.py)
+# 4. Dynamic std/* verification scripts (includes scripts/test-std-schema.py and scripts/test-std-services.py)
 for t in "$ROOT"/scripts/test-std-*.py; do
   [ -f "$t" ] || continue
   run_step "$(basename "$t")" python3 "$t"
 done
+
+# 4b. Phase 1 IR core & CLI router verification (builds into /tmp/ and cleans up in finally:)
+if [ -f "$ROOT/scripts/test-phase1-ir-cli.py" ]; then
+  run_step "test-phase1-ir-cli.py" python3 "$ROOT/scripts/test-phase1-ir-cli.py"
+fi
 
 # 5. Dynamic std_contract_gate check if present
 if [ -x "$ROOT/selfhost-pure-gs/gates/std-contract-gate/std_contract_gate.elf" ]; then
