@@ -353,6 +353,22 @@ fn om_selftest_mp2m() -> int
      ((om_mp2m_guard(13, 15, 14200, 16667, 2467, 80, 30, 10, 100, 99, 0) != 84) ? 10 :
      ((om_mp2m_guard(13, 15, 14200, 16667, 2467, 80, 10, 95, 100, 0, 0) != 84) ? 10 : 0))))));
 
+fn om_clamp_sat(val:int, lo:int, hi:int) -> int
+  = (val < lo) ? lo : ((val > hi) ? hi : val);
+
+fn om_mp2n_guard(head:int, tail:int, len:int, cap:int, val:int, lo:int, hi:int, clamped:int, handle_gen:int, slot_gen:int, slot_alive:int) -> int
+  = (cap <= 0 || cap > 1048576 || head < 0 || head >= cap || tail < 0 || tail >= cap || len < 0 || len > cap || tail != ((head + len) % cap)) ? 85 :
+    ((val < 0 || val > 1073741823 || lo < 0 || hi < lo || hi > 1073741823 || clamped != om_clamp_sat(val, lo, hi)) ? 86 :
+    ((handle_gen <= 0 || slot_gen <= 0 || slot_alive != 1 || handle_gen != slot_gen) ? 87 : 0));
+
+fn om_selftest_mp2n() -> int
+  = ((om_mp2n_guard(60, 4, 8, 64, 1500, 100, 1000, 1000, 7, 7, 1) != 0) ? 10 :
+     ((om_mp2n_guard(60, 5, 8, 64, 1500, 100, 1000, 1000, 7, 7, 1) != 85) ? 10 :
+     ((om_mp2n_guard(64, 4, 8, 64, 1500, 100, 1000, 1000, 7, 7, 1) != 85) ? 10 :
+     ((om_mp2n_guard(60, 4, 8, 64, 1500, 100, 1000, 999, 7, 7, 1) != 86) ? 10 :
+     ((om_mp2n_guard(60, 4, 8, 64, 1500, 100, 1000, 1000, 6, 7, 1) != 87) ? 10 :
+     ((om_mp2n_guard(60, 4, 8, 64, 1500, 100, 1000, 1000, 7, 7, 0) != 87) ? 10 : 0))))));
+
 fn om_selftest() -> int
   = (om_selftest_fixed() != 0) ? 10 :
     ((om_selftest_stream() != 0) ? 10 :
@@ -364,7 +380,8 @@ fn om_selftest() -> int
     ((om_selftest_mp2i() != 0) ? 10 :
     ((om_selftest_mp2j() != 0) ? 10 :
     ((om_selftest_mp2k() != 0) ? 10 :
-    ((om_selftest_mp2l() != 0) ? 10 : om_selftest_mp2m()))))))))));
+    ((om_selftest_mp2l() != 0) ? 10 :
+    ((om_selftest_mp2m() != 0) ? 10 : om_selftest_mp2n())))))))))));
 
 fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:int, exp_row_h:int, cur_unit:int, order_cfg:int, rev_atom:int, src_mask:int, expect_tag:int) -> int
   = (mode == 0) ? om_selftest() :
@@ -384,4 +401,5 @@ fn office_math_gate_eval(mode:int, r0:int, r1:int, r2:int, r3:int, decl_total:in
     ((mode == 14) ? om_mp2j_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 15) ? om_mp2k_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
     ((mode == 16) ? om_mp2l_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
-    ((mode == 17) ? om_mp2m_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11)))))))))))))))));
+    ((mode == 17) ? om_mp2m_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) :
+    ((mode == 18) ? om_mp2n_guard(r0, r1, r2, r3, decl_total, exp_row_h, cur_unit, order_cfg, rev_atom, src_mask, expect_tag) : 11))))))))))))))))));
