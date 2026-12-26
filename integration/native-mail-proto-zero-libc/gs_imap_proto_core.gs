@@ -1040,10 +1040,93 @@ fn imap_st_tcp_neg(b:int) -> int =
   let fd = tcp_connect_raw(b, 24000 + (_i0 + _i1 + _i2 + _i3) * 0, 1) in
   fd < 0 ? 1 : (let _cl = sys_close(fd) in _cl != 999999999 ? 0 : 0);
 
+
+fn imap_sm_step(state:int, cmd_id:int, status:int) -> int =
+  status != 1 ? -1 :
+  cmd_id == 8 ? ((state >= 1 && state <= 4) ? 5 : -1) :
+  state == 0 ? (cmd_id == 0 ? 1 : -1) :
+  state == 1 ? (cmd_id == 1 ? 1 : (cmd_id == 2 ? 2 : (cmd_id == 3 ? 3 : -1))) :
+  state == 2 ? (cmd_id == 1 ? 2 : (cmd_id == 3 ? 3 : -1)) :
+  state == 3 ? (cmd_id == 4 ? 3 : (cmd_id == 5 ? 4 : -1)) :
+  state == 4 ? ((cmd_id == 5 || cmd_id == 6) ? 4 : (cmd_id == 7 ? 3 : -1)) :
+  -1;
+
+effect(mmap)
+fn imap_line_kind(b:int, off:int, len:int) -> int =
+  len < 4 ? -1 :
+  (buf_byte(b, off) == 42 && buf_byte(b, off + 1) == 32) ? 2 :
+  (buf_byte(b, off) == 43 && buf_byte(b, off + 1) == 32) ? 3 : (
+    let c0 = buf_byte(b, off) in
+    let alnum = ((c0 >= 65 && c0 <= 90) || (c0 >= 97 && c0 <= 122) || (c0 >= 48 && c0 <= 57)) ? 1 : 0 in
+    alnum == 1 ? 1 : -1
+  );
+
+effect(mmap)
+fn imap_smuggle_step(b:int, _k:int) -> int =
+  rd64(b, 0) != 0 ? b : (
+    let i = rd64(b, 8) in
+    let off = rd64(b, 16) in
+    let n = rd64(b, 24) in
+    i >= n ? (wr64(b, 0, 1) != 999999999 ? b : b) : (
+      let ch = buf_byte(b, off + i) in
+      (ch == 13 || ch == 10 || ch == 0 || ch == 123)
+        ? ((wr64(b, 136, 1) + wr64(b, 0, 1)) != 999999999 ? b : b)
+        : (wr64(b, 8, i + 1) != 999999999 ? b : b)
+    )
+  );
+
+effect(mmap)
+fn imap_has_inj_or_lit_smuggle(b:int, off:int, len:int) -> int =
+  let _z = wr64(b, 0, 0) + wr64(b, 8, 0) + wr64(b, 16, off) + wr64(b, 24, len) + wr64(b, 136, 0) in
+  let _b = _z != 999999999 ? iterate(imap_smuggle_step, 512, b) : b in
+  rd64(_b, 136);
+
+effect(mmap)
+fn imap_st_sm_guard(b:int) -> int =
+  let s0 = imap_sm_step(0, 0, 1) in
+  let s1 = imap_sm_step(s0, 2, 1) in
+  let s2 = imap_sm_step(s1, 3, 1) in
+  let s3 = imap_sm_step(s2, 5, 1) in
+  let s4 = imap_sm_step(s3, 6, 1) in
+  let s5 = imap_sm_step(s4, 7, 1) in
+  let s6 = imap_sm_step(s5, 8, 1) in
+  let p_flow = (s0 == 1 && s1 == 2 && s2 == 3 && s3 == 4 && s4 == 4 && s5 == 3 && s6 == 5) ? 1 : 0 in
+  let p_rej_sel_unauth = imap_sm_step(1, 5, 1) == -1 ? 1 : 0 in
+  let p_rej_fetch_no_sel = imap_sm_step(3, 6, 1) == -1 ? 1 : 0 in
+  let p_rej_dbl_tls = imap_sm_step(2, 2, 1) == -1 ? 1 : 0 in
+  let p_rej_bad_status = imap_sm_step(1, 3, 0) == -1 ? 1 : 0 in
+  let p_rej_logout_init = imap_sm_step(0, 8, 1) == -1 ? 1 : 0 in
+  let _t0 = buf_set_byte(b, 25000, 65) in
+  let _t1 = buf_set_byte(b, 25001, 49) in
+  let _t2 = buf_set_byte(b, 25002, 32) in
+  let _t3 = buf_set_byte(b, 25003, 79) in
+  let _t4 = buf_set_byte(b, 25004, 75) in
+  let p_kind_tagged = imap_line_kind(b, 25000 + (_t0 + _t1 + _t2 + _t3 + _t4) * 0, 5) == 1 ? 1 : 0 in
+  let _u0 = buf_set_byte(b, 25100, 42) in
+  let _u1 = buf_set_byte(b, 25101, 32) in
+  let _u2 = buf_set_byte(b, 25102, 79) in
+  let _u3 = buf_set_byte(b, 25103, 75) in
+  let p_kind_untagged = imap_line_kind(b, 25100 + (_u0 + _u1 + _u2 + _u3) * 0, 4) == 2 ? 1 : 0 in
+  let _m0 = buf_set_byte(b, 25200, 73) in
+  let _m1 = buf_set_byte(b, 25201, 78) in
+  let _m2 = buf_set_byte(b, 25202, 13) in
+  let _m3 = buf_set_byte(b, 25203, 10) in
+  let _m4 = buf_set_byte(b, 25204, 65) in
+  let p_inj_crlf = imap_has_inj_or_lit_smuggle(b, 25200 + (_m0 + _m1 + _m2 + _m3 + _m4) * 0, 5) == 1 ? 1 : 0 in
+  let _c0 = buf_set_byte(b, 25300, 73) in
+  let _c1 = buf_set_byte(b, 25301, 78) in
+  let _c2 = buf_set_byte(b, 25302, 66) in
+  let _c3 = buf_set_byte(b, 25303, 79) in
+  let _c4 = buf_set_byte(b, 25304, 88) in
+  let _c5 = buf_set_byte(b, 25305, 47) in
+  let _c6 = buf_set_byte(b, 25306, 87) in
+  let p_clean_mb = imap_has_inj_or_lit_smuggle(b, 25300 + (_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6) * 0, 7) == 0 ? 1 : 0 in
+  p_flow + p_rej_sel_unauth + p_rej_fetch_no_sel + p_rej_dbl_tls + p_rej_bad_status + p_rej_logout_init + p_kind_tagged + p_kind_untagged + p_inj_crlf + p_clean_mb;
+
 effect(mmap, net_tcp, close, write)
 fn cmd_imap_selftest(b:int) -> int =
-  let pass = imap_st_parsers(b) + imap_st_validate(b) + imap_st_tcp_neg(b) in
-  let fail = 15 - pass in
+  let pass = imap_st_parsers(b) + imap_st_validate(b) + imap_st_tcp_neg(b) + imap_st_sm_guard(b) in
+  let fail = 25 - pass in
   let _0 = wr_selftest_hdr(b) in
   let _1 = fail == 0 ? wr_pass_word(b) : wr_fail_word(b) in
   let _2 = wr_pass_kv(b) in
