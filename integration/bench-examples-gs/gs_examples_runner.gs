@@ -1,39 +1,30 @@
 // Pure-GS zero-libc gs_examples_runner (replaces integration/bench-examples-gs/gs_examples_runner.c)
 
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
+
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  buf_set_byte(b, off + i, (v >> (i << 3)) & 255) + (acc & 0);
 
 fn wr64(b:int, off:int, v:int) -> int =
-  let z0 = buf_set_byte(b, off, v & 255) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 8) & 255) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
-  let z4 = z3 != 999999999 ? buf_set_byte(b, off + 4, (v >> 32) & 255) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, off + 5, (v >> 40) & 255) : 0 in
-  let z6 = z5 != 999999999 ? buf_set_byte(b, off + 6, (v >> 48) & 255) : 0 in
-  let z7 = z6 != 999999999 ? buf_set_byte(b, off + 7, (v >> 56) & 255) : 0 in
-  z7 != 999999999 ? 0 : 0;
+  iterate(wr64_step, 8, 0, b, off, v) & 0;
 
 effect(mmap)
 fn c_len_step(b:int, i:int) -> int =
   rd64(b, 1800) != 0 ? b : (
     buf_byte(b, rd64(b, 1816) + i) == 0 ? (
       let z = wr64(b, 1800, 1) + wr64(b, 1808, i) in
-      z != 999999999 ? b : b
+      b + (z & 0)
     ) : b
   );
 
 effect(mmap)
 fn c_len(b:int, off:int, mx:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1808, mx) + wr64(b, 1816, off) in
-  let b1 = z != 999999999 ? iterate(c_len_step, mx, b) : b in
+  let b1 = iterate(c_len_step, mx, b) + (z & 0) in
   rd64(b1, 1808);
 
 effect(mmap)
@@ -42,33 +33,33 @@ fn copy_argv_step(b:int, i:int) -> int =
     let c = cli_argv_byte(rd64(b, 1824), i) in
     c == 0 ? (
       let z = buf_set_byte(b, rd64(b, 1816) + i, 0) + wr64(b, 1800, 1) + wr64(b, 1808, i) in
-      z != 999999999 ? b : b
+      b + (z & 0)
     ) : (
       let z = buf_set_byte(b, rd64(b, 1816) + i, c) in
-      z != 999999999 ? b : b
+      b + (z & 0)
     )
   );
 
 effect(mmap)
 fn copy_argv_z(b:int, idx:int, dst:int, mx:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1808, mx) + wr64(b, 1816, dst) + wr64(b, 1824, idx) in
-  let b1 = z != 999999999 ? iterate(copy_argv_step, mx, b) : b in
+  let b1 = iterate(copy_argv_step, mx, b) + (z & 0) in
   let n = rd64(b1, 1808) in
   let zn = buf_set_byte(b1, dst + n, 0) in
-  zn != 999999999 ? b1 : b1;
+  b1 + (zn & 0);
 
 effect(mmap)
 fn cmp_eq_step(b:int, i:int) -> int =
   rd64(b, 1800) != 0 ? b : (
     buf_byte(b, rd64(b, 1816) + i) != buf_byte(b, rd64(b, 1824) + i) ? (
-      let z = wr64(b, 1800, 1) in z != 999999999 ? b : b
+      let z = wr64(b, 1800, 1) in b + (z & 0)
     ) : b
   );
 
 effect(mmap)
 fn cmp_buf_eq(b:int, a:int, c:int, n:int) -> int =
   let z = wr64(b, 1800, 0) + wr64(b, 1816, a) + wr64(b, 1824, c) in
-  let b1 = z != 999999999 ? iterate(cmp_eq_step, n, b) : b in
+  let b1 = iterate(cmp_eq_step, n, b) + (z & 0) in
   rd64(b1, 1800) == 0 ? 1 : 0;
 
 effect(mmap)
@@ -76,7 +67,7 @@ fn rev_step(b:int, i:int) -> int =
   let n = rd64(b, 1952) in
   let c = buf_byte(b, 1920 + (n - 1 - i)) in
   let z = buf_set_byte(b, 1960 + i, c) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn u64_div_step(b:int, i:int) -> int =
@@ -85,7 +76,7 @@ fn u64_div_step(b:int, i:int) -> int =
   v == 0 ? b : (
     let d = v % 10 in
     let z = buf_set_byte(b, 1920 + n, 48 + d) + wr64(b, 1944, v / 10) + wr64(b, 1952, n + 1) in
-    z != 999999999 ? b : b
+    b + (z & 0)
   );
 
 effect(mmap, write)
@@ -95,7 +86,7 @@ fn put_u64(fd:int, b:int, v:int) -> int =
     z != 999999999 ? sys_write(fd, b + 1960, 1) : 0
   ) : (
     let z = wr64(b, 1944, v) + wr64(b, 1952, 0) in
-    let b1 = z != 999999999 ? iterate(u64_div_step, 24, b) : b in
+    let b1 = iterate(u64_div_step, 24, b) + (z & 0) in
     let n = rd64(b1, 1952) in
     let b2 = iterate(rev_step, n, b1) in
     sys_write(fd, b2 + 1960, n)
@@ -110,23 +101,23 @@ fn hex_step(b:int, i:int) -> int =
   let shift = (15 - i) * 4 in
   let nib = (v >> shift) & 15 in
   let z = buf_set_byte(b, 1960 + i, hex_nibble(nib)) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap, write)
 fn put_hex64(fd:int, b:int, v:int) -> int =
   let z = wr64(b, 1944, v) in
-  let b1 = z != 999999999 ? iterate(hex_step, 16, b) : b in
+  let b1 = iterate(hex_step, 16, b) + (z & 0) in
   sys_write(fd, b1 + 1960, 16);
 
 effect(mmap)
 fn parse_i64_step(b:int, i:int) -> int =
   (rd64(b, 1800) != 0 || rd64(b, 1832) != 0) ? b : (
     let c = buf_byte(b, rd64(b, 1816) + i) in
-    (c < 48 || c > 57) ? (let z = wr64(b, 1832, 1) in z != 999999999 ? b : b) : (
+    (c < 48 || c > 57) ? (let z = wr64(b, 1832, 1) in b + (z & 0)) : (
       let v = rd64(b, 1808) in
       let nv = v * 10 + (c - 48) in
-      nv < v ? (let z = wr64(b, 1832, 1) in z != 999999999 ? b : b) : (
-        let z = wr64(b, 1808, nv) in z != 999999999 ? b : b
+      nv < v ? (let z = wr64(b, 1832, 1) in b + (z & 0)) : (
+        let z = wr64(b, 1808, nv) in b + (z & 0)
       )
     )
   );
@@ -139,12 +130,12 @@ fn parse_i64_buf(b:int, off:int, n:int, out_off:int) -> int =
       let st = off + neg in
       let ln = n - neg in
       let z = wr64(b, 1800, 0) + wr64(b, 1808, 0) + wr64(b, 1816, st) + wr64(b, 1832, 0) in
-      let b1 = z != 999999999 ? iterate(parse_i64_step, ln, b) : b in
+      let b1 = iterate(parse_i64_step, ln, b) + (z & 0) in
       rd64(b1, 1832) != 0 ? 0 : (
         let v = rd64(b1, 1808) in
         let sv = neg == 1 ? (0 - v) : v in
         let zw = wr64(b1, out_off, sv) in
-        zw != 999999999 ? 1 : 1
+        1 + (zw & 0)
       )
     )
   );
@@ -157,7 +148,7 @@ fn dotdot_step(b:int, i:int) -> int =
     (i + 1 < n && buf_byte(b, off + i) == 46 && buf_byte(b, off + i + 1) == 46) ? (
       let l = (i == 0 || buf_byte(b, off + i - 1) == 47) ? 1 : 0 in
       let r = (i + 2 == n || buf_byte(b, off + i + 2) == 47) ? 1 : 0 in
-      (l == 1 && r == 1) ? (let z = wr64(b, 1800, 1) in z != 999999999 ? b : b) : b
+      (l == 1 && r == 1) ? (let z = wr64(b, 1800, 1) in b + (z & 0)) : b
     ) : b
   );
 
@@ -165,7 +156,7 @@ effect(mmap)
 fn has_dotdot(b:int, off:int, n:int) -> int =
   n <= 0 ? 1 : (
     let z = wr64(b, 1800, 0) + wr64(b, 1816, off) + wr64(b, 1824, n) in
-    let b1 = z != 999999999 ? iterate(dotdot_step, n, b) : b in
+    let b1 = iterate(dotdot_step, n, b) + (z & 0) in
     rd64(b1, 1800)
   );
 
@@ -173,21 +164,21 @@ effect(mmap)
 fn copy_bytes_step(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 1816) + i) in
   let z = buf_set_byte(b, rd64(b, 1824) + i, c) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn join_path(b:int, dst:int, cap:int, a:int, la:int, c:int, lc:int) -> int =
   (la + lc + 2 >= cap) ? 0 : (
     let z0 = wr64(b, 1816, a) + wr64(b, 1824, dst) in
-    let b1 = z0 != 999999999 ? iterate(copy_bytes_step, la, b) : b in
+    let b1 = iterate(copy_bytes_step, la, b) + (z0 & 0) in
     let need_sl = (la > 0 && buf_byte(b1, dst + la - 1) != 47) ? 1 : 0 in
     let pos = la + need_sl in
     let zs = need_sl == 1 ? buf_set_byte(b1, dst + la, 47) : 0 in
-    let z1 = zs != 999999999 ? (wr64(b1, 1816, c) + wr64(b1, 1824, dst + pos)) : 0 in
-    let b2 = z1 != 999999999 ? iterate(copy_bytes_step, lc, b1) : b1 in
+    let z1 = (wr64(b1, 1816, c) + wr64(b1, 1824, dst + pos)) + (zs & 0) in
+    let b2 = iterate(copy_bytes_step, lc, b1) + (z1 & 0) in
     let tot = pos + lc in
     let zn = buf_set_byte(b2, dst + tot, 0) + wr64(b2, 1808, tot) in
-    zn != 999999999 ? 1 : 1
+    1 + (zn & 0)
   );
 
 effect(mmap, read)
@@ -196,13 +187,13 @@ fn read_loop_step(b:int, i:int) -> int =
   let tot = rd64(b, 1840) in
   let cap = rd64(b, 1856) in
   done != 0 ? b : (
-    tot + 1 >= cap ? (let z = wr64(b, 1848, 2) in z != 999999999 ? b : b) : (
+    tot + 1 >= cap ? (let z = wr64(b, 1848, 2) in b + (z & 0)) : (
       let fd = rd64(b, 1832) in
       let dst = rd64(b, 1864) in
       let r = sys_read(fd, b + dst + tot, cap - 1 - tot) in
-      r < 0 ? (let z = wr64(b, 1848, 2) in z != 999999999 ? b : b) : (
-        r == 0 ? (let z = wr64(b, 1848, 1) in z != 999999999 ? b : b) : (
-          let z = wr64(b, 1840, tot + r) in z != 999999999 ? b : b
+      r < 0 ? (let z = wr64(b, 1848, 2) in b + (z & 0)) : (
+        r == 0 ? (let z = wr64(b, 1848, 1) in b + (z & 0)) : (
+          let z = wr64(b, 1840, tot + r) in b + (z & 0)
         )
       )
     )
@@ -214,7 +205,7 @@ fn read_file_nf(b:int, path_off:int, path_len:int, dst_off:int, cap:int) -> int 
     let fd = sys_openat(0 - 100, b + path_off, 131072, 0) in
     fd < 0 ? fd : (
       let z = wr64(b, 1832, fd) + wr64(b, 1840, 0) + wr64(b, 1848, 0) + wr64(b, 1856, cap) + wr64(b, 1864, dst_off) in
-      let b1 = z != 999999999 ? iterate(read_loop_step, 128, b) : b in
+      let b1 = iterate(read_loop_step, 128, b) + (z & 0) in
       let cl = sys_close(fd) in
       let st = cl != 999999999 ? rd64(b1, 1848) : 2 in
       let tot = rd64(b1, 1840) in
@@ -231,12 +222,12 @@ fn fnv_step(b:int, i:int) -> int =
   let c = buf_byte(b, rd64(b, 1816) + i) in
   let nh = (h ^ c) * 1099511628211 in
   let z = wr64(b, 1800, nh) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap)
 fn fnv1a_64(b:int, off:int, n:int) -> int =
   let z = wr64(b, 1800, 0 - 3750763034362895579) + wr64(b, 1816, off) in
-  let b1 = z != 999999999 ? iterate(fnv_step, n, b) : b in
+  let b1 = iterate(fnv_step, n, b) + (z & 0) in
   rd64(b1, 1800);
 
 effect(mmap)
@@ -248,7 +239,7 @@ fn skip_ws_step(b:int, i:int) -> int =
   let ln = rd64(b, 4688) in
   idx >= ln ? b : (
     is_ws(buf_byte(b, rd64(b, 4680) + idx)) == 1 ? (
-      let z = wr64(b, 4696, idx + 1) in z != 999999999 ? b : b
+      let z = wr64(b, 4696, idx + 1) in b + (z & 0)
     ) : b
   );
 
@@ -260,52 +251,52 @@ fn json_step(b:int, i:int) -> int =
   (done != 0 || idx >= ln) ? b : (
     let c = buf_byte(b, rd64(b, 4680) + idx) in
     let zadv = wr64(b, 4696, idx + 1) in
-    let in_str = zadv != 999999999 ? rd64(b, 4656) : 0 in
+    let in_str = rd64(b, 4656) + (zadv & 0) in
     let esc = rd64(b, 4664) in
     in_str == 1 ? (
-      esc == 1 ? (let z = wr64(b, 4664, 0) in z != 999999999 ? b : b) : (
-        c == 92 ? (let z = wr64(b, 4664, 1) in z != 999999999 ? b : b) : (
-          c == 34 ? (let z = wr64(b, 4656, 0) in z != 999999999 ? b : b) : b
+      esc == 1 ? (let z = wr64(b, 4664, 0) in b + (z & 0)) : (
+        c == 92 ? (let z = wr64(b, 4664, 1) in b + (z & 0)) : (
+          c == 34 ? (let z = wr64(b, 4656, 0) in b + (z & 0)) : b
         )
       )
     ) : (
-      c == 34 ? (let z = wr64(b, 4656, 1) in z != 999999999 ? b : b) : (
+      c == 34 ? (let z = wr64(b, 4656, 1) in b + (z & 0)) : (
         c == 123 ? (
           let sp = rd64(b, 4672) in
-          sp >= 64 ? (let z = wr64(b, 4640, 2) in z != 999999999 ? b : b) : (
+          sp >= 64 ? (let z = wr64(b, 4640, 2) in b + (z & 0)) : (
             let z = wr64(b, 4096 + sp * 8, 1) + wr64(b, 4672, sp + 1) + wr64(b, 4648, rd64(b, 4648) + 1) in
-            z != 999999999 ? b : b
+            b + (z & 0)
           )
         ) : (
           c == 91 ? (
             let sp = rd64(b, 4672) in
-            sp >= 64 ? (let z = wr64(b, 4640, 2) in z != 999999999 ? b : b) : (
+            sp >= 64 ? (let z = wr64(b, 4640, 2) in b + (z & 0)) : (
               let z = wr64(b, 4096 + sp * 8, 2) + wr64(b, 4672, sp + 1) + wr64(b, 4648, rd64(b, 4648) + 1) in
-              z != 999999999 ? b : b
+              b + (z & 0)
             )
           ) : (
             c == 125 ? (
               let sp = rd64(b, 4672) in
-              (sp == 0 || rd64(b, 4096 + (sp - 1) * 8) != 1) ? (let z = wr64(b, 4640, 2) in z != 999999999 ? b : b) : (
+              (sp == 0 || rd64(b, 4096 + (sp - 1) * 8) != 1) ? (let z = wr64(b, 4640, 2) in b + (z & 0)) : (
                 let nd = rd64(b, 4648) - 1 in
                 let z = wr64(b, 4672, sp - 1) + wr64(b, 4648, nd) in
                 nd == 0 ? (
-                  let b1 = z != 999999999 ? iterate(skip_ws_step, ln - (idx + 1), b) : b in
+                  let b1 = iterate(skip_ws_step, ln - (idx + 1), b) + (z & 0) in
                   let ok = rd64(b1, 4696) == ln ? 1 : 2 in
-                  let zd = wr64(b1, 4640, ok) in zd != 999999999 ? b1 : b1
-                ) : (z != 999999999 ? b : b)
+                  let zd = wr64(b1, 4640, ok) in b1 + (zd & 0)
+                ) : (b + (z & 0))
               )
             ) : (
               c == 93 ? (
                 let sp = rd64(b, 4672) in
-                (sp == 0 || rd64(b, 4096 + (sp - 1) * 8) != 2) ? (let z = wr64(b, 4640, 2) in z != 999999999 ? b : b) : (
+                (sp == 0 || rd64(b, 4096 + (sp - 1) * 8) != 2) ? (let z = wr64(b, 4640, 2) in b + (z & 0)) : (
                   let nd = rd64(b, 4648) - 1 in
                   let z = wr64(b, 4672, sp - 1) + wr64(b, 4648, nd) in
                   (nd == 0 && rd64(b, 4704) == 0) ? (
-                    let b1 = z != 999999999 ? iterate(skip_ws_step, ln - (idx + 1), b) : b in
+                    let b1 = iterate(skip_ws_step, ln - (idx + 1), b) + (z & 0) in
                     let ok = rd64(b1, 4696) == ln ? 1 : 2 in
-                    let zd = wr64(b1, 4640, ok) in zd != 999999999 ? b1 : b1
-                  ) : (z != 999999999 ? b : b)
+                    let zd = wr64(b1, 4640, ok) in b1 + (zd & 0)
+                  ) : (b + (z & 0))
                 )
               ) : b
             )
@@ -319,7 +310,7 @@ effect(mmap)
 fn validate_json(b:int, off:int, ln:int, obj_only:int) -> int =
   let z0 = wr64(b, 4640, 0) + wr64(b, 4648, 0) + wr64(b, 4656, 0) + wr64(b, 4664, 0) +
            wr64(b, 4672, 0) + wr64(b, 4680, off) + wr64(b, 4688, ln) + wr64(b, 4696, 0) + wr64(b, 4704, obj_only) in
-  let b1 = z0 != 999999999 ? iterate(skip_ws_step, ln, b) : b in
+  let b1 = iterate(skip_ws_step, ln, b) + (z0 & 0) in
   let st = rd64(b1, 4696) in
   st >= ln ? 0 : (
     let fc = buf_byte(b1, off + st) in
@@ -3455,17 +3446,17 @@ fn lit_e_12(b:int, off:int) -> int =
 effect(mmap, write)
 fn do_list(b:int) -> int =
   let l = lit_list_body(b, 2048) in
-  let w = l != 999999999 ? sys_write(1, b + 2048, 571) : 0 in
-  w != 999999999 ? 0 : 0;
+  let w = sys_write(1, b + 2048, 571) + (l & 0) in
+  0 + (w & 0);
 
 effect(mmap, write)
 fn do_wallet_observe(b:int) -> int =
-  let l1 = lit_wobs_h(b, 2048) in let w1 = l1 != 999999999 ? sys_write(1, b + 2048, 107) : 0 in
-  let u1 = w1 != 999999999 ? put_u64(1, b, 70) : 0 in
-  let l2 = u1 != 999999999 ? lit_wobs_m(b, 2048) : 0 in let w2 = l2 != 999999999 ? sys_write(1, b + 2048, 266) : 0 in
-  let u2 = w2 != 999999999 ? put_u64(1, b, 70) : 0 in
-  let l3 = u2 != 999999999 ? lit_wobs_t(b, 2048) : 0 in let w3 = l3 != 999999999 ? sys_write(1, b + 2048, 6) : 0 in
-  w3 != 999999999 ? 0 : 0;
+  let l1 = lit_wobs_h(b, 2048) in let w1 = sys_write(1, b + 2048, 107) + (l1 & 0) in
+  let u1 = put_u64(1, b, 70) + (w1 & 0) in
+  let l2 = lit_wobs_m(b, 2048) + (u1 & 0) in let w2 = sys_write(1, b + 2048, 266) + (l2 & 0) in
+  let u2 = put_u64(1, b, 70) + (w2 & 0) in
+  let l3 = lit_wobs_t(b, 2048) + (u2 & 0) in let w3 = sys_write(1, b + 2048, 6) + (l3 & 0) in
+  0 + (w3 & 0);
 
 effect(mmap, write)
 fn do_contract(b:int, is_preview:int) -> int =
@@ -3474,24 +3465,24 @@ fn do_contract(b:int, is_preview:int) -> int =
   let l1 = c_len(b2, 512, 63) in
   let l2 = c_len(b2, 1024, 63) in
   (parse_i64_buf(b2, 512, l1, 4720) == 0 || parse_i64_buf(b2, 1024, l2, 4728) == 0) ? (
-    let le = lit_err_int(b2, 2048) in let w = le != 999999999 ? sys_write(2, b2 + 2048, 16) : 0 in w != 999999999 ? 3 : 3
+    let le = lit_err_int(b2, 2048) in let w = sys_write(2, b2 + 2048, 16) + (le & 0) in 3 + (w & 0)
   ) : (
     let bal = rd64(b2, 4720) in
     let amt = rd64(b2, 4728) in
     (amt < 0 || amt > bal) ? (
-      let lt = lit_c_throw(b2, 2048) in let w = lt != 999999999 ? sys_write(1, b2 + 2048, 65) : 0 in w != 999999999 ? 0 : 0
+      let lt = lit_c_throw(b2, 2048) in let w = sys_write(1, b2 + 2048, 65) + (lt & 0) in 0 + (w & 0)
     ) : (
       let res = bal - amt in
       is_preview == 1 ? (
-        let lh = lit_c_ret_s(b2, 2048) in let w0 = lh != 999999999 ? sys_write(1, b2 + 2048, 26) : 0 in
-        let u0 = w0 != 999999999 ? put_u64(1, b2, res) : 0 in
-        let lt = u0 != 999999999 ? lit_c_end_s(b2, 2048) : 0 in let w1 = lt != 999999999 ? sys_write(1, b2 + 2048, 3) : 0 in
-        w1 != 999999999 ? 0 : 0
+        let lh = lit_c_ret_s(b2, 2048) in let w0 = sys_write(1, b2 + 2048, 26) + (lh & 0) in
+        let u0 = put_u64(1, b2, res) + (w0 & 0) in
+        let lt = lit_c_end_s(b2, 2048) + (u0 & 0) in let w1 = sys_write(1, b2 + 2048, 3) + (lt & 0) in
+        0 + (w1 & 0)
       ) : (
-        let lh = lit_c_ret_n(b2, 2048) in let w0 = lh != 999999999 ? sys_write(1, b2 + 2048, 25) : 0 in
-        let u0 = w0 != 999999999 ? put_u64(1, b2, res) : 0 in
-        let lt = u0 != 999999999 ? lit_c_end_n(b2, 2048) : 0 in let w1 = lt != 999999999 ? sys_write(1, b2 + 2048, 2) : 0 in
-        w1 != 999999999 ? 0 : 0
+        let lh = lit_c_ret_n(b2, 2048) in let w0 = sys_write(1, b2 + 2048, 25) + (lh & 0) in
+        let u0 = put_u64(1, b2, res) + (w0 & 0) in
+        let lt = lit_c_end_n(b2, 2048) + (u0 & 0) in let w1 = sys_write(1, b2 + 2048, 2) + (lt & 0) in
+        0 + (w1 & 0)
       )
     )
   );
@@ -3499,1229 +3490,1229 @@ fn do_contract(b:int, is_preview:int) -> int =
 effect(mmap, openat, read, close, write)
 fn man_one_0(b:int, dlen:int) -> int =
   let l = lit_m_0(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 24) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 24) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
-    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 18) : 0 in w != 999999999 ? 3 : 3) : (
-      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in w != 999999999 ? 3 : 3) : (
+    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = sys_write(2, b + 2048, 18) + (le & 0) in 3 + (w & 0)) : (
+      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = sys_write(2, b + 2048, 17) + (le & 0) in 3 + (w & 0)) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn man_one_1(b:int, dlen:int) -> int =
   let l = lit_m_1(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 32) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 32) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
-    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 18) : 0 in w != 999999999 ? 3 : 3) : (
-      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in w != 999999999 ? 3 : 3) : (
+    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = sys_write(2, b + 2048, 18) + (le & 0) in 3 + (w & 0)) : (
+      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = sys_write(2, b + 2048, 17) + (le & 0) in 3 + (w & 0)) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn man_one_2(b:int, dlen:int) -> int =
   let l = lit_m_2(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 33) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 33) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
-    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 18) : 0 in w != 999999999 ? 3 : 3) : (
-      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in w != 999999999 ? 3 : 3) : (
+    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = sys_write(2, b + 2048, 18) + (le & 0) in 3 + (w & 0)) : (
+      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = sys_write(2, b + 2048, 17) + (le & 0) in 3 + (w & 0)) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn man_one_3(b:int, dlen:int) -> int =
   let l = lit_m_3(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 26) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 26) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
-    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 18) : 0 in w != 999999999 ? 3 : 3) : (
-      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in w != 999999999 ? 3 : 3) : (
+    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = sys_write(2, b + 2048, 18) + (le & 0) in 3 + (w & 0)) : (
+      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = sys_write(2, b + 2048, 17) + (le & 0) in 3 + (w & 0)) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn man_one_4(b:int, dlen:int) -> int =
   let l = lit_m_4(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 19) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 19) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
-    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 18) : 0 in w != 999999999 ? 3 : 3) : (
-      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in w != 999999999 ? 3 : 3) : (
+    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = sys_write(2, b + 2048, 18) + (le & 0) in 3 + (w & 0)) : (
+      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = sys_write(2, b + 2048, 17) + (le & 0) in 3 + (w & 0)) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn man_one_5(b:int, dlen:int) -> int =
   let l = lit_m_5(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 18) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 18) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
-    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 18) : 0 in w != 999999999 ? 3 : 3) : (
-      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in w != 999999999 ? 3 : 3) : (
+    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = sys_write(2, b + 2048, 18) + (le & 0) in 3 + (w & 0)) : (
+      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = sys_write(2, b + 2048, 17) + (le & 0) in 3 + (w & 0)) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn man_one_6(b:int, dlen:int) -> int =
   let l = lit_m_6(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 21) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 21) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
-    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 18) : 0 in w != 999999999 ? 3 : 3) : (
-      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in w != 999999999 ? 3 : 3) : (
+    sz < 0 ? (let le = lit_err_oman(b, 2048) in let w = sys_write(2, b + 2048, 18) + (le & 0) in 3 + (w & 0)) : (
+      validate_json(b, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b, 2048) in let w = sys_write(2, b + 2048, 17) + (le & 0) in 3 + (w & 0)) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 
 effect(mmap, openat, read, close, write)
 fn do_verify_manifests(b:int, has_arg:int) -> int =
-  let b1 = has_arg == 1 ? copy_argv_z(b, 2, 512, 400) : (let l = lit_def_ex(b, 512) in l != 999999999 ? b : b) in
+  let b1 = has_arg == 1 ? copy_argv_z(b, 2, 512, 400) : (let l = lit_def_ex(b, 512) in b + (l & 0)) in
   let dlen = c_len(b1, 512, 400) in
   let z = wr64(b1, 4608, 0 - 3750763034362895579) + wr64(b1, 4616, 0) in
   let rc = z != 999999999 ? ((let r0 = man_one_0(b, dlen) in r0 != 0 ? r0 : (let r1 = man_one_1(b, dlen) in r1 != 0 ? r1 : (let r2 = man_one_2(b, dlen) in r2 != 0 ? r2 : (let r3 = man_one_3(b, dlen) in r3 != 0 ? r3 : (let r4 = man_one_4(b, dlen) in r4 != 0 ? r4 : (let r5 = man_one_5(b, dlen) in r5 != 0 ? r5 : (let r6 = man_one_6(b, dlen) in r6 != 0 ? r6 : 0)))))))) : 3 in
   rc != 0 ? rc : (
-    let l1 = lit_man_h(b1, 2048) in let w1 = l1 != 999999999 ? sys_write(1, b1 + 2048, 36) : 0 in
-    let u1 = w1 != 999999999 ? put_u64(1, b1, rd64(b1, 4616)) : 0 in
-    let l2 = u1 != 999999999 ? lit_fnv_k(b1, 2048) : 0 in let w2 = l2 != 999999999 ? sys_write(1, b1 + 2048, 9) : 0 in
-    let u2 = w2 != 999999999 ? put_hex64(1, b1, rd64(b1, 4608)) : 0 in
-    let l3 = u2 != 999999999 ? lit_nf_t(b1, 2048) : 0 in let w3 = l3 != 999999999 ? sys_write(1, b1 + 2048, 17) : 0 in
-    w3 != 999999999 ? 0 : 0
+    let l1 = lit_man_h(b1, 2048) in let w1 = sys_write(1, b1 + 2048, 36) + (l1 & 0) in
+    let u1 = put_u64(1, b1, rd64(b1, 4616)) + (w1 & 0) in
+    let l2 = lit_fnv_k(b1, 2048) + (u1 & 0) in let w2 = sys_write(1, b1 + 2048, 9) + (l2 & 0) in
+    let u2 = put_hex64(1, b1, rd64(b1, 4608)) + (w2 & 0) in
+    let l3 = lit_nf_t(b1, 2048) + (u2 & 0) in let w3 = sys_write(1, b1 + 2048, 17) + (l3 & 0) in
+    0 + (w3 & 0)
   );
 
 effect(mmap, openat, read, close, write)
 fn allj_one_0(b:int, dlen:int) -> int =
   let l = lit_j_0(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 28) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 28) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_0(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 28) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_0(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 28) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_0(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 28) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_0(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 28) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_1(b:int, dlen:int) -> int =
   let l = lit_j_1(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 21) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 21) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_1(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 21) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_1(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 21) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_1(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 21) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_1(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 21) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_2(b:int, dlen:int) -> int =
   let l = lit_j_2(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 32) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 32) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_2(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 32) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_2(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 32) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_2(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 32) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_2(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 32) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_3(b:int, dlen:int) -> int =
   let l = lit_j_3(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 33) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 33) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_3(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 33) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_3(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 33) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_3(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 33) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_3(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 33) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_4(b:int, dlen:int) -> int =
   let l = lit_j_4(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 34) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 34) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_4(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 34) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_4(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 34) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_4(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 34) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_4(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 34) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_5(b:int, dlen:int) -> int =
   let l = lit_j_5(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 24) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 24) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_5(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 24) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_5(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 24) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_5(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 24) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_5(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 24) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_6(b:int, dlen:int) -> int =
   let l = lit_j_6(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 30) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 30) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_6(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 30) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_6(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 30) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_6(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 30) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_6(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 30) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_7(b:int, dlen:int) -> int =
   let l = lit_j_7(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 29) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 29) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_7(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 29) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_7(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 29) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_7(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 29) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_7(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 29) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_8(b:int, dlen:int) -> int =
   let l = lit_j_8(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 32) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 32) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_8(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 32) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_8(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 32) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_8(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 32) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_8(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 32) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_9(b:int, dlen:int) -> int =
   let l = lit_j_9(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 29) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 29) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_9(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 29) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_9(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 29) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_9(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 29) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_9(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 29) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_10(b:int, dlen:int) -> int =
   let l = lit_j_10(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 30) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 30) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_10(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 30) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_10(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 30) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_10(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 30) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_10(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 30) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_11(b:int, dlen:int) -> int =
   let l = lit_j_11(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 24) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 24) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_11(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 24) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_11(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 24) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_11(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 24) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_11(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 24) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_12(b:int, dlen:int) -> int =
   let l = lit_j_12(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 32) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 32) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_12(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 32) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_12(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 32) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_12(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 32) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_12(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 32) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_13(b:int, dlen:int) -> int =
   let l = lit_j_13(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 28) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 28) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_13(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 28) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_13(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 28) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_13(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 28) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_13(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 28) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_14(b:int, dlen:int) -> int =
   let l = lit_j_14(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 24) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 24) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_14(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 24) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_14(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 24) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_14(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 24) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_14(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 24) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_15(b:int, dlen:int) -> int =
   let l = lit_j_15(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 30) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 30) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_15(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 30) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_15(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 30) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_15(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 30) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_15(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 30) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_16(b:int, dlen:int) -> int =
   let l = lit_j_16(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 36) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 36) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_16(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 36) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_16(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 36) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_16(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 36) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_16(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 36) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_17(b:int, dlen:int) -> int =
   let l = lit_j_17(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 26) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 26) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_17(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 26) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_17(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 26) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_17(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 26) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_17(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 26) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_18(b:int, dlen:int) -> int =
   let l = lit_j_18(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 29) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 29) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_18(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 29) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_18(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 29) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_18(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 29) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_18(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 29) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_19(b:int, dlen:int) -> int =
   let l = lit_j_19(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 19) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 19) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_19(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 19) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_19(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 19) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_19(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 19) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_19(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 19) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_20(b:int, dlen:int) -> int =
   let l = lit_j_20(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 18) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 18) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_20(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 18) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_20(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 18) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_20(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 18) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_20(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 18) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, read, close, write)
 fn allj_one_21(b:int, dlen:int) -> int =
   let l = lit_j_21(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 20) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 20) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     let sz = read_file_nf(b, 3072, plen, 8192, 65536) in
     sz < 0 ? (
       let le = lit_err_ojson_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let lr = w0 != 999999999 ? lit_j_21(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 20) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 14) + (le & 0) in
+      let lr = lit_j_21(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 20) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       validate_json(b, 8192, sz, 0) == 0 ? (
         let le = lit_err_ijson_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 17) : 0 in
-        let lr = w0 != 999999999 ? lit_j_21(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 20) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 17) + (le & 0) in
+        let lr = lit_j_21(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 20) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let h = fnv1a_64(b, 8192, sz) in
         let z = wr64(b, 4608, (rd64(b, 4608) ^ h) * 1099511628211) + wr64(b, 4616, rd64(b, 4616) + sz) + wr64(b, 4624, rd64(b, 4624) + 1) in
-        z != 999999999 ? 0 : 0
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_0(b:int, dlen:int) -> int =
   let l = lit_e_0(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 38) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 38) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_0(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 38) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_0(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 38) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_0(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 38) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_0(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 38) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_1(b:int, dlen:int) -> int =
   let l = lit_e_1(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 20) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 20) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_1(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 20) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_1(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 20) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_1(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 20) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_1(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 20) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_2(b:int, dlen:int) -> int =
   let l = lit_e_2(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 27) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 27) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_2(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 27) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_2(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 27) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_2(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 27) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_2(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 27) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_3(b:int, dlen:int) -> int =
   let l = lit_e_3(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 28) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 28) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_3(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 28) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_3(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 28) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_3(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 28) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_3(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 28) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_4(b:int, dlen:int) -> int =
   let l = lit_e_4(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 22) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 22) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_4(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 22) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_4(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 22) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_4(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 22) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_4(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 22) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_5(b:int, dlen:int) -> int =
   let l = lit_e_5(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 18) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 18) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_5(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 18) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_5(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 18) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_5(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 18) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_5(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 18) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_6(b:int, dlen:int) -> int =
   let l = lit_e_6(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 23) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 23) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_6(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 23) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_6(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 23) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_6(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 23) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_6(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 23) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_7(b:int, dlen:int) -> int =
   let l = lit_e_7(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 25) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 25) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_7(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 25) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_7(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 25) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_7(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 25) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_7(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 25) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_8(b:int, dlen:int) -> int =
   let l = lit_e_8(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 27) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 27) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_8(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 27) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_8(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 27) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_8(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 27) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_8(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 27) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_9(b:int, dlen:int) -> int =
   let l = lit_e_9(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 16) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 16) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_9(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 16) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_9(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 16) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_9(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 16) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_9(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 16) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_10(b:int, dlen:int) -> int =
   let l = lit_e_10(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 18) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 18) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_10(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 18) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_10(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 18) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_10(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 18) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_10(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 18) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_11(b:int, dlen:int) -> int =
   let l = lit_e_11(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 14) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 14) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_11(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_11(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 14) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_11(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 14) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_11(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 14) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 effect(mmap, openat, close, write)
 fn ent_one_12(b:int, dlen:int) -> int =
   let l = lit_e_12(b, 2048) in
-  let okj = l != 999999999 ? join_path(b, 3072, 1024, 512, dlen, 2048, 40) : 0 in
-  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 9) : 0 in w != 999999999 ? 3 : 3) : (
+  let okj = join_path(b, 3072, 1024, 512, dlen, 2048, 40) + (l & 0) in
+  okj == 0 ? (let le = lit_err_path(b, 2048) in let w = sys_write(2, b + 2048, 9) + (le & 0) in 3 + (w & 0)) : (
     let plen = rd64(b, 1808) in
     has_dotdot(b, 3072, plen) == 1 ? (
       let le = lit_err_oent_sp(b, 2048) in
-      let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-      let lr = w0 != 999999999 ? lit_e_12(b, 2048) : 0 in
-      let w1 = lr != 999999999 ? sys_write(2, b + 2048, 40) : 0 in
-      let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-      let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-      w2 != 999999999 ? 3 : 3
+      let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+      let lr = lit_e_12(b, 2048) + (w0 & 0) in
+      let w1 = sys_write(2, b + 2048, 40) + (lr & 0) in
+      let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+      let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+      3 + (w2 & 0)
     ) : (
       let fd = sys_openat(0 - 100, b + 3072, 131072, 0) in
       fd < 0 ? (
         let le = lit_err_oent_sp(b, 2048) in
-        let w0 = le != 999999999 ? sys_write(2, b + 2048, 15) : 0 in
-        let lr = w0 != 999999999 ? lit_e_12(b, 2048) : 0 in
-        let w1 = lr != 999999999 ? sys_write(2, b + 2048, 40) : 0 in
-        let ln1 = w1 != 999999999 ? lit_nl(b, 2048) : 0 in
-        let w2 = ln1 != 999999999 ? sys_write(2, b + 2048, 1) : 0 in
-        w2 != 999999999 ? 3 : 3
+        let w0 = sys_write(2, b + 2048, 15) + (le & 0) in
+        let lr = lit_e_12(b, 2048) + (w0 & 0) in
+        let w1 = sys_write(2, b + 2048, 40) + (lr & 0) in
+        let ln1 = lit_nl(b, 2048) + (w1 & 0) in
+        let w2 = sys_write(2, b + 2048, 1) + (ln1 & 0) in
+        3 + (w2 & 0)
       ) : (
         let cl = sys_close(fd) in
-        let z = cl != 999999999 ? wr64(b, 4632, rd64(b, 4632) + 1) : 0 in
-        z != 999999999 ? 0 : 0
+        let z = wr64(b, 4632, rd64(b, 4632) + 1) + (cl & 0) in
+        0 + (z & 0)
       )
     )
   );
 
 effect(mmap, openat, read, close, write)
 fn do_verify_all_examples(b:int, has_arg:int) -> int =
-  let b1 = has_arg == 1 ? copy_argv_z(b, 2, 512, 400) : (let l = lit_def_ex(b, 512) in l != 999999999 ? b : b) in
+  let b1 = has_arg == 1 ? copy_argv_z(b, 2, 512, 400) : (let l = lit_def_ex(b, 512) in b + (l & 0)) in
   let dlen = c_len(b1, 512, 400) in
   let z = wr64(b1, 4608, 0 - 3750763034362895579) + wr64(b1, 4616, 0) + wr64(b1, 4624, 0) + wr64(b1, 4632, 0) in
   let rc1 = z != 999999999 ? ((let r0 = allj_one_0(b, dlen) in r0 != 0 ? r0 : (let r1 = allj_one_1(b, dlen) in r1 != 0 ? r1 : (let r2 = allj_one_2(b, dlen) in r2 != 0 ? r2 : (let r3 = allj_one_3(b, dlen) in r3 != 0 ? r3 : (let r4 = allj_one_4(b, dlen) in r4 != 0 ? r4 : (let r5 = allj_one_5(b, dlen) in r5 != 0 ? r5 : (let r6 = allj_one_6(b, dlen) in r6 != 0 ? r6 : (let r7 = allj_one_7(b, dlen) in r7 != 0 ? r7 : (let r8 = allj_one_8(b, dlen) in r8 != 0 ? r8 : (let r9 = allj_one_9(b, dlen) in r9 != 0 ? r9 : (let r10 = allj_one_10(b, dlen) in r10 != 0 ? r10 : (let r11 = allj_one_11(b, dlen) in r11 != 0 ? r11 : (let r12 = allj_one_12(b, dlen) in r12 != 0 ? r12 : (let r13 = allj_one_13(b, dlen) in r13 != 0 ? r13 : (let r14 = allj_one_14(b, dlen) in r14 != 0 ? r14 : (let r15 = allj_one_15(b, dlen) in r15 != 0 ? r15 : (let r16 = allj_one_16(b, dlen) in r16 != 0 ? r16 : (let r17 = allj_one_17(b, dlen) in r17 != 0 ? r17 : (let r18 = allj_one_18(b, dlen) in r18 != 0 ? r18 : (let r19 = allj_one_19(b, dlen) in r19 != 0 ? r19 : (let r20 = allj_one_20(b, dlen) in r20 != 0 ? r20 : (let r21 = allj_one_21(b, dlen) in r21 != 0 ? r21 : 0))))))))))))))))))))))) : 3 in
   rc1 != 0 ? rc1 : (
     let rc2 = ((let r0 = ent_one_0(b, dlen) in r0 != 0 ? r0 : (let r1 = ent_one_1(b, dlen) in r1 != 0 ? r1 : (let r2 = ent_one_2(b, dlen) in r2 != 0 ? r2 : (let r3 = ent_one_3(b, dlen) in r3 != 0 ? r3 : (let r4 = ent_one_4(b, dlen) in r4 != 0 ? r4 : (let r5 = ent_one_5(b, dlen) in r5 != 0 ? r5 : (let r6 = ent_one_6(b, dlen) in r6 != 0 ? r6 : (let r7 = ent_one_7(b, dlen) in r7 != 0 ? r7 : (let r8 = ent_one_8(b, dlen) in r8 != 0 ? r8 : (let r9 = ent_one_9(b, dlen) in r9 != 0 ? r9 : (let r10 = ent_one_10(b, dlen) in r10 != 0 ? r10 : (let r11 = ent_one_11(b, dlen) in r11 != 0 ? r11 : (let r12 = ent_one_12(b, dlen) in r12 != 0 ? r12 : 0)))))))))))))) in
     rc2 != 0 ? rc2 : (
-      let l1 = lit_all_h(b1, 2048) in let w1 = l1 != 999999999 ? sys_write(1, b1 + 2048, 21) : 0 in
-      let u1 = w1 != 999999999 ? put_u64(1, b1, rd64(b1, 4624)) : 0 in
-      let l2 = u1 != 999999999 ? lit_all_e(b1, 2048) : 0 in let w2 = l2 != 999999999 ? sys_write(1, b1 + 2048, 9) : 0 in
-      let u2 = w2 != 999999999 ? put_u64(1, b1, rd64(b1, 4632)) : 0 in
-      let l3 = u2 != 999999999 ? lit_all_b(b1, 2048) : 0 in let w3 = l3 != 999999999 ? sys_write(1, b1 + 2048, 7) : 0 in
-      let u3 = w3 != 999999999 ? put_u64(1, b1, rd64(b1, 4616)) : 0 in
-      let l4 = u3 != 999999999 ? lit_fnv_k(b1, 2048) : 0 in let w4 = l4 != 999999999 ? sys_write(1, b1 + 2048, 9) : 0 in
-      let u4 = w4 != 999999999 ? put_hex64(1, b1, rd64(b1, 4608)) : 0 in
-      let l5 = u4 != 999999999 ? lit_nf_t(b1, 2048) : 0 in let w5 = l5 != 999999999 ? sys_write(1, b1 + 2048, 17) : 0 in
-      w5 != 999999999 ? 0 : 0
+      let l1 = lit_all_h(b1, 2048) in let w1 = sys_write(1, b1 + 2048, 21) + (l1 & 0) in
+      let u1 = put_u64(1, b1, rd64(b1, 4624)) + (w1 & 0) in
+      let l2 = lit_all_e(b1, 2048) + (u1 & 0) in let w2 = sys_write(1, b1 + 2048, 9) + (l2 & 0) in
+      let u2 = put_u64(1, b1, rd64(b1, 4632)) + (w2 & 0) in
+      let l3 = lit_all_b(b1, 2048) + (u2 & 0) in let w3 = sys_write(1, b1 + 2048, 7) + (l3 & 0) in
+      let u3 = put_u64(1, b1, rd64(b1, 4616)) + (w3 & 0) in
+      let l4 = lit_fnv_k(b1, 2048) + (u3 & 0) in let w4 = sys_write(1, b1 + 2048, 9) + (l4 & 0) in
+      let u4 = put_hex64(1, b1, rd64(b1, 4608)) + (w4 & 0) in
+      let l5 = lit_nf_t(b1, 2048) + (u4 & 0) in let w5 = sys_write(1, b1 + 2048, 17) + (l5 & 0) in
+      0 + (w5 & 0)
     )
   );
 
@@ -4730,15 +4721,15 @@ fn do_verify_file(b:int) -> int =
   let b1 = copy_argv_z(b, 2, 512, 400) in
   let pl = c_len(b1, 512, 400) in
   let sz = read_file_nf(b1, 512, pl, 8192, 65536) in
-  sz < 0 ? (let le = lit_err_ofil(b1, 2048) in let w = le != 999999999 ? sys_write(2, b1 + 2048, 14) : 0 in w != 999999999 ? 3 : 3) : (
-    validate_json(b1, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b1, 2048) in let w = le != 999999999 ? sys_write(2, b1 + 2048, 17) : 0 in w != 999999999 ? 3 : 3) : (
+  sz < 0 ? (let le = lit_err_ofil(b1, 2048) in let w = sys_write(2, b1 + 2048, 14) + (le & 0) in 3 + (w & 0)) : (
+    validate_json(b1, 8192, sz, 1) == 0 ? (let le = lit_err_ijson(b1, 2048) in let w = sys_write(2, b1 + 2048, 17) + (le & 0) in 3 + (w & 0)) : (
       let h = fnv1a_64(b1, 8192, sz) in
-      let l1 = lit_fil_h(b1, 2048) in let w1 = l1 != 999999999 ? sys_write(1, b1 + 2048, 19) : 0 in
-      let u1 = w1 != 999999999 ? put_u64(1, b1, sz) : 0 in
-      let l2 = u1 != 999999999 ? lit_fnv_k(b1, 2048) : 0 in let w2 = l2 != 999999999 ? sys_write(1, b1 + 2048, 9) : 0 in
-      let u2 = w2 != 999999999 ? put_hex64(1, b1, h) : 0 in
-      let l3 = u2 != 999999999 ? lit_nf_t(b1, 2048) : 0 in let w3 = l3 != 999999999 ? sys_write(1, b1 + 2048, 17) : 0 in
-      w3 != 999999999 ? 0 : 0
+      let l1 = lit_fil_h(b1, 2048) in let w1 = sys_write(1, b1 + 2048, 19) + (l1 & 0) in
+      let u1 = put_u64(1, b1, sz) + (w1 & 0) in
+      let l2 = lit_fnv_k(b1, 2048) + (u1 & 0) in let w2 = sys_write(1, b1 + 2048, 9) + (l2 & 0) in
+      let u2 = put_hex64(1, b1, h) + (w2 & 0) in
+      let l3 = lit_nf_t(b1, 2048) + (u2 & 0) in let w3 = sys_write(1, b1 + 2048, 17) + (l3 & 0) in
+      0 + (w3 & 0)
     )
   );
 
@@ -4748,7 +4739,7 @@ fn bench_step(b:int, i:int) -> int =
   let res = amt <= 1000 ? (1000 - amt) : (0 - 1) in
   let acc = (rd64(b, 4736) ^ res) * 1099511628211 in
   let z = wr64(b, 4736, acc) in
-  z != 999999999 ? b : b;
+  b + (z & 0);
 
 effect(mmap, write, clock_gettime)
 fn do_bench(b:int, has_arg:int) -> int =
@@ -4759,40 +4750,40 @@ fn do_bench(b:int, has_arg:int) -> int =
   ) in
   let iters = ok == 1 ? rd64(b, 4720) : 0 in
   (ok != 1 || iters <= 0 || iters > 10000000) ? (
-    let le = lit_err_bi(b, 2048) in let w = le != 999999999 ? sys_write(2, b + 2048, 16) : 0 in w != 999999999 ? 3 : 3
+    let le = lit_err_bi(b, 2048) in let w = sys_write(2, b + 2048, 16) + (le & 0) in 3 + (w & 0)
   ) : (
     let t0 = sys_clock_gettime(1, b + 4752) in
-    let z = t0 != 999999999 ? wr64(b, 4736, 0 - 3750763034362895579) : 0 in
-    let b1 = z != 999999999 ? iterate(bench_step, iters, b) : b in
+    let z = wr64(b, 4736, 0 - 3750763034362895579) + (t0 & 0) in
+    let b1 = iterate(bench_step, iters, b) + (z & 0) in
     let t1 = sys_clock_gettime(1, b1 + 4768) in
-    let ns_raw = t1 != 999999999 ? ((rd64(b1, 4768) - rd64(b1, 4752)) * 1000000000 + (rd64(b1, 4776) - rd64(b1, 4760))) : 0 in
+    let ns_raw = ((rd64(b1, 4768) - rd64(b1, 4752)) * 1000000000 + (rd64(b1, 4776) - rd64(b1, 4760))) + (t1 & 0) in
     let ns = ns_raw < 0 ? 0 : ns_raw in
-    let l1 = lit_bn_h(b1, 2048) in let w1 = l1 != 999999999 ? sys_write(1, b1 + 2048, 15) : 0 in
-    let u1 = w1 != 999999999 ? put_u64(1, b1, iters) : 0 in
-    let l2 = u1 != 999999999 ? lit_bn_n(b1, 2048) : 0 in let w2 = l2 != 999999999 ? sys_write(1, b1 + 2048, 4) : 0 in
-    let u2 = w2 != 999999999 ? put_u64(1, b1, ns) : 0 in
-    let l3 = u2 != 999999999 ? lit_bn_c(b1, 2048) : 0 in let w3 = l3 != 999999999 ? sys_write(1, b1 + 2048, 10) : 0 in
-    let u3 = w3 != 999999999 ? put_hex64(1, b1, rd64(b1, 4736)) : 0 in
-    let ln = u3 != 999999999 ? lit_nl(b1, 2048) : 0 in let wn = ln != 999999999 ? sys_write(1, b1 + 2048, 1) : 0 in
-    wn != 999999999 ? 0 : 0
+    let l1 = lit_bn_h(b1, 2048) in let w1 = sys_write(1, b1 + 2048, 15) + (l1 & 0) in
+    let u1 = put_u64(1, b1, iters) + (w1 & 0) in
+    let l2 = lit_bn_n(b1, 2048) + (u1 & 0) in let w2 = sys_write(1, b1 + 2048, 4) + (l2 & 0) in
+    let u2 = put_u64(1, b1, ns) + (w2 & 0) in
+    let l3 = lit_bn_c(b1, 2048) + (u2 & 0) in let w3 = sys_write(1, b1 + 2048, 10) + (l3 & 0) in
+    let u3 = put_hex64(1, b1, rd64(b1, 4736)) + (w3 & 0) in
+    let ln = lit_nl(b1, 2048) + (u3 & 0) in let wn = sys_write(1, b1 + 2048, 1) + (ln & 0) in
+    0 + (wn & 0)
   );
 
 effect(mmap, write)
 fn do_selftest(b:int) -> int =
   let l1 = lit_st_ok_j(b, 8192) in
-  let ok1 = l1 != 999999999 ? validate_json(b, 8192, 19, 1) : 0 in
+  let ok1 = validate_json(b, 8192, 19, 1) + (l1 & 0) in
   let l2 = lit_st_bad_j(b, 8192) in
   let ok2 = l2 != 999999999 ? validate_json(b, 8192, 10, 1) : 1 in
   let l3 = lit_st_ok_a(b, 8192) in
-  let ok3 = l3 != 999999999 ? validate_json(b, 8192, 13, 0) : 0 in
+  let ok3 = validate_json(b, 8192, 13, 0) + (l3 & 0) in
   let l4 = lit_st_bad_a(b, 8192) in
   let ok4 = l4 != 999999999 ? validate_json(b, 8192, 5, 0) : 1 in
   let l5 = lit_st_dd(b, 8192) in
-  let ok5 = l5 != 999999999 ? has_dotdot(b, 8192, 9) : 0 in
+  let ok5 = has_dotdot(b, 8192, 9) + (l5 & 0) in
   let l6 = lit_st_nodd(b, 8192) in
   let ok6 = l6 != 999999999 ? has_dotdot(b, 8192, 28) : 1 in
   (ok1 == 1 && ok2 == 0 && ok3 == 1 && ok4 == 0 && ok5 == 1 && ok6 == 0) ? (
-    let l = lit_st_ok(b, 2048) in let w = l != 999999999 ? sys_write(1, b + 2048, 33) : 0 in w != 999999999 ? 0 : 0
+    let l = lit_st_ok(b, 2048) in let w = sys_write(1, b + 2048, 33) + (l & 0) in 0 + (w & 0)
   ) : 1;
 
 effect(mmap)
@@ -4803,7 +4794,7 @@ effect(mmap, openat, read, close, write, clock_gettime)
 fn main() -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in
-  ac < 2 ? (let l = lit_usage(b, 2048) in let w = l != 999999999 ? sys_write(2, b + 2048, 194) : 0 in w != 999999999 ? 2 : 2) : (
+  ac < 2 ? (let l = lit_usage(b, 2048) in let w = sys_write(2, b + 2048, 194) + (l & 0) in 2 + (w & 0)) : (
     let b1 = copy_argv_z(b, 1, 256, 127) in
     let cl = c_len(b1, 256, 127) in
     let is_l1 = (let l = lit_c_list(b1, 2048) in l != 999999999 ? cmd_eq(b1, cl, 6) : 0) in
@@ -4813,18 +4804,18 @@ fn main() -> int =
       (let l = lit_c_selftest(b1, 2048) in l != 999999999 ? cmd_eq(b1, cl, 10) : 0) == 1 ? do_selftest(b1) : (
         (let l = lit_c_wobs(b1, 2048) in l != 999999999 ? cmd_eq(b1, cl, 14) : 0) == 1 ? do_wallet_observe(b1) : (
           (let l = lit_c_cdeb(b1, 2048) in l != 999999999 ? cmd_eq(b1, cl, 14) : 0) == 1 ? (
-            ac != 4 ? (let le = lit_err_args(b1, 2048) in let w = le != 999999999 ? sys_write(2, b1 + 2048, 9) : 0 in w != 999999999 ? 2 : 2) : do_contract(b1, 0)
+            ac != 4 ? (let le = lit_err_args(b1, 2048) in let w = sys_write(2, b1 + 2048, 9) + (le & 0) in 2 + (w & 0)) : do_contract(b1, 0)
           ) : (
             (let l = lit_c_cpre(b1, 2048) in l != 999999999 ? cmd_eq(b1, cl, 16) : 0) == 1 ? (
-              ac != 4 ? (let le = lit_err_args(b1, 2048) in let w = le != 999999999 ? sys_write(2, b1 + 2048, 9) : 0 in w != 999999999 ? 2 : 2) : do_contract(b1, 1)
+              ac != 4 ? (let le = lit_err_args(b1, 2048) in let w = sys_write(2, b1 + 2048, 9) + (le & 0) in 2 + (w & 0)) : do_contract(b1, 1)
             ) : (
               (let l = lit_c_vman(b1, 2048) in l != 999999999 ? cmd_eq(b1, cl, 16) : 0) == 1 ? do_verify_manifests(b1, ac >= 3 ? 1 : 0) : (
                 (let l = lit_c_vall(b1, 2048) in l != 999999999 ? cmd_eq(b1, cl, 19) : 0) == 1 ? do_verify_all_examples(b1, ac >= 3 ? 1 : 0) : (
                   (let l = lit_c_vfil(b1, 2048) in l != 999999999 ? cmd_eq(b1, cl, 11) : 0) == 1 ? (
-                    ac != 3 ? (let le = lit_err_args(b1, 2048) in let w = le != 999999999 ? sys_write(2, b1 + 2048, 9) : 0 in w != 999999999 ? 2 : 2) : do_verify_file(b1)
+                    ac != 3 ? (let le = lit_err_args(b1, 2048) in let w = sys_write(2, b1 + 2048, 9) + (le & 0) in 2 + (w & 0)) : do_verify_file(b1)
                   ) : (
                     (let l = lit_c_bench(b1, 2048) in l != 999999999 ? cmd_eq(b1, cl, 5) : 0) == 1 ? do_bench(b1, ac >= 3 ? 1 : 0) : (
-                      let le = lit_err_unk(b1, 2048) in let w = le != 999999999 ? sys_write(2, b1 + 2048, 16) : 0 in w != 999999999 ? 3 : 3
+                      let le = lit_err_unk(b1, 2048) in let w = sys_write(2, b1 + 2048, 16) + (le & 0) in 3 + (w & 0)
                     )
                   )
                 )
