@@ -2278,7 +2278,7 @@ fn occ_run_cross_epoch_gc_selftest(b:int) -> int =
   ((occ_get_state(b, s3, 803) != 1 || occ_get_epoch(b, sc, 8001) != 1 || occ_get_blast_deps(b, sc, 8001) != 14) ? 83 :
   (occ_eq_bytes(b, th_before, th_after, 64) != 1 ? 84 : 0)));
 
-effect(mmap, fs_rw, fs_ro, clock_gettime, exit_group)
+effect(mmap, fs_rw, fs_ro, getdents64, clock_gettime, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(33554432) in
   b <= 0 ? sys_exit(2) :
