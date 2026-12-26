@@ -326,7 +326,11 @@ resolve_app_elf() {
     fs_ops rm -f "$RES_ELF"
     tmp_elf=$(mktemp_cmd "$TMP_DIR/elf.XXXXXX")
     if [ -x "$DRIVER_ELF" ]; then
-      env_exec "$DRIVER_ELF" --det-compile "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result >/dev/null || { fs_ops rm -f "$tmp_elf" "$snap"; echo "ERR: gs_driver_p3.elf --det-compile failed" >&2; return 1; }
+      if [ "$_has_imp" = "1" ]; then
+        env_exec "$DRIVER_ELF" --det-compile "$gs_src" "$tmp_elf" >/dev/null || { fs_ops rm -f "$tmp_elf" "$snap"; echo "ERR: gs_driver_p3.elf --det-compile failed" >&2; return 1; }
+      else
+        env_exec "$DRIVER_ELF" --det-compile "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result >/dev/null || { fs_ops rm -f "$tmp_elf" "$snap"; echo "ERR: gs_driver_p3.elf --det-compile failed" >&2; return 1; }
+      fi
     else
       env_exec -e GS_SELFHOST_GEN_DIR="$GEN_DIR" "$LAUNCHER" "$snap" "$tmp_elf" --ordinal -1 --regions 0 --scalars "$RES_SCALARS" --bool-mask 0 --scalar-result
       check_zero_libc_elf64 "$tmp_elf" || { fs_ops rm -f "$tmp_elf" "$snap"; echo "ERR: invalid ELF64" >&2; return 1; }
