@@ -2457,7 +2457,7 @@ effect(mmap) fn mc_io_st_ok(dst:int) -> int =
   let c18 = mc_sb(dst, 72, 115) + mc_sb(dst, 73, 52) + mc_sb(dst, 74, 61) + mc_sb(dst, 75, 54) in
   let c19 = mc_sb(dst, 76, 32) + mc_sb(dst, 77, 115) + mc_sb(dst, 78, 53) + mc_sb(dst, 79, 61) in
   let c20 = mc_sb(dst, 80, 55) + mc_sb(dst, 81, 32) + mc_sb(dst, 82, 105) + mc_sb(dst, 83, 111) in
-  let c21 = mc_sb(dst, 84, 61) + mc_sb(dst, 85, 50) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 112) in
+  let c21 = mc_sb(dst, 84, 61) + mc_sb(dst, 85, 51) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 112) in
   let c22 = mc_sb(dst, 88, 97) + mc_sb(dst, 89, 114) + mc_sb(dst, 90, 115) + mc_sb(dst, 91, 101) in
   let c23 = mc_sb(dst, 92, 114) + mc_sb(dst, 93, 115) + mc_sb(dst, 94, 61) + mc_sb(dst, 95, 56) in
   let c24 = mc_sb(dst, 96, 10) + mc_sb(dst, 97, 0) in
@@ -2540,6 +2540,106 @@ effect(mmap) fn mc_io_err_meminfo(dst:int) -> int =
   let c27 = mc_sb(dst, 108, 97) + mc_sb(dst, 109, 116) + mc_sb(dst, 110, 104) + mc_sb(dst, 111, 62) in
   let c28 = mc_sb(dst, 112, 10) + mc_sb(dst, 113, 0) in
   113 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28) & 0);
+
+/// Exact NUL-terminated match for --cgroup flag
+effect(mmap) fn mc_eq_flag_cgroup(p:int) -> int =
+  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 99 && mc_ub(p, 3) == 103 && mc_ub(p, 4) == 114 && mc_ub(p, 5) == 111 && mc_ub(p, 6) == 117 && mc_ub(p, 7) == 112 && mc_ub(p, 8) == 0) ? 1 : 0;
+
+/// Default /proc/self/cgroup path for container-scan real I/O probe
+effect(mmap) fn mc_io_cs_def_path(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 112) + mc_sb(dst, 2, 114) + mc_sb(dst, 3, 111) in
+  let c1 = mc_sb(dst, 4, 99) + mc_sb(dst, 5, 47) + mc_sb(dst, 6, 115) + mc_sb(dst, 7, 101) in
+  let c2 = mc_sb(dst, 8, 108) + mc_sb(dst, 9, 102) + mc_sb(dst, 10, 47) + mc_sb(dst, 11, 99) in
+  let c3 = mc_sb(dst, 12, 103) + mc_sb(dst, 13, 114) + mc_sb(dst, 14, 111) + mc_sb(dst, 15, 117) in
+  let c4 = mc_sb(dst, 16, 112) + mc_sb(dst, 17, 0) in
+  17 + ((c0 + c1 + c2 + c3 + c4) & 0);
+
+/// Real I/O output for container-scan when cgroup file readable
+effect(mmap) fn mc_io_cs_ok(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 82) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 76) in
+  let c1 = mc_sb(dst, 4, 95) + mc_sb(dst, 5, 73) + mc_sb(dst, 6, 79) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 99) + mc_sb(dst, 9, 111) + mc_sb(dst, 10, 110) + mc_sb(dst, 11, 116) in
+  let c3 = mc_sb(dst, 12, 97) + mc_sb(dst, 13, 105) + mc_sb(dst, 14, 110) + mc_sb(dst, 15, 101) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 45) + mc_sb(dst, 18, 115) + mc_sb(dst, 19, 99) in
+  let c5 = mc_sb(dst, 20, 97) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 99) in
+  let c6 = mc_sb(dst, 24, 103) + mc_sb(dst, 25, 114) + mc_sb(dst, 26, 111) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 112) + mc_sb(dst, 29, 61) + mc_sb(dst, 30, 111) + mc_sb(dst, 31, 107) in
+  let c8 = mc_sb(dst, 32, 10) + mc_sb(dst, 33, 0) in
+  33 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0);
+
+/// Real I/O output for container-scan when target missing or symlink
+effect(mmap) fn mc_io_cs_miss(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 82) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 76) in
+  let c1 = mc_sb(dst, 4, 95) + mc_sb(dst, 5, 73) + mc_sb(dst, 6, 79) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 99) + mc_sb(dst, 9, 111) + mc_sb(dst, 10, 110) + mc_sb(dst, 11, 116) in
+  let c3 = mc_sb(dst, 12, 97) + mc_sb(dst, 13, 105) + mc_sb(dst, 14, 110) + mc_sb(dst, 15, 101) in
+  let c4 = mc_sb(dst, 16, 114) + mc_sb(dst, 17, 45) + mc_sb(dst, 18, 115) + mc_sb(dst, 19, 99) in
+  let c5 = mc_sb(dst, 20, 97) + mc_sb(dst, 21, 110) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 99) in
+  let c6 = mc_sb(dst, 24, 103) + mc_sb(dst, 25, 114) + mc_sb(dst, 26, 111) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 112) + mc_sb(dst, 29, 61) + mc_sb(dst, 30, 109) + mc_sb(dst, 31, 105) in
+  let c8 = mc_sb(dst, 32, 115) + mc_sb(dst, 33, 115) + mc_sb(dst, 34, 105) + mc_sb(dst, 35, 110) in
+  let c9 = mc_sb(dst, 36, 103) + mc_sb(dst, 37, 10) + mc_sb(dst, 38, 0) in
+  38 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
+
+/// 3-part fail-closed WHAT/WHY/FIX error when --cgroup value missing
+effect(mmap) fn mc_io_err_cgroup(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 87) + mc_sb(dst, 1, 72) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 84) in
+  let c1 = mc_sb(dst, 4, 58) + mc_sb(dst, 5, 32) + mc_sb(dst, 6, 99) + mc_sb(dst, 7, 111) in
+  let c2 = mc_sb(dst, 8, 110) + mc_sb(dst, 9, 116) + mc_sb(dst, 10, 97) + mc_sb(dst, 11, 105) in
+  let c3 = mc_sb(dst, 12, 110) + mc_sb(dst, 13, 101) + mc_sb(dst, 14, 114) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 115) + mc_sb(dst, 17, 99) + mc_sb(dst, 18, 97) + mc_sb(dst, 19, 110) in
+  let c5 = mc_sb(dst, 20, 32) + mc_sb(dst, 21, 45) + mc_sb(dst, 22, 45) + mc_sb(dst, 23, 99) in
+  let c6 = mc_sb(dst, 24, 103) + mc_sb(dst, 25, 114) + mc_sb(dst, 26, 111) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 112) + mc_sb(dst, 29, 32) + mc_sb(dst, 30, 109) + mc_sb(dst, 31, 105) in
+  let c8 = mc_sb(dst, 32, 115) + mc_sb(dst, 33, 115) + mc_sb(dst, 34, 105) + mc_sb(dst, 35, 110) in
+  let c9 = mc_sb(dst, 36, 103) + mc_sb(dst, 37, 32) + mc_sb(dst, 38, 112) + mc_sb(dst, 39, 97) in
+  let c10 = mc_sb(dst, 40, 116) + mc_sb(dst, 41, 104) + mc_sb(dst, 42, 59) + mc_sb(dst, 43, 32) in
+  let c11 = mc_sb(dst, 44, 87) + mc_sb(dst, 45, 72) + mc_sb(dst, 46, 89) + mc_sb(dst, 47, 58) in
+  let c12 = mc_sb(dst, 48, 32) + mc_sb(dst, 49, 102) + mc_sb(dst, 50, 108) + mc_sb(dst, 51, 97) in
+  let c13 = mc_sb(dst, 52, 103) + mc_sb(dst, 53, 32) + mc_sb(dst, 54, 114) + mc_sb(dst, 55, 101) in
+  let c14 = mc_sb(dst, 56, 113) + mc_sb(dst, 57, 117) + mc_sb(dst, 58, 105) + mc_sb(dst, 59, 114) in
+  let c15 = mc_sb(dst, 60, 101) + mc_sb(dst, 61, 115) + mc_sb(dst, 62, 32) + mc_sb(dst, 63, 112) in
+  let c16 = mc_sb(dst, 64, 97) + mc_sb(dst, 65, 116) + mc_sb(dst, 66, 104) + mc_sb(dst, 67, 32) in
+  let c17 = mc_sb(dst, 68, 118) + mc_sb(dst, 69, 97) + mc_sb(dst, 70, 108) + mc_sb(dst, 71, 117) in
+  let c18 = mc_sb(dst, 72, 101) + mc_sb(dst, 73, 59) + mc_sb(dst, 74, 32) + mc_sb(dst, 75, 70) in
+  let c19 = mc_sb(dst, 76, 73) + mc_sb(dst, 77, 88) + mc_sb(dst, 78, 58) + mc_sb(dst, 79, 32) in
+  let c20 = mc_sb(dst, 80, 112) + mc_sb(dst, 81, 97) + mc_sb(dst, 82, 115) + mc_sb(dst, 83, 115) in
+  let c21 = mc_sb(dst, 84, 32) + mc_sb(dst, 85, 45) + mc_sb(dst, 86, 45) + mc_sb(dst, 87, 99) in
+  let c22 = mc_sb(dst, 88, 103) + mc_sb(dst, 89, 114) + mc_sb(dst, 90, 111) + mc_sb(dst, 91, 117) in
+  let c23 = mc_sb(dst, 92, 112) + mc_sb(dst, 93, 32) + mc_sb(dst, 94, 60) + mc_sb(dst, 95, 112) in
+  let c24 = mc_sb(dst, 96, 97) + mc_sb(dst, 97, 116) + mc_sb(dst, 98, 104) + mc_sb(dst, 99, 62) in
+  let c25 = mc_sb(dst, 100, 10) + mc_sb(dst, 101, 0) in
+  101 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25) & 0);
+
+/// Read-only O_RDONLY|O_NOFOLLOW probe for container-scan cgroup=<ok|missing>
+effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_cs_probe(mem:int, path_ptr:int) -> int =
+  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let exists = fd >= 0 ? 1 : 0 in
+  let uc = fd >= 0 ? sys_close(fd) : 0 in
+  let mb = mem + 256 in
+  let ml = (exists == 1 ? mc_io_cs_ok(mb) : mc_io_cs_miss(mb)) + (uc & 0) in
+  let wr = sys_write(1, mb, ml) in
+  sys_exit(wr == ml ? 0 : 1);
+
+/// Fixture string --cgroup for Step 3 regression guard
+effect(mmap) fn mc_io_cs_fix_flag(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 99) + mc_sb(dst, 3, 103) in
+  let c1 = mc_sb(dst, 4, 114) + mc_sb(dst, 5, 111) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 112) in
+  let c2 = mc_sb(dst, 8, 0) in
+  8 + ((c0 + c1 + c2) & 0);
+
+/// Permanent regression guard for Stage 5 Real I/O Parity Step 3 (container-scan)
+effect(mmap) fn mc_cs_io_guard(mem:int) -> int =
+  let buf = mem + 5632 in
+  let ok_l = mc_io_cs_ok(buf) in
+  let ms_l = mc_io_cs_miss(buf + 128) in
+  let r0 = (ok_l > 0 && ms_l == ok_l + 5) ? 0 : 1 in
+  let dp_l = mc_io_cs_def_path(buf + 256) in
+  let r1 = dp_l == 17 ? 0 : 1 in
+  let fl_l = mc_io_cs_fix_flag(buf + 320) in
+  let r2 = mc_eq_flag_cgroup(buf + 320 + (fl_l & 0)) == 1 ? 0 : 1 in
+  let r3 = mc_eq_flag_cgroup(buf + 256) == 0 ? 0 : 1 in
+  r0 + r1 + r2 + r3;
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for ru-resource-policy-guard meminfo=<ok|missing>
 effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_rrpg_probe(mem:int, path_ptr:int) -> int =
@@ -2796,9 +2896,11 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
             f_io != 0 ? sys_exit(9) : (
               mc_s5_fc_guard(mem) != 0 ? sys_exit(10) : (
                 mc_rrpg_io_guard(mem) != 0 ? sys_exit(11) : (
+                mc_cs_io_guard(mem) != 0 ? sys_exit(12) : (
                 let ml = mc_io_st_ok(b) in
                 let w = sys_write(1, b, ml) in
                 sys_exit(w == ml ? 0 : 1)
+                )
                 )
               )
             )
@@ -2992,6 +3094,14 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
         let wr = sys_write(1, mb, ml) in
         sys_exit(wr == ml ? 0 : 1)
       ) :
+      (mc_eq_s5_cs(mp) == 1 && argc >= 4 && mc_eq_flag_cgroup(cli_argv_ptr(3)) == 1) ? (
+        argc < 5 ? (
+          let mb = mem + 256 in
+          let ml = mc_io_err_cgroup(mb) in
+          let wr = sys_write(2, mb, ml) in
+          sys_exit((wr & 0) + 64)
+        ) : argc > 5 ? mc_s5_fail_flag(mem) : mc_run_cs_probe(mem, cli_argv_ptr(4))
+      ) :
       (mc_eq_s5_rrpg(mp) == 1 && argc >= 4 && mc_eq_flag_meminfo(cli_argv_ptr(3)) == 1) ? (
         argc < 5 ? (
           let mb = mem + 256 in
@@ -3002,10 +3112,9 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
       ) :
       (mc_s5_mode_is(mp) == 1 && mc_s5_args_ok(argc) == 0) ? mc_s5_fail_flag(mem) :
       mc_eq_s5_cs(mp) == 1 ? (
-        let mb = mem + 256 in
-        let ml = mc_s5_out_cs(mb) in
-        let wr = sys_write(1, mb, ml) in
-        sys_exit(wr == ml ? 0 : 1)
+        let dp = mem + 512 in
+        let dl = mc_io_cs_def_path(dp) in
+        mc_run_cs_probe(mem + (dl & 0), dp)
       ) :
       mc_eq_s5_sc(mp) == 1 ? (
         let mb = mem + 256 in
