@@ -24,7 +24,7 @@ fn t_put2(s: ints, pos: int, a: int, b: int) -> ints =
 
 fn t_record(s: ints, slot: int, ok: int) -> ints =
   let s1 = ints_set(s, 500 + slot, ok) in
-  ints_set(s1, 548, ints_get(s1, 548) + ok);
+  ints_set(s1, 548, ints_get(s1, 548, 0) + ok);
 
 // Populate descriptor header s[600..605]
 fn t_cfg(s: ints, fmt: int, cmt: int, eol: int, flags: int, nkeys: int) -> ints =
@@ -64,7 +64,7 @@ fn t_write_kv_eq(s: ints, off: int, k0: int, k1: int, k2: int, k3: int) -> ints 
 
 fn t_check_err(s: ints, slot: int, off: int, len: int, want_err: int) -> ints =
   let s1 = std_schema_parse_validate(s, off, len) in
-  let got = ints_get(s1, 607) in
+  let got = ints_get(s1, 607, 0) in
   t_record(s1, slot, (got == want_err) ? 1 : 0);
 
 // Part A: 8 scalar envelope checks (slots 0..7)
