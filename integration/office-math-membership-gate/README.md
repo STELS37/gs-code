@@ -1,4 +1,4 @@
-# Office Math Membership, Governance, Migration, FX & Adversarial Gate (MP-2i)
+# Office Math Membership, Governance, Migration, FX & Adversarial Gate (MP-2j)
 
 Unified single-command verification (`sh scripts/gs office-math-gate`) bridging three pure-GS, zero-libc, deterministic ELF64 binaries built on demand into `.gs-cache/cas/`:
 
@@ -10,7 +10,12 @@ Unified single-command verification (`sh scripts/gs office-math-gate`) bridging 
 2. `apps/pure-gs/office-managers-os/main.gs` (`--scalars 8 --scalar-result`): governance verdict checks (`domain_id=0` -> `-1` FailClosed; `(1, 1)` -> `9001` EmergencyFloor; `(2, 1)` -> `9002`; `(1872, 1)` -> `991072`).
 3. `tender_offer_authority_contract.gs` (`--scalars 1 --scalar-result`): 15-code rejection parity + native 2,048-row `rev7 -> rev8` pipeline (`0` = PASS).
 
-Extended with `mode=10` (`62..64`), `mode=11` (`65..67`), `mode=12` (`68..70`), and `mode=13` (`om_mp2i_guard`: multi-tenant/dual-consumer isolation `71`, cumulative FX rounding drift/zero-tol conservation `72`, post-`rev9` rollback fail-closed `73`) — all wired into `scripts/gs office-math-gate`. Verified under `env -i PATH=""` with `276/276 (100.0%)` negative mutations and dual-consumer `verify-receipts PASS` (`2/2`).
+Extended with `mode=10` (`62..64`), `mode=11` (`65..67`), `mode=12` (`68..70`), and `mode=13` (`om_mp2i_guard`: multi-tenant/dual-consumer isolation `71`, cumulative FX rounding drift/zero-tol conservation `72`, post-`rev9` rollback fail-closed `73`), plus `mode=14` (`om_mp2j_guard`: cross-epoch multi-currency settlement netting `RUB`/`USD`/`EUR` with zero-residual and max-slippage fail-closed bound `74`, split-authority dual-signature quorum mismatch & stale epoch rejection `75`) — all wired into `scripts/gs office-math-gate`. Verified under `env -i PATH=""` with `300/300 (100.0%)` negative mutations and dual-consumer `verify-receipts PASS` (`2/2`).
+
+### `receipts-verify-all --json` Consumer Discovery (MP-2j Verified)
+- Exact CLI contract (`selfhost-pure-gs/runtime/gs_driver_p3.c:6198-6201`, `cmd_receipts_verify_all` at `:5499-5545`): `receipts-verify-all [--json] [cas_dir]` (default `cas_dir` = `.gs-cache/cas`).
+- Takes a **single** `cas_dir` path (multiple positional arguments silently overwrite `cdir` with the last argument) and scans `<cas_dir>/pins/*.pin` via `getdents64`, reading the first line of each `.pin` file as a `consumer_dir` path and calling `verify_receipts_chain_rc` on it.
+- When `<cas_dir>/pins` is missing or empty, it returns `{"status":"PASS","total":0,"pass":0,"fail":0,"consumers":[]}` (exit `0`). For isolated temp consumer directories without a matching `<cas_dir>/pins/*.pin`, use `verify-receipts <consumer_dir>` per consumer or point `receipts-verify-all --json <cas_dir>` at the CAS dir populated by `activate --cas-dir <cas_dir>`.
 
 ### MP-6i Cutover Boundary Contracts: Advisory-Lock TX & PDF-1.4 Byte-Parity (62/62 PASS)
 - `toa_tx_lock_ok`: monotonic PostgreSQL advisory-lock fencing token (`401` stale epoch), concurrent duplicate `request_id` rejection (`402`), and non-atomic partial commit / unsynced WAL rejection (`403`).
