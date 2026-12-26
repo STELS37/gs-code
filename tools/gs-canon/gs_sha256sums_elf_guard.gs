@@ -78,7 +78,7 @@ fn emit_u64_step(st:int, i:int, fd:int) -> int =
    let z = buf_set_byte(st, 4120 - n, 48 + r) in
    sset(sset(st, 0, q), 1, n + 1) + (z & 0));
 
-effect(write)
+effect(write, mem)
 fn emit_u64(st:int, fd:int, v:int) -> int =
   v == 0 ? emit_byte(st, fd, 48) :
   (let st1 = sset(sset(st, 0, v), 1, 0) in
@@ -87,7 +87,7 @@ fn emit_u64(st:int, fd:int, v:int) -> int =
    let w = sys_write(fd, st2 + 4121 - n, n) in
    st2 + (w & 0));
 
-effect(write)
+effect(write, mem)
 fn emit_ok(st:int, refs:int) -> int =
   let z =
     buf_set_byte(st, 4096, 71) + buf_set_byte(st, 4097, 83) + buf_set_byte(st, 4098, 95) +
@@ -101,7 +101,7 @@ fn emit_ok(st:int, refs:int) -> int =
   let s1 = emit_u64(st + ((z + w) & 0), 1, refs) in
   emit_byte(s1, 1, 10);
 
-effect(write)
+effect(write, mem)
 fn emit_fail(st:int, missing:int) -> int =
   let z =
     buf_set_byte(st, 4096, 71) + buf_set_byte(st, 4097, 83) + buf_set_byte(st, 4098, 95) +
@@ -131,7 +131,7 @@ fn emit_st_ok(st:int) -> int =
   let w = sys_write(1, st + 4096, 22) in
   st + ((z + w) & 0);
 
-effect(openat, read, close)
+effect(openat, read, close, mem)
 fn read_file_step(st:int, i:int) -> int =
   let pos = sget(st, 5) in
   let rem = 131000 - pos in

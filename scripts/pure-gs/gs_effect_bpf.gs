@@ -2,10 +2,10 @@
 // Usage: gs_effect_bpf.elf <--check|--emit-bpf-hex> <src.gs> [entry_fn]
 //        gs_effect_bpf.elf --emit-bpf-bin <src.gs> <out.bpf> [entry_fn]
 
-fn rd_u16(b:int, off:int) -> int =
+effect(pure) fn rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
-fn rd_u32(b:int, off:int) -> int =
+effect(pure) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 fn rd_u64(b:int, off:int) -> int =
@@ -70,7 +70,7 @@ fn skip_ws_step(acc:int, k:int, b:int) -> int =
   let e = rd_u32(b, 448) in
   (p < e && is_ws(buf_byte(b, 65536 + p)) == 1) ? (p + 1) : (1048576 + p);
 
-fn skip_ws(b:int, p:int, e:int) -> int =
+effect(pure) fn skip_ws(b:int, p:int, e:int) -> int =
   let u = wr_u32(b, 448, e) in
   (iterate(skip_ws_step, (e > p ? e - p : 0) + u * 0, p, b)) % 1048576;
 
@@ -105,7 +105,7 @@ fn find_ch_step(acc:int, k:int, b:int) -> int =
   p >= e ? (1048576 + e) :
   buf_byte(b, 65536 + p) == ch ? (1048576 + p) : (p + 1);
 
-fn find_char(b:int, p:int, e:int, ch:int) -> int =
+effect(pure) fn find_char(b:int, p:int, e:int, ch:int) -> int =
   p >= e ? e :
   let u0 = wr_u32(b, 448, e) in
   let u1 = wr_u32(b, 452, ch) in
@@ -163,7 +163,7 @@ fn tbl_lookup_step(acc:int, i:int, b:int) -> int =
   let m = iterate(eq_buf_step, len + u * 0, 1, b) in
   m == 1 ? i : acc;
 
-fn tbl_lookup_src(b:int, tbl:int, cnt:int, src_s:int, src_l:int) -> int =
+effect(pure) fn tbl_lookup_src(b:int, tbl:int, cnt:int, src_s:int, src_l:int) -> int =
   cnt <= 0 ? (0 - 1) :
   let u0 = wr_u32(b, 448, 65536 + src_s) in
   let u1 = wr_u32(b, 452, tbl) in
@@ -178,7 +178,7 @@ fn copy_from_src_step(acc:int, k:int, b:int) -> int =
   let w = buf_set_byte(b, dst + k, buf_byte(b, 65536 + src + k)) in
   acc + w * 0;
 
-fn tbl_add_src(b:int, tbl:int, cnt:int, max_cnt:int, s:int, l:int) -> int =
+effect(pure) fn tbl_add_src(b:int, tbl:int, cnt:int, max_cnt:int, s:int, l:int) -> int =
   let cl = l > 63 ? 63 : l in
   cnt >= max_cnt ? cnt :
   let off = tbl + cnt * 64 in
@@ -210,7 +210,7 @@ fn tbl_lookup_abs(b:int, tbl:int, cnt:int, qoff:int, qlen:int) -> int =
 //   -2 = pure/exit/exit_group (valid, no non-pure bit)
 //   -1 = unknown effect (error)
 //   0..21 = bit index
-fn b_at(b:int, s:int, k:int) -> int = buf_byte(b, 65536 + s + k);
+effect(pure) fn b_at(b:int, s:int, k:int) -> int = buf_byte(b, 65536 + s + k);
 
 fn is_tok2(b:int, s:int, n:int, c0:int, c1:int) -> int =
   (n == 2 && b_at(b, s, 0) == c0 && b_at(b, s, 1) == c1) ? 1 : 0;
@@ -221,7 +221,7 @@ fn is_tok3(b:int, s:int, n:int, c0:int, c1:int, c2:int) -> int =
 fn is_tok4(b:int, s:int, n:int, c0:int, c1:int, c2:int, c3:int) -> int =
   (n == 4 && b_at(b, s, 0) == c0 && b_at(b, s, 1) == c1 && b_at(b, s, 2) == c2 && b_at(b, s, 3) == c3) ? 1 : 0;
 
-fn eff_name_to_bit(b:int, s:int, e:int) -> int =
+effect(pure) fn eff_name_to_bit(b:int, s:int, e:int) -> int =
   let n = e - s in
   let c0 = n > 0 ? b_at(b, s, 0) : 0 in
   let c1 = n > 1 ? b_at(b, s, 1) : 0 in

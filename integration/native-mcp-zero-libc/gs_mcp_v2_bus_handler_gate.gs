@@ -197,9 +197,9 @@ effect(read, write, time) fn bh_batch_step(bi_raw:int, acc:int, ctx:int) -> int 
   let _so = bh_put64(ctx, 56, prev_ok + ok8) in
   prev_ok + ok8 + ((_sl + _so) & 0);
 
-fn bh_d(v:int, div:int) -> int = 48 + ((v / div) % 10);
+effect(pure) fn bh_d(v:int, div:int) -> int = 48 + ((v / div) % 10);
 
-fn bh_put_dec(b:int, off:int, v:int) -> int =
+effect(pure) fn bh_put_dec(b:int, off:int, v:int) -> int =
   v < 10 ? (off + 1 + (bh_sb(b, off, bh_d(v, 1)) & 0)) :
   (v < 100 ? (off + 2 + ((bh_sb(b, off, bh_d(v, 10)) + bh_sb(b, off + 1, bh_d(v, 1))) & 0)) :
   (v < 1000 ? (off + 3 + ((bh_sb(b, off, bh_d(v, 100)) + bh_sb(b, off + 1, bh_d(v, 10)) + bh_sb(b, off + 2, bh_d(v, 1))) & 0)) :

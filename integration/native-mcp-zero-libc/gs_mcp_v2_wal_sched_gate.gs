@@ -115,8 +115,8 @@ effect(read,write,time) fn bstep(bi_r:int,acc:int,ctx:int)->int=
   let _u=p64(lats,(bi&127)*8,dt>=0?dt:0)+p64(ctx,56,pok+ok4) in
   pok+ok4+(_u&0);
 
-fn ddg(v:int,dv:int)->int=48+((v/dv)%10);
-fn dec(b:int,o:int,v:int)->int=
+effect(pure) fn ddg(v:int,dv:int)->int=48+((v/dv)%10);
+effect(pure) fn dec(b:int,o:int,v:int)->int=
   v<10?(o+1+(s1(b,o,ddg(v,1))&0)):
   (v<100?(o+2+((s1(b,o,ddg(v,10))+s1(b,o+1,ddg(v,1)))&0)):
   (v<1000?(o+3+((s1(b,o,ddg(v,100))+s1(b,o+1,ddg(v,10))+s1(b,o+2,ddg(v,1)))&0)):

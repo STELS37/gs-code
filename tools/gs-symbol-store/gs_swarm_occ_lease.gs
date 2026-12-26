@@ -1825,7 +1825,7 @@ fn occ_now_ns(b:int) -> int =
   let _r = sys_clock_gettime(1, b + 240256) in
   occ_rd_u64(b + 240256, 0) * 1000000000 + occ_rd_u64(b + 240256, 8);
 
-fn occ_wide_us_to_bin(us:int) -> int =
+effect(pure) fn occ_wide_us_to_bin(us:int) -> int =
   us < 64 ? us :
   (us < 1088 ? (64 + ((us - 64) / 16)) :
   (us < 17472 ? (128 + ((us - 1088) / 256)) :

@@ -535,7 +535,7 @@ fn run_compile(st:int, comp:int, src:int, out_p:int) -> int =
   );
 
 // --- Reference mix64 & commitments (exact mirror of verify-e2e-triad.py) ---
-fn mix64(x:int) -> int =
+effect(pure) fn mix64(x:int) -> int =
   let a = (x ^ (x >> 17)) * 1315423911 in
   let b = (a ^ (a >> 13)) * 2654435761 in
   (b ^ (b >> 16)) & mask31();

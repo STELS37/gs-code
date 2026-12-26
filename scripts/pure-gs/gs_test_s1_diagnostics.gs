@@ -3,7 +3,7 @@
 // Usage: gs_test_s1_diagnostics.elf <results_dir>
 // Requires --dep std/slice.gs
 
-fn rd_u32(b:int, off:int) -> int =
+effect(pure) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
 fn wr_u32(b:int, off:int, v:int) -> int =
@@ -13,7 +13,7 @@ fn wr_u32(b:int, off:int, v:int) -> int =
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
-fn rd_u64(b:int, off:int) -> int =
+effect(pure) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
 fn wr_u64(b:int, off:int, v:int) -> int =
@@ -26,7 +26,7 @@ fn cstr_len_step(acc:int, i:int, p:int) -> int =
 fn cstr_len(p:int) -> int =
   iterate(cstr_len_step, 512, 0 - 1, p);
 
-fn find_sub_step(acc:int, i:int, st:int) -> int =
+effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
   let hay = rd_u64(st, 0) in
   let hlen = rd_u64(st, 8) in
@@ -92,12 +92,12 @@ fn parse_rc_step(acc:int, i:int, st:int) -> int =
   let c = i < lim ? buf_byte(b, i) : 0 in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 
-fn parse_rc(b:int, n:int, st:int) -> int =
+effect(pure) fn parse_rc(b:int, n:int, st:int) -> int =
   n <= 0 ? (0 - 1) :
   let u = wr_u64(st, 0, b) + wr_u64(st, 8, n) in
   iterate(parse_rc_step, n > 16 ? 16 : n, 0 + u * 0, st);
 
-effect(fs_ro)
+effect(fs_ro, mem)
 fn check_one(idx:int, expect_nz:int, tok_id:int, ctx:int) -> int =
   let pool = rd_u64(ctx, 0) in
   let path_b = rd_u64(ctx, 8) in
@@ -130,7 +130,7 @@ fn check_one(idx:int, expect_nz:int, tok_id:int, ctx:int) -> int =
   let pos = find_sub(out_b, outn, tok, tok_l, st + 64) in
   (rc_ok == 1 && pos >= 0) ? 1 : 0;
 
-effect(fs_ro)
+effect(fs_ro, mem)
 fn check_loop_step(acc:int, i:int, ctx:int) -> int =
   let idx = i + 1 in
   let expect_nz = idx <= 10 ? 1 : 0 in

@@ -4,7 +4,7 @@ import std/net
 // std/verify_io_net_gate.gs — Deterministic pure-GS zero-libc gate for std/io & std/net.
 // Reuses std/io_contract & std/net_contract selftests; exits 0 iff all 64 checks pass.
 
-effect(exit_group)
+effect(exit_group, net_tcp)
 
 fn chk_io_sys() -> int =
   let c1 = (io_contract_selftest(0) == 0 ? 1 : 0) +

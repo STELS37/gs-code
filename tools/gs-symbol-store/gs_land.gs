@@ -519,7 +519,7 @@ fn write_pid_to_lock(st:int, fd:int) -> int =
   let w = sys_write(fd, st2 + (4201 - n) + (z & 0), n + 1) in
   w >= 0 ? 0 : (0 - 1);
 
-fn trim_dec_len(st:int, off:int, n:int) -> int =
+effect(pure) fn trim_dec_len(st:int, off:int, n:int) -> int =
   n <= 0 ? 0 :
   (let c = buf_byte(st, off + n - 1) in
    (c == 10 || c == 13 || c == 32) ? (n - 1) : n);

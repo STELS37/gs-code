@@ -120,9 +120,9 @@ fn ad_dec_len(v:int) -> int =
   (v < 100000 ? 5 : (v < 1000000 ? 6 : (v < 10000000 ? 7 :
   (v < 100000000 ? 8 : (v < 1000000000 ? 9 : 10))))))));
 
-fn ad_d(v:int, div:int) -> int = 48 + ((v / div) % 10);
+effect(pure) fn ad_d(v:int, div:int) -> int = 48 + ((v / div) % 10);
 
-fn ad_put_dec(b:int, off:int, v:int) -> int =
+effect(pure) fn ad_put_dec(b:int, off:int, v:int) -> int =
   v < 10 ? (off + 1 + (ad_sb(b, off, ad_d(v, 1)) & 0)) :
   (v < 100 ? (off + 2 + ((ad_sb(b, off, ad_d(v, 10)) + ad_sb(b, off + 1, ad_d(v, 1))) & 0)) :
   (v < 1000 ? (off + 3 + ((ad_sb(b, off, ad_d(v, 100)) + ad_sb(b, off + 1, ad_d(v, 10)) + ad_sb(b, off + 2, ad_d(v, 1))) & 0)) :
