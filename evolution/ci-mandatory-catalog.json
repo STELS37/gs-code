@@ -6976,6 +6976,56 @@
       "legacy_obligations": [
         "ci_obligation_integrity"
       ]
+    },
+    {
+      "id": "clone-manager-sidecar",
+      "category": "runtime",
+      "source": "integration/fleet-sidecars/clone_manager_sidecar.gs",
+      "tool": "gs-native-linux",
+      "inputs": [
+        "integration/fleet-sidecars/clone_manager_sidecar.gs",
+        "integration/fleet-sidecars/gs-clone-manager-sidecar.service",
+        "integration/fleet-sidecars/BLUEGREEN_CUTOVER.md"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "DET=2/2 zero-libc Frame-ABI v1 clone-manager guard sidecar (1000/1000 soak, MemoryMax=32M, FD_DELTA=0)"
+      },
+      "real_failures": [
+        "regression in clone-manager sync/backup/disk/lock guard or non-deterministic zero-libc output"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ]
+    },
+    {
+      "id": "gs-mail-mx2-sidecar",
+      "category": "runtime",
+      "source": "integration/fleet-sidecars/gs_mail_mx2_sidecar.gs",
+      "tool": "gs-native-linux",
+      "inputs": [
+        "integration/fleet-sidecars/gs_mail_mx2_sidecar.gs",
+        "integration/fleet-sidecars/gs-mail-mx2-sidecar.service",
+        "integration/fleet-sidecars/BLUEGREEN_CUTOVER.md"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "DET=2/2 zero-libc Frame-ABI v1 gs-mail-mx2 policy guard sidecar (1000/1000 soak, MemoryMax=32M, FD_DELTA=0)"
+      },
+      "real_failures": [
+        "regression in gs-mail-mx2 SPF/DKIM/TLS/queue/rate policy guard or non-deterministic zero-libc output"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ]
     }
   ]
 }

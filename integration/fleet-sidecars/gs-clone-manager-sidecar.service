@@ -1,0 +1,11 @@
+[Unit]
+Description=Pure-GS zero-libc clone-manager sidecar (blue/green template)
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/gs/fleet-sidecars/clone_manager_sidecar.elf
+MemoryMax=32M
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=true
