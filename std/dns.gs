@@ -304,3 +304,13 @@ fn std_dns_wire_txid_edns_ok(req_txid:int, resp_txid:int, qdcount:int, udp_paylo
 fn std_dns_rrsig_skew_window_ok(inception:int, expiration:int, now_ts:int, max_skew:int) -> int =
   (inception >= expiration || max_skew < 0 || max_skew > 300) ? 0 :
   ((now_ts + max_skew) >= inception && now_ts <= (expiration + max_skew)) ? 1 : 0;
+
+// RFC 1035 compression pointer backward-only & bounded hop guard (prevents forward/self/deep loops).
+fn std_dns_ptr_backref_ok(cur_off:int, target_off:int, depth:int, max_depth:int) -> int =
+  (cur_off < 12 || target_off < 12 || target_off >= cur_off) ? 0 :
+  (max_depth <= 0 || max_depth > 8 || depth < 0 || depth >= max_depth) ? 0 : 1;
+
+// RFC 6891 EDNS0 OPT (rtype=41) version==0, UDP payload 512..4096, and ext_rcode 0..255 check.
+fn std_dns_edns0_opt_ver_ok(rtype:int, version:int, udp_payload:int, ext_rcode:int) -> int =
+  (rtype != 41 || version != 0) ? 0 :
+  (udp_payload >= 512 && udp_payload <= 4096 && ext_rcode >= 0 && ext_rcode <= 255) ? 1 : 0;

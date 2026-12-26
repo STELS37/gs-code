@@ -182,3 +182,13 @@ fn x509_crl_delta_seq_ok(base_crl_num:int, delta_crl_num:int, base_this_update:i
 fn x509_ku_tls_leaf_ok(ku_bits:int, is_ecdsa:int) -> int =
   ((ku_bits & 128) == 0) ? 0 :
   (is_ecdsa != 0) ? (((ku_bits & 32) == 0) ? 1 : 0) : 1;
+
+// RFC 6125 SAN wildcard depth/position guard: wildcard allowed only at leftmost label with >=3 labels.
+fn x509_san_wc_depth_ok(is_wildcard:int, label_count:int, wc_pos:int) -> int =
+  (is_wildcard == 0) ? ((label_count >= 1 && wc_pos == 0) ? 1 : 0) :
+  (wc_pos == 0 && label_count >= 3) ? 1 : 0;
+
+// RFC 6960 / RFC 5280 AIA OCSP responder URI scheme (1=http, 2=https) & length bounds guard.
+fn x509_aia_ocsp_uri_ok(scheme_kind:int, uri_len:int, has_ctrl:int) -> int =
+  ((scheme_kind != 1 && scheme_kind != 2) || has_ctrl != 0) ? 0 :
+  (uri_len >= 8 && uri_len <= 512) ? 1 : 0;
