@@ -806,6 +806,13 @@ fn set_gen_env(m:int, gen_dir:int) -> int =
   (wr_u64_le(ep, 0, es) + wr_u64_le(ep, 8, 0) + _p1) & 0;
 
 effect(mmap)
+fn set_nocache_env(m:int) -> int =
+  let b = o_envstr(m) + 640 in
+  let u = wr_u64_le(b, 0, 4702707230126854983) + buf_set_byte(b, 8, 67) + buf_set_byte(b, 9, 72) + buf_set_byte(b, 10, 69) + buf_set_byte(b, 11, 61) + buf_set_byte(b, 12, 49) + buf_set_byte(b, 13, 0) in
+  let ep = o_ep(m) in
+  (wr_u64_le(ep, 8, b) + wr_u64_le(ep, 16, 0) + u) & 0;
+
+effect(mmap)
 fn load_stage_bin_name(b:int, idx:int) -> int =
   idx == 0 ? lit_b_s1(b) : idx == 1 ? lit_b_s2(b) : idx == 2 ? lit_b_s3(b) : idx == 3 ? lit_b_s4(b) : lit_b_s5(b);
 
@@ -1483,7 +1490,7 @@ fn cmd_det_compile(m:int, argc:int) -> int =
   let _lb = lit_launcher(lbin) in
   let defg = o_work(m) in
   let _dg = lit_def_stages(defg) in
-  let _env = set_gen_env(m, defg + (_dg & 0)) in
+  let _env = set_gen_env(m, defg + (_dg & 0)) + set_nocache_env(m) in
   let p1 = o_p1(m) in
   let _p1 = lit_suf_d1(p1 + cstr_cat_into(p1, 0, cli_argv_ptr(3), 512)) in
   let p2 = o_p2(m) in
