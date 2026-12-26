@@ -1463,6 +1463,42 @@ static int resolve_visit(const char *raw_path, const char *std_id,
     return 0;
 }
 
+/* Pillar 5 unified lowering/strip helpers */
+static int p5_starts_with(const u8 *s, u64 len, const char *prefix) {
+    u64 i = 0;
+    while (i < len && (s[i] == ' ' || s[i] == '\t')) i++;
+    u64 k = 0;
+    while (prefix[k]) {
+        if (i + k >= len || s[i + k] != (u8)prefix[k]) return 0;
+        k++;
+    }
+    return 1;
+}
+
+static int p5_is_block_start(const u8 *s, u64 len) {
+    return p5_starts_with(s, len, "enum ") ||
+           p5_starts_with(s, len, "topology ") ||
+           p5_starts_with(s, len, "machine ") ||
+           p5_starts_with(s, len, "law ");
+}
+
+static void p5_update_brace_depth(const u8 *s, u64 len, int *depth, int *seen_open) {
+    int in_str = 0;
+    for (u64 i = 0; i < len; i++) {
+        u8 c = s[i];
+        u8 n = (i + 1 < len) ? s[i + 1] : 0;
+        if (in_str) {
+            if (c == '\\' && i + 1 < len) { i++; continue; }
+            if (c == '"') in_str = 0;
+            continue;
+        }
+        if (c == '/' && n == '/') break;
+        if (c == '"') { in_str = 1; continue; }
+        if (c == '{') { (*depth)++; *seen_open = 1; }
+        else if (c == '}') { (*depth)--; }
+    }
+}
+
 static int append_file_stripped(const char *path, int strip_imports, u64 *bundle_line_io) {
     u64 flen = 0;
     if (read_file_raw(path, g_file_buf, MAX_FILE_BYTES, &flen) < 0) {
@@ -1473,19 +1509,60 @@ static int append_file_stripped(const char *path, int strip_imports, u64 *bundle
     u64 pos = 0;
     u64 lines_added = 0;
     char tmp_spec[IMP_MAX_SPEC];
+    int p5_skip_brace = 0, p5_depth = 0, p5_seen_open = 0;
     while (pos < flen) {
         u64 ls = pos;
         while (pos < flen && g_file_buf[pos] != '\n') pos++;
         u64 le = pos;
         int has_nl = (pos < flen && g_file_buf[pos] == '\n');
         if (has_nl) pos++;
+        u64 ll = le - ls;
 
-        if (strip_imports && parse_import_line(g_file_buf + ls, le - ls, tmp_spec, sizeof(tmp_spec), 0)) {
+        if (strip_imports && p5_skip_brace) {
+            p5_update_brace_depth(g_file_buf + ls, ll, &p5_depth, &p5_seen_open);
+            if (p5_seen_open && p5_depth <= 0) {
+                p5_skip_brace = 0;
+                p5_depth = 0;
+                p5_seen_open = 0;
+            }
+            if (g_bundle_len + 1 >= IMP_BUNDLE_CAP) return -1;
+            g_bundle_buf[g_bundle_len++] = '\n';
+        } else if (strip_imports && parse_import_line(g_file_buf + ls, ll, tmp_spec, sizeof(tmp_spec), 0)) {
             /* Preserve line numbers by emitting an empty line */
             if (g_bundle_len + 1 >= IMP_BUNDLE_CAP) return -1;
             g_bundle_buf[g_bundle_len++] = '\n';
+        } else if (strip_imports && p5_is_block_start(g_file_buf + ls, ll)) {
+            p5_skip_brace = 1;
+            p5_depth = 0;
+            p5_seen_open = 0;
+            p5_update_brace_depth(g_file_buf + ls, ll, &p5_depth, &p5_seen_open);
+            if (p5_seen_open && p5_depth <= 0) {
+                p5_skip_brace = 0;
+                p5_depth = 0;
+                p5_seen_open = 0;
+            }
+            if (g_bundle_len + 1 >= IMP_BUNDLE_CAP) return -1;
+            g_bundle_buf[g_bundle_len++] = '\n';
+        } else if (strip_imports && p5_starts_with(g_file_buf + ls, ll, "node(")) {
+            if (g_bundle_len + 1 >= IMP_BUNDLE_CAP) return -1;
+            g_bundle_buf[g_bundle_len++] = '\n';
+        } else if (strip_imports && p5_starts_with(g_file_buf + ls, ll, "ensures ")) {
+            int has_eq = 0;
+            for (u64 k = ll; k > 0; k--) {
+                u8 ch = g_file_buf[ls + k - 1];
+                if (ch == ' ' || ch == '\t' || ch == '\r') continue;
+                if (ch == '=') has_eq = 1;
+                break;
+            }
+            if (has_eq) {
+                if (g_bundle_len + 2 >= IMP_BUNDLE_CAP) return -1;
+                g_bundle_buf[g_bundle_len++] = '=';
+                g_bundle_buf[g_bundle_len++] = '\n';
+            } else {
+                if (g_bundle_len + 1 >= IMP_BUNDLE_CAP) return -1;
+                g_bundle_buf[g_bundle_len++] = '\n';
+            }
         } else {
-            u64 ll = le - ls;
             if (g_bundle_len + ll + 1 >= IMP_BUNDLE_CAP) return -1;
             if (ll > 0) {
                 gs_mem_copy(g_bundle_buf + g_bundle_len, g_file_buf + ls, ll);
