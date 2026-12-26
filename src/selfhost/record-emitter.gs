@@ -139,6 +139,9 @@ fn rs_f66as_calc(s:ints,i:int,g:ints,op:int,count:int,ref:int,trap:int,x:int,nop
   ints_get(s,262144+(i+1),0)+ints_get(s,262144+(i+2),0)+ints_get(s,262144+(i+3),0)+ints_get(s,262144+(i+4),0)+ints_get(s,262144+(i+5),0)+ints_get(s,262144+(i+6),0)==0 ? 1 : 0)==1)) || (op==5 && ref==i+2 && i+1<count && ints_get(g,4+5*(i+1)+(0),0)==65) || (p66==1 && ((op==126 && i+2<count && ints_get(s,262144+(i+2),0)==0 && nop==32 && ints_get(g,4+5*(i+1)+(1),0)==1 && ints_get(g,4+5*(i+2)+(0),0)==124) || (op==32 && (pop==126 || pop==83)) || op==83 || (op==66 && pop==32) || op==85 || op==114)) ? 1 : 0;
 
 
+fn rs_tm(s:ints) -> int = ints_len(s)==4194304 ? 8191 : 4095;
+fn rs_xm(s:ints) -> int = ints_len(s)==4194304 ? 65536 : 10100;
+
 fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:int,ref:int,trap:int,x:int) -> ints
   ensures ints_len(result)==ints_len(s)
   = let nt=((op<22 || op>31 || op==26 || op==30) && (op<308 || op>413)) ? 1 : 0,
@@ -147,9 +150,9 @@ fn rs_span_chk(s:ints,i:int,g:ints,op:int,at:int,n:int,j:int,t:int,h:int,count:i
         ne0=op==303 && (trap==ints_get(s,13,0) || trap==ints_get(s,14,0)) ? (x>=1 && x<=15 ? 16 : 23) : el
     in op<0 || op>413 || h<0 || h+el>=1835008 ||
        ((f302==1 || op==303) && (x<1 || x>24)) ||
-       (f302==1 && (trap<0 || trap>4095)) ||
-       (op>=32 && op<=34 && (x<0 || x>4095)) ||
-       ((op==40 || op==54) && (x<0 || x>10100)) ||
+       (f302==1 && (trap<0 || trap>rs_tm(s))) ||
+       (op>=32 && op<=34 && (x<0 || x>rs_tm(s))) ||
+       ((op==40 || op==54) && (x<0 || x>rs_xm(s))) ||
        (nt==1 && ((at<1232 || n<0 || n>128 || (4+5*count)+at+n>ints_len(g)) ||
         (j>=0 && op!=300 && op!=301 && (ref<0 || ref>=count || j+4>n)) ||
         (t>=0 && (trap<0 || trap>=count || t+4>n)))) ? rs_bad(s) :
