@@ -2698,11 +2698,148 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let bk_sc_ok = (_bk_c3 == 0 && buf_u64(_bk_sc, 88) == 0) ? (1 + (_bk_w3 & 0)) : (0 + (_bk_w3 & 0)) in
   let _bk_c4 = lsp_brk_diag(_bk_d + 192, 13, _bk_out, _bk_sc) in
   let bk_mm_ok = (_bk_c4 == 2 && buf_u64(_bk_sc, 72) == 0 && buf_u64(_bk_sc, 80) == 11 && buf_u64(_bk_sc, 88) > 50) ? (1 + (_bk_w4 & 0)) : (0 + (_bk_w4 & 0)) in
-  let ok = (bk_miss_ok == 1 && bk_ext_ok == 1 && bk_sc_ok == 1 && bk_mm_ok == 1 && rm_10_ok == 1 && rm_6_ok == 1 && rm_pm_ok == 1 && hv_br_ok == 1 && hv_bm_ok == 1 && hv_bb_ok == 1 && hv_ml_ok == 1 && hv_tr_ok == 1 && sig_ap_ok == 1 && sig_ns_ok == 1 && hv_loc_ok == 1 && hv_can_ok == 1 && hv_mis_ok == 1 && fm_tc_ok == 1 && fm_np_ok == 1 && fm_be_ok == 1 && rn_tr_ok == 1 && rn_lr_ok == 1 && rn_dn_ok == 1 && ipc_emp_ok == 1 && ca_ok == 1 && ca_deny_ok == 1 && ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=96 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,ipc_ws_empty_fast,ca_lru_allow,ca_lru_deny_kw_miss,rn_uni_trans,rn_uni_lru,rn_uni_deny,fmt_trim_crlf,fmt_noop_clean,fmt_bounds_empty,hv_local_doc,hv_canon_badge,hv_miss_hint,hv_multiline_doc,hv_trans_card,sig_active_param,sig_active_nested,hv_brief_card,hv_brief_miss_fb,hv_brief_bounds,hv_rm_10col_lock,hv_rm_6col_fb,hv_rm_prefix_miss,diag_brk_missing,diag_brk_extra,diag_brk_str_cmt,diag_brk_mismatch,shutdown)
-", 1380) : 0 in
+  // gs_lsp 6.4 (GS-AST-EDIT-P1): steps 97..99 (ast_occ_ok, ast_occ_bad_brk, ast_occ_stale)
+  let _ae_doc = mem + 59264 in let _ae_nb = mem + 59392 in let _ae_bb = mem + 59456 in
+  let _ae_nm = mem + 59520 in let _ae_dst = mem + 59584 in let _ae_sc = mem + 942592 in
+  let _ae_w1 = buf_set_u64(_ae_doc, 0, 7582505037455191654) + buf_set_u64(_ae_doc, 8, 7575122936771212398) + buf_set_u64(_ae_doc, 16, 737315043865031790) + buf_set_u64(_ae_doc, 24, 7582505037471968870) + buf_set_u64(_ae_doc, 32, 7575122936771212398) + buf_set_u64(_ae_doc, 40, 3107615822745465966) + buf_set_u64(_ae_doc, 48, 7142830393546977568) + buf_set_u64(_ae_doc, 56, 2317511500819494952) + buf_set_u64(_ae_doc, 64, 4404648453127290413) + buf_set_u64(_ae_doc, 72, 737236978271025184) in
+  let _ae_w2 = buf_set_byte(_ae_nb, 0, 120) + buf_set_byte(_ae_nb, 1, 32) + buf_set_byte(_ae_nb, 2, 42) + buf_set_byte(_ae_nb, 3, 32) + buf_set_byte(_ae_nb, 4, 50) in
+  let _ae_w3 = buf_set_byte(_ae_bb, 0, 40) + buf_set_byte(_ae_bb, 1, 120) + buf_set_byte(_ae_bb, 2, 32) + buf_set_byte(_ae_bb, 3, 43) + buf_set_byte(_ae_bb, 4, 32) + buf_set_byte(_ae_bb, 5, 49) in
+  let _ae_w4 = buf_set_byte(_ae_nm, 0, 98) in
+  let _ae_h = lsp_hash64(_ae_doc, 80, 14695981039346656037, cfg) in
+  let _ae_l1 = lsp_ast_replace_fn_body(_ae_doc, 80, _ae_nm, 1, _ae_h, 80, _ae_nb, 5, _ae_dst, 256, cfg, _ae_sc) in
+  let ae_ok = (_ae_l1 == 80 && lsp_ub(_ae_dst, 0) == 102 && lsp_ub(_ae_dst, 45) == 120 && lsp_ub(_ae_dst, 47) == 42 && lsp_ub(_ae_dst, 49) == 50 && lsp_ub(_ae_dst, 52) == 102) ? (1 + ((_ae_w1 + _ae_w2) & 0)) : (0 + ((_ae_w1 + _ae_w2) & 0)) in
+  let _ae_s2 = buf_set_byte(_ae_dst, 0, 90) in
+  let _ae_l2 = lsp_ast_replace_fn_body(_ae_doc, 80, _ae_nm, 1, _ae_h, 80, _ae_bb, 6, _ae_dst, 256, cfg, _ae_sc) in
+  let ae_bad_ok = (_ae_l2 == -3 && lsp_ub(_ae_dst, 0) == 90 && lsp_ub(_ae_sc + 1024, 0) == 87 && buf_u64(_ae_sc, 96) > 40) ? (1 + ((_ae_w3 + _ae_s2) & 0)) : (0 + ((_ae_w3 + _ae_s2) & 0)) in
+  let _ae_s3 = buf_set_byte(_ae_dst, 0, 89) in
+  let _ae_l3 = lsp_ast_replace_fn_body(_ae_doc, 80, _ae_nm, 1, _ae_h + 1, 80, _ae_nb, 5, _ae_dst, 256, cfg, _ae_sc) in
+  let ae_stale_ok = (_ae_l3 == -2 && lsp_ub(_ae_dst, 0) == 89 && lsp_ub(_ae_sc + 1024, 0) == 87 && buf_u64(_ae_sc, 96) > 40) ? (1 + ((_ae_w4 + _ae_s3) & 0)) : (0 + ((_ae_w4 + _ae_s3) & 0)) in
+  let ok = (ae_ok == 1 && ae_bad_ok == 1 && ae_stale_ok == 1 && bk_miss_ok == 1 && bk_ext_ok == 1 && bk_sc_ok == 1 && bk_mm_ok == 1 && rm_10_ok == 1 && rm_6_ok == 1 && rm_pm_ok == 1 && hv_br_ok == 1 && hv_bm_ok == 1 && hv_bb_ok == 1 && hv_ml_ok == 1 && hv_tr_ok == 1 && sig_ap_ok == 1 && sig_ns_ok == 1 && hv_loc_ok == 1 && hv_can_ok == 1 && hv_mis_ok == 1 && fm_tc_ok == 1 && fm_np_ok == 1 && fm_be_ok == 1 && rn_tr_ok == 1 && rn_lr_ok == 1 && rn_dn_ok == 1 && ipc_emp_ok == 1 && ca_ok == 1 && ca_deny_ok == 1 && ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=99 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,ipc_ws_empty_fast,ca_lru_allow,ca_lru_deny_kw_miss,rn_uni_trans,rn_uni_lru,rn_uni_deny,fmt_trim_crlf,fmt_noop_clean,fmt_bounds_empty,hv_local_doc,hv_canon_badge,hv_miss_hint,hv_multiline_doc,hv_trans_card,sig_active_param,sig_active_nested,hv_brief_card,hv_brief_miss_fb,hv_brief_bounds,hv_rm_10col_lock,hv_rm_6col_fb,hv_rm_prefix_miss,diag_brk_missing,diag_brk_extra,diag_brk_str_cmt,diag_brk_mismatch,ast_occ_ok,ast_occ_bad_brk,ast_occ_stale,shutdown)
+", 1421) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
+
+
+// --- gs_lsp 6.4 (GS-AST-EDIT-P1): single OCC gateway for structural fn-body replace ---
+/// Return 1 when byte c is a GS identifier character ([A-Za-z0-9_]).
+effect(pure) fn lsp_ast_id_ch(c:int) -> int =
+  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
+
+/// Match identifier needle of length nlen at src[pos..] with exact word boundaries.
+effect(mmap) fn lsp_ast_match_name(src:int, len:int, pos:int, name:int, nlen:int, cfg:int) -> int =
+  (pos < 0 || nlen <= 0 || pos + nlen > len) ? 0 : (
+    (pos > 0 && lsp_ast_id_ch(lsp_ub(src, pos - 1)) == 1) ? 0 : (
+      (pos + nlen < len && lsp_ast_id_ch(lsp_ub(src, pos + nlen)) == 1) ? 0 : (
+        let _p = lsp_p2(cfg, 0, src + pos, name) in
+        (iterate(lsp_cache_eq_step, nlen, 1, cfg) + (_p & 0)) == 1 ? 1 : 0
+      )
+    )
+  );
+
+/// Write a fixed 3-part WHAT/WHY/FIX error string into out buffer (return length).
+effect(mmap) fn lsp_ast_err(out:int, code:int) -> int =
+  code == -1 ? (
+    let _c = lsp_p4(out, 0, 7017206604290410583, 7234223922986688612, 7236850772479079529, 4204471266171428979) + lsp_p4(out, 32, 2338603411055080224, 7070777194806932834, 7018332749281785199, 7310309131463519337) + lsp_p4(out, 64, 4204190817691902052, 7791345429998232352, 3417780683600260709, 31073763570705774) in 95 + (_c & 0)
+  ) : (
+    code == -2 ? (
+      let _c = lsp_p4(out, 0, 8391085965615122519, 7310293694230654049, 7308268420974340128, 4204471266171428974) + lsp_p4(out, 32, 7310028429045485344, 8028827915941471606, 8458725949815420019, 7234224060881007218) + lsp_p4(out, 64, 5279943330630956137, 7020949527056104024, 7309940760896413796, 2334400029607685987) + lsp_p4(out, 96, 1752392040, 0, 0, 0) in 100 + (_c & 0)
+    ) : (
+      let _c = lsp_p4(out, 0, 7955925651620448343, 7955081407434088822, 8245845062587477536, 2338324109046473248) + lsp_p4(out, 32, 4692814966860226684, 8603410624852022355, 7162247766341613921, 8462952472512590708) + lsp_p4(out, 64, 7310584035474961520, 4204190817691902067, 7237124211945858592, 8315161557191503717) in 96 + (_c & 0)
+    )
+  );
+
+/// Scan one byte for locating `fn <name>(...) = <body>;` span (state in sc[0..96]).
+effect(mmap) fn lsp_ast_scan_step(st:int, i:int, sc:int) -> int =
+  let done = buf_u64(sc, 40) in
+  done != 0 ? st : (
+    let src = buf_u64(sc, 0) in let len = buf_u64(sc, 8) in
+    let c = lsp_ub(src, i) in
+    let mode = buf_u64(sc, 16) in
+    mode == 3 ? (c == 10 ? (let _m = buf_set_u64(sc, 16, buf_u64(sc, 48)) in st + (_m & 0)) : st) :
+    mode == 4 ? (
+      let esc = buf_u64(sc, 56) in
+      esc != 0 ? (let _e = buf_set_u64(sc, 56, 0) in st + (_e & 0)) : (
+        c == 92 ? (let _e = buf_set_u64(sc, 56, 1) in st + (_e & 0)) : (
+          c == 34 ? (let _m = buf_set_u64(sc, 16, buf_u64(sc, 48)) in st + (_m & 0)) : st
+        )
+      )
+    ) : (
+      (c == 47 && i + 1 < len && lsp_ub(src, i + 1) == 47) ? (
+        let _m = lsp_p2(sc, 48, mode, 0) + buf_set_u64(sc, 16, 3) in st + (_m & 0)
+      ) : (
+        c == 34 ? (
+          let _m = lsp_p2(sc, 48, mode, 0) + buf_set_u64(sc, 16, 4) in st + (_m & 0)
+        ) : (
+          mode == 0 ? (
+            (c == 102 && i + 3 < len && lsp_ub(src, i + 1) == 110 && lsp_ub(src, i + 2) == 32 &&
+             (i == 0 || lsp_ast_id_ch(lsp_ub(src, i - 1)) == 0) &&
+             lsp_ast_match_name(src, len, i + 3, buf_u64(sc, 24), buf_u64(sc, 32), buf_u64(sc, 64)) == 1) ? (
+              let _m = buf_set_u64(sc, 16, 1) + buf_set_u64(sc, 72, 0) in st + (_m & 0)
+            ) : st
+          ) : (
+            mode == 1 ? (
+              (c == 40 || c == 91 || c == 123) ? (let _d = buf_set_u64(sc, 72, buf_u64(sc, 72) + 1) in st + (_d & 0)) :
+              (c == 41 || c == 93 || c == 125) ? (let _d = buf_set_u64(sc, 72, buf_u64(sc, 72) - 1) in st + (_d & 0)) :
+              (c == 61 && buf_u64(sc, 72) == 0) ? (
+                let bs = (i + 1 < len && lsp_ub(src, i + 1) == 32) ? (i + 2) : (i + 1) in
+                let _m = buf_set_u64(sc, 16, 2) + buf_set_u64(sc, 80, bs) in st + (_m & 0)
+              ) : st
+            ) : (
+              (c == 40 || c == 91 || c == 123) ? (let _d = buf_set_u64(sc, 72, buf_u64(sc, 72) + 1) in st + (_d & 0)) :
+              (c == 41 || c == 93 || c == 125) ? (let _d = buf_set_u64(sc, 72, buf_u64(sc, 72) - 1) in st + (_d & 0)) :
+              (c == 59 && buf_u64(sc, 72) == 0 && i >= buf_u64(sc, 80)) ? (
+                let _m = buf_set_u64(sc, 88, i) + buf_set_u64(sc, 40, 1) in st + (_m & 0)
+              ) : st
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Locate exact `fn <name>(...) = <body>;` span (writes body_start to sc+80, body_end to sc+88).
+effect(mmap) fn lsp_ast_find_fn(src:int, len:int, name:int, nlen:int, cfg:int, sc:int) -> int =
+  let _init = lsp_p4(sc, 0, src, len, 0, name) + lsp_p4(sc, 32, nlen, 0, 0, 0) +
+              lsp_p4(sc, 64, cfg, 0, 0, 0) in
+  let _it = iterate(lsp_ast_scan_step, len, 0, sc) in
+  buf_u64(sc, 40) == 1 ? (1 + ((_init + _it) & 0)) : (0 + ((_init + _it) & 0));
+
+/// Single fail-closed OCC gateway for replacing a named fn body (0 writes on any error).
+effect(mmap) fn lsp_ast_replace_fn_body(src:int, len:int, name:int, nlen:int, exp_hash:int, exp_len:int, new_body:int, new_len:int, dst:int, max_dst:int, cfg:int, sc:int) -> int =
+  (len <= 0 || len > 65536 || nlen <= 0 || nlen > 95 || new_len <= 0 || new_len > 16384 || max_dst <= 0) ? (
+    let _e = lsp_ast_err(sc + 1024, -1) in let _el = buf_set_u64(sc, 96, _e) in -1 + ((_e + _el) & 0)
+  ) : (
+    let cur_h = lsp_hash64(src, len, 14695981039346656037, cfg) in
+    (len != exp_len || cur_h != exp_hash) ? (
+      let _e = lsp_ast_err(sc + 1024, -2) in let _el = buf_set_u64(sc, 96, _e) in -2 + ((_e + _el) & 0)
+    ) : (
+      let brc = lsp_brk_diag(new_body, new_len, sc + 2048, sc + 4096) in
+      brc != 0 ? (
+        let _e = lsp_ast_err(sc + 1024, -3) in let _el = buf_set_u64(sc, 96, _e) in -3 + ((_e + _el) & 0)
+      ) : (
+        let found = lsp_ast_find_fn(src, len, name, nlen, cfg, sc) in
+        found != 1 ? (
+          let _e = lsp_ast_err(sc + 1024, -4) in let _el = buf_set_u64(sc, 96, _e) in -4 + ((_e + _el) & 0)
+        ) : (
+          let bs = buf_u64(sc, 80) in let be = buf_u64(sc, 88) in
+          let tail_len = len - be in
+          let out_len = bs + new_len + tail_len in
+          (bs < 0 || be < bs || out_len > max_dst) ? (
+            let _e = lsp_ast_err(sc + 1024, -5) in let _el = buf_set_u64(sc, 96, _e) in -5 + ((_e + _el) & 0)
+          ) : (
+            let _c1 = lsp_copy_bytes(dst, src, bs, cfg) in
+            let _c2 = lsp_copy_bytes(dst + bs, new_body, new_len, cfg) in
+            let _c3 = lsp_copy_bytes(dst + bs + new_len, src + be, tail_len, cfg) in
+            let post = lsp_brk_diag(dst, out_len, sc + 2048, sc + 4096) in
+            post != 0 ? (
+              let _e = lsp_ast_err(sc + 1024, -6) in let _el = buf_set_u64(sc, 96, _e) in -6 + ((_e + _el) & 0)
+            ) : (out_len + ((_c1 + _c2 + _c3) & 0))
+          )
+        )
+      )
+    )
+  );
 
 /// --- gs_lsp 2.9: unified buf_set_u64-packed workspace/symbol (0), references (1), rename (2) ---
 effect(mmap) fn lsp_ws_ref_step(pos:int, i:int, cfg:int) -> int =
