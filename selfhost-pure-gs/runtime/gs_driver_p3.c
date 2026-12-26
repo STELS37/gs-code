@@ -1617,6 +1617,11 @@ static void diag_enrich_fields(const char *code, const char *hint,
             *actual = "raw_effect_annotation";
             *fix0 = "compile_via_gs_driver_p3_effect_pass";
             *fix1 = "run_normalize_to_canonicalize_effects";
+        } else if (hint && str_eq(hint, "unknown_or_empty_effect_annotation")) {
+            *expected = "known_effect_capability_name";
+            *actual = "unknown_or_empty_effect_annotation";
+            *fix0 = "replace_with_valid_effect_name_or_remove";
+            *fix1 = "check_ef_name_to_bit_supported_capabilities";
         } else {
             *expected = "valid_s1_syntax";
         }
@@ -2489,7 +2494,7 @@ static int scan_first_syntax_issue(const u8 *buf, u64 len,
                 }
                 *out_line = line;
                 *out_col = col;
-                *out_hint = closed ? "unstripped_effect_annotation" : "unclosed_paren";
+                *out_hint = closed ? ((!ok_eff || !saw_eff) ? "unknown_or_empty_effect_annotation" : "unstripped_effect_annotation") : "unclosed_paren";
                 return 1;
             }
             if (c == 'f' && i + 3 <= len && buf[i+1] == 'n' && (buf[i+2] == ' ' || buf[i+2] == '\t')) {
