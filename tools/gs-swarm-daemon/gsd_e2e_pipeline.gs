@@ -1,15 +1,10 @@
+import "gsd_cli_common.gs"
 // gsd_e2e_pipeline.gs — Pure-GS zero-libc E2E Swarm Control-Plane -> Data-Plane -> Compute-Worker pipeline
 // Master Plan v2.0 Contour 1 / Phase 3:
 //   Layer 1: GCRA admission control (P0 contract-bump bypass vs bulk 429 + retry_after)
 //   Layer 2: GSD1 RPC dispatch + Fibonacci 64-shard OCC + monotonic queue_seq + atomic micro-batch rollback + chained Merkle epoch
 //   Layer 3: GSSR0001 stateless compute-worker request/response framing (FNV-1a-32 task_hash) & fail-closed tamper checks
 
-effect(mmap) fn gepw16_ge_put_u32_le(base:int, off:int, v:int) -> int =
-  let b0 = buf_set_byte(base, off + 0, v & 255) in
-  let b1 = buf_set_byte(base, off + 1, (v >> 8) & 255) in
-  let b2 = buf_set_byte(base, off + 2, (v >> 16) & 255) in
-  let b3 = buf_set_byte(base, off + 3, (v >> 24) & 255) in
-  (b0 + b1 + b2 + b3) & 0;
 
 effect(mmap) fn gepw16_ge_get_u32_le(base:int, off:int) -> int =
   let b0 = buf_byte(base, off + 0) in
@@ -19,8 +14,8 @@ effect(mmap) fn gepw16_ge_get_u32_le(base:int, off:int) -> int =
   b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
 
 effect(mmap) fn gepw16_ge_put_u64_le(base:int, off:int, v:int) -> int =
-  let l0 = gepw16_ge_put_u32_le(base, off, v) in
-  let l1 = gepw16_ge_put_u32_le(base, off + 4, v >> 32) in
+  let l0 = gsd_c_put_u32_le(base, off, v) in
+  let l1 = gsd_c_put_u32_le(base, off + 4, v >> 32) in
   (l0 + l1) & 0;
 
 effect(mmap) fn gepw16_ge_get_u64_le(base:int, off:int) -> int =
@@ -32,10 +27,6 @@ effect(mmap) fn ge_copy_step(dst:int, i:int, src:int) -> int =
   let w = buf_set_byte(dst, i, buf_byte(src, i) & 255) in
   dst + (w & 0);
 
-fn ge_mix64(a:int, b:int) -> int =
-  let h0 = (a ^ b) * 1099511628211 in
-  let h1 = h0 ^ (h0 >> 30) in
-  h1 * 2685821657736338717;
 
 fn ge_shard_id(key:int) -> int = ((key * 11400714819323198485) >> 56) & 63;
 
@@ -113,7 +104,7 @@ effect(mmap) fn ge_occ_commit(mem:int, key:int, expect_ver:int, lane:int, payloa
   let wq = gepw16_ge_put_u64_le(q_off, 0, qseq) in
   let h_off = mem + sid * 8 in
   let prev_h = gepw16_ge_get_u64_le(h_off, 0) in
-  let next_h = ge_mix64(prev_h, ge_mix64(key, ge_mix64(qseq, lv))) in
+  let next_h = gsd_c_mix64(prev_h, gsd_c_mix64(key, gsd_c_mix64(qseq, lv))) in
   let wh = gepw16_ge_put_u64_le(h_off, 0, next_h) in
   let rc = gepw16_ge_get_u64_le(mem, 49408) in
   let rwc = gepw16_ge_put_u64_le(mem, 49408, rc + 1) in
@@ -123,7 +114,7 @@ effect(mmap) fn ge_tree_head_step(st:int, idx:int, extra:int) -> int =
   let heads = gepw16_ge_get_u64_le(st, 0) in
   let acc = gepw16_ge_get_u64_le(st, 8) in
   let h = gepw16_ge_get_u64_le(heads + idx * 8, 0) in
-  let nxt = ge_mix64(acc, h ^ (idx + 1)) in
+  let nxt = gsd_c_mix64(acc, h ^ (idx + 1)) in
   let w = gepw16_ge_put_u64_le(st, 8, nxt) in
   st + ((w + extra) & 0);
 
@@ -161,30 +152,30 @@ effect(mmap) fn ge_gssr_hash_step(acc:int, i:int, ctx:int) -> int =
 
 effect(mmap) fn ge_gssr_task_hash(req_ptr:int, payload_len:int, ctx:int) -> int =
   let w0 = gepw16_ge_put_u64_le(ctx, 0, req_ptr) in
-  let w1 = gepw16_ge_put_u32_le(ctx, 8, 8) in
+  let w1 = gsd_c_put_u32_le(ctx, 8, 8) in
   let h0 = iterate(ge_gssr_hash_step, 20, 2166136261, ctx + ((w0 + w1) & 0)) in
-  let w2 = gepw16_ge_put_u32_le(ctx, 8, 32) in
+  let w2 = gsd_c_put_u32_le(ctx, 8, 32) in
   let h1 = payload_len > 0 ? iterate(ge_gssr_hash_step, payload_len, h0, ctx + (w2 & 0)) : h0 in
   h1;
 
 effect(mmap) fn ge_gssr_encode(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int, payload_ptr:int, payload_len:int, ctx:int) -> int =
-  let w0 = gepw16_ge_put_u32_le(req_ptr, 0, ge_gssr_magic_lo()) in
-  let w1 = gepw16_ge_put_u32_le(req_ptr, 4, ge_gssr_magic_hi()) in
-  let w2 = gepw16_ge_put_u32_le(req_ptr, 8, 1) in
-  let w3 = gepw16_ge_put_u32_le(req_ptr, 12, kind) in
-  let w4 = gepw16_ge_put_u32_le(req_ptr, 16, timeout_ms) in
-  let w5 = gepw16_ge_put_u32_le(req_ptr, 20, mem_kb) in
-  let w6 = gepw16_ge_put_u32_le(req_ptr, 24, payload_len) in
+  let w0 = gsd_c_put_u32_le(req_ptr, 0, ge_gssr_magic_lo()) in
+  let w1 = gsd_c_put_u32_le(req_ptr, 4, ge_gssr_magic_hi()) in
+  let w2 = gsd_c_put_u32_le(req_ptr, 8, 1) in
+  let w3 = gsd_c_put_u32_le(req_ptr, 12, kind) in
+  let w4 = gsd_c_put_u32_le(req_ptr, 16, timeout_ms) in
+  let w5 = gsd_c_put_u32_le(req_ptr, 20, mem_kb) in
+  let w6 = gsd_c_put_u32_le(req_ptr, 24, payload_len) in
   let cp = payload_len > 0 ? (iterate(ge_copy_step, payload_len, req_ptr + 32, payload_ptr) & 0) : 0 in
   let h = ge_gssr_task_hash(req_ptr, payload_len, ctx) in
-  let w7 = gepw16_ge_put_u32_le(req_ptr, 28, h) in
+  let w7 = gsd_c_put_u32_le(req_ptr, 28, h) in
   (32 + payload_len) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + cp + w7) & 0);
 
 effect(mmap) fn ge_gssr_write_resp(resp_ptr:int, status:int, task_hash:int) -> int =
-  let w0 = gepw16_ge_put_u32_le(resp_ptr, 0, ge_gssr_magic_lo()) in
-  let w1 = gepw16_ge_put_u32_le(resp_ptr, 4, ge_gssr_magic_hi()) in
-  let w2 = gepw16_ge_put_u32_le(resp_ptr, 8, status) in
-  let w3 = gepw16_ge_put_u32_le(resp_ptr, 12, status == 0 ? task_hash : 0) in
+  let w0 = gsd_c_put_u32_le(resp_ptr, 0, ge_gssr_magic_lo()) in
+  let w1 = gsd_c_put_u32_le(resp_ptr, 4, ge_gssr_magic_hi()) in
+  let w2 = gsd_c_put_u32_le(resp_ptr, 8, status) in
+  let w3 = gsd_c_put_u32_le(resp_ptr, 12, status == 0 ? task_hash : 0) in
   status + ((w0 + w1 + w2 + w3) & 0);
 
 effect(mmap) fn ge_gssr_dispatch(req_ptr:int, req_len:int, resp_ptr:int, max_tmo:int, max_mem:int, ctx:int) -> int =

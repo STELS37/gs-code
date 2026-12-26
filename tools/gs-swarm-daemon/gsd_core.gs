@@ -16,24 +16,16 @@ effect(mmap) fn gsd_put_u64_le(base:int, off:int, v:int) -> int =
   let l1 = gsd_c_put_u32_le(base, off + 4, v >> 32) in
   (l0 + l1) & 0;
 
-effect(mmap) fn gsd_get_u64_le(base:int, off:int) -> int =
-  let lo = gsd_c_get_u32_le(base, off) in
-  let hi = gsd_c_get_u32_le(base, off + 4) in
-  lo | (hi << 32);
 
-fn gsd_mix64(a:int, b:int) -> int =
-  let h0 = (a ^ b) * 1099511628211 in
-  let h1 = h0 ^ (h0 >> 30) in
-  h1 * 2685821657736338717;
 
 effect(mmap) fn gsd_occ_find_step(st:int, idx:int, extra:int) -> int =
-  let found = gsd_get_u64_le(st, 24) in
+  let found = gsd_c_get_u64_le(st, 24) in
   found >= 0 ? st :
-  let tbl = gsd_get_u64_le(st, 0) in
-  let key = gsd_get_u64_le(st, 8) in
-  let probe = (gsd_get_u64_le(st, 16) + idx) & 1023 in
+  let tbl = gsd_c_get_u64_le(st, 0) in
+  let key = gsd_c_get_u64_le(st, 8) in
+  let probe = (gsd_c_get_u64_le(st, 16) + idx) & 1023 in
   let slot_off = tbl + probe * 24 in
-  let cur_k = gsd_get_u64_le(slot_off, 0) in
+  let cur_k = gsd_c_get_u64_le(slot_off, 0) in
   let w = (cur_k == key || cur_k == 0) ? gsd_put_u64_le(st, 24, probe) : 0 in
   st + ((w + extra) & 0);
 
@@ -45,26 +37,26 @@ effect(mmap) fn gsd_occ_find(mem:int, tbl:int, key:int) -> int =
   let s2 = gsd_put_u64_le(st, 16, start) in
   let s3 = gsd_put_u64_le(st, 24, 0 - 1) in
   let run = iterate(gsd_occ_find_step, 1024, st + ((s0 + s1 + s2 + s3) & 0), 0) in
-  gsd_get_u64_le(st, 24) + (run & 0);
+  gsd_c_get_u64_le(st, 24) + (run & 0);
 
 // Packed OCC commit args at `req`:
 //   +0: heads_base, +8: tbl_base, +16: key, +24: expect_ver,
 //   +32: lane, +40: payload, +48: rec_buf (0 to skip logging), +56: rec_cnt_off
 // Returns 0 on commit success, 12 on OCC version conflict, 17 if table full
 effect(mmap) fn gsd_occ_commit(mem:int, req:int) -> int =
-  let heads_base = gsd_get_u64_le(req, 0) in
-  let tbl_base = gsd_get_u64_le(req, 8) in
-  let key = gsd_get_u64_le(req, 16) in
-  let expect_ver = gsd_get_u64_le(req, 24) in
-  let lane = gsd_get_u64_le(req, 32) in
-  let payload = gsd_get_u64_le(req, 40) in
-  let rec_buf = gsd_get_u64_le(req, 48) in
-  let rec_cnt_off = gsd_get_u64_le(req, 56) in
+  let heads_base = gsd_c_get_u64_le(req, 0) in
+  let tbl_base = gsd_c_get_u64_le(req, 8) in
+  let key = gsd_c_get_u64_le(req, 16) in
+  let expect_ver = gsd_c_get_u64_le(req, 24) in
+  let lane = gsd_c_get_u64_le(req, 32) in
+  let payload = gsd_c_get_u64_le(req, 40) in
+  let rec_buf = gsd_c_get_u64_le(req, 48) in
+  let rec_cnt_off = gsd_c_get_u64_le(req, 56) in
   let slot = gsd_occ_find(mem, tbl_base, key) in
   slot < 0 ? 17 :
   let slot_off = tbl_base + slot * 24 in
-  let cur_k = gsd_get_u64_le(slot_off, 0) in
-  let cur_v = cur_k == 0 ? 0 : gsd_get_u64_le(slot_off, 8) in
+  let cur_k = gsd_c_get_u64_le(slot_off, 0) in
+  let cur_v = cur_k == 0 ? 0 : gsd_c_get_u64_le(slot_off, 8) in
   cur_v != expect_ver ? 12 :
   let new_v = cur_v + 1 in
   let lv = (payload << 1) | (lane & 1) in
@@ -73,10 +65,10 @@ effect(mmap) fn gsd_occ_commit(mem:int, req:int) -> int =
   let w2 = gsd_put_u64_le(slot_off, 16, lv) in
   let sid = key & 63 in
   let h_off = heads_base + sid * 8 in
-  let prev_h = gsd_get_u64_le(h_off, 0) in
-  let next_h = gsd_mix64(prev_h, gsd_mix64(key, gsd_mix64(new_v, lv))) in
+  let prev_h = gsd_c_get_u64_le(h_off, 0) in
+  let next_h = gsd_c_mix64(prev_h, gsd_c_mix64(key, gsd_c_mix64(new_v, lv))) in
   let wh = gsd_put_u64_le(h_off, 0, next_h) in
-  let rc = rec_buf > 0 ? gsd_get_u64_le(mem, rec_cnt_off) : 0 in
+  let rc = rec_buf > 0 ? gsd_c_get_u64_le(mem, rec_cnt_off) : 0 in
   let ro = rec_buf + rc * 24 in
   let rw0 = rec_buf > 0 ? gsd_put_u64_le(ro, 0, key) : 0 in
   let rw1 = rec_buf > 0 ? gsd_put_u64_le(ro, 8, new_v) : 0 in
@@ -85,10 +77,10 @@ effect(mmap) fn gsd_occ_commit(mem:int, req:int) -> int =
   (w0 + w1 + w2 + wh + rw0 + rw1 + rw2 + rwc) & 0;
 
 effect(mmap) fn gsd_tree_head_step(st:int, idx:int, extra:int) -> int =
-  let heads = gsd_get_u64_le(st, 0) in
-  let acc = gsd_get_u64_le(st, 8) in
-  let h = gsd_get_u64_le(heads + idx * 8, 0) in
-  let nxt = gsd_mix64(acc, h ^ (idx + 1)) in
+  let heads = gsd_c_get_u64_le(st, 0) in
+  let acc = gsd_c_get_u64_le(st, 8) in
+  let h = gsd_c_get_u64_le(heads + idx * 8, 0) in
+  let nxt = gsd_c_mix64(acc, h ^ (idx + 1)) in
   let w = gsd_put_u64_le(st, 8, nxt) in
   st + ((w + extra) & 0);
 
@@ -97,17 +89,17 @@ effect(mmap) fn gsd_tree_head(mem:int, heads_base:int) -> int =
   let s0 = gsd_put_u64_le(st, 0, heads_base) in
   let s1 = gsd_put_u64_le(st, 8, 14695981039346656037) in
   let run = iterate(gsd_tree_head_step, 64, st + ((s0 + s1) & 0), 0) in
-  gsd_get_u64_le(st, 8) + (run & 0);
+  gsd_c_get_u64_le(st, 8) + (run & 0);
 
 // Advisory TTL-lease table (256 slots at mem + 32768)
 effect(mmap) fn gsd_lease_find_step(st:int, idx:int, extra:int) -> int =
-  let found = gsd_get_u64_le(st, 24) in
+  let found = gsd_c_get_u64_le(st, 24) in
   found >= 0 ? st :
-  let tbl = gsd_get_u64_le(st, 0) in
-  let key = gsd_get_u64_le(st, 8) in
-  let probe = (gsd_get_u64_le(st, 16) + idx) & 255 in
+  let tbl = gsd_c_get_u64_le(st, 0) in
+  let key = gsd_c_get_u64_le(st, 8) in
+  let probe = (gsd_c_get_u64_le(st, 16) + idx) & 255 in
   let slot_off = tbl + probe * 24 in
-  let cur_k = gsd_get_u64_le(slot_off, 0) in
+  let cur_k = gsd_c_get_u64_le(slot_off, 0) in
   let w = (cur_k == key || cur_k == 0) ? gsd_put_u64_le(st, 24, probe) : 0 in
   st + ((w + extra) & 0);
 
@@ -119,12 +111,12 @@ effect(mmap) fn gsd_lease_find(mem:int, key:int) -> int =
   let s2 = gsd_put_u64_le(st, 16, start) in
   let s3 = gsd_put_u64_le(st, 24, 0 - 1) in
   let run = iterate(gsd_lease_find_step, 256, st + ((s0 + s1 + s2 + s3) & 0), 0) in
-  gsd_get_u64_le(st, 24) + (run & 0);
+  gsd_c_get_u64_le(st, 24) + (run & 0);
 
 effect(mmap, clock_gettime) fn gsd_now_sec(mem:int) -> int =
   let ts = mem + 49216 in
   let r = sys_clock_gettime(1, ts) in
-  r == 0 ? gsd_get_u64_le(ts, 0) : 0;
+  r == 0 ? gsd_c_get_u64_le(ts, 0) : 0;
 
 effect(mmap, clock_gettime) fn gsd_lease_acquire(mem:int, key:int, owner:int, ttl_sec:int) -> int =
   let now = gsd_now_sec(mem) in
@@ -140,14 +132,14 @@ effect(mmap) fn gsd_lease_is_active(mem:int, key:int, check_sec:int) -> int =
   let slot = gsd_lease_find(mem, key) in
   slot < 0 ? 0 :
   let off = mem + 32768 + slot * 24 in
-  let cur_k = gsd_get_u64_le(off, 0) in
+  let cur_k = gsd_c_get_u64_le(off, 0) in
   cur_k != key ? 0 :
-  let exp = gsd_get_u64_le(off, 16) in
+  let exp = gsd_c_get_u64_le(off, 16) in
   exp > check_sec ? 1 : 0;
 
 // Commit 128 disjoint-shard symbols (keys 1..128, 2 per shard across 64 shards)
 effect(mmap) fn gsd_commit_128_step(st:int, idx:int, extra:int) -> int =
-  let mem = gsd_get_u64_le(st, 0) in
+  let mem = gsd_c_get_u64_le(st, 0) in
   let req = mem + 50240 in
   let r0 = gsd_put_u64_le(req, 0, mem) in
   let r1 = gsd_put_u64_le(req, 8, mem + 512) in
@@ -158,18 +150,18 @@ effect(mmap) fn gsd_commit_128_step(st:int, idx:int, extra:int) -> int =
   let r6 = gsd_put_u64_le(req, 48, mem + 40960) in
   let r7 = gsd_put_u64_le(req, 56, 49408) in
   let rc = gsd_occ_commit(mem + ((r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7) & 0), req) in
-  let retries = gsd_get_u64_le(st, 8) in
+  let retries = gsd_c_get_u64_le(st, 8) in
   let w = rc != 0 ? gsd_put_u64_le(st, 8, retries + 1) : 0 in
   st + ((w + extra) & 0);
 
 // Replay txlog records into zeroed recovery tables at mem+53248 / mem+53760
 effect(mmap) fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
-  let mem = gsd_get_u64_le(st, 0) in
-  let buf = gsd_get_u64_le(st, 8) in
+  let mem = gsd_c_get_u64_le(st, 0) in
+  let buf = gsd_c_get_u64_le(st, 8) in
   let ro = buf + idx * 24 in
-  let key = gsd_get_u64_le(ro, 0) in
-  let ver = gsd_get_u64_le(ro, 8) in
-  let lv = gsd_get_u64_le(ro, 16) in
+  let key = gsd_c_get_u64_le(ro, 0) in
+  let ver = gsd_c_get_u64_le(ro, 8) in
+  let lv = gsd_c_get_u64_le(ro, 16) in
   let req = mem + 50320 in
   let r0 = gsd_put_u64_le(req, 0, mem + 53248) in
   let r1 = gsd_put_u64_le(req, 8, mem + 53760) in
@@ -180,7 +172,7 @@ effect(mmap) fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
   let r6 = gsd_put_u64_le(req, 48, 0) in
   let r7 = gsd_put_u64_le(req, 56, 0) in
   let rc = gsd_occ_commit(mem + ((r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7) & 0), req) in
-  let ok = gsd_get_u64_le(st, 16) in
+  let ok = gsd_c_get_u64_le(st, 16) in
   let w = rc == 0 ? gsd_put_u64_le(st, 16, ok + 1) : 0 in
   st + ((w + extra) & 0);
 
@@ -214,7 +206,7 @@ effect(mmap, openat, read, close) fn gsd_txlog_recover(mem:int, rec_count:int) -
   let s1 = gsd_put_u64_le(st, 8, mem + 81920) in
   let s2 = gsd_put_u64_le(st, 16, 0) in
   let run = iterate(gsd_replay_step, rec_count, st + ((s0 + s1 + s2) & 0), 0) in
-  gsd_get_u64_le(st, 16) + ((run + cl) & 0);
+  gsd_c_get_u64_le(st, 16) + ((run + cl) & 0);
 
 // Real TCP loopback bind+listen+connect handshake on 127.0.0.1:19473 (port bytes: 76, 17)
 effect(mmap, net_tcp, close) fn gsd_tcp_handshake(mem:int) -> int =
@@ -235,9 +227,9 @@ effect(mmap, net_tcp, close) fn gsd_tcp_handshake(mem:int) -> int =
   (rc == 0 ? 1 : 0) + ((z0 + z1 + f0 + a0 + a3 + cl1 + cl2) & 0);
 
 effect(mmap) fn gsd_emit_digits_step(st:int, idx:int, extra:int) -> int =
-  let v = gsd_get_u64_le(st, 0) in
-  let pos = gsd_get_u64_le(st, 8) in
-  let buf = gsd_get_u64_le(st, 16) in
+  let v = gsd_c_get_u64_le(st, 0) in
+  let pos = gsd_c_get_u64_le(st, 8) in
+  let buf = gsd_c_get_u64_le(st, 16) in
   (v == 0 && idx > 0) ? st :
   let d = v - (v / 10) * 10 in
   let wb = buf_set_byte(buf, 31 - pos, 48 + d) in
@@ -252,7 +244,7 @@ effect(mmap, write) fn gsd_emit_u64_nl(mem:int, val:int) -> int =
   let s1 = gsd_put_u64_le(st, 8, 0) in
   let s2 = gsd_put_u64_le(st, 16, buf) in
   let run = iterate(gsd_emit_digits_step, 20, st + ((s0 + s1 + s2) & 0), 0) in
-  let len = gsd_get_u64_le(st, 8) in
+  let len = gsd_c_get_u64_le(st, 8) in
   let nl = buf_set_byte(buf, 32, 10) in
   let w1 = sys_write(1, buf + (32 - len), len) in
   let w2 = sys_write(1, buf + 32, 1) in
@@ -280,7 +272,7 @@ effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_gro
   let s0 = gsd_put_u64_le(st, 0, mem) in
   let s1 = gsd_put_u64_le(st, 8, 0) in
   let run = iterate(gsd_commit_128_step, 128, st + ((s0 + s1) & 0), 0) in
-  let rtr = gsd_get_u64_le(st, 8) in
+  let rtr = gsd_c_get_u64_le(st, 8) in
   let creq = mem + 50400 in
   let c0 = gsd_put_u64_le(creq, 0, mem) in
   let c1 = gsd_put_u64_le(creq, 8, mem + 512) in
@@ -296,7 +288,7 @@ effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_gro
   let lac = gsd_lease_is_active(mem, 42, now + 10) in
   let lex = gsd_lease_is_active(mem, 42, now + 120) in
   let th_live = gsd_tree_head(mem, mem) in
-  let rec_cnt = gsd_get_u64_le(mem, 49408) in
+  let rec_cnt = gsd_c_get_u64_le(mem, 49408) in
   let pw = gsd_txlog_persist(mem, rec_cnt) in
   let nrc = pw == 1 ? gsd_txlog_recover(mem, rec_cnt) : 0 in
   let th_rec = gsd_tree_head(mem, mem + 53248) in

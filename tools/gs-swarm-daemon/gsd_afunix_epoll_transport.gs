@@ -13,12 +13,6 @@ effect(mmap) fn gr_wr_u16_be(b:int, off:int, v:int) -> int =
 
 effect(mmap) fn gr_rd_u16_be(b:int, off:int) -> int = ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
 
-effect(mmap) fn gr_wr_u32_be(b:int, off:int, v:int) -> int =
-  let z0 = buf_set_byte(b, off, (v >> 24) & 255) in
-  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 16) & 255) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 8) & 255) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, v & 255) : 0 in
-  z3 != 999999999 ? 0 : 0;
 
 
 effect(mmap) fn gr_wr_u32_le(b:int, off:int, v:int) -> int =
@@ -221,8 +215,8 @@ effect(mmap) fn gr_dispatch_rpc(b:int, rx_off:int, tx_off:int, n:int) -> int =
   let plen = n >= 8 ? gr_rd_u16_be(b, rx_off + 6) : 0 in
   (mok == 0 || op != 1 || plen != 16 || n != 24) ? (
     let z0 = gr_inc(b, 2744, 1) in
-    let w0 = gr_wr_u32_be(b, tx_off + 8, 22) in
-    let w1 = gr_wr_u32_be(b, tx_off + 12, 0) in
+    let w0 = gsd_c_put_u32_be(b, tx_off + 8, 22) in
+    let w1 = gsd_c_put_u32_be(b, tx_off + 12, 0) in
     let w2 = gr_wr64(b, tx_off + 16, 0) in
     gr_encode_hdr(b, tx_off, 5, lane, 16) + (z0 + w0 + w1 + w2) * 0
   ) : (
@@ -231,8 +225,8 @@ effect(mmap) fn gr_dispatch_rpc(b:int, rx_off:int, tx_off:int, n:int) -> int =
     let sh = sym & 63 in
     let cur_ver = gr_rd64(b, 3584 + sh * 8) in
     exp_ver != cur_ver ? (
-      let w0 = gr_wr_u32_be(b, tx_off + 8, 12) in
-      let w1 = gr_wr_u32_be(b, tx_off + 12, cur_ver) in
+      let w0 = gsd_c_put_u32_be(b, tx_off + 8, 12) in
+      let w1 = gsd_c_put_u32_be(b, tx_off + 12, cur_ver) in
       let w2 = gr_wr64(b, tx_off + 16, 0) in
       gr_encode_hdr(b, tx_off, 5, lane, 16) + (w0 + w1 + w2) * 0
     ) : (
@@ -240,8 +234,8 @@ effect(mmap) fn gr_dispatch_rpc(b:int, rx_off:int, tx_off:int, n:int) -> int =
       let z0 = gr_wr64(b, 3584 + sh * 8, nv) in
       let z1 = gr_inc(b, 2616, 1) in
       let th = ((1469598103934665603 ^ (sym + nv)) * 1099511628211) & 9223372036854775807 in
-      let w0 = gr_wr_u32_be(b, tx_off + 8, 0) in
-      let w1 = gr_wr_u32_be(b, tx_off + 12, sh) in
+      let w0 = gsd_c_put_u32_be(b, tx_off + 8, 0) in
+      let w1 = gsd_c_put_u32_be(b, tx_off + 12, sh) in
       let w2 = gr_wr64(b, tx_off + 16, th) in
       gr_encode_hdr(b, tx_off, 5, lane, 16) + (z0 + z1 + w0 + w1 + w2) * 0
     )
@@ -402,8 +396,8 @@ fn gr_transport_flip_mode(opt_in:int, bootstrap_ready:int) -> int =
 
 // ---- Bounded GST1 telemetry percentile export ring (8 x 48B @ slab 30720..31103, zero alloc) ----
 effect(mmap) fn gr_wr_u64_be(b:int, off:int, v:int) -> int =
-  let z0 = gr_wr_u32_be(b, off, (v >> 32) & 4294967295) in
-  let z1 = gr_wr_u32_be(b, off + 4, v & 4294967295) in
+  let z0 = gsd_c_put_u32_be(b, off, (v >> 32) & 4294967295) in
+  let z1 = gsd_c_put_u32_be(b, off + 4, v & 4294967295) in
   (z0 + z1) * 0;
 
 effect(mmap) fn gr_rd_u64_be(b:int, off:int) -> int = (gsd_c_get_u32_be(b, off) << 32) | gsd_c_get_u32_be(b, off + 4);
@@ -425,7 +419,7 @@ effect(mmap) fn gr_tlm_export_push(b:int, p50:int, p95:int, p99:int, mode:int) -
   let m2 = buf_set_byte(b, off + 2, 84) in
   let m3 = buf_set_byte(b, off + 3, 49) in
   let w0 = gr_wr_u16_be(b, off + 4, 1) + gr_wr_u16_be(b, off + 6, flags) in
-  let w1 = gr_wr_u32_be(b, off + 8, seq) + gr_wr_u32_be(b, off + 12, ok_rpc) + gr_wr_u32_be(b, off + 16, bad_rpc) in
+  let w1 = gsd_c_put_u32_be(b, off + 8, seq) + gsd_c_put_u32_be(b, off + 12, ok_rpc) + gsd_c_put_u32_be(b, off + 16, bad_rpc) in
   let w2 = gr_wr_u16_be(b, off + 20, qd) + gr_wr_u16_be(b, off + 22, pk) in
   let w3 = gr_wr_u64_be(b, off + 24, p50) + gr_wr_u64_be(b, off + 32, p95) + gr_wr_u64_be(b, off + 40, p99) in
   off + (zseq + m0 + m1 + m2 + m3 + w0 + w1 + w2 + w3) * 0;

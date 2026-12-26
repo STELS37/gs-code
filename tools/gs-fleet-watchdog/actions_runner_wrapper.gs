@@ -24,16 +24,6 @@ effect(mmap) fn ar_trim_step(len:int, i:int, buf:int) -> int =
 
 effect(mmap) fn ar_trim_len(buf:int, n:int) -> int = n <= 0 ? 0 : iterate(ar_trim_step, 16, n, buf);
 
-effect(mmap) fn ar_env_next_nul_step(acc:int, i:int, cfg:int) -> int =
-  let done = acc >> 32 in
-  done != 0 ? acc : (
-    let raw = fw_get64(cfg, 0) in
-    let elen = fw_get64(cfg, 8) in
-    let pos = acc & 4294967295 in
-    pos >= elen ? ((1 << 32) | pos) : (
-      (buf_byte(raw, pos) & 255) == 0 ? ((1 << 32) | pos) : (pos + 1)
-    )
-  );
 
 // acc packs: bits 0..31 = pos in eraw, bits 32..47 = cnt in envp, bit 48 = replaced flag
 effect(mmap) fn ar_env_scan_step(acc:int, i:int, cfg:int) -> int =
@@ -49,7 +39,7 @@ effect(mmap) fn ar_env_scan_step(acc:int, i:int, cfg:int) -> int =
     let is_p = has_p == 1 && ar_is_path_eq(raw, pos) == 1 ? 1 : 0 in
     let ptr = is_p == 1 ? pstr : raw + pos in
     let wp = fw_put64(envp, cnt * 8, ptr) in
-    let nul = iterate(ar_env_next_nul_step, 4096, pos + (wp & 0), cfg) & 4294967295 in
+    let nul = iterate(fw_env_next_nul_step, 4096, pos + (wp & 0), cfg) & 4294967295 in
     let nrep = is_p == 1 ? 1 : rep in
     (nrep << 48) | ((cnt + 1) << 32) | (nul + 1)
   );

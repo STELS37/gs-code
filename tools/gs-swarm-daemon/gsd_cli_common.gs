@@ -45,3 +45,20 @@ effect(mmap) fn gsd_c_get_u32_be(base:int, off:int) -> int =
   ((buf_byte(base, off + 1) & 255) << 16) |
   ((buf_byte(base, off + 2) & 255) << 8) |
   (buf_byte(base, off + 3) & 255);
+
+fn gsd_c_mix64(a:int, b:int) -> int =
+  let h0 = (a ^ b) * 1099511628211 in
+  let h1 = h0 ^ (h0 >> 30) in
+  h1 * 2685821657736338717;
+
+effect(mmap) fn gsd_c_get_u64_le(base:int, off:int) -> int =
+  let lo = gsd_c_get_u32_le(base, off) in
+  let hi = gsd_c_get_u32_le(base, off + 4) in
+  lo | (hi << 32);
+
+effect(mmap) fn gsd_c_put_u32_be(b:int, off:int, v:int) -> int =
+  let z0 = buf_set_byte(b, off, (v >> 24) & 255) in
+  let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, (v >> 16) & 255) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_byte(b, off + 2, (v >> 8) & 255) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, v & 255) : 0 in
+  z3 != 999999999 ? 0 : 0;

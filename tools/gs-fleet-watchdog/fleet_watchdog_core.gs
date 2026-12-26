@@ -40,3 +40,14 @@ effect(mmap) fn fw_is_selftest(argc:int) -> int =
     (buf_byte(a, 8) & 255) == 115 && (buf_byte(a, 9) & 255) == 116 &&
     (buf_byte(a, 10) & 255) == 0 ? 1 : 0
   );
+
+effect(mmap) fn fw_env_next_nul_step(acc:int, i:int, cfg:int) -> int =
+  let done = acc >> 32 in
+  done != 0 ? acc : (
+    let raw = fw_get64(cfg, 0) in
+    let elen = fw_get64(cfg, 8) in
+    let pos = acc & 4294967295 in
+    pos >= elen ? ((1 << 32) | pos) : (
+      (buf_byte(raw, pos) & 255) == 0 ? ((1 << 32) | pos) : (pos + 1)
+    )
+  );
