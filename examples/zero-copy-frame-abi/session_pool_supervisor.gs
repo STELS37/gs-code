@@ -24,7 +24,7 @@
 // m + 256    : sloop scratch ctx (128 B)
 // m + 384    : pipe fds (in_pipe @ +384, out_pipe @ +392)
 // m + 416    : argv (16 B) + envp (8 B @ +432 = [0] -> strict env={})
-// m + 448    : ts_now (16 B) + ts_sleep (16 B @ +464)
+// m + 448    : ts_now (16 B) + pollfd (8 B @ +464)
 // m + 480    : wait_status (8 B)
 // m + 512    : struct stat (256 B, st_size @ +48)
 // m + 1024   : s256 ctx (512 B, hex64 @ +240)
@@ -38,7 +38,7 @@ fn sup_o_outpipe(m:int) -> int = m + 392;
 fn sup_o_argv(m:int) -> int = m + 416;
 fn sup_o_envp(m:int) -> int = m + 432;
 fn sup_o_ts_now(m:int) -> int = m + 448;
-fn sup_o_ts_slp(m:int) -> int = m + 464;
+fn sup_o_pollfd(m:int) -> int = m + 464;
 fn sup_o_wstat(m:int) -> int = m + 480;
 fn sup_o_stat(m:int) -> int = m + 512;
 fn sup_o_s256(m:int) -> int = m + 1024;
@@ -61,7 +61,7 @@ effect(execve) fn sfx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, e
 effect(wait4) fn sfx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(pid, st, opt, ru);
 effect(kill) fn sfx_kill(pid:int, sig:int) -> int = sys_kill(pid, sig);
 effect(clock_gettime) fn sfx_clock(clk:int, ts:int) -> int = sys_clock_gettime(clk, ts);
-effect(nanosleep) fn sfx_sleep(req:int, rem:int) -> int = sys_nanosleep(req, rem);
+effect(poll) fn sfx_poll(fds:int, nfds:int, tmo_ms:int) -> int = sys_poll(fds, nfds, tmo_ms);
 effect(exit_group) fn sfx_exit(c:int) -> int = sys_exit(c);
 
 // ---- Decimal & hex CLI parsing ----
@@ -158,8 +158,10 @@ fn sup_stop_worker(m:int, do_kill:int) -> int =
 
 effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group)
 fn sup_spawn_worker(m:int) -> int =
-  let ok = sup_verify_sha256(m) in
-  ok != 1 ? sloop_wr64(m, 96, 10) :
+  let cached = sloop_rd64(m, 144) in
+  let ok = cached == 1 ? 1 : sup_verify_sha256(m) in
+  let m0 = cached == 1 ? sloop_wr64(m, 144, 0) : m in
+  ok != 1 ? sloop_wr64(m0, 96, 10) :
   let in_p = sup_o_inpipe(m) in
   let out_p = sup_o_outpipe(m) in
   let r1 = sfx_pipe2(in_p, 524288) in           // O_CLOEXEC
@@ -192,25 +194,36 @@ fn sup_spawn_worker(m:int) -> int =
      let m3 = sloop_wr64(m2, 16, out_rd) in
      sloop_wr64(m3, 24, 1) + ((_cr + _cw) & 0)));
 
-// ---- Nonblocking read of 8-byte response with CLOCK_MONOTONIC deadline ----
+// ---- Event-driven read of 8-byte response with sys_poll + CLOCK_MONOTONIC deadline ----
 // read_err codes: 0 = ok (got == 8), 1 = worker EOF/crash, 2 = timeout
-effect(mmap, read, clock_gettime, nanosleep)
+effect(mmap, read, clock_gettime, poll)
 fn sup_wd_read_step(m:int, _i:int) -> int =
   let got = sloop_rd64(m, 104) in
   let err = sloop_rd64(m, 112) in
   (got >= 8 || err != 0) ? m :
-  let n = sfx_read(sloop_rd64(m, 16), sup_o_resp(m) + got, 8 - got) in
+  let fd = sloop_rd64(m, 16) in
+  let n = sfx_read(fd, sup_o_resp(m) + got, 8 - got) in
   n > 0 ? sloop_wr64(m, 104, got + n) :
   n == 0 ? sloop_wr64(m, 112, 1) :
-  n == (0 - 11) ? // EAGAIN
-    (let now = sup_now_ns(m) in
-     now >= sloop_rd64(m, 120) ? sloop_wr64(m, 112, 2) :
-     (let _sl = sfx_sleep(sup_o_ts_slp(m), 0) in m + (_sl & 0))) :
+  n == (0 - 11) ? // EAGAIN: block in kernel via sys_poll until POLLIN or deadline
+    (let rem_ns = sloop_rd64(m, 120) - sup_now_ns(m) in
+     rem_ns <= 0 ? sloop_wr64(m, 112, 2) :
+     let raw_ms = (rem_ns + 999999) / 1000000 in
+     let rem_ms = raw_ms < 1 ? 1 : (raw_ms > 60000 ? 60000 : raw_ms) in
+     let pfd0 = sloop_wr_i32(sup_o_pollfd(m), 0, fd) in
+     let pfd1 = sloop_wr_b(pfd0, 4, 1) in // POLLIN
+     let pfd2 = sloop_wr_b(pfd1, 5, 0) in
+     let pfd3 = sloop_wr_b(pfd2, 6, 0) in
+     let pfd4 = sloop_wr_b(pfd3, 7, 0) in
+     let pr = sfx_poll(pfd4, 1, rem_ms) in
+     pr == 0 ? sloop_wr64(m, 112, 2) :
+     pr < 0 ? (pr == (0 - 4) ? m : sloop_wr64(m, 112, 1)) :
+     m + (pr & 0)) :
   sloop_wr64(m, 112, 1);
 
 // Send one frame to active worker and read 8-byte response with watchdog.
 // Returns: 0 = ok, 1 = worker died (retryable), 2 = timeout (fatal rc=5)
-effect(mmap, read, write, clock_gettime, nanosleep)
+effect(mmap, read, write, clock_gettime, poll)
 fn sup_exchange_once(m:int) -> int =
   let fd_w = sloop_rd64(m, 8) in
   let wrc = sloop_write_exact(sup_o_ctx(m), fd_w, sup_o_frame(m), sloop_rd64(m, 40)) in
@@ -236,7 +249,7 @@ fn sup_ensure_worker(m:int) -> int =
   sup_spawn_worker(sloop_wr64(m1, 64, r + 1));
 
 // Dispatch with automatic restart on worker crash (persistent mode)
-effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, nanosleep)
+effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
 fn sup_dispatch_retry_step(m:int, _i:int) -> int =
   (sloop_rd64(m, 96) != 0 || sloop_rd64(m, 136) == 1) ? m :
   let m1 = sup_ensure_worker(m) in
@@ -251,7 +264,7 @@ fn sup_dispatch_retry_step(m:int, _i:int) -> int =
   sloop_wr64(m2, 64, r + 1);
 
 // One frame iteration of the supervisor loop
-effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, nanosleep)
+effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
 fn sup_loop_step(m:int, _i:int) -> int =
   sloop_rd64(m, 96) != 0 ? m :
   let rr = sloop_read_exact(sup_o_ctx(m), 0, sup_o_frame(m), sloop_rd64(m, 40)) in
@@ -273,7 +286,7 @@ fn sup_loop_step(m:int, _i:int) -> int =
   wrc != 0 ? sloop_wr64(m_done, 96, 4) :
   sloop_wr64(m_done, 128, sloop_rd64(m_done, 128) + 1);
 
-effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, nanosleep)
+effect(mmap, openat, fstat, read, write, close, pipe2, dup2, fork, execve, exit_group, kill, wait4, clock_gettime, poll)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 7 ? sfx_exit(11) :
@@ -296,13 +309,12 @@ fn main(argc_dummy:int) -> int =
   let m9 = sloop_wr64(m8, 88, hp) in
   let m10 = sloop_wr64(m9, 96, 0) in
   let m11 = sloop_wr64(m10, 128, 0) in
-  // nanosleep interval = 200 us
-  let _ts0 = sloop_wr64(sup_o_ts_slp(m11), 0, 0) in
-  let _ts1 = sloop_wr64(sup_o_ts_slp(m11), 8, 200000) in
   // Verify SHA-256 upfront (fail-closed rc=10 even on empty stdin)
   let sha_ok = sup_verify_sha256(m11) in
   sha_ok != 1 ? sfx_exit(10) :
-  let mf = iterate(sup_loop_step, 65536, m11) in
+  // Cache verified status for the initial spawn only; every restart re-hashes
+  let m12 = sloop_wr64(m11, 144, 1) in
+  let mf = iterate(sup_loop_step, 65536, m12) in
   let _cl = sup_stop_worker(mf, 0) in
   let stop = sloop_rd64(mf, 96) in
-  sfx_exit(stop == 1 ? 0 : stop) + ((argc_dummy + _ts0 + _ts1 + _cl) & 0);
+  sfx_exit(stop == 1 ? 0 : stop) + ((argc_dummy + _cl) & 0);
