@@ -1,4 +1,6 @@
 import "../../../tools/gs-canon/gs_pqc_keccak_lib.gs"
+import "../../../tools/gs-canon/gs_mlkem1024_gate.gs"
+import "../../../tools/gs-canon/gs_mldsa87_gate.gs"
 import "../../../tools/gs-canon/gs_gsck_lib.gs"
 // apps/pure-gs/myvpn/pqc_vpn_udp_live.gs
 // Phase 4 Product A: Live PQC-Only VPN (GS-PURE-VPN-44) Real UDP Loopback Tunnel & Security Gate
@@ -1308,6 +1310,368 @@ fn uv_run_xh(mem:int, key1:int, mode:int, loc_s:int, rem_s:int, path:int, cnt:in
     sys_exit(w == p4 + 1 ? 0 : 66)
   );
 
+
+// === Live Fragmented On-Wire PQC-Only Handshake (FIPS 203 ML-KEM-1024 + FIPS 204 ML-DSA-87) ===
+// Strict PQC-Only: ZERO classical RSA/DH/ECDH/X25519/ECDSA/Ed25519/DSA.
+// Uses clean sys_exit-free APIs from tools/gs-canon/gs_mlkem1024_gate.gs & gs_mldsa87_gate.gs
+// in separate 128 KiB (bk) + 256 KiB (bd) = 384 KiB arenas.
+// tr_buf (16384 B):
+//   [0..5751]=transcript_in, [6144..6175]=tr(32 B), [6208..6279]=kdf_in(72 B),
+//   [6304..6335]=kdf_out(32 B), [6400..7039]=ctx slots, [7168..8300]=frag_buf(24+1024 B)
+//   [8448..9471]=kscr(1024 B)
+// ctx slots at tr_buf+6400:
+//   [0]=src, [8]=dst, [16]=fd, [24]=kind, [32]=total_len, [40]=hs_id, [48]=seed, [56]=rx_seen, [64]=in_len
+
+effect(mmap) fn phs_cp_s(acc:int, i:int, tb:int) -> int =
+  let dst = buf_u64(tb + 6400, 8) in
+  let src = buf_u64(tb + 6400, 0) in
+  acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
+
+effect(mmap) fn phs_copy(tb:int, dst:int, src:int, n:int) -> int =
+  let _s = (buf_set_u64(tb + 6400, 0, src) + buf_set_u64(tb + 6400, 8, dst)) & 0 in
+  iterate(phs_cp_s, n, _s, tb) & 0;
+
+effect(mmap) fn phs_eq_s(bad:int, i:int, tb:int) -> int =
+  let a = buf_u64(tb + 6400, 0) in
+  let b = buf_u64(tb + 6400, 8) in
+  (buf_byte(a, i) & 255) != (buf_byte(b, i) & 255) ? (bad + 1) : bad;
+
+effect(mmap) fn phs_eq(tb:int, a:int, b:int, n:int) -> int =
+  let _s = (buf_set_u64(tb + 6400, 0, a) + buf_set_u64(tb + 6400, 8, b)) & 0 in
+  iterate(phs_eq_s, n, _s, tb) == 0 ? 1 : 0;
+
+effect(mmap) fn phs_seed_s(acc:int, i:int, tb:int) -> int =
+  let dst = buf_u64(tb + 6400, 8) in
+  let sd = buf_u64(tb + 6400, 48) in
+  let v = mix64(sd ^ (i * 11400714819323198485)) & 255 in
+  acc + (buf_set_byte(dst, i, v) & 0);
+
+effect(mmap) fn phs_fill_seed(tb:int, dst:int, n:int, seed:int) -> int =
+  let _s = (buf_set_u64(tb + 6400, 8, dst) + buf_set_u64(tb + 6400, 48, seed)) & 0 in
+  iterate(phs_seed_s, n, _s, tb) & 0;
+
+effect(mmap) fn phs_xr_s(acc:int, i:int, tb:int) -> int =
+  let src = buf_u64(tb + 6400, 0) in
+  let kscr = tb + 8448 in
+  let b = (buf_byte(kscr, i) ^ buf_byte(src, i)) & 255 in
+  acc + (buf_set_byte(kscr, i, b) & 0);
+
+effect(mmap) fn phs_hb_s(pos:int, blk:int, tb:int) -> int =
+  let in_buf = buf_u64(tb + 6400, 8) in
+  let kscr = tb + 8448 in
+  let _ss = buf_set_u64(tb + 6400, 0, in_buf + pos) & 0 in
+  let _x = iterate(phs_xr_s, 136, _ss, tb) & 0 in
+  let _f = keccak_f1600(kscr + _x) & 0 in
+  pos + 136 + _f;
+
+effect(mmap) fn phs_shake256_32(tb:int, in_buf:int, in_len:int, out32:int) -> int =
+  let kscr = tb + 8448 in
+  let _z = pk_zero_state_u64(kscr) in
+  let _si = buf_set_u64(tb + 6400, 8, in_buf) & 0 in
+  let nfull = in_len / 136 in
+  let pos = iterate(phs_hb_s, nfull, (_z + _si) & 0, tb) in
+  let rem = in_len - pos in
+  let _sr = buf_set_u64(tb + 6400, 0, in_buf + pos) & 0 in
+  let _xr = iterate(phs_xr_s, rem, _sr, tb) & 0 in
+  let _p1 = buf_set_byte(kscr, rem, (buf_byte(kscr, rem) ^ 31) & 255) & 0 in
+  let _p2 = buf_set_byte(kscr, 135, (buf_byte(kscr, 135) ^ 128) & 255) & 0 in
+  let _f = keccak_f1600(kscr + ((_xr + _p1 + _p2) & 0)) & 0 in
+  (buf_set_u64(out32, 0, buf_u64(kscr, 0 + _f)) +
+   buf_set_u64(out32, 8, buf_u64(kscr, 8)) +
+   buf_set_u64(out32, 16, buf_u64(kscr, 16)) +
+   buf_set_u64(out32, 24, buf_u64(kscr, 24))) & 0;
+
+// Bind transcript = "GSPV-PQCHS-V2\0\0\0"(16) || hs_id(8) || ek(1568) || ct(1568) || pk(2592) = 5752 B
+effect(mmap) fn phs_bind_tr(tb:int, hs_id:int, ek:int, ct:int, pk:int) -> int =
+  let _h = (buf_set_u64(tb, 0, 5642830157726577479) +
+            buf_set_u64(tb, 8, 2196844365222481232) +
+            buf_set_u64(tb, 16, hs_id)) & 0 in
+  let _c1 = phs_copy(tb, tb + 24 + _h, ek, 1568) in
+  let _c2 = phs_copy(tb, tb + 1592 + _c1, ct, 1568) in
+  let _c3 = phs_copy(tb, tb + 3160 + _c2, pk, 2592) in
+  phs_shake256_32(tb, tb + _c3, 5752, tb + 6144);
+
+// Derive directional 64-bit session key from ML-KEM-1024 ss(32) || transcript tr(32)
+effect(mmap) fn phs_derive_dir_key(tb:int, ss:int, dir:int) -> int =
+  let ki = tb + 6208 in
+  let ko = tb + 6304 in
+  let _l = buf_set_u64(ki, 0, dir == 1 ? 6004098407024186183 : 6004124769262375751) & 0 in
+  let _cs = phs_copy(tb, ki + 8 + _l, ss, 32) in
+  let _ct = phs_copy(tb, ki + 40 + _cs, tb + 6144, 32) in
+  let _sh = phs_shake256_32(tb, ki + _ct, 72, ko) in
+  buf_u64(ko + _sh, 0) & 9223372036854775807;
+
+// Fragment sender (<=1024 B chunks, 24 B header, mtype=20)
+effect(mmap, net_udp, write)
+fn phs_sf_s(err:int, idx:int, tb:int) -> int =
+  err != 0 ? err : (
+    let ctx = tb + 6400 in
+    let fd = buf_u64(ctx, 16) in
+    let kind = buf_u64(ctx, 24) in
+    let tlen = buf_u64(ctx, 32) in
+    let hs_id = buf_u64(ctx, 40) in
+    let src = buf_u64(ctx, 96) in
+    let off = idx * 1024 in
+    let rem = tlen - off in
+    let flen = rem > 1024 ? 1024 : rem in
+    let fb = tb + 7168 in
+    let _wh = (buf_set_u64(fb, 0, 1448104775 | (20 << 32)) +
+               buf_set_u64(fb, 8, kind | ((tlen & 65535) << 32) | ((off & 65535) << 48)) +
+               buf_set_u64(fb, 16, (flen & 65535) | ((hs_id & 281474976710655) << 16))) & 0 in
+    let _cp = phs_copy(tb, fb + 24 + _wh, src + off, flen) in
+    let wlen = 24 + flen in
+    let wn = sys_write(fd, fb + _cp, wlen) in
+    wn == wlen ? 0 : (0 - 201)
+  );
+
+effect(mmap, net_udp, write)
+fn phs_send_blob(tb:int, fd:int, kind:int, src:int, tlen:int, hs_id:int) -> int =
+  let ctx = tb + 6400 in
+  let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 24, kind) +
+             buf_set_u64(ctx, 32, tlen) + buf_set_u64(ctx, 40, hs_id) +
+             buf_set_u64(ctx, 96, src)) & 0 in
+  let nfrag = (tlen + 1023) / 1024 in
+  iterate(phs_sf_s, nfrag, _sc, tb);
+
+// Fragment receiver with strict header, kind, length, hs_id, bounds & duplicate-frag anti-replay checks
+effect(mmap, net_udp, read)
+fn phs_rf_s(got:int, idx:int, tb:int) -> int =
+  got < 0 ? got : (
+    let ctx = tb + 6400 in
+    let fd = buf_u64(ctx, 16) in
+    let exp_kind = buf_u64(ctx, 24) in
+    let exp_tlen = buf_u64(ctx, 32) in
+    let exp_id = buf_u64(ctx, 40) in
+    let dst = buf_u64(ctx, 104) in
+    let seen = buf_u64(ctx, 56) in
+    let fb = tb + 7168 in
+    let pfd = tb + 6912 in
+    let _pf = (wr32(pfd, 0, fd) + sb(pfd, 4, 1) + sb(pfd, 5, 0) + sb(pfd, 6, 0) + sb(pfd, 7, 0)) & 0 in
+    let pr = sys_poll(pfd + _pf, 1, 5000) in
+    pr <= 0 ? (0 - 202) :
+    let n = sys_read(fd, fb, 1048) in
+    n < 25 ? (0 - 203) :
+    let h0 = buf_u64(fb, 0) in
+    ((h0 & 4294967295) != 1448104775 || ((h0 >> 32) & 4294967295) != 20) ? (0 - 204) :
+    let h1 = buf_u64(fb, 8) in
+    let kind = h1 & 4294967295 in
+    let tlen = (h1 >> 32) & 65535 in
+    let off = (h1 >> 48) & 65535 in
+    let h2 = buf_u64(fb, 16) in
+    let flen = h2 & 65535 in
+    let hid = (h2 >> 16) & 281474976710655 in
+    (kind != exp_kind || tlen != exp_tlen || hid != (exp_id & 281474976710655)) ? (0 - 205) :
+    (flen < 1 || flen > 1024 || n != (24 + flen) || (off + flen) > tlen || (off & 1023) != 0) ? (0 - 206) :
+    let fidx = off / 1024 in
+    (fidx >= 16 || ((seen >> fidx) & 1) == 1) ? (0 - 207) :
+    let _us = buf_set_u64(ctx, 56, seen | (1 << fidx)) & 0 in
+    let _cp = phs_copy(tb, dst + off + _us, fb + 24, flen) in
+    got + flen + _cp
+  );
+
+effect(mmap, net_udp, read)
+fn phs_recv_blob(tb:int, fd:int, kind:int, dst:int, tlen:int, hs_id:int) -> int =
+  let ctx = tb + 6400 in
+  let _sc = (buf_set_u64(ctx, 16, fd) + buf_set_u64(ctx, 24, kind) +
+             buf_set_u64(ctx, 32, tlen) + buf_set_u64(ctx, 40, hs_id) +
+             buf_set_u64(ctx, 104, dst) + buf_set_u64(ctx, 56, 0)) & 0 in
+  let nfrag = (tlen + 1023) / 1024 in
+  let got = iterate(phs_rf_s, nfrag, _sc, tb) in
+  got == tlen ? 0 : (got < 0 ? got : (0 - 208));
+
+// Client (dir=1): ML-KEM-1024 KeyGen -> send ek(2 frags) -> recv pk(3 frags) -> recv ct(2 frags) -> recv sig(5 frags)
+//                 -> bind tr -> ML-DSA-87 Verify(tr) -> ML-KEM-1024 Decaps -> derive (k_c2s, k_s2c)
+effect(mmap, net_udp, read, write)
+fn phs_client_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
+  let _ik = mk_api_init(bk) in
+  let _id = md_api_init(bd) in
+  let _s1 = phs_fill_seed(tb, bk + 840, 32, mix64(hs_id ^ 11111111)) in
+  let _s2 = phs_fill_seed(tb, bk + 872, 32, mix64(hs_id ^ 22222222)) in
+  let _kg = mlkem1024_keygen_into(bk + ((_ik + _id + _s1 + _s2) & 0), 840, 872, 4096, 6144) in
+  let rc1 = phs_send_blob(tb, fd, 1, bk + 4096 + (_kg & 0), 1568, hs_id) in
+  rc1 != 0 ? rc1 :
+  let rc2 = phs_recv_blob(tb, fd, 4, bd + 4096, 2592, hs_id) in
+  rc2 != 0 ? rc2 :
+  let rc3 = phs_recv_blob(tb, fd, 2, bk + 10240, 1568, hs_id) in
+  rc3 != 0 ? rc3 :
+  let rc4 = phs_recv_blob(tb, fd, 3, bd + 16384, 4627, hs_id) in
+  rc4 != 0 ? rc4 :
+  let _tr = phs_bind_tr(tb, hs_id, bk + 4096, bk + 10240, bd + 4096) in
+  let _cm = phs_copy(tb, bd + 1056 + _tr, tb + 6144, 32) in
+  let vrc = mldsa87_verify(bd + _cm, 4096, 1056, 32, 16384, 4627) in
+  vrc != 1 ? (0 - 210) :
+  let _dc = mk_api_decaps(bk, 6144, 10240, 1568, 1192) in
+  let kc = phs_derive_dir_key(tb, bk + 1192 + (_dc & 0), 1) in
+  let ks = phs_derive_dir_key(tb, bk + 1192, 2) in
+  kc == ks ? (0 - 211) :
+  ((buf_set_u64(tb + 6400, 72, kc) + buf_set_u64(tb + 6400, 80, ks)) & 0);
+
+// Server (dir=2): recv ek(2 frags) -> ML-DSA-87 KeyGen -> ML-KEM-1024 Encaps -> bind tr -> Sign(tr)
+//                 -> send pk(3) + ct(2) + sig(5) -> derive (k_c2s, k_s2c)
+effect(mmap, net_udp, read, write)
+fn phs_server_hs(fd:int, tb:int, bk:int, bd:int, hs_id:int) -> int =
+  let _ik = mk_api_init(bk) in
+  let _id = md_api_init(bd) in
+  let rc1 = phs_recv_blob(tb, fd, 1, bk + 4096 + ((_ik + _id) & 0), 1568, hs_id) in
+  rc1 != 0 ? rc1 :
+  let _sx = phs_fill_seed(tb, bd + 1024, 32, mix64(hs_id ^ 33333333)) in
+  let _sm = phs_fill_seed(tb, bk + 904, 32, mix64(hs_id ^ 44444444)) in
+  let _dkg = mldsa87_keygen(bd + _sx, 1024, 4096, 10240) in
+  let _en = mk_api_encaps(bk + _sm, 4096, 904, 10240, 1160) in
+  let _tr = phs_bind_tr(tb, hs_id, bk + 4096 + ((_dkg + _en) & 0), bk + 10240, bd + 4096) in
+  let _cm = phs_copy(tb, bd + 1056 + _tr, tb + 6144, 32) in
+  let _sg = mldsa87_sign(bd + _cm, 10240, 1056, 32, 16384) in
+  let rc2 = phs_send_blob(tb, fd, 4, bd + 4096 + (_sg & 0), 2592, hs_id) in
+  rc2 != 0 ? rc2 :
+  let rc3 = phs_send_blob(tb, fd, 2, bk + 10240, 1568, hs_id) in
+  rc3 != 0 ? rc3 :
+  let rc4 = phs_send_blob(tb, fd, 3, bd + 16384, 4627, hs_id) in
+  rc4 != 0 ? rc4 :
+  let kc = phs_derive_dir_key(tb, bk + 1160, 1) in
+  let ks = phs_derive_dir_key(tb, bk + 1160, 2) in
+  kc == ks ? (0 - 211) :
+  ((buf_set_u64(tb + 6400, 72, kc) + buf_set_u64(tb + 6400, 80, ks)) & 0);
+
+// Self-contained E2E: real forked UDP loopback 12-frag ML-KEM-1024 + ML-DSA-87 handshake + 5 negative checks + GSPV v2 1400 B round-trip
+effect(mmap, net_udp, socket, bind, connect, read, write, close, proc, fork, wait4, exit_group)
+fn uv_run_pqc_hs_e2e(mem:int) -> int =
+  let tb = sys_mmap_rw(16384) in
+  let bk = sys_mmap_rw(131072) in
+  let bd = sys_mmap_rw(262144) in
+  (tb <= 0 || bk <= 0 || bd <= 0) ? sys_exit(160) :
+  let fd_a = sys_socket(2, 2, 0) in
+  let fd_b = sys_socket(2, 2, 0) in
+  (fd_a < 0 || fd_b < 0) ? sys_exit(161) :
+  let sa_a = mem + 128 in
+  let sa_b = mem + 160 in
+  let _ua = (mk_sockaddr_lo(sa_a, 44751) + mk_sockaddr_lo(sa_b, 44752)) & 0 in
+  (sys_bind(fd_a, sa_a + _ua, 16) != 0 || sys_bind(fd_b, sa_b, 16) != 0 ||
+   sys_connect(fd_a, sa_b, 16) != 0 || sys_connect(fd_b, sa_a, 16) != 0) ? sys_exit(162) :
+  let hs_id = 2026122601 in
+  let pid = sys_fork() in
+  pid < 0 ? sys_exit(163) :
+  pid == 0 ? (
+    let _c = sys_close(fd_a) in
+    let rc = phs_server_hs(fd_b + (_c & 0), tb, bk, bd, hs_id) in
+    rc != 0 ? sys_exit(0 - rc) :
+    let kc = buf_u64(tb + 6400, 72) in
+    let ks = buf_u64(tb + 6400, 80) in
+    // Receive 1400 B GSPV v2 frame encrypted with live PQC k_c2s, verify, echo with k_s2c
+    let rxb = mem + 12288 in
+    let n = sys_read(fd_b, rxb, 1440) in
+    n != 1440 ? sys_exit(171) :
+    let nc = open_frame_v2_win(mem, rxb, n, kc, 2, 0, 1) in
+    nc != 1 ? sys_exit(172) :
+    let wl = seal_frame_v2(mem, rxb, 14, 2, 2, 1, 1400, ks) in
+    let wn = sys_write(fd_b, rxb, wl) in
+    let _c2 = sys_close(fd_b) in
+    sys_exit(wn == 1440 ? (0 + (_c2 & 0)) : 173)
+  ) : (
+    let _c = sys_close(fd_b) in
+    let rc = phs_client_hs(fd_a + (_c & 0), tb, bk, bd, hs_id) in
+    rc != 0 ? sys_exit(0 - rc) :
+    let kc = buf_u64(tb + 6400, 72) in
+    let ks = buf_u64(tb + 6400, 80) in
+    // 1. Live GSPV v2 1400 B round-trip under derived PQC keys
+    let txb = mem + 10240 in
+    let _p = iterate(uv_v2_fill_pat, 1400, 0, txb) in
+    let wl = seal_frame_v2(mem, txb + (_p & 0), 14, 2, 2, 1, 1400, kc) in
+    let _w = sys_write(fd_a, txb, wl) in
+    let rxb = mem + 12288 in
+    let nr = sys_read(fd_a, rxb, 1440) in
+    (nr != 1440 || open_frame_v2_win(mem, rxb, nr, ks, 2, 0, 1) != 1 || iterate(uv_v2_chk_pat, 1400, 0, rxb) != 0) ? sys_exit(181) :
+    let _c2 = sys_close(fd_a) in
+    let _wp = sys_wait4(pid, mem + 192, 0, 0) in
+    // 2. Negative checks on real ML-KEM-1024 ct & ML-DSA-87 sig & transcript & truncation & replay
+    let _cbad = phs_copy(tb, bk + 14336, bk + 10240, 1568) in
+    let _fc = sb(bk + 14336, 0, ub(bk + 14336, 0) ^ 1) in
+    let _drej = mk_api_decaps(bk + ((_cbad + _fc) & 0), 6144, 14336, 1568, 1224) in
+    let ct_rej = phs_eq(tb, bk + 1192 + (_drej & 0), bk + 1224, 32) == 0 ? 1 : 0 in
+    let _sbad = phs_copy(tb, bd + 21504, bd + 16384, 4627) in
+    let _fs = sb(bd + 21504, 100, ub(bd + 21504, 100) ^ 1) in
+    let sig_rej = mldsa87_verify(bd + ((_sbad + _fs) & 0), 4096, 1056, 32, 21504, 4627) == 0 ? 1 : 0 in
+    let _tbad = phs_copy(tb, bd + 1088, bd + 1056, 32) in
+    let _ft = sb(bd + 1088, 0, ub(bd + 1088, 0) ^ 1) in
+    let tr_rej = mldsa87_verify(bd + ((_tbad + _ft) & 0), 4096, 1088, 32, 16384, 4627) == 0 ? 1 : 0 in
+    let trunc_rej = mldsa87_verify(bd, 4096, 1056, 32, 16384, 4626) == 0 ? 1 : 0 in
+    let replay_rej = open_frame_v2_win(mem, rxb, nr, ks, 2, 1, 1) == (0 - 15) ? 1 : 0 in
+    (ct_rej != 1 || sig_rej != 1 || tr_rej != 1 || trunc_rej != 1 || replay_rej != 1) ? sys_exit(182) :
+    let o = mem + 2048 in
+    let _m = (buf_set_u64(o, 0, 6223784780350312784) +
+           buf_set_u64(o, 8, 4706366361402957618) +
+           buf_set_u64(o, 16, 5565724996856206163) +
+           buf_set_u64(o, 24, 3472606597577649484) +
+           buf_set_u64(o, 32, 5565711862728766514) +
+           buf_set_u64(o, 40, 3978980029374934348) +
+           buf_set_u64(o, 48, 3548118969291531808) +
+           buf_set_u64(o, 56, 7955998378808320050) +
+           buf_set_u64(o, 64, 8241433812201979236) +
+           buf_set_u64(o, 72, 7451613640563452517) +
+           buf_set_u64(o, 80, 8367742247502180959) +
+           buf_set_u64(o, 88, 2319702810250338162) +
+           buf_set_u64(o, 96, 7310010025835328116) +
+           buf_set_u64(o, 104, 7813856894328585578) +
+           buf_set_u64(o, 112, 3548109065380919649) +
+           buf_set_u64(o, 120, 3472332699357836832) +
+           sb(o, 128, 61) +
+           sb(o, 129, 49) +
+           sb(o, 130, 10)) & 0 in
+    let w = sys_write(1, o + _m, 131) in
+    sys_exit((w == 131 && (_wp & 0) == 0 && (_c2 & 0) == 0) ? 0 : 183)
+  );
+
+// Live real-TUN bridge preceded by fragmented on-wire ML-KEM-1024 + ML-DSA-87 PQC-Only handshake
+effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, exit_group)
+fn uv_run_pqc_fd_bridge(mem:int, loc_s:int, rem_s:int, path:int, iters:int, dir:int) -> int =
+  let sa_l = mem + 128 in
+  let sa_r = mem + 160 in
+  (uv_parse_ipv4_port(sa_l, loc_s) != 0 || uv_parse_ipv4_port(sa_r, rem_s) != 0) ? sys_exit(191) :
+  let fd = sys_socket(2, 2, 0) in
+  fd < 0 ? sys_exit(192) :
+  (sys_bind(fd, sa_l, 16) != 0 || sys_connect(fd, sa_r, 16) != 0) ? sys_exit(193) :
+  let tb = sys_mmap_rw(16384) in
+  let bk = sys_mmap_rw(131072) in
+  let bd = sys_mmap_rw(262144) in
+  (tb <= 0 || bk <= 0 || bd <= 0) ? sys_exit(194) :
+  let hs_id = 2026122602 in
+  let hrc = dir == 1 ? phs_client_hs(fd, tb, bk, bd, hs_id) : phs_server_hs(fd, tb, bk, bd, hs_id) in
+  hrc != 0 ? sys_exit(0 - hrc) :
+  let kc = buf_u64(tb + 6400, 72) in
+  let ks = buf_u64(tb + 6400, 80) in
+  let tx_k = dir == 1 ? kc : ks in
+  let rx_k = dir == 1 ? ks : kc in
+  let st = mem + 8896 in
+  let _si = (wr64(st, 0, 3) + wr64(st, 8, fd) + wr64(st, 16, tx_k) + wr64(st, 24, rx_k) +
+             wr64(st, 32, 0) + wr64(st, 40, 0) + wr64(st, 48, 0) +
+             wr64(st, 56, 0) + wr64(st, 64, 0) + wr64(st, 72, 0) + wr64(st, 80, path)) & 0 in
+  let rdy = mem + 2048 + _si in
+  let _rd = (buf_set_u64(rdy, 0, 5642830157726577479) +
+             buf_set_u64(rdy, 8, 5642830157726577479) +
+             sb(rdy, 0, 71) + sb(rdy, 1, 83) + sb(rdy, 2, 80) + sb(rdy, 3, 86) +
+             sb(rdy, 4, 95) + sb(rdy, 5, 70) + sb(rdy, 6, 68) + sb(rdy, 7, 95) +
+             sb(rdy, 8, 66) + sb(rdy, 9, 82) + sb(rdy, 10, 73) + sb(rdy, 11, 68) +
+             sb(rdy, 12, 71) + sb(rdy, 13, 69) + sb(rdy, 14, 95) + sb(rdy, 15, 82) +
+             sb(rdy, 16, 69) + sb(rdy, 17, 65) + sb(rdy, 18, 68) + sb(rdy, 19, 89) +
+             sb(rdy, 20, 10)) & 0 in
+  let _wr = sys_write(1, rdy + _rd, 21) in
+  let _it = iterate(uv_br_step, iters, (_wr & 0), mem) in
+  let _sc = uv_gsck_save_disk(mem, 2, rd64(st, 40), rd64(st, 48), path) in
+  let o = mem + 2048 + ((_it + _sc) & 0) in
+  let _h = (sb(o, 0, 71) + sb(o, 1, 83) + sb(o, 2, 80) + sb(o, 3, 86) +
+            sb(o, 4, 95) + sb(o, 5, 70) + sb(o, 6, 68) + sb(o, 7, 95) +
+            sb(o, 8, 66) + sb(o, 9, 82) + sb(o, 10, 73) + sb(o, 11, 68) +
+            sb(o, 12, 71) + sb(o, 13, 69) + sb(o, 14, 95) + sb(o, 15, 79) +
+            sb(o, 16, 75) + sb(o, 17, 32) + sb(o, 18, 116) + sb(o, 19, 120) + sb(o, 20, 61)) & 0 in
+  let p1 = append_dec(mem, o, 21 + _h, rd64(st, 56)) in
+  let _l2 = (sb(o, p1, 32) + sb(o, p1 + 1, 114) + sb(o, p1 + 2, 120) + sb(o, p1 + 3, 61)) & 0 in
+  let p2 = append_dec(mem, o, p1 + 4 + _l2, rd64(st, 64)) in
+  let _l3 = (sb(o, p2, 32) + sb(o, p2 + 1, 100) + sb(o, p2 + 2, 114) + sb(o, p2 + 3, 111) + sb(o, p2 + 4, 112) + sb(o, p2 + 5, 61)) & 0 in
+  let p3 = append_dec(mem, o, p2 + 6 + _l3, rd64(st, 72)) in
+  let _l4 = (sb(o, p3, 32) + sb(o, p3 + 1, 101) + sb(o, p3 + 2, 112) + sb(o, p3 + 3, 61) + sb(o, p3 + 4, 50) + sb(o, p3 + 5, 10)) & 0 in
+  let _w2 = sys_write(1, o + _l4, p3 + 6) in
+  let _cl = sys_close(fd) in
+  sys_exit((_w2 == (p3 + 6) && (_cl & 0) == 0) ? 0 : 196);
+
 effect(mmap, net_udp, socket, bind, connect, read, write, openat, fsync, close, rename, fstat, proc, fork, wait4, time, clock_gettime, exit_group)
 fn main(unused:int) -> int =
   let mem = sys_mmap_rw(16384) in
@@ -1329,12 +1693,14 @@ fn main(unused:int) -> int =
       // Cross-host modes: --init-ckp/i, --listen/l, --peer/p, --replay/x, --faults/f
       (mode_ch == 105 && argc >= 3) ? uv_run_xh_init(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2)) :
       (mode_ch == 108 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
-      (mode_ch == 112 && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 0, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
+      ((mode_ch == 112 && !(c0 == 45 && (buf_byte(a1, 3) & 255) == 113)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 0, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 4) : 4, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 120 || mode_ch == 114) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 2, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 1, 0) :
       ((mode_ch == 102 && !(c0 == 45 && (buf_byte(a1, 3) & 255) == 100)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 3, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), 8, 0) :
       ((mode_ch == 76 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 108)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 5, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 80 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 112)) && argc >= 5) ? uv_run_xh(mem + ((_dk + _wi) & 0), key1, 4, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), argc >= 6 ? uv_parse_dec_arg(cli_argv_ptr(5), 16) : 16, argc >= 7 ? uv_parse_dec_arg(cli_argv_ptr(6), 0) : 0) :
       ((mode_ch == 66 || (mode_ch == 104 && (buf_byte(a1, 5) & 255) == 98)) && argc >= 5) ? uv_run_hs_badsig(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4)) :
+      (c0 == 45 && mode_ch == 112 && (buf_byte(a1, 3) & 255) == 113 && (buf_byte(a1, 6) & 255) == 104) ? uv_run_pqc_hs_e2e(mem + ((_dk + _wi) & 0)) :
+      (c0 == 45 && mode_ch == 112 && (buf_byte(a1, 3) & 255) == 113 && (buf_byte(a1, 6) & 255) == 102 && argc >= 7) ? uv_run_pqc_fd_bridge(mem + ((_dk + _wi) & 0), cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 120), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
       (c0 == 45 && mode_ch == 118 && (buf_byte(a1, 3) & 255) == 50) ? uv_run_v2_e2e(mem + ((_dk + _wi) & 0), key1) :
       (mode_ch == 84 || mode_ch == 116) ? uv_run_tun_e2e(mem + ((_dk + _wi) & 0), key1) :
       ((mode_ch == 77 || mode_ch == 109 || (c0 == 45 && mode_ch == 102 && (buf_byte(a1, 3) & 255) == 100)) && argc >= 7) ? uv_run_fd_bridge(mem + ((_dk + _wi) & 0), key1, cli_argv_ptr(2), cli_argv_ptr(3), cli_argv_ptr(4), uv_parse_dec_arg(cli_argv_ptr(5), 20), uv_parse_dec_arg(cli_argv_ptr(6), 1)) :
