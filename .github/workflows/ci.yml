@@ -3831,6 +3831,15 @@ jobs:
       - name: Verify systemd-target-ini-hdr-pure-gs (pure GS zero-libc, nw=8192)
         run: |
           h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-target-ini-hdr-pure-gs/systemd_target_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "47fbdbb7d9ef38a88e57038a933ee2bc7aac841964662ab09288ae7573354fd6" ]
+      - name: Verify lerna-json-cfg-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/lerna-json-cfg-hdr-pure-gs/lerna_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "7efc9590abbaecb5f0a7580d1ad61f857e80ca9033bec468d6d20ab2e67b3c79" ]
+      - name: Verify systemd-networkd-conf-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-conf-hdr-pure-gs/systemd_networkd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "c8b1b658867655d8d32ac6cdc136b1b9d86b2653a361d52082cd5ed35e00e8b2" ]
+      - name: Verify systemd-pstore-conf-hdr-pure-gs (pure GS zero-libc, nw=8192)
+        run: |
+          h=$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-pstore-conf-hdr-pure-gs/systemd_pstore_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 ) && [ "$h" = "ea725ad199b931ec7e9a9659dd0a34d78c42774439cd6fe8b91d1e9b76091e33" ]
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
