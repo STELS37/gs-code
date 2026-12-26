@@ -54,9 +54,6 @@ fn std_tls13_key_len_for_suite(suite:int) -> int =
 fn std_tls13_key_share_entry_bytes(key_len:int) -> int =
   4 + std_max(0, key_len);
 
-/// TLS 1.3 handshake/record framing: std tls13 x25519 key share bytes. params: (none); returns `int` (pure/deterministic contract; check caller bounds).
-fn std_tls13_x25519_key_share_bytes() -> int =
-  std_tls13_key_share_entry_bytes(32);
 
 // ClientHello / ServerHello framing geometry (RFC 8446 §4.1.2, §4.1.3)
 /// TLS 1.3 handshake/record framing: std tls13 client hello body bytes. params: (sid_len:int, suites_len:int, exts_len:int); returns `int` (pure/deterministic contract; check caller bounds).

@@ -1,6 +1,6 @@
 GSBUNDLE
 COUNT 741
-TOTAL_BYTES 12356405
+TOTAL_BYTES 12356410
 integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.gs	29935	b2f630e2625be5bd3f13412cb5d997e99f3c8d352b97c7d5374819bb63e08a5f
 // Pure-GS zero-libc port of integration/agent-ecosystem-gate/gs_agent_ecosystem_gate.c
 
@@ -155952,7 +155952,7 @@ fn symbol_store_index(count:int, seed:int) -> int =
   let h2 = (h1 * 131 + stride + 17) % 1000000007 in
   (fits0 == 1 && fits1 == 1 && disjoint_ok == 1) ? h2 : 0;
 
-integration/native-tls13-handshake-zero-libc/tls13_handshake_gate.gs	1304	ab97211613456f6f85e99100fbf462a66d166338e6ae3553b92bb6b3a2ff246c
+integration/native-tls13-handshake-zero-libc/tls13_handshake_gate.gs	1309	0a4c4b0991c12883970fb71c43e4123eb7783d3f12ad0a3c0f027f1d6ddde08f
 // Pure-GS zero-libc gate exercising std/tls13 ClientHello/ServerHello framing,
 // HKDF-Label geometry, and record-layer encrypt/decrypt contracts.
 import std/tls13
@@ -155964,14 +155964,14 @@ fn tls13_gate_main(ch_sid:int, ch_suites:int, ch_exts:int, sh_sid:int, sh_exts:i
   let rec_ok = std_tls13_record_len_ok(std_tls13_ct_application_data(), std_tls13_legacy_version(), rec_enc) in
   let hrr_ok = std_tls13_is_hrr_marker(207, 33, 173, 116) in
   let hrr_bad = std_tls13_is_hrr_marker(1, 2, 3, 4) in
-  let ks_ok = std_tls13_x25519_key_share_bytes() in
+  let ks_ok = std_tls13_key_share_entry_bytes(1184) in
   let klen = std_tls13_key_len_for_suite(suite) in
   let lbl = std_tls13_hkdf_label_len(7, 32) in
   let nonce = std_tls13_nonce_word(16, 1) in
   let st_ok = std_tls13_key_schedule_stage_valid(1) in
   let st_bad = std_tls13_key_schedule_stage_valid(3) in
   (rec_ok == 1 && hrr_ok == 1 && hrr_bad == 0 && st_ok == 1 && st_bad == 0 &&
-   ks_ok == 36 && klen == 32 && lbl == 49 && nonce == 17)
+   ks_ok == 1188 && klen == 32 && lbl == 49 && nonce == 17)
     ? (ch_total * 1000 + sh_total + rec_enc)
     : -1;
 
