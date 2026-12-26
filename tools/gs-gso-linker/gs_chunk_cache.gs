@@ -897,18 +897,20 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let _init =
     wr64(bz, 48, mlen) + wr64(bz, 56, obj_len) + wr64(bz, 64, 0) +
     wr64(bz, 96, 0) + wr64(bz, 104, 0) + wr64(bz, 112, 0) +
-    wr64(bz, 120, 0) + wr64(bz, 128, 139) + wr64(bz, 168, 1) in
-  // Reserve reloc 0 for _start call sym_off[0] at offset 121 (E8 at 120)
+    wr64(bz, 120, 0) + wr64(bz, 128, 148) + wr64(bz, 168, 1) in
+  // _start: mov rdi,[rsp]; lea rsi,[rsp+8]; call main; movzx rdi,dil; exit
   let _stub =
-    sb(bz, 73728 + 120, 232) +
-    wr32(bz, 73728 + 121, 0) +
-    sb(bz, 73728 + 125, 72) + sb(bz, 73728 + 126, 137) + sb(bz, 73728 + 127, 199) +
-    sb(bz, 73728 + 128, 64) + sb(bz, 73728 + 129, 15) + sb(bz, 73728 + 130, 182) +
-    sb(bz, 73728 + 131, 255) +
-    sb(bz, 73728 + 132, 184) + sb(bz, 73728 + 133, 231) + sb(bz, 73728 + 134, 0) +
-    sb(bz, 73728 + 135, 0) + sb(bz, 73728 + 136, 0) +
-    sb(bz, 73728 + 137, 15) + sb(bz, 73728 + 138, 5) +
-    wr64(bz, 348160, 121) + wr64(bz, 348168, 0) in
+    sb(bz, 73728 + 120, 72) + sb(bz, 73728 + 121, 139) + sb(bz, 73728 + 122, 60) + sb(bz, 73728 + 123, 36) +
+    sb(bz, 73728 + 124, 72) + sb(bz, 73728 + 125, 141) + sb(bz, 73728 + 126, 116) + sb(bz, 73728 + 127, 36) + sb(bz, 73728 + 128, 8) +
+    sb(bz, 73728 + 129, 232) +
+    wr32(bz, 73728 + 130, 0) +
+    sb(bz, 73728 + 134, 72) + sb(bz, 73728 + 135, 137) + sb(bz, 73728 + 136, 199) +
+    sb(bz, 73728 + 137, 64) + sb(bz, 73728 + 138, 15) + sb(bz, 73728 + 139, 182) +
+    sb(bz, 73728 + 140, 255) +
+    sb(bz, 73728 + 141, 184) + sb(bz, 73728 + 142, 231) + sb(bz, 73728 + 143, 0) +
+    sb(bz, 73728 + 144, 0) + sb(bz, 73728 + 145, 0) +
+    sb(bz, 73728 + 146, 15) + sb(bz, 73728 + 147, 5) +
+    wr64(bz, 348160, 130) + wr64(bz, 348168, 0) in
   let b2 = (_init + _stub) != 999999999 ? iterate(link_line_step, 128, bz) : bz in
   let err1 = rd64(b2, 120) in
   err1 != 0 ? (
