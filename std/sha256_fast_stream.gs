@@ -1,3 +1,4 @@
+import "std/binary.gs"
 // std/sha256_fast_stream.gs
 // Reusable pure-GS zero-libc 8x register-unrolled streaming SHA-256 kernel over mmap buffers.
 // Uses buf_u64/buf_set_u64 with 4x message-schedule expansion and 8x round unrolling.
@@ -15,10 +16,6 @@ effect(mmap) fn s256f_zero(b:int, n:int) -> int =
 effect(mmap) fn s256f_p32be(b:int, o:int, v:int) -> int =
   let vm = s256f_sb(b, o, (v >> 24) & 255) + s256f_sb(b, o+1, (v >> 16) & 255) +
            s256f_sb(b, o+2, (v >> 8) & 255) + s256f_sb(b, o+3, v & 255) in o + 4 + (vm & 0);
-
-/// [sha256 fast stream] s256f bswap32. Params: (x). Returns: int (negative/non-zero signals contract error).
-fn s256f_bswap32(x:int) -> int =
-  ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
 
 /// [sha256 fast stream] s256f k32 lo. Params: (i). Returns: int (negative/non-zero signals contract error).
 fn s256f_k32_lo(i:int) -> int =
@@ -127,14 +124,14 @@ effect(mmap) fn s256f_compress(ctx:int, wk:int, blk:int) -> int =
   let q2 = buf_u64(blk, 16) in let q3 = buf_u64(blk, 24) in
   let q4 = buf_u64(blk, 32) in let q5 = buf_u64(blk, 40) in
   let q6 = buf_u64(blk, 48) in let q7 = buf_u64(blk, 56) in
-  let v1 = buf_set_u64(w, 0, s256f_bswap32(q0 & 4294967295)) + buf_set_u64(w, 8, s256f_bswap32((q0 >> 32) & 4294967295)) +
-           buf_set_u64(w, 16, s256f_bswap32(q1 & 4294967295)) + buf_set_u64(w, 24, s256f_bswap32((q1 >> 32) & 4294967295)) +
-           buf_set_u64(w, 32, s256f_bswap32(q2 & 4294967295)) + buf_set_u64(w, 40, s256f_bswap32((q2 >> 32) & 4294967295)) +
-           buf_set_u64(w, 48, s256f_bswap32(q3 & 4294967295)) + buf_set_u64(w, 56, s256f_bswap32((q3 >> 32) & 4294967295)) +
-           buf_set_u64(w, 64, s256f_bswap32(q4 & 4294967295)) + buf_set_u64(w, 72, s256f_bswap32((q4 >> 32) & 4294967295)) +
-           buf_set_u64(w, 80, s256f_bswap32(q5 & 4294967295)) + buf_set_u64(w, 88, s256f_bswap32((q5 >> 32) & 4294967295)) +
-           buf_set_u64(w, 96, s256f_bswap32(q6 & 4294967295)) + buf_set_u64(w, 104, s256f_bswap32((q6 >> 32) & 4294967295)) +
-           buf_set_u64(w, 112, s256f_bswap32(q7 & 4294967295)) + buf_set_u64(w, 120, s256f_bswap32((q7 >> 32) & 4294967295)) in
+  let v1 = buf_set_u64(w, 0, std_bin_bswap32(q0 & 4294967295)) + buf_set_u64(w, 8, std_bin_bswap32((q0 >> 32) & 4294967295)) +
+           buf_set_u64(w, 16, std_bin_bswap32(q1 & 4294967295)) + buf_set_u64(w, 24, std_bin_bswap32((q1 >> 32) & 4294967295)) +
+           buf_set_u64(w, 32, std_bin_bswap32(q2 & 4294967295)) + buf_set_u64(w, 40, std_bin_bswap32((q2 >> 32) & 4294967295)) +
+           buf_set_u64(w, 48, std_bin_bswap32(q3 & 4294967295)) + buf_set_u64(w, 56, std_bin_bswap32((q3 >> 32) & 4294967295)) +
+           buf_set_u64(w, 64, std_bin_bswap32(q4 & 4294967295)) + buf_set_u64(w, 72, std_bin_bswap32((q4 >> 32) & 4294967295)) +
+           buf_set_u64(w, 80, std_bin_bswap32(q5 & 4294967295)) + buf_set_u64(w, 88, std_bin_bswap32((q5 >> 32) & 4294967295)) +
+           buf_set_u64(w, 96, std_bin_bswap32(q6 & 4294967295)) + buf_set_u64(w, 104, std_bin_bswap32((q6 >> 32) & 4294967295)) +
+           buf_set_u64(w, 112, std_bin_bswap32(q7 & 4294967295)) + buf_set_u64(w, 120, std_bin_bswap32((q7 >> 32) & 4294967295)) in
   let v2 = iterate(s256f_exp_4x_s, 12, w + (v1 & 0), 0) in
   let vc = buf_set_u64(ctx, 64, buf_u64(ctx, 0)) + buf_set_u64(ctx, 72, buf_u64(ctx, 8)) +
            buf_set_u64(ctx, 80, buf_u64(ctx, 16)) + buf_set_u64(ctx, 88, buf_u64(ctx, 24)) +
@@ -194,7 +191,7 @@ effect(mmap) fn s256f_digest_buf(data:int, len:int, out32:int) -> int =
   let vp = s256f_sb(blk, rem, 128) in
   let vov = (rem >= 56) ? (s256f_compress(ctx, wk, blk) + s256f_zero(blk, 64)) : 0 in
   let bits = len << 3 in
-  let vl = s256f_p32be(blk, 56, (bits >> 32) & 4294967295) + s256f_p32be(blk, 60, bits & 4294967295) in
+  let vl = std_bin_put_u64_be(blk, 56, bits) in
   let vf = s256f_compress(ctx, wk, blk) in
   let vc = iterate(s256f_out_be_s, 8, out32, ctx) in
   0 + ((vi + vb + vz + vcp + vp + vov + vl + vf + vc) & 0);

@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "gs_symstore_cas_common.gs"
 
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
@@ -129,10 +130,6 @@ fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 16, idx) + bslice_put_u64_le_ret(b, 24, dst) in
   let b1 = iterate(copy_argv_step, 500, b) in
   b1;
-
-effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
-fn hex_ch(v:int) -> int =
-  v < 10 ? 48 + v : 87 + v;
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group)
 fn shard_meta(sid:int) -> int = 8192 + sid * 64;

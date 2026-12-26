@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "gs_symstore_cas_common.gs"
 
 // Pure-GS zero-libc serialized landing gate
 // Supports two txlog formats under exclusive lockfile (O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600):
@@ -160,10 +161,6 @@ fn ht_insert(st:int, h1:int, h2:int) -> int =
    (let st3 = iterate(ht_probe_ins_step, 128, st1, h1, h2) in
     sget(st3, 0) == 0 ? sset(st3, 33, 1) : st3));
 
-fn hex_char(v:int) -> int =
-  let d = v & 15 in
-  d < 10 ? (48 + d) : (87 + d);
-
 fn hex_val(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :
   ((c >= 97 && c <= 102) ? (c - 87) :
@@ -175,7 +172,7 @@ fn is_hex_byte(c:int) -> int =
 effect(mmap)
 fn fmt_hex16_step(st:int, i:int, off:int, v:int) -> int =
   let sh = (15 - i) << 2 in
-  let z = buf_set_byte(st, off + i, hex_char(v >> sh)) in
+  let z = buf_set_byte(st, off + i, hex_ch((v >> sh) & 15)) in
   st + (z & 0);
 
 effect(mmap)

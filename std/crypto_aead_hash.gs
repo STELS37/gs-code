@@ -3,6 +3,7 @@ import "std/sha256.gs"
 import "std/bits.gs"
 import "std/codec_base.gs"
 import "std/sha256-protocol.gs"
+import "std/binary.gs"
 
 // --- merged from std/crypto_aead_hash.gs ---
 // Consolidated pure-GS domain module: std/crypto_aead_hash.gs
@@ -88,7 +89,7 @@ fn std_cc20_load_le32(s:ints, off:int) -> int =
   let b1 = ints_get(s, off + 1, 0) & 255 in
   let b2 = ints_get(s, off + 2, 0) & 255 in
   let b3 = ints_get(s, off + 3, 0) & 255 in
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+  std_bin_pack_u32_le(b0, b1, b2, b3);
 
 /// [AEAD/hash crypto] std cc20 store le32. Params: (s, dst, v). Returns: ints (fail-closed on invalid input).
 fn std_cc20_store_le32(s:ints, dst:int, v:int) -> ints =
@@ -281,7 +282,7 @@ fn std_sha1_load_word(s:ints, i:int, blk_off:int) -> ints =
   let b1 = u32_and(ints_get(s, p + 1, 0), 255) in
   let b2 = u32_and(ints_get(s, p + 2, 0), 255) in
   let b3 = u32_and(ints_get(s, p + 3, 0), 255) in
-  let w = u32_or(u32_or(u32_shl(b0, 24), u32_shl(b1, 16)), u32_or(u32_shl(b2, 8), b3)) in
+  let w = std_bin_pack_u32_be(b0, b1, b2, b3) in
   ints_set(s, 16 + i, std_sha256_i32(w));
 
 /// [AEAD/hash crypto] std sha1 begin work. Params: (s, i). Returns: ints (fail-closed on invalid input).
