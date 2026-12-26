@@ -532,6 +532,24 @@ fn obj_outer_loop(b:int, _k:int) -> int =
   (let z = wr64(b, 2216, n1) + wr64(b, 2224, 0) + wr64(b, 2256, 0) in
    iterate(obj_outer_entry, 512, b));
 
+effect(mmap, write)
+fn pack_obj_emit_step(b:int, _i:int) -> int =
+  let p = buf_u64(b, 2664) in
+  let plen = buf_u64(b, 2648) in
+  p + 12 > plen ? b :
+  (let base = 2359296 + p in
+   let rtype = buf_byte(b, base) in
+   let id_len = rd32(b, base + 4) in
+   let data_len = rd32(b, base + 8) in
+   let p2 = p + 12 in
+   let next_p = p2 + id_len + data_len + 32 in
+   let z0 = buf_set_u64(b, 2664, next_p) in
+   (rtype == 79 && id_len == 64 && next_p <= plen) ?
+     (let bf = rd64(b, 0) + 65 > 131070 ? out_flush(b, 1) : b in
+      let x1 = out_bytes(bf + (z0 & 0), 2359296 + p2, 64) in
+      out_byte(x1, 10)) :
+     (b + (z0 & 0)));
+
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_objects(b:int) -> int =
   cli_argc() < 3 ?
@@ -547,6 +565,15 @@ fn cmd_objects(b:int) -> int =
      let z1 = wr64(b3, 2208, rfd) in
      let b4 = iterate(obj_outer_loop, 64, b3) + (z1 & 0) in
      let cl = sys_close(rfd) in
-     let fl = out_flush(b4, 1) in
+     let pp0 = buf_app_cstr(b4, 10112, 0, 8192, 480) in
+     let pp1 = buf_app_u8(b4, 10112, pp0, 47, 480) in
+     let zw0 = buf_set_u64(b4, 10112 + pp1, 8319106385751269744) in
+     let zw1 = buf_set_u64(b4, 10112 + pp1 + 8, 112) in
+     let psz = read_small_file(b4 + ((zw0 + zw1) & 0), 10112, 2359296, 4194304) in
+     let b5 = (psz >= 48 && memeq_at(b4, 2359296, 18657, 7) != 0 && buf_byte(b4, 2359296 + 7) == 50) ?
+       (let rcnt = rd32(b4, 2359296 + 8) in
+        let zp = wr64(b4, 2648, psz - 32) + wr64(b4, 2664, 16) in
+        (rcnt > 0) ? (iterate(pack_obj_emit_step, rcnt, b4 + (zp & 0))) : b4) : b4 in
+     let fl = out_flush(b5, 1) in
      0)));
 

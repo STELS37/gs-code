@@ -14,10 +14,12 @@ fn exp_flag_step(b:int, i:int) -> int =
     ((seq_at(b1, 12672, 18373, 16) != 0 && idx + 1 < cli_argc()) ?
       (let b2 = copy_argv(b1, idx + 1, 9472) in
        (wr64(b2, 2592, 1) & 0) + ((wr64(b2, 2472, 1) & 0) + b2)) :
+     (buf_u64(b1, 12672) == 14199589018479917 ?
+       ((wr64(b1, 2576, 1) & 0) + b1) :
      (seq_at(b1, 12672, 16887, 16) != 0 ?
        ((wr64(b1, 2448, 1) & 0) + b1) :
        (let e = emit_err(b1, 17936, 12672, 18384) in
-        ((wr64(e, 2464, 2) & 0) + e))))));
+        ((wr64(e, 2464, 2) & 0) + e)))))));
 
 effect(mmap, openat, fstat, getdents64, read, write, close)
 fn exp_obj_inner_entry(b:int, _k:int) -> int =
@@ -174,7 +176,7 @@ fn cmd_export(b:int) -> int =
   (let b1 = copy_argv(b, 2, 8192) in
    let b2 = copy_argv(b1, 3, 8704) in
    let z0 = wr64(b2, 2448, 0) + wr64(b2, 2464, 0) + wr64(b2, 2472, 0) +
-            wr64(b2, 2584, 0) + wr64(b2, 2592, 0) +
+            wr64(b2, 2576, 0) + wr64(b2, 2584, 0) + wr64(b2, 2592, 0) +
             wr64(b2, 2600, 0) + wr64(b2, 2608, 0) + wr64(b2, 2616, 0) +
             wr64(b2, 2624, 0) + wr64(b2, 2632, 0) + wr64(b2, 2640, 0) +
             wr64(b2, 2184, 0) in
@@ -187,7 +189,8 @@ fn cmd_export(b:int) -> int =
       (let e = emit_err(b3, 18624, 8960, 18636) in (e >= 0 ? 1 : 1)) :
      // Init bundle header: "GSSR0001" + 8 zero bytes at G_BUNDLE(2359296)
      (let bh = copy_bytes(b3, 2359296, 18657, 8) in
-      let bz = wr64(bh, 2359296 + 8, 0) + wr64(bh, 2440, 16) in
+      let z_v2 = rd64(bh, 2576) != 0 ? buf_set_byte(bh, 2359296 + 7, 50) : 0 in
+      let bz = (z_v2 & 0) + wr64(bh, 2359296 + 8, 0) + wr64(bh, 2440, 16) in
       // 1. objects
       let bo1 = (bz & 0) + (build_path4(bh, 10624, 8192, 16398, 0, 0)) in
       let rfd1 = sys_openat(-100, bo1 + 10624, 720896, 0) in
@@ -373,6 +376,18 @@ fn imp_apply_step(b:int, _i:int) -> int =
          (let e = emit_err(b0, 16617, 11136, 16479) in ((buf_set_u64(e, 2672, 1) & 0) + e)) :
          ((buf_set_u64(b0, 2704, buf_u64(b0, 2704) + 1) & 0) + b0)))) : b0)));
 
+effect(mmap)
+fn imp_v2_count_step(b:int, _i:int) -> int =
+  let p = buf_u64(b, 2664) in
+  let base = 2359296 + p in
+  let rtype = buf_byte(b, base) in
+  let id_len = rd32(b, base + 4) in
+  let data_len = rd32(b, base + 8) in
+  let z0 = buf_set_u64(b, 2664, p + 12 + id_len + data_len + 32) in
+  let slot = rtype == 79 ? 2680 : (rtype == 83 ? 2696 : (rtype == 82 ? 2704 : 0)) in
+  let z1 = slot != 0 ? buf_set_u64(b, slot, buf_u64(b, slot) + 1) : 0 in
+  ((z0 + z1) & 0) + b;
+
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close)
 fn cmd_import(b:int) -> int =
   cli_argc() < 4 ?
@@ -388,7 +403,8 @@ fn cmd_import(b:int) -> int =
    rd64(b3, 2464) != 0 ? rd64(b3, 2464) :
    (let total_len = read_small_file(b3, 8704, 2359296, 4194304) in
     total_len < 0 ? (let e = emit_err(b3, 19081, 8704, 19095) in (e >= 0 ? 1 : 1)) :
-    ((total_len < 48 || memeq_at(b3, 2359296, 18657, 8) == 0) ?
+    ((total_len < 48 || memeq_at(b3, 2359296, 18657, 7) == 0 ||
+      (buf_byte(b3, 2359296 + 7) != 49 && buf_byte(b3, 2359296 + 7) != 50)) ?
       (let e = emit_err(b3, 18846, 8704, 19122) in (e >= 0 ? 3 : 3)) :
      (let plen = total_len - 32 in
       let b4 = sha256_raw_at(b3, 2359296, plen, 14032) in
@@ -402,6 +418,42 @@ fn cmd_import(b:int) -> int =
          (let e = emit_err(b5, 18846, 8704, 19168) in (e >= 0 ? 3 : 3)) :
        ((rd64(b5, 2520) == 0 && ensure_store_dirs(b5, 8192) != 0) ?
          (let e = emit_err(b5, 16428, 8192, 16441) in (e >= 0 ? 1 : 1)) :
+        (buf_byte(b5, 2359296 + 7) == 50 ?
+          (let zp0 = rd64(b5, 2520) != 0 ? 0 :
+             (let p0 = buf_app_cstr(b5, 10112, 0, 8192, 480) in
+              let p1 = buf_app_u8(b5, 10112, p0, 47, 480) in
+              let zw0 = buf_set_u64(b5, 10112 + p1, 8319106385751269744) in
+              let zw1 = buf_set_u64(b5, 10112 + p1 + 8, 112) in
+              (zw0 & 0) + (zw1 & 0) + write_file_atomic_len(b5, 10112, p1 + 9, 2359296, total_len)) in
+           zp0 != 0 ?
+             (let e = emit_err(b5, 16617, 10112, 16479) in (e >= 0 ? 1 : 1)) :
+             (let zc = wr64(b5, 2664, 16) in
+              let b2v = (zc & 0) + ((rcnt > 0) ? (iterate(imp_v2_count_step, rcnt, b5)) : (b5)) in
+              let bo = out_reset(b2v) in
+              let bo1 = rd64(bo, 2448) != 0 ?
+                (let x1 = out_cstr(bo, 19185) in
+                 let x2 = out_i64(x1, rd64(bo, 2680)) in
+                 let x3 = out_cstr(x2, 19215) in
+                 let x4 = out_i64(x3, rd64(bo, 2688)) in
+                 let x5 = out_cstr(x4, 19231) in
+                 let x6 = out_i64(x5, rd64(bo, 2704)) in
+                 let x7 = out_cstr(x6, 19248) in
+                 let x8 = out_i64(x7, rd64(bo, 2696)) in
+                 let x9 = out_cstr(x8, 18235) in
+                 let x10 = out_cstr(x9, rd64(bo, 2520) != 0 ? 18247 : 18252) in
+                 out_cstr(x10, 16845)) :
+                (let x1 = out_cstr(bo, 19266) in
+                 let x2 = out_i64(x1, rd64(bo, 2680)) in
+                 let x3 = out_cstr(x2, 19301) in
+                 let x4 = out_i64(x3, rd64(bo, 2688)) in
+                 let x5 = out_cstr(x4, 19315) in
+                 let x6 = out_i64(x5, rd64(bo, 2704)) in
+                 let x7 = out_cstr(x6, 19330) in
+                 let x8 = out_i64(x7, rd64(bo, 2696)) in
+                 let x9 = out_cstr(x8, 18337) in
+                 let x10 = out_i64(x9, rd64(bo, 2520)) in
+                 out_cstr(x10, 18347)) in
+              let fl = out_flush(bo1, 1) in 0)) :
         (let po0 = buf_app_cstr(b5, 10112, 0, 8192, 500) in
          let po1 = buf_app_u8(b5, 10112, po0, 47, 500) in
          let po2 = buf_app_cstr(b5, 10112, po1, 16398, 500) in
@@ -442,5 +494,5 @@ fn cmd_import(b:int) -> int =
               let x9 = out_cstr(x8, 18337) in
               let x10 = out_i64(x9, rd64(bo, 2520)) in
               out_cstr(x10, 18347)) in
-           let fl = out_flush(bo1, 1) in 0))))))))));
+           let fl = out_flush(bo1, 1) in 0)))))))))));
 
