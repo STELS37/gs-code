@@ -224,8 +224,44 @@ effect(mmap, fs_ro, openat, read, close) fn tr_dropin_step(acc:int, i:int, cfg:i
     nacc + ((i + u0) & 0)
   );
 
-effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_load_effective(name_ptr:int, name_len:int, fbuf:int, pbuf:int, ddir:int, dbuf:int, pat:int, sc:int) -> int =
-  let p0 = tr_p_dir(pbuf) in
+
+// Read CLI argv[1] into dst (returns length, 0 if absent). Ensures trailing '/'.
+effect(mmap) fn tr_arg_step(acc:int, i:int, dst:int) -> int =
+  let done = acc & 1 in
+  let n = acc >> 1 in
+  done != 0 ? acc : (
+    let c = cli_argv_byte(1, i) in
+    c <= 0 ? ((n << 1) | 1) : (
+      let u = tr_sb(dst, n, c) in
+      (((n + 1) << 1) | (u & 0))
+    )
+  );
+
+effect(mmap) fn tr_load_dir(dst:int) -> int =
+  cli_argc() < 2 ? tr_p_dir(dst) : (
+    let r = iterate(tr_arg_step, 200, 0, dst) in
+    let n = r >> 1 in
+    n <= 0 ? tr_p_dir(dst) : (
+      tr_ub(dst, n - 1) == 47 ? n : (let u = tr_sb(dst, n, 47) in n + 1 + (u & 0))
+    )
+  );
+
+// "GAP [tunnel] " (13 B), "GAP [oneshot] " (14 B), " mask=" (6 B)
+effect(mmap) fn tr_p_gtun(b:int) -> int = (buf_set_u64(b,0,7959395851180196167)+tr_sb(b,8,110)+tr_sb(b,9,101)+tr_sb(b,10,108)+tr_sb(b,11,93)+tr_sb(b,12,32))*0+13;
+effect(mmap) fn tr_p_gone(b:int) -> int = (buf_set_u64(b,0,7308901682443731271)+tr_sb(b,8,115)+tr_sb(b,9,104)+tr_sb(b,10,111)+tr_sb(b,11,116)+tr_sb(b,12,93)+tr_sb(b,13,32))*0+14;
+effect(mmap) fn tr_p_msk(b:int) -> int = (tr_sb(b,0,32)+tr_sb(b,1,109)+tr_sb(b,2,97)+tr_sb(b,3,115)+tr_sb(b,4,107)+tr_sb(b,5,61))*0+6;
+
+effect(fs_rw, mmap) fn tr_emit_gap(out:int, pat:int, sc:int, is_one:int, name_ptr:int, name_len:int, mask:int) -> int =
+  let o1 = is_one == 0 ? tr_p_gtun(out) : tr_p_gone(out) in
+  let o2 = tr_wr_str(out, o1, name_ptr, name_len, sc) in
+  let o3 = tr_wr_str(out, o2, pat, tr_p_msk(pat), sc) in
+  let o4 = tr_wr_dec(out, o3, mask, sc) in
+  let u0 = tr_sb(out, o4, 10) in
+  let w = sys_write(1, out, o4 + 1) in
+  (u0 + w) & 0;
+
+effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_load_effective(name_ptr:int, name_len:int, fbuf:int, pbuf:int, ddir:int, dbuf:int, pat:int, sc:int, bdir:int, blen:int) -> int =
+  let p0 = tr_wr_str(pbuf, 0, bdir, blen, sc) in
   let p2 = tr_wr_str(pbuf, p0, name_ptr, name_len, sc) in
   let u0 = tr_sb(pbuf, p2, 0) in
   let l0 = tr_read_append(pbuf, fbuf, 0, 32000) in
@@ -248,7 +284,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_load_effective(name_p
     )
   );
 
-effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_scan_step(acc:int, i:int, cfg:int) -> int =
+effect(fs_rw, mmap) fn tr_scan_step(acc:int, i:int, cfg:int) -> int =
   let dpos = buf_u64(cfg, 0) in
   let dn = buf_u64(cfg, 8) in
   dpos >= dn ? acc : (
@@ -264,11 +300,15 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_scan_step(acc:int, i:
     let pat = buf_u64(cfg, 56) in
     let sc = buf_u64(cfg, 64) in
     let st = buf_u64(cfg, 72) in
+    let bdir = st + 256 in
+    let bdl = buf_u64(st, 32) in
+    let obuf = buf_u64(st, 40) in
     let u_tun = tr_is_tunnel_name(np, nlen, pat, sc) == 0 ? 0 : (
-      let blen = tr_load_effective(np, nlen, fbuf, pbuf, ddir, drop_dbuf, pat, sc) in
+      let blen = tr_load_effective(np, nlen, fbuf, pbuf, ddir, drop_dbuf, pat, sc, bdir, bdl) in
       blen <= 0 ? 0 : (
         let c0 = buf_set_u64(st, 0, buf_u64(st, 0) + 1) in
-        let c1 = tr_eval_tunnel(fbuf, blen, pat, sc) != 0 ? buf_set_u64(st, 8, buf_u64(st, 8) + 1) : 0 in
+        let msk = tr_eval_tunnel(fbuf, blen, pat, sc) in
+        let c1 = msk != 0 ? (buf_set_u64(st, 8, buf_u64(st, 8) + 1) + tr_emit_gap(obuf, pat, sc, 0, np, nlen, msk)) : 0 in
         (c0 + c1) & 0
       )
     ) in
@@ -276,10 +316,11 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn tr_scan_step(acc:int, i:
       let sbuf = st + 64 in
       let s1 = tr_wr_str(sbuf, 0, np, nlen - 6, sc) in
       let s2 = tr_wr_str(sbuf, s1, pat, tr_p_svc(pat), sc) in
-      let blen = tr_load_effective(sbuf, s2, fbuf, pbuf, ddir, drop_dbuf, pat, sc) in
+      let blen = tr_load_effective(sbuf, s2, fbuf, pbuf, ddir, drop_dbuf, pat, sc, bdir, bdl) in
       blen <= 0 ? 0 : (
         let c0 = buf_set_u64(st, 16, buf_u64(st, 16) + 1) in
-        let c1 = tr_eval_oneshot(fbuf, blen, pat, sc) != 0 ? buf_set_u64(st, 24, buf_u64(st, 24) + 1) : 0 in
+        let g = tr_eval_oneshot(fbuf, blen, pat, sc) in
+        let c1 = g != 0 ? (buf_set_u64(st, 24, buf_u64(st, 24) + 1) + tr_emit_gap(obuf, pat, sc, 1, sbuf, s2, g)) : 0 in
         (c0 + c1) & 0
       )
     ) : 0 in
@@ -294,8 +335,8 @@ effect(mmap) fn tr_run_selftest(fbuf:int, pat:int, sc:int) -> int =
   let r5 = tr_eval_oneshot(fbuf, tr_p_ok3(fbuf), pat, sc) in
   (r1 == 0 && r2 == 2047 && r3 == 0 && r4 == 1 && r5 == 0) ? 1 : 0;
 
-effect(fs_rw, mmap) fn main() -> int =
-  let mem = sys_mmap_rw(262144) in
+effect(fs_rw, mmap) fn main(argc_dummy:int) -> int =
+  let mem = sys_mmap_rw(262144 + (argc_dummy - argc_dummy)) in
   let dbuf = mem in
   let drop_dbuf = mem + 65536 in
   let fbuf = mem + 131072 in
@@ -311,8 +352,10 @@ effect(fs_rw, mmap) fn main() -> int =
   ) : (
     let u0 = buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) +
              buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0) in
-    let dl = tr_p_dir(pbuf) in
-    let un = tr_sb(pbuf, dl - 1, 0) in
+    let dl = tr_load_dir(st + 256) in
+    let u_d0 = buf_set_u64(st, 32, dl) + buf_set_u64(st, 40, out) in
+    let u_d1 = tr_wr_str(pbuf, 0, st + 256, dl, sc) in
+    let un = tr_sb(pbuf, dl - 1, 0) + ((u_d0 + u_d1) & 0) in
     let fd = sys_openat(0 - 100, pbuf, 65536, 0) in
     let u1 = fd < 0 ? 0 : (
       let dn = sys_getdents64(fd, dbuf, 65536) in
