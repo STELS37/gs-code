@@ -7360,6 +7360,43 @@ jobs:
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/zepto-yaml-cfg-hdr-pure-gs/zepto_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: zepto-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
 
+      - name: Verify cash-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/cash-yaml-cfg-hdr-pure-gs/cash_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: cash-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-squid-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-squid-etc-hdr-pure-gs/default_squid_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-squid-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify opentracing-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/opentracing-exporter-yaml-cfg-hdr-pure-gs/opentracing_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: opentracing-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-selinux-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-selinux-conf-etc-hdr-pure-gs/pam_selinux_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-selinux-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify shoreman-service-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/shoreman-service-hdr-pure-gs/shoreman_service_hdr_pure.elf >/dev/null || { echo 'FAIL: shoreman-service-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify singbox-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/singbox-json-cfg-hdr-pure-gs/_gate.elf >/dev/null || { echo 'FAIL: singbox-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-migration-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-migration-conf-hdr-pure-gs/splunk_migration_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-migration-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify synapse-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/synapse-json-cfg-hdr-pure-gs/synapse_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: synapse-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-flow-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-flow-hdr-pure-gs/systemd_networkd_act_flow_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-flow-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-flower-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-flower-hdr-pure-gs/systemd_networkd_act_flower_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-flower-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-raft-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-raft-hcl-hdr-pure-gs/vault_raft_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-raft-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify yadifa-checkzone-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/yadifa-checkzone-hdr-pure-gs/yadifa_checkzone_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: yadifa-checkzone-hdr-pure-gs' >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
