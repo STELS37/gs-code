@@ -17,7 +17,7 @@
 #   --zero-owned         Zero-initialize owned output region
 #   --no-isolate         Disable seccomp-BPF isolation
 #   --dep <file.gs>      Prepend dependency module before <source.gs> (repeatable)
-#   --gen-dir <dir>      Override compiler stage directory (default: selfhost-pure-gs/gen)
+#   --gen-dir <dir>      Override compiler stage directory (default: .gs-cache/cas or bootstrap/stages)
 #   --legacy-gen         Use legacy src/generated/ stages (backward compatibility only)
 
 set -eu
@@ -110,7 +110,7 @@ else
   elif [ -f "$SCRIPT_DIR/../bootstrap/stages/native-source-inventory-builder-linux.elf" ]; then
     GEN_DIR="$SCRIPT_DIR/../bootstrap/stages"
   else
-    GEN_DIR="$SCRIPT_DIR/../selfhost-pure-gs/gen"
+    GEN_DIR="$SCRIPT_DIR/../bootstrap/stages"
   fi
 fi
 

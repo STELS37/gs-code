@@ -7,13 +7,19 @@ set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$DIR/../.." && pwd)
-BIN_DIR="$ROOT/selfhost-pure-gs/bin"
+CAS_DIR="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}"
+_res_elf() {
+  for _c in "$CAS_DIR/$1" "$ROOT/.gs-cache/$1" "$ROOT/bootstrap/stages/$1"; do
+    [ -x "$_c" ] && { printf '%s\n' "$_c"; return 0; }
+  done
+  printf '%s\n' "$CAS_DIR/$1"
+}
 ENV_EXEC="env"
-PACK_LE="$BIN_DIR/gs_pack_le.elf"
-OD_READ="$BIN_DIR/gs_od_read.elf"
-SHA256="$BIN_DIR/gs_sha256.elf"
-CLOCK_MS="$BIN_DIR/gs_clock_ms.elf"
-CORE_UTIL="$BIN_DIR/gs_core_util.elf"
+PACK_LE="$(_res_elf gs_pack_le.elf)"
+OD_READ="$(_res_elf gs_od_read.elf)"
+SHA256="$(_res_elf gs_sha256.elf)"
+CLOCK_MS="$(_res_elf gs_clock_ms.elf)"
+CORE_UTIL="$(_res_elf gs_core_util.elf)"
 
 ITERS="${GS_BENCH_ITERS:-12}"
 SEED="${GS_BENCH_SEED:-42}"

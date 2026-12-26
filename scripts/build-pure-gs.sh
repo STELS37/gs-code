@@ -3,7 +3,7 @@
 # Resolves launcher/exec helpers via .gs-cache/cas -> .gs-cache -> bootstrap/stages -> bootstrap/gs-seed.x86_64.elf.
 set -eu
 REPO_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-GEN_DIR="${GS_SELFHOST_GEN_DIR:-$REPO_DIR/selfhost-pure-gs/gen}"
+GEN_DIR="${GS_SELFHOST_GEN_DIR:-$REPO_DIR/bootstrap/stages}"
 CAS_DIR="${GS_CAS_DIR:-$REPO_DIR/.gs-cache/cas}"
 SEED="$REPO_DIR/bootstrap/gs-seed.x86_64.elf"
 

@@ -10,8 +10,15 @@ DNS_X509="$DIR/gs_dns_x509.elf"
 FETCH="$DIR/gs_https_fetch.elf"
 CV_GS="$DIR/gs_tls13_cv.elf"
 X25519="$ROOT/selfhost-pure-gs/subsystems/x25519/bin/x25519_protocol.elf"
-PACK="$ROOT/selfhost-pure-gs/bin/gs_pack_le.elf"
-OD="$ROOT/selfhost-pure-gs/bin/gs_od_read.elf"
+CAS_DIR="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}"
+_res_elf() {
+  for _c in "$CAS_DIR/$1" "$ROOT/.gs-cache/$1" "$ROOT/bootstrap/stages/$1"; do
+    [ -x "$_c" ] && { printf '%s\n' "$_c"; return 0; }
+  done
+  printf '%s\n' "$CAS_DIR/$1"
+}
+PACK="$(_res_elf gs_pack_le.elf)"
+OD="$(_res_elf gs_od_read.elf)"
 ENV_EXEC="env"
 SYS_CA="/etc/ssl/certs/ca-certificates.crt"
 
