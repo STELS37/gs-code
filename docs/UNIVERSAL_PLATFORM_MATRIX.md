@@ -361,3 +361,33 @@ All 6 relocated single-context modules (`office_2048_contract.gs`, `greenchat_e2
 | `std/storage-tree.gs` | 17 | ABI v1 facade | KEEP (canonical facade) |
 | `std/timezone.gs` | 4 | ABI v1 facade | KEEP (canonical facade) |
 | `std/unicode-nfc.gs` | 4 | ABI v1 facade | KEEP (canonical facade) |
+
+## Step 11: Unified Capability Architecture & Pure Core / Adapter Matrix (ARCH-4)
+
+- **CI / pre-commit floor (read-only verified)**: `.github/workflows/ci.yml` = `33` lines (`<=40`), `.githooks/pre-commit` = `42` lines (`<=45`). Live `std/*.gs` = **`258`**.
+- **Unified capability vocabulary**: `compute`, `clock`, `fs_ro`, `net_tcp`, `frame_budget_ms`, `audio`, `storage_cas`.
+- **Schema decision**: capability classification is recorded in this matrix without altering the 7-column `std/manifest.tsv` contract (keeps `scripts/test-std-schema.py` and `std/SHA256SUMS` invariant across concurrent streams).
+
+### Canonical `std/` Capability & Target Compatibility Matrix
+
+| Module Group / Module | Capabilities | Core vs Adapter | `effect(...)` / Syscall Scan | `x86_64-linux` | `aarch64-linux` | `wasm32` |
+|---|---|---|---|---|---|---|
+| `14` kept facades (`base64-url`, `durable-queue`, `elf-http`, `elf-websocket`, `http-response`, `http-server`, `json-integer`, `keccak`, `ordered-page`, `storage-ownership`, `storage-rotate`, `storage-tree`, `timezone`, `unicode-nfc`) | `compute` | Pure core | `eff=[]`, `sys=0` | native | portable | portable |
+| `math`, `sha256`, `json`, `http`, `http1`, `http_contract`, `http_service`, `tls13`, `frame_abi_contract_core`, `storage` | `compute` | Pure core | `eff=[]`, `sys=0` | native | portable | portable |
+| `datetime` | `compute` (host supplies `clock`) | Pure core | `eff=[]`, `sys=0` | native | portable | portable |
+| `symbol_store` | `compute`, `storage_cas` | Pure contract | `eff=[]`, `sys=0` | native | portable | portable |
+| `game_loop_contract` | `compute`, `frame_budget_ms` (commands for `audio`) | Pure deterministic core (`state + event + dt -> new_state + commands`) | `eff=[]`, `sys=0` | native | portable | portable |
+| `std/proc.gs` (15th kept facade) | `compute` (syscall ABI defs) | OS adapter defs | `eff=[]`, `sys=1` | native | adapter | unsupported |
+| `std/os-fs.gs` | `fs_ro` | OS adapter | `eff=[]`, `sys=1` | native | adapter | host import |
+| `std/io.gs`, `std/io_contract.gs` | `fs_ro` | OS adapter | `eff=[]`, `sys=1` | native | adapter | host import |
+| `std/net.gs`, `std/net_contract.gs` | `net_tcp` | OS adapter | `eff=[]`, `sys=1` | native | adapter | host import |
+| `std/kv_wal.gs` | `storage_cas`, `fs_ro` | OS adapter | `eff=[]`, `sys=1` | native | adapter | host import |
+| `std/session_loop.gs` | `frame_budget_ms`, `fs_ro` | Mixed host loop adapter | `eff=[mmap,read,write]`, `sys=1` | native | adapter | host loop |
+| `std/dns.gs` (`31,398` B) | `compute`, `net_tcp` (`net_udp`) | **MIXED** (wire parser + UDP socket) | `eff=[net_udp]`, `sys=1` | native | split adapter | split adapter |
+| `std/schema_engine.gs` (`36,444` B) | `compute`, `fs_ro` | **MIXED** (5-format parser + FD/mmap CLI) | `eff=[close,exit_group,mmap,openat,read,write]`, `sys=1` | native | split adapter | split adapter |
+
+### Explicit Core / Adapter Separation Boundaries
+
+1. **`std/dns.gs`**: pure wire/RR parsing already lives in `std/dns_hdr_flags`, `std/dns_rr_parse`, `std/dns_wire` (`compute`); isolate the `net_udp` socket transport behind a thin host adapter so DNS parsing compiles unchanged to `wasm32` / `aarch64-linux`.
+2. **`std/schema_engine.gs`**: separate the pure 5-format byte-stream parser (`compute`, consuming `bytes -> schema result`) from the `openat`/`mmap`/`read`/`write`/`close`/`exit_group` CLI entrypoint (`fs_ro`).
+3. **`clock` & `audio` gaps**: `std/datetime.gs` and `std/timezone.gs` are pure `compute` math today (no `clock_gettime` syscall); `audio` has no `std/` OS adapter yet and stays a host-dispatched command capability in `game_loop_contract`.
