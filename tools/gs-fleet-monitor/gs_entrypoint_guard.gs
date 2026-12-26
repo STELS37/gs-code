@@ -2296,6 +2296,415 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, lstat, exit_group) fn eg_
     sys_exit(w == 14 ? 0 : 79 + ((zc + w) & 0))
   )))))))))))));
 
+// ============================================================================
+// --gc-freezer-watchdog: read-only pure-GS port of gc-freezer-watchdog.py
+// Exit codes: 0=auto-thaw, 1=none/defer, 2=invalid CLI, 78=unsafe path.
+// ============================================================================
+/// Write literal '--gc-freezer-watchdog' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_f_gfw(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 103) + eg_sb(p, 3, 99) + eg_sb(p, 4, 45) + eg_sb(p, 5, 102) + eg_sb(p, 6, 114) + eg_sb(p, 7, 101) +
+  eg_sb(p, 8, 101) + eg_sb(p, 9, 122) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 45) + eg_sb(p, 13, 119) + eg_sb(p, 14, 97) + eg_sb(p, 15, 116) +
+  eg_sb(p, 16, 99) + eg_sb(p, 17, 104) + eg_sb(p, 18, 100) + eg_sb(p, 19, 111) + eg_sb(p, 20, 103) + eg_sb(p, 21, 0);
+
+/// Write literal '--policy' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_f_pol(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 111) + eg_sb(p, 4, 108) + eg_sb(p, 5, 105) + eg_sb(p, 6, 99) + eg_sb(p, 7, 121) +
+  eg_sb(p, 8, 0);
+
+/// Write literal '--state' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_f_st(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 97) + eg_sb(p, 5, 116) + eg_sb(p, 6, 101) + eg_sb(p, 7, 0);
+
+/// Write literal '--manual' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_f_man(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 109) + eg_sb(p, 3, 97) + eg_sb(p, 4, 110) + eg_sb(p, 5, 117) + eg_sb(p, 6, 97) + eg_sb(p, 7, 108) +
+  eg_sb(p, 8, 0);
+
+/// Write literal '--gc-cg' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_f_gc(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 103) + eg_sb(p, 3, 99) + eg_sb(p, 4, 45) + eg_sb(p, 5, 99) + eg_sb(p, 6, 103) + eg_sb(p, 7, 0);
+
+/// Write literal '--parent-cg' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_f_par(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 112) + eg_sb(p, 3, 97) + eg_sb(p, 4, 114) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 116) +
+  eg_sb(p, 8, 45) + eg_sb(p, 9, 99) + eg_sb(p, 10, 103) + eg_sb(p, 11, 0);
+
+/// Write literal '--now-epoch' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_f_now(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 110) + eg_sb(p, 3, 111) + eg_sb(p, 4, 119) + eg_sb(p, 5, 45) + eg_sb(p, 6, 101) + eg_sb(p, 7, 112) +
+  eg_sb(p, 8, 111) + eg_sb(p, 9, 99) + eg_sb(p, 10, 104) + eg_sb(p, 11, 0);
+
+/// Write literal '/opt/server-storage-gc/policy.yaml' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_d_pol(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 111) + eg_sb(p, 2, 112) + eg_sb(p, 3, 116) + eg_sb(p, 4, 47) + eg_sb(p, 5, 115) + eg_sb(p, 6, 101) + eg_sb(p, 7, 114) +
+  eg_sb(p, 8, 118) + eg_sb(p, 9, 101) + eg_sb(p, 10, 114) + eg_sb(p, 11, 45) + eg_sb(p, 12, 115) + eg_sb(p, 13, 116) + eg_sb(p, 14, 111) + eg_sb(p, 15, 114) +
+  eg_sb(p, 16, 97) + eg_sb(p, 17, 103) + eg_sb(p, 18, 101) + eg_sb(p, 19, 45) + eg_sb(p, 20, 103) + eg_sb(p, 21, 99) + eg_sb(p, 22, 47) + eg_sb(p, 23, 112) +
+  eg_sb(p, 24, 111) + eg_sb(p, 25, 108) + eg_sb(p, 26, 105) + eg_sb(p, 27, 99) + eg_sb(p, 28, 121) + eg_sb(p, 29, 46) + eg_sb(p, 30, 121) + eg_sb(p, 31, 97) +
+  eg_sb(p, 32, 109) + eg_sb(p, 33, 108) + eg_sb(p, 34, 0);
+
+/// Write literal '/var/lib/server-storage-gc/gc-freezer-watchdog.json' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_d_st(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
+  eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 45) +
+  eg_sb(p, 16, 115) + eg_sb(p, 17, 116) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 97) + eg_sb(p, 21, 103) + eg_sb(p, 22, 101) + eg_sb(p, 23, 45) +
+  eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 47) + eg_sb(p, 27, 103) + eg_sb(p, 28, 99) + eg_sb(p, 29, 45) + eg_sb(p, 30, 102) + eg_sb(p, 31, 114) +
+  eg_sb(p, 32, 101) + eg_sb(p, 33, 101) + eg_sb(p, 34, 122) + eg_sb(p, 35, 101) + eg_sb(p, 36, 114) + eg_sb(p, 37, 45) + eg_sb(p, 38, 119) + eg_sb(p, 39, 97) +
+  eg_sb(p, 40, 116) + eg_sb(p, 41, 99) + eg_sb(p, 42, 104) + eg_sb(p, 43, 100) + eg_sb(p, 44, 111) + eg_sb(p, 45, 103) + eg_sb(p, 46, 46) + eg_sb(p, 47, 106) +
+  eg_sb(p, 48, 115) + eg_sb(p, 49, 111) + eg_sb(p, 50, 110) + eg_sb(p, 51, 0);
+
+/// Write literal '/run/server-storage-gc/manual-freeze' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_d_man(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 114) + eg_sb(p, 2, 117) + eg_sb(p, 3, 110) + eg_sb(p, 4, 47) + eg_sb(p, 5, 115) + eg_sb(p, 6, 101) + eg_sb(p, 7, 114) +
+  eg_sb(p, 8, 118) + eg_sb(p, 9, 101) + eg_sb(p, 10, 114) + eg_sb(p, 11, 45) + eg_sb(p, 12, 115) + eg_sb(p, 13, 116) + eg_sb(p, 14, 111) + eg_sb(p, 15, 114) +
+  eg_sb(p, 16, 97) + eg_sb(p, 17, 103) + eg_sb(p, 18, 101) + eg_sb(p, 19, 45) + eg_sb(p, 20, 103) + eg_sb(p, 21, 99) + eg_sb(p, 22, 47) + eg_sb(p, 23, 109) +
+  eg_sb(p, 24, 97) + eg_sb(p, 25, 110) + eg_sb(p, 26, 117) + eg_sb(p, 27, 97) + eg_sb(p, 28, 108) + eg_sb(p, 29, 45) + eg_sb(p, 30, 102) + eg_sb(p, 31, 114) +
+  eg_sb(p, 32, 101) + eg_sb(p, 33, 101) + eg_sb(p, 34, 122) + eg_sb(p, 35, 101) + eg_sb(p, 36, 0);
+
+/// Write literal '/sys/fs/cgroup/server.slice/server-storage.slice/server-storage-gc.slice/cgroup.freeze' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_d_gc(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 115) + eg_sb(p, 2, 121) + eg_sb(p, 3, 115) + eg_sb(p, 4, 47) + eg_sb(p, 5, 102) + eg_sb(p, 6, 115) + eg_sb(p, 7, 47) +
+  eg_sb(p, 8, 99) + eg_sb(p, 9, 103) + eg_sb(p, 10, 114) + eg_sb(p, 11, 111) + eg_sb(p, 12, 117) + eg_sb(p, 13, 112) + eg_sb(p, 14, 47) + eg_sb(p, 15, 115) +
+  eg_sb(p, 16, 101) + eg_sb(p, 17, 114) + eg_sb(p, 18, 118) + eg_sb(p, 19, 101) + eg_sb(p, 20, 114) + eg_sb(p, 21, 46) + eg_sb(p, 22, 115) + eg_sb(p, 23, 108) +
+  eg_sb(p, 24, 105) + eg_sb(p, 25, 99) + eg_sb(p, 26, 101) + eg_sb(p, 27, 47) + eg_sb(p, 28, 115) + eg_sb(p, 29, 101) + eg_sb(p, 30, 114) + eg_sb(p, 31, 118) +
+  eg_sb(p, 32, 101) + eg_sb(p, 33, 114) + eg_sb(p, 34, 45) + eg_sb(p, 35, 115) + eg_sb(p, 36, 116) + eg_sb(p, 37, 111) + eg_sb(p, 38, 114) + eg_sb(p, 39, 97) +
+  eg_sb(p, 40, 103) + eg_sb(p, 41, 101) + eg_sb(p, 42, 46) + eg_sb(p, 43, 115) + eg_sb(p, 44, 108) + eg_sb(p, 45, 105) + eg_sb(p, 46, 99) + eg_sb(p, 47, 101) +
+  eg_sb(p, 48, 47) + eg_sb(p, 49, 115) + eg_sb(p, 50, 101) + eg_sb(p, 51, 114) + eg_sb(p, 52, 118) + eg_sb(p, 53, 101) + eg_sb(p, 54, 114) + eg_sb(p, 55, 45) +
+  eg_sb(p, 56, 115) + eg_sb(p, 57, 116) + eg_sb(p, 58, 111) + eg_sb(p, 59, 114) + eg_sb(p, 60, 97) + eg_sb(p, 61, 103) + eg_sb(p, 62, 101) + eg_sb(p, 63, 45) +
+  eg_sb(p, 64, 103) + eg_sb(p, 65, 99) + eg_sb(p, 66, 46) + eg_sb(p, 67, 115) + eg_sb(p, 68, 108) + eg_sb(p, 69, 105) + eg_sb(p, 70, 99) + eg_sb(p, 71, 101) +
+  eg_sb(p, 72, 47) + eg_sb(p, 73, 99) + eg_sb(p, 74, 103) + eg_sb(p, 75, 114) + eg_sb(p, 76, 111) + eg_sb(p, 77, 117) + eg_sb(p, 78, 112) + eg_sb(p, 79, 46) +
+  eg_sb(p, 80, 102) + eg_sb(p, 81, 114) + eg_sb(p, 82, 101) + eg_sb(p, 83, 101) + eg_sb(p, 84, 122) + eg_sb(p, 85, 101) + eg_sb(p, 86, 0);
+
+/// Write literal '/sys/fs/cgroup/server.slice/server-storage.slice/cgroup.freeze' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_d_par(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 115) + eg_sb(p, 2, 121) + eg_sb(p, 3, 115) + eg_sb(p, 4, 47) + eg_sb(p, 5, 102) + eg_sb(p, 6, 115) + eg_sb(p, 7, 47) +
+  eg_sb(p, 8, 99) + eg_sb(p, 9, 103) + eg_sb(p, 10, 114) + eg_sb(p, 11, 111) + eg_sb(p, 12, 117) + eg_sb(p, 13, 112) + eg_sb(p, 14, 47) + eg_sb(p, 15, 115) +
+  eg_sb(p, 16, 101) + eg_sb(p, 17, 114) + eg_sb(p, 18, 118) + eg_sb(p, 19, 101) + eg_sb(p, 20, 114) + eg_sb(p, 21, 46) + eg_sb(p, 22, 115) + eg_sb(p, 23, 108) +
+  eg_sb(p, 24, 105) + eg_sb(p, 25, 99) + eg_sb(p, 26, 101) + eg_sb(p, 27, 47) + eg_sb(p, 28, 115) + eg_sb(p, 29, 101) + eg_sb(p, 30, 114) + eg_sb(p, 31, 118) +
+  eg_sb(p, 32, 101) + eg_sb(p, 33, 114) + eg_sb(p, 34, 45) + eg_sb(p, 35, 115) + eg_sb(p, 36, 116) + eg_sb(p, 37, 111) + eg_sb(p, 38, 114) + eg_sb(p, 39, 97) +
+  eg_sb(p, 40, 103) + eg_sb(p, 41, 101) + eg_sb(p, 42, 46) + eg_sb(p, 43, 115) + eg_sb(p, 44, 108) + eg_sb(p, 45, 105) + eg_sb(p, 46, 99) + eg_sb(p, 47, 101) +
+  eg_sb(p, 48, 47) + eg_sb(p, 49, 99) + eg_sb(p, 50, 103) + eg_sb(p, 51, 114) + eg_sb(p, 52, 111) + eg_sb(p, 53, 117) + eg_sb(p, 54, 112) + eg_sb(p, 55, 46) +
+  eg_sb(p, 56, 102) + eg_sb(p, 57, 114) + eg_sb(p, 58, 101) + eg_sb(p, 59, 101) + eg_sb(p, 60, 122) + eg_sb(p, 61, 101) + eg_sb(p, 62, 0);
+
+/// Write literal 'auto_thaw_gc_slice_after_minutes' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_k_pol(p:int) -> int =
+  eg_sb(p, 0, 97) + eg_sb(p, 1, 117) + eg_sb(p, 2, 116) + eg_sb(p, 3, 111) + eg_sb(p, 4, 95) + eg_sb(p, 5, 116) + eg_sb(p, 6, 104) + eg_sb(p, 7, 97) +
+  eg_sb(p, 8, 119) + eg_sb(p, 9, 95) + eg_sb(p, 10, 103) + eg_sb(p, 11, 99) + eg_sb(p, 12, 95) + eg_sb(p, 13, 115) + eg_sb(p, 14, 108) + eg_sb(p, 15, 105) +
+  eg_sb(p, 16, 99) + eg_sb(p, 17, 101) + eg_sb(p, 18, 95) + eg_sb(p, 19, 97) + eg_sb(p, 20, 102) + eg_sb(p, 21, 116) + eg_sb(p, 22, 101) + eg_sb(p, 23, 114) +
+  eg_sb(p, 24, 95) + eg_sb(p, 25, 109) + eg_sb(p, 26, 105) + eg_sb(p, 27, 110) + eg_sb(p, 28, 117) + eg_sb(p, 29, 116) + eg_sb(p, 30, 101) + eg_sb(p, 31, 115) +
+  eg_sb(p, 32, 0);
+
+/// Write literal '"frozen_since_epoch"' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_k_fse(p:int) -> int =
+  eg_sb(p, 0, 34) + eg_sb(p, 1, 102) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 122) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 95) +
+  eg_sb(p, 8, 115) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 99) + eg_sb(p, 12, 101) + eg_sb(p, 13, 95) + eg_sb(p, 14, 101) + eg_sb(p, 15, 112) +
+  eg_sb(p, 16, 111) + eg_sb(p, 17, 99) + eg_sb(p, 18, 104) + eg_sb(p, 19, 34) + eg_sb(p, 20, 0);
+
+/// Write literal 'GC_FREEZER_WATCHDOG action=' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_o_pre(p:int) -> int =
+  eg_sb(p, 0, 71) + eg_sb(p, 1, 67) + eg_sb(p, 2, 95) + eg_sb(p, 3, 70) + eg_sb(p, 4, 82) + eg_sb(p, 5, 69) + eg_sb(p, 6, 69) + eg_sb(p, 7, 90) +
+  eg_sb(p, 8, 69) + eg_sb(p, 9, 82) + eg_sb(p, 10, 95) + eg_sb(p, 11, 87) + eg_sb(p, 12, 65) + eg_sb(p, 13, 84) + eg_sb(p, 14, 67) + eg_sb(p, 15, 72) +
+  eg_sb(p, 16, 68) + eg_sb(p, 17, 79) + eg_sb(p, 18, 71) + eg_sb(p, 19, 32) + eg_sb(p, 20, 97) + eg_sb(p, 21, 99) + eg_sb(p, 22, 116) + eg_sb(p, 23, 105) +
+  eg_sb(p, 24, 111) + eg_sb(p, 25, 110) + eg_sb(p, 26, 61) + eg_sb(p, 27, 0);
+
+/// Write literal 'none reason=not-frozen' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_a_none(p:int) -> int =
+  eg_sb(p, 0, 110) + eg_sb(p, 1, 111) + eg_sb(p, 2, 110) + eg_sb(p, 3, 101) + eg_sb(p, 4, 32) + eg_sb(p, 5, 114) + eg_sb(p, 6, 101) + eg_sb(p, 7, 97) +
+  eg_sb(p, 8, 115) + eg_sb(p, 9, 111) + eg_sb(p, 10, 110) + eg_sb(p, 11, 61) + eg_sb(p, 12, 110) + eg_sb(p, 13, 111) + eg_sb(p, 14, 116) + eg_sb(p, 15, 45) +
+  eg_sb(p, 16, 102) + eg_sb(p, 17, 114) + eg_sb(p, 18, 111) + eg_sb(p, 19, 122) + eg_sb(p, 20, 101) + eg_sb(p, 21, 110) + eg_sb(p, 22, 0);
+
+/// Write literal 'defer reason=manual-freeze-marker' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_a_man(p:int) -> int =
+  eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 102) + eg_sb(p, 3, 101) + eg_sb(p, 4, 114) + eg_sb(p, 5, 32) + eg_sb(p, 6, 114) + eg_sb(p, 7, 101) +
+  eg_sb(p, 8, 97) + eg_sb(p, 9, 115) + eg_sb(p, 10, 111) + eg_sb(p, 11, 110) + eg_sb(p, 12, 61) + eg_sb(p, 13, 109) + eg_sb(p, 14, 97) + eg_sb(p, 15, 110) +
+  eg_sb(p, 16, 117) + eg_sb(p, 17, 97) + eg_sb(p, 18, 108) + eg_sb(p, 19, 45) + eg_sb(p, 20, 102) + eg_sb(p, 21, 114) + eg_sb(p, 22, 101) + eg_sb(p, 23, 101) +
+  eg_sb(p, 24, 122) + eg_sb(p, 25, 101) + eg_sb(p, 26, 45) + eg_sb(p, 27, 109) + eg_sb(p, 28, 97) + eg_sb(p, 29, 114) + eg_sb(p, 30, 107) + eg_sb(p, 31, 101) +
+  eg_sb(p, 32, 114) + eg_sb(p, 33, 0);
+
+/// Write literal 'defer reason=parent-slice-frozen' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_a_par(p:int) -> int =
+  eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 102) + eg_sb(p, 3, 101) + eg_sb(p, 4, 114) + eg_sb(p, 5, 32) + eg_sb(p, 6, 114) + eg_sb(p, 7, 101) +
+  eg_sb(p, 8, 97) + eg_sb(p, 9, 115) + eg_sb(p, 10, 111) + eg_sb(p, 11, 110) + eg_sb(p, 12, 61) + eg_sb(p, 13, 112) + eg_sb(p, 14, 97) + eg_sb(p, 15, 114) +
+  eg_sb(p, 16, 101) + eg_sb(p, 17, 110) + eg_sb(p, 18, 116) + eg_sb(p, 19, 45) + eg_sb(p, 20, 115) + eg_sb(p, 21, 108) + eg_sb(p, 22, 105) + eg_sb(p, 23, 99) +
+  eg_sb(p, 24, 101) + eg_sb(p, 25, 45) + eg_sb(p, 26, 102) + eg_sb(p, 27, 114) + eg_sb(p, 28, 111) + eg_sb(p, 29, 122) + eg_sb(p, 30, 101) + eg_sb(p, 31, 110) +
+  eg_sb(p, 32, 0);
+
+/// Write literal 'defer reason=grace-period' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_a_grp(p:int) -> int =
+  eg_sb(p, 0, 100) + eg_sb(p, 1, 101) + eg_sb(p, 2, 102) + eg_sb(p, 3, 101) + eg_sb(p, 4, 114) + eg_sb(p, 5, 32) + eg_sb(p, 6, 114) + eg_sb(p, 7, 101) +
+  eg_sb(p, 8, 97) + eg_sb(p, 9, 115) + eg_sb(p, 10, 111) + eg_sb(p, 11, 110) + eg_sb(p, 12, 61) + eg_sb(p, 13, 103) + eg_sb(p, 14, 114) + eg_sb(p, 15, 97) +
+  eg_sb(p, 16, 99) + eg_sb(p, 17, 101) + eg_sb(p, 18, 45) + eg_sb(p, 19, 112) + eg_sb(p, 20, 101) + eg_sb(p, 21, 114) + eg_sb(p, 22, 105) + eg_sb(p, 23, 111) +
+  eg_sb(p, 24, 100) + eg_sb(p, 25, 0);
+
+/// Write literal 'auto-thaw reason=grace-expired' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_a_thaw(p:int) -> int =
+  eg_sb(p, 0, 97) + eg_sb(p, 1, 117) + eg_sb(p, 2, 116) + eg_sb(p, 3, 111) + eg_sb(p, 4, 45) + eg_sb(p, 5, 116) + eg_sb(p, 6, 104) + eg_sb(p, 7, 97) +
+  eg_sb(p, 8, 119) + eg_sb(p, 9, 32) + eg_sb(p, 10, 114) + eg_sb(p, 11, 101) + eg_sb(p, 12, 97) + eg_sb(p, 13, 115) + eg_sb(p, 14, 111) + eg_sb(p, 15, 110) +
+  eg_sb(p, 16, 61) + eg_sb(p, 17, 103) + eg_sb(p, 18, 114) + eg_sb(p, 19, 97) + eg_sb(p, 20, 99) + eg_sb(p, 21, 101) + eg_sb(p, 22, 45) + eg_sb(p, 23, 101) +
+  eg_sb(p, 24, 120) + eg_sb(p, 25, 112) + eg_sb(p, 26, 105) + eg_sb(p, 27, 114) + eg_sb(p, 28, 101) + eg_sb(p, 29, 100) + eg_sb(p, 30, 0);
+
+/// Write literal ' gc_frozen=' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_o_gc(p:int) -> int =
+  eg_sb(p, 0, 32) + eg_sb(p, 1, 103) + eg_sb(p, 2, 99) + eg_sb(p, 3, 95) + eg_sb(p, 4, 102) + eg_sb(p, 5, 114) + eg_sb(p, 6, 111) + eg_sb(p, 7, 122) +
+  eg_sb(p, 8, 101) + eg_sb(p, 9, 110) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
+
+/// Write literal ' parent_frozen=' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_o_par(p:int) -> int =
+  eg_sb(p, 0, 32) + eg_sb(p, 1, 112) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 101) + eg_sb(p, 5, 110) + eg_sb(p, 6, 116) + eg_sb(p, 7, 95) +
+  eg_sb(p, 8, 102) + eg_sb(p, 9, 114) + eg_sb(p, 10, 111) + eg_sb(p, 11, 122) + eg_sb(p, 12, 101) + eg_sb(p, 13, 110) + eg_sb(p, 14, 61) + eg_sb(p, 15, 0);
+
+/// Write literal ' manual=' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_o_man(p:int) -> int =
+  eg_sb(p, 0, 32) + eg_sb(p, 1, 109) + eg_sb(p, 2, 97) + eg_sb(p, 3, 110) + eg_sb(p, 4, 117) + eg_sb(p, 5, 97) + eg_sb(p, 6, 108) + eg_sb(p, 7, 61) +
+  eg_sb(p, 8, 0);
+
+/// Write literal ' frozen_since_epoch=' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_o_fse(p:int) -> int =
+  eg_sb(p, 0, 32) + eg_sb(p, 1, 102) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 122) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 95) +
+  eg_sb(p, 8, 115) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 99) + eg_sb(p, 12, 101) + eg_sb(p, 13, 95) + eg_sb(p, 14, 101) + eg_sb(p, 15, 112) +
+  eg_sb(p, 16, 111) + eg_sb(p, 17, 99) + eg_sb(p, 18, 104) + eg_sb(p, 19, 61) + eg_sb(p, 20, 0);
+
+/// Write literal ' frozen_seconds=' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_o_fs(p:int) -> int =
+  eg_sb(p, 0, 32) + eg_sb(p, 1, 102) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 122) + eg_sb(p, 5, 101) + eg_sb(p, 6, 110) + eg_sb(p, 7, 95) +
+  eg_sb(p, 8, 115) + eg_sb(p, 9, 101) + eg_sb(p, 10, 99) + eg_sb(p, 11, 111) + eg_sb(p, 12, 110) + eg_sb(p, 13, 100) + eg_sb(p, 14, 115) + eg_sb(p, 15, 61) +
+  eg_sb(p, 16, 0);
+
+/// Write literal ' grace_seconds=' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_o_gs(p:int) -> int =
+  eg_sb(p, 0, 32) + eg_sb(p, 1, 103) + eg_sb(p, 2, 114) + eg_sb(p, 3, 97) + eg_sb(p, 4, 99) + eg_sb(p, 5, 101) + eg_sb(p, 6, 95) + eg_sb(p, 7, 115) +
+  eg_sb(p, 8, 101) + eg_sb(p, 9, 99) + eg_sb(p, 10, 111) + eg_sb(p, 11, 110) + eg_sb(p, 12, 100) + eg_sb(p, 13, 115) + eg_sb(p, 14, 61) + eg_sb(p, 15, 0);
+
+/// Write literal ' policy_minutes=' (NUL-terminated) into buffer.
+effect(mmap) fn eg_put_gfw_o_pm(p:int) -> int =
+  eg_sb(p, 0, 32) + eg_sb(p, 1, 112) + eg_sb(p, 2, 111) + eg_sb(p, 3, 108) + eg_sb(p, 4, 105) + eg_sb(p, 5, 99) + eg_sb(p, 6, 121) + eg_sb(p, 7, 95) +
+  eg_sb(p, 8, 109) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 117) + eg_sb(p, 12, 116) + eg_sb(p, 13, 101) + eg_sb(p, 14, 115) + eg_sb(p, 15, 61) +
+  eg_sb(p, 16, 0);
+
+
+/// Append NUL-terminated ASCII string from src into out[pos..cap) with strict bounds.
+effect(mmap) fn eg_gfw_out_cstr(out:int, cap:int, pos:int, src:int, sc:int) -> int =
+  let n = eg_cstr_len(src, 256) in
+  n <= 0 ? pos : eg_out_bytes(out, cap, pos, src, n, sc);
+
+/// Append signed small integer (-1, 0, 1) or u64 to out[pos..cap).
+effect(mmap) fn eg_gfw_out_i(out:int, cap:int, pos:int, v:int, sc:int) -> int =
+  v < 0 ? (
+    pos + 2 > cap ? pos : (
+      let z = eg_sb(out, pos, 45) + eg_sb(out, pos + 1, 49) in
+      pos + 2 + (z & 0)
+    )
+  ) : (
+    let n = eg_out_u64(out + pos, cap - pos, v, sc) in
+    pos + n
+  );
+
+/// Check if needle[0..nlen) matches buf[pos..pos+nlen).
+effect(mmap) fn eg_gfw_match_step(ok:int, i:int, cfg:int) -> int =
+  ok == 0 ? 0 : (
+    let buf = eg_rd64(cfg, 0) in
+    let pos = eg_rd64(cfg, 8) in
+    let ndl = eg_rd64(cfg, 16) in
+    eg_ub(buf, pos + i) == eg_ub(ndl, i) ? 1 : 0);
+
+/// Find first byte offset of needle in buf[0..blen), or -1 if absent.
+effect(mmap) fn eg_gfw_find_step(found:int, i:int, cfg:int) -> int =
+  found >= 0 ? found : (
+    let buf = eg_rd64(cfg, 0) in
+    let blen = eg_rd64(cfg, 8) in
+    let ndl = eg_rd64(cfg, 16) in
+    let nlen = eg_rd64(cfg, 24) in
+    let mcfg = eg_rd64(cfg, 32) in
+    i + nlen > blen ? (0 - 1) : (
+      eg_ub(buf, i) != eg_ub(ndl, 0) ? (0 - 1) : (
+        let z = eg_wr64(mcfg, 0, buf) + eg_wr64(mcfg, 8, i) + eg_wr64(mcfg, 16, ndl) in
+        let ok = iterate(eg_gfw_match_step, nlen, 1, mcfg + (z & 0)) in
+        ok == 1 ? i : (0 - 1))));
+
+/// Scan forward from pos skipping ASCII space/tab/colon/CR/LF.
+effect(mmap) fn eg_gfw_skip_ws_step(pos:int, i:int, cfg:int) -> int =
+  let buf = eg_rd64(cfg, 0) in
+  let blen = eg_rd64(cfg, 8) in
+  pos >= blen ? pos : (
+    let c = eg_ub(buf, pos) in
+    (c == 32 || c == 9 || c == 58 || c == 13 || c == 10) ? pos + 1 : pos);
+
+/// Parse unsigned decimal integer prefix starting at pos (stops at non-digit, e.g. '.').
+effect(mmap) fn eg_gfw_parse_u64_step(st:int, i:int, cfg:int) -> int =
+  let done = st & 1 in
+  done == 1 ? st : (
+    let val = st >> 1 in
+    let buf = eg_rd64(cfg, 0) in
+    let blen = eg_rd64(cfg, 8) in
+    let start = eg_rd64(cfg, 16) in
+    let pos = start + i in
+    pos >= blen ? (st | 1) : (
+      let c = eg_ub(buf, pos) in
+      (c < 48 || c > 57) ? (st | 1) : (
+        val > 922337203685477580 ? (st | 1) : (((val * 10 + (c - 48)) << 1)))));
+
+/// Read integer value following key in buf[0..blen), returning def_val if missing/invalid.
+effect(mmap) fn eg_gfw_find_u64_key(buf:int, blen:int, ndl:int, def_val:int, sc:int) -> int =
+  let nlen = eg_cstr_len(ndl, 64) in
+  (blen <= 0 || nlen <= 0 || nlen > blen) ? def_val : (
+    let mcfg = sc + 64 in
+    let z = eg_wr64(sc, 0, buf) + eg_wr64(sc, 8, blen) + eg_wr64(sc, 16, ndl) +
+            eg_wr64(sc, 24, nlen) + eg_wr64(sc, 32, mcfg) in
+    let idx = iterate(eg_gfw_find_step, blen, 0 - 1, sc + (z & 0)) in
+    idx < 0 ? def_val : (
+      let start = iterate(eg_gfw_skip_ws_step, 32, idx + nlen, sc) in
+      start >= blen ? def_val : (
+        let c0 = eg_ub(buf, start) in
+        (c0 < 48 || c0 > 57) ? def_val : (
+          let z2 = eg_wr64(sc, 16, start) in
+          let r = iterate(eg_gfw_parse_u64_step, 20, 0, sc + (z2 & 0)) in
+          r >> 1))));
+
+/// Read cgroup.freeze file: returns 1 if trimmed content == "1", 0 if "0", else -1.
+effect(mmap, fs_ro, openat, read, close) fn eg_gfw_read_frozen(path:int, tmp:int, rctx:int) -> int =
+  let n = eg_read_all(path, tmp, 64, rctx) in
+  n <= 0 ? (0 - 1) : (
+    let z = eg_wr64(rctx, 0, tmp) + eg_wr64(rctx, 8, n) in
+    let s = iterate(eg_gfw_skip_ws_step, 32, 0, rctx + (z & 0)) in
+    s >= n ? (0 - 1) : (
+      let c = eg_ub(tmp, s) in
+      let next_ok = (s + 1 >= n) ? 1 : (
+        let c2 = eg_ub(tmp, s + 1) in
+        (c2 == 10 || c2 == 13 || c2 == 32 || c2 == 9) ? 1 : 0) in
+      next_ok == 0 ? (0 - 1) : (c == 49 ? 1 : (c == 48 ? 0 : (0 - 1)))));
+
+/// Parse one optional flag pair for --gc-freezer-watchdog.
+effect(mmap) fn eg_gfw_arg_step(acc:int, i:int, ctx:int) -> int =
+  let st = ctx + 1536 in
+  (eg_rd64(st, 0) != 0) ? acc : (
+    let sn = eg_rd64(st, 8) in
+    sn != 0 ? (let z = eg_wr64(st, 8, 0) in acc + (z & 0)) : (
+      let a = cli_argv_ptr(i + 2) in
+      let argc = cli_argc() in
+      let sc = ctx + 348160 in
+      let lbase = ctx + 350208 in
+      eg_cstr_eq(a, lbase + 0, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let r = eg_copy_cstr_bounded(ctx + 360448, cli_argv_ptr(i + 3), 256, sc) in
+          r < 0 ? eg_wr64(st, 0, 78) : eg_wr64(st, 8, 1))
+      ) : (
+      eg_cstr_eq(a, lbase + 32, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let r = eg_copy_cstr_bounded(ctx + 360704, cli_argv_ptr(i + 3), 256, sc) in
+          r < 0 ? eg_wr64(st, 0, 78) : eg_wr64(st, 8, 1))
+      ) : (
+      eg_cstr_eq(a, lbase + 64, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let r = eg_copy_cstr_bounded(ctx + 360960, cli_argv_ptr(i + 3), 256, sc) in
+          r < 0 ? eg_wr64(st, 0, 78) : eg_wr64(st, 8, 1))
+      ) : (
+      eg_cstr_eq(a, lbase + 96, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let r = eg_copy_cstr_bounded(ctx + 361216, cli_argv_ptr(i + 3), 256, sc) in
+          r < 0 ? eg_wr64(st, 0, 78) : eg_wr64(st, 8, 1))
+      ) : (
+      eg_cstr_eq(a, lbase + 128, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let r = eg_copy_cstr_bounded(ctx + 361472, cli_argv_ptr(i + 3), 256, sc) in
+          r < 0 ? eg_wr64(st, 0, 78) : eg_wr64(st, 8, 1))
+      ) : (
+      eg_cstr_eq(a, lbase + 160, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let nv = eg_on_parse_u64_strict(cli_argv_ptr(i + 3), sc) in
+          nv < 0 ? eg_wr64(st, 0, 22) : eg_wr64(st, 16, 1) + eg_wr64(st, 24, nv) + eg_wr64(st, 8, 1))
+      ) : eg_wr64(st, 0, 99))))))));
+
+/// Run read-only --gc-freezer-watchdog decision engine.
+effect(mmap, fs_ro, openat, read, write, close, clock_gettime, lstat, exit_group) fn eg_gc_freezer_watchdog(ctx:int) -> int =
+  let st = ctx + 1536 in
+  let sc = ctx + 348160 in
+  let lbase = ctx + 350208 in
+  let p_pol = ctx + 360448 in
+  let p_st = ctx + 360704 in
+  let p_man = ctx + 360960 in
+  let p_gc = ctx + 361216 in
+  let p_par = ctx + 361472 in
+  let rctx = ctx + 362000 in
+  let sb = ctx + 362128 in
+  let tsbuf = ctx + 362384 in
+  let cgtmp = ctx + 362432 in
+  let out = ctx + 362600 in
+  let fbuf = ctx + 365000 in
+  let kbuf = ctx + 440000 in
+  let z0 = eg_put_gfw_f_pol(lbase + 0) + eg_put_gfw_f_st(lbase + 32) + eg_put_gfw_f_man(lbase + 64) +
+           eg_put_gfw_f_gc(lbase + 96) + eg_put_gfw_f_par(lbase + 128) + eg_put_gfw_f_now(lbase + 160) +
+           eg_put_gfw_d_pol(p_pol) + eg_put_gfw_d_st(p_st) + eg_put_gfw_d_man(p_man) +
+           eg_put_gfw_d_gc(p_gc) + eg_put_gfw_d_par(p_par) +
+           eg_wr64(st, 0, 0) + eg_wr64(st, 8, 0) + eg_wr64(st, 16, 0) + eg_wr64(st, 24, 0) in
+  let argc = cli_argc() in
+  let na = argc > 2 ? argc - 2 : 0 in
+  let za = iterate(eg_gfw_arg_step, na, 0, ctx + (z0 & 0)) in
+  let err = eg_rd64(st, 0) in
+  err == 78 ? (
+    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
+    sys_exit(78 + ((wp + za) & 0))
+  ) : (
+  err == 12 ? (
+    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=missing-value why=flag-requires-argument fix=pass value after --policy/--state/--manual/--gc-cg/--parent-cg/--now-epoch\n", 149) in
+    sys_exit(2 + ((wp + za) & 0))
+  ) : (
+  err == 22 ? (
+    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=invalid-now-epoch why=expected-unsigned-integer fix=pass non-negative integer epoch seconds after --now-epoch\n", 139) in
+    sys_exit(2 + ((wp + za) & 0))
+  ) : (
+  err != 0 ? (
+    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --gc-freezer-watchdog [--policy|--state|--manual|--gc-cg|--parent-cg|--now-epoch <val>]\n", 163) in
+    sys_exit(2 + ((wp + za) & 0))
+  ) : (
+  let safe_all = (eg_path_safe(p_pol, 256, sc) == 1 && eg_path_safe(p_st, 256, sc) == 1 &&
+                  eg_path_safe(p_man, 256, sc) == 1 && eg_path_safe(p_gc, 256, sc) == 1 &&
+                  eg_path_safe(p_par, 256, sc) == 1) ? 1 : 0 in
+  safe_all == 0 ? (
+    let wp = sys_write(2, "GC_FREEZER_WATCHDOG=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
+    sys_exit(78 + (wp & 0))
+  ) : (
+  let zt = eg_rd64(st, 16) == 1 ? 0 : sys_clock_gettime(0, tsbuf) in
+  let now_s = eg_rd64(st, 16) == 1 ? eg_rd64(st, 24) : eg_rd64(tsbuf, 0) in
+  let zk = eg_put_gfw_k_pol(kbuf + 0) + eg_put_gfw_k_fse(kbuf + 64) +
+           eg_put_gfw_o_pre(kbuf + 128) + eg_put_gfw_a_none(kbuf + 192) +
+           eg_put_gfw_a_man(kbuf + 256) + eg_put_gfw_a_par(kbuf + 320) +
+           eg_put_gfw_a_grp(kbuf + 384) + eg_put_gfw_a_thaw(kbuf + 448) +
+           eg_put_gfw_o_gc(kbuf + 512) + eg_put_gfw_o_par(kbuf + 544) +
+           eg_put_gfw_o_man(kbuf + 576) + eg_put_gfw_o_fse(kbuf + 608) +
+           eg_put_gfw_o_fs(kbuf + 640) + eg_put_gfw_o_gs(kbuf + 672) + eg_put_gfw_o_pm(kbuf + 704) in
+  let pn = eg_read_all(p_pol, fbuf, 65535, rctx) in
+  let raw_min = pn > 0 ? eg_gfw_find_u64_key(fbuf, pn, kbuf + 0, 5, sc) : 5 in
+  let minutes = raw_min < 1 ? 1 : raw_min in
+  let grace = minutes * 60 in
+  let gc_f = eg_gfw_read_frozen(p_gc, cgtmp, rctx) in
+  let par_f = eg_gfw_read_frozen(p_par, cgtmp, rctx) in
+  let man_ex = sys_lstat(p_man, sb) == 0 ? 1 : 0 in
+  let sn = eg_read_all(p_st, fbuf, 4096, rctx) in
+  let old_first = sn > 0 ? eg_gfw_find_u64_key(fbuf, sn, kbuf + 64, 0, sc) : 0 in
+  let first = gc_f != 1 ? 0 : (old_first > 0 ? old_first : now_s) in
+  let age = (gc_f == 1 && now_s > first) ? (now_s - first) : 0 in
+  let dec = gc_f != 1 ? 0 : (man_ex == 1 ? 1 : (par_f == 1 ? 2 : (age < grace ? 3 : 4))) in
+  let act_ptr = dec == 0 ? (kbuf + 192) : (dec == 1 ? (kbuf + 256) : (dec == 2 ? (kbuf + 320) : (dec == 3 ? (kbuf + 384) : (kbuf + 448)))) in
+  let p1 = eg_gfw_out_cstr(out, 2000, 0, kbuf + 128, sc) in
+  let p2 = eg_gfw_out_cstr(out, 2000, p1, act_ptr, sc) in
+  let p3 = eg_gfw_out_cstr(out, 2000, p2, kbuf + 512, sc) in
+  let p4 = eg_gfw_out_i(out, 2000, p3, gc_f, sc) in
+  let p5 = eg_gfw_out_cstr(out, 2000, p4, kbuf + 544, sc) in
+  let p6 = eg_gfw_out_i(out, 2000, p5, par_f, sc) in
+  let p7 = eg_gfw_out_cstr(out, 2000, p6, kbuf + 576, sc) in
+  let p8 = eg_gfw_out_i(out, 2000, p7, man_ex, sc) in
+  let p9 = eg_gfw_out_cstr(out, 2000, p8, kbuf + 608, sc) in
+  let p10 = eg_gfw_out_i(out, 2000, p9, first, sc) in
+  let p11 = eg_gfw_out_cstr(out, 2000, p10, kbuf + 640, sc) in
+  let p12 = eg_gfw_out_i(out, 2000, p11, age, sc) in
+  let p13 = eg_gfw_out_cstr(out, 2000, p12, kbuf + 672, sc) in
+  let p14 = eg_gfw_out_i(out, 2000, p13, grace, sc) in
+  let p15 = eg_gfw_out_cstr(out, 2000, p14, kbuf + 704, sc) in
+  let p16 = eg_gfw_out_i(out, 2000, p15, minutes, sc) in
+  let znl = eg_sb(out, p16, 10) in
+  let w = sys_write(1, out, p16 + 1 + (znl & 0)) in
+  sys_exit(dec == 4 ? (w == p16 + 1 ? 0 : 79) : (w == p16 + 1 ? 1 : 79 + ((zt + zk) & 0)))
+  )))));
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let cmdlit = mem + 256 in
@@ -2320,8 +2729,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
             eg_sb(shlit, 0, 45) + eg_sb(shlit, 1, 104) + eg_sb(shlit, 2, 0) in
   let is_help = (argc == 2 && (eg_cstr_eq(cli_argv_ptr(1), hlit, 32, sc) == 1 || eg_cstr_eq(cli_argv_ptr(1), shlit, 32, sc) == 1)) ? 1 : 0 in
   is_help == 1 ? (
-    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--backup-proof-repair|--audit-sink|--help]\n", 244) in
-    sys_exit(wh == 244 ? 0 : 1 + ((z + zhl) & 0))
+    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--backup-proof-repair|--audit-sink|--gc-freezer-watchdog|--help]\n", 266) in
+    sys_exit(wh == 266 ? 0 : 1 + ((z + zhl) & 0))
   ) : (
   let adglit = mem + 1344 in
   let drplit = mem + 1384 in
@@ -2342,6 +2751,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
   let zas = eg_put_f_as(aslit) in
   let is_as = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), aslit, 32, sc) : 0 in
   is_as == 1 ? eg_audit_sink(mem) + ((zad + zon + zbpr + zas) & 0) : (
+  let gfwlit = mem + 1536 in
+  let zgfw = eg_put_f_gfw(gfwlit) in
+  let is_gfw = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), gfwlit, 32, sc) : 0 in
+  is_gfw == 1 ? eg_gc_freezer_watchdog(mem) + ((zad + zon + zbpr + zas + zgfw) & 0) : (
   let is_st = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), stlit, 32, sc) : 0 in
   is_st == 1 ? (argc == 2 ? eg_selftest(mem) : (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0)))) : (
     let selit = mem + 704 in
@@ -2417,4 +2830,4 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
                   sys_write(1, "{\"schema_version\":1,\"witness_forced_cmd\":0,\"proxy_forced_cmd\":0}\n", 65)
       ) in
       sys_exit(w == 65 ? 0 : 1 + ((z + zx) & 0))
-    )))))))))))));
+    ))))))))))))));
