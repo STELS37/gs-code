@@ -779,7 +779,8 @@ static const char *ef_apply_to_det_bundle(const char *src, const char *compile_s
 
 static void cmd_det_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
-        static const char u[] = "Usage: gs_driver_p3.elf --det-compile <src.gs> <out.elf> [flags...]\n";
+        if (g_diag_json) { emit_gs_err("E_USAGE", "--det-compile", 1, 1, "usage_det_compile_src_out_flags"); gs_sys_exit_group(2); }
+        static const char u[] = "Usage: gs --det-compile <src.gs> <out.elf> [flags...]\n";
         gs_sys_write_all(2, u, sizeof(u) - 1);
         gs_sys_exit_group(2);
     }
@@ -2747,7 +2748,7 @@ static int run_launcher_capture_err(char *const av[], char *const ep[]) {
 
 static void cmd_list_deps(int argc, char **argv, char **envp) {
     if (argc < 3) {
-        static const char u[] = "Usage: gs_driver_p3.elf --list-deps <src.gs>\n";
+        static const char u[] = "Usage: gs --list-deps <src.gs>\n";
         gs_sys_write_all(2, u, sizeof(u) - 1);
         gs_sys_exit_group(2);
     }
@@ -4702,7 +4703,8 @@ static const char *ef_apply_to_det_bundle(const char *src, const char *compile_s
 
 static void cmd_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
-        static const char u[] = "Usage: gs_driver_p3.elf --compile <src.gs> <out.elf> [flags...]\n";
+        if (g_diag_json) { emit_gs_err("E_USAGE", "--compile", 1, 1, "usage_compile_src_out_flags"); gs_sys_exit_group(2); }
+        static const char u[] = "Usage: gs --compile <src.gs> <out.elf> [flags...]\n";
         gs_sys_write_all(2, u, sizeof(u) - 1);
         gs_sys_exit_group(2);
     }
@@ -5299,7 +5301,7 @@ static int cached_build_to(const char *src, const char *out_elf, int argc, char 
 
 static void cmd_symgraph_query(int argc, char **argv, char **envp) {
     if (argc < 4) {
-        static const char u[] = "Usage: gs_driver_p3.elf query <file.gs> <symbol>\n";
+        static const char u[] = "Usage: gs query <file.gs> <symbol>\n";
         gs_sys_write_all(2, u, sizeof(u) - 1);
         gs_sys_exit_group(2);
     }
@@ -5375,8 +5377,8 @@ static int concat_two_files(const char *a, const char *b, const char *out) {
 
 static void cmd_xray_map(int argc, char **argv, char **envp, int mode) {
     if ((mode == 2 && argc < 4) || (mode != 2 && argc < 3)) {
-        static const char u_map[] = "Usage: gs_driver_p3.elf map|xray <file1.gs> [file2.gs ...]\n";
-        static const char u_imp[] = "Usage: gs_driver_p3.elf impact <target_fn> <file1.gs> [file2.gs ...]\n";
+        static const char u_map[] = "Usage: gs map|xray <file1.gs> [file2.gs ...]\n";
+        static const char u_imp[] = "Usage: gs impact <target_fn> <file1.gs> [file2.gs ...]\n";
         if (mode == 2) gs_sys_write_all(2, u_imp, sizeof(u_imp) - 1);
         else gs_sys_write_all(2, u_map, sizeof(u_map) - 1);
         gs_sys_exit_group(2);
@@ -5445,7 +5447,7 @@ static void cmd_symgraph_dedup(int argc, char **argv, char **envp) {
 static void cmd_symgraph_patch(int argc, char **argv, char **envp) {
     if (argc < 6) {
         static const char u[] =
-            "Usage: gs_driver_p3.elf patch <file.gs> <symbol> <expect_sha256> <repl.gs> [--out <out.elf>] [flags...]\n";
+            "Usage: gs patch <file.gs> <symbol> <expect_sha256> <repl.gs> [--out <out.elf>] [flags...]\n";
         gs_sys_write_all(2, u, sizeof(u) - 1);
         gs_sys_exit_group(2);
     }
@@ -5539,7 +5541,8 @@ static void cmd_symgraph_patch(int argc, char **argv, char **envp) {
 
 static void cmd_gs_build(int argc, char **argv, char **envp) {
     if (argc < 4) {
-        static const char u[] = "Usage: gs_driver_p3.elf build <src.gs> <out.elf> [flags...]\n";
+        if (g_diag_json) { emit_gs_err("E_USAGE", "build", 1, 1, "usage_build_src_out_flags"); gs_sys_exit_group(2); }
+        static const char u[] = "Usage: gs build <src.gs> <out.elf> [flags...]\n";
         gs_sys_write_all(2, u, sizeof(u) - 1);
         gs_sys_exit_group(2);
     }
@@ -5563,7 +5566,8 @@ static void cmd_gs_build(int argc, char **argv, char **envp) {
 
 static void cmd_gs_run_or_test(int argc, char **argv, char **envp, int is_test) {
     if (argc < 3) {
-        static const char u[] = "Usage: gs_driver_p3.elf run|test <src.gs> [flags...]\n";
+        if (g_diag_json) { emit_gs_err("E_USAGE", is_test ? "test" : "run", 1, 1, "usage_run_or_test_src_flags"); gs_sys_exit_group(2); }
+        static const char u[] = "Usage: gs run|test <src.gs> [flags...]\n";
         gs_sys_write_all(2, u, sizeof(u) - 1);
         gs_sys_exit_group(2);
     }
@@ -7726,14 +7730,14 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         cmd_multicall_selftest(argc > 0 ? argv[0] : "bootstrap/gs-seed.x86_64.elf");
     } else if (str_eq(argv[1], "--sha256") || str_eq(argv[1], "sha256")) {
         if (argc < 3) {
-            static const char u[] = "Usage: gs_driver_p3.elf --sha256 <file>\n";
+            static const char u[] = "Usage: gs --sha256 <file>\n";
             gs_sys_write_all(2, u, sizeof(u) - 1);
             gs_sys_exit_group(2);
         }
         cmd_sha256(argv[2]);
     } else if (str_eq(argv[1], "--check-elf64") || str_eq(argv[1], "check-elf64")) {
         if (argc < 3) {
-            static const char u[] = "Usage: gs_driver_p3.elf --check-elf64 <file>\n";
+            static const char u[] = "Usage: gs --check-elf64 <file>\n";
             gs_sys_write_all(2, u, sizeof(u) - 1);
             gs_sys_exit_group(2);
         }
