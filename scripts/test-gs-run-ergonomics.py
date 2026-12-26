@@ -461,9 +461,10 @@ def main():
         from concurrent.futures import ThreadPoolExecutor as _TPE
         p24_src = os.path.join(repo_root, "std", "phase24_http_kv_gate.gs")
         dt_src = os.path.join(repo_root, "std", "verify_dns_tls_gate.gs")
-        t13_src = os.path.join(repo_root, "selfhost-pure-gs", "integrations", "tls13-core-pure-gs", "tls13_core_p25ad_gate.gs")
+        t13_src = os.path.join(repo_root, "selfhost-pure-gs", "integrations", "tls13-core-pure-gs", "tls13_core_p25ag_gate.gs")
         gl_src2 = os.path.join(repo_root, "std", "game_loop_contract.gs")
-        assert os.path.isfile(p24_src) and os.path.isfile(dt_src) and os.path.isfile(t13_src) and os.path.isfile(gl_src2)
+        om_src = os.path.join(repo_root, "integration", "office-math-membership-gate", "office_membership_dep_gate.gs")
+        assert os.path.isfile(p24_src) and os.path.isfile(dt_src) and os.path.isfile(t13_src) and os.path.isfile(gl_src2) and os.path.isfile(om_src)
         def _det_job(spec):
             key, src, extra, outp = spec
             pc = subprocess.run([DRIVER, "--det-compile", src, outp, "--no-isolate"] + extra, cwd=repo_root, env=empty_env, capture_output=True, text=True)
@@ -478,8 +479,9 @@ def main():
             ("dt_2", dt_src, ["--regions", "0", "--scalars", "0"], os.path.join(tmp, "dt_2.elf")),
             ("t13", t13_src, ["--regions", "1", "--scalars", "0", "--geo", "10240,0,0", "--region-result"], os.path.join(tmp, "t13_ad.elf")),
             ("gl6", gl_src2, ["--regions", "0", "--scalars", "1"], os.path.join(tmp, "gl6.elf")),
+            ("om31", om_src, ["--regions", "0", "--scalars", "12"], os.path.join(tmp, "om31.elf")),
         ]
-        with _TPE(max_workers=6) as _ex25:
+        with _TPE(max_workers=7) as _ex25:
             jres = {k: (sha, outp) for k, sha, outp in _ex25.map(_det_job, jobs)}
         assert jres["p24_1"][0] == jres["p24_2"][0], jres
         assert jres["dt_1"][0] == jres["dt_2"][0], jres
@@ -560,17 +562,32 @@ def main():
             assert len(gr.stdout) == 8 and struct.unpack("<q", gr.stdout)[0] == gexp, (gop, gr.stdout)
         passed += 1
 
-        # Check #33: tls13_core_p25ad_gate.gs 568/568 PASS magic=0x5431335f (env -i PATH="")
+        # Check #33: tls13_core_p25ag_gate.gs >=628/628 PASS magic=0x54313362 (env -i PATH="")
         t13_elf = jres["t13"][1]
         os.chmod(t13_elf, 0o755)
         nt = 10240
         tr = subprocess.run([t13_elf], input=struct.pack("<Q", nt) + bytes(nt * 4), env=empty_env, capture_output=True, check=True)
         assert len(tr.stdout) == nt * 4, len(tr.stdout)
         ts = struct.unpack_from(f"<{nt}i", tr.stdout, 0)[7936:7944]
-        assert ts[0] == 1 and ts[1] == ts[2] and ts[2] >= 568 and ts[3] == 0 and ts[7] == 0x5431335f, ts
+        assert ts[0] == 1 and ts[1] == ts[2] and ts[2] >= 628 and ts[3] == 0 and ts[7] == 0x54313362, ts
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/33 doctor_verify_runtime_json=PASS diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS verify_runtime_json=PASS phase24_http_kv_288=PASS phase24_http_kv_308=PASS game_exam_v6_rng_rb=PASS tls13_p25ad_568=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #34: std/verify_dns_tls_gate.gs >=542 checks (reusing #26 parallel compile + rc=0 run)
+        import re as _re
+        dt_txt = open(dt_src, "r", encoding="utf-8").read()
+        dm = _re.search(r"let\s+expected\s*=\s*(\d+)", dt_txt)
+        assert dm and int(dm.group(1)) >= 542 and dr2.returncode == 0, dm
+        passed += 1
+
+        # Check #35: office_membership_dep_gate.gs mode=31 (om_mp2aa_guard) positive baseline (env -i PATH="")
+        om_elf = jres["om31"][1]
+        os.chmod(om_elf, 0o755)
+        om_in = struct.pack("<12q", 31, 100, 200, 25, 100, 125, 51220, 5, 4, 40, 15740938, 99991)
+        om_r = subprocess.run([om_elf], input=om_in, env=empty_env, capture_output=True, check=True)
+        assert len(om_r.stdout) == 8 and struct.unpack("<q", om_r.stdout)[0] == 0, om_r.stdout
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/35 doctor_verify_runtime_json=PASS diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS verify_runtime_json=PASS phase24_http_kv_288=PASS phase24_http_kv_308=PASS game_exam_v6_rng_rb=PASS tls13_p25ag_628=PASS dns_x509_542=PASS mp2aa_811_smoke=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
