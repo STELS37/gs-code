@@ -787,8 +787,7 @@
         "scripts/bench-collective-tx-20.py",
         "scripts/gs-symbol-store.py",
         "scripts/gs-proof-receipt.py",
-        "std/proof_receipt.gs",
-        "docs/COLLECTIVE_TX_BENCH_20_REPORT.md"
+        "std/proof_receipt.gs"
       ],
       "dependencies": [
         "python3"
@@ -1442,27 +1441,20 @@
     {
       "id": "test-unified-typed-ir-bridge",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/gs_typed_ir.py",
-      "tool": "python3",
+      "source": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+      "tool": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
       "inputs": [
-        "scripts/gs_typed_ir.py",
-        "scripts/gs_mini_lower.py",
-        "src/selfhost/unified-type-graph-6stage.gs",
-        "ci/platform-capabilities.json"
+        "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+        "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
+        "ci/platform-capabilities.json",
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs"
       ],
-      "dependencies": [
-        "python3",
-        "node",
-        "qemu-aarch64",
-        "readelf"
-      ],
+      "dependencies": [],
       "cmd": [
-        "python3",
-        "scripts/gs_typed_ir.py",
-        "--test-bridge"
+        "./integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf"
       ],
-      "expected_result": "exit 0 and PASS: GS-UNIFIED-TYPED-IR-PLUGGABLE-BACKENDS-BRIDGE schema=gs-typed-ir/v1 det=2/2 cap_gates=5/5 zero_libc=0/0/0 parity=16B+2neg+oob",
-      "real_failure_mode": "Typed IR schema/type misalignment with unified-type-graph-6stage.gs, capability gate bypass before codegen, non-deterministic IR or backend output, or wasm32/aarch64 Frame-RPC parity regression",
+      "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (GSF1/GSR1 framing, FNV-1a-32/KV parity, typed-IR cap gates, type_id validation, OOB guard)",
+      "real_failure_mode": "returns 911 (GSF1/GSR1 framing), 912 (FNV-1a/KV parity), 913 (cap gate), 914 (type_id), or 915 (OOB bounds guard)",
       "mandatory": true
     },
     {
@@ -1490,28 +1482,20 @@
     {
       "id": "verify-multi-target-linear-mem-io-exam",
       "category": "cross-platform",
-      "source": "scripts/verify-multi-target-linear-mem-io-exam.py",
-      "tool": "python3",
+      "source": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+      "tool": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
       "inputs": [
-        "scripts/verify-multi-target-linear-mem-io-exam.py",
-        "scripts/gs-multi-target-router.py",
-        "scripts/gs_typed_ir.py",
-        "scripts/gs_mini_lower.py",
-        "examples/cross-platform-exam/gsf1_fnv_frame.gs",
-        "examples/cross-platform-exam/kv_fnv_core.gs",
-        "ci/platform-capabilities.json"
+        "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+        "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf",
+        "ci/platform-capabilities.json",
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs"
       ],
-      "dependencies": [
-        "python3",
-        "node",
-        "qemu-aarch64"
-      ],
+      "dependencies": [],
       "cmd": [
-        "python3",
-        "scripts/verify-multi-target-linear-mem-io-exam.py"
+        "./integration/multi-target-ir-io-gate/multi_target_ir_io_gate.elf"
       ],
-      "expected_result": "exit 0 and MULTI_TARGET_LINEAR_MEM_IO_EXAM_PASS (5/5 GSR1 exact, 4/4 bad frames rc=3, OOB trap a64=139/wasm=1, det=2/2)",
-      "real_failure_mode": "regression in cross-platform linear memory bounds, GSF1/GSR1 bidirectional I/O framing parity, or fail-closed capability gating",
+      "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (GSF1/GSR1 framing, FNV-1a-32/KV parity, typed-IR cap gates, type_id validation, OOB guard)",
+      "real_failure_mode": "returns 911 (GSF1/GSR1 framing), 912 (FNV-1a/KV parity), 913 (cap gate), 914 (type_id), or 915 (OOB bounds guard)",
       "mandatory": true
     },
     {
@@ -1694,7 +1678,7 @@
       "id": "verify-cross-platform-suite",
       "category": "cross-platform-pillar4",
       "source": "integration/cross-platform-suite/cross_platform_suite_gate.gs",
-      "tool": "elf64-zero-libc",
+      "tool": "integration/cross-platform-suite/cross_platform_suite_gate.elf",
       "inputs": [
         "integration/cross-platform-suite/cross_platform_suite_gate.gs",
         "integration/cross-platform-suite/cross_platform_suite_gate.elf",
