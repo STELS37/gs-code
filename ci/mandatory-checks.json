@@ -5444,6 +5444,47 @@
         "integration/native-mcp-zero-libc/gs_mcp_v2_wal_sched_gate.gs"
       ],
       "depends_on": []
+    },
+    {
+      "id": "test-s1-diagnostics",
+      "tool": "sh",
+      "source": "scripts/pure-gs/gs_test_s1_diagnostics.gs",
+      "inputs": [
+        "scripts/pure-gs/gs_test_s1_diagnostics.gs",
+        "std/slice.gs",
+        "src/selfhost/source-inventory-builder.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "real_failures": [
+        "s1_unreachable_trailing_op_semi_accepted",
+        "s1_unreachable_trailing_op_dep_accepted",
+        "s1_unreachable_trailing_op_delim_accepted",
+        "s1_unclosed_paren_accepted",
+        "s1_invalid_token_accepted"
+      ],
+      "legacy_obligations": [],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_S1_DIAGNOSTICS_TEST=PASS cases=12/12"
+      },
+      "command": [
+        "sh",
+        "-c",
+        "CAS=${GS_CAS_DIR:-.gs-cache/cas}; mkdir -p \"$CAS\"; TST=\"$CAS/gs_test_s1_diagnostics.elf\"; { [ -x \"$TST\" ] && [ ! scripts/pure-gs/gs_test_s1_diagnostics.gs -nt \"$TST\" ] && [ ! std/slice.gs -nt \"$TST\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_s1_diagnostics.gs \"$TST\" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null; chmod +x \"$TST\"; T=$(mktemp -d /tmp/gs-s1d.XXXXXX); trap 'rm -rf \"$T\"' EXIT; printf \"fn helper(x:int) -> int = x + 42;\\n\" > \"$T/hlp.gs\"; rc_run() { id=\"$1\"; src=\"$2\"; shift 2; printf \"%s\" \"$src\" > \"$T/$id.gs\"; ./bootstrap/gs-seed.x86_64.elf --det-compile \"$T/$id.gs\" \"$T/$id.elf\" \"$@\" > \"$T/$id.out\" 2>&1; echo $? > \"$T/$id.rc\"; }; rc_run c01 \"fn bad(a:int) -> int = a + ;\nfn main(x:int) -> int = x;\n\"; rc_run c02 \"fn bad(a:int) -> int = a + ;\nfn main(x:int) -> int = x;\n\" --dep std/slice.gs; rc_run c03 \"fn bad(a:int) -> int = (a + );\nfn main(x:int) -> int = x;\n\"; rc_run c04 \"fn f(a:int, b:int) -> int = a + b;\nfn bad(a:int) -> int = f(a + , 1);\nfn main(x:int) -> int = x;\n\"; rc_run c05 \"fn bad(a:int) -> int = { a + };\nfn main(x:int) -> int = x;\n\"; rc_run c06 \"fn bad(a:int) -> int = a[0 + ];\nfn main(x:int) -> int = x;\n\"; rc_run c07 \"fn bad(a:int) -> int = a == ;\nfn main(x:int) -> int = x;\n\"; rc_run c08 \"fn bad(a:int) -> int = (a + 1;\nfn main(x:int) -> int = x;\n\"; rc_run c09 \"fn bad(a:int) -> int = @@@ ;\nfn main(x:int) -> int = x;\n\"; rc_run c10 \"fn main(x:int) -> int = x + ;\n\"; rc_run c11 \"fn ok(a:int) -> int = a + 1;\nfn main(x:int) -> int = x;\n\" --dep std/slice.gs; rc_run c12 \"fn ok(a:int) -> int = a + 1;\nfn main(x:int) -> int = helper(x);\n\" --dep \"$T/hlp.gs\" --dep std/slice.gs; env -i PATH=\"\" \"$TST\" \"$T\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "Pure-GS S1 diagnostics negative matrix & NEG2 unreachable-fn guard",
+      "description": "Compiles 12 S1 diagnostic cases (unreachable-fn trailing ops ; ) , } ], unclosed paren, invalid token, reachable trailing op, and --dep/multi-file positive controls) and verifies all 12 with pure-GS zero-libc gs_test_s1_diagnostics.elf under strict seccomp-BPF & env -i PATH=\"\"",
+      "failure_tags": [
+        "s1_diagnostics_fail",
+        "s1_neg2_regression"
+      ],
+      "category": "test"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
