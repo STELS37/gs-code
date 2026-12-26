@@ -548,8 +548,45 @@ let p0 = gmc_wr_b(st, off+0, 45) in let p1 = gmc_wr_b(p0, off+1, 45) in
 let p2 = gmc_wr_b(p1, off+2, 99) in let p3 = gmc_wr_b(p2, off+3, 108) in
 let p4 = gmc_wr_b(p3, off+4, 105) in gmc_wr_b(p4, off+5, 0);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
+fn gmc_capture_argv(st:int, bin_ptr:int, timeout_ms:int) -> int =
+let ep0 = st in
+let p_rc = gmc_fx_pipe2(ep0 + 140640, 0) in
+p_rc != 0 ? (let s1 = gmc_set(ep0, 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 125)) :
+let r_fd = gmc_rd32(ep0, 140640) & 4294967295 in
+let w_fd = gmc_rd32(ep0, 140644) & 4294967295 in
+let pid = gmc_fx_fork() in
+pid < 0 ? (let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd + (c1 & 0)) in let s1 = gmc_set(ep0 + (c2 & 0), 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 126)) :
+pid == 0 ? (let d1 = gmc_fx_dup2(w_fd, 1) in let d2 = gmc_fx_dup2(w_fd, 2) in let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd) in let ex = gmc_fx_execve(bin_ptr, ep0 + 140512, ep0 + 140608 + ((d1 + d2 + c1 + c2) & 0)) in gmc_fx_exit(127 + (ex & 0))) :
+(let cw = gmc_fx_close(w_fd) in
+let ticks = timeout_ms <= 0 ? 500 : (timeout_ms / 10) in
+let s0 = gmc_set(ep0 + (cw & 0), 23, 0) in let s1 = gmc_set(s0, 24, pid) in
+let s2 = gmc_set(s1, 25, 0) in let s3 = gmc_set(s2, 26, ticks < 1 ? 1 : ticks) in
+let s4 = iterate(gmc_watch_step, 500, s3, 0) in
+let s5 = gmc_set(s4, 16, gmc_get(s4, 23)) in let s6 = gmc_set(s5, 17, r_fd) in
+let clen = iterate(gmc_cap_drain_step, 32, 0, s6) in
+let cr = gmc_fx_close(r_fd) in let to = gmc_get(s6 + (cr & 0), 23) in
+let ws = gmc_rd32(s6, 140656) in
+let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
+let s7 = gmc_set(s6, 15, clen) in gmc_set(s7, 18, code));
+fn gmc_put_seed_rel(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 98) in let p1 = gmc_wr_b(p0, off+1, 111) in
+let p2 = gmc_wr_b(p1, off+2, 111) in let p3 = gmc_wr_b(p2, off+3, 116) in
+let p4 = gmc_wr_b(p3, off+4, 115) in let p5 = gmc_wr_b(p4, off+5, 116) in
+let p6 = gmc_wr_b(p5, off+6, 114) in let p7 = gmc_wr_b(p6, off+7, 97) in
+let p8 = gmc_wr_b(p7, off+8, 112) in let p9 = gmc_wr_b(p8, off+9, 47) in
+let p10 = gmc_wr_b(p9, off+10, 103) in let p11 = gmc_wr_b(p10, off+11, 115) in
+let p12 = gmc_wr_b(p11, off+12, 45) in let p13 = gmc_wr_b(p12, off+13, 115) in
+let p14 = gmc_wr_b(p13, off+14, 101) in let p15 = gmc_wr_b(p14, off+15, 101) in
+let p16 = gmc_wr_b(p15, off+16, 100) in let p17 = gmc_wr_b(p16, off+17, 46) in
+let p18 = gmc_wr_b(p17, off+18, 120) in let p19 = gmc_wr_b(p18, off+19, 56) in
+let p20 = gmc_wr_b(p19, off+20, 54) in let p21 = gmc_wr_b(p20, off+21, 95) in
+let p22 = gmc_wr_b(p21, off+22, 54) in let p23 = gmc_wr_b(p22, off+23, 52) in
+let p24 = gmc_wr_b(p23, off+24, 46) in let p25 = gmc_wr_b(p24, off+25, 101) in
+let p26 = gmc_wr_b(p25, off+26, 108) in let p27 = gmc_wr_b(p26, off+27, 102) in
+gmc_wr_b(p27, off+28, 0);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
 fn gmc_capture_driver_diag(st:int, src_ptr:int, out_ptr:int, timeout_ms:int) -> int =
-let d = gmc_put_driver_path(st, 140000) in
+let d = gmc_put_seed_rel(st, 140000) in
 let f0 = gmc_put_flag_det_compile(d, 140128) in
 let f1 = gmc_put_flag_cli(f0, 140288) in
 let f2 = gmc_put_flag_noiso(f1, 140304) in
@@ -563,14 +600,14 @@ let av5 = gmc_wr64(av4, 140552, st + 140304) in
 let av6 = gmc_wr64(av5, 140560, st + 140320) in
 let av7 = gmc_wr64(av6, 140568, 0) in
 let ep0 = gmc_wr64(av7, 140608, 0) in
-gmc_capture_symstore(ep0, timeout_ms);
+gmc_capture_argv(ep0, ep0 + 140000, timeout_ms);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
 fn gmc_capture_exec_bin(st:int, bin_ptr:int, arg1_ptr:int, timeout_ms:int) -> int =
 let av0 = gmc_wr64(st, 140512, bin_ptr) in
 let av1 = gmc_wr64(av0, 140520, arg1_ptr) in
 let av2 = gmc_wr64(av1, 140528, 0) in
 let ep0 = gmc_wr64(av2, 140608, 0) in
-gmc_capture_symstore(ep0, timeout_ms);
+gmc_capture_argv(ep0, bin_ptr, timeout_ms);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
 fn gmc_handle_check_diag(st:int, src_ptr:int) -> int =
 let o = gmc_put_tmp_out_elf(st, 140224) in
