@@ -2098,15 +2098,22 @@ fn canon_inner_step(b:int, _k:int) -> int =
        (wr64(b1, 2848, j - gap) & 0) + b1) :
       ((wr64(b, 2856, 1) & 0) + b)));
 
+// Tiered tight-bound Shell sort (avoids 32768x32768 dead iterate() spins on small/medium stores)
 effect(mmap)
 fn canon_i_step(b:int, _k:int) -> int =
   let cnt = rd64(b, 2800) in
   let i = rd64(b, 2840) in
   i >= cnt ? b :
-  (let oi = 8667136 + (i * 80) in
+  (let gap = rd64(b, 2832) in
+   let oi = 8667136 + (i * 80) in
    let b1 = copy_bytes(b, 8666880, oi, 80) in
    let z = wr64(b1, 2848, i) + wr64(b1, 2856, 0) in
-   let b2 = iterate(canon_inner_step, 32768, b1 + (z & 0)) in
+   let bx = b1 + (z & 0) in
+   let b2 = i < (gap << 3) ? iterate(canon_inner_step, 8, bx) :
+            (i < (gap << 5) ? iterate(canon_inner_step, 32, bx) :
+            (i < (gap << 7) ? iterate(canon_inner_step, 128, bx) :
+            (i < (gap << 9) ? iterate(canon_inner_step, 512, bx) :
+             iterate(canon_inner_step, 32768, bx)))) in
    let jend = rd64(b2, 2848) in
    let b3 = copy_bytes(b2, 8667136 + (jend * 80), 8666880, 80) in
    (wr64(b3, 2840, i + 1) & 0) + b3);
@@ -2115,8 +2122,13 @@ effect(mmap)
 fn canon_gap_step(b:int, _k:int) -> int =
   let gap = rd64(b, 2832) in
   gap <= 0 ? b :
-  (let z = wr64(b, 2840, gap) in
-   let b1 = iterate(canon_i_step, 32768, b + (z & 0)) in
+  (let cnt = rd64(b, 2800) in
+   let z = wr64(b, 2840, gap) in
+   let bx = b + (z & 0) in
+   let b1 = cnt <= 256 ? iterate(canon_i_step, 256, bx) :
+            (cnt <= 1024 ? iterate(canon_i_step, 1024, bx) :
+            (cnt <= 4096 ? iterate(canon_i_step, 4096, bx) :
+             iterate(canon_i_step, 32768, bx))) in
    (wr64(b1, 2832, gap >> 1) & 0) + b1);
 
 effect(mmap)
@@ -2124,7 +2136,10 @@ fn canon_sort(b:int) -> int =
   let cnt = rd64(b, 2800) in
   cnt <= 1 ? b :
   (let z = wr64(b, 2832, cnt >> 1) in
-   iterate(canon_gap_step, 18, b + (z & 0)));
+   let bx = b + (z & 0) in
+   cnt <= 256 ? iterate(canon_gap_step, 9, bx) :
+   (cnt <= 4096 ? iterate(canon_gap_step, 13, bx) :
+    iterate(canon_gap_step, 16, bx)));
 
 effect(mmap, read)
 fn exp_pack_skip_step(b:int, _k:int) -> int =
