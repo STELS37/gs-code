@@ -71,6 +71,11 @@ jobs:
           mkdir -p .gs-cache/cas
           ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_plane_queue_gate.gs .gs-cache/cas/compute_plane_queue_gate.elf --no-isolate --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_plane_queue_gate.elf
+      - name: Phase 3 networked compute-worker daemon E2E (TCP + GCRA + GSSR0001 + WAL, zero-libc)
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_worker_daemon_e2e.gs .gs-cache/cas/compute_worker_daemon_e2e.elf --no-isolate --cli --regions 0 --scalars 0
+          env -i PATH="" .gs-cache/cas/compute_worker_daemon_e2e.elf
       - name: Guard GitHub Actions expressions integrity
         run: |
           GHA_O="$(printf '\044\173\173')"

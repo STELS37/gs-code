@@ -2913,6 +2913,43 @@
       ],
       "status": "active",
       "tool": "gs-seed"
+    },
+    {
+      "id": "test-compute-worker-daemon-e2e-pure-gs",
+      "source": "std/compute_worker_daemon_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/compute_worker_daemon_e2e.gs"
+      ],
+      "expected": {
+        "exit_code": 0,
+        "description": "GS_CP_DAEMON=PASS tcp_reqs=5/5 gcra_429=OK timeout_cancel=OK gssr_tamper_neg=OK wal_cold=2/2 wal_mid_neg=OK zero_libc=1"
+      },
+      "real_failures": [
+        "cp_daemon_p0_preempt_failed",
+        "cp_daemon_bulk_429_missing",
+        "cp_daemon_timeout_cancel_missed",
+        "cp_daemon_tampered_frame_committed",
+        "cp_daemon_wal_cold_restart_loss",
+        "cp_daemon_wal_mid_corrupt_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/compute_worker_daemon_e2e.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! std/compute_worker_daemon_e2e.gs -nt \"$OUT\" ]; } || ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_worker_daemon_e2e.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\""
+      ],
+      "status": "active",
+      "exec_required": false,
+      "depends_on": [],
+      "title": "Pure-GS zero-libc Phase 3 networked compute-worker daemon E2E",
+      "description": "Unifies live multi-request TCP loopback (5/5), GSSR0001 framing, GCRA 429/retry-after backpressure, deadline timeout cancel, and cold-restart WAL receipt replay with mid-journal corruption fail-closed (DET=2/2)",
+      "failure_tags": [
+        "compute_worker_daemon_e2e_fail"
+      ]
     }
   ]
 }
