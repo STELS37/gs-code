@@ -1039,14 +1039,82 @@ fn j_find_key_s(b:int, i:int, scr:int) -> int =
   b + (_u & 0);
 
 effect(mmap)
+/// [JSON codec] j klen b step. Params: (st, _i, key). Returns: int (packed stop<<32 | pos).
+fn j_klen_b_step(st:int, _i:int, key:int) -> int =
+  (st >> 32) != 0 ? st :
+  let pos = st & 4294967295 in
+  buf_byte(key, pos) == 0 ? (pos | (1 << 32)) : (pos + 1);
+
+effect(mmap)
+/// [JSON codec] j klen r8. Params: (st, _i, key). Returns: int (packed stop<<32 | pos).
+fn j_klen_r8(st:int, _i:int, key:int) -> int =
+  (st >> 32) != 0 ? st :
+  let s1 = j_klen_b_step(st, 0, key) in (s1 >> 32) != 0 ? s1 :
+  let s2 = j_klen_b_step(s1, 0, key) in (s2 >> 32) != 0 ? s2 :
+  let s3 = j_klen_b_step(s2, 0, key) in (s3 >> 32) != 0 ? s3 :
+  let s4 = j_klen_b_step(s3, 0, key) in (s4 >> 32) != 0 ? s4 :
+  let s5 = j_klen_b_step(s4, 0, key) in (s5 >> 32) != 0 ? s5 :
+  let s6 = j_klen_b_step(s5, 0, key) in (s6 >> 32) != 0 ? s6 :
+  let s7 = j_klen_b_step(s6, 0, key) in (s7 >> 32) != 0 ? s7 :
+  j_klen_b_step(s7, 0, key);
+
+effect(mmap)
+/// [JSON codec] j kmatch b s. Params: (ok, i, bp, key). Returns: int (1 if matched, else 0).
+fn j_kmatch_b_s(ok:int, i:int, bp:int, key:int) -> int =
+  ok == 0 ? 0 : (buf_byte(bp, i) == buf_byte(key, i) ? 1 : 0);
+
+effect(mmap)
+/// [JSON codec] j kmatch at. Params: (b, q, len, key, klen). Returns: int (1 if matched, else 0).
+fn j_kmatch_at(b:int, q:int, len:int, key:int, klen:int) -> int =
+  q + klen + 2 >= len ? 0 :
+  (buf_byte(b, q + 1 + klen) != 34 || buf_byte(b, q + 2 + klen) != 58) ? 0 :
+  klen == 0 ? 1 :
+  (klen >= 8 ?
+    (buf_u64(b, q + 1) != buf_u64(key, 0) ? 0 :
+     (klen == 8 ? 1 : iterate(j_kmatch_b_s, klen - 8, 1, b + q + 9, key + 8))) :
+    iterate(j_kmatch_b_s, klen, 1, b + q + 1, key));
+
+effect(mmap)
+/// [JSON codec] j find key swar step. Params: (st, _i, b, scr). Returns: int (packed stop<<32 | pos).
+fn j_find_key_swar_step(st:int, _i:int, b:int, scr:int) -> int =
+  (st >> 32) != 0 ? st :
+  let pos = st & 4294967295 in
+  let len = k_get_u32_le(scr, 4) in
+  pos + 3 >= len ? (pos | (1 << 32)) :
+  (pos + 8 <= len && std_swar_has_byte(buf_u64(b, pos), 2459565876494606882) == 0 ? (pos + 8) :
+  buf_byte(b, pos) != 34 ? (pos + 1) :
+  let key = k_get_u64_le(scr, 8) in
+  let klen = k_get_u32_le(scr, 16) in
+  j_kmatch_at(b, pos, len, key, klen) == 1 ?
+    (let _w = k_put_u32_le(scr, 0, pos + 3 + klen) in (pos | (1 << 32)) + (_w & 0)) :
+    (pos + 1));
+
+effect(mmap)
+/// [JSON codec] j find key swar r8. Params: (st, _i, b, scr). Returns: int (packed stop<<32 | pos).
+fn j_find_key_swar_r8(st:int, _i:int, b:int, scr:int) -> int =
+  (st >> 32) != 0 ? st :
+  let s1 = j_find_key_swar_step(st, 0, b, scr) in (s1 >> 32) != 0 ? s1 :
+  let s2 = j_find_key_swar_step(s1, 0, b, scr) in (s2 >> 32) != 0 ? s2 :
+  let s3 = j_find_key_swar_step(s2, 0, b, scr) in (s3 >> 32) != 0 ? s3 :
+  let s4 = j_find_key_swar_step(s3, 0, b, scr) in (s4 >> 32) != 0 ? s4 :
+  let s5 = j_find_key_swar_step(s4, 0, b, scr) in (s5 >> 32) != 0 ? s5 :
+  let s6 = j_find_key_swar_step(s5, 0, b, scr) in (s6 >> 32) != 0 ? s6 :
+  let s7 = j_find_key_swar_step(s6, 0, b, scr) in (s7 >> 32) != 0 ? s7 :
+  j_find_key_swar_step(s7, 0, b, scr);
+
+effect(mmap)
 /// [JSON codec] json find val off. Params: (sl, key, scr). Returns: int (negative/non-zero signals contract error).
 fn json_find_val_off(sl:int, key:int, scr:int) -> int =
   let b = slice_ptr(sl) in
   let len = slice_len(sl) in
+  len <= 3 ? (0 - 1) :
+  let klen = iterate(j_klen_r8, 32, 0, key) & 4294967295 in
   let _0 = k_put_u32_le(scr, 0, 4294967295) in
   let _1 = k_put_u32_le(scr, 4, len) in
   let _2 = k_put_u64_le(scr, 8, key) in
-  let _it = len > 0 ? iterate(j_find_key_s, len, b, scr + ((_0+_1+_2) & 0)) : 0 in
+  let _3 = k_put_u32_le(scr, 16, klen) in
+  let chunks = (len + 7) >> 3 in
+  let _it = iterate(j_find_key_swar_r8, chunks, 0, b, scr + ((_0+_1+_2+_3) & 0)) in
   let r = k_get_u32_le(scr, 0 + (_it & 0)) in
   r == 4294967295 ? (0 - 1) : r;
 
