@@ -237,38 +237,6 @@ fn bslice_trim_prefix_u8(out_hdr:int, buf:int, off:int, len:int, ch:int) -> int 
     (_p & 0)
   );
 
-// Zero-copy prefix/suffix match & trailing-byte trim helpers.
-effect(mmap)
-fn bslice_starts_with(buf:int, off:int, len:int, pfx:int, pfx_off:int, pfx_len:int, scr:int) -> int =
-  (off < 0 || len < 0 || pfx_off < 0 || pfx_len < 0) ? 0 :
-  pfx_len > len ? 0 :
-  pfx_len == 0 ? 1 :
-  bslice_eq_n(buf, off, pfx, pfx_off, pfx_len, scr);
-
-effect(mmap)
-fn bslice_ends_with(buf:int, off:int, len:int, sfx:int, sfx_off:int, sfx_len:int, scr:int) -> int =
-  (off < 0 || len < 0 || sfx_off < 0 || sfx_len < 0) ? 0 :
-  sfx_len > len ? 0 :
-  sfx_len == 0 ? 1 :
-  bslice_eq_n(buf, off + (len - sfx_len), sfx, sfx_off, sfx_len, scr);
-
-effect(mmap)
-fn bslice_trim_suf_s(acc:int, i:int, buf:int, end_ch:int) -> int =
-  let done = (acc >> 32) & 1 in
-  done != 0 ? acc : (
-    let endp = end_ch & 4294967295 in
-    let ch = (end_ch >> 32) & 255 in
-    bslice_u8(buf, endp - 1 - i) == ch ? (i + 1) : ((1 << 32) | i)
-  );
-
-effect(mmap)
-fn bslice_trim_suffix_u8(out_hdr:int, buf:int, off:int, len:int, ch:int) -> int =
-  (off < 0 || len < 0) ? 401 : (
-    let drop = (len == 0 ? 0 : (iterate(bslice_trim_suf_s, len, 0, buf, ((off + len) & 4294967295) | ((ch & 255) << 32)) & 4294967295)) in
-    let _p = bslice_pack(out_hdr, buf + off, len - drop) in
-    (_p & 0)
-  );
-
 effect(mmap)
 fn bslice_selftest_ext(mem:int) -> int =
   let _p0 = bslice_put_u16_be(mem, 0, 4660) in
@@ -291,12 +259,29 @@ fn bslice_selftest_ext(mem:int) -> int =
   let c4 = (sp_ok == 1 && sp_miss == 0 && bslice_ptr(mem + 64) == (mem + 32) && bslice_len(mem + 64) == 3 && bslice_ptr(mem + 80) == (mem + 36) && bslice_len(mem + 80) == 2) ? 0 : 15 in
   let tr_rc = bslice_trim_prefix_u8(mem + 96, mem, 32, 6, 32) in
   let c5 = (tr_rc == 0 && bslice_ptr(mem + 96) == (mem + 34) && bslice_len(mem + 96) == 4) ? 0 : 16 in
-  let sw_hit = bslice_starts_with(mem, 34, 4, mem, 34, 2, mem + 128) in
-  let sw_miss = bslice_starts_with(mem, 34, 4, mem, 35, 2, mem + 128) in
-  let c6 = (sw_hit == 1 && sw_miss == 0) ? 0 : 17 in
-  let ew_hit = bslice_ends_with(mem, 34, 4, mem, 36, 2, mem + 128) in
-  let ew_miss = bslice_ends_with(mem, 34, 4, mem, 34, 2, mem + 128) in
-  let c7 = (ew_hit == 1 && ew_miss == 0) ? 0 : 18 in
-  let ts_rc = bslice_trim_suffix_u8(mem + 112, mem, 34, 4, 99) in
-  let c8 = (ts_rc == 0 && bslice_ptr(mem + 112) == (mem + 34) && bslice_len(mem + 112) == 3) ? 0 : 19 in
-  c0 != 0 ? c0 : c1 != 0 ? c1 : c2 != 0 ? c2 : c3 != 0 ? c3 : c4 != 0 ? c4 : c5 != 0 ? c5 : c6 != 0 ? c6 : c7 != 0 ? c7 : c8;
+  c0 != 0 ? c0 : c1 != 0 ? c1 : c2 != 0 ? c2 : c3 != 0 ? c3 : c4 != 0 ? c4 : c5;
+
+// --- Mission 4.1: bounds-checked ByteSlice read/write/compare wrappers ---
+// Returns byte 0..255 on OK, or -401/-402 on negative/OOB offset.
+effect(mmap)
+fn bslice_read_u8(buf:int, cap:int, off:int) -> int =
+  let rc = bslice_check_range(off, 1, cap) in
+  (buf <= 0) ? (0 - 401) :
+  rc != 0 ? (0 - rc) : bslice_u8(buf, off);
+
+// Returns 0 on OK, or 401/402 on invalid buffer/negative/OOB offset.
+effect(mmap)
+fn bslice_write_u8(buf:int, cap:int, off:int, v:int) -> int =
+  let rc = bslice_check_range(off, 1, cap) in
+  (buf <= 0) ? 401 :
+  rc != 0 ? rc : (bslice_set_u8(buf, off, v & 255) & 0);
+
+// Compares two 16-byte ByteSlice headers {ptr, len}; returns 1 equal, 0 unequal, -401 invalid.
+effect(mmap)
+fn bslice_cmp_hdr(a_hdr:int, b_hdr:int, scr:int) -> int =
+  (a_hdr <= 0 || b_hdr <= 0 || scr <= 0) ? (0 - 401) :
+  let alen = bslice_len(a_hdr) in
+  let blen = bslice_len(b_hdr) in
+  (alen < 0 || blen < 0) ? (0 - 401) :
+  alen != blen ? 0 :
+  bslice_eq_n(bslice_ptr(a_hdr), 0, bslice_ptr(b_hdr), 0, alen, scr);

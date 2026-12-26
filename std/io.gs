@@ -123,3 +123,33 @@ fn std_io_write_slice(fd:int, hdr:int) -> int =
   let ptr = std_io_rd64le(hdr, 0) in
   let len = std_io_rd64le(hdr, 8) in
   (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_write(fd, ptr, len);
+
+// --- Mission 4.1: canonical typed effect wrappers (fail-closed -22 EINVAL / -38 ENOSYS) ---
+effect(openat)
+fn std_io_openat(dirfd:int, path:int, flags:int, mode:int) -> int =
+  (path <= 0 || flags < 0 || mode < 0) ? (0 - 22) : sys_openat(dirfd, path, flags, mode);
+
+effect(mmap)
+fn std_io_mmap_rw(n:int) -> int =
+  n <= 0 ? (0 - 22) : sys_mmap_rw(n);
+
+effect(clock_gettime)
+fn std_io_clock_gettime(clk_id:int, ts_buf:int) -> int =
+  (clk_id < 0 || clk_id > 15 || ts_buf <= 0) ? (0 - 22) : sys_clock_gettime(clk_id, ts_buf);
+
+effect(poll)
+fn std_io_poll(fds_buf:int, nfds:int, timeout_ms:int) -> int =
+  (nfds < 0 || nfds > 4096 || (nfds > 0 && fds_buf <= 0) || timeout_ms < (0 - 1)) ? (0 - 22) : sys_poll(fds_buf, nfds, timeout_ms);
+
+// epoll_* wrappers: validated fail-closed (-22 EINVAL), returning -38 (ENOSYS) until S1 lowers sys_epoll_*.
+effect(epoll_wait)
+fn std_io_epoll_create1(flags:int) -> int =
+  std_io_epoll_create_flags_valid(flags) == 0 ? (0 - 22) : (0 - 38);
+
+effect(epoll_wait)
+fn std_io_epoll_ctl(epfd:int, op:int, fd:int, ev_buf:int) -> int =
+  (io_valid_epoll_op(epfd, op, fd) == 0 || (op != 2 && ev_buf <= 0)) ? (0 - 22) : (0 - 38);
+
+effect(epoll_wait)
+fn std_io_epoll_wait(epfd:int, ev_buf:int, maxevents:int, timeout_ms:int) -> int =
+  (std_io_epoll_wait_args_valid(epfd, maxevents, timeout_ms) == 0 || ev_buf <= 0) ? (0 - 22) : (0 - 38);

@@ -332,3 +332,22 @@ fn k_path_join(dst:int, dir:int, suf:int, scr:int) -> int =
   let o2 = k_put_cstr(dst + (_s & 0), o1 + 1, suf, 0, scr) in
   let _z = ksb(dst, o2, 0) in
   o2 + (_z & 0);
+
+// --- Mission 4.1: safe ByteSlice allocation & remaining-capacity helpers ---
+effect(mmap)
+fn arena_remaining(a:int) -> int =
+  a <= 0 ? 0 :
+  let cap = k_get_u64_le(a, 0) in
+  let cur = k_get_u64_le(a, 8) in
+  cur >= cap ? 0 : (cap - cur);
+
+// Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
+// Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
+effect(mmap)
+fn arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
+  (out_hdr <= 0 || sz <= 0) ? 401 :
+  (a <= 0) ? 402 :
+  let p = arena_alloc(a, sz) in
+  p <= 0 ? 402 :
+  let _w = slice_make(out_hdr, p, sz) in
+  (_w & 0);

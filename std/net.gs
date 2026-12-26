@@ -101,14 +101,36 @@ fn std_net_close_sock(fd:int) -> int =
 
 effect(mmap, write)
 fn std_net_write_slice(fd:int, hdr:int) -> int =
-  let ptr = (buf_byte(hdr, 0) & 255) | ((buf_byte(hdr, 1) & 255) << 8) | ((buf_byte(hdr, 2) & 255) << 16) | ((buf_byte(hdr, 3) & 255) << 24) |
-            ((buf_byte(hdr, 4) & 255) << 32) | ((buf_byte(hdr, 5) & 255) << 40) | ((buf_byte(hdr, 6) & 255) << 48) | ((buf_byte(hdr, 7) & 255) << 56) in
-  let len = (buf_byte(hdr, 8) & 255) | ((buf_byte(hdr, 9) & 255) << 8) | ((buf_byte(hdr, 10) & 255) << 16) | ((buf_byte(hdr, 11) & 255) << 24) in
+  hdr <= 0 ? (0 - 22) :
+  let ptr = std_io_rd64le(hdr, 0) in
+  let len = std_io_rd64le(hdr, 8) in
   (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_write(fd, ptr, len);
 
 effect(mmap, read)
 fn std_net_read_slice(fd:int, hdr:int) -> int =
-  let ptr = (buf_byte(hdr, 0) & 255) | ((buf_byte(hdr, 1) & 255) << 8) | ((buf_byte(hdr, 2) & 255) << 16) | ((buf_byte(hdr, 3) & 255) << 24) |
-            ((buf_byte(hdr, 4) & 255) << 32) | ((buf_byte(hdr, 5) & 255) << 40) | ((buf_byte(hdr, 6) & 255) << 48) | ((buf_byte(hdr, 7) & 255) << 56) in
-  let len = (buf_byte(hdr, 8) & 255) | ((buf_byte(hdr, 9) & 255) << 8) | ((buf_byte(hdr, 10) & 255) << 16) | ((buf_byte(hdr, 11) & 255) << 24) in
+  hdr <= 0 ? (0 - 22) :
+  let ptr = std_io_rd64le(hdr, 0) in
+  let len = std_io_rd64le(hdr, 8) in
   (fd < 0 || ptr <= 0 || len < 0) ? (0 - 22) : sys_read(fd, ptr, len);
+
+// --- Mission 4.1: canonical typed effect socket wrappers (fail-closed -22 EINVAL / -38 ENOSYS) ---
+effect(socket)
+fn std_net_socket(domain:int, sock_type:int, proto:int) -> int =
+  (std_net_sock_flags_valid(sock_type) == 0 || (domain != 1 && domain != 2 && domain != 10) || proto < 0) ? (0 - 22) : sys_socket(domain, sock_type, proto);
+
+effect(bind)
+fn std_net_bind(fd:int, addr:int, addrlen:int) -> int =
+  (fd < 0 || addr <= 0 || addrlen < 3 || addrlen > 128) ? (0 - 22) : sys_bind(fd, addr, addrlen);
+
+effect(listen)
+fn std_net_listen(fd:int, backlog:int) -> int =
+  (fd < 0 || std_net_listen_backlog_valid(backlog) == 0) ? (0 - 22) : sys_listen(fd, backlog);
+
+effect(connect)
+fn std_net_connect(fd:int, addr:int, addrlen:int) -> int =
+  (fd < 0 || addr <= 0 || addrlen < 3 || addrlen > 128) ? (0 - 22) : sys_connect(fd, addr, addrlen);
+
+// accept4 wrapper: validated fail-closed (-22 EINVAL), returning -38 (ENOSYS) until S1 lowers sys_accept4.
+effect(accept4)
+fn std_net_accept4(fd:int, addr:int, addrlen_ptr:int, flags:int) -> int =
+  (fd < 0 || (flags != 0 && (flags & 526336) != flags)) ? (0 - 22) : (0 - 38);
