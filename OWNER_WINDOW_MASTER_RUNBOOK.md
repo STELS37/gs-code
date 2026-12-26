@@ -182,3 +182,5 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 | #208 | `solve` | 454 B | 652 B | +198 B | 108 B | 306 B | 0 B |
 
 - Total: Live `15,543 B` vs Raw Zero-Node `35,047 B` (`+19,504 B` across 12 fixtures due to missing branch-fusion, `imm8/imm32` folding, and zero-frame SysV regalloc in `native-source-compiler-linux.elf`). On `#208` (`solve`), 3-pass prototype achieves `COMP=77 B` / `ELF=423 B` (`-6.8%` vs live `454 B`, `500/500` parity, `DET=True`, `ZBAD=0`, `CI208_RC=2`, `FD_DELTA=0`).
+
+8. **Verified `green-chat-play-owner-alpha-ensure.service` read-only root cause & preflight gate**: `ExecStart=0` (exited `16:58:17 MSK`), `ExecStartPost=1/FAILURE` (`16:58:36 MSK`, `PLAY_ALPHA_TESTERS: owner_browser_not_proven`). `office-tender-chrome.service` is `active` and `/etc/green-chat/secrets` exists; read-only `play-owner-oauth.mjs health` returned `null` for all 5 owner-browser proof fields (`cdp_reachable`, `browser_ui_auth`, `browser_ui_identity`, `owner_identity_configured`, `console_tab_count`). Pure-GS zero-libc preflight gate verified (`DET=2/2`, `ZERO_LIBC=1`, `MATRIX=10/10`, `FD_DELTA=0`, live mask `62`).
