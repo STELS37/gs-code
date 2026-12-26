@@ -3172,3 +3172,14 @@ test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 co
 test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/proc-mounts-hdr-pure-gs/proc_mounts_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "51b9c16041d7100ac44f36d0e3a9fce4250a2a5daf311db9d7b8886f4ee3584c" || exit 1
 # rsyslog-conf-hdr-pure-gs (nw=8192, 17ms)
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/rsyslog-conf-hdr-pure-gs/rsyslog_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "d0907c3a88e473df89ccd5cb917f303584a5e95a57831319f2f5d2884ebcca9e" || exit 1
+
+# anacrontab-sched-hdr-pure-gs (nw=8192, 7ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/anacrontab-sched-hdr-pure-gs/anacrontab_sched_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "1586039d8ae14a1ab6b51cf0847d3c7fd0e84af119cfa476a1e565b0fdc0ded6" || exit 1
+# journald-conf-ini-hdr-pure-gs (nw=8192, 1042ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/journald-conf-ini-hdr-pure-gs/journald_conf_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "b216a6f05878d655391e04f54dd5bfc36a0fe2330b228a748c1307806b145e46" || exit 1
+# log4j-properties-hdr-pure-gs (nw=8192, 11ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/log4j-properties-hdr-pure-gs/log4j_properties_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "dcdaad869b0767173f8938bdf6a8addccfc85ee72b7d62d7a9dff12ed406d6dc" || exit 1
+# postcss-config-json-hdr-pure-gs (nw=8192, 10ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/postcss-config-json-hdr-pure-gs/postcss_config_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "b297e7f4c27daecd379c5da7015ecbd28510c7edb95c225b3b3725fc7c5a8288" || exit 1
+# systemd-tmpfiles-hdr-pure-gs (nw=8192, 236ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-tmpfiles-hdr-pure-gs/systemd_tmpfiles_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "6e8170327874b59daba015fdceea571e5859d7007919b50141c7d3ac11207125" || exit 1
