@@ -204,3 +204,19 @@ fn std_dns_label_case_eq(b0:int, b1:int) -> int =
   let l0 = (b0 >= 65 && b0 <= 90) ? (b0 + 32) : b0 in
   let l1 = (b1 >= 65 && b1 <= 90) ? (b1 + 32) : b1 in
   (l0 == l1) ? 1 : 0;
+// RFC 4035 DNSSEC AD (0x0020=32) & CD (0x0010=16) header flags validator.
+// When require_ad==1, requires AD=1 and rejects CD=1 (checking disabled).
+fn std_dns_dnssec_flags_ok(flags:int, require_ad:int) -> int =
+  (require_ad == 0) ? 1 :
+  (((flags & 16) == 0) && ((flags & 32) != 0)) ? 1 : 0;
+
+// RFC 4034 RRSIG signature validity window (inception <= now <= expiration).
+fn std_dns_rrsig_window_ok(inception:int, expiration:int, now:int) -> int =
+  (inception > expiration) ? 0 :
+  (now >= inception && now <= expiration) ? 1 : 0;
+
+// Overflow-safe RFC 1035 RR tail + rdlength bounds check (avoids cur_off + 10 + rdlen wrap).
+fn std_dns_rr_rdlen_no_overflow(cur_off:int, rdlen:int, pkt_len:int) -> int =
+  (cur_off < 12 || rdlen < 0 || rdlen > 65535 || pkt_len < 22) ? 0 :
+  (cur_off > (pkt_len - 10)) ? 0 :
+  (rdlen <= (pkt_len - (cur_off + 10))) ? 1 : 0;

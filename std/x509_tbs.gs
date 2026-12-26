@@ -122,3 +122,14 @@ fn x509_ku_eku_ok(ku_bits:int, eku_bits:int, require_server_auth:int, require_cl
 fn x509_name_constraints_ok(in_permitted:int, in_excluded:int, has_permitted_list:int) -> int =
   (in_excluded != 0) ? 0 :
   (has_permitted_list != 0 && in_permitted == 0) ? 0 : 1;
+// RFC 6960 OCSP SingleResponse validator.
+// cert_status: 0=good, 1=revoked, 2=unknown.
+fn x509_ocsp_status_ok(cert_status:int, this_update:int, next_update:int, now:int, issuer_key_match:int, serial_match:int) -> int =
+  (cert_status != 0 || issuer_key_match != 1 || serial_match != 1) ? 0 :
+  (this_update > next_update) ? 0 :
+  (now >= this_update && now <= next_update) ? 1 : 0;
+
+// RFC 5280 CRL freshness & revocation check (fail-closed on future thisUpdate, stale nextUpdate, or revoked match).
+fn x509_crl_fresh_ok(this_update:int, next_update:int, now:int, revoked_match:int) -> int =
+  (revoked_match != 0 || this_update > next_update) ? 0 :
+  (now >= this_update && now <= next_update) ? 1 : 0;

@@ -3,7 +3,7 @@ import std/tls_record
 import std/x509_tbs
 
 // std/verify_dns_tls_gate.gs — Deterministic pure-GS zero-libc gate for
-// std/dns, std/tls_record & std/x509_tbs (174 checks, let-in pure-GS canon).
+// std/dns, std/tls_record & std/x509_tbs (190 checks, let-in pure-GS canon).
 // Contract: exits 0 iff all 94 checks pass; returns (94 - ok) otherwise.
 
 effect(exit_group)
@@ -218,7 +218,26 @@ fn chk_x509_ku_nc_dns_fuzz() -> int =
            (std_dns_label_case_eq(65, 97) == 1 && std_dns_label_case_eq(65, 66) == 0 ? 1 : 0) in
   c1 + c2 + c3 + c4;
 
+fn chk_x509_rev_dnssec() -> int =
+  let c1 = (x509_ocsp_status_ok(0, 1700000000, 1700086400, 1700043200, 1, 1) == 1 ? 1 : 0) +
+           (x509_ocsp_status_ok(1, 1700000000, 1700086400, 1700043200, 1, 1) == 0 ? 1 : 0) +
+           (x509_ocsp_status_ok(2, 1700000000, 1700086400, 1700043200, 1, 1) == 0 ? 1 : 0) +
+           (x509_ocsp_status_ok(0, 1700000000, 1700086400, 1700086401, 1, 1) == 0 ? 1 : 0) in
+  let c2 = (x509_ocsp_status_ok(0, 1700000000, 1700086400, 1700043200, 0, 1) == 0 ? 1 : 0) +
+           (x509_ocsp_status_ok(0, 1700000000, 1700086400, 1700043200, 1, 0) == 0 ? 1 : 0) +
+           (x509_crl_fresh_ok(1700000000, 1700086400, 1700043200, 0) == 1 ? 1 : 0) +
+           (x509_crl_fresh_ok(1700050000, 1700086400, 1700043200, 0) == 0 ? 1 : 0) in
+  let c3 = (x509_crl_fresh_ok(1700000000, 1700086400, 1700043200, 1) == 0 ? 1 : 0) +
+           (std_dns_dnssec_flags_ok(33184, 1) == 1 ? 1 : 0) +
+           (std_dns_dnssec_flags_ok(33200, 1) == 0 ? 1 : 0) +
+           (std_dns_dnssec_flags_ok(33152, 1) == 0 ? 1 : 0) in
+  let c4 = (std_dns_rrsig_window_ok(1700000000, 1702592000, 1701000000) == 1 ? 1 : 0) +
+           (std_dns_rrsig_window_ok(1700000000, 1702592000, 1702592001) == 0 ? 1 : 0) +
+           (std_dns_rr_rdlen_no_overflow(30, 16, 56) == 1 ? 1 : 0) +
+           (std_dns_rr_rdlen_no_overflow(30, 17, 56) == 0 && std_dns_rr_rdlen_no_overflow(30, 65536, 100000) == 0 ? 1 : 0) in
+  c1 + c2 + c3 + c4;
+
 fn main_dns_tls_gate(x:int) -> int =
-  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_tls() + chk_x509() + chk_x509_c_parity() in
-  let expected = 174 in
+  let total = chk_dns_a() + chk_dns_b() + chk_dns_c() + chk_dns_query_rdata() + chk_dns_wire_status() + chk_dns_tcp_edns_cname() + chk_dns_adv_tcp_edns_san() + chk_x509_chain_san_dns_txid() + chk_x509_ku_nc_dns_fuzz() + chk_x509_rev_dnssec() + chk_tls() + chk_x509() + chk_x509_c_parity() in
+  let expected = 190 in
   sys_exit(total == expected ? 0 : (expected - total));
