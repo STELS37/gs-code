@@ -781,7 +781,6 @@ fn lookup_builtin2(h:int) -> int =
   h == 2066606907 ? -11 : // ksb
   h == 2212156758 ? -61 : // std_json_is_high_surrogate
   h == 4261374306 ? -62 : // std_json_is_low_surrogate
-  h == 2174969708 ? -63 : // std_cc20_fail
   -1;
 
 fn lookup_builtin(b:int, p1:int, idlen:int) -> int =
@@ -962,7 +961,6 @@ fn emit_ext_builtin2(b:int, sid:int) -> int =
   sid == -60 ? emit_u8(emit_b6(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(emit_q(b, -8266320915851616424), -8842606550496304012), -628250291501368896), -3300857051885159976), -51737783769630904), -1263892441734936370), -3531024390269402043), 2316069074153309894), 7397845320), 15,5,72,131,196,32), 80) :
   sid == -61 ? emit_b4(emit_b6(emit_b6(emit_b6(b, 95, 72, 129, 239, 0, 216), 0, 0, 72, 129, 255, 255), 3, 0, 0, 15, 150, 192), 15, 182, 192, 80) :
   sid == -62 ? emit_b4(emit_b6(emit_b6(emit_b6(b, 95, 72, 129, 239, 0, 220), 0, 0, 72, 129, 255, 255), 3, 0, 0, 15, 150, 192), 15, 182, 192, 80) :
-  sid == -63 ? emit_u8(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(emit_b6(b, 89, 88, 72, 133, 192, 116), 29, 72, 199, 128, 0, 6), 0, 0, 0, 0, 0, 0), 72, 137, 136, 8, 6, 0), 0, 72, 199, 128, 16, 6), 0, 0, 0, 0, 0, 0), 80) :
   b;
 
 effect(mmap)
@@ -1037,7 +1035,7 @@ fn emit_call(b:int, target_sid:int, nargs:int) -> int =
   target_sid == -37 ? emit_mmap_rw(b) : (
   (target_sid <= -1000 && target_sid > -2000) ? emit_sys_nr(b, 0 - 1000 - target_sid, nargs) : (
   target_sid <= -50000 ? (let cv = 0 - 100000 - target_sid in cv < 0 ? emit_u8(emit_b2(emit_u32(emit_u8(b, 184), cv), 72, 152), 80) : emit_u8(emit_u32(emit_u8(b, 184), cv), 80)) : (
-  (target_sid <= -22 && target_sid >= -63) ? (target_sid <= -53 ? emit_ext_builtin2(b, target_sid) : emit_ext_builtin(b, target_sid, nargs)) : (
+  (target_sid <= -22 && target_sid >= -62) ? (target_sid <= -53 ? emit_ext_builtin2(b, target_sid) : emit_ext_builtin(b, target_sid, nargs)) : (
     let n_reg = nargs > 6 ? 6 : nargs in
     let n_stk = nargs > 6 ? (nargs - 6) : 0 in
     let b0 = n_stk > 0 ? iterate(emit_save_stk_arg_step, n_stk, b) : b in
@@ -2119,7 +2117,7 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
       let b3 = iterate(parse_fns_step, 4096, sq(bh, wr64(bh, 176, 0) + wr64(bh, 168, src_len))) in
       let nfns = rd64(b3, 48) in
       let main_idx = rd64(b3, 208) in
-      (nfns <= 0 || main_idx < 0) ? (
+      (nfns <= 0 || (is_lib == 0 && main_idx < 0)) ? (
         sq(3, sys_write(1, "O32_EMIT_ERR=NO_MAIN_OR_FNS\n", 28))
       ) : (
         let b3z = iterate(sym_zero_step, 2048, b3) in
