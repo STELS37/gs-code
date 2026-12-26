@@ -388,3 +388,17 @@ fn x509_aia_method_uri_5280_ok(method:int, uri_len:int, is_http:int, crit_flag:i
 fn x509_crldp_reasons_5280_ok(reason_flags:int, uri_len:int, is_http:int, crit_flag:int) -> int =
   (crit_flag != 0 || is_http != 1 || reason_flags < 0 || reason_flags > 255) ? 0 :
   (uri_len >= 1 && uri_len <= 1024) ? 1 : 0;
+
+// RFC 5280 CertificatePolicies policy_cnt [1, 16], OID len [2, 64], qual flag 0/1, crit flag 0/1.
+fn x509_cert_policies_5280_oid_ok(policy_cnt:int, oid_len:int, has_qual:int, crit_flag:int) -> int =
+  (crit_flag != 0 && crit_flag != 1) ? 0 :
+  (has_qual != 0 && has_qual != 1) ? 0 :
+  (policy_cnt >= 1 && policy_cnt <= 16 && oid_len >= 2 && oid_len <= 64) ? 1 : 0;
+
+// RFC 5280 PolicyConstraints requireExplicitPolicy/inhibitPolicyMapping depth [0, 16].
+fn x509_policy_constraints_5280_ok(req_explicit:int, inhibit_map:int, has_req:int, has_inhibit:int) -> int =
+  (has_req != 0 && has_req != 1) ? 0 :
+  (has_inhibit != 0 && has_inhibit != 1) ? 0 :
+  (has_req == 0 && has_inhibit == 0) ? 0 :
+  (has_req == 1 && (req_explicit < 0 || req_explicit > 16)) ? 0 :
+  (has_inhibit == 1 && (inhibit_map < 0 || inhibit_map > 16)) ? 0 : 1;

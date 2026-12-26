@@ -514,3 +514,16 @@ fn std_dns_tlsa_6698_usm_ok(usage:int, selector:int, mtype:int, assoc_len:int) -
   (mtype == 0) ? ((assoc_len >= 1 && assoc_len <= 4096) ? 1 : 0) :
   (mtype == 1) ? ((assoc_len == 32) ? 1 : 0) :
   (mtype == 2) ? ((assoc_len == 48) ? 1 : 0) : 0;
+
+// RFC 9460 SVCB/HTTPS SvcPriority [0, 65535], AliasMode forbids params, target bounds.
+fn std_dns_svcb_9460_prio_ok(svc_prio:int, target_len:int, has_params:int, is_https:int) -> int =
+  (svc_prio < 0 || svc_prio > 65535 || (has_params != 0 && has_params != 1) || (is_https != 0 && is_https != 1)) ? 0 :
+  (svc_prio == 0) ? ((has_params == 0 && target_len >= 1 && target_len <= 255) ? 1 : 0) :
+  (target_len >= 0 && target_len <= 255) ? 1 : 0;
+
+// RFC 9460 SVCB/HTTPS SvcParams strict ascending key order & value length [0, 1024].
+fn std_dns_svcb_9460_keyorder_ok(prev_key:int, cur_key:int, val_len:int, param_cnt:int) -> int =
+  (param_cnt < 1 || param_cnt > 32) ? 0 :
+  (prev_key < -1 || prev_key > 65534 || cur_key < 0 || cur_key > 65535) ? 0 :
+  (cur_key <= prev_key) ? 0 :
+  (val_len >= 0 && val_len <= 1024) ? 1 : 0;
