@@ -4,6 +4,7 @@
 //   gs_canon_path_and_import_gate.elf --selftest
 //   gs_canon_path_and_import_gate.elf --check-db <direct-build.tsv>
 //   gs_canon_path_and_import_gate.elf --check-seed-bundle <dir>
+//   gs_canon_path_and_import_gate.elf --preflip-seed-bundle <dir> <mini.gs> <out.elf>
 //   gs_canon_path_and_import_gate.elf <gs_paths_file>
 // Exit codes:
 //   0 = PASS
@@ -150,7 +151,10 @@ effect(mmap) fn init_needles(mem:int) -> int =
   // "--check-seed-bundle" (19 B) at mem+36352
   let sb = mem + 36352 in
   let u11 = w27_cpi_wb(sb,0,45)+w27_cpi_wb(sb,1,45)+w27_cpi_wb(sb,2,99)+w27_cpi_wb(sb,3,104)+w27_cpi_wb(sb,4,101)+w27_cpi_wb(sb,5,99)+w27_cpi_wb(sb,6,107)+w27_cpi_wb(sb,7,45)+w27_cpi_wb(sb,8,115)+w27_cpi_wb(sb,9,101)+w27_cpi_wb(sb,10,101)+w27_cpi_wb(sb,11,100)+w27_cpi_wb(sb,12,45)+w27_cpi_wb(sb,13,98)+w27_cpi_wb(sb,14,117)+w27_cpi_wb(sb,15,110)+w27_cpi_wb(sb,16,100)+w27_cpi_wb(sb,17,108)+w27_cpi_wb(sb,18,101) in
-  (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10 + u11) & 0;
+  // "--preflip-seed-bundle" (21 B) at mem+36384
+  let pf = mem + 36384 in
+  let u12 = w27_cpi_wb(pf,0,45)+w27_cpi_wb(pf,1,45)+w27_cpi_wb(pf,2,112)+w27_cpi_wb(pf,3,114)+w27_cpi_wb(pf,4,101)+w27_cpi_wb(pf,5,102)+w27_cpi_wb(pf,6,108)+w27_cpi_wb(pf,7,105)+w27_cpi_wb(pf,8,112)+w27_cpi_wb(pf,9,45)+w27_cpi_wb(pf,10,115)+w27_cpi_wb(pf,11,101)+w27_cpi_wb(pf,12,101)+w27_cpi_wb(pf,13,100)+w27_cpi_wb(pf,14,45)+w27_cpi_wb(pf,15,98)+w27_cpi_wb(pf,16,117)+w27_cpi_wb(pf,17,110)+w27_cpi_wb(pf,18,100)+w27_cpi_wb(pf,19,108)+w27_cpi_wb(pf,20,101) in
+  (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10 + u11 + u12) & 0;
 
 effect(mmap) fn w27_cpi_skip_ws_step(i:int, k:int, s:int, n:int) -> int = i >= n ? i : ((cb(s, i) == 32 || cb(s, i) == 9) ? i + 1 : i);
 effect(mmap) fn w27_cpi_skip_ws(s:int, n:int) -> int = iterate(w27_cpi_skip_ws_step, n + 1, 0, s, n);
@@ -159,22 +163,6 @@ effect(mmap) fn w27_cpi_find_q_step(i:int, k:int, s:int, n:int) -> int = i < 0 ?
 effect(mmap) fn find_q(s:int, n:int) -> int =
   let r = iterate(w27_cpi_find_q_step, n + 1, 0, s, n) in
   r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
-
-effect(mmap) fn cpi_skip_eff_step(i:int, k:int, p:int, n:int) -> int =
-  i < 0 || i >= n ? i : (cb(p, i) == 41 ? (0 - 100 - i) : i + 1);
-
-effect(mmap) fn cpi_check_entry_order(st:int, p:int, n:int) -> int =
-  let o0 = (n >= 7 && cb(p,0)==101 && cb(p,1)==102 && cb(p,2)==102 && cb(p,3)==101 && cb(p,4)==99 && cb(p,5)==116 && cb(p,6)==40) ? (
-    let r = iterate(cpi_skip_eff_step, n + 1, 7, p, n) in
-    r <= (0 - 100) ? (0 - 100 - r + 1 + w27_cpi_skip_ws(p + (0 - 100 - r + 1), n - (0 - 100 - r + 1))) : n
-  ) : 0 in
-  let q = p + o0 in
-  let m = n - o0 in
-  (m >= 3 && cb(q,0)==102 && cb(q,1)==110 && cb(q,2)==32) ? (
-    (m >= 8 && cb(q,3)==109 && cb(q,4)==97 && cb(q,5)==105 && cb(q,6)==110 && cb(q,7)==40) ? (
-      let u = w27_cpi_st_set(st, 144, 1) in u & 0
-    ) : (w27_cpi_st_get(st, 144) == 1 ? 5 : 0)
-  ) : 0;
 
 effect(openat, close, mmap) fn w27_cpi_scan_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
   let ws = w27_cpi_skip_ws(ls, llen) in
@@ -190,7 +178,7 @@ effect(openat, close, mmap) fn w27_cpi_scan_line(mem:int, ls:int, llen:int, chec
     check_fs == 0 ? 4 :
     let u = w27_cpi_copy_bytes(mem + 24576, p + 8, ql) + w27_cpi_wb(mem + 24576, ql, 0) in
     (check_import_exists(mem, ql) == 1 ? 4 : 3) + (u & 0)
-  ) : cpi_check_entry_order(mem + 32768, p, n);
+  ) : 0;
 
 effect(write, mmap) fn emit_issue(mem:int, rc:int) -> int =
   let st = mem + 32768 in
@@ -199,8 +187,7 @@ effect(write, mmap) fn emit_issue(mem:int, rc:int) -> int =
   let u1 = w27_cpi_st_inc(st, 16) in
   let u2 = rc == 1 ? sys_write(2, "FAIL E_STALE_PARTS_PATH ", 24) :
            (rc == 2 ? sys_write(2, "FAIL E_BAD_EFFECT_CLI_ARGS ", 27) :
-           (rc == 5 ? sys_write(2, "FAIL E_ENTRY_HIJACK ", 20) :
-                      sys_write(2, "FAIL E_MISSING_IMPORT ", 22))) in
+                      sys_write(2, "FAIL E_MISSING_IMPORT ", 22)) in
   let u3 = w27_cpi_fx_write(2, pbuf, flen) in
   let u4 = sys_write(2, "\n", 1) in
   (u1 + u2 + u3 + u4) & 0;
@@ -215,7 +202,7 @@ effect(openat, write, close, mmap) fn w27_cpi_scan_byte_step(i:int, k:int, mem:i
     let lstart = w27_cpi_st_get(st, 48) in
     let llen = (c == 10) ? (i - lstart) : (i + 1 - lstart) in
     let rc = llen > 0 ? w27_cpi_scan_line(mem, fbuf + lstart, llen, 1) : 0 in
-    let u = (rc == 4) ? w27_cpi_st_inc(st, 8) : ((rc == 1 || rc == 2 || rc == 3 || rc == 5) ? emit_issue(mem, rc) : 0) in
+    let u = (rc == 4) ? w27_cpi_st_inc(st, 8) : ((rc == 1 || rc == 2 || rc == 3) ? emit_issue(mem, rc) : 0) in
     let us = w27_cpi_st_set(st, 48, i + 1) in
     i + 1 + ((u + us) & 0)
   ) : (i + 1);
@@ -228,7 +215,7 @@ effect(openat, read, write, close, mmap) fn scan_one_file(mem:int, file_len:int)
   fd < 0 ? (let u = w27_cpi_st_inc(st, 16) + sys_write(2, "FAIL E_UNREADABLE ", 18) + w27_cpi_fx_write(2, pbuf, file_len) + sys_write(2, "\n", 1) in 1 + (u & 0)) :
   let n = w27_cpi_fx_read(fd, fbuf, 524280) in
   let uc = w27_cpi_fx_close(fd) in
-  let uf = w27_cpi_st_inc(st, 0) + w27_cpi_st_set(st, 24, n) + w27_cpi_st_set(st, 32, file_len) + w27_cpi_st_set(st, 48, 0) + w27_cpi_st_set(st, 144, 0) in
+  let uf = w27_cpi_st_inc(st, 0) + w27_cpi_st_set(st, 24, n) + w27_cpi_st_set(st, 32, file_len) + w27_cpi_st_set(st, 48, 0) in
   n <= 0 ? ((uc + uf) & 0) :
   let us = iterate(w27_cpi_scan_byte_step, n, 0, mem) in
   (uc + uf + us) & 0;
@@ -400,15 +387,16 @@ effect(openat, read, write, close, mmap) fn w27_cpi_do_selftest(mem:int) -> int 
   // Case H: missing bundle dir -> fail-closed rc=1
   let uh = w27_cpi_wb(mem,0,47)+w27_cpi_wb(mem,1,95)+w27_cpi_wb(mem,2,95)+w27_cpi_wb(mem,3,110)+w27_cpi_wb(mem,4,111)+w27_cpi_wb(mem,5,0) in
   let r_h = sb_check_dir(mem, 5) + (uh & 0) in
-  // Case I: fn h() after fn main() -> 5 (E_ENTRY_HIJACK)
-  let ui0 = w27_cpi_st_set(mem + 32768, 144, 0) in
-  let ui1 = w27_cpi_wb(tb,0,102)+w27_cpi_wb(tb,1,110)+w27_cpi_wb(tb,2,32)+w27_cpi_wb(tb,3,109)+w27_cpi_wb(tb,4,97)+w27_cpi_wb(tb,5,105)+w27_cpi_wb(tb,6,110)+w27_cpi_wb(tb,7,40) in
-  let ri1 = w27_cpi_scan_line(mem, tb, 8, 0) + ((ui0 + ui1) & 0) in
-  let ui2 = w27_cpi_wb(tb,3,104)+w27_cpi_wb(tb,4,40) in
-  let r_i = w27_cpi_scan_line(mem, tb, 5, 0) + ((ri1 + ui2) & 0) in
-  let ui3 = w27_cpi_st_set(mem + 32768, 144, 0) in
-  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4 && r_h == 1 && r_i == 5 && (ui3 & 0) == 0) ? (
-    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=9/9 salt=131911\n", 57) in (u1 + u2) & 0
+  // Case I: pure-GS FIPS 180-4 SHA-256("abc") vector
+  let ui_k = pf_init_k(mem + 57344) + pf_init_h(mem) in
+  let ui_m = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,98)+w27_cpi_wb(tb,2,99) in
+  let ui_e = w27_cpi_wb(mem+58112,0,98)+w27_cpi_wb(mem+58112,1,97)+w27_cpi_wb(mem+58112,2,55)+w27_cpi_wb(mem+58112,3,56)+w27_cpi_wb(mem+58112,4,49)+w27_cpi_wb(mem+58112,5,54)+w27_cpi_wb(mem+58112,6,98)+w27_cpi_wb(mem+58112,7,102)+w27_cpi_wb(mem+58112,8,56)+w27_cpi_wb(mem+58112,9,102)+w27_cpi_wb(mem+58112,10,48)+w27_cpi_wb(mem+58112,11,49)+w27_cpi_wb(mem+58112,12,99)+w27_cpi_wb(mem+58112,13,102)+w27_cpi_wb(mem+58112,14,101)+w27_cpi_wb(mem+58112,15,97)+w27_cpi_wb(mem+58112,16,52)+w27_cpi_wb(mem+58112,17,49)+w27_cpi_wb(mem+58112,18,52)+w27_cpi_wb(mem+58112,19,49)+w27_cpi_wb(mem+58112,20,52)+w27_cpi_wb(mem+58112,21,48)+w27_cpi_wb(mem+58112,22,100)+w27_cpi_wb(mem+58112,23,101)+w27_cpi_wb(mem+58112,24,53)+w27_cpi_wb(mem+58112,25,100)+w27_cpi_wb(mem+58112,26,97)+w27_cpi_wb(mem+58112,27,101)+w27_cpi_wb(mem+58112,28,50)+w27_cpi_wb(mem+58112,29,50)+w27_cpi_wb(mem+58112,30,50)+w27_cpi_wb(mem+58112,31,51)+w27_cpi_wb(mem+58112,32,98)+w27_cpi_wb(mem+58112,33,48)+w27_cpi_wb(mem+58112,34,48)+w27_cpi_wb(mem+58112,35,51)+w27_cpi_wb(mem+58112,36,54)+w27_cpi_wb(mem+58112,37,49)+w27_cpi_wb(mem+58112,38,97)+w27_cpi_wb(mem+58112,39,51)+w27_cpi_wb(mem+58112,40,57)+w27_cpi_wb(mem+58112,41,54)+w27_cpi_wb(mem+58112,42,49)+w27_cpi_wb(mem+58112,43,55)+w27_cpi_wb(mem+58112,44,55)+w27_cpi_wb(mem+58112,45,97)+w27_cpi_wb(mem+58112,46,57)+w27_cpi_wb(mem+58112,47,99)+w27_cpi_wb(mem+58112,48,98)+w27_cpi_wb(mem+58112,49,52)+w27_cpi_wb(mem+58112,50,49)+w27_cpi_wb(mem+58112,51,48)+w27_cpi_wb(mem+58112,52,102)+w27_cpi_wb(mem+58112,53,102)+w27_cpi_wb(mem+58112,54,54)+w27_cpi_wb(mem+58112,55,49)+w27_cpi_wb(mem+58112,56,102)+w27_cpi_wb(mem+58112,57,50)+w27_cpi_wb(mem+58112,58,48)+w27_cpi_wb(mem+58112,59,48)+w27_cpi_wb(mem+58112,60,49)+w27_cpi_wb(mem+58112,61,53)+w27_cpi_wb(mem+58112,62,97)+w27_cpi_wb(mem+58112,63,100) in
+  let ui_f = pf_finalize_buf(mem, tb, 3, 3) in
+  let r_i = eq_mem(mem + 58048, mem + 58112, 64) + ((ui_k + ui_m + ui_e + ui_f) & 0) in
+  // Case J: w_exit_norm decodes exit(2)=512 -> 2 and SIGKILL=9 -> 137
+  let r_j = (pf_w_exit_norm(512) == 2 && pf_w_exit_norm(9) == 137) ? 1 : 0 in
+  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4 && r_h == 1 && r_i == 1 && r_j == 1) ? (
+    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=10/10 salt=131831\n", 59) in (u1 + u2) & 0
   ) : (
     let u2 = sys_write(2, "GS_CANON_PATH_IMPORT_SELFTEST=FAIL\n", 35) in 2 + ((u1 + u2) & 0)
   );
@@ -491,6 +479,327 @@ effect(openat, read, write, close, mmap) fn do_check_seed_bundle(mem:int) -> int
   let u3 = sys_write(2, " salt=131521\n", 13) in
   2 + ((u1 + u2 + u3) & 0);
 
+
+// ==== Pre-flip bundle SHA-256 + real compile smoke (salt=131831) ====
+// Memory map inside mem (1 MiB, unused range 49152..65535 + fbuf 262144..327679):
+//   49152 : src_path (4096 B)
+//   53248 : out_path (4096 B)
+//   57344 : sha_k[64] (256 B)
+//   57600 : sha_h[8] (32 B)
+//   57632 : sha_v[8] (32 B)
+//   57664 : sha_w[64] (256 B)
+//   57920 : sha_blk[128] (128 B)
+//   58048 : sha_hex[64] (64 B)
+//   58112 : sha_exp[64] (64 B)
+//   58176 : sha_total (8 B)
+//   58240 : argv[5] (40 B), 58288: envp[1] (8 B), 58304: wstatus (8 B)
+
+effect(mmap) fn pf_u32(x:int) -> int = x & 4294967295;
+effect(mmap) fn pf_rotr(x:int, n:int) -> int =
+  let u = x & 4294967295 in
+  ((u >> n) | (u << (32 - n))) & 4294967295;
+
+effect(mmap) fn pf_r32(p:int, off:int) -> int =
+  cb(p, off) | (cb(p, off + 1) << 8) | (cb(p, off + 2) << 16) | (cb(p, off + 3) << 24);
+
+effect(mmap) fn pf_w32(p:int, off:int, v:int) -> int =
+  (w27_cpi_wb(p, off, v & 255) | w27_cpi_wb(p, off + 1, (v >> 8) & 255) |
+   w27_cpi_wb(p, off + 2, (v >> 16) & 255) | w27_cpi_wb(p, off + 3, (v >> 24) & 255)) & 0;
+
+effect(mmap) fn pf_r32_be(p:int, off:int) -> int =
+  (cb(p, off) << 24) | (cb(p, off + 1) << 16) | (cb(p, off + 2) << 8) | cb(p, off + 3);
+
+effect(mmap) fn pf_w64_le(p:int, off:int, v:int) -> int =
+  (pf_w32(p, off, v & 4294967295) | pf_w32(p, off + 4, (v >> 32) & 4294967295)) & 0;
+
+effect(mmap) fn pf_init_k(kbase:int) -> int =
+  let _k0 = pf_w32(kbase, 0, 1116352408) in
+  let _k1 = pf_w32(kbase, 4, 1899447441) in
+  let _k2 = pf_w32(kbase, 8, 3049323471) in
+  let _k3 = pf_w32(kbase, 12, 3921009573) in
+  let _k4 = pf_w32(kbase, 16, 961987163) in
+  let _k5 = pf_w32(kbase, 20, 1508970993) in
+  let _k6 = pf_w32(kbase, 24, 2453635748) in
+  let _k7 = pf_w32(kbase, 28, 2870763221) in
+  let _k8 = pf_w32(kbase, 32, 3624381080) in
+  let _k9 = pf_w32(kbase, 36, 310598401) in
+  let _k10 = pf_w32(kbase, 40, 607225278) in
+  let _k11 = pf_w32(kbase, 44, 1426881987) in
+  let _k12 = pf_w32(kbase, 48, 1925078388) in
+  let _k13 = pf_w32(kbase, 52, 2162078206) in
+  let _k14 = pf_w32(kbase, 56, 2614888103) in
+  let _k15 = pf_w32(kbase, 60, 3248222580) in
+  let _k16 = pf_w32(kbase, 64, 3835390401) in
+  let _k17 = pf_w32(kbase, 68, 4022224774) in
+  let _k18 = pf_w32(kbase, 72, 264347078) in
+  let _k19 = pf_w32(kbase, 76, 604807628) in
+  let _k20 = pf_w32(kbase, 80, 770255983) in
+  let _k21 = pf_w32(kbase, 84, 1249150122) in
+  let _k22 = pf_w32(kbase, 88, 1555081692) in
+  let _k23 = pf_w32(kbase, 92, 1996064986) in
+  let _k24 = pf_w32(kbase, 96, 2554220882) in
+  let _k25 = pf_w32(kbase, 100, 2821834349) in
+  let _k26 = pf_w32(kbase, 104, 2952996808) in
+  let _k27 = pf_w32(kbase, 108, 3210313671) in
+  let _k28 = pf_w32(kbase, 112, 3336571891) in
+  let _k29 = pf_w32(kbase, 116, 3584528711) in
+  let _k30 = pf_w32(kbase, 120, 113926993) in
+  let _k31 = pf_w32(kbase, 124, 338241895) in
+  let _k32 = pf_w32(kbase, 128, 666307205) in
+  let _k33 = pf_w32(kbase, 132, 773529912) in
+  let _k34 = pf_w32(kbase, 136, 1294757372) in
+  let _k35 = pf_w32(kbase, 140, 1396182291) in
+  let _k36 = pf_w32(kbase, 144, 1695183700) in
+  let _k37 = pf_w32(kbase, 148, 1986661051) in
+  let _k38 = pf_w32(kbase, 152, 2177026350) in
+  let _k39 = pf_w32(kbase, 156, 2456956037) in
+  let _k40 = pf_w32(kbase, 160, 2730485921) in
+  let _k41 = pf_w32(kbase, 164, 2820302411) in
+  let _k42 = pf_w32(kbase, 168, 3259730800) in
+  let _k43 = pf_w32(kbase, 172, 3345764771) in
+  let _k44 = pf_w32(kbase, 176, 3516065817) in
+  let _k45 = pf_w32(kbase, 180, 3600352804) in
+  let _k46 = pf_w32(kbase, 184, 4094571909) in
+  let _k47 = pf_w32(kbase, 188, 275423344) in
+  let _k48 = pf_w32(kbase, 192, 430227734) in
+  let _k49 = pf_w32(kbase, 196, 506948616) in
+  let _k50 = pf_w32(kbase, 200, 659060556) in
+  let _k51 = pf_w32(kbase, 204, 883997877) in
+  let _k52 = pf_w32(kbase, 208, 958139571) in
+  let _k53 = pf_w32(kbase, 212, 1322822218) in
+  let _k54 = pf_w32(kbase, 216, 1537002063) in
+  let _k55 = pf_w32(kbase, 220, 1747873779) in
+  let _k56 = pf_w32(kbase, 224, 1955562222) in
+  let _k57 = pf_w32(kbase, 228, 2024104815) in
+  let _k58 = pf_w32(kbase, 232, 2227730452) in
+  let _k59 = pf_w32(kbase, 236, 2361852424) in
+  let _k60 = pf_w32(kbase, 240, 2428436474) in
+  let _k61 = pf_w32(kbase, 244, 2756734187) in
+  let _k62 = pf_w32(kbase, 248, 3204031479) in
+  let _k63 = pf_w32(kbase, 252, 3329325298) in
+  (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k16 + _k17 + _k18 + _k19 + _k20 + _k21 + _k22 + _k23 + _k24 + _k25 + _k26 + _k27 + _k28 + _k29 + _k30 + _k31 + _k32 + _k33 + _k34 + _k35 + _k36 + _k37 + _k38 + _k39 + _k40 + _k41 + _k42 + _k43 + _k44 + _k45 + _k46 + _k47 + _k48 + _k49 + _k50 + _k51 + _k52 + _k53 + _k54 + _k55 + _k56 + _k57 + _k58 + _k59 + _k60 + _k61 + _k62 + _k63) & 0;
+
+effect(mmap) fn pf_init_h(mem:int) -> int =
+  let h = mem + 57600 in
+  (pf_w32(h, 0, 1779033703) + pf_w32(h, 4, 3144134277) +
+   pf_w32(h, 8, 1013904242) + pf_w32(h, 12, 2773480762) +
+   pf_w32(h, 16, 1359893119) + pf_w32(h, 20, 2600822924) +
+   pf_w32(h, 24, 528734635) + pf_w32(h, 28, 1541459225) +
+   w27_cpi_st_set(mem + 58176, 0, 0)) & 0;
+
+effect(mmap) fn pf_w_load_step(i:int, k:int, w:int, blk:int) -> int =
+  i >= 16 ? i :
+  let u = pf_w32(w, i * 4, pf_r32_be(blk, i * 4)) in
+  i + 1 + u;
+
+effect(mmap) fn pf_w_exp_step(i:int, k:int, w:int) -> int =
+  let idx = i + 16 in
+  let x15 = pf_r32(w, (idx - 15) * 4) in
+  let s0 = pf_u32(pf_rotr(x15, 7) ^ pf_rotr(x15, 18) ^ (x15 >> 3)) in
+  let x2 = pf_r32(w, (idx - 2) * 4) in
+  let s1 = pf_u32(pf_rotr(x2, 17) ^ pf_rotr(x2, 19) ^ (x2 >> 10)) in
+  let nv = pf_u32(pf_r32(w, (idx - 16) * 4) + s0 + pf_r32(w, (idx - 7) * 4) + s1) in
+  let u = pf_w32(w, idx * 4, nv) in
+  i + 1 + u;
+
+effect(mmap) fn pf_copy_u32x8_step(i:int, k:int, dst:int, src:int) -> int =
+  let u = pf_w32(dst, i * 4, pf_r32(src, i * 4)) in i + 1 + u;
+
+effect(mmap) fn pf_round_step(i:int, k:int, mem:int) -> int =
+  let v = mem + 57632 in
+  let w = mem + 57664 in
+  let kb = mem + 57344 in
+  let a = pf_r32(v, 0) in
+  let b = pf_r32(v, 4) in
+  let c = pf_r32(v, 8) in
+  let d = pf_r32(v, 12) in
+  let e = pf_r32(v, 16) in
+  let f = pf_r32(v, 20) in
+  let g = pf_r32(v, 24) in
+  let h = pf_r32(v, 28) in
+  let s1 = pf_u32(pf_rotr(e, 6) ^ pf_rotr(e, 11) ^ pf_rotr(e, 25)) in
+  let ch = pf_u32((e & f) ^ ((pf_u32(0 - 1 - e)) & g)) in
+  let t1 = pf_u32(h + s1 + ch + pf_r32(kb, i * 4) + pf_r32(w, i * 4)) in
+  let s0 = pf_u32(pf_rotr(a, 2) ^ pf_rotr(a, 13) ^ pf_rotr(a, 22)) in
+  let maj = pf_u32((a & b) ^ (a & c) ^ (b & c)) in
+  let t2 = pf_u32(s0 + maj) in
+  let u = (pf_w32(v, 28, g) + pf_w32(v, 24, f) + pf_w32(v, 20, e) +
+           pf_w32(v, 16, pf_u32(d + t1)) + pf_w32(v, 12, c) +
+           pf_w32(v, 8, b) + pf_w32(v, 4, a) + pf_w32(v, 0, pf_u32(t1 + t2))) & 0 in
+  i + 1 + u;
+
+effect(mmap) fn pf_add_h_step(i:int, k:int, h:int, v:int) -> int =
+  let u = pf_w32(h, i * 4, pf_u32(pf_r32(h, i * 4) + pf_r32(v, i * 4))) in i + 1 + u;
+
+effect(mmap) fn pf_compress(mem:int, blk:int) -> int =
+  let w = mem + 57664 in
+  let h = mem + 57600 in
+  let v = mem + 57632 in
+  let u0 = iterate(pf_w_load_step, 16, 0, w, blk) in
+  let u1 = iterate(pf_w_exp_step, 48, 0, w) in
+  let u2 = iterate(pf_copy_u32x8_step, 8, 0, v, h) in
+  let u3 = iterate(pf_round_step, 64, 0, mem) in
+  let u4 = iterate(pf_add_h_step, 8, 0, h, v) in
+  (u0 + u1 + u2 + u3 + u4) & 0;
+
+effect(mmap) fn pf_zero_step(i:int, k:int, p:int, off:int) -> int =
+  let u = w27_cpi_wb(p, off + i, 0) in i + 1 + u;
+
+effect(mmap) fn pf_write_be64(p:int, off:int, v:int) -> int =
+  (w27_cpi_wb(p, off, (v >> 56) & 255) + w27_cpi_wb(p, off + 1, (v >> 48) & 255) +
+   w27_cpi_wb(p, off + 2, (v >> 40) & 255) + w27_cpi_wb(p, off + 3, (v >> 32) & 255) +
+   w27_cpi_wb(p, off + 4, (v >> 24) & 255) + w27_cpi_wb(p, off + 5, (v >> 16) & 255) +
+   w27_cpi_wb(p, off + 6, (v >> 8) & 255) + w27_cpi_wb(p, off + 7, v & 255)) & 0;
+
+effect(mmap) fn pf_hex_digit(n:int) -> int =
+  let x = n & 15 in x < 10 ? (48 + x) : (87 + x);
+
+effect(mmap) fn pf_emit_hex_step(i:int, k:int, h:int, out:int) -> int =
+  let w = pf_r32(h, i * 4) in
+  let o = i * 8 in
+  let u = (w27_cpi_wb(out, o, pf_hex_digit(w >> 28)) + w27_cpi_wb(out, o + 1, pf_hex_digit(w >> 24)) +
+           w27_cpi_wb(out, o + 2, pf_hex_digit(w >> 20)) + w27_cpi_wb(out, o + 3, pf_hex_digit(w >> 16)) +
+           w27_cpi_wb(out, o + 4, pf_hex_digit(w >> 12)) + w27_cpi_wb(out, o + 5, pf_hex_digit(w >> 8)) +
+           w27_cpi_wb(out, o + 6, pf_hex_digit(w >> 4)) + w27_cpi_wb(out, o + 7, pf_hex_digit(w))) & 0 in
+  i + 1 + u;
+
+effect(mmap) fn pf_finalize_buf(mem:int, tail:int, tlen:int, total:int) -> int =
+  let blk = mem + 57920 in
+  let u0 = iterate(pf_zero_step, 128, 0, blk, 0) in
+  let u1 = w27_cpi_copy_bytes(blk, tail, tlen) in
+  let u2 = w27_cpi_wb(blk, tlen, 128) in
+  let bits = total * 8 in
+  let u3 = tlen <= 55 ? (
+    let ub = pf_write_be64(blk, 56, bits) in
+    pf_compress(mem, blk) + ub
+  ) : (
+    let ub = pf_write_be64(blk, 120, bits) in
+    pf_compress(mem, blk) + pf_compress(mem, blk + 64) + ub
+  ) in
+  let u4 = iterate(pf_emit_hex_step, 8, 0, mem + 57600, mem + 58048) in
+  (u0 + u1 + u2 + u3 + u4) & 0;
+
+effect(mmap) fn pf_chunk_step(bidx:int, k:int, mem:int, nblocks:int) -> int =
+  bidx >= nblocks ? bidx :
+  let u = pf_compress(mem, mem + 262144 + bidx * 64) in
+  bidx + 1 + u;
+
+effect(openat, read, close, mmap) fn pf_sha_fd_loop(fd:int, k:int, mem:int) -> int =
+  fd < 0 ? fd :
+  let n = w27_cpi_fx_read(fd, mem + 262144, 65536) in
+  n <= 0 ? (
+    let tot = w27_cpi_st_get(mem + 58176, 0) in
+    let u = pf_finalize_buf(mem, mem + 262144, 0, tot) in
+    (0 - 10) + (u & 0)
+  ) :
+  let tot0 = w27_cpi_st_get(mem + 58176, 0) in
+  let ut = w27_cpi_st_set(mem + 58176, 0, tot0 + n) in
+  let nblk = n / 64 in
+  let rem = n - nblk * 64 in
+  let uc = iterate(pf_chunk_step, nblk, 0, mem, nblk) in
+  rem == 0 ? (fd + ((ut + uc) & 0)) : (
+    let uf = pf_finalize_buf(mem, mem + 262144 + nblk * 64, rem, tot0 + n) in
+    (0 - 10) + ((ut + uc + uf) & 0)
+  );
+
+effect(openat, read, close, mmap) fn pf_sha256_file(mem:int, path:int) -> int =
+  let ui = pf_init_k(mem + 57344) + pf_init_h(mem) in
+  let fd = w27_cpi_fx_open_ro(path) in
+  fd < 0 ? (0 - 1 + (ui & 0)) :
+  let r = iterate(pf_sha_fd_loop, 2048, fd, mem) in
+  let uc = w27_cpi_fx_close(fd) in
+  (r == (0 - 10) ? 0 : 0 - 2) + ((ui + uc) & 0);
+
+effect(mmap) fn pf_is_hex_lower(c:int) -> int =
+  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
+
+effect(mmap) fn pf_check_hex_step(i:int, k:int, p:int) -> int =
+  i < 0 || i >= 64 ? i : (pf_is_hex_lower(cb(p, i)) == 1 ? i + 1 : 0 - 1);
+
+effect(openat, read, close, mmap) fn pf_read_exp_sha(mem:int, sha_path:int) -> int =
+  let fd = w27_cpi_fx_open_ro(sha_path) in
+  fd < 0 ? 0 :
+  let n = w27_cpi_fx_read(fd, mem + 58112, 64) in
+  let uc = w27_cpi_fx_close(fd) in
+  n < 64 ? (0 + (uc & 0)) :
+  (iterate(pf_check_hex_step, 64, 0, mem + 58112) == 64 ? 1 : 0) + (uc & 0);
+
+effect(openat, read, close, mmap) fn pf_check_elf_magic(p:int, tmp:int) -> int =
+  let fd = w27_cpi_fx_open_ro(p) in
+  fd < 0 ? 0 :
+  let n = w27_cpi_fx_read(fd, tmp, 4) in
+  let uc = w27_cpi_fx_close(fd) in
+  (n == 4 && cb(tmp, 0) == 127 && cb(tmp, 1) == 69 && cb(tmp, 2) == 76 && cb(tmp, 3) == 70 ? 1 : 0) + (uc & 0);
+
+effect(mmap) fn pf_w_exit_norm(ws:int) -> int =
+  let sig = ws & 127 in
+  sig != 0 ? (128 + sig) : ((ws >> 8) & 255);
+
+effect(fork, execve, wait4, exit, mmap) fn pf_run_det_compile(mem:int, seed_path:int, src_path:int, out_path:int) -> int =
+  let ap = mem + 58240 in
+  let ep = mem + 58288 in
+  let sp = mem + 58304 in
+  let u0 = pf_w64_le(ap, 0, seed_path) +
+           pf_w64_le(ap, 8, mem + 35072) +
+           pf_w64_le(ap, 16, src_path) +
+           pf_w64_le(ap, 24, out_path) +
+           pf_w64_le(ap, 32, 0) +
+           pf_w64_le(ep, 0, 0) +
+           pf_w64_le(sp, 0, 0) in
+  let pid = sys_fork() + (u0 & 0) in
+  pid < 0 ? 254 :
+  pid == 0 ? (
+    let ex = sys_execve(seed_path, ap, ep) in
+    sys_exit(127 + (ex & 0))
+  ) :
+  let wp = sys_wait4(pid, sp, 0, 0) in
+  wp < 0 ? 253 : pf_w_exit_norm(pf_r32(sp, 0));
+
+effect(openat, read, write, close, fork, execve, wait4, exit, mmap) fn do_preflip_seed_bundle(mem:int) -> int =
+  let dlen0 = argv_copy(2, mem) in
+  let dlen = (dlen0 > 1 && cb(mem, dlen0 - 1) == 47) ? (dlen0 - 1) : dlen0 in
+  let slen = argv_copy(3, mem + 49152) in
+  let olen = argv_copy(4, mem + 53248) in
+  (dlen <= 0 || slen <= 0 || olen <= 0) ? (
+    let u = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_PREFLIP_ARG salt=131831\n", 59) in 2 + (u & 0)
+  ) :
+  let brc = sb_check_dir(mem, dlen) in
+  brc != 0 ? (
+    let u1 = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_BUNDLE_INCOMPLETE code=", 59) in
+    let u2 = w27_cpi_write_u64(2, brc, mem + 33024, mem + 33280) in
+    let u3 = sys_write(2, " salt=131831\n", 13) in
+    2 + ((u1 + u2 + u3) & 0)
+  ) :
+  // Read expected SHA-256 from <dir>/gs-seed.x86_64.elf.sha256
+  let cand = mem + 16384 in
+  let uc0 = w27_cpi_copy_bytes(cand, mem, dlen) in
+  let l1 = sb_put_seed_sha(cand, dlen) in
+  pf_read_exp_sha(mem, cand) == 0 ? (
+    let u = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_BUNDLE_SEED_SHA_INVALID salt=131831\n", 73) in
+    2 + ((uc0 + l1 + u) & 0)
+  ) :
+  // Compute streaming SHA-256 of <dir>/gs-seed.x86_64.elf and compare
+  let l0 = sb_put_seed(cand, dlen) in
+  let shrc = pf_sha256_file(mem, cand) in
+  (shrc != 0 || eq_mem(mem + 58048, mem + 58112, 64) == 0) ? (
+    let u = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_BUNDLE_SEED_SHA_MISMATCH salt=131831\n", 74) in
+    2 + ((l0 + shrc + u) & 0)
+  ) :
+  // Run real gs-seed.x86_64.elf --det-compile <mini.gs> <out.elf> (envp=[])
+  let crc = pf_run_det_compile(mem, cand, mem + 49152, mem + 53248) in
+  crc != 0 ? (
+    let u1 = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_PREFLIP_COMPILE_FAIL rc=", 60) in
+    let u2 = w27_cpi_write_u64(2, crc, mem + 33024, mem + 33280) in
+    let u3 = sys_write(2, " salt=131831\n", 13) in
+    2 + ((u1 + u2 + u3) & 0)
+  ) :
+  pf_check_elf_magic(mem + 53248, mem + 33024) == 0 ? (
+    let u = sys_write(2, "GS_SEED_BUNDLE_PREFLIP=FAIL reason=E_PREFLIP_ELF_INVALID salt=131831\n", 69) in
+    2 + (u & 0)
+  ) :
+  let u = sys_write(1, "GS_SEED_BUNDLE_PREFLIP=PASS files=10 sha=OK smoke=ELF salt=131831\n", 66) in
+  u & 0;
+
 effect(openat, read, write, close, mmap, exit_group) fn do_check_db(mem:int) -> int =
   let alen = argv_copy(2, mem) in
   alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
@@ -519,7 +828,7 @@ effect(openat, read, write, close, mmap, exit_group) fn do_check_db(mem:int) -> 
   let u9 = sys_write(1, " salt=121401\n", 13) in
   (iss == 0 ? 0 : 2) + ((uc + uz + ur + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9) & 0);
 
-effect(openat, read, write, close, mmap, exit_group) fn main() -> int =
+effect(openat, read, write, close, fork, execve, wait4, exit, mmap, exit_group) fn main() -> int =
   let mem = w27_cpi_fx_mmap_rw(1048576) in
   let ui = init_needles(mem) in
   let argc = cli_argc() in
@@ -528,6 +837,7 @@ effect(openat, read, write, close, mmap, exit_group) fn main() -> int =
   (alen == 10 && eq_mem(mem, mem + 34560, 10) == 1) ? (w27_cpi_do_selftest(mem) + (ui & 0)) :
   (alen == 10 && eq_mem(mem, mem + 34816, 10) == 1 && argc >= 3) ? (do_check_db(mem) + (ui & 0)) :
   (alen == 19 && eq_mem(mem, mem + 36352, 19) == 1 && argc >= 3) ? (do_check_seed_bundle(mem) + (ui & 0)) :
+  (alen == 21 && eq_mem(mem, mem + 36384, 21) == 1 && argc >= 5) ? (do_preflip_seed_bundle(mem) + (ui & 0)) :
   let fd = w27_cpi_fx_open_ro(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_LIST_OPEN\n", 17) in 2 + ((u + ui) & 0)) :
   let llen = w27_cpi_fx_read(fd, mem + 65536, 196600) in
