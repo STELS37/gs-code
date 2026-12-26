@@ -19,12 +19,12 @@ DRIVER_ELF="$PURE_DIR/bin/gs_driver_p3.elf"
 GUARD_ELF="$PURE_DIR/bin/gs_elf64_guard.elf"
 CACHE_DIR="$ROOT/.gs-cache"
 
-FS_OPS="$ROOT/selfhost-pure-gs/bin/gs_fs_ops.elf"
-MKTEMP="$ROOT/selfhost-pure-gs/bin/gs_mktemp.elf"
-CORE_UTIL="$ROOT/selfhost-pure-gs/bin/gs_core_util.elf"
-"$FS_OPS" mkdir -p "$CACHE_DIR"
-TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.run.XXXXXX")
-trap '"$FS_OPS" rm -rf "$TMP_DIR"' EXIT
+FS_OPS=$(resolve_elf gs_fs_ops.elf || true)
+MKTEMP=$(resolve_elf gs_mktemp.elf || true)
+CORE_UTIL=$(resolve_elf gs_core_util.elf || true)
+if [ -n "$FS_OPS" ]; then "$FS_OPS" mkdir -p "$CACHE_DIR"; else mkdir -p "$CACHE_DIR"; fi
+if [ -n "$MKTEMP" ]; then TMP_DIR=$("$MKTEMP" -d "$CACHE_DIR/.run.XXXXXX"); else TMP_DIR=$(mktemp -d "$CACHE_DIR/.run.XXXXXX"); fi
+trap 'if [ -n "${FS_OPS:-}" ]; then "$FS_OPS" rm -rf "$TMP_DIR"; else rm -rf "$TMP_DIR"; fi' EXIT
 
 sha256_file() {
   set -- $("$ROOT/selfhost-pure-gs/bin/gs_sha256.elf" "$1")

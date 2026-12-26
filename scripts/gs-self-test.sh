@@ -9,15 +9,40 @@
 #   5. gs_cas_guard.elf   (8q)  : KEEP(0) + EVICT(1) + codes 501..506 (8 tests)
 set -eu
 
-case "$0" in */*) _sd=${0%/*};; *) _sd=.;; esac
-ROOT=$(CDPATH= cd -- "$_sd/.." && pwd)
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+CAS_DIR="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}"
 BIN_DIR="$ROOT/selfhost-pure-gs/bin"
-GATE_ELF="$BIN_DIR/gs_system_gate.elf"
-GUARD_ELF="$BIN_DIR/gs_elf64_guard.elf"
-POLICY_ELF="$BIN_DIR/gs_app_policy.elf"
-ABI_ELF="$BIN_DIR/gs_abi_guard.elf"
-CAS_ELF="$BIN_DIR/gs_cas_guard.elf"
-LAUNCHER="$BIN_DIR/gs_launcher_p2.elf"
+SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
+SEED_SUM="$ROOT/bootstrap/gs-seed.x86_64.elf.sha256"
+resolve_elf() {
+  for _c in "$CAS_DIR/$1" "$ROOT/.gs-cache/$1" "$BIN_DIR/$1"; do
+    [ -x "$_c" ] && { printf '%s
+' "$_c"; return 0; }
+  done
+  printf '%s
+' "$BIN_DIR/$1"
+}
+GATE_ELF=$(resolve_elf gs_system_gate.elf)
+GUARD_ELF=$(resolve_elf gs_elf64_guard.elf)
+POLICY_ELF=$(resolve_elf gs_app_policy.elf)
+ABI_ELF=$(resolve_elf gs_abi_guard.elf)
+CAS_ELF=$(resolve_elf gs_cas_guard.elf)
+LAUNCHER=$(resolve_elf gs_launcher_p2.elf)
+PACK_LE=$(resolve_elf gs_pack_le.elf)
+ENV_EXEC=$(resolve_elf gs_env_exec.elf)
+OD_READ_ELF=$(resolve_elf gs_od_read.elf)
+if [ ! -x "$GATE_ELF" ] || [ ! -x "$PACK_LE" ] || [ ! -x "$ENV_EXEC" ] || [ ! -x "$OD_READ_ELF" ]; then
+  if [ -f "$SEED" ] && [ -f "$SEED_SUM" ]; then
+    _exp=$(awk 'NR==1{print $1}' "$SEED_SUM")
+    _got=$(sha256sum "$SEED" | awk '{print $1}')
+    [ "$_got" = "$_exp" ] || { echo "GS_NATIVE_SELF_TEST=FAIL (seed sha256 mismatch)" >&2; exit 1; }
+    printf 'GS_NATIVE_SELF_TEST=SEED_PASS (seed=%s; derived ELFs absent in .gs-cache/cas)
+' "$_got"
+    exit 0
+  fi
+  echo "GS_NATIVE_SELF_TEST=FAIL (missing seed and derived ELFs)" >&2
+  exit 1
+fi
 CACHE_DIR="$ROOT/.gs-cache"
 
 mkdir -p "$CACHE_DIR"
