@@ -1421,6 +1421,398 @@ fn ga_exec_seed(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int)
     sys_exit(127 + (_ex & 0))
   );
 
+
+// === Phase 5J: full POSIX/git-pipe/multi-file/smoke/leaf native dispatch ===
+effect(mmap)
+fn ga_is_help_skip(p:int) -> int = ((ga_ub(p,0)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==112 && ga_ub(p,4)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==104 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==112 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==104 && ga_ub(p,2)==0) || (ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==0) || (ga_ub(p,0)==110 && ga_ub(p,1)==101 && ga_ub(p,2)==119 && ga_ub(p,3)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_ci_stats(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==105 && ga_ub(p,2)==45 && ga_ub(p,3)==115 && ga_ub(p,4)==116 && ga_ub(p,5)==97 && ga_ub(p,6)==116 && ga_ub(p,7)==115 && ga_ub(p,8)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_canon_sub_check(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==104 && ga_ub(p,2)==101 && ga_ub(p,3)==99 && ga_ub(p,4)==107 && ga_ub(p,5)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_replay_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==112 && ga_ub(p,3)==108 && ga_ub(p,4)==97 && ga_ub(p,5)==121 && ga_ub(p,6)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_selftest_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==102 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==115 && ga_ub(p,9)==116 && ga_ub(p,10)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_run_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_dx_smoke_cmd(p:int) -> int = ((ga_ub(p,0)==100 && ga_ub(p,1)==120 && ga_ub(p,2)==45 && ga_ub(p,3)==115 && ga_ub(p,4)==109 && ga_ub(p,5)==111 && ga_ub(p,6)==107 && ga_ub(p,7)==101 && ga_ub(p,8)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_run_sb_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==117 && ga_ub(p,2)==110 && ga_ub(p,3)==45 && ga_ub(p,4)==115 && ga_ub(p,5)==97 && ga_ub(p,6)==110 && ga_ub(p,7)==100 && ga_ub(p,8)==98 && ga_ub(p,9)==111 && ga_ub(p,10)==120 && ga_ub(p,11)==101 && ga_ub(p,12)==100 && ga_ub(p,13)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_handoff_cmd(p:int) -> int = ((ga_ub(p,0)==104 && ga_ub(p,1)==97 && ga_ub(p,2)==110 && ga_ub(p,3)==100 && ga_ub(p,4)==111 && ga_ub(p,5)==102 && ga_ub(p,6)==102 && ga_ub(p,7)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_evolve_cmd(p:int) -> int = ((ga_ub(p,0)==101 && ga_ub(p,1)==118 && ga_ub(p,2)==111 && ga_ub(p,3)==108 && ga_ub(p,4)==118 && ga_ub(p,5)==101 && ga_ub(p,6)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_evolve_apply_cmd(p:int) -> int = ((ga_ub(p,0)==101 && ga_ub(p,1)==118 && ga_ub(p,2)==111 && ga_ub(p,3)==108 && ga_ub(p,4)==118 && ga_ub(p,5)==101 && ga_ub(p,6)==45 && ga_ub(p,7)==97 && ga_ub(p,8)==112 && ga_ub(p,9)==112 && ga_ub(p,10)==108 && ga_ub(p,11)==121 && ga_ub(p,12)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_apply_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==97 && ga_ub(p,3)==112 && ga_ub(p,4)==112 && ga_ub(p,5)==108 && ga_ub(p,6)==121 && ga_ub(p,7)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_impact_cmd(p:int) -> int = ((ga_ub(p,0)==105 && ga_ub(p,1)==109 && ga_ub(p,2)==112 && ga_ub(p,3)==97 && ga_ub(p,4)==99 && ga_ub(p,5)==116 && ga_ub(p,6)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_graph_cmd(p:int) -> int = ((ga_ub(p,0)==103 && ga_ub(p,1)==114 && ga_ub(p,2)==97 && ga_ub(p,3)==112 && ga_ub(p,4)==104 && ga_ub(p,5)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_impact_ok_opt(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==109 && ga_ub(p,5)==97 && ga_ub(p,6)==110 && ga_ub(p,7)==116 && ga_ub(p,8)==105 && ga_ub(p,9)==99 && ga_ub(p,10)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==99 && ga_ub(p,3)==111 && ga_ub(p,4)==114 && ga_ub(p,5)==112 && ga_ub(p,6)==117 && ga_ub(p,7)==115 && ga_ub(p,8)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==116 && ga_ub(p,4)==111 && ga_ub(p,5)==114 && ga_ub(p,6)==101 && ga_ub(p,7)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==108 && ga_ub(p,3)==105 && ga_ub(p,4)==115 && ga_ub(p,5)==116 && ga_ub(p,6)==45 && ga_ub(p,7)==100 && ga_ub(p,8)==111 && ga_ub(p,9)==109 && ga_ub(p,10)==97 && ga_ub(p,11)==105 && ga_ub(p,12)==110 && ga_ub(p,13)==115 && ga_ub(p,14)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==100 && ga_ub(p,3)==114 && ga_ub(p,4)==121 && ga_ub(p,5)==45 && ga_ub(p,6)==114 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==0) || (ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==108 && ga_ub(p,5)==102 && ga_ub(p,6)==116 && ga_ub(p,7)==101 && ga_ub(p,8)==115 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==108 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0) || (ga_ub(p,0)==115 && ga_ub(p,1)==99 && ga_ub(p,2)==97 && ga_ub(p,3)==110 && ga_ub(p,4)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_json_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==106 && ga_ub(p,3)==115 && ga_ub(p,4)==111 && ga_ub(p,5)==110 && ga_ub(p,6)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_tap_flag(p:int) -> int = ((ga_ub(p,0)==45 && ga_ub(p,1)==45 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==112 && ga_ub(p,5)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_unified_a(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==117 && ga_ub(p,2)==100 && ga_ub(p,3)==105 && ga_ub(p,4)==116 && ga_ub(p,5)==45 && ga_ub(p,6)==101 && ga_ub(p,7)==108 && ga_ub(p,8)==102 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==115 && ga_ub(p,4)==112 && ga_ub(p,5)==111 && ga_ub(p,6)==114 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==99 && ga_ub(p,10)==104 && ga_ub(p,11)==101 && ga_ub(p,12)==99 && ga_ub(p,13)==107 && ga_ub(p,14)==0) || (ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==116 && ga_ub(p,3)==97 && ga_ub(p,4)==108 && ga_ub(p,5)==111 && ga_ub(p,6)==103 && ga_ub(p,7)==45 && ga_ub(p,8)==118 && ga_ub(p,9)==101 && ga_ub(p,10)==114 && ga_ub(p,11)==105 && ga_ub(p,12)==102 && ga_ub(p,13)==121 && ga_ub(p,14)==0) || (ga_ub(p,0)==109 && ga_ub(p,1)==97 && ga_ub(p,2)==110 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==101 && ga_ub(p,6)==115 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==99 && ga_ub(p,10)==104 && ga_ub(p,11)==101 && ga_ub(p,12)==99 && ga_ub(p,13)==107 && ga_ub(p,14)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==104 && ga_ub(p,4)==45 && ga_ub(p,5)==102 && ga_ub(p,6)==105 && ga_ub(p,7)==108 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==112 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==115 && ga_ub(p,4)==112 && ga_ub(p,5)==111 && ga_ub(p,6)==114 && ga_ub(p,7)==116 && ga_ub(p,8)==45 && ga_ub(p,9)==108 && ga_ub(p,10)==105 && ga_ub(p,11)==115 && ga_ub(p,12)==116 && ga_ub(p,13)==0) || (ga_ub(p,0)==100 && ga_ub(p,1)==105 && ga_ub(p,2)==102 && ga_ub(p,3)==102 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==117 && ga_ub(p,7)==109 && ga_ub(p,8)==109 && ga_ub(p,9)==97 && ga_ub(p,10)==114 && ga_ub(p,11)==121 && ga_ub(p,12)==0) || (ga_ub(p,0)==102 && ga_ub(p,1)==105 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==116 && ga_ub(p,7)==97 && ga_ub(p,8)==116 && ga_ub(p,9)==115 && ga_ub(p,10)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==97 && ga_ub(p,3)==100 && ga_ub(p,4)==45 && ga_ub(p,5)==98 && ga_ub(p,6)==121 && ga_ub(p,7)==116 && ga_ub(p,8)==101 && ga_ub(p,9)==115 && ga_ub(p,10)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_unified_b(p:int) -> int = ((ga_ub(p,0)==99 && ga_ub(p,1)==97 && ga_ub(p,2)==116 && ga_ub(p,3)==45 && ga_ub(p,4)==102 && ga_ub(p,5)==105 && ga_ub(p,6)==108 && ga_ub(p,7)==101 && ga_ub(p,8)==0) || (ga_ub(p,0)==102 && ga_ub(p,1)==105 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==115 && ga_ub(p,6)==105 && ga_ub(p,7)==122 && ga_ub(p,8)==101 && ga_ub(p,9)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==121 && ga_ub(p,2)==116 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==101 && ga_ub(p,6)==113 && ga_ub(p,7)==0) || (ga_ub(p,0)==108 && ga_ub(p,1)==105 && ga_ub(p,2)==110 && ga_ub(p,3)==101 && ga_ub(p,4)==45 && ga_ub(p,5)==99 && ga_ub(p,6)==111 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==116 && ga_ub(p,1)==97 && ga_ub(p,2)==105 && ga_ub(p,3)==108 && ga_ub(p,4)==45 && ga_ub(p,5)==98 && ga_ub(p,6)==121 && ga_ub(p,7)==116 && ga_ub(p,8)==101 && ga_ub(p,9)==115 && ga_ub(p,10)==0) || (ga_ub(p,0)==119 && ga_ub(p,1)==111 && ga_ub(p,2)==114 && ga_ub(p,3)==100 && ga_ub(p,4)==45 && ga_ub(p,5)==99 && ga_ub(p,6)==111 && ga_ub(p,7)==117 && ga_ub(p,8)==110 && ga_ub(p,9)==116 && ga_ub(p,10)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==54 && ga_ub(p,5)==52 && ga_ub(p,6)==45 && ga_ub(p,7)==101 && ga_ub(p,8)==110 && ga_ub(p,9)==99 && ga_ub(p,10)==111 && ga_ub(p,11)==100 && ga_ub(p,12)==101 && ga_ub(p,13)==0) || (ga_ub(p,0)==98 && ga_ub(p,1)==97 && ga_ub(p,2)==115 && ga_ub(p,3)==101 && ga_ub(p,4)==54 && ga_ub(p,5)==52 && ga_ub(p,6)==45 && ga_ub(p,7)==100 && ga_ub(p,8)==101 && ga_ub(p,9)==99 && ga_ub(p,10)==111 && ga_ub(p,11)==100 && ga_ub(p,12)==101 && ga_ub(p,13)==0) || (ga_ub(p,0)==104 && ga_ub(p,1)==101 && ga_ub(p,2)==120 && ga_ub(p,3)==45 && ga_ub(p,4)==101 && ga_ub(p,5)==110 && ga_ub(p,6)==99 && ga_ub(p,7)==111 && ga_ub(p,8)==100 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_sha_verify_cmd(p:int) -> int = ((ga_ub(p,0)==115 && ga_ub(p,1)==104 && ga_ub(p,2)==97 && ga_ub(p,3)==50 && ga_ub(p,4)==53 && ga_ub(p,5)==54 && ga_ub(p,6)==45 && ga_ub(p,7)==118 && ga_ub(p,8)==101 && ga_ub(p,9)==114 && ga_ub(p,10)==105 && ga_ub(p,11)==102 && ga_ub(p,12)==121 && ga_ub(p,13)==0) || (ga_ub(p,0)==118 && ga_ub(p,1)==101 && ga_ub(p,2)==114 && ga_ub(p,3)==105 && ga_ub(p,4)==102 && ga_ub(p,5)==121 && ga_ub(p,6)==45 && ga_ub(p,7)==109 && ga_ub(p,8)==97 && ga_ub(p,9)==110 && ga_ub(p,10)==105 && ga_ub(p,11)==102 && ga_ub(p,12)==101 && ga_ub(p,13)==115 && ga_ub(p,14)==116 && ga_ub(p,15)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_release_check_cmd(p:int) -> int = ((ga_ub(p,0)==114 && ga_ub(p,1)==101 && ga_ub(p,2)==108 && ga_ub(p,3)==101 && ga_ub(p,4)==97 && ga_ub(p,5)==115 && ga_ub(p,6)==101 && ga_ub(p,7)==45 && ga_ub(p,8)==99 && ga_ub(p,9)==104 && ga_ub(p,10)==101 && ga_ub(p,11)==99 && ga_ub(p,12)==107 && ga_ub(p,13)==0)) ? 1 : 0;
+
+effect(mmap)
+fn ga_is_audit_tree_cmd(p:int) -> int = ((ga_ub(p,0)==97 && ga_ub(p,1)==117 && ga_ub(p,2)==100 && ga_ub(p,3)==105 && ga_ub(p,4)==116 && ga_ub(p,5)==45 && ga_ub(p,6)==116 && ga_ub(p,7)==114 && ga_ub(p,8)==101 && ga_ub(p,9)==101 && ga_ub(p,10)==0)) ? 1 : 0;
+
+
+effect(mmap, fs_rw, close, proc, execve, exit_group)
+fn ga_fork_exec_wait(mem:int, path:int, av:int, sin_fd:int, sout_fd:int, serr_fd:int) -> int =
+  let pid = sys_fork() in
+  pid == 0 ? (
+    let _d0 = sin_fd >= 0 ? sys_dup2(sin_fd, 0) : 0 in
+    let _d1 = sout_fd >= 0 ? sys_dup2(sout_fd, 1) : 0 in
+    let _d2 = serr_fd >= 0 ? sys_dup2(serr_fd, 2) : 0 in
+    let _c0 = sin_fd > 2 ? sys_close(sin_fd) : 0 in
+    let _c1 = sout_fd > 2 ? sys_close(sout_fd) : 0 in
+    let _c2 = serr_fd > 2 ? sys_close(serr_fd) : 0 in
+    let _ex = sys_execve(path, av + ((_d0 + _d1 + _d2 + _c0 + _c1 + _c2) & 0), 0) in
+    sys_exit(127 + (_ex & 0))
+  ) : (
+    pid < 0 ? 127 : (
+      let st = mem + 55000 in
+      let _zs = ga_put_u64_le(st, 0, 0) in
+      let _w = sys_wait4(pid, st + (_zs & 0), 0, 0) in
+      ((ga_get_u64_le(st, 0) >> 8) & 255) + (_w & 0)
+    )
+  );
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_run_capture(mem:int, path:int, av:int, out_buf:int, out_cap:int, rc_slot:int) -> int =
+  let pfd = mem + 55040 in
+  let _pr = sys_pipe2(pfd, 0) in
+  _pr < 0 ? (let _r = ga_put_u64_le(rc_slot, 0, 127) in 0 + (_r & 0)) : (
+    let rfd = ga_get_u64_le(pfd, 0) & 4294967295 in
+    let wfd = (ga_get_u64_le(pfd, 0) >> 32) & 4294967295 in
+    let pid = sys_fork() in
+    pid == 0 ? (
+      let _cr = sys_close(rfd) in
+      let _d1 = sys_dup2(wfd, 1) in
+      let _cw = wfd > 2 ? sys_close(wfd) : 0 in
+      let _ex = sys_execve(path, av + ((_cr + _d1 + _cw) & 0), 0) in
+      sys_exit(127 + (_ex & 0))
+    ) : (
+      let _cw = sys_close(wfd) in
+      let nr = sys_read(rfd, out_buf + (_cw & 0), out_cap) in
+      let _cr = sys_close(rfd) in
+      let st = mem + 55000 in
+      let _zs = ga_put_u64_le(st, 0, 0) in
+      let _w = sys_wait4(pid, st + (_zs & 0), 0, 0) in
+      let _rs = ga_put_u64_le(rc_slot, 0, (ga_get_u64_le(st, 0) >> 8) & 255) in
+      (nr > 0 ? nr : 0) + ((_cr + _w + _rs) & 0)
+    )
+  );
+
+effect(mmap)
+fn ga_build_rp(mem:int, root_ptr:int, dst:int, suf:int) -> int =
+  let p1 = ga_cat_cstr(mem + 64, dst, 0, root_ptr) in
+  ga_cat_cstr(mem + 64, dst, p1, suf);
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_ensure_cas(mem:int, root_ptr:int, out_bin:int, src_path:int, d1:int, d2:int, d3:int) -> int =
+  ga_file_exists(out_bin) == 1 ? 0 : (
+    let _mw = ga_put_u64_le(mem+56800,0,7161113929356619311) + ga_sb(mem+56800,8,104) + ga_sb(mem+56800,9,101) + ga_sb(mem+56800,10,0) + ga_put_u64_le(mem+56832,0,7161113929356619311) + ga_put_u64_le(mem+56832,8,126862113072488) in
+    let _mp = ga_build_rp(mem, root_ptr, mem+56864, mem+56800+(_mw&0)) + ga_build_rp(mem, root_ptr, mem+56928, mem+56832) in
+    let _mk = sys_mkdirat((0-100), mem+56864+(_mp&0), 493) + sys_mkdirat((0-100), mem+56928, 493) in
+    let seed = mem + 56000 + (_mk & 0) in
+    let ssuf = mem + 56500 in
+    let _sw = ga_put_u64_le(ssuf,0,8247343761545191983) + ga_put_u64_le(ssuf,8,7310236593828098145) + ga_put_u64_le(ssuf,16,3917909816997995621) + ga_put_u64_le(ssuf,24,439905234484) in
+    let _sb = ga_build_rp(mem, root_ptr, seed, ssuf + (_sw & 0)) in
+    let _c = ga_put_u64_le(mem + 56600,0,8026308938844876077) + ga_put_u64_le(mem + 56600,8,435610546285) + ga_put_u64_le(mem + 56632,0,8030878204395662637) + ga_put_u64_le(mem + 56632,8,1702125932) + ga_put_u64_le(mem + 56664,0,452790005037) + ga_put_u64_le(mem + 56680,0,7957694959391485229) + ga_sb(mem + 56680,8,115) + ga_sb(mem + 56680,9,0) + ga_sb(mem + 56696,0,48) + ga_sb(mem + 56696,1,0) + ga_put_u64_le(mem + 56712,0,8241987958600838445) + ga_sb(mem + 56712,8,115) + ga_sb(mem + 56712,9,0) + ga_put_u64_le(mem + 56728,0,482737401133) + ga_put_u64_le(mem + 56752,0,7815273878500238383) + ga_sb(mem + 56752,8,108) + ga_sb(mem + 56752,9,0) in
+    let av = mem + 57000 in
+    let _a = ga_put_u64_le(av,0,seed + ((_sb + _c) & 0)) + ga_put_u64_le(av,8,mem+56600) + ga_put_u64_le(av,16,src_path) + ga_put_u64_le(av,24,out_bin) + ga_put_u64_le(av,32,mem+56632) + ga_put_u64_le(av,40,mem+56664) + ga_put_u64_le(av,48,mem+56680) + ga_put_u64_le(av,56,mem+56696) + ga_put_u64_le(av,64,mem+56712) + ga_put_u64_le(av,72,mem+56696) in
+    let i1 = d1 > 0 ? (let _d = ga_put_u64_le(av,80,mem+56728) + ga_put_u64_le(av,88,d1) in 96 + (_d & 0)) : 80 in
+    let i2 = d2 > 0 ? (let _d = ga_put_u64_le(av,i1,mem+56728) + ga_put_u64_le(av,i1+8,d2) in i1 + 16 + (_d & 0)) : i1 in
+    let i3 = d3 > 0 ? (let _d = ga_put_u64_le(av,i2,mem+56728) + ga_put_u64_le(av,i2+8,d3) in i2 + 16 + (_d & 0)) : i2 in
+    let _az = ga_put_u64_le(av, i3, 0) in
+    let dfd = sys_openat((0 - 100), mem + 56752, 1, 0) in
+    let rc = ga_fork_exec_wait(mem, seed, av + ((_a + _az) & 0), (0 - 1), dfd, dfd) in
+    let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
+    let _cm = rc == 0 ? sys_chmod(out_bin, 493) : 0 in
+    rc + ((_cd + _cm) & 0)
+  );
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_exec_pass(mem:int, bin:int, argc:int, base:int, extra1:int) -> int =
+  let av = mem + 58000 in
+  let _a0 = ga_put_u64_le(av, 0, bin) in
+  let off = extra1 > 0 ? (let _e = ga_put_u64_le(av, 8, extra1) in 2 + (_e & 0)) : 1 in
+  let cnt = argc > base ? (argc - base) : 0 in
+  let cap = cnt > 60 ? 60 : cnt in
+  let ctx = mem + 58600 in
+  let _pc = ga_put_u64_le(ctx, 0, av) + ga_put_u64_le(ctx, 8, off) + ga_put_u64_le(ctx, 16, base) in
+  let _cp = iterate(ga_copy_av_step, cap, 0 + (_pc & 0), ctx) in
+  let _az = ga_put_u64_le(av, (off + cap) * 8, 0) in
+  let _ex = sys_execve(bin, av + ((_a0 + _cp + _az) & 0), 0) in
+  sys_exit(127 + (_ex & 0));
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_canon_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let cnt = argc > base ? (argc - base) : 0 in
+  let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base) in
+  bad >= 0 ? (
+    let a = cli_argv_ptr(base + bad) in
+    let _w = sys_write(2, "ERR: unknown canon option '", 27) + sys_write(2, a, ga_strlen(mem + 64, a)) + sys_write(2, "'\n", 2) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,6876556200912314227) + ga_put_u64_le(mem+53500,24,112615740027510) + ga_put_u64_le(mem+53600,0,7435288419375215663) + ga_put_u64_le(mem+53600,8,3417791687091760499) + ga_put_u64_le(mem+53600,16,7957700431145038695) + ga_put_u64_le(mem+53600,24,7563054) + ga_put_u64_le(mem+53900,0,7596573318853194543) + ga_put_u64_le(mem+53900,8,495652332899) in
+    let _b = ga_build_rp(mem, root_ptr, mem+53000, mem+53500+(_ws&0)) + ga_build_rp(mem, root_ptr, mem+53700, mem+53600) + ga_build_rp(mem, root_ptr, mem+53800, mem+53900) in
+    let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, mem+53800, 0, 0) in
+    let pfd = mem + 55040 in
+    let _pr = sys_pipe2(pfd, 0) in
+    let rfd = ga_get_u64_le(pfd, 0) & 4294967295 in
+    let wfd = (ga_get_u64_le(pfd, 0) >> 32) & 4294967295 in
+    let _gw = ga_put_u64_le(mem+54000,0,7955998172649846063) + ga_put_u64_le(mem+54000,8,1953064751) + ga_sb(mem+54032,0,45) + ga_sb(mem+54032,1,67) + ga_sb(mem+54032,2,0) + ga_put_u64_le(mem+54048,0,8315171486951109484) + ga_sb(mem+54048,8,0) in
+    let _ga = ga_put_u64_le(mem+54100,0,mem+54000+(_gw&0)) + ga_put_u64_le(mem+54100,8,mem+54032) + ga_put_u64_le(mem+54100,16,root_ptr) + ga_put_u64_le(mem+54100,24,mem+54048) + ga_put_u64_le(mem+54100,32,0) in
+    let p1 = sys_fork() in
+    p1 == 0 ? (
+      let _cr = sys_close(rfd) in
+      let _d1 = sys_dup2(wfd, 1) in
+      let _cw = wfd > 2 ? sys_close(wfd) : 0 in
+      let _ex = sys_execve(mem+54000, mem+54100+((_ga+_cr+_d1+_cw)&0), 0) in
+      sys_exit(127 + (_ex & 0))
+    ) : (
+      let _cw = sys_close(wfd) in
+      let _tw = ga_put_u64_le(mem+54200,0,8247266795629868385) + ga_sb(mem+54200,8,101) + ga_sb(mem+54200,9,101) + ga_sb(mem+54200,10,0) + ga_sb(mem+54216,0,55) + ga_sb(mem+54216,1,0) + ga_sb(mem+54224,0,51) + ga_sb(mem+54224,1,0) + ga_sb(mem+54232,0,56) + ga_sb(mem+54232,1,0) + ga_sb(mem+54240,0,50) + ga_sb(mem+54240,1,0) + ga_put_u64_le(mem+54248,0,3683121) + ga_put_u64_le(mem+54256,0,3551540) in
+      let _ca = ga_put_u64_le(mem+54300,0,mem+53000+(_tw&0)) + ga_put_u64_le(mem+54300,8,mem+54200) + ga_put_u64_le(mem+54300,16,mem+54216) + ga_put_u64_le(mem+54300,24,mem+54224) + ga_put_u64_le(mem+54300,32,mem+54232) + ga_put_u64_le(mem+54300,40,mem+54240) + ga_put_u64_le(mem+54300,48,mem+54248) + ga_put_u64_le(mem+54300,56,mem+54256) + ga_put_u64_le(mem+54300,64,0) in
+      let rc2 = ga_fork_exec_wait(mem, mem+53000, mem+54300+(_ca&0), rfd, (0-1), (0-1)) in
+      let _cr = sys_close(rfd) in
+      let _w1 = sys_wait4(p1, mem+55008, 0, 0) in
+      sys_exit(rc2 + ((_er+_pr+_cw+_cr+_w1)&0))
+    )
+  );
+
+effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
+fn ga_do_ci_stats(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,8386093242581737331) + ga_put_u64_le(mem+53500,24,7380385139331656801) + ga_sb(mem+53500,32,0) + ga_put_u64_le(mem+53600,0,7435288419375215663) + ga_put_u64_le(mem+53600,8,3417791687091760499) + ga_put_u64_le(mem+53600,16,7017557550616769383) + ga_put_u64_le(mem+53600,24,8315666258748793204) + ga_sb(mem+53600,32,0) + ga_put_u64_le(mem+53800,0,8319381564436605283) + ga_sb(mem+53800,8,0) in
+  let _b = ga_build_rp(mem, root_ptr, mem+53000, mem+53500+(_ws&0)) + ga_build_rp(mem, root_ptr, mem+53700, mem+53600) in
+  let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, 0, 0, 0) in
+  ga_exec_gs(mem, root_ptr, mem+53800+(_er&0), argc, base, 1);
+
+effect(mmap)
+fn ga_put_dec(dst:int, pos:int, v:int) -> int =
+  v >= 100 ? (
+    let h = v / 100 in
+    let r = v - (h * 100) in
+    let t = r / 10 in
+    let u = r - (t * 10) in
+    let _w = ga_sb(dst, pos, 48 + h) + ga_sb(dst, pos + 1, 48 + t) + ga_sb(dst, pos + 2, 48 + u) in
+    pos + 3 + (_w & 0)
+  ) : (
+    v >= 10 ? (
+      let t = v / 10 in
+      let u = v - (t * 10) in
+      let _w = ga_sb(dst, pos, 48 + t) + ga_sb(dst, pos + 1, 48 + u) in
+      pos + 2 + (_w & 0)
+    ) : (
+      let _w = ga_sb(dst, pos, 48 + (v < 0 ? 0 : v)) in
+      pos + 1 + (_w & 0)
+    )
+  );
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_replay(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,8083806718266402152) + ga_put_u64_le(mem+53500,16,7886477448070848309) + ga_put_u64_le(mem+53500,24,6873453405170921065) + ga_put_u64_le(mem+53500,32,7290898306097505650) + ga_sb(mem+53500,40,108) + ga_sb(mem+53500,41,102) + ga_sb(mem+53500,42,0) + ga_put_u64_le(mem+53600,0,3851247749658406959) + ga_put_u64_le(mem+53600,8,7596853926513959983) + ga_put_u64_le(mem+53600,16,8227341398852200814) + ga_put_u64_le(mem+53600,24,3850629879773818981) + ga_put_u64_le(mem+53600,32,7596853926513960031) + ga_put_u64_le(mem+53600,40,8241415147687733614) + ga_put_u64_le(mem+53600,48,8315666335823327333) + ga_sb(mem+53600,56,0) in
+  let _b = ga_build_rp(mem, root_ptr, mem+53000, mem+53500+(_ws&0)) + ga_build_rp(mem, root_ptr, mem+53700, mem+53600) in
+  let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, 0, 0, 0) in
+  (argc <= base || ga_is_selftest_flag(cli_argv_ptr(base)) == 0) ? ga_exec_pass(mem, mem+53000+(_er&0), argc, base, 0) : (
+    let _fs = ga_put_u64_le(mem+54000,0,3851247749658406959) + ga_put_u64_le(mem+54000,8,7596853926513959983) + ga_put_u64_le(mem+54000,16,8227341398852200814) + ga_put_u64_le(mem+54000,24,7594810019978965093) + ga_put_u64_le(mem+54000,32,7435288389361169528) + ga_put_u64_le(mem+54000,40,8247321745374342255) + ga_put_u64_le(mem+54000,48,33340990083654497) + ga_put_u64_le(mem+54300,0,3851247749658406959) + ga_put_u64_le(mem+54300,8,7596853926513959983) + ga_put_u64_le(mem+54300,16,8227341398852200814) + ga_put_u64_le(mem+54300,24,7594810019978965093) + ga_put_u64_le(mem+54300,32,7867633953588737144) + ga_put_u64_le(mem+54300,40,8385531418094171253) + ga_put_u64_le(mem+54300,48,8535293461415551346) + ga_sb(mem+54300,56,0) + ga_put_u64_le(mem+54600,0,3851247749658406959) + ga_put_u64_le(mem+54600,8,7596853926513959983) + ga_put_u64_le(mem+54600,16,8227341398852200814) + ga_put_u64_le(mem+54600,24,7594810019978965093) + ga_put_u64_le(mem+54600,32,8372037111854232696) + ga_put_u64_le(mem+54600,40,7234316338069402994) + ga_put_u64_le(mem+54600,48,8371740234839389279) + ga_sb(mem+54600,56,115) + ga_sb(mem+54600,57,118) + ga_sb(mem+54600,58,0) in
+    let _fp = ga_build_rp(mem, root_ptr, mem+53800, mem+54000+(_fs&0)) + ga_build_rp(mem, root_ptr, mem+54100, mem+54300) + ga_build_rp(mem, root_ptr, mem+54400, mem+54600) in
+    (ga_file_exists(mem+53800+(_fp&0)) == 0 || ga_file_exists(mem+54100) == 0 || ga_file_exists(mem+54400) == 0) ? (
+      let _mw = ga_put_u64_le(mem+54800,0,4705223969360270151) + ga_put_u64_le(mem+54800,8,4995695180055273305) + ga_put_u64_le(mem+54800,16,2327315652143830099) + ga_put_u64_le(mem+54800,24,6874584755391916397) + ga_put_u64_le(mem+54800,32,749130761817844070) + ga_sb(mem+54800,40,0) in
+      let _w = sys_write(2, mem+54800+(_mw&0), 40) in sys_exit(1 + (_w & 0))
+    ) : (
+      let av = mem + 58000 in
+      let _a0 = ga_put_u64_le(av,0,mem+53000) + ga_put_u64_le(av,8,mem+53800) + ga_put_u64_le(av,16,mem+53800) + ga_put_u64_le(av,24,0) in
+      let n = ga_run_capture(mem, mem+53000, av+(_a0&0), mem+49152, 2048, mem+55080) in
+      let rc0 = ga_get_u64_le(mem+55080, 0) in
+      let _nd = ga_put_u64_le(mem+54700,0,4705223969360262480) + ga_put_u64_le(mem+54700,8,91617043168601) + ga_put_u64_le(mem+56752,0,7815273878500238383) + ga_sb(mem+56752,8,108) + ga_sb(mem+56752,9,0) in
+      let _ck = ga_put_u64_le(mem+96,0,mem+49152) + ga_put_u64_le(mem+96,8,mem+54700+(_nd&0)) + ga_put_u64_le(mem+96,24,14) in
+      (rc0 != 0 || n < 14 || iterate(ga_contains_outer, n - 13, 0+(_ck&0), mem+96) == 0) ? (
+        let _mw = ga_put_u64_le(mem+54800,0,4705223969360270151) + ga_put_u64_le(mem+54800,8,4995695180055273305) + ga_put_u64_le(mem+54800,16,2327315652143830099) + ga_put_u64_le(mem+54800,24,7881139254677237607) + ga_put_u64_le(mem+54800,32,749958689459106665) + ga_sb(mem+54800,40,0) in
+        let _w = sys_write(2, mem+54800+(_mw&0), 40) in sys_exit(1 + (_w & 0))
+      ) : (
+        let dfd = sys_openat((0-100), mem+56752, 1, 0) in
+        let mc = ga_fork_exec_wait(mem, mem+53000, av+(ga_put_u64_le(av,16,mem+54100)&0), (0-1), dfd, dfd) in
+        let tc = ga_fork_exec_wait(mem, mem+53000, av+(ga_put_u64_le(av,16,mem+54400)&0), (0-1), dfd, dfd) in
+        let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
+        (mc == 0 || tc == 0) ? (
+          let _mw = ga_put_u64_le(mem+54800,0,4705223969360270151) + ga_put_u64_le(mem+54800,8,4995695180055273305) + ga_put_u64_le(mem+54800,16,2327315652143830099) + ga_put_u64_le(mem+54800,24,7311146993653867886) + ga_put_u64_le(mem+54800,32,753072425037029983) + ga_sb(mem+54800,40,0) in
+          let _w = sys_write(2, mem+54800+(_mw&0), 40) in sys_exit(1 + ((_w+_cd)&0))
+        ) : (
+          let _p1 = ga_put_u64_le(mem+54800,0,4705223969360270151) + ga_put_u64_le(mem+54800,8,4995695180055273305) + ga_put_u64_le(mem+54800,16,2329296972264854611) + ga_put_u64_le(mem+54800,24,5781898878369165159) + ga_put_u64_le(mem+54800,32,7022366830531662657) + ga_put_u64_le(mem+54800,40,17279316457186676) in
+          let l1 = ga_put_dec(mem+54800, 47, mc) in
+          let _p2 = ga_put_u64_le(mem+54900,0,8386093307208561696) + ga_put_u64_le(mem+54900,8,67497329910885) in
+          let l2 = ga_put_dec(mem+54900, 14, tc) in
+          let _p3 = ga_sb(mem+54900, l2, 59) + ga_sb(mem+54900, l2+1, 32) in
+          let _w = sys_write(1, mem+54800+(_p1&0), l1) + sys_write(1, mem+54900+((_p2+_p3)&0), l2+2) in
+          sys_exit(0 + ((_w+_cd)&0))
+        )
+      )
+    )
+  );
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_run_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let first = argc > base ? cli_argv_ptr(base) : 0 in
+  let fl = first > 0 ? ga_strlen(mem + 64, first) : 0 in
+  (first > 0 && (fl >= 3 && ga_ub(first,fl-3)==46 && ga_ub(first,fl-2)==103 && ga_ub(first,fl-1)==115) && ga_file_exists(first) == 1) ? ga_do_dx_run(mem, argc, base, root_ptr) : (
+    let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,7810191106812043123) + ga_put_u64_le(mem+53500,24,439905234537) + ga_put_u64_le(mem+53600,0,8319398009853145903) + ga_put_u64_le(mem+53600,8,8315665150698156079) + ga_put_u64_le(mem+53600,16,6876562815129446191) + ga_put_u64_le(mem+53600,24,126886997486691) + ga_put_u64_le(mem+53900,0,7310012001352446767) + ga_put_u64_le(mem+53900,8,495652331886) + ga_put_u64_le(mem+54100,0,7596555726667150127) + ga_put_u64_le(mem+54100,8,8391718434515547231) + ga_put_u64_le(mem+54100,16,495652334697) + ga_put_u64_le(mem+54300,0,7311705249259221807) + ga_put_u64_le(mem+54300,8,1936141923) in
+    let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) + ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + ga_build_rp(mem,root_ptr,mem+54000,mem+54100) + ga_build_rp(mem,root_ptr,mem+54200,mem+54300) in
+    let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, mem+53800, mem+54000, mem+54200) in
+    ga_exec_pass(mem, mem+53000+(_er&0), argc, base, 0)
+  );
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_handoff(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let cnt = argc > base ? (argc - base) : 0 in
+  let bad = iterate(ga_opt_guard_step, cnt, (0 - 1), base) in
+  bad >= 0 ? (
+    let a = cli_argv_ptr(base + bad) in
+    let _w = sys_write(2, "ERR: unknown handoff option '", 29) + sys_write(2, a, ga_strlen(mem + 64, a)) + sys_write(2, "'\n", 2) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,8386654066593849203) + ga_put_u64_le(mem+53500,24,1718379822) + ga_put_u64_le(mem+53600,0,7435288419375215663) + ga_put_u64_le(mem+53600,8,3417791687091760499) + ga_put_u64_le(mem+53600,16,7161128497717408615) + ga_put_u64_le(mem+53600,24,1936141940) + ga_put_u64_le(mem+53800,0,7218553816783531309) + ga_put_u64_le(mem+53800,8,126918051589487) in
+    let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) in
+    let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, 0, 0, 0) in
+    ga_exec_pass(mem, mem+53000+(_er&0), argc, base, mem+53800)
+  );
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_evolve_route(mem:int, argc:int, base:int, root_ptr:int, force_apply:int) -> int =
+  (force_apply == 1 || (argc > base && ga_is_apply_flag(cli_argv_ptr(base)) == 1)) ? (
+    let nb = force_apply == 1 ? base : (base + 1) in
+    let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,7311150271066103667) + ga_put_u64_le(mem+53500,24,7380385139365012319) + ga_sb(mem+53500,32,0) + ga_put_u64_le(mem+53600,0,7435288419375215663) + ga_put_u64_le(mem+53600,8,3417791687091760499) + ga_put_u64_le(mem+53600,16,8533317948257825639) + ga_put_u64_le(mem+53600,24,8315666267287805797) + ga_sb(mem+53600,32,0) in
+    let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) in
+    let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, 0, 0, 0) in
+    ga_exec_pass(mem, mem+53000+(_er&0), argc, nb, 0)
+  ) : (
+    let _nw = ga_put_u64_le(mem+53800,0,111559299790437) in
+    ga_exec_gs(mem, root_ptr, mem+53800+(_nw&0), argc, base, 1)
+  );
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_impact_graph(mem:int, argc:int, base:int, root_ptr:int, cmd:int, is_graph:int) -> int =
+  let first = argc > base ? cli_argv_ptr(base) : 0 in
+  (first > 0 && ga_ub(first, 0) == 45 && ga_is_impact_ok_opt(first) == 0) ? (
+    let _w = sys_write(2, "ERR: unknown ", 13) + sys_write(2, cmd, ga_strlen(mem + 64, cmd)) + sys_write(2, " option '", 9) + sys_write(2, first, ga_strlen(mem + 64, first)) + sys_write(2, "'\n", 2) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let use_imp = ((first > 0 && ga_is_impact_ok_opt(first) == 1) || (is_graph == 1 && first == 0)) ? 1 : 0 in
+    let _ws = use_imp == 1 ? (ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,8386654066593849203) + ga_put_u64_le(mem+53500,24,1718379822) + ga_put_u64_le(mem+53600,0,7435288419375215663) + ga_put_u64_le(mem+53600,8,3417791687091760499) + ga_put_u64_le(mem+53600,16,7161128497717408615) + ga_put_u64_le(mem+53600,24,1936141940)) : (ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,7883937546482442099) + ga_put_u64_le(mem+53500,24,7380385139548971376) + ga_sb(mem+53500,32,0) + ga_put_u64_le(mem+53600,0,8319398009853145903) + ga_put_u64_le(mem+53600,8,8315665150698156079) + ga_put_u64_le(mem+53600,16,7021232118410995503) + ga_put_u64_le(mem+53600,24,495652336739)) in
+    let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) in
+    let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, 0, 0, 0) in
+    ga_exec_pass(mem, mem+53000+(_er&0), argc, base, 0)
+  );
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_unified_route(mem:int, argc:int, base:int, root_ptr:int, cmd:int) -> int =
+  let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,7307484473396125555) + ga_put_u64_le(mem+53500,24,439905234532) + ga_put_u64_le(mem+53600,0,8319398009853145903) + ga_put_u64_le(mem+53600,8,8315665150698156079) + ga_put_u64_le(mem+53600,16,7379550914814895919) + ga_put_u64_le(mem+53600,24,126886997157225) + ga_put_u64_le(mem+53900,0,8317981825891136303) + ga_put_u64_le(mem+53900,8,7434710102129519988) + ga_put_u64_le(mem+53900,16,7810136083935735667) + ga_put_u64_le(mem+53900,24,8299979573432710005) + ga_put_u64_le(mem+53900,32,7526464287069593960) + ga_put_u64_le(mem+53900,40,8247621846832591457) + ga_put_u64_le(mem+53900,48,1936141925) + ga_put_u64_le(mem+54100,0,7596573318853194543) + ga_put_u64_le(mem+54100,8,495652332899) in
+  let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) + ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + ga_build_rp(mem,root_ptr,mem+54000,mem+54100) in
+  let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, mem+53800, mem+54000, 0) in
+  ga_exec_pass(mem, mem+53000+(_er&0), argc, base, cmd);
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_release_check(mem:int, root_ptr:int) -> int =
+  let _ss = ga_put_u64_le(mem+54500,0,5996038443850289967) + ga_put_u64_le(mem+54500,8,5459285) in
+  let _sp = ga_build_rp(mem, root_ptr, mem+54400, mem+54500+(_ss&0)) in
+  ga_file_exists(mem+54400+(_sp&0)) == 0 ? (
+    let _w = sys_write(2, "GS_RELEASE_CHECK=FAIL missing=SHA256SUMS\n", 41) in sys_exit(1 + (_w & 0))
+  ) : (
+    let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,7307484473396125555) + ga_put_u64_le(mem+53500,24,439905234532) + ga_put_u64_le(mem+53600,0,8319398009853145903) + ga_put_u64_le(mem+53600,8,8315665150698156079) + ga_put_u64_le(mem+53600,16,7379550914814895919) + ga_put_u64_le(mem+53600,24,126886997157225) + ga_put_u64_le(mem+53900,0,8317981825891136303) + ga_put_u64_le(mem+53900,8,7434710102129519988) + ga_put_u64_le(mem+53900,16,7810136083935735667) + ga_put_u64_le(mem+53900,24,8299979573432710005) + ga_put_u64_le(mem+53900,32,7526464287069593960) + ga_put_u64_le(mem+53900,40,8247621846832591457) + ga_put_u64_le(mem+53900,48,1936141925) + ga_put_u64_le(mem+54100,0,7596573318853194543) + ga_put_u64_le(mem+54100,8,495652332899) + ga_put_u64_le(mem+54200,0,8515522072533887091) + ga_put_u64_le(mem+54200,8,521409229413) in
+    let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) + ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + ga_build_rp(mem,root_ptr,mem+54000,mem+54100) in
+    let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, mem+53800, mem+54000, 0) in
+    let _a = ga_put_u64_le(mem+58000,0,mem+53000+(_er&0)) + ga_put_u64_le(mem+58000,8,mem+54200) + ga_put_u64_le(mem+58000,16,root_ptr) + ga_put_u64_le(mem+58000,24,mem+54400) + ga_put_u64_le(mem+58000,32,0) in
+    let _ex = sys_execve(mem+53000, mem+58000+(_a&0), 0) in
+    sys_exit(127 + (_ex & 0))
+  );
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_run_sandboxed(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let _ws = ga_put_u64_le(mem+53500,0,7161113929356619311) + ga_put_u64_le(mem+53500,8,7435288371925050728) + ga_put_u64_le(mem+53500,16,8313485983125430131) + ga_put_u64_le(mem+53500,24,7304680735940764517) + ga_put_u64_le(mem+53500,32,7810772726903170668) + ga_put_u64_le(mem+53500,40,28829629450382953) + ga_put_u64_le(mem+53700,0,7435288419375215663) + ga_put_u64_le(mem+53700,8,8299412234289884531) + ga_put_u64_le(mem+53700,16,7435285125134508901) + ga_put_u64_le(mem+53700,24,8313485983125430131) + ga_put_u64_le(mem+53700,32,7304680735940764517) + ga_put_u64_le(mem+53700,40,7810772726903170668) + ga_put_u64_le(mem+53700,48,126886997225065) + ga_put_u64_le(mem+53900,0,7596573318853194543) + ga_put_u64_le(mem+53900,8,495652332899) + ga_put_u64_le(mem+54100,0,7161113929356619311) + ga_put_u64_le(mem+54100,8,7435288371925050728) + ga_put_u64_le(mem+54100,16,8313476010178207603) + ga_put_u64_le(mem+54100,24,7016459164253974113) + ga_put_u64_le(mem+54100,32,7290890626830197092) + ga_sb(mem+54100,40,108) + ga_sb(mem+54100,41,102) + ga_sb(mem+54100,42,0) + ga_put_u64_le(mem+54300,0,7435288419375215663) + ga_put_u64_le(mem+54300,8,8299412234289884531) + ga_put_u64_le(mem+54300,16,7435285125134508901) + ga_put_u64_le(mem+54300,24,8313476010178207603) + ga_put_u64_le(mem+54300,32,7016459164253974113) + ga_put_u64_le(mem+54300,40,7435005814906052964) + ga_sb(mem+54300,48,115) + ga_sb(mem+54300,49,0) + ga_put_u64_le(mem+54400,0,7236828798542312818) + ga_put_u64_le(mem+54400,8,431199121250) in
+  let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53600,mem+53700) + ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + ga_build_rp(mem,root_ptr,mem+54000,mem+54100) + ga_build_rp(mem,root_ptr,mem+54200,mem+54300) in
+  let _e = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53600, mem+53800, 0, 0) + ga_ensure_cas(mem, root_ptr, mem+54000, mem+54200, 0, 0, 0) in
+  ga_exec_gs(mem, root_ptr, mem+54400+(_e&0), argc, base, 0);
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_test_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let a0 = argc > base ? cli_argv_ptr(base) : 0 in
+  let a1 = argc > (base + 1) ? cli_argv_ptr(base + 1) : 0 in
+  let tf = (a0 > 0 && (ga_is_json_flag(a0) == 1 || ga_is_tap_flag(a0) == 1)) ? a1 : a0 in
+  let tfl = tf > 0 ? ga_strlen(mem + 64, tf) : 0 in
+  (tf > 0 && (tfl >= 3 && ga_ub(tf,tfl-3)==46 && ga_ub(tf,tfl-2)==103 && ga_ub(tf,tfl-1)==115)) ? ga_do_dx_test(mem, argc, base, root_ptr) : ga_do_test(mem, argc, base, root_ptr);
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_smoke_call(mem:int, root_ptr:int, c:int, a1:int, a2:int, expect_rc:int) -> int =
+  let ab = cli_argv_ptr(0) in
+  let _dw = ga_put_u64_le(mem+53000,0,7521983764486121828) + ga_sb(mem+53000,8,0) + ga_put_u64_le(mem+53032,0,128021959945517) + ga_put_u64_le(mem+56752,0,7815273878500238383) + ga_sb(mem+56752,8,108) + ga_sb(mem+56752,9,0) in
+  let av = mem + 58000 in
+  let _a = ga_put_u64_le(av,0,ab) + ga_put_u64_le(av,8,mem+53000+(_dw&0)) + ga_put_u64_le(av,16,mem+53032) + ga_put_u64_le(av,24,root_ptr) + ga_put_u64_le(av,32,c) in
+  let i1 = a1 > 0 ? (let _x = ga_put_u64_le(av,40,a1) in 48+(_x&0)) : 40 in
+  let i2 = a2 > 0 ? (let _x = ga_put_u64_le(av,i1,a2) in i1+8+(_x&0)) : i1 in
+  let _az = ga_put_u64_le(av, i2, 0) in
+  let dfd = sys_openat((0-100), mem+56752, 1, 0) in
+  let rc = ga_fork_exec_wait(mem, ab, av+((_a+_az)&0), (0-1), dfd, dfd) in
+  let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
+  expect_rc == 999 ? (rc != 0 ? 0 : 1) : (rc == expect_rc ? 0 : 1);
+
+effect(mmap, fs_rw, read, write, close, proc, execve, exit_group)
+fn ga_do_dx_smoke(mem:int, root_ptr:int) -> int =
+  let _hw = ga_put_u64_le(mem+54400,0,123610860105005) + ga_put_u64_le(mem+54432,0,3275090441139268909) + ga_put_u64_le(mem+54432,8,8825217081212496998) + ga_sb(mem+54432,16,0) + ga_put_u64_le(mem+54464,0,461229090915) + ga_put_u64_le(mem+54500,0,7162245557609128751) + ga_put_u64_le(mem+54500,8,130238242517867) + ga_put_u64_le(mem+54700,0,8083239443319369005) + ga_sb(mem+54700,8,121) + ga_sb(mem+54700,9,0) + ga_put_u64_le(mem+54732,0,8083243785765858605) + ga_sb(mem+54732,8,121) + ga_sb(mem+54732,9,0) in
+  let _cp = ga_build_rp(mem, root_ptr, mem+54600, mem+54500+(_hw&0)) in
+  let _s1 = ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,7824750)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,125823019609956)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,1953719668)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,474315907427)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8319381564436605283) + ga_sb(mem+54800,8,0)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,127970185342313)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,448562033255)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,133480762729846)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,28823076236845416)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,1953393004)&0),mem+54400,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8227360073151832436) + ga_put_u64_le(mem+54800,8,1702131055)&0),mem+54400,0,0) in
+  let _s2 = ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,474315907427)&0),mem+54464,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8319381564436605283) + ga_sb(mem+54800,8,0)&0),mem+54700,mem+54600,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8319381564436605283) + ga_sb(mem+54800,8,0)&0),mem+54732,mem+54600,0) in
+  let _s3 = ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,125823019609956)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,1953719668)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,474315907427)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8319381564436605283) + ga_sb(mem+54800,8,0)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,127970185342313)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,448562033255)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,133480762729846)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,28823076236845416)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,1953393004)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8227360073151832436) + ga_put_u64_le(mem+54800,8,1702131055)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8316297129382275440) + ga_sb(mem+54800,8,116) + ga_sb(mem+54800,9,0)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,8462949990295038320) + ga_sb(mem+54800,8,110) + ga_sb(mem+54800,9,101) + ga_sb(mem+54800,10,0)&0),mem+54432,0,2) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,474315907427)&0),mem+54464,mem+54432,2) in
+  let _tw = ga_put_u64_le(mem+54832,0,3275074807475827759) + ga_put_u64_le(mem+54832,8,3850627595019185523) + ga_sb(mem+54832,16,106) + ga_sb(mem+54832,17,0) + ga_put_u64_le(mem+54864,0,3275074807475827759) + ga_put_u64_le(mem+54864,8,3850627595019185523) + ga_put_u64_le(mem+54864,16,126886998191978) + ga_put_u64_le(mem+54896,0,3275074807475827759) + ga_put_u64_le(mem+54896,8,3850627595019185523) + ga_put_u64_le(mem+54896,16,126886998126442) + ga_put_u64_le(mem+54928,0,3275074807475827759) + ga_put_u64_le(mem+54928,8,3850627595019185523) + ga_put_u64_le(mem+54928,16,126886997274474) in
+  let _mk = sys_mkdirat((0-100), mem+54832+((_tw+_cp)&0), 493) in
+  let _s4 = ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,7824750)&0),(mem+54960+(ga_put_u64_le(mem+54960,0,1953719668)&0)),mem+54864,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,7824750)&0),(mem+54960+(ga_put_u64_le(mem+54960,0,128026154263411)&0)),mem+54896,0) in
+  let ffd = sys_openat((0-100), mem+54928, 577, 420) in
+  let _fw = ga_put_u64_le(mem+54960,0,6876549548204912230) + ga_put_u64_le(mem+54960,8,7582505037644521830) + ga_put_u64_le(mem+54960,16,7575122936771212398) + ga_put_u64_le(mem+54960,24,2339664125348574318) + ga_put_u64_le(mem+54960,32,3539898714592132413) + ga_put_u64_le(mem+54960,40,2879797887777312) in
+  let _fc = ffd >= 0 ? (sys_write(ffd, mem+54960+(_fw&0), 47) + sys_close(ffd)) : 0 in
+  let _s5 = ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,121450705811556)&0),mem+54896,0,0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,32777976876464228)&0),mem+54864,(mem+54992+(ga_put_u64_le(mem+54992,0,121424956763437)&0)),0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,32777976876464228)&0),mem+54864,(mem+54992+(ga_put_u64_le(mem+54992,0,482671340845)&0)),0) + ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,32777976876464228)&0),mem+54928,(mem+54992+(ga_put_u64_le(mem+54992,0,121424956763437)&0)),999) in
+  let _cu = sys_unlinkat((0-100),mem+54864,0) + sys_unlinkat((0-100),mem+54896,0) + sys_unlinkat((0-100),mem+54928,0) + sys_unlinkat((0-100),mem+54832,512) in
+  (_s1 + _s2 + _s3 + _s4 + _s5) == 0 ? (
+    let _mw = ga_put_u64_le(mem+54960,0,4993171805400160324) + ga_put_u64_le(mem+54960,8,11352995352637) in
+    let _w = sys_write(1, mem+54960+(_mw&0), 14) in sys_exit(0 + ((_w+_mk+_fc+_cu)&0))
+  ) : (
+    let _mw = ga_put_u64_le(mem+54960,0,4993171805400160324) + ga_put_u64_le(mem+54960,8,11322762806845) in
+    let _w = sys_write(2, mem+54960+(_mw&0), 14) in sys_exit(1 + ((_w+_mk+_fc+_cu)&0))
+  );
+
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
 fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
@@ -1430,6 +1822,10 @@ fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
   ) : (
     let cmd = cli_argv_ptr(base) in
     let abase = base + 1 in
+    (argc > abase && ga_is_help_skip(cmd) == 0 && ga_is_help_flag(cli_argv_ptr(abase)) == 1) ? (
+      let _w = sys_write(1, "Usage: scripts/gs ", 18) + sys_write(1, cmd, ga_strlen(mem + 64, cmd)) + sys_write(1, " [options]\n", 11) in
+      sys_exit(0 + (_w & 0))
+    ) :
     ga_is_help_cmd(cmd) == 1 ? (
       let hb = mem + 12368 in
       let _hw = ga_sb(hb,0,104) + ga_sb(hb,1,101) + ga_sb(hb,2,108) + ga_sb(hb,3,112) + ga_sb(hb,4,0) in
@@ -1444,6 +1840,7 @@ fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
       ) : ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1)
     ) :
     (ga_is_gs_root_a(cmd) == 1 || ga_is_gs_root_b(cmd) == 1) ? ga_exec_gs(mem, root_ptr, cmd, argc, abase, 1) :
+    ga_is_ci_stats(cmd) == 1 ? ga_do_ci_stats(mem, argc, abase, root_ptr) :
     ga_is_apps_cmd(cmd) == 1 ? ga_exec_seed(mem, root_ptr, cmd, argc, abase, 1) :
     ga_is_pins_cmd(cmd) == 1 ? (
       let cnt = argc > abase ? (argc - abase) : 0 in
@@ -1455,8 +1852,27 @@ fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
       ) : ga_exec_seed(mem, root_ptr, cmd, argc, abase, 0)
     ) :
     (ga_is_seed_a(cmd) == 1 || ga_is_seed_b(cmd) == 1) ? ga_exec_seed(mem, root_ptr, cmd, argc, abase, 0) :
+    ga_is_canon(cmd) == 1 ? (
+      (argc > abase && ga_is_canon_sub_check(cli_argv_ptr(abase)) == 1) ? ga_do_canon_check(mem, argc, abase + 1, root_ptr) : ga_do_canon(mem, argc, abase, root_ptr)
+    ) :
+    ga_is_test(cmd) == 1 ? ga_do_test_route(mem, argc, abase, root_ptr) :
+    ga_is_run_cmd(cmd) == 1 ? ga_do_run_route(mem, argc, abase, root_ptr) :
+    ga_is_replay_cmd(cmd) == 1 ? ga_do_replay(mem, argc, abase, root_ptr) :
+    ga_is_dx_smoke_cmd(cmd) == 1 ? ga_do_dx_smoke(mem, root_ptr) :
+    ga_is_run_sb_cmd(cmd) == 1 ? ga_do_run_sandboxed(mem, argc, abase, root_ptr) :
+    ga_is_handoff_cmd(cmd) == 1 ? ga_do_handoff(mem, argc, abase, root_ptr) :
+    ga_is_evolve_cmd(cmd) == 1 ? ga_do_evolve_route(mem, argc, abase, root_ptr, 0) :
+    ga_is_evolve_apply_cmd(cmd) == 1 ? ga_do_evolve_route(mem, argc, abase, root_ptr, 1) :
+    ga_is_impact_cmd(cmd) == 1 ? ga_do_impact_graph(mem, argc, abase, root_ptr, cmd, 0) :
+    ga_is_graph_cmd(cmd) == 1 ? ga_do_impact_graph(mem, argc, abase, root_ptr, cmd, 1) :
+    (ga_is_unified_a(cmd) == 1 || ga_is_unified_b(cmd) == 1) ? ga_do_unified_route(mem, argc, abase, root_ptr, cmd) :
+    ga_is_sha_verify_cmd(cmd) == 1 ? (
+      let _sv = ga_put_u64_le(mem+54200,0,8515522072533887091) + ga_put_u64_le(mem+54200,8,521409229413) in
+      ga_do_unified_route(mem, argc, abase, root_ptr, mem+54200+(_sv&0))
+    ) :
+    ga_is_release_check_cmd(cmd) == 1 ? ga_do_release_check(mem, root_ptr) :
     ga_is_check(cmd) == 1 ? ga_do_check(mem, argc, abase, root_ptr) :
-    (ga_is_lint(cmd) == 1 || ga_is_audit_tmp(cmd) == 1 || ga_is_exec_det(cmd) == 1) ? ga_do_lint(mem, argc, abase, root_ptr, cmd) :
+    (ga_is_lint(cmd) == 1 || ga_is_audit_tree_cmd(cmd) == 1 || ga_is_audit_tmp(cmd) == 1 || ga_is_exec_det(cmd) == 1) ? ga_do_lint(mem, argc, abase, root_ptr, cmd) :
     ga_is_target_route(cmd) == 1 ? ga_do_target_route(mem, argc, abase, root_ptr) :
     ga_is_infer_abi(cmd) == 1 ? ga_do_infer_abi(mem, argc, abase) :
     ga_is_dx_run(cmd) == 1 ? ga_do_dx_run(mem, argc, abase, root_ptr) :
@@ -1471,7 +1887,7 @@ fn ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
 fn main(_argc0:int) -> int =
   let argc = cli_argc() in
-  let mem = sys_mmap_rw(16384) in
+  let mem = sys_mmap_rw(65536) in
   argc < 2 ? (
     let _w = sys_write(2, "Usage: gs_aux <check|lint|audit-tree|audit-tmp|exec-det|canon|target-route|test> [--root <dir>] [args...]\n", 106) in
     sys_exit(2 + (_w & 0))
