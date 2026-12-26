@@ -5,7 +5,7 @@ ROOT="$(git rev-parse --show-toplevel)"; cd "$ROOT"
 SEED="$ROOT/bootstrap/gs-seed.x86_64.elf"
 STAGED_ADDED="$(git diff --cached --name-only --diff-filter=A)"
 STAGED_ALL="$(git diff --cached --name-only)"
-trap 'rm -f "${MOR_TMP:-}" "${VSS_BIN:-}" "${HYG_BIN:-}" "${CB:-}" "${RB:-}" "${IB:-}" "${CAT_BIN:-}" "${ARENA_BIN:-}"' EXIT
+trap 'rm -f "${MOR_TMP:-}" "${VSS_BIN:-}" "${HYG_BIN:-}" "${CB:-}" "${RB:-}" "${IB:-}" "${CAT_BIN:-}" "${ARENA_BIN:-}" "${FCG_BIN:-}"' EXIT
 if [ -n "$STAGED_ADDED" ] && [ -f "$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.gs" ]; then
   MOR_BIN="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_check_phase0_moratorium.elf"
   [ -x "$MOR_BIN" ] || MOR_BIN="$ROOT/scripts/pure-gs/gs_check_phase0_moratorium.elf"
@@ -50,5 +50,11 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/gs-arena-gate/gs_blind_arena_
   env -i PATH="" "$SEED" --det-compile "$ROOT/tools/gs-arena-gate/gs_blind_arena_gate.gs" "$ARENA_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (GS_BLIND_ARENA_GATE compile)" >&2; exit 1; }
   ARENA_VAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" "$ARENA_BIN" | od -An -t u1 -N8 | tr -d ' \n')"
   [ "$ARENA_VAL" = "00000000" ] || { echo "PRE-COMMIT FAIL (GS_BLIND_ARENA_GATE val=$ARENA_VAL)" >&2; exit 1; }
+fi
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-arena-gate/gs_fleet_cutover_guard\.gs$' && [ -x "$SEED" ]; then
+  FCG_BIN="/tmp/gs-pc-fcg-$.elf"
+  env -i PATH="" "$SEED" --det-compile "$ROOT/tools/gs-arena-gate/gs_fleet_cutover_guard.gs" "$FCG_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (GS_FLEET_CUTOVER_GUARD compile)" >&2; exit 1; }
+  FCG_VAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" "$FCG_BIN" | od -An -t u1 -N8 | tr -d ' \n')"
+  [ "$FCG_VAL" = "00000000" ] || { echo "PRE-COMMIT FAIL (GS_FLEET_CUTOVER_GUARD val=$FCG_VAL)" >&2; exit 1; }
 fi
 exit 0

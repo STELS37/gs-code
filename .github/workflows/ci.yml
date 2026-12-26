@@ -37,3 +37,12 @@ jobs:
           else scripts/gs verify; fi
       - name: Run unified dynamic test suite
         run: mkdir -p .gs-cache/cas && sh scripts/gs-selfhost-compile.sh scripts/pure-gs/gs_test_all.gs .gs-cache/cas/gs_test_all.elf --regions 0 --scalars 0 --no-isolate && env -i PATH="" .gs-cache/cas/gs_test_all.elf --selftest
+      - name: Blind arena & fleet cutover gates
+        run: |
+          mkdir -p .gs-cache/cas
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs .gs-cache/cas/gs_blind_arena_gate.elf
+          VAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" .gs-cache/cas/gs_blind_arena_gate.elf | od -An -t u1 -N8 | tr -d ' \n')"
+          [ "$VAL" = "00000000" ]
+          ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_fleet_cutover_guard.gs .gs-cache/cas/gs_fleet_cutover_guard.elf
+          FVAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" .gs-cache/cas/gs_fleet_cutover_guard.elf | od -An -t u1 -N8 | tr -d ' \n')"
+          [ "$FVAL" = "00000000" ]
