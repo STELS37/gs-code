@@ -5,7 +5,7 @@ Derived `.elf` artifacts are built on demand into `.gs-cache/cas/<sha256>` and n
 
 | Artifact | Bytes | SHA-256 | Role |
 |---|---:|---|---|
-| `bootstrap/gs-seed.x86_64.elf` | `116424 B` | `5c3090c2ca5f3f9dd7bcbc7efe893af95b02ad0d6e40e3d689f7cc222fe3f120` | `gs multicall v23` seed |
+| `bootstrap/gs-seed.x86_64.elf` | `118064 B` | `300a0be19dbe02a5911e05ca9d8218f272e6b6a0a65171e54011f97ca99c2a73` | `gs multicall v23` seed |
 | `bootstrap/stages/gs_launcher_p2.elf` | `79069 B` | `5867847aa59288e4f1f06ad4a1e64093f84aecadbf8c8676301292b7ce804747` | stage |
 | `bootstrap/stages/native-record-elf-linker-linux.elf` | `171071 B` | `2a7d804cfd6f9f80d7f74ab4ad6531d664f6063a831247cd11612dcbbf9caef3` | stage |
 | `bootstrap/stages/native-record-emitter-linux.elf` | `103535 B` | `99ac7e463f8827bd4d80db21af912302da41081577352c292d11fe2bcb2e0d92` | stage |
@@ -13,9 +13,10 @@ Derived `.elf` artifacts are built on demand into `.gs-cache/cas/<sha256>` and n
 | `bootstrap/stages/native-source-inventory-builder-linux.elf` | `107471 B` | `c73c845402743d9b7cfb3539cf770467639e467c812c32c96394ecd3a60e67f5` | stage |
 | `bootstrap/stages/native-source-inventory-resolver-linux.elf` | `48847 B` | `06c29c798ea1d47825fd40db2e5a4681ca7153a46f1ed058226a9be4f8d75bf8` | stage |
 
-**Total tracked ELF bytes:** `834832 B` (`815.27 KiB`, `<1 MiB`).
+**Total tracked ELF bytes:** `733320 B` (`716.13 KiB`, `<1 MiB`, headroom `315256 B`, `headroom_warn=false`).
 
 ## Verification (`env -i PATH=""`)
 - `./bootstrap/gs-seed.x86_64.elf doctor .`
+- `./bootstrap/gs-seed.x86_64.elf supply-chain-verify --json --strict-headroom .`
 - `./bootstrap/gs-seed.x86_64.elf selftest`
-- `./bootstrap/gs-seed.x86_64.elf fixed-point` (`5/5_PASS`)
+- `./bootstrap/gs-seed.x86_64.elf fixed-point`
