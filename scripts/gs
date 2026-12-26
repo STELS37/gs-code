@@ -43,6 +43,7 @@ Commands:
   law-check    Execute & verify domain laws/witnesses & topology (scripts/pure-gs/gs_law_check_cli.elf)
   map          Compact deterministic GS program map (scripts/pure-gs/gs_map.elf)
   xray         Zero-MD whole-program architectural X-ray (scripts/pure-gs/gs_xray_cli.elf map)
+  proof-summary  Live Zero-MD proof/effect summary (.gs-cache/cas fallback; also map --proof / xray --proof)
   impact       Bidirectional blast-radius: callers, callees, laws & effects (scripts/pure-gs/gs_impact_cli.elf)
   replay       Deterministic execution trace replay verifier (scripts/pure-gs/gs_replay_cli.elf)
   effect-check Static call-graph effect(...) verification (scripts/pure-gs/gs_effect_bpf_cli.elf --check)
@@ -72,6 +73,158 @@ exec_target() {
   exec "$_t" "$@"
 }
 
+read_le64_dec() {
+  _od_out="$(od -An -v -t u1 | tr -s ' \n' ' ')"
+  _val=0
+  _shift=0
+  for _b in $_od_out; do
+    _val=$((_val | (_b << _shift)))
+    _shift=$((_shift + 8))
+  done
+  [ "$_shift" -eq 64 ] || return 1
+  printf '%s' "$_val"
+}
+
+is_uint() {
+  case "${1:-}" in
+    ''|*[!0-9]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+ensure_proof_cas() {
+  _pdir="$ROOT/integration/phase42-proof-receipt-deadlock"
+  _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  _xray_elf="$ROOT/.gs-cache/cas/gs_xray_map_proof_summary.elf"
+  _gate_elf="$ROOT/.gs-cache/cas/gs_bl051_receipt_gate.elf"
+  if [ ! -x "$_xray_elf" ] || [ ! -x "$_gate_elf" ]; then
+    if [ ! -x "$_seed" ]; then
+      echo "PROOF_GATE=FAIL reason=MISSING_SEED seed=$_seed" >&2
+      exit 1
+    fi
+    mkdir -p "$ROOT/.gs-cache/cas"
+    if [ ! -x "$_xray_elf" ]; then
+      "$_seed" --det-compile "$_pdir/gs_xray_map_proof_summary.gs" "$_xray_elf" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null || {
+        echo "PROOF_GATE=FAIL reason=COMPILE_XRAY_SUMMARY" >&2
+        exit 1
+      }
+      chmod 755 "$_xray_elf"
+    fi
+    if [ ! -x "$_gate_elf" ]; then
+      "$_seed" --det-compile "$_pdir/gs_bl051_receipt_gate.gs" "$_gate_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
+        echo "PROOF_GATE=FAIL reason=COMPILE_BL051_GATE" >&2
+        exit 1
+      }
+      chmod 755 "$_gate_elf"
+    fi
+  fi
+}
+
+run_le64_elf() {
+  _bin="$1"
+  shift
+  for _arg in "$@"; do
+    _v="$_arg"
+    _i=0
+    while [ "$_i" -lt 8 ]; do
+      _b=$((_v & 255))
+      printf "\\$(printf '%03o' "$_b")"
+      _v=$((_v >> 8))
+      _i=$((_i + 1))
+    done
+  done | env -i PATH="" "$_bin" 2>/dev/null | read_le64_dec
+}
+
+exec_proof_summary() {
+  ensure_proof_cas
+  _xray_elf="$ROOT/.gs-cache/cas/gs_xray_map_proof_summary.elf"
+  _gate_elf="$ROOT/.gs-cache/cas/gs_bl051_receipt_gate.elf"
+  if [ "${1:-}" = "--raw" ]; then
+    shift
+    exec "$_xray_elf" "$@"
+  fi
+  if [ "${1:-}" = "--verify" ]; then
+    shift
+    if [ "$#" -lt 8 ]; then
+      echo "PROOF_GATE=FAIL code=2 reason=MISSING_RECEIPT_ARGS need>=8 got=$#" >&2
+      exit 2
+    fi
+    _op="$1"; _sym="$2"; _law="$3"; _eff="$4"; _bpf="$5"; _rep="$6"; _allow="$7"; _tag="$8"
+    _alo="${9:-258}"; _ahi="${10:-0}"; _cfg="${11:-2059}"
+    for _n in "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_allow" "$_tag" "$_alo" "$_ahi" "$_cfg"; do
+      if ! is_uint "$_n"; then
+        echo "PROOF_GATE=FAIL code=2 reason=INVALID_RECEIPT_ARG val=$_n" >&2
+        exit 2
+      fi
+    done
+    _rc="$(run_le64_elf "$_gate_elf" 1 "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_allow" "$_tag" "$_alo" "$_ahi" "$_cfg")" || {
+      echo "PROOF_GATE=FAIL code=1 reason=EXEC_ERROR" >&2
+      exit 1
+    }
+    if [ "$_rc" -ne 0 ]; then
+      echo "PROOF_GATE=FAIL code=$_rc symbol_h=$_sym eff_mask=$_eff law_h=$_law bpf_dig=$_bpf" >&2
+      exit "$_rc"
+    fi
+    printf 'PROOF_GATE=PASS\top_kind=%s\tsymbol_h=%s\teff_mask=%s\tlaw_h=%s\tbpf_dig=%s\n' "$_op" "$_sym" "$_eff" "$_law" "$_bpf"
+    exit 0
+  fi
+  if [ "${1:-}" = "--tag" ]; then
+    shift
+    if [ "$#" -lt 6 ]; then
+      echo "PROOF_GATE=FAIL code=2 reason=MISSING_TAG_ARGS need>=6 got=$#" >&2
+      exit 2
+    fi
+    _op="$1"; _sym="$2"; _law="$3"; _eff="$4"; _bpf="$5"; _rep="$6"
+    _alo="${7:-258}"; _ahi="${8:-0}"; _cfg="${9:-2059}"
+    for _n in "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" "$_alo" "$_ahi" "$_cfg"; do
+      if ! is_uint "$_n"; then
+        echo "PROOF_GATE=FAIL code=2 reason=INVALID_TAG_ARG val=$_n" >&2
+        exit 2
+      fi
+    done
+    _tag_out="$(run_le64_elf "$_gate_elf" 2 "$_op" "$_sym" "$_law" "$_eff" "$_bpf" "$_rep" 504 0 "$_alo" "$_ahi" "$_cfg")" || {
+      echo "PROOF_GATE=FAIL code=1 reason=TAG_EXEC_ERROR" >&2
+      exit 1
+    }
+    printf '%s\n' "$_tag_out"
+    exit 0
+  fi
+  _xrc="$(run_le64_elf "$_xray_elf" 0 0 0 0 0 0 0 0)" || {
+    echo "PROOF_GATE=FAIL code=1 reason=XRAY_EXEC_ERROR" >&2
+    exit 1
+  }
+  _grc="$(run_le64_elf "$_gate_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || {
+    echo "PROOF_GATE=FAIL code=1 reason=BL051_EXEC_ERROR" >&2
+    exit 1
+  }
+  if [ "$_xrc" -ne 0 ] || [ "$_grc" -ne 0 ]; then
+    echo "PROOF_GATE=FAIL xray_selftest=$_xrc bl051_selftest=$_grc" >&2
+    exit 1
+  fi
+  printf 'PROOF_GATE=PASS\txray_selftest=%s\tbl051_selftest=%s\n' "$_xrc" "$_grc"
+  exit 0
+}
+
+exec_pure_gs_tool() {
+  _bin="$1"
+  shift
+  for _cand in     "$SCRIPTS_DIR/pure-gs/$_bin"     "$ROOT/.gs-cache/cas/$_bin"     "$ROOT/.gs-cache/pure-gs/$_bin"     "$ROOT/.gs-cache/$_bin"; do
+    if [ -x "$_cand" ]; then
+      exec "$_cand" "$@"
+    fi
+  done
+  if command -v "$_bin" >/dev/null 2>&1; then
+    exec "$_bin" "$@"
+  fi
+  _src="$SCRIPTS_DIR/pure-gs/.gs"
+  if [ -f "$_src" ]; then
+    echo "GS_UNIFIED_CLI=FAIL (missing binary $_bin; checked $SCRIPTS_DIR/pure-gs, $ROOT/.gs-cache, PATH; source intact at $_src)" >&2
+  else
+    echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/$_bin)" >&2
+  fi
+  exit 1
+}
+
 case "$CMD" in
   help|-h|--help)
     usage
@@ -81,6 +234,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-doctor.sh" "$@"
     ;;
   test)
+    case "${1:-}" in --all|--fast|--dry-run|--jobs|--jobs=*|--exclude|--exclude=*) exec_target "$SCRIPTS_DIR/gs-test-all.sh" "$@";; esac
     exec_target "$SCRIPTS_DIR/gs-self-test.sh" "$@"
     ;;
   bench)
@@ -212,17 +366,28 @@ case "$CMD" in
   trace-replay)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_trace_replay.elf" "$@"
     ;;
+  proof-summary)
+    exec_proof_summary "$@"
+    ;;
   map)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_map.elf" "$@"
+    if [ "${1:-}" = "--proof" ]; then
+      shift
+      exec_proof_summary "$@"
+    fi
+    exec_pure_gs_tool "gs_map.elf" "$@"
     ;;
   xray)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" map "$@"
+    if [ "${1:-}" = "--proof" ]; then
+      shift
+      exec_proof_summary "$@"
+    fi
+    exec_pure_gs_tool "gs_xray_cli.elf" map "$@"
     ;;
   xray-impact)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" impact "$@"
+    exec_pure_gs_tool "gs_xray_cli.elf" impact "$@"
     ;;
   semantic-audit)
-    exec_target "$SCRIPTS_DIR/pure-gs/gs_xray_cli.elf" audit "$@"
+    exec_pure_gs_tool "gs_xray_cli.elf" audit "$@"
     ;;
   impact)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_impact_cli.elf" "$@"
@@ -267,10 +432,11 @@ case "$CMD" in
       gcc -nostdlib -static -Os -ffreestanding -fno-builtin -fno-stack-protector -fno-asynchronous-unwind-tables \
         -Wl,-Ttext-segment=0x1000000 -I"$_sb_dir" "$_sb_src" -o "$_sb_runner"
     fi
-    _sb_env="$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"
-    if [ -x "$_sb_env" ]; then
-      exec "$_sb_env" "$_sb_runner" "$@"
-    fi
+    for _sb_env in "$ROOT/.gs-cache/cas/gs_env_exec.elf" "$ROOT/.gs-cache/gs_env_exec.elf" "$ROOT/selfhost-pure-gs/bin/gs_env_exec.elf"; do
+      if [ -x "$_sb_env" ]; then
+        exec "$_sb_env" "$_sb_runner" "$@"
+      fi
+    done
     exec "$_sb_runner" "$@"
     ;;
   *)
