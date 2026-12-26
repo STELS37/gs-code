@@ -1964,6 +1964,131 @@ effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group
   sys_exit(1 + ((z12 + w1 + w2 + w3) & 0))
   )))))))))))))))));
 
+
+// === --backup-proof-repair (pure-GS zero-libc ExecCondition for server-storage-gc-backup-proof-repair.service) ===
+/// Write NUL-terminated --backup-proof-repair CLI flag.
+effect(mmap) fn eg_put_f_bpr(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 98) + eg_sb(p, 3, 97) + eg_sb(p, 4, 99) + eg_sb(p, 5, 107) + eg_sb(p, 6, 117) + eg_sb(p, 7, 112) +
+  eg_sb(p, 8, 45) + eg_sb(p, 9, 112) + eg_sb(p, 10, 114) + eg_sb(p, 11, 111) + eg_sb(p, 12, 111) + eg_sb(p, 13, 102) + eg_sb(p, 14, 45) + eg_sb(p, 15, 114) +
+  eg_sb(p, 16, 101) + eg_sb(p, 17, 112) + eg_sb(p, 18, 97) + eg_sb(p, 19, 105) + eg_sb(p, 20, 114) + eg_sb(p, 21, 0);
+
+
+/// Parse CLI args for --backup-proof-repair (strict NUL-terminated flags, fail-closed rc=2 / rc=78).
+effect(mmap) fn eg_bpr_arg_step(acc:int, i:int, ctx:int) -> int =
+  let st = ctx + 1536 in
+  (eg_rd64(st, 0) != 0) ? acc : (
+    let sn = eg_rd64(st, 24) in
+    sn != 0 ? (let z = eg_wr64(st, 24, 0) in acc + (z & 0)) : (
+      let a = cli_argv_ptr(i + 2) in
+      let argc = cli_argc() in
+      let sc = ctx + 348160 in
+      let lbase = ctx + 2048 in
+      eg_cstr_eq(a, lbase + 64, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let r = eg_copy_cstr_bounded(ctx + 256, cli_argv_ptr(i + 3), 256, sc) in
+          r < 0 ? eg_wr64(st, 0, 78) : eg_wr64(st, 24, 1))
+      ) : (
+      eg_cstr_eq(a, lbase + 192, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let nv = eg_on_parse_u64_strict(cli_argv_ptr(i + 3), sc) in
+          nv < 0 ? eg_wr64(st, 0, 22) : eg_wr64(st, 8, 1) + eg_wr64(st, 16, nv) + eg_wr64(st, 24, 1))
+      ) : eg_wr64(st, 0, 2))));
+
+/// Evaluate backup-success.json freshness and 30h repair window; exit 1 when fresh (skip), 0 when repair needed.
+effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group) fn eg_backup_proof_repair(mem:int) -> int =
+  let ctx = sys_mmap_rw(524288) in
+  let cfg = ctx + 0 in
+  let sc = ctx + 348160 in
+  let st = ctx + 1536 in
+  let lbase = ctx + 2048 in
+  let bgp = ctx + 256 in
+  let sb = ctx + 1600 in
+  let hostp = ctx + 1856 in
+  let hostbuf = ctx + 1920 in
+  let bbuf = ctx + 4096 in
+  let bsid = ctx + 70000 in
+  let bhost = ctx + 70256 in
+  let agebuf = ctx + 70512 in
+  let lenslot = ctx + 70928 in
+  let tslot = ctx + 70960 in
+  let zp = eg_put_on_def_bg(bgp) + eg_put_on_hostpath(hostp) +
+           eg_put_on_f_bg(lbase + 64) + eg_put_on_f_ne(lbase + 192) +
+           eg_put_on_k_sid(lbase + 256) + eg_put_on_k_host(lbase + 320) + eg_put_on_k_gen(lbase + 384) +
+           eg_wr64(st, 0, 0) + eg_wr64(st, 8, 0) + eg_wr64(st, 16, 0) + eg_wr64(st, 24, 0) in
+  let argc = cli_argc() in
+  let na = argc > 2 ? argc - 2 : 0 in
+  let za = iterate(eg_bpr_arg_step, na, 0, ctx + (zp & 0)) in
+  let err = eg_rd64(st, 0) in
+  err == 78 ? (
+    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
+    sys_exit(78 + ((wp + za) & 0))
+  ) : (
+  err == 12 ? (
+    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=missing-value why=flag-requires-argument fix=pass value after --backup-gate or --now-epoch\n", 120) in
+    sys_exit(2 + ((wp + za) & 0))
+  ) : (
+  err == 22 ? (
+    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=invalid-now-epoch why=expected-unsigned-integer-seconds fix=pass --now-epoch <unix-seconds>\n", 121) in
+    sys_exit(2 + ((wp + za) & 0))
+  ) : (
+  err != 0 ? (
+    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --backup-proof-repair [--backup-gate <abs>] [--now-epoch <sec>]\n", 139) in
+    sys_exit(2 + ((wp + za) & 0))
+  ) : (
+  eg_path_safe(bgp, 256, sc) == 0 ? (
+    let wp = sys_write(2, "BACKUP_PROOF_REPAIR=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 123) in
+    sys_exit(78 + (wp & 0))
+  ) : (
+  let zclk = sys_clock_gettime(0, tslot) in
+  let now = eg_rd64(st, 8) == 1 ? eg_rd64(st, 16) : eg_rd64(tslot, 0) in
+  let blr = eg_on_load_secure_json(bgp, sb, bbuf, 32768, lenslot, sc + (zclk & 0)) in
+  blr != 0 ? (
+    let w1 = blr == 1 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-missing\n", 55) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-missing why=gate-file-not-found fix=run backup service to recreate /var/lib/server-storage-gc/gates/backup-success.json\n", 163)) :
+             blr == 2 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-not-regular\n", 59) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-not-regular why=symlink-or-special-file-rejected fix=replace gate path with regular root-owned 0600 JSON file\n", 153)) :
+             blr == 3 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-insecure-metadata\n", 65) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-insecure-metadata why=must-be-uid0-gid0-mode0600 fix=run chown 0:0 and chmod 0600 on backup gate file\n", 145)) :
+             blr == 5 ? (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-not-object\n", 58) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-not-object why=top-level-json-must-be-object fix=rewrite backup gate file as a valid JSON object\n", 140)) :
+                        (sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-invalid-json\n", 60) + sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-invalid-json why=empty-or-unreadable-json fix=regenerate backup gate JSON atomically\n", 128)) in
+    sys_exit(0 + (w1 & 0))
+  ) : (
+  let blen = eg_rd64(lenslot, 0) in
+  let bslen = eg_on_json_str(bbuf, blen, lbase + 256, 11, bsid, 80, cfg, sc) in
+  eg_on_is_hex64(bsid, bslen) == 0 ? (
+    let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-snapshot-id-invalid\n", 61) +
+             sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-snapshot-id-invalid why=expected-64-hex-chars fix=write full 64-hex snapshot_id in backup gate JSON\n", 137) in
+    sys_exit(0 + (w1 & 0))
+  ) : (
+  let hlen = eg_on_read_hostname(hostp, hostbuf, 64) in
+  let bhlen = eg_on_json_str(bbuf, blen, lbase + 320, 4, bhost, 64, cfg, sc) in
+  (bhlen <= 0 || bhlen != hlen || eg_streq_n(bhost, hostbuf, hlen, sc) == 0) ? (
+    let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-host-mismatch\n", 55) +
+             sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-host-mismatch why=gate-host-differs-from-nodename fix=ensure backup gate host matches local uname nodename\n", 144) in
+    sys_exit(0 + (w1 & 0))
+  ) : (
+  let gen = eg_json_int(bbuf, blen, lbase + 384, 15, 0, cfg, sc) in
+  gen <= 0 ? (
+    let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-time-invalid\n", 54) +
+             sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-time-invalid why=generated_epoch-missing-or-nonpositive fix=set integer generated_epoch in backup gate JSON\n", 145) in
+    sys_exit(0 + (w1 & 0))
+  ) : (
+  (gen > now + 300 || now - gen > 129600) ? (
+    let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=backup-proof-stale-or-future\n", 63) +
+             sys_write(2, "BACKUP_PROOF_REPAIR=WARN what=backup-proof-stale-or-future why=age-exceeds-36h-or-future-skew-300s fix=run backup service to refresh backup-success.json\n", 153) in
+    sys_exit(0 + (w1 & 0))
+  ) : (
+  let age = now > gen ? (now - gen) : 0 in
+  let alen = eg_out_u64(agebuf, 32, age, sc) in
+  age < 108000 ? (
+    let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=SKIP reason=fresh age_seconds=", 50) in
+    let w2 = sys_write(1, agebuf, alen) in
+    let w3 = sys_write(1, "\n", 1) in
+    sys_exit(1 + ((w1 + w2 + w3) & 0))
+  ) : (
+    let w1 = sys_write(1, "BACKUP_PROOF_REPAIR=NEEDED reason=refresh-window age_seconds=", 61) in
+    let w2 = sys_write(1, agebuf, alen) in
+    let w3 = sys_write(1, "\n", 1) in
+    sys_exit(0 + ((w1 + w2 + w3) & 0))
+  )))))))))));
+
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let cmdlit = mem + 256 in
@@ -1988,8 +2113,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
             eg_sb(shlit, 0, 45) + eg_sb(shlit, 1, 104) + eg_sb(shlit, 2, 0) in
   let is_help = (argc == 2 && (eg_cstr_eq(cli_argv_ptr(1), hlit, 32, sc) == 1 || eg_cstr_eq(cli_argv_ptr(1), shlit, 32, sc) == 1)) ? 1 : 0 in
   is_help == 1 ? (
-    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--help]\n", 209) in
-    sys_exit(wh == 209 ? 0 : 1 + ((z + zhl) & 0))
+    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--backup-proof-repair|--help]\n", 231) in
+    sys_exit(wh == 231 ? 0 : 1 + ((z + zhl) & 0))
   ) : (
   let adglit = mem + 1344 in
   let drplit = mem + 1384 in
@@ -2002,6 +2127,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
   let zon = eg_put_f_on(onlit) in
   let is_on = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), onlit, 32, sc) : 0 in
   is_on == 1 ? eg_offsite_needed(mem) + ((zad + zon) & 0) : (
+  let bprlit = mem + 1464 in
+  let zbpr = eg_put_f_bpr(bprlit) in
+  let is_bpr = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), bprlit, 32, sc) : 0 in
+  is_bpr == 1 ? eg_backup_proof_repair(mem) + ((zad + zon + zbpr) & 0) : (
   let is_st = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), stlit, 32, sc) : 0 in
   is_st == 1 ? (argc == 2 ? eg_selftest(mem) : (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0)))) : (
     let selit = mem + 704 in
@@ -2077,4 +2206,4 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
                   sys_write(1, "{\"schema_version\":1,\"witness_forced_cmd\":0,\"proxy_forced_cmd\":0}\n", 65)
       ) in
       sys_exit(w == 65 ? 0 : 1 + ((z + zx) & 0))
-    )))))))))));
+    ))))))))))));
