@@ -1314,11 +1314,11 @@
         "scripts/cutover-s4-rs-hop256.sh",
         "scripts/verify-game-session-1200-direct.py",
         "src/selfhost/record-emitter.gs",
-        "selfhost-pure-gs/bin/gs_driver_p3.elf",
         "selfhost-pure-gs/gen/SHA256SUMS"
       ],
       "dependencies": [
-        "python3"
+        "python3",
+        "selfhost-pure-gs/bin/gs_driver_p3.elf"
       ],
       "cmd": [
         "python3",
@@ -1377,6 +1377,29 @@
       "expected_result": "exit 0 and NATIVE_SESSION_SUPERVISOR=PASS apps=6/6 parity=664/664 det=2/2",
       "real_failure_mode": "regression in pure-GS zero-libc session_pool_supervisor.gs (det 2/2, zero-libc, SHA-256 verification, env={} fork/execve, CLOCK_MONOTONIC timeout watchdog, SIGKILL auto-restart, kill-switch, framing validation, or byte-exact parity across 6 prod Frame-ABI apps)",
       "mandatory": true
+    },
+    {
+      "id": "gs-projects-passport-contract",
+      "category": "project-passport",
+      "source": "scripts/verify-gs-projects-passport.py",
+      "tool": "scripts/verify-gs-projects-passport.py",
+      "exec_required": false,
+      "inputs": [
+        "gs.projects.jsonl",
+        "ci/platform-capabilities.json",
+        "apps/pure-gs/manifest.json",
+        "scripts/verify-gs-projects-passport.py"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "expected_result": "exit 0 with GS_PROJECTS_PASSPORT=PASS and GS_PROJECTS_PASSPORT_SELFTEST=PASS fail=0",
+      "real_failure_mode": "project missing from passport, emit_only target falsely claimed verified, unsupported/unacked capability, missing exam path, or invalid state migration rule",
+      "cmd": [
+        "python3",
+        "scripts/verify-gs-projects-passport.py",
+        "--self-test"
+      ]
     }
   ]
 }
