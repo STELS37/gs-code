@@ -3447,6 +3447,15 @@ jobs:
       - name: Verify pure-GS systemd-unit-ini-hdr-pure-gs gate (nw=8192, 32ms)
         run: |
           test -x selfhost-pure-gs/integrations/systemd-unit-ini-hdr-pure-gs/systemd_unit_ini_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-unit-ini-hdr-pure-gs/systemd_unit_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "46f5e65d31b2d2a723cd809890398ab48098e181cdb2ad6078696ae5dae17fe7"  # systemd-unit-ini-hdr-pure-gs (nw=8192, 32ms)
+      - name: Verify pure-GS autodesk-dxf-ascii-hdr-pure-gs gate (nw=8192, 3275ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/autodesk-dxf-ascii-hdr-pure-gs/autodesk_dxf_ascii_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/autodesk-dxf-ascii-hdr-pure-gs/autodesk_dxf_ascii_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "942be1d245bede208a71d970b19ab6dc815040d8b0430e601a23200d427dcd53"  # autodesk-dxf-ascii-hdr-pure-gs (nw=8192, 3275ms)
+      - name: Verify pure-GS github-actions-yaml-hdr-pure-gs gate (nw=8192, 22ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/github-actions-yaml-hdr-pure-gs/github_actions_yaml_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/github-actions-yaml-hdr-pure-gs/github_actions_yaml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "f118a166c35b5f7eb55b87bdb04d930bf33a67b13981500672a2e2f4552a30f4"  # github-actions-yaml-hdr-pure-gs (nw=8192, 22ms)
+      - name: Verify pure-GS promql-metric-expr-hdr-pure-gs gate (nw=8192, 7ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/promql-metric-expr-hdr-pure-gs/promql_metric_expr_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/promql-metric-expr-hdr-pure-gs/promql_metric_expr_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "45817ff536fa640ea9a4c261a1838c28a3c0e4a1c53b5cf95ae10e3fee6de73f"  # promql-metric-expr-hdr-pure-gs (nw=8192, 7ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
