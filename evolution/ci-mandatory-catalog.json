@@ -139,7 +139,7 @@
     {
       "id": "ci-mandatory-catalog-selftest",
       "source": "tools/gs-canon/gs_ci_catalog.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "tools/gs-canon/gs_ci_catalog.gs",
         "bootstrap/gs-seed.x86_64.elf"
@@ -163,7 +163,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; exec env -i \"$CAS\" --selftest"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest"
       ],
       "status": "active"
     },
@@ -497,7 +497,7 @@
     {
       "id": "test-phase5-target-abi",
       "source": "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
         "scripts/gs-selfhost-compile.sh",
@@ -524,14 +524,14 @@
       "command": [
         "sh",
         "-c",
-        "OUT=$(mktemp /tmp/p5abi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase5_target_abi_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/phase5-target-abi-gate/phase5_target_abi_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
     {
       "id": "test-phase5-target-header",
       "source": "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
         "scripts/gs-selfhost-compile.sh",
@@ -557,14 +557,14 @@
       "command": [
         "sh",
         "-c",
-        "OUT=$(mktemp /tmp/p5abi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase5_target_abi_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/phase5-target-abi-gate/phase5_target_abi_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
     {
       "id": "test-phase5-target-layout",
       "source": "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
         "scripts/gs-selfhost-compile.sh",
@@ -590,7 +590,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=$(mktemp /tmp/p5abi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase5_target_abi_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/phase5-target-abi-gate/phase5_target_abi_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase5-target-abi-gate/phase5_target_abi_gate.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
@@ -623,7 +623,7 @@
     {
       "id": "test-std-schema",
       "source": "tests/vectors/verify_std_schema.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "tests/vectors/verify_std_schema.gs",
         "tests/vectors/std_schema_golden.tsv",
@@ -647,7 +647,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=$(mktemp /tmp/vss_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh tests/vectors/verify_std_schema.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_std_schema.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tests/vectors/verify_std_schema.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tests/vectors/verify_std_schema.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1329,7 +1329,7 @@
     {
       "id": "test-frame-abi-signed-i64-proto",
       "source": "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs",
         "scripts/gs-selfhost-compile.sh",
@@ -1351,7 +1351,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=$(mktemp /tmp/fabi_XXXXXX.elf); trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/frame-abi-domain-gate/frame_abi_domain_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && env -i PATH=\"\" \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/frame_abi_domain_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/frame-abi-domain-gate/frame_abi_domain_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/frame-abi-domain-gate/frame_abi_domain_gate.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active"
     },
@@ -1662,7 +1662,7 @@
       "id": "test-unified-typed-ir-bridge",
       "category": "phase5-multiarch-arena",
       "source": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
         "scripts/gs-selfhost-compile.sh",
@@ -1687,7 +1687,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; OUT=\"$CAS/multi_target_ir_io_gate.elf\"; mkdir -p \"$CAS\"; { [ -x \"$OUT\" ] && [ ! integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs -nt \"$OUT\" ] || ./scripts/gs-selfhost-compile.sh integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null; } && chmod 755 \"$OUT\" && env -i PATH=\"\" \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$CAS\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "status": "active",
       "dependencies": [
@@ -1727,7 +1727,7 @@
     {
       "id": "gs-ci-catalog-pure-gs",
       "source": "tools/gs-canon/gs_ci_catalog.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "tools/gs-canon/gs_ci_catalog.gs",
         "evolution/ci-mandatory-catalog.json",
@@ -1752,14 +1752,14 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_ci_catalog.elf && { [ -x \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" --selftest >/dev/null && env -i PATH=\"\" \"$BIN\" check evolution/ci-mandatory-catalog.json >/dev/null && env -i PATH=\"\" \"$BIN\" check ci/mandatory-checks.json >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" check evolution/ci-mandatory-catalog.json >/dev/null && env -i PATH=\"\" \"$CAS\" check ci/mandatory-checks.json >/dev/null"
       ],
       "status": "active"
     },
     {
       "id": "gs-schema-gate-pure-gs",
       "source": "tools/gs-canon/gs_schema_gate.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "tools/gs-canon/gs_schema_gate.gs",
         "std/manifest.tsv",
@@ -1784,7 +1784,7 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_schema_gate.elf && if [ ! -x \"$BIN\" ] || [ tools/gs-canon/gs_schema_gate.gs -nt \"$BIN\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$BIN\"; fi && env -i PATH=\"\" \"$BIN\" std/manifest.tsv std/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$BIN\" /dev/null selfhost-pure-gs/runtime/SHA256SUMS >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_schema_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_schema_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_schema_gate.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" std/manifest.tsv std/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$CAS\" /dev/null selfhost-pure-gs/runtime/SHA256SUMS >/dev/null"
       ],
       "status": "active"
     },
@@ -1874,7 +1874,7 @@
       "id": "gs-target-router-pure-gs",
       "category": "target-router",
       "source": "tools/gs-canon/gs_target_router.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "tools/gs-canon/gs_target_router.gs",
         "gs.projects.jsonl",
@@ -1899,14 +1899,14 @@
       "command": [
         "sh",
         "-c",
-        "mkdir -p .gs-cache/cas && BIN=.gs-cache/cas/gs_target_router.elf && { [ -x \"$BIN\" ] && [ ! tools/gs-canon/gs_target_router.gs -nt \"$BIN\" ] || ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_target_router.gs \"$BIN\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; } && env -i PATH=\"\" \"$BIN\" --selftest >/dev/null && env -i PATH=\"\" \"$BIN\" check-cap x86_64-linux network >/dev/null && ! env -i PATH=\"\" \"$BIN\" check-cap wasm32-mvp audio_hw >/dev/null && ! env -i PATH=\"\" \"$BIN\" check-cap x86_64-linux audio_hw >/dev/null && env -i PATH=\"\" \"$BIN\" check-projects gs.projects.jsonl >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_target_router.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_target_router.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_target_router.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" check-cap x86_64-linux network >/dev/null && ! env -i PATH=\"\" \"$CAS\" check-cap wasm32-mvp audio_hw >/dev/null && ! env -i PATH=\"\" \"$CAS\" check-cap x86_64-linux audio_hw >/dev/null && env -i PATH=\"\" \"$CAS\" check-projects gs.projects.jsonl >/dev/null"
       ],
       "status": "active"
     },
     {
       "id": "gs-sha256sums-elf-guard",
       "source": "tools/gs-canon/gs_sha256sums_elf_guard.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "tools/gs-canon/gs_sha256sums_elf_guard.gs",
         "bootstrap/stages/SHA256SUMS",
@@ -1927,7 +1927,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_sha256sums_elf_guard.elf; mkdir -p \"$(dirname \"$OUT\")\"; { [ -x \"$OUT\" ] && [ ! tools/gs-canon/gs_sha256sums_elf_guard.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_sha256sums_elf_guard.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --selftest >/dev/null && env -i PATH=\"\" \"$OUT\" bootstrap/stages/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$OUT\" scripts/pure-gs/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$OUT\" integration/evolution-core/SHA256SUMS >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_sha256sums_elf_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_sha256sums_elf_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_sha256sums_elf_guard.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && env -i PATH=\"\" \"$CAS\" bootstrap/stages/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$CAS\" scripts/pure-gs/SHA256SUMS >/dev/null && env -i PATH=\"\" \"$CAS\" integration/evolution-core/SHA256SUMS >/dev/null"
       ],
       "status": "active"
     }
