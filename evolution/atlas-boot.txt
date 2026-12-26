@@ -27,6 +27,11 @@ Dumb-Agent-Proof Context Contract:
   5. One green acceptance light: DET=2/2, zero_libc=1, INTERP=0, NEEDED=0, branchless FF (no --no-verify)
   6. Auto-fresh atlas: gs-atlas sync/check runs on commit (0 drift)
 
+Copy-Ready Skeletons:
+  fn:  /// <one-line purpose>. -> fn name(arg: i64) -> i64 { return arg; }
+  cli: buf_byte(p,0)==45 && buf_byte(p,1)==45 && ... && buf_byte(p,N)==0
+  err: WHAT: <failure> | WHY: <invariant> | FIX: <exact command/edit>
+
 Active Code-Bound Roadmap (evolution/atlas-roadmap.tsv):
 # id	status	target_path	gate	title	metric_target
 GS-CHIEF-REV-1	DONE	tools/gs-swarm-daemon/gs_gsd_ctl.gs	gs-pre-commit	zero-libc gsd-ctl/gs-mcp-v2 + fast pre-commit gate	DET=2/2, zero_libc=1

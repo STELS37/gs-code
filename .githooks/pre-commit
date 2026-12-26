@@ -105,7 +105,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(CONTINUATION\.jsonl|gs\.projects\.j
   IB="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_impact.gs" "--cli --regions 0 --scalars 0")" && env -i PATH="" "$IB" --selftest >/dev/null || { echo "PRE-COMMIT FAIL (GS_IMPACT)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
-  CAT_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0" "$ROOT/std/slice.gs")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
+  CAT_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0" "$ROOT/std/slice.gs")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; echo "  WHAT: Failed to compile tools/gs-canon/gs_ci_catalog.gs" >&2; echo "  WHY:  Canonical CI catalog must validate cleanly (Invariant #2/#5)." >&2; echo "  FIX:  Run gs-seed --det-compile tools/gs-canon/gs_ci_catalog.gs /tmp/cc.elf --cli --regions 0 --scalars 0 to inspect." >&2; exit 1; }
   env -i PATH="" "$CAT_BIN" check-tsv "$ROOT/ci/checks.tsv" >/dev/null || { echo "PRE-COMMIT FAIL (ci/checks.tsv)" >&2; exit 1; }
   if [ -n "$STAGED_ALL" ]; then
     _aff_args="$(printf '%s\n' "$STAGED_ALL" | head -n 64 | tr '\n' ' ')"
@@ -236,16 +236,16 @@ done
 # CI_CATALOG_TSV_GUARD: fast pure-GS zero-libc validation of canonical ci/checks.tsv
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(ci/checks\.tsv|tools/gs-canon/gs_ci_catalog\.gs)$' && [ -x "$SEED" ]; then
   CC_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_ci_catalog.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG compile)" >&2; exit 1; }
-  (cd "$ROOT" && env -i PATH="" "$CC_BIN" check-tsv ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG check-tsv checks.tsv)" >&2; exit 1; }
+  (cd "$ROOT" && env -i PATH="" "$CC_BIN" check-tsv ci/checks.tsv >/dev/null) || { echo "PRE-COMMIT FAIL (GS_CI_CATALOG check-tsv checks.tsv)" >&2; echo "  WHAT: ci/checks.tsv failed schema validation" >&2; echo "  WHY:  Malformed CI catalog breaks automated gates (Invariant #2/#4)." >&2; echo "  FIX:  Run env -i PATH="" $CC_BIN check-tsv ci/checks.tsv and fix reported rows." >&2; exit 1; }
   _tsv_rows="$(awk '!/^#/ && NF>0 {c++} END{print c+0}' "$ROOT/ci/checks.tsv")"
-  if [ "${_tsv_rows:-0}" -lt 250 ]; then echo "PRE-COMMIT FAIL (TSV_ROW_RATCHET rows=$_tsv_rows min=250)" >&2; exit 1; fi
+  if [ "${_tsv_rows:-0}" -lt 250 ]; then echo "PRE-COMMIT FAIL (TSV_ROW_RATCHET rows=$_tsv_rows min=250)" >&2; echo "  WHAT: ci/checks.tsv dropped below 250 rows (rows=$_tsv_rows)" >&2; echo "  WHY:  Silent mass deletion of gates is blocked (Invariant #3)." >&2; echo "  FIX:  Restore missing gate rows from origin/main (git show origin/main:ci/checks.tsv)." >&2; exit 1; fi
 fi
 
 # PASSPORT_INTEGRITY_GUARD: pure-GS zero-libc verifier for single-file & any *-parts/ modular entries
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(apps/pure-gs/gs\.projects\.jsonl|bootstrap/gs-seed\.x86_64\.elf|tools/gs-canon/gs_passport_integrity\.gs|selfhost-pure-gs/src-clusters/shared_sha256_pure\.gs|\.githooks/pre-commit)$|(^|/)[^/]+-parts/.*\.gs$' && [ -x "$SEED" ]; then
-  PI_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_passport_integrity.gs" "--cli --regions 0 --scalars 0" "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs")" || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY compile)" >&2; exit 1; }
-  env -i PATH="" "$PI_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY selftest)" >&2; exit 1; }
-  (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; exit 1; }
+  PI_BIN="$(gs_cached_bin "$ROOT/tools/gs-canon/gs_passport_integrity.gs" "--cli --regions 0 --scalars 0" "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs")" || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY compile)" >&2; echo "  WHAT: Failed to compile tools/gs-canon/gs_passport_integrity.gs" >&2; echo "  WHY:  Passport integrity verifier must compile cleanly (Invariant #2/#5)." >&2; echo "  FIX:  Compile tools/gs-canon/gs_passport_integrity.gs with shared_sha256_pure.gs to see the error." >&2; exit 1; }
+  env -i PATH="" "$PI_BIN" --self-test >/dev/null || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY selftest)" >&2; echo "  WHAT: gs_passport_integrity --self-test failed" >&2; echo "  WHY:  Integrity verifier itself must pass self-test before trusting results (Invariant #1/#3)." >&2; echo "  FIX:  Run env -i PATH="" $PI_BIN --self-test to inspect failing check." >&2; exit 1; }
+  (cd "$ROOT" && env -i PATH="" "$PI_BIN" apps/pure-gs/gs.projects.jsonl >/dev/null) || { echo "PRE-COMMIT FAIL (GS_PASSPORT_INTEGRITY)" >&2; echo "  WHAT: apps/pure-gs/gs.projects.jsonl passport hash/size drift detected" >&2; echo "  WHY:  Source passports must match live files (Invariant #2)." >&2; echo "  FIX:  Run env -i PATH="" $PI_BIN apps/pure-gs/gs.projects.jsonl to see drifted entries and re-sync." >&2; exit 1; }
 fi
 
 # LAUNCHER_P2_FRESHNESS_GUARD: fail-closed parity check between gs_launcher_p2.gs, staged ELF, and SHA256SUMS
@@ -253,12 +253,15 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(selfhost-pure-gs/runtime/gs_launche
   (
     _lp2_tmp="$(mktemp /tmp/gs_lp2_pc.XXXXXX.elf)"
     trap 'rm -f "$_lp2_tmp"' EXIT INT TERM
-    "$SEED" --det-compile "$ROOT/selfhost-pure-gs/runtime/gs_launcher_p2.gs" "$_lp2_tmp" --cli --regions 0 --scalars 0 >/dev/null || { echo "PRE-COMMIT FAIL (LAUNCHER_P2_FRESHNESS_GUARD compile)" >&2; exit 42; }
+    "$SEED" --det-compile "$ROOT/selfhost-pure-gs/runtime/gs_launcher_p2.gs" "$_lp2_tmp" --cli --regions 0 --scalars 0 >/dev/null || { echo "PRE-COMMIT FAIL (LAUNCHER_P2_FRESHNESS_GUARD compile)" >&2; echo "  WHAT: Failed to compile selfhost-pure-gs/runtime/gs_launcher_p2.gs" >&2; echo "  WHY:  Launcher runtime must build deterministically (Invariant #1/#5)." >&2; echo "  FIX:  Run bootstrap/gs-seed.x86_64.elf --det-compile selfhost-pure-gs/runtime/gs_launcher_p2.gs /tmp/lp2.elf --cli --regions 0 --scalars 0." >&2; exit 42; }
     _lp2_cur="$(sha256sum "$ROOT/bootstrap/stages/gs_launcher_p2.elf" | awk '{print $1}')"
     _lp2_new="$(sha256sum "$_lp2_tmp" | awk '{print $1}')"
     _lp2_sum="$(awk '$2 == "gs_launcher_p2.elf" {print $1}' "$ROOT/bootstrap/stages/SHA256SUMS")"
     if [ -z "$_lp2_sum" ] || [ "$_lp2_cur" != "$_lp2_new" ] || [ "$_lp2_cur" != "$_lp2_sum" ]; then
       echo "PRE-COMMIT FAIL (LAUNCHER_P2_FRESHNESS_GUARD cur=$_lp2_cur built=$_lp2_new sums=$_lp2_sum)" >&2
+      echo "  WHAT: Staged gs_launcher_p2.elf SHA-256 disagrees with source or SHA256SUMS" >&2
+      echo "  WHY:  Prevents shipping stale launcher binary (Invariant #2/#5)." >&2
+      echo "  FIX:  Rebuild bootstrap/stages/gs_launcher_p2.elf and update bootstrap/stages/SHA256SUMS." >&2
       exit 42
     fi
   ) || exit 1
@@ -268,6 +271,9 @@ fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^src/selfhost/.*\.gs$' && [ -x "$SEED" ]; then
   if ! "$SEED" --bootstrap "$ROOT/bootstrap/stages" >/dev/null; then
     echo "PRE-COMMIT FAIL (SELFHOST_BOOTSTRAP_SMOKE)" >&2
+    echo "  WHAT: Deterministic 5/5 selfhost bootstrap failed after src/selfhost/*.gs change" >&2
+    echo "  WHY:  Compiler stages must remain deterministic fixed-point (Invariant #1/#5)." >&2
+    echo "  FIX:  Run bootstrap/gs-seed.x86_64.elf --bootstrap bootstrap/stages and fix the failing stage." >&2
     exit 1
   fi
 fi
@@ -293,6 +299,9 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/[^/]+/|apps/pure-gs/[^/]+/|sc
       ' "$_cf" "$_gf" | sort -u)"
       if [ -n "$_dups" ]; then
         echo "COMMON_IMPORT_DUP_GUARD_FAIL $_gf collides with $_cf: $_dups" >&2
+        echo "  WHAT: Duplicate fn name(s) $_dups defined in both $_gf and imported $_cf" >&2
+        echo "  WHY:  Symbol collisions silently shadow shared helpers or cause SIGSEGV (Invariant #1/#2)." >&2
+        echo "  FIX:  Rename the local fn in $_gf with a module prefix or reuse the helper from $_cf, then re-stage." >&2
         exit 1
       fi
     done
