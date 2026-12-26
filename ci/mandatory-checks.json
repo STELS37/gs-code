@@ -1116,15 +1116,22 @@
     {
       "id": "gs-target-emit-selftest",
       "category": "phase5-multiarch-arena",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_target_emit_selftest.gs",
+      "tool": "bash",
       "inputs": [
-        "scripts/gs-target-emit.py"
+        "tools/gs-canon/verify_target_emit_selftest.gs",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs",
+        "std/target_layout.gs",
+        "std/target_abi.gs",
+        "std/target_header.gs"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0"
+        "description": "exit 0 and KIT_PASS p=6 f=0 (pure-GS zero-libc target_layout div/mod 0, target_abi/header, wasm32-mvp add/sub via node, aarch64-linux-elf64 add/sub via qemu-aarch64)"
       },
       "real_failures": [
         "target emitter CLI wrapper selftest fails"
@@ -1136,9 +1143,9 @@
         "ci_obligation_integrity"
       ],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--self-test"
+        "bash",
+        "-c",
+        "set -euo pipefail; V=$(mktemp /tmp/verify_tes.XXXXXX.elf); trap 'rm -f \"$V\" /tmp/gs_exec_slice.wasm /tmp/gs_exec_a64.elf' EXIT; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_target_emit_selftest.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$V\""
       ],
       "status": "active"
     },
@@ -1987,14 +1994,22 @@
     },
     {
       "id": "test-multiarch-exec-slice",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_target_emit_selftest.gs",
+      "tool": "bash",
       "inputs": [
-        "scripts/gs-target-emit.py"
+        "tools/gs-canon/verify_target_emit_selftest.gs",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs",
+        "std/target_layout.gs",
+        "std/target_abi.gs",
+        "std/target_header.gs"
       ],
       "depends_on": [],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and KIT_PASS p=6 f=0 (pure-GS zero-libc target_layout div/mod 0, target_abi/header, wasm32-mvp add/sub via node, aarch64-linux-elf64 add/sub via qemu-aarch64)"
       },
       "real_failures": [
         "test-multiarch-target-emit-caps_regression"
@@ -2004,10 +2019,9 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--multi-target-router",
-        "--selftest-multiarch-exec-slice"
+        "bash",
+        "-c",
+        "set -euo pipefail; V=$(mktemp /tmp/verify_tes.XXXXXX.elf); trap 'rm -f \"$V\" /tmp/gs_exec_slice.wasm /tmp/gs_exec_a64.elf' EXIT; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_target_emit_selftest.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$V\""
       ],
       "status": "active"
     },
