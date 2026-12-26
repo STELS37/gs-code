@@ -3311,6 +3311,37 @@
         "ELF=/tmp/gs_symstore_gate.$.elf; trap 'rm -f \"$ELF\"' EXIT; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\" && env -i \"$ELF\" --self-test"
       ],
       "status": "active"
+    },
+    {
+      "id": "tls13_core_p25aw_ext_gate",
+      "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs",
+      "tool": "python3",
+      "inputs": [
+        "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs",
+        "scripts/gs-selfhost-compile.sh"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "tls13_handshake_or_0rtt_regression",
+        "dynamic_libc_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "network_http_dns_tls_gates"
+      ],
+      "command": [
+        "python3",
+        "-c",
+        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13x_'); elf=os.path.join(td.name,'t13x.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs',elf,'--regions','1','--scalars','0','--geo','128,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=128; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); w=struct.unpack_from(f'<{n}i',r.stdout,0); assert w[0]==1 and w[1]==w[2] and w[2]>=40 and w[3]==0 and w[4]==1 and w[5]==1412510568 and w[6]==1,w[:8]; print(f'TLS13_CORE_P25AW_EXT_GATE=PASS {w[1]}/{w[2]} magic=0x{w[5]:08x}'); td.cleanup()"
+      ],
+      "status": "active"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
