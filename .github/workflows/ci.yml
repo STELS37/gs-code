@@ -5176,6 +5176,46 @@ jobs:
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/waypoint-app-hcl-hdr-pure-gs/waypoint_app_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: waypoint-app-hcl-hdr-pure-gs' >&2; exit 1; }
 
+      - name: Verify default-ntp-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-ntp-etc-hdr-pure-gs/default_ntp_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-ntp-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify fabricd-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/fabricd-conf-hdr-pure-gs/fabricd_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: fabricd-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify hemera-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/hemera-json-cfg-hdr-pure-gs/hemera_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: hemera-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify higress-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/higress-yaml-cfg-hdr-pure-gs/higress_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: higress-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify nomad-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nomad-exporter-yaml-cfg-hdr-pure-gs/nomad_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: nomad-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify reorder-python-imports-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/reorder-python-imports-toml-hdr-pure-gs/reorder_python_imports_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: reorder-python-imports-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify runit-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/runit-conf-hdr-pure-gs/runit_conf_hdr_pure.elf >/dev/null || { echo 'FAIL: runit-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify seneca-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/seneca-json-cfg-hdr-pure-gs/seneca_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: seneca-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-transforms-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-transforms-conf-hdr-pure-gs/splunk_transforms_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-transforms-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-cbs-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-cbs-hdr-pure-gs/systemd_networkd_cbs_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-cbs-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-red-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-red-hdr-pure-gs/systemd_networkd_red_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-red-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify terraform-provider-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/terraform-provider-hcl-hdr-pure-gs/terraform_provider_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: terraform-provider-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify thrift-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/thrift-json-cfg-hdr-pure-gs/thrift_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: thrift-json-cfg-hdr-pure-gs' >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
