@@ -54,3 +54,17 @@ jobs:
           cmp -s .gs-cache/cas/arena_service_stack.elf .gs-cache/cas/arena_service_stack.r2.elf
           ./bootstrap/gs-seed.x86_64.elf --check-elf64 .gs-cache/cas/arena_service_stack.elf
           env -i PATH="" .gs-cache/cas/arena_service_stack.elf
+      - name: Guard GitHub Actions expressions integrity
+        run: |
+          GHA_O="$(printf '\044\173\173')"
+          GHA_C="$(printf '\175\175')"
+          GHA_ON="$(grep -oF "$GHA_O" .github/workflows/ci.yml | wc -l | tr -d ' ')"
+          GHA_CN="$(grep -oF "$GHA_C" .github/workflows/ci.yml | wc -l | tr -d ' ')"
+          if [ "$GHA_ON" -lt 9 ] || [ "$GHA_ON" != "$GHA_CN" ]; then
+            echo "GHA_EXPR_GUARD_FAIL open=$GHA_ON close=$GHA_CN (expected >=9 matched)" >&2
+            exit 1
+          fi
+          if sed "s/$GHA_O//g; s/$GHA_C//g" .github/workflows/ci.yml | grep -qE '("origin/\}"|"\}-\}"|\[ "\}" =|"\}" !=|"\}\.\.\.HEAD")'; then
+            echo "GHA_EXPR_GUARD_FAIL stripped brace token detected" >&2
+            exit 1
+          fi

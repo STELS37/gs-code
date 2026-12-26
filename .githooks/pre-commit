@@ -62,4 +62,18 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/arena_service_stack\.gs$' && [ -
   env -i PATH="" "$SEED" --compile "$ROOT/std/arena_service_stack.gs" "$ASS_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" "$ASS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (arena_service_stack)" >&2; rm -f "$ASS_BIN"; exit 1; }
   rm -f "$ASS_BIN"
 fi
+if printf '%s\n' "$STAGED_ALL" | grep -qE '^\.github/workflows/ci\.yml$'; then
+  GHA_O="$(printf '\044\173\173')"
+  GHA_C="$(printf '\175\175')"
+  GHA_ON="$(grep -oF "$GHA_O" "$ROOT/.github/workflows/ci.yml" | wc -l | tr -d ' ')"
+  GHA_CN="$(grep -oF "$GHA_C" "$ROOT/.github/workflows/ci.yml" | wc -l | tr -d ' ')"
+  if [ "$GHA_ON" -lt 9 ] || [ "$GHA_ON" != "$GHA_CN" ]; then
+    echo "GHA_EXPR_GUARD_FAIL open=$GHA_ON close=$GHA_CN (expected >=9 matched)" >&2
+    exit 1
+  fi
+  if sed "s/$GHA_O//g; s/$GHA_C//g" "$ROOT/.github/workflows/ci.yml" | grep -qE '("origin/\}"|"\}-\}"|\[ "\}" =|"\}" !=|"\}\.\.\.HEAD")'; then
+    echo "GHA_EXPR_GUARD_FAIL stripped brace token detected" >&2
+    exit 1
+  fi
+fi
 exit 0
