@@ -6,7 +6,7 @@ Runs 180 meaningful semantic mutations in isolated /tmp/ copies sourced from
 never mutating the repository working tree.
 
 Targets & declarative mandatory catalog checks:
-  - Domain A (M01..M15): std/office_exact_contract.gs -> test-std-office-exact-contract
+  - Domain A (M01..M15): integration/e2e-contracts/office_exact_contract.gs -> test-std-office-exact-contract
   - Domain B (M16..M24): integration/e2e-contracts/office_2048_contract.gs  -> test-office-2048-e2e
   - Domain C (M25..M30): ci/mandatory-checks.json & scripts/verify-mandatory-catalog.py
                          -> verify-mandatory-catalog.py / mandatory-catalog-selftest
@@ -53,11 +53,11 @@ class Mutant:
 
 def _build_mutants() -> list[Mutant]:
     return [
-        # ---- Domain A: std/office_exact_contract.gs (15 mutations) ----
+        # ---- Domain A: integration/e2e-contracts/office_exact_contract.gs (15 mutations) ----
         Mutant(
             mid="M01",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="source_identity",
             description="Drop source_id mixing in oec_row_tag",
             search="let h1 = oec_mix(h0, source_id) in",
@@ -67,7 +67,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M02",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="row_membership",
             description="Replace additive mod31 with XOR in oec_multiset_add (duplicates cancel)",
             search="(row_tag <= 0) ? 0 : oec_add_mod31(acc_tag, row_tag);",
@@ -77,7 +77,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M03",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="row_order",
             description="Make oec_chain_step commutative/order-blind",
             search="let h = (((base * 16777619) & 2147483647) ^ row_tag) & 2147483647 in",
@@ -87,7 +87,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M04",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="sum_check",
             description="Drop exp_sum != act_sum check in oec_verify_membership",
             search="(exp_sum != act_sum) ? 101 :",
@@ -97,7 +97,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M05",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="count_check",
             description="Drop exp_cnt != act_cnt check in oec_verify_membership",
             search="(exp_cnt != act_cnt) ? 102 :",
@@ -107,7 +107,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M06",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="row_membership",
             description="Drop exp_tag != act_tag check in oec_verify_membership",
             search="(exp_tag != act_tag) ? 103 : 0;",
@@ -117,7 +117,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M07",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="row_order",
             description="Drop exp_chain != act_chain check in oec_verify_ordered_report",
             search="(exp_chain != act_chain) ? 104 : 0;",
@@ -127,7 +127,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M08",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="currency",
             description="Relax mixed-currency check (ccy_a != ccy_b)",
             search="(ccy_a != ccy_b) ? 202 :",
@@ -137,7 +137,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M09",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="off_by_one",
             description="Off-by-one overflow ceiling (sum > cap -> sum > cap + 1)",
             search="sum > cap) ? 203 : 0;",
@@ -147,7 +147,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M10",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="dependency_order",
             description="Relax strictly monotonic sequence check (<= -> <)",
             search="(prev_seq < 0 || next_seq <= prev_seq) ? 302 :",
@@ -157,7 +157,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M11",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="dependency_order",
             description="Allow skipped lifecycle steps (next_step != prev_step + 1 -> next_step <= prev_step)",
             search="(next_step != prev_step + 1) ? 303 : 0;",
@@ -167,7 +167,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M12",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="dependency_order",
             description="Weaken prerequisite bitmask coverage (== required -> != 0)",
             search="(((done_mask & required_mask) == required_mask) ? 0 : 304);",
@@ -177,7 +177,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M13",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="revision_isolation",
             description="Drop cross-revision context/snapshot leakage check",
             search="(ctx_rev != req_rev || snap_rev != req_rev) ? 403 :",
@@ -187,7 +187,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M14",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="durability_fsync",
             description="Bypass fsync durability check in oec_atomic_commit_check",
             search="(fsync_ok != 1) ? 504 :",
@@ -197,7 +197,7 @@ def _build_mutants() -> list[Mutant]:
         Mutant(
             mid="M15",
             domain="office_exact",
-            target_rel="std/office_exact_contract.gs",
+            target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="receipt_check",
             description="Bypass receipt verification in oec_atomic_commit_check",
             search="(receipt_ok != 1) ? 506 : 0;",
@@ -1430,7 +1430,7 @@ def main() -> int:
             Path(td),
 {"std", "scripts", "ci", "integration"},
             [
-                "std/office_exact_contract.gs",
+                "integration/e2e-contracts/office_exact_contract.gs",
                 "integration/e2e-contracts/office_2048_contract.gs",
                 "ci/mandatory-checks.json",
                 "scripts/verify-mandatory-catalog.py",

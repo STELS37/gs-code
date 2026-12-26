@@ -861,7 +861,7 @@
       "tool": "python3",
       "inputs": [
         "scripts/test-cross-module-mutations.py",
-        "std/office_exact_contract.gs",
+        "integration/e2e-contracts/office_exact_contract.gs",
         "integration/e2e-contracts/office_2048_contract.gs",
         "ci/mandatory-checks.json"
       ],

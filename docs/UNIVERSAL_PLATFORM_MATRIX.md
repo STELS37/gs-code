@@ -160,3 +160,9 @@ Full scan of `std/*.gs` and `std/manifest.tsv` after Phase 1.23 (`f2089a7b`) for
 | `std/session_loop.gs` | **KEEP (`2+` contexts)** | Reusable Frame-ABI v1 loop for `games`, `interactive_apps`, `servers_and_db` | Core `std/` module |
 | `std/os-fs.gs` | **KEEP (generic)** | Line `49` comment mentions `office-mail release_guard.py`; implementation is generic OS filesystem primitives | No move needed (optional comment cleanup) |
 
+#### Step 4a Completed: `office_exact_contract.gs` Relocated (Phase 1.25)
+
+- **Status**: **DONE** (clean cutover, zero compatibility symlink, zero edits to `.github/workflows/ci.yml` or `.githooks/pre-commit`).
+- **Relocated**: `std/office_exact_contract.gs` -> `integration/e2e-contracts/office_exact_contract.gs`.
+- **Updated atomically**: `ci/mandatory-checks.json`, `scripts/test-cross-module-mutations.py`, `scripts/test-std-office-exact-contract.py`, `evolution/std-semantic-index.tsv`, `std/SHA256SUMS` (`-1`), `integration/e2e-contracts/SHA256SUMS` (`+1`), and `scripts/test-std-schema.py` (`269 -> 268`, `sums-268 -> sums-267`).
+

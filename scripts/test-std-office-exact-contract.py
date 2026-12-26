@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify std/office_exact_contract.gs (GS-MASTER-MATH-OFFICE-EXACT-MEMBERSHIP-DEPS).
+"""Verify integration/e2e-contracts/office_exact_contract.gs (GS-MASTER-MATH-OFFICE-EXACT-MEMBERSHIP-DEPS).
 
 Compiles into /tmp/ with 2x deterministic SHA-256 check, verifies zero-libc,
 runs all positive and real counterexample proofs under env -i PATH="",
@@ -15,7 +15,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC_GS = ROOT / "std" / "office_exact_contract.gs"
+SRC_GS = ROOT / "integration" / "e2e-contracts" / "office_exact_contract.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 ELF_A = Path("/tmp/gs_office_exact_contract_a.elf")
 ELF_B = Path("/tmp/gs_office_exact_contract_b.elf")
