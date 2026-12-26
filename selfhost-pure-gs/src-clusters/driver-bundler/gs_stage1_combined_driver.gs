@@ -1,4 +1,7 @@
 import "std/slice.gs"
+effect(mmap)
+fn bsb_p8(p:int, o:int, v:int) -> int =
+  (buf_set_byte(p,o,v&255)+buf_set_byte(p,o+1,(v>>8)&255)+buf_set_byte(p,o+2,(v>>16)&255)+buf_set_byte(p,o+3,(v>>24)&255)+buf_set_byte(p,o+4,(v>>32)&255)+buf_set_byte(p,o+5,(v>>40)&255)+buf_set_byte(p,o+6,(v>>48)&255)+buf_set_byte(p,o+7,(v>>56)&255)) & 0;
 
 // GS Stage-1 Combined Pure-GS Driver
 // Bundles gs_compiler_decl + std/sha256 + shared_sha256_pure + hash_io + driver-bundler + driver-core-cli
@@ -303,246 +306,112 @@ fn wr_u32_le(b:int, o:int, v:int) -> int =
   (_0 + _1 + _2 + _3) & 0;
 
 fn s1cd_lit_flag_dep(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 45) + buf_set_byte(b, 2, 100) + buf_set_byte(b, 3, 101)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 112) + buf_set_byte(b, 5, 0)) & 0 in
-  6 + ((_k0 + _k1) & 0);
+  6 + ((buf_set_byte(b,0,45)+buf_set_byte(b,1,45)+buf_set_byte(b,2,100)+buf_set_byte(b,3,101)+buf_set_byte(b,4,112)+buf_set_byte(b,5,0)) & 0);
 
 // ---- string literals ----
 effect(mmap)
 fn lit_cmd_bundle(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 45) + buf_set_byte(b, 2, 98) + buf_set_byte(b, 3, 117)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 110) + buf_set_byte(b, 5, 100) + buf_set_byte(b, 6, 108) + buf_set_byte(b, 7, 101)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 0)) & 0 in
-  9 + ((_k0 + _k1 + _k2) & 0);
+  9 + ((bsb_p8(b,0,7308326720894020909)+buf_set_byte(b,8,0)) & 0);
 
 effect(mmap)
 fn s1cd_lit_cmd_list_deps(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 45) + buf_set_byte(b, 1, 45) + buf_set_byte(b, 2, 108) + buf_set_byte(b, 3, 105)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 115) + buf_set_byte(b, 5, 116) + buf_set_byte(b, 6, 45) + buf_set_byte(b, 7, 100)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 101) + buf_set_byte(b, 9, 112) + buf_set_byte(b, 10, 115) + buf_set_byte(b, 11, 0)) & 0 in
-  12 + ((_k0 + _k1 + _k2) & 0);
+  12 + ((bsb_p8(b,0,7218553816783531309)+buf_set_byte(b,8,101)+buf_set_byte(b,9,112)+buf_set_byte(b,10,115)+buf_set_byte(b,11,0)) & 0);
 
 effect(mmap)
 fn lit_usage_ld(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 85) + buf_set_byte(b, 1, 115) + buf_set_byte(b, 2, 97) + buf_set_byte(b, 3, 103)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 101) + buf_set_byte(b, 5, 58) + buf_set_byte(b, 6, 32) + buf_set_byte(b, 7, 103)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 95) + buf_set_byte(b, 10, 100) + buf_set_byte(b, 11, 114)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 105) + buf_set_byte(b, 13, 118) + buf_set_byte(b, 14, 101) + buf_set_byte(b, 15, 114)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 95) + buf_set_byte(b, 17, 112) + buf_set_byte(b, 18, 51) + buf_set_byte(b, 19, 46)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 101) + buf_set_byte(b, 21, 108) + buf_set_byte(b, 22, 102) + buf_set_byte(b, 23, 32)) & 0 in
-  let _k6 = (buf_set_byte(b, 24, 45) + buf_set_byte(b, 25, 45) + buf_set_byte(b, 26, 108) + buf_set_byte(b, 27, 105)) & 0 in
-  let _k7 = (buf_set_byte(b, 28, 115) + buf_set_byte(b, 29, 116) + buf_set_byte(b, 30, 45) + buf_set_byte(b, 31, 100)) & 0 in
-  let _k8 = (buf_set_byte(b, 32, 101) + buf_set_byte(b, 33, 112) + buf_set_byte(b, 34, 115) + buf_set_byte(b, 35, 32)) & 0 in
-  let _k9 = (buf_set_byte(b, 36, 60) + buf_set_byte(b, 37, 115) + buf_set_byte(b, 38, 114) + buf_set_byte(b, 39, 99)) & 0 in
-  let _k10 = (buf_set_byte(b, 40, 46) + buf_set_byte(b, 41, 103) + buf_set_byte(b, 42, 115) + buf_set_byte(b, 43, 62)) & 0 in
-  let _k11 = (buf_set_byte(b, 44, 10)) & 0 in
-  45 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11) & 0);
+  45 + ((bsb_p8(b,0,7431003592361866069)+bsb_p8(b,8,8243124888234385267)+bsb_p8(b,16,2334672638660800607)+bsb_p8(b,24,7218553816783531309)+bsb_p8(b,32,7165916659179548773)+buf_set_byte(b,40,46)+buf_set_byte(b,41,103)+buf_set_byte(b,42,115)+buf_set_byte(b,43,62)+buf_set_byte(b,44,10)) & 0);
 
 effect(mmap)
 fn s1cd_lit_default_gen(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 115) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 108) + buf_set_byte(b, 3, 102)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 104) + buf_set_byte(b, 5, 111) + buf_set_byte(b, 6, 115) + buf_set_byte(b, 7, 116)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 45) + buf_set_byte(b, 9, 112) + buf_set_byte(b, 10, 117) + buf_set_byte(b, 11, 114)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 101) + buf_set_byte(b, 13, 45) + buf_set_byte(b, 14, 103) + buf_set_byte(b, 15, 115)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 47) + buf_set_byte(b, 17, 103) + buf_set_byte(b, 18, 101) + buf_set_byte(b, 19, 110)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 0)) & 0 in
-  21 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0);
+  21 + ((bsb_p8(b,0,8391173024907027827)+bsb_p8(b,8,8315665150698156077)+buf_set_byte(b,16,47)+buf_set_byte(b,17,103)+buf_set_byte(b,18,101)+buf_set_byte(b,19,110)+buf_set_byte(b,20,0)) & 0);
 
 effect(mmap)
 fn s1cd_lit_std_man(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 115) + buf_set_byte(b, 1, 116) + buf_set_byte(b, 2, 100) + buf_set_byte(b, 3, 47)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 109) + buf_set_byte(b, 5, 97) + buf_set_byte(b, 6, 110) + buf_set_byte(b, 7, 105)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 102) + buf_set_byte(b, 9, 101) + buf_set_byte(b, 10, 115) + buf_set_byte(b, 11, 116)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 46) + buf_set_byte(b, 13, 116) + buf_set_byte(b, 14, 115) + buf_set_byte(b, 15, 118)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 0)) & 0 in
-  17 + ((_k0 + _k1 + _k2 + _k3 + _k4) & 0);
+  17 + ((bsb_p8(b,0,7597116742995047539)+bsb_p8(b,8,8535293461668259174)+buf_set_byte(b,16,0)) & 0);
 
 effect(mmap)
 fn s1cd_lit_std_pfx(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 115) + buf_set_byte(b, 1, 116) + buf_set_byte(b, 2, 100) + buf_set_byte(b, 3, 47)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 0)) & 0 in
-  5 + ((_k0 + _k1) & 0);
+  5 + ((buf_set_byte(b,0,115)+buf_set_byte(b,1,116)+buf_set_byte(b,2,100)+buf_set_byte(b,3,47)+buf_set_byte(b,4,0)) & 0);
 
 effect(mmap)
 fn s1cd_lit_selfhost_seg(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 47) + buf_set_byte(b, 1, 115) + buf_set_byte(b, 2, 101) + buf_set_byte(b, 3, 108)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 102) + buf_set_byte(b, 5, 104) + buf_set_byte(b, 6, 111) + buf_set_byte(b, 7, 115)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 116) + buf_set_byte(b, 9, 45) + buf_set_byte(b, 10, 112) + buf_set_byte(b, 11, 117)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 114) + buf_set_byte(b, 13, 101) + buf_set_byte(b, 14, 45) + buf_set_byte(b, 15, 103)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 115) + buf_set_byte(b, 17, 47) + buf_set_byte(b, 18, 0)) & 0 in
-  19 + ((_k0 + _k1 + _k2 + _k3 + _k4) & 0);
+  19 + ((bsb_p8(b,0,8317981825891136303)+bsb_p8(b,8,7434710102129519988)+buf_set_byte(b,16,115)+buf_set_byte(b,17,47)+buf_set_byte(b,18,0)) & 0);
 
 effect(mmap)
 fn s1cd_lit_unk_pfx(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 69) + buf_set_byte(b, 1, 82) + buf_set_byte(b, 2, 82) + buf_set_byte(b, 3, 58)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 32) + buf_set_byte(b, 5, 117) + buf_set_byte(b, 6, 110) + buf_set_byte(b, 7, 107)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 110) + buf_set_byte(b, 9, 111) + buf_set_byte(b, 10, 119) + buf_set_byte(b, 11, 110)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 32) + buf_set_byte(b, 13, 102) + buf_set_byte(b, 14, 108) + buf_set_byte(b, 15, 97)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 103) + buf_set_byte(b, 17, 58) + buf_set_byte(b, 18, 32)) & 0 in
-  19 + ((_k0 + _k1 + _k2 + _k3 + _k4) & 0);
+  19 + ((bsb_p8(b,0,7741253590774338117)+bsb_p8(b,8,7020098208642068334)+buf_set_byte(b,16,103)+buf_set_byte(b,17,58)+buf_set_byte(b,18,32)) & 0);
 
 effect(mmap)
 fn s1cd_lit_unk_sfx(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 32) + buf_set_byte(b, 1, 40) + buf_set_byte(b, 2, 116) + buf_set_byte(b, 3, 114)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 121) + buf_set_byte(b, 5, 32) + buf_set_byte(b, 6, 45) + buf_set_byte(b, 7, 45)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 104) + buf_set_byte(b, 9, 101) + buf_set_byte(b, 10, 108) + buf_set_byte(b, 11, 112)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 41) + buf_set_byte(b, 13, 10)) & 0 in
-  14 + ((_k0 + _k1 + _k2 + _k3) & 0);
+  14 + ((bsb_p8(b,0,3255293811642083360)+buf_set_byte(b,8,104)+buf_set_byte(b,9,101)+buf_set_byte(b,10,108)+buf_set_byte(b,11,112)+buf_set_byte(b,12,41)+buf_set_byte(b,13,10)) & 0);
 
 effect(mmap)
 fn s1cd_lit_gs_err(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 95) + buf_set_byte(b, 3, 69)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 82) + buf_set_byte(b, 5, 82) + buf_set_byte(b, 6, 124)) & 0 in
-  7 + ((_k0 + _k1) & 0);
+  7 + ((buf_set_byte(b,0,71)+buf_set_byte(b,1,83)+buf_set_byte(b,2,95)+buf_set_byte(b,3,69)+buf_set_byte(b,4,82)+buf_set_byte(b,5,82)+buf_set_byte(b,6,124)) & 0);
 
 effect(mmap)
 fn s1cd_lit_e_depth(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 69) + buf_set_byte(b, 1, 95) + buf_set_byte(b, 2, 73) + buf_set_byte(b, 3, 77)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 80) + buf_set_byte(b, 5, 79) + buf_set_byte(b, 6, 82) + buf_set_byte(b, 7, 84)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 95) + buf_set_byte(b, 9, 68) + buf_set_byte(b, 10, 69) + buf_set_byte(b, 11, 80)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 84) + buf_set_byte(b, 13, 72)) & 0 in
-  14 + ((_k0 + _k1 + _k2 + _k3) & 0);
+  14 + ((bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,68)+buf_set_byte(b,10,69)+buf_set_byte(b,11,80)+buf_set_byte(b,12,84)+buf_set_byte(b,13,72)) & 0);
 
 effect(mmap)
 fn s1cd_lit_h_depth(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 114) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 100) + buf_set_byte(b, 3, 117)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 99) + buf_set_byte(b, 5, 101) + buf_set_byte(b, 6, 95) + buf_set_byte(b, 7, 105)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 109) + buf_set_byte(b, 9, 112) + buf_set_byte(b, 10, 111) + buf_set_byte(b, 11, 114)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 116) + buf_set_byte(b, 13, 95) + buf_set_byte(b, 14, 110) + buf_set_byte(b, 15, 101)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 115) + buf_set_byte(b, 17, 116) + buf_set_byte(b, 18, 105) + buf_set_byte(b, 19, 110)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 103) + buf_set_byte(b, 21, 95) + buf_set_byte(b, 22, 100) + buf_set_byte(b, 23, 101)) & 0 in
-  let _k6 = (buf_set_byte(b, 24, 112) + buf_set_byte(b, 25, 116) + buf_set_byte(b, 26, 104)) & 0 in
-  27 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6) & 0);
+  27 + ((bsb_p8(b,0,7592898974615627122)+bsb_p8(b,8,7308884199009644653)+bsb_p8(b,16,7306069393340462195)+buf_set_byte(b,24,112)+buf_set_byte(b,25,116)+buf_set_byte(b,26,104)) & 0);
 
 effect(mmap)
 fn s1cd_lit_e_limit(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 69) + buf_set_byte(b, 1, 95) + buf_set_byte(b, 2, 73) + buf_set_byte(b, 3, 77)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 80) + buf_set_byte(b, 5, 79) + buf_set_byte(b, 6, 82) + buf_set_byte(b, 7, 84)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 95) + buf_set_byte(b, 9, 76) + buf_set_byte(b, 10, 73) + buf_set_byte(b, 11, 77)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 73) + buf_set_byte(b, 13, 84)) & 0 in
-  14 + ((_k0 + _k1 + _k2 + _k3) & 0);
+  14 + ((bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,76)+buf_set_byte(b,10,73)+buf_set_byte(b,11,77)+buf_set_byte(b,12,73)+buf_set_byte(b,13,84)) & 0);
 
 effect(mmap)
 fn s1cd_lit_h_limit(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 116) + buf_set_byte(b, 1, 111) + buf_set_byte(b, 2, 111) + buf_set_byte(b, 3, 95)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 109) + buf_set_byte(b, 5, 97) + buf_set_byte(b, 6, 110) + buf_set_byte(b, 7, 121)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 95) + buf_set_byte(b, 9, 105) + buf_set_byte(b, 10, 109) + buf_set_byte(b, 11, 112)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 111) + buf_set_byte(b, 13, 114) + buf_set_byte(b, 14, 116) + buf_set_byte(b, 15, 101)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 100) + buf_set_byte(b, 17, 95) + buf_set_byte(b, 18, 109) + buf_set_byte(b, 19, 111)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 100) + buf_set_byte(b, 21, 117) + buf_set_byte(b, 22, 108) + buf_set_byte(b, 23, 101)) & 0 in
-  let _k6 = (buf_set_byte(b, 24, 115)) & 0 in
-  25 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6) & 0);
+  25 + ((bsb_p8(b,0,8750038248407920500)+bsb_p8(b,8,7310593918082312543)+bsb_p8(b,16,7308345369542090596)+buf_set_byte(b,24,115)) & 0);
 
 effect(mmap)
 fn s1cd_lit_e_cycle(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 69) + buf_set_byte(b, 1, 95) + buf_set_byte(b, 2, 73) + buf_set_byte(b, 3, 77)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 80) + buf_set_byte(b, 5, 79) + buf_set_byte(b, 6, 82) + buf_set_byte(b, 7, 84)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 95) + buf_set_byte(b, 9, 67) + buf_set_byte(b, 10, 89) + buf_set_byte(b, 11, 67)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 76) + buf_set_byte(b, 13, 69)) & 0 in
-  14 + ((_k0 + _k1 + _k2 + _k3) & 0);
+  14 + ((bsb_p8(b,0,6076006053588852549)+buf_set_byte(b,8,95)+buf_set_byte(b,9,67)+buf_set_byte(b,10,89)+buf_set_byte(b,11,67)+buf_set_byte(b,12,76)+buf_set_byte(b,13,69)) & 0);
 
 effect(mmap)
 fn s1cd_lit_h_cycle(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 98) + buf_set_byte(b, 1, 114) + buf_set_byte(b, 2, 101) + buf_set_byte(b, 3, 97)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 107) + buf_set_byte(b, 5, 95) + buf_set_byte(b, 6, 99) + buf_set_byte(b, 7, 105)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 114) + buf_set_byte(b, 9, 99) + buf_set_byte(b, 10, 117) + buf_set_byte(b, 11, 108)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 97) + buf_set_byte(b, 13, 114) + buf_set_byte(b, 14, 95) + buf_set_byte(b, 15, 105)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 109) + buf_set_byte(b, 17, 112) + buf_set_byte(b, 18, 111) + buf_set_byte(b, 19, 114)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 116)) & 0 in
-  21 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0);
+  21 + ((bsb_p8(b,0,7594018311476965986)+bsb_p8(b,8,7592913259526972274)+buf_set_byte(b,16,109)+buf_set_byte(b,17,112)+buf_set_byte(b,18,111)+buf_set_byte(b,19,114)+buf_set_byte(b,20,116)) & 0);
 
 effect(mmap)
 fn s1cd_lit_e_miss_file(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 69) + buf_set_byte(b, 1, 95) + buf_set_byte(b, 2, 77) + buf_set_byte(b, 3, 73)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 83) + buf_set_byte(b, 5, 83) + buf_set_byte(b, 6, 73) + buf_set_byte(b, 7, 78)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 71) + buf_set_byte(b, 9, 95) + buf_set_byte(b, 10, 70) + buf_set_byte(b, 11, 73)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 76) + buf_set_byte(b, 13, 69)) & 0 in
-  14 + ((_k0 + _k1 + _k2 + _k3) & 0);
+  14 + ((bsb_p8(b,0,5641131625435455301)+buf_set_byte(b,8,71)+buf_set_byte(b,9,95)+buf_set_byte(b,10,70)+buf_set_byte(b,11,73)+buf_set_byte(b,12,76)+buf_set_byte(b,13,69)) & 0);
 
 effect(mmap)
 fn s1cd_lit_h_miss_file(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 99) + buf_set_byte(b, 1, 104) + buf_set_byte(b, 2, 101) + buf_set_byte(b, 3, 99)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 107) + buf_set_byte(b, 5, 95) + buf_set_byte(b, 6, 115) + buf_set_byte(b, 7, 111)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 117) + buf_set_byte(b, 9, 114) + buf_set_byte(b, 10, 99) + buf_set_byte(b, 11, 101)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 95) + buf_set_byte(b, 13, 102) + buf_set_byte(b, 14, 105) + buf_set_byte(b, 15, 108)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 101) + buf_set_byte(b, 17, 95) + buf_set_byte(b, 18, 112) + buf_set_byte(b, 19, 97)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 116) + buf_set_byte(b, 21, 104)) & 0 in
-  22 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0);
+  22 + ((bsb_p8(b,0,8030867475365455971)+bsb_p8(b,8,7811887588559778421)+buf_set_byte(b,16,101)+buf_set_byte(b,17,95)+buf_set_byte(b,18,112)+buf_set_byte(b,19,97)+buf_set_byte(b,20,116)+buf_set_byte(b,21,104)) & 0);
 
 effect(mmap)
 fn s1cd_lit_e_miss_imp(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 69) + buf_set_byte(b, 1, 95) + buf_set_byte(b, 2, 73) + buf_set_byte(b, 3, 77)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 80) + buf_set_byte(b, 5, 79) + buf_set_byte(b, 6, 82) + buf_set_byte(b, 7, 84)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 95) + buf_set_byte(b, 9, 77) + buf_set_byte(b, 10, 73) + buf_set_byte(b, 11, 83)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 83) + buf_set_byte(b, 13, 73) + buf_set_byte(b, 14, 78) + buf_set_byte(b, 15, 71)) & 0 in
-  16 + ((_k0 + _k1 + _k2 + _k3) & 0);
+  16 + ((bsb_p8(b,0,6076006053588852549)+bsb_p8(b,8,5138124847104740703)) & 0);
 
 effect(mmap)
 fn s1cd_lit_h_miss_imp(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 118) + buf_set_byte(b, 1, 101) + buf_set_byte(b, 2, 114) + buf_set_byte(b, 3, 105)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 102) + buf_set_byte(b, 5, 121) + buf_set_byte(b, 6, 95) + buf_set_byte(b, 7, 105)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 109) + buf_set_byte(b, 9, 112) + buf_set_byte(b, 10, 111) + buf_set_byte(b, 11, 114)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 116) + buf_set_byte(b, 13, 95) + buf_set_byte(b, 14, 112) + buf_set_byte(b, 15, 97)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 116) + buf_set_byte(b, 17, 104)) & 0 in
-  18 + ((_k0 + _k1 + _k2 + _k3 + _k4) & 0);
+  18 + ((bsb_p8(b,0,7592920977532675446)+bsb_p8(b,8,7021216772811354221)+buf_set_byte(b,16,116)+buf_set_byte(b,17,104)) & 0);
 
 effect(mmap)
 fn s1cd_lit_e_unknown(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 69) + buf_set_byte(b, 1, 95) + buf_set_byte(b, 2, 73) + buf_set_byte(b, 3, 77)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 80) + buf_set_byte(b, 5, 79) + buf_set_byte(b, 6, 82) + buf_set_byte(b, 7, 84)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 95) + buf_set_byte(b, 9, 85) + buf_set_byte(b, 10, 78) + buf_set_byte(b, 11, 75)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 78) + buf_set_byte(b, 13, 79) + buf_set_byte(b, 14, 87) + buf_set_byte(b, 15, 78)) & 0 in
-  16 + ((_k0 + _k1 + _k2 + _k3) & 0);
+  16 + ((bsb_p8(b,0,6076006053588852549)+bsb_p8(b,8,5645067855621674335)) & 0);
 
 effect(mmap)
 fn s1cd_lit_h_unknown(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 99) + buf_set_byte(b, 1, 104) + buf_set_byte(b, 2, 101) + buf_set_byte(b, 3, 99)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 107) + buf_set_byte(b, 5, 95) + buf_set_byte(b, 6, 115) + buf_set_byte(b, 7, 116)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 100) + buf_set_byte(b, 9, 95) + buf_set_byte(b, 10, 109) + buf_set_byte(b, 11, 97)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 110) + buf_set_byte(b, 13, 105) + buf_set_byte(b, 14, 102) + buf_set_byte(b, 15, 101)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 115) + buf_set_byte(b, 17, 116) + buf_set_byte(b, 18, 95) + buf_set_byte(b, 19, 116)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 115) + buf_set_byte(b, 21, 118)) & 0 in
-  22 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0);
+  22 + ((bsb_p8(b,0,8391155445555095651)+bsb_p8(b,8,7306643368257085284)+buf_set_byte(b,16,115)+buf_set_byte(b,17,116)+buf_set_byte(b,18,95)+buf_set_byte(b,19,116)+buf_set_byte(b,20,115)+buf_set_byte(b,21,118)) & 0);
 
 effect(mmap)
 fn s1cd_lit_h_mdeps(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 99) + buf_set_byte(b, 1, 104) + buf_set_byte(b, 2, 101) + buf_set_byte(b, 3, 99)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 107) + buf_set_byte(b, 5, 95) + buf_set_byte(b, 6, 109) + buf_set_byte(b, 7, 97)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 110) + buf_set_byte(b, 9, 105) + buf_set_byte(b, 10, 102) + buf_set_byte(b, 11, 101)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 115) + buf_set_byte(b, 13, 116) + buf_set_byte(b, 14, 95) + buf_set_byte(b, 15, 100)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 101) + buf_set_byte(b, 17, 112) + buf_set_byte(b, 18, 115) + buf_set_byte(b, 19, 95)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 99) + buf_set_byte(b, 21, 111) + buf_set_byte(b, 22, 108) + buf_set_byte(b, 23, 117)) & 0 in
-  let _k6 = (buf_set_byte(b, 24, 109) + buf_set_byte(b, 25, 110)) & 0 in
-  26 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6) & 0);
+  26 + ((bsb_p8(b,0,7020372308974200931)+bsb_p8(b,8,7232627565551577454)+bsb_p8(b,16,8461260272516165733)+buf_set_byte(b,24,109)+buf_set_byte(b,25,110)) & 0);
 
 effect(mmap)
 fn s1cd_lit_h_man_file(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 99) + buf_set_byte(b, 1, 104) + buf_set_byte(b, 2, 101) + buf_set_byte(b, 3, 99)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 107) + buf_set_byte(b, 5, 95) + buf_set_byte(b, 6, 115) + buf_set_byte(b, 7, 116)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 100) + buf_set_byte(b, 9, 95) + buf_set_byte(b, 10, 109) + buf_set_byte(b, 11, 97)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 110) + buf_set_byte(b, 13, 105) + buf_set_byte(b, 14, 102) + buf_set_byte(b, 15, 101)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 115) + buf_set_byte(b, 17, 116) + buf_set_byte(b, 18, 95) + buf_set_byte(b, 19, 116)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 115) + buf_set_byte(b, 21, 118)) & 0 in
-  22 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0);
+  22 + ((bsb_p8(b,0,8391155445555095651)+bsb_p8(b,8,7306643368257085284)+buf_set_byte(b,16,115)+buf_set_byte(b,17,116)+buf_set_byte(b,18,95)+buf_set_byte(b,19,116)+buf_set_byte(b,20,115)+buf_set_byte(b,21,118)) & 0);
 
 effect(mmap)
 fn s1cd_lit_e_ioread(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 69) + buf_set_byte(b, 1, 95) + buf_set_byte(b, 2, 73) + buf_set_byte(b, 3, 79)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 95) + buf_set_byte(b, 5, 82) + buf_set_byte(b, 6, 69) + buf_set_byte(b, 7, 65)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 68)) & 0 in
-  9 + ((_k0 + _k1 + _k2) & 0);
+  9 + ((bsb_p8(b,0,4703255955163930437)+buf_set_byte(b,8,68)) & 0);
 
 effect(mmap)
 fn s1cd_lit_h_ioread(b:int) -> int =
-  let _k0 = (buf_set_byte(b, 0, 99) + buf_set_byte(b, 1, 104) + buf_set_byte(b, 2, 101) + buf_set_byte(b, 3, 99)) & 0 in
-  let _k1 = (buf_set_byte(b, 4, 107) + buf_set_byte(b, 5, 95) + buf_set_byte(b, 6, 102) + buf_set_byte(b, 7, 105)) & 0 in
-  let _k2 = (buf_set_byte(b, 8, 108) + buf_set_byte(b, 9, 101) + buf_set_byte(b, 10, 95) + buf_set_byte(b, 11, 112)) & 0 in
-  let _k3 = (buf_set_byte(b, 12, 101) + buf_set_byte(b, 13, 114) + buf_set_byte(b, 14, 109) + buf_set_byte(b, 15, 105)) & 0 in
-  let _k4 = (buf_set_byte(b, 16, 115) + buf_set_byte(b, 17, 115) + buf_set_byte(b, 18, 105) + buf_set_byte(b, 19, 111)) & 0 in
-  let _k5 = (buf_set_byte(b, 20, 110) + buf_set_byte(b, 21, 115) + buf_set_byte(b, 22, 95) + buf_set_byte(b, 23, 111)) & 0 in
-  let _k6 = (buf_set_byte(b, 24, 114) + buf_set_byte(b, 25, 95) + buf_set_byte(b, 26, 115) + buf_set_byte(b, 27, 105)) & 0 in
-  let _k7 = (buf_set_byte(b, 28, 122) + buf_set_byte(b, 29, 101)) & 0 in
-  30 + ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7) & 0);
+  30 + ((bsb_p8(b,0,7594862736440649827)+bsb_p8(b,8,7596853926446458220)+bsb_p8(b,16,8025259979150291827)+buf_set_byte(b,24,114)+buf_set_byte(b,25,95)+buf_set_byte(b,26,115)+buf_set_byte(b,27,105)+buf_set_byte(b,28,122)+buf_set_byte(b,29,101)) & 0);
 
 // ---- arena layout (m = 16 MiB) ----
 effect(mmap)
@@ -2311,7 +2180,6 @@ fn s1cd_dcli_arg_stack_offset(arity:int, i:int) -> int =
 fn s1cd_dcli_fn_sig_valid_multiline(has_arrow:int, has_eq:int, param_count:int) -> int =
   (has_arrow == 1 && has_eq == 1 && param_count >= 0 && param_count <= 64) ? 1 : 0;
 
-effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, getpid, exit_group)
 effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, rename, mkdirat, getpid, exit_group)
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(8388608) in

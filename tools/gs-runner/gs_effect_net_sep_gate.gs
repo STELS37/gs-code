@@ -2,225 +2,100 @@
 // Pure-GS zero-libc gate for effect_net_udp_tcp_sep_e2e (ci/checks.tsv:25)
 // Zero /bin/sh: spawns bootstrap/gs-seed.x86_64.elf and child ELFs via vfork/execve/wait4.
 
+
+effect(mmap)
+fn bsb_p8(b:int, o:int, v:int) -> int =
+  (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
+
 effect(mmap) fn lit_seed(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 46) + buf_set_byte(b, o + 1, 47) + buf_set_byte(b, o + 2, 98) + buf_set_byte(b, o + 3, 111) + buf_set_byte(b, o + 4, 111) + buf_set_byte(b, o + 5, 116) + buf_set_byte(b, o + 6, 115) + buf_set_byte(b, o + 7, 116) in
-  let _w8 = buf_set_byte(b, o + 8, 114) + buf_set_byte(b, o + 9, 97) + buf_set_byte(b, o + 10, 112) + buf_set_byte(b, o + 11, 47) + buf_set_byte(b, o + 12, 103) + buf_set_byte(b, o + 13, 115) + buf_set_byte(b, o + 14, 45) + buf_set_byte(b, o + 15, 115) in
-  let _w16 = buf_set_byte(b, o + 16, 101) + buf_set_byte(b, o + 17, 101) + buf_set_byte(b, o + 18, 100) + buf_set_byte(b, o + 19, 46) + buf_set_byte(b, o + 20, 120) + buf_set_byte(b, o + 21, 56) + buf_set_byte(b, o + 22, 54) + buf_set_byte(b, o + 23, 95) in
-  let _w24 = buf_set_byte(b, o + 24, 54) + buf_set_byte(b, o + 25, 52) + buf_set_byte(b, o + 26, 46) + buf_set_byte(b, o + 27, 101) + buf_set_byte(b, o + 28, 108) + buf_set_byte(b, o + 29, 102) + buf_set_byte(b, o + 30, 0) in
-  (_w0 + _w8 + _w16 + _w24) & 0;
+  (bsb_p8(b,o+0,8391178552680263470)+bsb_p8(b,o+8,8299416575328412018)+bsb_p8(b,o+16,6860733171171091813)+buf_set_byte(b,o+24,54)+buf_set_byte(b,o+25,52)+buf_set_byte(b,o+26,46)+buf_set_byte(b,o+27,101)+buf_set_byte(b,o+28,108)+buf_set_byte(b,o+29,102)+buf_set_byte(b,o+30,0)) & 0;
 
 effect(mmap) fn lit_det(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 45) + buf_set_byte(b, o + 1, 45) + buf_set_byte(b, o + 2, 100) + buf_set_byte(b, o + 3, 101) + buf_set_byte(b, o + 4, 116) + buf_set_byte(b, o + 5, 45) + buf_set_byte(b, o + 6, 99) + buf_set_byte(b, o + 7, 111) in
-  let _w8 = buf_set_byte(b, o + 8, 109) + buf_set_byte(b, o + 9, 112) + buf_set_byte(b, o + 10, 105) + buf_set_byte(b, o + 11, 108) + buf_set_byte(b, o + 12, 101) + buf_set_byte(b, o + 13, 0) in
-  (_w0 + _w8) & 0;
+  (bsb_p8(b,o+0,8026308938844876077)+buf_set_byte(b,o+8,109)+buf_set_byte(b,o+9,112)+buf_set_byte(b,o+10,105)+buf_set_byte(b,o+11,108)+buf_set_byte(b,o+12,101)+buf_set_byte(b,o+13,0)) & 0;
 
 effect(mmap) fn lit_bundle(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 45) + buf_set_byte(b, o + 1, 45) + buf_set_byte(b, o + 2, 98) + buf_set_byte(b, o + 3, 117) + buf_set_byte(b, o + 4, 110) + buf_set_byte(b, o + 5, 100) + buf_set_byte(b, o + 6, 108) + buf_set_byte(b, o + 7, 101) in
-  let _w8 = buf_set_byte(b, o + 8, 0) in
-  (_w0 + _w8) & 0;
+  (bsb_p8(b,o+0,7308326720894020909)+buf_set_byte(b,o+8,0)) & 0;
 
 effect(mmap) fn lit_bpath(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 116) + buf_set_byte(b, o + 1, 101) + buf_set_byte(b, o + 2, 115) + buf_set_byte(b, o + 3, 116) + buf_set_byte(b, o + 4, 115) + buf_set_byte(b, o + 5, 47) + buf_set_byte(b, o + 6, 116) + buf_set_byte(b, o + 7, 101) in
-  let _w8 = buf_set_byte(b, o + 8, 115) + buf_set_byte(b, o + 9, 116) + buf_set_byte(b, o + 10, 115) + buf_set_byte(b, o + 11, 45) + buf_set_byte(b, o + 12, 97) + buf_set_byte(b, o + 13, 114) + buf_set_byte(b, o + 14, 99) + buf_set_byte(b, o + 15, 104) in
-  let _w16 = buf_set_byte(b, o + 16, 105) + buf_set_byte(b, o + 17, 118) + buf_set_byte(b, o + 18, 101) + buf_set_byte(b, o + 19, 46) + buf_set_byte(b, o + 20, 103) + buf_set_byte(b, o + 21, 115) + buf_set_byte(b, o + 22, 98) + buf_set_byte(b, o + 23, 117) in
-  let _w24 = buf_set_byte(b, o + 24, 110) + buf_set_byte(b, o + 25, 100) + buf_set_byte(b, o + 26, 108) + buf_set_byte(b, o + 27, 101) + buf_set_byte(b, o + 28, 0) in
-  (_w0 + _w8 + _w16 + _w24) & 0;
+  (bsb_p8(b,o+0,7310520268050621812)+bsb_p8(b,o+8,7521981564338795635)+bsb_p8(b,o+16,8458449937152439913)+buf_set_byte(b,o+24,110)+buf_set_byte(b,o+25,100)+buf_set_byte(b,o+26,108)+buf_set_byte(b,o+27,101)+buf_set_byte(b,o+28,0)) & 0;
 
 effect(mmap) fn lit_all7_src(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 116) + buf_set_byte(b, o + 1, 101) + buf_set_byte(b, o + 2, 115) + buf_set_byte(b, o + 3, 116) + buf_set_byte(b, o + 4, 115) + buf_set_byte(b, o + 5, 47) + buf_set_byte(b, o + 6, 115) + buf_set_byte(b, o + 7, 116) in
-  let _w8 = buf_set_byte(b, o + 8, 100) + buf_set_byte(b, o + 9, 47) + buf_set_byte(b, o + 10, 101) + buf_set_byte(b, o + 11, 102) + buf_set_byte(b, o + 12, 102) + buf_set_byte(b, o + 13, 101) + buf_set_byte(b, o + 14, 99) + buf_set_byte(b, o + 15, 116) in
-  let _w16 = buf_set_byte(b, o + 16, 95) + buf_set_byte(b, o + 17, 97) + buf_set_byte(b, o + 18, 108) + buf_set_byte(b, o + 19, 108) + buf_set_byte(b, o + 20, 55) + buf_set_byte(b, o + 21, 95) + buf_set_byte(b, o + 22, 108) + buf_set_byte(b, o + 23, 97) in
-  let _w24 = buf_set_byte(b, o + 24, 116) + buf_set_byte(b, o + 25, 116) + buf_set_byte(b, o + 26, 105) + buf_set_byte(b, o + 27, 99) + buf_set_byte(b, o + 28, 101) + buf_set_byte(b, o + 29, 115) + buf_set_byte(b, o + 30, 95) + buf_set_byte(b, o + 31, 101) in
-  let _w32 = buf_set_byte(b, o + 32, 50) + buf_set_byte(b, o + 33, 101) + buf_set_byte(b, o + 34, 46) + buf_set_byte(b, o + 35, 103) + buf_set_byte(b, o + 36, 115) + buf_set_byte(b, o + 37, 0) in
-  (_w0 + _w8 + _w16 + _w24 + _w32) & 0;
+  (bsb_p8(b,o+0,8391102703642830196)+bsb_p8(b,o+8,8386658421572972388)+bsb_p8(b,o+16,7020090610810642783)+bsb_p8(b,o+24,7304683999914980468)+buf_set_byte(b,o+32,50)+buf_set_byte(b,o+33,101)+buf_set_byte(b,o+34,46)+buf_set_byte(b,o+35,103)+buf_set_byte(b,o+36,115)+buf_set_byte(b,o+37,0)) & 0;
 
 effect(mmap) fn lit_cli(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 45) + buf_set_byte(b, o + 1, 45) + buf_set_byte(b, o + 2, 99) + buf_set_byte(b, o + 3, 108) + buf_set_byte(b, o + 4, 105) + buf_set_byte(b, o + 5, 0) in
-  (_w0) & 0;
+  (buf_set_byte(b,o+0,45)+buf_set_byte(b,o+1,45)+buf_set_byte(b,o+2,99)+buf_set_byte(b,o+3,108)+buf_set_byte(b,o+4,105)+buf_set_byte(b,o+5,0)) & 0;
 
 effect(mmap) fn lit_iso(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 45) + buf_set_byte(b, o + 1, 45) + buf_set_byte(b, o + 2, 105) + buf_set_byte(b, o + 3, 115) + buf_set_byte(b, o + 4, 111) + buf_set_byte(b, o + 5, 108) + buf_set_byte(b, o + 6, 97) + buf_set_byte(b, o + 7, 116) in
-  let _w8 = buf_set_byte(b, o + 8, 101) + buf_set_byte(b, o + 9, 0) in
-  (_w0 + _w8) & 0;
+  (bsb_p8(b,o+0,8386103207074016557)+buf_set_byte(b,o+8,101)+buf_set_byte(b,o+9,0)) & 0;
 
 effect(mmap) fn lit_reg(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 45) + buf_set_byte(b, o + 1, 45) + buf_set_byte(b, o + 2, 114) + buf_set_byte(b, o + 3, 101) + buf_set_byte(b, o + 4, 103) + buf_set_byte(b, o + 5, 105) + buf_set_byte(b, o + 6, 111) + buf_set_byte(b, o + 7, 110) in
-  let _w8 = buf_set_byte(b, o + 8, 115) + buf_set_byte(b, o + 9, 0) in
-  (_w0 + _w8) & 0;
+  (bsb_p8(b,o+0,7957694959391485229)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
 
 effect(mmap) fn lit_sca(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 45) + buf_set_byte(b, o + 1, 45) + buf_set_byte(b, o + 2, 115) + buf_set_byte(b, o + 3, 99) + buf_set_byte(b, o + 4, 97) + buf_set_byte(b, o + 5, 108) + buf_set_byte(b, o + 6, 97) + buf_set_byte(b, o + 7, 114) in
-  let _w8 = buf_set_byte(b, o + 8, 115) + buf_set_byte(b, o + 9, 0) in
-  (_w0 + _w8) & 0;
+  (bsb_p8(b,o+0,8241987958600838445)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
 
 effect(mmap) fn lit_zero(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 48) + buf_set_byte(b, o + 1, 0) in
-  (_w0) & 0;
+  (buf_set_byte(b,o+0,48)+buf_set_byte(b,o+1,0)) & 0;
 
 effect(mmap) fn lit_devnull(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 100) + buf_set_byte(b, o + 2, 101) + buf_set_byte(b, o + 3, 118) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 110) + buf_set_byte(b, o + 6, 117) + buf_set_byte(b, o + 7, 108) in
-  let _w8 = buf_set_byte(b, o + 8, 108) + buf_set_byte(b, o + 9, 0) in
-  (_w0 + _w8) & 0;
+  (bsb_p8(b,o+0,7815273878500238383)+buf_set_byte(b,o+8,108)+buf_set_byte(b,o+9,0)) & 0;
 
 effect(mmap) fn lit_p_uok_gs(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 117) + buf_set_byte(b, o + 15, 111) in
-  let _w16 = buf_set_byte(b, o + 16, 107) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 103) + buf_set_byte(b, o + 19, 115) + buf_set_byte(b, o + 20, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031430464007726431)+buf_set_byte(b,o+16,107)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
 
 effect(mmap) fn lit_p_uok_elf(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 117) + buf_set_byte(b, o + 15, 111) in
-  let _w16 = buf_set_byte(b, o + 16, 107) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 101) + buf_set_byte(b, o + 19, 108) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031430464007726431)+buf_set_byte(b,o+16,107)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
 
 effect(mmap) fn lit_p_udt_gs(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 117) + buf_set_byte(b, o + 15, 100) in
-  let _w16 = buf_set_byte(b, o + 16, 116) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 103) + buf_set_byte(b, o + 19, 115) + buf_set_byte(b, o + 20, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238796929590519135)+buf_set_byte(b,o+16,116)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
 
 effect(mmap) fn lit_p_udt_elf(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 117) + buf_set_byte(b, o + 15, 100) in
-  let _w16 = buf_set_byte(b, o + 16, 116) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 101) + buf_set_byte(b, o + 19, 108) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238796929590519135)+buf_set_byte(b,o+16,116)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
 
 effect(mmap) fn lit_p_tok_gs(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 116) + buf_set_byte(b, o + 15, 111) in
-  let _w16 = buf_set_byte(b, o + 16, 107) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 103) + buf_set_byte(b, o + 19, 115) + buf_set_byte(b, o + 20, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031148989031015775)+buf_set_byte(b,o+16,107)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
 
 effect(mmap) fn lit_p_tok_elf(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 116) + buf_set_byte(b, o + 15, 111) in
-  let _w16 = buf_set_byte(b, o + 16, 107) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 101) + buf_set_byte(b, o + 19, 108) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031148989031015775)+buf_set_byte(b,o+16,107)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
 
 effect(mmap) fn lit_p_tdu_gs(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 116) + buf_set_byte(b, o + 15, 100) in
-  let _w16 = buf_set_byte(b, o + 16, 117) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 103) + buf_set_byte(b, o + 19, 115) + buf_set_byte(b, o + 20, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238515454613808479)+buf_set_byte(b,o+16,117)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
 
 effect(mmap) fn lit_p_tdu_elf(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 116) + buf_set_byte(b, o + 15, 100) in
-  let _w16 = buf_set_byte(b, o + 16, 117) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 101) + buf_set_byte(b, o + 19, 108) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238515454613808479)+buf_set_byte(b,o+16,117)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
 
 effect(mmap) fn lit_p_ind_gs(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 105) + buf_set_byte(b, o + 15, 110) in
-  let _w16 = buf_set_byte(b, o + 16, 100) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 103) + buf_set_byte(b, o + 19, 115) + buf_set_byte(b, o + 20, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7955995170249270623)+buf_set_byte(b,o+16,100)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,103)+buf_set_byte(b,o+19,115)+buf_set_byte(b,o+20,0)) & 0;
 
 effect(mmap) fn lit_p_ind_elf(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 105) + buf_set_byte(b, o + 15, 110) in
-  let _w16 = buf_set_byte(b, o + 16, 100) + buf_set_byte(b, o + 17, 46) + buf_set_byte(b, o + 18, 101) + buf_set_byte(b, o + 19, 108) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7955995170249270623)+buf_set_byte(b,o+16,100)+buf_set_byte(b,o+17,46)+buf_set_byte(b,o+18,101)+buf_set_byte(b,o+19,108)+buf_set_byte(b,o+20,102)+buf_set_byte(b,o+21,0)) & 0;
 
 effect(mmap) fn lit_p_all7_gs(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 97) + buf_set_byte(b, o + 15, 108) in
-  let _w16 = buf_set_byte(b, o + 16, 108) + buf_set_byte(b, o + 17, 55) + buf_set_byte(b, o + 18, 46) + buf_set_byte(b, o + 19, 103) + buf_set_byte(b, o + 20, 115) + buf_set_byte(b, o + 21, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7809628182359729503)+buf_set_byte(b,o+16,108)+buf_set_byte(b,o+17,55)+buf_set_byte(b,o+18,46)+buf_set_byte(b,o+19,103)+buf_set_byte(b,o+20,115)+buf_set_byte(b,o+21,0)) & 0;
 
 effect(mmap) fn lit_p_all7_elf(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 47) + buf_set_byte(b, o + 1, 116) + buf_set_byte(b, o + 2, 109) + buf_set_byte(b, o + 3, 112) + buf_set_byte(b, o + 4, 47) + buf_set_byte(b, o + 5, 46) + buf_set_byte(b, o + 6, 103) + buf_set_byte(b, o + 7, 115) in
-  let _w8 = buf_set_byte(b, o + 8, 95) + buf_set_byte(b, o + 9, 101) + buf_set_byte(b, o + 10, 110) + buf_set_byte(b, o + 11, 101) + buf_set_byte(b, o + 12, 116) + buf_set_byte(b, o + 13, 95) + buf_set_byte(b, o + 14, 97) + buf_set_byte(b, o + 15, 108) in
-  let _w16 = buf_set_byte(b, o + 16, 108) + buf_set_byte(b, o + 17, 55) + buf_set_byte(b, o + 18, 46) + buf_set_byte(b, o + 19, 101) + buf_set_byte(b, o + 20, 108) + buf_set_byte(b, o + 21, 102) + buf_set_byte(b, o + 22, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7809628182359729503)+buf_set_byte(b,o+16,108)+buf_set_byte(b,o+17,55)+buf_set_byte(b,o+18,46)+buf_set_byte(b,o+19,101)+buf_set_byte(b,o+20,108)+buf_set_byte(b,o+21,102)+buf_set_byte(b,o+22,0)) & 0;
 
 effect(mmap) fn lit_s_uok(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 101) + buf_set_byte(b, o + 1, 102) + buf_set_byte(b, o + 2, 102) + buf_set_byte(b, o + 3, 101) + buf_set_byte(b, o + 4, 99) + buf_set_byte(b, o + 5, 116) + buf_set_byte(b, o + 6, 40) + buf_set_byte(b, o + 7, 110) in
-  let _w8 = buf_set_byte(b, o + 8, 101) + buf_set_byte(b, o + 9, 116) + buf_set_byte(b, o + 10, 95) + buf_set_byte(b, o + 11, 117) + buf_set_byte(b, o + 12, 100) + buf_set_byte(b, o + 13, 112) + buf_set_byte(b, o + 14, 41) + buf_set_byte(b, o + 15, 10) in
-  let _w16 = buf_set_byte(b, o + 16, 102) + buf_set_byte(b, o + 17, 110) + buf_set_byte(b, o + 18, 32) + buf_set_byte(b, o + 19, 109) + buf_set_byte(b, o + 20, 97) + buf_set_byte(b, o + 21, 105) + buf_set_byte(b, o + 22, 110) + buf_set_byte(b, o + 23, 40) in
-  let _w24 = buf_set_byte(b, o + 24, 41) + buf_set_byte(b, o + 25, 32) + buf_set_byte(b, o + 26, 45) + buf_set_byte(b, o + 27, 62) + buf_set_byte(b, o + 28, 32) + buf_set_byte(b, o + 29, 105) + buf_set_byte(b, o + 30, 110) + buf_set_byte(b, o + 31, 116) in
-  let _w32 = buf_set_byte(b, o + 32, 32) + buf_set_byte(b, o + 33, 61) + buf_set_byte(b, o + 34, 32) + buf_set_byte(b, o + 35, 108) + buf_set_byte(b, o + 36, 101) + buf_set_byte(b, o + 37, 116) + buf_set_byte(b, o + 38, 32) + buf_set_byte(b, o + 39, 102) in
-  let _w40 = buf_set_byte(b, o + 40, 100) + buf_set_byte(b, o + 41, 32) + buf_set_byte(b, o + 42, 61) + buf_set_byte(b, o + 43, 32) + buf_set_byte(b, o + 44, 115) + buf_set_byte(b, o + 45, 121) + buf_set_byte(b, o + 46, 115) + buf_set_byte(b, o + 47, 95) in
-  let _w48 = buf_set_byte(b, o + 48, 115) + buf_set_byte(b, o + 49, 111) + buf_set_byte(b, o + 50, 99) + buf_set_byte(b, o + 51, 107) + buf_set_byte(b, o + 52, 101) + buf_set_byte(b, o + 53, 116) + buf_set_byte(b, o + 54, 40) + buf_set_byte(b, o + 55, 50) in
-  let _w56 = buf_set_byte(b, o + 56, 44) + buf_set_byte(b, o + 57, 32) + buf_set_byte(b, o + 58, 50) + buf_set_byte(b, o + 59, 44) + buf_set_byte(b, o + 60, 32) + buf_set_byte(b, o + 61, 48) + buf_set_byte(b, o + 62, 41) + buf_set_byte(b, o + 63, 32) in
-  let _w64 = buf_set_byte(b, o + 64, 105) + buf_set_byte(b, o + 65, 110) + buf_set_byte(b, o + 66, 32) + buf_set_byte(b, o + 67, 40) + buf_set_byte(b, o + 68, 102) + buf_set_byte(b, o + 69, 100) + buf_set_byte(b, o + 70, 32) + buf_set_byte(b, o + 71, 60) in
-  let _w72 = buf_set_byte(b, o + 72, 32) + buf_set_byte(b, o + 73, 48) + buf_set_byte(b, o + 74, 32) + buf_set_byte(b, o + 75, 63) + buf_set_byte(b, o + 76, 32) + buf_set_byte(b, o + 77, 49) + buf_set_byte(b, o + 78, 49) + buf_set_byte(b, o + 79, 32) in
-  let _w80 = buf_set_byte(b, o + 80, 58) + buf_set_byte(b, o + 81, 32) + buf_set_byte(b, o + 82, 52) + buf_set_byte(b, o + 83, 50) + buf_set_byte(b, o + 84, 41) + buf_set_byte(b, o + 85, 59) + buf_set_byte(b, o + 86, 10) + buf_set_byte(b, o + 87, 0) in
-  (_w0 + _w8 + _w16 + _w24 + _w32 + _w40 + _w48 + _w56 + _w64 + _w72 + _w80) & 0;
+  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239991192646757)+bsb_p8(b,o+16,2913381876118875750)+bsb_p8(b,o+24,8389758743040827433)+bsb_p8(b,o+32,7359009770077961504)+bsb_p8(b,o+40,6877974591293956196)+bsb_p8(b,o+48,3614266679907020659)+bsb_p8(b,o+56,2317436397997400108)+bsb_p8(b,o+64,4332573231453073001)+bsb_p8(b,o+72,2319689297640304672)+bsb_p8(b,o+80,2879797889081402)) & 0;
 
 effect(mmap) fn lit_s_udt(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 101) + buf_set_byte(b, o + 1, 102) + buf_set_byte(b, o + 2, 102) + buf_set_byte(b, o + 3, 101) + buf_set_byte(b, o + 4, 99) + buf_set_byte(b, o + 5, 116) + buf_set_byte(b, o + 6, 40) + buf_set_byte(b, o + 7, 110) in
-  let _w8 = buf_set_byte(b, o + 8, 101) + buf_set_byte(b, o + 9, 116) + buf_set_byte(b, o + 10, 95) + buf_set_byte(b, o + 11, 117) + buf_set_byte(b, o + 12, 100) + buf_set_byte(b, o + 13, 112) + buf_set_byte(b, o + 14, 41) + buf_set_byte(b, o + 15, 10) in
-  let _w16 = buf_set_byte(b, o + 16, 102) + buf_set_byte(b, o + 17, 110) + buf_set_byte(b, o + 18, 32) + buf_set_byte(b, o + 19, 109) + buf_set_byte(b, o + 20, 97) + buf_set_byte(b, o + 21, 105) + buf_set_byte(b, o + 22, 110) + buf_set_byte(b, o + 23, 40) in
-  let _w24 = buf_set_byte(b, o + 24, 41) + buf_set_byte(b, o + 25, 32) + buf_set_byte(b, o + 26, 45) + buf_set_byte(b, o + 27, 62) + buf_set_byte(b, o + 28, 32) + buf_set_byte(b, o + 29, 105) + buf_set_byte(b, o + 30, 110) + buf_set_byte(b, o + 31, 116) in
-  let _w32 = buf_set_byte(b, o + 32, 32) + buf_set_byte(b, o + 33, 61) + buf_set_byte(b, o + 34, 32) + buf_set_byte(b, o + 35, 108) + buf_set_byte(b, o + 36, 101) + buf_set_byte(b, o + 37, 116) + buf_set_byte(b, o + 38, 32) + buf_set_byte(b, o + 39, 102) in
-  let _w40 = buf_set_byte(b, o + 40, 100) + buf_set_byte(b, o + 41, 32) + buf_set_byte(b, o + 42, 61) + buf_set_byte(b, o + 43, 32) + buf_set_byte(b, o + 44, 115) + buf_set_byte(b, o + 45, 121) + buf_set_byte(b, o + 46, 115) + buf_set_byte(b, o + 47, 95) in
-  let _w48 = buf_set_byte(b, o + 48, 115) + buf_set_byte(b, o + 49, 111) + buf_set_byte(b, o + 50, 99) + buf_set_byte(b, o + 51, 107) + buf_set_byte(b, o + 52, 101) + buf_set_byte(b, o + 53, 116) + buf_set_byte(b, o + 54, 40) + buf_set_byte(b, o + 55, 50) in
-  let _w56 = buf_set_byte(b, o + 56, 44) + buf_set_byte(b, o + 57, 32) + buf_set_byte(b, o + 58, 49) + buf_set_byte(b, o + 59, 44) + buf_set_byte(b, o + 60, 32) + buf_set_byte(b, o + 61, 48) + buf_set_byte(b, o + 62, 41) + buf_set_byte(b, o + 63, 32) in
-  let _w64 = buf_set_byte(b, o + 64, 105) + buf_set_byte(b, o + 65, 110) + buf_set_byte(b, o + 66, 32) + buf_set_byte(b, o + 67, 40) + buf_set_byte(b, o + 68, 102) + buf_set_byte(b, o + 69, 100) + buf_set_byte(b, o + 70, 32) + buf_set_byte(b, o + 71, 60) in
-  let _w72 = buf_set_byte(b, o + 72, 32) + buf_set_byte(b, o + 73, 48) + buf_set_byte(b, o + 74, 32) + buf_set_byte(b, o + 75, 63) + buf_set_byte(b, o + 76, 32) + buf_set_byte(b, o + 77, 49) + buf_set_byte(b, o + 78, 49) + buf_set_byte(b, o + 79, 32) in
-  let _w80 = buf_set_byte(b, o + 80, 58) + buf_set_byte(b, o + 81, 32) + buf_set_byte(b, o + 82, 52) + buf_set_byte(b, o + 83, 50) + buf_set_byte(b, o + 84, 41) + buf_set_byte(b, o + 85, 59) + buf_set_byte(b, o + 86, 10) + buf_set_byte(b, o + 87, 0) in
-  (_w0 + _w8 + _w16 + _w24 + _w32 + _w40 + _w48 + _w56 + _w64 + _w72 + _w80) & 0;
+  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239991192646757)+bsb_p8(b,o+16,2913381876118875750)+bsb_p8(b,o+24,8389758743040827433)+bsb_p8(b,o+32,7359009770077961504)+bsb_p8(b,o+40,6877974591293956196)+bsb_p8(b,o+48,3614266679907020659)+bsb_p8(b,o+56,2317436397997334572)+bsb_p8(b,o+64,4332573231453073001)+bsb_p8(b,o+72,2319689297640304672)+bsb_p8(b,o+80,2879797889081402)) & 0;
 
 effect(mmap) fn lit_s_tok(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 101) + buf_set_byte(b, o + 1, 102) + buf_set_byte(b, o + 2, 102) + buf_set_byte(b, o + 3, 101) + buf_set_byte(b, o + 4, 99) + buf_set_byte(b, o + 5, 116) + buf_set_byte(b, o + 6, 40) + buf_set_byte(b, o + 7, 110) in
-  let _w8 = buf_set_byte(b, o + 8, 101) + buf_set_byte(b, o + 9, 116) + buf_set_byte(b, o + 10, 95) + buf_set_byte(b, o + 11, 116) + buf_set_byte(b, o + 12, 99) + buf_set_byte(b, o + 13, 112) + buf_set_byte(b, o + 14, 41) + buf_set_byte(b, o + 15, 10) in
-  let _w16 = buf_set_byte(b, o + 16, 102) + buf_set_byte(b, o + 17, 110) + buf_set_byte(b, o + 18, 32) + buf_set_byte(b, o + 19, 109) + buf_set_byte(b, o + 20, 97) + buf_set_byte(b, o + 21, 105) + buf_set_byte(b, o + 22, 110) + buf_set_byte(b, o + 23, 40) in
-  let _w24 = buf_set_byte(b, o + 24, 41) + buf_set_byte(b, o + 25, 32) + buf_set_byte(b, o + 26, 45) + buf_set_byte(b, o + 27, 62) + buf_set_byte(b, o + 28, 32) + buf_set_byte(b, o + 29, 105) + buf_set_byte(b, o + 30, 110) + buf_set_byte(b, o + 31, 116) in
-  let _w32 = buf_set_byte(b, o + 32, 32) + buf_set_byte(b, o + 33, 61) + buf_set_byte(b, o + 34, 32) + buf_set_byte(b, o + 35, 108) + buf_set_byte(b, o + 36, 101) + buf_set_byte(b, o + 37, 116) + buf_set_byte(b, o + 38, 32) + buf_set_byte(b, o + 39, 102) in
-  let _w40 = buf_set_byte(b, o + 40, 100) + buf_set_byte(b, o + 41, 32) + buf_set_byte(b, o + 42, 61) + buf_set_byte(b, o + 43, 32) + buf_set_byte(b, o + 44, 115) + buf_set_byte(b, o + 45, 121) + buf_set_byte(b, o + 46, 115) + buf_set_byte(b, o + 47, 95) in
-  let _w48 = buf_set_byte(b, o + 48, 115) + buf_set_byte(b, o + 49, 111) + buf_set_byte(b, o + 50, 99) + buf_set_byte(b, o + 51, 107) + buf_set_byte(b, o + 52, 101) + buf_set_byte(b, o + 53, 116) + buf_set_byte(b, o + 54, 40) + buf_set_byte(b, o + 55, 50) in
-  let _w56 = buf_set_byte(b, o + 56, 44) + buf_set_byte(b, o + 57, 32) + buf_set_byte(b, o + 58, 49) + buf_set_byte(b, o + 59, 44) + buf_set_byte(b, o + 60, 32) + buf_set_byte(b, o + 61, 48) + buf_set_byte(b, o + 62, 41) + buf_set_byte(b, o + 63, 32) in
-  let _w64 = buf_set_byte(b, o + 64, 105) + buf_set_byte(b, o + 65, 110) + buf_set_byte(b, o + 66, 32) + buf_set_byte(b, o + 67, 40) + buf_set_byte(b, o + 68, 102) + buf_set_byte(b, o + 69, 100) + buf_set_byte(b, o + 70, 32) + buf_set_byte(b, o + 71, 60) in
-  let _w72 = buf_set_byte(b, o + 72, 32) + buf_set_byte(b, o + 73, 48) + buf_set_byte(b, o + 74, 32) + buf_set_byte(b, o + 75, 63) + buf_set_byte(b, o + 76, 32) + buf_set_byte(b, o + 77, 49) + buf_set_byte(b, o + 78, 49) + buf_set_byte(b, o + 79, 32) in
-  let _w80 = buf_set_byte(b, o + 80, 58) + buf_set_byte(b, o + 81, 32) + buf_set_byte(b, o + 82, 52) + buf_set_byte(b, o + 83, 50) + buf_set_byte(b, o + 84, 41) + buf_set_byte(b, o + 85, 59) + buf_set_byte(b, o + 86, 10) + buf_set_byte(b, o + 87, 0) in
-  (_w0 + _w8 + _w16 + _w24 + _w32 + _w40 + _w48 + _w56 + _w64 + _w72 + _w80) & 0;
+  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239986880902245)+bsb_p8(b,o+16,2913381876118875750)+bsb_p8(b,o+24,8389758743040827433)+bsb_p8(b,o+32,7359009770077961504)+bsb_p8(b,o+40,6877974591293956196)+bsb_p8(b,o+48,3614266679907020659)+bsb_p8(b,o+56,2317436397997334572)+bsb_p8(b,o+64,4332573231453073001)+bsb_p8(b,o+72,2319689297640304672)+bsb_p8(b,o+80,2879797889081402)) & 0;
 
 effect(mmap) fn lit_s_tdu(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 101) + buf_set_byte(b, o + 1, 102) + buf_set_byte(b, o + 2, 102) + buf_set_byte(b, o + 3, 101) + buf_set_byte(b, o + 4, 99) + buf_set_byte(b, o + 5, 116) + buf_set_byte(b, o + 6, 40) + buf_set_byte(b, o + 7, 110) in
-  let _w8 = buf_set_byte(b, o + 8, 101) + buf_set_byte(b, o + 9, 116) + buf_set_byte(b, o + 10, 95) + buf_set_byte(b, o + 11, 116) + buf_set_byte(b, o + 12, 99) + buf_set_byte(b, o + 13, 112) + buf_set_byte(b, o + 14, 41) + buf_set_byte(b, o + 15, 10) in
-  let _w16 = buf_set_byte(b, o + 16, 102) + buf_set_byte(b, o + 17, 110) + buf_set_byte(b, o + 18, 32) + buf_set_byte(b, o + 19, 109) + buf_set_byte(b, o + 20, 97) + buf_set_byte(b, o + 21, 105) + buf_set_byte(b, o + 22, 110) + buf_set_byte(b, o + 23, 40) in
-  let _w24 = buf_set_byte(b, o + 24, 41) + buf_set_byte(b, o + 25, 32) + buf_set_byte(b, o + 26, 45) + buf_set_byte(b, o + 27, 62) + buf_set_byte(b, o + 28, 32) + buf_set_byte(b, o + 29, 105) + buf_set_byte(b, o + 30, 110) + buf_set_byte(b, o + 31, 116) in
-  let _w32 = buf_set_byte(b, o + 32, 32) + buf_set_byte(b, o + 33, 61) + buf_set_byte(b, o + 34, 32) + buf_set_byte(b, o + 35, 108) + buf_set_byte(b, o + 36, 101) + buf_set_byte(b, o + 37, 116) + buf_set_byte(b, o + 38, 32) + buf_set_byte(b, o + 39, 102) in
-  let _w40 = buf_set_byte(b, o + 40, 100) + buf_set_byte(b, o + 41, 32) + buf_set_byte(b, o + 42, 61) + buf_set_byte(b, o + 43, 32) + buf_set_byte(b, o + 44, 115) + buf_set_byte(b, o + 45, 121) + buf_set_byte(b, o + 46, 115) + buf_set_byte(b, o + 47, 95) in
-  let _w48 = buf_set_byte(b, o + 48, 115) + buf_set_byte(b, o + 49, 111) + buf_set_byte(b, o + 50, 99) + buf_set_byte(b, o + 51, 107) + buf_set_byte(b, o + 52, 101) + buf_set_byte(b, o + 53, 116) + buf_set_byte(b, o + 54, 40) + buf_set_byte(b, o + 55, 50) in
-  let _w56 = buf_set_byte(b, o + 56, 44) + buf_set_byte(b, o + 57, 32) + buf_set_byte(b, o + 58, 50) + buf_set_byte(b, o + 59, 44) + buf_set_byte(b, o + 60, 32) + buf_set_byte(b, o + 61, 48) + buf_set_byte(b, o + 62, 41) + buf_set_byte(b, o + 63, 32) in
-  let _w64 = buf_set_byte(b, o + 64, 105) + buf_set_byte(b, o + 65, 110) + buf_set_byte(b, o + 66, 32) + buf_set_byte(b, o + 67, 40) + buf_set_byte(b, o + 68, 102) + buf_set_byte(b, o + 69, 100) + buf_set_byte(b, o + 70, 32) + buf_set_byte(b, o + 71, 60) in
-  let _w72 = buf_set_byte(b, o + 72, 32) + buf_set_byte(b, o + 73, 48) + buf_set_byte(b, o + 74, 32) + buf_set_byte(b, o + 75, 63) + buf_set_byte(b, o + 76, 32) + buf_set_byte(b, o + 77, 49) + buf_set_byte(b, o + 78, 49) + buf_set_byte(b, o + 79, 32) in
-  let _w80 = buf_set_byte(b, o + 80, 58) + buf_set_byte(b, o + 81, 32) + buf_set_byte(b, o + 82, 52) + buf_set_byte(b, o + 83, 50) + buf_set_byte(b, o + 84, 41) + buf_set_byte(b, o + 85, 59) + buf_set_byte(b, o + 86, 10) + buf_set_byte(b, o + 87, 0) in
-  (_w0 + _w8 + _w16 + _w24 + _w32 + _w40 + _w48 + _w56 + _w64 + _w72 + _w80) & 0;
+  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239986880902245)+bsb_p8(b,o+16,2913381876118875750)+bsb_p8(b,o+24,8389758743040827433)+bsb_p8(b,o+32,7359009770077961504)+bsb_p8(b,o+40,6877974591293956196)+bsb_p8(b,o+48,3614266679907020659)+bsb_p8(b,o+56,2317436397997400108)+bsb_p8(b,o+64,4332573231453073001)+bsb_p8(b,o+72,2319689297640304672)+bsb_p8(b,o+80,2879797889081402)) & 0;
 
 effect(mmap) fn lit_s_ind(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 101) + buf_set_byte(b, o + 1, 102) + buf_set_byte(b, o + 2, 102) + buf_set_byte(b, o + 3, 101) + buf_set_byte(b, o + 4, 99) + buf_set_byte(b, o + 5, 116) + buf_set_byte(b, o + 6, 40) + buf_set_byte(b, o + 7, 110) in
-  let _w8 = buf_set_byte(b, o + 8, 101) + buf_set_byte(b, o + 9, 116) + buf_set_byte(b, o + 10, 95) + buf_set_byte(b, o + 11, 117) + buf_set_byte(b, o + 12, 100) + buf_set_byte(b, o + 13, 112) + buf_set_byte(b, o + 14, 41) + buf_set_byte(b, o + 15, 10) in
-  let _w16 = buf_set_byte(b, o + 16, 102) + buf_set_byte(b, o + 17, 110) + buf_set_byte(b, o + 18, 32) + buf_set_byte(b, o + 19, 104) + buf_set_byte(b, o + 20, 49) + buf_set_byte(b, o + 21, 40) + buf_set_byte(b, o + 22, 41) + buf_set_byte(b, o + 23, 32) in
-  let _w24 = buf_set_byte(b, o + 24, 45) + buf_set_byte(b, o + 25, 62) + buf_set_byte(b, o + 26, 32) + buf_set_byte(b, o + 27, 105) + buf_set_byte(b, o + 28, 110) + buf_set_byte(b, o + 29, 116) + buf_set_byte(b, o + 30, 32) + buf_set_byte(b, o + 31, 61) in
-  let _w32 = buf_set_byte(b, o + 32, 32) + buf_set_byte(b, o + 33, 49) + buf_set_byte(b, o + 34, 59) + buf_set_byte(b, o + 35, 10) + buf_set_byte(b, o + 36, 101) + buf_set_byte(b, o + 37, 102) + buf_set_byte(b, o + 38, 102) + buf_set_byte(b, o + 39, 101) in
-  let _w40 = buf_set_byte(b, o + 40, 99) + buf_set_byte(b, o + 41, 116) + buf_set_byte(b, o + 42, 40) + buf_set_byte(b, o + 43, 112) + buf_set_byte(b, o + 44, 117) + buf_set_byte(b, o + 45, 114) + buf_set_byte(b, o + 46, 101) + buf_set_byte(b, o + 47, 41) in
-  let _w48 = buf_set_byte(b, o + 48, 10) + buf_set_byte(b, o + 49, 102) + buf_set_byte(b, o + 50, 110) + buf_set_byte(b, o + 51, 32) + buf_set_byte(b, o + 52, 109) + buf_set_byte(b, o + 53, 97) + buf_set_byte(b, o + 54, 105) + buf_set_byte(b, o + 55, 110) in
-  let _w56 = buf_set_byte(b, o + 56, 40) + buf_set_byte(b, o + 57, 41) + buf_set_byte(b, o + 58, 32) + buf_set_byte(b, o + 59, 45) + buf_set_byte(b, o + 60, 62) + buf_set_byte(b, o + 61, 32) + buf_set_byte(b, o + 62, 105) + buf_set_byte(b, o + 63, 110) in
-  let _w64 = buf_set_byte(b, o + 64, 116) + buf_set_byte(b, o + 65, 32) + buf_set_byte(b, o + 66, 61) + buf_set_byte(b, o + 67, 32) + buf_set_byte(b, o + 68, 108) + buf_set_byte(b, o + 69, 101) + buf_set_byte(b, o + 70, 116) + buf_set_byte(b, o + 71, 32) in
-  let _w72 = buf_set_byte(b, o + 72, 102) + buf_set_byte(b, o + 73, 100) + buf_set_byte(b, o + 74, 32) + buf_set_byte(b, o + 75, 61) + buf_set_byte(b, o + 76, 32) + buf_set_byte(b, o + 77, 115) + buf_set_byte(b, o + 78, 121) + buf_set_byte(b, o + 79, 115) in
-  let _w80 = buf_set_byte(b, o + 80, 95) + buf_set_byte(b, o + 81, 115) + buf_set_byte(b, o + 82, 111) + buf_set_byte(b, o + 83, 99) + buf_set_byte(b, o + 84, 107) + buf_set_byte(b, o + 85, 101) + buf_set_byte(b, o + 86, 116) + buf_set_byte(b, o + 87, 40) in
-  let _w88 = buf_set_byte(b, o + 88, 50) + buf_set_byte(b, o + 89, 44) + buf_set_byte(b, o + 90, 32) + buf_set_byte(b, o + 91, 50) + buf_set_byte(b, o + 92, 44) + buf_set_byte(b, o + 93, 32) + buf_set_byte(b, o + 94, 48) + buf_set_byte(b, o + 95, 41) in
-  let _w96 = buf_set_byte(b, o + 96, 32) + buf_set_byte(b, o + 97, 105) + buf_set_byte(b, o + 98, 110) + buf_set_byte(b, o + 99, 32) + buf_set_byte(b, o + 100, 40) + buf_set_byte(b, o + 101, 102) + buf_set_byte(b, o + 102, 100) + buf_set_byte(b, o + 103, 32) in
-  let _w104 = buf_set_byte(b, o + 104, 60) + buf_set_byte(b, o + 105, 32) + buf_set_byte(b, o + 106, 48) + buf_set_byte(b, o + 107, 32) + buf_set_byte(b, o + 108, 63) + buf_set_byte(b, o + 109, 32) + buf_set_byte(b, o + 110, 49) + buf_set_byte(b, o + 111, 49) in
-  let _w112 = buf_set_byte(b, o + 112, 32) + buf_set_byte(b, o + 113, 58) + buf_set_byte(b, o + 114, 32) + buf_set_byte(b, o + 115, 52) + buf_set_byte(b, o + 116, 50) + buf_set_byte(b, o + 117, 41) + buf_set_byte(b, o + 118, 59) + buf_set_byte(b, o + 119, 10) in
-  let _w120 = buf_set_byte(b, o + 120, 0) in
-  (_w0 + _w8 + _w16 + _w24 + _w32 + _w40 + _w48 + _w56 + _w64 + _w72 + _w80 + _w88 + _w96 + _w104 + _w112 + _w120) & 0;
+  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239991192646757)+bsb_p8(b,o+16,2317427675924295270)+bsb_p8(b,o+24,4404648453127290413)+bsb_p8(b,o+32,7306640029604589856)+bsb_p8(b,o+40,2982916176921261155)+bsb_p8(b,o+48,7955997338050127370)+bsb_p8(b,o+56,7955925668143835432)+bsb_p8(b,o+64,2338605621583880308)+bsb_p8(b,o+72,8320808368845382758)+bsb_p8(b,o+80,2915066370719707999)+bsb_p8(b,o+88,2967907528628775986)+bsb_p8(b,o+96,2334102829413591328)+bsb_p8(b,o+104,3544649837212344380)+bsb_p8(b,o+112,737228259604838944)+buf_set_byte(b,o+120,0)) & 0;
 
 effect(mmap) fn lit_pass(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 69) + buf_set_byte(b, o + 1, 70) + buf_set_byte(b, o + 2, 70) + buf_set_byte(b, o + 3, 69) + buf_set_byte(b, o + 4, 67) + buf_set_byte(b, o + 5, 84) + buf_set_byte(b, o + 6, 95) + buf_set_byte(b, o + 7, 78) in
-  let _w8 = buf_set_byte(b, o + 8, 69) + buf_set_byte(b, o + 9, 84) + buf_set_byte(b, o + 10, 95) + buf_set_byte(b, o + 11, 83) + buf_set_byte(b, o + 12, 69) + buf_set_byte(b, o + 13, 80) + buf_set_byte(b, o + 14, 61) + buf_set_byte(b, o + 15, 80) in
-  let _w16 = buf_set_byte(b, o + 16, 65) + buf_set_byte(b, o + 17, 83) + buf_set_byte(b, o + 18, 83) + buf_set_byte(b, o + 19, 32) + buf_set_byte(b, o + 20, 54) + buf_set_byte(b, o + 21, 47) + buf_set_byte(b, o + 22, 54) + buf_set_byte(b, o + 23, 10) in
-  let _w24 = buf_set_byte(b, o + 24, 0) in
-  (_w0 + _w8 + _w16 + _w24) & 0;
+  (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5781865755295306821)+bsb_p8(b,o+16,735827498638725953)+buf_set_byte(b,o+24,0)) & 0;
 
 effect(mmap) fn lit_fail(b:int, o:int) -> int =
-  let _w0 = buf_set_byte(b, o + 0, 69) + buf_set_byte(b, o + 1, 70) + buf_set_byte(b, o + 2, 70) + buf_set_byte(b, o + 3, 69) + buf_set_byte(b, o + 4, 67) + buf_set_byte(b, o + 5, 84) + buf_set_byte(b, o + 6, 95) + buf_set_byte(b, o + 7, 78) in
-  let _w8 = buf_set_byte(b, o + 8, 69) + buf_set_byte(b, o + 9, 84) + buf_set_byte(b, o + 10, 95) + buf_set_byte(b, o + 11, 83) + buf_set_byte(b, o + 12, 69) + buf_set_byte(b, o + 13, 80) + buf_set_byte(b, o + 14, 61) + buf_set_byte(b, o + 15, 70) in
-  let _w16 = buf_set_byte(b, o + 16, 65) + buf_set_byte(b, o + 17, 73) + buf_set_byte(b, o + 18, 76) + buf_set_byte(b, o + 19, 32) + buf_set_byte(b, o + 20, 109) + buf_set_byte(b, o + 21, 61) + buf_set_byte(b, o + 22, 0) in
-  (_w0 + _w8 + _w16) & 0;
+  (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5061289814916027461)+buf_set_byte(b,o+16,65)+buf_set_byte(b,o+17,73)+buf_set_byte(b,o+18,76)+buf_set_byte(b,o+19,32)+buf_set_byte(b,o+20,109)+buf_set_byte(b,o+21,61)+buf_set_byte(b,o+22,0)) & 0;
 
 effect(mmap) fn wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 effect(mmap) fn rd32(b:int, o:int) -> int =

@@ -1,3 +1,4 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 // tools/gs-cli/gs_main.gs
 // Phase 1 native zero-libc pure-GS multicall CLI dispatcher (gs.elf).
 // Routes core subcommands directly via sys_execve or in-process AF_UNIX /run/gsd/gsd.sock (GHB3)
@@ -3450,7 +3451,6 @@ fn gm_p5c_do_check_inner(mem:int, argc:int, base:int, root_ptr:int) -> int =
   );
 
 effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group)
-effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group)
 fn gm_p5c_mcp_selftest(mem:int, bin:int) -> int =
   let ipipe = mem + 4096 in
   let opipe = mem + 4112 in
@@ -3769,9 +3769,6 @@ fn gm_entry_main(mem:int, argc:int) -> int =
 // canon, target-route, and test dispatch.
 
 effect(mmap)
-effect(mmap)
-effect(mmap)
-effect(mmap)
 
 
 effect(mmap)
@@ -3942,7 +3939,6 @@ fn ga_w_verify(dst:int) -> int =
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6) & 0;
 
 effect(mmap)
-effect(mmap)
 fn ga_w_target_route(dst:int) -> int =
   let _k0 = gm_put_u64_le(dst, 0, 8227360073151832436) in
   let _k1 = gm_put_u32_le(dst, 8, 1702131055) + gm_sb(dst, 12, 0) in
@@ -3952,7 +3948,6 @@ fn ga_w_target_route(dst:int) -> int =
   let _k5 = 0 in
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0;
 
-effect(mmap)
 effect(mmap)
 fn ga_w_r_build(dst:int) -> int =
   let _k0 = gm_put_u64_le(dst, 0, 7308916084695787900) in
@@ -4176,7 +4171,6 @@ fn ga_is_exec_det(p:int) -> int = (gm_ub(p, 0) == 101 && gm_ub(p, 1) == 120 && g
 effect(mmap)
 fn ga_is_target_route(p:int) -> int = (gm_ub(p, 0) == 116 && gm_ub(p, 1) == 97 && gm_ub(p, 2) == 114 && gm_ub(p, 3) == 103 && gm_ub(p, 4) == 101 && gm_ub(p, 5) == 116 && gm_ub(p, 6) == 45 && gm_ub(p, 7) == 114 && gm_ub(p, 8) == 111 && gm_ub(p, 9) == 117 && gm_ub(p, 10) == 116 && gm_ub(p, 11) == 101 && gm_ub(p, 12) == 0) ? 1 : 0;
 
-effect(mmap)
 effect(mmap)
 fn ga_is_matrix(p:int) -> int = (gm_ub(p, 0) == 109 && gm_ub(p, 1) == 97 && gm_ub(p, 2) == 116 && gm_ub(p, 3) == 114 && gm_ub(p, 4) == 105 && gm_ub(p, 5) == 120 && gm_ub(p, 6) == 0) ? 1 : 0;
 
@@ -4462,7 +4456,6 @@ effect(mmap)
 fn ga_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
 effect(mmap)
-effect(mmap)
 fn ga_write_dec_step(acc:int, _i:int, ctx:int) -> int =
   let v = acc >> 16 in
   let n = acc & 255 in
@@ -4678,7 +4671,6 @@ fn ga_is_dx_test(p:int) -> int =
   (gm_ub(p,0)==100 && gm_ub(p,1)==120 && gm_ub(p,2)==45 && gm_ub(p,3)==116 && gm_ub(p,4)==101 && gm_ub(p,5)==115 && gm_ub(p,6)==116 && gm_ub(p,7)==0) ? 1 : 0;
 
 effect(mmap)
-effect(mmap)
 fn ga_cat_cstr(ctx:int, dst:int, pos:int, src:int) -> int =
   let n = gm_cstr_len(src) in
   let _c = gm_copy_bytes(ctx, dst, pos, src, n) in
@@ -4689,7 +4681,6 @@ effect(mmap)
 fn ga_fnv_step(acc:int, i:int, buf:int) -> int =
   (acc ^ gm_ub(buf, i)) * 1099511628211;
 
-effect(mmap)
 effect(mmap)
 fn ga_put_hex64(dst:int, pos:int, val:int) -> int =
   let _w0 = gm_hex_nibble(val >> 60) | (gm_hex_nibble(val >> 56) << 8) | (gm_hex_nibble(val >> 52) << 16) | (gm_hex_nibble(val >> 48) << 24) | (gm_hex_nibble(val >> 44) << 32) | (gm_hex_nibble(val >> 40) << 40) | (gm_hex_nibble(val >> 36) << 48) | (gm_hex_nibble(val >> 32) << 56) in
@@ -5558,42 +5549,14 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group)
 //   c + 320 .. 575 : K[0..63] (packed 2x u32 LE per u64)
 //   c + 640 .. 895 : W[0..63] (packed 2x u32 LE per u64)
 
-fn s256_m32(x:int) -> int = x & 4294967295;
-fn s256_rotr32(x:int, n:int) -> int = s256_m32((s256_m32(x) >> n) | (s256_m32(x) << (32 - n)));
-fn s256_bswap32(x:int) -> int =
-  ((x & 255) << 24) | (((x >> 8) & 255) << 16) | (((x >> 16) & 255) << 8) | ((x >> 24) & 255);
-fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
-effect(mmap)
-fn s256_get_u32(b:int, o:int) -> int =
-  (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);
 
-effect(mmap)
-fn s256_set_u32(b:int, o:int, v:int) -> int =
-  let u = s256_m32(v) in
-  let _0 = buf_set_byte(b, o, (u >> 24) & 255) in
-  let _1 = buf_set_byte(b, o + 1, (u >> 16) & 255) in
-  let _2 = buf_set_byte(b, o + 2, (u >> 8) & 255) in
-  let _3 = buf_set_byte(b, o + 3, u & 255) in
-  (_0 + _1 + _2 + _3) & 0;
 
-effect(mmap)
-fn rd_u16_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 
-effect(mmap)
-fn rd_u32_le(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
-effect(mmap)
-fn rd_u64_le(b:int, o:int) -> int = buf_u64(b, o);
 
-effect(mmap)
-fn wr_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // ---- Fast packed u32-pair helpers for K/W inside c ----
-effect(mmap)
-fn s256_ld_w32(b:int, base:int, idx:int) -> int =
-  let q = buf_u64(b, base + ((idx >> 1) << 3)) in
-  ((idx & 1) == 0 ? q : (q >> 32)) & 4294967295;
 
 // ---- FIPS 180-4 SHA-256 ----
 effect(mmap) fn bslice_find_u8_s(acc:int, i:int, buf:int, off_needle:int) -> int =
@@ -5606,201 +5569,16 @@ effect(mmap) fn bslice_find_u8_s(acc:int, i:int, buf:int, off_needle:int) -> int
 effect(mmap) fn bslice_find_u8(buf:int, off:int, n:int, needle:int) -> int =
   n <= 0 ? (0 - 1) : iterate(bslice_find_u8_s, n, 0 - 1, buf, (off << 8) | (needle & 255));
 
-effect(mmap)
-fn s256_init(c:int) -> int =
-  let _k0 = buf_set_u64(c, 320, 8158064640682241944) in let _k1 = buf_set_u64(c, 328, 16840607886387248079) in
-  let _k2 = buf_set_u64(c, 336, 6480981066509632091) in let _k3 = buf_set_u64(c, 344, 12329834151208256164) in
-  let _k4 = buf_set_u64(c, 352, 1334009978109274776) in let _k5 = buf_set_u64(c, 360, 6128411470023722430) in
-  let _k6 = buf_set_u64(c, 368, 9286055188089429364) in let _k7 = buf_set_u64(c, 376, 13951009753843631783) in
-  let _k8 = buf_set_u64(c, 384, 17275323865326381505) in let _k9 = buf_set_u64(c, 392, 2597628982895680966) in
-  let _k10 = buf_set_u64(c, 400, 5365058922554666095) in let _k11 = buf_set_u64(c, 408, 8573033837115779548) in
-  let _k12 = buf_set_u64(c, 416, 12119686246238671186) in let _k13 = buf_set_u64(c, 424, 13788192229799700424) in
-  let _k14 = buf_set_u64(c, 432, 15395433588654607347) in let _k15 = buf_set_u64(c, 440, 1452737877275992913) in
-  let _k16 = buf_set_u64(c, 448, 3322285675184065157) in let _k17 = buf_set_u64(c, 456, 5996557280394112508) in
-  let _k18 = buf_set_u64(c, 464, 8532644243977171796) in let _k19 = buf_set_u64(c, 472, 10552545828801792302) in
-  let _k20 = buf_set_u64(c, 480, 12113106622805436577) in let _k21 = buf_set_u64(c, 488, 14369950274813660016) in
-  let _k22 = buf_set_u64(c, 496, 15463397550757963801) in let _k23 = buf_set_u64(c, 504, 1182934259129529733) in
-  let _k24 = buf_set_u64(c, 512, 2177327726902690070) in let _k25 = buf_set_u64(c, 520, 3796741972107491148) in
-  let _k26 = buf_set_u64(c, 528, 5681478165690322099) in let _k27 = buf_set_u64(c, 536, 7507060719877933647) in
-  let _k28 = buf_set_u64(c, 544, 8693463986056692462) in let _k29 = buf_set_u64(c, 552, 10144078921286055956) in
-  let _k30 = buf_set_u64(c, 560, 11840083179358584826) in let _k31 = buf_set_u64(c, 568, 14299343275859485687) in
-  let _k0s = (_k0+_k1+_k2+_k3+_k4+_k5+_k6+_k7+_k8+_k9+_k10+_k11+_k12+_k13+_k14+_k15+_k16+_k17+_k18+_k19+_k20+_k21+_k22+_k23+_k24+_k25+_k26+_k27+_k28+_k29+_k30+_k31) & 0 in
-  let _h0 = s256_set_u32(c, 0, 1779033703) in let _h1 = s256_set_u32(c, 4, 3144134277) in
-  let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
-  let _h4 = s256_set_u32(c, 16, 1359893119) in let _h5 = s256_set_u32(c, 20, 2600822924) in
-  let _h6 = s256_set_u32(c, 24, 528734635) in let _h7 = s256_set_u32(c, 28, 1541459225) in
-  let _tl = buf_set_u64(c, 96, 0) in
-  let _bl = buf_set_u64(c, 104, 0) in
-  (_k0s+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
-effect(mmap)
-fn s256_exp_2x_s(acc:int, i:int, c:int) -> int =
-  let idx0 = 16 + i * 2 in
-  let idx1 = idx0 + 1 in
-  let w15a = s256_ld_w32(c, 640, idx0 - 15) in
-  let w2a = s256_ld_w32(c, 640, idx0 - 2) in
-  let s0a = (((w15a >> 7) | (w15a << 25)) ^ ((w15a >> 18) | (w15a << 14)) ^ (w15a >> 3)) & 4294967295 in
-  let s1a = (((w2a >> 17) | (w2a << 15)) ^ ((w2a >> 19) | (w2a << 13)) ^ (w2a >> 10)) & 4294967295 in
-  let w0 = (s256_ld_w32(c, 640, idx0 - 16) + s0a + s256_ld_w32(c, 640, idx0 - 7) + s1a) & 4294967295 in
-  let w15b = s256_ld_w32(c, 640, idx1 - 15) in
-  let w2b = (idx1 - 2 == idx0) ? w0 : s256_ld_w32(c, 640, idx1 - 2) in
-  let s0b = (((w15b >> 7) | (w15b << 25)) ^ ((w15b >> 18) | (w15b << 14)) ^ (w15b >> 3)) & 4294967295 in
-  let s1b = (((w2b >> 17) | (w2b << 15)) ^ ((w2b >> 19) | (w2b << 13)) ^ (w2b >> 10)) & 4294967295 in
-  let w1 = (s256_ld_w32(c, 640, idx1 - 16) + s0b + s256_ld_w32(c, 640, idx1 - 7) + s1b) & 4294967295 in
-  let _s = buf_set_u64(c, 640 + (idx0 >> 1) * 8, w0 | (w1 << 32)) in
-  acc + (_s & 0);
 
-effect(mmap)
-fn s256_rnd_8x_s(acc:int, i:int, c:int) -> int =
-  let o = i * 32 in
-  let k01 = buf_u64(c, 320 + o) in let k23 = buf_u64(c, 328 + o) in
-  let k45 = buf_u64(c, 336 + o) in let k67 = buf_u64(c, 344 + o) in
-  let w01 = buf_u64(c, 640 + o) in let w23 = buf_u64(c, 648 + o) in
-  let w45 = buf_u64(c, 656 + o) in let w67 = buf_u64(c, 664 + o) in
-  let a0 = buf_u64(c, 128) in let b0 = buf_u64(c, 136) in
-  let c0 = buf_u64(c, 144) in let d0 = buf_u64(c, 152) in
-  let e0 = buf_u64(c, 160) in let f0 = buf_u64(c, 168) in
-  let g0 = buf_u64(c, 176) in let h0 = buf_u64(c, 184) in
-  let t1_0 = (h0 + (((e0 >> 6) | (e0 << 26)) ^ ((e0 >> 11) | (e0 << 21)) ^ ((e0 >> 25) | (e0 << 7))) + ((e0 & f0) ^ ((e0 ^ 4294967295) & g0)) + (k01 & 4294967295) + (w01 & 4294967295)) & 4294967295 in
-  let t2_0 = ((((a0 >> 2) | (a0 << 30)) ^ ((a0 >> 13) | (a0 << 19)) ^ ((a0 >> 22) | (a0 << 10))) + ((a0 & b0) ^ (a0 & c0) ^ (b0 & c0))) & 4294967295 in
-  let a1 = (t1_0 + t2_0) & 4294967295 in let e1 = (d0 + t1_0) & 4294967295 in
-  let t1_1 = (g0 + (((e1 >> 6) | (e1 << 26)) ^ ((e1 >> 11) | (e1 << 21)) ^ ((e1 >> 25) | (e1 << 7))) + ((e1 & e0) ^ ((e1 ^ 4294967295) & f0)) + ((k01 >> 32) & 4294967295) + ((w01 >> 32) & 4294967295)) & 4294967295 in
-  let t2_1 = ((((a1 >> 2) | (a1 << 30)) ^ ((a1 >> 13) | (a1 << 19)) ^ ((a1 >> 22) | (a1 << 10))) + ((a1 & a0) ^ (a1 & b0) ^ (a0 & b0))) & 4294967295 in
-  let a2 = (t1_1 + t2_1) & 4294967295 in let e2 = (c0 + t1_1) & 4294967295 in
-  let t1_2 = (f0 + (((e2 >> 6) | (e2 << 26)) ^ ((e2 >> 11) | (e2 << 21)) ^ ((e2 >> 25) | (e2 << 7))) + ((e2 & e1) ^ ((e2 ^ 4294967295) & e0)) + (k23 & 4294967295) + (w23 & 4294967295)) & 4294967295 in
-  let t2_2 = ((((a2 >> 2) | (a2 << 30)) ^ ((a2 >> 13) | (a2 << 19)) ^ ((a2 >> 22) | (a2 << 10))) + ((a2 & a1) ^ (a2 & a0) ^ (a1 & a0))) & 4294967295 in
-  let a3 = (t1_2 + t2_2) & 4294967295 in let e3 = (b0 + t1_2) & 4294967295 in
-  let t1_3 = (e0 + (((e3 >> 6) | (e3 << 26)) ^ ((e3 >> 11) | (e3 << 21)) ^ ((e3 >> 25) | (e3 << 7))) + ((e3 & e2) ^ ((e3 ^ 4294967295) & e1)) + ((k23 >> 32) & 4294967295) + ((w23 >> 32) & 4294967295)) & 4294967295 in
-  let t2_3 = ((((a3 >> 2) | (a3 << 30)) ^ ((a3 >> 13) | (a3 << 19)) ^ ((a3 >> 22) | (a3 << 10))) + ((a3 & a2) ^ (a3 & a1) ^ (a2 & a1))) & 4294967295 in
-  let a4 = (t1_3 + t2_3) & 4294967295 in let e4 = (a0 + t1_3) & 4294967295 in
-  let t1_4 = (e1 + (((e4 >> 6) | (e4 << 26)) ^ ((e4 >> 11) | (e4 << 21)) ^ ((e4 >> 25) | (e4 << 7))) + ((e4 & e3) ^ ((e4 ^ 4294967295) & e2)) + (k45 & 4294967295) + (w45 & 4294967295)) & 4294967295 in
-  let t2_4 = ((((a4 >> 2) | (a4 << 30)) ^ ((a4 >> 13) | (a4 << 19)) ^ ((a4 >> 22) | (a4 << 10))) + ((a4 & a3) ^ (a4 & a2) ^ (a3 & a2))) & 4294967295 in
-  let a5 = (t1_4 + t2_4) & 4294967295 in let e5 = (a1 + t1_4) & 4294967295 in
-  let t1_5 = (e2 + (((e5 >> 6) | (e5 << 26)) ^ ((e5 >> 11) | (e5 << 21)) ^ ((e5 >> 25) | (e5 << 7))) + ((e5 & e4) ^ ((e5 ^ 4294967295) & e3)) + ((k45 >> 32) & 4294967295) + ((w45 >> 32) & 4294967295)) & 4294967295 in
-  let t2_5 = ((((a5 >> 2) | (a5 << 30)) ^ ((a5 >> 13) | (a5 << 19)) ^ ((a5 >> 22) | (a5 << 10))) + ((a5 & a4) ^ (a5 & a3) ^ (a4 & a3))) & 4294967295 in
-  let a6 = (t1_5 + t2_5) & 4294967295 in let e6 = (a2 + t1_5) & 4294967295 in
-  let t1_6 = (e3 + (((e6 >> 6) | (e6 << 26)) ^ ((e6 >> 11) | (e6 << 21)) ^ ((e6 >> 25) | (e6 << 7))) + ((e6 & e5) ^ ((e6 ^ 4294967295) & e4)) + (k67 & 4294967295) + (w67 & 4294967295)) & 4294967295 in
-  let t2_6 = ((((a6 >> 2) | (a6 << 30)) ^ ((a6 >> 13) | (a6 << 19)) ^ ((a6 >> 22) | (a6 << 10))) + ((a6 & a5) ^ (a6 & a4) ^ (a5 & a4))) & 4294967295 in
-  let a7 = (t1_6 + t2_6) & 4294967295 in let e7 = (a3 + t1_6) & 4294967295 in
-  let t1_7 = (e4 + (((e7 >> 6) | (e7 << 26)) ^ ((e7 >> 11) | (e7 << 21)) ^ ((e7 >> 25) | (e7 << 7))) + ((e7 & e6) ^ ((e7 ^ 4294967295) & e5)) + ((k67 >> 32) & 4294967295) + ((w67 >> 32) & 4294967295)) & 4294967295 in
-  let t2_7 = ((((a7 >> 2) | (a7 << 30)) ^ ((a7 >> 13) | (a7 << 19)) ^ ((a7 >> 22) | (a7 << 10))) + ((a7 & a6) ^ (a7 & a5) ^ (a6 & a5))) & 4294967295 in
-  let a8 = (t1_7 + t2_7) & 4294967295 in let e8 = (a4 + t1_7) & 4294967295 in
-  let _w = buf_set_u64(c, 128, a8) + buf_set_u64(c, 136, a7) + buf_set_u64(c, 144, a6) +
-           buf_set_u64(c, 152, a5) + buf_set_u64(c, 160, e8) + buf_set_u64(c, 168, e7) +
-           buf_set_u64(c, 176, e6) + buf_set_u64(c, 184, e5) in
-  acc + (_w & 0);
 
-effect(mmap)
-fn s256_compress_ptr(c:int, src:int) -> int =
-  let q0 = buf_u64(src, 0) in let q1 = buf_u64(src, 8) in
-  let q2 = buf_u64(src, 16) in let q3 = buf_u64(src, 24) in
-  let q4 = buf_u64(src, 32) in let q5 = buf_u64(src, 40) in
-  let q6 = buf_u64(src, 48) in let q7 = buf_u64(src, 56) in
-  let _l =
-    buf_set_u64(c, 640, s256_bswap32(q0 & 4294967295) | (s256_bswap32((q0 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 648, s256_bswap32(q1 & 4294967295) | (s256_bswap32((q1 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 656, s256_bswap32(q2 & 4294967295) | (s256_bswap32((q2 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 664, s256_bswap32(q3 & 4294967295) | (s256_bswap32((q3 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 672, s256_bswap32(q4 & 4294967295) | (s256_bswap32((q4 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 680, s256_bswap32(q5 & 4294967295) | (s256_bswap32((q5 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 688, s256_bswap32(q6 & 4294967295) | (s256_bswap32((q6 >> 32) & 4294967295) << 32)) +
-    buf_set_u64(c, 696, s256_bswap32(q7 & 4294967295) | (s256_bswap32((q7 >> 32) & 4294967295) << 32)) in
-  let _e = iterate(s256_exp_2x_s, 24, 0, c + (_l & 0)) in
-  let h0 = s256_get_u32(c, 0) in let h1 = s256_get_u32(c, 4) in
-  let h2 = s256_get_u32(c, 8) in let h3 = s256_get_u32(c, 12) in
-  let h4 = s256_get_u32(c, 16) in let h5 = s256_get_u32(c, 20) in
-  let h6 = s256_get_u32(c, 24) in let h7 = s256_get_u32(c, 28) in
-  let _cp =
-    buf_set_u64(c, 128, h0) + buf_set_u64(c, 136, h1) +
-    buf_set_u64(c, 144, h2) + buf_set_u64(c, 152, h3) +
-    buf_set_u64(c, 160, h4) + buf_set_u64(c, 168, h5) +
-    buf_set_u64(c, 176, h6) + buf_set_u64(c, 184, h7) in
-  let _r = iterate(s256_rnd_8x_s, 8, 0, c + ((_e + _cp) & 0)) in
-  let _ad =
-    s256_set_u32(c, 0, s256_m32(h0 + buf_u64(c, 128))) +
-    s256_set_u32(c, 4, s256_m32(h1 + buf_u64(c, 136))) +
-    s256_set_u32(c, 8, s256_m32(h2 + buf_u64(c, 144))) +
-    s256_set_u32(c, 12, s256_m32(h3 + buf_u64(c, 152))) +
-    s256_set_u32(c, 16, s256_m32(h4 + buf_u64(c, 160))) +
-    s256_set_u32(c, 20, s256_m32(h5 + buf_u64(c, 168))) +
-    s256_set_u32(c, 24, s256_m32(h6 + buf_u64(c, 176))) +
-    s256_set_u32(c, 28, s256_m32(h7 + buf_u64(c, 184))) in
-  (_r + _ad) & 0;
 
-effect(mmap)
-fn s256_compress(c:int) -> int = s256_compress_ptr(c, c + 32);
 
-effect(mmap)
-fn s256_blk_step(acc:int, i:int, c:int) -> int =
-  let src = acc & 281474976710655 in
-  let _cm = s256_compress_ptr(c, src + (i << 6)) in
-  src + (_cm & 0);
 
-effect(mmap)
-fn s256_feed_step(acc:int, i:int, c:int) -> int =
-  let src = acc & 281474976710655 in
-  let bl = buf_u64(c, 104) in
-  let _b = buf_set_byte(c, 32 + bl, buf_byte(src, i)) in
-  let nbl = bl + 1 in
-  nbl == 64 ?
-    (let _cm = s256_compress(c + (_b & 0)) in
-     let _wb = buf_set_u64(c + (_cm & 0), 104, 0) in
-     src + (_wb & 0)) :
-    (let _wb = buf_set_u64(c + (_b & 0), 104, nbl) in
-     src + (_wb & 0));
 
-effect(mmap)
-fn s256_update(c:int, src:int, n:int) -> int =
-  let tl = buf_u64(c, 96) + n * 8 in
-  let _wt = buf_set_u64(c, 96, tl) in
-  let bl = buf_u64(c, 104) in
-  (bl == 0 && n >= 64) ? (
-    let nblk = n >> 6 in
-    let _fb = iterate(s256_blk_step, nblk, src, c + (_wt & 0)) in
-    let off = nblk << 6 in
-    let rem = n - off in
-    let _fr = rem > 0 ? iterate(s256_feed_step, rem, src + off, c + (_fb & 0)) : 0 in
-    (_wt + _fb + _fr) & 0
-  ) : (
-    let _f = n > 0 ? iterate(s256_feed_step, n, src, c + (_wt & 0)) : 0 in
-    (_wt + _f) & 0
-  );
 
-effect(mmap)
-fn s256_zero_pad_step(acc:int, i:int, c:int) -> int =
-  let bl = buf_u64(c, 104) in
-  let _b = buf_set_byte(c, 32 + bl + i, 0) in
-  acc + (_b & 0);
 
-effect(mmap)
-fn s256_hex_step(acc:int, i:int, c:int) -> int =
-  let v = buf_byte(c, i) in
-  let _0 = buf_set_byte(c, 240 + i * 2, s256_hex_nib(v >> 4)) in
-  let _1 = buf_set_byte(c, 240 + i * 2 + 1, s256_hex_nib(v)) in
-  acc + ((_0 + _1) & 0);
 
-effect(mmap)
-fn s256_final_hex(c:int) -> int =
-  let bits = buf_u64(c, 96) in
-  let bl0 = buf_u64(c, 104) in
-  let _p1 = buf_set_byte(c, 32 + bl0, 128) in
-  let bl1 = bl0 + 1 in
-  let c1 = c + (_p1 & 0) in
-  let _wb1 = buf_set_u64(c1, 104, bl1) in
-  let c2 = bl1 > 56 ?
-    (let _z = (64 - bl1) > 0 ? iterate(s256_zero_pad_step, 64 - bl1, 0, c1 + (_wb1 & 0)) : 0 in
-     let _cm = s256_compress(c1 + (_z & 0)) in
-     let _w0 = buf_set_u64(c1 + (_cm & 0), 104, 0) in
-     c1 + (_w0 & 0)) :
-    (c1 + (_wb1 & 0)) in
-  let bl2 = buf_u64(c2, 104) in
-  let _z2 = (56 - bl2) > 0 ? iterate(s256_zero_pad_step, 56 - bl2, 0, c2) : 0 in
-  let c3 = c2 + (_z2 & 0) in
-  let _t0 = s256_set_u32(c3, 88, (bits >> 32) & 4294967295) in
-  let _t1 = s256_set_u32(c3, 92, bits & 4294967295) in
-  let _cm = s256_compress(c3 + ((_t0 + _t1) & 0)) in
-  let _hx = iterate(s256_hex_step, 32, 0, c3 + (_cm & 0)) in
-  (_hx + _cm) & 0;
 
 // scripts/pure-gs/gs_unified.gs
 // Unified zero-libc GS CLI (Stage 1 Slice 1): zero shell fork+exec, built-in SHA-256,

@@ -8,6 +8,9 @@ import "gs_verify_io_common.gs"
 
 effect(mmap)
 fn wr_b(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255);
+effect(mmap)
+fn wr_p8(p:int, o:int, v:int) -> int =
+  (wr_b(p,o,v)+wr_b(p,o+1,v>>8)+wr_b(p,o+2,v>>16)+wr_b(p,o+3,v>>24)+wr_b(p,o+4,v>>32)+wr_b(p,o+5,v>>40)+wr_b(p,o+6,v>>48)+wr_b(p,o+7,v>>56)) & 0;
 
 effect(mmap)
 fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
@@ -44,63 +47,32 @@ fn scan_buf_64(buf:int, base:int, len:int) -> int =
 effect(mmap)
 fn wr_p_oex(p:int) -> int =
   // "integration/e2e-contracts/office_exact_contract.gs"
-  (wr_b(p,0,105)+wr_b(p,1,110)+wr_b(p,2,116)+wr_b(p,3,101)+wr_b(p,4,103)+wr_b(p,5,114)+wr_b(p,6,97)+wr_b(p,7,116)+
-   wr_b(p,8,105)+wr_b(p,9,111)+wr_b(p,10,110)+wr_b(p,11,47)+wr_b(p,12,101)+wr_b(p,13,50)+wr_b(p,14,101)+wr_b(p,15,45)+
-   wr_b(p,16,99)+wr_b(p,17,111)+wr_b(p,18,110)+wr_b(p,19,116)+wr_b(p,20,114)+wr_b(p,21,97)+wr_b(p,22,99)+wr_b(p,23,116)+
-   wr_b(p,24,115)+wr_b(p,25,47)+wr_b(p,26,111)+wr_b(p,27,102)+wr_b(p,28,102)+wr_b(p,29,105)+wr_b(p,30,99)+wr_b(p,31,101)+
-   wr_b(p,32,95)+wr_b(p,33,101)+wr_b(p,34,120)+wr_b(p,35,97)+wr_b(p,36,99)+wr_b(p,37,116)+wr_b(p,38,95)+wr_b(p,39,99)+
-   wr_b(p,40,111)+wr_b(p,41,110)+wr_b(p,42,116)+wr_b(p,43,114)+wr_b(p,44,97)+wr_b(p,45,99)+wr_b(p,46,116)+wr_b(p,47,46)+
-   wr_b(p,48,103)+wr_b(p,49,115)+wr_b(p,50,0)) & 0;
+  (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8386654075301556067) + wr_p8(p, 24, 7305798909051219827) + wr_p8(p, 32, 7160569902728242527) + wr_p8(p, 40, 3347409693226331759) + wr_b(p, 48, 103) + wr_b(p, 49, 115) + wr_b(p, 50, 0)) & 0;
 
 effect(mmap)
 fn wr_p_o2048(p:int) -> int =
   // "integration/e2e-contracts/office_2048_contract.gs"
-  (wr_b(p,0,105)+wr_b(p,1,110)+wr_b(p,2,116)+wr_b(p,3,101)+wr_b(p,4,103)+wr_b(p,5,114)+wr_b(p,6,97)+wr_b(p,7,116)+
-   wr_b(p,8,105)+wr_b(p,9,111)+wr_b(p,10,110)+wr_b(p,11,47)+wr_b(p,12,101)+wr_b(p,13,50)+wr_b(p,14,101)+wr_b(p,15,45)+
-   wr_b(p,16,99)+wr_b(p,17,111)+wr_b(p,18,110)+wr_b(p,19,116)+wr_b(p,20,114)+wr_b(p,21,97)+wr_b(p,22,99)+wr_b(p,23,116)+
-   wr_b(p,24,115)+wr_b(p,25,47)+wr_b(p,26,111)+wr_b(p,27,102)+wr_b(p,28,102)+wr_b(p,29,105)+wr_b(p,30,99)+wr_b(p,31,101)+
-   wr_b(p,32,95)+wr_b(p,33,50)+wr_b(p,34,48)+wr_b(p,35,52)+wr_b(p,36,56)+wr_b(p,37,95)+wr_b(p,38,99)+wr_b(p,39,111)+
-   wr_b(p,40,110)+wr_b(p,41,116)+wr_b(p,42,114)+wr_b(p,43,97)+wr_b(p,44,99)+wr_b(p,45,116)+wr_b(p,46,46)+wr_b(p,47,103)+
-   wr_b(p,48,115)+wr_b(p,49,0)) & 0;
+  (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8386654075301556067) + wr_p8(p, 24, 7305798909051219827) + wr_p8(p, 32, 8026363655902736991) + wr_p8(p, 40, 7435008005020742766) + wr_b(p, 48, 115) + wr_b(p, 49, 0)) & 0;
 
 effect(mmap)
 fn wr_p_gc(p:int) -> int =
   // "integration/e2e-contracts/greenchat_e2e_contract.gs"
-  (wr_b(p,0,105)+wr_b(p,1,110)+wr_b(p,2,116)+wr_b(p,3,101)+wr_b(p,4,103)+wr_b(p,5,114)+wr_b(p,6,97)+wr_b(p,7,116)+
-   wr_b(p,8,105)+wr_b(p,9,111)+wr_b(p,10,110)+wr_b(p,11,47)+wr_b(p,12,101)+wr_b(p,13,50)+wr_b(p,14,101)+wr_b(p,15,45)+
-   wr_b(p,16,99)+wr_b(p,17,111)+wr_b(p,18,110)+wr_b(p,19,116)+wr_b(p,20,114)+wr_b(p,21,97)+wr_b(p,22,99)+wr_b(p,23,116)+
-   wr_b(p,24,115)+wr_b(p,25,47)+wr_b(p,26,103)+wr_b(p,27,114)+wr_b(p,28,101)+wr_b(p,29,101)+wr_b(p,30,110)+wr_b(p,31,99)+
-   wr_b(p,32,104)+wr_b(p,33,97)+wr_b(p,34,116)+wr_b(p,35,95)+wr_b(p,36,101)+wr_b(p,37,50)+wr_b(p,38,101)+wr_b(p,39,95)+
-   wr_b(p,40,99)+wr_b(p,41,111)+wr_b(p,42,110)+wr_b(p,43,116)+wr_b(p,44,114)+wr_b(p,45,97)+wr_b(p,46,99)+wr_b(p,47,116)+
-   wr_b(p,48,46)+wr_b(p,49,103)+wr_b(p,50,115)+wr_b(p,51,0)) & 0;
+  (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8386654075301556067) + wr_p8(p, 24, 7164775543578505075) + wr_p8(p, 32, 6873955817225478504) + wr_p8(p, 40, 8386654075301556067) + wr_b(p, 48, 46) + wr_b(p, 49, 103) + wr_b(p, 50, 115) + wr_b(p, 51, 0)) & 0;
 
 effect(mmap)
 fn wr_p_slt(p:int) -> int =
   // "integration/e2e-contracts/slteshka_e2e_contract.gs"
-  (wr_b(p,0,105)+wr_b(p,1,110)+wr_b(p,2,116)+wr_b(p,3,101)+wr_b(p,4,103)+wr_b(p,5,114)+wr_b(p,6,97)+wr_b(p,7,116)+
-   wr_b(p,8,105)+wr_b(p,9,111)+wr_b(p,10,110)+wr_b(p,11,47)+wr_b(p,12,101)+wr_b(p,13,50)+wr_b(p,14,101)+wr_b(p,15,45)+
-   wr_b(p,16,99)+wr_b(p,17,111)+wr_b(p,18,110)+wr_b(p,19,116)+wr_b(p,20,114)+wr_b(p,21,97)+wr_b(p,22,99)+wr_b(p,23,116)+
-   wr_b(p,24,115)+wr_b(p,25,47)+wr_b(p,26,115)+wr_b(p,27,108)+wr_b(p,28,116)+wr_b(p,29,101)+wr_b(p,30,115)+wr_b(p,31,104)+
-   wr_b(p,32,107)+wr_b(p,33,97)+wr_b(p,34,95)+wr_b(p,35,101)+wr_b(p,36,50)+wr_b(p,37,101)+wr_b(p,38,95)+wr_b(p,39,99)+
-   wr_b(p,40,111)+wr_b(p,41,110)+wr_b(p,42,116)+wr_b(p,43,114)+wr_b(p,44,97)+wr_b(p,45,99)+wr_b(p,46,116)+wr_b(p,47,46)+
-   wr_b(p,48,103)+wr_b(p,49,115)+wr_b(p,50,0)) & 0;
+  (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8386654075301556067) + wr_p8(p, 24, 7526470952976330611) + wr_p8(p, 32, 7160553199665897835) + wr_p8(p, 40, 3347409693226331759) + wr_b(p, 48, 103) + wr_b(p, 49, 115) + wr_b(p, 50, 0)) & 0;
 
 effect(mmap)
 fn wr_p_triad(p:int) -> int =
   // "integration/e2e-triad/frame_abi_triad_verifier.gs"
-  (wr_b(p,0,105)+wr_b(p,1,110)+wr_b(p,2,116)+wr_b(p,3,101)+wr_b(p,4,103)+wr_b(p,5,114)+wr_b(p,6,97)+wr_b(p,7,116)+
-   wr_b(p,8,105)+wr_b(p,9,111)+wr_b(p,10,110)+wr_b(p,11,47)+wr_b(p,12,101)+wr_b(p,13,50)+wr_b(p,14,101)+wr_b(p,15,45)+
-   wr_b(p,16,116)+wr_b(p,17,114)+wr_b(p,18,105)+wr_b(p,19,97)+wr_b(p,20,100)+wr_b(p,21,47)+wr_b(p,22,102)+wr_b(p,23,114)+
-   wr_b(p,24,97)+wr_b(p,25,109)+wr_b(p,26,101)+wr_b(p,27,95)+wr_b(p,28,97)+wr_b(p,29,98)+wr_b(p,30,105)+wr_b(p,31,95)+
-   wr_b(p,32,116)+wr_b(p,33,114)+wr_b(p,34,105)+wr_b(p,35,97)+wr_b(p,36,100)+wr_b(p,37,95)+wr_b(p,38,118)+wr_b(p,39,101)+
-   wr_b(p,40,114)+wr_b(p,41,105)+wr_b(p,42,102)+wr_b(p,43,105)+wr_b(p,44,101)+wr_b(p,45,114)+wr_b(p,46,46)+wr_b(p,47,103)+
-   wr_b(p,48,115)+wr_b(p,49,0)) & 0;
+  (wr_p8(p, 0, 8386109769549901417) + wr_p8(p, 8, 3271076114523385705) + wr_p8(p, 16, 8243328276125807220) + wr_p8(p, 24, 6875134476509605217) + wr_p8(p, 32, 7311135929818247796) + wr_p8(p, 40, 7435005814720850290) + wr_b(p, 48, 115) + wr_b(p, 49, 0)) & 0;
 
 effect(mmap)
 fn wr_p_ci(p:int) -> int =
   // "ci/checks.tsv"
-  (wr_b(p,0,99)+wr_b(p,1,105)+wr_b(p,2,47)+wr_b(p,3,99)+wr_b(p,4,104)+wr_b(p,5,101)+wr_b(p,6,99)+wr_b(p,7,107)+
-   wr_b(p,8,115)+wr_b(p,9,46)+wr_b(p,10,116)+wr_b(p,11,115)+wr_b(p,12,118)+wr_b(p,13,0)) & 0;
+  (wr_p8(p, 0, 7738140083767699811) + wr_b(p, 8, 115) + wr_b(p, 9, 46) + wr_b(p, 10, 116) + wr_b(p, 11, 115) + wr_b(p, 12, 118) + wr_b(p, 13, 0)) & 0;
 
 // --- Shared mix64 & contract validators (5 domains) ---
 fn mix64(acc:int, v:int) -> int =
@@ -202,11 +174,7 @@ effect(write, mmap)
 fn emit_ok(st:int) -> int =
   let p = st + 4096 in
   let s =
-    wr_b(p,0,71)+wr_b(p,1,83)+wr_b(p,2,95)+wr_b(p,3,67)+wr_b(p,4,82)+wr_b(p,5,79)+wr_b(p,6,83)+wr_b(p,7,83)+
-    wr_b(p,8,95)+wr_b(p,9,77)+wr_b(p,10,85)+wr_b(p,11,84)+wr_b(p,12,95)+wr_b(p,13,80)+wr_b(p,14,65)+wr_b(p,15,83)+
-    wr_b(p,16,83)+wr_b(p,17,32)+wr_b(p,18,50)+wr_b(p,19,48)+wr_b(p,20,48)+wr_b(p,21,47)+wr_b(p,22,50)+wr_b(p,23,48)+
-    wr_b(p,24,48)+wr_b(p,25,32)+wr_b(p,26,114)+wr_b(p,27,101)+wr_b(p,28,102)+wr_b(p,29,115)+wr_b(p,30,61)+wr_b(p,31,48)+
-    wr_b(p,32,10) in
+    wr_p8(p, 0, 6004229942951236423) + wr_p8(p, 8, 5999164549001203039) + wr_p8(p, 16, 3472890146669600851) + wr_p8(p, 24, 3476061371025727536) + wr_b(p, 32, 10) in
   let w = sys_write(1, p + (s & 0), 33) in (s + w) & 0;
 
 effect(openat, read, close, write, mmap, exit_group)

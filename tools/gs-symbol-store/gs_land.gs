@@ -1,5 +1,8 @@
 import "std/slice.gs"
 import "gs_symstore_cas_common.gs"
+effect(mmap)
+fn bsb_p8(p:int, o:int, v:int) -> int =
+  (buf_set_byte(p,o,v&255)+buf_set_byte(p,o+1,(v>>8)&255)+buf_set_byte(p,o+2,(v>>16)&255)+buf_set_byte(p,o+3,(v>>24)&255)+buf_set_byte(p,o+4,(v>>32)&255)+buf_set_byte(p,o+5,(v>>40)&255)+buf_set_byte(p,o+6,(v>>48)&255)+buf_set_byte(p,o+7,(v>>56)&255)) & 0;
 
 // Pure-GS zero-libc serialized landing gate
 // Supports two txlog formats under exclusive lockfile (O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600):
@@ -277,36 +280,9 @@ fn emit_u64(st:int, fd:int, v:int) -> int =
 
 effect(mmap, write)
 fn emit_usage(st:int) -> int =
-  let z0 = buf_set_byte(st, 4096, 117) + buf_set_byte(st, 4097, 115) +
-           buf_set_byte(st, 4098, 97)  + buf_set_byte(st, 4099, 103) +
-           buf_set_byte(st, 4100, 101) + buf_set_byte(st, 4101, 58)  +
-           buf_set_byte(st, 4102, 32)  + buf_set_byte(st, 4103, 103) +
-           buf_set_byte(st, 4104, 115) + buf_set_byte(st, 4105, 95)  +
-           buf_set_byte(st, 4106, 108) + buf_set_byte(st, 4107, 97)  +
-           buf_set_byte(st, 4108, 110) + buf_set_byte(st, 4109, 100) +
-           buf_set_byte(st, 4110, 32)  + buf_set_byte(st, 4111, 91)  +
-           buf_set_byte(st, 4112, 45)  + buf_set_byte(st, 4113, 45)  +
-           buf_set_byte(st, 4114, 104) + buf_set_byte(st, 4115, 101) in
-  let z1 = buf_set_byte(st, 4116, 108) + buf_set_byte(st, 4117, 112) +
-           buf_set_byte(st, 4118, 124) + buf_set_byte(st, 4119, 45)  +
-           buf_set_byte(st, 4120, 45)  + buf_set_byte(st, 4121, 115) +
-           buf_set_byte(st, 4122, 101) + buf_set_byte(st, 4123, 108) +
-           buf_set_byte(st, 4124, 102) + buf_set_byte(st, 4125, 116) +
-           buf_set_byte(st, 4126, 101) + buf_set_byte(st, 4127, 115) +
-           buf_set_byte(st, 4128, 116) + buf_set_byte(st, 4129, 124) +
-           buf_set_byte(st, 4130, 45)  + buf_set_byte(st, 4131, 45)  +
-           buf_set_byte(st, 4132, 100) + buf_set_byte(st, 4133, 114) +
-           buf_set_byte(st, 4134, 121) + buf_set_byte(st, 4135, 45) in
-  let z2 = buf_set_byte(st, 4136, 114) + buf_set_byte(st, 4137, 117) +
-           buf_set_byte(st, 4138, 110) + buf_set_byte(st, 4139, 93)  +
-           buf_set_byte(st, 4140, 32)  + buf_set_byte(st, 4141, 45)  +
-           buf_set_byte(st, 4142, 45)  + buf_set_byte(st, 4143, 116) +
-           buf_set_byte(st, 4144, 120) + buf_set_byte(st, 4145, 108) +
-           buf_set_byte(st, 4146, 111) + buf_set_byte(st, 4147, 103) +
-           buf_set_byte(st, 4148, 32)  + buf_set_byte(st, 4149, 60)  +
-           buf_set_byte(st, 4150, 112) + buf_set_byte(st, 4151, 97)  +
-           buf_set_byte(st, 4152, 116) + buf_set_byte(st, 4153, 104) +
-           buf_set_byte(st, 4154, 62)  + buf_set_byte(st, 4155, 10) in
+  let z0 = bsb_p8(st, 4096, 7431003592361866101) + bsb_p8(st, 4104, 6566358681949855603) + buf_set_byte(st, 4112, 45) + buf_set_byte(st, 4113, 45) + buf_set_byte(st, 4114, 104) + buf_set_byte(st, 4115, 101) in
+  let z1 = bsb_p8(st, 4116, 7810775766617845868) + bsb_p8(st, 4124, 3255394945252815974) + buf_set_byte(st, 4132, 100) + buf_set_byte(st, 4133, 114) + buf_set_byte(st, 4134, 121) + buf_set_byte(st, 4135, 45) in
+  let z2 = bsb_p8(st, 4136, 8371396899381343602) + bsb_p8(st, 4144, 7021177928942578808) + buf_set_byte(st, 4152, 116) + buf_set_byte(st, 4153, 104) + buf_set_byte(st, 4154, 62) + buf_set_byte(st, 4155, 10) in
   let w = sys_write(1, st + 4096 + ((z0 + z1 + z2) & 0), 60) in
   w;
 
@@ -330,40 +306,16 @@ fn emit_status(st:int, ok:int, applied:int, skipped:int, lock_busy:int, hash_mm:
            buf_set_byte(st, 4100, 34)  + buf_set_byte(st, 4101, 58) in
   let w0 = sys_write(1, st + 4096 + (z0 & 0), 6) in
   let st1 = emit_bool(st + (w0 & 0), ok) in
-  let z1 = buf_set_byte(st1, 4096, 44)  + buf_set_byte(st1, 4097, 34) +
-           buf_set_byte(st1, 4098, 97)  + buf_set_byte(st1, 4099, 112) +
-           buf_set_byte(st1, 4100, 112) + buf_set_byte(st1, 4101, 108) +
-           buf_set_byte(st1, 4102, 105) + buf_set_byte(st1, 4103, 101) +
-           buf_set_byte(st1, 4104, 100) + buf_set_byte(st1, 4105, 34) +
-           buf_set_byte(st1, 4106, 58) in
+  let z1 = bsb_p8(st1, 4096, 7307491100562891308) + buf_set_byte(st1, 4104, 100) + buf_set_byte(st1, 4105, 34) + buf_set_byte(st1, 4106, 58) in
   let w1 = sys_write(1, st1 + 4096 + (z1 & 0), 11) in
   let st2 = emit_u64(st1 + (w1 & 0), 1, applied) in
-  let z2 = buf_set_byte(st2, 4096, 44)  + buf_set_byte(st2, 4097, 34) +
-           buf_set_byte(st2, 4098, 115) + buf_set_byte(st2, 4099, 107) +
-           buf_set_byte(st2, 4100, 105) + buf_set_byte(st2, 4101, 112) +
-           buf_set_byte(st2, 4102, 112) + buf_set_byte(st2, 4103, 101) +
-           buf_set_byte(st2, 4104, 100) + buf_set_byte(st2, 4105, 34) +
-           buf_set_byte(st2, 4106, 58) in
+  let z2 = bsb_p8(st2, 4096, 7309465793298899500) + buf_set_byte(st2, 4104, 100) + buf_set_byte(st2, 4105, 34) + buf_set_byte(st2, 4106, 58) in
   let w2 = sys_write(1, st2 + 4096 + (z2 & 0), 11) in
   let st3 = emit_u64(st2 + (w2 & 0), 1, skipped) in
-  let z3 = buf_set_byte(st3, 4096, 44)  + buf_set_byte(st3, 4097, 34) +
-           buf_set_byte(st3, 4098, 108) + buf_set_byte(st3, 4099, 111) +
-           buf_set_byte(st3, 4100, 99)  + buf_set_byte(st3, 4101, 107) +
-           buf_set_byte(st3, 4102, 95)  + buf_set_byte(st3, 4103, 98) +
-           buf_set_byte(st3, 4104, 117) + buf_set_byte(st3, 4105, 115) +
-           buf_set_byte(st3, 4106, 121) + buf_set_byte(st3, 4107, 34) +
-           buf_set_byte(st3, 4108, 58) in
+  let z3 = bsb_p8(st3, 4096, 7088502413319741996) + buf_set_byte(st3, 4104, 117) + buf_set_byte(st3, 4105, 115) + buf_set_byte(st3, 4106, 121) + buf_set_byte(st3, 4107, 34) + buf_set_byte(st3, 4108, 58) in
   let w3 = sys_write(1, st3 + 4096 + (z3 & 0), 13) in
   let st4 = emit_bool(st3 + (w3 & 0), lock_busy) in
-  let z4 = buf_set_byte(st4, 4096, 44)  + buf_set_byte(st4, 4097, 34) +
-           buf_set_byte(st4, 4098, 104) + buf_set_byte(st4, 4099, 97) +
-           buf_set_byte(st4, 4100, 115) + buf_set_byte(st4, 4101, 104) +
-           buf_set_byte(st4, 4102, 95)  + buf_set_byte(st4, 4103, 109) +
-           buf_set_byte(st4, 4104, 105) + buf_set_byte(st4, 4105, 115) +
-           buf_set_byte(st4, 4106, 109) + buf_set_byte(st4, 4107, 97) +
-           buf_set_byte(st4, 4108, 116) + buf_set_byte(st4, 4109, 99) +
-           buf_set_byte(st4, 4110, 104) + buf_set_byte(st4, 4111, 34) +
-           buf_set_byte(st4, 4112, 58) in
+  let z4 = bsb_p8(st4, 4096, 7881132717686399532) + bsb_p8(st4, 4104, 2479340946369377129) + buf_set_byte(st4, 4112, 58) in
   let w4 = sys_write(1, st4 + 4096 + (z4 & 0), 17) in
   let st5 = emit_bool(st4 + (w4 & 0), hash_mm) in
   let z5 = buf_set_byte(st5, 4096, 125) + buf_set_byte(st5, 4097, 10) in
@@ -874,41 +826,9 @@ fn write_raw_file(st:int, path_off:int, data_off:int, data_len:int) -> int =
 
 effect(mmap)
 fn init_st_paths(st:int) -> int =
-  let z0 = buf_set_byte(st, 16384, 47) + buf_set_byte(st, 16385, 116) +
-           buf_set_byte(st, 16386, 109) + buf_set_byte(st, 16387, 112) +
-           buf_set_byte(st, 16388, 47) + buf_set_byte(st, 16389, 103) +
-           buf_set_byte(st, 16390, 115) + buf_set_byte(st, 16391, 95) +
-           buf_set_byte(st, 16392, 108) + buf_set_byte(st, 16393, 97) +
-           buf_set_byte(st, 16394, 110) + buf_set_byte(st, 16395, 100) +
-           buf_set_byte(st, 16396, 95) + buf_set_byte(st, 16397, 115) +
-           buf_set_byte(st, 16398, 116) + buf_set_byte(st, 16399, 46) +
-           buf_set_byte(st, 16400, 108) + buf_set_byte(st, 16401, 111) +
-           buf_set_byte(st, 16402, 103) + buf_set_byte(st, 16403, 0) in
-  let z1 = buf_set_byte(st, 16416, 47) + buf_set_byte(st, 16417, 116) +
-           buf_set_byte(st, 16418, 109) + buf_set_byte(st, 16419, 112) +
-           buf_set_byte(st, 16420, 47) + buf_set_byte(st, 16421, 103) +
-           buf_set_byte(st, 16422, 115) + buf_set_byte(st, 16423, 95) +
-           buf_set_byte(st, 16424, 108) + buf_set_byte(st, 16425, 97) +
-           buf_set_byte(st, 16426, 110) + buf_set_byte(st, 16427, 100) +
-           buf_set_byte(st, 16428, 95) + buf_set_byte(st, 16429, 115) +
-           buf_set_byte(st, 16430, 116) + buf_set_byte(st, 16431, 46) +
-           buf_set_byte(st, 16432, 108) + buf_set_byte(st, 16433, 111) +
-           buf_set_byte(st, 16434, 103) + buf_set_byte(st, 16435, 46) +
-           buf_set_byte(st, 16436, 108) + buf_set_byte(st, 16437, 111) +
-           buf_set_byte(st, 16438, 99) + buf_set_byte(st, 16439, 107) +
-           buf_set_byte(st, 16440, 0) in
-  let z2 = buf_set_byte(st, 16448, 47) + buf_set_byte(st, 16449, 116) +
-           buf_set_byte(st, 16450, 109) + buf_set_byte(st, 16451, 112) +
-           buf_set_byte(st, 16452, 47) + buf_set_byte(st, 16453, 103) +
-           buf_set_byte(st, 16454, 115) + buf_set_byte(st, 16455, 95) +
-           buf_set_byte(st, 16456, 108) + buf_set_byte(st, 16457, 97) +
-           buf_set_byte(st, 16458, 110) + buf_set_byte(st, 16459, 100) +
-           buf_set_byte(st, 16460, 95) + buf_set_byte(st, 16461, 115) +
-           buf_set_byte(st, 16462, 116) + buf_set_byte(st, 16463, 95) +
-           buf_set_byte(st, 16464, 111) + buf_set_byte(st, 16465, 117) +
-           buf_set_byte(st, 16466, 116) + buf_set_byte(st, 16467, 46) +
-           buf_set_byte(st, 16468, 103) + buf_set_byte(st, 16469, 115) +
-           buf_set_byte(st, 16470, 0) in
+  let z0 = bsb_p8(st, 16384, 6877954509372224559) + bsb_p8(st, 16392, 3347427276587164012) + buf_set_byte(st, 16400, 108) + buf_set_byte(st, 16401, 111) + buf_set_byte(st, 16402, 103) + buf_set_byte(st, 16403, 0) in
+  let z1 = bsb_p8(st, 16416, 6877954509372224559) + bsb_p8(st, 16424, 3347427276587164012) + bsb_p8(st, 16432, 7738151095178325868) + buf_set_byte(st, 16440, 0) in
+  let z2 = bsb_p8(st, 16448, 6877954509372224559) + bsb_p8(st, 16456, 6878249384445632876) + buf_set_byte(st, 16464, 111) + buf_set_byte(st, 16465, 117) + buf_set_byte(st, 16466, 116) + buf_set_byte(st, 16467, 46) + buf_set_byte(st, 16468, 103) + buf_set_byte(st, 16469, 115) + buf_set_byte(st, 16470, 0) in
   st + ((z0 + z1 + z2) & 0);
 
 effect(mmap)

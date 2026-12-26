@@ -8,6 +8,9 @@ effect(mmap)
 fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 effect(mmap)
 fn wr_b(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255);
+effect(mmap)
+fn wr_p8(p:int, o:int, v:int) -> int =
+  (wr_b(p,o,v)+wr_b(p,o+1,v>>8)+wr_b(p,o+2,v>>16)+wr_b(p,o+3,v>>24)+wr_b(p,o+4,v>>32)+wr_b(p,o+5,v>>40)+wr_b(p,o+6,v>>48)+wr_b(p,o+7,v>>56)) & 0;
 
 effect(mmap)
 fn sset(st:int, idx:int, v:int) -> int =
@@ -48,45 +51,34 @@ effect(write, mmap)
 fn emit_usage(st:int) -> int =
   let p = st + 4096 in
   let s =
-    wr_b(p, 0, 117) + wr_b(p, 1, 115) + wr_b(p, 2, 97) + wr_b(p, 3, 103) + wr_b(p, 4, 101) + wr_b(p, 5, 58) + wr_b(p, 6, 32) +
-    wr_b(p, 7, 103) + wr_b(p, 8, 115) + wr_b(p, 9, 95) + wr_b(p, 10, 101) + wr_b(p, 11, 118) + wr_b(p, 12, 111) + wr_b(p, 13, 108) + wr_b(p, 14, 118) + wr_b(p, 15, 101) + wr_b(p, 16, 95) + wr_b(p, 17, 99) + wr_b(p, 18, 108) + wr_b(p, 19, 105) + wr_b(p, 20, 32) +
-    wr_b(p, 21, 123) + wr_b(p, 22, 101) + wr_b(p, 23, 118) + wr_b(p, 24, 111) + wr_b(p, 25, 108) + wr_b(p, 26, 118) + wr_b(p, 27, 101) + wr_b(p, 28, 44) +
-    wr_b(p, 29, 114) + wr_b(p, 30, 111) + wr_b(p, 31, 108) + wr_b(p, 32, 108) + wr_b(p, 33, 98) + wr_b(p, 34, 97) + wr_b(p, 35, 99) + wr_b(p, 36, 107) + wr_b(p, 37, 44) +
-    wr_b(p, 38, 118) + wr_b(p, 39, 101) + wr_b(p, 40, 114) + wr_b(p, 41, 105) + wr_b(p, 42, 102) + wr_b(p, 43, 121) + wr_b(p, 44, 45) + wr_b(p, 45, 99) + wr_b(p, 46, 104) + wr_b(p, 47, 97) + wr_b(p, 48, 105) + wr_b(p, 49, 110) + wr_b(p, 50, 44) +
-    wr_b(p, 51, 105) + wr_b(p, 52, 110) + wr_b(p, 53, 115) + wr_b(p, 54, 112) + wr_b(p, 55, 101) + wr_b(p, 56, 99) + wr_b(p, 57, 116) + wr_b(p, 58, 45) + wr_b(p, 59, 112) + wr_b(p, 60, 97) + wr_b(p, 61, 115) + wr_b(p, 62, 115) + wr_b(p, 63, 112) + wr_b(p, 64, 111) + wr_b(p, 65, 114) + wr_b(p, 66, 116) + wr_b(p, 67, 125) +
-    wr_b(p, 68, 32) + wr_b(p, 69, 40) + wr_b(p, 70, 45) + wr_b(p, 71, 45) + wr_b(p, 72, 115) + wr_b(p, 73, 101) + wr_b(p, 74, 108) + wr_b(p, 75, 102) + wr_b(p, 76, 116) + wr_b(p, 77, 101) + wr_b(p, 78, 115) + wr_b(p, 79, 116) + wr_b(p, 80, 124) + wr_b(p, 81, 45) + wr_b(p, 82, 45) + wr_b(p, 83, 104) + wr_b(p, 84, 101) + wr_b(p, 85, 108) + wr_b(p, 86, 112) + wr_b(p, 87, 41) + wr_b(p, 88, 10) in
+    wr_p8(p, 0, 7431003592361866101) + wr_p8(p, 8, 7311150271066103667) + wr_p8(p, 16, 8531360448261153631) + wr_p8(p, 24, 7813589413517487215) + wr_p8(p, 32, 7311079884823028332) + wr_p8(p, 40, 7018969066218350962) + wr_p8(p, 48, 7309469113270431337) + wr_p8(p, 56, 8102947016900703331) + wr_p8(p, 64, 3255302225667584623) + wr_p8(p, 72, 8391162081330357619) + wr_p8(p, 80, 2986005735741926780) + wr_b(p, 88, 10) in
   let w = sys_write(1, p + (s & 0), 89) in (s + w) & 0;
 
 effect(write, mmap)
 fn emit_selftest_ok(st:int) -> int =
   let p = st + 4096 in
   let s =
-    wr_b(p, 0, 71) + wr_b(p, 1, 83) + wr_b(p, 2, 95) + wr_b(p, 3, 69) + wr_b(p, 4, 86) + wr_b(p, 5, 79) + wr_b(p, 6, 76) + wr_b(p, 7, 86) + wr_b(p, 8, 69) + wr_b(p, 9, 95) +
-    wr_b(p, 10, 67) + wr_b(p, 11, 76) + wr_b(p, 12, 73) + wr_b(p, 13, 95) + wr_b(p, 14, 83) + wr_b(p, 15, 84) + wr_b(p, 16, 32) +
-    wr_b(p, 17, 50) + wr_b(p, 18, 48) + wr_b(p, 19, 47) + wr_b(p, 20, 50) + wr_b(p, 21, 48) + wr_b(p, 22, 32) + wr_b(p, 23, 79) + wr_b(p, 24, 75) + wr_b(p, 25, 10) in
+    wr_p8(p, 0, 6218432417441469255) + wr_p8(p, 8, 6076305090669666117) + wr_p8(p, 16, 5701610120349233696) + wr_b(p, 24, 75) + wr_b(p, 25, 10) in
   let w = sys_write(1, p + (s & 0), 26) in (s + w) & 0;
 
 effect(write, mmap)
 fn emit_passport_ok(st:int) -> int =
   let p = st + 4096 in
   let s =
-    wr_b(p, 0, 71) + wr_b(p, 1, 83) + wr_b(p, 2, 95) + wr_b(p, 3, 69) + wr_b(p, 4, 86) + wr_b(p, 5, 79) + wr_b(p, 6, 76) + wr_b(p, 7, 86) + wr_b(p, 8, 69) + wr_b(p, 9, 95) +
-    wr_b(p, 10, 80) + wr_b(p, 11, 65) + wr_b(p, 12, 83) + wr_b(p, 13, 83) + wr_b(p, 14, 80) + wr_b(p, 15, 79) + wr_b(p, 16, 82) + wr_b(p, 17, 84) + wr_b(p, 18, 95) + wr_b(p, 19, 79) + wr_b(p, 20, 75) + wr_b(p, 21, 10) in
+    wr_p8(p, 0, 6218432417441469255) + wr_p8(p, 8, 5715159544176336709) + wr_b(p, 16, 82) + wr_b(p, 17, 84) + wr_b(p, 18, 95) + wr_b(p, 19, 79) + wr_b(p, 20, 75) + wr_b(p, 21, 10) in
   let w = sys_write(1, p + (s & 0), 22) in (s + w) & 0;
 
 effect(mmap)
 fn wr_seed_path(p:int) -> int =
-  wr_b(p, 0, 98) + wr_b(p, 1, 111) + wr_b(p, 2, 111) + wr_b(p, 3, 116) + wr_b(p, 4, 115) + wr_b(p, 5, 116) + wr_b(p, 6, 114) + wr_b(p, 7, 97) + wr_b(p, 8, 112) + wr_b(p, 9, 47) +
-  wr_b(p, 10, 103) + wr_b(p, 11, 115) + wr_b(p, 12, 45) + wr_b(p, 13, 115) + wr_b(p, 14, 101) + wr_b(p, 15, 101) + wr_b(p, 16, 100) + wr_b(p, 17, 46) + wr_b(p, 18, 120) + wr_b(p, 19, 56) + wr_b(p, 20, 54) + wr_b(p, 21, 95) + wr_b(p, 22, 54) + wr_b(p, 23, 52) + wr_b(p, 24, 46) + wr_b(p, 25, 101) + wr_b(p, 26, 108) + wr_b(p, 27, 102) + wr_b(p, 28, 0);
+  wr_p8(p, 0, 7021802808247545698) + wr_p8(p, 8, 7306372609525362544) + wr_p8(p, 16, 3762299225194901092) + wr_b(p, 24, 46) + wr_b(p, 25, 101) + wr_b(p, 26, 108) + wr_b(p, 27, 102) + wr_b(p, 28, 0);
 
 effect(mmap)
 fn wr_rollback_cmd(p:int) -> int =
-  wr_b(p, 0, 114) + wr_b(p, 1, 111) + wr_b(p, 2, 108) + wr_b(p, 3, 108) + wr_b(p, 4, 98) + wr_b(p, 5, 97) + wr_b(p, 6, 99) + wr_b(p, 7, 107) + wr_b(p, 8, 0);
+  wr_p8(p, 0, 7738135660106379122) + wr_b(p, 8, 0);
 
 effect(mmap)
 fn wr_verify_receipts_cmd(p:int) -> int =
-  wr_b(p, 0, 118) + wr_b(p, 1, 101) + wr_b(p, 2, 114) + wr_b(p, 3, 105) + wr_b(p, 4, 102) + wr_b(p, 5, 121) + wr_b(p, 6, 45) +
-  wr_b(p, 7, 114) + wr_b(p, 8, 101) + wr_b(p, 9, 99) + wr_b(p, 10, 101) + wr_b(p, 11, 105) + wr_b(p, 12, 112) + wr_b(p, 13, 116) + wr_b(p, 14, 115) + wr_b(p, 15, 0);
+  wr_p8(p, 0, 8227365575038494070) + wr_p8(p, 8, 32497648475136869);
 
 effect(mmap)
 fn is_help(p:int) -> int =

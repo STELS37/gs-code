@@ -152,35 +152,22 @@ effect(mmap) fn fmt_dec(base:int, dst:int, val:int) -> int =
 
 // Static string writers for gs-seed argv (zero-shell direct execve)
 effect(mmap) fn put_seed_path(p:int) -> int =
-  let a = sb(p, 0, 46) + sb(p, 1, 47) + sb(p, 2, 98) + sb(p, 3, 111) +
-          sb(p, 4, 111) + sb(p, 5, 116) + sb(p, 6, 115) + sb(p, 7, 116) +
-          sb(p, 8, 114) + sb(p, 9, 97) + sb(p, 10, 112) + sb(p, 11, 47) +
-          sb(p, 12, 103) + sb(p, 13, 115) + sb(p, 14, 45) + sb(p, 15, 115) in
-  let b = sb(p, 16, 101) + sb(p, 17, 101) + sb(p, 18, 100) + sb(p, 19, 46) +
-          sb(p, 20, 120) + sb(p, 21, 56) + sb(p, 22, 54) + sb(p, 23, 95) +
-          sb(p, 24, 54) + sb(p, 25, 52) + sb(p, 26, 46) + sb(p, 27, 101) +
-          sb(p, 28, 108) + sb(p, 29, 102) + sb(p, 30, 0) in
+  let a = wr64(p, 0, 8391178552680263470) + wr64(p, 8, 8299416575328412018) in
+  let b = wr64(p, 16, 6860733171171091813) + sb(p, 24, 54) + sb(p, 25, 52) + sb(p, 26, 46) + sb(p, 27, 101) + sb(p, 28, 108) + sb(p, 29, 102) + sb(p, 30, 0) in
   (a + b) & 0;
 
 effect(mmap) fn put_seed_flags(base:int) -> int =
   let f1 = base + 1280 in
-  let u1 = sb(f1, 0, 45) + sb(f1, 1, 45) + sb(f1, 2, 100) + sb(f1, 3, 101) +
-           sb(f1, 4, 116) + sb(f1, 5, 45) + sb(f1, 6, 99) + sb(f1, 7, 111) +
-           sb(f1, 8, 109) + sb(f1, 9, 112) + sb(f1, 10, 105) + sb(f1, 11, 108) +
-           sb(f1, 12, 101) + sb(f1, 13, 0) in
+  let u1 = wr64(f1, 0, 8026308938844876077) + sb(f1, 8, 109) + sb(f1, 9, 112) + sb(f1, 10, 105) + sb(f1, 11, 108) + sb(f1, 12, 101) + sb(f1, 13, 0) in
   let f2 = base + 1312 in
   let u2 = sb(f2, 0, 45) + sb(f2, 1, 45) + sb(f2, 2, 99) + sb(f2, 3, 108) +
            sb(f2, 4, 105) + sb(f2, 5, 0) in
   let f3 = base + 1344 in
-  let u3 = sb(f3, 0, 45) + sb(f3, 1, 45) + sb(f3, 2, 114) + sb(f3, 3, 101) +
-           sb(f3, 4, 103) + sb(f3, 5, 105) + sb(f3, 6, 111) + sb(f3, 7, 110) +
-           sb(f3, 8, 115) + sb(f3, 9, 0) in
+  let u3 = wr64(f3, 0, 7957694959391485229) + sb(f3, 8, 115) + sb(f3, 9, 0) in
   let f4 = base + 1376 in
   let u4 = sb(f4, 0, 48) + sb(f4, 1, 0) in
   let f5 = base + 1408 in
-  let u5 = sb(f5, 0, 45) + sb(f5, 1, 45) + sb(f5, 2, 115) + sb(f5, 3, 99) +
-           sb(f5, 4, 97) + sb(f5, 5, 108) + sb(f5, 6, 97) + sb(f5, 7, 114) +
-           sb(f5, 8, 115) + sb(f5, 9, 0) in
+  let u5 = wr64(f5, 0, 8241987958600838445) + sb(f5, 8, 115) + sb(f5, 9, 0) in
   (u1 + u2 + u3 + u4 + u5) & 0;
 
 effect(mmap, proc, fork, execve, wait4, exit_group)
@@ -217,11 +204,7 @@ fn spawn_seed_compile(base:int, src_path:int, cache_path:int) -> int =
 effect(mmap, write)
 fn print_result(base:int, hit:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let m = base + 2048 in
-  let p0 = sb(m, 0, 71) + sb(m, 1, 83) + sb(m, 2, 95) + sb(m, 3, 67) +
-           sb(m, 4, 65) + sb(m, 5, 83) + sb(m, 6, 95) + sb(m, 7, 66) +
-           sb(m, 8, 85) + sb(m, 9, 73) + sb(m, 10, 76) + sb(m, 11, 68) +
-           sb(m, 12, 32) + sb(m, 13, 115) + sb(m, 14, 116) + sb(m, 15, 97) +
-           sb(m, 16, 116) + sb(m, 17, 117) + sb(m, 18, 115) + sb(m, 19, 61) in
+  let p0 = wr64(m, 0, 4782632869059056455) + wr64(m, 8, 7022364301399443797) + sb(m, 16, 116) + sb(m, 17, 117) + sb(m, 18, 115) + sb(m, 19, 61) in
   let p1 = hit == 1 ?
     (let u = sb(m, 20, 72) + sb(m, 21, 73) + sb(m, 22, 84) in 23 + (u & 0)) :
     (let u = sb(m, 20, 77) + sb(m, 21, 73) + sb(m, 22, 83) + sb(m, 23, 83) in 24 + (u & 0)) in
@@ -260,13 +243,7 @@ fn run_selftest(base:int) -> int =
   let ut = sb(ebuf, 0, 0) in
   is_valid_elf64(ebuf, 120) != 0 ? 14 :
   let m = base + 2048 in
-  let ms = sb(m, 0, 71) + sb(m, 1, 83) + sb(m, 2, 95) + sb(m, 3, 67) +
-           sb(m, 4, 65) + sb(m, 5, 83) + sb(m, 6, 95) + sb(m, 7, 66) +
-           sb(m, 8, 85) + sb(m, 9, 73) + sb(m, 10, 76) + sb(m, 11, 68) +
-           sb(m, 12, 95) + sb(m, 13, 83) + sb(m, 14, 69) + sb(m, 15, 76) +
-           sb(m, 16, 70) + sb(m, 17, 84) + sb(m, 18, 69) + sb(m, 19, 83) +
-           sb(m, 20, 84) + sb(m, 21, 95) + sb(m, 22, 80) + sb(m, 23, 65) +
-           sb(m, 24, 83) + sb(m, 25, 83) + sb(m, 26, 10) in
+  let ms = wr64(m, 0, 4782632869059056455) + wr64(m, 8, 5495890588908407125) + wr64(m, 16, 4706366426381112390) + sb(m, 24, 83) + sb(m, 25, 83) + sb(m, 26, 10) in
   let w = sys_write(1, m + ((u0 + u1 + r1 + r2 + r3 + ue + ut + ms) & 0), 27) in
   w == 27 ? 0 : 15;
 
@@ -277,21 +254,13 @@ effect(mmap) fn is_peer_flag(p:int) -> int =
 
 // Static writers for /usr/local/libexec/gs/gsd_cas_bridge.elf and "--fetch"
 effect(mmap) fn put_bridge_path(p:int) -> int =
-  let a = sb(p, 0, 47) + sb(p, 1, 117) + sb(p, 2, 115) + sb(p, 3, 114) +
-          sb(p, 4, 47) + sb(p, 5, 108) + sb(p, 6, 111) + sb(p, 7, 99) +
-          sb(p, 8, 97) + sb(p, 9, 108) + sb(p, 10, 47) + sb(p, 11, 108) in
-  let b = sb(p, 12, 105) + sb(p, 13, 98) + sb(p, 14, 101) + sb(p, 15, 120) +
-          sb(p, 16, 101) + sb(p, 17, 99) + sb(p, 18, 47) + sb(p, 19, 103) +
-          sb(p, 20, 115) + sb(p, 21, 47) + sb(p, 22, 103) + sb(p, 23, 115) in
-  let c = sb(p, 24, 100) + sb(p, 25, 95) + sb(p, 26, 99) + sb(p, 27, 97) +
-          sb(p, 28, 115) + sb(p, 29, 95) + sb(p, 30, 98) + sb(p, 31, 114) +
-          sb(p, 32, 105) + sb(p, 33, 100) + sb(p, 34, 103) + sb(p, 35, 101) +
-          sb(p, 36, 46) + sb(p, 37, 101) + sb(p, 38, 108) + sb(p, 39, 102) + sb(p, 40, 0) in
+  let a = wr64(p, 0, 7165064483209180463) + sb(p, 8, 97) + sb(p, 9, 108) + sb(p, 10, 47) + sb(p, 11, 108) in
+  let b = wr64(p, 12, 7435270797274735209) + sb(p, 20, 115) + sb(p, 21, 47) + sb(p, 22, 103) + sb(p, 23, 115) in
+  let c = wr64(p, 24, 8242255217201209188) + wr64(p, 32, 7380385139297576041) + sb(p, 40, 0) in
   (a + b + c) & 0;
 
 effect(mmap) fn put_fetch_flag(p:int) -> int =
-  (sb(p, 0, 45) + sb(p, 1, 45) + sb(p, 2, 102) + sb(p, 3, 101) +
-   sb(p, 4, 116) + sb(p, 5, 99) + sb(p, 6, 104) + sb(p, 7, 0)) & 0;
+  (wr64(p, 0, 29382749146459437)) & 0;
 
 // Static writers for embedded gsd.service defaults: port "39418" and "/var/lib/gsd/auth.key"
 effect(mmap) fn put_default_port(p:int) -> int =
@@ -299,12 +268,8 @@ effect(mmap) fn put_default_port(p:int) -> int =
    sb(p, 4, 56) + sb(p, 5, 0)) & 0;
 
 effect(mmap) fn put_default_key_path(p:int) -> int =
-  let a = sb(p, 0, 47) + sb(p, 1, 118) + sb(p, 2, 97) + sb(p, 3, 114) +
-          sb(p, 4, 47) + sb(p, 5, 108) + sb(p, 6, 105) + sb(p, 7, 98) +
-          sb(p, 8, 47) + sb(p, 9, 103) + sb(p, 10, 115) + sb(p, 11, 100) in
-  let b = sb(p, 12, 47) + sb(p, 13, 97) + sb(p, 14, 117) + sb(p, 15, 116) +
-          sb(p, 16, 104) + sb(p, 17, 46) + sb(p, 18, 107) + sb(p, 19, 101) +
-          sb(p, 20, 121) + sb(p, 21, 0) in
+  let a = wr64(p, 0, 7091318039309809199) + sb(p, 8, 47) + sb(p, 9, 103) + sb(p, 10, 115) + sb(p, 11, 100) in
+  let b = wr64(p, 12, 7307985846504087855) + sb(p, 20, 121) + sb(p, 21, 0) in
   (a + b) & 0;
 
 // Spawn zero-shell PQC-Only SHAKE256 CAS fetch from peer(s)
@@ -335,17 +300,9 @@ fn spawn_peer_fetch(base:int, ip_ptr:int, port_ptr:int, key_ptr:int, cpath:int, 
 effect(mmap, write)
 fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let m = base + 2048 in
-  let p0 = sb(m, 0, 71) + sb(m, 1, 83) + sb(m, 2, 95) + sb(m, 3, 67) +
-           sb(m, 4, 65) + sb(m, 5, 83) + sb(m, 6, 95) + sb(m, 7, 66) +
-           sb(m, 8, 85) + sb(m, 9, 73) + sb(m, 10, 76) + sb(m, 11, 68) +
-           sb(m, 12, 32) + sb(m, 13, 115) + sb(m, 14, 116) + sb(m, 15, 97) +
-           sb(m, 16, 116) + sb(m, 17, 117) + sb(m, 18, 115) + sb(m, 19, 61) in
-  let p1 = sb(m, 20, 82) + sb(m, 21, 69) + sb(m, 22, 77) + sb(m, 23, 79) +
-           sb(m, 24, 84) + sb(m, 25, 69) + sb(m, 26, 95) + sb(m, 27, 72) +
-           sb(m, 28, 73) + sb(m, 29, 84) in
-  let p2 = sb(m, 30, 32) + sb(m, 31, 101) + sb(m, 32, 108) + sb(m, 33, 97) +
-           sb(m, 34, 112) + sb(m, 35, 115) + sb(m, 36, 101) + sb(m, 37, 100) +
-           sb(m, 38, 95) + sb(m, 39, 117) + sb(m, 40, 115) + sb(m, 41, 61) in
+  let p0 = wr64(m, 0, 4782632869059056455) + wr64(m, 8, 7022364301399443797) + sb(m, 16, 116) + sb(m, 17, 117) + sb(m, 18, 115) + sb(m, 19, 61) in
+  let p1 = wr64(m, 20, 5214963121928357202) + sb(m, 28, 73) + sb(m, 29, 84) in
+  let p2 = wr64(m, 30, 7234315302948594976) + sb(m, 38, 95) + sb(m, 39, 117) + sb(m, 40, 115) + sb(m, 41, 61) in
   let p3 = 42 + fmt_dec(base, m + 42, elapsed_us) in
   let p4 = sb(m, p3, 32) + sb(m, p3 + 1, 98) + sb(m, p3 + 2, 121) + sb(m, p3 + 3, 116) +
            sb(m, p3 + 4, 101) + sb(m, p3 + 5, 115) + sb(m, p3 + 6, 61) in

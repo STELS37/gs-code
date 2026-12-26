@@ -220,8 +220,7 @@ effect(mmap) fn compute_pqc_tag(mem:int, k_eff:int, size:int, key_hex:int, elf_s
   let cp = mem + 5568 in
   let _0 = copy_b(cp, mb, k_eff, 32) in
   let _1 = wr64(mb, 32, 1396787527) in // "GSCASQ1\0" (0x0031515341435347? Wait: use exact bytes)
-  let _1b = sb(mb, 32, 71) + sb(mb, 33, 83) + sb(mb, 34, 67) + sb(mb, 35, 65) +
-            sb(mb, 36, 83) + sb(mb, 37, 81) + sb(mb, 38, 49) + sb(mb, 39, 0) in
+  let _1b = wr64(mb, 32, 13881691877888839) in
   let _2 = wr64(mb, 40, size) in
   let _3 = copy_b(cp, mb + 48, key_hex, 32) in
   let _4 = copy_b(cp, mb + 80, elf_shake, 32) in
@@ -329,12 +328,10 @@ fn write_file_all(mem:int, path:int, buf:int, n:int, mode:int) -> int =
 
 // Magic constants: "GSCASQ1\0" and "GSCASR1\0"
 effect(mmap) fn write_q_magic(p:int) -> int =
-  (sb(p, 0, 71) + sb(p, 1, 83) + sb(p, 2, 67) + sb(p, 3, 65) +
-   sb(p, 4, 83) + sb(p, 5, 81) + sb(p, 6, 49) + sb(p, 7, 0)) & 0;
+  (wr64(p, 0, 13881691877888839)) & 0;
 
 effect(mmap) fn write_r_magic(p:int) -> int =
-  (sb(p, 0, 71) + sb(p, 1, 83) + sb(p, 2, 67) + sb(p, 3, 65) +
-   sb(p, 4, 83) + sb(p, 5, 82) + sb(p, 6, 49) + sb(p, 7, 0)) & 0;
+  (wr64(p, 0, 13882791389516615)) & 0;
 
 effect(mmap) fn eq_q_magic(p:int) -> int =
   (ub(p, 0) == 71 && ub(p, 1) == 83 && ub(p, 2) == 67 && ub(p, 3) == 65 &&
@@ -664,15 +661,7 @@ fn bench_step(acc:int, i:int, mem:int) -> int =
   );
 
 effect(mmap) fn put_lit_hdr(o:int) -> int =
-  let a = sb(o, 0, 71) + sb(o, 1, 83) + sb(o, 2, 68) + sb(o, 3, 95) +
-          sb(o, 4, 67) + sb(o, 5, 65) + sb(o, 6, 83) + sb(o, 7, 95) +
-          sb(o, 8, 66) + sb(o, 9, 82) + sb(o, 10, 73) + sb(o, 11, 68) +
-          sb(o, 12, 71) + sb(o, 13, 69) + sb(o, 14, 95) + sb(o, 15, 79) +
-          sb(o, 16, 75) + sb(o, 17, 32) + sb(o, 18, 112) + sb(o, 19, 114) +
-          sb(o, 20, 111) + sb(o, 21, 98) + sb(o, 22, 101) + sb(o, 23, 115) +
-          sb(o, 24, 61) + sb(o, 25, 49) + sb(o, 26, 48) + sb(o, 27, 48) +
-          sb(o, 28, 32) + sb(o, 29, 115) + sb(o, 30, 101) + sb(o, 31, 113) +
-          sb(o, 32, 61) in
+  let a = wr64(o, 0, 6868905614287065927) + wr64(o, 8, 5719366224174469698) + wr64(o, 16, 8315160517810331723) + wr64(o, 24, 8171063681018245437) + sb(o, 32, 61) in
   33 + (a & 0);
 
 effect(mmap, net_unix, socket, connect, fs_ro, read, write, close, time, clock_gettime)
@@ -1148,12 +1137,7 @@ effect(mmap) fn eq_l2_magic(p:int) -> int =
 
 effect(mmap) fn dk_put_def_key_path(dst:int) -> int =
   // "/var/lib/gsd/auth.key\0"
-  (sb(dst, 0, 47) + sb(dst, 1, 118) + sb(dst, 2, 97) + sb(dst, 3, 114) +
-   sb(dst, 4, 47) + sb(dst, 5, 108) + sb(dst, 6, 105) + sb(dst, 7, 98) +
-   sb(dst, 8, 47) + sb(dst, 9, 103) + sb(dst, 10, 115) + sb(dst, 11, 100) +
-   sb(dst, 12, 47) + sb(dst, 13, 97) + sb(dst, 14, 117) + sb(dst, 15, 116) +
-   sb(dst, 16, 104) + sb(dst, 17, 46) + sb(dst, 18, 107) + sb(dst, 19, 101) +
-   sb(dst, 20, 121) + sb(dst, 21, 0)) & 0;
+  (wr64(dst, 0, 7091318039309809199) + wr64(dst, 8, 8391720336851429167) + sb(dst, 16, 104) + sb(dst, 17, 46) + sb(dst, 18, 107) + sb(dst, 19, 101) + sb(dst, 20, 121) + sb(dst, 21, 0)) & 0;
 
 effect(mmap) fn rk_scan_text(rcfg:int, buf:int, sz:int) -> int =
   let _u = wr64(rcfg, 8, 0) + wr64(rcfg, 16, sz) + wr64(rcfg, 48, buf) in
@@ -1163,8 +1147,7 @@ effect(mmap) fn dk_verify_tag(mem:int, k_eff:int, pbuf:int, rsz:int, hdr:int, ta
   let mb = mem + 32768 in
   let cp = mem + 5568 in
   let _m0 = copy_b(cp, mb, k_eff, 32) in
-  let _m1 = sb(mb, 32, 71) + sb(mb, 33, 83) + sb(mb, 34, 67) + sb(mb, 35, 65) +
-            sb(mb, 36, 83) + sb(mb, 37, 76) + sb(mb, 38, 50) + sb(mb, 39, 0) +
+  let _m1 = wr64(mb, 32, 14157669296460615) +
             wr64(mb, 40, rsz) in
   let _m2 = rsz > 0 ? copy_b(cp, mb + 48, pbuf, rsz) : 0 in
   let _tp = (tamper == 1 && rsz > 0) ? sb(mb, 48, ub(mb, 48) ^ 1) :
@@ -1178,8 +1161,7 @@ fn dk_exchange(mem:int, fd:int, dcfg:int) -> int =
   let req = mem + 1101360 in
   let ctx = mem + 5568 in
   let _r0 = wr64(req, 0, 0) + wr64(req, 8, 0) + wr64(req, 16, 0) + wr64(req, 24, 0) in
-  let _rm = sb(req, 0, 71) + sb(req, 1, 83) + sb(req, 2, 67) + sb(req, 3, 65) +
-            sb(req, 4, 83) + sb(req, 5, 76) + sb(req, 6, 50) + sb(req, 7, 0) in
+  let _rm = wr64(req, 0, 14157669296460615) in
   let _wq = wr64(ctx, 0, fd) + wr64(ctx, 8, req) + wr64(ctx, 16, 32) + sb(ctx, 24, 0) in
   let w = iterate(write_exact_step, 8, 0 + ((_r0 + _rm + _wq) & 0), ctx) in
   let hdr = mem + 1101504 in
