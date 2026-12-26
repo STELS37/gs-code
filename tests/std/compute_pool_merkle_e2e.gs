@@ -324,7 +324,7 @@ fn main(argc_dummy:int) -> int =
             neg_mac == 1 && neg_rep == 1 && neg_dlt == 1 &&
             rt == 1 && cnt == 2 && got_root == r2 && bcnt == 1 && brc != 0) ? 1 : 0 in
   ok == 1 ?
-    let _w = sys_write(1, "GS_CP_POOL=PASS pool_spread=2/2 lease_neg=OK mac_neg=OK replay_neg=OK cas_neg=OK wal_merkle=2/2 wal_mid_neg=OK zero_libc=1\n", 125) in
+    let _w = sys_write(1, "GS_CP_POOL=PASS pool_spread=2/2 lease_neg=OK mac_neg=OK replay_neg=OK cas_neg=OK wal_merkle=2/2 wal_mid_neg=OK zero_libc=1\n", 123) in
     0 + ((_w + _sc + _cb + _rb) & 0) :
   let _f = sys_write(1, "GS_CP_POOL=FAIL\n", 16) in
   1 + ((_f + _sc + _cb + _rb) & 0);
