@@ -409,6 +409,60 @@ fn run_if_cmp_tests(ar:int, st:int, lm:int) -> int =
   let _gr0 = vm_run16(ar, 6, st, lm, 256) in
   (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 1) ? 37 : 0;
 
+effect(mmap)
+fn run_rec_depth_tests(ar:int, st:int, lm:int) -> int =
+  // gcd(48, 18) = 6 via loop/br_if/end + i32.rem_s (2 args l0,l1)
+  let _g0 = b_u8(ar, 0, 3) in let _g1 = b_u8(ar, 1, 64) in
+  let _g2 = b_u8(ar, 2, 32) in let _g3 = b_u8(ar, 3, 0) in
+  let _g4 = b_u8(ar, 4, 32) in let _g5 = b_u8(ar, 5, 1) in
+  let _g6 = b_u8(ar, 6, 111) in
+  let _g7 = b_u8(ar, 7, 33) in let _g8 = b_u8(ar, 8, 2) in
+  let _g9 = b_u8(ar, 9, 32) in let _ga = b_u8(ar, 10, 1) in
+  let _gb = b_u8(ar, 11, 33) in let _gc = b_u8(ar, 12, 0) in
+  let _gd = b_u8(ar, 13, 32) in let _ge = b_u8(ar, 14, 2) in
+  let _gf = b_u8(ar, 15, 33) in let _gg = b_u8(ar, 16, 1) in
+  let _gh = b_u8(ar, 17, 32) in let _gi = b_u8(ar, 18, 1) in
+  let _gj = b_u8(ar, 19, 13) in let _gk = b_u8(ar, 20, 0) in
+  let _gl = b_u8(ar, 21, 11) in
+  let _gm = b_u8(ar, 22, 32) in let _gn = b_u8(ar, 23, 0) in
+  let _go = b_u8(ar, 24, 11) in
+  let _s0 = b_u64le(st, 0, 0) in let _s1 = b_u64le(st, 8, 0) in
+  let _s2 = b_u64le(st, 16, 0) in let _s3 = b_u64le(st, 192, 0) in
+  let _l0 = b_u64le(st, 40, 48) in let _l1 = b_u64le(st, 48, 18) in
+  let _r0 = vm_run256(ar, 25, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 6) ? 40 :
+  // fib(10) = 55 via loop/br_if/end + stack-carried add
+  let _f0 = b_u8(ar, 0, 3) in let _f1 = b_u8(ar, 1, 64) in
+  let _f2 = b_u8(ar, 2, 32) in let _f3 = b_u8(ar, 3, 1) in
+  let _f4 = b_u8(ar, 4, 32) in let _f5 = b_u8(ar, 5, 2) in
+  let _f6 = b_u8(ar, 6, 106) in
+  let _f7 = b_u8(ar, 7, 32) in let _f8 = b_u8(ar, 8, 2) in
+  let _f9 = b_u8(ar, 9, 33) in let _fa = b_u8(ar, 10, 1) in
+  let _fb = b_u8(ar, 11, 33) in let _fc = b_u8(ar, 12, 2) in
+  let _fd = b_u8(ar, 13, 32) in let _fe = b_u8(ar, 14, 0) in
+  let _ff = b_u8(ar, 15, 65) in let _fg = b_u8(ar, 16, 1) in
+  let _fh = b_u8(ar, 17, 107) in
+  let _fi = b_u8(ar, 18, 33) in let _fj = b_u8(ar, 19, 0) in
+  let _fk = b_u8(ar, 20, 32) in let _fl = b_u8(ar, 21, 0) in
+  let _fm = b_u8(ar, 22, 13) in let _fn = b_u8(ar, 23, 0) in
+  let _fo = b_u8(ar, 24, 11) in
+  let _fp = b_u8(ar, 25, 32) in let _fq = b_u8(ar, 26, 1) in
+  let _fr = b_u8(ar, 27, 11) in
+  let _s4 = b_u64le(st, 0, 0) in let _s5 = b_u64le(st, 8, 0) in
+  let _s6 = b_u64le(st, 16, 0) in let _s7 = b_u64le(st, 192, 0) in
+  let _fl0 = b_u64le(st, 40, 10) in let _fl1 = b_u64le(st, 48, 0) in let _fl2 = b_u64le(st, 56, 1) in
+  let _r1 = vm_run256(ar, 28, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 55) ? 41 :
+  // Recursive frame-overflow trap: local.get 0; call 0; end (csp>=8 -> done=3)
+  let _o0 = b_u8(ar, 0, 32) in let _o1 = b_u8(ar, 1, 0) in
+  let _o2 = b_u8(ar, 2, 16) in let _o3 = b_u8(ar, 3, 0) in
+  let _o4 = b_u8(ar, 4, 11) in
+  let _s8 = b_u64le(st, 0, 0) in let _s9 = b_u64le(st, 8, 0) in
+  let _sa = b_u64le(st, 16, 0) in let _sb = b_u64le(st, 192, 0) in
+  let _ol0 = b_u64le(st, 40, 1) in
+  let _r2 = vm_run64(ar, 5, st, lm, 256) in
+  (b_r64le(st, 16) != 3 || b_r64le(st, 192) != 8) ? 42 : 0;
+
 effect(mmap,write,exit_group)
 fn main(argc:int) -> int =
   let mem = sys_mmap_rw(16384) in
@@ -525,6 +579,8 @@ fn main(argc:int) -> int =
   (_irc != 0) ? sys_exit(_irc) :
   let _cit = run_call_indirect_test(ar, st, lm, ar + 9216) in
   (_cit != 0) ? sys_exit(_cit) :
+  let _rdt = run_rec_depth_tests(ar, st, lm) in
+  (_rdt != 0) ? sys_exit(_rdt) :
   // 3. OOB i32.load trap (done==3)
   let _oc0 = b_u8(mf, 0, 65) in let _oc1 = b_u8(mf, 1, 254) in
   let _oc2 = b_u8(mf, 2, 40) in let _oc3 = b_u8(mf, 3, 2) in let _oc4 = b_u8(mf, 4, 0) in

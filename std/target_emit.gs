@@ -512,6 +512,7 @@ fn temit_afib_path_wasm(p:int) -> int =
   p + (_z & 0);
 
 effect(mmap)
+fn temit_w32_stack_depth_ok(d:int, cap:int) -> int = ((d >= 0) && (d < cap)) ? 1 : 0;
 fn temit_w32_call(b:int, off:int, f:int) -> int = let _0 = temit_sb(b, off, 16) in temit_sb(b + (_0 & 0), off + 1, f);
 fn temit_w32_call_indirect(b:int, off:int, t:int, tbl:int) -> int =
   let _0 = temit_sb(b, off, 17) in let _1 = temit_sb(b + (_0 & 0), off + 1, t) in temit_sb(b + (_1 & 0), off + 2, tbl);
@@ -711,5 +712,6 @@ fn main(argc:int) -> int =
   let _ci0 = temit_w32_call_indirect(wmf + (_c0 & 0), 92, 0, 0) in
   (temit_u8(wmf + (_ci0 & 0), 90) != 16 || temit_u8(wmf, 91) != 1 ||
    temit_u8(wmf, 92) != 17 || temit_u8(wmf, 93) != 0 || temit_u8(wmf, 94) != 0) ? sys_exit(60) :
+  (temit_w32_stack_depth_ok(0, 8) != 1 || temit_w32_stack_depth_ok(7, 8) != 1 || temit_w32_stack_depth_ok(8, 8) != 0) ? sys_exit(61) :
   let _wr = temit_print_ok(mem + 12288) in
   sys_exit((_wr == 20) ? 0 : 31);
