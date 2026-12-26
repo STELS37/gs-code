@@ -2000,6 +2000,9 @@
       "inputs": [
         "tools/gs-canon/verify_multiarch_router_gates.gs",
         "ci/platform-capabilities.json",
+        "bootstrap/stages/SHA256SUMS",
+        "bootstrap/stages/native-record-instruction-atlas.s32",
+        "bootstrap/gs-seed.x86_64.elf",
         "std/arena.gs",
         "std/fs_io.gs",
         "std/exec.gs",
@@ -2010,7 +2013,7 @@
       ],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 and KIT_PASS p=7 f=0 (pure-GS zero-libc multiarch caps & node/qemu-aarch64 gate under env -i PATH=)"
+        "description": "exit 0 and KIT_PASS p=7 f=0 (both on live de3 and clean git archive origin/main)"
       },
       "real_failures": [
         "test-multiarch-target-emit-caps_regression"

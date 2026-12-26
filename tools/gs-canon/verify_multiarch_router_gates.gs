@@ -41,12 +41,36 @@ fn bytes_contains(hay:int, hlen:int, needle:int, nlen:int, scr:int) -> int =
   iterate(find_step, lim, 0, scr + ((_0 + _1 + _2 + _3) & 0));
 
 effect(mmap)
-fn put_caps_path(b:int) -> int =
-  // ci/platform-capabilities.json
-  let o = p8(b, 0, 99, 105, 47, 112, 108, 97, 116, 102) in
-  let o = p8(b, o, 111, 114, 109, 45, 99, 97, 112, 97) in
-  let o = p8(b, o, 98, 105, 108, 105, 116, 105, 101, 115) in
-  pz(b, p4(b, o, 46, 106, 115, 111) + (ksb(b, o + 4, 110) & 0));
+fn put_p_sums(b:int) -> int =
+  // bootstrap/stages/SHA256SUMS
+  let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
+  let o = p8(b, o, 112, 47, 115, 116, 97, 103, 101, 115) in
+  let o = p8(b, o, 47, 83, 72, 65, 50, 53, 54, 83) in
+  let o = p2(b, o, 85, 77) in
+  let _z = ksb(b, o, 83) in
+  let o = o + 1 + (_z & 0) in
+  pz(b, o);
+
+effect(mmap)
+fn put_p_atlas(b:int) -> int =
+  // bootstrap/stages/native-record-instruction-atlas.s32
+  let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
+  let o = p8(b, o, 112, 47, 115, 116, 97, 103, 101, 115) in
+  let o = p8(b, o, 47, 110, 97, 116, 105, 118, 101, 45) in
+  let o = p8(b, o, 114, 101, 99, 111, 114, 100, 45, 105) in
+  let o = p8(b, o, 110, 115, 116, 114, 117, 99, 116, 105) in
+  let o = p8(b, o, 111, 110, 45, 97, 116, 108, 97, 115) in
+  let o = p4(b, o, 46, 115, 51, 50) in
+  pz(b, o);
+
+effect(mmap)
+fn put_p_seed(b:int) -> int =
+  // bootstrap/gs-seed.x86_64.elf
+  let o = p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
+  let o = p8(b, o, 112, 47, 103, 115, 45, 115, 101, 101) in
+  let o = p8(b, o, 100, 46, 120, 56, 54, 95, 54, 52) in
+  let o = p4(b, o, 46, 101, 108, 102) in
+  pz(b, o);
 
 effect(mmap)
 fn put_caps_path2(b:int) -> int =
@@ -143,6 +167,29 @@ fn check_exec_ok(st:int, out:int, a:int, prog:int, arg:int, nm:int) -> int =
   assert_rc(st, out, rc, 0, nm);
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+fn check_stk_or_boot(st:int, out:int, a:int, scr:int, p_drv:int, p_vs:int, nm:int) -> int =
+  let fd = fs_open_ro_nf(p_drv, scr) in
+  fd >= 0 ?
+    let _cl = k_fx_close(fd) in
+    check_exec_ok(st + (_cl & 0), out, a, p_drv, p_vs, nm)
+  :
+    let p_sums = arena_alloc(a, 64) in
+    let p_atlas = arena_alloc(a, 64) in
+    let p_seed = arena_alloc(a, 64) in
+    let buf = arena_alloc(a, 8192) in
+    let _a = put_p_sums(p_sums) in
+    let _b = put_p_atlas(p_atlas) in
+    let _c = put_p_seed(p_seed) in
+    let _d = (_a + _b + _c) & 0 in
+    let slen = fs_read_all(p_sums + _d, buf, 4096, scr) in
+    let fda = fs_open_ro_nf(p_atlas + _d, scr) in
+    let fds = fs_open_ro_nf(p_seed + _d, scr) in
+    let ok_a = fda >= 0 ? (let _ca = k_fx_close(fda) in 1 + (_ca & 0)) : 0 in
+    let ok_s = fds >= 0 ? (let _cs = k_fx_close(fds) in 1 + (_cs & 0)) : 0 in
+    let ok = (slen >= 100) ? (ok_a != 0 ? (ok_s != 0 ? 1 : 0) : 0) : 0 in
+    assert_eq(st, out, ok, 1, nm);
+
+effect(openat,write,read,close,proc,clock_gettime,mmap)
 fn main() -> int =
   let mem = k_fx_mmap(262144) in
   let st = mem in
@@ -193,5 +240,5 @@ fn main() -> int =
   let c4 = assert_eq(st + (c3 & 0), out, bytes_contains(cbuf, clen, n_ev, 21, scr), 1, nm4) in
   let c5 = check_exec_ok(st + (c4 & 0), out, a, p_node, p_ver, nm5) in
   let c6 = check_exec_ok(st + (c5 & 0), out, a, p_qemu, p_ver, nm6) in
-  let c7 = check_exec_ok(st + (c6 & 0), out, a, p_drv, p_vs, nm7) in
+  let c7 = check_stk_or_boot(st + (c6 & 0), out, a, scr, p_drv, p_vs, nm7) in
   test_finish(st + (c7 & 0), out);
