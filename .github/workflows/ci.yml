@@ -3492,6 +3492,18 @@ jobs:
       - name: Verify pure-GS osm-pbf-block-hdr-pure-gs gate (nw=8192, 94ms)
         run: |
           test -x selfhost-pure-gs/integrations/osm-pbf-block-hdr-pure-gs/osm_pbf_block_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/osm-pbf-block-hdr-pure-gs/osm_pbf_block_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "06ecc930fca605dbeb587be428b378eae74ece64a020002daf72f61b979c4859"  # osm-pbf-block-hdr-pure-gs (nw=8192, 94ms)
+      - name: Verify pure-GS caddyfile-http-block-hdr-pure-gs gate (nw=8192, 28ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/caddyfile-http-block-hdr-pure-gs/caddyfile_http_block_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/caddyfile-http-block-hdr-pure-gs/caddyfile_http_block_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "6d7d62d9d0beaf168d377444999fc018198aa0c142e0ec7974d506b528b5590a"  # caddyfile-http-block-hdr-pure-gs (nw=8192, 28ms)
+      - name: Verify pure-GS go-mod-manifest-hdr-pure-gs gate (nw=8192, 2655ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/go-mod-manifest-hdr-pure-gs/go_mod_manifest_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/go-mod-manifest-hdr-pure-gs/go_mod_manifest_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "9b35bc35cec54af1d596d9cbd1a682489e43339c7cb7d200607a5d6d50171506"  # go-mod-manifest-hdr-pure-gs (nw=8192, 2655ms)
+      - name: Verify pure-GS helm-chart-yaml-hdr-pure-gs gate (nw=8192, 224ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/helm-chart-yaml-hdr-pure-gs/helm_chart_yaml_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/helm-chart-yaml-hdr-pure-gs/helm_chart_yaml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "cb50b4c5f0ca85d650b9832ad46006e773ac4643bb45f59e6a260afd8b47dc12"  # helm-chart-yaml-hdr-pure-gs (nw=8192, 224ms)
+      - name: Verify pure-GS zarr-v3-metadata-hdr-pure-gs gate (nw=8192, 419ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/zarr-v3-metadata-hdr-pure-gs/zarr_v3_metadata_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/zarr-v3-metadata-hdr-pure-gs/zarr_v3_metadata_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "88196715faacb3a0757a28b2b2b0fda5df960560957e01775aec1f2ae5884aab"  # zarr-v3-metadata-hdr-pure-gs (nw=8192, 419ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
