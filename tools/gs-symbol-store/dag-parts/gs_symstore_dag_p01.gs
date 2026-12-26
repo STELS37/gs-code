@@ -75,9 +75,29 @@ fn slen_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn slen_at(b:int, off:int, cap:int) -> int =
-  let z = wr64(b, 72, 0) + wr64(b, 88, off) + wr64(b, 112, 0) in
-  let b1 = iterate(slen_step, cap, b) + (z & 0) in
-  rd64(b1, 112);
+  let t1 = cap < 16 ? cap : 16 in
+  let z1 = wr64(b, 72, 0) + wr64(b, 88, off) + wr64(b, 112, 0) in
+  let b1 = iterate(slen_step, t1, b) + (z1 & 0) in
+  (rd64(b1, 72) != 0 || t1 >= cap) ? rd64(b1, 112) :
+  (let r2 = cap - 16 in
+   let t2 = r2 < 48 ? r2 : 48 in
+   let z2 = wr64(b1, 88, off + 16) + wr64(b1, 112, 0) in
+   let b2 = iterate(slen_step, t2, b1) + (z2 & 0) in
+   (rd64(b2, 72) != 0 || 16 + t2 >= cap) ? (16 + rd64(b2, 112)) :
+   (let z3 = wr64(b2, 88, off + 64) + wr64(b2, 112, 0) in
+    let b3 = iterate(slen_step, cap - 64, b2) + (z3 & 0) in
+    64 + rd64(b3, 112)));
+
+effect(mmap)
+fn copy_bytes_4(b:int, i:int) -> int =
+  let o = i << 2 in
+  let d = rd64(b, 96) + o in
+  let s = rd64(b, 88) + o in
+  let z = buf_set_byte(b, d, buf_byte(b, s)) +
+          buf_set_byte(b, d + 1, buf_byte(b, s + 1)) +
+          buf_set_byte(b, d + 2, buf_byte(b, s + 2)) +
+          buf_set_byte(b, d + 3, buf_byte(b, s + 3)) in
+  b + (z & 0);
 
 effect(mmap)
 fn copy_bytes_step(b:int, i:int) -> int =
@@ -86,8 +106,15 @@ fn copy_bytes_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn copy_bytes(b:int, dst:int, src:int, n:int) -> int =
-  let z = wr64(b, 96, dst) + wr64(b, 88, src) in
-  (z & 0) + ((n > 0) ? (iterate(copy_bytes_step, n, b)) : (b));
+  n <= 0 ? b :
+  (let n4 = n >> 2 in
+   let rem = n & 3 in
+   let z = wr64(b, 96, dst) + wr64(b, 88, src) in
+   let b1 = (z & 0) + (n4 > 0 ? iterate(copy_bytes_4, n4, b) : b) in
+   rem > 0 ?
+     (let off = n4 << 2 in
+      let z2 = wr64(b1, 96, dst + off) + wr64(b1, 88, src + off) in
+      (z2 & 0) + iterate(copy_bytes_step, rem, b1)) : b1);
 
 effect(mmap)
 fn scopy_step(b:int, i:int) -> int =
@@ -117,9 +144,18 @@ fn seq_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
-  let z = wr64(b, 72, 0) + wr64(b, 88, a) + wr64(b, 96, bb) + wr64(b, 104, 0) in
-  let b1 = iterate(seq_step, cap, b) + (z & 0) in
-  rd64(b1, 104);
+  let t1 = cap < 16 ? cap : 16 in
+  let z1 = wr64(b, 72, 0) + wr64(b, 88, a) + wr64(b, 96, bb) + wr64(b, 104, 0) in
+  let b1 = iterate(seq_step, t1, b) + (z1 & 0) in
+  (rd64(b1, 72) != 0 || t1 >= cap) ? rd64(b1, 104) :
+  (let r2 = cap - 16 in
+   let t2 = r2 < 48 ? r2 : 48 in
+   let z2 = wr64(b1, 88, a + 16) + wr64(b1, 96, bb + 16) in
+   let b2 = iterate(seq_step, t2, b1) + (z2 & 0) in
+   (rd64(b2, 72) != 0 || 16 + t2 >= cap) ? rd64(b2, 104) :
+   (let z3 = wr64(b2, 88, a + 64) + wr64(b2, 96, bb + 64) in
+    let b3 = iterate(seq_step, cap - 64, b2) + (z3 & 0) in
+    rd64(b3, 104)));
 
 effect(mmap)
 fn memeq_step(b:int, i:int) -> int =
@@ -182,18 +218,30 @@ fn zero_bytes(b:int, dst:int, n:int) -> int =
 
 // ---- CLI argv helper ----
 effect(mmap)
-fn copy_argv_step(b:int, j:int) -> int =
+fn copy_argv_step_at(b:int, j:int, base:int) -> int =
   rd64(b, 72) != 0 ? b :
-  (let c = cli_argv_byte(rd64(b, 2024), j) in
+  (let k = base + j in
+   let c = cli_argv_byte(rd64(b, 2024), k) in
    let dst = rd64(b, 96) in
-   let z = (c < 0 || c == 0 ? (wr64(b, 72, 1) + buf_set_byte(b, dst + j, 0)) :
-                               buf_set_byte(b, dst + j, c)) in
+   let z = (c < 0 || c == 0 ? (wr64(b, 72, 1) + buf_set_byte(b, dst + k, 0)) :
+                               buf_set_byte(b, dst + k, c)) in
    b + (z & 0));
+
+effect(mmap)
+fn copy_argv_t1(b:int, j:int) -> int = copy_argv_step_at(b, j, 0);
+effect(mmap)
+fn copy_argv_t2(b:int, j:int) -> int = copy_argv_step_at(b, j, 32);
+effect(mmap)
+fn copy_argv_t3(b:int, j:int) -> int = copy_argv_step_at(b, j, 128);
 
 effect(mmap)
 fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z = wr64(b, 2024, idx) + wr64(b, 96, dst) + wr64(b, 72, 0) + buf_set_byte(b, dst + 511, 0) in
-  iterate(copy_argv_step, 510, b) + (z & 0);
+  let b1 = iterate(copy_argv_t1, 32, b) + (z & 0) in
+  rd64(b1, 72) != 0 ? b1 :
+  (let b2 = iterate(copy_argv_t2, 96, b1) in
+   rd64(b2, 72) != 0 ? b2 :
+   iterate(copy_argv_t3, 382, b2));
 
 // ---- Output buffer helpers (G_OUT at 65536, cap=131072, pos at slot 0) ----
 effect(mmap)
@@ -510,31 +558,24 @@ fn sha_compress(b:int, blk_off:int) -> int =
 
 effect(mmap)
 fn sha_zero_tail(b:int, i:int) -> int =
-  let bp = rd64(b, 168) in
-  let z = (bp + i < 64) ? buf_set_byte(b, 1024 + bp + i, 0) : 0 in
+  let z = buf_set_byte(b, rd64(b, 168) + i, 0) in
   b + (z & 0);
 
 effect(mmap)
 fn sha_full_blk_step(b:int, i:int) -> int =
-  let src = rd64(b, 176) in
-  let nblk = rd64(b, 184) / 64 in
-  i < nblk ? sha_compress(b, src + i * 64) : b;
+  sha_compress(b, rd64(b, 176) + (i << 6));
 
 effect(mmap)
 fn sha_tail_copy(b:int, i:int) -> int =
-  let src = rd64(b, 176) in
-  let slen = rd64(b, 184) in
-  let base = (slen / 64) * 64 in
-  let rem = slen - base in
-  let z = i < rem ? buf_set_byte(b, 1024 + i, buf_byte(b, src + base + i)) : 0 in
+  let z = buf_set_byte(b, 1024 + i, buf_byte(b, rd64(b, 176) + i)) in
   b + (z & 0);
 
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 effect(mmap)
 fn sha_emit_hex(b:int, i:int) -> int =
-  let w = rd64(b, 256 + i * 8) in
-  let p = 1664 + i * 8 in
+  let w = rd64(b, 256 + (i << 3)) in
+  let p = rd64(b, 160) + (i << 3) in
   let z =
     buf_set_byte(b, p, hex_ch((w >> 28) & 15)) + buf_set_byte(b, p + 1, hex_ch((w >> 24) & 15)) +
     buf_set_byte(b, p + 2, hex_ch((w >> 20) & 15)) + buf_set_byte(b, p + 3, hex_ch((w >> 16) & 15)) +
@@ -560,16 +601,18 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
            wr64(b, 288, 1359893119) + wr64(b, 296, 2600822924) +
            wr64(b, 304, 528734635) + wr64(b, 312, 1541459225) +
            wr64(b, 176, src) + wr64(b, 184, slen) in
-  let nblk = slen / 64 in
-  let rem = slen - nblk * 64 in
-  let b1 = iterate(sha_full_blk_step, nblk, b) + (z0 & 0) in
-  let b2 = iterate(sha_tail_copy, rem, b1) in
-  let z1 = buf_set_byte(b2, 1024 + rem, 128) + wr64(b2, 168, rem + 1) in
-  let b3 = iterate(sha_zero_tail, 64, b2) + (z1 & 0) in
-  let b4 = (rem + 1) > 56 ?
+  let nblk = slen >> 6 in
+  let rem = slen & 63 in
+  let b1 = (z0 & 0) + (nblk > 0 ? iterate(sha_full_blk_step, nblk, b) : b) in
+  let zt = wr64(b1, 176, src + (nblk << 6)) in
+  let b2 = (zt & 0) + (rem > 0 ? iterate(sha_tail_copy, rem, b1) : b1) in
+  let bp = rem + 1 in
+  let z1 = buf_set_byte(b2, 1024 + rem, 128) + wr64(b2, 168, 1024 + bp) in
+  let b3 = (z1 & 0) + (bp < 64 ? iterate(sha_zero_tail, 64 - bp, b2) : b2) in
+  let b4 = bp > 56 ?
     (let bc = sha_compress(b3, 1024) in
-     let _w = wr64(bc, 168, 0) in iterate(sha_zero_tail, 64, bc)) : b3 in
-  let bits = slen * 8 in
+     let _w = wr64(bc, 168, 1024) in iterate(sha_zero_tail, 56, bc) + (_w & 0)) : b3 in
+  let bits = slen << 3 in
   let z2 =
     buf_set_byte(b4, 1024 + 56, (bits >> 56) & 255) + buf_set_byte(b4, 1024 + 57, (bits >> 48) & 255) +
     buf_set_byte(b4, 1024 + 58, (bits >> 40) & 255) + buf_set_byte(b4, 1024 + 59, (bits >> 32) & 255) +
@@ -580,9 +623,9 @@ fn sha256_core_at(b:int, src:int, slen:int) -> int =
 effect(mmap)
 fn sha256_hex_at(b:int, src:int, slen:int, dst_hex:int) -> int =
   let b1 = sha256_core_at(b, src, slen) in
-  let b2 = iterate(sha_emit_hex, 8, b1) in
-  let b3 = copy_bytes(b2, dst_hex, 1664, 64) in
-  (buf_set_byte(b3, dst_hex + 64, 0) & 0) + (b3);
+  let z0 = wr64(b1, 160, dst_hex) in
+  let b2 = iterate(sha_emit_hex, 8, b1) + (z0 & 0) in
+  (buf_set_byte(b2, dst_hex + 64, 0) & 0) + (b2);
 
 effect(mmap)
 fn sha256_raw_at(b:int, src:int, slen:int, dst_raw:int) -> int =
@@ -898,9 +941,14 @@ fn acquire_lease(b:int, lease_path:int) -> int =
   let pid = sys_getpid() in
   let pl0 = buf_append_i64(b, 15888, 0, pid) in
   let pl1 = buf_app_u8(b, 15888, pl0, 10, 60) in
-  let z = wr64(b, 2088, lease_path) + wr64(b, 2096, 0) + wr64(b, 2104, pl1) in
-  let b1 = iterate(lease_step, 128, b) + (z & 0) in
-  rd64(b1, 2096) == 1 ? 0 : -1;
+  let fd0 = sys_openat(-100, b + lease_path, 655553, 384) in
+  fd0 >= 0 ?
+    (let w = write_all(b, fd0, 15888, pl1) in
+     let c = sys_close(fd0) in 0) :
+  (fd0 != -17 ? -1 :
+   (let z = wr64(b, 2088, lease_path) + wr64(b, 2096, 0) + wr64(b, 2104, pl1) in
+    let b1 = iterate(lease_step, 128, b) + (z & 0) in
+    rd64(b1, 2096) == 1 ? 0 : -1));
 
 // compute_sig_sha(b, body_off, body_len, sig_out)
 // Finds first non-empty non-//-comment line (trimmed of space/tab/cr)

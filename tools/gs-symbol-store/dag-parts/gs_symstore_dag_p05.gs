@@ -592,9 +592,9 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
-  let bi = prechecked != 0 ? rd64(b, 3576) : 128 in
+  let bi = prechecked != 0 ? rd64(b, 3576) : 256 in
   let meta = 9000000 + (bi << 8) in
-  let is_c = (prechecked != 0 && bi < 128 && rd64(b, meta) == 1) ? 1 : 0 in
+  let is_c = (prechecked != 0 && bi < 256 && rd64(b, meta) == 1) ? 1 : 0 in
   let data_off = is_c != 0 ? rd64(b, meta + 8) : 262144 in
   let prop_len = is_c != 0 ? rd64(b, meta + 16) : read_file_into(b, 14480, 262144, 1048576) in
   prop_len <= 0 ?
@@ -646,30 +646,24 @@ fn occ_commit_core(b:int, emit_json:int, do_sync:int, prechecked:int) -> int =
          (let c0 = sys_close(ex) in 0) :
          write_file_atomic_fast(b19, 10624, 8704, data_off, prop_len, do_sync) in
        ow_rc != 0 ? (let ul = sys_unlink(b19 + 9600) in 1) :
-       (let t_ok0 = buf_app_u8(b19, 15376, 0, 123, 500) in
-        let t_ok1 = buf_app_u8(b19, 15376, t_ok0, 34, 500) in
-        let t_ok2 = buf_app_u8(b19, 15376, t_ok1, 111, 500) in
-        let t_ok3 = buf_app_u8(b19, 15376, t_ok2, 107, 500) in
-        let t_ok4 = buf_app_u8(b19, 15376, t_ok3, 34, 500) in
-        let t_ok5 = buf_app_u8(b19, 15376, t_ok4, 58, 500) in
-        let t_ok6 = buf_app_u8(b19, 15376, t_ok5, 116, 500) in
-        let t_ok7 = buf_app_u8(b19, 15376, t_ok6, 114, 500) in
-        let t_ok8 = buf_app_u8(b19, 15376, t_ok7, 117, 500) in
-        let t_ok9 = buf_app_u8(b19, 15376, t_ok8, 101, 500) in
-        let t_ok10 = buf_app_u8(b19, 15376, t_ok9, 44, 500) in
-        let t0 = buf_app_cstr(b19, 15376, t_ok10, 21061, 500) in
+       (let z_ok =
+          buf_set_byte(b19, 15376, 123) + buf_set_byte(b19, 15377, 34) +
+          buf_set_byte(b19, 15378, 111) + buf_set_byte(b19, 15379, 107) +
+          buf_set_byte(b19, 15380, 34) + buf_set_byte(b19, 15381, 58) +
+          buf_set_byte(b19, 15382, 116) + buf_set_byte(b19, 15383, 114) +
+          buf_set_byte(b19, 15384, 117) + buf_set_byte(b19, 15385, 101) +
+          buf_set_byte(b19, 15386, 44) in
+        let t0 = buf_app_cstr(b19 + (z_ok & 0), 15376, 11, 21061, 500) in
         let t1 = buf_app_cstr(b19, 15376, t0, 8500000, 500) in
         let t2 = buf_app_cstr(b19, 15376, t1, 20852, 500) in
         let t3 = buf_app_cstr(b19, 15376, t2, prev_str, 500) in
-        let t_s0 = buf_app_u8(b19, 15376, t3, 34, 500) in
-        let t_s1 = buf_app_u8(b19, 15376, t_s0, 44, 500) in
-        let t_s2 = buf_app_u8(b19, 15376, t_s1, 34, 500) in
-        let t_s3 = buf_app_u8(b19, 15376, t_s2, 115, 500) in
-        let t_s4 = buf_app_u8(b19, 15376, t_s3, 104, 500) in
-        let t_s5 = buf_app_u8(b19, 15376, t_s4, 97, 500) in
-        let t_s6 = buf_app_u8(b19, 15376, t_s5, 34, 500) in
-        let t_s7 = buf_app_u8(b19, 15376, t_s6, 58, 500) in
-        let t_s8 = buf_app_u8(b19, 15376, t_s7, 34, 500) in
+        let z_s =
+          buf_set_byte(b19, 15376 + t3, 34) + buf_set_byte(b19, 15377 + t3, 44) +
+          buf_set_byte(b19, 15378 + t3, 34) + buf_set_byte(b19, 15379 + t3, 115) +
+          buf_set_byte(b19, 15380 + t3, 104) + buf_set_byte(b19, 15381 + t3, 97) +
+          buf_set_byte(b19, 15382 + t3, 34) + buf_set_byte(b19, 15383 + t3, 58) +
+          buf_set_byte(b19, 15384 + t3, 34) in
+        let t_s8 = (z_s & 0) + t3 + 9 in
         let t_s9 = buf_app_bytes(b19, 15376, t_s8, 12928, 64, 500) in
         let t4 = buf_app_cstr(b19, 15376, t_s9, 21088, 500) in
         let t5 = buf_app_bytes(b19, 15376, t4, 12928, 64, 500) in
@@ -756,8 +750,8 @@ fn batch_val_step(b:int, i:int) -> int =
    let b2 = copy_argv(b1, idx + 1, 14480) in
    let b3 = copy_argv(b2, idx + 2, 15104) in
    let cur = rd64(b3, 3560) in
-   let avail = 12000000 - cur in
-   let use_c = (i < 128 && avail > 0) ? 1 : 0 in
+   let avail = 12500000 - cur in
+   let use_c = (i < 256 && avail > 0) ? 1 : 0 in
    let dst_off = use_c != 0 ? cur : 262144 in
    let cap = use_c != 0 ? (avail > 1048576 ? 1048576 : avail) : 1048576 in
    let prop_len = read_file_into(b3, 14480, dst_off, cap) in
@@ -799,7 +793,7 @@ fn cmd_batch_commit(b:int) -> int =
   (argc < 6 || (((argc - 3) / 3) * 3) != (argc - 3)) ? (let e = emit_err(b, 16788, 20752, 16854) in (e >= 0 ? 2 : 2)) :
   (let b1 = copy_argv(b, 2, 8192) in
    let n = (argc - 3) / 3 in
-   let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) + wr64(b1, 3560, 9040000) in
+   let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) + wr64(b1, 3560, 9066000) in
    let bv = (z & 0) + (n > 0 ? iterate(batch_val_step, n, b1) : b1) in
    let val_err = rd64(bv, 3424) in
    val_err != 0 ?
