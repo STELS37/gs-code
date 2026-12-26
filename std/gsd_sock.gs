@@ -188,7 +188,7 @@ effect(mmap, write) fn gb_emit_stats(mem:int, p50:int, p99:int, mx:int) -> int =
   let w6 = gb_emit_str_lit(nl, 1) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0;
 
-effect(mmap, net_tcp, read, write, close, clock_gettime, proc) fn main(argc_dummy:int) -> int =
+effect(mmap, net_tcp, read, write, close, clock_gettime, proc) fn gsd_sock_burst_main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sa = gb_init_sa(mem + (argc_dummy & 0)) in
   let e0 = gb_wr64(mem, 1408, 0) in
@@ -336,7 +336,7 @@ effect(mem) fn gsd_fill_test_path(p:int) -> int =
   let p11 = gsd_wb(p10, 11, 99) in
   gsd_wb(p11, 12, 107);
 
-effect(mem) fn main(argc_dummy:int) -> int =
+effect(mem) fn gsd_sock_client_main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sun_buf = mem + (argc_dummy & 0) in
   let path_buf = mem + 256 in
@@ -474,7 +474,7 @@ effect(mmap, write) fn gl_emit_rtt_line(mem:int, rtt_us:int) -> int =
 
 effect(mmap, net_tcp, read, write, close, clock_gettime)
 /// [gsd sock] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
-fn main(argc_dummy:int) -> int =
+fn gsd_sock_loopback_main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(8192) in
   let sa = gl_init_sa(mem + (argc_dummy & 0)) in
   let req = mem + 256 in

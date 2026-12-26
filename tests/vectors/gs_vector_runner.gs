@@ -9,7 +9,7 @@ fn u32v(x:int) -> int = x & 4294967295;
 fn shr32v(x:int, n:int) -> int = (u32v(x) >> n) & 4294967295;
 fn rotr32v(x:int, n:int) -> int = u32v(shr32v(x, n) | (u32v(x) << (32 - n)));
 
-fn flush_v(st:int) -> int =
+effect(mem, fs_rw) fn flush_v(st:int) -> int =
   let n = gs_get(st, 25) in
   let r = n <= 0 ? 0 : sys_write(1, st + 1024, n) in
   gs_set(st, 25, 0) + (r & 0);
