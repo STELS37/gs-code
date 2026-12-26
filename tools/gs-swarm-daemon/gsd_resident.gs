@@ -903,7 +903,7 @@ effect(mmap, fs_ro, read, close) fn gsd_fp_path(mem:int, h:int, path_ptr:int) ->
     gsd_mix62(gsd_mix62(h1 + ((rn + rc) & 0), tot), 2654435761)
   );
 
-effect(mmap, fs_ro, read, close) fn gsd_atlas_fp(mem:int) -> int =
+effect(mmap, fs_ro, read, close) fn gsd_atlas5_fp(mem:int) -> int =
   let ap = mem + 1408 in
   let h0 = 1469598103934665603 in
   let z0 = gsd_write_atlas_path(ap, 0) in
@@ -915,8 +915,13 @@ effect(mmap, fs_ro, read, close) fn gsd_atlas_fp(mem:int) -> int =
   let z3 = gsd_write_atlas_path(ap, 3) in
   let h4 = gsd_fp_path(mem + (z3 & 0), h3, ap) in
   let z4 = gsd_write_atlas_path(ap, 4) in
-  let h5 = gsd_fp_path(mem + (z4 & 0), h4, ap) in
-  gsd_fp_path(mem, h5, mem + 1600);
+  gsd_fp_path(mem + (z4 & 0), h4, ap);
+
+effect(mmap, fs_ro, read, close) fn gsd_apl_fp(mem:int) -> int =
+  gsd_fp_path(mem, 1469598103934665603, mem + 1600);
+
+effect(mmap, fs_ro, read, close) fn gsd_atlas_fp(mem:int) -> int =
+  gsd_fp_path(mem, gsd_atlas5_fp(mem), mem + 1600);
 
 effect(mmap, fs_ro, read, close) fn gsd_reload_atlas(mem:int) -> int =
   gsd_reload_atlas_atomic(mem);
@@ -1106,6 +1111,34 @@ effect(mmap, write) fn gsd_apl_append(mem:int, n:int) -> int =
     )
   );
 
+// Incremental APL WAL state at mem+1728..1799:
+// [1728] last_atlas5_fp, [1736] last_apl_off, [1744] last_apl_pre_h, [1752] last_apl_tot_fp,
+// [1760] apl_delta_ok, [1768] apl_cur_off, [1776] apl_cur_h, [1784] apl_rem, [1792] apl_applied.
+effect(mmap) fn gsd_apl_hbuf_step(h:int, i:int, ptr:int) -> int =
+  gsd_mix62(h, buf_byte(ptr, i) & 255);
+
+effect(mmap) fn gsd_apl_hbuf(h:int, ptr:int, n:int) -> int =
+  n <= 0 ? h : iterate(gsd_apl_hbuf_step, n, h, ptr);
+
+effect(mmap, read) fn gsd_apl_skip_step(st:int, i:int, rfd:int) -> int =
+  let mem = st in
+  let rem = gsd_get_u64(mem, 1784) in
+  rem <= 0 ? (mem + (i & 0)) : (
+    let want = rem > 4096 ? 4096 : rem in
+    let buf = mem + 35651584 in
+    let nr = sys_read(rfd, buf, want) in
+    nr != want ? (
+      let u0 = gsd_put_u64(mem, 1760, 0) in
+      let u1 = gsd_put_u64(mem, 1784, 0) in
+      mem + ((u0 + u1) & 0)
+    ) : (
+      let h1 = gsd_apl_hbuf(gsd_get_u64(mem, 1776), buf, nr) in
+      let u0 = gsd_put_u64(mem, 1776, h1) in
+      let u1 = gsd_put_u64(mem, 1784, rem - nr) in
+      mem + ((u0 + u1) & 0)
+    )
+  );
+
 /// Fail-closed replay step for one framed Atlas-Patch WAL record.
 effect(mmap, read) fn gsd_apl_replay_step(mem:int, i:int, rfd:int) -> int =
   let stop = gsd_get_u64(mem, 968) in
@@ -1130,7 +1163,16 @@ effect(mmap, read) fn gsd_apl_replay_step(mem:int, i:int, rfd:int) -> int =
             let u = gsd_put_u64(mem, 968, 1) in mem + (u & 0)
           ) : (
             let ok = gsd_atlas_patch(mem, plen) in
-            ok == 1 ? mem + (i & 0) : (
+            ok == 1 ? (
+              let h1 = gsd_apl_hbuf(gsd_get_u64(mem, 1776), hdr, 16) in
+              let h2 = gsd_apl_hbuf(h1, mem + 2048, plen) in
+              let o2 = gsd_get_u64(mem, 1768) + 16 + plen in
+              let c2 = gsd_get_u64(mem, 1792) + 1 in
+              let u0 = gsd_put_u64(mem, 1776, h2) in
+              let u1 = gsd_put_u64(mem, 1768, o2) in
+              let u2 = gsd_put_u64(mem, 1792, c2) in
+              mem + ((u0 + u1 + u2 + i) & 0)
+            ) : (
               let u = gsd_put_u64(mem, 968, 1) in mem + (u & 0)
             )
           )
@@ -1141,12 +1183,47 @@ effect(mmap, read) fn gsd_apl_replay_step(mem:int, i:int, rfd:int) -> int =
 
 /// Replay all valid leading records from companion Atlas-Patch WAL into RAM index.
 effect(mmap, fs_ro, read, close) fn gsd_apl_replay(mem:int) -> int =
-  let rfd = sys_openat(0 - 100, mem + 1600, 0, 0) in
+  let u_off0 = gsd_put_u64(mem, 1736, 0) in
+  let u_h0 = gsd_put_u64(mem, 1744, 1469598103934665603) in
+  let rfd = sys_openat(0 - 100, mem + 1600 + ((u_off0 + u_h0) & 0), 0, 0) in
   rfd < 0 ? 0 : (
     let u0 = gsd_put_u64(mem, 968, 0) in
-    let rm = iterate(gsd_apl_replay_step, 4096, mem + (u0 & 0), rfd) in
+    let u1 = gsd_put_u64(mem, 1768, 0) in
+    let u2 = gsd_put_u64(mem, 1776, 1469598103934665603) in
+    let u3 = gsd_put_u64(mem, 1792, 0) in
+    let rm = iterate(gsd_apl_replay_step, 4096, mem + ((u0 + u1 + u2 + u3) & 0), rfd) in
     let cl = sys_close(rfd) in
-    (rm + cl) & 0
+    let s0 = gsd_put_u64(mem, 1736, gsd_get_u64(mem, 1768)) in
+    let s1 = gsd_put_u64(mem, 1744, gsd_get_u64(mem, 1776)) in
+    (rm + cl + s0 + s1) & 0
+  );
+
+/// Fail-closed incremental delta replay when only gsd.apl changed (prefix verified byte-for-byte via mix62).
+/// Returns 1 if prefix matched and tail records were ingested (or stopped cleanly at corrupt tail),
+/// or 0 if gsd.apl shrank/rewrote inside [0..last_apl_off) requiring full atomic reload.
+effect(mmap, fs_ro, read, close) fn gsd_apl_delta_replay(mem:int) -> int =
+  let loff = gsd_get_u64(mem, 1736) in
+  let lh = gsd_get_u64(mem, 1744) in
+  let rfd = sys_openat(0 - 100, mem + 1600, 0, 0) in
+  rfd < 0 ? (loff == 0 ? 1 : 0) : (
+    let u0 = gsd_put_u64(mem, 1760, 1) in
+    let u1 = gsd_put_u64(mem, 1768, 0) in
+    let u2 = gsd_put_u64(mem, 1776, 1469598103934665603) in
+    let u3 = gsd_put_u64(mem, 1784, loff) in
+    let u4 = gsd_put_u64(mem, 1792, 0) in
+    let sk = loff > 0 ? iterate(gsd_apl_skip_step, 1024, mem + ((u0 + u1 + u2 + u3 + u4) & 0), rfd) : mem + ((u0 + u1 + u2 + u3 + u4) & 0) in
+    let ok_sk = (gsd_get_u64(mem, 1760) == 1 && gsd_get_u64(mem, 1784) == 0 && gsd_get_u64(mem, 1776) == lh) ? 1 : 0 in
+    ok_sk == 0 ? (
+      let cl = sys_close(rfd) in (sk + cl) & 0
+    ) : (
+      let u5 = gsd_put_u64(mem, 968, 0) in
+      let u6 = gsd_put_u64(mem, 1768, loff) in
+      let rm = iterate(gsd_apl_replay_step, 4096, mem + ((u5 + u6) & 0), rfd) in
+      let cl = sys_close(rfd) in
+      let s0 = gsd_put_u64(mem, 1736, gsd_get_u64(mem, 1768)) in
+      let s1 = gsd_put_u64(mem, 1744, gsd_get_u64(mem, 1776)) in
+      1 + ((rm + cl + s0 + s1) & 0)
+    )
   );
 
 effect(mmap, write) fn gsd_wal_append(mem:int, ep:int, sh:int, val:int) -> int =
@@ -1527,15 +1604,21 @@ effect(mmap, fs_ro, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
       (b6 == 82 && (buf_byte(rx, 7) & 255) == 69) ? (
-        let nfp = gsd_atlas_fp(mem) in
+        let a5fp = gsd_atlas5_fp(mem) in
+        let apfp = gsd_apl_fp(mem) in
         let rok = gsd_get_u64(mem, 984) in
-        let lfp = gsd_get_u64(mem, 976) in
-        let skip = (rok == 1 && nfp == lfp) ? 1 : 0 in
-        let ok = skip == 1 ? 1 : gsd_reload_atlas_atomic(mem) in
-        let up = (skip == 0 && ok == 1) ? gsd_apl_replay(mem) : 0 in
-        let sf0 = (skip == 0 && ok == 1) ? gsd_put_u64(mem, 976, nfp + (up & 0)) : 0 in
-        let sf1 = (skip == 0 && ok == 1) ? gsd_put_u64(mem, 984, 1 + (sf0 & 0)) : 0 in
-        let _sf = sf1 & 0 in
+        let l5 = gsd_get_u64(mem, 1728) in
+        let la = gsd_get_u64(mem, 1752) in
+        let skip = (rok == 1 && a5fp == l5 && apfp == la) ? 1 : 0 in
+        let try_delta = (skip == 0 && rok == 1 && a5fp == l5) ? 1 : 0 in
+        let dok = try_delta == 1 ? gsd_apl_delta_replay(mem) : 0 in
+        let full = (skip == 0 && dok == 0) ? 1 : 0 in
+        let ok = full == 1 ? gsd_reload_atlas_atomic(mem) : 1 in
+        let up = (full == 1 && ok == 1) ? gsd_apl_replay(mem) : 0 in
+        let sf0 = (full == 1 && ok == 1) ? gsd_put_u64(mem, 1728, a5fp + (up & 0)) : 0 in
+        let sf1 = ((full == 1 || dok == 1) && ok == 1) ? gsd_put_u64(mem, 1752, apfp + (sf0 & 0)) : 0 in
+        let sf2 = (full == 1 && ok == 1) ? gsd_put_u64(mem, 984, 1 + (sf1 & 0)) : 0 in
+        let _sf = sf2 & 0 in
         let l = ok == 1 ? gsd_format_status(mem + (up & 0), tx) : gsd_format_reload_err(tx) in
         let w = sys_write(cfd, tx, l) in
         let cl = sys_close(cfd) in (w + cl) & 0
@@ -1554,7 +1637,11 @@ effect(mmap, fs_ro, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -
       (b6 == 80 && n >= 15) ? (
         let ok = gsd_atlas_patch(mem, n) in
         let ap = ok == 1 ? gsd_apl_append(mem, n) : 0 in
-        let rfp = ok == 1 ? gsd_put_u64(mem, 976, gsd_atlas_fp(mem + (ap & 0))) : 0 in
+        let h_p1 = (ok == 1 && ap == n) ? gsd_apl_hbuf(gsd_get_u64(mem, 1744), mem + 1552, 16) : 0 in
+        let h_p2 = (ok == 1 && ap == n) ? gsd_apl_hbuf(h_p1, mem + 2048, n) : 0 in
+        let u_po = (ok == 1 && ap == n) ? gsd_put_u64(mem, 1736, gsd_get_u64(mem, 1736) + 16 + n) : 0 in
+        let u_ph = (ok == 1 && ap == n) ? gsd_put_u64(mem, 1744, h_p2 + (u_po & 0)) : 0 in
+        let rfp = ok == 1 ? gsd_put_u64(mem, 1752, gsd_apl_fp(mem + ((ap + u_ph) & 0))) : 0 in
         let l = ok == 1 ? gsd_format_status(mem + (rfp & 0), tx) : gsd_format_err(tx) in
         let w = sys_write(cfd, tx, l) in
         let cl = sys_close(cfd) in (w + cl) & 0
@@ -1631,9 +1718,11 @@ fn main() -> int =
   let h0 = gsd_recompute_head(mem + ((u_ep + u_tx + u_sp + u_wp + u_ap + r_done) & 0)) in
   let a0 = gsd_reload_atlas(mem + (h0 & 0)) in
   let ap0 = gsd_apl_replay(mem + (a0 & 0)) in
-  let fp0 = gsd_atlas_fp(mem + (ap0 & 0)) in
-  let sfp0 = gsd_put_u64(mem, 976, fp0) in
-  let sfp1 = gsd_put_u64(mem, 984, 1 + (sfp0 & 0)) in
+  let a5_0 = gsd_atlas5_fp(mem + (ap0 & 0)) in
+  let ap_0 = gsd_apl_fp(mem + (a5_0 & 0)) in
+  let sfp0 = gsd_put_u64(mem, 1728, a5_0) in
+  let sfpa = gsd_put_u64(mem, 1752, ap_0 + (sfp0 & 0)) in
+  let sfp1 = gsd_put_u64(mem, 984, 1 + (sfpa & 0)) in
   let wfd = sys_openat(0 - 100, mem + 1344 + (sfp1 & 0), 1089, 384) in
   let u_wfd = gsd_put_u64(mem, 536, wfd) in
   let afd = sys_openat(0 - 100, mem + 1600, 1089, 384) in
