@@ -6957,7 +6957,130 @@ fn mv_sha256_to(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   let _s1 = wr64(_s0, 772120, dst_off) in
   iterate(step_s256_cp64, 64, _s1);
 
-effect(mmap, openat, read, write, close)
+
+effect(proc) fn fx_mv_fork() -> int = sys_fork();
+effect(proc) fn fx_mv_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
+
+effect(mmap)
+fn mv_init_strs1(b:int) -> int =
+  let m0 = wr64(b, 772288, 29400045130965551) in
+  let m1 = wr64(m0, 772304, 8030604434708001583) in
+  let m2 = wr64(m1, 772312, 8315667409883325802) in
+  let m3 = wr64(m2, 772320, 7166123544599814957) in
+  let m4 = wr64(m3, 772328, 8315667409884178802) in
+  let m5 = wr64(m4, 772336, 8317981825891136301) in
+  let m6 = wr64(m5, 772344, 7811898643973352820) in
+  let m7 = wr64(m6, 772352, 1752378981) in
+  let m8 = wr64(m7, 772368, 6877954509372224559) in
+  let m9 = wr64(m8, 772376, 3342626916210275949) in
+  let m10 = wr64(m9, 772384, 6712421) in
+  let m11 = wr64(m10, 772400, 7020664749254716717) in
+  let m12 = wr64(m11, 772408, 108) in
+  let m13 = wr64(m12, 772416, 12589) in
+  let m14 = wr64(m13, 772424, 7957694959391485229) in
+  let m15 = wr64(m14, 772432, 115) in
+  let m16 = wr64(m15, 772440, 48) in
+  let m17 = wr64(m16, 772448, 8241987958600838445) in
+  let m18 = wr64(m17, 772456, 115) in
+  let m19 = wr64(m18, 772464, 8241987958600838445) in
+  let m20 = wr64(m19, 772472, 32770349001437741) in
+  let m21 = wr64(m20, 772488, 8030878204395662637) in
+  let m22 = wr64(m21, 772496, 1702125932) in
+  let m23 = wr64(m22, 772512, 452790005037) in
+  let m24 = wr64(m23, 772528, 8319607826889851216) in
+  let m25 = wr64(m24, 772536, 7074937785511194482) in
+  let m26 = wr64(m25, 772544, 28265) in
+  m0 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26;
+
+effect(mmap)
+fn mv_init_strs2(b:int) -> int =
+  let m0 = wr64(b, 772560, 8391088052093201442) in
+  let m1 = wr64(m0, 772568, 2459029316184667233) in
+  let m2 = wr64(m1, 772576, 3180214673768407408) in
+  let m3 = wr64(m2, 772584, 8314037927975854090) in
+  let m4 = wr64(m3, 772592, 6000802550304108143) in
+  let m5 = wr64(m4, 772600, 4702425703459079519) in
+  let m6 = wr64(m5, 772608, 5426660822980315971) in
+  let m7 = wr64(m6, 772616, 175966754) in
+  let m8 = wr64(m7, 772632, 8391088052093201442) in
+  let m9 = wr64(m8, 772640, 2459029316184667233) in
+  let m10 = wr64(m9, 772648, 3180214673650311526) in
+  let m11 = wr64(m10, 772656, 8314037927975854090) in
+  let m12 = wr64(m11, 772664, 5711446274245553775) in
+  let m13 = wr64(m12, 772672, 4703551612072317005) in
+  let m14 = wr64(m13, 772680, 755771454758669385) in
+  let m15 = wr64(m14, 772696, 8391088052093201442) in
+  let m16 = wr64(m15, 772704, 2459029316184667233) in
+  let m17 = wr64(m16, 772712, 3180214673650311526) in
+  let m18 = wr64(m17, 772720, 8314037927975854090) in
+  let m19 = wr64(m18, 772728, 6000802550304108143) in
+  let m20 = wr64(m19, 772736, 5714609719710598495) in
+  let m21 = wr64(m20, 772744, 9010051728586136142) in
+  let m22 = wr64(m21, 772752, 10) in
+  m0 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22;
+
+effect(mmap, openat, close, proc, unlinkat, exit_group)
+fn mv_exec_gs(b:int) -> int =
+  let _s1 = mv_init_strs1(b) in
+  let _s2 = mv_init_strs2(b + (_s1 & 0)) in
+  let b0 = b + ((_s1 + _s2) & 0) in
+  let cfd = fx_open_nf(b0 + 772304) in
+  cfd < 0 ? 0 : (
+    let ccl = fx_close(cfd) in
+    let b1 = b0 + (ccl & 0) in
+    let a0 = wr64(b1, 772760, b1 + 772288) in
+    let a1 = wr64(a0, 772768, b1 + 772304) in
+    let a2 = wr64(a1, 772776, b1 + 150528) in
+    let a3 = wr64(a2, 772784, b1 + 772368) in
+    let a4 = wr64(a3, 772792, b1 + 772400) in
+    let a5 = wr64(a4, 772800, b1 + 772416) in
+    let a6 = wr64(a5, 772808, b1 + 772424) in
+    let a7 = wr64(a6, 772816, b1 + 772440) in
+    let a8 = wr64(a7, 772824, b1 + 772448) in
+    let a9 = wr64(a8, 772832, b1 + 772440) in
+    let a10 = wr64(a9, 772840, b1 + 772464) in
+    let a11 = wr64(a10, 772848, b1 + 772488) in
+    let a12 = wr64(a11, 772856, b1 + 772512) in
+    let a13 = wr64(a12, 772864, 0) in
+    let e0 = wr64(a13, 772896, b1 + 772528) in
+    let e1 = wr64(e0, 772904, 0) in
+    let e2 = wr64(e1, 772912, 0) in
+    let p1 = fx_mv_fork() in
+    p1 < 0 ? 0 : (
+      p1 == 0 ? (
+        let ex1 = fx_execve(e2 + 772288, e2 + 772760, e2 + 772896) in
+        fx_exit(ex1 >= 0 ? 127 : 127)
+      ) : (
+        let w1 = fx_mv_wait4(p1, e2 + 772928) in
+        let st1 = (rd32(e2 + (w1 & 0), 772928) >> 8) & 255 in
+        st1 != 0 ? (
+          let u1 = fx_evj_unlinkat(e2 + 772368) in
+          u1 != 999999999 ? 2 : 2
+        ) : (
+          let r0 = wr64(e2, 772760, e2 + 772368) in
+          let r1 = wr64(r0, 772768, 0) in
+          let p2 = fx_mv_fork() in
+          p2 < 0 ? (
+            let u2 = fx_evj_unlinkat(r1 + 772368) in
+            u2 != 999999999 ? 0 : 0
+          ) : (
+            p2 == 0 ? (
+              let ex2 = fx_execve(r1 + 772368, r1 + 772760, r1 + 772912) in
+              fx_exit(ex2 >= 0 ? 127 : 127)
+            ) : (
+              let w2 = fx_mv_wait4(p2, r1 + 772928) in
+              let st2 = (rd32(r1 + (w2 & 0), 772928) >> 8) & 255 in
+              let u3 = fx_evj_unlinkat(r1 + 772368) in
+              let _ch = u3 & 0 in
+              st2 == 0 ? (1 + _ch) : (3 + _ch)
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap, openat, read, write, close, proc, unlinkat, exit_group)
 fn cmd_migration_verify(b:int, argc:int) -> int =
   argc < 5 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
     let l2 = load_argv(b, 2, 150528, 1024) in
@@ -6981,6 +7104,9 @@ fn cmd_migration_verify(b:int, argc:int) -> int =
             let found = sym_len > 0 ? find_sub(b, 0, ssz, 151552, sym_len) : 0 in
             let b1 = mv_sha256_to(b, 0, ssz, 772160) in
             let b2 = mv_sha256_to(b1, 262144, csz, 772224) in
+            let src_len = st_len(b2, 150528) in
+            let is_gs = (src_len >= 3 && buf_byte(b2, 150528 + src_len - 3) == 46 && buf_byte(b2, 150528 + src_len - 2) == 103 && buf_byte(b2, 150528 + src_len - 1) == 115) ? 1 : 0 in
+            let exec_rc = (is_gs == 1 && found == 1) ? mv_exec_gs(b2) : 0 in
             let p = put_s(b2, 202896, 92) + put_cstr(b2, 150528) +
                     put_s(b2, 202992, 16) + put_cstr(b2, 151552) +
                     put_s(b2, 203016, 20) +
@@ -6989,15 +7115,15 @@ fn cmd_migration_verify(b:int, argc:int) -> int =
                     put_s(b2, 203064, 18) + put_u64(b2, csz) +
                     put_s(b2, 203088, 19) + put_s(b2, 772160, 64) +
                     put_s(b2, 203112, 19) + put_s(b2, 772224, 64) +
-                    put_s(b2, 203136, 68) in
-            p != 999999999 ? 3 : 3
+                    (exec_rc == 1 ? put_s(b2, 772560, 60) : (exec_rc == 2 ? put_s(b2, 772632, 56) : (exec_rc == 3 ? put_s(b2, 772696, 57) : put_s(b2, 203136, 68)))) in
+            exec_rc == 1 ? (p != 999999999 ? 0 : 0) : (p != 999999999 ? 3 : 3)
           )
         )
       )
     )
   );
 
-effect(mmap, openat, read, write, close)
+effect(mmap, openat, read, write, close, proc, unlinkat, exit_group)
 fn cmd_migration(b:int, argc:int) -> int =
   st_eq(b, 149504, 202176) == 1 ? cmd_migration_plan(b, argc) : (
     st_eq(b, 149504, 202192) == 1 ? cmd_migration_file(b, argc) : (

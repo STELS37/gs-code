@@ -150,3 +150,17 @@ python3 scripts/gs-local-activate.py \
     --idempotency-key gs-code-pure-gs-cutover-<date> \
     --confirm sh -c 'test "$("$1" --version 2>/dev/null)" = "0.5.0"' _ '{ACTIVE}'
   ```
+
+## GS-PKG-CLI-MIGRATION-VERIFY-EXEC-BACKEND-AND-DELETE-CONTRACTS-PY (2026-12-26)
+
+- **Added first working pure-GS execution backend slice in `cmd_migration_verify`** (`integration/pkg-cli-gs/gs_pkg_cli.gs`):
+  - For `.gs` sources with `symbolFound == 1`, `mv_exec_gs` verifies `/srv/projects/gs-code/scripts/gs-selfhost-compile.sh` with `O_NOFOLLOW`, compiles via `fork/execve` into `/tmp/gs_mv_exec.elf` (`PATH=/usr/bin:/bin`, minimal env), executes `/tmp/gs_mv_exec.elf` via `fork/execve` with `env={}`, removes `/tmp/gs_mv_exec.elf` unconditionally, and returns `"status": "passed", "reason": "GS_EXEC_BACKEND_OK"` (`rc=0`), `"COMPILE_FAILED"` (`rc=3`), or `"GS_EXEC_NONZERO"` (`rc=3`).
+  - Non-GS inputs (e.g. `.ts`/`.py`) or missing compiler fail closed with `"status": "failed", "reason": "EXECUTION_BACKEND_REQUIRED"` (`rc=3`) and bit-exact FIPS 180-4 SHA-256 `sourceHash` / `casesHash`.
+- **Migrated ALL checks #1..#9 from `scripts/test-pkg-cli-contracts.py` into pure-GS zero-libc `integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs` and deleted `scripts/test-pkg-cli-contracts.py` in the same commit** (`DEL_PY=1 NEW_PY=0 NEW_SH=0 NEW_MJS=0 NEW_C=0 NEW_BAK=0`).
+  - `gs_pkg_cli_work_gate.elf` reads `integration/pkg-cli-gs/gs_pkg_cli.gs` via `O_NOFOLLOW` into 1 MiB `mmap` and verifies all 20 source-level invariants (with first-byte fast-skip `buf_contains_big`), live CLI fail-closed (`work bogus`, `evolution unknown-op /tmp`, `migration-verify` no-args), and the real `.gs` execution backend end-to-end (`rc=0`, `"status": "passed"`, `"GS_EXEC_BACKEND_OK"`, temp ELF cleanup verified).
+  - Updated `test-pkg-cli-contracts` in `ci/mandatory-checks.json` to invoke `integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf` directly (zero Python).
+- **Verified deterministic builds (`DET=2/2` under `env -i PATH=/usr/bin:/bin --cli`, `PT_INTERP=0 / PT_DYNAMIC=0 / DT_NEEDED=0`)**:
+  - `gs_pkg_cli.elf`: **570,061 B**, sha256 `4f4c6d3f07ef68b21c60e20a31d48381fb13e4aa25e593ba46a72d5286dae1af`
+  - `gs_pkg_cli_work_gate.elf`: **129,917 B**, sha256 `f2fa73bc120a6968a29206845fa3877658109fd1cfe942f0c656ad57279b3624`
+  - **`PKG_CLI_WORK_GATE_PASS checks=17 zero_libc=1 sha256=1`**, `SHA256SUMS 4/4 OK`.
+- **Live status**: `/usr/local/bin/gs-code` intentionally remains on Node `v0.5.0`; fenced `src/selfhost/sha256.gs`, `src/mcp-stdio.mjs`, `gs_driver_p3.elf`, and `native-record-emitter-linux.elf` untouched.

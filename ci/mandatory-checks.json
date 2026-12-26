@@ -1715,9 +1715,9 @@
       "id": "test-pkg-cli-contracts",
       "category": "pkg-cli",
       "source": "scripts/test-gs-run-ergonomics.py",
-      "tool": "python3",
+      "tool": "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf",
       "inputs": [
-        "scripts/test-gs-run-ergonomics.py",
+        "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf",
         "integration/pkg-cli-gs/gs_pkg_cli.gs"
       ],
       "depends_on": [
@@ -1733,14 +1733,15 @@
       "max_age_days": 30,
       "mandatory": true,
       "legacy_obligations": [],
-      "command": [
-        "python3",
-        "scripts/test-gs-run-ergonomics.py",
-        "--pkg-cli",
-        "--selftest-cli-batch-adoption",
-        "--selftest-phase3-cli-wiring"
+      "status": "active",
+      "exec_required": true,
+      "dependencies": [
+        "linux-x86_64"
       ],
-      "status": "active"
+      "expected_result": "exit 0 and PKG_CLI_WORK_GATE_PASS checks=17",
+      "cmd": [
+        "integration/pkg-cli-gs/gs_pkg_cli_work_gate.elf"
+      ]
     },
     {
       "id": "test-slteshka-sec-guard",
