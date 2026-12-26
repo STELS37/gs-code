@@ -557,6 +557,63 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
             if not seccomp_ok:
                 return {"status": "FAIL", "reason": "seccomp_sigsys_failed", "out": rr.stdout.strip()}
 
+    # 4b. Live EF_NET_UDP (bit 9 = 512) positive/negative seccomp-BPF check (SOCK_DGRAM ok, SOCK_STREAM SIGSYS=31)
+    net_udp_ok = None
+    if gcc_bin.returncode == 0 and gcc_bin.stdout.strip():
+        udp_src = (
+            "#include <arpa/inet.h>\n#include <linux/filter.h>\n#include <linux/seccomp.h>\n"
+            "#include <signal.h>\n#include <stddef.h>\n#include <string.h>\n"
+            "#include <sys/prctl.h>\n#include <sys/socket.h>\n#include <sys/syscall.h>\n"
+            "#include <sys/wait.h>\n#include <unistd.h>\n"
+            "static void inst(void){struct sock_filter f[]={"
+            "BPF_STMT(BPF_LD|BPF_W|BPF_ABS,offsetof(struct seccomp_data,nr)),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,SYS_socket,0,8),"
+            "BPF_STMT(BPF_LD|BPF_W|BPF_ABS,offsetof(struct seccomp_data,args[0])),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,AF_INET,1,0),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,AF_INET6,0,4),"
+            "BPF_STMT(BPF_LD|BPF_W|BPF_ABS,offsetof(struct seccomp_data,args[1])),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,SOCK_DGRAM,0,2),"
+            "BPF_STMT(BPF_LD|BPF_W|BPF_ABS,offsetof(struct seccomp_data,args[2])),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,0,1,0),"
+            "BPF_STMT(BPF_RET|BPF_K,SECCOMP_RET_KILL_PROCESS),"
+            "BPF_STMT(BPF_RET|BPF_K,SECCOMP_RET_ALLOW),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,SYS_sendto,5,0),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,SYS_recvfrom,4,0),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,SYS_bind,3,0),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,SYS_getsockname,2,0),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,SYS_close,1,0),"
+            "BPF_JUMP(BPF_JMP|BPF_JEQ|BPF_K,SYS_exit_group,0,1),"
+            "BPF_STMT(BPF_RET|BPF_K,SECCOMP_RET_ALLOW),"
+            "BPF_STMT(BPF_RET|BPF_K,SECCOMP_RET_KILL_PROCESS)};"
+            "struct sock_fprog pr={sizeof(f)/sizeof(f[0]),f};"
+            "prctl(PR_SET_NO_NEW_PRIVS,1,0,0,0);"
+            "syscall(SYS_seccomp,SECCOMP_SET_MODE_FILTER,0,&pr);}\n"
+            "int main(void){pid_t p1=fork();if(p1==0){inst();"
+            "int fd=(int)syscall(SYS_socket,AF_INET,SOCK_DGRAM,0);if(fd<0)_exit(10);"
+            "struct sockaddr_in sa;memset(&sa,0,sizeof(sa));sa.sin_family=AF_INET;"
+            "sa.sin_addr.s_addr=htonl(INADDR_LOOPBACK);sa.sin_port=0;"
+            "if(syscall(SYS_bind,fd,&sa,sizeof(sa))<0)_exit(11);"
+            "socklen_t sl=sizeof(sa);if(syscall(SYS_getsockname,fd,&sa,&sl)<0)_exit(12);"
+            "if(syscall(SYS_sendto,fd,\"ok\",2,0,&sa,sizeof(sa))!=2)_exit(13);"
+            "char b[4]={0};if(syscall(SYS_recvfrom,fd,b,4,0,NULL,NULL)!=2)_exit(14);"
+            "syscall(SYS_close,fd);syscall(SYS_exit_group,(b[0]=='o'&&b[1]=='k')?0:15);}"
+            "int s1=0;waitpid(p1,&s1,0);pid_t p2=fork();if(p2==0){inst();"
+            "syscall(SYS_socket,AF_INET,SOCK_STREAM,0);syscall(SYS_exit_group,0);}"
+            "int s2=0;waitpid(p2,&s2,0);"
+            "return (WIFEXITED(s1)&&WEXITSTATUS(s1)==0&&WIFSIGNALED(s2)&&WTERMSIG(s2)==SIGSYS)?0:1;}\n"
+        )
+        with tempfile.TemporaryDirectory(prefix="gs_udp_chk_") as td_u:
+            uc = Path(td_u) / "udp.c"
+            ub = Path(td_u) / "udp"
+            uc.write_text(udp_src, encoding="utf-8")
+            cc_u = subprocess.run(["gcc", "-O2", str(uc), "-o", str(ub)], capture_output=True, text=True, check=False)
+            if cc_u.returncode != 0:
+                return {"status": "FAIL", "reason": "net_udp_probe_compile_failed"}
+            rr_u = subprocess.run([str(ub)], capture_output=True, text=True, check=False)
+            net_udp_ok = (rr_u.returncode == 0)
+            if not net_udp_ok:
+                return {"status": "FAIL", "reason": "net_udp_seccomp_failed", "rc": rr_u.returncode}
+
     # 5. Live supply-chain-verify --json (elf_ok=7/7) & RO write-denial on bootstrap/stages + seed_sha (EACCES=13)
     p_scv = subprocess.run(
         [str(seed), "supply-chain-verify", "--json"],
@@ -677,6 +734,7 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
         "ro_dotdot_escape_denied": ro_dotdot_escape_denied,
         "unauthorized_exec_denied": True,
         "seccomp_4domain_sigsys": seccomp_ok,
+        "net_udp_seccomp_ok": net_udp_ok,
         "deny_write_errno": 13,
         "supply_chain_verify_ok": scv_ok,
         "stages_ro_write_denied": ro_stages_write_denied,
