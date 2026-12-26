@@ -393,11 +393,25 @@ fn scan_beq(b:int, pos:int, lim:int) -> int =
   rd64(iterate(scan_beq_step, 1024, sq(b, wr64(b, 64, pos) + wr64(b, 56, lim))), 64);
 
 effect(mmap)
+fn skip_effect_prefix(b:int, p:int, lim:int) -> int =
+  (p + 7 < lim &&
+   gb(b, 2621440 + p) == 101 && gb(b, 2621440 + p + 1) == 102 &&
+   gb(b, 2621440 + p + 2) == 102 && gb(b, 2621440 + p + 3) == 101 &&
+   gb(b, 2621440 + p + 4) == 99 && gb(b, 2621440 + p + 5) == 116) ? (
+    let p_lp = skip_ws(b, p + 6, lim) in
+    (p_lp < lim && gb(b, 2621440 + p_lp) == 40) ? (
+      let p_rp = scan_until_char(b, p_lp + 1, lim, 41) in
+      p_rp < lim ? skip_ws(b, p_rp + 1, lim) : p
+    ) : p
+  ) : p;
+
+effect(mmap)
 fn parse_fns_step(b:int, i:int) -> int =
   let p = rd64(b, 176) in
   let lim = rd64(b, 168) in
   p >= lim ? b : (
-    let p1 = skip_ws(b, p, lim) in
+    let p1_0 = skip_ws(b, p, lim) in
+    let p1 = skip_effect_prefix(b, p1_0, lim) in
     p1 >= lim ? (b_wr64(b, 176, lim)) : (
       (p1 + 2 < lim &&
        gb(b, 2621440 + p1) == 102 &&

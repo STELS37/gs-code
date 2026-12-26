@@ -57,7 +57,6 @@ fn gb_scan_step(acc:int, i:int, ctx:int) -> int =
   let allow_imp = buf_u64(ctx, 16) in
   let c = buf_byte(b, i) in
   c == 34 ? 1 :
-  (c == 101 && gb_match_at(b, i, n, 101, 102, 102, 101) == 1) ? 1 :
   (allow_imp == 0 && c == 105 && gb_match_at(b, i, n, 105, 109, 112, 111) == 1) ? 1 :
   (c == 115 && gb_match_at(b, i, n, 115, 121, 115, 95) == 1) ? 1 :
   (c == 109 && gb_match_at(b, i, n, 109, 97, 116, 99) == 1) ? 1 :
