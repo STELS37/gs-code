@@ -163,10 +163,10 @@ compile_real() {
       set -- "$@" --dep "$REPO_ROOT/$_d"
     done
     cat "$REPO_ROOT/$src" >> "$comb"
-    ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$comb" "$fn_name")"
+    ord="$(env -i PATH="" "$REPO_ROOT/scripts/pure-gs/gs_resolve_ordinal.elf" "$comb" "$fn_name")"
     sh "$COMPILER" "$REPO_ROOT/$src" "$elf" "$@" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" "$rflag" >/dev/null
   else
-    ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/$src" "$fn_name")"
+    ord="$(env -i PATH="" "$REPO_ROOT/scripts/pure-gs/gs_resolve_ordinal.elf" "$REPO_ROOT/$src" "$fn_name")"
     sh "$COMPILER" "$REPO_ROOT/$src" "$elf" --ordinal "$ord" --regions "$regs" --scalars "$scs" --geo "$geo" "$rflag" >/dev/null
   fi
   check_zero_libc "$elf"
@@ -188,8 +188,8 @@ shifted_elf="$TMPDIR_WAVE1/record-emitter-shifted.elf"
   printf 'fn _dyn_ord_dummy_b(x:int) -> int = x + 2;\n'
   cat "$REPO_ROOT/src/selfhost/record-emitter.gs"
 } > "$shifted_src"
-base_ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$REPO_ROOT/src/selfhost/record-emitter.gs" "rs_span_end_ne_go")"
-shift_ord="$(sh "$REPO_ROOT/scripts/gs-resolve-ordinal.sh" "$shifted_src" "rs_span_end_ne_go")"
+base_ord="$(env -i PATH="" "$REPO_ROOT/scripts/pure-gs/gs_resolve_ordinal.elf" "$REPO_ROOT/src/selfhost/record-emitter.gs" "rs_span_end_ne_go")"
+shift_ord="$(env -i PATH="" "$REPO_ROOT/scripts/pure-gs/gs_resolve_ordinal.elf" "$shifted_src" "rs_span_end_ne_go")"
 [ "$shift_ord" -eq "$((base_ord + 2))" ] || { echo "FAIL: ordinal shift expected $((base_ord + 2)) got $shift_ord" >&2; exit 1; }
 sh "$COMPILER" "$shifted_src" "$shifted_elf" --ordinal "$shift_ord" --regions 2 --scalars 14 --geo "32,32,0,0,0,0,0,0" --region-result >/dev/null
 check_zero_libc "$shifted_elf"

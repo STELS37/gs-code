@@ -18,6 +18,11 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 1. **`scripts/test-zero-node-all.sh`** (`15 LOC`, `e8e31d4b`) — **DELETED**. Direct replacement: `./scripts/zero-libc-generators/gs_test_zero_node_runner.elf --root .`.
 2. **`scripts/test-symbol-edit-rebuild.sh`** (`76 LOC`) — **DELETED**. Zero live code callers (1 doc ref: `docs/FRAME_ABI_MYVPN_PARITY.md:66`). Contract absorbed into `selfhost-pure-gs/gates/sh-retired/symbol_edit_rebuild_gate.elf`.
 3. **`scripts/gs-legacy-decouple-audit.sh`** (`157 LOC`) — **DELETED** (W18/W19 cutover). Zero live code callers. Direct pure-GS zero-libc replacement: `./selfhost-pure-gs/gates/sh-retired/gs_legacy_decouple_audit.elf <archive_dir> <archive_sub_dir> <src_dir> <test_dir>` (`11,600 B`, `sha256=be320d5174bc7cfe97eafd4532a7fec1bc03851b849c539e8973e79a5ccdc10f`, `sys_mmap_rw`/`sys_openat`/`sys_getdents64`/`buf_byte`/`buf_set_byte`).
+4. **`scripts/gs-resolve-ordinal.sh`** (`10 LOC`) — **DELETED**. Callers repointed directly to `scripts/pure-gs/gs_resolve_ordinal.elf` (`test-skip-abi-wave1-high-arity.sh` x4, `test-skip-abi-wave3-text-ret.sh` x2).
+5. **`scripts/gs-release-check.sh`** (`20 LOC`) — **DELETED**. Callers repointed directly to `scripts/pure-gs/gs_release_seal.elf --root ...` (`scripts/gs`, `.github/workflows/gs-verify-all.yml`).
+6. **`scripts/generate-docs.sh`** (`23 LOC`) — **DELETED**. Zero live code callers; backed by `scripts/zero-libc-generators/{gs_verify_release_gate,gs_verify_examples_manifests,gs_generate_docs}.elf`.
+7. **`scripts/gs-arena-bench.sh`** (`24 LOC`) — **DELETED**. Zero live code callers; backed by `integration/scripts-zero-py/gs_std_sem_index.elf` and `integration/final-zero-legacy/gs_agentic_arena.elf`.
+   - Verified by pure-GS zero-libc gate `scripts/pure-gs/gs_retired_wrappers_gate.elf` (`3,315 B`, `DET=true`, `sha256=27fa208b21f69477690d5cc7322d2a2ad43aaa05d3c9c44ad715309d3af1bf03`, `INTERP=0 DYN_SEC=0 NEEDED=0`, `RWG_PARITY=8/8 PASS`).
 
 ## Remaining Thin Shims (`3` — Blocked on Fenced Callers)
 

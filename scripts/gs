@@ -29,7 +29,7 @@ Commands:
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/gs-new-service.sh)
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/gs-verify-all.sh)
-  release-check Verify aggregate release checksum seal (scripts/gs-release-check.sh)
+  release-check Verify aggregate release checksum seal (scripts/pure-gs/gs_release_seal.elf)
   mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (integration/native-mcp-zero-libc/gs-mcp-stdio.elf)
   query        Extract one symbol + direct dep signatures from .gs file (scripts/gs-query.sh)
   patch        Atomically patch one symbol (--dedup, --dedup-strict, --rebuild <out.elf>)
@@ -114,7 +114,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-verify-all.sh" "$@"
     ;;
   release-check)
-    exec_target "$SCRIPTS_DIR/gs-release-check.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_release_seal.elf" --root "$ROOT" "$@"
     ;;
   mcp)
     exec_target "$ROOT/integration/native-mcp-zero-libc/gs-mcp-stdio.elf" "$@"
