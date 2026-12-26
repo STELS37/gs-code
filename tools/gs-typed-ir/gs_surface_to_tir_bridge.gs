@@ -1,5 +1,5 @@
 // tools/gs-typed-ir/gs_surface_to_tir_bridge.gs
-// Revolution 2.0 Phase 6B: Pure-GS Zero-Libc Bridge
+// Revolution 2.0 Phase 6B+6C: Pure-GS Zero-Libc Bridge (GS-TIR v4)
 // Lowers high-level gs-surface (enum, struct, let, slice<i64,N>, arr[idx],
 // compound binary expressions, if/else, for i in a..b, while_bounded, return)
 // into valid GS-TIR v3 for tools/gs-typed-ir/gs_typed_ir_compiler.gs.
@@ -17,7 +17,7 @@
 //   32 = E_PARSE_OR_SYMBOL (syntax error or unknown symbol/enum)
 //   33 = E_SLICE_BOUNDS (len <= 0 || len > 256 or negative literal index)
 
-// === Arena Layout (2 MiB) ===
+// === Arena Layout (4 MiB) ===
 // 0..262143       : src_buf (256 KiB)
 // 262144..786431  : out_buf (512 KiB)
 // 786432..794623  : enums[256] * 32B (qual_hash, short_hash, val, used)
@@ -67,6 +67,17 @@ fn zero_mem(m:int, dst:int, n:int) -> int =
   iterate(zero_mem_s, n, _0 & 0, m + o_st() + 4096);
 
 effect(mmap)
+fn copy_bytes_s(st:int, i:int, args:int) -> int =
+  let dst = g64(args, 0) in
+  let src = g64(args, 8) in
+  sb(dst, i, ub(src, i)) + st;
+
+effect(mmap)
+fn copy_bytes(m:int, dst:int, src:int, n:int) -> int =
+  (n <= 0) ? 0 : (
+    let _0 = p64(m + o_st() + 4128, 0, dst) + p64(m + o_st() + 4128, 8, src) in
+    iterate(copy_bytes_s, n, _0 & 0, m + o_st() + 4128)
+  );
 
 // === Output Buffer Writers ===
 effect(mmap)
@@ -80,7 +91,7 @@ fn out_slice(m:int, src:int, len:int) -> int =
   let cur = st_g(m, 16) in
   (len <= 0) ? 0 :
   (cur + len >= 524000) ? fail_err(m, 10) :
-  (bslice_copy_n(m + o_out() + cur, 0, src, 0, len) + st_s(m, 16, cur + len)) & 0;
+  (copy_bytes(m, m + o_out() + cur, src, len) + st_s(m, 16, cur + len)) & 0;
 
 effect(mmap)
 fn out_pool(m:int, off:int, len:int) -> int =
@@ -147,7 +158,7 @@ effect(mmap)
 fn pool_copy(m:int, src:int, len:int) -> int =
   let pcur = st_g(m, 136) in
   (pcur + len >= 65000) ? (let _e = fail_err(m, 10) in 0) : (
-    let _0 = bslice_copy_n(m + o_pool() + pcur, 0, src, 0, len) in
+    let _0 = copy_bytes(m, m + o_pool() + pcur, src, len) in
     let _1 = st_s(m, 136, pcur + len) + st_s(m, 144, pcur) + st_s(m, 152, len) in
     (_0 + _1) & 0
   );
@@ -406,9 +417,9 @@ fn parse_atom_only(m:int) -> int =
         let _0 = expect_c(m, 46) in
         let _l2 = read_id(m) in
         let s2 = st_g(m, 88) in let l2 = st_g(m, 96) in
-        let _cp1 = bslice_copy_n(m + o_st() + 1024, 0, p1, 0, l1) in
+        let _cp1 = copy_bytes(m, m + o_st() + 1024, p1, l1) in
         let _cpd = sb(m + o_st() + 1024, l1, 46) in
-        let _cp2 = bslice_copy_n(m + o_st() + 1024 + l1 + 1, 0, m + s2, 0, l2) in
+        let _cp2 = copy_bytes(m, m + o_st() + 1024 + l1 + 1, m + s2, l2) in
         let fqh = hash_slice(m, m + o_st() + 1024, l1 + 1 + l2) in
         let ei = find_enum_qual(m, fqh) in
         (ei < 0) ? (let _e = fail_err(m, 32) in 1) : (
@@ -528,7 +539,7 @@ fn parse_primary(m:int) -> int =
         let _2 = sb(m + o_pool(), pcur, 97) + sb(m + o_pool(), pcur + 1, 114) +
                  sb(m + o_pool(), pcur + 2, 101) + sb(m + o_pool(), pcur + 3, 110) +
                  sb(m + o_pool(), pcur + 4, 97) + sb(m + o_pool(), pcur + 5, 40) in
-        let _3 = bslice_copy_n(m + o_pool() + pcur + 6, 0, m + o_pool() + fo, 0, fl) in
+        let _3 = copy_bytes(m, m + o_pool() + pcur + 6, m + o_pool() + fo, fl) in
         let _4 = sb(m + o_pool(), pcur + 6 + fl, 41) in
         let _5 = st_s(m, 136, pcur + 7 + fl) + st_s(m, 144, pcur) + st_s(m, 152, 7 + fl) + st_s(m, 160, 0) in
         (_0 + _1 + _f + _2 + _3 + _4 + _5) & 0
@@ -540,9 +551,9 @@ fn parse_primary(m:int) -> int =
         let _0 = expect_c(m, 46) in
         let _l2 = read_id(m) in
         let s2 = st_g(m, 88) in let l2 = st_g(m, 96) in
-        let _cp1 = bslice_copy_n(m + o_st() + 1024, 0, p1, 0, l1) in
+        let _cp1 = copy_bytes(m, m + o_st() + 1024, p1, l1) in
         let _cpd = sb(m + o_st() + 1024, l1, 46) in
-        let _cp2 = bslice_copy_n(m + o_st() + 1024 + l1 + 1, 0, m + s2, 0, l2) in
+        let _cp2 = copy_bytes(m, m + o_st() + 1024 + l1 + 1, m + s2, l2) in
         let fqh = hash_slice(m, m + o_st() + 1024, l1 + 1 + l2) in
         let ei = find_enum_qual(m, fqh) in
         (ei < 0) ? (let _e = fail_err(m, 32) in 1) : (
@@ -1005,9 +1016,9 @@ fn parse_enum_body_s(done:int, _i:int, m:int) -> int =
       ) : st_g(m, 240) in
       let _nc = (peek_c(m) == 44) ? expect_c(m, 44) : 0 in
       let ens = st_g(m, 224) in let enl = st_g(m, 232) in
-      let _cp1 = bslice_copy_n(m + o_st() + 1024, 0, m + ens, 0, enl) in
+      let _cp1 = copy_bytes(m, m + o_st() + 1024, m + ens, enl) in
       let _cpd = sb(m + o_st() + 1024, enl, 46) in
-      let _cp2 = bslice_copy_n(m + o_st() + 1024 + enl + 1, 0, m + vs, 0, vl) in
+      let _cp2 = copy_bytes(m, m + o_st() + 1024 + enl + 1, m + vs, vl) in
       let qh = hash_slice(m, m + o_st() + 1024, enl + 1 + vl) in
       let sh = hash_slice(m, m + vs, vl) in
       let _ae = add_enum(m, qh, sh, val) in
@@ -1086,6 +1097,825 @@ fn lower_buf(m:int, slen:int) -> int =
   let err = st_g(m, 24) in
   (err != 0) ? err : (st_g(m, 192) == 0) ? 32 : 0;
 
+// === Phase 6C: Transitive `import` Resolver (Pass 1) & User Function Call Expander (Pass 2) ===
+// New exit codes:
+//   34 = E_IMPORT_CYCLE (import cycle or depth >= 16)
+//   35 = E_ARITY_MISMATCH (wrong number of arguments in user fn call)
+//   36 = E_TYPE_MISMATCH (argument type mismatch, e.g. ptr/slice passed to int)
+//   37 = E_CALL_DEPTH (recursion / call nesting depth >= 16)
+
+fn o_merged() -> int = 1048576;
+fn o_tmp_rd() -> int = 1310720;
+fn o_mpool() -> int = 1572864;
+fn o_mods() -> int = 2621440;
+fn o_istk() -> int = 2625536;
+fn o_fns() -> int = 2633728;
+fn o_cstk() -> int = 2646016;
+fn o_vty() -> int = 2654208;
+fn o_loc() -> int = 2662400;
+fn o_p2st() -> int = 2670592;
+fn o_lbuf() -> int = 2678784;
+fn o_p2str() -> int = 2809856;
+
+effect(mmap) fn p2_g(m:int, o:int) -> int = g64(m + o_p2st(), o);
+effect(mmap) fn p2_s(m:int, o:int, v:int) -> int = p64(m + o_p2st(), o, v);
+effect(mmap) fn p2_err(m:int, code:int) -> int =
+  (p2_g(m, 0) == 0) ? p2_s(m, 0, code) : 0;
+
+// Emit helpers into src_buf (m + 0..262143)
+effect(mmap)
+fn src_b(m:int, ch:int) -> int =
+  let len = p2_g(m, 64) in
+  (len >= 262000) ? p2_err(m, 10) :
+  (sb(m, len, ch) + p2_s(m, 64, len + 1)) & 0;
+
+effect(mmap)
+fn src_slice(m:int, src:int, len:int) -> int =
+  let cur = p2_g(m, 64) in
+  (len <= 0) ? 0 :
+  (cur + len >= 262000) ? p2_err(m, 10) :
+  (copy_bytes(m, m + cur, src, len) + p2_s(m, 64, cur + len)) & 0;
+
+effect(mmap) fn src_b2(m:int, a:int, b:int) -> int = (src_b(m, a) + src_b(m, b)) & 0;
+effect(mmap) fn src_b3(m:int, a:int, b:int, c:int) -> int = (src_b2(m, a, b) + src_b(m, c)) & 0;
+effect(mmap) fn src_b4(m:int, a:int, b:int, c:int, d:int) -> int = (src_b2(m, a, b) + src_b2(m, c, d)) & 0;
+
+effect(mmap)
+fn p2_fmt_step(st:int, _i:int, m:int) -> int =
+  let v = p2_g(m, 480) in
+  let cnt = p2_g(m, 488) in
+  (v == 0 && cnt > 0) ? st : (
+    let d = v % 10 in
+    let _0 = sb(m + o_p2st() + 512, cnt, 48 + d) in
+    let _1 = p2_s(m, 480, v / 10) + p2_s(m, 488, cnt + 1) in
+    st + ((_0 + _1) & 0)
+  );
+
+effect(mmap)
+fn p2_fmt_rev(st:int, i:int, m:int) -> int =
+  let cnt = p2_g(m, 488) in
+  (i >= cnt) ? st : (
+    src_b(m, ub(m + o_p2st() + 512, cnt - 1 - i)) + st
+  );
+
+effect(mmap)
+fn src_i64(m:int, val:int) -> int =
+  let _0 = p2_s(m, 480, val) + p2_s(m, 488, 0) in
+  let _1 = iterate(p2_fmt_step, 24, _0 & 0, m) in
+  iterate(p2_fmt_rev, p2_g(m, 488), _1 & 0, m) & 0;
+
+// Emit into merged_buf (m + o_merged())
+effect(mmap)
+fn mrg_b(m:int, ch:int) -> int =
+  let len = p2_g(m, 24) in
+  (len >= 262000) ? p2_err(m, 10) :
+  (sb(m + o_merged(), len, ch) + p2_s(m, 24, len + 1)) & 0;
+
+effect(mmap)
+fn mrg_slice(m:int, src:int, len:int) -> int =
+  let cur = p2_g(m, 24) in
+  (len <= 0) ? 0 :
+  (cur + len >= 262000) ? p2_err(m, 10) :
+  (copy_bytes(m, m + o_merged() + cur, src, len) + p2_s(m, 24, cur + len)) & 0;
+
+// Keyword checks for Pass 1 & 2
+effect(mmap) fn is_kw_import(p:int, l:int) -> int =
+  (l == 6 && ub(p, 0) == 105 && ub(p, 1) == 109 && ub(p, 2) == 112 &&
+   ub(p, 3) == 111 && ub(p, 4) == 114 && ub(p, 5) == 116) ? 1 : 0;
+
+effect(mmap) fn is_kw_main_fn(p:int, l:int) -> int =
+  (l == 4 && ub(p, 0) == 109 && ub(p, 1) == 97 && ub(p, 2) == 105 && ub(p, 3) == 110) ? 1 : 0;
+
+effect(mmap)
+fn cstr_len_s(st:int, i:int, args:int) -> int =
+  (st >= 0) ? st : (ub(g64(args, 0), i) == 0 ? i : st);
+
+effect(mmap)
+fn cstr_len(m:int, ptr:int) -> int =
+  let _0 = p64(m + o_p2st() + 1024, 0, ptr) in
+  let r = iterate(cstr_len_s, 4096, (0 - 1) + (_0 & 0), m + o_p2st() + 1024) in
+  (r < 0) ? 0 : r;
+
+effect(mmap)
+fn find_last_slash_s(res:int, i:int, args:int) -> int =
+  (ub(g64(args, 0), i) == 47) ? i : res;
+
+effect(mmap)
+fn compute_dir(m:int, path_p:int, path_l:int) -> int =
+  let _0 = p64(m + o_p2st() + 1056, 0, path_p) in
+  let idx = iterate(find_last_slash_s, path_l, (0 - 1) + (_0 & 0), m + o_p2st() + 1056) in
+  (idx < 0) ? (p2_s(m, 392, 0) + p2_s(m, 400, 0)) & 0 : (
+    let mc = p2_g(m, 16) in
+    let _1 = copy_bytes(m, m + o_mpool() + mc, path_p, idx) in
+    let _2 = p2_s(m, 16, mc + idx + 1) + p2_s(m, 392, mc) + p2_s(m, 400, idx) in
+    (_1 + _2) & 0
+  );
+
+// Module table helpers
+effect(mmap)
+fn find_mod_s(res:int, i:int, m:int) -> int =
+  (res >= 0 || i >= p2_g(m, 8)) ? res : (
+    (g64(m + o_mods() + i * 64, 0) == p2_g(m, 144)) ? i : res
+  );
+
+effect(mmap)
+fn find_mod(m:int, h:int) -> int =
+  let _0 = p2_s(m, 144, h) in
+  iterate(find_mod_s, p2_g(m, 8), (0 - 1) + (_0 & 0), m);
+
+effect(openat, read, close, mmap)
+fn load_mod_file(m:int, path_p:int, path_l:int) -> int =
+  let h = hash_slice(m, path_p, path_l) in
+  let exist = find_mod(m, h) in
+  (exist >= 0) ? exist : (
+    let n = p2_g(m, 8) in
+    (n >= 64) ? (let _e = p2_err(m, 10) in (0 - 1)) : (
+      let fd = sys_openat(0 - 100, path_p, 0, 0) in
+      (fd < 0) ? (let _e = p2_err(m, 10) in (0 - 1)) : (
+        let rlen = sys_read(fd, m + o_tmp_rd(), 262140) in
+        let _c = sys_close(fd) in
+        (rlen < 0) ? (let _e = p2_err(m, 10) in (0 - 1)) : (
+          let mc = p2_g(m, 16) in
+          (mc + path_l + 2 + rlen + 2 >= 1048500) ? (let _e = p2_err(m, 10) in (0 - 1)) : (
+            let poff = mc in
+            let _1 = copy_bytes(m, m + o_mpool() + poff, path_p, path_l) in
+            let _2 = sb(m + o_mpool(), poff + path_l, 0) in
+            let soff = poff + path_l + 1 in
+            let _3 = copy_bytes(m, m + o_mpool() + soff, m + o_tmp_rd(), rlen) in
+            let _4 = sb(m + o_mpool(), soff + rlen, 0) in
+            let _5 = p2_s(m, 16, soff + rlen + 1) in
+            let _6 = compute_dir(m, m + o_mpool() + poff, path_l) in
+            let md = m + o_mods() + n * 64 in
+            let _7 = p64(md, 0, h) + p64(md, 8, poff) + p64(md, 16, path_l) + p64(md, 24, 0) +
+                     p64(md, 32, soff) + p64(md, 40, rlen) + p64(md, 48, p2_g(m, 392)) + p64(md, 56, p2_g(m, 400)) in
+            let _8 = p2_s(m, 8, n + 1) in
+            n + ((_c + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0)
+          )
+        )
+      )
+    )
+  );
+
+// Pass 1/2 lexer on arbitrary buffer (base in +136, pos in +88, end in +96)
+effect(mmap)
+fn p2_skip_line_s(st:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in
+  let e = p2_g(m, 96) in
+  (st != 0 || p >= e) ? 1 :
+  (ub(p2_g(m, 136), p) == 10) ? (let _0 = p2_s(m, 88, p + 1) in 1 + _0) :
+  (let _0 = p2_s(m, 88, p + 1) in 0 + _0);
+
+effect(mmap)
+fn p2_skip_ws_s(st:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in
+  let e = p2_g(m, 96) in
+  let b = p2_g(m, 136) in
+  (st != 0 || p >= e) ? 1 :
+  let c = ub(b, p) in
+  (is_ws(c) != 0) ? (let _0 = p2_s(m, 88, p + 1) in 0 + _0) :
+  (c == 47 && p + 1 < e && ub(b, p + 1) == 47) ? (
+    let _0 = p2_s(m, 88, p + 2) in
+    let _1 = iterate(p2_skip_line_s, 4096, _0 & 0, m) in
+    0 + (_1 & 0)
+  ) : 1;
+
+effect(mmap)
+fn p2_skip_ws(m:int) -> int = iterate(p2_skip_ws_s, 4096, 0, m) & 0;
+
+effect(mmap)
+fn p2_peek(m:int) -> int =
+  let _0 = p2_skip_ws(m) in
+  let p = p2_g(m, 88) in
+  (p >= p2_g(m, 96)) ? 0 : ub(p2_g(m, 136), p + (_0 & 0));
+
+effect(mmap)
+fn p2_read_id_s(st:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in
+  (st != 0 || p >= p2_g(m, 96) || is_id(ub(p2_g(m, 136), p)) == 0) ? 1 :
+  (let _0 = p2_s(m, 88, p + 1) in 0 + _0);
+
+effect(mmap)
+fn p2_read_id(m:int) -> int =
+  let _0 = p2_skip_ws(m) in
+  let s = p2_g(m, 88) in
+  (s >= p2_g(m, 96) || is_id0(ub(p2_g(m, 136), s)) == 0) ? (
+    let _1 = p2_s(m, 104, s) + p2_s(m, 112, 0) in 0 + _1
+  ) : (
+    let _1 = iterate(p2_read_id_s, 128, _0, m) in
+    let e = p2_g(m, 88) in
+    let _2 = p2_s(m, 104, s) + p2_s(m, 112, e - s) in
+    (e - s) + ((_1 + _2) & 0)
+  );
+
+effect(mmap)
+fn read_qstr_s(st:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in
+  (st != 0 || p >= p2_g(m, 96)) ? 1 :
+  (ub(p2_g(m, 136), p) == 34) ? 1 :
+  (let _0 = p2_s(m, 88, p + 1) in 0 + _0);
+
+effect(mmap)
+fn istk_push(m:int, mi:int) -> int =
+  let md = m + o_mods() + mi * 64 in
+  let st = g64(md, 24) in
+  (st == 1) ? p2_err(m, 34) :
+  (st == 2) ? 0 : (
+    let sp = p2_g(m, 32) in
+    (sp >= 16) ? p2_err(m, 34) : (
+      let fr = m + o_istk() + sp * 64 in
+      let _0 = p64(md, 24, 1) in
+      let _1 = p64(fr, 0, mi) + p64(fr, 8, 0) in
+      let _2 = p2_s(m, 32, sp + 1) in
+      (_0 + _1 + _2) & 0
+    )
+  );
+
+effect(mmap)
+fn join_rel_path(m:int, mi:int, rel_p:int, rel_l:int) -> int =
+  let md = m + o_mods() + mi * 64 in
+  let doff = g64(md, 48) in
+  let dlen = g64(md, 56) in
+  let dst = m + o_p2str() in
+  (rel_l > 0 && ub(rel_p, 0) == 47) ? (
+    let _0 = copy_bytes(m, dst, rel_p, rel_l) + sb(dst, rel_l, 0) in
+    rel_l + (_0 & 0)
+  ) :
+  (dlen == 0) ? (
+    let _0 = copy_bytes(m, dst, rel_p, rel_l) + sb(dst, rel_l, 0) in
+    rel_l + (_0 & 0)
+  ) : (
+    let _0 = copy_bytes(m, dst, m + o_mpool() + doff, dlen) in
+    let _1 = sb(dst, dlen, 47) in
+    let _2 = copy_bytes(m, dst + dlen + 1, rel_p, rel_l) in
+    let _3 = sb(dst, dlen + 1 + rel_l, 0) in
+    (dlen + 1 + rel_l) + ((_0 + _1 + _2 + _3) & 0)
+  );
+
+effect(openat, read, close, mmap)
+fn resolve_imports_step(done:int, _i:int, m:int) -> int =
+  let sp = p2_g(m, 32) in
+  (done != 0 || p2_g(m, 0) != 0 || sp <= 0) ? 1 : (
+    let fr = m + o_istk() + (sp - 1) * 64 in
+    let mi = g64(fr, 0) in
+    let pos = g64(fr, 8) in
+    let md = m + o_mods() + mi * 64 in
+    let soff = g64(md, 32) in
+    let slen = g64(md, 40) in
+    let _0 = p2_s(m, 136, m + o_mpool() + soff) + p2_s(m, 88, pos) + p2_s(m, 96, slen) in
+    let _w = p2_skip_ws(m) in
+    let p_after_ws = p2_g(m, 88) in
+    let id_len = p2_read_id(m) in
+    let is_imp = (id_len == 6 && is_kw_import(m + o_mpool() + soff + p2_g(m, 104), id_len) != 0) ? 1 : 0 in
+    (is_imp != 0) ? (
+      let c = p2_peek(m) in
+      (c != 34) ? (let _e = p2_err(m, 32) in 1) : (
+        let qs = p2_g(m, 88) + 1 in
+        let _1 = p2_s(m, 88, qs) in
+        let _2 = iterate(read_qstr_s, 1024, _1 & 0, m) in
+        let qe = p2_g(m, 88) in
+        (qe >= slen || ub(m + o_mpool() + soff, qe) != 34) ? (let _e = p2_err(m, 32) in 1) : (
+          let _3 = p2_s(m, 88, qe + 1) in
+          let sc = p2_peek(m) in
+          let _4 = (sc == 59) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
+          let _5 = p64(fr, 8, p2_g(m, 88)) in
+          let jlen = join_rel_path(m, mi, m + o_mpool() + soff + qs, qe - qs) in
+          let dmi = load_mod_file(m, m + o_p2str(), jlen) in
+          (dmi < 0 || p2_g(m, 0) != 0) ? 1 : (
+            let _6 = istk_push(m, dmi) in
+            0 + ((_0 + _w + _1 + _2 + _3 + _4 + _5 + _6) & 0)
+          )
+        )
+      )
+    ) : (
+      let _1 = mrg_slice(m, m + o_mpool() + soff + p_after_ws, slen - p_after_ws) in
+      let _2 = mrg_b(m, 10) in
+      let _3 = p64(md, 24, 2) + p2_s(m, 32, sp - 1) in
+      0 + ((_0 + _w + _1 + _2 + _3) & 0)
+    )
+  );
+
+effect(openat, read, close, mmap)
+fn resolve_imports(m:int, root_path:int) -> int =
+  let _0 = zero_mem(m, m + o_p2st(), 640) in
+  let rlen = cstr_len(m, root_path) in
+  (rlen <= 0) ? 10 : (
+    let rmi = load_mod_file(m, root_path, rlen) in
+    (rmi < 0 || p2_g(m, 0) != 0) ? (p2_g(m, 0) != 0 ? p2_g(m, 0) : 10) : (
+      let _1 = istk_push(m, rmi) in
+      let _2 = iterate(resolve_imports_step, 512, (_0 + _1) & 0, m) in
+      p2_g(m, 0)
+    )
+  );
+
+// === Pass 2: Function Registry, Type Tracking & Call-Frame Expansion ===
+// Type codes: 1=int/i64, 2=ptr/slice, 3=f32
+
+effect(mmap)
+fn parse_type_code(p:int, l:int) -> int =
+  (is_kw_ptr(p, l) != 0 || is_kw_slice(p, l) != 0) ? 2 :
+  (is_kw_f32(p, l) != 0) ? 3 : 1;
+
+effect(mmap)
+fn find_fn_s(res:int, i:int, m:int) -> int =
+  (res >= 0 || i >= p2_g(m, 40)) ? res : (
+    (g64(m + o_fns() + i * 192, 0) == p2_g(m, 144)) ? i : res
+  );
+
+effect(mmap)
+fn find_fn(m:int, h:int) -> int =
+  let _0 = p2_s(m, 144, h) in
+  iterate(find_fn_s, p2_g(m, 40), (0 - 1) + (_0 & 0), m);
+
+effect(mmap)
+fn add_vty(m:int, cid:int, h:int, ty:int) -> int =
+  let n = p2_g(m, 48) in
+  (n >= 256) ? 0 : (
+    let e = m + o_vty() + n * 32 in
+    let _0 = p64(e, 0, cid) + p64(e, 8, h) + p64(e, 16, ty) + p64(e, 24, 1) in
+    (p2_s(m, 48, n + 1) + _0) & 0
+  );
+
+effect(mmap)
+fn find_vty_s(res:int, i:int, m:int) -> int =
+  (res > 0 || i >= p2_g(m, 48)) ? res : (
+    let e = m + o_vty() + i * 32 in
+    (g64(e, 0) == p2_g(m, 152) && g64(e, 8) == p2_g(m, 144)) ? g64(e, 16) : res
+  );
+
+effect(mmap)
+fn find_vty(m:int, cid:int, h:int) -> int =
+  let _0 = p2_s(m, 152, cid) + p2_s(m, 144, h) in
+  let r = iterate(find_vty_s, p2_g(m, 48), 0 + (_0 & 0), m) in
+  (r > 0) ? r : 0;
+
+effect(mmap)
+fn add_loc(m:int, cid:int, h:int) -> int =
+  let n = p2_g(m, 56) in
+  (n >= 256) ? 0 : (
+    let e = m + o_loc() + n * 32 in
+    let _0 = p64(e, 0, cid) + p64(e, 8, h) + p64(e, 16, 1) in
+    (p2_s(m, 56, n + 1) + _0) & 0
+  );
+
+effect(mmap)
+fn is_loc_s(res:int, i:int, m:int) -> int =
+  (res != 0 || i >= p2_g(m, 56)) ? res : (
+    let e = m + o_loc() + i * 32 in
+    (g64(e, 0) == p2_g(m, 152) && g64(e, 8) == p2_g(m, 144)) ? 1 : res
+  );
+
+effect(mmap)
+fn is_loc(m:int, cid:int, h:int) -> int =
+  let _0 = p2_s(m, 152, cid) + p2_s(m, 144, h) in
+  iterate(is_loc_s, p2_g(m, 56), 0 + (_0 & 0), m);
+
+effect(mmap)
+fn skip_braces_s(done:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in
+  let e = p2_g(m, 96) in
+  let b = p2_g(m, 136) in
+  (done != 0 || p >= e) ? 1 : (
+    let c = ub(b, p) in
+    let d = p2_g(m, 280) in
+    (c == 47 && p + 1 < e && ub(b, p + 1) == 47) ? (
+      let _0 = p2_s(m, 88, p + 2) in
+      let _1 = iterate(p2_skip_line_s, 4096, _0 & 0, m) in
+      0 + (_1 & 0)
+    ) :
+    (c == 123) ? (let _0 = p2_s(m, 280, d + 1) + p2_s(m, 88, p + 1) in 0 + _0) :
+    (c == 125) ? (
+      (d == 1) ? 1 : (let _0 = p2_s(m, 280, d - 1) + p2_s(m, 88, p + 1) in 0 + _0)
+    ) : (let _0 = p2_s(m, 88, p + 1) in 0 + _0)
+  );
+
+effect(mmap)
+fn p2_parse_fn_params_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let c = p2_peek(m) in
+    (c == 41) ? (let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in 1 + _0) : (
+      let _l = p2_read_id(m) in
+      let po = p2_g(m, 104) in let pl = p2_g(m, 112) in
+      (pl == 0) ? (let _e = p2_err(m, 32) in 1) : (
+        let c1 = p2_peek(m) in
+        (c1 != 58) ? (let _e = p2_err(m, 32) in 1) : (
+          let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in
+          let _lt = p2_read_id(m) in
+          let to = p2_g(m, 104) in let tl = p2_g(m, 112) in
+          let pty = parse_type_code(p2_g(m, 136) + to, tl) in
+          let _sl = (is_kw_slice(p2_g(m, 136) + to, tl) != 0 && p2_peek(m) == 60) ? (
+            let _a = p2_s(m, 88, p2_g(m, 88) + 1) in
+            let _b = p2_read_id(m) in
+            let _c = (p2_peek(m) == 44) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
+            let _d = p2_read_id(m) in
+            let _e = (p2_peek(m) == 62) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
+            (_a + _b + _c + _d + _e) & 0
+          ) : 0 in
+          let fi = p2_g(m, 184) in
+          let pi = p2_g(m, 192) in
+          (pi >= 4) ? (let _e = p2_err(m, 35) in 1) : (
+            let fe = m + o_fns() + fi * 192 in
+            let ph = hash_slice(m, p2_g(m, 136) + po, pl) in
+            let _1 = p64(fe, 40 + pi * 8, ph) + p64(fe, 72 + pi * 8, pty) +
+                     p64(fe, 104 + pi * 8, po) + p64(fe, 136 + pi * 8, pl) in
+            let _2 = p2_s(m, 192, pi + 1) in
+            let _cm = (p2_peek(m) == 44) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
+            0 + ((_l + _0 + _lt + _sl + _1 + _2 + _cm) & 0)
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn p2_reg_top_fn(m:int) -> int =
+  let _ln = p2_read_id(m) in
+  let no = p2_g(m, 104) in let nl = p2_g(m, 112) in
+  let b = p2_g(m, 136) in
+  let is_main = is_kw_main_fn(b + no, nl) in
+  let c0 = p2_peek(m) in
+  (c0 != 40) ? (let _e = p2_err(m, 32) in 1) : (
+    let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in
+    let fi = p2_g(m, 40) in
+    let fe = m + o_fns() + fi * 192 in
+    let _init = (is_main == 0) ? (
+      (fi >= 64) ? p2_err(m, 32) : (
+        p64(fe, 0, hash_slice(m, b + no, nl)) + p64(fe, 168, 1) +
+        p2_s(m, 184, fi) + p2_s(m, 192, 0)
+      )
+    ) : p2_s(m, 192, 0) in
+    let _pr = (is_main != 0) ? (
+      (p2_peek(m) != 41) ? p2_err(m, 32) : p2_s(m, 88, p2_g(m, 88) + 1)
+    ) : iterate(p2_parse_fn_params_s, 8, _init & 0, m) in
+    let n_par = p2_g(m, 192) in
+    let _a1 = (p2_peek(m) == 45) ? p2_s(m, 88, p2_g(m, 88) + 2) : p2_err(m, 32) in
+    let _rt = p2_read_id(m) in
+    let rty = parse_type_code(b + p2_g(m, 104), p2_g(m, 112)) in
+    let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
+    let boff = p2_g(m, 88) in
+    let _sb0 = p2_s(m, 280, 1) in
+    let _sb1 = iterate(skip_braces_s, 65536, _sb0 & 0, m) in
+    let bend = p2_g(m, 88) in
+    let _cb = (bend < p2_g(m, 96) && ub(b, bend) == 125) ? p2_s(m, 88, bend + 1) : p2_err(m, 32) in
+    (is_main != 0) ? (
+      let _m = p2_s(m, 256, 1) + p2_s(m, 264, boff) + p2_s(m, 272, bend - boff) in
+      (_ln + _0 + _pr + _a1 + _rt + _ob + _sb1 + _cb + _m) & 0
+    ) : (
+      let _f = p64(fe, 8, n_par) + p64(fe, 16, rty) + p64(fe, 24, boff) + p64(fe, 32, bend - boff) +
+               p2_s(m, 40, fi + 1) in
+      (_ln + _0 + _pr + _a1 + _rt + _ob + _sb1 + _cb + _f) & 0
+    )
+  );
+
+effect(mmap)
+fn p2_collect_top_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let c = p2_peek(m) in
+    (c == 0) ? 1 : (
+      let s0 = p2_g(m, 88) in
+      let idl = p2_read_id(m) in
+      let p1 = p2_g(m, 136) + p2_g(m, 104) in
+      (is_kw_enum(p1, idl) != 0 || is_kw_struct(p1, idl) != 0) ? (
+        let _nm = p2_read_id(m) in
+        let _ob = (p2_peek(m) == 123) ? p2_s(m, 88, p2_g(m, 88) + 1) : p2_err(m, 32) in
+        let _sb0 = p2_s(m, 280, 1) in
+        let _sb1 = iterate(skip_braces_s, 16384, _sb0 & 0, m) in
+        let eend = p2_g(m, 88) in
+        let _cb = (eend < p2_g(m, 96) && ub(p2_g(m, 136), eend) == 125) ? p2_s(m, 88, eend + 1) : p2_err(m, 32) in
+        let _cp = src_slice(m, p2_g(m, 136) + s0, p2_g(m, 88) - s0) + src_b(m, 10) in
+        0 + ((_nm + _ob + _sb1 + _cb + _cp) & 0)
+      ) :
+      (is_kw_fn(p1, idl) != 0) ? (p2_reg_top_fn(m) & 0) : (let _e = p2_err(m, 32) in 1)
+    )
+  );
+
+effect(mmap)
+fn emit_hyg_id(m:int, cid:int, ptr:int, len:int) -> int =
+  let h = hash_slice(m, ptr, len) in
+  (cid > 0 && is_loc(m, cid, h) != 0) ? (
+    src_b2(m, 95, 102) + src_i64(m, cid) + src_b(m, 95) + src_slice(m, ptr, len)
+  ) : src_slice(m, ptr, len);
+
+effect(mmap)
+fn p2_read_arg_s(done:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in
+  let e = p2_g(m, 96) in
+  let b = p2_g(m, 136) in
+  (done != 0 || p >= e) ? 1 : (
+    let c = ub(b, p) in
+    let d = p2_g(m, 280) in
+    (d == 0 && (c == 44 || c == 41)) ? 1 :
+    (c == 40 || c == 91) ? (let _0 = p2_s(m, 280, d + 1) + p2_s(m, 88, p + 1) in 0 + _0) :
+    (c == 41 || c == 93) ? (let _0 = p2_s(m, 280, d - 1) + p2_s(m, 88, p + 1) in 0 + _0) :
+    (let _0 = p2_s(m, 88, p + 1) in 0 + _0)
+  );
+
+effect(mmap)
+fn infer_arg_type(m:int, cid:int, ptr:int, len:int) -> int =
+  let save_b = p2_g(m, 136) in
+  let save_p = p2_g(m, 88) in
+  let save_e = p2_g(m, 96) in
+  let _0 = p2_s(m, 136, ptr) + p2_s(m, 88, 0) + p2_s(m, 96, len) in
+  let idl = p2_read_id(m) in
+  let ty = (idl == 0) ? 1 : (
+    let ip = ptr + p2_g(m, 104) in
+    (is_kw_arena(ip, idl) != 0) ? 2 : (
+      let _w = p2_skip_ws(m) in
+      (p2_g(m, 88) + (_w & 0) >= len) ? (
+        let vt = find_vty(m, cid, hash_slice(m, ip, idl)) in
+        (vt > 0) ? vt : 1
+      ) : 1
+    )
+  ) in
+  let _1 = p2_s(m, 136, save_b) + p2_s(m, 88, save_p) + p2_s(m, 96, save_e) in
+  ty + ((_0 + _1) & 0);
+
+effect(mmap)
+fn emit_rewritten_span_s(done:int, _i:int, m:int) -> int =
+  let p = p2_g(m, 88) in
+  let e = p2_g(m, 96) in
+  let b = p2_g(m, 136) in
+  (done != 0 || p >= e) ? 1 : (
+    let c = ub(b, p) in
+    (is_id0(c) != 0) ? (
+      let prev_dot = (p > 0 && ub(b, p - 1) == 46) ? 1 : 0 in
+      let idl = p2_read_id(m) in
+      let ioff = p2_g(m, 104) in
+      let next_dot = (p2_g(m, 88) < e && ub(b, p2_g(m, 88)) == 46) ? 1 : 0 in
+      let _0 = (prev_dot != 0 || next_dot != 0) ? src_slice(m, b + ioff, idl) :
+               emit_hyg_id(m, p2_g(m, 200), b + ioff, idl) in
+      0 + (_0 & 0)
+    ) : (
+      let _0 = src_b(m, c) + p2_s(m, 88, p + 1) in
+      0 + (_0 & 0)
+    )
+  );
+
+effect(mmap)
+fn emit_rewritten_span(m:int, cid:int, ptr:int, len:int) -> int =
+  let sb = p2_g(m, 136) in let sp = p2_g(m, 88) in let se = p2_g(m, 96) in let sc = p2_g(m, 200) in
+  let _0 = p2_s(m, 136, ptr) + p2_s(m, 88, 0) + p2_s(m, 96, len) + p2_s(m, 200, cid) in
+  let _1 = iterate(emit_rewritten_span_s, 4096, _0 & 0, m) in
+  let _2 = p2_s(m, 136, sb) + p2_s(m, 88, sp) + p2_s(m, 96, se) + p2_s(m, 200, sc) in
+  (_1 + _2) & 0;
+
+effect(mmap)
+fn lbuf_b(m:int, sp:int, ch:int) -> int =
+  let len = p2_g(m, 448) in
+  (len >= 4090) ? p2_err(m, 10) :
+  (sb(m + o_lbuf() + sp * 4096, len, ch) + p2_s(m, 448, len + 1)) & 0;
+
+effect(mmap)
+fn lbuf_slice(m:int, sp:int, ptr:int, len:int) -> int =
+  let cur = p2_g(m, 448) in
+  (len <= 0) ? 0 :
+  (cur + len >= 4090) ? p2_err(m, 10) :
+  (copy_bytes(m, m + o_lbuf() + sp * 4096 + cur, ptr, len) + p2_s(m, 448, cur + len)) & 0;
+
+effect(mmap)
+fn lbuf_fmt_rev(st:int, i:int, m:int) -> int =
+  let cnt = p2_g(m, 488) in
+  let sp = p2_g(m, 80) in
+  (i >= cnt) ? st : (
+    lbuf_b(m, sp, ub(m + o_p2st() + 512, cnt - 1 - i)) + st
+  );
+
+effect(mmap)
+fn lbuf_i64(m:int, sp:int, val:int) -> int =
+  let _0 = p2_s(m, 480, val) + p2_s(m, 488, 0) in
+  let _1 = iterate(p2_fmt_step, 24, _0 & 0, m) in
+  iterate(lbuf_fmt_rev, p2_g(m, 488), (_1 + (sp & 0)) & 0, m) & 0;
+
+effect(mmap)
+fn lbuf_hyg_id(m:int, sp:int, cid:int, ptr:int, len:int) -> int =
+  let h = hash_slice(m, ptr, len) in
+  (cid > 0 && is_loc(m, cid, h) != 0) ? (
+    lbuf_b(m, sp, 95) + lbuf_b(m, sp, 102) + lbuf_i64(m, sp, cid) + lbuf_b(m, sp, 95) + lbuf_slice(m, sp, ptr, len)
+  ) : lbuf_slice(m, sp, ptr, len);
+
+effect(mmap)
+fn parse_call_args_s(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let c = p2_peek(m) in
+    (c == 41) ? (let _0 = p2_s(m, 88, p2_g(m, 88) + 1) in 1 + _0) : (
+      let ai = p2_g(m, 240) in
+      (ai >= 4) ? (let _e = p2_err(m, 35) in 1) : (
+        let a_start = p2_g(m, 88) in
+        let _0 = p2_s(m, 280, 0) in
+        let _1 = iterate(p2_read_arg_s, 4096, _0 & 0, m) in
+        let a_end = p2_g(m, 88) in
+        let _2 = p2_s(m, 296 + ai * 8, a_start) + p2_s(m, 328 + ai * 8, a_end - a_start) in
+        let _3 = p2_s(m, 240, ai + 1) in
+        let nc = (a_end < p2_g(m, 96)) ? ub(p2_g(m, 136), a_end) : 0 in
+        (nc == 44) ? (0 + ((_1 + _2 + _3 + p2_s(m, 88, a_end + 1)) & 0)) :
+        (nc == 41) ? (1 + ((_1 + _2 + _3 + p2_s(m, 88, a_end + 1)) & 0)) :
+        (let _e = p2_err(m, 32) in 1)
+      )
+    )
+  );
+
+effect(mmap)
+fn emit_param_bind_s(done:int, i:int, m:int) -> int =
+  let fi = p2_g(m, 184) in
+  let fe = m + o_fns() + fi * 192 in
+  (done != 0 || p2_g(m, 0) != 0 || i >= g64(fe, 8)) ? 1 : (
+    let ao = p2_g(m, 296 + i * 8) in
+    let al = p2_g(m, 328 + i * 8) in
+    let b = p2_g(m, 136) in
+    let caller_cid = p2_g(m, 200) in
+    let new_cid = p2_g(m, 72) - 1 in
+    let aty = infer_arg_type(m, caller_cid, b + ao, al) in
+    let pty = g64(fe, 72 + i * 8) in
+    (aty != pty) ? (let _e = p2_err(m, 36) in 1) : (
+      let poff = g64(fe, 104 + i * 8) in
+      let plen = g64(fe, 136 + i * 8) in
+      let ph = g64(fe, 40 + i * 8) in
+      let _reg = add_loc(m, new_cid, ph) + add_vty(m, new_cid, ph, pty) in
+      let _0 = src_b4(m, 108, 101, 116, 32) + src_b2(m, 95, 102) + src_i64(m, new_cid) +
+               src_b(m, 95) + src_slice(m, m + o_merged() + poff, plen) + src_b2(m, 58, 32) in
+      let _1 = (pty == 2) ? src_b3(m, 112, 116, 114) :
+               (pty == 3) ? src_b3(m, 102, 51, 50) : src_b3(m, 105, 54, 52) in
+      let _2 = src_b3(m, 32, 61, 32) + emit_rewritten_span(m, caller_cid, b + ao, al) + src_b2(m, 59, 10) in
+      0 + ((_reg + _0 + _1 + _2) & 0)
+    )
+  );
+
+effect(mmap)
+fn push_call_frame(m:int, fi:int, caller_cid:int) -> int =
+  let sp = p2_g(m, 80) in
+  (sp >= 15) ? p2_err(m, 37) : (
+    let fe = m + o_fns() + fi * 192 in
+    let expected = g64(fe, 8) in
+    let got = p2_g(m, 240) in
+    (got != expected) ? p2_err(m, 35) : (
+      let new_cid = p2_g(m, 72) in
+      let _nc = p2_s(m, 72, new_cid + 1) in
+      let _chk = iterate(emit_param_bind_s, expected, ((fi & 0) + (caller_cid & 0) + _nc) & 0, m) in
+      (p2_g(m, 0) != 0) ? 1 : (
+        let _r0 = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 114) + src_i64(m, new_cid) +
+                  src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10) in
+        let _d0 = src_b3(m, 108, 101, 116) + src_b3(m, 32, 95, 100) + src_i64(m, new_cid) +
+                  src_b4(m, 58, 32, 105, 54) + src_b4(m, 52, 32, 61, 32) + src_b3(m, 48, 59, 10) in
+        let _lb = lbuf_b(m, sp, 95) + lbuf_b(m, sp, 114) + lbuf_i64(m, sp, new_cid) in
+        let cf = m + o_cstk() + sp * 64 in
+        let _sv = p64(cf, 0, caller_cid) + p64(cf, 8, p2_g(m, 88)) +
+                  p64(cf, 16, p2_g(m, 96)) + p64(cf, 24, p2_g(m, 448)) +
+                  p64(cf, 32, p2_g(m, 248)) in
+        let _ac = p2_s(m, 80, sp + 1) + p2_s(m, 200, new_cid) +
+                  p2_s(m, 88, g64(fe, 24)) + p2_s(m, 96, g64(fe, 24) + g64(fe, 32)) +
+                  p2_s(m, 448, 0) + p2_s(m, 248, 0) + p64(m + o_cstk() + (sp + 1) * 64, 40, 0) in
+        (_chk + _r0 + _d0 + _lb + _sv + _ac) & 0
+      )
+    )
+  );
+
+effect(mmap)
+fn flush_lbuf(m:int, sp:int) -> int =
+  let len = p2_g(m, 448) in
+  let _0 = (len > 0) ? src_slice(m, m + o_lbuf() + sp * 4096, len) : 0 in
+  let _1 = p2_s(m, 448, 0) in
+  (_0 + _1) & 0;
+
+effect(mmap)
+fn flush_callee_return(m:int, sp:int, cid:int) -> int =
+  let len = p2_g(m, 448) in
+  let _0 = src_b3(m, 105, 102, 32) + src_b2(m, 40, 95) + src_b(m, 100) + src_i64(m, cid) +
+           src_b4(m, 32, 61, 61, 32) + src_b4(m, 48, 41, 32, 123) + src_b(m, 32) in
+  let _1 = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
+           src_b2(m, 95, 114) + src_i64(m, cid) + src_b2(m, 44, 32) +
+           src_slice(m, m + o_lbuf() + sp * 4096, len) + src_b2(m, 41, 59) + src_b(m, 32) in
+  let _2 = src_b4(m, 97, 115, 115, 105) + src_b3(m, 103, 110, 40) +
+           src_b2(m, 95, 100) + src_i64(m, cid) + src_b4(m, 44, 32, 49, 41) +
+           src_b4(m, 59, 32, 125, 10) in
+  let _3 = p2_s(m, 448, 0) in
+  (_0 + _1 + _2 + _3) & 0;
+
+effect(mmap)
+fn expand_id_tok(m:int, sp:int, cid:int) -> int =
+  let p = p2_g(m, 88) in
+  let b = p2_g(m, 136) in
+  let prev_dot = (p > 0 && ub(b, p - 1) == 46) ? 1 : 0 in
+  let idl = p2_read_id(m) in
+  let ioff = p2_g(m, 104) in
+  let ip = b + ioff in
+  let next_dot = (p2_g(m, 88) < p2_g(m, 96) && ub(b, p2_g(m, 88)) == 46) ? 1 : 0 in
+  let next_c = (p2_g(m, 88) < p2_g(m, 96)) ? ub(b, p2_g(m, 88)) : 0 in
+  let fi = (prev_dot == 0 && next_dot == 0 && next_c == 40) ? find_fn(m, hash_slice(m, ip, idl)) : (0 - 1) in
+  (fi >= 0) ? (
+    let _0 = p2_s(m, 88, p2_g(m, 88) + 1) + p2_s(m, 240, 0) + p2_s(m, 184, fi) in
+    let _1 = iterate(parse_call_args_s, 8, _0 & 0, m) in
+    (p2_g(m, 0) != 0) ? 1 : push_call_frame(m, fi, cid)
+  ) :
+  (prev_dot == 0 && next_dot == 0 && is_kw_let(ip, idl) != 0 && p2_g(m, 448) == 0) ? (
+    let save_p = p2_g(m, 88) in
+    let _ln = p2_read_id(m) in
+    let voff = p2_g(m, 104) in let vlen = p2_g(m, 112) in
+    let _cl = (p2_peek(m) == 58) ? p2_s(m, 88, p2_g(m, 88) + 1) : 0 in
+    let _lt = p2_read_id(m) in
+    let vty = parse_type_code(b + p2_g(m, 104), p2_g(m, 112)) in
+    let vh = hash_slice(m, b + voff, vlen) in
+    let _reg = add_vty(m, cid, vh, vty) + ((cid > 0) ? add_loc(m, cid, vh) : 0) in
+    let _rs = p2_s(m, 88, save_p) in
+    let _lb = lbuf_slice(m, sp, ip, idl) in
+    0 + ((_ln + _cl + _lt + _reg + _rs + _lb) & 0)
+  ) :
+  (prev_dot == 0 && next_dot == 0 && is_kw_for(ip, idl) != 0 && p2_g(m, 448) == 0) ? (
+    let save_p = p2_g(m, 88) in
+    let _ln = p2_read_id(m) in
+    let voff = p2_g(m, 104) in let vlen = p2_g(m, 112) in
+    let _reg = (cid > 0 && vlen > 0) ? add_loc(m, cid, hash_slice(m, b + voff, vlen)) : 0 in
+    let _rs = p2_s(m, 88, save_p) in
+    let _lb = lbuf_slice(m, sp, ip, idl) in
+    0 + ((_ln + _reg + _rs + _lb) & 0)
+  ) :
+  (prev_dot == 0 && next_dot == 0 && cid > 0 && is_kw_return(ip, idl) != 0 && p2_g(m, 448) == 0) ? (
+    p64(m + o_cstk() + sp * 64, 40, 1) & 0
+  ) :
+  (prev_dot != 0 || next_dot != 0) ? (lbuf_slice(m, sp, ip, idl) & 0) :
+  (lbuf_hyg_id(m, sp, cid, ip, idl) & 0);
+
+effect(mmap)
+fn pop_call_frame(m:int, sp:int) -> int =
+  let _fl = flush_lbuf(m, sp) in
+  let psp = sp - 1 in
+  let cf = m + o_cstk() + psp * 64 in
+  let _rs = p2_s(m, 80, psp) + p2_s(m, 200, g64(cf, 0)) +
+            p2_s(m, 88, g64(cf, 8)) + p2_s(m, 96, g64(cf, 16)) +
+            p2_s(m, 448, g64(cf, 24)) + p2_s(m, 248, g64(cf, 32)) in
+  (_fl + _rs) & 0;
+
+effect(mmap)
+fn expand_body_step(done:int, _i:int, m:int) -> int =
+  (done != 0 || p2_g(m, 0) != 0) ? 1 : (
+    let sp = p2_g(m, 80) in
+    let cid = p2_g(m, 200) in
+    let p = p2_g(m, 88) in
+    let e = p2_g(m, 96) in
+    (p >= e) ? (
+      (sp == 0) ? (let _fl = flush_lbuf(m, 0) in 1 + (_fl & 0)) : (pop_call_frame(m, sp) & 0)
+    ) : (
+      let b = p2_g(m, 136) in
+      let c = ub(b, p) in
+      (c == 47 && p + 1 < e && ub(b, p + 1) == 47) ? (
+        let _0 = p2_s(m, 88, p + 2) in
+        let _1 = iterate(p2_skip_line_s, 4096, _0 & 0, m) in
+        0 + (_1 & 0)
+      ) :
+      (is_ws(c) != 0 && p2_g(m, 448) == 0) ? (
+        p2_s(m, 88, p + 1) & 0
+      ) :
+      (is_id0(c) != 0) ? expand_id_tok(m, sp, cid) :
+      (c == 59) ? (
+        let _0 = p2_s(m, 88, p + 1) in
+        let is_ret = g64(m + o_cstk() + sp * 64, 40) in
+        (is_ret != 0 && cid > 0) ? (
+          let _1 = p64(m + o_cstk() + sp * 64, 40, 0) in
+          let _2 = flush_callee_return(m, sp, cid) in
+          0 + ((_0 + _1 + _2) & 0)
+        ) : (
+          let _1 = lbuf_b(m, sp, 59) + lbuf_b(m, sp, 10) + flush_lbuf(m, sp) in
+          0 + ((_0 + _1) & 0)
+        )
+      ) :
+      (c == 123 || c == 125) ? (
+        let _0 = p2_s(m, 88, p + 1) in
+        let _1 = lbuf_b(m, sp, c) + lbuf_b(m, sp, 10) + flush_lbuf(m, sp) in
+        0 + ((_0 + _1) & 0)
+      ) : (
+        let _0 = p2_s(m, 88, p + 1) + lbuf_b(m, sp, c) in
+        0 + (_0 & 0)
+      )
+    )
+  );
+
+effect(mmap)
+fn expand_merged_to_src(m:int) -> int =
+  let mlen = p2_g(m, 24) in
+  let _0 = p2_s(m, 136, m + o_merged()) + p2_s(m, 88, 0) + p2_s(m, 96, mlen) +
+           p2_s(m, 64, 0) + p2_s(m, 72, 1) + p2_s(m, 80, 0) + p2_s(m, 200, 0) +
+           p2_s(m, 40, 0) + p2_s(m, 48, 0) + p2_s(m, 56, 0) + p2_s(m, 256, 0) in
+  let _1 = iterate(p2_collect_top_s, 256, _0 & 0, m) in
+  (p2_g(m, 0) != 0) ? p2_g(m, 0) :
+  (p2_g(m, 256) == 0) ? 32 : (
+    let _h = src_b3(m, 102, 110, 32) + src_b4(m, 109, 97, 105, 110) +
+             src_b4(m, 40, 41, 32, 45) + src_b3(m, 62, 32, 105) +
+             src_b4(m, 110, 116, 32, 123) + src_b(m, 10) in
+    let _p = p2_s(m, 88, p2_g(m, 264)) + p2_s(m, 96, p2_g(m, 264) + p2_g(m, 272)) +
+             p2_s(m, 448, 0) + p64(m + o_cstk(), 40, 0) in
+    let _2 = iterate(expand_body_step, 65536, (_1 + _h + _p) & 0, m) in
+    (p2_g(m, 0) != 0) ? p2_g(m, 0) : (
+      let _t = src_b2(m, 125, 10) in
+      0 + ((_2 + _t) & 0)
+    )
+  );
+
+effect(openat, read, close, mmap)
+fn compile_file_v4(m:int, path_p:int) -> int =
+  let rc1 = resolve_imports(m, path_p) in
+  (rc1 != 0) ? rc1 : (
+    let rc2 = expand_merged_to_src(m) in
+    (rc2 != 0) ? rc2 : lower_buf(m, p2_g(m, 64))
+  );
+
 // === CLI helpers ===
 effect(mmap)
 fn is_flag_selftest(p:int) -> int =
@@ -1141,7 +1971,7 @@ fn fill_selftest(m:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
-  let m = sys_mmap_rw(2097152) in
+  let m = sys_mmap_rw(4194304) in
   (m <= 0) ? sys_exit(10) :
   (argc < 2) ? sys_exit(2) :
   let a1 = cli_argv_ptr(1) in
@@ -1151,19 +1981,13 @@ fn main(argc_dummy:int) -> int =
     sys_exit((rc == 0 && st_g(m, 16) > 20) ? emit_ok(m) : (rc != 0 ? rc : 32))
   ) :
   (is_flag_check(a1) != 0 && argc >= 3) ? (
-    let n = read_file(m, cli_argv_ptr(2)) in
-    (n <= 0) ? sys_exit(10) : (
-      let rc = lower_buf(m, n) in
-      sys_exit((rc == 0) ? emit_ok(m) : rc)
-    )
+    let rc = compile_file_v4(m, cli_argv_ptr(2)) in
+    sys_exit((rc == 0) ? emit_ok(m) : rc)
   ) :
   (argc >= 3) ? (
-    let n = read_file(m, cli_argv_ptr(1)) in
-    (n <= 0) ? sys_exit(10) : (
-      let rc = lower_buf(m, n) in
-      (rc != 0) ? sys_exit(rc) : (
-        let wr = write_file(m, cli_argv_ptr(2), st_g(m, 16)) in
-        sys_exit((wr == 0) ? emit_ok(m) : 10)
-      )
+    let rc = compile_file_v4(m, cli_argv_ptr(1)) in
+    (rc != 0) ? sys_exit(rc) : (
+      let wr = write_file(m, cli_argv_ptr(2), st_g(m, 16)) in
+      sys_exit((wr == 0) ? emit_ok(m) : 10)
     )
   ) : sys_exit(2);
