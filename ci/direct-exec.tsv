@@ -296,3 +296,13 @@ repo-openat-nofollow-guard	default	0	.gs-cache/cas/gs_runner.elf	--scan-gs	.gs-c
 syswrite-socket-write-all-gate	default	0	.gs-cache/cas/gs_runner.elf	--scan-gs	.gs-cache/cas/gs_hygiene.elf	scan-syswrite-all	tools
 repo-net-timeout-guard	default	0	.gs-cache/cas/gs_runner.elf	--scan-gs	.gs-cache/cas/gs_hygiene.elf	scan-net-timeout	tools
 test-symstore-gsd-pack-bridge-e2e	default	0	.gs-cache/cas/gs_runner.elf	--pack-bridge-e2e	.gs-cache/cas/gs_symstore_dag.elf	.gs-cache/cas/gsd_pack_bridge.elf	.gs-cache/cas/gs_land.elf	.gs-cache/cas/gsd_resident.elf	.gs-cache/cas/.gs-pb-e2e-ci
+de3-office-manager-hygiene-guard-selftest	default	0	.gs-cache/cas/de3_office_manager_hygiene_guard.elf	--selftest
+de3-sales-execution-handoff-sync-guard-selftest	default	0	.gs-cache/cas/de3_sales_execution_handoff_sync_guard.elf	--selftest
+de3-sales-runtime-maintenance-guard-selftest	default	0	.gs-cache/cas/de3_sales_runtime_maintenance_guard.elf	--selftest
+gs-lsp-self-e2e	default	0	.gs-cache/cas/gs_lsp.elf	--self-e2e
+gsd-chaos-accept-cli-selftest	default	0	.gs-cache/cas/gsd_chaos_accept_cli.elf	--self-test
+pqc-vpn-proto-gate-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	PQC_VPN_PROTO_GATE=PASS 25/25 fips202=1 poly1305=1 kem=1 dsa=1 udp=1 pqc_only=1	.gs-cache/cas/pqc_vpn_proto.elf	--selftest
+pqc-vpn-proto-gate-badflag	default	64	.gs-cache/cas/pqc_vpn_proto.elf	--selftestx
+pqc-vpn-proto-gate-port0	default	64	.gs-cache/cas/pqc_vpn_proto.elf	c	1	2	0
+pqc-vpn-proto-gate-port70k	default	64	.gs-cache/cas/pqc_vpn_proto.elf	c	1	2	70000
+pqc-vpn-proto-gate-badip	default	64	.gs-cache/cas/pqc_vpn_proto.elf	c	999.0.0.1	10.67.0.2	39745
