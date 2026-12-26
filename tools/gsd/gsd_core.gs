@@ -29,20 +29,14 @@ effect(mmap) fn init_strs(b:int) -> int =
   let _s4 = wr_pass_fail(_s2 + (_s3 & 0), 57408, 0) in
   _s2 + (_s4 & 0);
 
-effect(mmap) fn tx_get(b:int, i:int, f:int) -> int =
-  rd_u64(b, 32768 + i * 64 + f);
 
 effect(mmap) fn tx_set(b:int, i:int, f:int, val:int) -> int =
   wr_u64(b, 32768 + i * 64 + f, val);
 
-effect(mmap) fn ctr_get(b:int, f:int) -> int =
-  rd_u64(b, 45056 + f);
 
 effect(mmap) fn ctr_set(b:int, f:int, val:int) -> int =
   wr_u64(b, 45056 + f, val);
 
-effect(mmap) fn ctr_inc(b:int, f:int, d:int) -> int =
-  wr_u64(b, 45056 + f, rd_u64(b, 45056 + f) + d);
 
 effect(mmap) fn shard_commit(b:int, sym_key:int, expected_ver:int, new_val:int) -> int =
   let sh = mix64(sym_key) & 63 in
@@ -169,11 +163,6 @@ effect(write, mmap) fn emit_ce_json(b:int, idx:int) -> int =
   let _w = sys_write(1, b + base, p26 - base) in
   0 + (_w & 0);
 
-effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
-  let top = ctr_get(b, 0) in
-  let b1 = wr_u64(b, 40960 + top * 16, lo) in
-  let b2 = wr_u64(b1, 40960 + top * 16 + 8, hi) in
-  ctr_set(b2, 0, top + 1);
 
 // Flat O(log K) speculative bisect step using O(1) prefix-sum oracle
 effect(write, mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =

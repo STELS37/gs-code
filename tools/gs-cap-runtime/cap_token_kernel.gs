@@ -24,13 +24,6 @@ import "cap_token_common.gs"
 
 
 
-fn ct_pure_syscall(nr:int, arg_flags:int) -> int =
-  nr == 0 ? 1 :
-  nr == 1 ? 1 :
-  nr == 9 ? ct_mmap_safe(arg_flags) :
-  nr == 12 ? 1 :
-  nr == 60 ? 1 :
-  nr == 231 ? 1 : 0;
 
 
 

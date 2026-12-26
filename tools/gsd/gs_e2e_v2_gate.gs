@@ -37,11 +37,8 @@ effect(mmap) fn wr_path(b:int, off:int) -> int =
 // 49152..53247: Merkle leaf hashes (100 x 8B) + rollup levels
 // 57344..57855: static strings
 
-effect(mmap) fn tx_get(b:int, i:int, f:int) -> int = rd_u64(b, 32768 + i * 64 + f);
 effect(mmap) fn tx_set(b:int, i:int, f:int, v:int) -> int = wr_u64(b, 32768 + i * 64 + f, v);
-effect(mmap) fn ctr_get(b:int, f:int) -> int = rd_u64(b, 45056 + f);
 effect(mmap) fn ctr_set(b:int, f:int, v:int) -> int = wr_u64(b, 45056 + f, v);
-effect(mmap) fn ctr_inc(b:int, f:int, d:int) -> int = wr_u64(b, 45056 + f, rd_u64(b, 45056 + f) + d);
 
 // gs mcp v2 binary frame codec (magic=1196641586 "GSM2", ver=2, 48-byte request)
 // +0 magic(u32), +4 ver(u32), +8 tier(u64), +16 key(u64), +24 expected_ver(u64), +32 val(u64), +40 tag(u64)
@@ -90,11 +87,6 @@ effect(mmap) fn build_pref_step(acc:int, i:int, b:int) -> int =
   let b1 = wr_u64(b, 46080 + (i + 1) * 8, nacc) in
   nacc + (b1 & 0);
 
-effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
-  let top = ctr_get(b, 0) in
-  let b1 = wr_u64(b, 40960 + top * 16, lo) in
-  let b2 = wr_u64(b1, 40960 + top * 16 + 8, hi) in
-  ctr_set(b2, 0, top + 1);
 
 effect(mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
   let top = ctr_get(b, 0) in

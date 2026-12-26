@@ -71,3 +71,15 @@ effect(mmap) fn shard_commit(b:int, sym_key:int, expected_ver:int, new_val:int) 
   let b2 = wr_u64(b1, hoff, nh) in
   let b3 = wr_u64(b2, 1024 + sh * 8, 1) in
   b3 >= 0 ? 1 : 0;
+
+effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
+  let top = ctr_get(b, 0) in
+  let b1 = wr_u64(b, 40960 + top * 16, lo) in
+  let b2 = wr_u64(b1, 40960 + top * 16 + 8, hi) in
+  ctr_set(b2, 0, top + 1);
+
+effect(mmap) fn tx_get(b:int, i:int, f:int) -> int = rd_u64(b, 32768 + i * 64 + f);
+
+effect(mmap) fn ctr_get(b:int, f:int) -> int = rd_u64(b, 45056 + f);
+
+effect(mmap) fn ctr_inc(b:int, f:int, d:int) -> int = wr_u64(b, 45056 + f, rd_u64(b, 45056 + f) + d);

@@ -202,7 +202,7 @@ fn fuzz_iter_step(acc:int, i:int, st:int) -> int =
   );
 
 // Output helpers
-fn ob_put(st:int, c:int) -> int =
+fn ob1_put(st:int, c:int) -> int =
   let p = sget(st, 1) in
   let u = wr_b(st + 1024, p, c) in
   sset(st + (u & 0), 1, p + 1);
@@ -211,10 +211,24 @@ fn ob_put(st:int, c:int) -> int =
 
 
 effect(write, mmap)
-fn ob_flush(st:int) -> int =
+fn ob1_flush(st:int) -> int =
   let n = sget(st, 1) in
   let w = sys_write(1, st + 1024, n) in
   sset(st + (w & 0), 1, 0);
+fn ob1_put4(st:int, a:int, b:int, c:int, d:int) -> int =
+  ob1_put(ob1_put(ob1_put(ob1_put(st, a), b), c), d);
+fn ob1_emit_rev_step(acc:int, i:int, st:int) -> int =
+  let cnt = sget(st, 9) in
+  let ch = ub(st + 1536, cnt - 1 - i) in
+  let u = ob1_put(st, ch) in acc + (u & 0);
+fn ob1_put_int(st:int, v:int) -> int =
+  let s0 = v < 0 ? ob1_put(st, 45) : st in
+  let av = v < 0 ? (0 - v) : v in
+  let s1 = sset(s0, 9, 0) in
+  let r0 = iterate(rev_digit_step, 22, av, s1) in
+  let cnt = sget(s1 + (r0 & 0), 9) in
+  let r1 = iterate(ob1_emit_rev_step, cnt, 0, s1) in
+  s1 + (r1 & 0);
 
 
 effect(write)
@@ -238,12 +252,12 @@ fn run_selftest(st:int) -> int =
   let s12 = st_check(s11, (magic_byte(0) == 0 && magic_byte(15) == 255) ? 1 : 0) in
   let pass = sget(s12, 7) in
   let fail = sget(s12, 8) in
-  let o0 = ob_put4(sset(s12, 1, 0), 71, 83, 95, 70) in
-  let o1 = ob_put4(o0, 85, 90, 90, 95) in
-  let o2 = ob_put(ob_put4(o1, 84, 69, 83, 84), 32) in
-  let o3 = ob_put(ob_put_int(o2, pass), 47) in
-  let o4 = ob_put(ob_put_int(o3, pass + fail), 10) in
-  let fl = ob_flush(o4) in
+  let o0 = ob1_put4(sset(s12, 1, 0), 71, 83, 95, 70) in
+  let o1 = ob1_put4(o0, 85, 90, 90, 95) in
+  let o2 = ob1_put(ob1_put4(o1, 84, 69, 83, 84), 32) in
+  let o3 = ob1_put(ob1_put_int(o2, pass), 47) in
+  let o4 = ob1_put(ob1_put_int(o3, pass + fail), 10) in
+  let fl = ob1_flush(o4) in
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 
@@ -266,12 +280,12 @@ fn main(argc_dummy:int) -> int =
   let s1 = sset(s0, 11, fmt_arg) in
   let lp = iterate(fuzz_iter_step, iters, 0, s1) in
   let crashes = sget(s1 + (lp & 0), 5) in
-  let o0 = ob_put4(sset(s1, 1, 0), 71, 83, 95, 70) in
-  let o1 = ob_put4(o0, 85, 90, 90, 95) in
-  let o2 = crashes == 0 ? ob_put4(o1, 80, 65, 83, 83) : ob_put4(o1, 70, 65, 73, 76) in
-  let o3 = ob_put_int(ob_put4(o2, 32, 105, 116, 61), sget(s1, 2)) in
-  let o4 = ob_put_int(ob_put4(o3, 32, 111, 107, 61), sget(s1, 3)) in
-  let o5 = ob_put_int(ob_put4(o4, 32, 101, 114, 61), sget(s1, 4)) in
-  let o6 = ob_put(ob_put_int(ob_put4(o5, 32, 99, 114, 61), crashes), 10) in
-  let fl = ob_flush(o6) in
+  let o0 = ob1_put4(sset(s1, 1, 0), 71, 83, 95, 70) in
+  let o1 = ob1_put4(o0, 85, 90, 90, 95) in
+  let o2 = crashes == 0 ? ob1_put4(o1, 80, 65, 83, 83) : ob1_put4(o1, 70, 65, 73, 76) in
+  let o3 = ob1_put_int(ob1_put4(o2, 32, 105, 116, 61), sget(s1, 2)) in
+  let o4 = ob1_put_int(ob1_put4(o3, 32, 111, 107, 61), sget(s1, 3)) in
+  let o5 = ob1_put_int(ob1_put4(o4, 32, 101, 114, 61), sget(s1, 4)) in
+  let o6 = ob1_put(ob1_put_int(ob1_put4(o5, 32, 99, 114, 61), crashes), 10) in
+  let fl = ob1_flush(o6) in
   sys_exit((crashes == 0 ? 0 : 1) + (fl & 0));

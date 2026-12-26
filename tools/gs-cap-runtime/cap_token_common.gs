@@ -33,3 +33,11 @@ fn cap_token_check(cap_mask:int, scope_mask:int, ttl_s:int, nr:int, arg_flags:in
   (ct_has(cap_mask, 2) == 1 && ct_net_tcp_syscall(nr, arg_flags) == 1) ? 1 :
   (ct_has(cap_mask, 4) == 1 && ct_net_unix_syscall(nr, arg_flags) == 1) ? 1 :
   (ct_has(cap_mask, 8) == 1 && ct_mmap_kv_syscall(nr, arg_flags) == 1) ? 1 : 0;
+
+fn ct_pure_syscall(nr:int, arg_flags:int) -> int =
+  nr == 0 ? 1 :
+  nr == 1 ? 1 :
+  nr == 9 ? ct_mmap_safe(arg_flags) :
+  nr == 12 ? 1 :
+  nr == 60 ? 1 :
+  nr == 231 ? 1 : 0;
