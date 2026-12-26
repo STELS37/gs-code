@@ -560,8 +560,8 @@ for t in "$ROOT"/scripts/test-std-*.py; do
 done
 
 # 4b. Phase 1 IR core & CLI router verification (builds into /tmp/ and cleans up in finally:)
-if [ -f "$ROOT/scripts/test-phase3-gs-cli-wiring.py --selftest-phase1-ir-cli" ]; then
-  run_step "test-phase1-ir-cli.py" python3 "$ROOT/scripts/test-phase3-gs-cli-wiring.py --selftest-phase1-ir-cli"
+if [ -f "$ROOT/scripts/test-gs-run-ergonomics.py --selftest-phase3-cli-wiring --selftest-phase1-ir-cli" ]; then
+  run_step "test-phase1-ir-cli.py" python3 "$ROOT/scripts/test-gs-run-ergonomics.py --selftest-phase3-cli-wiring --selftest-phase1-ir-cli"
 fi
 
 # 4b2. Phase 3 symbol-native 64-shard Merkle-DAG store & txlog replay recovery (builds into /tmp/ and cleans up in finally:)
@@ -574,8 +574,8 @@ fi
 if [ -f "$ROOT/scripts/gs-symbol-store.py" ]; then
   run_step "gs-symbol-store-selftest" python3 "$ROOT/scripts/gs-symbol-store.py" --self-test
 fi
-if [ -f "$ROOT/scripts/test-phase3-gs-cli-wiring.py" ]; then
-  run_step "test-phase3-gs-cli-wiring.py" python3 "$ROOT/scripts/test-phase3-gs-cli-wiring.py"
+if [ -f "$ROOT/scripts/test-gs-run-ergonomics.py --selftest-phase3-cli-wiring" ]; then
+  run_step "test-phase3-gs-cli-wiring.py" python3 "$ROOT/scripts/test-gs-run-ergonomics.py --selftest-phase3-cli-wiring"
 fi
 
 # 4c. Phase 4 deterministic mutation runner & PRC1 proof-receipt gates (builds into /tmp/ and cleans up in finally:)

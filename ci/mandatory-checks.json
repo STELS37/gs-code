@@ -481,10 +481,10 @@
     {
       "id": "test-std-integration-tier2",
       "category": "std-and-services",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -504,8 +504,9 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py",
-        "--selftest-std-integration-tier2"
+        "scripts/gs-symbol-store.py",
+        "--selftest-std-integration-tier2",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
@@ -545,10 +546,10 @@
     {
       "id": "test-std-service-dispatch-fuzz",
       "category": "std-and-services",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -568,19 +569,20 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py",
+        "scripts/gs-symbol-store.py",
         "--dispatch-fuzz",
-        "--selftest-std-integration-tier2"
+        "--selftest-std-integration-tier2",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
     {
       "id": "test-std-services",
       "category": "std-and-services",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -600,19 +602,20 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py",
+        "scripts/gs-symbol-store.py",
         "--services",
-        "--selftest-std-integration-tier2"
+        "--selftest-std-integration-tier2",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
     {
       "id": "test-std-service-stack",
       "category": "std-and-services",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -632,19 +635,20 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py",
+        "scripts/gs-symbol-store.py",
         "--service-stack",
-        "--selftest-std-integration-tier2"
+        "--selftest-std-integration-tier2",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
     {
       "id": "test-std-src-tier2-wave2",
       "category": "std-and-services",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -664,19 +668,20 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py",
+        "scripts/gs-symbol-store.py",
         "--selftest-src-wave2",
-        "--selftest-std-integration-tier2"
+        "--selftest-std-integration-tier2",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
     {
       "id": "test-std-src-tier2-wave3",
       "category": "std-and-services",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -703,10 +708,10 @@
     {
       "id": "test-phase1-ir-cli",
       "category": "phase1-ir",
-      "source": "scripts/test-phase3-gs-cli-wiring.py",
+      "source": "scripts/test-gs-run-ergonomics.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-gs-cli-wiring.py"
+        "scripts/test-gs-run-ergonomics.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -728,18 +733,19 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-gs-cli-wiring.py",
-        "--selftest-phase1-ir-cli"
+        "scripts/test-gs-run-ergonomics.py",
+        "--selftest-phase1-ir-cli",
+        "--selftest-phase3-cli-wiring"
       ],
       "status": "active"
     },
     {
       "id": "test-phase3-symbol-store",
       "category": "phase3-symbol-store",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -761,17 +767,18 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
     {
       "id": "test-phase3-txlog-recovery",
       "category": "phase3-symbol-store",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -793,8 +800,9 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py",
-        "--txlog"
+        "scripts/gs-symbol-store.py",
+        "--txlog",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
@@ -830,10 +838,10 @@
     {
       "id": "test-phase3-gs-cli-wiring",
       "category": "phase3-symbol-store",
-      "source": "scripts/test-phase3-gs-cli-wiring.py",
+      "source": "scripts/test-gs-run-ergonomics.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-gs-cli-wiring.py"
+        "scripts/test-gs-run-ergonomics.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -853,7 +861,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-gs-cli-wiring.py"
+        "scripts/test-gs-run-ergonomics.py",
+        "--selftest-phase3-cli-wiring"
       ],
       "status": "active"
     },
@@ -1287,11 +1296,11 @@
     {
       "id": "test-office-2048-e2e",
       "category": "office-e2e",
-      "source": "scripts/test-office-2048-e2e.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
         "integration/e2e-contracts/office_2048_contract.gs",
-        "scripts/test-office-2048-e2e.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1311,17 +1320,18 @@
       ],
       "command": [
         "python3",
-        "scripts/test-office-2048-e2e.py"
+        "scripts/verify-e2e-triad.py",
+        "--selftest-office-2048-e2e"
       ],
       "status": "active"
     },
     {
       "id": "test-std-office-exact-contract",
       "category": "office-e2e",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1341,9 +1351,10 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py",
+        "scripts/gs-symbol-store.py",
         "--selftest-office-exact",
-        "--selftest-std-integration-tier2"
+        "--selftest-std-integration-tier2",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
@@ -1380,10 +1391,10 @@
     {
       "id": "bench-collective-tx-20",
       "category": "phase3-symbol-store",
-      "source": "scripts/bench-collective-tx-20.py",
+      "source": "scripts/gs-arena-runner.py",
       "tool": "python3",
       "inputs": [
-        "scripts/bench-collective-tx-20.py",
+        "scripts/gs-arena-runner.py",
         "scripts/gs-symbol-store.py",
         "scripts/gs-proof-receipt.py",
         "std/proof_receipt.gs"
@@ -1404,18 +1415,19 @@
       ],
       "command": [
         "python3",
-        "scripts/bench-collective-tx-20.py"
+        "scripts/gs-arena-runner.py",
+        "--selftest-bench-collective-tx-20"
       ],
       "status": "active"
     },
     {
       "id": "test-greenchat-e2e",
       "category": "greenchat-e2e",
-      "source": "scripts/test-slteshka-e2e.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
         "integration/e2e-contracts/greenchat_e2e_contract.gs",
-        "scripts/test-slteshka-e2e.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1435,19 +1447,20 @@
       ],
       "command": [
         "python3",
-        "scripts/test-slteshka-e2e.py",
-        "--selftest-greenchat-e2e"
+        "scripts/verify-e2e-triad.py",
+        "--selftest-greenchat-e2e",
+        "--selftest-slteshka-e2e"
       ],
       "status": "active"
     },
     {
       "id": "test-slteshka-e2e",
       "category": "slteshka-e2e",
-      "source": "scripts/test-slteshka-e2e.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
         "integration/e2e-contracts/slteshka_e2e_contract.gs",
-        "scripts/test-slteshka-e2e.py"
+        "scripts/verify-e2e-triad.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1467,7 +1480,8 @@
       ],
       "command": [
         "python3",
-        "scripts/test-slteshka-e2e.py"
+        "scripts/verify-e2e-triad.py",
+        "--selftest-slteshka-e2e"
       ],
       "status": "active"
     },
@@ -1600,10 +1614,10 @@
     },
     {
       "id": "test-gs-run-tcfp-cache",
-      "source": "scripts/test-phase3-gs-cli-wiring.py",
+      "source": "scripts/test-gs-run-ergonomics.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-gs-cli-wiring.py"
+        "scripts/test-gs-run-ergonomics.py"
       ],
       "depends_on": [],
       "expected": {
@@ -1622,17 +1636,18 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-phase3-gs-cli-wiring.py",
-        "--selftest-tcfp-cache"
+        "scripts/test-gs-run-ergonomics.py",
+        "--selftest-tcfp-cache",
+        "--selftest-phase3-cli-wiring"
       ],
       "status": "active"
     },
     {
       "id": "test-native-symstore-parity",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1652,17 +1667,18 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py",
-        "--selftest-native-symstore-parity"
+        "scripts/gs-symbol-store.py",
+        "--selftest-native-symstore-parity",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
     {
       "id": "test-gs-cli-batch-adoption",
-      "source": "scripts/test-phase3-gs-cli-wiring.py",
+      "source": "scripts/test-gs-run-ergonomics.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-gs-cli-wiring.py"
+        "scripts/test-gs-run-ergonomics.py"
       ],
       "depends_on": [
         "test-gs-run-tcfp-cache"
@@ -1686,18 +1702,19 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-phase3-gs-cli-wiring.py",
-        "--selftest-cli-batch-adoption"
+        "scripts/test-gs-run-ergonomics.py",
+        "--selftest-cli-batch-adoption",
+        "--selftest-phase3-cli-wiring"
       ],
       "status": "active"
     },
     {
       "id": "test-pkg-cli-contracts",
       "category": "pkg-cli",
-      "source": "scripts/test-phase3-gs-cli-wiring.py",
+      "source": "scripts/test-gs-run-ergonomics.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-gs-cli-wiring.py",
+        "scripts/test-gs-run-ergonomics.py",
         "integration/pkg-cli-gs/gs_pkg_cli.gs"
       ],
       "depends_on": [
@@ -1715,19 +1732,20 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-phase3-gs-cli-wiring.py",
+        "scripts/test-gs-run-ergonomics.py",
         "--pkg-cli",
-        "--selftest-cli-batch-adoption"
+        "--selftest-cli-batch-adoption",
+        "--selftest-phase3-cli-wiring"
       ],
       "status": "active"
     },
     {
       "id": "test-slteshka-sec-guard",
       "category": "slteshka",
-      "source": "scripts/test-slteshka-e2e.py",
+      "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-slteshka-e2e.py",
+        "scripts/verify-e2e-triad.py",
         "integration/slteshka/slteshka_security_engine_v102.gs"
       ],
       "depends_on": [
@@ -1745,8 +1763,9 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-slteshka-e2e.py",
-        "--selftest-sec-guard"
+        "scripts/verify-e2e-triad.py",
+        "--selftest-sec-guard",
+        "--selftest-slteshka-e2e"
       ],
       "status": "active"
     },
@@ -1976,10 +1995,10 @@
     },
     {
       "id": "test-symstore-snapshot-ci",
-      "source": "scripts/test-phase3-symbol-store.py",
+      "source": "scripts/gs-symbol-store.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-symbol-store.py"
+        "scripts/gs-symbol-store.py"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1996,9 +2015,10 @@
       "legacy_obligations": [],
       "command": [
         "python3",
-        "scripts/test-phase3-symbol-store.py",
+        "scripts/gs-symbol-store.py",
         "--snapshot-ci",
-        "--selftest-native-symstore-parity"
+        "--selftest-native-symstore-parity",
+        "--selftest-phase3-symbol-store"
       ],
       "status": "active"
     },
@@ -2459,10 +2479,10 @@
     {
       "id": "test-gs-control-plane-impact",
       "category": "control-plane-impact",
-      "source": "scripts/test-phase3-gs-cli-wiring.py",
+      "source": "scripts/test-gs-run-ergonomics.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-gs-cli-wiring.py",
+        "scripts/test-gs-run-ergonomics.py",
         "scripts/gs-impact-engine.py",
         "scripts/gs"
       ],
@@ -2483,9 +2503,10 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-gs-cli-wiring.py",
+        "scripts/test-gs-run-ergonomics.py",
         "--control-plane-impact",
-        "--selftest-phase1-ir-cli"
+        "--selftest-phase1-ir-cli",
+        "--selftest-phase3-cli-wiring"
       ],
       "status": "active"
     },
@@ -2532,10 +2553,10 @@
     {
       "id": "test-gs-evolve-e2e",
       "category": "runtime",
-      "source": "scripts/test-phase3-gs-cli-wiring.py",
+      "source": "scripts/test-gs-run-ergonomics.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-phase3-gs-cli-wiring.py",
+        "scripts/test-gs-run-ergonomics.py",
         "scripts/gs-evolve.py",
         "tools/gs-canon/gs_local_activate.gs",
         "scripts/verify-universal-game-session.py",
@@ -2560,9 +2581,10 @@
       ],
       "command": [
         "python3",
-        "scripts/test-phase3-gs-cli-wiring.py",
+        "scripts/test-gs-run-ergonomics.py",
         "--evolve-e2e",
-        "--selftest-phase1-ir-cli"
+        "--selftest-phase1-ir-cli",
+        "--selftest-phase3-cli-wiring"
       ],
       "status": "active"
     },
