@@ -710,11 +710,17 @@ let a5 = gmc_wr64(a4, 140552, st + 140192) in
 let a6 = gmc_wr64(a5, 140560, st + 140256) in
 let a7 = gmc_wr64(a6, 140568, st + 140224) in
 let a8 = gmc_wr64(a7, 140576, st + 140256) in
-let a9 = gmc_wr64(a8, 140584, 0) in
-let e0 = gmc_wr64(a9, 140608, 0) in
+let dstr = gmc_cr_put_str_dep(a8, 140288) in
+let dn = gmc_get(dstr, 72) in
+let d0 = dn >= 1 ? gmc_wr64(gmc_wr64(dstr, 140584, dstr + 140288), 140592, gmc_get(dstr, 68)) : dstr in
+let d1 = dn >= 2 ? gmc_wr64(gmc_wr64(d0, 140600, d0 + 140288), 140608, gmc_get(d0, 69)) : d0 in
+let d2 = dn >= 3 ? gmc_wr64(gmc_wr64(d1, 140616, d1 + 140288), 140624, gmc_get(d1, 70)) : d1 in
+let d3 = dn >= 4 ? gmc_wr64(gmc_wr64(d2, 140632, d2 + 140288), 140640, gmc_get(d2, 71)) : d2 in
+let a9 = gmc_wr64(d3, 140584 + dn * 16, 0) in
+let e0 = gmc_wr64(a9, 140800, 0) in
 let pid = gmc_fx_fork() in
 pid < 0 ? 127 :
-pid == 0 ? (let rc = gmc_fx_execve(e0 + 140000, e0 + 140512, e0 + 140608) in gmc_fx_exit(rc < 0 ? 127 : 0)) :
+pid == 0 ? (let rc = gmc_fx_execve(e0 + 140000, e0 + 140512, e0 + 140800) in gmc_fx_exit(rc < 0 ? 127 : 0)) :
 gmc_cr_wait_rc(e0, pid);
 
 /// Multicall binary dispatcher: gmc cr run empty. params: (st:int, cas_ptr:int); returns `int` (pure/deterministic contract; check caller bounds).
@@ -754,6 +760,11 @@ fn gmc_cr_is_atomic(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 97, 116, 111, 109, 
 fn gmc_cr_is_cmp(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 99, 109, 112, 0, 0, 0, 5);
 /// [gs multicall] Check whether argv token equals "--grep". Params: (p). Returns: int (1 if "--grep", 0 otherwise).
 fn gmc_cr_is_grep(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 103, 114, 101, 112, 0, 0, 6);
+fn gmc_cr_is_dep(p:int) -> int = gmc_cr_eq_str(p, 45, 45, 100, 101, 112, 0, 0, 0, 5);
+fn gmc_cr_put_str_dep(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off + 0, 45) in let p1 = gmc_wr_b(p0, off + 1, 45) in
+let p2 = gmc_wr_b(p1, off + 2, 100) in let p3 = gmc_wr_b(p2, off + 3, 101) in
+let p4 = gmc_wr_b(p3, off + 4, 112) in gmc_wr_b(p4, off + 5, 0);
 
 /// [gs multicall] Iterate step locating NUL terminator up to 511 bytes. Params: (acc, i, p). Returns: int (index with bit 65536 set when terminated).
 fn gmc_cr_slen_step(acc:int, i:int, p:int) -> int =
@@ -876,6 +887,11 @@ gmc_cr_is_atomic(a) == 1 ? (let s = gmc_set(st, 55, 1) in acc + (s & 0)) :
 gmc_cr_is_cmp(a) == 1 ? (let s = gmc_set(st, 56, 1) in acc + (s & 0)) :
 (gmc_cr_is_grep(a) == 1 && 4 + i + 1 < gmc_get(st, 54)) ?
   (let s1 = gmc_set(st, 57, cli_argv_ptr(4 + i + 1)) in let s2 = gmc_set(s1, 59, 1) in acc + (s2 & 0)) :
+(gmc_cr_is_dep(a) == 1 && 4 + i + 1 < gmc_get(st, 54) && gmc_get(st, 72) < 4) ?
+  (let dn = gmc_get(st, 72) in
+   let s1 = gmc_set(st, 68 + dn, cli_argv_ptr(4 + i + 1)) in
+   let s2 = gmc_set(s1, 72, dn + 1) in
+   let s3 = gmc_set(s2, 59, 1) in acc + (s3 & 0)) :
 (gmc_ub(a, 0) >= 48 && gmc_ub(a, 0) <= 57) ? (let s = gmc_set(st, 58, gmc_cr_parse_u(a)) in acc + (s & 0)) :
 acc;
 
@@ -889,7 +905,7 @@ s1 + (w & 0);
 effect(pipe2, fork, dup2, close, execve, exit_group, stat, openat, read, wait4, time, fs_ro, fs_rw, mem)
 /// [gs multicall] Entry point for cas-run supporting --atomic, --cmp, --grep, and expected rc. Params: (st, src_ptr, cas_ptr, argc). Returns: int (exits 0 match, 3 build/stat err, 4 rc mismatch, 5 non-det, 6 grep miss).
 fn gmc_cas_run_main(st:int, src_ptr:int, cas_ptr:int, argc:int) -> int =
-let s0 = gmc_set(gmc_set(gmc_set(gmc_set(st, 55, 0), 56, 0), 57, 0), 58, 0) in
+let s0 = gmc_set(gmc_set(gmc_set(gmc_set(gmc_set(st, 55, 0), 56, 0), 57, 0), 58, 0), 72, 0) in
 let s1 = gmc_cr_scan_flags(s0, argc, 4) in
 let is_atom = gmc_get(s1, 55) in
 let is_cmp = gmc_get(s1, 56) in
