@@ -280,19 +280,6 @@ effect(mmap) fn gm_mix64(x:int) -> int =
 effect(mmap) fn gm_auth_tag(key:int, chal:int, val:int) -> int =
   gm_mix64(gm_mix64(key ^ chal) ^ (val + 9973));
 
-effect(mmap) fn gm_put_dec_step(pos:int, i:int, ctx:int) -> int =
-  let v = gm_get_u64_le(ctx, 0) in
-  let buf = gm_get_u64_le(ctx, 8) in
-  let done = gm_ub(ctx, 16) in
-  done == 1 ? pos : (
-    let d = v % 10 in
-    let nv = v / 10 in
-    let u0 = gm_sb(buf, pos, 48 + d) in
-    let u1 = gm_put_u64_le(ctx, 0, nv) in
-    let u2 = nv == 0 ? gm_sb(ctx, 16, 1) : 0 in
-    pos + 1 + ((u0 + u1 + u2) & 0)
-  );
-
 effect(mmap) fn gm_rev_step(k:int, i:int, ctx:int) -> int =
   let dst = gm_get_u64_le(ctx, 0) in
   let src = gm_get_u64_le(ctx, 8) in
@@ -303,16 +290,8 @@ effect(mmap) fn gm_rev_step(k:int, i:int, ctx:int) -> int =
     k + 1 + (u & 0)
   );
 
-effect(mmap) fn gm_append_dec(ctx:int, tmp:int, dst:int, pos:int, v:int) -> int =
-  let u0 = gm_put_u64_le(ctx, 0, v) in
-  let u1 = gm_put_u64_le(ctx, 8, tmp) in
-  let u2 = gm_sb(ctx, 16, 0) in
-  let n = iterate(gm_put_dec_step, 20, 0 + ((u0 + u1 + u2) & 0), ctx) in
-  let r0 = gm_put_u64_le(ctx, 0, dst) in
-  let r1 = gm_put_u64_le(ctx, 8, tmp) in
-  let r2 = gm_put_u64_le(ctx, 16, n) in
-  let r3 = gm_put_u64_le(ctx, 24, pos) in
-  pos + iterate(gm_rev_step, 20, 0 + ((r0 + r1 + r2 + r3) & 0), ctx);
+effect(mmap) fn gm_append_dec(ctx:int, _tmp:int, dst:int, pos:int, v:int) -> int =
+  ga_append_dec(ctx, dst, pos, v);
 
 effect(mmap) fn gm_hex_nibble(n:int) -> int =
   let d = n & 15 in
@@ -1552,14 +1531,8 @@ effect(mmap) fn gm_p5_is_k_ktest(p:int) -> int = (gm_ub(p,0)==107 && gm_ub(p,1)=
 effect(mmap) fn gm_p5_is_k_kscript(p:int) -> int = (gm_ub(p,0)==107 && gm_ub(p,1)==105 && gm_ub(p,2)==116 && gm_ub(p,3)==45 && gm_ub(p,4)==115 && gm_ub(p,5)==99 && gm_ub(p,6)==114 && gm_ub(p,7)==105 && gm_ub(p,8)==112 && gm_ub(p,9)==116 && gm_ub(p,10)==0) ? 1 : 0;
 effect(mmap) fn gm_p5_is_k_tool(p:int) -> int = (gm_ub(p,0)==116 && gm_ub(p,1)==111 && gm_ub(p,2)==111 && gm_ub(p,3)==108 && gm_ub(p,4)==0) ? 1 : 0;
 
-effect(mmap) fn gm_p5_len_step(acc:int, i:int, ctx:int) -> int =
-  let p = gm_get_u64_le(ctx, 0) in
-  let done = gm_ub(ctx, 8) in
-  done == 1 ? acc : (gm_ub(p, i) == 0 ? (let u = gm_sb(ctx, 8, 1) in acc + (u & 0)) : acc + 1);
-
-effect(mmap) fn gm_p5_strlen(ctx:int, p:int) -> int =
-  let u0 = gm_put_u64_le(ctx, 0, p) + gm_sb(ctx, 8, 0) in
-  iterate(gm_p5_len_step, 512, 0 + (u0 & 0), ctx);
+effect(mmap) fn gm_p5_strlen(_ctx:int, p:int) -> int =
+  gm_cstr_len(p);
 
 effect(mmap) fn gm_p5_is_uint_step(ok:int, i:int, ctx:int) -> int =
   let p = gm_get_u64_le(ctx, 0) in
@@ -4822,23 +4795,11 @@ fn ga_is_dx_test(p:int) -> int =
 
 effect(mmap)
 effect(mmap)
-fn ga_copy_cstr_step(acc:int, i:int, ctx:int) -> int =
-  let done = (acc >> 32) & 1 in
-  done == 1 ? acc : (
-    let src = gm_get_u64_le(ctx, 0) in
-    let dst = gm_get_u64_le(ctx, 8) in
-    let pos = acc & 65535 in
-    let b = gm_ub(src, i) in
-    b == 0 ? (pos | (1 << 32)) : (let _w = gm_sb(dst, pos, b) in (pos + 1) + (_w & 0))
-  );
-
-effect(mmap)
 fn ga_cat_cstr(ctx:int, dst:int, pos:int, src:int) -> int =
-  let _s = gm_put_u64_le(ctx, 0, src) + gm_put_u64_le(ctx, 8, dst) in
-  let r = iterate(ga_copy_cstr_step, 1024, pos + (_s & 0), ctx) in
-  let np = r & 65535 in
-  let _z = gm_sb(dst, np, 0) in
-  np + (_z & 0);
+  let n = gm_cstr_len(src) in
+  let _c = gm_copy_bytes(ctx, dst, pos, src, n) in
+  let _z = gm_sb(dst, pos + n + (_c & 0), 0) in
+  pos + n + (_z & 0);
 
 effect(mmap)
 fn ga_fnv_step(acc:int, i:int, buf:int) -> int =
