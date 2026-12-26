@@ -1,11 +1,7 @@
 // std/wal_cold_restart_gate.gs — standalone zero-libc cold-restart WAL recovery
 // and multi-record corruption fail-closed gate (no net_tcp/sys_accept dependency).
 import std/arena
-import std/json_io
-import std/http_service
 import std/kv_wal
-import std/dns_hdr_flags
-import std/tls_record
 
 effect(mmap)
 fn wcg_crc_step(acc:int, i:int, ptr:int) -> int =
