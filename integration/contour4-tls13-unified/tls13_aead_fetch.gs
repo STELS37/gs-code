@@ -1615,21 +1615,34 @@ effect(mmap)
 fn policy_total_drops(b:int) -> int =
   rd64(b, 3912) + rd64(b, 3920) + rd64(b, 3928) + rd64(b, 3936) + rd64(b, 3960);
 
+//   3992       = hyst_clean_cnt    (consecutive clean data frames in degraded mode)
+//   4000       = hyst_hold_reject_cnt (premature recover attempts held by hysteresis)
+//   4008       = hyst_threshold    (clean frames required before degraded->nominal, default 2)
 effect(mmap)
 fn policy_enter_degraded(b:int) -> int =
-  rd64(b, 3968) == 1 ? b :
-  wr64(wr64(wr64(b, 3968, 1), 3976, rd64(b, 3976) + 1), 3984, rd64(b, 3984) | 4);
+  let bh = wr64(b, 3992, 0) in
+  rd64(bh, 3968) == 1 ? bh :
+  wr64(wr64(wr64(bh, 3968, 1), 3976, rd64(bh, 3976) + 1), 3984, rd64(bh, 3984) | 4);
+
+effect(mmap)
+fn policy_try_recover(b:int) -> int =
+  rd64(b, 3968) == 0 ? b : (
+    let thr = rd64(b, 4008) == 0 ? 2 : rd64(b, 4008) in
+    rd64(b, 3992) >= thr ? wr64(wr64(b, 3968, 0), 3992, 0) :
+    wr64(b, 4000, rd64(b, 4000) + 1)
+  );
 
 effect(net_tcp, read, write, close, mmap)
 fn ev_handle_policy_matrix(b:int, sid:int, seq:int, flags:int) -> int =
-  let b1 = (flags & 1) != 0 ? wr64(b, 3984, rd64(b, 3984) | 3) : b in
-  let b2 = (flags & 2) != 0 ? policy_enter_degraded(b1) : b1 in
-  let b3 = (flags & 4) != 0 ? wr64(b2, 3968, 0) : b2 in
+  let b0 = (flags & 1) != 0 ? wr64(wr64(b, 3984, rd64(b, 3984) | 3), 4008, 2) : b in
+  let b2 = (flags & 2) != 0 ? policy_enter_degraded(b0) : b0 in
+  let b3 = (flags & 4) != 0 ? policy_try_recover(b2) : b2 in
   let b4 = (flags & 8) != 0 ? iterate(policy_zero_step, 4, wr64(wr64(b3, 3952, 0), 3960, 0)) : b3 in
-  let r0 = wr16be(b4, 3848, rd64(b4, 3968) & 65535) in
-  let r1 = wr16be(r0, 3850, rd64(r0, 3984) & 65535) in
-  let r2 = wr16be(r1, 3852, rd64(r1, 3952) & 65535) in
-  let r3 = wr16be(r2, 3854, policy_total_drops(r2) & 65535) in
+  let is_hyst = (flags & 16) != 0 ? 1 : 0 in
+  let r0 = wr16be(b4, 3848, (is_hyst == 1 ? rd64(b4, 3976) : rd64(b4, 3968)) & 65535) in
+  let r1 = wr16be(r0, 3850, (is_hyst == 1 ? rd64(r0, 3992) : rd64(r0, 3984)) & 65535) in
+  let r2 = wr16be(r1, 3852, (is_hyst == 1 ? rd64(r1, 4000) : rd64(r1, 3952)) & 65535) in
+  let r3 = wr16be(r2, 3854, (is_hyst == 1 ? rd64(r2, 2360) : policy_total_drops(r2)) & 65535) in
   mux_send_frame(r3, 18, sid, seq, 8, 3848);
 
 effect(net_tcp, read, write, close, mmap)
@@ -1656,7 +1669,8 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
             let bt = wr64(wr64(b_ev, 3744 + tid * 8, rd64(b_ev, 3744 + tid * 8) + 1), 3832, rd64(b_ev, 3832) + 1) in
             mux_send_frame(bt, 8, t_sid, seq, 0, 32780)
           ) : (
-            let bl = wr64(b_ev, 3880 + tid * 8, l_used + plen) in
+            let bl0 = wr64(b_ev, 3880 + tid * 8, l_used + plen) in
+            let bl = (rd64(bl0, 3968) == 1) ? wr64(bl0, 3992, rd64(bl0, 3992) + 1) : bl0 in
             let ba = ev_mark_mask(wr64(wr64(bl, 3712 + tid * 8, tb + plen), 3776 + tid * 8, rd64(bl, 3776 + tid * 8) + plen), 8) in
             let br = relay_dispatch(ba, ftype, sid, seq, flags, plen) in
             ftype == 5 ? wr64(br, 3840, 3) : br
