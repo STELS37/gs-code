@@ -170,6 +170,58 @@ fn oob_read_u64_edge() -> int = mem_read_u64(65530);
 fn oob_write_stdout_edge() -> int = io_write_stdout(65530, 16);
 """
 
+FRAME_RPC_GS = """\
+fn read_u32_le(addr: int) -> int {
+    return mem_read_u8(addr)
+        | (mem_read_u8(addr + 1) << 8)
+        | (mem_read_u8(addr + 2) << 16)
+        | (mem_read_u8(addr + 3) << 24);
+}
+
+fn fnv1a_slice(addr: int, n: int) -> int {
+    let mut h: int = 0xcbf29ce484222325;
+    let mut i: int = 0;
+    while i < n {
+        h = (h ^ mem_read_u8(addr + i)) * 0x100000001b3;
+        i = i + 1;
+    }
+    return h;
+}
+
+fn handle_frame() -> int {
+    let n: int = io_read_stdin(0, 512);
+    if n < 8 {
+        return 3;
+    }
+    let magic: int = read_u32_le(0);
+    if magic != 0x31465347 {  // "GSF1"
+        return 3;
+    }
+    let plen: int = read_u32_le(4);
+    if plen < 0 || plen > 504 || n < 8 + plen {
+        return 3;
+    }
+    let h: int = fnv1a_slice(8, plen);
+    // Response at offset 1024: "GSR1" + u32_le(plen) + u64_le(h) = 16 bytes
+    mem_write_u8(1024, 71);   // 'G'
+    mem_write_u8(1025, 83);   // 'S'
+    mem_write_u8(1026, 82);   // 'R'
+    mem_write_u8(1027, 49);   // '1'
+    mem_write_u8(1028, plen & 0xff);
+    mem_write_u8(1029, (plen >> 8) & 0xff);
+    mem_write_u8(1030, (plen >> 16) & 0xff);
+    mem_write_u8(1031, (plen >> 24) & 0xff);
+    mem_write_u64(1032, h);
+    let wrote: int = io_write_stdout(1024, 16);
+    if wrote != 16 {
+        return 4;
+    }
+    return 0;
+}
+
+fn oob_read_stdin_edge() -> int = io_read_stdin(65530, 16);
+"""
+
 
 def ref_fnv1a_stream(n: int) -> int:
     h = 0xCBF29CE484222325
@@ -381,13 +433,72 @@ def main() -> int:
             rao = subprocess.run([qemu_bin, ao["output_path"]], capture_output=True, timeout=10)
             assert rao.returncode == 139, f"aarch64 {fn}: expected OOB exit 139, got {rao.returncode}"
 
+        # 6. Bidirectional Frame-ABI stdin -> transform -> stdout RPC (frame_rpc.gs)
+        rpc_file = p1 / "frame_rpc.gs"
+        rpc_file.write_text(FRAME_RPC_GS, encoding="utf-8")
+        payload = b"hello-gs-multiarch-stdin-rpc!"
+        req_frame = b"GSF1" + struct.pack("<I", len(payload)) + payload
+        fnv_p = 0xCBF29CE484222325
+        for bb in payload:
+            fnv_p = ((fnv_p ^ bb) * 0x100000001B3) & ((1 << 64) - 1)
+        exp_resp = b"GSR1" + struct.pack("<IQ", len(payload), fnv_p)
+        bad_magic = b"BAD!" + struct.pack("<I", 2) + b"hi"
+        bad_trunc = b"GSF1" + struct.pack("<I", 10) + b"short"
+
+        wr1 = run_lower(rpc_file, "wasm32-mvp", p1)
+        wr2 = run_lower(rpc_file, "wasm32-mvp", p2)
+        assert wr1["sha256"] == wr2["sha256"]
+        assert wr1["meta"]["uses_io_read"] is True and wr1["meta"]["uses_io_write"] is True
+
+        js_rpc = (
+            "const fs=require('fs');"
+            "const buf=fs.readFileSync(process.argv[1]);"
+            "const req=fs.readFileSync(0);"
+            "let memRef=null; let out=Buffer.alloc(0);"
+            "const imports={env:{"
+            "io_read:(ptr,max)=>{const n=Math.min(req.length,max); req.copy(Buffer.from(memRef.buffer,ptr,n),0,0,n); return n;},"
+            "io_write:(ptr,len)=>{out=Buffer.concat([out,Buffer.from(new Uint8Array(memRef.buffer,ptr,len))]); return len;}"
+            "}};"
+            "WebAssembly.instantiate(buf,imports).then(({instance})=>{"
+            "const ex=instance.exports; memRef=ex.memory;"
+            "const rc=Number(ex.handle_frame());"
+            "if(rc===0) process.stdout.write(out);"
+            "if(process.argv[2]==='trap'){let t=false; try{ex.oob_read_stdin_edge();}catch(e){t=true;} process.exit(t?139:4);}"
+            "process.exit(rc);"
+            "}).catch(e=>{console.error(e);process.exit(5);});"
+        )
+        rw_ok = subprocess.run([node_bin, "-e", js_rpc, wr1["output_path"]], input=req_frame, capture_output=True, timeout=15)
+        assert rw_ok.returncode == 0 and rw_ok.stdout == exp_resp, f"wasm rpc ok fail: rc={rw_ok.returncode} out={rw_ok.stdout!r}"
+        rw_bm = subprocess.run([node_bin, "-e", js_rpc, wr1["output_path"]], input=bad_magic, capture_output=True, timeout=15)
+        assert rw_bm.returncode == 3, f"wasm rpc bad magic expected rc=3, got {rw_bm.returncode}"
+        rw_tr = subprocess.run([node_bin, "-e", js_rpc, wr1["output_path"]], input=bad_trunc, capture_output=True, timeout=15)
+        assert rw_tr.returncode == 3, f"wasm rpc trunc expected rc=3, got {rw_tr.returncode}"
+        rw_oob = subprocess.run([node_bin, "-e", js_rpc, wr1["output_path"], "trap"], input=b"", capture_output=True, timeout=15)
+        assert rw_oob.returncode == 139, f"wasm rpc oob expected rc=139, got {rw_oob.returncode}"
+
+        ar1 = run_lower(rpc_file, "aarch64-linux-elf64", p1, entry="handle_frame", args="")
+        ar2 = run_lower(rpc_file, "aarch64-linux-elf64", p2, entry="handle_frame", args="")
+        assert ar1["sha256"] == ar2["sha256"]
+        assert check_zero_libc(Path(ar1["output_path"])) == (0, 0, 0)
+        ra_ok = subprocess.run([qemu_bin, ar1["output_path"]], input=req_frame, capture_output=True, timeout=10)
+        assert ra_ok.returncode == 0 and ra_ok.stdout == exp_resp, f"aarch64 rpc ok fail: rc={ra_ok.returncode} out={ra_ok.stdout!r}"
+        ra_bm = subprocess.run([qemu_bin, ar1["output_path"]], input=bad_magic, capture_output=True, timeout=10)
+        assert ra_bm.returncode == 3, f"aarch64 rpc bad magic expected rc=3, got {ra_bm.returncode}"
+        ra_tr = subprocess.run([qemu_bin, ar1["output_path"]], input=bad_trunc, capture_output=True, timeout=10)
+        assert ra_tr.returncode == 3, f"aarch64 rpc trunc expected rc=3, got {ra_tr.returncode}"
+        ar_oob = run_lower(rpc_file, "aarch64-linux-elf64", p1, entry="oob_read_stdin_edge", args="")
+        ra_oob = subprocess.run([qemu_bin, ar_oob["output_path"]], capture_output=True, timeout=10)
+        assert ra_oob.returncode == 139, f"aarch64 rpc oob expected rc=139, got {ra_oob.returncode}"
+
     print(
-        f"PASS: GS-MULTIARCH-LINEAR-MEMORY-BYTES-AND-REAL-IO "
+        f"PASS: GS-MULTIARCH-STDIN-FRAME-PROTOCOL-AND-CAP-REPORT "
         f"det=2/2 fail_closed=7/7 zero_libc=0/0/0 "
         f"wasm32_algo=20/20:{w1['bytes']}B:{w1['sha256_12']} "
         f"wasm32_io=14B+4traps:{wi1['bytes']}B:{wi1['sha256_12']} "
+        f"wasm32_rpc=16B+2neg+oob:{wr1['bytes']}B:{wr1['sha256_12']} "
         f"aarch64_algo={len(a_cases)}/{len(a_cases)} "
         f"aarch64_io=14B+4traps:{ai1['bytes']}B:{ai1['sha256_12']} "
+        f"aarch64_rpc=16B+2neg+oob:{ar1['bytes']}B:{ar1['sha256_12']} "
         f"caps_honest=emit_only"
     )
     return 0

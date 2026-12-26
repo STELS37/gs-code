@@ -21,12 +21,13 @@ zero external assemblers):
       unary (-, +, !, ~),
       binary (||, &&, |, ^, &, ==, !=, <, <=, >, >=, <<, >>, +, -, *, /, %),
       parentheses, if cond { a } else { b }, direct calls f(e1, ...).
-  - Bounded linear memory (64 KiB) & minimal stdout I/O builtins (fail-closed OOB):
+  - Bounded linear memory (64 KiB) & minimal stdin/stdout I/O builtins (fail-closed OOB):
       mem_read_u8(addr) -> int
       mem_write_u8(addr, val) -> int
       mem_read_u64(addr) -> int
       mem_write_u64(addr, val) -> int
       io_write_stdout(addr, len) -> int
+      io_read_stdin(addr, max_len) -> int
 """
 from __future__ import annotations
 
@@ -45,6 +46,7 @@ BUILTINS: dict[str, int] = {
     "mem_read_u64": 1,
     "mem_write_u64": 2,
     "io_write_stdout": 2,
+    "io_read_stdin": 2,
 }
 
 
@@ -497,8 +499,17 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
     fns = parse_gs_module(src)
     used_builtins = _validate_module(fns)
     uses_mem = bool(used_builtins)
-    uses_io = "io_write_stdout" in used_builtins
-    num_imports = 1 if uses_io else 0
+    uses_io_write = "io_write_stdout" in used_builtins
+    uses_io_read = "io_read_stdin" in used_builtins
+    import_fields: list[bytes] = []
+    import_idx: dict[str, int] = {}
+    if uses_io_write:
+        import_idx["io_write_stdout"] = len(import_fields)
+        import_fields.append(b"io_write")
+    if uses_io_read:
+        import_idx["io_read_stdin"] = len(import_fields)
+        import_fields.append(b"io_read")
+    num_imports = len(import_fields)
 
     fn_idx_map = {fn.name: num_imports + idx for idx, fn in enumerate(fns)}
 
@@ -513,7 +524,7 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
             type_list.append(key)
         return type_map[key]
 
-    io_type_idx = get_type_idx(b"\x7F\x7F", b"\x7F") if uses_io else -1  # (i32, i32) -> i32
+    io_type_idx = get_type_idx(b"\x7F\x7F", b"\x7F") if num_imports > 0 else -1  # (i32, i32) -> i32
     fn_types = [get_type_idx(b"\x7E" * len(fn.params), b"\x7E") for fn in fns]
 
     t_payload = bytearray(encode_uleb128(len(type_list)))
@@ -525,15 +536,16 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
         t_payload.extend(r_b)
 
     imp_sec = b""
-    if uses_io:
-        mod_b, field_b = b"env", b"io_write"
-        imp_payload = (
-            encode_uleb128(1)
-            + encode_uleb128(len(mod_b)) + mod_b
-            + encode_uleb128(len(field_b)) + field_b
-            + b"\x00" + encode_uleb128(io_type_idx)
-        )
-        imp_sec = _wasm_sec(2, imp_payload)
+    if num_imports > 0:
+        mod_b = b"env"
+        imp_payload = bytearray(encode_uleb128(num_imports))
+        for field_b in import_fields:
+            imp_payload.extend(
+                encode_uleb128(len(mod_b)) + mod_b
+                + encode_uleb128(len(field_b)) + field_b
+                + b"\x00" + encode_uleb128(io_type_idx)
+            )
+        imp_sec = _wasm_sec(2, bytes(imp_payload))
 
     f_payload = bytearray(encode_uleb128(len(fns)))
     for ti in fn_types:
@@ -702,7 +714,7 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
                     code.append(0x20); code.extend(encode_uleb128(sv))
                     code.extend(b"\x37\x00\x00")  # i64.store align=0 off=0
                     code.append(0x20); code.extend(encode_uleb128(sv))
-                elif callee == "io_write_stdout":
+                elif callee in ("io_write_stdout", "io_read_stdin"):
                     sa = get_scratch("_ma")
                     sl = get_scratch("_ml")
                     emit_expr(cargs[0])
@@ -721,8 +733,9 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
                     code.append(0xA7)
                     code.append(0x20); code.extend(encode_uleb128(sl))
                     code.append(0xA7)
-                    code.extend(b"\x10\x00")  # call import 0 (env.io_write)
-                    code.append(0xAC)         # i64.extend_i32_s
+                    code.append(0x10)
+                    code.extend(encode_uleb128(import_idx[callee]))
+                    code.append(0xAC)  # i64.extend_i32_s
                 else:
                     for arg in cargs:
                         emit_expr(arg)
@@ -800,7 +813,8 @@ def compile_gs_to_wasm32(src: str) -> tuple[bytes, dict[str, Any]]:
         "functions": [fn.name for fn in fns],
         "arities": {fn.name: len(fn.params) for fn in fns},
         "uses_memory": uses_mem,
-        "uses_io_write": uses_io,
+        "uses_io_write": uses_io_write,
+        "uses_io_read": uses_io_read,
         "mem_size": MEM_SIZE if uses_mem else 0,
     }
     return wasm, meta
@@ -1054,7 +1068,7 @@ def compile_gs_to_aarch64_elf64(
                     a.emit_mov_imm64(9, A64_MEM_VADDR)
                     a.emit(0xF8206921)  # str x1, [x9, x0]
                     a.emit(0xAA0103E0)  # mov x0, x1
-                elif callee == "io_write_stdout":
+                elif callee in ("io_write_stdout", "io_read_stdin"):
                     emit_expr(cargs[0])
                     a.push_x0()
                     emit_expr(cargs[1])
@@ -1070,9 +1084,13 @@ def compile_gs_to_aarch64_elf64(
                     a.emit_branch("b_hi", "_trap_oob")
                     a.emit_mov_imm64(9, A64_MEM_VADDR)
                     a.emit(0x8B030121)  # add x1, x9, x3 (buf ptr)
-                    a.emit_mov_imm64(0, 1)  # fd = 1 (stdout)
-                    a.emit(0xD2800808)  # movz x8, #64 (SYS_write)
-                    a.emit(0xD4000001)  # svc #0 -> x0 = bytes written
+                    if callee == "io_write_stdout":
+                        a.emit_mov_imm64(0, 1)  # fd = 1 (stdout)
+                        a.emit(0xD2800808)      # movz x8, #64 (SYS_write)
+                    else:
+                        a.emit_mov_imm64(0, 0)  # fd = 0 (stdin)
+                        a.emit(0xD28007E8)      # movz x8, #63 (SYS_read)
+                    a.emit(0xD4000001)          # svc #0 -> x0 = bytes transferred
                 else:
                     for ca in cargs:
                         emit_expr(ca)

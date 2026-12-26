@@ -1305,31 +1305,6 @@
       "mandatory": true
     },
     {
-      "id": "test-multiarch-gs-lower",
-      "category": "phase5-multiarch-arena",
-      "source": "scripts/test-multiarch-gs-lower.py",
-      "tool": "python3",
-      "inputs": [
-        "scripts/test-multiarch-gs-lower.py",
-        "scripts/gs_mini_lower.py",
-        "scripts/gs-target-emit.py",
-        "ci/platform-capabilities.json"
-      ],
-      "dependencies": [
-        "python3",
-        "node",
-        "qemu-aarch64",
-        "readelf"
-      ],
-      "cmd": [
-        "python3",
-        "scripts/test-multiarch-gs-lower.py"
-      ],
-      "expected_result": "exit 0 and PASS: GS-MULTIARCH-LINEAR-MEMORY-BYTES-AND-REAL-IO det=2/2 fail_closed=7/7 zero_libc=0/0/0 wasm32_algo=20/20 wasm32_io=14B+4traps aarch64_io=14B+4traps",
-      "real_failure_mode": "real .gs lowering regression on wasm32-mvp or aarch64-linux-elf64 (loops, mutable locals, bitwise ops, linear memory bounds checks, stdout SYS_write/io_write parity, zero-libc, fail-closed validation, or dishonest capabilities)",
-      "mandatory": true
-    },
-    {
       "id": "verify-s4-rs-hop256-full-cutover",
       "category": "selfhost-cutover",
       "source": "scripts/verify-s4-rs-hop256-full-cutover.py",
@@ -1351,6 +1326,31 @@
       ],
       "expected_result": "exit 0 and S4_RS_HOP256_FULL_CUTOVER_PASS (6/6 prod apps same_bin, game_session missed_16_7ms=0, rollback & auto-rollback restored 6d7918c6)",
       "real_failure_mode": "regression in S4 rs_hop256 full cutover readiness (bootstrap fixpoint, 6/6 app parity, persistent game_session, instant rollback, or tamper auto-rollback)",
+      "mandatory": true
+    },
+    {
+      "id": "test-multiarch-gs-lower",
+      "category": "phase5-multiarch-arena",
+      "source": "scripts/test-multiarch-gs-lower.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-gs-lower.py",
+        "scripts/gs_mini_lower.py",
+        "scripts/gs-target-emit.py",
+        "ci/platform-capabilities.json"
+      ],
+      "dependencies": [
+        "python3",
+        "node",
+        "qemu-aarch64",
+        "readelf"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-multiarch-gs-lower.py"
+      ],
+      "expected_result": "exit 0 and PASS: GS-MULTIARCH-STDIN-FRAME-PROTOCOL-AND-CAP-REPORT det=2/2 fail_closed=7/7 zero_libc=0/0/0 wasm32_rpc=16B+2neg+oob aarch64_rpc=16B+2neg+oob",
+      "real_failure_mode": "real .gs lowering regression on wasm32-mvp or aarch64-linux-elf64 (loops, mutable locals, bitwise ops, linear memory bounds checks, bidirectional stdin/stdout Frame-ABI RPC parity, zero-libc, fail-closed validation, or dishonest capabilities)",
       "mandatory": true
     }
   ]
