@@ -1717,9 +1717,33 @@ fn ev_handle_amp_epoch(b:int, sid:int, seq:int, flags:int, plen:int) -> int =
     mux_send_frame(r3, 21, sid, seq, 8, 3848)
   );
 
+// ---- Mission 4.4 Path Migration, Burst-Loss Re-Sync & Stateless Reset Guard (ftype=22) ----
+//   4240 = path_id_cur              (current validated path ID)
+//   4248 = path_mig_ok_cnt          (validated path migration count)
+//   4256 = stateless_reset_spoof_cnt (rejected spoofed stateless-reset attempts)
+//   4264 = loss_resync_cnt          (burst-loss re-sync completions)
+//   4272 = reset_token_tag          (expected stateless-reset / migration token tag)
+effect(net_tcp, read, write, close, mmap)
+fn ev_handle_path_mig(b:int, sid:int, seq:int, flags:int, plen:int) -> int =
+  let b0 = (flags & 1) != 0 ? wr64(b, 4272, plen & 65535) : b in
+  let tok = rd64(b0, 4272) in
+  let bad_mig = ((flags & 2) != 0 && tok != 0 && plen != tok) ? 1 : 0 in
+  let b1 = ((flags & 2) != 0 && bad_mig == 0) ? wr64(wr64(b0, 4240, sid + 1), 4248, rd64(b0, 4248) + 1) : b0 in
+  let bad_rst = ((flags & 4) != 0 && plen != tok) ? 1 : 0 in
+  let b2 = bad_rst == 1 ? wr64(b1, 4256, rd64(b1, 4256) + 1) : b1 in
+  let b3 = (flags & 8) != 0 ? wr64(b2, 4264, rd64(b2, 4264) + 1) : b2 in
+  (bad_mig == 1 || bad_rst == 1) ? mux_send_frame(b3, 8, sid, seq, 0, 32780) : (
+    let r0 = wr16be(b3, 3848, rd64(b3, 4240) & 65535) in
+    let r1 = wr16be(r0, 3850, rd64(r0, 4248) & 65535) in
+    let r2 = wr16be(r1, 3852, rd64(r1, 4256) & 65535) in
+    let r3 = wr16be(r2, 3854, rd64(r2, 4264) & 65535) in
+    mux_send_frame(r3, 22, sid, seq, 8, 3848)
+  );
+
 effect(net_tcp, read, write, close, mmap)
 fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> int =
   let b_ev = wr64(wr64(wr64(b, 3816, rd64(b, 3816) + 1), 3808, rd64(b, 3808) | (1 << sid)), 3840, 1) in
+  ftype == 22 ? ev_handle_path_mig(b_ev, sid, seq, flags, plen) : (
   ftype == 21 ? ev_handle_amp_epoch(b_ev, sid, seq, flags, plen) : (
   ftype == 20 ? ev_handle_fairness_audit(b_ev, sid, seq, flags) : (
   ftype == 19 ? ev_handle_mtu_reap(b_ev, sid, seq, flags) : (
@@ -1766,7 +1790,7 @@ fn ev_dispatch_ready(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) ->
         ftype == 5 ? wr64(br, 3840, 3) : br
       )
     )
-  ))))));
+  )))))));
 
 effect(net_tcp, read, write, close, mmap)
 fn mux_process_one(b:int, rct_len:int) -> int =
