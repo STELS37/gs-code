@@ -100,13 +100,9 @@ fn pool_end(b:int) -> int =
   b + start + ((w + u) & 0);
 
 effect(mmap)
-fn cstr_len_step(acc:int, i:int, s:int) -> int =
-  acc > 0 ? acc : (ub(s, i) == 0 ? i + 1 : 0);
-
-effect(mmap)
 fn cstr_len(s:int, acc:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0, s) in
-  (r > 0 ? r - 1 : 4096) + (acc & 0);
+  let r = bslice_find_u8(s, 0, 4096, 0) in
+  (r >= 0 ? r : 4096) + (acc & 0);
 
 effect(write)
 fn write_chunk(fd:int, buf:int, len:int) -> int =
@@ -179,26 +175,13 @@ fn copy_it(acc:int, i:int, st:int) -> int =
   let src = rd_u64_le(st, 40) in
   acc + (wr_b(dst, i, ub(src, i)) & 0);
 
+effect(mmap)
 fn copy_bytes(st:int, dst:int, src:int, len:int) -> int =
-  len <= 0 ? 0 :
-  let a = wr_u64_le(st, 32, dst) in
-  let b = wr_u64_le(st, 40, src) in
-  iterate(copy_it, len, 0, st + ((a + b) & 0)) & 0;
+  bslice_copy_n(dst, 0, src, 0, len) + (st & 0);
 
-fn buf_eq_it(acc:int, i:int, st:int) -> int =
-  rd_u64_le(st, 48) == 0 ? acc :
-  let b1 = rd_u64_le(st, 32) in
-  let b2 = rd_u64_le(st, 40) in
-  ub(b1, i) == ub(b2, i) ? acc :
-  let w = wr_u64_le(st, 48, 0) in
-  acc + (w & 0);
-
+effect(mmap)
 fn buf_eq(st:int, buf1:int, buf2:int, len:int) -> int =
-  let a = wr_u64_le(st, 32, buf1) in
-  let b = wr_u64_le(st, 40, buf2) in
-  let c = wr_u64_le(st, 48, 1) in
-  let r = iterate(buf_eq_it, len, 0, st + ((a + b + c) & 0)) in
-  rd_u64_le(st + (r & 0), 48);
+  bslice_eq_n(buf1, 0, buf2, 0, len, st);
 
 fn match_at_it(acc:int, i:int, st:int) -> int =
   acc != 0 ? acc :

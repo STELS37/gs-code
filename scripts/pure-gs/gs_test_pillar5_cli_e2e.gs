@@ -15,34 +15,15 @@ fn rd_u64(b:int, off:int) -> int =
 fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc :
-  (buf_byte(p, i) == 0 ? i : acc);
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  let r = iterate(cstr_len_step, 4096, 0 - 1, p) in
-  r < 0 ? 4096 : r;
-
-fn cpy_step(acc:int, i:int, st:int) -> int =
-  let src = rd_u64(st, 0) in
-  let dst = rd_u64(st, 8) in
-  let w = buf_set_byte(dst, i, buf_byte(src, i)) in
-  acc + w * 0 + 1;
-
+  let r = bslice_find_u8(p, 0, 4096, 0) in r >= 0 ? r : 4096;
+effect(mmap)
 fn mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
-  n <= 0 ? 0 :
-  let u = wr_u64(tmp, 0, src) + wr_u64(tmp, 8, dst) in
-  iterate(cpy_step, n + u * 0, 0, tmp);
-
-fn eq_step(acc:int, i:int, st:int) -> int =
-  acc == 0 ? 0 :
-  let a = rd_u64(st, 0) in
-  let b = rd_u64(st, 8) in
-  buf_byte(a, i) == buf_byte(b, i) ? 1 : 0;
-
+  bslice_copy_n(dst, 0, src, 0, n) + (tmp & 0);
+effect(mmap)
 fn mem_eq(a:int, b:int, n:int, tmp:int) -> int =
-  let u = wr_u64(tmp, 0, a) + wr_u64(tmp, 8, b) in
-  iterate(eq_step, n + u * 0, 1, tmp);
+  bslice_eq_n(a, 0, b, 0, n, tmp);
 
 fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
