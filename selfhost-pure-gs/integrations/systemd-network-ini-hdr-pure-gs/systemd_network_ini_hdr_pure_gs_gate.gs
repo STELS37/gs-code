@@ -24,8 +24,6 @@
 //   110: seen_net (0/1)
 //   111: seen_route (0/1)
 //   112..122: seen flag for key 1..11
-//   123: ipv4_ok (temp scratch)
-//   124: ipv4_end (temp scratch)
 //   200..263: token buffer (max 64 bytes)
 //   300..343: per-vector pass flag (1=PASS, 0=FAIL)
 //   400..443: per-vector actual err_code
@@ -95,8 +93,6 @@ fn is_dhcp_enum(s: ints, n: int) -> int =
      ((n == 4 && m4(s, 0, 105, 112, 118, 52) == 1) ? 1 :
       ((n == 4 && m4(s, 0, 105, 112, 118, 54) == 1) ? 1 : 0)));
 
-// Strict octet parser on token buffer starting at pos (no leading zero)
-// Returns next pos if valid (0..255), or -1
 fn parse_dec_octet(s: ints, pos: int, n: int, maxv: int) -> int =
     (pos >= n || is_digit(gt(s, pos)) == 0) ? -1 :
     let d0 = gt(s, pos) - 48 in
@@ -109,7 +105,6 @@ fn parse_dec_octet(s: ints, pos: int, n: int, maxv: int) -> int =
       let v3 = v2 * 10 + d2 in
       ((v3 <= maxv) ? pos + 3 : -1)));
 
-// Returns end pos of IPv4 address if valid, or -1
 fn parse_ipv4_end(s: ints, n: int) -> int =
     let p1 = parse_dec_octet(s, 0, n, 255) in
     (p1 < 0 || p1 >= n || gt(s, p1) != 46) ? -1 :
@@ -120,27 +115,23 @@ fn parse_ipv4_end(s: ints, n: int) -> int =
     parse_dec_octet(s, p3 + 1, n, 255);
 
 fn check_ipv4_ok(s: ints, n: int) -> int =
-    let e = parse_ipv4_end(s, n) in
-    (e == n) ? 1 : 0;
+    (parse_ipv4_end(s, n) == n) ? 1 : 0;
 
 fn check_cidr_ok(s: ints, n: int) -> int =
     let e = parse_ipv4_end(s, n) in
     (e < 0 || e >= n || gt(s, e) != 47) ? 0 :
-    let p = parse_dec_octet(s, e + 1, n, 32) in
-    (p == n) ? 1 : 0;
+    ((parse_dec_octet(s, e + 1, n, 32) == n) ? 1 : 0);
 
-// MACAddress: XX:XX:XX:XX:XX:XX (len 17)
 fn hx2(s: ints, o: int) -> int = (is_hex(gt(s, o)) == 1 && is_hex(gt(s, o + 1)) == 1) ? 1 : 0;
 fn check_mac_ok(s: ints, n: int) -> int =
     (n != 17) ? 0 :
-    (hx2(s, 0) == 1 && gt(s, 2) == 58 &&
-     hx2(s, 3) == 1 && gt(s, 5) == 58 &&
-     hx2(s, 6) == 1 && gt(s, 8) == 58 &&
-     hx2(s, 9) == 1 && gt(s, 11) == 58 &&
-     hx2(s, 12) == 1 && gt(s, 14) == 58 &&
-     hx2(s, 15) == 1) ? 1 : 0;
+    ((hx2(s, 0) == 1 && gt(s, 2) == 58 &&
+      hx2(s, 3) == 1 && gt(s, 5) == 58 &&
+      hx2(s, 6) == 1 && gt(s, 8) == 58 &&
+      hx2(s, 9) == 1 && gt(s, 11) == 58 &&
+      hx2(s, 12) == 1 && gt(s, 14) == 58 &&
+      hx2(s, 15) == 1) ? 1 : 0);
 
-// Unrolled domain check (max 48 chars) without nested iterate
 fn dom_char_step(s: ints, off: int, n: int, prev: int) -> int =
     (off >= n) ? prev :
     (prev < 0) ? -1 :
@@ -160,18 +151,15 @@ fn dom_chk8(s: ints, off: int, n: int, st: int) -> int =
     dom_char_step(s, off + 7, n, r6);
 
 fn check_dom_ok(s: ints, n: int) -> int =
-    (n < 1 || n > 48) ? 0 :
+    (n < 1 || n > 32) ? 0 :
     let start = (gt(s, 0) == 126) ? 1 : 0 in
     (start >= n) ? 0 :
     let st0 = dom_chk8(s, start, n, 0) in
     let st1 = dom_chk8(s, start + 8, n, st0) in
     let st2 = dom_chk8(s, start + 16, n, st1) in
     let st3 = dom_chk8(s, start + 24, n, st2) in
-    let st4 = dom_chk8(s, start + 32, n, st3) in
-    let st5 = dom_chk8(s, start + 40, n, st4) in
-    (st5 == 1) ? 1 : 0;
+    (st3 == 1) ? 1 : 0;
 
-// Unrolled Name/VLAN ident check (max 32 chars)
 fn nm_chk8(s: ints, off: int, n: int, ok: int, is_vlan: int) -> int =
     let c0 = (off < n && ok == 1) ? ((is_vlan == 1) ? is_vlan_ch(gt(s, off)) : is_name_ch(gt(s, off))) : ok in
     let c1 = (off + 1 < n && c0 == 1) ? ((is_vlan == 1) ? is_vlan_ch(gt(s, off + 1)) : is_name_ch(gt(s, off + 1))) : c0 in
@@ -183,11 +171,10 @@ fn nm_chk8(s: ints, off: int, n: int, ok: int, is_vlan: int) -> int =
     (off + 7 < n && c6 == 1) ? ((is_vlan == 1) ? is_vlan_ch(gt(s, off + 7)) : is_name_ch(gt(s, off + 7))) : c6;
 
 fn check_ident_ok(s: ints, n: int, is_vlan: int) -> int =
-    (n < 1 || n > 32) ? 0 :
+    (n < 1 || n > 24) ? 0 :
     let a = nm_chk8(s, 0, n, 1, is_vlan) in
     let b = nm_chk8(s, 8, n, a, is_vlan) in
-    let c = nm_chk8(s, 16, n, b, is_vlan) in
-    nm_chk8(s, 24, n, c, is_vlan);
+    nm_chk8(s, 16, n, b, is_vlan);
 
 fn reset_tok(s: ints) -> ints =
     let s1 = si(s, 105, 0) in
@@ -368,7 +355,6 @@ fn rec_vec(s: ints, idx: int, n: int, want_ok: int) -> ints =
     let s4 = (pv == 1) ? si(s3, 1, pass + 1) : si(s3, 2, fail + 1) in
     si(s4, 3, tot + 1);
 
-// Byte writers into s[500+off..]
 fn w1(s: ints, o: int, a: int) -> ints = ints_set(s, 500 + o, a);
 fn w2(s: ints, o: int, a: int, b: int) -> ints = w1(w1(s, o, a), o + 1, b);
 fn w3(s: ints, o: int, a: int, b: int, c: int) -> ints = w1(w2(s, o, a, b), o + 2, c);
@@ -378,141 +364,92 @@ fn w6(s: ints, o: int, a: int, b: int, c: int, d: int, e: int, f: int) -> ints =
 fn w8(s: ints, o: int, a: int, b: int, c: int, d: int, e: int, f: int, g: int, h: int) -> ints =
     w4(w4(s, o, a, b, c, d), o + 4, e, f, g, h);
 
-// Common headers/fragments
-fn w_sm(s: ints, o: int) -> ints = w8(s, o, 91, 77, 97, 116, 99, 104, 93, 10);              // "[Match]\n" (8)
-fn w_sn(s: ints, o: int) -> ints = w2(w8(s, o, 91, 78, 101, 116, 119, 111, 114, 107), o + 8, 93, 10); // "[Network]\n" (10)
-fn w_sr(s: ints, o: int) -> ints = w8(s, o, 91, 82, 111, 117, 116, 101, 93, 10);              // "[Route]\n" (8)
-fn w_kname(s: ints, o: int) -> ints = w6(s, o, 78, 97, 109, 101, 61, 101);                    // "Name=e" (6)
-fn w_name_eq(s: ints, o: int) -> ints = w4(s, o, 78, 97, 109, 101);                           // "Name" (4)
-fn w_mac_eq(s: ints, o: int) -> ints = w3(w8(s, o, 77, 65, 67, 65, 100, 100, 114, 101), o + 8, 115, 115, 61); // "MACAddress=" (11)
-fn w_dhcp_eq(s: ints, o: int) -> ints = w6(s, o, 68, 72, 67, 80, 61, 121);                    // "DHCP=y" (6)
-fn w_dhcp_p(s: ints, o: int) -> ints = w4(s, o, 68, 72, 67, 80);                              // "DHCP" (4)
-fn w_addr_eq(s: ints, o: int) -> ints = w8(s, o, 65, 100, 100, 114, 101, 115, 115, 61);       // "Address=" (8)
-fn w_gw_eq(s: ints, o: int) -> ints = w8(s, o, 71, 97, 116, 101, 119, 97, 121, 61);           // "Gateway=" (8)
-fn w_dns_eq(s: ints, o: int) -> ints = w4(s, o, 68, 78, 83, 61);                              // "DNS=" (4)
-fn w_dom_eq(s: ints, o: int) -> ints = w8(s, o, 68, 111, 109, 97, 105, 110, 115, 61);         // "Domains=" (8)
-fn w_fwd_eq(s: ints, o: int) -> ints = w2(w8(s, o, 73, 80, 70, 111, 114, 119, 97, 114), o + 8, 100, 61); // "IPForward=" (10)
-fn w_vlan_eq(s: ints, o: int) -> ints = w6(s, o, 86, 76, 65, 78, 61, 118);                    // "VLAN=v" (6)
-fn w_dest_eq(s: ints, o: int) -> ints = w4(w8(s, o, 68, 101, 115, 116, 105, 110, 97, 116), o + 8, 105, 111, 110, 61); // "Destination=" (12)
-
-fn w_yes_nl(s: ints, o: int) -> ints = w4(s, o, 121, 101, 115, 10);                           // "yes\n" (4)
-fn w_no_nl(s: ints, o: int) -> ints = w3(s, o, 110, 111, 10);                                 // "no\n" (3)
-fn w_eth0(s: ints, o: int) -> ints = w4(s, o, 101, 116, 104, 48);                             // "eth0" (4)
-fn w_10_0_0_1(s: ints, o: int) -> ints = w8(s, o, 49, 48, 46, 48, 46, 48, 46, 49);            // "10.0.0.1" (8)
-fn w_10_0_0_0_24(s: ints, o: int) -> ints = w3(w8(s, o, 49, 48, 46, 48, 46, 48, 46, 48), o + 8, 47, 50, 52); // "10.0.0.0/24" (11)
+fn w_sm(s: ints, o: int) -> ints = w8(s, o, 91, 77, 97, 116, 99, 104, 93, 10);
+fn w_sn(s: ints, o: int) -> ints = w2(w8(s, o, 91, 78, 101, 116, 119, 111, 114, 107), o + 8, 93, 10);
+fn w_sr(s: ints, o: int) -> ints = w8(s, o, 91, 82, 111, 117, 116, 101, 93, 10);
+fn w_name_eq(s: ints, o: int) -> ints = w4(s, o, 78, 97, 109, 101);
+fn w_mac_eq(s: ints, o: int) -> ints = w3(w8(s, o, 77, 65, 67, 65, 100, 100, 114, 101), o + 8, 115, 115, 61);
+fn w_dhcp_p(s: ints, o: int) -> ints = w4(s, o, 68, 72, 67, 80);
+fn w_addr_eq(s: ints, o: int) -> ints = w8(s, o, 65, 100, 100, 114, 101, 115, 115, 61);
+fn w_gw_eq(s: ints, o: int) -> ints = w8(s, o, 71, 97, 116, 101, 119, 97, 121, 61);
+fn w_dns_eq(s: ints, o: int) -> ints = w4(s, o, 68, 78, 83, 61);
+fn w_dom_eq(s: ints, o: int) -> ints = w8(s, o, 68, 111, 109, 97, 105, 110, 115, 61);
+fn w_fwd_eq(s: ints, o: int) -> ints = w2(w8(s, o, 73, 80, 70, 111, 114, 119, 97, 114), o + 8, 100, 61);
+fn w_vlan_eq(s: ints, o: int) -> ints = w6(s, o, 86, 76, 65, 78, 61, 118);
+fn w_dest_eq(s: ints, o: int) -> ints = w4(w8(s, o, 68, 101, 115, 116, 105, 110, 97, 116), o + 8, 105, 111, 110, 61);
+fn w_yes_nl(s: ints, o: int) -> ints = w4(s, o, 121, 101, 115, 10);
+fn w_no_nl(s: ints, o: int) -> ints = w3(s, o, 110, 111, 10);
+fn w_eth0(s: ints, o: int) -> ints = w4(s, o, 101, 116, 104, 48);
+fn w_10_0_0_1(s: ints, o: int) -> ints = w8(s, o, 49, 48, 46, 48, 46, 48, 46, 49);
+fn w_10_0_0_0_24(s: ints, o: int) -> ints = w3(w8(s, o, 49, 48, 46, 48, 46, 48, 46, 48), o + 8, 47, 50, 52);
 fn w_mac_ok(s: ints, o: int) -> ints =
-    w1(w8(w8(s, o, 48, 48, 58, 49, 49, 58, 50, 50), o + 8, 58, 97, 97, 58, 98, 98, 58, 99), o + 16, 99); // "00:11:22:aa:bb:cc" (17)
+    w1(w8(w8(s, o, 48, 48, 58, 49, 49, 58, 50, 50), o + 8, 58, 97, 97, 58, 98, 98, 58, 99), o + 16, 99);
 
 // Valid vectors 0..11 (12 total)
 fn run_valid(s: ints) -> ints =
-    // 0: "[Match]\nName=eth0\n" (18)
     let s0 = rec_vec(w1(w4(w1(w_name_eq(w_sm(s, 0), 8), 12, 61), 13, 101, 116, 104, 48), 17, 10), 0, 18, 1) in
-    // 1: "[Match]\nName=enp*\n" (18)
     let s1 = rec_vec(w1(w4(w1(w_name_eq(w_sm(s0, 0), 8), 12, 61), 13, 101, 110, 112, 42), 17, 10), 1, 18, 1) in
-    // 2: "[Match]\nMACAddress=00:11:22:aa:bb:cc\n" (37)
     let s2 = rec_vec(w1(w_mac_ok(w_mac_eq(w_sm(s1, 0), 8), 19), 36, 10), 2, 37, 1) in
-    // 3: "[Network]\nDHCP=yes\n" (19)
     let s3 = rec_vec(w_yes_nl(w1(w_dhcp_p(w_sn(s2, 0), 10), 14, 61), 15), 3, 19, 1) in
-    // 4: "[Network]\nDHCP=ipv4\n" (20)
     let s4 = rec_vec(w1(w4(w1(w_dhcp_p(w_sn(s3, 0), 10), 14, 61), 15, 105, 112, 118, 52), 19, 10), 4, 20, 1) in
-    // 5: "[Network]\nDHCP=ipv6\n" (20)
     let s5 = rec_vec(w1(w4(w1(w_dhcp_p(w_sn(s4, 0), 10), 14, 61), 15, 105, 112, 118, 54), 19, 10), 5, 20, 1) in
-    // 6: "[Network]\nAddress=10.0.0.0/24\n" (30)
     let s6 = rec_vec(w1(w_10_0_0_0_24(w_addr_eq(w_sn(s5, 0), 10), 18), 29, 10), 6, 30, 1) in
-    // 7: "[Network]\nGateway=10.0.0.1\nDNS=1.1.1.1\n" (39)
     let t7 = w8(w_dns_eq(w1(w_10_0_0_1(w_gw_eq(w_sn(s6, 0), 10), 18), 26, 10), 27), 31, 49, 46, 49, 46, 49, 46, 49, 10) in
     let s7 = rec_vec(t7, 7, 39, 1) in
-    // 8: "[Network]\nDomains=~lan ex.com\n" (30)
     let t8 = w4(w8(w_dom_eq(w_sn(s7, 0), 10), 18, 126, 108, 97, 110, 32, 101, 120, 46), 26, 99, 111, 109, 10) in
     let s8 = rec_vec(t8, 8, 30, 1) in
-    // 9: "[Network]\nIPForward=no\nVLAN=vlan10\n" (35)
     let t9 = w6(w_vlan_eq(w_no_nl(w_fwd_eq(w_sn(s8, 0), 10), 20), 23), 29, 108, 97, 110, 49, 48, 10) in
     let s9 = rec_vec(t9, 9, 35, 1) in
-    // 10: "[Route]\nDestination=10.0.0.0/24\nGateway=10.0.0.1\n" (49)
     let t10 = w1(w_10_0_0_1(w_gw_eq(w1(w_10_0_0_0_24(w_dest_eq(w_sr(s9, 0), 8), 20), 31, 10), 32), 40), 48, 10) in
     let s10 = rec_vec(t10, 10, 49, 1) in
-    // 11: CRLF + '#' + ';' + spaces + no trailing LF: "# c\r\n; d\r\n[Network]\r\nDHCP = no" (31)
-    let t11 = w4(w8(w2(w8(w4(w6(s10, 0, 35, 32, 99, 13, 10, 59), 6, 32, 100, 13, 10), 10, 91, 78, 101, 116, 119, 111, 114, 107), 18, 93, 13), 20, 10, 68, 72, 67, 80, 32, 61, 32), 28, 110, 111, 32, 35) in
+    let t11 = w2(w8(w2(w8(w4(w6(s10, 0, 35, 32, 99, 13, 10, 59), 6, 32, 100, 13, 10), 10, 91, 78, 101, 116, 119, 111, 114, 107), 18, 93, 13), 20, 10, 68, 72, 67, 80, 32, 61, 32), 28, 110, 111) in
     rec_vec(t11, 11, 30, 1);
 
 // Structural/bounds/unknown/duplicate rejections 12..27 (16 total)
 fn run_bad_struct(s: ints) -> ints =
-    // 12: empty (0)
     let s12 = rec_vec(s, 12, 0, 0) in
-    // 13: comments only: "# a\n; b\n" (8)
     let s13 = rec_vec(w8(s12, 0, 35, 32, 97, 10, 59, 32, 98, 10), 13, 8, 0) in
-    // 14: oversized (n=257)
     let s14 = rec_vec(s13, 14, 257, 0) in
-    // 15: section only (no keys): "[Network]\n" (10)
     let s15 = rec_vec(w_sn(s14, 0), 15, 10, 0) in
-    // 16: missing section header: "DHCP=yes\n" (9)
     let s16 = rec_vec(w_yes_nl(w1(w_dhcp_p(s15, 0), 4, 61), 5), 16, 9, 0) in
-    // 17: unknown section: "[Link]\nName=eth0\n" (17)
-    let t17 = w1(w_eth0(w1(w_name_eq(w8(s16, 0, 91, 76, 105, 110, 107, 93, 10, 78), 7), 11, 61), 12), 16, 10) in
     let s17 = rec_vec(w1(w_eth0(w1(w_name_eq(w6(w1(s16, 0, 91), 1, 76, 105, 110, 107, 93, 10), 7), 11, 61), 12), 16, 10), 17, 17, 0) in
-    // 18: duplicate [Match]: "[Match]\n[Match]\nName=eth0\n" (26)
     let s18 = rec_vec(w1(w_eth0(w1(w_name_eq(w_sm(w_sm(s17, 0), 8), 16), 20, 61), 21), 25, 10), 18, 26, 0) in
-    // 19: duplicate [Network]: "[Network]\n[Network]\nDHCP=no\n" (28)
     let s19 = rec_vec(w_no_nl(w1(w_dhcp_p(w_sn(w_sn(s18, 0), 10), 20), 24, 61), 25), 19, 28, 0) in
-    // 20: duplicate [Route]: "[Route]\n[Route]\nGateway=10.0.0.1\n" (33)
     let s20 = rec_vec(w1(w_10_0_0_1(w_gw_eq(w_sr(w_sr(s19, 0), 8), 16), 24), 32, 10), 20, 33, 0) in
-    // 21: unknown key in [Match]: "[Match]\nFoo=eth0\n" (17)
     let s21 = rec_vec(w1(w_eth0(w4(w_sm(s20, 0), 8, 70, 111, 111, 61), 12), 16, 10), 21, 17, 0) in
-    // 22: wrong section key: "[Match]\nDHCP=yes\n" (17)
     let s22 = rec_vec(w_yes_nl(w1(w_dhcp_p(w_sm(s21, 0), 8), 12, 61), 13), 22, 17, 0) in
-    // 23: wrong section key: "[Route]\nDNS=10.0.0.1\n" (21)
     let s23 = rec_vec(w1(w_10_0_0_1(w_dns_eq(w_sr(s22, 0), 8), 12), 20, 10), 23, 21, 0) in
-    // 24: duplicate key: "[Network]\nDHCP=yes\nDHCP=no\n" (27)
     let t24 = w_no_nl(w1(w_dhcp_p(w_yes_nl(w1(w_dhcp_p(w_sn(s23, 0), 10), 14, 61), 15), 19), 23, 61), 24) in
     let s24 = rec_vec(t24, 24, 27, 0) in
-    // 25: missing '=': "[Network]\nDHCP\n" (15)
     let s25 = rec_vec(w1(w_dhcp_p(w_sn(s24, 0), 10), 14, 10), 25, 15, 0) in
-    // 26: empty value: "[Network]\nDNS=\n" (15)
     let s26 = rec_vec(w1(w_dns_eq(w_sn(s25, 0), 10), 14, 10), 26, 15, 0) in
-    // 27: unclosed section: "[Network\nDHCP=no\n" (17)
     let t27 = w_no_nl(w1(w_dhcp_p(w1(w8(s26, 0, 91, 78, 101, 116, 119, 111, 114, 107), 8, 10), 9), 13, 61), 14) in
     rec_vec(t27, 27, 17, 0);
 
 // Value/IPv4/CIDR/MAC/Name/Domains/ctrl rejections 28..43 (16 total)
 fn run_bad_vals(s: ints) -> ints =
-    // 28: bad IPv4 octet 256: "[Network]\nDNS=256.1.1.1\n" (24)
     let s28 = rec_vec(w2(w8(w_dns_eq(w_sn(s, 0), 10), 14, 50, 53, 54, 46, 49, 46, 49, 46), 22, 49, 10), 28, 24, 0) in
-    // 29: bad IPv4 leading zero: "[Network]\nDNS=01.1.1.1\n" (23)
     let s29 = rec_vec(w1(w8(w_dns_eq(w_sn(s28, 0), 10), 14, 48, 49, 46, 49, 46, 49, 46, 49), 22, 10), 29, 23, 0) in
-    // 30: bad Gateway (3 octets): "[Network]\nGateway=1.2.3\n" (24)
     let s30 = rec_vec(w6(w_gw_eq(w_sn(s29, 0), 10), 18, 49, 46, 50, 46, 51, 10), 30, 24, 0) in
-    // 31: Address missing CIDR: "[Network]\nAddress=10.0.0.1\n" (27)
     let s31 = rec_vec(w1(w_10_0_0_1(w_addr_eq(w_sn(s30, 0), 10), 18), 26, 10), 31, 27, 0) in
-    // 32: Address CIDR /33: "[Network]\nAddress=10.0.0.0/33\n" (30)
     let t32 = w4(w8(w_addr_eq(w_sn(s31, 0), 10), 18, 49, 48, 46, 48, 46, 48, 46, 48), 26, 47, 51, 51, 10) in
     let s32 = rec_vec(t32, 32, 30, 0) in
-    // 33: Address CIDR leading zero /08: "[Network]\nAddress=10.0.0.0/08\n" (30)
     let t33 = w4(w8(w_addr_eq(w_sn(s32, 0), 10), 18, 49, 48, 46, 48, 46, 48, 46, 48), 26, 47, 48, 56, 10) in
     let s33 = rec_vec(t33, 33, 30, 0) in
-    // 34: Route Destination missing CIDR: "[Route]\nDestination=10.0.0.1\n" (29)
     let s34 = rec_vec(w1(w_10_0_0_1(w_dest_eq(w_sr(s33, 0), 8), 20), 28, 10), 34, 29, 0) in
-    // 35: Route Gateway bad IP: "[Route]\nGateway=999.0.0.1\n" (26)
     let t35 = w2(w8(w_gw_eq(w_sr(s34, 0), 8), 16, 57, 57, 57, 46, 48, 46, 48, 46), 24, 49, 10) in
     let s35 = rec_vec(t35, 35, 26, 0) in
-    // 36: MACAddress bad hex 'zz': "[Match]\nMACAddress=00:11:22:aa:bb:zz\n" (37)
     let s36 = rec_vec(w3(w_mac_ok(w_mac_eq(w_sm(s35, 0), 8), 19), 34, 122, 122, 10), 36, 37, 0) in
-    // 37: MACAddress too short: "[Match]\nMACAddress=00:11:22\n" (28)
     let s37 = rec_vec(w1(w8(w_mac_eq(w_sm(s36, 0), 8), 19, 48, 48, 58, 49, 49, 58, 50, 50), 27, 10), 37, 28, 0) in
-    // 38: Name illegal char '/': "[Match]\nName=eth/0\n" (19)
     let s38 = rec_vec(w6(w1(w_name_eq(w_sm(s37, 0), 8), 12, 61), 13, 101, 116, 104, 47, 48, 10), 38, 19, 0) in
-    // 39: Domains leading dot: "[Network]\nDomains=.lan\n" (23)
     let s39 = rec_vec(w1(w4(w_dom_eq(w_sn(s38, 0), 10), 18, 46, 108, 97, 110), 22, 10), 39, 23, 0) in
-    // 40: Domains trailing hyphen: "[Network]\nDomains=lan-\n" (23)
     let s40 = rec_vec(w1(w4(w_dom_eq(w_sn(s39, 0), 10), 18, 108, 97, 110, 45), 22, 10), 40, 23, 0) in
-    // 41: DHCP bad enum: "[Network]\nDHCP=auto\n" (20)
     let s41 = rec_vec(w1(w4(w1(w_dhcp_p(w_sn(s40, 0), 10), 14, 61), 15, 97, 117, 116, 111), 19, 10), 41, 20, 0) in
-    // 42: control byte NUL: "[Network]\nDHCP=no\0\n" (19)
     let s42 = rec_vec(w4(w1(w_dhcp_p(w_sn(s41, 0), 10), 14, 61), 15, 110, 111, 0, 10), 42, 19, 0) in
-    // 43: bare CR without LF: "[Network]\nDHCP=no\r" (18)
     rec_vec(w3(w1(w_dhcp_p(w_sn(s42, 0), 10), 14, 61), 15, 110, 111, 13), 43, 18, 0);
 
 fn main(s: ints) -> ints =
-    let s0 = ints_set(s, 0, 1397638473) in // 0x534E4549 ("SNEI")
+    let s0 = ints_set(s, 0, 1397638473) in
     let s1 = ints_set(s0, 1, 0) in
     let s2 = ints_set(s1, 2, 0) in
     let s3 = ints_set(s2, 3, 0) in
