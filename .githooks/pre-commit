@@ -142,7 +142,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_cpk1_wire\.gs$' && 
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/gs_test_patch_replay_rollback\.gs|scripts/pure-gs/gs_release_seal\.gs|pillar5/deterministic-replay/p5_deterministic_replay\.gs)$' && [ -x "$SEED" ]; then
   _P5="$(gs_cached_bin "$ROOT/pillar5/deterministic-replay/p5_deterministic_replay.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (p5_deterministic_replay compile)" >&2; exit 1; }
-  _SEAL="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_release_seal.gs" "--dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/hash_io.gs --dep std/slice.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (gs_release_seal compile)" >&2; exit 1; }
+  _SEAL="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_release_seal.gs" "--dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/slice.gs --dep std/hash_io.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (gs_release_seal compile)" >&2; exit 1; }
   _RPR="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_test_patch_replay_rollback.gs" "--dep std/slice.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (gs_test_patch_replay_rollback compile)" >&2; exit 1; }
   env -i PATH="" "$_RPR" "$_P5" "$_SEAL" >/dev/null || { echo "PRE-COMMIT FAIL (gs_test_patch_replay_rollback)" >&2; exit 1; }
 fi

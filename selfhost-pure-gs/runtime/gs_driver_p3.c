@@ -4132,7 +4132,7 @@ static void ef_append_canonical_header(Arena *ha, i32 header_mask) {
 }
 
 static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
-                                     const char *src_path, i32 *out_mask) {
+                                     const char *src_path, int is_bundled, i32 *out_mask) {
     g_ef_fn_cnt = 0;
     *out_mask = 0;
     *out_len = 0;
@@ -4192,7 +4192,7 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                     u64 elen = j - es;
                     i32 bit = ef_name_to_bit(in, es, elen);
                     if (bit < 0) {
-                        emit_gs_err("E_EFFECT_UNKNOWN", src_path, line, 1, "unknown_effect");
+                        rv_err("E_EFFECT_UNKNOWN", src_path, is_bundled, line, 1, "unknown_effect");
                         return -1;
                     }
                     if (ef_span_eq(in, es, elen, "time") || ef_span_eq(in, es, elen, "clock") ||
@@ -4286,7 +4286,7 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                             gs_arena_append_cstr(&ha, "unknown_effect_");
                             for (u64 k = es; k < ee && ha.pos + 1 < sizeof(hint); k++) gs_arena_append_u8(&ha, in[k]);
                             hint[ha.pos] = 0;
-                            emit_gs_err("E_EFFECT_UNKNOWN", src_path, fn_line, 1, hint);
+                            rv_err("E_EFFECT_UNKNOWN", src_path, is_bundled, fn_line, 1, hint);
                             return -1;
                         }
                         decl_mask |= bit;
@@ -4330,6 +4330,18 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
             }
             u64 bend = i;
             if (ne > ns && g_ef_fn_cnt < EF_MAX_FNS) {
+                for (int di = 0; di < g_ef_fn_cnt; di++) {
+                    if (g_ef_fns[di].nlen == ne - ns && gs_mem_eq((const u8 *)g_ef_fns[di].name, in + ns, ne - ns)) {
+                        char hint[96];
+                        Arena ha;
+                        gs_arena_init(&ha, (u8 *)hint, sizeof(hint) - 1);
+                        gs_arena_append_cstr(&ha, "duplicate_fn:");
+                        for (u64 k = ns; k < ne && ha.pos + 1 < sizeof(hint); k++) gs_arena_append_u8(&ha, in[k]);
+                        hint[ha.pos] = 0;
+                        rv_err("E_DUP_SYMBOL", src_path, is_bundled, fn_line, 1, hint);
+                        return -1;
+                    }
+                }
                 g_ef_fns[g_ef_fn_cnt].name = (const char *)(in + ns);
                 g_ef_fns[g_ef_fn_cnt].nlen = ne - ns;
                 g_ef_fns[g_ef_fn_cnt].line = fn_line;
@@ -4388,7 +4400,7 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                             gs_arena_append_cstr(&ha, "_missing_");
                             gs_arena_append_cstr(&ha, ef_bit_name(req_any));
                             hint[ha.pos] = 0;
-                            emit_gs_err("E_EFFECT_VIOLATION", src_path, cur_line, 1, hint);
+                            rv_err("E_EFFECT_VIOLATION", src_path, is_bundled, cur_line, 1, hint);
                             return -1;
                         }
                     } else {
@@ -4408,7 +4420,7 @@ static int ef_check_and_lower_source(const u8 *in, u64 in_len, u64 *out_len,
                                 gs_arena_append_cstr(&ha, "_missing_");
                                 gs_arena_append_cstr(&ha, ef_bit_name(missing));
                                 hint[ha.pos] = 0;
-                                emit_gs_err("E_EFFECT_VIOLATION", src_path, cur_line, 1, hint);
+                                rv_err("E_EFFECT_VIOLATION", src_path, is_bundled, cur_line, 1, hint);
                                 return -1;
                             }
                         }
@@ -4735,7 +4747,7 @@ static const char *ef_apply_to_det_bundle(const char *src, const char *compile_s
     u64 ef_out_len = 0;
     i32 ef_mask = 0;
     g_ef_saw_getdents64 = 0;
-    int ef_rc = ef_check_and_lower_source(ef_in, ef_in_len, &ef_out_len, src, &ef_mask);
+    int ef_rc = ef_check_and_lower_source(ef_in, ef_in_len, &ef_out_len, src, *has_temp, &ef_mask);
     if (ef_rc < 0) {
         if (*has_temp) gs_sys_unlink(bundle_path);
         gs_sys_exit_group(1);
@@ -4950,7 +4962,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
             }
             u64 ef_out_len = 0;
             g_ef_saw_getdents64 = 0;
-            int ef_rc = ef_check_and_lower_source(ef_in, ef_in_len, &ef_out_len, src, &effect_mask);
+            int ef_rc = ef_check_and_lower_source(ef_in, ef_in_len, &ef_out_len, src, has_temp, &effect_mask);
             if (ef_rc < 0) {
                 if (has_temp) gs_sys_unlink(bundle_path);
                 gs_sys_exit_group(1);

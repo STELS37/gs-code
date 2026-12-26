@@ -1,30 +1,30 @@
-// Zero-libc pure-GS S2/S3 semantic & multi-dep diagnostics verifier (10/10 cases).
+// Zero-libc pure-GS S2/S3 semantic & multi-dep diagnostics verifier (11/11 cases).
 // Verifies captured gs-seed --det-compile outputs and file:line attribution
 // under strict seccomp-BPF & env -i PATH="".
 // Usage: gs_test_s2s3_diagnostics.elf <results_dir>
 // Requires --dep std/slice.gs
 
-effect(pure) fn rd_u32(b:int, off:int) -> int =
+effect(mem) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
-fn wr_u32(b:int, off:int, v:int) -> int =
+effect(mem) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
   let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
-effect(pure) fn rd_u64(b:int, off:int) -> int =
+effect(mem) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-fn wr_u64(b:int, off:int, v:int) -> int =
+effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
+effect(mem) fn cstr_len_step(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc :
   buf_byte(p, i) == 0 ? i : (0 - 1);
 
-fn cstr_len(p:int) -> int =
+effect(mem) fn cstr_len(p:int) -> int =
   iterate(cstr_len_step, 512, 0 - 1, p);
 
 effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
@@ -40,14 +40,13 @@ effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
   let u = wr_u64(st, 32, pos + 1) in
   acc + u * 0;
 
-fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+effect(mem) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
   iterate(find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
 
-effect(fs_ro)
-fn read_all_step(acc:int, i:int, st:int) -> int =
+effect(fs_ro, mem) fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = rd_u64(st, 0) in
   done != 0 ? acc :
   let fd = rd_u64(st, 8) in
@@ -61,39 +60,35 @@ fn read_all_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
   acc + n;
 
-effect(fs_ro)
-fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
+effect(fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
   iterate(read_all_step, 128 + u * 0, 0, st);
 
-effect(fs_ro)
-fn read_file_to(path:int, dst:int, cap:int, st:int) -> int =
+effect(fs_ro, mem) fn read_file_to(path:int, dst:int, cap:int, st:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   fd < 0 ? (0 - 1) :
   let n = read_all_fd(fd, dst, cap, st) in
   let cl = sys_close(fd + n * 0) in
   n + cl * 0;
 
-effect(fs_rw)
-fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> int =
+effect(fs_rw, mem) fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> int =
   let c0 = sys_close(pw) in
   let r = sys_read(pr + c0 * 0, dst + off, n) in
   let z = buf_set_byte(dst, off + n + r * 0, 0) in
   let c1 = sys_close(pr + z * 0) in
   n + c1 * 0;
 
-effect(fs_rw, proc)
-fn open_str_pipe(pfd:int) -> int =
+effect(fs_rw, proc, mem) fn open_str_pipe(pfd:int) -> int =
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) : r0;
 
-fn parse_rc_step(acc:int, i:int, st:int) -> int =
+effect(mem) fn parse_rc_step(acc:int, i:int, st:int) -> int =
   let b = rd_u64(st, 0) in
   let lim = rd_u64(st, 8) in
   let c = i < lim ? buf_byte(b, i) : 0 in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 
-effect(pure) fn parse_rc(b:int, n:int, st:int) -> int =
+effect(mem) fn parse_rc(b:int, n:int, st:int) -> int =
   n <= 0 ? (0 - 1) :
   let u = wr_u64(st, 0, b) + wr_u64(st, 8, n) in
   iterate(parse_rc_step, n > 16 ? 16 : n, 0 + u * 0, st);
@@ -110,13 +105,14 @@ fn tok_len(tid:int) -> int =
   tid == 5 ? 16 :
   tid == 6 ? 13 :
   tid == 7 ? 18 :
-  tid == 8 ? 20 :
+  tid == 8 ? 10 :
   tid == 9 ? 12 :
   tid == 10 ? 4 :
-  tid == 11 ? 15 : 0;
+  tid == 11 ? 15 :
+  tid == 12 ? 12 :
+  tid == 13 ? 17 : 0;
 
-effect(fs_ro, mem)
-fn check_one(idx:int, expect_nz:int, t1:int, t2:int, ctx:int) -> int =
+effect(fs_ro, mem, fs_rw) fn check_one(idx:int, expect_nz:int, t1:int, t2:int, ctx:int) -> int =
   let pool = rd_u64(ctx, 0) in
   let path_b = rd_u64(ctx, 8) in
   let st = rd_u64(ctx, 16) in
@@ -147,23 +143,21 @@ fn check_one(idx:int, expect_nz:int, t1:int, t2:int, ctx:int) -> int =
   let p2 = find_sub(out_b, outn, pool + tok_off(t2), tok_len(t2), st + 64) in
   (rc_ok == 1 && p1 >= 0 && p2 >= 0) ? 1 : 0;
 
-effect(fs_ro, mem)
-fn check_loop_step(acc:int, i:int, ctx:int) -> int =
+effect(fs_ro, mem, fs_rw) fn check_loop_step(acc:int, i:int, ctx:int) -> int =
   let idx = i + 1 in
-  let expect_nz = idx <= 8 ? 1 : 0 in
+  let expect_nz = idx <= 8 ? 1 : idx == 11 ? 1 : 0 in
   let t1 =
     idx == 1 ? 0 : idx == 2 ? 0 : idx == 3 ? 3 : idx == 4 ? 3 :
-    idx == 5 ? 6 : idx == 6 ? 7 : idx == 7 ? 9 : idx == 8 ? 0 : 11 in
+    idx == 5 ? 6 : idx == 6 ? 7 : idx == 7 ? 9 : idx == 8 ? 0 : idx == 11 ? 12 : 11 in
   let t2 =
     idx == 1 ? 1 : idx == 2 ? 2 : idx == 3 ? 4 : idx == 4 ? 5 :
-    idx == 5 ? 6 : idx == 6 ? 8 : idx == 7 ? 9 : idx == 8 ? 10 : 11 in
+    idx == 5 ? 6 : idx == 6 ? 8 : idx == 7 ? 9 : idx == 8 ? 10 : idx == 11 ? 13 : 11 in
   let ok = check_one(idx, expect_nz, t1, t2, ctx) in
   let bits = rd_u64(ctx, 56) in
   let wb = buf_set_byte(bits, i, 48 + ok) in
   acc + ok + wb * 0;
 
-effect(openat, read, write, close, mmap, proc, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn main(argc_dummy:int) -> int =
   cli_argc() < 2 ? (
     let m = "USAGE: gs_test_s2s3_diagnostics.elf <results_dir>\n" in
     let w = sys_write(2, m, 50) in
@@ -214,9 +208,9 @@ fn main(argc_dummy:int) -> int =
   let w7 = sys_write(rd_u32(pfd + p7 * 0, 4), s7, 18) in
   let l7 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w7 * 0, pool, 224, 18) in
   let p8 = open_str_pipe(pfd + l7 * 0) in
-  let s8 = "fn_hfx_missing_fs_rw" in
-  let w8 = sys_write(rd_u32(pfd + p8 * 0, 4), s8, 20) in
-  let l8 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w8 * 0, pool, 256, 20) in
+  let s8 = "hfx.gs:1:1" in
+  let w8 = sys_write(rd_u32(pfd + p8 * 0, 4), s8, 10) in
+  let l8 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w8 * 0, pool, 256, 10) in
   let p9 = open_str_pipe(pfd + l8 * 0) in
   let s9 = "E_S2_RESOLVE" in
   let w9 = sys_write(rd_u32(pfd + p9 * 0, 4), s9, 12) in
@@ -229,15 +223,23 @@ fn main(argc_dummy:int) -> int =
   let s11 = "\"status\":\"PASS\"" in
   let w11 = sys_write(rd_u32(pfd + p11 * 0, 4), s11, 15) in
   let l11 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w11 * 0, pool, 352, 15) in
-  let passed = iterate(check_loop_step, 10, 0 + l11 * 0, ctx) in
-  let z_b = buf_set_byte(bits, 10, 10) in
-  passed == 10 ? (
-    let om = "GS_S2S3_DIAGNOSTICS_TEST=PASS cases=10/10\n" in
+  let p12 = open_str_pipe(pfd + l11 * 0) in
+  let s12 = "E_DUP_SYMBOL" in
+  let w12 = sys_write(rd_u32(pfd + p12 * 0, 4), s12, 12) in
+  let l12 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w12 * 0, pool, 384, 12) in
+  let p13 = open_str_pipe(pfd + l12 * 0) in
+  let s13 = "duplicate_fn:hdup" in
+  let w13 = sys_write(rd_u32(pfd + p13 * 0, 4), s13, 17) in
+  let l13 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w13 * 0, pool, 416, 17) in
+  let passed = iterate(check_loop_step, 11, 0 + l13 * 0, ctx) in
+  let z_b = buf_set_byte(bits, 11, 10) in
+  passed == 11 ? (
+    let om = "GS_S2S3_DIAGNOSTICS_TEST=PASS cases=11/11\n" in
     let o = sys_write(1, om, 42) in
     sys_exit(0 + (o + z_b) * 0)
   ) : (
     let e1m = "GS_S2S3_DIAGNOSTICS_TEST=FAIL bits=" in
     let e1 = sys_write(2, e1m, 35) in
-    let e2 = sys_write(2, bits, 11 + (e1 + z_b) * 0) in
+    let e2 = sys_write(2, bits, 12 + (e1 + z_b) * 0) in
     sys_exit(1 + e2 * 0)
   );

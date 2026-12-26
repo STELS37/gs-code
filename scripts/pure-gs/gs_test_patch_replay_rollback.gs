@@ -3,20 +3,20 @@
 // Usage: gs_test_patch_replay_rollback.elf <p5_replay.elf> <gs_release_seal.elf>
 // Requires --dep std/slice.gs
 
-effect(pure) fn rd_u32(b:int, off:int) -> int =
+effect(mem) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
-fn wr_u32(b:int, off:int, v:int) -> int =
+effect(mem) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
   let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   w0 + w1 + w2 + w3;
 
-effect(pure) fn rd_u64(b:int, off:int) -> int =
+effect(mem) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-fn wr_u64(b:int, off:int, v:int) -> int =
+effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
 effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
@@ -32,14 +32,13 @@ effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
   let u = wr_u64(st, 32, pos + 1) in
   acc + u * 0;
 
-effect(pure) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+effect(mem) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
   iterate(find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
 
-effect(fs_rw)
-fn read_all_step(acc:int, i:int, st:int) -> int =
+effect(fs_rw, fs_ro, mem) fn read_all_step(acc:int, i:int, st:int) -> int =
   let done = rd_u64(st, 0) in
   done != 0 ? acc :
   let fd = rd_u64(st, 8) in
@@ -53,21 +52,18 @@ fn read_all_step(acc:int, i:int, st:int) -> int =
   n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
   acc + n;
 
-effect(fs_rw)
-fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
+effect(fs_rw, fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
   iterate(read_all_step, 128 + u * 0, 0, st);
 
-effect(fs_rw)
-fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> int =
+effect(fs_rw, mem) fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> int =
   let c0 = sys_close(pw) in
   let r = sys_read(pr + c0 * 0, dst + off, n) in
   let z = buf_set_byte(dst, off + n + r * 0, 0) in
   let c1 = sys_close(pr + z * 0) in
   n + c1 * 0;
 
-effect(proc, fs_ro, fs_rw)
-fn run_ctx(ctx:int) -> int =
+effect(proc, fs_ro, fs_rw, mem) fn run_ctx(ctx:int) -> int =
   let st = rd_u64(ctx, 0) in
   let pfd = rd_u64(ctx, 8) in
   let wstat = rd_u64(ctx, 16) in
@@ -100,31 +96,27 @@ fn run_ctx(ctx:int) -> int =
     (status & 127) == 0 ? ((status >> 8) & 255) : (0 - 100 - (status & 127))
   );
 
-fn has_tok(ctx:int, ndl:int, nlen:int) -> int =
+effect(mem) fn has_tok(ctx:int, ndl:int, nlen:int) -> int =
   let out_b = rd_u64(ctx, 40) in
   let out_len = rd_u64(ctx, 56) in
   let st = rd_u64(ctx, 0) in
   find_sub(out_b, out_len, ndl, nlen, st + 64);
 
-effect(fs_rw, proc, fs_ro)
-fn run_p5(ctx:int, p5:int, a:int, b:int) -> int =
+effect(fs_rw, proc, fs_ro, mem) fn run_p5(ctx:int, p5:int, a:int, b:int) -> int =
   let argv = rd_u64(ctx, 24) in
   let u = wr_u64(argv, 0, p5) + wr_u64(argv, 8, a) + wr_u64(argv, 16, b) + wr_u64(argv, 24, 0) in
   run_ctx(ctx + u * 0);
 
-effect(fs_rw, proc, fs_ro)
-fn run_seal(ctx:int, seal:int, flag:int, target:int) -> int =
+effect(fs_rw, proc, fs_ro, mem) fn run_seal(ctx:int, seal:int, flag:int, target:int) -> int =
   let argv = rd_u64(ctx, 24) in
   let u = wr_u64(argv, 0, seal) + wr_u64(argv, 8, flag) + wr_u64(argv, 16, target) + wr_u64(argv, 24, 0) in
   run_ctx(ctx + u * 0);
 
-effect(fs_rw, proc)
-fn open_str_pipe(pfd:int) -> int =
+effect(fs_rw, proc, mem) fn open_str_pipe(pfd:int) -> int =
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) : r0;
 
-effect(openat, read, write, close, mmap, proc, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn main(argc_dummy:int) -> int =
   cli_argc() < 3 ? (
     let m = "USAGE: gs_test_patch_replay_rollback.elf <p5_replay.elf> <gs_release_seal.elf>\n" in
     let w = sys_write(2, m, 79) in
