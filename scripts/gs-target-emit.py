@@ -358,7 +358,7 @@ def run_self_test() -> int:
     # 2. Fail-closed out-dir guard (must reject paths outside /tmp/)
     rejected = False
     try:
-        ensure_under_tmp(Path("/var/gs_should_never_exist.bin"))
+        ensure_under_tmp(ROOT / "should_never_exist.bin")
     except ValueError:
         rejected = True
     check("fail_closed_out_dir_outside_tmp", rejected)
@@ -441,6 +441,52 @@ def run_self_test() -> int:
     return 0 if failed == 0 else 1
 
 
+def _wasm_section(sec_id: int, payload: bytes) -> bytes:
+    return bytes([sec_id]) + encode_uleb128(len(payload)) + payload
+
+
+def build_wasm32_exec_slice(op: str) -> bytes:
+    if op not in ("add", "sub"):
+        raise ValueError(f"unsupported wasm32 exec op: {op}")
+    # type 0: (i64, i64) -> i64
+    t_sec = _wasm_section(1, bytes([1, 0x60, 2, 0x7E, 0x7E, 1, 0x7E]))
+    f_sec = _wasm_section(3, bytes([1, 0]))
+    e_name = b"eval_i64"
+    e_sec = _wasm_section(7, bytes([1, len(e_name)]) + e_name + b"\x00\x00")
+    opcode = 0x7C if op == "add" else 0x7D  # i64.add / i64.sub
+    body = bytes([0, 0x20, 0x00, 0x20, 0x01, opcode, 0x0B])
+    c_sec = _wasm_section(10, bytes([1]) + encode_uleb128(len(body)) + body)
+    return b"\x00asm\x01\x00\x00\x00" + t_sec + f_sec + e_sec + c_sec
+
+
+def build_aarch64_exec_slice(op: str, a: int, b: int) -> bytes:
+    if op not in ("add", "sub"):
+        raise ValueError(f"unsupported aarch64 exec op: {op}")
+    if not (0 <= a <= 0xFFFF and 0 <= b <= 0xFFFF):
+        raise ValueError(f"aarch64 movz immediate out of range [0, 65535]: a={a} b={b}")
+    movz_x0 = 0xD2800000 | (a << 5)
+    movz_x1 = 0xD2800001 | (b << 5)
+    alu = 0x8B010000 if op == "add" else 0xCB010000  # add/sub x0, x0, x1
+    movz_x8_exit = 0xD2800BA8  # movz x8, #93 (SYS_exit)
+    svc_0 = 0xD4000001
+    text = b"".join(struct.pack("<I", i) for i in (movz_x0, movz_x1, alu, movz_x8_exit, svc_0))
+    ehsize, phent, shent, phnum, page_align = 64, 56, 64, 1, 4096
+    base_vaddr = 0x400000
+    text_off = page_align
+    text_vaddr = base_vaddr + text_off
+    ehdr = struct.pack(
+        "<16sHHIQQQIHHHHHH",
+        b"\x7fELF\x02\x01\x01" + b"\x00" * 9,
+        2, 183, 1, text_vaddr, ehsize, 0, 0,
+        ehsize, phent, phnum, shent, 0, 0,
+    )
+    ph = struct.pack("<IIQQQQQQ", 1, 5, text_off, text_vaddr, text_vaddr, len(text), len(text), page_align)
+    buf = bytearray(ehdr + ph)
+    buf.extend(b"\x00" * (text_off - len(buf)))
+    buf.extend(text)
+    return bytes(buf)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="GS Phase 5 multi-arch target emitter CLI")
     parser.add_argument(
@@ -453,12 +499,58 @@ def main() -> int:
         default=None,
         help="Optional output directory (must reside under /tmp/). If omitted, uses a temp dir cleaned up on exit.",
     )
+    parser.add_argument(
+        "--emit-exec-op",
+        choices=("add", "sub"),
+        default=None,
+        help="Emit executable vertical slice (wasm32-mvp or aarch64-linux-elf64) under /tmp/.",
+    )
+    parser.add_argument("--exec-a", type=int, default=19, help="Operand a (0..65535 for aarch64 movz)")
+    parser.add_argument("--exec-b", type=int, default=23, help="Operand b (0..65535 for aarch64 movz)")
     parser.add_argument("--json", action="store_true", help="Print JSON summary")
     parser.add_argument("--self-test", action="store_true", help="Run full fail-closed self-test")
     args = parser.parse_args()
 
     if args.self_test:
         return run_self_test()
+
+    if args.emit_exec_op is not None:
+        if args.target == "all":
+            exec_targets = ["aarch64-linux-elf64", "wasm32-mvp"]
+        else:
+            canonical = ALIASES.get(args.target)
+            if canonical not in ("aarch64-linux-elf64", "wasm32-mvp"):
+                print(f"ERROR: --emit-exec-op supports aarch64-linux-elf64 or wasm32-mvp, got '{args.target}'", file=sys.stderr)
+                return 2
+            exec_targets = [canonical]
+        out_dir = ensure_under_tmp(Path(args.out_dir)) if args.out_dir is not None else ensure_under_tmp(Path(tempfile.mkdtemp(prefix="gs-exec-slice-", dir="/tmp")))
+        out_dir.mkdir(parents=True, exist_ok=True)
+        exec_results = []
+        for tname in exec_targets:
+            if tname == "wasm32-mvp":
+                blob = build_wasm32_exec_slice(args.emit_exec_op)
+                out_path = out_dir / f"exec_{args.emit_exec_op}.wasm"
+                out_path.write_bytes(blob)
+            else:
+                blob = build_aarch64_exec_slice(args.emit_exec_op, args.exec_a, args.exec_b)
+                out_path = out_dir / f"exec_{args.emit_exec_op}_{args.exec_a}_{args.exec_b}.elf"
+                out_path.write_bytes(blob)
+                os.chmod(out_path, 0o755)
+            h = sha256_bytes(blob)
+            exec_results.append({
+                "target": tname,
+                "op": args.emit_exec_op,
+                "bytes": len(blob),
+                "sha256_12": h[:12],
+                "sha256": h,
+                "output_path": str(out_path),
+            })
+        if args.json:
+            print(json.dumps(exec_results, indent=2))
+        else:
+            for r in exec_results:
+                print(f"OK exec target={r['target']} op={r['op']} bytes={r['bytes']} sha256_12={r['sha256_12']} path={r['output_path']}")
+        return 0
 
     if args.target == "all":
         selected = list(TARGETS.keys())
