@@ -1690,6 +1690,33 @@
       "expected_result": "exit 0 and PKG_CLI_WORK_INTEGRATION_PASS checks=34 workers=8 receipts=9 zero_libc=1",
       "real_failure_mode": "regression in pure-GS zero-libc gs_pkg_cli.elf work anchor/inspect/propose/review/compose atomic lifecycle, O_NOFOLLOW/dotdot/tamper/stale-anchor fail-closed checks, concurrent worker safety, or CONTINUATION.jsonl DAG/TTL/hash-chain invariants",
       "mandatory": true
+    },
+    {
+      "id": "verify-typed-ir-x86-64-parity",
+      "category": "pillar4-multi-target",
+      "source": "scripts/verify-typed-ir-x86-64-parity.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/verify-typed-ir-x86-64-parity.py",
+        "scripts/gs_typed_ir.py",
+        "scripts/gs_mini_lower.py",
+        "ci/platform-capabilities.json",
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs",
+        "examples/cross-platform-exam/game_tick_crc_core.gs"
+      ],
+      "dependencies": [
+        "python3",
+        "node",
+        "qemu-aarch64",
+        "readelf"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/verify-typed-ir-x86-64-parity.py"
+      ],
+      "expected_result": "exit 0 and PASS: GS-TYPED-IR-X86-64-BACKEND-COMPLETION det=2/2 zero_libc=0/0/0 payloads_3target=5/5 bad_frames_3target=4/4 game_vectors_3target=4/4 neg_gates=4/4",
+      "real_failure_mode": "x86_64/aarch64/wasm32 parity drift from single gs-typed-ir/v1 IR, non-deterministic emit, libc leakage, missed OOB trap, or broken capability/type/schema tamper rejection",
+      "mandatory": true
     }
   ]
 }

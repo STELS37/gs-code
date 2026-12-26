@@ -187,12 +187,15 @@ def main() -> None:
         x86_out = struct.unpack("<q", subprocess.run([str(x86_elf)], env={"PATH": ""}, input=x86_in, capture_output=True, check=True).stdout[:8])[0]
         assert x86_out == 3538031075, f"x86_64 kv_fnv_core drift: {x86_out}"
 
-        # 7. Honest typed-IR check: x86_64 mini-backend must refuse mem_linear/io_read/io_write.
+        # 7. Typed-IR check: x86_64-linux-elf64 backend now supports mem_linear/io_read/io_write bit-exact.
+        x86_ir_elf = tmp / "frame_ir.x64.elf"
         ir_check = subprocess.run(
-            ["python3", str(ROOT / "scripts" / "gs_typed_ir.py"), "--input", str(FRAME_SRC), "--target", "x86_64-linux-elf64"],
+            ["python3", str(ROOT / "scripts" / "gs_typed_ir.py"), "--input", str(FRAME_SRC), "--target", "x86_64-linux-elf64", "--entry", "handle_frame", "--out", str(x86_ir_elf)],
             capture_output=True, text=True, check=False,
         )
-        assert ir_check.returncode != 0, "expected gs_typed_ir to reject x86_64-linux-elf64 for mem_linear/io"
+        assert ir_check.returncode == 0, f"expected gs_typed_ir x86_64-linux-elf64 to succeed: {ir_check.stderr}"
+        x86_frame_res = subprocess.run([str(x86_ir_elf)], input=make_req(b"hello"), capture_output=True, check=False)
+        assert x86_frame_res.returncode == 0 and x86_frame_res.stdout == make_resp(b"hello")
 
     summary = {
         "frame_source": str(FRAME_SRC.relative_to(ROOT)),
@@ -200,7 +203,7 @@ def main() -> None:
         "bad_frames_rejected_rc3": f"{len(BAD_FRAMES)}/{len(BAD_FRAMES)}",
         "oob_trap": {"aarch64_rc": pa_oob.returncode, "wasm32_rc": pw_oob.returncode},
         "fail_closed_caps": f"{neg_caps}/{neg_caps}",
-        "x86_64_typed_ir_io_honestly_rejected": True,
+        "x86_64_typed_ir_io_verified": True,
         "x86_64_kv_parity": {"bytes": rx["bytes"], "value": x86_out},
         "wasm32": {"bytes": rw1["bytes"], "sha256_12": rw1["sha256"][:12], "det": "2/2"},
         "aarch64": {"bytes": ra1["bytes"], "sha256_12": ra1["sha256"][:12], "det": "2/2"},

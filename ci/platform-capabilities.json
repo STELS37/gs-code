@@ -272,13 +272,14 @@
       "backing_refs": [
         "scripts/gs_mini_lower.py",
         "scripts/gs_typed_ir.py",
-        "scripts/verify-multi-target-linear-mem-io-exam.py"
+        "scripts/verify-multi-target-linear-mem-io-exam.py",
+        "scripts/verify-typed-ir-x86-64-parity.py"
       ],
       "effect_tokens": [
         "mem_linear"
       ],
       "support": {
-        "x86_64-linux-elf64": "partial",
+        "x86_64-linux-elf64": "supported",
         "aarch64-linux-elf64": "supported",
         "wasm32-mvp": "supported",
         "windows-x86_64": "planned",
@@ -292,7 +293,8 @@
       "backing_refs": [
         "examples/cross-platform-exam/gsf1_fnv_frame.gs",
         "scripts/gs-multi-target-router.py",
-        "scripts/verify-multi-target-linear-mem-io-exam.py"
+        "scripts/verify-multi-target-linear-mem-io-exam.py",
+        "scripts/verify-typed-ir-x86-64-parity.py"
       ],
       "effect_tokens": [
         "io_read",
@@ -300,7 +302,7 @@
         "mem_linear"
       ],
       "support": {
-        "x86_64-linux-elf64": "partial",
+        "x86_64-linux-elf64": "supported",
         "aarch64-linux-elf64": "supported",
         "wasm32-mvp": "supported",
         "windows-x86_64": "planned",
@@ -353,8 +355,8 @@
       "focus": "zero-libc ELF64, self-hosting fixpoint, deterministic builds"
     },
     "cross_platform_two_targets": {
-      "status": "verified_linear_mem_io_2targets_plus_x86_compute",
-      "focus": "GSF1->FNV-1a-64->GSR1 (examples/cross-platform-exam/gsf1_fnv_frame.gs) verified bit-exact 5/5 payloads, 4/4 bad frames rc=3, OOB trap (a64=139, wasm=1), det=2/2 on aarch64-linux (qemu-aarch64) and wasm32-mvp (Node.js env.io_read/io_write); x86_64-linux verified on pure scalar kv_fnv_core.gs and honestly rejects mem_linear/io in gs_typed_ir.py"
+      "status": "verified_linear_mem_io_3targets",
+      "focus": "GSF1->FNV-1a-64->GSR1 (examples/cross-platform-exam/gsf1_fnv_frame.gs) and game_tick_crc_core.gs verified bit-exact from one gs-typed-ir/v1 IR across all 3 targets: x86_64-linux-elf64 (native zero-libc), aarch64-linux-elf64 (qemu-aarch64), and wasm32-mvp (Node.js env.io_read/io_write) with 5/5 payloads, 4/4 bad frames rc=3, OOB trap (x86_64=139, a64=139, wasm=non-zero), tamper/cap negative gates, det=2/2"
     }
   }
 }

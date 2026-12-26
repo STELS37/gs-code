@@ -1180,3 +1180,378 @@ def compile_gs_to_aarch64_elf64(
         "mem_size": MEM_SIZE if uses_mem else 0,
     }
     return bytes(buf), meta
+
+
+# ---------------------------------------------------------------------------
+# x86_64-linux-elf64 zero-libc backend (System V subset, 64 KiB linear mem)
+# ---------------------------------------------------------------------------
+
+X64_MEM_VADDR = 0x600000
+X64_OOB_EXIT_CODE = 139
+_X64_ARG_REGS = (7, 6, 2, 1, 8, 9)  # rdi, rsi, rdx, rcx, r8, r9
+
+
+class _X64:
+    def __init__(self) -> None:
+        self.buf = bytearray()
+        self.fixups: list[tuple[int, int, str]] = []  # (patch_off, next_insn_off, target)
+        self.labels: dict[str, int] = {}
+
+    def emit(self, bs: bytes) -> None:
+        self.buf.extend(bs)
+
+    def label(self, name: str) -> None:
+        self.labels[name] = len(self.buf)
+
+    def emit_mov_imm64(self, reg: int, val: int) -> None:
+        u = val & 0xFFFFFFFFFFFFFFFF
+        rex = 0x48 | (1 if reg >= 8 else 0)
+        self.emit(bytes((rex, 0xB8 + (reg & 7))) + struct.pack("<Q", u))
+
+    def emit_store_local(self, off: int, reg: int) -> None:
+        rex = 0x48 | (4 if reg >= 8 else 0)
+        modrm = 0x80 | ((reg & 7) << 3) | 5
+        self.emit(bytes((rex, 0x89, modrm)) + struct.pack("<i", -off))
+
+    def emit_load_local(self, off: int) -> None:
+        self.emit(b"\x48\x8b\x85" + struct.pack("<i", -off))
+
+    def push_rax(self) -> None:
+        self.emit(b"\x50")
+
+    def pop_reg(self, reg: int) -> None:
+        if reg >= 8:
+            self.emit(bytes((0x41, 0x58 + (reg & 7))))
+        else:
+            self.emit(bytes((0x58 + reg,)))
+
+    def emit_rel32(self, opcode: bytes, target: str) -> None:
+        self.emit(opcode)
+        patch_off = len(self.buf)
+        self.emit(b"\x00\x00\x00\x00")
+        self.fixups.append((patch_off, len(self.buf), target))
+
+    def emit_jmp(self, target: str) -> None:
+        self.emit_rel32(b"\xe9", target)
+
+    def emit_call(self, target: str) -> None:
+        self.emit_rel32(b"\xe8", target)
+
+    def emit_je(self, target: str) -> None:
+        self.emit_rel32(b"\x0f\x84", target)
+
+    def emit_jae(self, target: str) -> None:
+        self.emit_rel32(b"\x0f\x83", target)
+
+    def emit_ja(self, target: str) -> None:
+        self.emit_rel32(b"\x0f\x87", target)
+
+    def emit_cbz_rax(self, target: str) -> None:
+        self.emit(b"\x48\x85\xc0")  # test rax, rax
+        self.emit_je(target)
+
+    def resolve(self) -> bytes:
+        for patch_off, next_off, target in self.fixups:
+            if target not in self.labels:
+                raise LowerError(f"undefined x86_64 label: {target}")
+            rel = self.labels[target] - next_off
+            if not (-(1 << 31) <= rel < (1 << 31)):
+                raise LowerError(f"x86_64 rel32 out of range for {target}: {rel}")
+            struct.pack_into("<i", self.buf, patch_off, rel)
+        return bytes(self.buf)
+
+
+def compile_gs_to_x86_64_elf64(
+    src: str, entry: str | None = None, entry_args: list[int] | None = None
+) -> tuple[bytes, dict[str, Any]]:
+    fns = parse_gs_module(src)
+    used_builtins = _validate_module(fns)
+    uses_mem = bool(used_builtins)
+    fn_map = {fn.name: fn for fn in fns}
+    entry_name = entry if entry is not None else fns[-1].name
+    if entry_name not in fn_map:
+        raise LowerError(f"entry function {entry_name!r} not found in module")
+    entry_fn = fn_map[entry_name]
+    args = entry_args if entry_args is not None else []
+    if len(args) != len(entry_fn.params):
+        raise LowerError(
+            f"entry {entry_name!r} expects {len(entry_fn.params)} args, got {len(args)}"
+        )
+    if len(args) > len(_X64_ARG_REGS):
+        raise LowerError(f"x86_64 entry supports up to {len(_X64_ARG_REGS)} args, got {len(args)}")
+
+    x = _X64()
+    lbl_counter = 0
+
+    def new_lbl(prefix: str) -> str:
+        nonlocal lbl_counter
+        lbl_counter += 1
+        return f".{prefix}_{lbl_counter}"
+
+    x.label("_start")
+    for idx, val in enumerate(args):
+        x.emit_mov_imm64(_X64_ARG_REGS[idx], val)
+    x.emit_call(f"fn_{entry_name}")
+    x.emit(b"\x48\x89\xc7")              # mov rdi, rax
+    x.emit(b"\xb8\x3c\x00\x00\x00")    # mov eax, 60 (SYS_exit)
+    x.emit(b"\x0f\x05")                   # syscall
+
+    if uses_mem:
+        x.label("_trap_oob")
+        x.emit(b"\xbf" + struct.pack("<I", X64_OOB_EXIT_CODE))  # mov edi, 139
+        x.emit(b"\xb8\x3c\x00\x00\x00")                     # mov eax, 60
+        x.emit(b"\x0f\x05")                                    # syscall
+
+    for fn in fns:
+        if len(fn.params) > len(_X64_ARG_REGS):
+            raise LowerError(f"x86_64 fn {fn.name!r} supports up to {len(_X64_ARG_REGS)} params")
+        locs = _collect_locals(fn)
+        frame_bytes = max(16, ((len(locs) * 8 + 15) // 16) * 16)
+        epilogue_lbl = new_lbl(f"epi_{fn.name}")
+        loop_stack: list[tuple[str, str]] = []
+
+        x.label(f"fn_{fn.name}")
+        x.emit(b"\x55")                                      # push rbp
+        x.emit(b"\x48\x89\xe5")                            # mov rbp, rsp
+        x.emit(b"\x48\x81\xec" + struct.pack("<I", frame_bytes))  # sub rsp, frame_bytes
+
+        for p_idx in range(len(fn.params)):
+            x.emit_store_local((p_idx + 1) * 8, _X64_ARG_REGS[p_idx])
+
+        def emit_expr(e: Any) -> None:
+            k = e[0]
+            if k == "int":
+                x.emit_mov_imm64(0, e[1])
+            elif k == "var":
+                x.emit_load_local((locs[e[1]] + 1) * 8)
+            elif k == "un":
+                op, inner = e[1], e[2]
+                emit_expr(inner)
+                if op == "-":
+                    x.emit(b"\x48\xf7\xd8")  # neg rax
+                elif op == "!":
+                    x.emit(b"\x48\x85\xc0\x0f\x94\xc0\x48\x0f\xb6\xc0")
+                elif op == "~":
+                    x.emit(b"\x48\xf7\xd0")  # not rax
+            elif k == "bin":
+                op, lhs, rhs = e[1], e[2], e[3]
+                if op == "&&":
+                    l_false = new_lbl("and_f")
+                    l_end = new_lbl("and_e")
+                    emit_expr(lhs)
+                    x.emit_cbz_rax(l_false)
+                    emit_expr(rhs)
+                    x.emit(b"\x48\x85\xc0\x0f\x95\xc0\x48\x0f\xb6\xc0")
+                    x.emit_jmp(l_end)
+                    x.label(l_false)
+                    x.emit_mov_imm64(0, 0)
+                    x.label(l_end)
+                    return
+                if op == "||":
+                    l_eval_r = new_lbl("or_r")
+                    l_end = new_lbl("or_e")
+                    emit_expr(lhs)
+                    x.emit_cbz_rax(l_eval_r)
+                    x.emit_mov_imm64(0, 1)
+                    x.emit_jmp(l_end)
+                    x.label(l_eval_r)
+                    emit_expr(rhs)
+                    x.emit(b"\x48\x85\xc0\x0f\x95\xc0\x48\x0f\xb6\xc0")
+                    x.label(l_end)
+                    return
+                emit_expr(lhs)
+                x.push_rax()
+                emit_expr(rhs)
+                x.emit(b"\x48\x89\xc1")  # mov rcx, rax
+                x.pop_reg(0)                # pop rax
+                alu_map = {
+                    "+": b"\x48\x01\xc8",
+                    "-": b"\x48\x29\xc8",
+                    "*": b"\x48\x0f\xaf\xc1",
+                    "&": b"\x48\x21\xc8",
+                    "|": b"\x48\x09\xc8",
+                    "^": b"\x48\x31\xc8",
+                    "<<": b"\x48\xd3\xe0",
+                    ">>": b"\x48\xd3\xe8",  # logical shr (matches A64 LSR)
+                    "/": b"\x48\x99\x48\xf7\xf9",
+                    "%": b"\x48\x99\x48\xf7\xf9\x48\x89\xd0",
+                }
+                if op in alu_map:
+                    x.emit(alu_map[op])
+                else:
+                    setcc_map = {
+                        "==": b"\x0f\x94\xc0",
+                        "!=": b"\x0f\x95\xc0",
+                        "<":  b"\x0f\x9c\xc0",
+                        ">=": b"\x0f\x9d\xc0",
+                        "<=": b"\x0f\x9e\xc0",
+                        ">":  b"\x0f\x9f\xc0",
+                    }
+                    if op not in setcc_map:
+                        raise LowerError(f"unsupported binary op: {op}")
+                    x.emit(b"\x48\x39\xc8")          # cmp rax, rcx
+                    x.emit(setcc_map[op])               # setcc al
+                    x.emit(b"\x48\x0f\xb6\xc0")     # movzx rax, al
+            elif k == "ifexpr":
+                l_else = new_lbl("ife")
+                l_end = new_lbl("ifx")
+                emit_expr(e[1])
+                x.emit_cbz_rax(l_else)
+                emit_expr(e[2])
+                x.emit_jmp(l_end)
+                x.label(l_else)
+                emit_expr(e[3])
+                x.label(l_end)
+            elif k == "call":
+                callee, cargs = e[1], e[2]
+                if callee == "mem_read_u8":
+                    emit_expr(cargs[0])
+                    x.emit_mov_imm64(10, MEM_SIZE)
+                    x.emit(b"\x4c\x39\xd0")          # cmp rax, r10
+                    x.emit_jae("_trap_oob")
+                    x.emit_mov_imm64(9, X64_MEM_VADDR)
+                    x.emit(b"\x49\x0f\xb6\x04\x01")  # movzx rax, byte [r9+rax]
+                elif callee == "mem_write_u8":
+                    emit_expr(cargs[0])
+                    x.push_rax()
+                    emit_expr(cargs[1])
+                    x.emit(b"\x25\xff\x00\x00\x00")  # and eax, 0xff
+                    x.emit(b"\x48\x89\xc1")            # mov rcx, rax
+                    x.pop_reg(0)                          # pop rax (addr)
+                    x.emit_mov_imm64(10, MEM_SIZE)
+                    x.emit(b"\x4c\x39\xd0")
+                    x.emit_jae("_trap_oob")
+                    x.emit_mov_imm64(9, X64_MEM_VADDR)
+                    x.emit(b"\x41\x88\x0c\x01")       # mov byte [r9+rax], cl
+                    x.emit(b"\x48\x89\xc8")            # mov rax, rcx
+                elif callee == "mem_read_u64":
+                    emit_expr(cargs[0])
+                    x.emit_mov_imm64(10, MEM_SIZE - 7)
+                    x.emit(b"\x4c\x39\xd0")
+                    x.emit_jae("_trap_oob")
+                    x.emit_mov_imm64(9, X64_MEM_VADDR)
+                    x.emit(b"\x49\x8b\x04\x01")       # mov rax, qword [r9+rax]
+                elif callee == "mem_write_u64":
+                    emit_expr(cargs[0])
+                    x.push_rax()
+                    emit_expr(cargs[1])
+                    x.emit(b"\x48\x89\xc1")            # mov rcx, rax
+                    x.pop_reg(0)                          # pop rax (addr)
+                    x.emit_mov_imm64(10, MEM_SIZE - 7)
+                    x.emit(b"\x4c\x39\xd0")
+                    x.emit_jae("_trap_oob")
+                    x.emit_mov_imm64(9, X64_MEM_VADDR)
+                    x.emit(b"\x49\x89\x0c\x01")       # mov qword [r9+rax], rcx
+                    x.emit(b"\x48\x89\xc8")            # mov rax, rcx
+                elif callee in ("io_write_stdout", "io_read_stdin"):
+                    emit_expr(cargs[0])
+                    x.push_rax()
+                    emit_expr(cargs[1])
+                    x.emit(b"\x48\x89\xc2")            # mov rdx, rax (len)
+                    x.pop_reg(7)                          # pop rdi (addr)
+                    x.emit_mov_imm64(10, MEM_SIZE)
+                    x.emit(b"\x4c\x39\xd7")            # cmp rdi, r10
+                    x.emit_ja("_trap_oob")
+                    x.emit(b"\x4c\x39\xd2")            # cmp rdx, r10
+                    x.emit_ja("_trap_oob")
+                    x.emit(b"\x4c\x8d\x1c\x17")       # lea r11, [rdi+rdx]
+                    x.emit(b"\x4d\x39\xd3")            # cmp r11, r10
+                    x.emit_ja("_trap_oob")
+                    x.emit_mov_imm64(9, X64_MEM_VADDR)
+                    x.emit(b"\x49\x8d\x34\x39")       # lea rsi, [r9+rdi]
+                    if callee == "io_write_stdout":
+                        x.emit(b"\xbf\x01\x00\x00\x00")  # mov edi, 1
+                        x.emit(b"\xb8\x01\x00\x00\x00")  # mov eax, 1 (SYS_write)
+                    else:
+                        x.emit(b"\x31\xff")                 # xor edi, edi
+                        x.emit(b"\x31\xc0")                 # xor eax, eax (SYS_read)
+                    x.emit(b"\x0f\x05")                     # syscall
+                else:
+                    for ca in cargs:
+                        emit_expr(ca)
+                        x.push_rax()
+                    for idx in range(len(cargs) - 1, -1, -1):
+                        x.pop_reg(_X64_ARG_REGS[idx])
+                    x.emit_call(f"fn_{callee}")
+
+        def emit_stmts(stmts: list[tuple[str, Any]]) -> None:
+            for st in stmts:
+                sk = st[0]
+                if sk in ("let", "assign"):
+                    emit_expr(st[2])
+                    x.emit_store_local((locs[st[1]] + 1) * 8, 0)
+                elif sk == "return":
+                    emit_expr(st[1])
+                    x.emit_jmp(epilogue_lbl)
+                elif sk == "expr":
+                    emit_expr(st[1])
+                elif sk == "if":
+                    l_else = new_lbl("else")
+                    l_end = new_lbl("endif")
+                    emit_expr(st[1])
+                    x.emit_cbz_rax(l_else)
+                    emit_stmts(st[2])
+                    x.emit_jmp(l_end)
+                    x.label(l_else)
+                    emit_stmts(st[3])
+                    x.label(l_end)
+                elif sk == "while":
+                    l_cond = new_lbl("wcond")
+                    l_end = new_lbl("wend")
+                    loop_stack.append((l_end, l_cond))
+                    x.label(l_cond)
+                    emit_expr(st[1])
+                    x.emit_cbz_rax(l_end)
+                    emit_stmts(st[2])
+                    x.emit_jmp(l_cond)
+                    x.label(l_end)
+                    loop_stack.pop()
+                elif sk == "break":
+                    x.emit_jmp(loop_stack[-1][0])
+                elif sk == "continue":
+                    x.emit_jmp(loop_stack[-1][1])
+
+        emit_stmts(fn.body)
+        x.emit_mov_imm64(0, 0)
+        x.label(epilogue_lbl)
+        x.emit(b"\x48\x89\xec")  # mov rsp, rbp
+        x.emit(b"\x5d")            # pop rbp
+        x.emit(b"\xc3")            # ret
+
+    text = x.resolve()
+    ehsize, phent, shent, page_align = 64, 56, 64, 4096
+    phnum = 2 if uses_mem else 1
+    base_vaddr = 0x400000
+    text_off = page_align
+    text_vaddr = base_vaddr + text_off
+    ehdr = struct.pack(
+        "<16sHHIQQQIHHHHHH",
+        b"\x7fELF\x02\x01\x01" + b"\x00" * 9,
+        2, 62, 1, text_vaddr, ehsize, 0, 0,
+        ehsize, phent, phnum, shent, 0, 0,
+    )
+    ph_text = struct.pack(
+        "<IIQQQQQQ",
+        1, 5, text_off, text_vaddr, text_vaddr, len(text), len(text), page_align,
+    )
+    ph_bytes = ph_text
+    if uses_mem:
+        ph_bss = struct.pack(
+            "<IIQQQQQQ",
+            1, 6, 0, X64_MEM_VADDR, X64_MEM_VADDR, 0, MEM_SIZE, page_align,
+        )
+        ph_bytes = ph_text + ph_bss
+
+    buf = bytearray(ehdr + ph_bytes)
+    buf.extend(b"\x00" * (text_off - len(buf)))
+    buf.extend(text)
+    meta = {
+        "functions": [fn.name for fn in fns],
+        "entry": entry_name,
+        "entry_args": args,
+        "text_bytes": len(text),
+        "uses_memory": uses_mem,
+        "mem_size": MEM_SIZE if uses_mem else 0,
+        "arch": "x86_64-linux-elf64",
+    }
+    return bytes(buf), meta
