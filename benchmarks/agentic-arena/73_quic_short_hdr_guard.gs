@@ -1,4 +1,4 @@
-import std/quic_short_hdr
+import std/quic_varint_pkt
 
 // RFC 9000 QUIC 1-RTT short header positive + fail-closed form-bit guard.
 fn solve(dcid_len:int, avail:int) -> int =

@@ -1514,7 +1514,7 @@
     },
     {
       "id": "test-multiarch-gs-lower",
-      "source": "scripts/test-multiarch-exec-slice.py",
+      "source": "scripts/test-multiarch-gs-lower.py",
       "tool": "python3",
       "inputs": [
         "scripts/test-multiarch-exec-slice.py"
@@ -1536,8 +1536,7 @@
       ],
       "command": [
         "python3",
-        "scripts/test-multiarch-exec-slice.py",
-        "--gs-lower"
+        "scripts/test-multiarch-gs-lower.py"
       ],
       "status": "active"
     }

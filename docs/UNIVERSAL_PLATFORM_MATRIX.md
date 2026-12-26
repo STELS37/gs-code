@@ -337,3 +337,27 @@ All 6 relocated single-context modules (`office_2048_contract.gs`, `greenchat_e2
 | `std/gzip_hdr_parse.gs` | `std/gzip_header.gs` | removed shim, callers rewired |
 | `std/ntp_pkt_hdr.gs` | `std/ntp_packet.gs` | removed shim, callers rewired |
 | `std/protobuf_varint_hdr.gs` | `std/protobuf_wire.gs` | removed shim, callers rewired |
+
+## Step 10: Final Shim Retirement (`quic_short_hdr`) & 15 Canonical Facade Closure (Phase 1.32)
+
+- **CI / pre-commit floor (read-only verified)**: `.github/workflows/ci.yml` = `33` lines (`<=40`), `.githooks/pre-commit` = `41` lines (`<=45`).
+- **Retired final thin compatibility shim**: `std/quic_short_hdr.gs` → `std/quic_varint_pkt.gs` (rewired sole caller `benchmarks/agentic-arena/73_quic_short_hdr_guard.gs`, removed from `std/manifest.tsv`, `std/SHA256SUMS` with refreshed `manifest.tsv` digest, `evolution/std-semantic-index.tsv`; lowered `scripts/test-std-schema.py` floors to `sums >= 259`, `manifest >= 258`). Live `std/*.gs` = **`258`**.
+- **Closed remaining `15` single-context leaf audit**: all `15` are genuine canonical ABI v1 facades (or `std/proc` syscall ABI) backed by `src/selfhost/`, `src/stdlib/`, or `selfhost-pure-gs/subsystems/` — zero remaining thin compatibility shims in `std/`.
+
+| Module | `import std/` Callers | Kind | Disposition |
+|---|---:|---|---|
+| `std/base64-url.gs` | 4 | ABI v1 facade | KEEP (canonical facade) |
+| `std/durable-queue.gs` | 3 | ABI v1 facade | KEEP (canonical facade) |
+| `std/elf-http.gs` | 4 | ABI v1 facade | KEEP (canonical facade) |
+| `std/elf-websocket.gs` | 3 | ABI v1 facade | KEEP (canonical facade) |
+| `std/http-response.gs` | 13 | ABI v1 facade | KEEP (canonical facade) |
+| `std/http-server.gs` | 3 | ABI v1 facade | KEEP (canonical facade) |
+| `std/json-integer.gs` | 7 | ABI v1 facade | KEEP (canonical facade) |
+| `std/keccak.gs` | 22 | ABI v1 facade | KEEP (canonical facade) |
+| `std/ordered-page.gs` | 5 | ABI v1 facade | KEEP (canonical facade) |
+| `std/proc.gs` | 4 | syscall ABI | KEEP (canonical facade) |
+| `std/storage-ownership.gs` | 16 | ABI v1 facade | KEEP (canonical facade) |
+| `std/storage-rotate.gs` | 17 | ABI v1 facade | KEEP (canonical facade) |
+| `std/storage-tree.gs` | 17 | ABI v1 facade | KEEP (canonical facade) |
+| `std/timezone.gs` | 4 | ABI v1 facade | KEEP (canonical facade) |
+| `std/unicode-nfc.gs` | 4 | ABI v1 facade | KEEP (canonical facade) |
