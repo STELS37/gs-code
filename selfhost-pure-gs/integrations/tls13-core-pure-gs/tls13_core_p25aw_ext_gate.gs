@@ -1335,8 +1335,65 @@ fn run_g69b(s:ints) -> ints =
   // 1368: valid max PHA context (255B) & max uncompressed cert (65536B) -> 0
   acc(s, 126, (p25bs_cc_pha_alert(2, 4096, 65536, 1, 255, 0)==0) ? 1 : 0);
 
+
+// Keying Material Exporter (RFC 8446 §7.5) & Exported Authenticators (RFC 9261)
+fn p25bt_exporter_ea_alert(exp_len:int, label_len:int, ctx_len:int, has_hs_secret:int, ea_role_ok:int, ea_ctx_dup:int) -> int =
+  (has_hs_secret == 0) ? 10 :
+  (label_len < 1 || label_len > 246 || ctx_len < 0 || ctx_len > 65535) ? 50 :
+  (exp_len < 1 || exp_len > 8160 || ea_role_ok == 0 || ea_ctx_dup != 0) ? 47 : 0;
+
+// Final Finished transition, middlebox CCS flood & key-epoch limit (RFC 8446 §4.4.4, App D.4)
+fn p25bt_end_state_alert(fin_ok:int, transcript_ok:int, ccs_cnt:int, eof_after_fin:int, key_epoch:int, max_epoch:int) -> int =
+  (transcript_ok == 0 || fin_ok == 0) ? 51 :
+  (ccs_cnt > 1 || eof_after_fin != 0) ? 10 :
+  (key_epoch < 0 || key_epoch > max_epoch) ? 80 : 0;
+
+fn run_g70a(s:ints) -> ints =
+  // 1369: valid exporter (32B, label=16B, ctx=32B, secret ready, valid EA role, unique ctx)
+  let s = acc(s, 127, (p25bt_exporter_ea_alert(32, 16, 32, 1, 1, 0)==0) ? 1 : 0) in
+  // 1370: valid boundary exp_len=1/8160, label=1/246, ctx=0/65535
+  let s = acc(s, 127, (p25bt_exporter_ea_alert(1, 1, 0, 1, 1, 0)==0 && p25bt_exporter_ea_alert(8160, 246, 65535, 1, 1, 0)==0) ? 1 : 0) in
+  // 1371: export before handshake secret established -> unexpected_message (10)
+  let s = acc(s, 127, (p25bt_exporter_ea_alert(32, 16, 32, 0, 1, 0)==10) ? 1 : 0) in
+  // 1372: label_len out of TLS 1.3 HKDF label bounds (0, 247) -> decode_error (50)
+  let s = acc(s, 127, (p25bt_exporter_ea_alert(32, 0, 0, 1, 1, 0)==50 && p25bt_exporter_ea_alert(32, 247, 0, 1, 1, 0)==50) ? 1 : 0) in
+  // 1373: context length out of u16 bounds (-1, 65536) -> decode_error (50)
+  let s = acc(s, 127, (p25bt_exporter_ea_alert(32, 16, -1, 1, 1, 0)==50 && p25bt_exporter_ea_alert(32, 16, 65536, 1, 1, 0)==50) ? 1 : 0) in
+  // 1374: exp_len out of HKDF-Expand-SHA256 bounds (0, 8161) -> illegal_parameter (47)
+  let s = acc(s, 127, (p25bt_exporter_ea_alert(0, 16, 0, 1, 1, 0)==47 && p25bt_exporter_ea_alert(8161, 16, 0, 1, 1, 0)==47) ? 1 : 0) in
+  // 1375: Exported Authenticator wrong role -> illegal_parameter (47)
+  let s = acc(s, 127, (p25bt_exporter_ea_alert(32, 16, 16, 1, 0, 0)==47) ? 1 : 0) in
+  // 1376: Exported Authenticator duplicate/replayed context -> illegal_parameter (47)
+  let s = acc(s, 127, (p25bt_exporter_ea_alert(32, 16, 16, 1, 1, 1)==47) ? 1 : 0) in
+  // 1377: missing secret takes precedence over label/exp/EA errors -> unexpected_message (10)
+  let s = acc(s, 127, (p25bt_exporter_ea_alert(0, 0, -1, 0, 0, 1)==10) ? 1 : 0) in
+  // 1378: label bounds precede exp_len/EA errors -> decode_error (50)
+  acc(s, 127, (p25bt_exporter_ea_alert(9999, 300, 0, 1, 0, 1)==50) ? 1 : 0);
+
+fn run_g70b(s:ints) -> ints =
+  // 1379: valid Finished transition (mac ok, transcript ok, ccs=0, clean, epoch=0/64)
+  let s = acc(s, 127, (p25bt_end_state_alert(1, 1, 0, 0, 0, 64)==0) ? 1 : 0) in
+  // 1380: valid single compatibility CCS (ccs=1) and boundary epoch == max_epoch
+  let s = acc(s, 127, (p25bt_end_state_alert(1, 1, 1, 0, 64, 64)==0) ? 1 : 0) in
+  // 1381: Finished MAC verification failed -> decrypt_error (51)
+  let s = acc(s, 127, (p25bt_end_state_alert(0, 1, 0, 0, 0, 64)==51) ? 1 : 0) in
+  // 1382: transcript binding mismatch at Finished -> decrypt_error (51)
+  let s = acc(s, 127, (p25bt_end_state_alert(1, 0, 0, 0, 0, 64)==51) ? 1 : 0) in
+  // 1383: repeated middlebox CCS flood (ccs_cnt=2) -> unexpected_message (10)
+  let s = acc(s, 127, (p25bt_end_state_alert(1, 1, 2, 0, 0, 64)==10) ? 1 : 0) in
+  // 1384: unclean EOF/truncation immediately after Finished -> unexpected_message (10)
+  let s = acc(s, 127, (p25bt_end_state_alert(1, 1, 0, 1, 0, 64)==10) ? 1 : 0) in
+  // 1385: negative key epoch -> internal_error (80)
+  let s = acc(s, 127, (p25bt_end_state_alert(1, 1, 0, 0, -1, 64)==80) ? 1 : 0) in
+  // 1386: key epoch overflow past max_epoch (65 > 64) -> internal_error (80)
+  let s = acc(s, 127, (p25bt_end_state_alert(1, 1, 0, 0, 65, 64)==80) ? 1 : 0) in
+  // 1387: Finished/transcript failure takes precedence over CCS flood & epoch -> decrypt_error (51)
+  let s = acc(s, 127, (p25bt_end_state_alert(0, 0, 5, 1, 99, 64)==51) ? 1 : 0) in
+  // 1388: CCS flood takes precedence over epoch error -> unexpected_message (10)
+  acc(s, 127, (p25bt_end_state_alert(1, 1, 3, 0, 99, 64)==10) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 440), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1), 124, 1), 125, 1), 126, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 460), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1), 14, 1), 15, 1), 116, 1), 117, 1), 118, 1), 119, 1), 120, 1), 121, 1), 122, 1), 123, 1), 124, 1), 125, 1), 126, 1), 127, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -1360,5 +1417,6 @@ fn main(s:ints) -> ints =
   let s = run_g67b(run_g67a(s)) in
   let s = run_g68b(run_g68a(s)) in
   let s = run_g69b(run_g69a(s)) in
-  let all_ok = (rd(s, 1) == 440 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1 && rd(s, 124) == 1 && rd(s, 125) == 1 && rd(s, 126) == 1) ? 1 : 0 in
+  let s = run_g70b(run_g70a(s)) in
+  let all_ok = (rd(s, 1) == 460 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1 && rd(s, 14) == 1 && rd(s, 15) == 1 && rd(s, 116) == 1 && rd(s, 117) == 1 && rd(s, 118) == 1 && rd(s, 119) == 1 && rd(s, 120) == 1 && rd(s, 121) == 1 && rd(s, 122) == 1 && rd(s, 123) == 1 && rd(s, 124) == 1 && rd(s, 125) == 1 && rd(s, 126) == 1 && rd(s, 127) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
