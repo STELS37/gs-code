@@ -3931,28 +3931,66 @@ static void cmd_gs_run_or_test(int argc, char **argv, char **envp, int is_test) 
     gs_sys_exit_group(ec);
 }
 
+static const char *argv0_basename(const char *p) {
+    if (!p) return "";
+    const char *b = p;
+    for (const char *q = p; *q; q++) if (*q == '/') b = q + 1;
+    return b;
+}
+
+static void cmd_multicall_selftest(const char *self_path) {
+    static const char ok[] = "GS_MULTICALL_SELFTEST=PASS checks=sha256,check-elf64,verify\n";
+    u8 d[32]; char hex[65]; u64 sz = 0;
+    if (read_file_and_hash(self_path, g_file_buf, MAX_FILE_BYTES, &sz, d, hex) < 0) {
+        static const char e[] = "ERR[selftest]: self read failed\n";
+        gs_sys_write_all(2, e, sizeof(e) - 1);
+        gs_sys_exit_group(1);
+    }
+    if (!verify_elf64_zero_libc(g_file_buf, sz)) {
+        static const char e[] = "ERR[selftest]: self elf64 check failed\n";
+        gs_sys_write_all(2, e, sizeof(e) - 1);
+        gs_sys_exit_group(1);
+    }
+    gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    gs_arena_append_cstr(&g_out, "GS_MULTICALL_SELFTEST=START bytes=");
+    gs_arena_append_i64_dec(&g_out, (i64)sz);
+    gs_arena_append_cstr(&g_out, " sha256=");
+    gs_arena_append_cstr(&g_out, hex);
+    gs_arena_append_cstr(&g_out, " zero_libc=1\n");
+    gs_sys_write_all(1, g_out.base, g_out.pos);
+    gs_sys_write_all(1, ok, sizeof(ok) - 1);
+    gs_sys_exit_group(0);
+}
+
 void gs_driver_main(int argc, char **argv, char **envp) {
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
     init_runtime_paths(envp);
+    const char *prog = (argc > 0) ? argv0_basename(argv[0]) : "";
+    if (str_eq(prog, "gs_sha256") || str_eq(prog, "gs_sha256.elf")) {
+        if (argc < 2) { static const char u[] = "Usage: gs_sha256 <file>\n"; gs_sys_write_all(2, u, sizeof(u)-1); gs_sys_exit_group(2); }
+        cmd_sha256(argv[1]);
+    } else if (str_eq(prog, "gs_doctor") || str_eq(prog, "gs_doctor.elf")) {
+        cmd_doctor((argc >= 2) ? argv[1] : ".", envp);
+    }
     int json_mode = 0;
     for (int i = 1; i < argc; i++) {
         if (str_eq(argv[i], "--json")) json_mode = 1;
     }
-    if (argc < 2 || str_eq(argv[1], "--verify-stack") || str_eq(argv[1], "--json")) {
+    if (argc < 2 || str_eq(argv[1], "--verify-stack") || str_eq(argv[1], "verify") || str_eq(argv[1], "verify-stack") || str_eq(argv[1], "--json")) {
         cmd_verify_stack(json_mode);
-    } else if (str_eq(argv[1], "--fixed-point")) {
+    } else if (str_eq(argv[1], "--fixed-point") || str_eq(argv[1], "fixed-point")) {
         cmd_fixed_point(json_mode, envp);
-    } else if (str_eq(argv[1], "--doctor")) {
+    } else if (str_eq(argv[1], "--doctor") || str_eq(argv[1], "doctor")) {
         const char *root = (argc >= 3) ? argv[2] : ".";
         cmd_doctor(root, envp);
-    } else if (str_eq(argv[1], "--bootstrap")) {
+    } else if (str_eq(argv[1], "--bootstrap") || str_eq(argv[1], "bootstrap")) {
         const char *seed = (argc >= 3) ? argv[2] : GEN_DIR;
         cmd_bootstrap(seed, envp);
-    } else if (str_eq(argv[1], "--list-deps")) {
+    } else if (str_eq(argv[1], "--list-deps") || str_eq(argv[1], "list-deps")) {
         cmd_list_deps(argc, argv, envp);
-    } else if (str_eq(argv[1], "--compile")) {
+    } else if (str_eq(argv[1], "--compile") || str_eq(argv[1], "compile")) {
         cmd_compile(argc, argv, envp);
-    } else if (str_eq(argv[1], "--det-compile")) {
+    } else if (str_eq(argv[1], "--det-compile") || str_eq(argv[1], "det-compile")) {
         cmd_det_compile(argc, argv, envp);
     } else if (str_eq(argv[1], "build")) {
         cmd_gs_build(argc, argv, envp);
@@ -3966,25 +4004,27 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         cmd_symgraph_patch(argc, argv, envp);
     } else if (str_eq(argv[1], "dedup") || str_eq(argv[1], "--dedup")) {
         cmd_symgraph_dedup(argc, argv, envp);
-    } else if (str_eq(argv[1], "--sha256")) {
+    } else if (str_eq(argv[1], "selftest") || str_eq(argv[1], "--selftest")) {
+        cmd_multicall_selftest(argc > 0 ? argv[0] : "bootstrap/gs-seed.x86_64.elf");
+    } else if (str_eq(argv[1], "--sha256") || str_eq(argv[1], "sha256")) {
         if (argc < 3) {
             static const char u[] = "Usage: gs_driver_p3.elf --sha256 <file>\n";
             gs_sys_write_all(2, u, sizeof(u) - 1);
             gs_sys_exit_group(2);
         }
         cmd_sha256(argv[2]);
-    } else if (str_eq(argv[1], "--check-elf64")) {
+    } else if (str_eq(argv[1], "--check-elf64") || str_eq(argv[1], "check-elf64")) {
         if (argc < 3) {
             static const char u[] = "Usage: gs_driver_p3.elf --check-elf64 <file>\n";
             gs_sys_write_all(2, u, sizeof(u) - 1);
             gs_sys_exit_group(2);
         }
         cmd_check_elf64(argv[2]);
-    } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs_driver_p3 v7 (zero-libc symgraph query/patch/dedup + cached import std build/run/test)\n";
+    } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
+        static const char v[] = "gs multicall v8 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
-    } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h")) {
+    } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
         static const char u[] =
             "Usage: gs_driver_p3.elf [--verify-stack|--fixed-point] [--json]\n"
             "       gs_driver_p3.elf --doctor [root]\n"
