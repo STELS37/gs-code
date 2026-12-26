@@ -24,15 +24,11 @@ fn wr32(b:int, off:int, v:int) -> int =
   buf_set_byte(b, off + 2, (v >> 16) & 255) +
   buf_set_byte(b, off + 3, (v >> 24) & 255);
 
+fn wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
+  acc + buf_set_byte(b, off + i, (v >> (i << 3)) & 255);
+
 fn wr64(b:int, off:int, v:int) -> int =
-  buf_set_byte(b, off, v & 255) +
-  buf_set_byte(b, off + 1, (v >> 8) & 255) +
-  buf_set_byte(b, off + 2, (v >> 16) & 255) +
-  buf_set_byte(b, off + 3, (v >> 24) & 255) +
-  buf_set_byte(b, off + 4, (v >> 32) & 255) +
-  buf_set_byte(b, off + 5, (v >> 40) & 255) +
-  buf_set_byte(b, off + 6, (v >> 48) & 255) +
-  buf_set_byte(b, off + 7, (v >> 56) & 255);
+  iterate(wr64_step, 8, 0, b, off, v);
 
 fn rd32(b:int, off:int) -> int =
   buf_byte(b, off) |
@@ -40,15 +36,11 @@ fn rd32(b:int, off:int) -> int =
   (buf_byte(b, off + 2) << 16) |
   (buf_byte(b, off + 3) << 24);
 
+fn rd64_step(acc:int, i:int, b:int, off:int) -> int =
+  acc | (buf_byte(b, off + i) << (i << 3));
+
 fn rd64(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24) |
-  (buf_byte(b, off + 4) << 32) |
-  (buf_byte(b, off + 5) << 40) |
-  (buf_byte(b, off + 6) << 48) |
-  (buf_byte(b, off + 7) << 56);
+  iterate(rd64_step, 8, 0, b, off);
 
 fn rotr32(x:int, n:int) -> int = ((x >> n) | (x << (32 - n))) & 4294967295;
 
@@ -405,7 +397,7 @@ let _sr = (
   let bo = 38912 + i * 4 in
   let v = (buf_byte(b, bo) << 24) | (buf_byte(b, bo + 1) << 16) | (buf_byte(b, bo + 2) << 8) | buf_byte(b, bo + 3) in
   wr32(b, 37408 + i * 4, v)
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_sha_w_ext(b:int, idx:int) -> int =
 let _sr = (
@@ -416,7 +408,7 @@ let _sr = (
   let s1 = rotr32(wm2, 17) ^ rotr32(wm2, 19) ^ (wm2 >> 10) in
   let v = (rd32(b, 37408 + (i - 16) * 4) + s0 + rd32(b, 37408 + (i - 7) * 4) + s1) & 4294967295 in
   wr32(b, 37408 + i * 4, v)
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_sha_round(b:int, i:int) -> int =
 let _sr = (
@@ -442,7 +434,7 @@ let _sr = (
   wr32(b, 37376 + 8, b0) +
   wr32(b, 37376 + 4, a) +
   wr32(b, 37376, (t1 + t2) & 4294967295)
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_hex32(b:int, i:int) -> int =
 let _sr = (
@@ -453,30 +445,30 @@ let _sr = (
   let lc = lo < 10 ? (48 + lo) : (87 + lo) in
   buf_set_byte(b, rd64(b, 8200) + i * 2, hc) +
   buf_set_byte(b, rd64(b, 8200) + i * 2 + 1, lc)
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn hex_encode_32(b:int, dst_off:int) -> int =
   let z = wr64(b, 8200, dst_off) in
-  let z1 = z != 999999999 ? iterate(step_hex32, 32, b) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, dst_off + 64, 0) : 0 in
+  let z1 = iterate(step_hex32, 32, b) + (z & 0) in
+  let z2 = buf_set_byte(b, dst_off + 64, 0) + (z1 & 0) in
   z2 != 999999999 ? 64 : 0;
 
 fn step_sha_copy_in(b:int, i:int) -> int =
 let _sr = buf_set_byte(b, 38912 + i, buf_byte(b, rd64(b, 8432) + i))
-in _sr != 999999999 ? b : b;
+in b + (_sr & 0);
 
 fn step_sha_zero_pad(b:int, i:int) -> int =
 let _sr = buf_set_byte(b, 38912 + i, 0)
-in _sr != 999999999 ? b : b;
+in b + (_sr & 0);
 
 fn sha256_small(b:int, src_off:int, ln:int) -> int =
   let z0 = wr32(b, 37376, 1779033703) + wr32(b, 37376+4, 3144134277) +
            wr32(b, 37376+8, 1013904242) + wr32(b, 37376+12, 2773480762) +
            wr32(b, 37376+16, 1359893119) + wr32(b, 37376+20, 2600822924) +
            wr32(b, 37376+24, 528734635) + wr32(b, 37376+28, 1541459225) in
-  let z1 = z0 != 999999999 ? iterate(step_sha_zero_pad, 128, b) : 0 in
-  let z2 = z1 != 999999999 ? (wr64(b, 8432, src_off) + iterate(step_sha_copy_in, ln, b)) : 0 in
-  let z3 = z2 != 999999999 ? buf_set_byte(b, 38912 + ln, 128) : 0 in
+  let z1 = iterate(step_sha_zero_pad, 128, b) + (z0 & 0) in
+  let z2 = (wr64(b, 8432, src_off) + iterate(step_sha_copy_in, ln, b)) + (z1 & 0) in
+  let z3 = buf_set_byte(b, 38912 + ln, 128) + (z2 & 0) in
   let blks = ln + 9 <= 64 ? 1 : 2 in
   let tot = blks * 64 in
   let bits = ln * 8 in
@@ -493,9 +485,9 @@ fn sha256_small(b:int, src_off:int, ln:int) -> int =
     let h4 = rd32(b, 37376+16) in let h5 = rd32(b, 37376+20) in
     let h6 = rd32(b, 37376+24) in let h7 = rd32(b, 37376+28) in
     let hg = h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 in
-    let w1 = hg != 999999999 ? iterate(step_sha_w_init, 16, b) : 0 in
-    let w2 = w1 != 999999999 ? iterate(step_sha_w_ext, 48, b) : 0 in
-    let r1 = w2 != 999999999 ? iterate(step_sha_round, 64, b) : 0 in
+    let w1 = iterate(step_sha_w_init, 16, b) + (hg & 0) in
+    let w2 = iterate(step_sha_w_ext, 48, b) + (w1 & 0) in
+    let r1 = iterate(step_sha_round, 64, b) + (w2 & 0) in
     r1 != 999999999 ? (
       wr32(b, 37376, (h0 + rd32(b, 37376)) & 4294967295) +
       wr32(b, 37376+4, (h1 + rd32(b, 37376+4)) & 4294967295) +
@@ -510,15 +502,15 @@ fn sha256_small(b:int, src_off:int, ln:int) -> int =
   // optional block 1
   let s1 = (s0 != 999999999 && blks == 2) ? (
     let c1 = wr64(b, 8200, 38912) + wr64(b, 8192, 38912 + 64) in
-    let c2 = c1 != 999999999 ? iterate(step_copy_mem, 64, b) : 0 in
+    let c2 = iterate(step_copy_mem, 64, b) + (c1 & 0) in
     let h0 = rd32(b, 37376) in let h1 = rd32(b, 37376+4) in
     let h2 = rd32(b, 37376+8) in let h3 = rd32(b, 37376+12) in
     let h4 = rd32(b, 37376+16) in let h5 = rd32(b, 37376+20) in
     let h6 = rd32(b, 37376+24) in let h7 = rd32(b, 37376+28) in
     let hg = h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 in
-    let w1 = (c2 != 999999999 && hg != 999999999) ? iterate(step_sha_w_init, 16, b) : 0 in
-    let w2 = w1 != 999999999 ? iterate(step_sha_w_ext, 48, b) : 0 in
-    let r1 = w2 != 999999999 ? iterate(step_sha_round, 64, b) : 0 in
+    let w1 = (hg & 0) + ((c2 != 999999999) ? (iterate(step_sha_w_init, 16, b)) : (0)) in
+    let w2 = iterate(step_sha_w_ext, 48, b) + (w1 & 0) in
+    let r1 = iterate(step_sha_round, 64, b) + (w2 & 0) in
     r1 != 999999999 ? (
       wr32(b, 37376, (h0 + rd32(b, 37376)) & 4294967295) +
       wr32(b, 37376+4, (h1 + rd32(b, 37376+4)) & 4294967295) +
@@ -539,31 +531,31 @@ let _sr = (
   buf_set_byte(b, 37664 + i * 4 + 1, (v >> 16) & 255) +
   buf_set_byte(b, 37664 + i * 4 + 2, (v >> 8) & 255) +
   buf_set_byte(b, 37664 + i * 4 + 3, v & 255)
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_copy_mem(b:int, i:int) -> int =
 let _sr = buf_set_byte(b, rd64(b, 8200) + i, buf_byte(b, rd64(b, 8192) + i))
-in _sr != 999999999 ? b : b;
+in b + (_sr & 0);
 
 fn copy_mem(b:int, dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : (
     let z = wr64(b, 8200, dst) + wr64(b, 8192, src) in
-    let z1 = z != 999999999 ? iterate(step_copy_mem, n, b) : 0 in
+    let z1 = iterate(step_copy_mem, n, b) + (z & 0) in
     z1 != 999999999 ? n : 0
   );
 
 fn step_zero_mem(b:int, i:int) -> int =
 let _sr = buf_set_byte(b, rd64(b, 8200) + i, 0)
-in _sr != 999999999 ? b : b;
+in b + (_sr & 0);
 
 fn step_fill_mem(b:int, i:int) -> int =
 let _sr = buf_set_byte(b, rd64(b, 8200) + i, rd64(b, 8264))
-in _sr != 999999999 ? b : b;
+in b + (_sr & 0);
 
 fn fill_mem(b:int, dst:int, n:int, val:int) -> int =
   n <= 0 ? 0 : (
     let z = wr64(b, 8200, dst) + wr64(b, 8264, val) in
-    let z1 = z != 999999999 ? iterate(step_fill_mem, n, b) : 0 in
+    let z1 = iterate(step_fill_mem, n, b) + (z & 0) in
     z1 != 999999999 ? n : 0
   );
 
@@ -577,16 +569,16 @@ let _sr = (
   v == 0 ? 0 : (
     let cnt = rd64(b, 8416) in
     let w1 = buf_set_byte(b, 36864 + cnt, 48 + (v % 10)) in
-    let w2 = w1 != 999999999 ? wr64(b, 8416, cnt + 1) : 0 in
+    let w2 = wr64(b, 8416, cnt + 1) + (w1 & 0) in
     w2 != 999999999 ? wr64(b, 8408, v / 10) : 0
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_u64_rev(b:int, i:int) -> int =
 let _sr = (
   let cnt = rd64(b, 8416) in
   buf_set_byte(b, 36928 + i, buf_byte(b, 36864 + cnt - 1 - i))
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 effect(write)
 fn put_u64(b:int, fd:int, v:int) -> int =
@@ -595,9 +587,9 @@ fn put_u64(b:int, fd:int, v:int) -> int =
     w != 999999999 ? fx_write(fd, b + 36928, 1) : 0
   ) : (
     let z = wr64(b, 8408, v) + wr64(b, 8416, 0) in
-    let z1 = z != 999999999 ? iterate(step_u64_fmt, 24, b) : 0 in
-    let cnt = z1 != 999999999 ? rd64(b, 8416) : 0 in
-    let z2 = z1 != 999999999 ? iterate(step_u64_rev, cnt, b) : 0 in
+    let z1 = iterate(step_u64_fmt, 24, b) + (z & 0) in
+    let cnt = rd64(b, 8416) + (z1 & 0) in
+    let z2 = iterate(step_u64_rev, cnt, b) + (z1 & 0) in
     z2 != 999999999 ? fx_write(fd, b + 36928, cnt) : 0
   );
 
@@ -608,12 +600,12 @@ let _sr = (
     let w = buf_set_byte(b, rd64(b, 8200) + i, c) in
     c == 0 ? (w + wr64(b, 8264, i) + wr64(b, 8224, 1)) : w
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn copy_argv(b:int, idx:int, dst:int) -> int =
   let z = wr64(b, 8256, idx) + wr64(b, 8200, dst) + wr64(b, 8224, 0) + wr64(b, 8264, 0) in
-  let z1 = z != 999999999 ? iterate(step_copy_argv, 510, b) : 0 in
-  let z2 = z1 != 999999999 ? buf_set_byte(b, dst + 510, 0) : 0 in
+  let z1 = iterate(step_copy_argv, 510, b) + (z & 0) in
+  let z2 = buf_set_byte(b, dst + 510, 0) + (z1 & 0) in
   z2 != 999999999 ? rd64(b, 8264) : 0;
 
 fn step_seq(b:int, i:int) -> int =
@@ -625,11 +617,11 @@ let _sr = (
       ca == 0 ? wr64(b, 8224, 1) : 0
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn s_eq(b:int, a:int, c:int) -> int =
   let z = wr64(b, 8232, a) + wr64(b, 8240, c) + wr64(b, 8248, 1) + wr64(b, 8224, 0) in
-  let z1 = z != 999999999 ? iterate(step_seq, 512, b) : 0 in
+  let z1 = iterate(step_seq, 512, b) + (z & 0) in
   z1 != 999999999 ? rd64(b, 8248) : 0;
 
 fn step_cstr_copy(b:int, k:int) -> int =
@@ -643,24 +635,24 @@ let _sr = (
       )
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn pjoin(b:int, dst:int, dir_off:int, name_off:int) -> int =
   let z0 = wr64(b, 8192, dir_off) + wr64(b, 8200, dst) + wr64(b, 8208, 0) + wr64(b, 8216, 510) + wr64(b, 8224, 0) in
-  let z1 = z0 != 999999999 ? iterate(step_cstr_copy, 510, b) : 0 in
-  let i1 = z1 != 999999999 ? rd64(b, 8208) : 0 in
+  let z1 = iterate(step_cstr_copy, 510, b) + (z0 & 0) in
+  let i1 = rd64(b, 8208) + (z1 & 0) in
   let z2 = (i1 > 0 && buf_byte(b, dst + i1 - 1) != 47) ? (
     buf_set_byte(b, dst + i1, 47) + wr64(b, 8208, i1 + 1)
   ) : wr64(b, 8208, i1) in
-  let z3 = z2 != 999999999 ? (wr64(b, 8192, name_off) + wr64(b, 8224, 0)) : 0 in
-  let z4 = z3 != 999999999 ? iterate(step_cstr_copy, 510, b) : 0 in
-  let i2 = z4 != 999999999 ? rd64(b, 8208) : 0 in
-  let z5 = z4 != 999999999 ? buf_set_byte(b, dst + i2, 0) : 0 in
+  let z3 = (wr64(b, 8192, name_off) + wr64(b, 8224, 0)) + (z2 & 0) in
+  let z4 = iterate(step_cstr_copy, 510, b) + (z3 & 0) in
+  let i2 = rd64(b, 8208) + (z4 & 0) in
+  let z5 = buf_set_byte(b, dst + i2, 0) + (z4 & 0) in
   z5 != 999999999 ? i2 : 0;
 
 fn append_cstr_man(b:int, src_off:int) -> int =
   let z0 = wr64(b, 8192, src_off) + wr64(b, 8200, 43008) + wr64(b, 8208, rd64(b, 8456)) + wr64(b, 8216, 4090) + wr64(b, 8224, 0) in
-  let z1 = z0 != 999999999 ? iterate(step_cstr_copy, 510, b) : 0 in
+  let z1 = iterate(step_cstr_copy, 510, b) + (z0 & 0) in
   z1 != 999999999 ? wr64(b, 8456, rd64(b, 8208)) : 0;
 
 fn append_byte_man(b:int, c:int) -> int =
@@ -672,7 +664,7 @@ let _sr = (
   rd64(b, 8248) == 0 ? 0 : (
     buf_byte(b, rd64(b, 8344) + rd64(b, 8360) + j) != buf_byte(b, rd64(b, 8368) + j) ? wr64(b, 8248, 0) : 0
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn step_contains_out(b:int, i:int) -> int =
 let _sr = (
@@ -680,17 +672,17 @@ let _sr = (
     let nl = rd64(b, 8376) in
     (i + nl > rd64(b, 8352)) ? 0 : (
       let z0 = wr64(b, 8360, i) + wr64(b, 8248, 1) in
-      let z1 = z0 != 999999999 ? iterate(step_contains_in, nl, b) : 0 in
+      let z1 = iterate(step_contains_in, nl, b) + (z0 & 0) in
       (z1 != 999999999 && rd64(b, 8248) == 1) ? wr64(b, 8384, 1) : 0
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 fn has_sub(b:int, hoff:int, hlen:int, noff:int, nlen:int) -> int =
   nlen == 0 ? 1 : (
     nlen > hlen ? 0 : (
       let z0 = wr64(b, 8344, hoff) + wr64(b, 8352, hlen) + wr64(b, 8368, noff) + wr64(b, 8376, nlen) + wr64(b, 8384, 0) in
-      let z1 = z0 != 999999999 ? iterate(step_contains_out, hlen - nlen + 1, b) : 0 in
+      let z1 = iterate(step_contains_out, hlen - nlen + 1, b) + (z0 & 0) in
       z1 != 999999999 ? rd64(b, 8384) : 0
     )
   );
@@ -706,16 +698,16 @@ let _sr = (
       r <= 0 ? wr64(b, 8296, 1) : wr64(b, 8280, got + r)
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 effect(openat, read, close)
 fn read_file(b:int, path_off:int, buf_off:int, cap:int) -> int =
   let fd = fx_open_ro_nf(b + path_off) in
   fd < 0 ? 0 : (
     let z0 = wr64(b, 8272, fd) + wr64(b, 8304, buf_off) + wr64(b, 8280, 0) + wr64(b, 8288, cap) + wr64(b, 8296, 0) in
-    let z1 = z0 != 999999999 ? iterate(step_read_buf, 256, b) : 0 in
-    let got = z1 != 999999999 ? rd64(b, 8280) : 0 in
-    let cl = z1 != 999999999 ? fx_close(fd) : 0 in
+    let z1 = iterate(step_read_buf, 256, b) + (z0 & 0) in
+    let got = rd64(b, 8280) + (z1 & 0) in
+    let cl = fx_close(fd) + (z1 & 0) in
     cl != 999999999 ? got : 0
   );
 
@@ -730,7 +722,7 @@ let _sr = (
       r <= 0 ? wr64(b, 8296, 2) : wr64(b, 8280, got + r)
     )
   )
-) in _sr != 999999999 ? b : b;
+) in b + (_sr & 0);
 
 effect(openat, write, close, unlink)
 fn write_file(b:int, path_off:int, buf_off:int, length:int) -> int =
@@ -738,8 +730,8 @@ fn write_file(b:int, path_off:int, buf_off:int, length:int) -> int =
   let fd = u != 999999999 ? fx_open_wr_nf(b + path_off) : (0 - 1) in
   fd < 0 ? 0 : (
     let z0 = wr64(b, 8272, fd) + wr64(b, 8312, buf_off) + wr64(b, 8320, length) + wr64(b, 8280, 0) + wr64(b, 8296, 0) in
-    let z1 = z0 != 999999999 ? iterate(step_write_buf, 128, b) : 0 in
-    let cl = z1 != 999999999 ? fx_close(fd) : 0 in
+    let z1 = iterate(step_write_buf, 128, b) + (z0 & 0) in
+    let cl = fx_close(fd) + (z1 & 0) in
     cl != 999999999 ? 1 : 0
   );
 
@@ -751,7 +743,7 @@ fn run_bin(b:int, exe_off:int) -> int =
     let p2 = fx_pipe2(b + 12304, 0) in
     p2 < 0 ? (
       let _c = fx_close(rd32(b, 12288)) + fx_close(rd32(b, 12288+4)) in
-      _c != 999999999 ? (0 - 1) : (0 - 1)
+      (_c & 0) + ((0 - 1))
     ) : (
       let o0 = rd32(b, 12288) in
       let o1 = rd32(b, 12288+4) in
@@ -761,27 +753,27 @@ fn run_bin(b:int, exe_off:int) -> int =
       pid < 0 ? (0 - 1) : (
         pid == 0 ? (
           let c1 = fx_close(o0) in
-          let c2 = c1 != 999999999 ? fx_close(e0) : 0 in
-          let c3 = c2 != 999999999 ? fx_dup2(o1, 1) : 0 in
-          let c4 = c3 != 999999999 ? fx_dup2(e1, 2) : 0 in
-          let c5 = c4 != 999999999 ? fx_close(o1) : 0 in
-          let c6 = c5 != 999999999 ? fx_close(e1) : 0 in
-          let ex = c6 != 999999999 ? fx_execve(b + exe_off, b + 12352, b + 12608) : 0 in
+          let c2 = fx_close(e0) + (c1 & 0) in
+          let c3 = fx_dup2(o1, 1) + (c2 & 0) in
+          let c4 = fx_dup2(e1, 2) + (c3 & 0) in
+          let c5 = fx_close(o1) + (c4 & 0) in
+          let c6 = fx_close(e1) + (c5 & 0) in
+          let ex = fx_execve(b + exe_off, b + 12352, b + 12608) + (c6 & 0) in
           ex != 999999999 ? fx_exit(127) : 127
         ) : (
           let c1 = fx_close(o1) in
-          let c2 = c1 != 999999999 ? fx_close(e1) : 0 in
-          let d1 = c2 != 999999999 ? (wr64(b, 8272, o0) + wr64(b, 8304, 28672) + wr64(b, 8280, 0) + wr64(b, 8288, 4095) + wr64(b, 8296, 0)) : 0 in
-          let d2 = d1 != 999999999 ? iterate(step_read_buf, 64, b) : 0 in
-          let olen = d2 != 999999999 ? rd64(b, 8280) : 0 in
-          let d3 = d2 != 999999999 ? (wr64(b, 8328, olen) + buf_set_byte(b, 28672 + olen, 0)) : 0 in
-          let d4 = d3 != 999999999 ? (wr64(b, 8272, e0) + wr64(b, 8304, 32768) + wr64(b, 8280, 0) + wr64(b, 8288, 4095) + wr64(b, 8296, 0)) : 0 in
-          let d5 = d4 != 999999999 ? iterate(step_read_buf, 64, b) : 0 in
-          let elen = d5 != 999999999 ? rd64(b, 8280) : 0 in
-          let d6 = d5 != 999999999 ? (wr64(b, 8336, elen) + buf_set_byte(b, 32768 + elen, 0)) : 0 in
-          let cl1 = d6 != 999999999 ? fx_close(o0) : 0 in
-          let cl2 = cl1 != 999999999 ? fx_close(e0) : 0 in
-          let zs = cl2 != 999999999 ? wr64(b, 12320, 0) : 0 in
+          let c2 = fx_close(e1) + (c1 & 0) in
+          let d1 = (wr64(b, 8272, o0) + wr64(b, 8304, 28672) + wr64(b, 8280, 0) + wr64(b, 8288, 4095) + wr64(b, 8296, 0)) + (c2 & 0) in
+          let d2 = iterate(step_read_buf, 64, b) + (d1 & 0) in
+          let olen = rd64(b, 8280) + (d2 & 0) in
+          let d3 = (wr64(b, 8328, olen) + buf_set_byte(b, 28672 + olen, 0)) + (d2 & 0) in
+          let d4 = (wr64(b, 8272, e0) + wr64(b, 8304, 32768) + wr64(b, 8280, 0) + wr64(b, 8288, 4095) + wr64(b, 8296, 0)) + (d3 & 0) in
+          let d5 = iterate(step_read_buf, 64, b) + (d4 & 0) in
+          let elen = rd64(b, 8280) + (d5 & 0) in
+          let d6 = (wr64(b, 8336, elen) + buf_set_byte(b, 32768 + elen, 0)) + (d5 & 0) in
+          let cl1 = fx_close(o0) + (d6 & 0) in
+          let cl2 = fx_close(e0) + (cl1 & 0) in
+          let zs = wr64(b, 12320, 0) + (cl2 & 0) in
           let wr = zs != 999999999 ? fx_wait4(pid, b + 12320) : (0 - 1) in
           wr < 0 ? (0 - 1) : (
             let st = rd32(b, 12320) in
@@ -796,20 +788,20 @@ effect(write)
 fn chk(b:int, noff:int, nlen:int, cond:int) -> int =
   let t1 = wr64(b, 8400, rd64(b, 8400) + 1) in
   cond != 0 ? (
-    let p1 = t1 != 999999999 ? wr64(b, 8392, rd64(b, 8392) + 1) : 0 in
-    let w1 = p1 != 999999999 ? put_s(b, 1, 93, 5) : 0 in
-    let w2 = w1 != 999999999 ? put_s(b, 1, noff, nlen) : 0 in
-    let w3 = w2 != 999999999 ? put_s(b, 1, 117, 1) : 0 in
-    w3 != 999999999 ? 1 : 1
+    let p1 = wr64(b, 8392, rd64(b, 8392) + 1) + (t1 & 0) in
+    let w1 = put_s(b, 1, 93, 5) + (p1 & 0) in
+    let w2 = put_s(b, 1, noff, nlen) + (w1 & 0) in
+    let w3 = put_s(b, 1, 117, 1) + (w2 & 0) in
+    1 + (w3 & 0)
   ) : (
-    let w1 = t1 != 999999999 ? put_s(b, 2, 99, 5) : 0 in
-    let w2 = w1 != 999999999 ? put_s(b, 2, noff, nlen) : 0 in
-    let w3 = w2 != 999999999 ? put_s(b, 2, 105, 5) : 0 in
-    let w4 = w3 != 999999999 ? put_s(b, 2, 28672, rd64(b, 8328)) : 0 in
-    let w5 = w4 != 999999999 ? put_s(b, 2, 111, 5) : 0 in
-    let w6 = w5 != 999999999 ? put_s(b, 2, 32768, rd64(b, 8336)) : 0 in
-    let w7 = w6 != 999999999 ? put_s(b, 2, 117, 1) : 0 in
-    w7 != 999999999 ? 0 : 0
+    let w1 = put_s(b, 2, 99, 5) + (t1 & 0) in
+    let w2 = put_s(b, 2, noff, nlen) + (w1 & 0) in
+    let w3 = put_s(b, 2, 105, 5) + (w2 & 0) in
+    let w4 = put_s(b, 2, 28672, rd64(b, 8328)) + (w3 & 0) in
+    let w5 = put_s(b, 2, 111, 5) + (w4 & 0) in
+    let w6 = put_s(b, 2, 32768, rd64(b, 8336)) + (w5 & 0) in
+    let w7 = put_s(b, 2, 117, 1) + (w6 & 0) in
+    0 + (w7 & 0)
   );
 
 effect(write)
@@ -817,35 +809,35 @@ fn emit_summary(b:int, pfx_off:int, pfx_len:int) -> int =
   let p = rd64(b, 8392) in
   let t = rd64(b, 8400) in
   let w0 = put_s(b, 1, pfx_off, pfx_len) in
-  let w1 = w0 != 999999999 ? put_u64(b, 1, p) : 0 in
-  let w2 = w1 != 999999999 ? put_s(b, 1, 119, 1) : 0 in
-  let w3 = w2 != 999999999 ? put_u64(b, 1, t) : 0 in
-  let w4 = w3 != 999999999 ? put_s(b, 1, 117, 1) : 0 in
+  let w1 = put_u64(b, 1, p) + (w0 & 0) in
+  let w2 = put_s(b, 1, 119, 1) + (w1 & 0) in
+  let w3 = put_u64(b, 1, t) + (w2 & 0) in
+  let w4 = put_s(b, 1, 117, 1) + (w3 & 0) in
   w4 != 999999999 ? (p == t ? 0 : 1) : 1;
 
 fn make_asc(b:int, magic_off:int, flags:int, tasks:int, passes:int, pl_off:int, pl_len:int, base_fill:int, res_fill:int, bad_sha:int) -> int =
   let z0 = wr64(b, 8200, 40960) + iterate(step_zero_mem, 128, b) in
-  let m0 = z0 != 999999999 ? copy_mem(b, 40960, magic_off, 4) : 0 in
+  let m0 = copy_mem(b, 40960, magic_off, 4) + (z0 & 0) in
   let h0 = m0 != 999999999 ? (
     wr16(b, 40960+4, 1) + wr16(b, 40960+6, flags) +
     wr32(b, 40960+8, tasks) + wr32(b, 40960+12, passes) + wr32(b, 40960+16, 2) +
     wr32(b, 40960+20, 403) + wr32(b, 40960+24, 128000) + wr32(b, 40960+28, 512) +
     wr32(b, 40960+32, 4200) + wr32(b, 40960+36, pl_len)
   ) : 0 in
-  let sh = h0 != 999999999 ? sha256_small(b, pl_off, pl_len) : 0 in
-  let bs = (sh != 999999999 && bad_sha != 0) ? buf_set_byte(b, 37664, buf_byte(b, 37664) ^ 255) : 0 in
-  let c1 = bs != 999999999 ? copy_mem(b, 40960+40, 37664, 32) : 0 in
-  let f1 = c1 != 999999999 ? fill_mem(b, 40960+72, 32, base_fill) : 0 in
-  let f2 = f1 != 999999999 ? fill_mem(b, 40960+104, 24, res_fill) : 0 in
-  let c2 = f2 != 999999999 ? copy_mem(b, 40960+128, pl_off, pl_len) : 0 in
+  let sh = sha256_small(b, pl_off, pl_len) + (h0 & 0) in
+  let bs = (sh & 0) + ((bad_sha != 0) ? (buf_set_byte(b, 37664, buf_byte(b, 37664) ^ 255)) : (0)) in
+  let c1 = copy_mem(b, 40960+40, 37664, 32) + (bs & 0) in
+  let f1 = fill_mem(b, 40960+72, 32, base_fill) + (c1 & 0) in
+  let f2 = fill_mem(b, 40960+104, 24, res_fill) + (f1 & 0) in
+  let c2 = copy_mem(b, 40960+128, pl_off, pl_len) + (f2 & 0) in
   c2 != 999999999 ? (128 + pl_len) : 0;
 
 // === --gate helpers ===
 effect(openat, read, write, close, unlink, proc)
 fn g_run_ver(b:int, name_off:int, path_buf:int, asc_len:int) -> int =
   let jp = pjoin(b, path_buf, 13824, name_off) in
-  let wf = jp != 999999999 ? write_file(b, path_buf, 40960, asc_len) : 0 in
-  let av = wf != 999999999 ? (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 214) + wr64(b, 12352+16, b + path_buf) + wr64(b, 12352+24, 0)) : 0 in
+  let wf = write_file(b, path_buf, 40960, asc_len) + (jp & 0) in
+  let av = (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 214) + wr64(b, 12352+16, b + path_buf) + wr64(b, 12352+24, 0)) + (wf & 0) in
   av != 999999999 ? run_bin(b, 13312) : (0 - 1);
 
 effect(openat, read, write, close, unlink, proc)
@@ -858,44 +850,44 @@ fn g_chk_neg(b:int, fname_off:int, magic_off:int, flags:int, tasks:int, passes:i
 effect(openat, read, write, close, unlink, symlink, proc)
 fn run_gate_suite(b:int) -> int =
   let z0 = wr64(b, 8392, 0) + wr64(b, 8400, 0) in
-  let s1 = z0 != 999999999 ? sha256_small(b, 136, 67) : 0 in
-  let h1 = s1 != 999999999 ? hex_encode_32(b, 37728) : 0 in
+  let s1 = sha256_small(b, 136, 67) + (z0 & 0) in
+  let h1 = hex_encode_32(b, 37728) + (s1 & 0) in
   // 1. valid_full_scorecard
-  let a1 = h1 != 999999999 ? make_asc(b, 204, 7, 30, 30, 136, 67, 170, 0, 0) : 0 in
+  let a1 = make_asc(b, 204, 7, 30, 30, 136, 67, 170, 0, 0) + (h1 & 0) in
   let r1 = a1 != 999999999 ? g_run_ver(b, 253, 15360, a1) : (0 - 1) in
   let k1 = chk(b, 434, 20, (r1 == 0 && has_sub(b, 28672, rd64(b, 8328), 37728, 64) == 1 && has_sub(b, 28672, rd64(b, 8328), 455, 13) == 1) ? 1 : 0) in
   // 2. valid_smoke_scorecard
-  let a2 = k1 != 999999999 ? make_asc(b, 204, 23, 3, 3, 136, 67, 170, 0, 0) : 0 in
+  let a2 = make_asc(b, 204, 23, 3, 3, 136, 67, 170, 0, 0) + (k1 & 0) in
   let r2 = a2 != 999999999 ? g_run_ver(b, 262, 15872, a2) : (0 - 1) in
   let k2 = chk(b, 469, 21, (r2 == 0 && has_sub(b, 28672, rd64(b, 8328), 491, 12) == 1) ? 1 : 0) in
   // 3. neg_bad_magic
-  let k3 = k2 != 999999999 ? g_chk_neg(b, 272, 209, 7, 30, 30, 170, 0, 0, 504, 13, 518, 9) : 0 in
+  let k3 = g_chk_neg(b, 272, 209, 7, 30, 30, 170, 0, 0, 504, 13, 518, 9) + (k2 & 0) in
   // 4. neg_truncated
-  let j4 = k3 != 999999999 ? pjoin(b, 15872, 13824, 283) : 0 in
-  let w4 = j4 != 999999999 ? write_file(b, 15872, 204, 4) : 0 in
-  let av4 = w4 != 999999999 ? (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 214) + wr64(b, 12352+16, b + 15872) + wr64(b, 12352+24, 0)) : 0 in
+  let j4 = pjoin(b, 15872, 13824, 283) + (k3 & 0) in
+  let w4 = write_file(b, 15872, 204, 4) + (j4 & 0) in
+  let av4 = (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 214) + wr64(b, 12352+16, b + 15872) + wr64(b, 12352+24, 0)) + (w4 & 0) in
   let r4 = av4 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k4 = chk(b, 528, 13, (r4 != 0 && has_sub(b, 32768, rd64(b, 8336), 542, 16) == 1) ? 1 : 0) in
   // 5..10
-  let k5 = k4 != 999999999 ? g_chk_neg(b, 293, 204, 6, 30, 30, 170, 0, 0, 559, 13, 573, 13) : 0 in
-  let k6 = k5 != 999999999 ? g_chk_neg(b, 303, 204, 7, 5, 5, 170, 0, 0, 587, 20, 608, 22) : 0 in
-  let k7 = k6 != 999999999 ? g_chk_neg(b, 313, 204, 7, 30, 29, 170, 0, 0, 631, 17, 649, 19) : 0 in
-  let k8 = k7 != 999999999 ? g_chk_neg(b, 323, 204, 7, 30, 30, 170, 0, 1, 669, 19, 689, 23) : 0 in
-  let k9 = k8 != 999999999 ? g_chk_neg(b, 334, 204, 7, 30, 30, 0, 0, 0, 713, 17, 731, 20) : 0 in
-  let k10 = k9 != 999999999 ? g_chk_neg(b, 344, 204, 7, 30, 30, 170, 1, 0, 752, 20, 773, 16) : 0 in
+  let k5 = g_chk_neg(b, 293, 204, 6, 30, 30, 170, 0, 0, 559, 13, 573, 13) + (k4 & 0) in
+  let k6 = g_chk_neg(b, 303, 204, 7, 5, 5, 170, 0, 0, 587, 20, 608, 22) + (k5 & 0) in
+  let k7 = g_chk_neg(b, 313, 204, 7, 30, 29, 170, 0, 0, 631, 17, 649, 19) + (k6 & 0) in
+  let k8 = g_chk_neg(b, 323, 204, 7, 30, 30, 170, 0, 1, 669, 19, 689, 23) + (k7 & 0) in
+  let k9 = g_chk_neg(b, 334, 204, 7, 30, 30, 0, 0, 0, 713, 17, 731, 20) + (k8 & 0) in
+  let k10 = g_chk_neg(b, 344, 204, 7, 30, 30, 170, 1, 0, 752, 20, 773, 16) + (k9 & 0) in
   // 11. neg_symlink_nofollow
-  let j11 = k10 != 999999999 ? pjoin(b, 15872, 13824, 354) : 0 in
-  let u11 = j11 != 999999999 ? fx_unlink(b + 15872) : 0 in
-  let sy11 = u11 != 999999999 ? fx_symlink(b + 15360, b + 15872) : 0 in
-  let av11 = sy11 != 999999999 ? (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 214) + wr64(b, 12352+16, b + 15872) + wr64(b, 12352+24, 0)) : 0 in
+  let j11 = pjoin(b, 15872, 13824, 354) + (k10 & 0) in
+  let u11 = fx_unlink(b + 15872) + (j11 & 0) in
+  let sy11 = fx_symlink(b + 15360, b + 15872) + (u11 & 0) in
+  let av11 = (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 214) + wr64(b, 12352+16, b + 15872) + wr64(b, 12352+24, 0)) + (sy11 & 0) in
   let r11 = av11 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k11 = chk(b, 790, 20, (r11 != 0 && has_sub(b, 32768, rd64(b, 8336), 811, 15) == 1) ? 1 : 0) in
   // 12..14 dedup
-  let kd = k11 != 999999999 ? g_run_dedup(b) : 0 in
+  let kd = g_run_dedup(b) + (k11 & 0) in
   // 15. hash_file_parity
-  let ds = kd != 999999999 ? sha256_small(b, 383, 21) : 0 in
-  let dh = ds != 999999999 ? hex_encode_32(b, 37824) : 0 in
-  let av15 = dh != 999999999 ? (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 243) + wr64(b, 12352+16, b + 16384) + wr64(b, 12352+24, 0)) : 0 in
+  let ds = sha256_small(b, 383, 21) + (kd & 0) in
+  let dh = hex_encode_32(b, 37824) + (ds & 0) in
+  let av15 = (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 243) + wr64(b, 12352+16, b + 16384) + wr64(b, 12352+24, 0)) + (dh & 0) in
   let r15 = av15 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k15 = chk(b, 963, 16, (r15 == 0 && has_sub(b, 28672, rd64(b, 8328), 37824, 64) == 1) ? 1 : 0) in
   k15 != 999999999 ? emit_summary(b, 416, 17) : 1;
@@ -903,18 +895,18 @@ fn run_gate_suite(b:int) -> int =
 effect(openat, read, write, close, unlink, proc)
 fn g_run_dedup(b:int) -> int =
   let j1 = pjoin(b, 16384, 13824, 362) in
-  let w1 = j1 != 999999999 ? write_file(b, 16384, 383, 21) : 0 in
-  let j2 = w1 != 999999999 ? pjoin(b, 16896, 13824, 369) : 0 in
-  let w2 = j2 != 999999999 ? write_file(b, 16896, 383, 21) : 0 in
-  let j3 = w2 != 999999999 ? pjoin(b, 17408, 13824, 376) : 0 in
-  let w3 = j3 != 999999999 ? write_file(b, 17408, 405, 10) : 0 in
-  let av12 = w3 != 999999999 ? (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 231) + wr64(b, 12352+16, b + 16384) + wr64(b, 12352+24, b + 16896) + wr64(b, 12352+32, b + 123) + wr64(b, 12352+40, 0)) : 0 in
+  let w1 = write_file(b, 16384, 383, 21) + (j1 & 0) in
+  let j2 = pjoin(b, 16896, 13824, 369) + (w1 & 0) in
+  let w2 = write_file(b, 16896, 383, 21) + (j2 & 0) in
+  let j3 = pjoin(b, 17408, 13824, 376) + (w2 & 0) in
+  let w3 = write_file(b, 17408, 405, 10) + (j3 & 0) in
+  let av12 = (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 231) + wr64(b, 12352+16, b + 16384) + wr64(b, 12352+24, b + 16896) + wr64(b, 12352+32, b + 123) + wr64(b, 12352+40, 0)) + (w3 & 0) in
   let r12 = av12 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k12 = chk(b, 827, 23, (r12 == 0 && has_sub(b, 28672, rd64(b, 8328), 851, 10) == 1 && has_sub(b, 28672, rd64(b, 8328), 862, 15) == 1) ? 1 : 0) in
-  let av13 = k12 != 999999999 ? wr64(b, 12352+32, b + 125) : 0 in
+  let av13 = wr64(b, 12352+32, b + 125) + (k12 & 0) in
   let r13 = av13 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k13 = chk(b, 878, 26, (r13 == 0 && has_sub(b, 28672, rd64(b, 8328), 851, 10) == 1 && has_sub(b, 28672, rd64(b, 8328), 905, 11) == 1) ? 1 : 0) in
-  let av14 = k13 != 999999999 ? (wr64(b, 12352+24, b + 17408) + wr64(b, 12352+32, b + 123)) : 0 in
+  let av14 = (wr64(b, 12352+24, b + 17408) + wr64(b, 12352+32, b + 123)) + (k13 & 0) in
   let r14 = av14 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   chk(b, 917, 19, (r14 == 0 && has_sub(b, 28672, rd64(b, 8328), 937, 11) == 1 && has_sub(b, 28672, rd64(b, 8328), 949, 13) == 1) ? 1 : 0);
 
@@ -922,30 +914,30 @@ fn g_run_dedup(b:int) -> int =
 effect(openat, read, write, close, unlink, symlink, proc)
 fn sc_part1(b:int) -> int =
   let j1 = pjoin(b, 17920, 14336, 980) in
-  let w1 = j1 != 999999999 ? write_file(b, 17920, 1004, 6) : 0 in
-  let j2 = w1 != 999999999 ? pjoin(b, 18432, 14336, 986) : 0 in
-  let w2 = j2 != 999999999 ? write_file(b, 18432, 1004, 6) : 0 in
-  let j3 = w2 != 999999999 ? pjoin(b, 18944, 14336, 992) : 0 in
-  let w3 = j3 != 999999999 ? write_file(b, 18944, 1004, 6) : 0 in
-  let j4 = w3 != 999999999 ? pjoin(b, 19456, 14336, 998) : 0 in
-  let w4 = j4 != 999999999 ? write_file(b, 19456, 1011, 5) : 0 in
-  let m0 = w4 != 999999999 ? wr64(b, 8456, 0) : 0 in
-  let m1 = m0 != 999999999 ? (append_byte_man(b, 48) + append_byte_man(b, 9) + append_cstr_man(b, 17920) + append_byte_man(b, 10)) : 0 in
-  let m2 = m1 != 999999999 ? (append_byte_man(b, 49) + append_byte_man(b, 9) + append_cstr_man(b, 18432) + append_byte_man(b, 10)) : 0 in
-  let m3 = m2 != 999999999 ? (append_byte_man(b, 48) + append_byte_man(b, 9) + append_cstr_man(b, 18944) + append_byte_man(b, 10)) : 0 in
-  let m4 = m3 != 999999999 ? (append_byte_man(b, 48) + append_byte_man(b, 9) + append_cstr_man(b, 19456) + append_byte_man(b, 10)) : 0 in
-  let jm = m4 != 999999999 ? pjoin(b, 19968, 14336, 1017) : 0 in
-  let wm = jm != 999999999 ? write_file(b, 19968, 43008, rd64(b, 8456)) : 0 in
-  let av1 = wm != 999999999 ? (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 1165) + wr64(b, 12352+16, b + 19968) + wr64(b, 12352+24, b + 127) + wr64(b, 12352+32, 0)) : 0 in
+  let w1 = write_file(b, 17920, 1004, 6) + (j1 & 0) in
+  let j2 = pjoin(b, 18432, 14336, 986) + (w1 & 0) in
+  let w2 = write_file(b, 18432, 1004, 6) + (j2 & 0) in
+  let j3 = pjoin(b, 18944, 14336, 992) + (w2 & 0) in
+  let w3 = write_file(b, 18944, 1004, 6) + (j3 & 0) in
+  let j4 = pjoin(b, 19456, 14336, 998) + (w3 & 0) in
+  let w4 = write_file(b, 19456, 1011, 5) + (j4 & 0) in
+  let m0 = wr64(b, 8456, 0) + (w4 & 0) in
+  let m1 = (append_byte_man(b, 48) + append_byte_man(b, 9) + append_cstr_man(b, 17920) + append_byte_man(b, 10)) + (m0 & 0) in
+  let m2 = (append_byte_man(b, 49) + append_byte_man(b, 9) + append_cstr_man(b, 18432) + append_byte_man(b, 10)) + (m1 & 0) in
+  let m3 = (append_byte_man(b, 48) + append_byte_man(b, 9) + append_cstr_man(b, 18944) + append_byte_man(b, 10)) + (m2 & 0) in
+  let m4 = (append_byte_man(b, 48) + append_byte_man(b, 9) + append_cstr_man(b, 19456) + append_byte_man(b, 10)) + (m3 & 0) in
+  let jm = pjoin(b, 19968, 14336, 1017) + (m4 & 0) in
+  let wm = write_file(b, 19968, 43008, rd64(b, 8456)) + (jm & 0) in
+  let av1 = (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 1165) + wr64(b, 12352+16, b + 19968) + wr64(b, 12352+24, b + 127) + wr64(b, 12352+32, 0)) + (wm & 0) in
   let r1 = av1 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k1 = chk(b, 1235, 18, (r1 == 0 && has_sub(b, 28672, rd64(b, 8328), 1254, 7) == 1 && has_sub(b, 28672, rd64(b, 8328), 1262, 8) == 1 && has_sub(b, 28672, rd64(b, 8328), 1271, 12) == 1) ? 1 : 0) in
   // 2. neg_entry_symlink_nofollow
-  let js = k1 != 999999999 ? pjoin(b, 20480, 14336, 1025) : 0 in
-  let us = js != 999999999 ? fx_unlink(b + 20480) : 0 in
-  let sy = us != 999999999 ? fx_symlink(b + 17920, b + 20480) : 0 in
-  let ms = sy != 999999999 ? (wr64(b, 8456, 0) + append_byte_man(b, 48) + append_byte_man(b, 9) + append_cstr_man(b, 20480) + append_byte_man(b, 10)) : 0 in
-  let jsm = ms != 999999999 ? pjoin(b, 19968, 14336, 1033) : 0 in
-  let wsm = jsm != 999999999 ? write_file(b, 19968, 43008, rd64(b, 8456)) : 0 in
+  let js = pjoin(b, 20480, 14336, 1025) + (k1 & 0) in
+  let us = fx_unlink(b + 20480) + (js & 0) in
+  let sy = fx_symlink(b + 17920, b + 20480) + (us & 0) in
+  let ms = (wr64(b, 8456, 0) + append_byte_man(b, 48) + append_byte_man(b, 9) + append_cstr_man(b, 20480) + append_byte_man(b, 10)) + (sy & 0) in
+  let jsm = pjoin(b, 19968, 14336, 1033) + (ms & 0) in
+  let wsm = write_file(b, 19968, 43008, rd64(b, 8456)) + (jsm & 0) in
   let r2 = wsm != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   chk(b, 1284, 26, (r2 != 0 && has_sub(b, 32768, rd64(b, 8336), 1311, 21) == 1) ? 1 : 0);
 
@@ -953,29 +945,29 @@ effect(openat, read, write, close, unlink, proc)
 fn sc_part2(b:int) -> int =
   // 3. neg_malformed_tsv
   let j3 = pjoin(b, 19968, 14336, 1041) in
-  let w3 = j3 != 999999999 ? write_file(b, 19968, 1049, 12) : 0 in
+  let w3 = write_file(b, 19968, 1049, 12) + (j3 & 0) in
   let r3 = w3 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k3 = chk(b, 1333, 17, (r3 != 0 && has_sub(b, 32768, rd64(b, 8336), 1351, 23) == 1) ? 1 : 0) in
   // 4. neg_bad_pinned_flag
-  let m4 = k3 != 999999999 ? (wr64(b, 8456, 0) + append_byte_man(b, 57) + append_byte_man(b, 9) + append_cstr_man(b, 17920) + append_byte_man(b, 10)) : 0 in
-  let j4 = m4 != 999999999 ? pjoin(b, 19968, 14336, 1062) : 0 in
-  let w4 = j4 != 999999999 ? write_file(b, 19968, 43008, rd64(b, 8456)) : 0 in
+  let m4 = (wr64(b, 8456, 0) + append_byte_man(b, 57) + append_byte_man(b, 9) + append_cstr_man(b, 17920) + append_byte_man(b, 10)) + (k3 & 0) in
+  let j4 = pjoin(b, 19968, 14336, 1062) + (m4 & 0) in
+  let w4 = write_file(b, 19968, 43008, rd64(b, 8456)) + (j4 & 0) in
   let r4 = w4 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k4 = chk(b, 1375, 19, (r4 != 0 && has_sub(b, 32768, rd64(b, 8336), 1395, 15) == 1) ? 1 : 0) in
   // 5. neg_empty_manifest
-  let j5 = k4 != 999999999 ? pjoin(b, 19968, 14336, 1071) : 0 in
-  let w5 = j5 != 999999999 ? write_file(b, 19968, 43008, 0) : 0 in
+  let j5 = pjoin(b, 19968, 14336, 1071) + (k4 & 0) in
+  let w5 = write_file(b, 19968, 43008, 0) + (j5 & 0) in
   let r5 = w5 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k5 = chk(b, 1411, 18, (r5 != 0 && has_sub(b, 32768, rd64(b, 8336), 1430, 14) == 1) ? 1 : 0) in
   // 6. neg_missing_entry
-  let j6 = k5 != 999999999 ? pjoin(b, 19968, 14336, 1079) : 0 in
-  let w6 = j6 != 999999999 ? write_file(b, 19968, 1088, 31) : 0 in
+  let j6 = pjoin(b, 19968, 14336, 1079) + (k5 & 0) in
+  let w6 = write_file(b, 19968, 1088, 31) + (j6 & 0) in
   let r6 = w6 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k6 = chk(b, 1445, 17, (r6 != 0 && has_sub(b, 32768, rd64(b, 8336), 1311, 21) == 1) ? 1 : 0) in
   // 7. build_scorecard_ok
-  let jp = k6 != 999999999 ? pjoin(b, 20992, 14336, 1120) : 0 in
-  let wp = jp != 999999999 ? write_file(b, 20992, 1133, 21) : 0 in
-  let ja = wp != 999999999 ? pjoin(b, 21504, 14336, 1155) : 0 in
+  let jp = pjoin(b, 20992, 14336, 1120) + (k6 & 0) in
+  let wp = write_file(b, 20992, 1133, 21) + (jp & 0) in
+  let ja = pjoin(b, 21504, 14336, 1155) + (wp & 0) in
   let av7 = ja != 999999999 ? (
     wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 1179) +
     wr64(b, 12352+16, b + 21504) + wr64(b, 12352+24, b + 1195) +
@@ -988,15 +980,15 @@ fn sc_part2(b:int) -> int =
   let r7 = av7 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k7 = chk(b, 1463, 18, (r7 == 0 && has_sub(b, 28672, rd64(b, 8328), 1482, 8) == 1) ? 1 : 0) in
   // 8. roundtrip_verify_scorecard_ok
-  let av8 = k7 != 999999999 ? (wr64(b, 12352, b + 13824) + wr64(b, 12352+8, b + 214) + wr64(b, 12352+16, b + 21504) + wr64(b, 12352+24, 0)) : 0 in
+  let av8 = (wr64(b, 12352, b + 13824) + wr64(b, 12352+8, b + 214) + wr64(b, 12352+16, b + 21504) + wr64(b, 12352+24, 0)) + (k7 & 0) in
   let r8 = av8 != 999999999 ? run_bin(b, 13824) : (0 - 1) in
   chk(b, 1491, 29, (r8 == 0 && has_sub(b, 28672, rd64(b, 8328), 1521, 45) == 1) ? 1 : 0);
 
 effect(openat, read, write, close, unlink, symlink, proc)
 fn run_scanner_suite(b:int) -> int =
   let z0 = wr64(b, 8392, 0) + wr64(b, 8400, 0) in
-  let p1 = z0 != 999999999 ? sc_part1(b) : 0 in
-  let p2 = p1 != 999999999 ? sc_part2(b) : 0 in
+  let p1 = sc_part1(b) + (z0 & 0) in
+  let p2 = sc_part2(b) + (p1 & 0) in
   p2 != 999999999 ? emit_summary(b, 1214, 20) : 1;
 
 // === --suite ===
@@ -1007,11 +999,11 @@ fn su_part1(b:int) -> int =
   let r1 = av1 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k1 = chk(b, 1774, 20, (r1 == 0 && has_sub(b, 28672, rd64(b, 8328), 1795, 17) == 1) ? 1 : 0) in
   // 2. e2e_build_smoke_scorecard
-  let jbm = k1 != 999999999 ? pjoin(b, 17920, 14848, 1592) : 0 in
-  let wbm = jbm != 999999999 ? write_file(b, 17920, 1614, 23) : 0 in
-  let jpl = wbm != 999999999 ? pjoin(b, 20992, 14848, 1638) : 0 in
-  let wpl = jpl != 999999999 ? write_file(b, 20992, 1657, 27) : 0 in
-  let jas = wpl != 999999999 ? pjoin(b, 21504, 14848, 1685) : 0 in
+  let jbm = pjoin(b, 17920, 14848, 1592) + (k1 & 0) in
+  let wbm = write_file(b, 17920, 1614, 23) + (jbm & 0) in
+  let jpl = pjoin(b, 20992, 14848, 1638) + (wbm & 0) in
+  let wpl = write_file(b, 20992, 1657, 27) + (jpl & 0) in
+  let jas = pjoin(b, 21504, 14848, 1685) + (wpl & 0) in
   let av2 = jas != 999999999 ? (
     wr64(b, 12352, b + 14336) + wr64(b, 12352+8, b + 1179) +
     wr64(b, 12352+16, b + 21504) + wr64(b, 12352+24, b + 1699) +
@@ -1024,7 +1016,7 @@ fn su_part1(b:int) -> int =
   let r2 = av2 != 999999999 ? run_bin(b, 14336) : (0 - 1) in
   let k2 = chk(b, 1813, 25, (r2 == 0 && has_sub(b, 28672, rd64(b, 8328), 1482, 8) == 1) ? 1 : 0) in
   // 3. e2e_verify_suite_smoke_ok
-  let av3 = k2 != 999999999 ? (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 1579) + wr64(b, 12352+16, b + 13824) + wr64(b, 12352+24, b + 14336) + wr64(b, 12352+32, b + 21504) + wr64(b, 12352+40, 0)) : 0 in
+  let av3 = (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 1579) + wr64(b, 12352+16, b + 13824) + wr64(b, 12352+24, b + 14336) + wr64(b, 12352+32, b + 21504) + wr64(b, 12352+40, 0)) + (k2 & 0) in
   let r3 = av3 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   chk(b, 1839, 25, (r3 == 0 && has_sub(b, 28672, rd64(b, 8328), 1865, 17) == 1) ? 1 : 0);
 
@@ -1032,90 +1024,90 @@ effect(openat, read, write, close, unlink, symlink, proc)
 fn su_part2(b:int) -> int =
   // 4. neg_tampered_p1_sha256 (exact 65536 copy_file cap matching C)
   let jt1 = pjoin(b, 22016, 14848, 1704) in
-  let n1 = jt1 != 999999999 ? read_file(b, 13824, 65536, 65536) : 0 in
+  let n1 = read_file(b, 13824, 65536, 65536) + (jt1 & 0) in
   let f1 = n1 > 0 ? buf_set_byte(b, 65536 + n1 - 1, buf_byte(b, 65536 + n1 - 1) ^ 1) : 0 in
-  let w1 = f1 != 999999999 ? write_file(b, 22016, 65536, n1) : 0 in
-  let av4 = w1 != 999999999 ? (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 1579) + wr64(b, 12352+16, b + 22016) + wr64(b, 12352+24, b + 14336) + wr64(b, 12352+32, b + 21504) + wr64(b, 12352+40, 0)) : 0 in
+  let w1 = write_file(b, 22016, 65536, n1) + (f1 & 0) in
+  let av4 = (wr64(b, 12352, b + 13312) + wr64(b, 12352+8, b + 1579) + wr64(b, 12352+16, b + 22016) + wr64(b, 12352+24, b + 14336) + wr64(b, 12352+32, b + 21504) + wr64(b, 12352+40, 0)) + (w1 & 0) in
   let r4 = av4 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k4 = chk(b, 1883, 22, (r4 != 0 && has_sub(b, 32768, rd64(b, 8336), 1906, 19) == 1) ? 1 : 0) in
   // 5. neg_wrong_size_p2
-  let jt2 = k4 != 999999999 ? pjoin(b, 22528, 14848, 1713) : 0 in
-  let w2 = jt2 != 999999999 ? write_file(b, 22528, 130, 5) : 0 in
-  let av5 = w2 != 999999999 ? (wr64(b, 12352+16, b + 13824) + wr64(b, 12352+24, b + 22528)) : 0 in
+  let jt2 = pjoin(b, 22528, 14848, 1713) + (k4 & 0) in
+  let w2 = write_file(b, 22528, 130, 5) + (jt2 & 0) in
+  let av5 = (wr64(b, 12352+16, b + 13824) + wr64(b, 12352+24, b + 22528)) + (w2 & 0) in
   let r5 = av5 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k5 = chk(b, 1926, 17, (r5 != 0 && has_sub(b, 32768, rd64(b, 8336), 1944, 17) == 1) ? 1 : 0) in
   // 6. neg_symlink_p1_nofollow
-  let js1 = k5 != 999999999 ? pjoin(b, 23040, 14848, 1722) : 0 in
-  let us1 = js1 != 999999999 ? fx_unlink(b + 23040) : 0 in
-  let sy1 = us1 != 999999999 ? fx_symlink(b + 13824, b + 23040) : 0 in
-  let av6 = sy1 != 999999999 ? (wr64(b, 12352+16, b + 23040) + wr64(b, 12352+24, b + 14336)) : 0 in
+  let js1 = pjoin(b, 23040, 14848, 1722) + (k5 & 0) in
+  let us1 = fx_unlink(b + 23040) + (js1 & 0) in
+  let sy1 = fx_symlink(b + 13824, b + 23040) + (us1 & 0) in
+  let av6 = (wr64(b, 12352+16, b + 23040) + wr64(b, 12352+24, b + 14336)) + (sy1 & 0) in
   let r6 = av6 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k6 = chk(b, 1962, 23, (r6 != 0 && has_sub(b, 32768, rd64(b, 8336), 1986, 19) == 1) ? 1 : 0) in
   // 7. neg_symlink_scorecard_nofollow
-  let jsa = k6 != 999999999 ? pjoin(b, 23552, 14848, 1731) : 0 in
-  let usa = jsa != 999999999 ? fx_unlink(b + 23552) : 0 in
-  let sya = usa != 999999999 ? fx_symlink(b + 21504, b + 23552) : 0 in
-  let av7 = sya != 999999999 ? (wr64(b, 12352+16, b + 13824) + wr64(b, 12352+32, b + 23552)) : 0 in
+  let jsa = pjoin(b, 23552, 14848, 1731) + (k6 & 0) in
+  let usa = fx_unlink(b + 23552) + (jsa & 0) in
+  let sya = fx_symlink(b + 21504, b + 23552) + (usa & 0) in
+  let av7 = (wr64(b, 12352+16, b + 13824) + wr64(b, 12352+32, b + 23552)) + (sya & 0) in
   let r7 = av7 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k7 = chk(b, 2006, 30, (r7 != 0 && has_sub(b, 32768, rd64(b, 8336), 2037, 19) == 1) ? 1 : 0) in
   // 8. neg_corrupted_scorecard_payload
-  let jcb = k7 != 999999999 ? pjoin(b, 24064, 14848, 1741) : 0 in
-  let na = jcb != 999999999 ? read_file(b, 21504, 65536, 65536) : 0 in
+  let jcb = pjoin(b, 24064, 14848, 1741) + (k7 & 0) in
+  let na = read_file(b, 21504, 65536, 65536) + (jcb & 0) in
   let f8 = na > 128 ? buf_set_byte(b, 65536 + na - 1, buf_byte(b, 65536 + na - 1) ^ 255) : 0 in
-  let w8 = f8 != 999999999 ? write_file(b, 24064, 65536, na) : 0 in
-  let av8 = w8 != 999999999 ? wr64(b, 12352+32, b + 24064) : 0 in
+  let w8 = write_file(b, 24064, 65536, na) + (f8 & 0) in
+  let av8 = wr64(b, 12352+32, b + 24064) + (w8 & 0) in
   let r8 = av8 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   let k8 = chk(b, 2057, 31, (r8 != 0 && has_sub(b, 32768, rd64(b, 8336), 2089, 18) == 1) ? 1 : 0) in
   // 9. neg_bad_scorecard_magic
-  let jmg = k8 != 999999999 ? pjoin(b, 24576, 14848, 1748) : 0 in
-  let nb = jmg != 999999999 ? read_file(b, 21504, 65536, 65536) : 0 in
+  let jmg = pjoin(b, 24576, 14848, 1748) + (k8 & 0) in
+  let nb = read_file(b, 21504, 65536, 65536) + (jmg & 0) in
   let f9 = nb > 4 ? buf_set_byte(b, 65536, 88) : 0 in
-  let w9 = f9 != 999999999 ? write_file(b, 24576, 65536, nb) : 0 in
-  let av9 = w9 != 999999999 ? wr64(b, 12352+32, b + 24576) : 0 in
+  let w9 = write_file(b, 24576, 65536, nb) + (f9 & 0) in
+  let av9 = wr64(b, 12352+32, b + 24576) + (w9 & 0) in
   let r9 = av9 != 999999999 ? run_bin(b, 13312) : (0 - 1) in
   chk(b, 2108, 23, (r9 != 0 && has_sub(b, 32768, rd64(b, 8336), 2132, 13) == 1) ? 1 : 0);
 
 effect(openat, read, write, close, unlink, symlink, proc)
 fn run_suite_suite(b:int) -> int =
   let z0 = wr64(b, 8392, 0) + wr64(b, 8400, 0) in
-  let p1 = z0 != 999999999 ? su_part1(b) : 0 in
-  let p2 = p1 != 999999999 ? su_part2(b) : 0 in
+  let p1 = su_part1(b) + (z0 & 0) in
+  let p2 = su_part2(b) + (p1 & 0) in
   p2 != 999999999 ? emit_summary(b, 1755, 18) : 1;
 
 effect(mmap, openat, read, write, close, unlink, symlink, proc)
 fn do_main(b:int) -> int =
   let _ip0 = init_pool_0(b) in
-  let _ip1 = _ip0 != 999999999 ? init_pool_1(b) : 0 in
-  let _ip2 = _ip1 != 999999999 ? init_pool_2(b) : 0 in
-  let _ip3 = _ip2 != 999999999 ? init_pool_3(b) : 0 in
-  let _ip4 = _ip3 != 999999999 ? init_pool_4(b) : 0 in
-  let _ip5 = _ip4 != 999999999 ? init_pool_5(b) : 0 in
-  let _ip6 = _ip5 != 999999999 ? init_shak(b) : 0 in
+  let _ip1 = init_pool_1(b) + (_ip0 & 0) in
+  let _ip2 = init_pool_2(b) + (_ip1 & 0) in
+  let _ip3 = init_pool_3(b) + (_ip2 & 0) in
+  let _ip4 = init_pool_4(b) + (_ip3 & 0) in
+  let _ip5 = init_pool_5(b) + (_ip4 & 0) in
+  let _ip6 = init_shak(b) + (_ip5 & 0) in
   let ac = cli_argc() in
-  let l1 = (_ip6 != 999999999 && ac >= 2) ? copy_argv(b, 1, 12800) : 0 in
+  let l1 = (_ip6 & 0) + ((ac >= 2) ? (copy_argv(b, 1, 12800)) : (0)) in
   let is_g = (ac == 4 && l1 != 999999999 && s_eq(b, 12800, 68) == 1) ? 1 : 0 in
   is_g == 1 ? (
     let c2 = copy_argv(b, 2, 13312) in
-    let c3 = c2 != 999999999 ? copy_argv(b, 3, 13824) : 0 in
+    let c3 = copy_argv(b, 3, 13824) + (c2 & 0) in
     c3 != 999999999 ? run_gate_suite(b) : 2
   ) : (
     let is_sc = (ac == 5 && l1 != 999999999 && s_eq(b, 12800, 75) == 1) ? 1 : 0 in
     is_sc == 1 ? (
       let c2 = copy_argv(b, 2, 13312) in
-      let c3 = c2 != 999999999 ? copy_argv(b, 3, 13824) : 0 in
-      let c4 = c3 != 999999999 ? copy_argv(b, 4, 14336) : 0 in
+      let c3 = copy_argv(b, 3, 13824) + (c2 & 0) in
+      let c4 = copy_argv(b, 4, 14336) + (c3 & 0) in
       c4 != 999999999 ? run_scanner_suite(b) : 2
     ) : (
       let is_su = (ac == 6 && l1 != 999999999 && s_eq(b, 12800, 85) == 1) ? 1 : 0 in
       is_su == 1 ? (
         let c2 = copy_argv(b, 2, 13312) in
-        let c3 = c2 != 999999999 ? copy_argv(b, 3, 13824) : 0 in
-        let c4 = c3 != 999999999 ? copy_argv(b, 4, 14336) : 0 in
-        let c5 = c4 != 999999999 ? copy_argv(b, 5, 14848) : 0 in
+        let c3 = copy_argv(b, 3, 13824) + (c2 & 0) in
+        let c4 = copy_argv(b, 4, 14336) + (c3 & 0) in
+        let c5 = copy_argv(b, 5, 14848) + (c4 & 0) in
         c5 != 999999999 ? run_suite_suite(b) : 2
       ) : (
-        let e = _ip6 != 999999999 ? put_s(b, 2, 0, 61) : 0 in
-        e != 999999999 ? 2 : 2
+        let e = put_s(b, 2, 0, 61) + (_ip6 & 0) in
+        2 + (e & 0)
       )
     )
   );
