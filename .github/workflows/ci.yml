@@ -3474,6 +3474,24 @@ jobs:
       - name: Verify pure-GS svg-tiny-xml-hdr-pure-gs gate (nw=8192, 1924ms)
         run: |
           test -x selfhost-pure-gs/integrations/svg-tiny-xml-hdr-pure-gs/svg_tiny_xml_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/svg-tiny-xml-hdr-pure-gs/svg_tiny_xml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "176ccbb182347d882f0e36796dbff323d2134561018b5059f7381b1051426803"  # svg-tiny-xml-hdr-pure-gs (nw=8192, 1924ms)
+      - name: Verify pure-GS apache-httpd-conf-hdr-pure-gs gate (nw=8192, 103ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/apache-httpd-conf-hdr-pure-gs/apache_httpd_conf_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/apache-httpd-conf-hdr-pure-gs/apache_httpd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "b8730af9dab81f94c40bf2e245c7cb2022ec01daf79bfa7f960169c13e5cd9cb"  # apache-httpd-conf-hdr-pure-gs (nw=8192, 103ms)
+      - name: Verify pure-GS cargo-toml-manifest-hdr-pure-gs gate (nw=8192, 9ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/cargo-toml-manifest-hdr-pure-gs/cargo_toml_manifest_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/cargo-toml-manifest-hdr-pure-gs/cargo_toml_manifest_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "40ffb95654af5fb0591365a16dc2e0c3330ee3176d0a57017a10f7be1f1eafe7"  # cargo-toml-manifest-hdr-pure-gs (nw=8192, 9ms)
+      - name: Verify pure-GS fluentbit-ini-cfg-hdr-pure-gs gate (nw=4096, 51ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/fluentbit-ini-cfg-hdr-pure-gs/fluentbit_ini_cfg_hdr_pure_gs_gate.elf && H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/fluentbit-ini-cfg-hdr-pure-gs/fluentbit_ini_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "23071d76096fa5497eeeacbccad407d578ec3bc462d92044f34a773a0f1938b1"  # fluentbit-ini-cfg-hdr-pure-gs (nw=4096, 51ms)
+      - name: Verify pure-GS gelf-graylog-json-hdr-pure-gs gate (nw=4096, 52ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/gelf-graylog-json-hdr-pure-gs/gelf_graylog_json_hdr_pure_gs_gate.elf && H=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/gelf-graylog-json-hdr-pure-gs/gelf_graylog_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "6c9ca0f13dd89fa7dd4796ce08b1a271a4c451fe66590df099957ffed90c8313"  # gelf-graylog-json-hdr-pure-gs (nw=4096, 52ms)
+      - name: Verify pure-GS junit-xml-report-hdr-pure-gs gate (nw=8192, 2ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/junit-xml-report-hdr-pure-gs/junit_xml_report_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/junit-xml-report-hdr-pure-gs/junit_xml_report_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "959bbbb2327f65e0eacafa643be1acf6ce18a3fcbed59ac0f2fbce5072b48661"  # junit-xml-report-hdr-pure-gs (nw=8192, 2ms)
+      - name: Verify pure-GS osm-pbf-block-hdr-pure-gs gate (nw=8192, 94ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/osm-pbf-block-hdr-pure-gs/osm_pbf_block_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/osm-pbf-block-hdr-pure-gs/osm_pbf_block_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "06ecc930fca605dbeb587be428b378eae74ece64a020002daf72f61b979c4859"  # osm-pbf-block-hdr-pure-gs (nw=8192, 94ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
