@@ -1,7 +1,8 @@
 // std/frame_abi_triad_verifier.gs — Pure-GS zero-libc unified Frame-ABI v1 triad verifier.
 // Covers Master Plan §5 triad: Office 2048 (id=1, n=2048), GreenChat 256 (id=2, n=256), Slteshka 256 (id=3, n=256).
 // Local/training contour ONLY. All functions <= 6 args (SysV / pure-GS ABI v1 compliant).
-// Validates in a single Frame-ABI call (--regions 1 --scalars 0 --geo 64,0,0,0,0,0,0,0 --region-result):
+//
+// op == 1: Unified triad receipt-chain verifier (--regions 1 --scalars 0 --geo 64,0,0,0,0,0,0,0 --region-result):
 //   - header magic/version/opcode/domain_count (rc=1)
 //   - domain id & exact order (rc=2)
 //   - item counts & non-zero receipts/metrics (rc=3)
@@ -11,6 +12,16 @@
 //   - atomic export flag (rc=7)
 //   - byte-for-byte v1 history hash & receipt linkage (rc=8)
 //   - cross-domain receipt/membership separation (rc=9)
+//
+// op == 2: Staging consumer gs-local-activation-receipt/v2 linkage verifier (fail-closed):
+//   - receipt schema == 2 (rejects v1 downgrade) (rc=11)
+//   - valid (operation, state) pair: (1,1) Confirmed activate or (2,2) RolledBackConfirmed rollback (rc=12)
+//   - triad_chain_fp31 > 0 && receipt_proof_fp31 == triad_chain_fp31 (rc=13)
+//   - artifact_sha31 > 0 && expected_elf_sha31 == artifact_sha31 (rc=14)
+//   - independent_confirming_request ok == 1 (rc=15)
+//   - atomic/idempotency/local-contour/transitions/rollback flags all set (rc=16)
+//   - non-zero triad domain fingerprint bindings d0, d1, d2 (rc=17)
+//   - non-zero consumer_fp31, idem_key_fp31 & valid prev_version_ok (rc=18)
 
 fn triad_magic() -> int = 1196639793;
 fn triad_schema_version() -> int = 1;
@@ -27,6 +38,15 @@ fn triad_err_policy_evo() -> int = 6;
 fn triad_err_non_atomic() -> int = 7;
 fn triad_err_history() -> int = 8;
 fn triad_err_collision() -> int = 9;
+
+fn triad_act_err_schema() -> int = 11;
+fn triad_act_err_op_state() -> int = 12;
+fn triad_act_err_proof_link() -> int = 13;
+fn triad_act_err_artifact() -> int = 14;
+fn triad_act_err_confirm() -> int = 15;
+fn triad_act_err_flags() -> int = 16;
+fn triad_act_err_domain_bind() -> int = 17;
+fn triad_act_err_identity() -> int = 18;
 
 fn triad_expected_count(d:int) -> int =
   d == 0 ? 2048 : (d == 1 ? 256 : (d == 2 ? 256 : 0));
@@ -129,13 +149,70 @@ fn triad_commit(frame: ints) -> ints =
   let f12 = ints_set(f11, 12, salt) in
   ints_set(f12, 13, rcpt);
 
+fn triad_act_commit(frame: ints) -> ints =
+  let salt = ints_get(frame, 4, 0) in
+  let op_kind = ints_get(frame, 6, 0) in
+  let triad_fp = ints_get(frame, 8, 0) in
+  let art_sha = ints_get(frame, 10, 0) in
+  let d0 = ints_get(frame, 15, 0) in
+  let d1 = ints_get(frame, 16, 0) in
+  let d2 = ints_get(frame, 17, 0) in
+  let cons_fp = ints_get(frame, 18, 0) in
+  let idem_fp = ints_get(frame, 19, 0) in
+  let a0 = triad_mix64(triad_fp ^ (art_sha * 7 + op_kind * 13 + salt)) in
+  let a1 = triad_mix64(a0 ^ (d0 * 17 + d1 * 19 + d2 * 23)) in
+  let act_rcpt = triad_mix64(a1 ^ (cons_fp * 29 + idem_fp * 31)) & 2147483647 in
+  let f0 = ints_set(frame, 0, triad_magic()) in
+  let f1 = ints_set(f0, 1, 0) in
+  let f2 = ints_set(f1, 2, 20) in
+  let f3 = ints_set(f2, 3, act_rcpt) in
+  let f4 = ints_set(f3, 4, 2) in
+  let f5 = ints_set(f4, 5, op_kind) in
+  let f6 = ints_set(f5, 6, triad_fp) in
+  let f7 = ints_set(f6, 7, art_sha) in
+  let f8 = ints_set(f7, 8, cons_fp) in
+  let f9 = ints_set(f8, 9, idem_fp) in
+  let f10 = ints_set(f9, 10, d0) in
+  let f11 = ints_set(f10, 11, d1) in
+  let f12 = ints_set(f11, 12, salt) in
+  ints_set(f12, 13, act_rcpt);
+
+fn triad_verify_activation_frame(frame: ints) -> ints =
+  let rcpt_ver = ints_get(frame, 5, 0) in
+  let op_kind = ints_get(frame, 6, 0) in
+  let state_code = ints_get(frame, 7, 0) in
+  let triad_fp = ints_get(frame, 8, 0) in
+  let proof_fp = ints_get(frame, 9, 0) in
+  let art_sha = ints_get(frame, 10, 0) in
+  let exp_sha = ints_get(frame, 11, 0) in
+  let prev_ok = ints_get(frame, 12, 0) in
+  let confirm_ok = ints_get(frame, 13, 0) in
+  let flags = ints_get(frame, 14, 0) in
+  let d0 = ints_get(frame, 15, 0) in
+  let d1 = ints_get(frame, 16, 0) in
+  let d2 = ints_get(frame, 17, 0) in
+  let cons_fp = ints_get(frame, 18, 0) in
+  let idem_fp = ints_get(frame, 19, 0) in
+  let valid_op_state = (op_kind == 1 && state_code == 1) || (op_kind == 2 && state_code == 2) in
+  rcpt_ver != 2 ? triad_f_err(frame, triad_act_err_schema()) :
+  (!valid_op_state ? triad_f_err(frame, triad_act_err_op_state()) :
+  ((triad_fp <= 0 || proof_fp != triad_fp) ? triad_f_err(frame, triad_act_err_proof_link()) :
+  ((art_sha <= 0 || exp_sha != art_sha) ? triad_f_err(frame, triad_act_err_artifact()) :
+  (confirm_ok != 1 ? triad_f_err(frame, triad_act_err_confirm()) :
+  ((flags & 31) != 31 ? triad_f_err(frame, triad_act_err_flags()) :
+  ((d0 <= 0 || d1 <= 0 || d2 <= 0) ? triad_f_err(frame, triad_act_err_domain_bind()) :
+  ((cons_fp <= 0 || idem_fp <= 0 || prev_ok != 1) ? triad_f_err(frame, triad_act_err_identity()) :
+  triad_act_commit(frame))))))));
+
 fn triad_verify_frame(frame: ints) -> ints =
   let magic = ints_get(frame, 0, 0) in
   let ver = ints_get(frame, 1, 0) in
   let op = ints_get(frame, 2, 0) in
   let nd = ints_get(frame, 3, 0) in
-  magic != triad_magic() || ver != 1 || op != 1 || nd != 3 ? triad_f_err(frame, triad_err_header()) :
+  magic != triad_magic() || ver != 1 || nd != 3 ? triad_f_err(frame, triad_err_header()) :
+  (op == 2 ? triad_verify_activation_frame(frame) :
+  (op != 1 ? triad_f_err(frame, triad_err_header()) :
   let vrc = iterate(triad_validate_domain_step, 3, 0, frame) in
   vrc != 0 ? triad_f_err(frame, vrc) :
   let crc = triad_check_collisions(frame) in
-  crc != 0 ? triad_f_err(frame, crc) : triad_commit(frame);
+  crc != 0 ? triad_f_err(frame, crc) : triad_commit(frame)));
