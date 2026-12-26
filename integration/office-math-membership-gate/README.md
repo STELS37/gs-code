@@ -166,3 +166,12 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - Clean `receipts-verify-all --json "$CAS"`: `status=PASS`, `total=4`, `pass=4`, `fail=0`.
   - Negative tamper copy (`game_consumer_bad`): `rc=1`, `status=FAIL`, `code=RECEIPTS_VERIFY_ALL_FAIL`, `total=4`, `pass=3`, `fail=1` (caught at `line: 2`).
   - Post-tamper `pins-list`: `GS_PINS_LIST=OK total=4 live=4 missing=0` (live pins undisturbed).
+
+### MP-6y Quad-Domain Quota-GC Pin Protection (`mp2p=0` `450/450` + `v23`)
+- **Verified at**: `22d49ff0866117515862f1eec540abe23985e8dd` (live prod `/opt/office-internal-managers/current` strictly untouched).
+- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `mp2j=0`, `mp2k=0`, `mp2l=0`, `mp2m=0`, `mp2n=0`, `mp2o=0`, `mp2p=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`; `mp2q` not yet merged at `22d49ff0`).
+- **`supply-chain-verify --json --strict-headroom`**: `status=PASS`, `elf_ok=7/7`, `total_bytes=733320`, `cap_bytes=1048576`, `headroom_bytes=315256`, `headroom_warn=false`, `zero_libc=true`.
+- **Quota-GC `cache-gc --max-bytes 1 --min-age 0 --json`** (4 pinned domains + unpinned orphan blob + `stale_upload.tmp`):
+  - `status=OK`, `scanned=6`, `kept=4`, `pins_consumers=4`, `pinned_kept=4`, `removed_tmp=1`, `evicted_quota=1`, `bytes_freed=68`, `dry_run=false`.
+  - `EVICTED_ORPHAN_AND_TMP=1`, `ALL_4_PINNED_INTACT=1`, `pins-list total=4 live=4 missing=0`, `receipts-verify-all --json total=4 pass=4 fail=0`.
+- **Upstream hygiene note**: at `22d49ff0`, `sh .githooks/pre-commit` returned `rc=1` (`GS_HYG_FAIL gs=3939 ef=8 eo=1 cc=9 py=69 mj=2 sh=142 md=427 jk=0`); stray tracked `.elf` noted as `examples/universal-game-exam/game_session.elf` (not modified by MP-6y).
