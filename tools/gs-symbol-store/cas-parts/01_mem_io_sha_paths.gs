@@ -722,10 +722,11 @@ effect(mmap, openat, write, fsync, mkdir, unlink, rename, getpid, close)
 fn write_file_atomic(b:int, dir_off:int, final_off:int, data_off:int, len:int, do_dir:int) -> int =
   let p0 = buf_app_cstr(b, 12160, 0, final_off, 500) in
   let p1 = buf_app_cstr(b, 12160, p0, 16392, 500) in
-  let pid = sys_getpid() in
+  let cpid = rd64(b, 8524296) in
+  let pid = cpid != 0 ? cpid : (let np = sys_getpid() in (wr64(b, 8524296, np) & 0) + np) in
   let p2 = buf_append_i64(b, 12160, p1, pid) in
-  let u0 = p2 >= 0 ? sys_unlink(b + 12160) : -1 in
-  let fd = sys_openat(-100, b + 12160, 655553, 384) in
+  let fd0 = p2 >= 0 ? sys_openat(-100, b + 12160, 655553, 384) : -1 in
+  let fd = fd0 == -17 ? (let u0 = sys_unlink(b + 12160) in sys_openat(-100, b + 12160, 655553, 384)) : fd0 in
   fd < 0 ? -1 :
   (let wr = write_all(b, fd, data_off, len) in
    wr < 0 ?
