@@ -57,14 +57,6 @@ effect(mmap) fn is_allowed(h:int, plen:int) -> int =
   (h == 330488287 && plen == 53) ? 1 :
   // transitional: integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs
   (h == 42666415 && plen == 62) ? 1 :
-  // transitional: tools/gs-canon/gs_multiarch_batch_seccomp.gs
-  (h == 1423999336 && plen == 44) ? 1 :
-  // transitional: tools/gs-canon/gs_multiarch_sym_ir.gs
-  (h == 2498233404 && plen == 37) ? 1 :
-  // transitional: tools/gs-canon/gs_multiarch_user_chain.gs
-  (h == 1811233706 && plen == 41) ? 1 :
-  // transitional: tools/gs-canon/gs_multiarch_user_fn_lower.gs
-  (h == 1692175817 && plen == 44) ? 1 :
   0;
 
 effect(mmap) fn scan_s(st:int, i:int, ctx:int) -> int =

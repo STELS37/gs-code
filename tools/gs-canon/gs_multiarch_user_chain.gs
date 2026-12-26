@@ -147,27 +147,23 @@ fn bs_oracle_run(ir:int, data:int, start_i:int, end_i:int, exp_tag:int, st:int) 
   (err != 0) ? (0 - err) : (((h & 255) != exp_tag) ? (0 - 13) : h);
 
 
-// Shared 9-insn (72 B) strict seccomp-BPF allowlist: {read, write, exit_group, exit}
-// Default action: SECCOMP_RET_KILL_THREAD (0x00000000 -> SIGSYS, rc=-31)
-effect(mmap)
-fn bs_bpf_insn(b:int, o:int, code:int, jt:int, jf:int, k:int) -> int =
-  let _0 = bs_p16(b, o, code) in
-  let _1 = bs_sb(b, o + 2, jt) in
-  let _2 = bs_sb(b, o + 3, jf) in
-  let _3 = bs_p32(b, o + 4, k) in
-  o + 8 + ((_0 + _1 + _2 + _3) & 0);
-
-effect(mmap)
-fn bs_emit_bpf(b:int, o:int, audit_arch:int, nr_read:int, nr_write:int, nr_exit_group:int, nr_exit:int) -> int =
-  let o1 = bs_bpf_insn(b, o,  32, 0, 0, 4) in
-  let o2 = bs_bpf_insn(b, o1, 21, 0, 6, audit_arch) in
-  let o3 = bs_bpf_insn(b, o2, 32, 0, 0, 0) in
-  let o4 = bs_bpf_insn(b, o3, 21, 3, 0, nr_read) in
-  let o5 = bs_bpf_insn(b, o4, 21, 2, 0, nr_write) in
-  let o6 = bs_bpf_insn(b, o5, 21, 1, 0, nr_exit_group) in
-  let o7 = bs_bpf_insn(b, o6, 21, 0, 1, nr_exit) in
-  let o8 = bs_bpf_insn(b, o7,  6, 0, 0, 2147418112) in
-  bs_bpf_insn(b, o8, 6, 0, 0, 0);
+// Fail-closed consumer of canonical auto-BPF stream from
+// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (mode=3, mask=7, 104 B/arch).
+effect(mmap) fn bs_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(read, fs_ro, mmap) fn bs_rd_s(got:int, i:int, dst:int) -> int =
+  let rem = 208 - got in
+  rem <= 0 ? got : (
+    let n = sys_read(0, dst + got, rem) in
+    n <= 0 ? got : got + n + (i & 0)
+  );
+effect(read, fs_ro, mmap) fn bs_read_auto_bpf(dst:int) -> int =
+  iterate(bs_rd_s, 208, 0, dst);
+effect(mmap) fn bs_cp_s(st:int, i:int, dst:int) -> int =
+  let _w = bs_sb(dst, i, bs_ub(st, i)) in
+  st + (_w & 0);
+effect(mmap) fn bs_copy_auto_bpf(b:int, o:int, src:int) -> int =
+  let _c = iterate(bs_cp_s, 104, src, b + o) in
+  o + 104 + (_c & 0);
 
 fn a64_str64_imm(rt:int, rn:int, imm:int) -> int = 4177526784 | ((imm >> 3) << 10) | (rn << 5) | rt;
 
@@ -344,7 +340,7 @@ fn bs_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int, use_s
     let qb = bs_ew(b, qa, a64_movz64(8, 93)) in
     let qc = bs_ew(b, qb, 3556769793) in
     let qd = bs_ew(b, qc, 0) in
-    let qe = bs_ew(b, qd, a64_movz64(10, 9)) in
+    let qe = bs_ew(b, qd, a64_movz64(10, 13)) in
     let qf = bs_ew(b, qe, a64_str64_imm(10, 31, 32)) in
     let qg = bs_ew(b, qf, a64_str64_imm(9, 31, 40)) in
     let qh = bs_ew(b, qg, a64_movz64(0, 22)) in
@@ -409,7 +405,7 @@ fn bs_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int, use_s
   let d7 = bs_ew(b, d6, bs_g32(data, 12)) in
   let d8 = (use_sec == 0) ? d7 : (
     let _pb = bs_p32(b, adrb_p, a64_adr(9, d7 - adrb_p)) in
-    bs_emit_bpf(b, d7 + (_pb & 0), 3221225655, 63, 64, 94, 93)
+    bs_copy_auto_bpf(b, d7 + (_pb & 0), st + 14184)
   ) in
   let _hd = bs_elf64_hdr(b, 183, entry_off, d8, 65536) in d8 + (_hd & 0);
 
@@ -526,7 +522,7 @@ fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int
   let p9 = bs_b5(b, p8, 184, 60, 0, 0, 0) in
   let pa = bs_b2(b, p9, 15, 5) in
   let leab_p = pa in let pb = bs_b3(b, pa, 72, 141, 5) in let pc = bs_ew(b, pb, 0) in
-  let pd = bs_b4(b, pc, 199, 4, 36, 9) in let pe = bs_b3(b, pd, 0, 0, 0) in
+  let pd = bs_b4(b, pc, 199, 4, 36, 13) in let pe = bs_b3(b, pd, 0, 0, 0) in
   let pf = bs_b4(b, pe, 199, 68, 36, 4) in let pg = bs_b4(b, pf, 0, 0, 0, 0) in
   let ph = bs_b5(b, pg, 72, 137, 68, 36, 8) in
   let pi = bs_b5(b, ph, 184, 157, 0, 0, 0) in
@@ -579,7 +575,7 @@ fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int
   let d6 = bs_ew(b, d5, bs_g32(data, 8)) in
   let d7 = bs_ew(b, d6, bs_g32(data, 12)) in
   let bpf_off = d7 in
-  let d8 = bs_emit_bpf(b, bpf_off, 3221225534, 0, 1, 231, 60) in
+  let d8 = bs_copy_auto_bpf(b, bpf_off, st + 14080) in
   let _pb = bs_p32(b, leab_p + 3, bpf_off - (leab_p + 7)) in
   let _hd = bs_elf64_hdr(b, 62, entry_off, d8, 4096) in d8 + ((_pb + _hd) & 0);
 
@@ -796,8 +792,10 @@ fn bs_compile_one(mem:int, m:int, src_path:int) -> int =
 
 effect(mmap,openat,read,write,fsync,close,exit_group)
 fn main(argc:int) -> int =
-  let _a = argc & 0 in let mem = sys_mmap_rw(32768) in
+  let _a = argc & 0 in let mem = sys_mmap_rw(36864) in
   (mem <= 0) ? sys_exit(11) : (
+    let bcnt = bs_read_auto_bpf(mem + 32768) in
+    (bcnt != 208) ? sys_exit(39) : (
     let e0 = bs_compile_one(mem + (_a & 0), 0, bs_src_m0(mem + 12032)) in
     (e0 != 0) ? sys_exit(e0) : (
       let e1 = bs_compile_one(mem, 1, bs_src_m1(mem + 12096)) in
@@ -807,5 +805,6 @@ fn main(argc:int) -> int =
           let _w0 = bs_print_ok(mem + 12800) in sys_exit((_w0 == 10) ? 0 : 24)
         )
       )
+    )
     )
   );

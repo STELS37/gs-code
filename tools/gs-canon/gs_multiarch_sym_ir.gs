@@ -263,26 +263,22 @@ fn si_oracle_exec(st:int, ir:int, stk:int, rstk:int, arg0:int) -> int =
   let t7 = iterate(si_vm_step, 64, st + ((t0 + t1 + t2 + t3 + t4 + t5 + t6) & 0), 0) in
   si_g32(st, 32 + (t7 & 0)) & 4294967295;
 
-// === Shared 9-insn strict seccomp-BPF allowlist ===
-effect(mmap)
-fn si_bpf_insn(b:int, o:int, code:int, jt:int, jf:int, k:int) -> int =
-  let t0 = si_p16(b, o, code) in
-  let t1 = si_sb(b, o + 2, jt) in
-  let t2 = si_sb(b, o + 3, jf) in
-  let t3 = si_p32(b, o + 4, k) in
-  o + 8 + ((t0 + t1 + t2 + t3) & 0);
-
-effect(mmap)
-fn si_emit_bpf(b:int, o:int, audit_arch:int, nr_read:int, nr_write:int, nr_exit_group:int, nr_exit:int) -> int =
-  let o1 = si_bpf_insn(b, o,  32, 0, 0, 4) in
-  let o2 = si_bpf_insn(b, o1, 21, 0, 6, audit_arch) in
-  let o3 = si_bpf_insn(b, o2, 32, 0, 0, 0) in
-  let o4 = si_bpf_insn(b, o3, 21, 3, 0, nr_read) in
-  let o5 = si_bpf_insn(b, o4, 21, 2, 0, nr_write) in
-  let o6 = si_bpf_insn(b, o5, 21, 1, 0, nr_exit_group) in
-  let o7 = si_bpf_insn(b, o6, 21, 0, 1, nr_exit) in
-  let o8 = si_bpf_insn(b, o7,  6, 0, 0, 2147418112) in
-  si_bpf_insn(b, o8, 6, 0, 0, 0);
+// === Fail-closed consumer of canonical auto-BPF (gs_auto_seccomp_elf_pipeline.gs mode=3, mask=7, 104 B) ===
+effect(mmap) fn si_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(read, fs_ro, mmap) fn si_rd_s(got:int, i:int, dst:int) -> int =
+  let rem = 104 - got in
+  rem <= 0 ? got : (
+    let n = sys_read(0, dst + got, rem) in
+    n <= 0 ? got : got + n + (i & 0)
+  );
+effect(read, fs_ro, mmap) fn si_read_auto_bpf(dst:int) -> int =
+  iterate(si_rd_s, 104, 0, dst);
+effect(mmap) fn si_cp_s(st:int, i:int, dst:int) -> int =
+  let _w = si_sb(dst, i, si_ub(st, i)) in
+  st + (_w & 0);
+effect(mmap) fn si_copy_auto_bpf(b:int, o:int, src:int) -> int =
+  let _c = iterate(si_cp_s, 104, src, b + o) in
+  o + 104 + (_c & 0);
 
 // === ELF64 Header ===
 effect(mmap)
@@ -449,9 +445,9 @@ fn si_emit_x64(ctx:int, ir:int, b:int, fn_offs:int, patch_buf:int, pcnt_box:int,
 
   let total = (use_sec == 1) ? (
     let bpf_off = f_end + (tp1 & 0) in
-    let bpf_end = si_emit_bpf(b, bpf_off, 3221225534, 0, 1, 231, 60) in
+    let bpf_end = si_copy_auto_bpf(b, bpf_off, ctx + 24832) in
     let fp_off = bpf_end in
-    let tf0 = si_p16(b, fp_off, 9) in
+    let tf0 = si_p16(b, fp_off, 13) in
     let tf1 = si_p16(b, fp_off + 2, 0) in
     let tf2 = si_p32(b, fp_off + 4, 0) in
     let tf3 = si_p64(b, fp_off + 8, 4194304 + bpf_off) in
@@ -757,8 +753,10 @@ fn si_print_u_line(b:int, fst:int, c0:int, c1:int, c2:int, v:int) -> int =
 effect(mmap,openat,read,write,fsync,close,exit_group)
 fn main(argc:int) -> int =
   let ta = argc & 0 in
-  let mem = sys_mmap_rw(32768) in
+  let mem = sys_mmap_rw(36864) in
   (mem <= 0) ? sys_exit(11) : (
+    let bcnt = si_read_auto_bpf(mem + 32768) in
+    (bcnt != 104) ? sys_exit(39) : (
     let ir   = mem + (ta & 0) in
     let nm   = mem + 4096 in
     let stk  = mem + 4352 in
@@ -820,4 +818,5 @@ fn main(argc:int) -> int =
     let bad = (vrc != 0) || (dup_rc != (0 - 16)) || (ovf_rc != (0 - 17)) || (miss_rc != (0 - 15)) ||
               (s0 != 0) || (s1 != 0) || (s2 != 0) || (s3 != 0) || (s4 != 0) in
     sys_exit(bad ? 1 : (0 + ((tr + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + pw) & 0)))
+  )
   );
