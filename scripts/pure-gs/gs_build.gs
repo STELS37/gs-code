@@ -48,7 +48,7 @@ fn gb_match_at(b:int, o:int, n:int, c0:int, c1:int, c2:int, c3:int) -> int =
   (buf_byte(b, o) == c0 && buf_byte(b, o + 1) == c1 &&
    buf_byte(b, o + 2) == c2 && buf_byte(b, o + 3) == c3) ? 1 : 0;
 
-// Conservative scan: reject '"', 'effect', 'sys_', 'match', 'requires'.
+// Conservative scan: reject 'sys_', 'match', 'requires' (allows 'effect' and strings).
 effect(mmap)
 fn gb_scan_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
@@ -56,7 +56,6 @@ fn gb_scan_step(acc:int, i:int, ctx:int) -> int =
   let n = buf_u64(ctx, 8) in
   let allow_imp = buf_u64(ctx, 16) in
   let c = buf_byte(b, i) in
-  c == 34 ? 1 :
   (allow_imp == 0 && c == 105 && gb_match_at(b, i, n, 105, 109, 112, 111) == 1) ? 1 :
   (c == 115 && gb_match_at(b, i, n, 115, 121, 115, 95) == 1) ? 1 :
   (c == 109 && gb_match_at(b, i, n, 109, 97, 116, 99) == 1) ? 1 :

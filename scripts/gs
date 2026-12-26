@@ -462,7 +462,7 @@ _dx_ensure_zero8() {
 
 _gs_o32_file_pure() {
   # Strip // line comments before checking so doc words (e.g. requires/match) do not cause false fallback.
-  ! sed 's|//.*||' "$1" 2>/dev/null | grep -qE 'sys_[a-z]|cli_argc|\bints\b|"|\bmatch\b|\brequires\b'
+  ! sed 's|//.*||' "$1" 2>/dev/null | grep -qE 'sys_[a-z]|cli_argc|\bints\b|\bmatch\b|\brequires\b'
 }
 
 _gs_o32_resolve_deps() {
@@ -495,7 +495,7 @@ _gs_o32_resolve_deps() {
         else
           return 1
         fi
-        if sed 's|//.*||' "$_rd_path" 2>/dev/null | grep -qE '^[[:space:]]*import[[:space:]]|sys_[a-z]|cli_argc|\bints\b|"|\bmatch\b|\brequires\b'; then
+        if sed 's|//.*||' "$_rd_path" 2>/dev/null | grep -qE '^[[:space:]]*import[[:space:]]|sys_[a-z]|cli_argc|\bints\b|\bmatch\b|\brequires\b'; then
           return 1
         fi
         case " $_rd_deps " in
