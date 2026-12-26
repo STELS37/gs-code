@@ -883,7 +883,7 @@ fn bnd_tok_bit(buf:int, off:int, len:int) -> int =
   bnd_tok_eq(buf, off, len, 5, 478660227942, 0) == 1 ? 262160 :
   bnd_tok_eq(buf, off, len, 5, 513019966310, 0) == 1 ? 262176 :
   bnd_tok_eq(buf, off, len, 7, 31634548860413294, 0) == 1 ? 262208 :
-  bnd_tok_eq(buf, off, len, 7, 31635652667008366, 0) == 1 ? 262208 :
+  bnd_tok_eq(buf, off, len, 7, 31635652667008366, 0) == 1 ? 262656 :
   bnd_tok_eq(buf, off, len, 3, 7169389, 0) == 1 ? 262272 :
   bnd_tok_eq(buf, off, len, 4, 1668248176, 0) == 1 ? 262400 :
   bnd_tok_eq(buf, off, len, 6, 125796981109606, 0) == 1 ? 279552 :
@@ -991,7 +991,7 @@ fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
     let _w = wr_u64_le(dst, p, 8319395793416250727) + wr_u64_le(dst, p + 8, 13366) in
     p + 10 + (_w & 0)
   ) : o6 in
-  let o8 = (bits & 64) != 0 ? (
+  let o8 = (bits & 576) != 0 ? (
     let p = bnd_put_comma(dst, o7, o7 > 7 ? 1 : 0) in
     let _w = wr_u64_le(dst, p, 2318355887131160435) +
              wr_u64_le(dst, p + 8, 2318350453880808819) +
@@ -1010,7 +1010,12 @@ fn bnd_append_eff_sys(dst:int, off:int, bits:int) -> int =
              wr_u64_le(dst, p + 112, 28555895044775980) in
     p + 119 + (_w & 0)
   ) : o7 in
-  let p_eg = bnd_put_comma(dst, o8, o8 > 7 ? 1 : 0) in
+  let o9 = (bits & 512) != 0 ? (
+    let p = bnd_put_comma(dst, o8, o8 > 7 ? 1 : 0) in
+    let _w = wr_u64_le(dst, p, 31635652667008366) in
+    p + 7 + (_w & 0)
+  ) : o8 in
+  let p_eg = bnd_put_comma(dst, o9, o9 > 7 ? 1 : 0) in
   let _w_eg = wr_u64_le(dst, p_eg, 8030594745227638885) + wr_u64_le(dst, p_eg + 8, 28789) in
   p_eg + 10 + (_w_eg & 0);
 
@@ -1023,7 +1028,7 @@ fn bnd_emit_eff_line(m:int, out_fd:int, buf:int, pos:int, nl:int, sz:int) -> int
   let lbits = (raw_bits & 65535) | ((raw_bits & 256) != 0 ? 32 : 0) in
   let has_pure = (raw_bits & 65536) != 0 ? 1 : 0 in
   let has_other = (raw_bits & 131072) != 0 ? 1 : 0 in
-  let eff_add = (raw_bits & 16888) | ((raw_bits & 256) != 0 ? 32 : 0) in
+  let eff_add = (raw_bits & 17400) | ((raw_bits & 256) != 0 ? 32 : 0) in
   let _um = wr_u64_le(m + 6354432, 0, rd_u64_le(m + 6354432, 0) | eff_add) in
   let _ign_hp = (has_pure + has_other) & 0 in
   let aft = iterate(bnd_skip_ws_step, 64, (rp + 1) << 1, buf, nl) >> 1 in
@@ -1164,7 +1169,7 @@ fn bnd_append_auto_cli(m:int, av:int, next_idx:int, use_bnd:int) -> int =
   let elen = sbuf_u64(p_em_val, 0, eff_mask, o_tmp(m)) in
   let _ez = buf_set_byte(p_em_val, elen, 0) in
   let _ef0 = wr_u64_le(p_em_flag, 0, 8386658421572971821) + wr_u64_le(p_em_flag, 8, 461497265453) + (_ez & 0) in
-  (has_cli == 0 && (eff_mask & 504) != 0) ? (
+  (has_cli == 0 && (eff_mask & 1016) != 0) ? (
     let p_cli = sb + 176 in
     let _sb = wr_u64_le(p_cli, 0, 452790005037) in
     let p_reg = sb + 40 in
