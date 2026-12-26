@@ -4,14 +4,18 @@
 // transitive A->B->C definition (exact uri/line/char, cycle guard, PQC cache),
 // hover, completion (alias.<sym>), documentSymbol, --diag pipe bridge, --self, --self-e2e.
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn lsp_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
+/// Stores two 64-bit words sequentially into buffer b at offset o.
 effect(mmap) fn lsp_p2(b:int, o:int, w0:int, w1:int) -> int =
   let u = buf_set_u64(b, o, w0) + buf_set_u64(b, o + 8, w1) in u;
 
+/// Stores four 64-bit words sequentially into buffer b at offset o.
 effect(mmap) fn lsp_p4(b:int, o:int, w0:int, w1:int, w2:int, w3:int) -> int =
   let u = buf_set_u64(b, o, w0) + buf_set_u64(b, o + 8, w1) + buf_set_u64(b, o + 16, w2) + buf_set_u64(b, o + 24, w3) in u;
 
+/// Matches a CLI argument pointer against a packed 64-bit word and optional 9th byte.
 effect(mmap) fn lsp_arg_eq(p:int, w0:int, b8:int) -> int =
   (b8 == 0)
     ? ((buf_u64(p, 0) & 72057594037927935) == w0 ? 1 : 0)
@@ -20,15 +24,18 @@ effect(mmap) fn lsp_arg_eq(p:int, w0:int, b8:int) -> int =
 
 /// Match "--diag" CLI flag.
 
+/// Advances decimal digit counting while remaining quotient is nonzero.
 effect(mmap) fn lsp_dec_cnt_step(acc:int, i:int, v:int) -> int =
   let cur = acc & 65535 in let rem = acc >> 16 in
   rem == 0 ? acc : ((rem / 10) << 16) | (cur + 1 + (i & 0));
 
+/// Writes one ASCII decimal digit right-to-left during integer formatting.
 effect(mmap) fn lsp_dec_wr_step(acc:int, i:int, cfg:int) -> int =
   let b = buf_u64(cfg, 0) in let pos = acc & 65535 in
   let rem = acc >> 16 in let u = buf_set_byte(b, pos, 48 + (rem % 10)) in
   ((rem / 10) << 16) | (pos - 1 + ((u + i) & 0));
 
+/// Formats non-negative integer v as ASCII decimal digits into buffer b at offset o.
 effect(mmap) fn lsp_wr_dec(b:int, o:int, v:int, sc:int) -> int =
   v <= 0 ? (let u = buf_set_byte(b, o, 48) in o + 1 + (u & 0)) : (
     let c0 = iterate(lsp_dec_cnt_step, 10, v << 16, 0) in let nd = c0 & 65535 in
@@ -36,10 +43,12 @@ effect(mmap) fn lsp_wr_dec(b:int, o:int, v:int, sc:int) -> int =
     o + nd + ((u0 + u1) & 0)
   );
 
+/// Returns the ASCII decimal digit length of non-negative integer v.
 effect(mmap) fn lsp_dec_len(v:int, sc:int) -> int =
   lsp_wr_dec(sc, 0, v, sc + 64);
 
 // Inner match helper: returns 1 if pat[0..plen-1] matches b[i..i+plen-1]
+/// Compares one pattern byte against buffer b at the current candidate offset.
 effect(mmap) fn lsp_match_at_step(ok:int, j:int, cfg:int) -> int =
   ok == 0 ? 0 : (
     let b = buf_u64(cfg, 0) in let pat = buf_u64(cfg, 8) in
@@ -47,12 +56,14 @@ effect(mmap) fn lsp_match_at_step(ok:int, j:int, cfg:int) -> int =
     lsp_ub(b, i + j) == lsp_ub(pat, j) ? 1 : 0
   );
 
+/// Checks for a pattern match at offset i while iterating across buffer b.
 effect(mmap) fn lsp_has_sub_step(found:int, i:int, cfg:int) -> int =
   found != 0 ? 1 : (
     let plen = buf_u64(cfg, 16) in let u0 = buf_set_u64(cfg, 24, i) in
     iterate(lsp_match_at_step, plen, 1, cfg) + (u0 & 0)
   );
 
+/// Returns 1 if byte pattern pat[0..plen-1] occurs within b[0..len-1], else 0.
 effect(mmap) fn lsp_has_sub(b:int, len:int, pat:int, plen:int, cfg:int) -> int =
   plen <= 0 || len < plen ? 0 : (
     let u0 = lsp_p2(cfg, 0, b, pat) + buf_set_u64(cfg, 16, plen) in
@@ -60,10 +71,12 @@ effect(mmap) fn lsp_has_sub(b:int, len:int, pat:int, plen:int, cfg:int) -> int =
   );
 
 // Diagnostics: bit 0 = unbalanced braces, bit 1 = forbidden "sys_open(" (use sys_openat)
+/// Updates brace nesting depth for one byte in buffer b.
 effect(mmap) fn lsp_brace_step(d:int, i:int, b:int) -> int =
   let c = lsp_ub(b, i) in
   c == 123 ? (d + 1) : (c == 125 ? (d - 1) : d);
 
+/// Detects a literal "sys_open(" substring at offset i in buffer b.
 effect(mmap) fn lsp_open_step(found:int, i:int, b:int) -> int =
   found != 0 ? 1 : (
     lsp_ub(b, i) == 115 && lsp_ub(b, i + 1) == 121 && lsp_ub(b, i + 2) == 115 &&
@@ -71,21 +84,26 @@ effect(mmap) fn lsp_open_step(found:int, i:int, b:int) -> int =
     lsp_ub(b, i + 6) == 101 && lsp_ub(b, i + 7) == 110 && lsp_ub(b, i + 8) == 40 ? 1 : 0
   );
 
+/// Returns diagnostic bitmask for unbalanced braces (bit 0) and forbidden sys_open( (bit 1).
 effect(mmap) fn lsp_diagnose(b:int, len:int) -> int =
   let b0 = iterate(lsp_brace_step, len, 0, b) != 0 ? 1 : 0 in let b1 = len >= 9 ? (iterate(lsp_open_step, len - 8, 0, b) == 1 ? 2 : 0) : 0 in
   b0 | b1;
 
+/// Returns 1 if byte c is an ASCII identifier character, else 0.
 effect(mmap) fn lsp_is_ident(c:int) -> int =
   (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95 ? 1 : 0;
 
+/// Returns 1 if byte c is an ASCII space or horizontal tab, else 0.
 effect(mmap) fn lsp_is_ws(c:int) -> int =
   c == 32 || c == 9 ? 1 : 0;
 
+/// Copies one byte from source to destination buffer during iteration.
 effect(mmap) fn lsp_copy_step(acc:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in let src = buf_u64(cfg, 8) in
   let u = buf_set_byte(dst, i, lsp_ub(src, i)) in
   acc + (u & 0);
 
+/// Copies len bytes from src into dst using scratch pointer config cfg.
 effect(mmap) fn lsp_copy_bytes(dst:int, src:int, len:int, cfg:int) -> int =
   len <= 0 ? 0 : (
     let _u = lsp_p2(cfg, 0, dst, src) in
@@ -109,6 +127,7 @@ effect(mmap) fn lsp_str_esc_step(state:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Returns byte length of an escaped JSON string starting at pos.
 effect(mmap) fn lsp_str_len_esc(src:int, slen:int, pos:int, cfg:int) -> int =
   pos < 0 || pos >= slen ? 0 : (
     let _u = lsp_p2(cfg, 0, src, pos) + buf_set_u64(cfg, 16, slen) in let st = iterate(lsp_str_esc_step, slen - pos, pos << 2, cfg) + (_u & 0) in
@@ -116,17 +135,20 @@ effect(mmap) fn lsp_str_len_esc(src:int, slen:int, pos:int, cfg:int) -> int =
     e > pos ? (e - pos) : 0
   );
 
+/// Writes Content-Length header prefix and byte length to stdout.
 effect(mmap, write) fn lsp_send_hdr(hdr:int, blen:int, sc:int) -> int =
   let hl = lsp_wr_dec(hdr, 0, blen, sc) in let _h0 = sys_write(1, "Content-Length: ", 16) in
   let _h1 = sys_write(1, hdr, hl) in let _h2 = sys_write(1, "\r\n\r\n", 4) in
   ((_h0 + _h1 + _h2) & 0) + hl + 20;
 
+/// Sends the JSON-RPC initialize result response with server capabilities.
 effect(mmap, write) fn lsp_send_init(hdr:int, sc:int) -> int =
   let blen = 625 in
   let _hd = lsp_send_hdr(hdr, blen, sc) in
   let _b0 = sys_write(1, "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"hoverProvider\":true,\"definitionProvider\":true,\"documentSymbolProvider\":true,\"workspaceSymbolProvider\":true,\"referencesProvider\":true,\"documentHighlightProvider\":true,\"foldingRangeProvider\":true,\"selectionRangeProvider\":true,\"documentFormattingProvider\":true,\"renameProvider\":{\"prepareProvider\":true},\"codeActionProvider\":true,\"signatureHelpProvider\":{\"triggerCharacters\":[\"(\",\",\"]},\"semanticTokensProvider\":{\"legend\":{\"tokenTypes\":[\"type\",\"enum\",\"function\"],\"tokenModifiers\":[]},\"full\":{\"delta\":true}},\"completionProvider\":{\"triggerCharacters\":[\".\"]},\"textDocumentSync\":2}}}", blen) in
   ((_hd + _b0) & 0) + 1;
 
+/// Sends a JSON-RPC response with a null result payload.
 effect(mmap, write) fn lsp_send_null(hdr:int, sc:int) -> int =
   let _h0 = sys_write(1, "Content-Length: 38\r\n\r\n{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":null}", 60) in
   ((_h0 + buf_u64(hdr, 0) + buf_u64(sc, 0)) & 0) + 1;
@@ -156,14 +178,17 @@ effect(mmap, write) fn lsp_emit_diag_frame(mem:int) -> int =
   ) in
   ((_hd+_b0+_bp+_b1+_b2+_b3) & 0) + 1;
 
+/// Advances offset p past ASCII whitespace while below limit lim.
 effect(mmap) fn lsp_skip_ws_step(p:int, i:int, cfg:int) -> int =
   let lim = buf_u64(cfg, 16) in
   p >= lim ? p : (lsp_is_ws(lsp_ub(buf_u64(cfg, 0), p)) == 1 ? p + 1 : p);
 
+/// Skips ASCII whitespace starting at p within [0, lim) and returns the new offset.
 effect(mmap) fn lsp_skip_ws(src:int, p:int, lim:int, cfg:int) -> int =
   let _u = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 16, lim) in
   iterate(lsp_skip_ws_step, 32, p, cfg) + (_u & 0);
 
+/// Scans one byte of a file URI or import path token into scratch state.
 effect(mmap) fn lsp_scan_path_step(st:int, i:int, cfg:int) -> int =
   let done = st & 1 in let p = st >> 1 in
   done != 0 ? st : (
@@ -174,6 +199,7 @@ effect(mmap) fn lsp_scan_path_step(st:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Advances forward while scanning ASCII identifier characters.
 effect(mmap) fn lsp_scan_id_step(st:int, i:int, cfg:int) -> int =
   let done = st & 1 in let p = st >> 1 in
   done != 0 ? st : (
@@ -183,6 +209,7 @@ effect(mmap) fn lsp_scan_id_step(st:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Steps backward while scanning to the start of an ASCII identifier.
 effect(mmap) fn lsp_scan_id_back_step(st:int, i:int, cfg:int) -> int =
   let done = st & 1 in let p = st >> 1 in
   done != 0 ? st : (
@@ -223,6 +250,7 @@ effect(mmap) fn lsp_idx_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Decodes one byte of a JSON-escaped string into the destination buffer.
 effect(mmap) fn lsp_unesc_step(st:int, i:int, cfg:int) -> int =
   let skip = st & 1 in let dp = st >> 1 in
   skip == 1 ? (dp << 1) : (
@@ -253,6 +281,7 @@ effect(mmap) fn lsp_hash_step(h:int, i:int, cfg:int) -> int =
   let x = h ^ (c + 2862933555777941757) in
   ((x * 1099511628211) ^ (x >> 29)) + (i & 0);
 
+/// Computes a 64-bit mixing hash over src[0..len-1] with initial seed.
 effect(mmap) fn lsp_hash64(src:int, len:int, seed:int, cfg:int) -> int =
   len <= 0 ? seed : (
     let _u = buf_set_u64(cfg, 0, src) in
@@ -268,6 +297,7 @@ effect(mmap) fn lsp_imp_hash_step(h:int, i:int, cfg:int) -> int =
     lsp_hash64(ent + 80, plen, h1 ^ 2862933555777941757, cfg)
   );
 
+/// Computes a 64-bit digest over the active document import table for cache invalidation.
 effect(mmap) fn lsp_imp_digest(mem:int, cfg:int) -> int =
   let cnt = buf_u64(mem, 20472) in let _c = buf_set_u64(cfg, 48, mem) in
   cnt <= 0 ? 0 : (iterate(lsp_imp_hash_step, cnt, 1469598103934665, cfg) + (_c & 0));
@@ -302,6 +332,7 @@ effect(mmap) fn lsp_scan_tbl_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Scans top-level fn, struct, and enum symbols from document buffer into the symbol table.
 effect(mmap) fn lsp_scan_doc_syms(doc:int, ulen:int, cfg:int, mem:int) -> int =
   let _r = buf_set_u64(mem, 24696, 0) in let _c = lsp_p4(cfg, 32, doc, ulen, mem + 73728, mem + 24696) in
   let _s = ulen > 0 ? iterate(lsp_scan_tbl_step, ulen, 0, cfg) : 0 in
@@ -320,6 +351,7 @@ effect(mmap) fn lsp_index_doc_raw(doc:int, ulen:int, cfg:int, mem:int) -> int =
   let _ds = lsp_scan_doc_syms(doc, ulen, cfg, mem) in
   nimp + ((_cc + _ds) & 0);
 
+/// Parses document imports and symbols and updates the active index state.
 effect(mmap) fn lsp_index_doc(src:int, slen:int, cfg:int, mem:int) -> int =
   let doc = mem + 196608 in let _u0 = lsp_p2(cfg, 0, src, doc) + buf_set_u64(cfg, 16, slen) in
   let ulen = (iterate(lsp_unesc_step, slen, 0, cfg) + (_u0 & 0)) >> 1 in
@@ -334,6 +366,7 @@ effect(mmap) fn lsp_visited_has_step(found:int, i:int, cfg:int) -> int =
     buf_u64(mem, 66048 + i * 8) == h ? 1 : 0
   );
 
+/// Marks a module path as visited in the transitive import cycle-guard set.
 effect(mmap) fn lsp_visit_mark(p_ptr:int, p_len:int, cfg:int, mem:int) -> int =
   let h = lsp_hash64(p_ptr, p_len, 1469598103934665, cfg) in let vc = buf_u64(mem, 66040) in
   let _c = buf_set_u64(cfg, 32, h) + buf_set_u64(cfg, 48, mem) in let seen = vc > 0 ? iterate(lsp_visited_has_step, vc, 0, cfg) : 0 in
@@ -360,6 +393,7 @@ effect(mmap) fn lsp_append_trans_step(acc:int, i:int, cfg:int) -> int =
 effect(mmap) fn lsp_find_slash_step(last:int, i:int, b:int) -> int =
   lsp_ub(b, i) == 47 ? i : last;
 
+/// Resolves and enqueues an imported module path into the transitive BFS worklist.
 effect(mmap) fn lsp_enq_mod(base_ptr:int, base_len:int, imp_ptr:int, imp_len:int, cfg:int, mem:int) -> int =
   let qt = buf_u64(mem, 66552) in
   (qt >= 16 || imp_len <= 0 || imp_len > 120) ? 0 : (
@@ -373,6 +407,7 @@ effect(mmap) fn lsp_enq_mod(base_ptr:int, base_len:int, imp_ptr:int, imp_len:int
     )
   );
 
+/// Scans one byte of an imported module source while extracting import statements.
 effect(mmap) fn lsp_scan_mod_imp_step(acc:int, i:int, cfg:int) -> int =
   let src = buf_u64(cfg, 32) in let lim = buf_u64(cfg, 40) in
   let mem = buf_u64(cfg, 48) in let base_ptr = buf_u64(cfg, 56) in
@@ -449,6 +484,7 @@ effect(mmap) fn lsp_find_trans_sym_step(found:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Searches transitively imported modules for a symbol definition match.
 effect(mmap) fn lsp_find_trans_sym(sym_ptr:int, sym_len:int, cfg:int, mem:int) -> int =
   let cnt = buf_u64(mem, 24688) in
   (sym_len <= 0 || cnt <= 0) ? -1 : (
@@ -456,6 +492,7 @@ effect(mmap) fn lsp_find_trans_sym(sym_ptr:int, sym_len:int, cfg:int, mem:int) -
     iterate(lsp_find_trans_sym_step, cnt, -1, cfg) + (_f & 0)
   );
 
+/// Compares symbol table entry i against the target identifier during lookup.
 effect(mmap) fn lsp_find_doc_sym_step(found:int, i:int, cfg:int) -> int =
   found >= 0 ? found : (
     let mem = buf_u64(cfg, 48) in let cnt0 = buf_u64(mem, 24696) in let cnt = cnt0 > 32 ? 32 : (cnt0 < 0 ? 0 : cnt0) in
@@ -469,6 +506,7 @@ effect(mmap) fn lsp_find_doc_sym_step(found:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Looks up a symbol by name in the active document symbol table.
 effect(mmap) fn lsp_find_doc_sym(sym_ptr:int, sym_len:int, cfg:int, mem:int) -> int =
   let cnt = buf_u64(mem, 24696) in
   (sym_len <= 0 || cnt <= 0) ? -1 : (
@@ -513,6 +551,7 @@ effect(mmap) fn lsp_req_id(buf:int, n:int, cfg:int, mem:int) -> int =
   let kid = lsp_find_key(buf, n, p_id, 5, cfg) in
   lsp_parse_u_after(buf, n, kid, 1, cfg);
 
+/// Writes a framed JSON-RPC Content-Length header and id prefix to stdout.
 effect(mmap, write) fn lsp_send_rpc_hdr(mem:int, req_id:int, blen:int) -> int =
   let sc = mem + 384 in let id_len = lsp_dec_len(req_id, sc) in
   let id_s = lsp_wr_dec(mem + 24704, 0, req_id, sc) in let _hd = lsp_send_hdr(mem + 2048, blen, sc) in
@@ -520,6 +559,7 @@ effect(mmap, write) fn lsp_send_rpc_hdr(mem:int, req_id:int, blen:int) -> int =
   let _b1 = sys_write(1, mem + 24704, id_len) in
   ((_hd+_b0+_b1+id_s) & 0) + id_len;
 
+/// Scans for the CRLFCRLF header terminator offset within the stdio read buffer.
 effect(mmap) fn lsp_find_hdr_end_step(pos:int, i:int, cfg:int) -> int =
   let b = buf_u64(cfg, 0) in let lim = buf_u64(cfg, 8) in
   let st = buf_u64(cfg, 16) in
@@ -529,6 +569,7 @@ effect(mmap) fn lsp_find_hdr_end_step(pos:int, i:int, cfg:int) -> int =
       : (pos + 1 + (i & 0))
   );
 
+/// Finds the end offset of a JSON-RPC header block in b[start..lim).
 effect(mmap) fn lsp_find_hdr_end(b:int, start:int, lim:int, cfg:int) -> int =
   let _s = lsp_p2(cfg, 0, b, lim) + buf_set_u64(cfg, 16, 0) in let r = iterate(lsp_find_hdr_end_step, 256, start, cfg) in
   buf_u64(cfg, 16) == 1 ? r + (_s & 0) : -1;
@@ -578,18 +619,21 @@ effect(mmap) fn lsp_validate_rename(mem:int, cfg:int, sym_ptr:int, slen:int, nn_
     )
   );
 
+/// Serializes active document symbols into a JSON documentSymbol array payload.
 effect(mmap) fn lsp_build_doc_sym(mem:int, cfg:int) -> int =
   let cnt0 = buf_u64(mem, 24696) in
   let cnt = cnt0 > 32 ? 32 : (cnt0 < 0 ? 0 : cnt0) in
   let _c0 = buf_set_u64(cfg, 48, mem) in
   cnt > 0 ? (iterate(lsp_docsym_item_step, cnt, 0, cfg) + (_c0 & 0)) : (_c0 & 0);
 
+/// Handles textDocument/documentSymbol requests using the active document cache.
 effect(mmap, write) fn lsp_handle_doc_sym(buf:int, n:int, mem:int) -> int =
   let cfg = mem + 256 in let req_id = lsp_req_id(buf, n, cfg, mem) in
   let items_len = lsp_build_doc_sym(mem, cfg) in
   let _r = lsp_emit_json_resp(mem, req_id, items_len, 1) in
   (_r & 0) + 1;
 
+/// Encodes one indexed symbol into LSP semantic token delta integers.
 effect(mmap) fn lsp_semtok_step(pos:int, i:int, cfg:int) -> int =
   let mem = buf_u64(cfg, 48) in let cnt = buf_u64(mem, 24696) in
   (i >= cnt || pos > 15200) ? pos : (
@@ -606,6 +650,7 @@ effect(mmap) fn lsp_semtok_step(pos:int, i:int, cfg:int) -> int =
     p4 + 2 + ((_c5 + _sv) & 0)
   );
 
+/// Builds the semanticTokens data array JSON payload for the active document.
 effect(mmap) fn lsp_build_semtok(mem:int, cfg:int) -> int =
   let dst = mem + 110592 in let cnt0 = buf_u64(mem, 24696) in let cnt = cnt0 > 32 ? 32 : (cnt0 < 0 ? 0 : cnt0) in
   let _k0 = buf_set_u64(dst, 0, 4189017755886035579) in let _k1 = buf_set_byte(dst, 8, 91) in
@@ -616,6 +661,7 @@ effect(mmap) fn lsp_build_semtok(mem:int, cfg:int) -> int =
 // --- gs_lsp 5.0: incremental semanticTokens/full/delta + resultId cache (mem+884736) ---
 // meta@884736: +0 next_id, +8 cur_id, +16 cur_cnt, +24 last_start, +32 last_del, +40 last_ins, +48 last_mode(0=full,1=delta)
 // prev_data@884800 (u64[256]), cur_data@888896 (u64[256]), scratch@892992
+/// Encodes one symbol entry into the current semantic token integer array.
 effect(mmap) fn lsp_st_fill_step(acc:int, i:int, cfg:int) -> int =
   let mem = buf_u64(cfg, 48) in let cnt = buf_u64(mem, 24696) in
   let c = cnt > 32 ? 32 : cnt in
@@ -630,11 +676,13 @@ effect(mmap) fn lsp_st_fill_step(acc:int, i:int, cfg:int) -> int =
     (acc + 5) + ((_w0 + _sv) & 0)
   );
 
+/// Populates the current semantic token array buffer from the active symbol table.
 effect(mmap) fn lsp_st_fill_cur(mem:int, cfg:int) -> int =
   let cnt0 = buf_u64(mem, 24696) in let cnt = cnt0 > 32 ? 32 : cnt0 in
   let _c0 = lsp_p2(cfg, 48, mem, 0) + buf_set_u64(cfg, 64, 0) in
   cnt > 0 ? (iterate(lsp_st_fill_step, cnt, 0, cfg) + (_c0 & 0)) : 0;
 
+/// Computes the common prefix length between previous and current semantic token arrays.
 effect(mmap) fn lsp_st_pref_step(acc:int, i:int, mem:int) -> int =
   (acc & 1) != 0 ? acc : (
     buf_u64(mem + 884800, i * 8) == buf_u64(mem + 888896, i * 8)
@@ -642,6 +690,7 @@ effect(mmap) fn lsp_st_pref_step(acc:int, i:int, mem:int) -> int =
       : ((i << 1) | 1)
   );
 
+/// Computes the common suffix length between previous and current semantic token arrays.
 effect(mmap) fn lsp_st_suff_step(acc:int, i:int, st:int) -> int =
   (acc & 1) != 0 ? acc : (
     let mem = buf_u64(st, 0) in let pc = buf_u64(st, 8) in
@@ -651,6 +700,7 @@ effect(mmap) fn lsp_st_suff_step(acc:int, i:int, st:int) -> int =
       : ((i << 1) | 1)
   );
 
+/// Serializes one semantic token integer element into a JSON array buffer.
 effect(mmap) fn lsp_st_wr_arr_step(pos:int, i:int, st:int) -> int =
   let dst = buf_u64(st, 0) in let arr = buf_u64(st, 8) in
   let off = buf_u64(st, 16) in let sc = buf_u64(st, 24) in
@@ -659,10 +709,12 @@ effect(mmap) fn lsp_st_wr_arr_step(pos:int, i:int, st:int) -> int =
     lsp_wr_dec(dst, p0, buf_u64(arr, (off + i) * 8), sc)
   );
 
+/// Commits the current semantic token array and resultId as the previous baseline.
 effect(mmap) fn lsp_st_commit_prev(mem:int, cfg:int, rid:int, ccnt:int) -> int =
   let cc = ccnt > 256 ? 256 : (ccnt < 0 ? 0 : ccnt) in let _cp = cc > 0 ? lsp_copy_bytes(mem + 884800, mem + 888896, cc * 8, cfg) : 0 in
   lsp_p2(mem, 884736, rid, rid) + buf_set_u64(mem, 884752, cc) + (_cp & 0);
 
+/// Builds a full semanticTokens response payload with a fresh resultId.
 effect(mmap) fn lsp_build_semtok_full_id(mem:int, cfg:int) -> int =
   let dst = mem + 110592 in let sc = mem + 384 in
   let ccnt = lsp_st_fill_cur(mem, cfg) in let rid = buf_u64(mem, 884736) + 1 in
@@ -673,6 +725,7 @@ effect(mmap) fn lsp_build_semtok_full_id(mem:int, cfg:int) -> int =
   let _t = buf_set_u64(dst, p2, 32093) in let _cm = lsp_st_commit_prev(mem, cfg, rid, ccnt) + lsp_p4(mem, 884760, 0, 0, ccnt, 0) in
   (p2 + 2) + ((_t + _cm) & 0);
 
+/// Builds a semanticTokens/full/delta edit payload against prev_rid.
 effect(mmap) fn lsp_build_semtok_delta_id(mem:int, cfg:int, prev_rid:int) -> int =
   let cur_id = buf_u64(mem, 884744) in
   (prev_rid <= 0 || cur_id <= 0 || prev_rid != cur_id) ? lsp_build_semtok_full_id(mem, cfg) : (
@@ -696,6 +749,7 @@ effect(mmap) fn lsp_build_semtok_delta_id(mem:int, cfg:int, prev_rid:int) -> int
     (p_end + 2) + ((_h + _e + _t + _cm) & 0)
   );
 
+/// Parses previousResultId from a semanticTokens/full/delta request body.
 effect(mmap) fn lsp_parse_prev_rid(buf:int, n:int, cfg:int, mem:int) -> int =
   let pk = mem + 1472 in let _kp = lsp_p2(pk, 0, 8462098182081507362, 5292974713770168947) + buf_set_u64(pk, 16, 8804) in
   let kp0 = lsp_find_key(buf, n, pk, 18, cfg) + (_kp & 0) in let kp1 = (kp0 >= 0 && kp0 < n) ? lsp_skip_ws(buf, kp0, n, cfg) : -1 in
@@ -703,6 +757,7 @@ effect(mmap) fn lsp_parse_prev_rid(buf:int, n:int, cfg:int, mem:int) -> int =
   let kp = (kp2 >= 0 && kp2 < n && lsp_ub(buf, kp2) == 34) ? (kp2 + 1) : kp2 in
   kp >= 0 ? lsp_parse_u_after(buf, n, kp, 0, cfg) : -1;
 
+/// Handles textDocument/semanticTokens/full and delta requests.
 effect(mmap, write) fn lsp_handle_semtok(buf:int, n:int, delta_mode:int, mem:int) -> int =
   let cfg = mem + 256 in let req_id = lsp_req_id(buf, n, cfg, mem) in
   let blen = delta_mode == 1 ? lsp_build_semtok_delta_id(mem, cfg, lsp_parse_prev_rid(buf, n, cfg, mem)) : lsp_build_semtok_full_id(mem, cfg) in
@@ -717,21 +772,25 @@ effect(mmap, openat, read, close) fn lsp_preload_imp_step(acc:int, i:int, cfg:in
     acc + (lsp_load_trans_syms(ent, cfg, mem) & 0)
   );
 
+/// Preloads transitive imports for the active document into the symbol index.
 effect(mmap, openat, read, close) fn lsp_preload_all_imps(cfg:int, mem:int) -> int =
   let ic = buf_u64(mem, 20472) in let _c = buf_set_u64(cfg, 48, mem) in
   ic > 0 ? (iterate(lsp_preload_imp_step, ic, 0, cfg) + (_c & 0)) : (_c & 0);
 
 // --- gs_lsp 4.8: 4-slot x 64 KiB LRU document store (mem+524288 meta, +524352 descs, +528384 bufs) ---
+/// Updates the rolling URI hash with one byte from the URI buffer.
 effect(mmap) fn lsp_uri_hash_step(h:int, i:int, cfg:int) -> int =
   let p = buf_u64(cfg, 0) in let b = lsp_ub(p, i) in
   ((h ^ b) * 1099511628211) & 9223372036854775807;
 
+/// Computes a 64-bit hash for a document URI slice.
 effect(mmap) fn lsp_uri_hash(p:int, len:int, cfg:int) -> int =
   len <= 0 ? 0 : (
     let _s = buf_set_u64(cfg, 0, p) in let h = iterate(lsp_uri_hash_step, len, 1469598103934665603, cfg) + (_s & 0) in
     h == 0 ? 1 : h
   );
 
+/// Checks LRU cache slot i for a matching document URI.
 effect(mmap) fn lsp_doc_lru_find_step(found:int, i:int, st:int) -> int =
   found >= 0 ? found : (
     let mem = buf_u64(st, 0) in let h = buf_u64(st, 8) in
@@ -741,6 +800,7 @@ effect(mmap) fn lsp_doc_lru_find_step(found:int, i:int, st:int) -> int =
     (dl == ulen && buf_u64(d, 0) == h && lsp_xf_uri_eq(d + 32, dl, uptr, ulen, cfg) == 1) ? i : -1
   );
 
+/// Returns the LRU cache slot index matching the given URI, or -1 if absent.
 effect(mmap) fn lsp_doc_lru_find(mem:int, cfg:int, uptr:int, ulen:int) -> int =
   let ul = ulen > 250 ? 250 : ulen in
   ul <= 0 ? -1 : (
@@ -749,12 +809,14 @@ effect(mmap) fn lsp_doc_lru_find(mem:int, cfg:int, uptr:int, ulen:int) -> int =
     iterate(lsp_doc_lru_find_step, 4, -1, st) + (_s & 0)
   );
 
+/// Tracks the least-recently-used document slot during eviction selection.
 effect(mmap) fn lsp_doc_lru_pick_step(best:int, i:int, mem:int) -> int =
   let d = mem + 524352 + i * 320 in let dl = buf_u64(d, 24) in
   let lu = buf_u64(d, 16) in let bd = mem + 524352 + best * 320 in
   let bdl = buf_u64(bd, 24) in let blu = buf_u64(bd, 16) in
   (bdl == 0) ? best : ((dl == 0) ? i : (lu < blu ? i : best));
 
+/// Tracks the maximum LRU timestamp counter across document cache slots.
 effect(mmap) fn lsp_doc_lru_mru_step(best:int, i:int, mem:int) -> int =
   let d = mem + 524352 + i * 320 in let dl = buf_u64(d, 24) in
   let lu = buf_u64(d, 16) in
@@ -766,6 +828,7 @@ effect(mmap) fn lsp_doc_lru_mru_step(best:int, i:int, mem:int) -> int =
   );
 
 // gs_lsp 4.9: per-slot cached local symbol table (d+288 sym_valid, d+296 sym_cnt, mem+790528+s*4096)
+/// Persists the active document text and symbol index into its assigned LRU slot.
 effect(mmap) fn lsp_doc_lru_save_active(mem:int, cfg:int) -> int =
   let ul = buf_u64(mem, 471296) in
   ul <= 0 ? 0 : (
@@ -783,6 +846,7 @@ effect(mmap) fn lsp_doc_lru_save_active(mem:int, cfg:int) -> int =
     slot + ((_st + _dh + _cu + _cd + _cs + _ct) & 0)
   );
 
+/// Restores document text and cached symbol index from LRU slot into active buffers.
 effect(mmap) fn lsp_doc_lru_load_slot(mem:int, cfg:int, slot:int, reidx:int) -> int =
   let d = mem + 524352 + slot * 320 in let ul = buf_u64(d, 24) in
   let dlen = buf_u64(d, 8) in let sv = buf_u64(d, 288) in
@@ -804,6 +868,7 @@ effect(mmap) fn lsp_doc_lru_load_slot(mem:int, cfg:int, slot:int, reidx:int) -> 
       : 0) in
   1 + ((_st + _cu + _cd + _cl + _ri) & 0);
 
+/// Activates the requested document URI in the 4-slot LRU cache, reindexing if needed.
 effect(mmap) fn lsp_doc_lru_activate(mem:int, cfg:int, uptr:int, ulen:int, reidx:int) -> int =
   let ul = ulen > 250 ? 250 : ulen in
   ul <= 0 ? 0 : (
@@ -814,6 +879,7 @@ effect(mmap) fn lsp_doc_lru_activate(mem:int, cfg:int, uptr:int, ulen:int, reidx
     )
   );
 
+/// Evicts and clears the matching document URI entry from the LRU cache.
 effect(mmap) fn lsp_doc_lru_close(mem:int, cfg:int, uptr:int, ulen:int) -> int =
   let ul = ulen > 250 ? 250 : ulen in let found = ul > 0 ? lsp_doc_lru_find(mem, cfg, uptr, ul) : -1 in
   found < 0 ? 0 : (
@@ -829,11 +895,13 @@ effect(mmap) fn lsp_doc_lru_close(mem:int, cfg:int, uptr:int, ulen:int) -> int =
   );
 
 // --- gs_lsp 4.3: incremental textDocument/didChange range splice (mem+462848 repl, mem+466944 tail) ---
+/// Converts a 0-based (line, character) position to a byte offset in doc.
 effect(mmap) fn lsp_pos_off(doc:int, ulen:int, ln:int, ch:int, cfg:int) -> int =
   let _c = lsp_p4(cfg, 0, doc, 0, ulen, ln) in let off0 = (iterate(lsp_line_off_step, ulen + 1, 0, cfg) >> 17) + (_c & 0) in
   let off1 = off0 + ch in
   off1 > ulen ? ulen : (off1 < 0 ? 0 : off1);
 
+/// Applies an incremental LSP range contentChange edit to the active document buffer.
 effect(mmap) fn lsp_apply_range_edit(buf:int, n:int, kr:int, kt:int, tlen:int, cfg:int, mem:int) -> int =
   let doc = mem + 196608 in let ulen = buf_u64(mem, 26608) in
   let p_st = mem + 1440 in let p_en = mem + 1448 in
@@ -856,6 +924,7 @@ effect(mmap) fn lsp_apply_range_edit(buf:int, n:int, kr:int, kt:int, tlen:int, c
     lsp_index_doc_raw(doc, new_l, cfg, mem) + ((_ct + _cr + _cb) & 0) + 1
   );
 
+/// Dispatches didOpen, didChange, didSave, and didClose notifications.
 effect(mmap, openat, read, close, write) fn lsp_handle_doc_notif(buf:int, n:int, cfg:int, mem:int) -> int =
   let p_uri = mem + 1280 in let p_txt = mem + 1296 in
   let _u0 = buf_set_u64(p_uri,0,9634068680570146) in let _u1 = buf_set_u64(p_txt,0,2466321629570233378) in
@@ -884,6 +953,7 @@ effect(mmap, openat, read, close, write) fn lsp_handle_doc_notif(buf:int, n:int,
     buf_set_u64(mem, 1216, buf + ku) + lsp_p4(mem, 1224, ulen, dcode, dline0, dcol0) + lsp_p2(mem, 1256, dmsg_ptr, dmlen) + buf_set_u64(mem, 1272, 0) + buf_set_u64(mem, 458760, 0) in
   lsp_emit_diag_frame(mem) + (_keep & 0);
 
+/// Advances byte offset while tracking line and column counts during position lookup.
 effect(mmap) fn lsp_line_off_step(st:int, i:int, cfg:int) -> int =
   let cur_l = st & 65535 in let found = (st >> 16) & 1 in
   let off = st >> 17 in let target = buf_u64(cfg, 24) in
@@ -897,6 +967,7 @@ effect(mmap) fn lsp_line_off_step(st:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Searches the symbol index table entry i for a matching symbol name.
 effect(mmap) fn lsp_idx_find_step(found:int, i:int, cfg:int) -> int =
   found >= 0 ? found : (
     let mem = buf_u64(cfg, 48) in let cnt = buf_u64(mem, 20472) in
@@ -953,9 +1024,11 @@ effect(mmap, openat) fn lsp_atlas_open(mem:int, kind:int) -> int =
     sys_openat(-100, p, 131072, 0) + (_w1 & 0)
   );
 
+/// Compares one byte of an atlas TSV symbol field against the query string.
 effect(mmap) fn lsp_atlas_eq_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 ? 0 : (lsp_ub(buf_u64(cfg, 0), buf_u64(cfg, 16) + i) == lsp_ub(buf_u64(cfg, 24), i) ? 1 : 0);
 
+/// Accumulates one ASCII digit while parsing an unsigned integer from an atlas line.
 effect(mmap) fn lsp_atlas_parse_u_step(acc:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in let lim = buf_u64(cfg, 8) in
   let p = acc & 65535 in let v = acc >> 16 in
@@ -964,6 +1037,7 @@ effect(mmap) fn lsp_atlas_parse_u_step(acc:int, i:int, cfg:int) -> int =
     (c >= 48 && c <= 57) ? (((v * 10 + (c - 48)) << 16) | (p + 1)) : (acc | (lim & 0))
   );
 
+/// Finds the next occurrence of a delimiter byte within an atlas line slice.
 effect(mmap) fn lsp_atlas_find_byte_step(pos:int, i:int, cfg:int) -> int =
   pos >= 0 ? pos : (
     let buf = buf_u64(cfg, 0) in let lim = buf_u64(cfg, 8) in
@@ -972,6 +1046,7 @@ effect(mmap) fn lsp_atlas_find_byte_step(pos:int, i:int, cfg:int) -> int =
     p >= lim ? -1 : (lsp_ub(buf, p) == ch ? p : -1)
   );
 
+/// Locates the next colon separator byte within an atlas symbol location field.
 effect(mmap) fn lsp_atlas_colon_step(pos:int, i:int, cfg:int) -> int =
   pos >= 0 ? pos : (
     let p = buf_u64(cfg, 16) - i in
@@ -1081,6 +1156,7 @@ effect(mmap) fn lsp_atlas_check_line(buf:int, ls:int, le:int, q:int, qlen:int, c
     )
   );
 
+/// Scans one byte of an atlas TSV buffer to delimit and match record lines.
 effect(mmap) fn lsp_atlas_scan_buf_step(st:int, i:int, cfg:int) -> int =
   let done = buf_u64(cfg, 64) in
   done != 0 ? st : (
@@ -1096,6 +1172,7 @@ effect(mmap) fn lsp_atlas_scan_buf_step(st:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Reads a chunk from the atlas TSV file descriptor into the scan buffer.
 effect(mmap, read) fn lsp_atlas_read_step(done:int, i:int, cfg:int) -> int =
   done != 0 ? 1 : (
     let fd = buf_u64(cfg, 80) in let mem = buf_u64(cfg, 72) in
@@ -1109,12 +1186,14 @@ effect(mmap, read) fn lsp_atlas_read_step(done:int, i:int, cfg:int) -> int =
 
 // --- gs_lsp 4.0: direct AF_UNIX RAM atlas client (/run/gsd/gsd-ipc.sock) ---
 // Returns 1 if local evolution/atlas-*.tsv exists (workspace/CI override).
+/// Returns 1 if the local atlas TSV cache for kind is populated, else 0.
 effect(mmap, openat, close) fn lsp_atlas_has_local(mem:int, kind:int) -> int =
   let p = mem + 127000 in let r16 = kind == 0 ? 3347138173714921843 : 3347144728002716003 in
   let _w0 = lsp_p4(p, 0, 8028075858443859557, 3275068472465370990, r16, 7762804) in let fd0 = sys_openat(-100, p, 131072, 0) + (_w0 & 0) in
   fd0 >= 0 ? (let _c = sys_close(fd0) in 1 + (_c & 0)) : 0;
 
 // Connect to /run/gsd/gsd-ipc.sock (AF_UNIX=1, SOCK_STREAM=1, zero-libc).
+/// Connects a zero-libc AF_UNIX socket to the resident gsd IPC endpoint.
 effect(mmap, net_tcp, close) fn lsp_ipc_connect(mem:int) -> int =
   let sa = mem + 127400 in
   let _u0 = buf_set_byte(sa, 0, 1) + buf_set_byte(sa, 1, 0) +
@@ -1127,6 +1206,7 @@ effect(mmap, net_tcp, close) fn lsp_ipc_connect(mem:int) -> int =
   );
 
 // JSON-escape one DEF line (tabs -> space, escape '\' and '"') into dst (max 512 B) for hover markdown.
+/// Escapes one source byte for JSON output while formatting a hover card string.
 effect(mmap) fn lsp_hover_esc_step(pos:int, i:int, cfg:int) -> int =
   let lim = buf_u64(cfg, 16) in
   (i >= lim || pos >= 508) ? pos : (
@@ -1390,6 +1470,7 @@ effect(mmap) fn lsp_sig_find_call(doc:int, dlen:int, line0:int, char0:int, cfg:i
   );
 
 // Single keep-alive exchange over cached AF_UNIX fd (mem+127688). Reconnects once on EPIPE/EOF.
+/// Sends one query command over gsd AF_UNIX IPC and reads the response into abuf.
 effect(mmap, net_tcp, read, write, close) fn lsp_ipc_xchg(mem:int, cmd:int, clen:int, abuf:int) -> int =
   let fd0 = buf_u64(mem, 127688) in let fd1 = fd0 >= 0 ? fd0 : lsp_ipc_connect(mem) in
   fd1 < 0 ? (let _s = buf_set_u64(mem, 127688, -1) in 0 + (_s & 0)) : (
@@ -1872,12 +1953,15 @@ effect(mmap) fn lsp_brk_diag(src:int, len:int, out:int, sc:int) -> int =
   );
 
 // --- gs_lsp 4.2: ATLAS_VERSION client cache (32 slots x 1024 B @ mem+327680, meta @ mem+458752) ---
+/// Clears one entry slot in the RAM-backed atlas query cache.
 effect(mmap) fn lsp_cache_clear_step(acc:int, i:int, mem:int) -> int =
   acc + (buf_set_u64(mem + 327680 + i * 4096, 0, 0) & 0);
 
+/// Compares one byte of a cached query key against the incoming symbol name.
 effect(mmap) fn lsp_cache_eq_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 ? 0 : (lsp_ub(buf_u64(cfg, 0), i) == lsp_ub(buf_u64(cfg, 8), i) ? 1 : 0);
 
+/// Checks atlas query cache slot i for a matching mode, version, and symbol key.
 effect(mmap) fn lsp_cache_find_step(found:int, i:int, cfg:int) -> int =
   found >= 0 ? found : (
     let mem = buf_u64(cfg, 16) in let slot = mem + 327680 + i * 4096 in
@@ -1889,12 +1973,14 @@ effect(mmap) fn lsp_cache_find_step(found:int, i:int, cfg:int) -> int =
     ) : -1
   );
 
+/// Looks up a version-validated cached atlas response for (lmode, sym, ver).
 effect(mmap) fn lsp_cache_find(mem:int, cfg:int, lmode:int, sym:int, slen:int, ver:int) -> int =
   (slen <= 0 || slen > 95 || ver <= 0) ? -1 : (
     let _c = lsp_p4(cfg, 16, mem, lmode + 1, ver, slen) + buf_set_u64(cfg, 48, sym) in
     iterate(lsp_cache_find_step, 32, -1, cfg) + (_c & 0)
   );
 
+/// Stores a version-tagged atlas query response in the bounded RAM cache.
 effect(mmap) fn lsp_cache_put(mem:int, cfg:int, lmode:int, sym:int, slen:int, ver:int, data:int, dlen:int) -> int =
   (slen <= 0 || slen > 95 || ver <= 0 || dlen <= 0 || dlen > 3968) ? 0 : (
     let ex = lsp_cache_find(mem, cfg, lmode, sym, slen, ver) in let idx = ex >= 0 ? ex : (buf_u64(mem, 458784) & 31) in
@@ -1904,15 +1990,18 @@ effect(mmap) fn lsp_cache_put(mem:int, cfg:int, lmode:int, sym:int, slen:int, ve
     (_nx + _h + _cs + _cd) & 0
   );
 
+/// Parses the numeric atlas version field from a gsd IPC response buffer.
 effect(mmap) fn lsp_ver_parse_step(st:int, i:int, buf:int) -> int =
   let c = lsp_ub(buf, i) in
   (c >= 48 && c <= 57) ? (((st & 4294967295) * 10 + (c - 48)) | 4294967296) : (
     (st & 4294967296) != 0 ? st : st
   );
 
+/// Returns 1 when the cached atlas version should be refreshed from gsd.
 effect(pure) fn lsp_ver_should_poll(probed:int, pc:int) -> int =
   (probed == 0 || (pc & 31) == 0) ? 1 : 0;
 
+/// Returns the current atlas version counter, polling gsd IPC when due.
 effect(mmap, net_tcp, read, write, close) fn lsp_atlas_ver_get(mem:int, cfg:int) -> int =
   let probed = buf_u64(mem, 458760) in let pc = buf_u64(mem, 458792) in
   let _spc = buf_set_u64(mem, 458792, pc + 1) in
@@ -1927,6 +2016,7 @@ effect(mmap, net_tcp, read, write, close) fn lsp_atlas_ver_get(mem:int, cfg:int)
   );
 
 // Parse one OUT line: "<callee_fn>	<caller_path>:<line1>	<caller_fn>"
+/// Formats one outgoing call edge line from gsd IPC into a JSON location item.
 effect(mmap) fn lsp_ipc_out_line(buf:int, ls:int, le:int, cfg:int, mem:int) -> int =
   (le <= ls + 3) ? 0 : (
     let _c0 = lsp_p4(cfg, 0, buf, le, ls, 9) in let t1 = iterate(lsp_atlas_find_byte_step, 100, -1, cfg) + (_c0 & 0) in
@@ -1945,6 +2035,7 @@ effect(mmap) fn lsp_ipc_out_line(buf:int, ls:int, le:int, cfg:int, mem:int) -> i
   );
 
 // Parse one CALLERS line: "<caller_path>:<line1>\t<caller_fn>"
+/// Formats one incoming caller edge line from gsd IPC into a JSON location item.
 effect(mmap) fn lsp_ipc_caller_line(buf:int, ls:int, le:int, cfg:int, mem:int) -> int =
   let q = buf_u64(cfg, 48) in let qlen = buf_u64(cfg, 56) in
   let lmode = buf_u64(cfg, 88) in
@@ -1965,15 +2056,18 @@ effect(mmap) fn lsp_ipc_caller_line(buf:int, ls:int, le:int, cfg:int, mem:int) -
   );
 
 // --- gs_lsp 4.7: cross-file WorkspaceEdit table (mem+475136, 32x256 B, cnt@475128, mask@475120) ---
+/// Compares one byte of two URI buffers for cross-file rename deduplication.
 effect(mmap) fn lsp_xf_eq_step(ok:int, j:int, st:int) -> int =
   ok == 0 ? 0 : (lsp_ub(buf_u64(st, 0), j) == lsp_ub(buf_u64(st, 8), j) ? 1 : 0);
 
+/// Returns 1 if two URI byte slices are identical in length and content.
 effect(mmap) fn lsp_xf_uri_eq(p1:int, l1:int, p2:int, l2:int, cfg:int) -> int =
   (l1 != l2 || l1 <= 0) ? 0 : (
     let _s = lsp_p2(cfg, 0, p1, p2) in
     iterate(lsp_xf_eq_step, l1, 1, cfg) + (_s & 0)
   );
 
+/// Returns 1 if the given URI matches the currently active document URI.
 effect(mmap) fn lsp_xf_matches_live(mem:int, uri_ptr:int, ulen:int, cfg:int) -> int =
   let sav_u = buf_u64(mem, 471296) in
   sav_u == 0 ? 0 : (
@@ -1983,6 +2077,7 @@ effect(mmap) fn lsp_xf_matches_live(mem:int, uri_ptr:int, ulen:int, cfg:int) -> 
     )
   );
 
+/// Appends a cross-file occurrence (URI, line, col) to the rename edit list.
 effect(mmap) fn lsp_xf_add(mem:int, cfg:int, uri_ptr:int, ulen:int, l0:int, c0:int) -> int =
   let cnt = buf_u64(mem, 475128) in let ul = ulen > 220 ? 220 : ulen in
   (cnt >= 32 || ul <= 0 || lsp_xf_matches_live(mem, uri_ptr, ul, cfg) == 1) ? 0 : (
@@ -1991,6 +2086,7 @@ effect(mmap) fn lsp_xf_add(mem:int, cfg:int, uri_ptr:int, ulen:int, l0:int, c0:i
     1 + ((_h + _cu + _sc) & 0)
   );
 
+/// Parses one cross-file reference line from gsd IPC and records it for rename.
 effect(mmap) fn lsp_ipc_xfile_line(buf:int, ls:int, le:int, cfg:int, mem:int) -> int =
   (le <= ls + 3) ? 0 : (
     let _c0 = lsp_p4(cfg, 0, buf, le, ls, 9) in let t1 = iterate(lsp_atlas_find_byte_step, 200, -1, cfg) + (_c0 & 0) in
@@ -2005,6 +2101,7 @@ effect(mmap) fn lsp_ipc_xfile_line(buf:int, ls:int, le:int, cfg:int, mem:int) ->
     )
   );
 
+/// Splits a gsd IPC response buffer into lines and dispatches matching records.
 effect(mmap) fn lsp_ipc_scan_step(st:int, i:int, cfg:int) -> int =
   let done = buf_u64(cfg, 64) in
   done != 0 ? st : (
@@ -2044,12 +2141,14 @@ effect(mmap) fn lsp_ipc_scan_step(st:int, i:int, cfg:int) -> int =
   );
 
 // Authoritative empty RAM-atlas reply check (prevents slow TSV fallback on miss).
+/// Returns 1 if the gsd IPC response buffer contains no result records.
 effect(mmap) fn lsp_ipc_is_empty(abuf:int, rn:int, lmode:int) -> int =
   (lmode == 1 && rn >= 1 && lsp_ub(abuf, 0) == 10) ? 1 : (
     (lmode == 6 && rn >= 11 && buf_u64(abuf, 0) == 4707474734304220495 && lsp_ub(abuf, 8) == 76 && lsp_ub(abuf, 9) == 61 && lsp_ub(abuf, 10) == 48) ? 1 : 0
   );
 
 // Query RAM atlas via /run/gsd/gsd-ipc.sock. Returns 0 on miss/unavailable (caller falls back to TSV).
+/// Queries the resident gsd daemon over AF_UNIX IPC with cache lookup and update.
 effect(mmap, openat, read, close, write, net_tcp) fn lsp_ipc_query_atlas(mem:int, cfg:int, q:int, qlen:int, lmode:int) -> int =
   ((lmode != 1 && qlen <= 0) || qlen > 95) ? 0 : (
     let kind = (lmode == 3 || lmode == 4 || lmode == 6) ? 1 : 0 in
@@ -2075,6 +2174,7 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_ipc_query_atlas(mem:int
     )
   );
 
+/// Queries atlas symbols or callers via gsd IPC with local TSV fallback.
 effect(mmap, openat, read, close, write, net_tcp) fn lsp_atlas_scan(mem:int, cfg:int, q:int, qlen:int, lmode:int) -> int =
   (lmode != 1 && qlen <= 0) ? 0 : (
     let ipc_r = lsp_ipc_query_atlas(mem, cfg, q, qlen, lmode) in
@@ -2088,6 +2188,7 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_atlas_scan(mem:int, cfg
     ))
   );
 
+/// Handles definition, references, hover, and callHierarchy LSP requests.
 effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_query(buf:int, n:int, mode:int, mem:int) -> int =
   let cfg = mem + 256 in let sc = mem + 384 in
   let req_id = lsp_req_id(buf, n, cfg, mem) in let idx = lsp_resolve_at(buf, n, cfg, mem) in
@@ -2180,6 +2281,7 @@ effect(mmap, openat, read, close, write) fn lsp_handle_completion(buf:int, n:int
 // lcfg layout: +0: buf, +8: hdr, +16: body, +24: pat_init, +32: pat_shut, +40: cfg, +48: sc, +56: mem
 // Exact LSP method comparator (length + masked u64 words; zero writes, zero prefix collisions).
 // --- gs_lsp 4.3: textDocument/signatureHelp from cached RAM-atlas DEF (0 TSV scans) ---
+/// Handles textDocument/signatureHelp requests for the active call site.
 effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_sig_help(buf:int, n:int, mem:int) -> int =
   let cfg = mem + 256 in let sc = mem + 384 in
   let req_id = lsp_req_id(buf, n, cfg, mem) in let id_len = lsp_dec_len(req_id, sc) in
@@ -2223,6 +2325,7 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_sig_help(buf:int
   ) in
   ((_h + _b + _ch_ld) & 0) + 1;
 
+/// Checks whether buffer p at offset off matches a packed little-endian 8-byte word.
 effect(mmap) fn lsp_m_w(p:int, off:int, tl:int, w:int) -> int =
   let rem = tl - off in
   rem <= 0 ? 1 : (
@@ -2230,9 +2333,11 @@ effect(mmap) fn lsp_m_w(p:int, off:int, tl:int, w:int) -> int =
     ((buf_u64(p, off) & mask) == w) ? 1 : 0
   );
 
+/// Compares an LSP method name against four packed 64-bit word constants.
 effect(mmap) fn lsp_m_eq(p:int, ml:int, tl:int, w0:int, w1:int, w2:int, w3:int) -> int =
   (ml == tl && lsp_m_w(p, 0, tl, w0) == 1 && lsp_m_w(p, 8, tl, w1) == 1 && lsp_m_w(p, 16, tl, w2) == 1 && lsp_m_w(p, 24, tl, w3) == 1) ? 1 : 0;
 
+/// Processes one framing and dispatch iteration of the stdio JSON-RPC event loop.
 effect(mmap, openat, read, close, write, net_tcp, exit_group) fn lsp_stdio_step(done:int, i:int, lcfg:int) -> int =
   done != 0 ? 1 : (
     let buf = buf_u64(lcfg, 0) in let hdr = buf_u64(lcfg, 8) in
@@ -2308,6 +2413,7 @@ effect(mmap, openat, read, close, write, net_tcp, exit_group) fn lsp_stdio_step(
     )
   );
 
+/// Scans for the next occurrence of a target ASCII byte inside a JSON slice.
 effect(mmap) fn lsp_find_ch_step(pos:int, i:int, cfg:int) -> int =
   let lim = buf_u64(cfg, 16) in
   pos < lim ? pos : (
@@ -2316,6 +2422,7 @@ effect(mmap) fn lsp_find_ch_step(pos:int, i:int, cfg:int) -> int =
     (s + i) >= lim ? lim : (lsp_ub(b, s + i) == ch ? (s + i) : lim)
   );
 
+/// Accumulates one ASCII decimal digit while parsing an integer JSON field.
 effect(mmap) fn lsp_parse_u_step(acc:int, i:int, cfg:int) -> int =
   (acc & 1) != 0 ? acc : (
     let b = buf_u64(cfg, 0) in let s = buf_u64(cfg, 8) in
@@ -2326,6 +2433,7 @@ effect(mmap) fn lsp_parse_u_step(acc:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Checks offset i for a JSON key pattern match during linear scanning.
 effect(mmap) fn lsp_find_key_pos_step(found:int, i:int, cfg:int) -> int =
   found >= 0 ? found : (
     let b = buf_u64(cfg, 0) in let pat = buf_u64(cfg, 8) in
@@ -2334,24 +2442,28 @@ effect(mmap) fn lsp_find_key_pos_step(found:int, i:int, cfg:int) -> int =
     m == 1 ? (i + plen + (_s & 0)) : (-1 + (_s & 0))
   );
 
+/// Returns the byte offset of JSON key pat within b[0..len-1], or -1 if absent.
 effect(mmap) fn lsp_find_key(b:int, len:int, pat:int, plen:int, cfg:int) -> int =
   (plen <= 0 || len < plen) ? -1 : (
     let _u = lsp_p2(cfg, 0, b, pat) + buf_set_u64(cfg, 16, plen) in
     iterate(lsp_find_key_pos_step, len - plen + 1, -1, cfg) + (_u & 0)
   );
 
+/// Parses an unsigned integer value immediately after offset pos, falling back to dflt.
 effect(mmap) fn lsp_parse_u_after(src:int, slen:int, pos:int, dflt:int, cfg:int) -> int =
   pos < 0 ? dflt : (
     let _u = lsp_p2(cfg, 0, src, pos) + buf_set_u64(cfg, 16, slen) in
     (iterate(lsp_parse_u_step, 10, 0, cfg) >> 1) + (_u & 0)
   );
 
+/// Returns the unescaped byte length of a quoted JSON string starting at pos.
 effect(mmap) fn lsp_str_len_q(src:int, slen:int, pos:int, cfg:int) -> int =
   pos < 0 ? 0 : (
     let _u = lsp_p4(cfg, 0, src, pos, slen, 34) in let e = iterate(lsp_find_ch_step, slen, slen, cfg) + (_u & 0) in
     e > pos ? (e - pos) : 0
   );
 
+/// Emits LSP publishDiagnostics notification derived from lowerer JSON input.
 effect(mmap, write) fn lsp_emit_diag_from_lower_json(src:int, slen:int, mem:int) -> int =
   let cfg = mem + 256 in let p_code = mem + 1024 in
   let p_line = mem + 1032 in let p_col = mem + 1040 in
@@ -2370,28 +2482,34 @@ effect(mmap, write) fn lsp_emit_diag_from_lower_json(src:int, slen:int, mem:int)
     lsp_p4(mem, 1216, src + kf, flen, code, line0) + lsp_p4(mem, 1248, col0, src + ke, elen, 1) in
   lsp_emit_diag_frame(mem) + (_keep & 0);
 
+/// Reads one chunk from stdin into buf until EOF or buffer capacity.
 effect(mmap, read) fn lsp_read_all_step(off:int, i:int, buf:int) -> int =
   off >= 65536 ? off : (
     let r = sys_read(0, buf + off, 65536 - off) in
     r <= 0 ? off : off + r
   );
 
+/// Writes the primary self-E2E fixture document into buffer b.
 effect(mmap) fn lsp_seed_e2e_doc(b:int) -> int =
   let _w = lsp_p4(b, 0, 2459093431389023593, 6998631700186476130, 2336917450784579699, 3251644184589328749) + lsp_p4(b, 32, 2323048667233722430, 7376738295451233901, 8391061779931801710, 8102047337286956402) + lsp_p2(b, 64, 8389758855682226976, 687392) in
   75 + (_w & 0);
 
+/// Writes the secondary multi-tab self-E2E fixture document into buffer b.
 effect(mmap) fn lsp_seed_e2e_doc2(b:int) -> int =
   let n = lsp_seed_e2e_doc(b) in
   n + (buf_set_byte(b, 50, 50) & 0);
 
+/// Writes imported module B self-E2E fixture source into buffer b.
 effect(mmap) fn lsp_seed_e2e_modb(b:int) -> int =
   let _w = lsp_p4(b, 0, 2459093431389023593, 737220843257933411, 5557569910696211571, 7582506103043286121) + lsp_p4(b, 32, 2336917451886851182, 2965741740589607277, 2338615504303697184, 43942748221) in
   61 + (_w & 0);
 
+/// Writes transitively imported module C self-E2E fixture source into buffer b.
 effect(mmap) fn lsp_seed_e2e_modc(b:int) -> int =
   let _w = lsp_p4(b, 0, 2459093431389023593, 737220843257933410, 7306320876544552549, 2340500047070317424) + lsp_p4(b, 32, 2336917451886848847, 2913378569048909156, 3251644511006833249, 2323048667233722430) + buf_set_u64(b,64,670561) in
   67 + (_w & 0);
 
+/// Writes the self-E2E query fixture string into buffer b.
 effect(mmap) fn lsp_seed_e2e_q(b:int) -> int =
   let _w = lsp_p4(b, 0, 3472620707067273851, 7598814415792644652, 7596484584118840943, 7143320548903380334) + lsp_p2(b, 32, 8243122663157031272, 137976649759266) in
   46 + (_w & 0);
@@ -3033,6 +3151,7 @@ effect(mmap) fn lsp_ws_ref_step(pos:int, i:int, cfg:int) -> int =
     )
   );
 
+/// Extracts symbol text and (line, character) coordinates from a query request.
 effect(mmap) fn lsp_parse_q_pos(buf:int, n:int, mem:int, cfg:int, mode:int) -> int =
   let _pq = buf_set_u64(mem + 1472, 0, (mode == 2 || mode == 4) ? 2466321564960910882 : 4189044135643410722) in
   let kq0 = lsp_find_key(buf, n, mem + 1472, 8, cfg) + (_pq & 0) in
@@ -3041,6 +3160,7 @@ effect(mmap) fn lsp_parse_q_pos(buf:int, n:int, mem:int, cfg:int, mode:int) -> i
     (p < n && lsp_ub(buf, p) == 34) ? (p + 1) : -1
   );
 
+/// Handles workspace/symbol and textDocument/references LSP requests.
 effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_ws_or_ref(buf:int, n:int, mode:int, mem:int) -> int =
   let cfg = mem + 256 in let req_id = lsp_req_id(buf, n, cfg, mem) in
   let cnt = buf_u64(mem, 24688) in let is_pos = (mode == 1 || mode == 3) ? 1 : 0 in
@@ -3084,6 +3204,7 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_ws_or_ref(buf:in
   let _r = lsp_emit_json_resp(mem, req_id, items_len, 1) in
   (_r & 0) + 1;
 
+/// Builds a WorkspaceEdit JSON payload for cross-file symbol rename.
 effect(mmap) fn lsp_build_rename_body(mem:int, cfg:int, q_ptr:int, qlen:int, nn_ptr:int, nn_len:int) -> int =
   let cnt = buf_u64(mem, 24688) in let dst = mem + 110592 in
   let _hd = lsp_p2(dst, 0, 7306930285074129531, 2067407475) in
@@ -3091,6 +3212,7 @@ effect(mmap) fn lsp_build_rename_body(mem:int, cfg:int, q_ptr:int, qlen:int, nn_
   let inner = cnt > 0 ? iterate(lsp_ws_ref_step, cnt, 12, cfg) : 12 in let _tl = buf_set_u64(dst,inner,32125) in
   (inner + 2) + ((_hd + _c0 + _tl) & 0);
 
+/// Builds a prepareRename range JSON response at the specified (line, col).
 effect(mmap) fn lsp_build_prep_rename_at(mem:int, cfg:int, sym_ptr:int, slen:int, line:int, col:int) -> int =
   let dst = mem + 110592 in let sc = mem + 384 in
   let _k0 = buf_set_u64(dst,0,2478500893716259451)+buf_set_byte(dst,8,58) in let p1 = lsp_wr_range(dst, 9, line, col, col + slen, sc) in
@@ -3098,10 +3220,12 @@ effect(mmap) fn lsp_build_prep_rename_at(mem:int, cfg:int, sym_ptr:int, slen:int
   let p2 = p1 + 16 + slen in let _k2 = buf_set_u64(dst,p2,32034) in
   (p2 + 2) + ((_k0 + _k1 + _cs + _k2) & 0);
 
+/// Builds a prepareRename JSON response for indexed symbol entry si.
 effect(mmap) fn lsp_build_prep_rename_body(mem:int, cfg:int, sym_ptr:int, slen:int, si:int) -> int =
   let ent = mem + 77824 + si * 256 in
   lsp_build_prep_rename_at(mem, cfg, sym_ptr, slen, buf_u64(ent, 8), buf_u64(ent, 16));
 
+/// Compares one byte of candidate identifier text during local rename matching.
 effect(mmap) fn lsp_local_rn_eq_step(ok:int, j:int, cfg:int) -> int =
   ok == 0 ? 0 : (
     let doc = buf_u64(cfg, 0) in let sym = buf_u64(cfg, 16) in
@@ -3109,6 +3233,7 @@ effect(mmap) fn lsp_local_rn_eq_step(ok:int, j:int, cfg:int) -> int =
     lsp_ub(doc, pos + j) == lsp_ub(sym, j) ? 1 : 0
   );
 
+/// Emits one JSON TextEdit entry for a single local rename occurrence.
 effect(mmap) fn lsp_local_rn_emit_one(dst:int, p:int, line:int, col:int, slen:int, nn_ptr:int, nn_len:int, ec:int, sc:int, cfg:int) -> int =
   let _cm = ec > 0 ? buf_set_byte(dst, p, 44) : 0 in let q0 = ec > 0 ? (p + 1) : p in
   let _ro = lsp_p2(dst, q0, 2478500893716259451, 58) in let q1 = lsp_wr_range(dst, q0 + 9, line, col, col + slen, sc) in
@@ -3116,6 +3241,7 @@ effect(mmap) fn lsp_local_rn_emit_one(dst:int, p:int, line:int, col:int, slen:in
   let q2 = q1 + 12 + nn_len in let _t = buf_set_u64(dst, q2, 32034) in
   (q2 + 2) + ((_cm + _ro + _m + _cn + _t) & 0);
 
+/// Scans active document byte i to emit TextEdit entries matching the target symbol.
 effect(mmap) fn lsp_local_rn_step(acc:int, i:int, st:int) -> int =
   let doc = buf_u64(st, 0) in let ulen = buf_u64(st, 8) in
   let sym = buf_u64(st, 16) in let slen = buf_u64(st, 24) in
@@ -3133,6 +3259,7 @@ effect(mmap) fn lsp_local_rn_step(acc:int, i:int, st:int) -> int =
   let _u = lsp_p4(st, 56, np, nline, ncol, nec) in
   acc + (_u & 0);
 
+/// Emits grouped TextEdit entries for all cross-file hits sharing the current URI.
 effect(mmap) fn lsp_xf_emit_same_step(p:int, j:int, st:int) -> int =
   let mem = buf_u64(st, 0) in let i = buf_u64(st, 8) in
   let cnt = buf_u64(st, 16) in let dst = buf_u64(st, 24) in
@@ -3148,6 +3275,7 @@ effect(mmap) fn lsp_xf_emit_same_step(p:int, j:int, st:int) -> int =
     )
   );
 
+/// Emits one per-URI changes group for cross-file rename WorkspaceEdit output.
 effect(mmap) fn lsp_xf_emit_group_step(p:int, i:int, st:int) -> int =
   let mem = buf_u64(st, 0) in let cnt = buf_u64(st, 16) in
   let dst = buf_u64(st, 24) in let nn_ptr = buf_u64(st, 32) in
@@ -3164,6 +3292,7 @@ effect(mmap) fn lsp_xf_emit_group_step(p:int, i:int, st:int) -> int =
     (p3 + 1) + ((_sm + _c0 + _cu + _ao + _cl) & 0)
   );
 
+/// Builds a local and cross-file WorkspaceEdit JSON response for symbol rename.
 effect(mmap) fn lsp_build_local_rename_body(mem:int, cfg:int, sym_ptr:int, slen:int, nn_ptr:int, nn_len:int, line:int, col:int) -> int =
   let dst = mem + 110592 in let sc = mem + 384 in
   let doc = mem + 196608 in let ulen = buf_u64(mem, 26608) in
@@ -3182,6 +3311,7 @@ effect(mmap) fn lsp_build_local_rename_body(mem:int, cfg:int, sym_ptr:int, slen:
   let _t = buf_set_u64(dst, p3, 32125) in
   (p3 + 2) + ((_h + _cu + _ao + _s0 + _s1 + _s2 + _s3 + _s4 + _sc + _t) & 0);
 
+/// Builds the JSON codeAction list response for the active diagnostic or symbol.
 effect(mmap) fn lsp_build_code_action_body(mem:int) -> int =
   let dst = mem + 110592 in
   let _u0 = buf_set_u64(dst,0,2478506417178550907) + lsp_p4(dst, 0 + 8, 7308604897066361402, 2480479963308454688, 4189021028785791532, 8031153305489338914) + lsp_p2(dst, 0 + 40, 8388361638082915954, 8237210613842715237) + lsp_p2(dst, 56, 2478217237180540517, 137874715604026) in
@@ -3189,6 +3319,7 @@ effect(mmap) fn lsp_build_code_action_body(mem:int) -> int =
 
 // --- gs_lsp 4.9: read-only exact character column resolver for cross-file rename ---
 // Buffer: mem+806912..872447 (64 KiB file scratch), mem+872448..872703 (pathz), mem+872704..872831 (state)
+/// Computes the byte length of a target line inside a cross-file buffer.
 effect(mmap) fn lsp_xf_line_len_step(acc:int, i:int, cfg:int) -> int =
   (acc & 1) != 0 ? acc : (
     let base = buf_u64(cfg, 0) in let lim = buf_u64(cfg, 16) in
@@ -3196,6 +3327,7 @@ effect(mmap) fn lsp_xf_line_len_step(acc:int, i:int, cfg:int) -> int =
     (pos >= lim || lsp_ub(pos, 0) == 10) ? ((i << 1) | 1) : ((i + 1) << 1)
   );
 
+/// Finds the exact 0-based column offset of a symbol occurrence on a target line.
 effect(mmap) fn lsp_xf_col_step(found:int, col:int, st:int) -> int =
   found >= 0 ? found : (
     let lptr = buf_u64(st, 0) in let llen = buf_u64(st, 8) in
@@ -3210,6 +3342,7 @@ effect(mmap) fn lsp_xf_col_step(found:int, col:int, st:int) -> int =
     )
   );
 
+/// Locates the exact column of sym_ptr on line l0 within cross-file buffer fbuf.
 effect(mmap) fn lsp_xf_find_col_in_buf(fbuf:int, flen:int, l0:int, sym_ptr:int, slen:int, cfg:int, st:int) -> int =
   (flen <= 0 || slen <= 0) ? -1 : (
     let _c0 = lsp_p4(cfg, 0, fbuf, 0, flen, l0) in let loff = (iterate(lsp_line_off_step, flen + 1, 0, cfg) + (_c0 & 0)) >> 17 in
@@ -3220,9 +3353,11 @@ effect(mmap) fn lsp_xf_find_col_in_buf(fbuf:int, flen:int, l0:int, sym_ptr:int, 
     )
   );
 
+/// Checks whether a URI byte slice contains a forbidden NUL byte.
 effect(mmap) fn lsp_xf_has_nul_step(bad:int, i:int, cfg:int) -> int =
   bad != 0 ? 1 : (lsp_ub(buf_u64(cfg, 0), i) == 0 ? 1 : 0);
 
+/// Opens a referenced file read-only to resolve the exact character column for rename.
 effect(mmap, openat, read, close) fn lsp_xf_resolve_one_col(mem:int, cfg:int, ent:int, sym_ptr:int, slen:int) -> int =
   let up = ent + 24 in let ul = buf_u64(ent, 16) in
   let is_file = (ul > 7 && lsp_ub(up, 0) == 102 && lsp_ub(up, 1) == 105 && lsp_ub(up, 2) == 108 && lsp_ub(up, 3) == 101 && lsp_ub(up, 4) == 58 && lsp_ub(up, 5) == 47 && lsp_ub(up, 6) == 47) ? 1 : 0 in
@@ -3243,6 +3378,7 @@ effect(mmap, openat, read, close) fn lsp_xf_resolve_one_col(mem:int, cfg:int, en
     )
   );
 
+/// Resolves exact character column for cross-file rename entry i.
 effect(mmap, openat, read, close) fn lsp_xf_resolve_cols_step(acc:int, i:int, st:int) -> int =
   let mem = buf_u64(st, 0) in let cnt = buf_u64(st, 8) in
   let sym_ptr = buf_u64(st, 16) in let slen = buf_u64(st, 24) in
@@ -3252,6 +3388,7 @@ effect(mmap, openat, read, close) fn lsp_xf_resolve_cols_step(acc:int, i:int, st
     acc + (c > 0 ? 1 : 0)
   );
 
+/// Resolves exact character columns across all collected cross-file rename entries.
 effect(mmap, openat, read, close) fn lsp_xf_resolve_cols(mem:int, cfg:int, sym_ptr:int, slen:int) -> int =
   let cnt = buf_u64(mem, 475128) in
   (cnt <= 0 || slen <= 0) ? 0 : (
@@ -3312,6 +3449,7 @@ effect(mmap, openat, read, close, write, net_tcp) fn lsp_handle_rename_or_ca(buf
   );
 
 // --- gs_lsp 5.2: documentHighlight & foldingRange over cached active LRU doc (mem+921600 stack, mem+922112 st) ---
+/// Scans active document byte i to emit documentHighlight ranges matching sym_ptr.
 effect(mmap) fn lsp_dh_step(acc:int, i:int, st:int) -> int =
   let doc = buf_u64(st, 0) in
   let ulen = buf_u64(st, 8) in
@@ -3342,6 +3480,7 @@ effect(mmap) fn lsp_dh_step(acc:int, i:int, st:int) -> int =
   let _u = lsp_p4(st, 56, np, nl, nc, nec) in
   acc + (_u & 0);
 
+/// Builds the JSON documentHighlight array for all occurrences of sym_ptr.
 effect(mmap) fn lsp_build_doc_highlight(mem:int, cfg:int, sym_ptr:int, slen:int) -> int =
   let dst = mem + 110592 in
   let dlen = buf_u64(mem, 26608) in
@@ -3355,6 +3494,7 @@ effect(mmap) fn lsp_build_doc_highlight(mem:int, cfg:int, sym_ptr:int, slen:int)
     (p + 1) + ((_r + _c) & 0)
   );
 
+/// Handles textDocument/documentHighlight requests over the cached active document.
 effect(mmap, openat, read, close, write) fn lsp_handle_doc_highlight(buf:int, n:int, mem:int) -> int =
   let cfg = mem + 256 in
   let req_id = lsp_req_id(buf, n, cfg, mem) in
@@ -3362,6 +3502,7 @@ effect(mmap, openat, read, close, write) fn lsp_handle_doc_highlight(buf:int, n:
   let blen = lsp_build_doc_highlight(mem, cfg, mem + 24584, buf_u64(mem, 24648)) + (_ra & 0) in
   (lsp_emit_json_resp(mem, req_id, blen, 0) & 0) + 1;
 
+/// Scans active document byte i to detect brace-delimited foldingRange spans.
 effect(mmap) fn lsp_fr_step(acc:int, i:int, st:int) -> int =
   let doc = buf_u64(st, 0) in
   let stk = buf_u64(st, 8) in
@@ -3395,6 +3536,7 @@ effect(mmap) fn lsp_fr_step(acc:int, i:int, st:int) -> int =
   let _u = lsp_p4(st, 24, np, nl, nd0, nec) in
   acc + ((_ps + _u) & 0);
 
+/// Builds the JSON foldingRange array for the cached active document.
 effect(mmap) fn lsp_build_folding_range(mem:int, cfg:int) -> int =
   let dst = mem + 110592 in
   let dlen = buf_u64(mem, 26608) in
@@ -3408,6 +3550,7 @@ effect(mmap) fn lsp_build_folding_range(mem:int, cfg:int) -> int =
     (p + 1) + ((_r + _c) & 0)
   );
 
+/// Handles textDocument/foldingRange requests over the cached active document.
 effect(mmap, write) fn lsp_handle_folding_range(buf:int, n:int, mem:int) -> int =
   let cfg = mem + 256 in
   let req_id = lsp_req_id(buf, n, cfg, mem) in
@@ -3416,6 +3559,7 @@ effect(mmap, write) fn lsp_handle_folding_range(buf:int, n:int, mem:int) -> int 
 
 
 // --- gs_lsp 5.3: selectionRange over cached active LRU doc (reuses mem+921600..922239, 0 extra mem) ---
+/// Writes a JSON LSP range object spanning (l0, c0) to (l1, c1) into dst.
 effect(mmap) fn lsp_wr_range2(dst:int, p:int, l0:int, c0:int, l1:int, c1:int, sc:int) -> int =
   let _a = lsp_p2(dst, p, 2482735057479082619, 2478508569002146618) + buf_set_byte(dst, p + 16, 58) in
   let p1 = lsp_wr_dec(dst, p + 17, l0, sc) + (_a & 0) in
@@ -3428,6 +3572,7 @@ effect(mmap) fn lsp_wr_range2(dst:int, p:int, l0:int, c0:int, l1:int, c1:int, sc
   let _e = buf_set_byte(dst, p4, 125) + buf_set_byte(dst, p4 + 1, 125) in
   (p4 + 2) + (_e & 0);
 
+/// Scans active document braces to record enclosing scopes for selectionRange.
 effect(mmap) fn lsp_sr_scan_step(acc:int, i:int, st:int) -> int =
   let doc = buf_u64(st, 0) in
   let stk = buf_u64(st, 8) in
@@ -3460,6 +3605,7 @@ effect(mmap) fn lsp_sr_scan_step(acc:int, i:int, st:int) -> int =
   let _u = lsp_p4(st, 40, nl, nc, nd, nec) + lsp_p2(st, 72, nf, ntoff) in
   acc + ((_ps + _pe + _u) & 0);
 
+/// Steps backward from the cursor to find the left word boundary.
 effect(mmap) fn lsp_sr_wb_l(acc:int, k:int, st:int) -> int =
   let doc = buf_u64(st, 0) in
   let pos = buf_u64(st, 88) in
@@ -3468,6 +3614,7 @@ effect(mmap) fn lsp_sr_wb_l(acc:int, k:int, st:int) -> int =
   let _u = can == 1 ? buf_set_u64(st, 88, pos - 1) : buf_set_u64(st, 96, 1) in
   acc + ((_u + (k & 0)) & 0);
 
+/// Steps forward from the cursor to find the right word boundary.
 effect(mmap) fn lsp_sr_wb_r(acc:int, k:int, st:int) -> int =
   let doc = buf_u64(st, 0) in
   let dlen = buf_u64(st, 104) in
@@ -3477,6 +3624,7 @@ effect(mmap) fn lsp_sr_wb_r(acc:int, k:int, st:int) -> int =
   let _u = can == 1 ? buf_set_u64(st, 88, pos + 1) : buf_set_u64(st, 96, 1) in
   acc + ((_u + (k & 0)) & 0);
 
+/// Emits one nested enclosing scope parent object for selectionRange output.
 effect(mmap) fn lsp_sr_emit_enc(acc:int, k:int, st:int) -> int =
   let enc = buf_u64(st, 16) in
   let dst = buf_u64(st, 88) in
@@ -3493,6 +3641,7 @@ effect(mmap) fn lsp_sr_emit_enc(acc:int, k:int, st:int) -> int =
     acc + (_u & 0)
   );
 
+/// Appends closing braces for nested selectionRange parent objects.
 effect(mmap) fn lsp_sr_close_br(acc:int, k:int, st:int) -> int =
   let dst = buf_u64(st, 88) in
   let p = buf_u64(st, 96) in
@@ -3500,6 +3649,7 @@ effect(mmap) fn lsp_sr_close_br(acc:int, k:int, st:int) -> int =
   let _u = buf_set_u64(st, 96, p + 1) in
   acc + ((_b + _u + (k & 0)) & 0);
 
+/// Builds the nested JSON selectionRange chain enclosing (rl, rc).
 effect(mmap) fn lsp_build_selection_range(mem:int, cfg:int, rl:int, rc:int) -> int =
   let dst = mem + 110592 in
   let dlen = buf_u64(mem, 26608) in
@@ -3539,6 +3689,7 @@ effect(mmap) fn lsp_build_selection_range(mem:int, cfg:int, rl:int, rc:int) -> i
     (p4 + 1) + ((_cl + _ar) & 0)
   );
 
+/// Handles textDocument/selectionRange requests at the cursor position.
 effect(mmap, write) fn lsp_handle_selection_range(buf:int, n:int, mem:int) -> int =
   let cfg = mem + 256 in
   let req_id = lsp_req_id(buf, n, cfg, mem) in
@@ -3550,6 +3701,7 @@ effect(mmap, write) fn lsp_handle_selection_range(buf:int, n:int, mem:int) -> in
   (lsp_emit_json_resp(mem, req_id, blen, 0) & 0) + 1;
 
 // --- gs_lsp 5.8: textDocument/formatting over cached active LRU doc (mem+925696 raw 64 KiB, mem+991232 esc 56 KiB, 0 B extra mmap) ---
+/// Formats one byte of the active document into the normalized output buffer.
 effect(mmap) fn lsp_fmt_doc_step(acc:int, i:int, st:int) -> int =
   let doc = buf_u64(st, 0) in
   let out = buf_u64(st, 8) in
@@ -3580,9 +3732,11 @@ effect(mmap) fn lsp_fmt_doc_step(acc:int, i:int, st:int) -> int =
   let _u = lsp_p4(st, 16, nop, ntrim, is_cr, nel) + buf_set_u64(st, 48, nec) in
   acc + ((_w + _u) & 0);
 
+/// Checks whether formatted output byte i differs from the original document.
 effect(mmap) fn lsp_fmt_same_step(diff:int, i:int, st:int) -> int =
   diff != 0 ? diff : (lsp_ub(buf_u64(st, 0), i) == lsp_ub(buf_u64(st, 8), i) ? 0 : 1);
 
+/// Produces a canonically formatted copy of doc in the formatting scratch buffer.
 effect(mmap) fn lsp_fmt_doc(doc:int, dlen:int, mem:int) -> int =
   let out = mem + 925696 in
   let st = mem + 922112 in
@@ -3598,6 +3752,7 @@ effect(mmap) fn lsp_fmt_doc(doc:int, dlen:int, mem:int) -> int =
     flen + ((_r + _ae + _u) & 0)
   );
 
+/// Escapes one formatted document byte for JSON TextEdit newText serialization.
 effect(mmap) fn lsp_fmt_esc_step(acc:int, i:int, st:int) -> int =
   let out = buf_u64(st, 8) in
   let esc = buf_u64(st, 64) in
@@ -3615,6 +3770,7 @@ effect(mmap) fn lsp_fmt_esc_step(acc:int, i:int, st:int) -> int =
     acc + ((_w + _u) & 0)
   );
 
+/// Handles textDocument/formatting requests returning a full-document TextEdit.
 effect(mmap, write) fn lsp_handle_formatting(buf:int, n:int, mem:int) -> int =
   let cfg = mem + 256 in
   let req_id = lsp_req_id(buf, n, cfg, mem) in
@@ -3655,12 +3811,15 @@ effect(mmap, write) fn lsp_handle_formatting(buf:int, n:int, mem:int) -> int =
 /// --- gs_lsp 2.4: build-graph cache lookup + negative guards ---
 effect(pure) fn lsp_depth_guard(d:int) -> int = d > 8 ? 0 : 1;
 
+/// Returns 1 if Content-Length exceeds available buffered bytes, else 0.
 effect(mmap) fn lsp_check_trunc_cl(cl:int, avail:int) -> int = (cl <= 0 || cl > avail) ? -1 : cl;
 
+/// Opens an imported module file read-only with O_NOFOLLOW.
 effect(mmap, openat, close) fn lsp_open_imp_safe(path:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? -28 : (sys_close(fd) * 0);
 
+/// Entry point dispatching --diag, --self, --self-e2e, or stdio LSP server mode.
 effect(mmap, openat, read, close, write, net_tcp, proc, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(1048576) in let argc = cli_argc() in
   let is_st = argc == 2 ? lsp_arg_eq(cli_argv_ptr(1), 112615744548141, 0) : 0 in
