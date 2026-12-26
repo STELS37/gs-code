@@ -165,6 +165,43 @@ fn glc_los_clear(wall_mask:int, x0:int, y0:int, x1:int, y1:int) -> int =
 fn glc_sync_drift(client_digest:int, auth_digest:int) -> int =
   client_digest != auth_digest ? 1 : 0;
 
+// Game Exam v8: fixed-point physics/collision tick + rolling replay checksum (single-emission iterate).
+// State layout (57 bits):
+//   [0..9]  = pos (0..1000)
+//   [10..17]= vel + 64 (-64..63)
+//   [18..25]= bounce count (0..255)
+//   [26..56]= 31-bit rolling checksum
+fn glc_phys_iter(st:int, i:int, g:int, wall_x:int, max_p:int) -> int =
+  let pos = st & 1023 in
+  let vel = ((st >> 10) & 255) - 64 in
+  let bnc = (st >> 18) & 255 in
+  let chk = (st >> 26) & 2147483647 in
+  let vr = vel + g in
+  let v1 = vr < -60 ? -60 : (vr > 60 ? 60 : vr) in
+  let pr = pos + v1 in
+  let hl = pr < 0 ? 1 : 0 in
+  let hh = pr > max_p ? 1 : 0 in
+  let hw = (pr >= wall_x - 16 && pr <= wall_x + 16) ? 1 : 0 in
+  let pn = hl != 0 ? 0 : (hh != 0 ? max_p : (hw != 0 ? (v1 >= 0 ? wall_x - 17 : wall_x + 17) : pr)) in
+  let bd = hl | hh | hw in
+  let vn = bd != 0 ? ((0 - v1) * 3 / 4) : v1 in
+  let vc = vn < -60 ? -60 : (vn > 60 ? 60 : vn) in
+  let pc = pn < 0 ? 0 : (pn > 1000 ? 1000 : pn) in
+  let bn = (bd != 0 && bnc < 255) ? bnc + 1 : bnc in
+  let cn = ((chk * 131) + pc + (vc + 64) + bn + (i & 0)) & 2147483647 in
+  pc | ((vc + 64) << 10) | (bn << 18) | (cn << 26);
+
+fn glc_v8_phys() -> int =
+  let ph0 = 900 | (64 << 10) | (0 << 18) | (17 << 26) in
+  let ph_dir = iterate(glc_phys_iter, 120, ph0, -2, 420, 1000) in
+  let ph_mid = iterate(glc_phys_iter, 60, ph0, -2, 420, 1000) in
+  let ph_res = iterate(glc_phys_iter, 60, ph_mid, -2, 420, 1000) in
+  let ph_chk = (ph_dir >> 26) & 2147483647 in
+  let ph_bnc = (ph_dir >> 18) & 255 in
+  let ph_pos = ph_dir & 1023 in
+  let phys_ok = (ph_dir == ph_res && ph_bnc > 0 && ph_pos >= 0 && ph_pos <= 1000) ? 1 : 0 in
+  (ph_chk << 1) | phys_ok;
+
 // Fail-closed multi-revision save migration guard (v3 -> v4 -> v5 -> v6 -> v7):
 //   0 = already at target_ver,
 //   10 = legacy v1->v2,
@@ -694,12 +731,13 @@ fn main(op:int) -> int =
   let fx_s2 = glc_fx_ring_get(fx2, 2) in
   let fx_code = fx_cnt * 100 + fx_head * 10 + fx_s0 in
   let fx_ok = (fx_cnt == 8 && fx_head == 3 && fx_s0 == 4 && fx_s2 == 6) ? 1 : 0 in
+  let v8p = glc_v8_phys() in
   let ok = (bp_ok == 1 && rb_ok == 1 && acc_ok == 1 && rng_ok == 1 && net_ok == 1 && delta_ok == 1 &&
             w2400_a == w2400_b && d_a == d_b && sc > 0 && hp < 100 &&
             h_ok == 1 && rc_in_ok == 0 && inval_code == 123 && in_nomut == 1 &&
             q_ok == 1 && mig_code == 67370213 && mig_chain_ok == 1 &&
-            los_ok == 1 && sync_ok == 1 && fx_ok == 1) ? 1 : 0 in
+            los_ok == 1 && sync_ok == 1 && fx_ok == 1 && (v8p & 1) == 1) ? 1 : 0 in
   op == 1 ? d_b : (op == 2 ? sc : (op == 3 ? hp : (op == 4 ? w2400_b :
     (op == 5 ? mig_code : (op == 6 ? inval_code : (op == 7 ? accum_code :
       (op == 8 ? fx_code : (op == 9 ? rng_b : (op == 10 ? net_code :
-        (op == 11 ? los_code : (op == 12 ? sync_code : (ok == 1 ? 0 : 1))))))))))));
+        (op == 11 ? los_code : (op == 12 ? sync_code : (op == 13 ? (v8p >> 1) : (ok == 1 ? 0 : 1)))))))))))));
