@@ -1088,6 +1088,30 @@
       "expected_result": "exit 0 and all_contexts_pass=true (3/3: games, servers_and_db, interactive_apps)",
       "real_failure_mode": "std/session_loop.gs missing from std/manifest.tsv, nondeterministic build, libc leak, fail-closed EOF/header/write regression, or parity mismatch in any of the 3 contexts",
       "mandatory": true
+    },
+    {
+      "id": "test-multiarch-target-emit-caps",
+      "category": "phase5-multiarch-arena",
+      "source": "scripts/test-multiarch-target-emit-caps.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-multiarch-target-emit-caps.py",
+        "scripts/gs-target-emit.py",
+        "ci/platform-capabilities.json",
+        "scripts/verify-platform-capabilities.py",
+        "docs/PHASE5_MULTIARCH_CLOSEOUT.md"
+      ],
+      "dependencies": [
+        "python3",
+        "readelf"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-multiarch-target-emit-caps.py"
+      ],
+      "expected_result": "exit 0 and PASS: GS-MULTIARCH-TARGET-EMIT-AND-CAPS-VERIFY det=2/2 emitter_targets=3/3 planned=4/4",
+      "real_failure_mode": "non-deterministic multi-arch target emission, invalid ELF64/WASM32 header bytes, or dishonest target status in ci/platform-capabilities.json",
+      "mandatory": true
     }
   ]
 }
