@@ -148,7 +148,7 @@ fn w32_skip_step(code:int, clen:int, pos:int, stop_else:int) -> int =
   let op = b_r8(code, pos) in
   ((op == 11) || (stop_else == 1 && op == 5)) ? (pos + 1) :
   ((op == 65 || op == 32 || op == 33 || op == 4 || op == 3 || op == 2 || op == 12 || op == 13 || op == 16) ? (pos + 2) :
-   ((op == 40 || op == 54) ? (pos + 3) : (pos + 1)));
+   ((op == 40 || op == 54 || op == 17) ? (pos + 3) : (pos + 1)));
 effect(mmap)
 fn w32_is_stop(code:int, pos:int, nxt:int, stop_else:int) -> int =
   ((nxt - pos) == 1 && (b_r8(code, pos) == 11 || (stop_else == 1 && b_r8(code, pos) == 5))) ? 1 : 0;
@@ -171,12 +171,56 @@ fn vm_if_op(code:int, code_len:int, st:int, pc:int, sp:int) -> int =
   let _s = b_u64le(st, 8, sp - 1) in
   b_u64le(st, 0, (cond != 0) ? (pc + 2) : w32_skip_to(code, code_len, pc + 2, 1));
 effect(mmap)
+fn vm_call_indirect(st:int, pc:int, sp:int, tbl:int) -> int =
+  let eidx = b_r64le(st, 64 + (sp - 1) * 8) in
+  (eidx < 0 || eidx >= 4) ? b_u64le(st, 16, 5) :
+  let csp = b_r64le(st, 192) in
+  (csp >= 8) ? b_u64le(st, 16, 3) :
+  let arg = b_r64le(st, 64 + (sp - 2) * 8) in
+  let _sp = b_u64le(st, 8, sp - 2) in
+  let _rpc = b_u64le(st, 200 + csp * 8, pc + 3) in
+  let _sl0 = b_u64le(st, 264 + csp * 8, b_r64le(st, 40)) in
+  let _nc = b_u64le(st, 192, csp + 1) in
+  let _nl0 = b_u64le(st, 40, arg) in
+  b_u64le(st, 0, b_r64le(tbl, eidx * 8));
+effect(mmap)
+fn run_call_indirect_test(ar:int, st:int, lm:int, tbl:int) -> int =
+  // fn0 @ 0: local.get 0; i32.const 1; i32.add; end  (x+1)
+  let _f0 = b_u8(ar, 0, 32) in let _f1 = b_u8(ar, 1, 0) in
+  let _f2 = b_u8(ar, 2, 65) in let _f3 = b_u8(ar, 3, 1) in
+  let _f4 = b_u8(ar, 4, 106) in let _f5 = b_u8(ar, 5, 11) in
+  // fn1 @ 6: local.get 0; i32.const 2; i32.mul; end  (2*x)
+  let _g0 = b_u8(ar, 6, 32) in let _g1 = b_u8(ar, 7, 0) in
+  let _g2 = b_u8(ar, 8, 65) in let _g3 = b_u8(ar, 9, 2) in
+  let _g4 = b_u8(ar, 10, 108) in let _g5 = b_u8(ar, 11, 11) in
+  // table: [0->fn0(0), 1->fn1(6)]
+  let _t0 = b_u64le(tbl, 0, 0) in let _t1 = b_u64le(tbl, 8, 6) in
+  // main @ 12: i32.const 10; i32.const 0; call_indirect 0 0 (->11); i32.const 1; call_indirect 0 0 (->22); end
+  let _m0 = b_u8(ar, 12, 65) in let _m1 = b_u8(ar, 13, 10) in
+  let _m2 = b_u8(ar, 14, 65) in let _m3 = b_u8(ar, 15, 0) in
+  let _m4 = b_u8(ar, 16, 17) in let _m5 = b_u8(ar, 17, 0) in let _m6 = b_u8(ar, 18, 0) in
+  let _m7 = b_u8(ar, 19, 65) in let _m8 = b_u8(ar, 20, 1) in
+  let _m9 = b_u8(ar, 21, 17) in let _ma = b_u8(ar, 22, 0) in let _mb = b_u8(ar, 23, 0) in
+  let _mc = b_u8(ar, 24, 11) in
+  let _s0 = b_u64le(st, 0, 12) in let _s1 = b_u64le(st, 8, 0) in
+  let _s2 = b_u64le(st, 16, 0) in let _s3 = b_u64le(st, 192, 0) in
+  let _r = vm_run64(ar, 25, st, lm, 256) in
+  (b_r64le(st, 16) != 1 || b_r64le(st, 192) != 0 || b_r64le(st, 64) != 22) ? 38 :
+  // OOB table index trap (elem_idx=4 -> done=5)
+  let _o0 = b_u8(ar, 15, 4) in
+  let _s4 = b_u64le(st, 0, 12) in let _s5 = b_u64le(st, 8, 0) in
+  let _s6 = b_u64le(st, 16, 0) in let _s7 = b_u64le(st, 192, 0) in
+  let _r2 = vm_run16(ar, 25, st, lm, 256) in
+  (b_r64le(st, 16) != 5) ? 39 : 0;
+
+effect(mmap)
 fn vm_step_ext(code:int, code_len:int, st:int, op:int, pc:int, sp:int) -> int =
   (op == 70) ? vm_cmp_bin(st, pc, sp, 0) :
   (op == 72) ? vm_cmp_bin(st, pc, sp, 1) :
   (op == 78) ? vm_cmp_bin(st, pc, sp, 2) :
   (op == 4) ? vm_if_op(code, code_len, st, pc, sp) :
   (op == 5) ? b_u64le(st, 0, w32_skip_to(code, code_len, pc + 1, 0)) :
+  (op == 17) ? vm_call_indirect(st, pc, sp, code + 9216) :
   b_u64le(st, 16, 2);
 
 effect(mmap)
@@ -479,6 +523,8 @@ fn main(argc:int) -> int =
   (b_r64le(st, 16) != 1 || b_r64le(st, 64) != 99 || b_r32le(lm, 16) != 99) ? sys_exit(33) :
   let _irc = run_if_cmp_tests(ar, st, lm) in
   (_irc != 0) ? sys_exit(_irc) :
+  let _cit = run_call_indirect_test(ar, st, lm, ar + 9216) in
+  (_cit != 0) ? sys_exit(_cit) :
   // 3. OOB i32.load trap (done==3)
   let _oc0 = b_u8(mf, 0, 65) in let _oc1 = b_u8(mf, 1, 254) in
   let _oc2 = b_u8(mf, 2, 40) in let _oc3 = b_u8(mf, 3, 2) in let _oc4 = b_u8(mf, 4, 0) in
