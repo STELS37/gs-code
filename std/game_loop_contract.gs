@@ -1,12 +1,14 @@
-// std/game_loop_contract.gs — Pure-GS zero-libc deterministic game-loop exam contract (v6).
+// std/game_loop_contract.gs — Pure-GS zero-libc deterministic game-loop exam contract (v7).
 // Fixed-timestep simulation: world_state + input_events + dt_us -> next_state.
 // Covers:
 //   - 2D AABB obstacle/pickup collision & impulse/score transition
+//   - fixed-point 2D grid raycast / line-of-sight (integer Bresenham, bounded steps, zero float/libc)
+//   - authoritative server snapshot diff & client reconciliation (drift detect -> snap -> replay)
 //   - bounded render/audio command queues (fail-closed overflow clamp)
 //   - deterministic bounded audio/FX event ring (8 slots x 6 bits in 56-bit word, zero side effects)
 //   - deterministic seeded PRNG (31-bit LCG + output avalanche) verified across split replay & rollback
 //   - deterministic 2-player rollback input buffer (4-tick ring in 53 bits: predict -> mispredict -> rollback/re-sim)
-//   - fail-closed multi-revision save migration (save_ver 3 -> 4 -> 5 -> 6, non-mutating on reject)
+//   - fail-closed multi-revision save migration (save_ver 3 -> 4 -> 5 -> 6 -> 7, non-mutating on reject)
 //   - frame-delta checksum parity against full-state digest
 //   - 16-entity deterministic fixed-slot pool (q0..q3: slots 0..15) with fixed-point
 //     spatial hash cell bucketing (zero float, zero libc), broadphase+narrowphase
@@ -110,10 +112,64 @@ fn glc_save_guard(magic:int, save_ver:int, expected_ver:int, digest:int, expecte
   save_ver != expected_ver ? 2 :
   digest != expected_digest ? 3 : 0;
 
-// Fail-closed multi-revision save migration guard (v3 -> v4 -> v5 -> v6):
+// Fixed-point 2D grid raycast / line-of-sight (8x6 grid packed in 48-bit wall_mask):
+//   cell(x, y) = y * 8 + x; wall bit = (wall_mask >> (y * 8 + x)) & 1.
+// Integer Bresenham stepper with bounded max_steps (<= 15), zero float, zero libc.
+fn glc_grid_wall(wall_mask:int, x:int, y:int) -> int =
+  (x < 0 || x > 7 || y < 0 || y > 5) ? 1 : ((wall_mask >> (y * 8 + x)) & 1);
+
+fn glc_ray_step_pack(x:int, y:int, err:int, hit:int, steps:int) -> int =
+  let e_enc = glc_bound(err + 16, 0, 31) in
+  glc_bound(x, 0, 7) |
+  (glc_bound(y, 0, 5) << 3) |
+  (e_enc << 6) |
+  ((hit & 1) << 11) |
+  (glc_bound(steps, 0, 15) << 12);
+
+fn glc_ray_iter(st:int, i:int, cfg_a:int, cfg_b:int, wall_mask:int) -> int =
+  let x = st & 7 in
+  let y = (st >> 3) & 7 in
+  let err = ((st >> 6) & 31) - 16 in
+  let hit = (st >> 11) & 1 in
+  let steps = (st >> 12) & 15 in
+  let x1 = cfg_a & 7 in
+  let y1 = (cfg_a >> 3) & 7 in
+  let sx = ((cfg_a >> 6) & 1) == 0 ? 1 : -1 in
+  let sy = ((cfg_a >> 7) & 1) == 0 ? 1 : -1 in
+  let dx = cfg_b & 15 in
+  let dy = (cfg_b >> 4) & 15 in
+  (hit != 0 || (x == x1 && y == y1) || steps >= 15) ? st :
+  let e2 = err * 2 in
+  let nx = (e2 >= 0 - dy) ? glc_bound(x + sx, 0, 7) : x in
+  let e_a = (e2 >= 0 - dy) ? (err - dy) : err in
+  let ny = (e2 <= dx) ? glc_bound(y + sy, 0, 5) : y in
+  let e_b = (e2 <= dx) ? (e_a + dx) : e_a in
+  let nhit = glc_grid_wall(wall_mask, nx, ny) in
+  glc_ray_step_pack(nx, ny, e_b, nhit, steps + 1 + (i & 0));
+
+fn glc_los_clear(wall_mask:int, x0:int, y0:int, x1:int, y1:int) -> int =
+  let dx = glc_abs(x1 - x0) in
+  let dy = glc_abs(y1 - y0) in
+  let sx_b = x0 < x1 ? 0 : 1 in
+  let sy_b = y0 < y1 ? 0 : 1 in
+  let cfg_a = glc_bound(x1, 0, 7) | (glc_bound(y1, 0, 5) << 3) | (sx_b << 6) | (sy_b << 7) in
+  let cfg_b = glc_bound(dx, 0, 15) | (glc_bound(dy, 0, 15) << 4) in
+  let st0 = glc_ray_step_pack(x0, y0, dx - dy, glc_grid_wall(wall_mask, x0, y0), 0) in
+  let stf = iterate(glc_ray_iter, 15, st0, cfg_a, cfg_b, wall_mask) in
+  let hit = (stf >> 11) & 1 in
+  let fx = stf & 7 in
+  let fy = (stf >> 3) & 7 in
+  (hit == 0 && fx == x1 && fy == y1) ? 1 : 0;
+
+// Authoritative server snapshot drift detector.
+fn glc_sync_drift(client_digest:int, auth_digest:int) -> int =
+  client_digest != auth_digest ? 1 : 0;
+
+// Fail-closed multi-revision save migration guard (v3 -> v4 -> v5 -> v6 -> v7):
 //   0 = already at target_ver,
 //   10 = legacy v1->v2,
-//   34 = v3->v4, 45 = v4->v5, 56 = v5->v6, 36 = chained v3->v6, 46 = chained v4->v6,
+//   34/45/56/67 = single-step upgrades,
+//   36/46/37/47/57 = chained upgrades,
 //   1 = bad magic, 2 = unsupported/unknown save_ver, 3 = digest mismatch.
 fn glc_migrate_guard(magic:int, save_ver:int, target_ver:int, digest:int, expected_digest:int) -> int =
   magic != 1196176467 ? 1 :
@@ -123,22 +179,28 @@ fn glc_migrate_guard(magic:int, save_ver:int, target_ver:int, digest:int, expect
   (save_ver == 3 && target_ver == 4) ? 34 :
   (save_ver == 4 && target_ver == 5) ? 45 :
   (save_ver == 5 && target_ver == 6) ? 56 :
+  (save_ver == 6 && target_ver == 7) ? 67 :
   (save_ver == 3 && target_ver == 6) ? 36 :
-  (save_ver == 4 && target_ver == 6) ? 46 : 2;
+  (save_ver == 4 && target_ver == 6) ? 46 :
+  (save_ver == 3 && target_ver == 7) ? 37 :
+  (save_ver == 4 && target_ver == 7) ? 47 :
+  (save_ver == 5 && target_ver == 7) ? 57 : 2;
 
-// Chain v3 -> v4 -> v5 -> v6 deterministically; returns original save_ver unchanged on reject.
-fn glc_migrate_step_3456(save_ver:int, magic:int, digest:int, expected_digest:int) -> int =
+// Chain v3 -> v4 -> v5 -> v6 -> v7 deterministically; returns original save_ver unchanged on reject.
+fn glc_migrate_step_34567(save_ver:int, magic:int, digest:int, expected_digest:int) -> int =
   let r1 = glc_migrate_guard(magic, save_ver, 4, digest, expected_digest) in
   let v1 = r1 == 34 ? 4 : save_ver in
   let r2 = glc_migrate_guard(magic, v1, 5, digest, expected_digest) in
   let v2 = r2 == 45 ? 5 : v1 in
   let r3 = glc_migrate_guard(magic, v2, 6, digest, expected_digest) in
-  (r3 == 56 || r3 == 0) ? 6 : save_ver;
+  let v3 = r3 == 56 ? 6 : v2 in
+  let r4 = glc_migrate_guard(magic, v3, 7, digest, expected_digest) in
+  (r4 == 67 || r4 == 0) ? 7 : save_ver;
 
-// Non-mutating state migration wrapper targeting v6: returns original packed state unchanged on reject.
+// Non-mutating state migration wrapper targeting v7: returns original packed state unchanged on reject.
 fn glc_migrate_state(packed:int, magic:int, save_ver:int, digest:int, expected_digest:int) -> int =
-  let rc = glc_migrate_guard(magic, save_ver, 6, digest, expected_digest) in
-  (rc == 0 || rc == 56 || rc == 46 || rc == 36) ? packed : packed;
+  let rc = glc_migrate_guard(magic, save_ver, 7, digest, expected_digest) in
+  (rc == 0 || rc == 67 || rc == 57 || rc == 47 || rc == 37) ? packed : packed;
 
 // Input-event stream validation (fail-closed):
 //   0 = ok, 1 = unknown bitmask flag (outside bits 0..5),
@@ -425,8 +487,8 @@ fn glc_rb_resim_2p(w_snap:int, pair0:int, pair1:int, dt_us:int) -> int =
   let m1 = glc_rb_pair_p1(pair1) | glc_rb_pair_p2(pair1) in
   glc_step_packed(glc_step_packed(w_snap, m0, dt_us), m1, dt_us);
 
-// Frame-ABI 13-slot world state wrapper reusing glc_step_packed (save_ver=6):
-//   [0]=magic(1196176467), [1]=save_ver(6), [2]=tick,
+// Frame-ABI 13-slot world state wrapper reusing glc_step_packed (save_ver=7):
+//   [0]=magic(1196176467), [1]=save_ver(7), [2]=tick,
 //   [3]=px, [4]=py, [5]=vx, [6]=vy, [7]=hp, [8]=score, [9]=digest,
 //   [10]=render_cmds(cap 64), [11]=audio_events(cap 32), [12]=flags(bit0=grounded,bit1=gameover).
 fn glc_sim_step(state: ints, input_mask: int, dt_us: int) -> ints =
@@ -455,7 +517,7 @@ fn glc_sim_step(state: ints, input_mask: int, dt_us: int) -> ints =
   let dg_a = glc_mix(dg0, tick, px1, py1, vx1) in
   let dg1 = glc_mix(dg_a, vy1, hp1, sc1, r_cmds + a_evts) in
   let f0 = ints_set(state, 0, 1196176467) in
-  let f1 = ints_set(f0, 1, 6) in
+  let f1 = ints_set(f0, 1, 7) in
   let f2 = ints_set(f1, 2, tick) in
   let f3 = ints_set(f2, 3, px1) in
   let f4 = ints_set(f3, 4, py1) in
@@ -590,22 +652,47 @@ fn main(op:int) -> int =
   let q_ok = (glc_clamp_queue(100, 64) == 64 && glc_clamp_queue(50, 32) == 32 &&
               glc_clamp_queue(-5, 32) == 0 && glc_queue_overflow_flag(100, 64) == 1 &&
               glc_queue_overflow_flag(5, 64) == 0) ? 1 : 0 in
-  // Multi-revision save migration checks (3 -> 4 -> 5 -> 6, fail-closed non-mutating)
+  // Multi-revision save migration checks (3 -> 4 -> 5 -> 6 -> 7, fail-closed non-mutating)
   let r34 = glc_migrate_guard(1196176467, 3, 4, d_b, d_a) in
   let r45 = glc_migrate_guard(1196176467, 4, 5, d_b, d_a) in
   let r56 = glc_migrate_guard(1196176467, 5, 6, d_b, d_a) in
-  let r_unk = glc_migrate_guard(1196176467, 7, 6, d_b, d_a) in
-  let r_mag = glc_migrate_guard(0, 3, 6, d_b, d_a) in
-  let r_dg = glc_migrate_guard(1196176467, 3, 6, d_b + 1, d_a) in
-  let mig_code = r34 * 10000000 + r45 * 100000 + r56 * 1000 + r_unk * 100 + r_mag * 10 + r_dg in
-  let mig_chain_ok = (glc_migrate_step_3456(3, 1196176467, d_b, d_a) == 6 &&
-                      glc_migrate_step_3456(4, 1196176467, d_b, d_a) == 6 &&
-                      glc_migrate_step_3456(5, 1196176467, d_b, d_a) == 6 &&
-                      glc_migrate_step_3456(6, 1196176467, d_b, d_a) == 6 &&
-                      glc_migrate_step_3456(2, 1196176467, d_b, d_a) == 2 &&
-                      glc_migrate_step_3456(7, 1196176467, d_b, d_a) == 7 &&
-                      glc_migrate_step_3456(3, 0, d_b, d_a) == 3 &&
-                      glc_migrate_step_3456(3, 1196176467, d_b + 1, d_a) == 3) ? 1 : 0 in
+  let r67 = glc_migrate_guard(1196176467, 6, 7, d_b, d_a) in
+  let r37 = glc_migrate_guard(1196176467, 3, 7, d_b, d_a) in
+  let r_unk = glc_migrate_guard(1196176467, 8, 7, d_b, d_a) in
+  let r_mag = glc_migrate_guard(0, 3, 7, d_b, d_a) in
+  let r_dg = glc_migrate_guard(1196176467, 3, 7, d_b + 1, d_a) in
+  let mig_code = r67 * 1000000 + r37 * 10000 + r_unk * 100 + r_mag * 10 + r_dg in
+  let mig_chain_ok = (r34 == 34 && r45 == 45 && r56 == 56 && r67 == 67 && r37 == 37 &&
+                      glc_migrate_step_34567(3, 1196176467, d_b, d_a) == 7 &&
+                      glc_migrate_step_34567(4, 1196176467, d_b, d_a) == 7 &&
+                      glc_migrate_step_34567(5, 1196176467, d_b, d_a) == 7 &&
+                      glc_migrate_step_34567(6, 1196176467, d_b, d_a) == 7 &&
+                      glc_migrate_step_34567(7, 1196176467, d_b, d_a) == 7 &&
+                      glc_migrate_step_34567(2, 1196176467, d_b, d_a) == 2 &&
+                      glc_migrate_step_34567(8, 1196176467, d_b, d_a) == 8 &&
+                      glc_migrate_step_34567(3, 0, d_b, d_a) == 3 &&
+                      glc_migrate_step_34567(3, 1196176467, d_b + 1, d_a) == 3) ? 1 : 0 in
+  // Fixed-point 2D grid raycast / line-of-sight checks (vertical wall at x=4, y=1..4)
+  let wall_m = (1 << 12) | (1 << 20) | (1 << 28) | (1 << 36) in
+  let los_clear = glc_los_clear(wall_m, 1, 0, 6, 0) in
+  let los_blk = glc_los_clear(wall_m, 1, 2, 6, 2) in
+  let los_diag = glc_los_clear(wall_m, 0, 0, 7, 5) in
+  let los_self = glc_los_clear(wall_m, 2, 2, 2, 2) in
+  let los_code = los_clear * 1000 + los_blk * 100 + los_diag * 10 + los_self in
+  let los_ok = (los_clear == 1 && los_blk == 0 && los_diag == 0 && los_self == 1) ? 1 : 0 in
+  // Authoritative server snapshot diff & client reconciliation (drift detect -> snap -> replay)
+  let drift_w = snap_w ^ 1 in
+  let d_drift = glc_state_digest16(drift_w, q0_1, q1_1, q2_1, q3_1, 800) in
+  let sync_det = glc_sync_drift(d_drift, d_800) in
+  let c_in0 = glc_scripted_input(800) in
+  let c_in1 = glc_scripted_input(801) in
+  let rec_w = glc_step_packed(glc_step_packed(snap_w, c_in0, 16667), c_in1, 16667) in
+  let ref_w = iterate(glc_run_packed, 2, snap_w, 800, 16667) in
+  let d_rec = glc_state_digest16(rec_w, q0_1, q1_1, q2_1, q3_1, 802) in
+  let d_ref = glc_state_digest16(ref_w, q0_1, q1_1, q2_1, q3_1, 802) in
+  let post_drift = glc_sync_drift(d_rec, d_ref) in
+  let sync_code = sync_det * 10 + post_drift in
+  let sync_ok = (sync_det == 1 && rec_w == ref_w && post_drift == 0) ? 1 : 0 in
   // Bounded deterministic audio/FX event ring (11 events pushed -> wrap to count=8, head=3, slot0=4, slot2=6)
   let fx1 = glc_emit_fx_events(0, 60, 1, 1, 0, 0) in
   let fx2 = glc_emit_fx_events(fx1, 60, 1, 1, 0, 1) in
@@ -618,7 +705,9 @@ fn main(op:int) -> int =
   let ok = (bp_ok == 1 && rb_ok == 1 && acc_ok == 1 && rng_ok == 1 && net_ok == 1 && delta_ok == 1 &&
             w2400_a == w2400_b && d_a == d_b && sc > 0 && hp < 100 &&
             h_ok == 1 && rc_in_ok == 0 && inval_code == 123 && in_nomut == 1 &&
-            q_ok == 1 && mig_code == 344556213 && mig_chain_ok == 1 && fx_ok == 1) ? 1 : 0 in
+            q_ok == 1 && mig_code == 67370213 && mig_chain_ok == 1 &&
+            los_ok == 1 && sync_ok == 1 && fx_ok == 1) ? 1 : 0 in
   op == 1 ? d_b : (op == 2 ? sc : (op == 3 ? hp : (op == 4 ? w2400_b :
     (op == 5 ? mig_code : (op == 6 ? inval_code : (op == 7 ? accum_code :
-      (op == 8 ? fx_code : (op == 9 ? rng_b : (op == 10 ? net_code : (ok == 1 ? 0 : 1))))))))));
+      (op == 8 ? fx_code : (op == 9 ? rng_b : (op == 10 ? net_code :
+        (op == 11 ? los_code : (op == 12 ? sync_code : (ok == 1 ? 0 : 1))))))))))));
