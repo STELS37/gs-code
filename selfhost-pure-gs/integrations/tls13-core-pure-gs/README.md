@@ -211,3 +211,27 @@ Input framing: 8-byte header `<ii (10240, 0)` followed by 40,960 zero bytes (10,
 | `7942` | `app_ar_ok` (checks 37..60) | `1` |
 | `7943` | `magic` | `1412510533` (`0x54313345`, `"T13E"`) |
 | `7944..8003` | per-check flags | all `1` |
+
+## Phase 2.5e — TLS 1.3 + `edge-proxy` Unified Transport, HRR & PSK/Ticket Gate
+
+`tls13_core_p25e_gate.gs` extends `tls13-core-pure-gs/` (reusing `std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs}` read-only, zero derived `.elf` committed) with:
+
+- **Checks 1–14 (HRR `message_hash` & Framing)**: RFC 8446 HelloRetryRequest random sentinel detection & mutation rejection, synthetic `message_hash` (`msg_type=254`, `len=32`, `SHA-256(ClientHello1)`), re-hashed transcript `SHA-256(message_hash || HRR || CH2)`, rejection of un-rehashed `CH1 || HRR || CH2` and 1-bit tampered `message_hash`, `std_tls_frame_check`, anti-downgrade sentinels, epoch transitions, sequence overflow, and `std_tls_alert_class`.
+- **Checks 15–28 (Multi-Record Fragmented AppData Reassembly)**: 64-byte plaintext fragmented into 3 encrypted `TLSCiphertext` records (`20 + 22 + 22` B, `seq=0,1,2`) sealed/opened with `ChaCha20-Poly1305` and per-record AAD, constant-time reassembly match, out-of-order nonce rejection, 1-bit CT/AAD tamper rejection, incomplete-reassembly check, max fragment length guard (`16384`), and duplicate-seq anti-replay rejection.
+- **Checks 29–44 (NewSessionTicket, PSK Derivation & Binder)**: `EARLY -> HS -> MASTER` schedule, `tr_ch_sh`, `c_ap_0`, `KeyUpdate` `c_ap_1`, `res_master` (`"res master"` over `tr_c_fin`), distinct PSKs for distinct `ticket_nonce` values (`0x0000` vs `0x0001`), `res binder` derivation & `HMAC-SHA256` verification, tampered-CH and wrong-PSK binder rejections, ticket lifetime bounds (`1..604800` s), `ticket_age_add` wraparound round-trip, and post-resumption anti-replay reset.
+- **Checks 45–60 (X.509 Validity, SAN & Anti-Replay Window)**: `x509_tbs_check`, DER header/time tags, UTCTime expansion, Unix validity window, wildcard & exact SAN host match, sliding-window anti-replay boundary/stale/negative checks.
+- **Checks 61–76 (`edge-proxy` Ingress Policy Parity)**: 7-stage `ep_ingress_decide_full` matrix (`0`, `701` DNS, `702` TLS record, `707` TLS 1.3 HRR/fragment/PSK/lifetime/replay, `703` X.509 expired/SAN mismatch, `704` HTTP, `705` WAL, `706` schema) driven directly by live TLS 1.3 and X.509 outcomes.
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25e_gate.gs \
+  .gs-cache/cas/tls13_core_p25e_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `394,090` B, SHA-256 `3e1629bbe792cb0be447587f9dd3615da4698750ec8e7845fc97c044d834a345`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5913`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN1_RC=0` (`1.020s`), `RUN2_RC=0` (`1.030s`), 2-run stdout SHA-256 parity `a166a69bd228825a2c43b7e8815b74a8657ecbe81829c1421cdda25dd05536b4`.
+- **Region Result ABI (`s[7936..8021]`)**: `ok=1`, `passed=76/76`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `magic=0x54313346` (`"T13F"`).
