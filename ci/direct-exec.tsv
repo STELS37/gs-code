@@ -261,3 +261,5 @@ test-slteshka-mail-daemon-selftest	default	0	.gs-cache/cas/slteshka_mail_daemon.
 de3-logistics-lineage-guard-selftest	default	0	.gs-cache/cas/de3_logistics_lineage_guard.elf	--selftest
 de3-logistics-business-inbox-guard-selftest	default	0	.gs-cache/cas/de3_logistics_business_inbox_guard.elf	--selftest
 de3-manager-project-namespace-guard-selftest	default	0	.gs-cache/cas/de3_manager_project_namespace_guard.elf	--selftest
+de3-logistics-browser-topology-guard-selftest	default	0	.gs-cache/cas/de3_logistics_browser_topology_guard.elf	--selftest
+de3-office-model-telemetry-guard-selftest	default	0	.gs-cache/cas/de3_office_model_telemetry_guard.elf	--selftest
