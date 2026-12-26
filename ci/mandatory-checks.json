@@ -1500,6 +1500,31 @@
       "expected_result": "exit 0 and MULTI_TARGET_LINEAR_MEM_IO_EXAM_PASS (5/5 GSR1 exact, 4/4 bad frames rc=3, OOB trap a64=139/wasm=1, det=2/2)",
       "real_failure_mode": "regression in cross-platform linear memory bounds, GSF1/GSR1 bidirectional I/O framing parity, or fail-closed capability gating",
       "mandatory": true
+    },
+    {
+      "id": "test-gs-evolve-e2e",
+      "category": "runtime",
+      "source": "scripts/test-gs-evolve-e2e.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-gs-evolve-e2e.py",
+        "scripts/gs-evolve.py",
+        "scripts/gs-local-activate.py",
+        "scripts/verify-universal-game-session.py",
+        "examples/universal-game-exam/game_session.gs",
+        "apps/pure-gs/office-managers-os/main.gs",
+        "apps/pure-gs/manifest.json"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "cmd": [
+        "python3",
+        "scripts/test-gs-evolve-e2e.py"
+      ],
+      "expected_result": "exit 0 and GS_EVOLVE_E2E=PASS apps=2/2 tamper=rc2",
+      "real_failure_mode": "regression in unified gs-evolve engine: game Frame-ABI v1 exam hash/latency, CoW state migration invariant, fault-injection auto-rollback, explicit rollback, idempotent replay, or SHA-256 receipt-chain tamper detection",
+      "mandatory": true
     }
   ]
 }
