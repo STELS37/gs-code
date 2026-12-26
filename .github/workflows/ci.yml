@@ -3369,6 +3369,15 @@ jobs:
       - name: Verify pure-GS sfz-synth-opcode-hdr-pure-gs gate (nw=8192, 1ms)
         run: |
           test -x selfhost-pure-gs/integrations/sfz-synth-opcode-hdr-pure-gs/sfz_synth_opcode_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sfz-synth-opcode-hdr-pure-gs/sfz_synth_opcode_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "1e5308a0b1932b0641b70e99c0f57420f7cef19ef31d4e2d1d99adb5bcc6095d"  # sfz-synth-opcode-hdr-pure-gs (nw=8192, 1ms)
+      - name: Verify pure-GS fits-astronomy-hdr-pure-gs gate (nw=8192, 421ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/fits-astronomy-hdr-pure-gs/fits_astronomy_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/fits-astronomy-hdr-pure-gs/fits_astronomy_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "a139d79da6c9b7509c72d54bfa101c118feaf53d8ff903f0bae56c33b451033c"  # fits-astronomy-hdr-pure-gs (nw=8192, 421ms)
+      - name: Verify pure-GS netcdf-cdf1-cdf2-hdr-pure-gs gate (nw=8192, 4ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/netcdf-cdf1-cdf2-hdr-pure-gs/netcdf_cdf1_cdf2_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/netcdf-cdf1-cdf2-hdr-pure-gs/netcdf_cdf1_cdf2_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "81eabb7a6e389361a03abacfb7b3baf6b0ec2dead757f621d25ec923dad9bbc1"  # netcdf-cdf1-cdf2-hdr-pure-gs (nw=8192, 4ms)
+      - name: Verify pure-GS step-iso10303-21-hdr-pure-gs gate (nw=8192, 91ms)
+        run: |
+          test -x selfhost-pure-gs/integrations/step-iso10303-21-hdr-pure-gs/step_iso10303_21_hdr_pure_gs_gate.elf && H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/step-iso10303-21-hdr-pure-gs/step_iso10303_21_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$H" = "009c40abb5cf863de4db51582a795d89bec488a3ac489bf6db1b8cead42c5d50"  # step-iso10303-21-hdr-pure-gs (nw=8192, 91ms)
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
