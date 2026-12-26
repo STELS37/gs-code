@@ -2457,7 +2457,7 @@ effect(mmap) fn mc_io_st_ok(dst:int) -> int =
   let c18 = mc_sb(dst, 72, 115) + mc_sb(dst, 73, 52) + mc_sb(dst, 74, 61) + mc_sb(dst, 75, 54) in
   let c19 = mc_sb(dst, 76, 32) + mc_sb(dst, 77, 115) + mc_sb(dst, 78, 53) + mc_sb(dst, 79, 61) in
   let c20 = mc_sb(dst, 80, 55) + mc_sb(dst, 81, 32) + mc_sb(dst, 82, 105) + mc_sb(dst, 83, 111) in
-  let c21 = mc_sb(dst, 84, 61) + mc_sb(dst, 85, 52) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 112) in
+  let c21 = mc_sb(dst, 84, 61) + mc_sb(dst, 85, 53) + mc_sb(dst, 86, 32) + mc_sb(dst, 87, 112) in
   let c22 = mc_sb(dst, 88, 97) + mc_sb(dst, 89, 114) + mc_sb(dst, 90, 115) + mc_sb(dst, 91, 101) in
   let c23 = mc_sb(dst, 92, 114) + mc_sb(dst, 93, 115) + mc_sb(dst, 94, 61) + mc_sb(dst, 95, 56) in
   let c24 = mc_sb(dst, 96, 10) + mc_sb(dst, 97, 0) in
@@ -2540,6 +2540,108 @@ effect(mmap) fn mc_io_err_meminfo(dst:int) -> int =
   let c27 = mc_sb(dst, 108, 97) + mc_sb(dst, 109, 116) + mc_sb(dst, 110, 104) + mc_sb(dst, 111, 62) in
   let c28 = mc_sb(dst, 112, 10) + mc_sb(dst, 113, 0) in
   113 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28) & 0);
+
+/// Exact NUL-terminated match for --backup-dir flag
+effect(mmap) fn mc_eq_flag_bkdir(p:int) -> int =
+  (mc_ub(p, 0) == 45 && mc_ub(p, 1) == 45 && mc_ub(p, 2) == 98 && mc_ub(p, 3) == 97 && mc_ub(p, 4) == 99 && mc_ub(p, 5) == 107 && mc_ub(p, 6) == 117 && mc_ub(p, 7) == 112 && mc_ub(p, 8) == 45 && mc_ub(p, 9) == 100 && mc_ub(p, 10) == 105 && mc_ub(p, 11) == 114 && mc_ub(p, 12) == 0) ? 1 : 0;
+
+/// Default /var/backups path for auth-ha-backup real I/O probe
+effect(mmap) fn mc_io_ahb_def_path(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 118) + mc_sb(dst, 2, 97) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 98) + mc_sb(dst, 6, 97) + mc_sb(dst, 7, 99) in
+  let c2 = mc_sb(dst, 8, 107) + mc_sb(dst, 9, 117) + mc_sb(dst, 10, 112) + mc_sb(dst, 11, 115) in
+  let c3 = mc_sb(dst, 12, 0) in
+  12 + ((c0 + c1 + c2 + c3) & 0);
+
+/// Real I/O output for auth-ha-backup when backup dir exists and is not symlink
+effect(mmap) fn mc_io_ahb_ok(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 82) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 76) in
+  let c1 = mc_sb(dst, 4, 95) + mc_sb(dst, 5, 73) + mc_sb(dst, 6, 79) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 117) + mc_sb(dst, 10, 116) + mc_sb(dst, 11, 104) in
+  let c3 = mc_sb(dst, 12, 45) + mc_sb(dst, 13, 104) + mc_sb(dst, 14, 97) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 98) + mc_sb(dst, 17, 97) + mc_sb(dst, 18, 99) + mc_sb(dst, 19, 107) in
+  let c5 = mc_sb(dst, 20, 117) + mc_sb(dst, 21, 112) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 98) in
+  let c6 = mc_sb(dst, 24, 97) + mc_sb(dst, 25, 99) + mc_sb(dst, 26, 107) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 112) + mc_sb(dst, 29, 115) + mc_sb(dst, 30, 61) + mc_sb(dst, 31, 111) in
+  let c8 = mc_sb(dst, 32, 107) + mc_sb(dst, 33, 10) + mc_sb(dst, 34, 0) in
+  34 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0);
+
+/// Real I/O output for auth-ha-backup when target missing or symlink
+effect(mmap) fn mc_io_ahb_miss(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 82) + mc_sb(dst, 1, 69) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 76) in
+  let c1 = mc_sb(dst, 4, 95) + mc_sb(dst, 5, 73) + mc_sb(dst, 6, 79) + mc_sb(dst, 7, 32) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 117) + mc_sb(dst, 10, 116) + mc_sb(dst, 11, 104) in
+  let c3 = mc_sb(dst, 12, 45) + mc_sb(dst, 13, 104) + mc_sb(dst, 14, 97) + mc_sb(dst, 15, 45) in
+  let c4 = mc_sb(dst, 16, 98) + mc_sb(dst, 17, 97) + mc_sb(dst, 18, 99) + mc_sb(dst, 19, 107) in
+  let c5 = mc_sb(dst, 20, 117) + mc_sb(dst, 21, 112) + mc_sb(dst, 22, 32) + mc_sb(dst, 23, 98) in
+  let c6 = mc_sb(dst, 24, 97) + mc_sb(dst, 25, 99) + mc_sb(dst, 26, 107) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 112) + mc_sb(dst, 29, 115) + mc_sb(dst, 30, 61) + mc_sb(dst, 31, 109) in
+  let c8 = mc_sb(dst, 32, 105) + mc_sb(dst, 33, 115) + mc_sb(dst, 34, 115) + mc_sb(dst, 35, 105) in
+  let c9 = mc_sb(dst, 36, 110) + mc_sb(dst, 37, 103) + mc_sb(dst, 38, 10) + mc_sb(dst, 39, 0) in
+  39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
+
+/// 3-part fail-closed WHAT/WHY/FIX error when --backup-dir value missing
+effect(mmap) fn mc_io_err_bkdir(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 87) + mc_sb(dst, 1, 72) + mc_sb(dst, 2, 65) + mc_sb(dst, 3, 84) in
+  let c1 = mc_sb(dst, 4, 58) + mc_sb(dst, 5, 32) + mc_sb(dst, 6, 97) + mc_sb(dst, 7, 117) in
+  let c2 = mc_sb(dst, 8, 116) + mc_sb(dst, 9, 104) + mc_sb(dst, 10, 45) + mc_sb(dst, 11, 104) in
+  let c3 = mc_sb(dst, 12, 97) + mc_sb(dst, 13, 45) + mc_sb(dst, 14, 98) + mc_sb(dst, 15, 97) in
+  let c4 = mc_sb(dst, 16, 99) + mc_sb(dst, 17, 107) + mc_sb(dst, 18, 117) + mc_sb(dst, 19, 112) in
+  let c5 = mc_sb(dst, 20, 32) + mc_sb(dst, 21, 45) + mc_sb(dst, 22, 45) + mc_sb(dst, 23, 98) in
+  let c6 = mc_sb(dst, 24, 97) + mc_sb(dst, 25, 99) + mc_sb(dst, 26, 107) + mc_sb(dst, 27, 117) in
+  let c7 = mc_sb(dst, 28, 112) + mc_sb(dst, 29, 45) + mc_sb(dst, 30, 100) + mc_sb(dst, 31, 105) in
+  let c8 = mc_sb(dst, 32, 114) + mc_sb(dst, 33, 32) + mc_sb(dst, 34, 109) + mc_sb(dst, 35, 105) in
+  let c9 = mc_sb(dst, 36, 115) + mc_sb(dst, 37, 115) + mc_sb(dst, 38, 105) + mc_sb(dst, 39, 110) in
+  let c10 = mc_sb(dst, 40, 103) + mc_sb(dst, 41, 32) + mc_sb(dst, 42, 112) + mc_sb(dst, 43, 97) in
+  let c11 = mc_sb(dst, 44, 116) + mc_sb(dst, 45, 104) + mc_sb(dst, 46, 59) + mc_sb(dst, 47, 32) in
+  let c12 = mc_sb(dst, 48, 87) + mc_sb(dst, 49, 72) + mc_sb(dst, 50, 89) + mc_sb(dst, 51, 58) in
+  let c13 = mc_sb(dst, 52, 32) + mc_sb(dst, 53, 102) + mc_sb(dst, 54, 108) + mc_sb(dst, 55, 97) in
+  let c14 = mc_sb(dst, 56, 103) + mc_sb(dst, 57, 32) + mc_sb(dst, 58, 114) + mc_sb(dst, 59, 101) in
+  let c15 = mc_sb(dst, 60, 113) + mc_sb(dst, 61, 117) + mc_sb(dst, 62, 105) + mc_sb(dst, 63, 114) in
+  let c16 = mc_sb(dst, 64, 101) + mc_sb(dst, 65, 115) + mc_sb(dst, 66, 32) + mc_sb(dst, 67, 112) in
+  let c17 = mc_sb(dst, 68, 97) + mc_sb(dst, 69, 116) + mc_sb(dst, 70, 104) + mc_sb(dst, 71, 32) in
+  let c18 = mc_sb(dst, 72, 118) + mc_sb(dst, 73, 97) + mc_sb(dst, 74, 108) + mc_sb(dst, 75, 117) in
+  let c19 = mc_sb(dst, 76, 101) + mc_sb(dst, 77, 59) + mc_sb(dst, 78, 32) + mc_sb(dst, 79, 70) in
+  let c20 = mc_sb(dst, 80, 73) + mc_sb(dst, 81, 88) + mc_sb(dst, 82, 58) + mc_sb(dst, 83, 32) in
+  let c21 = mc_sb(dst, 84, 112) + mc_sb(dst, 85, 97) + mc_sb(dst, 86, 115) + mc_sb(dst, 87, 115) in
+  let c22 = mc_sb(dst, 88, 32) + mc_sb(dst, 89, 45) + mc_sb(dst, 90, 45) + mc_sb(dst, 91, 98) in
+  let c23 = mc_sb(dst, 92, 97) + mc_sb(dst, 93, 99) + mc_sb(dst, 94, 107) + mc_sb(dst, 95, 117) in
+  let c24 = mc_sb(dst, 96, 112) + mc_sb(dst, 97, 45) + mc_sb(dst, 98, 100) + mc_sb(dst, 99, 105) in
+  let c25 = mc_sb(dst, 100, 114) + mc_sb(dst, 101, 32) + mc_sb(dst, 102, 60) + mc_sb(dst, 103, 112) in
+  let c26 = mc_sb(dst, 104, 97) + mc_sb(dst, 105, 116) + mc_sb(dst, 106, 104) + mc_sb(dst, 107, 62) in
+  let c27 = mc_sb(dst, 108, 10) + mc_sb(dst, 109, 0) in
+  109 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27) & 0);
+
+/// Read-only O_RDONLY|O_NOFOLLOW probe for auth-ha-backup backups=<ok|missing>
+effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_ahb_probe(mem:int, path_ptr:int) -> int =
+  let fd = sys_openat(-100, path_ptr, 131072, 0) in
+  let exists = fd >= 0 ? 1 : 0 in
+  let uc = fd >= 0 ? sys_close(fd) : 0 in
+  let mb = mem + 256 in
+  let ml = (exists == 1 ? mc_io_ahb_ok(mb) : mc_io_ahb_miss(mb)) + (uc & 0) in
+  let wr = sys_write(1, mb, ml) in
+  sys_exit(wr == ml ? 0 : 1);
+
+/// Fixture string --backup-dir for Step 5 regression guard
+effect(mmap) fn mc_io_ahb_fix_flag(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 45) + mc_sb(dst, 1, 45) + mc_sb(dst, 2, 98) + mc_sb(dst, 3, 97) in
+  let c1 = mc_sb(dst, 4, 99) + mc_sb(dst, 5, 107) + mc_sb(dst, 6, 117) + mc_sb(dst, 7, 112) in
+  let c2 = mc_sb(dst, 8, 45) + mc_sb(dst, 9, 100) + mc_sb(dst, 10, 105) + mc_sb(dst, 11, 114) in
+  let c3 = mc_sb(dst, 12, 0) in
+  12 + ((c0 + c1 + c2 + c3) & 0);
+
+/// Permanent regression guard for Stage 5 Real I/O Parity Step 5 (auth-ha-backup)
+effect(mmap) fn mc_ahb_io_guard(mem:int) -> int =
+  let buf = mem + 5632 in
+  let ok_l = mc_io_ahb_ok(buf) in
+  let ms_l = mc_io_ahb_miss(buf + 128) in
+  let r0 = (ok_l > 0 && ms_l == ok_l + 5) ? 0 : 1 in
+  let dp_l = mc_io_ahb_def_path(buf + 256) in
+  let r1 = dp_l == 12 ? 0 : 1 in
+  let fl_l = mc_io_ahb_fix_flag(buf + 320) in
+  let r2 = mc_eq_flag_bkdir(buf + 320 + (fl_l & 0)) == 1 ? 0 : 1 in
+  let r3 = mc_eq_flag_bkdir(buf + 256) == 0 ? 0 : 1 in
+  r0 + r1 + r2 + r3;
 
 /// Exact NUL-terminated match for --tmp-dir flag
 effect(mmap) fn mc_eq_flag_tmpdir(p:int) -> int =
@@ -2993,9 +3095,11 @@ effect(mmap, write, exit_group) fn mc_ingress_selftest(mem:int) -> int =
                 mc_rrpg_io_guard(mem) != 0 ? sys_exit(11) : (
                 mc_cs_io_guard(mem) != 0 ? sys_exit(12) : (
                 mc_sc_io_guard(mem) != 0 ? sys_exit(13) : (
+                mc_ahb_io_guard(mem) != 0 ? sys_exit(14) : (
                 let ml = mc_io_st_ok(b) in
                 let w = sys_write(1, b, ml) in
                 sys_exit(w == ml ? 0 : 1)
+                )
                 )
                 )
                 )
@@ -3191,6 +3295,14 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
         let wr = sys_write(1, mb, ml) in
         sys_exit(wr == ml ? 0 : 1)
       ) :
+      (mc_eq_s5_ahb(mp) == 1 && argc >= 4 && mc_eq_flag_bkdir(cli_argv_ptr(3)) == 1) ? (
+        argc < 5 ? (
+          let mb = mem + 256 in
+          let ml = mc_io_err_bkdir(mb) in
+          let wr = sys_write(2, mb, ml) in
+          sys_exit((wr & 0) + 64)
+        ) : argc > 5 ? mc_s5_fail_flag(mem) : mc_run_ahb_probe(mem, cli_argv_ptr(4))
+      ) :
       (mc_eq_s5_sc(mp) == 1 && argc >= 4 && mc_eq_flag_tmpdir(cli_argv_ptr(3)) == 1) ? (
         argc < 5 ? (
           let mb = mem + 256 in
@@ -3227,10 +3339,9 @@ effect(mmap, read, write, openat, close, fstat, fsync, getdents64, mkdirat, unli
         mc_run_sc_probe(mem + (dl & 0), dp)
       ) :
       mc_eq_s5_ahb(mp) == 1 ? (
-        let mb = mem + 256 in
-        let ml = mc_s5_out_ahb(mb) in
-        let wr = sys_write(1, mb, ml) in
-        sys_exit(wr == ml ? 0 : 1)
+        let dp = mem + 512 in
+        let dl = mc_io_ahb_def_path(dp) in
+        mc_run_ahb_probe(mem + (dl & 0), dp)
       ) :
       mc_eq_s5_fds(mp) == 1 ? (
         let mb = mem + 256 in
