@@ -164,3 +164,21 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 - Atomic symlink swap benchmark: `SWAP_MS=0.0483`, `ROLLBACK_MS=0.0336` (`<1 ms`, `RB_OK=True`); isolated cutover manifest `SHA256SUMS` verified `3/3 OK`, `ZBAD=0/3` (no new `SHA256SUMS` committed).
 
 7. **Verified `evolution/` baseline & 248 `chattr +i` integrity gate**: all 5 untracked files under `evolution/` (`atlas-boot.txt`, `atlas-debt.tsv`, `atlas-roadmap.tsv`, `atlas-summary.tsv`, `atlas-symbols.tsv`) are an auto-synced **GS Living Atlas** snapshot (`root:root`, `2026-12-26T15:44:16Z`, `evo_refs=0`) — do NOT delete or commit during cutover. Pure-GS zero-libc 248 `chattr +i` integrity gate verified (`relock_mismatch=0`, `DET=2/2`, `ZERO_LIBC=1`, `MATRIX=10/10`, `FD_DELTA=0`, live mask `12`: 2 stale `.bak`/`.mcpbackup` + 5 `evolution/` files).
+#### `native-linux` Zero-Node vs Live CLI Size Matrix (12/12 CI Fixtures)
+
+| CI | Entry | Live ELF | Raw Zero-Node ELF | Delta | Live COMP | Raw COMP | Adm |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| #186 | `entry` | 587 B | 957 B | +370 B | 99 B | 276 B | 292 B |
+| #187 | `entry` | 539 B | 813 B | +274 B | 51 B | 132 B | 292 B |
+| #188 | `entry` | 552 B | 966 B | +414 B | 64 B | 285 B | 292 B |
+| #190 | `mm_matrix_entry` | 1457 B | 3258 B | +1801 B | 948 B | 2573 B | 296 B |
+| #191 | `fw_eof_guard_entry` | 454 B | 621 B | +167 B | 35 B | 102 B | 160 B |
+| #193 | `rbl_emit_entry` | 2719 B | 7125 B | +4406 B | 2266 B | 6588 B | 168 B |
+| #194 | `ma_struct_entry` | 885 B | 1713 B | +828 B | 376 B | 1018 B | 306 B |
+| #200 | `rra_emit_entry` | 3395 B | 8707 B | +5312 B | 2998 B | 8252 B | 106 B |
+| #201 | `ma_rec_abi_entry` | 574 B | 969 B | +395 B | 65 B | 284 B | 296 B |
+| #202 | `rsm_emit_entry` | 3288 B | 8109 B | +4821 B | 2891 B | 7654 B | 106 B |
+| #203 | `ma_mem_stack_entry` | 595 B | 1157 B | +562 B | 86 B | 440 B | 328 B |
+| #208 | `solve` | 454 B | 652 B | +198 B | 108 B | 306 B | 0 B |
+
+- Total: Live `15,543 B` vs Raw Zero-Node `35,047 B` (`+19,504 B` across 12 fixtures due to missing branch-fusion, `imm8/imm32` folding, and zero-frame SysV regalloc in `native-source-compiler-linux.elf`). On `#208` (`solve`), 3-pass prototype achieves `COMP=77 B` / `ELF=423 B` (`-6.8%` vs live `454 B`, `500/500` parity, `DET=True`, `ZBAD=0`, `CI208_RC=2`, `FD_DELTA=0`).
