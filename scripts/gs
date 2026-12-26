@@ -884,7 +884,7 @@ case "$CMD" in
     esac
     ;;
   query)
-    if [ -n "${1:-}" ] && [ -d "/refs" ]; then
+    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
       exec_symstore_dag query "$@"
     fi
     case "${1:-}" in
@@ -1009,7 +1009,7 @@ case "$CMD" in
     exec_pure_gs_tool "gs_xray_cli.elf" audit "$@"
     ;;
   impact)
-    if [ -n "${1:-}" ] && [ -d "/refs" ]; then
+    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
       exec_symstore_dag impact "$@"
     fi
     case "${1:-}" in
@@ -1038,7 +1038,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-symbol-store.py" replay "$@"
     ;;
   graph)
-    if [ -n "${1:-}" ] && [ -d "/refs" ]; then
+    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
       exec_symstore_dag graph "$@"
     fi
     exec_target "$SCRIPTS_DIR/gs-impact-engine.py" graph "$@"
