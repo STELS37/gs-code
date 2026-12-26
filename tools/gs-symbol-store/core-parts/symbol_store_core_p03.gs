@@ -1,7 +1,55 @@
+fn idx_parse_args_step(b:int, _k:int) -> int =
+  let i = rd64(b, 2024) in
+  let ac = cli_argc() in
+  (i >= ac || rd64(b, 480) != 0) ? b :
+  (argv_eq(b, i, 18339) != 0 && i + 1 < ac ?
+    (let b1 = copy_argv(b, i + 1, 2560) in
+     (wr64(b1, 2000, 2560) + wr64(b1, 2024, i + 2)) != 999999999 ? b1 : b1) :
+    (wr64(b, 480, 2) != 999999999 ? b : b));
+
+effect(mmap, openat, fstat, read, write, close, getdents64, lstat, fsync)
+fn cmd_index(b:int, argi:int) -> int =
+  let ac = cli_argc() in
+  (ac - argi < 1) ? (emit_usage(b) != 999999999 ? 2 : 2) :
+  (let b1 = copy_argv(b, argi, 2304) in
+   let z0 = wr64(b1, 2000, 0) + wr64(b1, 2024, argi + 1) + wr64(b1, 480, 0) in
+   let b2 = iterate(idx_parse_args_step, 32, b1) in
+   rd64(b2, 480) != 0 ? (e_str(b2, 16573) != 999999999 ? 2 : 2) :
+   ((is_dir(b2, 2304) == 0 && is_reg_file(b2, 2304) == 0) ?
+     (e_str(b2, 16612) != 999999999 ? 1 : 1) :
+     (let b3 = build_dir_graph(b2, 2304) in
+      let b4 = o_str(o_reset(b3), 16861) in
+      let nf = rd64(b4, 8) in
+      let b5 = nf > 0 ? iterate(idx_file_step, nf, b4) : b4 in
+      let out_off = rd64(b5, 2000) in
+      out_off == 0 ? (o_flush(b5, 1) != 999999999 ? 0 : 0) :
+      (let fd = sys_openat(0 - 100, b5 + out_off, 655937, 420) in
+       fd < 0 ? (e_str(b5, 16653) != 999999999 ? 1 : 1) :
+       (let b6 = o_flush(b5, fd) in
+        let sf = sys_fsync(fd) in
+        let cl = sys_close(fd) in
+        let b7 = (sf >= (0 - 1000000) && cl >= (0 - 1000000)) ? b6 : b6 in
+        let b8 = o_str(b7, 16930) in
+        let b9 = o_str(b8, out_off) in
+        let b10 = o_u64(o_str(b9, 16956), rd64(b9, 16)) in
+        let b11 = o_u64(o_str(b10, 16963), rd64(b10, 8)) in
+        let b12 = o_ch(o_u64(o_str(b11, 16971), rd64(b11, 24)), 10) in
+        o_flush(b12, 1) != 999999999 ? 0 : 0)))));
+
+// ---- cmd_query ----
+effect(mmap)
+fn q_list_step(b:int, i:int) -> int =
+  let so = sym_off(i) in
+  let b1 = o_ch(o_str(b, so), 9) in
+  let b2 = o_ch(o_u64(b1, rd64(b1, so + 96)), 9) in
+  let b3 = o_ch(o_u64(b2, rd64(b2, so + 104)), 9) in
+  o_ch(o_str(b3, so + 144), 10);
+
+effect(mmap)
 fn q_dbytes_step(b:int, k:int) -> int =
   let cso = sym_off(rd64(b, 40960 + k * 8)) in
   let sz = (rd64(b, cso + 128) - rd64(b, cso + 112)) + 1 in
-  wr64(b, 1904, rd64(b, 1904) + sz) != 999999999 ? b : b;
+  wr64(b, 1904, rd64(b, 1904) + sz);
 
 effect(mmap)
 fn q_deps_sig_step(b:int, k:int) -> int =
@@ -28,7 +76,7 @@ fn cmd_query(b:int, argi:int) -> int =
   (ac - argi < 2) ? (emit_usage(b) != 999999999 ? 2 : 2) :
   (let b1 = copy_argv(copy_argv(b, argi, 2304), argi + 1, 2560) in
    let z0 = wr64(b1, 1912, 0) + wr64(b1, 2024, argi + 2) + wr64(b1, 480, 0) in
-   let b2 = z0 != 999999999 ? iterate(q_parse_args_step, 32, b1) : b1 in
+   let b2 = iterate(q_parse_args_step, 32, b1) in
    rd64(b2, 480) != 0 ? (e_str(b2, 16573) != 999999999 ? 2 : 2) :
    (let fn_len = read_file(b2, 2304, 2097152, 1048576) in
     fn_len < 0 ? (e_str(b2, 16696) != 999999999 ? 1 : 1) :
@@ -134,7 +182,7 @@ fn deps_fwd_step(b:int, k:int) -> int =
 effect(mmap)
 fn deps_rev_hit_step(b:int, k:int) -> int =
   let z = rd64(b, 40960 + k * 8) == rd64(b, 1880) ? wr64(b, 496, 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn deps_rev_step(b:int, s:int) -> int =
@@ -165,7 +213,7 @@ fn cmd_deps(b:int, argi:int) -> int =
   (ac - argi < 2) ? (emit_usage(b) != 999999999 ? 2 : 2) :
   (let b1 = copy_argv(copy_argv(b, argi, 2304), argi + 1, 2560) in
    let z0 = wr64(b1, 1960, 0) + wr64(b1, 1968, 0) + wr64(b1, 2024, argi + 2) + wr64(b1, 480, 0) in
-   let b2 = z0 != 999999999 ? iterate(deps_parse_args_step, 32, b1) : b1 in
+   let b2 = iterate(deps_parse_args_step, 32, b1) in
    rd64(b2, 480) != 0 ? (e_str(b2, 16573) != 999999999 ? 2 : 2) :
    (let fn_len = read_file(b2, 2304, 2097152, 1048576) in
     fn_len < 0 ? (e_str(b2, 16696) != 999999999 ? 1 : 1) :
@@ -227,7 +275,7 @@ fn cmd_graph(b:int, argi:int) -> int =
   (ac - argi < 1) ? (emit_usage(b) != 999999999 ? 2 : 2) :
   (let b1 = copy_argv(b, argi, 2304) in
    let z0 = wr64(b1, 1960, 0) + wr64(b1, 2008, 0) + wr64(b1, 2024, argi + 1) + wr64(b1, 480, 0) in
-   let b2 = z0 != 999999999 ? iterate(graph_parse_args_step, 32, b1) : b1 in
+   let b2 = iterate(graph_parse_args_step, 32, b1) in
    rd64(b2, 480) != 0 ? (e_str(b2, 16573) != 999999999 ? 2 : 2) :
    (let b3 = build_dir_graph(b2, 2304) in
     let b4 = wr64(o_reset(b3), 1936, 0) != 999999999 ? b3 : b3 in
@@ -281,7 +329,7 @@ fn cmd_invalidate(b:int, argi:int) -> int =
   (ac - argi < 2) ? (emit_usage(b) != 999999999 ? 2 : 2) :
   (let b1 = copy_argv(copy_argv(b, argi, 2304), argi + 1, 2560) in
    let z0 = wr64(b1, 1960, 0) + wr64(b1, 2024, argi + 2) + wr64(b1, 480, 0) in
-   let b2 = z0 != 999999999 ? iterate(inv_parse_args_step, 32, b1) : b1 in
+   let b2 = iterate(inv_parse_args_step, 32, b1) in
    rd64(b2, 480) != 0 ? (e_str(b2, 16573) != 999999999 ? 2 : 2) :
    (let b3 = build_dir_graph(b2, 2304) in
     let cnt = compute_invalidation(b3, 2560) in
@@ -352,11 +400,11 @@ fn append_pid_at(b:int, dst:int, pid:int) -> int =
   let z = wr64(b, 480, pid) + wr64(b, 488, 0) in
   let b1 = pid == 0 ?
     (buf_set_byte(b, dst, 48) + buf_set_byte(b, dst + 1, 0) != 999999999 ? b : b) :
-    (let b0 = z != 999999999 ? iterate(o_u64_fill, 16, b) : b in
+    (let b0 = iterate(o_u64_fill, 16, b) in
      let cnt = rd64(b0, 488) in
      let b2 = copy_bytes(b0, dst, 6016, 0) in
      let z1 = wr64(b2, 496, dst) in
-     let b3 = z1 != 999999999 ? iterate(pid_rev_step, cnt, b2) : b2 in
+     let b3 = iterate(pid_rev_step, cnt, b2) in
      buf_set_byte(b3, dst + cnt, 0) != 999999999 ? b3 : b3) in
   b1;
 
@@ -364,7 +412,7 @@ effect(mmap)
 fn pid_rev_step(b:int, i:int) -> int =
   let cnt = rd64(b, 488) in
   let dst = rd64(b, 496) in
-  buf_set_byte(b, dst + i, buf_byte(b, 6016 + cnt - 1 - i)) != 999999999 ? b : b;
+  buf_set_byte(b, dst + i, buf_byte(b, 6016 + cnt - 1 - i));
 
 effect(mmap, openat, fstat, read, write, close, fsync, rename, unlink, getpid, getdents64, lstat)
 fn cmd_patch(b:int, argi:int) -> int =
@@ -373,7 +421,7 @@ fn cmd_patch(b:int, argi:int) -> int =
   (let b1 = copy_argv(copy_argv(copy_argv(b, argi, 2304), argi + 1, 2560), argi + 2, 2816) in
    let z0 = wr64(b1, 1944, 0) + wr64(b1, 1952, 0) + wr64(b1, 1976, 0) +
             wr64(b1, 1984, 0) + wr64(b1, 1992, 0) + wr64(b1, 2024, argi + 3) + wr64(b1, 480, 0) in
-   let b2 = z0 != 999999999 ? iterate(patch_parse_args_step, 32, b1) : b1 in
+   let b2 = iterate(patch_parse_args_step, 32, b1) in
    rd64(b2, 480) != 0 ? (e_str(b2, 16573) != 999999999 ? 2 : 2) :
    (valid_sym_name(b2, 2560) == 0 ? (e_str(b2, 16735) != 999999999 ? 2 : 2) :
     (let fn_len = read_file(b2, 2304, 2097152, 1048576) in

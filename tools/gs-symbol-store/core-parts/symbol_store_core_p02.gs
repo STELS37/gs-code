@@ -1,3 +1,5 @@
+fn ip_55(b:int) -> int = (buf_set_byte(b, 17484, 115) + buf_set_byte(b, 17485, 121) + buf_set_byte(b, 17486, 109) + buf_set_byte(b, 17487, 98) + buf_set_byte(b, 17488, 111) + buf_set_byte(b, 17489, 108) + buf_set_byte(b, 17490, 34) + buf_set_byte(b, 17491, 58) + buf_set_byte(b, 17492, 34) + buf_set_byte(b, 17493, 0) + buf_set_byte(b, 17494, 34) + buf_set_byte(b, 17495, 44) + buf_set_byte(b, 17496, 34) + buf_set_byte(b, 17497, 100) + buf_set_byte(b, 17498, 105) + buf_set_byte(b, 17499, 114) + buf_set_byte(b, 17500, 101) + buf_set_byte(b, 17501, 99) + buf_set_byte(b, 17502, 116) + buf_set_byte(b, 17503, 105)) != 999999999 ? b : b;
+effect(mmap)
 fn ip_56(b:int) -> int = (buf_set_byte(b, 17504, 111) + buf_set_byte(b, 17505, 110) + buf_set_byte(b, 17506, 34) + buf_set_byte(b, 17507, 58) + buf_set_byte(b, 17508, 34) + buf_set_byte(b, 17509, 102) + buf_set_byte(b, 17510, 111) + buf_set_byte(b, 17511, 114) + buf_set_byte(b, 17512, 119) + buf_set_byte(b, 17513, 97) + buf_set_byte(b, 17514, 114) + buf_set_byte(b, 17515, 100) + buf_set_byte(b, 17516, 34) + buf_set_byte(b, 17517, 44) + buf_set_byte(b, 17518, 34) + buf_set_byte(b, 17519, 100) + buf_set_byte(b, 17520, 101) + buf_set_byte(b, 17521, 112) + buf_set_byte(b, 17522, 115) + buf_set_byte(b, 17523, 34)) != 999999999 ? b : b;
 effect(mmap)
 fn ip_57(b:int) -> int = (buf_set_byte(b, 17524, 58) + buf_set_byte(b, 17525, 91) + buf_set_byte(b, 17526, 0) + buf_set_byte(b, 17527, 34) + buf_set_byte(b, 17528, 44) + buf_set_byte(b, 17529, 34) + buf_set_byte(b, 17530, 100) + buf_set_byte(b, 17531, 105) + buf_set_byte(b, 17532, 114) + buf_set_byte(b, 17533, 101) + buf_set_byte(b, 17534, 99) + buf_set_byte(b, 17535, 116) + buf_set_byte(b, 17536, 105) + buf_set_byte(b, 17537, 111) + buf_set_byte(b, 17538, 110) + buf_set_byte(b, 17539, 34) + buf_set_byte(b, 17540, 58) + buf_set_byte(b, 17541, 34) + buf_set_byte(b, 17542, 114) + buf_set_byte(b, 17543, 101)) != 999999999 ? b : b;
@@ -274,7 +276,7 @@ fn find_nl_step(b:int, _k:int) -> int =
   let p = rd64(b, 224) in
   let end = rd64(b, 232) in
   let z = (p < end && buf_byte(b, rd64(b, 480) + p) != 10) ? wr64(b, 224, p + 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn find_nl_chunk(b:int, _k:int) -> int =
@@ -298,7 +300,7 @@ fn strip_comment_step(b:int, i:int) -> int =
      let base = rd64(b, 480) in
      (buf_byte(b, base + p) == 47 && buf_byte(b, base + p + 1) == 47) ?
        (wr64(b, 208, p) + wr64(b, 216, 1)) : 0) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn trim_right_step(b:int, _k:int) -> int =
@@ -306,7 +308,7 @@ fn trim_right_step(b:int, _k:int) -> int =
   let ls = rd64(b, 192) in
   let base = rd64(b, 480) in
   let z = (eff > ls && is_space(buf_byte(b, base + eff - 1)) != 0) ? wr64(b, 208, eff - 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn line_ends_with_semi_at(b:int, base:int, ls:int, le:int) -> int =
@@ -322,12 +324,12 @@ fn find_eq_step(b:int, _k:int) -> int =
   let end = rd64(b, 232) in
   let base = rd64(b, 480) in
   let z = (p < end && buf_byte(b, base + p) != 61) ? wr64(b, 224, p + 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn find_sig_end_at(b:int, base:int, ls:int, le:int) -> int =
   let z = wr64(b, 480, base) + wr64(b, 224, ls) + wr64(b, 232, le) + wr64(b, 192, ls) in
-  let b1 = z != 999999999 ? iterate(find_eq_step, le - ls, b) : b in
+  let b1 = iterate(find_eq_step, le - ls, b) in
   let p = rd64(b1, 224) in
   let b2 = wr64(b1, 208, p) != 999999999 ? iterate(trim_right_step, p - ls, b1) : b1 in
   rd64(b2, 208);
@@ -338,7 +340,7 @@ fn fn_ident_step(b:int, _k:int) -> int =
   let le = rd64(b, 200) in
   let base = rd64(b, 480) in
   let z = (p < le && is_ident(buf_byte(b, base + p)) != 0) ? wr64(b, 224, p + 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn fn_space_step(b:int, _k:int) -> int =
@@ -346,7 +348,7 @@ fn fn_space_step(b:int, _k:int) -> int =
   let le = rd64(b, 200) in
   let base = rd64(b, 480) in
   let z = (p < le && is_space(buf_byte(b, base + p)) != 0) ? wr64(b, 224, p + 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn line_has_fn_decl_at(b:int, base:int, n:int, ls:int, le:int, name_dst:int, name_cap:int) -> int =
@@ -355,7 +357,7 @@ fn line_has_fn_decl_at(b:int, base:int, n:int, ls:int, le:int, name_dst:int, nam
     (let p0 = ls + 3 in
      (p0 >= n || is_ident_start(buf_byte(b, base + p0)) == 0) ? 0 :
      (let z = wr64(b, 480, base) + wr64(b, 200, le) + wr64(b, 224, p0) in
-      let b1 = z != 999999999 ? iterate(fn_ident_step, le - p0, b) : b in
+      let b1 = iterate(fn_ident_step, le - p0, b) in
       let p1 = rd64(b1, 224) in
       let nl = p1 - p0 in
       (nl == 0 || nl + 1 > name_cap) ? 0 :
@@ -383,7 +385,7 @@ fn parse_inner_step(b:int, _k:int) -> int =
      let z1 = wr64(b, 120, np) + wr64(b, 128, line) + wr64(b, 1840, line) + wr64(b, 1848, np) in
      (z1 != 999999999 && line_ends_with_semi_at(b, 2097152, l2s, l2e) != 0) ?
        (wr64(b, 1856, 1) + wr64(b, 1864, 1)) : 0) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn parse_file_step(b:int, _k:int) -> int =
@@ -417,34 +419,34 @@ fn parse_file_step(b:int, _k:int) -> int =
                   wr64(b3, so + 216, slen_at(b3, so, 96)) in
          let b4 = z2 != 999999999 ? sha256_hex_at(b3, 2097152 + s_off, e_off - s_off, so + 144) : b3 in
          let z3 = wr64(b4, 16, ns + 1) + wr64(b4, 152, rd64(b4, 152) + 1) in
-         z3 != 999999999 ? b4 : b4) : b2) in
+         b4) : b2) in
    wr64(b1, 128, rd64(b1, 128) + 1) != 999999999 ? b1 : b1);
 
 effect(mmap)
 fn parse_file_syms(b:int, n:int, fidx:int, append_mode:int) -> int =
   let z0 = append_mode == 0 ? wr64(b, 16, 0) : 0 in
   let z1 = z0 + wr64(b, 120, 0) + wr64(b, 128, 1) + wr64(b, 136, fidx) + wr64(b, 144, n) + wr64(b, 152, 0) in
-  z1 != 999999999 ? iterate(parse_file_step, 65536, b) : b;
+  iterate(parse_file_step, 65536, b);
 
 // Find unique symbol name -> writes q_idx(1880), q_cnt(1888); returns 1 if cnt==1
 effect(mmap)
 fn find_sym_step(b:int, i:int) -> int =
   let z = seq_at(b, sym_off(i), rd64(b, 488), 96) != 0 ?
     (wr64(b, 1888, rd64(b, 1888) + 1) + wr64(b, 1880, i)) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn find_sym_unique(b:int, name_off:int) -> int =
   let ns = rd64(b, 16) in
   let z = wr64(b, 488, name_off) + wr64(b, 1880, 0) + wr64(b, 1888, 0) in
-  let b1 = z != 999999999 ? iterate(find_sym_step, ns, b) : b in
+  let b1 = iterate(find_sym_step, ns, b) in
   rd64(b1, 1888) == 1 ? 1 : 0;
 
 // ---- collect_direct_calls (writes callees[64] at 40960, count in d_nc=240) ----
 effect(mmap)
 fn cd_dup_step(b:int, k:int) -> int =
   let z = rd64(b, 40960 + k * 8) == rd64(b, 1744) ? wr64(b, 1752, 1) : 0 in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn cd_sym_step(b:int, j:int) -> int =
@@ -461,7 +463,7 @@ fn cd_sym_step(b:int, j:int) -> int =
         let z2 = (rd64(b1, 1752) == 0 && nc < 64) ?
           (wr64(b1, 40960 + nc * 8, i) + wr64(b1, 240, nc + 1)) : 0 in
         z2 + wr64(b1, 1736, 1)) : 0) in
-  z != 999999999 ? b : b;
+  b;
 
 effect(mmap)
 fn cd_step(b:int, _k:int) -> int =
@@ -473,7 +475,7 @@ fn cd_step(b:int, _k:int) -> int =
    (let z0 = wr64(b, 480, 2097152) + wr64(b, 200, end) + wr64(b, 224, p) in
     let r0 = end - p in
     let l0 = r0 < 128 ? r0 : 128 in
-    let b1 = z0 != 999999999 ? iterate(fn_ident_step, l0, b) : b in
+    let b1 = iterate(fn_ident_step, l0, b) in
     let p1 = rd64(b1, 224) in
     let il = p1 - p in
     let r1 = end - p1 in
@@ -535,7 +537,7 @@ fn gd_read_step(b:int, _k:int) -> int =
    let n = sys_getdents64(fd, b + 32768, 8192) in
    n <= 0 ? (wr64(b, 448, 1) != 999999999 ? b : b) :
    (let z = wr64(b, 424, n) + wr64(b, 432, 0) in
-    z != 999999999 ? iterate(gd_entry_step, 512, b) : b));
+    iterate(gd_entry_step, 512, b)));
 
 effect(mmap, openat, getdents64, lstat, close)
 fn collect_dir_step(b:int, _k:int) -> int =
@@ -548,7 +550,7 @@ fn collect_dir_step(b:int, _k:int) -> int =
    let fd = z0 != 999999999 ? sys_openat(0 - 100, b1 + 5376, 720896, 0) : (0 - 1) in
    fd < 0 ? b1 :
    (let z1 = wr64(b1, 416, fd) + wr64(b1, 448, 0) in
-    let b2 = z1 != 999999999 ? iterate(gd_read_step, 64, b1) : b1 in
+    let b2 = iterate(gd_read_step, 64, b1) in
     sys_close(fd) >= (0 - 1000000) ? b2 : b2));
 
 effect(mmap, openat, getdents64, lstat, close)
@@ -598,7 +600,7 @@ fn graph_add_edge_step(b:int, k:int) -> int =
   (let z = wr64(b, 786432 + ne * 8, rd64(b, 1760)) +
            wr64(b, 851968 + ne * 8, rd64(b, 40960 + k * 8)) +
            wr64(b, 24, ne + 1) in
-   z != 999999999 ? b : b);
+   b);
 
 effect(mmap)
 fn graph_p2_sym_step(b:int, s:int) -> int =
@@ -626,14 +628,14 @@ fn build_dir_graph(b:int, target_off:int) -> int =
 // ---- BFS compute_invalidation (impacted at 41472, bfs_queue at 49152) ----
 effect(mmap)
 fn inv_zero_step(b:int, i:int) -> int =
-  buf_set_byte(b, 41472 + i, 0) != 999999999 ? b : b;
+  buf_set_byte(b, 41472 + i, 0);
 
 effect(mmap)
 fn inv_seed_step(b:int, i:int) -> int =
   seq_at(b, sym_off(i), rd64(b, 488), 96) != 0 ?
     (let qt = rd64(b, 464) in
      let z = buf_set_byte(b, 41472 + i, 1) + wr64(b, 49152 + qt * 8, i) + wr64(b, 464, qt + 1) in
-     z != 999999999 ? b : b) : b;
+     b) : b;
 
 effect(mmap)
 fn inv_edge_step(b:int, e:int) -> int =
@@ -644,7 +646,7 @@ fn inv_edge_step(b:int, e:int) -> int =
    (let qt = rd64(b, 464) in
     let z = buf_set_byte(b, 41472 + caller, 1) +
             (qt < 2048 ? (wr64(b, 49152 + qt * 8, caller) + wr64(b, 464, qt + 1)) : 0) in
-    z != 999999999 ? b : b));
+    b));
 
 effect(mmap)
 fn inv_bfs_step(b:int, _k:int) -> int =
@@ -698,53 +700,5 @@ fn idx_file_step(b:int, f:int) -> int =
   (n < 0 || wr64(b, 1768, f) == 999999999) ? b :
   (let ns = rd64(b, 16) in
    ns > 0 ? iterate(idx_row_step, ns, b) : b);
-
-effect(mmap)
-fn idx_parse_args_step(b:int, _k:int) -> int =
-  let i = rd64(b, 2024) in
-  let ac = cli_argc() in
-  (i >= ac || rd64(b, 480) != 0) ? b :
-  (argv_eq(b, i, 18339) != 0 && i + 1 < ac ?
-    (let b1 = copy_argv(b, i + 1, 2560) in
-     (wr64(b1, 2000, 2560) + wr64(b1, 2024, i + 2)) != 999999999 ? b1 : b1) :
-    (wr64(b, 480, 2) != 999999999 ? b : b));
-
-effect(mmap, openat, fstat, read, write, close, getdents64, lstat, fsync)
-fn cmd_index(b:int, argi:int) -> int =
-  let ac = cli_argc() in
-  (ac - argi < 1) ? (emit_usage(b) != 999999999 ? 2 : 2) :
-  (let b1 = copy_argv(b, argi, 2304) in
-   let z0 = wr64(b1, 2000, 0) + wr64(b1, 2024, argi + 1) + wr64(b1, 480, 0) in
-   let b2 = z0 != 999999999 ? iterate(idx_parse_args_step, 32, b1) : b1 in
-   rd64(b2, 480) != 0 ? (e_str(b2, 16573) != 999999999 ? 2 : 2) :
-   ((is_dir(b2, 2304) == 0 && is_reg_file(b2, 2304) == 0) ?
-     (e_str(b2, 16612) != 999999999 ? 1 : 1) :
-     (let b3 = build_dir_graph(b2, 2304) in
-      let b4 = o_str(o_reset(b3), 16861) in
-      let nf = rd64(b4, 8) in
-      let b5 = nf > 0 ? iterate(idx_file_step, nf, b4) : b4 in
-      let out_off = rd64(b5, 2000) in
-      out_off == 0 ? (o_flush(b5, 1) != 999999999 ? 0 : 0) :
-      (let fd = sys_openat(0 - 100, b5 + out_off, 655937, 420) in
-       fd < 0 ? (e_str(b5, 16653) != 999999999 ? 1 : 1) :
-       (let b6 = o_flush(b5, fd) in
-        let sf = sys_fsync(fd) in
-        let cl = sys_close(fd) in
-        let b7 = (sf >= (0 - 1000000) && cl >= (0 - 1000000)) ? b6 : b6 in
-        let b8 = o_str(b7, 16930) in
-        let b9 = o_str(b8, out_off) in
-        let b10 = o_u64(o_str(b9, 16956), rd64(b9, 16)) in
-        let b11 = o_u64(o_str(b10, 16963), rd64(b10, 8)) in
-        let b12 = o_ch(o_u64(o_str(b11, 16971), rd64(b11, 24)), 10) in
-        o_flush(b12, 1) != 999999999 ? 0 : 0)))));
-
-// ---- cmd_query ----
-effect(mmap)
-fn q_list_step(b:int, i:int) -> int =
-  let so = sym_off(i) in
-  let b1 = o_ch(o_str(b, so), 9) in
-  let b2 = o_ch(o_u64(b1, rd64(b1, so + 96)), 9) in
-  let b3 = o_ch(o_u64(b2, rd64(b2, so + 104)), 9) in
-  o_ch(o_str(b3, so + 144), 10);
 
 effect(mmap)

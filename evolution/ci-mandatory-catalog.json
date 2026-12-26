@@ -1385,10 +1385,13 @@
     },
     {
       "id": "phase24_http_kv_gate",
-      "source": "std/phase24_http_kv_gate.gs",
+      "source": "std/phase24-parts/phase24_http_kv_gate_p01.gs",
       "tool": "gs-seed",
       "inputs": [
-        "std/phase24_http_kv_gate.gs",
+        "std/phase24-parts/phase24_http_kv_gate_p01.gs",
+        "std/phase24-parts/phase24_http_kv_gate_p02.gs",
+        "std/phase24-parts/phase24_http_kv_gate_p03.gs",
+        "tools/gs-symbol-store/gs_symstore_link.gs",
         "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
@@ -1410,7 +1413,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/phase24_http_kv_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/phase24_http_kv_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/phase24_http_kv_gate.gs \"$CAS\" --regions 1 --scalars 0 --geo 8192,0,0 --region-result >/dev/null && chmod +x \"$CAS\"; fi; TD=$(mktemp -d); trap 'rm -rf \"$TD\"' EXIT; { printf \"\\000\\040\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH=\"\" \"$CAS\" > \"$TD/out\"; [ \"$(wc -c < \"$TD/out\")\" -eq 32768 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 228 ] && [ \"$4\" -eq 0 ] && [ \"$8\" -eq 1345467463 ] && [ \"$5\" -eq 1 ] && [ \"$6\" -eq 1 ] && [ \"$7\" -eq 1 ]; printf \"PHASE24_HTTP_KV_GATE=PASS %s/%s\\n\" \"$2\" \"$3\""
+        "TMP=$(mktemp /tmp/phase24_http_kv_gate_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/phase24_http_kv_gate.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir std/phase24-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ std/phase24-parts/phase24_http_kv_gate_p01.gs -nt \"$OUT\" ] || [ std/phase24-parts/phase24_http_kv_gate_p02.gs -nt \"$OUT\" ] || [ std/phase24-parts/phase24_http_kv_gate_p03.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --regions 1 --scalars 0 --geo 8192,0,0 --region-result >/dev/null && chmod +x \"$OUT\"; fi; TD=$(mktemp -d); trap 'rm -rf \"$TD\"' EXIT; { printf \"\\000\\040\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH=\"\" \"$OUT\" > \"$TD/out\"; [ \"$(wc -c < \"$TD/out\")\" -eq 32768 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 228 ] && [ \"$4\" -eq 0 ] && [ \"$8\" -eq 1345467463 ] && [ \"$5\" -eq 1 ] && [ \"$6\" -eq 1 ] && [ \"$7\" -eq 1 ]; printf \"PHASE24_HTTP_KV_GATE=PASS %s/%s\\n\" \"$2\" \"$3\""
       ],
       "status": "active",
       "exec_required": false
