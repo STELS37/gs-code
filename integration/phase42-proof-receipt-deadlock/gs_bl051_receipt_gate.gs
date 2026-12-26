@@ -138,13 +138,22 @@ fn bl_verify_all(op_kind:int, symbol_h:int, law_h:int, eff_mask:int, bpf_dig:int
      (prc != 0) ? prc :
      ((bl_fsm_check(adj_lo, adj_hi, fsm_cfg) != 0) ? 20 : 0));
 
+fn bl_st_case(sym:int, law:int, eff:int, bpf:int, allowed:int, tag:int, adj_lo:int) -> int
+  = bl_verify_all(2, sym, law, eff, bpf, 303, allowed, tag, adj_lo, 0, 2059);
+
 fn bl_selftest() -> int
-  = (bl_verify_all(2, 101, 202, 24, bl_bpf_digest(24), 303, 504, bl_patch_tag(2, 101, 202, 24, bl_bpf_digest(24), 303), 258, 0, 2059) != 0) ? 10 :
-    ((bl_verify_all(2, 102, 202, 24, bl_bpf_digest(24), 303, 504, bl_patch_tag(2, 101, 202, 24, bl_bpf_digest(24), 303), 258, 0, 2059) != 15) ? 10 :
-    ((bl_verify_all(2, 101, 202, 64, bl_bpf_digest(64), 303, 24, bl_patch_tag(2, 101, 202, 64, bl_bpf_digest(64), 303), 258, 0, 2059) != 11) ? 10 :
-    ((bl_verify_all(2, 101, 0, 24, bl_bpf_digest(24), 303, 504, bl_patch_tag(2, 101, 0, 24, bl_bpf_digest(24), 303), 258, 0, 2059) != 13) ? 10 :
-    ((bl_verify_all(2, 101, 202, 24, bl_bpf_digest(24) ^ 1, 303, 504, bl_patch_tag(2, 101, 202, 24, bl_bpf_digest(24) ^ 1, 303), 258, 0, 2059) != 12) ? 10 :
-    ((bl_verify_all(2, 101, 202, 24, bl_bpf_digest(24), 303, 504, bl_patch_tag(2, 101, 202, 24, bl_bpf_digest(24), 303), 4354, 0, 2059) != 20) ? 10 : 0))))));
+  = (let b24 = bl_bpf_digest(24) in
+     let b64 = bl_bpf_digest(64) in
+     let t_ok = bl_patch_tag(2, 101, 202, 24, b24, 303) in
+     let t_leak = bl_patch_tag(2, 101, 202, 64, b64, 303) in
+     let t_law0 = bl_patch_tag(2, 101, 0, 24, b24, 303) in
+     let t_bpf = bl_patch_tag(2, 101, 202, 24, b24 ^ 1, 303) in
+     (bl_st_case(101, 202, 24, b24, 504, t_ok, 258) != 0) ? 10 :
+     ((bl_st_case(102, 202, 24, b24, 504, t_ok, 258) != 15) ? 10 :
+     ((bl_st_case(101, 202, 64, b64, 24, t_leak, 258) != 11) ? 10 :
+     ((bl_st_case(101, 0, 24, b24, 504, t_law0, 258) != 13) ? 10 :
+     ((bl_st_case(101, 202, 24, b24 ^ 1, 504, t_bpf, 258) != 12) ? 10 :
+     ((bl_st_case(101, 202, 24, b24, 504, t_ok, 4354) != 20) ? 10 : 0))))));
 
 fn gs_bl051_receipt_gate_eval(mode:int, op_kind:int, symbol_h:int, law_h:int, eff_mask:int, bpf_dig:int, replay_h:int, allowed_mask:int, expect_tag:int, adj_lo:int, adj_hi:int, fsm_cfg:int) -> int
   = (mode == 0) ? bl_selftest() :
