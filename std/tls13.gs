@@ -44,7 +44,7 @@ fn std_tls13_key_share_entry_bytes(key_len:int) -> int =
   4 + std_max(0, key_len);
 
 fn std_tls13_x25519_key_share_bytes() -> int =
-  std_tls13_key_share_entry_bytes(std_x25519_key_bytes());
+  std_tls13_key_share_entry_bytes(32);
 
 // ClientHello / ServerHello framing geometry (RFC 8446 §4.1.2, §4.1.3)
 fn std_tls13_client_hello_body_bytes(sid_len:int, suites_len:int, exts_len:int) -> int =

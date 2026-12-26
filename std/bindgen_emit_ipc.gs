@@ -37,7 +37,7 @@ fn bemit_cffi_errno_table(out: ints) -> ints =
 // Emit 5-word Wasm linear-memory layout descriptor into `out`
 fn bemit_wasm_layout(out: ints, mem_bytes: int) -> ints =
   bwasm_mem_ok(mem_bytes) == 0 ? ints_set(out, 0, -1) :
-  let r0 = ints_set(out, 0, bwasm_resp_offset()) in
+  let r0 = ints_set(out, 0, 0) in
   let r1 = ints_set(r0, 1, bwasm_hdr_offset()) in
   let r2 = ints_set(r1, 2, bwasm_req_offset()) in
   let r3 = ints_set(r2, 3, bwasm_auth_offset()) in

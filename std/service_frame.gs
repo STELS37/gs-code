@@ -17,24 +17,20 @@
 //   699 = unknown op
 
 // ---- Constants ----
-fn sfrm_valid_svc(svc_id: int) -> int =
-  ((svc_id >= 1) && (svc_id <= 4)) ? 1 : 0;
 
 // ---- Flags validator (bits 0..3 only; fail-closed on negative or unknown bits) ----
-fn sfrm_valid_flags(flags: int) -> int =
-  ((flags >= 0) && ((flags & 15) == flags)) ? 1 : 0;
 
 // ---- Envelope header validator ----
 fn sfrm_check_envelope(magic: int, version: int, svc_id: int, flags: int) -> int =
   (magic != 1196639826) ? 601 :
   (version != 1) ? 602 :
-  (sfrm_valid_svc(svc_id) == 0) ? 603 :
-  (sfrm_valid_flags(flags) == 0) ? 603 : 0;
+  ((((svc_id) >= 1) && ((svc_id) <= 4) ? 1 : 0) == 0) ? 603 :
+  ((((flags) >= 0) && (((flags) & 15) == (flags)) ? 1 : 0) == 0) ? 603 : 0;
 
 // ---- Payload bounds & truncation validator ----
 fn sfrm_check_bounds(svc_id: int, payload_len: int, avail_bytes: int, flags: int) -> int =
-  (sfrm_valid_svc(svc_id) == 0) ? 603 :
-  (sfrm_valid_flags(flags) == 0) ? 603 :
+  ((((svc_id) >= 1) && ((svc_id) <= 4) ? 1 : 0) == 0) ? 603 :
+  ((((flags) >= 0) && (((flags) & 15) == (flags)) ? 1 : 0) == 0) ? 603 :
   ((payload_len < 0) || (payload_len > 16777216)) ? 604 :
   (avail_bytes < (32 + payload_len)) ? 607 : 0;
 
@@ -56,7 +52,7 @@ fn sfrm_check_integrity(expected_ck: int, actual_ck: int, prev_seq: int, next_se
 // ---- Backpressure propagation validator ----
 // Returns: 0 = OK, 1 = SHED_SOFT (>= 80% queue depth), 606 = REJECT_HARD (full or peer_bp != 0)
 fn sfrm_check_backpressure(depth: int, max_depth: int, peer_bp: int, flags: int) -> int =
-  (sfrm_valid_flags(flags) == 0) ? 603 :
+  ((((flags) >= 0) && (((flags) & 15) == (flags)) ? 1 : 0) == 0) ? 603 :
   ((max_depth <= 0) || (depth < 0)) ? 606 :
   ((peer_bp != 0) || (depth >= max_depth) || ((flags & 4) != 0)) ? 606 :
   ((depth * 10) >= (max_depth * 8)) ? 1 : 0;

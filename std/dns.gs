@@ -37,7 +37,7 @@ fn std_dns_question_valid(qtype:int, qclass:int, name_len:int, avail:int) -> int
 
 // Compression pointer hop validator & loop guard reusing dns_ptr_is_backward & dns_jump_count_ok.
 fn std_dns_ptr_step_valid(cur_off:int, target_off:int, jumps:int, pkt_len:int) -> int =
-  (pkt_len < dns_header_bytes() || cur_off < dns_header_bytes() || cur_off >= pkt_len) ? 0 :
+  (pkt_len < 12 || cur_off < 12 || cur_off >= pkt_len) ? 0 :
   dns_jump_count_ok(jumps) == 0 ? 0 :
   (dns_ptr_is_backward(cur_off, target_off) == 1 && target_off < pkt_len) ? 1 : 0;
 
@@ -52,7 +52,7 @@ fn std_dns_rdata_bounds_ok(rtype:int, rclass:int, ttl:int, rdlen:int, avail:int)
 // Single-step RFC 1035 wire name skipper (mirrors gs_dns_x509.c dns_skip_name).
 // Returns next offset, 0 (done sentinel = cur_off + 1), or -1 on invalid/truncated label.
 fn std_dns_skip_name_step(label_byte:int, cur_off:int, pkt_len:int) -> int =
-  (cur_off < dns_header_bytes() || cur_off >= pkt_len) ? (0 - 1) :
+  (cur_off < 12 || cur_off >= pkt_len) ? (0 - 1) :
   label_byte == 0 ? (cur_off + 1) :
   label_byte >= 192 ? ((cur_off + 2 <= pkt_len) ? (cur_off + 2) : (0 - 1)) :
   (label_byte >= 1 && label_byte <= dns_max_label() && cur_off + 1 + label_byte <= pkt_len) ?
@@ -66,7 +66,7 @@ fn std_dns_a_rr_match(rtype:int, rclass:int, ttl:int, rdlen:int, avail:int) -> i
 // RFC 1035 dns_parse_a_response header validator (mirrors gs_dns_x509.c lines 202-209).
 // Checks len>=12, txid==expect_txid, QR=1 (0x8000), RCODE=0 (0x000F==0), and ancount>=1.
 fn std_dns_a_resp_hdr_ok(pkt_len:int, txid:int, expect_txid:int, flags:int, ancount:int) -> int =
-  (pkt_len < dns_header_bytes()) ? 0 :
+  (pkt_len < 12) ? 0 :
   (txid != expect_txid) ? 0 :
   ((flags & 32768) == 0) ? 0 :
   ((flags & 15) != 0) ? 0 :
@@ -84,7 +84,7 @@ fn std_dns_label_kind(b:int) -> int =
 // Returns packet length in [17..271] (<= 512 UDP cap), or -1 on invalid qname_wire_len.
 fn std_dns_query_pkt_len(qname_wire_len:int) -> int =
   (qname_wire_len < 1 || qname_wire_len > dns_max_name()) ? (0 - 1) :
-  let total = dns_header_bytes() + qname_wire_len + 4 in
+  let total = 12 + qname_wire_len + 4 in
   total <= std_dns_max_udp_bytes() ? total : (0 - 1);
 
 // Bounded IN/A (rtype=1, 4B) or IN/AAAA (rtype=28, 16B) RDATA matcher reusing dnsrr_validate().
@@ -106,7 +106,7 @@ fn std_dns_cname_step_ok(rtype:int, rclass:int, rdlen:int, avail:int, chain_dept
 fn std_dns_ptr_decode_backward(b0:int, b1:int, cur_off:int, pkt_len:int) -> int =
   (b0 < 0 || b0 > 255 || b1 < 0 || b1 > 255) ? (0 - 1) :
   ((b0 & 192) != 192) ? (0 - 1) :
-  (cur_off < dns_header_bytes() || cur_off + 2 > pkt_len) ? (0 - 1) :
+  (cur_off < 12 || cur_off + 2 > pkt_len) ? (0 - 1) :
   let target = ((b0 & 63) << 8) | b1 in
   (target < cur_off && target < pkt_len) ? target : (0 - 1);
 // Strict RFC 1035 response status classifier (extends gs_dns_x509.c dns_parse_a_response).

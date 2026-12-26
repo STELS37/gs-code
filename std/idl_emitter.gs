@@ -8,11 +8,10 @@ import std/bindgen_wasm
 // to emit canonical deterministic descriptor records with zero heap allocation.
 
 fn idl_magic() -> int = 1229212721; // "IDL1"
-fn idl_target_mask_all() -> int = 15; // bit0=HTTP, bit1=UNIX, bit2=CFFI, bit3=WASM
 
 // Validate target bitmask covers at least one valid binding target (1..15)
 fn idl_target_mask_ok(mask: int) -> int =
-  mask >= 1 && (mask & idl_target_mask_all()) == mask ? 1 : 0;
+  mask >= 1 && (mask & 15) == mask ? 1 : 0;
 
 // Emit deterministic 8-word IDL summary header into caller-provided `out` region
 // Returns updated `ints` handle (`out[0]=-err` on validation failure):

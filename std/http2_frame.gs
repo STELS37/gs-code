@@ -2,7 +2,6 @@
 // Validates frame length<=16384 (default SETTINGS_MAX_FRAME_SIZE), type 0..9, 31-bit stream ID rules.
 
 import std/hdr_status
-fn h2f_header_len() -> int = 9;
 fn h2f_default_max_len() -> int = 16384;
 fn h2f_abs_max_len() -> int = 16777215; // 2^24 - 1
 fn h2f_max_stream_id() -> int = 2147483647; // 2^31 - 1

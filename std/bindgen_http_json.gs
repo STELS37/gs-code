@@ -2,8 +2,6 @@ import std/frame_envelope_schema
 // std/bindgen_http_json.gs — Pure-GS HTTP/JSON thin binding generator contract for GSE4 envelopes
 // Deterministic status mapping, Content-Length bounds, and zero-heap request validation.
 
-fn bhttp_content_type_code() -> int = 1; // 1 = application/json
-
 // Map GSE4 fail-closed status code (0..7) to canonical HTTP status code
 fn bhttp_status_code(env_status: int) -> int =
   env_status == 0 ? 200 :

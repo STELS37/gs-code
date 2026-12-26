@@ -5,7 +5,6 @@ import std/frame_envelope_schema
 
 fn busock_max_path_len() -> int = 107;
 fn busock_o_nofollow() -> int = 131072; // octal 0400000
-fn busock_frame_prefix_bytes() -> int = 4; // u32 LE payload length prefix
 // Validate sun_path length (1..107 bytes, excluding trailing NUL)
 fn busock_path_len_ok(path_len: int) -> int =
   path_len >= 1 && path_len <= busock_max_path_len() ? 1 : 0;
@@ -14,7 +13,7 @@ fn busock_path_len_ok(path_len: int) -> int =
 fn busock_frame_bytes(req_len: int, auth_len: int) -> int =
   let wb = fschema_wire_bytes(req_len, auth_len) in
   wb < 0 ? -1 :
-  (busock_frame_prefix_bytes() + wb > gs_c_4096() ? -2 : busock_frame_prefix_bytes() + wb);
+  (4 + wb > gs_c_4096() ? -2 : 4 + wb);
 
 // Verify caller passed O_NOFOLLOW when binding/opening socket paths
 fn busock_flags_safe(open_flags: int) -> int =

@@ -4,5 +4,3 @@
 fn fnv1a_32_offset() -> int = 2166136261;
 fn fnv1a_32_prime() -> int = 16777619;
 
-fn fnv1a_len_ok(n: int) -> int =
-  (n >= 0 && n <= 16777216) ? 1 : 0;

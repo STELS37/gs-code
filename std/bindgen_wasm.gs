@@ -2,7 +2,6 @@ import std/frame_envelope_schema
 // std/bindgen_wasm.gs — Pure-GS WebAssembly linear-memory ABI binding contract for GSE4 envelopes
 // Deterministic 64 KiB page-bounded layout for (resp, hdr, req, auth) in little-endian i32 words.
 
-fn bwasm_resp_offset() -> int = 0;       // 64 * 4 = 256 B
 fn bwasm_hdr_offset() -> int = 256;      // 16 * 4 = 64 B
 fn bwasm_req_offset() -> int = 320;      // 64 * 4 = 256 B
 fn bwasm_auth_offset() -> int = 576;     // 16 * 4 = 64 B

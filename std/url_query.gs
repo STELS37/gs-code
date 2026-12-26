@@ -8,5 +8,3 @@ fn urlq_hex_val(c: int) -> int = std_hex_nibble_val(c);
 fn urlq_len_ok(n: int) -> int =
   (n >= 0 && n <= 8192) ? 1 : 0;
 
-fn urlq_pairs_ok(n: int) -> int =
-  (n >= 0 && n <= 256) ? 1 : 0;

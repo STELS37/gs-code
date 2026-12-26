@@ -210,7 +210,7 @@ fn h1_hdr_after_crlf(s:ints, ls:int) -> ints =
   (le < 0) ? h1_fail(s, -8) :
   (le == ls) ?
     he_wr(he_wr(he_wr(s, 1024, 1), 1036, 1), 1037, le + 2) :
-  (he_rd(s, 1033) >= std_http1_max_headers()) ? h1_fail(s, -5) :
+  (he_rd(s, 1033) >= 128) ? h1_fail(s, -5) :
   let s1 = he_wr(s, 1033, he_rd(s, 1033) + 1) in
   h1_hdr_after_col(h1_find_byte(s1, ls, le, 58, 1040), ls, le);
 
@@ -232,7 +232,7 @@ fn h1_parse_resp_start(s:ints, ls:int, le:int, end_p:int) -> ints =
   let st = (d1 - 48) * 100 + (d2 - 48) * 10 + (d3 - 48) in
   (std_http1_status_valid(st) == 0) ? h1_fail(s, -7) :
   let s1 = he_wr(he_wr(he_wr(he_wr(he_wr(s, 1026, 1), 1027, vm), 1028, st), 1034, std_http1_is_keepalive(vm, 0)), 1038, le + 2) in
-  iterate(h1_hdr_step, std_http1_max_headers() + 2, s1, end_p);
+  iterate(h1_hdr_step, 128 + 2, s1, end_p);
 
 fn h1_req_after_sp2(s:ints, ls:int, sp1:int, le:int, end_p:int) -> ints =
   let sp2 = he_rd(s, 1041) in
@@ -240,7 +240,7 @@ fn h1_req_after_sp2(s:ints, ls:int, sp1:int, le:int, end_p:int) -> ints =
   let vm = h1_parse_ver(s, sp2 + 1) in
   (vm < 0) ? h1_fail(s, -2) :
   let s1 = he_wr(he_wr(he_wr(he_wr(s, 1026, 0), 1027, vm), 1034, std_http1_is_keepalive(vm, 0)), 1038, le + 2) in
-  iterate(h1_hdr_step, std_http1_max_headers() + 2, s1, end_p);
+  iterate(h1_hdr_step, 128 + 2, s1, end_p);
 
 fn h1_req_after_meth(s:ints, ls:int, sp1:int, le:int, end_p:int) -> ints =
   he_rd(s, 1043) == 0 ? h1_fail(s, -1) :
@@ -339,7 +339,7 @@ fn ws_encode_frame(s:ints, fin:int, op:int, src:int, plen:int, dst:int) -> ints 
 // ---------------------------------------------------------------------------
 fn h2_decode_header(s:ints, base:int, len:int, max_frame:int) -> ints =
   let s0 = he_zero_range(s, 1080, 12) in
-  (len < h2f_header_len()) ?
+  (len < 9) ?
     he_wr(he_wr(s0, 1080, 0), 1081, -1) :
   let flen = he_get_u24_be(s0, base) in
   let ftype = he_rb(s0, base + 3) in

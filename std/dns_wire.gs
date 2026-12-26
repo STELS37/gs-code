@@ -1,7 +1,6 @@
 // std/dns_wire.gs — RFC 1035 DNS wire-format label/name & pointer loop guard (S1-native pure GS)
 // zero heap, label<=63, name<=255, rejects forward/cyclic pointers, max_jumps=16.
 
-fn dns_header_bytes() -> int = 12;
 fn dns_max_label() -> int = 63;
 fn dns_max_name() -> int = 255;
 

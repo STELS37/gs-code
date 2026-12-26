@@ -22,7 +22,7 @@ fn std_pbkdf2_min_work_words(pw_bytes:int, salt_bytes:int, out_bytes:int) -> int
   let pw = std_max(0, pw_bytes) in
   let sw = std_max(0, salt_bytes) in
   let ow = std_max(0, out_bytes) in
-  std_sha256_workspace_words() + pw + sw + ow;
+  96 + pw + sw + ow;
 
 fn std_pbkdf2_header_words() -> int = 224;
 

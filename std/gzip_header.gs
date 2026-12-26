@@ -3,11 +3,10 @@ import std/crc32_ieee
 // std/gzip_header.gs — Canonical RFC 1952 GZIP 10-Byte Member Header Contract (Pure-GS)
 // Validates magic 0x1f 0x8b, compression method==8 (DEFLATE), reserved FLG bits 5..7 == 0, and avail >= 10 B.
 
-fn gz_id1() -> int = 31;  // 0x1f
 fn gz_id2() -> int = 139; // 0x8b
 fn gz_validate_header(id1: int, id2: int, cm: int, flg: int, avail: int) -> int =
   avail < gs_c_10() ? gs_hdr_err4() :
-  (id1 != gz_id1() || id2 != gz_id2() ? gs_hdr_err1() :
+  (id1 != 31 || id2 != gz_id2() ? gs_hdr_err1() :
   (cm != gs_c_8() ? gs_hdr_err2() :
   ((flg & 224) != 0 ? gs_hdr_err3() : gs_hdr_ok())));
 
