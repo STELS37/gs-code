@@ -211,9 +211,17 @@ fn skip_ws_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn skip_ws(b:int, pos:int, lim:int) -> int =
-  let _s = wr64(b, 64, pos) + wr64(b, 56, lim) + wr64(b, 224, 0) in
-  let b1 = _s != 999999999 ? iterate(skip_ws_step, lim - pos + 1, b) : b in
-  rd64(b1, 64);
+  (pos >= lim || (gb(b, 8192 + pos) != 32 && gb(b, 8192 + pos) != 10 && gb(b, 8192 + pos) != 13 && gb(b, 8192 + pos) != 9 && gb(b, 8192 + pos) != 47)) ? pos : (
+    let rem = lim - pos + 1 in
+    let _s = wr64(b, 64, pos) + wr64(b, 56, lim) + wr64(b, 224, 0) in
+    let n1 = rem > 64 ? 64 : rem in
+    let b1 = _s != 999999999 ? iterate(skip_ws_step, n1, b) : b in
+    let p1 = rd64(b1, 64) in
+    (rem > 64 && p1 < lim && (gb(b1, 8192 + p1) == 32 || gb(b1, 8192 + p1) == 10 || gb(b1, 8192 + p1) == 13 || gb(b1, 8192 + p1) == 9 || gb(b1, 8192 + p1) == 47)) ? (
+      let b2 = iterate(skip_ws_step, lim - p1 + 1, b1) in
+      rd64(b2, 64)
+    ) : p1
+  );
 
 effect(mmap)
 fn scan_ident_step(b:int, i:int) -> int =
@@ -246,9 +254,15 @@ fn scan_until_char_step(b:int, i:int) -> int =
 
 effect(mmap)
 fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
+  let rem = lim - pos + 1 in
   let _s = wr64(b, 64, pos) + wr64(b, 56, lim) + wr64(b, 224, ch) in
-  let b1 = _s != 999999999 ? iterate(scan_until_char_step, lim - pos + 1, b) : b in
-  rd64(b1, 64);
+  let n1 = rem > 128 ? 128 : rem in
+  let b1 = _s != 999999999 ? iterate(scan_until_char_step, n1, b) : b in
+  let p1 = rd64(b1, 64) in
+  (rem > 128 && p1 < lim && gb(b1, 8192 + p1) != ch) ? (
+    let b2 = iterate(scan_until_char_step, lim - p1 + 1, b1) in
+    rd64(b2, 64)
+  ) : p1;
 
 // Match balanced { ... } starting at '{' (pos), returns offset of matching '}' or lim
 effect(mmap)
@@ -429,24 +443,74 @@ fn parse_fns_step(b:int, i:int) -> int =
     )
   );
 
+// Bounded O(1) open-addressing symbol hash table at 2300000 (4096 * 4B = 16KB).
+// Scratch: 2316384 = base slot, 2316392 = fn_idx. Stores fn_idx + 1 (0 = empty).
+effect(mmap)
+fn sym_zero_step(b:int, i:int) -> int =
+  wr64(b, 2300000 + i * 8, 0) != 999999999 ? b : b;
+
+effect(mmap)
+fn sym_hash_step(acc:int, i:int, b:int) -> int =
+  ((acc ^ gb(b, 8192 + rd64(b, 200) + i)) * 16777619) & 4294967295;
+
+effect(mmap)
+fn sym_hash(b:int, off:int, len:int) -> int =
+  let _p = wr64(b, 200, off) in
+  _p != 999999999 ? iterate(sym_hash_step, len, 2166136261, b) : 0;
+
+effect(mmap)
+fn sym_insert_step(acc:int, probe:int, b:int) -> int =
+  acc != 0 ? acc : (
+    let slot = (rd64(b, 2316384) + probe) & 4095 in
+    let so = 2300000 + slot * 4 in
+    rd32(b, so) == 0 ? (
+      let _w = wr32(b, so, rd64(b, 2316392) + 1) in
+      _w != 999999999 ? 1 : 1
+    ) : 0
+  );
+
 effect(mmap)
 fn assign_sym_step(b:int, i:int) -> int =
   let main_idx = rd64(b, 208) in
   let ent = 2097152 + i * 128 in
   let sid = i == main_idx ? 0 : (i < main_idx ? i + 1 : i) in
-  wr32(b, ent + 0, sid) != 999999999 ? b : b;
+  let _ws = wr32(b, ent + 0, sid) in
+  let slot0 = sym_hash(b, rd32(b, ent + 8), rd32(b, ent + 4)) & 4095 in
+  let so0 = 2300000 + slot0 * 4 in
+  rd32(b, so0) == 0 ? (
+    (_ws + wr32(b, so0, i + 1)) != 999999999 ? b : b
+  ) : (
+    let _p = _ws + wr64(b, 2316384, slot0) + wr64(b, 2316392, i) in
+    let r1 = _p != 999999999 ? iterate(sym_insert_step, 64, 0, b) : 0 in
+    let _r2 = r1 == 0 ? iterate(sym_insert_step, 4096, 0, b) : r1 in
+    _r2 != 999999999 ? b : b
+  );
 
 effect(mmap)
-fn lookup_sym_step(acc:int, i:int, b:int) -> int =
-  acc >= 0 ? acc : (
-    let ent = 2097152 + i * 128 in
-    name_eq(b, rd64(b, 200), rd64(b, 192), rd32(b, ent + 8), rd32(b, ent + 4)) == 1 ? rd32(b, ent + 0) : -1
+fn lookup_sym_step(acc:int, probe:int, b:int) -> int =
+  acc != -1 ? acc : (
+    let slot = (rd64(b, 2316384) + probe) & 4095 in
+    let sv = rd32(b, 2300000 + slot * 4) in
+    sv == 0 ? -2 : (
+      let ent = 2097152 + (sv - 1) * 128 in
+      let len = rd64(b, 192) in
+      (rd32(b, ent + 4) == len && name_eq(b, rd64(b, 200), len, rd32(b, ent + 8), len) == 1) ? rd32(b, ent + 0) : -1
+    )
   );
 
 effect(mmap)
 fn lookup_sym(b:int, off:int, len:int) -> int =
-  let _s = wr64(b, 200, off) + wr64(b, 192, len) in
-  _s != 999999999 ? iterate(lookup_sym_step, rd64(b, 48), -1, b) : -1;
+  let slot0 = sym_hash(b, off, len) & 4095 in
+  let sv0 = rd32(b, 2300000 + slot0 * 4) in
+  sv0 == 0 ? -1 : (
+    let ent0 = 2097152 + (sv0 - 1) * 128 in
+    (rd32(b, ent0 + 4) == len && name_eq(b, off, len, rd32(b, ent0 + 8), len) == 1) ? rd32(b, ent0 + 0) : (
+      let _s = wr64(b, 200, off) + wr64(b, 192, len) + wr64(b, 2316384, (slot0 + 1) & 4095) in
+      let r1 = _s != 999999999 ? iterate(lookup_sym_step, 64, -1, b) : -2 in
+      let r2 = r1 == -1 ? iterate(lookup_sym_step, 4096, -1, b) : r1 in
+      r2 < 0 ? -1 : r2
+    )
+  );
 
 // Local/param variable table helpers (max 16 slots at 245760 + idx*16)
 effect(mmap)
@@ -1098,11 +1162,15 @@ effect(mmap, openat, write, close)
 fn append_fn_to_slab(b:int, body_off:int, sid:int, code_len:int, n_rel:int) -> int =
   let rel = body_off in
   let n_mods = rd64(b, 720000) in
-  let _f0 = wr64(b, 720040, rel) + wr64(b, 720048, -1) in
-  let bf = _f0 != 999999999 ? iterate(find_mod_step, n_mods, b) : b in
-  let fmod = rd64(bf, 720048) in
+  let cur_mod0 = rd64(b, 720008) in
+  let fast_ok = (cur_mod0 >= 0 && cur_mod0 < n_mods && rel < rd64(b, 720896 + cur_mod0 * 8) && (cur_mod0 == 0 || rel >= rd64(b, 720896 + (cur_mod0 - 1) * 8))) ? 1 : 0 in
+  let bf = fast_ok == 1 ? b : (
+    let _f0 = wr64(b, 720040, rel) + wr64(b, 720048, -1) in
+    _f0 != 999999999 ? iterate(find_mod_step, n_mods, b) : b
+  ) in
+  let fmod = fast_ok == 1 ? cur_mod0 : rd64(bf, 720048) in
   let tmod = fmod < 0 ? 0 : fmod in
-  let cur_mod = rd64(bf, 720008) in
+  let cur_mod = cur_mod0 in
   let b1 = (cur_mod >= 0 && tmod != cur_mod) ? flush_mod_slab(bf, cur_mod) : bf in
   let _sm = wr64(b1, 720008, tmod) in
   let plen = rd64(b1, 720016) in
@@ -1244,7 +1312,8 @@ fn cmd_emit(b:int, n_mods:int) -> int =
       let _w = sys_write(1, "O32_EMIT_ERR=NO_MAIN_OR_FNS\n", 28) in
       _w != 999999999 ? 3 : 3
     ) : (
-      let b4 = iterate(assign_sym_step, nfns, b3) in
+      let b3z = iterate(sym_zero_step, 2048, b3) in
+      let b4 = iterate(assign_sym_step, nfns, b3z) in
       let b5 = iterate(emit_fn_step, nfns, b4) in
       let err = rd64(b5, 72) in
       err != 0 ? (
