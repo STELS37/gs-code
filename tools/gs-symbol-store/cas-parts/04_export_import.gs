@@ -335,32 +335,30 @@ fn imp_apply_step(b:int, _i:int) -> int =
        let b2 = build_path4(b1, 10624, 8192, 16398, 13704, 0) in
        let b3 = make_sha_file(b2, 12672, 14096, 16600) in
        let b4 = build_path4(b3, 10112, 10624, 12672, 0, 0) in
-       mkdir_ok(b4, 10624) != 0 ?
+       mkdir_shard_cached(b4, 8520200, 14096, 10624) != 0 ?
          (let e = emit_err(b4, 16465, 10624, 18987) in ((wr64(e, 2672, 1) & 0) + e)) :
-       (let ex = openat_ro_nf(b4, 10112) in
-        ex >= 0 ?
-          (let c0 = sys_close(ex) in let _w = wr64(b4, 2688, rd64(b4, 2688) + 1) in b4) :
-          (write_file_atomic(b4, 10624, 10112, data_off, data_len, -1) != 0 ?
-            (let e = emit_err(b4, 16605, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
-            ((wr64(b4, 2680, rd64(b4, 2680) + 1) & 0) + b4))))) :
+       (let wrc = write_obj_excl(b4, 10112, data_off, data_len) in
+        wrc == 1 ? ((wr64(b4, 2688, rd64(b4, 2688) + 1) & 0) + b4) :
+        (wrc < 0 ?
+          (let e = emit_err(b4, 16605, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
+          ((wr64(b4, 2680, rd64(b4, 2680) + 1) & 0) + b4))))) :
    ((phase == 0 && rtype == 83) ?
      (dry != 0 ? ((wr64(b0, 2696, rd64(b0, 2696) + 1) & 0) + b0) :
       (let b1 = build_path4(b0, 11648, 8192, 16418, 0, 0) in
        let b2 = make_sha_file(b1, 12672, 14096, 16865) in
        let b3 = build_path4(b2, 10112, 11648, 12672, 0, 0) in
-       let ex = openat_ro_nf(b3, 10112) in
-       ex >= 0 ?
-         (let c0 = sys_close(ex) in b3) :
-         (write_file_atomic(b3, 11648, 10112, data_off, data_len, -1) != 0 ?
-           (let e = emit_err(b3, 17701, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
-           ((wr64(b3, 2696, rd64(b3, 2696) + 1) & 0) + b3)))) :
+       let wrc = write_obj_excl(b3, 10112, data_off, data_len) in
+       wrc == 1 ? b3 :
+       (wrc < 0 ?
+         (let e = emit_err(b3, 17701, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :
+         ((wr64(b3, 2696, rd64(b3, 2696) + 1) & 0) + b3)))) :
    ((phase == 1 && rtype == 82) ?
      (dry != 0 ? ((wr64(b0, 2704, rd64(b0, 2704) + 1) & 0) + b0) :
       (let b1 = make_shard2(b0, 13696, 14096) in
        let b2 = build_path4(b1, 11136, 8192, 16406, 13696, 0) in
        let b3 = make_sha_file(b2, 12672, 14096, 16551) in
        let b4 = build_path4(b3, 10112, 11136, 12672, 0, 0) in
-       mkdir_ok(b4, 11136) != 0 ?
+       mkdir_shard_cached(b4, 8522248, 14096, 11136) != 0 ?
          (let e = emit_err(b4, 16465, 11136, 18987) in ((wr64(e, 2672, 1) & 0) + e)) :
        (write_file_atomic(b4, 11136, 10112, data_off, data_len, -1) != 0 ?
          (let e = emit_err(b4, 16617, 10112, 16479) in ((wr64(e, 2672, 1) & 0) + e)) :

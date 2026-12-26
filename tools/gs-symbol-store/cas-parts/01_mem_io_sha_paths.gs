@@ -169,11 +169,19 @@ fn is_hex64_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+fn is_hex8_ok(w:int) -> int =
+  (is_hex_ch(w & 255) & is_hex_ch((w >> 8) & 255) &
+   is_hex_ch((w >> 16) & 255) & is_hex_ch((w >> 24) & 255) &
+   is_hex_ch((w >> 32) & 255) & is_hex_ch((w >> 40) & 255) &
+   is_hex_ch((w >> 48) & 255) & is_hex_ch((w >> 56) & 255));
+
+effect(mmap)
 fn is_hex64_at(b:int, off:int, len:int) -> int =
   len != 64 ? 0 :
-  (let z = wr64(b, 88, off) + wr64(b, 104, 1) in
-   let b1 = iterate(is_hex64_step, 64, b) + (z & 0) in
-   rd64(b1, 104));
+  (is_hex8_ok(buf_u64(b, off)) & is_hex8_ok(buf_u64(b, off + 8)) &
+   is_hex8_ok(buf_u64(b, off + 16)) & is_hex8_ok(buf_u64(b, off + 24)) &
+   is_hex8_ok(buf_u64(b, off + 32)) & is_hex8_ok(buf_u64(b, off + 40)) &
+   is_hex8_ok(buf_u64(b, off + 48)) & is_hex8_ok(buf_u64(b, off + 56)));
 
 effect(mmap)
 fn ends_with_at(b:int, s_off:int, suf_off:int) -> int =
@@ -334,6 +342,7 @@ fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
    rd64(b1, 32));
 
 // ---- FIPS 180-4 SHA-256 (hex + raw32) ----
+effect(mmap)
 fn sha256_k(i:int) -> int =
   (i <= 31 ? (i <= 15 ? (i <= 7 ? (i <= 3 ? (i <= 1 ? (i <= 0 ? 1116352408 : 1899447441) : (i <= 2 ? 3049323471 : 3921009573)) : (i <= 5 ? (i <= 4 ? 961987163 : 1508970993) : (i <= 6 ? 2453635748 : 2870763221))) : (i <= 11 ? (i <= 9 ? (i <= 8 ? 3624381080 : 310598401) : (i <= 10 ? 607225278 : 1426881987)) : (i <= 13 ? (i <= 12 ? 1925078388 : 2162078206) : (i <= 14 ? 2614888103 : 3248222580)))) : (i <= 23 ? (i <= 19 ? (i <= 17 ? (i <= 16 ? 3835390401 : 4022224774) : (i <= 18 ? 264347078 : 604807628)) : (i <= 21 ? (i <= 20 ? 770255983 : 1249150122) : (i <= 22 ? 1555081692 : 1996064986))) : (i <= 27 ? (i <= 25 ? (i <= 24 ? 2554220882 : 2821834349) : (i <= 26 ? 2952996808 : 3210313671)) : (i <= 29 ? (i <= 28 ? 3336571891 : 3584528711) : (i <= 30 ? 113926993 : 338241895))))) : (i <= 47 ? (i <= 39 ? (i <= 35 ? (i <= 33 ? (i <= 32 ? 666307205 : 773529912) : (i <= 34 ? 1294757372 : 1396182291)) : (i <= 37 ? (i <= 36 ? 1695183700 : 1986661051) : (i <= 38 ? 2177026350 : 2456956037))) : (i <= 43 ? (i <= 41 ? (i <= 40 ? 2730485921 : 2820302411) : (i <= 42 ? 3259730800 : 3345764771)) : (i <= 45 ? (i <= 44 ? 3516065817 : 3600352804) : (i <= 46 ? 4094571909 : 275423344)))) : (i <= 55 ? (i <= 51 ? (i <= 49 ? (i <= 48 ? 430227734 : 506948616) : (i <= 50 ? 659060556 : 883997877)) : (i <= 53 ? (i <= 52 ? 958139571 : 1322822218) : (i <= 54 ? 1537002063 : 1747873779))) : (i <= 59 ? (i <= 57 ? (i <= 56 ? 1955562222 : 2024104815) : (i <= 58 ? 2227730452 : 2361852424)) : (i <= 61 ? (i <= 60 ? 2428436474 : 2756734187) : (i <= 62 ? 3204031479 : 3329325298))))));
 
@@ -462,15 +471,20 @@ fn sha_tail_copy(b:int, i:int) -> int =
 fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 effect(mmap)
+fn hex_u64_w32(w:int) -> int =
+  hex_ch((w >> 28) & 15) |
+  (hex_ch((w >> 24) & 15) << 8) |
+  (hex_ch((w >> 20) & 15) << 16) |
+  (hex_ch((w >> 16) & 15) << 24) |
+  (hex_ch((w >> 12) & 15) << 32) |
+  (hex_ch((w >> 8) & 15) << 40) |
+  (hex_ch((w >> 4) & 15) << 48) |
+  (hex_ch(w & 15) << 56);
+
+effect(mmap)
 fn sha_emit_hex(b:int, i:int) -> int =
-  let w = rd64(b, 256 + i * 8) in
-  let p = 1664 + i * 8 in
-  let z =
-    buf_set_byte(b, p, hex_ch((w >> 28) & 15)) + buf_set_byte(b, p + 1, hex_ch((w >> 24) & 15)) +
-    buf_set_byte(b, p + 2, hex_ch((w >> 20) & 15)) + buf_set_byte(b, p + 3, hex_ch((w >> 16) & 15)) +
-    buf_set_byte(b, p + 4, hex_ch((w >> 12) & 15)) + buf_set_byte(b, p + 5, hex_ch((w >> 8) & 15)) +
-    buf_set_byte(b, p + 6, hex_ch((w >> 4) & 15)) + buf_set_byte(b, p + 7, hex_ch(w & 15)) in
-  b + (z & 0);
+  let w = rd64(b, 256 + (i << 3)) in
+  (buf_set_u64(b, 1664 + (i << 3), hex_u64_w32(w)) & 0) + b;
 
 effect(mmap)
 fn sha_emit_raw(b:int, i:int) -> int =
@@ -531,10 +545,33 @@ fn hex_encode32_step(b:int, i:int) -> int =
   b + (z & 0);
 
 effect(mmap)
+fn hex_u64_be4(q:int) -> int =
+  hex_ch((q >> 4) & 15) |
+  (hex_ch(q & 15) << 8) |
+  (hex_ch((q >> 12) & 15) << 16) |
+  (hex_ch((q >> 8) & 15) << 24) |
+  (hex_ch((q >> 20) & 15) << 32) |
+  (hex_ch((q >> 16) & 15) << 40) |
+  (hex_ch((q >> 28) & 15) << 48) |
+  (hex_ch((q >> 24) & 15) << 56);
+
+effect(mmap)
 fn hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =
-  let z = wr64(b, 88, src_raw) + wr64(b, 96, dst_hex) in
-  let b1 = iterate(hex_encode32_step, 32, b) + (z & 0) in
-  (buf_set_byte(b1, dst_hex + 64, 0) & 0) + (b1);
+  let q0 = buf_u64(b, src_raw) in
+  let q1 = buf_u64(b, src_raw + 8) in
+  let q2 = buf_u64(b, src_raw + 16) in
+  let q3 = buf_u64(b, src_raw + 24) in
+  let z =
+    buf_set_u64(b, dst_hex, hex_u64_be4(q0)) +
+    buf_set_u64(b, dst_hex + 8, hex_u64_be4(q0 >> 32)) +
+    buf_set_u64(b, dst_hex + 16, hex_u64_be4(q1)) +
+    buf_set_u64(b, dst_hex + 24, hex_u64_be4(q1 >> 32)) +
+    buf_set_u64(b, dst_hex + 32, hex_u64_be4(q2)) +
+    buf_set_u64(b, dst_hex + 40, hex_u64_be4(q2 >> 32)) +
+    buf_set_u64(b, dst_hex + 48, hex_u64_be4(q3)) +
+    buf_set_u64(b, dst_hex + 56, hex_u64_be4(q3 >> 32)) +
+    buf_set_byte(b, dst_hex + 64, 0) in
+  (z & 0) + b;
 
 // ---- Time & sleep helpers (P_TS at 13968) ----
 effect(mmap, clock_gettime, nanosleep)
@@ -592,6 +629,30 @@ effect(mmap, fsync, mkdir, unlink, rename, getpid)
 fn mkdir_ok(b:int, path_off:int) -> int =
   let rc = sys_mkdir(b + path_off, 448) in
   (rc == 0 || rc == -17) ? 0 : -1;
+
+effect(mmap)
+fn hex_nib(c:int) -> int =
+  (c >= 48 && c <= 57) ? (c - 48) : (c >= 97 && c <= 102 ? (c - 87) : 0);
+
+effect(mmap)
+fn shard_idx(b:int, hex_off:int) -> int =
+  (hex_nib(buf_byte(b, hex_off)) << 4) | hex_nib(buf_byte(b, hex_off + 1));
+
+effect(mmap, fsync, mkdir, unlink, rename, getpid)
+fn mkdir_shard_cached(b:int, cache_base:int, hex_off:int, path_off:int) -> int =
+  let slot = cache_base + (shard_idx(b, hex_off) << 3) in
+  rd64(b, slot) != 0 ? 0 :
+  (let rc = mkdir_ok(b, path_off) in
+   rc == 0 ? (wr64(b, slot, 1) & 0) : -1);
+
+effect(mmap, openat, write, unlink, close)
+fn write_obj_excl(b:int, final_off:int, data_off:int, len:int) -> int =
+  let fd = sys_openat(-100, b + final_off, 655553, 384) in
+  fd == -17 ? 1 :
+  (fd < 0 ? -1 :
+   (let wr = write_all(b, fd, data_off, len) in
+    let c0 = sys_close(fd) in
+    wr < 0 ? (let u0 = sys_unlink(b + final_off) in -1) : 0));
 
 // build_path4(b, dst, a, bb, c, d) — 0 means empty/skip
 effect(mmap)
