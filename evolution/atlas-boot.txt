@@ -13,7 +13,7 @@ Commands:
 Live Codebase Snapshot:
   gs_files=660 | std/*.gs=92 | *-parts/=0 | foreign=0
   symbols=34811 (documented=5961, doc_cov=17.1%) | debt_tags=0 | callers=118595 | dangling_refs=0 | unused=4
-  roadmap: DONE=17 IN_PROGRESS=14 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
+  roadmap: DONE=18 IN_PROGRESS=13 REVIEW=0 BLOCKED=0 OPEN=2 | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)
 
 Invariants:
   PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO legacy asym)
@@ -68,7 +68,7 @@ GS-REV-P4	OPEN	std/net_tls.gs	gs-atlas check	Phase 4 (Reality Exam): Office Mana
 GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check	Stateless GSSR0001/GSSR0002 compute workers across de2/de3/ru1/ru2	CPU de3 <60%	-	gsd-3node-chaos-contract	GS-REV-P3	-
 GS-RETIRE-SCRIPTS-GS	IN_PROGRESS	scripts/gs	gs-atlas check	Retire remaining scripts/gs wrapper into native gs.elf with 0 live fleet refs	SCRIPTS_GS_LOC=0, sh=0	8d308ee	LAUNCHER_P2_FRESHNESS_GUARD	GS-REV-P1	-
 GS-FLEET-SBIN-ZERO-LIBC	IN_PROGRESS	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	gsd-ctl status	Migrate remaining legacy /usr/local/sbin/*.sh & systemd helpers across 4/4 fleet to zero-libc ELFs	sbin_sh=0, NRestarts=0_4of4	aa98259	gs-fleet-watchdog-core	-	-
-GS-CI-SH-FREE-TSV	IN_PROGRESS	ci/checks.tsv	gs-runner --run-tsv	Convert shell-wrapped CAS boilerplate rows in ci/checks.tsv to declarative direct-argv specs without /bin/sh	shell_rows=0, full_tsv<1s	bb564ee	CI_CATALOG_TSV_GUARD	GS-CHECK-EXEC	-
+GS-CI-SH-FREE-TSV	DONE	ci/checks.tsv	gs-runner --run-tsv	Convert shell-wrapped CAS boilerplate rows in ci/checks.tsv to declarative direct-argv specs without /bin/sh	shell_rows=0, full_tsv<1s	9479fc931	GS_HYG_TEST=26/26,REMAINING_GREP_NON_CANON_ALL=0	GS-CHECK-EXEC	-
 GS-ATLAS-PERFECTION	IN_PROGRESS	tools/gs-atlas/gs_atlas.gs	gs-atlas check	Unified Code + Context + Roadmap + Swarm convergence: 10-col roadmap, honest status counters, 3-part WHAT/WHY/FIX guards	ROADMAP_CONVERGENCE=OK, doc_cov>=90%	dbf7a5d	ROADMAP_CONVERGENCE_GUARD	GS-ATLAS-CANON	neighbor:gs-atlas
 
 External projects: run 'gs-atlas sync' in any GS repo root to auto-bootstrap evolution/ and full map.
