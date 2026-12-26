@@ -380,8 +380,18 @@ def main() -> None:
         ("ff-json-missing-colon", "json", b'{"mem_pages" 32}\n', 105),
         ("ff-json-trailing-comma-obj", "json", b'{"seq":123,}\n', 105),
         ("ff-json-unclosed-arr-esc", "json", b'{"flags":["a","b\n', 106),
+        ("json-num-bad-exp-bare", "json", b'{"n":1e}\n', 105),
+        ("json-num-bad-exp-plus", "json", b'{"mem_pages":1e+}\n', 105),
+        ("json-num-bad-exp-minus", "json", b'{"n":1e-}\n', 105),
+        ("json-num-bad-exp-upper-plus", "json", b'{"n":1E+}\n', 105),
+        ("json-num-bad-trailing-dot", "json", b'{"n":1.}\n', 105),
+        ("json-num-bad-bare-minus", "json", b'{"n":-}\n', 105),
+        ("json-num-bad-double-dot", "json", b'{"n":1.2.3}\n', 105),
+        ("json-num-bad-double-exp", "json", b'{"n":1e2e3}\n', 105),
+        ("json-num-bad-eof-exp", "json", b'1e+', 105),
+        ("json-num-valid-exp-combo", "json", b'{"a":0,"b":-0,"c":123,"d":45.67,"e":1e10,"f":-2.5E-3,"g":3e+4}\n', None),
     ]
-    assert len(vectors) >= 148, f"expected >=148 vectors, got {len(vectors)}"
+    assert len(vectors) >= 160, f"expected >=160 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"

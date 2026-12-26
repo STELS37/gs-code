@@ -241,9 +241,34 @@ fn json_is_prim_char(c:int) -> int =
   (is_digit(c) == 1 || c == 45 || c == 43 || c == 46 || c == 101 || c == 69 ||
    c == 116 || c == 114 || c == 117 || c == 102 || c == 97 || c == 108 || c == 115 || c == 110) ? 1 : 0;
 
+fn json_num_step(st:int, pstate:int, c:int) -> int =
+  (pstate == 2) ? (is_digit(c) == 1 ? gs_set(st, 7, 3) : set_err(st, 105)) :
+  (pstate == 3) ? (
+    (is_digit(c) == 1) ? st :
+    (c == 46) ? gs_set(st, 7, 4) :
+    (c == 101 || c == 69) ? gs_set(st, 7, 6) :
+    set_err(st, 105)
+  ) :
+  (pstate == 4) ? (is_digit(c) == 1 ? gs_set(st, 7, 5) : set_err(st, 105)) :
+  (pstate == 5) ? (
+    (is_digit(c) == 1) ? st :
+    (c == 101 || c == 69) ? gs_set(st, 7, 6) :
+    set_err(st, 105)
+  ) :
+  (pstate == 6) ? (
+    (c == 43 || c == 45) ? gs_set(st, 7, 7) :
+    (is_digit(c) == 1) ? gs_set(st, 7, 8) :
+    set_err(st, 105)
+  ) :
+  (pstate == 7) ? (is_digit(c) == 1 ? gs_set(st, 7, 8) : set_err(st, 105)) :
+  (pstate == 8) ? (is_digit(c) == 1 ? st : set_err(st, 105)) :
+  set_err(st, 105);
+
 fn json_finish_prim(st:int) -> int =
-  // substate(slot 7)==1 means currently scanning a primitive token (number/bool/null)
-  (gs_get(st, 7) == 0) ? st :
+  // substate(slot 7): 0=none, 1=word(true/false/null), 2..8=number FSM (valid end: 3,5,8)
+  let ps = gs_get(st, 7) in
+  (ps == 0) ? st :
+  (ps == 2 || ps == 4 || ps == 6 || ps == 7) ? set_err(st, 105) :
   let s1 = gs_set(st, 7, 0) in
   gs_set(s1, 15, 1);
 
@@ -281,7 +306,9 @@ fn json_step(acc:int, i:int, st:int) -> int =
   // Currently inside a primitive (number/true/false/null)
   let in_prim = gs_get(st, 7) in
   (in_prim == 1 && json_is_prim_char(c) == 1) ? acc :
-  let s0 = (in_prim == 1) ? json_finish_prim(st) : st in
+  (in_prim >= 2 && json_is_prim_char(c) == 1) ? (let u = json_num_step(st, in_prim, c) in acc + (u & 0)) :
+  let s0 = (in_prim != 0) ? json_finish_prim(st) : st in
+  (gs_get(s0, 0) != 0) ? acc :
   (std_json_ws(c) == 1) ? acc :
   let exp = gs_get(s0, 15) in
   // 0=val, 1=after_val, 2=key_or_end, 3=colon, 4=after_comma_key, 5=after_comma_val
@@ -334,8 +361,14 @@ fn json_step(acc:int, i:int, st:int) -> int =
       acc + (s2 & 0)
     ) : (let u = set_err(s0, 105) in acc + (u & 0))
   ) :
-  // Primitive value start (number, true, false, null)
-  ((exp == 0 || exp == 5) && (is_digit(c) == 1 || c == 45 || c == 116 || c == 102 || c == 110)) ? (
+  // Primitive value start (number FSM: '-'->2, digit->3; word true/false/null->1)
+  ((exp == 0 || exp == 5) && c == 45) ? (
+    let u = gs_set(s0, 7, 2) in acc + (u & 0)
+  ) :
+  ((exp == 0 || exp == 5) && is_digit(c) == 1) ? (
+    let u = gs_set(s0, 7, 3) in acc + (u & 0)
+  ) :
+  ((exp == 0 || exp == 5) && (c == 116 || c == 102 || c == 110)) ? (
     let u = gs_set(s0, 7, 1) in acc + (u & 0)
   ) : (let u = set_err(s0, 105) in acc + (u & 0));
 
