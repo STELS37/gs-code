@@ -942,6 +942,12 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-run.sh" "$@"
     ;;
   new)
+    case "$1" in
+      --help|-h)
+        echo "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>"
+        exit 0
+        ;;
+    esac
     if [ "$#" -lt 2 ]; then
       echo "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>" >&2
       exit 2
