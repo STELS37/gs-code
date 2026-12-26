@@ -3,6 +3,7 @@
 // Usage:
 //   gs_canon_path_and_import_gate.elf --selftest
 //   gs_canon_path_and_import_gate.elf --check-db <direct-build.tsv>
+//   gs_canon_path_and_import_gate.elf --check-seed-bundle <dir>
 //   gs_canon_path_and_import_gate.elf <gs_paths_file>
 // Exit codes:
 //   0 = PASS
@@ -146,7 +147,10 @@ effect(mmap) fn init_needles(mem:int) -> int =
   // "fn main" (7 B) at mem+36096
   let fm = mem + 36096 in
   let u10 = w27_cpi_wb(fm,0,102)+w27_cpi_wb(fm,1,110)+w27_cpi_wb(fm,2,32)+w27_cpi_wb(fm,3,109)+w27_cpi_wb(fm,4,97)+w27_cpi_wb(fm,5,105)+w27_cpi_wb(fm,6,110) in
-  (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10) & 0;
+  // "--check-seed-bundle" (19 B) at mem+36352
+  let sb = mem + 36352 in
+  let u11 = w27_cpi_wb(sb,0,45)+w27_cpi_wb(sb,1,45)+w27_cpi_wb(sb,2,99)+w27_cpi_wb(sb,3,104)+w27_cpi_wb(sb,4,101)+w27_cpi_wb(sb,5,99)+w27_cpi_wb(sb,6,107)+w27_cpi_wb(sb,7,45)+w27_cpi_wb(sb,8,115)+w27_cpi_wb(sb,9,101)+w27_cpi_wb(sb,10,101)+w27_cpi_wb(sb,11,100)+w27_cpi_wb(sb,12,45)+w27_cpi_wb(sb,13,98)+w27_cpi_wb(sb,14,117)+w27_cpi_wb(sb,15,110)+w27_cpi_wb(sb,16,100)+w27_cpi_wb(sb,17,108)+w27_cpi_wb(sb,18,101) in
+  (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10 + u11) & 0;
 
 effect(mmap) fn w27_cpi_skip_ws_step(i:int, k:int, s:int, n:int) -> int = i >= n ? i : ((cb(s, i) == 32 || cb(s, i) == 9) ? i + 1 : i);
 effect(mmap) fn w27_cpi_skip_ws(s:int, n:int) -> int = iterate(w27_cpi_skip_ws_step, n + 1, 0, s, n);
@@ -376,11 +380,92 @@ effect(openat, read, write, close, mmap) fn w27_cpi_do_selftest(mem:int) -> int 
   let ug = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,9)+w27_cpi_wb(tb,2,98)+w27_cpi_wb(tb,3,9)+w27_cpi_wb(tb,4,48)+w27_cpi_wb(tb,5,9)+
            w27_cpi_copy_bytes(tb+6, mem+35840, 18) in
   let r_g = scan_db_line(mem, tb, 24, 0) + (ug & 0) in
-  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4) ? (
-    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=7/7 salt=131211\n", 57) in (u1 + u2) & 0
+  // Case H: missing bundle dir -> fail-closed rc=1
+  let uh = w27_cpi_wb(mem,0,47)+w27_cpi_wb(mem,1,95)+w27_cpi_wb(mem,2,95)+w27_cpi_wb(mem,3,110)+w27_cpi_wb(mem,4,111)+w27_cpi_wb(mem,5,0) in
+  let r_h = sb_check_dir(mem, 5) + (uh & 0) in
+  (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4 && r_h == 1) ? (
+    let u2 = sys_write(1, "GS_CANON_PATH_IMPORT_SELFTEST=PASS cases=8/8 salt=131521\n", 57) in (u1 + u2) & 0
   ) : (
     let u2 = sys_write(2, "GS_CANON_PATH_IMPORT_SELFTEST=FAIL\n", 35) in 2 + ((u1 + u2) & 0)
   );
+
+
+
+effect(mmap) fn sb_put_seed(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 103) + w27_cpi_wb(dst, off + 2, 115) + w27_cpi_wb(dst, off + 3, 45) + w27_cpi_wb(dst, off + 4, 115) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 101) + w27_cpi_wb(dst, off + 7, 100) + w27_cpi_wb(dst, off + 8, 46) + w27_cpi_wb(dst, off + 9, 120) + w27_cpi_wb(dst, off + 10, 56) + w27_cpi_wb(dst, off + 11, 54) + w27_cpi_wb(dst, off + 12, 95) + w27_cpi_wb(dst, off + 13, 54) + w27_cpi_wb(dst, off + 14, 52) + w27_cpi_wb(dst, off + 15, 46) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 108) + w27_cpi_wb(dst, off + 18, 102) + w27_cpi_wb(dst, off + 19, 0) in 19 + (u & 0);
+
+effect(mmap) fn sb_put_seed_sha(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 103) + w27_cpi_wb(dst, off + 2, 115) + w27_cpi_wb(dst, off + 3, 45) + w27_cpi_wb(dst, off + 4, 115) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 101) + w27_cpi_wb(dst, off + 7, 100) + w27_cpi_wb(dst, off + 8, 46) + w27_cpi_wb(dst, off + 9, 120) + w27_cpi_wb(dst, off + 10, 56) + w27_cpi_wb(dst, off + 11, 54) + w27_cpi_wb(dst, off + 12, 95) + w27_cpi_wb(dst, off + 13, 54) + w27_cpi_wb(dst, off + 14, 52) + w27_cpi_wb(dst, off + 15, 46) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 108) + w27_cpi_wb(dst, off + 18, 102) + w27_cpi_wb(dst, off + 19, 46) + w27_cpi_wb(dst, off + 20, 115) + w27_cpi_wb(dst, off + 21, 104) + w27_cpi_wb(dst, off + 22, 97) + w27_cpi_wb(dst, off + 23, 50) + w27_cpi_wb(dst, off + 24, 53) + w27_cpi_wb(dst, off + 25, 54) + w27_cpi_wb(dst, off + 26, 0) in 26 + (u & 0);
+
+effect(mmap) fn sb_put_sums(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 83) + w27_cpi_wb(dst, off + 9, 72) + w27_cpi_wb(dst, off + 10, 65) + w27_cpi_wb(dst, off + 11, 50) + w27_cpi_wb(dst, off + 12, 53) + w27_cpi_wb(dst, off + 13, 54) + w27_cpi_wb(dst, off + 14, 83) + w27_cpi_wb(dst, off + 15, 85) + w27_cpi_wb(dst, off + 16, 77) + w27_cpi_wb(dst, off + 17, 83) + w27_cpi_wb(dst, off + 18, 0) in 18 + (u & 0);
+
+effect(mmap) fn sb_put_s0(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 103) + w27_cpi_wb(dst, off + 9, 115) + w27_cpi_wb(dst, off + 10, 95) + w27_cpi_wb(dst, off + 11, 108) + w27_cpi_wb(dst, off + 12, 97) + w27_cpi_wb(dst, off + 13, 117) + w27_cpi_wb(dst, off + 14, 110) + w27_cpi_wb(dst, off + 15, 99) + w27_cpi_wb(dst, off + 16, 104) + w27_cpi_wb(dst, off + 17, 101) + w27_cpi_wb(dst, off + 18, 114) + w27_cpi_wb(dst, off + 19, 95) + w27_cpi_wb(dst, off + 20, 112) + w27_cpi_wb(dst, off + 21, 50) + w27_cpi_wb(dst, off + 22, 46) + w27_cpi_wb(dst, off + 23, 101) + w27_cpi_wb(dst, off + 24, 108) + w27_cpi_wb(dst, off + 25, 102) + w27_cpi_wb(dst, off + 26, 0) in 26 + (u & 0);
+
+effect(mmap) fn sb_put_s1(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 101) + w27_cpi_wb(dst, off + 23, 108) + w27_cpi_wb(dst, off + 24, 102) + w27_cpi_wb(dst, off + 25, 45) + w27_cpi_wb(dst, off + 26, 108) + w27_cpi_wb(dst, off + 27, 105) + w27_cpi_wb(dst, off + 28, 110) + w27_cpi_wb(dst, off + 29, 107) + w27_cpi_wb(dst, off + 30, 101) + w27_cpi_wb(dst, off + 31, 114) + w27_cpi_wb(dst, off + 32, 45) + w27_cpi_wb(dst, off + 33, 108) + w27_cpi_wb(dst, off + 34, 105) + w27_cpi_wb(dst, off + 35, 110) + w27_cpi_wb(dst, off + 36, 117) + w27_cpi_wb(dst, off + 37, 120) + w27_cpi_wb(dst, off + 38, 46) + w27_cpi_wb(dst, off + 39, 101) + w27_cpi_wb(dst, off + 40, 108) + w27_cpi_wb(dst, off + 41, 102) + w27_cpi_wb(dst, off + 42, 0) in 42 + (u & 0);
+
+effect(mmap) fn sb_put_s2(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 101) + w27_cpi_wb(dst, off + 23, 109) + w27_cpi_wb(dst, off + 24, 105) + w27_cpi_wb(dst, off + 25, 116) + w27_cpi_wb(dst, off + 26, 116) + w27_cpi_wb(dst, off + 27, 101) + w27_cpi_wb(dst, off + 28, 114) + w27_cpi_wb(dst, off + 29, 45) + w27_cpi_wb(dst, off + 30, 108) + w27_cpi_wb(dst, off + 31, 105) + w27_cpi_wb(dst, off + 32, 110) + w27_cpi_wb(dst, off + 33, 117) + w27_cpi_wb(dst, off + 34, 120) + w27_cpi_wb(dst, off + 35, 46) + w27_cpi_wb(dst, off + 36, 101) + w27_cpi_wb(dst, off + 37, 108) + w27_cpi_wb(dst, off + 38, 102) + w27_cpi_wb(dst, off + 39, 0) in 39 + (u & 0);
+
+effect(mmap) fn sb_put_s3(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 105) + w27_cpi_wb(dst, off + 23, 110) + w27_cpi_wb(dst, off + 24, 115) + w27_cpi_wb(dst, off + 25, 116) + w27_cpi_wb(dst, off + 26, 114) + w27_cpi_wb(dst, off + 27, 117) + w27_cpi_wb(dst, off + 28, 99) + w27_cpi_wb(dst, off + 29, 116) + w27_cpi_wb(dst, off + 30, 105) + w27_cpi_wb(dst, off + 31, 111) + w27_cpi_wb(dst, off + 32, 110) + w27_cpi_wb(dst, off + 33, 45) + w27_cpi_wb(dst, off + 34, 97) + w27_cpi_wb(dst, off + 35, 116) + w27_cpi_wb(dst, off + 36, 108) + w27_cpi_wb(dst, off + 37, 97) + w27_cpi_wb(dst, off + 38, 115) + w27_cpi_wb(dst, off + 39, 46) + w27_cpi_wb(dst, off + 40, 115) + w27_cpi_wb(dst, off + 41, 51) + w27_cpi_wb(dst, off + 42, 50) + w27_cpi_wb(dst, off + 43, 0) in 43 + (u & 0);
+
+effect(mmap) fn sb_put_s4(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 112) + w27_cpi_wb(dst, off + 23, 114) + w27_cpi_wb(dst, off + 24, 111) + w27_cpi_wb(dst, off + 25, 106) + w27_cpi_wb(dst, off + 26, 101) + w27_cpi_wb(dst, off + 27, 99) + w27_cpi_wb(dst, off + 28, 116) + w27_cpi_wb(dst, off + 29, 111) + w27_cpi_wb(dst, off + 30, 114) + w27_cpi_wb(dst, off + 31, 45) + w27_cpi_wb(dst, off + 32, 108) + w27_cpi_wb(dst, off + 33, 105) + w27_cpi_wb(dst, off + 34, 110) + w27_cpi_wb(dst, off + 35, 117) + w27_cpi_wb(dst, off + 36, 120) + w27_cpi_wb(dst, off + 37, 46) + w27_cpi_wb(dst, off + 38, 101) + w27_cpi_wb(dst, off + 39, 108) + w27_cpi_wb(dst, off + 40, 102) + w27_cpi_wb(dst, off + 41, 0) in 41 + (u & 0);
+
+effect(mmap) fn sb_put_s5(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 115) + w27_cpi_wb(dst, off + 16, 111) + w27_cpi_wb(dst, off + 17, 117) + w27_cpi_wb(dst, off + 18, 114) + w27_cpi_wb(dst, off + 19, 99) + w27_cpi_wb(dst, off + 20, 101) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 105) + w27_cpi_wb(dst, off + 23, 110) + w27_cpi_wb(dst, off + 24, 118) + w27_cpi_wb(dst, off + 25, 101) + w27_cpi_wb(dst, off + 26, 110) + w27_cpi_wb(dst, off + 27, 116) + w27_cpi_wb(dst, off + 28, 111) + w27_cpi_wb(dst, off + 29, 114) + w27_cpi_wb(dst, off + 30, 121) + w27_cpi_wb(dst, off + 31, 45) + w27_cpi_wb(dst, off + 32, 98) + w27_cpi_wb(dst, off + 33, 117) + w27_cpi_wb(dst, off + 34, 105) + w27_cpi_wb(dst, off + 35, 108) + w27_cpi_wb(dst, off + 36, 100) + w27_cpi_wb(dst, off + 37, 101) + w27_cpi_wb(dst, off + 38, 114) + w27_cpi_wb(dst, off + 39, 45) + w27_cpi_wb(dst, off + 40, 108) + w27_cpi_wb(dst, off + 41, 105) + w27_cpi_wb(dst, off + 42, 110) + w27_cpi_wb(dst, off + 43, 117) + w27_cpi_wb(dst, off + 44, 120) + w27_cpi_wb(dst, off + 45, 46) + w27_cpi_wb(dst, off + 46, 101) + w27_cpi_wb(dst, off + 47, 108) + w27_cpi_wb(dst, off + 48, 102) + w27_cpi_wb(dst, off + 49, 0) in 49 + (u & 0);
+
+effect(mmap) fn sb_put_s6(dst:int, off:int) -> int =
+  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 115) + w27_cpi_wb(dst, off + 16, 111) + w27_cpi_wb(dst, off + 17, 117) + w27_cpi_wb(dst, off + 18, 114) + w27_cpi_wb(dst, off + 19, 99) + w27_cpi_wb(dst, off + 20, 101) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 105) + w27_cpi_wb(dst, off + 23, 110) + w27_cpi_wb(dst, off + 24, 118) + w27_cpi_wb(dst, off + 25, 101) + w27_cpi_wb(dst, off + 26, 110) + w27_cpi_wb(dst, off + 27, 116) + w27_cpi_wb(dst, off + 28, 111) + w27_cpi_wb(dst, off + 29, 114) + w27_cpi_wb(dst, off + 30, 121) + w27_cpi_wb(dst, off + 31, 45) + w27_cpi_wb(dst, off + 32, 114) + w27_cpi_wb(dst, off + 33, 101) + w27_cpi_wb(dst, off + 34, 115) + w27_cpi_wb(dst, off + 35, 111) + w27_cpi_wb(dst, off + 36, 108) + w27_cpi_wb(dst, off + 37, 118) + w27_cpi_wb(dst, off + 38, 101) + w27_cpi_wb(dst, off + 39, 114) + w27_cpi_wb(dst, off + 40, 45) + w27_cpi_wb(dst, off + 41, 108) + w27_cpi_wb(dst, off + 42, 105) + w27_cpi_wb(dst, off + 43, 110) + w27_cpi_wb(dst, off + 44, 117) + w27_cpi_wb(dst, off + 45, 120) + w27_cpi_wb(dst, off + 46, 46) + w27_cpi_wb(dst, off + 47, 101) + w27_cpi_wb(dst, off + 48, 108) + w27_cpi_wb(dst, off + 49, 102) + w27_cpi_wb(dst, off + 50, 0) in 50 + (u & 0);
+
+effect(openat, read, close, mmap) fn sb_file_nonempty(p:int, tmp:int) -> int =
+  let fd = w27_cpi_fx_open_ro(p) in
+  fd < 0 ? 0 :
+  let n = w27_cpi_fx_read(fd, tmp, 1) in
+  let uc = w27_cpi_fx_close(fd) in
+  (n > 0 ? 1 : 0) + (uc & 0);
+
+effect(openat, read, close, mmap) fn sb_check_dir(mem:int, dir_len:int) -> int =
+  let cand = mem + 16384 in
+  let tmp = mem + 33024 in
+  let uc0 = w27_cpi_copy_bytes(cand, mem, dir_len) in
+  let l0 = sb_put_seed(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (1 + ((uc0 + l0) & 0)) :
+  let l1 = sb_put_seed_sha(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (2 + (l1 & 0)) :
+  let l2 = sb_put_sums(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (3 + (l2 & 0)) :
+  let ls0 = sb_put_s0(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (4 + (ls0 & 0)) :
+  let ls1 = sb_put_s1(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (5 + (ls1 & 0)) :
+  let ls2 = sb_put_s2(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (6 + (ls2 & 0)) :
+  let ls3 = sb_put_s3(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (7 + (ls3 & 0)) :
+  let ls4 = sb_put_s4(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (8 + (ls4 & 0)) :
+  let ls5 = sb_put_s5(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (9 + (ls5 & 0)) :
+  let ls6 = sb_put_s6(cand, dir_len) in
+  sb_file_nonempty(cand, tmp) == 0 ? (10 + (ls6 & 0)) : 0;
+
+effect(openat, read, write, close, mmap) fn do_check_seed_bundle(mem:int) -> int =
+  let dlen0 = argv_copy(2, mem) in
+  let dlen = (dlen0 > 1 && cb(mem, dlen0 - 1) == 47) ? (dlen0 - 1) : dlen0 in
+  dlen <= 0 ? (let u = sys_write(2, "GS_SEED_BUNDLE_CHECK=FAIL reason=E_BUNDLE_ARG salt=131521\n", 58) in 2 + (u & 0)) :
+  let rc = sb_check_dir(mem, dlen) in
+  rc == 0 ? (let u = sys_write(1, "GS_SEED_BUNDLE_CHECK=PASS files=10 salt=131521\n", 47) in u & 0) :
+  rc == 1 ? (let u = sys_write(2, "GS_SEED_BUNDLE_CHECK=FAIL reason=E_BUNDLE_SEED_MISSING salt=131521\n", 67) in 2 + (u & 0)) :
+  rc == 2 ? (let u = sys_write(2, "GS_SEED_BUNDLE_CHECK=FAIL reason=E_BUNDLE_SEED_SHA_MISSING salt=131521\n", 71) in 2 + (u & 0)) :
+  rc == 3 ? (let u = sys_write(2, "GS_SEED_BUNDLE_CHECK=FAIL reason=E_BUNDLE_SUMS_MISSING salt=131521\n", 67) in 2 + (u & 0)) :
+  let u1 = sys_write(2, "GS_SEED_BUNDLE_CHECK=FAIL reason=E_BUNDLE_STAGE_MISSING idx=", 60) in
+  let u2 = w27_cpi_write_u64(2, rc - 4, mem + 33024, mem + 33280) in
+  let u3 = sys_write(2, " salt=131521\n", 13) in
+  2 + ((u1 + u2 + u3) & 0);
 
 effect(openat, read, write, close, mmap, exit_group) fn do_check_db(mem:int) -> int =
   let alen = argv_copy(2, mem) in
@@ -414,10 +499,11 @@ effect(openat, read, write, close, mmap, exit_group) fn main() -> int =
   let mem = w27_cpi_fx_mmap_rw(1048576) in
   let ui = init_needles(mem) in
   let argc = cli_argc() in
-  argc < 2 ? (let u = sys_write(2, "Usage: gs_canon_path_and_import_gate.elf [--selftest | --check-db <tsv> | <gs_paths_file>]\n", 91) in 2 + ((u + ui) & 0)) :
+  argc < 2 ? (let u = sys_write(2, "Usage: gs_canon_path_and_import_gate.elf [--selftest | --check-db <tsv> | --check-seed-bundle <dir> | <gs_paths_file>]\n", 118) in 2 + ((u + ui) & 0)) :
   let alen = argv_copy(1, mem) in
   (alen == 10 && eq_mem(mem, mem + 34560, 10) == 1) ? (w27_cpi_do_selftest(mem) + (ui & 0)) :
   (alen == 10 && eq_mem(mem, mem + 34816, 10) == 1 && argc >= 3) ? (do_check_db(mem) + (ui & 0)) :
+  (alen == 19 && eq_mem(mem, mem + 36352, 19) == 1 && argc >= 3) ? (do_check_seed_bundle(mem) + (ui & 0)) :
   let fd = w27_cpi_fx_open_ro(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_LIST_OPEN\n", 17) in 2 + ((u + ui) & 0)) :
   let llen = w27_cpi_fx_read(fd, mem + 65536, 196600) in
