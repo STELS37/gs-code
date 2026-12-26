@@ -1,5 +1,5 @@
 // Pure-GS zero-libc std/ & runtime supreme audit gate.
-// Audits read-only: std/ artifact presence + STD_AUDIT.tsv integrity (242 files, 233 .gs, 2 legacy .c, 0 .js/.mjs/.bak*)
+// Audits read-only: std/ artifact presence + STD_AUDIT.tsv integrity (242 files, 234 .gs, 1 legacy .c, 0 .js/.mjs/.bak*)
 // + live src_mjs_supreme_gate.elf zero-libc & fork+execve(envp=[NULL]) exit_code==0.
 
 effect(openat) fn fx_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
@@ -186,11 +186,11 @@ fn lit_pass(b:int) -> int =
   let _9 = (buf_set_byte(b,36,115)+buf_set_byte(b,37,61)+buf_set_byte(b,38,50)+buf_set_byte(b,39,52)) & 0 in
   let _10 = (buf_set_byte(b,40,50)+buf_set_byte(b,41,32)+buf_set_byte(b,42,115)+buf_set_byte(b,43,116)) & 0 in
   let _11 = (buf_set_byte(b,44,100)+buf_set_byte(b,45,95)+buf_set_byte(b,46,103)+buf_set_byte(b,47,115)) & 0 in
-  let _12 = (buf_set_byte(b,48,61)+buf_set_byte(b,49,50)+buf_set_byte(b,50,51)+buf_set_byte(b,51,51)) & 0 in
+  let _12 = (buf_set_byte(b,48,61)+buf_set_byte(b,49,50)+buf_set_byte(b,50,51)+buf_set_byte(b,51,52)) & 0 in
   let _13 = (buf_set_byte(b,52,32)+buf_set_byte(b,53,115)+buf_set_byte(b,54,116)+buf_set_byte(b,55,100)) & 0 in
   let _14 = (buf_set_byte(b,56,95)+buf_set_byte(b,57,108)+buf_set_byte(b,58,101)+buf_set_byte(b,59,103)) & 0 in
   let _15 = (buf_set_byte(b,60,97)+buf_set_byte(b,61,99)+buf_set_byte(b,62,121)+buf_set_byte(b,63,95)) & 0 in
-  let _16 = (buf_set_byte(b,64,99)+buf_set_byte(b,65,61)+buf_set_byte(b,66,50)+buf_set_byte(b,67,32)) & 0 in
+  let _16 = (buf_set_byte(b,64,99)+buf_set_byte(b,65,61)+buf_set_byte(b,66,49)+buf_set_byte(b,67,32)) & 0 in
   let _17 = (buf_set_byte(b,68,115)+buf_set_byte(b,69,116)+buf_set_byte(b,70,100)+buf_set_byte(b,71,95)) & 0 in
   let _18 = (buf_set_byte(b,72,106)+buf_set_byte(b,73,115)+buf_set_byte(b,74,95)+buf_set_byte(b,75,109)) & 0 in
   let _19 = (buf_set_byte(b,76,106)+buf_set_byte(b,77,115)+buf_set_byte(b,78,61)+buf_set_byte(b,79,48)) & 0 in

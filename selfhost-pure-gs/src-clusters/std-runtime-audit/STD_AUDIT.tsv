@@ -1,6 +1,6 @@
-rel_path	bytes	ext	hygiene_class
+name	bytes	ext	class
 README.md	467	.md	meta_or_elf
-SHA256SUMS	18591	NONE	meta_or_elf
+SHA256SUMS	18591		meta_or_elf
 adler32.gs	226	.gs	pure_gs
 aes-gcm.gs	408	.gs	pure_gs
 ah_hdr.gs	520	.gs	pure_gs
@@ -148,8 +148,8 @@ policy-eval.gs	693	.gs	pure_gs
 poly1305.gs	7528	.gs	pure_gs
 postgres.gs	318	.gs	pure_gs
 pptp_ctl_hdr.gs	569	.gs	pure_gs
-probe_proc.c	6135	.c	legacy_c
-probe_proc.elf	8672	.elf	meta_or_elf
+probe_proc.elf	19181	.elf	meta_or_elf
+probe_proc.gs	11171	.gs	pure_gs
 proc.gs	3043	.gs	pure_gs
 protobuf_varint_hdr.gs	140	.gs	pure_gs
 protobuf_wire.gs	1307	.gs	pure_gs
