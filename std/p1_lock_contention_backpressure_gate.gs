@@ -1,5 +1,5 @@
 fn contention_admission_check(writers: int, max_writers: int, lock_conflicts: int, retries_exhausted: int, all_committed: int) -> int =
-    (writers < 8 || writers > 24) ? 101
+    (writers < 8 || writers > 32) ? 101
     : ((writers > max_writers) ? 102
     : ((lock_conflicts != 0) ? 103
     : ((retries_exhausted != 0) ? 104
@@ -43,6 +43,16 @@ fn burst_epoch_rollback_check(writers: int, committed: int, dupes: int, epoch_be
     : ((p95_ms > 500) ? 156
     : 0)))));
 
+fn compaction_merkle_check(writers: int, committed: int, dupes: int, merkle_match: int, trunc_recovered: int, compact_ok: int, p95_ms: int) -> int =
+    (writers < 32) ? 161
+    : ((committed != writers) ? 162
+    : ((dupes != 0) ? 163
+    : ((merkle_match != 1) ? 164
+    : ((trunc_recovered != 1) ? 165
+    : ((compact_ok != 1) ? 166
+    : ((p95_ms > 500) ? 167
+    : 0))))));
+
 fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int) -> int =
     (mode == 1) ? contention_admission_check(a1, a2, a3, a4, a5)
     : ((mode == 2) ? timeout_backpressure_check(a1, a2, a3, a4, a5)
@@ -50,4 +60,5 @@ fn main(mode: int, a1: int, a2: int, a3: int, a4: int, a5: int, a6: int, a7: int
     : ((mode == 4) ? abort_recovery_check(a1, a2, a3, a4, a5)
     : ((mode == 5) ? combined_contention_gate(a1, a2, a3, a4)
     : ((mode == 6) ? burst_epoch_rollback_check(a1, a2, a3, a4, a5, a6, a7)
-    : 250)))));
+    : ((mode == 7) ? compaction_merkle_check(a1, a2, a3, a4, a5, a6, a7)
+    : 250))))));
