@@ -13,6 +13,8 @@
 //   ATLAS_FIND <query>    -> O(1) FNV-1a hash lookup (<2ms) with O(N) substring fallback\n
 //   ATLAS_RELOAD          -> reload evolution/atlas-* + rebuild O(1) hash index in RAM\n
 //   ATLAS_PATCH <tsv>     -> O(1) incremental upsert of 1 symbol line in RAM + HT (fail-closed)
+//   ATLAS_STATS           -> O(1) RAM index stats (syms, dead, ht, cap)
+//   ATLAS_COMPACT         -> deterministic live-only syms_buf compaction (reclaims dead bytes)
 //   <invalid>             -> ERR bad_cmd\n
 
 // Memory layout in 16 MiB mmap arena (base = mem):
@@ -27,6 +29,7 @@
 //   [568..575]        u64 roadmap_len
 //   [576..583]        u64 debt_len
 //   [584..591]        u64 syms_len
+//   [592..599]        u64 dead_bytes (reclaimable via ATLAS_COMPACT)
 //   [704..831]        scratch for file read, hash indexing & RAM search
 //   [1024..1151]      sockaddr_un (sun_family=1 + "/run/gsd/gsd-ipc.sock\0", len=24)
 //   [1280..1343]      sock_path "/run/gsd/gsd-ipc.sock\0" (22 bytes)
@@ -318,7 +321,8 @@ effect(mmap) fn gsd_index_byte_step(st:int, i:int, mem:int) -> int =
 effect(mmap) fn gsd_build_ht(mem:int) -> int =
   let slen = gsd_get_u64(mem, 584) in
   let u0 = gsd_put_u64(mem, 552, 0) in
-  let u1 = iterate(gsd_ht_clear_step, 131072, 0, mem + 8388608 + (u0 & 0)) in
+  let u0d = gsd_put_u64(mem, 592, 0) in
+  let u1 = iterate(gsd_ht_clear_step, 131072, 0, mem + 8388608 + ((u0 + u0d) & 0)) in
   let u2 = gsd_put_u64(mem, 792, 1469598103934665603) in
   slen <= 0 ? ((u1 + u2) & 0) : (
     let r = iterate(gsd_index_byte_step, slen, 0, mem + ((u1 + u2) & 0)) in
@@ -419,7 +423,8 @@ effect(mmap) fn gsd_ht_upsert_step(done:int, k:int, mem:int) -> int =
                 let packed = (slen & 16777215) | ((llen & 1023) << 24) | (qtag << 34) in
                 let u2 = gsd_put_u64(ht, slot, packed + ((cp + nl) & 0)) in
                 let u3 = gsd_put_u64(mem, 584, slen + llen) in
-                1 + ((u2 + u3) & 0)
+                let u4 = gsd_put_u64(mem, 592, gsd_get_u64(mem, 592) + old_llen) in
+                1 + ((u2 + u3 + u4) & 0)
               )
             )
           )
@@ -464,6 +469,82 @@ effect(mmap) fn gsd_atlas_patch(mem:int, n:int) -> int =
         )
       )
     )
+  );
+
+// --- ATLAS_STATS & ATLAS_COMPACT (GS-V3-WAVE3-GSD-ATLAS-COMPACT-AND-500-STRESS) ---
+effect(mmap) fn gsd_format_atlas_stats(mem:int, out:int) -> int =
+  // "OK syms=<S> dead=<D> ht=<H> cap=8126000\n"
+  let p = gsd_emit_b(out, 0, 79) in
+  let p = gsd_emit_b(out, p, 75) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 115) in
+  let p = gsd_emit_b(out, p, 121) in
+  let p = gsd_emit_b(out, p, 109) in
+  let p = gsd_emit_b(out, p, 115) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 584)) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 100) in
+  let p = gsd_emit_b(out, p, 101) in
+  let p = gsd_emit_b(out, p, 97) in
+  let p = gsd_emit_b(out, p, 100) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 592)) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 104) in
+  let p = gsd_emit_b(out, p, 116) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, gsd_get_u64(mem, 552)) in
+  let p = gsd_emit_b(out, p, 32) in
+  let p = gsd_emit_b(out, p, 99) in
+  let p = gsd_emit_b(out, p, 97) in
+  let p = gsd_emit_b(out, p, 112) in
+  let p = gsd_emit_b(out, p, 61) in
+  let p = gsd_emit_u64_dec(mem, out, p, 8126000) in
+  gsd_emit_b(out, p, 10);
+
+effect(mmap) fn gsd_cmp_copy_to_scratch_step(acc:int, j:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let scr = mem + 9437184 in
+  let src_off = gsd_get_u64(mem, 720) in
+  let dst_off = gsd_get_u64(mem, 728) in
+  let u = buf_set_byte(scr, dst_off + j, buf_byte(syms, src_off + j) & 255) in
+  acc + (u & 0);
+
+effect(mmap) fn gsd_cmp_slot_step(dst_off:int, i:int, mem:int) -> int =
+  let ht = mem + 8388608 in
+  let slot = i * 8 in
+  let cur = gsd_get_u64(ht, slot) in
+  cur == 0 ? dst_off : (
+    let ls = cur & 16777215 in
+    let llen = (cur >> 24) & 1023 in
+    let tag = (cur >> 34) & 65535 in
+    (dst_off + llen > 7300000) ? dst_off : (
+      let u0 = gsd_put_u64(mem, 720, ls) in
+      let u1 = gsd_put_u64(mem, 728, dst_off) in
+      let cp = iterate(gsd_cmp_copy_to_scratch_step, llen, 0, mem + ((u0 + u1) & 0)) in
+      let packed = (dst_off & 16777215) | ((llen & 1023) << 24) | (tag << 34) in
+      let u2 = gsd_put_u64(ht, slot, packed + (cp & 0)) in
+      dst_off + llen + (u2 & 0)
+    )
+  );
+
+effect(mmap) fn gsd_cmp_copy_back_step(acc:int, j:int, mem:int) -> int =
+  let syms = mem + 262144 in
+  let scr = mem + 9437184 in
+  let u = buf_set_byte(syms, j, buf_byte(scr, j) & 255) in
+  acc + (u & 0);
+
+/// Deterministic live-only compaction of syms_buf using arena scratch [9437184..16737184].
+effect(mmap) fn gsd_atlas_compact(mem:int) -> int =
+  let dead = gsd_get_u64(mem, 592) in
+  let slen = gsd_get_u64(mem, 584) in
+  (dead == 0 || slen == 0 || slen > 7300000) ? 0 : (
+    let new_len = iterate(gsd_cmp_slot_step, 131072, 0, mem) in
+    let cb = new_len > 0 ? iterate(gsd_cmp_copy_back_step, new_len, 0, mem) : 0 in
+    let u0 = gsd_put_u64(mem, 584, new_len) in
+    let u1 = gsd_put_u64(mem, 592, 0) in
+    (cb + u0 + u1) & 0
   );
 
 /// Load all 4 Living Atlas artifacts into resident RAM cache and rebuild O(1) hash index.
@@ -777,6 +858,17 @@ effect(mmap, fs_ro, read, write, close) fn gsd_handle_client(mem:int, cfd:int) -
       (b6 == 82 && (buf_byte(rx, 7) & 255) == 69) ? (
         let u = gsd_reload_atlas(mem) in
         let l = gsd_format_status(mem + (u & 0), tx) in
+        let w = sys_write(cfd, tx, l) in
+        let cl = sys_close(cfd) in (w + cl) & 0
+      ) :
+      (b6 == 83 && n >= 11) ? (
+        let l = gsd_format_atlas_stats(mem, tx) in
+        let w = sys_write(cfd, tx, l) in
+        let cl = sys_close(cfd) in (w + cl) & 0
+      ) :
+      (b6 == 67 && n >= 13) ? (
+        let u = gsd_atlas_compact(mem) in
+        let l = gsd_format_atlas_stats(mem + (u & 0), tx) in
         let w = sys_write(cfd, tx, l) in
         let cl = sys_close(cfd) in (w + cl) & 0
       ) :
