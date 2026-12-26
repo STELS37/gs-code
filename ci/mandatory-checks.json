@@ -4072,6 +4072,36 @@
         "proof_carry_hit_miss_fail",
         "proof_carry_tamper_fail"
       ]
+    },
+    {
+      "id": "gsd-e2e-pipeline-gate",
+      "source": "tools/gs-swarm-daemon/gsd_e2e_pipeline.gs",
+      "inputs": [
+        "tools/gs-swarm-daemon/gsd_e2e_pipeline.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc 3-layer swarm pipeline (GCRA P0 bypass/429 -> GSD1 64-shard OCC micro-batch rollback -> GSSR0001 worker dispatch & tamper reject + TCP loopback handshake) passes deterministically under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "gcra_burst_not_throttled",
+        "gcra_p0_starved",
+        "occ_micro_batch_partial_rollback",
+        "gssr_bad_magic_accepted",
+        "gssr_hash_mismatch_accepted",
+        "gssr_over_budget_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_e2e_pipeline.elf\"; T2=\"$(mktemp /tmp/gs_ge2e2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_e2e_pipeline.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_e2e_pipeline.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_e2e_pipeline.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && test \"$OUT\" = \"E2E_OK\""
+      ],
+      "status": "active",
+      "tool": "gs-seed"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
