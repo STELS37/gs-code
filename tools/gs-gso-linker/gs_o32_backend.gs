@@ -1936,6 +1936,151 @@ fn print_emit_summary_cas(b:int, nfns:int, nrel:int, nbytes:int, t0:int, is_hit:
   let _w8 = is_hit == 1 ? sys_write(sq(1, _w7), " cache=hit\n", 11) : sys_write(sq(1, _w7), " cache=miss\n", 12) in
   sq(0, _w8);
 
+// Transitive import closure (arena >= 3801200):
+//   3801200=imp_scan_pos, 3801208=imp_n_seen, 3801216..3802239=imp_seen_hashes[128]
+effect(mmap)
+fn imp_hash_buf(b:int, off:int, n:int) -> int =
+  let _s = wr64(b, 3669960, 1469598103934665603) + wr64(b, 3669968, 2862933555777941757) in
+  let b1 = cas_hash_range(sq(b, _s), off, n) in
+  rd64(b1, 3669960);
+
+effect(mmap)
+fn imp_seen_has_step(b:int, i:int) -> int =
+  let h = rd64(b, 3801192) in
+  rd64(b, 3801216 + i * 8) == h ? b_wr64(b, 3801184, 1) : b;
+
+effect(mmap)
+fn imp_seen_has(b:int, h:int) -> int =
+  let n = rd64(b, 3801208) in
+  let _s = wr64(b, 3801192, h) + wr64(b, 3801184, 0) in
+  let b1 = iterate(imp_seen_has_step, n, sq(b, _s)) in
+  rd64(b1, 3801184);
+
+effect(mmap)
+fn imp_skip_ws_step(b:int, i:int) -> int =
+  let p = rd64(b, 3801160) in
+  let lim = rd64(b, 3801168) in
+  p >= lim ? b : (
+    let c = gb(b, 2621440 + p) in
+    (c == 32 || c == 9) ? b_wr64(b, 3801160, p + 1) : b
+  );
+
+effect(mmap)
+fn imp_skip_ws(b:int, p:int, lim:int) -> int =
+  let b1 = iterate(imp_skip_ws_step, 16, sq(b, wr64(b, 3801160, p) + wr64(b, 3801168, lim))) in
+  rd64(b1, 3801160);
+
+effect(mmap)
+fn imp_skip_eol_step(b:int, i:int) -> int =
+  let p = rd64(b, 3801160) in
+  let lim = rd64(b, 3801168) in
+  let done = rd64(b, 3801152) in
+  (done != 0 || p >= lim) ? b : (
+    gb(b, 2621440 + p) == 10 ? sq(b, wr64(b, 3801160, p + 1) + wr64(b, 3801152, 1)) : b_wr64(b, 3801160, p + 1)
+  );
+
+effect(mmap)
+fn imp_skip_eol(b:int, p:int, lim:int) -> int =
+  let rem = lim - p in
+  let step_n = rem > 256 ? 256 : (rem + 1) in
+  let b1 = iterate(imp_skip_eol_step, step_n, sq(b, wr64(b, 3801160, p) + wr64(b, 3801168, lim) + wr64(b, 3801152, 0))) in
+  rd64(b1, 3801160);
+
+effect(mmap)
+fn imp_copy_tok_step(b:int, i:int) -> int =
+  let p = rd64(b, 3801160) in
+  let lim = rd64(b, 3801168) in
+  let dst = rd64(b, 3801176) in
+  let done = rd64(b, 3801152) in
+  (done != 0 || p >= lim || dst >= 470) ? b : (
+    let c = gb(b, 2621440 + p) in
+    (c == 34 || c == 59 || c == 32 || c == 9 || c == 13 || c == 10) ? b_wr64(b, 3801152, 1) : (
+      sq(b, sb(b, 5632 + dst, c) + wr64(b, 3801160, p + 1) + wr64(b, 3801176, dst + 1))
+    )
+  );
+
+effect(mmap)
+fn imp_match_kw(b:int, p:int, lim:int) -> int =
+  p + 7 > lim ? 0 : (
+  gb(b, 2621440 + p) != 105 ? 0 : (
+  gb(b, 2621440 + p + 1) != 109 ? 0 : (
+  gb(b, 2621440 + p + 2) != 112 ? 0 : (
+  gb(b, 2621440 + p + 3) != 111 ? 0 : (
+  gb(b, 2621440 + p + 4) != 114 ? 0 : (
+  gb(b, 2621440 + p + 5) != 116 ? 0 : (
+  (gb(b, 2621440 + p + 6) == 32 || gb(b, 2621440 + p + 6) == 9) ? 1 : 0)))))));
+
+effect(mmap)
+fn imp_is_std_slice(b:int, plen:int) -> int =
+  plen != 12 ? 0 : (
+  gb(b, 5632) != 115 ? 0 : (
+  gb(b, 5633) != 116 ? 0 : (
+  gb(b, 5634) != 100 ? 0 : (
+  gb(b, 5635) != 47 ? 0 : (
+  gb(b, 5636) != 115 ? 0 : (
+  gb(b, 5637) != 108 ? 0 : (
+  gb(b, 5638) != 105 ? 0 : (
+  gb(b, 5639) != 99 ? 0 : (
+  gb(b, 5640) != 101 ? 0 : (
+  gb(b, 5641) != 46 ? 0 : (
+  gb(b, 5642) != 103 ? 0 : (
+  gb(b, 5643) != 115 ? 0 : 1))))))))))));
+
+effect(mmap, openat, read, close)
+fn auto_imp_try_load(b:int, plen:int) -> int =
+  let has_ext = (plen >= 3 && gb(b, 5632 + plen - 3) == 46 && gb(b, 5632 + plen - 2) == 103 && gb(b, 5632 + plen - 1) == 115) ? 1 : 0 in
+  let flen = has_ext == 1 ? plen : (plen + 3) in
+  let _ex = has_ext == 1 ? sb(b, 5632 + plen, 0) : (sb(b, 5632 + plen, 46) + sb(b, 5632 + plen + 1, 103) + sb(b, 5632 + plen + 2, 115) + sb(b, 5632 + plen + 3, 0)) in
+  let b1 = sq(b, _ex) in
+  imp_is_std_slice(b1, flen) == 1 ? b1 : (
+    let h = imp_hash_buf(b1, 5632, flen) in
+    let n_seen = rd64(b1, 3801208) in
+    let n_mods = rd64(b1, 720000) in
+    (imp_seen_has(b1, h) == 1 || n_seen >= 128 || n_mods >= 128) ? b1 : (
+      let cur = rd64(b1, 56) in
+      let avail = 1048576 - cur in
+      avail <= 16 ? b1 : (
+        let n = read_nofollow(b1, 5632, 2621440 + cur, avail) in
+        n <= 0 ? b1 : (
+          let end_off = cur + n + 1 in
+          sq(b1,
+            wr64(b1, 3801216 + n_seen * 8, h) +
+            wr64(b1, 3801208, n_seen + 1) +
+            sb(b1, 2621440 + cur + n, 10) +
+            wr64(b1, 56, end_off) +
+            wr64(b1, 720896 + n_mods * 8, end_off) +
+            wr64(b1, 720000, n_mods + 1))
+        )
+      )
+    )
+  );
+
+effect(mmap, openat, read, close)
+fn auto_imp_line_step(b:int, i:int) -> int =
+  let p0 = rd64(b, 3801200) in
+  let lim = rd64(b, 56) in
+  p0 >= lim ? b : (
+    let at_sol = (p0 == 0 || gb(b, 2621440 + p0 - 1) == 10) ? 1 : 0 in
+    let p1 = at_sol == 1 ? imp_skip_ws(b, p0, lim) : p0 in
+    let is_imp = at_sol == 1 ? imp_match_kw(b, p1, lim) : 0 in
+    let p_next = imp_skip_eol(b, p0, lim) in
+    is_imp == 0 ? b_wr64(b, 3801200, p_next) : (
+      let p2 = imp_skip_ws(b, p1 + 7, lim) in
+      let p3a = (p2 < lim && gb(b, 2621440 + p2) == 34) ? (p2 + 1) : p2 in
+      let p3 = (p3a + 2 < lim && gb(b, 2621440 + p3a) == 46 && gb(b, 2621440 + p3a + 1) == 47) ? (p3a + 2) : p3a in
+      let _s = wr64(b, 3801160, p3) + wr64(b, 3801168, lim) + wr64(b, 3801176, 0) + wr64(b, 3801152, 0) in
+      let bt = iterate(imp_copy_tok_step, 460, sq(b, _s)) in
+      let plen = rd64(bt, 3801176) in
+      let bl = plen > 0 ? auto_imp_try_load(bt, plen) : bt in
+      b_wr64(bl, 3801200, p_next)
+    )
+  );
+
+effect(mmap, openat, read, close)
+fn auto_imp_resolve(b:int) -> int =
+  let _s = wr64(b, 3801200, 0) + wr64(b, 3801208, 0) in
+  iterate(auto_imp_line_step, 16384, sq(b, _s));
+
 effect(mmap, openat, mkdir, read, write, close, clock_gettime, exit)
 fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
   let t0 = now_us(b) in
@@ -1955,12 +2100,14 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
     wr64(b1, 104, sec_len) + wr64(b1, 112, 0) + wr64(b1, 208, -1) +
     wr64(b1, 720000, n_mods) + wr64(b1, 720008, -1) +
     wr64(b1, 720016, 0) + wr64(b1, 720024, 0) + wr64(b1, 720032, 0) in
-  let b2 = (_mk1 + _mk2 + _in) != 999999999 ? iterate(load_mod_step, n_mods, b1) : b1 in
+  let b2l = (_mk1 + _mk2 + _in) != 999999999 ? iterate(load_mod_step, n_mods, b1) : b1 in
+  let b2 = rd64(b2l, 72) == 0 ? auto_imp_resolve(b2l) : b2l in
   rd64(b2, 72) != 0 ? (
     sq(2, sys_write(1, "O32_EMIT_ERR=MOD_IO\n", 20))
   ) : (
+    let eff_mods = rd64(b2, 720000) in
     let src_len = rd64(b2, 56) in
-    let bh = cas_compute_src_key(b2, n_mods, src_len) in
+    let bh = cas_compute_src_key(b2, eff_mods, src_len) in
     let h_src = rd64(bh, 3669984) in
     let c_src = rd64(bh, 3669992) in
     let hit = is_lib == 0 ? cas_try_hit(bh, h_src, c_src) : 0 in
