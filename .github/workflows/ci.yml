@@ -5683,6 +5683,40 @@ jobs:
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/upstart-conf-hdr-pure-gs/upstart_conf_hdr_pure.elf >/dev/null || { echo 'FAIL: upstart-conf-hdr-pure-gs' >&2; exit 1; }
 
+      - name: Verify default-cups-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-cups-etc-hdr-pure-gs/default_cups_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-cups-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify goproxy-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/goproxy-yaml-cfg-hdr-pure-gs/goproxy_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: goproxy-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify koa-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/koa-yaml-cfg-hdr-pure-gs/koa_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: koa-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify nomad-csi-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nomad-csi-hcl-hdr-pure-gs/nomad_csi_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: nomad-csi-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify paimon-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/paimon-json-cfg-hdr-pure-gs/paimon_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: paimon-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-oath-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-oath-conf-etc-hdr-pure-gs/pam_oath_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-oath-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify s6-overlay-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/s6-overlay-conf-hdr-pure-gs/s6_overlay_conf_hdr_pure.elf >/dev/null || { echo 'FAIL: s6-overlay-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-eventtypes-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-eventtypes-conf-hdr-pure-gs/splunk_eventtypes_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-eventtypes-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-blackhole-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-blackhole-hdr-pure-gs/systemd_networkd_blackhole_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-blackhole-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-cls-fw-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-cls-fw-hdr-pure-gs/systemd_networkd_cls_fw_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-cls-fw-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify typeguard-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/typeguard-toml-hdr-pure-gs/typeguard_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: typeguard-toml-hdr-pure-gs' >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
