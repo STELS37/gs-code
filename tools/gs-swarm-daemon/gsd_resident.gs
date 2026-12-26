@@ -879,24 +879,20 @@ effect(mmap) fn gsd_find_byte_step(st:int, i:int, mem:int) -> int =
     )
   );
 
+effect(mmap) fn gsd_swar_has_byte(w:int, mask:int) -> int =
+  let x = w ^ mask in
+  ((x - 72340172838076673) & (x ^ (0 - 1)) & (0 - 9187201950435737472)) != 0 ? 1 : 0;
+
 effect(mmap) fn gsd_find_chunk8_step(st:int, k:int, mem:int) -> int =
   let hits = (st >> 25) & 127 in
   hits >= 50 ? st : (
     let syms = mem + 262144 in
     let b = k << 3 in
     let matched = (st >> 24) & 1 in
-    let c0 = buf_byte(syms, b) & 255 in
-    let c1 = buf_byte(syms, b + 1) & 255 in
-    let c2 = buf_byte(syms, b + 2) & 255 in
-    let c3 = buf_byte(syms, b + 3) & 255 in
-    let c4 = buf_byte(syms, b + 4) & 255 in
-    let c5 = buf_byte(syms, b + 5) & 255 in
-    let c6 = buf_byte(syms, b + 6) & 255 in
-    let c7 = buf_byte(syms, b + 7) & 255 in
-    let any_nl = (c0 == 10 || c1 == 10 || c2 == 10 || c3 == 10 || c4 == 10 || c5 == 10 || c6 == 10 || c7 == 10) ? 1 : 0 in
+    let w = buf_u64(syms, b) in
+    let any_nl = gsd_swar_has_byte(w, 723401728380766730) in
     (matched == 1 && any_nl == 0) ? st : (
-      let q0 = gsd_get_u64(mem, 720) in
-      let any_q0 = (c0 == q0 || c1 == q0 || c2 == q0 || c3 == q0 || c4 == q0 || c5 == q0 || c6 == q0 || c7 == q0) ? 1 : 0 in
+      let any_q0 = gsd_swar_has_byte(w, buf_u64(mem, 728)) in
       (matched == 0 && any_nl == 0 && any_q0 == 0) ? st : (
         let s0 = gsd_find_byte_step(st, b, mem) in
         let s1 = gsd_find_byte_step(s0, b + 1, mem) in
@@ -923,8 +919,9 @@ effect(mmap) fn gsd_atlas_find(mem:int, q_start:int, q_len:int) -> int =
     let u0 = gsd_put_u64(mem, 704, q_start) in
     let u1 = gsd_put_u64(mem, 712, q_len) in
     let u2 = gsd_put_u64(mem, 720, q0) in
+    let u2m = gsd_put_u64(mem, 728, q0 * 72340172838076673) in
     let u3 = gsd_put_u64(mem, 744, 0) in
-    let qh = iterate(gsd_hash_q_step, q_len, 1469598103934665603, mem + ((u0 + u1 + u2 + u3) & 0)) in
+    let qh = iterate(gsd_hash_q_step, q_len, 1469598103934665603, mem + ((u0 + u1 + u2 + u2m + u3) & 0)) in
     let u4 = gsd_put_u64(mem, 776, qh & 131071) in
     let u5 = gsd_put_u64(mem, 784, qh & 65535) in
     let pr = iterate(gsd_ht_probe_step, 128, 0, mem + ((u4 + u5) & 0)) in
