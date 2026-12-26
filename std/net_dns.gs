@@ -644,10 +644,10 @@ effect(mmap)
 fn std_dns_pkt_hdr_check(ptr:int, len:int) -> int =
   ptr <= 0 || len < 0 ? (0 - 22) :
   len < 12 ? (0 - 70) :
-  let qd = (bslice_read_u8(ptr, len, 4) << 8) | bslice_read_u8(ptr, len, 5) in
-  let an = (bslice_read_u8(ptr, len, 6) << 8) | bslice_read_u8(ptr, len, 7) in
-  let ns = (bslice_read_u8(ptr, len, 8) << 8) | bslice_read_u8(ptr, len, 9) in
-  let ar = (bslice_read_u8(ptr, len, 10) << 8) | bslice_read_u8(ptr, len, 11) in
+  let qd = std_bin_get_u16_be(ptr, 4) in
+  let an = std_bin_get_u16_be(ptr, 6) in
+  let ns = std_bin_get_u16_be(ptr, 8) in
+  let ar = std_bin_get_u16_be(ptr, 10) in
   (qd > 64 || an > 256 || ns > 256 || ar > 256) ? (0 - 71) :
   ((qd + an + ns + ar) * 5 > len) ? (0 - 70) : 0;
 
