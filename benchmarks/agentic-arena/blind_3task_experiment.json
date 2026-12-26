@@ -288,5 +288,61 @@
       "rs_tg (11 sites in S4)"
     ],
     "llm_api_scores": null
+  },
+  "mp4f_wave2_wrapper_inlining": {
+    "status": "VERIFIED_AND_PUSHED",
+    "base_commit": "54fcd12af661634661af0b0c6e1757061b5dde12",
+    "inlined_sites_total": 262,
+    "details": {
+      "S3_record_projector": {
+        "tf_n_inlined": 161,
+        "tf_n_skipped_complex": 10,
+        "tf_f_inlined": 34,
+        "tf_f_skipped_complex": 6,
+        "mirror_sha256": "a5c2705e46faf6ff5c2915905e6baa69d3cbd808d67524df1ace2f14e2479067"
+      },
+      "S4_record_emitter": {
+        "rs_tok_inlined": 38,
+        "rs_rw_inlined": 18,
+        "rs_tg_inlined": 11,
+        "mirror_sha256": "dc0f109ce831a231b90db3142d5daf412963d3aca6459ad15a2eca142c2c557b"
+      }
+    },
+    "fixed_point_5of5_temp_only": {
+      "status": "5/5_PASS",
+      "committed_to_git": false,
+      "sha256": {
+        "S1": "b355ad726962c7f46b161463c7654eac6b84f1a3a59e934aa3b4cc4becf09f9d",
+        "S2": "292d96a93f0ab4184d552235ebee55f9949b389c6040ecc3ec9220ec251693b3",
+        "S3": "7efe8c8ed51927820233025173a2d4946ab29afab4e4971fc614af73bdc40561",
+        "S4": "ae77f186e3880a1f31521a43c54cae6c4536bd791bcba3f121acecf0b813e414",
+        "S5": "55a1bb83b1e72686d37f11a8835b195ee2ca5690584fa95a4634e6159a0f1261"
+      }
+    },
+    "before_after_3run_median": {
+      "gs_agentic_arena_gs": {
+        "before_wall_ms": 3457.88,
+        "after_wall_ms": 3344.8,
+        "wall_delta_ms": -113.08,
+        "wall_delta_pct": -3.27,
+        "before_utime_ms": 2970.38,
+        "after_utime_ms": 2908.46,
+        "utime_delta_ms": -61.92,
+        "utime_delta_pct": -2.08,
+        "output_bytes": 256682,
+        "output_sha256": "df8889b7a6be7044bbb7aa82a9dbef53f1b3ec3022a9c4fa4c49c873a6ce3703"
+      },
+      "ship_gs_3fn": {
+        "before_wall_ms": 31.83,
+        "after_wall_ms": 31.06,
+        "wall_delta_ms": -0.77,
+        "before_utime_ms": 30.94,
+        "after_utime_ms": 28.75,
+        "utime_delta_ms": -2.19,
+        "output_bytes": 2263,
+        "output_sha256_prefix": "2b0b2add9a40f358"
+      }
+    },
+    "llm_api_scores": null
   }
 }
