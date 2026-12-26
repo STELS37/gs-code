@@ -207,16 +207,6 @@ effect(mmap) fn gm_write_symstore_path(dst:int) -> int =
   let z = gm_sb(dst, 44, 0) in
   44 + ((a + b + c + d + e + f + g + h + k + m + n + z) & 0);
 
-effect(mmap) fn gm_write_cas_build_path(dst:int) -> int =
-  let a = gm_sb(dst, 0, 46) + gm_sb(dst, 1, 103) + gm_sb(dst, 2, 115) + gm_sb(dst, 3, 45) in
-  let b = gm_sb(dst, 4, 99) + gm_sb(dst, 5, 97) + gm_sb(dst, 6, 99) + gm_sb(dst, 7, 104) in
-  let c = gm_sb(dst, 8, 101) + gm_sb(dst, 9, 47) + gm_sb(dst, 10, 99) + gm_sb(dst, 11, 97) in
-  let d = gm_sb(dst, 12, 115) + gm_sb(dst, 13, 47) + gm_sb(dst, 14, 103) + gm_sb(dst, 15, 115) in
-  let e = gm_sb(dst, 16, 95) + gm_sb(dst, 17, 98) + gm_sb(dst, 18, 117) + gm_sb(dst, 19, 105) in
-  let f = gm_sb(dst, 20, 108) + gm_sb(dst, 21, 100) + gm_sb(dst, 22, 46) + gm_sb(dst, 23, 101) in
-  let g = gm_sb(dst, 24, 108) + gm_sb(dst, 25, 102) + gm_sb(dst, 26, 0) in
-  26 + ((a + b + c + d + e + f + g) & 0);
-
 effect(mmap) fn gm_write_cas_land_path(dst:int) -> int =
   // ".gs-cache/cas/gs_land.elf\0"
   let a = gm_sb(dst, 0, 46) + gm_sb(dst, 1, 103) + gm_sb(dst, 2, 115) + gm_sb(dst, 3, 45) in
@@ -2343,18 +2333,8 @@ effect(mmap) fn gm_p5b_is_twophase(p:int) -> int =
   (gm_ub(p, 0) == 45 && gm_ub(p, 1) == 45 && gm_ub(p, 2) == 116 && gm_ub(p, 3) == 119 && gm_ub(p, 4) == 111 && gm_ub(p, 5) == 45 && gm_ub(p, 6) == 112 && gm_ub(p, 7) == 104 && gm_ub(p, 8) == 97 && gm_ub(p, 9) == 115 && gm_ub(p, 10) == 101 && gm_ub(p, 11) == 0) ? 1 : 0;
 effect(mmap) fn gm_p5b_is_list_dom(p:int) -> int =
   (gm_ub(p, 0) == 45 && gm_ub(p, 1) == 45 && gm_ub(p, 2) == 108 && gm_ub(p, 3) == 105 && gm_ub(p, 4) == 115 && gm_ub(p, 5) == 116 && gm_ub(p, 6) == 45 && gm_ub(p, 7) == 100 && gm_ub(p, 8) == 111 && gm_ub(p, 9) == 109 && gm_ub(p, 10) == 97 && gm_ub(p, 11) == 105 && gm_ub(p, 12) == 110 && gm_ub(p, 13) == 115 && gm_ub(p, 14) == 0) ? 1 : 0;
-effect(mmap) fn gm_p5b_is_plan(p:int) -> int =
-  (gm_ub(p, 0) == 112 && gm_ub(p, 1) == 108 && gm_ub(p, 2) == 97 && gm_ub(p, 3) == 110 && gm_ub(p, 4) == 0) ? 1 : 0;
-effect(mmap) fn gm_p5b_is_scan(p:int) -> int =
-  (gm_ub(p, 0) == 115 && gm_ub(p, 1) == 99 && gm_ub(p, 2) == 97 && gm_ub(p, 3) == 110 && gm_ub(p, 4) == 0) ? 1 : 0;
 effect(mmap) fn gm_p5b_is_selftest(p:int) -> int =
   (gm_ub(p, 0) == 45 && gm_ub(p, 1) == 45 && gm_ub(p, 2) == 115 && gm_ub(p, 3) == 101 && gm_ub(p, 4) == 108 && gm_ub(p, 5) == 102 && gm_ub(p, 6) == 116 && gm_ub(p, 7) == 101 && gm_ub(p, 8) == 115 && gm_ub(p, 9) == 116 && gm_ub(p, 10) == 0) ? 1 : 0;
-effect(mmap) fn gm_p5b_is_no_o32(p:int) -> int =
-  (gm_ub(p, 0) == 45 && gm_ub(p, 1) == 45 && gm_ub(p, 2) == 110 && gm_ub(p, 3) == 111 && gm_ub(p, 4) == 45 && gm_ub(p, 5) == 111 && gm_ub(p, 6) == 51 && gm_ub(p, 7) == 50 && gm_ub(p, 8) == 45 && gm_ub(p, 9) == 99 && gm_ub(p, 10) == 97 && gm_ub(p, 11) == 115 && gm_ub(p, 12) == 0) ? 1 : 0;
-effect(mmap) fn gm_p5b_is_o32(p:int) -> int =
-  (gm_ub(p, 0) == 45 && gm_ub(p, 1) == 45 && gm_ub(p, 2) == 111 && gm_ub(p, 3) == 51 && gm_ub(p, 4) == 50 && gm_ub(p, 5) == 45 && gm_ub(p, 6) == 99 && gm_ub(p, 7) == 97 && gm_ub(p, 8) == 115 && gm_ub(p, 9) == 0) ? 1 : 0;
-effect(mmap) fn gm_p5b_is_legacy(p:int) -> int =
-  (gm_ub(p, 0) == 45 && gm_ub(p, 1) == 45 && gm_ub(p, 2) == 108 && gm_ub(p, 3) == 101 && gm_ub(p, 4) == 103 && gm_ub(p, 5) == 97 && gm_ub(p, 6) == 99 && gm_ub(p, 7) == 121 && gm_ub(p, 8) == 0) ? 1 : 0;
 effect(mmap) fn gm_p5b_w_hdr(d:int) -> int =
   let _c0 = gm_sb(d, 0, 35) + gm_sb(d, 1, 105) + gm_sb(d, 2, 100) + gm_sb(d, 3, 9) + gm_sb(d, 4, 99) + gm_sb(d, 5, 97) + gm_sb(d, 6, 116) + gm_sb(d, 7, 101) in
   let _c1 = gm_sb(d, 8, 103) + gm_sb(d, 9, 111) + gm_sb(d, 10, 114) + gm_sb(d, 11, 121) + gm_sb(d, 12, 9) + gm_sb(d, 13, 116) + gm_sb(d, 14, 111) + gm_sb(d, 15, 111) in
@@ -2446,17 +2426,6 @@ effect(mmap) fn gm_p5b_w_f_ri(d:int) -> int =
   let _c1 = gm_sb(d, 8, 101) + gm_sb(d, 9, 45) + gm_sb(d, 10, 105) + gm_sb(d, 11, 109) + gm_sb(d, 12, 112) + gm_sb(d, 13, 111) + gm_sb(d, 14, 114) + gm_sb(d, 15, 116) in
   let _c2 = gm_sb(d, 16, 115) + gm_sb(d, 17, 0) in
   (_c0 + _c1 + _c2) & 0;
-effect(mmap) fn gm_p5b_w_f_dep(d:int) -> int =
-  let _c0 = gm_sb(d, 0, 45) + gm_sb(d, 1, 45) + gm_sb(d, 2, 100) + gm_sb(d, 3, 101) + gm_sb(d, 4, 112) + gm_sb(d, 5, 0) in
-  (_c0) & 0;
-effect(mmap) fn gm_p5b_w_f_noiso(d:int) -> int =
-  let _c0 = gm_sb(d, 0, 45) + gm_sb(d, 1, 45) + gm_sb(d, 2, 110) + gm_sb(d, 3, 111) + gm_sb(d, 4, 45) + gm_sb(d, 5, 105) + gm_sb(d, 6, 115) + gm_sb(d, 7, 111) in
-  let _c1 = gm_sb(d, 8, 108) + gm_sb(d, 9, 97) + gm_sb(d, 10, 116) + gm_sb(d, 11, 101) + gm_sb(d, 12, 0) in
-  (_c0 + _c1) & 0;
-effect(mmap) fn gm_p5b_w_arena(d:int) -> int =
-  let _c0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 115) + gm_sb(d, 2, 116) + gm_sb(d, 3, 100) + gm_sb(d, 4, 47) + gm_sb(d, 5, 97) + gm_sb(d, 6, 114) + gm_sb(d, 7, 101) in
-  let _c1 = gm_sb(d, 8, 110) + gm_sb(d, 9, 97) + gm_sb(d, 10, 46) + gm_sb(d, 11, 103) + gm_sb(d, 12, 115) + gm_sb(d, 13, 0) in
-  (_c0 + _c1) & 0;
 effect(mmap) fn gm_p5b_w_vp_pfx(d:int) -> int =
   let _c0 = gm_sb(d, 0, 47) + gm_sb(d, 1, 116) + gm_sb(d, 2, 109) + gm_sb(d, 3, 112) + gm_sb(d, 4, 47) + gm_sb(d, 5, 103) + gm_sb(d, 6, 115) + gm_sb(d, 7, 95) in
   let _c1 = gm_sb(d, 8, 118) + gm_sb(d, 9, 112) + gm_sb(d, 10, 50) + gm_sb(d, 11, 95) + gm_sb(d, 12, 0) in
@@ -3618,19 +3587,6 @@ fn gm_p5c_do_check_inner(mem:int, argc:int, base:int, root_ptr:int) -> int =
   );
 
 effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group)
-fn gm_p5c_do_check(mem:int, argc:int) -> int =
-  let has_root = (argc >= 4 && gm_p5_is_root(gm_arg(mem, 2)) == 1) ? 1 : 0 in
-  let base = has_root == 1 ? 4 : 2 in
-  let root_ptr = has_root == 1 ? gm_arg(mem, 3) : (let _u = gm_sb(mem + 600, 0, 46) + gm_sb(mem + 600, 1, 0) in mem + 600 + (_u & 0)) in
-  argc <= base ? (
-    let _ws = gm_p5c_w_1(mem + 3000) in
-    let _j = gm_ev_join(mem, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
-    let _wc = gm_p5c_w_3(mem + 3200) + gm_p5c_w_4(mem + 3216) in
-    let av = mem + 2048 in
-    let _a = gm_put_u64_le(av, 0, mem + 1024) + gm_put_u64_le(av, 8, mem + 3200) + gm_put_u64_le(av, 16, mem + 3216) + gm_put_u64_le(av, 24, 0) in
-    gm_p5c_exec_vec(mem, mem + 1024 + ((_j + _wc + _a) & 0), av)
-  ) : gm_p5c_do_check_inner(mem, argc, base, root_ptr);
-
 effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group)
 fn gm_p5c_mcp_selftest(mem:int, bin:int) -> int =
   let ipipe = mem + 4096 in
@@ -4158,14 +4114,6 @@ fn ga_w_verify(dst:int) -> int =
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6) & 0;
 
 effect(mmap)
-fn ga_w_lint(dst:int) -> int =
-  let _k0 = ga_sb(dst, 0, 108) in
-  let _k1 = ga_sb(dst, 1, 105) in
-  let _k2 = ga_sb(dst, 2, 110) in
-  let _k3 = ga_sb(dst, 3, 116) in
-  let _k4 = ga_sb(dst, 4, 0) in
-  (_k0 + _k1 + _k2 + _k3 + _k4) & 0;
-
 effect(mmap)
 fn ga_w_target_route(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 8227360073151832436) in
@@ -4177,13 +4125,6 @@ fn ga_w_target_route(dst:int) -> int =
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5) & 0;
 
 effect(mmap)
-fn ga_w_audit_tree(dst:int) -> int =
-  let _k0 = ga_put_u64_le(dst, 0, 8247266795629868385) in
-  let _k1 = ga_sb(dst, 8, 101) in
-  let _k2 = ga_sb(dst, 9, 101) in
-  let _k3 = ga_sb(dst, 10, 0) in
-  (_k0 + _k1 + _k2 + _k3) & 0;
-
 effect(mmap)
 fn ga_w_r_build(dst:int) -> int =
   let _k0 = ga_put_u64_le(dst, 0, 7308916084695787900) in
@@ -4710,9 +4651,6 @@ effect(mmap)
 fn ga_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
 
 effect(mmap)
-fn ga_is_idch(c:int) -> int =
-  ((c>=65 && c<=90) || (c>=97 && c<=122) || (c>=48 && c<=57) || c==95) ? 1 : 0;
-
 effect(mmap)
 fn ga_write_dec_step(acc:int, _i:int, ctx:int) -> int =
   let v = acc >> 16 in
@@ -4869,9 +4807,6 @@ fn ga_is_infer_abi(p:int) -> int =
    ga_ub(p,5)==45 && ga_ub(p,6)==97 && ga_ub(p,7)==98 && ga_ub(p,8)==105 && ga_ub(p,9)==0) ? 1 : 0;
 
 effect(mmap)
-fn ga_is_cli_cmd(p:int) -> int =
-  (ga_ub(p,0)==105 && ga_ub(p,1)==115 && ga_ub(p,2)==45 && ga_ub(p,3)==99 && ga_ub(p,4)==108 && ga_ub(p,5)==105 && ga_ub(p,6)==0) ? 1 : 0;
-
 effect(mmap, fs_rw, read, write, close, exit_group)
 fn ga_do_infer_abi(mem:int, argc:int, base:int) -> int =
   argc <= base ? (
