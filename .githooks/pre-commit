@@ -332,4 +332,47 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/|integration/[^/]+/
   done
 fi
 
+# GSBUNDLE_INTEGRITY_GUARD: fail-closed against UTF-8 U+FFFD corruption in *.gsbundle
+# and strict entry-length/SHA-256 verification for selfhost-pure-gs/gates-archive.gsbundle.
+_gsb_staged="$(git diff --cached --name-only --diff-filter=ACM -- '*.gsbundle' 2>/dev/null || true)"
+if [ -n "$_gsb_staged" ]; then
+  python3 - $_gsb_staged << 'GSB_PY' || exit 1
+import sys, hashlib, subprocess
+bad = 0
+for path in sys.argv[1:]:
+    data = subprocess.check_output(["git", "show", f":{path}"])
+    fffd = data.count(b"\xef\xbf\xbd")
+    if fffd > 0:
+        print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL {path}: utf8_fffd={fffd}", file=sys.stderr)
+        bad = 1
+    if path == "selfhost-pure-gs/gates-archive.gsbundle":
+        nl1 = data.find(b"\n")
+        nl2 = data.find(b"\n", nl1+1)
+        nl3 = data.find(b"\n", nl2+1)
+        cnt = int(data[nl1+1:nl2].split()[1])
+        tot = int(data[nl2+1:nl3].split()[1])
+        pos, n, s = nl3 + 1, 0, 0
+        while pos < len(data):
+            nl = data.find(b"\n", pos)
+            if nl < 0: break
+            parts = data[pos:nl].decode("utf-8", "replace").split("\t")
+            if len(parts) != 3:
+                print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL {path}: bad_hdr pos={pos}", file=sys.stderr)
+                bad = 1; break
+            ep, sz_s, h_exp = parts
+            sz = int(sz_s)
+            pos = nl + 1
+            body = data[pos:pos+sz]
+            if len(body) != sz or hashlib.sha256(body).hexdigest() != h_exp:
+                print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL {path}: sha_or_len_mismatch entry={ep}", file=sys.stderr)
+                bad = 1; break
+            n += 1; s += sz; pos += sz
+            if pos < len(data) and data[pos:pos+1] == b"\n":
+                pos += 1
+        if n != cnt or s != tot:
+            print(f"GSBUNDLE_INTEGRITY_GUARD_FAIL {path}: count={n}/{cnt} bytes={s}/{tot}", file=sys.stderr)
+            bad = 1
+sys.exit(bad)
+GSB_PY
+fi
 exit 0
