@@ -2,30 +2,13 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
-RT="/srv/projects/gs-code/selfhost-pure-gs/runtime"
+ROOT="$(cd "$DIR/../.." && pwd)"
 GATE="$DIR/gs_arena_dedup_gate.elf"
 BUILD_TMP="$(mktemp -d /tmp/agentic_arena_scanner_build.XXXXXX)"
 trap 'rm -rf "$BUILD_TMP"' EXIT
 
-for mod in gs_rt_fs gs_rt_proc gs_rt_arena gs_rt_crypto; do
-  as --64 "$RT/$mod.s" -o "$BUILD_TMP/$mod.o"
-done
-
-gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone \
-  -Os -Wall -Wextra -Werror \
-  "$DIR/gs_arena_dedup_scanner.c" -o "$BUILD_TMP/gs_arena_dedup_scanner.o"
-
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  "$BUILD_TMP/gs_arena_dedup_scanner.o" \
-  "$BUILD_TMP/gs_rt_fs.o" "$BUILD_TMP/gs_rt_proc.o" \
-  "$BUILD_TMP/gs_rt_arena.o" "$BUILD_TMP/gs_rt_crypto.o" \
-  -o "$BUILD_TMP/s1.elf"
-
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  "$BUILD_TMP/gs_arena_dedup_scanner.o" \
-  "$BUILD_TMP/gs_rt_fs.o" "$BUILD_TMP/gs_rt_proc.o" \
-  "$BUILD_TMP/gs_rt_arena.o" "$BUILD_TMP/gs_rt_crypto.o" \
-  -o "$BUILD_TMP/s2.elf"
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_arena_dedup_scanner.gs" "$BUILD_TMP/s1.elf" --cli --no-isolate >/dev/null
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_arena_dedup_scanner.gs" "$BUILD_TMP/s2.elf" --cli --no-isolate >/dev/null
 
 H1="$(sha256sum "$BUILD_TMP/s1.elf" | awk '{print $1}')"
 H2="$(sha256sum "$BUILD_TMP/s2.elf" | awk '{print $1}')"
@@ -47,14 +30,5 @@ if [ "$INTERP" != "0" ] || [ "$DYN_SEC" != "0" ] || [ "$NEEDED" != "0" ]; then
 fi
 
 env -i PATH="" "$DIR/gs_arena_test_runner.elf" --scanner "$DIR/gs_arena_dedup_scanner.elf" "$GATE" "$BUILD_TMP"
-
-cd "$DIR"
-sha256sum gs_arena_dedup_gate.c gs_arena_dedup_gate.elf build_and_test.sh \
-          gs_arena_dedup_scanner.c gs_arena_dedup_scanner.elf build_and_test_scanner.sh \
-          gs_arena_test_runner.c gs_arena_test_runner.elf > SHA256SUMS
-sha256sum -c SHA256SUMS
-JS_MJS_COUNT="$(find "$DIR" -type f \( -name '*.js' -o -name '*.mjs' \) | wc -l)"
-MCPBACKUP_COUNT="$(find "$DIR" -type f -name '*mcpbackup*' | wc -l)"
-echo "SHA256SUMS_OK=$(wc -l < SHA256SUMS) JS_MJS_COUNT=$JS_MJS_COUNT MCPBACKUP_COUNT=$MCPBACKUP_COUNT"
 ls -la "$DIR/gs_arena_dedup_scanner.elf"
 sha256sum "$DIR/gs_arena_dedup_scanner.elf"
