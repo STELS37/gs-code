@@ -135,9 +135,14 @@ fn ge_mcp_route_lane(is_p0:int, port_p0:int, port_bk:int) -> int =
 fn ge_wal_checksum(sh:int, ver:int, seq:int, sym:int) -> int =
   ((sh * 1099511628211) ^ (ver * 1315423911) ^ (seq * 2654435761) ^ (sym * 40503) ^ 1469598103934665603) & 4294967295;
 
-effect(mmap)
+fn ge_hex_nib(n:int) -> int =
+  let v = n & 15 in
+  v < 10 ? (48 + v) : (87 + v);
+
+effect(mmap, proc)
 fn ge_wal_write_path(buf:int) -> int =
-  // "/tmp/gsd_loop_wal.bin\0" (22 bytes)
+  // "/tmp/gsd_loop_wal_XXXXXXXX.bin\0" (31 bytes, PID-isolated for parallel instances)
+  let pid = sys_getpid() & 4294967295 in
   let b0 = buf_set_byte(buf, 0, 47) in
   let b1 = buf_set_byte(buf, 1, 116) in
   let b2 = buf_set_byte(buf, 2, 109) in
@@ -155,12 +160,21 @@ fn ge_wal_write_path(buf:int) -> int =
   let b14 = buf_set_byte(buf, 14, 119) in
   let b15 = buf_set_byte(buf, 15, 97) in
   let b16 = buf_set_byte(buf, 16, 108) in
-  let b17 = buf_set_byte(buf, 17, 46) in
-  let b18 = buf_set_byte(buf, 18, 98) in
-  let b19 = buf_set_byte(buf, 19, 105) in
-  let b20 = buf_set_byte(buf, 20, 110) in
-  let b21 = buf_set_byte(buf, 21, 0) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 + b13 + b14 + b15 + b16 + b17 + b18 + b19 + b20 + b21) & 0;
+  let b17 = buf_set_byte(buf, 17, 95) in
+  let h0 = buf_set_byte(buf, 18, ge_hex_nib(pid >> 28)) in
+  let h1 = buf_set_byte(buf, 19, ge_hex_nib(pid >> 24)) in
+  let h2 = buf_set_byte(buf, 20, ge_hex_nib(pid >> 20)) in
+  let h3 = buf_set_byte(buf, 21, ge_hex_nib(pid >> 16)) in
+  let h4 = buf_set_byte(buf, 22, ge_hex_nib(pid >> 12)) in
+  let h5 = buf_set_byte(buf, 23, ge_hex_nib(pid >> 8)) in
+  let h6 = buf_set_byte(buf, 24, ge_hex_nib(pid >> 4)) in
+  let h7 = buf_set_byte(buf, 25, ge_hex_nib(pid)) in
+  let e0 = buf_set_byte(buf, 26, 46) in
+  let e1 = buf_set_byte(buf, 27, 98) in
+  let e2 = buf_set_byte(buf, 28, 105) in
+  let e3 = buf_set_byte(buf, 29, 110) in
+  let e4 = buf_set_byte(buf, 30, 0) in
+  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 + b13 + b14 + b15 + b16 + b17 + h0 + h1 + h2 + h3 + h4 + h5 + h6 + h7 + e0 + e1 + e2 + e3 + e4) & 0;
 
 effect(mmap)
 fn ge_wal_encode_rec(buf:int, sh:int, ver:int, seq:int, sym:int) -> int =
@@ -223,7 +237,7 @@ fn ge_wal_replay_step(acc:int, idx:int, ctx:int) -> int =
     )
   );
 
-effect(mmap, read, write, close, fs_rw)
+effect(mmap, proc, read, write, close, fs_rw)
 fn ge_verify_wal_recovery(mem:int, sa_p0:int, sa_bk:int) -> int =
   let pbuf = mem + 56384 in
   let wp = ge_wal_write_path(pbuf) in
@@ -1863,6 +1877,34 @@ fn ge_quorum_kep_health_selftest(mem:int) -> int =
   let _m = mem & 0 in
   (q3 == 1 && q2 == 1 && q1 == 92 && g1 == 1 && r1 == 93 && r2 == 93 && f1 == 94 && e1 == 1 && m1 != m2 && m2 != m3 && m1 != m3 && _m == 0) ? 1 : 0;
 
+// Autonomous heartbeat quorum & deterministic leader re-election verifier (emits qhb=1)
+fn ge_hb_count(mask:int) -> int =
+  (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1);
+
+fn ge_hb_elect(cur_leader:int, cur_term:int, alive_mask:int) -> int =
+  let cnt = ge_hb_count(alive_mask) in
+  cnt < 2 ? 0 :
+  ((alive_mask & (1 << cur_leader)) != 0 ? ((cur_term << 4) | cur_leader) :
+  (((alive_mask & 1) != 0 ? ((cur_term + 1) << 4) :
+   ((alive_mask & 2) != 0 ? (((cur_term + 1) << 4) | 1) :
+    (((cur_term + 1) << 4) | 2)))));
+
+fn ge_quorum_heartbeat_elect_selftest(mem:int) -> int =
+  // 3/3 alive keeps leader 0 at term 1
+  let e0 = ge_hb_elect(0, 1, 7) in
+  // node 2 drops (mask 3): leader 0 stays at term 1
+  let e1 = ge_hb_elect(0, 1, 3) in
+  // leader 0 drops (mask 6): re-elects node 1 at term 2
+  let e2 = ge_hb_elect(0, 1, 6) in
+  // leader 1 drops (mask 4): no quorum -> 0 (fail-closed)
+  let e3 = ge_hb_elect(1, 2, 4) in
+  // leader 1 drops, nodes 0 and 2 alive (mask 5): re-elects node 0 at term 3
+  let e4 = ge_hb_elect(1, 2, 5) in
+  // stale returning leader with term 1 fenced against term 3
+  let f1 = ge_qkr_accept(e4 >> 4, 2, 1, 2, 0, ge_hb_count(7)) in
+  let _m = mem & 0 in
+  (e0 == 16 && e1 == 16 && e2 == 33 && e3 == 0 && e4 == 48 && f1 == 94 && _m == 0) ? 1 : 0;
+
 effect(mmap, net_tcp, read, write, close, exit_group, fs_rw)
 fn ge_xnode_maybe_run(mem:int) -> int =
   let pbuf = mem + 115000 in
@@ -2158,8 +2200,9 @@ fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let h13 = ge_emit_label(msg, 32, 113, 97, 117, 61, 49, 0, 0, 6) in
   let h14 = ge_emit_label(msg, 32, 113, 119, 103, 61, 49, 0, 0, 6) in
   let h15 = ge_emit_label(msg, 32, 113, 107, 114, 61, 49, 0, 0, 6) in
+  let h16 = ge_emit_label(msg, 32, 113, 104, 98, 61, 49, 0, 0, 6) in
   let en = sys_write(1, msg + 33, 1) in
-  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + h7 + h8 + h9 + h10 + h11 + h12 + h13 + h14 + h15 + en) & 0;
+  (nl + h0 + h1 + h2 + h2b + q0 + h3 + q1 + h4 + q2 + h5 + v5 + h6 + v6 + h7 + h8 + h9 + h10 + h11 + h12 + h13 + h14 + h15 + h16 + en) & 0;
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
 fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
@@ -2294,7 +2337,7 @@ fn main() -> int =
             let th_eq = (th_inc == th_full && ge_get_u64_le(mem, 1536) == th_full) ? 1 : 0 in
             let ok = (reap_err == 0 && rp0 == 512 && rbk == 1536 &&
                       sbad_res == 1 && fdo == fdc && th_eq == 1 && wal_ok == 1 &&
-                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_bp_burst_selftest(mem) == 1 && ge_snap02_gwal_selftest(mem) == 1 && ge_s02_repl_pipe_selftest(mem) == 1 && ge_s02_repl_tcp_selftest(mem) == 1 && ge_stream_loopback_selftest(mem) == 1 && ge_quorum_auth_selftest(mem) == 1 && ge_term_fence_selftest(mem) == 1 && ge_quorum_kep_health_selftest(mem) == 1 &&
+                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && ge_bp_burst_selftest(mem) == 1 && ge_snap02_gwal_selftest(mem) == 1 && ge_s02_repl_pipe_selftest(mem) == 1 && ge_s02_repl_tcp_selftest(mem) == 1 && ge_stream_loopback_selftest(mem) == 1 && ge_quorum_auth_selftest(mem) == 1 && ge_term_fence_selftest(mem) == 1 && ge_quorum_kep_health_selftest(mem) == 1 && ge_quorum_heartbeat_elect_selftest(mem) == 1 &&
                       ge_get_u64_le(mem, 1616) == 1 &&
                       ge_get_u64_le(mem, 1584) == 1 &&
                       ge_get_u64_le(mem, 1576) == 32 &&
