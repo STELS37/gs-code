@@ -334,9 +334,28 @@ fn qlsb_soak(m:int,sqn:int)->int=
   let b6=(qchk(m,sqn,dg,2,4)==1&&qadm(2,3)==1)?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+fn rbar_ok(in_tr:int,rsq:int,csq:int)->int=(in_tr==0&&rsq>=csq)?1:(0-1);
+
+fn jcrb_soak(m:int,sqn:int)->int=
+  let bw=m+49152 in let st=m+57344 in
+  let c0=wchk(sqn,4096,3,1,sqn*29) in
+  let _w=p32(bw,0,1279350599)+p32(bw,4,sqn)+p32(bw,8,4096)+p16(bw,12,3)+p16(bw,14,1)+p64(bw,16,sqn*29)+p64(bw,24,c0) in
+  let b1=wa_chk(bw+(_w&0),0)==1?1:0 in
+  let _fp=p64(bw,16,sqn*29+1) in
+  let b2=wa_chk(bw+(_fp&0),0)==(0-1)?1:0 in
+  let _fc=p64(bw,16,sqn*29+(b2&0))+p64(bw,24,c0+1) in
+  let b3=wa_chk(bw+(_fc&0),0)==(0-1)?1:0 in
+  let _rp=p64(bw,24,c0+(b3&0)) in
+  let b4=wa_chk(bw+(_rp&0),0)==1?1:0 in
+  let b5=(rbar_ok(1,sqn,sqn)==(0-1)&&rbar_ok(0,sqn-1,sqn)==(0-1)&&rbar_ok(0,sqn,sqn)==1)?1:0 in
+  let _bs=p64(st,0,bw)+p64(st,8,0) in
+  let br=iterate(df_step,64,0,st+(_bs&0)) in
+  let b6=(br==64&&wa_chk(bw,63)==1)?1:0 in
+  (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
+
 fn fgate(m:int,sqn:int)->int=
   let ep=g64(m+14592,0) in
-  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63&&qlsb_soak(m,sqn)==63)?1:0;
+  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63&&ltme_soak(m,sqn)==63&&ooe_ps_soak(m,sqn)==63&&qlsb_soak(m,sqn)==63&&jcrb_soak(m,sqn)==63)?1:0;
 
 fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
 
