@@ -273,7 +273,7 @@ effect(mmap) fn make_sockaddr_in(mem:int, sa:int, ip_ptr:int, port:int) -> int =
   );
 
 effect(mmap, fs_ro, read) fn read_key_eff(mem:int, key_path:int, k_eff:int) -> int =
-  let fd = sys_openat(0 - 100, key_path, 0, 0) in
+  let fd = sys_openat(0 - 100, key_path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let rb = mem + 5632 in
     let n = sys_read(fd, rb, 64) in
@@ -296,7 +296,7 @@ effect(mmap, fs_ro, read) fn read_file_step(acc:int, i:int, ctx:int) -> int =
   acc + n;
 
 effect(mmap, fs_ro, read) fn read_file_all(mem:int, path:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let ctx = mem + 5568 in
     let _u = w28_casb_wr64(ctx, 0, fd) + w28_casb_wr64(ctx, 8, dst) + w28_casb_wr64(ctx, 16, cap) + w28_casb_sb(ctx, 24, 0) in
@@ -306,7 +306,7 @@ effect(mmap, fs_ro, read) fn read_file_all(mem:int, path:int, dst:int, cap:int) 
   );
 
 effect(mmap, fs_rw, write) fn w28_casb_write_file_all(mem:int, path:int, buf:int, n:int, mode:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, mode) in
+  let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) : (
     let ctx = mem + 5568 in
     let _u = w28_casb_wr64(ctx, 0, fd) + w28_casb_wr64(ctx, 8, buf) + w28_casb_wr64(ctx, 16, n) + w28_casb_sb(ctx, 24, 0) in
@@ -648,7 +648,7 @@ effect(mmap, net_unix, socket, connect, fs_ro, read, write, close, time, clock_g
   let slen = write_sock_path(sa + 2) in
   let kp = mem + 320 in
   let klen = write_key_path(kp) in
-  let kfd = sys_openat(0 - 100, kp + ((u_fam + klen) & 0), 0, 0) in
+  let kfd = sys_openat(0 - 100, kp + ((u_fam + klen) & 0), 131072, 0) in
   kfd < 0 ? 2 : (
     let kn = sys_read(kfd, mem + 480, 8) in
     let kc = sys_close(kfd) in
@@ -798,7 +798,7 @@ effect(mmap, openat, unlinkat, fs_ro, fs_rw, fs_dir, getdents64, read, write, cl
   let man_buf = mem + 16384 in
   let man_len = read_file_all(mem, man_path, man_buf, 131072) in
   man_len < 0 ? 31 : (
-    let dfd = sys_openat(0 - 100, cdir, 0, 0) in
+    let dfd = sys_openat(0 - 100, cdir, 131072, 0) in
     dfd < 0 ? 32 : (
       let dbuf = mem + 163840 in
       let cfg = mem + 6200 in
@@ -886,7 +886,7 @@ effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close)
           let cdir = w28_casb_rd64(scfg, 40) in
           let out_p = mem + 1100000 in
           let _bp = sync_build_path(mem, cdir, kbuf, out_p) in
-          let efd = sys_openat(0 - 100, out_p + (_bp & 0), 0, 0) in
+          let efd = sys_openat(0 - 100, out_p + (_bp & 0), 131072, 0) in
           efd >= 0 ? (
             let _cl = sys_close(efd) in
             let _ih = w28_casb_wr64(scfg, 56, w28_casb_rd64(scfg, 56) + 1) in
@@ -1039,7 +1039,7 @@ effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, read, write, close) fn rk_w
   let tmp_p = mem + 1100000 in
   let _tp = rk_build_tmp_path(mem, tmp_p, keys_file) in
   let _ul = sys_unlinkat(0 - 100, tmp_p + (_tp & 0), 0) in
-  let wfd = sys_openat(0 - 100, tmp_p + (_ul & 0), 577, 384) in
+  let wfd = sys_openat(0 - 100, tmp_p + (_ul & 0), 131649, 384) in
   wfd < 0 ? 51 : (
     let bytes = cnt * 33 in
     let w = bytes > 0 ? sys_write(wfd, outb, bytes) : 0 in
@@ -1068,7 +1068,7 @@ effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, w
             w28_casb_wr64(rcfg, 48, inb) + w28_casb_wr64(rcfg, 56, mem + 163840) +
             w28_casb_wr64(rcfg, 64, 0) + w28_casb_wr64(rcfg, 72, 0) in
   let _lp1 = in_len > 0 ? rk_scan_text(rcfg + (_u0 & 0), inb, in_len) : (_u0 & 0) in
-  let dfd = sys_openat(0 - 100, cdir, 0, 0) in
+  let dfd = sys_openat(0 - 100, cdir, 131072, 0) in
   let _lp2 = dfd < 0 ? 0 : (
     let _ud = w28_casb_wr64(rcfg, 72, dfd) in
     let _l = iterate(rk_loop_step, 64, 0 + ((_lp1 + _ud) & 0), rcfg) in

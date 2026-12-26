@@ -61,7 +61,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn gax_ga_exe
   sys_exit(127 + ((_r + _w) & 0));
 
 effect(mmap, fs_rw, close) fn gax_ga_exists(path:int) -> int =
-  let fd = sys_openat((0 - 100), path, 0, 0) in
+  let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
 effect(mmap) fn gax_ga_match_at_step(acc:int, j:int, ctx:int) -> int =
@@ -536,7 +536,7 @@ effect(mmap) fn gax_ga_append_dec(ctx:int, dst:int, pos:int, val:int) -> int =
   );
 
 effect(mmap, fs_rw, read, close) fn gax_ga_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat((0 - 100), path, 0, 0) in
+  let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, buf, cap - 1) in let _c = sys_close(fd) in
     n < 0 ? (0 - 1 + (_c & 0)) : (let _z = ga_sb(buf, n, 0) in n + ((_c + _z) & 0))
@@ -724,12 +724,12 @@ effect(mmap) fn gax_ga_put_hex64(dst:int, pos:int, val:int) -> int =
   pos + 16 + (_w & 0);
 
 effect(mmap, fs_rw, close) fn gax_ga_file_exists(path:int) -> int =
-  let fd = sys_openat((0 - 100), path, 0, 0) in
+  let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
 effect(mmap, fs_rw, read, write, close) fn gax_ga_ensure_zero8(zpath:int, buf:int) -> int =
   gax_ga_file_exists(zpath) == 1 ? 0 : (
-    let _z = ga_put_u64_le(buf, 0, 0) in let fd = sys_openat((0 - 100), zpath, 577, 420) in
+    let _z = ga_put_u64_le(buf, 0, 0) in let fd = sys_openat((0 - 100), zpath, 131649, 420) in
     fd < 0 ? (0 - 1) : (
       let _w = sys_write(fd, buf + (_z & 0), 8) in let _c = sys_close(fd + (_w & 0)) in
       0 + (_c & 0)
@@ -819,7 +819,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn gax_ga_dx_b
           ) in
         let pid = sys_fork() in
         pid == 0 ? (
-          let _wn = gax_ga_w_dx_p(stmp, 6) in let dn = sys_openat((0 - 100), stmp + (_wn & 0), 1, 0) in
+          let _wn = gax_ga_w_dx_p(stmp, 6) in let dn = sys_openat((0 - 100), stmp + (_wn & 0), 131073, 0) in
           let _d1 = dn >= 0 ? (sys_dup2(dn, 1) + sys_close(dn)) : 0 in let _ex = sys_execve(seed, av + ((_av + _d1) & 0), 0) in
           sys_exit(127 + (_ex & 0))
         ) : (
@@ -849,7 +849,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn gax_ga_dx_r
     let _cr = sys_close(rfd) in let _d1 = sys_dup2(wfd, 1) in
     let _cw = sys_close(wfd + ((_cr + _d1) & 0)) in
     let _in = is_cli == 0 ? (
-      let ifd = sys_openat((0 - 100), zpath, 0, 0) in
+      let ifd = sys_openat((0 - 100), zpath, 131072, 0) in
       ifd >= 0 ? (sys_dup2(ifd, 0) + sys_close(ifd)) : 0
     ) : 0 in
     let _ex = sys_execve(bin_path, av + ((_av + _cw + _in) & 0), 0) in
@@ -887,8 +887,8 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn gax_ga_do_d
       let _in = (is_cli == 0 && argc <= base + 1) ? (
         let zpath = mem + 15100 in let _z0 = gax_ga_cat_cstr(mem + 64, zpath, 0, root_ptr) in
         let _wz = gax_ga_w_dx_p(stmp, 5) in let _z1 = gax_ga_cat_cstr(mem + 64, zpath, _z0, stmp + (_wz & 0)) in
-        let _ez = gax_ga_ensure_zero8(zpath + (_z1 & 0), mem + 15400) in let ifd = sys_openat((0 - 100), zpath + (_ez & 0), 0, 0) in
-        let _wn = gax_ga_w_dx_p(stmp, 6) in let dn = sys_openat((0 - 100), stmp + (_wn & 0), 1, 0) in
+        let _ez = gax_ga_ensure_zero8(zpath + (_z1 & 0), mem + 15400) in let ifd = sys_openat((0 - 100), zpath + (_ez & 0), 131072, 0) in
+        let _wn = gax_ga_w_dx_p(stmp, 6) in let dn = sys_openat((0 - 100), stmp + (_wn & 0), 131073, 0) in
         (ifd >= 0 ? (sys_dup2(ifd, 0) + sys_close(ifd)) : 0) + (dn >= 0 ? (sys_dup2(dn, 1) + sys_close(dn)) : 0)
       ) : 0 in
       let _ex = sys_execve(bin_out, av + ((_av + _in) & 0), 0) in
@@ -1129,7 +1129,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_ensu
     let i1 = d1 > 0 ? (let _d = ga_put_u64_le(av,80,mem+56728) + ga_put_u64_le(av,88,d1) in 96 + (_d & 0)) : 80 in
     let i2 = d2 > 0 ? (let _d = ga_put_u64_le(av,i1,mem+56728) + ga_put_u64_le(av,i1+8,d2) in i1 + 16 + (_d & 0)) : i1 in
     let i3 = d3 > 0 ? (let _d = ga_put_u64_le(av,i2,mem+56728) + ga_put_u64_le(av,i2+8,d3) in i2 + 16 + (_d & 0)) : i2 in
-    let _az = ga_put_u64_le(av, i3, 0) in let dfd = sys_openat((0 - 100), mem + 56752, 1, 0) in
+    let _az = ga_put_u64_le(av, i3, 0) in let dfd = sys_openat((0 - 100), mem + 56752, 131073, 0) in
     let rc = gax_ga_fork_exec_wait(mem, seed, av + ((_a + _az) & 0), (0 - 1), dfd, dfd) in let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
     let _cm = rc == 0 ? sys_chmod(out_bin, 493) : 0 in
     rc + ((_cd + _cm) & 0)
@@ -1216,7 +1216,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_r
         let _mw = ga_put_u64_le(mem+54800,0,4705223969360270151) + ga_put_u64_le(mem+54800,8,4995695180055273305) + ga_put_u64_le(mem+54800,16,2327315652143830099) + ga_put_u64_le(mem+54800,24,7881139254677237607) + ga_put_u64_le(mem+54800,32,749958689459106665) + ga_sb(mem+54800,40,0) in
         let _w = sys_write(2, mem+54800+(_mw&0), 40) in sys_exit(1 + (_w & 0))
       ) : (
-        let dfd = sys_openat((0-100), mem+56752, 1, 0) in
+        let dfd = sys_openat((0-100), mem+56752, 131073, 0) in
         let mc = gax_ga_fork_exec_wait(mem, mem+53000, av+(ga_put_u64_le(av,16,mem+54100)&0), (0-1), dfd, dfd) in
         let tc = gax_ga_fork_exec_wait(mem, mem+53000, av+(ga_put_u64_le(av,16,mem+54400)&0), (0-1), dfd, dfd) in
         let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
@@ -1321,7 +1321,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_smok
   let _a = ga_put_u64_le(av,0,ab) + ga_put_u64_le(av,8,mem+53000+(_dw&0)) + ga_put_u64_le(av,16,mem+53032) + ga_put_u64_le(av,24,root_ptr) + ga_put_u64_le(av,32,c) in
   let i1 = a1 > 0 ? (let _x = ga_put_u64_le(av,40,a1) in 48+(_x&0)) : 40 in
   let i2 = a2 > 0 ? (let _x = ga_put_u64_le(av,i1,a2) in i1+8+(_x&0)) : i1 in let _az = ga_put_u64_le(av, i2, 0) in
-  let dfd = sys_openat((0-100), mem+56752, 1, 0) in let rc = gax_ga_fork_exec_wait(mem, ab, av+((_a+_az)&0), (0-1), dfd, dfd) in
+  let dfd = sys_openat((0-100), mem+56752, 131073, 0) in let rc = gax_ga_fork_exec_wait(mem, ab, av+((_a+_az)&0), (0-1), dfd, dfd) in
   let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
   expect_rc == 999 ? (rc != 0 ? 0 : 1) : (rc == expect_rc ? 0 : 1);
 
@@ -1334,7 +1334,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_d
   let _tw = ga_put_u64_le(mem+54832,0,3275074807475827759) + ga_put_u64_le(mem+54832,8,3850627595019185523) + ga_sb(mem+54832,16,106) + ga_sb(mem+54832,17,0) + ga_put_u64_le(mem+54864,0,3275074807475827759) + ga_put_u64_le(mem+54864,8,3850627595019185523) + ga_put_u64_le(mem+54864,16,126886998191978) + ga_put_u64_le(mem+54896,0,3275074807475827759) + ga_put_u64_le(mem+54896,8,3850627595019185523) + ga_put_u64_le(mem+54896,16,126886998126442) + ga_put_u64_le(mem+54928,0,3275074807475827759) + ga_put_u64_le(mem+54928,8,3850627595019185523) + ga_put_u64_le(mem+54928,16,126886997274474) in
   let _mk = sys_mkdirat((0-100), mem+54832+((_tw+_cp)&0), 493) in
   let _s4 = gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,7824750)&0),(mem+54960+(ga_put_u64_le(mem+54960,0,1953719668)&0)),mem+54864,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,7824750)&0),(mem+54960+(ga_put_u64_le(mem+54960,0,128026154263411)&0)),mem+54896,0) in
-  let ffd = sys_openat((0-100), mem+54928, 577, 420) in
+  let ffd = sys_openat((0-100), mem+54928, 131649, 420) in
   let _fw = ga_put_u64_le(mem+54960,0,6876549548204912230) + ga_put_u64_le(mem+54960,8,7582505037644521830) + ga_put_u64_le(mem+54960,16,7575122936771212398) + ga_put_u64_le(mem+54960,24,2339664125348574318) + ga_put_u64_le(mem+54960,32,3539898714592132413) + ga_put_u64_le(mem+54960,40,2879797887777312) in
   let _fc = ffd >= 0 ? (sys_write(ffd, mem+54960+(_fw&0), 47) + sys_close(ffd)) : 0 in
   let _s5 = gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,121450705811556)&0),mem+54896,0,0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,32777976876464228)&0),mem+54864,(mem+54992+(ga_put_u64_le(mem+54992,0,121424956763437)&0)),0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,32777976876464228)&0),mem+54864,(mem+54992+(ga_put_u64_le(mem+54992,0,482671340845)&0)),0) + gax_ga_smoke_call(mem,root_ptr,mem+54800+(ga_put_u64_le(mem+54800,0,32777976876464228)&0),mem+54928,(mem+54992+(ga_put_u64_le(mem+54992,0,121424956763437)&0)),999) in

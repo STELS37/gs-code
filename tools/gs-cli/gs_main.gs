@@ -395,14 +395,14 @@ effect(fs_ro, mmap, fs_rw, read, write, close, fstat, mkdirat, pipe2, fork, dup2
   let _sl = gm_build_suffix_seed(ctx, d_seed, d_root, rlen) in
   let _cl = gm_build_suffix_cdir(ctx, d_cdir, d_root, rlen) in
   let _fl = gm_build_suffix_cfile(ctx, d_cfile, d_root, rlen) in
-  let sfd = sys_openat(0 - 100, d_seed + ((_sl + _cl + _fl) & 0), 0, 0) in
+  let sfd = sys_openat(0 - 100, d_seed + ((_sl + _cl + _fl) & 0), 131072, 0) in
   let st_ok = sfd >= 0 ? (let fr = sys_fstat(sfd, d_stat) in let _sc = sys_close(sfd) in fr == 0 ? (1 + (_sc & 0)) : (0 + (_sc & 0))) : 0 in
   let s_ino = st_ok == 1 ? buf_u64(d_stat, 8) : 0 in
   let s_size = st_ok == 1 ? buf_u64(d_stat, 48) : 0 in
   let s_msec = st_ok == 1 ? buf_u64(d_stat, 88) : 0 in
   let s_mnsec = st_ok == 1 ? buf_u64(d_stat, 96) : 0 in
   // Check warm cache hit
-  let cfd = st_ok == 1 ? sys_openat(0 - 100, d_cfile, 0, 0) : (0 - 1) in
+  let cfd = st_ok == 1 ? sys_openat(0 - 100, d_cfile, 131072, 0) : (0 - 1) in
   let crd = cfd >= 0 ? (let rn = sys_read(cfd, d_cbuf, 560) in let _cc = sys_close(cfd) in rn + (_cc & 0)) : 0 in
   let c_len = crd > 48 ? buf_u64(d_cbuf, 40) : 0 in
   let hit = (
@@ -690,7 +690,7 @@ effect(mmap, fs_rw, read, close) fn gm_get_uid(mem:int) -> int =
   let pbuf = mem + 6400 in
   let path = mem + 6208 in
   let _wp = gm_w_proc_status(path) in
-  let fd = sys_openat(0 - 100, path + (_wp & 0), 0, 0) in
+  let fd = sys_openat(0 - 100, path + (_wp & 0), 131072, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, pbuf, 1020) in
     let _cl = sys_close(fd) in
@@ -755,11 +755,11 @@ effect(mmap, fs_rw, read, write, close, mkdirat, fork, dup2, execve, wait4, exit
   pid < 0 ? 1 :
   pid == 0 ? (
     let _in = in_path != 0 ? (
-      let ifd = sys_openat(0 - 100, in_path, 0, 0) in
+      let ifd = sys_openat(0 - 100, in_path, 131072, 0) in
       ifd < 0 ? sys_exit(1) : (let _d = sys_dup2(ifd, 0) in let _c = sys_close(ifd + (_d & 0)) in _c & 0)
     ) : 0 in
     let _out = out_path != 0 ? (
-      let ofd = sys_openat(0 - 100, out_path, 577, 384) in
+      let ofd = sys_openat(0 - 100, out_path, 131649, 384) in
       ofd < 0 ? sys_exit(1) : (let _d = sys_dup2(ofd, 1) in let _c = sys_close(ofd + (_d & 0)) in _c & 0)
     ) : 0 in
     let ex = sys_execve(bin + ((_in + _out) & 0), av, ev) in
@@ -1125,11 +1125,11 @@ effect(mmap) fn gm_ev_bld_ok(ctx:int, buf:int, n:int) -> int =
   (iterate(gm_ev_find_det_step, lim, 0 + (u & 0), ctx) == 1 && iterate(gm_ev_find_zl_step, lim, 0, ctx) == 1) ? 1 : 0;
 
 effect(mmap, fs_rw, read, close) fn gm_ev_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (let n = sys_read(fd, buf, cap) in let c = sys_close(fd) in n + (c & 0));
 
 effect(mmap, fs_rw, write, close) fn gm_ev_write_file(path:int, buf:int, len:int, mode:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, mode) in
+  let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) : (let n = sys_write(fd, buf, len) in let c = sys_close(fd) in n + (c & 0));
 
 effect(mmap, fs_rw, mkdirat) fn gm_ev_mkdir_step(acc:int, i:int, ctx:int) -> int =
@@ -1154,9 +1154,9 @@ effect(mmap, fs_rw, read, write, close) fn gm_ev_copy_step(acc:int, _i:int, ctx:
   );
 
 effect(mmap, fs_rw, read, write, close) fn gm_ev_copy_file(ctx:int, src:int, dst:int, buf:int) -> int =
-  let ifd = sys_openat(0 - 100, src, 0, 0) in
+  let ifd = sys_openat(0 - 100, src, 131072, 0) in
   ifd < 0 ? 1 : (
-    let ofd = sys_openat(0 - 100, dst, 577, 493) in
+    let ofd = sys_openat(0 - 100, dst, 131649, 493) in
     ofd < 0 ? (1 + (sys_close(ifd) & 0)) : (
       let s = iterate(gm_ev_copy_step, 1024, 0 + ((buf_set_u64(ctx, 0, ifd) + buf_set_u64(ctx, 8, ofd) + buf_set_u64(ctx, 16, buf)) & 0), ctx) in
       (sys_close(ifd + (s & 0)) + sys_close(ofd) + sys_chmod(dst, 493)) & 0
@@ -1170,7 +1170,7 @@ effect(mmap, fs_rw, write, close) fn gm_ev_wreg_step(rem:int, _i:int, ctx:int) -
   );
 
 effect(mmap, fs_rw, write, close) fn gm_ev_write_region_in(ctx:int, path:int, nw:int, zbuf:int) -> int =
-  let fd = sys_openat(0 - 100, path, 577, 384) in
+  let fd = sys_openat(0 - 100, path, 131649, 384) in
   fd < 0 ? 1 : (
     let w0 = sys_write(fd, zbuf + ((gm_ev_zero(zbuf, 4096) + buf_set_u64(zbuf, 0, nw)) & 0), 8) in
     let u = buf_set_u64(zbuf, 0, 0) + buf_set_u64(ctx, 0, fd) + buf_set_u64(ctx, 8, zbuf) in
@@ -1687,7 +1687,7 @@ effect(mmap, fs_rw, read, write, close, mkdirat, exit_group) fn gm_do_new(mem:in
           let ddir = mem + 5120 in
           let dl = gm_p5_dirname(mem, dx, dx_len, ddir) in
           let _mk = dl > 0 ? gm_ev_mkdir_p(mem, ddir) : 0 in
-          let fd = sys_openat((0 - 100), dx + (_mk & 0), 577, 420) in
+          let fd = sys_openat((0 - 100), dx + (_mk & 0), 131649, 420) in
           fd < 0 ? (
             let _w = sys_write(2, "GS_NEW=FAIL open=", 17) + sys_write(2, dx, dx_len) + sys_write(2, "\n", 1) in
             sys_exit(1 + (_w & 0))
@@ -2157,7 +2157,7 @@ effect(mmap) fn gm_cg_strip_dot(p:int) -> int =
 
 // Read whole file up to maxn bytes (returns bytes read, or -1 on open error)
 effect(mmap, fs_rw, read, close) fn gm_cg_read_big(path:int, buf:int, maxn:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, buf, maxn) in
     let _c = sys_close(fd) in
@@ -3097,7 +3097,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
       let cdir = gm_arg(mem, base + 1) in
       let out_elf = gm_arg(mem, base + 2) in
       let _wm = gm_w_tmp_gs(mem + 3400, 3345718694720451439, 7633012, 19) in
-      let fd = sys_openat(0 - 100, mem + 3400 + (_wm & 0), 577, 420) in
+      let fd = sys_openat(0 - 100, mem + 3400 + (_wm & 0), 131649, 420) in
       fd < 0 ? sys_exit(1) : (
         let nitems = argc - (base + 3) in
         let _c = buf_set_u64(mem + 8000, 16, mem) + buf_set_u64(mem + 8000, 0, fd) + buf_set_u64(mem + 8000, 8, base + 3) in
@@ -3855,7 +3855,7 @@ effect(mmap) fn ga_append_dec(ctx:int, dst:int, pos:int, val:int) -> int =
   );
 
 effect(mmap, fs_rw, read, close) fn ga_read_file(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat((0 - 100), path, 0, 0) in
+  let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, buf, cap - 1) in
     let _c = sys_close(fd) in
@@ -4048,7 +4048,7 @@ effect(mmap) fn ga_put_hex64(dst:int, pos:int, val:int) -> int =
 effect(mmap, fs_rw, read, write, close) fn ga_ensure_zero8(zpath:int, buf:int) -> int =
   gm_p5_exists(zpath) == 1 ? 0 : (
     let _z = buf_set_u64(buf, 0, 0) in
-    let fd = sys_openat((0 - 100), zpath, 577, 420) in
+    let fd = sys_openat((0 - 100), zpath, 131649, 420) in
     fd < 0 ? (0 - 1) : (
       let _w = sys_write(fd, buf + (_z & 0), 8) in
       let _c = sys_close(fd + (_w & 0)) in
@@ -4160,7 +4160,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_dx_build
         let pid = sys_fork() in
         pid == 0 ? (
           let _wn = ga_w_dx_p(stmp, 6) in
-          let dn = sys_openat((0 - 100), stmp + (_wn & 0), 1, 0) in
+          let dn = sys_openat((0 - 100), stmp + (_wn & 0), 131073, 0) in
           let _d1 = dn >= 0 ? (sys_dup2(dn, 1) + sys_close(dn)) : 0 in
           let _ex = sys_execve(seed, av + ((_av + _d1) & 0), 0) in
           sys_exit(127 + (_ex & 0))
@@ -4200,7 +4200,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_dx_run_o
     let _d1 = sys_dup2(wfd, 1) in
     let _cw = sys_close(wfd + ((_cr + _d1) & 0)) in
     let _in = is_cli == 0 ? (
-      let ifd = sys_openat((0 - 100), zpath, 0, 0) in
+      let ifd = sys_openat((0 - 100), zpath, 131072, 0) in
       ifd >= 0 ? (sys_dup2(ifd, 0) + sys_close(ifd)) : 0
     ) : 0 in
     let _ex = sys_execve(bin_path, av + ((_av + _cw + _in) & 0), 0) in
@@ -4249,9 +4249,9 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_ru
         let _wz = ga_w_dx_p(stmp, 5) in
         let _z1 = ga_cat_cstr(mem + 64, zpath, _z0, stmp + (_wz & 0)) in
         let _ez = ga_ensure_zero8(zpath + (_z1 & 0), mem + 15400) in
-        let ifd = sys_openat((0 - 100), zpath + (_ez & 0), 0, 0) in
+        let ifd = sys_openat((0 - 100), zpath + (_ez & 0), 131072, 0) in
         let _wn = ga_w_dx_p(stmp, 6) in
-        let dn = sys_openat((0 - 100), stmp + (_wn & 0), 1, 0) in
+        let dn = sys_openat((0 - 100), stmp + (_wn & 0), 131073, 0) in
         (ifd >= 0 ? (sys_dup2(ifd, 0) + sys_close(ifd)) : 0) + (dn >= 0 ? (sys_dup2(dn, 1) + sys_close(dn)) : 0)
       ) : 0 in
       let _ex = sys_execve(bin_out, av + ((_av + _in) & 0), 0) in
@@ -4516,7 +4516,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_ensure_c
     let i2 = d2 > 0 ? (let _d = buf_set_u64(av,i1,mem+56728) + buf_set_u64(av,i1+8,d2) in i1 + 16 + (_d & 0)) : i1 in
     let i3 = d3 > 0 ? (let _d = buf_set_u64(av,i2,mem+56728) + buf_set_u64(av,i2+8,d3) in i2 + 16 + (_d & 0)) : i2 in
     let _az = buf_set_u64(av, i3, 0) in
-    let dfd = sys_openat((0 - 100), mem + 56752, 1, 0) in
+    let dfd = sys_openat((0 - 100), mem + 56752, 131073, 0) in
     let rc = ga_fork_exec_wait(mem, seed, av + ((_a + _az) & 0), (0 - 1), dfd, dfd) in
     let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
     let _cm = rc == 0 ? sys_chmod(out_bin, 493) : 0 in
@@ -4629,7 +4629,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_repla
         let _mw = buf_set_u64(mem+54800,0,4705223969360270151) + buf_set_u64(mem+54800,8,4995695180055273305) + buf_set_u64(mem+54800,16,2327315652143830099) + buf_set_u64(mem+54800,24,7881139254677237607) + buf_set_u64(mem+54800,32,749958689459106665) + buf_set_byte(mem+54800,40,0) in
         let _w = sys_write(2, mem+54800+(_mw&0), 40) in sys_exit(1 + (_w & 0))
       ) : (
-        let dfd = sys_openat((0-100), mem+56752, 1, 0) in
+        let dfd = sys_openat((0-100), mem+56752, 131073, 0) in
         let mc = ga_fork_exec_wait(mem, mem+53000, av+(buf_set_u64(av,16,mem+54100)&0), (0-1), dfd, dfd) in
         let tc = ga_fork_exec_wait(mem, mem+53000, av+(buf_set_u64(av,16,mem+54400)&0), (0-1), dfd, dfd) in
         let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
@@ -4742,7 +4742,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_smoke_ca
   let i1 = a1 > 0 ? (let _x = buf_set_u64(av,40,a1) in 48+(_x&0)) : 40 in
   let i2 = a2 > 0 ? (let _x = buf_set_u64(av,i1,a2) in i1+8+(_x&0)) : i1 in
   let _az = buf_set_u64(av, i2, 0) in
-  let dfd = sys_openat((0-100), mem+56752, 1, 0) in
+  let dfd = sys_openat((0-100), mem+56752, 131073, 0) in
   let rc = ga_fork_exec_wait(mem, ab, av+((_a+_az)&0), (0-1), dfd, dfd) in
   let _cd = dfd >= 0 ? sys_close(dfd) : 0 in
   expect_rc == 999 ? (rc != 0 ? 0 : 1) : (rc == expect_rc ? 0 : 1);
@@ -4773,7 +4773,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_dx_sm
   let _tw = ga_smk_tp(mem,54832,106) + ga_smk_tp(mem,54864,126886998191978) + ga_smk_tp(mem,54896,126886998126442) + ga_smk_tp(mem,54928,126886997274474) in
   let _mk = sys_mkdirat((0-100), mem+54832+((_tw+_cp)&0), 493) in
   let _s4 = ga_smk(mem,root_ptr,7824750,(mem+54960+(buf_set_u64(mem+54960,0,1953719668)&0)),mem+54864,0) + ga_smk(mem,root_ptr,7824750,(mem+54960+(buf_set_u64(mem+54960,0,128026154263411)&0)),mem+54896,0) in
-  let ffd = sys_openat((0-100), mem+54928, 577, 420) in
+  let ffd = sys_openat((0-100), mem+54928, 131649, 420) in
   let _fw = buf_set_u64(mem+54960,0,6876549548204912230) + buf_set_u64(mem+54960,8,7582505037644521830) + buf_set_u64(mem+54960,16,7575122936771212398) + buf_set_u64(mem+54960,24,2339664125348574318) + buf_set_u64(mem+54960,32,3539898714592132413) + buf_set_u64(mem+54960,40,2879797887777312) in
   let _fc = ffd >= 0 ? (sys_write(ffd, mem+54960+(_fw&0), 47) + sys_close(ffd)) : 0 in
   let _s5 = ga_smk(mem,root_ptr,121450705811556,mem+54896,0,0) + ga_smk(mem,root_ptr,32777976876464228,mem+54864,(mem+54992+(buf_set_u64(mem+54992,0,121424956763437)&0)),0) + ga_smk(mem,root_ptr,32777976876464228,mem+54864,(mem+54992+(buf_set_u64(mem+54992,0,482671340845)&0)),0) + ga_smk(mem,root_ptr,32777976876464228,mem+54928,(mem+54992+(buf_set_u64(mem+54992,0,121424956763437)&0)),999) in
@@ -5013,7 +5013,7 @@ effect(fs_ro, mmap) fn gu_sha256_file_step(acc:int, i:int, b:int) -> int =
   );
 
 effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let sctx = b + 1024 in
   let st = b + 2048 in
@@ -5027,11 +5027,11 @@ effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
   rd_u64_le(st, 16) + (_hx & 0);
 
 effect(fs_ro, mmap) fn gu_exists_ro(path_ptr:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
 effect(fs_ro, mmap) fn gu_read_file_small(path_ptr:int, dst:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, dst, cap) in
   let _cl = sys_close(fd) in
@@ -5145,7 +5145,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor_root_c(b:int, root_ptr:int, cdir:int
                  buf_set_u64(cbuf, 24, s_msec) +
                  buf_set_u64(cbuf, 32, s_mnsec) +
                  buf_set_u64(cbuf, 40, qlen) in
-        let fd = sys_openat(0 - 100, cfile, 577, 420) in
+        let fd = sys_openat(0 - 100, cfile, 131649, 420) in
         fd >= 0 ? (
           let _c0 = sys_write(fd, cbuf + ((_mk + _h) & 0), 48) in
           let _c1 = sys_write(fd, "GS_UNIFIED_DOCTOR=PASS seed_ok=1 seed_size=", 43) in
@@ -5241,7 +5241,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
     sys_exit(2 + (_w & 0))
   ) : (
     let list_ptr = cli_argv_ptr(2) in
-    let fd = sys_openat(0 - 100, list_ptr, 0, 0) in
+    let fd = sys_openat(0 - 100, list_ptr, 131072, 0) in
     fd < 0 ? (
       let _w = sys_write(2, "GS_UNIFIED_AUDIT_TREE=FAIL reason=open_failed\n", 46) in
       sys_exit(1 + (_w & 0))

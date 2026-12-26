@@ -113,7 +113,7 @@ effect(mmap, read) fn dr_read_loop_step(acc:int, _i:int, cfg:int) -> int =
   );
 
 effect(mmap, fs_ro, openat, read, close) fn dr_read_all(path:int, init_cap:int, out_cfg:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? -1 : (
     let buf = sys_mmap_rw(init_cap) in
     buf <= 0 ? (let cl = sys_close(fd) in -1 + (cl & 0)) : (
@@ -523,7 +523,7 @@ effect(mmap) fn dr_pack_mstr_step(acc:int, i:int, cfg:int) -> int =
   acc + ((u0 + u1 + u2) & 0);
 
 effect(mmap, fs_ro, openat, fstat, close) fn dr_stat_tsv(path:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 0, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? 0 : (
     let sr = sys_fstat(fd, st) in
     let cl = sys_close(fd) in
@@ -531,7 +531,7 @@ effect(mmap, fs_ro, openat, fstat, close) fn dr_stat_tsv(path:int, st:int) -> in
   );
 
 effect(mmap, fs_ro, openat, read, close) fn dr_cache_load_v2(cpath:int, sz:int, ms:int, mns:int, ino:int, hdr:int, cfg:int) -> int =
-  let fd = sys_openat(0 - 100, cpath, 0, 0) in
+  let fd = sys_openat(0 - 100, cpath, 131072, 0) in
   fd < 0 ? 0 : (
     let ok = dr_read_exact(fd, hdr, 606256, cfg) in
     let cl = sys_close(fd) in
@@ -703,7 +703,7 @@ effect(mmap) fn dr_cache_tmp_path(tpath:int, pid:int) -> int =
 effect(mmap, fs_rw, openat, write, close, rename, unlink, getpid) fn dr_cache_save_v2(cpath:int, sz:int, ms:int, mns:int, th:int, mc:int, hdr:int, cfg:int) -> int =
   (mc <= 0 || mc > 510 || sz <= 0 || th <= 0) ? 0 : (
     let tpath = dr_cache_tmp_path(cfg + 128, sys_getpid()) in
-    let fd = sys_openat(0 - 100, tpath, 577, 420) in
+    let fd = sys_openat(0 - 100, tpath, 131649, 420) in
     fd < 0 ? 0 : (
       let u0 = buf_set_u64(hdr, 0, 15015224075899719) +
                buf_set_u64(hdr, 8, sz) +
