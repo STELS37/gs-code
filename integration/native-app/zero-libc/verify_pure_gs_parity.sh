@@ -64,8 +64,9 @@ KO="./integration/native-app/zero-libc/native_app_keyed_order_gs.elf"
 DN="./integration/native-dns-zero-libc/native_dns_contract_gate_gs.elf"
 ST="./integration/native-storage-zero-libc/native_storage_contract_gate_gs.elf"
 JC="./integration/native-json/zero-libc/gs_json_runtime_codec_gs.elf"
+RL="./integration/native-app/zero-libc/native_app_runtime_logic_gs.elf"
 
-for e in "$VA" "$KO" "$DN" "$ST" "$JC"; do
+for e in "$VA" "$KO" "$DN" "$ST" "$JC" "$RL"; do
   [ -x "$e" ] || { echo "FAIL missing $e" >&2; exit 1; }
   _interp="$(readelf -l "$e" 2>/dev/null | grep -c 'INTERP' || true)"
   _dyn="$(readelf -l "$e" 2>/dev/null | grep -c 'DYNAMIC' || true)"
@@ -133,4 +134,21 @@ chk "jc_unterm_str"    8 "$JC" "1 3"           4 $(str_bytes '"abc')
 chk "jc_bad_esc"       8 "$JC" "1 3"           4 $(str_bytes '"\x"')
 chk "jc_empty"         8 "$JC" "1 1"           0
 
-echo "PASS checks=$PASS/$PASS elfs=5/5 zero_libc=true"
+# 6. native_app_runtime_logic_gs.elf (viewport, chromium, visual-observation, visual-revision)
+chk "rl_vp_top"       20 "$RL" "0 0 8 8 1048576"   0 100000 0 480 220 2
+chk "rl_vp_mid"       20 "$RL" "0 98 106 8 1048576" 0 100000 22000 480 220 2
+chk "rl_vp_bad"        8 "$RL" "1 0"               0 10 0 0 220 2
+chk "rl_seek_ok"       8 "$RL" "0 1"               1 99999 100000
+chk "rl_seek_oob"      8 "$RL" "0 0"               1 100000 100000
+chk "rl_rebase_seg20" 12 "$RL" "0 20971520 28480"  2 21000000 1048576
+chk "rl_port_ok"       8 "$RL" "0 1"               3 9222
+chk "rl_port_bad"      8 "$RL" "0 0"               3 65536
+chk "rl_retry_cap"     8 "$RL" "0 1000"            4 6 50 1000
+chk "rl_vo_def"        8 "$RL" "0 1"               5 50 40 100 400
+chk "rl_vo_clip"       8 "$RL" "0 1"               6 10 500 0 320 1
+chk "rl_vr_ok"         8 "$RL" "0 1"               7 0 35 4
+chk "rl_vr_bad_w"      8 "$RL" "0 0"               7 0 1001 4
+chk "rl_selftest"      8 "$RL" "0 10"              8
+chk "rl_bad_mode"      8 "$RL" "2 -1"              99
+
+echo "PASS checks=$PASS/$PASS elfs=6/6 zero_libc=true"
