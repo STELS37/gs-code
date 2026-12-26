@@ -4,17 +4,15 @@
 // order/identity-sensitive event digest (catches identical-score/count substitutions),
 // batch integrity & history preservation gates, AND single-call Frame-ABI batch execution (up to 256 events).
 
-fn slt_schema_version() -> int = 1;
-fn slt_expected_events() -> int = 256;
 
-fn slt_err_ok() -> int = 0;
-fn slt_err_source_type() -> int = 2;
-fn slt_err_event_invalid() -> int = 3;
-fn slt_err_membership() -> int = 4;
-fn slt_err_source_id() -> int = 5;
-fn slt_err_policy_version() -> int = 6;
-fn slt_err_export_hash() -> int = 7;
-fn slt_err_history_tamper() -> int = 8;
+
+fn slt_mix64(x:int) -> int =
+  let a = (x ^ (x >> 17)) * 1315423911 in
+  let b = (a ^ (a >> 13)) * 2654435761 in
+  (b ^ (b >> 16)) & 2147483647;
+
+fn slt_f_sev_step(acc: int, i: int, frame: ints) -> int =
+  acc + ints_get(frame, 8 + i * 5 + 1, 0);
 
 fn slt_source_type_valid(src_type:int) -> int =
   (src_type >= 1 && src_type <= 4) ? 1 : 0;
@@ -22,10 +20,6 @@ fn slt_source_type_valid(src_type:int) -> int =
 fn slt_sensor_valid(sensor_id:int) -> int =
   (sensor_id >= 1 && sensor_id <= 4) ? 1 : 0;
 
-fn slt_mix64(x:int) -> int =
-  let a = (x ^ (x >> 17)) * 1315423911 in
-  let b = (a ^ (a >> 13)) * 2654435761 in
-  (b ^ (b >> 16)) & 2147483647;
 
 fn slt_policy_decide(severity:int, src_type:int, escalate_thr:int, policy_ver:int, cred_flag:int, anom_flag:int) -> int =
   (slt_source_type_valid(src_type) == 0 || severity < 0 || severity > 1000 ||
@@ -50,19 +44,19 @@ fn slt_event_digest(event_id:int, severity:int, src_type:int, dec:int, sensor_id
   h2 & 2147483647;
 
 fn slt_check_batch_integrity(count_ok:int, member_fp:int, ref_fp:int, src_fp:int, ref_src_fp:int, stype_ok:int) -> int =
-  stype_ok != 1 ? slt_err_source_type() :
-  (count_ok != 1 ? slt_err_event_invalid() :
-  (member_fp != ref_fp ? slt_err_membership() :
-  (src_fp != ref_src_fp ? slt_err_source_id() : slt_err_ok())));
+  stype_ok != 1 ? 2 :
+  (count_ok != 1 ? 3 :
+  (member_fp != ref_fp ? 4 :
+  (src_fp != ref_src_fp ? 5 : 0)));
 
 fn slt_check_history_preserved(old_ver:int, new_ver:int, old_hash:int, reread_hash:int, receipt_linked:int, atomic_ok:int) -> int =
-  (old_ver < 1 || new_ver <= old_ver) ? slt_err_policy_version() :
-  (atomic_ok != 1 ? slt_err_export_hash() :
-  ((old_hash != reread_hash || receipt_linked != 1) ? slt_err_history_tamper() : slt_err_ok()));
+  (old_ver < 1 || new_ver <= old_ver) ? 6 :
+  (atomic_ok != 1 ? 7 :
+  ((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));
 
 fn slt_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
-  op == 0 ? slt_schema_version() :
-  (op == 1 ? slt_expected_events() :
+  op == 0 ? 1 :
+  (op == 1 ? 256 :
   (op == 2 ? slt_source_type_valid(a) :
   (op == 3 ? slt_sensor_valid(a) :
   (op == 4 ? slt_retention_days(a, b) :
@@ -75,10 +69,9 @@ fn slt_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   (op == 11 ? slt_check_history_preserved(a, b, c, d, e, 0) : -99)))))))))));
 
 // --- Frame-ABI v1 Single-Call Batch Evaluator (ordinal -1, --regions 1 --scalars 0 --geo 1296,0,0,0,0,0,0,0 --region-result) ---
-fn slt_f_magic() -> int = 1196639793;
 
 fn slt_f_err(frame: ints, status: int) -> ints =
-  let f1 = ints_set(frame, 0, slt_f_magic()) in
+  let f1 = ints_set(frame, 0, 1196639793) in
   let f2 = ints_set(f1, 1, status) in
   let f3 = ints_set(f2, 2, 0) in
   ints_set(f3, 3, status);
@@ -91,9 +84,9 @@ fn slt_f_validate_step(acc: int, i: int, frame: ints) -> int =
   let stype = ints_get(frame, base + 2, 0) in
   let flg = ints_get(frame, base + 3, -1) in
   let sensor = ints_get(frame, base + 4, 0) in
-  slt_source_type_valid(stype) == 0 ? slt_err_source_type() :
-  (slt_sensor_valid(sensor) == 0 ? slt_err_source_id() :
-  ((eid < 1 || sev < 0 || sev > 1000 || flg < 0 || flg > 3) ? slt_err_event_invalid() : 0));
+  slt_source_type_valid(stype) == 0 ? 2 :
+  (slt_sensor_valid(sensor) == 0 ? 5 :
+  ((eid < 1 || sev < 0 || sev > 1000 || flg < 0 || flg > 3) ? 3 : 0));
 
 fn slt_f_event_dec(frame: ints, i: int) -> int =
   let base = 8 + i * 5 in
@@ -106,8 +99,6 @@ fn slt_f_event_dec(frame: ints, i: int) -> int =
   let thr = ints_get(frame, 5, 0) in
   slt_policy_decide(sev, stype, thr, pver, cred, anom);
 
-fn slt_f_sev_step(acc: int, i: int, frame: ints) -> int =
-  acc + ints_get(frame, 8 + i * 5 + 1, 0);
 
 fn slt_f_ret_step(acc: int, i: int, frame: ints) -> int =
   let base_days = ints_get(frame, 6, 30) in
@@ -150,7 +141,7 @@ fn slt_f_commit(frame: ints, nevs: int) -> ints =
   let r0 = slt_mix64(pver * 109 + nevs * 53 + tsev) in
   let r1 = slt_mix64(r0 ^ (tret * 83 + mfp)) in
   let rcpt = slt_mix64(r1 ^ (sfp * 29 + c0 * 5 + c1 * 7 + c2 * 11 + c3 * 13)) & 2147483647 in
-  let f0 = ints_set(frame, 0, slt_f_magic()) in
+  let f0 = ints_set(frame, 0, 1196639793) in
   let f1 = ints_set(f0, 1, 0) in
   let f2 = ints_set(f1, 2, 14) in
   let f3 = ints_set(f2, 3, rcpt) in
@@ -177,7 +168,7 @@ fn slt_batch_frame(frame: ints) -> ints =
   let pver = ints_get(frame, 4, 0) in
   let thr = ints_get(frame, 5, -1) in
   let base_days = ints_get(frame, 6, 0) in
-  magic != slt_f_magic() || ver != 1 || op != 1 || nevs < 1 || nevs > 256 ? slt_f_err(frame, 1) :
+  magic != 1196639793 || ver != 1 || op != 1 || nevs < 1 || nevs > 256 ? slt_f_err(frame, 1) :
   (pver < 1 || thr < 0 || thr > 1000 || base_days < 1 || base_days > 3650 ? slt_f_err(frame, 6) :
   let vrc = iterate(slt_f_validate_step, nevs, 0, frame) in
   vrc != 0 ? slt_f_err(frame, vrc) : slt_f_commit(frame, nevs));

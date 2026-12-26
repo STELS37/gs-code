@@ -40,7 +40,7 @@ MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
 NUM_EVENTS = 256
 FRAME_GEO = 1296
 FRAME_MAGIC = 1196639793  # "GSF1"
-SCALAR_ORDINAL = 18
+SCALAR_ORDINAL = 9
 SALT = 919
 
 SOURCE_TYPES = {1: "mail_gateway", 2: "auth_edge", 3: "endpoint_agent", 4: "db_audit"}
