@@ -270,6 +270,81 @@ fn run_selftest(base:int) -> int =
   let w = sys_write(1, m + ((u0 + u1 + r1 + r2 + r3 + ue + ut + ms) & 0), 27) in
   w == 27 ? 0 : 15;
 
+// Check if arg is "--peer"
+effect(mmap) fn is_peer_flag(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 &&
+   ub(p, 3) == 101 && ub(p, 4) == 101 && ub(p, 5) == 114 && ub(p, 6) == 0) ? 1 : 0;
+
+// Static writers for /usr/local/libexec/gs/gsd_cas_bridge.elf and "--fetch"
+effect(mmap) fn put_bridge_path(p:int) -> int =
+  let a = sb(p, 0, 47) + sb(p, 1, 117) + sb(p, 2, 115) + sb(p, 3, 114) +
+          sb(p, 4, 47) + sb(p, 5, 108) + sb(p, 6, 111) + sb(p, 7, 99) +
+          sb(p, 8, 97) + sb(p, 9, 108) + sb(p, 10, 47) + sb(p, 11, 108) in
+  let b = sb(p, 12, 105) + sb(p, 13, 98) + sb(p, 14, 101) + sb(p, 15, 120) +
+          sb(p, 16, 101) + sb(p, 17, 99) + sb(p, 18, 47) + sb(p, 19, 103) +
+          sb(p, 20, 115) + sb(p, 21, 47) + sb(p, 22, 103) + sb(p, 23, 115) in
+  let c = sb(p, 24, 100) + sb(p, 25, 95) + sb(p, 26, 99) + sb(p, 27, 97) +
+          sb(p, 28, 115) + sb(p, 29, 95) + sb(p, 30, 98) + sb(p, 31, 114) +
+          sb(p, 32, 105) + sb(p, 33, 100) + sb(p, 34, 103) + sb(p, 35, 101) +
+          sb(p, 36, 46) + sb(p, 37, 101) + sb(p, 38, 108) + sb(p, 39, 102) + sb(p, 40, 0) in
+  (a + b + c) & 0;
+
+effect(mmap) fn put_fetch_flag(p:int) -> int =
+  (sb(p, 0, 45) + sb(p, 1, 45) + sb(p, 2, 102) + sb(p, 3, 101) +
+   sb(p, 4, 116) + sb(p, 5, 99) + sb(p, 6, 104) + sb(p, 7, 0)) & 0;
+
+// Spawn zero-shell PQC-Only SHAKE256 CAS fetch from peer
+effect(mmap, proc, fork, execve, wait4, exit_group)
+fn spawn_peer_fetch(base:int, ip_ptr:int, port_ptr:int, key_ptr:int, cpath:int, kfile_ptr:int) -> int =
+  let bp = base + 3072 in
+  let ff = base + 3136 in
+  let u0 = put_bridge_path(bp) + put_fetch_flag(ff) in
+  let av = base + 3200 in
+  let ev = base + 3328 in
+  let a0 = wr64(av, 0, bp) + wr64(av, 8, ff) + wr64(av, 16, ip_ptr) + wr64(av, 24, port_ptr) in
+  let a1 = wr64(av, 32, key_ptr) + wr64(av, 40, cpath) + wr64(av, 48, kfile_ptr) + wr64(av, 56, 0) in
+  let e0 = wr64(ev, 0, 0) in
+  let pid = sys_fork() + ((u0 + a0 + a1 + e0) & 0) in
+  pid < 0 ? (0 - 10) :
+  pid == 0 ? (
+    let ex = sys_execve(bp, av, ev) in
+    sys_exit(ex != 0 ? 127 : 0)
+  ) : (
+    let ws = base + 96 in
+    let wp = sys_wait4(pid, ws, 0, 0) in
+    let st = ub(ws, 0) | (ub(ws, 1) << 8) in
+    (wp > 0 && st == 0) ? 0 : (0 - 11)
+  );
+
+effect(mmap, write)
+fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
+  let m = base + 2048 in
+  let p0 = sb(m, 0, 71) + sb(m, 1, 83) + sb(m, 2, 95) + sb(m, 3, 67) +
+           sb(m, 4, 65) + sb(m, 5, 83) + sb(m, 6, 95) + sb(m, 7, 66) +
+           sb(m, 8, 85) + sb(m, 9, 73) + sb(m, 10, 76) + sb(m, 11, 68) +
+           sb(m, 12, 32) + sb(m, 13, 115) + sb(m, 14, 116) + sb(m, 15, 97) +
+           sb(m, 16, 116) + sb(m, 17, 117) + sb(m, 18, 115) + sb(m, 19, 61) in
+  let p1 = sb(m, 20, 82) + sb(m, 21, 69) + sb(m, 22, 77) + sb(m, 23, 79) +
+           sb(m, 24, 84) + sb(m, 25, 69) + sb(m, 26, 95) + sb(m, 27, 72) +
+           sb(m, 28, 73) + sb(m, 29, 84) in
+  let p2 = sb(m, 30, 32) + sb(m, 31, 101) + sb(m, 32, 108) + sb(m, 33, 97) +
+           sb(m, 34, 112) + sb(m, 35, 115) + sb(m, 36, 101) + sb(m, 37, 100) +
+           sb(m, 38, 95) + sb(m, 39, 117) + sb(m, 40, 115) + sb(m, 41, 61) in
+  let p3 = 42 + fmt_dec(base, m + 42, elapsed_us) in
+  let p4 = sb(m, p3, 32) + sb(m, p3 + 1, 98) + sb(m, p3 + 2, 121) + sb(m, p3 + 3, 116) +
+           sb(m, p3 + 4, 101) + sb(m, p3 + 5, 115) + sb(m, p3 + 6, 61) in
+  let p5 = p3 + 7 + fmt_dec(base, m + p3 + 7, nbytes) in
+  let p6 = sb(m, p5, 32) + sb(m, p5 + 1, 107) + sb(m, p5 + 2, 101) + sb(m, p5 + 3, 121) +
+           sb(m, p5 + 4, 61) in
+  let p7 = p5 + 5 + copy_bytes(base, m + p5 + 5, key_ptr, 32) in
+  let p8 = sb(m, p7, 32) + sb(m, p7 + 1, 112) + sb(m, p7 + 2, 113) + sb(m, p7 + 3, 99) +
+           sb(m, p7 + 4, 61) + sb(m, p7 + 5, 83) + sb(m, p7 + 6, 72) + sb(m, p7 + 7, 65) +
+           sb(m, p7 + 8, 75) + sb(m, p7 + 9, 69) + sb(m, p7 + 10, 50) + sb(m, p7 + 11, 53) +
+           sb(m, p7 + 12, 54) + sb(m, p7 + 13, 10) in
+  let total = p7 + 14 in
+  let w = sys_write(1, m + ((p0 + p1 + p2 + p4 + p6 + p8) & 0), total) in
+  w == total ? 0 : 1;
+
 effect(mmap, fs_ro, fs_rw, read, write, mkdirat, proc, fork, execve, wait4, time, clock_gettime, exit_group)
 fn main(unused:int) -> int =
   let argc = cli_argc() in
@@ -302,12 +377,22 @@ fn main(unused:int) -> int =
     sys_exit(print_result(base, 1, t1 - t0, hit_sz, key_ptr))
   ) : (
     let mk = sys_mkdir(cdir_path, 493) in
-    let rc = spawn_seed_compile(base + (mk & 0), src_path, cpath) in
-    rc != 0 ? sys_exit(4) :
-    let miss_sz = read_file_all(base, cpath, elf_buf, 1048576) in
-    is_valid_elf64(elf_buf, miss_sz) != 1 ? sys_exit(5) :
-    let wr = write_file_all(out_path, elf_buf, miss_sz, 493) in
-    wr != 0 ? sys_exit(6) :
-    let t1 = now_us(base + 80) in
-    sys_exit(print_result(base, 0, t1 - t0, miss_sz, key_ptr))
+    let has_peer = (argc >= 8 && is_peer_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
+    let prc = has_peer == 1 ? spawn_peer_fetch(base + (mk & 0), cli_argv_ptr(5), cli_argv_ptr(6), key_ptr, cpath, cli_argv_ptr(7)) : (0 - 1) in
+    let rsz = prc == 0 ? read_file_all(base, cpath, elf_buf, 1048576) : 0 in
+    is_valid_elf64(elf_buf, rsz) == 1 ? (
+      let wr = write_file_all(out_path, elf_buf, rsz, 493) in
+      wr != 0 ? sys_exit(3) :
+      let t1 = now_us(base + 80) in
+      sys_exit(print_remote_hit(base, t1 - t0, rsz, key_ptr))
+    ) : (
+      let rc = spawn_seed_compile(base + (mk & 0), src_path, cpath) in
+      rc != 0 ? sys_exit(4) :
+      let miss_sz = read_file_all(base, cpath, elf_buf, 1048576) in
+      is_valid_elf64(elf_buf, miss_sz) != 1 ? sys_exit(5) :
+      let wr = write_file_all(out_path, elf_buf, miss_sz, 493) in
+      wr != 0 ? sys_exit(6) :
+      let t1 = now_us(base + 80) in
+      sys_exit(print_result(base, 0, t1 - t0, miss_sz, key_ptr))
+    )
   );
