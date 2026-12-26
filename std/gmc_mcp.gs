@@ -505,7 +505,6 @@ let s17 = gmc_o4(s16, 116, 34, 44, 34) in let s18 = gmc_o4(s17, 116, 101, 120, 1
 let s19 = gmc_o3(s18, 34, 58, 34) in
 let s20 = to == 1 ? (let t1 = gmc_o4(s19, 84, 73, 77, 69) in let t2 = gmc_o4(t1, 79, 85, 84, 95) in let t3 = gmc_o4(t2, 50, 48, 48, 48) in gmc_o3(t3, 77, 83, 32)) : s19 in
 let s21 = iterate(gmc_emit_cap_step, clen, s20, clen) in gmc_emit_tool_ok_sfx(s21);
-effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
 fn gmc_find_query_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
@@ -591,6 +590,7 @@ let rc = gmc_get(c, 18) in
 rc != 0 ? gmc_emit_cap_response(c) :
 (let fl = gmc_put_flag_selftest(c, 140352) in
 gmc_emit_cap_response(gmc_capture_exec_bin(fl, fl + 140224, fl + 140352, 3000)));
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, mmap)
 fn gmc_handle_tools_call(st:int, tlen:int) -> int =
 let has_name = iterate(gmc_find_name_step, tlen, 0, st) in
 has_name == 0 ? gmc_emit_err_params(st) :
