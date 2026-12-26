@@ -772,7 +772,8 @@ static int gs_src_has_cli_trigger(const u8 *buf, u64 len);
 
 static const char *ef_apply_to_det_bundle(const char *src, const char *compile_src,
                                           char *bundle_path, u64 bundle_cap,
-                                          int *has_temp);
+                                          int *has_temp, i32 *out_ef_mask,
+                                          int *out_has_fs, int *out_saw_getdents64);
 
 static void cmd_det_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
@@ -815,8 +816,32 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     const char *compile_src = bundle_stage_source(src, deps, dep_cnt, resolve_imports,
                                                   gen_dir, envp, bundle_path,
                                                   sizeof(bundle_path), &has_temp, -1);
+    i32 det_ef_mask = 0;
+    int det_has_fs = 0;
+    int det_saw_getdents64 = 0;
     compile_src = ef_apply_to_det_bundle(src, compile_src, bundle_path,
-                                         sizeof(bundle_path), &has_temp);
+                                         sizeof(bundle_path), &has_temp,
+                                         &det_ef_mask, &det_has_fs, &det_saw_getdents64);
+    int det_sys_fs_dir = 0;
+    int det_has_effect_mask_arg = 0;
+    for (int i = 4; i < argc; i++) {
+        if (str_eq(argv[i], "--sys-fs-dir")) det_sys_fs_dir = 1;
+        else if (str_eq(argv[i], "--effect-mask") && i + 1 < argc) { det_has_effect_mask_arg = 1; i++; }
+    }
+    int det_auto_sys_fs_dir = (!det_sys_fs_dir && det_saw_getdents64 && det_has_fs) ? 1 : 0;
+    if (det_auto_sys_fs_dir) det_sys_fs_dir = 1;
+    if (det_sys_fs_dir && !det_has_fs && !det_has_effect_mask_arg) {
+        if (has_temp) gs_sys_unlink(bundle_path);
+        emit_gs_err("E_EFFECT_MISSING", src, 1, 1, "--sys-fs-dir_requires_effect_fs_ro_or_fs_rw_rc_-205");
+        gs_sys_exit_group(51);
+    }
+    char det_ef_mask_str[16];
+    {
+        Arena ma;
+        gs_arena_init(&ma, (u8 *)det_ef_mask_str, sizeof(det_ef_mask_str) - 1);
+        gs_arena_append_i64_dec(&ma, (i64)det_ef_mask);
+        det_ef_mask_str[ma.pos] = 0;
+    }
     char r1[512], r2[512];
     append_suffix(r1, sizeof(r1), out, ".det_r1");
     append_suffix(r2, sizeof(r2), out, ".det_r2");
@@ -863,6 +888,11 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
         if (!det_exp_regions && n < 30) { av1[n] = (char *)"--regions"; av2[n] = (char *)"--regions"; n++; av1[n] = (char *)"0"; av2[n] = (char *)"0"; n++; }
         if (!det_exp_iso && n < 31) { av1[n] = (char *)"--no-isolate"; av2[n] = (char *)"--no-isolate"; n++; }
         if (!det_exp_res && n < 31) { av1[n] = (char *)"--scalar-result"; av2[n] = (char *)"--scalar-result"; n++; }
+    }
+    if (det_auto_sys_fs_dir && n < 31) { av1[n] = (char *)"--sys-fs-dir"; av2[n] = (char *)"--sys-fs-dir"; n++; }
+    if (det_ef_mask != 0 && !det_has_effect_mask_arg && n + 1 < 31) {
+        av1[n] = (char *)"--effect-mask"; av2[n] = (char *)"--effect-mask"; n++;
+        av1[n] = det_ef_mask_str;         av2[n] = det_ef_mask_str;         n++;
     }
     av1[n] = 0; av2[n] = 0;
 
@@ -4496,7 +4526,8 @@ static int gs_src_has_cli_trigger(const u8 *buf, u64 len) {
 
 static const char *ef_apply_to_det_bundle(const char *src, const char *compile_src,
                                           char *bundle_path, u64 bundle_cap,
-                                          int *has_temp) {
+                                          int *has_temp, i32 *out_ef_mask,
+                                          int *out_has_fs, int *out_saw_getdents64) {
     const u8 *ef_in = 0;
     u64 ef_in_len = 0;
     if (*has_temp) {
@@ -4515,6 +4546,9 @@ static const char *ef_apply_to_det_bundle(const char *src, const char *compile_s
         if (*has_temp) gs_sys_unlink(bundle_path);
         gs_sys_exit_group(1);
     }
+    if (out_ef_mask) *out_ef_mask = ef_mask;
+    if (out_has_fs) *out_has_fs = (ef_mask & (EF_FS_RO | EF_FS_RW)) ? 1 : 0;
+    if (out_saw_getdents64) *out_saw_getdents64 = g_ef_saw_getdents64;
     if (ef_rc == 1) {
         if (!*has_temp) {
             i64 pid = gs_sys_getpid();
