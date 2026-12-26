@@ -297,3 +297,14 @@ fn x509_ku_eku_server_auth_ok(ku_bits:int, eku_bits:int, is_rsa:int) -> int =
   ((eku_bits & 1) == 0) ? 0 :
   ((ku_bits & 128) != 0) ? 1 :
   (is_rsa == 1 && (ku_bits & 32) != 0) ? 1 : 0;
+
+// RFC 5280 NameConstraints permitted/excluded subtree count & min/max bounds.
+fn x509_nc_subtree_bounds_ok(perm_cnt:int, excl_cnt:int, min_dist:int, max_dist:int) -> int =
+  (perm_cnt < 0 || perm_cnt > 32 || excl_cnt < 0 || excl_cnt > 32) ? 0 :
+  (min_dist == 0 && max_dist == 0) ? 1 : 0;
+
+// RFC 6960/7633 OCSP must-staple & ResponderID bounds (kind: 1=byName, 2=byKey 20B/32B).
+fn x509_ocsp_staple_resp_ok(must_staple:int, has_staple:int, resp_id_kind:int, resp_id_len:int) -> int =
+  (must_staple == 1 && has_staple != 1) ? 0 :
+  (resp_id_kind == 1) ? ((resp_id_len >= 1 && resp_id_len <= 256) ? 1 : 0) :
+  (resp_id_kind == 2) ? ((resp_id_len == 20 || resp_id_len == 32) ? 1 : 0) : 0;

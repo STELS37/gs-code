@@ -421,3 +421,15 @@ fn std_dns_caa_flag_tag_ok(flags:int, tag_len:int, val_len:int, is_crit_known:in
   (flags != 0 && flags != 128) ? 0 :
   (flags == 128 && is_crit_known != 1) ? 0 :
   (tag_len >= 1 && tag_len <= 15 && val_len >= 0 && val_len <= 255) ? 1 : 0;
+
+// RFC 6698 TLSA DANE usage/selector/matching bounds (0=exact, 1=SHA-256 32B, 2=SHA-384 48B).
+fn std_dns_tlsa_dane_bounds_ok(usage:int, selector:int, matching:int, data_len:int) -> int =
+  (usage < 0 || usage > 3 || selector < 0 || selector > 1) ? 0 :
+  (matching == 0) ? ((data_len >= 1 && data_len <= 4096) ? 1 : 0) :
+  (matching == 1) ? ((data_len == 32) ? 1 : 0) :
+  (matching == 2) ? ((data_len == 48) ? 1 : 0) : 0;
+
+// RFC 6672 DNAME synthesis length (<=255) & loop guard (<=8).
+fn std_dns_dname_synth_ok(orig_len:int, target_len:int, synth_hops:int, loop_flag:int) -> int =
+  (loop_flag != 0 || synth_hops < 0 || synth_hops > 8) ? 0 :
+  (orig_len >= 1 && orig_len <= 255 && target_len >= 1 && target_len <= 255) ? 1 : 0;
