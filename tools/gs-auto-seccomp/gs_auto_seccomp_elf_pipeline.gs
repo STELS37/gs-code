@@ -1,14 +1,17 @@
 // tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs
-// Pure-GS Zero-Libc Auto-Seccomp ELF64 Emission Pipeline (Contour 4 / Mission 4.3)
+// Pure-GS Zero-Libc Multi-Arch Auto-Seccomp ELF64 Emission Pipeline (Contour 4 / Mission 4.3)
 // CLI: gs_auto_seccomp_elf_pipeline.elf <mode> <mask> <arch> <deny> <probe>
-//   mode=0: emit standalone runnable self-sandboxing x86_64 static ELF64 with inline
-//           prctl(PR_SET_NO_NEW_PRIVS) + prctl(PR_SET_SECCOMP, &prog) startup stub
-//           (probe=0 -> declared write("OK\n") + exit_group(0);
-//            probe=1 -> undeclared getuid() blocked by kernel SIGSYS or EPERM)
+//   mode=0: emit standalone runnable self-sandboxing static ELF64 with inline
+//           prctl(PR_SET_NO_NEW_PRIVS) + prctl(PR_SET_SECCOMP, &prog) startup attachment:
+//           arch=0 -> x86_64 static ELF64 (syscall)
+//           arch=1 -> aarch64 multi-function static ELF64 (_start -> bl fn_install_seccomp -> bl fn_body, svc #0)
+//           probe=0 -> declared write("OK\n") + exit_group(0)
+//           probe=1 -> undeclared getuid() blocked by kernel SIGSYS or EPERM
 //   mode=1: multi-arch parity/capability report (8B LE):
 //           arch=0 x86_64 BPF insn count, arch=1 aarch64 BPF insn count,
-//           arch=2 wasm32 capability-boundary count (0 Linux seccomp insns; 1 if invalid mask)
+//           arch=2 wasm32 capability-boundary count (0 Linux seccomp insns)
 //   mode=2: validate BPF header & default-deny tail (8B LE 1/0)
+//   mode=3: emit raw Classic BPF sock_filter[] bytes for <mask> <arch> <deny>
 // Effect bitmask: 1=read 2=write 4=exit_group 8=mmap 16=fs_ro 32=fs_rw 64=net_tcp 128=time 256=epoll
 // arch: 0=x86_64 (0xc000003e) 1=aarch64 (0xc00000b7) 2=wasm32 (capability-import boundary)
 // deny: 0=SECCOMP_RET_KILL_PROCESS (0x80000000) 1=SECCOMP_RET_ERRNO|EPERM (0x00050001)
@@ -102,7 +105,6 @@ fn count_allowed(mask:int) -> int =
   ((mask & 128) != 0 ? 1 : 0) +
   ((mask & 256) != 0 ? 3 : 0);
 
-// 4 header insns (LD arch, JEQ arch, RET kill, LD nr) + 2*N allow pairs + 1 default deny
 fn bpf_insn_count(mask:int, arch:int) -> int =
   arch == 2 ? 0 : 4 + count_allowed(mask) * 2 + 1;
 
@@ -132,10 +134,10 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o12 = (mask & 256) != 0 ? put_allow(b, put_allow(b, put_allow(b, o11, nr_epoll_create1(arch)), nr_epoll_ctl(arch)), nr_epoll_wait(arch)) : o11 in
   put_insn(b, o12, 6, 0, 0, deny_ret_val(deny));
 
-fn write_ehdr(b:int) -> int =
+fn write_ehdr_arch(b:int, e_machine:int) -> int =
   let s = pb(b, 0, 127) + pb(b, 1, 69) + pb(b, 2, 76) + pb(b, 3, 70) +
           pb(b, 4, 2) + pb(b, 5, 1) + pb(b, 6, 1) + pb(b, 7, 0) +
-          wr16(b, 16, 2) + wr16(b, 18, 62) + wr32(b, 20, 1) +
+          wr16(b, 16, 2) + wr16(b, 18, e_machine) + wr32(b, 20, 1) +
           wr64(b, 24, 4194432) + wr64(b, 32, 64) + wr64(b, 40, 0) +
           wr32(b, 48, 0) + wr16(b, 52, 64) + wr16(b, 54, 56) + wr16(b, 56, 1) in
   s >= 0 ? 64 : 64;
@@ -146,9 +148,8 @@ fn write_phdr(b:int, total_sz:int) -> int =
           wr64(b, 96, total_sz) + wr64(b, 104, total_sz) + wr64(b, 112, 4096) in
   s >= 0 ? 120 : 120;
 
-// 0x80..0x98 (25B): prctl(PR_SET_NO_NEW_PRIVS=38, 1, 0, 0, 0)
-// 0x99..0xb0 (24B): prctl(PR_SET_SECCOMP=22, SECCOMP_MODE_FILTER=2, &prog@0x100, 0, 0)
-fn write_seccomp_stub(b:int) -> int =
+// x86_64 startup stub: prctl(NO_NEW_PRIVS, 1) + prctl(SET_SECCOMP, FILTER, &prog@0x100)
+fn write_x64_stub(b:int) -> int =
   let s = pb(b, 128, 184) + wr32(b, 129, 157) +
           pb(b, 133, 191) + wr32(b, 134, 38) +
           pb(b, 138, 190) + wr32(b, 139, 1) +
@@ -163,9 +164,7 @@ fn write_seccomp_stub(b:int) -> int =
           pb(b, 175, 15) + pb(b, 176, 5) in
   s >= 0 ? 177 : 177;
 
-// 0xb1..: probe=0 write(1, "OK\n"@0xf0, 3); exit_group(0)
-//         probe=1 getuid() (102); if rax < 0 -> rdi = -rax else rdi = 0; exit_group(rdi)
-fn write_body(b:int, probe:int) -> int =
+fn write_x64_body(b:int, probe:int) -> int =
   probe == 0 ? (
     let s = pb(b, 177, 184) + wr32(b, 178, 1) +
             pb(b, 182, 191) + wr32(b, 183, 1) +
@@ -190,15 +189,44 @@ fn write_body(b:int, probe:int) -> int =
     s >= 0 ? 256 : 256
   );
 
+// aarch64 multi-function ELF64:
+//   0x80 _start: bl fn_install_seccomp (0x90); bl fn_body (0xc0); brk #0
+//   0x90 fn_install_seccomp: prctl(38,1,0,0,0); prctl(22,2,&prog@0x100,0,0); ret
+//   0xc0 fn_body: probe=0 write(1,"OK\n"@0xf0,3)+exit_group(0); probe=1 getuid()+exit_group(|rax|)
+fn write_a64_multifn(b:int, probe:int) -> int =
+  let s0 = wr32(b, 128, 2483027972) + wr32(b, 132, 2483027983) + wr32(b, 136, 3558866944) +
+           wr32(b, 144, 3531609320) + wr32(b, 148, 3531605184) + wr32(b, 152, 3531604001) +
+           wr32(b, 156, 3531603970) + wr32(b, 160, 3531603971) + wr32(b, 164, 3531603972) +
+           wr32(b, 168, 3556769793) + wr32(b, 172, 3531604672) + wr32(b, 176, 3531604033) +
+           wr32(b, 180, 268436066) + wr32(b, 184, 3556769793) + wr32(b, 188, 3596551104) in
+  let s1 = probe == 0 ? (
+    wr32(b, 192, 3531606024) + wr32(b, 196, 3531604000) + wr32(b, 200, 268435777) +
+    wr32(b, 204, 3531604066) + wr32(b, 208, 3556769793) + wr32(b, 212, 3531606984) +
+    wr32(b, 216, 3531603968) + wr32(b, 220, 3556769793) +
+    pb(b, 240, 79) + pb(b, 241, 75) + pb(b, 242, 10)
+  ) : (
+    wr32(b, 192, 3531609544) + wr32(b, 196, 3556769793) + wr32(b, 200, 4043309087) +
+    wr32(b, 204, 1409286218) + wr32(b, 208, 3405775840) + wr32(b, 212, 335544322) +
+    wr32(b, 216, 3531603968) + wr32(b, 220, 3531606984) + wr32(b, 224, 3556769793)
+  ) in
+  (s0 + s1) >= 0 ? 256 : 256;
+
 effect(write)
-fn emit_self_sandboxing_elf(b:int, mask:int, deny:int, probe:int) -> int =
-  let n_insns = bpf_insn_count(mask, 0) in
+fn emit_self_sandboxing_elf(b:int, mask:int, arch:int, deny:int, probe:int) -> int =
+  let n_insns = bpf_insn_count(mask, arch) in
   let total_sz = 272 + n_insns * 8 in
-  let s = write_ehdr(b) + write_phdr(b, total_sz) +
-          write_seccomp_stub(b) + write_body(b, probe) +
+  let em = arch == 0 ? 62 : 183 in
+  let body_ok = arch == 0 ? (write_x64_stub(b) + write_x64_body(b, probe)) : write_a64_multifn(b, probe) in
+  let s = write_ehdr_arch(b, em) + write_phdr(b, total_sz) + body_ok +
           wr16(b, 256, n_insns) + wr64(b, 264, 4194576) +
-          build_bpf(b, 272, mask, 0, deny) in
+          build_bpf(b, 272, mask, arch, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
+
+effect(write)
+fn emit_raw_bpf(b:int, mask:int, arch:int, deny:int) -> int =
+  let nbytes = bpf_insn_count(mask, arch) * 8 in
+  let end_off = build_bpf(b, 0, mask, arch, deny) in
+  end_off == nbytes ? (fx_write(1, b, nbytes) == nbytes ? 0 : 1) : 1;
 
 fn validate_bpf(mask:int, arch:int, deny:int) -> int =
   (mask < 0 || mask > 511 || arch < 0 || arch > 2 || deny < 0 || deny > 1) ? 0 :
@@ -216,7 +244,8 @@ fn main(argc_dummy:int) -> int =
     let deny = ac > 4 ? parse_arg(4) : 0 in
     let probe = ac > 5 ? parse_arg(5) : 0 in
     mode < 0 || mask < 0 || mask > 511 || arch < 0 || arch > 2 || deny < 0 || deny > 1 ? 2 :
-    mode == 0 ? (arch != 0 ? 2 : emit_self_sandboxing_elf(b, mask, deny, probe)) :
+    mode == 0 ? (arch == 2 ? 2 : emit_self_sandboxing_elf(b, mask, arch, deny, probe)) :
     mode == 1 ? emit_i64(b, bpf_insn_count(mask, arch)) :
-    mode == 2 ? emit_i64(b, validate_bpf(mask, arch, deny)) : 2
+    mode == 2 ? emit_i64(b, validate_bpf(mask, arch, deny)) :
+    mode == 3 ? (arch == 2 ? 2 : emit_raw_bpf(b, mask, arch, deny)) : 2
   );
