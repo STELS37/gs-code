@@ -453,14 +453,25 @@
     },
     {
       "id": "test-phase5-arena-scorer",
+      "category": "phase5-multiarch-arena",
       "source": "tools/gs-canon/verify_phase5_arena_scorer.gs",
       "tool": "bash",
       "inputs": [
-        "scripts/gs-target-emit.py"
+        "tools/gs-canon/verify_phase5_arena_scorer.gs",
+        "tests/vectors/phase5_arena_scorer.tsv",
+        "benchmarks/agentic-arena/arena_metric.gs",
+        "std/arena.gs",
+        "std/fs_io.gs",
+        "std/exec.gs",
+        "std/test.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
       "expected": {
-        "exit_code": 0
+        "exit_code": 0,
+        "description": "exit 0 and KIT_PASS p=62 f=0 (pure-GS zero-libc arena_metric.gs 62/62 golden vectors under env -i PATH=)"
       },
       "real_failures": [
         "arena_score_drift",
@@ -475,10 +486,9 @@
       "command": [
         "bash",
         "-c",
-        "set -euo pipefail; E=/tmp/gs_phase5_arena_scorer.elf; V=$(mktemp /tmp/verify_p5_arena.XXXXXX.elf); trap 'rm -f \"$E\" \"$V\"' EXIT; scripts/gs-selfhost-compile.sh benchmarks/agentic-arena/arena_metric.gs \"$E\" --ordinal -1 --regions 0 --scalars 6 --bool-mask 0 --scalar-result >/dev/null; chmod 755 \"$E\"; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_phase5_arena_scorer.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result >/dev/null; env -i PATH= \"$V\""
+        "set -euo pipefail; E=/tmp/gs_phase5_arena_scorer.elf; V=$(mktemp /tmp/verify_p5_arena.XXXXXX.elf); trap 'rm -f \"$E\" \"$V\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile benchmarks/agentic-arena/arena_metric.gs \"$E\" --ordinal -1 --regions 0 --scalars 6 --bool-mask 0 --scalar-result >/dev/null; chmod 755 \"$E\"; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_phase5_arena_scorer.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result >/dev/null; env -i PATH=\"\" \"$V\""
       ],
-      "status": "active",
-      "exec_required": false
+      "status": "active"
     },
     {
       "id": "test-phase5-target-abi",
@@ -1668,12 +1678,18 @@
     },
     {
       "id": "test-unified-typed-ir-bridge",
+      "category": "phase5-multiarch-arena",
       "source": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
       "tool": "sh",
       "inputs": [
-        "scripts/gs-target-emit.py"
+        "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+        "scripts/gs-selfhost-compile.sh",
+        "ci/platform-capabilities.json",
+        "examples/cross-platform-exam/gsf1_fnv_frame.gs"
       ],
-      "depends_on": [],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
       "expected": {
         "exit_code": 0
       },
@@ -1689,10 +1705,12 @@
       "command": [
         "sh",
         "-c",
-        "OUT=/tmp/mti_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod 755 \"$OUT\" && env -i \"$OUT\" >/dev/null"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; OUT=\"$CAS/multi_target_ir_io_gate.elf\"; mkdir -p \"$CAS\"; { [ -x \"$OUT\" ] && [ ! integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs -nt \"$OUT\" ] || ./scripts/gs-selfhost-compile.sh integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null; } && chmod 755 \"$OUT\" && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active",
-      "exec_required": false
+      "dependencies": [
+        "sh"
+      ]
     },
     {
       "id": "gs-vector-runner-sha256",

@@ -1152,7 +1152,8 @@
         "std/arena.gs",
         "std/fs_io.gs",
         "std/exec.gs",
-        "std/test.gs"
+        "std/test.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"
@@ -1174,7 +1175,7 @@
       "command": [
         "bash",
         "-c",
-        "set -euo pipefail; E=/tmp/gs_phase5_arena_scorer.elf; V=$(mktemp /tmp/verify_p5_arena.XXXXXX.elf); trap 'rm -f \"$E\" \"$V\"' EXIT; env -i PATH= selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile benchmarks/agentic-arena/arena_metric.gs \"$E\" --ordinal -1 --regions 0 --scalars 6 --bool-mask 0 --scalar-result; chmod 755 \"$E\"; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_phase5_arena_scorer.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result; env -i PATH= \"$V\""
+        "set -euo pipefail; E=/tmp/gs_phase5_arena_scorer.elf; V=$(mktemp /tmp/verify_p5_arena.XXXXXX.elf); trap 'rm -f \"$E\" \"$V\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile benchmarks/agentic-arena/arena_metric.gs \"$E\" --ordinal -1 --regions 0 --scalars 6 --bool-mask 0 --scalar-result >/dev/null; chmod 755 \"$E\"; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_phase5_arena_scorer.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result >/dev/null; env -i PATH=\"\" \"$V\""
       ],
       "status": "active"
     },
@@ -2522,16 +2523,11 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; OUT=\"$CAS/multi_target_ir_io_gate.elf\"; mkdir -p \"$CAS\"; { [ -x \"$OUT\" ] && [ ! integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs -nt \"$OUT\" ] || ./scripts/gs-selfhost-compile.sh integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null; } && chmod 755 \"$OUT\" && env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active",
       "dependencies": [
         "sh"
-      ],
-      "cmd": [
-        "sh",
-        "-c",
-        "OUT=/tmp/mti_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result && env -i \"$OUT\" >/dev/null"
       ]
     },
     {
