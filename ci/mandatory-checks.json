@@ -4574,6 +4574,38 @@
         "-c",
         "set -e; CAS=\".gs-cache/cas\"; LNK=\"$CAS/gs_symstore_link.elf\"; MCP=\"$CAS/gs_mcp_stdio.elf\"; mkdir -p \"$CAS\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TMCP=$(mktemp /tmp/gs_mcp_p_XXXXXX.gs); T=$(mktemp -d /tmp/gs-mcp-p-XXXXXX); trap 'rm -rf \"$T\" \"$TMCP\"' EXIT; \"$LNK\" link-dir integration/native-mcp-zero-libc/mcp-stdio-parts \"$TMCP\" >/dev/null; { [ -x \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs -nt \"$MCP\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMCP\" \"$MCP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; printf '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"context\",\"arguments\":{\"payload\":\"std/arena.gs\",\"gsd_port\":19499}}}\\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"?hole\",\"arguments\":{\"payload\":\"std/arena.gs\",\"gsd_port\":19499}}}\\n{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"eval\",\"arguments\":{\"payload\":\"std/arena.gs\",\"gsd_port\":19499}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/fb.out\"; [ \"$(grep -Fc 'direct' \"$T/fb.out\")\" = \"3\" ]; printf '{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"context\",\"arguments\":{\"frame\":\"BAD1xxxx\"}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/neg.out\"; grep -Fq '\"error\"' \"$T/neg.out\" && grep -Fq 'Malformed GSD1 frame' \"$T/neg.out\"; printf '{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"eval\",\"arguments\":{\"gsd_port\":70000}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/neg2.out\"; grep -Fq '\"error\"' \"$T/neg2.out\"; for f in \"$T\"/fb.out \"$T\"/neg.out \"$T\"/neg2.out; do SZ=$(wc -c < \"$f\"); NZ=$(tr -d \"\\000\" < \"$f\" | wc -c); [ \"$SZ\" = \"$NZ\" ]; done"
       ]
+    },
+    {
+      "id": "gsd-two-proc-e2e",
+      "category": "gsd-transport",
+      "source": "std/gsd_two_proc_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/gsd_two_proc_e2e.gs",
+        "tools/gs-swarm-daemon/gsd_rpc_batch.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "100-request persistent TCP loopback GSD1 burst latency gate (op=1 context, op=2 ?hole, op=4 batch_impact) verifying exact p99 < 5000 us + fail-closed bad-magic/oversize/unreachable negative checks"
+      },
+      "real_failures": [
+        "persistent_socket_latency_regression_over_5ms",
+        "gsd1_batch_impact_wire_mismatch",
+        "malformed_frame_accepted_fail_open"
+      ],
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_two_proc_e2e.gs \"$TMPD/burst.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_BURST_N=100 ' && echo \"$OUT GSD1_BURST_P99_PASS\""
+      ],
+      "status": "active",
+      "title": "Two-process resident gsd server + client GSD1 TCP loopback E2E",
+      "description": "True two-process fork() E2E over ephemeral bind(0)+getsockname() loopback TCP verifying OCC commit/conflict, lease WRONG_OWNER_REJECT=2, malformed GSD1 fail-closed reject (op=255), 50-req burst p99 < 5000 us, and graceful local fallback when daemon is unreachable (DET=2/2, zero-libc)",
+      "failure_tags": [
+        "gsd_two_proc_e2e_fail"
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

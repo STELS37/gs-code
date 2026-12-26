@@ -3194,6 +3194,38 @@
       "status": "active",
       "exec_required": false,
       "depends_on": []
+    },
+    {
+      "id": "gsd-two-proc-e2e",
+      "category": "gsd-transport",
+      "source": "std/gsd_two_proc_e2e.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/gsd_two_proc_e2e.gs",
+        "tools/gs-swarm-daemon/gsd_rpc_batch.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "100-request persistent TCP loopback GSD1 burst latency gate (op=1 context, op=2 ?hole, op=4 batch_impact) verifying exact p99 < 5000 us + fail-closed bad-magic/oversize/unreachable negative checks"
+      },
+      "real_failures": [
+        "persistent_socket_latency_regression_over_5ms",
+        "gsd1_batch_impact_wire_mismatch",
+        "malformed_frame_accepted_fail_open"
+      ],
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_two_proc_e2e.gs \"$TMPD/burst.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_BURST_N=100 ' && echo \"$OUT GSD1_BURST_P99_PASS\""
+      ],
+      "status": "active",
+      "title": "Two-process resident gsd server + client GSD1 TCP loopback E2E",
+      "description": "True two-process fork() E2E over ephemeral bind(0)+getsockname() loopback TCP verifying OCC commit/conflict, lease WRONG_OWNER_REJECT=2, malformed GSD1 fail-closed reject (op=255), 50-req burst p99 < 5000 us, and graceful local fallback when daemon is unreachable (DET=2/2, zero-libc)",
+      "failure_tags": [
+        "gsd_two_proc_e2e_fail"
+      ]
     }
   ]
 }
