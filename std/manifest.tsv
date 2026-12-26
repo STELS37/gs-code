@@ -139,7 +139,6 @@ std/validate	std/codec_json.gs	core	1	std/math	Zero-libc SHA-256 hex, hex32 pref
 std/wal	std/http_wal_mmap.gs	storage	1	-	Canonical GS Standard Library: std/wal (ABI v1 — Mission 4.2)	tier2
 std/wal_frame	std/kv_wal_core.gs	storage	1	-	Write-Ahead Log frame header contract (WAL1 magic, monotonic seq/epoch, CRC check)	tier2
 std/wire	std/wire.gs	encoding	1	std/binary	Binary wire contract facade (backing: src/stdlib/wire.gs)	tier2
-std/x25519	std/crypto_aead_hash.gs	crypto	1	std/sha256	RFC 7748 Curve25519 ECDH facade (backing: selfhost-pure-gs/subsystems/subsystems_bundle.gs)	tier1
 std/shared_sha256_pure	selfhost-pure-gs/src-clusters/shared_sha256_pure.gs	core	1	-	Unfenced pure-GS SHA-256 cluster dependency for std/hash_io	tier1
 std/utf8	std/unicode_text.gs	encoding	1	std/math	Strict RFC 3629 UTF-8 validation, sequence-length, overlong & surrogate rejection primitives	tier0
 std/base64	std/codec_base.gs	encoding	1	-	RFC 4648 Base64 codec	tier0

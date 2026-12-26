@@ -414,7 +414,7 @@ fn siphash_contract_ok(key_len: int, msg_len: int) -> int =
 
 // --- merged from std/crypto_extra.gs ---
 // Consolidated pure-GS domain module: std/crypto_extra.gs
-// Members: std/jwt_compact.gs, std/keccak.gs, std/pem.gs, std/poly1305.gs, std/scram.gs, std/totp.gs, std/x25519.gs
+// Members: std/jwt_compact.gs, std/keccak.gs, std/pem.gs, std/poly1305.gs, std/scram.gs, std/totp.gs
 
 // === begin std/jwt_compact.gs ===
 // std/jwt_compact.gs — RFC 7519/7515 Compact JWS/JWT Engine (Pure-GS, zero-libc)
@@ -974,14 +974,6 @@ fn std_totp_verify_window(s:ints, key_off:int, key_len:int, now_ts:int, t0:int, 
     std_totp_fail(s1, 9);
 // === end std/totp.gs ===
 
-// === begin std/x25519.gs ===
-// Canonical GS Standard Library: std/x25519 (ABI v1)
-// Scalar contract facade matching selfhost-pure-gs/subsystems/subsystems_bundle.gs (RFC 7748).
-
-/// [AEAD/hash crypto] std x25519 valid mode. Params: (mode). Returns: int (negative/non-zero signals contract error).
-fn std_x25519_valid_mode(mode:int) -> int =
-  (mode == 0 || mode == 1) ? 1 : 0;
-// === end std/x25519.gs ===
 
 // --- merged from std/crypto_kdf_mac.gs ---
 // Consolidated pure-GS domain module: std/crypto_kdf_mac.gs

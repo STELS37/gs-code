@@ -8066,12 +8066,14 @@
       "inputs": [
         "tools/gs-canon/gs_multiarch_mlkem768_emit.gs",
         "tools/gs-canon/gs_multiarch_mldsa65_emit.gs",
-        "tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs"
+        "tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs",
+        "std/crypto_aead_hash.gs",
+        "std/manifest.tsv"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: strict PQC-Only negative policy gate on tools/gs-canon/*.gs (CLASSIC_ASYM_COUNT=0, synthetic X25519 negative self-test, ML-KEM-768 + ML-DSA-65 + ChaCha20-Poly1305 multiarch emitters present)"
+        "description": "exit 0: strict PQC-Only negative policy gate across tools/**/*.gs (code lines) + std/crypto_aead_hash.gs + std/manifest.tsv (CLASSIC_ASYM_COUNT=0, synthetic X25519 negative self-test, ML-KEM-768 + ML-DSA-65 + ChaCha20-Poly1305 present)"
       },
       "real_failures": [
         "classic_asymmetric_algorithm_reintroduced_in_gs_canon"
@@ -8084,7 +8086,7 @@
       "command": [
         "sh",
         "-c",
-        "set -eu; PAT='(^|[^A-Za-z0-9_])(x25519|ed25519|ecdh|ecdsa|rsa|eddsa|curve25519|secp256k1|secp256r1|prime256v1)([^A-Za-z0-9_]|$)'; if printf '%s\\n' 'legacy X25519 test' | grep -iqE \"$PAT\"; then :; else echo 'NEG_SELFTEST=FAIL' >&2; exit 2; fi; CNT=$(grep -rhiE \"$PAT\" tools/gs-canon/*.gs 2>/dev/null | sed -E 's/(ML|SLH|FN)[-_ ]?DSA//gi' | grep -icE \"$PAT\" || true); test \"$CNT\" -eq 0 || { echo \"CLASSIC_ASYM_COUNT=$CNT\" >&2; exit 1; }; test -f tools/gs-canon/gs_multiarch_mlkem768_emit.gs && test -f tools/gs-canon/gs_multiarch_mldsa65_emit.gs && test -f tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs; echo 'MULTIARCH_PQC_ONLY_POLICY=PASS CLASSIC_ASYM_COUNT=0'"
+        "set -eu; PAT='(^|[^A-Za-z0-9_])(x25519|ed25519|ecdh|ecdsa|rsa|eddsa|curve25519|secp256k1|secp256r1|prime256v1)([^A-Za-z0-9_]|$)'; if printf '%s\\n' 'legacy X25519 test' | grep -iqE \"$PAT\"; then :; else echo 'NEG_SELFTEST=FAIL' >&2; exit 2; fi; CNT=$(find tools -type f -name '*.gs' -exec grep -hvE '^[[:space:]]*//' {} + 2>/dev/null | sed -E 's/(ML|SLH|FN)[-_ ]?DSA//gi' | grep -icE \"$PAT\" || true); SCNT=$(cat std/crypto_aead_hash.gs std/manifest.tsv 2>/dev/null | sed -E 's/(ML|SLH|FN)[-_ ]?DSA//gi' | grep -icE \"$PAT\" || true); TOT=$((CNT + SCNT)); test \"$TOT\" -eq 0 || { echo \"CLASSIC_ASYM_COUNT=$TOT tools=$CNT std=$SCNT\" >&2; exit 1; }; test -f tools/gs-canon/gs_multiarch_mlkem768_emit.gs && test -f tools/gs-canon/gs_multiarch_mldsa65_emit.gs && test -f tools/gs-canon/gs_multiarch_chacha20_poly1305_emit.gs; echo 'MULTIARCH_PQC_ONLY_POLICY=PASS CLASSIC_ASYM_COUNT=0 tools=0 std=0'"
       ]
     },
     {

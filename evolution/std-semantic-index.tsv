@@ -2337,7 +2337,6 @@ fefb414eca808072	std/websocket	std_ws_err_capacity	int	-	websocket.gs
 d0f6134f0ae73f8f	std/wire	std_wire_padded_words	int	-	wire.gs
 2db5a6102f1d89fa	std/wireguard_msg_hdr	wg_min_len	int	-	wireguard_msg_hdr.gs
 881bb592745beec0	std/wireguard_msg_hdr	wg_validate	int	-	wireguard_msg_hdr.gs
-7129e6aceab75b5d	std/x25519	std_x25519_valid_mode	int	-	x25519.gs
 8c0e9753e53e2b3c	std/x509_tbs	x509_is_leap_year	int	-	x509_tbs.gs
 a9decdab9a64a6cd	std/x509_tbs	x509_days_in_month	int	-	x509_tbs.gs
 ad8d42d0bf4e4769	std/x509_tbs	x509_time_fields_ok	int	-	x509_tbs.gs
