@@ -40,7 +40,7 @@ Commands:
   query        Extract one symbol + direct dep signatures from .gs file (pure-GS scripts/pure-gs/gs_impact.gs)
   patch        Atomically patch one symbol in .gs-store/ (pure-GS tools/gs-symbol-store/dag-parts)
   cap          Capability manifest verify, static effect check & scoped token CLI (pure-GS tools/gs-cap-runtime/gs_cap.gs)
-  arena        Agentic Arena 30-task benchmark & evolution regression gate (pure-GS tools/gs-arena/arena-parts)
+  arena        Agentic Arena 30-task benchmark & evolution regression gate (pure-GS tools/gs-arena/gs_arena.gs)
   dedup        Check/autofix duplicates vs std-semantic-index.tsv (--autofix, --dry-run, --strict)
   anticopy     Enforce single-source-of-truth & zero stray copies (scripts/gs-anticopy-gate.sh)
   record-lower Lower zero-cost record/view/bitfield projections to pure GS (scripts/pure-gs/gs_record_lower_cli.elf)
@@ -1366,7 +1366,7 @@ case "$CMD" in
     ensure_gs_cas_tool gs_cap "$ROOT/tools/gs-cap-runtime/gs_cap.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   arena)
-    _ar_lnk="$ROOT/.gs-cache/cas/gs_symstore_link.elf"; if [ ! -x "$_ar_lnk" ]; then mkdir -p "$ROOT/.gs-cache/cas" && nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --compile "$ROOT/tools/gs-symbol-store/gs_symstore_link.gs" "$_ar_lnk" --cli --no-isolate --scalar-result >/dev/null && chmod 755 "$_ar_lnk"; fi; _ar_tmp=$(mktemp /tmp/gs_arena_XXXXXX.gs); trap 'rm -f "$_ar_tmp"' EXIT; "$_ar_lnk" link-dir "$ROOT/tools/gs-arena/arena-parts" "$_ar_tmp" >/dev/null; ensure_gs_cas_tool gs_arena "$_ar_tmp"; exec env -i PATH="" "$_ct_bin" "$@"
+    ensure_gs_cas_tool gs_arena "$ROOT/tools/gs-arena/gs_arena.gs"; exec env -i PATH="" "$_ct_bin" "$@"
     ;;
   dedup)
     _dd_src="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_std_dedup.gs"

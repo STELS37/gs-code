@@ -1217,8 +1217,7 @@
       "source": "scripts/pure-gs/gs_test_all.gs",
       "tool": "gs-seed",
       "inputs": [
-        "tools/gs-arena/arena-parts/gs_arena_p01.gs",
-        "tools/gs-arena/arena-parts/gs_arena_p02.gs"
+        "tools/gs-arena/gs_arena.gs"
       ],
       "depends_on": [],
       "expected": {
@@ -1237,7 +1236,7 @@
       "command": [
         "sh",
         "-c",
-        "set -e; t=$(mktemp -d); trap \"rm -rf $t\" EXIT; cat tools/gs-arena/arena-parts/gs_arena_p01.gs tools/gs-arena/arena-parts/gs_arena_p02.gs > \"$t/a.gs\"; ./bootstrap/gs-seed.x86_64.elf --compile \"$t/a.gs\" \"$t/a1.elf\"; ./bootstrap/gs-seed.x86_64.elf --compile \"$t/a.gs\" \"$t/a2.elf\"; cmp -s \"$t/a1.elf\" \"$t/a2.elf\"; echo GS_ARENA_DET_BUILD_OK"
+        "set -e; t=$(mktemp -d); trap \"rm -rf $t\" EXIT; ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-arena/gs_arena.gs \"$t/a1.elf\"; ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-arena/gs_arena.gs \"$t/a2.elf\"; cmp -s \"$t/a1.elf\" \"$t/a2.elf\"; echo GS_ARENA_DET_BUILD_OK"
       ],
       "status": "active"
     },
