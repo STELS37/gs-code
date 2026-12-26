@@ -1229,27 +1229,26 @@
     {
       "id": "test-gs-run-tcfp-cache",
       "source": "scripts/test-gs-run-tcfp-cache.py",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "tool": "scripts/gs-run.sh",
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf"
+        "scripts/gs-run.sh",
+        "scripts/test-gs-run-tcfp-cache.py"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
       "real_failures": [
-        "receipt_chain_invalid",
-        "receipt_digest_mismatch",
-        "nonzero_exit"
+        "cache_hit_miss_mismatch",
+        "invalidation_missed",
+        "corruption_not_rejected",
+        "batch_mode_failure",
+        "missing_selfhost_bin_dir"
       ],
       "verified_at": "2026-12-26",
       "max_age_days": 30,
       "mandatory": true,
-      "legacy_obligations": [
-        "continuous_evolution_activation"
-      ],
+      "legacy_obligations": [],
       "command": [
         "python3",
         "scripts/test-gs-run-tcfp-cache.py"
