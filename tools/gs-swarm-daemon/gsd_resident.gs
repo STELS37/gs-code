@@ -2483,7 +2483,7 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ac
 //   73601024 slot_fd[64] (0 = free, else active cfd)
 //   73601536 slot_reqs[64] (keep-alive requests served on slot, max 256)
 //   73602048 slot_last_ms[64] (last monotonic ms activity, idle sweep >= 250 ms)
-//   73602560 ep_fd, 73602568 ev_count, 73602576 sweep_now_ms, 73602584 target_fd
+//   73602560 ep_fd, 73602568 ev_count, 73602576 sweep_now_ms, 73602584 target_fd, 73602592 last_sweep_ms
 
 effect(mmap) fn gsd_ep_put_ev(ev:int, events:int, fd:int) -> int =
   let u0 = gsd_c_put_u32_le(ev, 0, events) in
@@ -2588,8 +2588,11 @@ effect(mmap, net_tcp, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_ep
   let nev = sys_epoll_wait(ep, mem + 73600064, 64, 50) in
   let d = nev > 0 ? iterate(gsd_ep_event_step, nev, 0, mem) : 0 in
   let now_ms = gsd_ep_now_ms(mem + (d & 0)) in
-  let un = gsd_put_u64(mem, 73602576, now_ms) in
-  let sw = iterate(gsd_ep_sweep_step, 64, 0, mem + (un & 0)) in
+  let last_sw = gsd_get_u64(mem, 73602592) in
+  let sw = (last_sw == 0 || now_ms < last_sw || (now_ms - last_sw) >= 50) ? (
+    let un = gsd_put_u64(mem, 73602576, now_ms) + gsd_put_u64(mem, 73602592, now_ms) in
+    iterate(gsd_ep_sweep_step, 64, 0, mem + (un & 0))
+  ) : 0 in
   acc + ((d + sw + i) & 0);
 
 
@@ -3171,7 +3174,7 @@ effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exi
   let ep = sys_epoll_create1(0) in
   let ev_add = mem + 73600000 in
   let ep_ok = ep >= 0 ? (let ue = gsd_ep_put_ev(ev_add, 1, srv) in sys_epoll_ctl(ep, 1, srv, ev_add + ((u_clr + ue) & 0)) >= 0 ? 1 : 0) : 0 in
-  let lp = ep_ok == 1 ? (let u_epfd = gsd_put_u64(mem, 73602560, ep) in iterate(gsd_ep_step, 1000000000, 0, mem + (u_epfd & 0))) : iterate(gsd_accept_step, 1000000000, 0, mem) in
+  let lp = ep_ok == 1 ? (let u_epfd = gsd_put_u64(mem, 73602560, ep) + gsd_put_u64(mem, 73602592, 0) in iterate(gsd_ep_step, 1000000000, 0, mem + (u_epfd & 0))) : iterate(gsd_accept_step, 1000000000, 0, mem) in
   let cep = ep >= 0 ? sys_close(ep) : 0 in
   let cs = sys_close(srv) + (cep & 0) in let cw = wfd >= 0 ? sys_close(wfd) : 0 in let ca = afd >= 0 ? sys_close(afd) : 0 in
   sys_exit((lp + cs + cw + ca) & 0);

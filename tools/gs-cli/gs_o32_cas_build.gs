@@ -338,11 +338,15 @@ effect(mmap) fn dc_streq(db:int, a:int, b:int) -> int =
   let r = iterate(dc_streq_step, 512, 1, db) + (u0 & 0) in
   r == 2 ? 1 : 0;
 
-/// Check whether line bytes at p..p+len start with "std/" or "selfhost-pure-gs/src-clusters/".
+/// Check whether line bytes at p..p+len start with "std/", "tools/", or "selfhost-pure-gs/src-clusters/".
 effect(mmap) fn dc_is_allowed_dep(p:int, len:int) -> int =
   (len >= 5 &&
    w27_o32b_ub(p, 0) == 115 && w27_o32b_ub(p, 1) == 116 &&
    w27_o32b_ub(p, 2) == 100 && w27_o32b_ub(p, 3) == 47) ? 1 :
+  (len >= 7 &&
+   w27_o32b_ub(p, 0) == 116 && w27_o32b_ub(p, 1) == 111 &&
+   w27_o32b_ub(p, 2) == 111 && w27_o32b_ub(p, 3) == 108 &&
+   w27_o32b_ub(p, 4) == 115 && w27_o32b_ub(p, 5) == 47) ? 1 :
   (len >= 31 &&
    w27_o32b_ub(p, 0) == 115 && w27_o32b_ub(p, 1) == 101 &&
    w27_o32b_ub(p, 2) == 108 && w27_o32b_ub(p, 3) == 102 &&
@@ -532,6 +536,48 @@ fn dc_spawn_o32(db:int, o32_bin:int) -> int =
     wp <= 0 ? (0 - 11) : sig != 0 ? (128 + sig) : code
   );
 
+/// Step helper mixing one resolved dep's path and file content into dual 64-bit hash at db+192/db+200.
+effect(mmap, fs_ro, read, close) fn dc_hash_dep_step(acc:int, i:int, db:int) -> int =
+  let base = w27_o32b_rd64(db, 48) in
+  let dep_p = w27_o32b_rd64(db + 4096, i * 8) in
+  let plen = w27_o32b_cstr_len(dep_p) in
+  let dep_buf = db + 196608 in
+  let dlen = gocbw16_read_file_all(base, dep_p, dep_buf, 524288) in
+  let ha0 = w27_o32b_rd64(db, 192) in
+  let hb0 = w27_o32b_rd64(db, 200) in
+  let ha1 = iterate(hash_a_step, plen, (ha0 ^ 124) & 9223372036854775807, dep_p) in
+  let hb1 = iterate(hash_b_step, plen, (hb0 ^ (plen + i + 1)) & 9223372036854775807, dep_p) in
+  let ha2 = dlen > 0 ? iterate(hash_a_step, dlen, (ha1 ^ dlen) & 9223372036854775807, dep_buf) : ha1 in
+  let hb2 = dlen > 0 ? iterate(hash_b_step, dlen, (hb1 ^ (dlen * 131)) & 9223372036854775807, dep_buf) : hb1 in
+  let u = w27_o32b_wr64(db, 192, ha2) + w27_o32b_wr64(db, 200, hb2) in
+  acc + (u & 0);
+
+/// Compute 128-bit CAS key for default mode, incorporating 2-hop resolved dep files when resolver is available.
+effect(mmap, fs_ro, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
+fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, key_ptr:int) -> int =
+  let db = base + 1638400 in
+  let dr_def = db + 256 in
+  let u0 = dc_put_def_dr(dr_def) +
+           w27_o32b_wr64(db, 0, 0) + w27_o32b_wr64(db, 8, 0) +
+           w27_o32b_wr64(db, 48, base) + w27_o32b_wr64(db, 56, src_path) +
+           w27_o32b_wr64(db, 112, dr_def) in
+  let _h1 = dc_resolve_one(base, db, dr_def, src_path, src_path) + (u0 & 0) in
+  let hop1_n = w27_o32b_rd64(db, 0) in
+  let _h2 = hop1_n > 0 ? iterate(dc_hop2_step, hop1_n, 0, db) : 0 in
+  let n_deps = w27_o32b_rd64(db, 0) + ((_h1 + _h2) & 0) in
+  n_deps <= 0 ? compute_cas_key(base, src_buf, slen, key_ptr) : (
+    let ha0 = iterate(hash_a_step, slen, 2166136261 ^ slen, src_buf) in
+    let hb0 = iterate(hash_b_step, slen, 1315423911 ^ (slen * 2654435761), src_buf) in
+    let uh = w27_o32b_wr64(db, 192, ha0) + w27_o32b_wr64(db, 200, hb0) in
+    let _hd = iterate(dc_hash_dep_step, n_deps, 0, db + (uh & 0)) in
+    let ha = w27_o32b_rd64(db, 192) + (_hd & 0) in
+    let hb = w27_o32b_rd64(db, 200) in
+    let w0 = write_hex16(base, key_ptr, ha) in
+    let w1 = write_hex16(base, key_ptr + 16, hb) in
+    let w2 = w27_o32b_sb(key_ptr, 32, 0) in
+    32 + ((w0 + w1 + w2) & 0)
+  );
+
 /// Run --emit-lib fast-path standalone first; on rc=45 auto-resolve 2-hop std/ dep closure and retry.
 effect(mmap, read, write, close, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group)
 fn dc_run_emit_lib(base:int, argc:int, src_path:int, cdir_path:int) -> int =
@@ -573,7 +619,7 @@ fn dc_run_emit_lib(base:int, argc:int, src_path:int, cdir_path:int) -> int =
 
 effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group) fn main(unused:int) -> int =
   let argc = cli_argc() in
-  let base = sys_mmap_rw(2621440) in
+  let base = sys_mmap_rw(3145728) in
   base <= 0 ? sys_exit(1) :
   argc == 1 ? sys_exit(w27_o32b_run_selftest(base)) :
   let a1 = cli_argv_ptr(1) in
@@ -592,7 +638,7 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   let slen = gocbw16_read_file_all(base, src_path, src_buf, 524288) in
   slen <= 0 ? sys_exit(2) :
   let key_ptr = base + 512 in
-  let uk = compute_cas_key(base, src_buf, slen, key_ptr) in
+  let uk = dc_compute_cas_key_with_deps(base, src_path, src_buf, slen, key_ptr) in
   let cdir_len = w27_o32b_cstr_len(cdir_path) in
   let cpath = base + 256 in
   let c0 = w27_o32b_copy_bytes(base, cpath, cdir_path, cdir_len) in
