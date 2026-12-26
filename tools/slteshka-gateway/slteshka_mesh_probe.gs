@@ -121,7 +121,34 @@ effect(net_tcp, read, write, close, mmap) fn mp_sock_connect(port:int, addr:int,
     ) : fd
   );
 
-effect(net_tcp, write, mmap) fn mp_send_req(fd:int, case_id:int, jwt:int, jlen:int, wctx:int) -> int =
+effect(mmap) fn mp_copy_s(acc:int, i:int, cfg:int) -> int =
+  let dst = buf_u64(cfg, 0) in
+  let src = buf_u64(cfg, 8) in
+  acc + (mp_sb(dst, i, mp_ub(src, i)) & 0);
+effect(mmap) fn mp_copy(dst:int, src:int, n:int, cfg:int) -> int =
+  n <= 0 ? 0 : (
+    let _u = buf_set_u64(cfg, 0, dst) + buf_set_u64(cfg, 8, src) in
+    iterate(mp_copy_s, n, 0 + (_u & 0), cfg)
+  );
+effect(mmap) fn mp_put_p5(p:int) -> int =
+  mp_sb(p, 0, 71) + mp_sb(p, 1, 69) + mp_sb(p, 2, 84) + mp_sb(p, 3, 32) + mp_sb(p, 4, 47) + mp_sb(p, 5, 97) + mp_sb(p, 6, 112) + mp_sb(p, 7, 105) + mp_sb(p, 8, 47) + mp_sb(p, 9, 110) + mp_sb(p, 10, 111) + mp_sb(p, 11, 116) + mp_sb(p, 12, 105) + mp_sb(p, 13, 102) + mp_sb(p, 14, 105) + mp_sb(p, 15, 99) + mp_sb(p, 16, 97) + mp_sb(p, 17, 116) + mp_sb(p, 18, 105) + mp_sb(p, 19, 111) + mp_sb(p, 20, 110) + mp_sb(p, 21, 47) + mp_sb(p, 22, 104) + mp_sb(p, 23, 101) + mp_sb(p, 24, 97) + mp_sb(p, 25, 108) + mp_sb(p, 26, 116) + mp_sb(p, 27, 104) + mp_sb(p, 28, 32) + mp_sb(p, 29, 72) + mp_sb(p, 30, 84) + mp_sb(p, 31, 84) + mp_sb(p, 32, 80) + mp_sb(p, 33, 47) + mp_sb(p, 34, 49) + mp_sb(p, 35, 46) + mp_sb(p, 36, 49) + mp_sb(p, 37, 13) + mp_sb(p, 38, 10) + mp_sb(p, 39, 72) + mp_sb(p, 40, 111) + mp_sb(p, 41, 115) + mp_sb(p, 42, 116) + mp_sb(p, 43, 58) + mp_sb(p, 44, 32) + mp_sb(p, 45, 49) + mp_sb(p, 46, 50) + mp_sb(p, 47, 55) + mp_sb(p, 48, 46) + mp_sb(p, 49, 48) + mp_sb(p, 50, 46) + mp_sb(p, 51, 48) + mp_sb(p, 52, 46) + mp_sb(p, 53, 49) + mp_sb(p, 54, 13) + mp_sb(p, 55, 10) + mp_sb(p, 56, 88) + mp_sb(p, 57, 45) + mp_sb(p, 58, 82) + mp_sb(p, 59, 101) + mp_sb(p, 60, 113) + mp_sb(p, 61, 117) + mp_sb(p, 62, 101) + mp_sb(p, 63, 115) + mp_sb(p, 64, 116) + mp_sb(p, 65, 45) + mp_sb(p, 66, 73) + mp_sb(p, 67, 100) + mp_sb(p, 68, 58) + mp_sb(p, 69, 32) + mp_sb(p, 70, 109) + mp_sb(p, 71, 112) + mp_sb(p, 72, 45) + mp_sb(p, 73, 110) + mp_sb(p, 74, 106) + mp_sb(p, 75, 119) + mp_sb(p, 76, 116) + mp_sb(p, 77, 13) + mp_sb(p, 78, 10) + mp_sb(p, 79, 65) + mp_sb(p, 80, 117) + mp_sb(p, 81, 116) + mp_sb(p, 82, 104) + mp_sb(p, 83, 111) + mp_sb(p, 84, 114) + mp_sb(p, 85, 105) + mp_sb(p, 86, 122) + mp_sb(p, 87, 97) + mp_sb(p, 88, 116) + mp_sb(p, 89, 105) + mp_sb(p, 90, 111) + mp_sb(p, 91, 110) + mp_sb(p, 92, 58) + mp_sb(p, 93, 32) + mp_sb(p, 94, 66) + mp_sb(p, 95, 101) + mp_sb(p, 96, 97) + mp_sb(p, 97, 114) + mp_sb(p, 98, 101) + mp_sb(p, 99, 114) + mp_sb(p, 100, 32);
+effect(mmap) fn mp_put_p7(p:int) -> int =
+  mp_sb(p, 0, 71) + mp_sb(p, 1, 69) + mp_sb(p, 2, 84) + mp_sb(p, 3, 32) + mp_sb(p, 4, 47) + mp_sb(p, 5, 97) + mp_sb(p, 6, 112) + mp_sb(p, 7, 105) + mp_sb(p, 8, 47) + mp_sb(p, 9, 116) + mp_sb(p, 10, 114) + mp_sb(p, 11, 97) + mp_sb(p, 12, 110) + mp_sb(p, 13, 115) + mp_sb(p, 14, 112) + mp_sb(p, 15, 111) + mp_sb(p, 16, 114) + mp_sb(p, 17, 116) + mp_sb(p, 18, 45) + mp_sb(p, 19, 97) + mp_sb(p, 20, 99) + mp_sb(p, 21, 99) + mp_sb(p, 22, 111) + mp_sb(p, 23, 117) + mp_sb(p, 24, 110) + mp_sb(p, 25, 116) + mp_sb(p, 26, 105) + mp_sb(p, 27, 110) + mp_sb(p, 28, 103) + mp_sb(p, 29, 47) + mp_sb(p, 30, 104) + mp_sb(p, 31, 101) + mp_sb(p, 32, 97) + mp_sb(p, 33, 108) + mp_sb(p, 34, 116) + mp_sb(p, 35, 104) + mp_sb(p, 36, 32) + mp_sb(p, 37, 72) + mp_sb(p, 38, 84) + mp_sb(p, 39, 84) + mp_sb(p, 40, 80) + mp_sb(p, 41, 47) + mp_sb(p, 42, 49) + mp_sb(p, 43, 46) + mp_sb(p, 44, 49) + mp_sb(p, 45, 13) + mp_sb(p, 46, 10) + mp_sb(p, 47, 72) + mp_sb(p, 48, 111) + mp_sb(p, 49, 115) + mp_sb(p, 50, 116) + mp_sb(p, 51, 58) + mp_sb(p, 52, 32) + mp_sb(p, 53, 49) + mp_sb(p, 54, 50) + mp_sb(p, 55, 55) + mp_sb(p, 56, 46) + mp_sb(p, 57, 48) + mp_sb(p, 58, 46) + mp_sb(p, 59, 48) + mp_sb(p, 60, 46) + mp_sb(p, 61, 49) + mp_sb(p, 62, 13) + mp_sb(p, 63, 10) + mp_sb(p, 64, 88) + mp_sb(p, 65, 45) + mp_sb(p, 66, 82) + mp_sb(p, 67, 101) + mp_sb(p, 68, 113) + mp_sb(p, 69, 117) + mp_sb(p, 70, 101) + mp_sb(p, 71, 115) + mp_sb(p, 72, 116) + mp_sb(p, 73, 45) + mp_sb(p, 74, 73) + mp_sb(p, 75, 100) + mp_sb(p, 76, 58) + mp_sb(p, 77, 32) + mp_sb(p, 78, 109) + mp_sb(p, 79, 112) + mp_sb(p, 80, 45) + mp_sb(p, 81, 116) + mp_sb(p, 82, 106) + mp_sb(p, 83, 119) + mp_sb(p, 84, 116) + mp_sb(p, 85, 13) + mp_sb(p, 86, 10) + mp_sb(p, 87, 65) + mp_sb(p, 88, 117) + mp_sb(p, 89, 116) + mp_sb(p, 90, 104) + mp_sb(p, 91, 111) + mp_sb(p, 92, 114) + mp_sb(p, 93, 105) + mp_sb(p, 94, 122) + mp_sb(p, 95, 97) + mp_sb(p, 96, 116) + mp_sb(p, 97, 105) + mp_sb(p, 98, 111) + mp_sb(p, 99, 110) + mp_sb(p, 100, 58) + mp_sb(p, 101, 32) + mp_sb(p, 102, 66) + mp_sb(p, 103, 101) + mp_sb(p, 104, 97) + mp_sb(p, 105, 114) + mp_sb(p, 106, 101) + mp_sb(p, 107, 114) + mp_sb(p, 108, 32);
+effect(mmap) fn mp_put_p9(p:int) -> int =
+  mp_sb(p, 0, 71) + mp_sb(p, 1, 69) + mp_sb(p, 2, 84) + mp_sb(p, 3, 32) + mp_sb(p, 4, 47) + mp_sb(p, 5, 97) + mp_sb(p, 6, 112) + mp_sb(p, 7, 105) + mp_sb(p, 8, 47) + mp_sb(p, 9, 108) + mp_sb(p, 10, 111) + mp_sb(p, 11, 103) + mp_sb(p, 12, 105) + mp_sb(p, 13, 115) + mp_sb(p, 14, 116) + mp_sb(p, 15, 105) + mp_sb(p, 16, 99) + mp_sb(p, 17, 115) + mp_sb(p, 18, 47) + mp_sb(p, 19, 104) + mp_sb(p, 20, 101) + mp_sb(p, 21, 97) + mp_sb(p, 22, 108) + mp_sb(p, 23, 116) + mp_sb(p, 24, 104) + mp_sb(p, 25, 32) + mp_sb(p, 26, 72) + mp_sb(p, 27, 84) + mp_sb(p, 28, 84) + mp_sb(p, 29, 80) + mp_sb(p, 30, 47) + mp_sb(p, 31, 49) + mp_sb(p, 32, 46) + mp_sb(p, 33, 49) + mp_sb(p, 34, 13) + mp_sb(p, 35, 10) + mp_sb(p, 36, 72) + mp_sb(p, 37, 111) + mp_sb(p, 38, 115) + mp_sb(p, 39, 116) + mp_sb(p, 40, 58) + mp_sb(p, 41, 32) + mp_sb(p, 42, 49) + mp_sb(p, 43, 50) + mp_sb(p, 44, 55) + mp_sb(p, 45, 46) + mp_sb(p, 46, 48) + mp_sb(p, 47, 46) + mp_sb(p, 48, 48) + mp_sb(p, 49, 46) + mp_sb(p, 50, 49) + mp_sb(p, 51, 13) + mp_sb(p, 52, 10) + mp_sb(p, 53, 88) + mp_sb(p, 54, 45) + mp_sb(p, 55, 82) + mp_sb(p, 56, 101) + mp_sb(p, 57, 113) + mp_sb(p, 58, 117) + mp_sb(p, 59, 101) + mp_sb(p, 60, 115) + mp_sb(p, 61, 116) + mp_sb(p, 62, 45) + mp_sb(p, 63, 73) + mp_sb(p, 64, 100) + mp_sb(p, 65, 58) + mp_sb(p, 66, 32) + mp_sb(p, 67, 109) + mp_sb(p, 68, 112) + mp_sb(p, 69, 45) + mp_sb(p, 70, 108) + mp_sb(p, 71, 106) + mp_sb(p, 72, 119) + mp_sb(p, 73, 116) + mp_sb(p, 74, 13) + mp_sb(p, 75, 10) + mp_sb(p, 76, 65) + mp_sb(p, 77, 117) + mp_sb(p, 78, 116) + mp_sb(p, 79, 104) + mp_sb(p, 80, 111) + mp_sb(p, 81, 114) + mp_sb(p, 82, 105) + mp_sb(p, 83, 122) + mp_sb(p, 84, 97) + mp_sb(p, 85, 116) + mp_sb(p, 86, 105) + mp_sb(p, 87, 111) + mp_sb(p, 88, 110) + mp_sb(p, 89, 58) + mp_sb(p, 90, 32) + mp_sb(p, 91, 66) + mp_sb(p, 92, 101) + mp_sb(p, 93, 97) + mp_sb(p, 94, 114) + mp_sb(p, 95, 101) + mp_sb(p, 96, 114) + mp_sb(p, 97, 32);
+effect(mmap) fn mp_put_p11(p:int) -> int =
+  mp_sb(p, 0, 71) + mp_sb(p, 1, 69) + mp_sb(p, 2, 84) + mp_sb(p, 3, 32) + mp_sb(p, 4, 47) + mp_sb(p, 5, 97) + mp_sb(p, 6, 112) + mp_sb(p, 7, 105) + mp_sb(p, 8, 47) + mp_sb(p, 9, 111) + mp_sb(p, 10, 110) + mp_sb(p, 11, 101) + mp_sb(p, 12, 99) + mp_sb(p, 13, 47) + mp_sb(p, 14, 115) + mp_sb(p, 15, 116) + mp_sb(p, 16, 97) + mp_sb(p, 17, 116) + mp_sb(p, 18, 117) + mp_sb(p, 19, 115) + mp_sb(p, 20, 32) + mp_sb(p, 21, 72) + mp_sb(p, 22, 84) + mp_sb(p, 23, 84) + mp_sb(p, 24, 80) + mp_sb(p, 25, 47) + mp_sb(p, 26, 49) + mp_sb(p, 27, 46) + mp_sb(p, 28, 49) + mp_sb(p, 29, 13) + mp_sb(p, 30, 10) + mp_sb(p, 31, 72) + mp_sb(p, 32, 111) + mp_sb(p, 33, 115) + mp_sb(p, 34, 116) + mp_sb(p, 35, 58) + mp_sb(p, 36, 32) + mp_sb(p, 37, 49) + mp_sb(p, 38, 50) + mp_sb(p, 39, 55) + mp_sb(p, 40, 46) + mp_sb(p, 41, 48) + mp_sb(p, 42, 46) + mp_sb(p, 43, 48) + mp_sb(p, 44, 46) + mp_sb(p, 45, 49) + mp_sb(p, 46, 13) + mp_sb(p, 47, 10) + mp_sb(p, 48, 88) + mp_sb(p, 49, 45) + mp_sb(p, 50, 82) + mp_sb(p, 51, 101) + mp_sb(p, 52, 113) + mp_sb(p, 53, 117) + mp_sb(p, 54, 101) + mp_sb(p, 55, 115) + mp_sb(p, 56, 116) + mp_sb(p, 57, 45) + mp_sb(p, 58, 73) + mp_sb(p, 59, 100) + mp_sb(p, 60, 58) + mp_sb(p, 61, 32) + mp_sb(p, 62, 109) + mp_sb(p, 63, 112) + mp_sb(p, 64, 45) + mp_sb(p, 65, 111) + mp_sb(p, 66, 106) + mp_sb(p, 67, 119) + mp_sb(p, 68, 116) + mp_sb(p, 69, 13) + mp_sb(p, 70, 10) + mp_sb(p, 71, 65) + mp_sb(p, 72, 117) + mp_sb(p, 73, 116) + mp_sb(p, 74, 104) + mp_sb(p, 75, 111) + mp_sb(p, 76, 114) + mp_sb(p, 77, 105) + mp_sb(p, 78, 122) + mp_sb(p, 79, 97) + mp_sb(p, 80, 116) + mp_sb(p, 81, 105) + mp_sb(p, 82, 111) + mp_sb(p, 83, 110) + mp_sb(p, 84, 58) + mp_sb(p, 85, 32) + mp_sb(p, 86, 66) + mp_sb(p, 87, 101) + mp_sb(p, 88, 97) + mp_sb(p, 89, 114) + mp_sb(p, 90, 101) + mp_sb(p, 91, 114) + mp_sb(p, 92, 32);
+effect(mmap) fn mp_put_tail(p:int) -> int =
+  mp_sb(p, 0, 13) + mp_sb(p, 1, 10) + mp_sb(p, 2, 67) + mp_sb(p, 3, 111) + mp_sb(p, 4, 110) + mp_sb(p, 5, 110) + mp_sb(p, 6, 101) + mp_sb(p, 7, 99) + mp_sb(p, 8, 116) + mp_sb(p, 9, 105) + mp_sb(p, 10, 111) + mp_sb(p, 11, 110) + mp_sb(p, 12, 58) + mp_sb(p, 13, 32) + mp_sb(p, 14, 99) + mp_sb(p, 15, 108) + mp_sb(p, 16, 111) + mp_sb(p, 17, 115) + mp_sb(p, 18, 101) + mp_sb(p, 19, 13) + mp_sb(p, 20, 10) + mp_sb(p, 21, 13) + mp_sb(p, 22, 10);
+effect(net_tcp, write, mmap) fn mp_send_jwt_req(fd:int, cid:int, jwt:int, jlen:int, rbuf:int, wctx:int, cfg:int) -> int =
+  let plen = cid == 5 ? 101 : (cid == 7 ? 109 : (cid == 9 ? 98 : 93)) in
+  let _p = cid == 5 ? mp_put_p5(rbuf) : (cid == 7 ? mp_put_p7(rbuf) : (cid == 9 ? mp_put_p9(rbuf) : mp_put_p11(rbuf))) in
+  let _j = mp_copy(rbuf + plen, jwt, jlen, cfg) in
+  let _t = mp_put_tail(rbuf + plen + jlen) in
+  let tot = plen + jlen + 23 in
+  mp_write_all(fd, rbuf + ((_p + _j + _t) & 0), tot, wctx) == tot ? 1 : 0;
+
+effect(net_tcp, write, mmap) fn mp_send_req(fd:int, case_id:int, jwt:int, jlen:int, rbuf:int, wctx:int, cfg:int) -> int =
   case_id == 0 ? (
     sys_write(fd, "GET /actuator/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-hget\r\nConnection: close\r\n\r\n", 92) == 92 ? 1 : 0
   ) :
@@ -138,37 +165,25 @@ effect(net_tcp, write, mmap) fn mp_send_req(fd:int, case_id:int, jwt:int, jlen:i
     sys_write(fd, "GET /api/notification/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-n401\r\nConnection: close\r\n\r\n", 100) == 100 ? 1 : 0
   ) :
   case_id == 5 ? (
-    let _w1 = sys_write(fd, "GET /api/notification/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-njwt\r\nAuthorization: Bearer ", 101) in
-    let _w2 = mp_write_all(fd, jwt, jlen, wctx) in
-    let _w3 = sys_write(fd, "\r\nConnection: close\r\n\r\n", 23) in
-    (_w1 > 0 && _w2 > 0 && _w3 > 0) ? 1 : 0
+    mp_send_jwt_req(fd, 5, jwt, jlen, rbuf, wctx, cfg)
   ) :
   case_id == 6 ? (
     sys_write(fd, "GET /api/transport-accounting/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-t401\r\nConnection: close\r\n\r\n", 108) == 108 ? 1 : 0
   ) :
   case_id == 7 ? (
-    let _w1 = sys_write(fd, "GET /api/transport-accounting/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-tjwt\r\nAuthorization: Bearer ", 109) in
-    let _w2 = mp_write_all(fd, jwt, jlen, wctx) in
-    let _w3 = sys_write(fd, "\r\nConnection: close\r\n\r\n", 23) in
-    (_w1 > 0 && _w2 > 0 && _w3 > 0) ? 1 : 0
+    mp_send_jwt_req(fd, 7, jwt, jlen, rbuf, wctx, cfg)
   ) :
   case_id == 8 ? (
     sys_write(fd, "GET /api/logistics/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-l401\r\nConnection: close\r\n\r\n", 97) == 97 ? 1 : 0
   ) :
   case_id == 9 ? (
-    let _w1 = sys_write(fd, "GET /api/logistics/health HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-ljwt\r\nAuthorization: Bearer ", 98) in
-    let _w2 = mp_write_all(fd, jwt, jlen, wctx) in
-    let _w3 = sys_write(fd, "\r\nConnection: close\r\n\r\n", 23) in
-    (_w1 > 0 && _w2 > 0 && _w3 > 0) ? 1 : 0
+    mp_send_jwt_req(fd, 9, jwt, jlen, rbuf, wctx, cfg)
   ) :
   case_id == 10 ? (
     sys_write(fd, "GET /api/onec/status HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-o401\r\nConnection: close\r\n\r\n", 92) == 92 ? 1 : 0
   ) :
   (
-    let _w1 = sys_write(fd, "GET /api/onec/status HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Request-Id: mp-ojwt\r\nAuthorization: Bearer ", 93) in
-    let _w2 = mp_write_all(fd, jwt, jlen, wctx) in
-    let _w3 = sys_write(fd, "\r\nConnection: close\r\n\r\n", 23) in
-    (_w1 > 0 && _w2 > 0 && _w3 > 0) ? 1 : 0
+    mp_send_jwt_req(fd, 11, jwt, jlen, rbuf, wctx, cfg)
   );
 
 fn mp_case_mode(cid:int) -> int =
@@ -206,7 +221,9 @@ effect(net_tcp, read, write, close, clock_gettime, mmap) fn mp_run_one_s(passed:
   let jlen = buf_u64(ctx, 24) in
   let total_cases = 12 in
   let cid = idx - (idx / total_cases) * total_cases in
+  let rbuf = mem + 4096 in
   let resp = mem + 8192 in
+  let cfg = mem + 16384 in
   let addr = mem + 16640 in
   let tv = mem + 16768 in
   let wctx = mem + 16896 in
@@ -215,7 +232,7 @@ effect(net_tcp, read, write, close, clock_gettime, mmap) fn mp_run_one_s(passed:
   let t0 = mp_now_us(ts) in
   let fd = mp_sock_connect(port, addr, tv) in
   fd < 0 ? passed : (
-    let wr = mp_send_req(fd, cid, jwt, jlen, wctx) in
+    let wr = mp_send_req(fd, cid, jwt, jlen, rbuf, wctx, cfg) in
     let nr = wr > 0 ? sys_read(fd, resp, 4096) : 0 in
     let _cl = sys_close(fd) in
     let t1 = mp_now_us(ts) in
