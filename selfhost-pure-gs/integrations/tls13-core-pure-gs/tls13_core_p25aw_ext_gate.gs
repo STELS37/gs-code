@@ -1,12 +1,12 @@
-// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be TLS 1.3 Extension Gate (g48..g55: 160/160 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1088/1088 PASS).
+// Phase 2.5aw/ax/ay/az/ba/bb/bc/bd/be/bf TLS 1.3 Extension Gate (g48..g56: 180/180 fail-closed checks; combined with tls13_core_p25al_gate.gs = 1108/1108 PASS).
 // Split out because S1/S2/S3 hard memory windows cap single-file inventory:
 //   - src/selfhost/source-inventory-builder.gs:841  tr <= 28200, pl <= 131072, oc+pl <= 340000 (340000 = expr stack, 380000 = fn table)
 //   - src/selfhost/source-inventory-resolver.gs:150 n <= 28500, pl <= 131072, f <= 1024
 //   - src/selfhost/record-projector.gs:785          n <= 28500, f <= 1024
 // Pure-GS, zero-libc, deterministic ELF64 (--regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result).
 // Output layout:
-//   s[0] = all_ok (1), s[1] = passed (160), s[2] = total (160), s[3] = fail (0),
-//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..12] = g49..g55_ok (1)
+//   s[0] = all_ok (1), s[1] = passed (180), s[2] = total (180), s[3] = fail (0),
+//   s[4] = g48_ok (1), s[5] = magic (0x54313368 "T13h"), s[6..13] = g49..g56_ok (1)
 //   s[16..35] = g48, s[36..55] = g49, s[56..75] = g50, s[76..95] = g51, s[96..115] = g52; g53+ accumulate via acc()
 
 fn wr(s:ints, i:int, v:int) -> ints = ints_set(s, i, v);
@@ -492,8 +492,67 @@ fn run_g55b(s:ints) -> ints =
   // 1088: valid QUIC ack_exp=0 edge case -> 0
   acc(s, 12, (p25be_quic_tp_alert(1, 1, 1, 1452, 0, 0, 1)==0) ? 1 : 0);
 
+// HelloRetryRequest cookie bounds/binding & stateless retry 3x anti-amplification (RFC 8446 §4.2.2, RFC 9000 §8.1)
+fn p25bf_hrr_cookie_alert(cookie_len:int, mac_ok:int, ch2_bind_ok:int, resp_bytes:int, recv_bytes:int, hrr_count:int) -> int =
+  (hrr_count > 1) ? 10 :
+  (cookie_len < 1 || cookie_len > 65535) ? 50 :
+  (mac_ok == 0 || ch2_bind_ok == 0) ? 47 :
+  (recv_bytes < 1 || resp_bytes < 0 || resp_bytes > recv_bytes * 3) ? 47 : 0;
+
+// Exported Authenticators (RFC 9261) & Keying Material Exporter label checks (RFC 5705, RFC 8446 §7.5)
+fn p25bf_ea_kme_alert(ea_offered:int, ctx_uniq:int, hs_ctx_len:int, label_len:int, is_exporter:int, prefix_ok:int, out_len:int) -> int =
+  (ea_offered == 0 && hs_ctx_len > 0) ? 110 :
+  (ctx_uniq == 0 || hs_ctx_len < 0 || hs_ctx_len > 255) ? 47 :
+  (label_len < 1 || label_len > 249) ? 50 :
+  (is_exporter == 1 && prefix_ok == 0) ? 47 :
+  (out_len < 1 || out_len > 65535) ? 47 : 0;
+
+fn run_g56a(s:ints) -> ints =
+  // 1089: valid HRR cookie (64B) within 3x anti-amplification budget
+  let s = acc(s, 13, (p25bf_hrr_cookie_alert(64, 1, 1, 300, 120, 1)==0) ? 1 : 0) in
+  // 1090: valid HRR cookie at exact 3x limit and min/max cookie_len (1, 65535)
+  let s = acc(s, 13, (p25bf_hrr_cookie_alert(1, 1, 1, 360, 120, 1)==0 && p25bf_hrr_cookie_alert(65535, 1, 1, 360, 120, 1)==0) ? 1 : 0) in
+  // 1091: second HelloRetryRequest forbidden -> unexpected_message (10)
+  let s = acc(s, 13, (p25bf_hrr_cookie_alert(64, 1, 1, 200, 120, 2)==10) ? 1 : 0) in
+  // 1092: empty HRR cookie (0B) -> decode_error (50)
+  let s = acc(s, 13, (p25bf_hrr_cookie_alert(0, 1, 1, 200, 120, 1)==50) ? 1 : 0) in
+  // 1093: oversized HRR cookie (65536B) -> decode_error (50)
+  let s = acc(s, 13, (p25bf_hrr_cookie_alert(65536, 1, 1, 200, 120, 1)==50) ? 1 : 0) in
+  // 1094: forged HRR cookie MAC -> illegal_parameter (47)
+  let s = acc(s, 13, (p25bf_hrr_cookie_alert(64, 0, 1, 200, 120, 1)==47) ? 1 : 0) in
+  // 1095: ClientHello2 transcript/params binding mismatch -> illegal_parameter (47)
+  let s = acc(s, 13, (p25bf_hrr_cookie_alert(64, 1, 0, 200, 120, 1)==47) ? 1 : 0) in
+  // 1096: stateless retry exceeds 3x anti-amplification budget (361 > 120*3) -> illegal_parameter (47)
+  let s = acc(s, 13, (p25bf_hrr_cookie_alert(64, 1, 1, 361, 120, 1)==47) ? 1 : 0) in
+  // 1097: zero received bytes for retry budget -> illegal_parameter (47)
+  let s = acc(s, 13, (p25bf_hrr_cookie_alert(64, 1, 1, 100, 0, 1)==47) ? 1 : 0) in
+  // 1098: negative response bytes -> illegal_parameter (47)
+  acc(s, 13, (p25bf_hrr_cookie_alert(64, 1, 1, -1, 120, 1)==47) ? 1 : 0);
+
+fn run_g56b(s:ints) -> ints =
+  // 1099: valid Exported Authenticator + Keying Material Exporter
+  let s = acc(s, 13, (p25bf_ea_kme_alert(1, 1, 32, 24, 1, 1, 32)==0) ? 1 : 0) in
+  // 1100: valid max label_len=249, hs_ctx_len=255, out_len=65535
+  let s = acc(s, 13, (p25bf_ea_kme_alert(1, 1, 255, 249, 1, 1, 65535)==0) ? 1 : 0) in
+  // 1101: unoffered Exported Authenticator -> unsupported_extension (110)
+  let s = acc(s, 13, (p25bf_ea_kme_alert(0, 1, 16, 24, 1, 1, 32)==110) ? 1 : 0) in
+  // 1102: reused EA handshake context -> illegal_parameter (47)
+  let s = acc(s, 13, (p25bf_ea_kme_alert(1, 0, 16, 24, 1, 1, 32)==47) ? 1 : 0) in
+  // 1103: negative/oversized EA context length (-1, 256) -> illegal_parameter (47)
+  let s = acc(s, 13, (p25bf_ea_kme_alert(1, 1, -1, 24, 1, 1, 32)==47 && p25bf_ea_kme_alert(1, 1, 256, 24, 1, 1, 32)==47) ? 1 : 0) in
+  // 1104: empty exporter label (0B) -> decode_error (50)
+  let s = acc(s, 13, (p25bf_ea_kme_alert(1, 1, 16, 0, 1, 1, 32)==50) ? 1 : 0) in
+  // 1105: oversized exporter label (250B > 249) -> decode_error (50)
+  let s = acc(s, 13, (p25bf_ea_kme_alert(1, 1, 16, 250, 1, 1, 32)==50) ? 1 : 0) in
+  // 1106: disallowed/reserved exporter label prefix -> illegal_parameter (47)
+  let s = acc(s, 13, (p25bf_ea_kme_alert(1, 1, 16, 24, 1, 0, 32)==47) ? 1 : 0) in
+  // 1107: exporter output length bounds (0, 65536) -> illegal_parameter (47)
+  let s = acc(s, 13, (p25bf_ea_kme_alert(1, 1, 16, 24, 1, 1, 0)==47 && p25bf_ea_kme_alert(1, 1, 16, 24, 1, 1, 65536)==47) ? 1 : 0) in
+  // 1108: non-exporter label skips prefix check -> 0
+  acc(s, 13, (p25bf_ea_kme_alert(0, 1, 0, 12, 0, 0, 64)==0) ? 1 : 0);
+
 fn main(s:ints) -> ints =
-  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 160), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1) in
+  let s = wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(wr(s, 0, 0), 1, 0), 2, 180), 3, 0), 4, 1), 6, 1), 7, 1), 8, 1), 9, 1), 10, 1), 11, 1), 12, 1), 13, 1) in
   let s = run_g48c(run_g48b(run_g48a(s))) in
   let s = run_g49c(run_g49b(run_g49a(s))) in
   let s = run_g50c(run_g50b(run_g50a(s))) in
@@ -503,5 +562,6 @@ fn main(s:ints) -> ints =
   let s = run_g53b(run_g53a(s)) in
   let s = run_g54b(run_g54a(s)) in
   let s = run_g55b(run_g55a(s)) in
-  let all_ok = (rd(s, 1) == 160 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1) ? 1 : 0 in
+  let s = run_g56b(run_g56a(s)) in
+  let all_ok = (rd(s, 1) == 180 && rd(s, 3) == 0 && rd(s, 4) == 1 && rd(s, 6) == 1 && rd(s, 7) == 1 && rd(s, 8) == 1 && rd(s, 9) == 1 && rd(s, 10) == 1 && rd(s, 11) == 1 && rd(s, 12) == 1 && rd(s, 13) == 1) ? 1 : 0 in
   wr(wr(s, 0, all_ok), 5, 1412510568); // 0x54313368 "T13h"
