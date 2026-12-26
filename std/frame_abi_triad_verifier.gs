@@ -1,0 +1,141 @@
+// std/frame_abi_triad_verifier.gs — Pure-GS zero-libc unified Frame-ABI v1 triad verifier.
+// Covers Master Plan §5 triad: Office 2048 (id=1, n=2048), GreenChat 256 (id=2, n=256), Slteshka 256 (id=3, n=256).
+// Local/training contour ONLY. All functions <= 6 args (SysV / pure-GS ABI v1 compliant).
+// Validates in a single Frame-ABI call (--regions 1 --scalars 0 --geo 64,0,0,0,0,0,0,0 --region-result):
+//   - header magic/version/opcode/domain_count (rc=1)
+//   - domain id & exact order (rc=2)
+//   - item counts & non-zero receipts/metrics (rc=3)
+//   - membership fingerprints present & evolve v1->v2 (rc=4)
+//   - source/sensor identity preserved v1==v2 (rc=5)
+//   - policy evolution v2 > v1 & receipt changes (rc=6)
+//   - atomic export flag (rc=7)
+//   - byte-for-byte v1 history hash & receipt linkage (rc=8)
+//   - cross-domain receipt/membership separation (rc=9)
+
+fn triad_magic() -> int = 1196639793;
+fn triad_schema_version() -> int = 1;
+fn triad_domain_count() -> int = 3;
+fn triad_total_expected_items() -> int = 2560;
+
+fn triad_err_ok() -> int = 0;
+fn triad_err_header() -> int = 1;
+fn triad_err_domain_order() -> int = 2;
+fn triad_err_count() -> int = 3;
+fn triad_err_membership() -> int = 4;
+fn triad_err_source_drift() -> int = 5;
+fn triad_err_policy_evo() -> int = 6;
+fn triad_err_non_atomic() -> int = 7;
+fn triad_err_history() -> int = 8;
+fn triad_err_collision() -> int = 9;
+
+fn triad_expected_count(d:int) -> int =
+  d == 0 ? 2048 : (d == 1 ? 256 : (d == 2 ? 256 : 0));
+
+fn triad_mix64(x:int) -> int =
+  let a = (x ^ (x >> 17)) * 1315423911 in
+  let b = (a ^ (a >> 13)) * 2654435761 in
+  (b ^ (b >> 16)) & 2147483647;
+
+fn triad_f_err(frame: ints, status: int) -> ints =
+  let f1 = ints_set(frame, 0, triad_magic()) in
+  let f2 = ints_set(f1, 1, status) in
+  let f3 = ints_set(f2, 2, 0) in
+  ints_set(f3, 3, status);
+
+fn triad_validate_domain_step(acc: int, d: int, frame: ints) -> int =
+  acc != 0 ? acc :
+  let base = 8 + d * 14 in
+  let did = ints_get(frame, base + 0, 0) in
+  let cnt = ints_get(frame, base + 1, 0) in
+  let v1ver = ints_get(frame, base + 2, 0) in
+  let v2ver = ints_get(frame, base + 3, 0) in
+  let v1rcpt = ints_get(frame, base + 4, 0) in
+  let v2rcpt = ints_get(frame, base + 5, 0) in
+  let v1mfp = ints_get(frame, base + 6, 0) in
+  let v2mfp = ints_get(frame, base + 7, 0) in
+  let v1sfp = ints_get(frame, base + 8, 0) in
+  let v2sfp = ints_get(frame, base + 9, 0) in
+  let v1exp = ints_get(frame, base + 10, 0) in
+  let v1re = ints_get(frame, base + 11, 0) in
+  let flg = ints_get(frame, base + 12, 0) in
+  let met = ints_get(frame, base + 13, 0) in
+  did != (d + 1) ? triad_err_domain_order() :
+  (cnt != triad_expected_count(d) || met <= 0 ? triad_err_count() :
+  (v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? triad_err_policy_evo() :
+  (v1mfp <= 0 || v2mfp <= 0 || v1mfp == v2mfp ? triad_err_membership() :
+  (v1sfp <= 0 || v2sfp != v1sfp ? triad_err_source_drift() :
+  ((flg & 1) != 1 ? triad_err_non_atomic() :
+  ((v1exp <= 0 || v1exp != v1re || (flg & 2) != 2) ? triad_err_history() : 0))))));
+
+fn triad_check_collisions(frame: ints) -> int =
+  let b0 = 8 in
+  let b1 = 22 in
+  let b2 = 36 in
+  let r0_1 = ints_get(frame, b0 + 4, 0) in
+  let r1_1 = ints_get(frame, b1 + 4, 0) in
+  let r2_1 = ints_get(frame, b2 + 4, 0) in
+  let r0_2 = ints_get(frame, b0 + 5, 0) in
+  let r1_2 = ints_get(frame, b1 + 5, 0) in
+  let r2_2 = ints_get(frame, b2 + 5, 0) in
+  let m0_1 = ints_get(frame, b0 + 6, 0) in
+  let m1_1 = ints_get(frame, b1 + 6, 0) in
+  let m2_1 = ints_get(frame, b2 + 6, 0) in
+  (r0_1 == r1_1 || r0_1 == r2_1 || r1_1 == r2_1 ||
+   r0_2 == r1_2 || r0_2 == r2_2 || r1_2 == r2_2 ||
+   m0_1 == m1_1 || m0_1 == m2_1 || m1_1 == m2_1) ? triad_err_collision() : 0;
+
+fn triad_domain_fp(frame: ints, d: int, salt: int) -> int =
+  let base = 8 + d * 14 in
+  let h0 = triad_mix64(ints_get(frame, base + 0, 0) * 1009 + ints_get(frame, base + 1, 0) * 37 + salt) in
+  let h1 = triad_mix64(h0 ^ (ints_get(frame, base + 4, 0) + ints_get(frame, base + 5, 0) * 7)) in
+  let h2 = triad_mix64(h1 ^ (ints_get(frame, base + 6, 0) ^ ints_get(frame, base + 7, 0))) in
+  triad_mix64(h2 ^ (ints_get(frame, base + 8, 0) * 13 + ints_get(frame, base + 10, 0) * 17)) & 2147483647;
+
+fn triad_source_chain_step(acc: int, d: int, frame: ints) -> int =
+  let base = 8 + d * 14 in
+  triad_mix64(acc ^ (ints_get(frame, base + 8, 0) * 31 + (d + 1) * 97)) & 2147483647;
+
+fn triad_member_chain_step(acc: int, d: int, frame: ints) -> int =
+  let base = 8 + d * 14 in
+  triad_mix64(acc ^ (ints_get(frame, base + 6, 0) ^ (ints_get(frame, base + 7, 0) * 5))) & 2147483647;
+
+fn triad_history_chain_step(acc: int, d: int, frame: ints) -> int =
+  let base = 8 + d * 14 in
+  triad_mix64(acc ^ (ints_get(frame, base + 10, 0) * 41 + ints_get(frame, base + 2, 0) * 7 + ints_get(frame, base + 3, 0) * 11)) & 2147483647;
+
+fn triad_commit(frame: ints) -> ints =
+  let salt = ints_get(frame, 4, 0) in
+  let d0 = triad_domain_fp(frame, 0, salt) in
+  let d1 = triad_domain_fp(frame, 1, salt) in
+  let d2 = triad_domain_fp(frame, 2, salt) in
+  let sfp = iterate(triad_source_chain_step, 3, salt, frame) in
+  let mfp = iterate(triad_member_chain_step, 3, salt, frame) in
+  let hfp = iterate(triad_history_chain_step, 3, salt, frame) in
+  let c0 = triad_mix64(d0 ^ (d1 * 7 + d2 * 13)) in
+  let c1 = triad_mix64(c0 ^ (sfp * 17 + mfp * 19)) in
+  let rcpt = triad_mix64(c1 ^ (hfp * 23 + salt)) & 2147483647 in
+  let f0 = ints_set(frame, 0, triad_magic()) in
+  let f1 = ints_set(f0, 1, 0) in
+  let f2 = ints_set(f1, 2, 10) in
+  let f3 = ints_set(f2, 3, rcpt) in
+  let f4 = ints_set(f3, 4, 3) in
+  let f5 = ints_set(f4, 5, triad_total_expected_items()) in
+  let f6 = ints_set(f5, 6, d0) in
+  let f7 = ints_set(f6, 7, d1) in
+  let f8 = ints_set(f7, 8, d2) in
+  let f9 = ints_set(f8, 9, sfp) in
+  let f10 = ints_set(f9, 10, mfp) in
+  let f11 = ints_set(f10, 11, hfp) in
+  let f12 = ints_set(f11, 12, salt) in
+  ints_set(f12, 13, rcpt);
+
+fn triad_verify_frame(frame: ints) -> ints =
+  let magic = ints_get(frame, 0, 0) in
+  let ver = ints_get(frame, 1, 0) in
+  let op = ints_get(frame, 2, 0) in
+  let nd = ints_get(frame, 3, 0) in
+  magic != triad_magic() || ver != 1 || op != 1 || nd != 3 ? triad_f_err(frame, triad_err_header()) :
+  let vrc = iterate(triad_validate_domain_step, 3, 0, frame) in
+  vrc != 0 ? triad_f_err(frame, vrc) :
+  let crc = triad_check_collisions(frame) in
+  crc != 0 ? triad_f_err(frame, crc) : triad_commit(frame);
