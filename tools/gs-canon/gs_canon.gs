@@ -10,6 +10,7 @@
 //   new <dir> [name]                                (pure-GS zero-libc project scaffolder)
 //   build <src.gs> <out.elf> [seed]                 (EF_PROC deterministic compiler + zero-libc gate)
 //   verify <src.gs> [seed]                          (1-cmd lint + 2x det build + zero-libc + selftest + cleanup)
+//   verify-lock <repo_root> [--mode=fast|full]      (single-call CI/pre-commit lock verifier)
 
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
@@ -842,6 +843,62 @@ fn is_doctor(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 9
 fn is_exec_det(p:int) -> int = ub(p, 0) == 101 && ub(p, 1) == 120 && ub(p, 2) == 101 ? 1 : 0;
 fn is_new(p:int) -> int = ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 119 ? 1 : 0;
 fn is_build(p:int) -> int = ub(p, 0) == 98 && ub(p, 1) == 117 && ub(p, 2) == 105 ? 1 : 0;
+fn is_verify_lock(p:int) -> int =
+  (ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 &&
+   ub(p, 3) == 105 && ub(p, 4) == 102 && ub(p, 5) == 121 &&
+   ub(p, 6) == 45 && ub(p, 7) == 108 && ub(p, 8) == 111 &&
+   ub(p, 9) == 99 && ub(p, 10) == 107 && ub(p, 11) == 0) ? 1 : 0;
+
+fn parse_vl_mode(p:int) -> int =
+  // Returns 1 for --mode=fast, 2 for --mode=full, 0 for invalid
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 &&
+   ub(p, 3) == 111 && ub(p, 4) == 100 && ub(p, 5) == 101 &&
+   ub(p, 6) == 61) ? (
+     (ub(p, 7) == 102 && ub(p, 8) == 97 && ub(p, 9) == 115 && ub(p, 10) == 116 && ub(p, 11) == 0) ? 1 :
+     (ub(p, 7) == 102 && ub(p, 8) == 117 && ub(p, 9) == 108 && ub(p, 10) == 108 && ub(p, 11) == 0) ? 2 : 0
+   ) : 0;
+
+fn check_continuation_present(st:int, root:int) -> int =
+  let p = st + 600 in
+  let o = build_path_prefix(st, root) in
+  let o = p_put4(p, o, 67, 79, 78, 84) in      // CONT
+  let o = p_put4(p, o, 73, 78, 85, 65) in      // INUA
+  let o = p_put4(p, o, 84, 73, 79, 78) in      // TION
+  let o = p_put4(p, o, 46, 106, 115, 111) in   // .jso
+  let o = p_put4(p, o, 110, 108, 0, 0) in      // nl 
+  check_file_nonempty(st + (o & 0), p, 0);
+
+effect(openat, read, close, write, exit_group)
+fn cmd_verify_lock(st:int, argc:int) -> int =
+  argc < 3 ? sys_exit(201) :
+  let root = cli_argv_ptr(2) in
+  let mode = argc >= 4 ? parse_vl_mode(cli_argv_ptr(3)) : 1 in
+  mode == 0 ? (
+    let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 86) in
+    let o = ob_put4(o, 69, 82, 73, 70) in
+    let o = ob_put4(o, 89, 95, 76, 79) in
+    let o = ob_put4(o, 67, 75, 95, 70) in
+    let o = ob_put4(o, 65, 73, 76, 32) in
+    let o = ob_put4(o, 109, 111, 100, 101) in
+    let o = ob_put(o, 10) in
+    let fl = ob_flush(o) in
+    sys_exit(2 + (fl & 0))
+  ) :
+  let score = run_doctor(st, root) in
+  let cont_ok = mode == 2 ? check_continuation_present(st, root) : 1 in
+  let ok = (score == 7 && cont_ok == 1) ? 1 : 0 in
+  let o = ob_put4(sset(st, 0, 0), 71, 83, 95, 86) in
+  let o = ob_put4(o, 69, 82, 73, 70) in
+  let o = ob_put4(o, 89, 95, 76, 79) in
+  let o = ob_put4(o, 67, 75, 95, ok == 1 ? 79 : 70) in
+  let o = ok == 1 ? ob_put(o, 75) : ob_put(ob_put(ob_put(o, 65), 73), 76) in
+  let o = ob_put4(o, 32, 109, 61, mode == 2 ? 102 : 115) in
+  let o = ob_put_int(ob_put4(o, 32, 100, 111, 61), score) in
+  let o = ob_put(ob_put(o, 47), 55) in
+  let o = ob_put(ob_put_int(ob_put4(o, 32, 99, 116, 61), cont_ok), 10) in
+  let fl = ob_flush(o) in
+  sys_exit((ok == 1 ? 0 : 1) + (fl & 0));
+
 fn is_verify(p:int) -> int = ub(p, 0) == 118 && ub(p, 1) == 101 && ub(p, 2) == 114 ? 1 : 0;
 
 effect(mkdir, openat, write, close, exit_group)
@@ -988,4 +1045,5 @@ fn main(argc_dummy:int) -> int =
   ) :
   is_new(a1) == 1 ? cmd_new(st, argc) :
   is_build(a1) == 1 ? cmd_build(st, argc) :
+  is_verify_lock(a1) == 1 ? cmd_verify_lock(st, argc) :
   is_verify(a1) == 1 ? cmd_verify(st, argc) : sys_exit(201);
