@@ -4,14 +4,14 @@
 
 fn legacy_ok(c:int, py:int, mjs:int, js:int, ts:int, sh:int, md:int, elf:int, wasm:int) -> int =
   (c <= 2 && py == 0 && mjs == 0 && js == 0 && ts <= 5 &&
-   sh <= 2 && md <= 15 && elf <= 7 && wasm == 0) ? 1 : 0;
+   sh <= 1 && md <= 15 && elf <= 7 && wasm == 0) ? 1 : 0;
 
 fn std_adoption_ok(std_tot:int, std_arena:int, std_slice:int) -> int =
   (std_tot >= 283 && std_arena >= 17 && std_slice >= 16) ? 1 : 0;
 
 fn eval_negatives() -> int =
   let neg_py    = legacy_ok(2, 1, 0, 0, 5, 2, 15, 7, 0) in
-  let neg_sh    = legacy_ok(2, 0, 0, 0, 5, 3, 15, 7, 0) in
+  let neg_sh    = legacy_ok(2, 0, 0, 0, 5, 2, 15, 7, 0) in
   let neg_c     = legacy_ok(3, 0, 0, 0, 5, 2, 15, 7, 0) in
   let neg_elf   = legacy_ok(2, 0, 0, 0, 5, 2, 15, 8, 0) in
   let neg_wasm  = legacy_ok(2, 0, 0, 0, 5, 2, 15, 7, 1) in
@@ -21,7 +21,7 @@ fn eval_negatives() -> int =
    neg_wasm == 0 && neg_arena == 0 && neg_slice == 0) ? 1 : 0;
 
 fn eval_fleet() -> int =
-  let leg = legacy_ok(2, 0, 0, 0, 5, 2, 15, 7, 0) in
+  let leg = legacy_ok(2, 0, 0, 0, 5, 1, 15, 7, 0) in
   let std_ok = std_adoption_ok(283, 17, 16) in
   let neg = eval_negatives() in
   (leg == 1 && std_ok == 1 && neg == 1) ? 0 : 1;

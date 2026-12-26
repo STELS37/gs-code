@@ -1,0 +1,10 @@
+integration/http/zero-libc
+integration/myvpn
+integration/native-bench-zero-libc
+integration/slteshka
+selfhost-pure-gs/gates
+selfhost-pure-gs/gates/bundles-110
+selfhost-pure-gs/gates/master-suites-gate
+selfhost-pure-gs/gates/native-authoring-kernel-v2
+selfhost-pure-gs/gates/subsystems-gate
+selfhost-pure-gs/visual-semantics

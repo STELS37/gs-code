@@ -1,4 +1,4 @@
-// Pure-GS zero-libc policy core for scripts/zero-libc-generators/build_and_test.sh
+// Pure-GS zero-libc policy core for scripts/zero-libc-generators/gs_zlg_build_and_test.gs
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 

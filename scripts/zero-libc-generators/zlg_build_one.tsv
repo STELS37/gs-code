@@ -1,0 +1,14 @@
+scripts/zero-libc-generators/gs_audit_zero_deps.gs
+scripts/zero-libc-generators/gs_verify_zero_deps.gs
+scripts/zero-libc-generators/gs_verify_selfhost_smoke.gs
+scripts/zero-libc-generators/gs_pure_compile.gs
+scripts/zero-libc-generators/gs_audit_all_bins.gs
+scripts/zero-libc-generators/gs_verify_all_sha256sums.gs
+scripts/zero-libc-generators/gs_verify_git_hygiene.gs
+scripts/zero-libc-generators/gs_verify_examples_manifests.gs
+scripts/zero-libc-generators/gs_verify_fixed_point_dirs.gs
+scripts/zero-libc-generators/gs_verify_selfhost_src_parity.gs
+scripts/zero-libc-generators/gs_verify_apps_manifest.gs
+scripts/zero-libc-generators/gs_verify_runtime_integrity.gs
+scripts/zero-libc-generators/gs_verify_provenance.gs
+scripts/zero-libc-generators/gs_verify_all_trees_master.gs

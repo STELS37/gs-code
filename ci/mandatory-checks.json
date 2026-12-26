@@ -2564,7 +2564,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\"; env -i PATH=\"\" \"$OUT\""
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/multi_target_ir_io_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || { env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod 755 \"$OUT\"; }; dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH=\"\" \"$OUT\" >/dev/null"
       ],
       "status": "active",
       "dependencies": [
@@ -3575,6 +3575,40 @@
       "depends_on": [
         "phase0-moratorium-selftest"
       ]
+    },
+    {
+      "id": "test-zlg-build-and-test-pure-gs",
+      "source": "scripts/zero-libc-generators/gs_zlg_build_and_test.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "scripts/zero-libc-generators/gs_zlg_build_and_test.gs",
+        "scripts/zero-libc-generators/zlg_trees.tsv",
+        "scripts/zero-libc-generators/zlg_build_one.tsv",
+        "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0 (pure-GS ELF64 check pos/neg + SHA-256 pos/neg + zlg_trees.tsv + zlg_build_one.tsv)"
+      },
+      "real_failures": [
+        "zlg_elf64_check_regression",
+        "zlg_sha256_tamper_accepted",
+        "zlg_manifest_missing_dir",
+        "zlg_source_manifest_missing_file"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_zlg_build_and_test.elf; mkdir -p \"$(dirname \"$OUT\")\"; ZLG=scripts/zero-libc-generators/gs_zlg_build_and_test.gs; DEP=selfhost-pure-gs/src-clusters/shared_sha256_pure.gs; if [ ! -x \"$OUT\" ] || [ \"$ZLG\" -nt \"$OUT\" ] || [ \"$DEP\" -nt \"$OUT\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$ZLG\" \"$OUT\" --dep \"$DEP\" --cli --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --self-test; env -i PATH=\"\" \"$OUT\" --check-elf64 \"$OUT\"; if env -i PATH=\"\" \"$OUT\" --check-elf64 /bin/sh; then exit 1; fi; H=$(env -i PATH=\"\" \"$OUT\" --sha256 \"$ZLG\"); env -i PATH=\"\" \"$OUT\" --verify-sha256-eq \"$ZLG\" \"$H\"; if env -i PATH=\"\" \"$OUT\" --verify-sha256-eq \"$ZLG\" 0000000000000000000000000000000000000000000000000000000000000000; then exit 1; fi; env -i PATH=\"\" \"$OUT\" --verify-manifest scripts/zero-libc-generators/zlg_trees.tsv; env -i PATH=\"\" \"$OUT\" --verify-sources scripts/zero-libc-generators/zlg_build_one.tsv"
+      ],
+      "status": "active",
+      "exec_required": false
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
