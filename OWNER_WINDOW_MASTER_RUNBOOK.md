@@ -129,3 +129,8 @@ git -C /srv/projects/gs-code merge --ff-only origin/main
 - Fail-closed matrix: `10/10` (`rc=0` only on exact 5-line packet; `rc=2` on any tampered/missing/extra/empty input).
 - Cutover & `<1 min` rollback: pre-flight gate (`rc=0`) -> atomic symlink swap; dry-run rollback drill to `pre-unified-gs-cutover-20261226` verified in `1.90 ms` (`fail_rc=2` -> restore -> re-verify `rc=0`).
 - Constraints verified: live services/containers untouched, `NEW_PY=0`, `NEW_SH=0`, `NEW_MJS=0`, `NEW_C=0`, `NEW_BAK=0`.
+
+## Fleet Final Owner-Window Manifest (de3+de2+ru-spaceweb)
+- Manifest gates: 12/12 OK (DET=2/2, zero-libc, FD_DELTA=0, matrix=6/6).
+- Rollback drill: steps=11/11, rb=11/11, rb_p50=0.315ms, rb_p95=0.427ms, rollback_sla_sec=60.
+- Known owner-window blocker: de2_gs_bin=0 (`/usr/local/bin/gs` not deployed yet); `gs-native-linux.elf` de3 smoke rc=64 sz=990513B sha12=b4f01b907940.
