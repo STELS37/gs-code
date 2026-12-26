@@ -1107,11 +1107,79 @@ fn pv_run_bench(m:int, n_raw:int) -> int =
   (ok == 1 ? 0 : 15) + _ign;
 
 effect(mmap, net_tcp, net_udp, fs_ro, write)
-fn pv_run_xhost(m:int, ch:int, lip:int, rip:int) -> int =
+/// Parses a strict NUL-terminated unsigned decimal integer in [0..65535]; returns -1 on error.
+fn pv_parse_u16_strict(p:int) -> int =
+  let c0 = buf_byte(p, 0) & 255 in
+  (c0 < 48 || c0 > 57) ? -1 :
+  let a0 = c0 - 48 in
+  let c1 = buf_byte(p, 1) & 255 in
+  c1 == 0 ? a0 :
+  (c1 < 48 || c1 > 57) ? -1 :
+  let a1 = a0 * 10 + (c1 - 48) in
+  let c2 = buf_byte(p, 2) & 255 in
+  c2 == 0 ? a1 :
+  (c2 < 48 || c2 > 57) ? -1 :
+  let a2 = a1 * 10 + (c2 - 48) in
+  let c3 = buf_byte(p, 3) & 255 in
+  c3 == 0 ? a2 :
+  (c3 < 48 || c3 > 57) ? -1 :
+  let a3 = a2 * 10 + (c3 - 48) in
+  let c4 = buf_byte(p, 4) & 255 in
+  c4 == 0 ? a3 :
+  (c4 < 48 || c4 > 57) ? -1 :
+  let a4 = a3 * 10 + (c4 - 48) in
+  (buf_byte(p, 5) & 255) == 0 && a4 <= 65535 ? a4 : -1;
+
+/// Parses a strict NUL-terminated TCP/UDP port in [1..65535]; returns -1 on error.
+fn pv_parse_port_strict(p:int) -> int =
+  let v = pv_parse_u16_strict(p) in
+  (v >= 1 && v <= 65535) ? v : -1;
+
+/// Parses one decimal IPv4 octet [0..255] ending at `sep` (46 '.' or 0); stores byte at `out[oi]`, returns next index or -1.
+fn pv_parse_oct_strict(p:int, i:int, sep:int, out:int, oi:int) -> int =
+  let c0 = buf_byte(p, i) & 255 in
+  (c0 < 48 || c0 > 57) ? -1 :
+  let a0 = c0 - 48 in
+  let c1 = buf_byte(p, i + 1) & 255 in
+  c1 == sep ? ((buf_set_byte(out, oi, a0) & 0) + i + 2) :
+  (c1 < 48 || c1 > 57) ? -1 :
+  let a1 = a0 * 10 + (c1 - 48) in
+  let c2 = buf_byte(p, i + 2) & 255 in
+  c2 == sep ? ((buf_set_byte(out, oi, a1) & 0) + i + 3) :
+  (c2 < 48 || c2 > 57) ? -1 :
+  let a2 = a1 * 10 + (c2 - 48) in
+  ((buf_byte(p, i + 3) & 255) == sep && a2 <= 255) ?
+    ((buf_set_byte(out, oi, a2) & 0) + i + 4) : -1;
+
+/// Parses strict NUL-terminated dotted IPv4 `a.b.c.d` into `out[0..3]`; returns 1 on success, 0 on error.
+fn pv_parse_ipv4_strict(p:int, out:int) -> int =
+  let i1 = pv_parse_oct_strict(p, 0, 46, out, 0) in
+  i1 < 0 ? 0 :
+  let i2 = pv_parse_oct_strict(p, i1, 46, out, 1) in
+  i2 < 0 ? 0 :
+  let i3 = pv_parse_oct_strict(p, i2, 46, out, 2) in
+  i3 < 0 ? 0 :
+  let i4 = pv_parse_oct_strict(p, i3, 0, out, 3) in
+  i4 < 0 ? 0 : 1;
+
+/// Packs local IPv4 (`ep[0..3]`), remote IPv4 (`ep[4..7]`), and port (`ep[8..9]` LE) into `ep`.
+fn pv_pack_ep(ep:int, lip:int, rip:int, port:int) -> int =
+  (buf_set_byte(ep, 0, 10) & 0) + (buf_set_byte(ep, 1, 67) & 0) +
+  (buf_set_byte(ep, 2, 0) & 0) + (buf_set_byte(ep, 3, lip & 255) & 0) +
+  (buf_set_byte(ep, 4, 10) & 0) + (buf_set_byte(ep, 5, 67) & 0) +
+  (buf_set_byte(ep, 6, 0) & 0) + (buf_set_byte(ep, 7, rip & 255) & 0) +
+  (buf_set_byte(ep, 8, port & 255) & 0) + (buf_set_byte(ep, 9, (port >> 8) & 255) & 0);
+
+/// Parameterized cross-host PQC-Only UDP exchange using packed endpoint `ep[0..9]`.
+effect(mmap, net_udp, write, proc)
+fn pv_run_xhost_ep(m:int, ch:int, ep:int) -> int =
   let sa = m + 16832 in
+  let port = (buf_byte(ep, 8) & 255) | ((buf_byte(ep, 9) & 255) << 8) in
   let _f3 = iterate(pv_fill_step, 64, m + 512, 55) in
   ch == 115 ? (
-    let sfd = pv_udp_open(10, 67, 0, lip, 39744, 10, 67, 0, rip, 39744, sa) in
+    let sfd = pv_udp_open(
+      buf_byte(ep, 0) & 255, buf_byte(ep, 1) & 255, buf_byte(ep, 2) & 255, buf_byte(ep, 3) & 255, port,
+      buf_byte(ep, 4) & 255, buf_byte(ep, 5) & 255, buf_byte(ep, 6) & 255, buf_byte(ep, 7) & 255, port, sa) in
     let rc = sfd >= 0 ? pv_udp_server(sfd, m) : 20 in
     let _cs = sfd >= 0 ? sys_close(sfd) : 0 in
     let msg = m + 16512 in
@@ -1121,7 +1189,9 @@ fn pv_run_xhost(m:int, ch:int, lip:int, rip:int) -> int =
     let _w = sys_write(1, msg, 23) in
     rc + ((_f3 + _cs + _0 + _1 + _2 + _w) & 0)
   ) : ch == 99 ? (
-    let cfd = pv_udp_open(10, 67, 0, lip, 39744, 10, 67, 0, rip, 39744, sa) in
+    let cfd = pv_udp_open(
+      buf_byte(ep, 0) & 255, buf_byte(ep, 1) & 255, buf_byte(ep, 2) & 255, buf_byte(ep, 3) & 255, port,
+      buf_byte(ep, 4) & 255, buf_byte(ep, 5) & 255, buf_byte(ep, 6) & 255, buf_byte(ep, 7) & 255, port, sa) in
     let rc = cfd >= 0 ? pv_udp_client(cfd, m) : 21 in
     let _cc = cfd >= 0 ? sys_close(cfd) : 0 in
     let msg = m + 16512 in
@@ -1131,6 +1201,13 @@ fn pv_run_xhost(m:int, ch:int, lip:int, rip:int) -> int =
     let _w = sys_write(1, msg, 23) in
     rc + ((_f3 + _cc + _0 + _1 + _2 + _w) & 0)
   ) : 22 + (_f3 & 0);
+
+/// Default `10.67.0.x:39744` cross-host wrapper preserving legacy `s/c` CLI compatibility.
+effect(mmap, net_udp, write, proc)
+fn pv_run_xhost(m:int, ch:int, lip:int, rip:int) -> int =
+  let ep = m + 16960 in
+  let _pk = pv_pack_ep(ep, lip, rip, 39744) in
+  pv_run_xhost_ep(m, ch, ep) + (_pk & 0);
 
 effect(mmap, net_tcp, net_udp, fs_ro, write, proc)
 fn pv_run_selftest(m:int) -> int =
@@ -1424,8 +1501,29 @@ fn main() -> int =
   (ch == 98 && c1 == 0) ?
     let n_arg = cli_argc() >= 3 ? pv_parse_dec(cli_argv_ptr(2)) : 1000 in
     pv_run_bench(m, n_arg) :
-  ((ch == 115 || ch == 99) && c1 == 0) ?
-    let lip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(2)) : (ch == 115 ? 2 : 1) in
-    let rip = cli_argc() >= 4 ? pv_parse_dec(cli_argv_ptr(3)) : (ch == 115 ? 1 : 2) in
-    pv_run_xhost(m, ch, lip, rip) :
+  ((ch == 115 || ch == 99) && c1 == 0) ? (
+    cli_argc() == 2 ? pv_run_xhost(m, ch, ch == 115 ? 2 : 1, ch == 115 ? 1 : 2) :
+    cli_argc() == 4 ? (
+      let lip = pv_parse_u16_strict(cli_argv_ptr(2)) in
+      let rip = pv_parse_u16_strict(cli_argv_ptr(3)) in
+      (lip >= 0 && lip <= 255 && rip >= 0 && rip <= 255) ?
+        pv_run_xhost(m, ch, lip, rip) : pv_fail_cli(m)
+    ) :
+    cli_argc() == 5 ? (
+      let port = pv_parse_port_strict(cli_argv_ptr(4)) in
+      port < 0 ? pv_fail_cli(m) :
+      let ep = m + 16960 in
+      let _pp = (buf_set_byte(ep, 8, port & 255) & 0) + (buf_set_byte(ep, 9, (port >> 8) & 255) & 0) in
+      (pv_parse_ipv4_strict(cli_argv_ptr(2), ep) == 1 &&
+       pv_parse_ipv4_strict(cli_argv_ptr(3), ep + 4) == 1) ?
+        pv_run_xhost_ep(m, ch, ep) + (_pp & 0) :
+      let lip = pv_parse_u16_strict(cli_argv_ptr(2)) in
+      let rip = pv_parse_u16_strict(cli_argv_ptr(3)) in
+      (lip >= 0 && lip <= 255 && rip >= 0 && rip <= 255) ?
+        let _pk = pv_pack_ep(ep, lip, rip, port) in
+        pv_run_xhost_ep(m, ch, ep) + ((_pp + _pk) & 0) :
+      pv_fail_cli(m)
+    ) :
+    pv_fail_cli(m)
+  ) :
   pv_fail_cli(m);
