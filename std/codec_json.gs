@@ -1091,25 +1091,13 @@ fn json_get_str(sl:int, key:int, out_buf:int, out_cap:int, scr:int) -> int =
   let len = slice_len(sl) in
   let voff = j_skip_ws_at(b, voff0, len, scr) in
   voff >= len || kb(b, voff) != 34 ? (0 - 1) :
-  let src = b + voff + 1 in
-  let rem = len - voff - 1 in
-  let sp = std_json_skip_str_u64(src, rem, 0) in
-  sp >= rem || sp > out_cap ? (0 - 1) :
-  let ch = buf_byte(src, sp) in
-  sp == out_cap ?
-    (ch == 34 ?
-      (let _cp = sp > 0 ? std_bin_copy_u64(out_buf, src, sp) : 0 in sp + (_cp & 0)) :
-      (0 - 1)) :
-  let _cp = sp > 0 ? std_bin_copy_u64(out_buf, src, sp) : 0 in
-  ch == 34 ?
-    (let _z = ksb(out_buf, sp, 0) in sp + ((_cp + _z) & 0)) :
-  let _0 = k_put_u64_le(scr, 0, out_buf + sp) in
+  let _0 = k_put_u64_le(scr, 0, out_buf) in
   let _1 = k_put_u32_le(scr, 12, 0) in
-  let _2 = k_put_u32_le(scr, 16, out_cap - sp) in
+  let _2 = k_put_u32_le(scr, 16, out_cap) in
   let _3 = k_put_u32_le(scr, 20, 0) in
-  let _it = iterate(j_copy_qstr_s, rem - sp, src + sp, scr + ((_cp+_0+_1+_2+_3) & 0)) in
+  let _it = iterate(j_copy_qstr_s, len - voff - 1, b + voff + 1, scr + ((_0+_1+_2+_3) & 0)) in
   k_get_u32_le(scr, 12 + (_it & 0)) != 1 ? (0 - 1) :
-  let ln = sp + k_get_u32_le(scr, 20) in
+  let ln = k_get_u32_le(scr, 20) in
   let _z = ln < out_cap ? ksb(out_buf, ln, 0) : 0 in
   ln + (_z & 0);
 
