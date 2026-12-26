@@ -8,6 +8,7 @@
 //   - Mode 4 (Client B): connect to ip:port, send promote + delta seq 5..6 + rev/stale/mac negs
 //   - 16-byte stdin config: [magic=0x43504B57:u32][mode:u32][ip0:u8,ip1:u8,ip2:u8,ip3:u8][port_be:u16][pad:u16]
 import "std/arena.gs"
+import "std/binary.gs"
 
 /// [compute pool cpk1 wire] cw fnv step. Params: (h, b). Returns: int (negative/non-zero signals contract error).
 fn cw_fnv_step(h:int, b:int) -> int = (((h ^ (b & 255)) * 16777619) & 4294967295);
@@ -138,22 +139,9 @@ fn cw_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, min_gen:int, fctx:
   40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 effect(mmap)
-/// [compute pool cpk1 wire] cw copy step. Params: (acc, i, ctx). Returns: int (negative/non-zero signals contract error).
-fn cw_copy_step(acc:int, i:int, ctx:int) -> int =
-  let len = k_get_u32_le(ctx, 16) in
-  i >= len ? acc :
-  let dst = k_get_u64_le(ctx, 0) in
-  let src = k_get_u64_le(ctx, 8) in
-  let _w = ksb(dst, i, kb(src, i)) in
-  (acc + 1) + (_w & 0);
-
-effect(mmap)
-/// [compute pool cpk1 wire] cw copy bytes. Params: (dst, src, len, ctx). Returns: int (negative/non-zero signals contract error).
+/// [compute pool cpk1 wire] cw copy bytes. Params: (dst, src, len, ctx). Returns: int (copied byte count).
 fn cw_copy_bytes(dst:int, src:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u64_le(ctx, 0, dst) in
-  let _1 = k_put_u64_le(ctx, 8, src) in
-  let _2 = k_put_u32_le(ctx, 16, len) in
-  iterate(cw_copy_step, 256, 0, ctx) + ((_0 + _1 + _2) & 0);
+  len <= 0 ? 0 : (len + ((std_bin_copy_u64(dst, src, len) + (ctx & 0)) & 0));
 
 effect(mmap)
 /// [compute pool cpk1 wire] cw tail step. Params: (count, i, rctx). Returns: int (negative/non-zero signals contract error).

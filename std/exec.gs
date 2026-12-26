@@ -1,3 +1,4 @@
+import "std/binary.gs"
 // std/exec.gs — std/kit Layer 2 subprocess: exec_capture(argv, timeout_ms)
 // -> {rc, timed_out, stdout_len, stderr_len, elapsed_ms, out_total, err_total}
 // using O_NONBLOCK pipe2 + fork/execve + interleaved wait4/drain + SIGKILL, env={}.
@@ -29,43 +30,11 @@ fn exec_sleep_ms(ts:int, ms:int) -> int =
 fn exec_decode_status(st:int) -> int =
   (st & 127) == 0 ? ((st >> 8) & 255) : (0 - (st & 127));
 
-// Fast forward byte copy supporting up to 65536 B (safe for left-overlap dst <= src).
+// Fast forward byte copy supporting arbitrary n (safe for left-overlap dst <= src).
 effect(mmap)
-/// [exec] exec copy q s. Params: (ctx, i, unused). Returns: int (negative/non-zero signals contract error).
-fn exec_copy_q_s(ctx:int, i:int, unused:int) -> int =
-  let n = k_get_u32_le(ctx, 16) in
-  i >= n ? ctx :
-  let dst = k_get_u64_le(ctx, 0) in
-  let src = k_get_u64_le(ctx, 8) in
-  let o = i * 8 in
-  let _w = k_put_u64_le(dst, o, k_get_u64_le(src, o)) in
-  ctx + (_w & 0);
-
-effect(mmap)
-/// [exec] exec copy b s. Params: (ctx, i, unused). Returns: int (negative/non-zero signals contract error).
-fn exec_copy_b_s(ctx:int, i:int, unused:int) -> int =
-  let n = k_get_u32_le(ctx, 20) in
-  i >= n ? ctx :
-  let dst = k_get_u64_le(ctx, 0) in
-  let src = k_get_u64_le(ctx, 8) in
-  let base = k_get_u32_le(ctx, 16) * 8 + i in
-  let _w = ksb(dst, base, kb(src, base)) in
-  ctx + (_w & 0);
-
-effect(mmap)
-/// [exec] exec copy bytes. Params: (dst, src, n, ctx). Returns: int (negative/non-zero signals contract error).
+/// [exec] exec copy bytes. Params: (dst, src, n, ctx). Returns: int (copied byte count).
 fn exec_copy_bytes(dst:int, src:int, n:int, ctx:int) -> int =
-  n <= 0 ? 0 :
-  let q = n / 8 in
-  let r = n & 7 in
-  let _0 = k_put_u64_le(ctx, 0, dst) in
-  let _1 = k_put_u64_le(ctx, 8, src) in
-  let _2 = k_put_u32_le(ctx, 16, q) in
-  let _3 = k_put_u32_le(ctx, 20, r) in
-  let c0 = ctx + ((_0 + _1 + _2 + _3) & 0) in
-  let c1 = q > 0 ? iterate(exec_copy_q_s, 8192, c0, 0) : c0 in
-  let c2 = r > 0 ? iterate(exec_copy_b_s, 8, c1, 0) : c1 in
-  n + (c2 & 0);
+  n <= 0 ? 0 : (n + ((std_bin_copy_u64(dst, src, n) + (ctx & 0)) & 0));
 
 // Append src[0..n] to sliding tail window dst[0..cap] (cap clamped to <= 65536).
 // Returns new preserved length in [0, cap].

@@ -159,20 +159,8 @@ effect(mmap) fn s256f_init_h(ctx:int) -> int =
   buf_set_u64(ctx, 32, 1359893119) + buf_set_u64(ctx, 40, 2600822924) +
   buf_set_u64(ctx, 48, 528734635) + buf_set_u64(ctx, 56, 1541459225);
 
-effect(mmap) fn s256f_memcopy_u64_s(dst:int, i:int, src:int) -> int =
-  let o = i << 3 in
-  let vw = buf_set_u64(dst, o, buf_u64(src, o)) in dst + (vw & 0);
-
-effect(mmap) fn s256f_memcopy_s(dst:int, i:int, src:int) -> int =
-  let vw = s256f_sb(dst, i, s256f_ub(src, i)) in dst + (vw & 0);
-
 effect(mmap) fn s256f_memcopy(dst:int, src:int, n:int) -> int =
-  let nq = n >> 3 in
-  let vq = (nq > 0) ? (iterate(s256f_memcopy_u64_s, nq, dst, src) & 0) : 0 in
-  let pos = nq << 3 in
-  let rem = n - pos in
-  let vr = (rem > 0) ? (iterate(s256f_memcopy_s, rem, dst + pos, src + pos) & 0) : 0 in
-  0 + ((vq + vr) & 0);
+  std_bin_copy_u64(dst, src, n);
 
 /// [sha256 fast stream] s256f arena bytes. Returns: int (required caller arena size in bytes).
 fn s256f_arena_bytes() -> int = 1280;

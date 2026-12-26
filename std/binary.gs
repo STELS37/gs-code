@@ -98,3 +98,65 @@ fn std_bin_pack_u32_le(b0:int, b1:int, b2:int, b3:int) -> int =
 /// [binary] std bin pack u32 be. Params: (b0, b1, b2, b3). Returns: int (unsigned 32-bit BE value).
 fn std_bin_pack_u32_be(b0:int, b1:int, b2:int, b3:int) -> int =
   ((b0 & 255) << 24) | ((b1 & 255) << 16) | ((b2 & 255) << 8) | (b3 & 255);
+
+effect(mmap)
+/// [binary] std bin copy q s. Params: (dst, i, src). Returns: int (dst; copies 8-byte word at index i).
+fn std_bin_copy_q_s(dst:int, i:int, src:int) -> int =
+  let o = i << 3 in
+  let vw = buf_set_u64(dst, o, buf_u64(src, o)) in dst + (vw & 0);
+
+effect(mmap)
+/// [binary] std bin copy b s. Params: (dst, i, src). Returns: int (dst; copies byte at index i).
+fn std_bin_copy_b_s(dst:int, i:int, src:int) -> int =
+  let vw = buf_set_byte(dst, i, buf_byte(src, i) & 255) in dst + (vw & 0);
+
+effect(mmap)
+/// [binary] std bin copy u64. Params: (dst, src, n). Returns: int (0; forward u64-aligned copy with byte tail, safe for dst <= src).
+fn std_bin_copy_u64(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 :
+  let nq = n >> 3 in
+  let vq = nq > 0 ? (iterate(std_bin_copy_q_s, nq, dst, src) & 0) : 0 in
+  let pos = nq << 3 in
+  let rem = n - pos in
+  let vr = rem > 0 ? (iterate(std_bin_copy_b_s, rem, dst + pos, src + pos) & 0) : 0 in
+  (vq + vr) & 0;
+
+effect(mmap)
+/// [binary] std bin xor q s. Params: (dst, i, src). Returns: int (dst; XORs 8-byte word at index i).
+fn std_bin_xor_q_s(dst:int, i:int, src:int) -> int =
+  let o = i << 3 in
+  let vw = buf_set_u64(dst, o, buf_u64(dst, o) ^ buf_u64(src, o)) in dst + (vw & 0);
+
+effect(mmap)
+/// [binary] std bin xor b s. Params: (dst, i, src). Returns: int (dst; XORs byte at index i).
+fn std_bin_xor_b_s(dst:int, i:int, src:int) -> int =
+  let vw = buf_set_byte(dst, i, (buf_byte(dst, i) ^ buf_byte(src, i)) & 255) in dst + (vw & 0);
+
+effect(mmap)
+/// [binary] std bin xor u64. Params: (dst, src, n). Returns: int (0; in-place dst[0..n) ^= src[0..n) using u64 words + byte tail).
+fn std_bin_xor_u64(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 :
+  let nq = n >> 3 in
+  let vq = nq > 0 ? (iterate(std_bin_xor_q_s, nq, dst, src) & 0) : 0 in
+  let pos = nq << 3 in
+  let rem = n - pos in
+  let vr = rem > 0 ? (iterate(std_bin_xor_b_s, rem, dst + pos, src + pos) & 0) : 0 in
+  (vq + vr) & 0;
+
+effect(mmap)
+/// [binary] std bin swap32 q s. Params: (dst, i, src). Returns: int (dst; bswap32 pair of u32 words at u64 index i).
+fn std_bin_swap32_q_s(dst:int, i:int, src:int) -> int =
+  let o = i << 3 in
+  let w = buf_u64(src, o) in
+  let sw = std_bin_bswap32(w) | (std_bin_bswap32(w >> 32) << 32) in
+  let vw = buf_set_u64(dst, o, sw) in dst + (vw & 0);
+
+effect(mmap)
+/// [binary] std bin swap32 u64. Params: (dst, src, nw). Returns: int (0; bswap32 nw u32 words paired as u64 + optional trailing u32).
+fn std_bin_swap32_u64(dst:int, src:int, nw:int) -> int =
+  nw <= 0 ? 0 :
+  let nq = nw >> 1 in
+  let vq = nq > 0 ? (iterate(std_bin_swap32_q_s, nq, dst, src) & 0) : 0 in
+  let rem = nw & 1 in
+  let vr = rem > 0 ? std_bin_put_u32_le(dst, nq << 3, std_bin_bswap32(buf_u64(src, nq << 3))) : 0 in
+  (vq + vr) & 0;
