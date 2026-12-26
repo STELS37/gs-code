@@ -1288,8 +1288,9 @@ effect(mmap)
 fn fmt_pid_hex_step(dst:int, i:int, pid:int) -> int =
   wr_b(dst, i, hex_dig((pid >> ((7 - i) * 4)) & 15));
 
-// ---- Wave 3: Pure-GS 128-bit double-hash warm rebuild cache (/tmp/.gs_lp2_<h1_hex>_<h2_hex>.elf) ----
+// ---- Wave 5: Persistent 64-bucket bounded CAS cache (/var/tmp/.gs_lp2_bXX.cas, 24B header [h1, h2, elf_len]) ----
 fn o_cpath(m:int) -> int = m + 17408;
+fn o_chdr(m:int) -> int = m + 17472;
 
 effect(mmap)
 fn hash_mix_byte(h:int, b:int, prime:int) -> int =
@@ -1311,50 +1312,39 @@ fn hash_mix_i64(h:int, v:int, prime:int) -> int =
   hash_mix_byte(h6, (v >> 56) & 255, prime);
 
 effect(mmap)
-fn fmt_u64_hex_step(dst:int, i:int, v:int) -> int =
-  wr_b(dst, i, hex_dig((v >> ((15 - i) * 4)) & 15));
-
-effect(mmap)
 fn cache_build_path(m:int, src:int, src_len:int, atlas_len:int) -> int =
   let p1 = 1099511628211 in
   let p2 = 6364136223846793005 in
+  let fl = rd64(m, 32) + 2 * rd64(m, 40) + 4 * rd64(m, 48) + 8 * rd64(m, 64) + 16 * rd64(m, 72) + 32 * rd64(m, 80) + 64 * rd64(m, 88) + 128 * rd64(m, 368) in
   let a0 = iterate(hash_bytes_step, src_len, 1469598103934665603, src, p1) in
-  let a1 = hash_mix_i64(a0, src_len, p1) in
-  let a2 = hash_mix_i64(a1, atlas_len, p1) in
-  let a3 = hash_mix_i64(a2, rd64(m, 0), p1) in
-  let a4 = hash_mix_i64(a3, rd64(m, 8), p1) in
-  let a5 = hash_mix_i64(a4, rd64(m, 16), p1) in
-  let a6 = hash_mix_i64(a5, rd64(m, 24), p1) in
-  let a7 = hash_mix_i64(a6, rd64(m, 32) + 2 * rd64(m, 40) + 4 * rd64(m, 48) + 8 * rd64(m, 64) + 16 * rd64(m, 72) + 32 * rd64(m, 80) + 64 * rd64(m, 88) + 128 * rd64(m, 368), p1) in
-  let h1 = hash_mix_i64(a7, rd64(m, 56), p1) in
+  let h1 = hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(a0, src_len, p1), atlas_len, p1), rd64(m, 0), p1), rd64(m, 8), p1), rd64(m, 16), p1), rd64(m, 24), p1), fl, p1), rd64(m, 56), p1) in
   let b0 = iterate(hash_bytes_step, src_len, 5381123456789012341, src, p2) in
-  let b1 = hash_mix_i64(b0, src_len, p2) in
-  let b2 = hash_mix_i64(b1, atlas_len, p2) in
-  let b3 = hash_mix_i64(b2, rd64(m, 0), p2) in
-  let b4 = hash_mix_i64(b3, rd64(m, 8), p2) in
-  let b5 = hash_mix_i64(b4, rd64(m, 16), p2) in
-  let b6 = hash_mix_i64(b5, rd64(m, 24), p2) in
-  let b7 = hash_mix_i64(b6, rd64(m, 32) + 2 * rd64(m, 40) + 4 * rd64(m, 48) + 8 * rd64(m, 64) + 16 * rd64(m, 72) + 32 * rd64(m, 80) + 64 * rd64(m, 88) + 128 * rd64(m, 368), p2) in
-  let h2 = hash_mix_i64(b7, rd64(m, 56), p2) in
+  let h2 = hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(b0, src_len, p2), atlas_len, p2), rd64(m, 0), p2), rd64(m, 8), p2), rd64(m, 16), p2), rd64(m, 24), p2), fl, p2), rd64(m, 56), p2) in
+  let _sh = wr64(wr64(o_chdr(m), 0, h1), 8, h2) in
+  let bkt = h1 & 63 in
   let d = o_cpath(m) in
-  let _w0 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 116), 2, 109), 3, 112), 4, 47), 5, 46), 6, 103), 7, 115), 8, 95), 9, 108), 10, 112), 11, 50), 12, 95) in
-  let _x1 = iterate(fmt_u64_hex_step, 16, d + 13 + (_w0 & 0), h1) in
-  let _us = wr_b(d, 29, 95 + (_x1 & 0)) in
-  let _x2 = iterate(fmt_u64_hex_step, 16, d + 30 + (_us & 0), h2) in
-  let _sf = wr_b(wr_b(wr_b(wr_b(wr_b(d, 46, 46 + (_x2 & 0)), 47, 101), 48, 108), 49, 102), 50, 0) in
-  d + (_sf & 0);
+  // "/var/tmp/.gs_lp2_b" (18 bytes) + 2 hex digits + ".cas\0" (5 bytes)
+  let _w0 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d, 0, 47), 1, 118), 2, 97), 3, 114), 4, 47), 5, 116), 6, 109), 7, 112), 8, 47) in
+  let _w1 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(d + (_w0 & 0), 9, 46), 10, 103), 11, 115), 12, 95), 13, 108), 14, 112), 15, 50), 16, 95), 17, 98) in
+  let _hx = wr_b(wr_b(d + (_w1 & 0), 18, hex_dig((bkt >> 4) & 15)), 19, hex_dig(bkt & 15)) in
+  let _sf = wr_b(wr_b(wr_b(wr_b(wr_b(d + (_hx & 0), 20, 46), 21, 99), 22, 97), 23, 115), 24, 0) in
+  d + ((_sh + _sf) & 0);
 
 effect(fs_ro, fs_rw, mmap, exit_group)
 fn cache_try_hit(m:int) -> int =
   let cp = o_cpath(m) in
   let clen = read_all_file(cp, m, 376) in
-  (clen <= 176) ? 0 :
+  (clen <= 200) ? 0 :
   let cbuf = rd64(m, 376) in
+  let h1 = rd64(o_chdr(m), 0) in
+  let h2 = rd64(o_chdr(m), 8) in
+  let elen = rd64(cbuf, 16) in
+  (rd64(cbuf, 0) != h1 || rd64(cbuf, 8) != h2 || elen <= 176 || elen + 24 != clen) ? 0 :
   let out_path = rd64(m, 120) in
   let fd = sys_openat(-100, out_path, 131649, 448) in
   (fd < 0) ? 0 :
   let wc = o_ctx(m) in
-  let wc0 = wr64(wr64(wr64(wr64(wr64(wr64(wc, 0, fd), 8, cbuf), 16, clen), 24, 0), 32, 0), 40, m) in
+  let wc0 = wr64(wr64(wr64(wr64(wr64(wr64(wc, 0, fd), 8, cbuf + 24), 16, elen), 24, 0), 32, 0), 40, m) in
   let _wc1 = iterate(write_all_step, 1024, wc0) in
   let _cl = sys_close(fd) in
   let _ch = sys_chmod(out_path + ((_wc1 + _cl) & 0), 448) in
@@ -1366,11 +1356,15 @@ fn cache_store(m:int, elf_buf:int, elf_len:int) -> int =
   let cp = o_cpath(m) in
   let fd = sys_openat(-100, cp, 131649, 448) in
   (fd < 0) ? 0 :
+  let hdr = o_chdr(m) in
+  let _hl = wr64(hdr, 16, elf_len) in
   let wc = o_ctx(m) in
-  let wc0 = wr64(wr64(wr64(wr64(wr64(wr64(wc, 0, fd), 8, elf_buf), 16, elf_len), 24, 0), 32, 0), 40, m) in
-  let _wc1 = iterate(write_all_step, 1024, wc0) in
+  let wch = wr64(wr64(wr64(wr64(wr64(wr64(wc, 0, fd), 8, hdr + (_hl & 0)), 16, 24), 24, 0), 32, 0), 40, m) in
+  let _w1 = iterate(write_all_step, 8, wch) in
+  let wce = wr64(wr64(wr64(wr64(wr64(wr64(wc, 0, fd), 8, elf_buf + (_w1 & 0)), 16, elf_len), 24, 0), 32, 0), 40, m) in
+  let _w2 = iterate(write_all_step, 1024, wce) in
   let _cl = sys_close(fd) in
-  (_wc1 + _cl) & 0;
+  (_w1 + _w2 + _cl) & 0;
 
 effect(mmap, fs_ro, fs_rw, proc, exit_group)
 fn run_bundler(m:int, gd:int, src_path:int) -> int =
