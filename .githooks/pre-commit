@@ -375,4 +375,33 @@ for path in sys.argv[1:]:
 sys.exit(bad)
 GSB_PY
 fi
+# NEW_FN_DOC_GUARD: require a /// doc comment immediately above newly added fn definitions outside tools/gs-canon/*
+if printf '%s\n' "$STAGED_ALL" | grep -qE '\.gs$'; then
+  _undoc="$(git diff --cached -U3 --no-color -- '*.gs' ':!tools/gs-canon/*' | awk '
+    /^\+\+\+ b\// { file = substr($0, 7); prev = ""; next }
+    /^@@ / { prev = ""; next }
+    /^--- / { next }
+    /^-/ { next }
+    /^\+/ {
+      line = substr($0, 2)
+      if (line ~ /^[[:space:]]*(pub[[:space:]]+)?fn[[:space:]]+[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(/) {
+        if (prev !~ /^[[:space:]]*\/\/\//) {
+          print file ": " line
+        }
+      }
+      prev = line
+      next
+    }
+    /^ / {
+      prev = substr($0, 2)
+      next
+    }
+  ')"
+  if [ -n "$_undoc" ]; then
+    echo "NEW_FN_DOC_GUARD_FAIL missing /// doc comment above new fn:" >&2
+    printf '%s\n' "$_undoc" >&2
+    exit 1
+  fi
+fi
+
 exit 0

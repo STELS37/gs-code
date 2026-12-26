@@ -16,6 +16,7 @@ Invariants:
   PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO legacy asym)
   Language freedom; policy voluntary in env | MD-free canonical truth (tsv/txt) | zero_libc=1 DET=2/2
   Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0
+  Invariant #8 (Engineering Before Optimization): architecture, correctness, clear contracts, automatic semantic/structural convergence, and permanent guards ALWAYS take precedence over chasing milliseconds or bytes.
 
 Active Code-Bound Roadmap (evolution/atlas-roadmap.tsv):
 # id	status	target_path	gate	title	metric_target
