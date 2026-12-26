@@ -8,7 +8,7 @@ import "std/slice.gs"
 //   scripts/gs autofix [--json] [--check] [--repair] [--deterministic] [--max-passes N] [--build] [--selftest] [--classify] <file.gs|->
 
 // ---- Basic C-string and buffer helpers ----
-fn cstrlen(p:int) -> int = p == 0 ? 0 : iterate(cstrlen_step, 4096, 0, p);
+fn w34_fio_cstrlen(p:int) -> int = p == 0 ? 0 : iterate(cstrlen_step, 4096, 0, p);
 
 fn w22_gs_autofix_283134_cstreq_step(st:int, k:int, a:int, b:int) -> int =
   st < 0 ? st :
@@ -66,7 +66,7 @@ fn fmt_i64(dst:int, off:int, v:int, tmp:int) -> int =
 // ---- I/O helpers ----
 effect(fs_rw)
 
-fn rd_all(fd:int, buf:int, cap:int) -> int =
+fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 65536, 0, fd, buf, cap);
 
 fn w22_gs_autofix_283134_emit_i64(fd:int, v:int, sc:int) -> int =
@@ -616,7 +616,7 @@ fn afx_run_build(ctx:int) -> int =
   let u2 = bslice_put_u64_le_ret(av, 0, sh) + bslice_put_u64_le_ret(av, 8, bslice_get_u64_le(ctx, 80)) + bslice_put_u64_le_ret(av, 16, 0) in
   spawn_io(sh + (u2 & 0), av, ev, stp, 0, 0);
 
-fn run_selftest(ctx:int) -> int =
+fn w34_autofix_run_selftest(ctx:int) -> int =
   let s = bslice_get_u64_le(ctx, 0) in
   let av = bslice_get_u64_le(ctx, 24) in
   let ev = bslice_get_u64_le(ctx, 32) in
@@ -743,7 +743,7 @@ fn run_main_work(ctx:int) -> int =
   file_exists(acore) == 0 ? (
     let e = emit_c(2, s + O_m_misse()) + emit_c(2, acore) + emit_c(2, s + w22_gs_autofix_283134_O_nl()) in 1 + (e & 0)
   ) :
-  let in_len = w22_gs_autofix_283134_cstreq(tgt, s + O_dash()) == 1 ? rd_all(0, buf_in, 1048576) : (
+  let in_len = w22_gs_autofix_283134_cstreq(tgt, s + O_dash()) == 1 ? w34_fio_rd_all(0, buf_in, 1048576) : (
     file_exists(tgt) == 0 ? (0 - 2) : w24_fio_read_file(tgt, buf_in, 1048576)
   ) in
   in_len == (0 - 2) ? (
@@ -810,7 +810,7 @@ fn main(argc_in:int) -> int =
   let brc = build_m == 1 ? afx_run_build(ctx) : 0 in
   brc != 0 ? brc :
   (build_m == 1 && tgt_raw == 0 && self_m == 0 && cls_m == 0) ? 0 :
-  let src = self_m == 1 ? run_selftest(ctx) : 0 in
+  let src = self_m == 1 ? w34_autofix_run_selftest(ctx) : 0 in
   src != 0 ? src :
   (self_m == 1 && tgt_raw == 0 && cls_m == 0) ? 0 :
   run_main_work(ctx);

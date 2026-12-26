@@ -15,13 +15,13 @@ import "cap_token_common.gs"
 
 
 // ---- Total iterate-based byte helpers ----
-fn cstrlen(p:int) -> int = iterate(cstrlen_step, 4096, 0, p);
+fn w34_fio_cstrlen(p:int) -> int = iterate(cstrlen_step, 4096, 0, p);
 
 fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let w = w24_fio_wb(dst, i, c_b(src, i)) in (i + 1) + (w & 0));
 
 fn gcap_cat_c(dst:int, off:int, src:int) -> int =
-  let n = cstrlen(src) in
+  let n = w34_fio_cstrlen(src) in
   let w = cpy(dst + off, src, n) in
   let z = w24_fio_wb(dst, off + n, 0) in
   off + n + ((w + z) & 0);
@@ -71,7 +71,7 @@ fn gcap_find_sub_step(i:int, k:int, hay:int, hl:int, ndl:int, nl:int) -> int =
   (i < 0 || i + nl > hl) ? (0 - 1) :
   w23_gs_cap_7d383d_match_at(hay, i, hl, ndl, nl) == 1 ? i : (i + 1);
 fn w23_gs_cap_7d383d_find_sub(hay:int, start:int, hl:int, ndl:int) -> int =
-  let nl = cstrlen(ndl) in
+  let nl = w34_fio_cstrlen(ndl) in
   (nl == 0 || start + nl > hl) ? (0 - 1) :
   iterate(gcap_find_sub_step, (hl - start) + 1, start, hay, hl, ndl, nl);
 
@@ -93,7 +93,7 @@ fn parse_u64_slice(p:int, start:int, lim:int, tmp:int) -> int =
   let z = bslice_put_u64_le_ret(tmp, 0, 0) in
   let r = iterate(gcap_parse_u64_step, 32, start, p, lim, tmp + (z & 0)) in
   bslice_get_u64_le(tmp + (r & 0), 0);
-fn parse_u64_c(p:int, tmp:int) -> int = parse_u64_slice(p, 0, cstrlen(p), tmp);
+fn parse_u64_c(p:int, tmp:int) -> int = parse_u64_slice(p, 0, w34_fio_cstrlen(p), tmp);
 
 fn gcap_fmt_rev_step(st:int, k:int, buf:int) -> int =
   let v = st >> 16 in
@@ -114,7 +114,7 @@ fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
 // ---- Low-level I/O ----
 effect(fs_rw)
 
-fn rd_all(fd:int, buf:int, cap:int) -> int =
+fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
   cap <= 0 ? 0 : iterate(rd_all_step, 4096, 0, fd, buf, cap);
 
 
@@ -143,7 +143,7 @@ fn sha256_file(ctx:int, path:int, out_hex:int) -> int =
   ) :
   pid < 0 ? (let c1 = sys_close(rfd) in let c2 = sys_close(wfd) in (0 - 1) + ((c1 + c2) & 0)) :
   let c1 = sys_close(wfd) in
-  let n = rd_all(rfd + (c1 & 0), ob, 256) in
+  let n = w34_fio_rd_all(rfd + (c1 & 0), ob, 256) in
   let c2 = sys_close(rfd + (n & 0)) in
   let wt = sys_wait4(pid + (c2 & 0), stp, 0, 0) in
   let w_ok = (wt > 0 && load_i32(stp) == 0 && n >= 64) ? 1 : 0 in
@@ -160,7 +160,7 @@ fn sha256_str(ctx:int, buf:int, len:int, out_hex:int) -> int =
   r + (u & 0);
 
 // ---- String constants stored in arena at base s ----
-fn put_b(s:int, off:int, b:int) -> int = w24_fio_wb(s, off, b);
+fn w34_cap_put_b(s:int, off:int, b:int) -> int = w24_fio_wb(s, off, b);
 fn w23_gs_cap_7d383d_put_s(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   w24_fio_wb(s, off, c0) + w24_fio_wb(s, off + 1, c1) + w24_fio_wb(s, off + 2, c2) + w24_fio_wb(s, off + 3, c3);
 
@@ -813,7 +813,7 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
 fn get_tsv_val(b:int, blen:int, key:int, out:int) -> int =
   let p = w23_gs_cap_7d383d_find_sub(b, 0, blen, key) in
   p < 0 ? w24_fio_wb(out, 0, 0) :
-  let vs = p + cstrlen(key) in
+  let vs = p + w34_fio_cstrlen(key) in
   let ve = find_ch(b, vs, blen, 10) in
   gcap_cat_n(out, 0, b + vs, ve - vs);
 
@@ -868,7 +868,7 @@ fn cmd_verify_token(ctx:int, ac:int) -> int =
   sys_exit(1 + (w & 0));
 
 fn derive_root(dst:int, argv0:int, s:int) -> int =
-  let sl1 = gcap_rfind_slash(argv0, cstrlen(argv0) - 1) in
+  let sl1 = gcap_rfind_slash(argv0, w34_fio_cstrlen(argv0) - 1) in
   sl1 < 0 ? gcap_cat_c(dst, 0, s + gcap_O_dot()) :
   let sl2 = gcap_rfind_slash(argv0, sl1 - 1) in
   sl2 < 0 ? gcap_cat_c(dst, 0, s + gcap_O_dot()) :

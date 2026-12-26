@@ -10,7 +10,7 @@ import "std/slice.gs"
 //   gs_hygiene audit-tree <max_elf> <max_py> <max_c> <max_mjs>   (reads newline-delimited repo paths from stdin)
 // Enforces zero-clutter canon: elf_outside_bootstrap==0, junk==0, budgets for elf/py/c/mjs, and /tmp/gs-* ceiling.
 
-fn sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
+fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
 
 // Slots:
 // 0: out_pos, 1: rev_cnt, 2: fd, 3: done, 4: total_entries, 5: gs_tmp_cnt
@@ -18,9 +18,9 @@ fn sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8,
 // 15: line_start, 16: d_pos, 17: d_len, 18: st_pass, 19: st_fail
 
 fn reset_counts(st:int) -> int =
-  let s0 = sset(sset(sset(sset(st, 4, 0), 5, 0), 6, 0), 7, 0) in
-  let s1 = sset(sset(sset(sset(s0, 8, 0), 9, 0), 10, 0), 11, 0) in
-  sset(sset(sset(sset(s1, 12, 0), 13, 0), 14, 0), 15, 0);
+  let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 4, 0), 5, 0), 6, 0), 7, 0) in
+  let s1 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(s0, 8, 0), 9, 0), 10, 0), 11, 0) in
+  w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(s1, 12, 0), 13, 0), 14, 0), 15, 0);
 
 // Suffix & prefix matchers on buffer [p + off .. p + off + len)
 fn has_prefix_bootstrap(p:int, off:int, len:int) -> int =
@@ -55,20 +55,20 @@ fn classify_path(st:int, off:int, len:int) -> int =
   len <= 0 ? st :
   let buf = st + 4096 in
   let e = off + len in
-  let s0 = sset(sset(st, 15, off), 16, e) in
+  let s0 = w34_rob_sset(w34_rob_sset(st, 15, off), 16, e) in
   let j = iterate(junk_scan_step, len, 0, s0) in
-  let s1 = j == 1 ? sset(s0, 14, w24_rob_sget(s0, 14) + 1) : s0 in
-  let s2 = end3(buf, e, 46, 103, 115) == 1 ? sset(s1, 6, w24_rob_sget(s1, 6) + 1) : s1 in // .gs
+  let s1 = j == 1 ? w34_rob_sset(s0, 14, w24_rob_sget(s0, 14) + 1) : s0 in
+  let s2 = end3(buf, e, 46, 103, 115) == 1 ? w34_rob_sset(s1, 6, w24_rob_sget(s1, 6) + 1) : s1 in // .gs
   let s3 = end4(buf, e, 46, 101, 108, 102) == 1 ? (
-    let t = sset(s2, 7, w24_rob_sget(s2, 7) + 1) in
-    has_prefix_bootstrap(buf, off, len) == 1 ? t : sset(t, 8, w24_rob_sget(t, 8) + 1)
+    let t = w34_rob_sset(s2, 7, w24_rob_sget(s2, 7) + 1) in
+    has_prefix_bootstrap(buf, off, len) == 1 ? t : w34_rob_sset(t, 8, w24_rob_sget(t, 8) + 1)
   ) : s2 in // .elf
-  let s4 = end2(buf, e, 46, 99) == 1 ? sset(s3, 9, w24_rob_sget(s3, 9) + 1) : s3 in // .c
-  let s5 = end3(buf, e, 46, 112, 121) == 1 ? sset(s4, 10, w24_rob_sget(s4, 10) + 1) : s4 in // .py
-  let s6 = end4(buf, e, 46, 109, 106, 115) == 1 ? sset(s5, 11, w24_rob_sget(s5, 11) + 1) : s5 in // .mjs
-  let s7 = end3(buf, e, 46, 115, 104) == 1 ? sset(s6, 12, w24_rob_sget(s6, 12) + 1) : s6 in // .sh
-  let s8 = end3(buf, e, 46, 109, 100) == 1 ? sset(s7, 13, w24_rob_sget(s7, 13) + 1) : s7 in // .md
-  sset(s8, 4, w24_rob_sget(s8, 4) + 1);
+  let s4 = end2(buf, e, 46, 99) == 1 ? w34_rob_sset(s3, 9, w24_rob_sget(s3, 9) + 1) : s3 in // .c
+  let s5 = end3(buf, e, 46, 112, 121) == 1 ? w34_rob_sset(s4, 10, w24_rob_sget(s4, 10) + 1) : s4 in // .py
+  let s6 = end4(buf, e, 46, 109, 106, 115) == 1 ? w34_rob_sset(s5, 11, w24_rob_sget(s5, 11) + 1) : s5 in // .mjs
+  let s7 = end3(buf, e, 46, 115, 104) == 1 ? w34_rob_sset(s6, 12, w24_rob_sget(s6, 12) + 1) : s6 in // .sh
+  let s8 = end3(buf, e, 46, 109, 100) == 1 ? w34_rob_sset(s7, 13, w24_rob_sget(s7, 13) + 1) : s7 in // .md
+  w34_rob_sset(s8, 4, w24_rob_sget(s8, 4) + 1);
 
 fn w22_gs_hygiene_215938_line_scan_step(acc:int, i:int, st:int) -> int =
   let c = ub(st + 4096, i) in
@@ -92,22 +92,22 @@ fn w22_gs_hygiene_215938_dirent_step(acc:int, i:int, st:int) -> int =
   pos >= dlen ? acc :
   let b = st + 4096 in
   let reclen = ub(b, pos + 16) | (ub(b, pos + 17) << 8) in
-  reclen <= 0 ? (let u = sset(st, 16, dlen) in acc + (u & 0)) :
+  reclen <= 0 ? (let u = w34_rob_sset(st, 16, dlen) in acc + (u & 0)) :
   let c0 = ub(b, pos + 19) in
   let c1 = ub(b, pos + 20) in
   let c2 = ub(b, pos + 21) in
   let is_gs = (c0 == 103 && c1 == 115 && c2 == 45) ? 1 : 0 in // "gs-"
-  let s0 = sset(st, 4, w24_rob_sget(st, 4) + 1) in
-  let s1 = is_gs == 1 ? sset(s0, 5, w24_rob_sget(s0, 5) + 1) : s0 in
-  let s2 = sset(s1, 16, pos + reclen) in
+  let s0 = w34_rob_sset(st, 4, w24_rob_sget(st, 4) + 1) in
+  let s1 = is_gs == 1 ? w34_rob_sset(s0, 5, w24_rob_sget(s0, 5) + 1) : s0 in
+  let s2 = w34_rob_sset(s1, 16, pos + reclen) in
   acc + (s2 & 0);
 
 effect(getdents64, mmap) fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   w24_rob_sget(st, 3) != 0 ? acc :
   let fd = w24_rob_sget(st, 2) in
   let n = sys_getdents64(fd, st + 4096, 65536) in
-  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
-  let s0 = sset(sset(st, 16, 0), 17, n) in
+  n <= 0 ? (let u = w34_rob_sset(st, 3, 1) in acc + (u & 0)) :
+  let s0 = w34_rob_sset(w34_rob_sset(st, 16, 0), 17, n) in
   let lp = iterate(w22_gs_hygiene_215938_dirent_step, 4096, 0, s0) in
   acc + (lp & 0);
 
@@ -117,7 +117,7 @@ fn w24_rob_rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = w24_rob_sget(st, 1) in
   let u0 = wr_b(st + 1536, cnt, 48 + (acc % 10)) in
-  let u1 = sset(st + (u0 & 0), 1, cnt + 1) in
+  let u1 = w34_rob_sset(st + (u0 & 0), 1, cnt + 1) in
   let next = acc / 10 in
   next == 0 ? ((0 - 1) + (u1 & 0)) : (next + (u1 & 0));
 
@@ -129,7 +129,7 @@ fn w24_rob_emit_rev_step(acc:int, i:int, st:int) -> int =
 fn w24_rob_ob_put_int(st:int, v:int) -> int =
   let s0 = v < 0 ? w24_rob_ob_put(st, 45) : st in
   let av = v < 0 ? (0 - v) : v in
-  let s1 = sset(s0, 1, 0) in
+  let s1 = w34_rob_sset(s0, 1, 0) in
   let r0 = iterate(w24_rob_rev_digit_step, 22, av, s1) in
   let cnt = w24_rob_sget(s1 + (r0 & 0), 1) in
   let r1 = iterate(w24_rob_emit_rev_step, cnt, 0, s1) in
@@ -144,11 +144,11 @@ fn ghyg_buf_put4(buf:int, off:int, a:int, b:int, c:int, d:int) -> int =
   let p2 = wr_b(p1, off + 2, c) in
   let p3 = wr_b(p2, off + 3, d) in off + 4 + (p3 & 0);
 
-fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? sset(st, 18, w24_rob_sget(st, 18) + 1) : sset(st, 19, w24_rob_sget(st, 19) + 1);
+fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? w34_rob_sset(st, 18, w24_rob_sget(st, 18) + 1) : w34_rob_sset(st, 19, w24_rob_sget(st, 19) + 1);
 
 effect(write)
 effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
-  let s0 = sset(sset(st, 18, 0), 19, 0) in
+  let s0 = w34_rob_sset(w34_rob_sset(st, 18, 0), 19, 0) in
   let b = s0 + 4096 in
   // Build sample tree list:
   // "bootstrap/a.elf\nx.elf\na.gs\nb.py\nc.c\nd.mjs\ne.sh\nf.md\ng.bak\nh.mcpbackup.1\n"
@@ -183,7 +183,7 @@ effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
   let s11 = w24_rob_st_check(s10, w24_rob_sget(s10, 14) == 2 ? 1 : 0) in
   let pass = w24_rob_sget(s11, 18) in
   let fail = w24_rob_sget(s11, 19) in
-  let o0 = w24_rob_ob_put4(sset(s11, 0, 0), 71, 83, 95, 72) in // GS_H
+  let o0 = w24_rob_ob_put4(w34_rob_sset(s11, 0, 0), 71, 83, 95, 72) in // GS_H
   let o1 = w24_rob_ob_put4(o0, 89, 71, 95, 84) in              // YG_T
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in              // "EST "
   let o3 = w24_rob_ob_put(w24_rob_ob_put_int(o2, pass), 47) in
@@ -193,11 +193,11 @@ effect(fs_ro, fs_rw, mmap) fn run_selftest(st:int) -> int =
 
 effect(read, mmap) fn read_stdin_step(acc:int, i:int, st:int) -> int =
   w24_rob_sget(st, 3) != 0 ? acc :
-  acc >= 4190208 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
+  acc >= 4190208 ? (let u = w34_rob_sset(st, 3, 1) in acc + (u & 0)) :
   let rem = 4190208 - acc in
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(0, st + 4096 + acc, chunk) in
-  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
+  n <= 0 ? (let u = w34_rob_sset(st, 3, 1) in acc + (u & 0)) : acc + n;
 
 fn w24_rob_is_selftest_arg(p:int) -> int = 
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
@@ -209,7 +209,7 @@ fn is_audit_tmp(p:int) -> int =
 fn is_audit_tree(p:int) -> int = 
   (ub(p, 0) == 97 && ub(p, 1) == 117 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 116 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 114 && ub(p, 8) == 101 && ub(p, 9) == 101 && ub(p, 10) == 0) ? 1 : 0;
 
-fn is_all_prof(p:int, n:int) -> int = 0;
+fn w34_rob_is_all_prof(p:int, n:int) -> int = 0;
 
 effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -228,12 +228,12 @@ effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_du
     // O_RDONLY | O_DIRECTORY | O_CLOEXEC = 65536 | 524288 = 589824
     let fd = sys_openat(0 - 100, dirp, 589824, 0) in
     fd < 0 ? sys_exit(201) :
-    let s0 = sset(sset(reset_counts(st), 2, fd), 3, 0) in
+    let s0 = w34_rob_sset(w34_rob_sset(reset_counts(st), 2, fd), 3, 0) in
     let lp = iterate(getdents_loop_step, 512, 0, s0) in
     let cl = sys_close(fd + (lp & 0)) in
     let gs_cnt = w24_rob_sget(s0 + (cl & 0), 5) in
     let ok = gs_cnt <= max_gs ? 1 : 0 in
-    let o0 = w24_rob_ob_put4(sset(s0, 0, 0), 71, 83, 95, 72) in // GS_H
+    let o0 = w24_rob_ob_put4(w34_rob_sset(s0, 0, 0), 71, 83, 95, 72) in // GS_H
     let o1 = w24_rob_ob_put4(o0, 89, 71, 95, ok == 1 ? 79 : 70) in // YG_O / YG_F
     let o2 = ok == 1 ? w24_rob_ob_put(o1, 75) : w24_rob_ob_put4(o1, 65, 73, 76, 32) in
     let o3 = w24_rob_ob_put_int(w24_rob_ob_put4(o2, 32, 116, 111, 61), w24_rob_sget(s0, 4)) in // " to="
@@ -250,14 +250,14 @@ effect(openat, read, getdents64, close, write, mmap, exit_group) fn main(argc_du
     let mx_mjs = w24_rob_parse_uint(cli_argv_ptr(5)) in
     let mx_sh = argc >= 7 ? w24_rob_parse_uint(cli_argv_ptr(6)) : 999999 in
     let mx_md = argc >= 8 ? w24_rob_parse_uint(cli_argv_ptr(7)) : 999999 in
-    let s0 = sset(reset_counts(st), 3, 0) in
+    let s0 = w34_rob_sset(reset_counts(st), 3, 0) in
     let n = iterate(read_stdin_step, 1024, 0, s0) in
     let s1 = audit_tree_buf(s0, n) in
     let ok = (w24_rob_sget(s1, 8) == 0 && w24_rob_sget(s1, 14) == 0 &&
               w24_rob_sget(s1, 7) <= mx_elf && w24_rob_sget(s1, 10) <= mx_py &&
               w24_rob_sget(s1, 9) <= mx_c && w24_rob_sget(s1, 11) <= mx_mjs &&
               w24_rob_sget(s1, 12) <= mx_sh && w24_rob_sget(s1, 13) <= mx_md) ? 1 : 0 in
-    let o0 = w24_rob_ob_put4(sset(s1, 0, 0), 71, 83, 95, 72) in
+    let o0 = w24_rob_ob_put4(w34_rob_sset(s1, 0, 0), 71, 83, 95, 72) in
     let o1 = w24_rob_ob_put4(o0, 89, 71, 95, ok == 1 ? 79 : 70) in
     let o2 = ok == 1 ? w24_rob_ob_put(o1, 75) : w24_rob_ob_put4(o1, 65, 73, 76, 32) in
     let o3 = w24_rob_ob_put_int(w24_rob_ob_put4(o2, 32, 103, 115, 61), w24_rob_sget(s1, 6)) in

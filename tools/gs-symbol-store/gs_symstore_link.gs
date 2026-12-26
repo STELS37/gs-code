@@ -102,7 +102,7 @@ fn ssl_copy_argv(b:int, idx:int, dst:int) -> int =
 effect(mmap, fs_rw)
 
 effect(mmap, write)
-fn write_all(b:int, fd:int, src:int, len:int) -> int =
+fn w34_sio_write_all(b:int, fd:int, src:int, len:int) -> int =
   let z = bslice_put_u64_le(b, 1904, fd) + bslice_put_u64_le(b, 1912, src) + bslice_put_u64_le(b, 1920, len) + bslice_put_u64_le(b, 1928, 0) in
   let b1 = iterate(wr_step, 512, b + (z & 0)) in
   bslice_get_u64_le(b1, 1928) == len ? 0 : -1;
@@ -110,7 +110,7 @@ fn write_all(b:int, fd:int, src:int, len:int) -> int =
 effect(mmap, fs_rw)
 
 effect(mmap, read)
-fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
+fn w34_sio_read_all(b:int, fd:int, dst:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 1904, fd) + bslice_put_u64_le(b, 1912, dst) + bslice_put_u64_le(b, 1920, cap) + bslice_put_u64_le(b, 1928, 0) + bslice_put_u64_le(b, 1936, 0) in
   let b1 = iterate(rd_step, 512, b + (z & 0)) in
   bslice_get_u64_le(b1, 1928);
@@ -127,7 +127,7 @@ fn ssl_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   let bp = b + (p3 & 0) in
   let fd = sys_openat(-100, bp + 12160, 524865, 384) in
   fd < 0 ? -1 :
-  (let w = write_all(b, fd, src_off, len) in
+  (let w = w34_sio_write_all(b, fd, src_off, len) in
    let c = sys_close(fd) in
    (w != 0 || c < 0) ?
      (let u = sys_unlink(b + 12160) in -1) :

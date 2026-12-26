@@ -10,7 +10,7 @@ import "std/slice.gs"
 // Feeds deterministically mutated inputs (xorshift64* + 6 mutators) to <target_elf> <fmt_arg> -
 // via sys_pipe2 + sys_fork + sys_dup2 + sys_execve + sys_wait4 (empty envp).
 
-fn sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
+fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
 
 // Slots:
 // 0: rng_state, 1: out_pos, 2: total_runs, 3: ok_runs, 4: err_runs, 5: crashes
@@ -22,7 +22,7 @@ fn rng_next(st:int) -> int =
   let x1 = x0 ^ (x0 >> 12) in
   let x2 = x1 ^ ((x1 << 25) & 4611686018427387903) in
   let x3 = x2 ^ (x2 >> 27) in
-  let s0 = sset(st, 0, x3 == 0 ? 88172645463325252 : x3) in
+  let s0 = w34_rob_sset(st, 0, x3 == 0 ? 88172645463325252 : x3) in
   ((x3 * 2685821657736338717) & 4611686018427387903) + (s0 & 0);
 
 fn magic_byte(idx:int) -> int =
@@ -48,33 +48,33 @@ fn load_seed(st:int, idx:int) -> int =
     let o3 = put4(b, o2, 93, 44, 34, 98) in
     let o4 = put4(b, o3, 34, 58, 34, 111) in
     let o5 = put4(b, o4, 107, 34, 125, 10) in
-    sset(st, 6, o5)
+    w34_rob_sset(st, 6, o5)
   ) :
   k == 1 ? (
     let o0 = put4(b, 0, 97, 58, 32, 49) in
     let o1 = put4(b, o0, 10, 98, 58, 10) in
     let o2 = put4(b, o1, 32, 32, 99, 58) in
     let o3 = put4(b, o2, 32, 111, 107, 10) in
-    sset(st, 6, o3)
+    w34_rob_sset(st, 6, o3)
   ) :
   k == 2 ? (
     let o0 = put4(b, 0, 91, 115, 93, 10) in
     let o1 = put4(b, o0, 107, 32, 61, 32) in
     let o2 = put4(b, o1, 34, 118, 34, 10) in
-    sset(st, 6, o2)
+    w34_rob_sset(st, 6, o2)
   ) :
   k == 3 ? (
     let o0 = put4(b, 0, 91, 115, 101, 99) in
     let o1 = put4(b, o0, 93, 10, 104, 61) in
     let o2 = put4(b, o1, 49, 46, 50, 10) in
-    sset(st, 6, o2)
+    w34_rob_sset(st, 6, o2)
   ) :
   (
     let o0 = put4(b, 0, 70, 79, 79, 61) in
     let o1 = put4(b, o0, 34, 98, 97, 114) in
     let o2 = put4(b, o1, 34, 10, 66, 61) in
     let o3 = put4(b, o2, 49, 10, 35, 10) in
-    sset(st, 6, o3)
+    w34_rob_sset(st, 6, o3)
   );
 
 fn burst_step(acc:int, i:int, st:int) -> int =
@@ -105,23 +105,23 @@ fn mutate_once(st:int) -> int =
   ) :
   strat == 3 ? (
     let n2 = pos > 0 ? pos : 1 in
-    sset(st, 6, n2)
+    w34_rob_sset(st, 6, n2)
   ) :
   strat == 4 ? (
     let burst = ((r >> 16) & 15) + 1 in
     let ch = magic_byte(r >> 20) in
     let end_n = (n + burst) < 2048 ? (n + burst) : n in
     let cnt = end_n - n in
-    let s0 = sset(sset(st, 12, ch), 13, n) in
+    let s0 = w34_rob_sset(w34_rob_sset(st, 12, ch), 13, n) in
     let lp = iterate(burst_step, cnt, 0, s0) in
-    sset(s0 + (lp & 0), 6, end_n)
+    w34_rob_sset(s0 + (lp & 0), 6, end_n)
   ) :
   (
     let end_n = (n * 2) < 2048 ? (n * 2) : n in
     let cnt = end_n - n in
-    let s0 = sset(st, 13, n) in
+    let s0 = w34_rob_sset(st, 13, n) in
     let lp = iterate(dup_step, cnt, 0, s0) in
-    sset(s0 + (lp & 0), 6, end_n)
+    w34_rob_sset(s0 + (lp & 0), 6, end_n)
   );
 
 fn mutate_step(acc:int, i:int, st:int) -> int =
@@ -189,21 +189,21 @@ effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap) f
   let fmt_arg = w24_rob_sget(st, 11) in
   let n = gen_mutant(st, i) in
   let ws = exec_mutant(st, target, fmt_arg, n) in
-  let s0 = sset(st, 2, w24_rob_sget(st, 2) + 1) in
+  let s0 = w34_rob_sset(st, 2, w24_rob_sget(st, 2) + 1) in
   (ws < 0 || w_signaled(ws) == 1 || w_exitcode(ws) == 127) ? (
-    let s1 = sset(s0, 5, w24_rob_sget(s0, 5) + 1) in acc + (s1 & 0)
+    let s1 = w34_rob_sset(s0, 5, w24_rob_sget(s0, 5) + 1) in acc + (s1 & 0)
   ) :
   w_exitcode(ws) == 0 ? (
-    let s1 = sset(s0, 3, w24_rob_sget(s0, 3) + 1) in acc + (s1 & 0)
+    let s1 = w34_rob_sset(s0, 3, w24_rob_sget(s0, 3) + 1) in acc + (s1 & 0)
   ) : (
-    let s1 = sset(s0, 4, w24_rob_sget(s0, 4) + 1) in acc + (s1 & 0)
+    let s1 = w34_rob_sset(s0, 4, w24_rob_sget(s0, 4) + 1) in acc + (s1 & 0)
   );
 
 // Output helpers
 fn ob1_put(st:int, c:int) -> int =
   let p = w24_rob_sget(st, 1) in
   let u = wr_b(st + 1024, p, c) in
-  sset(st + (u & 0), 1, p + 1);
+  w34_rob_sset(st + (u & 0), 1, p + 1);
 
 
 
@@ -211,7 +211,7 @@ fn ob1_put(st:int, c:int) -> int =
 effect(write, mmap) fn ob1_flush(st:int) -> int =
   let n = w24_rob_sget(st, 1) in
   let w = sys_write(1, st + 1024, n) in
-  sset(st + (w & 0), 1, 0);
+  w34_rob_sset(st + (w & 0), 1, 0);
 fn ob1_put4(st:int, a:int, b:int, c:int, d:int) -> int = ob1_put(ob1_put(ob1_put(ob1_put(st, a), b), c), d);
 fn ob1_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = w24_rob_sget(st, 9) in
@@ -220,7 +220,7 @@ fn ob1_emit_rev_step(acc:int, i:int, st:int) -> int =
 fn ob1_put_int(st:int, v:int) -> int =
   let s0 = v < 0 ? ob1_put(st, 45) : st in
   let av = v < 0 ? (0 - v) : v in
-  let s1 = sset(s0, 9, 0) in
+  let s1 = w34_rob_sset(s0, 9, 0) in
   let r0 = iterate(w24_rob_rev_digit_step, 22, av, s1) in
   let cnt = w24_rob_sget(s1 + (r0 & 0), 9) in
   let r1 = iterate(ob1_emit_rev_step, cnt, 0, s1) in
@@ -229,10 +229,10 @@ fn ob1_put_int(st:int, v:int) -> int =
 
 effect(write)
 effect(fs_ro, fs_rw, proc, mmap) fn run_selftest(st:int) -> int =
-  let s0 = sset(sset(st, 7, 0), 8, 0) in
-  let r1 = rng_next(sset(s0, 0, 123456789)) in
+  let s0 = w34_rob_sset(w34_rob_sset(st, 7, 0), 8, 0) in
+  let r1 = rng_next(w34_rob_sset(s0, 0, 123456789)) in
   let r2 = rng_next(s0) in
-  let r1b = rng_next(sset(s0, 0, 123456789)) in
+  let r1b = rng_next(w34_rob_sset(s0, 0, 123456789)) in
   let s1 = w24_rob_st_check(s0, (r1 == r1b && r1 != r2) ? 1 : 0) in
   let s2 = w24_rob_st_check(s1, (r1 > 0 && r2 > 0) ? 1 : 0) in
   let s3 = w24_rob_st_check(s2, gen_mutant(s2, 0) > 0 ? 1 : 0) in
@@ -247,7 +247,7 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_selftest(st:int) -> int =
   let s12 = w24_rob_st_check(s11, (magic_byte(0) == 0 && magic_byte(15) == 255) ? 1 : 0) in
   let pass = w24_rob_sget(s12, 7) in
   let fail = w24_rob_sget(s12, 8) in
-  let o0 = ob1_put4(sset(s12, 1, 0), 71, 83, 95, 70) in
+  let o0 = ob1_put4(w34_rob_sset(s12, 1, 0), 71, 83, 95, 70) in
   let o1 = ob1_put4(o0, 85, 90, 90, 95) in
   let o2 = ob1_put(ob1_put4(o1, 84, 69, 83, 84), 32) in
   let o3 = ob1_put(ob1_put_int(o2, pass), 47) in
@@ -256,7 +256,7 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_selftest(st:int) -> int =
   (fail == 0 ? 0 : 1) + (fl & 0);
 
 
-fn is_all_prof(p:int, n:int) -> int = 0;
+fn w34_rob_is_all_prof(p:int, n:int) -> int = 0;
 
 effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -272,11 +272,11 @@ effect(openat, read, write, close, pipe2, dup2, fork, execve, wait4, mmap, exit_
   let fmt_arg = cli_argv_ptr(3) in
   let iters_raw = w24_rob_parse_uint(cli_argv_ptr(4)) in
   let iters = iters_raw > 0 ? (iters_raw > 5000 ? 5000 : iters_raw) : 50 in
-  let s0 = sset(sset(sset(sset(sset(sset(st, 0, 987654321012345), 2, 0), 3, 0), 4, 0), 5, 0), 10, target) in
-  let s1 = sset(s0, 11, fmt_arg) in
+  let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 0, 987654321012345), 2, 0), 3, 0), 4, 0), 5, 0), 10, target) in
+  let s1 = w34_rob_sset(s0, 11, fmt_arg) in
   let lp = iterate(fuzz_iter_step, iters, 0, s1) in
   let crashes = w24_rob_sget(s1 + (lp & 0), 5) in
-  let o0 = ob1_put4(sset(s1, 1, 0), 71, 83, 95, 70) in
+  let o0 = ob1_put4(w34_rob_sset(s1, 1, 0), 71, 83, 95, 70) in
   let o1 = ob1_put4(o0, 85, 90, 90, 95) in
   let o2 = crashes == 0 ? ob1_put4(o1, 80, 65, 83, 83) : ob1_put4(o1, 70, 65, 73, 76) in
   let o3 = ob1_put_int(ob1_put4(o2, 32, 105, 116, 61), w24_rob_sget(s1, 2)) in

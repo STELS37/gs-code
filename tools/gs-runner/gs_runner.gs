@@ -11,7 +11,7 @@ import "gs_runner_ob_common.gs";
 
 import "std/slice.gs"
 
-fn sset(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
+fn w34_rob_sset(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
 
 // Slots:
 // 0: out_pos, 1: total, 2: passed, 3: failed, 4: det_mismatch
@@ -50,7 +50,7 @@ effect(write, mmap)
 // Strict 4+ column TSV contract: #id<TAB>profile<TAB>expected_rc<TAB>argv0[<TAB>argv1...]
 // Fails closed on malformed rows, empty fields, invalid expected_rc, sh/-c, shell meta, or rc mismatch.
 
-fn is_all_prof(p:int, n:int) -> int =
+fn w34_rob_is_all_prof(p:int, n:int) -> int =
   (n == 3 && ub(p, 0) == 97 && ub(p, 1) == 108 && ub(p, 2) == 108) ? 1 : 0;
 
 
@@ -124,8 +124,8 @@ fn run_prebuild_if_present(st:int) -> int =
   let cl = sys_close(fd) in
   (n <= 0 || n >= 900000) ? (0 + (cl & 0) + (_pf & 0)) :
   let p_prof = put_lit_default_prof(st + 33024) in
-  let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
-  let s1 = sset(sset(sset(sset(s0, 14, n), 31, p_prof), 32, 7), 38, 1) in
+  let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
+  let s1 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(s0, 14, n), 31, p_prof), 32, 7), 38, 1) in
   let lp = iterate(tsv_line_step, 4096, 0, s1) in
   (lp & 0) + (cl & 0) + (_pf & 0);
 
@@ -143,14 +143,14 @@ fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let n = sys_read(fd, buf, 900000) in
   let cl = sys_close(fd) in
   (n <= 0 || n >= 900000) ? (2 + (cl & 0)) :
-  let s0 = sset(sset(sset(sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
-  let s1 = sset(sset(sset(sset(s0, 14, n), 31, prof_ptr), 32, pl), 38, 0) in
+  let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 10, 0), 11, 0), 12, 0), 13, 0) in
+  let s1 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(s0, 14, n), 31, prof_ptr), 32, pl), 38, 0) in
   let lp = iterate(tsv_line_step, 4096, 0, s1) in
   let tot = w24_rob_sget(s1 + (lp & 0), 10) in
   let okc = w24_rob_sget(s1, 11) in
   let flc = w24_rob_sget(s1, 12) in
   let skc = w24_rob_sget(s1, 13) in
-  let o0 = w24_rob_ob_put4(sset(s1, 0, 0), 71, 83, 95, 82) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(s1, 0, 0), 71, 83, 95, 82) in
   let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 83, 86, 32, 116) in
   let o3 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o2, 111), 116), 61), tot) in
@@ -187,7 +187,7 @@ effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 effect(write)
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_selftest(st:int) -> int =
-  let s0 = sset(sset(st, 7, 0), 8, 0) in
+  let s0 = w34_rob_sset(w34_rob_sset(st, 7, 0), 8, 0) in
   let b = s0 + 4096 in
   let u0 = wr_b(wr_b(wr_b(b, 0, 65), 1, 66), 2, 67) in
   let h1 = fnv_buf(u0, 3) in
@@ -219,12 +219,12 @@ fn run_selftest(st:int) -> int =
   let tb2 = wr_b(tb, 2, 54) in
   let s15 = w24_rob_st_check(s14, tsv_parse_u8(s14, tb2, 3) == (0 - 1) ? 1 : 0) in
   let tb3 = wr_b(wr_b(wr_b(b + 64, 0, 97), 1, 108), 2, 108) in
-  let s16 = w24_rob_st_check(s15, is_all_prof(tb3, 3) == 1 ? 1 : 0) in
+  let s16 = w24_rob_st_check(s15, w34_rob_is_all_prof(tb3, 3) == 1 ? 1 : 0) in
   let tb4 = wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(wr_b(b + 80, 0, 100), 1, 101), 2, 102), 3, 97), 4, 117), 5, 108), 6, 116) in
   let s17 = w24_rob_st_check(s16, is_default_prof_tok(tb4, 7) == 1 ? 1 : 0) in
   let pass = w24_rob_sget(s17, 7) in
   let fail = w24_rob_sget(s17, 8) in
-  let o0 = w24_rob_ob_put4(sset(s17, 0, 0), 71, 83, 95, 82) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(s17, 0, 0), 71, 83, 95, 82) in
   let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 84) in
   let o2 = w24_rob_ob_put4(o1, 69, 83, 84, 32) in
   let o3 = w24_rob_ob_put(w24_rob_ob_put_int(o2, pass), 47) in
@@ -241,12 +241,12 @@ fn main(argc_dummy:int) -> int =
   argc < 2 ? sys_exit(201) :
   let st0 = sys_mmap_rw(1048576) in
   st0 < 0 ? sys_exit(201) :
-  let st = sset(st0, 44, 0) in
+  let st = w34_rob_sset(st0, 44, 0) in
   is_seed_flag(cli_argv_ptr(1)) == 1 ? (
     argc < 4 ? sys_exit(201) :
     let seed_p = cli_argv_ptr(2) in
     (ub(seed_p, 0) == 0 || has_shell_meta(seed_p, 256) != 0 || is_sh_tok_cstr(seed_p) != 0) ? sys_exit(201) :
-    let st1 = sset(st, 44, seed_p) in
+    let st1 = w34_rob_sset(st, 44, seed_p) in
     is_run_tsv_arg(cli_argv_ptr(3)) == 1 ? (
       argc == 5 ? sys_exit(run_tsv_cli(st1, cli_argv_ptr(4), 0)) :
       argc == 6 ? sys_exit(run_tsv_cli(st1, cli_argv_ptr(4), cli_argv_ptr(5))) :
@@ -279,11 +279,11 @@ fn main(argc_dummy:int) -> int =
   ) :
   argc < 3 ? sys_exit(201) :
   let s0 = init_selftest_str(st) in
-  let s1 = sset(sset(sset(sset(s0, 1, 0), 2, 0), 3, 0), 4, 0) in
+  let s1 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(s0, 1, 0), 2, 0), 3, 0), 4, 0) in
   let cnt = argc - 2 in
   let lp = iterate(verify_arg_step, cnt, 0, s1) in
   let fail = w24_rob_sget(s1 + (lp & 0), 3) in
-  let o0 = w24_rob_ob_put4(sset(s1, 0, 0), 71, 83, 95, 82) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(s1, 0, 0), 71, 83, 95, 82) in
   let o1 = w24_rob_ob_put4(o0, 85, 78, 95, fail == 0 ? 80 : 70) in
   let o2 = fail == 0 ? w24_rob_ob_put4(o1, 65, 83, 83, 32) : w24_rob_ob_put4(o1, 65, 73, 76, 32) in
   let o3 = w24_rob_ob_put_int(w24_rob_ob_put4(o2, 116, 111, 116, 61), w24_rob_sget(s1, 1)) in

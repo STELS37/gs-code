@@ -17,18 +17,18 @@ fn w24_rob_parse_uint(p:int) -> int =
 fn w24_rob_ob_put(st:int, c:int) -> int =
   let p = w24_rob_sget(st, 0) in
   let u = wr_b(st + 1024, p, c) in
-  sset(st + (u & 0), 0, p + 1);
+  w34_rob_sset(st + (u & 0), 0, p + 1);
 
 fn w24_rob_ob_flush(st:int) -> int =
   let n = w24_rob_sget(st, 0) in
   let w = sys_write(1, st + 1024, n) in
-  sset(st + (w & 0), 0, 0);
+  w34_rob_sset(st + (w & 0), 0, 0);
 
 fn w24_rob_rev_digit_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
   let cnt = w24_rob_sget(st, 9) in
   let u0 = wr_b(st + 1536, cnt, 48 + (acc % 10)) in
-  let u1 = sset(st + (u0 & 0), 9, cnt + 1) in
+  let u1 = w34_rob_sset(st + (u0 & 0), 9, cnt + 1) in
   let next = acc / 10 in
   next == 0 ? ((0 - 1) + (u1 & 0)) : (next + (u1 & 0));
 
@@ -40,13 +40,13 @@ fn w24_rob_emit_rev_step(acc:int, i:int, st:int) -> int =
 fn w24_rob_ob_put_int(st:int, v:int) -> int =
   let s0 = v < 0 ? w24_rob_ob_put(st, 45) : st in
   let av = v < 0 ? (0 - v) : v in
-  let s1 = sset(s0, 9, 0) in
+  let s1 = w34_rob_sset(s0, 9, 0) in
   let r0 = iterate(w24_rob_rev_digit_step, 22, av, s1) in
   let cnt = w24_rob_sget(s1 + (r0 & 0), 9) in
   let r1 = iterate(w24_rob_emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
-fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? sset(st, 7, w24_rob_sget(st, 7) + 1) : sset(st, 8, w24_rob_sget(st, 8) + 1);
+fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? w34_rob_sset(st, 7, w24_rob_sget(st, 7) + 1) : w34_rob_sset(st, 8, w24_rob_sget(st, 8) + 1);
 
 fn w24_rob_is_selftest_arg(p:int) -> int = 
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
@@ -87,7 +87,7 @@ fn w_exit_norm(ws:int) -> int =
 fn run_once(st:int, bin:int) -> int =
   let pout = st + 512 in
   let r0 = sys_pipe2(pout, 0) in
-  r0 < 0 ? (let u = sset(st, 5, 255) in (0 - 1) + (u & 0)) :
+  r0 < 0 ? (let u = w34_rob_sset(st, 5, 255) in (0 - 1) + (u & 0)) :
   let out_r = bslice_get_u32_le(pout, 0) in
   let out_w = bslice_get_u32_le(pout, 4) in
   let u1 = bslice_put_u64_le_ret(st, 544, bin) in
@@ -98,7 +98,7 @@ fn run_once(st:int, bin:int) -> int =
   pid < 0 ? (
     let c0 = sys_close(out_r) in
     let c1 = sys_close(out_w + (c0 & 0)) in
-    let u = sset(st + (c1 & 0), 5, 254) in
+    let u = w34_rob_sset(st + (c1 & 0), 5, 254) in
     (0 - 2) + (u & 0)
   ) :
   pid == 0 ? (
@@ -116,8 +116,8 @@ fn run_once(st:int, bin:int) -> int =
   let zw = bslice_put_u64_le_ret(st + (c1 & 0), 528, 0) in
   let wp = sys_wait4(pid + (zw & 0), st + 528, 0, 0) in
   let rc = wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528)) in
-  let u5 = sset(st, 5, rc) in
-  let u6 = sset(u5, 6, fnv_buf(st + 4096, nsafe)) in
+  let u5 = w34_rob_sset(st, 5, rc) in
+  let u6 = w34_rob_sset(u5, 6, fnv_buf(st + 4096, nsafe)) in
   rc + (u6 & 0);
 
 fn run_direct_argv(st:int, bin:int, argv_ptr:int) -> int =
@@ -176,9 +176,9 @@ fn tsv_profile_matches(st:int, p:int, plen:int) -> int =
   let fp = w24_rob_sget(st, 31) in
   let fl = w24_rob_sget(st, 32) in
   fp == 0 ? is_default_prof_tok(p, plen) :
-  is_all_prof(fp, fl) == 1 ? 1 :
+  w34_rob_is_all_prof(fp, fl) == 1 ? 1 :
   plen != fl ? 0 :
-  let s0 = sset(st, 40, p) in
+  let s0 = w34_rob_sset(st, 40, p) in
   iterate(tsv_eq_step, fl, 1, s0);
 
 fn tsv_u8_step(acc:int, i:int, st:int) -> int =
@@ -190,7 +190,7 @@ fn tsv_u8_step(acc:int, i:int, st:int) -> int =
 
 fn tsv_parse_u8(st:int, p:int, plen:int) -> int =
   (plen <= 0 || plen > 3) ? (0 - 1) :
-  let s0 = sset(st, 40, p) in
+  let s0 = w34_rob_sset(st, 40, p) in
   iterate(tsv_u8_step, plen, 0, s0);
 
 fn tsv_copy_arg_step(acc:int, i:int, st:int) -> int =
@@ -236,47 +236,47 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   let fend = iterate(tsv_find_tab_step, 1024, fpos, st) in
   let flen = fend - fpos in
   (fend < end && ub(buf, fend) != 9) ? (
-    let sb = sset(st, 19, 1) in end + 1 + (sb & 0)
+    let sb = w34_rob_sset(st, 19, 1) in end + 1 + (sb & 0)
   ) :
   flen <= 0 ? (
-    let sb = sset(st, 19, 1) in end + 1 + (sb & 0)
+    let sb = w34_rob_sset(st, 19, 1) in end + 1 + (sb & 0)
   ) :
-  let sf = sset(st, 37, fidx + 1) in
+  let sf = w34_rob_sset(st, 37, fidx + 1) in
   let next_p = fend < end ? fend + 1 : end + 1 in
   fidx == 0 ? (next_p + (sf & 0)) :
   fidx == 1 ? (
     let pm = tsv_profile_matches(sf, buf + fpos, flen) in
-    let sp = sset(sf, 33, pm) in
+    let sp = w34_rob_sset(sf, 33, pm) in
     next_p + (sp & 0)
   ) :
   fidx == 2 ? (
     let rc = tsv_parse_u8(sf, buf + fpos, flen) in
-    rc < 0 ? (let sb = sset(sf, 19, 1) in end + 1 + (sb & 0)) :
-    (let sr = sset(sf, 34, rc) in next_p + (sr & 0))
+    rc < 0 ? (let sb = w34_rob_sset(sf, 19, 1) in end + 1 + (sb & 0)) :
+    (let sr = w34_rob_sset(sf, 34, rc) in next_p + (sr & 0))
   ) :
   let argc = w24_rob_sget(sf, 17) in
   let spos = w24_rob_sget(sf, 18) in
   (argc == 0 && is_gs_seed_tok(buf + fpos, flen) == 1) ? (
     let sd = seed_ptr_or_default(sf) in
     (has_shell_meta(sd, 256) != 0 || is_sh_tok_cstr(sd) != 0) ? (
-      let sb = sset(sf, 19, 1) in end + 1 + (sb & 0)
+      let sb = w34_rob_sset(sf, 19, 1) in end + 1 + (sb & 0)
     ) :
     let ap = bslice_put_u64_le_ret(sf, 16384, sd) in
-    let s1 = sset(sf + (ap & 0), 17, 1) in
+    let s1 = w34_rob_sset(sf + (ap & 0), 17, 1) in
     next_p + (s1 & 0)
   ) :
   (argc >= 32 || spos + flen + 1 >= 32768) ? (
-    let sb = sset(sf, 19, 1) in end + 1 + (sb & 0)
+    let sb = w34_rob_sset(sf, 19, 1) in end + 1 + (sb & 0)
   ) :
   let dst = sf + 32768 + spos in
-  let s0 = sset(sset(sf, 40, buf + fpos), 41, dst) in
+  let s0 = w34_rob_sset(w34_rob_sset(sf, 40, buf + fpos), 41, dst) in
   let cp = iterate(tsv_copy_arg_step, flen, 0, s0) in
   let z0 = wr_b(dst + (cp & 0), flen, 0) in
   (has_shell_meta(dst + (z0 & 0), flen + 1) != 0 || (argc == 0 && is_sh_tok_cstr(dst) != 0)) ? (
-    let sb = sset(sf, 19, 1) in end + 1 + (sb & 0)
+    let sb = w34_rob_sset(sf, 19, 1) in end + 1 + (sb & 0)
   ) :
   let ap = bslice_put_u64_le_ret(sf, 16384 + argc * 8, dst) in
-  let s1 = sset(sset(sf + (ap & 0), 17, argc + 1), 18, spos + flen + 1) in
+  let s1 = w34_rob_sset(w34_rob_sset(sf + (ap & 0), 17, argc + 1), 18, spos + flen + 1) in
   next_p + (s1 & 0);
 
 fn is_cat_bin(p:int) -> int = (ub(p, 0) == 64 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 116 && ub(p, 4) == 0) ? 1 : 0;
@@ -327,7 +327,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn cat_arg_step(acc:int, i:int,
   let path = bslice_get_u64_le(st, 16384 + (i + 2) * 8) in
   let ifd = sys_openat(0 - 100, path, 131072, 0) in
   ifd < 0 ? 1 :
-  let s0 = sset(st, 42, ifd) in
+  let s0 = w34_rob_sset(st, 42, ifd) in
   let cr = iterate(cat_copy_fd_step, 1024, 0, s0) in
   let cl = sys_close(ifd) in
   (cr == (0 - 2) ? 1 : 0) + (cl & 0);
@@ -337,7 +337,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn run_cat_argv(st:int, argc:in
   let outp = bslice_get_u64_le(st, 16384 + 8) in
   let ofd = sys_openat(0 - 100, outp, 131649, 420) in
   ofd < 0 ? 1 :
-  let s0 = sset(st, 43, ofd) in
+  let s0 = w34_rob_sset(st, 43, ofd) in
   let rc = iterate(cat_arg_step, argc - 2, 0, s0) in
   let cl = sys_close(ofd) in
   (rc != 0 ? 1 : 0) + (cl & 0);
@@ -349,26 +349,26 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
   let nl = iterate(tsv_find_nl_step, 4096, pos, st) in
   let next_pos = nl < n ? nl + 1 : n in
   (nl < n && ub(buf, nl) != 10) ? (
-    let s0 = sset(sset(st, 10, w24_rob_sget(st, 10) + 1), 12, w24_rob_sget(st, 12) + 1) in
+    let s0 = w34_rob_sset(w34_rob_sset(st, 10, w24_rob_sget(st, 10) + 1), 12, w24_rob_sget(st, 12) + 1) in
     next_pos + (s0 & 0)
   ) :
   let eff_end = (nl > pos && ub(buf, nl - 1) == 13) ? (nl - 1) : nl in
   (eff_end <= pos || ub(buf, pos) == 35) ? next_pos :
-  let s0 = sset(sset(sset(sset(st, 17, 0), 18, 0), 19, 0), 33, 0) in
-  let s1 = sset(sset(sset(s0, 34, 0), 36, eff_end), 37, 0) in
+  let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 17, 0), 18, 0), 19, 0), 33, 0) in
+  let s1 = w34_rob_sset(w34_rob_sset(w34_rob_sset(s0, 34, 0), 36, eff_end), 37, 0) in
   let fp = iterate(tsv_field_step, 36, pos, s1) in
   let bad = w24_rob_sget(s1 + (fp & 0), 19) in
   let nf = w24_rob_sget(s1, 37) in
   let argc = w24_rob_sget(s1, 17) in
   (bad != 0 || nf < 4 || argc == 0) ? (
-    let s2 = sset(sset(s1, 10, w24_rob_sget(s1, 10) + 1), 12, w24_rob_sget(s1, 12) + 1) in
+    let s2 = w34_rob_sset(w34_rob_sset(s1, 10, w24_rob_sget(s1, 10) + 1), 12, w24_rob_sget(s1, 12) + 1) in
     next_pos + (s2 & 0)
   ) :
   w24_rob_sget(s1, 33) == 0 ? (
-    let s2 = sset(s1, 13, w24_rob_sget(s1, 13) + 1) in
+    let s2 = w34_rob_sset(s1, 13, w24_rob_sget(s1, 13) + 1) in
     next_pos + (s2 & 0)
   ) :
-  let s2 = sset(s1, 10, w24_rob_sget(s1, 10) + 1) in
+  let s2 = w34_rob_sset(s1, 10, w24_rob_sget(s1, 10) + 1) in
   let z = bslice_put_u64_le_ret(s2, 16384 + argc * 8, 0) in
   let bin = bslice_get_u64_le(s2 + (z & 0), 16384) in
   let want_rc = w24_rob_sget(s2, 34) in
@@ -382,7 +382,7 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
     tf >= 0 ? (1 + (sys_close(tf) & 0)) : 0
   ) : 0 in
   let rc = skip_ex != 0 ? want_rc : (is_cat != 0 ? run_cat_argv(s2, argc) : (is_cap != 0 ? run_capture_argv(s2, argc) : run_direct_argv(s2, bin, s2 + 16384))) in
-  let s3 = rc == want_rc ? sset(s2, 11, w24_rob_sget(s2, 11) + 1) : sset(s2, 12, w24_rob_sget(s2, 12) + 1) in
+  let s3 = rc == want_rc ? w34_rob_sset(s2, 11, w24_rob_sget(s2, 11) + 1) : w34_rob_sset(s2, 12, w24_rob_sget(s2, 12) + 1) in
   next_pos + (s3 & 0);
 
 fn ensure_cas_dirs(st:int) -> int =
@@ -403,13 +403,13 @@ fn copy_cstr_step(pos:int, i:int, st:int) -> int =
   done != 0 ? pos :
   let srcp = w24_rob_sget(st, 23) in
   let c = ub(srcp, i) in
-  c == 0 ? (let u = sset(st, 22, 1) in pos + (u & 0)) :
-  pos >= 480 ? (let u = sset(st, 22, 1) in pos + (u & 0)) :
+  c == 0 ? (let u = w34_rob_sset(st, 22, 1) in pos + (u & 0)) :
+  pos >= 480 ? (let u = w34_rob_sset(st, 22, 1) in pos + (u & 0)) :
   let w = wr_b(st + 2048, pos, c) in
   (pos + 1) + (w & 0);
 
 fn build_tmp_src_path(st:int, out_elf:int) -> int =
-  let s0 = sset(sset(st, 22, 0), 23, out_elf) in
+  let s0 = w34_rob_sset(w34_rob_sset(st, 22, 0), 23, out_elf) in
   let endp = iterate(copy_cstr_step, 480, 0, s0) in
   let p = st + 2048 in
   let p0 = wr_b(p, endp, 46) in
@@ -459,7 +459,7 @@ fn verify_cas_file(st:int, path:int) -> int =
   ((n >= 4 && is_elf_magic(st + 2800) == 1) ? 1 : 0) + (cl & 0);
 
 fn emit_cas_status(st:int, ok:int, val:int) -> int =
-  let o0 = w24_rob_ob_put4(sset(st, 0, 0), 71, 83, 95, 82) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 71, 83, 95, 82) in
   let o1 = w24_rob_ob_put4(o0, 85, 78, 95, 67) in
   let o2 = w24_rob_ob_put4(o1, 65, 83, 32, ok == 1 ? 111 : 102) in
   let o3 = ok == 1 ? w24_rob_ob_put(w24_rob_ob_put(o2, 107), 32) : w24_rob_ob_put4(o2, 97, 105, 108, 32) in
@@ -519,12 +519,12 @@ fn verify_bin_2run(st:int, bin:int) -> int =
   let h1 = w24_rob_sget(st, 6) in
   let rc2 = run_once(st + (rc1 & 0), bin) in
   let h2 = w24_rob_sget(st, 6) in
-  let s0 = sset(st, 1, w24_rob_sget(st, 1) + 1) in
+  let s0 = w34_rob_sset(st, 1, w24_rob_sget(st, 1) + 1) in
   (rc1 == 0 && rc2 == 0 && h1 == h2) ? (
-    sset(s0, 2, w24_rob_sget(s0, 2) + 1)
+    w34_rob_sset(s0, 2, w24_rob_sget(s0, 2) + 1)
   ) : (
-    let s1 = sset(s0, 3, w24_rob_sget(s0, 3) + 1) in
-    (rc1 == 0 && rc2 == 0 && h1 != h2) ? sset(s1, 4, w24_rob_sget(s1, 4) + 1) : s1
+    let s1 = w34_rob_sset(s0, 3, w24_rob_sget(s0, 3) + 1) in
+    (rc1 == 0 && rc2 == 0 && h1 != h2) ? w34_rob_sset(s1, 4, w24_rob_sget(s1, 4) + 1) : s1
   );
 
 fn verify_arg_step(acc:int, idx:int, st:int) -> int =

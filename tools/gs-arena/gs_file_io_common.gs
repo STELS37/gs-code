@@ -38,8 +38,8 @@ fn w24_fio_wr_all(fd:int, buf:int, n:int) -> int =
 fn w24_fio_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
-  let n = rd_all(fd, buf, cap) in
+  let n = w34_fio_rd_all(fd, buf, cap) in
   let c = sys_close(fd + (n & 0)) in
   n + (c & 0);
 
-effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = w24_fio_wr_all(fd, p, cstrlen(p));
+effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = w24_fio_wr_all(fd, p, w34_fio_cstrlen(p));

@@ -40,14 +40,14 @@ fn rd_step(b:int, _k:int) -> int =
 fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =
   let fd = sys_openat(-100, b + path_off, 524288, 0) in
   fd < 0 ? -1 :
-  (let n = read_all(b, fd, dst, cap) in
+  (let n = w34_sio_read_all(b, fd, dst, cap) in
    let c = sys_close(fd) in
    n);
 fn out_reset(b:int) -> int =
   let z = bslice_put_u64_le(b, 2048, 0) + buf_set_byte(b, 65536, 0) in
   b + (z & 0);
 fn out_flush(b:int, fd:int) -> int =
-  write_all(b, fd, 65536, bslice_get_u64_le(b, 2048));
+  w34_sio_write_all(b, fd, 65536, bslice_get_u64_le(b, 2048));
 fn init_sha(b:int) -> int =
   iterate(sha_k_init, 64, b);
 fn join2(b:int, dst:int, a:int, bb:int) -> int =

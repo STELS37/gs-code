@@ -128,7 +128,7 @@ fn sso_copy_argv(b:int, idx:int, dst:int) -> int =
 
 // ---- Low-level I/O helpers ----
 effect(mmap, write)
-fn write_all(b:int, fd:int, src:int, len:int) -> int =
+fn w34_sio_write_all(b:int, fd:int, src:int, len:int) -> int =
   let z = bslice_put_u64_le(b, 1904, fd) + bslice_put_u64_le(b, 1912, src) + bslice_put_u64_le(b, 1920, len) + bslice_put_u64_le(b, 1928, 0) in
   let b1 = iterate(wr_step, 256, b + (z & 0)) in
   bslice_get_u64_le(b1, 1928) == len ? 0 : -1;
@@ -138,7 +138,7 @@ effect(fs_rw, mmap)
 effect(fs_rw, mmap)
 
 effect(mmap, read)
-fn read_all(b:int, fd:int, dst:int, cap:int) -> int =
+fn w34_sio_read_all(b:int, fd:int, dst:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 1904, fd) + bslice_put_u64_le(b, 1912, dst) + bslice_put_u64_le(b, 1920, cap) + bslice_put_u64_le(b, 1928, 0) + bslice_put_u64_le(b, 1936, 0) in
   let b1 = iterate(rd_step, 256, b + (z & 0)) in
   bslice_get_u64_le(b1, 1928);
@@ -333,7 +333,7 @@ fn ssoc_verify_gs_source(b:int, src_off:int, len:int) -> int =
 effect(mmap, openat, write, close)
 fn write_obj_excl(b:int, path_off:int, src_off:int, len:int) -> int =
   let fd = sys_openat(-100, b + path_off, 524993, 384) in
-  fd == -17 ? 0 : (fd < 0 ? -1 : (let w = write_all(b, fd, src_off, len) in let cl = sys_close(fd) in (w == 0 && cl == 0) ? 0 : -1));
+  fd == -17 ? 0 : (fd < 0 ? -1 : (let w = w34_sio_write_all(b, fd, src_off, len) in let cl = sys_close(fd) in (w == 0 && cl == 0) ? 0 : -1));
 
 effect(mmap, openat, write, close, rename, unlink, getpid)
 fn sso_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
@@ -345,7 +345,7 @@ fn sso_write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   let bp = b + (p3 & 0) in
   let fd = sys_openat(-100, bp + 12160, 524865, 384) in
   fd < 0 ? -1 :
-  (let w = write_all(b, fd, src_off, len) in
+  (let w = w34_sio_write_all(b, fd, src_off, len) in
    let c = sys_close(fd) in
    (w != 0 || c < 0) ?
      (let u = sys_unlink(b + 12160) in -1) :
@@ -357,7 +357,7 @@ fn append_file(b:int, path_off:int, src_off:int, len:int) -> int =
   // O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC = 1 | 64 | 1024 | 524288 = 525377
   let fd = sys_openat(-100, b + path_off, 525377, 384) in
   fd < 0 ? -1 :
-  (let w = write_all(b, fd, src_off, len) in
+  (let w = w34_sio_write_all(b, fd, src_off, len) in
    let c = sys_close(fd) in
    (w == 0 && c >= 0) ? 0 : -1);
 
@@ -476,7 +476,7 @@ fn try_create_lease(b:int, lease_path:int, now_s:int, ttl_s:int) -> int =
    let p3 = buf_app_u8(b, 12672, p2, 9, 60) in
    let p4 = ssoc_buf_app_i64(b, 12672, p3, ttl_s) in
    let p5 = buf_app_u8(b, 12672, p4, 10, 60) in
-   let w = write_all(b, fd, 12672, p5) in
+   let w = w34_sio_write_all(b, fd, 12672, p5) in
    let c = sys_close(fd) in
    0);
 
