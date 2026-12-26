@@ -179,6 +179,49 @@ effect(mmap) fn mc_p_f32ir(dst:int) -> int =
   let c11 = mc_sb(dst, 44, 108) + mc_sb(dst, 45, 102) + mc_sb(dst, 46, 0) in
   46 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
+effect(mmap) fn mc_p_bridge(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 108) + mc_sb(dst, 10, 47) + mc_sb(dst, 11, 108) in
+  let c3 = mc_sb(dst, 12, 105) + mc_sb(dst, 13, 98) + mc_sb(dst, 14, 101) + mc_sb(dst, 15, 120) in
+  let c4 = mc_sb(dst, 16, 101) + mc_sb(dst, 17, 99) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 103) in
+  let c5 = mc_sb(dst, 20, 115) + mc_sb(dst, 21, 47) + mc_sb(dst, 22, 103) + mc_sb(dst, 23, 115) in
+  let c6 = mc_sb(dst, 24, 100) + mc_sb(dst, 25, 95) + mc_sb(dst, 26, 99) + mc_sb(dst, 27, 97) in
+  let c7 = mc_sb(dst, 28, 115) + mc_sb(dst, 29, 95) + mc_sb(dst, 30, 98) + mc_sb(dst, 31, 114) in
+  let c8 = mc_sb(dst, 32, 105) + mc_sb(dst, 33, 100) + mc_sb(dst, 34, 103) + mc_sb(dst, 35, 101) in
+  let c9 = mc_sb(dst, 36, 46) + mc_sb(dst, 37, 101) + mc_sb(dst, 38, 108) + mc_sb(dst, 39, 102) in
+  let c10 = mc_sb(dst, 40, 0) in
+  40 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
+
+effect(mmap) fn mc_p_vpnlive(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 108) + mc_sb(dst, 10, 47) + mc_sb(dst, 11, 108) in
+  let c3 = mc_sb(dst, 12, 105) + mc_sb(dst, 13, 98) + mc_sb(dst, 14, 101) + mc_sb(dst, 15, 120) in
+  let c4 = mc_sb(dst, 16, 101) + mc_sb(dst, 17, 99) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 103) in
+  let c5 = mc_sb(dst, 20, 115) + mc_sb(dst, 21, 47) + mc_sb(dst, 22, 112) + mc_sb(dst, 23, 113) in
+  let c6 = mc_sb(dst, 24, 99) + mc_sb(dst, 25, 95) + mc_sb(dst, 26, 118) + mc_sb(dst, 27, 112) in
+  let c7 = mc_sb(dst, 28, 110) + mc_sb(dst, 29, 95) + mc_sb(dst, 30, 117) + mc_sb(dst, 31, 100) in
+  let c8 = mc_sb(dst, 32, 112) + mc_sb(dst, 33, 95) + mc_sb(dst, 34, 108) + mc_sb(dst, 35, 105) in
+  let c9 = mc_sb(dst, 36, 118) + mc_sb(dst, 37, 101) + mc_sb(dst, 38, 46) + mc_sb(dst, 39, 101) in
+  let c10 = mc_sb(dst, 40, 108) + mc_sb(dst, 41, 102) + mc_sb(dst, 42, 0) in
+  42 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
+
+effect(mmap) fn mc_p_game60(dst:int) -> int =
+  let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
+  let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
+  let c2 = mc_sb(dst, 8, 97) + mc_sb(dst, 9, 108) + mc_sb(dst, 10, 47) + mc_sb(dst, 11, 108) in
+  let c3 = mc_sb(dst, 12, 105) + mc_sb(dst, 13, 98) + mc_sb(dst, 14, 101) + mc_sb(dst, 15, 120) in
+  let c4 = mc_sb(dst, 16, 101) + mc_sb(dst, 17, 99) + mc_sb(dst, 18, 47) + mc_sb(dst, 19, 103) in
+  let c5 = mc_sb(dst, 20, 115) + mc_sb(dst, 21, 47) + mc_sb(dst, 22, 103) + mc_sb(dst, 23, 115) in
+  let c6 = mc_sb(dst, 24, 95) + mc_sb(dst, 25, 103) + mc_sb(dst, 26, 97) + mc_sb(dst, 27, 109) in
+  let c7 = mc_sb(dst, 28, 101) + mc_sb(dst, 29, 95) + mc_sb(dst, 30, 54) + mc_sb(dst, 31, 48) in
+  let c8 = mc_sb(dst, 32, 102) + mc_sb(dst, 33, 112) + mc_sb(dst, 34, 115) + mc_sb(dst, 35, 95) in
+  let c9 = mc_sb(dst, 36, 101) + mc_sb(dst, 37, 120) + mc_sb(dst, 38, 97) + mc_sb(dst, 39, 109) in
+  let c10 = mc_sb(dst, 40, 46) + mc_sb(dst, 41, 101) + mc_sb(dst, 42, 108) + mc_sb(dst, 43, 102) in
+  let c11 = mc_sb(dst, 44, 0) in
+  44 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
+
 effect(mmap) fn mc_p_seed(dst:int) -> int =
   let c0 = mc_sb(dst, 0, 47) + mc_sb(dst, 1, 117) + mc_sb(dst, 2, 115) + mc_sb(dst, 3, 114) in
   let c1 = mc_sb(dst, 4, 47) + mc_sb(dst, 5, 108) + mc_sb(dst, 6, 111) + mc_sb(dst, 7, 99) in
@@ -245,7 +288,10 @@ effect(mmap) fn mc_route(argc:int) -> int =
     mc_eq5(p, 97, 114, 101, 110, 97) == 1 ? 9 :
     mc_eq5(p, 99, 104, 97, 111, 115) == 1 ? 10 :
     mc_eq5(p, 98, 117, 105, 108, 100) == 1 ? 11 :
-    mc_eq5(p, 102, 51, 50, 105, 114) == 1 ? 12 : 0
+    mc_eq5(p, 102, 51, 50, 105, 114) == 1 ? 12 :
+    mc_eq6(p, 98, 114, 105, 100, 103, 101) == 1 ? 13 :
+    mc_eq7(p, 118, 112, 110, 108, 105, 118, 101) == 1 ? 14 :
+    mc_eq6(p, 103, 97, 109, 101, 54, 48) == 1 ? 15 : 0
   );
 
 effect(mmap) fn mc_fill_path(dst:int, rt:int) -> int =
@@ -260,6 +306,9 @@ effect(mmap) fn mc_fill_path(dst:int, rt:int) -> int =
   rt == 10 ? mc_p_chaos(dst) :
   rt == 11 ? mc_p_build(dst) :
   rt == 12 ? mc_p_f32ir(dst) :
+  rt == 13 ? mc_p_bridge(dst) :
+  rt == 14 ? mc_p_vpnlive(dst) :
+  rt == 15 ? mc_p_game60(dst) :
   mc_p_seed(dst);
 
 effect(mmap) fn mc_fill_argv_step(acc:int, i:int, cfg:int) -> int =
