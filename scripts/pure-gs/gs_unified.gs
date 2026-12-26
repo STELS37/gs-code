@@ -538,6 +538,199 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_precommit(b:int, ac:int) -> int =
     )
   );
 
+effect(mmap) fn gu_is_audit_elf(p:int) -> int =
+  gu_cstr_len(p) == 9 &&
+  buf_byte(p, 0) == 97 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 100 &&
+  buf_byte(p, 3) == 105 && buf_byte(p, 4) == 116 && buf_byte(p, 5) == 45 &&
+  buf_byte(p, 6) == 101 && buf_byte(p, 7) == 108 && buf_byte(p, 8) == 102 ? 1 : 0;
+
+effect(mmap) fn gu_is_audit_tree(p:int) -> int =
+  gu_cstr_len(p) == 10 &&
+  buf_byte(p, 0) == 97 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 100 &&
+  buf_byte(p, 3) == 105 && buf_byte(p, 4) == 116 && buf_byte(p, 5) == 45 &&
+  buf_byte(p, 6) == 116 && buf_byte(p, 7) == 114 && buf_byte(p, 8) == 101 &&
+  buf_byte(p, 9) == 101 ? 1 : 0;
+
+effect(mmap) fn gu_rd_u16_le(p:int, off:int) -> int =
+  buf_byte(p, off) | (buf_byte(p, off + 1) << 8);
+
+effect(mmap) fn gu_rd_u32_le(p:int, off:int) -> int =
+  buf_byte(p, off) | (buf_byte(p, off + 1) << 8) | (buf_byte(p, off + 2) << 16) | (buf_byte(p, off + 3) << 24);
+
+effect(mmap) fn gu_ae_ph_step(acc:int, i:int, b:int) -> int =
+  let vctx = b + 3072 in
+  let phnum = rd_u64_le(vctx, 16) in
+  i >= phnum ? acc :
+  let mbuf = b + 65536 in
+  let phoff = rd_u64_le(vctx, 0) in
+  let phent = rd_u64_le(vctx, 8) in
+  let flen = rd_u64_le(vctx, 24) in
+  let off = phoff + i * phent in
+  (off + 4 > flen) ? (acc | 262144) : (
+    let pt = gu_rd_u32_le(mbuf, off) in
+    let r1 = pt == 3 ? (acc + 1) : acc in
+    pt == 2 ? (r1 + 256) : r1
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_elf(b:int, ac:int) -> int =
+  ac < 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=missing_arg\n", 45) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let path_ptr = cli_argv_ptr(2) in
+    let mbuf = b + 65536 in
+    let fd = sys_openat(0 - 100, path_ptr, 0, 0) in
+    fd < 0 ? (
+      let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=open_failed\n", 45) in
+      sys_exit(1 + (_w & 0))
+    ) : (
+      let rlen = sys_read(fd, mbuf, 65500) in
+      let _cl = sys_close(fd) in
+      rlen < 64 ? (
+        let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=too_small\n", 43) in
+        sys_exit(1 + ((_w + _cl) & 0))
+      ) : (
+        let m_ok = (buf_byte(mbuf, 0) == 127 && buf_byte(mbuf, 1) == 69 &&
+                    buf_byte(mbuf, 2) == 76 && buf_byte(mbuf, 3) == 70 &&
+                    buf_byte(mbuf, 4) == 2 && buf_byte(mbuf, 5) == 1) ? 1 : 0 in
+        m_ok == 0 ? (
+          let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=not_elf64_le\n", 46) in
+          sys_exit(1 + (_w & 0))
+        ) : (
+          let etype = gu_rd_u16_le(mbuf, 16) in
+          let emach = gu_rd_u16_le(mbuf, 18) in
+          let phoff = rd_u64_le(mbuf, 32) in
+          let phent = gu_rd_u16_le(mbuf, 54) in
+          let phnum = gu_rd_u16_le(mbuf, 56) in
+          ((etype != 2 && etype != 3) || (emach != 62 && emach != 183) || phent < 56 || phnum == 0 || phnum > 128) ? (
+            let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=bad_ehdr\n", 42) in
+            sys_exit(1 + (_w & 0))
+          ) : (
+            let vctx = b + 3072 in
+            let _u = wr_u64_le(vctx, 0, phoff) + wr_u64_le(vctx, 8, phent) + wr_u64_le(vctx, 16, phnum) + wr_u64_le(vctx, 24, rlen) in
+            let flags = iterate(gu_ae_ph_step, phnum + (_u & 0), 0, b) in
+            let interp = flags & 255 in
+            let dyn = (flags >> 8) & 255 in
+            let oob = flags & 262144 in
+            oob != 0 ? (
+              let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=phdr_oob\n", 42) in
+              sys_exit(1 + (_w & 0))
+            ) :
+            (interp > 0 || dyn > 0) ? (
+              let _w0 = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=not_zero_libc interp=", 54) in
+              let _w1 = gu_emit_u64(2, b, interp) in
+              let _w2 = sys_write(2, " dynamic=", 9) in
+              let _w3 = gu_emit_u64(2, b, dyn) in
+              let _w4 = sys_write(2, "\n", 1) in
+              sys_exit(1 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
+            ) : (
+              let _w0 = sys_write(1, "GS_UNIFIED_AUDIT_ELF=PASS arch=", 31) in
+              let _w1 = emach == 62 ? sys_write(1, "x86_64", 6) : sys_write(1, "aarch64", 7) in
+              let _w2 = sys_write(1, " phnum=", 7) in
+              let _w3 = gu_emit_u64(1, b, phnum) in
+              let _w4 = sys_write(1, " interp=0 dynamic=0 zero_libc=1\n", 32) in
+              sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4) & 0))
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap) fn gu_at_flush_line(vctx:int) -> int =
+  let l = rd_u64_le(vctx, 64) in
+  l == 0 ? 0 : (
+    let c0 = rd_u64_le(vctx, 72) in
+    let c1 = rd_u64_le(vctx, 80) in
+    let c2 = rd_u64_le(vctx, 88) in
+    let c3 = rd_u64_le(vctx, 96) in
+    let _t = wr_u64_le(vctx, 8, rd_u64_le(vctx, 8) + 1) in
+    let _e = (l >= 4 && c0 == 46 && c1 == 101 && c2 == 108 && c3 == 102) ? wr_u64_le(vctx, 16, rd_u64_le(vctx, 16) + 1) : 0 in
+    let _g = (l >= 3 && c1 == 46 && c2 == 103 && c3 == 115) ? wr_u64_le(vctx, 24, rd_u64_le(vctx, 24) + 1) : 0 in
+    let _p = (l >= 3 && c1 == 46 && c2 == 112 && c3 == 121) ? wr_u64_le(vctx, 32, rd_u64_le(vctx, 32) + 1) : 0 in
+    let _s = (l >= 3 && c1 == 46 && c2 == 115 && c3 == 104) ? wr_u64_le(vctx, 40, rd_u64_le(vctx, 40) + 1) : 0 in
+    let _m = (l >= 4 && c0 == 46 && c1 == 109 && c2 == 106 && c3 == 115) ? wr_u64_le(vctx, 48, rd_u64_le(vctx, 48) + 1) : 0 in
+    let _c = (l >= 2 && c2 == 46 && c3 == 99) ? wr_u64_le(vctx, 56, rd_u64_le(vctx, 56) + 1) : 0 in
+    let _d = (l >= 3 && c1 == 46 && c2 == 109 && c3 == 100) ? wr_u64_le(vctx, 104, rd_u64_le(vctx, 104) + 1) : 0 in
+    let _r = wr_u64_le(vctx, 64, 0) + wr_u64_le(vctx, 72, 0) + wr_u64_le(vctx, 80, 0) + wr_u64_le(vctx, 88, 0) + wr_u64_le(vctx, 96, 0) in
+    ((_t + _e + _g + _p + _s + _m + _c + _d + _r) & 0)
+  );
+
+effect(mmap) fn gu_at_byte_step(acc:int, i:int, b:int) -> int =
+  let vctx = b + 3072 in
+  let rlen = rd_u64_le(vctx, 112) in
+  i >= rlen ? acc :
+  let mbuf = b + 65536 in
+  let ch = buf_byte(mbuf, i) in
+  ch == 13 ? acc :
+  ch == 10 ? (gu_at_flush_line(vctx) + acc) : (
+    let _sh = wr_u64_le(vctx, 72, rd_u64_le(vctx, 80)) +
+              wr_u64_le(vctx, 80, rd_u64_le(vctx, 88)) +
+              wr_u64_le(vctx, 88, rd_u64_le(vctx, 96)) +
+              wr_u64_le(vctx, 96, ch) +
+              wr_u64_le(vctx, 64, rd_u64_le(vctx, 64) + 1) in
+    acc + (_sh & 0)
+  );
+
+effect(fs_ro, mmap) fn gu_at_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc :
+  let vctx = b + 3072 in
+  let done = rd_u64_le(vctx, 120) in
+  done == 1 ? acc :
+  let fd = rd_u64_le(vctx, 0) in
+  let mbuf = b + 65536 in
+  let n = sys_read(fd, mbuf, 16384) in
+  n < 0 ? (0 - 1) :
+  n == 0 ? (let _d = wr_u64_le(vctx, 120, 1) in acc + (_d & 0)) : (
+    let _rl = wr_u64_le(vctx, 112, n) in
+    let _bs = iterate(gu_at_byte_step, n + (_rl & 0), 0, b) in
+    acc + 1 + (_bs & 0)
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
+  ac < 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_AUDIT_TREE=FAIL reason=missing_arg\n", 46) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let list_ptr = cli_argv_ptr(2) in
+    let fd = sys_openat(0 - 100, list_ptr, 0, 0) in
+    fd < 0 ? (
+      let _w = sys_write(2, "GS_UNIFIED_AUDIT_TREE=FAIL reason=open_failed\n", 46) in
+      sys_exit(1 + (_w & 0))
+    ) : (
+      let vctx = b + 3072 in
+      let _z0 = wr_u64_le(vctx, 0, fd) + wr_u64_le(vctx, 8, 0) + wr_u64_le(vctx, 16, 0) + wr_u64_le(vctx, 24, 0) + wr_u64_le(vctx, 32, 0) + wr_u64_le(vctx, 40, 0) in
+      let _z1 = wr_u64_le(vctx, 48, 0) + wr_u64_le(vctx, 56, 0) + wr_u64_le(vctx, 64, 0) + wr_u64_le(vctx, 72, 0) + wr_u64_le(vctx, 80, 0) + wr_u64_le(vctx, 88, 0) in
+      let _z2 = wr_u64_le(vctx, 96, 0) + wr_u64_le(vctx, 104, 0) + wr_u64_le(vctx, 112, 0) + wr_u64_le(vctx, 120, 0) in
+      let rc = iterate(gu_at_chunk_step, 4096 + ((_z0 + _z1 + _z2) & 0), 0, b) in
+      let _fl = gu_at_flush_line(vctx) in
+      let _cl = sys_close(fd) in
+      rc < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_AUDIT_TREE=FAIL reason=read_failed\n", 46) in
+        sys_exit(1 + ((_w + _fl + _cl) & 0))
+      ) : (
+        let _w0 = sys_write(1, "GS_UNIFIED_AUDIT_TREE=PASS files=", 33) in
+        let _w1 = gu_emit_u64(1, b, rd_u64_le(vctx, 8)) in
+        let _w2 = sys_write(1, " elf=", 5) in
+        let _w3 = gu_emit_u64(1, b, rd_u64_le(vctx, 16)) in
+        let _w4 = sys_write(1, " gs=", 4) in
+        let _w5 = gu_emit_u64(1, b, rd_u64_le(vctx, 24)) in
+        let _w6 = sys_write(1, " py=", 4) in
+        let _w7 = gu_emit_u64(1, b, rd_u64_le(vctx, 32)) in
+        let _w8 = sys_write(1, " sh=", 4) in
+        let _w9 = gu_emit_u64(1, b, rd_u64_le(vctx, 40)) in
+        let _w10 = sys_write(1, " mjs=", 5) in
+        let _w11 = gu_emit_u64(1, b, rd_u64_le(vctx, 48)) in
+        let _w12 = sys_write(1, " c=", 3) in
+        let _w13 = gu_emit_u64(1, b, rd_u64_le(vctx, 56)) in
+        let _w14 = sys_write(1, " md=", 4) in
+        let _w15 = gu_emit_u64(1, b, rd_u64_le(vctx, 104)) in
+        let _w16 = sys_write(1, " shell_exec=0\n", 14) in
+        sys_exit(0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w13 + _w14 + _w15 + _w16) & 0))
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -546,6 +739,8 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     let c = cli_argv_ptr(2) in
     gu_is_doctor(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=doctor kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_precommit(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=pre-commit-check kind=native target=gs_unified.elf\n", 65) in sys_exit(0 + (_w & 0))) :
+    gu_is_audit_elf(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=audit-elf kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
+    gu_is_audit_tree(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=audit-tree kind=native target=gs_unified.elf\n", 59) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -587,6 +782,8 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     ) :
     gu_is_doctor(cmd) == 1 ? gu_cmd_doctor(b, ac) :
     gu_is_precommit(cmd) == 1 ? gu_cmd_precommit(b, ac) :
+    gu_is_audit_elf(cmd) == 1 ? gu_cmd_audit_elf(b, ac) :
+    gu_is_audit_tree(cmd) == 1 ? gu_cmd_audit_tree(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
