@@ -1,4 +1,5 @@
 import "tools/gs-canon/gs_pqc_mldsa_common.gs";
+import "tools/gs-canon/gs_pqc_keccak_lib.gs";
 // tools/gs-canon/gs_pqc_mldsa.gs — Standalone pure-GS zero-libc FIPS 204
 // (ML-DSA-65 / ML-DSA-87) KeyGen / Sign / Verify verifier.
 // Canonical PQC-Only rule (AGENTS.md Rule 6, 2026-12-26).
@@ -140,8 +141,6 @@ fn md_round_4x(acc:int, r4:int, b:int) -> int =
   let a2 = md_round_step(a1, r + 2, b) in
   md_round_step(a2, r + 3, b);
 
-effect(mmap)
-fn keccak_f1600(b:int) -> int = iterate(md_round_4x, 6, 0, b);
 
 // Streaming sponge using control regs:
 // 12=sp_rate, 13=sp_pos, 14=sp_src, 15=sp_dst, 16=sp_len, 17=sp_suffix
