@@ -172,6 +172,8 @@ effect(openat,read,write,close) fn snap_rt(m:int,hs:int,rs:int)->int=
 fn qvote(r:int,sq:int,dg:int,pt:int,nt:int)->int=
   (nt>pt&&g64(r,0)==sq&&g64(r,48)==dg)?1:0;
 
+fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
+
 fn xchk(c1:int,p3ep:int,c1ep:int,p99:int,fdl:int,qv:int)->int=
   (c1==1&&qv>=2&&p3ep>=c1ep&&p99<5000&&fdl==0)?1:(0-1);
 
@@ -280,10 +282,12 @@ effect(net_tcp,openat,read,write,close,time,mmap,exit_group) fn main(x:int)->int
   let exr=snap_rt(m,m+13568+(trok&0),m+13824) in
   let exok=(exr&1)==1&&g64(m+13824,0)==sqn&&g64(m+13824,48)==g64(m+13568,48)?1:0 in
   let extg=(exr>>1)==1?1:0 in
-  let ng=negs(m+1920,m+5120,wal,ctx+(skok&0),cs2)+sntg+wneg+qst+qsp+skok+nse+ntm+xdeg+xep+xsla+tcr+tzr+extg in
+  let ssok=sfence(sqn-1,sqn)==(0-1)?1:0 in
+  let cfok=sfence(sqn-1,sqn)==(0-1)&&sfence(sqn,sqn)==1?1:0 in
+  let ng=negs(m+1920,m+5120,wal,ctx+(skok&0),cs2)+sntg+wneg+qst+qsp+skok+nse+ntm+xdeg+xep+xsla+tcr+tzr+extg+ssok+cfok in
   let _cl=sys_close(sv2+(sys_close(ca+(sys_close(cb+(ng&0))&0))&0)) in
   let pr=sys_socket(1+(_cl&0),2,0) in let fdl=pr==sv2?0:1 in let _cp=sys_close(pr) in
-  let d8=(okc==1024?1:0)+(rpl==1&&dup==1?1:0)+(snok==1?1:0)+(wck==1&&wneg==1?1:0)+(qok==1&&qst==1&&qsp==1?1:0)+(skok==1&&nse==1&&ntm==1?1:0)+(sqn==1028?1:0)+(xok==1&&trok==1&&exok==1&&p99<5000&&ng==20&&fdl==0?1:0) in
+  let d8=(okc==1024?1:0)+(rpl==1&&dup==1?1:0)+(snok==1?1:0)+(wck==1&&wneg==1?1:0)+(qok==1&&qst==1&&qsp==1?1:0)+(skok==1&&nse==1&&ntm==1?1:0)+(sqn==1028?1:0)+(xok==1&&trok==1&&exok==1&&p99<5000&&ng==22&&fdl==0?1:0) in
   let ps=d8==8?1:0 in
   let _e=emit(m+3584,okc,sqn,rpl,p50,p95,p99,mx,dup,ng,fdl,ps) in
   sys_exit((ps==1?0:1)+((_e+_cp+x)&0));
