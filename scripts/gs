@@ -1831,7 +1831,7 @@ case "$CMD" in
     ;;
   land)
     ensure_gs_land
-    exec_gs_sandboxed_cas "$_land_bin" "$@"
+    GS_SANDBOX_MASK="${GS_SANDBOX_MASK:-3135}" exec_gs_sandboxed_cas "$_land_bin" "$@"
     ;;
   graph)
     if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then

@@ -41,7 +41,7 @@ fn r61_exp_status(idx:int) -> int =
   (idx == 10 || idx == 11 || idx == 13 || idx == 14 || idx == 16 || idx == 19 || idx == 21 || idx == 23) ? 31 :
   (idx == 26 || idx == 28 || idx == 30 || idx == 32 || idx == 34 || idx == 36 || idx == 38) ? 31 :
   (idx == 41 || idx == 43 || idx == 45 || idx == 47 || idx == 49 || idx == 51 || idx == 52) ? 31 :
-  (idx == 55 || idx == 56 || idx == 59 || idx == 60 || (idx >= 62 && idx <= 94)) ? 31 : 0;
+  (idx == 56 || idx == 59 || idx == 60 || (idx >= 62 && idx <= 94)) ? 31 : 0;
 
 fn r61_hex_val(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :

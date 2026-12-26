@@ -85,6 +85,10 @@ fn nr_openat(arch:int) -> int = arch == 0 ? 257 : 56;
 fn nr_close(arch:int) -> int = arch == 0 ? 3 : 57;
 fn nr_fstat(arch:int) -> int = arch == 0 ? 5 : 80;
 fn nr_fsync(arch:int) -> int = arch == 0 ? 74 : 82;
+fn nr_unlinkat(arch:int) -> int = arch == 0 ? 263 : 35;
+fn nr_unlink(arch:int) -> int = arch == 0 ? 87 : 35;
+fn nr_renameat(arch:int) -> int = arch == 0 ? 264 : 38;
+fn nr_rename(arch:int) -> int = arch == 0 ? 82 : 38;
 fn nr_socket(arch:int) -> int = arch == 0 ? 41 : 198;
 fn nr_bind(arch:int) -> int = arch == 0 ? 49 : 200;
 fn nr_listen(arch:int) -> int = arch == 0 ? 50 : 201;
@@ -99,6 +103,7 @@ fn nr_clone(arch:int) -> int = arch == 0 ? 56 : 220;
 fn nr_execve(arch:int) -> int = arch == 0 ? 59 : 221;
 fn nr_wait4(arch:int) -> int = arch == 0 ? 61 : 260;
 fn nr_pipe2(arch:int) -> int = arch == 0 ? 293 : 59;
+fn nr_getpid(arch:int) -> int = arch == 0 ? 39 : 172;
 
 fn count_allowed(mask:int) -> int =
   ((mask & 1) != 0 ? 1 : 0) +
@@ -106,13 +111,13 @@ fn count_allowed(mask:int) -> int =
   ((mask & 4) != 0 ? 2 : 0) +
   ((mask & 8) != 0 ? 3 : 0) +
   ((mask & 16) != 0 ? 3 : 0) +
-  ((mask & 32) != 0 ? 1 : 0) +
+  ((mask & 32) != 0 ? 5 : 0) +
   ((mask & 64) != 0 ? 5 : 0) +
   ((mask & 128) != 0 ? 1 : 0) +
   ((mask & 256) != 0 ? 3 : 0) +
   ((mask & 512) != 0 ? 3 : 0) +
   ((mask & 1024) != 0 ? 1 : 0) +
-  ((mask & 2048) != 0 ? 4 : 0);
+  ((mask & 2048) != 0 ? 5 : 0);
 
 fn bpf_insn_count(mask:int, arch:int) -> int =
   arch == 2 ? 0 :
@@ -168,14 +173,15 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o8m = (mask & 1024) == 0 ? (arch == 0 ? 4261443 : 4212291) : 4195907 in
   let o8a = (mask & 16) != 0 && (mask & 32) == 0 ? put_allow_arg_eq(b, o7, nr_openat(arch), 32, o8m, 0) : ((mask & 16) != 0 ? put_allow(b, o7, nr_openat(arch)) : o7) in
   let o8 = (mask & 16) != 0 ? put_allow(b, put_allow(b, o8a, nr_close(arch)), nr_fstat(arch)) : o7 in
-  let o9 = (mask & 32) != 0 ? put_allow(b, o8, nr_fsync(arch)) : o8 in
+  let o9 = (mask & 32) != 0 ? put_allow(b, put_allow(b, put_allow(b, put_allow(b, put_allow(b, o8, nr_fsync(arch)), nr_unlinkat(arch)), nr_unlink(arch)), nr_renameat(arch)), nr_rename(arch)) : o8 in
   let o10 = (mask & 64) != 0 ? put_allow(b, put_allow(b, put_allow(b, put_allow(b, put_allow_socktype(b, o9, nr_socket(arch), 1), nr_bind(arch)), nr_listen(arch)), nr_accept4(arch)), nr_setsockopt(arch)) : o9 in
   let o10u = (mask & 512) != 0 ? put_allow(b, put_allow(b, put_allow_socktype(b, o10, nr_socket(arch), 2), nr_bind(arch)), nr_setsockopt(arch)) : o10 in
   let o11 = (mask & 128) != 0 ? put_allow(b, o10u, nr_clock_gettime(arch)) : o10u in
   let o12 = (mask & 256) != 0 ? put_allow(b, put_allow(b, put_allow(b, o11, nr_epoll_create1(arch)), nr_epoll_ctl(arch)), nr_epoll_wait(arch)) : o11 in
   let o13 = (mask & 1024) != 0 ? put_allow(b, o12, nr_getdents64(arch)) : o12 in
   let o14a = (mask & 2048) != 0 ? put_allow(b, put_allow(b, put_allow_arg_eq(b, o13, nr_clone(arch), 16, 2114068480, 0), nr_execve(arch)), nr_wait4(arch)) : o13 in
-  let o14 = (mask & 2048) != 0 ? put_allow_arg_eq(b, o14a, nr_pipe2(arch), 24, 4294440959, 0) : o13 in
+  let o14b = (mask & 2048) != 0 ? put_allow_arg_eq(b, o14a, nr_pipe2(arch), 24, 4294440959, 0) : o13 in
+  let o14 = (mask & 2048) != 0 ? put_allow(b, o14b, nr_getpid(arch)) : o13 in
   put_insn(b, o14, 6, 0, 0, deny_ret_val(deny));
 
 fn write_ehdr_arch(b:int, e_machine:int) -> int =
