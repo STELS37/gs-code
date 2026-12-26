@@ -19,10 +19,16 @@ fn std_http_hdr_end_step(acc:int, i:int, base:int, len:int) -> int =
    bslice_read_u8(base, len, i + 3) == 10) ? (i + 4) : 0;
 
 effect(mmap)
-/// [HTTP core] std http hdr end 8 s. Params: (acc, k, base, len). Returns: int (8-step unrolled early-exit scan for CRLFCRLF or bare LF).
+/// [HTTP core] std http hdr end 8 s. Params: (acc, k, base, len). Returns: int (8-byte SWAR CR/LF filter + exact step fallback).
 fn std_http_hdr_end_8_s(acc:int, k:int, base:int, len:int) -> int =
   acc != 0 ? acc :
   let i = k << 3 in
+  let w = buf_u64(base, i) in
+  let xlf = w ^ 723401728380766730 in
+  let xcr = w ^ 940422246894996749 in
+  let hlf = (xlf - 72340172838076673) & (xlf ^ -1) & -9187201950435737472 in
+  let hcr = (xcr - 72340172838076673) & (xcr ^ -1) & -9187201950435737472 in
+  (hlf | hcr) == 0 ? 0 :
   let r0 = std_http_hdr_end_step(0, i, base, len) in
   r0 != 0 ? r0 :
   let r1 = std_http_hdr_end_step(0, i + 1, base, len) in
@@ -64,25 +70,21 @@ fn std_http_hdr_eq_ci_step(ok:int, i:int, base:int, len:int, off:int, pat:int, p
   std_http_lower(bslice_read_u8(base, len, off + i)) == bslice_read_u8(pat, plen, i) ? 1 : 0;
 
 effect(mmap)
-/// [HTTP core] std http hdr eq ci 8 s. Params: (ok, k, base, len, off, pat, plen). Returns: int (8-step unrolled early-exit CI match).
-fn std_http_hdr_eq_ci_8_s(ok:int, k:int, base:int, len:int, off:int, pat:int, plen:int) -> int =
+/// [HTTP core] std http hdr eq ci 8 s. Params: (ok, k, base, off, pat). Returns: int (8-byte SWAR case-insensitive compare with zero per-byte bounds checks).
+fn std_http_hdr_eq_ci_8_s(ok:int, k:int, base:int, off:int, pat:int) -> int =
   ok == 0 ? 0 :
   let i = k << 3 in
-  std_http_lower(bslice_read_u8(base, len, off + i)) != bslice_read_u8(pat, plen, i) ? 0 :
-  std_http_lower(bslice_read_u8(base, len, off + i + 1)) != bslice_read_u8(pat, plen, i + 1) ? 0 :
-  std_http_lower(bslice_read_u8(base, len, off + i + 2)) != bslice_read_u8(pat, plen, i + 2) ? 0 :
-  std_http_lower(bslice_read_u8(base, len, off + i + 3)) != bslice_read_u8(pat, plen, i + 3) ? 0 :
-  std_http_lower(bslice_read_u8(base, len, off + i + 4)) != bslice_read_u8(pat, plen, i + 4) ? 0 :
-  std_http_lower(bslice_read_u8(base, len, off + i + 5)) != bslice_read_u8(pat, plen, i + 5) ? 0 :
-  std_http_lower(bslice_read_u8(base, len, off + i + 6)) != bslice_read_u8(pat, plen, i + 6) ? 0 :
-  std_http_lower(bslice_read_u8(base, len, off + i + 7)) != bslice_read_u8(pat, plen, i + 7) ? 0 : 1;
+  let w = buf_u64(base, off + i) in
+  let m7 = w & 9187201950435737471 in
+  let lw = w | (((((m7 + 4557430888798830399) & ((m7 + 2676586395008836901) ^ -1)) & (w ^ -1)) >> 2) & 2314885530818453536) in
+  lw == buf_u64(pat, i) ? 1 : 0;
 
 effect(mmap)
-/// [HTTP core] std http hdr eq ci. Params: (base, len, off, pat, plen). Returns: int (1 if match else 0; 8-step unrolled early-exit).
+/// [HTTP core] std http hdr eq ci. Params: (base, len, off, pat, plen). Returns: int (1 if match else 0; 8-byte SWAR + byte tail).
 fn std_http_hdr_eq_ci(base:int, len:int, off:int, pat:int, plen:int) -> int =
   (base <= 0 || pat <= 0 || off < 0 || plen <= 0 || off + plen > len) ? 0 :
   let n8 = plen >> 3 in
-  let ok0 = n8 > 0 ? iterate(std_http_hdr_eq_ci_8_s, n8, 1, base, len, off, pat, plen) : 1 in
+  let ok0 = n8 > 0 ? iterate(std_http_hdr_eq_ci_8_s, n8, 1, base, off, pat) : 1 in
   let pos = n8 << 3 in
   let rem = plen - pos in
   (ok0 == 0 || rem <= 0) ? ok0 : iterate(std_http_hdr_eq_ci_step, rem, 1, base, len, off + pos, pat + pos, rem);
@@ -115,17 +117,17 @@ fn std_wal_hash_step(h:int, i:int, ptr:int) -> int =
   std_wal_mix(h, bslice_u8(ptr, i));
 
 effect(mmap)
-/// [kv wal core] std wal hash q step. Params: (h, i, ptr). Returns: int (8-byte unrolled exact FNV-1a chain step).
+/// [kv wal core] std wal hash q step. Params: (h, i, ptr). Returns: int (8-byte inlined exact FNV-1a chain step).
 fn std_wal_hash_q_step(h:int, i:int, ptr:int) -> int =
   let w = buf_u64(ptr, i << 3) in
-  let h0 = std_wal_mix(h, w) in
-  let h1 = std_wal_mix(h0, w >> 8) in
-  let h2 = std_wal_mix(h1, w >> 16) in
-  let h3 = std_wal_mix(h2, w >> 24) in
-  let h4 = std_wal_mix(h3, w >> 32) in
-  let h5 = std_wal_mix(h4, w >> 40) in
-  let h6 = std_wal_mix(h5, w >> 48) in
-  std_wal_mix(h6, w >> 56);
+  let h0 = ((h ^ (w & 255)) * 1099511628211) & 9223372036854775807 in
+  let h1 = ((h0 ^ ((w >> 8) & 255)) * 1099511628211) & 9223372036854775807 in
+  let h2 = ((h1 ^ ((w >> 16) & 255)) * 1099511628211) & 9223372036854775807 in
+  let h3 = ((h2 ^ ((w >> 24) & 255)) * 1099511628211) & 9223372036854775807 in
+  let h4 = ((h3 ^ ((w >> 32) & 255)) * 1099511628211) & 9223372036854775807 in
+  let h5 = ((h4 ^ ((w >> 40) & 255)) * 1099511628211) & 9223372036854775807 in
+  let h6 = ((h5 ^ ((w >> 48) & 255)) * 1099511628211) & 9223372036854775807 in
+  ((h6 ^ ((w >> 56) & 255)) * 1099511628211) & 9223372036854775807;
 
 /// KV write-ahead log (WAL) core: std wal compute tag. params: (frame_ptr:int, frame_len:int, payload_len:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(mmap)
