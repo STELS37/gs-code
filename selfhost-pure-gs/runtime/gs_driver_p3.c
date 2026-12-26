@@ -841,6 +841,17 @@ static void json_append_esc(Arena *a, const char *s) {
     }
 }
 
+static void json_fail_exit(const char *code, const char *detail, int rc) {
+    gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+    gs_arena_append_cstr(&g_out, "{\"status\":\"FAIL\",\"code\":\"");
+    json_append_esc(&g_out, code);
+    gs_arena_append_cstr(&g_out, "\",\"detail\":\"");
+    json_append_esc(&g_out, detail);
+    gs_arena_append_cstr(&g_out, "\"}\n");
+    gs_sys_write_all(1, g_out.base, g_out.pos);
+    gs_sys_exit_group(rc);
+}
+
 static int sc_verify_bootstrap_bundle(const char *root, u64 *out_total, int *out_elf_ok);
 
 static void cmd_doctor(const char *root, char **envp, int json_mode) {
@@ -875,6 +886,7 @@ static void cmd_doctor(const char *root, char **envp, int json_mode) {
         }
         u64 sc_total = 0; int sc_elf_ok = 0;
         int sc_ok = sc_verify_bootstrap_bundle(root, &sc_total, &sc_elf_ok);
+        if (sc_total > 1048576ULL) sc_ok = 0;
         int doc_pass = (seed_ok && lnch_ok && st_ok == 5 && sc_ok);
         gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
         if (json_mode) {
@@ -894,6 +906,11 @@ static void cmd_doctor(const char *root, char **envp, int json_mode) {
             gs_arena_append_cstr(&g_out, sc_ok ? "PASS" : "FAIL");
             gs_arena_append_cstr(&g_out, "\",\"elf_ok\":"); gs_arena_append_i64_dec(&g_out, sc_elf_ok);
             gs_arena_append_cstr(&g_out, ",\"elf_expected\":7,\"total_bytes\":"); gs_arena_append_i64_dec(&g_out, (i64)sc_total);
+            gs_arena_append_cstr(&g_out, ",\"cap_bytes\":1048576,\"headroom_bytes\":");
+            gs_arena_append_i64_dec(&g_out, (i64)1048576 - (i64)sc_total);
+            if (!doc_pass) {
+                gs_arena_append_cstr(&g_out, ",\"code\":\"DOCTOR_FAIL\",\"detail\":\"bootstrap verification or size cap failed\"");
+            }
             gs_arena_append_cstr(&g_out, ",\"zero_libc\":true}\n");
         } else {
             gs_arena_append_cstr(&g_out, doc_pass ? "GS_DOCTOR=PASS" : "GS_DOCTOR=FAIL");
@@ -5130,6 +5147,7 @@ static void cmd_activate(const char *cas_sha, const char *consumer_dir, const ch
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(2);
     }
     if (!cas_is_hex64(cas_sha) || !cas_is_hex64(ev_sha)) {
+        if (json_mode) json_fail_exit("ACTIVATE_INVALID_HASH", "cas_sha256 and evidence_sha256 must be 64 lowercase hex chars", 2);
         static const char e[] = "ERR[activate]: cas_sha256 and evidence_sha256 must be 64 lowercase hex chars\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(2);
     }
@@ -5143,6 +5161,7 @@ static void cmd_activate(const char *cas_sha, const char *consumer_dir, const ch
     join_path(rec_path, sizeof(rec_path), consumer_dir, "receipts.jsonl");
     u64 sz = 0; u8 dig[32]; char hex[65];
     if (read_file_and_hash(art_path, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex) < 0 || !str_eq(hex, cas_sha)) {
+        if (json_mode) json_fail_exit("ACTIVATE_CAS_MISMATCH", "CAS artifact missing or SHA-256 mismatch", 1);
         static const char e[] = "ERR[activate]: CAS artifact missing or SHA-256 mismatch (fail-closed)\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
@@ -5172,6 +5191,7 @@ static void cmd_activate(const char *cas_sha, const char *consumer_dir, const ch
         gs_sys_write_all(1, g_out.base, g_out.pos); gs_sys_exit_group(0);
     }
     if (act_atomic_symlink(consumer_dir, art_path) < 0) {
+        if (json_mode) json_fail_exit("ACTIVATE_RENAME_FAILED", "atomic symlink+rename failed", 1);
         static const char e[] = "ERR[activate]: atomic symlink+rename failed\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
@@ -5199,6 +5219,7 @@ static void cmd_activate(const char *cas_sha, const char *consumer_dir, const ch
     }
     gs_arena_append_cstr(&ja, "}\n");
     if (act_append_receipt(rec_path, (const char *)ja.base, ja.pos) < 0) {
+        if (json_mode) json_fail_exit("ACTIVATE_RECEIPT_FAILED", "failed to append receipt", 1);
         static const char e[] = "ERR[activate]: failed to append receipt\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
@@ -5235,6 +5256,7 @@ static void cmd_rollback(const char *consumer_dir, const char *triad_cas_key, i6
     char cur_buf[512];
     i64 rl = act_sys_readlink(cur_link, cur_buf, sizeof(cur_buf) - 1);
     if (rl <= 0) {
+        if (json_mode) json_fail_exit("ROLLBACK_NO_ACTIVE", "no active symlink", 1);
         static const char e[] = "ERR[rollback]: no active symlink\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
@@ -5242,6 +5264,7 @@ static void cmd_rollback(const char *consumer_dir, const char *triad_cas_key, i6
     const char *cur_hash = act_basename(cur_buf);
     char prev_hash[128], cas_dir[256];
     if (!act_find_prev_receipt(rec_path, prev_hash, sizeof(prev_hash), cas_dir, sizeof(cas_dir))) {
+        if (json_mode) json_fail_exit("ROLLBACK_NO_PREV", "no previous version in receipts", 1);
         static const char e[] = "ERR[rollback]: no previous version in receipts\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
@@ -5250,10 +5273,12 @@ static void cmd_rollback(const char *consumer_dir, const char *triad_cas_key, i6
     join_path(target_path, sizeof(target_path), cd, prev_hash);
     u64 sz = 0; u8 dig[32]; char hex[65];
     if (read_file_and_hash(target_path, g_file_buf, MAX_FILE_BYTES, &sz, dig, hex) < 0 || !str_eq(hex, prev_hash)) {
+        if (json_mode) json_fail_exit("ROLLBACK_CAS_MISMATCH", "previous CAS artifact missing or SHA-256 mismatch", 1);
         static const char e[] = "ERR[rollback]: previous CAS artifact missing or SHA-256 mismatch\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
     if (act_atomic_symlink(consumer_dir, target_path) < 0) {
+        if (json_mode) json_fail_exit("ROLLBACK_RENAME_FAILED", "atomic symlink+rename failed", 1);
         static const char e[] = "ERR[rollback]: atomic symlink+rename failed\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
@@ -5275,6 +5300,7 @@ static void cmd_rollback(const char *consumer_dir, const char *triad_cas_key, i6
     }
     gs_arena_append_cstr(&ja, "}\n");
     if (act_append_receipt(rec_path, (const char *)ja.base, ja.pos) < 0) {
+        if (json_mode) json_fail_exit("ROLLBACK_RECEIPT_FAILED", "failed to append receipt", 1);
         static const char e[] = "ERR[rollback]: failed to append receipt\n";
         gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
     }
@@ -5417,13 +5443,19 @@ static void cmd_supply_chain_verify(const char *root, int json_mode) {
     u64 total = 0;
     int elf_ok = 0;
     int ok = sc_verify_bootstrap_bundle(root, &total, &elf_ok);
+    if (total > 1048576ULL) ok = 0;
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
     if (json_mode) {
         gs_arena_append_cstr(&g_out, "{\"status\":\"");
         gs_arena_append_cstr(&g_out, ok ? "PASS" : "FAIL");
+        if (!ok) {
+            gs_arena_append_cstr(&g_out, "\",\"code\":\"SUPPLY_CHAIN_FAIL\",\"detail\":\"bootstrap verification or size cap failed");
+        }
         gs_arena_append_cstr(&g_out, "\",\"elf_ok\":"); gs_arena_append_i64_dec(&g_out, elf_ok);
         gs_arena_append_cstr(&g_out, ",\"elf_expected\":7,\"total_bytes\":"); gs_arena_append_i64_dec(&g_out, (i64)total);
-        gs_arena_append_cstr(&g_out, ",\"cap_bytes\":1048576,\"zero_libc\":true}\n");
+        gs_arena_append_cstr(&g_out, ",\"cap_bytes\":1048576,\"headroom_bytes\":");
+        gs_arena_append_i64_dec(&g_out, (i64)1048576 - (i64)total);
+        gs_arena_append_cstr(&g_out, ",\"zero_libc\":true}\n");
     } else {
         gs_arena_append_cstr(&g_out, ok ? "GS_SUPPLY_CHAIN_VERIFY=PASS" : "GS_SUPPLY_CHAIN_VERIFY=FAIL");
         gs_arena_append_cstr(&g_out, " elf_ok="); gs_arena_append_i64_dec(&g_out, elf_ok);
@@ -5540,6 +5572,7 @@ static void cmd_receipts_verify_all(const char *cas_dir, int json_mode) {
     if (json_mode) {
         gs_arena_append_cstr(&g_out, "{\"status\":\"");
         gs_arena_append_cstr(&g_out, (fail == 0) ? "PASS" : "FAIL");
+        if (fail != 0) { gs_arena_append_cstr(&g_out, "\",\"code\":\"RECEIPTS_VERIFY_ALL_FAIL\",\"detail\":\"one or more consumer receipt chains failed"); }
         gs_arena_append_cstr(&g_out, "\",\"total\":"); gs_arena_append_i64_dec(&g_out, total);
         gs_arena_append_cstr(&g_out, ",\"pass\":"); gs_arena_append_i64_dec(&g_out, pass);
         gs_arena_append_cstr(&g_out, ",\"fail\":"); gs_arena_append_i64_dec(&g_out, fail);
@@ -5647,10 +5680,10 @@ static void cmd_verify_receipts(const char *consumer_dir, int triad_v2, i64 tria
 
     join_path(rec_path, sizeof(rec_path), consumer_dir, "receipts.jsonl");
     i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, rec_path);
-    if (fd < 0) { static const char e[] = "ERR[verify-receipts]: missing receipts.jsonl\n"; gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1); }
+    if (fd < 0) { if (json_mode) json_fail_exit("RECEIPTS_MISSING", "missing receipts.jsonl", 1); static const char e[] = "ERR[verify-receipts]: missing receipts.jsonl\n"; gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1); }
     i64 n = gs_sys_read_all(fd, g_file_buf2, MAX_FILE_BYTES - 1);
     gs_sys_close(fd);
-    if (n <= 0) { static const char e[] = "ERR[verify-receipts]: empty receipts.jsonl\n"; gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1); }
+    if (n <= 0) { if (json_mode) json_fail_exit("RECEIPTS_EMPTY", "empty receipts.jsonl", 1); static const char e[] = "ERR[verify-receipts]: empty receipts.jsonl\n"; gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1); }
     char expected[65], got[128];
     copy_cstr_lim(expected, 65, genesis);
     const u8 *cur = g_file_buf2, *end = cur + n;
@@ -5663,7 +5696,7 @@ static void cmd_verify_receipts(const char *consumer_dir, int triad_v2, i64 tria
         if (!act_extract_json_str((const char *)cur, (u64)(nl - cur), "prev_receipt_sha256", got, sizeof(got)) || !str_eq(got, expected)) {
             gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
             if (json_mode) {
-                gs_arena_append_cstr(&g_out, "{\"status\":\"FAIL\",\"consumer\":\""); json_append_esc(&g_out, consumer_dir);
+                gs_arena_append_cstr(&g_out, "{\"status\":\"FAIL\",\"code\":\"RECEIPT_CHAIN_BREAK\",\"detail\":\"prev_receipt_sha256 mismatch\",\"consumer\":\""); json_append_esc(&g_out, consumer_dir);
                 gs_arena_append_cstr(&g_out, "\",\"line\":"); gs_arena_append_i64_dec(&g_out, lines);
                 gs_arena_append_cstr(&g_out, "}\n");
                 gs_sys_write_all(1, g_out.base, g_out.pos);
@@ -5877,6 +5910,41 @@ static int selftest_run_self(const char *self_path, char *const argv[]) {
     return ((st & 0x7f) == 0) ? ((st >> 8) & 0xff) : -1;
 }
 
+static int selftest_run_self_out(const char *self_path, char *const argv[], const char *out_path, char *buf, u64 cap) {
+    char *const empty_env[] = { 0 };
+    gs_sys_unlink(out_path);
+    i64 pid = gs_sys_fork();
+    if (pid < 0) return -1;
+    if (pid == 0) {
+        i64 ofd = gs_sys_openat(AT_FDCWD, out_path, 0xA0241, 0600);
+        if (ofd >= 0) { gs_sys_dup2(ofd, 1); if (ofd > 2) gs_sys_close(ofd); }
+        i64 devnull = gs_sys_openat(AT_FDCWD, "/dev/null", 1, 0);
+        if (devnull >= 0) { gs_sys_dup2(devnull, 2); if (devnull > 2) gs_sys_close(devnull); }
+        gs_sys_execve(self_path, argv, empty_env);
+        gs_sys_exit_group(127);
+    }
+    i32 st = 0;
+    if (gs_sys_wait4(pid, &st, 0, 0) < 0) return -1;
+    i64 fd = gs_sys_openat_ro_nofollow(AT_FDCWD, out_path);
+    if (fd >= 0) {
+        i64 n = gs_sys_read_all(fd, (u8 *)buf, cap - 1);
+        gs_sys_close(fd);
+        buf[(n > 0) ? (u64)n : 0] = '\0';
+    } else { buf[0] = '\0'; }
+    gs_sys_unlink(out_path);
+    return ((st & 0x7f) == 0) ? ((st >> 8) & 0xff) : -1;
+}
+
+static int selftest_contains(const char *hay, const char *needle) {
+    u64 nlen = 0; while (needle[nlen]) nlen++;
+    for (u64 i = 0; hay[i]; i++) {
+        u64 j = 0;
+        while (j < nlen && hay[i + j] == needle[j]) j++;
+        if (j == nlen) return 1;
+    }
+    return 0;
+}
+
 static int selftest_write_blob(const char *path, const char *data, u64 len) {
     gs_sys_unlink(path);
     i64 fd = gs_sys_openat(AT_FDCWD, path, 0xA0241, 0600);
@@ -5899,7 +5967,7 @@ static void selftest_rm_consumer(const char *dir, const char *pins_dir, const ch
 }
 
 static void cmd_multicall_selftest(const char *self_path) {
-    static const char ok[] = "GS_MULTICALL_SELFTEST=PASS checks=sha256,check-elf64,verify,activate,receipts,receipts-all,tamper,rollback,pins-list,pins-prune,supply-chain\n";
+    static const char ok[] = "GS_MULTICALL_SELFTEST=PASS checks=sha256,check-elf64,verify,activate,receipts,receipts-all,tamper,rollback,pins-list,pins-prune,supply-chain,json-envelope\n";
     u8 d[32]; char hex[65]; u64 sz = 0;
     if (read_file_and_hash(self_path, g_file_buf, MAX_FILE_BYTES, &sz, d, hex) < 0) {
         static const char e[] = "ERR[selftest]: self read failed\n";
@@ -6013,6 +6081,21 @@ static void cmd_multicall_selftest(const char *self_path) {
         gs_arena_append_cstr(&g_out, "ERR[selftest]: lifecycle step failed code=");
         gs_arena_append_i64_dec(&g_out, fail); gs_arena_append_u8(&g_out, '\n');
         gs_sys_write_all(2, g_out.base, g_out.pos); gs_sys_exit_group(1);
+    }
+    {
+        char jout[1024];
+        char *va[] = { (char *)self_path, (char *)"verify-receipts", (char *)"--json", (char *)"/tmp/.gs-selftest-nonexistent-dir", 0 };
+        int rcm = selftest_run_self_out(self_path, va, "/tmp/.gs-selftest-jout.tmp", jout, sizeof(jout));
+        if (rcm == 0 || !selftest_contains(jout, "\"status\":\"FAIL\"") || !selftest_contains(jout, "\"code\":\"RECEIPTS_MISSING\"") || !selftest_contains(jout, "\"detail\":\"")) {
+            static const char e[] = "ERR[selftest]: json-envelope missing receipt failed\n";
+            gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
+        }
+        char *sa[] = { (char *)self_path, (char *)"supply-chain-verify", (char *)"--json", (char *)".", 0 };
+        selftest_run_self_out(self_path, sa, "/tmp/.gs-selftest-jout2.tmp", jout, sizeof(jout));
+        if (!selftest_contains(jout, "\"cap_bytes\":1048576") || !selftest_contains(jout, "\"headroom_bytes\":")) {
+            static const char e[] = "ERR[selftest]: json-envelope headroom missing\n";
+            gs_sys_write_all(2, e, sizeof(e) - 1); gs_sys_exit_group(1);
+        }
     }
     gs_sys_write_all(1, ok, sizeof(ok) - 1);
     gs_sys_exit_group(0);
@@ -6151,7 +6234,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v18 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
+        static const char v[] = "gs multicall v19 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
