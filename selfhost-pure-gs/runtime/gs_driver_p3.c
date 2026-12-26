@@ -869,7 +869,8 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
         if ((str_eq(argv[i], "--gen-dir") || str_eq(argv[i], "--dep")) && i + 1 < argc) { i++; continue; }
         if (str_eq(argv[i], "--cli") || str_eq(argv[i], "--no-cli")) det_exp_cli = 1;
         else if (str_eq(argv[i], "--regions")) det_exp_regions = 1;
-        else if (str_eq(argv[i], "--isolate") || str_eq(argv[i], "--no-isolate")) det_exp_iso = 1;
+        else if (str_eq(argv[i], "--isolate")) { det_exp_iso = 1; continue; }
+        else if (str_eq(argv[i], "--no-isolate")) det_exp_iso = 1;
         else if (str_eq(argv[i], "--scalar-result") || str_eq(argv[i], "--region-result")) det_exp_res = 1;
         av1[n] = argv[i]; av2[n] = argv[i]; n++;
     }
