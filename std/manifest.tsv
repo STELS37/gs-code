@@ -28,7 +28,7 @@ std/elf	std/elf.gs	compiler	1	std/binary	ELF64 header/geometry facade (backing: 
 std/elf-http	std/elf-http.gs	http	1	std/elf	Zero-libc Linux HTTP daemon helpers	tier2
 std/elf-stream	std/elf-stream.gs	net	1	std/elf	Zero-libc Linux stream transport helpers	tier2
 std/elf-websocket	std/elf-websocket.gs	net	1	std/elf-stream	Zero-libc WebSocket frame helpers	tier2
-std/dns	std/dns.gs	net	1	std/binary	DNS wire packet contract facade (backing: src/stdlib/dns.gs)	tier1
+std/dns	std/dns.gs	net	1	std/hdr_status,std/binary,std/dns_hdr_flags,std/dns_wire,std/dns_rr_parse	RFC 1035 DNS header/question/pointer-loop/RDATA bounds validator reusing dns_* modules	tier1
 std/net-address	std/net-address.gs	net	1	std/math	IPv4/IPv6 address contract facade (backing: src/stdlib/net-address.gs)	tier1
 std/http	std/http.gs	http	1	std/utf8	HTTP/1 framing contract facade (backing: src/stdlib/http.gs)	tier1
 std/http1	std/http1.gs	http	1	std/http	HTTP/1.1 wire codec	tier1
@@ -250,3 +250,5 @@ std/schema_selftest_gate	std/schema_selftest_gate.gs	data	1	std/schema	Determini
 std/gs_cli_router	std/gs_cli_router.gs	core	1	-	Unified gs multicall CLI router contract (Phase 1)	tier0
 std/ir_core	std/ir_core.gs	compiler	1	-	Unified AST + SSA/Region IR core contract (Phase 1)	tier0
 std/symbol_store	std/symbol_store.gs	storage	1	-	Content-addressed Merkle-DAG symbol store contract (Phase 3)	tier1
+std/tls_record	std/tls_record.gs	net	1	std/hdr_status,std/tls13_record_framing,std/tls_record_hdr	RFC 8446 TLS 1.3 record framing, epoch/seq nonce overflow guard & alert mapping	tier1
+std/verify_dns_tls_gate	std/verify_dns_tls_gate.gs	core	1	std/dns,std/tls_record	Pure-GS zero-libc gate for std/dns & std/tls_record (52 checks)	tier2
