@@ -811,8 +811,16 @@ effect(mmap, read)
 fn read_stdin_step(b:int, _i:int) -> int =
   rd64(b, 2016) != 0 ? b : (
     let tot = rd64(b, 2024) in
-    tot >= 16384 ? (wr64(b, 2016, 1) != 999999999 ? b : b) : (
-      let n = sys_read(0, b + 16384 + tot, 16384 - tot) in
+    let cap = 16760832 in
+    tot >= cap ? (
+      let ov = sys_read(0, b + 16384 + cap, 1) in
+      ov > 0 ? (let z = wr64(b, 2016, 1) + wr64(b, 2024, -2) in z != 999999999 ? b : b) :
+      ov < 0 ? (let z = wr64(b, 2016, 1) + wr64(b, 2024, -1) in z != 999999999 ? b : b) :
+      (wr64(b, 2016, 1) != 999999999 ? b : b)
+    ) : (
+      let rem = cap - tot in
+      let chunk = rem > 65536 ? 65536 : rem in
+      let n = sys_read(0, b + 16384 + tot, chunk) in
       n < 0 ? (let z = wr64(b, 2016, 1) + wr64(b, 2024, -1) in z != 999999999 ? b : b) :
       n == 0 ? (wr64(b, 2016, 1) != 999999999 ? b : b) :
       (wr64(b, 2024, tot + n) != 999999999 ? b : b)
@@ -822,7 +830,7 @@ fn read_stdin_step(b:int, _i:int) -> int =
 effect(mmap, read)
 fn read_all_stdin(b:int) -> int =
   let z = wr64(b, 2016, 0) + wr64(b, 2024, 0) in
-  z != 999999999 ? iterate(read_stdin_step, 1024, b) : b;
+  z != 999999999 ? iterate(read_stdin_step, 32768, b) : b;
 
 effect(mmap)
 fn dec_digit_step(b:int, _i:int) -> int =
@@ -922,7 +930,7 @@ fn run_selftest(b:int) -> int =
 
 effect(mmap, read, write, exit)
 fn main() -> int =
-  let b0 = sys_mmap_rw(1048576) in
+  let b0 = sys_mmap_rw(16777232) in
   let b = init_all_lits(b0) in
   let argc = cli_argc() in
   argc != 2 ? (
