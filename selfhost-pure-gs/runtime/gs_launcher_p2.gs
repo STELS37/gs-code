@@ -1331,20 +1331,26 @@ fn hash_mix_byte(h:int, b:int, prime:int) -> int =
   ((h ^ (b & 255)) * prime) & 9223372036854775807;
 
 effect(mmap)
+fn wr64_fast(p:int, o:int, v:int) -> int =
+  let _r = buf_set_u64(p, o, v) in p + (_r & 0);
+
+effect(mmap)
 fn hash_u64_pair_step(hdr:int, i:int, src:int) -> int =
   let w = buf_u64(src, i * 8) in
-  let a = ((rd64(hdr, 0) ^ w) * 1099511628211) & 9223372036854775807 in
-  let b = ((rd64(hdr, 8) ^ w) * 6364136223846793005) & 9223372036854775807 in
-  let _w = wr64(wr64(hdr, 0, a ^ (a >> 31)), 8, b ^ (b >> 31)) in
-  hdr + (_w & 0);
+  let a = ((buf_u64(hdr, 0) ^ w) * 1099511628211) & 9223372036854775807 in
+  let b = ((buf_u64(hdr, 8) ^ w) * 6364136223846793005) & 9223372036854775807 in
+  let _w0 = buf_set_u64(hdr, 0, a ^ (a >> 31)) in
+  let _w1 = buf_set_u64(hdr, 8, b ^ (b >> 31)) in
+  hdr + ((_w0 + _w1) & 0);
 
 effect(mmap)
 fn hash_tail_pair_step(hdr:int, i:int, src:int) -> int =
   let c = buf_byte(src, i) & 255 in
-  let a = hash_mix_byte(rd64(hdr, 0), c, 1099511628211) in
-  let b = hash_mix_byte(rd64(hdr, 8), c, 6364136223846793005) in
-  let _w = wr64(wr64(hdr, 0, a), 8, b) in
-  hdr + (_w & 0);
+  let a = hash_mix_byte(buf_u64(hdr, 0), c, 1099511628211) in
+  let b = hash_mix_byte(buf_u64(hdr, 8), c, 6364136223846793005) in
+  let _w0 = buf_set_u64(hdr, 0, a) in
+  let _w1 = buf_set_u64(hdr, 8, b) in
+  hdr + ((_w0 + _w1) & 0);
 
 effect(mmap)
 fn hash_buf_pair(hdr:int, src:int, len:int) -> int =
@@ -1366,20 +1372,20 @@ fn hash_mix_i64(h:int, v:int, prime:int) -> int =
 
 effect(mmap)
 fn hash_mix_pair_i64(hdr:int, v:int) -> int =
-  let a = hash_mix_i64(rd64(hdr, 0), v, 1099511628211) in
-  let b = hash_mix_i64(rd64(hdr, 8), v, 6364136223846793005) in
-  wr64(wr64(hdr, 0, a), 8, b);
+  let a = hash_mix_i64(buf_u64(hdr, 0), v, 1099511628211) in
+  let b = hash_mix_i64(buf_u64(hdr, 8), v, 6364136223846793005) in
+  wr64_fast(wr64_fast(hdr, 0, a), 8, b);
 
 effect(fs_ro, fstat, mmap)
 fn fstat_entry(path:int, st:int, dst:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
-  (fd < 0) ? wr64(wr64(wr64(wr64(wr64(wr64(dst, 0, -1), 8, -1), 16, -1), 24, -1), 32, -1), 40, -1) :
+  (fd < 0) ? wr64_fast(wr64_fast(wr64_fast(wr64_fast(wr64_fast(wr64_fast(dst, 0, -1), 8, -1), 16, -1), 24, -1), 32, -1), 40, -1) :
   let rc = sys_fstat(fd, st) in
   let _cl = sys_close(fd) in
-  (rc != 0) ? wr64(wr64(wr64(wr64(wr64(wr64(dst + (_cl & 0), 0, -1), 8, -1), 16, -1), 24, -1), 32, -1), 40, -1) :
-  let _w0 = wr64(wr64(dst, 0, buf_u64(st, 8)), 8, buf_u64(st, 48)) in
-  let _w1 = wr64(wr64(_w0, 16, buf_u64(st, 88)), 24, buf_u64(st, 96)) in
-  wr64(wr64(_w1, 32, buf_u64(st, 104)), 40, buf_u64(st, 112)) + (_cl & 0);
+  (rc != 0) ? wr64_fast(wr64_fast(wr64_fast(wr64_fast(wr64_fast(wr64_fast(dst + (_cl & 0), 0, -1), 8, -1), 16, -1), 24, -1), 32, -1), 40, -1) :
+  let _w0 = wr64_fast(wr64_fast(dst, 0, buf_u64(st, 8)), 8, buf_u64(st, 48)) in
+  let _w1 = wr64_fast(wr64_fast(_w0, 16, buf_u64(st, 88)), 24, buf_u64(st, 96)) in
+  wr64_fast(wr64_fast(_w1, 32, buf_u64(st, 104)), 40, buf_u64(st, 112)) + (_cl & 0);
 
 effect(mmap)
 fn fp_init_path(d:int) -> int =
@@ -1424,8 +1430,13 @@ fn toolchain_hash_pair(m:int) -> int =
   let rlen = (rfd >= 0) ? (let r = sys_read(rfd, old, 360) in let _rc = sys_close(rfd) in r + (_rc & 0)) : -1 in
   let hit = (rlen == 360 && buf_u64(old, 0) == magic) ? iterate(fp_eq_step, 42, 1, cur, old) : 0 in
   (hit == 1) ? wr64(wr64(tc, 0, buf_u64(old, 8)), 8, buf_u64(old, 16)) :
-  let _h0 = wr64(wr64(tc, 0, 1469598103934665603), 8, 5381123456789012341) in
-  let _f0 = hash_file_pair(m + (_h0 & 0), o_patl(m), tc) in
+  let _h0 = wr64_fast(wr64_fast(tc, 0, 1469598103934665603), 8, 5381123456789012341) in
+  let alen = read_all_file(o_patl(m + (_h0 & 0)), m, 160) in
+  let _al = wr64_fast(m, 168, alen) in
+  let _ha0 = (alen < 0) ? hash_mix_pair_i64(tc, -1) :
+             (let _hb = (alen > 0) ? hash_buf_pair(tc, buf_u64(m, 160), alen) : tc in
+              hash_mix_pair_i64(tc + (_hb & 0), alen)) in
+  let _f0 = _ha0 + (_al & 0) in
   let _f1 = hash_file_pair(m + (_f0 & 0), o_ps1(m), tc) in
   let _f2 = hash_file_pair(m + (_f1 & 0), o_ps2(m), tc) in
   let _f3 = hash_file_pair(m + (_f2 & 0), o_ps3(m), tc) in
@@ -1557,9 +1568,11 @@ fn run_pipeline(m:int) -> int =
   (raw_len < 0) ? die(S_ERR_RSRC(m7), 1, m7) :
   let src_len = (src_has_import(rd64(m7, 144), raw_len) != 0) ? run_bundler(m7, gd, rd64(m7, 112)) : raw_len in
   let _inf_eff = (rd64(m7, 368) == 0 && rd64(m7, 56) == 0) ? wr64(m7, 56, infer_src_effects(rd64(m7, 144), src_len, m7)) : m7 in
-  let _cpk = (rd64(m7, 384) != 0) ? 0 : cache_build_path(m7 + (_inf_eff & 0), rd64(m7, 144), src_len) in
+  let _az = wr64_fast(m7 + (_inf_eff & 0), 168, -1) in
+  let _cpk = (rd64(m7, 384) != 0) ? 0 : cache_build_path(m7 + (_az & 0), rd64(m7, 144), src_len) in
   let _chit = (rd64(m7, 384) != 0) ? 0 : cache_try_hit(m7 + (_cpk & 0)) in
-  let atlas_len = read_all_file(o_patl(m7 + (_chit & 0)), m7, 160) in
+  let cached_al = buf_u64(m7 + (_chit & 0), 168) in
+  let atlas_len = (cached_al >= 0) ? cached_al : read_all_file(o_patl(m7 + (_chit & 0)), m7, 160) in
   (atlas_len < 0) ? die(S_ERR_RATL(m7), 1, m7) :
   let _sl = wr64(wr64(m7 + (_chit & 0), 152, src_len), 168, atlas_len) in
   let s1_in_len = 32 + src_len * 4 in
