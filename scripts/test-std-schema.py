@@ -537,6 +537,22 @@ def main() -> None:
         ("live-activate-missing-args-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "activate", "--json"], capture_output=True, check=False).stdout, None),
         ("live-rollback-missing-args-json", "json", subprocess.run(["env", "-i", "PATH=", str(ROOT / "bootstrap/gs-seed.x86_64.elf"), "rollback", "--json"], capture_output=True, check=False).stdout, None),
         ("env-empty-key-err", "env", b"=val\n", 105),
+        ("ini-bare-cr-inline-err", "ini", b"[s]\na=1\rb=2\n", 105),
+        ("ini-trailing-bare-cr-err", "ini", b"[s]\na=1\r", 105),
+        ("ini-double-cr-err", "ini", b"[s]\na=1\r\rb=2\n", 105),
+        ("ini-crlf-comment-ok", "ini", b"; cmt\r\n[s]\r\nk=v\r\n", None),
+        ("toml-bare-cr-inline-err", "toml", b"[s]\na = 1\rb = 2\n", 105),
+        ("toml-trailing-bare-cr-err", "toml", b"[s]\na = 1\r", 105),
+        ("toml-double-cr-err", "toml", b"[s]\na = 1\r\rb = 2\n", 105),
+        ("toml-crlf-table-arr-ok", "toml", b"[[items]]\r\nname = \"a\"\r\n", None),
+        ("yaml-deep-indent-ok", "yaml", b"a:\n  b:\n    c: 1\n", None),
+        ("yaml-crlf-block-ok", "yaml", b"k: |\r\n  hello\r\n  world\r\n", None),
+        ("json-empty-obj-ok", "json", b"{}", None),
+        ("json-empty-arr-ok", "json", b"[]", None),
+        ("json-trailing-comma-obj-err", "json", b'{"a":1,}', 105),
+        ("json-trailing-comma-arr-err", "json", b"[1,2,]", 105),
+        ("env-trailing-ws-key-err", "env", b"FOO =bar\n", 105),
+        ("env-leading-comment-bare-cr-err", "env", b"# cmt\rA=1\n", 106),
         ("env-digit-start-key-err", "env", b"1BAD=val\n", 105),
         ("env-missing-eq-err", "env", b"JUST_A_KEY\n", 105),
         ("env-ctrl-byte-err", "env", b"K=v\x04\n", 106),
@@ -590,7 +606,7 @@ def main() -> None:
         ("ini-unclosed-dquote-err", "ini", b'[s]\nk="abc\n', 106),
         ("env-empty-key-err", "env", b"=val\n", 105),
     ]
-    assert len(vectors) >= 316, f"expected >=316 vectors, got {len(vectors)}"
+    assert len(vectors) >= 334, f"expected >=334 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"

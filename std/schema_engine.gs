@@ -161,10 +161,12 @@ fn ini_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
   let c = ub(st, 4096 + i) in
+  let pcr = gs_get(st, 31) in
   // Security check: NUL or control chars other than \t(9), \n(10), \r(13)
   (c == 0 || (c < 32 && c != 9 && c != 10 && c != 13)) ? (let u = set_err(st, 106) in acc + (u & 0)) :
-  (c == 13) ? acc :
-  (c == 10) ? (let u = ini_finish_line(st) in acc + (u & 0)) :
+  (pcr == 1 && c != 10) ? (let u = set_err(st, 105) in acc + (u & 0)) :
+  (c == 13) ? (let u = gs_set(st, 31, 1) in acc + (u & 0)) :
+  (c == 10) ? (let u0 = gs_set(st, 31, 0) in let u = ini_finish_line(u0) in acc + (u & 0)) :
   let lk = gs_get(st, 9) in
   (lk == 1) ? acc :
   let lws = gs_get(st, 18) in
@@ -209,11 +211,15 @@ fn ini_step(acc:int, i:int, st:int) -> int =
   (let u = gs_set(s1, 14, gs_get(s1, 14) + 1) in acc + (u & 0));
 
 fn parse_ini(st:int, nlen:int) -> int =
-  let z = iterate(ini_step, nlen, 0, st) in
-  let s1 = ini_finish_line(st + (z & 0)) in
-  let err = gs_get(s1, 0) in
+  let s0 = gs_set(st, 31, 0) in
+  let z = iterate(ini_step, nlen, 0, s0) in
+  let s1 = s0 + (z & 0) in
+  let pcr_eof = gs_get(s1, 31) in
+  let s2 = ini_finish_line(s1) in
+  let err = gs_get(s2, 0) in
   err != 0 ? err :
-  let keys = gs_get(s1, 1) in
+  (pcr_eof != 0) ? 105 :
+  let keys = gs_get(s2, 1) in
   (keys > fmt_max_keys(1)) ? 103 : 0;
 
 // ============================================================
@@ -513,9 +519,11 @@ fn toml_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
   let c = ub(st, 4096 + i) in
+  let pcr = gs_get(st, 31) in
   (c == 0 || (c < 32 && c != 9 && c != 10 && c != 13)) ? (let u = set_err(st, 106) in acc + (u & 0)) :
-  (c == 13) ? acc :
-  (c == 10) ? (let u = toml_finish_line(st) in acc + (u & 0)) :
+  (pcr == 1 && c != 10) ? (let u = set_err(st, 105) in acc + (u & 0)) :
+  (c == 13) ? (let u = gs_set(st, 31, 1) in acc + (u & 0)) :
+  (c == 10) ? (let u0 = gs_set(st, 31, 0) in let u = toml_finish_line(u0) in acc + (u & 0)) :
   let lk = gs_get(st, 9) in
   (lk == 1) ? acc :
   let lws = gs_get(st, 18) in
@@ -580,11 +588,15 @@ fn toml_step(acc:int, i:int, st:int) -> int =
   (let u = gs_set(s1, 14, gs_get(s1, 14) + 1) in acc + (u & 0));
 
 fn parse_toml(st:int, nlen:int) -> int =
-  let z = iterate(toml_step, nlen, 0, st) in
-  let s1 = toml_finish_line(st + (z & 0)) in
-  let err = gs_get(s1, 0) in
+  let s0 = gs_set(st, 31, 0) in
+  let z = iterate(toml_step, nlen, 0, s0) in
+  let s1 = s0 + (z & 0) in
+  let pcr_eof = gs_get(s1, 31) in
+  let s2 = toml_finish_line(s1) in
+  let err = gs_get(s2, 0) in
   err != 0 ? err :
-  (gs_get(s1, 1) > fmt_max_keys(4)) ? 103 : 0;
+  (pcr_eof != 0) ? 105 :
+  (gs_get(s2, 1) > fmt_max_keys(4)) ? 103 : 0;
 
 // ============================================================
 // FORMAT 5: ENV (KEY=VALUE) Byte-Stream Parser (Strict POSIX)
