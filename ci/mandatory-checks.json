@@ -5644,6 +5644,35 @@
       "category": "runtime",
       "tool": "gs-seed",
       "legacy_obligations": []
+    },
+    {
+      "id": "aarch64-kernel-61-runner-gate",
+      "category": "security",
+      "source": "integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs",
+      "inputs": [
+        "integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc ARM64 Linux 6.12.107 kernel SIGSYS 61/61 verifier strips ttyAMA0 CR/CRLF, checks P0..P60 wait4 statuses, and fails closed on any tampered probe"
+      },
+      "real_failures": [
+        "ttyama0_crlf_parse_drift",
+        "a64_61_probe_table_regression",
+        "a64_61_tamper_accepted"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "D=\"$(mktemp -d /tmp/gs_a64r61.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs \"$D/r1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_61_runner.gs \"$D/r2.elf\" >/dev/null && chmod +x \"$D/r1.elf\" \"$D/r2.elf\" && cmp -s \"$D/r1.elf\" \"$D/r2.elf\" && test \"$(env -i PATH=\"\" \"$D/r1.elf\")\" = \"A64_61_RUNNER_OK\""
+      ],
+      "status": "active",
+      "tool": "gs-seed"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

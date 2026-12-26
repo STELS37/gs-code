@@ -133,13 +133,27 @@ fn put_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
 fn put_allow(b:int, off:int, nr:int) -> int =
   put_insn(b, put_insn(b, off, 21, 0, 1, nr), 6, 0, 0, 2147418112);
 
-fn put_allow_socktype(b:int, off:int, nr:int, stype:int) -> int =
+fn put_allow_arg_eq(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) -> int =
   let i0 = put_insn(b, off, 21, 0, 4, nr) in
-  let i1 = put_insn(b, i0,  32, 0, 0, 24) in
-  let i2 = put_insn(b, i1,  84, 0, 0, 15) in
-  let i3 = put_insn(b, i2,  21, 0, 1, stype) in
+  let i1 = put_insn(b, i0,  32, 0, 0, arg_off) in
+  let i2 = put_insn(b, i1,  84, 0, 0, mask_k) in
+  let i3 = put_insn(b, i2,  21, 0, 1, val_k) in
   let i4 = put_insn(b, i3,   6, 0, 0, 2147418112) in
   put_insn(b, i4, 32, 0, 0, 0);
+
+fn put_allow_arg_ne(b:int, off:int, nr:int, arg_off:int, mask_k:int, bad_k:int) -> int =
+  let i0 = put_insn(b, off, 21, 0, 4, nr) in
+  let i1 = put_insn(b, i0,  32, 0, 0, arg_off) in
+  let i2 = put_insn(b, i1,  84, 0, 0, mask_k) in
+  let i3 = put_insn(b, i2,  21, 1, 0, bad_k) in
+  let i4 = put_insn(b, i3,   6, 0, 0, 2147418112) in
+  put_insn(b, i4, 32, 0, 0, 0);
+
+fn put_allow_socktype(b:int, off:int, nr:int, stype:int) -> int =
+  put_allow_arg_eq(b, off, nr, 24, 15, stype);
+
+fn put_allow_wx(b:int, off:int, nr:int) -> int =
+  put_allow_arg_ne(b, off, nr, 32, 6, 6);
 
 fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o0 = put_insn(b, base, 32, 0, 0, 4) in
@@ -149,11 +163,9 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o4 = (mask & 1) != 0 ? put_allow(b, o3, nr_read(arch)) : o3 in
   let o5 = (mask & 2) != 0 ? put_allow(b, o4, nr_write(arch)) : o4 in
   let o6 = (mask & 4) != 0 ? put_allow(b, put_allow(b, o5, nr_exit_group(arch)), nr_exit(arch)) : o5 in
-  let o7a = (mask & 8) != 0 ? put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, o6, 21, 0, 4, nr_mmap(arch)), 32, 0, 0, 32), 84, 0, 0, 6), 21, 1, 0, 6), 6, 0, 0, 2147418112), 32, 0, 0, 0) : o6 in
-  let o7b = (mask & 8) != 0 ? put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, o7a, 21, 0, 4, nr_mprotect(arch)), 32, 0, 0, 32), 84, 0, 0, 6), 21, 1, 0, 6), 6, 0, 0, 2147418112), 32, 0, 0, 0) : o7a in
-  let o7 = (mask & 8) != 0 ? put_allow(b, o7b, nr_munmap(arch)) : o6 in
+  let o7 = (mask & 8) != 0 ? put_allow(b, put_allow_wx(b, put_allow_wx(b, o6, nr_mmap(arch)), nr_mprotect(arch)), nr_munmap(arch)) : o6 in
   let o8m = (mask & 1024) == 0 ? (arch == 0 ? 4261443 : 4212291) : 4195907 in
-  let o8a = (mask & 16) != 0 && (mask & 32) == 0 ? put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, o7, 21, 0, 4, nr_openat(arch)), 32, 0, 0, 32), 84, 0, 0, o8m), 21, 0, 1, 0), 6, 0, 0, 2147418112), 32, 0, 0, 0) : ((mask & 16) != 0 ? put_allow(b, o7, nr_openat(arch)) : o7) in
+  let o8a = (mask & 16) != 0 && (mask & 32) == 0 ? put_allow_arg_eq(b, o7, nr_openat(arch), 32, o8m, 0) : ((mask & 16) != 0 ? put_allow(b, o7, nr_openat(arch)) : o7) in
   let o8 = (mask & 16) != 0 ? put_allow(b, put_allow(b, o8a, nr_close(arch)), nr_fstat(arch)) : o7 in
   let o9 = (mask & 32) != 0 ? put_allow(b, o8, nr_fsync(arch)) : o8 in
   let o10 = (mask & 64) != 0 ? put_allow(b, put_allow(b, put_allow(b, put_allow(b, put_allow_socktype(b, o9, nr_socket(arch), 1), nr_bind(arch)), nr_listen(arch)), nr_accept4(arch)), nr_setsockopt(arch)) : o9 in
@@ -162,7 +174,7 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
   let o12 = (mask & 256) != 0 ? put_allow(b, put_allow(b, put_allow(b, o11, nr_epoll_create1(arch)), nr_epoll_ctl(arch)), nr_epoll_wait(arch)) : o11 in
   let o13 = (mask & 1024) != 0 ? put_allow(b, o12, nr_getdents64(arch)) : o12 in
   let o14a = (mask & 2048) != 0 ? put_allow(b, put_allow(b, put_allow(b, o13, nr_clone(arch)), nr_execve(arch)), nr_wait4(arch)) : o13 in
-  let o14 = (mask & 2048) != 0 ? put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, put_insn(b, o14a, 21, 0, 4, nr_pipe2(arch)), 32, 0, 0, 24), 84, 0, 0, 4294440959), 21, 0, 1, 0), 6, 0, 0, 2147418112), 32, 0, 0, 0) : o13 in
+  let o14 = (mask & 2048) != 0 ? put_allow_arg_eq(b, o14a, nr_pipe2(arch), 24, 4294440959, 0) : o13 in
   put_insn(b, o14, 6, 0, 0, deny_ret_val(deny));
 
 fn write_ehdr_arch(b:int, e_machine:int) -> int =

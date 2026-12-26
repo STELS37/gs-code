@@ -59,7 +59,7 @@ effect(mmap) fn kh_allow(b:int, off:int, nr:int) -> int =
   let o1 = kh_insn(b, off, 21, 0, 1, nr) in
   kh_insn(b, o1, 6, 0, 0, kh_ret_allow());
 
-effect(mmap) fn kh_allow_socktype(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) -> int =
+effect(mmap) fn kh_allow_arg_eq(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) -> int =
   let o1 = kh_insn(b, off, 21, 0, 4, nr) in
   let o2 = kh_insn(b, o1, 32, 0, 0, arg_off) in
   let o3 = kh_insn(b, o2, 84, 0, 0, mask_k) in
@@ -67,13 +67,19 @@ effect(mmap) fn kh_allow_socktype(b:int, off:int, nr:int, arg_off:int, mask_k:in
   let o5 = kh_insn(b, o4, 6, 0, 0, kh_ret_allow()) in
   kh_insn(b, o5, 32, 0, 0, 0);
 
-effect(mmap) fn kh_allow_wx(b:int, off:int, nr:int) -> int =
+effect(mmap) fn kh_allow_arg_ne(b:int, off:int, nr:int, arg_off:int, mask_k:int, bad_k:int) -> int =
   let o1 = kh_insn(b, off, 21, 0, 4, nr) in
-  let o2 = kh_insn(b, o1, 32, 0, 0, 32) in
-  let o3 = kh_insn(b, o2, 84, 0, 0, 6) in
-  let o4 = kh_insn(b, o3, 21, 1, 0, 6) in
+  let o2 = kh_insn(b, o1, 32, 0, 0, arg_off) in
+  let o3 = kh_insn(b, o2, 84, 0, 0, mask_k) in
+  let o4 = kh_insn(b, o3, 21, 1, 0, bad_k) in
   let o5 = kh_insn(b, o4, 6, 0, 0, kh_ret_allow()) in
   kh_insn(b, o5, 32, 0, 0, 0);
+
+effect(mmap) fn kh_allow_socktype(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) -> int =
+  kh_allow_arg_eq(b, off, nr, arg_off, mask_k, val_k);
+
+effect(mmap) fn kh_allow_wx(b:int, off:int, nr:int) -> int =
+  kh_allow_arg_ne(b, off, nr, 32, 6, 6);
 
 effect(mmap) fn kh_build_bpf(b:int, base:int, mask:int) -> int =
   let o0 = kh_insn(b, base, 32, 0, 0, 4) in
