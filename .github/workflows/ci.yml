@@ -7397,6 +7397,34 @@ jobs:
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/yadifa-checkzone-hdr-pure-gs/yadifa_checkzone_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: yadifa-checkzone-hdr-pure-gs' >&2; exit 1; }
 
+      - name: Verify amnezia-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/amnezia-json-cfg-hdr-pure-gs/_gate.elf >/dev/null || { echo 'FAIL: amnezia-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify djbdns-checkzone-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/djbdns-checkzone-hdr-pure-gs/djbdns_checkzone_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: djbdns-checkzone-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify nodemon-service-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nodemon-service-hdr-pure-gs/nodemon_service_hdr_pure.elf >/dev/null || { echo 'FAIL: nodemon-service-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-usertype-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-usertype-conf-etc-hdr-pure-gs/pam_usertype_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-usertype-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify scylladb-toml-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/scylladb-toml-hdr-pure-gs/scylladb_toml_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: scylladb-toml-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-analytic-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-analytic-conf-hdr-pure-gs/splunk_analytic_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-analytic-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-basic-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-basic-hdr-pure-gs/systemd_networkd_act_basic_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-basic-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vault-ha-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-ha-hcl-hdr-pure-gs/vault_ha_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vault-ha-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify vertica-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vertica-json-cfg-hdr-pure-gs/vertica_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: vertica-json-cfg-hdr-pure-gs' >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
