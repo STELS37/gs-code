@@ -802,22 +802,48 @@ fn find_tab_or_nl(b:int, base:int, pos:int, end:int) -> int =
 
 // Find byte ch in b[base + pos .. base + end)
 effect(mmap)
-fn find_ch_step(b:int, i:int) -> int =
-  let stop = rd64(b, 2064) in
-  let pos = rd64(b, 2072) in
-  let ch = rd64(b, 2080) in
-  let base = rd64(b, 2048) in
-  let z = (stop != 0) ? 0 :
-    (buf_byte(b, base + pos + i) == ch ? (wr64(b, 2072, pos + i) + wr64(b, 2064, 1)) : 0) in
-  b + (z & 0);
+fn find_ch_match8(b:int, addr:int, ch:int) -> int =
+  buf_byte(b, addr) == ch ? 0 :
+  (buf_byte(b, addr + 1) == ch ? 1 :
+  (buf_byte(b, addr + 2) == ch ? 2 :
+  (buf_byte(b, addr + 3) == ch ? 3 :
+  (buf_byte(b, addr + 4) == ch ? 4 :
+  (buf_byte(b, addr + 5) == ch ? 5 :
+  (buf_byte(b, addr + 6) == ch ? 6 : 7))))));
+
+effect(mmap)
+fn find_ch_wstep(b:int, _i:int) -> int =
+  let stop = buf_u64(b, 2064) in
+  stop != 0 ? b :
+  (let cur = buf_u64(b, 2072) in
+   let end = buf_u64(b, 2056) in
+   cur >= end ? (buf_set_u64(b, 2064, 1) & 0) + b :
+   (let base = buf_u64(b, 2048) in
+    let ch = buf_u64(b, 2080) in
+    cur + 8 <= end ?
+      (let x = buf_u64(b, base + cur) ^ (ch * 72340172838076673) in
+       let m = (x - 72340172838076673) & (x ^ -1) & -9187201950435737472 in
+       m != 0 ?
+         ((buf_set_u64(b, 2072, cur + find_ch_match8(b, base + cur, ch)) & 0) +
+          (buf_set_u64(b, 2064, 1) & 0) + b) :
+         ((buf_set_u64(b, 2072, cur + 8) & 0) + b)) :
+      (buf_byte(b, base + cur) == ch ?
+         ((buf_set_u64(b, 2064, 1) & 0) + b) :
+         ((buf_set_u64(b, 2072, cur + 1) & 0) + b))));
 
 effect(mmap)
 fn find_ch(b:int, base:int, pos:int, end:int, ch:int) -> int =
   pos >= end ? end :
-  (let z = wr64(b, 2048, base) + wr64(b, 2056, end) + wr64(b, 2064, 0) + wr64(b, 2072, pos) + wr64(b, 2080, ch) in
-   let b1 = iterate(find_ch_step, end - pos, b) + (z & 0) in
-   let r = rd64(b1, 2072) in
-   (r == pos && buf_byte(b1, base + pos) != ch) ? end : r);
+  (let n = end - pos in
+   let steps = (n >> 3) + 8 in
+   let z = (buf_set_u64(b, 2048, base) & 0) +
+           (buf_set_u64(b, 2056, end) & 0) +
+           (buf_set_u64(b, 2064, 0) & 0) +
+           (buf_set_u64(b, 2072, pos) & 0) +
+           (buf_set_u64(b, 2080, ch & 255) & 0) in
+   let b1 = iterate(find_ch_wstep, steps, b) + (z & 0) in
+   let r = buf_u64(b1, 2072) in
+   r >= end ? end : r);
 
 // Chunked scan for newline (fast even on 1 MiB buffers)
 effect(mmap)
