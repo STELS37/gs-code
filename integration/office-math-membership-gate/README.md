@@ -140,3 +140,13 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - Guard `88`: deterministic checksum/digest chain advance (`prev_hash` + `seq` + `payload_len` -> exact non-zero next hash; rejects seq rollback or zero digest).
   - Guard `89`: deterministic quota/ledger partition conservation (`p0 + p1 + p2 + free_part == total_cap`; rejects leak or over-allocation).
   - Guard `90`: deterministic state-machine transition whitelist (`from_state`/`to_state`/`legal_mask` packed in `trans_cfg`; rejects illegal jump/empty mask).
+
+### MP-6w Quad-Domain CAS Attestation (`mp2n=0` `396/396` + `v23` Strict Headroom)
+- **Verified at**: `86a32162e8621a4d9fa0adae175b06dce1dd6b8c` (`ELF_COUNT_TRACKED=7`, `WASM_COUNT=0`, `PY_COUNT=67`, `CI_LINES=33`, `PRECOMMIT_LINES=34`, `sh .githooks/pre-commit rc=0`; live prod `/opt/office-internal-managers/current` strictly untouched).
+- **`sh scripts/gs office-math-gate`**: `OFFICE_MATH_GATE=PASS` (`selftest=0`, `mig78=0`, `fx_v2=0`, `adv=0`, `mp2f=0`, `mp2g=0`, `mp2h=0`, `mp2i=0`, `mp2j=0`, `mp2k=0`, `mp2l=0`, `mp2m=0`, `mp2n=0`, `om_gov_failclosed=-1`, `om_gov_emerg=9001`, `tender_offer=0`).
+- **`supply-chain-verify --json --strict-headroom`**: `rc=0`, `status=PASS`, `elf_ok=7/7`, `total_bytes=733320`, `cap_bytes=1048576`, `headroom_bytes=315256`, `headroom_warn=false`, `zero_libc=true`.
+- **Quad-domain shared CAS under `env -i PATH=""`** (Office + Game `std/game_loop_contract.gs` + Server `std/phase24_http_kv_gate.gs` + Supply-Chain report, zero cross-talk):
+  - `pins-list`: `GS_PINS_LIST=OK total=4 live=4 missing=0`.
+  - `receipts-verify-all --json "$CAS"`: `status=PASS`, `total=4`, `pass=4`, `fail=0`.
+  - `cache-stats --json "$CAS"`: `status=OK`, `files=4`, `valid=4`, `corrupt=0`, `non_cas=0`, `total_bytes=128869`.
+  - `cache-gc --dry-run --json "$CAS"`: `rc=0`, `status=OK`, `scanned=4`, `kept=4`, `pins_consumers=4`, `pinned_kept=4`, `bytes_freed=0`, `dry_run=true`.
