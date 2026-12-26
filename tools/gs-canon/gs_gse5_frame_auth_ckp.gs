@@ -1,4 +1,5 @@
 import "gs_pqc_keccak_lib.gs"
+import "gs_gsck_lib.gs"
 // tools/gs-canon/gs_gse5_frame_auth_ckp.gs
 // Pure-GS zero-libc GSE5 PQC-Only frame authentication (all 96 body bytes)
 // with full FIPS 202 SHAKE256 256-bit MAC (constant-time compare)
@@ -200,115 +201,30 @@ fn ga_replay_check_update(st:int, ep:int, seq:int) -> int =
 effect(mmap)
 fn ga_ckp_save_mem(mem:int, st:int) -> int =
   let ck = mem + 2816 in
-  let _m0 = pk_sb(ck, 0, 71) in
-  let _m1 = pk_sb(ck, 1, 83) in
-  let _m2 = pk_sb(ck, 2, 67) in
-  let _m3 = pk_sb(ck, 3, 75) in
-  let _e  = ga_put32le(ck, 4, ga_get64le(st, 0)) in
-  let _hi = ga_put64le(ck, 8, ga_get64le(st, 8)) in
-  let _w  = ga_put64le(ck, 16, ga_get64le(st, 16)) in
-  let _r  = ga_put64le(ck, 24, 0) in
-  let _h  = ga_shake256_mac_32(mem + ((_m0 + _m1 + _m2 + _m3 + _e + _hi + _w + _r) & 0), 71, 83, 67, 75, ck, 0) in
+  let _w = gsck_write_hdr(ck, ga_get64le(st, 0), ga_get64le(st, 8), ga_get64le(st, 16)) in
+  let _h = ga_shake256_mac_32(mem + (_w & 0), 71, 83, 67, 75, ck, 0) in
   ga_store_tag32(mem + (_h & 0), ck + 32);
 
 effect(mmap)
 fn ga_ckp_load_mem(mem:int, ck_len:int, st_out:int) -> int =
   let ck = mem + 2816 in
-  (ck_len != 64) ? 52 :
-  (pk_u8(ck, 0) != 71 || pk_u8(ck, 1) != 83 || pk_u8(ck, 2) != 67 || pk_u8(ck, 3) != 75) ? 52 :
-  (ga_get64le(ck, 24) != 0) ? 52 :
+  (gsck_hdr_valid(ck, ck_len) != 1) ? 52 :
   let _h = ga_shake256_mac_32(mem, 71, 83, 67, 75, ck, 0) in
-  (ga_ct_eq32(mem + (_h & 0), ck + 32) != 0) ? 52 :
+  (gsck_ct_eq32(mem + (_h & 0), ck + 32) != 1) ? 52 :
   ga_st_set(st_out, ga_get32le(ck, 4), ga_get64le(ck, 8), ga_get64le(ck, 16));
 
-// Atomic disk save: write 64B GSCK to <path>.tmp -> fsync -> close -> rename(<path>.tmp, <path>).
-effect(mmap)
-fn ga_cstr_copy_step(len:int, i:int, mem:int) -> int =
-  let src = ga_get64le(mem, 4096) in
-  (i != len) ? len :
-  let ch = pk_u8(src, i) in
-  (ch == 0) ? len :
-  let _0 = pk_sb(mem, 3584 + i, ch) in
-  len + 1 + (_0 & 0);
-
-effect(mmap)
-fn ga_make_tmp_path(mem:int, path:int) -> int =
-  let _s = ga_put64le(mem, 4096, path) in
-  let n = iterate(ga_cstr_copy_step, 480, _s & 0, mem) in
-  (n <= 0 || n >= 480) ? 0 :
-  let _0 = pk_sb(mem, 3584 + n + 0, 46) in
-  let _1 = pk_sb(mem, 3584 + n + 1, 116) in
-  let _2 = pk_sb(mem, 3584 + n + 2, 109) in
-  let _3 = pk_sb(mem, 3584 + n + 3, 112) in
-  let _4 = pk_sb(mem, 3584 + n + 4, 0) in
-  n + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap)
-fn ga_last_slash_step(last:int, i:int, mem:int) -> int =
-  let ch = pk_u8(mem, 3584 + i) in
-  (ch == 47) ? i : last;
-
-effect(mmap)
-fn ga_copy_dir_step(acc:int, i:int, mem:int) -> int =
-  let _0 = pk_sb(mem, 4608 + i, pk_u8(mem, 3584 + i)) in
-  acc + (_0 & 0);
-
-// Extracts parent directory of tmp path (mem+3584, len n) into mem+4608 (or "." if no '/').
-effect(mmap)
-fn ga_make_parent_dir(mem:int, n:int) -> int =
-  let last = iterate(ga_last_slash_step, n, 0 - 1, mem) in
-  (last < 0) ? (
-    let _0 = pk_sb(mem, 4608, 46) in
-    let _1 = pk_sb(mem, 4609, 0) in
-    (_0 + _1) & 0
-  ) :
-  (last == 0) ? (
-    let _0 = pk_sb(mem, 4608, 47) in
-    let _1 = pk_sb(mem, 4609, 0) in
-    (_0 + _1) & 0
-  ) :
-  let _c = iterate(ga_copy_dir_step, last, 0, mem) in
-  let _z = pk_sb(mem, 4608 + last, 0) in
-  (_c + _z) & 0;
-
-// Atomic hardened disk save:
-//   O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW (131649), mode 0600 (384)
-//   -> write(64) -> fsync(fd) -> close(fd) -> rename(tmp, path)
-//   -> openat(parent_dir, O_RDONLY|O_DIRECTORY|O_NOFOLLOW (196608)) -> fsync(dfd) -> close(dfd).
+// Atomic hardened disk save via shared gs_gsck_lib.gs.
 effect(mmap,openat,write,fsync,close,rename)
 fn ga_ckp_save_disk(mem:int, st:int, path:int) -> int =
-  let n = ga_make_tmp_path(mem, path) in
-  (n <= 0) ? 51 :
   let _cs = ga_ckp_save_mem(mem, st) in
-  let tpath = mem + 3584 in
-  let fd = sys_openat(0 - 100, tpath, 131649, 384) in
-  (fd < 0) ? 53 :
-  let nw = sys_write(fd, mem + 2816 + (_cs & 0), 64) in
-  let fs = sys_fsync(fd) in
-  let cl = sys_close(fd) in
-  (nw != 64 || fs != 0 || cl != 0) ? 54 :
-  (sys_rename(tpath, path) != 0) ? 55 :
-  let _pd = ga_make_parent_dir(mem, n) in
-  let dfd = sys_openat(0 - 100, mem + 4608 + (_pd & 0), 196608, 0) in
-  (dfd < 0) ? 56 :
-  let dfs = sys_fsync(dfd) in
-  let dcl = sys_close(dfd) in
-  (dfs != 0 || dcl != 0) ? 56 :
-  0;
+  gsck_disk_commit(mem + 2816 + (_cs & 0), path, mem + 3584, mem + 4608);
 
-// Hardened disk load:
-//   O_RDONLY|O_NOFOLLOW (131072) -> fstat regular file & exact mode 0600 (33152) -> read(65) == 64 -> MAC check.
+// Hardened disk load via shared gs_gsck_lib.gs.
 effect(mmap,openat,read,close,fstat)
 fn ga_ckp_load_disk(mem:int, path:int, st_out:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
-  (fd < 0) ? 52 :
-  let fst = sys_fstat(fd, mem + 4224) in
-  let mode = (fst == 0) ? (ga_get32le(mem, 4224 + 24) & 65535) : 0 in
-  (fst != 0 || mode != 33152) ? (let _c0 = sys_close(fd) in 52 + (_c0 & 0)) :
-  let nr = sys_read(fd, mem + 2816, 65) in
-  let cl = sys_close(fd) in
-  (nr != 64 || cl != 0) ? 52 :
-  ga_ckp_load_mem(mem, nr, st_out);
+  let rc = gsck_disk_read_verified(path, mem + 2816, mem + 4224) in
+  (rc != 0) ? rc :
+  ga_ckp_load_mem(mem, 64, st_out);
 
 effect(mmap)
 fn ga_magic_flip_step(acc:int, i:int, mem:int) -> int =

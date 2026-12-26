@@ -1,3 +1,4 @@
+import "../../../tools/gs-canon/gs_gsck_lib.gs"
 // apps/pure-gs/myvpn/pqc_vpn_proto.gs
 // Pure-GS PQC-Only VPN Protocol (GS-PURE-VPN-44).
 // Real FIPS 202 SHAKE256 + RFC 8439 ChaCha20-Poly1305 AEAD + PQC-Only framing.
@@ -1268,35 +1269,6 @@ fn pv_run_selftest(m:int) -> int =
 // Reject codes: 51=bad path, 52=load/mode/symlink/magic/mac fail, 53=open tmp, 54=write/fsync/close, 55=rename, 56=dir fsync.
 
 effect(mmap)
-fn pv_gsck_cstr_step(len:int, i:int, dst:int, src:int) -> int =
-  (i != len) ? len :
-  let ch = buf_byte(src, i) & 255 in
-  (ch == 0) ? len :
-  let _0 = buf_set_byte(dst, i, ch) in
-  len + 1 + (_0 & 0);
-
-effect(mmap)
-fn pv_gsck_last_slash(last:int, i:int, buf:int) -> int =
-  ((buf_byte(buf, i) & 255) == 47) ? i : last;
-
-effect(mmap)
-fn pv_gsck_make_tmp(tbuf:int, path:int) -> int =
-  let n = iterate(pv_gsck_cstr_step, 480, 0, tbuf, path) in
-  (n <= 0 || n >= 480) ? 0 :
-  let _0 = (buf_set_byte(tbuf, n, 46) & 0) + (buf_set_byte(tbuf, n + 1, 116) & 0) +
-           (buf_set_byte(tbuf, n + 2, 109) & 0) + (buf_set_byte(tbuf, n + 3, 112) & 0) +
-           (buf_set_byte(tbuf, n + 4, 0) & 0) in
-  n + _0;
-
-effect(mmap)
-fn pv_gsck_make_parent(dbuf:int, tbuf:int, n:int) -> int =
-  let last = iterate(pv_gsck_last_slash, n, 0 - 1, tbuf) in
-  (last < 0) ? ((buf_set_byte(dbuf, 0, 46) & 0) + (buf_set_byte(dbuf, 1, 0) & 0)) :
-  (last == 0) ? ((buf_set_byte(dbuf, 0, 47) & 0) + (buf_set_byte(dbuf, 1, 0) & 0)) :
-  let _c = iterate(pv_copy_step, last, dbuf, tbuf) in
-  ((_c & 0) + (buf_set_byte(dbuf, last, 0) & 0));
-
-effect(mmap)
 fn pv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int) -> int =
   let _k0 = (buf_set_u64(mac_in, 0, buf_u64(key32, 0)) & 0) +
             (buf_set_u64(mac_in, 8, buf_u64(key32, 8)) & 0) +
@@ -1312,64 +1284,30 @@ fn pv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int) -> int =
 
 effect(mmap)
 fn pv_gsck_save_mem(st:int, key32:int, ck64:int, work:int) -> int =
-  let _h = (buf_set_byte(ck64, 0, 71) & 0) + (buf_set_byte(ck64, 1, 83) & 0) +
-           (buf_set_byte(ck64, 2, 67) & 0) + (buf_set_byte(ck64, 3, 75) & 0) +
-           (pv_p32le(ck64, 4, buf_u64(st, 8)) & 0) +
-           (buf_set_u64(ck64, 8, buf_u64(st, 16)) & 0) +
-           (buf_set_u64(ck64, 16, buf_u64(st, 24)) & 0) +
-           (buf_set_u64(ck64, 24, 0) & 0) in
-  let _m = pv_gsck_mac(key32, ck64, ck64 + 32, work + 64, work + 2048) in
+  let _h = gsck_write_hdr(ck64, buf_u64(st, 8), buf_u64(st, 16), buf_u64(st, 24)) in
+  let _m = pv_gsck_mac(key32, ck64 + _h, ck64 + 32, work + 64, work + 2048) in
   (_h + _m) & 0;
 
 effect(mmap)
 fn pv_gsck_load_mem(ck64:int, ck_len:int, key32:int, st_out:int, work:int) -> int =
-  (ck_len != 64) ? 52 :
-  ((buf_byte(ck64, 0) & 255) != 71 || (buf_byte(ck64, 1) & 255) != 83 ||
-   (buf_byte(ck64, 2) & 255) != 67 || (buf_byte(ck64, 3) & 255) != 75) ? 52 :
-  (buf_u64(ck64, 24) != 0) ? 52 :
+  (gsck_hdr_valid(ck64, ck_len) != 1) ? 52 :
   let out32 = work + 192 in
   let _m = pv_gsck_mac(key32, ck64, out32, work + 64, work + 2048) in
-  (pv_ct_eq32(out32, ck64 + 32) != 1) ? (52 + (_m & 0)) :
+  (gsck_ct_eq32(out32, ck64 + 32) != 1) ? (52 + (_m & 0)) :
   ((buf_set_u64(st_out, 8, pv_g32le(ck64, 4)) & 0) +
    (buf_set_u64(st_out, 16, buf_u64(ck64, 8)) & 0) +
    (buf_set_u64(st_out, 24, buf_u64(ck64, 16)) & 0));
 
 effect(mmap, openat, write, fsync, close, rename)
 fn pv_gsck_save_disk(st:int, key32:int, path:int, work:int) -> int =
-  let tbuf = work + 512 in
-  let n = pv_gsck_make_tmp(tbuf, path) in
-  (n <= 0) ? 51 :
-  let ck64 = work in
-  let _cs = pv_gsck_save_mem(st, key32, ck64, work) in
-  let fd = sys_openat(0 - 100, tbuf, 131649, 384) in
-  (fd < 0) ? 53 :
-  let nw = sys_write(fd, ck64 + (_cs & 0), 64) in
-  let fs = sys_fsync(fd) in
-  let cl = sys_close(fd) in
-  (nw != 64 || fs != 0 || cl != 0) ? 54 :
-  (sys_rename(tbuf, path) != 0) ? 55 :
-  let dbuf = work + 1024 in
-  let _pd = pv_gsck_make_parent(dbuf, tbuf, n) in
-  let dfd = sys_openat(0 - 100, dbuf + (_pd & 0), 196608, 0) in
-  (dfd < 0) ? 56 :
-  let dfs = sys_fsync(dfd) in
-  let dcl = sys_close(dfd) in
-  (dfs != 0 || dcl != 0) ? 56 :
-  0;
+  let _cs = pv_gsck_save_mem(st, key32, work, work) in
+  gsck_disk_commit(work + (_cs & 0), path, work + 512, work + 1024);
 
 effect(mmap, openat, read, close, fstat)
 fn pv_gsck_load_disk(path:int, key32:int, st_out:int, work:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
-  (fd < 0) ? 52 :
-  let stbuf = work + 1536 in
-  let fst = sys_fstat(fd, stbuf) in
-  let mode = (fst == 0) ? (pv_g32le(stbuf, 24) & 65535) : 0 in
-  (fst != 0 || mode != 33152) ? (let _c0 = sys_close(fd) in 52 + (_c0 & 0)) :
-  let ck64 = work in
-  let nr = sys_read(fd, ck64, 65) in
-  let cl = sys_close(fd) in
-  (nr != 64 || cl != 0) ? 52 :
-  pv_gsck_load_mem(ck64, nr, key32, st_out, work);
+  let rc = gsck_disk_read_verified(path, work, work + 1536) in
+  (rc != 0) ? rc :
+  pv_gsck_load_mem(work, 64, key32, st_out, work);
 
 effect(mmap, openat, read, write, fsync, close, rename, fstat)
 fn pv_run_gsck(m:int, sub:int, path:int) -> int =

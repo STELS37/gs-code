@@ -1,4 +1,5 @@
 import "../../../tools/gs-canon/gs_pqc_keccak_lib.gs"
+import "../../../tools/gs-canon/gs_gsck_lib.gs"
 // apps/pure-gs/myvpn/pqc_vpn_udp_live.gs
 // Phase 4 Product A: Live PQC-Only VPN (GS-PURE-VPN-44) Real UDP Loopback Tunnel & Security Gate
 // Strict PQC-Only (FIPS 203 ML-KEM-768/1024 + FIPS 204 ML-DSA-65/87; ZERO classical X25519/RSA/ECDSA)
@@ -98,44 +99,9 @@ fn now_us(ts:int) -> int =
   rd64(ts, 0) * 1000000 + (rd64(ts, 8) / 1000) + (r & 0);
 
 // Peer B (child): receive 1000 encrypted DATA frames on UDP, decrypt+verify+echo back
-// Hardened GSCK 64 B persistent anti-replay checkpoint (O_NOFOLLOW, 0600 fstat, parent fsync, CT SHAKE256 MAC)
-effect(mmap) fn uv_cstr_step(len:int, i:int, dst:int, src:int) -> int =
-  (i != len) ? len :
-  let ch = buf_byte(src, i) & 255 in
-  (ch == 0) ? len :
-  let _0 = buf_set_byte(dst, i, ch) in
-  len + 1 + (_0 & 0);
-
-effect(mmap) fn uv_last_slash(last:int, i:int, buf:int) -> int =
-  ((buf_byte(buf, i) & 255) == 47) ? i : last;
-
-effect(mmap) fn uv_copy_step(i:int, dst:int, src:int) -> int =
-  buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0;
-
+// Hardened GSCK 64 B persistent anti-replay checkpoint via shared tools/gs-canon/gs_gsck_lib.gs
 effect(mmap) fn uv_copy_to_kscr_step(acc:int, i:int, dst:int, src:int) -> int =
   acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
-
-effect(mmap) fn uv_gsck_make_tmp(tbuf:int, path:int) -> int =
-  let n = iterate(uv_cstr_step, 480, 0, tbuf, path) in
-  (n <= 0 || n >= 480) ? 0 :
-  let _0 = (buf_set_byte(tbuf, n, 46) & 0) + (buf_set_byte(tbuf, n + 1, 116) & 0) +
-           (buf_set_byte(tbuf, n + 2, 109) & 0) + (buf_set_byte(tbuf, n + 3, 112) & 0) +
-           (buf_set_byte(tbuf, n + 4, 0) & 0) in
-  n + _0;
-
-effect(mmap) fn uv_gsck_make_parent(dbuf:int, tbuf:int, n:int) -> int =
-  let last = iterate(uv_last_slash, n, 0 - 1, tbuf) in
-  (last < 0) ? ((buf_set_byte(dbuf, 0, 46) & 0) + (buf_set_byte(dbuf, 1, 0) & 0)) :
-  (last == 0) ? ((buf_set_byte(dbuf, 0, 47) & 0) + (buf_set_byte(dbuf, 1, 0) & 0)) :
-  let _c = iterate(uv_copy_to_kscr_step, last, 0, dbuf, tbuf) in
-  ((_c & 0) + (buf_set_byte(dbuf, last, 0) & 0));
-
-effect(mmap) fn uv_ct_eq32(a:int, b:int) -> int =
-  let d = (buf_u64(a, 0) ^ buf_u64(b, 0)) |
-          (buf_u64(a, 8) ^ buf_u64(b, 8)) |
-          (buf_u64(a, 16) ^ buf_u64(b, 16)) |
-          (buf_u64(a, 24) ^ buf_u64(b, 24)) in
-  d == 0 ? 1 : 0;
 
 effect(mmap) fn uv_shake256_32(in_buf:int, in_len:int, out_buf:int, kscr:int) -> int =
   let _rc = pk_init_rc(kscr) in
@@ -168,53 +134,20 @@ effect(mmap) fn uv_gsck_mac(key32:int, ck32:int, out32:int, mac_in:int, kscr:int
 
 effect(mmap, openat, write, fsync, close, rename)
 fn uv_gsck_save_disk(mem:int, ep:int, seq_hi:int, win64:int, path:int) -> int =
-  let kscr = mem + 4096 in
   let ck64 = mem + 6144 in
-  let key32 = mem + 6208 in
-  let mac_in = mem + 6240 in
-  let tbuf = mem + 6400 in
-  let dbuf = mem + 6912 in
-  let n = uv_gsck_make_tmp(tbuf, path) in
-  (n <= 0) ? 51 :
-  let _h = (sb(ck64, 0, 71) + sb(ck64, 1, 83) + sb(ck64, 2, 67) + sb(ck64, 3, 75) +
-            wr32(ck64, 4, ep) + wr64(ck64, 8, seq_hi) + wr64(ck64, 16, win64) + wr64(ck64, 24, 0)) & 0 in
-  let _m = uv_gsck_mac(key32, ck64 + _h, ck64 + 32, mac_in, kscr) in
-  let fd = sys_openat(0 - 100, tbuf, 131649, 384) in
-  (fd < 0) ? 53 :
-  let nw = sys_write(fd, ck64 + (_m & 0), 64) in
-  let fs = sys_fsync(fd) in
-  let cl = sys_close(fd) in
-  (nw != 64 || fs != 0 || cl != 0) ? 54 :
-  (sys_rename(tbuf, path) != 0) ? 55 :
-  let _pd = uv_gsck_make_parent(dbuf, tbuf, n) in
-  let dfd = sys_openat(0 - 100, dbuf + (_pd & 0), 196608, 0) in
-  (dfd < 0) ? 56 :
-  let dfs = sys_fsync(dfd) in
-  let dcl = sys_close(dfd) in
-  (dfs != 0 || dcl != 0) ? 56 : 0;
+  let _h = gsck_write_hdr(ck64, ep, seq_hi, win64) in
+  let _m = uv_gsck_mac(mem + 6208, ck64 + _h, ck64 + 32, mem + 6240, mem + 4096) in
+  gsck_disk_commit(ck64 + (_m & 0), path, mem + 6400, mem + 6912);
 
 effect(mmap, openat, read, close, fstat)
 fn uv_gsck_load_disk(mem:int, path:int) -> int =
-  let kscr = mem + 4096 in
   let ck64 = mem + 6144 in
-  let key32 = mem + 6208 in
-  let mac_in = mem + 6240 in
   let calc32 = mem + 6336 in
-  let stbuf = mem + 7424 in
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
-  (fd < 0) ? 52 :
-  let fst = sys_fstat(fd, stbuf) in
-  let mode = (fst == 0) ? (rd32(stbuf, 24) & 65535) : 0 in
-  (fst != 0 || mode != 33152) ? (let _c0 = sys_close(fd) in 52 + (_c0 & 0)) :
-  let nr = sys_read(fd, ck64, 65) in
-  let cl = sys_close(fd) in
-  (nr != 64 || cl != 0) ? 52 :
-  (ub(ck64, 0) != 71 || ub(ck64, 1) != 83 || ub(ck64, 2) != 67 || ub(ck64, 3) != 75) ? 52 :
-  (rd64(ck64, 24) != 0) ? 52 :
-  let _m = uv_gsck_mac(key32, ck64, calc32, mac_in, kscr) in
-  (uv_ct_eq32(calc32 + (_m & 0), ck64 + 32) != 1) ? 52 :
-  let _s = (wr64(mem, 96, rd32(ck64, 4)) + wr64(mem, 104, rd64(ck64, 8)) + wr64(mem, 88, rd64(ck64, 16))) & 0 in
-  _s;
+  let rc = gsck_disk_read_verified(path, ck64, mem + 7424) in
+  (rc != 0) ? rc :
+  let _m = uv_gsck_mac(mem + 6208, ck64, calc32, mem + 6240, mem + 4096) in
+  (gsck_ct_eq32(calc32 + (_m & 0), ck64 + 32) != 1) ? 52 :
+  (wr64(mem, 96, rd32(ck64, 4)) + wr64(mem, 104, rd64(ck64, 8)) + wr64(mem, 88, rd64(ck64, 16))) & 0;
 
 effect(mmap) fn uv_win64_advance(win:int, delta:int) -> int =
   (delta <= 0) ? win :
