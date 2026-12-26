@@ -150,3 +150,10 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - `receipts-verify-all --json "$CAS"`: `status=PASS`, `total=4`, `pass=4`, `fail=0`.
   - `cache-stats --json "$CAS"`: `status=OK`, `files=4`, `valid=4`, `corrupt=0`, `non_cas=0`, `total_bytes=128869`.
   - `cache-gc --dry-run --json "$CAS"`: `rc=0`, `status=OK`, `scanned=4`, `kept=4`, `pins_consumers=4`, `pinned_kept=4`, `bytes_freed=0`, `dry_run=true`.
+
+### MP-2p Universal Determinism Guards (`mode=20`, `>=448/448` Mutations)
+- Added `mode=20` (`om_mp2p_guard`, `om_backoff_cap`, `om_pow2_cap`) and wired it into `scripts/gs exec_office_math_gate()`:
+  - Positive baseline: `(20, 100, 102, 16, 8, 3, 50, 500, 400, 7, 7, 5248008)` -> `0`.
+  - Guard `91`: monotonic idempotency window (`req_id` within `[seen_hw - window, seen_hw + max_step]`; rejects stale replay or out-of-window jump).
+  - Guard `92`: bounded exponential retry/backoff cap (`attempt`, `base_delay`, `max_delay` -> exact capped delay; rejects zero base or `attempt > 10`).
+  - Guard `93`: two-phase version fence (`expected_rev == current_rev`, `new_rev == current_rev + 1`, `lock_owner == caller_id` packed in `fence_cfg`).
