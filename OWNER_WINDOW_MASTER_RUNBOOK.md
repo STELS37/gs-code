@@ -29,6 +29,8 @@ Pure-VPN 4.4 (`vpn_transport_proto.gs` + `vpn_chacha_quic_x509.gs`, zero-libc, s
 - Verified isolated `de2` (`6.12.121+deb13-amd64`, `LISTEN_FDS=1` inherited fd 3, zero-libc) 10-client soak: `15,000/15,000` unique TX, 3 compactions (`OK:COMPACT:5000` `33.8 ms`, `10000` `62.9 ms`, `15000` `112.9 ms`), forced `SIGTERM(-15)` with socket inode preserved, restart on same fd 3 with `DUP` `4/4` (`1, 5000, 10000, 15000`), `p50=0.605 ms`, `p95=1.335 ms`, `p99=2.314 ms`, peak RSS `148/152 KiB` (`<256 KiB`), WAL `153,894 B`, settled `FD_DELTA=0` (`6->6`), post-restart `6=status(gsd)=0`, `QUIT=0`.
 - `std/gssr_worker_dispatch.gs`, `tools/gs-compute-worker/gssr_lru_dispatch.gs`, and `tools/gs-compute-worker/systemd/gssr-worker.service` track the 4-worker LRU fanout dispatcher in `origin/main`.
 
+- **Verified `gsd-ipc` 1,000-session chaos parity (`de3` vs `de2`, 16 concurrent workers, `LISTEN_FDS=1` fd 3, 10 malformed frames, `COMPACT`, `SIGTERM(-15)` inode preserved, restart + `gs_unified_cli 6=0`, `QUIT=0`)**: `de3` (`6.12.117+deb13-amd64`): `1000/1000 OK`, `WAL_EXACT=True`, `DUP=4/4`, `p50=15.708 ms`, `p95=24.709 ms`, `p99=29.645 ms`, RSS `104/96 KiB`, `FD_DELTA=0/0`; `de2` (`6.12.121+deb13-amd64`): `1000/1000 OK`, `WAL_EXACT=True`, `DUP=4/4`, `p50=1.318 ms`, `p95=8.031 ms`, `p99=19.170 ms`, RSS `104/100 KiB`, `FD_DELTA=0/0`.
+
 ## Unified Dependency-Ordered Owner-Window Execution Checklist (`de3`, `de2`, `ru-spaceweb`)
 
 Repo baseline at checklist lock: `TOTAL_TRACKED=791` (`<800`), `STD_COUNT=93` (`<100`), `*-parts/=0/0`, mandatory CI catalogs `222/222` (`BROKEN=0`), `bootstrap/stages/SHA256SUMS` `6/6` OK, single `SHA256SUMS`, `REPO_ELF_COUNT=7`.
