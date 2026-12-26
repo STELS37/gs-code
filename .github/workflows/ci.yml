@@ -4002,6 +4002,15 @@ jobs:
       - name: Verify textlintrc-json-cfg-hdr-pure-gs pure-GS gate
         run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/textlintrc-json-cfg-hdr-pure-gs/textlintrc_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '564210fd7bf3f0c4450348fde152adaabd1361448a82ea0524170607ccd9c27d'
 
+      - name: Verify prometheus-yml-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/prometheus-yml-cfg-hdr-pure-gs/prometheus_yml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '85a16df96b77b2cd92a3cdaa6496c59a1cd6eb795b3d2ed64ff3480d23f34c71'
+      - name: Verify size-limit-json-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/size-limit-json-cfg-hdr-pure-gs/size_limit_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '5ceb2cdc043e3fcbd19e1d971494dbcd003b1d0e5609c21656027451b5c1dfb2'
+      - name: Verify systemd-networkd-sr-iov-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-sr-iov-hdr-pure-gs/systemd_networkd_sr_iov_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx 'bbb8ed302175681d70f413c118a2c3050b1541d9c273d784449b5c8cbf92f7b9'
+      - name: Verify systemd-ukify-ini-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-ukify-ini-hdr-pure-gs/systemd_ukify_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '132b27c4bc3a3502d022f5342fee0de5fe98e2afc1bc5d285fa7c229223ff8da'
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
