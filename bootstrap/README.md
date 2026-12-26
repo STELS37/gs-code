@@ -27,3 +27,7 @@ Derived `.elf` artifacts are built on demand into `.gs-cache/cas/<sha256>` and n
 - `gs multicall v23` emits strict valid JSON (`ctrl=false`, properly escaped quotes/backslashes) across `doctor`, `supply-chain-verify`, `cache-stats`, `cache-gc`, `pins-list`, `pins-prune`, `receipts-verify-all`, `activate`, and `rollback` under `env -i PATH=""`.
 - Default-path subcommands (`cache-stats`, `cache-gc`, `pins-list`, `pins-prune`) default to `.gs-cache/cas` or `.gs-cache/pins` (`rc=0`); `receipts-verify-all <missing>` returns `PASS` with `total=0` per selftest contract.
 - `scripts/gs` forwards `"$@"` directly to `bootstrap/gs-seed.x86_64.elf supply-chain-verify`, supporting opt-in `--strict-headroom` (fail-closed when `headroom_bytes < 131072`).
+
+## Doctor & Manifest Audit (MP-Activation-18)
+- `cmd_doctor` delegates supply-chain verification to `cmd_supply_chain_verify`, which checks `bootstrap/gs-seed.x86_64.elf.sha256` (1/1) and `bootstrap/stages/SHA256SUMS` (6/6) plus the `<1 MiB` total bundle cap.
+- `selfhost-pure-gs/runtime/SHA256SUMS` (39/39 OK) is not yet checked by `doctor` / `supply-chain-verify`; planned as an optional/strict manifest check in a future `gs multicall v24`.
