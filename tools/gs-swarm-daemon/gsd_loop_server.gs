@@ -1,8 +1,9 @@
-// Persistent multi-client concurrent GSD1 TCP loopback event loop (zero-libc pure-GS).
-// Real Linux epoll_create1/epoll_ctl/epoll_wait listener on 127.0.0.1:0 (bind(0) + getsockname).
-// Drives 6 simultaneous forked client processes (4 bulk saturation + 2 P0 contract-bump),
-// plus malformed-frame fail-closed check, deterministic TREE_HEAD query, and graceful shutdown.
-// Measures exact integer microsecond latency distribution (p50/p95/p99/max) via CLOCK_MONOTONIC.
+// Two-tier priority readiness queue inside Linux epoll GSD1 dispatcher (zero-libc pure-GS).
+// Dedicated P0 and bulk listeners (bind(0) + getsockname), persistent keep-alive TCP
+// connections across 6 concurrent forked client processes (4 bulk saturation + 2 P0).
+// Every epoll_wait tick partitions ready fds into p0_queue and bk_queue, drains ALL P0
+// events first, and caps bulk dispatches to BULK_TICK_CAP=2 per tick.
+// Measures honest integer microsecond RTT quantiles (p50/p95/p99/max) via CLOCK_MONOTONIC.
 
 effect(mmap)
 fn ge_put_u16_be(b:int, off:int, v:int) -> int =
@@ -69,6 +70,51 @@ fn ge_now_us(ts:int) -> int =
   let nsec = ge_get_u64_le(ts, 8) in
   (sec * 1000000) + (nsec / 1000) + (r & 0);
 
+// Arena offsets (262144 B mmap):
+//   0..511      : shard_ver[64]
+//   512..1023   : shard_seq[64]
+//   1024..1535  : shard_sym[64]
+//   1536..1543  : tree_head
+//   1544..1551  : gcra_tat
+//   1552..1559  : commits_ok
+//   1560..1567  : occ_conflicts
+//   1568..1575  : gcra_429
+//   1576..1583  : p0_bypass
+//   1584..1591  : bad_frames
+//   1592..1599  : fd_opened
+//   1600..1607  : fd_closed
+//   1608..1615  : req_served
+//   1616..1623  : shutdown_flag
+//   1624..1631  : p0_queue_len
+//   1632..1639  : bk_queue_len
+//   1640..1647  : lfd_p0
+//   1648..1655  : lfd_bk
+//   1656..1663  : p0_drained
+//   1664..1671  : bk_drained
+//   1672..1679  : bk_capped_ticks
+//   2048..3071  : fd_lane[256] (u32 LE per fd: 0=bulk, 1=P0)
+//   3072..3583  : p0_queue[64] (u64 LE)
+//   3584..4095  : bk_queue[64] (u64 LE)
+//   4096..4111  : sa_p0 (16B)
+//   4112..4127  : sa_bk (16B)
+//   4128..4143  : sa_len (u32 LE)
+//   4160..4175  : timespec
+//   4224..4239  : epoll_event tmp (12B)
+//   4352..4735  : epoll_event wait array (32 * 12B)
+//   4864..4879  : pipe_bulk[2]
+//   4880..4895  : pipe_p0[2]
+//   4896..4911  : wstat
+//   4928..5055  : child_pids[8]
+//   5120..5631  : ctx scratch
+//   8192..12287 : client req
+//   12288..16383: client resp
+//   16384..20479: server req
+//   20480..24575: server resp
+//   24576..25599: stdout message buf
+//   28672..32767: p0 RTT samples (32 * u64)
+//   32768..36863: bulk RTT samples (96 * u64)
+//   36864..36927: tmp u64 buf
+
 effect(mmap)
 fn ge_st_inc(st:int, off:int) -> int =
   let v = ge_get_u64_le(st, off) + 1 in
@@ -126,6 +172,14 @@ fn ge_put_epoll_ev(ev:int, events:int, fd:int) -> int =
   (w0 + w1) & 0;
 
 effect(mmap)
+fn ge_set_fd_lane(mem:int, fd:int, lane:int) -> int =
+  (fd >= 0 && fd < 256) ? ge_put_u32_le(mem + 2048, fd * 4, lane) : 0;
+
+effect(mmap)
+fn ge_get_fd_lane(mem:int, fd:int) -> int =
+  (fd >= 0 && fd < 256) ? ge_get_u32_le(mem + 2048, fd * 4) : 0;
+
+effect(mmap)
 fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
   plen != 16 ? (
     let ib = ge_st_inc(mem, 1584) in
@@ -135,9 +189,8 @@ fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
     ge_encode_hdr(resp, 5, lane, 16) + ((ib + w0 + w1 + w2) & 0)
   ) : (
     let tat = ge_get_u64_le(mem, 1544) in
-    let next_tat = tat + 1 in
     let throttled = (lane == 0 && (tat % 8) >= 6) ? 1 : 0 in
-    let wt = lane == 0 ? ge_put_u64_le(mem, 1544, next_tat) : 0 in
+    let wt = lane == 0 ? ge_put_u64_le(mem, 1544, tat + 1) : 0 in
     throttled == 1 ? (
       let i4 = ge_st_inc(mem, 1568) in
       let w0 = ge_put_u32_be(resp, 8, 429) in
@@ -205,13 +258,15 @@ fn ge_dispatch(mem:int, req:int, resp:int) -> int =
     )
   );
 
+// --- Persistent keep-alive client worker ---
+// Reuses ONE TCP socket for the entire burst (no per-request connect/close overhead).
 effect(mmap, net_tcp, read, write, close, time)
-fn ge_client_req_step(errs:int, i:int, ctx:int) -> int =
+fn ge_client_ka_step(errs:int, i:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in
   let lane = ge_get_u64_le(ctx, 8) in
   let cid = ge_get_u64_le(ctx, 16) in
   let pipe_w = ge_get_u64_le(ctx, 24) in
-  let sa = mem + 4096 in
+  let cfd = ge_get_u64_le(ctx, 32) in
   let ts = mem + 4160 in
   let creq = mem + 8192 in
   let cresp = mem + 12288 in
@@ -220,91 +275,144 @@ fn ge_client_req_step(errs:int, i:int, ctx:int) -> int =
   let wv = ge_put_u64_le(creq, 16, 0) in
   let rlen = ge_encode_hdr(creq, 5, lane, 16) in
   let t0 = ge_now_us(ts) in
-  let cfd = sys_socket(2, 1, 0) in
-  cfd < 0 ? (errs + 1 + ((ws + wv + rlen + t0) & 0)) : (
-    let cr = sys_connect(cfd, sa, 16) in
-    let wr = cr == 0 ? sys_write(cfd, creq, rlen) : (0 - 1) in
-    let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in
-    let cl = sys_close(cfd) in
-    let t1 = ge_now_us(ts) in
-    let rtt = t1 >= t0 ? (t1 - t0) : 0 in
-    let wp_buf = mem + 36864 in
-    let w_rtt = ge_put_u64_le(wp_buf, 0, rtt) in
-    let pw = sys_write(pipe_w, wp_buf, 8) in
-    let st_code = rh == 24 ? ge_get_u32_be(cresp, 8) : 999 in
-    let ok = (cr == 0 && wr == rlen && rh == 24 && pw == 8 && (st_code == 0 || st_code == 12 || (lane == 0 && st_code == 429))) ? 1 : 0 in
-    ok == 1 ? (errs + ((cl + w_rtt) & 0)) : (errs + 1)
-  );
+  let wr = sys_write(cfd, creq, rlen) in
+  let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in
+  let t1 = ge_now_us(ts) in
+  let rtt = t1 >= t0 ? (t1 - t0) : 0 in
+  let wp_buf = mem + 36864 in
+  let w_rtt = ge_put_u64_le(wp_buf, 0, rtt) in
+  let pw = sys_write(pipe_w, wp_buf, 8) in
+  let st_code = rh == 24 ? ge_get_u32_be(cresp, 8) : 999 in
+  let ok = (wr == rlen && rh == 24 && pw == 8 && (st_code == 0 || st_code == 12 || (lane == 0 && st_code == 429))) ? 1 : 0 in
+  ok == 1 ? (errs + ((ws + wv + w_rtt) & 0)) : (errs + 1);
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
-fn ge_spawn_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r_other:int, lfd:int, ep:int) -> int =
+fn ge_spawn_ka_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r_other:int, lfd_p0:int, lfd_bk:int, ep:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? (0 - 1) :
   pid > 0 ? pid : (
-    let c0 = sys_close(lfd) in
-    let c1 = sys_close(ep) in
-    let c2 = sys_close(pipe_r_other) in
-    let ctx = mem + 5120 in
-    let w0 = ge_put_u64_le(ctx, 0, mem) in
-    let w1 = ge_put_u64_le(ctx, 8, lane) in
-    let w2 = ge_put_u64_le(ctx, 16, cid) in
-    let w3 = ge_put_u64_le(ctx, 24, pipe_w) in
-    let errs = iterate(ge_client_req_step, count, 0, ctx + ((c0 + c1 + c2 + w0 + w1 + w2 + w3) & 0)) in
-    let cw = sys_close(pipe_w) in
-    sys_exit((errs == 0 ? 0 : 1) + (cw & 0))
+    let c0 = sys_close(lfd_p0) in
+    let c1 = sys_close(lfd_bk) in
+    let c2 = sys_close(ep) in
+    let c3 = sys_close(pipe_r_other) in
+    let sa = lane == 1 ? (mem + 4096) : (mem + 4112) in
+    let cfd = sys_socket(2, 1, 0) in
+    let cr = cfd >= 0 ? sys_connect(cfd, sa, 16) : (0 - 1) in
+    cr != 0 ? (
+      let cw = sys_close(pipe_w) in
+      sys_exit(2 + ((c0 + c1 + c2 + c3 + cw) & 0))
+    ) : (
+      let ctx = mem + 5120 in
+      let w0 = ge_put_u64_le(ctx, 0, mem) in
+      let w1 = ge_put_u64_le(ctx, 8, lane) in
+      let w2 = ge_put_u64_le(ctx, 16, cid) in
+      let w3 = ge_put_u64_le(ctx, 24, pipe_w) in
+      let w4 = ge_put_u64_le(ctx, 32, cfd) in
+      let errs = iterate(ge_client_ka_step, count, 0, ctx + ((c0 + c1 + c2 + c3 + w0 + w1 + w2 + w3 + w4) & 0)) in
+      let cf = sys_close(cfd) in
+      let cw = sys_close(pipe_w) in
+      sys_exit((errs == 0 ? 0 : 1) + ((cf + cw) & 0))
+    )
   );
 
+// --- Server two-tier epoll dispatcher ---
 effect(mmap, net_tcp, read, write, close)
-fn ge_srv_handle_client(mem:int, ep:int, afd:int) -> int =
+fn ge_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
+  let afd = sys_accept(lfd, 0, 0) in
+  afd < 0 ? 0 : (
+    let io = ge_st_inc(mem, 1592) in
+    let sl = ge_set_fd_lane(mem, afd, lane) in
+    let ev = mem + 4224 in
+    let pe = ge_put_epoll_ev(ev, 1, afd) in
+    let ea = sys_epoll_ctl(ep, 1, afd, ev) in
+    (io + sl + pe + ea) & 0
+  );
+
+// Keep-alive handler: reads one frame if available; on EOF (hn <= 0), deletes from epoll and closes fd.
+effect(mmap, net_tcp, read, write, close)
+fn ge_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
   let sreq = mem + 16384 in
   let sresp = mem + 20480 in
   let ev = mem + 4224 in
-  let hn = sys_read(afd, sreq, 8) in
-  let plen = (hn == 8 && ge_magic_ok(sreq) == 1) ? ge_get_u16_be(sreq, 6) : 0 in
-  let pok = (hn == 8 && plen > 0 && plen <= 4088) ? sys_read(afd, sreq + 8, plen) : 0 in
-  let rlen = ge_dispatch(mem, sreq, sresp) in
-  let wn = sys_write(afd, sresp, rlen) in
-  let ed = sys_epoll_ctl(ep, 2, afd, ev) in
-  let cl = sys_close(afd) in
-  let ic = ge_st_inc(mem, 1600) in
-  ((hn + pok + wn + ed + cl + ic) & 0);
-
-effect(mmap, net_tcp, read, write, close)
-fn ge_srv_event_step(acc:int, idx:int, ctx:int) -> int =
-  let mem = ge_get_u64_le(ctx, 0) in
-  let ep = ge_get_u64_le(ctx, 8) in
-  let lfd = ge_get_u64_le(ctx, 16) in
-  let evs = mem + 4352 in
-  let ev_add = mem + 4224 in
-  let fd = ge_get_u64_le(evs, (idx * 12) + 4) in
-  let ie = ge_st_inc(mem, 1624) in
-  fd == lfd ? (
-    let afd = sys_accept(lfd, 0, 0) in
-    afd < 0 ? (acc + (ie & 0)) : (
-      let io = ge_st_inc(mem, 1592) in
-      let pe = ge_put_epoll_ev(ev_add, 1, afd) in
-      let ea = sys_epoll_ctl(ep, 1, afd, ev_add) in
-      acc + ((ie + io + pe + ea) & 0)
-    )
+  let hn = sys_read(fd, sreq, 8) in
+  hn <= 0 ? (
+    let ed = sys_epoll_ctl(ep, 2, fd, ev) in
+    let cl = sys_close(fd) in
+    let ic = ge_st_inc(mem, 1600) in
+    (ed + cl + ic) & 0
   ) : (
-    let h = ge_srv_handle_client(mem, ep, fd) in
-    acc + ((ie + h) & 0)
+    let plen = (hn == 8 && ge_magic_ok(sreq) == 1) ? ge_get_u16_be(sreq, 6) : 0 in
+    let pok = (hn == 8 && plen > 0 && plen <= 4088) ? sys_read(fd, sreq + 8, plen) : 0 in
+    let rlen = ge_dispatch(mem, sreq, sresp) in
+    let wn = sys_write(fd, sresp, rlen) in
+    ((pok + wn) & 0)
+  );
+
+// Partition one epoll event into p0_queue (lane=1 or lfd_p0) or bk_queue (lane=0 or lfd_bk).
+effect(mmap)
+fn ge_partition_ev_step(acc:int, idx:int, mem:int) -> int =
+  let evs = mem + 4352 in
+  let fd = ge_get_u64_le(evs, (idx * 12) + 4) in
+  let lfd_p0 = ge_get_u64_le(mem, 1640) in
+  let lfd_bk = ge_get_u64_le(mem, 1648) in
+  let is_p0 = (fd == lfd_p0 || (fd != lfd_bk && ge_get_fd_lane(mem, fd) == 1)) ? 1 : 0 in
+  is_p0 == 1 ? (
+    let ql = ge_get_u64_le(mem, 1624) in
+    let wp = ql < 64 ? ge_put_u64_le(mem + 3072, ql * 8, fd) : 0 in
+    let wl = ql < 64 ? ge_put_u64_le(mem, 1624, ql + 1) : 0 in
+    acc + ((wp + wl) & 0)
+  ) : (
+    let ql = ge_get_u64_le(mem, 1632) in
+    let wb = ql < 64 ? ge_put_u64_le(mem + 3584, ql * 8, fd) : 0 in
+    let wl = ql < 64 ? ge_put_u64_le(mem, 1632, ql + 1) : 0 in
+    acc + ((wb + wl) & 0)
   );
 
 effect(mmap, net_tcp, read, write, close)
-fn ge_epoll_loop_step(done:int, iter:int, ctx:int) -> int =
+fn ge_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in
   let ep = ge_get_u64_le(ctx, 8) in
-  let target_reqs = ge_get_u64_le(ctx, 24) in
-  (done == 1 || ge_get_u64_le(mem, 1608) >= target_reqs) ? 1 : (
+  let fd = ge_get_u64_le(mem + 3072, idx * 8) in
+  let lfd_p0 = ge_get_u64_le(mem, 1640) in
+  let id = ge_st_inc(mem, 1656) in
+  let r = fd == lfd_p0 ? ge_srv_accept_on(mem, ep, fd, 1) : ge_srv_handle_fd(mem, ep, fd) in
+  acc + ((id + r) & 0);
+
+effect(mmap, net_tcp, read, write, close)
+fn ge_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
+  let mem = ge_get_u64_le(ctx, 0) in
+  let ep = ge_get_u64_le(ctx, 8) in
+  let fd = ge_get_u64_le(mem + 3584, idx * 8) in
+  let lfd_bk = ge_get_u64_le(mem, 1648) in
+  let id = ge_st_inc(mem, 1664) in
+  let r = fd == lfd_bk ? ge_srv_accept_on(mem, ep, fd, 0) : ge_srv_handle_fd(mem, ep, fd) in
+  acc + ((id + r) & 0);
+
+// On every tick: partition ready events -> drain ALL P0 -> drain at most BULK_TICK_CAP=2 bulk.
+effect(mmap, net_tcp, read, write, close)
+fn ge_epoll_tick_step(done:int, iter:int, ctx:int) -> int =
+  let mem = ge_get_u64_le(ctx, 0) in
+  let ep = ge_get_u64_le(ctx, 8) in
+  let target_reqs = ge_get_u64_le(ctx, 16) in
+  let target_closed = ge_get_u64_le(ctx, 24) in
+  (done == 1 || (ge_get_u64_le(mem, 1608) >= target_reqs && ge_get_u64_le(mem, 1600) >= target_closed)) ? 1 : (
     let evs = mem + 4352 in
     let n = sys_epoll_wait(ep, evs, 32, 2000) in
     n <= 0 ? 1 : (
-      let r = iterate(ge_srv_event_step, n, 0, ctx) in
-      (ge_get_u64_le(mem, 1608) >= target_reqs ? 1 : 0) + (r & 0)
+      let zp = ge_put_u64_le(mem, 1624, 0) in
+      let zb = ge_put_u64_le(mem, 1632, 0) in
+      let pt = iterate(ge_partition_ev_step, n, 0, mem + ((zp + zb) & 0)) in
+      let p0_n = ge_get_u64_le(mem, 1624) in
+      let bk_n = ge_get_u64_le(mem, 1632) in
+      let d0 = p0_n > 0 ? iterate(ge_drain_p0_step, p0_n, 0, ctx + (pt & 0)) : 0 in
+      let bk_cap = bk_n > 2 ? 2 : bk_n in
+      let cp = bk_n > 2 ? ge_st_inc(mem, 1672) : 0 in
+      let d1 = bk_cap > 0 ? iterate(ge_drain_bk_step, bk_cap, 0, ctx + ((d0 + cp) & 0)) : 0 in
+      ((ge_get_u64_le(mem, 1608) >= target_reqs && ge_get_u64_le(mem, 1600) >= target_closed) ? 1 : 0) + (d1 & 0)
     )
   );
 
+// --- Sorting & formatting ---
 effect(mmap)
 fn ge_sort_inner_step(pos:int, k:int, ctx:int) -> int =
   let arr = ge_get_u64_le(ctx, 0) in
@@ -423,20 +531,14 @@ fn ge_emit_report(mem:int, p0_arr:int, p0_n:int, bk_arr:int, bk_n:int) -> int =
   (nl + h0 + h1 + h2 + v0 + h3 + v1 + h4 + v2 + h5 + v3 + h6 + v4 + h7 + v5 + h8 + v6 + h9 + v7 + en) & 0;
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
-fn ge_send_one_ctrl(mem:int, op:int, bad_magic:int) -> int =
-  let sa = mem + 4096 in
+fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
   let creq = mem + 8192 in
   let cresp = mem + 12288 in
   let rlen = ge_encode_hdr(creq, op, 1, 0) in
   let bm = bad_magic == 1 ? buf_set_byte(creq, 0, 88) : 0 in
-  let cfd = sys_socket(2, 1, 0) in
-  cfd < 0 ? (0 - 1) : (
-    let cr = sys_connect(cfd, sa, 16) in
-    let wr = cr == 0 ? sys_write(cfd, creq, rlen) : (0 - 1) in
-    let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in
-    let cl = sys_close(cfd) in
-    rh == 24 ? (ge_get_u32_be(cresp, 8) + ((bm + cl) & 0)) : (0 - 2)
-  );
+  let wr = sys_write(cfd, creq, rlen) in
+  let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in
+  rh == 24 ? (ge_get_u32_be(cresp, 8) + (bm & 0)) : (0 - 2);
 
 effect(mmap, proc)
 fn ge_reap_step(errs:int, i:int, mem:int) -> int =
@@ -450,28 +552,34 @@ effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(262144) in
   mem <= 0 ? sys_exit(10) : (
-    let sa = mem + 4096 in
-    let sa_len = mem + 4112 in
-    let wl = ge_put_u32_le(sa_len, 0, 16) in
-    let sm = ge_make_sockaddr(sa, 0) in
-    let lfd = sys_socket(2, 1, 0) in
-    lfd < 0 ? sys_exit(11) : (
+    let sa_p0 = mem + 4096 in
+    let sa_bk = mem + 4112 in
+    let sa_len = mem + 4128 in
+    let wlp = ge_put_u32_le(sa_len, 0, 16) in
+    let sm0 = ge_make_sockaddr(sa_p0, 0) in
+    let sm1 = ge_make_sockaddr(sa_bk, 0) in
+    let lfd_p0 = sys_socket(2, 1, 0) in
+    let lfd_bk = sys_socket(2, 1, 0) in
+    (lfd_p0 < 0 || lfd_bk < 0) ? sys_exit(11) : (
       let io0 = ge_st_inc(mem, 1592) in
-      let br = sys_bind(lfd, sa, 16) in
-      let lr = br == 0 ? sys_listen(lfd, 64) : (0 - 1) in
-      let gr = lr == 0 ? sys_getsockname(lfd, sa, sa_len) : (0 - 1) in
-      gr != 0 ? (
-        let cl = sys_close(lfd) in
-        sys_exit(12 + ((wl + sm + io0 + cl) & 0))
-      ) : (
+      let io1 = ge_st_inc(mem, 1592) in
+      let wp0 = ge_put_u64_le(mem, 1640, lfd_p0) in
+      let wbk = ge_put_u64_le(mem, 1648, lfd_bk) in
+      let br0 = sys_bind(lfd_p0, sa_p0, 16) in
+      let lr0 = br0 == 0 ? sys_listen(lfd_p0, 64) : (0 - 1) in
+      let gr0 = lr0 == 0 ? sys_getsockname(lfd_p0, sa_p0, sa_len) : (0 - 1) in
+      let wlb = ge_put_u32_le(sa_len, 0, 16) in
+      let br1 = sys_bind(lfd_bk, sa_bk, 16) in
+      let lr1 = br1 == 0 ? sys_listen(lfd_bk, 64) : (0 - 1) in
+      let gr1 = lr1 == 0 ? sys_getsockname(lfd_bk, sa_bk, sa_len) : (0 - 1) in
+      (gr0 != 0 || gr1 != 0) ? sys_exit(12 + ((wlp + sm0 + sm1 + io0 + io1 + wp0 + wbk + wlb) & 0)) : (
         let ep = sys_epoll_create1(0) in
         let ev = mem + 4224 in
-        let pe = ep >= 0 ? ge_put_epoll_ev(ev, 1, lfd) : (0 - 1) in
-        let ec = ep >= 0 ? sys_epoll_ctl(ep, 1, lfd, ev) : (0 - 1) in
-        ec != 0 ? (
-          let cl = sys_close(lfd) in
-          sys_exit(13 + ((pe + cl) & 0))
-        ) : (
+        let pe0 = ep >= 0 ? ge_put_epoll_ev(ev, 1, lfd_p0) : (0 - 1) in
+        let ec0 = ep >= 0 ? sys_epoll_ctl(ep, 1, lfd_p0, ev) : (0 - 1) in
+        let pe1 = ep >= 0 ? ge_put_epoll_ev(ev, 1, lfd_bk) : (0 - 1) in
+        let ec1 = ep >= 0 ? sys_epoll_ctl(ep, 1, lfd_bk, ev) : (0 - 1) in
+        (ec0 != 0 || ec1 != 0) ? sys_exit(13 + ((pe0 + pe1) & 0)) : (
           let pb = sys_pipe2(mem + 4864, 0) in
           let pp = sys_pipe2(mem + 4880, 0) in
           let pb_r = ge_get_u32_le(mem + 4864, 0) in
@@ -479,12 +587,15 @@ fn main() -> int =
           let pp_r = ge_get_u32_le(mem + 4880, 0) in
           let pp_w = ge_get_u32_le(mem + 4880, 4) in
           (pb != 0 || pp != 0) ? sys_exit(14) : (
-            let p0 = ge_spawn_client(mem, 0, 1, 24, pb_w, pp_r, lfd, ep) in
-            let p1 = ge_spawn_client(mem, 0, 2, 24, pb_w, pp_r, lfd, ep) in
-            let p2 = ge_spawn_client(mem, 0, 3, 24, pb_w, pp_r, lfd, ep) in
-            let p3 = ge_spawn_client(mem, 0, 4, 24, pb_w, pp_r, lfd, ep) in
-            let p4 = ge_spawn_client(mem, 1, 5, 16, pp_w, pb_r, lfd, ep) in
-            let p5 = ge_spawn_client(mem, 1, 6, 16, pp_w, pb_r, lfd, ep) in
+            // 6 concurrent keep-alive forked clients:
+            //   4 bulk saturation (lane=0, 24 req each = 96 bulk)
+            //   2 P0 contract-bump (lane=1, 16 req each = 32 P0)
+            let p0 = ge_spawn_ka_client(mem, 0, 1, 24, pb_w, pp_r, lfd_p0, lfd_bk, ep) in
+            let p1 = ge_spawn_ka_client(mem, 0, 2, 24, pb_w, pp_r, lfd_p0, lfd_bk, ep) in
+            let p2 = ge_spawn_ka_client(mem, 0, 3, 24, pb_w, pp_r, lfd_p0, lfd_bk, ep) in
+            let p3 = ge_spawn_ka_client(mem, 0, 4, 24, pb_w, pp_r, lfd_p0, lfd_bk, ep) in
+            let p4 = ge_spawn_ka_client(mem, 1, 5, 16, pp_w, pb_r, lfd_p0, lfd_bk, ep) in
+            let p5 = ge_spawn_ka_client(mem, 1, 6, 16, pp_w, pb_r, lfd_p0, lfd_bk, ep) in
             let cp0 = ge_put_u64_le(mem + 4928, 0, p0) in
             let cp1 = ge_put_u64_le(mem + 4928, 8, p1) in
             let cp2 = ge_put_u64_le(mem + 4928, 16, p2) in
@@ -496,9 +607,9 @@ fn main() -> int =
             let ctx = mem + 5120 in
             let cw0 = ge_put_u64_le(ctx, 0, mem) in
             let cw1 = ge_put_u64_le(ctx, 8, ep) in
-            let cw2 = ge_put_u64_le(ctx, 16, lfd) in
-            let cw3 = ge_put_u64_le(ctx, 24, 128) in
-            let lp = iterate(ge_epoll_loop_step, 1024, 0, ctx + ((cp0 + cp1 + cp2 + cp3 + cp4 + cp5 + cbw + cpw + cw0 + cw1 + cw2 + cw3) & 0)) in
+            let cw2 = ge_put_u64_le(ctx, 16, 128) in
+            let cw3 = ge_put_u64_le(ctx, 24, 6) in
+            let lp = iterate(ge_epoll_tick_step, 2048, 0, ctx + ((cp0 + cp1 + cp2 + cp3 + cp4 + cp5 + cbw + cpw + cw0 + cw1 + cw2 + cw3) & 0)) in
             let reap_err = iterate(ge_reap_step, 6, 0, mem + (lp & 0)) in
             let p0_arr = mem + 28672 in
             let bk_arr = mem + 32768 in
@@ -509,22 +620,32 @@ fn main() -> int =
             let sp0 = ge_sort_u64(p0_arr, 32, mem + 5184) in
             let sbk = ge_sort_u64(bk_arr, 96, mem + 5248) in
             let th_before = ge_get_u64_le(mem, 1536) in
-            let cw4 = ge_put_u64_le(ctx, 24, 131) in
+            // Control keep-alive connection on P0 listener: malformed(99), TREE_HEAD(0), shutdown(0)
+            let cw4 = ge_put_u64_le(ctx, 16, 131) in
+            let cw5 = ge_put_u64_le(ctx, 24, 7) in
             let sbad_pid = sys_fork() in
             let sbad_res = sbad_pid == 0 ? (
-              let b = ge_send_one_ctrl(mem, 7, 1) in
-              let t = ge_send_one_ctrl(mem, 7, 0) in
-              let s = ge_send_one_ctrl(mem, 8, 0) in
-              sys_exit((b == 99 && t == 0 && s == 0) ? 0 : 1)
+              let c0 = sys_close(lfd_p0) in
+              let c1 = sys_close(lfd_bk) in
+              let c2 = sys_close(ep) in
+              let cfd = sys_socket(2, 1, 0) in
+              let cr = cfd >= 0 ? sys_connect(cfd, sa_p0, 16) : (0 - 1) in
+              let b = cr == 0 ? ge_send_ctrl(mem, cfd, 7, 1) : (0 - 1) in
+              let t = cr == 0 ? ge_send_ctrl(mem, cfd, 7, 0) : (0 - 1) in
+              let s = cr == 0 ? ge_send_ctrl(mem, cfd, 8, 0) : (0 - 1) in
+              let cf = cfd >= 0 ? sys_close(cfd) : 0 in
+              sys_exit(((b == 99 && t == 0 && s == 0) ? 0 : 1) + ((c0 + c1 + c2 + cf) & 0))
             ) : (
-              let lp2 = iterate(ge_epoll_loop_step, 64, 0, ctx + (cw4 & 0)) in
+              let lp2 = iterate(ge_epoll_tick_step, 128, 0, ctx + ((cw4 + cw5) & 0)) in
               let w_res = sys_wait4(sbad_pid, mem + 4896, 0, 0) in
               let w_st = ge_get_u32_le(mem + 4896, 0) in
               (w_res == sbad_pid && w_st == 0) ? (1 + (lp2 & 0)) : 0
             ) in
             let cep = sys_close(ep) in
-            let cld = sys_close(lfd) in
-            let icl = ge_st_inc(mem, 1600) in
+            let cl0 = sys_close(lfd_p0) in
+            let cl1 = sys_close(lfd_bk) in
+            let ic0 = ge_st_inc(mem, 1600) in
+            let ic1 = ge_st_inc(mem, 1600) in
             let fdo = ge_get_u64_le(mem, 1592) in
             let fdc = ge_get_u64_le(mem, 1600) in
             let ok = (reap_err == 0 && rp0 == 256 && rbk == 768 &&
@@ -537,7 +658,7 @@ fn main() -> int =
                       ge_get_u64_le(mem, 1608) == 131) ? 1 : 0 in
             ok == 1 ? (
               let em = ge_emit_report(mem, p0_arr, 32, bk_arr, 96) in
-              sys_exit(0 + ((cpr + cbr + sp0 + sbk + cep + cld + icl + em) & 0))
+              sys_exit(0 + ((cpr + cbr + sp0 + sbk + cep + cl0 + cl1 + ic0 + ic1 + em) & 0))
             ) : (
               sys_exit(20)
             )
