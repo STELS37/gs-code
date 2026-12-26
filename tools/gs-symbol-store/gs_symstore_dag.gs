@@ -729,18 +729,16 @@ fn write_file_atomic_fast(b:int, dir_off:int, final_off:int, data_off:int, len:i
         (do_sync != 0 ? (let b1 = fsync_dir(b, dir_off) in (b1 >= 0 ? 0 : 0)) : 0)));
 
 
-// read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing, -2 too large
-effect(mmap, openat, fstat, getdents64, read, close)
+// read_small_file(b, path_off, dst_off, cap) -> returns size >= 0 on success, -1 IO/missing
+// Flat openat -> read -> stash -> close (no fstat, no nested ternary close before read_all)
+effect(mmap, openat, read, close)
 fn read_small_file(b:int, path_off:int, dst_off:int, cap:int) -> int =
   let fd = openat_ro_nf(b, path_off) in
   fd < 0 ? -1 :
-  (let sz = fstat_size(b, fd) in
-   sz < 0 ? (let c1 = sys_close(fd) in (c1 != 999999999 ? -1 : -1)) :
-   (sz > cap ? (let c2 = sys_close(fd) in (c2 != 999999999 ? -2 : -2)) :
-    (sz == 0 ? (let c3 = sys_close(fd) in (c3 != 999999999 ? 0 : 0)) :
-     (let got = read_all(b, fd, dst_off, sz) in
-      let c4 = sys_close(fd) in
-      c4 != 999999999 ? (got < 0 ? -1 : sz) : -1))));
+  (let nr = sys_read(fd, b + dst_off, cap) in
+   let z = wr64(b, 3056, nr) in
+   let c0 = sys_close(fd) in
+   (z != 999999999 && c0 != 999999999) ? (let r = rd64(b, 3056) in r < 0 ? -1 : r) : -1);
 
 // read_ref_fast(b, path_off, dst_off, cap) -> single openat+read+close (no fstat syscall, zero FD leak)
 effect(mmap, openat, read, close)
