@@ -18,6 +18,8 @@ import std/schema;
 import std/dns;
 import std/tls_record;
 import std/x509_tbs;
+import std/tls13_key_schedule;
+import std/hmac_tag_cmp;
 
 // ---- Edge-proxy bounded limits & protocol constants ----
 fn ep_magic() -> int = 1162102608;          // "EDGP" (0x45444750)
@@ -170,7 +172,38 @@ fn ep_ingress_decide(dns_rc: int, tls_rc: int, x509_rc: int, http_rc: int, wal_r
   (wal_rc != 0) ? 705 :
   (schema_rc != 0) ? 706 : 0;
 
-// ---- Deterministic self-test suite (82 checks; returns 0 on full PASS) ----
+// ---- TLS 1.3 handshake, key-schedule, anti-replay & constant-time AEAD tag gate ----
+// Reuses std/tls13 (transitive), std/tls13_key_schedule & std/hmac_tag_cmp (zero external deps).
+// Error codes: 0=OK, 641=bad hs_type, 642=bad suite, 643=bad ks_stage, 644=bad hkdf label,
+//              645=replay/seq overflow, 646=nonce collision, 647=AEAD/Finished tag mismatch, 648=epoch bump required
+fn ep_tls13_handshake_check(hs_type: int, suite: int, ks_stage: int, label_len: int, ctx_len: int, out_len: int) -> int =
+  (std_tls13_hs_type_valid(hs_type) == 0) ? 641 :
+  (std_tls13_cipher_suite_valid(suite) == 0) ? 642 :
+  (std_tls13_key_schedule_stage_valid(ks_stage) == 0) ? 643 :
+  (tls13ks_label_wire_bytes(label_len, ctx_len, out_len) <= 0 ? 644 : 0);
+
+fn ep_tls13_replay_and_tag_check(prev_seq: int, cur_seq: int, iv_word: int,
+                                 a0: int, a1: int, b0: int, b1: int, tag_len: int) -> int =
+  (cur_seq <= prev_seq || std_tls_seq_can_advance(cur_seq) == 0) ? 645 :
+  (std_tls13_nonce_word(iv_word, cur_seq) == std_tls13_nonce_word(iv_word, prev_seq) ? 646 :
+   (hmt_ct_eq_u64_pair(a0, a1, b0, b1, tag_len) != 0 ? 647 : 0));
+
+fn ep_tls13_keyupdate_epoch(cur_epoch: int, next_epoch: int, cur_seq: int) -> int =
+  (cur_seq < std_tls_rec_max_seq()) ? 0 :
+  ((next_epoch == cur_epoch + 1 && std_tls_epoch_transition_ok(cur_epoch, next_epoch) == 1) ? 0 : 648);
+
+// Full 7-stage fail-closed decision matrix: DNS(701) -> TLS(702) -> TLS1.3(707) -> X.509(703) -> HTTP(704) -> WAL(705) -> Schema(706)
+fn ep_ingress_decide_full(dns_rc: int, tls_rc: int, tls13_rc: int, x509_rc: int,
+                          http_rc: int, wal_rc: int, schema_rc: int) -> int =
+  (dns_rc != 0) ? 701 :
+  (tls_rc != 0) ? 702 :
+  (tls13_rc != 0) ? 707 :
+  (x509_rc != 0) ? 703 :
+  (http_rc != 0) ? 704 :
+  (wal_rc != 0) ? 705 :
+  (schema_rc != 0) ? 706 : 0;
+
+// ---- Deterministic self-test suite (100 checks; returns 0 on full PASS) ----
 fn ep_selftest_part1() -> int =
   let t01 = (ep_dispatch_route(1, 1) == 200) ? 1 : 0 in
   let t02 = (ep_dispatch_route(1, 2) == 200) ? 1 : 0 in
@@ -286,8 +319,36 @@ fn ep_selftest_part4() -> int =
   t65 + t66 + t67 + t68 + t69 + t70 + t71 + t72 + t73 + t74 +
   t75 + t76 + t77 + t78 + t79 + t80 + t81 + t82;
 
+fn ep_selftest_part5() -> int =
+  let t13_hs_ok = ep_tls13_handshake_check(20, 4865, 2, 8, 32, 32) in
+  let t13_rt_ok = ep_tls13_replay_and_tag_check(10, 11, 9001, 111, 222, 111, 222, 16) in
+  let t13_bad_tag = ep_tls13_replay_and_tag_check(10, 11, 9001, 111, 222, 111, 223, 16) in
+  let cert_ok = ep_check_x509_cert(2, 16, 1700000000, 1800000000, 1750000000, 256, 1, 48, 4, 300, 1, 1, 2, 7) in
+  let cert_exp = ep_check_x509_cert(2, 16, 1700000000, 1710000000, 1750000000, 256, 1, 48, 4, 300, 0, 0, 2, 7) in
+  let t83 = (t13_hs_ok == 0) ? 1 : 0 in
+  let t84 = (std_tls13_key_len_for_suite(4867) == 32 && ep_tls13_handshake_check(2, 4867, 1, 6, 32, 32) == 0) ? 1 : 0 in
+  let t85 = (ep_tls13_handshake_check(99, 4865, 2, 8, 32, 32) == 641) ? 1 : 0 in
+  let t86 = (ep_tls13_handshake_check(20, 47, 2, 8, 32, 32) == 642) ? 1 : 0 in
+  let t87 = (ep_tls13_handshake_check(20, 4865, 3, 8, 32, 32) == 643) ? 1 : 0 in
+  let t88 = (ep_tls13_handshake_check(20, 4865, 2, 250, 32, 32) == 644) ? 1 : 0 in
+  let t89 = (t13_rt_ok == 0) ? 1 : 0 in
+  let t90 = (ep_tls13_replay_and_tag_check(10, 10, 9001, 111, 222, 111, 222, 16) == 645) ? 1 : 0 in
+  let t91 = (ep_tls13_replay_and_tag_check(10, 9, 9001, 111, 222, 111, 222, 16) == 645) ? 1 : 0 in
+  let t92 = (ep_tls13_replay_and_tag_check(10, std_tls_rec_max_seq(), 9001, 111, 222, 111, 222, 16) == 645) ? 1 : 0 in
+  let t93 = (t13_bad_tag == 647) ? 1 : 0 in
+  let t94 = (ep_tls13_replay_and_tag_check(10, 11, 9001, 111, 222, 111, 222, 12) == 647) ? 1 : 0 in
+  let t95 = (ep_tls13_keyupdate_epoch(2, 3, std_tls_rec_max_seq()) == 0) ? 1 : 0 in
+  let t96 = (ep_tls13_keyupdate_epoch(2, 2, std_tls_rec_max_seq()) == 648) ? 1 : 0 in
+  let t97 = (ep_ingress_decide_full(0, 0, t13_rt_ok, cert_ok, 0, 0, 0) == 0) ? 1 : 0 in
+  let t98 = (ep_ingress_decide_full(0, 0, t13_bad_tag, cert_ok, 0, 0, 0) == 707) ? 1 : 0 in
+  let t99 = (ep_ingress_decide_full(0, 0, t13_rt_ok, cert_exp, 0, 0, 0) == 703) ? 1 : 0 in
+  let t100 = (ep_ingress_decide_full(0, 621, t13_bad_tag, cert_exp, 0, 0, 0) == 702 &&
+              ep_ingress_decide_full(0, 0, t13_bad_tag, cert_exp, 0, 0, 0) == 707) ? 1 : 0 in
+  t83 + t84 + t85 + t86 + t87 + t88 + t89 + t90 + t91 + t92 +
+  t93 + t94 + t95 + t96 + t97 + t98 + t99 + t100;
+
 fn ep_selftest() -> int =
-  let passed = ep_selftest_part1() + ep_selftest_part2() + ep_selftest_part3() + ep_selftest_part4() in
-  (passed == 82) ? 0 : (82 - passed);
+  let passed = ep_selftest_part1() + ep_selftest_part2() + ep_selftest_part3() + ep_selftest_part4() + ep_selftest_part5() in
+  (passed == 100) ? 0 : (100 - passed);
 
 fn main(x: int) -> int = ep_selftest();
