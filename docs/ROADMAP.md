@@ -410,6 +410,38 @@ Execute the following phases in priority order; every phase is gated by reproduc
 
 ### Verified Execution Status Snapshot (2026-12-25)
 
+### Live Milestone Sync #4 — Contour 5 Topology & Live Counters (`origin/main` `d8048b4a`, 2026-12-26)
+
+| Metric | Live Value (`d8048b4a`) | Target / Note |
+| :--- | :--- | :--- |
+| Tracked files (`git ls-files`) | **5,625** | Contour 5 target: `< 1,200` |
+| `ELF` / `WASM` | **7 / 0** | 7 minimal bootstrap ELFs |
+| `PY` / `MJS` / `C` / `SH` / `MD` | **0 / 0 / 7 / 26 / 56** | Zero Python, zero MJS |
+| `GS` source files (`> 60 KB`) | **4,029** (`125` monoliths `> 60 KB`) | Split largest monoliths first |
+| `bootstrap/stages/native-*` (`S1–S5`) | **539,467 B** | 5-stage selfhost |
+| Total 7 bootstrap ELFs | **741,144 B** / `1,048,576 B` | Headroom: **307,432 B** |
+
+**Top-10 largest `.gs` monoliths (`> 60 KB`):**
+1. `integration/pkg-cli-gs/gs_pkg_cli.gs` — `334,972 B`
+2. `tools/gs-symbol-store/gs_symstore_dag.gs` — `264,538 B`
+3. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs` — `255,936 B`
+4. `tools/gs-symbol-store/gs_symstore_cas.gs` — `221,099 B`
+5. `integration/slteshka/slteshka_security_engine_v102.gs` — `216,915 B`
+6. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ak_gate.gs` — `202,077 B`
+7. `selfhost-pure-gs/gates/abi-v2-live-e2e/w46_rodata_dedup_scale.gs` — `201,268 B`
+8. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aj_gate.gs` — `196,991 B`
+9. `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25ai_gate.gs` — `191,821 B`
+10. `integration/test-mjs-core-gate/gs_test_mjs_behaviors.gs` — `186,707 B`
+
+**Top-5 largest directories (depth 2, by tracked file count):**
+1. `benchmarks/agentic-arena` — **1,054** files (`588,312 B`)
+2. `selfhost-pure-gs/src-clusters` — **793** files (`3,178,893 B`)
+3. `selfhost-pure-gs/integrations` — **570** files (`8,055,349 B`)
+4. `selfhost-pure-gs/gates` — **384** files (`2,101,675 B`)
+5. `test/zero-libc-core-suites` — **303** files (`4,266,973 B`)
+
+*Reference track notes (not independently re-run in this `--depth 1` shallow clone): `Phase 0.5e–0.5y = -2,070,864 B`, `SMTP 26/26`, `IMAP 25/25`, `TLS g68/g69`, `MP-4s 51376fd1`, `0be426be`.*
+
 ### Live Milestone Sync — `test/*.test.mjs = 0`, S1–S5 Unification & Pure-GS Subsystems (`origin/main` `ce633000`, 2026-12-25)
 
 Live repository counts verified against `origin/main` `ca1efb32fde3866a3b36212e68cd1fffe8281d81` (zero `.sh`/`.py`/`.mjs`/`.c`/`.gs` added or modified in this sync):
