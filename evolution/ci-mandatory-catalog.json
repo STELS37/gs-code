@@ -222,7 +222,7 @@
       "command": [
         "sh",
         "-c",
-        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_engine.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tools/gs-symbol-store/gs_symstore_engine.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_engine.gs \"$OUT\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH= \"$OUT\" --selftest"
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_engine.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tools/gs-symbol-store/gs_symstore_engine.gs -nt \"$OUT\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_symstore_engine.gs \"$OUT\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH= \"$OUT\" --selftest"
       ],
       "status": "active",
       "exec_required": false
@@ -500,7 +500,7 @@
       "tool": "gs-seed",
       "inputs": [
         "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
-        "scripts/gs-selfhost-compile.sh",
+        "bootstrap/gs-seed.x86_64.elf",
         "std/target_abi.gs",
         "std/target_header.gs"
       ],
@@ -534,7 +534,7 @@
       "tool": "gs-seed",
       "inputs": [
         "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
-        "scripts/gs-selfhost-compile.sh",
+        "bootstrap/gs-seed.x86_64.elf",
         "std/target_abi.gs",
         "std/target_header.gs"
       ],
@@ -567,7 +567,7 @@
       "tool": "gs-seed",
       "inputs": [
         "integration/phase5-target-abi-gate/phase5_target_abi_gate.gs",
-        "scripts/gs-selfhost-compile.sh",
+        "bootstrap/gs-seed.x86_64.elf",
         "std/target_abi.gs",
         "std/target_header.gs"
       ],
@@ -628,7 +628,7 @@
         "tests/vectors/verify_std_schema.gs",
         "tests/vectors/std_schema_golden.tsv",
         "std/schema_core.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -824,7 +824,7 @@
       "tool": "gs-seed",
       "inputs": [
         "std/verify_io_net_gate.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -855,7 +855,7 @@
       "tool": "gs-seed",
       "inputs": [
         "std/verify_http_kv_gate.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -886,7 +886,7 @@
       "tool": "gs-seed",
       "inputs": [
         "std/verify_dns_tls_gate.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -1332,7 +1332,7 @@
       "tool": "gs-seed",
       "inputs": [
         "integration/frame-abi-domain-gate/frame_abi_domain_gate.gs",
-        "scripts/gs-selfhost-compile.sh",
+        "bootstrap/gs-seed.x86_64.elf",
         "ci/platform-capabilities.json"
       ],
       "depends_on": [],
@@ -1361,7 +1361,7 @@
       "tool": "gs-seed",
       "inputs": [
         "std/phase24_http_kv_gate.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -1538,7 +1538,7 @@
       "tool": "gs-seed",
       "inputs": [
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -1666,7 +1666,7 @@
       "tool": "gs-seed",
       "inputs": [
         "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
-        "scripts/gs-selfhost-compile.sh",
+        "bootstrap/gs-seed.x86_64.elf",
         "ci/platform-capabilities.json",
         "examples/cross-platform-exam/gsf1_fnv_frame.gs"
       ],
@@ -1851,7 +1851,7 @@
       "tool": "gs-seed",
       "inputs": [
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25aw_ext_gate.gs",
-        "scripts/gs-selfhost-compile.sh"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [
         "phase0-moratorium-selftest"

@@ -568,7 +568,7 @@ if [ -f "$ROOT/scripts/test-phase3-txlog-recovery.py" ]; then
   run_step "test-phase3-txlog-recovery.py" python3 "$ROOT/scripts/test-phase3-txlog-recovery.py"
 fi
 if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
-  run_step "gs-symbol-store-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; sh "$1/scripts/gs-selfhost-compile.sh" "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --self-test' _ "$ROOT"
+  run_step "gs-symbol-store-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; "$1/bootstrap/gs-seed.x86_64.elf" --det-compile "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --self-test' _ "$ROOT"
 fi
 
 # 4c. Phase 4 deterministic mutation runner & PRC1 proof-receipt gates (builds into /tmp/ and cleans up in finally:)
@@ -576,7 +576,7 @@ if [ -f "$ROOT/scripts/test-phase4-mutation-runner.py" ]; then
   run_step "test-phase4-mutation-runner.py" python3 "$ROOT/scripts/test-phase4-mutation-runner.py"
 fi
 if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
-  run_step "gs-proof-receipt-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; sh "$1/scripts/gs-selfhost-compile.sh" "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-proof-receipt && env -i PATH="" "$b" --selftest-prc1-replay' _ "$ROOT"
+  run_step "gs-proof-receipt-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; "$1/bootstrap/gs-seed.x86_64.elf" --det-compile "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-proof-receipt && env -i PATH="" "$b" --selftest-prc1-replay' _ "$ROOT"
 fi
 if [ -f "$ROOT/scripts/test-phase4-prc1-replay.py" ]; then
   run_step "test-phase4-prc1-replay.py" python3 "$ROOT/scripts/test-phase4-prc1-replay.py"
@@ -596,7 +596,7 @@ if [ -f "$ROOT/scripts/test-phase5-arena-scorer.py" ]; then
   run_step "test-phase5-arena-scorer.py" python3 "$ROOT/scripts/test-phase5-arena-scorer.py"
 fi
 if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
-  run_step "gs-arena-runner-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; sh "$1/scripts/gs-selfhost-compile.sh" "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-arena-runner' _ "$ROOT"
+  run_step "gs-arena-runner-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; "$1/bootstrap/gs-seed.x86_64.elf" --det-compile "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-arena-runner' _ "$ROOT"
 fi
 
 # 4e. EXP1 AI ergonomics fix: gs-run.sh --json, --fields multi-field sweep, and actionable stderr hints
