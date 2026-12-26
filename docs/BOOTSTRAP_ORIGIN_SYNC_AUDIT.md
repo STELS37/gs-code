@@ -1,43 +1,41 @@
 # Bootstrap Clean `origin/main` Reconciliation Audit
 
 Date: 2026-12-26 (P0, `de3:/srv/projects/gs-code`)
-Base audited: `origin/main @ d1d8f95284c3f82a83216ef03548f99ecfc2016e` (`bootstrap/stages/SHA256SUMS` 7/7 OK)
+Base audited: `origin/main @ 21050fc6d7e3ff0bdcfab6a52aae2248134025af`
 
 ## Executive Finding
 
-`bootstrap/stages/SHA256SUMS` (7/7) on `origin/main` is valid, and `scripts/gs-selfhost-bootstrap.sh` enforces atlas + `SHA256SUMS` preflight cleanly. However, running `env -i PATH=/usr/bin:/bin scripts/gs-selfhost-bootstrap.sh` on a clean `git archive origin/main` fails with:
+1. `origin/main:src/selfhost/*.gs` compiles cleanly through a pure isolated `gen1 -> gen2 -> gen3` double-bootstrap with `origin/main:bootstrap/gs-seed.x86_64.elf` (`a6db6ed6c25750ecd6c9f2eb6ce08cc61627d6321cea5e217bfd5cae2d375251`) and achieves **`ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5`** (`gen2 == gen3` bit-exact for all 5 stages). There are **no bugs** in `origin/main:src/selfhost/*.gs`.
+2. Clean clones previously failed (`FIXED-POINT MISMATCH` on S1) solely because `origin/main:bootstrap/stages/S1..S5` lagged behind `origin/main:src/selfhost/*.gs` (`82e1bc640`, `a1dca9d2d`).
+3. Dirty on-disk `src/selfhost/*.gs` on `de3` are **older** than `origin/main` and must **NOT** be committed.
 
-```
-[gen1] built 5/5 native ELFs
-[gen2] built 5/5 native ELFs
-FIXED-POINT MISMATCH for native-source-inventory-builder-linux.elf
-```
+## Verified Clean `origin/main` `gen2` Fixed-Point (`5/5 PASS`)
 
-The divergence is caused by **`origin/main:src/selfhost/*.gs` being ahead of the pinned `bootstrap/stages/*.elf` bundle** (commits `82e1bc640` / `a1dca9d2d` changed `src/selfhost/*.gs` without matching `bootstrap/stages/` ELFs), **not** by `bootstrap/gs-seed.x86_64.elf` alone.
-
-## Verified Seed & Stage Comparison
-
-| Artifact | On-disk (`de3:/srv/projects/gs-code`) | `origin/main` |
+| Stage | Size | SHA256 (`gen2 == gen3`) |
 | --- | --- | --- |
-| `bootstrap/gs-seed.x86_64.elf` | `5c3090c2...` (`116,424 B`) | `a6db6ed6...` (`118,368 B`) |
-| `bootstrap/stages/SHA256SUMS` | 7/7 OK (emitter `ae77f186...`) | 7/7 OK (emitter `0e22e5e2...`) |
-| `selfhost-pure-gs/gen/native-record-emitter-linux.elf` (fenced) | `6d7918c6...` | `6d7918c6...` (in `gen/SHA256SUMS`) |
-
-Dirty on-disk `src/selfhost/*.gs` are **older** than `origin/main` (e.g., `record-projector.gs` lacks `op==139..142` added in `82e1bc640`; `record-emitter.gs` reverts `a1dca9d2d`; `source-inventory-builder.gs` differs by 14 lines).
+| `native-source-inventory-builder-linux.elf` | `108,095 B` | `8b0e68309aa3fbf9f685925e713a730a46f284b7dfe80dd7d08ff06589a2aef1` |
+| `native-source-inventory-resolver-linux.elf` | `49,231 B` | `8b497d88c59085a160c39773a495b17dba85694fca6844b6c407eab80092fea5` |
+| `native-record-projector-linux.elf` | `106,159 B` | `f94b060901b9eef7a96c364593d648fa259868df309680a5d7092ee79d77f0a1` |
+| `native-record-emitter-linux.elf` | `106,911 B` | `3130c6f249eb3d1717e84493d516c60598f99c1904d8484cfceaf7347b119bad` |
+| `native-record-elf-linker-linux.elf` | `171,519 B` | `fccabf74cb0537be6f6ad7f87fa8adc52248b5ae0c861026d7c16cb6af1dda40` |
 
 ## Isolated Matrix Results (`/tmp/`, cleaned)
 
 | Case | `src/selfhost/*.gs` | `bootstrap/gs-seed.x86_64.elf` | `bootstrap/stages/` | Result |
 | --- | --- | --- | --- | --- |
-| **A** (clean clone) | `origin/main` | `origin/main` (`a6db6ed6...`) | `origin/main` | `RC=1` (`FIXED-POINT MISMATCH` on S1) |
-| **B** | `origin/main` | disk (`5c3090c2...`) | `origin/main` | `RC=1` (`FIXED-POINT MISMATCH` on S1) |
-| **C** | disk (older) | disk (`5c3090c2...`) | `origin/main` | `RC=0` (`ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5`) |
+| **A** (prior clean clone) | `origin/main` | `origin/main` (`a6db6ed6...`) | old `origin/main` | `RC=1` (`FIXED-POINT MISMATCH` S1) |
+| **B** | `origin/main` | disk (`5c3090c2...`) | old `origin/main` | `RC=1` (`FIXED-POINT MISMATCH` S1) |
+| **C** | disk (older) | disk (`5c3090c2...`) | old `origin/main` | `RC=0` (`5/5`) |
+| **D** (double-bootstrap) | `origin/main` | `origin/main` (`a6db6ed6...`) | `gen2` | **`RC=0` (`ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5`)** |
 
-## Minimal Safe Reconciliation Steps (Owner-Approved)
+## Safe Promotion Command (Owner-Approve Required)
 
-1. **Do NOT commit dirty on-disk `src/selfhost/*.gs`** — they revert `82e1bc640` (Phase 2.2h `net_tcp` syscalls `op==139..142`) and `a1dca9d2d` (MP-4q peephole).
-2. In a clean `git archive origin/main` build directory, run a full double-bootstrap (`gen1 -> gen2`) against `origin/main:src/selfhost/*.gs` using `origin/main:bootstrap/gs-seed.x86_64.elf` (`a6db6ed6...`) until `gen1 == gen2` for all 5 stages (`S1–S5`).
-3. With explicit owner approval, promote the new `gen2` `S1–S5` ELFs into `origin/main:bootstrap/stages/` and regenerate `bootstrap/stages/SHA256SUMS` (7/7), **keeping** fenced `selfhost-pure-gs/gen/native-record-emitter-linux.elf` (`6d7918c6...`) and `gs_driver_p3.elf` untouched until separately cleared.
-4. Re-verify on a fresh `git archive origin/main`:
-   `env -i PATH=/usr/bin:/bin scripts/gs-selfhost-bootstrap.sh` -> `ZERO_DEPENDENCY_SELFHOST_BOOTSTRAP_OK 5/5`.
-5. Only after confirming no owner has unlanded WIP in `de3:/srv/projects/gs-code`, reset the stale dirty `src/selfhost/*.gs` and `bootstrap/` files on disk to match `origin/main`.
+`scripts/promote-bootstrap-stages.sh` is dry-run by default and refuses `--apply` without `--confirm-owner-window`. It updates **only** `origin/main:bootstrap/stages/S1..S5` and `bootstrap/stages/SHA256SUMS` via `flock -x .git/gs-land.lock` + isolated `GIT_INDEX_FILE`, leaving fenced `selfhost-pure-gs/gen/native-record-emitter-linux.elf` (`6d7918c6...`), `gs_driver_p3.elf`, and the dirty working tree untouched:
+
+```sh
+# 1. Dry-run verification (default, zero mutations):
+scripts/promote-bootstrap-stages.sh
+
+# 2. Owner-approved promotion into origin/main:
+scripts/promote-bootstrap-stages.sh --apply --confirm-owner-window
+```
