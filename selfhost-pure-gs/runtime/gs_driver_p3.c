@@ -496,6 +496,84 @@ static void cmd_fixed_point(int json_mode, char **envp) {
 static const char *env_find(char **envp, const char *key);
 static int file_exists_nofollow(const char *path);
 static void emit_gs_err(const char *code, const char *file, u64 line, u64 col, const char *hint);
+static void report_det_compile_err(const char *src, const char *gen_dir, char *const av[], int has_temp);
+
+static int is_ident_ch(u8 c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+           (c >= '0' && c <= '9') || c == '_';
+}
+
+static int gs_kw_skip(const u8 *s, u64 len) {
+    static const char *const kws[] = { "if", "else", "match", "while", "for", "return", "let", "in", "fn", "true", "false", "effect", 0 };
+    for (int i = 0; kws[i]; i++) {
+        const char *k = kws[i];
+        u64 kl = 0; while (k[kl]) kl++;
+        if (kl == len && gs_mem_eq(s, (const u8 *)k, kl)) return 1;
+    }
+    return 0;
+}
+
+static int scan_first_semantic_s1_issue(const u8 *buf, u64 len, u64 *out_line, u64 *out_col, const char **out_code, const char **out_hint) {
+    u64 line = 1, col = 1;
+    int in_str = 0, in_line = 0;
+    for (u64 i = 0; i < len; i++) {
+        u8 c = buf[i];
+        u8 n = (i + 1 < len) ? buf[i + 1] : 0;
+        if (c == '\n') { in_line = 0; line++; col = 1; continue; }
+        if (in_line) { col++; continue; }
+        if (in_str) { if (c == '\\' && i + 1 < len) { i++; col += 2; continue; } if (c == '"') in_str = 0; col++; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; col += 2; continue; }
+        if (c == '"') { in_str = 1; col++; continue; }
+        if (c == '_' && i + 9 <= len && gs_mem_eq(buf + i, (const u8 *)"__syscall", 9)) {
+            *out_line = line; *out_col = col;
+            *out_code = "E_EFFECT_VIOLATION";
+            *out_hint = "effect_violation_check_effect_header";
+            return 1;
+        }
+        col++;
+    }
+    line = 1; col = 1; in_str = 0; in_line = 0;
+    for (u64 i = 0; i < len; i++) {
+        u8 c = buf[i];
+        u8 n = (i + 1 < len) ? buf[i + 1] : 0;
+        if (c == '\n') { in_line = 0; line++; col = 1; continue; }
+        if (in_line) { col++; continue; }
+        if (in_str) { if (c == '\\' && i + 1 < len) { i++; col += 2; continue; } if (c == '"') in_str = 0; col++; continue; }
+        if (c == '/' && n == '/') { in_line = 1; i++; col += 2; continue; }
+        if (c == '"') { in_str = 1; col++; continue; }
+        if (is_ident_ch(c) && (i == 0 || !is_ident_ch(buf[i - 1]))) {
+            u64 st = i, scol = col;
+            while (i < len && is_ident_ch(buf[i])) { i++; col++; }
+            u64 idlen = i - st;
+            u64 j = i;
+            while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
+            if (j < len && buf[j] == '(' && idlen > 0 && !gs_kw_skip(buf + st, idlen)) {
+                int is_decl = (st >= 3 && buf[st - 1] == ' ' && buf[st - 2] == 'n' && buf[st - 3] == 'f');
+                if (!is_decl) {
+                    int defined = 0;
+                    for (u64 k = 0; k + 3 + idlen <= len; k++) {
+                        if (buf[k] == 'f' && buf[k + 1] == 'n' && buf[k + 2] == ' ' &&
+                            gs_mem_eq(buf + k + 3, buf + st, idlen)) {
+                            u64 e = k + 3 + idlen;
+                            if (e < len && !is_ident_ch(buf[e])) { defined = 1; break; }
+                        }
+                    }
+                    if (!defined) {
+                        *out_line = line; *out_col = scol;
+                        *out_code = "E_UNDEFINED_SYMBOL";
+                        *out_hint = "check_undefined_symbol_or_import";
+                        return 1;
+                    }
+                }
+            }
+            if (i > st) { i--; col--; }
+            continue;
+        }
+        col++;
+    }
+    return 0;
+}
+
 
 static void cmd_det_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
@@ -566,6 +644,7 @@ static void cmd_det_compile(int argc, char **argv, char **envp) {
     int ok1 = wait_exit_ok(p1);
     int ok2 = wait_exit_ok(p2);
     i64 elapsed = now_ms() - t0;
+    if (!ok1 || !ok2) report_det_compile_err(src, gen_dir, av1, has_temp);
     if (has_temp) gs_sys_unlink(bundle_path);
 
     u64 s1 = 0, s2 = 0;
@@ -1725,7 +1804,10 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
     if (is_s1 && src_buf && src_len > 0) {
         u64 ln = 1, co = 1;
         const char *sh = hint;
-        scan_first_syntax_issue(src_buf, src_len, &ln, &co, &sh);
+        if (!scan_first_syntax_issue(src_buf, src_len, &ln, &co, &sh)) {
+            const char *sc = code;
+            if (scan_first_semantic_s1_issue(src_buf, src_len, &ln, &co, &sc, &sh)) code = sc;
+        }
         hint = sh;
         if (is_bundled) {
             map_bundle_line(ln, &rep_file, &rep_line, src_path);
@@ -1735,6 +1817,29 @@ static void report_launcher_err(const char *src_path, const u8 *src_buf, u64 src
         rep_col = co;
     }
     emit_gs_err(code, rep_file, rep_line, rep_col, hint);
+}
+
+static int run_launcher_capture_err(char *const av[], char *const ep[]);
+static void report_det_compile_err(const char *src, const char *gen_dir, char *const av[], int has_temp) {
+    char env_gen_buf[640];
+    static const char pfx[] = "GS_GEN_DIR=";
+    u64 pl = sizeof(pfx) - 1, gl = gs_cstr_len(gen_dir);
+    if (pl + gl + 1 >= sizeof(env_gen_buf)) return;
+    gs_mem_copy((u8 *)env_gen_buf, (const u8 *)pfx, pl);
+    gs_mem_copy((u8 *)(env_gen_buf + pl), (const u8 *)gen_dir, gl);
+    env_gen_buf[pl + gl] = 0;
+    char *ep[3] = { (char *)ENV_PATH, env_gen_buf, 0 };
+    (void)run_launcher_capture_err(av, ep);
+    if (has_temp) {
+        report_launcher_err(src, g_bundle_buf, g_bundle_len, 1);
+    } else {
+        u64 flen = 0;
+        if (read_file_raw(src, g_file_buf, MAX_FILE_BYTES, &flen) == 0) {
+            report_launcher_err(src, g_file_buf, flen, 0);
+        } else {
+            report_launcher_err(src, 0, 0, 0);
+        }
+    }
 }
 
 static int run_launcher_capture_err(char *const av[], char *const ep[]) {
