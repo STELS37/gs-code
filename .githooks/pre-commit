@@ -83,7 +83,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-arena-gate/gs_fleet_cutover
   [ "$FCG_VAL" = "00000000" ] || { echo "PRE-COMMIT FAIL (GS_FLEET_CUTOVER_GUARD val=$FCG_VAL)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/arena_service_stack\.gs$' && [ -x "$SEED" ]; then
-  ASS_BIN="$(gs_cached_bin "$ROOT/std/arena_service_stack.gs" "--no-isolate --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (arena_service_stack compile)" >&2; exit 1; }
+  ASS_BIN="$(gs_cached_bin "$ROOT/std/arena_service_stack.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (arena_service_stack compile)" >&2; exit 1; }
   env -i PATH="" "$ASS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (arena_service_stack)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/wal_cold_restart_gate\.gs$' && [ -x "$SEED" ]; then

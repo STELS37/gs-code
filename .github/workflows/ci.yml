@@ -49,7 +49,7 @@ jobs:
       - name: Arena service stack (HTTP/JSON/DNS/TLS/WAL + TCP loopback)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/arena_service_stack.gs .gs-cache/cas/arena_service_stack.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/arena_service_stack.gs .gs-cache/cas/arena_service_stack.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/arena_service_stack.elf
       - name: WAL cold-restart & mid-journal corruption gate (zero-libc)
         run: |
