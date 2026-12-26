@@ -4784,6 +4784,42 @@ jobs:
       - name: Verify vacuum-json-cfg-hdr-pure-gs
         run: |
           h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vacuum-json-cfg-hdr-pure-gs/vacuum_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "eb11e49ebec953011d95c38a0485b08e49d0bdb1c0a08b8feef8014636b3b034" || { echo "FAIL: vacuum-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify apm-server-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/apm-server-yaml-cfg-hdr-pure-gs/apm_server_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "5408845bff5cc8342b49234f996d598429ff66e10cf5de0cf9489343df89ebac" || { echo "FAIL: apm-server-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify autofs-master-etc-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/autofs-master-etc-hdr-pure-gs/autofs_master_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "893f271ed88ea52c42fc07f6d63d7ec40875da1d5a7e1ac0325c770119b735ff" || { echo "FAIL: autofs-master-etc-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify bfdd-conf-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/bfdd-conf-hdr-pure-gs/bfdd_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "fa47c7030169a3c89c92c5fdd5292ff1689385f8ed24800e15130a4c8a60473a" || { echo "FAIL: bfdd-conf-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify contour-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/contour-yaml-cfg-hdr-pure-gs/contour_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "cf47737e2c458806ab3e14a6ca0009d64ff230e2280f26505523a1effbb752f8" || { echo "FAIL: contour-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify graphite-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/graphite-exporter-yaml-cfg-hdr-pure-gs/_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "bd726bf59ee51c5b508b90c6401e27ccbaa7daaf902f7aa9f18b21d275e9969a" || { echo "FAIL: graphite-exporter-yaml-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify issue-net-etc-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/issue-net-etc-hdr-pure-gs/issue_net_etc_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "13600654d16615a836d063f4b2bf8913942b0a4eaf0b74e2e1135700873143a9" || { echo "FAIL: issue-net-etc-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify knex-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/knex-json-cfg-hdr-pure-gs/knex_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "3ce9718b9fb7853cfd176124f8b0c8b6e414d3935764404a735f4d14a8e36b06" || { echo "FAIL: knex-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify nextdns-toml-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nextdns-toml-hdr-pure-gs/nextdns_toml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "98330704f6bc559a1ab7134eab432cf424c3e32d0d0398d84453a82ba5157d2e" || { echo "FAIL: nextdns-toml-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify openapi-json-cfg-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/openapi-json-cfg-hdr-pure-gs/openapi_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "30e74c09a2994683f8bb0b5950a3e00c071f8545ee8a445c1968e17ffb640b77" || { echo "FAIL: openapi-json-cfg-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify radon-toml-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/radon-toml-hdr-pure-gs/radon_toml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "0ad46bf8759410e29f5d3c7c3b1fd3b243d3f2c141e0ffc2b33cd54f2f434aab" || { echo "FAIL: radon-toml-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify systemd-networkd-sfq-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-sfq-hdr-pure-gs/systemd_networkd_sfq_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "3ffa6d03e528eeada055a8575a1ea3c63efa4a680e7107e8ad7a50df8b75ebfb" || { echo "FAIL: systemd-networkd-sfq-hdr-pure-gs" >&2; exit 1; }
+      - name: Verify vault-policy-hcl-hdr-pure-gs
+        run: |
+          h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/vault-policy-hcl-hdr-pure-gs/vault_policy_hcl_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1) && test "$h" = "9e2a844eea66dd4e75041def99e7c2e6732b3e5e2036baa52151848f943b8788" || { echo "FAIL: vault-policy-hcl-hdr-pure-gs" >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
