@@ -1326,8 +1326,20 @@ fn hash_mix_byte(h:int, b:int, prime:int) -> int =
   ((h ^ (b & 255)) * prime) & 9223372036854775807;
 
 effect(mmap)
-fn hash_bytes_step(h:int, i:int, src:int, prime:int) -> int =
+fn hash_u64_step(h:int, i:int, src:int, prime:int) -> int =
+  let x = ((h ^ rd64(src, i * 8)) * prime) & 9223372036854775807 in
+  x ^ (x >> 31);
+
+effect(mmap)
+fn hash_tail_step(h:int, i:int, src:int, prime:int) -> int =
   hash_mix_byte(h, buf_byte(src, i) & 255, prime);
+
+effect(mmap)
+fn hash_buf(h:int, src:int, len:int, prime:int) -> int =
+  let nw = len >> 3 in
+  let h1 = (nw > 0) ? iterate(hash_u64_step, nw, h, src, prime) : h in
+  let rem = len & 7 in
+  (rem > 0) ? iterate(hash_tail_step, rem, h1, src + (nw * 8), prime) : h1;
 
 effect(mmap)
 fn hash_mix_i64(h:int, v:int, prime:int) -> int =
@@ -1348,8 +1360,8 @@ fn hash_file_pair(m:int, path:int) -> int =
   let h2 = rd64(hdr, 8) in
   (len < 0) ? wr64(wr64(hdr, 0, hash_mix_i64(h1, -1, 1099511628211)), 8, hash_mix_i64(h2, -1, 6364136223846793005)) :
   let buf = rd64(m, 392) in
-  let a = (len > 0) ? iterate(hash_bytes_step, len, h1, buf, 1099511628211) : h1 in
-  let b = (len > 0) ? iterate(hash_bytes_step, len, h2, buf, 6364136223846793005) : h2 in
+  let a = (len > 0) ? hash_buf(h1, buf, len, 1099511628211) : h1 in
+  let b = (len > 0) ? hash_buf(h2, buf, len, 6364136223846793005) : h2 in
   let _sh = wr64(wr64(hdr, 0, hash_mix_i64(a, len, 1099511628211)), 8, hash_mix_i64(b, len, 6364136223846793005)) in
   let _um = (len > 0) ? sys_munmap(buf, page_align(len)) : 0 in
   _sh + (_um & 0);
@@ -1360,11 +1372,11 @@ fn cache_build_path(m:int, src:int, src_len:int, atlas_len:int) -> int =
   let p2 = 6364136223846793005 in
   let atl = rd64(m, 160) in
   let fl = rd64(m, 32) + 2 * rd64(m, 40) + 4 * rd64(m, 48) + 8 * rd64(m, 64) + 16 * rd64(m, 72) + 32 * rd64(m, 80) + 64 * rd64(m, 88) + 128 * rd64(m, 368) in
-  let a0 = iterate(hash_bytes_step, src_len, 1469598103934665603, src, p1) in
-  let a1 = (atlas_len > 0) ? iterate(hash_bytes_step, atlas_len, a0, atl, p1) : a0 in
+  let a0 = (src_len > 0) ? hash_buf(1469598103934665603, src, src_len, p1) : 1469598103934665603 in
+  let a1 = (atlas_len > 0) ? hash_buf(a0, atl, atlas_len, p1) : a0 in
   let h1 = hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(a1, src_len, p1), atlas_len, p1), rd64(m, 0), p1), rd64(m, 8), p1), rd64(m, 16), p1), rd64(m, 24), p1), fl, p1), rd64(m, 56), p1) in
-  let b0 = iterate(hash_bytes_step, src_len, 5381123456789012341, src, p2) in
-  let b1 = (atlas_len > 0) ? iterate(hash_bytes_step, atlas_len, b0, atl, p2) : b0 in
+  let b0 = (src_len > 0) ? hash_buf(5381123456789012341, src, src_len, p2) : 5381123456789012341 in
+  let b1 = (atlas_len > 0) ? hash_buf(b0, atl, atlas_len, p2) : b0 in
   let h2 = hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(hash_mix_i64(b1, src_len, p2), atlas_len, p2), rd64(m, 0), p2), rd64(m, 8), p2), rd64(m, 16), p2), rd64(m, 24), p2), fl, p2), rd64(m, 56), p2) in
   let _sh0 = wr64(wr64(o_chdr(m), 0, h1), 8, h2) in
   let _f1 = hash_file_pair(m + (_sh0 & 0), o_ps1(m)) in
