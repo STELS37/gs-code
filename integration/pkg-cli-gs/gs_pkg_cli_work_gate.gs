@@ -1267,7 +1267,7 @@ fn run_argv3(b:int, a1_off:int, a2_off:int, a3_off:int) -> int =
       let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
       let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
       let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
-      let ch = fx_chdir(e1 + (cl & 0) + 224) in
+      let ch = cl & 0 in
       let ex = fx_execve(e1 + (ch & 0) + 4400, e1 + 81920, e1 + 82000) in
       fx_exit(ex >= 0 ? 127 : 127)
     ) : (

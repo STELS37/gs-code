@@ -1796,7 +1796,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; CLI=\"$CAS/gs_pkg_cli.elf\"; OUT=\"$CAS/gs_pkg_cli_work_gate.elf\"; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CLI\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; trap 'rm -f /tmp/gs_pwg_cli.elf' EXIT; env -i PATH=\"$PATH\" \"$OUT\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; CLI=\"$CAS/gs_pkg_cli.elf\"; OUT=\"$CAS/gs_pkg_cli_work_gate.elf\"; rm_p=\"\"; rm_g=\"\"; rm_gs=\"\"; exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' integration/suite-packs.gsbundle | while read -r s l; do dd if=integration/suite-packs.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; if [ ! -f integration/pkg-cli-gs/providers.json ]; then exb integration/pkg-cli-gs/providers.json; rm_p=1; fi; if [ ! -f integration/pkg-cli-gs/guide.json ]; then exb integration/pkg-cli-gs/guide.json; rm_g=1; fi; if [ ! -f integration/pkg-cli-gs/guide_selfhost.json ]; then exb integration/pkg-cli-gs/guide_selfhost.json; rm_gs=1; fi; trap 'rm -f /tmp/gs_pwg_cli.elf; [ -n \"$rm_p\" ] && rm -f integration/pkg-cli-gs/providers.json; [ -n \"$rm_g\" ] && rm -f integration/pkg-cli-gs/guide.json; [ -n \"$rm_gs\" ] && rm -f integration/pkg-cli-gs/guide_selfhost.json' EXIT; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CLI\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; env -i PATH=\"$PATH\" \"$OUT\""
       ]
     },
     {
@@ -2843,7 +2843,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; CLI=\"$CAS/gs_pkg_cli.elf\"; OUT=\"$CAS/gs_pkg_cli_work_gate.elf\"; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CLI\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; trap 'rm -f /tmp/gs_pwg_cli.elf' EXIT; env -i PATH=\"$PATH\" \"$OUT\""
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}\"; mkdir -p \"$CAS\"; CLI=\"$CAS/gs_pkg_cli.elf\"; OUT=\"$CAS/gs_pkg_cli_work_gate.elf\"; rm_p=\"\"; rm_g=\"\"; rm_gs=\"\"; exb() { f=\"$1\"; awk -v tgt=\"$f\" '{ if (index($0, tgt \"\\t\") == 1) { split($0, a, \"\\t\"); printf \"%d %d\\n\", off + length($0) + 1, a[2] + 0; exit } off += length($0) + 1 }' integration/suite-packs.gsbundle | while read -r s l; do dd if=integration/suite-packs.gsbundle of=\"$f\" bs=1 skip=\"$s\" count=\"$l\" status=none; done; }; if [ ! -f integration/pkg-cli-gs/providers.json ]; then exb integration/pkg-cli-gs/providers.json; rm_p=1; fi; if [ ! -f integration/pkg-cli-gs/guide.json ]; then exb integration/pkg-cli-gs/guide.json; rm_g=1; fi; if [ ! -f integration/pkg-cli-gs/guide_selfhost.json ]; then exb integration/pkg-cli-gs/guide_selfhost.json; rm_gs=1; fi; trap 'rm -f /tmp/gs_pwg_cli.elf; [ -n \"$rm_p\" ] && rm -f integration/pkg-cli-gs/providers.json; [ -n \"$rm_g\" ] && rm -f integration/pkg-cli-gs/guide.json; [ -n \"$rm_gs\" ] && rm -f integration/pkg-cli-gs/guide_selfhost.json' EXIT; if [ ! -x \"$CLI\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CLI\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CLI\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CLI\"; fi; if [ ! -x \"$OUT\" ] || [ integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs -nt \"$OUT\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli_work_gate.gs \"$OUT\" --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; cp -f \"$CLI\" /tmp/gs_pwg_cli.elf && chmod 755 /tmp/gs_pwg_cli.elf; env -i PATH=\"$PATH\" \"$OUT\""
       ],
       "status": "active"
     },
@@ -7634,7 +7634,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 \u00a72.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20 (RFC 8439 §2.3.2 key=00..1f ctr=1 nonce=000000090000004a00000000) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_bitflip_trunc_overflow_or_parity_regression"
@@ -7660,7 +7660,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 \u00a72.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way ChaCha20-Poly1305 AEAD (RFC 8439 §2.8.2 tag=1ae10b594f09e26a7e902ecbd0600691) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_chacha20_poly1305_bitflip_trunc_overflow_or_parity_regression"
@@ -7686,7 +7686,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0: bit-exact 3-way X25519 ECDH (RFC 7748 \u00a76.1 shared=4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
+        "description": "exit 0: bit-exact 3-way X25519 ECDH (RFC 7748 §6.1 shared=4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742) GSE4 packet parity (x86_64 native == qemu-aarch64 == wasm32 Node v22: rc 0/41/42/43/44/45, wasm32 linear-memory OOB trap)"
       },
       "real_failures": [
         "multiarch_x25519_bitflip_trunc_overflow_or_parity_regression"
