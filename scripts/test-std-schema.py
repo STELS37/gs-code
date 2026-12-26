@@ -269,8 +269,18 @@ def main() -> None:
         ("env-ws-key-bad", "env", b"  =val\n", 105),
         ("json-double-comma", "json", b'{"a":1,,}\n', 105),
         ("json-depth-33-obj", "json", b'{"a":' * 33 + b'1' + b'}' * 33, 104),
+        ("ini-crlf-only-sec", "ini", b"[only]\r\n", None),
+        ("ini-quoted-escape-ok", "ini", b'k="a\\"b"\n', None),
+        ("ini-ctrl-byte", "ini", b"k=a\x07b\n", 106),
+        ("json-leading-zero-or-bad", "json", b"{:1}\n", 105),
+        ("json-bool-null-ok", "json", b'{"t":true,"f":false,"n":null,"arr":[1,-2,3.5]}\n', None),
+        ("json-raw-tab-in-str", "json", b'{"a":"\t"}\n', 106),
+        ("yaml-ctrl-byte", "yaml", b"a: \x02\n", 106),
+        ("yaml-unclosed-quote", "yaml", b'a: "open\n', 106),
+        ("toml-unclosed-header", "toml", b"[svc\nk = 1\n", 105),
+        ("toml-quoted-ok", "toml", b'k = "hello"\nn = 42\n', None),
     ]
-    assert len(vectors) >= 52, f"expected >=52 vectors, got {len(vectors)}"
+    assert len(vectors) >= 62, f"expected >=62 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
