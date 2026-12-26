@@ -348,7 +348,9 @@
         "phase1_ir_cli"
       ],
       "command": [
-        "bootstrap/gs-seed.x86_64.elf"
+        "bootstrap/gs-seed.x86_64.elf",
+        "--verify-stack",
+        "--json"
       ],
       "status": "active"
     },
@@ -446,7 +448,9 @@
         "std_modules_contracts"
       ],
       "command": [
-        "bootstrap/gs-seed.x86_64.elf"
+        "bootstrap/gs-seed.x86_64.elf",
+        "--doctor",
+        "--json"
       ],
       "status": "active"
     },
@@ -2895,7 +2899,11 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_continuation_suite.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_continuation_suite.gs -nt \"$CAS\" ]; then ./bootstrap/gs-seed.x86_64.elf build tools/gs-canon/gs_continuation_suite.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; exec \"$CAS\""
       ],
       "expected_result": "exit 0 and GS_SWARM_HANDOFF_V2_PASS selftest=ok cycles=3/3 diamond=ok gc=2/0 malformed=rc1 done=ok topo_next=ok live=ok",
-      "exec_required": false
+      "exec_required": true,
+      "direct_argv": [
+        ".gs-cache/cas/gs_continuation_suite.elf"
+      ],
+      "empty_env": true
     },
     {
       "id": "verify-multi-target-game-replay-bench",
@@ -9043,6 +9051,23 @@
         "--det-compile",
         "--dep",
         "std/arena.gs",
+        "--cli",
+        "--regions",
+        "0",
+        "--scalars",
+        "0"
+      ],
+      "checks_covered": 1
+    },
+    {
+      "name": "gs_continuation_suite.elf",
+      "out": ".gs-cache/cas/gs_continuation_suite.elf",
+      "sources": [
+        "std/slice.gs",
+        "tools/gs-canon/gs_continuation_suite.gs"
+      ],
+      "flags": [
+        "--det-compile",
         "--cli",
         "--regions",
         "0",
