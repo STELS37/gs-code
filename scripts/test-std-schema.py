@@ -223,8 +223,23 @@ def main() -> None:
         ("env-raw-cr", "env", b"FOO=bar\r\n", 106),
         ("ini-nul-byte", "ini", b"a=1\x00\n", 106),
         ("unknown-fmt", "bogusfmt", b"a=1\n", -1),
+        ("env-exact-cap", "env", (b"A=" + b"x" * 65533 + b"\n"), None),
+        ("ini-exact-cap", "ini", (b"a=" + b"x" * 65533 + b"\n"), None),
+        ("ini-cap-plus1", "ini", (b"a=" + b"x" * 65534 + b"\n"), 102),
+        ("json-depth-32-ok", "json", b"[" * 32 + b"1" + b"]" * 32, None),
+        ("toml-depth-8-ok", "toml", b"a = " + b"{" * 8 + b"}" * 8 + b"\n", None),
+        ("json-bad-escape", "json", b'{"a":"\q"}\n', 105),
+        ("json-bad-unicode", "json", b'{"a":"\u123G"}\n', 105),
+        ("ini-crlf-ok", "ini", b"[sec]\r\nport=8080\r\n", None),
+        ("yaml-crlf-ok", "yaml", b"a: 1\r\nb: ok\r\n", None),
+        ("toml-crlf-ok", "toml", b"[svc]\r\nport = 8080\r\n", None),
+        ("mix-json-as-env", "env", b'{"a":1}\n', 105),
+        ("mix-ini-as-json", "json", b"[sec]\nport=8080\n", 105),
+        ("mix-yaml-as-json", "json", b"a: 1\nb: ok\n", 105),
+        ("live-mandatory-checks", "json", (ROOT / "ci" / "mandatory-checks.json").read_bytes(), None),
+        ("live-ci-catalog", "json", (ROOT / "evolution" / "ci-mandatory-catalog.json").read_bytes(), None),
     ]
-    assert len(vectors) >= 16, f"expected >=16 vectors, got {len(vectors)}"
+    assert len(vectors) >= 30, f"expected >=30 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
