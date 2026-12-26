@@ -1538,10 +1538,9 @@
     {
       "id": "verify-multi-target-game-1200-exam",
       "category": "cross-platform",
-      "source": "scripts/verify-multi-target-game-1200-exam.py",
+      "source": "scripts/gs-multi-target-router.py",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-multi-target-game-1200-exam.py",
         "scripts/gs-multi-target-router.py",
         "scripts/gs-target-emit.py",
         "scripts/gs_mini_lower.py",
@@ -1559,14 +1558,19 @@
       ],
       "expected_result": "exit 0 and MULTI_TARGET_GAME_1200_EXAM_PASS (1200 ticks, 6/6 checkpoints exact, final_hash=1093765269, det=2/2 each, fail-closed 3/3)",
       "real_failure_mode": "regression in 1,200-tick cross-platform game loop determinism, state hash parity across x86_64/wasm32/aarch64, or fail-closed capability gating",
-      "mandatory": true
+      "mandatory": true,
+      "command": [
+        "python3",
+        "scripts/gs-multi-target-router.py",
+        "--selftest-game-1200"
+      ],
+      "provenance": []
     },
     {
       "id": "test-symstore-repo-health",
-      "source": "scripts/test-symstore-repo-health.py",
+      "source": "scripts/gs-impact-engine.py",
       "tool": "python3",
       "inputs": [
-        "scripts/test-symstore-repo-health.py",
         "scripts/gs-symbol-store.py",
         "scripts/gs-impact-engine.py"
       ],
@@ -1579,7 +1583,13 @@
       ],
       "expected_result": "exit 0",
       "real_failure_mode": "regression in scripts/test-symstore-repo-health.py",
-      "mandatory": true
+      "mandatory": true,
+      "command": [
+        "python3",
+        "scripts/gs-impact-engine.py",
+        "--selftest-symstore-repo-health"
+      ],
+      "provenance": []
     },
     {
       "id": "test-gs-evolve-all7",
@@ -1643,10 +1653,9 @@
     {
       "id": "verify-multi-target-game-replay-bench",
       "category": "cross-platform",
-      "source": "scripts/verify-multi-target-game-replay-bench.py",
+      "source": "scripts/gs-multi-target-router.py",
       "tool": "python3",
       "inputs": [
-        "scripts/verify-multi-target-game-replay-bench.py",
         "scripts/gs-multi-target-router.py",
         "scripts/gs-target-emit.py",
         "scripts/gs_mini_lower.py",
@@ -1664,7 +1673,13 @@
       ],
       "expected_result": "exit 0 and MULTI_TARGET_GAME_REPLAY_BENCH_PASS (tick 600 GSC1 migration x86->wasm32 & x86->aarch64 exact final_hash=1093765269, bad_checkpoints=4/4)",
       "real_failure_mode": "regression in cross-platform GSC1 save/resume migration, CRC checkpoint validation, or 1,200-tick persistent replay parity",
-      "mandatory": true
+      "mandatory": true,
+      "command": [
+        "python3",
+        "scripts/gs-multi-target-router.py",
+        "--selftest-game-replay-bench"
+      ],
+      "provenance": []
     },
     {
       "id": "test-pkg-cli-work-integration",
