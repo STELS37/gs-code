@@ -2812,7 +2812,8 @@
       "description": "Bounded 16-slot priority queue with P0 preemption, monotonic deadline/timeout cancellation, and 64-request burst stress accounting (DET=2/2)",
       "failure_tags": [
         "compute_plane_queue_gate_fail"
-      ]
+      ],
+      "category": "runtime"
     },
     {
       "id": "test-arena-service-stack-pure-gs",
@@ -2850,7 +2851,8 @@
       "description": "Full Mission 4.2 zero-libc E2E: multi-request TCP loopback (4/4), fragmented I/O, truncated-frame abort, cold-restart WAL (write->fsync->close->reopen->replay 3/3), and mid-journal corruption fail-closed (DET=2/2)",
       "failure_tags": [
         "arena_service_stack_fail"
-      ]
+      ],
+      "category": "runtime"
     },
     {
       "id": "selfhost-fixed-point-sync",
@@ -2876,7 +2878,41 @@
         "-c",
         "OUT=$(./bootstrap/gs-seed.x86_64.elf --fixed-point --json) && printf '%s' \"$OUT\" | grep -q '\"status\":\"PASS\"' && printf '%s' \"$OUT\" | grep -q '\"fp_matches\":5' && printf '%s' \"$OUT\" | grep -q '\"zero_libc_count\":5' && echo \"SELFHOST_FIXED_POINT_SYNC_OK\""
       ],
-      "status": "active"
+      "status": "active",
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "legacy_obligations": []
+    },
+    {
+      "id": "multiarch-seccomp-artifact-gate",
+      "category": "security",
+      "source": "integration/multiarch-seccomp-gate/multiarch_seccomp_artifact_gate.gs",
+      "inputs": [
+        "integration/multiarch-seccomp-gate/multiarch_seccomp_artifact_gate.gs",
+        "src/selfhost/aarch64-elf.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "End-to-end multiarch x86_64 + aarch64 static zero-libc ELF64 seccomp-BPF artifact generator and paired positive/negative enforcement gate passes deterministically under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "multiarch_elf_header_drift",
+        "cross_arch_seccomp_spoof",
+        "undeclared_daemon_effect_allowed",
+        "multiarch_artifact_nondeterminism"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multiarch_seccomp_artifact_gate.elf\"; T2=\"$(mktemp /tmp/gs_maa2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multiarch-seccomp-gate/multiarch_seccomp_artifact_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/multiarch_seccomp_artifact_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/multiarch_seccomp_artifact_gate.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && test \"$OUT\" = \"MA_ARTIFACT_OK\""
+      ],
+      "status": "active",
+      "tool": "gs-seed"
     }
   ]
 }
