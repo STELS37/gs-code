@@ -1,3 +1,6 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+import "std/slice.gs"
+
 // Pure-GS zero-libc integration gate for integration/pkg-cli-gs/gs_pkg_cli.elf
 // Replaces scripts/test-pkg-cli-work-integration.py (NEW_PY=0, NEW_SH=0, NEW_MJS=0, NEW_C=0).
 // Verifies: work anchor -> inspect -> propose -> review -> compose, FIPS 180-4 SHA-256 IDs,

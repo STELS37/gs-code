@@ -1,3 +1,5 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+
 // Pure-GS zero-libc Project Passport Integrity Verifier.
 // Verifies single-file (size + SHA-256) and multi-part *-parts/ (aggregated *.gs size)
 // entries in apps/pure-gs/gs.projects.jsonl under env -i PATH="" & seccomp-BPF.

@@ -1,3 +1,7 @@
+import "scripts/pure-gs/gs_retired_wrappers_gate.gs"
+import "benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs"
+import "std/service_core.gs"
+
 // Standalone zero-libc pure-GS contract runner for pure library gates:
 //   1. scripts/pure-gs/gs_retired_wrappers_gate.gs (4-int scalar ABI)
 //   2. benchmarks/agentic-arena/gs_arena_1000_integrity_gate.gs (8-int scalar ABI)

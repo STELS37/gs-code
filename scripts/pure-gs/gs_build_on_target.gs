@@ -1,3 +1,6 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+import "std/slice.gs"
+
 // scripts/pure-gs/gs_build_on_target.gs
 // Pure-GS zero-libc deterministic build-on-target & atomic directory swap/rollback tool.
 // Requires: --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/slice.gs --cli --regions 0 --scalars 0

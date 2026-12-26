@@ -1,3 +1,5 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+
 // Pure-GS zero-libc 64-shard per-symbol OCC lease & merge-queue arbitrator (v4)
 // Master Plan v2.0 (Swarm-1000 Revolution) — gsd-ready prototype:
 //   - 64 shards * 1,024 slots * 256 B = 65,536 active slots (16 MiB)

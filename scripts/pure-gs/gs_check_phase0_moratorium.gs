@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc replacement for scripts/check-phase0-moratorium.sh
 // Rejects newly added paths matching:
 //   - *-hdr-pure-gs (path segment anywhere in path)

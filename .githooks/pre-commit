@@ -31,7 +31,7 @@ gs_cached_bin() {
   _tmp="$CACHE_DIR/.tmp_${_key}_${_tag}_$$.elf"
   if [ -n "$_dep" ]; then
     # shellcheck disable=SC2086
-    env -i PATH="" "$SEED" --det-compile "$_src" "$_tmp" --dep "$_dep" $_flags >/dev/null 2>&1 || { rm -f "$_tmp"; return 1; }
+    env -i PATH="" "$SEED" --det-compile "$_src" "$_tmp" $_flags >/dev/null 2>&1 || { rm -f "$_tmp"; return 1; }
   else
     # shellcheck disable=SC2086
     env -i PATH="" "$SEED" --det-compile "$_src" "$_tmp" $_flags >/dev/null 2>&1 || { rm -f "$_tmp"; return 1; }
@@ -46,7 +46,7 @@ STAGED_ALL="$(git diff --cached --name-only)"
 
 # GS_UNIFIED_PRECOMMIT_FACADE: zero-libc pure-GS pre-commit-check (NEW_NON_GS, STD_GATE_GS, TRACKED_ELF<=7, stages SHA256SUMS 6/6)
 if [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ] && [ -x "$SEED" ]; then
-  GU_BIN="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_unified.gs" "--dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --cli --regions 0 --scalars 0" "$ROOT/std/slice.gs")" || { echo "PRE-COMMIT FAIL (GS_UNIFIED compile)" >&2; exit 1; }
+  GU_BIN="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_unified.gs" "--cli --regions 0 --scalars 0" "$ROOT/std/slice.gs")" || { echo "PRE-COMMIT FAIL (GS_UNIFIED compile)" >&2; exit 1; }
   _gu_add="$CACHE_DIR/.gu_added_$.txt"
   _gu_elf="$CACHE_DIR/.gu_elf_$.txt"
   printf '%s\n' "$STAGED_ADDED" > "$_gu_add"
@@ -195,8 +195,8 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_pool_cpk1_wire\.gs$' && 
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/gs_test_patch_replay_rollback\.gs|scripts/pure-gs/gs_release_seal\.gs|pillar5/deterministic-replay/p5_deterministic_replay\.gs)$' && [ -x "$SEED" ]; then
   _P5="$(gs_cached_bin "$ROOT/pillar5/deterministic-replay/p5_deterministic_replay.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (p5_deterministic_replay compile)" >&2; exit 1; }
-  _SEAL="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_release_seal.gs" "--dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --dep std/slice.gs --dep std/hash_io.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (gs_release_seal compile)" >&2; exit 1; }
-  _RPR="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_test_patch_replay_rollback.gs" "--dep std/slice.gs --cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (gs_test_patch_replay_rollback compile)" >&2; exit 1; }
+  _SEAL="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_release_seal.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (gs_release_seal compile)" >&2; exit 1; }
+  _RPR="$(gs_cached_bin "$ROOT/scripts/pure-gs/gs_test_patch_replay_rollback.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (gs_test_patch_replay_rollback compile)" >&2; exit 1; }
   env -i PATH="" "$_RPR" "$_P5" "$_SEAL" >/dev/null || { echo "PRE-COMMIT FAIL (gs_test_patch_replay_rollback)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^\.github/workflows/ci\.yml$'; then

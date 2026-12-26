@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Zero-libc pure-GS S1 diagnostics regression matrix verifier (12/12 cases).
 // Verifies captured gs-seed --det-compile outputs under strict seccomp-BPF & env -i PATH="".
 // Usage: gs_test_s1_diagnostics.elf <results_dir>

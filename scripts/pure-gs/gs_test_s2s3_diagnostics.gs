@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Zero-libc pure-GS S2/S3 semantic & multi-dep diagnostics verifier (11/11 cases).
 // Verifies captured gs-seed --det-compile outputs and file:line attribution
 // under strict seccomp-BPF & env -i PATH="".

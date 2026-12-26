@@ -1,3 +1,6 @@
+import "std/session_loop.gs"
+import "apps/pure-gs/ledger/main.gs"
+
 // Pure-GS Production Ledger Frame-ABI v1 Persistent Session Worker (x86_64-linux-elf64, zero-libc)
 // Converts the multi-call Frame-ABI v1 consumer for apps/pure-gs/ledger/main.gs to reuse
 // canonical, UNCHANGED std/session_loop.gs (zero fork+exec per verification call).

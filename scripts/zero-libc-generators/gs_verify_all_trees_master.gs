@@ -1,3 +1,6 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+import "std/hash_io.gs"
+
 // Pure-GS ABI v2 zero-libc Provenance Receipt Verifier (replaces gs_verify_provenance.c).
 // Embeds reusable FIPS 180-4 streaming SHA-256 (from w25_sha256_stream.gs).
 // Buffer layout inside sys_mmap_rw(1048576):

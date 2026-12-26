@@ -1,3 +1,5 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+
 // Pure-GS zero-libc Speculative Micro-Batch Bisect O(log K) & Proof-Carry Verifier
 // Master Plan v2.0 — Phase 2 (Swarm-1000 Revolution):
 //   - Iterative O(log K) speculative bisect isolating failing tx in 50..200 tx batches

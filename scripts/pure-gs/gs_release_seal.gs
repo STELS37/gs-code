@@ -1,3 +1,7 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+import "std/slice.gs"
+import "std/hash_io.gs"
+
 // Pure-GS ABI v2 zero-libc Release Checksum Seal (replaces scripts/gs-release-check.sh subprocess loop).
 // Modes:
 //   gs_release_seal.elf [--root <repo>]

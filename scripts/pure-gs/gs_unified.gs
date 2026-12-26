@@ -1,3 +1,6 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+import "std/slice.gs"
+
 // scripts/pure-gs/gs_unified.gs
 // Unified zero-libc GS CLI (Stage 1 Slice 1): zero shell fork+exec, built-in SHA-256,
 // manifest verifier, fast repo doctor, and canonical 8-command router.

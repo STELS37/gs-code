@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc serialized landing gate
 // Supports two txlog formats under exclusive lockfile (O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC, 0600):
 //   1. Hash-chained TSV: <seq>\t<prev_hex16>\t<hash_hex16>\t<target_path>\t<payload>\n

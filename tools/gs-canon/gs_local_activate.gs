@@ -1,3 +1,6 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+import "std/slice.gs"
+
 // Replaces scripts/gs-local-activate.py (zero Python, zero libc, env={}).
 // Reuses shared_sha256_pure.gs verbatim (does NOT touch src/selfhost/sha256.gs).
 // Guarantees: O_NOFOLLOW, flock(LOCK_EX), fsync+rename, atomic symlink switch,

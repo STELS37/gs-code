@@ -1,3 +1,13 @@
+import "std/arena.gs"
+import "std/slice.gs"
+import "std/io.gs"
+import "std/net_core_proto.gs"
+import "std/http_core.gs"
+import "std/codec_json.gs"
+import "std/net_dns.gs"
+import "std/kv_wal_core.gs"
+import "std/http_wal_mmap.gs"
+
 // integration/contour4-ref-daemon/canonical_stack_seccomp_gate.gs
 // Live multi-message AF_INET kernel loopback + on-disk chained GSW1 WAL gate
 // directly consuming canonical std/{arena,slice,io,net,http,json,dns,wal} with zero duplicated parsing/framing logic.

@@ -1,3 +1,6 @@
+import "std/session_loop.gs"
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+
 // Native pure-GS zero-libc supervisor / persistent session pool dispatcher
 // for std/session_loop.gs Frame-ABI v1 workers (GS-NATIVE-ZERO-LIBC-SESSION-POOL-SUPERVISOR).
 //

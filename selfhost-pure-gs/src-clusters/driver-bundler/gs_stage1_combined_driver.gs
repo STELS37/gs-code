@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // GS Stage-1 Combined Pure-GS Driver
 // Bundles gs_compiler_decl + std/sha256 + shared_sha256_pure + hash_io + driver-bundler + driver-core-cli
 

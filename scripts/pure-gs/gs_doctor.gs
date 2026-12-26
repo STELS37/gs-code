@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Pure-GS zero-libc replacement for scripts/gs-doctor.sh
 // Usage: gs_doctor.elf [--self-test | <repo-root>]
 

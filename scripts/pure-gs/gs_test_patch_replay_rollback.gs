@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // Zero-libc pure-GS patch/replay/rollback verification runner.
 // Uses live repo Pillar 5 deterministic replay + release seal binaries under env -i PATH="".
 // Usage: gs_test_patch_replay_rollback.elf <p5_replay.elf> <gs_release_seal.elf>

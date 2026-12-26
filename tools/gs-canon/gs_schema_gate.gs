@@ -1,3 +1,6 @@
+import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
+import "std/slice.gs"
+
 // tools/gs-canon/gs_schema_gate.gs
 // Pure-GS Zero-Libc Schema & FIPS 180-4 SHA-256 Content Gate (DET=1, zero_libc=1)
 // Replaces key checks of retired scripts/test-std-schema.py:

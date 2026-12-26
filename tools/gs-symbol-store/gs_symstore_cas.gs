@@ -1,3 +1,5 @@
+import "std/slice.gs"
+
 // gs_symstore_cas.gs — unified pure-GS zero-libc content-addressed symbol store.
 
 // === 01_mem_io_sha_paths.gs ===
