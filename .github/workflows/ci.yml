@@ -6032,6 +6032,42 @@ jobs:
       - name: Verify tuic-json-cfg-hdr-pure-gs
         run: |
           { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/tuic-json-cfg-hdr-pure-gs/tuic_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: tuic-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify astro-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/astro-yaml-cfg-hdr-pure-gs/astro_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: astro-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify consul-partition-hcl-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/consul-partition-hcl-hdr-pure-gs/consul_partition_hcl_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: consul-partition-hcl-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify default-lvm2-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/default-lvm2-etc-hdr-pure-gs/default_lvm2_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: default-lvm2-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify gdnsd-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/gdnsd-conf-hdr-pure-gs/gdnsd_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: gdnsd-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify monit-alert-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/monit-alert-hdr-pure-gs/monit_alert_hdr_pure.elf >/dev/null || { echo 'FAIL: monit-alert-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify naiveproxy-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/naiveproxy-json-cfg-hdr-pure-gs/naiveproxy_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: naiveproxy-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify pam-nologin-conf-etc-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/pam-nologin-conf-etc-hdr-pure-gs/pam_nologin_conf_etc_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: pam-nologin-conf-etc-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify presto-json-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/presto-json-cfg-hdr-pure-gs/presto_json_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: presto-json-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify sentry-exporter-yaml-cfg-hdr-pure-gs
+        run: |
+          { printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/sentry-exporter-yaml-cfg-hdr-pure-gs/sentry_exporter_yaml_cfg_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: sentry-exporter-yaml-cfg-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify splunk-telemetry-conf-hdr-pure-gs
+        run: |
+          { printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/splunk-telemetry-conf-hdr-pure-gs/splunk_telemetry_conf_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: splunk-telemetry-conf-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-sample-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-sample-hdr-pure-gs/systemd_networkd_act_sample_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-sample-hdr-pure-gs' >&2; exit 1; }
+      - name: Verify systemd-networkd-act-tunnel-key-hdr-pure-gs
+        run: |
+          { printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-act-tunnel-key-hdr-pure-gs/systemd_networkd_act_tunnel_key_hdr_pure_gs_gate.elf >/dev/null || { echo 'FAIL: systemd-networkd-act-tunnel-key-hdr-pure-gs' >&2; exit 1; }
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
