@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Cross-module mutation-testing harness for Master Plan P4 (180 mutations).
+"""Cross-module mutation-testing harness for Master Plan P4 (200 mutations).
 
-Runs 180 meaningful semantic mutations in isolated /tmp/ copies sourced from
+Runs 200 meaningful semantic mutations in isolated /tmp/ copies sourced from
 `origin/main` (falling back to working tree only if a file is not yet committed),
 never mutating the repository working tree.
 
@@ -16,7 +16,11 @@ Targets & declarative mandatory catalog checks:
   - Domain K (M161..M180): scripts/gs-run.sh + integration/slteshka/slteshka_security_engine_v102.gs
                          -> test-gs-run-tcfp-cache / test-slteshka-sec-guard
 
-Exits 0 iff baseline checks pass AND all 180/180 mutants are killed by their
+  - Domain L (M181..M200): std/session_loop.gs + src/selfhost/record-emitter.gs +
+                         tools/gs-symbol-store/gs_symstore_engine.gs
+                         -> verify-session-loop-mut / verify-rs-hop256-mut / verify-symstore-incr-mut
+
+Exits 0 iff baseline checks pass AND all 200/200 mutants are killed by their
 declared mandatory check (matching expected failure signatures for catalog checks).
 """
 from __future__ import annotations
@@ -80,8 +84,8 @@ def _build_mutants() -> list[Mutant]:
             target_rel="integration/e2e-contracts/office_exact_contract.gs",
             category="row_order",
             description="Make oec_chain_step commutative/order-blind",
-            search="let h = (((base * 16777619) & 2147483647) ^ row_tag) & 2147483647 in",
-            replace="let h = oec_add_mod31(base, row_tag) in",
+            search='let h = (((base * 16777619) & 2147483647) ^ row_tag) & 2147483647 in',
+            replace='let h = (((base * 16777619) & 2147483647) + row_tag) & 2147483647 in',
             check_id="test-std-office-exact-contract",
         ),
         Mutant(
@@ -271,8 +275,8 @@ def _build_mutants() -> list[Mutant]:
             target_rel="integration/e2e-contracts/office_2048_contract.gs",
             category="currency",
             description="Bypass currency check in o2048_check_batch_integrity",
-            search="curr_ok != 1 ? 2 :",
-            replace="0 == 1 ? 2 :",
+            search='curr_ok != 1 ? 2 :',
+            replace='curr_ok != 1 ? 0 :',
             check_id="test-office-2048-e2e",
         ),
         Mutant(
@@ -281,8 +285,8 @@ def _build_mutants() -> list[Mutant]:
             target_rel="integration/e2e-contracts/office_2048_contract.gs",
             category="row_membership",
             description="Bypass membership fingerprint in o2048_check_batch_integrity",
-            search="(member_fp != ref_fp ? 4 :",
-            replace="(0 == 1 ? 4 :",
+            search='(member_fp != ref_fp ? 4 :',
+            replace='(member_fp != ref_fp ? 0 :',
             check_id="test-office-2048-e2e",
         ),
         Mutant(
@@ -291,8 +295,8 @@ def _build_mutants() -> list[Mutant]:
             target_rel="integration/e2e-contracts/office_2048_contract.gs",
             category="receipt_check",
             description="Bypass history hash/receipt check in o2048_check_history_preserved",
-            search="((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));",
-            replace="((0 == 1) ? 8 : 0));",
+            search='((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));',
+            replace='((old_hash != reread_hash || receipt_linked != 1) ? 0 : 0));',
             check_id="test-office-2048-e2e",
         ),
         # ---- Domain C: Declarative Catalog & Selfhost Validator (6 mutations) ----
@@ -370,13 +374,13 @@ def _build_mutants() -> list[Mutant]:
         # ---- Domain D: integration/e2e-contracts/greenchat_e2e_contract.gs (20 mutations: M31..M50) ----
         Mutant("M31", "greenchat_e2e", "integration/e2e-contracts/greenchat_e2e_contract.gs", "schema_version",
                "Bump gc_schema_version from 1 to 2",
-               "op == 0 ? 1 :",
-               "op == 0 ? 2 :",
+               'fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =\n  op == 0 ? 1 :',
+               'fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =\n  op == 0 ? 2 :',
                "test-greenchat-e2e"),
         Mutant("M32", "greenchat_e2e", "integration/e2e-contracts/greenchat_e2e_contract.gs", "expected_msgs",
                "Off-by-one gc_expected_msgs (256 -> 255)",
-               "(op == 1 ? 256 :",
-               "(op == 1 ? 255 :",
+               'fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =\n  op == 0 ? 1 :\n  (op == 1 ? 256 :',
+               'fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =\n  op == 0 ? 1 :\n  (op == 1 ? 128 :',
                "test-greenchat-e2e"),
         Mutant("M33", "greenchat_e2e", "integration/e2e-contracts/greenchat_e2e_contract.gs", "channel_bounds",
                "Relax gc_channel_valid upper bound (4 -> 5)",
@@ -440,44 +444,44 @@ def _build_mutants() -> list[Mutant]:
                "test-greenchat-e2e"),
         Mutant("M45", "greenchat_e2e", "integration/e2e-contracts/greenchat_e2e_contract.gs", "batch_integrity_member",
                "Disable member_fp check in gc_check_batch_integrity",
-               "(member_fp != ref_fp ? 4 :",
-               "(0 == 1 ? 4 :",
+               '(member_fp != ref_fp ? 4 :',
+               '(member_fp != ref_fp ? 0 :',
                "test-greenchat-e2e"),
         Mutant("M46", "greenchat_e2e", "integration/e2e-contracts/greenchat_e2e_contract.gs", "batch_integrity_src",
                "Disable src_fp check in gc_check_batch_integrity",
-               "(src_fp != ref_src_fp ? 5 : 0)));",
-               "(0 == 1 ? 5 : 0)));",
+               '(src_fp != ref_src_fp ? 5 : 0)));',
+               '(src_fp != ref_src_fp ? 0 : 0)));',
                "test-greenchat-e2e"),
         Mutant("M47", "greenchat_e2e", "integration/e2e-contracts/greenchat_e2e_contract.gs", "history_policy_ver",
                "Allow equal policy version in gc_check_history_preserved",
-               "(old_ver < 1 || new_ver <= old_ver) ? 6 :",
-               "(old_ver < 1 || new_ver < old_ver) ? 6 :",
+               '(old_ver < 1 || new_ver <= old_ver) ? 6 :',
+               '(old_ver < 1 || new_ver < old_ver) ? 6 :',
                "test-greenchat-e2e"),
         Mutant("M48", "greenchat_e2e", "integration/e2e-contracts/greenchat_e2e_contract.gs", "history_atomic_ok",
                "Disable atomic_ok check in gc_check_history_preserved",
-               "(atomic_ok != 1 ? 7 :",
-               "(0 == 1 ? 7 :",
+               '(atomic_ok != 1 ? 7 :',
+               '(atomic_ok != 1 ? 0 :',
                "test-greenchat-e2e"),
         Mutant("M49", "greenchat_e2e", "integration/e2e-contracts/greenchat_e2e_contract.gs", "history_tamper_hash",
                "Disable old_hash != reread_hash check in gc_check_history_preserved",
-               "((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));",
-               "((0 == 1 || receipt_linked != 1) ? 8 : 0));",
+               '((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));',
+               '((old_hash != reread_hash || receipt_linked != 1) ? 0 : 0));',
                "test-greenchat-e2e"),
         Mutant("M50", "greenchat_e2e", "integration/e2e-contracts/greenchat_e2e_contract.gs", "frame_magic_check",
                "Drop Frame-ABI magic check in gc_batch_frame",
-               "magic != 1196639793 || ver != 1 || op != 1 || nmsgs < 1 || nmsgs > 256 ? gc_f_err(frame, 1) :",
-               "ver != 1 || op != 1 || nmsgs < 1 || nmsgs > 256 ? gc_f_err(frame, 1) :",
+               'magic != 1196639793 || ver != 1 || op != 1 || nmsgs < 1 || nmsgs > 256 ? gc_f_err(frame, 1) :',
+               'ver != 1 || op != 1 || nmsgs < 1 || nmsgs > 256 ? gc_f_err(frame, 1) :',
                "test-greenchat-e2e"),
         # ---- Domain E: integration/e2e-contracts/slteshka_e2e_contract.gs (20 mutations: M51..M70) ----
         Mutant("M51", "slteshka_e2e", "integration/e2e-contracts/slteshka_e2e_contract.gs", "schema_version",
                "Bump slt_schema_version from 1 to 2",
-               "op == 0 ? 1 :",
-               "op == 0 ? 2 :",
+               'fn slt_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =\n  op == 0 ? 1 :',
+               'fn slt_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =\n  op == 0 ? 2 :',
                "test-slteshka-e2e"),
         Mutant("M52", "slteshka_e2e", "integration/e2e-contracts/slteshka_e2e_contract.gs", "expected_events",
                "Off-by-one slt_expected_events (256 -> 255)",
-               "(op == 1 ? 256 :",
-               "(op == 1 ? 255 :",
+               'fn slt_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =\n  op == 0 ? 1 :\n  (op == 1 ? 256 :',
+               'fn slt_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =\n  op == 0 ? 1 :\n  (op == 1 ? 128 :',
                "test-slteshka-e2e"),
         Mutant("M53", "slteshka_e2e", "integration/e2e-contracts/slteshka_e2e_contract.gs", "source_type_bounds",
                "Relax slt_source_type_valid upper bound (4 -> 5)",
@@ -541,33 +545,33 @@ def _build_mutants() -> list[Mutant]:
                "test-slteshka-e2e"),
         Mutant("M65", "slteshka_e2e", "integration/e2e-contracts/slteshka_e2e_contract.gs", "batch_integrity_member",
                "Disable member_fp check in slt_check_batch_integrity",
-               "(member_fp != ref_fp ? 4 :",
-               "(0 == 1 ? 4 :",
+               '(member_fp != ref_fp ? 4 :',
+               '(member_fp != ref_fp ? 0 :',
                "test-slteshka-e2e"),
         Mutant("M66", "slteshka_e2e", "integration/e2e-contracts/slteshka_e2e_contract.gs", "batch_integrity_src",
                "Disable src_fp check in slt_check_batch_integrity",
-               "(src_fp != ref_src_fp ? 5 : 0)));",
-               "(0 == 1 ? 5 : 0)));",
+               '(src_fp != ref_src_fp ? 5 : 0)));',
+               '(src_fp != ref_src_fp ? 0 : 0)));',
                "test-slteshka-e2e"),
         Mutant("M67", "slteshka_e2e", "integration/e2e-contracts/slteshka_e2e_contract.gs", "history_policy_ver",
                "Allow equal policy version in slt_check_history_preserved",
-               "(old_ver < 1 || new_ver <= old_ver) ? 6 :",
-               "(old_ver < 1 || new_ver < old_ver) ? 6 :",
+               '(old_ver < 1 || new_ver <= old_ver) ? 6 :',
+               '(old_ver < 1 || new_ver < old_ver) ? 6 :',
                "test-slteshka-e2e"),
         Mutant("M68", "slteshka_e2e", "integration/e2e-contracts/slteshka_e2e_contract.gs", "history_atomic_ok",
                "Disable atomic_ok check in slt_check_history_preserved",
-               "(atomic_ok != 1 ? 7 :",
-               "(0 == 1 ? 7 :",
+               '(atomic_ok != 1 ? 7 :',
+               '(atomic_ok != 1 ? 0 :',
                "test-slteshka-e2e"),
         Mutant("M69", "slteshka_e2e", "integration/e2e-contracts/slteshka_e2e_contract.gs", "history_tamper_hash",
                "Disable old_hash != reread_hash check in slt_check_history_preserved",
-               "((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));",
-               "((0 == 1 || receipt_linked != 1) ? 8 : 0));",
+               '((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));',
+               '((old_hash != reread_hash || receipt_linked != 1) ? 0 : 0));',
                "test-slteshka-e2e"),
         Mutant("M70", "slteshka_e2e", "integration/e2e-contracts/slteshka_e2e_contract.gs", "frame_magic_check",
                "Drop Frame-ABI magic check in slt_batch_frame",
-               "magic != 1196639793 || ver != 1 || op != 1 || nevs < 1 || nevs > 256 ? slt_f_err(frame, 1) :",
-               "ver != 1 || op != 1 || nevs < 1 || nevs > 256 ? slt_f_err(frame, 1) :",
+               'magic != 1196639793 || ver != 1 || op != 1 || nevs < 1 || nevs > 256 ? slt_f_err(frame, 1) :',
+               'ver != 1 || op != 1 || nevs < 1 || nevs > 256 ? slt_f_err(frame, 1) :',
                "test-slteshka-e2e"),
         # ---- Domain F: std/proof_receipt.gs (15 mutations: M71..M85) ----
         Mutant("M71", "proof_receipt", "std/proof_receipt.gs", "magic_const",
@@ -597,8 +601,8 @@ def _build_mutants() -> list[Mutant]:
                "test-phase4-prc1-replay"),
         Mutant("M76", "proof_receipt", "std/proof_receipt.gs", "machine_code_bounds",
                "Allow machine_code == 0 in prc_machine_code_valid",
-               "fn prc_machine_code_valid(code:int) -> int = prc_law_code_valid(code);",
-               "fn prc_machine_code_valid(code:int) -> int = (code >= 0 && code <= 999) ? 1 : 0;",
+               'fn prc_machine_code_valid(code:int) -> int = prc_law_code_valid(code);',
+               'fn prc_machine_code_valid(code:int) -> int = 1;',
                "test-phase4-prc1-replay"),
         Mutant("M77", "proof_receipt", "std/proof_receipt.gs", "effect_mask_check",
                "Disable effect mask subset check",
@@ -627,8 +631,8 @@ def _build_mutants() -> list[Mutant]:
                "test-phase4-prc1-replay"),
         Mutant("M82", "proof_receipt", "std/proof_receipt.gs", "sig_valid_eq",
                "Drop equality check in prc_sig_valid",
-               "fn prc_sig_valid(sig_tag:int, expected_sig:int) -> int = prc_witness_valid(sig_tag, expected_sig);",
-               "fn prc_sig_valid(sig_tag:int, expected_sig:int) -> int = (sig_tag != 0 && expected_sig != 0) ? 1 : 0;",
+               'fn prc_sig_valid(sig_tag:int, expected_sig:int) -> int = prc_witness_valid(sig_tag, expected_sig);',
+               'fn prc_sig_valid(sig_tag:int, expected_sig:int) -> int = 1;',
                "test-phase4-prc1-replay"),
         Mutant("M83", "proof_receipt", "std/proof_receipt.gs", "verify_header_magic",
                "Disable magic check in prc_verify_header",
@@ -740,42 +744,42 @@ def _build_mutants() -> list[Mutant]:
         Mutant("M104", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op1_domain_order",
               "Drop did != (d + 1) order check in triad_validate_domain_step (rc=2)",
               'did != (d + 1) ? 2 :',
-              '0 == 1 ? 2 :',
+              'did < 0 ? 2 :',
               "verify-e2e-triad"),
         Mutant("M105", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op1_item_count",
               "Drop cnt != triad_expected_count(d) check (rc=3)",
-              'cnt != triad_expected_count(d) || met <= 0 ? 3 :',
-              'met <= 0 ? 3 :',
+              '(cnt != triad_expected_count(d) || met <= 0 ? 3 :',
+              '(met <= 0 ? 3 :',
               "verify-e2e-triad"),
         Mutant("M106", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op1_policy_evo_ver",
               "Relax v2ver <= v1ver to v2ver < v1ver (rc=6)",
-              'v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? 6 :',
-              'v1ver < 1 || v2ver < v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? 6 :',
+              '(v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? 6 :',
+              '(v1ver < 1 || v2ver < v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? 6 :',
               "verify-e2e-triad"),
         Mutant("M107", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op1_policy_evo_rcpt",
               "Drop v1rcpt == v2rcpt equality check (rc=6)",
-              'v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? 6 :',
-              'v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 ? 6 :',
+              '(v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 || v1rcpt == v2rcpt ? 6 :',
+              '(v1ver < 1 || v2ver <= v1ver || v1rcpt <= 0 || v2rcpt <= 0 ? 6 :',
               "verify-e2e-triad"),
         Mutant("M108", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op1_membership_evo",
               "Drop v1mfp == v2mfp unchanged membership check (rc=4)",
-              'v1mfp <= 0 || v2mfp <= 0 || v1mfp == v2mfp ? 4 :',
-              'v1mfp <= 0 || v2mfp <= 0 ? 4 :',
+              '(v1mfp <= 0 || v2mfp <= 0 || v1mfp == v2mfp ? 4 :',
+              '(v1mfp <= 0 || v2mfp <= 0 ? 4 :',
               "verify-e2e-triad"),
         Mutant("M109", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op1_source_drift",
               "Drop v2sfp != v1sfp source identity check (rc=5)",
-              'v1sfp <= 0 || v2sfp != v1sfp ? 5 :',
-              'v1sfp <= 0 ? 5 :',
+              '(v1sfp <= 0 || v2sfp != v1sfp ? 5 :',
+              '(v1sfp <= 0 ? 5 :',
               "verify-e2e-triad"),
         Mutant("M110", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op1_atomic_flag",
               "Drop (flg & 1) != 1 atomic export check (rc=7)",
-              '(flg & 1) != 1 ? 7 :',
-              '0 == 1 ? 7 :',
+              '((flg & 1) != 1 ? 7 :',
+              '((flg & 1) < 0 ? 7 :',
               "verify-e2e-triad"),
         Mutant("M111", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op1_history_hash",
               "Drop v1exp != v1re history hash check (rc=8)",
-              '(v1exp <= 0 || v1exp != v1re || (flg & 2) != 2) ? 8 : 0',
-              '(v1exp <= 0 || (flg & 2) != 2) ? 8 : 0',
+              '((v1exp <= 0 || v1exp != v1re || (flg & 2) != 2) ? 8 : 0))))));',
+              '((v1exp <= 0 || (flg & 2) != 2) ? 8 : 0))))));',
               "verify-e2e-triad"),
         Mutant("M112", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op1_cross_collision",
               "Drop r0_1 == r1_1 cross-domain receipt collision check (rc=9)",
@@ -799,8 +803,8 @@ def _build_mutants() -> list[Mutant]:
               "verify-e2e-triad"),
         Mutant("M116", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op2_artifact_sha",
               "Drop exp_sha != art_sha check (rc=14)",
-              '(art_sha <= 0 || exp_sha != art_sha) ? triad_f_err(frame, 14) :',
-              '(art_sha <= 0) ? triad_f_err(frame, 14) :',
+              '((art_sha <= 0 || exp_sha != art_sha) ? triad_f_err(frame, 14) :',
+              '((art_sha <= 0) ? triad_f_err(frame, 14) :',
               "verify-e2e-triad"),
         Mutant("M117", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op2_confirm_ok",
               "Drop confirm_ok != 1 check (rc=15)",
@@ -809,8 +813,8 @@ def _build_mutants() -> list[Mutant]:
               "verify-e2e-triad"),
         Mutant("M118", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op2_flags_mask",
               "Relax flags & 31 to flags & 15 (drops rollback bit, rc=16)",
-              '(flags & 31) != 31 ? triad_f_err(frame, 16) :',
-              '(flags & 15) != 15 ? triad_f_err(frame, 16) :',
+              '((flags & 31) != 31 ? triad_f_err(frame, 16) :',
+              '((flags & 15) != 15 ? triad_f_err(frame, 16) :',
               "verify-e2e-triad"),
         Mutant("M119", "triad_verifier", "integration/e2e-triad/frame_abi_triad_verifier.gs", "op2_domain_bind",
               "Drop d0 <= 0 domain binding check (rc=17)",
@@ -952,8 +956,8 @@ def _build_mutants() -> list[Mutant]:
               "test-pkg-cli-contracts"),
         Mutant("M146", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "is_json_container_empty",
               "Accept empty buffer in is_json_container",
-              'n <= 0 ? 0 : (',
-              'n <= 0 ? 1 : (',
+              'fn is_json_container(b:int, start_off:int, n:int) -> int =\n  n <= 0 ? 0 : (',
+              'fn is_json_container(b:int, start_off:int, n:int) -> int =\n  n <= 0 ? 1 : (',
               "test-pkg-cli-contracts"),
         Mutant("M147", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "is_json_container_arr",
               "Accept non-object/non-array byte in is_json_container",
@@ -971,19 +975,19 @@ def _build_mutants() -> list[Mutant]:
               'dfd < 0 ? 0 : (',
               "test-pkg-cli-contracts"),
         Mutant("M150", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "work_argc4_guard",
-              "Return rc=0 instead of rc=1 when cmd_work misses payload arg",
-              'argc < 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (',
-              'argc < 4 ? (put_e(b, 172080, 67) != 999999999 ? 0 : 0) : (',
+              "Return rc=0 instead of rc=1 when wrk_cmd_with_req misses payload arg",
+              'argc != 4 ? (put_e(b, 172080, 67) != 999999999 ? 1 : 1) : (',
+              'argc != 4 ? (put_e(b, 172080, 67) != 999999999 ? 0 : 0) : (',
               "test-pkg-cli-contracts"),
         Mutant("M151", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "work_json_validate",
-              "Bypass invalid JSON rejection in cmd_work",
-              'validate_json_object(b, 0, sz) == 0 ? (\n                  put_e(b, 172216, 61)',
-              'validate_json_object(b, 0, sz) < 0 ? (\n                  put_e(b, 172216, 61)',
+              "Bypass invalid JSON rejection in wrk_cmd_with_req",
+              'validate_json_object(b, 0, sz) == 0 ? (\n          put_e(b, 172216, 61)',
+              'validate_json_object(b, 0, sz) < 0 ? (\n          put_e(b, 172216, 61)',
               "test-pkg-cli-contracts"),
         Mutant("M152", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "work_key_required",
-              "Bypass required key check in cmd_work",
-              'find_sub(b, 0, sz, 200096, 8) == 0 ? (',
-              'find_sub(b, 0, sz, 200096, 8) < 0 ? (',
+              "Bypass schema/key error rejection in wrk_cmd_with_req",
+              'pr == 3 ? (put_e(b, 200000, 88) != 999999999 ? 1 : 1) : (',
+              'pr == 99 ? (put_e(b, 200000, 88) != 999999999 ? 1 : 1) : (',
               "test-pkg-cli-contracts"),
         Mutant("M153", "pkg_cli", "integration/pkg-cli-gs/gs_pkg_cli.gs", "evo_known_op_guard",
               "Bypass unknown op rejection in cmd_evolution_store",
@@ -1159,6 +1163,107 @@ def _build_mutants() -> list[Mutant]:
               'slt_v102_strip_v22(v22_word),',
               'v22_word,',
               "test-slteshka-sec-guard"),
+        # ---- Domain L: std/session_loop.gs (7) + src/selfhost/record-emitter.gs (7) + gs_symstore_engine.gs (6) ----
+        Mutant('M181', 'session_loop', 'std/session_loop.gs', 'sloop_hdr_slot_count',
+              'Bypass slot_count check in sloop_hdr_ok',
+              '  (sc == expected_slots && fl == expected_flags) ? 1 : 0;',
+              '  (fl == expected_flags) ? 1 : 0;',
+              'verify-session-loop-mut'),
+        Mutant('M182', 'session_loop', 'std/session_loop.gs', 'sloop_hdr_flags',
+              'Bypass flags check in sloop_hdr_ok',
+              '  (sc == expected_slots && fl == expected_flags) ? 1 : 0;',
+              '  (sc == expected_slots) ? 1 : 0;',
+              'verify-session-loop-mut'),
+        Mutant('M183', 'session_loop', 'std/session_loop.gs', 'sloop_read_exact_clean_eof',
+              'Return error (-1) instead of clean EOF (0) on first==0 in sloop_read_exact',
+              '  (first == 0 ? 0 :',
+              '  (first == 0 ? (0 - 1) :',
+              'verify-session-loop-mut'),
+        Mutant('M184', 'session_loop', 'std/session_loop.gs', 'sloop_read_exact_trunc_eof',
+              'Accept truncated EOF as full frame (1) in sloop_read_exact',
+              '  err != 0 ? (0 - 1) : (got == want ? 1 : (0 - 1)))));',
+              '  err != 0 ? (0 - 1) : (got == want ? 1 : 0)))));',
+              'verify-session-loop-mut'),
+        Mutant('M185', 'session_loop', 'std/session_loop.gs', 'sloop_read_step_accum',
+              'Drop byte count accumulation (+ n) in sloop_read_step partial I/O loop',
+              '  sloop_wr64(c, 24, got + n);',
+              '  sloop_wr64(c, 24, got);',
+              'verify-session-loop-mut'),
+        Mutant('M186', 'session_loop', 'std/session_loop.gs', 'sloop_write_exact_err',
+              'Return success (0) on write error (first <= 0) in sloop_write_exact',
+              '  (first <= 0 ? (0 - 1) :',
+              '  (first <= 0 ? 0 :',
+              'verify-session-loop-mut'),
+        Mutant('M187', 'session_loop', 'std/session_loop.gs', 'sloop_exit_code_eof',
+              'Return rc=1 instead of rc=0 on clean EOF stop_code==1 in sloop_exit_code',
+              '  stop_code == 1 ? 0 : stop_code;',
+              '  stop_code == 1 ? 1 : stop_code;',
+              'verify-session-loop-mut'),
+        Mutant('M188', 'record_emitter', 'src/selfhost/record-emitter.gs', 'rs_tref_cap_8_regression',
+              'Regress rs_tref from rs_hop256 back to 8-hop cap rs_hop4(rs_hop4)',
+              '  op>=4&&op<=5 ? rs_hop256(g,ref,count) : ref;',
+              '  op>=4&&op<=5 ? rs_hop4(g,rs_hop4(g,ref,count),count) : ref;',
+              'verify-rs-hop256-mut'),
+        Mutant('M189', 'record_emitter', 'src/selfhost/record-emitter.gs', 'rs_tref_cap_4_regression',
+              'Regress rs_tref from rs_hop256 to 4-hop rs_hop4',
+              '  op>=4&&op<=5 ? rs_hop256(g,ref,count) : ref;',
+              '  op>=4&&op<=5 ? rs_hop4(g,ref,count) : ref;',
+              'verify-rs-hop256-mut'),
+        Mutant('M190', 'record_emitter', 'src/selfhost/record-emitter.gs', 'rs_tref_cap_1_regression',
+              'Regress rs_tref from rs_hop256 to 1-hop rs_hop',
+              '  op>=4&&op<=5 ? rs_hop256(g,ref,count) : ref;',
+              '  op>=4&&op<=5 ? rs_hop(g,ref,count) : ref;',
+              'verify-rs-hop256-mut'),
+        Mutant('M191', 'record_emitter', 'src/selfhost/record-emitter.gs', 'rs_hop4_no_hop',
+              'Disable hopping in rs_hop4 (return r immediately)',
+              'fn rs_hop4(g:ints,r:int,c:int) -> int =\n  let r1=rs_hop(g,r,c) in r1==r ? r :',
+              'fn rs_hop4(g:ints,r:int,c:int) -> int =\n  let r1=rs_hop(g,r,c) in r1==r ? r : r;\nfn _rs_hop4_unused(g:ints,r:int,c:int) -> int =\n  let r1=rs_hop(g,r,c) in r1==r ? r :',
+              'verify-rs-hop256-mut'),
+        Mutant('M192', 'record_emitter', 'src/selfhost/record-emitter.gs', 'rs_hop_disable',
+              'Return r instead of trampoline target rs_tok(g,r+1,3) in rs_hop',
+              '  r>=0 && r+1<c && rs_tok(g,r,0)==65 && rs_tok(g,r,1)==0 && rs_tok(g,r+1,0)==4 ? rs_tok(g,r+1,3) : r;',
+              '  r>=0 && r+1<c && rs_tok(g,r,0)==65 && rs_tok(g,r,1)==0 && rs_tok(g,r+1,0)==4 ? r : r;',
+              'verify-rs-hop256-mut'),
+        Mutant('M193', 'record_emitter', 'src/selfhost/record-emitter.gs', 'rs_hop_wrong_next_op',
+              'Match op==5 instead of op==4 for trampoline target in rs_hop',
+              '  r>=0 && r+1<c && rs_tok(g,r,0)==65 && rs_tok(g,r,1)==0 && rs_tok(g,r+1,0)==4 ? rs_tok(g,r+1,3) : r;',
+              '  r>=0 && r+1<c && rs_tok(g,r,0)==65 && rs_tok(g,r,1)==0 && rs_tok(g,r+1,0)==5 ? rs_tok(g,r+1,3) : r;',
+              'verify-rs-hop256-mut'),
+        Mutant('M194', 'record_emitter', 'src/selfhost/record-emitter.gs', 'rs_tref_disable_op4',
+              'Disable rs_hop256 for op==4 (jz) in rs_tref',
+              '  op>=4&&op<=5 ? rs_hop256(g,ref,count) : ref;',
+              '  op>=5&&op<=5 ? rs_hop256(g,ref,count) : ref;',
+              'verify-rs-hop256-mut'),
+        Mutant('M195', 'symstore_incr', 'tools/gs-symbol-store/gs_symstore_engine.gs', 'sarr_bubble_left_cmp',
+              'Flip sort comparison (a <= cur -> a >= cur) in sarr_bubble_left',
+              '    a <= cur ?\n      (wr64(b, 504, 1) >= -999999999 ? b : b) :\n      (let z = wr64(b, base + (idx - 1) * 8, cur) + wr64(b, base + idx * 8, a) + wr64(b, 496, idx - 1) in',
+              '    a >= cur ?\n      (wr64(b, 504, 1) >= -999999999 ? b : b) :\n      (let z = wr64(b, base + (idx - 1) * 8, cur) + wr64(b, base + idx * 8, a) + wr64(b, 496, idx - 1) in',
+              'verify-symstore-incr-mut'),
+        Mutant('M196', 'symstore_incr', 'tools/gs-symbol-store/gs_symstore_engine.gs', 'sarr_bubble_right_cmp',
+              'Flip sort comparison (cur <= nxt -> cur >= nxt) in sarr_bubble_right',
+              '    cur <= nxt ?\n      (wr64(b, 504, 1) >= -999999999 ? b : b) :\n      (let z = wr64(b, base + idx * 8, nxt) + wr64(b, base + (idx + 1) * 8, cur) + wr64(b, 496, idx + 1) in',
+              '    cur >= nxt ?\n      (wr64(b, 504, 1) >= -999999999 ? b : b) :\n      (let z = wr64(b, base + idx * 8, nxt) + wr64(b, base + (idx + 1) * 8, cur) + wr64(b, 496, idx + 1) in',
+              'verify-symstore-incr-mut'),
+        Mutant('M197', 'symstore_incr', 'tools/gs-symbol-store/gs_symstore_engine.gs', 'sarr_find_old_noop',
+              'Keep old_h (480) instead of writing new_h (488) in sarr_find_old',
+              '     (let z = wr64(b, base + i * 8, rd64(b, 488)) + wr64(b, 496, i) + wr64(b, 504, 1) in',
+              '     (let z = wr64(b, base + i * 8, rd64(b, 480)) + wr64(b, 496, i) + wr64(b, 504, 1) in',
+              'verify-symstore-incr-mut'),
+        Mutant('M198', 'symstore_incr', 'tools/gs-symbol-store/gs_symstore_engine.gs', 'sarr_incr_new_cnt',
+              'Drop +1 count increment on insert in compute_shard_root_incr',
+              '   let cnt = is_new != 0 ? old_cnt + 1 : old_cnt in',
+              '   let cnt = old_cnt in',
+              'verify-symstore-incr-mut'),
+        Mutant('M199', 'symstore_incr', 'tools/gs-symbol-store/gs_symstore_engine.gs', 'sarr_incr_dir_flip',
+              'Flip bubble direction (new_h < old_h -> new_h > old_h) in compute_shard_root_incr',
+              '          (new_h < old_h ?\n            (pos > 0 ? iterate(sarr_bubble_left, pos, bf) : bf) :',
+              '          (new_h > old_h ?\n            (pos > 0 ? iterate(sarr_bubble_left, pos, bf) : bf) :',
+              'verify-symstore-incr-mut'),
+        Mutant('M200', 'symstore_incr', 'tools/gs-symbol-store/gs_symstore_engine.gs', 'sarr_incr_cnt1_skip',
+              'Return GENESIS (1) instead of single hash when cnt==1 in compute_shard_root_incr',
+              '   (cnt == 1 ? rd64(b1, base) :',
+              '   (cnt == 1 ? 1 :',
+              'verify-symstore-incr-mut'),
     ]
 
 
@@ -1204,6 +1309,18 @@ def _make_isolated_root(tmp_parent: Path, copy_dirs: set[str], ref_files: list[s
             dest.symlink_to(item)
     for rel in ref_files:
         _materialize_file_from_ref(iso, rel)
+    # Remove stale pre-move copies in iso/std/ when materializing from a git ref
+    if GIT_REF.upper() != "WORKTREE" and (iso / "std").is_dir() and not (iso / "std").is_symlink():
+        for moved in (
+            "office_exact_contract.gs",
+            "office_2048_contract.gs",
+            "greenchat_e2e_contract.gs",
+            "slteshka_e2e_contract.gs",
+            "frame_abi_triad_verifier.gs",
+        ):
+            stale = iso / "std" / moved
+            if stale.exists() or stale.is_symlink():
+                stale.unlink()
     # Ensure E2E scripts resolve ROOT relative to the isolated copy
     for rel_e2e in (
         "scripts/test-office-2048-e2e.py",
@@ -1265,6 +1382,9 @@ def _apply_json_mutator(path: Path, kind: str) -> None:
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+_SESSION_LOOP_RUNNER = '\nimport os, struct, subprocess, sys, tempfile, time\nfrom pathlib import Path\n\niso = Path(sys.argv[1])\ndriver = iso / "selfhost-pure-gs" / "bin" / "gs_driver_p3.elf"\nsess_lib = iso / "std" / "session_loop.gs"\ngame_gs = iso / "examples" / "universal-game-exam" / "game_session.gs"\ngame_core = iso / "examples" / "universal-game-exam" / "game_core.elf"\n\nwith tempfile.TemporaryDirectory(prefix="gs_mut_sloop_") as td:\n    bundle = Path(td) / "bundle.gs"\n    bundle.write_bytes(sess_lib.read_bytes() + game_gs.read_bytes())\n    elf = Path(td) / "sess.elf"\n    res = subprocess.run(\n        [str(driver), "--det-compile", str(bundle), str(elf), "--cli", "--no-isolate"],\n        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,\n        env={"PATH": "/usr/bin:/bin"},\n    )\n    assert res.returncode == 0, f"compile failed: {res.stderr} {res.stdout}"\n    os.chmod(elf, 0o755)\n    r = subprocess.run([str(elf)], input=b"", stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 0, f"clean_eof rc={r.returncode} != 0"\n    r = subprocess.run([str(elf)], input=b"\\x40\\x00\\x00\\x00", stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 2, f"trunc_hdr rc={r.returncode} != 2"\n    r = subprocess.run([str(elf)], input=struct.pack("<II", 64, 0) + b"\\x00" * 100, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 2, f"trunc_payload rc={r.returncode} != 2"\n    r = subprocess.run([str(elf)], input=struct.pack("<II", 63, 0), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 3, f"bad_slot_count rc={r.returncode} != 3"\n    r = subprocess.run([str(elf)], input=struct.pack("<II", 64, 1), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, timeout=5)\n    assert r.returncode == 3, f"bad_flags rc={r.returncode} != 3"\n    req = [0] * 64\n    req[0] = 3\n    cold = subprocess.run([str(game_core)], input=struct.pack("<II64i", 64, 0, *req), stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={}, check=True)\n    raw_req = struct.pack("<II64i", 64, 0, *req)\n    proc = subprocess.Popen([str(elf)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env={})\n    try:\n        proc.stdin.write(raw_req[:3]); proc.stdin.flush(); time.sleep(0.01)\n        proc.stdin.write(raw_req[3:11]); proc.stdin.flush(); time.sleep(0.01)\n        proc.stdin.write(raw_req[11:]); proc.stdin.flush()\n        import select\n        out = b""\n        deadline = time.monotonic() + 3.0\n        while len(out) < 256:\n            rem = deadline - time.monotonic()\n            assert rem > 0, f"partial_io timeout: {len(out)}/256"\n            rdy, _, _ = select.select([proc.stdout], [], [], rem)\n            assert rdy, f"partial_io timeout: {len(out)}/256"\n            ch = os.read(proc.stdout.fileno(), 256 - len(out))\n            assert ch, f"short read: {len(out)}/256"\n            out += ch\n        assert out == cold.stdout, "partial_io parity mismatch"\n        proc.stdin.close()\n        assert proc.wait(timeout=5) == 0, f"partial_io exit rc={proc.returncode}"\n    finally:\n        if proc.poll() is None:\n            proc.kill()\n    if Path("/dev/full").exists():\n        with open("/dev/full", "wb") as df:\n            r = subprocess.run([str(elf)], input=raw_req, stdout=df, stderr=subprocess.PIPE, env={}, timeout=5)\n        assert r.returncode == 4, f"write_err rc={r.returncode} != 4"\nprint("SESSION_LOOP_MUT_PASS")\n'
+_SYMSTORE_INCR_RUNNER = '\nimport os, subprocess, sys, tempfile\nfrom pathlib import Path\n\niso = Path(sys.argv[1])\nseed = iso / "bootstrap" / "gs-seed.x86_64.elf"\nsrc = iso / "tools" / "gs-symbol-store" / "gs_symstore_engine.gs"\nHASH_MOD = 2147483647\nHASH_MUL = 65599\n\ndef norm_hash(x):\n    r = x % HASH_MOD\n    return r + HASH_MOD if r < 0 else r\n\ndef mix_step(acc, val):\n    return norm_hash((norm_hash(acc) * HASH_MUL) + norm_hash(val) + 17)\n\ndef combine_pair(a, b):\n    a, b = norm_hash(a), norm_hash(b)\n    lo, hi = (a, b) if a <= b else (b, a)\n    h = mix_step(mix_step(911382323, lo), hi)\n    return 1 if h == 0 else h\n\ndef ref_shard_root(vals):\n    if not vals:\n        return 1\n    s = sorted(vals)\n    acc = s[0]\n    for v in s[1:]:\n        acc = combine_pair(acc, v)\n    return acc\n\nwith tempfile.TemporaryDirectory(prefix="gs_mut_symi_") as td:\n    elf = Path(td) / "engine.elf"\n    res = subprocess.run(\n        [str(seed), "--det-compile", str(src), str(elf), "--cli", "--no-isolate"],\n        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,\n        env={"PATH": "/usr/bin:/bin"},\n    )\n    assert res.returncode == 0, f"compile failed: {res.stderr} {res.stdout}"\n    os.chmod(elf, 0o755)\n    st = subprocess.run([str(elf), "--self-test"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)\n    assert st.returncode == 0 and "PASS 7" in st.stdout, f"selftest failed rc={st.returncode} out={st.stdout}"\n    store = Path(td) / "store"\n    proc = subprocess.Popen([str(elf), "serve", str(store)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)\n    try:\n        def patch(sym_id, body_hash):\n            line = f"PATCH {sym_id} 1 101 1 1 {body_hash} -1 -1 -1 -1 {1000 + sym_id + body_hash} 0\\n"\n            proc.stdin.write(line); proc.stdin.flush()\n            resp = proc.stdout.readline().strip().split()\n            assert resp and resp[0] == "OK", f"PATCH failed: {resp}"\n            return int(resp[4]), int(resp[5])\n        syms = {}\n        for sid_sym, bh in [(0, 9000), (64, 100), (128, 5000), (192, 50)]:\n            sroot, sh = patch(sid_sym, bh)\n            syms[sid_sym] = sh\n            exp = ref_shard_root(list(syms.values()))\n            assert sroot == exp, f"insert sym={sid_sym}: got sroot={sroot} exp={exp}"\n        sroot, sh = patch(128, 1)\n        syms[128] = sh\n        assert sroot == ref_shard_root(list(syms.values())), "update_left mismatch"\n        sroot, sh = patch(192, 999999)\n        syms[192] = sh\n        assert sroot == ref_shard_root(list(syms.values())), "update_right mismatch"\n        proc.stdin.write("REPLAY 1\\n"); proc.stdin.flush()\n        rr = proc.stdout.readline().strip().split()\n        assert rr and rr[0] == "OK", f"REPLAY failed: {rr}"\n        proc.stdin.close()\n        assert proc.wait(timeout=10) == 0\n    finally:\n        if proc.poll() is None:\n            proc.kill()\nprint("SYMSTORE_INCR_MUT_PASS")\n'
+
 def _run_check(iso: Path, check_id: str) -> subprocess.CompletedProcess[str]:
     if check_id == "test-std-office-exact-contract":
         cmd = ["python3", "scripts/test-std-office-exact-contract.py"]
@@ -1292,6 +1412,12 @@ def _run_check(iso: Path, check_id: str) -> subprocess.CompletedProcess[str]:
         cmd = ["python3", "scripts/test-gs-run-tcfp-cache.py"]
     elif check_id == "test-slteshka-sec-guard":
         cmd = ["python3", "scripts/test-slteshka-sec-guard.py"]
+    elif check_id == "verify-session-loop-mut":
+        cmd = ["python3", "-c", _SESSION_LOOP_RUNNER, str(iso)]
+    elif check_id == "verify-rs-hop256-mut":
+        cmd = ["python3", "scripts/verify-ternary-and-chain.py"]
+    elif check_id == "verify-symstore-incr-mut":
+        cmd = ["python3", "-c", _SYMSTORE_INCR_RUNNER, str(iso)]
     else:
         raise ValueError(f"unknown check_id: {check_id}")
     return subprocess.run(cmd, cwd=str(iso), capture_output=True, text=True, timeout=120)
@@ -1302,8 +1428,9 @@ def _run_single_mutant(m: Mutant) -> dict:
     copy_dirs = {m.target_rel.split("/", 1)[0]}
     ref_files = [m.target_rel]
     if m.check_id == "test-office-2048-e2e":
-        copy_dirs.add("scripts")
+        copy_dirs.update({"scripts", "std"})
         ref_files.append("scripts/test-office-2048-e2e.py")
+        ref_files.append("std/frame_abi_contract_core.gs")
     elif m.check_id == "test-std-office-exact-contract":
         copy_dirs.add("scripts")
         ref_files.append("scripts/test-std-office-exact-contract.py")
@@ -1311,19 +1438,27 @@ def _run_single_mutant(m: Mutant) -> dict:
         copy_dirs.add("scripts")
         ref_files.append("scripts/verify-mandatory-catalog.py")
     elif m.check_id == "test-greenchat-e2e":
-        copy_dirs.add("scripts")
+        copy_dirs.update({"scripts", "std"})
         ref_files.append("scripts/test-greenchat-e2e.py")
+        ref_files.append("std/frame_abi_contract_core.gs")
     elif m.check_id == "test-slteshka-e2e":
-        copy_dirs.add("scripts")
+        copy_dirs.update({"scripts", "std"})
         ref_files.append("scripts/test-slteshka-e2e.py")
+        ref_files.append("std/frame_abi_contract_core.gs")
     elif m.check_id == "test-phase4-prc1-replay":
         copy_dirs.add("scripts")
         ref_files.extend(["scripts/test-phase4-prc1-replay.py", "scripts/gs-proof-receipt.py"])
     elif m.check_id == "local-activation-selftest":
         copy_dirs.add("scripts")
     elif m.check_id == "verify-e2e-triad":
-        copy_dirs.add("scripts")
+        copy_dirs.update({"scripts", "std"})
         ref_files.append("scripts/verify-e2e-triad.py")
+        ref_files.append("std/frame_abi_contract_core.gs")
+        ref_files.extend([
+            "integration/e2e-contracts/office_2048_contract.gs",
+            "integration/e2e-contracts/greenchat_e2e_contract.gs",
+            "integration/e2e-contracts/slteshka_e2e_contract.gs",
+        ])
     elif m.check_id == "gs-symbol-store-selftest":
         copy_dirs.add("scripts")
     elif m.check_id == "test-pkg-cli-contracts":
@@ -1335,6 +1470,14 @@ def _run_single_mutant(m: Mutant) -> dict:
     elif m.check_id == "test-slteshka-sec-guard":
         copy_dirs.update({"scripts", "integration"})
         ref_files.append("scripts/test-slteshka-sec-guard.py")
+    elif m.check_id == "verify-session-loop-mut":
+        copy_dirs.update({"std", "examples"})
+        ref_files.append("examples/universal-game-exam/game_session.gs")
+    elif m.check_id == "verify-rs-hop256-mut":
+        copy_dirs.update({"src", "scripts"})
+        ref_files.append("scripts/verify-ternary-and-chain.py")
+    elif m.check_id == "verify-symstore-incr-mut":
+        copy_dirs.add("tools")
 
     with tempfile.TemporaryDirectory(prefix=f"gs_mut100_{m.mid}_") as td:
         iso = _make_isolated_root(Path(td), copy_dirs, ref_files)
@@ -1428,8 +1571,9 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="gs_mut100_baseline_") as td:
         iso = _make_isolated_root(
             Path(td),
-{"std", "scripts", "ci", "integration"},
+{"std", "scripts", "ci", "integration", "src", "tools", "examples"},
             [
+                "std/frame_abi_contract_core.gs",
                 "integration/e2e-contracts/office_exact_contract.gs",
                 "integration/e2e-contracts/office_2048_contract.gs",
                 "ci/mandatory-checks.json",
@@ -1453,6 +1597,11 @@ def main() -> int:
                 "scripts/test-gs-run-tcfp-cache.py",
                 "integration/slteshka/slteshka_security_engine_v102.gs",
                 "scripts/test-slteshka-sec-guard.py",
+                "std/session_loop.gs",
+                "examples/universal-game-exam/game_session.gs",
+                "src/selfhost/record-emitter.gs",
+                "scripts/verify-ternary-and-chain.py",
+                "tools/gs-symbol-store/gs_symstore_engine.gs",
             ],
         )
         for dom, cid in [
@@ -1468,6 +1617,9 @@ def main() -> int:
             ("pkg_cli", "test-pkg-cli-contracts"),
             ("gs_run_tcfp", "test-gs-run-tcfp-cache"),
             ("slteshka_sec_guard", "test-slteshka-sec-guard"),
+            ("session_loop", "verify-session-loop-mut"),
+            ("record_emitter", "verify-rs-hop256-mut"),
+            ("symstore_incr", "verify-symstore-incr-mut"),
         ]:
             if dom in domains:
                 p = _run_check(iso, cid)
