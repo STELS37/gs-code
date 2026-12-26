@@ -97,7 +97,7 @@ effect(mmap)
 fn check_hex_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(b, s256_get_u32(b, 9028) + i) in
   let _w = buf_set_byte(b, 8960 + i, c) in
-  (acc == 1 && is_hex_lower(c) == 1 && _w >= 0) ? 1 : 0;
+  (acc == 1 && (((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0) == 1 && _w >= 0) ? 1 : 0;
 
 fn ends_with_elf(b:int, rlen:int) -> int =
   (rlen >= 4 &&

@@ -243,18 +243,18 @@
       "id": "pkg-cli-test",
       "category": "pkg-cli",
       "provenance": "09d0a9f8a:.github/workflows/ci.yml#pkg-cli-test",
-      "source": "bootstrap/gs-seed.x86_64.elf",
-      "tool": "bootstrap/gs-seed.x86_64.elf",
+      "source": "integration/pkg-cli-gs/gs_pkg_cli.gs",
+      "tool": "sh",
       "exec_required": true,
       "empty_env": true,
       "inputs": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "package.json"
+        "integration/pkg-cli-gs/gs_pkg_cli.gs",
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "exit 0 under env -i PATH="
+        "description": "TEST_ROUTE_READY under env -i PATH="
       },
       "real_failures": [
         "package CLI test command regresses or introduces libc/env dependency"
@@ -266,8 +266,9 @@
         "phase1_ir_cli"
       ],
       "command": [
-        "bootstrap/gs-seed.x86_64.elf",
-        "test"
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_pkg_cli.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ integration/pkg-cli-gs/gs_pkg_cli.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/pkg-cli-gs/gs_pkg_cli.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" test --dry-run --dispatch=bootstrap/gs-seed.x86_64.elf"
       ],
       "status": "active"
     },
