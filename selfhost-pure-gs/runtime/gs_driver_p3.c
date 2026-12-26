@@ -830,9 +830,20 @@ static int run_gate_tail(const char *path, char *const argv[], const char *fail_
     return 0;
 }
 
+static void json_append_esc(Arena *a, const char *s) {
+    for (u64 i = 0; s[i]; i++) {
+        u8 c = (u8)s[i];
+        if (c == '"' || c == '\\') { gs_arena_append_u8(a, '\\'); gs_arena_append_u8(a, c); }
+        else if (c == '\n') { gs_arena_append_cstr(a, "\\n"); }
+        else if (c == '\r') { gs_arena_append_cstr(a, "\\r"); }
+        else if (c == '\t') { gs_arena_append_cstr(a, "\\t"); }
+        else if (c >= 0x20) { gs_arena_append_u8(a, c); }
+    }
+}
+
 static int sc_verify_bootstrap_bundle(const char *root, u64 *out_total, int *out_elf_ok);
 
-static void cmd_doctor(const char *root, char **envp) {
+static void cmd_doctor(const char *root, char **envp, int json_mode) {
     char p_doc[256], p_mcg[256], p_umg[256], p_ivc[256], p_tcg[256], p_nfa[256], p_sec[256], p_dpg[256];
     join_path(p_doc, sizeof(p_doc), root, "integration/zero-node-doctor-gs/gs_zero_node_doctor.elf");
     join_path(p_mcg, sizeof(p_mcg), root, "integration/test-mjs-core-gate/gs_test_mjs_core_gate.elf");
@@ -866,18 +877,38 @@ static void cmd_doctor(const char *root, char **envp) {
         int sc_ok = sc_verify_bootstrap_bundle(root, &sc_total, &sc_elf_ok);
         int doc_pass = (seed_ok && lnch_ok && st_ok == 5 && sc_ok);
         gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
-        gs_arena_append_cstr(&g_out, doc_pass ? "GS_DOCTOR=PASS" : "GS_DOCTOR=FAIL");
-        gs_arena_append_cstr(&g_out, " mode=self-contained seed_ok="); gs_arena_append_i64_dec(&g_out, seed_ok);
-        gs_arena_append_cstr(&g_out, " seed_bytes="); gs_arena_append_i64_dec(&g_out, (i64)sz);
-        if (seed_ok) { gs_arena_append_cstr(&g_out, " seed_sha256="); gs_arena_append_cstr(&g_out, hex); }
-        gs_arena_append_cstr(&g_out, " launcher="); gs_arena_append_cstr(&g_out, LAUNCHER_PATH);
-        gs_arena_append_cstr(&g_out, " launcher_ok="); gs_arena_append_i64_dec(&g_out, lnch_ok);
-        gs_arena_append_cstr(&g_out, " gen_dir="); gs_arena_append_cstr(&g_out, GEN_DIR);
-        gs_arena_append_cstr(&g_out, " stages_ok="); gs_arena_append_i64_dec(&g_out, st_ok);
-        gs_arena_append_cstr(&g_out, "/5 supply_chain="); gs_arena_append_cstr(&g_out, sc_ok ? "PASS" : "FAIL");
-        gs_arena_append_cstr(&g_out, " elf_ok="); gs_arena_append_i64_dec(&g_out, sc_elf_ok);
-        gs_arena_append_cstr(&g_out, "/7 total_bytes="); gs_arena_append_i64_dec(&g_out, (i64)sc_total);
-        gs_arena_append_cstr(&g_out, " zero_libc=1\n");
+        if (json_mode) {
+            gs_arena_append_cstr(&g_out, "{\"status\":\"");
+            gs_arena_append_cstr(&g_out, doc_pass ? "PASS" : "FAIL");
+            gs_arena_append_cstr(&g_out, "\",\"mode\":\"self-contained\",\"seed_ok\":");
+            gs_arena_append_cstr(&g_out, seed_ok ? "true" : "false");
+            gs_arena_append_cstr(&g_out, ",\"seed_bytes\":"); gs_arena_append_i64_dec(&g_out, (i64)sz);
+            gs_arena_append_cstr(&g_out, ",\"seed_sha256\":\"");
+            if (seed_ok) gs_arena_append_cstr(&g_out, hex);
+            gs_arena_append_cstr(&g_out, "\",\"launcher\":\""); json_append_esc(&g_out, LAUNCHER_PATH);
+            gs_arena_append_cstr(&g_out, "\",\"launcher_ok\":");
+            gs_arena_append_cstr(&g_out, lnch_ok ? "true" : "false");
+            gs_arena_append_cstr(&g_out, ",\"gen_dir\":\""); json_append_esc(&g_out, GEN_DIR);
+            gs_arena_append_cstr(&g_out, "\",\"stages_ok\":"); gs_arena_append_i64_dec(&g_out, st_ok);
+            gs_arena_append_cstr(&g_out, ",\"stages_expected\":5,\"supply_chain\":\"");
+            gs_arena_append_cstr(&g_out, sc_ok ? "PASS" : "FAIL");
+            gs_arena_append_cstr(&g_out, "\",\"elf_ok\":"); gs_arena_append_i64_dec(&g_out, sc_elf_ok);
+            gs_arena_append_cstr(&g_out, ",\"elf_expected\":7,\"total_bytes\":"); gs_arena_append_i64_dec(&g_out, (i64)sc_total);
+            gs_arena_append_cstr(&g_out, ",\"zero_libc\":true}\n");
+        } else {
+            gs_arena_append_cstr(&g_out, doc_pass ? "GS_DOCTOR=PASS" : "GS_DOCTOR=FAIL");
+            gs_arena_append_cstr(&g_out, " mode=self-contained seed_ok="); gs_arena_append_i64_dec(&g_out, seed_ok);
+            gs_arena_append_cstr(&g_out, " seed_bytes="); gs_arena_append_i64_dec(&g_out, (i64)sz);
+            if (seed_ok) { gs_arena_append_cstr(&g_out, " seed_sha256="); gs_arena_append_cstr(&g_out, hex); }
+            gs_arena_append_cstr(&g_out, " launcher="); gs_arena_append_cstr(&g_out, LAUNCHER_PATH);
+            gs_arena_append_cstr(&g_out, " launcher_ok="); gs_arena_append_i64_dec(&g_out, lnch_ok);
+            gs_arena_append_cstr(&g_out, " gen_dir="); gs_arena_append_cstr(&g_out, GEN_DIR);
+            gs_arena_append_cstr(&g_out, " stages_ok="); gs_arena_append_i64_dec(&g_out, st_ok);
+            gs_arena_append_cstr(&g_out, "/5 supply_chain="); gs_arena_append_cstr(&g_out, sc_ok ? "PASS" : "FAIL");
+            gs_arena_append_cstr(&g_out, " elf_ok="); gs_arena_append_i64_dec(&g_out, sc_elf_ok);
+            gs_arena_append_cstr(&g_out, "/7 total_bytes="); gs_arena_append_i64_dec(&g_out, (i64)sc_total);
+            gs_arena_append_cstr(&g_out, " zero_libc=1\n");
+        }
         gs_sys_write_all(1, g_out.base, g_out.pos);
         gs_sys_exit_group(doc_pass ? 0 : 1);
     }
@@ -4354,7 +4385,7 @@ static int cas_is_regular(const char *full_path, u8 d_type) {
     return (mode & 0170000U) == 0100000U;
 }
 
-static void cmd_cache_stats(const char *cas_dir) {
+static void cmd_cache_stats(const char *cas_dir, int json_mode) {
     const char *dir = (cas_dir && cas_dir[0]) ? cas_dir : ".gs-cache/cas";
     i64 dfd = gs_sys_openat(AT_FDCWD, dir, 0x90000, 0);
     if (dfd < 0) {
@@ -4399,19 +4430,31 @@ static void cmd_cache_stats(const char *cas_dir) {
     }
     gs_sys_close(dfd);
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
-    gs_arena_append_cstr(&g_out, corrupt == 0 ? "GS_CACHE_STATS=OK dir=" : "GS_CACHE_STATS=WARN dir=");
-    gs_arena_append_cstr(&g_out, dir);
-    gs_arena_append_cstr(&g_out, " exists=1 files=");
-    gs_arena_append_i64_dec(&g_out, files);
-    gs_arena_append_cstr(&g_out, " valid=");
-    gs_arena_append_i64_dec(&g_out, valid);
-    gs_arena_append_cstr(&g_out, " corrupt=");
-    gs_arena_append_i64_dec(&g_out, corrupt);
-    gs_arena_append_cstr(&g_out, " non_cas=");
-    gs_arena_append_i64_dec(&g_out, non_cas);
-    gs_arena_append_cstr(&g_out, " total_bytes=");
-    gs_arena_append_i64_dec(&g_out, (i64)total_bytes);
-    gs_arena_append_u8(&g_out, '\n');
+    if (json_mode) {
+        gs_arena_append_cstr(&g_out, "{\"status\":\"");
+        gs_arena_append_cstr(&g_out, corrupt == 0 ? "OK" : "WARN");
+        gs_arena_append_cstr(&g_out, "\",\"dir\":\""); json_append_esc(&g_out, dir);
+        gs_arena_append_cstr(&g_out, "\",\"exists\":true,\"files\":"); gs_arena_append_i64_dec(&g_out, files);
+        gs_arena_append_cstr(&g_out, ",\"valid\":"); gs_arena_append_i64_dec(&g_out, valid);
+        gs_arena_append_cstr(&g_out, ",\"corrupt\":"); gs_arena_append_i64_dec(&g_out, corrupt);
+        gs_arena_append_cstr(&g_out, ",\"non_cas\":"); gs_arena_append_i64_dec(&g_out, non_cas);
+        gs_arena_append_cstr(&g_out, ",\"total_bytes\":"); gs_arena_append_i64_dec(&g_out, (i64)total_bytes);
+        gs_arena_append_cstr(&g_out, "}\n");
+    } else {
+        gs_arena_append_cstr(&g_out, corrupt == 0 ? "GS_CACHE_STATS=OK dir=" : "GS_CACHE_STATS=WARN dir=");
+        gs_arena_append_cstr(&g_out, dir);
+        gs_arena_append_cstr(&g_out, " exists=1 files=");
+        gs_arena_append_i64_dec(&g_out, files);
+        gs_arena_append_cstr(&g_out, " valid=");
+        gs_arena_append_i64_dec(&g_out, valid);
+        gs_arena_append_cstr(&g_out, " corrupt=");
+        gs_arena_append_i64_dec(&g_out, corrupt);
+        gs_arena_append_cstr(&g_out, " non_cas=");
+        gs_arena_append_i64_dec(&g_out, non_cas);
+        gs_arena_append_cstr(&g_out, " total_bytes=");
+        gs_arena_append_i64_dec(&g_out, (i64)total_bytes);
+        gs_arena_append_u8(&g_out, '\n');
+    }
     gs_sys_write_all(1, g_out.base, g_out.pos);
     gs_sys_exit_group(corrupt == 0 ? 0 : 1);
 }
@@ -5148,12 +5191,15 @@ static void cmd_verify_receipts(const char *consumer_dir) {
     gs_sys_exit_group(0);
 }
 
-static void cmd_pins_list(const char *cas_dir) {
+static void cmd_pins_list(const char *cas_dir, int json_mode) {
     static const char genesis[] = "0000000000000000000000000000000000000000000000000000000000000000";
     char pins_dir[512], pfile[640], cbuf[512], cur_link[512], lbuf[512], rec_path[512];
     cas_pins_dir_from_cas(cas_dir, pins_dir, sizeof(pins_dir));
     i64 dfd = gs_sys_openat(AT_FDCWD, pins_dir, 0x90000, 0);
     i64 total = 0, live = 0, missing = 0;
+    static u8 pl_buf[16384];
+    Arena pl_items;
+    gs_arena_init(&pl_items, pl_buf, sizeof(pl_buf));
     if (dfd >= 0) {
         u8 dent[8192];
         for (;;) {
@@ -5210,24 +5256,44 @@ static void cmd_pins_list(const char *cas_dir) {
                         }
                     }
                 }
-                gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
-                gs_arena_append_cstr(&g_out, "PIN consumer="); gs_arena_append_cstr(&g_out, cbuf);
-                gs_arena_append_cstr(&g_out, " exists="); gs_arena_append_i64_dec(&g_out, ex);
-                gs_arena_append_cstr(&g_out, " active="); gs_arena_append_cstr(&g_out, active);
-                gs_arena_append_cstr(&g_out, " receipts="); gs_arena_append_i64_dec(&g_out, rcnt);
-                gs_arena_append_cstr(&g_out, " head="); gs_arena_append_cstr(&g_out, head_h);
-                gs_arena_append_u8(&g_out, '\n');
-                gs_sys_write_all(1, g_out.base, g_out.pos);
+                if (json_mode) {
+                    if (total > 1) gs_arena_append_u8(&pl_items, ',');
+                    gs_arena_append_cstr(&pl_items, "{\"consumer\":\""); json_append_esc(&pl_items, cbuf);
+                    gs_arena_append_cstr(&pl_items, "\",\"exists\":"); gs_arena_append_cstr(&pl_items, ex ? "true" : "false");
+                    gs_arena_append_cstr(&pl_items, ",\"active\":\""); json_append_esc(&pl_items, active);
+                    gs_arena_append_cstr(&pl_items, "\",\"receipts\":"); gs_arena_append_i64_dec(&pl_items, rcnt);
+                    gs_arena_append_cstr(&pl_items, ",\"head\":\""); gs_arena_append_cstr(&pl_items, head_h);
+                    gs_arena_append_cstr(&pl_items, "\"}");
+                } else {
+                    gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
+                    gs_arena_append_cstr(&g_out, "PIN consumer="); gs_arena_append_cstr(&g_out, cbuf);
+                    gs_arena_append_cstr(&g_out, " exists="); gs_arena_append_i64_dec(&g_out, ex);
+                    gs_arena_append_cstr(&g_out, " active="); gs_arena_append_cstr(&g_out, active);
+                    gs_arena_append_cstr(&g_out, " receipts="); gs_arena_append_i64_dec(&g_out, rcnt);
+                    gs_arena_append_cstr(&g_out, " head="); gs_arena_append_cstr(&g_out, head_h);
+                    gs_arena_append_u8(&g_out, '\n');
+                    gs_sys_write_all(1, g_out.base, g_out.pos);
+                }
             }
         }
         gs_sys_close(dfd);
     }
     gs_arena_init(&g_out, g_out_buf, sizeof(g_out_buf));
-    gs_arena_append_cstr(&g_out, "GS_PINS_LIST=OK pins_dir="); gs_arena_append_cstr(&g_out, pins_dir);
-    gs_arena_append_cstr(&g_out, " total="); gs_arena_append_i64_dec(&g_out, total);
-    gs_arena_append_cstr(&g_out, " live="); gs_arena_append_i64_dec(&g_out, live);
-    gs_arena_append_cstr(&g_out, " missing="); gs_arena_append_i64_dec(&g_out, missing);
-    gs_arena_append_u8(&g_out, '\n');
+    if (json_mode) {
+        gs_arena_append_cstr(&g_out, "{\"status\":\"OK\",\"pins_dir\":\""); json_append_esc(&g_out, pins_dir);
+        gs_arena_append_cstr(&g_out, "\",\"total\":"); gs_arena_append_i64_dec(&g_out, total);
+        gs_arena_append_cstr(&g_out, ",\"live\":"); gs_arena_append_i64_dec(&g_out, live);
+        gs_arena_append_cstr(&g_out, ",\"missing\":"); gs_arena_append_i64_dec(&g_out, missing);
+        gs_arena_append_cstr(&g_out, ",\"consumers\":[");
+        gs_arena_append_bytes(&g_out, pl_items.base, pl_items.pos);
+        gs_arena_append_cstr(&g_out, "]}\n");
+    } else {
+        gs_arena_append_cstr(&g_out, "GS_PINS_LIST=OK pins_dir="); gs_arena_append_cstr(&g_out, pins_dir);
+        gs_arena_append_cstr(&g_out, " total="); gs_arena_append_i64_dec(&g_out, total);
+        gs_arena_append_cstr(&g_out, " live="); gs_arena_append_i64_dec(&g_out, live);
+        gs_arena_append_cstr(&g_out, " missing="); gs_arena_append_i64_dec(&g_out, missing);
+        gs_arena_append_u8(&g_out, '\n');
+    }
     gs_sys_write_all(1, g_out.base, g_out.pos);
     gs_sys_exit_group(0);
 }
@@ -5445,7 +5511,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         if (argc < 2) { static const char u[] = "Usage: gs_sha256 <file>\n"; gs_sys_write_all(2, u, sizeof(u)-1); gs_sys_exit_group(2); }
         cmd_sha256(argv[1]);
     } else if (str_eq(prog, "gs_doctor") || str_eq(prog, "gs_doctor.elf")) {
-        cmd_doctor((argc >= 2) ? argv[1] : ".", envp);
+        cmd_doctor((argc >= 2) ? argv[1] : ".", envp, 0);
     }
     int json_mode = 0;
     for (int i = 1; i < argc; i++) {
@@ -5458,8 +5524,9 @@ void gs_driver_main(int argc, char **argv, char **envp) {
     } else if (str_eq(argv[1], "--sandbox-landlock") || str_eq(argv[1], "sandbox-landlock")) {
         cmd_sandbox_landlock(argc, argv, envp);
     } else if (str_eq(argv[1], "--doctor") || str_eq(argv[1], "doctor")) {
-        const char *root = (argc >= 3) ? argv[2] : ".";
-        cmd_doctor(root, envp);
+        int jm = 0; const char *rdir = ".";
+        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else rdir = argv[i]; }
+        cmd_doctor(rdir, envp, jm);
     } else if (str_eq(argv[1], "--bootstrap") || str_eq(argv[1], "bootstrap")) {
         const char *seed = (argc >= 3) ? argv[2] : GEN_DIR;
         cmd_bootstrap(seed, envp);
@@ -5482,7 +5549,9 @@ void gs_driver_main(int argc, char **argv, char **envp) {
     } else if (str_eq(argv[1], "dedup") || str_eq(argv[1], "--dedup")) {
         cmd_symgraph_dedup(argc, argv, envp);
     } else if (str_eq(argv[1], "cache-stats") || str_eq(argv[1], "--cache-stats")) {
-        cmd_cache_stats((argc >= 3) ? argv[2] : ".gs-cache/cas");
+        int jm = 0; const char *cdir = ".gs-cache/cas";
+        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else cdir = argv[i]; }
+        cmd_cache_stats(cdir, jm);
     } else if (str_eq(argv[1], "cache-gc") || str_eq(argv[1], "--cache-gc")) {
         int dry = 0, pn = 0;
         const char *cdir = ".gs-cache/cas";
@@ -5515,7 +5584,9 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else cdir = argv[i]; }
         cmd_receipts_verify_all(cdir, jm);
     } else if (str_eq(argv[1], "pins-list") || str_eq(argv[1], "--pins-list")) {
-        cmd_pins_list((argc >= 3) ? argv[2] : ".gs-cache/cas");
+        int jm = 0; const char *cdir = ".gs-cache/cas";
+        for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--json")) jm = 1; else cdir = argv[i]; }
+        cmd_pins_list(cdir, jm);
     } else if (str_eq(argv[1], "pins-prune") || str_eq(argv[1], "--pins-prune")) {
         int dry = 0; const char *cdir = ".gs-cache/cas";
         for (int i = 2; i < argc; i++) { if (str_eq(argv[i], "--dry-run")) dry = 1; else cdir = argv[i]; }
@@ -5540,7 +5611,7 @@ void gs_driver_main(int argc, char **argv, char **envp) {
         }
         cmd_check_elf64(argv[2]);
     } else if (str_eq(argv[1], "--version") || str_eq(argv[1], "version") || str_eq(argv[1], "-V")) {
-        static const char v[] = "gs multicall v16 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
+        static const char v[] = "gs multicall v17 (gs_driver_p3 zero-libc: sha256/doctor/build/run/test/verify/fixed-point/query/patch/dedup/cache-stats/cache-gc/activate/rollback/verify-receipts/receipts-verify-all/supply-chain-verify/selftest)\n";
         gs_sys_write_all(1, v, sizeof(v) - 1);
         gs_sys_exit_group(0);
     } else if (str_eq(argv[1], "--help") || str_eq(argv[1], "-h") || str_eq(argv[1], "help")) {
