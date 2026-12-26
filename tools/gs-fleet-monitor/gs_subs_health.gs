@@ -14,6 +14,8 @@
 //   gs_subs_health.elf --help | -h
 //   gs_subs_health.elf --file <payload_file> [--min-uris <n>]
 //   gs_subs_health.elf <payload_file> [min_uris]   (default min_uris=5)
+//   gs_subs_health.elf --healthcheck [--dry-run]   (loopback 127.0.0.1:18080/api/livez)
+//   gs_subs_health.elf --healthcheck-selftest
 
 import "std/policy-eval.gs"
 import "std/arena.gs"
@@ -274,9 +276,140 @@ fn sh_emit_invalid_args() -> int =
   let u = sys_write(2, "status=fail code=410 reason=invalid_args action=kept_old\n", 57) in
   2 + (u & 0);
 
+
+// --- gs-chat-proxy-healthcheck zero-libc port (loopback 127.0.0.1:18080/api/livez) ---
+effect(mmap, net_tcp)
+/// Sets 2-second SO_RCVTIMEO and SO_SNDTIMEO timeouts on a TCP socket fd.
+fn sh_hc_set_timeout_2s(tv:int, fd:int) -> int =
+  let u0 = sh_set(tv, 0, 2) in
+  let u1 = sh_set(tv, 8, 0) in
+  let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
+  let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
+  (r1 + r2) & 0;
+
+effect(mmap)
+/// Populates a 16-byte sockaddr_in for 127.0.0.1:18080 (AF_INET, BE port).
+fn sh_hc_set_loopback_18080(sa:int) -> int =
+  let u0 = sh_set(sa, 0, 0) | sh_set(sa, 8, 0) in
+  let u1 = sh_wb(sa, 0, 2) | sh_wb(sa, 1, 0) | sh_wb(sa, 2, 70) | sh_wb(sa, 3, 160) in
+  let u2 = sh_wb(sa, 4, 127) | sh_wb(sa, 5, 0) | sh_wb(sa, 6, 0) | sh_wb(sa, 7, 1) in
+  (u0 | u1 | u2) & 0;
+
+effect(mmap)
+/// Checks whether buf[i..i+9] matches the literal JSON fragment `"ok":true`.
+fn sh_hc_match_ok_true(buf:int, i:int) -> int =
+  (sh_cb(buf, i) == 34 && sh_cb(buf, i + 1) == 111 && sh_cb(buf, i + 2) == 107 &&
+   sh_cb(buf, i + 3) == 34 && sh_cb(buf, i + 4) == 58 && sh_cb(buf, i + 5) == 116 &&
+   sh_cb(buf, i + 6) == 114 && sh_cb(buf, i + 7) == 117 && sh_cb(buf, i + 8) == 101) ? 1 : 0;
+
+effect(mmap)
+/// Iterate step scanning HTTP response bytes up to lim for `"ok":true`.
+fn sh_hc_find_ok_true_step(acc:int, i:int, buf:int, lim:int) -> int =
+  acc != 0 ? acc : (i > lim ? 0 : sh_hc_match_ok_true(buf, i));
+
+effect(mmap)
+/// Evaluates /api/livez HTTP response: returns 0 (200+ok:true), 1 (not_ready), or 3 (empty).
+fn sh_hc_eval_livez_http(buf:int, n:int) -> int =
+  n <= 0 ? 3 : (
+    let is_200 = (n >= 12 &&
+      sh_cb(buf, 0) == 72 && sh_cb(buf, 1) == 84 && sh_cb(buf, 2) == 84 && sh_cb(buf, 3) == 80 &&
+      sh_cb(buf, 4) == 47 && sh_cb(buf, 5) == 49 && sh_cb(buf, 6) == 46 &&
+      sh_cb(buf, 8) == 32 && sh_cb(buf, 9) == 50 && sh_cb(buf, 10) == 48 && sh_cb(buf, 11) == 48) ? 1 : 0 in
+    is_200 == 0 ? 1 : (
+      let lim = n - 9 in
+      lim < 12 ? 1 : (
+        let found = iterate(sh_hc_find_ok_true_step, lim + 1, 0, buf, lim) in
+        found == 1 ? 0 : 1
+      )
+    )
+  );
+
+effect(mmap)
+/// Exact NUL-terminated match for the `--healthcheck` CLI flag.
+fn sh_hc_is_hc_flag(p:int, n:int) -> int =
+  (n == 13 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==104 && sh_cb(p,3)==101 &&
+   sh_cb(p,4)==97 && sh_cb(p,5)==108 && sh_cb(p,6)==116 && sh_cb(p,7)==104 &&
+   sh_cb(p,8)==99 && sh_cb(p,9)==104 && sh_cb(p,10)==101 && sh_cb(p,11)==99 && sh_cb(p,12)==107) ? 1 : 0;
+
+effect(mmap)
+/// Exact NUL-terminated match for the `--dry-run` CLI flag.
+fn sh_hc_is_dryrun_flag(p:int, n:int) -> int =
+  (n == 9 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==100 && sh_cb(p,3)==114 &&
+   sh_cb(p,4)==121 && sh_cb(p,5)==45 && sh_cb(p,6)==114 && sh_cb(p,7)==117 && sh_cb(p,8)==110) ? 1 : 0;
+
+effect(mmap)
+/// Exact NUL-terminated match for the `--healthcheck-selftest` CLI flag.
+fn sh_hc_is_selftest_flag(p:int, n:int) -> int =
+  (n == 22 && sh_cb(p,0)==45 && sh_cb(p,1)==45 && sh_cb(p,2)==104 && sh_cb(p,3)==101 &&
+   sh_cb(p,4)==97 && sh_cb(p,5)==108 && sh_cb(p,6)==116 && sh_cb(p,7)==104 &&
+   sh_cb(p,8)==99 && sh_cb(p,9)==104 && sh_cb(p,10)==101 && sh_cb(p,11)==99 &&
+   sh_cb(p,12)==107 && sh_cb(p,13)==45 && sh_cb(p,14)==115 && sh_cb(p,15)==101 &&
+   sh_cb(p,16)==108 && sh_cb(p,17)==102 && sh_cb(p,18)==116 && sh_cb(p,19)==101 &&
+   sh_cb(p,20)==115 && sh_cb(p,21)==116) ? 1 : 0;
+
+effect(write, mmap)
+/// Writes a synthetic 16-byte `HTTP/1.0 XYZ\r\n\r\n` header into selftest buffer b.
+fn sh_hc_write_hdr200(b:int, c9:int, c10:int, c11:int) -> int =
+  let u0 = sh_wb(b,0,72)|sh_wb(b,1,84)|sh_wb(b,2,84)|sh_wb(b,3,80)|sh_wb(b,4,47)|sh_wb(b,5,49)|sh_wb(b,6,46)|sh_wb(b,7,48) in
+  let u1 = sh_wb(b,8,32)|sh_wb(b,9,c9)|sh_wb(b,10,c10)|sh_wb(b,11,c11)|sh_wb(b,12,13)|sh_wb(b,13,10)|sh_wb(b,14,13)|sh_wb(b,15,10) in
+  (u0 | u1) & 0;
+
+effect(write, mmap)
+/// Writes a synthetic 11-byte `{"ok":<v0>rue}` JSON body at b+off for selftest cases.
+fn sh_hc_write_ok_json(b:int, off:int, v0:int) -> int =
+  let u0 = sh_wb(b,off,123)|sh_wb(b,off+1,34)|sh_wb(b,off+2,111)|sh_wb(b,off+3,107)|sh_wb(b,off+4,34)|sh_wb(b,off+5,58) in
+  let u1 = sh_wb(b,off+6,v0)|sh_wb(b,off+7,114)|sh_wb(b,off+8,117)|sh_wb(b,off+9,101)|sh_wb(b,off+10,125) in
+  (u0 | u1) & 0;
+
+effect(write, mmap)
+/// Runs 6 offline self-tests covering HTTP 200/503/empty/garbage livez parsing and CLI flags.
+fn sh_hc_selftest(mem:int) -> int =
+  let b = mem + 819264 in
+  let u1 = sh_hc_write_hdr200(b, 50, 48, 48) | sh_hc_write_ok_json(b, 16, 116) in
+  let c1 = sh_hc_eval_livez_http(b, 27 + (u1 & 0)) in
+  let u2 = sh_hc_write_hdr200(b, 50, 48, 48) | sh_hc_write_ok_json(b, 16, 120) in
+  let c2 = sh_hc_eval_livez_http(b, 27 + (u2 & 0)) in
+  let u3 = sh_hc_write_hdr200(b, 53, 48, 51) | sh_hc_write_ok_json(b, 16, 116) in
+  let c3 = sh_hc_eval_livez_http(b, 27 + (u3 & 0)) in
+  let c4 = sh_hc_eval_livez_http(b, 0) in
+  let u5 = sh_wb(b, 0, 106) | sh_wb(b, 1, 117) | sh_wb(b, 2, 110) | sh_wb(b, 3, 107) in
+  let c5 = sh_hc_eval_livez_http(b, 4 + (u5 & 0)) in
+  let u6 = sh_wb(b,0,45)|sh_wb(b,1,45)|sh_wb(b,2,104)|sh_wb(b,3,101)|sh_wb(b,4,97)|sh_wb(b,5,108)|sh_wb(b,6,116)|sh_wb(b,7,104)|sh_wb(b,8,99)|sh_wb(b,9,104)|sh_wb(b,10,101)|sh_wb(b,11,99)|sh_wb(b,12,107)|sh_wb(b,13,120) in
+  let f_ok = sh_hc_is_hc_flag(b + (u6 & 0), 13) in
+  let f_bad = sh_hc_is_hc_flag(b + (u6 & 0), 14) in
+  let ok = (c1 == 0 && c2 == 1 && c3 == 1 && c4 == 3 && c5 == 1 && f_ok == 1 && f_bad == 0) ? 1 : 0 in
+  ok == 1 ? (let uw = sys_write(1, "GS_CHAT_PROXY_HEALTHCHECK_SELFTEST=PASS cases=6/6\n", 50) in uw & 0) :
+            (let uw = sys_write(2, "GS_CHAT_PROXY_HEALTHCHECK_SELFTEST=FAIL\n", 40) in 2 + (uw & 0));
+
+effect(mmap, write, read, close, net_tcp)
+/// Performs loopback TCP GET /api/livez on 127.0.0.1:18080 and returns 0/1/3 without restarting.
+fn sh_hc_live(mem:int) -> int =
+  let sa = mem + 819200 in
+  let tv = mem + 819232 in
+  let rx = mem + 819264 in
+  let fd = sys_socket(2, 1, 0) in
+  fd < 0 ? (let u = sys_write(2, "status=fail action=restart reason=socket_failed\n", 48) in 3 + (u & 0)) : (
+    let ut = sh_hc_set_timeout_2s(tv, fd) in
+    let us = sh_hc_set_loopback_18080(sa) in
+    let cr = sys_connect(fd, sa + ((ut + us) & 0), 16) in
+    cr != 0 ? (let cl = sys_close(fd) in let u = sys_write(2, "status=fail action=restart reason=connect_failed\n", 49) in 3 + ((cl + u) & 0)) : (
+      let wr = sys_write(fd, "GET /api/livez HTTP/1.0\r\nHost: 127.0.0.1:18080\r\nConnection: close\r\n\r\n", 69) in
+      wr < 0 ? (let cl = sys_close(fd) in let u = sys_write(2, "status=fail action=restart reason=write_failed\n", 47) in 3 + ((cl + u) & 0)) : (
+        let n1 = sys_read(fd, rx, 4096) in
+        let n2 = (n1 > 0 && n1 < 4096) ? sys_read(fd, rx + n1, 4096 - n1) : 0 in
+        let cl = sys_close(fd) in
+        let tot = (n1 > 0 ? n1 : 0) + (n2 > 0 ? n2 : 0) in
+        let code = sh_hc_eval_livez_http(rx, tot) in
+        code == 0 ? (let u = sys_write(1, "status=ok service=gs-chat-proxy endpoint=127.0.0.1:18080/api/livez\n", 67) in (cl + u) & 0) :
+        code == 1 ? (let u = sys_write(2, "status=fail action=not_ready reason=invalid_livez\n", 50) in 1 + ((cl + u) & 0)) :
+                    (let u = sys_write(2, "status=fail action=restart reason=empty_response\n", 49) in 3 + ((cl + u) & 0))
+      )
+    )
+  );
+
 effect(write)
 fn sh_emit_usage(fd:int, rc:int) -> int =
-  let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]\n", 117) in
+  let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]\n", 170) in
   rc + (u & 0);
 
 effect(openat, read, write, close, mmap)
@@ -312,7 +445,7 @@ fn sh_run_flag_cli(mem:int, argc:int) -> int =
   ) :
   sh_emit_invalid_args();
 
-effect(openat, read, write, close, mmap, exit_group)
+effect(openat, read, write, close, mmap, net_tcp, exit_group)
 fn main() -> int =
   let mem = w27_subh_fx_mmap_rw(1048576) in
   let argc = cli_argc() in
@@ -320,6 +453,15 @@ fn main() -> int =
     let alen = sh_argv_copy(1, mem) in
     sh_is_help_arg(mem, alen) == 1 ? sh_emit_usage(1, 0) :
     sh_is_selftest_arg(mem, alen) == 1 ? (argc == 2 ? sh_selftest(mem) : sh_emit_invalid_args()) :
+    sh_hc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_hc_selftest(mem) : sh_emit_invalid_args()) :
+    sh_hc_is_hc_flag(mem, alen) == 1 ? (
+      argc == 2 ? sh_hc_live(mem) : (
+        argc == 3 ? (
+          let a2l = sh_argv_copy(2, mem + 4096) in
+          sh_hc_is_dryrun_flag(mem + 4096, a2l) == 1 ? (let u = sys_write(1, "GS_CHAT_PROXY_HEALTHCHECK_DRYRUN=OK\n", 36) in u & 0) : sh_emit_invalid_args()
+        ) : sh_emit_invalid_args()
+      )
+    ) :
     (sh_cb(mem, 0) == 45) ? sh_run_flag_cli(mem, argc) : (
       argc > 3 ? sh_emit_invalid_args() : (
         argc == 2 ? sh_check_file(mem, 5) : (
