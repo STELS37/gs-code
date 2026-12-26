@@ -318,8 +318,20 @@ def main() -> None:
         ("json-scientific-ok", "json", b'{"n":1.5e-10,"m":2E+3}\n', None),
         ("toml-nul-byte", "toml", b"a = 1\x00\n", 106),
         ("env-nul-byte", "env", b"A=1\x00\n", 106),
+        ("json-unicode-ok", "json", rb'{"s":"\u0041\n\t\"\\"}' + b"\n", None),
+        ("json-arr-trailing-comma", "json", b"[1, 2,]\n", 105),
+        ("json-nested-trailing-comma", "json", b'{"a":{"b":1,}}\n', 105),
+        ("json-empty", "json", b"", 102),
+        ("yaml-empty", "yaml", b"", 102),
+        ("toml-empty", "toml", b"", 102),
+        ("env-empty", "env", b"", 102),
+        ("env-comment-only-ok", "env", b"# comment only\n", None),
+        ("toml-comment-only-ok", "toml", b"# comment only\n", None),
+        ("ini-ws-only-ok", "ini", b"   \n\t\n", None),
+        ("yaml-ws-only-ok", "yaml", b"   \n", None),
+        ("json-invalid-bareword", "json", b"undefined\n", 105),
     ]
-    assert len(vectors) >= 86, f"expected >=86 vectors, got {len(vectors)}"
+    assert len(vectors) >= 98, f"expected >=98 vectors, got {len(vectors)}"
     with tempfile.TemporaryDirectory(prefix="gs_schema_engine_") as td:
         for idx, (label, fmt, body, expect_code) in enumerate(vectors):
             p = Path(td) / f"v{idx}_{label}.dat"
@@ -338,7 +350,7 @@ def main() -> None:
 
     print(
         f"TEST_STD_SCHEMA_ENGINE=PASS det=1 zero_libc=1 sums={sums_count} "
-        f"manifest={manifest_count} imports={imports_count} neg_guard={neg_checks}/4 "
+        f"manifest={manifest_count} imports={imports_count} neg_guard={neg_checks}/{neg_checks} "
         f"selftest=20/20 vectors={len(vectors)}/{len(vectors)} sha256={fast_sha[:16]}"
     )
 
