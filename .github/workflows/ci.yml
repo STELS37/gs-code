@@ -644,6 +644,36 @@ jobs:
           (cd selfhost-pure-gs/integrations/tracecontext-gcra-pure-gs && sha256sum -c SHA256SUMS)
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tracecontext-gcra-pure-gs/tracecontext_gcra_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1 40 40 0 1 1 1 1413695043" ] && echo "TRACECONTEXT_GCRA_PURE_GS_GATE=PASS" || { echo "TRACECONTEXT_GCRA_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS RFC 4271 BGP-4 framing & AS_PATH guard gate (42/42, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/bgp4-guard-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/bgp4-guard-pure-gs/bgp4_guard_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 42 42 0 29 1 1111969844 1" ] && echo "BGP4_GUARD_PURE_GS_GATE=PASS" || { echo "BGP4_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS DAG-CBOR deterministic codec & guard gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/cbor-dag-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/cbor-dag-pure-gs/cbor_dag_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1128416327" ] && echo "CBOR_DAG_PURE_GS_GATE=PASS" || { echo "CBOR_DAG_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS RFC 9110/9457 HTTP Auth & Problem Details gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/http-auth-problem-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/http-auth-problem-pure-gs/http_auth_problem_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1096111176" ] && echo "HTTP_AUTH_PROBLEM_PURE_GS_GATE=PASS" || { echo "HTTP_AUTH_PROBLEM_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS RFC 9051 IMAP4rev2 framing & guard gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/imap4-guard-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/imap4-guard-pure-gs/imap4_guard_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1229799732" ] && echo "IMAP4_GUARD_PURE_GS_GATE=PASS" || { echo "IMAP4_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS RFC 8461/8460 MTA-STS & TLS-RPT policy gate (42/42, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/mta-sts-tlsrpt-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/mta-sts-tlsrpt-pure-gs/mta_sts_tlsrpt_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1297367379" ] && echo "MTA_STS_TLSRPT_PURE_GS_GATE=PASS" || { echo "MTA_STS_TLSRPT_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify pure-GS RFC 3550/3711 RTP/SRTP framing & replay gate (40/40, zero-libc)
+        run: |
+          (cd selfhost-pure-gs/integrations/rtp-srtp-pure-gs && sha256sum -c SHA256SUMS)
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/rtp-srtp-pure-gs/rtp_srtp_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1381257299" ] && echo "RTP_SRTP_PURE_GS_GATE=PASS" || { echo "RTP_SRTP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:

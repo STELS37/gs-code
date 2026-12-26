@@ -516,6 +516,30 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/tracecontext-gcra-pure-gs/tracecont
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tracecontext-gcra-pure-gs/tracecontext_gcra_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "1 40 40 0 1 1 1 1413695043" ] && echo "TRACECONTEXT_GCRA_PURE_GS_GATE=PASS" || { echo "TRACECONTEXT_GCRA_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/bgp4-guard-pure-gs/bgp4_guard_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/bgp4-guard-pure-gs/bgp4_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 42 42 0 29 1 1111969844 1" ] && echo "BGP4_GUARD_PURE_GS_GATE=PASS" || { echo "BGP4_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/cbor-dag-pure-gs/cbor_dag_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/cbor-dag-pure-gs/cbor_dag_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1128416327" ] && echo "CBOR_DAG_PURE_GS_GATE=PASS" || { echo "CBOR_DAG_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/http-auth-problem-pure-gs/http_auth_problem_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/http-auth-problem-pure-gs/http_auth_problem_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1096111176" ] && echo "HTTP_AUTH_PROBLEM_PURE_GS_GATE=PASS" || { echo "HTTP_AUTH_PROBLEM_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/imap4-guard-pure-gs/imap4_guard_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/imap4-guard-pure-gs/imap4_guard_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1229799732" ] && echo "IMAP4_GUARD_PURE_GS_GATE=PASS" || { echo "IMAP4_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mta-sts-tlsrpt-pure-gs/mta_sts_tlsrpt_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mta-sts-tlsrpt-pure-gs/mta_sts_tlsrpt_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1297367379" ] && echo "MTA_STS_TLSRPT_PURE_GS_GATE=PASS" || { echo "MTA_STS_TLSRPT_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rtp-srtp-pure-gs/rtp_srtp_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rtp-srtp-pure-gs/rtp_srtp_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1381257299" ] && echo "RTP_SRTP_PURE_GS_GATE=PASS" || { echo "RTP_SRTP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
