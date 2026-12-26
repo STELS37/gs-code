@@ -35,8 +35,6 @@ fn std_varint_payload7(b:int) -> int = b & 127;
 // std/zigzag.gs — Signed integer ZigZag 32/64-bit codec (protobuf/varint)
 // Pure GS module contract: reuses std/varint, zero heap, branchless bijection.
 
-import std/math
-import std/varint
 
 fn zigzag32_encode(n:int) -> int = std_varint_zigzag_encode_i32(n);
 
@@ -46,10 +44,9 @@ fn zigzag64_encode(n:int) -> int = (n << 1) ^ (n >> 63);
 // === begin std/uuid.gs ===
 // Canonical GS Standard Library: std/uuid (ABI v1)
 // RFC 4122/9562 strict UUID parse, version/variant validation & canonical lowercase format.
-import std/hdr_status
-import std/hex
+import std/bencode_scan
 
-import std/char-class
+import std/quoted_printable
 fn std_uuid_is_dash_pos(i:int) -> int = (i == 8 || i == 13 || i == 18 || i == 23) ? 1 : 0;
 fn std_uuid_version_valid(v:int) -> int = (v >= 1 && v <= 8) ? 1 : 0;
 fn std_uuid_variant_rfc4122(b8:int) -> int = std_cc_is_cont_byte(b8);

@@ -4,7 +4,6 @@
 // === begin std/elf-http.gs ===
 // Canonical GS Standard Library: std/elf-http (ABI v1)
 // Scalar contract facade matching src/selfhost/elf-http.gs (no duplicated engine).
-import std/elf
 
 fn std_elf_http_default_port() -> int = 8080;
 fn std_elf_http_max_header_bytes() -> int = 8192;
@@ -16,7 +15,6 @@ fn std_elf_http_frame_bytes(body_bytes:int) -> int =
 // === begin std/elf-stream.gs ===
 // Canonical GS Standard Library: std/elf-stream (ABI v1)
 // Scalar contract facade matching src/selfhost/elf-stream.gs (no duplicated engine).
-import std/elf
 
 fn std_elf_stream_buffer_bytes(chunks:int) -> int =
   std_max(1, chunks) * 4096;
@@ -25,7 +23,6 @@ fn std_elf_stream_buffer_bytes(chunks:int) -> int =
 // === begin std/elf-websocket.gs ===
 // Canonical GS Standard Library: std/elf-websocket (ABI v1)
 // Scalar contract facade matching src/selfhost/elf-websocket.gs (no duplicated engine).
-import std/elf-stream
 
 fn std_elf_ws_magic_len() -> int = 36;
 fn std_elf_ws_header_bytes() -> int = 14;

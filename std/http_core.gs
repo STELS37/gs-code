@@ -158,9 +158,7 @@ fn httpc_selftest(seed: int) -> int =
 //   - RFC 9113 HTTP/2 9-byte frame header decoder & encoder
 // Reuses std/http, std/http1, std/websocket_frame, std/http2_frame.
 // Strict single-use linear `s:ints`, zero recursion, flat `iterate(...)`.
-import std/http
-import std/http1
-import std/websocket_frame
+import std/rtsp_status
 import std/http2_frame
 
 fn he_rd(s:ints, i:int) -> int = ints_get(s, i, 0);
@@ -517,8 +515,6 @@ fn h2_encode_header(s:ints, dst:int, flen:int, ftype:int, flags:int, sid:int, ma
 // std/http_service.gs — Pure-GS zero-libc HTTP/1.1 keep-alive framing & bounded service state machine.
 // Reuses std/http_contract.gs (zero duplication) with fail-closed typed error responses.
 
-import std/hdr_status;
-import std/http_contract;
 
 // Connection lifecycle states
 fn std_http_svc_max_keepalive_reqs() -> int = 1000;

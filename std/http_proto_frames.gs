@@ -18,7 +18,6 @@ fn std_http_resp_is_success(status:int) -> int =
 // Canonical GS Standard Library: std/http1 (ABI v1)
 // Scalar contract facade matching src/stdlib/http_bundle.gs plus strict RFC 9112
 // framing, header validation, request-smuggling conflict, and chunked-size primitives.
-import std/http
 
 fn std_http1_max_header_bytes() -> int = 32768;
 fn std_http1_max_chunk_size() -> int = 67108864;
@@ -68,7 +67,6 @@ fn h2f_validate_header(len: int, ftype: int, flags: int, stream_id_raw: int, max
 // std/http2_hpack_static.gs — RFC 7541 HPACK Static Table Index & Prefix Contract (Pure-GS)
 // Validates 1..61 static indices, Huffman/literal bounds, and dynamic-table max size guard.
 
-import std/hdr_status
 fn hpack_static_count() -> int = 61;
 fn hpack_validate_static_index(idx: int) -> int =
   idx < 1 || idx > hpack_static_count() ? gs_hdr_err1() : gs_hdr_ok();
@@ -86,7 +84,6 @@ fn hpack_static_method_index(is_post: bool) -> int = is_post ? 3 : 2;
 // === end std/http2_hpack_static.gs ===
 
 // === begin std/http3_frame.gs ===
-import std/hdr_status
 import std/quic_varint_pkt
 // std/http3_frame.gs — RFC 9114 HTTP/3 Frame Type & Bounds Contract (Pure-GS)
 // Accepts DATA(0)/HEADERS(1)/CANCEL_PUSH(3)/SETTINGS(4)/PUSH_PROMISE(5)/GOAWAY(7)/MAX_PUSH_ID(13).
@@ -102,29 +99,3 @@ fn h3f_validate_frame(ftype: int, flen: int, is_control_stream: bool, max_len: i
   ((ftype == 0 || ftype == 1 || ftype == 5) && is_control_stream ? gs_hdr_err3() : gs_hdr_ok())));
 // === end std/http3_frame.gs ===
 
-// === begin std/hdr_status.gs ===
-// std/hdr_status.gs — Canonical status/error & size constant helpers shared by pure-GS std modules.
-fn gs_hdr_ok() -> int = 0;
-fn gs_hdr_err1() -> int = -1;
-fn gs_hdr_err2() -> int = -2;
-fn gs_hdr_err3() -> int = -3;
-fn gs_hdr_err4() -> int = -4;
-fn gs_hdr_err5() -> int = -5;
-fn gs_c_1() -> int = 1;
-fn gs_c_2() -> int = 2;
-fn gs_c_3() -> int = 3;
-fn gs_c_4() -> int = 4;
-fn gs_c_5() -> int = 5;
-fn gs_c_6() -> int = 6;
-fn gs_c_8() -> int = 8;
-fn gs_c_10() -> int = 10;
-fn gs_c_12() -> int = 12;
-fn gs_c_16() -> int = 16;
-fn gs_c_20() -> int = 20;
-fn gs_c_32() -> int = 32;
-fn gs_c_64() -> int = 64;
-fn gs_c_128() -> int = 128;
-fn gs_c_2048() -> int = 2048;
-fn gs_c_4096() -> int = 4096;
-fn gs_c_65536() -> int = 65536;
-// === end std/hdr_status.gs ===

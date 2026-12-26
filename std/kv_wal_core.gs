@@ -18,9 +18,8 @@
 //   s[16..143] : up to 64 recorded (key_off, key_len) pairs for exact dup-key detection
 //   s[144..152]: parser state scratch
 import std/math
-import std/char-class
-import std/ini
-import std/dotenv_strict
+import std/quoted_printable
+import std/toml_key_scan
 
 fn std_kv_is_key_char(b:int) -> int =
   (dotenv_key_start_ok(b) == 1 || (b >= 48 && b <= 57)) ? 1 : 0;
@@ -208,7 +207,6 @@ fn kvc_selftest(seed: int) -> int =
 // Reuses std/kv_contract.gs (zero duplication) with fail-closed checksum & bounds guards.
 
 import std/hdr_status;
-import std/kv_contract;
 
 // WAL geometry constants
 // Returns -1 on invalid op/bounds or overflow past max key+val+header.
@@ -299,8 +297,7 @@ fn std_kv_wal_should_checkpoint(dirty_bytes:int, max_dirty_bytes:int, rec_count:
 //   +13 out_written (for wal_append_record)
 //   +14 crc_hi16 (scratch)
 //   +15 reserved
-import std/crc32c
-import std/wal_frame
+import std/crc8
 
 fn kw_rb(s:ints, i:int) -> int = ints_get(s, i, 0) & 255;
 
@@ -826,7 +823,6 @@ fn std_wal_verify_chain(base_ptr:int, total_len:int, count:int, start_seq:int, g
 // std/wal_frame.gs — Write-Ahead Log (WAL) Frame Header & Monotonic Sequence Contract (Pure-GS)
 // Enforces magic "WAL1", strict monotonic sequence/epoch, bounded payload, and checksum match.
 
-import std/hdr_status
 fn wal_magic() -> int = 1463897137; // "WAL1"
 fn wal_validate_header(magic: int, prev_epoch: int, epoch: int,
                        prev_seq: int, seq: int, payload_len: int,

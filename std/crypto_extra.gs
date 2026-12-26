@@ -15,7 +15,7 @@
 //                  s[195] = pay_b64_len (verify)
 //   s[2048..]  : caller-owned input/output buffers (never clobbered except target out_off)
 //   s[3968..4095] : internal scratch for verify (decoded sig at 3968..3999, dot state at 4064..4066)
-import std/hmac
+import std/hmac_sha1
 import std/base64
 
 fn jwt_err_sig() -> int = -6;
@@ -156,7 +156,6 @@ fn std_keccak_row_start(i:int) -> int =
 // === begin std/pem.gs ===
 // Canonical GS Standard Library: std/pem (ABI v1)
 // RFC 7468 strict PEM armor header/footer & Base64 body contracts (reuses std/base64).
-import std/base64
 
 fn std_pem_label_len_ok(n:int) -> int = (n >= 1 && n <= 64) ? 1 : 0;
 // === end std/pem.gs ===
@@ -179,7 +178,7 @@ fn std_pem_label_len_ok(n:int) -> int = (n >= 1 && n <= 64) ? 1 : 0;
 //   s[194]     : out_len (16 on success)
 //   s[256..]   : caller-owned key (32B) and msg buffers
 import std/bits
-import std/chacha20
+import std/sha1
 
 fn std_poly1305_params_ok(key_len:int, tag_len:int) -> int =
   (key_len == 32 && tag_len == 16) ? 1 : 0;
@@ -348,7 +347,6 @@ fn std_poly1305_mac_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:i
 // Canonical GS Standard Library: std/scram (ABI v1)
 // Scalar contract facade matching src/stdlib/postgres_bundle.gs (RFC 5802/7677).
 import std/hdr_status
-import std/sha256
 
 fn std_scram_valid_phase(p:int) -> int =
   (p >= 1 && p <= 4) ? 1 : 0;
@@ -375,7 +373,6 @@ fn std_scram_valid_phase(p:int) -> int =
 //   s[2022]       : totp_counter_hi (high 32 bits of 64-bit counter)
 //   s[2023]       : totp_counter_lo (low 32 bits of 64-bit counter)
 //   s[2048..]     : caller-owned key / 8B counter staging / 20B tag buffers
-import std/hmac_sha1
 
 fn std_totp_default_step() -> int = 30;
 fn std_totp_pow10(digits:int) -> int =
@@ -578,8 +575,6 @@ fn std_totp_verify_window(
 // === begin std/x25519.gs ===
 // Canonical GS Standard Library: std/x25519 (ABI v1)
 // Scalar contract facade matching selfhost-pure-gs/subsystems/subsystems_bundle.gs (RFC 7748).
-import std/hdr_status
-import std/sha256
 
 fn std_x25519_valid_mode(mode:int) -> int =
   (mode == 0 || mode == 1) ? 1 : 0;

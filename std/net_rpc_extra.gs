@@ -15,7 +15,6 @@ fn std_pg_arena_words(desc_count:int) -> int =
 // std/redis_resp2.gs — Redis RESP2 Wire Prefix & Bounded Length Contract (Pure-GS)
 // Validates type prefix (+ - : $ *), bulk string len in [-1..536870912], array len in [-1..1048576].
 
-import std/hdr_status
 fn resp2_max_bulk() -> int = 536870912; // 512 MiB
 
 fn resp2_valid_prefix(ch: int) -> bool =
@@ -35,7 +34,6 @@ fn resp2_validate_array_len(len: int) -> int =
 // std/rtsp_status.gs — RFC 2326/7826 RTSP Status-Line Contract (Pure-GS)
 // Validates version code in {10=1.0, 20=2.0}, status code in 100..599, cseq >= 0.
 
-import std/hdr_status
 fn rtsp_status_validate(ver_code: int, status_code: int, cseq: int) -> int =
   (ver_code != 10 && ver_code != 20) ? gs_hdr_err1() :
   ((status_code < 100 || status_code > 599) ? gs_hdr_err2() :
@@ -46,7 +44,6 @@ fn rtsp_status_validate(ver_code: int, status_code: int, cseq: int) -> int =
 // std/socks5_handshake.gs — RFC 1928 SOCKS5 Greeting & Request Framing Contract (Pure-GS)
 // Validates version==5, nmethods 1..255, CMD (1=CONNECT,2=BIND,3=UDP), ATYP (1/3/4) addr length.
 
-import std/hdr_status
 fn socks5_validate_greeting(ver: int, nmethods: int, avail: int) -> int =
   ver != gs_c_5() ? gs_hdr_err1() :
   (nmethods < 1 || nmethods > 255 ? gs_hdr_err5() :
@@ -64,7 +61,6 @@ fn socks5_validate_request(ver: int, cmd: int, rsv: int, atyp: int, addr_len: in
 // === begin std/websocket.gs ===
 // Canonical GS Standard Library: std/websocket (ABI v1)
 // Scalar contract facade matching src/stdlib/ws_bundle.gs (no duplicated engine).
-import std/hdr_status
 import std/http
 
 fn std_ws_err_protocol() -> int = 1002;
@@ -76,8 +72,6 @@ fn std_ws_arena_words(max_msg_bytes:int) -> int =
 // === end std/websocket.gs ===
 
 // === begin std/websocket_frame.gs ===
-import std/hdr_status
-import std/websocket
 // std/websocket_frame.gs — RFC 6455 WebSocket Frame Header & Masking Contract (Pure-GS)
 // Enforces RSV==0, valid opcode, control frame payload<=125 & FIN==1, client->server MUST mask.
 

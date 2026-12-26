@@ -31,9 +31,8 @@ fn std_uri_byte_safe(b:int) -> int = (b > 32 && b < 127 && b != 92) ? 1 : 0;
 //   s[14] : frag_off      s[15] : frag_len
 //   s[16] : scheme_kind (0=other, 1=http, 2=https, 3=ws, 4=wss)
 //   s[17] : err_pos
-import std/math
-import std/char-class
-import std/ini
+import std/quoted_printable
+import std/toml_key_scan
 
 fn std_url_is_ctrl_or_crlf(c:int) -> int =
   (c < 32 || c == 127) ? 1 : 0;
@@ -227,8 +226,7 @@ fn std_url_parse_run(s:ints, off:int, len:int, allow_userinfo:int) -> ints =
 // std/url_query.gs — strict application/x-www-form-urlencoded query validator (S1-native pure GS)
 // Zero heap, bounded pairs & strict %XX.
 
-import std/url
-import std/hex
+import std/bencode_scan
 fn urlq_hex_val(c: int) -> int = std_hex_nibble_val(c);
 
 fn urlq_len_ok(n: int) -> int =

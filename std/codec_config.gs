@@ -27,7 +27,7 @@ fn dotenv_key_char_ok(c: int) -> int =
 //   s[7] : blank_lines
 //   s[16..23] : parser state scratch
 import std/math
-import std/char-class
+import std/quoted_printable
 
 fn std_ini_is_comment(b:int) -> int = (b == 35 || b == 59) ? 1 : 0;
 // ---- Byte-stream strict INI / systemd unit-file parser ----
@@ -115,7 +115,6 @@ fn std_ini_parse_run(s:ints, off:int, len:int) -> ints =
 
 // === begin std/toml_key_scan.gs ===
 import std/hdr_status
-import std/toml_lite
 // std/toml_key_scan.gs — TOML v1.0 Bare-Key Character & Nesting Depth Contract (Pure-GS)
 // Validates bare key [A-Za-z0-9_-], non-empty key<=128B, dotted nesting depth<=16.
 
@@ -145,9 +144,6 @@ fn tomlk_validate_key(key_len: int, depth: int, all_bare_ok: bool) -> int =
 //   s[7] : last_val_type (0=none, 1=string, 2=int, 3=bool)
 //   s[16..207] : up to 48 recorded (tbl_off, tbl_len, key_off, key_len) quads
 //   s[208..223]: parser state scratch
-import std/math
-import std/char-class
-import std/ini
 
 // Pure ints-threaded slice equality (writes result to s[218])
 fn std_toml_eq_step(s:ints, i:int, off:int, a:int, b:int) -> ints =
@@ -316,8 +312,6 @@ fn std_toml_is_bare_key_char(b:int) -> int = std_cc_is_key_char(b);
 // === begin std/xml_tok.gs ===
 // Canonical GS Standard Library: std/xml_tok (ABI v1)
 // Linear-time streaming XML tokenizer contracts (rejects unclosed tags, NUL, entity bombs).
-import std/hdr_status
-import std/math
 
 fn std_xml_is_name_char(b:int) -> int =
   ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 95 || b == 45 || b == 58 || b == 46) ? 1 : 0;
@@ -326,7 +320,6 @@ fn std_xml_is_name_char(b:int) -> int =
 // === begin std/semver.gs ===
 // Canonical GS Standard Library: std/semver (ABI v1)
 // Strict SemVer 2.0.0 parse, compare & prerelease precedence contracts (zero-alloc).
-import std/math
 
 fn std_semver_cmp_core(maj1:int, min1:int, pat1:int, maj2:int, min2:int, pat2:int) -> int =
   maj1 != maj2 ? (maj1 < maj2 ? -1 : 1) :

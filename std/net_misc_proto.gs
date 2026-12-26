@@ -19,7 +19,6 @@ fn mpls_validate_shim(shim: int) -> int =
 // std/ntp_packet.gs — Canonical RFC 5905 NTPv3/v4 48-Byte Packet Header Contract (Pure-GS)
 // Validates packet_len/avail >= 48, LI in 0..3, VN in 3..4, Mode in 1..6, Stratum in 0..16.
 
-import std/hdr_status
 fn ntp_validate_header(pkt_len: int, li: int, vn: int, mode: int, stratum: int) -> int =
   pkt_len < 48 ? gs_hdr_err1() :
   (li < 0 || li > 3 ? gs_hdr_err2() :
@@ -38,7 +37,6 @@ fn ntp_validate(li_vn_mode: int, stratum: int, avail: int) -> int =
 // Validates method code (1..6: INVITE/ACK/OPTIONS/BYE/CANCEL/REGISTER),
 // version==20 (SIP/2.0), uri_len in 1..2048, total_len >= uri_len + 10.
 
-import std/hdr_status
 fn sip_validate_req(method_id: int, ver_code: int, uri_len: int, avail: int) -> int =
   (method_id < 1 || method_id > 6) ? gs_hdr_err1() :
   (ver_code != 20 ? gs_hdr_err2() :
@@ -50,7 +48,6 @@ fn sip_validate_req(method_id: int, ver_code: int, uri_len: int, avail: int) -> 
 // std/ssh_pkt_framing.gs — RFC 4253 SSH Binary Packet Protocol Framing Contract (Pure-GS)
 // Validates packet_length in [12..35000], padding_length in [4..255], and block-size alignment.
 
-import std/hdr_status
 fn ssh_max_pkt() -> int = 35000;
 
 fn ssh_validate_packet(pkt_len: int, pad_len: int, block_size: int) -> int =
@@ -64,7 +61,6 @@ fn ssh_validate_packet(pkt_len: int, pad_len: int, block_size: int) -> int =
 // std/syslog_pri.gs — RFC 5424 Syslog PRI Value (0..191) Contract (Pure-GS)
 // PRI = facility*8 + severity; facility in [0..23], severity in [0..7].
 
-import std/hdr_status
 fn slg_validate_pri(pri: int) -> int =
   pri < 0 || pri > 191 ? gs_hdr_err1() : gs_hdr_ok();
 

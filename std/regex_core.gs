@@ -7,7 +7,7 @@
 // primitives (zero ReDoS / exponential blowup) compatible with zero-libc
 // ELF64 compilation. Runtime bytecode/byte-stream execution lives in
 // integration/native-regex-zero-libc/gs_regex_engine.h.
-import std/char-class
+import std/quoted_printable
 import std/hdr_status
 import std/math
 
@@ -118,8 +118,6 @@ fn std_regex_is_uuid_delim(ch:int) -> int =
 // === end std/regex.gs ===
 
 // === begin std/regex_nfa.gs ===
-import std/hdr_status
-import std/regex
 // std/regex_nfa.gs — Bounded Backtracking-Free Thompson NFA Matcher Contract (Pure-GS)
 // Guarantees O(pat_len * text_len) linear-time matching with zero ReDoS exposure.
 

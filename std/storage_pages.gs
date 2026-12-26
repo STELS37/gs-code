@@ -4,7 +4,6 @@
 // === begin std/ordered-page.gs ===
 // Canonical GS Standard Library: std/ordered-page (ABI v1)
 // Scalar contract facade matching src/selfhost/ordered-page.gs (no duplicated engine).
-import std/row-page
 
 fn std_ordered_page_index(i:int, start:int, stride:int) -> int =
   start + std_max(0, i) * std_max(1, stride);
@@ -14,7 +13,6 @@ fn std_ordered_page_index(i:int, start:int, stride:int) -> int =
 // Canonical GS Standard Library: std/row-page (ABI v1)
 // Scalar contract facade matching src/selfhost/row-page.gs (no duplicated engine).
 import std/hdr_status
-import std/storage
 
 fn std_row_page_count(rows:int) -> int =
   let safe = std_max(0, rows) in
@@ -24,7 +22,6 @@ fn std_row_page_count(rows:int) -> int =
 // === begin std/storage-ownership.gs ===
 // Canonical GS Standard Library: std/storage-ownership (ABI v1)
 // Scalar contract facade matching src/selfhost/storage-ownership.gs (no duplicated engine).
-import std/storage
 
 fn std_owner_can_release(refcount:int) -> int =
   refcount > 0 ? 1 : 0;
@@ -33,7 +30,6 @@ fn std_owner_can_release(refcount:int) -> int =
 // === begin std/storage-rotate.gs ===
 // Canonical GS Standard Library: std/storage-rotate (ABI v1)
 // Scalar contract facade matching src/selfhost/storage-rotate.gs (no duplicated engine).
-import std/storage
 
 fn std_srot_next_segment(cur:int, count:int) -> int =
   count <= 0 ? 0 : ((cur + 1) % count);
@@ -42,7 +38,6 @@ fn std_srot_next_segment(cur:int, count:int) -> int =
 // === begin std/storage-tree.gs ===
 // Canonical GS Standard Library: std/storage-tree (ABI v1)
 // Scalar contract facade matching src/selfhost/storage-tree.gs (no duplicated engine).
-import std/storage
 
 fn std_avl_reserved_words() -> int = 66;
 fn std_avl_arena_words(node_count:int) -> int =

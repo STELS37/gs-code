@@ -8,7 +8,7 @@ import std/arena
 import std/json_io
 import std/http_service
 import std/kv_wal
-import std/dns_wire
+import std/dns_hdr_flags
 import std/tls_record
 
 effect(mmap)

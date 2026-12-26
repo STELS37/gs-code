@@ -280,7 +280,6 @@ fn b58_len_ok(n: int) -> int =
 // Canonical GS Standard Library: std/base64-url (ABI v1)
 // Scalar contract facade matching selfhost-pure-gs/subsystems/subsystems_bundle.gs (RFC 4648).
 import std/hdr_status
-import std/binary
 
 fn std_b64_encoded_len(in_bytes:int, unpadded:int) -> int =
   let safe = std_max(0, in_bytes) in
@@ -298,7 +297,6 @@ fn std_b64_encoded_len(in_bytes:int, unpadded:int) -> int =
 //   s[2040]       : ok (1=success, 0=error)
 //   s[2041]       : out_len
 //   s[2042]       : err_code (0=ok, 1=bad_mode, 2=bad_len, 3=bad_byte, 4=bad_padding)
-import std/binary
 
 fn std_base64_enc_len(n:int, pad:int) -> int =
   let safe = std_max(0, n) in
@@ -481,7 +479,6 @@ fn b85_len_ok(n: int) -> int =
 // === begin std/bencode.gs ===
 // Canonical GS Standard Library: std/bencode (ABI v1)
 // Deterministic canonical Bencode contracts (int/bstr/list/dict, strict key-order & no leading/negative zero).
-import std/hdr_status
 import std/math
 
 fn std_bencode_is_int_tag(c:int) -> int = (c == 105) ? 1 : 0;   // 'i'
@@ -492,8 +489,6 @@ fn std_bencode_depth_ok(depth:int) -> int = (depth >= 0 && depth <= 16) ? 1 : 0;
 // === end std/bencode.gs ===
 
 // === begin std/bencode_scan.gs ===
-import std/hdr_status
-import std/bencode
 // std/bencode_scan.gs — Strict Canonical Bencode Integer & Nesting Guard Contract (Pure-GS)
 // Rejects depth>32, negative zero ("i-0e"), leading zeros ("i01e"), and non-monotonic dict keys.
 
@@ -512,7 +507,6 @@ fn bcs_validate_dict_order(prev_lt_curr: bool) -> int =
 // === begin std/hex.gs ===
 // Canonical GS Standard Library: std/hex (ABI v1)
 // Constant-time lower/upper hex encode/decode contracts with strict rejection.
-import std/math
 
 fn std_hex_enc_len(n:int) -> int = n > 0 ? n * 2 : 0;
 fn std_hex_dec_len(n:int) -> int = (n >= 0 && (n % 2) == 0) ? (n / 2) : -1;

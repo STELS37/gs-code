@@ -69,8 +69,6 @@ fn std_unicode_is_bmp(c:int) -> int =
 //     s[2043]       : internal cursor (units consumed)
 import std/math
 import std/base64
-import std/json
-
 fn utf16_high_start() -> int = 55296;
 fn utf16_high_end() -> int = 56319;
 fn utf16_low_start() -> int = 56320;

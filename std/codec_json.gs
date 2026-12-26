@@ -4,7 +4,6 @@
 // === begin std/json-integer.gs ===
 // Canonical GS Standard Library: std/json-integer (ABI v1)
 // Scalar contract facade matching src/selfhost/json-integer.gs (no duplicated engine).
-import std/json
 
 fn std_jint_fits_i64(digits:int) -> int =
   (digits > 0 && digits <= 19) ? 1 : 0;
@@ -15,7 +14,6 @@ fn std_jint_fits_i64(digits:int) -> int =
 // Dynamic zero-libc JSON object/array query & duplicate-key helpers built directly
 // on top of the canonical dynamic tape AST in std/json.gs (no duplicated engine).
 // Preserves all original scalar contract helpers for backward compatibility.
-import std/json
 
 // ============================================================================
 // 1. Scalar Contract Helpers (ABI v1, backward-compatible)
@@ -821,7 +819,6 @@ fn jpatch_count_ok(n: int) -> int =
 // === begin std/json_pointer.gs ===
 // Canonical GS Standard Library: std/json_pointer (ABI v1)
 // RFC 6901 JSON Pointer strict parser & ~0/~1 unescape contracts (reuses std/json).
-import std/json
 
 fn std_json_pointer_valid_escape(next_ch:int) -> int =
   (next_ch == 48 || next_ch == 49) ? 1 : 0; // '0' or '1'
@@ -839,7 +836,7 @@ fn std_json_pointer_valid_escape(next_ch:int) -> int =
 //   s[3] : value_hi (upper 32 bits of parsed u64)
 //   s[4] : pos (error byte offset or input len on ok)
 import std/math
-import std/char-class
+import std/quoted_printable
 import std/kv
 
 fn std_val_is_hex_any(ch:int) -> int =

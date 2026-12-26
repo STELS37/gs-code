@@ -9,7 +9,7 @@
 // std/x25519, and std/sha256-protocol (no duplicated crypto engines).
 import std/hdr_status
 import std/sha256
-import std/aes-gcm
+import std/sha1
 import std/x25519
 import std/sha256-protocol
 
@@ -100,8 +100,7 @@ fn std_tls13_secret_slot_words(slot:int) -> int =
 // === end std/tls13.gs ===
 
 // === begin std/tls13_key_schedule.gs ===
-import std/hdr_status
-import std/hkdf
+import std/hmac_sha1
 // std/tls13_key_schedule.gs — RFC 8446 TLS 1.3 HkdfLabel & Schedule Layout Contract (Pure-GS)
 // Enforces label<=255, context<=255, out_len<=64, and "tls13 " prefix framing over std/hkdf.
 
@@ -114,7 +113,6 @@ fn tls13ks_label_wire_bytes(label_len: int, ctx_len: int, out_len: int) -> int =
 // === end std/tls13_key_schedule.gs ===
 
 // === begin std/tls13_record_framing.gs ===
-import std/hdr_status
 // std/tls13_record_framing.gs — RFC 8446 TLS 1.3 Record Layer Framing Contract (Pure-GS)
 // Validates content_type (20/21/22/23), legacy_record_version 0x0303, ciphertext<=16640, plaintext<=16384.
 
@@ -137,9 +135,6 @@ fn tls13rf_inner_plaintext_len(enc_len: int, pad_len: int) -> int =
 // std/tls_record.gs — Pure-GS zero-libc TLS 1.3 record framing, epoch/seq nonce guard & alert mapping.
 // Reuses std/tls13_record_framing & std/tls_record_hdr (zero duplication, RFC 8446).
 
-import std/hdr_status;
-import std/tls13_record_framing;
-import std/tls_record_hdr;
 
 // TLS record geometry & RFC 8446 nonce sequence ceiling (2^48 - 1 safety margin before KeyUpdate)
 fn std_tls_rec_max_seq() -> int = 281474976710655;
@@ -188,7 +183,6 @@ fn std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:
 // Validates content_type in 20..23 (CCS/Alert/Handshake/AppData),
 // legacy_ver in {0x0301, 0x0302, 0x0303}, length <= 16384 (18432 for AEAD ciphertext), avail >= 5 + len.
 
-import std/hdr_status
 fn tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) -> int =
   (ctype < 20 || ctype > 23) ? gs_hdr_err1() :
   ((legacy_ver < 769 || legacy_ver > 771) ? gs_hdr_err2() :

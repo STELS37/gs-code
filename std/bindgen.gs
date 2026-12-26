@@ -29,7 +29,6 @@ fn bcffi_abi_ok(resp_cap: int, hdr_cap: int, req_cap: int, auth_cap: int) -> int
 
 // === begin std/bindgen_emit_http.gs ===
 import std/service_descriptor
-import std/bindgen_http_json
 // std/bindgen_emit_http.gs — Deterministic HTTP/JSON Client Stub Descriptor Emitter (Pure-GS)
 // Emits canonical route/method/budget/status-map descriptor words for a GSE4 service op.
 
@@ -64,10 +63,6 @@ fn bemit_http_status_table(out: ints) -> ints =
 // === end std/bindgen_emit_http.gs ===
 
 // === begin std/bindgen_emit_ipc.gs ===
-import std/service_descriptor
-import std/bindgen_unix_sock
-import std/bindgen_c_ffi
-import std/bindgen_wasm
 // std/bindgen_emit_ipc.gs — Deterministic AF_UNIX, C-FFI & Wasm Stub Descriptor Emitter (Pure-GS)
 // Emits canonical IPC/ABI wire specs enforcing O_NOFOLLOW=0400000, SysV64 alignment & Wasm page bounds.
 
@@ -111,7 +106,6 @@ fn bemit_wasm_layout(out: ints, mem_bytes: int) -> ints =
 // === end std/bindgen_emit_ipc.gs ===
 
 // === begin std/bindgen_http_json.gs ===
-import std/frame_envelope_schema
 // std/bindgen_http_json.gs — Pure-GS HTTP/JSON thin binding generator contract for GSE4 envelopes
 // Deterministic status mapping, Content-Length bounds, and zero-heap request validation.
 
@@ -142,7 +136,6 @@ fn bhttp_json_budget_bytes(req_len: int, auth_len: int) -> int =
 
 // === begin std/bindgen_unix_sock.gs ===
 import std/hdr_status
-import std/frame_envelope_schema
 // std/bindgen_unix_sock.gs — Pure-GS Unix Domain Socket thin binding contract for GSE4 envelopes
 // Enforces AF_UNIX sun_path bound (<=107), O_NOFOLLOW=0400000, length-prefixed framing, and SO_PEERCRED.
 
@@ -164,7 +157,6 @@ fn busock_flags_safe(open_flags: int) -> int =
 // === end std/bindgen_unix_sock.gs ===
 
 // === begin std/bindgen_wasm.gs ===
-import std/frame_envelope_schema
 // std/bindgen_wasm.gs — Pure-GS WebAssembly linear-memory ABI binding contract for GSE4 envelopes
 // Deterministic 64 KiB page-bounded layout for (resp, hdr, req, auth) in little-endian i32 words.
 

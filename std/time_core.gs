@@ -15,7 +15,6 @@ fn std_dt_is_leap_year(year:int) -> int =
 // === begin std/time.gs ===
 // Canonical GS Standard Library: std/time (ABI v1)
 // RFC 3339 civil/epoch integer math contracts (leap-year aware, zero libc).
-import std/datetime
 
 fn std_time_days_in_month(year:int, month:int) -> int =
   month == 2 ? (std_dt_is_leap_year(year) == 1 ? 29 : 28) :
@@ -36,7 +35,6 @@ fn std_time_is_valid_offset(sign:int, oh:int, om:int) -> int =
 // === begin std/timezone.gs ===
 // Canonical GS Standard Library: std/timezone (ABI v1)
 // Scalar contract facade matching src/stdlib/timezone_bundle.gs (no duplicated engine).
-import std/datetime
 
 fn std_tz_width_bytes(tag:int) -> int =
   tag == 4 ? 4 : 8;

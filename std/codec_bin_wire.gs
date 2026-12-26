@@ -18,7 +18,6 @@ fn std_cbor_null() -> int = 246;
 // std/grpc_length_prefix.gs — Canonical gRPC Length-Prefixed-Message 5-Byte Framing Contract (Pure-GS)
 // Validates compressed flag (0 or 1), bounded payload size (<=4 MiB default), and total frame bytes.
 
-import std/hdr_status
 fn grpc_default_max_msg() -> int = 4194304; // 4 MiB
 
 fn grpc_validate_frame(compressed: int, msg_len: int, avail_bytes: int, max_msg: int) -> int =
@@ -38,7 +37,6 @@ fn grpc_validate(compressed: int, msg_len: int, avail: int) -> int =
 // === begin std/lz4.gs ===
 // Canonical GS Standard Library: std/lz4 (ABI v1)
 // LZ4 block format bounded encoder/decoder contracts (offset>=1, zero-heap, OOB-safe).
-import std/bits
 
 fn std_lz4_offset_ok(offset:int, out_pos:int) -> int =
   (offset >= 1 && offset <= 65535 && offset <= out_pos) ? 1 : 0;
@@ -47,9 +45,7 @@ fn std_lz4_offset_ok(offset:int, out_pos:int) -> int =
 // === begin std/msgpack.gs ===
 // Canonical GS Standard Library: std/msgpack (ABI v1)
 // MessagePack binary serialization core contracts (fixint/fixmap/fixarray/fixstr/nil/bool/uint/bin/str/array/map).
-import std/hdr_status
-import std/bits
-import std/asn1_der
+import std/x509_tbs
 
 fn std_msgpack_is_pos_fixint(b:int) -> int = std_asn1_der_len_is_short(b);
 fn std_msgpack_is_neg_fixint(b:int) -> int = (b >= 224 && b <= 255) ? 1 : 0;
@@ -60,8 +56,6 @@ fn std_msgpack_is_never_used(b:int) -> int = (b == 193) ? 1 : 0;
 // === end std/msgpack.gs ===
 
 // === begin std/protobuf_wire.gs ===
-import std/hdr_status
-import std/varint
 import std/zigzag
 // std/protobuf_wire.gs — Canonical Protocol Buffers Wire Tag & Varint Contract (Pure-GS)
 // Validates field_num in [1..536870911] (excl reserved 19000..19999), wire_type in {0,1,2,5}, and varint len.
@@ -95,7 +89,6 @@ fn pb_varint_validate(field_num: int, wire_type: int, vbytes: int) -> int =
 // std/quic_varint_pkt.gs — Canonical RFC 9000 QUIC VarInt, Long & Short Header Contract (Pure-GS)
 // Validates 2-bit length prefix (1/2/4/8B), minimal encoding, DCID/SCID<=20 bytes, and 1-RTT short header.
 
-import std/hdr_status
 fn quic_min_initial_udp() -> int = 1200;
 fn quic_varint_len_from_top2(top2: int) -> int =
   top2 == 0 ? 1 : (top2 == 1 ? 2 : (top2 == 2 ? 4 : (top2 == 3 ? 8 : gs_hdr_err1())));

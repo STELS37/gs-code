@@ -14,8 +14,6 @@ fn std_csv_field_len_ok(n:int) -> int = (n >= 0 && n <= 65536) ? 1 : 0;
 // === end std/csv.gs ===
 
 // === begin std/csv_field_scan.gs ===
-import std/hdr_status
-import std/csv
 // std/csv_field_scan.gs — RFC 4180 Bounded CSV Record & Field Contract (Pure-GS)
 // Enforces quote balance, max field count, max record length, and header/row column parity.
 

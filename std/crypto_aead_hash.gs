@@ -188,7 +188,6 @@ fn std_cc20_copy_at(s:ints, i:int, src:int, dst:int) -> ints =
 // === begin std/chacha20_poly1305.gs ===
 // Canonical GS Standard Library: std/chacha20_poly1305 (ABI v1)
 // RFC 8439 Section 2.8 AEAD_CHACHA20_POLY1305 composing std/chacha20 + std/poly1305.
-import std/chacha20
 import std/poly1305
 
 fn std_aead_pad16(n:int) -> int =
@@ -213,8 +212,6 @@ fn std_aead_mac_data_len(aad_len:int, ct_len:int) -> int =
 //   s[64..127]   : 64-byte padding scratch block
 //   s[128..]     : caller-owned input message buffer (never clobbered)
 
-import std/chacha20
-import std/sha256
 fn std_sha1_rounds() -> int = 80;
 
 fn std_sha1_rotl(x:int, n:int) -> int =
@@ -341,7 +338,6 @@ fn std_sha1_run(s:ints, msg_off:int, msg_len:int) -> ints =
 // === begin std/sha512.gs ===
 // Canonical GS Standard Library: std/sha512 (ABI v1)
 // FIPS 180-4 SHA-512 64-bit hash contracts (block=128, digest=64, rounds=80).
-import std/bits
 
 fn std_sha512_blocks_for_len(msg_len:int) -> int =
   msg_len >= 0 ? ((msg_len + 17 + 127) / 128) : -1;

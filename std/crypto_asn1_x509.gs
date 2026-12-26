@@ -17,7 +17,6 @@ fn std_asn1_der_len_is_indefinite(len_byte:int) -> int = len_byte == 128 ? 1 : 0
 // Validates non-zero tag, short form (len_byte < 128) or long form (1..4 len octets),
 // rejects indefinite length (0x80) and reserved 0xFF, checks total bytes <= avail.
 
-import std/hdr_status
 fn asn1_tlv_validate(tag: int, len_byte: int, decoded_len: int, avail: int) -> int =
   (tag <= 0 || tag > 254) ? gs_hdr_err1() :
   ((len_byte == 128 || len_byte == 255) ? gs_hdr_err2() :
@@ -31,9 +30,6 @@ fn asn1_tlv_validate(tag: int, len_byte: int, decoded_len: int, avail: int) -> i
 // UTCTime/GeneralizedTime calendar & SAN hostname wildcard validators.
 // Reuses std/x509_tbs_layout, std/asn1_der & std/hdr_status (zero duplication).
 
-import std/hdr_status
-import std/asn1_der
-import std/x509_tbs_layout
 
 // Gregorian leap year check (mirrors gs_dns_x509.c is_leap_year).
 fn x509_is_leap_year(year:int) -> int =
@@ -445,8 +441,6 @@ fn x509_subj_dir_attr_5280_ok(attr_cnt:int, total_len:int, crit_flag:int) -> int
 // === end std/x509_tbs.gs ===
 
 // === begin std/x509_tbs_layout.gs ===
-import std/hdr_status
-import std/asn1_der
 // std/x509_tbs_layout.gs — RFC 5280 X.509 TBSCertificate Structural Bounds Contract (Pure-GS)
 // Validates version (v1=0/v2=1/v3=2), positive serial 1..20B, notBefore<notAfter, SPKI>0.
 

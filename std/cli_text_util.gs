@@ -126,7 +126,6 @@ fn std_cli_seen_before(mask:int, bit:int) -> int =
 // === begin std/diff.gs ===
 // Canonical GS Standard Library: std/diff (ABI v1)
 // Deterministic bounded line-diff / LCS edit-distance contracts for zero-libc CI & manifest auditing.
-import std/math
 
 fn std_diff_bounds_ok(a_lines:int, b_lines:int) -> int =
   (a_lines >= 0 && b_lines >= 0 && a_lines <= 256 && b_lines <= 256) ? 1 : 0;
@@ -142,7 +141,6 @@ fn std_diff_is_identical(a_lines:int, b_lines:int, lcs_len:int) -> int =
 // Canonical GS Standard Library: std/fmt (ABI v1)
 // Deterministic integer/hex/base/padding/escaping/format primitives
 // compatible with zero-libc native ELF64 compilation.
-import std/math
 
 fn std_fmt_hex_nibble(n:int) -> int =
   n >= 0 && n < 10 ? (48 + n) : (n >= 10 && n < 16 ? (87 + n) : (0 - 1));

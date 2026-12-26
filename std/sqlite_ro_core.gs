@@ -7,7 +7,7 @@
 // No libsqlite3, no Python, no shell sqlite3 binary required for format/health checks.
 import std/bits
 import std/math
-import std/varint
+import std/zigzag
 
 // "SQLite format 3\0" as 4 big-endian u32 words
 fn std_sqlite_magic0() -> int = 1397836905; // 0x53514c69 "SQLi"
@@ -148,7 +148,6 @@ fn std_sqlite_is_index_page(ptype:int) -> int =
 
 // === begin std/sqlite_ro_btree.gs ===
 import std/hdr_status
-import std/sqlite_ro_header
 // std/sqlite_ro_btree.gs — SQLite3 Read-Only B-Tree Page Header Validator (Pure-GS)
 // Validates page type (0x02, 0x05, 0x0A, 0x0D), header size (8 vs 12), and cell-pointer bounds.
 
@@ -167,8 +166,6 @@ fn sqbt_layout_ok(pt: int, cell_count: int, cell_area_off: int, page_size: int) 
 // === end std/sqlite_ro_btree.gs ===
 
 // === begin std/sqlite_ro_header.gs ===
-import std/hdr_status
-import std/sqlite-ro
 // std/sqlite_ro_header.gs — SQLite3 100-byte Read-Only Header Validator Contract (Pure-GS)
 // Validates magic "SQLite format 3\0", page size (512..65536 pow2), format 1|2, encoding 1|2|3.
 
@@ -184,9 +181,6 @@ fn sqhdr_encoding_ok(enc: int) -> int =
 // === end std/sqlite_ro_header.gs ===
 
 // === begin std/sqlite_ro_schema.gs ===
-import std/hdr_status
-import std/sqlite_ro_header
-import std/sqlite_ro_btree
 // std/sqlite_ro_schema.gs — SQLite3 Read-Only sqlite_schema (5-column) Row Contract (Pure-GS)
 // Validates schema record column count==5, type code (table/index/view/trigger), and rootpage bounds.
 

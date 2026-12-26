@@ -79,7 +79,6 @@ fn crc32_ieee_len_ok(n:int) -> int =
 // === begin std/crc32c.gs ===
 // Canonical GS Standard Library: std/crc32c (ABI v1)
 // Castagnoli CRC-32C checksum contract (reflected poly 0x82F63B78, KAT "123456789" -> 0xE3069283).
-import std/bits
 
 fn std_crc32c_poly_reflected() -> int = 2197175160;
 fn std_crc32c_init() -> int = 4294967295;
@@ -91,7 +90,6 @@ fn std_crc32c_step_bit(crc:int) -> int =
 // === begin std/crc64.gs ===
 // Canonical GS Standard Library: std/crc64 (ABI v1)
 // CRC-64/ECMA-182 XZ checksum contract (reflected poly 0xC96C5795D7870F42, KAT "123456789" -> 0x995DC9BBDF1939FA).
-import std/bits
 
 fn std_crc64_len_ok(msg_len:int) -> int = msg_len >= 0 ? 1 : 0;
 // === end std/crc64.gs ===

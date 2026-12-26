@@ -13,7 +13,7 @@ fn std_compression_fits(words:int) -> int =
 
 // === begin std/fs_archive_hdrs.gs ===
 // std/fs_archive_hdrs.gs — Consolidated domain module (Stage 2 Wave 3: 8 modules merged)
-import std/crc32_ieee
+import std/crc8
 import std/hdr_status
 
 // ---- merged from std/btrfs_sb_hdr.gs ----
@@ -142,7 +142,6 @@ fn pcap_validate_pkt(incl_len: int, orig_len: int, snaplen: int, ts_sub: int, is
 // === begin std/glob.gs ===
 // Canonical GS Standard Library: std/glob (ABI v1)
 // Linear-time O(n*m) POSIX glob matcher supporting *, ?, [a-z], [!a-z] (ReDoS-immune).
-import std/hdr_status
 import std/math
 
 fn std_glob_is_meta(b:int) -> int =
@@ -217,8 +216,6 @@ fn std_osfs_fs_ro_openat_allowed(flags:int) -> int =
 // === begin std/path.gs ===
 // Canonical GS Standard Library: std/path (ABI v1)
 // Scalar contract facade matching src/selfhost/path.gs (no duplicated engine).
-import std/hdr_status
-import std/math
 
 fn std_path_crossing_sign(y0:int, y1:int, y:int) -> int =
   (y0 <= y && y1 > y) ? 1 : ((y1 <= y && y0 > y) ? -1 : 0);
@@ -234,8 +231,6 @@ fn std_path_byte_safe(b:int) -> int = (b > 0 && b <= 255) ? 1 : 0;
 // === begin std/tar.gs ===
 // Canonical GS Standard Library: std/tar (ABI v1)
 // POSIX ustar 512-byte header parser/validator (checksum, traversal/abs/symlink-escape reject).
-import std/hdr_status
-import std/path
 
 fn std_tar_is_safe_typeflag(t:int) -> int = (t == 0 || t == 48 || t == 53) ? 1 : 0;
 // === end std/tar.gs ===

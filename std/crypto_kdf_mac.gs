@@ -14,7 +14,6 @@
 //     s[3520..4063] : T(i-1) || info || counter_byte (up to 32 + 512 + 1 = 545 bytes)
 //
 // Error codes (s[193]): 0=ok, 1=bad_len/bounds, 2=bad_byte, 3=bad_region
-import std/hmac
 
 fn std_hkdf_sha256_max_okm_len() -> int = 8160;
 fn std_hkdf_okm_len_ok(l:int) -> int = (l >= 0 && l <= 8160) ? 1 : 0;
@@ -75,8 +74,7 @@ fn std_hkdf_sha256_run(s:ints, salt_off:int, salt_len:int, ikm_off:int, ikm_len:
 // === begin std/hkdf_sha512.gs ===
 // Canonical GS Standard Library: std/hkdf_sha512 (ABI v1)
 // RFC 5869 HKDF-SHA512 Extract+Expand contract facade reusing std/hmac_sha512.
-import std/hmac_sha512
-import std/chacha20
+import std/sha1
 
 fn std_hkdf_sha512_max_okm_len() -> int = 16320;
 fn std_hkdf_sha512_blocks_needed(l:int) -> int = std_chacha20_blocks_needed(l);
@@ -160,8 +158,6 @@ fn std_hmac_ct_eq_32(s:ints, a_off:int, b_off:int) -> int =
 //   s[1920..1983] : normalized 64-byte key K0
 //   s[1984..2003] : inner 20-byte digest scratch
 //   s[2048..]     : caller-owned key/msg buffers (never clobbered)
-import std/sha1
-import std/chacha20
 
 fn std_hmac_sha1_xor_pad_step(s:ints, i:int, pad_byte:int) -> ints =
   ints_set(s, 256 + i, u32_xor(u32_and(ints_get(s, 1920 + i, 0), 255), pad_byte));
@@ -201,7 +197,6 @@ fn std_hmac_sha1_run(s:ints, key_off:int, key_len:int, msg_off:int, msg_len:int,
 // === begin std/hmac_sha512.gs ===
 // Canonical GS Standard Library: std/hmac_sha512 (ABI v1)
 // RFC 4231 / RFC 2104 HMAC-SHA512 contract facade reusing std/sha512 (block=128, digest=64).
-import std/sha512
 // === end std/hmac_sha512.gs ===
 
 // === begin std/hmac_tag_cmp.gs ===
@@ -237,7 +232,6 @@ fn hmt_ct_eq_u64_pair(a0: int, a1: int, b0: int, b1: int, tag_len: int) -> int =
 //   s[4072..4079] : precomputed HMAC opad SHA-256 midstate H[0..7]
 //
 // Error codes (s[193]): 0=ok, 1=bad_len/bounds/params, 2=bad_byte, 3=bad_region
-import std/hmac
 
 fn std_pbkdf2_min_work_words(pw_bytes:int, salt_bytes:int, out_bytes:int) -> int =
   let pw = std_max(0, pw_bytes) in
