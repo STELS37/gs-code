@@ -22,8 +22,8 @@
 //   2 = unknown target or unknown capability
 //   3 = CAP_UNSUPPORTED_ON_TARGET (fail-closed)
 
-fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
-fn wr_b(p:int, off:int, v:int) -> int =
+fn tcr_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+fn tcr_wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? (off + 1) : (off + 1);
 
 fn target_caps(tid:int) -> int =
@@ -40,7 +40,7 @@ fn target_missing_mask(tid:int, req_mask:int) -> int =
   req_mask & (req_mask ^ c);
 
 fn cstrlen_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc : (ub(p, i) == 0 ? (0 - i - 1) : (i + 1));
+  acc < 0 ? acc : (tcr_ub(p, i) == 0 ? (0 - i - 1) : (i + 1));
 
 fn cstrlen(p:int) -> int =
   let r = iterate(cstrlen_step, 256, 0, p) in
@@ -50,19 +50,19 @@ fn cstrlen(p:int) -> int =
 fn put_cstr_step(pos:int, i:int, b:int) -> int =
   let p = buf_byte(b, 2048) | (buf_byte(b, 2049) << 8) | (buf_byte(b, 2050) << 16) | (buf_byte(b, 2051) << 24) |
           (buf_byte(b, 2052) << 32) | (buf_byte(b, 2053) << 40) | (buf_byte(b, 2054) << 48) | (buf_byte(b, 2055) << 56) in
-  let c = ub(p, i) in
+  let c = tcr_ub(p, i) in
   (pos < 0) ? pos :
-  (c == 0) ? (0 - pos - 1) : wr_b(b, pos, c);
+  (c == 0) ? (0 - pos - 1) : tcr_wr_b(b, pos, c);
 
 fn save_ptr(b:int, off:int, p:int) -> int =
-  let o1 = wr_b(b, off, p) in
-  let o2 = wr_b(b, o1, p >> 8) in
-  let o3 = wr_b(b, o2, p >> 16) in
-  let o4 = wr_b(b, o3, p >> 24) in
-  let o5 = wr_b(b, o4, p >> 32) in
-  let o6 = wr_b(b, o5, p >> 40) in
-  let o7 = wr_b(b, o6, p >> 48) in
-  wr_b(b, o7, p >> 56);
+  let o1 = tcr_wr_b(b, off, p) in
+  let o2 = tcr_wr_b(b, o1, p >> 8) in
+  let o3 = tcr_wr_b(b, o2, p >> 16) in
+  let o4 = tcr_wr_b(b, o3, p >> 24) in
+  let o5 = tcr_wr_b(b, o4, p >> 32) in
+  let o6 = tcr_wr_b(b, o5, p >> 40) in
+  let o7 = tcr_wr_b(b, o6, p >> 48) in
+  tcr_wr_b(b, o7, p >> 56);
 
 fn put_cstr(b:int, pos:int, p:int) -> int =
   let s = save_ptr(b, 2048, p) in
@@ -70,20 +70,20 @@ fn put_cstr(b:int, pos:int, p:int) -> int =
   r < 0 ? (0 - r - 1) : r;
 
 fn put_uint(b:int, pos:int, v:int) -> int =
-  (v < 10) ? wr_b(b, pos, 48 + v) :
+  (v < 10) ? tcr_wr_b(b, pos, 48 + v) :
   (v < 100) ?
     let q = v / 10 in
-    let p1 = wr_b(b, pos, 48 + q) in
-    wr_b(b, p1, 48 + (v - q * 10)) :
+    let p1 = tcr_wr_b(b, pos, 48 + q) in
+    tcr_wr_b(b, p1, 48 + (v - q * 10)) :
   let q = v / 100 in
   let rem = v - q * 100 in
   let t = rem / 10 in
-  let p1 = wr_b(b, pos, 48 + q) in
-  let p2 = wr_b(b, p1, 48 + t) in
-  wr_b(b, p2, 48 + (rem - t * 10));
+  let p1 = tcr_wr_b(b, pos, 48 + q) in
+  let p2 = tcr_wr_b(b, p1, 48 + t) in
+  tcr_wr_b(b, p2, 48 + (rem - t * 10));
 
 fn put_ch2(b:int, p:int, c0:int, c1:int) -> int =
-  wr_b(b, wr_b(b, p, c0), c1);
+  tcr_wr_b(b, tcr_wr_b(b, p, c0), c1);
 
 fn put_ch4(b:int, p:int, c0:int, c1:int, c2:int, c3:int) -> int =
   put_ch2(b, put_ch2(b, p, c0, c1), c2, c3);
@@ -97,7 +97,7 @@ fn put_str_aarch(b:int, p:int) -> int =
   let p1 = put_ch4(b, p, 97, 97, 114, 99) in
   let p2 = put_ch4(b, p1, 104, 54, 52, 45) in
   let p3 = put_ch4(b, p2, 108, 105, 110, 117) in
-  wr_b(b, p3, 120);
+  tcr_wr_b(b, p3, 120);
 
 fn put_str_wasm(b:int, p:int) -> int =
   let p1 = put_ch4(b, p, 119, 97, 115, 109) in
@@ -105,7 +105,7 @@ fn put_str_wasm(b:int, p:int) -> int =
 
 fn put_str_elf64(b:int, p:int) -> int =
   let p1 = put_ch4(b, p, 69, 76, 70, 54) in
-  wr_b(b, p1, 52);
+  tcr_wr_b(b, p1, 52);
 
 fn put_str_wasm32_fmt(b:int, p:int) -> int =
   let p1 = put_ch4(b, p, 87, 65, 83, 77) in
@@ -125,26 +125,26 @@ fn put_backend_name(b:int, p:int, tid:int) -> int =
     let p1 = put_ch4(b, p, 97, 97, 114, 99) in
     let p2 = put_ch4(b, p1, 104, 54, 52, 45) in
     let p3 = put_ch2(b, p2, 101, 108) in
-    wr_b(b, p3, 102) :
+    tcr_wr_b(b, p3, 102) :
   (tid == 3) ? put_str_wasm(b, p) : p;
 
 fn match_x86_64_linux(p:int) -> int =
   (cstrlen(p) == 12) &&
-  (ub(p, 0) == 120) && (ub(p, 1) == 56) && (ub(p, 2) == 54) && (ub(p, 3) == 95) &&
-  (ub(p, 4) == 54) && (ub(p, 5) == 52) && (ub(p, 6) == 45) && (ub(p, 7) == 108) &&
-  (ub(p, 8) == 105) && (ub(p, 9) == 110) && (ub(p, 10) == 117) && (ub(p, 11) == 120) ? 1 : 0;
+  (tcr_ub(p, 0) == 120) && (tcr_ub(p, 1) == 56) && (tcr_ub(p, 2) == 54) && (tcr_ub(p, 3) == 95) &&
+  (tcr_ub(p, 4) == 54) && (tcr_ub(p, 5) == 52) && (tcr_ub(p, 6) == 45) && (tcr_ub(p, 7) == 108) &&
+  (tcr_ub(p, 8) == 105) && (tcr_ub(p, 9) == 110) && (tcr_ub(p, 10) == 117) && (tcr_ub(p, 11) == 120) ? 1 : 0;
 
 fn match_aarch64_linux(p:int) -> int =
   (cstrlen(p) == 13) &&
-  (ub(p, 0) == 97) && (ub(p, 1) == 97) && (ub(p, 2) == 114) && (ub(p, 3) == 99) &&
-  (ub(p, 4) == 104) && (ub(p, 5) == 54) && (ub(p, 6) == 52) && (ub(p, 7) == 45) &&
-  (ub(p, 8) == 108) && (ub(p, 9) == 105) && (ub(p, 10) == 110) && (ub(p, 11) == 117) &&
-  (ub(p, 12) == 120) ? 1 : 0;
+  (tcr_ub(p, 0) == 97) && (tcr_ub(p, 1) == 97) && (tcr_ub(p, 2) == 114) && (tcr_ub(p, 3) == 99) &&
+  (tcr_ub(p, 4) == 104) && (tcr_ub(p, 5) == 54) && (tcr_ub(p, 6) == 52) && (tcr_ub(p, 7) == 45) &&
+  (tcr_ub(p, 8) == 108) && (tcr_ub(p, 9) == 105) && (tcr_ub(p, 10) == 110) && (tcr_ub(p, 11) == 117) &&
+  (tcr_ub(p, 12) == 120) ? 1 : 0;
 
 fn match_wasm32(p:int) -> int =
   (cstrlen(p) == 6) &&
-  (ub(p, 0) == 119) && (ub(p, 1) == 97) && (ub(p, 2) == 115) &&
-  (ub(p, 3) == 109) && (ub(p, 4) == 51) && (ub(p, 5) == 50) ? 1 : 0;
+  (tcr_ub(p, 0) == 119) && (tcr_ub(p, 1) == 97) && (tcr_ub(p, 2) == 115) &&
+  (tcr_ub(p, 3) == 109) && (tcr_ub(p, 4) == 51) && (tcr_ub(p, 5) == 50) ? 1 : 0;
 
 fn parse_target_id(p:int) -> int =
   (match_x86_64_linux(p) == 1) ? 1 :
@@ -153,52 +153,52 @@ fn parse_target_id(p:int) -> int =
 
 fn match_selftest(p:int) -> int =
   (cstrlen(p) == 10) &&
-  (ub(p, 0) == 45) && (ub(p, 1) == 45) && (ub(p, 2) == 115) && (ub(p, 3) == 101) &&
-  (ub(p, 4) == 108) && (ub(p, 5) == 102) && (ub(p, 6) == 116) && (ub(p, 7) == 101) &&
-  (ub(p, 8) == 115) && (ub(p, 9) == 116) ? 1 : 0;
+  (tcr_ub(p, 0) == 45) && (tcr_ub(p, 1) == 45) && (tcr_ub(p, 2) == 115) && (tcr_ub(p, 3) == 101) &&
+  (tcr_ub(p, 4) == 108) && (tcr_ub(p, 5) == 102) && (tcr_ub(p, 6) == 116) && (tcr_ub(p, 7) == 101) &&
+  (tcr_ub(p, 8) == 115) && (tcr_ub(p, 9) == 116) ? 1 : 0;
 
 fn match_matrix(p:int) -> int =
   (cstrlen(p) == 6) &&
-  (ub(p, 0) == 109) && (ub(p, 1) == 97) && (ub(p, 2) == 116) &&
-  (ub(p, 3) == 114) && (ub(p, 4) == 105) && (ub(p, 5) == 120) ? 1 : 0;
+  (tcr_ub(p, 0) == 109) && (tcr_ub(p, 1) == 97) && (tcr_ub(p, 2) == 116) &&
+  (tcr_ub(p, 3) == 114) && (tcr_ub(p, 4) == 105) && (tcr_ub(p, 5) == 120) ? 1 : 0;
 
 fn match_route(p:int) -> int =
   (cstrlen(p) == 5) &&
-  (ub(p, 0) == 114) && (ub(p, 1) == 111) && (ub(p, 2) == 117) &&
-  (ub(p, 3) == 116) && (ub(p, 4) == 101) ? 1 : 0;
+  (tcr_ub(p, 0) == 114) && (tcr_ub(p, 1) == 111) && (tcr_ub(p, 2) == 117) &&
+  (tcr_ub(p, 3) == 116) && (tcr_ub(p, 4) == 101) ? 1 : 0;
 
 fn match_tok_compute(p:int, s:int, n:int) -> int =
-  (n == 7) && (ub(p, s) == 99) && (ub(p, s + 1) == 111) && (ub(p, s + 2) == 109) &&
-  (ub(p, s + 3) == 112) && (ub(p, s + 4) == 117) && (ub(p, s + 5) == 116) && (ub(p, s + 6) == 101) ? 1 : 0;
+  (n == 7) && (tcr_ub(p, s) == 99) && (tcr_ub(p, s + 1) == 111) && (tcr_ub(p, s + 2) == 109) &&
+  (tcr_ub(p, s + 3) == 112) && (tcr_ub(p, s + 4) == 117) && (tcr_ub(p, s + 5) == 116) && (tcr_ub(p, s + 6) == 101) ? 1 : 0;
 
 fn match_tok_clock(p:int, s:int, n:int) -> int =
-  (n == 5) && (ub(p, s) == 99) && (ub(p, s + 1) == 108) && (ub(p, s + 2) == 111) &&
-  (ub(p, s + 3) == 99) && (ub(p, s + 4) == 107) ? 1 : 0;
+  (n == 5) && (tcr_ub(p, s) == 99) && (tcr_ub(p, s + 1) == 108) && (tcr_ub(p, s + 2) == 111) &&
+  (tcr_ub(p, s + 3) == 99) && (tcr_ub(p, s + 4) == 107) ? 1 : 0;
 
 fn match_tok_fs_ro(p:int, s:int, n:int) -> int =
-  (n == 5) && (ub(p, s) == 102) && (ub(p, s + 1) == 115) && (ub(p, s + 2) == 95) &&
-  (ub(p, s + 3) == 114) && (ub(p, s + 4) == 111) ? 1 : 0;
+  (n == 5) && (tcr_ub(p, s) == 102) && (tcr_ub(p, s + 1) == 115) && (tcr_ub(p, s + 2) == 95) &&
+  (tcr_ub(p, s + 3) == 114) && (tcr_ub(p, s + 4) == 111) ? 1 : 0;
 
 fn match_tok_net_tcp(p:int, s:int, n:int) -> int =
-  (n == 7) && (ub(p, s) == 110) && (ub(p, s + 1) == 101) && (ub(p, s + 2) == 116) &&
-  (ub(p, s + 3) == 95) && (ub(p, s + 4) == 116) && (ub(p, s + 5) == 99) && (ub(p, s + 6) == 112) ? 1 : 0;
+  (n == 7) && (tcr_ub(p, s) == 110) && (tcr_ub(p, s + 1) == 101) && (tcr_ub(p, s + 2) == 116) &&
+  (tcr_ub(p, s + 3) == 95) && (tcr_ub(p, s + 4) == 116) && (tcr_ub(p, s + 5) == 99) && (tcr_ub(p, s + 6) == 112) ? 1 : 0;
 
 fn match_tok_frame(p:int, s:int, n:int) -> int =
-  (n == 15) && (ub(p, s) == 102) && (ub(p, s + 1) == 114) && (ub(p, s + 2) == 97) &&
-  (ub(p, s + 3) == 109) && (ub(p, s + 4) == 101) && (ub(p, s + 5) == 95) &&
-  (ub(p, s + 6) == 98) && (ub(p, s + 7) == 117) && (ub(p, s + 8) == 100) &&
-  (ub(p, s + 9) == 103) && (ub(p, s + 10) == 101) && (ub(p, s + 11) == 116) &&
-  (ub(p, s + 12) == 95) && (ub(p, s + 13) == 109) && (ub(p, s + 14) == 115) ? 1 : 0;
+  (n == 15) && (tcr_ub(p, s) == 102) && (tcr_ub(p, s + 1) == 114) && (tcr_ub(p, s + 2) == 97) &&
+  (tcr_ub(p, s + 3) == 109) && (tcr_ub(p, s + 4) == 101) && (tcr_ub(p, s + 5) == 95) &&
+  (tcr_ub(p, s + 6) == 98) && (tcr_ub(p, s + 7) == 117) && (tcr_ub(p, s + 8) == 100) &&
+  (tcr_ub(p, s + 9) == 103) && (tcr_ub(p, s + 10) == 101) && (tcr_ub(p, s + 11) == 116) &&
+  (tcr_ub(p, s + 12) == 95) && (tcr_ub(p, s + 13) == 109) && (tcr_ub(p, s + 14) == 115) ? 1 : 0;
 
 fn match_tok_audio(p:int, s:int, n:int) -> int =
-  (n == 5) && (ub(p, s) == 97) && (ub(p, s + 1) == 117) && (ub(p, s + 2) == 100) &&
-  (ub(p, s + 3) == 105) && (ub(p, s + 4) == 111) ? 1 : 0;
+  (n == 5) && (tcr_ub(p, s) == 97) && (tcr_ub(p, s + 1) == 117) && (tcr_ub(p, s + 2) == 100) &&
+  (tcr_ub(p, s + 3) == 105) && (tcr_ub(p, s + 4) == 111) ? 1 : 0;
 
 fn match_tok_storage(p:int, s:int, n:int) -> int =
-  (n == 11) && (ub(p, s) == 115) && (ub(p, s + 1) == 116) && (ub(p, s + 2) == 111) &&
-  (ub(p, s + 3) == 114) && (ub(p, s + 4) == 97) && (ub(p, s + 5) == 103) &&
-  (ub(p, s + 6) == 101) && (ub(p, s + 7) == 95) && (ub(p, s + 8) == 99) &&
-  (ub(p, s + 9) == 97) && (ub(p, s + 10) == 115) ? 1 : 0;
+  (n == 11) && (tcr_ub(p, s) == 115) && (tcr_ub(p, s + 1) == 116) && (tcr_ub(p, s + 2) == 111) &&
+  (tcr_ub(p, s + 3) == 114) && (tcr_ub(p, s + 4) == 97) && (tcr_ub(p, s + 5) == 103) &&
+  (tcr_ub(p, s + 6) == 101) && (tcr_ub(p, s + 7) == 95) && (tcr_ub(p, s + 8) == 99) &&
+  (tcr_ub(p, s + 9) == 97) && (tcr_ub(p, s + 10) == 115) ? 1 : 0;
 
 fn parse_cap_bit(p:int, s:int, n:int) -> int =
   (match_tok_compute(p, s, n) == 1) ? 1 :
@@ -212,7 +212,7 @@ fn parse_cap_bit(p:int, s:int, n:int) -> int =
 // Packed state in acc for iterate: (start_idx << 8) | cap_mask; negative = error
 fn parse_caps_step(acc:int, i:int, p:int) -> int =
   (acc < 0) ? acc :
-  let c = ub(p, i) in
+  let c = tcr_ub(p, i) in
   ((c == 44) || (c == 0)) ?
     let start = acc >> 8 in
     let mask = acc & 255 in
@@ -251,25 +251,25 @@ fn put_cap_name(b:int, p:int, bit:int) -> int =
   (bit == 1) ?
     let p1 = put_ch4(b, p, 99, 111, 109, 112) in
     let p2 = put_ch2(b, p1, 117, 116) in
-    wr_b(b, p2, 101) :
-  (bit == 2) ? wr_b(b, put_ch4(b, p, 99, 108, 111, 99), 107) :
-  (bit == 4) ? wr_b(b, put_ch4(b, p, 102, 115, 95, 114), 111) :
+    tcr_wr_b(b, p2, 101) :
+  (bit == 2) ? tcr_wr_b(b, put_ch4(b, p, 99, 108, 111, 99), 107) :
+  (bit == 4) ? tcr_wr_b(b, put_ch4(b, p, 102, 115, 95, 114), 111) :
   (bit == 8) ?
     let p1 = put_ch4(b, p, 110, 101, 116, 95) in
     let p2 = put_ch2(b, p1, 116, 99) in
-    wr_b(b, p2, 112) :
+    tcr_wr_b(b, p2, 112) :
   (bit == 16) ?
     let p1 = put_ch4(b, p, 102, 114, 97, 109) in
     let p2 = put_ch4(b, p1, 101, 95, 98, 117) in
     let p3 = put_ch4(b, p2, 100, 103, 101, 116) in
     let p4 = put_ch2(b, p3, 95, 109) in
-    wr_b(b, p4, 115) :
-  (bit == 32) ? wr_b(b, put_ch4(b, p, 97, 117, 100, 105), 111) :
+    tcr_wr_b(b, p4, 115) :
+  (bit == 32) ? tcr_wr_b(b, put_ch4(b, p, 97, 117, 100, 105), 111) :
   (bit == 64) ?
     let p1 = put_ch4(b, p, 115, 116, 111, 114) in
     let p2 = put_ch4(b, p1, 97, 103, 101, 95) in
     let p3 = put_ch2(b, p2, 99, 97) in
-    wr_b(b, p3, 115) : p;
+    tcr_wr_b(b, p3, 115) : p;
 
 fn first_missing_bit(m:int) -> int =
   ((m & 1) != 0) ? 1 :
@@ -287,7 +287,7 @@ fn put_kv_target(b:int, p:int) -> int =
 fn put_kv_backend(b:int, p:int) -> int =
   let p1 = put_ch4(b, p, 32, 98, 97, 99) in
   let p2 = put_ch4(b, p1, 107, 101, 110, 100) in
-  wr_b(b, p2, 61);
+  tcr_wr_b(b, p2, 61);
 
 fn put_kv_format(b:int, p:int) -> int =
   let p1 = put_ch4(b, p, 32, 102, 111, 114) in
@@ -303,7 +303,7 @@ fn emit_matrix_row(b:int, p:int, tid:int) -> int =
   let p3 = put_kv_format(b, p2) in
   let p4 = (tid == 3) ? put_str_wasm32_fmt(b, p3) : put_str_elf64(b, p3) in
   let p5 = put_uint(b, put_kv_caps(b, p4), target_caps(tid)) in
-  wr_b(b, p5, 10);
+  tcr_wr_b(b, p5, 10);
 
 fn emit_selftest_ok(b:int, passed:int) -> int =
   let p1 = put_ch4(b, 0, 84, 65, 82, 71) in
@@ -326,9 +326,9 @@ fn emit_route_ok(b:int, tid:int, req:int) -> int =
   let p5 = put_kv_format(b, p4) in
   let p6 = (tid == 3) ? put_str_wasm32_fmt(b, p5) : put_str_elf64(b, p5) in
   let p7 = put_ch4(b, p6, 32, 114, 101, 113) in
-  let p8 = put_uint(b, wr_b(b, p7, 61), req) in
+  let p8 = put_uint(b, tcr_wr_b(b, p7, 61), req) in
   let p9 = put_uint(b, put_kv_caps(b, p8), target_caps(tid)) in
-  wr_b(b, p9, 10);
+  tcr_wr_b(b, p9, 10);
 
 fn emit_err_prefix(b:int) -> int =
   let p1 = put_ch4(b, 0, 67, 65, 80, 95) in
@@ -355,7 +355,7 @@ fn emit_err_cap_unsupported(b:int, tid:int, missing_mask:int) -> int =
   let p14 = put_ch4(b, p13, 95, 109, 97, 115) in
   let p15 = put_ch2(b, p14, 107, 61) in
   let p16 = put_uint(b, p15, missing_mask) in
-  wr_b(b, p16, 10);
+  tcr_wr_b(b, p16, 10);
 
 fn emit_err_target_unknown(b:int, tptr:int) -> int =
   let p0 = emit_err_prefix(b) in
@@ -364,7 +364,7 @@ fn emit_err_target_unknown(b:int, tptr:int) -> int =
   let p3 = put_ch4(b, p2, 78, 75, 78, 79) in
   let p4 = put_ch2(b, p3, 87, 78) in
   let p5 = put_cstr(b, put_kv_target(b, p4), tptr) in
-  wr_b(b, p5, 10);
+  tcr_wr_b(b, p5, 10);
 
 fn emit_err_cap_unknown(b:int, cptr:int, tptr:int) -> int =
   let p0 = emit_err_prefix(b) in
@@ -374,7 +374,7 @@ fn emit_err_cap_unknown(b:int, cptr:int, tptr:int) -> int =
   let p4 = put_ch4(b, p3, 99, 97, 112, 61) in
   let p5 = put_cstr(b, p4, cptr) in
   let p6 = put_cstr(b, put_kv_target(b, p5), tptr) in
-  wr_b(b, p6, 10);
+  tcr_wr_b(b, p6, 10);
 
 fn emit_usage(b:int) -> int =
   let p1 = put_ch4(b, 0, 117, 115, 97, 103) in
@@ -390,7 +390,7 @@ fn emit_usage(b:int) -> int =
   let p11 = put_ch4(b, p10, 101, 116, 62, 32) in
   let p12 = put_ch4(b, p11, 60, 99, 97, 112) in
   let p13 = put_ch2(b, p12, 115, 62) in
-  wr_b(b, p13, 10);
+  tcr_wr_b(b, p13, 10);
 
 effect(write, exit_group)
 fn finish(fd:int, b:int, n:int, rc:int) -> int =

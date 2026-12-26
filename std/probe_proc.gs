@@ -3,18 +3,18 @@
 // wait4(61), kill(62), exit_group(231), close(3), read(0), write(1), nanosleep(35).
 // Built with: gs_driver_p3.elf --det-compile std/probe_proc.gs std/probe_proc.elf --cli --no-isolate --regions 0 --scalars 0
 
-fn ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
-fn wr_b(b:int, off:int, v:int) -> int =
+fn pp_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+fn pp_wr_b(b:int, off:int, v:int) -> int =
   let rc = buf_set_byte(b, off, v & 255) in (rc >= 0) ? b : b;
 fn rd32le(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
+  pp_ub(p, off) | (pp_ub(p, off + 1) << 8) | (pp_ub(p, off + 2) << 16) | (pp_ub(p, off + 3) << 24);
 fn rd64le(p:int, off:int) -> int =
   (rd32le(p, off) & 4294967295) | ((rd32le(p, off + 4) & 4294967295) << 32);
 fn wr32le(b:int, off:int, v:int) -> int =
-  let b1 = wr_b(b, off, v) in
-  let b2 = wr_b(b1, off + 1, v >> 8) in
-  let b3 = wr_b(b2, off + 2, v >> 16) in
-  wr_b(b3, off + 3, v >> 24);
+  let b1 = pp_wr_b(b, off, v) in
+  let b2 = pp_wr_b(b1, off + 1, v >> 8) in
+  let b3 = pp_wr_b(b2, off + 2, v >> 16) in
+  pp_wr_b(b3, off + 3, v >> 24);
 fn wr64le(b:int, off:int, v:int) -> int =
   let b1 = wr32le(b, off, v & 4294967295) in
   wr32le(b1, off + 4, (v >> 32) & 4294967295);
@@ -26,9 +26,9 @@ fn gs_wifsignaled(s:int) -> int =
 fn gs_wexitstatus(s:int) -> int = (s & 65280) >> 8;
 
 fn bytes_eq11(a:int, b:int) -> int =
-  let d0 = (ub(a, 0) ^ ub(b, 0)) | (ub(a, 1) ^ ub(b, 1)) | (ub(a, 2) ^ ub(b, 2)) | (ub(a, 3) ^ ub(b, 3)) in
-  let d1 = (ub(a, 4) ^ ub(b, 4)) | (ub(a, 5) ^ ub(b, 5)) | (ub(a, 6) ^ ub(b, 6)) | (ub(a, 7) ^ ub(b, 7)) in
-  let d2 = (ub(a, 8) ^ ub(b, 8)) | (ub(a, 9) ^ ub(b, 9)) | (ub(a, 10) ^ ub(b, 10)) in
+  let d0 = (pp_ub(a, 0) ^ pp_ub(b, 0)) | (pp_ub(a, 1) ^ pp_ub(b, 1)) | (pp_ub(a, 2) ^ pp_ub(b, 2)) | (pp_ub(a, 3) ^ pp_ub(b, 3)) in
+  let d1 = (pp_ub(a, 4) ^ pp_ub(b, 4)) | (pp_ub(a, 5) ^ pp_ub(b, 5)) | (pp_ub(a, 6) ^ pp_ub(b, 6)) | (pp_ub(a, 7) ^ pp_ub(b, 7)) in
+  let d2 = (pp_ub(a, 8) ^ pp_ub(b, 8)) | (pp_ub(a, 9) ^ pp_ub(b, 9)) | (pp_ub(a, 10) ^ pp_ub(b, 10)) in
   ((d0 | d1 | d2) == 0) ? 1 : 0;
 
 effect(mmap) fn fx_mmap(n:int) -> int = sys_mmap_rw(n);
@@ -47,37 +47,37 @@ effect(nanosleep) fn fx_nanosleep(req:int, rem:int) -> int = sys_nanosleep(req, 
 fn wr_echo_path(d:int) -> int =
   let w0 = wr32le(d, 0, 1852400175) in
   let w1 = wr32le(w0, 4, 1751344431) in
-  let w2 = wr_b(w1, 8, 111) in
-  wr_b(w2, 9, 0);
+  let w2 = pp_wr_b(w1, 8, 111) in
+  pp_wr_b(w2, 9, 0);
 fn wr_echo_arg(d:int) -> int =
   let w0 = wr32le(d, 0, 1348424519) in
   let w1 = wr32le(w0, 4, 1598246738) in
-  let w2 = wr_b(w1, 8, 79) in
-  let w3 = wr_b(w2, 9, 75) in
-  wr_b(w3, 10, 0);
+  let w2 = pp_wr_b(w1, 8, 79) in
+  let w3 = pp_wr_b(w2, 9, 75) in
+  pp_wr_b(w3, 10, 0);
 fn wr_echo_expect(d:int) -> int =
   let w0 = wr32le(d, 0, 1348424519) in
   let w1 = wr32le(w0, 4, 1598246738) in
-  let w2 = wr_b(w1, 8, 79) in
-  let w3 = wr_b(w2, 9, 75) in
-  let w4 = wr_b(w3, 10, 10) in
-  wr_b(w4, 11, 0);
+  let w2 = pp_wr_b(w1, 8, 79) in
+  let w3 = pp_wr_b(w2, 9, 75) in
+  let w4 = pp_wr_b(w3, 10, 10) in
+  pp_wr_b(w4, 11, 0);
 fn wr_false_path(d:int) -> int =
   let w0 = wr32le(d, 0, 1852400175) in
   let w1 = wr32le(w0, 4, 1818322479) in
-  let w2 = wr_b(w1, 8, 115) in
-  let w3 = wr_b(w2, 9, 101) in
-  wr_b(w3, 10, 0);
+  let w2 = pp_wr_b(w1, 8, 115) in
+  let w3 = pp_wr_b(w2, 9, 101) in
+  pp_wr_b(w3, 10, 0);
 fn wr_sleep_path(d:int) -> int =
   let w0 = wr32le(d, 0, 1852400175) in
   let w1 = wr32le(w0, 4, 1701606191) in
-  let w2 = wr_b(w1, 8, 101) in
-  let w3 = wr_b(w2, 9, 112) in
-  wr_b(w3, 10, 0);
+  let w2 = pp_wr_b(w1, 8, 101) in
+  let w3 = pp_wr_b(w2, 9, 112) in
+  pp_wr_b(w3, 10, 0);
 fn wr_sleep_arg(d:int) -> int =
-  let w0 = wr_b(d, 0, 51) in
-  let w1 = wr_b(w0, 1, 48) in
-  wr_b(w1, 2, 0);
+  let w0 = pp_wr_b(d, 0, 51) in
+  let w1 = pp_wr_b(w0, 1, 48) in
+  pp_wr_b(w1, 2, 0);
 fn wr_missing_path(d:int) -> int =
   let w0 = wr32le(d, 0, 1852796463) in
   let w1 = wr32le(w0, 4, 1936291941) in
@@ -85,10 +85,10 @@ fn wr_missing_path(d:int) -> int =
   let w3 = wr32le(w2, 12, 1601398575) in
   let w4 = wr32le(w3, 16, 1935634286) in
   let w5 = wr32le(w4, 20, 1600676725) in
-  let w6 = wr_b(w5, 24, 98) in
-  let w7 = wr_b(w6, 25, 105) in
-  let w8 = wr_b(w7, 26, 110) in
-  wr_b(w8, 27, 0);
+  let w6 = pp_wr_b(w5, 24, 98) in
+  let w7 = pp_wr_b(w6, 25, 105) in
+  let w8 = pp_wr_b(w7, 26, 110) in
+  pp_wr_b(w8, 27, 0);
 fn wr_pass_msg(d:int) -> int =
   let w0 = wr32le(d, 0, 1112494672) in
   let w1 = wr32le(w0, 4, 1380998981) in
@@ -96,50 +96,50 @@ fn wr_pass_msg(d:int) -> int =
   let w3 = wr32le(w2, 12, 542331713) in
   let w4 = wr32le(w3, 16, 1667590243) in
   let w5 = wr32le(w4, 20, 876442475) in
-  let w6 = wr_b(w5, 24, 47) in
-  let w7 = wr_b(w6, 25, 52) in
-  let w8 = wr_b(w7, 26, 10) in
-  wr_b(w8, 27, 0);
+  let w6 = pp_wr_b(w5, 24, 47) in
+  let w7 = pp_wr_b(w6, 25, 52) in
+  let w8 = pp_wr_b(w7, 26, 10) in
+  pp_wr_b(w8, 27, 0);
 fn wr_fail_echo(d:int) -> int =
   let w0 = wr32le(d, 0, 1279869254) in
   let w1 = wr32le(w0, 4, 1751344416) in
-  let w2 = wr_b(w1, 8, 111) in
-  let w3 = wr_b(w2, 9, 10) in
-  wr_b(w3, 10, 0);
+  let w2 = pp_wr_b(w1, 8, 111) in
+  let w3 = pp_wr_b(w2, 9, 10) in
+  pp_wr_b(w3, 10, 0);
 fn wr_fail_false(d:int) -> int =
   let w0 = wr32le(d, 0, 1279869254) in
   let w1 = wr32le(w0, 4, 1818322464) in
-  let w2 = wr_b(w1, 8, 115) in
-  let w3 = wr_b(w2, 9, 101) in
-  let w4 = wr_b(w3, 10, 10) in
-  wr_b(w4, 11, 0);
+  let w2 = pp_wr_b(w1, 8, 115) in
+  let w3 = pp_wr_b(w2, 9, 101) in
+  let w4 = pp_wr_b(w3, 10, 10) in
+  pp_wr_b(w4, 11, 0);
 fn wr_fail_wnohang(d:int) -> int =
   let w0 = wr32le(d, 0, 1279869254) in
   let w1 = wr32le(w0, 4, 1869510432) in
   let w2 = wr32le(w1, 8, 1735287144) in
-  let w3 = wr_b(w2, 12, 10) in
-  wr_b(w3, 13, 0);
+  let w3 = pp_wr_b(w2, 12, 10) in
+  pp_wr_b(w3, 13, 0);
 fn wr_fail_kill(d:int) -> int =
   let w0 = wr32le(d, 0, 1279869254) in
   let w1 = wr32le(w0, 4, 1818848032) in
-  let w2 = wr_b(w1, 8, 108) in
-  let w3 = wr_b(w2, 9, 10) in
-  wr_b(w3, 10, 0);
+  let w2 = pp_wr_b(w1, 8, 108) in
+  let w3 = pp_wr_b(w2, 9, 10) in
+  pp_wr_b(w3, 10, 0);
 fn wr_fail_wait(d:int) -> int =
   let w0 = wr32le(d, 0, 1279869254) in
   let w1 = wr32le(w0, 4, 1767995168) in
   let w2 = wr32le(w1, 8, 1769168756) in
   let w3 = wr32le(w2, 12, 1818848103) in
-  let w4 = wr_b(w3, 16, 108) in
-  let w5 = wr_b(w4, 17, 10) in
-  wr_b(w5, 18, 0);
+  let w4 = pp_wr_b(w3, 16, 108) in
+  let w5 = pp_wr_b(w4, 17, 10) in
+  pp_wr_b(w5, 18, 0);
 fn wr_fail_enoent(d:int) -> int =
   let w0 = wr32le(d, 0, 1279869254) in
   let w1 = wr32le(w0, 4, 1869505824) in
   let w2 = wr32le(w1, 8, 175402597) in
-  wr_b(w2, 12, 0);
+  pp_wr_b(w2, 12, 0);
 
-fn read_all_step(st:int, _i:int) -> int =
+fn pp_read_all_step(st:int, _i:int) -> int =
   (rd64le(st, 0) != 0) ? st :
   (let got = rd64le(st, 24) in
    let cap = rd64le(st, 32) in
@@ -160,9 +160,9 @@ fn spawn_capture(fds:int, path:int, av:int, ep:int, out:int, st_buf:int) -> int 
      let e = fx_execve(path + ((a + b + c) & 0), av, ep) in
      fx_exit(127 + (e & 0))) :
     (let d = fx_close(fd1) in
-     let rf = iterate(read_all_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(fds + 832, 0, 0), 8, fd0 + (d & 0)), 16, out), 24, 0), 32, 127)) in
+     let rf = iterate(pp_read_all_step, 128, wr64le(wr64le(wr64le(wr64le(wr64le(fds + 832, 0, 0), 8, fd0 + (d & 0)), 16, out), 24, 0), 32, 127)) in
      let n = rd64le(rf, 24) in
-     let _z = wr_b(out, n, 0) in
+     let _z = pp_wr_b(out, n, 0) in
      let e2 = fx_close(fd0 + ((n + _z) & 0)) in
      let _ws = wr32le(st_buf, 0, 0) in
      let w = fx_wait4(pid, st_buf + ((e2 + _ws) & 0), 0, 0) in
