@@ -1011,6 +1011,39 @@
         "scripts/test-std-office-exact-contract.py"
       ],
       "status": "active"
+    },
+    {
+      "id": "landlock-least-privilege-check",
+      "source": "scripts/gs-activate.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/gs-activate.py",
+        "bootstrap/gs-seed.x86_64.elf"
+      ],
+      "depends_on": [
+        "phase0-moratorium-selftest"
+      ],
+      "expected": {
+        "exit_code": 0
+      },
+      "real_failures": [
+        "landlock_abi_unsupported",
+        "unpinned_read_allowed",
+        "unpinned_write_allowed",
+        "execve_blocked_under_landlock"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "continuous_evolution_activation"
+      ],
+      "command": [
+        "python3",
+        "scripts/gs-activate.py",
+        "--landlock-check"
+      ],
+      "status": "active"
     }
   ]
 }

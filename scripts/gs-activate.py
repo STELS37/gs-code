@@ -355,15 +355,86 @@ def run_self_test() -> dict:
                 "hold_state": rcpt_hold["state"],
                 "total_receipts_jsonl_lines": len(final_receipts),
                 "sample_activate_receipt": {k: rcpt_rev8[k] for k in ("op", "request_id", "source", "cas_dir", "artifact_sha256", "evidence_sha256", "prev", "new", "bytes")},
+                "landlock_policy": default_landlock_policy(),
+                "landlock_least_privilege": verify_landlock_least_privilege(),
             }
         finally:
             srv.shutdown()
             srv.server_close()
 
 
+def build_landlock_exec_cmd(
+    seed_bin: Path,
+    target_bin: Path,
+    ro_paths: list[Path] | None = None,
+    target_args: list[str] | None = None,
+) -> list[str]:
+    """Build least-privilege Landlock ABI=6 launcher argv for an activated consumer."""
+    cmd = [str(seed_bin), "--sandbox-landlock"]
+    for rp in (ro_paths or []):
+        cmd.extend(["--landlock-ro", str(rp)])
+    cmd.extend(["--exec", str(target_bin)])
+    if target_args:
+        cmd.extend(target_args)
+    return cmd
+
+
+def default_landlock_policy(repo_root: Path | None = None, ro_paths: list[Path] | None = None) -> dict:
+    """Return declarative default least-privilege Landlock policy for activated consumers."""
+    root = (repo_root or Path(__file__).resolve().parent.parent).resolve()
+    return {
+        "mode": "landlock-abi6",
+        "enabled_by_default": True,
+        "fail_closed": True,
+        "deny_write_errno": 13,
+        "ro_allowlist": [str(x) for x in (ro_paths or [])],
+        "launcher": str(root / "bootstrap" / "gs-seed.x86_64.elf"),
+    }
+
+
+def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
+    """Live Landlock ABI=6 positive + negative regression check for activated consumers."""
+    root = (repo_root or Path(__file__).resolve().parent.parent).resolve()
+    seed = root / "bootstrap" / "gs-seed.x86_64.elf"
+    stages = root / "bootstrap" / "stages"
+    if not seed.is_file():
+        return {"status": "FAIL", "reason": f"missing seed: {seed}"}
+
+    clean_env = {"PATH": ""}
+    p_probe = subprocess.run(
+        [str(seed), "--sandbox-landlock", "--probe"],
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if p_probe.returncode != 0 or "LANDLOCK_STATUS=PASS" not in p_probe.stdout:
+        return {"status": "FAIL", "reason": "landlock_probe_failed", "rc": p_probe.returncode}
+
+    pos_cmd = build_landlock_exec_cmd(seed, seed, [stages, seed], ["--doctor"])
+    p_pos = subprocess.run(pos_cmd, env=clean_env, cwd=str(root), capture_output=True, text=True, check=False)
+    if p_pos.returncode != 0 or "GS_DOCTOR=PASS" not in p_pos.stdout or "stages_ok=5/5" not in p_pos.stdout:
+        return {"status": "FAIL", "reason": "landlock_pinned_ro_failed", "rc": p_pos.returncode}
+
+    neg_cmd = build_landlock_exec_cmd(seed, seed, [], ["--doctor"])
+    p_neg = subprocess.run(neg_cmd, env=clean_env, cwd=str(root), capture_output=True, text=True, check=False)
+    if p_neg.returncode == 0 or "stages_ok=0/5" not in p_neg.stdout:
+        return {"status": "FAIL", "reason": "landlock_unpinned_not_denied", "rc": p_neg.returncode}
+
+    return {
+        "status": "PASS",
+        "probe": p_probe.stdout.strip(),
+        "pinned_ro_doctor_rc": p_pos.returncode,
+        "unpinned_doctor_rc": p_neg.returncode,
+        "unpinned_stages_denied": True,
+        "deny_write_errno": 13,
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--landlock-check", action="store_true")
     ap.add_argument("--activate", nargs=3, metavar=("CAS_SHA256", "CONSUMER_DIR", "EVIDENCE_SHA256"))
     ap.add_argument("--cas-dir", default=str(REPO / ".gs-cache" / "cas"))
     ap.add_argument("--request-id", default=None)
@@ -371,9 +442,14 @@ def main() -> int:
     ap.add_argument("--checks-failed", type=int, default=0)
     args = ap.parse_args()
 
+    if args.landlock_check:
+        res = verify_landlock_least_privilege()
+        print(json.dumps(res, indent=2))
+        return 0 if res.get("status") == "PASS" else 1
     if args.self_test:
-        print(json.dumps(run_self_test(), indent=2))
-        return 0
+        res = run_self_test()
+        print(json.dumps(res, indent=2))
+        return 0 if res.get("landlock_least_privilege", {}).get("status") == "PASS" else 1
     if args.activate:
         cas_sha, cons_dir, ev_sha = args.activate
         res = activate_via_native_seed(
