@@ -7,7 +7,7 @@ Derived `.elf` artifacts are built on demand into `.gs-cache/cas/<sha256>` and n
 |---|---:|---|---|
 | `bootstrap/gs-seed.x86_64.elf` | `116424 B` | `5c3090c2ca5f3f9dd7bcbc7efe893af95b02ad0d6e40e3d689f7cc222fe3f120` | `gs multicall v22` seed |
 | `bootstrap/stages/gs_launcher_p2.elf` | `79069 B` | `5867847aa59288e4f1f06ad4a1e64093f84aecadbf8c8676301292b7ce804747` | stage |
-| `bootstrap/stages/native-record-elf-linker-linux.elf` | `290111 B` | `eb5f9de9ebd8614eda005331caea786e598128aec5e94711099ba368c079accd` | stage |
+| `bootstrap/stages/native-record-elf-linker-linux.elf` | `171071 B` | `2a7d804cfd6f9f80d7f74ab4ad6531d664f6063a831247cd11612dcbbf9caef3` | stage |
 | `bootstrap/stages/native-record-emitter-linux.elf` | `103535 B` | `99ac7e463f8827bd4d80db21af912302da41081577352c292d11fe2bcb2e0d92` | stage |
 | `bootstrap/stages/native-record-projector-linux.elf` | `105263 B` | `0c9ca2b490180199735090ca244afa3e8f1d4a898a693cf9fac7b3e59a29e3ca` | stage |
 | `bootstrap/stages/native-source-inventory-builder-linux.elf` | `107471 B` | `c73c845402743d9b7cfb3539cf770467639e467c812c32c96394ecd3a60e67f5` | stage |
