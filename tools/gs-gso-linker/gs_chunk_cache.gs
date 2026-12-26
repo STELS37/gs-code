@@ -33,7 +33,7 @@ fn ror32(x:int, n:int) -> int =
 //   6144..7167  : chunk_path scratch (<cache_dir>/obj/<64hex>.o32)
 //   7168..7423  : canonical sym hash input scratch
 //   7424..7935  : index_path scratch (<cache_dir>/obj/index.o32)
-//   8192..73727 : manifest file buffer (64 KB)
+//   3407872..3670015 : manifest file buffer (256 KB)
 //   2228224..139263 : linked ELF64 output buffer (64 KB)
 //   139264..262143: sha256 padded copy scratch
 //   262144..294911: index.o32 buffer (96 B header + 128 B * count, max 128 entries)
@@ -365,7 +365,7 @@ fn parse_num_step(b:int, _i:int) -> int =
     let pos = bslice_get_u64_le(b, 64) in
     let mlen = bslice_get_u64_le(b, 48) in
     pos >= mlen ? (bslice_put_u64_le_ret(b, 88, 1) != 999999999 ? b : b) : (
-      let ch = gb(b, 8192 + pos) in
+      let ch = gb(b, 3407872 + pos) in
       (ch >= 48 && ch <= 57) ? (
         let v = bslice_get_u64_le(b, 72) * 10 + (ch - 48) in
         let _u = bslice_put_u64_le_ret(b, 72, v) + bslice_put_u64_le_ret(b, 64, pos + 1) + bslice_put_u64_le_ret(b, 80, bslice_get_u64_le(b, 80) + 1) in
@@ -379,7 +379,7 @@ fn skip_ws_step(b:int, _i:int) -> int =
   let pos = bslice_get_u64_le(b, 64) in
   let mlen = bslice_get_u64_le(b, 48) in
   pos >= mlen ? b : (
-    let ch = gb(b, 8192 + pos) in
+    let ch = gb(b, 3407872 + pos) in
     (ch == 32 || ch == 9 || ch == 10 || ch == 13) ? (bslice_put_u64_le_ret(b, 64, pos + 1) != 999999999 ? b : b) : b
   );
 
@@ -574,12 +574,12 @@ fn cmd_build(b:int, force_verify:int) -> int =
   let obj_len = cdir_len + 4 in
   let b1d = (_mk1 + _mk2) != 999999999 ? b1 : b1 in
   let b2 = build_index_path(b1d, obj_len) in
-  let mlen = read_nofollow(b2, 5120, 8192, 65000) in
+  let mlen = read_nofollow(b2, 5120, 3407872, 262000) in
   (_mk1 < -17 || _mk2 < -17 || mlen <= 0) ? (
     let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
     _w != 999999999 ? 2 : 2
   ) : (
-    let mfv = fnv64_buf(b2, 8192, mlen) in
+    let mfv = fnv64_buf(b2, 3407872, mlen) in
     let _ms = bslice_put_u64_le_ret(b2, 48, mlen) + bslice_put_u64_le_ret(b2, 56, obj_len) + bslice_put_u64_le_ret(b2, 144, mfv) in
     let b3 = _ms != 999999999 ? b2 : b2 in
     let isz = force_verify != 0 ? -1 : read_nofollow(b3, 7424, 262144, 32768) in
@@ -640,7 +640,7 @@ fn copy_tok_step(b:int, i:int) -> int =
   let mlen = bslice_get_u64_le(b, 48) in
   let done = bslice_get_u64_le(b, 88) in
   (done != 0 || pos >= mlen) ? b : (
-    let ch = gb(b, 8192 + pos) in
+    let ch = gb(b, 3407872 + pos) in
     (ch == 32 || ch == 9 || ch == 10 || ch == 13) ? (
       bslice_put_u64_le_ret(b, 88, 1) != 999999999 ? b : b
     ) : (
@@ -1113,7 +1113,7 @@ fn skip_to_nl_step(b:int, _i:int) -> int =
   let pos = bslice_get_u64_le(b, 64) in
   let mlen = bslice_get_u64_le(b, 48) in
   pos >= mlen ? b : (
-    gb(b, 8192 + pos) == 10 ? (bslice_put_u64_le_ret(b, 64, pos + 1) != 999999999 ? b : b) : (
+    gb(b, 3407872 + pos) == 10 ? (bslice_put_u64_le_ret(b, 64, pos + 1) != 999999999 ? b : b) : (
       let _u = bslice_put_u64_le_ret(b, 64, pos + 1) in
       _u != 999999999 ? b : b
     )
@@ -1131,7 +1131,7 @@ fn skip_to_nl_step2(b:int, _i:int) -> int =
     let pos = bslice_get_u64_le(b, 64) in
     let mlen = bslice_get_u64_le(b, 48) in
     pos >= mlen ? (bslice_put_u64_le_ret(b, 88, 1) != 999999999 ? b : b) : (
-      let ch = gb(b, 8192 + pos) in
+      let ch = gb(b, 3407872 + pos) in
       let _u = bslice_put_u64_le_ret(b, 64, pos + 1) + (ch == 10 ? bslice_put_u64_le_ret(b, 88, 1) : 0) in
       _u != 999999999 ? b : b
     )
@@ -1262,12 +1262,12 @@ fn cmd_link(b:int, force_verify:int) -> int =
   let obj_len = cdir_len + 4 in
   let b1d = (_mk1 + _mk2) != 999999999 ? b1 : b1 in
   let b2 = build_indexr_path(b1d, obj_len) in
-  let mlen = read_nofollow(b2, 5120, 8192, 65000) in
+  let mlen = read_nofollow(b2, 5120, 3407872, 262000) in
   (_mk1 < -17 || _mk2 < -17 || mlen <= 0) ? (
     let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
     _w != 999999999 ? 2 : 2
   ) : (
-    let mfv0 = fnv64_fast_buf(b2, 8192, mlen) in
+    let mfv0 = fnv64_fast_buf(b2, 3407872, mlen) in
     let has_slabs = derive_slabs_path(b2) in
     let smlen = has_slabs == 1 ? read_nofollow(b2, 920000, 920512, 65000) : -1 in
     let b2s = smlen > 0 ? (
@@ -1371,7 +1371,7 @@ fn cmd_gc(b:int) -> int =
     sb(b1, 4608 + cdir_len + 0, 47) + sb(b1, 4608 + cdir_len + 1, 111) +
     sb(b1, 4608 + cdir_len + 2, 98) + sb(b1, 4608 + cdir_len + 3, 106) +
     sb(b1, 4608 + cdir_len + 4, 0) in
-  let mlen = _ob != 999999999 ? read_nofollow(b1, 5120, 8192, 65000) : -1 in
+  let mlen = _ob != 999999999 ? read_nofollow(b1, 5120, 3407872, 262000) : -1 in
   mlen <= 0 ? (
     let _w = sys_write(1, "O32_GC_ERR=MANIFEST_IO\n", 23) in
     _w != 999999999 ? 2 : 2
@@ -1430,13 +1430,13 @@ fn serve_step(b:int, _i:int) -> int =
       let b0 = _st0 != 999999999 ? b : b in
       let cdir_len = cstrlen(b0, 4096, 480) in
       let obj_len = cdir_len + 4 in
-      let mlen = read_nofollow(b0, 5120, 8192, 65000) in
+      let mlen = read_nofollow(b0, 5120, 3407872, 262000) in
       mlen <= 0 ? (
         let _w = bslice_get_u64_le(b, 3400192) != 0 ? 0 : sys_write(1, "O32_CACHE_ERR=MANIFEST_IO\n", 26) in
         let _rc = bslice_put_u64_le_ret(b0, 3400056, 2) in
         (_w + _rc) != 999999999 ? b0 : b0
       ) : (
-        let mfv0 = fnv64_fast_buf(b0, 8192, mlen) in
+        let mfv0 = fnv64_fast_buf(b0, 3407872, mlen) in
         let has_slabs = derive_slabs_path(b0) in
         let smlen = has_slabs == 1 ? read_nofollow(b0, 920000, 920512, 65000) : -1 in
         let b2s = smlen > 0 ? (
@@ -1552,13 +1552,13 @@ fn ipc_step(b:int, _i:int) -> int =
             let b0 = _st0 != 999999999 ? b : b in
             let cdir_len = cstrlen(b0, 4096, 480) in
             let obj_len = cdir_len + 4 in
-            let mlen = read_nofollow(b0, 5120, 8192, 65000) in
+            let mlen = read_nofollow(b0, 5120, 3407872, 262000) in
             mlen <= 0 ? (
               let _a = emit_ipc_ack(b0, 2, seq, 0, 0, 0, now_us(b0) - t0) in
               let _rc = bslice_put_u64_le_ret(b0, 3400056, 2) in
               (_a + _rc) != 999999999 ? b0 : b0
             ) : (
-              let mfv0 = fnv64_fast_buf(b0, 8192, mlen) in
+              let mfv0 = fnv64_fast_buf(b0, 3407872, mlen) in
               let has_slabs = derive_slabs_path(b0) in
               let smlen = has_slabs == 1 ? read_nofollow(b0, 920000, 920512, 65000) : -1 in
               let b2s = smlen > 0 ? (
