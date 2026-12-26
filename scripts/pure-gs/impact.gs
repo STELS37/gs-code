@@ -1,7 +1,5 @@
 // Consolidated domain module: scripts/pure-gs/impact.gs
-// Members: scripts/pure-gs/impact-parts/gs_impact_engine_p01.gs, scripts/pure-gs/impact-parts/gs_impact_engine_p02.gs
 
-// === begin scripts/pure-gs/impact-parts/gs_impact_engine_p01.gs ===
 // Pure-GS zero-libc GS Control-Plane & Semantic Impact Engine
 // Replaces scripts/gs-impact-engine.py (PT_INTERP=0, PT_DYNAMIC=0, DT_NEEDED=0).
 //   b + 262144 ..  524287 : seal lines buf (262144 B)
@@ -708,9 +706,7 @@ fn collect_corpus(b:int) -> int =
   (_cp + _z) & 0;
 
 effect(mmap)
-// === end scripts/pure-gs/impact-parts/gs_impact_engine_p01.gs ===
 
-// === begin scripts/pure-gs/impact-parts/gs_impact_engine_p02.gs ===
 fn is_ident_c(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 
@@ -1375,5 +1371,4 @@ fn main(argc_dummy:int) -> int =
            sc == 6 ? do_evolve(b1) :
            do_handoff(b1) in
   sys_exit(0 + (rc & 0));
-// === end scripts/pure-gs/impact-parts/gs_impact_engine_p02.gs ===
 

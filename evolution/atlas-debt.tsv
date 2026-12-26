@@ -1,7 +1,7 @@
 # kind	severity	value	detail
 foreign_files	P1	2	live scanned foreign source files (.c/.h/.py/.sh/.js/.ts/.mjs)
-parts_dirs	P1	1	live scanned *-parts/ directories to merge via .o32 CAS
-std_module_count	OK	94	live std/*.gs modules (target <120 pure core modules)
+parts_dirs	OK	0	live scanned *-parts/ directories to merge via .o32 CAS
+std_module_count	OK	91	live std/*.gs modules (target <120 pure core modules)
 dangling_roadmap_refs	OK	0	roadmap target paths missing on disk
 code_debt	P2	tools/gs-atlas/gs_atlas.gs:4	/// doc descriptions, @debt/@goal tags, computes live metrics, and verifies roadmap.
 code_debt	P2	tools/gs-atlas/gs_atlas.gs:9	  gs-atlas debt             (live computed tech debt + @debt annotations)

@@ -1,7 +1,5 @@
 // Consolidated domain module: apps/pure-gs/office-managers-os/main.gs
-// Members: apps/pure-gs/office-managers-os/main-parts/main_p01.gs, apps/pure-gs/office-managers-os/main-parts/main_p02.gs
 
-// === begin apps/pure-gs/office-managers-os/main-parts/main_p01.gs ===
 import std/policy-eval
 // Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
 
@@ -1172,9 +1170,7 @@ om_gov_d_473_700(dom_eff, a0, a1, a2, a3, a4, a5)))) :
 om_gov_dispatch_v25_30(dom_eff, a0, a1, a2, a3, a4, a5))));
 // CONTRACT: domain_id 1401..1772 (audit_mode=0, dom_eff=domain_id-700) intentionally
 // precedes 1501..1872 (audit_mode=1, dom_eff=domain_id-800) to preserve 17052/17052
-// === end apps/pure-gs/office-managers-os/main-parts/main_p01.gs ===
 
-// === begin apps/pure-gs/office-managers-os/main-parts/main_p02.gs ===
 // bit-exact parity with om_gs_governance_v267; effective audit=1 range is 1773..1872.
 fn om_gov_dom_eff_v113(d:int) -> int =
 d < 1 || d > 1872 ? -1 :
@@ -1235,5 +1231,4 @@ law om_emergency_override_always_escalates {
   forbid: result <= 0;
   witness: (1, 1, 0, 0, 0, 0, 0, 0) => 9001;
 }
-// === end apps/pure-gs/office-managers-os/main-parts/main_p02.gs ===
 

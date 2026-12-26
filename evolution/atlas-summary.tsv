@@ -1,10 +1,10 @@
 # key	value
-gs_files	651
-std_modules	94
-parts_dirs	1
+gs_files	646
+std_modules	91
+parts_dirs	0
 foreign_files	2
-symbols	28815
-documented_symbols	2693
+symbols	29112
+documented_symbols	2698
 code_debt_tags	6
 roadmap_done	3
 roadmap_open	9

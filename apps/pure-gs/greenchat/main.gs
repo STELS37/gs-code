@@ -1,7 +1,5 @@
 // Consolidated domain module: apps/pure-gs/greenchat/main.gs
-// Members: apps/pure-gs/greenchat/main-parts/main_p01.gs, apps/pure-gs/greenchat/main-parts/main_p02.gs
 
-// === begin apps/pure-gs/greenchat/main-parts/main_p01.gs ===
 import std/math
 // Pillar 5 Zero-MD Self-Describing Semantic Layer (+0 B ELF64 parity):
 
@@ -955,9 +953,7 @@ fn gc178_guard_ext_v178(prev:int, lt:int, rt:int, ns:int, ma:int, pc:int, wts:in
   (ma > 819200 && ma <= 1000000 && pc > 50 && pc < 100 ? 90756 :
   (ns > wts && (ns - wts) == 1 && pc > 50 && pc < 100 ? 90757 :
   (lt > rt && (lt - rt) > 2 && (lt - rt) < 5 && ma > 100 ? 90758 :
-// === end apps/pure-gs/greenchat/main-parts/main_p01.gs ===
 
-// === begin apps/pure-gs/greenchat/main-parts/main_p02.gs ===
   (ma > 819200 && ma <= 1000000 && pc > 1 && pc < 10 ? 90759 :
   (ma > 409600 && ma < 819200 && pc > 50 && pc < 100 ? 90760 :
   (ma > 204800 && ma <= 409600 && pc > 50 && pc < 100 ? 90761 :
@@ -1115,5 +1111,4 @@ law gc_zero_baseline_contract {
   forbid: result == 0;
   witness: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) => GreenChatCode::ZeroBaseline;
 }
-// === end apps/pure-gs/greenchat/main-parts/main_p02.gs ===
 
