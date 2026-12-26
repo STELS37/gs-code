@@ -22,3 +22,4 @@ gs-anticopy-gate.sh	2	scripts/gs,scripts/gs-doctor.sh	PREEXIST_RC1	1	no	GS_SEMAN
 seal-native-runtime.sh	2	scripts/gs,scripts/gs-doctor.sh	RETIRED_B7	0	no	Ported to scripts/pure-gs/gs_seal_native_runtime.elf (B7, full argv fwd)
 gs-rebuild-kernels.sh	2	scripts/gs,scripts/gs-doctor.sh	RETIRED_B7	0	no	Ported to scripts/pure-gs/gs_rebuild_kernels.elf (B7, full argv fwd)
 gs-init.sh	1	scripts/gs	PREEXIST_RC2	2	no	./scripts/gs-init.sh: 34: _dp: parameter not set
+gs-contracts.sh	1	scripts/gs	PREEXIST_RC1	1	no	GS_NATIVE_CONTRACTS_ZERO_NODE=FAIL sha_fail=0 run_fail=1 count=10

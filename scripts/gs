@@ -28,10 +28,10 @@ Commands:
   run          Run a canonical app, .gs file, or zero-libc ELF64 (scripts/gs-run.sh)
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/pure-gs/gs_new_service.elf)
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
-  verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/gs-verify-all.sh)
+  verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/pure-gs/gs_verify_all.elf)
   release-check Verify aggregate release checksum seal (scripts/pure-gs/gs_release_seal.elf)
   mcp          Run zero-libc MCP JSON-RPC 2.0 stdio server (integration/native-mcp-zero-libc/gs-mcp-stdio.elf)
-  query        Extract one symbol + direct dep signatures from .gs file (scripts/gs-query.sh)
+  query        Extract one symbol + direct dep signatures from .gs file (scripts/pure-gs/gs_query.elf)
   patch        Atomically patch one symbol (--dedup, --dedup-strict, --rebuild <out.elf>)
   cap          Capability manifest verify, static effect check & scoped token CLI (tools/gs-cap-runtime/gs-cap.sh)
   arena        Agentic Arena 30-task benchmark & evolution regression gate (tools/gs-arena/gs-arena.sh)
@@ -43,7 +43,7 @@ Commands:
   law-check    Execute & verify domain laws/witnesses & topology (scripts/gs-law-check.sh)
   map          Compact deterministic GS program map (scripts/gs-map.sh)
   xray         Zero-MD whole-program architectural X-ray (scripts/gs-xray.sh map)
-  impact       Bidirectional blast-radius: callers, callees, laws & effects (scripts/gs-impact.sh)
+  impact       Bidirectional blast-radius: callers, callees, laws & effects (scripts/pure-gs/gs_impact_cli.elf)
   replay       Deterministic execution trace replay verifier (scripts/gs-replay.sh)
   effect-check Static call-graph effect(...) verification (scripts/gs-effect-bpf.sh --check)
   effect-bpf   Synthesize deterministic Linux x86_64 seccomp-BPF from effect(...) (scripts/gs-effect-bpf.sh --emit-bpf)
@@ -111,7 +111,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-contracts.sh" "$@"
     ;;
   verify-all)
-    exec_target "$SCRIPTS_DIR/gs-verify-all.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_verify_all.elf" "$@"
     ;;
   release-check)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_release_seal.elf" --root "$ROOT" "$@"
@@ -123,10 +123,10 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-run.sh" "$@"
     ;;
   query)
-    exec_target "$SCRIPTS_DIR/gs-query.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_query.elf" "$@"
     ;;
   patch)
-    exec_target "$SCRIPTS_DIR/gs-patch.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_patch.elf" "$@"
     ;;
   cap)
     exec_target "$ROOT/tools/gs-cap-runtime/gs-cap.sh" "$@"
@@ -222,7 +222,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-xray.sh" audit "$@"
     ;;
   impact)
-    exec_target "$SCRIPTS_DIR/gs-impact.sh" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_impact_cli.elf" "$@"
     ;;
   replay)
     exec_target "$SCRIPTS_DIR/gs-replay.sh" "$@"

@@ -85,3 +85,10 @@ Directive: do **not** patch `.sh` wrappers — delete obsolete `.sh` and replace
 - #31 `gs-zero-node-doctor.sh` (`5 LOC`, 1 ref) -> `scripts/pure-gs/gs_zero_node_doctor.elf` (`7,661 B`, `sha256=bba2c2c98f5a`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, direct `sys_execve`)
 - #32 `gs-new-service.sh` (`78 LOC`, 2 refs) -> `scripts/pure-gs/gs_new_service.elf` (`68,749 B`, `sha256=2db355e27a9a`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, full argv forwarding)
 - Total Batch 7: `SCRIPTS_SH_COUNT`: `44 -> 40` (`-304 LOC`), `SHA256SUMS`: `90 -> 98 OK`.
+
+## Batch 8 (`DE3-GS-CODE-SCRIPTS-SH-BULK-RETIRE-BATCH8`)
+- #33 `gs-verify-all.sh` (`47 LOC`, 1 ref) -> `scripts/pure-gs/gs_verify_all.elf` (`52,733 B`, `sha256=8937cb1d8e8e`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, full argv forwarding)
+- #34 `gs-query.sh` (`100 LOC`, 1 ref) -> `scripts/pure-gs/gs_query.elf` (`62,077 B`, `sha256=c4129725d342`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, full argv forwarding)
+- #35 `gs-impact.sh` (`102 LOC`, 2 refs) -> `scripts/pure-gs/gs_impact_cli.elf` (`77,629 B`, `sha256=e762b8670304`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, self-exec fixed)
+- #36 `gs-patch.sh` (`148 LOC`, 2 refs incl. pre-commit) -> `scripts/pure-gs/gs_patch.elf` (`112,093 B`, `sha256=25bdc5eb462e`, `DET=true`, `INTERP=0 DYN_SEC=0 NEEDED=0`, full argv forwarding)
+- Total Batch 8: `SCRIPTS_SH_COUNT`: `40 -> 36` (`-397 LOC`), `SHA256SUMS`: `98 -> 106 OK`.
