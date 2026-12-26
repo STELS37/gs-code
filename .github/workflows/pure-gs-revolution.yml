@@ -38,16 +38,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Verify Pure-GS S1-S5 fixpoint, 5 native ELF64 guards, and all apps (0 Python, 0 Node, 0 awk, 0 libc)
-        run: env -i PATH="" ./bootstrap/gs-seed.x86_64.elf supply-chain-verify .
+        run: env -i PATH="" ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} supply-chain-verify .
 
       - name: Exhaustive 49-test fail-closed native control-plane matrix
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_self_test.gs .gs-cache/cas/gs_self_test.elf --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile scripts/pure-gs/gs_self_test.gs .gs-cache/cas/gs_self_test.elf --no-isolate --cli --regions 0 --scalars 0 >/dev/null
           env -i PATH="" .gs-cache/cas/gs_self_test.elf .
 
       - name: Live Pure-GS zero-dependency runner smoke suite
-        run: mkdir -p .gs-cache/cas && env -i PATH="" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_smoke.elf --no-isolate --regions 0 --scalars 0 >/dev/null && rm -f .gs-cache/cas/ir_core_smoke.elf
+        run: mkdir -p .gs-cache/cas && env -i PATH="" ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile std/ir_core.gs .gs-cache/cas/ir_core_smoke.elf --no-isolate --regions 0 --scalars 0 >/dev/null && rm -f .gs-cache/cas/ir_core_smoke.elf
 
       - name: Agent handoff doctor report
-        run: ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_doctor.gs /tmp/gs_doctor.elf --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" /tmp/gs_doctor.elf .
+        run: ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile scripts/pure-gs/gs_doctor.gs /tmp/gs_doctor.elf --no-isolate --cli --regions 0 --scalars 0 >/dev/null && env -i PATH="" /tmp/gs_doctor.elf .

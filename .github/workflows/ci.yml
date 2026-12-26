@@ -20,11 +20,11 @@ jobs:
       - name: Phase 0 moratorium & self-host doctor/fixed-point
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs .gs-cache/cas/gs_check_phase0_moratorium.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile scripts/pure-gs/gs_check_phase0_moratorium.gs .gs-cache/cas/gs_check_phase0_moratorium.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gs_check_phase0_moratorium.elf --self-test
           [ "${{ github.event_name }}" = "pull_request" ] && .gs-cache/cas/gs_check_phase0_moratorium.elf --base "origin/${{ github.base_ref }}" || true
-          ./bootstrap/gs-seed.x86_64.elf --doctor
-          ./bootstrap/gs-seed.x86_64.elf --fixed-point
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --doctor
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --fixed-point
       - name: Control-plane graph & smart verify
         run: |
           scripts/gs graph --json >/dev/null
@@ -36,80 +36,80 @@ jobs:
           if [ -n "$CHANGED" ]; then printf '%s\n' "$CHANGED" | xargs -r -d '\n' scripts/gs verify --changed-files
           else scripts/gs verify; fi
       - name: Run unified dynamic test suite
-        run: mkdir -p .gs-cache/cas && ./bootstrap/gs-seed.x86_64.elf --compile scripts/pure-gs/gs_test_all.gs .gs-cache/cas/gs_test_all.elf --regions 0 --scalars 0 && env -i PATH="" .gs-cache/cas/gs_test_all.elf --selftest
+        run: mkdir -p .gs-cache/cas && ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --compile scripts/pure-gs/gs_test_all.gs .gs-cache/cas/gs_test_all.elf --regions 0 --scalars 0 && env -i PATH="" .gs-cache/cas/gs_test_all.elf --selftest
       - name: Blind arena & fleet cutover gates
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs .gs-cache/cas/gs_blind_arena_gate.elf
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs .gs-cache/cas/gs_blind_arena_gate.elf
           VAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" .gs-cache/cas/gs_blind_arena_gate.elf | od -An -t u1 -N8 | tr -d ' \n')"
           [ "$VAL" = "00000000" ]
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_fleet_cutover_guard.gs .gs-cache/cas/gs_fleet_cutover_guard.elf
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tools/gs-arena-gate/gs_fleet_cutover_guard.gs .gs-cache/cas/gs_fleet_cutover_guard.elf
           FVAL="$(dd if=/dev/zero bs=64 count=1 2>/dev/null | env -i PATH="" .gs-cache/cas/gs_fleet_cutover_guard.elf | od -An -t u1 -N8 | tr -d ' \n')"
           [ "$FVAL" = "00000000" ]
       - name: Arena service stack (HTTP/JSON/DNS/TLS/WAL + TCP loopback)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/arena_service_stack.gs .gs-cache/cas/arena_service_stack.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile std/arena_service_stack.gs .gs-cache/cas/arena_service_stack.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/arena_service_stack.elf
       - name: WAL cold-restart & mid-journal corruption gate (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/wal_cold_restart_gate.gs .gs-cache/cas/wal_cold_restart_gate.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/wal_cold_restart_gate.gs .gs-cache/cas/wal_cold_restart_gate.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/wal_cold_restart_gate.elf
       - name: GSSR0001 stateless compute-worker framing & dispatch gate (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/gssr_worker_dispatch.gs .gs-cache/cas/gssr_worker_dispatch.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile std/gssr_worker_dispatch.gs .gs-cache/cas/gssr_worker_dispatch.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gssr_worker_dispatch.elf
       - name: Phase 3 Compute Plane E2E (GCRA + GSSR0001 + CAS-delta, zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_plane_e2e.gs .gs-cache/cas/compute_plane_e2e.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/compute_plane_e2e.gs .gs-cache/cas/compute_plane_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_plane_e2e.elf
       - name: Phase 3 Compute Plane priority queue & burst gate (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_plane_queue_gate.gs .gs-cache/cas/compute_plane_queue_gate.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/compute_plane_queue_gate.gs .gs-cache/cas/compute_plane_queue_gate.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_plane_queue_gate.elf
       - name: Phase 3 networked compute-worker daemon E2E (TCP + GCRA + GSSR0001 + WAL, zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_worker_daemon_e2e.gs .gs-cache/cas/compute_worker_daemon_e2e.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/compute_worker_daemon_e2e.gs .gs-cache/cas/compute_worker_daemon_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_worker_daemon_e2e.elf
       - name: Phase 3 multi-worker pool & Merkle receipt handoff E2E (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_merkle_e2e.gs .gs-cache/cas/compute_pool_merkle_e2e.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/compute_pool_merkle_e2e.gs .gs-cache/cas/compute_pool_merkle_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_merkle_e2e.elf
       - name: Verify Phase 3 multi-process worker pool (drain/restart + key rotation)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_multiproc_e2e.gs .gs-cache/cas/compute_pool_multiproc_e2e.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/compute_pool_multiproc_e2e.gs .gs-cache/cas/compute_pool_multiproc_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_multiproc_e2e.elf
       - name: Verify Phase 3 worker pool crash recovery (SIGKILL + lease reassign + idempotency)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_crash_recovery_e2e.gs .gs-cache/cas/compute_pool_crash_recovery_e2e.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/compute_pool_crash_recovery_e2e.gs .gs-cache/cas/compute_pool_crash_recovery_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_crash_recovery_e2e.elf
       - name: Verify Phase 3 cascading multi-worker failure & coordinator WAL recovery
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_cascade_wal_e2e.gs .gs-cache/cas/compute_pool_cascade_wal_e2e.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/compute_pool_cascade_wal_e2e.gs .gs-cache/cas/compute_pool_cascade_wal_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_cascade_wal_e2e.elf
       - name: Verify Phase 3 streaming WAL compaction, partial-disk recovery & key rotation
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_wal_compact_e2e.gs .gs-cache/cas/compute_pool_wal_compact_e2e.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/compute_pool_wal_compact_e2e.gs .gs-cache/cas/compute_pool_wal_compact_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_wal_compact_e2e.elf
       - name: Verify Phase 3/4 live CPK1 WAL replication & leader failover
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tests/std/compute_pool_cpk1_repl_e2e.gs .gs-cache/cas/compute_pool_cpk1_repl_e2e.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tests/std/compute_pool_cpk1_repl_e2e.gs .gs-cache/cas/compute_pool_cpk1_repl_e2e.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_cpk1_repl_e2e.elf
       - name: Cross-host CPK1 wire replication & cold-restart auto-catchup (pure-GS)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_wire.gs .gs-cache/cas/compute_pool_cpk1_wire.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile std/compute_pool_cpk1_wire.gs .gs-cache/cas/compute_pool_cpk1_wire.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_cpk1_wire.elf </dev/null
       - name: Guard S3/S4 regression contract (op 395..404, k==148, <1MiB)
         run: |
@@ -125,19 +125,19 @@ jobs:
       - name: Live rt_sigaction + poll + loopback accept/getsockname E2E (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs .gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile scripts/pure-gs/gs_test_gsd_loopback_sig_poll.gs .gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gs_test_gsd_loopback_sig_poll.elf
       - name: Live epoll_create1/epoll_ctl/epoll_wait + rt_sigaction + loopback E2E (zero-libc)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile scripts/pure-gs/gs_test_gsd_epoll_sig_loopback.gs .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/gs_test_gsd_epoll_sig_loopback.elf
       - name: Verify Pillar 5 patch/replay/rollback & release seal (zero-libc)
         run: |
           CAS=.gs-cache/cas; mkdir -p "$CAS"
-          ./bootstrap/gs-seed.x86_64.elf --det-compile pillar5/deterministic-replay/p5_deterministic_replay.gs "$CAS/p5_deterministic_replay.elf" --cli --regions 0 --scalars 0
-          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_release_seal.gs "$CAS/gs_release_seal.elf" --cli --regions 0 --scalars 0
-          ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_test_patch_replay_rollback.gs "$CAS/gs_test_patch_replay_rollback.elf" --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile pillar5/deterministic-replay/p5_deterministic_replay.gs "$CAS/p5_deterministic_replay.elf" --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile scripts/pure-gs/gs_release_seal.gs "$CAS/gs_release_seal.elf" --cli --regions 0 --scalars 0
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile scripts/pure-gs/gs_test_patch_replay_rollback.gs "$CAS/gs_test_patch_replay_rollback.elf" --cli --regions 0 --scalars 0
           chmod +x "$CAS/p5_deterministic_replay.elf" "$CAS/gs_release_seal.elf" "$CAS/gs_test_patch_replay_rollback.elf"
           env -i PATH="" "$CAS/gs_test_patch_replay_rollback.elf" "$CAS/p5_deterministic_replay.elf" "$CAS/gs_release_seal.elf"
       - name: Guard GitHub Actions expressions integrity
@@ -179,7 +179,7 @@ jobs:
         run: |
           _cg_tmp="$(mktemp /tmp/gs-cg-ci-XXXXXX.elf)"
           trap 'rm -f "$_cg_tmp"' EXIT
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_catalog_gate.gs "$_cg_tmp" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tools/gs-canon/gs_catalog_gate.gs "$_cg_tmp" --dep std/slice.gs --cli --regions 0 --scalars 0 >/dev/null
           chmod 755 "$_cg_tmp"
           env -i PATH="" "$_cg_tmp" --self-test
           env -i PATH="" "$_cg_tmp" ci/checks.tsv
@@ -188,7 +188,7 @@ jobs:
         run: |
           _pi_tmp="$(mktemp /tmp/gs-pi-ci-XXXXXX.elf)"
           trap 'rm -f "$_pi_tmp"' EXIT
-          ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_passport_integrity.gs "$_pi_tmp" --cli --regions 0 --scalars 0 >/dev/null
+          ${GS_SEED:-./bootstrap/gs-seed.x86_64.elf} --det-compile tools/gs-canon/gs_passport_integrity.gs "$_pi_tmp" --cli --regions 0 --scalars 0 >/dev/null
           chmod 755 "$_pi_tmp"
           env -i PATH="" "$_pi_tmp" --self-test
           env -i PATH="" "$_pi_tmp" apps/pure-gs/gs.projects.jsonl
