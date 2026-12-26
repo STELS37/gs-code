@@ -803,6 +803,26 @@ fn check_dup_name(b:int, off:int, len:int) -> int =
     )
   );
 
+effect(mmap)
+fn dup_decl_step(b:int, i:int) -> int =
+  let cnt = rd64(b, 928) in
+  (rd64(b, 952) == 1 || i >= cnt) ? b : (
+    let e_off = rd64(b, 84000 + i * 16) in
+    let e_len = rd64(b, 84008 + i * 16) in
+    (e_len == rd64(b, 944) && dup_eq_in(b, e_off, rd64(b, 936), e_len) == 1) ? b_wr64(b, 952, 1) : b
+  );
+
+effect(mmap)
+fn check_dup_decl(b:int, off:int, len:int) -> int =
+  len <= 0 ? b : (
+    let cnt = rd64(b, 928) in
+    let b1 = sq(b, wr64(b, 936, off) + wr64(b, 944, len) + wr64(b, 952, 0)) in
+    let b2 = iterate(dup_decl_step, 64, b1) in
+    rd64(b2, 952) == 1 ? b_wr64(b2, 24, 26) : (
+      cnt >= 64 ? b2 : sq(b2, wr64(b2, 84000 + cnt * 16, off) + wr64(b2, 84008 + cnt * 16, len) + wr64(b2, 928, cnt + 1))
+    )
+  );
+
 effect(mmap, write)
 fn close_block(b:int) -> int =
   let b0 = b_wr64(b, 832, 0) in
@@ -1052,10 +1072,15 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                       let c_s = skip_ws(b, t_e, le) in
                       let c_e = scan_id(b, c_s, le) in
                       let cnt = scan_int(b, c_s, c_e) in
-                      let sw = type_width(b, t_s, t_e - t_s) in
-                      sw > 0 ? emit_array_decl(b, n_s, n_e, sw, 1, cnt) : (
-                        let ssz = find_struct_size(b, t_s, t_e - t_s) in
-                        ssz > 0 ? emit_array_decl(b, n_s, n_e, ssz, 0, cnt) : b_wr64(b, 24, 7)
+                      (n_e <= n_s || t_e <= t_s || c_e <= c_s || cnt <= 0) ? b_wr64(b, 24, 23) : (
+                        let b_d = check_dup_decl(b, n_s, n_e - n_s) in
+                        rd64(b_d, 24) != 0 ? b_d : (
+                          let sw = type_width(b_d, t_s, t_e - t_s) in
+                          sw > 0 ? emit_array_decl(b_d, n_s, n_e, sw, 1, cnt) : (
+                            let ssz = find_struct_size(b_d, t_s, t_e - t_s) in
+                            ssz > 0 ? emit_array_decl(b_d, n_s, n_e, ssz, 0, cnt) : b_wr64(b_d, 24, 7)
+                          )
+                        )
                       )
                     ) : (
                       is_kw4(b, p0, klen, 118, 105, 101, 119) == 1 ? (
@@ -1065,18 +1090,23 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                         let on_e = scan_id(b, on_s, le) in
                         let st_s = skip_ws(b, on_e, le) in
                         let st_e = scan_id(b, st_s, le) in
-                        let sz = find_struct_size(b, st_s, st_e - st_s) in
-                        sz < 0 ? b_wr64(b, 24, 5) : (
-                          let b1 = b_wr64(b, 176, rd64(b, 176) + 1) in
-                          let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
-                          let b2 = emit_slice(sq(b1, _0), v_s, v_e - v_s) in
-                          let _1 = sys_write(fd, "_STRIDE() -> int = ", 19) in
-                          let b3 = emit_int(sq(b2, _1), sz) in
-                          let _2 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
-                          let b4 = emit_slice(sq(b3, _2), v_s, v_e - v_s) in
-                          let _3 = sys_write(fd, "_at(base:int, idx:int, count:int) -> int = (idx < 0 || idx >= count) ? -1 : (base + idx * ", 90) in
-                          let b5 = emit_int(sq(b4, _3), sz) in
-                          sq(b5, sys_write(fd, ");\n", 3))
+                        (v_e <= v_s || is_kw2(b, on_s, on_e - on_s, 111, 110) != 1 || st_e <= st_s) ? b_wr64(b, 24, 24) : (
+                          let b_d = check_dup_decl(b, v_s, v_e - v_s) in
+                          rd64(b_d, 24) != 0 ? b_d : (
+                            let sz = find_struct_size(b_d, st_s, st_e - st_s) in
+                            sz < 0 ? b_wr64(b_d, 24, 5) : (
+                              let b1 = b_wr64(b_d, 176, rd64(b_d, 176) + 1) in
+                              let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+                              let b2 = emit_slice(sq(b1, _0), v_s, v_e - v_s) in
+                              let _1 = sys_write(fd, "_STRIDE() -> int = ", 19) in
+                              let b3 = emit_int(sq(b2, _1), sz) in
+                              let _2 = sys_write(fd, ";\neffect(pure)\nfn ", 18) in
+                              let b4 = emit_slice(sq(b3, _2), v_s, v_e - v_s) in
+                              let _3 = sys_write(fd, "_at(base:int, idx:int, count:int) -> int = (idx < 0 || idx >= count) ? -1 : (base + idx * ", 90) in
+                              let b5 = emit_int(sq(b4, _3), sz) in
+                              sq(b5, sys_write(fd, ");\n", 3))
+                            )
+                          )
                         )
                       ) : (
                         is_while_bounded(b, p0, klen) == 1 ? (
@@ -1087,18 +1117,23 @@ fn parse_line(b:int, ls:int, le:int) -> int =
                           let max_it = scan_int(b, m_s, m_e) in
                           let f_s = skip_ws(b, m_e, le) in
                           let f_e = scan_id(b, f_s, le) in
-                          let b1 = b_wr64(b, 184, rd64(b, 184) + 1) in
-                          let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
-                          let b2 = emit_slice(sq(b1, _0), n_s, n_e - n_s) in
-                          let _1 = sys_write(fd, "_step(s:int, i:int) -> int = s < 0 ? s : ", 41) in
-                          let b3 = emit_slice(sq(b2, _1), f_s, f_e - f_s) in
-                          let _2 = sys_write(fd, "(s, i);\neffect(pure)\nfn ", 24) in
-                          let b4 = emit_slice(sq(b3, _2), n_s, n_e - n_s) in
-                          let _3 = sys_write(fd, "_run(init:int) -> int = let r = iterate(", 40) in
-                          let b5 = emit_slice(sq(b4, _3), n_s, n_e - n_s) in
-                          let _4 = sys_write(fd, "_step, ", 7) in
-                          let b6 = emit_int(sq(b5, _4), max_it) in
-                          sq(b6, sys_write(fd, ", init) in r < 0 ? (0 - r - 1) : r;\n", 36))
+                          (n_e <= n_s || m_e <= m_s || max_it <= 0 || f_e <= f_s) ? b_wr64(b, 24, 25) : (
+                            let b_d = check_dup_decl(b, n_s, n_e - n_s) in
+                            rd64(b_d, 24) != 0 ? b_d : (
+                              let b1 = b_wr64(b_d, 184, rd64(b_d, 184) + 1) in
+                              let _0 = sys_write(fd, "effect(pure)\nfn ", 16) in
+                              let b2 = emit_slice(sq(b1, _0), n_s, n_e - n_s) in
+                              let _1 = sys_write(fd, "_step(s:int, i:int) -> int = s < 0 ? s : ", 41) in
+                              let b3 = emit_slice(sq(b2, _1), f_s, f_e - f_s) in
+                              let _2 = sys_write(fd, "(s, i);\neffect(pure)\nfn ", 24) in
+                              let b4 = emit_slice(sq(b3, _2), n_s, n_e - n_s) in
+                              let _3 = sys_write(fd, "_run(init:int) -> int = let r = iterate(", 40) in
+                              let b5 = emit_slice(sq(b4, _3), n_s, n_e - n_s) in
+                              let _4 = sys_write(fd, "_step, ", 7) in
+                              let b6 = emit_int(sq(b5, _4), max_it) in
+                              sq(b6, sys_write(fd, ", init) in r < 0 ? (0 - r - 1) : r;\n", 36))
+                            )
+                          )
                         ) : (
                           let b1 = emit_slice(b, p0, le - p0) in
                           sq(b1, sys_write(fd, "\n", 1))
@@ -1141,7 +1176,7 @@ fn cmd_lower(b:int) -> int =
                wr64(b, 112, 0) + wr64(b, 120, n) + wr64(b, 128, 0) +
                wr64(b, 136, 1) + wr64(b, 144, 0) + wr64(b, 152, 0) +
                wr64(b, 160, 0) + wr64(b, 176, 0) + wr64(b, 184, 0) +
-               wr64(b, 192, fd) + wr64(b, 600, 0) + wr64(b, 608, 0) + wr64(b, 632, 0) + wr64(b, 656, 0) + wr64(b, 664, 0) + wr64(b, 704, 0) + wr64(b, 712, 0) + wr64(b, 736, 0) + wr64(b, 744, 0) + wr64(b, 752, 0) + wr64(b, 776, 1) + wr64(b, 832, 0) in
+               wr64(b, 192, fd) + wr64(b, 600, 0) + wr64(b, 608, 0) + wr64(b, 632, 0) + wr64(b, 656, 0) + wr64(b, 664, 0) + wr64(b, 704, 0) + wr64(b, 712, 0) + wr64(b, 736, 0) + wr64(b, 744, 0) + wr64(b, 752, 0) + wr64(b, 776, 1) + wr64(b, 832, 0) + wr64(b, 928, 0) in
       let _hdr = _z != 999999999 ? sys_write(fd, "// Generated by gs_surface_lower (zero-libc, aligned, nested, array, flagset, enum, match, const, result_err, for_range, lookup_table, fsm)\n", 140) : 0 in
       let b1 = iterate(lower_line_step, 512, sq(b, _hdr)) in
       let unclosed = (rd64(b1, 56) != 0 || rd64(b1, 64) != 0 || rd64(b1, 144) != 0 || rd64(b1, 600) != 0 || rd64(b1, 656) != 0 || rd64(b1, 704) != 0 || rd64(b1, 736) != 0) ? 1 : 0 in
@@ -1152,9 +1187,17 @@ fn cmd_lower(b:int) -> int =
         let b2 = emit_int_fd(sq(b1, _e0), 1, rd64(b1, 776)) in
         let b3 = err == 21 ? sq(b2, sys_write(1, ": duplicate field/variant (code=21)\n", 36)) : (
           err == 22 ? sq(b2, sys_write(1, ": duplicate fsm transition (code=22)\n", 37)) : (
-            let _e1 = sys_write(1, ": surface error code=", 21) in
-            let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
-            sq(b2a, sys_write(1, "\n", 1))
+            err == 23 ? sq(b2, sys_write(1, ": invalid array count or syntax (code=23)\n", 42)) : (
+              err == 24 ? sq(b2, sys_write(1, ": invalid view syntax, expected 'on' (code=24)\n", 47)) : (
+                err == 25 ? sq(b2, sys_write(1, ": invalid while_bounded bound/step (code=25)\n", 45)) : (
+                  err == 26 ? sq(b2, sys_write(1, ": duplicate declaration name (code=26)\n", 39)) : (
+                    let _e1 = sys_write(1, ": surface error code=", 21) in
+                    let b2a = emit_int_fd(sq(b2, _e1), 1, err) in
+                    sq(b2a, sys_write(1, "\n", 1))
+                  )
+                )
+              )
+            )
           )
         ) in
         sq(10 + err, sys_write(1, "SURFACE_LOWER=FAIL\n", 19))
