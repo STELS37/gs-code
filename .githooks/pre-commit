@@ -2788,6 +2788,22 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/sega-cd-iso-ip-pure-gs/sega_cd_iso_
   H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/sega-cd-iso-ip-pure-gs/sega_cd_iso_ip_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
   [ "$H" = "c605362370fba548a86c1742166fdd2c312a18fb77e164d71c62dc83bbdb0db3" ] && echo "SEGA_CD_ISO_IP_PURE_GS_GATE=PASS" || { echo "SEGA_CD_ISO_IP_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/atari-2600-supercharger-pure-gs/atari_2600_supercharger_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/atari-2600-supercharger-pure-gs/atari_2600_supercharger_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "8f001d6732ce279ca3e8fa0d322ac225a60123c36f6fbd85027f56f39ac64b65" ] && echo "ATARI_2600_SUPERCHARGER_PURE_GS_GATE=PASS" || { echo "ATARI_2600_SUPERCHARGER_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/dragon32-vdk-hdr-pure-gs/dragon32_vdk_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/dragon32-vdk-hdr-pure-gs/dragon32_vdk_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "5b797762e361419852c8a3643d207221c81b1e37601108d008b9a435467c42c2" ] && echo "DRAGON32_VDK_HDR_PURE_GS_GATE=PASS" || { echo "DRAGON32_VDK_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/pcengine-bram-sav-pure-gs/pcengine_bram_sav_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/pcengine-bram-sav-pure-gs/pcengine_bram_sav_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "ecf7fba8d462eb0496df8d7ae1404b8747809c143355bac397c3aa00ccd76edf" ] && echo "PCENGINE_BRAM_SAV_PURE_GS_GATE=PASS" || { echo "PCENGINE_BRAM_SAV_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ps2-elf-irx-hdr-pure-gs/ps2_elf_irx_hdr_pure_gs_gate.elf" ]; then
+  H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ps2-elf-irx-hdr-pure-gs/ps2_elf_irx_hdr_pure_gs_gate.elf" | sha256sum | cut -d' ' -f1)
+  [ "$H" = "4c9e593b05c20209ee3c1bd93a16a77e619fff98ade388ae59b79f60571f5a8b" ] && echo "PS2_ELF_IRX_HDR_PURE_GS_GATE=PASS" || { echo "PS2_ELF_IRX_HDR_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
