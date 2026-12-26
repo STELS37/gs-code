@@ -67,13 +67,13 @@ fn el_bpf_fixed_fd(s:ints,nr:int,fd:int) -> ints =
  el_bpf_ret(el_bpf_check(el_bpf_check(el_bpf(s,21,0,7,nr),16,fd),20,0),1);
 
 fn el_bpf_rw_mut(s:ints,allow_fs_rw:int) -> ints =
- allow_fs_rw==1?el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,319),1),21,0,1,268),1),21,0,1,258),1),21,0,1,263),1),21,0,1,316),1),21,0,1,82),1),21,0,1,83),1),21,0,1,87),1),21,0,1,90),1),21,0,1,77),1),21,0,1,88),1),21,0,1,91),1),21,0,1,92),1),21,0,1,93),1),21,0,1,280),1),21,0,1,75),1),21,0,1,18),1):s;
+ allow_fs_rw==1?el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,86),1),21,0,1,319),1),21,0,1,268),1),21,0,1,258),1),21,0,1,263),1),21,0,1,316),1),21,0,1,82),1),21,0,1,83),1),21,0,1,87),1),21,0,1,90),1),21,0,1,77),1),21,0,1,88),1),21,0,1,91),1),21,0,1,92),1),21,0,1,93),1),21,0,1,280),1),21,0,1,75),1),21,0,1,18),1):s;
 fn el_bpf_fs_ext(s:ints) -> ints =
  el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,267),1),21,0,1,79),1),21,0,1,72),1),21,0,1,332),1),21,0,1,437),1),21,0,1,17),1),21,0,1,138),1);
 fn el_bpf_time_ext(s:ints) -> ints =
  el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,318),1),21,0,1,35),1),21,0,1,230),1);
 fn el_bpf_proc_ext(s:ints) -> ints =
- el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,56),1),21,0,1,62),1),21,0,1,247),1),21,0,1,39),1),21,0,1,102),1),21,0,1,22),1);
+ el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,107),1),21,0,1,56),1),21,0,1,62),1),21,0,1,247),1),21,0,1,39),1),21,0,1,102),1),21,0,1,22),1);
 fn el_bpf_net_ext(s:ints) -> ints =
  el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(el_bpf_ret(el_bpf(s,21,0,1,42),1),21,0,1,44),1),21,0,1,45),1),21,0,1,49),1),21,0,1,50),1),21,0,1,54),1),21,0,1,288),1),21,0,1,291),1),21,0,1,233),1);
 fn el_seccomp_filter_caps(s:ints,allow_time:int,allow_fs_ro:int,allow_fs_rw:int,allow_net_tcp:int,allow_mem:int,allow_fs_dir:int,allow_proc:int) -> ints =
@@ -203,7 +203,7 @@ fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flag
  ints_set(s,0,0) :
  el_emit_tail((let __eff=arena_get(g,7), __cli=((flags >> 8) & 1), __iso=(((flags >> 2) & 1)==1?1:0), __ia_t=((((flags >> 3) & 1)==1||((__eff >> 7) & 1)==1)?1:0), __ia_rw=((((flags >> 5) & 1)==1||((__eff >> 2) & 1)==1)?1:0), __ia_ro=((((flags >> 4) & 1)==1||(((__eff & 3)!=0||((__eff >> 3) & 1)==1)&&__ia_rw==0))?1:0), __ia_nt=((((flags >> 6) & 1)==1||((__eff >> 4) & 1)==1||((__eff >> 5) & 1)==1)?1:0), __ia_mm=((((flags >> 7) & 1)==1||((__eff >> 6) & 1)==1)?1:0), __any_rd=((__ia_ro==1||__ia_rw==1||__ia_nt==1)?1:0), __any_wr=((__ia_rw==1||__ia_nt==1)?1:0), __any_fs=((__ia_ro==1||__ia_rw==1)?1:0), __ia_dir=(((((flags >> 10) & 1)==1||((__eff >> 13) & 1)==1)&&__any_fs==1)?1:0), __ia_pr=((((__eff >> 9) & 15)!=0)?1:0) in let __lv1004_0=arena_get(g,3),__lv1004_1=arena_get(g,4),
      __lv1004_2=(__lv1004_0+__lv1004_1)*8,__lv1004_3=__lv1004_2+(__lv1004_0*2+__lv1004_1)*8+((__lv1004_0 & 1)*8) in
- ((((flags >> 10) & 1)==1&&__any_fs==0)?ints_set(s,0,0):(let __s_hdr=(__iso==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+15*__ia_t+32*__any_fs+36*__ia_rw+26*__ia_nt+4*__ia_mm+2*__ia_dir+32*__ia_pr,
+ ((((flags >> 10) & 1)==1&&__any_fs==0)?ints_set(s,0,0):(let __s_hdr=(__iso==1?(el_seccomp_filter_caps((let __lv1004_4=57+2*__any_rd-3*__any_wr+15*__ia_t+32*__any_fs+38*__ia_rw+26*__ia_nt+4*__ia_mm+2*__ia_dir+34*__ia_pr,
      __lv1004_5=14+__lv1004_4*8,
      __lv1004_6=el_b5(el_b5(el_b5((((__eff>0||__cli==1)?el_b3(el_header(s),73,137,231):el_header(s))),184,157,0,0,0),191,38,0,0,0),190,1,0,0,0),
      __lv1004_7=el_b5(el_b5(__lv1004_6,49,210,69,49,210),69,49,192,15,5),
