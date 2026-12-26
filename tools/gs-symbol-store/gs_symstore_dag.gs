@@ -5161,7 +5161,7 @@ fn init_occ_strs_5(b:int) -> int =
   b + (z & 0);
 effect(mmap)
 fn init_occ_strs_6(b:int) -> int =
-  let z = buf_set_byte(b, 21188, 0) + buf_set_byte(b, 21192, 125) + buf_set_byte(b, 21193, 10) + buf_set_byte(b, 21194, 0) + buf_set_byte(b, 21200, 123) + buf_set_byte(b, 21201, 34) + buf_set_byte(b, 21202, 111) + buf_set_byte(b, 21203, 112) + buf_set_byte(b, 21204, 34) + buf_set_byte(b, 21205, 58) + buf_set_byte(b, 21206, 34) + buf_set_byte(b, 21207, 103) + buf_set_byte(b, 21208, 99) + buf_set_byte(b, 21209, 34) + buf_set_byte(b, 21210, 44) + buf_set_byte(b, 21211, 34) + buf_set_byte(b, 21212, 100) + buf_set_byte(b, 21213, 114) + buf_set_byte(b, 21214, 121) + buf_set_byte(b, 21215, 95) + buf_set_byte(b, 21216, 114) + buf_set_byte(b, 21217, 117) + buf_set_byte(b, 21218, 110) + buf_set_byte(b, 21219, 34) + buf_set_byte(b, 21220, 58) + buf_set_byte(b, 21221, 0) + buf_set_byte(b, 21228, 44) + buf_set_byte(b, 21229, 34) + buf_set_byte(b, 21230, 111) + buf_set_byte(b, 21231, 107) + buf_set_byte(b, 21232, 34) + buf_set_byte(b, 21233, 58) + buf_set_byte(b, 21234, 49) + buf_set_byte(b, 21235, 125) + buf_set_byte(b, 21236, 10) + buf_set_byte(b, 21237, 0) in
+  let z = buf_set_byte(b, 21188, 0) + buf_set_byte(b, 21192, 125) + buf_set_byte(b, 21193, 10) + buf_set_byte(b, 21194, 0) + buf_set_byte(b, 21200, 123) + buf_set_byte(b, 21201, 34) + buf_set_byte(b, 21202, 111) + buf_set_byte(b, 21203, 112) + buf_set_byte(b, 21204, 34) + buf_set_byte(b, 21205, 58) + buf_set_byte(b, 21206, 34) + buf_set_byte(b, 21207, 103) + buf_set_byte(b, 21208, 99) + buf_set_byte(b, 21209, 34) + buf_set_byte(b, 21210, 44) + buf_set_byte(b, 21211, 34) + buf_set_byte(b, 21212, 100) + buf_set_byte(b, 21213, 114) + buf_set_byte(b, 21214, 121) + buf_set_byte(b, 21215, 95) + buf_set_byte(b, 21216, 114) + buf_set_byte(b, 21217, 117) + buf_set_byte(b, 21218, 110) + buf_set_byte(b, 21219, 34) + buf_set_byte(b, 21220, 58) + buf_set_byte(b, 21221, 0) + buf_set_byte(b, 21228, 44) + buf_set_byte(b, 21229, 34) + buf_set_byte(b, 21230, 111) + buf_set_byte(b, 21231, 107) + buf_set_byte(b, 21232, 34) + buf_set_byte(b, 21233, 58) + buf_set_byte(b, 21234, 49) + buf_set_byte(b, 21235, 125) + buf_set_byte(b, 21236, 10) + buf_set_byte(b, 21237, 0) + buf_set_byte(b, 21240, 69) + buf_set_byte(b, 21241, 95) + buf_set_byte(b, 21242, 73) + buf_set_byte(b, 21243, 78) + buf_set_byte(b, 21244, 86) + buf_set_byte(b, 21245, 65) + buf_set_byte(b, 21246, 82) + buf_set_byte(b, 21247, 73) + buf_set_byte(b, 21248, 65) + buf_set_byte(b, 21249, 78) + buf_set_byte(b, 21250, 84) + buf_set_byte(b, 21251, 0) + buf_set_byte(b, 21260, 102) + buf_set_byte(b, 21261, 105) + buf_set_byte(b, 21262, 120) + buf_set_byte(b, 21263, 95) + buf_set_byte(b, 21264, 115) + buf_set_byte(b, 21265, 121) + buf_set_byte(b, 21266, 110) + buf_set_byte(b, 21267, 116) + buf_set_byte(b, 21268, 97) + buf_set_byte(b, 21269, 120) + buf_set_byte(b, 21270, 95) + buf_set_byte(b, 21271, 101) + buf_set_byte(b, 21272, 102) + buf_set_byte(b, 21273, 102) + buf_set_byte(b, 21274, 101) + buf_set_byte(b, 21275, 99) + buf_set_byte(b, 21276, 116) + buf_set_byte(b, 21277, 95) + buf_set_byte(b, 21278, 99) + buf_set_byte(b, 21279, 111) + buf_set_byte(b, 21280, 110) + buf_set_byte(b, 21281, 116) + buf_set_byte(b, 21282, 114) + buf_set_byte(b, 21283, 97) + buf_set_byte(b, 21284, 99) + buf_set_byte(b, 21285, 116) + buf_set_byte(b, 21286, 0) in
   b + (z & 0);
 effect(mmap)
 fn init_occ_strs(b:int) -> int = init_occ_strs_6(init_occ_strs_5(init_occ_strs_4(init_occ_strs_3(init_occ_strs_2(init_occ_strs_1(init_occ_strs_0(b)))))));
@@ -5174,11 +5174,85 @@ fn append_file_sync(b:int, path_off:int, data_off:int, len:int) -> int =
    let c0 = sys_close(fd) in
    (wr >= 0 && fs >= -999999999 && c0 >= -999999999) ? 0 : -1);
 
+// ---- Fail-closed parse/effect/signature invariant check for .gs source ----
+// Scalar slots (free in gs_symstore_dag.gs):
+//   3432=paren, 3440=brace, 3448=brack, 3456=in_str, 3464=in_cmt, 3472=esc,
+//   3480=err, 3488=src_off, 3496=fn_cnt, 3504=arrow_cnt, 3512=in_eff, 3520=src_len, 3528=eff_chars
+fn is_id_ch(c:int) -> int =
+  ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
+
+fn is_eff_ch(c:int) -> int =
+  (is_id_ch(c) != 0 || c == 44 || c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
+
+effect(mmap)
+fn ver_step(b:int, i:int) -> int =
+  let err = rd64(b, 3480) in
+  let off = rd64(b, 3488) in
+  let slen = rd64(b, 3520) in
+  let c = err != 0 ? 0 : buf_byte(b, off + i) in
+  let in_cmt = rd64(b, 3464) in
+  let in_str = rd64(b, 3456) in
+  let esc = rd64(b, 3472) in
+  let in_eff = rd64(b, 3512) in
+  let z_tok = (err != 0 || in_cmt != 0 || in_str != 0 || in_eff != 0) ? 0 :
+    (let prev_ok = (i == 0 || is_id_ch(buf_byte(b, off + i - 1)) == 0) ? 1 : 0 in
+     let z_fn = (prev_ok == 1 && i + 2 < slen && c == 102 &&
+                 buf_byte(b, off + i + 1) == 110 &&
+                 (buf_byte(b, off + i + 2) == 32 || buf_byte(b, off + i + 2) == 9)) ?
+                wr64(b, 3496, rd64(b, 3496) + 1) : 0 in
+     let z_ar = (i + 1 < slen && c == 45 && buf_byte(b, off + i + 1) == 62) ?
+                wr64(b, 3504, rd64(b, 3504) + 1) : 0 in
+     let z_ef = (prev_ok == 1 && i + 6 < slen && c == 101 &&
+                 buf_byte(b, off + i + 1) == 102 && buf_byte(b, off + i + 2) == 102 &&
+                 buf_byte(b, off + i + 3) == 101 && buf_byte(b, off + i + 4) == 99 &&
+                 buf_byte(b, off + i + 5) == 116 && buf_byte(b, off + i + 6) == 40) ?
+                wr64(b, 3512, 1) : 0 in
+     z_fn + z_ar + z_ef) in
+  let z = err != 0 ? 0 :
+    (c == 0 ? wr64(b, 3480, 1) :
+     (in_cmt != 0 ? (c == 10 ? wr64(b, 3464, 0) : 0) :
+      (in_str != 0 ?
+        (esc != 0 ? wr64(b, 3472, 0) :
+         (c == 92 ? wr64(b, 3472, 1) : (c == 34 ? wr64(b, 3456, 0) : 0))) :
+        (in_eff == 2 ?
+          (c == 41 ?
+            ((rd64(b, 3528) <= 0 ? wr64(b, 3480, 6) : 0) +
+             wr64(b, 3512, 0) + wr64(b, 3528, 0) +
+             (rd64(b, 3432) <= 0 ? wr64(b, 3480, 2) : wr64(b, 3432, rd64(b, 3432) - 1))) :
+           (is_eff_ch(c) == 0 ? wr64(b, 3480, 5) :
+            (is_id_ch(c) != 0 ? wr64(b, 3528, rd64(b, 3528) + 1) : 0))) :
+         (in_eff == 1 && c == 40 ?
+            (wr64(b, 3512, 2) + wr64(b, 3528, 0) + wr64(b, 3432, rd64(b, 3432) + 1)) :
+          (c == 47 && i + 1 < slen && buf_byte(b, off + i + 1) == 47 ? wr64(b, 3464, 1) :
+           (c == 34 ? wr64(b, 3456, 1) :
+            (c == 40 ? wr64(b, 3432, rd64(b, 3432) + 1) :
+             (c == 41 ? (rd64(b, 3432) <= 0 ? wr64(b, 3480, 2) : wr64(b, 3432, rd64(b, 3432) - 1)) :
+              (c == 123 ? wr64(b, 3440, rd64(b, 3440) + 1) :
+               (c == 125 ? (rd64(b, 3440) <= 0 ? wr64(b, 3480, 3) : wr64(b, 3440, rd64(b, 3440) - 1)) :
+                (c == 91 ? wr64(b, 3448, rd64(b, 3448) + 1) :
+                 (c == 93 ? (rd64(b, 3448) <= 0 ? wr64(b, 3480, 4) : wr64(b, 3448, rd64(b, 3448) - 1)) : 0))))))))))))) in
+  b + ((z_tok + z) & 0);
+
+effect(mmap)
+fn verify_gs_source(b:int, src_off:int, len:int) -> int =
+  len <= 0 ? -1 :
+  (let z = wr64(b, 3432, 0) + wr64(b, 3440, 0) + wr64(b, 3448, 0) +
+           wr64(b, 3456, 0) + wr64(b, 3464, 0) + wr64(b, 3472, 0) +
+           wr64(b, 3480, 0) + wr64(b, 3488, src_off) +
+           wr64(b, 3496, 0) + wr64(b, 3504, 0) + wr64(b, 3512, 0) +
+           wr64(b, 3520, len) + wr64(b, 3528, 0) in
+   let b1 = iterate(ver_step, len, b + (z & 0)) in
+   (rd64(b1, 3480) == 0 && rd64(b1, 3456) == 0 && rd64(b1, 3512) == 0 &&
+    rd64(b1, 3432) == 0 && rd64(b1, 3440) == 0 && rd64(b1, 3448) == 0 &&
+    rd64(b1, 3504) >= rd64(b1, 3496)) ? 0 : -1);
+
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn occ_commit_core(b:int, emit_json:int) -> int =
   let prop_len = read_file_into(b, 14480, 262144, 1048576) in
   prop_len <= 0 ?
     (emit_json != 0 ? (let e = emit_err(b, 16783, 14480, 16820) in (e >= 0 ? 1 : 1)) : 1) :
+  (verify_gs_source(b, 262144, prop_len) != 0 ?
+    (emit_json != 0 ? (let e = emit_err(b, 21240, 14480, 21260) in (e >= 0 ? 4 : 4)) : 4) :
   (ensure_dag_dirs(b, 8192) != 0 ?
     (emit_json != 0 ? (let e = emit_err(b, 16762, 8192, 16820) in (e >= 0 ? 1 : 1)) : 1) :
   (let b_txd = build_path4(b, 12160, 8192, 20784, 0, 0) in
@@ -5274,7 +5348,7 @@ fn occ_commit_core(b:int, emit_json:int) -> int =
             let bo3 = out_cstr(bo2, 20852) in let bo4 = out_cstr(bo3, prev_str) in
             let bo5 = out_cstr(bo4, 20912) in let bo6 = out_bytes(bo5, 12928, 64) in
             let bo7 = out_cstr(bo6, 20928) in let fl = out_flush(bo7, 1) in
-            fl >= -999999999 ? 0 : 0) : 0)))))))));
+            fl >= -999999999 ? 0 : 0) : 0))))))))));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn cmd_lease(b:int) -> int =
@@ -5319,6 +5393,28 @@ fn cmd_occ_commit(b:int) -> int =
    (let b5 = copy_argv(b4, 6, 15104) in
     occ_commit_core(b5, 1)));
 
+// Pass 1: fail-closed validation of source parse/effect invariants + OCC base for ALL entries
+effect(mmap, openat, fstat, read, close)
+fn batch_val_step(b:int, i:int) -> int =
+  let err = rd64(b, 3424) in
+  let argc = rd64(b, 3400) in
+  let idx = 3 + i * 3 in
+  (err != 0 || (idx + 2) >= argc) ? b :
+  (let b1 = copy_argv(b, idx, 8500000) in
+   let b2 = copy_argv(b1, idx + 1, 14480) in
+   let b3 = copy_argv(b2, idx + 2, 15104) in
+   let prop_len = read_file_into(b3, 14480, 262144, 1048576) in
+   prop_len <= 0 ? (b3 + (wr64(b3, 3424, 1) & 0)) :
+   (verify_gs_source(b3, 262144, prop_len) != 0 ? (b3 + (wr64(b3, 3424, 4) & 0)) :
+    (let symlen = slen_at(b3, 8500000, 256) in
+     let b4 = sha256_hex_at(b3, 8500000, symlen, 12800) in
+     let b5 = make_shard2(b4, 13696, 12800) in
+     let b6 = make_sha_file(b5, 12672, 12800, 16551) in
+     let b7 = build_path4(b6, 10112, 8192, 16406, 13696, 12672) in
+     let has_prev = read_ref_record(b7, 10112, 13184, 13440, 13312) == 0 ? 1 : 0 in
+     let prev_str = has_prev != 0 ? 13184 : 16683 in
+     seq_at(b7, 15104, prev_str, 128) == 0 ? (b7 + (wr64(b7, 3424, 3) & 0)) : b7)));
+
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn batch_commit_step(b:int, i:int) -> int =
   let argc = rd64(b, 3400) in
@@ -5338,14 +5434,22 @@ fn cmd_batch_commit(b:int) -> int =
   (let b1 = copy_argv(b, 2, 8192) in
    let n = (argc - 3) / 3 in
    let z = wr64(b1, 3400, argc) + wr64(b1, 3416, 0) + wr64(b1, 3424, 0) in
-   let b2 = (z & 0) + (n > 0 ? iterate(batch_commit_step, n, b1) : b1) in
-   let ok_c = rd64(b2, 3416) in
-   let fail_c = rd64(b2, 3424) in
-   let bo = out_reset(b2) in
-   let bo1 = out_cstr(bo, 21148) in let bo2 = out_i64(bo1, ok_c) in
-   let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, fail_c) in
-   let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
-   (fl >= -999999999 && fail_c == 0) ? 0 : 3);
+   let bv = (z & 0) + (n > 0 ? iterate(batch_val_step, n, b1) : b1) in
+   let val_err = rd64(bv, 3424) in
+   val_err != 0 ?
+     (let bo = out_reset(bv) in
+      let bo1 = out_cstr(bo, 21148) in let bo2 = out_i64(bo1, 0) in
+      let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, n) in
+      let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
+      fl >= -999999999 ? val_err : val_err) :
+     (let b2 = n > 0 ? iterate(batch_commit_step, n, bv) : bv in
+      let ok_c = rd64(b2, 3416) in
+      let fail_c = rd64(b2, 3424) in
+      let bo = out_reset(b2) in
+      let bo1 = out_cstr(bo, 21148) in let bo2 = out_i64(bo1, ok_c) in
+      let bo3 = out_cstr(bo2, 21180) in let bo4 = out_i64(bo3, fail_c) in
+      let bo5 = out_cstr(bo4, 21192) in let fl = out_flush(bo5, 1) in
+      (fl >= -999999999 && fail_c == 0) ? 0 : 3));
 
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
 fn cmd_gc(b:int) -> int =
