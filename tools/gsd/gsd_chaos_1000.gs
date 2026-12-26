@@ -401,8 +401,8 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let argc = cli_argc() in
   argc < 2 ? run_chaos(b) :
   let a1 = cli_argv_ptr(1) in
-  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102) ?
+  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
     run_chaos(b) :
-  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 101 && buf_byte(a1, 3) == 110 && buf_byte(a1, 4) == 100 && buf_byte(a1, 5) == 117) ?
+  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 101 && buf_byte(a1, 3) == 110 && buf_byte(a1, 4) == 100 && buf_byte(a1, 5) == 117 && buf_byte(a1, 6) == 114 && buf_byte(a1, 7) == 97 && buf_byte(a1, 8) == 110 && buf_byte(a1, 9) == 99 && buf_byte(a1, 10) == 101 && buf_byte(a1, 11) == 0) ?
     run_endurance_10k(b) :
     2;
