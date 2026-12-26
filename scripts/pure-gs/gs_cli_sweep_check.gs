@@ -1,0 +1,624 @@
+// Pure-GS zero-libc CLI Sweep Differential Parity Orchestrator (scripts/pure-gs/gs_cli_sweep_check.elf).
+// Replaces scripts/gs-cli-sweep-check.sh with standalone deterministic ELF64 (0 libc, 0 sh).
+// Invokes scripts/pure-gs/gs_build_cli.elf directly (fixing the legacy `sh -n gs_build_cli.elf` bug).
+//
+// Usage:
+//   gs_cli_sweep_check.elf --selftest
+//   gs_cli_sweep_check.elf <dir> [--args "--selftest"] [--require-cli] [--limit N] [--no-fast-launcher]
+
+fn c_b(p:int, i:int) -> int = buf_byte(p, i) & 255;
+fn wb(p:int, i:int, v:int) -> int =
+  let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
+fn wr32(p:int, i:int, v:int) -> int =
+  let a = wb(p, i, v) in
+  let b = wb(a, i + 1, v >> 8) in
+  let c = wb(b, i + 2, v >> 16) in
+  wb(c, i + 3, v >> 24);
+fn wr64(p:int, i:int, v:int) -> int =
+  let a = wr32(p, i, v & 4294967295) in
+  wr32(a, i + 4, (v >> 32) & 4294967295);
+fn rd32(p:int, i:int) -> int =
+  c_b(p, i) | (c_b(p, i + 1) << 8) | (c_b(p, i + 2) << 16) | (c_b(p, i + 3) << 24);
+fn rd64(p:int, i:int) -> int =
+  (rd32(p, i) & 4294967295) | ((rd32(p, i + 4) & 4294967295) << 32);
+fn load_i32(p:int) -> int = rd32(p, 0);
+
+// ---- Basic C-string helpers ----
+fn cstrlen_step(i:int, k:int, p:int) -> int = c_b(p, i) == 0 ? i : i + 1;
+fn cstrlen(p:int) -> int = p == 0 ? 0 : iterate(cstrlen_step, 4096, 0, p);
+
+fn cstreq_step(st:int, k:int, a:int, b:int) -> int =
+  st < 0 ? st :
+  let ca = c_b(a, st) in
+  let cb = c_b(b, st) in
+  ca != cb ? (0 - 1) : (ca == 0 ? (0 - 2) : st + 1);
+fn cstreq(a:int, b:int) -> int =
+  let r = iterate(cstreq_step, 4096, 0, a, b) in r == (0 - 2) ? 1 : 0;
+
+fn cpy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
+  i >= n ? i : (let u = wb(dst, i, c_b(src, i)) in i + 1 + (u & 0));
+fn cpy(dst:int, src:int, n:int) -> int =
+  n <= 0 ? 0 : iterate(cpy_step, n, 0, dst, src, n);
+
+fn ccat_step(i:int, k:int, dst:int, off:int, src:int) -> int =
+  i < 0 ? i :
+  let c = c_b(src, i) in
+  let u = wb(dst, off + i, c) in
+  c == 0 ? (0 - 1 - i) : i + 1 + (u & 0);
+fn cappend(dst:int, off:int, src:int) -> int =
+  let r = iterate(ccat_step, 4096, 0, dst, off, src) in
+  r < 0 ? (off + (0 - 1 - r)) : off + r;
+
+fn join_path(dst:int, base:int, rel:int) -> int =
+  let n1 = cappend(dst, 0, base) in
+  cappend(dst, n1, rel);
+
+// ---- Unsigned integer parse & format ----
+fn fmt_u64_rev(st:int, k:int, buf:int) -> int =
+  let cur = st >> 16 in
+  let len = st & 65535 in
+  (cur == 0 && len > 0) ? st :
+  let d = cur % 10 in
+  let u = wb(buf, len, 48 + d) in
+  (((cur / 10) << 16) | (len + 1)) + (u & 0);
+fn cpy_rev_step(i:int, k:int, dst:int, tmp:int, len:int) -> int =
+  i >= len ? i : (let u = wb(dst, i, c_b(tmp, len - 1 - i)) in i + 1 + (u & 0));
+fn fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
+  v == 0 ? (let u = wb(dst, off, 48) in let z = wb(dst, off + 1, 0) in off + 1 + ((u + z) & 0)) :
+  let st = iterate(fmt_u64_rev, 24, (v << 16), tmp) in
+  let len = st & 65535 in
+  let u = iterate(cpy_rev_step, len, 0, dst + off, tmp, len) in
+  let z = wb(dst, off + len, 0) in
+  off + len + ((u + z) & 0);
+
+fn parse_u64_step(st:int, k:int, p:int) -> int =
+  st < 0 ? st :
+  let idx = st >> 32 in
+  let acc = st & 4294967295 in
+  let c = c_b(p, idx) in
+  c == 0 ? st :
+  (c >= 48 && c <= 57) ? (((idx + 1) << 32) | (acc * 10 + (c - 48))) :
+  (0 - 1);
+fn parse_u64(p:int) -> int =
+  (p == 0 || c_b(p, 0) == 0) ? 0 :
+  let st = iterate(parse_u64_step, 16, 0, p) in
+  st < 0 ? 0 : (st & 4294967295);
+
+// ---- Substring search for "--cli" in buffer ----
+fn has_cli_at(buf:int, i:int) -> int =
+  (c_b(buf, i) == 45 && c_b(buf, i + 1) == 45 && c_b(buf, i + 2) == 99 &&
+   c_b(buf, i + 3) == 108 && c_b(buf, i + 4) == 105) ? 1 : 0;
+fn find_cli_step(st:int, k:int, buf:int, lim:int) -> int =
+  st < 0 ? st :
+  st >= lim ? st :
+  has_cli_at(buf, st) == 1 ? (0 - 1) : st + 1;
+
+// ---- I/O helpers ----
+fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
+  off >= n ? off :
+  let r = sys_write(fd, buf + off, n - off) in
+  r <= 0 ? n : off + r;
+fn wr_all(fd:int, buf:int, n:int) -> int =
+  n <= 0 ? 0 : iterate(wr_all_step, 4096, 0, fd, buf, n);
+
+fn rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
+  off >= cap ? off :
+  let r = sys_read(fd, buf + off, cap - off) in
+  r <= 0 ? off : off + r;
+fn rd_all(fd:int, buf:int, cap:int) -> int =
+  cap <= 0 ? 0 : iterate(rd_all_step, 65536, 0, fd, buf, cap);
+
+fn emit_c(fd:int, p:int) -> int = wr_all(fd, p, cstrlen(p));
+fn emit_u64(fd:int, v:int, sc:int) -> int =
+  let n = fmt_u64(sc, 0, v, sc + 64) in wr_all(fd, sc, n);
+
+fn file_exists(path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
+
+fn dir_exists(path:int) -> int =
+  // O_RDONLY | O_DIRECTORY = 65536
+  let fd = sys_openat(0 - 100, path, 65536, 0) in
+  fd < 0 ? 0 : (let c = sys_close(fd) in 1 + (c & 0));
+
+fn read_file(path:int, buf:int, cap:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = rd_all(fd, buf, cap) in
+  let c = sys_close(fd + (n & 0)) in
+  n + (c & 0);
+
+fn wait_rc(stp:int) -> int =
+  let w = load_i32(stp) in
+  (w & 127) == 0 ? ((w >> 8) & 255) : (128 + (w & 127));
+
+// Spawn child with empty envp, optional stdin/stdout/stderr paths (0 = inherit).
+fn spawn_redir(bin:int, av:int, ev:int, stp:int, in_p:int, out_p:int, err_p:int) -> int =
+  let u = wr64(ev, 0, 0) in
+  let pid = sys_fork() + (u & 0) in
+  pid == 0 ? (
+    let si = in_p == 0 ? 0 : (
+      let fd = sys_openat(0 - 100, in_p, 0, 0) in
+      fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 0) in sys_close(fd + (d & 0)))
+    ) in
+    let so = out_p == 0 ? (si & 0) : (
+      let fd = sys_openat(0 - 100, out_p + (si & 0), 577, 420) in
+      fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 1) in sys_close(fd + (d & 0)))
+    ) in
+    let se = err_p == 0 ? (so & 0) : (
+      let fd = sys_openat(0 - 100, err_p + (so & 0), 577, 420) in
+      fd < 0 ? sys_exit(126) : (let d = sys_dup2(fd, 2) in sys_close(fd + (d & 0)))
+    ) in
+    let ex = sys_execve(bin + (se & 0), av, ev) in
+    sys_exit(127 + (ex & 0))
+  ) :
+  pid < 0 ? 127 :
+  let wt = sys_wait4(pid, stp, 0, 0) in
+  wt <= 0 ? 127 : wait_rc(stp);
+
+// ---- Path dirname ----
+fn find_last_slash_step(st:int, k:int, p:int) -> int =
+  let idx = st >> 16 in
+  let best = (st & 65535) - 1 in
+  let c = c_b(p, idx) in
+  c == 0 ? st :
+  let nb = c == 47 ? idx : best in
+  ((idx + 1) << 16) | (nb + 1);
+
+fn dirname_of(dst:int, src:int) -> int =
+  let st = iterate(find_last_slash_step, 4096, 0, src) in
+  let best = (st & 65535) - 1 in
+  best < 0 ? (let u = wb(dst, 0, 46) in let z = wb(dst, 1, 0) in dst + ((u + z) & 0)) :
+  best == 0 ? (let u = wb(dst, 0, 47) in let z = wb(dst, 1, 0) in dst + ((u + z) & 0)) :
+  let c = cpy(dst, src, best) in
+  let z = wb(dst, best, 0) in
+  dst + ((c + z) & 0);
+
+// ---- String table helpers ----
+fn ps1(s:int, off:int, c0:int) -> int = wb(s, off, c0);
+fn ps4(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
+  wb(s, off, c0) + wb(s, off + 1, c1) + wb(s, off + 2, c2) + wb(s, off + 3, c3);
+fn ps8(s:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
+  ps4(s, off, c0, c1, c2, c3) + ps4(s, off + 4, c4, c5, c6, c7);
+
+// Offsets inside string table S
+fn O_nl() -> int = 0;            // "\n"
+fn O_sp() -> int = 4;            // " "
+fn O_dash2() -> int = 8;         // "--"
+fn O_devnull() -> int = 16;      // "/dev/null"
+fn O_find() -> int = 32;         // "/usr/bin/find"
+fn O_f_maxd() -> int = 56;       // "-maxdepth"
+fn O_two() -> int = 72;          // "2"
+fn O_f_type() -> int = 76;       // "-type"
+fn O_f_f() -> int = 84;          // "f"
+fn O_f_name() -> int = 88;       // "-name"
+fn O_glob_gs() -> int = 96;      // "*.gs"
+fn O_ext_elf() -> int = 104;     // ".elf"
+fn O_tmp_pfx() -> int = 112;     // "/tmp/gs-swp-"
+fn O_s_list() -> int = 136;      // ".list"
+fn O_s_cand() -> int = 148;      // ".cand.elf"
+fn O_s_err() -> int = 164;       // ".err"
+fn O_s_zero() -> int = 172;      // "0"
+fn O_s_one() -> int = 176;       // "1"
+
+// Flags
+fn O_f_help() -> int = 184;      // "--help"
+fn O_f_h() -> int = 196;         // "-h"
+fn O_f_self() -> int = 204;      // "--selftest"
+fn O_f_args() -> int = 220;      // "--args"
+fn O_f_reqcli() -> int = 232;    // "--require-cli"
+fn O_f_limit() -> int = 252;     // "--limit"
+fn O_f_nofast() -> int = 264;    // "--no-fast-launcher"
+fn O_f_cli() -> int = 288;       // "--cli"
+fn O_f_reg() -> int = 296;       // "--regions"
+fn O_f_scl() -> int = 312;       // "--scalars"
+fn O_f_scres() -> int = 328;     // "--scalar-result"
+fn O_f_exprc() -> int = 348;     // "--expect-rc"
+
+// Rel paths
+fn O_p_bcli() -> int = 368;      // "/gs_build_cli.elf"
+fn O_p_comp() -> int = 392;      // "/gs-selfhost-compile.sh"
+
+// Modes
+fn O_m_en() -> int = 424;        // "enabled"
+fn O_m_pend() -> int = 436;      // "pending_s5"
+
+// Messages
+fn O_usage() -> int = 456;       // 96 bytes max
+fn O_msg_missopt() -> int = 560; // "GS_CLI_SWEEP_CHECK=FAIL reason=missing_option_value opt="
+fn O_msg_unkopt() -> int = 624;  // "GS_CLI_SWEEP_CHECK=FAIL reason=unknown_option opt="
+fn O_msg_missdir() -> int = 688; // "GS_CLI_SWEEP_CHECK=FAIL reason=missing_dir dir="
+fn O_msg_blocked() -> int = 744; // "GS_CLI_SWEEP_CHECK=BLOCKED dir="
+fn O_msg_blkr() -> int = 784;    // " reason=cli_flag_unsupported_in_s5 cli_mode="
+fn O_msg_done() -> int = 840;    // "GS_CLI_SWEEP_CHECK=DONE dir="
+fn O_msg_tot() -> int = 880;     // " total="
+fn O_msg_pass() -> int = 892;    // " pass="
+fn O_msg_fail() -> int = 904;    // " fail="
+fn O_msg_blk() -> int = 916;     // " blocked_s5="
+fn O_msg_skip() -> int = 936;    // " skip="
+fn O_msg_cm() -> int = 948;      // " cli_mode="
+fn O_msg_st_mb() -> int = 968;   // "GS_CLI_SWEEP_SELFTEST=FAIL reason=missing_gs_build_cli\n"
+fn O_msg_st_ok() -> int = 1040;  // "GS_CLI_SWEEP_SELFTEST=PASS cli_mode="
+fn O_msg_st_end() -> int = 1088; // " empty_dir=OK missing_dir=FAIL_CLOSED\n"
+
+fn init_s1(s:int) -> int =
+  ps1(s, O_nl(), 10) +
+  ps1(s, O_sp(), 32) +
+  ps4(s, O_dash2(), 45, 45, 0, 0) +
+  ps8(s, O_devnull(), 47, 100, 101, 118, 47, 110, 117, 108) + ps1(s, O_devnull() + 8, 108) +
+  ps8(s, O_find(), 47, 117, 115, 114, 47, 98, 105, 110) + ps8(s, O_find() + 8, 47, 102, 105, 110, 100, 0, 0, 0) +
+  ps8(s, O_f_maxd(), 45, 109, 97, 120, 100, 101, 112, 116) + ps1(s, O_f_maxd() + 8, 104) +
+  ps1(s, O_two(), 50) +
+  ps8(s, O_f_type(), 45, 116, 121, 112, 101, 0, 0, 0) +
+  ps1(s, O_f_f(), 102) +
+  ps8(s, O_f_name(), 45, 110, 97, 109, 101, 0, 0, 0) +
+  ps4(s, O_glob_gs(), 42, 46, 103, 115) +
+  ps4(s, O_ext_elf(), 46, 101, 108, 102) +
+  ps8(s, O_tmp_pfx(), 47, 116, 109, 112, 47, 103, 115, 45) + ps4(s, O_tmp_pfx() + 8, 115, 119, 112, 45) +
+  ps8(s, O_s_list(), 46, 108, 105, 115, 116, 0, 0, 0) +
+  ps8(s, O_s_cand(), 46, 99, 97, 110, 100, 46, 101, 108) + ps1(s, O_s_cand() + 8, 102) +
+  ps4(s, O_s_err(), 46, 101, 114, 114) +
+  ps1(s, O_s_zero(), 48) +
+  ps1(s, O_s_one(), 49);
+
+fn init_s2(s:int) -> int =
+  ps8(s, O_f_help(), 45, 45, 104, 101, 108, 112, 0, 0) +
+  ps4(s, O_f_h(), 45, 104, 0, 0) +
+  ps8(s, O_f_self(), 45, 45, 115, 101, 108, 102, 116, 101) + ps4(s, O_f_self() + 8, 115, 116, 0, 0) +
+  ps8(s, O_f_args(), 45, 45, 97, 114, 103, 115, 0, 0) +
+  ps8(s, O_f_reqcli(), 45, 45, 114, 101, 113, 117, 105, 114) + ps8(s, O_f_reqcli() + 8, 101, 45, 99, 108, 105, 0, 0, 0) +
+  ps8(s, O_f_limit(), 45, 45, 108, 105, 109, 105, 116, 0) +
+  ps8(s, O_f_nofast(), 45, 45, 110, 111, 45, 102, 97, 115) + ps8(s, O_f_nofast() + 8, 116, 45, 108, 97, 117, 110, 99, 104) + ps4(s, O_f_nofast() + 16, 101, 114, 0, 0) +
+  ps8(s, O_f_cli(), 45, 45, 99, 108, 105, 0, 0, 0) +
+  ps8(s, O_f_reg(), 45, 45, 114, 101, 103, 105, 111, 110) + ps1(s, O_f_reg() + 8, 115) +
+  ps8(s, O_f_scl(), 45, 45, 115, 99, 97, 108, 97, 114) + ps1(s, O_f_scl() + 8, 115) +
+  ps8(s, O_f_scres(), 45, 45, 115, 99, 97, 108, 97, 114) + ps8(s, O_f_scres() + 8, 45, 114, 101, 115, 117, 108, 116, 0) +
+  ps8(s, O_f_exprc(), 45, 45, 101, 120, 112, 101, 99, 116) + ps4(s, O_f_exprc() + 8, 45, 114, 99, 0);
+
+fn init_s3(s:int) -> int =
+  // "/gs_build_cli.elf" (17)
+  ps8(s, O_p_bcli(), 47, 103, 115, 95, 98, 117, 105, 108) +
+  ps8(s, O_p_bcli() + 8, 100, 95, 99, 108, 105, 46, 101, 108) +
+  ps1(s, O_p_bcli() + 16, 102) +
+  // "/gs-selfhost-compile.sh" (23)
+  ps8(s, O_p_comp(), 47, 103, 115, 45, 115, 101, 108, 102) +
+  ps8(s, O_p_comp() + 8, 104, 111, 115, 116, 45, 99, 111, 109) +
+  ps8(s, O_p_comp() + 16, 112, 105, 108, 101, 46, 115, 104, 0) +
+  // "enabled"
+  ps8(s, O_m_en(), 101, 110, 97, 98, 108, 101, 100, 0) +
+  // "pending_s5"
+  ps8(s, O_m_pend(), 112, 101, 110, 100, 105, 110, 103, 95) + ps4(s, O_m_pend() + 8, 115, 53, 0, 0);
+
+fn init_s4(s:int) -> int =
+  // "Usage: gs_cli_sweep_check.elf [--selftest | <dir> [--args STR] [--require-cli] [--limit N] [--no-fast-launcher]]\n"
+  ps8(s, O_usage(), 85, 115, 97, 103, 101, 58, 32, 103) +
+  ps8(s, O_usage() + 8, 115, 95, 99, 108, 105, 95, 115, 119) +
+  ps8(s, O_usage() + 16, 101, 101, 112, 95, 99, 104, 101, 99) +
+  ps8(s, O_usage() + 24, 107, 46, 101, 108, 102, 32, 91, 45) +
+  ps8(s, O_usage() + 32, 45, 115, 101, 108, 102, 116, 101, 115) +
+  ps8(s, O_usage() + 40, 116, 32, 124, 32, 60, 100, 105, 114) +
+  ps8(s, O_usage() + 48, 62, 32, 91, 45, 45, 97, 114, 103) +
+  ps8(s, O_usage() + 56, 115, 32, 83, 84, 82, 93, 32, 91) +
+  ps8(s, O_usage() + 64, 45, 45, 114, 101, 113, 117, 105, 114) +
+  ps8(s, O_usage() + 72, 101, 45, 99, 108, 105, 93, 32, 91) +
+  ps8(s, O_usage() + 80, 45, 45, 108, 105, 109, 105, 116, 32) +
+  ps8(s, O_usage() + 88, 78, 93, 32, 91, 45, 45, 110, 111) +
+  ps8(s, O_usage() + 96, 45, 102, 97, 115, 116, 45, 108, 97) +
+  ps8(s, O_usage() + 104, 117, 110, 99, 104, 101, 114, 93, 93) +
+  ps1(s, O_usage() + 112, 10);
+
+fn init_s5(s:int) -> int =
+  // "GS_CLI_SWEEP_CHECK=FAIL reason=missing_option_value opt="
+  ps8(s, O_msg_missopt(), 71, 83, 95, 67, 76, 73, 95, 83) +
+  ps8(s, O_msg_missopt() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
+  ps8(s, O_msg_missopt() + 16, 67, 75, 61, 70, 65, 73, 76, 32) +
+  ps8(s, O_msg_missopt() + 24, 114, 101, 97, 115, 111, 110, 61, 109) +
+  ps8(s, O_msg_missopt() + 32, 105, 115, 115, 105, 110, 103, 95, 111) +
+  ps8(s, O_msg_missopt() + 40, 112, 116, 105, 111, 110, 95, 118, 97) +
+  ps8(s, O_msg_missopt() + 48, 108, 117, 101, 32, 111, 112, 116, 61) +
+  // "GS_CLI_SWEEP_CHECK=FAIL reason=unknown_option opt="
+  ps8(s, O_msg_unkopt(), 71, 83, 95, 67, 76, 73, 95, 83) +
+  ps8(s, O_msg_unkopt() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
+  ps8(s, O_msg_unkopt() + 16, 67, 75, 61, 70, 65, 73, 76, 32) +
+  ps8(s, O_msg_unkopt() + 24, 114, 101, 97, 115, 111, 110, 61, 117) +
+  ps8(s, O_msg_unkopt() + 32, 110, 107, 110, 111, 119, 110, 95, 111) +
+  ps8(s, O_msg_unkopt() + 40, 112, 116, 105, 111, 110, 32, 111, 112) +
+  ps4(s, O_msg_unkopt() + 48, 116, 61, 0, 0);
+
+fn init_s6(s:int) -> int =
+  // "GS_CLI_SWEEP_CHECK=FAIL reason=missing_dir dir="
+  ps8(s, O_msg_missdir(), 71, 83, 95, 67, 76, 73, 95, 83) +
+  ps8(s, O_msg_missdir() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
+  ps8(s, O_msg_missdir() + 16, 67, 75, 61, 70, 65, 73, 76, 32) +
+  ps8(s, O_msg_missdir() + 24, 114, 101, 97, 115, 111, 110, 61, 109) +
+  ps8(s, O_msg_missdir() + 32, 105, 115, 115, 105, 110, 103, 95, 100) +
+  ps8(s, O_msg_missdir() + 40, 105, 114, 32, 100, 105, 114, 61, 0) +
+  // "GS_CLI_SWEEP_CHECK=BLOCKED dir="
+  ps8(s, O_msg_blocked(), 71, 83, 95, 67, 76, 73, 95, 83) +
+  ps8(s, O_msg_blocked() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
+  ps8(s, O_msg_blocked() + 16, 67, 75, 61, 66, 76, 79, 67, 75) +
+  ps8(s, O_msg_blocked() + 24, 69, 68, 32, 100, 105, 114, 61, 0) +
+  // " reason=cli_flag_unsupported_in_s5 cli_mode="
+  ps8(s, O_msg_blkr(), 32, 114, 101, 97, 115, 111, 110, 61) +
+  ps8(s, O_msg_blkr() + 8, 99, 108, 105, 95, 102, 108, 97, 103) +
+  ps8(s, O_msg_blkr() + 16, 95, 117, 110, 115, 117, 112, 112, 111) +
+  ps8(s, O_msg_blkr() + 24, 114, 116, 101, 100, 95, 105, 110, 95) +
+  ps8(s, O_msg_blkr() + 32, 115, 53, 32, 99, 108, 105, 95, 109) +
+  ps8(s, O_msg_blkr() + 40, 111, 100, 101, 61, 0, 0, 0, 0);
+
+fn init_s7(s:int) -> int =
+  // "GS_CLI_SWEEP_CHECK=DONE dir="
+  ps8(s, O_msg_done(), 71, 83, 95, 67, 76, 73, 95, 83) +
+  ps8(s, O_msg_done() + 8, 87, 69, 69, 80, 95, 67, 72, 69) +
+  ps8(s, O_msg_done() + 16, 67, 75, 61, 68, 79, 78, 69, 32) +
+  ps4(s, O_msg_done() + 24, 100, 105, 114, 61) +
+  ps8(s, O_msg_tot(), 32, 116, 111, 116, 97, 108, 61, 0) +
+  ps8(s, O_msg_pass(), 32, 112, 97, 115, 115, 61, 0, 0) +
+  ps8(s, O_msg_fail(), 32, 102, 97, 105, 108, 61, 0, 0) +
+  ps8(s, O_msg_blk(), 32, 98, 108, 111, 99, 107, 101, 100) + ps4(s, O_msg_blk() + 8, 95, 115, 53, 61) +
+  ps8(s, O_msg_skip(), 32, 115, 107, 105, 112, 61, 0, 0) +
+  ps8(s, O_msg_cm(), 32, 99, 108, 105, 95, 109, 111, 100) + ps4(s, O_msg_cm() + 8, 101, 61, 0, 0);
+
+fn init_s8(s:int) -> int =
+  // "GS_CLI_SWEEP_SELFTEST=FAIL reason=missing_gs_build_cli\n"
+  ps8(s, O_msg_st_mb(), 71, 83, 95, 67, 76, 73, 95, 83) +
+  ps8(s, O_msg_st_mb() + 8, 87, 69, 69, 80, 95, 83, 69, 76) +
+  ps8(s, O_msg_st_mb() + 16, 70, 84, 69, 83, 84, 61, 70, 65) +
+  ps8(s, O_msg_st_mb() + 24, 73, 76, 32, 114, 101, 97, 115, 111) +
+  ps8(s, O_msg_st_mb() + 32, 110, 61, 109, 105, 115, 115, 105, 110) +
+  ps8(s, O_msg_st_mb() + 40, 103, 95, 103, 115, 95, 98, 117, 105) +
+  ps8(s, O_msg_st_mb() + 48, 108, 100, 95, 99, 108, 105, 10, 0) +
+  // "GS_CLI_SWEEP_SELFTEST=PASS cli_mode="
+  ps8(s, O_msg_st_ok(), 71, 83, 95, 67, 76, 73, 95, 83) +
+  ps8(s, O_msg_st_ok() + 8, 87, 69, 69, 80, 95, 83, 69, 76) +
+  ps8(s, O_msg_st_ok() + 16, 70, 84, 69, 83, 84, 61, 80, 65) +
+  ps8(s, O_msg_st_ok() + 24, 83, 83, 32, 99, 108, 105, 95, 109) +
+  ps4(s, O_msg_st_ok() + 32, 111, 100, 101, 61) +
+  // " empty_dir=OK missing_dir=FAIL_CLOSED\n"
+  ps8(s, O_msg_st_end(), 32, 101, 109, 112, 116, 121, 95, 100) +
+  ps8(s, O_msg_st_end() + 8, 105, 114, 61, 79, 75, 32, 109, 105) +
+  ps8(s, O_msg_st_end() + 16, 115, 115, 105, 110, 103, 95, 100, 105) +
+  ps8(s, O_msg_st_end() + 24, 114, 61, 70, 65, 73, 76, 95, 67) +
+  ps8(s, O_msg_st_end() + 32, 76, 79, 83, 69, 68, 10, 0, 0);
+
+fn init_strs(s:int) -> int =
+  init_s1(s) + init_s2(s) + init_s3(s) + init_s4(s) +
+  init_s5(s) + init_s6(s) + init_s7(s) + init_s8(s);
+
+// ---- ctx layout ----
+//  0: s (string table)
+//  8: sc (scratch 1024 B)
+// 16: stp (wait4 status)
+// 24: av (argv ptrs)
+// 32: ev (envp ptrs)
+// 40: bcli (path to gs_build_cli.elf)
+// 48: comp (path to gs-selfhost-compile.sh)
+// 56: p_list (tmp list path)
+// 64: p_cand (tmp cand elf path)
+// 72: p_err (tmp err path)
+// 80: buf_comp (256 KiB)
+// 88: buf_list (256 KiB)
+// 96: cur_gs (1024 B)
+// 104: cur_elf (1024 B)
+// 112: rc_str (64 B)
+// 128: smoke_args_ptr (default "--selftest")
+// 136: require_cli
+// 144: limit
+// 152: no_fast
+// 160: parse_err
+// 168: skip_next
+// 176: total
+// 184: pass
+// 192: fail
+// 200: blocked_s5
+// 208: skip
+// 216: target_dir
+
+fn detect_cli_mode(ctx:int) -> int =
+  let s = rd64(ctx, 0) in
+  let comp = rd64(ctx, 48) in
+  let buf = rd64(ctx, 80) in
+  let n = read_file(comp, buf, 262144) in
+  n <= 5 ? (s + O_m_pend()) :
+  let r = iterate(find_cli_step, n - 4, 0, buf, n - 4) in
+  r < 0 ? (s + O_m_en()) : (s + O_m_pend());
+
+fn parse_step(i:int, k:int, ctx:int, argc:int) -> int =
+  let err = rd64(ctx, 160) in
+  (err != 0 || i >= argc) ? i :
+  let skip = rd64(ctx, 168) in
+  skip != 0 ? (let u = wr64(ctx, 168, 0) in i + 1 + (u & 0)) :
+  let s = rd64(ctx, 0) in
+  let a = cli_argv_ptr(i) in
+  cstreq(a, s + O_f_args()) == 1 ? (
+    i + 1 >= argc ? (
+      let e = emit_c(2, s + O_msg_missopt()) + emit_c(2, s + O_f_args()) + emit_c(2, s + O_nl()) in
+      let u = wr64(ctx, 160, 2) in i + 1 + ((e + u) & 0)
+    ) : (
+      let u = wr64(ctx, 128, cli_argv_ptr(i + 1)) + wr64(ctx, 168, 1) in i + 1 + (u & 0)
+    )
+  ) :
+  cstreq(a, s + O_f_limit()) == 1 ? (
+    i + 1 >= argc ? (
+      let e = emit_c(2, s + O_msg_missopt()) + emit_c(2, s + O_f_limit()) + emit_c(2, s + O_nl()) in
+      let u = wr64(ctx, 160, 2) in i + 1 + ((e + u) & 0)
+    ) : (
+      let u = wr64(ctx, 144, parse_u64(cli_argv_ptr(i + 1))) + wr64(ctx, 168, 1) in i + 1 + (u & 0)
+    )
+  ) :
+  cstreq(a, s + O_f_reqcli()) == 1 ? (let u = wr64(ctx, 136, 1) in i + 1 + (u & 0)) :
+  cstreq(a, s + O_f_nofast()) == 1 ? (let u = wr64(ctx, 152, 1) in i + 1 + (u & 0)) :
+  (
+    let e = emit_c(2, s + O_msg_unkopt()) + emit_c(2, a) + emit_c(2, s + O_nl()) in
+    let u = wr64(ctx, 160, 2) in i + 1 + ((e + u) & 0)
+  );
+
+// Process one line (offset in buf_list, length len)
+fn test_one_pair(ctx:int, off:int, len:int) -> int =
+  let s = rd64(ctx, 0) in
+  let buf = rd64(ctx, 88) in
+  let cur_gs = rd64(ctx, 96) in
+  let cur_elf = rd64(ctx, 104) in
+  let c1 = cpy(cur_gs, buf + off, len) in
+  let z1 = wb(cur_gs, len, 0) in
+  // Build <base>.elf (replace trailing ".gs")
+  let base_len = len > 3 ? (len - 3) : len in
+  let c2 = cpy(cur_elf, buf + off, base_len) in
+  let c3 = cappend(cur_elf, base_len, s + O_ext_elf()) in
+  let exists = file_exists(cur_elf + ((c1 + z1 + c2 + c3) & 0)) in
+  exists == 0 ? (
+    let sk = rd64(ctx, 208) in wr64(ctx, 208, sk + 1) & 0
+  ) :
+  let lim = rd64(ctx, 144) in
+  let tot = rd64(ctx, 176) in
+  (lim > 0 && tot >= lim) ? 0 :
+  let ut = wr64(ctx, 176, tot + 1) in
+  let av = rd64(ctx, 24) in
+  let ev = rd64(ctx, 32) in
+  let stp = rd64(ctx, 16) in
+  let smoke = rd64(ctx, 128) in
+  // 1. Run reference ELF with smoke arg
+  let u1 = wr64(av, 0, cur_elf + (ut & 0)) + wr64(av, 8, smoke) + wr64(av, 16, 0) in
+  let ref_rc = spawn_redir(cur_elf + (u1 & 0), av, ev, stp, s + O_devnull(), s + O_devnull(), s + O_devnull()) in
+  let rc_str = rd64(ctx, 112) in
+  let _rn = fmt_u64(rc_str, 0, ref_rc, rd64(ctx, 8)) in
+  // 2. Run gs_build_cli.elf directly (zero sh!)
+  let bcli = rd64(ctx, 40) in
+  let p_cand = rd64(ctx, 64) in
+  let p_err = rd64(ctx, 72) in
+  let req_cli = rd64(ctx, 136) in
+  let no_fast = rd64(ctx, 152) in
+  let h =
+    wr64(av, 0, bcli + (_rn & 0)) + wr64(av, 8, cur_gs) + wr64(av, 16, p_cand) +
+    wr64(av, 24, s + O_f_cli()) + wr64(av, 32, s + O_f_reg()) + wr64(av, 40, s + O_s_zero()) +
+    wr64(av, 48, s + O_f_scl()) + wr64(av, 56, s + O_s_one()) + wr64(av, 64, s + O_f_scres()) +
+    wr64(av, 72, s + O_f_exprc()) + wr64(av, 80, rc_str) in
+  let idx1 = 11 + (h & 0) in
+  let idx2 = no_fast == 1 ? (let u = wr64(av, idx1 * 8, s + O_f_nofast()) in idx1 + 1 + (u & 0)) : idx1 in
+  let idx3 = req_cli == 1 ? (let u = wr64(av, idx2 * 8, s + O_f_reqcli()) in idx2 + 1 + (u & 0)) : idx2 in
+  let uf = wr64(av, idx3 * 8, s + O_dash2()) + wr64(av, (idx3 + 1) * 8, smoke) + wr64(av, (idx3 + 2) * 8, 0) in
+  let brc = spawn_redir(bcli + (uf & 0), av, ev, stp, 0, s + O_devnull(), p_err) in
+  let _u1 = sys_unlinkat(0 - 100, p_cand, 0) in
+  let _u2 = sys_unlinkat(0 - 100, p_err, 0) in
+  brc == 0 ? (wr64(ctx, 184, rd64(ctx, 184) + 1) & 0) :
+  brc == 3 ? (wr64(ctx, 200, rd64(ctx, 200) + 1) & 0) :
+  (wr64(ctx, 192, rd64(ctx, 192) + 1) & 0) + ((_u1 + _u2) & 0);
+
+// Scan buf_list line by line
+fn scan_lines_step(pos:int, k:int, ctx:int, n:int) -> int =
+  pos >= n ? pos :
+  let buf = rd64(ctx, 88) in
+  let eol = iterate(find_nl_step, n - pos, pos, buf, n) in
+  let len = eol - pos in
+  let r = len > 0 ? test_one_pair(ctx, pos, len) : 0 in
+  (eol + 1) + (r & 0);
+
+fn find_nl_step(i:int, k:int, buf:int, n:int) -> int =
+  i >= n ? i : (c_b(buf, i) == 10 ? i : i + 1);
+
+fn run_selftest(ctx:int) -> int =
+  let s = rd64(ctx, 0) in
+  let bcli = rd64(ctx, 40) in
+  let av = rd64(ctx, 24) in
+  let ev = rd64(ctx, 32) in
+  let stp = rd64(ctx, 16) in
+  file_exists(bcli) == 0 ? (
+    let e = emit_c(2, s + O_msg_st_mb()) in 1 + (e & 0)
+  ) :
+  let u = wr64(av, 0, bcli) + wr64(av, 8, s + O_f_help()) + wr64(av, 16, 0) in
+  let hrc = spawn_redir(bcli + (u & 0), av, ev, stp, s + O_devnull(), s + O_devnull(), s + O_devnull()) in
+  hrc != 0 ? (
+    let e = emit_c(2, s + O_msg_st_mb()) in 1 + (e & 0)
+  ) :
+  let mode = detect_cli_mode(ctx) in
+  let e = emit_c(1, s + O_msg_st_ok()) + emit_c(1, mode) + emit_c(1, s + O_msg_st_end()) in
+  0 + (e & 0);
+
+fn run_sweep(ctx:int) -> int =
+  let s = rd64(ctx, 0) in
+  let sc = rd64(ctx, 8) in
+  let tgt = rd64(ctx, 216) in
+  dir_exists(tgt) == 0 ? (
+    let e = emit_c(2, s + O_msg_missdir()) + emit_c(2, tgt) + emit_c(2, s + O_nl()) in 1 + (e & 0)
+  ) :
+  let mode = detect_cli_mode(ctx) in
+  let req = rd64(ctx, 136) in
+  (req == 1 && cstreq(mode, s + O_m_en()) == 0) ? (
+    let e = emit_c(1, s + O_msg_blocked()) + emit_c(1, tgt) + emit_c(1, s + O_msg_blkr()) + emit_c(1, mode) + emit_c(1, s + O_nl()) in
+    3 + (e & 0)
+  ) :
+  let av = rd64(ctx, 24) in
+  let ev = rd64(ctx, 32) in
+  let stp = rd64(ctx, 16) in
+  let p_list = rd64(ctx, 56) in
+  let uf =
+    wr64(av, 0, s + O_find()) + wr64(av, 8, tgt) + wr64(av, 16, s + O_f_maxd()) +
+    wr64(av, 24, s + O_two()) + wr64(av, 32, s + O_f_type()) + wr64(av, 40, s + O_f_f()) +
+    wr64(av, 48, s + O_f_name()) + wr64(av, 56, s + O_glob_gs()) + wr64(av, 64, 0) in
+  let _fr = spawn_redir(s + O_find() + (uf & 0), av, ev, stp, s + O_devnull(), p_list, s + O_devnull()) in
+  let n = read_file(p_list + (_fr & 0), rd64(ctx, 88), 262144) in
+  let _ul = sys_unlinkat(0 - 100, p_list + (n & 0), 0) in
+  let _sc = n > 0 ? iterate(scan_lines_step, 4096, 0, ctx, n) : 0 in
+  let tot = rd64(ctx, 176 + ((_ul + _sc) & 0)) in
+  let ps = rd64(ctx, 184) in
+  let fl = rd64(ctx, 192) in
+  let bl = rd64(ctx, 200) in
+  let sk = rd64(ctx, 208) in
+  let e =
+    emit_c(1, s + O_msg_done()) + emit_c(1, tgt) +
+    emit_c(1, s + O_msg_tot()) + emit_u64(1, tot, sc) +
+    emit_c(1, s + O_msg_pass()) + emit_u64(1, ps, sc) +
+    emit_c(1, s + O_msg_fail()) + emit_u64(1, fl, sc) +
+    emit_c(1, s + O_msg_blk()) + emit_u64(1, bl, sc) +
+    emit_c(1, s + O_msg_skip()) + emit_u64(1, sk, sc) +
+    emit_c(1, s + O_msg_cm()) + emit_c(1, mode) + emit_c(1, s + O_nl()) in
+  fl > 0 ? (1 + (e & 0)) : bl > 0 ? (3 + (e & 0)) : (0 + (e & 0));
+
+fn setup_ctx(arena:int) -> int =
+  let ctx = arena in
+  let s = arena + 512 in
+  let u0 = init_strs(s) in
+  let u1 =
+    wr64(ctx, 0, s) + wr64(ctx, 8, arena + 2048) + wr64(ctx, 16, arena + 3072) +
+    wr64(ctx, 24, arena + 3104) + wr64(ctx, 32, arena + 3360) + wr64(ctx, 40, arena + 4096) +
+    wr64(ctx, 48, arena + 5120) + wr64(ctx, 56, arena + 6144) + wr64(ctx, 64, arena + 6400) +
+    wr64(ctx, 72, arena + 6656) + wr64(ctx, 80, arena + 16384) + wr64(ctx, 88, arena + 278528) in
+  let u2 =
+    wr64(ctx, 96, arena + 540672) + wr64(ctx, 104, arena + 541696) + wr64(ctx, 112, arena + 542720) +
+    wr64(ctx, 128, s + O_f_self()) in
+  ctx + ((u0 + u1 + u2) & 0);
+
+fn setup_paths(ctx:int, arena:int) -> int =
+  let s = rd64(ctx, 0) in
+  let sc = rd64(ctx, 8) in
+  let pg_dir = dirname_of(arena + 7168, cli_argv_ptr(0)) in
+  let sc_dir = dirname_of(arena + 8192, pg_dir) in
+  let j1 = join_path(rd64(ctx, 40), pg_dir, s + O_p_bcli()) in
+  let j2 = join_path(rd64(ctx, 48), sc_dir, s + O_p_comp()) in
+  let pid = sys_getpid() + ((j1 + j2) & 0) in
+  let t1 = cappend(rd64(ctx, 56), 0, s + O_tmp_pfx()) in
+  let t2 = fmt_u64(rd64(ctx, 56), t1, pid, sc) in
+  let t3 = cappend(rd64(ctx, 56), t2, s + O_s_list()) in
+  let c1 = cappend(rd64(ctx, 64), 0, s + O_tmp_pfx()) in
+  let c2 = fmt_u64(rd64(ctx, 64), c1, pid, sc) in
+  let c3 = cappend(rd64(ctx, 64), c2, s + O_s_cand()) in
+  let e1 = cappend(rd64(ctx, 72), 0, s + O_tmp_pfx()) in
+  let e2 = fmt_u64(rd64(ctx, 72), e1, pid, sc) in
+  cappend(rd64(ctx, 72), e2, s + O_s_err()) + ((t3 + c3) & 0);
+
+effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
+fn main(argc_in:int) -> int =
+  let arena = sys_mmap_rw(1048576) in
+  let ctx = setup_ctx(arena) in
+  let tp = setup_paths(ctx, arena) in
+  let s = rd64(ctx, 0) in
+  let ac = cli_argc() + ((tp + argc_in) & 0) in
+  ac < 2 ? (let e = emit_c(2, s + O_usage()) in 2 + (e & 0)) :
+  let a1 = cli_argv_ptr(1) in
+  (cstreq(a1, s + O_f_help()) == 1 || cstreq(a1, s + O_f_h()) == 1) ?
+    (let e = emit_c(2, s + O_usage()) in 0 + (e & 0)) :
+  cstreq(a1, s + O_f_self()) == 1 ? run_selftest(ctx) :
+  let ut = wr64(ctx, 216, a1) in
+  let _p = iterate(parse_step, 64, 2, ctx, ac + (ut & 0)) in
+  let err = rd64(ctx, 160 + (_p & 0)) in
+  err != 0 ? err : run_sweep(ctx);
