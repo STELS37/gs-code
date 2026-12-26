@@ -104,7 +104,7 @@ gs_sha256_compress_blocks(state8: ptr, blocks: ptr, nblocks: u64) -> i64
 
 ### 3.5 Rollout Sequence (Post-P0/P1, Zero Duplication)
 1. **Step 1 — Wire `gs_sha256_raw` in S4/runtime** once `gs_driver_p3.c` / S1–S5 compression closes (add `ror32`/`bswap32` peephole in parallel for non-SHA-NI pure-GS code).
-2. **Step 2 — Cut over `gs_symstore_dag` (`dag-parts/gs_symstore_dag_p01.gs`)**: replace `sha256_core_at` body with `gs_sha256_raw` (keep `sha_emit_hex` / `sha_emit_raw` thin wrappers). Re-run `N=500 LARGE COLD` and `SMALL_COLD` benchmarks + exact `txlog` parity.
+2. **Step 2 — Cut over `gs_symstore_dag` (`gs_symstore_dag.gs`)**: replace `sha256_core_at` body with `gs_sha256_raw` (keep `sha_emit_hex` / `sha_emit_raw` thin wrappers). Re-run `N=500 LARGE COLD` and `SMALL_COLD` benchmarks + exact `txlog` parity.
 3. **Step 3 — Cut over `gs_symstore_cas` (`cas-parts/01_mem_io_sha_paths.gs`)** and shared `core-parts/symbol_store_core_p01.gs`, `gs_symstore_occ.gs`, `gs_symstore_link.gs`: delete duplicate `sha256_k` tables (`5` copies currently exist across `tools/gs-symbol-store/`).
 4. **Step 4 — Cut over `tls13_core` and `src/selfhost/sha256.gs` / `std/sha256.gs`**: route transcript/HKDF/HMAC compression through `gs_sha256_compress_blocks` and keep `std/sha256.gs` as the pure-GS fallback specification.
 
