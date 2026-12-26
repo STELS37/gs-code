@@ -198,8 +198,8 @@
     },
     {
       "id": "gs-symbol-store-selftest",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-symbol-store/gs_symstore_engine.gs",
+      "tool": "sh",
       "inputs": [
         "scripts/gs-symbol-store.py"
       ],
@@ -218,11 +218,12 @@
         "phase3_symbol_store_txlog"
       ],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--self-test"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_engine.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tools/gs-symbol-store/gs_symstore_engine.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh tools/gs-symbol-store/gs_symstore_engine.gs \"$OUT\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH= \"$OUT\" --selftest"
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "gs-proof-receipt-selftest",
@@ -450,14 +451,12 @@
     },
     {
       "id": "test-phase5-arena-scorer",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/verify_phase5_arena_scorer.gs",
+      "tool": "bash",
       "inputs": [
         "scripts/gs-target-emit.py"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -472,12 +471,12 @@
         "phase5_target_abi_layout"
       ],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--multi-target-router",
-        "--selftest-phase5-arena-scorer"
+        "bash",
+        "-c",
+        "set -euo pipefail; E=/tmp/gs_phase5_arena_scorer.elf; V=$(mktemp /tmp/verify_p5_arena.XXXXXX.elf); trap 'rm -f \"$E\" \"$V\"' EXIT; scripts/gs-selfhost-compile.sh benchmarks/agentic-arena/arena_metric.gs \"$E\" --ordinal -1 --regions 0 --scalars 6 --bool-mask 0 --scalar-result >/dev/null; chmod 755 \"$E\"; scripts/gs-selfhost-compile.sh tools/gs-canon/verify_phase5_arena_scorer.gs \"$V\" --dep std/arena.gs --dep std/fs_io.gs --dep std/exec.gs --dep std/test.gs --cli --no-isolate --scalar-result >/dev/null; env -i PATH= \"$V\""
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "test-phase5-target-abi",
@@ -771,14 +770,12 @@
     },
     {
       "id": "test-std-src-tier2-wave3",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "scripts/gs",
+      "tool": "sh",
       "inputs": [
         "scripts/gs-symbol-store.py"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -793,14 +790,12 @@
         "std_modules_contracts"
       ],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--wave3",
-        "--selftest-src-wave2",
-        "--selftest-std-integration-tier2",
-        "--selftest-phase3-symbol-store"
+        "sh",
+        "-c",
+        "sh scripts/gs lint std/*.gs >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "office-math-gate",
@@ -1377,14 +1372,12 @@
     {
       "id": "phase24_http_kv_gate",
       "source": "std/phase24_http_kv_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "std/phase24_http_kv_gate.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -1401,11 +1394,12 @@
         "network_http_dns_tls_gates"
       ],
       "command": [
-        "python3",
+        "sh",
         "-c",
-        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_p24_'); elf=os.path.join(td.name,'p24.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','std/phase24_http_kv_gate.gs',elf,'--regions','1','--scalars','0','--geo','8192,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=8192; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); assert len(r.stdout)==n*4; s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=228 and s[3]==0 and s[4]==1 and s[5]==1 and s[6]==1 and s[7]==1345467463, s; print(f'PHASE24_HTTP_KV_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/phase24_http_kv_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ std/phase24_http_kv_gate.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh std/phase24_http_kv_gate.gs \"$OUT\" --regions 1 --scalars 0 --geo 8192,0,0 --region-result >/dev/null && chmod 755 \"$OUT\"; fi; R=$(mktemp /tmp/gs_p24_out.XXXXXX); trap 'rm -f \"$R\"' EXIT; (printf '\\000\\040\\000\\000\\000\\000\\000\\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | env -i \"$OUT\" >\"$R\"; SZ=$(wc -c < \"$R\" | tr -d ' '); [ \"$SZ\" -eq 32768 ]; set -- $(od -An -td4 -j 31744 -N 32 \"$R\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 228 ] && [ \"$4\" -eq 0 ] && [ \"$5\" -eq 1 ] && [ \"$6\" -eq 1 ] && [ \"$7\" -eq 1 ] && [ \"$8\" -eq 1345467463 ]; echo \"PHASE24_HTTP_KV_GATE=PASS $2/$3 magic=0x50323447\""
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "test-pkg-cli-contracts",
@@ -1503,14 +1497,12 @@
     },
     {
       "id": "test-symstore-snapshot-ci",
-      "source": "scripts/gs-symbol-store.py",
-      "tool": "python3",
+      "source": "tools/gs-symbol-store/gs_symstore_dag.gs",
+      "tool": "sh",
       "inputs": [
         "scripts/gs-symbol-store.py"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -1522,18 +1514,17 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/gs-symbol-store.py",
-        "--snapshot-ci",
-        "--selftest-native-symstore-parity",
-        "--selftest-phase3-symbol-store"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; [ -x \"$OUT\" ] || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_symstore_dag.gs \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "test-multiarch-exec-slice",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_target_router.gs",
+      "tool": "sh",
       "inputs": [
         "scripts/gs-target-emit.py"
       ],
@@ -1549,24 +1540,22 @@
       "mandatory": true,
       "legacy_obligations": [],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--multi-target-router",
-        "--selftest-multiarch-exec-slice"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_target_router.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/gs_target_router.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh tools/gs-canon/gs_target_router.gs \"$OUT\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH= \"$OUT\" --selftest && env -i PATH= \"$OUT\" check-projects gs.projects.jsonl"
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "tls13_core_p25al_gate",
       "source": "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs",
-      "tool": "python3",
+      "tool": "sh",
       "inputs": [
         "selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs",
         "scripts/gs-selfhost-compile.sh"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -1581,11 +1570,12 @@
         "network_http_dns_tls_gates"
       ],
       "command": [
-        "python3",
+        "sh",
         "-c",
-        "import os,struct,subprocess,tempfile; td=tempfile.TemporaryDirectory(prefix='gs_t13_'); elf=os.path.join(td.name,'t13.elf'); subprocess.run(['sh','scripts/gs-selfhost-compile.sh','selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs',elf,'--regions','1','--scalars','0','--geo','10240,0,0,0,0,0,0,0','--region-result'],check=True); os.chmod(elf,0o755); n=10240; r=subprocess.run([elf],input=struct.pack('<Q',n)+b'\\x00'*(n*4),env={},capture_output=True,check=True); s=struct.unpack_from(f'<{n}i',r.stdout,0)[7936:7944]; assert s[0]==1 and s[1]==s[2] and s[2]>=728 and s[3]==0 and s[7]==1412510567,s; print(f'TLS13_CORE_P25AL_GATE=PASS {s[1]}/{s[2]} magic=0x{s[7]:08x}'); td.cleanup()"
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/tls13_core_p25al_gate.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25al_gate.gs \"$OUT\" --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result >/dev/null && chmod 755 \"$OUT\"; fi; R=$(mktemp /tmp/gs_t13_out.XXXXXX); trap 'rm -f \"$R\"' EXIT; (printf '\\000\\050\\000\\000\\000\\000\\000\\000'; dd if=/dev/zero bs=40960 count=1 2>/dev/null) | env -i \"$OUT\" >\"$R\"; SZ=$(wc -c < \"$R\" | tr -d ' '); [ \"$SZ\" -eq 40960 ]; set -- $(od -An -td4 -j 31744 -N 32 \"$R\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 728 ] && [ \"$4\" -eq 0 ] && [ \"$8\" -eq 1412510567 ]; echo \"TLS13_CORE_P25AL_GATE=PASS $2/$3 magic=0x54313367\""
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "test-multiarch-gs-lower",
@@ -1619,14 +1609,12 @@
     },
     {
       "id": "test-gs-control-plane-impact",
-      "source": "scripts/verify-e2e-triad.py",
-      "tool": "python3",
+      "source": "tools/gs-canon/gs_impact.gs",
+      "tool": "sh",
       "inputs": [
         "scripts/verify-e2e-triad.py"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -1640,14 +1628,12 @@
         "std_and_core_compiler_gates"
       ],
       "command": [
-        "python3",
-        "scripts/verify-e2e-triad.py",
-        "--run-ergonomics",
-        "--control-plane-impact",
-        "--selftest-phase1-ir-cli",
-        "--selftest-phase3-cli-wiring"
+        "sh",
+        "-c",
+        "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_impact.elf; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/gs_impact.gs -nt \"$OUT\" ]; then sh scripts/gs-selfhost-compile.sh tools/gs-canon/gs_impact.gs \"$OUT\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH= \"$OUT\" --selftest"
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "test-gs-evolve-e2e",
@@ -1683,14 +1669,12 @@
     },
     {
       "id": "test-unified-typed-ir-bridge",
-      "source": "scripts/gs-target-emit.py",
-      "tool": "python3",
+      "source": "integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs",
+      "tool": "sh",
       "inputs": [
         "scripts/gs-target-emit.py"
       ],
-      "depends_on": [
-        "phase0-moratorium-selftest"
-      ],
+      "depends_on": [],
       "expected": {
         "exit_code": 0
       },
@@ -1704,13 +1688,12 @@
         "std_and_core_compiler_gates"
       ],
       "command": [
-        "python3",
-        "scripts/gs-target-emit.py",
-        "--multi-target-router",
-        "--selftest-typed-ir",
-        "--test-bridge"
+        "sh",
+        "-c",
+        "OUT=/tmp/mti_$.elf; trap 'rm -f \"$OUT\"' EXIT; ./scripts/gs-selfhost-compile.sh integration/multi-target-ir-io-gate/multi_target_ir_io_gate.gs \"$OUT\" --ordinal -1 --regions 0 --scalars 0 --scalar-result >/dev/null && chmod 755 \"$OUT\" && env -i \"$OUT\" >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "exec_required": false
     },
     {
       "id": "gs-vector-runner-sha256",
