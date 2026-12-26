@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTRACT_GS = ROOT / "std" / "slteshka_e2e_contract.gs"
+CONTRACT_GS = ROOT / "integration" / "e2e-contracts" / "slteshka_e2e_contract.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
 
@@ -373,7 +373,7 @@ def main() -> None:
     fn_count, max_args, cross_dups = check_static_contract()
     res_mor = subprocess.run(
         ["sh", str(MORATORIUM), "--check-list"],
-        input="std/slteshka_e2e_contract.gs\nscripts/test-slteshka-e2e.py\n",
+        input="integration/e2e-contracts/slteshka_e2e_contract.gs\nscripts/test-slteshka-e2e.py\n",
         capture_output=True, text=True, timeout=15,
     )
     if res_mor.returncode != 0 or "PHASE0_MORATORIUM_OK" not in res_mor.stdout:

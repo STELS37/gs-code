@@ -5104,7 +5104,7 @@ static i64 triad_act_commit(i64 op_kind, i64 triad_fp, i64 art_sha, i64 d0, i64 
     return triad_mix64(a1 ^ (cons_fp * 29 + idem_fp * 31)) & 0x7FFFFFFFLL;
 }
 
-/* Returns 0 on valid op=2 gs-local-activation-receipt/v2 line, else rc=11..18 (matches std/frame_abi_triad_verifier.gs). */
+/* Returns 0 on valid op=2 gs-local-activation-receipt/v2 line, else rc=11..18 (matches integration/e2e-triad/frame_abi_triad_verifier.gs). */
 static int triad_verify_v2_receipt_line(const char *line, u64 llen, i64 expected_triad_fp, const char *expected_elf_sha, i64 *out_act_fp) {
     char schema_buf[96], op_buf[32], state_buf[64], proof_buf[256];
     char prev_ver[128], prev_target[256], link_path[256], active_after[256];

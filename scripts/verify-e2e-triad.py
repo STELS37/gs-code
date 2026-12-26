@@ -2,11 +2,11 @@
 """Unified Frame-ABI v1 Triad Dispatcher, Staging Receipt v2 Verifier & CAS Cache (LOCAL / TRAINING ONLY).
 
 Covers the completed Master Plan §5 triad in this repo:
-  1. Office 2048     (std/office_2048_contract.gs,  domain_id=1, n=2048)
-  2. GreenChat 256   (std/greenchat_e2e_contract.gs, domain_id=2, n=256)
-  3. Slteshka 256    (std/slteshka_e2e_contract.gs,  domain_id=3, n=256)
+  1. Office 2048     (integration/e2e-contracts/office_2048_contract.gs,  domain_id=1, n=2048)
+  2. GreenChat 256   (integration/e2e-contracts/greenchat_e2e_contract.gs, domain_id=2, n=256)
+  3. Slteshka 256    (integration/e2e-contracts/slteshka_e2e_contract.gs,  domain_id=3, n=256)
 
-Compiles std/frame_abi_triad_verifier.gs into a single zero-libc ELF64 Frame-ABI v1
+Compiles integration/e2e-triad/frame_abi_triad_verifier.gs into a single zero-libc ELF64 Frame-ABI v1
 verifier (with content-addressed caching under GS_TRIAD_CACHE_DIR or /tmp/gs-triad-cache):
   - op == 1: Verifies all 3 domains' live v1/v2 receipts in ONE Frame-ABI call + 9 negative gates (rc=1..9).
   - op == 2: Validates real gs-local-activation-receipt/v2 staging consumer activation & rollback
@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-VERIFIER_GS = ROOT / "std" / "frame_abi_triad_verifier.gs"
+VERIFIER_GS = ROOT / "integration" / "e2e-triad" / "frame_abi_triad_verifier.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
 ACTIVATE_PY = ROOT / "scripts" / "gs-local-activate.py"
@@ -69,9 +69,9 @@ DOMAINS = [
 
 CACHE_INPUT_FILES = [
     VERIFIER_GS,
-    ROOT / "std" / "office_2048_contract.gs",
-    ROOT / "std" / "greenchat_e2e_contract.gs",
-    ROOT / "std" / "slteshka_e2e_contract.gs",
+    ROOT / "integration" / "e2e-contracts" / "office_2048_contract.gs",
+    ROOT / "integration" / "e2e-contracts" / "greenchat_e2e_contract.gs",
+    ROOT / "integration" / "e2e-contracts" / "slteshka_e2e_contract.gs",
     ROOT / "scripts" / "verify-e2e-triad.py",
     ROOT / "scripts" / "test-office-2048-e2e.py",
     ROOT / "scripts" / "test-greenchat-e2e.py",
@@ -780,9 +780,9 @@ def run_cache_selftest() -> dict[str, Any]:
         assert c2["cache_hit"] and c2["compile_ms"] == 0.0 and c2["elf_sha256"] == c1["elf_sha256"], c2
 
         # 3. 1-byte source/contract mutation invalidates key immediately
-        orig_bytes = (ROOT / "std" / "office_2048_contract.gs").read_bytes()
+        orig_bytes = (ROOT / "integration" / "e2e-contracts" / "office_2048_contract.gs").read_bytes()
         k_orig, _ = compute_cache_key()
-        k_mut, _ = compute_cache_key(extra_overrides={"std/office_2048_contract.gs": orig_bytes + b" "})
+        k_mut, _ = compute_cache_key(extra_overrides={"integration/e2e-contracts/office_2048_contract.gs": orig_bytes + b" "})
         assert k_orig != k_mut, "1-byte contract mutation failed to invalidate cache key"
 
         # 4. 1-byte tamper of cached ELF is rejected fail-closed & triggers clean recompile
@@ -824,7 +824,7 @@ def main() -> None:
     fn_count, max_args, cross_dups = check_static_contract()
     res_mor = subprocess.run(
         ["sh", str(MORATORIUM), "--check-list"],
-        input="std/frame_abi_triad_verifier.gs\nscripts/verify-e2e-triad.py\n",
+        input="integration/e2e-triad/frame_abi_triad_verifier.gs\nscripts/verify-e2e-triad.py\n",
         capture_output=True,
         text=True,
         timeout=15,

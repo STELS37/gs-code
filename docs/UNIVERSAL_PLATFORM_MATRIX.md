@@ -139,3 +139,12 @@ Ready for atomic cutover (zero compatibility symlinks):
 - **Blocker caught before move**: `scripts/test-std-schema.py:95` enforces `len(std/SHA256SUMS) >= 271` (with boundary selftest `sums-270` at line `163`). Moving 4 `.gs` files out reduces `std/SHA256SUMS` from `273` to `269`, which would fail `test-std-schema.py`.
 - **Atomic Step 3 requirements**: adjust `scripts/test-std-schema.py` floor (`271 -> 269` & `sums-270 -> sums-268`) in the same commit as moving the 4 files, updating `ci/mandatory-checks.json` (`726, 803, 822, 841, 843-845, 866`), `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, `scripts/test-{office-2048,greenchat,slteshka}-e2e.py`, `evolution/std-semantic-index.tsv` (`77` matching rows), `std/SHA256SUMS`, and the comment at `selfhost-pure-gs/runtime/gs_driver_p3.c:5095`.
 
+#### Step 3 Completed: App-Specific Contracts Relocated Out of `std/` (Phase 1.23)
+
+- **Status**: **DONE** (clean cutover, zero compatibility symlinks, zero edits to `.github/workflows/ci.yml` or `.githooks/pre-commit`).
+- **Relocated**:
+  - `std/{office_2048_contract,greenchat_e2e_contract,slteshka_e2e_contract}.gs` -> `integration/e2e-contracts/` (+ `SHA256SUMS`)
+  - `std/frame_abi_triad_verifier.gs` -> `integration/e2e-triad/` (+ `SHA256SUMS`)
+  - Domain-neutral `std/frame_abi_contract_core.gs` remains in `std/` (`tier0`) and is imported by all 4 contracts.
+- **Updated atomically**: `scripts/test-std-schema.py` (`>=271 -> >=269`, `sums-270 -> sums-268`), `ci/mandatory-checks.json`, `scripts/verify-e2e-triad.py`, `scripts/test-cross-module-mutations.py`, `scripts/test-{office-2048,greenchat,slteshka}-e2e.py`, `evolution/std-semantic-index.tsv`, `std/SHA256SUMS`, and `selfhost-pure-gs/runtime/gs_driver_p3.c` comment.
+

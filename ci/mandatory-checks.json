@@ -723,7 +723,7 @@
       "source": "scripts/test-office-2048-e2e.py",
       "tool": "python3",
       "inputs": [
-        "std/office_2048_contract.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
         "scripts/test-office-2048-e2e.py"
       ],
       "dependencies": [
@@ -800,7 +800,7 @@
       "source": "scripts/test-greenchat-e2e.py",
       "tool": "python3",
       "inputs": [
-        "std/greenchat_e2e_contract.gs",
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
         "scripts/test-greenchat-e2e.py"
       ],
       "dependencies": [
@@ -819,7 +819,7 @@
       "source": "scripts/test-slteshka-e2e.py",
       "tool": "python3",
       "inputs": [
-        "std/slteshka_e2e_contract.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
         "scripts/test-slteshka-e2e.py"
       ],
       "dependencies": [
@@ -838,11 +838,11 @@
       "source": "scripts/verify-e2e-triad.py",
       "tool": "python3",
       "inputs": [
-        "std/frame_abi_triad_verifier.gs",
+        "integration/e2e-triad/frame_abi_triad_verifier.gs",
         "scripts/verify-e2e-triad.py",
-        "std/office_2048_contract.gs",
-        "std/greenchat_e2e_contract.gs",
-        "std/slteshka_e2e_contract.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
+        "integration/e2e-contracts/greenchat_e2e_contract.gs",
+        "integration/e2e-contracts/slteshka_e2e_contract.gs",
         "scripts/gs-local-activate.py"
       ],
       "dependencies": [
@@ -863,7 +863,7 @@
       "inputs": [
         "scripts/test-cross-module-mutations.py",
         "std/office_exact_contract.gs",
-        "std/office_2048_contract.gs",
+        "integration/e2e-contracts/office_2048_contract.gs",
         "ci/mandatory-checks.json"
       ],
       "dependencies": [
