@@ -109,7 +109,7 @@ jobs:
       - name: Cross-host CPK1 wire replication & cold-restart auto-catchup (pure-GS)
         run: |
           mkdir -p .gs-cache/cas
-          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_wire.gs .gs-cache/cas/compute_pool_cpk1_wire.elf --no-isolate --cli --regions 0 --scalars 0
+          ./bootstrap/gs-seed.x86_64.elf --det-compile std/compute_pool_cpk1_wire.gs .gs-cache/cas/compute_pool_cpk1_wire.elf --cli --regions 0 --scalars 0
           env -i PATH="" .gs-cache/cas/compute_pool_cpk1_wire.elf </dev/null
       - name: Guard S3/S4 regression contract (op 395..404, k==148, <1MiB)
         run: |
