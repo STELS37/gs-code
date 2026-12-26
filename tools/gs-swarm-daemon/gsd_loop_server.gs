@@ -2152,51 +2152,87 @@ fn ge_mesh_ckp_load(mem:int, key:int, dctx:int) -> int =
       let _s3 = ge_put_u64_le(dctx, 80, th) in
       1 + ((_s0 + _s1 + _s2 + _s3) & 0)))));
 
+// Per-peer exponential backoff table at mem+120700 (16 x 16B: [0]=fail_count [8]=next_retry_tick)
+// Probe epoll event at mem+120960, tick counter at mem+120980
+fn ge_mesh_backoff_zero_step(acc:int, idx:int, base:int) -> int =
+  let off = base + (idx * 16) in
+  let _z0 = ge_put_u64_le(off, 0, 0) in
+  let _z1 = ge_put_u64_le(off, 8, 0) in
+  acc + ((_z0 + _z1) & 0);
+
+fn ge_mesh_backoff_fail(boff:int, fails:int, tick:int) -> int =
+  let nf = fails + 1 in
+  let sh = nf > 5 ? 5 : nf in
+  let delay = 1 << sh in
+  let cap = delay > 32 ? 32 : delay in
+  let _b0 = ge_put_u64_le(boff, 0, nf) in
+  let _b1 = ge_put_u64_le(boff, 8, tick + cap) in
+  (_b0 + _b1) & 0;
+
 effect(mmap, net_tcp, read, write, close, fs_rw)
 fn ge_mesh_peer_probe_step(acc:int, idx:int, pctx:int) -> int =
   let cnt = ge_get_u64_le(pctx, 16) in
   idx >= cnt ? acc :
   (let mem = ge_get_u64_le(pctx, 0) in
    let dctx = ge_get_u64_le(pctx, 8) in
-   let pbuf = mem + 120512 in
-   let off = idx * 8 in
-   let port = buf_byte(pbuf, off) | (buf_byte(pbuf, off + 1) << 8) in
-   port == 0 ? acc :
-   (let a = buf_byte(pbuf, off + 4) in
-    let b = buf_byte(pbuf, off + 5) in
-    let c = buf_byte(pbuf, off + 6) in
-    let d = buf_byte(pbuf, off + 7) in
-    let sa = mem + 119180 in
-    let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in
-    let cfd = sys_socket(2, 1, 0) in
-    cfd < 0 ? acc :
-    (let cr = sys_connect(cfd, sa, 16) in
-     cr != 0 ? (let _cc = sys_close(cfd) in acc + ((_s + _cc) & 0)) :
-     (let key = ge_get_u64_le(dctx, 24) in
-      let nid = ge_get_u64_le(dctx, 32) in
-      let term = ge_get_u64_le(dctx, 40) in
-      let kep = ge_get_u64_le(dctx, 48) in
-      let am = ge_get_u64_le(dctx, 56) in
-      let req_f = mem + 119220 in
-      let ack_f = mem + 119260 in
-      let meta = (nid & 15) | ((am & 255) << 8) | ((kep & 65535) << 16) in
-      let tag = ge_s02_auth_tag(key, term ^ kep, meta) in
-      let _r0 = ge_put_u64_le(req_f, 0, 1212697415) in
-      let _r1 = ge_put_u64_le(req_f, 8, meta) in
-      let _r2 = ge_put_u64_le(req_f, 16, term) in
-      let _r3 = ge_put_u64_le(req_f, 24, tag) in
-      let wr = ge_s02_write_all(cfd, req_f, 32, mem + 78500) in
-      let ra = wr == 32 ? ge_s02_read_exact_timed(cfd, ack_f, 32, 2000, mem + 78600) : (0 - 1) in
-      let _cc = sys_close(cfd) in
-      ra != 32 ? (acc + ((_r0 + _r1 + _r2 + _r3 + _cc) & 0)) :
-      (let a1 = ge_get_u64_le(ack_f, 8) in
-       let a2 = ge_get_u64_le(ack_f, 16) in
-       let a3 = ge_get_u64_le(ack_f, 24) in
-       let akep = (a1 >> 16) & 65535 in
-       (ge_get_u64_le(ack_f, 0) == 1212697415 && a3 == ge_s02_auth_tag(key, a2 ^ akep, a1)) ?
-         (let _u0 = ge_put_u64_le(dctx, 40, a2 >= term ? a2 : term) in
-          let _u1 = ge_put_u64_le(dctx, 48, akep >= kep ? akep : kep) in
-          acc + 1 + ((_u0 + _u1) & 0)) : acc)))));
+   let tick = ge_get_u64_le(pctx, 24) in
+   let boff = mem + 120700 + (idx * 16) in
+   let fails = ge_get_u64_le(boff, 0) in
+   let next_t = ge_get_u64_le(boff, 8) in
+   (fails > 0 && tick < next_t) ? acc :
+   (let pbuf = mem + 120512 in
+    let off = idx * 8 in
+    let port = buf_byte(pbuf, off) | (buf_byte(pbuf, off + 1) << 8) in
+    port == 0 ? acc :
+    (let a = buf_byte(pbuf, off + 4) in
+     let b = buf_byte(pbuf, off + 5) in
+     let c = buf_byte(pbuf, off + 6) in
+     let d = buf_byte(pbuf, off + 7) in
+     let sa = mem + 119180 in
+     let _s = ge_s02_tcp_sa_ip(sa, a, b, c, d, port) in
+     let cfd = sys_socket(2, 2049, 0) in
+     cfd < 0 ? (let _bf = ge_mesh_backoff_fail(boff, fails, tick) in acc + ((_s + _bf) & 0)) :
+     (let cr = sys_connect(cfd, sa, 16) in
+      let conn_ok = cr == 0 ? 1 :
+        (cr == (0 - 115) ?
+          (let pep = sys_epoll_create1(0) in
+           pep < 0 ? 0 :
+           (let pev = mem + 120960 in
+            let _e0 = ge_put_epoll_ev(pev, 4, cfd) in
+            let _ec = sys_epoll_ctl(pep, 1, cfd, pev) in
+            let wn = sys_epoll_wait(pep, pev, 1, 80) in
+            let _cp = sys_close(pep) in
+            let em = wn > 0 ? ge_get_u32_le(pev, 0) : 0 in
+            ((em & 4) != 0 && (em & 24) == 0) ? (1 + ((_e0 + _ec + _cp) & 0)) : (0 + ((_e0 + _ec + _cp) & 0)))) : 0) in
+      conn_ok == 0 ? (let _cc = sys_close(cfd) in let _bf = ge_mesh_backoff_fail(boff, fails, tick) in acc + ((_cc + _bf) & 0)) :
+      (let key = ge_get_u64_le(dctx, 24) in
+       let nid = ge_get_u64_le(dctx, 32) in
+       let term = ge_get_u64_le(dctx, 40) in
+       let kep = ge_get_u64_le(dctx, 48) in
+       let am = ge_get_u64_le(dctx, 56) in
+       let req_f = mem + 119220 in
+       let ack_f = mem + 119260 in
+       let meta = (nid & 15) | ((am & 255) << 8) | ((kep & 65535) << 16) in
+       let tag = ge_s02_auth_tag(key, term ^ kep, meta) in
+       let _r0 = ge_put_u64_le(req_f, 0, 1212697415) in
+       let _r1 = ge_put_u64_le(req_f, 8, meta) in
+       let _r2 = ge_put_u64_le(req_f, 16, term) in
+       let _r3 = ge_put_u64_le(req_f, 24, tag) in
+       let wr = ge_s02_write_all(cfd, req_f, 32, mem + 78500) in
+       let ra = wr == 32 ? ge_s02_read_exact_timed(cfd, ack_f, 32, 150, mem + 78600) : (0 - 1) in
+       let _cc = sys_close(cfd) in
+       ra != 32 ? (let _bf = ge_mesh_backoff_fail(boff, fails, tick) in acc + ((_r0 + _r1 + _r2 + _r3 + _cc + _bf) & 0)) :
+       (let a1 = ge_get_u64_le(ack_f, 8) in
+        let a2 = ge_get_u64_le(ack_f, 16) in
+        let a3 = ge_get_u64_le(ack_f, 24) in
+        let akep = (a1 >> 16) & 65535 in
+        (ge_get_u64_le(ack_f, 0) == 1212697415 && a3 == ge_s02_auth_tag(key, a2 ^ akep, a1)) ?
+          (let _z0 = ge_put_u64_le(boff, 0, 0) in
+           let _z1 = ge_put_u64_le(boff, 8, 0) in
+           let _u0 = ge_put_u64_le(dctx, 40, a2 >= term ? a2 : term) in
+           let _u1 = ge_put_u64_le(dctx, 48, akep >= kep ? akep : kep) in
+           acc + 1 + ((_z0 + _z1 + _u0 + _u1) & 0)) :
+          (let _bf = ge_mesh_backoff_fail(boff, fails, tick) in acc + (_bf & 0))))))));
 
 effect(mmap, net_tcp, read, write, close, fs_rw)
 fn ge_mesh_peers_autopoll(mem:int, dctx:int) -> int =
@@ -2210,11 +2246,14 @@ fn ge_mesh_peers_autopoll(mem:int, dctx:int) -> int =
    let _cl = sys_close(fd) in
    let cnt = nr / 8 in
    cnt <= 0 ? (0 + (_cl & 0)) :
-   (let pctx = mem + 119300 in
+   (let tk = ge_get_u64_le(mem + 120980, 0) + 1 in
+    let _tk = ge_put_u64_le(mem + 120980, 0, tk) in
+    let pctx = mem + 119300 in
     let _c0 = ge_put_u64_le(pctx, 0, mem) in
     let _c1 = ge_put_u64_le(pctx, 8, dctx) in
     let _c2 = ge_put_u64_le(pctx, 16, cnt > 16 ? 16 : cnt) in
-    iterate(ge_mesh_peer_probe_step, 16, 0, pctx + ((_c0 + _c1 + _c2) & 0))));
+    let _c3 = ge_put_u64_le(pctx, 24, tk) in
+    iterate(ge_mesh_peer_probe_step, 16, 0, pctx + ((_c0 + _c1 + _c2 + _c3 + _tk) & 0))));
 
 effect(mmap, net_tcp, read, write, close, fs_rw)
 fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
@@ -2353,7 +2392,9 @@ fn ge_xnode_mesh_daemon(mem:int, req:int) -> int =
       let _dd = ge_put_u64_le(dctx, 104, 0) in
       let ckp_rc = ge_mesh_ckp_load(mem, key, dctx + ((_ev + _ec + _d0 + _d1 + _d2 + _d3 + _d4 + _d5 + _d6 + _d7 + _d8 + _d9 + _da + _db + _dc + _dd) & 0)) in
       (ckp_rc == 97 || ckp_rc == 98) ? (let _ce0 = sys_close(ep) in let _cl0 = sys_close(lfd) in sys_exit(ckp_rc + ((_ce0 + _cl0) & 0))) :
-      (let _pp = ge_mesh_peers_autopoll(mem, dctx) in
+      (let _bz = iterate(ge_mesh_backoff_zero_step, 16, 0, mem + 120700) in
+      let _tz = ge_put_u64_le(mem + 120980, 0, 0) in
+      let _pp = ge_mesh_peers_autopoll(mem, dctx + ((_bz + _tz) & 0)) in
       let st = iterate(ge_mesh_d_step, 64, 0, dctx + (_pp & 0)) in
       let _ce = sys_close(ep) in
       let _cl = sys_close(lfd) in
