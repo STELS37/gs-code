@@ -594,7 +594,7 @@ fn verify_gs_source(b:int, src_off:int, len:int) -> int =
     rd64(b1, 3432) == 0 && rd64(b1, 3440) == 0 && rd64(b1, 3448) == 0 &&
     rd64(b1, 3504) >= rd64(b1, 3496)) ? 0 : -1);
 
-effect(mmap, fsync, mkdir, unlink, rename, getpid)
+effect(time, mmap, fsync, mkdir, unlink, rename, getpid)
 fn ensure_shard_dirs_fast(b:int, prechecked:int) -> int =
   let sc0 = buf_byte(b, 12800) in
   let sc1 = buf_byte(b, 12801) in

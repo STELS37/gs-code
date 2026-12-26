@@ -368,7 +368,7 @@ effect(read, write, close, proc, exit_group) fn run_exec_argv(b:int, prog_off:in
   let wr = z1 != 999999999 ? fx_wait4(pid, b + 10256) : (0 - 1) in
   let st = rd32(b, 10256) in
   let z2 = wr != 999999999 ? ss(b, 53, tot) : 0 in
-  z2 != 999999999 ? ((st >> 8) & 255) : (0 - 1);
+  z2 != 999999999 ? ((st & 127) != 0 ? (128 + (st & 127)) : ((st >> 8) & 255)) : (0 - 1);
 
 // read_file_rel(rel, alt) -> 0 ok / -1 fail; length in slot 54
 effect(read) fn step_rf_read(b:int, i:int) -> int =
@@ -798,7 +798,7 @@ effect(openat, net_tcp, read, write, close, proc, exit_group) fn do_main(b:int) 
   let z2 = gsd1_close_cached(b) in
   (z1 != 999999999 && z2 != 999999999) ? 0 : 1;
 
-effect(mmap, openat, net_tcp, read, write, close, proc, exit_group)
+effect(mmap, openat, net_tcp, read, write, close, proc, time, nanosleep, exit_group)
 fn main() -> int =
   let b = sys_mmap_rw(524288) in
   b <= 0 ? fx_exit(127) : fx_exit(do_main(b));
