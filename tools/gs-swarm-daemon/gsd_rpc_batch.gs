@@ -1,10 +1,15 @@
 // gsd_rpc_batch.gs — Pure-GS zero-libc GSD1 RPC dispatcher + green micro-batch collector
-// Master Plan v2.0 Contour 1 / Phase 1-2:
+// Master Plan v2.0 Contour 1 / Phase 1-3:
 //   - Reuses GSD1 8-byte wire format from std/gsd_sock_client.gs (magic='GSD1', op, 0, BE16 len)
 //   - Dispatches ops: context(1), ?hole(2), eval(3), batch_impact(4),
 //                     occ_submit(5), lease_op(6), tree_head(7)
+//   - Aligned with tools/gs-symbol-store/gs_swarm_occ_lease.gs:
+//       * Fibonacci 64-shard routing: ((key * 11400714819323198485) >> 56) & 63
+//       * Per-shard monotonic queue_seq[0..63]
+//       * Canonical reject codes: 2=WRONG_OWNER, 3=LEASE_EXPIRED, 7=EPOCH_CHAIN_BROKEN
+//       * Chained epoch Merkle checkpoint receipt (epoch, prev_head, tree_head) + fsync'd txlog
 //   - Green micro-batch collector (64-tx threshold inside 50-200 window) with atomic
-//     snapshot rollback on failed tx and fsync'd binary checkpoint receipt.
+//     snapshot rollback on failed tx (restores shard heads, queue_seq, OCC table, txlog_cnt).
 
 effect(mmap)
 fn gr_put_u32_le(base:int, off:int, v:int) -> int =
@@ -44,6 +49,10 @@ fn gr_mix64(a:int, b:int) -> int =
   let h1 = h0 ^ (h0 >> 30) in
   h1 * 2685821657736338717;
 
+// Fibonacci 64-shard routing matching tools/gs-symbol-store/gs_swarm_occ_lease.gs
+fn gr_shard_id(key:int) -> int =
+  ((key * 11400714819323198485) >> 56) & 63;
+
 // Memory map (base = mem, total 262144 B):
 //   0..511          : 64 shard heads (8 B each)
 //   512..25087      : OCC symbol table (1024 x 24 B: key, ver, (payload<<1)|lane)
@@ -58,9 +67,12 @@ fn gr_mix64(a:int, b:int) -> int =
 //   49432           : batch_txlog_cnt_snap (u64)
 //   49440           : batch_threshold (u64, default 64)
 //   49448           : last_receipt_head (u64)
+//   49456           : prev_epoch_head (u64)
 //   49600..49999    : iterate scratch structs
 //   50000..50255    : stdout emit buffers
 //   50256..50511    : packed OCC req structs
+//   51200..51711    : per-shard monotonic queue_seq[0..63] (512 B)
+//   51712..52223    : rollback snapshot of queue_seq[0..63] (512 B)
 //   53248..53759    : batch rollback snapshot of 64 shard heads (512 B)
 //   53760..78335    : batch rollback snapshot of OCC table (24576 B)
 //   81920..86015    : RPC request frame buffer (max 4096 B)
@@ -128,7 +140,7 @@ fn gr_occ_commit(mem:int, req:int) -> int =
   let lane = gr_get_u64_le(req, 16) in
   let payload = gr_get_u64_le(req, 24) in
   let slot = gr_occ_find(mem, key) in
-  slot < 0 ? 17 :
+  slot < 0 ? 5 :
   let slot_off = mem + 512 + slot * 24 in
   let cur_k = gr_get_u64_le(slot_off, 0) in
   let cur_v = cur_k == 0 ? 0 : gr_get_u64_le(slot_off, 8) in
@@ -138,10 +150,13 @@ fn gr_occ_commit(mem:int, req:int) -> int =
   let w0 = gr_put_u64_le(slot_off, 0, key) in
   let w1 = gr_put_u64_le(slot_off, 8, new_v) in
   let w2 = gr_put_u64_le(slot_off, 16, lv) in
-  let sid = key & 63 in
+  let sid = gr_shard_id(key) in
+  let q_off = mem + 51200 + sid * 8 in
+  let qseq = gr_get_u64_le(q_off, 0) + 1 in
+  let wq = gr_put_u64_le(q_off, 0, qseq) in
   let h_off = mem + sid * 8 in
   let prev_h = gr_get_u64_le(h_off, 0) in
-  let next_h = gr_mix64(prev_h, gr_mix64(key, gr_mix64(new_v, lv))) in
+  let next_h = gr_mix64(prev_h, gr_mix64(key, gr_mix64(qseq, lv))) in
   let wh = gr_put_u64_le(h_off, 0, next_h) in
   let rc = gr_get_u64_le(mem, 49408) in
   let ro = mem + 40960 + rc * 24 in
@@ -149,7 +164,7 @@ fn gr_occ_commit(mem:int, req:int) -> int =
   let rw1 = rc < 200 ? gr_put_u64_le(ro, 8, new_v) : 0 in
   let rw2 = rc < 200 ? gr_put_u64_le(ro, 16, lv) : 0 in
   let rwc = rc < 200 ? gr_put_u64_le(mem, 49408, rc + 1) : 0 in
-  (w0 + w1 + w2 + wh + rw0 + rw1 + rw2 + rwc) & 0;
+  (w0 + w1 + w2 + wq + wh + rw0 + rw1 + rw2 + rwc) & 0;
 
 effect(mmap)
 fn gr_tree_head_step(st:int, idx:int, extra:int) -> int =
@@ -198,12 +213,12 @@ fn gr_now_sec(mem:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   r == 0 ? gr_get_u64_le(ts, 0) : 0;
 
-// subop: 1=acquire, 2=renew, 3=check (lazy expiry at now + arg)
+// subop: 1=acquire, 2=renew (2=WRONG_OWNER_REJECT on owner mismatch), 3=check (lazy expiry)
 effect(mmap, clock_gettime)
 fn gr_lease_exec(mem:int, subop:int, key:int, owner:int, arg:int) -> int =
   let now = gr_now_sec(mem) in
   let slot = gr_lease_find(mem, key) in
-  slot < 0 ? 0 :
+  slot < 0 ? 5 :
   let off = mem + 32768 + slot * 24 in
   subop == 1 ? (
     let w0 = gr_put_u64_le(off, 0, key) in
@@ -214,7 +229,8 @@ fn gr_lease_exec(mem:int, subop:int, key:int, owner:int, arg:int) -> int =
   subop == 2 ? (
     let cur_k = gr_get_u64_le(off, 0) in
     let cur_o = gr_get_u64_le(off, 8) in
-    (cur_k != key || cur_o != owner) ? 0 :
+    cur_k != key ? 5 :
+    cur_o != owner ? 2 :
     let w2 = gr_put_u64_le(off, 16, now + arg) in
     1 + (w2 & 0)
   ) :
@@ -298,22 +314,24 @@ fn gr_rpc_dispatch(mem:int, in_buf:int, total_len:int, resp_buf:int) -> int =
     gr_frame_encode(resp_buf, 7, rpay + (w0 & 0), 8)
   ) : (0 - 12);
 
-// Micro-batch snapshot & rollback
+// Micro-batch snapshot & rollback (includes per-shard monotonic queue_seq[0..63])
 effect(mmap)
 fn gr_batch_begin(mem:int) -> int =
   let c0 = iterate(gr_copy_step, 512, mem + 53248, mem) in
-  let c1 = iterate(gr_copy_step, 24576, mem + 53760, mem + 512) in
+  let c1 = iterate(gr_copy_step, 512, mem + 51712, mem + 51200) in
+  let c2 = iterate(gr_copy_step, 24576, mem + 53760, mem + 512) in
   let s0 = gr_put_u64_le(mem, 49432, gr_get_u64_le(mem, 49408)) in
   let s1 = gr_put_u64_le(mem, 49424, 0) in
-  (c0 + c1 + s0 + s1) & 0;
+  (c0 + c1 + c2 + s0 + s1) & 0;
 
 effect(mmap)
 fn gr_batch_rollback(mem:int) -> int =
   let c0 = iterate(gr_copy_step, 512, mem, mem + 53248) in
-  let c1 = iterate(gr_copy_step, 24576, mem + 512, mem + 53760) in
+  let c1 = iterate(gr_copy_step, 512, mem + 51200, mem + 51712) in
+  let c2 = iterate(gr_copy_step, 24576, mem + 512, mem + 53760) in
   let s0 = gr_put_u64_le(mem, 49408, gr_get_u64_le(mem, 49432)) in
   let s1 = gr_put_u64_le(mem, 49424, 0) in
-  (c0 + c1 + s0 + s1) & 0;
+  (c0 + c1 + c2 + s0 + s1) & 0;
 
 effect(mmap)
 fn gr_write_path(p:int) -> int =
@@ -349,28 +367,32 @@ fn gr_write_path(p:int) -> int =
   let b28 = buf_set_byte(p, 28, 0) in
   (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9 + b10 + b11 + b12 + b13 + b14 + b15 + b16 + b17 + b18 + b19 + b20 + b21 + b22 + b23 + b24 + b25 + b26 + b27 + b28) & 0;
 
-// Flush micro-batch: 16B epoch receipt header (epoch, TREE_HEAD) + 24B * rec_count txlog, fsync'd
+// Flush micro-batch: 24B chained epoch receipt header (epoch, prev_head, tree_head) + 24B * rec_count txlog, fsync'd
 effect(mmap, openat, write, fsync, close)
 fn gr_batch_flush(mem:int) -> int =
   let ep = gr_get_u64_le(mem, 49416) + 1 in
-  let th = gr_tree_head(mem) in
+  let prev_h = gr_get_u64_le(mem, 49448) in
+  let raw_th = gr_tree_head(mem) in
+  let chain_th = gr_mix64(prev_h, raw_th) in
   let rc = gr_get_u64_le(mem, 49408) in
   let p = mem + 49152 in
   let wp = gr_write_path(p) in
   let hdr = mem + 49504 in
   let h0 = gr_put_u64_le(hdr, 0, ep) in
-  let h1 = gr_put_u64_le(hdr, 8, th) in
+  let h1 = gr_put_u64_le(hdr, 8, prev_h) in
+  let h2 = gr_put_u64_le(hdr, 16, chain_th) in
   let fd = sys_openat(0 - 100, p, 577, 420) in
   fd < 0 ? 0 :
-  let w0 = sys_write(fd, hdr, 16) in
+  let w0 = sys_write(fd, hdr, 24) in
   let nbytes = rc * 24 in
   let w1 = sys_write(fd, mem + 40960, nbytes) in
   let fs = sys_fsync(fd + ((w0 + w1) & 0)) in
   let cl = sys_close(fd + (fs & 0)) in
+  let sp0 = gr_put_u64_le(mem, 49456, prev_h) in
   let se = gr_put_u64_le(mem, 49416, ep) in
-  let sh = gr_put_u64_le(mem, 49448, th) in
+  let sh = gr_put_u64_le(mem, 49448, chain_th) in
   let sp = gr_put_u64_le(mem, 49424, 0) in
-  (w0 == 16 && w1 == nbytes ? 1 : 0) + ((wp + h0 + h1 + cl + se + sh + sp) & 0);
+  (w0 == 24 && w1 == nbytes ? 1 : 0) + ((wp + h0 + h1 + h2 + cl + sp0 + se + sh + sp) & 0);
 
 // 64 disjoint-shard commits via GSD1 op=5
 effect(mmap, clock_gettime)
@@ -472,7 +494,7 @@ fn main(argc:int) -> int =
   let f_len = gr_frame_encode(req, 7, pay, 0) in
   let bad_l = gr_rpc_dispatch(mem, req, f_len + 3, resp) in
   let ln_ok = bad_l == (0 - 13) ? 1 : 0 in
-  // 2. Micro-batch #1: 64 disjoint-shard commits via GSD1 op=5 + atomic flush
+  // 2. Micro-batch #1: 64 disjoint-shard commits via GSD1 op=5 + chained epoch flush
   let bb1 = gr_batch_begin(mem) in
   let st = mem + 49792 in
   let s0 = gr_put_u64_le(st, 0, mem) in
@@ -482,6 +504,7 @@ fn main(argc:int) -> int =
   let fl = gr_batch_flush(mem) in
   let th_after_b1 = gr_tree_head(mem) in
   let ep_after_b1 = gr_get_u64_le(mem, 49416) in
+  let ch_ok = (gr_get_u64_le(mem, 49448) == gr_mix64(0, th_after_b1) && gr_get_u64_le(mem, 49456) == 0) ? 1 : 0 in
   // 3. RPC context(1), ?hole(2), tree_head(7) checks
   let fc = gr_frame_encode(req, 1, pay, 0) in
   let rc_len = gr_rpc_dispatch(mem, req, fc, resp) in
@@ -498,7 +521,8 @@ fn main(argc:int) -> int =
   let ft = gr_frame_encode(req, 7, pay, 0) in
   let rt = gr_rpc_dispatch(mem, req, ft, resp) in
   let th_ok = (rt == 16 && gr_get_u64_le(resp, 8) == th_after_b1) ? 1 : 0 in
-  // 4. Micro-batch #2: commit valid tx (key 200), then hit OCC conflict (key 1, expect_ver=0) -> atomic rollback!
+  // 4. Micro-batch #2: commit valid tx (key 200), hit OCC conflict (key 1, expect_ver=0) -> atomic rollback (incl. queue_seq)!
+  let q_before = gr_get_u64_le(mem, 51200 + gr_shard_id(200) * 8) in
   let bb2 = gr_batch_begin(mem) in
   let v0 = gr_put_u64_le(pay, 0, 200) in
   let v1 = gr_put_u64_le(pay, 8, 0) in
@@ -515,10 +539,11 @@ fn main(argc:int) -> int =
   let rk = gr_rpc_dispatch(mem, req, fk, resp) in
   let con = rk == 16 ? gr_get_u64_le(resp, 8) : 99 in
   let rbk_run = (v_rc == 0 && con == 12) ? gr_batch_rollback(mem) : 0 in
+  let q_after = gr_get_u64_le(mem, 51200 + gr_shard_id(200) * 8) in
   let th_after_rbk = gr_tree_head(mem) in
   let ep_after_rbk = gr_get_u64_le(mem, 49416) in
-  let rbk_ok = (th_after_rbk == th_after_b1 && ep_after_rbk == ep_after_b1 && gr_get_u64_le(mem, 49408) == 64) ? 1 : 0 in
-  // 5. Advisory TTL-lease acquire(1) -> renew(2) -> check active(+10) / expired(+200) via op=6
+  let rbk_ok = (th_after_rbk == th_after_b1 && ep_after_rbk == ep_after_b1 && q_after == q_before && gr_get_u64_le(mem, 49408) == 64) ? 1 : 0 in
+  // 5. Advisory TTL-lease acquire(1) -> wrong-owner renew reject(2) -> owner renew(1) -> check active(+90) / expired(+200) via op=6
   let l0 = gr_put_u64_le(pay, 0, 1) in
   let l1 = gr_put_u64_le(pay, 8, 77) in
   let l2 = gr_put_u64_le(pay, 16, 9) in
@@ -526,7 +551,12 @@ fn main(argc:int) -> int =
   let fl1 = gr_frame_encode(req, 6, pay + ((l0 + l1 + l2 + l3) & 0), 32) in
   let rl1 = gr_rpc_dispatch(mem, req, fl1, resp) in
   let lac = rl1 == 16 ? gr_get_u64_le(resp, 8) : 0 in
-  let l4 = gr_put_u64_le(pay, 0, 2) in
+  let lw0 = gr_put_u64_le(pay, 0, 2) in
+  let lw1 = gr_put_u64_le(pay, 16, 99) in
+  let flw = gr_frame_encode(req, 6, pay + ((lw0 + lw1) & 0), 32) in
+  let rlw = gr_rpc_dispatch(mem, req, flw, resp) in
+  let own_rej = rlw == 16 ? gr_get_u64_le(resp, 8) : 0 in
+  let l4 = gr_put_u64_le(pay, 16, 9) in
   let l5 = gr_put_u64_le(pay, 24, 120) in
   let fl2 = gr_frame_encode(req, 6, pay + ((l4 + l5) & 0), 32) in
   let rl2 = gr_rpc_dispatch(mem, req, fl2, resp) in
@@ -546,16 +576,18 @@ fn main(argc:int) -> int =
   let e0 = gr_emit_kv3(mem, 66, 77, 71, mg_ok) in
   let e1 = gr_emit_kv3(mem, 66, 76, 78, ln_ok) in
   let e2 = gr_emit_kv3(mem, 82, 84, 82, rtr) in
-  let e3 = gr_emit_kv3(mem, 67, 84, 88, ctx_ok) in
-  let e4 = gr_emit_kv3(mem, 72, 79, 76, hole_ok) in
-  let e5 = gr_emit_kv3(mem, 84, 72, 81, th_ok) in
-  let e6 = gr_emit_kv3(mem, 67, 79, 78, con) in
-  let e7 = gr_emit_kv3(mem, 82, 66, 75, rbk_ok) in
-  let e8 = gr_emit_kv3(mem, 76, 65, 67, lac) in
-  let e9 = gr_emit_kv3(mem, 76, 82, 78, lrn) in
-  let ea = gr_emit_kv3(mem, 76, 69, 88, lex) in
-  let eb = gr_emit_kv3(mem, 84, 67, 80, tcp) in
-  let all_ok = (mg_ok == 1 && ln_ok == 1 && rtr == 0 && fl == 1 && ctx_ok == 1 && hole_ok == 1 && th_ok == 1 && con == 12 && rbk_ok == 1 && lac == 1 && lrn == 1 && lck_ok == 1 && lex == 0 && tcp == 1) ? 1 : 0 in
-  let ec = all_ok == 1 ? gr_emit_ok(mem) : 0 in
+  let e3 = gr_emit_kv3(mem, 67, 72, 75, ch_ok) in
+  let e4 = gr_emit_kv3(mem, 67, 84, 88, ctx_ok) in
+  let e5 = gr_emit_kv3(mem, 72, 79, 76, hole_ok) in
+  let e6 = gr_emit_kv3(mem, 84, 72, 81, th_ok) in
+  let e7 = gr_emit_kv3(mem, 67, 79, 78, con) in
+  let e8 = gr_emit_kv3(mem, 82, 66, 75, rbk_ok) in
+  let e9 = gr_emit_kv3(mem, 76, 65, 67, lac) in
+  let ea = gr_emit_kv3(mem, 79, 87, 78, own_rej) in
+  let eb = gr_emit_kv3(mem, 76, 82, 78, lrn) in
+  let ec = gr_emit_kv3(mem, 76, 69, 88, lex) in
+  let ed = gr_emit_kv3(mem, 84, 67, 80, tcp) in
+  let all_ok = (mg_ok == 1 && ln_ok == 1 && rtr == 0 && fl == 1 && ch_ok == 1 && ctx_ok == 1 && hole_ok == 1 && th_ok == 1 && con == 12 && rbk_ok == 1 && lac == 1 && own_rej == 2 && lrn == 1 && lck_ok == 1 && lex == 0 && tcp == 1) ? 1 : 0 in
+  let ee = all_ok == 1 ? gr_emit_ok(mem) : 0 in
   let code = all_ok == 1 ? 0 : 1 in
-  sys_exit(code + ((bm0 + bb1 + bb2 + run + rbk_run + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9 + ea + eb + ec) & 0));
+  sys_exit(code + ((bm0 + bb1 + bb2 + run + rbk_run + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9 + ea + eb + ec + ed + ee) & 0));

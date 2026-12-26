@@ -2440,6 +2440,37 @@
       "failure_tags": [
         "gsd_admission_exporter_fail"
       ]
+    },
+    {
+      "id": "gsd-rpc-batch-gate",
+      "source": "tools/gs-swarm-daemon/gsd_rpc_batch.gs",
+      "inputs": [
+        "tools/gs-swarm-daemon/gsd_rpc_batch.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc GSD1 RPC dispatcher, Fibonacci 64-shard OCC + monotonic queue_seq, TTL-lease (acquire/wrong-owner/renew/expire), chained epoch Merkle checkpoint, atomic micro-batch rollback, and TCP loopback handshake pass deterministically under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "gsd1_bad_magic_accepted",
+        "gsd1_bad_len_accepted",
+        "cross_shard_false_retry",
+        "occ_conflict_bypassed",
+        "micro_batch_partial_rollback",
+        "lease_wrong_owner_renewed",
+        "epoch_chain_broken"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_rpc_batch.elf\"; T2=\"$(mktemp /tmp/gs_grb2.XXXXXX)\"; trap 'rm -f \"$T2\" /tmp/gsd_rpc_batch_txlog.bin' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_rpc_batch.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_rpc_batch.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_rpc_batch.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && printf '%s\\n' \"$OUT\" | grep -qx 'GRB_OK'"
+      ],
+      "status": "active",
+      "tool": "gs-seed"
     }
   ]
 }
