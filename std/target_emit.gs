@@ -1,4 +1,4 @@
-// std/target_emit.gs — Canonical Contour 4 pure-GS zero-libc multi-arch emitter CLI (v4).
+// std/target_emit.gs — Canonical Contour 4 pure-GS zero-libc multi-arch emitter CLI (v5 — adds multi-function recursive + arena/slice-backed fib_rec/arena_fill_and_sum).
 // Loop + call-frame lowering atop std/slice.gs & std/target_{abi,header,layout}.gs:
 //   - fn sum_to(n) { acc = 0; for (i = 1; i <= n; i++) acc += i; return acc; }
 //   - x86_64-linux-elf64  (162 B: _start calls sum_to with push rbp / mov rbp,rsp / pop rbp / ret frame + jg loop)
@@ -219,6 +219,154 @@ fn temit_build_wasm32_sum(buf:int) -> int =
   let _4e = temit_sb(buf + (_4d & 0), 78, 11) in
   79 + (_4e & 0);
 
+// Multi-function recursive fib_rec + arena/slice-backed arena_fill_and_sum
+effect(mmap)
+fn temit_build_x86_64_afib(buf:int, n:int) -> int =
+  let _h = temit_elf64_hdr(buf, 62, 256) in
+  let c = buf + 120 + (_h & 0) in
+  let _p0 = temit_put32le(c, 0, 1089241928) in
+  let _p1 = temit_put32le(c + (_p0 & 0), 4, (0 - 1092122296)) in
+  let _p2 = temit_put32le(c + (_p1 & 0), 8, n & 255) in
+  let _p3 = temit_put32le(c + (_p2 & 0), 12, 2536) in
+  let _p4 = temit_put32le(c + (_p3 & 0), 16, (0 - 1194882816)) in
+  let _p5 = temit_put32le(c + (_p4 & 0), 20, 60) in
+  let _p6 = temit_put32le(c + (_p5 & 0), 24, 1213531407) in
+  let _p7 = temit_put32le(c + (_p6 & 0), 28, 1096017289) in
+  let _p8 = temit_put32le(c + (_p7 & 0), 32, 1096106324) in
+  let _p9 = temit_put32le(c + (_p8 & 0), 36, (0 - 58111658)) in
+  let _p10 = temit_put32le(c + (_p9 & 0), 40, 838175041) in
+  let _p11 = temit_put32le(c + (_p10 & 0), 44, (0 - 348568357)) in
+  let _p12 = temit_put32le(c + (_p11 & 0), 48, (0 - 544665731)) in
+  let _p13 = temit_put32le(c + (_p12 & 0), 52, 8936) in
+  let _p14 = temit_put32le(c + (_p13 & 0), 56, 76103936) in
+  let _p15 = temit_put32le(c + (_p14 & 0), 60, (0 - 339476580)) in
+  let _p16 = temit_put32le(c + (_p15 & 0), 64, 834679276) in
+  let _p17 = temit_put32le(c + (_p16 & 0), 68, (0 - 348568357)) in
+  let _p18 = temit_put32le(c + (_p17 & 0), 72, 54593661) in
+  let _p19 = temit_put32le(c + (_p18 & 0), 76, (0 - 1006658556)) in
+  let _p20 = temit_put32le(c + (_p19 & 0), 80, 1581380587) in
+  let _p21 = temit_put32le(c + (_p20 & 0), 84, 1547787585) in
+  let _p22 = temit_put32le(c + (_p21 & 0), 88, 1438866779) in
+  let _p23 = temit_put32le(c + (_p22 & 0), 92, 1407551816) in
+  let _p24 = temit_put32le(c + (_p23 & 0), 96, (0 - 8170431)) in
+  let _p25 = temit_put32le(c + (_p24 & 0), 100, (0 - 1996194047)) in
+  let _p26 = temit_put32le(c + (_p25 & 0), 104, (0 - 1994855432)) in
+  let _p27 = temit_put32le(c + (_p26 & 0), 108, (0 - 8679941)) in
+  let _p28 = temit_put32le(c + (_p27 & 0), 112, (0 - 6424)) in
+  let _p29 = temit_put32le(c + (_p28 & 0), 116, (0 - 997637633)) in
+  let _p30 = temit_put32le(c + (_p29 & 0), 120, (0 - 385975411)) in
+  let _p31 = temit_put32le(c + (_p30 & 0), 124, (0 - 37)) in
+  let _p32 = temit_put32le(c + (_p31 & 0), 128, 1105199428) in
+  let _p33 = temit_put32le(c + (_p32 & 0), 132, (0 - 1017291940)) in
+  256 + (_p33 & 0);
+
+effect(mmap)
+fn temit_build_aarch64_afib(buf:int, n:int) -> int =
+  let _h = temit_elf64_hdr(buf, 183, 304) in
+  let c = buf + 120 + (_h & 0) in
+  let _p0 = temit_put32le(c, 0, (0 - 788462593)) in
+  let _p1 = temit_put32le(c + (_p0 & 0), 4, (0 - 1862269984)) in
+  let _p2 = temit_put32le(c + (_p1 & 0), 8, 1384120321 | ((n & 255) << 5)) in
+  let _p3 = temit_put32le(c + (_p2 & 0), 12, (0 - 1811939325)) in
+  let _p4 = temit_put32le(c + (_p3 & 0), 16, 1384123304) in
+  let _p5 = temit_put32le(c + (_p4 & 0), 20, (0 - 738197503)) in
+  let _p6 = temit_put32le(c + (_p5 & 0), 24, (0 - 1447199747)) in
+  let _p7 = temit_put32le(c + (_p6 & 0), 28, (0 - 1459530765)) in
+  let _p8 = temit_put32le(c + (_p7 & 0), 32, (0 - 1459463179)) in
+  let _p9 = temit_put32le(c + (_p8 & 0), 36, (0 - 1442839565)) in
+  let _p10 = temit_put32le(c + (_p9 & 0), 40, 704709620) in
+  let _p11 = temit_put32le(c + (_p10 & 0), 44, 1384120341) in
+  let _p12 = temit_put32le(c + (_p11 & 0), 48, 1796473535) in
+  let _p13 = temit_put32le(c + (_p12 & 0), 52, 1409286346) in
+  let _p14 = temit_put32le(c + (_p13 & 0), 56, 706020320) in
+  let _p15 = temit_put32le(c + (_p14 & 0), 60, (0 - 1811939312)) in
+  let _p16 = temit_put32le(c + (_p15 & 0), 64, (0 - 1204454816)) in
+  let _p17 = temit_put32le(c + (_p16 & 0), 68, 285214389) in
+  let _p18 = temit_put32le(c + (_p17 & 0), 72, 402653178) in
+  let _p19 = temit_put32le(c + (_p18 & 0), 76, 1384120320) in
+  let _p20 = temit_put32le(c + (_p19 & 0), 80, 1384120341) in
+  let _p21 = temit_put32le(c + (_p20 & 0), 84, 1796473535) in
+  let _p22 = temit_put32le(c + (_p21 & 0), 88, 1409286314) in
+  let _p23 = temit_put32le(c + (_p22 & 0), 92, (0 - 1200260490)) in
+  let _p24 = temit_put32le(c + (_p23 & 0), 96, 185991168) in
+  let _p25 = temit_put32le(c + (_p24 & 0), 100, 285214389) in
+  let _p26 = temit_put32le(c + (_p25 & 0), 104, 402653179) in
+  let _p27 = temit_put32le(c + (_p26 & 0), 108, (0 - 1455268875)) in
+  let _p28 = temit_put32le(c + (_p27 & 0), 112, (0 - 1455336461)) in
+  let _p29 = temit_put32le(c + (_p28 & 0), 116, (0 - 1463583747)) in
+  let _p30 = temit_put32le(c + (_p29 & 0), 120, (0 - 698416192)) in
+  let _p31 = temit_put32le(c + (_p30 & 0), 124, (0 - 1447134211)) in
+  let _p32 = temit_put32le(c + (_p31 & 0), 128, (0 - 1459530765)) in
+  let _p33 = temit_put32le(c + (_p32 & 0), 132, 1895826463) in
+  let _p34 = temit_put32le(c + (_p33 & 0), 136, 1409286220) in
+  let _p35 = temit_put32le(c + (_p34 & 0), 140, 335544328) in
+  let _p36 = temit_put32le(c + (_p35 & 0), 144, 704644083) in
+  let _p37 = temit_put32le(c + (_p36 & 0), 148, 1358956128) in
+  let _p38 = temit_put32le(c + (_p37 & 0), 152, (0 - 1744830471)) in
+  let _p39 = temit_put32le(c + (_p38 & 0), 156, 704644084) in
+  let _p40 = temit_put32le(c + (_p39 & 0), 160, 1358957152) in
+  let _p41 = temit_put32le(c + (_p40 & 0), 164, (0 - 1744830474)) in
+  let _p42 = temit_put32le(c + (_p41 & 0), 168, 185860096) in
+  let _p43 = temit_put32le(c + (_p42 & 0), 172, (0 - 1455336461)) in
+  let _p44 = temit_put32le(c + (_p43 & 0), 176, (0 - 1463649283)) in
+  let _p45 = temit_put32le(c + (_p44 & 0), 180, (0 - 698416192)) in
+  304 + (_p45 & 0);
+
+effect(mmap)
+fn temit_build_wasm32_afib(buf:int) -> int =
+  let _p0 = temit_put32le(buf, 0, 1836278016) in
+  let _p1 = temit_put32le(buf + (_p0 & 0), 4, 1) in
+  let _p2 = temit_put32le(buf + (_p1 & 0), 8, 1610746881) in
+  let _p3 = temit_put32le(buf + (_p2 & 0), 12, 2130804481) in
+  let _p4 = temit_put32le(buf + (_p3 & 0), 16, 2139030112) in
+  let _p5 = temit_put32le(buf + (_p4 & 0), 20, 50560769) in
+  let _p6 = temit_put32le(buf + (_p5 & 0), 24, 83951618) in
+  let _p7 = temit_put32le(buf + (_p6 & 0), 28, 16777475) in
+  let _p8 = temit_put32le(buf + (_p7 & 0), 32, 50537991) in
+  let _p9 = temit_put32le(buf + (_p8 & 0), 36, 40723821) in
+  let _p10 = temit_put32le(buf + (_p9 & 0), 40, 1768294144) in
+  let _p11 = temit_put32le(buf + (_p10 & 0), 44, 1701994338) in
+  let _p12 = temit_put32le(buf + (_p11 & 0), 48, 301989987) in
+  let _p13 = temit_put32le(buf + (_p12 & 0), 52, 1852142177) in
+  let _p14 = temit_put32le(buf + (_p13 & 0), 56, 1768316769) in
+  let _p15 = temit_put32le(buf + (_p14 & 0), 60, 1633643628) in
+  let _p16 = temit_put32le(buf + (_p15 & 0), 64, 1935631470) in
+  let _p17 = temit_put32le(buf + (_p16 & 0), 68, 16805237) in
+  let _p18 = temit_put32le(buf + (_p17 & 0), 72, 469924874) in
+  let _p19 = temit_put32le(buf + (_p18 & 0), 76, 1090527232) in
+  let _p20 = temit_put32le(buf + (_p19 & 0), 80, 2130988033) in
+  let _p21 = temit_put32le(buf + (_p20 & 0), 84, 537198624) in
+  let _p22 = temit_put32le(buf + (_p21 & 0), 88, 1795244288) in
+  let _p23 = temit_put32le(buf + (_p22 & 0), 92, 2097168) in
+  let _p24 = temit_put32le(buf + (_p23 & 0), 96, 275448385) in
+  let _p25 = temit_put32le(buf + (_p24 & 0), 100, 185297408) in
+  let _p26 = temit_put32le(buf + (_p25 & 0), 104, 2130837853) in
+  let _p27 = temit_put32le(buf + (_p26 & 0), 108, 35717185) in
+  let _p28 = temit_put32le(buf + (_p27 & 0), 112, 1073954818) in
+  let _p29 = temit_put32le(buf + (_p28 & 0), 116, 18874912) in
+  let _p30 = temit_put32le(buf + (_p29 & 0), 120, 536939854) in
+  let _p31 = temit_put32le(buf + (_p30 & 0), 124, 1090658304) in
+  let _p32 = temit_put32le(buf + (_p31 & 0), 128, 543847426) in
+  let _p33 = temit_put32le(buf + (_p32 & 0), 132, 905973762) in
+  let _p34 = temit_put32le(buf + (_p33 & 0), 136, 35651586) in
+  let _p35 = temit_put32le(buf + (_p34 & 0), 140, 560595265) in
+  let _p36 = temit_put32le(buf + (_p35 & 0), 144, 184552450) in
+  let _p37 = temit_put32le(buf + (_p36 & 0), 148, 553664779) in
+  let _p38 = temit_put32le(buf + (_p37 & 0), 152, 553664771) in
+  let _p39 = temit_put32le(buf + (_p38 & 0), 156, 54526466) in
+  let _p40 = temit_put32le(buf + (_p39 & 0), 160, 537010240) in
+  let _p41 = temit_put32le(buf + (_p40 & 0), 164, 17649153) in
+  let _p42 = temit_put32le(buf + (_p41 & 0), 168, 2097952) in
+  let _p43 = temit_put32le(buf + (_p42 & 0), 172, 37814816) in
+  let _p44 = temit_put32le(buf + (_p43 & 0), 176, 36203124) in
+  let _p45 = temit_put32le(buf + (_p44 & 0), 180, 52521472) in
+  let _p46 = temit_put32le(buf + (_p45 & 0), 184, 21037600) in
+  let _p47 = temit_put32le(buf + (_p46 & 0), 188, 201466218) in
+  let _p48 = temit_put32le(buf + (_p47 & 0), 192, 537594624) in
+  let _p49 = temit_sb(buf + (_p48 & 0), 196, 3) in
+  let _p50 = temit_sb(buf + (_p49 & 0), 197, 11) in
+  198 + (_p50 & 0);
+
 effect(mmap)
 fn temit_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> int =
   let m = (temit_u8(buf, 0) == 127 && temit_u8(buf, 1) == 69 &&
@@ -309,10 +457,64 @@ fn temit_print_ok(out:int) -> int =
   let _i = temit_sb(out + (_h & 0), 18, 83) in let _j = temit_sb(out + (_i & 0), 19, 10) in
   sys_write(1, out + (_j & 0), 20);
 
+// "/tmp/gs_emit_afib_" (18 bytes)
+effect(mmap)
+fn temit_put_afib_prefix(p:int) -> int =
+  let _0 = temit_sb(p, 0, 47) in let _1 = temit_sb(p + (_0 & 0), 1, 116) in
+  let _2 = temit_sb(p + (_1 & 0), 2, 109) in let _3 = temit_sb(p + (_2 & 0), 3, 112) in
+  let _4 = temit_sb(p + (_3 & 0), 4, 47) in let _5 = temit_sb(p + (_4 & 0), 5, 103) in
+  let _6 = temit_sb(p + (_5 & 0), 6, 115) in let _7 = temit_sb(p + (_6 & 0), 7, 95) in
+  let _8 = temit_sb(p + (_7 & 0), 8, 101) in let _9 = temit_sb(p + (_8 & 0), 9, 109) in
+  let _a = temit_sb(p + (_9 & 0), 10, 105) in let _b = temit_sb(p + (_a & 0), 11, 116) in
+  let _c = temit_sb(p + (_b & 0), 12, 95) in let _d = temit_sb(p + (_c & 0), 13, 97) in
+  let _e = temit_sb(p + (_d & 0), 14, 102) in let _f = temit_sb(p + (_e & 0), 15, 105) in
+  let _g = temit_sb(p + (_f & 0), 16, 98) in let _h = temit_sb(p + (_g & 0), 17, 95) in
+  18 + (_h & 0);
+
+effect(mmap)
+fn temit_afib_path_x86(p:int, is_hi:int) -> int =
+  let o = temit_put_afib_prefix(p) in
+  let _0 = temit_sb(p + (o & 0), 18, 120) in let _1 = temit_sb(p + (_0 & 0), 19, 56) in
+  let _2 = temit_sb(p + (_1 & 0), 20, 54) in let _3 = temit_sb(p + (_2 & 0), 21, 95) in
+  let _4 = temit_sb(p + (_3 & 0), 22, 54) in let _5 = temit_sb(p + (_4 & 0), 23, 52) in
+  let _6 = temit_sb(p + (_5 & 0), 24, 95) in
+  let _7 = temit_sb(p + (_6 & 0), 25, is_hi == 1 ? 104 : 108) in
+  let _8 = temit_sb(p + (_7 & 0), 26, is_hi == 1 ? 105 : 111) in
+  let _9 = temit_sb(p + (_8 & 0), 27, 46) in let _a = temit_sb(p + (_9 & 0), 28, 101) in
+  let _b = temit_sb(p + (_a & 0), 29, 108) in let _c = temit_sb(p + (_b & 0), 30, 102) in
+  let _z = temit_sb(p + (_c & 0), 31, 0) in
+  p + (_z & 0);
+
+effect(mmap)
+fn temit_afib_path_arm(p:int, is_hi:int) -> int =
+  let o = temit_put_afib_prefix(p) in
+  let _0 = temit_sb(p + (o & 0), 18, 97) in let _1 = temit_sb(p + (_0 & 0), 19, 97) in
+  let _2 = temit_sb(p + (_1 & 0), 20, 114) in let _3 = temit_sb(p + (_2 & 0), 21, 99) in
+  let _4 = temit_sb(p + (_3 & 0), 22, 104) in let _5 = temit_sb(p + (_4 & 0), 23, 54) in
+  let _6 = temit_sb(p + (_5 & 0), 24, 52) in let _7 = temit_sb(p + (_6 & 0), 25, 95) in
+  let _8 = temit_sb(p + (_7 & 0), 26, is_hi == 1 ? 104 : 108) in
+  let _9 = temit_sb(p + (_8 & 0), 27, is_hi == 1 ? 105 : 111) in
+  let _a = temit_sb(p + (_9 & 0), 28, 46) in let _b = temit_sb(p + (_a & 0), 29, 101) in
+  let _c = temit_sb(p + (_b & 0), 30, 108) in let _d = temit_sb(p + (_c & 0), 31, 102) in
+  let _z = temit_sb(p + (_d & 0), 32, 0) in
+  p + (_z & 0);
+
+effect(mmap)
+fn temit_afib_path_wasm(p:int) -> int =
+  let o = temit_put_afib_prefix(p) in
+  let _0 = temit_sb(p + (o & 0), 18, 119) in let _1 = temit_sb(p + (_0 & 0), 19, 97) in
+  let _2 = temit_sb(p + (_1 & 0), 20, 115) in let _3 = temit_sb(p + (_2 & 0), 21, 109) in
+  let _4 = temit_sb(p + (_3 & 0), 22, 51) in let _5 = temit_sb(p + (_4 & 0), 23, 50) in
+  let _6 = temit_sb(p + (_5 & 0), 24, 46) in let _7 = temit_sb(p + (_6 & 0), 25, 119) in
+  let _8 = temit_sb(p + (_7 & 0), 26, 97) in let _9 = temit_sb(p + (_8 & 0), 27, 115) in
+  let _a = temit_sb(p + (_9 & 0), 28, 109) in
+  let _z = temit_sb(p + (_a & 0), 29, 0) in
+  p + (_z & 0);
+
 effect(mmap,openat,write,fsync,close,exit_group)
 fn main(argc:int) -> int =
   let _a = argc & 0 in
-  let mem = sys_mmap_rw(8192) in
+  let mem = sys_mmap_rw(16384) in
   (mem <= 0) ? sys_exit(11) :
   let xh = mem + (_a & 0) in
   let xl = mem + 512 in
@@ -340,5 +542,30 @@ fn main(argc:int) -> int =
   (temit_write_file(pah, ah, lah) != 0) ? sys_exit(28) :
   (temit_write_file(pal, al, lal) != 0) ? sys_exit(29) :
   (temit_write_file(pw, ww, lw) != 0) ? sys_exit(30) :
-  let _wr = temit_print_ok(mem + 4608) in
+  // Multi-function recursive + arena/slice-backed artifacts
+  let fxh = mem + 8192 in
+  let fxl = mem + 8704 in
+  let fah = mem + 9216 in
+  let fal = mem + 9728 in
+  let fww = mem + 10240 in
+  let lfxh = temit_build_x86_64_afib(fxh, 10) in
+  let lfxl = temit_build_x86_64_afib(fxl + (lfxh & 0), 8) in
+  let lfah = temit_build_aarch64_afib(fah + (lfxl & 0), 10) in
+  let lfal = temit_build_aarch64_afib(fal + (lfah & 0), 8) in
+  let lfw = temit_build_wasm32_afib(fww + (lfal & 0)) in
+  (lfxh != 256 || lfxl != 256 || temit_verify_elf64(fxh + (lfw & 0), 62, 256) != 1 || temit_verify_elf64(fxl, 62, 256) != 1) ? sys_exit(41) :
+  (lfah != 304 || lfal != 304 || temit_verify_elf64(fah, 183, 304) != 1 || temit_verify_elf64(fal, 183, 304) != 1) ? sys_exit(42) :
+  (lfw != 198 || temit_u8(fww, 0) != 0 || temit_u8(fww, 1) != 97 ||
+   temit_u8(fww, 2) != 115 || temit_u8(fww, 3) != 109 || temit_get32le(fww, 4) != 1) ? sys_exit(43) :
+  let qxh = temit_afib_path_x86(mem + 11264, 1) in
+  let qxl = temit_afib_path_x86(mem + 11392, 0) in
+  let qah = temit_afib_path_arm(mem + 11520, 1) in
+  let qal = temit_afib_path_arm(mem + 11648, 0) in
+  let qw = temit_afib_path_wasm(mem + 11776) in
+  (temit_write_file(qxh, fxh, lfxh) != 0) ? sys_exit(46) :
+  (temit_write_file(qxl, fxl, lfxl) != 0) ? sys_exit(47) :
+  (temit_write_file(qah, fah, lfah) != 0) ? sys_exit(48) :
+  (temit_write_file(qal, fal, lfal) != 0) ? sys_exit(49) :
+  (temit_write_file(qw, fww, lfw) != 0) ? sys_exit(50) :
+  let _wr = temit_print_ok(mem + 12288) in
   sys_exit((_wr == 20) ? 0 : 31);
