@@ -584,6 +584,52 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
         if not ro_stages_write_denied:
             return {"status": "FAIL", "reason": "bootstrap_ro_write_not_denied", "rc": p_wr.returncode}
 
+    # 6. Negative tamper probe: 1-byte mutation of bootstrap SHA manifests in /tmp must fail closed
+    import shutil
+    tamper_denied = False
+    with tempfile.TemporaryDirectory(prefix="gs_scv_tamper_") as td_t:
+        td_root = Path(td_t)
+        shutil.copytree(root / "bootstrap", td_root / "bootstrap")
+        t_seed = td_root / "bootstrap" / "gs-seed.x86_64.elf"
+        t_seed_sha = td_root / "bootstrap" / "gs-seed.x86_64.elf.sha256"
+        t_stage_sha = td_root / "bootstrap" / "stages" / "SHA256SUMS"
+
+        orig_seed_sha = t_seed_sha.read_text(encoding="utf-8")
+        mut_char = "0" if orig_seed_sha[0] != "0" else "1"
+        t_seed_sha.write_text(mut_char + orig_seed_sha[1:], encoding="utf-8")
+        p_t1 = subprocess.run(
+            [str(t_seed), "supply-chain-verify", "--json"],
+            env=clean_env, cwd=str(td_root), capture_output=True, text=True, check=False,
+        )
+        t1_ok = False
+        try:
+            t1_ok = (p_t1.returncode != 0 and json.loads(p_t1.stdout).get("status") != "PASS")
+        except Exception:
+            t1_ok = (p_t1.returncode != 0)
+        t_seed_sha.write_text(orig_seed_sha, encoding="utf-8")
+
+        orig_stage_sha = t_stage_sha.read_text(encoding="utf-8")
+        mut_char2 = "0" if orig_stage_sha[0] != "0" else "1"
+        t_stage_sha.write_text(mut_char2 + orig_stage_sha[1:], encoding="utf-8")
+        p_t2 = subprocess.run(
+            [str(t_seed), "supply-chain-verify", "--json"],
+            env=clean_env, cwd=str(td_root), capture_output=True, text=True, check=False,
+        )
+        t2_ok = False
+        try:
+            t2_ok = (p_t2.returncode != 0 and json.loads(p_t2.stdout).get("status") != "PASS")
+        except Exception:
+            t2_ok = (p_t2.returncode != 0)
+
+        tamper_denied = bool(t1_ok and t2_ok)
+        if not tamper_denied:
+            return {
+                "status": "FAIL",
+                "reason": "supply_chain_tamper_not_denied",
+                "seed_sha_tamper_denied": t1_ok,
+                "stage_sha_tamper_denied": t2_ok,
+            }
+
     return {
         "status": "PASS",
         "probe": p_probe.stdout.strip(),
@@ -597,6 +643,7 @@ def verify_landlock_least_privilege(repo_root: Path | None = None) -> dict:
         "supply_chain_verify_ok": scv_ok,
         "stages_ro_write_denied": ro_stages_write_denied,
         "seed_sha_ro_write_denied": ro_seed_sha_write_denied,
+        "supply_chain_tamper_denied": tamper_denied,
     }
 
 
