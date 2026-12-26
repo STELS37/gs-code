@@ -437,7 +437,11 @@ def main():
         gs_lines = open(os.path.join(repo_root, "scripts", "gs"), "r", encoding="utf-8").read().splitlines()
         py_hits = [ln for ln in gs_lines if "python" in ln.lower() and "(0 python)" not in ln.lower() and not ln.lstrip().startswith("#")]
         assert not py_hits, py_hits
-        for bad_args in (["supply-chain-verify", "--bogus-flag-xyz"], ["cache-stats", "--json"], ["cache-gc", "--bogus-flag-xyz"]):
+        cs_ok = subprocess.run(["sh", os.path.join(repo_root, "scripts", "gs"), "cache-stats", "--json"], cwd=repo_root, env=sc_env, capture_output=True, text=True)
+        assert cs_ok.returncode == 0 and json.loads(cs_ok.stdout.strip()).get("status") == "OK", (cs_ok.returncode, cs_ok.stdout, cs_ok.stderr)
+        cg_ok = subprocess.run(["sh", os.path.join(repo_root, "scripts", "gs"), "cache-gc", "--dry-run", "--json"], cwd=repo_root, env=sc_env, capture_output=True, text=True)
+        assert cg_ok.returncode == 0 and json.loads(cg_ok.stdout.strip()).get("status") == "OK", (cg_ok.returncode, cg_ok.stdout, cg_ok.stderr)
+        for bad_args in (["supply-chain-verify", "--bogus-flag-xyz"], ["bogus-cmd-xyz"]):
             br = subprocess.run(["sh", os.path.join(repo_root, "scripts", "gs")] + bad_args, cwd=repo_root, env=sc_env, capture_output=True, text=True)
             assert br.returncode != 0, (bad_args, br.returncode, br.stdout, br.stderr)
         passed += 1
@@ -461,11 +465,15 @@ def main():
         from concurrent.futures import ThreadPoolExecutor as _TPE
         p24_src = os.path.join(repo_root, "std", "phase24_http_kv_gate.gs")
         dt_src = os.path.join(repo_root, "std", "verify_dns_tls_gate.gs")
-        t13_src = os.path.join(repo_root, "selfhost-pure-gs", "integrations", "tls13-core-pure-gs", "tls13_core_p25aj_gate.gs")
+        t13_src = os.path.join(repo_root, "selfhost-pure-gs", "integrations", "tls13-core-pure-gs", "tls13_core_p25al_gate.gs")
         gl_src2 = os.path.join(repo_root, "std", "game_loop_contract.gs")
         om_src = os.path.join(repo_root, "integration", "office-math-membership-gate", "office_membership_dep_gate.gs")
         sc_src = os.path.join(repo_root, "std", "schema_engine.gs")
-        assert os.path.isfile(p24_src) and os.path.isfile(dt_src) and os.path.isfile(t13_src) and os.path.isfile(gl_src2) and os.path.isfile(om_src) and os.path.isfile(sc_src)
+        ev_src = os.path.join(repo_root, "integration", "evolution-core", "gs_evolve_contract.gs")
+        assert os.path.isfile(p24_src) and os.path.isfile(dt_src) and os.path.isfile(t13_src) and os.path.isfile(gl_src2) and os.path.isfile(om_src) and os.path.isfile(sc_src) and os.path.isfile(ev_src)
+        ev_drv = os.path.join(tmp, "ev_drv.gs")
+        ev_body = open(ev_src, "r", encoding="utf-8").read()
+        open(ev_drv, "w", encoding="utf-8").write(ev_body + "\nfn main(mode:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, a9:int, a10:int) -> int = evolve_contract_eval(mode, a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10);\n")
         def _det_job(spec):
             key, src, extra, outp = spec
             if key == "sc":
@@ -486,8 +494,9 @@ def main():
             ("gl6", gl_src2, ["--regions", "0", "--scalars", "1"], os.path.join(tmp, "gl6.elf")),
             ("om31", om_src, ["--regions", "0", "--scalars", "12"], os.path.join(tmp, "om31.elf")),
             ("sc", sc_src, [], os.path.join(tmp, "schema_engine.elf")),
+            ("ev", ev_drv, ["--regions", "0", "--scalars", "12"], os.path.join(tmp, "ev_drv.elf")),
         ]
-        with _TPE(max_workers=8) as _ex25:
+        with _TPE(max_workers=9) as _ex25:
             jres = {k: (sha, outp) for k, sha, outp in _ex25.map(_det_job, jobs)}
         assert jres["p24_1"][0] == jres["p24_2"][0], jres
         assert jres["dt_1"][0] == jres["dt_2"][0], jres
@@ -560,19 +569,22 @@ def main():
         assert pt[0] == 1 and pt[1] == pt[2] and pt[2] >= 308 and pt[7] == 1345467463, pt
         passed += 1
 
-        # Check #32: std/game_loop_contract.gs compact (<80KB) op=0..12 parity (env -i PATH="")
-        assert os.path.getsize(gl_src2) < 81920, os.path.getsize(gl_src2)
+        # Check #32: std/game_loop_contract.gs v8 compact (<70KB) op=0..13 parity (env -i PATH="")
+        assert os.path.getsize(gl_src2) < 71680, os.path.getsize(gl_src2)
         gl6_elf = jres["gl6"][1]
         os.chmod(gl6_elf, 0o755)
         g_exp = {0: 0, 5: 67370213, 6: 123, 9: 8799817, 10: 411, 11: 1001, 12: 10}
-        for gop in range(13):
+        for gop in range(14):
             gr = subprocess.run([gl6_elf], input=struct.pack("<q", gop), env=empty_env, capture_output=True, check=True)
             assert len(gr.stdout) == 8, (gop, gr.stdout)
+            gv = struct.unpack("<q", gr.stdout)[0]
             if gop in g_exp:
-                assert struct.unpack("<q", gr.stdout)[0] == g_exp[gop], (gop, struct.unpack("<q", gr.stdout)[0])
+                assert gv == g_exp[gop], (gop, gv)
+            elif gop == 13:
+                assert gv > 0, (gop, gv)
         passed += 1
 
-        # Check #33: tls13_core_p25aj_gate.gs >=688/688 PASS magic=0x54313365 fixed-tail s[9216..] (env -i PATH="")
+        # Check #33: tls13_core_p25al_gate.gs >=728/728 PASS magic=0x54313367 fixed-tail s[9216..] (env -i PATH="")
         t13_elf = jres["t13"][1]
         os.chmod(t13_elf, 0o755)
         nt = 10240
@@ -580,15 +592,15 @@ def main():
         assert len(tr.stdout) == nt * 4, len(tr.stdout)
         t_all = struct.unpack_from(f"<{nt}i", tr.stdout, 0)
         ts = t_all[7936:7944]
-        assert ts[0] == 1 and ts[1] == ts[2] and ts[2] >= 688 and ts[3] == 0 and ts[7] == 0x54313365, ts
+        assert ts[0] == 1 and ts[1] == ts[2] and ts[2] >= 728 and ts[3] == 0 and ts[7] == 0x54313367, ts
         assert all(v == 1 for v in t_all[9216:9232]), t_all[9216:9232]
         passed += 1
 
-        # Check #34: std/verify_dns_tls_gate.gs >=542 checks (reusing #26 parallel compile + rc=0 run)
+        # Check #34: std/verify_dns_tls_gate.gs >=606 checks (reusing #26 parallel compile + rc=0 run)
         import re as _re
         dt_txt = open(dt_src, "r", encoding="utf-8").read()
         dm = _re.search(r"let\s+expected\s*=\s*(\d+)", dt_txt)
-        assert dm and int(dm.group(1)) >= 542 and dr2.returncode == 0, dm
+        assert dm and int(dm.group(1)) >= 606 and dr2.returncode == 0, dm
         passed += 1
 
         # Check #35: office_membership_dep_gate.gs mode=31 (om_mp2aa_guard) positive baseline (env -i PATH="")
@@ -615,7 +627,31 @@ def main():
         assert len(om34_nr.stdout) == 8 and struct.unpack("<q", om34_nr.stdout)[0] == 133, om34_nr.stdout
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/37 doctor_verify_runtime_json=PASS diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS verify_runtime_json=PASS phase24_http_kv_288=PASS phase24_http_kv_308=PASS game_exam_v7_los_sync=PASS tls13_p25aj_688=PASS dns_x509_542=PASS mp2aa_811_smoke=PASS schema_engine_smoke=PASS mp2ae_mode34_smoke=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #38: integration/evolution-core/gs_evolve_contract.gs guards (DET=1, zero_libc=1, hot_ns==0)
+        ev_elf = jres["ev"][1]
+        os.chmod(ev_elf, 0o755)
+        for ev_args, ev_exp in (
+            ((0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0),
+            ((1, 0, 1, 0, 0, 1, 1, 0, 1, 2, 1, 0), 0),
+            ((1, 0, 1, 0, 0, 1, 1, 5, 1, 2, 1, 0), 206),
+            ((2, 0, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0), 0),
+            ((2, 0, 1, 2, 1, 1, 1, 0, 0, 0, 0, 0), 206),
+            ((2, 0, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0), 207),
+        ):
+            ev_r = subprocess.run([ev_elf], input=struct.pack("<12q", *ev_args), env=empty_env, capture_output=True, check=True)
+            assert len(ev_r.stdout) == 8 and struct.unpack("<q", ev_r.stdout)[0] == ev_exp, (ev_args, ev_exp, ev_r.stdout)
+        passed += 1
+
+        # Check #39: office_membership_dep_gate.gs mode=36 (om_selftest_mp2ag) positive+negative baseline (env -i PATH="")
+        om36_pos = struct.pack("<12q", 36, 10, 11, 50, 120, 81940, 100, 80, 2, 256, 64, 4096)
+        om36_pr = subprocess.run([om_elf], input=om36_pos, env=empty_env, capture_output=True, check=True)
+        assert len(om36_pr.stdout) == 8 and struct.unpack("<q", om36_pr.stdout)[0] == 0, om36_pr.stdout
+        om36_neg = struct.pack("<12q", 36, 10, 10, 50, 120, 81940, 100, 80, 2, 256, 64, 4096)
+        om36_nr = subprocess.run([om_elf], input=om36_neg, env=empty_env, capture_output=True, check=True)
+        assert len(om36_nr.stdout) == 8 and struct.unpack("<q", om36_nr.stdout)[0] == 139, om36_nr.stdout
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/39 doctor_verify_runtime_json=PASS diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS doctor_json_strict_headroom=PASS phase24_http_kv_248=PASS verify_dns_tls_gate=PASS receipts_pins_json=PASS verify_runtime_json=PASS phase24_http_kv_288=PASS phase24_http_kv_308=PASS game_exam_v8_phys=PASS tls13_p25al_728=PASS dns_x509_606=PASS mp2aa_811_smoke=PASS schema_engine_smoke=PASS mp2ae_mode34_smoke=PASS evolve_contract_24=PASS mp2ag_mode36_smoke=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
