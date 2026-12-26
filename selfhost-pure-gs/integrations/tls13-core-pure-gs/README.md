@@ -259,3 +259,26 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `293,098` B, SHA-256 `b0b62ca5fca829bd99c495540920f3b5d1aa6214f6be5423861020729aea34fb`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=3071`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN1_RC=0` (`0.506s`), `RUN2_RC=0` (`0.562s`), 2-run stdout SHA-256 parity `f56994c38a29abd0341cf9fa5e67ffeb9dd939765a4e21dae2b223cb5ed20329`.
 - **Region Result ABI (`s[7936..8033]`)**: `ok=1`, `passed=88/88`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `magic=0x54313347` (`"T13G"`).
+
+## Phase 2.5g — `KeyUpdate` Negatives, 0-RTT Ring Wraparound & Full `edge-proxy` Alert-to-HTTP Matrix
+
+`tls13_core_p25g_gate.gs` extends `tls13_core_p25f_gate.gs` (reusing `std/{hkdf,hmac,sha256,chacha20,poly1305,tls_record,x509_tbs}` read-only, zero derived `.elf` committed) with **108/108** checks:
+
+- **Checks 1–88 (`g1`–`g5`)**: Full Phase 2.5f suite (strict 0-RTT `early_data`, `max_early_data_size`, `end_of_early_data`, dual-epoch `KeyUpdate` `0 -> 1 -> 2` + AEAD, ticket rotation `0 -> 1 -> 2` + binder, HRR `message_hash` + X.509 validity, `edge-proxy` 7-stage ingress matrix).
+- **Checks 89–96 (`g6a` — `KeyUpdate` Negative & Boundary Cases)**: Triple consecutive `KeyUpdate` (`epoch 0 -> 1 -> 2 -> 3`, `c_ap_3` distinct from `c_ap_0`/`c_ap_1`/`c_ap_2`), stale/rollback epoch rejection (`2 -> 0`, `2 -> 1`, `2 -> 2`), `update_requested` flag validation (`0`/`1` accept; `2`, `-1`, `255` reject), and forward-secrecy zeroization verification via `is_zero_n_run` (both zeroed pass and non-zeroed reject).
+- **Checks 97–102 (`g6b` — 0-RTT Ring Wraparound & Ticket ID Collisions)**: 4-slot ring fill (`10001..10004`), counter check (`4`), replay rejection of all 4 active IDs, 5th insert (`10005`) wraparound eviction of `10001` while keeping `10002..10004`, re-admission of evicted `10001`, rejection of invalid/zero/negative ticket IDs without advancing counter (`cnt == 6`).
+- **Checks 103–108 (`g6c` — Full `edge-proxy` Alert-to-HTTP Status Matrix)**: `0 -> 200`, malformed record header `10 -> 400`, oversized `TLSCiphertext` fragment (`16641 > 16640`) `22 -> 413`, invalid HRR downgrade `47 -> 421`, expired X.509 `45 -> 403`, SAN mismatch `42 -> 421`, internal/decode error `80 -> 502`, handshake timeout `110 -> 504`.
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25g_gate.gs \
+  .gs-cache/cas/tls13_core_p25g_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `297,722` B, SHA-256 `2db2c6211ccb27db34e62f12d048c31e643cd388a863fc7640ac08c822dbb199`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=5401`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN1_RC=0` (`0.485s`), `RUN2_RC=0` (`0.433s`), 2-run stdout SHA-256 parity `88d10aa42975d3ba769edef71c448b881f119d55c6f6073ed1668d158f9f6096`.
+- **Region Result ABI (`s[7936..8054]`)**: `ok=1`, `passed=108/108`, `last_fail=0`, `g1=1`, `g2=1`, `g3=1`, `g4=1`, `g5=1`, `g6=1`, `magic=0x54313348` (`"T13H"`).
