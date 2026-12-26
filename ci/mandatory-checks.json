@@ -1620,7 +1620,8 @@
         "supply-chain-verify",
         "--json"
       ],
-      "status": "active"
+      "status": "active",
+      "category": "ci"
     },
     {
       "id": "seed-receipts-verify-all",
@@ -1650,7 +1651,8 @@
         "bootstrap/gs-seed.x86_64.elf",
         "receipts-verify-all"
       ],
-      "status": "active"
+      "status": "active",
+      "category": "ci"
     },
     {
       "id": "test-gs-run-tcfp-cache",
@@ -1680,7 +1682,8 @@
         "-c",
         "mkdir -p .gs-cache/cas && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_t1.elf --no-isolate --regions 0 --scalars 0 >/dev/null && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/ir_core.gs .gs-cache/cas/ir_core_t2.elf --no-isolate --regions 0 --scalars 0 >/dev/null && cmp -s .gs-cache/cas/ir_core_t1.elf .gs-cache/cas/ir_core_t2.elf && rm -f .gs-cache/cas/ir_core_t1.elf .gs-cache/cas/ir_core_t2.elf"
       ],
-      "status": "active"
+      "status": "active",
+      "category": "runtime"
     },
     {
       "id": "test-native-symstore-parity",
@@ -1714,7 +1717,8 @@
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-native-parity"
       ],
       "status": "active",
-      "exec_required": false
+      "exec_required": false,
+      "category": "symstore"
     },
     {
       "id": "test-gs-cli-batch-adoption",
@@ -1749,7 +1753,8 @@
         "-c",
         "set -e; C=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_canon_v2.elf\"; I=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_impact.elf\"; mkdir -p \"$(dirname \"$C\")\"; if [ ! -x \"$C\" ] || [ tools/gs-canon/gs_canon.gs -nt \"$C\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_canon.gs \"$C.tmp\" --no-isolate --cli --regions 0 --scalars 0 && mv -f \"$C.tmp\" \"$C\"; fi; if [ ! -x \"$I\" ] || [ tools/gs-canon/gs_impact.gs -nt \"$I\" ]; then ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-canon/gs_impact.gs \"$I.tmp\" --cli --no-isolate --scalar-result && mv -f \"$I.tmp\" \"$I\"; fi; o1=$(env -i PATH=\"\" \"$C\" doctor . 2>&1); case \"$o1\" in *\"GS_DOC_OK\"*) ;; *) exit 1;; esac; o2=$(env -i PATH=\"\" \"$I\" --selftest 2>&1); case \"$o2\" in *\"GS_IMP_ST_OK\"*) ;; *) exit 1;; esac; printf \"%s\\n\" \"$o2\""
       ],
-      "status": "active"
+      "status": "active",
+      "category": "runtime"
     },
     {
       "id": "test-pkg-cli-contracts",
@@ -1859,7 +1864,8 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/frame_abi_domain_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/frame-abi-domain-gate/frame_abi_domain_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/frame-abi-domain-gate/frame_abi_domain_gate.gs \"$CAS\" --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" >/dev/null"
       ],
       "expected_result": "exit 0 (compiles pure-GS gate to /tmp, env -i rc=0 val=0: Frame-ABI v1 u32 domain, games & db contexts, min_contexts>=2)",
-      "real_failure_mode": "returns 941 (u32 guard), 942 (games ctx), 943 (db ctx), or 944 (min_contexts)"
+      "real_failure_mode": "returns 941 (u32 guard), 942 (games ctx), 943 (db ctx), or 944 (min_contexts)",
+      "category": "multiarch"
     },
     {
       "id": "phase24_http_kv_gate",
@@ -1895,7 +1901,8 @@
         "-c",
         "TMP=$(mktemp /tmp/phase24_http_kv_gate_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/phase24_http_kv_gate.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir std/phase24-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ std/phase24-parts/phase24_http_kv_gate_p01.gs -nt \"$OUT\" ] || [ std/phase24-parts/phase24_http_kv_gate_p02.gs -nt \"$OUT\" ] || [ std/phase24-parts/phase24_http_kv_gate_p03.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --regions 1 --scalars 0 --geo 8192,0,0 --region-result >/dev/null && chmod +x \"$OUT\"; fi; TD=$(mktemp -d); trap 'rm -rf \"$TD\"' EXIT; { printf \"\\000\\040\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH=\"\" \"$OUT\" > \"$TD/out\"; [ \"$(wc -c < \"$TD/out\")\" -eq 32768 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 228 ] && [ \"$4\" -eq 0 ] && [ \"$8\" -eq 1345467463 ] && [ \"$5\" -eq 1 ] && [ \"$6\" -eq 1 ] && [ \"$7\" -eq 1 ]; printf \"PHASE24_HTTP_KV_GATE=PASS %s/%s\\n\" \"$2\" \"$3\""
       ],
-      "status": "active"
+      "status": "active",
+      "category": "net"
     },
     {
       "id": "verify_dns_tls_gate",
@@ -1925,7 +1932,8 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_dns_tls_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_dns_tls_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_dns_tls_gate.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "category": "net"
     },
     {
       "id": "verify-game-exam-direct-and-chain",
@@ -2028,7 +2036,8 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_target_emit_selftest.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_target_emit_selftest.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_target_emit_selftest.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --no-isolate --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; trap 'rm -f /tmp/gs_exec_slice.wasm /tmp/gs_exec_a64.elf' EXIT; env -i PATH=\"\" \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "category": "multiarch"
     },
     {
       "id": "test-multiarch-target-emit-caps",
@@ -2064,7 +2073,8 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_multiarch_router_gates.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/verify_multiarch_router_gates.gs -nt \"$CAS\" ]; then S=$(mktemp /tmp/gsk3_src_XXXXXX.gs); trap 'rm -f \"$S\"' EXIT; cat std/arena.gs std/fs_io.gs std/exec.gs std/test.gs tools/gs-canon/verify_multiarch_router_gates.gs > \"$S\"; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$S\" \"$CAS\" --cli --no-isolate --scalar-result >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "category": "multiarch"
     },
     {
       "id": "test-symstore-snapshot-ci",
@@ -2099,7 +2109,8 @@
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symbol_store.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ tools/gs-canon/gs_symbol_store.gs -nt \"$ELF\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_symbol_store.gs \"$ELF\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" --selftest-snapshot-ci"
       ],
       "status": "active",
-      "exec_required": false
+      "exec_required": false,
+      "category": "symstore"
     },
     {
       "id": "tls13_core_p25al_gate",
@@ -2135,7 +2146,8 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/tls13_core_p25al_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TP25AL=$(mktemp selfhost-pure-gs/integrations/tls13-core-pure-gs/.p25al_XXXXXX.gs); trap 'rm -f \"$TP25AL\"' EXIT; \"$LNK\" link-dir selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts \"$TP25AL\" >/dev/null; if [ ! -x \"$CAS\" ] || [ selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p01.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p02.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p03.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p04.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/integrations/tls13-core-pure-gs/p25al-parts/tls13_core_p25al_gate_p05.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TP25AL\" \"$CAS\" --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result >/dev/null && chmod +x \"$CAS\"; fi; TD=$(mktemp -d); trap 'rm -rf \"$TD\"' EXIT; { printf \"\\000\\050\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=40960 count=1 2>/dev/null; } | env -i PATH=\"\" \"$CAS\" > \"$TD/out\"; [ \"$(wc -c < \"$TD/out\")\" -eq 40960 ]; set -- $(od -An -t d4 -j 31744 -N 32 \"$TD/out\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 728 ] && [ \"$4\" -eq 0 ] && [ \"$8\" -eq 1412510567 ]; printf \"TLS13_CORE_P25AL_GATE=PASS %s/%s\\n\" \"$2\" \"$3\""
       ],
-      "status": "active"
+      "status": "active",
+      "category": "net"
     },
     {
       "id": "verify-session-loop-all-contexts",
@@ -2683,7 +2695,8 @@
         "-c",
         "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_dag.elf; mkdir -p \"$(dirname \"$OUT\")\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TDAG=$(mktemp /tmp/gs_symstore_dag_XXXXXX.gs); trap 'rm -f \"$TDAG\"' EXIT; \"$LNK\" link-dir tools/gs-symbol-store/dag-parts \"$TDAG\" >/dev/null; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TDAG\" \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; env -i PATH=\"\" \"$OUT\" --help >/dev/null; T=$(mktemp -d /tmp/gs-occ-ci-XXXXXX); trap 'rm -rf \"$T\"' EXIT; env -i PATH=\"\" \"$OUT\" init \"$T/s\" >/dev/null; for s in s0 s1 s2 s3 s4 s5 s6 s7; do printf \"fn %s() -> i64 { return 1; }\\n\" \"$s\" > \"$T/$s.gs\"; done; for s in s0 s1 s2 s3 s4 s5 s6 s7; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" \"$s\" \"$T/$s.gs\" --base NONE > \"$T/$s.out\" 2>&1 & done; wait; OK=0; for s in s0 s1 s2 s3 s4 s5 s6 s7; do grep -q \"\\\"ok\\\":1\" \"$T/$s.out\" && OK=$((OK+1)); done; [ \"$OK\" = \"8\" ]; for r in r0 r1 r2 r3; do env -i PATH=\"\" \"$OUT\" commit \"$T/s\" sym_race \"$T/s0.gs\" --base NONE > \"$T/$r.out\" 2>&1 & done; wait; ROK=0; RCF=0; for r in r0 r1 r2 r3; do grep -q \"\\\"ok\\\":1\" \"$T/$r.out\" && ROK=$((ROK+1)) || { grep -q \"\\\"error\\\":\\\"CONFLICT\\\"\" \"$T/$r.out\" && RCF=$((RCF+1)); }; done; [ \"$ROK\" = \"1\" ] && [ \"$RCF\" = \"3\" ]; [ \"$(wc -l < \"$T/s/txlog/txlog.jsonl\")\" = \"9\" ]"
       ],
-      "status": "active"
+      "status": "active",
+      "category": "symstore"
     },
     {
       "id": "test-gs-evolve-all7",
@@ -2954,7 +2967,8 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_ci_catalog.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-canon/gs_ci_catalog.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-canon/gs_ci_catalog.gs \"$CAS\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest"
       ],
-      "status": "active"
+      "status": "active",
+      "category": "ci"
     },
     {
       "id": "gs-activate-selftest",
@@ -2989,7 +3003,8 @@
         "-c",
         "TMP=$(mktemp /tmp/gs_local_activate_XXXXXX.gs); trap 'rm -f \"$TMP\"' EXIT; OUT=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_local_activate.elf\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; mkdir -p \"$(dirname \"$OUT\")\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; \"$LNK\" link-dir tools/gs-canon/local-activate-parts \"$TMP\" >/dev/null; if [ ! -x \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p01.gs -nt \"$OUT\" ] || [ tools/gs-canon/local-activate-parts/gs_local_activate_p02.gs -nt \"$OUT\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMP\" \"$OUT\" --no-isolate --cli --dep selfhost-pure-gs/src-clusters/shared_sha256_pure.gs --regions 0 --scalars 0 >/dev/null && chmod +x \"$OUT\"; fi; exec env -i PATH=\"\" \"$OUT\" --self-test"
       ],
-      "status": "active"
+      "status": "active",
+      "category": "runtime"
     },
     {
       "id": "office-math-gate",
@@ -3024,7 +3039,8 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/office_membership_dep_gate.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ integration/office-math-membership-gate/office_membership_dep_gate.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/office-math-membership-gate/office_membership_dep_gate.gs \"$ELF\" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" < /dev/zero >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "category": "runtime"
     },
     {
       "id": "verify_io_net_gate",
@@ -3054,7 +3070,8 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_io_net_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_io_net_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_io_net_gate.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "category": "net"
     },
     {
       "id": "verify_http_kv_gate",
@@ -3084,7 +3101,8 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/verify_http_kv_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ std/verify_http_kv_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile std/verify_http_kv_gate.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$CAS\""
       ],
-      "status": "active"
+      "status": "active",
+      "category": "net"
     },
     {
       "id": "gs-proof-summary",
@@ -3118,7 +3136,8 @@
         "-c",
         "ELF=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_xray_map_proof_summary.elf\"; mkdir -p \"$(dirname \"$ELF\")\"; if [ ! -x \"$ELF\" ] || [ integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs -nt \"$ELF\" ]; then ./bootstrap/gs-seed.x86_64.elf --det-compile integration/phase42-proof-receipt-deadlock/gs_xray_map_proof_summary.gs \"$ELF\" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null && chmod +x \"$ELF\"; fi; env -i PATH=\"\" \"$ELF\" < /dev/zero >/dev/null"
       ],
-      "status": "active"
+      "status": "active",
+      "category": "ci"
     },
     {
       "id": "verify-golden-vectors-multi-target",
@@ -3341,7 +3360,8 @@
         "-c",
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/tls13_core_p25aw_ext_gate.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; LNK=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_symstore_link.elf\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TP25=$(mktemp /tmp/gs_p25aw_XXXXXX.gs); trap 'rm -f \"$TP25\"' EXIT; \"$LNK\" link-dir selfhost-pure-gs/integrations/tls13-core-pure-gs/p25aw-parts \"$TP25\" >/dev/null; if [ ! -x \"$CAS\" ] || [ selfhost-pure-gs/integrations/tls13-core-pure-gs/p25aw-parts/tls13_core_p25aw_ext_gate_p01.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/integrations/tls13-core-pure-gs/p25aw-parts/tls13_core_p25aw_ext_gate_p02.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TP25\" \"$CAS\" --regions 1 --scalars 0 --geo 128,0,0,0,0,0,0,0 --region-result >/dev/null && chmod +x \"$CAS\"; fi; TD=$(mktemp -d); trap 'rm -rf \"$TD\"' EXIT; { printf \"\\200\\000\\000\\000\\000\\000\\000\\000\"; dd if=/dev/zero bs=512 count=1 2>/dev/null; } | env -i PATH=\"\" \"$CAS\" > \"$TD/out\"; [ \"$(wc -c < \"$TD/out\")\" -eq 512 ]; set -- $(od -An -t d4 -j 0 -N 32 \"$TD/out\"); [ \"$1\" -eq 1 ] && [ \"$2\" -eq \"$3\" ] && [ \"$3\" -ge 40 ] && [ \"$4\" -eq 0 ] && [ \"$6\" -eq 1412510568 ] && [ \"$5\" -eq 1 ] && [ \"$7\" -eq 1 ]; printf \"TLS13_CORE_P25AW_EXT_GATE=PASS %s/%s\\n\" \"$2\" \"$3\""
       ],
-      "status": "active"
+      "status": "active",
+      "category": "net"
     },
     {
       "id": "gs-target-router-pure-gs",
@@ -3534,7 +3554,9 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_effect_seccomp_daemon.elf\"; T2=\"$(mktemp /tmp/gs_esd2.XXXXXX)\"; TNEG=\"$(mktemp /tmp/gs_esdneg.XXXXXX.gs)\"; TNO=\"$(mktemp /tmp/gs_esdno.XXXXXX.elf)\"; trap 'rm -f \"$T2\" \"$TNEG\" \"$TNO\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/effect-seccomp-daemon/gs_effect_seccomp_daemon.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/effect-seccomp-daemon/gs_effect_seccomp_daemon.gs \"$CAS\" --cli --isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/effect-seccomp-daemon/gs_effect_seccomp_daemon.gs \"$T2\" --cli --isolate --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && env -i PATH=\"\" \"$CAS\" --selftest >/dev/null && printf \"effect()\\nfn bad_sock() -> int = sys_socket(2, 1, 0);\\nfn main() -> int = bad_sock();\\n\" > \"$TNEG\" && ! ./bootstrap/gs-seed.x86_64.elf --compile \"$TNEG\" \"$TNO\" --cli --isolate --regions 0 --scalars 0 >/dev/null 2>&1"
       ],
       "status": "active",
-      "tool": "gs-seed"
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "security"
     },
     {
       "id": "test-symstore-sole-write-path-e2e",
@@ -3575,7 +3597,8 @@
       "exec_required": false,
       "depends_on": [
         "phase0-moratorium-selftest"
-      ]
+      ],
+      "category": "symstore"
     },
     {
       "id": "test-zlg-build-and-test-pure-gs",
@@ -3609,7 +3632,8 @@
         "OUT=${GS_CAS_DIR:-.gs-cache/cas}/gs_zlg_build_and_test.elf; mkdir -p \"$(dirname \"$OUT\")\"; ZLG=scripts/zero-libc-generators/gs_zlg_build_and_test.gs; DEP=selfhost-pure-gs/src-clusters/shared_sha256_pure.gs; if [ ! -x \"$OUT\" ] || [ \"$ZLG\" -nt \"$OUT\" ] || [ \"$DEP\" -nt \"$OUT\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$ZLG\" \"$OUT\" --dep \"$DEP\" --cli --no-isolate --regions 0 --scalars 0 >/dev/null && chmod 755 \"$OUT\"; fi; env -i PATH=\"\" \"$OUT\" --self-test; env -i PATH=\"\" \"$OUT\" --check-elf64 \"$OUT\"; if env -i PATH=\"\" \"$OUT\" --check-elf64 /bin/sh; then exit 1; fi; H=$(env -i PATH=\"\" \"$OUT\" --sha256 \"$ZLG\"); env -i PATH=\"\" \"$OUT\" --verify-sha256-eq \"$ZLG\" \"$H\"; if env -i PATH=\"\" \"$OUT\" --verify-sha256-eq \"$ZLG\" 0000000000000000000000000000000000000000000000000000000000000000; then exit 1; fi; env -i PATH=\"\" \"$OUT\" --verify-manifest scripts/zero-libc-generators/zlg_trees.tsv; env -i PATH=\"\" \"$OUT\" --verify-sources scripts/zero-libc-generators/zlg_build_one.tsv"
       ],
       "status": "active",
-      "exec_required": false
+      "exec_required": false,
+      "category": "runtime"
     },
     {
       "id": "gsd-sock-client-selftest",
@@ -3683,7 +3707,8 @@
         "swarm_occ_wal_replay_fail",
         "swarm_occ_short_read_fail",
         "swarm_occ_merkle_reject_fail"
-      ]
+      ],
+      "category": "symstore"
     },
     {
       "id": "gsd-sock-loopback-e2e",
@@ -3742,7 +3767,9 @@
         "TPOS=\"$(mktemp /tmp/gs_slotpos.XXXXXX.elf)\"; TNEG=\"$(mktemp /tmp/gs_slotneg.XXXXXX.elf)\"; trap 'rm -f \"$TPOS\" \"$TNEG\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/slot-limit-gate/slot_limit_pos.gs \"$TPOS\" --cli --regions 2 --scalars 0 --geo 1048576,760000,0 --region-result --zero-owned >/dev/null && ! ./bootstrap/gs-seed.x86_64.elf --compile integration/slot-limit-gate/slot_limit_neg.gs \"$TNEG\" --cli --regions 2 --scalars 0 --geo 1048576,760000,0 --region-result --zero-owned >/dev/null 2>&1"
       ],
       "status": "active",
-      "tool": "gs-seed"
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "security"
     },
     {
       "id": "multiarch-seccomp-bpf-gate",
@@ -3770,7 +3797,9 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/multiarch_seccomp_gate.elf\"; T2=\"$(mktemp /tmp/gs_mas2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multiarch-seccomp-gate/multiarch_seccomp_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/multiarch_seccomp_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/multiarch_seccomp_gate.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && test \"$OUT\" = \"MA_SECCOMP_OK\""
       ],
       "status": "active",
-      "tool": "gs-seed"
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "security"
     },
     {
       "id": "test-gcra-admission-pure-gs",
@@ -3811,7 +3840,8 @@
         "gcra_admission_selftest_fail",
         "gcra_priority_starvation",
         "gcra_clock_regression_missed"
-      ]
+      ],
+      "category": "runtime"
     },
     {
       "id": "test-gsd-admission-exporter-pure-gs",
@@ -3850,7 +3880,8 @@
       "description": "Zero-libc gsd admission exporter selftest verifying 429/retry-after and lane metrics contract (DET=2/2, 00000000)",
       "failure_tags": [
         "gsd_admission_exporter_fail"
-      ]
+      ],
+      "category": "runtime"
     },
     {
       "id": "gsd-rpc-batch-gate",
@@ -3881,7 +3912,9 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_rpc_batch.elf\"; T2=\"$(mktemp /tmp/gs_grb2.XXXXXX)\"; trap 'rm -f \"$T2\" /tmp/gsd_rpc_batch_txlog.bin' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_rpc_batch.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_rpc_batch.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_rpc_batch.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && printf '%s\\n' \"$OUT\" | grep -qx 'GRB_OK'"
       ],
       "status": "active",
-      "tool": "gs-seed"
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime"
     },
     {
       "id": "test-wal-cold-restart-gate-pure-gs",
@@ -3919,7 +3952,8 @@
       "description": "Standalone zero-libc WAL cold-restart (write->fsync->close->reopen->replay 3/3) plus mid-journal/header/tail corruption fail-closed gate (DET=2/2)",
       "failure_tags": [
         "wal_cold_restart_gate_fail"
-      ]
+      ],
+      "category": "runtime"
     },
     {
       "id": "test-gssr-worker-dispatch-pure-gs",
@@ -3959,7 +3993,8 @@
       "description": "Zero-libc GSSR0001 request/response framing, FNV-1a-32 task hash, bounded timeout/memory budget, and tamper/bad-magic fail-closed reject gate (DET=2/2)",
       "failure_tags": [
         "gssr_worker_dispatch_fail"
-      ]
+      ],
+      "category": "runtime"
     },
     {
       "id": "test-gs-mcp-multiagent-stress-e2e",
@@ -3992,7 +4027,10 @@
         "sh",
         "-c",
         "set -e; CAS=\".gs-cache/cas\"; OUT=\"$CAS/gs_symstore_dag.elf\"; LAND=\"$CAS/gs_land.elf\"; LNK=\"$CAS/gs_symstore_link.elf\"; MCP=\"$CAS/gs_mcp_stdio.elf\"; mkdir -p \"$CAS\"; if [ ! -x \"$LNK\" ] || [ tools/gs-symbol-store/gs_symstore_link.gs -nt \"$LNK\" ]; then env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-symbol-store/gs_symstore_link.gs \"$LNK\" --cli --no-isolate --scalar-result >/dev/null && chmod 755 \"$LNK\"; fi; TDAG=$(mktemp /tmp/gs_mcp_dag_XXXXXX.gs); TMCP=$(mktemp /tmp/gs_mcp_srv_XXXXXX.gs); T=$(mktemp -d /tmp/gs-mcp-stress-XXXXXX); trap 'rm -rf \"$T\" \"$TDAG\" \"$TMCP\" .gs-mcp-stress-work' EXIT; \"$LNK\" link-dir tools/gs-symbol-store/dag-parts \"$TDAG\" >/dev/null; { [ -x \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p01.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p02.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p03.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p04.gs -nt \"$OUT\" ] && [ ! tools/gs-symbol-store/dag-parts/gs_symstore_dag_p05.gs -nt \"$OUT\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TDAG\" \"$OUT\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; { [ -x \"$LAND\" ] && [ ! tools/gs-symbol-store/gs_land.gs -nt \"$LAND\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-symbol-store/gs_land.gs \"$LAND\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; \"$LNK\" link-dir integration/native-mcp-zero-libc/mcp-stdio-parts \"$TMCP\" >/dev/null; { [ -x \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p01.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p02.gs -nt \"$MCP\" ] && [ ! integration/native-mcp-zero-libc/mcp-stdio-parts/gs_mcp_stdio_p03.gs -nt \"$MCP\" ]; } || env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile \"$TMCP\" \"$MCP\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null; S=\"$T/s\"; mkdir -p \"$T\"; env -i PATH=\"\" \"$OUT\" init \"$S\" >/dev/null; rm -f .gs-mcp-stress-work && ln -s \"$T\" .gs-mcp-stress-work; SW=\".gs-mcp-stress-work/s\"; for i in 0 1 2 3; do printf \"fn d%s() -> int = %s;\\n\" \"$i\" \"$i\" > \"$T/d$i.gs\"; done; for i in 0 1 2 3; do printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_commit\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_d%s\",\"file\":\".gs-mcp-stress-work/d%s.gs\",\"base\":\"NONE\"}}}\\n' \"$((i+1))\" \"$SW\" \"$i\" \"$i\" | env -i PATH=\"\" \"$MCP\" > \"$T/c$i.out\" 2>&1 & done; wait; COK=0; for i in 0 1 2 3; do grep -Fq '\\\"ok\\\":1' \"$T/c$i.out\" && ! grep -Fq '\"isError\":true' \"$T/c$i.out\" && COK=$((COK+1)); done; [ \"$COK\" = \"4\" ]; for r in 0 1 2 3; do printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_commit\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_race\",\"file\":\".gs-mcp-stress-work/d0.gs\",\"base\":\"NONE\"}}}\\n' \"$((r+10))\" \"$SW\" | env -i PATH=\"\" \"$MCP\" > \"$T/r$r.out\" 2>&1 & done; wait; ROK=0; RCF=0; for r in 0 1 2 3; do grep -Fq '\\\"ok\\\":1' \"$T/r$r.out\" && ROK=$((ROK+1)) || { grep -Fq 'CONFLICT' \"$T/r$r.out\" && RCF=$((RCF+1)); }; done; [ \"$ROK\" = \"1\" ] && [ \"$RCF\" = \"3\" ]; env -i PATH=\"\" \"$OUT\" dag-commit \"$S\" --parent NONE --json >/dev/null; env -i PATH=\"\" \"$OUT\" materialize \"$S\" \"$T/mat\" >/dev/null; for i in 0 1 2 3; do printf '{\"jsonrpc\":\"2.0\",\"id\":%s,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_query\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_d%s\"}}}\\n' \"$((i+20))\" \"$SW\" \"$i\" | env -i PATH=\"\" \"$MCP\" > \"$T/q$i.out\" 2>&1 & done; wait; QOK=0; for i in 0 1 2 3; do grep -Fq \"sym_d$i\" \"$T/q$i.out\" && ! grep -Fq '\"isError\":true' \"$T/q$i.out\" && QOK=$((QOK+1)); done; [ \"$QOK\" = \"4\" ]; L1=$(env -i PATH=\"\" \"$LAND\" --txlog \"$S/txlog/txlog.jsonl\"); printf \"%s\\n\" \"$L1\" | grep -Fq '\"applied\":5,\"skipped\":0,\"lock_busy\":false,\"hash_mismatch\":false'; L2=$(env -i PATH=\"\" \"$LAND\" --txlog \"$S/txlog/txlog.jsonl\"); printf \"%s\\n\" \"$L2\" | grep -Fq '\"applied\":0,\"skipped\":5,\"lock_busy\":false,\"hash_mismatch\":false'; printf \"999999\\n\" > \"$S/txlog/txlog.jsonl.lock\"; L3=$(env -i PATH=\"\" \"$LAND\" --txlog \"$S/txlog/txlog.jsonl\"); printf \"%s\\n\" \"$L3\" | grep -Fq '\"applied\":0,\"skipped\":5,\"lock_busy\":false,\"hash_mismatch\":false'; printf '{\"jsonrpc\":\"2.0\",\"id\":90,\"method\":\"tools/call\",\"params\":{\"name\":\"gsd_status\",\"arguments\":{}}}\\n' | env -i PATH=\"\" \"$MCP\" > \"$T/gsd.out\"; grep -Fq 'gsd_sock' \"$T/gsd.out\" && grep -Fq 'direct' \"$T/gsd.out\"; printf '{\"jsonrpc\":\"2.0\",\"id\":91,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_query\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_d0\",\"gsd_sock\":\"../evil\"}}}\\n' \"$SW\" | env -i PATH=\"\" \"$MCP\" > \"$T/neg1.out\"; grep -Fq '\"error\"' \"$T/neg1.out\"; printf '{\"jsonrpc\":\"2.0\",\"id\":92,\"method\":\"tools/call\",\"params\":{\"name\":\"sym_commit\",\"arguments\":{\"store\":\"%s\",\"symbol\":\"sym_bad\",\"file\":\"../evil.gs\",\"base\":\"NONE\"}}}\\n' \"$SW\" | env -i PATH=\"\" \"$MCP\" > \"$T/neg2.out\"; grep -Fq '\"error\"' \"$T/neg2.out\"; for f in \"$T\"/c*.out \"$T\"/r*.out \"$T\"/q*.out \"$T\"/gsd.out \"$T\"/neg*.out; do SZ=$(wc -c < \"$f\"); NZ=$(tr -d \"\\000\" < \"$f\" | wc -c); [ \"$SZ\" = \"$NZ\" ]; done"
-      ]
+      ],
+      "depends_on": [],
+      "status": "active",
+      "category": "runtime"
     },
     {
       "id": "test-compute-plane-e2e-pure-gs",
@@ -4033,7 +4071,8 @@
       "description": "Zero-libc E2E harness connecting GCRA priority-lane admission, GSSR0001 stateless worker dispatch, and CAS-delta checksum verification (DET=2/2, pos=3/3, neg=8/8)",
       "failure_tags": [
         "compute_plane_e2e_fail"
-      ]
+      ],
+      "category": "runtime"
     },
     {
       "id": "test-spec-bisect-proof-carry",
@@ -4073,7 +4112,8 @@
         "spec_bisect_fail",
         "proof_carry_hit_miss_fail",
         "proof_carry_tamper_fail"
-      ]
+      ],
+      "category": "ci"
     },
     {
       "id": "gsd-e2e-pipeline-gate",
@@ -4103,7 +4143,9 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_e2e_pipeline.elf\"; T2=\"$(mktemp /tmp/gs_ge2e2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_e2e_pipeline.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_e2e_pipeline.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_e2e_pipeline.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && test \"$OUT\" = \"E2E_OK\""
       ],
       "status": "active",
-      "tool": "gs-seed"
+      "tool": "gs-seed",
+      "legacy_obligations": [],
+      "category": "runtime"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

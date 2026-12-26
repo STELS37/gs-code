@@ -159,6 +159,8 @@ fn eq_lit4(b:int, s:int, c0:int, c1:int, c2:int, c3:int) -> int =
 
 fn is_builtin_tool(b:int, s:int, len:int) -> int =
   (len == 2 && eq_lit2(b, s, 115, 104) == 1) ? 1 :
+  (len == 2 && eq_lit2(b, s, 103, 115) == 1) ? 1 :
+  (len == 7 && eq_lit4(b, s, 103, 115, 45, 115) == 1 && eq_lit3(b, s + 4, 101, 101, 100) == 1) ? 1 :
   (len == 3 && eq_lit3(b, s, 103, 105, 116) == 1) ? 1 :
   (len == 3 && eq_lit3(b, s, 101, 110, 118) == 1) ? 1 :
   (len == 4 && eq_lit4(b, s, 98, 97, 115, 104) == 1) ? 1 :
