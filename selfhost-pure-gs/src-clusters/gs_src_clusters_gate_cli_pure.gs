@@ -527,7 +527,7 @@ fn emit_u64_fd(fd:int, v:int, numbuf:int, scr:int) -> int =
   let w = sys_write(fd, numbuf + (_c & 0), cnt) in
   (w >= 0) ? 0 : 0;
 
-effect(mmap)
+effect(read, mmap)
 fn read_loop_step(st:int, i:int) -> int =
   (rd64le(st, 24) != 0) ? st :
   let fd = rd64le(st, 0) in
@@ -916,7 +916,7 @@ fn run_gate(mem:int) -> int =
 effect(mmap)
 fn fx_mmap(sz:int) -> int = sys_mmap_rw(sz);
 
-effect(openat, fstat, read, write, close, proc, mmap, exit_group)
+effect(openat, fstat, read, write, close, proc, mmap, clock_gettime, exit_group)
 fn scg_main() -> int =
   let mem = fx_mmap(1048576) in
   (mem <= 0) ? sys_exit(1) : sys_exit(run_gate(mem));
