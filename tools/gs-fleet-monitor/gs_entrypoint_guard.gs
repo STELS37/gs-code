@@ -1581,7 +1581,390 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group) fn eg
     )
   );
 
-effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, exit_group) fn main() -> int =
+
+// === --offsite-needed (pure-GS zero-libc ExecCondition for de2-restic-offsite-fallback.service) ===
+effect(mmap) fn eg_put_f_on(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 111) + eg_sb(p, 3, 102) + eg_sb(p, 4, 102) + eg_sb(p, 5, 115) + eg_sb(p, 6, 105) + eg_sb(p, 7, 116) +
+  eg_sb(p, 8, 101) + eg_sb(p, 9, 45) + eg_sb(p, 10, 110) + eg_sb(p, 11, 101) + eg_sb(p, 12, 101) + eg_sb(p, 13, 100) + eg_sb(p, 14, 101) + eg_sb(p, 15, 100) +
+  eg_sb(p, 16, 0);
+
+effect(mmap) fn eg_put_on_f_bg(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 98) + eg_sb(p, 3, 97) + eg_sb(p, 4, 99) + eg_sb(p, 5, 107) + eg_sb(p, 6, 117) + eg_sb(p, 7, 112) +
+  eg_sb(p, 8, 45) + eg_sb(p, 9, 103) + eg_sb(p, 10, 97) + eg_sb(p, 11, 116) + eg_sb(p, 12, 101) + eg_sb(p, 13, 0);
+
+effect(mmap) fn eg_put_on_f_og(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 111) + eg_sb(p, 3, 102) + eg_sb(p, 4, 102) + eg_sb(p, 5, 115) + eg_sb(p, 6, 105) + eg_sb(p, 7, 116) +
+  eg_sb(p, 8, 101) + eg_sb(p, 9, 45) + eg_sb(p, 10, 103) + eg_sb(p, 11, 97) + eg_sb(p, 12, 116) + eg_sb(p, 13, 101) + eg_sb(p, 14, 0);
+
+effect(mmap) fn eg_put_on_f_ne(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 110) + eg_sb(p, 3, 111) + eg_sb(p, 4, 119) + eg_sb(p, 5, 45) + eg_sb(p, 6, 101) + eg_sb(p, 7, 112) +
+  eg_sb(p, 8, 111) + eg_sb(p, 9, 99) + eg_sb(p, 10, 104) + eg_sb(p, 11, 0);
+
+effect(mmap) fn eg_put_on_def_bg(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
+  eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 45) +
+  eg_sb(p, 16, 115) + eg_sb(p, 17, 116) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 97) + eg_sb(p, 21, 103) + eg_sb(p, 22, 101) + eg_sb(p, 23, 45) +
+  eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 47) + eg_sb(p, 27, 103) + eg_sb(p, 28, 97) + eg_sb(p, 29, 116) + eg_sb(p, 30, 101) + eg_sb(p, 31, 115) +
+  eg_sb(p, 32, 47) + eg_sb(p, 33, 98) + eg_sb(p, 34, 97) + eg_sb(p, 35, 99) + eg_sb(p, 36, 107) + eg_sb(p, 37, 117) + eg_sb(p, 38, 112) + eg_sb(p, 39, 45) +
+  eg_sb(p, 40, 115) + eg_sb(p, 41, 117) + eg_sb(p, 42, 99) + eg_sb(p, 43, 99) + eg_sb(p, 44, 101) + eg_sb(p, 45, 115) + eg_sb(p, 46, 115) + eg_sb(p, 47, 46) +
+  eg_sb(p, 48, 106) + eg_sb(p, 49, 115) + eg_sb(p, 50, 111) + eg_sb(p, 51, 110) + eg_sb(p, 52, 0);
+
+effect(mmap) fn eg_put_on_def_og(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 118) + eg_sb(p, 2, 97) + eg_sb(p, 3, 114) + eg_sb(p, 4, 47) + eg_sb(p, 5, 108) + eg_sb(p, 6, 105) + eg_sb(p, 7, 98) +
+  eg_sb(p, 8, 47) + eg_sb(p, 9, 115) + eg_sb(p, 10, 101) + eg_sb(p, 11, 114) + eg_sb(p, 12, 118) + eg_sb(p, 13, 101) + eg_sb(p, 14, 114) + eg_sb(p, 15, 45) +
+  eg_sb(p, 16, 115) + eg_sb(p, 17, 116) + eg_sb(p, 18, 111) + eg_sb(p, 19, 114) + eg_sb(p, 20, 97) + eg_sb(p, 21, 103) + eg_sb(p, 22, 101) + eg_sb(p, 23, 45) +
+  eg_sb(p, 24, 103) + eg_sb(p, 25, 99) + eg_sb(p, 26, 47) + eg_sb(p, 27, 103) + eg_sb(p, 28, 97) + eg_sb(p, 29, 116) + eg_sb(p, 30, 101) + eg_sb(p, 31, 115) +
+  eg_sb(p, 32, 47) + eg_sb(p, 33, 114) + eg_sb(p, 34, 101) + eg_sb(p, 35, 99) + eg_sb(p, 36, 111) + eg_sb(p, 37, 118) + eg_sb(p, 38, 101) + eg_sb(p, 39, 114) +
+  eg_sb(p, 40, 121) + eg_sb(p, 41, 45) + eg_sb(p, 42, 107) + eg_sb(p, 43, 101) + eg_sb(p, 44, 121) + eg_sb(p, 45, 45) + eg_sb(p, 46, 111) + eg_sb(p, 47, 102) +
+  eg_sb(p, 48, 102) + eg_sb(p, 49, 115) + eg_sb(p, 50, 105) + eg_sb(p, 51, 116) + eg_sb(p, 52, 101) + eg_sb(p, 53, 45) + eg_sb(p, 54, 118) + eg_sb(p, 55, 101) +
+  eg_sb(p, 56, 114) + eg_sb(p, 57, 105) + eg_sb(p, 58, 102) + eg_sb(p, 59, 105) + eg_sb(p, 60, 101) + eg_sb(p, 61, 100) + eg_sb(p, 62, 46) + eg_sb(p, 63, 106) +
+  eg_sb(p, 64, 115) + eg_sb(p, 65, 111) + eg_sb(p, 66, 110) + eg_sb(p, 67, 0);
+
+effect(mmap) fn eg_put_on_hostpath(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 99) + eg_sb(p, 5, 47) + eg_sb(p, 6, 115) + eg_sb(p, 7, 121) +
+  eg_sb(p, 8, 115) + eg_sb(p, 9, 47) + eg_sb(p, 10, 107) + eg_sb(p, 11, 101) + eg_sb(p, 12, 114) + eg_sb(p, 13, 110) + eg_sb(p, 14, 101) + eg_sb(p, 15, 108) +
+  eg_sb(p, 16, 47) + eg_sb(p, 17, 104) + eg_sb(p, 18, 111) + eg_sb(p, 19, 115) + eg_sb(p, 20, 116) + eg_sb(p, 21, 110) + eg_sb(p, 22, 97) + eg_sb(p, 23, 109) +
+  eg_sb(p, 24, 101) + eg_sb(p, 25, 0);
+
+effect(mmap) fn eg_put_on_k_sid(p:int) -> int =
+  eg_sb(p, 0, 115) + eg_sb(p, 1, 110) + eg_sb(p, 2, 97) + eg_sb(p, 3, 112) + eg_sb(p, 4, 115) + eg_sb(p, 5, 104) + eg_sb(p, 6, 111) + eg_sb(p, 7, 116) +
+  eg_sb(p, 8, 95) + eg_sb(p, 9, 105) + eg_sb(p, 10, 100) + eg_sb(p, 11, 0);
+
+effect(mmap) fn eg_put_on_k_host(p:int) -> int =
+  eg_sb(p, 0, 104) + eg_sb(p, 1, 111) + eg_sb(p, 2, 115) + eg_sb(p, 3, 116) + eg_sb(p, 4, 0);
+
+effect(mmap) fn eg_put_on_k_gen(p:int) -> int =
+  eg_sb(p, 0, 103) + eg_sb(p, 1, 101) + eg_sb(p, 2, 110) + eg_sb(p, 3, 101) + eg_sb(p, 4, 114) + eg_sb(p, 5, 97) + eg_sb(p, 6, 116) + eg_sb(p, 7, 101) +
+  eg_sb(p, 8, 100) + eg_sb(p, 9, 95) + eg_sb(p, 10, 101) + eg_sb(p, 11, 112) + eg_sb(p, 12, 111) + eg_sb(p, 13, 99) + eg_sb(p, 14, 104) + eg_sb(p, 15, 0);
+
+effect(mmap) fn eg_put_on_k_vutc(p:int) -> int =
+  eg_sb(p, 0, 118) + eg_sb(p, 1, 101) + eg_sb(p, 2, 114) + eg_sb(p, 3, 105) + eg_sb(p, 4, 102) + eg_sb(p, 5, 105) + eg_sb(p, 6, 101) + eg_sb(p, 7, 100) +
+  eg_sb(p, 8, 95) + eg_sb(p, 9, 97) + eg_sb(p, 10, 116) + eg_sb(p, 11, 95) + eg_sb(p, 12, 117) + eg_sb(p, 13, 116) + eg_sb(p, 14, 99) + eg_sb(p, 15, 0);
+
+effect(mmap) fn eg_put_on_k_b1(p:int) -> int =
+  eg_sb(p, 0, 108) + eg_sb(p, 1, 97) + eg_sb(p, 2, 116) + eg_sb(p, 3, 101) + eg_sb(p, 4, 115) + eg_sb(p, 5, 116) + eg_sb(p, 6, 95) + eg_sb(p, 7, 115) +
+  eg_sb(p, 8, 110) + eg_sb(p, 9, 97) + eg_sb(p, 10, 112) + eg_sb(p, 11, 115) + eg_sb(p, 12, 104) + eg_sb(p, 13, 111) + eg_sb(p, 14, 116) + eg_sb(p, 15, 95) +
+  eg_sb(p, 16, 105) + eg_sb(p, 17, 100) + eg_sb(p, 18, 115) + eg_sb(p, 19, 95) + eg_sb(p, 20, 109) + eg_sb(p, 21, 97) + eg_sb(p, 22, 116) + eg_sb(p, 23, 99) +
+  eg_sb(p, 24, 104) + eg_sb(p, 25, 0);
+
+effect(mmap) fn eg_put_on_k_b2(p:int) -> int =
+  eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 99) + eg_sb(p, 3, 111) + eg_sb(p, 4, 118) + eg_sb(p, 5, 101) + eg_sb(p, 6, 114) + eg_sb(p, 7, 121) +
+  eg_sb(p, 8, 95) + eg_sb(p, 9, 107) + eg_sb(p, 10, 101) + eg_sb(p, 11, 121) + eg_sb(p, 12, 95) + eg_sb(p, 13, 108) + eg_sb(p, 14, 111) + eg_sb(p, 15, 99) +
+  eg_sb(p, 16, 97) + eg_sb(p, 17, 108) + eg_sb(p, 18, 95) + eg_sb(p, 19, 115) + eg_sb(p, 20, 110) + eg_sb(p, 21, 97) + eg_sb(p, 22, 112) + eg_sb(p, 23, 115) +
+  eg_sb(p, 24, 104) + eg_sb(p, 25, 111) + eg_sb(p, 26, 116) + eg_sb(p, 27, 95) + eg_sb(p, 28, 109) + eg_sb(p, 29, 97) + eg_sb(p, 30, 116) + eg_sb(p, 31, 99) +
+  eg_sb(p, 32, 104) + eg_sb(p, 33, 0);
+
+effect(mmap) fn eg_put_on_k_b3(p:int) -> int =
+  eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 99) + eg_sb(p, 3, 111) + eg_sb(p, 4, 118) + eg_sb(p, 5, 101) + eg_sb(p, 6, 114) + eg_sb(p, 7, 121) +
+  eg_sb(p, 8, 95) + eg_sb(p, 9, 107) + eg_sb(p, 10, 101) + eg_sb(p, 11, 121) + eg_sb(p, 12, 95) + eg_sb(p, 13, 114) + eg_sb(p, 14, 101) + eg_sb(p, 15, 109) +
+  eg_sb(p, 16, 111) + eg_sb(p, 17, 116) + eg_sb(p, 18, 101) + eg_sb(p, 19, 95) + eg_sb(p, 20, 115) + eg_sb(p, 21, 110) + eg_sb(p, 22, 97) + eg_sb(p, 23, 112) +
+  eg_sb(p, 24, 115) + eg_sb(p, 25, 104) + eg_sb(p, 26, 111) + eg_sb(p, 27, 116) + eg_sb(p, 28, 95) + eg_sb(p, 29, 109) + eg_sb(p, 30, 97) + eg_sb(p, 31, 116) +
+  eg_sb(p, 32, 99) + eg_sb(p, 33, 104) + eg_sb(p, 34, 0);
+
+effect(mmap) fn eg_put_on_k_b4(p:int) -> int =
+  eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 109) + eg_sb(p, 3, 111) + eg_sb(p, 4, 116) + eg_sb(p, 5, 101) + eg_sb(p, 6, 95) + eg_sb(p, 7, 114) +
+  eg_sb(p, 8, 101) + eg_sb(p, 9, 112) + eg_sb(p, 10, 111) + eg_sb(p, 11, 115) + eg_sb(p, 12, 105) + eg_sb(p, 13, 116) + eg_sb(p, 14, 111) + eg_sb(p, 15, 114) +
+  eg_sb(p, 16, 121) + eg_sb(p, 17, 95) + eg_sb(p, 18, 111) + eg_sb(p, 19, 112) + eg_sb(p, 20, 101) + eg_sb(p, 21, 110) + eg_sb(p, 22, 101) + eg_sb(p, 23, 100) +
+  eg_sb(p, 24, 95) + eg_sb(p, 25, 98) + eg_sb(p, 26, 121) + eg_sb(p, 27, 95) + eg_sb(p, 28, 114) + eg_sb(p, 29, 101) + eg_sb(p, 30, 115) + eg_sb(p, 31, 116) +
+  eg_sb(p, 32, 105) + eg_sb(p, 33, 99) + eg_sb(p, 34, 0);
+
+
+effect(mmap) fn eg_on_u32(b:int, o:int) -> int =
+  eg_ub(b, o) | (eg_ub(b, o + 1) << 8) | (eg_ub(b, o + 2) << 16) | (eg_ub(b, o + 3) << 24);
+
+effect(mmap) fn eg_on_is_hex_step(ok:int, i:int, p:int) -> int =
+  ok == 0 ? 0 : (
+    let c = eg_ub(p, i) in
+    ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0);
+
+effect(mmap) fn eg_on_is_hex64(p:int, len:int) -> int =
+  len != 64 ? 0 : iterate(eg_on_is_hex_step, 64, 1, p);
+
+effect(mmap) fn eg_on_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+
+effect(mmap) fn eg_on_hex_eq_step(ok:int, i:int, cfg:int) -> int =
+  ok == 0 ? 0 : (
+    let a = eg_rd64(cfg, 0) in
+    let b = eg_rd64(cfg, 8) in
+    eg_on_lower(eg_ub(a, i)) == eg_on_lower(eg_ub(b, i)) ? 1 : 0);
+
+effect(mmap) fn eg_on_hex_eq64(a:int, b:int, sc:int) -> int =
+  let z = eg_wr64(sc, 0, a) + eg_wr64(sc, 8, b) in
+  iterate(eg_on_hex_eq_step, 64, 1, sc + (z & 0));
+
+effect(mmap) fn eg_on_copy_lower12_step(acc:int, i:int, cfg:int) -> int =
+  let src = eg_rd64(cfg, 0) in
+  let dst = eg_rd64(cfg, 8) in
+  acc + (eg_sb(dst, i, eg_on_lower(eg_ub(src, i))) & 0);
+
+effect(mmap) fn eg_on_copy_lower12(dst:int, src:int, sc:int) -> int =
+  let z = eg_wr64(sc, 0, src) + eg_wr64(sc, 8, dst) in
+  iterate(eg_on_copy_lower12_step, 12, 0, sc + (z & 0));
+
+// Strict unsigned integer parser for --now-epoch; returns -1 on empty or any non-digit.
+effect(mmap) fn eg_on_parse_u64_strict_step(acc:int, i:int, cfg:int) -> int =
+  acc < 0 ? acc : (
+    let p = eg_rd64(cfg, 0) in
+    let c = eg_ub(p, i) in
+    (c < 48 || c > 57) ? (0 - 1) : (acc > 922337203685477580 ? (0 - 1) : acc * 10 + (c - 48)));
+
+effect(mmap) fn eg_on_parse_u64_strict(p:int, sc:int) -> int =
+  let n = eg_cstr_len(p, 32) in
+  (n <= 0 || n >= 20) ? (0 - 1) : (
+    let z = eg_wr64(sc, 0, p) in
+    iterate(eg_on_parse_u64_strict_step, n, 0, sc + (z & 0)));
+
+// Read JSON string value at key into dst (bounded by dcap-1); returns length or -1.
+effect(mmap) fn eg_on_jstr_step(st:int, i:int, cfg:int) -> int =
+  st < 0 ? st : (
+    let done = st & 1 in
+    done == 1 ? st : (
+      let pos = st >> 1 in
+      let buf = eg_rd64(cfg, 0) in
+      let blen = eg_rd64(cfg, 8) in
+      let dst = eg_rd64(cfg, 16) in
+      let dcap = eg_rd64(cfg, 24) in
+      let cur = pos + i in
+      cur >= blen ? (0 - 1) : (
+        let c = eg_ub(buf, cur) in
+        c == 34 ? (let z = eg_sb(dst, i, 0) in (i << 1) | 1 + (z & 0)) : (
+          (c == 92 || i + 1 >= dcap) ? (0 - 1) : (
+            let z = eg_sb(dst, i, c) in
+            (pos << 1) + (z & 0))))));
+
+effect(mmap) fn eg_on_json_str(buf:int, blen:int, key:int, klen:int, dst:int, dcap:int, cfg:int, sc:int) -> int =
+  let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
+  (vp < 0 || vp >= blen || eg_ub(buf, vp) != 34) ? (0 - 1) : (
+    let z = eg_wr64(sc, 0, buf) + eg_wr64(sc, 8, blen) + eg_wr64(sc, 16, dst) + eg_wr64(sc, 24, dcap) in
+    let r = iterate(eg_on_jstr_step, dcap, (vp + 1) << 1, sc + (z & 0)) in
+    (r < 0 || (r & 1) == 0) ? (0 - 1) : (r >> 1));
+
+// Check ISO-8601 UTC string has explicit timezone indicator (Z or +/- after optional fractional seconds).
+effect(mmap) fn eg_on_tz_scan_step(st:int, i:int, cfg:int) -> int =
+  st != 0 ? st : (
+    let p = eg_rd64(cfg, 0) in
+    let n = eg_rd64(cfg, 8) in
+    let idx = i + 20 in
+    idx >= n ? 2 : (
+      let c = eg_ub(p, idx) in
+      (c == 90 || c == 43 || c == 45) ? 1 : (
+        (c == 46 || (c >= 48 && c <= 57)) ? 0 : 2)));
+
+effect(mmap) fn eg_on_has_tz(p:int, n:int, sc:int) -> int =
+  n < 20 ? 0 : (
+    let c19 = eg_ub(p, 19) in
+    (c19 == 90 || c19 == 43 || c19 == 45) ? 1 : (
+      c19 != 46 ? 0 : (
+        let z = eg_wr64(sc, 0, p) + eg_wr64(sc, 8, n) in
+        iterate(eg_on_tz_scan_step, n - 20, 0, sc + (z & 0)) == 1 ? 1 : 0)));
+
+// Check first non-ws byte is '{' and last non-ws byte is '}'.
+effect(mmap) fn eg_on_last_nws_step(pos:int, i:int, cfg:int) -> int =
+  pos >= 0 ? pos : (
+    let buf = eg_rd64(cfg, 0) in
+    let n = eg_rd64(cfg, 8) in
+    let idx = n - 1 - i in
+    let c = eg_ub(buf, idx) in
+    (c == 32 || c == 9 || c == 10 || c == 13) ? pos : idx);
+
+// Load secure root-owned mode-0600 regular JSON object file.
+// Returns: 0=ok, 1=missing, 2=not-regular, 3=insecure-metadata, 4=invalid-json, 5=not-object.
+effect(mmap, fs_ro, openat, read, close, lstat) fn eg_on_load_secure_json(path:int, sb:int, buf:int, buf_cap:int, len_slot:int, sc:int) -> int =
+  let lr = sys_lstat(path, sb) in
+  lr != 0 ? 1 : (
+    let mode = eg_on_u32(sb, 24) in
+    let uid = eg_on_u32(sb, 28) in
+    let gid = eg_on_u32(sb, 32) in
+    (mode & 61440) != 32768 ? 2 : (
+      (uid != 0 || gid != 0 || (mode & 4095) != 384) ? 3 : (
+        let fd = sys_openat(0 - 100, path, 131072, 0) in
+        fd < 0 ? 1 : (
+          let nr = sys_read(fd, buf, buf_cap - 1) in
+          let cl = sys_close(fd) in
+          nr <= 0 ? (4 + (cl & 0)) : (
+            let z0 = eg_sb(buf, nr, 0) in
+            let first = eg_gp_skip_ws(buf, nr, 0, sc) in
+            let zl = eg_wr64(sc, 0, buf) + eg_wr64(sc, 8, nr) in
+            let last = iterate(eg_on_last_nws_step, nr, 0 - 1, sc + (zl & 0)) in
+            (first >= nr || last < first || eg_ub(buf, first) != 123 || eg_ub(buf, last) != 125) ? (5 + ((z0 + cl) & 0)) : (
+              let zw = eg_wr64(len_slot, 0, nr) in
+              0 + ((z0 + cl + zw) & 0)))))));
+
+effect(mmap, fs_ro, openat, read, close) fn eg_on_read_hostname(p:int, dst:int, dcap:int) -> int =
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  fd < 0 ? 0 : (
+    let nr = sys_read(fd, dst, dcap - 1) in
+    let cl = sys_close(fd) in
+    nr <= 0 ? (0 + (cl & 0)) : (
+      let c1 = eg_ub(dst, nr - 1) in
+      let n1 = (c1 == 10 || c1 == 13) ? nr - 1 : nr in
+      let c2 = n1 > 0 ? eg_ub(dst, n1 - 1) : 0 in
+      let n2 = (n1 > 0 && (c2 == 10 || c2 == 13)) ? n1 - 1 : n1 in
+      let z = eg_sb(dst, n2, 0) in
+      n2 + ((cl + z) & 0)));
+
+// CLI parser for --offsite-needed (strict NUL-terminated flags, fail-closed rc=2 / rc=78).
+// state slots in ctx+1536: 0=err 8=has_now 16=now_epoch 24=skip_next
+// paths: ctx+256=backup_gate ctx+512=offsite_gate
+effect(mmap) fn eg_on_arg_step(acc:int, i:int, ctx:int) -> int =
+  let st = ctx + 1536 in
+  (eg_rd64(st, 0) != 0) ? acc : (
+    let sn = eg_rd64(st, 24) in
+    sn != 0 ? (let z = eg_wr64(st, 24, 0) in acc + (z & 0)) : (
+      let a = cli_argv_ptr(i + 2) in
+      let argc = cli_argc() in
+      let sc = ctx + 348160 in
+      let lbase = ctx + 2048 in
+      eg_cstr_eq(a, lbase + 64, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let r = eg_copy_cstr_bounded(ctx + 256, cli_argv_ptr(i + 3), 256, sc) in
+          r < 0 ? eg_wr64(st, 0, 78) : eg_wr64(st, 24, 1))
+      ) : (
+      eg_cstr_eq(a, lbase + 128, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let r = eg_copy_cstr_bounded(ctx + 512, cli_argv_ptr(i + 3), 256, sc) in
+          r < 0 ? eg_wr64(st, 0, 78) : eg_wr64(st, 24, 1))
+      ) : (
+      eg_cstr_eq(a, lbase + 192, 32, sc) == 1 ? (
+        i + 3 >= argc ? eg_wr64(st, 0, 12) : (
+          let nv = eg_on_parse_u64_strict(cli_argv_ptr(i + 3), sc) in
+          nv < 0 ? eg_wr64(st, 0, 22) : eg_wr64(st, 8, 1) + eg_wr64(st, 16, nv) + eg_wr64(st, 24, 1))
+      ) : eg_wr64(st, 0, 2)))));
+
+effect(mmap, fs_ro, openat, read, close, lstat, write, clock_gettime, exit_group) fn eg_offsite_needed(mem:int) -> int =
+  let ctx = sys_mmap_rw(524288) in
+  let cfg = ctx + 0 in
+  let sc = ctx + 348160 in
+  let st = ctx + 1536 in
+  let lbase = ctx + 2048 in
+  let bgp = ctx + 256 in
+  let ogp = ctx + 512 in
+  let sb = ctx + 1600 in
+  let hostp = ctx + 1856 in
+  let hostbuf = ctx + 1920 in
+  let bbuf = ctx + 4096 in
+  let obuf = ctx + 36864 in
+  let bsid = ctx + 70000 in
+  let osid = ctx + 70128 in
+  let bhost = ctx + 70256 in
+  let outbuf = ctx + 70512 in
+  let sid12 = ctx + 70768 in
+  let ovutc = ctx + 70800 in
+  let lenslot = ctx + 70928 in
+  let tslot = ctx + 70960 in
+  let zp = eg_put_on_def_bg(bgp) + eg_put_on_def_og(ogp) + eg_put_on_hostpath(hostp) +
+           eg_put_on_f_bg(lbase + 64) + eg_put_on_f_og(lbase + 128) + eg_put_on_f_ne(lbase + 192) +
+           eg_put_on_k_sid(lbase + 256) + eg_put_on_k_host(lbase + 320) + eg_put_on_k_gen(lbase + 384) +
+           eg_put_on_k_vutc(lbase + 448) + eg_put_on_k_b1(lbase + 512) + eg_put_on_k_b2(lbase + 576) +
+           eg_put_on_k_b3(lbase + 640) + eg_put_on_k_b4(lbase + 704) +
+           eg_wr64(st, 0, 0) + eg_wr64(st, 8, 0) + eg_wr64(st, 16, 0) + eg_wr64(st, 24, 0) in
+  let argc = cli_argc() in
+  let na = argc > 2 ? argc - 2 : 0 in
+  let za = iterate(eg_on_arg_step, na, 0, ctx + (zp & 0)) in
+  let err = eg_rd64(st, 0) in
+  err == 78 ? (
+    let w = sys_write(2, "OFFSITE_NEEDED=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 118) in
+    sys_exit(78 + ((w + za) & 0))
+  ) : (
+  err == 12 ? (
+    let w = sys_write(2, "OFFSITE_NEEDED=ERR what=missing-value why=flag-requires-argument fix=pass value after --backup-gate, --offsite-gate, or --now-epoch\n", 132) in
+    sys_exit(2 + ((w + za) & 0))
+  ) : (
+  err == 22 ? (
+    let w = sys_write(2, "OFFSITE_NEEDED=ERR what=invalid-now-epoch why=expected-unsigned-integer-seconds fix=pass --now-epoch <unix-seconds>\n", 116) in
+    sys_exit(2 + ((w + za) & 0))
+  ) : (
+  err != 0 ? (
+    let w = sys_write(2, "OFFSITE_NEEDED=ERR what=unknown-flag why=unrecognized-cli-arg fix=use --offsite-needed [--backup-gate <abs>] [--offsite-gate <abs>] [--now-epoch <sec>]\n", 152) in
+    sys_exit(2 + ((w + za) & 0))
+  ) : (
+  (eg_path_safe(bgp, 256, sc) == 0 || eg_path_safe(ogp, 256, sc) == 0) ? (
+    let wp = sys_write(2, "OFFSITE_NEEDED=ERR what=unsafe-path why=traversal-or-relative-path-blocked fix=pass absolute path without .. segments\n", 118) in
+    sys_exit(78 + (wp & 0))
+  ) : (
+  let zclk = sys_clock_gettime(0, tslot) in
+  let now = eg_rd64(st, 8) == 1 ? eg_rd64(st, 16) : eg_rd64(tslot, 0) in
+  let blr = eg_on_load_secure_json(bgp, sb, bbuf, 32768, lenslot, sc + (zclk & 0)) in
+  blr != 0 ? (
+    let w1 = blr == 1 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-missing\n", 46) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-missing why=gate-file-not-found fix=run backup service to generate /var/lib/server-storage-gc/gates/backup-success.json\n", 158)) :
+             blr == 2 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-not-regular\n", 50) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-not-regular why=symlink-or-special-file-rejected fix=replace gate path with a regular root-owned 0600 JSON file\n", 150)) :
+             blr == 3 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-insecure-metadata\n", 56) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-insecure-metadata why=must-be-uid0-gid0-mode0600 fix=run chown 0:0 and chmod 0600 on backup gate file\n", 140)) :
+             blr == 5 ? (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-not-object\n", 49) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-not-object why=top-level-json-must-be-object fix=rewrite gate file as a valid JSON object\n", 128)) :
+                        (sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-invalid-json\n", 51) + sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-invalid-json why=empty-or-unreadable-json fix=regenerate backup gate JSON atomically\n", 123)) in
+    sys_exit(1 + (w1 & 0))
+  ) : (
+  let blen = eg_rd64(lenslot, 0) in
+  let bslen = eg_on_json_str(bbuf, blen, lbase + 256, 11, bsid, 80, cfg, sc) in
+  eg_on_is_hex64(bsid, bslen) == 0 ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-snapshot-id-invalid\n", 52) +
+            sys_write(2, "OFFSITE_NEEDED=WARN what=backup-snapshot-id-invalid why=expected-64-hex-chars fix=write full 64-hex snapshot_id in backup gate JSON\n", 132) in
+    sys_exit(1 + (w & 0))
+  ) : (
+  let hlen = eg_on_read_hostname(hostp, hostbuf, 64) in
+  let bhlen = eg_on_json_str(bbuf, blen, lbase + 320, 4, bhost, 64, cfg, sc) in
+  (bhlen <= 0 || bhlen != hlen || eg_streq_n(bhost, hostbuf, hlen, sc) == 0) ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-host-mismatch\n", 46) +
+            sys_write(2, "OFFSITE_NEEDED=WARN what=backup-host-mismatch why=gate-host-differs-from-nodename fix=ensure backup gate host matches local uname nodename\n", 139) in
+    sys_exit(1 + (w & 0))
+  ) : (
+  let gen = eg_json_int(bbuf, blen, lbase + 384, 15, 0, cfg, sc) in
+  gen <= 0 ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-time-invalid\n", 45) +
+            sys_write(2, "OFFSITE_NEEDED=WARN what=backup-time-invalid why=generated_epoch-missing-or-nonpositive fix=set integer generated_epoch in backup gate JSON\n", 140) in
+    sys_exit(1 + (w & 0))
+  ) : (
+  (gen > now + 300 || now - gen > 129600) ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=NO reason=backup-proof-stale-or-future\n", 54) +
+            sys_write(2, "OFFSITE_NEEDED=WARN what=backup-proof-stale-or-future why=age-exceeds-36h-or-future-skew-300s fix=refresh backup proof via backup service before running offsite\n", 161) in
+    sys_exit(1 + (w & 0))
+  ) : (
+  let olr = eg_on_load_secure_json(ogp, sb, obuf, 32768, lenslot, sc) in
+  olr != 0 ? (
+    let w1 = olr == 1 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing\n", 48) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-missing why=gate-file-not-found fix=run offsite verification to create recovery-key-offsite-verified.json\n", 145)) :
+             olr == 2 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-not-regular\n", 52) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-not-regular why=symlink-or-special-file-rejected fix=replace offsite gate path with regular root-owned 0600 file\n", 152)) :
+             olr == 3 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-insecure-metadata\n", 58) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-insecure-metadata why=must-be-uid0-gid0-mode0600 fix=run chown 0:0 and chmod 0600 on offsite gate file\n", 142)) :
+             olr == 5 ? (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-not-object\n", 51) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-not-object why=top-level-json-must-be-object fix=rewrite offsite gate file as a valid JSON object\n", 137)) :
+                        (sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-invalid-json\n", 53) + sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-invalid-json why=empty-or-unreadable-json fix=regenerate offsite gate JSON atomically\n", 125)) in
+    sys_exit(0 + (w1 & 0))
+  ) : (
+  let olen = eg_rd64(lenslot, 0) in
+  let oslen = eg_on_json_str(obuf, olen, lbase + 256, 11, osid, 80, cfg, sc) in
+  (eg_on_is_hex64(osid, oslen) == 0 || eg_on_hex_eq64(bsid, osid, sc) == 0) ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=YES reason=snapshot-mismatch\n", 44) +
+            sys_write(2, "OFFSITE_NEEDED=WARN what=snapshot-mismatch why=offsite-snapshot_id-differs-from-backup fix=re-run offsite sync for current backup snapshot_id\n", 142) in
+    sys_exit(0 + (w & 0))
+  ) : (
+  eg_json_bool(obuf, olen, lbase + 512, 25, 0, cfg, sc) != 1 ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing-latest_snapshot_ids_match\n", 74) in
+    sys_exit(0 + (w & 0))
+  ) : (
+  eg_json_bool(obuf, olen, lbase + 576, 33, 0, cfg, sc) != 1 ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing-recovery_key_local_snapshot_match\n", 82) in
+    sys_exit(0 + (w & 0))
+  ) : (
+  eg_json_bool(obuf, olen, lbase + 640, 34, 0, cfg, sc) != 1 ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing-recovery_key_remote_snapshot_match\n", 83) in
+    sys_exit(0 + (w & 0))
+  ) : (
+  eg_json_bool(obuf, olen, lbase + 704, 34, 0, cfg, sc) != 1 ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-missing-remote_repository_opened_by_restic\n", 83) in
+    sys_exit(0 + (w & 0))
+  ) : (
+  let vlen = eg_on_json_str(obuf, olen, lbase + 448, 15, ovutc, 64, cfg, sc) in
+  let vep = (vlen >= 20 && eg_on_has_tz(ovutc, vlen, sc) == 1) ? eg_parse_iso_utc(ovutc, vlen) : (0 - 1) in
+  (vep < 0 || vep < gen || vep > now + 300 || now - vep > 129600) ? (
+    let w = sys_write(1, "OFFSITE_NEEDED=YES reason=offsite-proof-time-not-bound-to-current-backup\n", 73) +
+            sys_write(2, "OFFSITE_NEEDED=WARN what=offsite-proof-time-not-bound why=verified_at_utc-missing-tz-older-than-backup-or-stale fix=re-verify offsite proof with UTC ISO-8601 timestamp >= generated_epoch\n", 187) in
+    sys_exit(0 + (w & 0))
+  ) : (
+  let z12 = eg_on_copy_lower12(sid12, bsid, sc) in
+  let w1 = sys_write(1, "OFFSITE_NEEDED=NO reason=current-snapshot-already-verified:", 59) in
+  let w2 = sys_write(1, sid12, 12) in
+  let w3 = sys_write(1, "\n", 1) in
+  sys_exit(1 + ((z12 + w1 + w2 + w3) & 0))
+  )))))))))))))))));
+
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let cmdlit = mem + 256 in
   let stlit = mem + 288 in
@@ -1605,8 +1988,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
             eg_sb(shlit, 0, 45) + eg_sb(shlit, 1, 104) + eg_sb(shlit, 2, 0) in
   let is_help = (argc == 2 && (eg_cstr_eq(cli_argv_ptr(1), hlit, 32, sc) == 1 || eg_cstr_eq(cli_argv_ptr(1), shlit, 32, sc) == 1)) ? 1 : 0 in
   is_help == 1 ? (
-    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--help]\n", 192) in
-    sys_exit(wh == 192 ? 0 : 1 + ((z + zhl) & 0))
+    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--help]\n", 209) in
+    sys_exit(wh == 209 ? 0 : 1 + ((z + zhl) & 0))
   ) : (
   let adglit = mem + 1344 in
   let drplit = mem + 1384 in
@@ -1615,6 +1998,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
   is_adg == 1 ? eg_auto_destructive_gate(mem) + (zad & 0) : (
   let is_drp = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), drplit, 32, sc) : 0 in
   is_drp == 1 ? eg_direct_reclaim_priority(mem) + (zad & 0) : (
+  let onlit = mem + 1424 in
+  let zon = eg_put_f_on(onlit) in
+  let is_on = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), onlit, 32, sc) : 0 in
+  is_on == 1 ? eg_offsite_needed(mem) + ((zad + zon) & 0) : (
   let is_st = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), stlit, 32, sc) : 0 in
   is_st == 1 ? (argc == 2 ? eg_selftest(mem) : (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0)))) : (
     let selit = mem + 704 in
@@ -1690,4 +2077,4 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
                   sys_write(1, "{\"schema_version\":1,\"witness_forced_cmd\":0,\"proxy_forced_cmd\":0}\n", 65)
       ) in
       sys_exit(w == 65 ? 0 : 1 + ((z + zx) & 0))
-    ))))))))));
+    )))))))))));
