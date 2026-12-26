@@ -234,7 +234,6 @@ effect(mmap, write)
 fn emit_match_paren_step(b:int, i:int) -> int =
   i < buf_u64(b, 608) ? sq(b, sys_write(buf_u64(b, 192), ")", 1)) : b;
 
-effect(mmap, write)
 effect(mmap)
 fn is_lookup_table(b:int, o:int, l:int) -> int =
   (l == 12 &&

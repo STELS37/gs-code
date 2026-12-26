@@ -747,6 +747,86 @@ fn src_has_effect(src:int, len:int, m:int) -> int =
   let c1 = iterate(eff_scan_chunk_step, chunks, c0) in
   (rd64(c1, 32) != 0) ? 1 : 0;
 
+// ---- Wave 1: Automatic effect inference from sys_* calls (removes manual --em / S_ERR_CLI_NO_EFF / S_ERR_205) ----
+effect(mmap)
+fn match_b4(src:int, len:int, i:int, sig:int) -> int =
+  (i + 4 > len) ? 0 :
+  ((buf_byte(src, i) & 255) == (sig & 255) &&
+   (buf_byte(src, i + 1) & 255) == ((sig >> 8) & 255) &&
+   (buf_byte(src, i + 2) & 255) == ((sig >> 16) & 255) &&
+   (buf_byte(src, i + 3) & 255) == ((sig >> 24) & 255)) ? 1 : 0;
+
+effect(mmap)
+fn match_sys_eff(src:int, len:int, i:int) -> int =
+  (match_b4(src, len, i, 1601403251) == 0) ? 0 :
+  (i > 0 && is_ident_b(buf_byte(src, i - 1) & 255) != 0) ? 0 :
+  let j = i + 4 in
+  (match_b4(src, len, j, 1668246627) != 0 ||
+   match_b4(src, len, j, 1869504878) != 0 ||
+   match_b4(src, len, j, 1953785191) != 0) ? 8 :
+  (match_b4(src, len, j, 1852141679) != 0 ||
+   match_b4(src, len, j, 1684104562) != 0 ||
+   match_b4(src, len, j, 1701147500) != 0 ||
+   match_b4(src, len, j, 1685349735) != 0 ||
+   match_b4(src, len, j, 1936682083) != 0 ||
+   match_b4(src, len, j, 1635021670) != 0 ||
+   match_b4(src, len, j, 1952543859) != 0 ||
+   match_b4(src, len, j, 1719100782) != 0) ? 16 :
+  (match_b4(src, len, j, 1953067639) != 0 ||
+   match_b4(src, len, j, 1768713845) != 0 ||
+   match_b4(src, len, j, 1768188781) != 0 ||
+   match_b4(src, len, j, 1634624882) != 0 ||
+   match_b4(src, len, j, 1970435174) != 0 ||
+   match_b4(src, len, j, 1869441123) != 0 ||
+   match_b4(src, len, j, 1718445421) != 0) ? 32 :
+  (match_b4(src, len, j, 1801678707) != 0 ||
+   match_b4(src, len, j, 1852731235) != 0 ||
+   match_b4(src, len, j, 1684957538) != 0 ||
+   match_b4(src, len, j, 1953720684) != 0 ||
+   match_b4(src, len, j, 1701012321) != 0 ||
+   match_b4(src, len, j, 1684956531) != 0 ||
+   match_b4(src, len, j, 1986225522) != 0) ? 64 :
+  (match_b4(src, len, j, 1885433197) != 0 ||
+   match_b4(src, len, j, 1835955565) != 0 ||
+   match_b4(src, len, j, 1869770861) != 0) ? 128 : 0;
+
+effect(mmap)
+fn inf_scan_b_step(c:int, _i:int) -> int =
+  let i = rd64(c, 16) in
+  let end_i = rd64(c, 40) in
+  (i >= end_i) ? c :
+  let src = rd64(c, 0) in
+  let len = rd64(c, 8) in
+  let in_cmt = rd64(c, 24) in
+  let ch = buf_byte(src, i) & 255 in
+  (in_cmt != 0) ?
+    ((ch == 10) ? wr64(wr64(c, 24, 0), 16, i + 1) : wr64(c, 16, i + 1)) :
+  (ch == 47 && i + 1 < len && (buf_byte(src, i + 1) & 255) == 47) ?
+    wr64(wr64(c, 24, 1), 16, i + 2) :
+  let bit = match_sys_eff(src, len, i) in
+  let c1 = (bit != 0) ? wr64(c, 32, rd64(c, 32) | bit) : c in
+  wr64(c1, 16, i + 1);
+
+effect(mmap)
+fn inf_scan_chunk_step(c:int, _i:int) -> int =
+  let off = rd64(c, 16) in
+  let tot = rd64(c, 8) in
+  (off >= tot) ? c :
+  let rem = tot - off in
+  let ch = (rem > 4096) ? 4096 : rem in
+  let c0 = wr64(c, 40, off + ch) in
+  let c1 = iterate(inf_scan_b_step, ch, c0) in
+  (rd64(c1, 16) < off + ch) ? wr64(c1, 16, off + ch) : c1;
+
+effect(mmap)
+fn infer_src_effects(src:int, len:int, m:int) -> int =
+  (len < 8) ? 0 :
+  let chunks = (len + 4095) / 4096 in
+  let c = o_ctx(m) + 128 in
+  let c0 = wr64(wr64(wr64(wr64(wr64(wr64(c, 0, src), 8, len), 16, 0), 24, 0), 32, 0), 40, 0) in
+  let c1 = iterate(inf_scan_chunk_step, chunks, c0) in
+  rd64(c1, 32) & 248;
+
 // ---- Copy helpers (chunked to stay well under S1 iterate cap 524288) ----
 effect(mmap)
 fn copy_b_step(c:int, _i:int) -> int =
@@ -1091,9 +1171,10 @@ fn run_s5_and_write(m:int) -> int =
   let s4_words = rd64(m, 280) in
   let entry_off = rd64(m, 288) in
   let sys_fs_dir = rd64(m, 80) in
-  let eff = rd64(m, 56) in
-  let eff_eff = (sys_fs_dir != 0 && (eff & 48) == 0) ? (eff | 16) : eff in
-  let s5_flags = rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff_eff & 248) + 256 * rd64(m, 64) + 512 * rd64(m, 72) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) in
+  let eff_raw = rd64(m, 56) in
+  let inf_fs = (sys_fs_dir != 0 && (eff_raw & 48) == 0) ? (infer_src_effects(rd64(m, 144), rd64(m, 152), m) & 48) : 0 in
+  let eff = (sys_fs_dir != 0 && (eff_raw & 48) == 0) ? (eff_raw | ((inf_fs != 0) ? inf_fs : 16)) : eff_raw in
+  let s5_flags = rd64(m, 40) + 2 * rd64(m, 32) + 4 * rd64(m, 48) + (eff & 248) + 256 * rd64(m, 64) + 512 * rd64(m, 72) + 1024 * sys_fs_dir + 2048 * rd64(m, 88) in
   let s5_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s5_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr = o_ctx(m) + 512 in
@@ -1250,6 +1331,7 @@ fn run_pipeline(m:int) -> int =
   let raw_len = read_all_file(rd64(m7, 112), m7, 144) in
   (raw_len < 0) ? die(S_ERR_RSRC(m7), 1, m7) :
   let src_len = (src_has_import(rd64(m7, 144), raw_len) != 0) ? run_bundler(m7, gd, rd64(m7, 112)) : raw_len in
+  let _inf_eff = (rd64(m7, 56) == 0) ? wr64(m7, 56, infer_src_effects(rd64(m7, 144), src_len, m7)) : m7 in
   let atlas_len = read_all_file(o_patl(m7), m7, 160) in
   (atlas_len < 0) ? die(S_ERR_RATL(m7), 1, m7) :
   let _sl = wr64(wr64(m7, 152, src_len), 168, atlas_len) in
