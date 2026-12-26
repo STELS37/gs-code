@@ -53,6 +53,7 @@ fn ob_put_int(st:int, v:int) -> int =
   let cnt = sget(s1 + (r0 & 0), 1) in
   let r1 = iterate(emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
+effect(fs_rw)
 fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   n <= 0 ? 0 : sys_write(1, st + 1024, n);
@@ -140,6 +141,7 @@ fn is_cmd_hash_sym(a:int) -> int =
   (ub(a, 0) == 104 && ub(a, 1) == 97 && ub(a, 2) == 115 && ub(a, 3) == 104 && ub(a, 4) == 45 && ub(a, 5) == 115) ? 1 : 0;
 
 // ---- Self-test: 10 frozen golden vectors ----
+effect(fs_rw)
 fn run_selftest(st:int) -> int =
   let c1 = ss_hash_symbol(1, 1001, 2, 3, 2002) == 1502825076 ? 1 : 0 in
   let c2 = ss_hash_symbol(3, 4242, 0, 127, 9999) == 118166474 ? 1 : 0 in
@@ -161,6 +163,7 @@ fn run_selftest(st:int) -> int =
   (pass == 10 ? 0 : 1) + (fl & 0);
 
 // ---- GSNP v1 binary snapshot validator ----
+effect(fs_ro)
 fn read_loop_step(acc:int, i:int, st:int) -> int =
   let rem = 1048576 - acc in
   rem <= 0 ? acc :
@@ -168,6 +171,7 @@ fn read_loop_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
   n <= 0 ? acc : (acc + n);
 
+effect(fs_ro, fs_rw)
 fn run_verify_snapshot(st:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 0, 0) in
   let n = fd < 0 ? (0 - 1) :
@@ -182,6 +186,7 @@ fn run_verify_snapshot(st:int, path:int) -> int =
   let fl = ob_flush(ob_put(o2, 10)) in
   (ok == 1 ? 0 : 313) + (fl & 0);
 
+effect(fs_rw)
 fn run_hash_symbol_cli(st:int) -> int =
   let h = ss_hash_symbol(
     parse_uint(st, cli_argv_ptr(2)),
@@ -219,6 +224,7 @@ fn ss_validate_txlog_rec(shard:int, seq:int, prev_seq:int, tx_h:int, base_r:int,
 fn ss_fold_shard_step(acc:int, s:int) -> int =
   ss_combine_pair(acc, ss_mix_step(911382323, s + 1));
 
+effect(fs_rw)
 fn emit_suite_result(st:int, tag_c:int, pass:int, total:int) -> int =
   let o1 = ob_put4(ob_put4(ob_put4(sset(st, 0, 0), 71, 83, 95, 83), 89, 77, 95, tag_c), 61, 32, 0, 0) in
   let o2 = sset(o1, 0, 10) in
@@ -228,6 +234,7 @@ fn emit_suite_result(st:int, tag_c:int, pass:int, total:int) -> int =
   let fl = ob_flush(o3) in
   (pass == total ? 0 : 1) + (fl & 0);
 
+effect(fs_rw)
 fn run_selftest_phase3(st:int) -> int =
   let h1 = ss_hash_symbol(1, 1001, 2, 3, 2002) in
   let h2 = ss_hash_symbol(3, 4242, 0, 127, 9999) in
@@ -245,6 +252,7 @@ fn run_selftest_phase3(st:int) -> int =
           (ss_combine_pair(h1, h2) == ss_combine_pair(h2, h1) ? 1 : 0) in
   emit_suite_result(st, 51, p, 12);
 
+effect(fs_rw)
 fn run_selftest_txlog(st:int) -> int =
   let r1 = ss_txlog_hash(3, 1, 555, 666) in
   let r2 = ss_txlog_hash(3, 2, 777, r1) in
@@ -260,6 +268,7 @@ fn run_selftest_txlog(st:int) -> int =
           (r2 != r2_t ? 1 : 0) in
   emit_suite_result(st, 84, p, 9);
 
+effect(fs_rw)
 fn run_selftest_native_parity(st:int) -> int =
   let f1 = iterate(ss_fold_shard_step, 64, 1) in
   let f2 = iterate(ss_fold_shard_step, 64, 1) in
@@ -276,6 +285,7 @@ fn run_selftest_native_parity(st:int) -> int =
 fn check_gsnp_hdr(b:int, n:int) -> int =
   (n >= 16 && ub(b, 0) == 71 && ub(b, 1) == 83 && ub(b, 2) == 78 && ub(b, 3) == 80 && ub(b, 4) == 1) ? 0 : 313;
 
+effect(fs_rw)
 fn run_selftest_snapshot_ci(st:int) -> int =
   let b = st + 65536 in
   let b0 = wr_b(wr_b(wr_b(wr_b(wr_b(b, 0, 71), 1, 83), 2, 78), 3, 80), 4, 1) in
@@ -291,6 +301,7 @@ fn run_selftest_snapshot_ci(st:int) -> int =
 fn check_prc1_hdr(b:int, n:int) -> int =
   (n >= 24 && ub(b, 0) == 80 && ub(b, 1) == 82 && ub(b, 2) == 67 && ub(b, 3) == 49 && ub(b, 4) == 1) ? 0 : 313;
 
+effect(fs_rw)
 fn run_selftest_proof_receipt(st:int) -> int =
   let b = st + 65536 in
   let b0 = wr_b(wr_b(wr_b(wr_b(wr_b(b, 0, 80), 1, 82), 2, 67), 3, 49), 4, 1) in
@@ -304,6 +315,7 @@ fn run_selftest_proof_receipt(st:int) -> int =
           (h1 != h_bad && ss_valid_hash(h1) == 1 ? 1 : 0) in
   emit_suite_result(st, 80, p, 5);
 
+effect(fs_rw)
 fn run_selftest_prc1_replay(st:int) -> int =
   let c0 = 1 in
   let c1 = ss_txlog_hash(0, 1, 101, c0) in
@@ -346,6 +358,7 @@ fn fuzz_dispatch_step(acc:int, i:int) -> int =
 fn tx20_chain_step(acc:int, i:int) -> int =
   ss_txlog_hash(ss_shard_id(i), i + 1, 1000 + i * 31, acc);
 
+effect(fs_rw)
 fn run_selftest_std_integration(st:int) -> int =
   let h = ss_hash_symbol(2, 5050, 3, 15, 8080) in
   let p = (ss_valid_hash(h) == 1 ? 1 : 0) +
@@ -358,10 +371,12 @@ fn run_selftest_std_integration(st:int) -> int =
           (ss_check_lock_order(63, 1) == 312 ? 1 : 0) in
   emit_suite_result(st, 73, p, 8);
 
+effect(fs_rw)
 fn run_selftest_dispatch_fuzz(st:int) -> int =
   let p = iterate(fuzz_dispatch_step, 64, 0) in
   emit_suite_result(st, 70, p, 64);
 
+effect(fs_rw)
 fn run_selftest_services(st:int) -> int =
   let h = ss_hash_symbol(4, 7070, 1, 3, 9090) in
   let p = (ss_validate_node(4, h, 1, 3, 0) == 0 ? 1 : 0) +
@@ -372,6 +387,7 @@ fn run_selftest_services(st:int) -> int =
           (ss_valid_hash(h) == 1 ? 1 : 0) in
   emit_suite_result(st, 83, p, 6);
 
+effect(fs_rw)
 fn run_selftest_service_stack(st:int) -> int =
   let p = (ss_check_lock_order(0, 1) == 0 ? 1 : 0) +
           (ss_check_lock_order(1, 15) == 0 ? 1 : 0) +
@@ -380,6 +396,7 @@ fn run_selftest_service_stack(st:int) -> int =
           (ss_check_lock_order(16, 64) == 311 ? 1 : 0) in
   emit_suite_result(st, 75, p, 5);
 
+effect(fs_rw)
 fn run_selftest_src_wave2(st:int) -> int =
   let a = ss_hash_symbol(1, 111, 1, 1, 222) in
   let b = ss_hash_symbol(1, 111, 1, 1, 333) in
@@ -391,6 +408,7 @@ fn run_selftest_src_wave2(st:int) -> int =
           (ss_valid_hash(b) == 1 ? 1 : 0) in
   emit_suite_result(st, 87, p, 6);
 
+effect(fs_rw)
 fn run_selftest_office_exact(st:int) -> int =
   let unit = 12345 in
   let qty = 17 in
@@ -405,6 +423,7 @@ fn run_selftest_office_exact(st:int) -> int =
           (ss_valid_hash(gross) == 1 ? 1 : 0) in
   emit_suite_result(st, 79, p, 6);
 
+effect(fs_rw)
 fn run_selftest_arena_runner(st:int) -> int =
   let t1 = ss_mix_step(53, 101) in
   let t2 = ss_mix_step(53, 101) in
@@ -416,12 +435,14 @@ fn run_selftest_arena_runner(st:int) -> int =
           (ss_shard_id(t1) < 64 ? 1 : 0) in
   emit_suite_result(st, 65, p, 5);
 
+effect(fs_rw)
 fn run_selftest_bench_tx20(st:int) -> int =
   let r1 = iterate(tx20_chain_step, 20, 1) in
   let r2 = iterate(tx20_chain_step, 20, 1) in
   let p = (r1 == r2 && ss_valid_hash(r1) == 1 && r1 != 1) ? 20 : 0 in
   emit_suite_result(st, 66, p, 20);
 
+effect(fs_rw)
 fn run_selftest_activate(st:int) -> int =
   let r1 = ss_check_cas(1, 1, 2) in
   let r2 = ss_check_cas(2, 2, 3) in

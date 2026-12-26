@@ -571,8 +571,8 @@ fi
 if [ -f "$ROOT/scripts/test-phase3-txlog-recovery.py" ]; then
   run_step "test-phase3-txlog-recovery.py" python3 "$ROOT/scripts/test-phase3-txlog-recovery.py"
 fi
-if [ -f "$ROOT/scripts/gs-symbol-store.py" ]; then
-  run_step "gs-symbol-store-selftest" python3 "$ROOT/scripts/gs-symbol-store.py" --self-test
+if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
+  run_step "gs-symbol-store-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; sh "$1/scripts/gs-selfhost-compile.sh" "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --self-test' _ "$ROOT"
 fi
 if [ -f "$ROOT/scripts/test-gs-run-ergonomics.py --selftest-phase3-cli-wiring" ]; then
   run_step "test-phase3-gs-cli-wiring.py" python3 "$ROOT/scripts/test-gs-run-ergonomics.py --selftest-phase3-cli-wiring"
@@ -582,8 +582,8 @@ fi
 if [ -f "$ROOT/scripts/test-phase4-mutation-runner.py" ]; then
   run_step "test-phase4-mutation-runner.py" python3 "$ROOT/scripts/test-phase4-mutation-runner.py"
 fi
-if [ -f "$ROOT/scripts/gs-symbol-store.py" ]; then
-  run_step "gs-proof-receipt-selftest" python3 "$ROOT/scripts/gs-symbol-store.py" --arena-runner --selftest-proof-receipt --self-test
+if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
+  run_step "gs-proof-receipt-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; sh "$1/scripts/gs-selfhost-compile.sh" "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-proof-receipt && env -i PATH="" "$b" --selftest-prc1-replay' _ "$ROOT"
 fi
 if [ -f "$ROOT/scripts/test-phase4-prc1-replay.py" ]; then
   run_step "test-phase4-prc1-replay.py" python3 "$ROOT/scripts/test-phase4-prc1-replay.py"
@@ -602,8 +602,8 @@ fi
 if [ -f "$ROOT/scripts/test-phase5-arena-scorer.py" ]; then
   run_step "test-phase5-arena-scorer.py" python3 "$ROOT/scripts/test-phase5-arena-scorer.py"
 fi
-if [ -f "$ROOT/scripts/gs-symbol-store.py" ]; then
-  run_step "gs-arena-runner-selftest" python3 "$ROOT/scripts/gs-symbol-store.py" --arena-runner --self-test
+if [ -f "$ROOT/tools/gs-canon/gs_symbol_store.gs" ]; then
+  run_step "gs-arena-runner-selftest" sh -c 'b=$(mktemp /tmp/gs-sym-XXXXXX.elf); trap "rm -f $b" EXIT; sh "$1/scripts/gs-selfhost-compile.sh" "$1/tools/gs-canon/gs_symbol_store.gs" "$b" --cli --regions 0 --scalars 1 --scalar-result >/dev/null && env -i PATH="" "$b" --selftest-arena-runner' _ "$ROOT"
 fi
 
 # 4e. EXP1 AI ergonomics fix: gs-run.sh --json, --fields multi-field sweep, and actionable stderr hints
