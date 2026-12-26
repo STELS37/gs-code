@@ -45,6 +45,7 @@ Commands:
   xray         Zero-MD whole-program architectural X-ray (scripts/pure-gs/gs_xray_cli.elf map)
   proof-summary  Live Zero-MD proof/effect summary (.gs-cache/cas fallback; also map --proof / xray --proof)
   office-math-gate  Mandatory Office row-membership/DAG/atomicity gate (.gs-cache/cas auto-build)
+  evolve       Unified 0-Python evolution cycle: build -> exam -> contract(hot_ns=0) -> CAS activate/verify (--rollback <dir>)
   activate     Atomic CAS activation via native gs-seed (0 Python)
   rollback     Atomic rollback to previous CAS artifact via native gs-seed (0 Python)
   verify-receipts  Verify hash-chained receipts.jsonl via native gs-seed (0 Python)
@@ -61,7 +62,6 @@ Commands:
   graph        Semantic .gs dependency/symbol graph (scripts/gs-impact-engine.py graph)
   verify       Run/dry-run minimal catalog & mutation checks (scripts/gs-impact-engine.py verify)
   evolve       Read-only evolution & safe landing plan (scripts/gs-impact-engine.py evolve)
-  evolve-apply Unified passport-driven evolution engine (scripts/gs-evolve.py)
   handoff      Deterministic handoff card JSON/text (scripts/gs-impact-engine.py handoff)
 EOF
 }
@@ -144,6 +144,149 @@ run_le64_elf() {
       _i=$((_i + 1))
     done
   done | env -i PATH="" "$_bin" 2>/dev/null | read_le64_dec
+}
+
+exec_evolve() {
+  _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  if [ ! -x "$_seed" ]; then
+    echo "GS_EVOLVE=FAIL reason=MISSING_SEED seed=$_seed" >&2
+    exit 1
+  fi
+  if [ "${1:-}" = "--rollback" ]; then
+    shift
+    _cons="${1:-}"
+    if [ -z "$_cons" ]; then
+      echo "GS_EVOLVE=FAIL reason=MISSING_CONSUMER_DIR usage='gs evolve --rollback <consumer_dir>'" >&2
+      exit 2
+    fi
+    env -i PATH="" "$_seed" rollback "$_cons" || exit 1
+    env -i PATH="" "$_seed" verify-receipts "$_cons" || exit 1
+    printf 'GS_EVOLVE_ROLLBACK=PASS consumer=%s\n' "$_cons"
+    exit 0
+  fi
+
+  _target="${1:-}"
+  if [ -z "$_target" ]; then
+    echo "GS_EVOLVE=FAIL reason=MISSING_TARGET usage='gs evolve <app.gs|dir> [--class 0..5] [--consumer <dir>] [--cas-dir <dir>] [--request-id <id>] [--prev-gen <n>] [--no-scalar-result]'" >&2
+    exit 2
+  fi
+  shift
+
+  _cls=2
+  _cons=""
+  _cas_dir="$ROOT/.gs-cache/cas"
+  _req_id=""
+  _prev_gen=0
+  _scalar_res=1
+  _scalars=12
+  _exam_selftest=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --class) _cls="$2"; shift 2 ;;
+      --consumer) _cons="$2"; shift 2 ;;
+      --cas-dir) _cas_dir="$2"; shift 2 ;;
+      --request-id) _req_id="$2"; shift 2 ;;
+      --prev-gen) _prev_gen="$2"; shift 2 ;;
+      --scalars) _scalars="$2"; shift 2 ;;
+      --exam-selftest) _exam_selftest=1; shift ;;
+      --no-scalar-result) _scalar_res=0; shift ;;
+      *) echo "GS_EVOLVE=FAIL reason=UNKNOWN_ARG arg=$1" >&2; exit 2 ;;
+    esac
+  done
+
+  if [ -d "$_target" ]; then
+    if [ -f "$_target/main.gs" ]; then
+      _app_gs="$_target/main.gs"
+    else
+      echo "GS_EVOLVE=FAIL reason=NO_MAIN_GS dir=$_target" >&2
+      exit 2
+    fi
+  else
+    _app_gs="$_target"
+  fi
+  if [ ! -f "$_app_gs" ]; then
+    echo "GS_EVOLVE=FAIL reason=MISSING_SOURCE src=$_app_gs" >&2
+    exit 2
+  fi
+  if [ -z "$_cons" ]; then
+    _cons="$ROOT/.gs-cache/evolve-consumer"
+  fi
+  mkdir -p "$_cas_dir" "$_cons"
+  _ev_tmp="$(mktemp -d "${TMPDIR:-/tmp}/gs-evolve.XXXXXX")"
+  trap 'rm -rf "$_ev_tmp"' EXIT
+
+  # 1. Deterministic zero-libc build
+  _out_elf="$_ev_tmp/app.elf"
+  if [ "$_scalar_res" = "1" ]; then
+    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --ordinal -1 --regions 0 --scalars "$_scalars" --scalar-result)" || {
+      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
+      exit 1
+    }
+  else
+    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf")" || {
+      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
+      exit 1
+    }
+  fi
+  case "$_bld_json" in
+    *'"det":1'*'"zero_libc":1'*) ;;
+    *) echo "GS_EVOLVE=FAIL stage=build reason=NON_DET_OR_LIBC out=$_bld_json" >&2; exit 1 ;;
+  esac
+  chmod +x "$_out_elf"
+
+  # 2. Independent exam (selftest mode=0 for scalar-result apps, or --selftest for CLI binaries)
+  _exam_rc=0
+  if [ "$_scalar_res" = "1" ]; then
+    _zeros=""
+    _zi=0
+    while [ "$_zi" -lt "$_scalars" ]; do
+      _zeros="$_zeros 0"
+      _zi=$((_zi + 1))
+    done
+    # shellcheck disable=SC2086
+    _selftest_val="$(run_le64_elf "$_out_elf" $_zeros)" || _exam_rc=1
+    if [ "$_exam_rc" != "0" ] || [ "$_selftest_val" != "0" ]; then
+      echo "GS_EVOLVE=FAIL stage=exam val=${_selftest_val:-err}" >&2
+      exit 1
+    fi
+  elif [ "$_exam_selftest" = "1" ]; then
+    env -i PATH="" "$_out_elf" --selftest >/dev/null 2>&1 || _exam_rc=$?
+    if [ "$_exam_rc" != "0" ]; then
+      echo "GS_EVOLVE=FAIL stage=exam reason=SELFTEST_RC code=$_exam_rc" >&2
+      exit 1
+    fi
+  fi
+
+  # 3. ARCH-5a evolution contract gate (hot_ns == 0)
+  _contract_gs="$ROOT/integration/evolution-core/gs_evolve_contract.gs"
+  _contract_elf="$_ev_tmp/gs_evolve_contract.elf"
+  "$_seed" --det-compile "$_contract_gs" "$_contract_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
+    echo "GS_EVOLVE=FAIL stage=contract-build" >&2
+    exit 1
+  }
+  chmod +x "$_contract_elf"
+  _next_gen=$((_prev_gen + 1))
+  _ct_rc="$(run_le64_elf "$_contract_elf" 1 "$_cls" 1 "$_exam_rc" 0 1 1 0 "$_prev_gen" "$_next_gen" 1 0)" || {
+    echo "GS_EVOLVE=FAIL stage=contract-exec" >&2
+    exit 1
+  }
+  if [ "$_ct_rc" != "0" ]; then
+    echo "GS_EVOLVE=FAIL stage=contract code=$_ct_rc" >&2
+    exit 1
+  fi
+
+  # 4. Atomic CAS activation + hash-chained receipts.jsonl verification
+  _art_sha="$(env -i PATH="" "$_seed" --sha256 "$_out_elf" | awk '{print $1}')"
+  _evd_sha="$(env -i PATH="" "$_seed" --sha256 "$_contract_elf" | awk '{print $1}')"
+  cp -f "$_out_elf" "$_cas_dir/$_art_sha"
+  if [ -z "$_req_id" ]; then
+    _req_id="evolve-c-g-"
+    _req_id="$(printf '%s' "$_req_id" | cut -c1-40)"
+  fi
+  env -i PATH="" "$_seed" activate "$_art_sha" "$_cons" "$_evd_sha" "$_req_id" --cas-dir "$_cas_dir" || exit 1
+  env -i PATH="" "$_seed" verify-receipts "$_cons" || exit 1
+  printf 'GS_EVOLVE=PASS class=%s gen=%s artifact=%s consumer=%s cas=%s hot_ns=0\n' "$_cls" "$_next_gen" "$_art_sha" "$_cons" "$_cas_dir"
+  exit 0
 }
 
 exec_office_math_gate() {
@@ -483,7 +626,7 @@ case "$CMD" in
     exit 2
     ;;
   anticopy)
-    exec_target "$SCRIPTS_DIR/gs-anticopy-gate.sh" "$@"
+    exec_target "$SCRIPTS_DIR/gs-contracts.sh" --anticopy "$@"
     ;;
   record-lower)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_record_lower_cli.elf" "$@"
@@ -523,6 +666,9 @@ case "$CMD" in
     ;;
   office-math-gate)
     exec_office_math_gate "$@"
+    ;;
+  evolve)
+    exec_evolve "$@"
     ;;
   activate|rollback|verify-receipts|pins-list|pins-prune)
     exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" "$CMD" "$@"
@@ -580,14 +726,7 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-impact-engine.py" verify "$@"
     ;;
   evolve)
-    if [ "${1:-}" = "--apply" ]; then
-      shift
-      exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
-    fi
     exec_target "$SCRIPTS_DIR/gs-impact-engine.py" evolve "$@"
-    ;;
-  evolve-apply)
-    exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
     ;;
   handoff)
     exec_target "$SCRIPTS_DIR/gs-impact-engine.py" handoff "$@"
