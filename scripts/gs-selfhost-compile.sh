@@ -220,6 +220,7 @@ FS_OPS="$(_gs_res_helper gs_fs_ops.elf)"
 MKTEMP="$(_gs_res_helper gs_mktemp.elf)"
 CORE_UTIL="$(_gs_res_helper gs_core_util.elf)"
 gs_rm_rf() { if [ -n "$FS_OPS" ]; then "$FS_OPS" rm -rf "$@"; else rm -rf "$@"; fi; }
+gs_chmod() { if [ -n "$FS_OPS" ]; then "$FS_OPS" chmod "$@"; else chmod "$@"; fi; }
 gs_mktemp_d() { if [ -n "$MKTEMP" ]; then "$MKTEMP" -d "$@"; else mktemp -d "$@"; fi; }
 gs_env_exec() { if [ -n "$ENV_EXEC" ]; then gs_env_exec "$@"; else env -i PATH="" "$@"; fi; }
 gs_cat() { if [ -n "$CORE_UTIL" ]; then gs_cat "$@"; else cat "$@"; fi; }
@@ -427,4 +428,4 @@ elif [ "$_OUT_BYTES" -gt "$S5_ELFLEN" ]; then
   echo "Stage 5 (linker) output overflow: got=$_OUT_BYTES expected=$S5_ELFLEN" >&2
   exit 1
 fi
-"$FS_OPS" chmod 700 "$OUT"
+gs_chmod 700 "$OUT"
