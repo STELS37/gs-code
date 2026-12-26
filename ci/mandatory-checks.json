@@ -8580,6 +8580,60 @@
       ],
       "status": "active",
       "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_release_seal.elf\"; mkdir -p \"${GS_CAS_DIR:-.gs-cache/cas}\"; if [ ! -x \"$CAS\" ] || [ scripts/pure-gs/gs_release_seal.gs -nt \"$CAS\" ] || [ std/slice.gs -nt \"$CAS\" ] || [ selfhost-pure-gs/src-clusters/shared_sha256_pure.gs -nt \"$CAS\" ] || [ std/hash_io.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile scripts/pure-gs/gs_release_seal.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" --pqc-trifecta .) && test \"$OUT\" = \"GS_RELEASE_PQC_TRIFECTA=PASS MLKEM1024_SHA256=9c6447f057b8398be5fb84222f782be20dc608767ddde452a64fee781ce47787 MLDSA87_SHA256=40a7d6118fd52d301183e29fc36b8f77645c63b1a9e37b633cf91022e981f0d9 SLHDSA128F_SHA256=c723eab607c125e35e2f65b68b24b5c7b93ac15045acbc7fdaf5cbbf03aa9710\" && ! env -i PATH=\"\" \"$CAS\" --pqc-trifecta /nonexistent >/dev/null 2>&1"
+    },
+    {
+      "id": "serverguard-witness-selftest",
+      "source": "tools/gs-fleet-monitor/serverguard_witness.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-fleet-monitor/serverguard_witness.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: pure-GS zero-libc serverguard_witness deterministic compile & selftest PASS under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "serverguard_witness_compile_or_selftest_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/serverguard_witness.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-fleet-monitor/serverguard_witness.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-fleet-monitor/serverguard_witness.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest | grep -q \"SERVERGUARD_WITNESS_SELFTEST=PASS\"",
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/serverguard_witness.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-fleet-monitor/serverguard_witness.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-fleet-monitor/serverguard_witness.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest | grep -q \"SERVERGUARD_WITNESS_SELFTEST=PASS\""
+      ]
+    },
+    {
+      "id": "gs-entrypoint-guard-selftest",
+      "source": "tools/gs-fleet-monitor/gs_entrypoint_guard.gs",
+      "tool": "sh",
+      "inputs": [
+        "tools/gs-fleet-monitor/gs_entrypoint_guard.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "exit 0: pure-GS zero-libc gs_entrypoint_guard (SSH/cron/udev/ELF) deterministic compile & selftest PASS under env -i PATH=\"\""
+      },
+      "real_failures": [
+        "gs_entrypoint_guard_compile_or_selftest_regression"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "status": "active",
+      "cmd": "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_entrypoint_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-fleet-monitor/gs_entrypoint_guard.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-fleet-monitor/gs_entrypoint_guard.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest | grep -q \"GS_ENTRYPOINT_GUARD_SELFTEST=PASS\"",
+      "command": [
+        "sh",
+        "-c",
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_entrypoint_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; SEED=./bootstrap/gs-seed.x86_64.elf; [ -x \"$SEED\" ] || SEED=/opt/gs-code-live/bootstrap/gs-seed.x86_64.elf; if [ ! -x \"$CAS\" ] || [ tools/gs-fleet-monitor/gs_entrypoint_guard.gs -nt \"$CAS\" ]; then nice -n 10 \"$SEED\" --det-compile tools/gs-fleet-monitor/gs_entrypoint_guard.gs \"$CAS\" >/dev/null && chmod +x \"$CAS\"; fi; env -i PATH=\"\" \"$CAS\" --selftest | grep -q \"GS_ENTRYPOINT_GUARD_SELFTEST=PASS\""
+      ]
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

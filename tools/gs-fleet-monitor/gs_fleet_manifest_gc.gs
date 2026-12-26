@@ -183,7 +183,62 @@ effect(mmap) fn fg_selftest(buf:int, sc:int) -> int =
   let ok2 = fg_ends_elf(buf, 11) == 1 && fg_is_junk_name(buf, 11, sc) == 0 ? 1 : 0 in
   (ok1 == 1 && ok2 == 1 ? 1 : 0) + ((u0 + u1) & 0);
 
-effect(mmap, fs_ro, openat, read, write, close, getdents64, exit_group)
+
+effect(mmap) fn fg_eq_guard_flag(p:int) -> int =
+  let a = (fg_ub(p, 0) == 45 && fg_ub(p, 1) == 45 && fg_ub(p, 2) == 103 && fg_ub(p, 3) == 117) ? 1 : 0 in
+  let b = (fg_ub(p, 4) == 97 && fg_ub(p, 5) == 114 && fg_ub(p, 6) == 100 && fg_ub(p, 7) == 45) ? 1 : 0 in
+  let c = (fg_ub(p, 8) == 100 && fg_ub(p, 9) == 101 && fg_ub(p, 10) == 108 && fg_ub(p, 11) == 101) ? 1 : 0 in
+  let d = (fg_ub(p, 12) == 116 && fg_ub(p, 13) == 101 && fg_ub(p, 14) == 0) ? 1 : 0 in
+  (a == 1 && b == 1 && c == 1 && d == 1) ? 1 : 0;
+
+effect(mmap) fn fg_put_guard_bin(dst:int) -> int =
+  let z0 = fg_sb(dst, 0, 47) + fg_sb(dst, 1, 117) + fg_sb(dst, 2, 115) + fg_sb(dst, 3, 114) in
+  let z1 = fg_sb(dst, 4, 47) + fg_sb(dst, 5, 108) + fg_sb(dst, 6, 111) + fg_sb(dst, 7, 99) in
+  let z2 = fg_sb(dst, 8, 97) + fg_sb(dst, 9, 108) + fg_sb(dst, 10, 47) + fg_sb(dst, 11, 108) in
+  let z3 = fg_sb(dst, 12, 105) + fg_sb(dst, 13, 98) + fg_sb(dst, 14, 101) + fg_sb(dst, 15, 120) in
+  let z4 = fg_sb(dst, 16, 101) + fg_sb(dst, 17, 99) + fg_sb(dst, 18, 47) + fg_sb(dst, 19, 103) in
+  let z5 = fg_sb(dst, 20, 115) + fg_sb(dst, 21, 47) + fg_sb(dst, 22, 103) + fg_sb(dst, 23, 115) in
+  let z6 = fg_sb(dst, 24, 95) + fg_sb(dst, 25, 101) + fg_sb(dst, 26, 110) + fg_sb(dst, 27, 116) in
+  let z7 = fg_sb(dst, 28, 114) + fg_sb(dst, 29, 121) + fg_sb(dst, 30, 112) + fg_sb(dst, 31, 111) in
+  let z8 = fg_sb(dst, 32, 105) + fg_sb(dst, 33, 110) + fg_sb(dst, 34, 116) + fg_sb(dst, 35, 95) in
+  let z9 = fg_sb(dst, 36, 103) + fg_sb(dst, 37, 117) + fg_sb(dst, 38, 97) + fg_sb(dst, 39, 114) in
+  let za = fg_sb(dst, 40, 100) + fg_sb(dst, 41, 46) + fg_sb(dst, 42, 101) + fg_sb(dst, 43, 108) in
+  let zb = fg_sb(dst, 44, 102) + fg_sb(dst, 45, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + za + zb) & 0;
+
+effect(mmap) fn fg_put_check_flag(dst:int) -> int =
+  let z0 = fg_sb(dst, 0, 45) + fg_sb(dst, 1, 45) + fg_sb(dst, 2, 99) + fg_sb(dst, 3, 104) in
+  let z1 = fg_sb(dst, 4, 101) + fg_sb(dst, 5, 99) + fg_sb(dst, 6, 107) + fg_sb(dst, 7, 45) in
+  let z2 = fg_sb(dst, 8, 112) + fg_sb(dst, 9, 114) + fg_sb(dst, 10, 111) + fg_sb(dst, 11, 116) in
+  let z3 = fg_sb(dst, 12, 101) + fg_sb(dst, 13, 99) + fg_sb(dst, 14, 116) + fg_sb(dst, 15, 101) in
+  let z4 = fg_sb(dst, 16, 100) + fg_sb(dst, 17, 0) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+
+effect(mmap, fork, execve, wait4, write, exit_group)
+fn fg_check_entrypoint_guard(cand:int, mem:int) -> int =
+  let gbin = mem + 32768 in
+  let cflg = mem + 32896 in
+  let argv = mem + 33024 in
+  let envp = mem + 33088 in
+  let wstat = mem + 33152 in
+  let z = fg_put_guard_bin(gbin) + fg_put_check_flag(cflg) +
+          buf_set_u64(argv, 0, gbin) + buf_set_u64(argv, 8, cflg) +
+          buf_set_u64(argv, 16, cand) + buf_set_u64(argv, 24, 0) +
+          buf_set_u64(envp, 0, 0) + buf_set_u64(wstat, 0, 0) in
+  let pid = sys_fork() in
+  pid < 0 ? (1 + (z & 0)) : (
+    pid == 0 ? (
+      let er = sys_execve(gbin, argv, envp) in
+      sys_exit(er < 0 ? 127 : 126)
+    ) : (
+      let wr = sys_wait4(pid, wstat, 0, 0) in
+      wr < 0 ? (1 + (z & 0)) : (
+        let st = buf_u64(wstat, 0) & 65535 in
+        let sig = st & 127 in
+        let ec = (st >> 8) & 255 in
+        (sig != 0 ? 1 : ec) + (z & 0))));
+
+effect(mmap, fs_ro, openat, read, write, close, getdents64, fork, execve, wait4, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let argc = cli_argc() in
@@ -199,6 +254,13 @@ fn main() -> int =
     let w = ok == 1 ? sys_write(1, ob + (u0 & 0), 18) : 0 in
     sys_exit(ok == 1 && w == 18 ? 0 : 1)
   ) : (
+    let is_gd = argc >= 3 ? fg_eq_guard_flag(cli_argv_ptr(1)) : 0 in
+    is_gd == 1 ? (
+      let rc = fg_check_entrypoint_guard(cli_argv_ptr(2), mem) in
+      let w = rc == 78 ? sys_write(1, "GUARD_BLOCKED_PROTECTED=1\n", 26) :
+              (rc == 0 ? sys_write(1, "GUARD_ALLOWED=1\n", 16) : 0) in
+      sys_exit(rc == 78 ? 78 : (rc == 0 && w == 16 ? 0 : (rc != 0 ? rc : 1)))
+    ) : (
     let dp = mem in
     let st = mem + 512 in
     let sc = mem + 640 in
@@ -216,5 +278,6 @@ fn main() -> int =
       let ml = fg_emit_audit(ob, st) in
       let w = sys_write(1, ob + ((u0 + u1 + cl) & 0), ml) in
       sys_exit(w == ml ? 0 : 1)
+    )
     )
   );
