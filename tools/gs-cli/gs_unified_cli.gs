@@ -1,6 +1,7 @@
 // Unified monolithic zero-libc gs CLI entrypoint (GS Core v2 Stage 1.4/2.1).
 // Wired to tools/gs-gso-linker/{gs_chunk_cache,gs_relink_dgram}.gs link_one_sym contract.
 // Wired to tools/gs-cli/gs_ints_lower.gs (gs_ints_get/gs_ints_set/gs_ints_len over std/arena.gs).
+// Spec contract: docs/LLM_SPEC.md (<2000 tokens, 0 stale Node/Python refs).
 // Subcommands: 1=build(.o32 CAS link), 2=hook(pre-commit), 3=doctor(bs+sock), 4=spec(--llm), 5=ints_lower.
 // diag_json: 0=plain exit code, 1=structured JSON diagnostic output.
 fn gs_u_hook_eval(fenced:int, bad_ext:int, policy:int, integ:int) -> int =
@@ -11,8 +12,11 @@ fn gs_u_o32_cas_link(code_len:int, n_relocs:int, cas_hit:int, cache_ok:int) -> i
   (cache_ok != 1) ? 80 :
   (code_len <= 0 || n_relocs < 0) ? 81 :
   (cas_hit == 1) ? 10 : 11;
-fn gs_u_spec_eval(mode:int) -> int =
-  (mode == 1) ? 0 : 99;
+fn gs_u_spec_eval(mode:int, tokens:int, stale_node:int, stale_py:int) -> int =
+  (mode != 1) ? 99 :
+  (stale_node != 0) ? 42 :
+  (stale_py != 0) ? 42 :
+  (tokens <= 0 || tokens >= 2000) ? 41 : 0;
 fn gs_u_ints_lower_eval(op:int, i:int, n:int, val:int) -> int =
   (n < 0) ? 82 :
   (op == 1) ? ((i < 0 || i >= n) ? 83 : 0) :
@@ -26,6 +30,6 @@ fn gs_u_dispatch(subcmd:int, a:int, b:int, c:int, d:int, diag_json:int) -> int
   (subcmd == 1) ? gs_u_diag_code(gs_u_o32_cas_link(a, b, c, d), diag_json) :
   (subcmd == 2) ? gs_u_diag_code(gs_u_hook_eval(a, b, c, d), diag_json) :
   (subcmd == 3) ? gs_u_diag_code(gs_u_doctor_eval(a, b), diag_json) :
-  (subcmd == 4) ? gs_u_diag_code(gs_u_spec_eval(a), diag_json) :
+  (subcmd == 4) ? gs_u_diag_code(gs_u_spec_eval(a, b, c, d), diag_json) :
   (subcmd == 5) ? gs_u_diag_code(gs_u_ints_lower_eval(a, b, c, d), diag_json) :
   gs_u_diag_code(99, diag_json);
