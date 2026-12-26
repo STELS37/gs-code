@@ -460,11 +460,30 @@ fn find_tab_step(b:int, i:int) -> int =
        (let z = bslice_put_u64_le(b, 2436, 999999) in b + (z & 0)) : b));
 
 effect(mmap)
+fn find_tab_wstep(b:int, _i:int) -> int =
+  let res = bslice_get_u64_le(b, 2436) in
+  res >= 0 ? b :
+  (let off = bslice_get_u64_le(b, 2420) in
+   let w = buf_u64(b, off) in
+   let x0 = w in
+   let m0 = (x0 - 72340172838076673) & (x0 ^ -1) & -9187201950435737472 in
+   let x9 = w ^ 651061555542690057 in
+   let m9 = (x9 - 72340172838076673) & (x9 ^ -1) & -9187201950435737472 in
+   let xa = w ^ 723401728380766730 in
+   let ma = (xa - 72340172838076673) & (xa ^ -1) & -9187201950435737472 in
+   (m0 | m9 | ma) != 0 ? b : (b + (bslice_put_u64_le(b, 2420, off + 8) & 0)));
+
+effect(mmap)
 fn find_tab_at(b:int, off:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 2420, off) + bslice_put_u64_le(b, 2436, -1) in
-  let b1 = iterate(find_tab_step, cap, b + (z & 0)) in
+  let wsteps = cap >> 3 in
+  let b0 = wsteps > 0 ? iterate(find_tab_wstep, wsteps, b + (z & 0)) : (b + (z & 0)) in
+  let off_w = bslice_get_u64_le(b0, 2420) in
+  let done = off_w - off in
+  let rem = cap - done in
+  let b1 = rem > 0 ? iterate(find_tab_step, rem < 8 ? rem : 8, b0) : b0 in
   let pos = bslice_get_u64_le(b1, 2436) in
-  (pos >= 0 && pos < cap) ? pos : -1;
+  (pos >= 0 && pos < rem) ? (done + pos) : -1;
 
 // Format: "<pid>\t<mono_sec>\t<ttl_sec>\n" (fail-closed on unreadable/legacy lease)
 effect(mmap, openat, read, close)

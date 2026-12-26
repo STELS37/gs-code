@@ -15,3 +15,32 @@ fn std_binary_blocks(n:int) -> int =
 /// [binary] std binary physical bytes. Params: (n). Returns: int (negative/non-zero signals contract error).
 fn std_binary_physical_bytes(n:int) -> int =
   std_binary_header_bytes() + std_binary_blocks(n) * (std_binary_block_bytes() + 16);
+
+effect(mmap)
+/// [binary] std bin get u16 le. Params: (b, o). Returns: int (unsigned 16-bit LE value).
+fn std_bin_get_u16_le(b:int, o:int) -> int =
+  buf_u64(b, o) & 65535;
+
+effect(mmap)
+/// [binary] std bin get u32 le. Params: (b, o). Returns: int (unsigned 32-bit LE value).
+fn std_bin_get_u32_le(b:int, o:int) -> int =
+  buf_u64(b, o) & 4294967295;
+
+effect(mmap)
+/// [binary] std bin put u32 le. Params: (b, o, v). Returns: int (0).
+fn std_bin_put_u32_le(b:int, o:int, v:int) -> int =
+  let w = buf_u64(b, o) in
+  let nw = (w & -4294967296) | (v & 4294967295) in
+  buf_set_u64(b, o, nw) & 0;
+
+effect(mmap)
+/// [binary] std bin get u32 be. Params: (b, o). Returns: int (unsigned 32-bit BE value).
+fn std_bin_get_u32_be(b:int, o:int) -> int =
+  let w = buf_u64(b, o) in
+  ((w & 255) << 24) | ((w & 65280) << 8) | ((w >> 8) & 65280) | ((w >> 24) & 255);
+
+effect(mmap)
+/// [binary] std bin put u32 be. Params: (b, o, v). Returns: int (0).
+fn std_bin_put_u32_be(b:int, o:int, v:int) -> int =
+  let bsw = ((v & 255) << 24) | ((v & 65280) << 8) | ((v >> 8) & 65280) | ((v >> 24) & 255) in
+  std_bin_put_u32_le(b, o, bsw);

@@ -820,6 +820,41 @@ fn std_json_skip_ws_u64(ptr:int, len:int, pos:int) -> int =
   let st1 = wsteps > 0 ? iterate(std_json_skip_ws8_step, wsteps, start, ptr, len) : start in
   let p1 = st1 & 4294967295 in
   iterate(std_json_skip_ws_tail_step, 8, p1, ptr, len) & 4294967295;
+
+effect(mmap)
+/// [JSON codec] std json skip str8 step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+fn std_json_skip_str8_step(st:int, _i:int, ptr:int, len:int) -> int =
+  let stop = st >> 32 in
+  let pos = st & 4294967295 in
+  (stop != 0 || pos >= len) ? (pos | (1 << 32)) :
+  (pos + 8 <= len ?
+    (let w = buf_u64(ptr, pos) in
+     let xq = w ^ 2459565876494606882 in
+     let mq = (xq - 72340172838076673) & (xq ^ -1) & -9187201950435737472 in
+     let xb = w ^ 6655295901103053916 in
+     let mb = (xb - 72340172838076673) & (xb ^ -1) & -9187201950435737472 in
+     let mc = (w - 2314885530818453536) & (w ^ -1) & -9187201950435737472 in
+     (mq | mb | mc) != 0 ? (pos | (1 << 32)) : (pos + 8)) :
+    (pos | (1 << 32)));
+
+effect(mmap)
+/// [JSON codec] std json skip str tail step. Params: (st, _i, ptr, len). Returns: int (packed stop<<32 | pos).
+fn std_json_skip_str_tail_step(st:int, _i:int, ptr:int, len:int) -> int =
+  let stop = st >> 32 in
+  let pos = st & 4294967295 in
+  (stop != 0 || pos >= len) ? (pos | (1 << 32)) :
+  (let c = buf_byte(ptr, pos) in
+   (c == 34 || c == 92 || c < 32) ? (pos | (1 << 32)) : (pos + 1));
+
+effect(mmap)
+/// [JSON codec] std json skip str u64. Params: (ptr, len, pos). Returns: int (first quote/backslash/ctrl offset or len).
+fn std_json_skip_str_u64(ptr:int, len:int, pos:int) -> int =
+  (ptr <= 0 || pos >= len) ? len :
+  let start = pos < 0 ? 0 : pos in
+  let wsteps = (len - start) >> 3 in
+  let st1 = wsteps > 0 ? iterate(std_json_skip_str8_step, wsteps, start, ptr, len) : start in
+  let p1 = st1 & 4294967295 in
+  iterate(std_json_skip_str_tail_step, 8, p1, ptr, len) & 4294967295;
 // === end std/json.gs ===
 
 // === begin std/json_io.gs ===

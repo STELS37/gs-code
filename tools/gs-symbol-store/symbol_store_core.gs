@@ -918,18 +918,21 @@ fn find_nl_step(b:int, _k:int) -> int =
   b;
 
 effect(mmap)
-fn find_nl_chunk(b:int, _k:int) -> int =
+fn find_nl_wstep(b:int, _k:int) -> int =
   let p = bslice_get_u64_le(b, 224) in
   let end = bslice_get_u64_le(b, 232) in
-  (p >= end || buf_byte(b, bslice_get_u64_le(b, 480) + p) == 10) ? b :
-  (let rem = end - p in
-   let lim = rem < 128 ? rem : 128 in
-   iterate(find_nl_step, lim, b));
+  p + 8 > end ? b :
+  (let w = buf_u64(b, bslice_get_u64_le(b, 480) + p) in
+   let x = w ^ 723401728380766730 in
+   let m = (x - 72340172838076673) & (x ^ -1) & -9187201950435737472 in
+   m != 0 ? b : (b + (bslice_put_u64_le(b, 224, p + 8) & 0)));
 
 effect(mmap)
 fn find_nl_gen(b:int, base:int, start:int, end:int) -> int =
   let z = bslice_put_u64_le(b, 480, base) + bslice_put_u64_le(b, 224, start) + bslice_put_u64_le(b, 232, end) in
-  let b1 = (end > start) ? iterate(find_nl_chunk, (end - start) / 128 + 1, b) : b in
+  let wsteps = end > start ? ((end - start) >> 3) : 0 in
+  let b0 = wsteps > 0 ? iterate(find_nl_wstep, wsteps, b + (z & 0)) : (b + (z & 0)) in
+  let b1 = (end > start) ? iterate(find_nl_step, 8, b0) : b0 in
   bslice_get_u64_le(b1, 224);
 
 effect(mmap)
@@ -966,9 +969,21 @@ fn find_eq_step(b:int, _k:int) -> int =
   b;
 
 effect(mmap)
+fn find_eq_wstep(b:int, _k:int) -> int =
+  let p = bslice_get_u64_le(b, 224) in
+  let end = bslice_get_u64_le(b, 232) in
+  p + 8 > end ? b :
+  (let w = buf_u64(b, bslice_get_u64_le(b, 480) + p) in
+   let x = w ^ 4412750543122677053 in
+   let m = (x - 72340172838076673) & (x ^ -1) & -9187201950435737472 in
+   m != 0 ? b : (b + (bslice_put_u64_le(b, 224, p + 8) & 0)));
+
+effect(mmap)
 fn find_sig_end_at(b:int, base:int, ls:int, le:int) -> int =
   let z = bslice_put_u64_le(b, 480, base) + bslice_put_u64_le(b, 224, ls) + bslice_put_u64_le(b, 232, le) + bslice_put_u64_le(b, 192, ls) in
-  let b1 = iterate(find_eq_step, le - ls, b) in
+  let wsteps = le > ls ? ((le - ls) >> 3) : 0 in
+  let b0 = wsteps > 0 ? iterate(find_eq_wstep, wsteps, b + (z & 0)) : (b + (z & 0)) in
+  let b1 = iterate(find_eq_step, 8, b0) in
   let p = bslice_get_u64_le(b1, 224) in
   let b2 = (let _w = bslice_put_u64_le(b1, 208, p) in iterate(trim_right_step, p - ls, b1)) in
   bslice_get_u64_le(b2, 208);
