@@ -1823,20 +1823,83 @@ case "$CMD" in
     exit 0
     ;;
   run-sandboxed)
-    case "${1:-}" in
-      -*)
-        echo "ERR: unknown run-sandboxed option '$1'" >&2
-        exit 2
-        ;;
-    esac
+    _sb_sha256=""
+    _sb_mask="3087"
+    _sb_strict_dir=0
+    while [ "$#" -gt 0 ]; do
+      case "$1" in
+        --sha256)
+          _sb_sha256="${2:-}"
+          shift 2
+          ;;
+        --mask)
+          _sb_mask="${2:-}"
+          shift 2
+          ;;
+        --strict-dir)
+          _sb_strict_dir=1
+          shift
+          ;;
+        -*)
+          echo "ERR: unknown run-sandboxed option '$1'" >&2
+          exit 2
+          ;;
+        *)
+          break
+          ;;
+      esac
+    done
     if [ "$#" -lt 1 ]; then
-      echo "usage: scripts/gs run-sandboxed <zero-libc-elf64> [args...]" >&2
+      echo "usage: scripts/gs run-sandboxed [--sha256 <64-lower-hex>] [--mask <effect_mask>] [--strict-dir] <zero-libc-elf64> [args...]" >&2
       exit 2
     fi
     _sb_target="$1"
     if [ ! -f "$_sb_target" ]; then
       echo "GS_RUN_SANDBOXED=FAIL missing=$_sb_target" >&2
       exit 1
+    fi
+    if [ -n "$_sb_sha256" ]; then
+      if [ -L "$_sb_target" ]; then
+        echo "GS_RUN_SANDBOXED=FAIL symlink=$_sb_target" >&2
+        exit 52
+      fi
+      case "$_sb_target" in
+        *..*)
+          echo "GS_RUN_SANDBOXED=FAIL traversal=$_sb_target" >&2
+          exit 52
+          ;;
+      esac
+      if [ "$_sb_strict_dir" -eq 1 ]; then
+        _sb_dir=$(dirname "$_sb_target")
+        _sb_perm=$(ls -ld "$_sb_dir" | awk '{print $1}')
+        _sb_gw=$(printf '%s' "$_sb_perm" | cut -c6)
+        _sb_ow=$(printf '%s' "$_sb_perm" | cut -c9)
+        if [ "$_sb_gw" = "w" ] || [ "$_sb_ow" = "w" ]; then
+          echo "GS_RUN_SANDBOXED=FAIL writable_dir=$_sb_dir perm=$_sb_perm" >&2
+          exit 52
+        fi
+      fi
+      _sb_arch=0
+      case "$(uname -m)" in
+        aarch64|arm64) _sb_arch=1 ;;
+      esac
+      ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
+      _sb_pipe="$_ct_bin"
+      ensure_gs_cas_tool gs_gsbf_sandbox_adapter "$ROOT/tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs"
+      _sb_adap="$_ct_bin"
+      _sb_tmp=$(mktemp -d "${TMPDIR:-/tmp}/gs-sb.XXXXXX")
+      trap 'rm -rf "$_sb_tmp"' EXIT INT TERM
+      "$_sb_pipe" 6 4 "$_sb_arch" 0 "$_sb_mask" > "$_sb_tmp/prof.gsbf"
+      "$_sb_adap" 5 "$_sb_target" "$_sb_sha256" < "$_sb_tmp/prof.gsbf" > "$_sb_tmp/wrap.elf"
+      chmod 700 "$_sb_tmp/wrap.elf"
+      for _sb_env in "$ROOT/.gs-cache/cas/gs_env_exec.elf" "$ROOT/.gs-cache/gs_env_exec.elf"; do
+        if [ -x "$_sb_env" ]; then
+          "$_sb_env" "$_sb_tmp/wrap.elf"
+          exit $?
+        fi
+      done
+      "$_sb_tmp/wrap.elf"
+      exit $?
     fi
     ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
     _sb_runner="$_ct_bin"

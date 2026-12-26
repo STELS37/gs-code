@@ -470,33 +470,92 @@ effect(mmap) fn ga_eq32(a:int, b:int) -> int =
   let vp = ga_p64(p, 0, a) + ga_p64(p, 8, b) in
   (iterate(ga_eq32_s, 32, 1, p) == 1 && (vp & 0) == 0) ? 1 : 0;
 
-effect(mmap, fs_ro) fn ga_read_file_step(got:int, i:int, st:int) -> int =
-  let fd = ga_g32(st, 0) in
-  let buf = ga_g32(st, 8) | (ga_g32(st, 12) << 32) in
-  let rem = 1048577 - got in
-  (rem <= 0) ? got : (
-    let n = sys_read(fd, buf + got, rem) in
-    (n <= 0) ? got : (got + n + (i & 0))
+effect(mmap) fn ga_memcopy_s(dst:int, i:int, src:int) -> int =
+  let vw = ga_sb(dst, i, ga_ub(src, i)) in dst + (vw & 0);
+
+effect(mmap) fn ga_memcopy(dst:int, src:int, n:int) -> int =
+  (n <= 0) ? 0 : (iterate(ga_memcopy_s, n, dst, src) & 0);
+
+effect(mmap) fn ga_sha_feed_chunk(ctx:int, w:int, blk:int, cbuf:int, n:int, ehdr:int) -> int =
+  let egot = ga_g32(ctx, 84) in
+  let etake = (egot < 20) ? (((20 - egot) < n) ? (20 - egot) : n) : 0 in
+  let ve = (etake > 0) ? ga_memcopy(ehdr + egot, cbuf, etake) : 0 in
+  let veg = ga_p32(ctx, 84, egot + etake) in
+  let tot = (ga_g32(ctx, 72) | (ga_g32(ctx, 76) << 32)) + n in
+  let vt = ga_p64(ctx, 72, tot) in
+  let verr = (tot > 67108864) ? ga_p32(ctx, 92, 1) : 0 in
+  let rem = ga_g32(ctx, 80) in
+  let need = 64 - rem in
+  let take = (rem > 0) ? ((n < need) ? n : need) : 0 in
+  let vc1 = (take > 0) ? ga_memcopy(blk + rem, cbuf, take) : 0 in
+  let rem2 = rem + take in
+  let vf1 = (rem2 == 64) ? ga_sha_compress(ctx, w, blk) : 0 in
+  let rem3 = (rem2 == 64) ? 0 : rem2 in
+  let pos = take in
+  let left = n - take in
+  let nblk = left / 64 in
+  let vp = (nblk > 0) ? ga_p64(ctx, 64, cbuf + pos) : 0 in
+  let vb = (nblk > 0) ? (iterate(ga_sha_blk_loop_s, nblk, ctx, w) & 0) : 0 in
+  let pos2 = pos + nblk * 64 in
+  let left2 = left - nblk * 64 in
+  let vc2 = (left2 > 0) ? ga_memcopy(blk + rem3, cbuf + pos2, left2) : 0 in
+  let vr = ga_p32(ctx, 80, rem3 + left2) in
+  0 + ((ve + veg + vt + verr + vc1 + vf1 + vp + vb + vc2 + vr) & 0);
+
+effect(mmap, fs_ro) fn ga_stream_read_s(done_flag:int, i:int, st:int) -> int =
+  (done_flag != 0) ? done_flag : (
+    let fd = ga_g32(st, 0) in
+    let ctx = ga_g32(st, 8) | (ga_g32(st, 12) << 32) in
+    let w = ga_g32(st, 16) | (ga_g32(st, 20) << 32) in
+    let blk = ga_g32(st, 24) | (ga_g32(st, 28) << 32) in
+    let cbuf = ga_g32(st, 32) | (ga_g32(st, 36) << 32) in
+    let ehdr = ga_g32(st, 40) | (ga_g32(st, 44) << 32) in
+    let n = sys_read(fd, cbuf, 65536) in
+    (n == 0) ? (let ve = ga_p32(ctx, 88, 1) in 1 + ((ve + i) & 0)) :
+    (n < 0) ? (let ve = ga_p32(ctx, 92, 1) in 1 + ((ve + i) & 0)) :
+    (
+      let vf = ga_sha_feed_chunk(ctx, w, blk, cbuf, n, ehdr) in
+      (ga_g32(ctx, 92) != 0) ? 1 : (0 + ((vf + i) & 0))
+    )
   );
 
 effect(mmap, fs_ro) fn ga_verify_target_sha(pbuf:int, arch:int, exp32:int) -> int =
   let fd = sys_openat(-100, pbuf, 655360, 0) in
   (fd < 0) ? 0 : (
-    let fbuf = sys_mmap_rw(1048592) in
-    let st = sys_mmap_rw(16) in
-    let vs = ga_p32(st, 0, fd) + ga_p64(st, 8, fbuf) in
-    let n = iterate(ga_read_file_step, 128, 0, st) in
+    let ctx = sys_mmap_rw(96) in
+    let w = sys_mmap_rw(256) in
+    let blk = sys_mmap_rw(64) in
+    let cbuf = sys_mmap_rw(65536) in
+    let ehdr = sys_mmap_rw(32) in
+    let st = sys_mmap_rw(48) in
+    let vz = ga_zero(ctx, 96) + ga_zero(blk, 64) + ga_zero(ehdr, 32) in
+    let vi = ga_p32be(ctx, 0, 1779033703) + ga_p32be(ctx, 4, 3144134277) +
+             ga_p32be(ctx, 8, 1013904242) + ga_p32be(ctx, 12, 2773480762) +
+             ga_p32be(ctx, 16, 1359893119) + ga_p32be(ctx, 20, 2600822924) +
+             ga_p32be(ctx, 24, 528734635) + ga_p32be(ctx, 28, 1541459225) in
+    let vs = ga_p32(st, 0, fd) + ga_p64(st, 8, ctx) + ga_p64(st, 16, w) +
+             ga_p64(st, 24, blk) + ga_p64(st, 32, cbuf) + ga_p64(st, 40, ehdr) in
+    let vd = iterate(ga_stream_read_s, 1025, 0, st) in
     let vc = sys_close(fd) in
+    let eof = ga_g32(ctx, 88) in
+    let err = ga_g32(ctx, 92) in
+    let tot = ga_g32(ctx, 72) | (ga_g32(ctx, 76) << 32) in
     let want_mach = (arch == 0) ? 62 : 183 in
-    let et = ga_u16(fbuf, 16) in
-    let elf_ok = (n >= 20 && n <= 1048576 && ((vs + vc) & 0) == 0 &&
-                  ga_ub(fbuf, 0) == 127 && ga_ub(fbuf, 1) == 69 && ga_ub(fbuf, 2) == 76 && ga_ub(fbuf, 3) == 70 &&
-                  ga_ub(fbuf, 4) == 2 && ga_ub(fbuf, 5) == 1 &&
-                  (et == 2 || et == 3) && ga_u16(fbuf, 18) == want_mach) ? 1 : 0 in
+    let et = ga_u16(ehdr, 16) in
+    let elf_ok = (eof == 1 && err == 0 && tot >= 20 && tot <= 67108864 &&
+                  ((vz + vi + vs + vd + vc) & 0) == 0 &&
+                  ga_ub(ehdr, 0) == 127 && ga_ub(ehdr, 1) == 69 && ga_ub(ehdr, 2) == 76 && ga_ub(ehdr, 3) == 70 &&
+                  ga_ub(ehdr, 4) == 2 && ga_ub(ehdr, 5) == 1 &&
+                  (et == 2 || et == 3) && ga_u16(ehdr, 18) == want_mach) ? 1 : 0 in
     (elf_ok == 0) ? 0 : (
-      let got32 = sys_mmap_rw(32) in
-      let vh = ga_sha256_buf(fbuf, n, got32) in
-      (ga_eq32(got32, exp32) == 1 && (vh & 0) == 0) ? 1 : 0
+      let rem = ga_g32(ctx, 80) in
+      let vt2 = ga_sb(blk, rem, 128) in
+      let vz_tail = (rem < 63) ? ga_zero(blk + rem + 1, 63 - rem) : 0 in
+      let vov = (rem >= 56) ? (ga_sha_compress(ctx, w, blk) + ga_zero(blk, 64)) : 0 in
+      let bits = tot * 8 in
+      let vl = ga_p32be(blk, 56, (bits >> 32) & 4294967295) + ga_p32be(blk, 60, bits & 4294967295) in
+      let vf = ga_sha_compress(ctx, w, blk) in
+      (ga_eq32(ctx, exp32) == 1 && ((vt2 + vz_tail + vov + vl + vf) & 0) == 0) ? 1 : 0
     )
   );
 

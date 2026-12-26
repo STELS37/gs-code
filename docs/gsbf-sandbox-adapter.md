@@ -17,7 +17,13 @@ Pure-GS, zero-libc launcher and validator consuming framed `GSBF` v1 single-prof
 - `mode=2 <nr>`: validate `GSBF` from `stdin`, emit static zero-libc ELF64 sandbox (`x86_64` for `arch=0`, `AArch64` for `arch=1`) that installs the filter and executes `syscall(nr)` (exits `99` only if not killed by `SIGSYS`).
 - `mode=3`: preflight validation only (no ELF emission) -> prints `GSBF_VALID_OK` (`rc=0`).
 - `mode=4 <target_path>`: validate `GSBF` from `stdin` + fail-closed path/symlink checks (`1..255` B, no control bytes, no `..`, no trailing `/`, opened with `O_RDONLY | O_NOFOLLOW | O_CLOEXEC`, verifies ELF64 LE magic + `e_type in {ET_EXEC, ET_DYN}` + `e_machine` matching `GSBF` `arch`), emit static zero-libc wrapper ELF64 (`x86_64` or `AArch64`) that installs `prctl(PR_SET_NO_NEW_PRIVS, 1)` + `seccomp(SECCOMP_SET_MODE_FILTER, 0, &fprog)` and then executes `execve(target_path, NULL, NULL)` so the payload inherits the filter with zero bypass.
-- `mode=5 <target_path> <expected_sha256_hex>`: same strict `GSBF` + path/symlink/ELF64 checks as `mode=4`, plus **immutable pure-GS SHA-256 verification** of the entire target payload (`<= 1 MiB`) against `expected_sha256_hex` (exactly 64 lowercase hex characters). Embeds the verified 32-byte digest at offset `0x210` inside the emitted static zero-libc wrapper (cBPF starts at `0x230`).
+- `mode=5 <target_path> <expected_sha256_hex>`: same strict `GSBF` + path/symlink/ELF64 checks as `mode=4`, plus **immutable constant-memory streaming pure-GS SHA-256 verification** (`64 KiB` chunk buffer, up to **`64 MiB`** max payload) against `expected_sha256_hex` (exactly 64 lowercase hex characters). Embeds the verified 32-byte digest at offset `0x210` inside the emitted static zero-libc wrapper (cBPF starts at `0x230`).
+
+## CLI Integration (`scripts/gs run-sandboxed`)
+`scripts/gs run-sandboxed --sha256 <64_lower_hex_sha256> [--mask <effect_mask>] [--strict-dir] <target_path>`
+- Rejects symlinks (`-L`), `..` traversal, missing/non-regular files (`rc=52`).
+- With `--strict-dir`, verifies the parent directory is neither group-writable (`g+w`) nor world-writable (`o+w`) before emission (`rc=52`).
+- Synthesizes a `GSBF` v1 bundle (`mode=6 4 <arch> 0 <mask>`, default `mask=3087`), invokes `gs_gsbf_sandbox_adapter.gs mode=5`, writes the wrapper to a private temp dir cleaned up via `trap`, and executes it under `gs_env_exec.elf` when available.
 
 ## TOCTOU & `execveat` Note (`mode=5`)
 - The `GSBF` seccomp profiles intentionally **block `execveat`** (`322` on `x86_64`, `281` on `aarch64`) to prevent anonymous/fd-exec escapes (`memfd_create` + `execveat`).
