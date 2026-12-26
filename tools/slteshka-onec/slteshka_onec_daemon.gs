@@ -185,7 +185,7 @@ effect(net_tcp, write, mmap) fn od_send_resp(cfd:int, code:int, wctx:int) -> int
     (w1 + w2) & 0
   ) :
   (
-    let w1 = sys_write(cfd, "HTTP/1.1 408 Request Timeout\\r\\nContent-Type: application/json\\r\\nConnection: close\\r\\nContent-Length: 28\\r\\n\\r\\n", 103) in
+    let w1 = sys_write(cfd, "HTTP/1.1 408 Request Timeout\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 28\r\n\r\n", 103) in
     let w2 = sys_write(cfd, "{\"error\":\"request_timeout\"}\n", 28) in
     (w1 + w2) & 0
   );
