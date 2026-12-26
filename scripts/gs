@@ -24,14 +24,9 @@ Commands:
   parity       Run parity-3775 zero-libc suite (selfhost-pure-gs/gates/parity-3775/run_parity_3775.sh)
   apps         Verify 6/6 canonical apps/pure-gs/* (scripts/verify-pure-gs-revolution.sh)
   init         Scaffold a pure-GS zero-libc project (scripts/gs-init.sh)
-  new          Scaffold a pure-GS zero-libc project via gs_canon v2 (0 Python)
-  build        Build .gs -> deterministic zero-libc ELF64 via gs_canon v2 / gs-seed (0 Python)
-  lint         Lint .gs files in-process + FNV-1a AST hash via gs_canon v2 (0 Python)
-  canon        Run unified 9-cmd pure-GS gs_canon v2 directly (--selftest|doctor|lint|new|build|verify|audit-tree|audit-tmp|exec-det)
-  audit-tree   6-dim canonical repo ratchet via gs_canon v2 (0 Python)
-  audit-tmp    Native getdents64 /tmp clutter guard via gs_canon v2 (0 Python)
-  exec-det     EF_PROC 2-run deterministic binary parity check via gs_canon v2 (0 Python)
-  run          Run app/.gs/.elf via scripts/gs-run.sh ([--json] [--fields k,...] [--batch] [--verify-toolchain] [--no-sandbox])
+  build        Build a pure-GS project with std/ & imports (scripts/pure-gs/gs_build.elf)
+  run          Run .gs via cached .gs-cache/bin/<sha256>.elf or app/.elf via scripts/gs-run.sh
+  new          Scaffold a pure-GS test or script (new test <name> | new script <name>)
   new-service  Scaffold & build a thin service over service-kit.gs (scripts/pure-gs/gs_new_service.elf)
   contracts    Verify SHA256SUMS + all 10 zero-libc contract gates (scripts/gs-contracts.sh)
   verify-all   Run full one-shot pipeline: bootstrap/test/contracts/bench/apps/std/doctor (scripts/pure-gs/gs_verify_all.elf)
@@ -51,7 +46,6 @@ Commands:
   xray         Zero-MD whole-program architectural X-ray (scripts/pure-gs/gs_xray_cli.elf map)
   proof-summary  Live Zero-MD proof/effect summary (.gs-cache/cas fallback; also map --proof / xray --proof)
   office-math-gate  Mandatory Office row-membership/DAG/atomicity gate (.gs-cache/cas auto-build)
-  evolve       Unified evolution cycle (0 Python): build -> exam -> contract(hot_ns=0) -> CAS activate/verify (--rollback <dir>)
   activate     Atomic CAS activation via native gs-seed (0 Python)
   rollback     Atomic rollback to previous CAS artifact via native gs-seed (0 Python)
   verify-receipts  Verify hash-chained receipts.jsonl via native gs-seed (0 Python)
@@ -66,10 +60,10 @@ Commands:
   sym-patch    Apply atomic symbol patch in 64-shard .gs-store/ (scripts/gs-symbol-store.py patch)
   sym-replay   Replay/verify 64-shard txlogs & rebuild refs (scripts/gs-symbol-store.py replay)
   graph        Semantic .gs dependency/symbol graph (scripts/gs-impact-engine.py graph)
-  verify       Verify .gs via pure-GS gs_canon v2 (0 Python) or --changed-files impact check
+  verify       Run/dry-run minimal catalog & mutation checks (scripts/gs-impact-engine.py verify)
+  evolve       Read-only evolution & safe landing plan (scripts/gs-impact-engine.py evolve)
   evolve-apply Unified passport-driven evolution engine (scripts/gs-evolve.py)
-  handoff      Swarm handoff v2 CLI (next|claim|release|add-idea|check|gc-locks|done -> gs_continuation.elf; --json -> gs-impact-engine.py)
-  target-route Check target capability matrix & fail-closed routing (.gs-cache/cas auto-build)
+  handoff      Deterministic handoff card JSON/text (scripts/gs-impact-engine.py handoff)
 EOF
 }
 
@@ -151,189 +145,6 @@ run_le64_elf() {
       _i=$((_i + 1))
     done
   done | env -i PATH="" "$_bin" 2>/dev/null | read_le64_dec
-}
-
-exec_symstore_dag() {
-  _dag_bin="$ROOT/.gs-cache/cas/gs_symstore_dag.elf"
-  if [ ! -x "$_dag_bin" ]; then
-    (cd "$ROOT" && sh "$ROOT/tools/gs-symbol-store/build.sh" gs_symstore_dag >/dev/null) || return $?
-  fi
-  exec "$_dag_bin" "$@"
-}
-
-exec_evolve() {
-  _seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  if [ ! -x "$_seed" ]; then
-    echo "GS_EVOLVE=FAIL reason=MISSING_SEED seed=$_seed" >&2
-    exit 1
-  fi
-  if [ "${1:-}" = "--rollback" ]; then
-    shift
-    _cons="${1:-}"
-    if [ -z "$_cons" ]; then
-      echo "GS_EVOLVE=FAIL reason=MISSING_CONSUMER_DIR usage='gs evolve --rollback <consumer_dir>'" >&2
-      exit 2
-    fi
-    env -i PATH="" "$_seed" rollback "$_cons" || exit 1
-    env -i PATH="" "$_seed" verify-receipts "$_cons" || exit 1
-    printf 'GS_EVOLVE_ROLLBACK=PASS consumer=%s\n' "$_cons"
-    exit 0
-  fi
-
-  _target="${1:-}"
-  if [ -z "$_target" ]; then
-    echo "GS_EVOLVE=FAIL reason=MISSING_TARGET usage='gs evolve <app.gs|dir> [--class 0..5] [--consumer <dir>] [--cas-dir <dir>] [--request-id <id>] [--prev-gen <n>] [--scalars <n>] [--no-scalar-result] [--exam-selftest] [--region-result] [--geo <spec>]'" >&2
-    exit 2
-  fi
-  shift
-
-  _cls=2
-  _cons=""
-  _cas_dir="$ROOT/.gs-cache/cas"
-  _req_id=""
-  _prev_gen=0
-  _scalars=12
-  _scalar_res=1
-  _exam_selftest=0
-  _region_res=0
-  _geo="8192,0,0"
-  while [ $# -gt 0 ]; do
-    case "$1" in
-      --class) _cls="$2"; shift 2 ;;
-      --consumer) _cons="$2"; shift 2 ;;
-      --cas-dir) _cas_dir="$2"; shift 2 ;;
-      --request-id) _req_id="$2"; shift 2 ;;
-      --prev-gen) _prev_gen="$2"; shift 2 ;;
-      --scalars) _scalars="$2"; shift 2 ;;
-      --no-scalar-result) _scalar_res=0; shift ;;
-      --exam-selftest) _exam_selftest=1; shift ;;
-      --region-result) _region_res=1; _scalar_res=0; shift ;;
-      --geo) _geo="$2"; shift 2 ;;
-      *) echo "GS_EVOLVE=FAIL reason=UNKNOWN_ARG arg=$1" >&2; exit 2 ;;
-    esac
-  done
-
-  if [ -d "$_target" ]; then
-    if [ -f "$_target/main.gs" ]; then
-      _app_gs="$_target/main.gs"
-    else
-      echo "GS_EVOLVE=FAIL reason=NO_MAIN_GS dir=$_target" >&2
-      exit 2
-    fi
-  else
-    _app_gs="$_target"
-  fi
-  if [ ! -f "$_app_gs" ]; then
-    echo "GS_EVOLVE=FAIL reason=MISSING_SOURCE src=$_app_gs" >&2
-    exit 2
-  fi
-  if [ -z "$_cons" ]; then
-    _cons="$ROOT/.gs-cache/evolve-consumer"
-  fi
-  mkdir -p "$_cas_dir" "$_cons"
-  _ev_tmp="$(mktemp -d "${TMPDIR:-/tmp}/gs-evolve.XXXXXX")"
-  trap 'rm -rf "$_ev_tmp"' EXIT
-
-  # 1. Deterministic zero-libc build
-  _out_elf="$_ev_tmp/app.elf"
-  if [ "$_region_res" = "1" ]; then
-    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --no-isolate --regions 1 --scalars 0 --geo "$_geo" --region-result)" || {
-      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
-      exit 1
-    }
-  elif [ "$_scalar_res" = "1" ]; then
-    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --ordinal -1 --regions 0 --scalars "$_scalars" --scalar-result)" || {
-      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
-      exit 1
-    }
-  elif [ "$_exam_selftest" = "1" ]; then
-    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf" --cli)" || {
-      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
-      exit 1
-    }
-  else
-    _bld_json="$("$_seed" --det-compile "$_app_gs" "$_out_elf")" || {
-      echo "GS_EVOLVE=FAIL stage=build src=$_app_gs" >&2
-      exit 1
-    }
-  fi
-  case "$_bld_json" in
-    *'"det":1'*'"zero_libc":1'*) ;;
-    *) echo "GS_EVOLVE=FAIL stage=build reason=NON_DET_OR_LIBC out=$_bld_json" >&2; exit 1 ;;
-  esac
-  chmod +x "$_out_elf"
-
-  # 2. Independent exam (scalar-result / region-result / --selftest)
-  _exam_rc=0
-  if [ "$_region_res" = "1" ]; then
-    _nw=$(printf '%s' "$_geo" | cut -d, -f1)
-    _reg_in="$_ev_tmp/region.in"
-    _reg_out="$_ev_tmp/region.out"
-    {
-      _v="$_nw"
-      _i=0
-      while [ "$_i" -lt 8 ]; do
-        _b=$((_v & 255))
-        printf "\\$(printf '%03o' "$_b")"
-        _v=$((_v >> 8))
-        _i=$((_i + 1))
-      done
-      dd if=/dev/zero bs=4 count="$_nw" status=none
-    } > "$_reg_in"
-    env -i PATH="" "$_out_elf" < "$_reg_in" > "$_reg_out" || _exam_rc=1
-    if [ "$_exam_rc" != "0" ]; then
-      echo "GS_EVOLVE=FAIL stage=exam reason=REGION_EXEC nw=$_nw in=$(wc -c < "$_reg_in")" >&2
-      exit 1
-    fi
-    set -- $(od -An -t d4 -j $((7936 * 4)) -N 16 "$_reg_out")
-    if [ "${1:-0}" != "1" ] || [ "${2:-0}" != "${3:-1}" ] || [ "${3:-0}" -le 0 ] || [ "${4:-1}" != "0" ]; then
-      echo "GS_EVOLVE=FAIL stage=exam reason=REGION_HEADER ok=${1:-?} pass=${2:-?} total=${3:-?} fail=${4:-?}" >&2
-      exit 1
-    fi
-  elif [ "$_scalar_res" = "1" ]; then
-    _selftest_val="$(run_le64_elf "$_out_elf" 0 0 0 0 0 0 0 0 0 0 0 0)" || _exam_rc=1
-    if [ "$_exam_rc" != "0" ] || [ "$_selftest_val" != "0" ]; then
-      echo "GS_EVOLVE=FAIL stage=exam val=${_selftest_val:-err}" >&2
-      exit 1
-    fi
-  elif [ "$_exam_selftest" = "1" ]; then
-    env -i PATH="" "$_out_elf" --selftest >/dev/null || _exam_rc=1
-    if [ "$_exam_rc" != "0" ]; then
-      echo "GS_EVOLVE=FAIL stage=exam reason=SELFTEST_RC" >&2
-      exit 1
-    fi
-  fi
-
-  # 3. ARCH-5a evolution contract gate (hot_ns == 0)
-  _contract_gs="$ROOT/integration/evolution-core/gs_evolve_contract.gs"
-  _contract_elf="$_ev_tmp/gs_evolve_contract.elf"
-  "$_seed" --det-compile "$_contract_gs" "$_contract_elf" --ordinal -1 --regions 0 --scalars 12 --scalar-result >/dev/null || {
-    echo "GS_EVOLVE=FAIL stage=contract-build" >&2
-    exit 1
-  }
-  chmod +x "$_contract_elf"
-  _next_gen=$((_prev_gen + 1))
-  _ct_rc="$(run_le64_elf "$_contract_elf" 1 "$_cls" 1 "$_exam_rc" 0 1 1 0 "$_prev_gen" "$_next_gen" 1 0)" || {
-    echo "GS_EVOLVE=FAIL stage=contract-exec" >&2
-    exit 1
-  }
-  if [ "$_ct_rc" != "0" ]; then
-    echo "GS_EVOLVE=FAIL stage=contract code=$_ct_rc" >&2
-    exit 1
-  fi
-
-  # 4. Atomic CAS activation + hash-chained receipts.jsonl verification
-  _art_sha="$(env -i PATH="" "$_seed" --sha256 "$_out_elf" | awk '{print $1}')"
-  _evd_sha="$(env -i PATH="" "$_seed" --sha256 "$_contract_elf" | awk '{print $1}')"
-  cp -f "$_out_elf" "$_cas_dir/$_art_sha"
-  if [ -z "$_req_id" ]; then
-    _req_id="evolve-c-g-"
-    _req_id="$(printf '%s' "$_req_id" | cut -c1-40)"
-  fi
-  env -i PATH="" "$_seed" activate "$_art_sha" "$_cons" "$_evd_sha" "$_req_id" --cas-dir "$_cas_dir" || exit 1
-  env -i PATH="" "$_seed" verify-receipts "$_cons" || exit 1
-  printf 'GS_EVOLVE=PASS class=%s gen=%s artifact=%s consumer=%s cas=%s hot_ns=0\n' "$_cls" "$_next_gen" "$_art_sha" "$_cons" "$_cas_dir"
-  exit 0
 }
 
 exec_office_math_gate() {
@@ -557,173 +368,32 @@ exec_pure_gs_tool() {
   exit 1
 }
 
-ensure_gs_canon() {
-  _canon_src="$ROOT/tools/gs-canon/gs_canon.gs"
-  _canon_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-  _canon_bin="$ROOT/.gs-cache/cas/gs_canon_v2.elf"
-  if [ ! -x "$_canon_bin" ] || [ "$_canon_src" -nt "$_canon_bin" ]; then
-    if [ ! -x "$_canon_seed" ] || [ ! -f "$_canon_src" ]; then
-      echo "GS_CANON=FAIL reason=MISSING_SEED_OR_SRC" >&2
-      exit 1
-    fi
-    mkdir -p "$ROOT/.gs-cache/cas"
-    _canon_tmp="$_canon_bin.tmp.$$"
-    env -i PATH="" "$_canon_seed" --det-compile "$_canon_src" "$_canon_tmp" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
-      rm -f "$_canon_tmp"
-      echo "GS_CANON=FAIL reason=COMPILE_ERROR" >&2
-      exit 1
-    }
-    chmod 755 "$_canon_tmp"
-    mv -f "$_canon_tmp" "$_canon_bin"
-  fi
-}
-
-# --- GS-DX Layer 3: content-addressed .gs-cache/bin/<sha256>.elf helpers ---
-_dx_sha256() {
-  if command -v sha256sum >/dev/null 2>&1; then
-    dx_sum_line="$(sha256sum "$1")"
-    echo ""
-  else
-    dx_sum_line="$(env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --sha256 "$1")"
-    echo ""
-  fi
-}
-
-_dx_build_cached() {
-  dx_src="$1"
-  dx_cdir="$ROOT/.gs-cache/bin"
-  [ -d "$dx_cdir" ] || mkdir -p "$dx_cdir"
-  dx_h="$(_dx_sha256 "$dx_src")"
-  dx_bin="$dx_cdir/.elf"
-  if [ -x "$dx_bin" ]; then
-    DX_BIN="$dx_bin"
-    DX_HIT=1
-    return 0
-  fi
-  dx_tmp=".tmp.$"
-  if grep -qE 'main[[:space:]]*\([[:space:]]*argc|effect[[:space:]]*\(' "$dx_src" 2>/dev/null; then
-    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" --cli >/dev/null || { rm -f "$dx_tmp"; return 1; }
-  else
-    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$dx_src" "$dx_tmp" >/dev/null || { rm -f "$dx_tmp"; return 1; }
-  fi
-  chmod 755 "$dx_tmp"
-  mv -f "$dx_tmp" "$dx_bin"
-  DX_BIN="$dx_bin"
-  DX_HIT=0
-  return 0
-}
-
-_dx_run_file() {
-  dx_src="$1"
+run_cached_gs() {
+  _rc_src="$1"
   shift
-  _dx_build_cached "$dx_src" || return 1
-  exec env -i PATH="" "$DX_BIN" "$@"
-}
-
-_dx_test_target() {
-  dx_json=0
-  dx_targets=""
-  for dx_a in "$@"; do
-    case "$dx_a" in
-      --json) dx_json=1 ;;
-      *) dx_targets="$dx_targets $dx_a" ;;
-    esac
-  done
-  dx_files=""
-  for dx_t in $dx_targets; do
-    if [ -f "$dx_t" ]; then
-      dx_files="$dx_files $dx_t"
-    elif [ -d "$dx_t" ]; then
-      for dx_f in $(find "$dx_t" -maxdepth 2 -name '*.gs' | sort); do
-        dx_files="$dx_files $dx_f"
-      done
-    else
-      echo "GS_TEST=FAIL missing=$dx_t" >&2
-      return 1
-    fi
-  done
-  dx_pass=0
-  dx_fail=0
-  dx_total=0
-  dx_jitems=""
-  [ "$dx_json" -eq 0 ] && echo "TAP version 13"
-  for dx_f in $dx_files; do
-    dx_total=$((dx_total + 1))
-    dx_rc=0
-    if _dx_build_cached "$dx_f" 2>/dev/null; then
-      dx_out="$(env -i PATH="" "$DX_BIN" 0 2>/dev/null)" || dx_rc=$?
-      if [ "$dx_rc" -eq 0 ] && { [ -z "$dx_out" ] || [ "$dx_out" = "0" ]; }; then
-        dx_pass=$((dx_pass + 1))
-        [ "$dx_json" -eq 0 ] && echo "ok $dx_total - $dx_f (cache_hit=$DX_HIT)"
-        dx_item="{\"file\":\"$dx_f\",\"status\":\"PASS\",\"rc\":0,\"cache_hit\":$DX_HIT}"
-      else
-        dx_fail=$((dx_fail + 1))
-        [ "$dx_rc" -eq 0 ] && dx_rc="${dx_out:-1}"
-        [ "$dx_json" -eq 0 ] && echo "not ok $dx_total - $dx_f (rc=$dx_rc cache_hit=$DX_HIT)"
-        dx_item="{\"file\":\"$dx_f\",\"status\":\"FAIL\",\"rc\":$dx_rc,\"cache_hit\":$DX_HIT}"
-      fi
-    else
-      dx_fail=$((dx_fail + 1))
-      [ "$dx_json" -eq 0 ] && echo "not ok $dx_total - $dx_f (build_fail)"
-      dx_item="{\"file\":\"$dx_f\",\"status\":\"FAIL\",\"rc\":-1,\"cache_hit\":0}"
-    fi
-    if [ -z "$dx_jitems" ]; then dx_jitems="$dx_item"; else dx_jitems="$dx_jitems,$dx_item"; fi
-  done
-  if [ "$dx_json" -eq 1 ]; then
-    dx_st="PASS"; [ "$dx_fail" -gt 0 ] && dx_st="FAIL"
-    echo "{\"status\":\"$dx_st\",\"total\":$dx_total,\"pass\":$dx_pass,\"fail\":$dx_fail,\"results\":[$dx_jitems]}"
-  else
-    echo "1..$dx_total"
-    echo "# pass=$dx_pass fail=$dx_fail total=$dx_total"
-  fi
-  [ "$dx_fail" -eq 0 ]
-}
-
-_dx_new_template() {
-  case "$2" in *.gs) dx_out="$2" ;; *) dx_out="$2.gs" ;; esac
-  if [ -e "$dx_out" ]; then
-    echo "GS_NEW=FAIL exists=$dx_out" >&2
+  if [ ! -f "$_rc_src" ]; then
+    echo "GS_RUN_CACHE=FAIL missing=$_rc_src" >&2
     return 1
   fi
-  dx_dir="$(dirname "$dx_out")"
-  [ "$dx_dir" != "." ] && mkdir -p "$dx_dir"
-  if [ "$1" = "test" ]; then
-    printf '%s\n' \
-      "// Pure-GS test skeleton (gs-seed compatible, zero-libc)" \
-      "// Run: sh scripts/gs test $dx_out" \
-      "" \
-      "fn check_add(a:int, b:int, expect:int) -> int =" \
-      "  (a + b == expect ? 1 : 0);" \
-      "" \
-      "fn check_mul(a:int, b:int, expect:int) -> int =" \
-      "  (a * b == expect ? 1 : 0);" \
-      "" \
-      "fn main_test(x:int) -> int =" \
-      "  let ok =" \
-      "    check_add(20, 22, 42) +" \
-      "    check_mul(6, 7, 42) +" \
-      "    (x == 0 ? 1 : 1) in" \
-      "  let expected = 3 in" \
-      "  (ok == expected ? 0 : (expected - ok));" \
-      > "$dx_out"
-  else
-    printf '%s\n' \
-      "// Pure-GS script skeleton (gs-seed compatible, zero-libc)" \
-      "// Run: sh scripts/gs run $dx_out" \
-      "" \
-      "fn compute(a:int, b:int) -> int =" \
-      "  a * 2 + b;" \
-      "" \
-      "fn is_valid(v:int) -> int =" \
-      "  (v >= 0 ? 1 : 0);" \
-      "" \
-      "fn main_script(x:int) -> int =" \
-      "  let res = compute(20, 2) + x in" \
-      "  let ok = is_valid(res) in" \
-      "  (ok == 1 ? 0 : 1);" \
-      > "$dx_out"
+  _rc_bin_dir="$ROOT/.gs-cache/bin"
+  mkdir -p "$_rc_bin_dir"
+  _rc_key="$(sha256sum "$_rc_src" | cut -d' ' -f1)"
+  _rc_elf="$_rc_bin_dir/${_rc_key}.elf"
+  if [ ! -x "$_rc_elf" ]; then
+    _rc_tmp="$_rc_bin_dir/.tmp.${_rc_key}.$$.elf"
+    _rc_flags="--cli"
+    if grep -qE 'sys_openat|sys_getdents64|sys_mkdir|sys_unlink|sys_rmdir|sys_fstat|sys_chdir' "$_rc_src" 2>/dev/null; then
+      _rc_flags="--cli --sys-fs-dir"
+    fi
+    # shellcheck disable=SC2086
+    if ! sh "$SCRIPTS_DIR/gs-selfhost-compile.sh" "$_rc_src" "$_rc_tmp" $_rc_flags; then
+      rm -f "$_rc_tmp"
+      return 1
+    fi
+    chmod +x "$_rc_tmp"
+    mv -f "$_rc_tmp" "$_rc_elf"
   fi
-  echo "GS_NEW=OK kind=$1 file=$dx_out lines=$(wc -l < "$dx_out")"
+  "$_rc_elf" "$@"
 }
 
 case "$CMD" in
@@ -732,42 +402,36 @@ case "$CMD" in
     exit 0
     ;;
   doctor)
-    if [ "${1:-}" = "--fast" ]; then
-      shift
-      ensure_gs_canon
-      exec env -i PATH="" "$_canon_bin" doctor "${1:-$ROOT}"
-    fi
     exec_target "$SCRIPTS_DIR/gs-doctor.sh" "$@"
-    ;;
-  new)
-    case "${1:-}" in
-      test|script)
-        if [ "$#" -ge 2 ]; then
-          _dx_new_template "$1" "$2"
-          exit $?
-        fi
-        ;;
-    esac
-    ensure_gs_canon
-    exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
-    ;;
-  lint|audit-tree|audit-tmp|exec-det)
-    ensure_gs_canon
-    exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
-    ;;
-  canon)
-    ensure_gs_canon
-    exec env -i PATH="" "$_canon_bin" "$@"
     ;;
   test)
     case "${1:-}" in --all|--fast|--dry-run|--jobs|--jobs=*|--exclude|--exclude=*) exec_target "$SCRIPTS_DIR/gs-test-all.sh" "$@";; esac
-    if [ "$#" -ge 1 ]; then
-      dx_tf="$1"
-      [ "$dx_tf" = "--json" ] && dx_tf="${2:-}"
-      case "$dx_tf" in
-        *.gs) _dx_test_target "$@"; exit $? ;;
-        *) [ -n "$dx_tf" ] && [ -d "$dx_tf" ] && { _dx_test_target "$@"; exit $?; } ;;
-      esac
+    if [ -n "${1:-}" ] && { [ -f "$1" ] || [ -d "$1" ]; }; then
+      _t_target="$1"
+      shift
+      if [ -f "$_t_target" ]; then
+        case "$_t_target" in
+          *.gs)
+            run_cached_gs "$_t_target" "$@"
+            exit $?
+            ;;
+        esac
+      elif [ -d "$_t_target" ]; then
+        _t_pass=0
+        _t_fail=0
+        for _t_f in $(find "$_t_target" -maxdepth 2 -type f -name '*.gs' | sort); do
+          if run_cached_gs "$_t_f" "$@"; then
+            _t_pass=$((_t_pass + 1))
+          else
+            _t_rc=$?
+            echo "FAIL: $_t_f (rc=$_t_rc)" >&2
+            _t_fail=$((_t_fail + 1))
+          fi
+        done
+        echo "GS_TEST_DIR pass=$_t_pass fail=$_t_fail target=$_t_target"
+        [ "$_t_fail" -eq 0 ] || exit 1
+        exit 0
+      fi
     fi
     exec_target "$SCRIPTS_DIR/gs-self-test.sh" "$@"
     ;;
@@ -811,25 +475,77 @@ case "$CMD" in
     exec_target "$ROOT/integration/native-mcp-zero-libc/gs-mcp-stdio.elf" "$@"
     ;;
   run)
-    if [ "$#" -ge 1 ] && [ -f "$1" ]; then
+    if [ -n "${1:-}" ] && [ -f "$1" ]; then
       case "$1" in
         *.gs)
-          dx_erg=0
-          for dx_ra in "$@"; do
-            case "$dx_ra" in --json|--fields|--batch|--verify-toolchain|--no-sandbox|--help|-h) dx_erg=1; break ;; esac
-          done
-          if [ "$dx_erg" -eq 0 ]; then
-            _dx_run_file "$@"
-          fi
+          _r_src="$1"
+          shift
+          run_cached_gs "$_r_src" "$@"
+          exit $?
           ;;
       esac
     fi
     exec_target "$SCRIPTS_DIR/gs-run.sh" "$@"
     ;;
-  query)
-    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
-      exec_symstore_dag query "$@"
+  new)
+    if [ "$#" -lt 2 ]; then
+      echo "Usage: scripts/gs new <test|script> <name>" >&2
+      exit 2
     fi
+    _n_kind="$1"
+    _n_name="$2"
+    case "$_n_kind" in
+      test|script) ;;
+      *) echo "GS_NEW=FAIL unknown kind '$_n_kind' (expected test or script)" >&2; exit 2 ;;
+    esac
+    case "$_n_name" in
+      */*|*.gs) _n_out="$_n_name" ;;
+      *)
+        if [ "$_n_kind" = "test" ]; then
+          _n_out="$ROOT/tests/${_n_name}.gs"
+        else
+          _n_out="$ROOT/scripts/pure-gs/${_n_name}.gs"
+        fi
+        ;;
+    esac
+    if [ -e "$_n_out" ]; then
+      echo "GS_NEW=FAIL exists=$_n_out" >&2
+      exit 1
+    fi
+    mkdir -p "$(dirname "$_n_out")"
+    if [ "$_n_kind" = "test" ]; then
+      cat > "$_n_out" << EOF
+// Pure-GS test: $_n_name (run: ./scripts/gs test $_n_out)
+import std/kit
+import std/test
+
+fn check_case(x:int) -> int = (x + 0) == x ? 0 : 1;
+
+effect(write, exit_group)
+fn main(argc_dummy:int) -> int =
+  let fails = check_case(cli_argc() + (argc_dummy & 0)) in
+  let _w = fails == 0
+    ? sys_write(1, "PASS: $_n_name\n", $((6 + ${#_n_name} + 1)))
+    : sys_write(2, "FAIL: $_n_name\n", $((6 + ${#_n_name} + 1))) in
+  sys_exit(fails == 0 ? (0 + (_w & 0)) : (1 + (_w & 0)));
+EOF
+    else
+      cat > "$_n_out" << EOF
+// Pure-GS script: $_n_name (run: ./scripts/gs run $_n_out)
+import std/kit
+
+fn run_script(argc:int) -> int = argc >= 1 ? 0 : 1;
+
+effect(write, exit_group)
+fn main(argc_dummy:int) -> int =
+  let rc = run_script(cli_argc() + (argc_dummy & 0)) in
+  let _w = sys_write(1, "OK: $_n_name\n", $((4 + ${#_n_name} + 1))) in
+  sys_exit(rc + (_w & 0));
+EOF
+    fi
+    echo "GS_NEW=OK kind=$_n_kind path=$_n_out"
+    ;;
+  query)
     case "${1:-}" in
       --semantic|--json|--corpus|--store)
         exec_target "$SCRIPTS_DIR/gs-impact-engine.py" query "$@"
@@ -847,7 +563,7 @@ case "$CMD" in
     exec_target "$ROOT/tools/gs-arena/gs_arena.elf" "$@"
     ;;
   dedup)
-    exec_target "$ROOT/tools/gs-std-dedup/gs_std_dedup.elf" "$@"
+    exec_target "$SCRIPTS_DIR/pure-gs/gs_std_dedup_check.elf" "$@"
     ;;
   rebuild-kernels)
     exec_target "$SCRIPTS_DIR/pure-gs/gs_rebuild_kernels.elf" "$@"
@@ -884,15 +600,11 @@ case "$CMD" in
       echo "GS_UNIFIED_CLI=FAIL (missing or non-executable: $SCRIPTS_DIR/pure-gs/gs_incremental_build.elf)" >&2
       exit 1
     fi
-    if [ "$#" -lt 2 ]; then
-      echo "Usage: scripts/gs build <entry.gs> <output.elf> [seed|seed-flags...]" >&2
-      exit 2
+    if [ -x "$SCRIPTS_DIR/pure-gs/gs_build.elf" ]; then
+      exec "$SCRIPTS_DIR/pure-gs/gs_build.elf" "$@"
     fi
-    if [ "$#" -eq 2 ] || [ -x "${3:-}" ]; then
-      ensure_gs_canon
-      exec env -i PATH="" "$_canon_bin" build "$1" "$2" "${3:-$ROOT/bootstrap/gs-seed.x86_64.elf}"
-    fi
-    exec env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$@"
+    echo "GS_UNIFIED_CLI: 'build' is not installed yet (expected scripts/pure-gs/gs_build.elf from GS-UNIVERSAL-STDLIB-AND-IMPORT-ARCH)." >&2
+    exit 2
     ;;
   anticopy)
     exec_target "$SCRIPTS_DIR/gs-anticopy-gate.sh" "$@"
@@ -936,17 +648,7 @@ case "$CMD" in
   office-math-gate)
     exec_office_math_gate "$@"
     ;;
-  evolve)
-    if [ "${1:-}" = "--apply" ]; then
-      shift
-      exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
-    fi
-    exec_evolve "$@"
-    ;;
-  evolve-apply)
-    exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
-    ;;
-  activate|rollback|verify-receipts|pins-list|pins-prune|supply-chain-verify|receipts-verify-all|cache-stats|cache-gc)
+  activate|rollback|verify-receipts|pins-list|pins-prune)
     exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" "$CMD" "$@"
     ;;
   map)
@@ -970,9 +672,6 @@ case "$CMD" in
     exec_pure_gs_tool "gs_xray_cli.elf" audit "$@"
     ;;
   impact)
-    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
-      exec_symstore_dag impact "$@"
-    fi
     case "${1:-}" in
       --semantic|--json|--corpus|--store)
         exec_target "$SCRIPTS_DIR/gs-impact-engine.py" impact "$@"
@@ -999,35 +698,23 @@ case "$CMD" in
     exec_target "$SCRIPTS_DIR/gs-symbol-store.py" replay "$@"
     ;;
   graph)
-    if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
-      exec_symstore_dag graph "$@"
-    fi
     exec_target "$SCRIPTS_DIR/gs-impact-engine.py" graph "$@"
     ;;
   verify)
-    case "${1:-}" in
-      *.gs)
-        ensure_gs_canon
-        exec env -i PATH="" "$_canon_bin" verify "$1" "${2:-$ROOT/bootstrap/gs-seed.x86_64.elf}"
-        ;;
-    esac
     exec_target "$SCRIPTS_DIR/gs-impact-engine.py" verify "$@"
     ;;
+  evolve)
+    if [ "${1:-}" = "--apply" ]; then
+      shift
+      exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
+    fi
+    exec_target "$SCRIPTS_DIR/gs-impact-engine.py" evolve "$@"
+    ;;
+  evolve-apply)
+    exec_target "$SCRIPTS_DIR/gs-evolve.py" "$@"
+    ;;
   handoff)
-    case "${1:-}" in
-      next|claim|release|add-idea|check|gc-locks|done|--selftest)
-        CONT_CACHE="${TMPDIR:-/tmp}/gs-cont-cache"
-        mkdir -p "$CONT_CACHE"
-        CONT_BIN="$CONT_CACHE/gs_continuation.elf"
-        if [ ! -x "$CONT_BIN" ] || [ "$ROOT/tools/gs-canon/gs_continuation.gs" -nt "$CONT_BIN" ]; then
-          "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_continuation.gs" "$CONT_BIN" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
-        fi
-        exec_target "$CONT_BIN" "$@"
-        ;;
-      *)
-        exec_target "$SCRIPTS_DIR/gs-impact-engine.py" handoff "$@"
-        ;;
-    esac
+    exec_target "$SCRIPTS_DIR/gs-impact-engine.py" handoff "$@"
     ;;
   run-sandboxed)
     if [ "$#" -lt 1 ]; then
@@ -1057,24 +744,6 @@ case "$CMD" in
       fi
     done
     exec "$_sb_runner" "$@"
-    ;;
-  target-route)
-    _tcr_src="$ROOT/std/target_cap_router.gs"
-    _tcr_elf="$ROOT/.gs-cache/cas/target_cap_router.elf"
-    _tcr_seed="$ROOT/bootstrap/gs-seed.x86_64.elf"
-    if [ ! -x "$_tcr_elf" ] || [ "$_tcr_src" -nt "$_tcr_elf" ]; then
-      if [ ! -x "$_tcr_seed" ]; then
-        echo "TARGET_ROUTE=FAIL reason=MISSING_SEED seed=$_tcr_seed" >&2
-        exit 1
-      fi
-      mkdir -p "$ROOT/.gs-cache/cas"
-      env -i PATH="" "$_tcr_seed" --det-compile "$_tcr_src" "$_tcr_elf" --no-isolate --cli --regions 0 --scalars 0 >/dev/null || {
-        echo "TARGET_ROUTE=FAIL reason=COMPILE_ROUTER" >&2
-        exit 1
-      }
-      chmod +x "$_tcr_elf"
-    fi
-    exec env -i PATH="" "$_tcr_elf" "$@"
     ;;
   *)
     echo "Unknown command: $CMD" >&2
