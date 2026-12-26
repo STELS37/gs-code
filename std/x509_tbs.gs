@@ -85,3 +85,27 @@ fn x509_ymdhms_to_unix(y:int, mo:int, d:int, hh:int, mm:int, ss:int) -> int =
   let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy in
   let days = era * 146097 + doe - 719468 in
   days * 86400 + hh * 3600 + mm * 60 + ss;
+// Inclusive RFC 5280 certificate validity window check (notBefore <= now <= notAfter).
+fn x509_validity_window_ok(not_before:int, not_after:int, now:int) -> int =
+  (not_before > not_after) ? 0 :
+  (now >= not_before && now <= not_after) ? 1 : 0;
+
+// RFC 5280 BasicConstraints pathLenConstraint depth guard.
+fn x509_pathlen_ok(is_ca:int, depth:int, pathlen_constraint:int) -> int =
+  (is_ca == 0) ? (depth == 0 ? 1 : 0) :
+  (is_ca == 1 && pathlen_constraint >= 0 && depth >= 0 && depth <= pathlen_constraint) ? 1 : 0;
+
+// Exact SAN IP-address match contract (IPv4=4B, IPv6=16B, no wildcard allowed).
+fn x509_san_ip_match_ok(ip_ver:int, expected_len:int, actual_len:int, bytes_eq:int) -> int =
+  (bytes_eq != 1) ? 0 :
+  (ip_ver == 4 && expected_len == 4 && actual_len == 4) ? 1 :
+  (ip_ver == 6 && expected_len == 16 && actual_len == 16) ? 1 : 0;
+
+// Strict RFC 6125 wildcard SAN validator: rejects TLD wildcards, embedded '*', and multi-label jumps.
+fn x509_san_wildcard_strict_ok(is_wildcard:int, is_tld:int, has_embedded_star:int, label_diff:int, host_labels:int) -> int =
+  (is_wildcard != 1 || is_tld != 0 || has_embedded_star != 0) ? 0 :
+  (label_diff == 1 && host_labels >= 3) ? 1 : 0;
+
+// ASCII uppercase ('A'..'Z') to lowercase normalization for DNS/SAN matching.
+fn x509_ascii_lower_byte(b:int) -> int =
+  (b >= 65 && b <= 90) ? (b + 32) : b;

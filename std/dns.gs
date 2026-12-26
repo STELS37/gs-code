@@ -183,3 +183,7 @@ fn std_dns_edns0_do_bit(ext_rcode_ver_flags:int) -> int =
 fn std_dns_edns0_strict_ok(rtype:int, udp_payload_size:int, ext_rcode_ver_flags:int, rdlen:int, avail:int, opt_count:int, trailing_bytes:int) -> int =
   (opt_count != 1 || trailing_bytes != 0) ? 0 :
   std_dns_edns0_opt_ok(rtype, udp_payload_size, ext_rcode_ver_flags, rdlen, avail);
+// Strict TCP fallback pair validator enforcing matching TXID across UDP TC=1 and TCP response.
+fn std_dns_tcp_fallback_txid_pair_ok(udp_txid:int, tcp_txid:int, udp_flags:int, tcp_prefix_len:int, tcp_avail:int, tcp_flags:int, tcp_ancount:int) -> int =
+  (udp_txid != tcp_txid) ? 0 :
+  std_dns_tcp_fallback_pair_ok(udp_flags, tcp_prefix_len, tcp_avail, tcp_flags, tcp_ancount);
