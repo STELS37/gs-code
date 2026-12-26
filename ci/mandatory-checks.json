@@ -5086,7 +5086,7 @@
       "tool": "sh",
       "inputs": [
         "integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs",
-        "selfhost-pure-gs/runtime/gs_driver_p3.elf"
+        "bootstrap/gs-seed.x86_64.elf"
       ],
       "depends_on": [],
       "expected": {
@@ -5109,7 +5109,7 @@
       "command": [
         "sh",
         "-c",
-        "T=$(mktemp -d) && trap 'rm -rf \"$T\"' EXIT && env -i PATH=\"\" ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs \"$T/p1.elf\" --no-isolate && env -i PATH=\"\" ./selfhost-pure-gs/runtime/gs_driver_p3.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs \"$T/p2.elf\" --no-isolate && cmp -s \"$T/p1.elf\" \"$T/p2.elf\" && printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$T/p1.elf\" | grep -q '^MCP_V2_PIPE=PASS ok=512/512 .* rec=1 neg=6 fdl=0$'"
+        "T=$(mktemp -d) && trap 'rm -rf \"$T\"' EXIT && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs \"$T/p1.elf\" --no-isolate && env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile integration/native-mcp-zero-libc/gs_mcp_v2_pipeline_gate.gs \"$T/p2.elf\" --no-isolate && cmp -s \"$T/p1.elf\" \"$T/p2.elf\" && printf '\\0\\0\\0\\0\\0\\0\\0\\0' | env -i PATH=\"\" \"$T/p1.elf\" | grep -q '^MCP_V2_PIPE=PASS ok=512/512 .* rec=1 neg=6 fdl=0$'"
       ],
       "status": "active",
       "category": "mcp-v2-adapter"

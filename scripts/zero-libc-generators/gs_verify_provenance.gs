@@ -194,12 +194,12 @@ fn is_flag_m(p:int) -> int =
 
 effect(openat, read, write, close, mmap, exit_group)
 fn dispatch_cli(ac:int, b:int) -> int =
-  ac == 1 ? run_verify_sums(0 - 100, sys_openat(0 - 100, "selfhost-pure-gs/provenance/RECEIPTS_SHA256SUMS\0", 0, 0), b) :
+  ac == 1 ? run_verify_sums(sys_openat(0 - 100, "bootstrap/stages\0", 65536, 0), sys_openat(0 - 100, "bootstrap/stages/SHA256SUMS\0", 0, 0), b) :
   ac == 3 && is_flag_c(cli_argv_ptr(1)) == 1 ? do_check_elf(cli_argv_ptr(2), b) :
   ac == 3 && is_flag_s(cli_argv_ptr(1)) == 1 ? do_sha256_cli(cli_argv_ptr(2), b) :
   ac == 3 && is_flag_r(cli_argv_ptr(1)) == 1 ? (
     let rfd = sys_openat(0 - 100, cli_argv_ptr(2), 65536, 0) in
-    let mfd = rfd >= 0 ? sys_openat(rfd, "selfhost-pure-gs/provenance/RECEIPTS_SHA256SUMS\0", 0, 0) : (0 - 1) in
+    let mfd = rfd >= 0 ? sys_openat(rfd, "bootstrap/stages/SHA256SUMS\0", 0, 0) : (0 - 1) in
     run_verify_sums(rfd, mfd, b)
   ) :
   ac == 3 && is_flag_m(cli_argv_ptr(1)) == 1 ? (
