@@ -5582,6 +5582,35 @@
         "compute_pool_cpk1_wire_fail"
       ],
       "category": "gate"
+    },
+    {
+      "id": "aarch64-kernel-sigsys-harness-gate",
+      "category": "security",
+      "source": "integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs",
+      "inputs": [
+        "integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "Pure-GS zero-libc ARM64 kernel SIGSYS harness validates fixed a64_cbz(0,7) fail-closed prologue and 7 lattice cBPF filters (exit/fs_ro/fs_rw/net_tcp/time/net_udp/tcp+udp) matching 16/16 live ARM64 Linux 6.12.107 SIGSYS proofs (25/25 total with mem+fs_dir+proc)"
+      },
+      "real_failures": [
+        "a64_cbz_branch_regression",
+        "a64_socktype_filter_drift",
+        "a64_lattice_insn_count_drift"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [],
+      "command": [
+        "sh",
+        "-c",
+        "D=\"$(mktemp -d /tmp/gs_a64kh.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs \"$D/k1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs \"$D/k2.elf\" >/dev/null && chmod +x \"$D/k1.elf\" \"$D/k2.elf\" && cmp -s \"$D/k1.elf\" \"$D/k2.elf\" && test \"$(env -i PATH=\"\" \"$D/k1.elf\")\" = \"A64_KHARNESS_OK\""
+      ],
+      "status": "active",
+      "tool": "gs-seed"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

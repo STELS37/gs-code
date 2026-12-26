@@ -223,7 +223,7 @@ fn report_block(b:int, off:int, n:int) -> int =
   let w2 = sys_write(2, "\n", 1) in
   1 + (w0 + w1 + w2) * 0;
 
-effect(write)
+effect(write, mem)
 fn report_fail_count(b:int, bad:int) -> int =
   let w0 = sys_write(2, "PHASE0_MORATORIUM_FAIL count=", 29) in
   let nl = fmt_u64(b, 3200, bad) in
@@ -236,14 +236,14 @@ fn report_ok(x:int) -> int =
   let w0 = sys_write(1, "PHASE0_MORATORIUM_OK\n", 21) in
   0 + (w0 + x) * 0;
 
-effect(write)
+effect(write, mem)
 fn check_line(b:int, off:int, n:int, bad:int) -> int =
   n <= 0 ? bad :
   let n2 = buf_byte(b, off + n - 1) == 13 ? (n - 1) : n in
   n2 <= 0 ? bad :
   is_forbidden(b, off, n2) == 1 ? (bad + report_block(b, off, n2)) : bad;
 
-effect(write)
+effect(write, mem)
 fn scan_buf_step(acc:int, pos:int, b:int) -> int =
   let len = rd32(b, 64) in
   let start = rd32(b, 68) in
@@ -258,7 +258,7 @@ fn scan_buf_step(acc:int, pos:int, b:int) -> int =
     nacc + w0 * 0
   ) : acc;
 
-effect(read, write)
+effect(read, write, mem)
 fn read_all_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let total = acc % 1048576 in
@@ -268,7 +268,7 @@ fn read_all_step(acc:int, k:int, b:int) -> int =
   let r = sys_read(fd, b + 4096 + total, 61440 - total) in
   r <= 0 ? (1048576 + total) : (total + r);
 
-effect(read, write)
+effect(read, write, mem)
 fn check_fd(fd:int, b:int) -> int =
   let wf = wr32(b, 72, fd) in
   let total = (iterate(read_all_step, 1024, 0, b)) % 1048576 in
@@ -323,7 +323,7 @@ fn st_stdio(b:int) -> int =
   let d = put_c(b,0,115)+put_c(b,1,116)+put_c(b,2,100)+put_c(b,3,47)+put_c(b,4,105)+put_c(b,5,111)+put_c(b,6,46)+put_c(b,7,103)+put_c(b,8,115) in
   (is_forbidden(b, 1024, 9) == 0 ? 1 : 0) + d * 0;
 
-effect(write)
+effect(write, fs_ro, mem)
 fn run_self_test(b:int) -> int =
   let pass = st_hdr(b) + st_elim(b) + st_cb(b) + st_sc(b) + st_elf1(b) + st_elf2(b) +
              st_seed(b) + st_seed_sha(b) + st_gitignore(b) + st_self(b) + st_stdio(b) in
@@ -357,7 +357,7 @@ fn is_base_arg(p:int) -> int =
   buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==98 && buf_byte(p,3)==97 &&
   buf_byte(p,4)==115 && buf_byte(p,5)==101 ? 1 : 0;
 
-effect(proc, read, write, close)
+effect(proc, read, write, close, mem)
 fn run_git_diff_check(b:int, is_base:int, ref_ptr:int) -> int =
   let gp = sys_pipe2(b + 3144, 0) in
   let rfd = rd32(b, 3144) in
