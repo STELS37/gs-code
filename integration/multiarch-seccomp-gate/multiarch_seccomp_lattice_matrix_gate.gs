@@ -272,6 +272,12 @@ fn ma_test_profile(mem:int, exp_bytes:int, e_time:int, e_ro:int, e_rw:int, e_tcp
       + ma_chk_args(ex1, ea1, nins, 293, 59, 0, 0, 0, e_proc, st, ctx)
       + ma_chk_args(ex1, ea1, nins, 293, 59, 0, 1, 0, 0,      st, ctx)
       + ma_chk(ex1, ea1, nins, 101, 117, 0,      st, ctx)
+      + ma_chk(ex1, ea1, nins, 321, 280, 0,      st, ctx)
+      + ma_chk(ex1, ea1, nins, 246, 104, 0,      st, ctx)
+      + ma_chk(ex1, ea1, nins, 175, 105, 0,      st, ctx)
+      + ma_chk(ex1, ea1, nins, 322, 281, 0,      st, ctx)
+      + ma_chk(ex1, ea1, nins, 319, 279, 0,      st, ctx)
+      + ma_chk(ex1, ea1, nins, 425, 425, 0,      st, ctx)
       + ma_chk(ex1, ea1, nins, 169, 142, 0,      st, ctx) in
     hdr_err + det_err + sp_err + base_err + lat_err + ((_zx + _za + _zx2 + _za2 + _cx + _ca) & 0)
   );
