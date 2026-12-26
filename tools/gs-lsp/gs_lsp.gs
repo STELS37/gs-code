@@ -867,13 +867,21 @@ effect(mmap, openat, read, close, write) fn lsp_handle_doc_notif(buf:int, n:int,
   let kr = lsp_find_key(buf, n, p_rng, 8, cfg) + (_pr & 0) in
   let _rng_ok = (kr >= 0 && kt >= 0 && buf_u64(mem, 26608) > 0) ? lsp_apply_range_edit(buf, n, kr, kt, tlen, cfg, mem) : 0 in
   let _idx = _rng_ok > 0 ? 0 : ((kt >= 0 && tlen > 0) ? lsp_index_doc(buf + kt, tlen, cfg, mem) : 0) in let _lsv = lsp_doc_lru_save_active(mem, cfg) in
-  let _pl = (kt >= 0 && tlen > 0) ? lsp_preload_all_imps(cfg, mem) : 0 + (_lsv & 0) in let d_ptr = _rng_ok > 0 ? (mem + 196608) : (buf + kt) in
-  let d_len = _rng_ok > 0 ? buf_u64(mem, 26608) : tlen in let diag = d_len > 0 ? lsp_diagnose(d_ptr, d_len) : 0 in
+  let _pl = (kt >= 0 && tlen > 0) ? lsp_preload_all_imps(cfg, mem) : 0 + (_lsv & 0) in let d_unesc_len = buf_u64(mem, 26608) in
+  let d_ptr = (_rng_ok > 0 || d_unesc_len > 0) ? (mem + 196608) : (buf + kt) in
+  let d_len = (_rng_ok > 0 || d_unesc_len > 0) ? d_unesc_len : tlen in
+  let brk_sc = mem + 925696 in let brk_out = mem + 942384 in
+  let brk_ec = d_len > 0 ? lsp_brk_diag(d_ptr, d_len, brk_out, brk_sc) : 0 in
+  let diag = d_len > 0 ? lsp_diagnose(d_ptr, d_len) : 0 in
   let mb = mem + 1360 in
-  let _m0 = (diag & 2) != 0 ? (buf_set_u64(mb,0,7306074899287797606) + lsp_p2(mb, 0 + 8, 8101799204226277486, 7812726531950145125)) : ((diag & 1) != 0 ? (buf_set_u64(mb,0,7164771175311240821) + buf_set_u64(mb,0+8,7305790164425532517)+buf_set_byte(mb,0+16,115)) : 0) in
-  let dcode = (diag & 2) != 0 ? 102 : ((diag & 1) != 0 ? 101 : 0) in let dmlen = (diag & 2) != 0 ? 24 : ((diag & 1) != 0 ? 17 : 0) in
+  let _m0 = (brk_ec == 0 && (diag & 2) != 0) ? (buf_set_u64(mb,0,7306074899287797606) + lsp_p2(mb, 0 + 8, 8101799204226277486, 7812726531950145125)) : 0 in
+  let dcode = brk_ec != 0 ? 103 : ((diag & 2) != 0 ? 102 : 0) in
+  let dline0 = brk_ec != 0 ? buf_u64(brk_sc, 72) : 0 in
+  let dcol0 = brk_ec != 0 ? buf_u64(brk_sc, 80) : 0 in
+  let dmsg_ptr = brk_ec != 0 ? brk_out : mb in
+  let dmlen = brk_ec != 0 ? buf_u64(brk_sc, 88) : ((diag & 2) != 0 ? 24 : 0) in
   let _keep = ((_u0 + _u1 + _m0 + _idx + _pl) & 0) +
-    buf_set_u64(mem, 1216, buf + ku) + lsp_p4(mem, 1224, ulen, dcode, 0, 0) + lsp_p2(mem, 1256, mb, dmlen) + buf_set_u64(mem, 1272, 0) + buf_set_u64(mem, 458760, 0) in
+    buf_set_u64(mem, 1216, buf + ku) + lsp_p4(mem, 1224, ulen, dcode, dline0, dcol0) + lsp_p2(mem, 1256, dmsg_ptr, dmlen) + buf_set_u64(mem, 1272, 0) + buf_set_u64(mem, 458760, 0) in
   lsp_emit_diag_frame(mem) + (_keep & 0);
 
 effect(mmap) fn lsp_line_off_step(st:int, i:int, cfg:int) -> int =
@@ -1625,6 +1633,242 @@ effect(mmap, openat, read, close) fn lsp_hv_rm_append(card:int, clen:int, cfg:in
         rn <= 0 ? (0 + (_cl & 0)) : (lsp_hv_rm_scan_buf(rbuf, rn, pbuf, plen, card + clen, cfg) + (_cl & 0))
       )
     )
+  );
+
+
+// --- gs_lsp 6.3: string/comment-aware bracket diagnostics with opener context & WHAT/WHY/FIX ---
+
+/// Write WHAT prefix for extra closing delimiter.
+effect(mmap) fn lsp_brk_wr_what_ex(out:int, pos:int) -> int =
+  let _w = buf_set_u64(out, pos + 0, 8675375692092885079) + buf_set_byte(out, pos + 8, 116) + buf_set_byte(out, pos + 9, 114) + buf_set_byte(out, pos + 10, 97) + buf_set_byte(out, pos + 11, 32) + buf_set_byte(out, pos + 12, 39) in pos + 13 + (_w & 0);
+/// Write WHAT prefix for mismatched closing delimiter.
+effect(mmap) fn lsp_brk_wr_what_mm(out:int, pos:int) -> int =
+  let _w = buf_set_u64(out, pos + 0, 7959303351340976215) + buf_set_u64(out, pos + 8, 7234316346693023845) + buf_set_byte(out, pos + 16, 32) + buf_set_byte(out, pos + 17, 39) in pos + 18 + (_w & 0);
+/// Write WHAT prefix for unclosed opening delimiter.
+effect(mmap) fn lsp_brk_wr_what_un(out:int, pos:int) -> int =
+  let _w = buf_set_u64(out, pos + 0, 7959303351340976215) + buf_set_u64(out, pos + 8, 2819363753625087075) in pos + 16 + (_w & 0);
+/// Write ' at ' separator.
+effect(mmap) fn lsp_brk_wr_at(out:int, pos:int) -> int =
+  let _w = buf_set_byte(out, pos + 0, 39) + buf_set_byte(out, pos + 1, 32) + buf_set_byte(out, pos + 2, 97) + buf_set_byte(out, pos + 3, 116) + buf_set_byte(out, pos + 4, 32) in pos + 5 + (_w & 0);
+/// Write opener context prefix.
+effect(mmap) fn lsp_brk_wr_opened(out:int, pos:int) -> int =
+  let _w = buf_set_u64(out, pos + 0, 7234309758397655072) + buf_set_byte(out, pos + 8, 32) + buf_set_byte(out, pos + 9, 39) in pos + 10 + (_w & 0);
+/// Write top-level no-opener note.
+effect(mmap) fn lsp_brk_wr_no_op(out:int, pos:int) -> int =
+  let _w = buf_set_u64(out, pos + 0, 7309464380321441824) + buf_set_byte(out, pos + 8, 110) + buf_set_byte(out, pos + 9, 101) + buf_set_byte(out, pos + 10, 114) + buf_set_byte(out, pos + 11, 41) in pos + 12 + (_w & 0);
+/// Write WHY/FIX for extra closing delimiter.
+effect(mmap) fn lsp_brk_wr_why_ex(out:int, pos:int) -> int =
+  let _w = buf_set_u64(out, pos + 0, 2322266725097176096) + buf_set_u64(out, pos + 8, 7307199746910547573) + buf_set_u64(out, pos + 16, 7956017139123691620) + buf_set_u64(out, pos + 24, 7596844060722339943) + buf_set_u64(out, pos + 32, 5279943330630886772) + buf_set_u64(out, pos + 40, 8534160101364218456) + buf_set_u64(out, pos + 48, 2333271926516293733) + buf_set_byte(out, pos + 56, 39) in pos + 57 + (_w & 0);
+/// Write WHY/FIX for mismatched closing delimiter.
+effect(mmap) fn lsp_brk_wr_why_mm(out:int, pos:int) -> int =
+  let _w = buf_set_u64(out, pos + 0, 2322266725097176096) + buf_set_u64(out, pos + 8, 7810121807397089911) + buf_set_u64(out, pos + 16, 7306000124107912047) + buf_set_u64(out, pos + 24, 2338042707218098540) + buf_set_u64(out, pos + 32, 7142773159870472316) + buf_set_u64(out, pos + 40, 8388366761978982252) + buf_set_byte(out, pos + 48, 104) + buf_set_byte(out, pos + 49, 32) + buf_set_byte(out, pos + 50, 39) in pos + 51 + (_w & 0);
+/// Write WHY/FIX for unclosed opening delimiter.
+effect(mmap) fn lsp_brk_wr_why_un(out:int, pos:int) -> int =
+  let _w = buf_set_u64(out, pos + 0, 2322266725097176096) + buf_set_u64(out, pos + 8, 7308814890870729826) + buf_set_u64(out, pos + 16, 8317986209778525558) + buf_set_u64(out, pos + 24, 8245922028362687589) + buf_set_u64(out, pos + 32, 2340781392675545189) + buf_set_u64(out, pos + 40, 7234013692509571398) + buf_set_u64(out, pos + 48, 7956004993090284832) + buf_set_byte(out, pos + 56, 103) + buf_set_byte(out, pos + 57, 32) + buf_set_byte(out, pos + 58, 39) in pos + 59 + (_w & 0);
+/// Write trailing single quote.
+effect(mmap) fn lsp_brk_wr_q_end(out:int, pos:int) -> int =
+  let _w = buf_set_byte(out, pos + 0, 39) in pos + 1 + (_w & 0);
+/// Write ': ' separator.
+effect(mmap) fn lsp_brk_wr_colon_sp(out:int, pos:int) -> int =
+  let _w = buf_set_byte(out, pos + 0, 58) + buf_set_byte(out, pos + 1, 32) in pos + 2 + (_w & 0);
+/// Write closing paren.
+effect(mmap) fn lsp_brk_wr_rparen(out:int, pos:int) -> int =
+  let _w = buf_set_byte(out, pos + 0, 41) in pos + 1 + (_w & 0);
+
+/// Sanitize one byte for JSON-safe diagnostic text (replace quotes, backslash, ctrl chars with space).
+effect(mmap) fn lsp_brk_safe_ch(c:int) -> int =
+  (c < 32 || c == 34 || c == 92) ? 32 : c;
+
+/// Step helper to skip leading spaces/tabs at opener line start.
+effect(mmap) fn lsp_brk_skip_ind_step(p:int, i:int, src:int) -> int =
+  let c = lsp_ub(src, p) in
+  (c == 32 || c == 9) ? (p + 1) : p;
+
+/// Step helper to copy up to 36 JSON-safe bytes of opener line snippet.
+effect(mmap) fn lsp_brk_snip_step(pos:int, i:int, cfg:int) -> int =
+  let src = buf_u64(cfg, 0) in let len = buf_u64(cfg, 8) in
+  let sp0 = buf_u64(cfg, 16) in let out = buf_u64(cfg, 24) in
+  let stop = buf_u64(cfg, 32) in let p = sp0 + i in
+  (stop != 0 || p >= len) ? pos : (
+    let c = lsp_ub(src, p) in
+    (c == 10 || c == 13) ? (let _s = buf_set_u64(cfg, 32, 1) in pos + (_s & 0)) : (
+      let _w = buf_set_byte(out, pos, lsp_brk_safe_ch(c)) in
+      pos + 1 + (_w & 0)
+    )
+  );
+
+/// Copy JSON-safe opener line snippet starting at line_start into out[pos..].
+effect(mmap) fn lsp_brk_copy_snip(src:int, len:int, ls:int, out:int, pos:int, sc:int) -> int =
+  let ls1 = iterate(lsp_brk_skip_ind_step, 16, ls, src) in
+  let cfg = sc + 160 in
+  let _c = lsp_p4(cfg, 0, src, len, ls1, out) + buf_set_u64(cfg, 32, 0) in
+  let rem = len - ls1 in
+  let lim = rem > 36 ? 36 : (rem < 0 ? 0 : rem) in
+  lim <= 0 ? pos : (iterate(lsp_brk_snip_step, lim, pos, cfg) + (_c & 0));
+
+/// Write 1-based line:col decimal pair into out[pos..].
+effect(mmap) fn lsp_brk_wr_lc(out:int, pos:int, l0:int, c0:int, sc:int) -> int =
+  let p1 = lsp_wr_dec(out, pos, l0 + 1, sc + 200) in
+  let _c = buf_set_byte(out, p1, 58) in
+  lsp_wr_dec(out, p1 + 1, c0 + 1, sc + 200) + (_c & 0);
+
+/// Format 3-part WHAT:/WHY:/FIX: message for bracket error stored in sc+64..152.
+effect(mmap) fn lsp_brk_fmt_msg(src:int, len:int, out:int, sc:int) -> int =
+  let ecode = buf_u64(sc, 64) in
+  ecode == 0 ? 0 : (
+    let el0 = buf_u64(sc, 72) in let ec0 = buf_u64(sc, 80) in
+    let ech = buf_u64(sc, 96) in let och = buf_u64(sc, 104) in
+    let ol0 = buf_u64(sc, 112) in let oc0 = buf_u64(sc, 120) in
+    let ols = buf_u64(sc, 128) in let exp_c = och == 123 ? 125 : 41 in
+    ecode == 1 ? (
+      let p0 = lsp_brk_wr_what_ex(out, 0) in
+      let _q = buf_set_byte(out, p0, ech) in
+      let p1 = lsp_brk_wr_at(out, p0 + 1) + (_q & 0) in
+      let p2 = lsp_brk_wr_lc(out, p1, el0, ec0, sc) in
+      let p3 = lsp_brk_wr_no_op(out, p2) in
+      let p4 = lsp_brk_wr_why_ex(out, p3) in
+      let _q2 = buf_set_byte(out, p4, ech) in
+      lsp_brk_wr_q_end(out, p4 + 1) + (_q2 & 0)
+    ) : (
+      ecode == 2 ? (
+        let p0 = lsp_brk_wr_what_mm(out, 0) in
+        let _q = buf_set_byte(out, p0, ech) in
+        let p1 = lsp_brk_wr_at(out, p0 + 1) + (_q & 0) in
+        let p2 = lsp_brk_wr_lc(out, p1, el0, ec0, sc) in
+        let p3 = lsp_brk_wr_opened(out, p2) in
+        let _q2 = buf_set_byte(out, p3, och) in
+        let p4 = lsp_brk_wr_at(out, p3 + 1) + (_q2 & 0) in
+        let p5 = lsp_brk_wr_lc(out, p4, ol0, oc0, sc) in
+        let p6 = lsp_brk_wr_colon_sp(out, p5) in
+        let p7 = lsp_brk_copy_snip(src, len, ols, out, p6, sc) in
+        let p8 = lsp_brk_wr_rparen(out, p7) in
+        let p9 = lsp_brk_wr_why_mm(out, p8) in
+        let _q3 = buf_set_byte(out, p9, exp_c) in
+        lsp_brk_wr_q_end(out, p9 + 1) + (_q3 & 0)
+      ) : (
+        let p0 = lsp_brk_wr_what_un(out, 0) in
+        let _q = buf_set_byte(out, p0, och) in
+        let p1 = lsp_brk_wr_at(out, p0 + 1) + (_q & 0) in
+        let p2 = lsp_brk_wr_lc(out, p1, ol0, oc0, sc) in
+        let p3 = lsp_brk_wr_colon_sp(out, p2) in
+        let p4 = lsp_brk_copy_snip(src, len, ols, out, p3, sc) in
+        let p5 = lsp_brk_wr_why_un(out, p4) in
+        let _q2 = buf_set_byte(out, p5, exp_c) in
+        lsp_brk_wr_q_end(out, p5 + 1) + (_q2 & 0)
+      )
+    )
+  );
+
+/// Single-byte step of string/comment-aware bracket & delimiter scanner.
+effect(mmap) fn lsp_brk_step(acc:int, i:int, sc:int) -> int =
+  let ecode = buf_u64(sc, 64) in
+  ecode != 0 ? acc : (
+    let src = buf_u64(sc, 0) in let len = buf_u64(sc, 8) in
+    let line0 = buf_u64(sc, 16) in let col0 = buf_u64(sc, 24) in
+    let ls = buf_u64(sc, 32) in let mode = buf_u64(sc, 40) in
+    let esc = buf_u64(sc, 48) in let sp = buf_u64(sc, 56) in
+    let skip_next = buf_u64(sc, 136) in
+    skip_next > 0 ? (
+      let c_sk = lsp_ub(src, i) in
+      let _s = buf_set_u64(sc, 136, skip_next - 1) in
+      let _lc = c_sk == 10 ? (lsp_p2(sc, 16, line0 + 1, 0) + buf_set_u64(sc, 32, i + 1)) : buf_set_u64(sc, 24, col0 + 1) in
+      acc + ((_s + _lc) & 0)
+    ) : (
+      let c = lsp_ub(src, i) in
+      let c1 = (i + 1 < len) ? lsp_ub(src, i + 1) : 0 in
+      let _adv = c == 10 ? (lsp_p2(sc, 16, line0 + 1, 0) + buf_set_u64(sc, 32, i + 1)) : buf_set_u64(sc, 24, col0 + 1) in
+      mode == 1 ? (
+        c == 10 ? (let _m = buf_set_u64(sc, 40, 0) in acc + ((_adv + _m) & 0)) : (acc + (_adv & 0))
+      ) : (
+        mode == 2 ? (
+          (c == 42 && c1 == 47) ? (
+            let _m = buf_set_u64(sc, 40, 0) + buf_set_u64(sc, 136, 1) in acc + ((_adv + _m) & 0)
+          ) : (acc + (_adv & 0))
+        ) : (
+          (mode == 3 || mode == 4) ? (
+            esc != 0 ? (
+              let _e = buf_set_u64(sc, 48, 0) in acc + ((_adv + _e) & 0)
+            ) : (
+              c == 92 ? (
+                let _e = buf_set_u64(sc, 48, 1) in acc + ((_adv + _e) & 0)
+              ) : (
+                ((mode == 3 && c == 34) || (mode == 4 && c == 39)) ? (
+                  let _m = buf_set_u64(sc, 40, 0) in acc + ((_adv + _m) & 0)
+                ) : (acc + (_adv & 0))
+              )
+            )
+          ) : (
+            (c == 47 && c1 == 47) ? (
+              let _m = buf_set_u64(sc, 40, 1) + buf_set_u64(sc, 136, 1) in acc + ((_adv + _m) & 0)
+            ) : (
+              (c == 47 && c1 == 42) ? (
+                let _m = buf_set_u64(sc, 40, 2) + buf_set_u64(sc, 136, 1) in acc + ((_adv + _m) & 0)
+              ) : (
+                c == 34 ? (
+                  let _m = buf_set_u64(sc, 40, 3) + buf_set_u64(sc, 48, 0) in acc + ((_adv + _m) & 0)
+                ) : (
+                  c == 39 ? (
+                    let _m = buf_set_u64(sc, 40, 4) + buf_set_u64(sc, 48, 0) in acc + ((_adv + _m) & 0)
+                  ) : (
+                    (c == 123 || c == 40) ? (
+                      sp < 512 ? (
+                        let stk = sc + 304 + sp * 32 in
+                        let _p = lsp_p4(stk, 0, c, line0, col0, ls) + buf_set_u64(sc, 56, sp + 1) in
+                        acc + ((_adv + _p) & 0)
+                      ) : (acc + (_adv & 0))
+                    ) : (
+                      (c == 125 || c == 41) ? (
+                        sp <= 0 ? (
+                          let _er = lsp_p4(sc, 64, 1, line0, col0, 0) + buf_set_u64(sc, 96, c) in
+                          acc + ((_adv + _er) & 0)
+                        ) : (
+                          let nsp = sp - 1 in
+                          let stk = sc + 304 + nsp * 32 in
+                          let och = buf_u64(stk, 0) in
+                          let ol0 = buf_u64(stk, 8) in
+                          let oc0 = buf_u64(stk, 16) in
+                          let ols = buf_u64(stk, 24) in
+                          let exp_open = c == 125 ? 123 : 40 in
+                          och == exp_open ? (
+                            let _p = buf_set_u64(sc, 56, nsp) in acc + ((_adv + _p) & 0)
+                          ) : (
+                            let _er = lsp_p4(sc, 64, 2, line0, col0, 0) + lsp_p4(sc, 96, c, och, ol0, oc0) + buf_set_u64(sc, 128, ols) in
+                            acc + ((_adv + _er) & 0)
+                          )
+                        )
+                      ) : (acc + (_adv & 0))
+                    )
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Scan document for unmatched/mismatched '{','}','(',')' outside strings and comments; writes WHAT/WHY/FIX to out.
+/// Returns error code (0=ok, 1=extra close, 2=mismatch, 3=unclosed) and sets sc+64..95 (code,line0,col0,msg_len).
+effect(mmap) fn lsp_brk_diag(src:int, len:int, out:int, sc:int) -> int =
+  let _init = lsp_p4(sc, 0, src, len, 0, 0) + lsp_p4(sc, 32, 0, 0, 0, 0) + lsp_p4(sc, 64, 0, 0, 0, 0) + lsp_p4(sc, 96, 0, 0, 0, 0) + lsp_p2(sc, 128, 0, 0) in
+  len <= 0 ? (0 + (_init & 0)) : (
+    let lim = len > 65536 ? 65536 : len in
+    let _st = iterate(lsp_brk_step, lim, 0, sc) in
+    let ec0 = buf_u64(sc, 64) in
+    let sp = buf_u64(sc, 56) in
+    let _eof = (ec0 == 0 && sp > 0) ? (
+      let stk = sc + 304 + (sp - 1) * 32 in
+      let och = buf_u64(stk, 0) in
+      let ol0 = buf_u64(stk, 8) in
+      let oc0 = buf_u64(stk, 16) in
+      let ols = buf_u64(stk, 24) in
+      lsp_p4(sc, 64, 3, ol0, oc0, 0) + lsp_p4(sc, 96, 0, och, ol0, oc0) + buf_set_u64(sc, 128, ols)
+    ) : 0 in
+    let ec = buf_u64(sc, 64) in
+    let mlen = ec != 0 ? lsp_brk_fmt_msg(src, lim, out, sc) : 0 in
+    let _sm = buf_set_u64(sc, 88, mlen) in
+    ec + ((_init + _st + _eof + _sm) & 0)
   );
 
 // --- gs_lsp 4.2: ATLAS_VERSION client cache (32 slots x 1024 B @ mem+327680, meta @ mem+458752) ---
@@ -2440,9 +2684,23 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let _rm_l3 = lsp_hv_rm_scan_buf(_rm_d + 256, 30, _rm_d + 448, 12, mem + 925696, cfg) in
   let _rm_l4 = lsp_hv_rm_scan_buf(_rm_d + 256, 30, _rm_d + 480, 10, mem + 925696, cfg) in
   let rm_pm_ok = (_rm_l3 > 35 && _rm_l4 == 0 && lsp_hv_rm_scan_buf(_rm_d, 0, _rm_d + 384, 10, mem + 925696, cfg) == 0) ? (1 + ((_rm_w3 + _rm_p3 + _rm_p4) & 0)) : (0 + ((_rm_w3 + _rm_p3 + _rm_p4) & 0)) in
-  let ok = (rm_10_ok == 1 && rm_6_ok == 1 && rm_pm_ok == 1 && hv_br_ok == 1 && hv_bm_ok == 1 && hv_bb_ok == 1 && hv_ml_ok == 1 && hv_tr_ok == 1 && sig_ap_ok == 1 && sig_ns_ok == 1 && hv_loc_ok == 1 && hv_can_ok == 1 && hv_mis_ok == 1 && fm_tc_ok == 1 && fm_np_ok == 1 && fm_be_ok == 1 && rn_tr_ok == 1 && rn_lr_ok == 1 && rn_dn_ok == 1 && ipc_emp_ok == 1 && ca_ok == 1 && ca_deny_ok == 1 && ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
-  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=92 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,ipc_ws_empty_fast,ca_lru_allow,ca_lru_deny_kw_miss,rn_uni_trans,rn_uni_lru,rn_uni_deny,fmt_trim_crlf,fmt_noop_clean,fmt_bounds_empty,hv_local_doc,hv_canon_badge,hv_miss_hint,hv_multiline_doc,hv_trans_card,sig_active_param,sig_active_nested,hv_brief_card,hv_brief_miss_fb,hv_brief_bounds,hv_rm_10col_lock,hv_rm_6col_fb,hv_rm_prefix_miss,shutdown)
-", 1313) : 0 in
+  // gs_lsp 6.3: steps 93..96 (diag_brk_missing, diag_brk_extra, diag_brk_str_cmt, diag_brk_mismatch)
+  let _bk_d = mem + 58944 in let _bk_sc = mem + 925696 in let _bk_out = mem + 942384 in
+  let _bk_w1 = buf_set_u64(_bk_d, 0 + 0, 2965742878868926054) + buf_set_u64(_bk_d, 0 + 8, 8387228766279727904) + buf_set_u64(_bk_d, 0 + 16, 737236978539460640) in
+  let _bk_w2 = buf_set_u64(_bk_d + 64, 0 + 0, 8872136519324823142) + buf_set_byte(_bk_d + 64, 0 + 8, 125) + buf_set_byte(_bk_d + 64, 0 + 9, 10) + buf_set_byte(_bk_d + 64, 0 + 10, 125) + buf_set_byte(_bk_d + 64, 0 + 11, 10) in
+  let _bk_w3 = buf_set_u64(_bk_d + 128, 0 + 0, 8872136519626813030) + buf_set_u64(_bk_d + 128, 0 + 8, 4404627227587996704) + buf_set_u64(_bk_d + 128, 0 + 16, 3395779136931439136) + buf_set_u64(_bk_d + 128, 0 + 24, 3398564590587027498) + buf_set_u64(_bk_d + 128, 0 + 32, 755771479923044128) in
+  let _bk_w4 = buf_set_u64(_bk_d + 192, 0 + 0, 7582479748889079398) + buf_set_byte(_bk_d + 192, 0 + 8, 110) + buf_set_byte(_bk_d + 192, 0 + 9, 116) + buf_set_byte(_bk_d + 192, 0 + 10, 32) + buf_set_byte(_bk_d + 192, 0 + 11, 125) + buf_set_byte(_bk_d + 192, 0 + 12, 10) in
+  let _bk_c1 = lsp_brk_diag(_bk_d, 24, _bk_out, _bk_sc) in
+  let bk_miss_ok = (_bk_c1 == 3 && buf_u64(_bk_sc, 72) == 0 && buf_u64(_bk_sc, 80) == 9 && buf_u64(_bk_sc, 88) > 40) ? (1 + (_bk_w1 & 0)) : (0 + (_bk_w1 & 0)) in
+  let _bk_c2 = lsp_brk_diag(_bk_d + 64, 12, _bk_out, _bk_sc) in
+  let bk_ext_ok = (_bk_c2 == 1 && buf_u64(_bk_sc, 72) == 1 && buf_u64(_bk_sc, 80) == 0 && buf_u64(_bk_sc, 88) > 40) ? (1 + (_bk_w2 & 0)) : (0 + (_bk_w2 & 0)) in
+  let _bk_c3 = lsp_brk_diag(_bk_d + 128, 40, _bk_out, _bk_sc) in
+  let bk_sc_ok = (_bk_c3 == 0 && buf_u64(_bk_sc, 88) == 0) ? (1 + (_bk_w3 & 0)) : (0 + (_bk_w3 & 0)) in
+  let _bk_c4 = lsp_brk_diag(_bk_d + 192, 13, _bk_out, _bk_sc) in
+  let bk_mm_ok = (_bk_c4 == 2 && buf_u64(_bk_sc, 72) == 0 && buf_u64(_bk_sc, 80) == 11 && buf_u64(_bk_sc, 88) > 50) ? (1 + (_bk_w4 & 0)) : (0 + (_bk_w4 & 0)) in
+  let ok = (bk_miss_ok == 1 && bk_ext_ok == 1 && bk_sc_ok == 1 && bk_mm_ok == 1 && rm_10_ok == 1 && rm_6_ok == 1 && rm_pm_ok == 1 && hv_br_ok == 1 && hv_bm_ok == 1 && hv_bb_ok == 1 && hv_ml_ok == 1 && hv_tr_ok == 1 && sig_ap_ok == 1 && sig_ns_ok == 1 && hv_loc_ok == 1 && hv_can_ok == 1 && hv_mis_ok == 1 && fm_tc_ok == 1 && fm_np_ok == 1 && fm_be_ok == 1 && rn_tr_ok == 1 && rn_lr_ok == 1 && rn_dn_ok == 1 && ipc_emp_ok == 1 && ca_ok == 1 && ca_deny_ok == 1 && ws_qp_ok == 1 && ws_bnd_ok == 1 && ws_cap_ok == 1 && ws_neg_ok == 1 && ds_emp_ok == 1 && ds_sw_ok == 1 && ds_bnd_ok == 1 && sr_ok == 1 && sr_nest_ok == 1 && sr_lru_ok == 1 && dh_ok == 1 && fr_ok == 1 && st_lru_sw_ok == 1 && st_lru_bnd_ok == 1 && st_noop_ok == 1 && st_ed_ok == 1 && st_fb_ok == 1 && cli_nul_ok == 1 && lru_sh_ok == 1 && lru_si_ok == 1 && xcol_ok == 1 && lru_sw_ok == 1 && lru_ev_ok == 1 && lru_cl_ok == 1 && xfg_ok == 1 && xfd_ok == 1 && xfc_ok == 1 && rlu_ok == 1 && rmo_ok == 1 && vtp_ok == 1 && prl_ok == 1 && rnl_ok == 1 && ver_ok == 1 && dcr_ok == 1 && sh_miss == 1 && cm_ok == 1 && apl == 0 && nidx == 1 && nb == 2 && nc == 2 && ncyc == 0 && vcnt == 2 && tcnt == 4 && aidx == 0 && slen == 7 && si == 3 && s_line == 2 && s_col == 3 && s_plen == 5 && clen > 80 && dsc == 2 && dslen > 180 && hits == 1 && d_bad == 2 && d_ok == 0 && neg_cl == -1 && neg_dp == 0 && neg_mi == -28 && wslen > 100 && rflen > 40 && prlen > 70 && rn_ok == 0 && rn_kw == 2 && rn_cf == 3 && rnlen > 80 && calen == 70 && id42 == 42 && id123 == 123 && he0 == 4 && stlen > 12 && sp_part == -1 && sp_full == 21 && big_cl == 20480 && st_kind == 1 && st_tt_ok == 1 && d64_ok == 1 && at_ok == 1 && at_l0 == 11 && at_pl == 12 && at_ws == 1 && at_ws_len > 60 && at_rf == 1 && at_rf_len > 40 && cr_ok == 1 && cr_len > 40 && ch_ok == 1 && ch_len > 120 && cn_ok == 1 && pc_ok == 1 && pc_len > 90 && oc_ok == 1 && oc_len > 120 && oc_neg == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GS_LSP_SELF_E2E=PASS steps=96 (init,didOpen,auto_preload,transitive_def,hover,completion,documentSymbol,didChange_cache,didSave,cycle_guard,trunc_cl,deep_cycle,missing_imp,workspace_symbol,references,prepareRename,rename,rename_guard,codeAction,req_id_echo,semanticTokens,semtok_kind,split_cl,big_frame_20k,doc_64k,atlas_tsv,atlas_ws,atlas_refs,callers_refs,callers_hier,callers_neg,prep_ch,out_ch,out_ch_neg,didChange_range,sig_help_miss,cache_exact_match,prep_rn_local,rn_local_ok,ver_parse_u31,rn_live_uri,rn_multi_occ,ver_ttl_poll,rn_xfile_group,rn_xfile_uri_dedup,rn_xfile_conflict,doc_lru_switch,doc_lru_evict,doc_did_close,doc_lru_sym_hit,doc_lru_sym_inval,rn_xfile_exact_col,semtok_delta_noop,semtok_delta_edit,cli_arg_nul_strict,semtok_lru_switch,semtok_lru_bounds,doc_highlight,folding_range,sel_range,sel_range_nested,sel_range_lru_switch,docsym_lru_bounds,docsym_lru_empty,docsym_lru_switch,ws_sym_bounds,ws_sym_cap_32,ws_sym_filter_neg,ws_query_parse_ws,ipc_ws_empty_fast,ca_lru_allow,ca_lru_deny_kw_miss,rn_uni_trans,rn_uni_lru,rn_uni_deny,fmt_trim_crlf,fmt_noop_clean,fmt_bounds_empty,hv_local_doc,hv_canon_badge,hv_miss_hint,hv_multiline_doc,hv_trans_card,sig_active_param,sig_active_nested,hv_brief_card,hv_brief_miss_fb,hv_brief_bounds,hv_rm_10col_lock,hv_rm_6col_fb,hv_rm_prefix_miss,diag_brk_missing,diag_brk_extra,diag_brk_str_cmt,diag_brk_mismatch,shutdown)
+", 1380) : 0 in
   ok + ((_r0 + _clw + _sv + _c0 + _c1 + _c2 + _c3 + _re + _t0 + _t1 + _mp + _nn + _kw + _fp + _fi + _al + _w) & 0);
 
 
