@@ -144,9 +144,13 @@ fn emit_u32(b:int, v:int) -> int =
   sq(b, bslice_put_u32_le(b, 262144 + pos, v) + bslice_put_u64_le(b, 128, pos + 4));
 
 effect(mmap)
-fn emit_b2(b:int, v0:int, v1:int) -> int = emit_u8(emit_u8(b, v0), v1);
+fn emit_b2(b:int, v0:int, v1:int) -> int =
+  let pos = bslice_get_u64_le(b, 128) in
+  sq(b, sb(b, 262144 + pos, v0) + sb(b, 262144 + pos + 1, v1) + bslice_put_u64_le(b, 128, pos + 2));
 effect(mmap)
-fn emit_b3(b:int, v0:int, v1:int, v2:int) -> int = emit_u8(emit_b2(b, v0, v1), v2);
+fn emit_b3(b:int, v0:int, v1:int, v2:int) -> int =
+  let pos = bslice_get_u64_le(b, 128) in
+  sq(b, sb(b, 262144 + pos, v0) + sb(b, 262144 + pos + 1, v1) + sb(b, 262144 + pos + 2, v2) + bslice_put_u64_le(b, 128, pos + 3));
 effect(mmap)
 fn emit_b4(b:int, v0:int, v1:int, v2:int, v3:int) -> int = emit_u8(emit_b3(b, v0, v1, v2), v3);
 effect(mmap)
@@ -340,7 +344,7 @@ fn scan_until_char_tail(b:int, ch:int, lim:int) -> int =
   ) : p1;
 
 effect(mmap)
-fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
+fn scan_until_char_slow(b:int, pos:int, lim:int, ch:int) -> int =
   let rem = lim - pos + 1 in
   let _s = bslice_put_u64_le(b, 64, pos) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, ch) in
   let n0 = rem > 32 ? 32 : rem in
@@ -351,6 +355,35 @@ fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
     let b1 = iterate(scan_until_char_step, r1 > 128 ? 128 : r1, b0) in
     scan_until_char_tail(b1, ch, lim)
   ) : p0;
+
+effect(mmap)
+fn scan_until_char(b:int, pos:int, lim:int, ch:int) -> int =
+  (pos >= lim || gb(b, 2621440 + pos) == ch) ? pos : (
+    let p1 = pos + 1 in
+    (p1 >= lim || gb(b, 2621440 + p1) == ch) ? p1 : (
+      let p2 = pos + 2 in
+      (p2 >= lim || gb(b, 2621440 + p2) == ch) ? p2 : (
+        let p3 = pos + 3 in
+        (p3 >= lim || gb(b, 2621440 + p3) == ch) ? p3 : (
+          let p4 = pos + 4 in
+          (p4 >= lim || gb(b, 2621440 + p4) == ch) ? p4 : (
+            let p5 = pos + 5 in
+            (p5 >= lim || gb(b, 2621440 + p5) == ch) ? p5 : (
+              let p6 = pos + 6 in
+              (p6 >= lim || gb(b, 2621440 + p6) == ch) ? p6 : (
+                let p7 = pos + 7 in
+                (p7 >= lim || gb(b, 2621440 + p7) == ch) ? p7 : (
+                  let p8 = pos + 8 in
+                  (p8 >= lim || gb(b, 2621440 + p8) == ch) ? p8 :
+                    scan_until_char_slow(b, p8, lim, ch)
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
 
 effect(mmap)
 fn scan_expr_semi_step(b:int, i:int) -> int =
