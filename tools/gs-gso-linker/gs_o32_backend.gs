@@ -222,8 +222,24 @@ fn skip_ws(b:int, pos:int, lim:int) -> int =
               let p2 = p1 + 1 in
               p2 >= lim ? p2 : (
                 let c2 = gb(b, 2621440 + p2) in
-                (c2 != 32 && c2 != 10 && c2 != 13 && c2 != 9 && c2 != 47) ? p2 :
-                  skip_ws_slow(b, p2, lim)
+                (c2 != 32 && c2 != 10 && c2 != 13 && c2 != 9 && c2 != 47) ? p2 : (
+                  c2 == 47 ? skip_ws_slow(b, p2, lim) : (
+                    let p3 = p2 + 1 in
+                    p3 >= lim ? p3 : (
+                      let c3 = gb(b, 2621440 + p3) in
+                      (c3 != 32 && c3 != 10 && c3 != 13 && c3 != 9 && c3 != 47) ? p3 : (
+                        c3 == 47 ? skip_ws_slow(b, p3, lim) : (
+                          let p4 = p3 + 1 in
+                          p4 >= lim ? p4 : (
+                            let c4 = gb(b, 2621440 + p4) in
+                            (c4 != 32 && c4 != 10 && c4 != 13 && c4 != 9 && c4 != 47) ? p4 :
+                              skip_ws_slow(b, p4, lim)
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
               )
             )
           )
@@ -679,6 +695,22 @@ fn sym_hash_step4(acc:int, i:int, b:int) -> int =
   ((h3 ^ gb(b, p + 3)) * 16777619) & 4294967295;
 
 effect(mmap)
+fn sym_hash_tail(b:int, off:int, base:int, len:int, h:int) -> int =
+  let rem_len = len - 16 in
+  let q = rem_len / 4 in
+  let hq = q > 0 ? iterate(sym_hash_step4, q, h, sq(b, bslice_put_u64_le(b, 200, off + 16))) : h in
+  let tail_pos = base + 16 + q * 4 in
+  let r = rem_len - q * 4 in
+  r == 0 ? hq : (
+    let t0 = ((hq ^ gb(b, tail_pos)) * 16777619) & 4294967295 in
+    r == 1 ? t0 : (
+      let t1 = ((t0 ^ gb(b, tail_pos + 1)) * 16777619) & 4294967295 in
+      r == 2 ? t1 :
+        ((t1 ^ gb(b, tail_pos + 2)) * 16777619) & 4294967295
+    )
+  );
+
+effect(mmap)
 fn sym_hash(b:int, off:int, len:int) -> int =
   let base = 2621440 + off in
   len <= 0 ? 2166136261 : (
@@ -690,17 +722,39 @@ fn sym_hash(b:int, off:int, len:int) -> int =
         len == 3 ? h2 : (
           let h3 = ((h2 ^ gb(b, base + 3)) * 16777619) & 4294967295 in
           len == 4 ? h3 : (
-            let rem_len = len - 4 in
-            let q = rem_len / 4 in
-            let hq = q > 0 ? iterate(sym_hash_step4, q, h3, sq(b, bslice_put_u64_le(b, 200, off + 4))) : h3 in
-            let tail_pos = base + 4 + q * 4 in
-            let r = rem_len - q * 4 in
-            r == 0 ? hq : (
-              let t0 = ((hq ^ gb(b, tail_pos)) * 16777619) & 4294967295 in
-              r == 1 ? t0 : (
-                let t1 = ((t0 ^ gb(b, tail_pos + 1)) * 16777619) & 4294967295 in
-                r == 2 ? t1 :
-                  ((t1 ^ gb(b, tail_pos + 2)) * 16777619) & 4294967295
+            let h4 = ((h3 ^ gb(b, base + 4)) * 16777619) & 4294967295 in
+            len == 5 ? h4 : (
+              let h5 = ((h4 ^ gb(b, base + 5)) * 16777619) & 4294967295 in
+              len == 6 ? h5 : (
+                let h6 = ((h5 ^ gb(b, base + 6)) * 16777619) & 4294967295 in
+                len == 7 ? h6 : (
+                  let h7 = ((h6 ^ gb(b, base + 7)) * 16777619) & 4294967295 in
+                  len == 8 ? h7 : (
+                    let h8 = ((h7 ^ gb(b, base + 8)) * 16777619) & 4294967295 in
+                    len == 9 ? h8 : (
+                      let h9 = ((h8 ^ gb(b, base + 9)) * 16777619) & 4294967295 in
+                      len == 10 ? h9 : (
+                        let h10 = ((h9 ^ gb(b, base + 10)) * 16777619) & 4294967295 in
+                        len == 11 ? h10 : (
+                          let h11 = ((h10 ^ gb(b, base + 11)) * 16777619) & 4294967295 in
+                          len == 12 ? h11 : (
+                            let h12 = ((h11 ^ gb(b, base + 12)) * 16777619) & 4294967295 in
+                            len == 13 ? h12 : (
+                              let h13 = ((h12 ^ gb(b, base + 13)) * 16777619) & 4294967295 in
+                              len == 14 ? h13 : (
+                                let h14 = ((h13 ^ gb(b, base + 14)) * 16777619) & 4294967295 in
+                                len == 15 ? h14 : (
+                                  let h15 = ((h14 ^ gb(b, base + 15)) * 16777619) & 4294967295 in
+                                  len == 16 ? h15 : sym_hash_tail(b, off, base, len, h15)
+                                )
+                              )
+                            )
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
               )
             )
           )
@@ -790,7 +844,8 @@ fn lookup_var(b:int, off:int, len:int) -> int =
       ) : -1 in
       c_ok >= 0 ? c_ok : (
         let _s = bslice_put_u64_le(b, 200, off) + bslice_put_u64_le(b, 192, len) in
-        _s != 999999999 ? iterate(lookup_var_step, nv, -1, b) : -1
+        let fi = _s != 999999999 ? iterate(lookup_var_step, nv, -1, b) : -1 in
+        fi >= 0 ? sq(fi, bslice_put_u64_le(b, 3826000 + h * 8, (ep << 16) | (fi + 1))) : -1
       )
     )
   );
@@ -1491,9 +1546,24 @@ fn compile_expr_step(b:int, i:int) -> int =
             let _hp = bslice_get_u64_le(_h0, 64) in
             _hp >= lim ? _h0 : iterate(scan_hex_step, 10, _h0)
           ) : (
-            let _n0 = iterate(scan_num_step, 4, sq(b, bslice_put_u64_le(b, 64, p1) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, 0))) in
-            let _np = bslice_get_u64_le(_n0, 64) in
-            (_np >= lim || is_digit(gb(b, 2621440 + _np)) == 0) ? _n0 : iterate(scan_num_step, 16, _n0)
+            let d0 = c - 48 in
+            let d1 = c1 - 48 in
+            let v2 = d0 * 10 + d1 in
+            let p2 = p1 + 2 in
+            (p2 >= lim || is_digit(gb(b, 2621440 + p2)) == 0) ? sq(b, bslice_put_u64_le(b, 64, p2) + bslice_put_u64_le(b, 224, v2)) : (
+              let c2 = gb(b, 2621440 + p2) in
+              let v3 = v2 * 10 + (c2 - 48) in
+              let p3 = p2 + 1 in
+              (p3 >= lim || is_digit(gb(b, 2621440 + p3)) == 0) ? sq(b, bslice_put_u64_le(b, 64, p3) + bslice_put_u64_le(b, 224, v3)) : (
+                let c3 = gb(b, 2621440 + p3) in
+                let v4 = v3 * 10 + (c3 - 48) in
+                let p4 = p3 + 1 in
+                (p4 >= lim || is_digit(gb(b, 2621440 + p4)) == 0) ? sq(b, bslice_put_u64_le(b, 64, p4) + bslice_put_u64_le(b, 224, v4)) : (
+                  let _n0 = sq(b, bslice_put_u64_le(b, 64, p4) + bslice_put_u64_le(b, 56, lim) + bslice_put_u64_le(b, 224, v4)) in
+                  iterate(scan_num_step, 16, _n0)
+                )
+              )
+            )
           )
         ) in
         let pe = bslice_get_u64_le(b1, 64) in
