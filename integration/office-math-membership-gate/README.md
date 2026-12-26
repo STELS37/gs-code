@@ -393,3 +393,11 @@ GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
   - **Quota-GC (`--max-bytes 1 --min-age 0`)**: `{"status":"OK","dir":"/tmp/mp6af_run.FFcnIK/cas","exists":true,"scanned":7,"kept":5,"pins_consumers":4,"pinned_kept":5,"removed_corrupt":0,"removed_tmp":1,"bytes_freed":37,"max_bytes":1,"evicted_quota":1,"min_age":0,"skipped_min_age":0,"dry_run":false}`
   - **Post-GC `receipts-verify-all --json`**: `{"status":"PASS","total":4,"pass":4,"fail":0,"consumers":[{"consumer":"/tmp/mp6af_run.FFcnIK/schema_consumer","status":"PASS","lines":1,"head":"9714ce880c38c0ad33039128f4b696f9f7fa89450cf76e12202cddda449325c6"},{"consumer":"/tmp/mp6af_run.FFcnIK/tls_consumer","status":"PASS","lines":1,"head":"53aa30f2f2c6c098eab827a1e17d696add5bf482e2301dcb2225438fb2a6c918"},{"consumer":"/tmp/mp6af_run.FFcnIK/game_consumer","status":"PASS","lines":2,"head":"8a9083535786028caf17fec1867c8fbdd72568824616fcf9cfe8eee103058b85"},{"consumer":"/tmp/mp6af_run.FFcnIK/office_consumer","status":"PASS","lines":1,"head":"5f4e7c5c706c5b83ac15075a354c15dff97199f28e83ae7ae31514cb06d95de9"}]}`
 - **Moratorium**: `ELF_COUNT=7`, `WASM_COUNT=0`, `PY_COUNT=61`, `CI_LINES=33`, `PRECOMMIT_LINES=41`, `STRAY_ELFS=none`.
+## MP-2ag (`mode=36` — `om_mp2ag_guard`, 961/961)
+- Added `mode=36` (`om_mp2ag_guard`, `om_wm2_next_ag`, `om_selftest_mp2ag`) on top of the MP-2ad bucketed dispatcher (`om_selftest_b3()` depth `1`, balanced `office_math_gate_eval()` depth `3`), reusing `om_is_pow2_ab`.
+- Universal invariants (Games, Servers, Office):
+  - `139`: deterministic fixed-point monotonic lease-fencing token & renewal slack (`token > prev_token`, `ttl_rem >= slack`, `slack_b = slack + 100` biased non-negative input rejecting negative slack).
+  - `140`: deterministic bounded two-watermark pressure hysteresis (`0 <= low < high <= cap <= 1023`, clean state transitions `0->1` at `>=high`, `1->0` at `<=low`).
+  - `141`: deterministic frame-length alignment (`0 < len <= max_len <= 1048576`, `align` power-of-two `<=8192`, `len % align == 0`).
+- Positive baseline: `(36, 10, 11, 50, 120, 81940, 100, 80, 2, 256, 64, 4096)` -> `0`.
+- Build: `office_membership_dep_gate.elf` (`145,795 B`, `sha256=ac04015cd987b11e4be74c71c4f10d5e906da2ea129ab184b261eee07df5ee0e`, `DET=1`, `ELF64_ZERO_LIBC=PASS`), `MP2AG_NEW_CASES=30/30 (100.0%)`, `OFFICE_MATH_MUTATIONS=961/961 (100.0%)`.
