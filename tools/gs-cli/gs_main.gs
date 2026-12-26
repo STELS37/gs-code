@@ -473,14 +473,29 @@ effect(mmap, write, execve, exit_group) fn gm_do_land(mem:int, argc:int) -> int 
   );
 
 // ---- Native zero-libc run-sandboxed (replaces scripts/gs run-sandboxed, 113 LOC) ----
-effect(mmap) fn gm_w_proc_status(d:int) -> int =
-  let c0 = buf_set_u64(d, 0, 7310238724270485551) in
-  let c1 = buf_set_u64(d, 8, 8463496752512591468) in
-  let c2 = buf_set_u64(d, 16, 115) in
-  17 + ((c0+c1+c2) & 0);
+effect(mmap) fn gm_w1(d:int, w0:int, ret:int) -> int =
+  ret + (buf_set_u64(d, 0, w0) & 0);
 
-effect(mmap) fn gm_w_def_mask(d:int) -> int =
-  4 + ((buf_set_u64(d, 0, 926429235)) & 0);
+effect(mmap) fn gm_w2(d:int, w0:int, w1:int, ret:int) -> int =
+  ret + ((buf_set_u64(d, 0, w0) + buf_set_u64(d, 8, w1)) & 0);
+
+effect(mmap) fn gm_w3(d:int, w0:int, w1:int, w2:int, ret:int) -> int =
+  ret + ((buf_set_u64(d, 0, w0) + buf_set_u64(d, 8, w1) + buf_set_u64(d, 16, w2)) & 0);
+
+effect(mmap) fn gm_w4(d:int, w0:int, w1:int, w2:int, w3:int, ret:int) -> int =
+  ret + ((buf_set_u64(d, 0, w0) + buf_set_u64(d, 8, w1) + buf_set_u64(d, 16, w2) + buf_set_u64(d, 24, w3)) & 0);
+
+effect(mmap) fn gm_w5(d:int, w0:int, w1:int, w2:int, w3:int, w4:int, ret:int) -> int =
+  ret + ((buf_set_u64(d, 0, w0) + buf_set_u64(d, 8, w1) + buf_set_u64(d, 16, w2) + buf_set_u64(d, 24, w3) + buf_set_u64(d, 32, w4)) & 0);
+
+effect(mmap) fn gm_p5c_w_usrlib(d:int, w3:int, w4:int, z40:int, ret:int) -> int =
+  ret + ((buf_set_u64(d, 0, 7165064483209180463) + buf_set_u64(d, 8, 8675448462125263969) + buf_set_u64(d, 16, 8315667409661813605) + buf_set_u64(d, 24, w3) + buf_set_u64(d, 32, w4) + (z40 == 1 ? buf_set_byte(d, 40, 0) : (z40 == 2 ? buf_set_u64(d, 40, 0) : 0))) & 0);
+
+effect(mmap) fn gm_p5b_w_inc(d:int, w4:int, w5:int, ret:int) -> int =
+  ret + ((buf_set_u64(d, 0, 8319398009853145903) + buf_set_u64(d, 8, 8315665150698156079) + buf_set_u64(d, 16, 8242553141870159663) + buf_set_u64(d, 24, 6875977883784146277) + buf_set_u64(d, 32, w4) + (w5 >= 0 ? buf_set_u64(d, 40, w5) : buf_set_byte(d, 40, 0))) & 0);
+
+effect(mmap) fn gm_w_seed_at(d:int, off:int) -> int =
+  gm_w4(d + off, 8247343761545191983, 7310236593828098145, 3917909816997995621, 439905234484, 29);
 
 effect(mmap) fn gm_w_tmp_gs(d:int, w1:int, w2:int, ret:int) -> int =
   let c0 = buf_set_u64(d, 0, 3275074807475827759) in
@@ -561,39 +576,6 @@ effect(mmap) fn gm_p5_w_caso(d:int, w2:int, w3:int, w4:int, w5:int, ret:int) -> 
   let a4 = buf_set_u64(d, 32, w4) in
   let a5 = buf_set_u64(d, 40, w5) in
   ret + ((a0 + a1 + a2 + a3 + a4 + a5) & 0);
-
-effect(mmap) fn gm_w_env2_path(d:int) -> int =
-  let c0 = buf_set_u64(d, 0, 7521962881231054638) in
-  let c1 = buf_set_u64(d, 8, 8533869804546109285) in
-  let c2 = buf_set_u64(d, 16, 7810700133183022431) in
-  let c3 = buf_set_u64(d, 24, 102) in
-  25 + ((c0+c1+c2+c3) & 0);
-
-
-effect(mmap) fn gm_w_sb_prof(d:int) -> int =
-  let c0 = buf_set_u64(d, 0, 8315666254454222895) in
-  let c1 = buf_set_u64(d, 8, 26210) in
-  10 + ((c0+c1) & 0);
-
-effect(mmap) fn gm_w_sb_wrap(d:int) -> int =
-  let c0 = buf_set_u64(d, 0, 7810700188950099759) in
-  let c1 = buf_set_u64(d, 8, 102) in
-  9 + ((c0+c1) & 0);
-
-effect(mmap) fn gm_w_d0(d:int) -> int =
-  1 + ((buf_set_u64(d, 0, 48)) & 0);
-
-effect(mmap) fn gm_w_d1(d:int) -> int =
-  1 + ((buf_set_u64(d, 0, 49)) & 0);
-
-effect(mmap) fn gm_w_d4(d:int) -> int =
-  1 + ((buf_set_u64(d, 0, 52)) & 0);
-
-effect(mmap) fn gm_w_d5(d:int) -> int =
-  1 + ((buf_set_u64(d, 0, 53)) & 0);
-
-effect(mmap) fn gm_w_d6(d:int) -> int =
-  1 + ((buf_set_u64(d, 0, 54)) & 0);
 
 effect(mmap) fn gm_is_f_sha256(p:int) -> int = (buf_u64(p, 0) == 3906083645759368493 && buf_byte(p, 8)==0) ? 1 : 0;
 
@@ -689,7 +671,7 @@ effect(mmap, fs_rw, read, close) fn gm_get_uid(mem:int) -> int =
   let ctx = mem in
   let pbuf = mem + 6400 in
   let path = mem + 6208 in
-  let _wp = gm_w_proc_status(path) in
+  let _wp = gm_w3(path, 7310238724270485551, 8463496752512591468, 115, 17) in
   let fd = sys_openat(0 - 100, path + (_wp & 0), 131072, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, pbuf, 1020) in
@@ -797,10 +779,9 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let s_d4 = mem + 6264 in
   let s_d5 = mem + 6268 in
   let s_d6 = mem + 6272 in
-  let _ws = gm_w_def_mask(s_def) + gm_w_d0(s_d0) + gm_w_d1(s_d1) + gm_w_d4(s_d4) + gm_w_d5(s_d5) + gm_w_d6(s_d6) in
-  let _i0 = buf_set_u64(st, 0, 2) + buf_set_u64(st, 8, 0) + buf_set_u64(st, 16, 0) +
-            buf_set_u64(st, 24, s_def) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) +
-            buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, argc) + buf_set_u64(st, 64, s_d0 + ((_ws) & 0) + (s_def - s_d0)) + buf_set_u64(st, 72, mem) +
+  let _ws = gm_w1(s_def, 926429235, 4) + gm_w1(s_d0, 48, 1) + gm_w1(s_d1, 49, 1) + gm_w1(s_d4, 52, 1) + gm_w1(s_d5, 53, 1) + gm_w1(s_d6, 54, 1) in
+  let _i0 = gm_w3(st, 2, 0, 0, 0) +
+            buf_set_u64(st, 24, s_def) + gm_w3(st + 32, 0, 0, 0, 0) + buf_set_u64(st, 56, argc) + buf_set_u64(st, 64, s_d0 + ((_ws) & 0) + (s_def - s_d0)) + buf_set_u64(st, 72, mem) +
             buf_set_u64(ev, 0, 0) in
   let _p = iterate(gm_sb_parse_step, 32, 0 + (_i0 & 0), ctx) in
   let err_c = buf_u64(st, 48) in
@@ -820,7 +801,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     let mask_ptr = buf_u64(st, 24) in
     let strict_dir = buf_u64(st, 32) in
     let nested = buf_u64(st, 40) in
-    let _cp = gm_w_dot_cas(p_pipe, 7310291552452305247, 7810754065220985699, 7596558204946898790, 112615740040558, 46) + gm_w_dot_cas(p_adap, 7022061137343768415, 7233167447403160686, 7810700197607272545, 102, 41) + gm_w_dot_cas(p_env1, 7311705455719245151, 439905234531, 0, 0, 29) + gm_w_env2_path(p_env2) in
+    let _cp = gm_w_dot_cas(p_pipe, 7310291552452305247, 7810754065220985699, 7596558204946898790, 112615740040558, 46) + gm_w_dot_cas(p_adap, 7022061137343768415, 7233167447403160686, 7810700197607272545, 102, 41) + gm_w_dot_cas(p_env1, 7311705455719245151, 439905234531, 0, 0, 29) + gm_w4(p_env2, 7521962881231054638, 8533869804546109285, 7810700133183022431, 102, 25) in
     let ls1 = sys_lstat(target, st1 + (_cp & 0)) in
     ls1 < 0 ? (let _w1 = sys_write(2, "GS_RUN_SANDBOXED=FAIL missing=", 30) in let _w2 = gm_err_nl(target) in sys_exit(1 + ((_w1 + _w2) & 0))) :
     sha_ptr == 0 ? (
@@ -861,9 +842,9 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let _t2 = buf_set_byte(p_tmp, _t1, 0) in
           let _mk = sys_mkdirat(0 - 100, p_tmp + (_t2 & 0), 448) in
           let _pf0 = gm_copy_bytes(ctx, p_prof, 0, p_tmp, _t1) in
-          let _pf1 = gm_w_sb_prof(p_prof + _pf0) in
+          let _pf1 = gm_w2(p_prof + _pf0, 8315666254454222895, 26210, 10) in
           let _wf0 = gm_copy_bytes(ctx, p_wrap, 0, p_tmp, _t1) in
-          let _wf1 = gm_w_sb_wrap(p_wrap + _wf0) in
+          let _wf1 = gm_w2(p_wrap + _wf0, 7810700188950099759, 102, 9) in
           let _a1 = buf_set_u64(av, 0, p_pipe) + buf_set_u64(av, 8, s_d6) + buf_set_u64(av, 16, s_d4) +
                     buf_set_u64(av, 24, s_d0) + buf_set_u64(av, 32, s_d0) + buf_set_u64(av, 40, mask_ptr) +
                     buf_set_u64(av, 48, 0) in
@@ -899,24 +880,24 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
 // ---- Route 15: evolve (native pure-GS exec_evolve) ----
 effect(mmap) fn gm_ev_w_seed_sfx(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 8247343761545191983) + buf_set_u64(d, 8, 1731162209) +
-  buf_set_u64(d, 12, 8659969520136564083) + buf_set_u64(d, 20, 7810699930529379896) + buf_set_u64(d, 28, 102) in
+  gm_w2(d, 8247343761545191983, 1731162209, 0) +
+  gm_w2(d + 12, 8659969520136564083, 7810699930529379896, 0) + buf_set_u64(d, 28, 102) in
   29 + (_s & 0);
 effect(mmap) fn gm_ev_w_cas_sfx(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7161113929356619311) + buf_set_u64(d, 8, 126862113072488) in
+  gm_w2(d, 7161113929356619311, 126862113072488, 0) in
   14 + (_s & 0);
 effect(mmap) fn gm_ev_w_cons_sfx(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7161113929356619311) + buf_set_u64(d, 8, 1697604968) +
-  buf_set_u64(d, 12, 8026308874706120566) + buf_set_u64(d, 20, 125779953677166) in
+  gm_w2(d, 7161113929356619311, 1697604968, 0) +
+  gm_w2(d + 12, 8026308874706120566, 125779953677166, 0) in
   26 + (_s & 0);
 effect(mmap) fn gm_ev_w_ct_sfx(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7021788454466775343) + buf_set_u64(d, 8, 1852795252) +
-  buf_set_u64(d, 12, 7598827579867817263) + buf_set_u64(d, 20, 1663921775) +
-  buf_set_u64(d, 24, 7304684007632237167) + buf_set_u64(d, 32, 1986817910) +
-  buf_set_u64(d, 36, 7021802786688032613) + buf_set_u64(d, 44, 495652336739) in
+  gm_w2(d, 7021788454466775343, 1852795252, 0) +
+  gm_w2(d + 12, 7598827579867817263, 1663921775, 0) +
+  gm_w2(d + 24, 7304684007632237167, 1986817910, 0) +
+  gm_w2(d + 36, 7021802786688032613, 495652336739, 0) in
   49 + (_s & 0);
 effect(mmap) fn gm_ev_w_main_sfx(d:int) -> int =
   let _s =
@@ -940,27 +921,27 @@ effect(mmap) fn gm_ev_w_geo_def(d:int) -> int =
   8 + (_s & 0);
 effect(mmap) fn gm_ev_w_req_def(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7146479743006635621) + buf_set_u64(d, 8, 2975533) in
+  gm_w2(d, 7146479743006635621, 2975533, 0) in
   11 + (_s & 0);
 effect(mmap) fn gm_ev_w_tmp_pfx(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 3275074807475827759) + buf_set_u64(d, 8, 12777933251769957) in
+  gm_w2(d, 3275074807475827759, 12777933251769957, 0) in
   15 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_det(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 8026308938844876077) + buf_set_u64(d, 8, 435610546285) in
+  gm_w2(d, 8026308938844876077, 435610546285, 0) in
   13 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_noiso(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 8030878204395662637) + buf_set_u64(d, 8, 1702125932) in
+  gm_w2(d, 8030878204395662637, 1702125932, 0) in
   12 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_reg(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7957694959391485229) + buf_set_u64(d, 8, 115) in
+  gm_w2(d, 7957694959391485229, 115, 0) in
   9 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_scl(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 8241987958600838445) + buf_set_u64(d, 8, 115) in
+  gm_w2(d, 8241987958600838445, 115, 0) in
   9 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_geo(d:int) -> int =
   let _s =
@@ -968,11 +949,11 @@ effect(mmap) fn gm_ev_w_f_geo(d:int) -> int =
   5 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_regres(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7957694959391485229) + buf_set_u64(d, 8, 32770349001437741) in
+  gm_w2(d, 7957694959391485229, 32770349001437741, 0) in
   15 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_ord(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7020664749254716717) + buf_set_u64(d, 8, 108) in
+  gm_w2(d, 7020664749254716717, 108, 0) in
   9 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_m1(d:int) -> int =
   let _s =
@@ -980,7 +961,7 @@ effect(mmap) fn gm_ev_w_f_m1(d:int) -> int =
   2 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_sclres(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 8241987958600838445) + buf_set_u64(d, 8, 32770349001437741) in
+  gm_w2(d, 8241987958600838445, 32770349001437741, 0) in
   15 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_cli(d:int) -> int =
   let _s =
@@ -988,7 +969,7 @@ effect(mmap) fn gm_ev_w_f_cli(d:int) -> int =
   5 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_st(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7310580710873705773) + buf_set_u64(d, 8, 29811) in
+  gm_w2(d, 7310580710873705773, 29811, 0) in
   10 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_sha(d:int) -> int =
   let _s =
@@ -1000,11 +981,11 @@ effect(mmap) fn gm_ev_w_f_act(d:int) -> int =
   8 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_casdir(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7594244845231877421) + buf_set_u64(d, 8, 114) in
+  gm_w2(d, 7594244845231877421, 114, 0) in
   9 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_vr(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 8227365575038494070) + buf_set_u64(d, 8, 32497648475136869) in
+  gm_w2(d, 8227365575038494070, 32497648475136869, 0) in
   15 + (_s & 0);
 effect(mmap) fn gm_ev_w_f_rb(d:int) -> int =
   let _s =
@@ -1016,15 +997,15 @@ effect(mmap) fn gm_ev_w_n_app(d:int) -> int =
   8 + (_s & 0);
 effect(mmap) fn gm_ev_w_n_bld(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 8030879308017590831) + buf_set_u64(d, 8, 110) in
+  gm_w2(d, 8030879308017590831, 110, 0) in
   9 + (_s & 0);
 effect(mmap) fn gm_ev_w_n_rin(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 3345734071679808047) + buf_set_u64(d, 8, 28265) in
+  gm_w2(d, 3345734071679808047, 28265, 0) in
   10 + (_s & 0);
 effect(mmap) fn gm_ev_w_n_rout(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 3345734071679808047) + buf_set_u64(d, 8, 7632239) in
+  gm_w2(d, 3345734071679808047, 7632239, 0) in
   11 + (_s & 0);
 effect(mmap) fn gm_ev_w_n_ein(d:int) -> int =
   let _s =
@@ -1036,12 +1017,12 @@ effect(mmap) fn gm_ev_w_n_eout(d:int) -> int =
   7 + (_s & 0);
 effect(mmap) fn gm_ev_w_n_ctelf(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7813594056276272943) + buf_set_u64(d, 8, 1667196278) +
-  buf_set_u64(d, 12, 3347409693226331759) + buf_set_u64(d, 20, 6712421) in
+  gm_w2(d, 7813594056276272943, 1667196278, 0) +
+  gm_w2(d + 12, 3347409693226331759, 6712421, 0) in
   23 + (_s & 0);
 effect(mmap) fn gm_ev_w_n_ctbld(d:int) -> int =
   let _s =
-  buf_set_u64(d, 0, 7651163233620091695) + buf_set_u64(d, 8, 7237491) in
+  gm_w2(d, 7651163233620091695, 7237491, 0) in
   11 + (_s & 0);
 effect(mmap) fn gm_ev_w_n_cin(d:int) -> int =
   let _s =
@@ -1203,8 +1184,8 @@ effect(mmap) fn gm_ev_init_consts(mem:int) -> int =
     gm_write_dot(mem+512) + gm_ev_w_cls_def(mem+528) + gm_ev_w_pgen_def(mem+544) + gm_ev_w_scl_def(mem+560) +
     gm_ev_w_geo_def(mem+576) + gm_ev_w_req_def(mem+608) + gm_ev_w_f_det(mem+640) + gm_ev_w_f_noiso(mem+664) +
     gm_ev_w_f_reg(mem+688) + gm_ev_w_f_scl(mem+704) + gm_ev_w_f_geo(mem+720) + gm_ev_w_f_regres(mem+736) +
-    gm_ev_w_f_ord(mem+760) + gm_ev_w_f_m1(mem+776) + gm_p5_w_f_0(mem+784) + gm_p5_w_f_1(mem+792) +
-    gm_p5_w_f_12(mem+800) + gm_ev_w_f_sclres(mem+808) + gm_ev_w_f_cli(mem+832) + gm_ev_w_f_st(mem+848) +
+    gm_ev_w_f_ord(mem+760) + gm_ev_w_f_m1(mem+776) + gm_w1(mem+784, 48, 1) + gm_w1(mem+792, 49, 1) +
+    gm_w1(mem+800, 12849, 2) + gm_ev_w_f_sclres(mem+808) + gm_ev_w_f_cli(mem+832) + gm_ev_w_f_st(mem+848) +
     gm_ev_w_f_sha(mem+864) + gm_ev_w_f_act(mem+880) + gm_ev_w_f_casdir(mem+896) + gm_ev_w_f_vr(mem+912) +
     gm_ev_w_f_rb(mem+936) in
   _w & 0;
@@ -1400,12 +1381,9 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let ic = gm_ev_init_consts(mem) in
   let i0 =
     buf_set_u64(mem+2048,0,0) +
-    buf_set_u64(st,0,2) + buf_set_u64(st,8,argc) + buf_set_u64(st,16,0) +
-    buf_set_u64(st,24,0) + buf_set_u64(st,32,0) + buf_set_u64(st,40,0) +
-    buf_set_u64(st,48,mem+512) + buf_set_u64(st,56,mem+528) + buf_set_u64(st,64,0) +
-    buf_set_u64(st,72,0) + buf_set_u64(st,80,mem+608) + buf_set_u64(st,88,mem+544) +
-    buf_set_u64(st,96,mem+560) + buf_set_u64(st,104,1) + buf_set_u64(st,112,0) +
-    buf_set_u64(st,120,0) + buf_set_u64(st,128,mem+576) + buf_set_u64(st,136,mem) in
+    buf_set_u64(st,0,2) + buf_set_u64(st,8,argc) + gm_w4(st + 16, 0, 0, 0, 0, 0) +
+    buf_set_u64(st,48,mem+512) + buf_set_u64(st,56,mem+528) + gm_w2(st + 64, 0, 0, 0) + buf_set_u64(st,80,mem+608) + buf_set_u64(st,88,mem+544) +
+    buf_set_u64(st,96,mem+560) + gm_w3(st + 104, 1, 0, 0, 0) + buf_set_u64(st,128,mem+576) + buf_set_u64(st,136,mem) in
   let ps = iterate(gm_ev_parse_step, 40, 0 + ((ic + i0) & 0), st) in
   let err = buf_u64(st, 16) + (ps & 0) in
   let root_ptr = buf_u64(st, 48) in
@@ -1520,21 +1498,6 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     let rn = gm_ev_read_file(out_path, out_buf, 16) in
     rn < 8 ? (0 - 999998) : buf_u64(out_buf, 0)
   );
-effect(mmap) fn gm_p5_w_f_m1(d:int) -> int =
-  let a0 = buf_set_u64(d, 0, 12589) in
-  2 + ((a0) & 0);
-effect(mmap) fn gm_p5_w_f_8(d:int) -> int =
-  let a0 = buf_set_u64(d, 0, 56) in
-  1 + ((a0) & 0);
-effect(mmap) fn gm_p5_w_f_1(d:int) -> int =
-  let a0 = buf_set_u64(d, 0, 49) in
-  1 + ((a0) & 0);
-effect(mmap) fn gm_p5_w_f_0(d:int) -> int =
-  let a0 = buf_set_u64(d, 0, 48) in
-  1 + ((a0) & 0);
-effect(mmap) fn gm_p5_w_f_12(d:int) -> int =
-  let a0 = buf_set_u64(d, 0, 12849) in
-  2 + ((a0) & 0);
 effect(mmap) fn gm_p5_w_gov_src(d:int) -> int =
   let a0 = buf_set_u64(d, 0, 8462315872683319599) in
   let a1 = buf_set_u64(d, 8, 7381170486982305138) in
@@ -1713,8 +1676,8 @@ effect(mmap, fs_rw, read, write, close, mkdirat, exit_group) fn gm_do_new(mem:in
 
 effect(mmap) fn gm_ps_init_paths(mem:int, root_ptr:int) -> int =
   let u = gm_ev_init_consts(mem) +
-          gm_p5_w_f_m1(mem + 880) + gm_p5_w_f_8(mem + 896) + gm_p5_w_f_1(mem + 912) +
-          gm_p5_w_f_0(mem + 928) + gm_p5_w_f_12(mem + 944) +
+          gm_w1(mem + 880, 12589, 2) + gm_w1(mem + 896, 56, 1) + gm_w1(mem + 912, 49, 1) +
+          gm_w1(mem + 928, 48, 1) + gm_w1(mem + 944, 12849, 2) +
           gm_p5_w_pdir(mem + 3200, 8673778294353257327, 6877103753375867250, 8463213018320171632, 8315666336107818349, 72) + gm_p5_w_pdir(mem + 3400, 7088511225518842735, 7162256535575670892, 8386097640813652325, 1936141925, 68) +
           gm_p5c_w_cas5(mem + 3600, 7881151332360937331, 7381240851585790049, 8751164148550038367, 1718379822, 44) + gm_p5c_w_cas5(mem + 3800, 6859322189555064691, 6878246128876479858, 7380385139298427239, 0, 40) +
           gm_w_tmp_gs(mem + 6144, 7593682973445928304, 110, 17) + gm_w_tmp_gs(mem + 6208, 7074720112370857328, 28265, 18) + gm_w_tmp_gs(mem + 5632, 3345167874844865904, 30836 | (116 << 16), 19) in
@@ -1822,7 +1785,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
       let u1 = buf_set_u64(ib, 8, gm_ev_pdec(mem, a_op)) + buf_set_u64(ib, 16, gm_ev_pdec(mem, a_sym)) +
                buf_set_u64(ib, 24, gm_ev_pdec(mem, a_law)) + buf_set_u64(ib, 32, gm_ev_pdec(mem, a_eff)) +
                buf_set_u64(ib, 40, gm_ev_pdec(mem, a_bpf)) + buf_set_u64(ib, 48, gm_ev_pdec(mem, a_rep)) +
-               buf_set_u64(ib, 56, 504) + buf_set_u64(ib, 64, 0) +
+               gm_w2(ib + 56, 504, 0, 0) +
                buf_set_u64(ib, 72, v_alo) + buf_set_u64(ib, 80, v_ahi) + buf_set_u64(ib, 88, v_cfg) in
       let rv = gm_p5_run_le64(mem, mem + 5376 + ((u0 + u1) & 0), 12, ib, mem + 6144, mem + 6208, mem + 33000) in
       let _rm = sys_unlinkat((0 - 100), mem + 6144, 0) + sys_unlinkat((0 - 100), mem + 6208, 0) in
@@ -1872,8 +1835,8 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
 
 effect(mmap) fn gm_om_init_paths(mem:int, root_ptr:int) -> int =
   let u = gm_ev_init_consts(mem) +
-          gm_p5_w_f_m1(mem + 880) + gm_p5_w_f_8(mem + 896) + gm_p5_w_f_1(mem + 912) +
-          gm_p5_w_f_0(mem + 928) + gm_p5_w_f_12(mem + 944) +
+          gm_w1(mem + 880, 12589, 2) + gm_w1(mem + 896, 56, 1) + gm_w1(mem + 912, 49, 1) +
+          gm_w1(mem + 928, 48, 1) + gm_w1(mem + 944, 12849, 2) +
           gm_p5_w_offsrc(mem + 3200, 6874009710591635247, 7526485182034830701, 7448795889472073833, 126886997226593, 0, 70) + gm_p5_w_gov_src(mem + 3400) + gm_p5_w_offsrc(mem + 3600, 6877671062971446319, 8458146520110622319, 6879657902025435252, 8386654075301556067, 7563054, 75) +
           gm_p5_w_caso(mem + 3800, 7308602659356370534, 8100120249852322413, 8386097640745821279, 439905234533, 45) + gm_p5_w_caso(mem + 3920, 7020372283204658790, 8025259996162253166, 7290886245644590963, 26220, 42) + gm_p5_w_toa_elf(mem + 4020) +
           gm_w_tmp_gs(mem + 6144, 7593682973445928304, 110, 17) + gm_w_tmp_gs(mem + 6208, 7074720112370857328, 28265, 18) + gm_w_tmp_gs(mem + 5632, 3345167874844865904, 30836 | (116 << 16), 19) in
@@ -1919,20 +1882,11 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let z0 = gm_ev_zero(ib, 96) in
   let r0 = gm_om_check12(mem, om, ib + (z0 & 0), 0) in
   r0 != 0 ? 1 : (
-    let u1 = buf_set_u64(ib, 0, 7) + buf_set_u64(ib, 8, 1024) + buf_set_u64(ib, 16, 1024) +
-             buf_set_u64(ib, 24, 500000) + buf_set_u64(ib, 32, 503715) + buf_set_u64(ib, 40, 2048) +
-             buf_set_u64(ib, 48, 1003715) + buf_set_u64(ib, 56, 7) + buf_set_u64(ib, 64, 8) +
-             buf_set_u64(ib, 72, 12345) + buf_set_u64(ib, 80, 12345) + buf_set_u64(ib, 88, 0) in
+    let u1 = gm_w5(ib, 7, 1024, 1024, 500000, 503715, 0) + gm_w5(ib + 40, 2048, 1003715, 7, 8, 12345, 0) + gm_w2(ib + 80, 12345, 0, 0) in
     gm_om_check12(mem, om, ib + (u1 & 0), 0) != 0 ? 2 : (
-      let u2 = buf_set_u64(ib, 0, 8) + buf_set_u64(ib, 8, 10000) + buf_set_u64(ib, 16, 101) +
-               buf_set_u64(ib, 24, 10) + buf_set_u64(ib, 32, 1) + buf_set_u64(ib, 40, 1) +
-               buf_set_u64(ib, 48, 2) + buf_set_u64(ib, 56, 0) + buf_set_u64(ib, 64, 0) +
-               buf_set_u64(ib, 72, 0) + buf_set_u64(ib, 80, 0) + buf_set_u64(ib, 88, 0) in
+      let u2 = gm_w5(ib, 8, 10000, 101, 10, 1, 0) + gm_w5(ib + 40, 1, 2, 0, 0, 0, 0) + gm_w2(ib + 80, 0, 0, 0) in
       gm_om_check12(mem, om, ib + (u2 & 0), 0) != 0 ? 3 : (
-        let u3 = buf_set_u64(ib, 0, 9) + buf_set_u64(ib, 8, 1) + buf_set_u64(ib, 16, 2) +
-                 buf_set_u64(ib, 24, 1023) + buf_set_u64(ib, 32, 1024) + buf_set_u64(ib, 40, 8) +
-                 buf_set_u64(ib, 48, 8) + buf_set_u64(ib, 56, 500000) + buf_set_u64(ib, 64, 503715) +
-                 buf_set_u64(ib, 72, 7) + buf_set_u64(ib, 80, 7) + buf_set_u64(ib, 88, 327691) in
+        let u3 = gm_w5(ib, 9, 1, 2, 1023, 1024, 0) + gm_w5(ib + 40, 8, 8, 500000, 503715, 7, 0) + gm_w2(ib + 80, 7, 327691, 0) in
         gm_om_check12(mem, om, ib + (u3 & 0), 0) != 0 ? 4 : 0
       )
     )
@@ -1941,25 +1895,13 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_om_run_part2(mem:int) -> int =
   let ib = mem + 32768 in
   let om = mem + 4864 in
-  let u4 = buf_set_u64(ib, 0, 10) + buf_set_u64(ib, 8, 10) + buf_set_u64(ib, 16, 920) +
-           buf_set_u64(ib, 24, 108696) + buf_set_u64(ib, 32, 8) + buf_set_u64(ib, 40, 8) +
-           buf_set_u64(ib, 48, 8) + buf_set_u64(ib, 56, 10) + buf_set_u64(ib, 64, 10) +
-           buf_set_u64(ib, 72, 11) + buf_set_u64(ib, 80, 0) + buf_set_u64(ib, 88, 0) in
+  let u4 = gm_w5(ib, 10, 10, 920, 108696, 8, 0) + gm_w5(ib + 40, 8, 8, 10, 10, 11, 0) + gm_w2(ib + 80, 0, 0, 0) in
   gm_om_check12(mem, om, ib + (u4 & 0), 0) != 0 ? 5 : (
-    let u5 = buf_set_u64(ib, 0, 11) + buf_set_u64(ib, 8, 1050) + buf_set_u64(ib, 16, 10) +
-             buf_set_u64(ib, 24, 11) + buf_set_u64(ib, 32, 2) + buf_set_u64(ib, 40, 500) +
-             buf_set_u64(ib, 48, 600) + buf_set_u64(ib, 56, 1100) + buf_set_u64(ib, 64, 1) +
-             buf_set_u64(ib, 72, 2) + buf_set_u64(ib, 80, 12345) + buf_set_u64(ib, 88, 961276032) in
+    let u5 = gm_w5(ib, 11, 1050, 10, 11, 2, 0) + gm_w5(ib + 40, 500, 600, 1100, 1, 2, 0) + gm_w2(ib + 80, 12345, 961276032, 0) in
     gm_om_check12(mem, om, ib + (u5 & 0), 0) != 0 ? 6 : (
-      let u6 = buf_set_u64(ib, 0, 12) + buf_set_u64(ib, 8, 10000) + buf_set_u64(ib, 16, 250) +
-               buf_set_u64(ib, 24, 250) + buf_set_u64(ib, 32, 9750) + buf_set_u64(ib, 40, 1) +
-               buf_set_u64(ib, 48, 7) + buf_set_u64(ib, 56, 8) + buf_set_u64(ib, 64, 99) +
-               buf_set_u64(ib, 72, 1) + buf_set_u64(ib, 80, 11111) + buf_set_u64(ib, 88, 22222) in
+      let u6 = gm_w5(ib, 12, 10000, 250, 250, 9750, 0) + gm_w5(ib + 40, 1, 7, 8, 99, 1, 0) + gm_w2(ib + 80, 11111, 22222, 0) in
       gm_om_check12(mem, om, ib + (u6 & 0), 0) != 0 ? 7 : (
-        let u7 = buf_set_u64(ib, 0, 13) + buf_set_u64(ib, 8, 101) + buf_set_u64(ib, 16, 101) +
-                 buf_set_u64(ib, 24, 101) + buf_set_u64(ib, 32, 101) + buf_set_u64(ib, 40, 0) +
-                 buf_set_u64(ib, 48, 1) + buf_set_u64(ib, 56, 0) + buf_set_u64(ib, 64, 9) +
-                 buf_set_u64(ib, 72, 9) + buf_set_u64(ib, 80, 101) + buf_set_u64(ib, 88, 1) in
+        let u7 = gm_w5(ib, 13, 101, 101, 101, 101, 0) + gm_w5(ib + 40, 0, 1, 0, 9, 9, 0) + gm_w2(ib + 80, 101, 1, 0) in
         gm_om_check12(mem, om, ib + (u7 & 0), 0) != 0 ? 8 : 0
       )
     )
@@ -1970,7 +1912,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let z0 = gm_ev_zero(ib, 64) in
   let g1 = gm_p5_run_le64(mem, mem + 5120 + (z0 & 0), 8, ib, mem + 6144, mem + 6208, mem + 33000) in
   g1 != (0 - 1) ? 9 : (
-    let u = buf_set_u64(ib, 0, 1) + buf_set_u64(ib, 8, 1) in
+    let u = gm_w2(ib, 1, 1, 0) in
     let g2 = gm_p5_run_le64(mem, mem + 5120 + (u & 0), 8, ib, mem + 6144, mem + 6208, mem + 33000) in
     g2 != 9001 ? 10 : (
       let u2 = buf_set_u64(ib, 0, 0) in
@@ -2047,81 +1989,6 @@ effect(mmap) fn gm_p5b_w_hdr(d:int) -> int =
   let _c6 = buf_set_u64(d, 48, 7953758733700630894) in
   let _c7 = buf_set_u64(d, 56, 100) in
   (_c0 + _c1 + _c2 + _c3 + _c4 + _c5 + _c6 + _c7) & 0;
-effect(mmap) fn gm_p5b_w_tsv_sfx(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 7162245557609128751) in
-  let _c1 = buf_set_u64(d, 8, 130238242517867) in
-  (_c0 + _c1) & 0;
-effect(mmap) fn gm_p5b_w_trig_tsv(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 7738140083767699811) in
-  let _c1 = buf_set_u64(d, 8, 508743134835) in
-  (_c0 + _c1) & 0;
-effect(mmap) fn gm_p5b_w_trig_seed(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 7021802808247545698) in
-  let _c1 = buf_set_u64(d, 8, 7306372609525362544) in
-  let _c2 = buf_set_u64(d, 16, 3762299225194901092) in
-  let _c3 = buf_set_u64(d, 24, 1718379822) in
-  (_c0 + _c1 + _c2 + _c3) & 0;
-effect(mmap) fn gm_p5b_w_sh(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 29400045130965551) in
-  (_c0) & 0;
-effect(mmap) fn gm_p5b_w_dash_c(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 25389) in
-  (_c0) & 0;
-effect(mmap) fn gm_p5b_w_inc_elf(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 8319398009853145903) in
-  let _c1 = buf_set_u64(d, 8, 8315665150698156079) in
-  let _c2 = buf_set_u64(d, 16, 8242553141870159663) in
-  let _c3 = buf_set_u64(d, 24, 6875977883784146277) in
-  let _c4 = buf_set_u64(d, 32, 7810700137594451298) in
-  let _c5 = buf_set_u64(d, 40, 102) in
-  (_c0 + _c1 + _c2 + _c3 + _c4 + _c5) & 0;
-effect(mmap) fn gm_p5b_w_inc_src(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 8319398009853145903) in
-  let _c1 = buf_set_u64(d, 8, 8315665150698156079) in
-  let _c2 = buf_set_u64(d, 16, 8242553141870159663) in
-  let _c3 = buf_set_u64(d, 24, 6875977883784146277) in
-  let _c4 = buf_set_u64(d, 32, 8315666245813368162) in
-  let _c5 = buf_set_byte(d, 40, 0) in
-  (_c0 + _c1 + _c2 + _c3 + _c4 + _c5) & 0;
-effect(mmap) fn gm_p5b_w_cdir(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 7161113929356619311) in
-  let _c1 = buf_set_u64(d, 8, 7146423380196943208) in
-  let _c2 = buf_set_u64(d, 16, 7310012246412718945) in
-  let _c3 = buf_set_u64(d, 24, 100) in
-  (_c0 + _c1 + _c2 + _c3) & 0;
-effect(mmap) fn gm_p5b_w_f_ri(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 8533317935374150957) in
-  let _c1 = buf_set_u64(d, 8, 8390891584407285093) in
-  let _c2 = buf_set_u64(d, 16, 115) in
-  (_c0 + _c1 + _c2) & 0;
-effect(mmap) fn gm_p5b_w_vp_pfx(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 6877954509372224559) in
-  let _c1 = buf_set_u64(d, 8, 1597141110) in
-  (_c0 + _c1) & 0;
-effect(mmap) fn gm_p5b_w_vp_sfx(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 1718379822) in
-  (_c0) & 0;
-effect(mmap) fn gm_p5b_w_pass_tok(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 2482456962322952994) in
-  let _c1 = buf_set_u64(d, 8, 9661766251323962) in
-  (_c0 + _c1) & 0;
-effect(mmap) fn gm_p5b_w_det_tok(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 13856193514923042) in
-  (_c0) & 0;
-effect(mmap) fn gm_p5b_w_zl_tok(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 7596551603732445730) in
-  let _c1 = buf_set_u64(d, 8, 211428729698) in
-  (_c0 + _c1) & 0;
-effect(mmap) fn gm_p5b_w_out_cap(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 6877954509372224559) in
-  let _c1 = buf_set_u64(d, 8, 3347429544242081910) in
-  let _c2 = buf_set_u64(d, 16, 7633012) in
-  (_c0 + _c1 + _c2) & 0;
-effect(mmap) fn gm_p5b_w_mask_def(d:int) -> int =
-  let _c0 = buf_set_u64(d, 0, 858796339) in
-  (_c0) & 0;
-
-// ---- Byte-slice helpers for ci-graph (zero recursion) ----
 effect(mmap) fn gm_cg_eq_sub_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 : (
     let a = buf_u64(ctx, 0) in
@@ -2422,7 +2289,7 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4) fn gm_c
             let _cc = buf_set_u64(ctx + 960, 0, cb) + buf_set_u64(ctx + 960, 8, lp + cmd_o) in
             let _cp = iterate(gm_cg_copy_n_step, cmd_l, 0 + (_cc & 0), ctx + 960) in
             let _cz = buf_set_byte(cb, cmd_l, 0) in
-            let _sh = gm_p5b_w_sh(ctx + 640) + gm_p5b_w_dash_c(ctx + 660) in
+            let _sh = gm_w1(ctx + 640, 29400045130965551, 0) + gm_w1(ctx + 660, 25389, 0) in
             let av = ctx + 700 in
             let _av = buf_set_u64(av, 0, ctx + 640) + buf_set_u64(av, 8, ctx + 660) + buf_set_u64(av, 16, cb) + buf_set_u64(av, 24, 0) + buf_set_u64(ctx + 750, 0, 0) in
             let rc = gm_run_redir(ctx + 640 + ((_tot + _cp + _cz + _sh + _av) & 0), av, ctx + 750, 0, 0, ctx + 768) in
@@ -2532,7 +2399,7 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
     sys_exit(2 + (_w & 0))
   ) : (
     let mode_ptr = gm_arg(mem, base) in
-    let _ts = gm_p5b_w_tsv_sfx(mem + 3000) in
+    let _ts = gm_w2(mem + 3000, 7162245557609128751, 130238242517867, 0) in
     let _tp = gm_ev_join(mem, mem + 3072, root_ptr, mem + 3000 + (_ts & 0)) in
     let buf = sys_mmap_rw(524288) in
     let meta = sys_mmap_rw(65536) in
@@ -2577,13 +2444,13 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
         let fbase = base + 1 + is_dry in
         let nfiles = argc > fbase ? (argc - fbase) : 0 in
         let amode = is_run == 1 ? (is_dry == 1 ? 2 : 3) : (gm_p5b_is_aff_ids(mode_ptr) == 1 ? 1 : 0) in
-        let _gt = gm_p5b_w_trig_tsv(mem + 8208) + gm_p5b_w_trig_seed(mem + 8256) + buf_set_u64(mem + 8192, 0, fbase) + buf_set_u64(mem + 8192, 8, mem) in
+        let _gt = gm_w2(mem + 8208, 7738140083767699811, 508743134835, 0) + gm_w4(mem + 8256, 7021802808247545698, 7306372609525362544, 3762299225194901092, 1718379822, 0) + buf_set_u64(mem + 8192, 0, fbase) + buf_set_u64(mem + 8192, 8, mem) in
         let gall = nfiles > 0 ? iterate(gm_cg_gall_step, nfiles, 0 + (_gt & 0), mem + 8192) : 0 in
         let ctx = mem + 8192 in
         let _w = buf_set_u64(ctx, 0, buf) + buf_set_u64(ctx, 8, meta) +
                  buf_set_u64(ctx, 16, amode) + buf_set_u64(ctx, 24, fbase) +
                  buf_set_u64(ctx, 32, nfiles) + buf_set_u64(ctx, 40, gall) +
-                 buf_set_u64(ctx, 48, 0) + buf_set_u64(ctx, 56, 0) in
+                 gm_w2(ctx + 48, 0, 0, 0) in
         let passed = nfiles > 0 ? iterate(gm_cg_aff_step, nlines, 0 + (_w & 0), ctx) : 0 in
         let tot = buf_u64(ctx, 48) in
         let bad = buf_u64(ctx, 56) in
@@ -2613,11 +2480,11 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   ) : (
     let _s = gm_ev_w_seed_sfx(mem + 3000) + gm_ev_w_cas_sfx(mem + 3080) +
              gm_p5c_w_cas(mem + 3140, 3342916023612497779, 6712421, 0, 0) + gm_p5c_w_cas(mem + 3200, 6875710706652766067, 7810700141821911395, 102, 0) +
-             gm_p5b_w_cdir(mem + 3260) + gm_p5b_w_inc_elf(mem + 3320) +
-             gm_p5c_w_cas(mem + 3380, 7882832494161649523, 8458427969251339877, 28829629450316905, 0) + gm_p5b_w_inc_src(mem + 3440) +
+             gm_w4(mem + 3260, 7161113929356619311, 7146423380196943208, 7310012246412718945, 100, 0) + gm_p5b_w_inc(mem + 3320, 7810700137594451298, 102, 0) +
+             gm_p5c_w_cas(mem + 3380, 7882832494161649523, 8458427969251339877, 28829629450316905, 0) + gm_p5b_w_inc(mem + 3440, 8315666245813368162, -1, 0) +
              gm_ev_w_f_det(mem + 640) + (gm_ev_w_f_cli(mem + 3500) & 0) +
              (gm_ev_w_f_reg(mem + 3520) & 0) + (gm_ev_w_f_scl(mem + 3540) & 0) +
-             (gm_p5_w_f_0(mem + 3560) & 0) + gm_p5b_w_f_ri(mem + 3580) +
+             (gm_w1(mem + 3560, 48, 1) & 0) + gm_w3(mem + 3580, 8533317935374150957, 8390891584407285093, 115, 0) +
              gm_w_tmp_gs(mem + 5632, 3345167874844865904, 30836 | (116 << 16), 19) in
     let _j = gm_ev_join(mem, mem + 4096, root_ptr, mem + 3000 + (_s & 0)) +
              gm_ev_join(mem, mem + 4352, root_ptr, mem + 3140) +
@@ -2660,7 +2527,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let opt_start = base + 2 + is_o in
           let _e = buf_set_u64(mem + 2048, 0, 0) in
           // Fast-path warm CAS build: prefer repo .gs-cache/cas/gs_chunk_cache.elf, fallback to /usr/local/libexec/gs/gs_chunk_cache.elf
-          let _wsol = gm_p5c_w_sys_o32link(mem + 6144) in
+          let _wsol = gm_p5c_w_usrlib(mem + 6144, 7160560054702728031, 7380385139297641313, 1, 41) in
           let cc_bin = gm_p5_exists(mem + 4608 + ((_j + _wsol) & 0)) == 1 ? (mem + 4608) : (mem + 6144) in
           let cas_ok = (opt_start == argc && gm_p5_exists(mem + 4352) == 1 && gm_p5_exists(cc_bin) == 1) ? 1 : 0 in
           let cas_rc = cas_ok == 1 ? (
@@ -2701,9 +2568,9 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
     let mem = buf_u64(ctx, 16) in
     let fpath = gm_arg(mem, fbase + i) in
     let out_p = ctx + 1024 in
-    let _op = gm_p5b_w_vp_pfx(out_p) + gm_p5b_w_vp_sfx(out_p + 13) in
+    let _op = gm_w2(out_p, 6877954509372224559, 1597141110, 0) + gm_w1(out_p + 13, 1718379822, 0) in
     let cap_p = ctx + 1152 in
-    let _cp = gm_p5b_w_out_cap(cap_p) in
+    let _cp = gm_w3(cap_p, 6877954509372224559, 3347429544242081910, 7633012, 0) in
     let av = ctx + 256 in
     let _a = buf_set_u64(av, 0, seed) +
              buf_set_u64(av, 8, ctx + 512) +
@@ -2759,10 +2626,10 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
         let _ws = gm_ev_w_seed_sfx(mem + 3000) in
         let _js = gm_ev_join(mem, mem + 4096, root_ptr, mem + 3000 + (_ws & 0)) in
         let _f = gm_ev_w_f_det(ctx + 512) + (gm_ev_w_f_cli(ctx + 544) & 0) +
-                 (gm_ev_w_f_reg(ctx + 560) & 0) + (gm_p5_w_f_0(ctx + 576) & 0) +
-                 (gm_ev_w_f_scl(ctx + 592) & 0) + gm_p5b_w_pass_tok(ctx + 608) +
-                 gm_p5b_w_det_tok(ctx + 640) + gm_p5b_w_zl_tok(ctx + 656) +
-                 gm_p5b_w_mask_def(ctx + 700) in
+                 (gm_ev_w_f_reg(ctx + 560) & 0) + (gm_w1(ctx + 576, 48, 1) & 0) +
+                 (gm_ev_w_f_scl(ctx + 592) & 0) + gm_w2(ctx + 608, 2482456962322952994, 9661766251323962, 0) +
+                 gm_w1(ctx + 640, 13856193514923042, 0) + gm_w2(ctx + 656, 7596551603732445730, 211428729698, 0) +
+                 gm_w1(ctx + 700, 858796339, 0) in
         let _c = buf_set_u64(ctx, 0, base + 1) + buf_set_u64(ctx, 8, mem + 4096) + buf_set_u64(ctx, 16, mem) in
         let nfiles = argc - (base + 1) in
         let ok = iterate(gm_vp2_file_step, nfiles, 0 + ((_js + _f + _c) & 0), ctx) in
@@ -2828,98 +2695,6 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
   );
 
 effect(mmap, write)
-effect(mmap) fn gm_p5c_w_5(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 7165064483209180463) in
-  let q1 = buf_set_u64(d, 8, 8675448462125263969) in
-  let q2 = buf_set_u64(d, 16, 8315667409661813605) in
-  let q3 = buf_set_u64(d, 24, 7238537354835881311) in
-  let q4 = buf_set_u64(d, 32, 112615740043113) in
-  38 + ((q0 + q1 + q2 + q3 + q4) & 0);
-effect(mmap) fn gm_p5c_w_sys_o32link(d:int) -> int =
-  let _q = (buf_set_u64(d, 0, 7165064483209180463) + buf_set_u64(d, 8, 8675448462125263969) + buf_set_u64(d, 16, 8315667409661813605) + buf_set_u64(d, 24, 7160560054702728031) + buf_set_u64(d, 32, 7380385139297641313) + buf_set_byte(d, 40, 0)) & 0 in
-  41 + _q;
-effect(mmap) fn gm_p5c_w_8(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 7165064483209180463) in
-  let q1 = buf_set_u64(d, 8, 8675448462125263969) in
-  let q2 = buf_set_u64(d, 16, 8315667409661813605) in
-  let q3 = buf_set_u64(d, 24, 7161113043499446111) in
-  let q4 = buf_set_u64(d, 32, 7380385139281257835) in
-  let q5 = buf_set_u64(d, 40, 0) in
-  40 + ((q0 + q1 + q2 + q3 + q4 + q5) & 0);
-effect(mmap) fn gm_p5c_w_10(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 1953066341) in
-  4 + ((q0) & 0);
-effect(mmap) fn gm_p5c_w_11(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 8243124630419564908) in
-  let q1 = buf_set_u64(d, 8, 7956073) in
-  11 + ((q0 + q1) & 0);
-effect(mmap) fn gm_p5c_w_12(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 1802398060) in
-  4 + ((q0) & 0);
-effect(mmap) fn gm_p5c_w_13(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 7953758467211490095) in
-  let q1 = buf_set_u64(d, 8, 3706232096036316777) in
-  let q2 = buf_set_u64(d, 16, 50) in
-  17 + ((q0 + q1 + q2) & 0);
-effect(mmap) fn gm_p5c_w_15(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 431315580258) in
-  5 + ((q0) & 0);
-effect(mmap) fn gm_p5c_w_16(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 7236828772805731119) in
-  let q1 = buf_set_u64(d, 8, 7521905802273059937) in
-  let q2 = buf_set_u64(d, 16, 8030879308269183845) in
-  let q3 = buf_set_u64(d, 24, 110) in
-  25 + ((q0 + q1 + q2 + q3) & 0);
-effect(mmap) fn gm_p5c_w_17(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 8319381564436605283) in
-  let q1 = buf_set_u64(d, 8, 0) in
-  8 + ((q0 + q1) & 0);
-effect(mmap) fn gm_p5c_w_19(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 8443532915428306221) in
-  let q1 = buf_set_u64(d, 8, 133522705835379) in
-  14 + ((q0 + q1) & 0);
-effect(mmap) fn gm_p5c_w_20(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 8803820885617945901) in
-  let q1 = buf_set_u64(d, 8, 133522705576549) in
-  14 + ((q0 + q1) & 0);
-effect(mmap) fn gm_p5c_w_21(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 8247343761545191983) in
-  let q1 = buf_set_u64(d, 8, 7310236593828098145) in
-  let q2 = buf_set_u64(d, 16, 3917909816997995621) in
-  let q3 = buf_set_u64(d, 24, 439905234484) in
-  29 + ((q0 + q1 + q2 + q3) & 0);
-effect(mmap) fn gm_p5c_w_22(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 8026308938844876077) in
-  let q1 = buf_set_u64(d, 8, 435610546285) in
-  13 + ((q0 + q1) & 0);
-
-effect(mmap) fn gm_p5c_w_31(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 8026381506781016098) in
-  let q1 = buf_set_u64(d, 8, 7957695011148355180) in
-  let q2 = buf_set_u64(d, 16, 34) in
-  17 + ((q0 + q1 + q2) & 0);
-effect(mmap) fn gm_p5c_w_39(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 4854687173319807815) in
-  let q1 = buf_set_u64(d, 8, 21197747927598408) in
-  15 + ((q0 + q1) & 0);
-effect(mmap) fn gm_p5c_w_40(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 4926744767357735751) in
-  let q1 = buf_set_u64(d, 8, 5426623499732271951) in
-  let q2 = buf_set_u64(d, 16, 0) in
-  16 + ((q0 + q1 + q2) & 0);
-effect(mmap) fn gm_p5c_w_41(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 8245935277855697186) in
-  let q1 = buf_set_u64(d, 8, 111555105798690) in
-  14 + ((q0 + q1) & 0);
-effect(mmap) fn gm_p5c_w_42(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 3258955099228037922) in
-  let q1 = buf_set_u64(d, 8, 215557222963) in
-  13 + ((q0 + q1) & 0);
-effect(mmap) fn gm_p5c_w_43(d:int) -> int =
-  let q0 = buf_set_u64(d, 0, 3258955099228037922) in
-  let q1 = buf_set_u64(d, 8, 211262255667) in
-  13 + ((q0 + q1) & 0);
-
 effect(mmap) fn gm_ev_copy_argv_step(acc:int, i:int, ctx:int) -> int =
   let dst = buf_u64(ctx, 0) in
   let base = buf_u64(ctx, 8) in
@@ -2980,7 +2755,7 @@ effect(mmap, write, execve, exit_group) fn gm_p5c_mcp_selftest(mem:int, bin:int)
         sys_exit(1 + (_f & 0))
       ) : (
         let ok =
-          (let _wn = gm_p5c_w_31(mem + 12256) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 17)) == 0 ? 0 :
+          (let _wn = gm_w3(mem + 12256, 8026381506781016098, 7957695011148355180, 34, 17) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 17)) == 0 ? 0 :
       (let _wn = gm_p5c_w_name(mem + 12256, 37814710924642, 14) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 14)) == 0 ? 0 :
       (let _wn = gm_p5c_w_name(mem + 12256, 577664370, 12) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 12)) == 0 ? 0 :
       (let _wn = gm_p5c_w_name(mem + 12256, 147982607732, 13) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 13)) == 0 ? 0 :
@@ -2988,11 +2763,11 @@ effect(mmap, write, execve, exit_group) fn gm_p5c_mcp_selftest(mem:int, bin:int)
       (let _wn = gm_p5c_w_name(mem + 12256, 147713843564, 13) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 13)) == 0 ? 0 :
       (let _wn = gm_p5c_w_name(mem + 12256, 37905005639025, 14) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 14)) == 0 ? 0 :
       (let _wn = gm_p5c_w_name(mem + 12256, 9695972227772260, 15) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 15)) == 0 ? 0 :
-      (let _wn = gm_p5c_w_39(mem + 12256) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 15)) == 0 ? 0 :
-      (let _wn = gm_p5c_w_40(mem + 12256) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 16)) == 0 ? 0 :
-      (let _wn = gm_p5c_w_41(mem + 12256) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 14)) == 0 ? 0 :
-      (let _wn = gm_p5c_w_42(mem + 12256) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 13)) == 0 ? 0 :
-      (let _wn = gm_p5c_w_43(mem + 12256) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 13)) == 0 ? 0 :
+      (let _wn = gm_w2(mem + 12256, 4854687173319807815, 21197747927598408, 15) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 15)) == 0 ? 0 :
+      (let _wn = gm_w3(mem + 12256, 4926744767357735751, 5426623499732271951, 0, 16) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 16)) == 0 ? 0 :
+      (let _wn = gm_w2(mem + 12256, 8245935277855697186, 111555105798690, 14) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 14)) == 0 ? 0 :
+      (let _wn = gm_w2(mem + 12256, 3258955099228037922, 215557222963, 13) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 13)) == 0 ? 0 :
+      (let _wn = gm_w2(mem + 12256, 3258955099228037922, 211262255667, 13) in gm_p5c_contains(mem + 12000, outb, nread, mem + 12256 + (_wn & 0), 13)) == 0 ? 0 :
       1 in
         ok == 1 ? (
           let _o = sys_write(1, "GS_MCP_SELFTEST=PASS tools=7 nul=0\n", 35) in
@@ -3009,7 +2784,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
   let root_ptr = gm_root_ptr(mem, has_root) in
-  let _ws = gm_p5c_w_5(mem + 1024) in
+  let _ws = gm_p5c_w_usrlib(mem + 1024, 7238537354835881311, 112615740043113, 0, 38) in
   let bin = gm_p5_exists(mem + 1024 + (_ws & 0)) == 1 ? (mem + 1024) : (
     let _wc = gm_p5c_w_cas(mem + 3000, 8391155467030454131, 28829629451037028, 0, 31) in
     let _j = gm_ev_join(mem, mem + 1280, root_ptr, mem + 3000 + (_wc & 0)) in
@@ -3051,7 +2826,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
   let root_ptr = gm_root_ptr(mem, has_root) in
   let _wc = gm_p5c_w_cas(mem + 3000, 6875710706652766067, 7810700141821911395, 102, 33) in
   let _jc = gm_ev_join(mem, mem + 1024, root_ptr, mem + 3000 + (_wc & 0)) in
-  let _wsol = gm_p5c_w_sys_o32link(mem + 1792) in
+  let _wsol = gm_p5c_w_usrlib(mem + 1792, 7160560054702728031, 7380385139297641313, 1, 41) in
   let o32_bin = gm_p5_exists(mem + 1024 + ((_jc + _wsol) & 0)) == 1 ? (mem + 1024) :
                 (gm_p5_exists(mem + 1792) == 1 ? (mem + 1792) : (mem + 1024)) in
   argc <= base ? (
@@ -3065,7 +2840,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
         let _w = sys_write(2, "O32_USAGE: gs o32 compile|compile-verify <cache_dir> <out_elf> <mod1.gs> [mod2.gs ...]\n", 87) in
         sys_exit(2 + (_w & 0))
       ) : (
-        let _wbs = gm_p5c_w_8(mem + 1280) in
+        let _wbs = gm_p5c_w_usrlib(mem + 1280, 7161113043499446111, 7380385139281257835, 2, 40) in
         let be_bin = gm_p5_exists(mem + 1280 + (_wbs & 0)) == 1 ? (mem + 1280) : (
           let _wbc = gm_p5c_w_cas(mem + 3100, 7017275838612594547, 7810700137627741027, 102, 33) in
           let _jb = gm_ev_join(mem, mem + 1536, root_ptr, mem + 3100 + (_wbc & 0)) in
@@ -3073,7 +2848,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
         ) in
         let cdir = gm_arg(mem, base + 1) in
         let out_elf = gm_arg(mem, base + 2) in
-        let _we = gm_p5c_w_10(mem + 3200) in
+        let _we = gm_w1(mem + 3200, 1953066341, 4) in
         let av1 = mem + 2048 in
         let nmods = argc - (base + 3) in
         let _a0 = buf_set_u64(av1, 0, be_bin) + buf_set_u64(av1, 8, mem + 3200) + buf_set_u64(av1, 16, cdir) in
@@ -3082,8 +2857,8 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
         let _ae = buf_set_u64(av1, (nmods + 3) * 8, 0) in
         let rc1 = gm_p5c_run_wait(be_bin + ((_ac + _ae) & 0), av1) in
         rc1 != 0 ? sys_exit(rc1) : (
-          let _wl = gm_p5c_is_cmpv(sub) == 1 ? gm_p5c_w_11(mem + 3232) : gm_p5c_w_12(mem + 3232) in
-          let _wm = gm_p5c_w_13(mem + 3264) in
+          let _wl = gm_p5c_is_cmpv(sub) == 1 ? gm_w2(mem + 3232, 8243124630419564908, 7956073, 11) : gm_w1(mem + 3232, 1802398060, 4) in
+          let _wm = gm_w3(mem + 3264, 7953758467211490095, 3706232096036316777, 50, 17) in
           let _jm = gm_ev_join(mem, mem + 3400, cdir, mem + 3264 + (_wm & 0)) in
           let av2 = mem + 2048 in
           let _b = buf_set_u64(av2, 0, o32_bin) + buf_set_u64(av2, 8, mem + 3232) +
@@ -3103,7 +2878,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
         let _c = buf_set_u64(mem + 8000, 16, mem) + buf_set_u64(mem + 8000, 0, fd) + buf_set_u64(mem + 8000, 8, base + 3) in
         let _wr = iterate(gm_p5c_write_arg_line_step, nitems, 0 + (_c & 0), mem + 8000) in
         let _cl = sys_close(fd) in
-        let _wl = gm_p5c_is_link(sub) == 1 ? gm_p5c_w_15(mem + 3232) : gm_p5c_w_12(mem + 3232) in
+        let _wl = gm_p5c_is_link(sub) == 1 ? gm_w1(mem + 3232, 431315580258, 5) : gm_w1(mem + 3232, 1802398060, 4) in
         let av = mem + 2048 in
         let _b = buf_set_u64(av, 0, o32_bin) + buf_set_u64(av, 8, mem + 3232) +
                  buf_set_u64(av, 16, cdir) + buf_set_u64(av, 24, mem + 3400) +
@@ -3145,7 +2920,7 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_cistats(mem:int, arg
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
   let root_ptr = gm_root_ptr(mem, has_root) in
-  let _wd = gm_p5c_w_16(mem + 3000) in
+  let _wd = gm_w4(mem + 3000, 7236828772805731119, 7521905802273059937, 8030879308269183845, 110, 25) in
   let _jd = gm_ev_join(mem, mem + 1280, root_ptr, mem + 3000 + (_wd & 0)) in
   let _c0 = buf_set_u64(mem + 8000, 16, mem) + buf_set_u64(mem + 8000, 0, base) + buf_set_u64(mem + 8000, 8, mem + 1280 + (_jd & 0)) in
   let n = argc - base in
@@ -3155,7 +2930,7 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_cistats(mem:int, arg
     mode == 0 ? (
       let _wu = gm_p5c_w_cas(mem + 3100, 7307484473396125555, 439905234532, 0, 29) in
       let _ju = gm_ev_join(mem, mem + 1024, root_ptr, mem + 3100 + (_wu & 0)) in
-      let _wc = gm_p5c_w_17(mem + 3200) in
+      let _wc = gm_w2(mem + 3200, 8319381564436605283, 0, 8) in
       let av = mem + 2048 in
       let _a = buf_set_u64(av, 0, mem + 1024) + buf_set_u64(av, 8, mem + 3200) +
                buf_set_u64(av, 16, cat_ptr) + buf_set_u64(av, 24, 0) in
@@ -3163,7 +2938,7 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_cistats(mem:int, arg
     ) : (
       let _ws = gm_p5c_w_cas0(mem + 3100, 8386093242581737331, 7380385139331656801, 32) in
       let _js = gm_ev_join(mem, mem + 1024, root_ptr, mem + 3100 + (_ws & 0)) in
-      let _wm = mode == 1 ? gm_p5c_w_19(mem + 3200) : gm_p5c_w_20(mem + 3200) in
+      let _wm = mode == 1 ? gm_w2(mem + 3200, 8443532915428306221, 133522705835379, 14) : gm_w2(mem + 3200, 8803820885617945901, 133522705576549, 14) in
       let av = mem + 2048 in
       let _a = buf_set_u64(av, 0, mem + 1024) + buf_set_u64(av, 8, mem + 3200) +
                buf_set_u64(av, 16, cat_ptr) + buf_set_u64(av, 24, 0) in
@@ -3175,9 +2950,9 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, arg
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
   let root_ptr = gm_root_ptr(mem, has_root) in
-  let _ws = gm_p5c_w_21(mem + 3000) in
+  let _ws = gm_w4(mem + 3000, 8247343761545191983, 7310236593828098145, 3917909816997995621, 439905234484, 29) in
   let _js = gm_ev_join(mem, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
-  let _wd = gm_p5c_w_22(mem + 3200) in
+  let _wd = gm_w2(mem + 3200, 8026308938844876077, 435610546285, 13) in
   let av = mem + 2048 in
   let n = argc - base in
   let _a0 = buf_set_u64(av, 0, mem + 1024) + buf_set_u64(av, 8, mem + 3200) in
@@ -3252,14 +3027,6 @@ effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fo
 
 effect(mmap)
 
-
-effect(mmap) fn ga_join(mem:int, out:int, a:int, b:int) -> int =
-  let na = gm_cstr_len(a) in
-  let nb = gm_cstr_len(b) in
-  let _p1 = gm_copy_bytes(mem + 96, out, 0, a, na) in
-  let _p2 = gm_copy_bytes(mem + 96, out, na, b, nb) in
-  let _z = buf_set_byte(out, na + nb, 0) in
-  (na + nb) + ((_p1 + _p2 + _z) & 0);
 
 effect(mmap) fn ga_copy_argv_step(acc:int, i:int, ctx:int) -> int =
   let av = buf_u64(ctx, 0) in
@@ -3653,7 +3420,7 @@ effect(mmap) fn ga_emit_route(mem:int, sub:int) -> int =
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_check(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
     let _ws = ga_w_scripts_gs(mem + 3000) in
-    let _j = ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
+    let _j = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
     let _wc = ga_w_canon(mem + 3200) + ga_w_check(mem + 3216) in
     let av = mem + 2048 in
     let _a = buf_set_u64(av, 0, mem + 1024) + buf_set_u64(av, 8, mem + 3200) + buf_set_u64(av, 16, mem + 3216) + buf_set_u64(av, 24, 0) in
@@ -3670,7 +3437,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_chec
     ) :
     ga_is_rtr_st(sub) == 1 ? (
       let _wr = ga_w_rtr_bin(mem + 3000) in
-      let _j = ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_wr & 0)) in
+      let _j = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (_wr & 0)) in
       gm_p5_exists(mem + 1024 + (_j & 0)) == 0 ? (
         let _w = sys_write(2, "ERR: gs_cli_router_selftest.elf missing\n", 40) in
         sys_exit(127 + (_w & 0))
@@ -3690,7 +3457,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_chec
     ) :
     (ga_is_canon(sub) == 1 || ga_is_verify(sub) == 1 || ga_is_lint(sub) == 1) ? (
       let _ws = ga_w_scripts_gs(mem + 3000) in
-      let _j = ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
+      let _j = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
       let av = mem + 2048 in
       let n = argc - base in
       ga_exec_pass1(mem, base, n + (_j & 0))
@@ -3701,7 +3468,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_chec
       sys_exit(2 + (_w & 0))
     ) : (
       let _ws = ga_w_scripts_gs(mem + 3000) in
-      let _j = ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
+      let _j = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
       let _wv = ga_w_verify(mem + 3200) in
       let av = mem + 2048 in
       let n = argc - base in
@@ -3726,7 +3493,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_lint
         gu_cmd_audit_tree(_gb, argc)
       ) : (
         let _wc = ga_w_canon_bin(mem + 3000) in
-        let _j2 = ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_wc & 0)) in
+        let _j2 = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (_wc & 0)) in
         gm_p5_exists(mem + 1024 + (_j2 & 0)) == 0 ? (
           let _w = sys_write(2, "ERR: gs_canon.elf missing\n", 26) in
           sys_exit(127 + (_w & 0))
@@ -3736,7 +3503,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_lint
       )
     ) : (
       let _wc = ga_w_canon_bin(mem + 3000) in
-      let _j2 = ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_wc & 0)) in
+      let _j2 = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (_wc & 0)) in
       gm_p5_exists(mem + 1024 + (_j2 & 0)) == 0 ? (
         let _w = sys_write(2, "ERR: gs_canon.elf missing\n", 26) in
         sys_exit(127 + (_w & 0))
@@ -3755,7 +3522,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_cano
     sys_exit(2 + (_w & 0))
   ) : (
     let _wc = ga_w_canon_bin(mem + 3000) in
-    let _j = ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_wc & 0)) in
+    let _j = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (_wc & 0)) in
     gm_p5_exists(mem + 1024 + (_j & 0)) == 0 ? (
       let _w = sys_write(2, "ERR: gs_canon.elf missing\n", 26) in
       sys_exit(127 + (_w & 0))
@@ -3801,7 +3568,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_test
   ) : (
     (n > 0 && ga_is_test_all_flag(mem + 7064, cli_argv_ptr(base)) == 1) ? (
       let _wt = ga_w_test_all_bin(mem + 3000) in
-      let _j = ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_wt & 0)) in
+      let _j = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (_wt & 0)) in
       gm_p5_exists(mem + 1024 + (_j & 0)) == 0 ? (
         let _w = sys_write(2, "ERR: gs_test_all.elf missing\n", 29) in
         sys_exit(127 + (_w & 0))
@@ -3810,7 +3577,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_test
       )
     ) : (
       let _ws = ga_w_self_test_bin(mem + 3000) in
-      let _j = ga_join(mem, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
+      let _j = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (_ws & 0)) in
       gm_p5_exists(mem + 1024 + (_j & 0)) == 0 ? (
         let _w = sys_write(2, "ERR: gs_self_test.elf missing\n", 30) in
         sys_exit(127 + (_w & 0))
@@ -3864,10 +3631,10 @@ effect(mmap, fs_rw, read, close) fn ga_read_file(path:int, buf:int, cap:int) -> 
 
 effect(mmap) fn ga_w_abi_kw(dst:int, k:int) -> int =
   k == 0 ? (let _a=buf_set_u64(dst, 0, 11386969320220261) in _a&0) :
-  k == 1 ? (let _a=buf_set_u64(dst, 0, 8388361637982337395) + buf_set_u64(dst, 8, 101) in _a&0) :
+  k == 1 ? (let _a=gm_w2(dst, 8388361637982337395, 101, 0) in _a&0) :
   k == 2 ? (let _a=buf_set_u64(dst, 0, 8388368157742692723) + buf_set_byte(dst, 8, 0) in _a&0) :
   k == 3 ? (let _a=buf_set_u64(dst, 0, 7162819494894201955) + buf_set_byte(dst, 8, 0) in _a&0) :
-  (let _a=buf_set_u64(dst, 0, 7454127159530578285) + buf_set_u64(dst, 8, 99) in _a&0);
+  (let _a=gm_w2(dst, 7454127159530578285, 99, 0) in _a&0);
 
 effect(mmap) fn ga_is_cli_buf(ctx:int, buf:int) -> int =
   let _0 = ga_w_abi_kw(ctx+700, 0) in
@@ -3942,7 +3709,7 @@ effect(mmap) fn ga_abi_line(ctx:int, st:int, buf:int, s:int, e:int) -> int =
         let is_int = (rt+2 < e && ((buf_u64(buf, rt) & 16777215) == 7630441)) ? 1 : 0 in
         let is_ints = (is_int == 1 && rt+3 < e && buf_byte(buf,rt+3)==115) ? 1 : 0 in
         is_int == 0 ? buf_set_u64(st, 64, 1) : (
-          let _z = buf_set_u64(ctx, 0, buf) + buf_set_u64(ctx, 8, rp) + buf_set_u64(ctx, 24, 0) + buf_set_u64(ctx, 32, 0) in
+          let _z = buf_set_u64(ctx, 0, buf) + buf_set_u64(ctx, 8, rp) + gm_w2(ctx + 24, 0, 0, 0) in
           let pr = iterate(ga_abi_param_step, 16, lp + 1 + (_z & 0), ctx) in
           pr < 0 ? buf_set_u64(st, 64, 2) : (
             let off = is_s == 1 ? 0 : 32 in
@@ -3993,8 +3760,7 @@ effect(mmap, fs_rw, read, write, close, exit_group) fn ga_do_infer_abi(mem:int, 
       ) : (
         let st = mem + 12000 in
         let info = mem + 12128 in
-        let _z = buf_set_u64(st,0,0)+buf_set_u64(st,8,0)+buf_set_u64(st,16,0)+buf_set_u64(st,24,0)+
-                 buf_set_u64(st,32,0)+buf_set_u64(st,40,0)+buf_set_u64(st,48,0)+buf_set_u64(st,56,0)+buf_set_u64(st,64,0) in
+        let _z = gm_w5(st, 0, 0, 0, 0, 0, 0)+gm_w4(st + 40, 0, 0, 0, 0, 0) in
         let _in = buf_set_u64(info,0,n)+buf_set_u64(info,8,buf)+buf_set_u64(info,16,mem+9000)+buf_set_u64(info,24,st) in
         let _sc = iterate(ga_abi_scan_step, 4096, 0 + ((_z + _in) & 0), info) in
         let sn_cnt = buf_u64(st, 0) in
@@ -4058,8 +3824,7 @@ effect(mmap, fs_rw, read, write, close) fn ga_ensure_zero8(zpath:int, buf:int) -
 
 effect(mmap) fn ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int) -> int =
   ga_is_cli_buf(ctx, buf) == 1 ? (0 - 1) : (
-    let _z = buf_set_u64(st,0,0)+buf_set_u64(st,8,0)+buf_set_u64(st,16,0)+buf_set_u64(st,24,0)+
-             buf_set_u64(st,32,0)+buf_set_u64(st,40,0)+buf_set_u64(st,48,0)+buf_set_u64(st,56,0)+buf_set_u64(st,64,0) in
+    let _z = gm_w5(st, 0, 0, 0, 0, 0, 0)+gm_w4(st + 40, 0, 0, 0, 0, 0) in
     let _in = buf_set_u64(info,0,n)+buf_set_u64(info,8,buf)+buf_set_u64(info,16,ctx)+buf_set_u64(info,24,st) in
     let _sc = iterate(ga_abi_scan_step, 4096, 0 + ((_z + _in) & 0), info) in
     let sn_cnt = buf_u64(st, 0) in
@@ -4075,20 +3840,20 @@ effect(mmap) fn ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int) -> 
   );
 
 effect(mmap) fn ga_w_dx_p(dst:int, k:int) -> int =
-  k == 0 ? (let _a=buf_set_u64(dst, 0, 7161113929356619311) + buf_set_u64(dst, 8, 25960) in _a&0) :
+  k == 0 ? (let _a=gm_w2(dst, 7161113929356619311, 25960, 0) in _a&0) :
   k == 1 ? (let _a=buf_set_u64(dst, 0, 1852400175) in _a&0) :
-  k == 2 ? (let _a=buf_set_u64(dst, 0, 8247343761545191983) + buf_set_u64(dst, 8, 7310236593828098145) + buf_set_u64(dst, 16, 3917909816997995621) + buf_set_u64(dst, 24, 439905234484) in _a&0) :
+  k == 2 ? (let _a=gm_w_seed_at(dst, 0) in _a&0) :
   k == 3 ? (let _a=buf_set_u64(dst, 0, 7380385139365012270) + buf_set_byte(dst, 8, 0) in _a&0) :
   k == 4 ? (let _a=buf_set_u64(dst, 0, 1718379822) in _a&0) :
-  k == 5 ? (let _a=buf_set_u64(dst, 0, 7161113929356619311) + buf_set_u64(dst, 8, 4066594768706037096) + buf_set_byte(dst, 16, 0) in _a&0) :
-  (let _a=buf_set_u64(dst, 0, 7815273878500238383) + buf_set_u64(dst, 8, 108) in _a&0);
+  k == 5 ? (let _a=gm_w2(dst, 7161113929356619311, 4066594768706037096, 0) + buf_set_byte(dst, 16, 0) in _a&0) :
+  (let _a=gm_w2(dst, 7815273878500238383, 108, 0) in _a&0);
 
 effect(mmap) fn ga_w_dx_f(dst:int, k:int) -> int =
-  k == 0 ? (let _a=buf_set_u64(dst, 0, 8026308938844876077) + buf_set_u64(dst, 8, 435610546285) in _a&0) :
+  k == 0 ? (let _a=gm_w2(dst, 8026308938844876077, 435610546285, 0) in _a&0) :
   k == 1 ? (let _a=buf_set_u64(dst, 0, 452790005037) in _a&0) :
-  k == 2 ? (let _a=buf_set_u64(dst, 0, 7957694959391485229) + buf_set_u64(dst, 8, 115) in _a&0) :
-  k == 3 ? (let _a=buf_set_u64(dst, 0, 8241987958600838445) + buf_set_u64(dst, 8, 115) in _a&0) :
-  k == 4 ? (let _a=buf_set_u64(dst, 0, 7957694959391485229) + buf_set_u64(dst, 8, 32770349001437741) in _a&0) :
+  k == 2 ? (let _a=gm_w2(dst, 7957694959391485229, 115, 0) in _a&0) :
+  k == 3 ? (let _a=gm_w2(dst, 8241987958600838445, 115, 0) in _a&0) :
+  k == 4 ? (let _a=gm_w2(dst, 7957694959391485229, 32770349001437741, 0) in _a&0) :
   k == 5 ? (let _a=buf_set_u64(dst, 0, 48) in _a&0) :
   k == 6 ? (let _a=buf_set_u64(dst, 0, 5496996590685276491) + buf_set_byte(dst, 8, 0) in _a&0) :
   (let _a=buf_set_u64(dst, 0, 250387972422) in _a&0);
@@ -4381,13 +4146,13 @@ effect(mmap, fs_rw, write, execve, exit_group) fn ga_exec_seed(mem:int, root_ptr
   let bin = mem + 13000 in
   let p1 = ga_cat_cstr(mem + 64, bin, 0, root_ptr) in
   let suf = mem + 12400 in
-  let _sw = buf_set_u64(suf, 0, 8247343761545191983) + buf_set_u64(suf, 8, 7310236593828098145) + buf_set_u64(suf, 16, 3917909816997995621) + buf_set_u64(suf, 24, 439905234484) in
+  let _sw = gm_w_seed_at(suf, 0) in
   let _p2 = ga_cat_cstr(mem + 64, bin, p1, suf + (_sw & 0)) in
   gm_p5_exists(bin + (_p2 & 0)) == 0 ? sys_exit(1) : (
     let av = mem + 14000 in
     let _a0 = buf_set_u64(av, 0, bin) in
     let sc = mem + 12464 in
-    let _scw = buf_set_u64(sc, 0, 7146501690356692339) + buf_set_u64(sc, 8, 8243124630469566824) + buf_set_u64(sc, 16, 7956073) in
+    let _scw = gm_w3(sc, 7146501690356692339, 8243124630469566824, 7956073, 0) in
     let _ex = is_apps == 1 ? (
       let _a1 = buf_set_u64(av, 8, sc + (_scw & 0)) + buf_set_u64(av, 16, root_ptr) + buf_set_u64(av, 24, 0) in
       sys_execve(bin, av + ((_a0 + _a1) & 0), 0)
@@ -4507,7 +4272,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_ensure_c
     let _mk = sys_mkdirat((0-100), mem+56864+(_mp&0), 493) + sys_mkdirat((0-100), mem+56928, 493) in
     let seed = mem + 56000 + (_mk & 0) in
     let ssuf = mem + 56500 in
-    let _sw = buf_set_u64(ssuf,0,8247343761545191983) + buf_set_u64(ssuf,8,7310236593828098145) + buf_set_u64(ssuf,16,3917909816997995621) + buf_set_u64(ssuf,24,439905234484) in
+    let _sw = gm_w_seed_at(ssuf, 0) in
     let _sb = ga_build_rp(mem, root_ptr, seed, ssuf + (_sw & 0)) in
     let _c = buf_set_u64(mem + 56600,0,8026308938844876077) + buf_set_u64(mem + 56600,8,435610546285) + buf_set_u64(mem + 56632,0,8030878204395662637) + buf_set_u64(mem + 56632,8,1702125932) + buf_set_u64(mem + 56664,0,452790005037) + buf_set_u64(mem + 56680,0,7957694959391485229) + buf_set_u64(mem + 56680, 8, 115) + buf_set_u64(mem + 56696, 0, 48) + buf_set_u64(mem + 56712,0,8241987958600838445) + buf_set_u64(mem + 56712, 8, 115) + buf_set_u64(mem + 56728,0,482737401133) + buf_set_u64(mem + 56752,0,7815273878500238383) + buf_set_u64(mem + 56752, 8, 108) in
     let av = mem + 57000 in
@@ -4972,23 +4737,23 @@ effect(mmap) fn gu_put_slash(dst:int, off:int) -> int =
   off + 1 + (buf_set_u64(dst, off, 47) & 0);
 
 effect(mmap) fn gu_put_str_seed(dst:int, off:int) -> int =
-  let _p = buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7310236593828098145) + buf_set_u64(dst, off + 16, 3917909816997995621) + buf_set_u64(dst, off + 24, 439905234484) in
+  let _p = gm_w_seed_at(dst, off) in
   off + 29 + (_p & 0);
 
 effect(mmap) fn gu_put_str_stages(dst:int, off:int) -> int =
-  let _p = buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7306916073208508513) + buf_set_u64(dst, off + 16, 115) in
+  let _p = gm_w3(dst + off, 8247343761545191983, 7306916073208508513, 115, 0) in
   off + 17 + (_p & 0);
 
 effect(mmap) fn gu_put_str_sums(dst:int, off:int) -> int =
-  let _p = buf_set_u64(dst, off + 0, 5996038443850289967) + buf_set_u64(dst, off + 8, 5459285) in
+  let _p = gm_w2(dst + off, 5996038443850289967, 5459285, 0) in
   off + 11 + (_p & 0);
 
 effect(mmap) fn gu_put_str_arena(dst:int, off:int) -> int =
-  let _p = buf_set_u64(dst, off + 0, 7310012001352446767) + buf_set_u64(dst, off + 8, 495652331886) in
+  let _p = gm_w2(dst + off, 7310012001352446767, 495652331886, 0) in
   off + 13 + (_p & 0);
 
 effect(mmap) fn gu_put_str_scripts_gs(dst:int, off:int) -> int =
-  let _p = buf_set_u64(dst, off + 0, 8319398009853145903) + buf_set_u64(dst, off + 8, 7563055) in
+  let _p = gm_w2(dst + off, 8319398009853145903, 7563055, 0) in
   off + 11 + (_p & 0);
 
 effect(mmap) fn gu_put_dot(dst:int, off:int) -> int =
