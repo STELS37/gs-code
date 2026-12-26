@@ -3845,7 +3845,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "End-to-end gs_auto_seccomp_elf_pipeline.gs mode=4 emits deterministic zero-libc aarch64 fail-closed ELF64 with fixed a64_cbz seccomp-success branch for mask=367 (576B, SOCK_STREAM) and mask=3087 (480B, mem+fs_dir+proc), exits 32 under qemu-aarch64 on -ENOSYS, and verified 9/9 SIGSYS under ARM64 Linux 6.12.107"
+        "description": "End-to-end gs_auto_seccomp_elf_pipeline.gs mode=4 emits deterministic zero-libc aarch64 fail-closed ELF64 with fixed a64_cbz seccomp-success branch for mask=367 (576B, SOCK_STREAM) and mask=3087 (512B, mem+fs_dir+proc+pipe2~0x80800), exits 32 under qemu-aarch64 on -ENOSYS, and verified 9/9 SIGSYS under ARM64 Linux 6.12.107"
       },
       "real_failures": [
         "a64_mode4_nondeterminism",
@@ -3859,7 +3859,7 @@
       "command": [
         "sh",
         "-c",
-        "D=\"$(mktemp -d /tmp/gs_a64m4.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p2.elf\" >/dev/null && chmod +x \"$D/p1.elf\" \"$D/p2.elf\" && cmp -s \"$D/p1.elf\" \"$D/p2.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d2.elf\" && chmod +x \"$D/d1.elf\" \"$D/d2.elf\" && cmp -s \"$D/d1.elf\" \"$D/d2.elf\" && test \"$(wc -c < \"$D/d1.elf\")\" -eq 576 && env -i PATH=\"\" \"$D/p1.elf\" 4 3087 1 0 0 > \"$D/da1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 3087 1 0 0 > \"$D/da2.elf\" && chmod +x \"$D/da1.elf\" \"$D/da2.elf\" && cmp -s \"$D/da1.elf\" \"$D/da2.elf\" && test \"$(wc -c < \"$D/da1.elf\")\" -eq 480 && if [ -x /usr/bin/qemu-aarch64 ]; then /usr/bin/qemu-aarch64 \"$D/d1.elf\"; test $? -eq 32; /usr/bin/qemu-aarch64 \"$D/da1.elf\"; test $? -eq 32; fi"
+        "D=\"$(mktemp -d /tmp/gs_a64m4.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/p2.elf\" >/dev/null && chmod +x \"$D/p1.elf\" \"$D/p2.elf\" && cmp -s \"$D/p1.elf\" \"$D/p2.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 367 1 0 0 > \"$D/d2.elf\" && chmod +x \"$D/d1.elf\" \"$D/d2.elf\" && cmp -s \"$D/d1.elf\" \"$D/d2.elf\" && test \"$(wc -c < \"$D/d1.elf\")\" -eq 576 && env -i PATH=\"\" \"$D/p1.elf\" 4 3087 1 0 0 > \"$D/da1.elf\" && env -i PATH=\"\" \"$D/p1.elf\" 4 3087 1 0 0 > \"$D/da2.elf\" && chmod +x \"$D/da1.elf\" \"$D/da2.elf\" && cmp -s \"$D/da1.elf\" \"$D/da2.elf\" && test \"$(wc -c < \"$D/da1.elf\")\" -eq 512 && if [ -x /usr/bin/qemu-aarch64 ]; then /usr/bin/qemu-aarch64 \"$D/d1.elf\"; test $? -eq 32; /usr/bin/qemu-aarch64 \"$D/da1.elf\"; test $? -eq 32; fi"
       ],
       "status": "active",
       "tool": "gs-seed"
@@ -4177,7 +4177,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "Pure-GS zero-libc ARM64 kernel SIGSYS harness validates fixed a64_cbz(0,7) fail-closed prologue and 8 lattice cBPF filters (exit/fs_ro openat O_RDONLY-only/fs_rw/net_tcp/time/net_udp/tcp+udp/epoll) matching pipeline mask&0x643 and &15 BPF-arg checks"
+        "description": "Pure-GS zero-libc ARM64 kernel SIGSYS harness validates fixed a64_cbz(0,7) fail-closed prologue and 11 lattice cBPF filters (exit/fs_ro/fs_rw/net_tcp/time/net_udp/tcp+udp/epoll/mem/fs_ro+fs_dir/proc) matching pipeline openat O_DIRECTORY/__O_TMPFILE, pipe2 & ~0x80800, and socket &15 checks"
       },
       "real_failures": [
         "a64_cbz_branch_regression",

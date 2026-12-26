@@ -73,14 +73,19 @@ effect(mmap) fn kh_build_bpf(b:int, base:int, mask:int) -> int =
   let o2 = kh_insn(b, o1, 6, 0, 0, kh_ret_kill()) in
   let o3 = kh_insn(b, o2, 32, 0, 0, 0) in
   let o4 = (mask & 4) != 0 ? kh_allow(b, kh_allow(b, o3, 94), 93) : o3 in
-  let o5a = (mask & 16) != 0 && (mask & 32) == 0 ? kh_allow_socktype(b, o4, 56, 32, 1603, 0) : ((mask & 16) != 0 ? kh_allow(b, o4, 56) : o4) in
-  let o5 = (mask & 16) != 0 ? kh_allow(b, kh_allow(b, o5a, 57), 80) : o4 in
+  let o4m = (mask & 8) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, o4, 222), 226), 215) : o4 in
+  let o5m = (mask & 1024) == 0 ? 4212291 : 4195907 in
+  let o5a = (mask & 16) != 0 && (mask & 32) == 0 ? kh_allow_socktype(b, o4m, 56, 32, o5m, 0) : ((mask & 16) != 0 ? kh_allow(b, o4m, 56) : o4m) in
+  let o5 = (mask & 16) != 0 ? kh_allow(b, kh_allow(b, o5a, 57), 80) : o4m in
   let o6 = (mask & 32) != 0 ? kh_allow(b, o5, 82) : o5 in
   let o7 = (mask & 64) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, kh_allow(b, kh_allow_socktype(b, o6, 198, 24, 15, 1), 200), 201), 242), 208) : o6 in
   let o8 = (mask & 512) != 0 ? kh_allow(b, kh_allow(b, kh_allow_socktype(b, o7, 198, 24, 15, 2), 200), 208) : o7 in
   let o9 = (mask & 128) != 0 ? kh_allow(b, o8, 113) : o8 in
   let o10 = (mask & 256) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, o9, 20), 21), 22) : o9 in
-  kh_insn(b, o10, 6, 0, 0, kh_ret_kill());
+  let o11 = (mask & 1024) != 0 ? kh_allow(b, o10, 61) : o10 in
+  let o12a = (mask & 2048) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, o11, 220), 221), 260) : o11 in
+  let o12 = (mask & 2048) != 0 ? kh_allow_socktype(b, o12a, 59, 24, 4294440959, 0) : o11 in
+  kh_insn(b, o12, 6, 0, 0, kh_ret_kill());
 
 effect(mmap) fn kh_emit_prologue(b:int, off:int, fprog_va:int) -> int =
   let o0 = kh_p32(b, off, kh_mz(8, 167)) in
@@ -166,8 +171,11 @@ fn main(argc_dummy:int) -> int =
   let c5 = kh_emit_and_check_mask(mem, 516, 19) in  // net_udp (SOCK_DGRAM)
   let c6 = kh_emit_and_check_mask(mem, 580, 33) in  // net_tcp | net_udp
   let c7 = kh_emit_and_check_mask(mem, 260, 15) in  // epoll
-  let score = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 in
-  (score == 8 && argc_dummy >= 0) ? (
+  let c8 = kh_emit_and_check_mask(mem, 12, 15) in   // mem (mmap/mprotect/munmap)
+  let c9 = kh_emit_and_check_mask(mem, 1044, 21) in // fs_ro | fs_dir (openat O_DIRECTORY allowed)
+  let c10 = kh_emit_and_check_mask(mem, 2052, 21) in // proc (pipe2 & ~0x80800)
+  let score = c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 in
+  (score == 11 && argc_dummy >= 0) ? (
     let olen = kh_write_ok(outb) in
     let _w = sys_write(1, outb, olen) in
     0
