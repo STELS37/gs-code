@@ -2736,6 +2736,66 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_decode(b:int, ac:int) -> int =
     )
   );
 
+
+// Slice 24: native zero-libc hex-encode <path> (lowercase od/xxd -p -c 0 parity, streaming chunks)
+effect(mmap) fn gu_is_hex_encode(p:int) -> int =
+  gu_cstr_len(p) == 10 &&
+  buf_byte(p, 0) == 104 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 120 && buf_byte(p, 3) == 45 &&
+  buf_byte(p, 4) == 101 && buf_byte(p, 5) == 110 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 111 &&
+  buf_byte(p, 8) == 100 && buf_byte(p, 9) == 101 ? 1 : 0;
+
+fn gu_hex_nib(v:int) -> int = v < 10 ? (48 + v) : (97 + v - 10);
+
+// Arena at b+3072: +0 fd, +8 done, +16 any_byte
+// Input buf: b+65536 (16384 B), Output buf: b+81920 (32768 B)
+effect(fs_rw, mmap) fn gu_hexe_step(acc:int, i:int, b:int) -> int =
+  let ch = buf_byte(b + 65536, i) in
+  let _s0 = buf_set_byte(b + 81920, i * 2, gu_hex_nib((ch >> 4) & 15)) in
+  let _s1 = buf_set_byte(b + 81920, i * 2 + 1, gu_hex_nib(ch & 15)) in
+  acc + ((_s0 + _s1) & 0);
+
+effect(fs_ro, fs_rw, mmap) fn gu_hexe_chunk(acc:int, i:int, b:int) -> int =
+  acc < 0 ? (acc + (i & 0)) : (
+    let c = b + 3072 in
+    rd_u64_le(c, 8) == 1 ? acc : (
+      let nr = sys_read(rd_u64_le(c, 0), b + 65536, 16384) in
+      nr < 0 ? (0 - 1) : (
+        nr == 0 ? (let _d = wr_u64_le(c, 8, 1) in acc + (_d & 0)) : (
+          let _a = wr_u64_le(c, 16, 1) in
+          let _sc = iterate(gu_hexe_step, nr + (_a & 0), 0, b) in
+          let nw = sys_write(1, b + 81920, nr * 2) in
+          nw != nr * 2 ? (0 - 1) : (acc + 1 + ((_sc + nw) & 0))
+        )
+      )
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_hex_encode(b:int, ac:int) -> int =
+  ac != 3 ? (
+    let _w = sys_write(2, "GS_UNIFIED_HEXE=FAIL reason=usage\n", 34) in sys_exit(2 + (_w & 0))
+  ) : (
+    let fp = cli_argv_ptr(2) in
+    buf_byte(fp, 0) == 45 ? (
+      let _w = sys_write(2, "GS_UNIFIED_HEXE=FAIL reason=unknown_option\n", 43) in sys_exit(2 + (_w & 0))
+    ) : (
+      let fd = sys_openat(0 - 100, fp, 0, 0) in
+      fd < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_HEXE=FAIL reason=open_failed\n", 40) in sys_exit(1 + (_w & 0))
+      ) : (
+        let c = b + 3072 in
+        let _z = wr_u64_le(c, 0, fd) + wr_u64_le(c, 8, 0) + wr_u64_le(c, 16, 0) in
+        let rc = iterate(gu_hexe_chunk, 65536 + (_z & 0), 0, b) in
+        let _cl = sys_close(fd) in
+        rc < 0 ? (
+          let _w = sys_write(2, "GS_UNIFIED_HEXE=FAIL reason=io_failed\n", 38) in sys_exit(1 + ((_w + _cl) & 0))
+        ) : (
+          let _nl = rd_u64_le(c, 16) == 1 ? sys_write(1, "\n", 1) : 0 in
+          sys_exit(0 + ((_nl + _cl) & 0))
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -2765,6 +2825,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_word_count(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=word-count kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_base64_encode(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=base64-encode kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
     gu_is_base64_decode(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=base64-decode kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
+    gu_is_hex_encode(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=hex-encode kind=native target=gs_unified.elf\n", 58) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -2827,6 +2888,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_word_count(cmd) == 1 ? gu_cmd_word_count(b, ac) :
     gu_is_base64_encode(cmd) == 1 ? gu_cmd_base64_encode(b, ac) :
     gu_is_base64_decode(cmd) == 1 ? gu_cmd_base64_decode(b, ac) :
+    gu_is_hex_encode(cmd) == 1 ? gu_cmd_hex_encode(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
