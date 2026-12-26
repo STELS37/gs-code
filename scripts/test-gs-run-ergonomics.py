@@ -415,7 +415,34 @@ def main():
         assert gs_sc.stdout == sc1.stdout and gs_sc.stderr == sc1.stderr, (gs_sc.stdout, sc1.stdout, gs_sc.stderr, sc1.stderr)
         passed += 1
 
-        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/21 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
+        # Check #22: std/game_loop_contract.gs 2-run deterministic zero-libc ELF compile + sh scripts/gs run --json parity
+        gl_src = os.path.join(repo_root, "std", "game_loop_contract.gs")
+        assert os.path.isfile(gl_src), gl_src
+        gl_shas = []
+        for ri in (1, 2):
+            gl_out = os.path.join(tmp, f"game_loop_{ri}.elf")
+            gl_c = subprocess.run([DRIVER, "--det-compile", gl_src, gl_out, "--no-isolate", "--regions", "0", "--scalars", "0"], cwd=repo_root, env=sc_env, capture_output=True, text=True)
+            assert gl_c.returncode == 0, (ri, gl_c.returncode, gl_c.stderr, gl_c.stdout)
+            gl_j = json.loads(gl_c.stdout.strip().splitlines()[-1])
+            assert gl_j.get("status") == "PASS" and gl_j.get("det") == 1 and gl_j.get("zero_libc") == 1, gl_j
+            gl_shas.append(gl_j["sha256"])
+        assert gl_shas[0] == gl_shas[1], gl_shas
+        gl_r = subprocess.run(["sh", os.path.join(repo_root, "scripts", "gs"), "run", "--json", "std/game_loop_contract.gs"], cwd=repo_root, env=sc_env, capture_output=True, text=True)
+        assert gl_r.returncode == 0, (gl_r.returncode, gl_r.stderr, gl_r.stdout)
+        gl_rj = json.loads(gl_r.stdout.strip().splitlines()[-1])
+        assert gl_rj.get("result") == 0 and gl_rj.get("rc") == 0, gl_rj
+        passed += 1
+
+        # Check #23: zero python executable refs in scripts/gs + fail-closed non-zero on invalid supply-chain-verify flag / unknown cache-stats & cache-gc
+        gs_lines = open(os.path.join(repo_root, "scripts", "gs"), "r", encoding="utf-8").read().splitlines()
+        py_hits = [ln for ln in gs_lines if "python" in ln.lower() and "(0 python)" not in ln.lower() and not ln.lstrip().startswith("#")]
+        assert not py_hits, py_hits
+        for bad_args in (["supply-chain-verify", "--bogus-flag-xyz"], ["cache-stats", "--json"], ["cache-gc", "--bogus-flag-xyz"]):
+            br = subprocess.run(["sh", os.path.join(repo_root, "scripts", "gs")] + bad_args, cwd=repo_root, env=sc_env, capture_output=True, text=True)
+            assert br.returncode != 0, (bad_args, br.returncode, br.stdout, br.stderr)
+        passed += 1
+
+        print(f"GS_RUN_ERGONOMICS=PASS checks={passed}/23 diag_exact_4class=4/4 multi_file_p5=PASS pillar5_gs_run=7/7 pillar5_det_7of7=PASS adv_gs_err_4=PASS native_activate_chain=PASS gs_err_det=PASS deep_line_gt20=PASS elf7_guard=PASS p5_helper_err_fmt=PASS backend_caps_doc=PASS supply_chain_det=PASS gs_supply_chain_parity=PASS game_loop_contract=PASS gs_fail_closed_zero_py=PASS task_a_calls=1/5_fields task_b_calls=1/3_fields")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
