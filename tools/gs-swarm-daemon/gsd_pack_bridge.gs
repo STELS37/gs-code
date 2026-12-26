@@ -582,8 +582,8 @@ effect(mmap)
 fn pb_pack_argv_step(str_pos:int, i:int, b:int) -> int =
   let src_idx = pb_u64(b, 72) + i in
   let slot = pb_u64(b, 80) + i in
-  let len = pb_copy_argv(b, src_idx, 21135360 + str_pos, 1024) in
-  let _wp = pb_put_u64(b, 21102592 + slot * 8, b + 21135360 + str_pos) in
+  let len = pb_copy_argv(b, src_idx, 21168128 + str_pos, 1024) in
+  let _wp = pb_put_u64(b, 21102592 + slot * 8, b + 21168128 + str_pos) in
   str_pos + len + 1 + (_wp & 0);
 
 effect(mmap, proc, exit_group)
@@ -601,11 +601,11 @@ fn pb_fork_exec_wait(b:int, bin_ptr:int) -> int =
 effect(mmap, proc, exit_group)
 fn pb_cmd_commit_pack(b:int) -> int =
   let argc = cli_argc() in
-  (argc < 7 || argc >= 4094) ? 2 : (
+  (argc < 7 || argc >= 8190) ? 2 : (
     let _e0 = pb_put_u64(b, 21102584, 0) in
-    let _s0 = pb_copy_argv(b, 2, 21135360, 1024) in
+    let _s0 = pb_copy_argv(b, 2, 21168128, 1024) in
     let _s1 = pb_wstr_batch_commit_pack(b, 41556) in
-    let _p0 = pb_put_u64(b, 21102592, b + 21135360) in
+    let _p0 = pb_put_u64(b, 21102592, b + 21168128) in
     let _p1 = pb_put_u64(b, 21102600, b + 41556) in
     let _a0 = pb_put_u64(b, 72, 3) in
     let _a1 = pb_put_u64(b, 80, 2) in
@@ -613,33 +613,428 @@ fn pb_cmd_commit_pack(b:int) -> int =
     let b2 = b + ((_e0 + _s1 + _p0 + _p1 + _a0 + _a1) & 0) in
     let _sp = rem > 0 ? iterate(pb_pack_argv_step, rem, _s0 + 1, b2) : _s0 in
     let _pn = pb_put_u64(b2, 21102592 + (2 + rem) * 8, 0) in
-    pb_fork_exec_wait(b2 + ((_sp + _pn) & 0), b2 + 21135360));
+    pb_fork_exec_wait(b2 + ((_sp + _pn) & 0), b2 + 21168128));
 
 effect(mmap, proc, exit_group)
 fn pb_cmd_replay_pack(b:int) -> int =
   let argc = cli_argc() in
   argc < 4 ? 2 : (
     let _e0 = pb_put_u64(b, 21102584, 0) in
-    let l0 = pb_copy_argv(b, 2, 21135360, 1024) in
-    let l1 = pb_copy_argv(b, 3, 21135360 + l0 + 1, 1024) in
+    let l0 = pb_copy_argv(b, 2, 21168128, 1024) in
+    let l1 = pb_copy_argv(b, 3, 21168128 + l0 + 1, 1024) in
     let _s1 = pb_wstr_materialize_pack(b, 41620) in
-    let _p0 = pb_put_u64(b, 21102592, b + 21135360) in
+    let _p0 = pb_put_u64(b, 21102592, b + 21168128) in
     let _p1 = pb_put_u64(b, 21102600, b + 41620) in
-    let _p2 = pb_put_u64(b, 21102608, b + 21135360 + l0 + 1) in
+    let _p2 = pb_put_u64(b, 21102608, b + 21168128 + l0 + 1) in
     let _p3 = pb_put_u64(b, 21102616, 0) in
-    pb_fork_exec_wait(b + ((_e0 + l1 + _s1 + _p0 + _p1 + _p2 + _p3) & 0), b + 21135360));
+    pb_fork_exec_wait(b + ((_e0 + l1 + _s1 + _p0 + _p1 + _p2 + _p3) & 0), b + 21168128));
 
 effect(mmap, proc, exit_group)
 fn pb_cmd_gsd_op(b:int) -> int =
   let argc = cli_argc() in
   argc < 3 ? 2 : (
     let _e0 = pb_put_u64(b, 21102584, 0) in
-    let l0 = pb_copy_argv(b, 2, 21135360, 1024) in
+    let l0 = pb_copy_argv(b, 2, 21168128, 1024) in
     let _s1 = pb_wstr_xnode(b, 41684) in
-    let _p0 = pb_put_u64(b, 21102592, b + 21135360) in
+    let _p0 = pb_put_u64(b, 21102592, b + 21168128) in
     let _p1 = pb_put_u64(b, 21102600, b + 41684) in
     let _p2 = pb_put_u64(b, 21102608, 0) in
-    pb_fork_exec_wait(b + ((_e0 + l0 + _s1 + _p0 + _p1 + _p2) & 0), b + 21135360));
+    pb_fork_exec_wait(b + ((_e0 + l0 + _s1 + _p0 + _p1 + _p2) & 0), b + 21168128));
+
+
+// =========================================================================
+// PQC-Only Package Integrity (FIPS 202 Keccak-f[1600] / SHAKE256 MAC)
+// Reuses verified 2x32-bit (lo, hi) lanes from tools/gs-canon/gs_pqc_fips202.gs
+// Arena layout inside b (32 MiB mmap, zero overlap with argv 21102584..23265279):
+//   23300000..23300631  Keccak state A[0..199], C[200..239], B[240..439], RC[440..631]
+//   23301000..23301063  key64 (zero-padded 64 B)
+//   23301100..23301163  pack.pqc 48 B header+tag (GSPQC001 + pack_len LE64 + 32 B tag)
+//   23301200..23301263  metadata: +0=pos(0..135), +8=pack_len, +16=fd, +24=chunk_n, +32=chunk_pos, +40=diff
+//   23302000..23306095  path buf A (pack.log / pack.pqc)
+//   23310000..23314095  path buf B (key_file)
+//   23320000..23336383  streaming read buf (16,320 B = 136 * 120)
+//   23340000..23340511  command string literals
+// =========================================================================
+
+effect(mmap)
+fn pb_pk_get32(b:int, o:int) -> int =
+  pb_ub(b, o) | (pb_ub(b, o + 1) << 8) | (pb_ub(b, o + 2) << 16) | (pb_ub(b, o + 3) << 24);
+
+effect(mmap)
+fn pb_pk_put32(b:int, o:int, v:int) -> int =
+  let _0 = pb_sb(b, o, v & 255) in
+  let _1 = pb_sb(b, o + 1, (v >> 8) & 255) in
+  let _2 = pb_sb(b, o + 2, (v >> 16) & 255) in
+  let _3 = pb_sb(b, o + 3, (v >> 24) & 255) in
+  (_0 + _1 + _2 + _3) & 0;
+
+effect(mmap)
+fn pb_pk_put64(b:int, o:int, lo:int, hi:int) -> int =
+  (pb_pk_put32(b, o, lo) + pb_pk_put32(b, o + 4, hi)) & 0;
+
+fn pb_pk_shr32(x:int, n:int) -> int =
+  n == 0 ? (x & 4294967295) : ((x & 4294967295) >> n) & ((1 << (32 - n)) - 1);
+
+fn pb_pk_rotl_lo(lo:int, hi:int, n:int) -> int =
+  let a = lo & 4294967295 in
+  let c = hi & 4294967295 in
+  n == 0 ? a :
+  n == 32 ? c :
+  n < 32 ? (((a << n) | pb_pk_shr32(c, 32 - n)) & 4294967295) :
+  (((c << (n - 32)) | pb_pk_shr32(a, 64 - n)) & 4294967295);
+
+fn pb_pk_rotl_hi(lo:int, hi:int, n:int) -> int = pb_pk_rotl_lo(hi, lo, n);
+
+fn pb_pk_rho(x:int, y:int) -> int =
+  x == 0 ? (y == 0 ? 0 : y == 1 ? 36 : y == 2 ? 3 : y == 3 ? 41 : 18) :
+  x == 1 ? (y == 0 ? 1 : y == 1 ? 44 : y == 2 ? 10 : y == 3 ? 45 : 2) :
+  x == 2 ? (y == 0 ? 62 : y == 1 ? 6 : y == 2 ? 43 : y == 3 ? 15 : 61) :
+  x == 3 ? (y == 0 ? 28 : y == 1 ? 55 : y == 2 ? 25 : y == 3 ? 21 : 56) :
+  (y == 0 ? 27 : y == 1 ? 20 : y == 2 ? 39 : y == 3 ? 8 : 14);
+
+fn pb_pk_pi_lane(x:int, y:int) -> int =
+  let nx = y in
+  let raw = 2 * x + 3 * y in
+  let ny = raw - 5 * (raw >= 20 ? 4 : raw >= 15 ? 3 : raw >= 10 ? 2 : raw >= 5 ? 1 : 0) in
+  ny * 5 + nx;
+
+effect(mmap)
+fn pb_pk_init_rc(kb:int) -> int =
+  let _0 = pb_pk_put64(kb, 440, 1, 0) in
+  let _1 = pb_pk_put64(kb, 448, 32898, 0) in
+  let _2 = pb_pk_put64(kb, 456, 32906, 2147483648) in
+  let _3 = pb_pk_put64(kb, 464, 2147516416, 2147483648) in
+  let _4 = pb_pk_put64(kb, 472, 32907, 0) in
+  let _5 = pb_pk_put64(kb, 480, 2147483649, 0) in
+  let _6 = pb_pk_put64(kb, 488, 2147516545, 2147483648) in
+  let _7 = pb_pk_put64(kb, 496, 32777, 2147483648) in
+  let _8 = pb_pk_put64(kb, 504, 138, 0) in
+  let _9 = pb_pk_put64(kb, 512, 136, 0) in
+  let _10 = pb_pk_put64(kb, 520, 2147516425, 0) in
+  let _11 = pb_pk_put64(kb, 528, 2147483658, 0) in
+  let _12 = pb_pk_put64(kb, 536, 2147516555, 0) in
+  let _13 = pb_pk_put64(kb, 544, 139, 2147483648) in
+  let _14 = pb_pk_put64(kb, 552, 32905, 2147483648) in
+  let _15 = pb_pk_put64(kb, 560, 32771, 2147483648) in
+  let _16 = pb_pk_put64(kb, 568, 32770, 2147483648) in
+  let _17 = pb_pk_put64(kb, 576, 128, 2147483648) in
+  let _18 = pb_pk_put64(kb, 584, 32778, 0) in
+  let _19 = pb_pk_put64(kb, 592, 2147483658, 2147483648) in
+  let _20 = pb_pk_put64(kb, 600, 2147516545, 2147483648) in
+  let _21 = pb_pk_put64(kb, 608, 32896, 2147483648) in
+  let _22 = pb_pk_put64(kb, 616, 2147483649, 0) in
+  let _23 = pb_pk_put64(kb, 624, 2147516424, 2147483648) in
+  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23) & 0;
+
+effect(mmap)
+fn pb_pk_zero_step(acc:int, i:int, ptr:int) -> int =
+  let _z = pb_sb(ptr, i, 0) in
+  acc + (_z & 0);
+
+effect(mmap)
+fn pb_pk_theta_step(acc:int, x:int, kb:int) -> int =
+  let o = x * 8 in
+  let lo = pb_pk_get32(kb, o) ^ pb_pk_get32(kb, o + 40) ^ pb_pk_get32(kb, o + 80) ^ pb_pk_get32(kb, o + 120) ^ pb_pk_get32(kb, o + 160) in
+  let hi = pb_pk_get32(kb, o + 4) ^ pb_pk_get32(kb, o + 44) ^ pb_pk_get32(kb, o + 84) ^ pb_pk_get32(kb, o + 124) ^ pb_pk_get32(kb, o + 164) in
+  let _p = pb_pk_put64(kb, 200 + o, lo, hi) in
+  acc + (_p & 0);
+
+effect(mmap)
+fn pb_pk_rhopi_lane(kb:int, x:int, y:int, dlo:int, dhi:int) -> int =
+  let src = (y * 5 + x) * 8 in
+  let alo = pb_pk_get32(kb, src) ^ dlo in
+  let ahi = pb_pk_get32(kb, src + 4) ^ dhi in
+  let sh = pb_pk_rho(x, y) in
+  let dst = 240 + pb_pk_pi_lane(x, y) * 8 in
+  pb_pk_put64(kb, dst, pb_pk_rotl_lo(alo, ahi, sh), pb_pk_rotl_hi(alo, ahi, sh));
+
+effect(mmap)
+fn pb_pk_rhopi_col_step(acc:int, x:int, kb:int) -> int =
+  let px = x == 0 ? 4 : x - 1 in
+  let nx = x == 4 ? 0 : x + 1 in
+  let plo = pb_pk_get32(kb, 200 + px * 8) in
+  let phi = pb_pk_get32(kb, 204 + px * 8) in
+  let nlo = pb_pk_get32(kb, 200 + nx * 8) in
+  let nhi = pb_pk_get32(kb, 204 + nx * 8) in
+  let dlo = plo ^ pb_pk_rotl_lo(nlo, nhi, 1) in
+  let dhi = phi ^ pb_pk_rotl_hi(nlo, nhi, 1) in
+  let _0 = pb_pk_rhopi_lane(kb, x, 0, dlo, dhi) in
+  let _1 = pb_pk_rhopi_lane(kb, x, 1, dlo, dhi) in
+  let _2 = pb_pk_rhopi_lane(kb, x, 2, dlo, dhi) in
+  let _3 = pb_pk_rhopi_lane(kb, x, 3, dlo, dhi) in
+  let _4 = pb_pk_rhopi_lane(kb, x, 4, dlo, dhi) in
+  acc + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+effect(mmap)
+fn pb_pk_chi_lane(kb:int, r:int, x:int) -> int =
+  let x1 = x == 4 ? 0 : x + 1 in
+  let x2 = x >= 3 ? x - 3 : x + 2 in
+  let ia = 240 + (r + x) * 8 in
+  let ib = 240 + (r + x1) * 8 in
+  let ic = 240 + (r + x2) * 8 in
+  let lo = pb_pk_get32(kb, ia) ^ ((pb_pk_get32(kb, ib) ^ 4294967295) & pb_pk_get32(kb, ic)) in
+  let hi = pb_pk_get32(kb, ia + 4) ^ ((pb_pk_get32(kb, ib + 4) ^ 4294967295) & pb_pk_get32(kb, ic + 4)) in
+  pb_pk_put64(kb, (r + x) * 8, lo, hi);
+
+effect(mmap)
+fn pb_pk_chi_step(acc:int, y:int, kb:int) -> int =
+  let r = y * 5 in
+  let _0 = pb_pk_chi_lane(kb, r, 0) in
+  let _1 = pb_pk_chi_lane(kb, r, 1) in
+  let _2 = pb_pk_chi_lane(kb, r, 2) in
+  let _3 = pb_pk_chi_lane(kb, r, 3) in
+  let _4 = pb_pk_chi_lane(kb, r, 4) in
+  acc + ((_0 + _1 + _2 + _3 + _4) & 0);
+
+effect(mmap)
+fn pb_pk_round_step(acc:int, r:int, kb:int) -> int =
+  let a1 = iterate(pb_pk_theta_step, 5, acc, kb) in
+  let a2 = iterate(pb_pk_rhopi_col_step, 5, a1, kb) in
+  let a3 = iterate(pb_pk_chi_step, 5, a2, kb) in
+  let rc_o = 440 + r * 8 in
+  let _i = pb_pk_put64(kb, 0, pb_pk_get32(kb, 0) ^ pb_pk_get32(kb, rc_o), pb_pk_get32(kb, 4) ^ pb_pk_get32(kb, rc_o + 4)) in
+  a3 + (_i & 0);
+
+effect(mmap)
+fn pb_keccak_f1600(kb:int) -> int = iterate(pb_pk_round_step, 24, 0, kb);
+
+effect(mmap)
+fn pb_pqc_abs_byte(b:int, v:int) -> int =
+  let kb = b + 23300000 in
+  let pos = pb_u64(b, 23301200) in
+  let _x = pb_sb(kb, pos, pb_ub(kb, pos) ^ (v & 255)) in
+  let np = pos + 1 in
+  np == 136 ? (
+    let _f = pb_keccak_f1600(kb + (_x & 0)) in
+    pb_put_u64(b, 23301200, 0) + (_f & 0)
+  ) : (pb_put_u64(b, 23301200, np) + (_x & 0));
+
+effect(mmap)
+fn pb_pqc_abs_buf_step(acc:int, i:int, b:int) -> int =
+  let v = pb_ub(b, 23320000 + i) in
+  let _a = pb_pqc_abs_byte(b, v) in
+  acc + (_a & 0);
+
+effect(mmap)
+fn pb_pqc_abs_key_step(acc:int, i:int, b:int) -> int =
+  let v = pb_ub(b, 23301000 + i) in
+  let _a = pb_pqc_abs_byte(b, v) in
+  acc + (_a & 0);
+
+effect(mmap)
+fn pb_pqc_abs_u64_le(b:int, val:int) -> int =
+  let _0 = pb_pqc_abs_byte(b, val & 255) in
+  let _1 = pb_pqc_abs_byte(b, (val >> 8) & 255) in
+  let _2 = pb_pqc_abs_byte(b, (val >> 16) & 255) in
+  let _3 = pb_pqc_abs_byte(b, (val >> 24) & 255) in
+  let _4 = pb_pqc_abs_byte(b, (val >> 32) & 255) in
+  let _5 = pb_pqc_abs_byte(b, (val >> 40) & 255) in
+  let _6 = pb_pqc_abs_byte(b, (val >> 48) & 255) in
+  let _7 = pb_pqc_abs_byte(b, (val >> 56) & 255) in
+  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
+
+effect(mmap, read)
+fn pb_pqc_stream_step(done:int, _i:int, b:int) -> int =
+  done != 0 ? 1 : (
+    let fd = pb_u64(b, 23301216) in
+    let n = sys_read(fd, b + 23320000, 16320) in
+    n <= 0 ? 1 : (
+      let tot = pb_u64(b, 23301208) in
+      let _t = pb_put_u64(b, 23301208, tot + n) in
+      let _a = iterate(pb_pqc_abs_buf_step, n, 0, b + (_t & 0)) in
+      0 + (_a & 0)));
+
+effect(mmap, read)
+fn pb_pqc_compute_pack_mac(b:int, fd:int) -> int =
+  let kb = b + 23300000 in
+  let _z = iterate(pb_pk_zero_step, 200, 0, kb) in
+  let _rc = pb_pk_init_rc(kb + (_z & 0)) in
+  let _p0 = pb_put_u64(b, 23301200, 0) in
+  let _p1 = pb_put_u64(b, 23301208, 0) in
+  let _p2 = pb_put_u64(b, 23301216, fd) in
+  let b0 = b + ((_rc + _p0 + _p1 + _p2) & 0) in
+  // Domain prefix: GSPQC001 (8 B) + key64 (64 B)
+  let _h = pb_pqc_abs_u64_le(b0, 3544385972425741127) in
+  let _k = iterate(pb_pqc_abs_key_step, 64, 0, b0 + (_h & 0)) in
+  // Stream pack.log (up to 65536 * 16320 B = ~1 GiB)
+  let _s = iterate(pb_pqc_stream_step, 65536, 0, b0 + (_k & 0)) in
+  // Length trailer (8 B LE)
+  let plen = pb_u64(b0, 23301208) in
+  let _l = pb_pqc_abs_u64_le(b0 + (_s & 0), plen) in
+  // Finalize SHAKE256 (suffix 0x1F = 31, pad10*1 0x80 = 128 at rate-1 = 135)
+  let pos = pb_u64(b0, 23301200) in
+  let _x0 = pb_sb(kb, pos, pb_ub(kb, pos) ^ 31) in
+  let _x1 = pb_sb(kb, 135, pb_ub(kb, 135) ^ 128) in
+  let _f = pb_keccak_f1600(kb + ((_l + _x0 + _x1) & 0)) in
+  plen + (_f & 0);
+
+effect(mmap)
+fn pb_pqc_copy_tag_step(acc:int, i:int, b:int) -> int =
+  let _s = pb_sb(b, 23301116 + i, pb_ub(b, 23300000 + i)) in
+  acc + (_s & 0);
+
+effect(mmap)
+fn pb_pqc_cmp_tag_step(diff:int, i:int, b:int) -> int =
+  diff | (pb_ub(b, 23301116 + i) ^ pb_ub(b, 23300000 + i));
+
+effect(mmap, write)
+fn pb_pqc_emit_json(b:int, is_verify:int, plen:int, ok:int) -> int =
+  let _z = pb_put_u64(b, 48, 0) in
+  let _0 = pb_out_c(b, 123) in
+  let _1 = pb_out_c(b, 34) in
+  let _2 = pb_out_c(b, 111) in
+  let _3 = pb_out_c(b, 112) in
+  let _4 = pb_out_c(b, 34) in
+  let _5 = pb_out_c(b, 58) in
+  let _6 = pb_out_c(b, 34) in
+  let _7 = pb_out_str(b, is_verify != 0 ? 23340100 : 23340000) in
+  let _8 = pb_out_c(b, 34) in
+  let _9 = pb_out_c(b, 44) in
+  let _a = pb_out_c(b, 34) in
+  let _b = pb_out_c(b, 112) in
+  let _c = pb_out_c(b, 97) in
+  let _d = pb_out_c(b, 99) in
+  let _e = pb_out_c(b, 107) in
+  let _f = pb_out_c(b, 95) in
+  let _g = pb_out_c(b, 98) in
+  let _h = pb_out_c(b, 121) in
+  let _i = pb_out_c(b, 116) in
+  let _j = pb_out_c(b, 101) in
+  let _k = pb_out_c(b, 115) in
+  let _l = pb_out_c(b, 34) in
+  let _m = pb_out_c(b, 58) in
+  let _n = pb_out_u64(b, plen) in
+  let _o = pb_out_c(b, 44) in
+  let _p = pb_out_c(b, 34) in
+  let _q = is_verify != 0 ? (
+    let _q0 = pb_out_c(b, 109) in
+    let _q1 = pb_out_c(b, 97) in
+    let _q2 = pb_out_c(b, 99) in
+    let _q3 = pb_out_c(b, 95) in
+    let _q4 = pb_out_c(b, 111) in
+    let _q5 = pb_out_c(b, 107) in
+    (_q0 + _q1 + _q2 + _q3 + _q4 + _q5) & 0
+  ) : (
+    let _q0 = pb_out_c(b, 111) in
+    let _q1 = pb_out_c(b, 107) in
+    (_q0 + _q1) & 0
+  ) in
+  let _r = pb_out_c(b, 34) in
+  let _s = pb_out_c(b, 58) in
+  let _t = pb_out_u64(b, ok) in
+  let _u = pb_out_c(b, 125) in
+  let _v = pb_out_c(b, 10) in
+  pb_out_flush(b + ((_z + _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _l + _m + _n + _o + _p + _q + _r + _s + _t + _u + _v) & 0));
+
+effect(mmap)
+fn pb_wstr_sign_pack(b:int, off:int) -> int =
+  let _0 = pb_sb(b, off + 0, 115) in
+  let _1 = pb_sb(b, off + 1, 105) in
+  let _2 = pb_sb(b, off + 2, 103) in
+  let _3 = pb_sb(b, off + 3, 110) in
+  let _4 = pb_sb(b, off + 4, 45) in
+  let _5 = pb_sb(b, off + 5, 112) in
+  let _6 = pb_sb(b, off + 6, 97) in
+  let _7 = pb_sb(b, off + 7, 99) in
+  let _8 = pb_sb(b, off + 8, 107) in
+  let _9 = pb_sb(b, off + 9, 0) in
+  off + 9;
+
+effect(mmap)
+fn pb_wstr_verify_pack_pqc(b:int, off:int) -> int =
+  let _0 = pb_sb(b, off + 0, 118) in
+  let _1 = pb_sb(b, off + 1, 101) in
+  let _2 = pb_sb(b, off + 2, 114) in
+  let _3 = pb_sb(b, off + 3, 105) in
+  let _4 = pb_sb(b, off + 4, 102) in
+  let _5 = pb_sb(b, off + 5, 121) in
+  let _6 = pb_sb(b, off + 6, 45) in
+  let _7 = pb_sb(b, off + 7, 112) in
+  let _8 = pb_sb(b, off + 8, 97) in
+  let _9 = pb_sb(b, off + 9, 99) in
+  let _10 = pb_sb(b, off + 10, 107) in
+  let _11 = pb_sb(b, off + 11, 45) in
+  let _12 = pb_sb(b, off + 12, 112) in
+  let _13 = pb_sb(b, off + 13, 113) in
+  let _14 = pb_sb(b, off + 14, 99) in
+  let _15 = pb_sb(b, off + 15, 0) in
+  off + 15;
+
+effect(mmap)
+fn pb_wstr_dag_pqc(b:int, off:int) -> int =
+  let _0 = pb_sb(b, off + 0, 47) in
+  let _1 = pb_sb(b, off + 1, 116) in
+  let _2 = pb_sb(b, off + 2, 120) in
+  let _3 = pb_sb(b, off + 3, 108) in
+  let _4 = pb_sb(b, off + 4, 111) in
+  let _5 = pb_sb(b, off + 5, 103) in
+  let _6 = pb_sb(b, off + 6, 47) in
+  let _7 = pb_sb(b, off + 7, 112) in
+  let _8 = pb_sb(b, off + 8, 97) in
+  let _9 = pb_sb(b, off + 9, 99) in
+  let _10 = pb_sb(b, off + 10, 107) in
+  let _11 = pb_sb(b, off + 11, 46) in
+  let _12 = pb_sb(b, off + 12, 112) in
+  let _13 = pb_sb(b, off + 13, 113) in
+  let _14 = pb_sb(b, off + 14, 99) in
+  let _15 = pb_sb(b, off + 15, 0) in
+  off + 15;
+
+
+effect(mmap, openat, read, write, close)
+fn pb_cmd_sign_pack(b:int) -> int =
+  let argc = cli_argc() in
+  argc < 4 ? 2 : (
+    let _sl = pb_copy_argv(b, 2, 23302000, 3900) in
+    let _kl = pb_copy_argv(b, 3, 23310000, 3900) in
+    let _zk = iterate(pb_pk_zero_step, 64, 0, b + 23301000) in
+    let klen = pb_read_file(b + (_zk & 0), 23310000, 23301000, 64) in
+    klen < 8 ? 1 : (
+      let _sp = pb_wstr_dag_pack(b, 23340200) in
+      let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
+      let fd = sys_openat(-100, b + 23302000, 0, 0) in
+      fd < 0 ? 1 : (
+        let plen = pb_pqc_compute_pack_mac(b + (_ap & 0), fd) in
+        let _cl = sys_close(fd) in
+        let _pm = pb_put_u64(b, 23301100, 3544385972425741127) in
+        let _pl = pb_put_u64(b, 23301108, plen) in
+        let _pt = iterate(pb_pqc_copy_tag_step, 32, 0, b + ((_cl + _pm + _pl) & 0)) in
+        let _sp2 = pb_wstr_dag_pqc(b, 23340300) in
+        let _ap2 = pb_app_cstr(b + ((_pt + _sp2) & 0), 23302000, _sl, 23340300) in
+        let ofd = sys_openat(-100, b + 23302000 + (_ap2 & 0), 577, 420) in
+        ofd < 0 ? 1 : (
+          let wr = sys_write(ofd, b + 23301100, 48) in
+          let _oc = sys_close(ofd) in
+          wr != 48 ? 1 : (
+            let _em = pb_pqc_emit_json(b + (_oc & 0), 0, plen, 1) in
+            0 + (_em & 0))))));
+
+effect(mmap, openat, read, write, close)
+fn pb_cmd_verify_pack_pqc(b:int) -> int =
+  let argc = cli_argc() in
+  argc < 4 ? 2 : (
+    let _sl = pb_copy_argv(b, 2, 23302000, 3900) in
+    let _kl = pb_copy_argv(b, 3, 23310000, 3900) in
+    let _zk = iterate(pb_pk_zero_step, 64, 0, b + 23301000) in
+    let klen = pb_read_file(b + (_zk & 0), 23310000, 23301000, 64) in
+    klen < 8 ? 1 : (
+      let _sp2 = pb_wstr_dag_pqc(b, 23340300) in
+      let _ap2 = pb_app_cstr(b + (_sp2 & 0), 23302000, _sl, 23340300) in
+      let qlen = pb_read_file(b + (_ap2 & 0), 23302000, 23301100, 64) in
+      qlen != 48 ? 1 : (
+        let magic = pb_u64(b, 23301100) in
+        magic != 3544385972425741127 ? 1 : (
+          let exp_len = pb_u64(b, 23301108) in
+          let _sp = pb_wstr_dag_pack(b, 23340200) in
+          let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
+          let fd = sys_openat(-100, b + 23302000 + (_ap & 0), 0, 0) in
+          fd < 0 ? 1 : (
+            let plen = pb_pqc_compute_pack_mac(b, fd) in
+            let _cl = sys_close(fd) in
+            let diff = iterate(pb_pqc_cmp_tag_step, 32, 0, b + (_cl & 0)) in
+            let ok = (plen == exp_len && diff == 0) ? 1 : 0 in
+            let _em = pb_pqc_emit_json(b, 1, plen, ok) in
+            (ok == 1 ? 0 : 3) + (_em & 0))))));
 
 effect(mmap, openat, read, write, close, proc, exit_group)
 fn main() -> int =
@@ -657,4 +1052,9 @@ fn main() -> int =
     pb_streq(b0, 24576, 41492) != 0 ? pb_cmd_verify_ckp(b0) : (
     pb_streq(b0, 24576, 41748) != 0 ? pb_cmd_commit_pack(b0) : (
     pb_streq(b0, 24576, 41812) != 0 ? pb_cmd_replay_pack(b0) : (
-    pb_streq(b0, 24576, 41876) != 0 ? pb_cmd_gsd_op(b0) : 2)))));
+    pb_streq(b0, 24576, 41876) != 0 ? pb_cmd_gsd_op(b0) : (
+    let _s5 = pb_wstr_sign_pack(b0, 23340000) in
+    let _s6 = pb_wstr_verify_pack_pqc(b0, 23340100) in
+    let b1 = b0 + ((_s5 + _s6) & 0) in
+    pb_streq(b1, 24576, 23340000) != 0 ? pb_cmd_sign_pack(b1) : (
+    pb_streq(b1, 24576, 23340100) != 0 ? pb_cmd_verify_pack_pqc(b1) : 2)))))));
