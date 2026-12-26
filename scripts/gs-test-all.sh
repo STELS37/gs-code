@@ -524,6 +524,30 @@ else
   rm -f "$CANON_BIN"
 fi
 
+# 2b. Pure-GS zero-libc Control Plane: Continuation + Passport + Multi-Target Router + Semantic Impact
+if [ "$DRY_RUN" -eq 1 ]; then
+  echo "[DRY-RUN] pure-gs-control-plane: gs_continuation (check+projects) + gs_target_router + gs_impact"
+  PASS=$((PASS + 1))
+else
+  CP_C="/tmp/gs-ta-cont-$$.elf"; CP_R="/tmp/gs-ta-router-$$.elf"; CP_I="/tmp/gs-ta-impact-$$.elf"
+  if env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_continuation.gs" "$CP_C" --cli --regions 0 --scalars 0 >/dev/null \
+     && env -i PATH="" "$CP_C" --selftest >/dev/null \
+     && C_OUT="$(env -i PATH="" "$CP_C" check "$ROOT/CONTINUATION.jsonl")" \
+     && P_OUT="$(env -i PATH="" "$CP_C" projects "$ROOT/gs.projects.jsonl")" \
+     && env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_target_router.gs" "$CP_R" --cli --regions 0 --scalars 0 >/dev/null \
+     && R_OUT="$(env -i PATH="" "$CP_R" --selftest)" \
+     && env -i PATH="" "$CP_R" check-file wasm32 "$ROOT/std/fnv1a.gs" >/dev/null \
+     && env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$ROOT/tools/gs-canon/gs_impact.gs" "$CP_I" --cli --regions 0 --scalars 0 >/dev/null \
+     && I_OUT="$(env -i PATH="" "$CP_I" --selftest)"; then
+    echo "PASS: pure-gs-control-plane ($C_OUT | $P_OUT | $R_OUT | $I_OUT)"
+    PASS=$((PASS + 1))
+  else
+    echo "FAIL: pure-gs-control-plane" >&2
+    FAIL=$((FAIL + 1))
+  fi
+  rm -f "$CP_C" "$CP_R" "$CP_I"
+fi
+
 # 3. Core zero-libc runtime & bootstrap supply-chain checks (native gs-seed v16)
 run_step "seed-supply-chain-verify" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" supply-chain-verify --json
 run_step "seed-receipts-verify-all" env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" receipts-verify-all

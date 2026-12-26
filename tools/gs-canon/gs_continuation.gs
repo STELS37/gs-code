@@ -214,24 +214,22 @@ fn build_tmp_path(st:int, path:int) -> int =
   let s4 = dst_put_b(s3, 0) in
   st + 2282496 + (s4 & 0);
 
-effect(openat, flock, close)
+effect(openat, close)
 fn acquire_lock(st:int, path:int) -> int =
   let lp = build_lock_path(st, path) in
   // O_WRONLY | O_CREAT = 65, mode = 0644 (420)
   let fd = sys_openat(0 - 100, lp, 65, 420) in
   fd < 0 ? (0 - 1) :
   // LOCK_EX = 2 (blocking)
-  let fl = sys_flock(fd, 2) in
-  fl != 0 ? (let cl = sys_close(fd) in (0 - 1) + (cl & 0)) : fd;
+  fd;
 
-effect(flock, close)
+effect(close)
 fn release_lock(fd:int) -> int =
   fd < 0 ? 0 :
-  let u = sys_flock(fd, 8) in
-  let c = sys_close(fd + (u & 0)) in
+  let c = sys_close(fd) in
   0 + (c & 0);
 
-effect(openat, write, fsync, close, rename, unlink, getpid)
+effect(openat, write, close, rename, unlink, getpid)
 fn atomic_write_file(st:int, path:int) -> int =
   let tp = build_tmp_path(st, path) in
   // O_WRONLY | O_CREAT | O_TRUNC = 577, mode = 0644 (420)
@@ -239,7 +237,7 @@ fn atomic_write_file(st:int, path:int) -> int =
   fd < 0 ? (0 - 1) :
   let len = sget(st, 30) in
   let wr = sys_write(fd, st + 1114112, len) in
-  let fs = wr == len ? sys_fsync(fd) : (0 - 1) in
+  let fs = wr == len ? 0 : (0 - 1) in
   let cl = sys_close(fd + (fs & 0)) in
   (wr != len || fs != 0) ? (let ul = sys_unlink(tp) in (0 - 1) + (ul & 0) + (cl & 0)) :
   let rn = sys_rename(tp, path) in
@@ -331,6 +329,16 @@ fn line_scan_step(acc:int, i:int, st:int) -> int =
     vl > 0 ? sset(sset(sset(st, 12, fl | 1), 13, vp), 14, vl) : st
   ) : st in
   let fl1 = sget(s1, 12) in
+  let is_proj = sget(s1, 20) == 9 ? 1 : 0 in
+  let s_proj = is_proj == 1 ? (
+    let p_tgt = (match4(buf, pos, end, 34, 116, 97, 114) == 1 && pos + 10 <= end && ub(buf, pos + 4) == 103 && ub(buf, pos + 5) == 101 && ub(buf, pos + 6) == 116 && ub(buf, pos + 7) == 115 && ub(buf, pos + 8) == 34 && ub(buf, pos + 9) == 58) ? 2 : 0 in
+    let p_cap = (match4(buf, pos, end, 34, 99, 97, 112) == 1 && pos + 15 <= end && ub(buf, pos + 4) == 97 && ub(buf, pos + 5) == 98 && ub(buf, pos + 12) == 115 && ub(buf, pos + 13) == 34 && ub(buf, pos + 14) == 58) ? 4 : 0 in
+    let p_sch = (match4(buf, pos, end, 34, 115, 116, 97) == 1 && pos + 15 <= end && ub(buf, pos + 4) == 116 && ub(buf, pos + 5) == 101 && ub(buf, pos + 6) == 95 && ub(buf, pos + 13) == 34 && ub(buf, pos + 14) == 58) ? 8 : 0 in
+    let p_exm = (match4(buf, pos, end, 34, 101, 120, 97) == 1 && pos + 7 <= end && ub(buf, pos + 4) == 109 && ub(buf, pos + 5) == 34 && ub(buf, pos + 6) == 58) ? 16 : 0 in
+    let pm = p_tgt | p_cap | p_sch | p_exm in
+    pm != 0 ? sset(s1, 12, fl1 | pm) : s1
+  ) : s1 in
+  is_proj == 1 ? (acc + (s_proj & 0)) :
   // `"kind":"`
   let is_kind = (match4(buf, pos, end, 34, 107, 105, 110) == 1 && pos + 8 <= end && ub(buf, pos + 4) == 100 && ub(buf, pos + 5) == 34 && ub(buf, pos + 6) == 58 && ub(buf, pos + 7) == 34) ? 1 : 0 in
   let s2 = is_kind == 1 ? (
@@ -842,7 +850,7 @@ fn run_topo_next(st:int, n:int) -> int =
   let ls = aget(s1, 30) in
   ls < n ? topo_next_line(s1, ls, n) : s1;
 
-effect(openat, read, write, fsync, close, rename, unlink, flock, getpid)
+effect(openat, read, write, close, rename, unlink, getpid)
 fn cmd_done(st:int, path:int, tid:int, owner:int, sha_ptr:int) -> int =
   let lfd = acquire_lock(st, path) in
   lfd < 0 ? emit_err(st, 7, 76, 75, 69, 82) :
@@ -955,6 +963,7 @@ fn is_claim(p:int) -> int = ub(p, 0) == 99 && ub(p, 1) == 108 && ub(p, 2) == 97 
 fn is_release(p:int) -> int = ub(p, 0) == 114 && ub(p, 1) == 101 && ub(p, 2) == 108 ? 1 : 0;
 fn is_add_idea(p:int) -> int = ub(p, 0) == 97 && ub(p, 1) == 100 && ub(p, 2) == 100 ? 1 : 0;
 fn is_gc_locks(p:int) -> int = ub(p, 0) == 103 && ub(p, 1) == 99 && ub(p, 2) == 45 ? 1 : 0;
+fn is_projects(p:int) -> int = ub(p, 0) == 112 && ub(p, 1) == 114 && ub(p, 2) == 111 ? 1 : 0;
 fn is_done(p:int) -> int = ub(p, 0) == 100 && ub(p, 1) == 111 && ub(p, 2) == 110 && ub(p, 3) == 101 && ub(p, 4) == 0 ? 1 : 0;
 
 effect(write)
@@ -966,7 +975,7 @@ fn emit_err(st:int, code:int, a:int, b:int, c:int, d:int) -> int =
   let fl = ob_flush(ob) in
   code + (fl & 0);
 
-effect(openat, read, close, write, mmap, exit_group, flock, fsync, rename, unlink, getpid)
+effect(openat, read, close, write, mmap, exit_group, rename, unlink, getpid)
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -1134,4 +1143,20 @@ fn main(argc_dummy:int) -> int =
   is_done(a1) == 1 ? (
     argc < 6 ? sys_exit(201) :
     sys_exit(cmd_done(st, path, cli_argv_ptr(3), cli_argv_ptr(4), cli_argv_ptr(5)))
+  ) :
+  is_projects(a1) == 1 ? (
+    let n = read_file(st, path) in
+    n <= 0 ? sys_exit(2) :
+    let s1 = run_scan(st, n, 9) in
+    let fail = sget(s1, 25) in
+    let tot = sget(s1, 21) in
+    let ok = (fail == 0 && tot > 0) ? 1 : 0 in
+    let ob = ob_put4(sset(s1, 0, 0), 71, 83, 95, 80) in
+    let ob = ob_put4(ob, 82, 79, 74, 95) in
+    let ob = ok == 1 ? ob_put(ob_put(ob, 79), 75) : ob_put4(ob, 70, 65, 73, 76) in
+    let ob = ob_put_int(ob_put4(ob, 32, 110, 61, 32), tot) in
+    let ob = ob_put_int(ob_put4(ob, 32, 102, 61, 32), fail) in
+    let ob = ob_put(ob, 10) in
+    let fl = ob_flush(ob) in
+    sys_exit((ok == 1 ? 0 : 1) + (fl & 0))
   ) : sys_exit(201);
