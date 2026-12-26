@@ -1694,29 +1694,20 @@
     {
       "id": "verify-cross-platform-suite",
       "category": "cross-platform-pillar4",
-      "source": "scripts/verify-cross-platform-suite.py",
-      "tool": "python3",
+      "source": "integration/cross-platform-suite/cross_platform_suite_gate.gs",
+      "tool": "elf64-zero-libc",
       "inputs": [
-        "scripts/verify-cross-platform-suite.py",
+        "integration/cross-platform-suite/cross_platform_suite_gate.gs",
+        "integration/cross-platform-suite/cross_platform_suite_gate.elf",
         "docs/GS_MULTI_TARGET_ARCHITECTURE.md",
-        "ci/platform-capabilities.json",
-        "scripts/gs-multi-target-router.py",
-        "scripts/verify-multi-target-linear-mem-io-exam.py",
-        "scripts/verify-multi-target-game-1200-exam.py",
-        "scripts/verify-multi-target-game-replay-bench.py"
+        "ci/platform-capabilities.json"
       ],
-      "dependencies": [
-        "python3",
-        "node",
-        "qemu-aarch64"
-      ],
+      "dependencies": [],
       "cmd": [
-        "python3",
-        "scripts/verify-cross-platform-suite.py",
-        "--json"
+        "./integration/cross-platform-suite/cross_platform_suite_gate.elf"
       ],
-      "expected_result": "exit 0 and JSON ok=true with exams_passed=4/4 and honest_planned_preserved=true",
-      "real_failure_mode": "regression in any Pillar 4 cross-platform exam (kv_fnv_core, gsf1_fnv_frame, game_tick_crc_core, GSC1 replay/bench) or capability/passport drift in ci/platform-capabilities.json or gs.projects.jsonl",
+      "expected_result": "exit 0 and 8-byte LE scalar stdout 0 under env -i (all 4 Pillar 4 vectors + 1,200-tick GSC1 replay + matrix honesty)",
+      "real_failure_mode": "returns 901 (kv_fnv_core drift), 902 (GSF1/GSR1 frame or FNV-1a drift), 903 (tick-600 checkpoint drift), 904 (tick-1200 final hash drift), or 905 (matrix/passport invariant violation)",
       "mandatory": true
     },
     {

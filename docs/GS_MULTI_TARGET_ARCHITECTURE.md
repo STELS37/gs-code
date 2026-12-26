@@ -40,5 +40,5 @@ Backends:
 Run all four exams plus capability/passport checks with:
 
 ```bash
-python3 scripts/verify-cross-platform-suite.py --json
+python3 integration/cross-platform-suite/cross_platform_suite_gate.elf
 ```
