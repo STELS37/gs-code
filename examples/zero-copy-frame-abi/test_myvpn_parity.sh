@@ -4,7 +4,7 @@
 set -eu
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
-COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
+COMPILER="$REPO_ROOT/bootstrap/gs-seed.x86_64.elf"
 GS_CLI="$REPO_ROOT/scripts/gs"
 BIN_DIR="$REPO_ROOT/selfhost-pure-gs/bin"
 ENV_EXEC="env"
@@ -60,16 +60,16 @@ EOF
 } > "$REF_SRC"
 
 REF_ELF="$TMPDIR_P/myvpn_ref.elf"
-sh "$COMPILER" "$REF_SRC" "$REF_ELF" --ordinal -1 --regions 0 --scalars 14 --scalar-result >/dev/null
+"$COMPILER" --det-compile "$REF_SRC" "$REF_ELF" --ordinal -1 --regions 0 --scalars 14 --scalar-result >/dev/null
 check_zero_libc "$REF_ELF"
 
 # 2. Build Frame ABI v1 ELFs (scalar-result for 120-vector parity + region-result for ABI check)
 FRAME_S1="$TMPDIR_P/myvpn_frame_s1.elf"
 FRAME_S2="$TMPDIR_P/myvpn_frame_s2.elf"
 FRAME_R1="$TMPDIR_P/myvpn_frame_r1.elf"
-sh "$COMPILER" "$FRAME_SRC" "$FRAME_S1" --ordinal 4 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
-sh "$COMPILER" "$FRAME_SRC" "$FRAME_S2" --ordinal 4 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
-sh "$COMPILER" "$FRAME_SRC" "$FRAME_R1" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --region-result >/dev/null
+"$COMPILER" --det-compile "$FRAME_SRC" "$FRAME_S1" --ordinal 4 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
+"$COMPILER" --det-compile "$FRAME_SRC" "$FRAME_S2" --ordinal 4 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
+"$COMPILER" --det-compile "$FRAME_SRC" "$FRAME_R1" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --region-result >/dev/null
 
 check_zero_libc "$FRAME_S1"
 check_zero_libc "$FRAME_R1"

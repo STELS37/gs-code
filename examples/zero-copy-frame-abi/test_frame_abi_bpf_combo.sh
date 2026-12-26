@@ -5,7 +5,7 @@
 set -eu
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
-COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
+COMPILER="$REPO_ROOT/bootstrap/gs-seed.x86_64.elf"
 BIN_DIR="$REPO_ROOT/selfhost-pure-gs/bin"
 ENV_EXEC="$BIN_DIR/gs_env_exec.elf"
 PACK_LE="$BIN_DIR/gs_pack_le.elf"
@@ -180,7 +180,7 @@ verify_app() {
 
 # Build & verify 1. myvpn (16 i32 slots, ordinal 4)
 MYVPN_ELF="$WORK/myvpn.elf"
-sh "$COMPILER" "$FABI_DIR/myvpn_frame_parity.gs" "$MYVPN_ELF" --ordinal 4 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
+"$COMPILER" --det-compile "$FABI_DIR/myvpn_frame_parity.gs" "$MYVPN_ELF" --ordinal 4 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
 check_zero_libc "$MYVPN_ELF"
 verify_app "myvpn" "$MYVPN_ELF" 16 i32 40 10 50 10 10 10 3 0 0 0 0 0 1 0
 
@@ -193,7 +193,7 @@ build_and_verify_wrapped() {
   _elf="$WORK/${_app}.elf"
   resolve_imports "$REPO_ROOT/apps/pure-gs/${_app}/main.gs" "$_ref"
   { cat "$_ref"; printf '\n'; cat "$FABI_DIR/${_wrap}"; } > "$_src"
-  sh "$COMPILER" "$_src" "$_elf" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
+  "$COMPILER" --det-compile "$_src" "$_elf" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
   check_zero_libc "$_elf"
   verify_app "$_app" "$_elf" "$_slots" u64_pairs "$@"
 }

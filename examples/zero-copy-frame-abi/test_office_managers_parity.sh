@@ -4,7 +4,7 @@
 set -eu
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
-COMPILER="$REPO_ROOT/scripts/gs-selfhost-compile.sh"
+COMPILER="$REPO_ROOT/bootstrap/gs-seed.x86_64.elf"
 BIN_DIR="$REPO_ROOT/selfhost-pure-gs/bin"
 ENV_EXEC="env"
 PACK_LE="$BIN_DIR/gs_pack_le.elf"
@@ -49,7 +49,7 @@ resolve_imports() {
 REF_SRC="$TMPDIR_P/om_ref.gs"
 resolve_imports "$OM_SRC" "$REF_SRC"
 REF_ELF="$TMPDIR_P/om_ref.elf"
-sh "$COMPILER" "$REF_SRC" "$REF_ELF" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null
+"$COMPILER" --det-compile "$REF_SRC" "$REF_ELF" --ordinal -1 --regions 0 --scalars 8 --scalar-result >/dev/null
 check_zero_libc "$REF_ELF"
 
 # 2. Build deterministic Frame ABI v1 ELF64 (8 u64 fields -> 16 i32 slots)
@@ -57,8 +57,8 @@ FRAME_SRC="$TMPDIR_P/om_frame.gs"
 { cat "$REF_SRC"; printf '\n'; cat "$WRAP_SRC"; } > "$FRAME_SRC"
 FRAME_S1="$TMPDIR_P/om_frame_s1.elf"
 FRAME_S2="$TMPDIR_P/om_frame_s2.elf"
-sh "$COMPILER" "$FRAME_SRC" "$FRAME_S1" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
-sh "$COMPILER" "$FRAME_SRC" "$FRAME_S2" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
+"$COMPILER" --det-compile "$FRAME_SRC" "$FRAME_S1" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
+"$COMPILER" --det-compile "$FRAME_SRC" "$FRAME_S2" --ordinal -1 --regions 1 --scalars 0 --geo 64,0,0 --scalar-result >/dev/null
 check_zero_libc "$FRAME_S1"
 
 H1="$(sha256sum "$FRAME_S1" | awk \'{print $1}\')"
