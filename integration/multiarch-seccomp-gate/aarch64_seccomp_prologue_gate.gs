@@ -45,18 +45,6 @@ effect(mmap) fn ap_zero_s(dst:int, i:int, _u:int) -> int =
 effect(mmap) fn ap_zero(b:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(ap_zero_s, n, b, 0) & 0);
 
-effect(mmap) fn ap_ins(b:int, off:int, idx:int, op:int, jt:int, jf:int, k:int) -> int =
-  let o = off + idx * 8 in
-  let _0 = ap_p16(b, o, op) in
-  let _1 = ap_sb(b, o + 2, jt) in
-  let _2 = ap_sb(b, o + 3, jf) in
-  let _3 = ap_p32(b, o + 4, k) in
-  idx + 1 + ((_0 + _1 + _2 + _3) & 0);
-
-effect(mmap) fn ap_allow(b:int, off:int, idx:int, nr:int) -> int =
-  let i1 = ap_ins(b, off, idx, 21, 0, 1, nr) in
-  ap_ins(b, off, i1, 6, 0, 0, ap_ret_allow());
-
 effect(mmap) fn ap_emit_prologue(b:int, off:int, fprog_va:int) -> int =
   let o0  = ap_p32(b, off, ap_movz(0, 38)) in
   let o1  = ap_p32(b, o0,  ap_movz(1, 1)) in
@@ -81,16 +69,9 @@ effect(mmap) fn ap_emit_prologue(b:int, off:int, fprog_va:int) -> int =
   let o20 = ap_p32(b, o19, ap_movz(8, 94)) in
   ap_p32(b, o20, ap_svc());
 
-effect(mmap) fn ap_emit_filter(b:int, off:int) -> int =
-  let i0 = ap_ins(b, off, 0,  32, 0, 0, 4) in
-  let i1 = ap_ins(b, off, i0, 21, 1, 0, ap_arch_a64()) in
-  let i2 = ap_ins(b, off, i1, 6,  0, 0, ap_ret_kill()) in
-  let i3 = ap_ins(b, off, i2, 32, 0, 0, 0) in
-  let i4 = ap_allow(b, off, i3, 63) in   // read
-  let i5 = ap_allow(b, off, i4, 64) in   // write
-  let i6 = ap_allow(b, off, i5, 93) in   // exit
-  let i7 = ap_allow(b, off, i6, 94) in   // exit_group
-  ap_ins(b, off, i7, 6, 0, 0, ap_ret_kill());
+effect(fs_ro, mmap) fn ap_read_bpf(b:int, off:int, need:int) -> int =
+  let n = sys_read(0, b + off, need) in
+  n == need ? (n / 8) : (0 - 1);
 
 effect(mmap) fn ap_emit_hdr(b:int, total:int) -> int =
   let _e0 = ap_sb(b, 0, 127) in let _e1 = ap_sb(b, 1, 69) in
@@ -115,13 +96,14 @@ effect(mmap) fn ap_emit_hdr(b:int, total:int) -> int =
   let _al = ap_p64(b, 112, 65536) in
   (_e0 + _e1 + _e2 + _e3 + _e4 + _e5 + _e6 + _et + _em + _ev + _en + _ph + _eh + _pe + _pn + _pt + _pf + _po + _pv + _pp + _fs + _ms + _al) & 0;
 
-effect(mmap) fn ap_emit_elf(b:int) -> int =
+effect(fs_ro, mmap) fn ap_emit_elf(b:int) -> int =
   let _z = ap_zero(b, 1024) in
   let fprog_off = ap_entry_off() + ap_prologue_bytes() + ap_payload_bytes() in
   let filt_off = fprog_off + ap_fprog_bytes() in
   let fprog_va = ap_base_va() + fprog_off in
   let filt_va = ap_base_va() + filt_off in
-  let insn_cnt = ap_emit_filter(b, filt_off) in
+  let insn_cnt = ap_read_bpf(b, filt_off, 104) in
+  (insn_cnt != 13) ? (0 - 1) :
   let total = filt_off + insn_cnt * 8 in
   let _h = ap_emit_hdr(b, total) in
   let p_end = ap_emit_prologue(b, ap_entry_off(), fprog_va) in
@@ -166,11 +148,12 @@ effect(mmap) fn ap_write_ok(b:int) -> int =
   let _15 = ap_sb(b, 15, 10) in  // newline
   16 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
 
-effect(write, mmap, exit_group)
+effect(fs_ro, read, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(4096) in
   let outb = mem + 2048 in
   let total = ap_emit_elf(mem) in
+  (total < 0) ? 19 :
   let score = ap_verify(mem, total) in
   (score == 7 && argc_dummy >= 0) ? (
     let olen = ap_write_ok(outb) in

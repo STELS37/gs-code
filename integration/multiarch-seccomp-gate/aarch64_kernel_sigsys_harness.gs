@@ -48,59 +48,6 @@ effect(mmap) fn kh_zero_s(dst:int, i:int, _u:int) -> int =
 effect(mmap) fn kh_zero(b:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(kh_zero_s, n, b, 0) & 0);
 
-effect(mmap) fn kh_insn(b:int, off:int, code:int, jt:int, jf:int, k:int) -> int =
-  let _0 = kh_p16(b, off, code) in
-  let _1 = kh_sb(b, off + 2, jt) in
-  let _2 = kh_sb(b, off + 3, jf) in
-  let _3 = kh_p32(b, off + 4, k) in
-  off + 8 + ((_0 + _1 + _2 + _3) & 0);
-
-effect(mmap) fn kh_allow(b:int, off:int, nr:int) -> int =
-  let o1 = kh_insn(b, off, 21, 0, 1, nr) in
-  kh_insn(b, o1, 6, 0, 0, kh_ret_allow());
-
-effect(mmap) fn kh_allow_arg_eq(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) -> int =
-  let o1 = kh_insn(b, off, 21, 0, 4, nr) in
-  let o2 = kh_insn(b, o1, 32, 0, 0, arg_off) in
-  let o3 = kh_insn(b, o2, 84, 0, 0, mask_k) in
-  let o4 = kh_insn(b, o3, 21, 0, 1, val_k) in
-  let o5 = kh_insn(b, o4, 6, 0, 0, kh_ret_allow()) in
-  kh_insn(b, o5, 32, 0, 0, 0);
-
-effect(mmap) fn kh_allow_arg_ne(b:int, off:int, nr:int, arg_off:int, mask_k:int, bad_k:int) -> int =
-  let o1 = kh_insn(b, off, 21, 0, 4, nr) in
-  let o2 = kh_insn(b, o1, 32, 0, 0, arg_off) in
-  let o3 = kh_insn(b, o2, 84, 0, 0, mask_k) in
-  let o4 = kh_insn(b, o3, 21, 1, 0, bad_k) in
-  let o5 = kh_insn(b, o4, 6, 0, 0, kh_ret_allow()) in
-  kh_insn(b, o5, 32, 0, 0, 0);
-
-effect(mmap) fn kh_allow_socktype(b:int, off:int, nr:int, arg_off:int, mask_k:int, val_k:int) -> int =
-  kh_allow_arg_eq(b, off, nr, arg_off, mask_k, val_k);
-
-effect(mmap) fn kh_allow_wx(b:int, off:int, nr:int) -> int =
-  kh_allow_arg_ne(b, off, nr, 32, 6, 6);
-
-effect(mmap) fn kh_build_bpf(b:int, base:int, mask:int) -> int =
-  let o0 = kh_insn(b, base, 32, 0, 0, 4) in
-  let o1 = kh_insn(b, o0, 21, 1, 0, kh_arch_a64()) in
-  let o2 = kh_insn(b, o1, 6, 0, 0, kh_ret_kill()) in
-  let o3 = kh_insn(b, o2, 32, 0, 0, 0) in
-  let o4 = (mask & 4) != 0 ? kh_allow(b, kh_allow(b, o3, 94), 93) : o3 in
-  let o4m = (mask & 8) != 0 ? kh_allow(b, kh_allow_wx(b, kh_allow_wx(b, o4, 222), 226), 215) : o4 in
-  let o5m = (mask & 1024) == 0 ? 4212291 : 4195907 in
-  let o5a = (mask & 16) != 0 && (mask & 32) == 0 ? kh_allow_socktype(b, o4m, 56, 32, o5m, 0) : ((mask & 16) != 0 ? kh_allow(b, o4m, 56) : o4m) in
-  let o5 = (mask & 16) != 0 ? kh_allow(b, kh_allow(b, o5a, 57), 80) : o4m in
-  let o6 = (mask & 32) != 0 ? kh_allow(b, o5, 82) : o5 in
-  let o7 = (mask & 64) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, kh_allow(b, kh_allow_socktype(b, o6, 198, 24, 15, 1), 200), 201), 242), 208) : o6 in
-  let o8 = (mask & 512) != 0 ? kh_allow(b, kh_allow(b, kh_allow_socktype(b, o7, 198, 24, 15, 2), 200), 208) : o7 in
-  let o9 = (mask & 128) != 0 ? kh_allow(b, o8, 113) : o8 in
-  let o10 = (mask & 256) != 0 ? kh_allow(b, kh_allow(b, kh_allow(b, o9, 20), 21), 22) : o9 in
-  let o11 = (mask & 1024) != 0 ? kh_allow(b, o10, 61) : o10 in
-  let o12a = (mask & 2048) != 0 ? kh_allow(b, kh_allow(b, kh_allow_arg_eq(b, o11, 220, 16, 2114068480, 0), 221), 260) : o11 in
-  let o12 = (mask & 2048) != 0 ? kh_allow_socktype(b, o12a, 59, 24, 4294440959, 0) : o11 in
-  kh_insn(b, o12, 6, 0, 0, kh_ret_kill());
-
 effect(mmap) fn kh_emit_prologue(b:int, off:int, fprog_va:int) -> int =
   let o0 = kh_p32(b, off, kh_mz(8, 167)) in
   let o1 = kh_p32(b, o0, kh_mz(0, 38)) in
@@ -126,13 +73,19 @@ effect(mmap) fn kh_emit_prologue(b:int, off:int, fprog_va:int) -> int =
   let o21 = kh_p32(b, o20, kh_mz(0, 31)) in
   kh_p32(b, o21, kh_svc());
 
-effect(mmap) fn kh_emit_and_check_mask(b:int, mask:int, exp_insns:int) -> int =
+effect(fs_ro, mmap) fn kh_read_auto_bpf(b:int, off:int, exp_bytes:int) -> int =
+  let n = sys_read(0, b + off, exp_bytes) in
+  n == exp_bytes ? (n / 8) : (0 - 1);
+
+effect(fs_ro, mmap) fn kh_emit_and_check_mask(b:int, mask:int, exp_insns:int) -> int =
   let _z = kh_zero(b, 1024) in
   let fprog_va = kh_base_va() + kh_fprog_off() in
   let filt_va = kh_base_va() + kh_filt_off() in
   let p_end = kh_emit_prologue(b, kh_prologue_off(), fprog_va) in
-  let b_end = kh_build_bpf(b, kh_filt_off(), mask) in
-  let n_insns = (b_end - kh_filt_off()) / 8 in
+  let _m_ok = (mask >= 0 && mask <= 4095) ? 1 : 0 in
+  let n_insns = _m_ok == 1 ? kh_read_auto_bpf(b, kh_filt_off(), exp_insns * 8) : (0 - 1) in
+  (n_insns != exp_insns) ? 0 :
+  let b_end = kh_filt_off() + n_insns * 8 in
   let total = b_end in
   let _eh = kh_sb(b, 0, 127) + kh_sb(b, 1, 69) + kh_sb(b, 2, 76) + kh_sb(b, 3, 70) +
             kh_sb(b, 4, 2) + kh_sb(b, 5, 1) + kh_sb(b, 6, 1) +
@@ -173,7 +126,7 @@ effect(mmap) fn kh_write_ok(b:int) -> int =
   let _15 = kh_sb(b, 15, 10) in  // newline
   16 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
 
-effect(write, mmap, exit_group)
+effect(fs_ro, read, write, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(4096) in
   let outb = mem + 2048 in

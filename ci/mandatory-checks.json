@@ -4688,7 +4688,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/aarch64_seccomp_prologue_gate.elf\"; T2=\"$(mktemp /tmp/gs_a64p2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs \"$CAS\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs \"$T2\" --cli --regions 0 --scalars 0 >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && test \"$OUT\" = \"A64_PROLOGUE_OK\""
+        "D=\"$(mktemp -d /tmp/gs_a64p2.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/pipe.elf\" >/dev/null && chmod +x \"$D/pipe.elf\" && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs \"$D/p1.elf\" --cli --regions 0 --scalars 0 >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile integration/multiarch-seccomp-gate/aarch64_seccomp_prologue_gate.gs \"$D/p2.elf\" --cli --regions 0 --scalars 0 >/dev/null && chmod +x \"$D/p1.elf\" \"$D/p2.elf\" && cmp -s \"$D/p1.elf\" \"$D/p2.elf\" && env -i PATH=\"\" \"$D/pipe.elf\" 3 7 1 > \"$D/m7.bpf\" && OUT=$(env -i PATH=\"\" \"$D/p1.elf\" < \"$D/m7.bpf\") && test \"$OUT\" = \"A64_PROLOGUE_OK\" && ! env -i PATH=\"\" \"$D/p1.elf\" </dev/null >/dev/null 2>&1"
       ],
       "status": "active",
       "tool": "gs-seed"
@@ -5608,7 +5608,7 @@
       "command": [
         "sh",
         "-c",
-        "D=\"$(mktemp -d /tmp/gs_a64kh.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs \"$D/k1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs \"$D/k2.elf\" >/dev/null && chmod +x \"$D/k1.elf\" \"$D/k2.elf\" && cmp -s \"$D/k1.elf\" \"$D/k2.elf\" && test \"$(env -i PATH=\"\" \"$D/k1.elf\")\" = \"A64_KHARNESS_OK\""
+        "D=\"$(mktemp -d /tmp/gs_a64kh.XXXXXX)\"; trap 'rm -rf \"$D\"' EXIT; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs \"$D/pipe.elf\" >/dev/null && chmod +x \"$D/pipe.elf\" && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs \"$D/k1.elf\" >/dev/null && nice -n 10 ./bootstrap/gs-seed.x86_64.elf --compile integration/multiarch-seccomp-gate/aarch64_kernel_sigsys_harness.gs \"$D/k2.elf\" >/dev/null && chmod +x \"$D/k1.elf\" \"$D/k2.elf\" && cmp -s \"$D/k1.elf\" \"$D/k2.elf\" && { for M in 4 20 52 68 132 516 580 260 12 1044 2052; do env -i PATH=\"\" \"$D/pipe.elf\" 3 \"$M\" 1; done; } > \"$D/all11.bpf\" && test \"$(env -i PATH=\"\" \"$D/k1.elf\" < \"$D/all11.bpf\")\" = \"A64_KHARNESS_OK\" && ! env -i PATH=\"\" \"$D/k1.elf\" </dev/null >/dev/null 2>&1"
       ],
       "status": "active",
       "tool": "gs-seed"
