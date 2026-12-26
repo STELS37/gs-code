@@ -836,7 +836,7 @@ fn str_eq_lit(a:int, al:int, lit:int, ll:int, scr:int) -> int =
   w22_gs_native_wp_repair_core_pure_11c496_str_eq(a, al, lit, ll, scr);
 /// Native WP-repair core helper: cstr eq lit.
 fn nwrc_cstr_eq_lit(a:int, lit:int, ll:int, scr:int) -> int =
-  let al = bslice_cstr_len(a, scr) in w22_gs_native_wp_repair_core_pure_11c496_str_eq(a, al, lit, ll, scr);
+  let al = bslice_cstr_len(a, 512) in w22_gs_native_wp_repair_core_pure_11c496_str_eq(a, al, lit, ll, scr);
 
 /// WP-repair core helper: copy str clamp.
 fn copy_str_clamp(dst:int, cap:int, src:int, len:int, out_len_p:int, scr:int) -> int =
@@ -2443,7 +2443,7 @@ fn fn_is_tgt_step(st:int, _k:int) -> int =
   (let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
    (i >= g_filter_cnt(g)) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 2) :
    (let fp = g_filters(g) + i * 64 in
-    (w22_gs_native_wp_repair_core_pure_11c496_str_eq(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), fp, bslice_cstr_len(fp, nwrc_g_scr(g) + 2048), nwrc_g_scr(g) + 2048) != 0) ?
+    (w22_gs_native_wp_repair_core_pure_11c496_str_eq(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), fp, bslice_cstr_len(fp, 512), nwrc_g_scr(g) + 2048) != 0) ?
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1)));
 /// WP-repair core helper: fn is targeted.
 fn fn_is_targeted(g:int, name:int, nlen:int) -> int =
@@ -3172,7 +3172,7 @@ fn nwrc18_parse_args_step(st:int, _k:int) -> int =
       (let fn_a = cli_argv_ptr(i + 1) in
        let fc = g_filter_cnt(g) in
        let _cp = (fc < 64) ? (
-         let _c = copy_str_clamp(g_filters(g) + fc * 64, 64, fn_a, bslice_cstr_len(fn_a, scr), 0, scr) in
+         let _c = copy_str_clamp(g_filters(g) + fc * 64, 64, fn_a, bslice_cstr_len(fn_a, 64), 0, scr) in
          w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 160, fc + 1) + (_c & 0)) : 0 in
        w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 2) + (_cp & 0))) :
     ((nwr_ub(a, 0) == 45) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 48, 3) :

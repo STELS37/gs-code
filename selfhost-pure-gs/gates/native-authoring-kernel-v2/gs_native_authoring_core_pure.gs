@@ -1163,7 +1163,7 @@ fn starts_with(s:int, rem:int, c:int, clen:int, scr:int) -> int =
 
 /// Native authoring core helper: cstr eq lit.
 fn nac_cstr_eq_lit(a:int, lit:int, llen:int, scr:int) -> int =
-  let al = bslice_cstr_len(a, scr) in nac_slice_eq(a, al, lit, llen, scr);
+  let al = bslice_cstr_len(a, 512) in nac_slice_eq(a, al, lit, llen, scr);
 
 /// Native authoring core helper: parse u32 step.
 fn nac_parse_u32_step(st:int, _k:int) -> int =
@@ -2323,7 +2323,7 @@ fn ce_strip_nl_step(st:int, _k:int) -> int =
    wr64le(st, 0, i + 1) + (_w & 0));
 /// Append a NUL-terminated C-string into the compact error formatter buffer.
 fn ce_append_cstr(dst:int, cap:int, pos_p:int, s:int, scr:int) -> int =
-  let sl = bslice_cstr_len(s, scr) in
+  let sl = bslice_cstr_len(s, cap) in
   let p = rd64le(pos_p, 0) in
   let cp = (p + sl > cap) ? (cap - p) : sl in
   let _c = (cp > 0) ? (bslice_copy_n(dst + p, 0, s, 0, cp) + (scr & 0)) : 0 in
