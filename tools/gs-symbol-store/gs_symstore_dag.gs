@@ -1081,7 +1081,8 @@ fn collect_refs(b:int, store:int) -> int =
 // Slots: 2280=gap, 2288=swapped, 2296=done
 effect(mmap)
 fn cs_init_step(b:int, k:int) -> int =
-  (wr64(b, 4718592 + k * 8, k) & 0) + (b);
+  let z = wr64(b, 4718592 + k * 8, k) in
+  z >= -999999999 ? b : b;
 
 fn name_prefix7(b:int, a:int) -> int =
   (buf_byte(b, a) << 48) | (buf_byte(b, a + 1) << 40) | (buf_byte(b, a + 2) << 32) |
@@ -1102,9 +1103,9 @@ fn cs_pair_step(b:int, k:int) -> int =
   let cmp = pa != pb ? (pa - pb) : (pa2 != pb2 ? (pa2 - pb2) : scmp_at(b, sa + 14, sb + 14, 146)) in
   cmp > 0 ?
     (let z1 = wr64(b, 4718592 + k * 8, ib) in
-     let z2 = wr64(b, 4718592 + (k + gap) * 8, ia) + (z1 & 0) in
-     let z3 = wr64(b, 2288, 1) + (z2 & 0) in
-     b) : b;
+     let z2 = (z1 >= -999999999) ? wr64(b, 4718592 + (k + gap) * 8, ia) : 0 in
+     let z3 = (z2 >= -999999999) ? wr64(b, 2288, 1) : 0 in
+     z3 >= -999999999 ? b : b) : b;
 
 effect(mmap)
 fn cs_pass_step(b:int, _p:int) -> int =
@@ -1115,21 +1116,23 @@ fn cs_pass_step(b:int, _p:int) -> int =
    let gap = g1 < 1 ? 1 : g1 in
    let cnt = rd64(b, 2176) in
    let z1 = wr64(b, 2280, gap) in
-   let z2 = wr64(b, 2288, 0) + (z1 & 0) in
+   let z2 = (z1 >= -999999999) ? wr64(b, 2288, 0) : 0 in
    let n = cnt - gap in
-   let b1 = (z2 & 0) + ((n > 0) ? (iterate(cs_pair_step, n, b)) : (b)) in
+   let b1 = (z2 >= -999999999 && n > 0) ? iterate(cs_pair_step, n, b) : b in
    (gap == 1 && rd64(b1, 2288) == 0) ?
-     ((wr64(b1, 2296, 1) & 0) + b1) : b1);
+     (let z3 = wr64(b1, 2296, 1) in z3 >= -999999999 ? b1 : b1) : b1);
 
 effect(mmap)
 fn copy320_q_step(b:int, q:int) -> int =
   let v = rd64(b, rd64(b, 88) + q * 8) in
-  (wr64(b, rd64(b, 96) + q * 8, v) & 0) + (b);
+  let z = wr64(b, rd64(b, 96) + q * 8, v) in
+  z >= -999999999 ? b : b;
 
 effect(mmap)
 fn copy320_fast(b:int, dst:int, src:int) -> int =
-  let z = wr64(b, 96, dst) + wr64(b, 88, src) in
-  iterate(copy320_q_step, 40, b) + (z & 0);
+  let z1 = wr64(b, 96, dst) in
+  let z2 = (z1 >= -999999999) ? wr64(b, 88, src) : 0 in
+  (z2 >= -999999999) ? iterate(copy320_q_step, 40, b) : b;
 
 effect(mmap)
 fn cs_gather_step(b:int, k:int) -> int =
@@ -1146,9 +1149,9 @@ fn sort_refs_by_name(b:int) -> int =
   cnt <= 1 ? b :
   (let b0 = iterate(cs_init_step, cnt, b) in
    let z1 = wr64(b0, 2280, cnt) in
-   let z2 = wr64(b0, 2288, 1) + (z1 & 0) in
-   let z3 = wr64(b0, 2296, 0) + (z2 & 0) in
-   let b1 = iterate(cs_pass_step, 48, b0) + (z3 & 0) in
+   let z2 = (z1 >= -999999999) ? wr64(b0, 2288, 1) : 0 in
+   let z3 = (z2 >= -999999999) ? wr64(b0, 2296, 0) : 0 in
+   let b1 = (z3 >= -999999999) ? iterate(cs_pass_step, 48, b0) : b0 in
    let b2 = iterate(cs_gather_step, cnt, b1) in
    iterate(cs_copy_back, cnt, b2));
 
@@ -5217,11 +5220,32 @@ fn occ_commit_core(b:int, emit_json:int) -> int =
          (let c0 = sys_close(ex) in (c0 >= -999999999 ? 0 : 0)) :
          write_file_atomic(b19, 10624, 8704, 262144, prop_len, 1) in
        ow_rc != 0 ? (let ul = sys_unlink(b19 + 9600) in (ul >= -999999999) ? 1 : 1) :
-       (let t0 = buf_app_cstr(b19, 15376, 0, 21060, 500) in
+       (let t_ok0 = buf_app_u8(b19, 15376, 0, 123, 500) in
+        let t_ok1 = buf_app_u8(b19, 15376, t_ok0, 34, 500) in
+        let t_ok2 = buf_app_u8(b19, 15376, t_ok1, 111, 500) in
+        let t_ok3 = buf_app_u8(b19, 15376, t_ok2, 107, 500) in
+        let t_ok4 = buf_app_u8(b19, 15376, t_ok3, 34, 500) in
+        let t_ok5 = buf_app_u8(b19, 15376, t_ok4, 58, 500) in
+        let t_ok6 = buf_app_u8(b19, 15376, t_ok5, 116, 500) in
+        let t_ok7 = buf_app_u8(b19, 15376, t_ok6, 114, 500) in
+        let t_ok8 = buf_app_u8(b19, 15376, t_ok7, 117, 500) in
+        let t_ok9 = buf_app_u8(b19, 15376, t_ok8, 101, 500) in
+        let t_ok10 = buf_app_u8(b19, 15376, t_ok9, 44, 500) in
+        let t0 = buf_app_cstr(b19, 15376, t_ok10, 21061, 500) in
         let t1 = buf_app_cstr(b19, 15376, t0, 8500000, 500) in
         let t2 = buf_app_cstr(b19, 15376, t1, 20852, 500) in
         let t3 = buf_app_cstr(b19, 15376, t2, prev_str, 500) in
-        let t4 = buf_app_cstr(b19, 15376, t3, 21088, 500) in
+        let t_s0 = buf_app_u8(b19, 15376, t3, 34, 500) in
+        let t_s1 = buf_app_u8(b19, 15376, t_s0, 44, 500) in
+        let t_s2 = buf_app_u8(b19, 15376, t_s1, 34, 500) in
+        let t_s3 = buf_app_u8(b19, 15376, t_s2, 115, 500) in
+        let t_s4 = buf_app_u8(b19, 15376, t_s3, 104, 500) in
+        let t_s5 = buf_app_u8(b19, 15376, t_s4, 97, 500) in
+        let t_s6 = buf_app_u8(b19, 15376, t_s5, 34, 500) in
+        let t_s7 = buf_app_u8(b19, 15376, t_s6, 58, 500) in
+        let t_s8 = buf_app_u8(b19, 15376, t_s7, 34, 500) in
+        let t_s9 = buf_app_bytes(b19, 15376, t_s8, 12928, 64, 500) in
+        let t4 = buf_app_cstr(b19, 15376, t_s9, 21088, 500) in
         let t5 = buf_app_bytes(b19, 15376, t4, 12928, 64, 500) in
         let t6 = buf_app_cstr(b19, 15376, t5, 21108, 500) in
         let t7 = buf_app_bytes(b19, 15376, t6, 13056, 64, 500) in
