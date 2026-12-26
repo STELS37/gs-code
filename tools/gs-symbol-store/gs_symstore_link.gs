@@ -219,7 +219,7 @@ fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =
   fd < 0 ? -1 :
   (let n = read_all(b, fd, dst, cap) in
    let c = sys_close(fd) in
-   (c >= -999999999) ? n : n);
+   n);
 
 effect(mmap, openat, write, close, getpid, rename, unlink)
 fn write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
@@ -234,9 +234,9 @@ fn write_file_atomic(b:int, path_off:int, src_off:int, len:int) -> int =
   (let w = write_all(b, fd, src_off, len) in
    let c = sys_close(fd) in
    (w != 0 || c < 0) ?
-     (let u = sys_unlink(b + 12160) in u >= -999999999 ? -1 : -1) :
+     (let u = sys_unlink(b + 12160) in -1) :
      (let r = sys_rename(b + 12160, b + path_off) in
-      r == 0 ? 0 : (let u = sys_unlink(b + 12160) in u >= -999999999 ? -1 : -1)));
+      r == 0 ? 0 : (let u = sys_unlink(b + 12160) in -1)));
 
 // ---- stdout builder (65536, pos at 2048) ----
 effect(mmap)
@@ -273,7 +273,7 @@ fn emit_err_json(b:int, msg_off:int, code:int) -> int =
   let b3 = out_cstr(b2, msg_off) in
   let b4 = out_cstr(b3, 16584) in
   let fl = out_flush(b4, 2) in
-  fl >= -999999999 ? code : code;
+  code;
 
 effect(mmap, write)
 fn emit_ok_json(b:int, cmd_off:int, parts:int, bytes:int, sha_off:int) -> int =
@@ -288,7 +288,7 @@ fn emit_ok_json(b:int, cmd_off:int, parts:int, bytes:int, sha_off:int) -> int =
   let b9 = out_bytes(b8, sha_off, 64) in
   let b10 = out_cstr(b9, 16520) in
   let fl = out_flush(b10, 1) in
-  fl >= -999999999 ? 0 : 0;
+  0;
 
 // ---- SHA-256 ----
 fn sha_k(i:int) -> int =
@@ -562,7 +562,7 @@ fn cmd_link_dir(b:int) -> int =
     let b3 = iterate(dir_read_loop, 64, b2 + (z0 & 0)) in
     let cl = sys_close(fd) in
     let cnt = rd64(b3, 2100) in
-    (cnt <= 0 || cl < -999999999) ? emit_err_json(b3, 16656, 3) :
+    cnt <= 0 ? emit_err_json(b3, 16656, 3) :
     (let z1 = wr64(b3, 2172, 0) in
      let b4 = iterate(sort_outer_step, 128, b3 + (z1 & 0)) in
      let b5 = iterate(link_dir_step, cnt, b4) in
@@ -643,7 +643,7 @@ fn cmd_selftest(b:int) -> int =
     (let bo = out_reset(b1) in
      let bo1 = out_cstr(bo, 16528) in
      let fl = out_flush(bo1, 1) in
-     fl >= -999999999 ? 0 : 0) :
+     0) :
     emit_err_json(b1, 16688, 1);
 
 effect(mmap, openat, getdents64, unlink, rename, getpid, read, write, close, exit_group)
