@@ -1216,7 +1216,19 @@ if [ "$#" -ge 1 ]; then
   esac
 fi
 
-# GS_NATIVE_CLI_FASTPATH: thin POSIX handoff to zero-libc gs.elf (Phase 1)
+ensure_gs_unified() {
+  _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
+  _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
+  if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
+    mkdir -p "$ROOT/.gs-cache/cas"
+    _gu_tmp="$_gu_bin.tmp.$"
+    env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
+    chmod 755 "$_gu_tmp"
+    mv -f "$_gu_tmp" "$_gu_bin"
+  fi
+}
+
+# GS_NATIVE_CLI_FASTPATH: thin POSIX handoff to zero-libc gs.elf (Phase 1->2)
 if [ "${GS_NATIVE_CLI:-1}" != "0" ] && [ -x /usr/local/libexec/gs/gs.elf ]; then
   _gs_native="/usr/local/libexec/gs/gs.elf"
   case "$CMD" in
@@ -1224,9 +1236,7 @@ if [ "${GS_NATIVE_CLI:-1}" != "0" ] && [ -x /usr/local/libexec/gs/gs.elf ]; then
       exec env -i PATH="" "$_gs_native" status "$@"
       ;;
     help|-h|--help)
-      if [ "${GS_NATIVE_CLI_HELP:-0}" = "1" ]; then
-        exec env -i PATH="" "$_gs_native" help
-      fi
+      [ "${GS_NATIVE_CLI_LEGACY_HELP:-0}" = "1" ] || exec env -i PATH="" "$_gs_native" help
       ;;
     doctor)
       _gn_ok=1
@@ -1235,36 +1245,38 @@ if [ "${GS_NATIVE_CLI:-1}" != "0" ] && [ -x /usr/local/libexec/gs/gs.elf ]; then
         case "$_gn_a" in
           --fast) ;;
           -*) _gn_ok=0; break ;;
-          *)
-            if [ -n "$_gn_root" ]; then _gn_ok=0; break; fi
-            _gn_root="$_gn_a"
-            ;;
+          *) [ -z "$_gn_root" ] && _gn_root="$_gn_a" || { _gn_ok=0; break; } ;;
         esac
       done
       if [ "$_gn_ok" = "1" ]; then
-        if [ -n "$_gn_root" ]; then
-          exec env -i PATH="" "$_gs_native" doctor --fast "$_gn_root"
-        else
-          exec env -i PATH="" "$_gs_native" doctor --fast "$ROOT"
-        fi
+        exec env -i PATH="" "$_gs_native" doctor --fast "${_gn_root:-$ROOT}"
       fi
       ;;
     query|patch|graph|replay)
       if [ -x /opt/gs-code-runtime/bin/gs_symstore_dag.elf ]; then
-        if [ -n "${1:-}" ] && [ -d "/refs" ]; then
+        if [ -n "${1:-}" ] && [ -d "${1}/refs" ]; then
           exec env -i PATH="" "$_gs_native" "$CMD" "$@"
         fi
         case "${1:-}" in
-          --semantic|--json|--corpus|--store)
-            exec env -i PATH="" "$_gs_native" "$CMD" "$@"
-            ;;
+          --semantic|--json|--corpus|--store) exec env -i PATH="" "$_gs_native" "$CMD" "$@" ;;
         esac
       fi
       ;;
     build)
-      if [ "${GS_NATIVE_CLI_BUILD:-0}" = "1" ] && [ -x "$ROOT/.gs-cache/cas/gs_build.elf" ]; then
-        exec env -i PATH="" "$_gs_native" build "$@"
-      fi
+      [ -x "$ROOT/.gs-cache/cas/gs_build.elf" ] && exec env -i PATH="" "$_gs_native" build "$@"
+      ;;
+    test)
+      case "${1:-}" in
+        --all|--fast|--dry-run|--jobs|--jobs=*|--exclude|--exclude=*|--landlock-min|--std-dedup|--effect-seccomp-bpf|--arena-evolution|--selftest|--self-test)
+          [ -x "$ROOT/.gs-cache/cas/gs_test_all.elf" ] && exec env -i PATH="" "$_gs_native" test "$@"
+          ;;
+      esac
+      ;;
+    check)
+      [ "${1:-}" = "--list-canon" ] && exec env -i PATH="" "$_gs_native" check --list-canon
+      ;;
+    land)
+      [ -x "$ROOT/.gs-cache/cas/gs_land.elf" ] && exec env -i PATH="" "$_gs_native" land "$@"
       ;;
   esac
 fi
@@ -1304,15 +1316,7 @@ case "$CMD" in
     [ -n "$_dr_root" ] || _dr_root="$ROOT"
     if [ "$_dr_fast" = 1 ]; then
       if [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then
-        _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-        _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-        if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-          mkdir -p "$ROOT/.gs-cache/cas"
-          _gu_tmp="$_gu_bin.tmp.$"
-          env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-          chmod 755 "$_gu_tmp"
-          mv -f "$_gu_tmp" "$_gu_bin"
-        fi
+        ensure_gs_unified
         exec env -i PATH="" "$_gu_bin" doctor "$_dr_root"
       fi
       ensure_gs_canon
@@ -1332,15 +1336,7 @@ case "$CMD" in
     exec env -i PATH="" "$_dr_elf" "$_dr_root"
     ;;
   audit-elf)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" audit-elf "$@"
     ;;
   lint|audit-tree|audit-tmp|exec-det)
@@ -1354,27 +1350,11 @@ case "$CMD" in
     done
     if [ "$CMD" = "audit-tree" ] && [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then
       if [ "$#" -eq 1 ] && [ -f "$1" ]; then
-        _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-        _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-        if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-          mkdir -p "$ROOT/.gs-cache/cas"
-          _gu_tmp="$_gu_bin.tmp.$"
-          env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-          chmod 755 "$_gu_tmp"
-          mv -f "$_gu_tmp" "$_gu_bin"
-        fi
+        ensure_gs_unified
         exec env -i PATH="" "$_gu_bin" audit-tree "$1"
       fi
       if [ "$#" -eq 0 ]; then
-        _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-        _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-        if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-          mkdir -p "$ROOT/.gs-cache/cas"
-          _gu_tmp="$_gu_bin.tmp.$"
-          env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-          chmod 755 "$_gu_tmp"
-          mv -f "$_gu_tmp" "$_gu_bin"
-        fi
+        ensure_gs_unified
         _gu_tree="$ROOT/.gs-cache/cas/.tree_$.txt"
         git -C "$ROOT" ls-files > "$_gu_tree"
         set +e
@@ -1389,207 +1369,71 @@ case "$CMD" in
     exec env -i PATH="" "$_canon_bin" "$CMD" "$@"
     ;;
   passport-check)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" passport-check "$@"
     ;;
   catalog-verify)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" catalog-verify "$@"
     ;;
   manifest-check)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" manifest-check "$@"
     ;;
   hash-file)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" hash-file "$@"
     ;;
   passport-list)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" passport-list "$@"
     ;;
   diff-summary)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" diff-summary "$@"
     ;;
   file-stats)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" file-stats "$@"
     ;;
   head-bytes)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" head-bytes "$@"
     ;;
   cat-file)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" cat-file "$@"
     ;;
   file-size)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" file-size "$@"
     ;;
   byte-eq)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" byte-eq "$@"
     ;;
   line-count)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" line-count "$@"
     ;;
   tail-bytes)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" tail-bytes "$@"
     ;;
   word-count)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" word-count "$@"
     ;;
   base64-encode)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" base64-encode "$@"
     ;;
   base64-decode)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" base64-decode "$@"
     ;;
   hex-encode)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" hex-encode "$@"
     ;;
   ci-stats)
@@ -1829,29 +1673,13 @@ case "$CMD" in
   release-check)
     if [ ! -f "$ROOT/SHA256SUMS" ]; then echo "GS_RELEASE_CHECK=FAIL missing=$ROOT/SHA256SUMS" >&2; exit 1; fi
     if [ -f "$ROOT/scripts/pure-gs/gs_unified.gs" ]; then
-      _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-      _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-      if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-        mkdir -p "$ROOT/.gs-cache/cas"
-        _gu_tmp="$_gu_bin.tmp.$"
-        env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-        chmod 755 "$_gu_tmp"
-        mv -f "$_gu_tmp" "$_gu_bin"
-      fi
+      ensure_gs_unified
       exec env -i PATH="" "$_gu_bin" sha256-verify "$ROOT" "$ROOT/SHA256SUMS"
     fi
     (cd "$ROOT" && exec sha256sum -c SHA256SUMS)
     ;;
   sha256-verify|verify-manifest)
-    _gu_src="$ROOT/scripts/pure-gs/gs_unified.gs"
-    _gu_bin="$ROOT/.gs-cache/cas/gs_unified.elf"
-    if [ ! -x "$_gu_bin" ] || [ "$_gu_src" -nt "$_gu_bin" ]; then
-      mkdir -p "$ROOT/.gs-cache/cas"
-      _gu_tmp="$_gu_bin.tmp.$"
-      env -i PATH="" "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_gu_src" "$_gu_tmp" --dep "$ROOT/selfhost-pure-gs/src-clusters/shared_sha256_pure.gs" --dep "$ROOT/std/slice.gs" --cli --regions 0 --scalars 0 >/dev/null || { rm -f "$_gu_tmp"; echo "GS_UNIFIED=FAIL reason=COMPILE" >&2; exit 1; }
-      chmod 755 "$_gu_tmp"
-      mv -f "$_gu_tmp" "$_gu_bin"
-    fi
+    ensure_gs_unified
     exec env -i PATH="" "$_gu_bin" sha256-verify "$@"
     ;;
   mcp)

@@ -171,6 +171,17 @@ effect(mmap) fn gm_write_cas_build_path(dst:int) -> int =
   let g = gm_sb(dst, 24, 108) + gm_sb(dst, 25, 102) + gm_sb(dst, 26, 0) in
   26 + ((a + b + c + d + e + f + g) & 0);
 
+effect(mmap) fn gm_write_cas_land_path(dst:int) -> int =
+  // ".gs-cache/cas/gs_land.elf\0"
+  let a = gm_sb(dst, 0, 46) + gm_sb(dst, 1, 103) + gm_sb(dst, 2, 115) + gm_sb(dst, 3, 45) in
+  let b = gm_sb(dst, 4, 99) + gm_sb(dst, 5, 97) + gm_sb(dst, 6, 99) + gm_sb(dst, 7, 104) in
+  let c = gm_sb(dst, 8, 101) + gm_sb(dst, 9, 47) + gm_sb(dst, 10, 99) + gm_sb(dst, 11, 97) in
+  let d = gm_sb(dst, 12, 115) + gm_sb(dst, 13, 47) + gm_sb(dst, 14, 103) + gm_sb(dst, 15, 115) in
+  let e = gm_sb(dst, 16, 95) + gm_sb(dst, 17, 108) + gm_sb(dst, 18, 97) + gm_sb(dst, 19, 110) in
+  let f = gm_sb(dst, 20, 100) + gm_sb(dst, 21, 46) + gm_sb(dst, 22, 101) + gm_sb(dst, 23, 108) in
+  let g = gm_sb(dst, 24, 102) + gm_sb(dst, 25, 0) in
+  25 + ((a + b + c + d + e + f + g) & 0);
+
 effect(mmap) fn gm_write_cas_test_path(dst:int) -> int =
   let a = gm_sb(dst, 0, 46) + gm_sb(dst, 1, 103) + gm_sb(dst, 2, 115) + gm_sb(dst, 3, 45) in
   let b = gm_sb(dst, 4, 99) + gm_sb(dst, 5, 97) + gm_sb(dst, 6, 99) + gm_sb(dst, 7, 104) in
@@ -525,6 +536,25 @@ fn gm_do_doctor(mem:int, argc:int) -> int =
   );
 
 effect(write, exit_group)
+effect(mmap, write, execve, exit_group) fn gm_do_check(mem:int, argc:int) -> int =
+  let bp = mem + 1024 in
+  let is_lc = (argc == 3 &&
+    gm_ub(cli_argv_ptr(2), 0) == 45 && gm_ub(cli_argv_ptr(2), 1) == 45 &&
+    gm_ub(cli_argv_ptr(2), 2) == 108 && gm_ub(cli_argv_ptr(2), 3) == 105 &&
+    gm_ub(cli_argv_ptr(2), 4) == 115 && gm_ub(cli_argv_ptr(2), 5) == 116 &&
+    gm_ub(cli_argv_ptr(2), 6) == 45 && gm_ub(cli_argv_ptr(2), 7) == 99 &&
+    gm_ub(cli_argv_ptr(2), 8) == 97 && gm_ub(cli_argv_ptr(2), 9) == 110 &&
+    gm_ub(cli_argv_ptr(2), 10) == 111 && gm_ub(cli_argv_ptr(2), 11) == 110 &&
+    gm_ub(cli_argv_ptr(2), 12) == 0) ? 1 : 0 in
+  is_lc == 1 ? (
+    let msg = "build\nrun\ntest\ncheck\nland\nquery\ndoctor\nmcp\n" in
+    let w = sys_write(1, msg, 43) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let _p = gm_write_unified_path(bp) in
+    gm_exec_target(mem, bp + (_p & 0), argc, 0)
+  );
+
 fn gm_print_help() -> int =
   let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: status [sock] [key] | doctor | build | run | test | check | verify | land | query | patch | graph | replay | help\n" in
   let w = sys_write(1, msg, 187) in
@@ -564,7 +594,13 @@ fn main() -> int =
     let _p = gm_write_cas_lower_path(bp) in
     gm_exec_target(mem, bp + (_p & 0), argc, 0)
   ) :
-  (rt == 8 || (rt >= 10 && rt <= 12)) ? (
+  rt == 10 ? gm_do_check(mem, argc) :
+  rt == 12 ? (
+    let _p1 = gm_write_cas_land_path(bp) in
+    let _p2 = gm_write_unified_path(fb) in
+    gm_exec_with_fallback(mem, bp + (_p1 & 0), fb + (_p2 & 0), argc)
+  ) :
+  (rt == 8 || rt == 11) ? (
     let _p = gm_write_unified_path(bp) in
     gm_exec_target(mem, bp + (_p & 0), argc, 0)
   ) :
