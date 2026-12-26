@@ -831,6 +831,29 @@
         "python3",
         "scripts/test-slteshka-e2e.py"
       ]
+    },
+    {
+      "id": "test-cross-module-mutations",
+      "category": "phase4-proof-mutation",
+      "source": "scripts/test-cross-module-mutations.py",
+      "tool": "python3",
+      "inputs": [
+        "scripts/test-cross-module-mutations.py",
+        "std/office_exact_contract.gs",
+        "std/office_2048_contract.gs",
+        "ci/mandatory-checks.json",
+        "scripts/verify-mandatory-catalog.py"
+      ],
+      "dependencies": [
+        "python3",
+        "git"
+      ],
+      "expected_result": "exit 0 and killed=30/30 survived=0 errors=0 kill_rate=100.0%",
+      "real_failure_mode": "cross-module mutation escapes mandatory catalog checks (coverage gap)",
+      "cmd": [
+        "python3",
+        "scripts/test-cross-module-mutations.py"
+      ]
     }
   ]
 }
