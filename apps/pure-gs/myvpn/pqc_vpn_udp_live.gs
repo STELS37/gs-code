@@ -229,7 +229,7 @@ fn server_pkt_step(last_nc:int, i:int, mem:int) -> int =
     )
   );
 
-// Peer A (parent): 32-in-flight burst pipeline over real UDP loopback with 64-bit sliding anti-replay window
+// Peer A (parent): 60-in-flight burst (max shift 59 < 63 sign bit) pipeline over real UDP loopback with 64-bit sliding anti-replay window
 effect(mmap, net_udp, write)
 fn client_tx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
@@ -272,9 +272,9 @@ fn client_rx_burst_step(ok_cnt:int, j:int, mem:int) -> int =
 effect(mmap, net_udp, read, write)
 fn client_pkt_step(ok_cnt:int, b:int, mem:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
-    let base = b * 32 in
+    let base = b * 60 in
     let rem = 1000 - base in
-    let w = rem >= 32 ? 32 : rem in
+    let w = rem >= 60 ? 60 : rem in
     let _sb = wr64(mem, 9000, base) & 0 in
     let tx_ok = iterate(client_tx_burst_step, w, 0 + _sb, mem) in
     tx_ok != w ? tx_ok : (
@@ -922,7 +922,7 @@ fn uv_run_tun_e2e(mem:int, key1:int) -> int =
 // Full-duplex sys_poll bridge over pre-opened TUN fd=3 (e.g. real /dev/net/tun gsvpn0) <-> UDP
 // mem+8608: pollfd[2] (16 B), mem+8640: tx_buf (96 B), mem+8768: rx_buf (96 B)
 // mem+8896: state [0]=tun_fd, [8]=udp_fd, [16]=tx_key, [24]=rx_key, [32]=tx_nc, [40]=rx_hi, [48]=rx_win, [56]=tx_cnt, [64]=rx_cnt, [72]=drop_cnt
-effect(mmap, net_udp, read, write)
+effect(mmap, net_udp, read, write, openat, fsync, close, rename)
 fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
   let st = mem + 8896 in
   let tun_fd = rd64(st, 0) in
@@ -937,7 +937,9 @@ fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
   let _tx = ev_tun == 0 ? 0 : (
     let txb = mem + 8640 in
     let n = sys_read(tun_fd, txb + 24, 64) in
-    (n < 20 || n > 64) ? 0 :
+    let ver = ub(txb, 24) >> 4 in
+    let d0 = ub(txb, 40) & 240 in
+    (n < 20 || n > 64 || ver != 4 || d0 == 224) ? 0 :
     let nc = rd64(st, 32) + 1 in
     let _sn = wr64(st, 32, nc) in
     let _sf = seal_frame(mem, txb + (_sn & 0), 4, 2, 2, nc, rd64(st, 16)) in
@@ -959,7 +961,12 @@ fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
     let nwin = nc > hi ? (let sh = nc - hi in (sh >= 64 ? 1 : (((win << sh) | 1)))) : (win | (1 << (hi - nc))) in
     let _uw = (wr64(st, 40, nhi) + wr64(st, 48, nwin)) & 0 in
     let wn = sys_write(tun_fd, rxb + 24 + _uw, iplen) in
-    wn == iplen ? (wr64(st, 64, rd64(st, 64) + 1) & 0) : 0
+    wn != iplen ? 0 : (
+      let nrx = rd64(st, 64) + 1 in
+      let _ur = wr64(st, 64, nrx) & 0 in
+      let _ck = (nrx - (nrx / 5) * 5) == 0 ? (uv_gsck_save_disk(mem, 2, nhi, nwin, rd64(st, 80)) & 0) : 0 in
+      _ur + _ck
+    )
   ) in
   done_flag + ((_tx + _rx) & 0);
 
@@ -978,7 +985,7 @@ fn uv_run_fd_bridge(mem:int, key1:int, loc_s:int, rem_s:int, path:int, iters:int
   let st = mem + 8896 in
   let _si = (wr64(st, 0, 3) + wr64(st, 8, fd) + wr64(st, 16, tx_k) + wr64(st, 24, rx_k) +
              wr64(st, 32, 0) + wr64(st, 40, 0) + wr64(st, 48, 0) +
-             wr64(st, 56, 0) + wr64(st, 64, 0) + wr64(st, 72, 0)) & 0 in
+             wr64(st, 56, 0) + wr64(st, 64, 0) + wr64(st, 72, 0) + wr64(st, 80, path)) & 0 in
   let rdo = mem + 7680 in
   // "GSPV_FD_BRIDGE_READY\n"
   let _rh = (sb(rdo,0,71)+sb(rdo,1,83)+sb(rdo,2,80)+sb(rdo,3,86)+sb(rdo,4,95)+
@@ -1176,7 +1183,7 @@ fn main(unused:int) -> int =
             let us = wr64(mem, 64, fd_a) + wr64(mem, 72, key1) in
             let t0 = now_us(mem + 256) in
             let _ci = (wr64(mem, 9008, 0) + wr64(mem, 9016, 0)) & 0 in
-            let ok = iterate(client_pkt_step, 32, 0 + ((uc + us + _ci) & 0), mem) in
+            let ok = iterate(client_pkt_step, 17, 0 + ((uc + us + _ci) & 0), mem) in
             let t1 = now_us(mem + 272) in
             let ws = mem + 300 in
             let wp = sys_wait4(pid, ws, 0, 0) in
