@@ -3579,6 +3579,18 @@ jobs:
       - name: Verify postgres-pg-hba-conf-hdr-pure-gs (CI+pre-commit)
         run: |
           test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/postgres-pg-hba-conf-hdr-pure-gs/postgres_pg_hba_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "4ba00419be922e0a3925552826c40b80cf3b93c9181fc1dc681b248255733612"
+      - name: Verify flake-nix-lock-json-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/flake-nix-lock-json-hdr-pure-gs/flake_nix_lock_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "61821a4156d6d8912fe56d143aa7247089509b20cb92b5e8500d83be7be0311e"
+      - name: Verify hosts-etc-table-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/hosts-etc-table-hdr-pure-gs/hosts_etc_table_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "22250e53db661b42896cab54cbe54b189f2252b743b4873e5d5c505e12507ecf"
+      - name: Verify opml-outline-xml-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/opml-outline-xml-hdr-pure-gs/opml_outline_xml_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "af4066963d9eed1799582b4625de379bad2063c480860be567fe76264b890571"
+      - name: Verify prettier-rc-json-hdr-pure-gs (CI+pre-commit)
+        run: |
+          test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/prettier-rc-json-hdr-pure-gs/prettier_rc_json_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "35ab8c8432f6d88fe80748b36d5de2db4b55b7360513ecfabc1486ada591ea38"
 
   docs:
     name: Zero-Node Pure-GS Docs Sync
