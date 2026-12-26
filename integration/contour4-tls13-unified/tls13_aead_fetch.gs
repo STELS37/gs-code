@@ -1371,6 +1371,80 @@ fn send_active_probe_decoy(b:int) -> int =
   let w = sys_write(rd64(d19, 16), d19 + 18432, 20) in
   8 + w * 0;
 
+
+// ---- Mission 4.4 Session-Ticket Resumption (8-slot SHA-256 Anti-Replay Cache)
+//      & Weighted Fair Multi-Stream Relay Scheduler (zero dynamic alloc) ----
+// Arena slots:
+//   2704..2831 = stream_deficit[0..15] (u64)
+//   2832..2959 = stream_weight[0..15]  (u64, default 1, range 1..8)
+//   2960..3087 = stream_served[0..15]  (u64)
+//   3088       = fair_drop_cnt
+//   3096       = fair_cur_sid
+//   3104       = tkt_head (ring index 0..7)
+//   3112       = tkt_ok_cnt
+//   3120       = tkt_rej_cnt
+//   3128       = tkt_hit_flag
+//   3152..3407 = tkt_cache_id[0..7] (8 * 32B SHA-256 digests)
+//   3408..3471 = tkt_cache_used[0..7] (u64)
+//   3472..3503 = tkt_secret[32]
+//   3504..3535 = tkt_mac_buf[32]
+//   3536..3567 = tkt_id_buf[32]
+//   3584..3631 = tkt_out_buf[48]
+effect(mmap)
+fn rd32be(b:int, o:int) -> int =
+  (rd8(b, o) << 24) | (rd8(b, o + 1) << 16) | (rd8(b, o + 2) << 8) | rd8(b, o + 3);
+
+effect(mmap)
+fn fair_zero_step(b:int, i:int) -> int =
+  let b0 = wr64(wr64(b, 2416 + i * 8, 0), 2544 + i * 8, 0) in
+  let b1 = wr64(wr64(b0, 2704 + i * 8, 0), 2832 + i * 8, 1) in
+  wr64(b1, 2960 + i * 8, 0);
+
+effect(mmap)
+fn fair_replenish_step(b:int, i:int) -> int =
+  wr64(b, 2704 + i * 8, 0);
+
+effect(mmap)
+fn tkt_zero_step(b:int, i:int) -> int =
+  wr64(b, 3408 + i * 8, 0);
+
+effect(mmap)
+fn tkt_scan_step(b:int, i:int) -> int =
+  rd64(b, 3408 + i * 8) == 0 ? b : (
+    ct_eq(b, 3536, 3152 + i * 32, 32) == 1 ? wr64(b, 3128, 1) : b
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn tkt_handle_issue(b:int, sid:int, seq:int, plen:int) -> int =
+  plen != 16 ? mux_fail(wr64(b, 3120, rd64(b, 3120) + 1), 19) : (
+    let b0 = copy_bytes(b, 32780, 3584, 16) in
+    let b1 = hmac_sha256(b0, 3472, 32, 3584, 16, 3600) in
+    mux_send_frame(b1, 11, sid, seq, 48, 3584)
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn tkt_handle_resume(b:int, sid:int, seq:int, plen:int) -> int =
+  plen != 52 ? mux_fail(wr64(b, 3120, rd64(b, 3120) + 1), 19) : (
+    let now_ep = rd32be(b, 32780) in
+    let iss_ep = rd32be(b, 32784) in
+    let ttl_ep = rd32be(b, 32788) in
+    let b1 = hmac_sha256(b, 3472, 32, 32784, 16, 3504) in
+    ct_eq(b1, 3504, 32800, 32) != 1 ? mux_fail(wr64(b1, 3120, rd64(b1, 3120) + 1), 19) : (
+      (now_ep < iss_ep || now_ep > iss_ep + ttl_ep) ? mux_fail(wr64(b1, 3120, rd64(b1, 3120) + 1), 20) : (
+        let b2 = sha256_digest(b1, 32784, 48, 3536) in
+        let b3 = iterate(tkt_scan_step, 8, wr64(b2, 3128, 0)) in
+        rd64(b3, 3128) == 1 ? mux_fail(wr64(b3, 3120, rd64(b3, 3120) + 1), 21) : (
+          let slot = rd64(b3, 3104) & 7 in
+          let b4 = copy_bytes(b3, 3536, 3152 + slot * 32, 32) in
+          let b5 = wr64(b4, 3408 + slot * 8, 1) in
+          let b6 = wr64(wr64(b5, 3104, rd64(b5, 3104) + 1), 3112, rd64(b5, 3112) + 1) in
+          let b7 = wr16be(wr16be(wr16be(wr16be(b6, 3648, 1), 3650, rd64(b6, 3112) & 65535), 3652, slot), 3654, rd64(b6, 3120) & 65535) in
+          mux_send_frame(b7, 12, sid, seq, 8, 3648)
+        )
+      )
+    )
+  );
+
 effect(mmap)
 fn relay_zero_stream_step(b:int, i:int) -> int =
   wr64(wr64(b, 2416 + i * 8, 0), 2544 + i * 8, 0);
@@ -1394,14 +1468,28 @@ fn relay_dispatch(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> in
         src_st != 0 ? (
           mux_send_frame(b, 7, sid, seq, 0, 32780)
         ) : (
+          ftype == 11 ? tkt_handle_issue(b, sid, seq, plen) : (
+          ftype == 12 ? tkt_handle_resume(b, sid, seq, plen) : (
+          ftype == 13 ? (
+            let w_raw = flags & 15 in
+            let w_cl = (w_raw < 1 ? 1 : (w_raw > 8 ? 8 : w_raw)) in
+            mux_send_frame(wr64(b, 2832 + sid * 8, w_cl), 13, sid, seq, 0, 32780)
+          ) : (
+          ftype == 14 ? (
+            let b_rep = iterate(fair_replenish_step, 16, b) in
+            mux_send_frame(b_rep, 14, sid, seq, 0, 32780)
+          ) : (
           ftype == 1 ? (
             let used = rd64(b, 2544 + sid * 8) in
-            used + plen > 512 ? (
-              let b1 = wr64(b, 2680, rd64(b, 2680) + 1) in
-              mux_send_frame(b1, 8, sid, seq, 0, 32780)
+            let def_u = rd64(b, 2704 + sid * 8) in
+            let q_lim = rd64(b, 2832 + sid * 8) * 256 in
+            (used + plen > 512 || def_u + plen > q_lim) ? (
+              let b1 = wr64(wr64(b, 2680, rd64(b, 2680) + 1), 3088, rd64(b, 3088) + 1) in
+              mux_send_frame(wr64(b1, 3096, (sid + 1) & 15), 8, sid, seq, 0, 32780)
             ) : (
-              let b1 = wr64(b, 2544 + sid * 8, used + plen) in
-              let b2 = mux_send_frame(b1, 1, sid, seq, plen, 32780) in
+              let b1 = wr64(wr64(b, 2544 + sid * 8, used + plen), 2704 + sid * 8, def_u + plen) in
+              let b1s = wr64(wr64(b1, 2960 + sid * 8, rd64(b1, 2960 + sid * 8) + plen), 3096, sid) in
+              let b2 = mux_send_frame(b1s, 1, sid, seq, plen, 32780) in
               rd64(b2, 2368) != 0 ? b2 : mux_maybe_rekey(b2)
             )
           ) : (
@@ -1429,7 +1517,7 @@ fn relay_dispatch(b:int, ftype:int, sid:int, seq:int, flags:int, plen:int) -> in
                 ftype == 5 ? mux_handle_fin(b, sid, seq) : mux_fail(b, 18)
               )
             )
-          )
+          )))))
         )
       )
     )
@@ -1493,7 +1581,11 @@ fn run_mux_session(b:int, rct_len:int) -> int =
   let bi0 = wr64(wr64(wr64(wr64(wr64(b, 2320, 0), 2328, 0), 2336, 0), 2344, 0), 2352, 0) in
   let bi1 = wr64(wr64(wr64(wr64(wr64(wr64(bi0, 2360, 0), 2368, 0), 2376, 0), 2384, 0), 2392, 0), 2400, 0) in
   let bi2 = wr64(wr64(wr64(wr64(bi1, 2408, 0), 2672, 0), 2680, 0), 2688, 0) in
-  let bi3 = iterate(relay_zero_stream_step, 16, wr64(bi2, 2696, 0)) in
+  let bi2b = wr64(wr64(wr64(wr64(wr64(bi2, 2696, 0), 3088, 0), 3096, 0), 3104, 0), 3112, 0) in
+  let bi2c = wr64(wr64(bi2b, 3120, 0), 3128, 0) in
+  let bi2d = iterate(fair_zero_step, 16, bi2c) in
+  let bi2e = iterate(tkt_zero_step, 8, bi2d) in
+  let bi3 = sha256_digest(bi2e, 1248, 32, 3472) in
   let bf = mux_process_one(bi3, rct_len) in
   let bend = iterate(mux_step, 64, bf) in
   rd64(bend, 2368) == 1 ? 0 : (rd64(bend, 2368) == 2 ? rd64(bend, 2376) : 17);
