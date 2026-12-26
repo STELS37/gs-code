@@ -93,7 +93,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/arena_service_stack\.gs$' && [ -
   env -i PATH="" "$ASS_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (arena_service_stack)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/wal_cold_restart_gate\.gs$' && [ -x "$SEED" ]; then
-  WCG_BIN="$(gs_cached_bin "$ROOT/std/wal_cold_restart_gate.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (wal_cold_restart_gate compile)" >&2; exit 1; }
+  WCG_BIN="$(gs_cached_bin "$ROOT/tests/std/wal_cold_restart_gate.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (wal_cold_restart_gate compile)" >&2; exit 1; }
   env -i PATH="" "$WCG_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (wal_cold_restart_gate)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/gssr_worker_dispatch\.gs$' && [ -x "$SEED" ]; then
@@ -105,7 +105,7 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_plane_e2e\.gs$' && [ -x 
   env -i PATH="" "$CPE_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_plane_e2e)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_plane_queue_gate\.gs$' && [ -x "$SEED" ]; then
-  CPQ_BIN="$(gs_cached_bin "$ROOT/std/compute_plane_queue_gate.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_plane_queue_gate compile)" >&2; exit 1; }
+  CPQ_BIN="$(gs_cached_bin "$ROOT/tests/std/compute_plane_queue_gate.gs" "--cli --regions 0 --scalars 0")" || { echo "PRE-COMMIT FAIL (compute_plane_queue_gate compile)" >&2; exit 1; }
   env -i PATH="" "$CPQ_BIN" >/dev/null || { echo "PRE-COMMIT FAIL (compute_plane_queue_gate)" >&2; exit 1; }
 fi
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^std/compute_worker_daemon_e2e\.gs$' && [ -x "$SEED" ]; then
