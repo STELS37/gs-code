@@ -1,0 +1,68 @@
+# GS Universal Platform Matrix & Independent Game Exam Spec
+
+> Основание: дополнение технического эксперта **«GS как универсальная платформа разработки»** (2026-12-26 11:49 MSK) к генеральному плану развития GS.
+> Документ фиксирует **честный статус**: что реально проверено живым исполнением в `STELS37/gs-code` (`origin/main`), а что отсутствует или не подтверждено. Никакие планы и спецификации не отмечаются как готовые до фактического прогона.
+
+## 1. Архитектурный принцип (единый конвейер)
+
+```
+Намерение → единый семантический граф GS → типы / состояние / вычисления / эффекты / зависимости
+          → типизированный IR → описание backend-возможностей платформы → работающее приложение
+```
+
+- **Нет отдельных диалектов GS** (запрещены Office-only, server-only или game-only форки языка/компилятора).
+- **Честный отказ backend**: если платформа не поддерживает запрошенную возможность (GPU, аудиоустройство, окно, мобильный signing/runtime), backend обязан сообщить точную причину, а не менять поведение молча.
+- **Адаптеры ОС не дублируют правила приложения**: игровая/бизнес-логика, переходы состояния, валидации и миграции живут в детерминированном ядре GS.
+- **Единый механизм эволюции** (`rev_N → rev_N+1`, атомарная активация, откат, проверка целостности) применяется ко всем классам ПО: сейвы/реплеи в играх, запросы/транзакции на серверах, сеансы в вебе, обновления и подписание на мобильных/десктопе.
+
+## 2. Матрица универсальности (6 классов ПО)
+
+| Класс ПО | Ключевые возможности | Подтверждено живым исполнением (`origin/main`) | Не проверено / отсутствует (честный долг) |
+| --- | --- | --- | --- |
+| **1. Игры / интерактивная графика / симуляции / звук** | Игровой цикл с фиксированным `dt`, ввод, 2D/3D-рендер, аудио, сейвы/реплеи, бюджет `16.7 мс` (60 FPS) | Детерминированное вычисление состояния и форматов без libc; `std/phase24_http_kv_gate.gs` и базовые бинарные/конфиг-кодеки (`DET=1`, `zero_libc=1`); `EF_TIME` и `EF_PROC` в S1–S5 | Нет нативного window/input/GPU/audio backend; нет реального цикла 60 FPS (`<= 16.7 мс`); не пройден независимый игровой экзамен (см. раздел 3); не проверена миграция игровых сейвов/реплеев через общий механизм эволюции |
+| **2. Интерактивные приложения (Web / Desktop / Mobile)** | События UI, реактивное состояние, сеансы, локальное хранение, платформенные разрешения и публикация | `gs-run` CLI ergonomics (`18/18 PASS`, `pillar5_gs_run=7/7`, `pillar5_det_7of7=PASS`); JSON-конверты ошибок и `gs query/patch/activate`; парсинг конфигов/схем `std/schema_engine.gs` (INI/JSON/YAML/TOML/ENV, `20/20`) | Нет UI-тулкита/DOM/event-loop интеграции для браузера; нет Android/iOS/Windows/macOS runtime-прогонов, app signing и упаковки |
+| **3. Бизнес / Office-контуры** | Табличные/документные преобразования, атомарные миграции, идемпотентность, аудит-квитанции | Изолированный учебный контур Office 2048 (`rev7→rev8`, `parity_2_runs=true`, `65.50/65.64 мс`, `applied_count=1`, `partial_tmp_count=0`); квитанции `PRC1` (`PRC1_SELFTEST_OK 10/10`, `PRC1_REPLAY_OK 33/33`); мутационный раннер `100/100 (100.0%)` | Официальный prod-cutover Office (`/opt/office-internal-managers/current`) не затронут и не переведён; `apps/pure-gs/office-managers-os/main.gs` ранее возвращал `ERR S1` под Stage-1 `--det-compile` |
+| **4. Серверы / сетевые сервисы / БД** | HTTP/DNS/TLS/X.509, WAL/KV crash-recovery, seccomp-BPF изоляция, конкурентная обработка | `std/verify_dns_tls_gate.gs` (`22,508 B`, в `evolution/ci-mandatory-catalog.json` под `network_http_dns_tls_gates`); `std/verify_http_kv_gate.gs` (в `ci-mandatory-catalog.json`); `std/phase24_http_kv_gate.gs` (`101,580 B`, WAL crash-recovery/HTTP pipeline, `208/208` в MP-KV8; в `evolution/std-semantic-index.tsv`, но не как отдельный check в `ci/mandatory-checks.json`); `EF_PROC` + seccomp-BPF | Не подтверждён реальный production-сервис под длительной конкурентной нагрузкой (multi-client RPS/latency/backpressure) и внешним сетевым стеком без локального тестового стенда; `phase24_http_kv_gate.gs` ещё не зарегистрирован отдельным CI-чеком в `ci/mandatory-checks.json` |
+| **5. Системное / встраиваемое / низкоуровневое ПО** | Zero-libc ELF64, минимальный bootstrap, воспроизводимость self-host, детерминированный `symbol store` | 7 минимальных bootstrap ELF (`bootstrap/gs-seed.x86_64.elf` + 6 `bootstrap/stages/*.elf`, `< 1 MiB`); `ELF_COUNT=7`, `WASM_COUNT=0`; `GS_SYMBOL_STORE_SELFTEST 27/27`; `seed-supply-chain-verify` и `seed-receipts-verify-all` в обоих каталогах; `gs-test-all.sh --jobs auto` (`--depth 1`) **`PASS=29 FAIL=0`** | **Открытая регрессия самосборки**: `bootstrap/gs-seed.x86_64.elf fixed-point` возвращает `FAIL matches=4/5` (`ERR[fixed-point]: S4 mismatch (built=103919B ref=103535B)`, `zero_libc=5/5`, `total_s1_s5=655611B`). Нет bare-metal / embedded тестов без Linux kernel ABI |
+| **6. Кроссплатформа (x86-64 / ARM64 / WASM / OS)** | Единый ABI и layout emitter, честное исполнение на целевых архитектурах и ОС | `test-phase5-target-abi.py` (`89/89 PASS`); `test-phase5-target-layout.py` (`161/161 PASS`, `POS=108 NEG=41 RT=12`); `gs-target-emit-selftest` (`28/28 PASS`, `TARGETS=3`); единичный статический AArch64 ELF64 `std_fnv1a.elf` (`228 B`, `QEMU_EXEC_PASS` в Phase 5.9) | Не проверено исполнение полноценного приложения на реальном ARM64 железе; **`WASM_COUNT=0`** — нет живого прогона WASM-модуля в браузере/WASI runtime; нет прогонов на Windows, macOS, Android, iOS |
+
+## 3. Обязательный независимый игровой экзамен (контракт приёмки)
+
+Запускается после закрытия первого сквозного Office-цикла на **заранее неизвестном задании** (небольшая полноценная интерактивная игра, доказывающая, что ядро GS не заточено под Office/GreenChat):
+
+1. **Чистый игровой шаг (детерминированное ядро)**:
+   `world_state + input_events + dt -> next_state -> render_cmds / audio_cmds`.
+2. **Изоляция от реальных часов и устройств**:
+   Логика шага не читает системные часы, RNG без явного seed и устройства напрямую. Одинаковый поток `(initial_state, input_events, dt)` обязан давать побитно идентичные `next_state` и списки команд рендера/звука (полная воспроизводимость реплея).
+3. **Эволюция сейвов и реплеев через общий механизм**:
+   Обновление версии игры и миграция старых сохранений/реплеев выполняются тем же механизмом эволюции GS (`rev_N → rev_N+1`, проверка целостности, откат при повреждении/несовместимости), без отдельного «игрового» апдейтера.
+4. **Честный бюджет кадра**:
+   Целевой ориентир **60 FPS ≈ `16.7 мс`** на кадр (включая шаг симуляции и подготовку команд рендера/аудио) является **целью испытания**, а не заявленным достигнутым фактом. Замер выполняется на реальном цикле `N` кадров с публикацией `p50 / p95 / p99` и числа просадок `> 16.7 мс`.
+5. **Отказоустойчивость**:
+   Недоступность аудио/графического backend, повреждённый сейв или несовместимый формат реплея приводят к явному диагностическому коду ошибки без тихой подмены поведения.
+
+## 4. Правило приёмки новых возможностей ядра («2+ независимых контекста»)
+
+Новая общая возможность допускается в ядро GS (семантический граф, IR, S1–S5, runtime/ABI, механизм эволюции), **только если выполнены все 4 условия**:
+
+1. Реально устраняет конкретный блокер (а не «на вырост»).
+2. Полезна **минимум в 2 независимых контекстах** (например, сервер/БД **и** игра, или Office **и** интерактивное приложение).
+3. Не ухудшает существующие программы, детерминизм, `zero_libc` и размер bootstrap (`ELF_COUNT=7`, `WASM_COUNT=0`, `< 1 MiB`).
+4. Не требует переделки компилятора под конкретный продукт.
+
+Возможности, нужные лишь одному продукту, живут в библиотечном/прикладном слое или адаптере платформы.
+
+## 5. Живой снимок проверок CI/репозитория (MP-3l, `--depth 1`)
+
+- **Проверено на `TEST_HEAD_D1=c213ead2ec9f27b28fcd7122801a1bda4cc8be50`** (повторный срез инвариантов на `7594308558d770fade5927cc4d3c0353fa8c14c6`):
+  - `sh scripts/gs-test-all.sh --jobs auto`: **`SUMMARY: PASS=29 FAIL=0`** (`93.87s`, exit `0`).
+  - `MANDATORY_CATALOG_OK checks=50 unique_ids=50`.
+  - `CATALOG_OK: checks=39 mandatory=39 obligations_covered=11 obligations_retired=2 legacy_named_steps=1222`.
+  - `CI_YML_LINES=33` (`<= 40`), `PRECOMMIT_LINES=34` (`<= 45`).
+  - `ELF_COUNT=7`, `WASM_COUNT=0`, `PHASE0_MORATORIUM_SELFTEST pass=11 fail=0`, `PHASE0_MORATORIUM_OK`.
+  - `PRC1_REPLAY_OK pass=33 fail=0 prev=shallow`, `test-phase4-mutation-runner.py` `caught=100/100 (100.0%)`.
+  - `test-phase5-target-abi.py` `89/89`, `test-phase5-target-layout.py` `161/161`, `gs-target-emit-selftest` `28/28 (TARGETS=3)`, `test-phase5-arena-scorer.py` `62/62`, `gs-arena-runner-selftest` `27/27`, `test-gs-run-ergonomics.py` `18/18`.
+- **Известные открытые расхождения (требуют закрытия в профильных потоках)**:
+  - `bootstrap/gs-seed.x86_64.elf fixed-point`: **`FAIL matches=4/5`** (`ERR[fixed-point]: S4 mismatch (built=103919B ref=103535B)`, `zero_libc=5/5`, `total_s1_s5=655611B`) — владелец: MP-1.
+  - `std/phase24_http_kv_gate.gs` (`101,580 B`): проиндексирован в `evolution/std-semantic-index.tsv`, но не добавлен отдельным check в `ci/mandatory-checks.json` / `evolution/ci-mandatory-catalog.json` (в отличие от `std/verify_http_kv_gate.gs` и `std/verify_dns_tls_gate.gs`).
+  - Нет реального исполнения игрового цикла 60 FPS, нативных window/GPU/audio адаптеров, WASM runtime и не-Linux ОС (Windows/macOS/Android/iOS).
