@@ -1,4 +1,5 @@
 // Pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29)
+import "std/slice.gs"
 
 effect(openat) fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(openat) fn fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
