@@ -33,7 +33,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-ROOT = Path("/srv/projects/gs-code")
+ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_GS = ROOT / "std" / "office_2048_contract.gs"
 COMPILER = ROOT / "scripts" / "gs-selfhost-compile.sh"
 MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
@@ -502,6 +502,13 @@ def run_single_e2e(run_id: int) -> dict[str, Any]:
         assert call_elf(elf_s1, 11, 1, 2, short_hash31(v1_pdf_sha), short_hash31(v1_pdf_reread), 1) == 7
         assert call_elf(elf_s1, 10, 1, 2, short_hash31(v1_pdf_sha), short_hash31(v2_pdf_sha), 1) == 8
         assert call_elf(elf_s1, 10, 2, 1, short_hash31(v1_pdf_sha), short_hash31(v1_pdf_reread), 1) == 6
+        # Boundary / off-by-one regression guards (closed via P4 mutation testing)
+        assert call_elf(elf_s1, 3, 4) == 1
+        assert call_elf(elf_s1, 3, 5) == 0
+        assert call_elf(elf_s1, 4, 10000, 10000) == 10000
+        assert call_elf(elf_s1, 4, 10000, 10001) == -1
+        assert call_elf(elf_s1, 5, 50_000_000, 643, 50_000_000, 1, 1) == 3
+        assert call_elf(elf_s1, 5, 50_000_001, 643, 50_000_000, 1, 1) == 2
         stage_ms["stage8_history_check"] = round((time.perf_counter() - t0) * 1000, 2)
 
         return {
