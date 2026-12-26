@@ -178,7 +178,8 @@ def main() -> int:
         ok(r_prp.returncode == 0, f"propose rc={r_prp.returncode} err={r_prp.stderr}")
         prp_obj = json.loads(r_prp.stdout)
         hid = prp_obj["handoffId"]
-        ok(prp_obj["status"] == "proposed" and len(hid) == 64, f"propose obj={prp_obj}")
+        exp_hid = hashlib.sha256(b"gs-prop:" + struct.pack("<Q", rev) + prop_req.read_bytes()).hexdigest()
+        ok(prp_obj["status"] == "proposed" and hid == exp_hid, f"propose sha256 mismatch: {hid} != {exp_hid}")
         ok((store / "proposals" / f"{hid}.json").is_file(), "proposal file missing")
 
         # Propose idempotency
@@ -193,7 +194,9 @@ def main() -> int:
         rev_obj = json.loads(r_rev.stdout)
         rvid = rev_obj["reviewId"]
         rsem = rev_obj["semanticHash"]
-        ok(rev_obj["status"] == "reviewed" and len(rvid) == 64 and len(rsem) == 64, f"review obj={rev_obj}")
+        exp_rvid = hashlib.sha256(b"gs-revi:" + struct.pack("<Q", rev) + rev_req.read_bytes()).hexdigest()
+        exp_rsem = hashlib.sha256(b"gs-semh:" + struct.pack("<Q", rev) + rev_req.read_bytes()).hexdigest()
+        ok(rev_obj["status"] == "reviewed" and rvid == exp_rvid and rsem == exp_rsem, f"review sha256 mismatch: {rvid}!={exp_rvid} or {rsem}!={exp_rsem}")
         ok((store / "reviews" / f"{rvid}.json").is_file(), "review file missing")
 
         # Review idempotency

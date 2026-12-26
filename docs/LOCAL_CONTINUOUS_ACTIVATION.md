@@ -115,3 +115,15 @@ python3 scripts/gs-local-activate.py \
   - Rebuilt deterministically (`2/2` bit-exact under `env -i PATH="/usr/bin:/bin" --cli`): `gs_pkg_cli.elf` **539,757 B**, sha256 `ce9c4d6b81e9a3c7d9d93b9dd448abe8b5c92dae83502415732456e0798137c6`.
   - End-to-end verification (`scripts/test-pkg-cli-work-integration.py`, registered as `test-pkg-cli-work-integration` in `ci/mandatory-checks.json` via `scripts/gs-land-catalog.sh`): **`PKG_CLI_WORK_INTEGRATION_PASS checks=34 workers=8 receipts=9 zero_libc=1`** (8 concurrent workers with zero collisions / zero leftover `.tmp.*`, symlinked review file & dirs rejected, tampered JSON rejected, stale anchor rejected, `..` store rejected, `CONTINUATION.jsonl` schema + `depends_on` cycle + `owner_lock` TTL + receipt SHA-256 hash chain verified) and **`PKG_CLI_CONTRACTS_PASS checks=9/9`**.
 - **Activation status**: Production `gs_driver_p3.elf` and `native-record-emitter-linux.elf` untouched; `/usr/local/bin/gs-code` remains on Node (`v0.5.0`) until `migration-verify` dynamic backend and full SHA-256 semantic compilation cutover close.
+
+## GS-PKG-CLI-SHA256-AND-DYNAMIC-MIGRATION-VERIFY (2026-12-26)
+
+- **Closed cryptographic content-ID blocker**: Replaced the temporary 4-lane `fnv1a_64` ID derivation in `integration/pkg-cli-gs/gs_pkg_cli.gs` with real **FIPS 180-4 SHA-256** (reusing `selfhost-pure-gs/src-clusters/shared_sha256_pure.gs`; fenced `src/selfhost/sha256.gs` untouched).
+  - Domain-separated tags (`<8-byte tag> + <LE64 head_rev> + <raw request bytes>`):
+    - `handoffId`: `gs-prop:`
+    - `reviewId`: `gs-revi:`
+    - `semanticHash`: `gs-semh:`
+  - Context buffer placed cleanly at `b + 771072` (1024 B), digest at `b + 771312`, header at `b + 772096` (all inside existing `786,432 B` `mmap`).
+  - Rebuilt deterministically (`2/2` bit-exact under `env -i PATH="/usr/bin:/bin" --cli`): `gs_pkg_cli.elf` **558,621 B**, sha256 `7e751d4223d410785e64599eaf674c22c5f6168a400437f244523cc186e906f4`; `gs_pkg_cli.gs` sha256 `7c9ad4d1564ca5b530cd1fcd102435739938f56b25b27621894877ecd9907d5d` (`PT_INTERP=0`, `PT_DYNAMIC=0`).
+  - Verified bit-exact `hashlib.sha256` parity for `handoffId`, `reviewId`, and `semanticHash` in `scripts/test-pkg-cli-work-integration.py`: **`PKG_CLI_WORK_INTEGRATION_PASS checks=34 workers=8 receipts=9 zero_libc=1`** and **`PKG_CLI_CONTRACTS_PASS checks=9/9`**.
+- **Activation status**: Production `gs_driver_p3.elf` and `native-record-emitter-linux.elf` untouched; `/usr/local/bin/gs-code` intentionally remains on Node (`v0.5.0`) until `migration-verify` dynamic backend cutover closes.
