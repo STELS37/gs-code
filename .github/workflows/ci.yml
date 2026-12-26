@@ -4292,6 +4292,17 @@ jobs:
       - name: Verify unbuild-json-cfg-hdr-pure-gs pure-GS gate
         run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/unbuild-json-cfg-hdr-pure-gs/unbuild_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "ce1b4a1c1d12b8b9e10828847cc316674d93d77341c060c724e6a9269db471c6" ]
 
+      - name: Verify moon-json-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/moon-json-cfg-hdr-pure-gs/moon_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "d9d4ec93dfaa55b0dcbd505fe3e254d2014cf5ae9a0f776f2311f3a78bae380b" ]
+      - name: Verify nginx-stream-conf-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/nginx-stream-conf-hdr-pure-gs/nginx_stream_conf_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "0c45203d6b7889bf21dfadfbc93d0580f79ac346ee14216ea8a99c6c38f0de8f" ]
+      - name: Verify opentofu-hcl-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/opentofu-hcl-cfg-hdr-pure-gs/opentofu_hcl_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "8a3016c8fe26f920df7d3bd29620884b4c789b6956a42a991bcfaeaeb66f2499" ]
+      - name: Verify systemd-networkd-vxcan-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-vxcan-hdr-pure-gs/systemd_networkd_vxcan_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "bb5d2c283ca7e49dea45c9a49462e020a196b6ef572d86aae21231d8e078e309" ]
+      - name: Verify technitium-dns-cfg-hdr-pure-gs pure-GS gate
+        run: h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/technitium-dns-cfg-hdr-pure-gs/technitium_dns_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "37d6e13ccf2fec4993b22a3857cb861e5d32a37d5f23f1d898d7ff7796a27d4f" ]
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
