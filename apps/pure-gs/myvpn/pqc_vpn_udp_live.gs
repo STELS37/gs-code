@@ -16,11 +16,9 @@ effect(mmap) fn wr32(b:int, o:int, v:int) -> int =
   (sb(b, o, v & 255) + sb(b, o + 1, (v >> 8) & 255) +
    sb(b, o + 2, (v >> 16) & 255) + sb(b, o + 3, (v >> 24) & 255)) & 0;
 
-effect(mmap) fn rd64(b:int, o:int) -> int =
-  rd32(b, o) | (rd32(b, o + 4) << 32);
+effect(mmap) fn rd64(b:int, o:int) -> int = buf_u64(b, o);
 
-effect(mmap) fn wr64(b:int, o:int, v:int) -> int =
-  (wr32(b, o, v & 4294967295) + wr32(b, o + 4, (v >> 32) & 4294967295)) & 0;
+effect(mmap) fn wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // Strict PQC-Only FIPS 203 / FIPS 204 parameter guard (rejects classical/hybrid/unknown suites)
 effect(mmap) fn pqc_suite_valid(suite:int, kem_pk:int, kem_ct:int, dsa_pk:int, dsa_sig:int) -> int =
@@ -57,16 +55,21 @@ effect(mmap) fn uv_k1p_init(kscr:int, key:int, ep:int, nc:int) -> int =
   let u5 = buf_set_u64(kscr, 128, (1 << 63)) & 0 in
   keccak_f1600(kscr + ((z0 + u0 + u1 + u2 + u3 + u4 + u5) & 0));
 
-effect(mmap) fn uv_k1p_mac_step(h:int, i:int, buf:int, kscr:int) -> int =
-  let r_mac = buf_u64(kscr, 64) | 1 in
-  let k_add = buf_u64(kscr, 80) in
-  ((h ^ buf_u64(buf, i * 8)) * r_mac) + k_add;
-
 effect(mmap) fn uv_k1p_tag(kscr:int, buf:int) -> int =
-  let h0 = buf_u64(kscr, 72) in
-  let k_pad = buf_u64(kscr, 88) in
-  let h = iterate(uv_k1p_mac_step, 11, h0, buf, kscr) in
-  h ^ k_pad;
+  let r = buf_u64(kscr, 64) | 1 in
+  let k = buf_u64(kscr, 80) in
+  let h0 = ((buf_u64(kscr, 72) ^ buf_u64(buf, 0)) * r) + k in
+  let h1 = ((h0 ^ buf_u64(buf, 8)) * r) + k in
+  let h2 = ((h1 ^ buf_u64(buf, 16)) * r) + k in
+  let h3 = ((h2 ^ buf_u64(buf, 24)) * r) + k in
+  let h4 = ((h3 ^ buf_u64(buf, 32)) * r) + k in
+  let h5 = ((h4 ^ buf_u64(buf, 40)) * r) + k in
+  let h6 = ((h5 ^ buf_u64(buf, 48)) * r) + k in
+  let h7 = ((h6 ^ buf_u64(buf, 56)) * r) + k in
+  let h8 = ((h7 ^ buf_u64(buf, 64)) * r) + k in
+  let h9 = ((h8 ^ buf_u64(buf, 72)) * r) + k in
+  let h10 = ((h9 ^ buf_u64(buf, 80)) * r) + k in
+  h10 ^ buf_u64(kscr, 88);
 
 // Constant-time 64-bit tag equality (no early branch / zero timing leak)
 effect(mmap) fn uv_ct_eq64(a:int, b:int) -> int =
@@ -86,29 +89,42 @@ effect(mmap) fn uv_dir_key(mem:int, base_key:int, dir:int) -> int =
 effect(mmap) fn uv_xor_ks64_step(acc:int, i:int, buf:int, ks64:int) -> int =
   acc + (wr64(buf, 24 + i * 8, rd64(buf, 24 + i * 8) ^ buf_u64(ks64, i * 8)) & 0);
 
+effect(mmap) fn uv_xor64_unroll(buf:int, kscr:int) -> int =
+  let x0 = buf_set_u64(buf, 24, buf_u64(buf, 24) ^ buf_u64(kscr, 0)) & 0 in
+  let x1 = buf_set_u64(buf, 32, buf_u64(buf, 32) ^ buf_u64(kscr, 8)) & 0 in
+  let x2 = buf_set_u64(buf, 40, buf_u64(buf, 40) ^ buf_u64(kscr, 16)) & 0 in
+  let x3 = buf_set_u64(buf, 48, buf_u64(buf, 48) ^ buf_u64(kscr, 24)) & 0 in
+  let x4 = buf_set_u64(buf, 56, buf_u64(buf, 56) ^ buf_u64(kscr, 32)) & 0 in
+  let x5 = buf_set_u64(buf, 64, buf_u64(buf, 64) ^ buf_u64(kscr, 40)) & 0 in
+  let x6 = buf_set_u64(buf, 72, buf_u64(buf, 72) ^ buf_u64(kscr, 48)) & 0 in
+  let x7 = buf_set_u64(buf, 80, buf_u64(buf, 80) ^ buf_u64(kscr, 56)) & 0 in
+  (x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7) & 0;
+
 effect(mmap) fn seal_frame(mem:int, buf:int, mtype:int, suite:int, ep:int, nc:int, key:int) -> int =
-  let u0 = wr32(buf, 0, 1448104775) + wr32(buf, 4, mtype) + wr32(buf, 8, suite) +
-           wr32(buf, 12, ep) + wr64(buf, 16, nc) in
-  let kscr = mem + 4096 + (u0 & 0) in
+  let u0 = (buf_set_u64(buf, 0, 1448104775 | (mtype << 32)) +
+            buf_set_u64(buf, 8, suite | (ep << 32)) +
+            buf_set_u64(buf, 16, nc)) & 0 in
+  let kscr = mem + 4096 + u0 in
   let _f = uv_k1p_init(kscr, key, ep, nc) in
-  let u2 = iterate(uv_xor_ks64_step, 8, _f & 0, buf, kscr) in
-  let tag = uv_k1p_tag(kscr, buf + (u2 & 0)) in
-  wr64(buf, 88, tag);
+  let u2 = uv_xor64_unroll(buf + (_f & 0), kscr) in
+  let tag = uv_k1p_tag(kscr, buf + u2) in
+  buf_set_u64(buf, 88, tag) & 0;
 
 effect(mmap) fn open_frame(mem:int, buf:int, key:int, exp_ep:int, last_nc:int) -> int =
-  rd32(buf, 0) != 1448104775 ? (0 - 10) :
-  let suite = rd32(buf, 8) in
+  (buf_u64(buf, 0) & 4294967295) != 1448104775 ? (0 - 10) :
+  let se = buf_u64(buf, 8) in
+  let suite = se & 4294967295 in
   (suite != 1 && suite != 2) ? (0 - 11) :
-  let ep = rd32(buf, 12) in
+  let ep = (se >> 32) & 4294967295 in
   ep != exp_ep ? (0 - 14) :
-  let nc = rd64(buf, 16) in
+  let nc = buf_u64(buf, 16) in
   nc <= last_nc ? (0 - 15) : (
     let kscr = mem + 4096 in
     let _f = uv_k1p_init(kscr, key, ep, nc) in
     let exp_tag = uv_k1p_tag(kscr + (_f & 0), buf) in
-    uv_ct_eq64(rd64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
-      let u2 = iterate(uv_xor_ks64_step, 8, 0, buf, kscr) in
-      nc + (u2 & 0)
+    uv_ct_eq64(buf_u64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
+      let u2 = uv_xor64_unroll(buf, kscr) in
+      nc + u2
     )
   );
 
@@ -406,7 +422,7 @@ effect(mmap) fn open_frame_win(mem:int, buf:int, key:int, exp_ep:int, seq_hi:int
   let _f = uv_k1p_init(kscr, key, ep, nc) in
   let exp_tag = uv_k1p_tag(kscr + (_f & 0), buf) in
   uv_ct_eq64(rd64(buf, 88), exp_tag) != 1 ? (0 - 16) : (
-    let u2 = iterate(uv_xor_ks64_step, 8, 0, buf, kscr) in
+    let u2 = uv_xor64_unroll(buf, kscr) in
     nc + (u2 & 0)
   );
 
