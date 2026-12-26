@@ -2,7 +2,7 @@
 // Contour 4 / Mission 4.3: End-to-End Multiarch (x86_64 + aarch64)
 // seccomp-BPF Artifact Verification Gate.
 // Consumes real auto-generated cBPF streams from
-// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (mode=3, mask=127)
+// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (mode=6 var=2, mask=127)
 // on stdin (fail-closed on empty/truncated input), wraps them in static
 // zero-libc ELF64 artifacts for both x86_64 (e_machine=62) and aarch64
 // (e_machine=183), verifies paired positive/negative enforcement (incl.

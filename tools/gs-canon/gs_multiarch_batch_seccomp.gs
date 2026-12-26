@@ -136,7 +136,7 @@ fn bs_oracle_run(ir:int, data:int, start_i:int, end_i:int, exp_tag:int, st:int) 
 
 
 // Fail-closed consumer of canonical auto-BPF stream from
-// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (mode=3, mask=7, 104 B/arch).
+// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (mode=6 var=4, mask=7, 104 B/arch).
 effect(mmap) fn bs_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(read, fs_ro, mmap) fn bs_rd_s(got:int, i:int, dst:int) -> int =
   let rem = 208 - got in

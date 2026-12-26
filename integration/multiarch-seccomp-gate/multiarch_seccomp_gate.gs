@@ -2,7 +2,7 @@
 // Contour 4 / Mission 4.3: Pure-GS zero-libc multiarch (x86_64 + aarch64)
 // effect-driven seccomp-BPF policy parity verifier.
 // Consumes real auto-generated cBPF streams from
-// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (mode=3) on stdin
+// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (GSBF mode=6) on stdin
 // (fail-closed on empty/truncated input) across 9 profiles:
 //   7 (base), 135 (time), 23 (fs_ro), 39 (fs_rw), 71 (net_tcp),
 //   15 (mem), 1031 (fs_dir), 2055 (proc), 3327 (union).

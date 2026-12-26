@@ -1,7 +1,7 @@
 // integration/multiarch-seccomp-gate/multiarch_seccomp_lattice_matrix_gate.gs
 // Contour 4 / Mission 4.3: 8-Lattice Multiarch (x86_64 + aarch64) cBPF Matrix Gate.
 // Consumes real auto-generated cBPF streams from
-// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (mode=3) on stdin
+// tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs (GSBF mode=6) on stdin
 // (fail-closed on empty/truncated input) for all 10 profiles:
 //   7 (base), 135 (time), 23 (fs_ro), 39 (fs_rw), 71 (net_tcp),
 //   519 (net_udp), 15 (mem), 1031 (fs_dir), 2055 (proc), 3839 (union).

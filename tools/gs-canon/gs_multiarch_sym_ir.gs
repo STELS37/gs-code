@@ -263,7 +263,7 @@ fn si_oracle_exec(st:int, ir:int, stk:int, rstk:int, arg0:int) -> int =
   let t7 = iterate(si_vm_step, 64, st + ((t0 + t1 + t2 + t3 + t4 + t5 + t6) & 0), 0) in
   si_g32(st, 32 + (t7 & 0)) & 4294967295;
 
-// === Fail-closed consumer of canonical auto-BPF (gs_auto_seccomp_elf_pipeline.gs mode=3, mask=7, 104 B) ===
+// === Fail-closed consumer of canonical auto-BPF (gs_auto_seccomp_elf_pipeline.gs mode=6 var=4, mask=7, 104 B) ===
 effect(mmap) fn si_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(read, fs_ro, mmap) fn si_rd_s(got:int, i:int, dst:int) -> int =
   let rem = 104 - got in

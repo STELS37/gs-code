@@ -320,12 +320,6 @@ fn emit_a64_failclosed_elf(b:int, mask:int, deny:int, probe:int) -> int =
           build_bpf(b, filt_off, mask, 1, deny) in
   s >= 0 ? (fx_write(1, b, total_sz) == total_sz ? 0 : 1) : 1;
 
-effect(write)
-fn emit_raw_bpf(b:int, mask:int, arch:int, deny:int) -> int =
-  let nbytes = bpf_insn_count(mask, arch) * 8 in
-  let end_off = build_bpf(b, 0, mask, arch, deny) in
-  end_off == nbytes ? (fx_write(1, b, nbytes) == nbytes ? 0 : 1) : 1;
-
 fn validate_bpf(mask:int, arch:int, deny:int) -> int =
   (mask < 0 || mask > 4095 || arch < 0 || arch > 2 || deny < 0 || deny > 1) ? 0 :
   arch == 2 ? 1 :
@@ -411,6 +405,19 @@ fn bundle_emit_step(cur:int, p:int, b:int) -> int =
   end_off == cur + ni * 8 ? (end_off + (_h & 0)) : (0 - 1);
 
 effect(write)
+fn emit_bpf_bundle1(b:int, mask:int, arch:int, deny:int) -> int =
+  let _z = iterate(bundle_zero_hdr, 64, 0, b) in
+  let _m = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 66) + pb(b, 3, 70) in
+  let _v = bundle_p16(b, 4, 1) + bundle_p16(b, 6, 1) + bundle_p32(b, 8, arch) in
+  let ni = bpf_insn_count(mask, arch) in
+  let _h = bundle_p16(b, 16, ni) in
+  let end_off = build_bpf(b, 64, mask, arch, deny) in
+  let total_bpf = end_off - 64 in
+  let _t = bundle_p32(b, 12, total_bpf) in
+  (end_off == 64 + ni * 8 && end_off <= 7600 && ((_z + _m + _v + _h + _t) & 0) == 0) ?
+    (fx_write(1, b, end_off) == end_off ? 0 : 1) : 1;
+
+effect(write)
 fn emit_bpf_bundle(b:int, var:int, arch:int, deny:int) -> int =
   let nprof = var == 1 ? 10 : var == 2 ? 1 : var == 3 ? 9 : 13 in
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
@@ -437,8 +444,7 @@ fn main(argc_dummy:int) -> int =
     mode == 0 ? (arch == 2 ? 2 : emit_self_sandboxing_elf(b, mask, arch, deny, probe)) :
     mode == 1 ? emit_i64(b, bpf_insn_count(mask, arch)) :
     mode == 2 ? emit_i64(b, validate_bpf(mask, arch, deny)) :
-    mode == 3 ? (arch == 2 ? 2 : emit_raw_bpf(b, mask, arch, deny)) :
     mode == 4 ? emit_a64_failclosed_elf(b, mask, deny, probe) :
     mode == 5 ? emit_manifest(b, mask, arch, deny) :
-    mode == 6 ? ((arch == 2 || (mask < 0 || mask > 3)) ? 2 : emit_bpf_bundle(b, mask, arch, deny)) : 2
+    mode == 6 ? (arch == 2 ? 2 : mask == 4 ? ((probe < 0 || probe > 4095) ? 2 : emit_bpf_bundle1(b, probe, arch, deny)) : ((mask < 0 || mask > 3) ? 2 : emit_bpf_bundle(b, mask, arch, deny))) : 2
   );

@@ -1576,7 +1576,12 @@ case "$CMD" in
     ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"; exec env -i PATH="" "$_ct_bin" 2 "${1:-367}" "${2:-0}" "${3:-0}"
     ;;
   effect-bpf)
-    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"; exec env -i PATH="" "$_ct_bin" 3 "${1:-367}" "${2:-0}" "${3:-0}"
+    ensure_gs_cas_tool gs_auto_seccomp_elf_pipeline "$ROOT/tools/gs-auto-seccomp/gs_auto_seccomp_elf_pipeline.gs"
+    if [ "${1:-}" = "--gsbf" ]; then
+      shift
+      exec env -i PATH="" "$_ct_bin" 6 4 "${2:-0}" "${3:-0}" "${1:-367}"
+    fi
+    env -i PATH="" "$_ct_bin" 6 4 "${2:-0}" "${3:-0}" "${1:-367}" | tail -c +65
     ;;
   sym-query)
     exec_symstore_dag query "$@"
