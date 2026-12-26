@@ -46,17 +46,17 @@ effect(openat, read, close) fn rs_check_runtime_py(buf:int) -> int =
 
 effect(openat, read, close, mmap, write, exit_group) fn rs_check_root(rfd:int, check_opt:int, buf:int) -> int =
   rfd < 0 ? (
-    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"IO_ERR\"}\n", 96) in
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"IO_ERR\"}\n", 97) in
     sys_exit(2 + (w & 0))
   ) : (
     let c_reg = rs_check_registry_fd(rfd, buf) in
     let _cd = sys_close(rfd) in
     let c_all = (c_reg == 0 && check_opt == 1) ? rs_check_runtime_py(buf) : c_reg in
     c_all == 0 ? (
-      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"PRECHECK_OK\"}\n", 100) in
+      let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"PRECHECK_OK\"}\n", 101) in
       sys_exit(0 + ((w + _cd) & 0))
     ) : (
-      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"DRIFT\"}\n", 95) in
+      let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"DRIFT\"}\n", 96) in
       sys_exit(1 + ((w + _cd) & 0))
     )
   );
@@ -71,10 +71,10 @@ effect(mmap, write, exit_group) fn rs_selftest(buf:int) -> int =
   let _4 = rs_sb(buf, 0, 32) in
   let bad1 = rs_is_json_obj_start(buf, 1 + (_4 & 0)) in
   (ok0 == 1 && bad0 == 0 && bad1 == 0) ? (
-    let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"selftest\":\"PASS\"}\n", 96) in
+    let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"selftest\":\"PASS\"}\n", 97) in
     sys_exit(0 + (w & 0))
   ) : (
-    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"selftest\":\"FAIL\"}\n", 97) in
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"selftest\":\"FAIL\"}\n", 98) in
     sys_exit(1 + (w & 0))
   );
 
@@ -85,6 +85,6 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   (argc == 2 && rs_is_selftest(cli_argv_ptr(1)) == 1) ? rs_selftest(buf) :
   argc == 1 ? rs_check_root(sys_openat(0 - 100, "/srv/projects/Office Managers/Logistics Managers/shared\0", 196608, 0), 1, buf) :
   argc == 2 ? rs_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
-    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"ARGS_ERR\"}\n", 98) in
+    let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_logistics_runtime_sweeper_guard\",\"salt\":136541,\"state\":\"ARGS_ERR\"}\n", 99) in
     sys_exit(2 + (w & 0))
   );

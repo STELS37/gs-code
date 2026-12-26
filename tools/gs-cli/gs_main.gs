@@ -2867,7 +2867,7 @@ fn gm_print_help() -> int =
   sys_exit(w >= 0 ? 0 : 1);
 
 effect(write, exit_group) fn gu_fail_unknown() -> int =
-  let _w = sys_write(2, "WHAT: unknown unified command\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 122) in
+  let _w = sys_write(2, "WHAT: unknown unified command\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 121) in
   sys_exit(2 + (_w & 0));
 
 effect(write, exit_group) fn gm_print_unknown() -> int =
