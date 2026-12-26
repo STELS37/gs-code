@@ -246,9 +246,33 @@ fn dflush_soak(m:int,sqn:int)->int=
   let b6=aver(ep,nk,sqn,dg,tg,ep,nk)==1&&sfence(ep,ep)==1?1:0 in
   (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
 
+fn bp_adm(qd:int,cap:int)->int=qd<cap?1:(0-1);
+
+fn ryw_ok(rsq:int,wsq:int)->int=rsq>=wsq?1:(0-1);
+
+fn rc_step(i_r:int,acc:int,st:int)->int=
+  let bw=g64(st,0) in let idx=g64(st,8) in let o=(idx&63)*32 in
+  let sq=g32(bw,o+4) in let cid=g32(bw,o+8) in let op=g16(bw,o+12) in
+  let wid=g16(bw,o+14) in let res=g64(bw,o+16) in
+  let ok=(g32(bw,o)==1279350599&&sq==idx+1&&g64(bw,o+24)==wchk(sq,cid,op,wid,res))?1:0 in
+  let _n=p64(st,8,idx+1+(i_r&0)) in acc+ok+(_n&0);
+
+fn rcbp_soak(m:int,sqn:int)->int=
+  let bw=m+49152 in let st=m+57344 in
+  let _i=p64(st,0,bw)+p64(st,8,32) in
+  let cu=iterate(rc_step,32,0,st+(_i&0)) in
+  let fsq=g64(st+(cu&0),8) in
+  let b1=(cu==32&&fsq==64&&sqn>=1028)?1:0 in
+  let b2=ryw_ok(32,64)==(0-1)?1:0 in
+  let b3=ryw_ok(fsq,64)==1?1:0 in
+  let b4=bp_adm(64,64)==(0-1)?1:0 in
+  let b5=bp_adm(16,64)==1?1:0 in
+  let b6=(g32(bw,63*32+4)==64&&fsq==64)?1:0 in
+  (b1==1?1:0)+(b2==1?2:0)+(b3==1?4:0)+(b4==1?8:0)+(b5==1?16:0)+(b6==1?32:0);
+
 fn fgate(m:int,sqn:int)->int=
   let ep=g64(m+14592,0) in
-  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63)?1:0;
+  (g64(m+5120,8)>=256&&g64(m+5120,40)>=256&&g64(m+5120,72)>=256&&g64(m+5120,104)>=256&&g64(m+5120,8)+g64(m+5120,40)+g64(m+5120,72)+g64(m+5120,104)==sqn&&dlkp(m+6144,1025)>0&&sfence(ep,5)==1&&sfence(ep-1,5)==(0-1)&&xchk(1,ep,5,4999,0,3)==1&&xchk(1,ep,5,5000,0,3)==(0-1)&&xchk(1,ep,5,100,1,3)==(0-1)&&wacomp_soak(m,sqn)==63&&swtear_soak(m,sqn)==63&&dflush_soak(m,sqn)==63&&rcbp_soak(m,sqn)==63)?1:0;
 
 fn sfence(ssq:int,csq:int)->int=ssq>=csq?1:(0-1);
 
