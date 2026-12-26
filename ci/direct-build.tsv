@@ -232,3 +232,7 @@
 .gs-cache/cas/gs_relink_dgram.elf	default	0	@GS_SEED@	--det-compile	tools/gs-gso-linker/gs_relink_dgram.gs	.gs-cache/cas/gs_relink_dgram.elf	--cli
 .gs-cache/cas/law_witness_kernel.elf	default	0	@GS_SEED@	--det-compile	tools/gs-law-witness/law_witness_kernel.gs	.gs-cache/cas/law_witness_kernel.elf
 .gs-cache/cas/gs_swarm_commit.elf	default	0	@GS_SEED@	--det-compile	tools/gs-swarm-commit/gs_swarm_commit.gs	.gs-cache/cas/gs_swarm_commit.elf	--dep	std/swarm_epoch.gs	--cli
+.gs-cache/cas/.src_gmc.gs	default	0	@cat	.gs-cache/cas/.src_gmc.gs	std/gmc_core.gs	std/gmc_oracle.gs	std/gmc_mcp.gs	std/gs_multicall.gs
+.gs-cache/cas/gmc.elf	default	0	@GS_SEED@	--det-compile	.gs-cache/cas/.src_gmc.gs	.gs-cache/cas/gmc.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_mcp_stdio.elf	default	0	@GS_SEED@	--det-compile	integration/native-mcp-zero-libc/gs_mcp_stdio.gs	.gs-cache/cas/gs_mcp_stdio.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_symstore_dag.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_dag.gs	.gs-cache/cas/gs_symstore_dag.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
