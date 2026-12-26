@@ -312,3 +312,5 @@ de3-office-executive-max-onboarding-guard-selftest	default	0	.gs-cache/cas/de3_o
 de3-logistics-carrier-memory-reconcile-guard-selftest	default	0	.gs-cache/cas/de3_logistics_carrier_memory_reconcile_guard.elf	--selftest
 de3-logistics-manager-onboarding-reconcile-guard-selftest	default	0	.gs-cache/cas/de3_logistics_manager_onboarding_reconcile_guard.elf	--selftest
 de3-logistics-outreach-oleg-provider-reprobe-guard-selftest	default	0	.gs-cache/cas/de3_logistics_outreach_oleg_provider_reprobe_guard.elf	--selftest
+PASSPORT_INTEGRITY_GUARD-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	PASSPORT_SELFTEST=PASS 6/6	.gs-cache/cas/gs_passport_integrity.elf	--self-test
+PASSPORT_INTEGRITY_GUARD	default	0	.gs-cache/cas/gs_passport_integrity.elf	apps/pure-gs/gs.projects.jsonl
