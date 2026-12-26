@@ -4939,6 +4939,87 @@ fn cmd_impact_v2(b:int) -> int =
        let fl = out_flush(a27, 1) in
        fl >= -999999999 ? 0 : 0)));
 
+fn a3_emit_store_nf(b:int, tsv:int) -> int =
+  let bo = out_reset(b) in
+  tsv != 0 ?
+  (
+   let t1 = p33_out_u8(bo, 69) in
+   let t2 = p33_out_u8(t1, 82) in
+   let t3 = p33_out_u8(t2, 82) in
+   let t4 = p33_out_u8(t3, 79) in
+   let t5 = p33_out_u8(t4, 82) in
+   let t6 = p33_out_u8(t5, 9) in
+   let t7 = p33_out_u8(t6, 69) in
+   let t8 = p33_out_u8(t7, 95) in
+   let t9 = p33_out_u8(t8, 83) in
+   let t10 = p33_out_u8(t9, 84) in
+   let t11 = p33_out_u8(t10, 79) in
+   let t12 = p33_out_u8(t11, 82) in
+   let t13 = p33_out_u8(t12, 69) in
+   let t14 = p33_out_u8(t13, 95) in
+   let t15 = p33_out_u8(t14, 78) in
+   let t16 = p33_out_u8(t15, 79) in
+   let t17 = p33_out_u8(t16, 84) in
+   let t18 = p33_out_u8(t17, 95) in
+   let t19 = p33_out_u8(t18, 70) in
+   let t20 = p33_out_u8(t19, 79) in
+   let t21 = p33_out_u8(t20, 85) in
+   let t22 = p33_out_u8(t21, 78) in
+   let t23 = p33_out_u8(t22, 68) in
+   let t24 = p33_out_u8(t23, 10) in
+   let fl = out_flush(t24, 1) in
+   fl >= -999999999 ? 1 : 1)
+  :
+  (
+   let j1 = p33_out_u8(bo, 123) in
+   let j2 = p33_out_u8(j1, 34) in
+   let j3 = p33_out_u8(j2, 115) in
+   let j4 = p33_out_u8(j3, 116) in
+   let j5 = p33_out_u8(j4, 97) in
+   let j6 = p33_out_u8(j5, 116) in
+   let j7 = p33_out_u8(j6, 117) in
+   let j8 = p33_out_u8(j7, 115) in
+   let j9 = p33_out_u8(j8, 34) in
+   let j10 = p33_out_u8(j9, 58) in
+   let j11 = p33_out_u8(j10, 34) in
+   let j12 = p33_out_u8(j11, 69) in
+   let j13 = p33_out_u8(j12, 82) in
+   let j14 = p33_out_u8(j13, 82) in
+   let j15 = p33_out_u8(j14, 79) in
+   let j16 = p33_out_u8(j15, 82) in
+   let j17 = p33_out_u8(j16, 34) in
+   let j18 = p33_out_u8(j17, 44) in
+   let j19 = p33_out_u8(j18, 34) in
+   let j20 = p33_out_u8(j19, 99) in
+   let j21 = p33_out_u8(j20, 111) in
+   let j22 = p33_out_u8(j21, 100) in
+   let j23 = p33_out_u8(j22, 101) in
+   let j24 = p33_out_u8(j23, 34) in
+   let j25 = p33_out_u8(j24, 58) in
+   let j26 = p33_out_u8(j25, 34) in
+   let j27 = p33_out_u8(j26, 69) in
+   let j28 = p33_out_u8(j27, 95) in
+   let j29 = p33_out_u8(j28, 83) in
+   let j30 = p33_out_u8(j29, 84) in
+   let j31 = p33_out_u8(j30, 79) in
+   let j32 = p33_out_u8(j31, 82) in
+   let j33 = p33_out_u8(j32, 69) in
+   let j34 = p33_out_u8(j33, 95) in
+   let j35 = p33_out_u8(j34, 78) in
+   let j36 = p33_out_u8(j35, 79) in
+   let j37 = p33_out_u8(j36, 84) in
+   let j38 = p33_out_u8(j37, 95) in
+   let j39 = p33_out_u8(j38, 70) in
+   let j40 = p33_out_u8(j39, 79) in
+   let j41 = p33_out_u8(j40, 85) in
+   let j42 = p33_out_u8(j41, 78) in
+   let j43 = p33_out_u8(j42, 68) in
+   let j44 = p33_out_u8(j43, 34) in
+   let j45 = p33_out_u8(j44, 125) in
+   let j46 = p33_out_u8(j45, 10) in
+   let fl = out_flush(j46, 1) in
+   fl >= -999999999 ? 1 : 1);
+
 // graph <store> [--summary] [--json|--tsv]
 effect(mmap, openat, fstat, getdents64, read, write, fsync, mkdir, unlink, rename, getpid, close)
 fn cmd_graph(b:int) -> int =
@@ -4947,7 +5028,8 @@ fn cmd_graph(b:int) -> int =
   (let b1 = copy_argv(b, 2, 8192) in
    let tsv = (a3_check_tsv(b1, argc, 3) != 0 || a3_check_tsv(b1, argc, 4) != 0) ? 1 : 0 in
    let tot = a3_load_store_refs(b1, 8192) in
-   let z = wr64(b1, 3208, -1) + wr64(b1, 3216, 0) + wr64(b1, 3224, 0) +
+   tot < 0 ? a3_emit_store_nf(b1, tsv) :
+   (let z = wr64(b1, 3208, -1) + wr64(b1, 3216, 0) + wr64(b1, 3224, 0) +
            wr64(b1, 3232, 0) + wr64(b1, 3240, 0) + wr64(b1, 3248, 0) +
            wr64(b1, 3256, 0) + wr64(b1, 3264, 0) + wr64(b1, 3272, 0) +
            wr64(b1, 3296, 0) + wr64(b1, 3304, tsv) in
@@ -5017,7 +5099,7 @@ fn cmd_graph(b:int) -> int =
       let a22 = p33_out_u8(a21, 125) in
       let a23 = p33_out_u8(a22, 10) in
       let fl = out_flush(a23, 1) in
-      fl >= -999999999 ? 0 : 0));
+      fl >= -999999999 ? 0 : 0)));
 
 // serve <store> [--no-fsync]
 effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, read, write, close, clock_gettime, nanosleep, proc, exit_group)
