@@ -644,6 +644,42 @@ if [ -x "$ROOT/selfhost-pure-gs/integrations/xmpp-sasl-pure-gs/xmpp_sasl_pure_gs
   V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/xmpp-sasl-pure-gs/xmpp_sasl_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
   [ "$V" = "0 44 44 0 29 1 1481461840 1" ] && echo "XMPP_SASL_PURE_GS_GATE=PASS" || { echo "XMPP_SASL_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
 fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/blake2-siphash-pure-gs/blake2_siphash_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/blake2-siphash-pure-gs/blake2_siphash_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1112296275" ] && echo "BLAKE2_SIPHASH_PURE_GS_GATE=PASS" || { echo "BLAKE2_SIPHASH_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/http-sfv-pure-gs/http_sfv_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=65536 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/http-sfv-pure-gs/http_sfv_pure_gs_gate.elf" | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1397118529" ] && echo "HTTP_SFV_PURE_GS_GATE=PASS" || { echo "HTTP_SFV_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/lldp-cdp-pure-gs/lldp_cdp_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/lldp-cdp-pure-gs/lldp_cdp_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1280066640" ] && echo "LLDP_CDP_PURE_GS_GATE=PASS" || { echo "LLDP_CDP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/modbus-bacnet-pure-gs/modbus_bacnet_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf '\102\102\102\115\143\000\000\000'; dd if=/dev/zero bs=8184 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/modbus-bacnet-pure-gs/modbus_bacnet_pure_gs_gate.elf" | od -An -v -j 16320 -N 20 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 0 0 44 44" ] && echo "MODBUS_BACNET_PURE_GS_GATE=PASS" || { echo "MODBUS_BACNET_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/mqtt-sn-pure-gs/mqtt_sn_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/mqtt-sn-pure-gs/mqtt_sn_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1297175635" ] && echo "MQTT_SN_PURE_GS_GATE=PASS" || { echo "MQTT_SN_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/netbios-smb3-pure-gs/netbios_smb3_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/netbios-smb3-pure-gs/netbios_smb3_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 42 42 0 1 1 1 1397572147" ] && echo "NETBIOS_SMB3_PURE_GS_GATE=PASS" || { echo "NETBIOS_SMB3_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/ptp-ieee1588-pure-gs/ptp_ieee1588_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/ptp-ieee1588-pure-gs/ptp_ieee1588_pure_gs_gate.elf" | od -An -v -j 0 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 44 44 0 1 1 1 1347702834" ] && echo "PTP_IEEE1588_PURE_GS_GATE=PASS" || { echo "PTP_IEEE1588_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/rpki-roa-rtr-pure-gs/rpki_roa_rtr_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/rpki-roa-rtr-pure-gs/rpki_roa_rtr_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "0 42 42 0 29 1 1381257778 1" ] && echo "RPKI_ROA_RTR_PURE_GS_GATE=PASS" || { echo "RPKI_ROA_RTR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
+if [ -x "$ROOT/selfhost-pure-gs/integrations/tls-sni-alpn-pure-gs/tls_sni_alpn_pure_gs_gate.elf" ]; then
+  V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" "$ROOT/selfhost-pure-gs/integrations/tls-sni-alpn-pure-gs/tls_sni_alpn_pure_gs_gate.elf" | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+  [ "$V" = "1 40 40 0 1 1 1 1414288201" ] && echo "TLS_SNI_ALPN_PURE_GS_GATE=PASS" || { echo "TLS_SNI_ALPN_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+fi
 if [ -x "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" ]; then
   env -i PATH="" "$ROOT/selfhost-pure-gs/src-clusters/cutover-verifier/gs_src_retire_check.elf" --selftest
 fi
