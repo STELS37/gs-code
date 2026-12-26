@@ -6816,19 +6816,20 @@
       "command": [
         "sh",
         "-c",
-        "test -s tests/blind_arena_ci_runner.gs && test -s docs/LLM_SPEC.md"
+        "set -e; t=$(mktemp -d); trap \"rm -rf $t\" EXIT; test -s docs/LLM_SPEC.md; sz=$(wc -c < docs/LLM_SPEC.md); test \"$sz\" -lt 8000; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/blind_arena_ci_runner.gs \"$t/r1.elf\" --regions 0 --scalars 0 >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile tests/blind_arena_ci_runner.gs \"$t/r2.elf\" --regions 0 --scalars 0 >/dev/null; cmp -s \"$t/r1.elf\" \"$t/r2.elf\"; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs \"$t/g1.elf\" --regions 0 --scalars 0 >/dev/null; ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_blind_arena_gate.gs \"$t/g2.elf\" --regions 0 --scalars 0 >/dev/null; cmp -s \"$t/g1.elf\" \"$t/g2.elf\"; chmod +x \"$t/g1.elf\"; env -i PATH=\"\" \"$t/g1.elf\" >/dev/null; echo \"BLIND_ARENA_CI_OK spec_bytes=$sz det=2/2 gate_rc=0 llm_api=null\""
       ],
       "mandatory": true,
       "source": "tests/blind_arena_ci_runner.gs",
-      "tool": "sh",
+      "tool": "gs-seed",
       "inputs": [
         "tests/blind_arena_ci_runner.gs",
+        "tools/gs-arena-gate/gs_blind_arena_gate.gs",
         "docs/LLM_SPEC.md"
       ],
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "blind arena CI runner and LLM spec present"
+        "description": "LLM_SPEC <2000 tokens, DET=2/2 compile of blind_arena_ci_runner.gs and live env -i gs_blind_arena_gate.elf rc=0 (LLM API null)"
       },
       "real_failures": [],
       "max_age_days": 30,
