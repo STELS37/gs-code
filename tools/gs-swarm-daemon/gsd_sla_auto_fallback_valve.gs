@@ -379,6 +379,30 @@ fn gv_m44_interop_replay(b:int) -> int =
    dp == 2817 && dm == 0 && hc == 2 &&
    e1 == 0 && e2 == 0 && r1 == 0 && r2 == 0 && r3 == 1 && hr == 0) ? 1 : 0;
 
+// Cascade priority-lane congestion + simultaneous jitter/tamper-frame injection + back-to-back fallback/re-arm soak
+effect(mmap)
+fn gv_cascade_soak_step(b:int, r:int) -> int =
+  let t_ok = gv_encode_gst1(b, 0, 700 + r * 10, 3, 2, 0, 3000, 3600, 7200) in
+  let t_jit = gv_encode_gst1(b, 1, 701 + r * 10, 3, 4, 1, 3500, 42000, 88000) in
+  let t_bad = gv_encode_gst1(b, 2, 702 + r * 10, 3, 2, 0, 3000, 3500, 7000) in
+  let zb = buf_set_byte(b, t_bad, 88) in
+  let d0 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let dq = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 52, 64) in
+  let dj = gv_daemon_hook_dispatch(b, t_jit, 1, 1, 4, 8) in
+  let dt = gv_daemon_hook_dispatch(b, t_bad + zb * 0, 1, 1, 2, 6) in
+  let hc = gv_daemon_hook_health(b) in
+  let c1 = gv_daemon_hook_dispatch(b, t_jit, 1, 1, 4, 8) in
+  let c2 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let a1 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let a2 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let a3 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let a4 = gv_daemon_hook_dispatch(b, t_ok, 1, 1, 2, 6) in
+  let hr = gv_daemon_hook_health(b) in
+  let ok = (d0 == 1 && dq == 2817 && dj == 1 && dt == 0 && hc == 2 &&
+            c1 == 0 && c2 == 0 && a1 == 0 && a2 == 0 && a3 == 0 && a4 == 1 && hr == 0) ? 1 : 0 in
+  let z = ok == 1 ? 0 : gv_wr_u32_be(b, 1076, gv_rd_u32_be(b, 1076) + 1) in
+  b + z * 0;
+
 effect(write, mmap)
 fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> int =
   let adm = gv_rd_u32_be(b, 1080) in
@@ -405,9 +429,9 @@ fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:int, fl:int, ev:int, f
   let p = put_ch(b, p, 83) in   // S
   let p = put_ch(b, p, 83) in   // S
   let p = put_ch(b, p, 32) in
-  let p = put_ch(b, p, 55) in   // 7/7
+  let p = put_ch(b, p, 56) in   // 8/8
   let p = put_ch(b, p, 47) in
-  let p = put_ch(b, p, 55) in
+  let p = put_ch(b, p, 56) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 77) in   // M=
   let p = put_ch(b, p, 61) in
@@ -446,7 +470,7 @@ fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:int, fl:int, ev:int, f
   let p = put_ch(b, p, 68) in
   let p = put_ch(b, p, 77) in
   let p = put_ch(b, p, 61) in
-  let p = put_2d(b, p, adm) in
+  let p = put_3d(b, p, adm) in
   let p = put_ch(b, p, 32) in
   let p = put_ch(b, p, 66) in   // BP=
   let p = put_ch(b, p, 80) in
@@ -516,9 +540,17 @@ fn main(x:int) -> int =
   let fl_f = gv_rd_u32_be(b2, 1064) in
   let ev_f = gv_rd_u32_be(b2, 1048) in
   let fd_f = gv_rd_u32_be(b2, 1068) in
+  // Cascade priority-lane congestion + simultaneous jitter/tamper injection + 8x back-to-back fallback/re-arm soak
+  let b3 = iterate(gv_cascade_soak_step, 8, b2) in
+  let err3 = gv_rd_u32_be(b3, 1076) in
+  let rb_g = gv_rd_u32_be(b3, 1040) in
+  let ra_g = gv_rd_u32_be(b3, 1044) in
+  let fl_g = gv_rd_u32_be(b3, 1064) in
+  let ev_g = gv_rd_u32_be(b3, 1048) in
+  let fd_g = gv_rd_u32_be(b3, 1068) in
   // Invalid opt_in flag still fails closed to safe mode 0
-  let d_neg = gv_daemon_hook_dispatch(b2, t0, 2, 1, 4, 8) in
-  let m_safe = gv_rd_u32_be(b2, 1024) in
+  let d_neg = gv_daemon_hook_dispatch(b3, t0, 2, 1, 4, 8) in
+  let m_safe = gv_rd_u32_be(b3, 1024) in
   let g1 = abi_ok == 1 ? 1 : 0 in
   let g2 = (win == 200 && err == 0 && m_end == 1 && rb == 10 && ra == 10 && fl == 20) ? 2 : 0 in
   let g3 = (ev == 20 && ev_e == 42 && ring_ok == 1) ? 4 : 0 in
@@ -527,9 +559,10 @@ fn main(x:int) -> int =
             c1 == 0 && c2 == 0 && r_cd == 0 && a1 == 0 && a2 == 0 && a3 == 1 &&
             r_rearm == 1 && h_rearm == 0 && d_rec == 1) ? 8 : 0 in
   let g5 = (err2 == 0 && rb_e == 21 && ra_e == 21 && fl_e == 42) ? 16 : 0 in
-  let g6 = (fd == 0 && fd_e == 0 && fd_f == 0 && d_neg == -22 && m_safe == 0) ? 32 : 0 in
+  let g6 = (fd == 0 && fd_e == 0 && fd_f == 0 && fd_g == 0 && d_neg == -22 && m_safe == 0) ? 32 : 0 in
   let g7 = (m44_ok == 1 && rb_f == 23 && ra_f == 23 && fl_f == 46 && ev_f == 46) ? 64 : 0 in
-  let gmask = g1 | g2 | g3 | g4 | g5 | g6 | g7 in
-  let ok = gmask == 127 ? 1 : 0 in
-  let w = ok == 1 ? emit_gate_banner(b2, gmask, win, rb_f, ra_f, fl_f, ev_f, fd_f) : 0 in
+  let g8 = (err3 == 0 && rb_g == 31 && ra_g == 31 && fl_g == 62 && ev_g == 62) ? 128 : 0 in
+  let gmask = g1 | g2 | g3 | g4 | g5 | g6 | g7 | g8 in
+  let ok = gmask == 255 ? 1 : 0 in
+  let w = ok == 1 ? emit_gate_banner(b3, gmask, win, rb_g, ra_g, fl_g, ev_g, fd_g) : 0 in
   ok == 1 ? (0 + w * 0) : (20 + w * 0);
