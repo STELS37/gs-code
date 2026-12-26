@@ -543,6 +543,25 @@ ow != elf_len ? (let e = gmc_emit_nl_err(st + (oc & 0), 16) in gmc_finish(e, 2, 
 let ok = gmc_emit_nl_ok(st, elf_len) in
 gmc_finish(ok, 1, 0);
 
+effect(execve, exit_group, time, fs_ro, fs_rw, mem)
+fn gmc_exec_driver_fwd(st:int, flag_ptr:int, argc:int) -> int =
+let d = gmc_put_driver_path(st, 140000) in
+let av0 = gmc_wr64(d, 140512, st + 140000) in
+let av1 = gmc_wr64(av0, 140520, flag_ptr) in
+let n = argc > 10 ? 10 : argc in
+let av2 = gmc_wr64(av1, 140528, n > 2 ? cli_argv_ptr(2) : 0) in
+let av3 = gmc_wr64(av2, 140536, n > 3 ? cli_argv_ptr(3) : 0) in
+let av4 = gmc_wr64(av3, 140544, n > 4 ? cli_argv_ptr(4) : 0) in
+let av5 = gmc_wr64(av4, 140552, n > 5 ? cli_argv_ptr(5) : 0) in
+let av6 = gmc_wr64(av5, 140560, n > 6 ? cli_argv_ptr(6) : 0) in
+let av7 = gmc_wr64(av6, 140568, n > 7 ? cli_argv_ptr(7) : 0) in
+let av8 = gmc_wr64(av7, 140576, n > 8 ? cli_argv_ptr(8) : 0) in
+let av9 = gmc_wr64(av8, 140584, n > 9 ? cli_argv_ptr(9) : 0) in
+let av10 = gmc_wr64(av9, 140592, 0) in
+let ep0 = gmc_wr64(av10, 140608, 0) in
+let rc = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608) in
+gmc_fx_exit(rc < 0 ? 127 : 0);
+
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap, socket, connect)
 fn main(argc_dummy:int) -> int =
 let argc = cli_argc() + (argc_dummy & 0) in
@@ -558,7 +577,7 @@ slot == 9 ? (let s_fd = (argc >= 4 && gmc_is_gsd_port_flag(cli_argv_ptr(2)) == 1
 (slot == 1 && argc >= 4) ? (let s1 = gmc_new_write_file(st, cli_argv_ptr(2), cli_argv_ptr(3)) in gmc_finish(s1, 1, gmc_get(s1, 28))) :
 (slot == 1 && argc == 3 && gmc_ub(cli_argv_ptr(2), 0) == 45 && gmc_ub(cli_argv_ptr(2), 1) == 104) ? (let s1 = gmc_emit_new_usage(st) in gmc_finish(s1, 1, 0)) :
 (slot == 1 && argc < 4) ? (let s1 = gmc_emit_new_usage(st) in gmc_finish(s1, 2, 2)) :
-(slot == 2 && argc >= 4) ? (let s1 = gmc_put_flag_build(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(2), cli_argv_ptr(3))) :
+(slot == 2 && argc >= 4) ? (let s1 = gmc_put_flag_build(st, 140128) in gmc_exec_driver_fwd(s1, s1 + 140128, argc)) :
 (slot == 3 && argc >= 3) ? gmc_exec_direct(st, cli_argv_ptr(2), argc >= 4 ? cli_argv_ptr(3) : 0) :
 (slot == 4 && argc >= 3) ? (let s1 = gmc_put_flag_check(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(2), 0)) :
 (slot == 5 && argc >= 3) ? (let s1 = gmc_put_flag_check(st, 140128) in gmc_exec_driver3(s1, s1 + 140128, cli_argv_ptr(2), 0)) :

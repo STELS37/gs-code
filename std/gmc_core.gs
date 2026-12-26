@@ -64,6 +64,7 @@ fn gmc_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
 fn gmc_parse_cmd(p:int) -> int =
 gmc_eq3(p, 110, 101, 119) == 1 ? 1 :                                                     // "new"
 gmc_eq5(p, 98, 117, 105, 108, 100) == 1 ? 2 :                                            // "build"
+(gmc_ub(p, 0) == 99 && gmc_ub(p, 1) == 111 && gmc_ub(p, 2) == 109 && gmc_ub(p, 3) == 112 && gmc_ub(p, 4) == 105 && gmc_ub(p, 5) == 108 && gmc_ub(p, 6) == 101 && gmc_ub(p, 7) == 0) ? 2 : // "compile"
 gmc_eq3(p, 114, 117, 110) == 1 ? 3 :                                                     // "run"
 gmc_eq4(p, 116, 101, 115, 116) == 1 ? 4 :                                                // "test"
 gmc_eq5(p, 99, 104, 101, 99, 107) == 1 ? 5 :                                             // "check"

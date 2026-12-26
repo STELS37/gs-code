@@ -51,36 +51,29 @@ fn gmc_emit_tool_ok_sfx(st:int) -> int =
 let s1 = gmc_o4(st, 34, 125, 93, 125) in
 gmc_o2(s1, 125, 10);
 fn gmc_put_driver_path(st:int, off:int) -> int =
-let p0 = gmc_wr_b(st, off + 0, 47) in let p1 = gmc_wr_b(p0, off + 1, 115) in
-let p2 = gmc_wr_b(p1, off + 2, 114) in let p3 = gmc_wr_b(p2, off + 3, 118) in
-let p4 = gmc_wr_b(p3, off + 4, 47) in let p5 = gmc_wr_b(p4, off + 5, 112) in
-let p6 = gmc_wr_b(p5, off + 6, 114) in let p7 = gmc_wr_b(p6, off + 7, 111) in
-let p8 = gmc_wr_b(p7, off + 8, 106) in let p9 = gmc_wr_b(p8, off + 9, 101) in
-let p10 = gmc_wr_b(p9, off + 10, 99) in let p11 = gmc_wr_b(p10, off + 11, 116) in
-let p12 = gmc_wr_b(p11, off + 12, 115) in let p13 = gmc_wr_b(p12, off + 13, 47) in
-let p14 = gmc_wr_b(p13, off + 14, 103) in let p15 = gmc_wr_b(p14, off + 15, 115) in
-let p16 = gmc_wr_b(p15, off + 16, 45) in let p17 = gmc_wr_b(p16, off + 17, 99) in
-let p18 = gmc_wr_b(p17, off + 18, 111) in let p19 = gmc_wr_b(p18, off + 19, 100) in
-let p20 = gmc_wr_b(p19, off + 20, 101) in let p21 = gmc_wr_b(p20, off + 21, 47) in
-let p22 = gmc_wr_b(p21, off + 22, 115) in let p23 = gmc_wr_b(p22, off + 23, 101) in
-let p24 = gmc_wr_b(p23, off + 24, 108) in let p25 = gmc_wr_b(p24, off + 25, 102) in
-let p26 = gmc_wr_b(p25, off + 26, 104) in let p27 = gmc_wr_b(p26, off + 27, 111) in
-let p28 = gmc_wr_b(p27, off + 28, 115) in let p29 = gmc_wr_b(p28, off + 29, 116) in
-let p30 = gmc_wr_b(p29, off + 30, 45) in let p31 = gmc_wr_b(p30, off + 31, 112) in
-let p32 = gmc_wr_b(p31, off + 32, 117) in let p33 = gmc_wr_b(p32, off + 33, 114) in
-let p34 = gmc_wr_b(p33, off + 34, 101) in let p35 = gmc_wr_b(p34, off + 35, 45) in
-let p36 = gmc_wr_b(p35, off + 36, 103) in let p37 = gmc_wr_b(p36, off + 37, 115) in
-let p38 = gmc_wr_b(p37, off + 38, 47) in let p39 = gmc_wr_b(p38, off + 39, 98) in
-let p40 = gmc_wr_b(p39, off + 40, 105) in let p41 = gmc_wr_b(p40, off + 41, 110) in
-let p42 = gmc_wr_b(p41, off + 42, 47) in let p43 = gmc_wr_b(p42, off + 43, 103) in
-let p44 = gmc_wr_b(p43, off + 44, 115) in let p45 = gmc_wr_b(p44, off + 45, 95) in
-let p46 = gmc_wr_b(p45, off + 46, 100) in let p47 = gmc_wr_b(p46, off + 47, 114) in
-let p48 = gmc_wr_b(p47, off + 48, 105) in let p49 = gmc_wr_b(p48, off + 49, 118) in
-let p50 = gmc_wr_b(p49, off + 50, 101) in let p51 = gmc_wr_b(p50, off + 51, 114) in
-let p52 = gmc_wr_b(p51, off + 52, 95) in let p53 = gmc_wr_b(p52, off + 53, 112) in
-let p54 = gmc_wr_b(p53, off + 54, 51) in let p55 = gmc_wr_b(p54, off + 55, 46) in
-let p56 = gmc_wr_b(p55, off + 56, 101) in let p57 = gmc_wr_b(p56, off + 57, 108) in
-let p58 = gmc_wr_b(p57, off + 58, 102) in gmc_wr_b(p58, off + 59, 0);
+let p0 = gmc_wr_b(st, off + 0, 47) in
+let p1 = gmc_wr_b(p0, off + 1, 117) in
+let p2 = gmc_wr_b(p1, off + 2, 115) in
+let p3 = gmc_wr_b(p2, off + 3, 114) in
+let p4 = gmc_wr_b(p3, off + 4, 47) in
+let p5 = gmc_wr_b(p4, off + 5, 108) in
+let p6 = gmc_wr_b(p5, off + 6, 111) in
+let p7 = gmc_wr_b(p6, off + 7, 99) in
+let p8 = gmc_wr_b(p7, off + 8, 97) in
+let p9 = gmc_wr_b(p8, off + 9, 108) in
+let p10 = gmc_wr_b(p9, off + 10, 47) in
+let p11 = gmc_wr_b(p10, off + 11, 98) in
+let p12 = gmc_wr_b(p11, off + 12, 105) in
+let p13 = gmc_wr_b(p12, off + 13, 110) in
+let p14 = gmc_wr_b(p13, off + 14, 47) in
+let p15 = gmc_wr_b(p14, off + 15, 103) in
+let p16 = gmc_wr_b(p15, off + 16, 115) in
+let p17 = gmc_wr_b(p16, off + 17, 45) in
+let p18 = gmc_wr_b(p17, off + 18, 115) in
+let p19 = gmc_wr_b(p18, off + 19, 101) in
+let p20 = gmc_wr_b(p19, off + 20, 101) in
+let p21 = gmc_wr_b(p20, off + 21, 100) in
+gmc_wr_b(p21, off + 22, 0);
 effect(read) fn gmc_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 effect(write) fn gmc_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 effect(openat) fn gmc_fx_openat(dirfd:int, p:int, flags:int, mode:int) -> int = sys_openat(dirfd, p, flags, mode);
