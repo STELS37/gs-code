@@ -13,8 +13,8 @@ Pure-GS, zero-libc launcher and validator consuming framed `GSBF` v1 single-prof
 
 ## CLI Modes
 - `mode=0` (default): self-test header & fail-closed parser -> prints `GSBF_ADAPTER_OK` (`rc=0`).
-- `mode=1`: validate `GSBF` from `stdin`, emit static zero-libc `x86_64` ELF64 sandbox that installs `prctl(PR_SET_NO_NEW_PRIVS, 1)` + `seccomp(SECCOMP_SET_MODE_FILTER, 0, &fprog)` and runs allowed `write(1, "GSBF_SANDBOX_ALLOW_OK\n", 22)` + `exit_group(0)`.
-- `mode=2 <nr>`: validate `GSBF` from `stdin`, emit static zero-libc `x86_64` ELF64 sandbox that installs the filter and executes `syscall(nr)` (exits `99` only if not killed by `SIGSYS`).
+- `mode=1`: validate `GSBF` from `stdin`, emit static zero-libc ELF64 sandbox (`x86_64` for `arch=0`, `AArch64` for `arch=1`) that installs `prctl(PR_SET_NO_NEW_PRIVS, 1)` + `seccomp(SECCOMP_SET_MODE_FILTER, 0, &fprog)` and runs allowed `write(1, "GSBF_SANDBOX_ALLOW_OK\n", 22)` + `exit_group(0)`.
+- `mode=2 <nr>`: validate `GSBF` from `stdin`, emit static zero-libc ELF64 sandbox (`x86_64` for `arch=0`, `AArch64` for `arch=1`) that installs the filter and executes `syscall(nr)` (exits `99` only if not killed by `SIGSYS`).
 - `mode=3`: preflight validation only (no ELF emission) -> prints `GSBF_VALID_OK` (`rc=0`).
 
 ## Exit Codes

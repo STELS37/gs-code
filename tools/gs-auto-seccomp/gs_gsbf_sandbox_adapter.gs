@@ -125,6 +125,76 @@ effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int)
   let vcp = iterate(ga_copy_s, plen, out, src) in
   total + ((vz + ve + vx1 + vx2 + vx3 + vfl + vfp + vcp) & 0);
 
+effect(mmap) fn ga_a64_movz(b:int, o:int, reg:int, imm:int) -> int =
+  ga_p32(b, o, 3531603968 | ((imm & 65535) << 5) | (reg & 31));
+
+effect(mmap) fn ga_a64_movk(b:int, o:int, reg:int, imm:int) -> int =
+  ga_p32(b, o, 4070572032 | ((imm & 65535) << 5) | (reg & 31));
+
+effect(mmap) fn ga_a64_svc(b:int, o:int) -> int =
+  ga_p32(b, o, 3556769793);
+
+effect(mmap) fn ga_a64_cbnz(b:int, o:int, rel_bytes:int) -> int =
+  ga_p32(b, o, 3036676096 | (((rel_bytes >> 2) & 524287) << 5));
+
+effect(mmap) fn ga_emit_a64_elf(out:int, src:int, plen:int, mode:int, target_nr:int) -> int =
+  let total = 320 + plen in
+  let vz = ga_zero(out, total) in
+  let ve = ga_sb(out, 0, 127) + ga_sb(out, 1, 69) + ga_sb(out, 2, 76) + ga_sb(out, 3, 70) +
+           ga_sb(out, 4, 2) + ga_sb(out, 5, 1) + ga_sb(out, 6, 1) +
+           ga_p16(out, 16, 2) + ga_p16(out, 18, 183) + ga_p32(out, 20, 1) +
+           ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
+           ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
+           ga_p32(out, 64, 1) + ga_p32(out, 68, 5) + ga_p64(out, 72, 0) +
+           ga_p64(out, 80, 4194304) + ga_p64(out, 88, 4194304) +
+           ga_p64(out, 96, total) + ga_p64(out, 104, total) + ga_p64(out, 112, 4096) in
+  let o1 = ga_a64_movz(out, 120, 8, 167) in
+  let o2 = ga_a64_movz(out, o1, 0, 38) in
+  let o3 = ga_a64_movz(out, o2, 1, 1) in
+  let o4 = ga_a64_movz(out, o3, 2, 0) in
+  let o5 = ga_a64_movz(out, o4, 3, 0) in
+  let o6 = ga_a64_movz(out, o5, 4, 0) in
+  let o7 = ga_a64_svc(out, o6) in
+  let j1 = o7 in
+  let s1 = ga_a64_movz(out, j1 + 4, 8, 277) in
+  let s2 = ga_a64_movz(out, s1, 0, 1) in
+  let s3 = ga_a64_movz(out, s2, 1, 0) in
+  let s4 = ga_a64_movz(out, s3, 2, 256) in
+  let s5 = ga_a64_movk(out, s4, 2, 64) in
+  let s6 = ga_a64_svc(out, s5) in
+  let j2 = s6 in
+  let w0 = j2 + 4 in
+  let w_end = (mode == 1) ? (
+    let a1 = ga_a64_movz(out, w0, 8, 64) in
+    let a2 = ga_a64_movz(out, a1, 0, 1) in
+    let a3 = ga_a64_movz(out, a2, 1, 272) in
+    let a4 = ga_a64_movk(out, a3, 1, 64) in
+    let a5 = ga_a64_movz(out, a4, 2, 22) in
+    let a6 = ga_a64_svc(out, a5) in
+    let a7 = ga_a64_movz(out, a6, 8, 94) in
+    let a8 = ga_a64_movz(out, a7, 0, 0) in
+    ga_a64_svc(out, a8)
+  ) : (
+    let a1 = ga_a64_movz(out, w0, 8, target_nr) in
+    let a2 = ga_a64_movz(out, a1, 0, 0) in
+    let a3 = ga_a64_movz(out, a2, 1, 0) in
+    let a4 = ga_a64_movz(out, a3, 2, 0) in
+    let a5 = ga_a64_movz(out, a4, 3, 0) in
+    let a6 = ga_a64_movz(out, a5, 4, 0) in
+    let a7 = ga_a64_movz(out, a6, 5, 0) in
+    let a8 = ga_a64_svc(out, a7) in
+    let a9 = ga_a64_movz(out, a8, 8, 94) in
+    let a10 = ga_a64_movz(out, a9, 0, 99) in
+    ga_a64_svc(out, a10)
+  ) in
+  let f1 = ga_a64_movz(out, w_end, 8, 94) in
+  let f2 = ga_a64_movz(out, f1, 0, 53) in
+  let f3 = ga_a64_svc(out, f2) in
+  let vj = ga_a64_cbnz(out, j1, w_end - j1) + ga_a64_cbnz(out, j2, w_end - j2) in
+  let vfp = ga_p16(out, 256, plen / 8) + ga_p64(out, 264, 4194624) + ga_put_msg_ok(out, 272) in
+  let vcp = iterate(ga_copy_s, plen, out, src) in
+  total + ((vz + ve + f3 + vj + vfp + vcp) & 0);
+
 effect(mmap) fn ga_selftest() -> int =
   let b = sys_mmap_rw(128) in
   let vz = ga_zero(b, 128) in
@@ -171,9 +241,10 @@ effect(mmap, fs_ro, write, exit_group) fn main(argc_dummy:int) -> int =
         let vw = sys_write(1, b, n) in 0 + (vw & 0)
       ) : (
         (mode == 1 || mode == 2) ? (
-          (ga_g32(src, 8) != 0) ? 52 : (
+          let arch = ga_g32(src, 8) in
+          (arch != 0 && arch != 1) ? 52 : (
             let out = sys_mmap_rw(8512) in
-            let sz = ga_emit_elf(out, src, plen, mode, target_nr) in
+            let sz = (arch == 0) ? ga_emit_elf(out, src, plen, mode, target_nr) : ga_emit_a64_elf(out, src, plen, mode, target_nr) in
             let vw = sys_write(1, out, sz) in 0 + (vw & 0)
           )
         ) : 52
