@@ -3316,12 +3316,86 @@ fn run_g38c(s:ints) -> ints =
   // 748: unexpected post-handshake msg_type (15) -> unexpected_message (10)
   wr(c4, 8691, (p25am_ph_alert(1, 15, 0, 0, 0)==10) ? 1 : 0);
 
+// p25an_ca_oid_alert: RFC 8446 s4.2.4/s4.2.5 certificate_authorities & oid_filters bounds
+fn p25an_ca_oid_alert(in_ch:int, ca_len:int, dn_len:int, oid_filter_in_ch:int, oid_len:int, val_len:int) -> int =
+  (in_ch != 0 && oid_filter_in_ch != 0) ? 110 :
+  (ca_len < 0 || ca_len > 65535) ? 50 :
+  (ca_len > 0 && (dn_len < 1 || dn_len > ca_len)) ? 50 :
+  (oid_len < 0 || oid_len > 255) ? 50 :
+  (val_len < 0 || val_len > 65535) ? 50 :
+  (oid_len == 0 && val_len > 0) ? 50 : 0;
+
+// p25an_sv_alert: RFC 8446 s4.2.1/s4.1.3 supported_versions negotiation & downgrade sentinel
+fn p25an_sv_alert(ch_len:int, offers_13:int, sh_ver:int, legacy_downgrade_sig:int, is_hrr:int) -> int =
+  (ch_len < 2 || ch_len > 254 || (ch_len & 1) != 0) ? 50 :
+  (offers_13 == 0 && sh_ver == 772) ? 47 :
+  (sh_ver != 772 && sh_ver != 0) ? 70 :
+  (legacy_downgrade_sig != 0 && sh_ver != 772) ? 47 :
+  (is_hrr != 0 && sh_ver != 772) ? 70 : 0;
+
+// p25an_hrr_cookie_alert: RFC 8446 s4.1.4/s4.2.2/s4.4.1 HRR cookie & single-HRR guard
+fn p25an_hrr_cookie_alert(hrr_count:int, cookie_len:int, cookie_echo_match:int, ch2_group_match:int, transcript_msg_hash_ok:int) -> int =
+  (hrr_count > 1) ? 10 :
+  (cookie_len < 0 || cookie_len > 65535) ? 50 :
+  (hrr_count == 1 && cookie_len > 0 && cookie_echo_match == 0) ? 47 :
+  (hrr_count == 1 && ch2_group_match == 0) ? 47 :
+  (hrr_count == 1 && transcript_msg_hash_ok == 0) ? 51 : 0;
+
+// g39a: checks 749..755 -> s[8692..8698] (certificate_authorities & oid_filters)
+fn run_g39a(s:ints) -> ints =
+  // 749: valid empty extensions in CH and valid cert_req with oid_filter
+  let c0 = wr(s, 8692, (p25an_ca_oid_alert(1, 0, 0, 0, 0, 0)==0 && p25an_ca_oid_alert(0, 128, 32, 0, 8, 16)==0) ? 1 : 0) in
+  // 750: oid_filters in ClientHello forbidden -> unsupported_extension (110)
+  let c1 = wr(c0, 8693, (p25an_ca_oid_alert(1, 0, 0, 1, 8, 0)==110) ? 1 : 0) in
+  // 751: ca_len out of range (<0 or >65535) -> decode_error (50)
+  let c2 = wr(c1, 8694, (p25an_ca_oid_alert(0, 0 - 1, 0, 0, 0, 0)==50 && p25an_ca_oid_alert(0, 65536, 0, 0, 0, 0)==50) ? 1 : 0) in
+  // 752: dn_len invalid when ca_len > 0 (0 or >ca_len) -> decode_error (50)
+  let c3 = wr(c2, 8695, (p25an_ca_oid_alert(0, 32, 0, 0, 0, 0)==50 && p25an_ca_oid_alert(0, 32, 33, 0, 0, 0)==50) ? 1 : 0) in
+  // 753: oid_len out of bounds (<0 or >255) -> decode_error (50)
+  let c4 = wr(c3, 8696, (p25an_ca_oid_alert(0, 0, 0, 0, 0 - 1, 0)==50 && p25an_ca_oid_alert(0, 0, 0, 0, 256, 0)==50) ? 1 : 0) in
+  // 754: val_len out of bounds (<0 or >65535) -> decode_error (50)
+  let c5 = wr(c4, 8697, (p25an_ca_oid_alert(0, 0, 0, 0, 4, 0 - 1)==50 && p25an_ca_oid_alert(0, 0, 0, 0, 4, 65536)==50) ? 1 : 0) in
+  // 755: non-empty oid_filter value with empty OID -> decode_error (50)
+  wr(c5, 8698, (p25an_ca_oid_alert(0, 0, 0, 0, 0, 1)==50) ? 1 : 0);
+
+// g39b: checks 756..762 -> s[8699..8705] (supported_versions & downgrade sentinel)
+fn run_g39b(s:ints) -> ints =
+  // 756: valid CH offering TLS 1.3 (772=0x0304) and SH selecting 772
+  let c0 = wr(s, 8699, (p25an_sv_alert(2, 1, 772, 0, 0)==0 && p25an_sv_alert(4, 1, 772, 0, 1)==0) ? 1 : 0) in
+  // 757: valid CH max list len=254
+  let c1 = wr(c0, 8700, (p25an_sv_alert(254, 1, 772, 0, 0)==0) ? 1 : 0) in
+  // 758: invalid CH list length (0, 3, 256) -> decode_error (50)
+  let c2 = wr(c1, 8701, (p25an_sv_alert(0, 1, 772, 0, 0)==50 && p25an_sv_alert(3, 1, 772, 0, 0)==50 && p25an_sv_alert(256, 1, 772, 0, 0)==50) ? 1 : 0) in
+  // 759: SH selects TLS 1.3 when CH did not offer it -> illegal_parameter (47)
+  let c3 = wr(c2, 8702, (p25an_sv_alert(2, 0, 772, 0, 0)==47) ? 1 : 0) in
+  // 760: SH selects legacy version (771=TLS 1.2) -> protocol_version (70)
+  let c4 = wr(c3, 8703, (p25an_sv_alert(4, 1, 771, 0, 0)==70) ? 1 : 0) in
+  // 761: downgrade sentinel set on non-1.3 SH -> illegal_parameter (47)
+  let c5 = wr(c4, 8704, (p25an_sv_alert(4, 1, 0, 1, 0)==47) ? 1 : 0) in
+  // 762: HRR without TLS 1.3 selected -> protocol_version (70)
+  wr(c5, 8705, (p25an_sv_alert(2, 1, 0, 0, 1)==70) ? 1 : 0);
+
+// g39c: checks 763..768 -> s[8706..8711] (HRR cookie & single-HRR guard)
+fn run_g39c(s:ints) -> ints =
+  // 763: valid direct 1-RTT (hrr_count=0) and valid single HRR with echoed cookie
+  let c0 = wr(s, 8706, (p25an_hrr_cookie_alert(0, 0, 0, 1, 1)==0 && p25an_hrr_cookie_alert(1, 32, 1, 1, 1)==0) ? 1 : 0) in
+  // 764: second HRR in same handshake -> unexpected_message (10)
+  let c1 = wr(c0, 8707, (p25an_hrr_cookie_alert(2, 32, 1, 1, 1)==10) ? 1 : 0) in
+  // 765: cookie_len out of bounds (<0 or >65535) -> decode_error (50)
+  let c2 = wr(c1, 8708, (p25an_hrr_cookie_alert(1, 0 - 1, 1, 1, 1)==50 && p25an_hrr_cookie_alert(1, 65536, 1, 1, 1)==50) ? 1 : 0) in
+  // 766: CH2 cookie does not match HRR cookie -> illegal_parameter (47)
+  let c3 = wr(c2, 8709, (p25an_hrr_cookie_alert(1, 16, 0, 1, 1)==47) ? 1 : 0) in
+  // 767: CH2 key_share group does not match HRR selected_group -> illegal_parameter (47)
+  let c4 = wr(c3, 8710, (p25an_hrr_cookie_alert(1, 16, 1, 0, 1)==47) ? 1 : 0) in
+  // 768: HRR message_hash transcript replacement mismatch -> decrypt_error (51)
+  wr(c4, 8711, (p25an_hrr_cookie_alert(1, 16, 1, 1, 0)==51) ? 1 : 0);
+
 fn finalize_summary(s:ints) -> ints =
-  let s1 = wr(wr(wr(s, 7937, 0), 7938, 748), 7939, 0) in
-  let s2 = iterate(sum_step, 748, s1) in
+  let s1 = wr(wr(wr(s, 7937, 0), 7938, 768), 7939, 0) in
+  let s2 = iterate(sum_step, 768, s1) in
   let passed = rd(s2, 7937) in
   let lf = rd(s2, 7939) in
-  let s3 = wr(s2, 7936, (passed == 748 && lf == 0) ? 1 : 0) in
+  let s3 = wr(s2, 7936, (passed == 768 && lf == 0) ? 1 : 0) in
   let s4 = group_all_ok_run(s3, 1, 16, 7940) in
   let s5 = group_all_ok_run(s4, 17, 16, 7941) in
   let s6 = group_all_ok_run(s5, 33, 16, 7942) in
@@ -3360,7 +3434,8 @@ fn finalize_summary(s:ints) -> ints =
   let s39 = group_all_ok_run(s38, 689, 20, 9248) in
   let s40 = group_all_ok_run(s39, 709, 20, 9249) in
   let s41 = group_all_ok_run(s40, 729, 20, 9250) in
-  wr(s41, 7943, 1412510567); // 0x54313367 "T13g"
+  let s42 = group_all_ok_run(s41, 749, 20, 9251) in
+  wr(s42, 7943, 1412510567); // 0x54313367 "T13g"
 
 fn main(s:ints) -> ints =
   let z = zero_range(s, 7936, 1344) in
@@ -3402,4 +3477,5 @@ fn main(s:ints) -> ints =
   let z16 = run_g36c(run_g36b(run_g36a(z15))) in
   let z17 = run_g37c(run_g37b(run_g37a(z16))) in
   let z18 = run_g38c(run_g38b(run_g38a(z17))) in
-  finalize_summary(z18);
+  let z19 = run_g39c(run_g39b(run_g39a(z18))) in
+  finalize_summary(z19);
