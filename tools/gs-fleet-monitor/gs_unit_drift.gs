@@ -507,12 +507,262 @@ effect(mmap, write) fn ud_run_selftest(mem:int) -> int =
   let _w = ok == 1 ? ud_emit_st_pass(mem + 133632) : ud_emit_fail(mem + 133632, 9) in
   ok == 1 ? (0 + ((_m2 + _m3 + _m4 + _m5a + _m5b + _p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _pa + _pb + _pc + _pd + _w) & 0)) : 2;
 
+
+// =========================================================================
+// --swap-monitor (GS-FLEET-SBIN-ZERO-LIBC)
+// Replaces /usr/local/bin/server-swap-monitor.sh policy evaluation in zero-libc pure GS.
+// Strictly read-only /proc/meminfo parsing; never mutates live swap.
+// Exit codes:
+//   0  = OK / NO_SWAP / WARN_NO_RAM / RESET_ELIGIBLE (policy evaluated)
+//   64 = invalid CLI flag or missing argument (fail-closed)
+//   65 = cannot open or read meminfo file (fail-closed)
+// =========================================================================
+
+/// Returns 1 if NUL-terminated string p equals "--swap-monitor".
+effect(mmap) fn sm_is_swap_monitor_flag(p:int) -> int =
+  (ud_cb(p,0)==45 && ud_cb(p,1)==45 && ud_cb(p,2)==115 && ud_cb(p,3)==119 &&
+   ud_cb(p,4)==97 && ud_cb(p,5)==112 && ud_cb(p,6)==45 && ud_cb(p,7)==109 &&
+   ud_cb(p,8)==111 && ud_cb(p,9)==110 && ud_cb(p,10)==105 && ud_cb(p,11)==116 &&
+   ud_cb(p,12)==111 && ud_cb(p,13)==114 && ud_cb(p,14)==0) ? 1 : 0;
+
+/// Returns 1 if NUL-terminated string p equals "--dry-run".
+effect(mmap) fn sm_is_dry_run_flag(p:int) -> int =
+  (ud_cb(p,0)==45 && ud_cb(p,1)==45 && ud_cb(p,2)==100 && ud_cb(p,3)==114 &&
+   ud_cb(p,4)==121 && ud_cb(p,5)==45 && ud_cb(p,6)==114 && ud_cb(p,7)==117 &&
+   ud_cb(p,8)==110 && ud_cb(p,9)==0) ? 1 : 0;
+
+/// Returns 1 if NUL-terminated string p equals "--meminfo".
+effect(mmap) fn sm_is_meminfo_flag(p:int) -> int =
+  (ud_cb(p,0)==45 && ud_cb(p,1)==45 && ud_cb(p,2)==109 && ud_cb(p,3)==101 &&
+   ud_cb(p,4)==109 && ud_cb(p,5)==105 && ud_cb(p,6)==110 && ud_cb(p,7)==102 &&
+   ud_cb(p,8)==111 && ud_cb(p,9)==0) ? 1 : 0;
+
+/// Writes "/proc/meminfo\0" into dst.
+effect(mmap) fn sm_wr_proc_meminfo(dst:int) -> int =
+  let _ = ud_put(dst,0,47) + ud_put(dst,1,112) + ud_put(dst,2,114) + ud_put(dst,3,111) +
+          ud_put(dst,4,99) + ud_put(dst,5,47) + ud_put(dst,6,109) + ud_put(dst,7,101) +
+          ud_put(dst,8,109) + ud_put(dst,9,105) + ud_put(dst,10,110) + ud_put(dst,11,102) +
+          ud_put(dst,12,111) + ud_put(dst,13,0) in
+  (_ & 0);
+
+/// Checks if line at buf[o..n) starts with "SwapTotal:".
+effect(mmap) fn sm_at_swap_total(buf:int, o:int, n:int) -> int =
+  (o + 10 <= n &&
+   ud_cb(buf,o+0)==83 && ud_cb(buf,o+1)==119 && ud_cb(buf,o+2)==97 && ud_cb(buf,o+3)==112 &&
+   ud_cb(buf,o+4)==84 && ud_cb(buf,o+5)==111 && ud_cb(buf,o+6)==116 && ud_cb(buf,o+7)==97 &&
+   ud_cb(buf,o+8)==108 && ud_cb(buf,o+9)==58) ? 1 : 0;
+
+/// Checks if line at buf[o..n) starts with "SwapFree:".
+effect(mmap) fn sm_at_swap_free(buf:int, o:int, n:int) -> int =
+  (o + 9 <= n &&
+   ud_cb(buf,o+0)==83 && ud_cb(buf,o+1)==119 && ud_cb(buf,o+2)==97 && ud_cb(buf,o+3)==112 &&
+   ud_cb(buf,o+4)==70 && ud_cb(buf,o+5)==114 && ud_cb(buf,o+6)==101 && ud_cb(buf,o+7)==101 &&
+   ud_cb(buf,o+8)==58) ? 1 : 0;
+
+/// Checks if line at buf[o..n) starts with "MemAvailable:".
+effect(mmap) fn sm_at_mem_avail(buf:int, o:int, n:int) -> int =
+  (o + 13 <= n &&
+   ud_cb(buf,o+0)==77 && ud_cb(buf,o+1)==101 && ud_cb(buf,o+2)==109 && ud_cb(buf,o+3)==65 &&
+   ud_cb(buf,o+4)==118 && ud_cb(buf,o+5)==97 && ud_cb(buf,o+6)==105 && ud_cb(buf,o+7)==108 &&
+   ud_cb(buf,o+8)==97 && ud_cb(buf,o+9)==98 && ud_cb(buf,o+10)==108 && ud_cb(buf,o+11)==101 &&
+   ud_cb(buf,o+12)==58) ? 1 : 0;
+
+/// Skips spaces/tabs starting at offset o up to n.
+effect(mmap) fn sm_skip_ws_step(pos:int, i:int, ctx:int) -> int =
+  let buf = ud_get_u64(ctx, 0) in
+  let n = ud_get_u64(ctx, 8) in
+  (pos < n && (ud_cb(buf, pos) == 32 || ud_cb(buf, pos) == 9)) ? (pos + 1) : pos;
+
+/// Parses a non-negative decimal integer starting at buf[pos..n).
+effect(mmap) fn sm_parse_u64_step(acc:int, i:int, ctx:int) -> int =
+  let buf = ud_get_u64(ctx, 0) in
+  let n = ud_get_u64(ctx, 8) in
+  let st = ud_get_u64(ctx, 16) in
+  let p = st + i in
+  (acc < 0 || p >= n) ? acc :
+  (let c = ud_cb(buf, p) in
+   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - acc - 1));
+
+effect(mmap) fn sm_parse_u64_at(buf:int, start:int, n:int, ctx:int) -> int =
+  let _0 = ud_put_u64(ctx, 0, buf) in
+  let _1 = ud_put_u64(ctx, 8, n) in
+  let p0 = iterate(sm_skip_ws_step, 32, start, ctx + ((_0 + _1) & 0)) in
+  let _2 = ud_put_u64(ctx, 16, p0) in
+  let r = iterate(sm_parse_u64_step, 24, 0, ctx + (_2 & 0)) in
+  r < 0 ? (0 - r - 1) : r;
+
+/// Advances line offset to the next line in buf[pos..n) and records SwapTotal/SwapFree/MemAvailable in ctx[32..56].
+effect(mmap) fn sm_scan_line_step(pos:int, i:int, ctx:int) -> int =
+  let buf = ud_get_u64(ctx, 0) in
+  let n = ud_get_u64(ctx, 8) in
+  pos >= n ? n :
+  (let _st = sm_at_swap_total(buf, pos, n) == 1 ?
+     ud_put_u64(ctx, 32, sm_parse_u64_at(buf, pos + 10, n, ctx + 64)) : 0 in
+   let _sf = sm_at_swap_free(buf, pos, n) == 1 ?
+     ud_put_u64(ctx, 40, sm_parse_u64_at(buf, pos + 9, n, ctx + 64)) : 0 in
+   let _ma = sm_at_mem_avail(buf, pos, n) == 1 ?
+     ud_put_u64(ctx, 48, sm_parse_u64_at(buf, pos + 13, n, ctx + 64)) : 0 in
+   let next_p = iterate(sm_find_nl_step, 256, pos, ctx + ((_st + _sf + _ma) & 0)) in
+   next_p < n ? (next_p + 1) : n);
+
+effect(mmap) fn sm_find_nl_step(pos:int, i:int, ctx:int) -> int =
+  let buf = ud_get_u64(ctx, 0) in
+  let n = ud_get_u64(ctx, 8) in
+  (pos < n && ud_cb(buf, pos) != 10) ? (pos + 1) : pos;
+
+/// Formats and writes a non-negative integer in decimal to stdout using scratch buffer tmp.
+effect(mmap, write) fn sm_emit_u64_step(acc:int, i:int, ctx:int) -> int =
+  let tmp = ud_get_u64(ctx, 0) in
+  acc == 0 ? 0 :
+  (let pos = ud_get_u64(ctx, 8) in
+   let _p = ud_put(tmp, pos, 48 + (acc % 10)) in
+   let _u = ud_put_u64(ctx, 8, pos + 1) in
+   (acc / 10) + ((_p + _u) & 0));
+
+effect(mmap, write) fn sm_emit_rev_step(acc:int, i:int, ctx:int) -> int =
+  let tmp = ud_get_u64(ctx, 0) in
+  let len = ud_get_u64(ctx, 8) in
+  let _w = ud_emit_c(tmp + 64, ud_cb(tmp, len - 1 - i)) in
+  (_w & 0);
+
+effect(mmap, write) fn sm_emit_u64(v:int, tmp:int, ctx:int) -> int =
+  v <= 0 ? ud_emit_c(tmp + 64, 48) :
+  (let _0 = ud_put_u64(ctx, 0, tmp) in
+   let _1 = ud_put_u64(ctx, 8, 0) in
+   let _2 = iterate(sm_emit_u64_step, 24, v, ctx + ((_0 + _1) & 0)) in
+   let len = ud_get_u64(ctx, 8) in
+   iterate(sm_emit_rev_step, len, 0, ctx + (_2 & 0)));
+
+/// Writes a fixed ASCII string helper: "SWAP_MONITOR action="
+effect(mmap, write) fn sm_emit_swap_hdr(tmp:int) -> int =
+  let _ = ud_put(tmp,0,115)+ud_put(tmp,1,119)+ud_put(tmp,2,97)+ud_put(tmp,3,112)+ud_put(tmp,4,61) in
+  ud_emit_b(tmp, 5);
+
+effect(mmap, write) fn sm_emit_pct_used(tmp:int) -> int =
+  let _ = ud_put(tmp,0,37)+ud_put(tmp,1,32)+ud_put(tmp,2,117)+ud_put(tmp,3,115)+ud_put(tmp,4,101)+ud_put(tmp,5,100)+ud_put(tmp,6,32)+ud_put(tmp,7,40) in
+  ud_emit_b(tmp, 8);
+
+effect(mmap, write) fn sm_emit_mib_ram(tmp:int) -> int =
+  let _ = ud_put(tmp,0,32)+ud_put(tmp,1,77)+ud_put(tmp,2,105)+ud_put(tmp,3,66)+ud_put(tmp,4,41)+ud_put(tmp,5,44)+ud_put(tmp,6,32)+ud_put(tmp,7,82)+
+          ud_put(tmp,8,65)+ud_put(tmp,9,77)+ud_put(tmp,10,32)+ud_put(tmp,11,97)+ud_put(tmp,12,118)+ud_put(tmp,13,97)+ud_put(tmp,14,105)+ud_put(tmp,15,108)+
+          ud_put(tmp,16,97)+ud_put(tmp,17,98)+ud_put(tmp,18,108)+ud_put(tmp,19,101)+ud_put(tmp,20,61) in
+  ud_emit_b(tmp, 21);
+
+effect(mmap, write) fn sm_emit_mib_nl(tmp:int) -> int =
+  let _ = ud_put(tmp,0,32)+ud_put(tmp,1,77)+ud_put(tmp,2,105)+ud_put(tmp,3,66)+ud_put(tmp,4,10) in
+  ud_emit_b(tmp, 5);
+
+effect(mmap, write) fn sm_emit_action_prefix(tmp:int) -> int =
+  let _ = ud_put(tmp,0,83)+ud_put(tmp,1,87)+ud_put(tmp,2,65)+ud_put(tmp,3,80)+ud_put(tmp,4,95)+ud_put(tmp,5,77)+ud_put(tmp,6,79)+ud_put(tmp,7,78)+
+          ud_put(tmp,8,73)+ud_put(tmp,9,84)+ud_put(tmp,10,79)+ud_put(tmp,11,82)+ud_put(tmp,12,32)+ud_put(tmp,13,97)+ud_put(tmp,14,99)+ud_put(tmp,15,116)+
+          ud_put(tmp,16,105)+ud_put(tmp,17,111)+ud_put(tmp,18,110)+ud_put(tmp,19,61) in
+  ud_emit_b(tmp, 20);
+
+effect(mmap, write) fn sm_emit_act_no_swap(tmp:int) -> int =
+  let _ = ud_put(tmp,0,78)+ud_put(tmp,1,79)+ud_put(tmp,2,95)+ud_put(tmp,3,83)+ud_put(tmp,4,87)+ud_put(tmp,5,65)+ud_put(tmp,6,80)+ud_put(tmp,7,10) in
+  ud_emit_b(tmp, 8);
+
+effect(mmap, write) fn sm_emit_act_ok(tmp:int) -> int =
+  let _ = ud_put(tmp,0,79)+ud_put(tmp,1,75)+ud_put(tmp,2,10) in
+  ud_emit_b(tmp, 3);
+
+effect(mmap, write) fn sm_emit_act_warn(tmp:int) -> int =
+  let _ = ud_put(tmp,0,87)+ud_put(tmp,1,65)+ud_put(tmp,2,82)+ud_put(tmp,3,78)+ud_put(tmp,4,95)+ud_put(tmp,5,78)+ud_put(tmp,6,79)+ud_put(tmp,7,95)+
+          ud_put(tmp,8,82)+ud_put(tmp,9,65)+ud_put(tmp,10,77)+ud_put(tmp,11,10) in
+  ud_emit_b(tmp, 12);
+
+effect(mmap, write) fn sm_emit_act_reset_dr(tmp:int, dry_run:int) -> int =
+  let _ = ud_put(tmp,0,82)+ud_put(tmp,1,69)+ud_put(tmp,2,83)+ud_put(tmp,3,69)+ud_put(tmp,4,84)+ud_put(tmp,5,95)+ud_put(tmp,6,69)+ud_put(tmp,7,76)+
+          ud_put(tmp,8,73)+ud_put(tmp,9,71)+ud_put(tmp,10,73)+ud_put(tmp,11,66)+ud_put(tmp,12,76)+ud_put(tmp,13,69)+ud_put(tmp,14,32)+ud_put(tmp,15,100)+
+          ud_put(tmp,16,114)+ud_put(tmp,17,121)+ud_put(tmp,18,95)+ud_put(tmp,19,114)+ud_put(tmp,20,117)+ud_put(tmp,21,110)+ud_put(tmp,22,61)+
+          ud_put(tmp,23,dry_run == 1 ? 49 : 48)+ud_put(tmp,24,10) in
+  ud_emit_b(tmp, 25);
+
+effect(mmap, write) fn sm_emit_err_arg(tmp:int) -> int =
+  let _ = ud_put(tmp,0,69)+ud_put(tmp,1,82)+ud_put(tmp,2,82)+ud_put(tmp,3,32)+ud_put(tmp,4,115)+ud_put(tmp,5,119)+ud_put(tmp,6,97)+ud_put(tmp,7,112)+
+          ud_put(tmp,8,45)+ud_put(tmp,9,109)+ud_put(tmp,10,111)+ud_put(tmp,11,110)+ud_put(tmp,12,105)+ud_put(tmp,13,116)+ud_put(tmp,14,111)+ud_put(tmp,15,114)+
+          ud_put(tmp,16,58)+ud_put(tmp,17,32)+ud_put(tmp,18,98)+ud_put(tmp,19,97)+ud_put(tmp,20,100)+ud_put(tmp,21,32)+ud_put(tmp,22,97)+ud_put(tmp,23,114)+
+          ud_put(tmp,24,103)+ud_put(tmp,25,10) in
+  ud_write(2, tmp, 26);
+
+effect(mmap, write) fn sm_emit_err_io(tmp:int) -> int =
+  let _ = ud_put(tmp,0,69)+ud_put(tmp,1,82)+ud_put(tmp,2,82)+ud_put(tmp,3,32)+ud_put(tmp,4,115)+ud_put(tmp,5,119)+ud_put(tmp,6,97)+ud_put(tmp,7,112)+
+          ud_put(tmp,8,45)+ud_put(tmp,9,109)+ud_put(tmp,10,111)+ud_put(tmp,11,110)+ud_put(tmp,12,105)+ud_put(tmp,13,116)+ud_put(tmp,14,111)+ud_put(tmp,15,114)+
+          ud_put(tmp,16,58)+ud_put(tmp,17,32)+ud_put(tmp,18,105)+ud_put(tmp,19,111)+ud_put(tmp,20,10) in
+  ud_write(2, tmp, 21);
+
+/// Evaluates server-swap-monitor.sh policy over meminfo_path without mutating live swap.
+effect(openat, read, write, close, mmap) fn sm_eval_meminfo(meminfo_path:int, dry_run:int, mem:int) -> int =
+  let buf = mem + 0 in
+  let ctx = mem + 131072 in
+  let tmp = mem + 133632 in
+  let ectx = mem + 134144 in
+  let fd = ud_open_ro(meminfo_path) in
+  fd < 0 ? (let _e = sm_emit_err_io(tmp) in 65 + (_e & 0)) :
+  (let n = ud_read(fd, buf, 65536) in
+   let _c = ud_close(fd) in
+   n <= 0 ? (let _e = sm_emit_err_io(tmp) in 65 + ((_c + _e) & 0)) :
+   (let _0 = ud_put_u64(ctx, 0, buf) in
+    let _1 = ud_put_u64(ctx, 8, n) in
+    let _2 = ud_put_u64(ctx, 32, 0) in
+    let _3 = ud_put_u64(ctx, 40, 0) in
+    let _4 = ud_put_u64(ctx, 48, 0) in
+    let _s = iterate(sm_scan_line_step, 512, 0, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
+    let swap_total = ud_get_u64(ctx, 32) in
+    let swap_free = ud_get_u64(ctx, 40) in
+    let mem_avail = ud_get_u64(ctx, 48) in
+    swap_total == 0 ?
+      (let _w1 = sm_emit_action_prefix(tmp) in
+       let _w2 = sm_emit_act_no_swap(tmp) in
+       0 + ((_c + _s + _w1 + _w2) & 0)) :
+    (let raw_used = swap_total - swap_free in
+     let swap_used = raw_used > 0 ? raw_used : 0 in
+     let swap_pct = (swap_used * 100) / swap_total in
+     let safety_buffer_kb = 1048576 in
+     let _p1 = sm_emit_swap_hdr(tmp) in
+     let _p2 = sm_emit_u64(swap_pct, tmp, ectx) in
+     let _p3 = sm_emit_pct_used(tmp) in
+     let _p4 = sm_emit_u64(swap_used / 1024, tmp, ectx) in
+     let _p5 = sm_emit_mib_ram(tmp) in
+     let _p6 = sm_emit_u64(mem_avail / 1024, tmp, ectx) in
+     let _p7 = sm_emit_mib_nl(tmp) in
+     let _ap = sm_emit_action_prefix(tmp) in
+     let _ac = swap_pct <= 80 ? sm_emit_act_ok(tmp) :
+               (mem_avail <= swap_used + safety_buffer_kb ? sm_emit_act_warn(tmp) :
+                sm_emit_act_reset_dr(tmp, dry_run)) in
+     0 + ((_c + _s + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _ap + _ac) & 0))));
+
+/// Fail-closed CLI handler for --swap-monitor [--dry-run] [--meminfo <path>].
+effect(openat, read, write, close, mmap) fn sm_run_cli(argc:int, mem:int) -> int =
+  let tmp = mem + 133632 in
+  let def_path = mem + 135168 in
+  let _dp = sm_wr_proc_meminfo(def_path) in
+  argc == 2 ? sm_eval_meminfo(def_path, 0, mem) :
+  (argc == 3 ?
+    (let a2 = cli_argv_ptr(2) in
+     sm_is_dry_run_flag(a2) == 1 ? sm_eval_meminfo(def_path, 1, mem) :
+     (let _e = sm_emit_err_arg(tmp) in 64 + ((_dp + _e) & 0))) :
+   (argc == 4 ?
+     (let a2 = cli_argv_ptr(2) in
+      let a3 = cli_argv_ptr(3) in
+      sm_is_meminfo_flag(a2) == 1 ? sm_eval_meminfo(a3, 0, mem) :
+      (let _e = sm_emit_err_arg(tmp) in 64 + ((_dp + _e) & 0))) :
+    (argc == 5 ?
+      (let a2 = cli_argv_ptr(2) in
+       let a3 = cli_argv_ptr(3) in
+       let a4 = cli_argv_ptr(4) in
+       (sm_is_dry_run_flag(a2) == 1 && sm_is_meminfo_flag(a3) == 1) ? sm_eval_meminfo(a4, 1, mem) :
+       ((sm_is_meminfo_flag(a2) == 1 && sm_is_dry_run_flag(a4) == 1) ? sm_eval_meminfo(a3, 1, mem) :
+        (let _e = sm_emit_err_arg(tmp) in 64 + ((_dp + _e) & 0)))) :
+     (let _e = sm_emit_err_arg(tmp) in 64 + ((_dp + _e) & 0)))));
+
 effect(openat, read, write, close, mmap) fn ud_main() -> int =
   let mem = ud_mmap_rw(262144) in
   let argc = cli_argc() in
   argc < 2 ? (let _e = ud_emit_err_open(mem + 133632) in 1 + (_e & 0)) :
   (let a1 = cli_argv_ptr(1) in
    ud_is_selftest(a1) == 1 ? ud_run_selftest(mem) :
+   sm_is_swap_monitor_flag(a1) == 1 ? sm_run_cli(argc, mem) :
    (argc < 3 ? (let _e = ud_emit_err_open(mem + 133632) in 1 + (_e & 0)) :
     (let a2 = cli_argv_ptr(2) in
      ud_is_policy_flag(a1) == 1 ? ud_run_policy(a2, mem) :
