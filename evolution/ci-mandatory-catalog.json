@@ -3061,7 +3061,7 @@
       "depends_on": [],
       "expected": {
         "exit_code": 0,
-        "description": "Pure-GS zero-libc two-tier priority epoll GSD1 dispatcher (dedicated P0/bulk listeners, persistent keep-alive clients, BULK_TICK_CAP=2, GCRA 429 vs P0 bypass, CLOCK_MONOTONIC p50/p95/p99/max, malformed fail-closed, balanced fds) passes deterministically under env -i PATH=\"\""
+        "description": "Pure-GS zero-libc two-tier priority epoll GSD1 dispatcher with O(1) incremental dirty-shard TREE_HEAD (verified bit-exact vs full 64-shard recompute) and split status=0 vs status=429 CLOCK_MONOTONIC latency quantiles under env -i PATH=\"\""
       },
       "real_failures": [
         "loop_shard_routing_mismatch",
@@ -3078,7 +3078,7 @@
       "command": [
         "sh",
         "-c",
-        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_loop_server.elf\"; T2=\"$(mktemp /tmp/gs_glp2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_loop_server.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_LOOP_OK p0_p50='*) true ;; *) false ;; esac"
+        "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gsd_loop_server.elf\"; T2=\"$(mktemp /tmp/gs_glp2.XXXXXX)\"; trap 'rm -f \"$T2\"' EXIT; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-swarm-daemon/gsd_loop_server.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$CAS\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && chmod +x \"$CAS\"; fi; nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-swarm-daemon/gsd_loop_server.gs \"$T2\" --cli --regions 0 --scalars 0 --no-isolate >/dev/null && cmp -s \"$CAS\" \"$T2\" && OUT=$(env -i PATH=\"\" \"$CAS\") && case \"$OUT\" in 'GSD_LOOP_OK th_eq=1 '*) true ;; *) false ;; esac"
       ],
       "status": "active",
       "tool": "gs-seed",

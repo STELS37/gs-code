@@ -1,9 +1,10 @@
 // Two-tier priority readiness queue inside Linux epoll GSD1 dispatcher (zero-libc pure-GS).
-// Dedicated P0 and bulk listeners (bind(0) + getsockname), persistent keep-alive TCP
-// connections across 6 concurrent forked client processes (4 bulk saturation + 2 P0).
-// Every epoll_wait tick partitions ready fds into p0_queue and bk_queue, drains ALL P0
-// events first, and caps bulk dispatches to BULK_TICK_CAP=2 per tick.
-// Measures honest integer microsecond RTT quantiles (p50/p95/p99/max) via CLOCK_MONOTONIC.
+// Features:
+//   - Dedicated P0 and bulk listeners (bind(0) + getsockname) in single epoll instance
+//   - Persistent keep-alive TCP connections across 6 concurrent forked clients (4 bulk + 2 P0)
+//   - Per-tick partition into p0_queue / bk_queue, full P0 drain, BULK_TICK_CAP=2
+//   - Incremental O(1) dirty-shard TREE_HEAD update (verified bit-exact vs full 64-shard recompute)
+//   - Split CLOCK_MONOTONIC latency telemetry: accepted commits (status=0) vs GCRA rejections (status=429)
 
 effect(mmap)
 fn ge_put_u16_be(b:int, off:int, v:int) -> int =
@@ -63,57 +64,18 @@ fn ge_fib_shard(sym:int) -> int =
 fn ge_hash_step(h:int, x:int) -> int =
   ((h ^ x) * 1099511628211) & 9223372036854775807;
 
+fn ge_leaf_hash(sh:int, ver:int, seq:int, sym:int) -> int =
+  let h0 = ge_hash_step(1469598103934665603, sh) in
+  let h1 = ge_hash_step(h0, ver) in
+  let h2 = ge_hash_step(h1, seq) in
+  ge_hash_step(h2, sym);
+
 effect(mmap, time)
 fn ge_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
   let sec = ge_get_u64_le(ts, 0) in
   let nsec = ge_get_u64_le(ts, 8) in
   (sec * 1000000) + (nsec / 1000) + (r & 0);
-
-// Arena offsets (262144 B mmap):
-//   0..511      : shard_ver[64]
-//   512..1023   : shard_seq[64]
-//   1024..1535  : shard_sym[64]
-//   1536..1543  : tree_head
-//   1544..1551  : gcra_tat
-//   1552..1559  : commits_ok
-//   1560..1567  : occ_conflicts
-//   1568..1575  : gcra_429
-//   1576..1583  : p0_bypass
-//   1584..1591  : bad_frames
-//   1592..1599  : fd_opened
-//   1600..1607  : fd_closed
-//   1608..1615  : req_served
-//   1616..1623  : shutdown_flag
-//   1624..1631  : p0_queue_len
-//   1632..1639  : bk_queue_len
-//   1640..1647  : lfd_p0
-//   1648..1655  : lfd_bk
-//   1656..1663  : p0_drained
-//   1664..1671  : bk_drained
-//   1672..1679  : bk_capped_ticks
-//   2048..3071  : fd_lane[256] (u32 LE per fd: 0=bulk, 1=P0)
-//   3072..3583  : p0_queue[64] (u64 LE)
-//   3584..4095  : bk_queue[64] (u64 LE)
-//   4096..4111  : sa_p0 (16B)
-//   4112..4127  : sa_bk (16B)
-//   4128..4143  : sa_len (u32 LE)
-//   4160..4175  : timespec
-//   4224..4239  : epoll_event tmp (12B)
-//   4352..4735  : epoll_event wait array (32 * 12B)
-//   4864..4879  : pipe_bulk[2]
-//   4880..4895  : pipe_p0[2]
-//   4896..4911  : wstat
-//   4928..5055  : child_pids[8]
-//   5120..5631  : ctx scratch
-//   8192..12287 : client req
-//   12288..16383: client resp
-//   16384..20479: server req
-//   20480..24575: server resp
-//   24576..25599: stdout message buf
-//   28672..32767: p0 RTT samples (32 * u64)
-//   32768..36863: bulk RTT samples (96 * u64)
-//   36864..36927: tmp u64 buf
 
 effect(mmap)
 fn ge_st_inc(st:int, off:int) -> int =
@@ -122,17 +84,41 @@ fn ge_st_inc(st:int, off:int) -> int =
   v + (w & 0);
 
 effect(mmap)
-fn ge_th_step(h:int, i:int, st:int) -> int =
-  let ver = ge_get_u64_le(st, i * 8) in
-  let seq = ge_get_u64_le(st, 512 + i * 8) in
-  let sym = ge_get_u64_le(st, 1024 + i * 8) in
-  ge_hash_step(h, ver ^ (seq << 1) ^ (sym << 3));
+fn ge_init_leaves_step(acc:int, sh:int, mem:int) -> int =
+  let lf = ge_leaf_hash(sh, 0, 0, 0) in
+  let wl = ge_put_u64_le(mem + 28672, sh * 8, lf) in
+  (acc ^ lf) + (wl & 0);
 
 effect(mmap)
-fn ge_recompute_th(st:int) -> int =
-  let h = iterate(ge_th_step, 64, 1469598103934665603, st) in
-  let w = ge_put_u64_le(st, 1536, h) in
-  h + (w & 0);
+fn ge_init_leaves(mem:int) -> int =
+  let th = iterate(ge_init_leaves_step, 64, 0, mem) in
+  let wt = ge_put_u64_le(mem, 1536, th) in
+  th + (wt & 0);
+
+// Strictly O(1) incremental dirty-shard TREE_HEAD update.
+effect(mmap)
+fn ge_update_shard_th_o1(mem:int, sh:int, new_ver:int, new_seq:int, sym:int) -> int =
+  let old_lf = ge_get_u64_le(mem + 28672, sh * 8) in
+  let new_lf = ge_leaf_hash(sh, new_ver, new_seq, sym) in
+  let old_th = ge_get_u64_le(mem, 1536) in
+  let new_th = old_th ^ old_lf ^ new_lf in
+  let wl = ge_put_u64_le(mem + 28672, sh * 8, new_lf) in
+  let wt = ge_put_u64_le(mem, 1536, new_th) in
+  let dm = ge_get_u64_le(mem, 1680) | (1 << sh) in
+  let wd = ge_put_u64_le(mem, 1680, dm) in
+  new_th + ((wl + wt + wd) & 0);
+
+// Full 64-shard recompute for bit-exact parity audit on snapshot/shutdown.
+effect(mmap)
+fn ge_full_th_step(acc:int, sh:int, mem:int) -> int =
+  let ver = ge_get_u64_le(mem, sh * 8) in
+  let seq = ge_get_u64_le(mem, 512 + sh * 8) in
+  let sym = ge_get_u64_le(mem, 1024 + sh * 8) in
+  acc ^ ge_leaf_hash(sh, ver, seq, sym);
+
+effect(mmap)
+fn ge_full_recompute_th(mem:int) -> int =
+  iterate(ge_full_th_step, 64, 0, mem);
 
 effect(mmap)
 fn ge_encode_hdr(b:int, op:int, lane:int, plen:int) -> int =
@@ -210,11 +196,13 @@ fn ge_dispatch_occ(mem:int, req:int, resp:int, lane:int, plen:int) -> int =
         let w2 = ge_put_u64_le(resp, 16, ge_get_u64_le(mem, 1536)) in
         ge_encode_hdr(resp, 5, lane, 16) + ((wt + ip + ic + w0 + w1 + w2) & 0)
       ) : (
-        let wv = ge_put_u64_le(mem, sh * 8, cur_ver + 1) in
-        let ws = ge_put_u64_le(mem, 512 + sh * 8, ge_get_u64_le(mem, 512 + sh * 8) + 1) in
+        let new_ver = cur_ver + 1 in
+        let new_seq = ge_get_u64_le(mem, 512 + sh * 8) + 1 in
+        let wv = ge_put_u64_le(mem, sh * 8, new_ver) in
+        let ws = ge_put_u64_le(mem, 512 + sh * 8, new_seq) in
         let wy = ge_put_u64_le(mem, 1024 + sh * 8, sym) in
         let io = ge_st_inc(mem, 1552) in
-        let th = ge_recompute_th(mem + ((wt + ip + wv + ws + wy + io) & 0)) in
+        let th = ge_update_shard_th_o1(mem + ((wt + ip + wv + ws + wy + io) & 0), sh, new_ver, new_seq, sym) in
         let w0 = ge_put_u32_be(resp, 8, 0) in
         let w1 = ge_put_u32_be(resp, 12, sh) in
         let w2 = ge_put_u64_le(resp, 16, th) in
@@ -258,8 +246,6 @@ fn ge_dispatch(mem:int, req:int, resp:int) -> int =
     )
   );
 
-// --- Persistent keep-alive client worker ---
-// Reuses ONE TCP socket for the entire burst (no per-request connect/close overhead).
 effect(mmap, net_tcp, read, write, close, time)
 fn ge_client_ka_step(errs:int, i:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in
@@ -279,12 +265,13 @@ fn ge_client_ka_step(errs:int, i:int, ctx:int) -> int =
   let rh = wr == rlen ? sys_read(cfd, cresp, 24) : (0 - 1) in
   let t1 = ge_now_us(ts) in
   let rtt = t1 >= t0 ? (t1 - t0) : 0 in
-  let wp_buf = mem + 36864 in
-  let w_rtt = ge_put_u64_le(wp_buf, 0, rtt) in
-  let pw = sys_write(pipe_w, wp_buf, 8) in
   let st_code = rh == 24 ? ge_get_u32_be(cresp, 8) : 999 in
-  let ok = (wr == rlen && rh == 24 && pw == 8 && (st_code == 0 || st_code == 12 || (lane == 0 && st_code == 429))) ? 1 : 0 in
-  ok == 1 ? (errs + ((ws + wv + w_rtt) & 0)) : (errs + 1);
+  let wp_buf = mem + 49152 in
+  let w0 = ge_put_u64_le(wp_buf, 0, rtt) in
+  let w1 = ge_put_u64_le(wp_buf, 8, st_code) in
+  let pw = sys_write(pipe_w, wp_buf, 16) in
+  let ok = (wr == rlen && rh == 24 && pw == 16 && (st_code == 0 || st_code == 12 || (lane == 0 && st_code == 429))) ? 1 : 0 in
+  ok == 1 ? (errs + ((ws + wv + w0 + w1) & 0)) : (errs + 1);
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
 fn ge_spawn_ka_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r_other:int, lfd_p0:int, lfd_bk:int, ep:int) -> int =
@@ -315,7 +302,6 @@ fn ge_spawn_ka_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r_
     )
   );
 
-// --- Server two-tier epoll dispatcher ---
 effect(mmap, net_tcp, read, write, close)
 fn ge_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
   let afd = sys_accept(lfd, 0, 0) in
@@ -328,7 +314,6 @@ fn ge_srv_accept_on(mem:int, ep:int, lfd:int, lane:int) -> int =
     (io + sl + pe + ea) & 0
   );
 
-// Keep-alive handler: reads one frame if available; on EOF (hn <= 0), deletes from epoll and closes fd.
 effect(mmap, net_tcp, read, write, close)
 fn ge_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
   let sreq = mem + 16384 in
@@ -348,7 +333,6 @@ fn ge_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
     ((pok + wn) & 0)
   );
 
-// Partition one epoll event into p0_queue (lane=1 or lfd_p0) or bk_queue (lane=0 or lfd_bk).
 effect(mmap)
 fn ge_partition_ev_step(acc:int, idx:int, mem:int) -> int =
   let evs = mem + 4352 in
@@ -374,9 +358,8 @@ fn ge_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
   let ep = ge_get_u64_le(ctx, 8) in
   let fd = ge_get_u64_le(mem + 3072, idx * 8) in
   let lfd_p0 = ge_get_u64_le(mem, 1640) in
-  let id = ge_st_inc(mem, 1656) in
   let r = fd == lfd_p0 ? ge_srv_accept_on(mem, ep, fd, 1) : ge_srv_handle_fd(mem, ep, fd) in
-  acc + ((id + r) & 0);
+  acc + (r & 0);
 
 effect(mmap, net_tcp, read, write, close)
 fn ge_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
@@ -384,11 +367,9 @@ fn ge_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
   let ep = ge_get_u64_le(ctx, 8) in
   let fd = ge_get_u64_le(mem + 3584, idx * 8) in
   let lfd_bk = ge_get_u64_le(mem, 1648) in
-  let id = ge_st_inc(mem, 1664) in
   let r = fd == lfd_bk ? ge_srv_accept_on(mem, ep, fd, 0) : ge_srv_handle_fd(mem, ep, fd) in
-  acc + ((id + r) & 0);
+  acc + (r & 0);
 
-// On every tick: partition ready events -> drain ALL P0 -> drain at most BULK_TICK_CAP=2 bulk.
 effect(mmap, net_tcp, read, write, close)
 fn ge_epoll_tick_step(done:int, iter:int, ctx:int) -> int =
   let mem = ge_get_u64_le(ctx, 0) in
@@ -406,13 +387,37 @@ fn ge_epoll_tick_step(done:int, iter:int, ctx:int) -> int =
       let bk_n = ge_get_u64_le(mem, 1632) in
       let d0 = p0_n > 0 ? iterate(ge_drain_p0_step, p0_n, 0, ctx + (pt & 0)) : 0 in
       let bk_cap = bk_n > 2 ? 2 : bk_n in
-      let cp = bk_n > 2 ? ge_st_inc(mem, 1672) : 0 in
-      let d1 = bk_cap > 0 ? iterate(ge_drain_bk_step, bk_cap, 0, ctx + ((d0 + cp) & 0)) : 0 in
+      let d1 = bk_cap > 0 ? iterate(ge_drain_bk_step, bk_cap, 0, ctx + (d0 & 0)) : 0 in
       ((ge_get_u64_le(mem, 1608) >= target_reqs && ge_get_u64_le(mem, 1600) >= target_closed) ? 1 : 0) + (d1 & 0)
     )
   );
 
-// --- Sorting & formatting ---
+effect(mmap)
+fn ge_split_p0_step(cnt:int, i:int, mem:int) -> int =
+  let rtt = ge_get_u64_le(mem + 32768, i * 16) in
+  let st = ge_get_u64_le(mem + 32768, i * 16 + 8) in
+  st == 0 ? (
+    let w = ge_put_u64_le(mem + 40960, cnt * 8, rtt) in
+    cnt + 1 + (w & 0)
+  ) : cnt;
+
+effect(mmap)
+fn ge_split_bk_step(acc:int, i:int, mem:int) -> int =
+  let rtt = ge_get_u64_le(mem + 34816, i * 16) in
+  let st = ge_get_u64_le(mem + 34816, i * 16 + 8) in
+  st == 0 ? (
+    let c = ge_get_u64_le(mem, 1664) in
+    let w = ge_put_u64_le(mem + 43008, c * 8, rtt) in
+    let wi = ge_put_u64_le(mem, 1664, c + 1) in
+    acc + ((w + wi) & 0)
+  ) :
+  st == 429 ? (
+    let c = ge_get_u64_le(mem, 1672) in
+    let w = ge_put_u64_le(mem + 45056, c * 8, rtt) in
+    let wi = ge_put_u64_le(mem, 1672, c + 1) in
+    acc + ((w + wi) & 0)
+  ) : acc;
+
 effect(mmap)
 fn ge_sort_inner_step(pos:int, k:int, ctx:int) -> int =
   let arr = ge_get_u64_le(ctx, 0) in
@@ -505,30 +510,34 @@ fn ge_emit_label(buf:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int
   sys_write(1, buf, n) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0);
 
 effect(mmap, write)
-fn ge_emit_report(mem:int, p0_arr:int, p0_n:int, bk_arr:int, bk_n:int) -> int =
+fn ge_emit_quantiles(msg:int, num:int, arr:int, n:int) -> int =
+  let s0 = ge_emit_label(msg, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
+  let v0 = ge_write_u64_dec(num, n) in
+  let s1 = ge_emit_label(msg, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
+  let v1 = ge_write_u64_dec(num, n > 0 ? ge_get_u64_le(arr, (n / 2) * 8) : 0) in
+  let s2 = ge_emit_label(msg, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
+  let v2 = ge_write_u64_dec(num, n > 0 ? ge_get_u64_le(arr, ((n * 95) / 100) * 8) : 0) in
+  let s3 = ge_emit_label(msg, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
+  let v3 = ge_write_u64_dec(num, n > 0 ? ge_get_u64_le(arr, ((n * 99) / 100) * 8) : 0) in
+  let s4 = ge_emit_label(msg, 47, 0, 0, 0, 0, 0, 0, 0, 1) in
+  let v4 = ge_write_u64_dec(num, n > 0 ? ge_get_u64_le(arr, (n - 1) * 8) : 0) in
+  (s0 + v0 + s1 + v1 + s2 + v2 + s3 + v3 + s4 + v4) & 0;
+
+effect(mmap, write)
+fn ge_emit_report(mem:int, p0_ok_n:int, bk_ok_n:int, bk_429_n:int) -> int =
   let msg = mem + 24576 in
   let num = mem + 24704 in
   let nl = buf_set_byte(msg + 33, 0, 10) in
   let h0 = ge_emit_label(msg, 71, 83, 68, 95, 76, 79, 79, 80, 8) in
-  let h1 = ge_emit_label(msg, 95, 79, 75, 32, 112, 48, 95, 112, 8) in
-  let h2 = ge_emit_label(msg, 53, 48, 61, 0, 0, 0, 0, 0, 3) in
-  let v0 = ge_write_u64_dec(num, ge_get_u64_le(p0_arr, (p0_n / 2) * 8)) in
-  let h3 = ge_emit_label(msg, 32, 112, 48, 95, 112, 57, 53, 61, 8) in
-  let v1 = ge_write_u64_dec(num, ge_get_u64_le(p0_arr, ((p0_n * 95) / 100) * 8)) in
-  let h4 = ge_emit_label(msg, 32, 112, 48, 95, 112, 57, 57, 61, 8) in
-  let v2 = ge_write_u64_dec(num, ge_get_u64_le(p0_arr, ((p0_n * 99) / 100) * 8)) in
-  let h5 = ge_emit_label(msg, 32, 112, 48, 95, 109, 97, 120, 61, 8) in
-  let v3 = ge_write_u64_dec(num, ge_get_u64_le(p0_arr, (p0_n - 1) * 8)) in
-  let h6 = ge_emit_label(msg, 32, 98, 107, 95, 112, 53, 48, 61, 8) in
-  let v4 = ge_write_u64_dec(num, ge_get_u64_le(bk_arr, (bk_n / 2) * 8)) in
-  let h7 = ge_emit_label(msg, 32, 98, 107, 95, 112, 57, 53, 61, 8) in
-  let v5 = ge_write_u64_dec(num, ge_get_u64_le(bk_arr, ((bk_n * 95) / 100) * 8)) in
-  let h8 = ge_emit_label(msg, 32, 98, 107, 95, 112, 57, 57, 61, 8) in
-  let v6 = ge_write_u64_dec(num, ge_get_u64_le(bk_arr, ((bk_n * 99) / 100) * 8)) in
-  let h9 = ge_emit_label(msg, 32, 98, 107, 95, 109, 97, 120, 61, 8) in
-  let v7 = ge_write_u64_dec(num, ge_get_u64_le(bk_arr, (bk_n - 1) * 8)) in
+  let h1 = ge_emit_label(msg, 95, 79, 75, 32, 116, 104, 95, 101, 8) in
+  let h2 = ge_emit_label(msg, 113, 61, 49, 32, 112, 48, 95, 48, 8) in
+  let q0 = ge_emit_quantiles(msg, num, mem + 40960, p0_ok_n) in
+  let h3 = ge_emit_label(msg, 32, 98, 107, 95, 48, 0, 0, 0, 5) in
+  let q1 = ge_emit_quantiles(msg, num, mem + 43008, bk_ok_n) in
+  let h4 = ge_emit_label(msg, 32, 98, 107, 95, 52, 50, 57, 0, 7) in
+  let q2 = ge_emit_quantiles(msg, num, mem + 45056, bk_429_n) in
   let en = sys_write(1, msg + 33, 1) in
-  (nl + h0 + h1 + h2 + v0 + h3 + v1 + h4 + v2 + h5 + v3 + h6 + v4 + h7 + v5 + h8 + v6 + h9 + v7 + en) & 0;
+  (nl + h0 + h1 + h2 + q0 + h3 + q1 + h4 + q2 + en) & 0;
 
 effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
 fn ge_send_ctrl(mem:int, cfd:int, op:int, bad_magic:int) -> int =
@@ -552,6 +561,7 @@ effect(mmap, net_tcp, proc, read, write, close, time, exit_group)
 fn main() -> int =
   let mem = sys_mmap_rw(262144) in
   mem <= 0 ? sys_exit(10) : (
+    let init_th = ge_init_leaves(mem) in
     let sa_p0 = mem + 4096 in
     let sa_bk = mem + 4112 in
     let sa_len = mem + 4128 in
@@ -560,7 +570,7 @@ fn main() -> int =
     let sm1 = ge_make_sockaddr(sa_bk, 0) in
     let lfd_p0 = sys_socket(2, 1, 0) in
     let lfd_bk = sys_socket(2, 1, 0) in
-    (lfd_p0 < 0 || lfd_bk < 0) ? sys_exit(11) : (
+    (lfd_p0 < 0 || lfd_bk < 0) ? sys_exit(11 + (init_th & 0)) : (
       let io0 = ge_st_inc(mem, 1592) in
       let io1 = ge_st_inc(mem, 1592) in
       let wp0 = ge_put_u64_le(mem, 1640, lfd_p0) in
@@ -587,9 +597,6 @@ fn main() -> int =
           let pp_r = ge_get_u32_le(mem + 4880, 0) in
           let pp_w = ge_get_u32_le(mem + 4880, 4) in
           (pb != 0 || pp != 0) ? sys_exit(14) : (
-            // 6 concurrent keep-alive forked clients:
-            //   4 bulk saturation (lane=0, 24 req each = 96 bulk)
-            //   2 P0 contract-bump (lane=1, 16 req each = 32 P0)
             let p0 = ge_spawn_ka_client(mem, 0, 1, 24, pb_w, pp_r, lfd_p0, lfd_bk, ep) in
             let p1 = ge_spawn_ka_client(mem, 0, 2, 24, pb_w, pp_r, lfd_p0, lfd_bk, ep) in
             let p2 = ge_spawn_ka_client(mem, 0, 3, 24, pb_w, pp_r, lfd_p0, lfd_bk, ep) in
@@ -611,16 +618,19 @@ fn main() -> int =
             let cw3 = ge_put_u64_le(ctx, 24, 6) in
             let lp = iterate(ge_epoll_tick_step, 2048, 0, ctx + ((cp0 + cp1 + cp2 + cp3 + cp4 + cp5 + cbw + cpw + cw0 + cw1 + cw2 + cw3) & 0)) in
             let reap_err = iterate(ge_reap_step, 6, 0, mem + (lp & 0)) in
-            let p0_arr = mem + 28672 in
-            let bk_arr = mem + 32768 in
-            let rp0 = ge_read_exact(pp_r, p0_arr, 32 * 8, mem + 5312) in
-            let rbk = ge_read_exact(pb_r, bk_arr, 96 * 8, mem + 5312) in
+            let rp0 = ge_read_exact(pp_r, mem + 32768, 32 * 16, mem + 5312) in
+            let rbk = ge_read_exact(pb_r, mem + 34816, 96 * 16, mem + 5312) in
             let cpr = sys_close(pp_r) in
             let cbr = sys_close(pb_r) in
-            let sp0 = ge_sort_u64(p0_arr, 32, mem + 5184) in
-            let sbk = ge_sort_u64(bk_arr, 96, mem + 5248) in
-            let th_before = ge_get_u64_le(mem, 1536) in
-            // Control keep-alive connection on P0 listener: malformed(99), TREE_HEAD(0), shutdown(0)
+            let p0_ok_n = iterate(ge_split_p0_step, 32, 0, mem) in
+            let sb_res = iterate(ge_split_bk_step, 96, 0, mem) in
+            let bk_ok_n = ge_get_u64_le(mem, 1664) in
+            let bk_429_n = ge_get_u64_le(mem, 1672) in
+            let sp0 = ge_sort_u64(mem + 40960, p0_ok_n, mem + 5184) in
+            let sbk0 = ge_sort_u64(mem + 43008, bk_ok_n, mem + 5248) in
+            let sbk4 = ge_sort_u64(mem + 45056, bk_429_n, mem + 5376) in
+            let th_inc = ge_get_u64_le(mem, 1536) in
+            let th_full = ge_full_recompute_th(mem) in
             let cw4 = ge_put_u64_le(ctx, 16, 131) in
             let cw5 = ge_put_u64_le(ctx, 24, 7) in
             let sbad_pid = sys_fork() in
@@ -648,19 +658,19 @@ fn main() -> int =
             let ic1 = ge_st_inc(mem, 1600) in
             let fdo = ge_get_u64_le(mem, 1592) in
             let fdc = ge_get_u64_le(mem, 1600) in
-            let ok = (reap_err == 0 && rp0 == 256 && rbk == 768 &&
-                      sbad_res == 1 && fdo == fdc &&
+            let th_eq = (th_inc == th_full && ge_get_u64_le(mem, 1536) == th_full) ? 1 : 0 in
+            let ok = (reap_err == 0 && rp0 == 512 && rbk == 1536 &&
+                      sbad_res == 1 && fdo == fdc && th_eq == 1 &&
+                      p0_ok_n > 0 && p0_ok_n <= 32 && bk_ok_n > 0 && bk_429_n >= 16 &&
                       ge_get_u64_le(mem, 1616) == 1 &&
                       ge_get_u64_le(mem, 1584) == 1 &&
-                      ge_get_u64_le(mem, 1568) >= 16 &&
                       ge_get_u64_le(mem, 1576) == 32 &&
-                      ge_get_u64_le(mem, 1536) == th_before &&
                       ge_get_u64_le(mem, 1608) == 131) ? 1 : 0 in
             ok == 1 ? (
-              let em = ge_emit_report(mem, p0_arr, 32, bk_arr, 96) in
-              sys_exit(0 + ((cpr + cbr + sp0 + sbk + cep + cl0 + cl1 + ic0 + ic1 + em) & 0))
+              let em = ge_emit_report(mem, p0_ok_n, bk_ok_n, bk_429_n) in
+              sys_exit(0 + ((cpr + cbr + sb_res + sp0 + sbk0 + sbk4 + cep + cl0 + cl1 + ic0 + ic1 + em) & 0))
             ) : (
-              sys_exit(20)
+              sys_exit(th_eq == 0 ? 21 : 20)
             )
           )
         )
