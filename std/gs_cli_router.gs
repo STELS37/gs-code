@@ -96,6 +96,75 @@ fn gs_cli_route(cmd_id:int, argc:int, flag_mask:int, has_target:int, sec_mode:in
   (sec_mode == 1 && gs_cli_cmd_is_mutating(cmd_id) == 1 && (flag_mask & 8) == 0) ? gs_cli_err_readonly_cmd() :
   gs_cli_check_argc(cmd_id, argc, has_target);
 
+
+// ---- Contour 3: Canonical 8 orthogonal commands of unified `gs` + `gs mcp` ----
+// Collapses legacy scripts/gs subcommands (1..74) into 8 orthogonal entrypoints:
+//   1=build, 2=run, 3=test, 4=check, 5=land, 6=query, 7=doctor, 8=mcp.
+fn gs_cli_canon8_build() -> int = 1;
+fn gs_cli_canon8_run() -> int = 2;
+fn gs_cli_canon8_test() -> int = 3;
+fn gs_cli_canon8_check() -> int = 4;
+fn gs_cli_canon8_land() -> int = 5;
+fn gs_cli_canon8_query() -> int = 6;
+fn gs_cli_canon8_doctor() -> int = 7;
+fn gs_cli_canon8_mcp() -> int = 8;
+
+fn gs_cli_canon8_valid(c8:int) -> int =
+  (c8 >= 1 && c8 <= 8) ? 1 : 0;
+
+// 1 = mutating (build, land); 0 = read-only/exec (run, test, check, query, doctor, mcp).
+fn gs_cli_canon8_is_mutating(c8:int) -> int =
+  (c8 == gs_cli_canon8_build() || c8 == gs_cli_canon8_land()) ? 1 : 0;
+
+fn gs_cli_canon8_needs_target(c8:int) -> int =
+  (c8 == gs_cli_canon8_build() ||
+   c8 == gs_cli_canon8_run() ||
+   c8 == gs_cli_canon8_query()) ? 1 : 0;
+
+// Legacy IDs 1..73 match std/gs_unified_router.gs; ID 74 is `land`.
+fn gs_cli_canon8_from_legacy(lid:int) -> int =
+  (lid >= 1 && lid <= 9) ? gs_cli_canon8_build() :
+  lid == 73 ? gs_cli_canon8_build() :
+  (lid >= 10 && lid <= 14) ? gs_cli_canon8_run() :
+  (lid >= 15 && lid <= 21) ? gs_cli_canon8_test() :
+  (lid >= 22 && lid <= 44) ? gs_cli_canon8_check() :
+  (lid >= 59 && lid <= 68) ? gs_cli_canon8_check() :
+  (lid == 46 || lid == 48 || lid == 56 || lid == 74) ? gs_cli_canon8_land() :
+  (lid == 45 || lid == 47 || (lid >= 49 && lid <= 55) || lid == 57 || lid == 58) ? gs_cli_canon8_query() :
+  (lid >= 69 && lid <= 71) ? gs_cli_canon8_doctor() :
+  lid == 72 ? gs_cli_canon8_mcp() :
+  0;
+
+fn gs_cli_canon8_check_flags(c8:int, flag_mask:int) -> int =
+  gs_cli_canon8_valid(c8) == 0 ? gs_cli_err_unknown_cmd() :
+  (flag_mask < 0 || (flag_mask & gs_cli_flag_known_mask()) != flag_mask) ? gs_cli_err_unknown_flag() :
+  (flag_mask & gs_cli_flag_danger_mask()) != 0 ? gs_cli_err_danger_mode() :
+  ((flag_mask & 16) != 0 && (flag_mask & 32) != 0) ? gs_cli_err_flag_conflict() :
+  ((flag_mask & 8) != 0 && gs_cli_canon8_is_mutating(c8) == 0) ? gs_cli_err_readonly_cmd() :
+  0;
+
+fn gs_cli_canon8_route(c8:int, argc:int, flag_mask:int, has_target:int, sec_mode:int) -> int =
+  gs_cli_canon8_valid(c8) == 0 ? gs_cli_err_unknown_cmd() :
+  (sec_mode != 0 && sec_mode != 1) ? gs_cli_err_sec_mode() :
+  let frc = gs_cli_canon8_check_flags(c8, flag_mask) in
+  frc != 0 ? frc :
+  (flag_mask & (16 | 32)) != 0 ? 0 :
+  (sec_mode == 1 && gs_cli_canon8_is_mutating(c8) == 1 && (flag_mask & 8) == 0) ? gs_cli_err_readonly_cmd() :
+  (argc < 1 || argc > 64) ? gs_cli_err_bad_argc() :
+  (gs_cli_canon8_needs_target(c8) == 1 && has_target == 0) ? gs_cli_err_missing_target() :
+  0;
+
+fn gs_cli_canon8_selftest(seed:int) -> int =
+  let z = seed & 0 in
+  let v1 = (gs_cli_canon8_valid(1 + z) == 1 && gs_cli_canon8_valid(8) == 1 && gs_cli_canon8_valid(0) == 0 && gs_cli_canon8_valid(9) == 0) ? 0 : 4096 in
+  let m1 = (gs_cli_canon8_from_legacy(1) == 1 && gs_cli_canon8_from_legacy(4) == 1 && gs_cli_canon8_from_legacy(73) == 1 && gs_cli_canon8_from_legacy(10) == 2 && gs_cli_canon8_from_legacy(15) == 3) ? 0 : 8192 in
+  let m2 = (gs_cli_canon8_from_legacy(22) == 4 && gs_cli_canon8_from_legacy(59) == 4 && gs_cli_canon8_from_legacy(46) == 5 && gs_cli_canon8_from_legacy(48) == 5 && gs_cli_canon8_from_legacy(56) == 5 && gs_cli_canon8_from_legacy(74) == 5) ? 0 : 16384 in
+  let m3 = (gs_cli_canon8_from_legacy(45) == 6 && gs_cli_canon8_from_legacy(52) == 6 && gs_cli_canon8_from_legacy(69) == 7 && gs_cli_canon8_from_legacy(72) == 8 && gs_cli_canon8_from_legacy(75) == 0 && gs_cli_canon8_from_legacy(0) == 0) ? 0 : 32768 in
+  let r1 = (gs_cli_canon8_route(1, 2, 0, 1, 0) == 0 && gs_cli_canon8_route(5, 2, 8, 0, 1) == 0 && gs_cli_canon8_route(8, 1, 0, 0, 1) == 0) ? 0 : 65536 in
+  let r2 = (gs_cli_canon8_route(5, 2, 0, 0, 1) == gs_cli_err_readonly_cmd() && gs_cli_canon8_route(1, 2, 0, 1, 1) == gs_cli_err_readonly_cmd() && gs_cli_canon8_route(6, 2, 0, 0, 0) == gs_cli_err_missing_target()) ? 0 : 131072 in
+  let r3 = (gs_cli_canon8_route(1, 2, gs_cli_flag_no_verify(), 1, 0) == gs_cli_err_danger_mode() && gs_cli_canon8_route(9, 1, 0, 0, 0) == gs_cli_err_unknown_cmd() && gs_cli_canon8_route(7, 1, 0, 0, 2) == gs_cli_err_sec_mode()) ? 0 : 262144 in
+  v1 | m1 | m2 | m3 | r1 | r2 | r3;
+
 // ---- Pure contract self-test (returns 0 on full PASS, non-zero bitmask on failure) ----
 fn gs_cli_router_selftest(seed:int) -> int =
   let z = seed & 0 in
@@ -111,6 +180,6 @@ fn gs_cli_router_selftest(seed:int) -> int =
   let d2 = (gs_cli_route(gs_cli_cmd_build(), 2, 2048, 1, 0) == gs_cli_err_unknown_flag() && gs_cli_route(gs_cli_cmd_build(), 2, 16 | 32, 1, 0) == gs_cli_err_flag_conflict() && gs_cli_route(4, 2, 8, 1, 0) == gs_cli_err_readonly_cmd() && gs_cli_route(5, 2, 1, 1, 1) == gs_cli_err_readonly_cmd() && gs_cli_route(gs_cli_cmd_build(), 2, 0, 1, 2) == gs_cli_err_sec_mode()) ? 0 : 512 in
   let a1 = (gs_cli_route(9, 2, 0, 0, 0) == gs_cli_err_missing_target() && gs_cli_route(12, 0, 0, 0, 0) == gs_cli_err_bad_argc() && gs_cli_route(12, 65, 0, 0, 0) == gs_cli_err_bad_argc()) ? 0 : 1024 in
   let e1 = (gs_cli_validate_exit_code(0) == 0 && gs_cli_validate_exit_code(255) == 0 && gs_cli_validate_exit_code(256) == 206 && gs_cli_validate_exit_code(0 - 1) == 206 && gs_cli_classify_exit(0) == 0 && gs_cli_classify_exit(gs_cli_err_danger_mode()) == 3 && gs_cli_classify_exit(999) == 4) ? 0 : 2048 in
-  c1 | c2 | c3 | c4 | u1 | p1 | p2 | f1 | d1 | d2 | a1 | e1;
+  c1 | c2 | c3 | c4 | u1 | p1 | p2 | f1 | d1 | d2 | a1 | e1 | gs_cli_canon8_selftest(seed);
 
 fn main(x:int) -> int = gs_cli_router_selftest(x);

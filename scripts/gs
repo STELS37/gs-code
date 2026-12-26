@@ -11,6 +11,9 @@ usage() {
   cat << 'EOF'
 Usage: scripts/gs <command> [args...]
 
+Canonical 8 commands (Contour 3 unified router):
+  build | run | test | check | land | query | doctor | mcp
+
 Commands:
   help         Show this help message
   doctor       Run zero-libc project doctor & gates (scripts/pure-gs/gs_doctor.gs)
@@ -65,6 +68,7 @@ Commands:
   evolve       Unified evolve: native CAS (<app.gs> [--class N] [--no-scalar-result]|--rollback) or impact (--symbol/--json)
   evolve-apply Unified passport-driven evolution engine (native pure-GS CAS exec_evolve)
   handoff      Deterministic handoff card JSON/text (pure-GS tools/gs-canon/gs_continuation.gs)
+  check        Unified gate router (--router-selftest, --route <cmd>, --list-canon, canon/verify/lint)
   land         Serialized lockfile + txlog landing gate (pure-GS tools/gs-symbol-store/gs_land.gs)
 EOF
 }
@@ -1333,6 +1337,62 @@ case "$CMD" in
     ;;
   sym-replay)
     exec_symstore_dag replay "$@"
+    ;;
+  check)
+    _chk_ensure_router() {
+      _rtr_src="$ROOT/std/gs_cli_router.gs"
+      _rtr_bin="${GS_CAS_DIR:-$ROOT/.gs-cache/cas}/gs_cli_router_selftest.elf"
+      mkdir -p "$(dirname "$_rtr_bin")"
+      if [ ! -x "$_rtr_bin" ] || [ "$_rtr_src" -nt "$_rtr_bin" ]; then
+        nice -n 10 "$ROOT/bootstrap/gs-seed.x86_64.elf" --det-compile "$_rtr_src" "$_rtr_bin" --no-isolate --cli --regions 0 --scalars 0 >/dev/null
+        chmod +x "$_rtr_bin"
+      fi
+    }
+    case "${1:-}" in
+      --help|-h|help)
+        echo "Usage: scripts/gs check [--list-canon|--router-selftest|--route <subcmd>|canon ...|verify ...|lint ...]"
+        exit 0
+        ;;
+      --list-canon)
+        printf 'build\nrun\ntest\ncheck\nland\nquery\ndoctor\nmcp\n'
+        exit 0
+        ;;
+      --router-selftest)
+        _chk_ensure_router
+        exec env -i PATH="" "$_rtr_bin"
+        ;;
+      --route)
+        _sub="${2:-}"
+        [ -n "$_sub" ] || { echo "ERR: check --route requires <subcmd>" >&2; exit 2; }
+        case "$_sub" in
+          init|new|new-service|build|compile|record-lower|semantic-lower|rebuild-kernels|semantic-export|bootstrap) _c8=build ;;
+          run|run-sandboxed|trace-replay|replay|sym-replay) _c8=run ;;
+          test|bench|apps|contracts|parity|office-math-gate|semantic-suite) _c8=test ;;
+          check|lint|audit-tree|audit-tmp|exec-det|verify|verify-all|verify-deps|release-check|canon|anticopy|dedup|topology-check|topology-prove|machine-prove|law-check|law-verify|proof-summary|semantic-audit|effect-check|effect-bpf|autofix|handoff|ci-stats|activate|rollback|verify-receipts|pins-list|pins-prune|supply-chain-verify|receipts-verify-all|cache-stats|cache-gc|seal) _c8=check ;;
+          land|patch|sym-patch|evolve-apply) _c8=land ;;
+          query|sym-query|map|xray|xray-impact|impact|graph|semantic-diff|evolve|cap|arena) _c8=query ;;
+          doctor|help|-h|--help|target-route) _c8=doctor ;;
+          mcp) _c8=mcp ;;
+          *) echo "ERR: unknown subcommand '$_sub'" >&2; exit 2 ;;
+        esac
+        printf '%s -> %s\n' "$_sub" "$_c8"
+        exit 0
+        ;;
+      "")
+        exec "$0" canon check
+        ;;
+      canon|verify|lint)
+        _sub="$1"; shift
+        exec "$0" "$_sub" "$@"
+        ;;
+      -*)
+        echo "ERR: unknown check option '$1'" >&2
+        exit 2
+        ;;
+      *)
+        exec "$0" verify "$@"
+        ;;
+    esac
     ;;
   land)
     ensure_gs_land
