@@ -3,7 +3,6 @@ set -eu
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$DIR/../../.." && pwd)
-RT="$ROOT/selfhost-pure-gs/runtime"
 OUT="$DIR/native_json_stream.elf"
 OPT_GATE="$DIR/gs_opt_manifests_gate.elf"
 GS_PARSE="$DIR/json_stream_gs_parse.elf"
@@ -12,10 +11,6 @@ GS_PROBE="$DIR/probe_stream_gs.elf"
 
 TMP=$(mktemp -d /tmp/gs-json-stream-build.XXXXXX)
 trap 'rm -rf "$TMP"' EXIT
-
-as --64 "$RT/gs_rt_arena.s" -o "$TMP/gs_rt_arena.o"
-as --64 "$RT/gs_rt_fs.s" -o "$TMP/gs_rt_fs.o"
-as --64 "$RT/gs_rt_json.s" -o "$TMP/gs_rt_json.o"
 
 # Pure-GS zero-libc deterministic build for native_json_stream.elf
 "$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/native_json_stream.gs" "$TMP/native_json_stream_1.elf" --cli --no-isolate >/dev/null
@@ -26,11 +21,14 @@ cmp "$TMP/native_json_stream_1.elf" "$TMP/native_json_stream_2.elf" || {
 }
 cp -f "$TMP/native_json_stream_1.elf" "$OUT"
 
-gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone -Os \
-  -Wall -Wextra -Werror "$DIR/gs_opt_manifests_gate.c" -o "$TMP/gs_opt_manifests_gate.o"
-
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  "$TMP/gs_opt_manifests_gate.o" "$TMP/gs_rt_arena.o" "$TMP/gs_rt_fs.o" "$TMP/gs_rt_json.o" -o "$OPT_GATE"
+# Pure-GS zero-libc deterministic build for gs_opt_manifests_gate.elf
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_opt_manifests_gate.gs" "$TMP/gs_opt_manifests_gate_1.elf" --cli --no-isolate >/dev/null
+"$ROOT/scripts/gs-selfhost-compile.sh" "$DIR/gs_opt_manifests_gate.gs" "$TMP/gs_opt_manifests_gate_2.elf" --cli --no-isolate >/dev/null
+cmp "$TMP/gs_opt_manifests_gate_1.elf" "$TMP/gs_opt_manifests_gate_2.elf" || {
+  echo "FAIL: gs_opt_manifests_gate.elf non-deterministic" >&2
+  exit 1
+}
+cp -f "$TMP/gs_opt_manifests_gate_1.elf" "$OPT_GATE"
 
 # Pure-GS zero-libc std/json + std/json-query pipeline ELF64 artifacts
 (cd "$ROOT" && "$ROOT/scripts/gs-build.sh" "$DIR/json_stream_gs_parse.gs" "$GS_PARSE" \
@@ -60,7 +58,7 @@ for b in "$OUT" "$OPT_GATE" "$GS_PARSE" "$GS_DUPS" "$GS_PROBE"; do
 done
 
 (cd "$DIR" && sha256sum build.sh native_json_stream.gs native_json_stream.elf \
-  gs_opt_manifests_gate.c gs_opt_manifests_gate.elf \
+  gs_opt_manifests_gate.gs gs_opt_manifests_gate.elf \
   json_stream_gs_parse.gs json_stream_gs_parse.elf \
   json_stream_gs_dups.gs json_stream_gs_dups.elf \
   probe_stream_gs.gs probe_stream_gs.elf \

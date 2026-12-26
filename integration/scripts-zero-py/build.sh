@@ -3,25 +3,11 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$DIR/../.." && pwd)"
-RT="$REPO/selfhost-pure-gs/runtime"
 TMP="$(mktemp -d /tmp/gs_std_sem_index_build.XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
 
-for mod in gs_rt_fs gs_rt_proc gs_rt_arena gs_rt_crypto; do
-  as --64 "$RT/$mod.s" -o "$TMP/$mod.o"
-done
-
-gcc -c -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -mno-red-zone \
-  -Os -Wall -Wextra -Werror "$DIR/gs_std_sem_index.c" -o "$TMP/gs_std_sem_index.o"
-
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  "$TMP/gs_std_sem_index.o" \
-  "$TMP/gs_rt_fs.o" "$TMP/gs_rt_proc.o" "$TMP/gs_rt_arena.o" "$TMP/gs_rt_crypto.o" \
-  -o "$TMP/b1.elf"
-ld -static --no-dynamic-linker -s -nostdlib -e _start \
-  "$TMP/gs_std_sem_index.o" \
-  "$TMP/gs_rt_fs.o" "$TMP/gs_rt_proc.o" "$TMP/gs_rt_arena.o" "$TMP/gs_rt_crypto.o" \
-  -o "$TMP/b2.elf"
+"$REPO/scripts/gs-selfhost-compile.sh" "$DIR/gs_std_sem_index.gs" "$TMP/b1.elf" --cli --no-isolate >/dev/null
+"$REPO/scripts/gs-selfhost-compile.sh" "$DIR/gs_std_sem_index.gs" "$TMP/b2.elf" --cli --no-isolate >/dev/null
 
 H1="$(sha256sum "$TMP/b1.elf" | cut -d' ' -f1)"
 H2="$(sha256sum "$TMP/b2.elf" | cut -d' ' -f1)"
@@ -30,13 +16,15 @@ if [ "$H1" != "$H2" ]; then
   exit 1
 fi
 
-cp "$TMP/b1.elf" "$DIR/gs_std_sem_index.elf"
-chmod 0755 "$DIR/gs_std_sem_index.elf"
+cp -f "$TMP/b1.elf" "$DIR/gs_std_sem_index.elf"
+chmod 0755 "$DIR/gs_std_sem_index.elf" "$DIR/build.sh"
 
 INTERP="$(readelf -l "$DIR/gs_std_sem_index.elf" | grep -c 'INTERP' || true)"
 DYN_SEC="$(readelf -S "$DIR/gs_std_sem_index.elf" | grep -c 'DYNAMIC' || true)"
 NEEDED="$(readelf -d "$DIR/gs_std_sem_index.elf" 2>/dev/null | grep -c 'NEEDED' || true)"
 test "$INTERP" = "0" && test "$DYN_SEC" = "0" && test "$NEEDED" = "0"
 
+(cd "$DIR" && sha256sum build.sh gs_std_sem_index.gs gs_std_sem_index.elf > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum -c SHA256SUMS)
+
 BYTES="$(stat -c%s "$DIR/gs_std_sem_index.elf")"
-echo "BUILT gs_std_sem_index.elf bytes=$BYTES sha8=${H1:0:8} DET=true INTERP=$INTERP DYN_SEC=$DYN_SEC NEEDED=$NEEDED"
+echo "BUILT gs_std_sem_index.elf bytes=$BYTES sha256=$H1 DET=true INTERP=$INTERP DYN_SEC=$DYN_SEC NEEDED=$NEEDED"
