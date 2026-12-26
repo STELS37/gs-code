@@ -103,11 +103,10 @@ Compare equivalent observable behavior under declared assumptions, use reproduci
 
 ## Related documents
 
-- [Development roadmap](ROADMAP.md): current priorities and implementation evidence.
 - [Architecture](ARCHITECTURE.md): mechanisms and technical boundaries.
 - [Evolution Protocol](EVOLUTION.md): reproducible research and knowledge exchange.
 - [Agent guide](../AGENTS.md): engineering entry point.
-- [Generated implementation reference](generated/index.md): current capabilities.
+- [Machine-readable vision](vision.json): structured strategic snapshot.
 
 ## Swarm-1000 v2.0 Mandate (2026-12-26)
 
@@ -127,6 +126,36 @@ To scale from ~30 to 1,000+ concurrent AI agents on one project without Git reba
   - `swarm1000_chaos.elf` (`87,726 B`): `--det`, `--bench` (`61,293 tx/s`), `--ipc` (`38,957 tx/s`), `--tcp` (`23,026 tx/s`), `--gsd` (`p0=200 bk=800`, `pm=153 us` vs `bm=542 us`, `mr=1`, `26,231 tx/s` `de2` / `26,041 tx/s` `de3`), and `3x` concurrent `--tcp` stress (`0` failures, `15.9k–24.7k tx/s` each).
   - `gsd_mcp_crash_fallback_e2e.elf` (`38,478 B`, `DET=2/2`, `zero_libc=1`): `GSD1_MCF_E2E=OK RTT_US=102 FALLBACK=OK CORR=OK SHED429=OK FD_BAL=OK` (`de2`) / `RTT_US=133` (`de3`).
   - `gs_swarm_occ_lease.gs` (`test-swarm-occ-lease-e2e` `17,924 tx/s`, `gsd-e2e-pipeline-gate` `22,460 tx/s`), `test-gcra-admission-pure-gs` (`--scalar-result`, `00000000`).
-- **Multi-Server & Multi-Arch Parity:** Cross-node replication verified live across `de2-netcup`↔`de3-netcup` (`DET=2/2`) and `de2-netcup`↔`ru2-wg` (Encrypt-then-MAC + epoch key rotation); `gs_auto_seccomp_elf_pipeline.gs` + `multiarch_seccomp_lattice_matrix_gate.gs` cover x86_64 (`24/24 SIGSYS`, `9/9` `net_udp`/`net_tcp` `SOCK_DGRAM`/`SOCK_STREAM`/`SOCK_RAW`) and AArch64 (`mode=4` `QEMU_RC=32`).
+- **Multi-Server & Multi-Arch Parity:** Cross-node replication verified live across `de2-netcup`↔`de3-netcup` (`DET=2/2`) and `de2-netcup`↔`ru2-wg` (Encrypt-then-MAC + epoch key rotation); `gs_auto_seccomp_elf_pipeline.gs` + `multiarch_seccomp_lattice_matrix_gate.gs` cover x86_64 (`24/24 SIGSYS`, `9/9` `net_udp`/`net_tcp` `SOCK_DGRAM`/`SOCK_STREAM`/`SOCK_RAW`) and AArch64 (`mode=4` `QEMU_RC=32`, Linux `6.12.107` kernel `SIGSYS 9/9` after `a64_cbz` fix in `9f18d133f`).
 - **Supply Chain & Bootstrap Headroom:** Verified `5/5` fixed-point and `7/7` bootstrap ELFs with `~336.6 KB` headroom (`doctor --verify-runtime` `39/39`), plus cumulative `seccomp-BPF` `time`/`nanosleep` fix and fail-closed `wait4` signal exit decoding (`15/15` 4-way `sym_commit` races with `0` failures).
 - **5-cycle `de2`/`de3` Swarm-1000 soak (strict `seccomp-BPF`, `env -i PATH=""`):** `de2-netcup` (`/opt/gs-code-runtime/bin`, `3/3 OK`, `gsd_loop_server.elf` `158,142 B`) and `de3-netcup` (`/opt/gs-code-runtime/bin`, `9/9 OK`) both passed `5/5` cycles with `0` failures, `FD_BAL=OK`, `SHED429=OK`, `RTT_US=69–120 us` (`de2`) / `64–112 us` (`de3`), and identical cross-host state head `th=5fcabeb23eb40988` across all `10/10` runs.
+
+### Verified Infrastructure Audit & Open Blockers (2026-12-26)
+
+Direct live verification on `de3-netcup` and `de2-netcup` corrected several stale assumptions and isolated the real open blockers:
+
+- **Shared repo tree drift (`de3-netcup`):** `/srv/projects/gs-code` is dirty and behind `origin/main` (`[behind 3]`, modified `.githooks/pre-commit` and `.github/workflows/ci.yml`, deleted `CLAUDE.md`, `GEMINI.md`, `CONTINUATION.jsonl`, and `apps/pure-gs/edge-proxy/main.gs`). Active builds and pushes must run in isolated clean worktrees/clones until cleaned.
+- **No single promotion checklist file:** No consolidated promotion checklist exists in `docs/`, `ci/`, or `evolution/`; `bootstrap/gs-seed.x86_64.elf` (`116,424 B`) remains pinned while `E_EFFECT_VIOLATION` catalog parity checks run against it.
+- **CPK1 wire verification gap:** Live artifact output under `/tmp/cpk1_live_de3` (`gs_cpk1_wire.wal...`) recorded `GS_CPK1_WIRE=PASS` followed by `GS_CPK1_WIRE=FAIL`. Root-cause isolation and promotion out of `/tmp` into `ci/mandatory-checks.json` remain open.
+- **GreenChat immutable flag check:** `lsattr` on `/etc/systemd/system/mcp-webagents-blue.service.d/zzz-immutable-release.conf`, `/etc/nginx/sites-available/greenchat-*`, and checked `.env` files on both hosts showed no `+i` attribute (`--------------e-------`).
+- **Mail/finance containers vs. failed systemd units:** On `de2-netcup`, `slteshka-ms-mail-service-1` and `slteshka-ms-corporate-finance-service-1` are already running and healthy (no blind restart needed). Actual failures are **10 failed systemd units on `de2`** (including `globalsystem-mail-corporate-imap-health`, `globalsystem-mail-provider-receipt-send/verify`, `globalsystem-mail-routing-watch`, 4 `ippool-*` units, and `cargo-enrichment`) and **2 failed units on `de3`** (`gc-github-mirror.service`, `green-chat-play-owner-alpha-ensure.service`).
+- **Android lab containers (`de2-netcup`):** `gs-android-lab-01` (`redroid/redroid@sha256:0a611199...`) and `gs-android-lab-02` (`sha256:f770e6d7...`) remain on `2026-12-15` images.
+- **`wg-cluster` mesh & naming:** WireGuard transport and `mcp_fleet_ed25519` / `mcp_fleet_known_hosts` keys are already live (`de2` `10.67.0.1` ↔ `de3` `10.67.0.2`, `10.67.0.3`, `10.67.0.4`). What is actually missing is short-name resolution (`getent hosts de2/ru1/ru2/fn1` returns `NOT_RESOLVED` on `de3`), direct L3 peering beyond hub-and-spoke on `de3`, and resolving `server-mesh-heartbeat@de-ru1.service` stuck in `activating start` on `de2`.
+
+### Canonical 4-Phase Execution Plan (2026-12-26)
+
+1. **Phase 1 — Clean Trunk & Atomic Two-Stage Self-Hosting Promotion (`Stage N -> N+1 -> N+2`):**
+   - Clean or isolate `/srv/projects/gs-code` on `de3-netcup`; run all builds from clean worktrees.
+   - Replace manual promotion checklists with an atomic cycle: pinned `Stage N` (`gs-seed.x86_64.elf`) builds `Stage N+1`, which rebuilds itself into `Stage N+2` with byte-for-byte parity (`DET=1`, zero-libc, `fixed-point`), full `E_EFFECT_VIOLATION` parity across `ci/mandatory-checks.json` and `evolution/ci-mandatory-catalog.json`, signed `SHA256SUMS`, atomic symlink flip, and automatic rollback to `N-1`.
+2. **Phase 2 — `Code = Specification = Sandbox` (Auto `seccomp-BPF`):**
+   - Generate minimal `seccomp-BPF` directly from declared `effect(...)` call graphs for `x86-64` and `ARM64` (`mode=4`), failing loudly if a target backend lacks a required effect.
+   - Retire legacy manual filters and wrappers in the same commit that cuts each subsystem over to auto-BPF.
+   - Exit gate: all active `.gs` services pass live `SIGSYS` tests under `env -i PATH=""` without external manual profiles.
+3. **Phase 3 — Resident Graph Daemon & CKP1/WAL1 Pre-Prod Gate:**
+   - Reproduce and fix `GS_CPK1_WIRE=FAIL`, then promote the check from `/tmp` into `ci/mandatory-checks.json`.
+   - Enforce `gsd` (`sym_commit` / CAS with OCC and CKP1/WAL1 quorum) as the sole write-path; update `origin/main` asynchronously via a single branchless fast-forward snapshot exporter (never `--no-verify`).
+4. **Phase 4 — Cluster Naming, Real Failed Units & Android Lab Sync:**
+   - Publish a single name map for `10.67.0.1` (`de2`), `10.67.0.2` (`de3`), `10.67.0.3`, and `10.67.0.4` in `/etc/hosts` or local DNS; unstick `server-mesh-heartbeat@de-ru1.service` on `de2` and evaluate direct L3 peering on `de3`.
+   - Triage and repair the actual failed systemd units on `de2` (10) and `de3` (2) without blindly restarting already-healthy mail/finance containers.
+   - Upgrade `gs-android-lab-01` and `gs-android-lab-02` on `de2` via a reproducible manifest with pinned SHA-256 digests, and confirm the exact file path if any `+i` release flag still exists outside the audited paths.
+
