@@ -1,12 +1,12 @@
 // tools/gs-atlas/gs_atlas.gs
 // Pure-GS zero-libc Living Atlas CLI v2 — Self-Syncing Universal Project Atlas.
 // Works in ANY GS project: scans all .gs files, extracts fn signatures, effects,
-// /// doc descriptions, @debt/@goal tags, computes live metrics, and verifies roadmap.
+// /// doc descriptions, debt/goal tags, computes live metrics, and verifies roadmap.
 // Usage:
 //   gs-atlas boot             (compact <1.5K-token live Agent Boot Capsule)
 //   gs-atlas sync             (live zero-libc rescan: adds new, updates edited, removes deleted)
 //   gs-atlas roadmap          (live code-bound roadmap)
-//   gs-atlas debt             (live computed tech debt + @debt annotations)
+//   gs-atlas debt             (live computed tech debt + annotation tags)
 //   gs-atlas summary          (machine-readable live snapshot)
 //   gs-atlas find <substr>    (live search over functions, signatures, effects & docs)
 //   gs-atlas check            (fail-closed verifier wired into .githooks/pre-commit)
@@ -378,29 +378,33 @@ effect(mmap) fn ga_find_fn(buf:int, start:int, end:int, sc:int) -> int =
     ga_get64(r, 0)
   );
 
-/// Check if line contains "@debt" or "@goal" (1=@debt, 2=@goal, 0=none).
+/// Check if comment body begins with an active annotation tag (1=debt, 2=goal, 0=none).
 effect(mmap) fn ga_find_tag_step(st:int, i:int, buf:int) -> int =
-  let found = ga_get64(st, 0) in
-  found > 0 ? st : (
+  let done = ga_get64(st, 0) in
+  done != 0 ? st : (
     let p = ga_get64(st, 8) + i in
-    ga_ub(buf, p) != 64 ? st : (
-      let is_d = ga_ub(buf, p + 1) == 100 && ga_ub(buf, p + 2) == 101 && ga_ub(buf, p + 3) == 98 && ga_ub(buf, p + 4) == 116 ? 1 : 0 in
-      let is_g = ga_ub(buf, p + 1) == 103 && ga_ub(buf, p + 2) == 111 && ga_ub(buf, p + 3) == 97 && ga_ub(buf, p + 4) == 108 ? 2 : 0 in
-      let v = is_d > 0 ? 1 : is_g in
-      v > 0 ? (let u = ga_put64(st, 0, v) in st + (u & 0)) : st
+    let c = ga_ub(buf, p) in
+    (c == 32 || c == 9) ? st : (
+      let rem = ga_get64(st, 16) - p in
+      let ok_d = (c == 64 && rem >= 5 && ga_ub(buf, p + 1) == 100 && ga_ub(buf, p + 2) == 101 && ga_ub(buf, p + 3) == 98 && ga_ub(buf, p + 4) == 116 && (rem == 5 || ga_ub(buf, p + 5) == 32 || ga_ub(buf, p + 5) == 9 || ga_ub(buf, p + 5) == 58)) ? 1 : 0 in
+      let ok_g = (c == 64 && rem >= 5 && ga_ub(buf, p + 1) == 103 && ga_ub(buf, p + 2) == 111 && ga_ub(buf, p + 3) == 97 && ga_ub(buf, p + 4) == 108 && (rem == 5 || ga_ub(buf, p + 5) == 32 || ga_ub(buf, p + 5) == 9 || ga_ub(buf, p + 5) == 58)) ? 2 : 0 in
+      let res = ok_d > 0 ? 1 : (ok_g > 0 ? 2 : (0 - 1)) in
+      let u = ga_put64(st, 0, res) in
+      st + (u & 0)
     )
   );
 
-/// Detect @debt or @goal tag inside comment slice.
+/// Detect active annotation tag strictly at start of comment slice.
 effect(mmap) fn ga_find_tag(buf:int, start:int, end:int, sc:int) -> int =
-  let n = (end - start) - 5 in
-  n <= 0 ? 0 : (
-    let u0 = ga_put64(sc, 0, 0) + ga_put64(sc, 8, start) in
+  let n = end - start in
+  n < 5 ? 0 : (
+    let u0 = ga_put64(sc, 0, 0) + ga_put64(sc, 8, start) + ga_put64(sc, 16, end) in
     let r = iterate(ga_find_tag_step, n, sc + (u0 & 0), buf) in
-    ga_get64(r, 0)
+    let v = ga_get64(r, 0) in
+    v > 0 ? v : 0
   );
 
-/// Write "@debt" or "@goal" prefix bytes into debt_tags_buf without string literals.
+/// Write debt/goal prefix bytes into debt_tags_buf without string literals.
 effect(mmap) fn ga_append_tag_prefix(buf:int, lp:int, cap:int, tag:int) -> int =
   let a = ga_append_b(buf, lp, cap, 99) + ga_append_b(buf, lp, cap, 111) + ga_append_b(buf, lp, cap, 100) + ga_append_b(buf, lp, cap, 101) + ga_append_b(buf, lp, cap, 95) in
   let b = tag == 1 ? (
@@ -789,12 +793,13 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_summary(wctx:int, rdone:int, ropen:int, da
              sys_write(fd, "code_debt_tags\t", 15) + ga_write_u64(fd, ga_get64(wctx, 64), sc) + sys_write(fd, "\n", 1) +
              sys_write(fd, "roadmap_done\t", 13) + ga_write_u64(fd, rdone, sc) + sys_write(fd, "\n", 1) +
              sys_write(fd, "roadmap_open\t", 13) + ga_write_u64(fd, ropen, sc) + sys_write(fd, "\n", 1) +
-             sys_write(fd, "dangling_roadmap_refs\t", 22) + ga_write_u64(fd, dang, sc) + sys_write(fd, "\n", 1) in
+             sys_write(fd, "dangling_roadmap_refs\t", 22) + ga_write_u64(fd, dang, sc) + sys_write(fd, "\n", 1) +
+             sys_write(fd, "callers\t", 8) + ga_write_u64(fd, ga_get64(wctx, 432), sc) + sys_write(fd, "\n", 1) in
     let cl = sys_close(fd) in
     (w0 + cl) & 0
   );
 
-/// Write evolution/atlas-debt.tsv directly from live counters + code @debt tags.
+/// Write evolution/atlas-debt.tsv directly from live counters + active debt tags.
 effect(mmap, fs_ro, fs_rw) fn ga_emit_debt(wctx:int, dang:int, dt_buf:int, sc:int) -> int =
   let mem = ga_get64(wctx, 144) in
   let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 2), 577, 420) in
@@ -830,7 +835,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:
              sys_write(fd, "  gs-atlas sync          # rescan code: add new, update edited, remove deleted fns\n", 83) +
              sys_write(fd, "  gs-atlas find <query>  # search all live functions, signatures, effects & /// docs\n", 85) +
              sys_write(fd, "  gs-atlas roadmap       # live code-bound roadmap\n", 51) +
-             sys_write(fd, "  gs-atlas debt          # live computed debt + @debt code annotations\n", 71) +
+             sys_write(fd, "  gs-atlas debt          # live computed debt + active annotations\n", 67) +
              sys_write(fd, "  gs-atlas check         # fail-closed verifier (wired in .githooks/pre-commit)\n\n", 81) in
     let w1 = sys_write(fd, "Live Codebase Snapshot:\n  gs_files=", 35) + ga_write_u64(fd, ga_get64(wctx, 16), sc) +
              sys_write(fd, " | std/*.gs=", 12) + ga_write_u64(fd, ga_get64(wctx, 24), sc) +
@@ -838,13 +843,14 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:
              sys_write(fd, " | foreign=", 11) + ga_write_u64(fd, ga_get64(wctx, 40), sc) +
              sys_write(fd, "\n  symbols=", 11) + ga_write_u64(fd, ga_get64(wctx, 48), sc) +
              sys_write(fd, " (documented=", 13) + ga_write_u64(fd, ga_get64(wctx, 56), sc) +
-             sys_write(fd, ") | @debt_tags=", 15) + ga_write_u64(fd, ga_get64(wctx, 64), sc) +
+             sys_write(fd, ") | debt_tags=", 14) + ga_write_u64(fd, ga_get64(wctx, 64), sc) +
+             sys_write(fd, " | callers=", 11) + ga_write_u64(fd, ga_get64(wctx, 432), sc) +
              sys_write(fd, " | roadmap=", 11) + ga_write_u64(fd, rdone, sc) +
              sys_write(fd, " DONE / ", 8) + ga_write_u64(fd, ropen, sc) +
              sys_write(fd, " OPEN | dangling_refs=", 22) + ga_write_u64(fd, dang, sc) in
-    let w2 = sys_write(fd, "\n\nActive Code-Bound Roadmap (evolution/atlas-roadmap.tsv):\n", 59) +
-             (rn > 0 ? sys_write(fd, rm_buf, rn > 4096 ? 4096 : rn) : 0) +
-             sys_write(fd, "\nConventions: document public fns with '/// <summary>', mark tech debt with '// @debt <msg>', then run 'gs-atlas sync'.\n", 120) in
+    let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO RSA/X25519/Ed25519)\n  Language freedom; policy voluntary in env | MD-free canonical truth (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n\nActive Code-Bound Roadmap (evolution/atlas-roadmap.tsv):\n", 362) +
+             (rn > 0 ? sys_write(fd, rm_buf, rn > 32768 ? 32768 : rn) : 0) +
+             sys_write(fd, "\nExternal projects: run 'gs-atlas sync' in any GS repo root to auto-bootstrap evolution/ and full map.\n", 103) in
     let cl = sys_close(fd) in
     (w0 + w1 + w2 + cl) & 0
   );
@@ -906,7 +912,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close) fn ga_do_sync(mem:int) -
   ) in
   let wsum = ga_emit_summary(fctx, rdone, ropen, dang, sc) in
   let wdebt = ga_emit_debt(wctx, dang, dt_buf, sc) in
-  let wboot = ga_emit_boot(wctx, rdone, ropen, dang, rm_buf, rn) in
+  let wboot = ga_emit_boot(fctx, rdone, ropen, dang, rm_buf, rn) in
   let wout = sys_write(1, "GS_ATLAS_SYNC=OK gs_files=", 26) + ga_write_u64(1, ga_get64(wctx, 16), sc) +
              sys_write(1, " std=", 5) + ga_write_u64(1, ga_get64(wctx, 24), sc) +
              sys_write(1, " parts=", 7) + ga_write_u64(1, ga_get64(wctx, 32), sc) +

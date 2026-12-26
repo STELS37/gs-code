@@ -5,26 +5,51 @@ Commands:
   gs-atlas sync          # rescan code: add new, update edited, remove deleted fns
   gs-atlas find <query>  # search all live functions, signatures, effects & /// docs
   gs-atlas roadmap       # live code-bound roadmap
-  gs-atlas debt          # live computed debt + @debt code annotations
+  gs-atlas debt          # live computed debt + active annotations
   gs-atlas check         # fail-closed verifier (wired in .githooks/pre-commit)
 
 Live Codebase Snapshot:
-  gs_files=646 | std/*.gs=91 | *-parts/=0 | foreign=2
-  symbols=29112 (documented=2698) | @debt_tags=6 | roadmap=3 DONE / 9 OPEN | dangling_refs=0
+  gs_files=642 | std/*.gs=92 | *-parts/=0 | foreign=0
+  symbols=33024 (documented=5267) | debt_tags=0 | callers=72190 | roadmap=14 DONE / 18 OPEN | dangling_refs=0
+
+Invariants:
+  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO RSA/X25519/Ed25519)
+  Language freedom; policy voluntary in env | MD-free canonical truth (tsv/txt) | zero_libc=1 DET=2/2
+  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0
 
 Active Code-Bound Roadmap (evolution/atlas-roadmap.tsv):
 # id	status	target_path	gate	title	metric_target
 GS-CHIEF-REV-1	DONE	tools/gs-swarm-daemon/gs_gsd_ctl.gs	gs-pre-commit	zero-libc gsd-ctl/gs-mcp-v2 + fast pre-commit gate	DET=2/2, zero_libc=1
 GS-ATLAS-1	DONE	tools/gs-atlas/gs_atlas.gs	gs-atlas check	Single Living Atlas: code-bound roadmap, 0-drift std/manifest.tsv, compact boot capsule	drift=0, boot<2K tok
-GS-ATLAS-2	DONE	tools/gs-atlas/gs_atlas.gs	gs-atlas sync	Universal Pure-GS Living CodeGraph: auto-syncs all fns (ADD/EDIT/DELETE), /// docs, effects, @debt tags & fail-closed roadmap check	drift=0, zero_libc=1, DET=2/2
-GS-CHIEF-REV-2	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status	Full gsd.service resident socket integration + RAM atlas queries	p95<5ms, submit-land<2s
-GS-PARTS-MERGE	OPEN	tools/gs-gso-linker	gs-atlas debt	Merge remaining *-parts/ directories into normal modules via default .o32 CAS relink	parts_dirs=0, warm<10ms
-GS-FOREIGN-ZERO	OPEN	tools/gs-spec-gen/gs_zero_foreign_guard.gs	gs-atlas debt	Retire final 2 fenced foreign files (src/native-tensor-cpu.c, tools/common/gs_tool_rt.h)	foreign_files=0
-GS-S123-CAP	OPEN	src/selfhost/source-inventory-builder.gs	gs --bootstrap	Lift S1/S2/S3 fixed table caps and report explicit E_S1_CAP instead of E_S1_PARSE	5/5 fixed-point
-GS-O32-CAS	OPEN	tools/gs-gso-linker	gs --det-compile	Wire incremental .o32 CAS chunk linking into default gs build	warm_link<10ms, DET=2/2
-GS-PURE-VPN-44	OPEN	std/net_tls.gs	gs-atlas check	Live Pure-GS VPN transport prototype (X25519 + ChaCha20/AES-GCM + decoy facade)	de3<->client live
-GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check	Stateless GSSR0001/GSSR0002 compute workers across de3 and de2	CPU de3 <60%
-GS-MULTIARCH-LIVE	OPEN	std/target_emit.gs	gs-atlas check	Real execution verification for aarch64 and wasm32 (beyond emit_only)	live exec PASS
-GS-BLIND-ARENA	OPEN	docs/LLM_SPEC.md	gs-spec --check	Honest Blind Agent Arena CI gate comparing <2K-token GS spec vs Rust/Go	CI green
+GS-ATLAS-2	DONE	tools/gs-atlas/gs_atlas.gs	gs-atlas sync	Universal Pure-GS Living CodeGraph: auto-syncs fns (ADD/EDIT/DELETE), /// docs, effects, active debt tags & fail-closed roadmap check	drift=0, zero_libc=1, DET=2/2
+GS-PARTS-MERGE	DONE	tools/gs-gso-linker	gs-atlas debt	All *-parts/ directories retired/merged across origin/main	parts_dirs=0
+GS-FOREIGN-ZERO	DONE	tools/gs-spec-gen/gs_zero_foreign_guard.gs	gs-atlas debt	Zero foreign source files in origin/main (.c/.h/.py/.sh/.s)	foreign_files=0, ASM_S=0, C=0, SH=0, PY=0
+GS-ASM-ZERO	DONE	std/target_emit.gs	gs-atlas check	Final assembly (.s) retired from origin/main (pure-GS selfhost)	ASM_S=0
+GS-S123-CAP	DONE	src/selfhost/source-inventory-builder.gs	gs --bootstrap	2M S1-S5 pipeline + 4M S3 16K cache (168.6x) + bootstrap/stages SHA256SUMS 7/7 OK	STAGES_SHA=7/7_OK, 5/5_fixed_point
+GS-MULTIARCH-LIVE	DONE	std/target_emit.gs	gs-atlas check	Live execution verified: wasm32 via node (42/42) & aarch64 via qemu-aarch64 (42/42)	live exec PASS
+GS-BLIND-ARENA	DONE	tools/gs-arena-gate/gs_blind_arena_gate.gs	gs-blind-arena-gate	Blind Arena gate (rc=0) & test-phase5-arena-scorer (p=62 f=0) verified live	CI green
+GS-V3-WAVE1	DONE	std/	gs-atlas check	Wave 1: 100% ///-docs across std/*.gs + strict std-docs-100pct-coverage	doc_pct=100%, FOREIGN=0, TRACKED<800
+GS-V3-WAVE3	DONE	tools/gs-spec-gen/gs_zero_foreign_guard.gs	gs-atlas debt	Wave 3: foreign_files=0 achieved, DIRS=3/3 gs_v3_all_waves_gate & 11/11 fleet_owner_window_v2_gate	foreign_files=0, DIRS=3/3, OW=11/11
+GS-V3-WAVE4	DONE	std/target_emit.gs	gs-atlas check	Wave 4: gs-v3-pkgs SHA=OK, gs-v3-wave4-multiarch SHA=OK, live wasm32/aarch64 exec 42/42	live exec PASS, pkgs=5/5
+GS-V3-WAVE5	DONE	tools/gs-arena-gate/gs_blind_arena_gate.gs	gs-blind-arena-gate	Wave 5: gs-v3-wave5-evolve SHA=OK, blind_arena rc=0, arena_scorer p=62/f=0	CI green, all_waves=5/5
+GS-SUGAR-1	DONE	tools/gs-sugar/gs_sugar.gs	gs-sugar	Wave 2 GS Surface v1: pure-GS @cstr/@wstr compile-time macro transpiler	zero_libc=1, DET=2/2
+GS-ATLAS-CANON	IN_PROGRESS	tools/gs-atlas/gs_atlas.gs	gs-atlas check	MD-free canonical living atlas: 0 false debt tags, embedded full roadmap + invariants, external repo auto-sync, 4/4 fleet rollout	debt_tags=0, MD_FREE=1, DET=2/2, 4/4
+GS-ATLAS-UNUSED	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas debt	Zero-ref/dead-file detector (UNUSED=1) in pure-GS atlas using symbols+callers+imports so unused files are pruned immediately	dead_files_reported=100%, DET=2/2, zero_libc=1
+GS-ATLAS-GC-QUARANTINE	OPEN	tools/gs-atlas/gs_atlas.gs	gs-atlas debt	Grace-period auto-GC (first_seen_unused_ts, 72h/7d default, --dry-run default then --apply) with fail-closed protected-path and dirty-tree guards	fail_closed=100%, DET=2/2, zero_libc=1
+GS-REV-P1	IN_PROGRESS	tools/gs-gso-linker	gs-atlas check	Phase 1 (Release the Handbrake): .o32 CAS <10ms, dynamic S1 + DCE, native gs.elf, single check graph <1s	TRACKED_ELF=7, pre-commit<1s
+GS-REV-P2	IN_PROGRESS	std/target_emit.gs	gs-atlas check	Phase 2 (Language for AI): unified Typed IR (x86_64/AArch64/WASM32), struct/enum/slice/str/f32/f64, PQC-Only, Blind A/B	ASM_S=0, 3_backends_full
+GS-CHIEF-REV-2	IN_PROGRESS	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status	Phase 3 (Live Swarm): gsd.service 4/4 fleet uptime + APW1 WAL + embedded RAM atlas queries	4/4_live, p95<5ms, submit-land<2s
+GS-O32-CAS	IN_PROGRESS	tools/gs-gso-linker	gs --det-compile	Finish default .o32 CAS linking across all CLI routes (<10ms warm)	warm_link<10ms, DET=2/2
+GS-PURE-VPN-44	IN_PROGRESS	apps/pure-gs/myvpn/pqc_vpn_proto.gs	gs-atlas check	Pure-GS PQC-Only VPN: FIPS 202 SHAKE256 + ChaCha20-Poly1305 + ML-KEM-768/1024 + ML-DSA-65/87 (NO X25519)	PQC-Only, de3<->client live
+GS-CHECK-EXEC	IN_PROGRESS	tools/gs-runner/gs_runner.gs	gs-runner --selftest	Unified pure-GS direct-argv runner (gs_runner --run-tsv, env -i PATH="") replacing sh -c across ci/checks.tsv	zero_sh_direct_exec, DET=2/2
+GS-CAS-RUNNER-ZERO-SH	IN_PROGRESS	tools/gs-runner/gs_runner.gs	gs-runner --selftest	Native zero-/bin/sh warm CAS template executor (CAS=/ELF=/OUT=) in gs_runner --run-tsv	zero_sh_cas_exec, DET=2/2
+GS-STD-CONTRACT-EFFECT-AUDIT	IN_PROGRESS	std/frame_abi_eof_strict_contract.gs	gs-runner --run-tsv	Audit and fix E_CLI_NO_EFFECT mismatches on pure library std/ contract rows in ci/checks.tsv	direct_ok=6/6, fl=0
+GS-STDLIB-SHOWCASE	IN_PROGRESS	std/manifest.tsv	gs-seed --det-compile	Applied stdlib showcase (top-10 everyday tasks, PQC-Only, verified live compile)	10/10_compile_DET=2/2, zero_libc=1, PQC-Only
+GS-REV-P3	OPEN	tools/gs-swarm-daemon/gsd_resident.gs	gsd-ctl status	Phase 3 (Live Swarm 1000): gsd.service source of truth (query/lease/OCC submit/land), GSSR pool de2/de3/ru1/ru2	p95<2ms, 4_node_pool
+GS-REV-P4	OPEN	std/net_tls.gs	gs-atlas check	Phase 4 (Reality Exam): Office Managers/GreenChat + Pure-GS VPN PQC-Only + 60 FPS game	PQC-Only, 60FPS_16.7ms
+GS-GSSR-WORKERS	OPEN	std/gssr_worker_dispatch.gs	gs-atlas check	Stateless GSSR0001/GSSR0002 compute workers across de2/de3/ru1/ru2	CPU de3 <60%
+GS-RETIRE-SCRIPTS-GS	OPEN	scripts/gs	gs-atlas check	Retire remaining scripts/gs wrapper into native gs.elf with 0 live fleet refs	SCRIPTS_GS_LOC=0, sh=0
+GS-FLEET-SBIN-ZERO-LIBC	OPEN	tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs	gsd-ctl status	Migrate remaining legacy /usr/local/sbin/*.sh & systemd helpers across 4/4 fleet to zero-libc ELFs	sbin_sh=0, NRestarts=0_4of4
+GS-CI-SH-FREE-TSV	OPEN	ci/checks.tsv	gs-runner --run-tsv	Convert shell-wrapped CAS boilerplate rows in ci/checks.tsv to declarative direct-argv specs without /bin/sh	shell_rows=0, full_tsv<1s
 
-Conventions: document public fns with '/// <summary>', mark tech debt with '// @debt <msg>', then run 'gs-atlas sync'.
+External projects: run 'gs-atlas sync' in any GS repo root to auto-bootstrap evolution/ and full map.
