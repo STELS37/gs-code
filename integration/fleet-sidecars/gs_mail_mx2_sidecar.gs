@@ -1,5 +1,5 @@
 // Pure zero-libc gs-mail-mx2 inbound policy guard sidecar.
-fn solve(spf_ok:int, dkim_ok:int, rate_ok:int, queue_depth:int, tls_ok:int, auth_err:int) -> int =
+fn w32_mail_mx2_s_7_solve(spf_ok:int, dkim_ok:int, rate_ok:int, queue_depth:int, tls_ok:int, auth_err:int) -> int =
   auth_err != 0 ? 10 :
   tls_ok == 0 ? 11 :
   queue_depth > 1000 ? 12 :

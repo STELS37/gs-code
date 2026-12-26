@@ -235,7 +235,7 @@ fn gesdw16_run_serve(b:int, port:int) -> int =
   (c1 >= 0 && c2 >= 0 && cl == 0) ? 0 : 1;
 
 effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
-fn run_selftest(b:int) -> int =
+fn w32_effect_sec_5_run_selftest(b:int) -> int =
   let z0 = buf_set_byte(b, 3000, 123) in
   let z1 = z0 != 999999 ? buf_set_byte(b, 3001, 125) : 0 in
   let crc1 = z1 != 999999 ? wal_encode(b, 1024, 1, 2, 0) : -1 in
@@ -258,8 +258,8 @@ effect(net_tcp, fs_rw, read, write, close, mmap, exit_group)
 fn main(argc_dummy:int) -> int =
   let b = sys_mmap_rw(16384) in
   let argc = cli_argc() in
-  argc < 2 ? run_selftest(b) :
-  argv_eq_selftest(1) == 1 ? run_selftest(b) :
+  argc < 2 ? w32_effect_sec_5_run_selftest(b) :
+  argv_eq_selftest(1) == 1 ? w32_effect_sec_5_run_selftest(b) :
   (argv_eq_serve(1) == 1 && argc == 4) ? (
     let port = iterate(parse_port_step, 6, 0, b) in
     (port > 0 && port <= 65535) ? gesdw16_run_serve(b, port) : 2

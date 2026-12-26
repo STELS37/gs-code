@@ -809,7 +809,7 @@ fn step_contains(b:int, i:int) -> int =
   );
 
 effect(mmap)
-fn buf_contains(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
+fn w32_pkg_cli_wo_8_buf_contains(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 85360, hay) in
   let z1 = bslice_put_u64_le_ret(z0, 85368, hl) in
   let z2 = bslice_put_u64_le_ret(z1, 85376, nd) in
@@ -906,7 +906,7 @@ fn write_gsobj01(b:int, path_off:int, rev:int, meta_off:int, meta_len:int) -> in
   write_file(z8, path_off, 65536, 56 + meta_len);
 
 effect(mmap, openat, close, proc, exit_group)
-fn run_child(b:int, sub_off:int, req_arg:int, env_store_off:int) -> int =
+fn w32_pkg_cli_wo_8_run_child(b:int, sub_off:int, req_arg:int, env_store_off:int) -> int =
   let a0 = bslice_put_u64_le_ret(b, 81920, b + 4400) in
   let a1 = bslice_put_u64_le_ret(a0, 81928, b + 40) in
   let a2 = bslice_put_u64_le_ret(a1, 81936, b + sub_off) in
@@ -1289,18 +1289,18 @@ fn run_all(b:int) -> int =
   let w7 = write_gsobj01(bm + (w0 & 0), 392, 7, 976, 213) in
   (w0 != 1 || w7 != 1) ? fail_step(b, 1) : (
     // 1. work anchor
-    let rc1 = run_child(b, 48, 0, 112) in
+    let rc1 = w32_pkg_cli_wo_8_run_child(b, 48, 0, 112) in
     rc1 != 0 ? fail_step(b, 2) : (
       // 2. work inspect
       let wi = write_file(b, 448, 1192, 304) in
-      let rc2 = run_child(b + (wi & 0), 56, 1, 112) in
+      let rc2 = w32_pkg_cli_wo_8_run_child(b + (wi & 0), 56, 1, 112) in
       rc2 != 0 ? fail_step(b, 3) : (
         // 3. work propose + exact FIPS 180-4 SHA-256 handoffId check
         let wp = write_file(b, 448, 1496, 344) in
         let sh = sha256_domain(b + (wp & 0), 4210988188890395495, 7, 1496, 344, 82960) in
-        let rc3 = run_child(b + (sh & 0), 64, 1, 112) in
+        let rc3 = w32_pkg_cli_wo_8_run_child(b + (sh & 0), 64, 1, 112) in
         let o3 = read_out(b) in
-        (rc3 != 0 || o3 <= 0 || buf_contains(b, 73728, o3, 82960, 64) != 1) ? fail_step(b, 4) : (
+        (rc3 != 0 || o3 <= 0 || w32_pkg_cli_wo_8_buf_contains(b, 73728, o3, 82960, 64) != 1) ? fail_step(b, 4) : (
           // 4. work review + exact FIPS 180-4 SHA-256 reviewId & semanticHash check
           let r0 = cp_bytes(b, 69632, 1840, 279) in
           let r1 = cp_bytes(r0, 69632 + 279, 82960, 64) in
@@ -1309,9 +1309,9 @@ fn run_all(b:int) -> int =
           let wr = write_file(r2, 448, 69632, rlen) in
           let sr = sha256_domain(r2 + (wr & 0), 4209025504833794919, 7, 69632, rlen, 83024) in
           let ss = sha256_domain(r2 + (sr & 0), 4208734134269211495, 7, 69632, rlen, 83088) in
-          let rc4 = run_child(r2 + (ss & 0), 72, 1, 112) in
+          let rc4 = w32_pkg_cli_wo_8_run_child(r2 + (ss & 0), 72, 1, 112) in
           let o4 = read_out(r2) in
-          (rc4 != 0 || o4 <= 0 || buf_contains(r2, 73728, o4, 83024, 64) != 1 || buf_contains(r2, 73728, o4, 83088, 64) != 1) ? fail_step(r2, 5) : (
+          (rc4 != 0 || o4 <= 0 || w32_pkg_cli_wo_8_buf_contains(r2, 73728, o4, 83024, 64) != 1 || w32_pkg_cli_wo_8_buf_contains(r2, 73728, o4, 83088, 64) != 1) ? fail_step(r2, 5) : (
             // 5. work compose
             let c0 = cp_bytes(r2, 69632, 2128, 279) in
             let c1 = cp_bytes(c0, 69632 + 279, 82960, 64) in
@@ -1320,31 +1320,31 @@ fn run_all(b:int) -> int =
             let c4 = cp_bytes(c3, 69632 + 279 + 64 + 15 + 64, 2424, 2) in
             let clen = 279 + 64 + 15 + 64 + 2 in
             let wc = write_file(c4, 448, 69632, clen) in
-            let rc5 = run_child(c4 + (wc & 0), 80, 1, 112) in
+            let rc5 = w32_pkg_cli_wo_8_run_child(c4 + (wc & 0), 80, 1, 112) in
             let o5 = read_out(c4) in
-            (rc5 != 0 || o5 <= 0 || buf_contains(c4, 73728, o5, 4248, 10) != 1) ? fail_step(c4, 6) : (
+            (rc5 != 0 || o5 <= 0 || w32_pkg_cli_wo_8_buf_contains(c4, 73728, o5, 4248, 10) != 1) ? fail_step(c4, 6) : (
               // 6. negative: compose missing reviewId
               let wn1 = write_file(c4, 448, 2432, 424) in
-              let rc6 = run_child(c4 + (wn1 & 0), 80, 1, 112) in
+              let rc6 = w32_pkg_cli_wo_8_run_child(c4 + (wn1 & 0), 80, 1, 112) in
               rc6 == 0 ? fail_step(c4, 7) : (
                 // 7. negative: compose tampered review JSON
                 let wt = write_file(c4, 512, 4056, 8) in
                 let wn2 = write_file(c4 + (wt & 0), 448, 2856, 424) in
-                let rc7 = run_child(c4 + (wn2 & 0), 80, 1, 112) in
+                let rc7 = w32_pkg_cli_wo_8_run_child(c4 + (wn2 & 0), 80, 1, 112) in
                 rc7 == 0 ? fail_step(c4, 8) : (
                   // 8. negative: compose symlinked review JSON (O_NOFOLLOW)
                   let ws = write_file(c4, 616, 4064, 181) in
                   let ul = fx_unlink(c4 + (ws & 0) + 656) in
                   let sl = fx_symlink(c4 + (ul & 0) + 616, c4 + 656) in
                   let wn3 = write_file(c4 + (sl & 0), 448, 3280, 424) in
-                  let rc8 = run_child(c4 + (wn3 & 0), 80, 1, 112) in
+                  let rc8 = w32_pkg_cli_wo_8_run_child(c4 + (wn3 & 0), 80, 1, 112) in
                   rc8 == 0 ? fail_step(c4, 9) : (
                     // 9. negative: stale anchor on review
                     let wn4 = write_file(c4, 448, 3704, 346) in
-                    let rc9 = run_child(c4 + (wn4 & 0), 72, 1, 112) in
+                    let rc9 = w32_pkg_cli_wo_8_run_child(c4 + (wn4 & 0), 72, 1, 112) in
                     rc9 == 0 ? fail_step(c4, 10) : (
                       // 10. negative: .. traversal in GS_CODE_COMPILER_STORE
-                      let rc10 = run_child(c4, 72, 1, 160) in
+                      let rc10 = w32_pkg_cli_wo_8_run_child(c4, 72, 1, 160) in
                       rc10 == 0 ? fail_step(c4, 11) : (
                         // 11. owner_lock TTL & depends_on DAG cycle check
                         check_dag_and_ttl(0) != 1 ? fail_step(c4, 12) : (
@@ -1359,10 +1359,10 @@ fn run_all(b:int) -> int =
                             let rc14 = run_mv(mh2, 1) in
                             let o14 = read_out(mh2) in
                             (rc14 != 3 || o14 <= 0 ||
-                             buf_contains(mh2, 73728, o14, 83024, 64) != 1 ||
-                             buf_contains(mh2, 73728, o14, 83088, 64) != 1 ||
-                             buf_contains(mh2, 73728, o14, 4664, 19) != 1 ||
-                             buf_contains(mh2, 73728, o14, 4688, 26) != 1) ? fail_step(mh2, 14) : (
+                             w32_pkg_cli_wo_8_buf_contains(mh2, 73728, o14, 83024, 64) != 1 ||
+                             w32_pkg_cli_wo_8_buf_contains(mh2, 73728, o14, 83088, 64) != 1 ||
+                             w32_pkg_cli_wo_8_buf_contains(mh2, 73728, o14, 4664, 19) != 1 ||
+                             w32_pkg_cli_wo_8_buf_contains(mh2, 73728, o14, 4688, 26) != 1) ? fail_step(mh2, 14) : (
                               // 15. source-level contracts #1..#8 (replaces test-pkg-cli-contracts.py)
                               check_source_contracts(mh2) != 1 ? fail_step(mh2, 15) : (
                                 // 16. live CLI fail-closed: work bogus & evolution unknown-op /tmp
@@ -1376,8 +1376,8 @@ fn run_all(b:int) -> int =
                                   let leftover = fx_open_nf(mh2 + 705296) in
                                   let lc = leftover >= 0 ? fx_close(leftover) : 0 in
                                   (rc17 != 0 || o17 <= 0 || leftover >= 0 ||
-                                   buf_contains(mh2 + (lc & 0), 73728, o17, 705232, 18) != 1 ||
-                                   buf_contains(mh2, 73728, o17, 705264, 18) != 1) ? fail_step(mh2, 17) : (
+                                   w32_pkg_cli_wo_8_buf_contains(mh2 + (lc & 0), 73728, o17, 705232, 18) != 1 ||
+                                   w32_pkg_cli_wo_8_buf_contains(mh2, 73728, o17, 705264, 18) != 1) ? fail_step(mh2, 17) : (
                                     let _ip10 = init_parity10(mh2) in
                                     let _ib21 = init_banner21(mh2 + (_ip10 & 0)) in
                                     let p10b = mh2 + ((_ip10 + _ib21) & 0) in
