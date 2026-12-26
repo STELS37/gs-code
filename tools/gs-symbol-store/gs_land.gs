@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "std/arena.gs"
 import "gs_symstore_cas_common.gs"
 effect(mmap) fn w28_land_bsb_p8(p:int, o:int, v:int) -> int =
   (buf_set_byte(p,o,v&255)+buf_set_byte(p,o+1,(v>>8)&255)+buf_set_byte(p,o+2,(v>>16)&255)+buf_set_byte(p,o+3,(v>>24)&255)+buf_set_byte(p,o+4,(v>>32)&255)+buf_set_byte(p,o+5,(v>>40)&255)+buf_set_byte(p,o+6,(v>>48)&255)+buf_set_byte(p,o+7,(v>>56)&255)) & 0;
@@ -201,13 +202,13 @@ fn check_hex64(st:int, off:int) -> int =
    check_hex8(st, off + 48) &
    check_hex8(st, off + 56));
 
-fn w23_gs_land_d99c9f_parse_dec_step(acc:int, i:int, st:int, off:int, len:int) -> int =
-  (i >= len || acc < 0) ? acc :
-  (let c = buf_byte(st, off + i) in
-   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - 1));
-
+effect(mmap)
+/// Strictly parses an unsigned decimal integer at st+off..off+len via std/arena.gs:k_parse_i64; returns -1 on empty/non-digit.
 fn parse_dec(st:int, off:int, len:int) -> int =
-  len <= 0 ? (0 - 1) : iterate(w23_gs_land_d99c9f_parse_dec_step, len, 0, st, off, len);
+  (len <= 0 || buf_byte(st, off) == 45) ? (0 - 1) : (
+    let v = k_parse_i64(st, off, len, st + 4608) in
+    (k_get_u32_le(st + 4608, 8) == 1 && k_get_u32_le(st + 4608, 12) == 0) ? v : (0 - 1)
+  );
 
 effect(mmap) fn w28_land_copy_argv_step(st:int, j:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :

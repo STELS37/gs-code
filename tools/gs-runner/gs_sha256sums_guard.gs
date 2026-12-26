@@ -3,6 +3,8 @@
 // asserts EXACTLY 1 file named "SHA256SUMS" at "bootstrap/stages/SHA256SUMS".
 // Profile: strict default (openat, getdents64, close, write, mmap, exit_group).
 
+import "std/slice.gs"
+
 fn w28_shag_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 fn w28_shag_wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
 fn w28_shag_sget(st:int, slot:int) -> int =
@@ -37,14 +39,6 @@ fn w28_shag_sset(st:int, slot:int, v:int) -> int =
 //   6144..7167 : "SHA256SUMS" literal
 //   8192..73727: getdents64 buffer (65536 B)
 //   131072..   : dir stack, 2048 slots * 512 B = 1 MiB (max path 511 B)
-
-fn w28_shag_cstr_len_step(acc:int, i:int, p:int) -> int =
-  acc < 0 ? acc :
-  w28_shag_ub(p, i) == 0 ? (0 - 1 - i) : i;
-
-fn w28_shag_cstr_len(p:int) -> int =
-  let r = iterate(w28_shag_cstr_len_step, 512, 0, p) in
-  r < 0 ? (0 - 1 - r) : 512;
 
 fn w28_shag_copy_b_step(dst:int, i:int, src:int) -> int =
   let u = w28_shag_wb(dst, i, w28_shag_ub(src, i)) in
@@ -119,7 +113,7 @@ fn w28_shag_dirent_step(acc:int, i:int, st:int) -> int =
   reclen <= 0 ? (let _u = w28_shag_sset(st, 5, dlen) in acc + (_u & 0)) :
   let dtype = w28_shag_ub(b, pos + 18) in
   let nptr = b + pos + 19 in
-  let nlen = w28_shag_cstr_len(nptr) in
+  let nlen = bslice_cstr_len(nptr, 512) in
   let _np = w28_shag_sset(st, 5, pos + reclen) in
   (w28_shag_is_dot(nptr, nlen) == 1 || w28_shag_is_dotdot(nptr, nlen) == 1) ? (acc + (_np & 0)) :
   let rel_len = build_rel(st, nptr, nlen) in
@@ -150,7 +144,7 @@ effect(openat, getdents64, close, mmap) fn w28_shag_walk_step(acc:int, i:int, st
   let ntop = top - 1 in
   let _st0 = w28_shag_sset(st, 0, ntop) in
   let src = st + 131072 + ntop * 512 in
-  let rlen = w28_shag_cstr_len(src) in
+  let rlen = bslice_cstr_len(src, 512) in
   let _cr = w28_shag_copy_b(st + 2048, src, rlen) in
   let _cz = w28_shag_wb(st + 2048, rlen, 0) in
   let _rl = w28_shag_sset(st, 7, rlen) in
@@ -203,7 +197,7 @@ effect(write, mmap) fn emit_count_line(st:int, fc:int) -> int =
 
 effect(openat, getdents64, close, write, mmap, exit_group) fn set_root_arg(st:int) -> int =
   let ap = cli_argv_ptr(1) in
-  let al = w28_shag_cstr_len(ap) in
+  let al = bslice_cstr_len(ap, 512) in
   let _c = w28_shag_copy_b(st + 1024, ap, al) in
   let _z = w28_shag_wb(st + 1024, al, 0) in
   w28_shag_sset(st, 11, al + ((_c + _z) & 0));
