@@ -4098,6 +4098,15 @@ jobs:
       - name: Verify systemd-networkd-tun-hdr-pure-gs pure-GS gate
         run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-tun-hdr-pure-gs/systemd_networkd_tun_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '758f92fa7d2297286444412de8e9cba1fe624f740f3d421a6ba1e7df3aa8b64e'
 
+      - name: Verify consul-hcl-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/consul-hcl-cfg-hdr-pure-gs/consul_hcl_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '7289407dada284380a3ddc8419536f82d5bcc693c092e1ef98f6871a26b48f1e'
+      - name: Verify mimir-yaml-cfg-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/mimir-yaml-cfg-hdr-pure-gs/mimir_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '390970b27f517a16cb48b628a2106ecf82cf5a307ae0a95f55336f61c970e74c'
+      - name: Verify netgroup-etc-linux-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/netgroup-etc-linux-hdr-pure-gs/netgroup_etc_linux_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '49e388c4892df941aa2f04e2a705f6526b76148224980d81f4e2207cde9cdab9'
+      - name: Verify systemd-networkd-gre-hdr-pure-gs pure-GS gate
+        run: (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-networkd-gre-hdr-pure-gs/systemd_networkd_gre_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 | grep -qx '588b4a9ca369b0c58b05e0d1e234f3ae097e60d26bb93dc0a9dc75eee748ab9f'
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
