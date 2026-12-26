@@ -61,20 +61,32 @@ effect(mmap) fn s256_init(c:int) -> int =
   (_k0+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
 effect(mmap) fn sspw16_s256_exp_2x_s(acc:int, i:int, c:int) -> int =
-  let idx0 = 16 + i * 2 in
-  let idx1 = idx0 + 1 in
-  let w15a = sspw16_s256_ld_w32(c, 640, idx0 - 15) in
-  let w2a = sspw16_s256_ld_w32(c, 640, idx0 - 2) in
-  let s0a = (((w15a >> 7) | (w15a << 25)) ^ ((w15a >> 18) | (w15a << 14)) ^ (w15a >> 3)) & 4294967295 in
-  let s1a = (((w2a >> 17) | (w2a << 15)) ^ ((w2a >> 19) | (w2a << 13)) ^ (w2a >> 10)) & 4294967295 in
-  let w0 = (sspw16_s256_ld_w32(c, 640, idx0 - 16) + s0a + sspw16_s256_ld_w32(c, 640, idx0 - 7) + s1a) & 4294967295 in
-  let w15b = sspw16_s256_ld_w32(c, 640, idx1 - 15) in
-  let w2b = (idx1 - 2 == idx0) ? w0 : sspw16_s256_ld_w32(c, 640, idx1 - 2) in
-  let s0b = (((w15b >> 7) | (w15b << 25)) ^ ((w15b >> 18) | (w15b << 14)) ^ (w15b >> 3)) & 4294967295 in
-  let s1b = (((w2b >> 17) | (w2b << 15)) ^ ((w2b >> 19) | (w2b << 13)) ^ (w2b >> 10)) & 4294967295 in
-  let w1 = (sspw16_s256_ld_w32(c, 640, idx1 - 16) + s0b + sspw16_s256_ld_w32(c, 640, idx1 - 7) + s1b) & 4294967295 in
-  let _s = buf_set_u64(c, 640 + (idx0 >> 1) * 8, w0 | (w1 << 32)) in
-  acc + (_s & 0);
+  let bp = 704 + i * 16 in
+  let p_m16 = buf_u64(c, bp - 64) in
+  let p_m14 = buf_u64(c, bp - 56) in
+  let p_m12 = buf_u64(c, bp - 48) in
+  let p_m8  = buf_u64(c, bp - 32) in
+  let p_m6  = buf_u64(c, bp - 24) in
+  let p_m4  = buf_u64(c, bp - 16) in
+  let p_m2  = buf_u64(c, bp - 8) in
+  let w16a = p_m16 & 4294967295 in
+  let w15a = (p_m16 >> 32) & 4294967295 in
+  let w7a  = (p_m8 >> 32) & 4294967295 in
+  let w2a  = p_m2 & 4294967295 in
+  let w0 = (w16a + ((((w15a >> 7) | (w15a << 25)) ^ ((w15a >> 18) | (w15a << 14)) ^ (w15a >> 3)) & 4294967295) + w7a + ((((w2a >> 17) | (w2a << 15)) ^ ((w2a >> 19) | (w2a << 13)) ^ (w2a >> 10)) & 4294967295)) & 4294967295 in
+  let w15b = p_m14 & 4294967295 in
+  let w7b  = p_m6 & 4294967295 in
+  let w2b  = (p_m2 >> 32) & 4294967295 in
+  let w1 = (w15a + ((((w15b >> 7) | (w15b << 25)) ^ ((w15b >> 18) | (w15b << 14)) ^ (w15b >> 3)) & 4294967295) + w7b + ((((w2b >> 17) | (w2b << 15)) ^ ((w2b >> 19) | (w2b << 13)) ^ (w2b >> 10)) & 4294967295)) & 4294967295 in
+  let _s0 = buf_set_u64(c, bp, w0 | (w1 << 32)) in
+  let w15c = (p_m14 >> 32) & 4294967295 in
+  let w7c  = (p_m6 >> 32) & 4294967295 in
+  let w2 = (w15b + ((((w15c >> 7) | (w15c << 25)) ^ ((w15c >> 18) | (w15c << 14)) ^ (w15c >> 3)) & 4294967295) + w7c + ((((w0 >> 17) | (w0 << 15)) ^ ((w0 >> 19) | (w0 << 13)) ^ (w0 >> 10)) & 4294967295)) & 4294967295 in
+  let w15d = p_m12 & 4294967295 in
+  let w7d  = p_m4 & 4294967295 in
+  let w3 = (w15c + ((((w15d >> 7) | (w15d << 25)) ^ ((w15d >> 18) | (w15d << 14)) ^ (w15d >> 3)) & 4294967295) + w7d + ((((w1 >> 17) | (w1 << 15)) ^ ((w1 >> 19) | (w1 << 13)) ^ (w1 >> 10)) & 4294967295)) & 4294967295 in
+  let _s1 = buf_set_u64(c, bp + 8, w2 | (w3 << 32)) in
+  acc + ((_s0 + _s1) & 0);
 
 effect(mmap) fn sspw16_s256_rnd_8x_s(acc:int, i:int, c:int) -> int =
   let o = i * 32 in
@@ -129,7 +141,7 @@ effect(mmap) fn s256_compress_ptr(c:int, src:int) -> int =
     buf_set_u64(c, 680, sspw16_s256_bswap32(q5 & 4294967295) | (sspw16_s256_bswap32((q5 >> 32) & 4294967295) << 32)) +
     buf_set_u64(c, 688, sspw16_s256_bswap32(q6 & 4294967295) | (sspw16_s256_bswap32((q6 >> 32) & 4294967295) << 32)) +
     buf_set_u64(c, 696, sspw16_s256_bswap32(q7 & 4294967295) | (sspw16_s256_bswap32((q7 >> 32) & 4294967295) << 32)) in
-  let _e = iterate(sspw16_s256_exp_2x_s, 24, 0, c + (_l & 0)) in
+  let _e = iterate(sspw16_s256_exp_2x_s, 12, 0, c + (_l & 0)) in
   let h0 = s256_get_u32(c, 0) in let h1 = s256_get_u32(c, 4) in
   let h2 = s256_get_u32(c, 8) in let h3 = s256_get_u32(c, 12) in
   let h4 = s256_get_u32(c, 16) in let h5 = s256_get_u32(c, 20) in
