@@ -314,3 +314,9 @@ if [ -x "$ROOT/integration/docs-parity-gate/gs_docs_parity_gate.elf" ]; then
   env -i PATH="" "$ROOT/integration/docs-parity-gate/gs_docs_parity_gate.elf" "$ROOT"
 fi
 exec sh "$ROOT/scripts/gs-self-test.sh"
+h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/coredns-zonefile-hdr-pure-gs/coredns_zonefile_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "9459e7ce4cbd8a7b9aace790e34be8cfc4d500ee1b162f4e94399b5a3a81bc71" ] || exit 1
+h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/isort-cfg-hdr-pure-gs/isort_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "8f9f66cd455739c0081bfaa851f45800448cd57244418ab0c722955491053626" ] || exit 1
+h=$({ printf '\000\004\000\000\000\000\000\000'; dd if=/dev/zero bs=4096 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-can-hdr-pure-gs/systemd_networkd_can_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "361c429c4846eef6d2e5747945e8a17b932f1c1db819044a04c5e9510e78c719" ] || exit 1
+h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/systemd-networkd-hsr-hdr-pure-gs/systemd_networkd_hsr_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "02fa6dbbfe49060cf82d1078de5697c76adec5ab6880b4fd804477486b8c5766" ] || exit 1
+h=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | ./selfhost-pure-gs/integrations/zipkin-yaml-cfg-hdr-pure-gs/zipkin_yaml_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1); [ "$h" = "4148a98b27c64b66e1c31ee9f684e57dd0ea4ed8e3e29a1706ec8abb126e07a5" ] || exit 1
+exit 0
