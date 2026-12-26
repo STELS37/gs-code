@@ -37,7 +37,7 @@ MORATORIUM = ROOT / "scripts" / "check-phase0-moratorium.sh"
 NUM_MSGS = 256
 FRAME_GEO = 1296
 FRAME_MAGIC = 1196639793  # "GSF1"
-SCALAR_ORDINAL = 18
+SCALAR_ORDINAL = 8
 SALT = 777
 
 CHANNELS = {1: "general", 2: "support", 3: "finance", 4: "security"}
