@@ -3443,6 +3443,42 @@
         "CAS=\"${GS_CAS_DIR:-.gs-cache/cas}/gs_topology_guard.elf\"; mkdir -p \"$(dirname \"$CAS\")\"; if [ ! -x \"$CAS\" ] || [ tools/gs-arena-gate/gs_topology_guard.gs -nt \"$CAS\" ]; then nice -n 10 ./bootstrap/gs-seed.x86_64.elf --det-compile tools/gs-arena-gate/gs_topology_guard.gs \"$CAS\" --no-isolate --regions 0 --scalars 0 >/dev/null && chmod +x \"$CAS\"; fi; OUT=$(env -i PATH=\"\" \"$CAS\" | od -An -td8 | tr -d \" \\n\"); test \"$OUT\" = \"0\" && FC=$(git ls-files | wc -l | tr -d \" \"); SC=$(git ls-files | grep -E \"(^|/)SHA256SUMS$\" | wc -l | tr -d \" \"); test \"$FC\" -lt 1200 && test \"$SC\" -le 40"
       ],
       "status": "active"
+    },
+    {
+      "id": "gs-mcp-v2-cocompiler-oracle-e2e",
+      "category": "mcp-oracle",
+      "source": "std/gmc_oracle.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/gmc_core.gs",
+        "std/gmc_oracle.gs",
+        "std/gmc_mcp.gs",
+        "std/gs_multicall.gs",
+        "std/swarm_epoch.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "gs mcp v2 dynamic harness eval, verify_laws pos/neg, multiline mock_effects, exact E_UNDEFINED_SYMBOL fallback diagnostic, and zero-byte temp cleanup under empty env"
+      },
+      "real_failures": [
+        "mcp_eval_harness_regression",
+        "mcp_mock_effects_truncation_or_escape_bug",
+        "mcp_missing_mock_diagnostic_masked_by_raw_effect_annotation",
+        "mcp_harness_temp_file_leak"
+      ],
+      "verified_at": "2026-12-26",
+      "max_age_days": 30,
+      "mandatory": true,
+      "legacy_obligations": [
+        "ci_obligation_integrity"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gs_mcp_gate_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; cat std/gmc_core.gs std/gmc_oracle.gs std/gmc_mcp.gs std/gs_multicall.gs > \"$TMPD/gmc.gs\"; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --compile \"$TMPD/gmc.gs\" \"$TMPD/gmc.elf\" --cli --no-isolate >/dev/null; printf 'fn target_fn(x: int) -> int = eff_stub(x) + 2;\\n' > \"$TMPD/eff.gs\"; R1=$(printf '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_shard_id\",\"args\":\"261\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R2=$(printf '{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_occ_decide\",\"args\":\"10, 10, 20\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R3=$(printf '{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_verify_laws\",\"arguments\":{\"path\":\"std/swarm_epoch.gs\",\"symbol\":\"swarm_occ_decide\",\"args\":\"10, 99, 20\"}}}\\n' | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R4=$(printf '{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"target_fn\",\"args\":\"10\",\"mock_effects\":\"fn helper_a(x: int) -> int = x * 3;\\\\nfn eff_stub(x: int) -> int = helper_a(x) + 10;\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); R5=$(printf '{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"gs_eval\",\"arguments\":{\"path\":\"%s/eff.gs\",\"symbol\":\"target_fn\",\"args\":\"10\"}}}\\n' \"$TMPD\" | env -i PATH=\"\" \"$TMPD/gmc.elf\" mcp); printf \"%s\" \"$R1\" | grep -q '\"exit_code\":5' && printf \"%s\" \"$R2\" | grep -q '\"exit_code\":0' && printf \"%s\" \"$R3\" | grep -q '\"exit_code\":1' && printf \"%s\" \"$R4\" | grep -q '\"exit_code\":42' && printf \"%s\" \"$R5\" | grep -q 'E_UNDEFINED_SYMBOL' && printf \"%s\" \"$R5\" | grep -q 'undefined_symbol:eff_stub' && test ! -s /tmp/gs_mcp_harness.gs && test ! -s /tmp/gs_mcp_harness.elf && test ! -s /tmp/gs_mcp_harness_chk.gs && echo \"GS_MCP_V2_ORACLE_GATE_PASS\""
+      ],
+      "status": "active"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",

@@ -536,13 +536,44 @@ gmc_b(st, p+9) == 101 && gmc_b(st, p+10) == 99 && gmc_b(st, p+11) == 116 &&
 gmc_b(st, p+12) == 115 && gmc_b(st, p+13) == 34 && gmc_b(st, p+14) == 58) ?
 (let q = (p + 15 < endp && gmc_b(st, p+15) == 32) ? (p + 16) : (p + 15) in
 (q < endp && gmc_b(st, q) == 34) ? (q + 1) : 0) : 0;
+fn gmc_copy_mock_step(acc:int, i:int, st:int) -> int =
+let done = gmc_get(st, 41) in
+done != 0 ? acc :
+(let src = gmc_get(st, 11) in
+let dst = gmc_get(st, 27) in
+let pos = gmc_get(st, 42) in
+let esc = gmc_get(st, 43) in
+let ch = gmc_b(st, src + i) in
+esc == 1 ?
+(let out = ch == 110 ? 10 : (ch == 116 ? 9 : (ch == 114 ? 13 : ch)) in
+let u = gmc_wr_b(st, dst + pos, out) in
+let s0 = gmc_set(st + (u & 0), 42, pos + 1) in
+let s1 = gmc_set(s0, 43, 0) in
+(pos + 1) + (s1 & 0)) :
+(ch == 92 ?
+(let s0 = gmc_set(st, 43, 1) in
+pos + (s0 & 0)) :
+((ch == 34 || ch == 0 || pos >= 4095) ?
+(let u = gmc_wr_b(st, dst + pos, 0) in
+let s0 = gmc_set(st + (u & 0), 41, 1) in
+(0 - 1 - pos) + (s0 & 0)) :
+(let u = gmc_wr_b(st, dst + pos, ch) in
+let s0 = gmc_set(st + (u & 0), 42, pos + 1) in
+(pos + 1) + (s0 & 0)))));
 fn gmc_find_mock_step(found:int, i:int, st:int) -> int =
 found != 0 ? found :
 let loff = gmc_get(st, 3) in let llen = gmc_get(st, 4) in
 let v = gmc_match_mock_key(st, loff + i, loff + llen) in
 v == 0 ? 0 :
-let s0 = gmc_set(st, 11, v) in let s1 = gmc_set(s0, 27, 148448) in
-let c = iterate(gmc_copy_qstr_step, 192, 0, s1) in 1 + (c & 0);
+let s0 = gmc_set(st, 11, v) in
+let s1 = gmc_set(s0, 27, 148448) in
+let s2 = gmc_set(s1, 41, 0) in
+let s3 = gmc_set(s2, 42, 0) in
+let s4 = gmc_set(s3, 43, 0) in
+let c = iterate(gmc_copy_mock_step, 4095, 0, s4) in
+let endpos = gmc_get(s4 + (c & 0), 42) in
+let z = gmc_wr_b(s4, 148448 + endpos, 0) in
+1 + (z & 0);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmc_handle_tools_call(st:int, tlen:int) -> int =
 let has_name = iterate(gmc_find_name_step, tlen, 0, st) in

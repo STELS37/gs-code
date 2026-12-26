@@ -1331,11 +1331,162 @@ let ws = gmc_rd32(s6, 140656) in
 let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
 let s7 = gmc_set(s6, 15, clen) in
 gmc_set(s7, 18, code));
+fn gmo_put_harness_chk_gs(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 47) in
+let p1 = gmc_wr_b(p0, off+1, 116) in
+let p2 = gmc_wr_b(p1, off+2, 109) in
+let p3 = gmc_wr_b(p2, off+3, 112) in
+let p4 = gmc_wr_b(p3, off+4, 47) in
+let p5 = gmc_wr_b(p4, off+5, 103) in
+let p6 = gmc_wr_b(p5, off+6, 115) in
+let p7 = gmc_wr_b(p6, off+7, 95) in
+let p8 = gmc_wr_b(p7, off+8, 109) in
+let p9 = gmc_wr_b(p8, off+9, 99) in
+let p10 = gmc_wr_b(p9, off+10, 112) in
+let p11 = gmc_wr_b(p10, off+11, 95) in
+let p12 = gmc_wr_b(p11, off+12, 104) in
+let p13 = gmc_wr_b(p12, off+13, 97) in
+let p14 = gmc_wr_b(p13, off+14, 114) in
+let p15 = gmc_wr_b(p14, off+15, 110) in
+let p16 = gmc_wr_b(p15, off+16, 101) in
+let p17 = gmc_wr_b(p16, off+17, 115) in
+let p18 = gmc_wr_b(p17, off+18, 115) in
+let p19 = gmc_wr_b(p18, off+19, 95) in
+let p20 = gmc_wr_b(p19, off+20, 99) in
+let p21 = gmc_wr_b(p20, off+21, 104) in
+let p22 = gmc_wr_b(p21, off+22, 107) in
+let p23 = gmc_wr_b(p22, off+23, 46) in
+let p24 = gmc_wr_b(p23, off+24, 103) in
+let p25 = gmc_wr_b(p24, off+25, 115) in
+gmc_wr_b(p25, off+26, 0);
+fn gmo_put_pure_eval_pfx(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 10) in
+let p1 = gmc_wr_b(p0, off+1, 102) in
+let p2 = gmc_wr_b(p1, off+2, 110) in
+let p3 = gmc_wr_b(p2, off+3, 32) in
+let p4 = gmc_wr_b(p3, off+4, 109) in
+let p5 = gmc_wr_b(p4, off+5, 97) in
+let p6 = gmc_wr_b(p5, off+6, 105) in
+let p7 = gmc_wr_b(p6, off+7, 110) in
+let p8 = gmc_wr_b(p7, off+8, 40) in
+let p9 = gmc_wr_b(p8, off+9, 120) in
+let p10 = gmc_wr_b(p9, off+10, 58) in
+let p11 = gmc_wr_b(p10, off+11, 32) in
+let p12 = gmc_wr_b(p11, off+12, 105) in
+let p13 = gmc_wr_b(p12, off+13, 110) in
+let p14 = gmc_wr_b(p13, off+14, 116) in
+let p15 = gmc_wr_b(p14, off+15, 41) in
+let p16 = gmc_wr_b(p15, off+16, 32) in
+let p17 = gmc_wr_b(p16, off+17, 45) in
+let p18 = gmc_wr_b(p17, off+18, 62) in
+let p19 = gmc_wr_b(p18, off+19, 32) in
+let p20 = gmc_wr_b(p19, off+20, 105) in
+let p21 = gmc_wr_b(p20, off+21, 110) in
+let p22 = gmc_wr_b(p21, off+22, 116) in
+let p23 = gmc_wr_b(p22, off+23, 32) in
+let p24 = gmc_wr_b(p23, off+24, 61) in
+let p25 = gmc_wr_b(p24, off+25, 32) in
+gmc_wr_b(p25, off+26, 0);
+fn gmo_put_pure_eval_sfx(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 41) in
+let p1 = gmc_wr_b(p0, off+1, 59) in
+let p2 = gmc_wr_b(p1, off+2, 10) in
+gmc_wr_b(p2, off+3, 0);
+fn gmo_put_pure_law_sfx(st:int, off:int) -> int =
+let p0 = gmc_wr_b(st, off+0, 41) in
+let p1 = gmc_wr_b(p0, off+1, 32) in
+let p2 = gmc_wr_b(p1, off+2, 61) in
+let p3 = gmc_wr_b(p2, off+3, 61) in
+let p4 = gmc_wr_b(p3, off+4, 32) in
+let p5 = gmc_wr_b(p4, off+5, 49) in
+let p6 = gmc_wr_b(p5, off+6, 32) in
+let p7 = gmc_wr_b(p6, off+7, 63) in
+let p8 = gmc_wr_b(p7, off+8, 32) in
+let p9 = gmc_wr_b(p8, off+9, 48) in
+let p10 = gmc_wr_b(p9, off+10, 32) in
+let p11 = gmc_wr_b(p10, off+11, 58) in
+let p12 = gmc_wr_b(p11, off+12, 32) in
+let p13 = gmc_wr_b(p12, off+13, 49) in
+let p14 = gmc_wr_b(p13, off+14, 59) in
+let p15 = gmc_wr_b(p14, off+15, 10) in
+gmc_wr_b(p15, off+16, 0);
+effect(openat, close)
+fn gmo_wipe_file(st:int, path_ptr:int) -> int =
+let fd = gmc_fx_openat(0 - 100, path_ptr, 577, 420) in
+fd < 0 ? st :
+let rc = gmc_fx_close(fd) in
+st + (rc & 0);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
+fn gmo_capture_det_compile_diag(st:int, src_ptr:int, out_ptr:int, timeout_ms:int) -> int =
+let d0 = gmo_resolve_seed_path(st, 140000) in
+let d1 = gmo_put_flag_compile(d0, 147600) in
+let d2 = gmo_put_flag_diag_json(d1, 147648) in
+let av0 = gmc_wr64(d2, 140512, d2 + 140000) in
+let av1 = gmc_wr64(av0, 140520, av0 + 147600) in
+let av2 = gmc_wr64(av1, 140528, src_ptr) in
+let av3 = gmc_wr64(av2, 140536, out_ptr) in
+let av4 = gmc_wr64(av3, 140544, av3 + 147648) in
+let av5 = gmc_wr64(av4, 140552, 0) in
+let ep0 = gmc_wr64(av5, 140608, 0) in
+let p_rc = gmc_fx_pipe2(ep0 + 140640, 0) in
+p_rc != 0 ? (let s1 = gmc_set(ep0, 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 125)) :
+let r_fd = gmc_rd32(ep0, 140640) & 4294967295 in
+let w_fd = gmc_rd32(ep0, 140644) & 4294967295 in
+let pid = gmc_fx_fork() in
+pid < 0 ?
+(let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd + (c1 & 0)) in
+let s1 = gmc_set(ep0 + (c2 & 0), 15, 0) in let s2 = gmc_set(s1, 23, 0) in gmc_set(s2, 18, 126)) :
+pid == 0 ?
+(let d_1 = gmc_fx_dup2(w_fd, 1) in let d_2 = gmc_fx_dup2(w_fd, 2) in
+let c1 = gmc_fx_close(r_fd) in let c2 = gmc_fx_close(w_fd) in
+let ex = gmc_fx_execve(ep0 + 140000, ep0 + 140512, ep0 + 140608 + ((d_1 + d_2 + c1 + c2) & 0)) in
+gmc_fx_exit(127 + (ex & 0))) :
+(let cw = gmc_fx_close(w_fd) in
+let ticks = timeout_ms <= 0 ? 500 : (timeout_ms / 10) in
+let s0 = gmc_set(ep0 + (cw & 0), 23, 0) in
+let s1 = gmc_set(s0, 24, pid) in
+let s2 = gmc_set(s1, 25, 0) in
+let s3 = gmc_set(s2, 26, ticks < 1 ? 1 : ticks) in
+let s4 = iterate(gmc_watch_step, 500, s3, 0) in
+let s5 = gmc_set(s4, 16, gmc_get(s4, 23)) in
+let s6 = gmc_set(s5, 17, r_fd) in
+let clen = iterate(gmc_cap_drain_step, 32, 0, s6) in
+let cr = gmc_fx_close(r_fd) in
+let to = gmc_get(s6 + (cr & 0), 23) in
+let ws = gmc_rd32(s6, 140656) in
+let code = to == 1 ? 124 : ((ws & 127) == 0 ? ((ws >> 8) & 255) : (128 + (ws & 127))) in
+let s7 = gmc_set(s6, 15, clen) in
+gmc_set(s7, 18, code));
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
+fn gmo_fallback_diag_mcp(st:int, cs:int, tm2:int, sym_ptr:int, aptr:int, is_law:int) -> int =
+let s_chk = gmo_put_harness_chk_gs(cs, 152560) in
+let s_pfx = gmo_put_pure_eval_pfx(s_chk, 152600) in
+let s_sfx = is_law == 1 ? gmo_put_pure_law_sfx(s_pfx, 152640) : gmo_put_pure_eval_sfx(s_pfx, 152640) in
+let u1 = gmo_append_cstr(s_sfx, tm2, s_sfx + 152600) in
+let u2 = gmo_append_cstr(s_sfx, u1, sym_ptr) in
+let u3 = gmo_append_b(s_sfx, u2, 40) in
+let u4 = gmo_append_cstr(s_sfx, u3, aptr) in
+let u5 = gmo_append_cstr(s_sfx, u4, s_sfx + 152640) in
+let wfd = gmc_fx_openat(0 - 100, s_sfx + 152560, 577, 420) in
+wfd < 0 ? cs :
+(let s2 = gmc_set(s_sfx, 32, u5) in
+let s3 = gmc_set(s2, 38, wfd) in
+let wn = iterate(gmo_write_harness_step, 16, 0, s3) in
+let wc = gmc_fx_close(wfd + (wn & 0)) in
+let cs2 = gmo_capture_det_compile_diag(s3 + (wc & 0), s3 + 152560, s3 + 148200, 5000) in
+gmc_get(cs2, 18) != 0 ? cs2 : cs);
+effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
+fn gmo_emit_and_wipe_harness(st:int) -> int =
+let e = gmc_emit_cap_response(st) in
+let w1 = gmo_wipe_file(e, e + 148160) in
+let w2 = gmo_wipe_file(w1, w1 + 148200) in
+gmo_wipe_file(w2, w2 + 152560);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_run_harness_mcp(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, has_mock:int, mock_ptr:int, is_law:int) -> int =
 let hgs = gmo_put_harness_gs(st, 148160) in
 let helf = gmo_put_harness_elf(hgs, 148200) in
-let s_pfx = gmo_put_eval_pfx(helf, 148240) in
+let hchk = gmo_put_harness_chk_gs(helf, 152560) in
+let s_pfx = gmo_put_eval_pfx(hchk, 148240) in
 let s_sfx = is_law == 1 ? gmo_put_law_sfx(s_pfx, 148360) : gmo_put_eval_sfx(s_pfx, 148360) in
 let s_za = gmo_put_zero_arg(s_sfx, 148392) in
 let rfd = gmc_fx_openat(0 - 100, path_ptr, 0, 0) in
@@ -1360,8 +1511,9 @@ let s3 = gmc_set(s2, 38, wfd) in
 let wn = iterate(gmo_write_harness_step, 16, 0, s3) in
 let wc = gmc_fx_close(wfd + (wn & 0)) in
 let cs = gmo_capture_compile_harness(s3 + (wc & 0), s3 + 148160, s3 + 148200, 5000) in
-gmc_get(cs, 18) != 0 ? gmc_emit_cap_response(cs) :
-gmc_emit_cap_response(gmo_capture_bin(cs, cs + 148200, 2000));
+gmc_get(cs, 18) != 0 ?
+gmo_emit_and_wipe_harness(has_sym == 1 ? gmo_fallback_diag_mcp(cs, cs, tm2, sym_ptr, aptr, is_law) : cs) :
+gmo_emit_and_wipe_harness(gmo_capture_bin(cs, cs + 148200, 2000));
 
 effect(pipe2, fork, dup2, close, execve, exit_group, read, openat, wait4, kill, nanosleep, time, mmap)
 fn gmo_capture_v2(st:int, f1:int, a1:int, a2:int, f2:int, timeout_ms:int) -> int =
