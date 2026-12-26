@@ -1133,7 +1133,7 @@ fn run_s3_s4(m:int) -> int =
   let s3_fd = sys_memfd_create(S_GS_IO(m), 1) in
   (s3_fd < 0) ? die(S_ERR_MEMFD(m), 1, m) :
   let hdr3 = o_ctx(m) + 512 in
-  let s3_cap = (s2_words > 760000) ? 2097152 : 1048576 in
+  let s3_cap = (s2_words > 1850000) ? 4194304 : (s2_words > 760000) ? 2097152 : 1048576 in
   let _h3 = wr64(wr64(hdr3, 0, s3_cap), 8, s2_words) in
   let _wh3 = write_seg(s3_fd, hdr3 + (_h3 & 0), 16, m) in
   let _c3 = write_seg(s3_fd, s2_out + 8192 + (_wh3 & 0), s2_words * 4, m) in
@@ -1257,20 +1257,24 @@ fn run_pipeline(m:int) -> int =
   let s1_in_len = 32 + src_len * 4 in
   let s1_in = x_memfd_buf(s1_in_len, _sl, 360) in
   let s1_fd = rd64(_sl, 360) in
-  let s1_cap = (src_len > 30000) ? 2097152 : 1048576 in
+  let s1_cap = (src_len > 30000) ? 4194304 : 1048576 in
   let _h1 = wr64(wr64(wr64(wr64(s1_in, 0, s1_cap), 8, src_len), 16, src_len), 24, rd64(_sl, 0)) in
   let _e1 = expand_src_u32(s1_in + 32, rd64(_sl, 144), src_len, _sl) in
   let s1_out_len0 = run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + ((_h1 + _e1) & 0), s1_in_len, _sl, 176) in
-  let s1_out_len = (s1_out_len0 < 8192 && s1_cap == 2097152) ? (let _f1 = wr64(s1_in, 0, 1048576) in run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + (_f1 & 0), s1_in_len, _sl, 176)) : s1_out_len0 in
+  let s1_bad0 = (s1_out_len0 < 8192 || rd_i32(rd64(m, 176), 0) != 1) ? 1 : 0 in
+  let s1_out_len1 = (s1_bad0 == 1 && s1_cap != 4194304) ? (let _f1 = wr64(s1_in, 0, 4194304) in run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + (_f1 & 0), s1_in_len, _sl, 176)) : s1_out_len0 in
+  let s1_out_len = ((s1_out_len1 < 8192 || rd_i32(rd64(m, 176), 0) != 1) && s1_cap == 2097152) ? (let _f2 = wr64(s1_in, 0, 1048576) in run_stage_memfd(o_ps1(_sl), s1_fd, s1_in + (_f2 & 0), s1_in_len, _sl, 176)) : s1_out_len1 in
   let s1_out = rd64(m, 176) in
   (s1_out_len < 8192 || rd_i32(s1_out, 0) != 1 || rd_i32(s1_out, 4) <= 0) ? die(S_ERR_S1(m), 1, m) :
   let s1_words = rd_i32(s1_out, 4) in
-  let s2_cap = (s1_words > 200000 || src_len > 30000) ? 2097152 : 1048576 in
+  let s2_cap = (s1_words > 200000 || src_len > 30000) ? 4194304 : 1048576 in
   let s2_out_len0 = run_s2_cap(m, s1_out, s1_words, s2_cap) in
-  let s2_out_len = (s2_out_len0 < 8192 && s2_cap == 2097152) ? run_s2_cap(m, s1_out, s1_words, 1048576) : s2_out_len0 in
+  let s2_bad0 = (s2_out_len0 < 8192 || rd_i32(rd64(m, 200), 0) != 1) ? 1 : 0 in
+  let s2_out_len1 = (s2_bad0 == 1 && s2_cap != 4194304) ? run_s2_cap(m, s1_out, s1_words, 4194304) : s2_out_len0 in
+  let s2_out_len = ((s2_out_len1 < 8192 || rd_i32(rd64(m, 200), 0) != 1) && s2_cap == 2097152) ? run_s2_cap(m, s1_out, s1_words, 1048576) : s2_out_len1 in
   let s2_out = rd64(m, 200) in
   let s2_words = (s2_out_len >= 8192) ? rd_i32(s2_out, 4) : 0 in
-  (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 1850000) ? die(S_ERR_S2(m), 1, m) :
+  (s2_out_len < 8192 || rd_i32(s2_out, 0) != 1 || s2_words < 1 || s2_words > 3700000) ? die(S_ERR_S2(m), 1, m) :
   let _w2 = wr64(wr64(m, 208, s2_out_len), 216, s2_words) in
   run_s3_s4(m7 + ((_sl + _h1 + _e1 + _w2) & 0));
 

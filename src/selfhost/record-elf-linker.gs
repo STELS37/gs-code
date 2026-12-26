@@ -208,7 +208,7 @@ fn el_emit_cli_entry(s:ints) -> ints =
  el_b2(el_b5(el_b3(el_rel(el_b1(el_b2(el_b2(el_b3(el_b3(el_b5(el_b3(el_u32(el_b3(el_b2(s,49,192),72,129,236),256),72,137,231),185,32,0,0,0),243,72,171),72,137,226),49,255),49,246),232),3),72,137,199),184,231,0,0,0),15,5);
 
 fn el_link_go(s:ints,g:ints,m:int,nb:int,eoff:int,reg:int,sca:int,bmask:int,flags:int) -> ints =
- ints_len(s)!=2097152||ints_len(g)<9||ints_len(g)>1835016?ints_set(s,0,0):
+ (ints_len(s)!=2097152&&ints_len(s)!=4194304)||ints_len(g)<9||ints_len(g)>1835016?ints_set(s,0,0):
  m==92002?(let klen=ints_get(g, 1, 0),ecnt=ints_get(g, 2, 0),slen=ints_get(g, 3, 0),glen=ints_get(g, 4, 0),tlen=ints_get(g, 5, 0) in
  el_92002_go(s,g,klen,ecnt,slen,glen,tlen,slen+klen+glen+tlen)):
  m!=92001||nb<1||8+nb>ints_len(g)||nb>1835008||

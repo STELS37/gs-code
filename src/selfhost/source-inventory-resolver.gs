@@ -2,17 +2,17 @@
 // Native source inventory (61423) to typed record graph (61101).
 // Explicit physical region geometry is supplied separately from authored source.
 // Dual-mode 1M (1048576) / 2M (2097152) layout helpers.
-fn dc_loc(s:ints) -> int = ints_len(s)==2097152 ? 1800000 : 880000;
-fn dc_fn(s:ints) -> int = ints_len(s)==2097152 ? 1810000 : 920000;
-fn dc_q(s:ints) -> int = ints_len(s)==2097152 ? 1910000 : 970000;
-fn dc_qf(s:ints) -> int = ints_len(s)==2097152 ? 1912048 : 971024;
-fn dc_qo(s:ints) -> int = ints_len(s)==2097152 ? 1914096 : 972048;
-fn dc_qi(s:ints) -> int = ints_len(s)==2097152 ? 1916144 : 973072;
-fn dc_qcap(s:ints) -> int = ints_len(s)==2097152 ? 2048 : 1024;
-fn dc_ncap(s:ints) -> int = ints_len(s)==2097152 ? 65536 : 33600;
-fn dc_plcap(s:ints) -> int = ints_len(s)==2097152 ? 200000 : 131072;
-fn dc_gcap(s:ints) -> int = ints_len(s)==2097152 ? 950000 : 524288;
-fn dc_lncap(s:ints) -> int = ints_len(s)==2097152 ? 1850000 : 760000;
+fn dc_loc(s:ints) -> int = ints_len(s)==4194304 ? 3710000 : ints_len(s)==2097152 ? 1800000 : 880000;
+fn dc_fn(s:ints) -> int = ints_len(s)==4194304 ? 3720000 : ints_len(s)==2097152 ? 1810000 : 920000;
+fn dc_q(s:ints) -> int = ints_len(s)==4194304 ? 3930000 : ints_len(s)==2097152 ? 1910000 : 970000;
+fn dc_qf(s:ints) -> int = ints_len(s)==4194304 ? 3935000 : ints_len(s)==2097152 ? 1912048 : 971024;
+fn dc_qo(s:ints) -> int = ints_len(s)==4194304 ? 3940000 : ints_len(s)==2097152 ? 1914096 : 972048;
+fn dc_qi(s:ints) -> int = ints_len(s)==4194304 ? 3950000 : ints_len(s)==2097152 ? 1916144 : 973072;
+fn dc_qcap(s:ints) -> int = ints_len(s)==4194304 ? 4096 : ints_len(s)==2097152 ? 2048 : 1024;
+fn dc_ncap(s:ints) -> int = ints_len(s)==4194304 ? 131072 : ints_len(s)==2097152 ? 65536 : 33600;
+fn dc_plcap(s:ints) -> int = ints_len(s)==4194304 ? 400000 : ints_len(s)==2097152 ? 200000 : 131072;
+fn dc_gcap(s:ints) -> int = ints_len(s)==4194304 ? 1920000 : ints_len(s)==2097152 ? 950000 : 524288;
+fn dc_lncap(s:ints) -> int = ints_len(s)==4194304 ? 3700000 : ints_len(s)==2097152 ? 1850000 : 760000;
 fn dc_bad(s:ints) -> ints = ints_set(s,5,0);
 fn dc_type(t:int) -> int = t==4 ? 3 : (t>=1&&t<=2)||(t>=5&&t<=6) ? t : 0;
 fn dc_form(g:ints,p:int,k:int) -> int =
@@ -143,7 +143,7 @@ fn dc_publish_go(s:ints,g:ints,f:int,n:int,p:int,a:int,regions:int,mode:int,owne
   let pl=ints_get(g, 7, -1),psrc=8+15*f+11*ints_get(g, 3, -1),ext=regions>3?5:0,ln=9+26*n+44*f+ext,tot=ln+pl,eb=2057+26*n+44*f in
   ints_get(s, 5, -1)!=1||ints_get(s, 3, -1)!=f||ints_get(g, p, -1)!=ints_get(g, 4, -1)||mode==0||(mode>=3&&mode<=4&&a<1)||a>20||
   dc_type(ints_get(g, p+8, -1))==0||ln>dc_lncap(s)||
-  owner<1||owner>2097152||loanA<0||loanA>2097152||
+  owner<1||owner>4194304||loanA<0||loanA>4194304||
   (loanB<0||loanB>524288||(loanB>0&&loanA==0))||(loanC<0||loanC>524288||(loanC>0&&loanB==0))||(loanD<0||loanD>524288||(loanD>0&&loanC==0))||(loanE<0||loanE>524288||(loanE>0&&loanD==0))||(loanF<0||loanF>524288||(loanF>0&&loanE==0))||(loanG<0||loanG>524288||(loanG>0&&loanF==0)) ? dc_bad(s) :
   let c0=iterate(dc_copy,44*f,s,2057+26*n) in dc_s2(dc_s4(dc_s5(iterate(dc_copy_pool,pl,(regions>3 ? dc_s5(c0,eb,loanC,loanD,loanE,loanF,loanG) : c0),g,psrc,eb+ext),2048,61101,n,f,f+((ints_get(g, 1, -1)>>8)<<12),(mode==1 ? 0-1 : mode==2 ? 0-2 :
   mode==3 ? 0-1000-iterate(dc_reg_mask,a<8?a:8,0,g,p) :
@@ -158,7 +158,7 @@ fn dc_schedule(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,l
  dc_publish(iterate(dc_pass,ints_get(g, 2, -1),s,g),g,owner,loanA,loanB,loanC,loanD,loanE,loanF,loanG);
 fn gs_source_inventory_typed(s:ints,g:ints,owner:int,loanA:int,loanB:int,loanC:int,loanD:int,loanE:int,loanF:int,loanG:int) -> ints =
  let f=ints_get(g, 2, -1),n=ints_get(g, 3, -1),pl=ints_get(g, 7, -1) in
- (ints_len(s)!=1048576&&ints_len(s)!=2097152)||ints_len(g)<34||ints_len(g)>dc_gcap(s)||
+ (ints_len(s)!=1048576&&ints_len(s)!=2097152&&ints_len(s)!=4194304)||ints_len(g)<34||ints_len(g)>dc_gcap(s)||
  ints_get(g, 0, -1)!=61423||(ints_get(g, 1, -1)&255)!=1||(ints_get(g, 1, -1)>>8)<0||(ints_get(g, 1, -1)>>8)>16383||ints_get(g, 5, -1)!=ints_len(g)||ints_get(g, 6, -1)<1||
  pl>dc_plcap(s) ? ints_set(s,0,-201) : f>dc_qcap(s) ? ints_set(s,0,-202) : n>dc_ncap(s) ? ints_set(s,0,-203) :
  pl<0||f<1||n<1||8+15*f+11*n+pl!=ints_len(g)?
