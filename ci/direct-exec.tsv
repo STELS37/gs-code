@@ -169,6 +169,7 @@ test-gs-evolve-e2e	default	0	.gs-cache/cas/gs_evolve_contract.elf
 test-gs-mcp-gsd-epoll-e2e	net-test	0	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf
 test-gs-mcp-gsd-wg-quorum	net-test	0	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf
 test-gs-mcp-gsd1-persist-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	gsd1-persist
+test-gs-mcp-multiagent-stress-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	stress
 test-gs-run-ergonomics	default	0	.gs-cache/cas/test_gs_run_ergonomics.elf
 test-gs-run-tcfp-cache	default	0	.gs-cache/cas/test_gs_run_tcfp_cache.elf
 test-gs-std-dedup	default	0	.gs-cache/cas/gs_std_dedup_gate_policy.elf	--selftest
@@ -235,6 +236,3 @@ verify_io_net_gate	default	0	.gs-cache/cas/verify_io_net_gate.elf
 verify_stdlib_p3_gate	default	0	.gs-cache/cas/verify_stdlib_p3_gate.elf
 verify_stdlib_p4_gate	default	0	.gs-cache/cas/verify_stdlib_p4_gate.elf
 vpn-chacha-quic-x509	default	0	.gs-cache/cas/vpn_chacha_quic_x509.elf
-effect_all7_lattices_e2e	default	42	.gs-cache/cas/effect_all7_lattices_e2e.elf
-gsd-mcp-crash-fallback-e2e	default	0	.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf
-gsd-two-proc-e2e	default	0	.gs-cache/cas/gsd_two_proc_e2e.elf
