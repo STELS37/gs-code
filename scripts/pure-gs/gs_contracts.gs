@@ -17,27 +17,19 @@ fn wr_u64(b:int, off:int, v:int) -> int =
 fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
+  let idx = bslice_find_u8(p, 0, 4096, 0) in
+  idx < 0 ? 4096 : idx;
 
-fn copy_buf_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, rd_u32(b, 0) + i, buf_byte(b, rd_u32(b, 4) + i)) + acc * 0;
-
+effect(mmap)
 fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
-  len <= 0 ? 0 :
-  let u0 = wr_u32(b, 0, dst_off) in
-  let u1 = wr_u32(b, 4, src_off) in
-  iterate(copy_buf_step, len + (u0 + u1) * 0, 0, b);
+  bslice_copy_n(b, dst_off, b, src_off, len);
 
 fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   buf_set_byte(b, rd_u32(b, 0) + i, buf_byte(rd_u64(b, 24), i)) + acc * 0;
 
+effect(mmap)
 fn copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
   let n = cstr_len(src_ptr) in
   let cn = n > max_len ? max_len : n in
@@ -174,6 +166,7 @@ fn set_argv1(b:int, exe_off:int, a1_off:int) -> int =
 fn set_argv2(b:int, exe_off:int, a1_off:int, a2_off:int) -> int =
   wr_u64(b, 160, b + exe_off) + wr_u64(b, 168, b + a1_off) + wr_u64(b, 176, b + a2_off) + wr_u64(b, 184, 0);
 
+effect(mmap)
 fn prep_root(b:int, rlen:int, dst_off:int) -> int =
   copy_bytes(b, dst_off, 1024, rlen) + buf_set_byte(b, dst_off + rlen, 47) * 0;
 
@@ -816,7 +809,7 @@ fn check_i64_vec(b:int, exp:int) -> int =
   let a0 = set_argv0(b, 2048) in
   (run_child(b, 128 + a0 * 0) == 1 && rd_u32(b, 100) >= 8 && rd_u64(b, 4096) == exp) ? 1 : 0;
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate1_json_stream(b:int, rlen:int) -> int =
   let u0 = prep_root(b, rlen, 2048) + p_g1(b, 2048 + rlen + 1) in
   file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_JSON_STREAM_GATE=FAIL\n", 32) in 0 + w * 0) : (
@@ -837,7 +830,7 @@ fn gate1_json_stream(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate2_formula_wire(b:int, rlen:int) -> int =
   let u0 = prep_root(b, rlen, 2048) + p_g2(b, 2048 + rlen + 1) in
   file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_FORMULA_WIRE_GATE=FAIL\n", 33) in 0 + w * 0) : (
@@ -853,7 +846,7 @@ fn gate2_formula_wire(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate3_http1_wire(b:int, rlen:int) -> int =
   let u0 = prep_root(b, rlen, 2048) + p_g3(b, 2048 + rlen + 1) in
   file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_HTTP1_WIRE_GATE=FAIL\n", 31) in 0 + w * 0) : (
@@ -881,7 +874,7 @@ fn gate3_http1_wire(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate4_extra_suite(b:int, rlen:int) -> int =
   let u0 = prep_root(b, rlen, 2048) + p_g4(b, 2048 + rlen + 1) in
   file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_EXTRA_SUITE_GATE=FAIL\n", 32) in 0 + w * 0) : (
@@ -893,7 +886,7 @@ fn gate4_extra_suite(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate5_subsystems(b:int, rlen:int) -> int =
   let u0 = prep_root(b, rlen, 2048) + p_g5(b, 2048 + rlen + 1) in
   file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_SUBSYSTEMS_SELFTEST=FAIL\n", 35) in 0 + w * 0) : (
@@ -904,7 +897,7 @@ fn gate5_subsystems(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate6_dns(b:int, rlen:int) -> int =
   let u0 = prep_root(b, rlen, 2048) + p_g6(b, 2048 + rlen + 1) in
   file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_DNS_CONTRACT_GATE=FAIL\n", 33) in 0 + w * 0) : (
@@ -923,7 +916,7 @@ fn gate6_dns(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate7_storage(b:int, rlen:int) -> int =
   let u0 = prep_root(b, rlen, 2048) + p_g7(b, 2048 + rlen + 1) in
   file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_STORAGE_CONTRACT_GATE=FAIL\n", 37) in 0 + w * 0) : (
@@ -940,7 +933,7 @@ fn gate7_storage(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate8_http_ipv6_ws(b:int, rlen:int) -> int =
   let u0 = prep_root(b, rlen, 2048) + p_g8(b, 2048 + rlen + 1) in
   file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_HTTP_IPV6_WS_GATE=FAIL\n", 33) in 0 + w * 0) : (
@@ -961,7 +954,7 @@ fn gate8_http_ipv6_ws(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(openat, read, close)
+effect(openat, read, close,mmap)
 fn sum_s1_s5(b:int, rlen:int) -> int =
   let u1 = prep_root(b, rlen, 2048) + p_s1(b, 2048 + rlen + 1) in
   let s1 = file_size_path(b + 2048 + u1 * 0, b) in
@@ -975,7 +968,7 @@ fn sum_s1_s5(b:int, rlen:int) -> int =
   let s5 = file_size_path(b + 2048 + u5 * 0, b) in
   s1 + s2 + s3 + s4 + s5;
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate9_verify_suite(b:int, rlen:int) -> int =
   let cur = sum_s1_s5(b, rlen) in
   let u0 = prep_root(b, rlen, 2048 + cur * 0) + p_g9(b, 2048 + rlen + 1) in
@@ -999,7 +992,7 @@ fn gate9_verify_suite(b:int, rlen:int) -> int =
     ok + w * 0
   );
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn gate10_crypto(b:int, rlen:int) -> int =
   let u0 = prep_root(b, rlen, 2048) + p_g10(b, 2048 + rlen + 1) in
   file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_CRYPTO_CONTRACT_GATE=FAIL\n", 36) in 0 + w * 0) : (
@@ -1046,6 +1039,7 @@ fn do_selftest(b:int) -> int =
   let w0 = all == 1 ? sys_write(1, "GS_CONTRACTS_SELFTEST=PASS\n", 27) : sys_write(1, "GS_CONTRACTS_SELFTEST=FAIL\n", 27) in
   all + w0 * 0;
 
+effect(mmap)
 fn is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in

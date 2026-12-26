@@ -17,27 +17,19 @@ fn wr_u64(b:int, off:int, v:int) -> int =
 fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
+  let idx = bslice_find_u8(p, 0, 4096, 0) in
+  idx < 0 ? 4096 : idx;
 
-fn copy_buf_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, rd_u32(b, 0) + i, buf_byte(b, rd_u32(b, 4) + i)) + acc * 0;
-
+effect(mmap)
 fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
-  len <= 0 ? 0 :
-  let u0 = wr_u32(b, 0, dst_off) in
-  let u1 = wr_u32(b, 4, src_off) in
-  iterate(copy_buf_step, len + (u0 + u1) * 0, 0, b);
+  bslice_copy_n(b, dst_off, b, src_off, len);
 
 fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   buf_set_byte(b, rd_u32(b, 0) + i, buf_byte(rd_u64(b, 24), i)) + acc * 0;
 
+effect(mmap)
 fn copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
   let n = cstr_len(src_ptr) in
   let cn = n > max_len ? max_len : n in
@@ -68,6 +60,7 @@ fn is_hex64(b:int, off:int) -> int =
   let u0 = wr_u32(b, 0, off) in
   iterate(hex64_step, 64 + u0 * 0, 1, b);
 
+effect(mmap)
 fn prep_root(b:int, rlen:int, dst_off:int) -> int =
   copy_bytes(b, dst_off, 1024, rlen) + buf_set_byte(b, dst_off + rlen, 47) * 0;
 
@@ -326,6 +319,7 @@ fn do_selftest(b:int) -> int =
   let w = all == 1 ? sys_write(1, "GS_SELF_TEST_INTERNAL=PASS\n", 27) : sys_write(1, "GS_SELF_TEST_INTERNAL=FAIL\n", 27) in
   all + w * 0;
 
+effect(mmap)
 fn is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in

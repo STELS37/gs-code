@@ -16,13 +16,10 @@ fn wr_u64(b:int, off:int, v:int) -> int =
 fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
-fn cstr_len_step(acc:int, i:int, p:int) -> int =
-  (acc % 2) == 1 ? acc :
-  buf_byte(p, i) == 0 ? (acc + 1) :
-  (acc + 2);
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  iterate(cstr_len_step, 4096, 0, p) / 2;
+  let idx = bslice_find_u8(p, 0, 4096, 0) in
+  idx < 0 ? 4096 : idx;
 
 fn is_ws(c:int) -> int =
   (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
@@ -42,16 +39,9 @@ fn is_node_char(c:int) -> int =
 fn is_tok_stop(c:int) -> int =
   (is_ws(c) == 1 || c == 40 || c == 41 || c == 61 || c == 33 || c == 60 || c == 62 || c == 124 || c == 38) ? 1 : 0;
 
-fn copy_bytes_step(acc:int, i:int, ctx:int) -> int =
-  let dst = rd_u64(ctx, 0) in
-  let src = rd_u64(ctx, 8) in
-  let w = buf_set_byte(dst, i, buf_byte(src, i)) in
-  acc + w * 0 + 1;
-
+effect(mmap)
 fn copy_bytes(dst:int, src:int, n:int) -> int =
-  n <= 0 ? 0 :
-  let ctx = dst * 0 in
-  0;
+  bslice_copy_n(dst, 0, src, 0, n);
 
 fn copy_mem_step(acc:int, i:int, st:int) -> int =
   let dst = rd_u64(st, 240) in

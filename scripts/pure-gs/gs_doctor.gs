@@ -20,27 +20,19 @@ fn rd_u64(b:int, off:int) -> int =
 fn wr_u64(b:int, off:int, v:int) -> int =
   wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
 
-fn cstr_len_step(acc:int, k:int, p:int) -> int =
-  let done = acc / 65536 in
-  let n = acc % 65536 in
-  done == 1 ? acc :
-  buf_byte(p, n) == 0 ? (65536 + n) : (n + 1);
-
+effect(mmap)
 fn cstr_len(p:int) -> int =
-  (iterate(cstr_len_step, 4096, 0, p)) % 65536;
+  let idx = bslice_find_u8(p, 0, 4096, 0) in
+  idx < 0 ? 4096 : idx;
 
-fn copy_buf_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, rd_u32(b, 0) + i, buf_byte(b, rd_u32(b, 4) + i)) + acc * 0;
-
+effect(mmap)
 fn copy_bytes(b:int, dst_off:int, src_off:int, len:int) -> int =
-  len <= 0 ? 0 :
-  let u0 = wr_u32(b, 0, dst_off) in
-  let u1 = wr_u32(b, 4, src_off) in
-  iterate(copy_buf_step, len + (u0 + u1) * 0, 0, b);
+  bslice_copy_n(b, dst_off, b, src_off, len);
 
 fn copy_ptr_step(acc:int, i:int, b:int) -> int =
   buf_set_byte(b, rd_u32(b, 0) + i, buf_byte(rd_u64(b, 24), i)) + acc * 0;
 
+effect(mmap)
 fn copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
   let n = cstr_len(src_ptr) in
   let cn = n > max_len ? max_len : n in
@@ -90,7 +82,7 @@ fn file_size_at(dirfd:int, name_ptr:int, st_buf:int) -> int =
     sr == 0 ? (rd_u64(st_buf, 48) + cl * 0) : (0 + cl * 0)
   );
 
-effect(openat, read, close)
+effect(openat, read, close,mmap)
 fn scan_dir_step(acc:int, k:int, b:int) -> int =
   let done = acc / 1048576 in
   let pos = acc % 1048576 in
@@ -226,7 +218,7 @@ fn do_selftest(b:int) -> int =
   let w = ok == 1 ? sys_write(1, "GS_DOCTOR_SELFTEST=PASS\n", 24) : sys_write(1, "GS_DOCTOR_SELFTEST=FAIL\n", 24) in
   ok + (u0 + u1 + u2 + u3 + u4 + u5 + w) * 0;
 
-effect(openat, read, write, close)
+effect(openat, read, write, close,mmap)
 fn check_seed_inv(b:int, rlen:int) -> int =
   let c0 = copy_bytes(b, 2048, 1024, rlen) in
   let bl = put_bootstrap(b, 2048 + rlen) in
@@ -245,7 +237,7 @@ fn check_seed_inv(b:int, rlen:int) -> int =
   let p5 = ok == 1 ? sys_write(1, "\nGS_SEED_INVARIANT=PASS\n", 24) : sys_write(1, "\nGS_SEED_INVARIANT=FAIL\n", 24) in
   ok + (c0 + sl + p1 + p2 + p3 + p4 + p5) * 0;
 
-effect(openat, read, write, close, proc, exit_group)
+effect(openat, read, write, close, proc, exit_group,mmap)
 fn check_seed_sha(b:int, rlen:int) -> int =
   let c1 = copy_bytes(b, 3072, 1024, rlen) in
   let bl = put_bootstrap(b, 3072 + rlen) in
@@ -269,7 +261,7 @@ fn check_seed_sha(b:int, rlen:int) -> int =
   ) : sys_write(1, "GS_SEED_SHA256=FAIL\n", 20) in
   ok + (c1 + c2 + shl + ps) * 0;
 
-effect(openat, read, write, close)
+effect(openat, read, write, close,mmap)
 fn check_cas_and_kill(b:int, rlen:int) -> int =
   let c0 = copy_bytes(b, 2048, 1024, rlen) in
   let lc = put_cas(b, 2048 + rlen) in
@@ -289,6 +281,7 @@ fn check_cas_and_kill(b:int, rlen:int) -> int =
   let pk = ok == 1 ? sys_write(1, "GS_KILL_LIST=PASS (cores-bundle=0 elim_w=0)\n", 44) : sys_write(1, "GS_KILL_LIST=FAIL\n", 18) in
   ok + (c0 + lc + p0 + p1 + p2 + c1 + lss + pk) * 0;
 
+effect(mmap)
 fn is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
