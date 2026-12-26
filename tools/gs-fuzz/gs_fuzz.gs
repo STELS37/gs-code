@@ -1,4 +1,5 @@
 // tools/gs-fuzz/gs_fuzz.gs — Pure-GS Zero-Libc Deterministic Mutation Fuzzer (EF_PROC)
+// Migrated rd32/rd64/wr32/wr64 onto std/slice.gs (--dep std/slice.gs).
 // Usage:
 //   gs_fuzz --selftest
 //   gs_fuzz run <target_elf> <fmt_arg> <iters>
@@ -10,24 +11,8 @@ fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
-
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
-
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v & 4294967295) in
-  wr32(p1, off + 4, (v >> 32) & 4294967295);
-
-fn sget(st:int, slot:int) -> int = rd64(st, slot * 8);
-fn sset(st:int, slot:int, v:int) -> int = wr64(st, slot * 8, v);
+fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
+fn sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
 
 // Slots:
 // 0: rng_state, 1: out_pos, 2: total_runs, 3: ok_runs, 4: err_runs, 5: crashes
@@ -156,23 +141,23 @@ fn w_signaled(ws:int) -> int =
   (s > 0 && s < 127) ? 1 : 0;
 fn w_exitcode(ws:int) -> int = (ws & 65280) / 256;
 
-effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group)
+effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap)
 fn exec_mutant(st:int, target:int, fmt_arg:int, n:int) -> int =
   let pin = st + 512 in
   let pout = st + 528 in
   let r0 = sys_pipe2(pin, 0) in
   let r1 = sys_pipe2(pout + (r0 & 0), 0) in
   (r0 < 0 || r1 < 0) ? (0 - 1) :
-  let in_r = rd32(pin, 0) in
-  let in_w = rd32(pin, 4) in
-  let out_r = rd32(pout, 0) in
-  let out_w = rd32(pout, 4) in
+  let in_r = bslice_get_u32_le(pin, 0) in
+  let in_w = bslice_get_u32_le(pin, 4) in
+  let out_r = bslice_get_u32_le(pout, 0) in
+  let out_w = bslice_get_u32_le(pout, 4) in
   let u0 = wr_b(wr_b(st + 640, 0, 45), 1, 0) in
-  let u1 = wr64(st + (u0 & 0), 560, target) in
-  let u2 = wr64(u1, 568, fmt_arg) in
-  let u3 = wr64(u2, 576, st + 640) in
-  let u4 = wr64(u3, 584, 0) in
-  let u5 = wr64(u4, 624, 0) in
+  let u1 = (st + (u0 & 0) + (bslice_put_u64_le(st + (u0 & 0), 560, target) & 0)) in
+  let u2 = (u1 + (bslice_put_u64_le(u1, 568, fmt_arg) & 0)) in
+  let u3 = (u2 + (bslice_put_u64_le(u2, 576, st + 640) & 0)) in
+  let u4 = (u3 + (bslice_put_u64_le(u3, 584, 0) & 0)) in
+  let u5 = (u4 + (bslice_put_u64_le(u4, 624, 0) & 0)) in
   let pid = sys_fork() + (u5 & 0) in
   pid < 0 ? (
     let c0 = sys_close(in_r) in
@@ -198,11 +183,11 @@ fn exec_mutant(st:int, target:int, fmt_arg:int, n:int) -> int =
   let c2 = sys_close(in_w + (wr & 0)) in
   let dr = sys_read(out_r + (c2 & 0), st + 8192, 4096) in
   let c3 = sys_close(out_r + (dr & 0)) in
-  let zw = wr64(st + (c3 & 0), 544, 0) in
+  let zw = (st + (c3 & 0) + (bslice_put_u64_le(st + (c3 & 0), 544, 0) & 0)) in
   let wp = sys_wait4(pid + (zw & 0), st + 544, 0, 0) in
-  wp < 0 ? (0 - 3) : rd32(st, 544);
+  wp < 0 ? (0 - 3) : bslice_get_u32_le(st, 544);
 
-effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group)
+effect(pipe2, fork, dup2, close, write, read, execve, wait4, exit_group, mmap)
 fn fuzz_iter_step(acc:int, i:int, st:int) -> int =
   let target = sget(st, 10) in
   let fmt_arg = sget(st, 11) in
@@ -249,7 +234,7 @@ fn ob_put_int(st:int, v:int) -> int =
   let r1 = iterate(emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
-effect(write)
+effect(write, mmap)
 fn ob_flush(st:int) -> int =
   let n = sget(st, 1) in
   let w = sys_write(1, st + 1024, n) in
@@ -268,7 +253,7 @@ fn st_check(st:int, cond:int) -> int =
   cond == 1 ? sset(st, 7, sget(st, 7) + 1) : sset(st, 8, sget(st, 8) + 1);
 
 effect(write)
-effect(fs_ro, fs_rw, proc)
+effect(fs_ro, fs_rw, proc, mmap)
 fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 7, 0), 8, 0) in
   let r1 = rng_next(sset(s0, 0, 123456789)) in

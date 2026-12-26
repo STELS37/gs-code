@@ -1,4 +1,5 @@
 // tools/gs-runner/gs_runner.gs — Pure-GS Zero-Libc 2-Run Deterministic ELF Test Runner (EF_PROC)
+// Migrated rd32/rd64/wr32/wr64 onto std/slice.gs (--dep std/slice.gs).
 // Usage:
 //   gs_runner --selftest
 //   gs_runner verify-selftests <elf1> [elf2 ...]
@@ -10,24 +11,8 @@ fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
-
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
-
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v & 4294967295) in
-  wr32(p1, off + 4, (v >> 32) & 4294967295);
-
-fn sget(st:int, slot:int) -> int = rd64(st, slot * 8);
-fn sset(st:int, slot:int, v:int) -> int = wr64(st, slot * 8, v);
+fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
+fn sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
 
 // Slots:
 // 0: out_pos, 1: total, 2: passed, 3: failed, 4: det_mismatch
@@ -58,17 +43,17 @@ fn w_exit_norm(ws:int) -> int =
   let sig = ws & 127 in
   sig == 0 ? ((ws & 65280) / 256) : (128 + sig);
 
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 fn run_once(st:int, bin:int) -> int =
   let pout = st + 512 in
   let r0 = sys_pipe2(pout, 0) in
   r0 < 0 ? (let u = sset(st, 5, 255) in (0 - 1) + (u & 0)) :
-  let out_r = rd32(pout, 0) in
-  let out_w = rd32(pout, 4) in
-  let u1 = wr64(st, 544, bin) in
-  let u2 = wr64(u1, 552, st + 600) in
-  let u3 = wr64(u2, 560, 0) in
-  let u4 = wr64(u3, 576, 0) in
+  let out_r = bslice_get_u32_le(pout, 0) in
+  let out_w = bslice_get_u32_le(pout, 4) in
+  let u1 = (st + (bslice_put_u64_le(st, 544, bin) & 0)) in
+  let u2 = (u1 + (bslice_put_u64_le(u1, 552, st + 600) & 0)) in
+  let u3 = (u2 + (bslice_put_u64_le(u2, 560, 0) & 0)) in
+  let u4 = (u3 + (bslice_put_u64_le(u3, 576, 0) & 0)) in
   let pid = sys_fork() + (u4 & 0) in
   pid < 0 ? (
     let c0 = sys_close(out_r) in
@@ -88,14 +73,14 @@ fn run_once(st:int, bin:int) -> int =
   let n = sys_read(out_r + (c0 & 0), st + 4096, 65536) in
   let nsafe = n > 0 ? n : 0 in
   let c1 = sys_close(out_r + (n & 0)) in
-  let zw = wr64(st + (c1 & 0), 528, 0) in
+  let zw = (st + (c1 & 0) + (bslice_put_u64_le(st + (c1 & 0), 528, 0) & 0)) in
   let wp = sys_wait4(pid + (zw & 0), st + 528, 0, 0) in
-  let rc = wp < 0 ? 253 : w_exit_norm(rd32(st, 528)) in
+  let rc = wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528)) in
   let u5 = sset(st, 5, rc) in
   let u6 = sset(u5, 6, fnv_buf(st + 4096, nsafe)) in
   rc + (u6 & 0);
 
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 fn verify_bin_2run(st:int, bin:int) -> int =
   let rc1 = run_once(st, bin) in
   let h1 = sget(st, 6) in
@@ -109,7 +94,7 @@ fn verify_bin_2run(st:int, bin:int) -> int =
     (rc1 == 0 && rc2 == 0 && h1 != h2) ? sset(s1, 4, sget(s1, 4) + 1) : s1
   );
 
-effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group)
+effect(pipe2, fork, dup2, close, read, execve, wait4, exit_group, mmap)
 fn verify_arg_step(acc:int, idx:int, st:int) -> int =
   let bin = cli_argv_ptr(idx + 2) in
   let u = verify_bin_2run(st, bin) in acc + (u & 0);
@@ -145,7 +130,7 @@ fn ob_put_int(st:int, v:int) -> int =
   let r1 = iterate(emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
-effect(write)
+effect(write, mmap)
 fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   let w = sys_write(1, st + 1024, n) in
@@ -155,7 +140,7 @@ fn st_check(st:int, cond:int) -> int =
   cond == 1 ? sset(st, 7, sget(st, 7) + 1) : sset(st, 8, sget(st, 8) + 1);
 
 effect(write)
-effect(fs_ro, fs_rw, proc)
+effect(fs_ro, fs_rw, proc, mmap)
 fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 7, 0), 8, 0) in
   let b = s0 + 4096 in

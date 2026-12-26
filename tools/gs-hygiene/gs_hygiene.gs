@@ -1,4 +1,5 @@
 // tools/gs-hygiene/gs_hygiene.gs — Pure-GS Zero-Libc Canonical Hygiene & Budget Enforcer
+// Migrated rd32/rd64/wr32/wr64 onto std/slice.gs (--dep std/slice.gs).
 // Usage:
 //   gs_hygiene --selftest
 //   gs_hygiene audit-tmp <dir> <max_gs_entries>
@@ -10,24 +11,8 @@ fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
-fn rd32(p:int, off:int) -> int =
-  ub(p, off) | (ub(p, off + 1) << 8) | (ub(p, off + 2) << 16) | (ub(p, off + 3) << 24);
-
-fn rd64(p:int, off:int) -> int =
-  (rd32(p, off) & 4294967295) | ((rd32(p, off + 4) & 4294967295) << 32);
-
-fn wr32(p:int, off:int, v:int) -> int =
-  let p1 = wr_b(p, off, v) in
-  let p2 = wr_b(p1, off + 1, v >> 8) in
-  let p3 = wr_b(p2, off + 2, v >> 16) in
-  wr_b(p3, off + 3, v >> 24);
-
-fn wr64(p:int, off:int, v:int) -> int =
-  let p1 = wr32(p, off, v & 4294967295) in
-  wr32(p1, off + 4, (v >> 32) & 4294967295);
-
-fn sget(st:int, slot:int) -> int = rd64(st, slot * 8);
-fn sset(st:int, slot:int, v:int) -> int = wr64(st, slot * 8, v);
+fn sget(st:int, slot:int) -> int = bslice_get_u64_le(st, slot * 8);
+fn sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
 
 // Slots:
 // 0: out_pos, 1: rev_cnt, 2: fd, 3: done, 4: total_entries, 5: gs_tmp_cnt
@@ -122,7 +107,7 @@ fn dirent_step(acc:int, i:int, st:int) -> int =
   let s2 = sset(s1, 16, pos + reclen) in
   acc + (s2 & 0);
 
-effect(getdents64)
+effect(getdents64, mmap)
 fn getdents_loop_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   let fd = sget(st, 2) in
@@ -163,7 +148,7 @@ fn ob_put_int(st:int, v:int) -> int =
   let r1 = iterate(emit_rev_step, cnt, 0, s1) in
   s1 + (r1 & 0);
 
-effect(write)
+effect(write, mmap)
 fn ob_flush(st:int) -> int =
   let n = sget(st, 0) in
   let w = sys_write(1, st + 1024, n) in
@@ -189,7 +174,7 @@ fn st_check(st:int, cond:int) -> int =
   cond == 1 ? sset(st, 18, sget(st, 18) + 1) : sset(st, 19, sget(st, 19) + 1);
 
 effect(write)
-effect(fs_ro, fs_rw)
+effect(fs_ro, fs_rw, mmap)
 fn run_selftest(st:int) -> int =
   let s0 = sset(sset(st, 18, 0), 19, 0) in
   let b = s0 + 4096 in
@@ -234,7 +219,7 @@ fn run_selftest(st:int) -> int =
   let fl = ob_flush(o4) in
   (fail == 0 ? 0 : 1) + (fl & 0);
 
-effect(read)
+effect(read, mmap)
 fn read_stdin_step(acc:int, i:int, st:int) -> int =
   sget(st, 3) != 0 ? acc :
   acc >= 4190208 ? (let u = sset(st, 3, 1) in acc + (u & 0)) :
