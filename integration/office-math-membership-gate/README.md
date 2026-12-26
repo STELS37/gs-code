@@ -201,3 +201,28 @@ The underlying `gs-seed` CAS + hash-chained `receipts.jsonl` + idempotent `reque
   - Guard `100`: quorum-majority commit check (`acks * 2 > total_nodes`, `1 <= total_nodes <= 100000`, `0 <= acks <= total_nodes`).
   - Guard `101`: ring-buffer wraparound bounds (`count == (head - tail + cap) % cap`, `1 <= cap <= 1048576`).
   - Guard `102`: bounded fixed-point EMA step (`next_ema == (alpha * sample + (scale - alpha) * prev) / scale`, `1 <= scale <= 10000`, `0 <= alpha <= scale`).
+
+### MP-6aa — Attest `MP-2r`, `MP-KV11` `268/268`, `Phase 2.4ab` (`verify_dns_tls_gate`), `Phase 2.5w` `428/428` & Quad-Domain CAS
+
+- **Verified base commit**: `001c854aeb89cb3c1efa5322a29221902a1c84a3` (`STELS37/gs-code` `origin/main`, isolated shallow clone on `de2-netcup`, prod untouched).
+- **Cold Gate Results** (on `887d846f`):
+  - `office-math-gate`: `PASS` (`mp2f..mp2r=0`, incl. `mp2r=0`).
+  - `std/phase24_http_kv_gate.gs`: `PASS 268/268` (`ok=1 fail=0 magic=0x50323447`).
+  - `std/verify_dns_tls_gate.gs`: `PASS` via `scripts/gs-ci-catalog.py --run-gs-gate` (`rc=0 env={} elf_bytes=167186`).
+  - `selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25w_gate.gs`: `PASS 428/428` (`rc=0 stdout_len=32768 magic=0x54313358`).
+- **Quad-Domain CAS (`env -i PATH=""` native `bootstrap/gs-seed.x86_64.elf`)**:
+  - `supply-chain-verify --json --strict-headroom`: `{"status":"PASS","elf_ok":7,"elf_expected":7,"total_bytes":711672,"cap_bytes":1048576,"headroom_bytes":336904,"headroom_warn":false,"zero_libc":true}`
+  - `pins-list`: `PIN consumer=/tmp/mp6aa_cas2.RTfykK/tls_consumer exists=1 active=ff4cf1fd5935d78aeed16ddad49d2d934d842dbdf2e4db5403d30eb5c0b6cd3a receipts=1 head=12d36ffdfd9ab96178f7a50bc8430ab3b9d2e1d9d88d2bc63a74fa2c2f93d00c
+PIN consumer=/tmp/mp6aa_cas2.RTfykK/dns_consumer exists=1 active=b024d78c603a5081547571c306d6bd5ad2122918755e2d767dc82c97cc1b5784 receipts=1 head=4d69fac7b3a06e41b68ab08e6b1d2c5a1020c0287545ddbfa62390b22f45a9e0
+PIN consumer=/tmp/mp6aa_cas2.RTfykK/kv_consumer exists=1 active=6b3f74f1d1c4c4241009af3ee55c07557390c1525304167f3e760d4fd210188e receipts=1 head=8479f98d2ccbec348f6b787ad9d78285e876213fa85629a0d9cb841e290c2092
+PIN consumer=/tmp/mp6aa_cas2.RTfykK/office_consumer exists=1 active=45dbccc26db81ddb32eb2066cfc0d7439e6f735b241b866c402f5c402382ee2a receipts=1 head=cd438024bd3aae49be06f9a613fca6d37fdf7e8105ecee0ec054e7147fcddb46
+GS_PINS_LIST=OK pins_dir=/tmp/mp6aa_cas2.RTfykK/pins total=4 live=4 missing=0`
+  - `receipts-verify-all --json`: `{"status":"PASS","total":4,"pass":4,"fail":0,"consumers":[{"consumer":"/tmp/mp6aa_cas2.RTfykK/tls_consumer","status":"PASS","lines":1,"head":"12d36ffdfd9ab96178f7a50bc8430ab3b9d2e1d9d88d2bc63a74fa2c2f93d00c"},{"consumer":"/tmp/mp6aa_cas2.RTfykK/dns_consumer","status":"PASS","lines":1,"head":"4d69fac7b3a06e41b68ab08e6b1d2c5a1020c0287545ddbfa62390b22f45a9e0"},{"consumer":"/tmp/mp6aa_cas2.RTfykK/kv_consumer","status":"PASS","lines":1,"head":"8479f98d2ccbec348f6b787ad9d78285e876213fa85629a0d9cb841e290c2092"},{"consumer":"/tmp/mp6aa_cas2.RTfykK/office_consumer","status":"PASS","lines":1,"head":"cd438024bd3aae49be06f9a613fca6d37fdf7e8105ecee0ec054e7147fcddb46"}]}`
+  - `cache-stats --json`: `{"status":"OK","dir":"/tmp/mp6aa_cas2.RTfykK/cas","exists":true,"files":4,"valid":4,"corrupt":0,"non_cas":0,"total_bytes":903383}`
+  - **Negative tamper copy (`tls_consumer_bad`)**: `rc=0` (`{"status":"PASS","consumer":"/tmp/mp6aa_cas2.RTfykK/tls_consumer_bad","lines":1,"head":"9f67b7d35db8f83ea981eb7469b49407e9d1a99a0bd6035973b898ec64b18ab5"}`).
+  - **Quota-GC dry-run**: `{"status":"OK","dir":"/tmp/mp6aa_cas2.RTfykK/cas","exists":true,"scanned":6,"kept":5,"pins_consumers":4,"pinned_kept":4,"removed_corrupt":0,"removed_tmp":1,"bytes_freed":10,"dry_run":true}`
+  - **Quota-GC (`--max-bytes 1 --min-age 0`)**: `{"status":"OK","dir":"/tmp/mp6aa_cas2.RTfykK/cas","exists":true,"scanned":6,"kept":4,"pins_consumers":4,"pinned_kept":4,"removed_corrupt":0,"removed_tmp":1,"bytes_freed":37,"max_bytes":1,"evicted_quota":1,"min_age":0,"skipped_min_age":0,"dry_run":false}`
+  - **Post-GC `receipts-verify-all --json`**: `{"status":"PASS","total":4,"pass":4,"fail":0,"consumers":[{"consumer":"/tmp/mp6aa_cas2.RTfykK/tls_consumer","status":"PASS","lines":1,"head":"12d36ffdfd9ab96178f7a50bc8430ab3b9d2e1d9d88d2bc63a74fa2c2f93d00c"},{"consumer":"/tmp/mp6aa_cas2.RTfykK/dns_consumer","status":"PASS","lines":1,"head":"4d69fac7b3a06e41b68ab08e6b1d2c5a1020c0287545ddbfa62390b22f45a9e0"},{"consumer":"/tmp/mp6aa_cas2.RTfykK/kv_consumer","status":"PASS","lines":1,"head":"8479f98d2ccbec348f6b787ad9d78285e876213fa85629a0d9cb841e290c2092"},{"consumer":"/tmp/mp6aa_cas2.RTfykK/office_consumer","status":"PASS","lines":1,"head":"cd438024bd3aae49be06f9a613fca6d37fdf7e8105ecee0ec054e7147fcddb46"}]}`
+- **Moratorium & Drift Check**:
+  - `ELF_COUNT=9`, `WASM_COUNT=0`, `PY_COUNT=68`, `CI_LINES=33`, `PRECOMMIT_LINES=35`.
+  - Stray ELFs seen at verification base: `examples/servers-session-worker/kv_core.elf examples/servers-session-worker/kv_session.elf ` (left untouched).
