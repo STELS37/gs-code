@@ -2356,8 +2356,8 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:
   let mem = ga_get64(wctx, 144) in let sc = mem + 1052672 + 16384 in
   let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 0), 131649, 420) in
   fd < 0 ? 1 : (
-    let rip = ga_get64(wctx, 648) in let rrev = ga_get64(wctx, 656) in
-    let rblk = ga_get64(wctx, 664) in let rv10 = ga_get64(wctx, 672) in
+    let rip = ga_get64(wctx, 688) in let rrev = ga_get64(wctx, 696) in
+    let rblk = ga_get64(wctx, 704) in let rv10 = ga_get64(wctx, 712) in
     let w0 = sys_write(fd, "=== GS LIVING ATLAS (AUTO-SYNCED BOOT CAPSULE) ===\n", 51) +
              sys_write(fd, "Generated directly from live .gs code by pure-GS zero-libc gs-atlas sync (0 drift).\n", 84) +
              sys_write(fd, "Commands:\n", 10) +
@@ -2380,12 +2380,11 @@ effect(mmap, fs_ro, fs_rw) fn ga_emit_boot(wctx:int, rdone:int, ropen:int, dang:
              sys_write(fd, " | callers=", 11) + ga_write_u64(fd, ga_get64(wctx, 432), sc) +
              sys_write(fd, " | dangling_refs=", 17) + ga_write_u64(fd, dang, sc) +
              sys_write(fd, " | unused=", 10) + ga_write_u64(fd, ga_get64(wctx, 280), sc) +
-             sys_write(fd, "\n  roadmap=", 11) + ga_write_u64(fd, rdone, sc) +
-             sys_write(fd, " DONE / ", 8) + ga_write_u64(fd, rip, sc) +
-             sys_write(fd, " IN_PROGRESS / ", 15) + ga_write_u64(fd, rrev, sc) +
-             sys_write(fd, " REVIEW / ", 10) + ga_write_u64(fd, rblk, sc) +
-             sys_write(fd, " BLOCKED / ", 11) + ga_write_u64(fd, ropen, sc) +
-             sys_write(fd, " OPEN", 5) +
+             sys_write(fd, "\n  roadmap: DONE=", 17) + ga_write_u64(fd, rdone, sc) +
+             sys_write(fd, " IN_PROGRESS=", 13) + ga_write_u64(fd, rip, sc) +
+             sys_write(fd, " REVIEW=", 8) + ga_write_u64(fd, rrev, sc) +
+             sys_write(fd, " BLOCKED=", 9) + ga_write_u64(fd, rblk, sc) +
+             sys_write(fd, " OPEN=", 6) + ga_write_u64(fd, ropen, sc) +
              (rv10 == 1 ? sys_write(fd, " | schema=v10(id,status,target_path,gate,title,metric_target,evidence_sha,verify_ref,depends_on,owner_lock)", 107) : sys_write(fd, " | schema=v6", 12)) in
     let w2 = sys_write(fd, "\n\nInvariants:\n  PQC-Only (ML-KEM-768/1024, ML-DSA-65/87, SHA3/SHAKE256, ChaCha20-Poly1305/AES-256; NO legacy asym)\n  Language freedom; policy voluntary in env | MD-free canonical truth (tsv/txt) | zero_libc=1 DET=2/2\n  Moratorium: TOTAL_FILES<800 STD_FILES<120 TRACKED_ELF=7 ASM_S=0 C=0 SH=0 PY=0\n  Invariant #8 (Engineering Before Optimization): architecture, correctness, clear contracts, automatic semantic/structural convergence, and permanent guards ALWAYS take precedence over chasing milliseconds or bytes.\n  Invariant #9 (Revolutionary Engineer Mindset): rethink fragile architecture, eliminate whole classes of bugs and confusion at the root, and make every GS project effortless even for a weak agent with zero context.\n\nDumb-Agent-Proof Context Contract:\n  1. One start card command: gs-atlas boot (plus gs-atlas find <query> for symbols/docs)\n  2. 3-part errors everywhere: WHAT (exact failure), WHY (violated invariant), FIX (exact command/edit)\n  3. Short copy-ready templates over long prose\n  4. Enforce bans in code/hooks (.githooks/pre-commit), never prose alone\n  5. One green acceptance light: DET=2/2, zero_libc=1, INTERP=0, NEEDED=0, branchless FF (no --no-verify)\n  6. Auto-fresh atlas: gs-atlas sync/check runs on commit (0 drift)\n\nCopy-Ready Skeletons:\n  fn:  /// <one-line purpose>. -> fn name(arg: i64) -> i64 { return arg; }\n  cli: buf_byte(p,0)==45 && buf_byte(p,1)==45 && ... && buf_byte(p,N)==0\n  err: WHAT: <failure> | WHY: <invariant> | FIX: <exact command/edit>\n\nActive Code-Bound Roadmap (evolution/atlas-roadmap.tsv):\n", 1554) +
              (rn > 0 ? sys_write(fd, rm_buf, rn > 65536 ? 65536 : rn) : 0) +
@@ -2562,7 +2561,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
       rfd0 < 0 ? 1 : (let rw = sys_write(rfd0, "# id\tstatus\ttarget_path\tgate\tgoal\tmetric_target\n", 48) in let rc0 = sys_close(rfd0) in (rw + rc0) & 0)
     ) : 0 in
     let rfd = sys_openat(0 - 100, ga_path_kind(p, 1), 131072, 0) in let rn = rfd >= 0 ? sys_read(rfd, rm_buf, 262000) : 0 in
-    let rcl = rfd >= 0 ? sys_close(rfd) : 0 in let rst = mem + 512 in
+    let rcl = rfd >= 0 ? sys_close(rfd) : 0 in let rst = mem + 1536 in
     let rtbuf = mem + 768 in let ru0 = ga_put64(rst, 0, rn) + ga_put64(rst, 8, 0) + ga_put64(rst, 16, 0) + ga_put64(rst, 24, 0) in
     let ru1 = ga_put64(rst, 32, 0) + ga_put64(rst, 40, 1) + ga_put64(rst, 48, rtbuf) + ga_put64(rst, 56, 0) in
     let ru2 = ga_put64(rst, 64, 0) + ga_put64(rst, 72, 0) + ga_put64(rst, 80, 0) + ga_put64(rst, 88, 0) + ga_put64(rst, 96, 0) + ga_put64(rst, 104, 0) in
@@ -2570,7 +2569,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, unlinkat,
     let rdone = ga_get64(rres, 56) in let ropen = ga_get64(rres, 64) in
     let rip = ga_get64(rres, 80) in let rrev = ga_get64(rres, 88) in
     let rblk = ga_get64(rres, 96) in let rv10 = ga_get64(rres, 104) in
-    let urs = ga_put64(wctx, 648, rip) + ga_put64(wctx, 656, rrev) + ga_put64(wctx, 664, rblk) + ga_put64(wctx, 672, rv10) in
+    let urs = ga_put64(wctx, 688, rip) + ga_put64(wctx, 696, rrev) + ga_put64(wctx, 704, rblk) + ga_put64(wctx, 712, rv10) in
     let sfd = sys_openat(0 - 100, ga_path_kind(p, 4), 131649, 420) in
     let ws = sfd < 0 ? 1 : (
       let wh = sys_write(sfd, "# location\tfunction\tsignature\teffect\tdoc\n", 41) in let sl = ga_get64(wctx, 80) in
