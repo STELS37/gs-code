@@ -136,7 +136,8 @@ fn gv_init_state(b:int, opt_in:int, boot_ok:int) -> int =
   let z2 = gv_wr_u32_be(b, 1048, 0) + gv_wr_u32_be(b, 1052, 0) + gv_wr_u32_be(b, 1056, 0) in
   let z3 = gv_wr_u32_be(b, 1060, 0) + gv_wr_u32_be(b, 1064, 0) + gv_wr_u32_be(b, 1068, 0) in
   let z4 = gv_wr_u32_be(b, 1072, 0) + gv_wr_u32_be(b, 1076, 0) in
-  b + (z0 + z1 + z2 + z3 + z4) * 0;
+  let z5 = gv_wr_u32_be(b, 1080, 0) + gv_wr_u32_be(b, 1084, 0) + gv_wr_u32_be(b, 1088, 0) in
+  b + (z0 + z1 + z2 + z3 + z4 + z5) * 0;
 
 // Safety valve step: evaluates GST1 record at tlm_off and drives transport flip hook.
 effect(mmap)
@@ -264,16 +265,63 @@ fn put_2d(b:int, pos:int, v:int) -> int =
   let p1 = put_ch(b, pos, 48 + (v / 10)) in
   put_ch(b, p1, 48 + (v % 10));
 
+// ---- Opt-in resident-daemon & MCP v2 protocol-loop flip shim (zero alloc, zero libc) ----
+// Uniform route/admit/dispatch/health hooks ready to bind after owner bootstrap promotion.
+effect(mmap)
+fn gv_daemon_hook_route(b:int, opt_in:int, boot_ok:int) -> int =
+  let flip = gv_transport_flip_mode(opt_in, boot_ok) in
+  flip == -22 ? -22 : (flip == 0 ? 0 : gv_rd_u32_be(b, 1024));
+
+effect(mmap)
+fn gv_daemon_hook_admit(b:int, qd:int, fds:int, max_qd:int, max_fds:int) -> int =
+  (qd < 0 || fds < 0 || max_qd <= 0 || max_fds <= 0) ? -22 : (
+    qd >= max_qd ? 11 : (fds >= max_fds ? 24 : 0)
+  );
+
+effect(mmap)
+fn gv_daemon_hook_health(b:int) -> int =
+  let mode = gv_rd_u32_be(b, 1024) in
+  let mask = gv_rd_u32_be(b, 1052) in
+  (mask & 33) != 0 ? 2 : (mode == 1 ? 0 : 1);
+
+// Packed return: -22 on fail-closed invalid flag/bounds, else (admit_rc << 8) | (mode & 255).
+effect(mmap)
+fn gv_daemon_hook_dispatch(b:int, tlm_off:int, opt_in:int, boot_ok:int, qd:int, fds:int) -> int =
+  let flip = gv_transport_flip_mode(opt_in, boot_ok) in
+  flip == -22 ? (
+    let zf = gv_valve_step(b, tlm_off, opt_in, boot_ok) in
+    let zc = gv_wr_u32_be(b, 1088, gv_rd_u32_be(b, 1088) + 1) in
+    -22 + (zf + zc) * 0
+  ) : (
+    let adm = gv_daemon_hook_admit(b, qd, fds, 48, 60) in
+    adm < 0 ? -22 : (
+      adm != 0 ? (
+        let zbp = gv_wr_u32_be(b, 1084, gv_rd_u32_be(b, 1084) + 1) in
+        let m = gv_rd_u32_be(b, 1024) in
+        ((adm << 8) | (m & 255)) + zbp * 0
+      ) : (
+        let prev = gv_rd_u32_be(b, 1024) in
+        let nm = gv_valve_step(b, tlm_off, opt_in, boot_ok) in
+        let z1 = gv_wr_u32_be(b, 1080, gv_rd_u32_be(b, 1080) + 1) in
+        let z2 = (prev == 1 && nm == 0) ? gv_wr_u32_be(b, 1088, gv_rd_u32_be(b, 1088) + 1) : 0 in
+        (nm & 255) + (z1 + z2) * 0
+      )
+    )
+  );
+
 effect(write, mmap)
 fn emit_soak_summary(b:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> int =
+  let adm = gv_rd_u32_be(b, 1080) in
+  let bp = gv_rd_u32_be(b, 1084) in
+  let fb = gv_rd_u32_be(b, 1088) in
   let p = put_ch(b, 0, 71) in   // G
   let p = put_ch(b, p, 83) in   // S
   let p = put_ch(b, p, 84) in   // T
   let p = put_ch(b, p, 95) in   // _
   let p = put_ch(b, p, 83) in   // S
-  let p = put_ch(b, p, 79) in   // O
-  let p = put_ch(b, p, 65) in   // A
-  let p = put_ch(b, p, 75) in   // K
+  let p = put_ch(b, p, 72) in   // H
+  let p = put_ch(b, p, 73) in   // I
+  let p = put_ch(b, p, 77) in   // M
   let p = put_ch(b, p, 58) in   // :
   let p = put_ch(b, p, 80) in   // P
   let p = put_ch(b, p, 65) in   // A
@@ -308,6 +356,22 @@ fn emit_soak_summary(b:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> 
   let p = put_ch(b, p, 68) in
   let p = put_ch(b, p, 61) in
   let p = put_2d(b, p, fd) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 65) in   // ADM=
+  let p = put_ch(b, p, 68) in
+  let p = put_ch(b, p, 77) in
+  let p = put_ch(b, p, 61) in
+  let p = put_2d(b, p, adm) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 66) in   // BP=
+  let p = put_ch(b, p, 80) in
+  let p = put_ch(b, p, 61) in
+  let p = put_2d(b, p, bp) in
+  let p = put_ch(b, p, 32) in
+  let p = put_ch(b, p, 70) in   // FB=
+  let p = put_ch(b, p, 66) in
+  let p = put_ch(b, p, 61) in
+  let p = put_2d(b, p, fb) in
   let p = put_ch(b, p, 10) in
   sys_write(1, b + 4096, p);
 
@@ -327,12 +391,25 @@ fn main(x:int) -> int =
                  gv_verify_ring_magic(b, 2) + gv_verify_ring_magic(b, 3) +
                  gv_verify_ring_magic(b, 4) + gv_verify_ring_magic(b, 5) +
                  gv_verify_ring_magic(b, 6) + gv_verify_ring_magic(b, 7)) == 8 ? 1 : 0 in
-  // Negative fail-closed test: invalid opt_in returns -22 and forces mode 0
+  // Protocol-loop flip shim verification matrix
+  let r_ok = gv_daemon_hook_route(b, 1, 1) in
+  let h_ok = gv_daemon_hook_health(b) in
   let t0 = gv_encode_gst1(b, 0, 201, 3, 0, 0, 3000, 3400, 6800) in
-  let neg = gv_valve_step(b, t0, 2, 1) in
+  let d_ok = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
+  let d_bp_q = gv_daemon_hook_dispatch(b, t0, 1, 1, 48, 8) in
+  let d_bp_fd = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 60) in
+  let d_bad_adm = gv_daemon_hook_dispatch(b, t0, 1, 1, -1, 8) in
+  let t_crit = gv_encode_gst1(b, 1, 202, 2, 0, 1, 3000, 3500, 7100) in
+  let d_fb = gv_daemon_hook_dispatch(b, t_crit, 1, 1, 4, 8) in
+  let r_fb = gv_daemon_hook_route(b, 1, 1) in
+  let h_crit = gv_daemon_hook_health(b) in
+  let d_neg = gv_daemon_hook_dispatch(b, t0, 2, 1, 4, 8) in
   let m_safe = gv_rd_u32_be(b, 1024) in
   let ok = (win == 200 && err == 0 && m_end == 1 && rb == 10 && ra == 10 &&
             fl == 20 && ev == 20 && fd == 0 && ring_ok == 1 &&
-            neg == -22 && m_safe == 0) ? 1 : 0 in
+            r_ok == 1 && h_ok == 0 &&
+            d_ok == 1 && d_bp_q == 2817 && d_bp_fd == 6145 && d_bad_adm == -22 &&
+            d_fb == 0 && r_fb == 0 && h_crit == 2 &&
+            d_neg == -22 && m_safe == 0) ? 1 : 0 in
   let w = ok == 1 ? emit_soak_summary(b, win, rb, ra, fl, ev, fd) : 0 in
   ok == 1 ? (0 + w * 0) : (20 + w * 0);
