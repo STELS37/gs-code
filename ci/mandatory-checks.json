@@ -4355,6 +4355,33 @@
       "failure_tags": [
         "compute_worker_daemon_e2e_fail"
       ]
+    },
+    {
+      "id": "gsd-sock-burst-p99-e2e",
+      "category": "gsd-transport",
+      "source": "std/gsd_sock_burst.gs",
+      "tool": "gs-seed",
+      "inputs": [
+        "std/gsd_sock_burst.gs",
+        "tools/gs-swarm-daemon/gsd_rpc_batch.gs"
+      ],
+      "depends_on": [],
+      "expected": {
+        "exit_code": 0,
+        "description": "100-request persistent TCP loopback GSD1 burst latency gate (op=1 context, op=2 ?hole, op=4 batch_impact) verifying exact p99 < 5000 us + fail-closed bad-magic/oversize/unreachable negative checks"
+      },
+      "real_failures": [
+        "persistent_socket_latency_regression_over_5ms",
+        "gsd1_batch_impact_wire_mismatch",
+        "malformed_frame_accepted_fail_open"
+      ],
+      "mandatory": true,
+      "command": [
+        "sh",
+        "-c",
+        "TMPD=$(mktemp -d /tmp/gsd_burst_XXXXXX); trap 'rm -rf \"$TMPD\"' EXIT; env -i PATH=\"\" ./bootstrap/gs-seed.x86_64.elf --det-compile std/gsd_sock_burst.gs \"$TMPD/burst.elf\" --no-isolate --cli --regions 0 --scalars 0 >/dev/null && chmod 755 \"$TMPD/burst.elf\" && OUT=$(env -i PATH=\"\" \"$TMPD/burst.elf\") && printf '%s\\n' \"$OUT\" | grep -q 'GSD1_BURST_N=100 ' && echo \"$OUT GSD1_BURST_P99_PASS\""
+      ],
+      "status": "active"
     }
   ],
   "goal_id": "GS-MASTER-CI-DECLARATIVE-CATALOG-AND-ACTIVATION",
