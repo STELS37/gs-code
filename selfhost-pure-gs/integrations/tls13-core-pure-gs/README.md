@@ -465,3 +465,25 @@ GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
 - **CAS ELF64** (untracked, zero `.elf` committed): `414,554` B, SHA-256 `4d651746111ddd4ac1a17ec33928f422017ef0a310c1d1edb016da8da337b21f`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=7190`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.573s`), `RUN1_RC=0` (`0.454s`), 2-run stdout SHA-256 parity `54389ad98506ba988406250609bf249be481f05281d48d275e755a10bd1dd047`.
 - **Region Result ABI (`s[7936..8222]`)**: `ok=1`, `passed=268/268`, `last_fail=0`, `g1..g14=1`, `magic=0x54313350` (`"T13P"`).
+
+## Phase 2.5p — ALPN Negotiation (RFC 7301), `legacy_session_id_echo` & `max_early_data_size` (`288/288 PASS`)
+
+Extends `tls13_core_p25o_gate.gs` (`268/268 PASS`, `b9d2e375`) with `tls13_core_p25p_gate.gs` (`85,103` B, `288/288 PASS`, `magic=0x54313351` `"T13Q"`):
+
+- **Checks 269–275 (`g15a` — ALPN Negotiation, RFC 7301)**: exact match for `h2` and `http/1.1`; dual offer prefers `h2`; unsupported protocol, empty protocol list, and unoffered server selection rejected with `no_application_protocol` alert `120`; alert `120` maps to HTTP `421`.
+- **Checks 276–282 (`g15b` — `legacy_session_id_echo`, RFC 8446 §4.1.3)**: exact 32-byte echo match accepted; 1-bit flip in echo (plus live `hmac_to` transcript divergence), length mismatch, `>32B`, and negative length rejected with `illegal_parameter` alert `47`; empty compatibility mode `(0,0)` accepted.
+- **Checks 283–288 (`g15c` — `max_early_data_size`, RFC 8446 §4.6.1)**: within budget and exact boundary (`12288+4096=16384`) accepted; over-limit (`12288+4097`) and negative sizes rejected with `unexpected_message` alert `10`; monotonic counter enforcement across 3 sequential 0-RTT records (`0->4000->12000->16384`, 4th `+1` reject); zero budget rejects non-empty early data.
+
+### Build & Verification
+
+```bash
+mkdir -p .gs-cache/cas
+GS_SELFHOST_GEN_DIR="$PWD/bootstrap/stages" bootstrap/gs-seed.x86_64.elf \
+  --det-compile selfhost-pure-gs/integrations/tls13-core-pure-gs/tls13_core_p25p_gate.gs \
+  .gs-cache/cas/tls13_core_p25p_gate.elf \
+  --ordinal -1 --regions 1 --scalars 0 --geo 10240,0,0,0,0,0,0,0 --region-result
+```
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `419,578` B, SHA-256 `68a27fc935585723db307cbc2870fd23dcf27e1125429bf62d5f0cce06a4865d`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`, `elapsed_ms=4823`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0_RC=0` (`0.423s`), `RUN1_RC=0` (`0.401s`), 2-run stdout SHA-256 parity `59eecac9cfb92686cfb9e954d1f3db35ee35f932153913b60b52895fe3c0da0d`.
+- **Region Result ABI (`s[7936..8243]`)**: `ok=1`, `passed=288/288`, `last_fail=0`, `g1..g15=1`, `magic=0x54313351` (`"T13Q"`).
