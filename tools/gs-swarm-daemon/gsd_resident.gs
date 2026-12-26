@@ -287,12 +287,46 @@ effect(mmap) fn gsd_ht_insert_step(done:int, k:int, mem:int) -> int =
     ) : 0
   );
 
+// --- 32 KiB (262,144-bit) Zero-False-Negative Trigram Bloom Filter at mem[16737280..16770047] ---
+effect(mmap) fn gsd_tri_hash(b0:int, b1:int, b2:int) -> int =
+  ((b0 * 40503) ^ (b1 * 2654435761) ^ (b2 * 1597334677)) & 262143;
+
+effect(mmap) fn gsd_tri_set(mem:int, b0:int, b1:int, b2:int) -> int =
+  let h = gsd_tri_hash(b0, b1, b2) in
+  let bm = mem + 16737280 in
+  let off = h >> 3 in
+  let mask = 1 << (h & 7) in
+  buf_set_byte(bm, off, (buf_byte(bm, off) & 255) | mask);
+
+effect(mmap) fn gsd_tri_has(mem:int, b0:int, b1:int, b2:int) -> int =
+  let h = gsd_tri_hash(b0, b1, b2) in
+  let bm = mem + 16737280 in
+  let off = h >> 3 in
+  let mask = 1 << (h & 7) in
+  ((buf_byte(bm, off) & 255) & mask) != 0 ? 1 : 0;
+
+effect(mmap) fn gsd_tri_clear_step(acc:int, i:int, bm:int) -> int =
+  acc + (gsd_put_u64(bm, i << 3, 0) & 0);
+
+effect(mmap) fn gsd_tri_patch_step(acc:int, i:int, mem:int) -> int =
+  let rx = mem + 2048 in
+  let u = gsd_tri_set(mem, buf_byte(rx, 12 + i) & 255, buf_byte(rx, 13 + i) & 255, buf_byte(rx, 14 + i) & 255) in
+  acc + (u & 0);
+
+effect(mmap) fn gsd_tri_check_step(ok:int, i:int, mem:int) -> int =
+  ok == 0 ? 0 : (
+    let rx = mem + 2048 in
+    let qs = gsd_get_u64(mem, 704) + i in
+    gsd_tri_has(mem, buf_byte(rx, qs) & 255, buf_byte(rx, qs + 1) & 255, buf_byte(rx, qs + 2) & 255)
+  );
+
 effect(mmap) fn gsd_index_byte_step(st:int, i:int, mem:int) -> int =
   // st packs: bits[0..23] = line_start, bits[24..25] = col (0,1,2)
   // mem[792] holds current col-1 FNV-1a hash
   let syms = mem + 262144 in
   let c = buf_byte(syms, i) & 255 in
-  let ls = st & 16777215 in
+  let utri = i >= 2 ? gsd_tri_set(mem, buf_byte(syms, i - 2) & 255, buf_byte(syms, i - 1) & 255, c) : 0 in
+  let ls = (st + (utri & 0)) & 16777215 in
   let col = (st >> 24) & 3 in
   c == 10 ? (
     let llen = (i - ls) + 1 in
@@ -322,7 +356,8 @@ effect(mmap) fn gsd_build_ht(mem:int) -> int =
   let slen = gsd_get_u64(mem, 584) in
   let u0 = gsd_put_u64(mem, 552, 0) in
   let u0d = gsd_put_u64(mem, 592, 0) in
-  let u1 = iterate(gsd_ht_clear_step, 131072, 0, mem + 8388608 + ((u0 + u0d) & 0)) in
+  let u1a = iterate(gsd_ht_clear_step, 131072, 0, mem + 8388608 + ((u0 + u0d) & 0)) in
+  let u1 = iterate(gsd_tri_clear_step, 4096, 0, mem + 16737280 + (u1a & 0)) in
   let u2 = gsd_put_u64(mem, 792, 1469598103934665603) in
   slen <= 0 ? ((u1 + u2) & 0) : (
     let r = iterate(gsd_index_byte_step, slen, 0, mem + ((u1 + u2) & 0)) in
@@ -462,7 +497,11 @@ effect(mmap) fn gsd_atlas_patch(mem:int, n:int) -> int =
                 let qh = iterate(gsd_hash_q_step, qlen, 1469598103934665603, mem + ((u_q0 + u_q1 + u_bl) & 0)) in
                 let u_b = gsd_put_u64(mem, 776, qh & 131071) in
                 let u_t = gsd_put_u64(mem, 784, qh & 65535) in
-                iterate(gsd_ht_upsert_step, 64, 0, mem + ((u_b + u_t) & 0))
+                let pok = iterate(gsd_ht_upsert_step, 64, 0, mem + ((u_b + u_t) & 0)) in
+                (pok == 1 && body_len >= 3) ? (
+                  let pt = iterate(gsd_tri_patch_step, body_len - 2, 0, mem) in
+                  1 + (pt & 0)
+                ) : pok
               )
             )
           )
@@ -840,7 +879,42 @@ effect(mmap) fn gsd_find_byte_step(st:int, i:int, mem:int) -> int =
     )
   );
 
-/// Search resident RAM symbols: O(1) hash lookup first (<2ms), O(N) substring fallback if 0 exact hits.
+effect(mmap) fn gsd_find_chunk8_step(st:int, k:int, mem:int) -> int =
+  let hits = (st >> 25) & 127 in
+  hits >= 50 ? st : (
+    let syms = mem + 262144 in
+    let b = k << 3 in
+    let matched = (st >> 24) & 1 in
+    let c0 = buf_byte(syms, b) & 255 in
+    let c1 = buf_byte(syms, b + 1) & 255 in
+    let c2 = buf_byte(syms, b + 2) & 255 in
+    let c3 = buf_byte(syms, b + 3) & 255 in
+    let c4 = buf_byte(syms, b + 4) & 255 in
+    let c5 = buf_byte(syms, b + 5) & 255 in
+    let c6 = buf_byte(syms, b + 6) & 255 in
+    let c7 = buf_byte(syms, b + 7) & 255 in
+    let any_nl = (c0 == 10 || c1 == 10 || c2 == 10 || c3 == 10 || c4 == 10 || c5 == 10 || c6 == 10 || c7 == 10) ? 1 : 0 in
+    (matched == 1 && any_nl == 0) ? st : (
+      let q0 = gsd_get_u64(mem, 720) in
+      let any_q0 = (c0 == q0 || c1 == q0 || c2 == q0 || c3 == q0 || c4 == q0 || c5 == q0 || c6 == q0 || c7 == q0) ? 1 : 0 in
+      (matched == 0 && any_nl == 0 && any_q0 == 0) ? st : (
+        let s0 = gsd_find_byte_step(st, b, mem) in
+        let s1 = gsd_find_byte_step(s0, b + 1, mem) in
+        let s2 = gsd_find_byte_step(s1, b + 2, mem) in
+        let s3 = gsd_find_byte_step(s2, b + 3, mem) in
+        let s4 = gsd_find_byte_step(s3, b + 4, mem) in
+        let s5 = gsd_find_byte_step(s4, b + 5, mem) in
+        let s6 = gsd_find_byte_step(s5, b + 6, mem) in
+        gsd_find_byte_step(s6, b + 7, mem)
+      )
+    )
+  );
+
+effect(mmap) fn gsd_find_tail_step(st:int, i:int, mem:int) -> int =
+  let base = gsd_get_u64(mem, 584) & (0 - 8) in
+  gsd_find_byte_step(st, base + i, mem);
+
+/// Search resident RAM symbols: O(1) hash lookup, O(q) trigram Bloom reject, 8x-unrolled O(N) fallback.
 effect(mmap) fn gsd_atlas_find(mem:int, q_start:int, q_len:int) -> int =
   let slen = gsd_get_u64(mem, 584) in
   (q_len <= 0 || slen <= 0) ? 0 : (
@@ -856,8 +930,14 @@ effect(mmap) fn gsd_atlas_find(mem:int, q_start:int, q_len:int) -> int =
     let pr = iterate(gsd_ht_probe_step, 128, 0, mem + ((u4 + u5) & 0)) in
     let exact_len = gsd_get_u64(mem, 744) + (pr & 0) in
     exact_len > 0 ? exact_len : (
-      let r = iterate(gsd_find_byte_step, slen, 0, mem) in
-      gsd_get_u64(mem, 744) + (r & 0)
+      let tri_ok = q_len >= 3 ? iterate(gsd_tri_check_step, q_len - 2, 1, mem) : 1 in
+      tri_ok == 0 ? 0 : (
+        let chunks = slen >> 3 in
+        let st1 = chunks > 0 ? iterate(gsd_find_chunk8_step, chunks, 0, mem) : 0 in
+        let rem = slen & 7 in
+        let r = rem > 0 ? iterate(gsd_find_tail_step, rem, st1, mem) : st1 in
+        gsd_get_u64(mem, 744) + (r & 0)
+      )
     )
   );
 
