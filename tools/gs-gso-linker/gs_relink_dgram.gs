@@ -1713,7 +1713,7 @@ fn cmd_link_dgram(b:int) -> int =
 // Unified Pre-Production Acceptance Gate (selftest)
 // CLI: selftest <cache_dir> <manifest> <out_elf>
 // Exercises cmd_link_stream_fd + ipc_step across 5 deterministic domains
-// (malformed framing, cold+16x warm burst, OP_STATS telemetry, OP_QUIT, cleanup).
+// (stale-gen/malformed framing, cold+64x warm burst, OP_STATS telemetry, OP_QUIT, cleanup).
 effect(mmap)
 fn st_pack_frame(b:int, idx:int, m0:int, m1:int, m2:int, m3:int, ver:int, op:int, seq:int) -> int =
   let o = 3403000 + idx * 16 in
@@ -1760,11 +1760,11 @@ fn st_verify_all(b:int, rc:int, nr:int, u0:int, u1:int) -> int =
             st_chk_magic(bck, 5) == 1 && rd32(bck, 3405160 + 4) == 0 && rd32(bck, 3405160 + 8) == 11 &&
             rd64(bck, 3408000) == 64) ? 1 : 0 in
   let so = 3405000 + 70 * 32 in
-  let d3 = (st_chk_magic(bck, 22) == 1 && rd32(bck, so + 4) == 0 && rd32(bck, so + 8) == 99 &&
+  let d3 = (st_chk_magic(bck, 70) == 1 && rd32(bck, so + 4) == 0 && rd32(bck, so + 8) == 99 &&
             rd32(bck, so + 12) == 1 && rd32(bck, so + 16) == 71 && rd32(bck, so + 20) == 64 &&
             rd64(bck, so + 24) == 4) ? 1 : 0 in
   let qo = 3405000 + 71 * 32 in
-  let d4 = (rc == 0 && st_chk_magic(bck, 23) == 1 && rd32(bck, qo + 4) == 0 && rd32(bck, qo + 8) == 100) ? 1 : 0 in
+  let d4 = (rc == 0 && st_chk_magic(bck, 71) == 1 && rd32(bck, qo + 4) == 0 && rd32(bck, qo + 8) == 100) ? 1 : 0 in
   let d5 = (nr == 2304 && u0 == 0 && u1 == 0) ? 1 : 0 in
   (d1 == 1 && d2 == 1 && d3 == 1 && d4 == 1 && d5 == 1) ? (
     let _w = sys_write(1, "O32_GATE_PASS checks=5/5 reqs=71 fast_hits=64 rejects=4\n", 56) in
