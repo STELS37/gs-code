@@ -1,27 +1,21 @@
 #!/usr/bin/env python3
 """Fail-closed validator for gs.projects.jsonl against ci/platform-capabilities.json.
 
-Verifies:
-1. Every line in gs.projects.jsonl is valid JSON matching schema gs-project-passport/v1.
-2. Required contract fields exist: id, kind, version, source, targets, capabilities,
-   state_schema, migration, exam.
-3. All apps from apps/pure-gs/manifest.json are registered (transition compatibility).
-4. source and exam.path exist inside the repository root.
-5. Every claimed target exists in ci/platform-capabilities.json and only exec_verified
-   targets may be marked "verified" (emit_only/planned cannot impersonate verified).
-6. Every capability maps to ci/platform-capabilities.json and obeys support level:
-   - unknown -> CAP_UNKNOWN
-   - unsupported -> CAP_UNSUPPORTED_ON_TARGET
-   - planned -> CAP_PLANNED_NOT_IMPLEMENTED (unless explicitly in deferred_capabilities)
-   - partial -> CAP_PARTIAL_CONTRACT_REQUIRED (unless explicitly in partial_ack)
-   - frame_budget_ms requires positive numeric frame_budget_ms field.
+Supports:
+  --self-test                      Run negative fail-closed & positive real-catalog tests.
+  --project <id>                   Inspect/validate a single project passport.
+  --check-target <project> <tgt>   Fail-closed check for a (project, target) pair (exit 3 on deny).
+  --check-live-exams               Execute exam.cmd for selected project(s) with timeout.
+  --json                           Emit machine-readable JSON output.
 """
 from __future__ import annotations
 
 import argparse
 import copy
 import json
+import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -73,12 +67,82 @@ def load_jsonl(path: Path) -> tuple[list[dict[str, Any]], list[tuple[str, str]]]
     return entries, errors
 
 
+def check_target_pair(
+    entry: dict[str, Any],
+    target: str,
+    platform_caps: dict[str, Any],
+) -> tuple[bool, list[tuple[str, str]]]:
+    """Validate whether `entry` is allowed to run on `target` per ci/platform-capabilities.json."""
+    pid = str(entry.get("id", "<unknown>"))
+    p_targets: dict[str, Any] = platform_caps.get("targets", {})
+    p_caps: dict[str, Any] = platform_caps.get("capabilities", {})
+    errs: list[tuple[str, str]] = []
+
+    if target not in p_targets:
+        return False, [("PASSPORT_UNKNOWN_TARGET", f"{pid}: unknown target {target}")]
+    tinfo = p_targets[target]
+    if not tinfo.get("exec_verified", False):
+        return False, [(
+            "CAP_PLANNED_NOT_IMPLEMENTED",
+            f"{pid}: target {target} is not exec_verified (status={tinfo.get('emitter_status')})",
+        )]
+
+    t_claim = (entry.get("targets") or {}).get(target)
+    if t_claim != "verified":
+        return False, [(
+            "CAP_PLANNED_NOT_IMPLEMENTED",
+            f"{pid}: target {target} is marked {t_claim!r} in passport (must be 'verified' to execute)",
+        )]
+
+    emitter_status = tinfo.get("emitter_status", "")
+    caps = entry.get("capabilities") or []
+    partial_ack = set(entry.get("partial_ack") or [])
+    deferred = set(entry.get("deferred_capabilities") or [])
+
+    for cap in caps:
+        if cap not in CAP_MAP:
+            errs.append(("CAP_UNKNOWN", f"{pid}: unknown capability {cap}"))
+            continue
+        pkey = CAP_MAP[cap]
+        if emitter_status.startswith("exec_slice_"):
+            if cap == "compute":
+                continue
+            errs.append((
+                "CAP_PLANNED_NOT_IMPLEMENTED",
+                f"{pid}: cap {cap} not verified on slice target {target} (emitter_status={emitter_status})",
+            ))
+            continue
+        support_map = p_caps.get(pkey, {}).get("support", {})
+        status = support_map.get(target, "unsupported")
+        if status == "supported":
+            continue
+        if status == "partial":
+            if cap not in partial_ack:
+                errs.append((
+                    "CAP_PARTIAL_CONTRACT_REQUIRED",
+                    f"{pid}: cap {cap} ({pkey}) is partial on {target} without partial_ack",
+                ))
+        elif status == "planned":
+            if cap not in deferred:
+                errs.append((
+                    "CAP_PLANNED_NOT_IMPLEMENTED",
+                    f"{pid}: cap {cap} ({pkey}) is planned on {target} without deferred_capabilities",
+                ))
+        else:
+            errs.append((
+                "CAP_UNSUPPORTED_ON_TARGET",
+                f"{pid}: cap {cap} ({pkey}) unsupported on {target} (status={status})",
+            ))
+    return len(errs) == 0, errs
+
+
 def validate_passports(
     entries: list[dict[str, Any]],
     platform_caps: dict[str, Any],
     manifest_apps: list[str],
     root: Path = ROOT,
     check_paths: bool = True,
+    check_manifest: bool = True,
 ) -> list[tuple[str, str]]:
     errors: list[tuple[str, str]] = []
     p_targets: dict[str, Any] = platform_caps.get("targets", {})
@@ -100,7 +164,6 @@ def validate_passports(
         else:
             errors.append(("PASSPORT_SCHEMA_ERROR", f"{pid}: id must be non-empty string"))
 
-        # source & exam path checks
         src = entry.get("source")
         if not isinstance(src, str) or not src.strip():
             errors.append(("PASSPORT_MISSING_SOURCE", f"{pid}: empty source"))
@@ -120,7 +183,6 @@ def validate_passports(
             if not isinstance(ecmd, list) or not ecmd:
                 errors.append(("PASSPORT_MISSING_EXAM", f"{pid}: missing exam.cmd"))
 
-        # state_schema & migration checks
         ss = entry.get("state_schema")
         if not isinstance(ss, dict) or not ss.get("version") or not ss.get("format"):
             errors.append(("PASSPORT_STATE_SCHEMA_INVALID", f"{pid}: invalid state_schema"))
@@ -128,7 +190,6 @@ def validate_passports(
         if not isinstance(mig, dict) or not mig.get("policy") or not mig.get("rule"):
             errors.append(("PASSPORT_STATE_SCHEMA_INVALID", f"{pid}: invalid migration"))
 
-        # target checks
         targets = entry.get("targets")
         verified_targets: list[str] = []
         if not isinstance(targets, dict) or not targets:
@@ -151,7 +212,6 @@ def validate_passports(
                     else:
                         verified_targets.append(tname)
 
-        # capability checks
         caps = entry.get("capabilities")
         partial_ack = set(entry.get("partial_ack") or [])
         deferred = set(entry.get("deferred_capabilities") or [])
@@ -170,8 +230,17 @@ def validate_passports(
                     fb = entry.get("frame_budget_ms")
                     if not isinstance(fb, (int, float)) or fb <= 0:
                         errors.append(("PASSPORT_FRAME_BUDGET_INVALID", f"{pid}: invalid frame_budget_ms {fb!r}"))
-                support_map = p_caps[pkey].get("support", {})
                 for vt in verified_targets:
+                    tinfo = p_targets[vt]
+                    if str(tinfo.get("emitter_status", "")).startswith("exec_slice_"):
+                        if cap == "compute":
+                            continue
+                        errors.append((
+                            "CAP_PLANNED_NOT_IMPLEMENTED",
+                            f"{pid}: cap {cap} cannot be verified on slice target {vt} (emitter_status={tinfo.get('emitter_status')})",
+                        ))
+                        continue
+                    support_map = p_caps[pkey].get("support", {})
                     status = support_map.get(vt, "unsupported")
                     if status == "supported":
                         continue
@@ -193,11 +262,53 @@ def validate_passports(
                             f"{pid}: cap {cap} ({pkey}) unsupported on {vt} (status={status})",
                         ))
 
-    for app_name in manifest_apps:
-        if app_name not in seen_ids:
-            errors.append(("PASSPORT_MANIFEST_APP_MISSING", f"manifest app {app_name} missing from gs.projects.jsonl"))
+    if check_manifest:
+        for app_name in manifest_apps:
+            if app_name not in seen_ids:
+                errors.append(("PASSPORT_MANIFEST_APP_MISSING", f"manifest app {app_name} missing from gs.projects.jsonl"))
 
     return errors
+
+
+def run_live_exams(entries: list[dict[str, Any]], timeout_s: float) -> tuple[bool, list[dict[str, Any]]]:
+    results: list[dict[str, Any]] = []
+    ok = True
+    for entry in entries:
+        pid = entry["id"]
+        cmd = entry["exam"]["cmd"]
+        t0 = time.perf_counter()
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=str(ROOT),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=timeout_s,
+            )
+            ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            passed = proc.returncode == 0
+            if not passed:
+                ok = False
+            results.append({
+                "id": pid,
+                "ok": passed,
+                "returncode": proc.returncode,
+                "duration_ms": ms,
+                "cmd": cmd,
+                "tail": (proc.stdout.strip().splitlines() or proc.stderr.strip().splitlines() or [""])[-1][:180],
+            })
+        except subprocess.TimeoutExpired:
+            ok = False
+            results.append({
+                "id": pid,
+                "ok": False,
+                "returncode": -1,
+                "duration_ms": round(timeout_s * 1000.0, 2),
+                "cmd": cmd,
+                "tail": f"TIMEOUT after {timeout_s}s",
+            })
+    return ok, results
 
 
 def run_self_test(
@@ -207,6 +318,7 @@ def run_self_test(
 ) -> tuple[bool, list[str]]:
     results: list[str] = []
     ok = True
+    by_id = {e["id"]: e for e in entries}
 
     def expect_code(label: str, mut_entries: list[dict[str, Any]], code: str) -> None:
         nonlocal ok
@@ -223,36 +335,57 @@ def run_self_test(
     e1[0]["capabilities"].append("teleport_quantum")
     expect_code("unknown_cap", e1, "CAP_UNKNOWN")
 
-    # 2. Emit-only target falsely claimed verified
+    # 2. Planned target falsely claimed verified
     e2 = copy.deepcopy(entries)
-    e2[0]["targets"]["wasm32-mvp"] = "verified"
-    expect_code("emit_only_as_verified", e2, "CAP_PLANNED_NOT_IMPLEMENTED")
+    e2[0]["targets"]["windows-x86_64"] = "verified"
+    expect_code("planned_target_as_verified", e2, "CAP_PLANNED_NOT_IMPLEMENTED")
 
-    # 3. Partial capability without partial_ack
+    # 3. Non-pure app falsely claiming pure-scalar aarch64/wasm32 verified
     e3 = copy.deepcopy(entries)
-    e3[0]["capabilities"].append("net_tcp")
-    expect_code("partial_without_ack", e3, "CAP_PARTIAL_CONTRACT_REQUIRED")
+    e3[0]["targets"]["aarch64-linux-elf64"] = "verified"
+    expect_code("non_pure_on_pure_scalar_target", e3, "CAP_PLANNED_NOT_IMPLEMENTED")
 
-    # 4. Planned capability without deferred_capabilities
+    # 4. Partial capability without partial_ack
     e4 = copy.deepcopy(entries)
-    e4[0]["capabilities"].append("audio")
-    expect_code("planned_without_defer", e4, "CAP_PLANNED_NOT_IMPLEMENTED")
+    e4[0]["capabilities"].append("net_tcp")
+    expect_code("partial_without_ack", e4, "CAP_PARTIAL_CONTRACT_REQUIRED")
 
-    # 5. Missing manifest app
-    e5 = [x for x in copy.deepcopy(entries) if x["id"] != "greenchat"]
-    expect_code("missing_manifest_app", e5, "PASSPORT_MANIFEST_APP_MISSING")
+    # 5. Planned capability without deferred_capabilities
+    e5 = copy.deepcopy(entries)
+    e5[0]["capabilities"].append("audio")
+    expect_code("planned_without_defer", e5, "CAP_PLANNED_NOT_IMPLEMENTED")
 
-    # 6. Duplicate id
-    e6 = copy.deepcopy(entries)
-    e6.append(copy.deepcopy(entries[0]))
-    expect_code("duplicate_id", e6, "PASSPORT_DUPLICATE_ID")
+    # 6. Missing manifest app
+    e6 = [x for x in copy.deepcopy(entries) if x["id"] != "greenchat"]
+    expect_code("missing_manifest_app", e6, "PASSPORT_MANIFEST_APP_MISSING")
 
-    # 7. Missing exam.path
+    # 7. Duplicate id
     e7 = copy.deepcopy(entries)
-    e7[0]["exam"]["path"] = ""
-    expect_code("missing_exam_path", e7, "PASSPORT_MISSING_EXAM")
+    e7.append(copy.deepcopy(entries[0]))
+    expect_code("duplicate_id", e7, "PASSPORT_DUPLICATE_ID")
 
-    # 8. Real catalog passes
+    # 8. Missing exam.path
+    e8 = copy.deepcopy(entries)
+    e8[0]["exam"]["path"] = ""
+    expect_code("missing_exam_path", e8, "PASSPORT_MISSING_EXAM")
+
+    # 9. check_target positive: cross-platform-exam on wasm32-mvp
+    ct_ok, ct_errs = check_target_pair(by_id["cross-platform-exam"], "wasm32-mvp", platform_caps)
+    if ct_ok:
+        results.append("PASS:check_target_cross_platform_wasm32")
+    else:
+        ok = False
+        results.append(f"FAIL:check_target_cross_platform_wasm32: {ct_errs}")
+
+    # 10. check_target negative: greenchat on wasm32-mvp (emit_only)
+    ct_bad, _ = check_target_pair(by_id["greenchat"], "wasm32-mvp", platform_caps)
+    if not ct_bad:
+        results.append("PASS:check_target_greenchat_wasm32_denied")
+    else:
+        ok = False
+        results.append("FAIL:check_target_greenchat_wasm32_denied: unexpectedly allowed")
+
+    # 11. Real catalog passes
     real_errs = validate_passports(entries, platform_caps, manifest_apps, check_paths=True)
     if not real_errs:
         results.append("PASS:real_catalog_clean")
@@ -268,6 +401,10 @@ def main() -> int:
     parser.add_argument("--passport", default="gs.projects.jsonl")
     parser.add_argument("--platform-caps", default="ci/platform-capabilities.json")
     parser.add_argument("--manifest", default="apps/pure-gs/manifest.json")
+    parser.add_argument("--project", default="", help="Validate/run only the specified project id")
+    parser.add_argument("--check-target", nargs=2, metavar=("PROJECT", "TARGET"))
+    parser.add_argument("--check-live-exams", action="store_true")
+    parser.add_argument("--exam-timeout", type=float, default=30.0)
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -284,6 +421,34 @@ def main() -> int:
     platform_caps = json.loads(platform_path.read_text(encoding="utf-8"))
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     manifest_apps = [a["name"] for a in manifest.get("apps", [])]
+    by_id = {e.get("id"): e for e in entries if isinstance(e.get("id"), str)}
+
+    if args.check_target:
+        pid, tgt = args.check_target
+        entry = by_id.get(pid)
+        if not entry:
+            msg = f"unknown project '{pid}' in {args.passport}"
+            if args.json:
+                print(json.dumps({"ok": False, "code": "PASSPORT_UNKNOWN_PROJECT", "error": msg}))
+            else:
+                print(f"PASSPORT_CHECK_TARGET=FAIL code=PASSPORT_UNKNOWN_PROJECT {msg}")
+            return 3
+        ok, errs = check_target_pair(entry, tgt, platform_caps)
+        if args.json:
+            print(json.dumps({
+                "ok": ok,
+                "project": pid,
+                "target": tgt,
+                "source": entry.get("source"),
+                "entry_fn": entry.get("entry_fn"),
+                "capabilities": entry.get("capabilities"),
+                "errors": [{"code": c, "detail": d} for c, d in errs],
+            }, indent=2))
+        else:
+            print(f"PASSPORT_CHECK_TARGET={'PASS' if ok else 'FAIL'} project={pid} target={tgt} errors={len(errs)}")
+            for c, d in errs:
+                print(f"  ERROR[{c}]: {d}")
+        return 0 if ok else 3
 
     if args.self_test:
         if parse_errors:
@@ -292,7 +457,7 @@ def main() -> int:
         ok, results = run_self_test(entries, platform_caps, manifest_apps)
         fail_n = sum(1 for r in results if r.startswith("FAIL:"))
         if args.json:
-            print(json.dumps({"ok": ok, "fail": fail_n, "results": results}, indent=2))
+            print(json.dumps({"ok": ok, "total": len(results), "fail": fail_n, "results": results}, indent=2))
         else:
             print(f"GS_PROJECTS_PASSPORT_SELFTEST={'PASS' if ok else 'FAIL'} total={len(results)} fail={fail_n}")
             for r in results:
@@ -300,22 +465,45 @@ def main() -> int:
                     print(" ", r)
         return 0 if ok else 1
 
-    errors = parse_errors + validate_passports(entries, platform_caps, manifest_apps, check_paths=True)
-    ok = len(errors) == 0
+    selected = entries
+    check_manifest = True
+    if args.project:
+        if args.project not in by_id:
+            print(f"PASSPORT_ERROR code=PASSPORT_UNKNOWN_PROJECT project={args.project}")
+            return 3
+        selected = [by_id[args.project]]
+        check_manifest = False
+
+    errors = parse_errors + validate_passports(
+        selected, platform_caps, manifest_apps, check_paths=True, check_manifest=check_manifest
+    )
+    exam_ok = True
+    exam_results: list[dict[str, Any]] = []
+    if args.check_live_exams and not errors:
+        exam_ok, exam_results = run_live_exams(selected, args.exam_timeout)
+
+    ok = len(errors) == 0 and exam_ok
     if args.json:
-        print(json.dumps({
+        payload: dict[str, Any] = {
             "ok": ok,
-            "projects": len(entries),
-            "manifest_apps_covered": len(manifest_apps),
+            "projects": len(selected),
+            "manifest_apps_covered": len(manifest_apps) if check_manifest else None,
             "errors": [{"code": c, "detail": d} for c, d in errors],
-        }, indent=2))
+        }
+        if args.check_live_exams:
+            payload["exams"] = exam_results
+        print(json.dumps(payload, indent=2))
     else:
         print(
             f"GS_PROJECTS_PASSPORT={'PASS' if ok else 'FAIL'} "
-            f"projects={len(entries)} manifest_apps={len(manifest_apps)} errors={len(errors)}"
+            f"projects={len(selected)} errors={len(errors)}"
+            + (f" exams_ok={sum(1 for x in exam_results if x['ok'])}/{len(exam_results)}" if args.check_live_exams else "")
         )
         for code, detail in errors:
             print(f"  ERROR[{code}]: {detail}")
+        for er in exam_results:
+            if not er["ok"]:
+                print(f"  EXAM_FAIL[{er['id']}] rc={er['returncode']}: {er['tail']}")
     return 0 if ok else 1
 
 

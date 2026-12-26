@@ -26,8 +26,20 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CAPS_JSON = ROOT / "ci" / "platform-capabilities.json"
+PASSPORT_JSONL = ROOT / "gs.projects.jsonl"
+PASSPORT_VALIDATOR = ROOT / "scripts" / "verify-gs-projects-passport.py"
 COMPILE_X86 = ROOT / "scripts" / "gs-selfhost-compile.sh"
 TARGET_EMIT = ROOT / "scripts" / "gs-target-emit.py"
+
+PASSPORT_CAP_MAP: dict[str, str] = {
+    "compute": "effects",
+    "clock": "timers_time",
+    "fs_ro": "storage",
+    "storage_cas": "storage",
+    "net_tcp": "network",
+    "frame_budget_ms": "graphics",
+    "audio": "audio",
+}
 
 ALIASES: dict[str, str] = {
     "x86_64": "x86_64-linux-elf64",
@@ -99,7 +111,8 @@ def fail_closed(reason: str, payload: dict[str, Any], as_json: bool) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="GS Multi-Target Capability Router")
-    ap.add_argument("--input", required=True, help="Path to .gs source file")
+    ap.add_argument("--project", default="", help="Project id from gs.projects.jsonl (auto-fills source/entry/caps)")
+    ap.add_argument("--input", default="", help="Path to .gs source file (optional when --project is set)")
     ap.add_argument("--target", required=True, help="Target: x86_64-linux|aarch64-linux|wasm32")
     ap.add_argument("--entry", default="", help="Entry function name (default: last fn)")
     ap.add_argument("--args", default="", help="Comma-separated integer args for aarch64 entry")
@@ -110,10 +123,6 @@ def main() -> int:
     ap.add_argument("--json", action="store_true", help="Emit JSON result")
     args = ap.parse_args()
 
-    src_path = Path(args.input)
-    if not src_path.is_file():
-        return fail_closed(f"missing input source: {src_path}", {"input": str(src_path)}, args.json)
-
     canonical = ALIASES.get(args.target)
     if canonical is None:
         return fail_closed(
@@ -121,6 +130,46 @@ def main() -> int:
             {"requested_target": args.target, "known_targets": sorted(ALIASES.keys())},
             args.json,
         )
+
+    passport_caps: list[str] = []
+    if args.project:
+        pv = subprocess.run(
+            ["python3", str(PASSPORT_VALIDATOR), "--check-target", args.project, canonical, "--json"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        try:
+            pdata = json.loads(pv.stdout)
+        except json.JSONDecodeError:
+            return fail_closed(
+                f"passport validator returned invalid output for project '{args.project}'",
+                {"project": args.project, "target": canonical},
+                args.json,
+            )
+        if pv.returncode != 0 or not pdata.get("ok"):
+            errs = pdata.get("errors") or []
+            first = errs[0] if errs else {"code": pdata.get("code", "PASSPORT_DENIED"), "detail": pdata.get("error", "")}
+            return fail_closed(
+                f"passport denied project='{args.project}' target='{canonical}' [{first.get('code')}]: {first.get('detail')}",
+                {"project": args.project, "target": canonical, "passport_errors": errs or [first]},
+                args.json,
+            )
+        if not args.input and pdata.get("source"):
+            args.input = str(ROOT / pdata["source"])
+        if not args.entry and pdata.get("entry_fn"):
+            args.entry = str(pdata["entry_fn"])
+        for c in pdata.get("capabilities") or []:
+            mapped = PASSPORT_CAP_MAP.get(c, c)
+            if mapped not in passport_caps:
+                passport_caps.append(mapped)
+
+    if not args.input:
+        return fail_closed("missing --input (and no --project provided)", {}, args.json)
+
+    src_path = Path(args.input)
+    if not src_path.is_file():
+        return fail_closed(f"missing input source: {src_path}", {"input": str(src_path)}, args.json)
 
     caps_doc = load_caps()
     targets_meta = caps_doc.get("targets", {})
@@ -142,7 +191,7 @@ def main() -> int:
         )
 
     src_text = src_path.read_text(encoding="utf-8")
-    req_caps = detect_required_caps(src_text, list(args.require_cap))
+    req_caps = detect_required_caps(src_text, list(args.require_cap) + passport_caps)
 
     # Fail-closed capability matrix check BEFORE codegen.
     for cap in req_caps:
