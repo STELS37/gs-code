@@ -744,6 +744,41 @@ jobs:
           set -eu
           V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/netflow-sflow-pure-gs/netflow_sflow_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
           [ "$V" = "1 42 42 0 1 1 1 1313231686" ] && echo "NETFLOW_SFLOW_PURE_GS_GATE=PASS" || { echo "NETFLOW_SFLOW_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run ASN.1 DER/BER pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/asn1-der-ber-pure-gs/asn1_der_ber_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1095978545" ] && echo "ASN1_DER_BER_PURE_GS_GATE=PASS" || { echo "ASN1_DER_BER_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run CoAP/LwM2M pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\100\000\000\000\000\000\000'; dd if=/dev/zero bs=131072 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/coap-lwm2m-pure-gs/coap_lwm2m_pure_gs_gate.elf | od -An -v -j 64000 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1129267536" ] && echo "COAP_LWM2M_PURE_GS_GATE=PASS" || { echo "COAP_LWM2M_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run IPv6 ext header guard pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ipv6-ext-guard-pure-gs/ipv6_ext_guard_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 42 42 0 27 1 1230392389 1" ] && echo "IPV6_EXT_GUARD_PURE_GS_GATE=PASS" || { echo "IPV6_EXT_GUARD_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run Kerberos/SPNEGO pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/kerberos-spnego-pure-gs/kerberos_spnego_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1263685191" ] && echo "KERBEROS_SPNEGO_PURE_GS_GATE=PASS" || { echo "KERBEROS_SPNEGO_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run L2TP/PPP pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/l2tp-ppp-pure-gs/l2tp_ppp_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1278366800" ] && echo "L2TP_PPP_PURE_GS_GATE=PASS" || { echo "L2TP_PPP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run PROXY protocol pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/proxy-proto-pure-gs/proxy_proto_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 40 40 0 1 1 1 1347573816" ] && echo "PROXY_PROTO_PURE_GS_GATE=PASS" || { echo "PROXY_PROTO_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Run tunnel encap (GRE/VXLAN/Geneve) pure-GS gate
+        run: |
+          set -eu
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/tunnel-encap-pure-gs/tunnel_encap_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1414415687" ] && echo "TUNNEL_ENCAP_PURE_GS_GATE=PASS" || { echo "TUNNEL_ENCAP_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
       - name: Run zero-Node pure-GS all-trees CI gate
         run: env -i PATH="" ./integration/all-trees-master-gate/gs_all_trees_ci_gate.elf .
   docs:
