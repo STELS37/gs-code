@@ -3650,6 +3650,82 @@ static const char *bundle_stage_source(const char *src,
     return compile_src;
 }
 
+
+static int gs_span_list_has_ident(const u8 *buf, u64 s, u64 e, const char *lit) {
+    u64 i = s;
+    while (i < e) {
+        while (i < e && !ef_is_ident_ch(buf[i])) i++;
+        u64 ts = i;
+        while (i < e && ef_is_ident_ch(buf[i])) i++;
+        if (i > ts && ef_span_eq(buf, ts, i - ts, lit)) return 1;
+    }
+    return 0;
+}
+
+static int gs_src_has_cli_trigger(const u8 *buf, u64 len) {
+    if (!buf || len == 0) return 0;
+    u64 i = 0;
+    while (i < len) {
+        if (buf[i] == '/' && i + 1 < len && buf[i + 1] == '/') {
+            while (i < len && buf[i] != '\n') i++;
+            continue;
+        }
+        if (buf[i] == '/' && i + 1 < len && buf[i + 1] == '*') {
+            i += 2;
+            while (i + 1 < len && !(buf[i] == '*' && buf[i + 1] == '/')) i++;
+            i = (i + 1 < len) ? i + 2 : len;
+            continue;
+        }
+        if (ef_is_ident_ch(buf[i])) {
+            u64 ws = i;
+            while (i < len && ef_is_ident_ch(buf[i])) i++;
+            u64 wlen = i - ws;
+            if (ef_span_eq(buf, ws, wlen, "effect")) {
+                u64 j = i;
+                while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
+                if (j < len && buf[j] == '(') {
+                    u64 ps = j + 1, pe = ps;
+                    while (pe < len && buf[pe] != ')' && buf[pe] != '\n') pe++;
+                    if (pe < len && buf[pe] == ')') {
+                        if (gs_span_list_has_ident(buf, ps, pe, "io") ||
+                            gs_span_list_has_ident(buf, ps, pe, "proc") ||
+                            gs_span_list_has_ident(buf, ps, pe, "fs") ||
+                            gs_span_list_has_ident(buf, ps, pe, "fs_ro") ||
+                            gs_span_list_has_ident(buf, ps, pe, "fs_rw")) {
+                            return 1;
+                        }
+                    }
+                    i = (pe < len) ? pe + 1 : len;
+                    continue;
+                }
+            } else if (ef_span_eq(buf, ws, wlen, "fn")) {
+                u64 j = i;
+                while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
+                u64 ns = j;
+                while (j < len && ef_is_ident_ch(buf[j])) j++;
+                if (j > ns && ef_span_eq(buf, ns, j - ns, "main")) {
+                    while (j < len && (buf[j] == ' ' || buf[j] == '\t')) j++;
+                    if (j < len && buf[j] == '(') {
+                        u64 ps = j + 1, pe = ps;
+                        while (pe < len && buf[pe] != ')' && buf[pe] != '\n') pe++;
+                        if (pe < len && buf[pe] == ')') {
+                            if (gs_span_list_has_ident(buf, ps, pe, "argc") &&
+                                gs_span_list_has_ident(buf, ps, pe, "argv")) {
+                                return 1;
+                            }
+                        }
+                        i = (pe < len) ? pe + 1 : len;
+                        continue;
+                    }
+                }
+            }
+            continue;
+        }
+        i++;
+    }
+    return 0;
+}
+
 static void cmd_compile(int argc, char **argv, char **envp) {
     if (argc < 4) {
         static const char u[] = "Usage: gs_driver_p3.elf --compile <src.gs> <out.elf> [flags...]\n";
@@ -3667,6 +3743,8 @@ static void cmd_compile(int argc, char **argv, char **envp) {
     int zero_owned = 0;
     int isolate = 1;
     int cli_entry = 0;
+    int explicit_isolate = 0;
+    int explicit_cli = 0;
     int wide_rpc = 0;
     int sys_fs_dir = 0;
     int sys_crypto = 0;
@@ -3688,8 +3766,10 @@ static void cmd_compile(int argc, char **argv, char **envp) {
         else if (str_eq(argv[i], "--scalar-result")) { result_scalar = 1; }
         else if (str_eq(argv[i], "--region-result")) { result_scalar = 0; }
         else if (str_eq(argv[i], "--zero-owned")) { zero_owned = 1; }
-        else if (str_eq(argv[i], "--no-isolate")) { isolate = 0; }
-        else if (str_eq(argv[i], "--cli")) { cli_entry = 1; }
+        else if (str_eq(argv[i], "--no-isolate")) { isolate = 0; explicit_isolate = 1; }
+        else if (str_eq(argv[i], "--isolate")) { isolate = 1; explicit_isolate = 1; }
+        else if (str_eq(argv[i], "--cli")) { cli_entry = 1; explicit_cli = 1; }
+        else if (str_eq(argv[i], "--no-cli")) { cli_entry = 0; explicit_cli = 1; }
         else if (str_eq(argv[i], "--wide-rpc")) { wide_rpc = 1; }
         else if (str_eq(argv[i], "--sys-fs-dir")) { sys_fs_dir = 1; }
         else if (str_eq(argv[i], "--sys-crypto")) { sys_crypto = 1; }
@@ -3791,6 +3871,7 @@ static void cmd_compile(int argc, char **argv, char **envp) {
             ef_in_len = g_bundle_len;
         } else if (read_file_raw(src, g_bundle_buf, IMP_BUNDLE_CAP, &ef_in_len) == 0) {
             ef_in = g_bundle_buf;
+            g_bundle_len = ef_in_len;
         }
         if (ef_in && ef_in_len > 0) {
             u64 ef_out_len = 0;
@@ -3834,6 +3915,14 @@ static void cmd_compile(int argc, char **argv, char **envp) {
                 has_temp = 1;
             }
         }
+    }
+    /* Auto-detect CLI mode when main(argc, argv) or effect(io|proc|fs) is declared
+     * and the caller did not explicitly override --cli/--no-cli or --isolate/--no-isolate.
+     * Frame/ABI gates (no main(argc, argv) and no io/proc/fs effect) stay unchanged. */
+    if (((effect_mask & (EF_FS_RO | EF_FS_RW | EF_PROC)) != 0) ||
+        gs_src_has_cli_trigger(g_bundle_buf, g_bundle_len)) {
+        if (!explicit_cli) cli_entry = 1;
+        if (!explicit_isolate) isolate = 0;
     }
     char effect_mask_str[16];
     {
