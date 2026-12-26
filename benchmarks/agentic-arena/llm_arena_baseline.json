@@ -38,7 +38,7 @@
       "source_file_bytes_sum": 9422,
       "token_metric_note": "approx tokens = ceil(bytes/4); NOT an external LLM billing count"
     },
-    "runner": "benchmarks/agentic-arena/run-arena52-native.sh",
+    "runner": "benchmarks/agentic-arena/zero-libc/arena_policy_oracle_gs.gs",
     "runtime_latency_us": {
       "max": 21106,
       "median": 7306,
@@ -89,7 +89,7 @@
       "source_file_bytes_sum": 13441,
       "token_metric_note": "approx tokens = ceil(bytes/4); NOT an external LLM billing count"
     },
-    "runner": "benchmarks/agentic-arena/run-arena52-native.sh",
+    "runner": "benchmarks/agentic-arena/zero-libc/arena_policy_oracle_gs.gs",
     "runtime_latency_us": {
       "max": 25556,
       "median": 3805,
