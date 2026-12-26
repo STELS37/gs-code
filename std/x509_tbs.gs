@@ -141,3 +141,13 @@ fn x509_crit_ext_ok(is_critical:int, is_known_ext:int) -> int =
 fn x509_chain_rev_policy_ok(depth:int, max_depth:int, rev_fresh_ok:int, policy_ok:int) -> int =
   (depth < 0 || max_depth < 0 || depth > max_depth) ? 0 :
   (rev_fresh_ok == 1 && policy_ok == 1) ? 1 : 0;
+// RFC 5280 AIA / CDP safe URI bounds validator.
+// scheme_id: 1=http, 2=https, 3=ldap; rejects control chars and oversized URIs.
+fn x509_aia_cdp_uri_ok(scheme_id:int, uri_len:int, has_ctrl:int) -> int =
+  (has_ctrl != 0 || (scheme_id != 1 && scheme_id != 2 && scheme_id != 3)) ? 0 :
+  (uri_len >= 8 && uri_len <= 512) ? 1 : 0;
+
+// RFC 5280 certificate policy-mapping loop/depth guard (max_hops in 1..8).
+fn x509_policy_map_ok(hops:int, max_hops:int, seen_cycle:int) -> int =
+  (max_hops <= 0 || max_hops > 8 || seen_cycle != 0) ? 0 :
+  (hops >= 0 && hops < max_hops) ? 1 : 0;

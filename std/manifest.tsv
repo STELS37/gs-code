@@ -260,6 +260,6 @@ std/probe_proc	std/probe_proc.gs	os	1	std/proc	Pure-GS zero-libc integration pro
 std/verify_io_net_gate	std/verify_io_net_gate.gs	core	1	std/io,std/net	Pure-GS zero-libc gate for std/io & std/net (64 checks, reuses io_contract & net_contract selftests)	tier2
 std/verify_http_kv_gate	std/verify_http_kv_gate.gs	core	1	std/http_service,std/kv_wal	Pure-GS zero-libc gate for std/http_service & std/kv_wal (56 checks, reuses http_contract & kv_contract selftests)	tier2
 std/schema_selftest_gate	std/schema_selftest_gate.gs	data	1	std/schema_engine	Deterministic 32-check ABI gate for std/schema_engine (INI/JSON/YAML/TOML/ENV)	tier2
-std/verify_dns_tls_gate	std/verify_dns_tls_gate.gs	core	1	std/dns,std/tls_record,std/x509_tbs	Pure-GS zero-libc gate for std/dns, std/tls_record & std/x509_tbs (190 checks incl. OCSP/CRL revocation, DNSSEC AD/CD, RRSIG & overflow-safe RR bounds)	tier2
+std/verify_dns_tls_gate	std/verify_dns_tls_gate.gs	core	1	std/dns,std/tls_record,std/x509_tbs	Pure-GS zero-libc gate for std/dns, std/tls_record & std/x509_tbs (222 checks incl. AIA/CDP/policy-map, MX/TXT/SOA & DS digest allowlist)	tier2
 std/phase24_http_kv_gate	std/phase24_http_kv_gate.gs	core	1	std/http_engine,std/kv_wal_engine	Phase 2.4 / MP-KV6 pure-GS zero-libc gate for std/http_engine and std/kv_wal_engine HTTP CL/TE smuggling matrix, WAL torn-header compaction recovery & rev8/rev9 rollback snapshot isolation (168 checks, DET=true)	tier2
 std/arena_metric	std/arena_metric.gs	core	1	-	Pure-GS deterministic scorer contract for the Phase 5 54-task blind A/B arena	tier2

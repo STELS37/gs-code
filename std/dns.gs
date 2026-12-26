@@ -240,3 +240,23 @@ fn std_dns_svcb_rdata_ok(rtype:int, svc_priority:int, rdlen:int) -> int =
 fn std_dns_rrsig_alg_ok(alg:int, key_tag:int) -> int =
   (key_tag < 0 || key_tag > 65535) ? 0 :
   (alg == 8 || alg == 13 || alg == 14 || alg == 15 || alg == 16) ? 1 : 0;
+// RFC 1035 MX (rtype=15) preference & minimum exchange length validator.
+fn std_dns_mx_rdata_ok(rtype:int, pref:int, rdlen:int) -> int =
+  (rtype != 15 || pref < 0 || pref > 65535) ? 0 :
+  (rdlen >= 3) ? 1 : 0;
+
+// RFC 1035 TXT (rtype=16) single character-string chunk length (<=255) validator.
+fn std_dns_txt_chunk_ok(rtype:int, chunk_len:int, rdlen:int) -> int =
+  (rtype != 16 || chunk_len < 0 || chunk_len > 255) ? 0 :
+  (rdlen >= (1 + chunk_len)) ? 1 : 0;
+
+// RFC 1035 SOA (rtype=6) timer monotonicity/bounds validator.
+fn std_dns_soa_timers_ok(rtype:int, refresh:int, retry:int, expire:int, min_ttl:int) -> int =
+  (rtype != 6 || refresh <= 0 || retry <= 0 || min_ttl < 0) ? 0 :
+  (retry < refresh && expire >= refresh) ? 1 : 0;
+
+// RFC 4034/4509/6605 DS digest-type allowlist: SHA-256 (2, 32B) and SHA-384 (4, 48B) only.
+// Rejects deprecated SHA-1 (1) and GOST (3) fail-closed.
+fn std_dns_ds_digest_ok(digest_type:int, digest_len:int) -> int =
+  (digest_type == 2 && digest_len == 32) ? 1 :
+  (digest_type == 4 && digest_len == 48) ? 1 : 0;
