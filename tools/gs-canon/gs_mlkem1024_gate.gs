@@ -118,7 +118,7 @@ fn km_zero_step(acc:int, i:int, ptr:int) -> int =
 // ---- Streaming FIPS 202 Sponge ----
 effect(mmap)
 fn sp_reset(b:int, rate:int) -> int =
-  let z0 = iterate(km_zero_step, 200, 0, b) in
+  let z0 = pk_zero_state_u64(b) in
   let _r = km_put32(b, 1360, rate) in
   let _p = km_put32(b, 1364, 0) in
   (z0 + _r + _p) & 0;

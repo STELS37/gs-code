@@ -90,7 +90,7 @@ fn md_zero_q_step(acc:int, i:int, b:int) -> int =
 
 effect(mmap)
 fn sp_reset(b:int, rate:int) -> int =
-  let z0 = iterate(md_zero_q_step, 25, 0, b) in
+  let z0 = pk_zero_state_u64(b) in
   let _r = md_put32(b, 1792, rate) in
   let _p = md_put32(b, 1796, 0) in
   (z0 + _r + _p) & 0;
