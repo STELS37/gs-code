@@ -1204,6 +1204,18 @@ case "$CMD" in
     exec_office_math_gate "$@"
     ;;
   activate|rollback|verify-receipts|pins-list|pins-prune|supply-chain-verify|receipts-verify-all|cache-stats|cache-gc)
+    case "$CMD" in
+      pins-list|pins-prune)
+        for _gs_pa in "$@"; do
+          case "$_gs_pa" in
+            -*)
+              echo "ERR: unknown $CMD option '$_gs_pa'" >&2
+              exit 2
+              ;;
+          esac
+        done
+        ;;
+    esac
     exec_target "$ROOT/bootstrap/gs-seed.x86_64.elf" "$CMD" "$@"
     ;;
   map)
@@ -1322,7 +1334,45 @@ case "$CMD" in
     done
     ensure_gs_impact; exec env -i PATH="" "$_imp_bin" --list-domains "$@"
     ;;
+  dx-smoke)
+    _dx_tmp=$(mktemp -d)
+    trap 'rm -rf "$_dx_tmp"' EXIT
+    for _c in new doctor test canon ci-stats impact graph verify handoff lint target-route; do
+      sh "$0" "$_c" --help >/dev/null || exit 1
+    done
+    sh "$0" canon check >/dev/null || exit 1
+    sh "$0" ci-stats --zero-py "$ROOT/ci/mandatory-checks.json" >/dev/null || exit 1
+    sh "$0" ci-stats --uses-py "$ROOT/ci/mandatory-checks.json" >/dev/null || exit 1
+    set +e
+    for _c in doctor test canon ci-stats impact graph verify handoff lint target-route pins-list pins-prune run-sandboxed; do
+      sh "$0" "$_c" --bogus-flag-xyz >/dev/null 2>&1
+      _rc=$?
+      if [ "$_rc" -ne 2 ]; then
+        echo "DX_SMOKE=FAIL cmd=$_c bogus_rc=$_rc expected=2" >&2
+        exit 1
+      fi
+    done
+    sh "$0" canon check --bogus-flag-xyz >/dev/null 2>&1
+    _crc=$?
+    set -e
+    if [ "$_crc" -ne 2 ]; then echo "DX_SMOKE=FAIL cmd=canon-check bogus_rc=$_crc expected=2" >&2; exit 1; fi
+    sh "$0" new test "$_dx_tmp/t.gs" >/dev/null || exit 1
+    sh "$0" new script "$_dx_tmp/s.gs" >/dev/null || exit 1
+    printf 'fn main_fail(x:int) -> int = (x == 0 ? 1 : 2);\n' > "$_dx_tmp/f.gs"
+    sh "$0" run "$_dx_tmp/s.gs" >/dev/null || exit 1
+    sh "$0" test "$_dx_tmp/t.gs" --json | grep -q '"status":"PASS"' || exit 1
+    sh "$0" test "$_dx_tmp/t.gs" --tap | grep -q '^ok 1 ' || exit 1
+    if sh "$0" test "$_dx_tmp/f.gs" --json >/dev/null 2>&1; then exit 1; fi
+    echo "DX_SMOKE=PASS"
+    exit 0
+    ;;
   run-sandboxed)
+    case "${1:-}" in
+      -*)
+        echo "ERR: unknown run-sandboxed option '$1'" >&2
+        exit 2
+        ;;
+    esac
     if [ "$#" -lt 1 ]; then
       echo "usage: scripts/gs run-sandboxed <zero-libc-elf64> [args...]" >&2
       exit 2
