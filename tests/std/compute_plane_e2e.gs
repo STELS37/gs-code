@@ -19,7 +19,7 @@
 //   22 = DELTA_BAD_RECORD
 //   23 = DELTA_CORRUPT_CHECKSUM
 
-import std/arena
+import "std/arena.gs"
 
 fn cp_magic_lo() -> int = 1381192519; // "GSSR" LE u32: 0x52535347
 fn cp_magic_hi() -> int = 825241648;  // "0001" LE u32: 0x31303030

@@ -1,4 +1,4 @@
-import std/slice
+import "std/slice.gs"
 
 // gs_surface_lower.gs — GS v3 Surface Lowerer (compile-time, zero-libc, iterate-only)
 // Supports:

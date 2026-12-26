@@ -6,7 +6,7 @@
 //   mode=2: JSON status line {"ok":1,"http":1,"wal":1,"seccomp":1,"dry_run":1}\n
 // NOTE: Strictly read-only dry-run gate; NEVER invokes owner-gated promote-bootstrap-stages.sh --apply.
 
-import std/slice
+import "std/slice.gs"
 effect(write)
 fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 

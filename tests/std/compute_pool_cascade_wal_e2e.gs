@@ -7,7 +7,7 @@
 //   - Reassigns unfinished lease 203 + dispatches 204 to sole surviving quorum Worker 2
 //   - Fail-closed reject on post-restart duplicate (409), stale gen 1 & gen 2 (409), forged MAC (401), CAS tamper (422)
 //   - Final cold-restart WAL replay (4/4) + mid-journal corruption fail-closed
-import std/arena
+import "std/arena.gs"
 
 fn ccw_fnv_step(h:int, b:int) -> int = (((h ^ (b & 255)) * 16777619) & 4294967295);
 

@@ -1,6 +1,6 @@
 // std/wal_cold_restart_gate.gs — standalone zero-libc cold-restart WAL recovery
 // and multi-record corruption fail-closed gate (no net_tcp/sys_accept dependency).
-import std/arena
+import "std/arena.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// KV write-ahead log (WAL) core: kvc valid op. params: (op_type: int); returns `int` (pure/deterministic contract; check caller bounds).

@@ -5,7 +5,7 @@ import "std/slice.gs"
 // Migrated wr32/wr64/rd32/rd64 onto std/slice.gs (--dep std/slice.gs).
 
 // Syscall wrappers
-import std/sha256
+import "std/sha256.gs"
 
 // Arena offsets (16 MiB)
 fn a_scratch() -> int = 0;

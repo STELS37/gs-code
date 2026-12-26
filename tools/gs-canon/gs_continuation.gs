@@ -9,7 +9,7 @@
 //   release <jsonl_path> <id> <agent> <now>       (fail-closed owner check + unlock rewrite)
 //   add-idea <jsonl_path> <id> <next_step> <ver>  (fail-closed dup-id check + append v2 idea)
 
-import std/slice
+import "std/slice.gs"
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 fn wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;

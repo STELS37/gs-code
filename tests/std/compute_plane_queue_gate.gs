@@ -19,7 +19,7 @@
 //   +28..31 cap (16)
 //   +32..39 q_base (u64 pointer to slots)
 
-import std/arena
+import "std/arena.gs"
 
 effect(mmap)
 fn cpq_find_free_step(acc:int, i:int, q_base:int) -> int =

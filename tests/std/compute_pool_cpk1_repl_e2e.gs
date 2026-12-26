@@ -7,7 +7,7 @@
 //   - Leader crash (SIGKILL, WTERMSIG==9) detected via sys_wait4
 //   - Follower promotes to Leader (epoch 1 -> 2, min_gen=2), executes post-failover writes seq 5..6 -> TREE_HEAD=r6
 //   - Fail-closed TCP rejects: revoked epoch 1 key (401), stale gen 1 (409), forged MAC (401), tampered CPK1 (422)
-import std/arena
+import "std/arena.gs"
 
 fn cr_fnv_step(h:int, b:int) -> int = (((h ^ (b & 255)) * 16777619) & 4294967295);
 

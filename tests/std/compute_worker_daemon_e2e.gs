@@ -1,5 +1,5 @@
 // std/compute_worker_daemon_e2e.gs — Pure-GS Zero-Libc Phase 3 Networked Compute-Worker Daemon E2E
-import std/arena
+import "std/arena.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// KV write-ahead log (WAL) core: kvc valid op. params: (op_type: int); returns `int` (pure/deterministic contract; check caller bounds).

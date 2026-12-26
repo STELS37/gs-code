@@ -6,7 +6,7 @@
 //   - Idempotency guard prevents duplicate WAL/Merkle commit on lease retry
 //   - Fail-closed reject for stale/late dead-generation writes (409), forged MAC (401), CAS tamper (422)
 //   - Cold-restart WAL receipt chain replay (3/3) + mid-journal corruption fail-closed
-import std/arena
+import "std/arena.gs"
 
 fn cpr_fnv_step(h:int, b:int) -> int = (((h ^ (b & 255)) * 16777619) & 4294967295);
 

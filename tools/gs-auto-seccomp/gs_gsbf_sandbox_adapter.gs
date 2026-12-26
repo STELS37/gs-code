@@ -1,4 +1,4 @@
-import std/sha256_fast_stream
+import "std/sha256_fast_stream.gs"
 // tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs
 // Pure-GS zero-libc GSBF (mode=6 4) sandbox adapter & ELF64 launcher.
 // Reads a framed GSBF v1 single-profile bundle (64 B header + cBPF bytes) from stdin:

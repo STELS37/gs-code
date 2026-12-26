@@ -23,7 +23,7 @@
 //   65536..1114111:  1 MiB input buffer
 
 // ABI constants (docs/CRYPTO_FASTPATH_ABI.md §3.2)
-import std/slice
+import "std/slice.gs"
 fn abi_cap_shani() -> int = 1;
 fn abi_cap_scalar_asm() -> int = 2;
 fn abi_cap_valid_mask() -> int = 3;

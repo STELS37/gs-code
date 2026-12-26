@@ -5,7 +5,7 @@
 //   - Active peer Worker 1 preserves Merkle chain continuity & shared CAS delta availability
 //   - Receipt signing key rotation (epoch 1 -> epoch 2), overlapping grace window, revoked/expired key reject (401)
 //   - Cold-restart WAL receipt chain replay (4/4) + mid-journal corruption fail-closed
-import std/arena
+import "std/arena.gs"
 
 fn mpm_fnv_step(h:int, b:int) -> int = (((h ^ (b & 255)) * 16777619) & 4294967295);
 

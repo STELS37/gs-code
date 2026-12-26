@@ -7,7 +7,7 @@
 //   - Simultaneous key rotation: epoch 1 revoked for post-cutoff writes (401), forged MAC (401), stale gen (409)
 //   - Partial-disk recovery: short checkpoint header (err=1), torn partial tail (recovers committed 2/2 + err=3),
 //     corrupted checkpoint header CRC (err=4), corrupted mid-tail CRC (bcnt=0, err=2)
-import std/arena
+import "std/arena.gs"
 
 fn wc_fnv_step(h:int, b:int) -> int = (((h ^ (b & 255)) * 16777619) & 4294967295);
 

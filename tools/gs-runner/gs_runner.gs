@@ -7,7 +7,7 @@
 // Executes declarative direct-argv JSON arrays directly via sys_fork+sys_execve+sys_wait4 (empty envp, zero sh -c).
 // Fails closed (sk++) on sh/-c arrays, string commands, shell metacharacters, or JSON escapes.
 
-import std/slice
+import "std/slice.gs"
 fn ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
 fn wr_b(p:int, off:int, v:int) -> int =

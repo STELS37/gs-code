@@ -1,7 +1,7 @@
 // std/compute_pool_merkle_e2e.gs — Pure-GS Zero-Libc Phase 3 Control Plane <-> Compute Plane E2E
 // Stateless 4-worker least-loaded pool + keyed chained Merkle receipts + shared CAS handoff
 // + live TCP loopback + persistent WAL receipt chain recovery & fail-closed tamper rejects.
-import std/arena
+import "std/arena.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// KV write-ahead log (WAL) core: kvc valid op. params: (op_type: int); returns `int` (pure/deterministic contract; check caller bounds).
