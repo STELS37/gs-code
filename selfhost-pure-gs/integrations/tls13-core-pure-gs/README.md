@@ -664,3 +664,17 @@ Extends `tls13_core_p25ab_gate.gs` (`528/528 PASS`, `acd30f54`) with `tls13_core
 - **CAS ELF64** (untracked, zero `.elf` committed): `477,114` B, SHA-256 `f4e19baf74992d2ac75e67c1d7682ce86acf951e9b51823184c9a02076a16dfb`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
 - **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.522s`, `RUN1=0.464s`, 2-run stdout SHA-256 parity `0b76106fabc678cfad84634089447057a903ba2de742c17f593d162e10561e7e`.
 - **Region Result ABI (`s[7936..8516]`)**: `ok=1`, `passed=548/548`, `last_fail=0`, `g1..g28=1`, `magic=0x5431335e` (`"T13^"`).
+
+## Phase 2.5ad — `HelloRetryRequest` Anti-Loop, `0-RTT`/NST Coupling & `close_notify` Closure (`568/568 PASS`)
+
+Extends `tls13_core_p25ac_gate.gs` (`548/548 PASS`, `9f3b9418`) with `tls13_core_p25ad_gate.gs` (`568/568 PASS`, `magic=0x5431335f` `"T13_"`):
+
+- **Checks 549–555 (`g29a` — `HelloRetryRequest` Anti-Loop & `cookie` Echo, RFC 8446 §4.1.4/§4.2.2)**: allows max 1 HRR (rejecting a second with `unexpected_message` alert `10`), requires exact `cookie` echo match, and rejects unchanged `key_share` group or negative/zero IDs with alert `47`.
+- **Checks 556–562 (`g29b` — `0-RTT` + `NewSessionTicket` Coupling, RFC 8446 §4.6.1)**: rejects `early_data` when `max_early_data_size == 0` with alert `10`, enforces ticket expiration (`age_s <= lifetime_s`), `early_len <= max_early`, and PSK-to-`ClientHello` cipher-suite binding (else alert `47`).
+- **Checks 563–568 (`g29c` — `close_notify` & Half-Close Truncation Guard, RFC 8446 §6.1)**: rejects app data after `close_notify` or any event after fatal alert with alert `10`, maps EOF-without-`close_notify` to truncation alert `20`, and fails closed on invalid flags.
+
+### Build & Verification
+
+- **CAS ELF64** (untracked, zero `.elf` committed): `481,930` B, SHA-256 `0abd4d4d9a7457152fc155d088e676c35da934c94bec8a21171fbdef9a716110`, `det=1`, `zero_libc=1`, `INTERP=0`, `DYNAMIC=0`, `NEEDED=0`.
+- **Runtime** (`env -i PATH=""`, 8B LE stdin `<ii (10240, 0)` + 40,960 zero bytes): `RUN0=0.418s`, `RUN1=0.501s`, 2-run stdout SHA-256 parity `aa15988cbdb21024ec6f3e95639a0b45b13303285e008598be962a12ed09205c`.
+- **Region Result ABI (`s[7936..8537]`)**: `ok=1`, `passed=568/568`, `last_fail=0`, `g1..g29=1`, `magic=0x5431335f` (`"T13_"`).
