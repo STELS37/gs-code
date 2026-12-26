@@ -2,7 +2,8 @@
 // Usage:
 //   gs_runner --selftest
 //   gs_runner --direct-exec <bin> [arg1 ...]
-//   gs_runner --run-catalog <ci/checks.tsv>
+//   gs_runner --run-catalog <catalog.json>
+//   gs_runner --run-tsv <ci/checks.tsv>
 //   gs_runner verify-selftests <elf1> [elf2 ...]
 // Executes declarative direct-argv JSON arrays directly via sys_fork+sys_execve+sys_wait4 (empty envp, zero sh -c).
 // Fails closed (sk++) on sh/-c arrays, string commands, shell metacharacters, or JSON escapes.
@@ -710,6 +711,153 @@ fn is_selftest_arg(p:int) -> int =
 fn is_direct_exec_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114) ? 1 : 0;
 
+
+// V10: Pure-GS zero-libc direct-argv TSV runner (--run-tsv <ci/checks.tsv>)
+// Slots: 40=tsv_len, 41=tsv_pos, 42=tsv_tot, 43=tsv_direct, 44=tsv_ok, 45=tsv_fl, 46=tsv_sk, 47=tsv_done
+//        48=tok_argc, 49=tok_pos, 50=tok_in, 51=tok_bad, 52=tab_cnt, 53=cmd_start, 54=line_end
+fn is_run_tsv_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117 &&
+   ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 115 && ub(p, 8) == 118) ? 1 : 0;
+
+fn tsv_is_env_i_prefix(buf:int, pos:int, lim:int) -> int =
+  (pos + 15 <= lim &&
+   ub(buf, pos) == 101 && ub(buf, pos + 1) == 110 && ub(buf, pos + 2) == 118 &&
+   ub(buf, pos + 3) == 32 && ub(buf, pos + 4) == 45 && ub(buf, pos + 5) == 105 &&
+   ub(buf, pos + 6) == 32 && ub(buf, pos + 7) == 80 && ub(buf, pos + 8) == 65 &&
+   ub(buf, pos + 9) == 84 && ub(buf, pos + 10) == 72 && ub(buf, pos + 11) == 61 &&
+   ub(buf, pos + 12) == 34 && ub(buf, pos + 13) == 34 && ub(buf, pos + 14) == 32) ? 1 : 0;
+
+fn tsv_is_sh_builtin_prefix(buf:int, pos:int, lim:int) -> int =
+  (pos + 3 <= lim && ub(buf, pos) == 115 && ub(buf, pos + 1) == 104 && ub(buf, pos + 2) == 32) ? 1 :
+  (pos + 4 <= lim && ub(buf, pos) == 101 && ub(buf, pos + 1) == 110 && ub(buf, pos + 2) == 118 && ub(buf, pos + 3) == 32) ? 1 :
+  (pos + 3 <= lim && ub(buf, pos) == 99 && ub(buf, pos + 1) == 100 && ub(buf, pos + 2) == 32) ? 1 :
+  (pos + 3 <= lim && ub(buf, pos) == 105 && ub(buf, pos + 1) == 102 && ub(buf, pos + 2) == 32) ? 1 :
+  (pos + 4 <= lim && ub(buf, pos) == 115 && ub(buf, pos + 1) == 101 && ub(buf, pos + 2) == 116 && ub(buf, pos + 3) == 32) ? 1 :
+  (pos + 5 <= lim && ub(buf, pos) == 116 && ub(buf, pos + 1) == 114 && ub(buf, pos + 2) == 97 && ub(buf, pos + 3) == 112 && ub(buf, pos + 4) == 32) ? 1 : 0;
+
+fn tsv_tok_step(idx:int, i:int, st:int) -> int =
+  sget(st, 51) != 0 ? idx :
+  let buf = st + 131072 in
+  let pos = sget(st, 53) + i in
+  pos >= sget(st, 54) ? idx :
+  let c = ub(buf, pos) in
+  is_shell_meta(c) != 0 ? (let u = sset(st, 51, 1) in idx + (u & 0)) :
+  c == 32 ? (
+    sget(st, 50) == 1 ? (
+      let tp = sget(st, 49) in
+      let w = wr_b(st + 32768, tp, 0) in
+      let u0 = sset(st + (w & 0), 49, tp + 1) in
+      let u1 = sset(u0, 50, 0) in
+      idx + (u1 & 0)
+    ) : idx
+  ) : (
+    let tp = sget(st, 49) in
+    tp >= 4000 ? (let u = sset(st, 51, 1) in idx + (u & 0)) :
+    let in_t = sget(st, 50) in
+    let ac = sget(st, 48) in
+    in_t == 0 ? (
+      ac >= 62 ? (let u = sset(st, 51, 1) in idx + (u & 0)) :
+      let pa = bslice_put_u64_le_ret(st, 16384 + ac * 8, st + 32768 + tp) in
+      let w = wr_b(pa + 32768, tp, c) in
+      let u0 = sset(st + (w & 0), 48, ac + 1) in
+      let u1 = sset(u0, 49, tp + 1) in
+      let u2 = sset(u1, 50, 1) in
+      idx + (u2 & 0)
+    ) : (
+      let w = wr_b(st + 32768, tp, c) in
+      let u1 = sset(st + (w & 0), 49, tp + 1) in
+      idx + (u1 & 0)
+    )
+  );
+
+fn tsv_find_nl_step(found:int, i:int, st:int) -> int =
+  found >= 0 ? found :
+  let p = sget(st, 41) + i in
+  p >= sget(st, 40) ? p :
+  ub(st + 131072, p) == 10 ? p : (0 - 1);
+
+fn tsv_find_col7_step(acc:int, i:int, st:int) -> int =
+  let p = sget(st, 41) + i in
+  p >= sget(st, 54) ? acc :
+  let c = ub(st + 131072, p) in
+  c == 9 ? (
+    let tc = sget(st, 52) + 1 in
+    let u0 = sset(st, 52, tc) in
+    tc == 7 ? (let u1 = sset(u0, 53, p + 1) in acc + (u1 & 0)) : (acc + (u0 & 0))
+  ) : acc;
+
+effect(fork, execve, wait4, exit_group, mmap)
+fn tsv_exec_row(st:int) -> int =
+  let start = sget(st, 53) in
+  let lim = sget(st, 54) in
+  (start <= 0 || start >= lim) ? sset(st, 46, sget(st, 46) + 1) :
+  let buf = st + 131072 in
+  let cstart = tsv_is_env_i_prefix(buf, start, lim) == 1 ? (start + 15) : start in
+  (cstart >= lim || tsv_is_sh_builtin_prefix(buf, cstart, lim) == 1) ? sset(st, 46, sget(st, 46) + 1) :
+  let clen = lim - cstart in
+  clen >= 4000 ? sset(st, 46, sget(st, 46) + 1) :
+  let s0 = sset(sset(sset(sset(sset(st, 48, 0), 49, 0), 50, 0), 51, 0), 53, cstart) in
+  let tk = iterate(tsv_tok_step, clen, 0, s0) in
+  let bad = sget(s0 + (tk & 0), 51) in
+  let ac = sget(s0, 48) in
+  (bad != 0 || ac <= 0) ? sset(s0, 46, sget(s0, 46) + 1) :
+  let tp = sget(s0, 49) in
+  let w0 = sget(s0, 50) == 1 ? wr_b(s0 + 32768, tp, 0) : (s0 + 32768) in
+  let z0 = bslice_put_u64_le_ret(s0 + (w0 & 0), 16384 + ac * 8, 0) in
+  let s1 = sset(z0, 43, sget(z0, 43) + 1) in
+  let bin = bslice_get_u64_le(s1, 16384) in
+  let rc = run_direct_argv(s1, bin, s1 + 16384) in
+  rc == 0 ? sset(s1, 44, sget(s1, 44) + 1) : sset(s1, 45, sget(s1, 45) + 1);
+
+effect(fork, execve, wait4, exit_group, mmap)
+fn tsv_line_step(acc:int, i:int, st:int) -> int =
+  sget(st, 47) != 0 ? acc :
+  let pos = sget(st, 41) in
+  let n = sget(st, 40) in
+  pos >= n ? (let u = sset(st, 47, 1) in acc + (u & 0)) :
+  let rem = (n - pos) > 8192 ? 8192 : (n - pos) in
+  let nl0 = iterate(tsv_find_nl_step, rem, 0 - 1, st) in
+  let epos = nl0 >= 0 ? nl0 : (pos + rem) in
+  let llen = epos - pos in
+  let first = ub(st + 131072, pos) in
+  let nxt = epos < n ? (epos + 1) : n in
+  (llen == 0 || first == 35) ? (
+    let u = sset(st, 41, nxt) in acc + (u & 0)
+  ) : (
+    let s0 = sset(sset(sset(sset(st, 42, sget(st, 42) + 1), 52, 0), 53, 0), 54, epos) in
+    let fc = iterate(tsv_find_col7_step, llen, 0, s0) in
+    let ex = tsv_exec_row(s0 + (fc & 0)) in
+    let u = sset(s0 + (ex & 0), 41, nxt) in
+    acc + (u & 0)
+  );
+
+effect(openat, read, close, write, fork, execve, wait4, exit_group, mmap)
+fn run_tsv_cli(st:int, path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? 2 :
+  let buf = st + 131072 in
+  let n = sys_read(fd, buf, 900000) in
+  let cl = sys_close(fd) in
+  (n <= 0 || n >= 900000) ? (2 + (cl & 0)) :
+  let s0 = sset(sset(sset(sset(st, 40, n), 41, 0), 42, 0), 43, 0) in
+  let s1 = sset(sset(sset(sset(s0, 44, 0), 45, 0), 46, 0), 47, 0) in
+  let lp = iterate(tsv_line_step, 1024, 0, s1) in
+  let tot = sget(s1 + (lp & 0), 42) in
+  let dir = sget(s1, 43) in
+  let okc = sget(s1, 44) in
+  let flc = sget(s1, 45) in
+  let skc = sget(s1, 46) in
+  let o0 = ob_put4(sset(s1, 0, 0), 71, 83, 95, 82) in
+  let o1 = ob_put4(o0, 85, 78, 95, 84) in
+  let o2 = ob_put4(o1, 83, 86, 32, 116) in
+  let o3 = ob_put_int(ob_put(ob_put(ob_put(o2, 111), 116), 61), tot) in
+  let o4 = ob_put_int(ob_put4(ob_put4(o3, 32, 100, 105, 114), 101, 99, 116, 61), dir) in
+  let o5 = ob_put_int(ob_put4(o4, 32, 111, 107, 61), okc) in
+  let o6 = ob_put_int(ob_put4(o5, 32, 102, 108, 61), flc) in
+  let o7 = ob_put(ob_put_int(ob_put4(o6, 32, 115, 107, 61), skc), 10) in
+  let fl = ob_flush(o7) in
+  (tot == 0 ? 2 : (flc == 0 ? 0 : 1)) + (fl & 0) + (cl & 0);
+
 fn is_run_catalog_arg(p:int) -> int =
   (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117 && ub(p, 4) == 110) ? 1 : 0;
 
@@ -726,6 +874,9 @@ fn main(argc_dummy:int) -> int =
   is_direct_exec_arg(cli_argv_ptr(1)) == 1 ? (
     let rc = run_direct_exec_cli(st, argc) in
     sys_exit(rc)
+  ) :
+  is_run_tsv_arg(cli_argv_ptr(1)) == 1 ? (
+    argc == 3 ? sys_exit(run_tsv_cli(st, cli_argv_ptr(2))) : sys_exit(201)
   ) :
   is_run_catalog_arg(cli_argv_ptr(1)) == 1 ? (
     argc == 3 ? sys_exit(run_catalog_cli(st, cli_argv_ptr(2), 0)) :
