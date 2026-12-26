@@ -1744,6 +1744,133 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_list(b:int, ac:int) -> int =
     )
   );
 
+
+effect(mmap) fn gu_is_diff_summary(p:int) -> int =
+  gu_cstr_len(p) == 12 &&
+  buf_byte(p, 0) == 100 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 102 &&
+  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 117 && buf_byte(p, 7) == 109 &&
+  buf_byte(p, 8) == 109 && buf_byte(p, 9) == 97 && buf_byte(p, 10) == 114 && buf_byte(p, 11) == 121 ? 1 : 0;
+
+// Arena layout for diff-summary at dctx = b + 3072:
+//   +0 fda, +8 fdb, +16 bytes_a, +24 bytes_b, +32 diff_bytes, +40 has_first, +48 first_diff,
+//   +56 done, +64 pos_base, +72 na, +80 nb
+// Buffers: abuf = b + 65536 (16384 B), bbuf = b + 81920 (16384 B)
+effect(mmap) fn gu_ds_cmp_step(acc:int, i:int, b:int) -> int =
+  let dctx = b + 3072 in
+  let na = rd_u64_le(dctx, 72) in
+  let nb = rd_u64_le(dctx, 80) in
+  let lim = na < nb ? na : nb in
+  i >= lim ? acc :
+  let ca = buf_byte(b + 65536, i) in
+  let cb = buf_byte(b + 81920, i) in
+  ca == cb ? acc : (
+    let _d = wr_u64_le(dctx, 32, rd_u64_le(dctx, 32) + 1) in
+    let hf = rd_u64_le(dctx, 40) in
+    let _f = hf == 0 ? (wr_u64_le(dctx, 40, 1) + wr_u64_le(dctx, 48, rd_u64_le(dctx, 64) + i)) : 0 in
+    acc + ((_d + _f) & 0)
+  );
+
+effect(fs_ro, mmap) fn gu_ds_chunk_step(acc:int, i:int, b:int) -> int =
+  acc < 0 ? acc :
+  let dctx = b + 3072 in
+  rd_u64_le(dctx, 56) == 1 ? acc : (
+    let fda = rd_u64_le(dctx, 0) in
+    let fdb = rd_u64_le(dctx, 8) in
+    let na = sys_read(fda, b + 65536, 16384) in
+    let nb = sys_read(fdb, b + 81920, 16384) in
+    (na < 0 || nb < 0) ? (0 - 1) :
+    (na == 0 && nb == 0) ? (
+      let _d = wr_u64_le(dctx, 56, 1) in
+      acc + (_d & 0)
+    ) : (
+      let pb = rd_u64_le(dctx, 64) in
+      let _u = wr_u64_le(dctx, 16, rd_u64_le(dctx, 16) + na) +
+               wr_u64_le(dctx, 24, rd_u64_le(dctx, 24) + nb) +
+               wr_u64_le(dctx, 72, na) +
+               wr_u64_le(dctx, 80, nb) in
+      let min_n = na < nb ? na : nb in
+      let max_n = na > nb ? na : nb in
+      let tail = max_n - min_n in
+      let _c = min_n > 0 ? iterate(gu_ds_cmp_step, min_n + (_u & 0), 0, b) : 0 in
+      let _t = tail > 0 ? (
+        let _d = wr_u64_le(dctx, 32, rd_u64_le(dctx, 32) + tail) in
+        let hf = rd_u64_le(dctx, 40) in
+        let _f = hf == 0 ? (wr_u64_le(dctx, 40, 1) + wr_u64_le(dctx, 48, pb + min_n)) : 0 in
+        _d + _f
+      ) : 0 in
+      let _p = wr_u64_le(dctx, 64, pb + max_n) in
+      acc + 1 + ((_c + _t + _p) & 0)
+    )
+  );
+
+effect(fs_ro, fs_rw, mmap) fn gu_cmd_diff_summary(b:int, ac:int) -> int =
+  ac < 4 ? (
+    let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=missing_args\n", 41) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  ac > 4 ? (
+    let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=extra_arg\n", 38) in
+    sys_exit(2 + (_w & 0))
+  ) : (
+    let pa = cli_argv_ptr(2) in
+    let pb = cli_argv_ptr(3) in
+    (buf_byte(pa, 0) == 45 || buf_byte(pb, 0) == 45) ? (
+      let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=unknown_option\n", 43) in
+      sys_exit(2 + (_w & 0))
+    ) : (
+      let fda = sys_openat(0 - 100, pa, 0, 0) in
+      fda < 0 ? (
+        let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=open_a_failed\n", 42) in
+        sys_exit(1 + (_w & 0))
+      ) : (
+        let fdb = sys_openat(0 - 100, pb, 0, 0) in
+        fdb < 0 ? (
+          let _cl = sys_close(fda) in
+          let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=open_b_failed\n", 42) in
+          sys_exit(1 + ((_cl + _w) & 0))
+        ) : (
+          let dctx = b + 3072 in
+          let _z = wr_u64_le(dctx, 0, fda) + wr_u64_le(dctx, 8, fdb) + wr_u64_le(dctx, 16, 0) +
+                   wr_u64_le(dctx, 24, 0) + wr_u64_le(dctx, 32, 0) + wr_u64_le(dctx, 40, 0) +
+                   wr_u64_le(dctx, 48, 0) + wr_u64_le(dctx, 56, 0) + wr_u64_le(dctx, 64, 0) +
+                   wr_u64_le(dctx, 72, 0) + wr_u64_le(dctx, 80, 0) in
+          let rc = iterate(gu_ds_chunk_step, 65536 + (_z & 0), 0, b) in
+          let _ca = sys_close(fda) in
+          let _cb = sys_close(fdb) in
+          rc < 0 ? (
+            let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=read_failed\n", 40) in
+            sys_exit(1 + ((_ca + _cb + _w) & 0))
+          ) : (
+            let ba = rd_u64_le(dctx, 16) in
+            let bb = rd_u64_le(dctx, 24) in
+            let db = rd_u64_le(dctx, 32) in
+            let hf = rd_u64_le(dctx, 40) in
+            let fd_off = rd_u64_le(dctx, 48) in
+            db == 0 && ba == bb ? (
+              let _w0 = sys_write(1, "GS_UNIFIED_DIFF=PASS equal=1 bytes_a=", 37) in
+              let _w1 = gu_emit_u64(1, b, ba) in
+              let _w2 = sys_write(1, " bytes_b=", 9) in
+              let _w3 = gu_emit_u64(1, b, bb) in
+              let _w4 = sys_write(1, " diff_bytes=0 first_diff=none shell_exec=0\n", 43) in
+              sys_exit(0 + ((_ca + _cb + _w0 + _w1 + _w2 + _w3 + _w4) & 0))
+            ) : (
+              let _w0 = sys_write(1, "GS_UNIFIED_DIFF=DIFF equal=0 bytes_a=", 37) in
+              let _w1 = gu_emit_u64(1, b, ba) in
+              let _w2 = sys_write(1, " bytes_b=", 9) in
+              let _w3 = gu_emit_u64(1, b, bb) in
+              let _w4 = sys_write(1, " diff_bytes=", 12) in
+              let _w5 = gu_emit_u64(1, b, db) in
+              let _w6 = sys_write(1, " first_diff=", 12) in
+              let _w7 = hf == 1 ? gu_emit_u64(1, b, fd_off) : sys_write(1, "none", 4) in
+              let _w8 = sys_write(1, " shell_exec=0\n", 14) in
+              sys_exit(1 + ((_ca + _cb + _w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8) & 0))
+            )
+          )
+        )
+      )
+    )
+  );
+
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -1762,6 +1889,7 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     gu_is_manifest_check(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=manifest-check kind=native target=gs_unified.elf\n", 62) in sys_exit(0 + (_w & 0))) :
     gu_is_hash_file(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=hash-file kind=native target=gs_unified.elf\n", 57) in sys_exit(0 + (_w & 0))) :
     gu_is_passport_list(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=passport-list kind=native target=gs_unified.elf\n", 61) in sys_exit(0 + (_w & 0))) :
+    gu_is_diff_summary(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=diff-summary kind=native target=gs_unified.elf\n", 60) in sys_exit(0 + (_w & 0))) :
     gu_is_sha256(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=sha256 kind=native target=gs_unified.elf\n", 54) in sys_exit(0 + (_w & 0))) :
     gu_is_verify(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=verify-manifest kind=native target=gs_unified.elf\n", 63) in sys_exit(0 + (_w & 0))) :
     gu_is_help(c) == 1 ? (let _w = sys_write(1, "GS_ROUTE cmd=help kind=native target=gs_unified.elf\n", 52) in sys_exit(0 + (_w & 0))) :
@@ -1813,6 +1941,7 @@ effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
     gu_is_manifest_check(cmd) == 1 ? gu_cmd_manifest_check(b, ac) :
     gu_is_hash_file(cmd) == 1 ? gu_cmd_hash_file(b, ac) :
     gu_is_passport_list(cmd) == 1 ? gu_cmd_passport_list(b, ac) :
+    gu_is_diff_summary(cmd) == 1 ? gu_cmd_diff_summary(b, ac) :
     gu_is_route(cmd) == 1 ? gu_cmd_route(ac) :
     (
       let _w = sys_write(2, "GS_UNIFIED=FAIL reason=unknown_cmd\n", 35) in
