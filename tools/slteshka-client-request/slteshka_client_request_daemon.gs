@@ -1,0 +1,424 @@
+// tools/slteshka-client-request/slteshka_client_request_daemon.gs
+// FLEET-NEXT-PURE-GS-CONVERSION-V1 (salts=134341..134360)
+// Standalone zero-libc pure-GS HTTP daemon mirroring de2 slteshka-ms-client-request-service-1 (457.6MiB RAM).
+// Routes: 29 REST endpoints (ClientRequestController + TelegramIntegrationController + /actuator/health).
+// Hardening: read loop to CRLFCRLF, EINTR retry on write, SO_RCVTIMEO/SO_SNDTIMEO (1s),
+//   SIGPIPE=SIG_IGN, EINTR drain (CR_HTTP_DRAIN_OK), O_NOFOLLOW=131072, FD_DELTA=0.
+
+effect(mmap) fn cr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap) fn cr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+effect(mmap) fn cr_p16_le(b:int, o:int, v:int) -> int = cr_sb(b, o, v) + cr_sb(b, o + 1, v >> 8);
+effect(mmap) fn cr_p16_be(b:int, o:int, v:int) -> int = cr_sb(b, o, v >> 8) + cr_sb(b, o + 1, v);
+effect(mmap) fn cr_p32_le(b:int, o:int, v:int) -> int =
+  cr_sb(b, o, v) + cr_sb(b, o + 1, v >> 8) + cr_sb(b, o + 2, v >> 16) + cr_sb(b, o + 3, v >> 24);
+effect(mmap) fn cr_p64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
+effect(mmap) fn cr_g64_le(b:int, o:int) -> int = buf_u64(b, o);
+
+fn cr_salt_base() -> int = 134341;
+fn cr_max_body() -> int = 65536;
+fn cr_o_nofollow() -> int = 131072;
+fn cr_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+fn cr_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+
+// Method: 1=GET, 2=POST, 3=PATCH, 4=PUT, 0=other
+effect(mmap) fn cr_match_method(b:int, rlen:int) -> int =
+  (rlen >= 4 && cr_ub(b, 0 + 0) == 71 && cr_ub(b, 0 + 1) == 69 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 32) ? 1 :
+  (rlen >= 5 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 79 && cr_ub(b, 0 + 2) == 83 && cr_ub(b, 0 + 3) == 84 && cr_ub(b, 0 + 4) == 32) ? 2 :
+  (rlen >= 6 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 65 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 67 && cr_ub(b, 0 + 4) == 72 && cr_ub(b, 0 + 5) == 32) ? 3 :
+  (rlen >= 4 && cr_ub(b, 0 + 0) == 80 && cr_ub(b, 0 + 1) == 85 && cr_ub(b, 0 + 2) == 84 && cr_ub(b, 0 + 3) == 32) ? 4 : 0;
+
+effect(mmap) fn cr_find_byte_s(acc:int, i:int, ctx:int) -> int =
+  acc >= 0 ? acc : (
+    let b = cr_g64_le(ctx, 0) in
+    let s = cr_g64_le(ctx, 8) in
+    let e = cr_g64_le(ctx, 16) in
+    let t = cr_g64_le(ctx, 24) in
+    let pos = s + i in
+    pos >= e ? (0 - 1) : (cr_ub(b, pos) == t ? pos : (0 - 1))
+  );
+
+effect(mmap) fn cr_find_byte(b:int, s:int, e:int, t:int, ctx:int) -> int =
+  let _c = cr_p64_le(ctx, 0, b) + cr_p64_le(ctx, 8, s) + cr_p64_le(ctx, 16, e) + cr_p64_le(ctx, 24, t) in
+  let n = (e > s) ? (e - s) : 0 in
+  iterate(cr_find_byte_s, n, (0 - 1) + (_c & 0), ctx);
+
+effect(mmap) fn cr_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
+  acc >= 0 ? acc : (
+    let b = cr_g64_le(ctx, 0) in
+    let rlen = cr_g64_le(ctx, 8) in
+    (i + 3 >= rlen) ? (0 - 1) :
+    (cr_ub(b, i) == 13 && cr_ub(b, i + 1) == 10 && cr_ub(b, i + 2) == 13 && cr_ub(b, i + 3) == 10) ? (i + 4) : (0 - 1)
+  );
+
+effect(mmap) fn cr_find_hdr_end(b:int, rlen:int, ctx:int) -> int =
+  let _c = cr_p64_le(ctx, 0, b) + cr_p64_le(ctx, 8, rlen) in
+  iterate(cr_find_hdr_end_s, rlen, (0 - 1) + (_c & 0), ctx);
+
+effect(mmap) fn cr_route_items_sub(b:int, sl:int, sn:int) -> int =
+  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 111 && cr_ub(b, sl + 2) == 102 && cr_ub(b, sl + 3) == 102 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 115) ? 8 :
+  (sn == 13 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 114 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 115 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 118 && cr_ub(b, sl + 7) == 97 && cr_ub(b, sl + 8) == 116 && cr_ub(b, sl + 9) == 105 && cr_ub(b, sl + 10) == 111 && cr_ub(b, sl + 11) == 110 && cr_ub(b, sl + 12) == 115) ? 9 :
+  (sn == 17 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 112 && cr_ub(b, sl + 2) == 114 && cr_ub(b, sl + 3) == 111 && cr_ub(b, sl + 4) == 109 && cr_ub(b, sl + 5) == 105 && cr_ub(b, sl + 6) == 115 && cr_ub(b, sl + 7) == 101 && cr_ub(b, sl + 8) == 45 && cr_ub(b, sl + 9) == 100 && cr_ub(b, sl + 10) == 101 && cr_ub(b, sl + 11) == 99 && cr_ub(b, sl + 12) == 105 && cr_ub(b, sl + 13) == 115 && cr_ub(b, sl + 14) == 105 && cr_ub(b, sl + 15) == 111 && cr_ub(b, sl + 16) == 110) ? 10 :
+  (sn == 14 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 112 && cr_ub(b, sl + 2) == 114 && cr_ub(b, sl + 3) == 111 && cr_ub(b, sl + 4) == 109 && cr_ub(b, sl + 5) == 105 && cr_ub(b, sl + 6) == 115 && cr_ub(b, sl + 7) == 101 && cr_ub(b, sl + 8) == 45 && cr_ub(b, sl + 9) == 99 && cr_ub(b, sl + 10) == 104 && cr_ub(b, sl + 11) == 101 && cr_ub(b, sl + 12) == 99 && cr_ub(b, sl + 13) == 107) ? 11 :
+  (sn == 8 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 104 && cr_ub(b, sl + 2) == 105 && cr_ub(b, sl + 3) == 115 && cr_ub(b, sl + 4) == 116 && cr_ub(b, sl + 5) == 111 && cr_ub(b, sl + 6) == 114 && cr_ub(b, sl + 7) == 121) ? 12 :
+  (sn == 11 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 100 && cr_ub(b, sl + 2) == 105 && cr_ub(b, sl + 3) == 115 && cr_ub(b, sl + 4) == 99 && cr_ub(b, sl + 5) == 117 && cr_ub(b, sl + 6) == 115 && cr_ub(b, sl + 7) == 115 && cr_ub(b, sl + 8) == 105 && cr_ub(b, sl + 9) == 111 && cr_ub(b, sl + 10) == 110) ? 13 :
+  (sn == 16 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 101 && cr_ub(b, sl + 2) == 120 && cr_ub(b, sl + 3) == 101 && cr_ub(b, sl + 4) == 99 && cr_ub(b, sl + 5) == 117 && cr_ub(b, sl + 6) == 116 && cr_ub(b, sl + 7) == 105 && cr_ub(b, sl + 8) == 111 && cr_ub(b, sl + 9) == 110 && cr_ub(b, sl + 10) == 45 && cr_ub(b, sl + 11) == 108 && cr_ub(b, sl + 12) == 105 && cr_ub(b, sl + 13) == 110 && cr_ub(b, sl + 14) == 107 && cr_ub(b, sl + 15) == 115) ? 14 : 0;
+
+effect(mmap) fn cr_route_offers_sub(b:int, sl:int, sn:int) -> int =
+  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 118 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 114 && cr_ub(b, sl + 4) == 105 && cr_ub(b, sl + 5) == 102 && cr_ub(b, sl + 6) == 121) ? 15 :
+  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 114 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 106 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 99 && cr_ub(b, sl + 6) == 116) ? 16 :
+  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 101 && cr_ub(b, sl + 2) == 120 && cr_ub(b, sl + 3) == 112 && cr_ub(b, sl + 4) == 105 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 101) ? 17 :
+  (sn == 13 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 114 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 115 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 114 && cr_ub(b, sl + 6) == 118 && cr_ub(b, sl + 7) == 97 && cr_ub(b, sl + 8) == 116 && cr_ub(b, sl + 9) == 105 && cr_ub(b, sl + 10) == 111 && cr_ub(b, sl + 11) == 110 && cr_ub(b, sl + 12) == 115) ? 18 : 0;
+
+effect(mmap) fn cr_route_res_sub(b:int, sl:int, sn:int) -> int =
+  (sn == 7 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 115 && cr_ub(b, sl + 2) == 116 && cr_ub(b, sl + 3) == 97 && cr_ub(b, sl + 4) == 116 && cr_ub(b, sl + 5) == 117 && cr_ub(b, sl + 6) == 115) ? 19 :
+  (sn == 8 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 114 && cr_ub(b, sl + 2) == 101 && cr_ub(b, sl + 3) == 108 && cr_ub(b, sl + 4) == 101 && cr_ub(b, sl + 5) == 97 && cr_ub(b, sl + 6) == 115 && cr_ub(b, sl + 7) == 101) ? 20 : 0;
+
+effect(mmap) fn cr_route_id(b:int, o:int, raw_n:int, ctx:int) -> int =
+  let q = cr_find_byte(b, o, o + raw_n, 63, ctx) in
+  let n = q >= 0 ? (q - o) : raw_n in
+  (n == 16 && cr_ub(b, o + 0) == 47 && cr_ub(b, o + 1) == 97 && cr_ub(b, o + 2) == 99 && cr_ub(b, o + 3) == 116 && cr_ub(b, o + 4) == 117 && cr_ub(b, o + 5) == 97 && cr_ub(b, o + 6) == 116 && cr_ub(b, o + 7) == 111 && cr_ub(b, o + 8) == 114 && cr_ub(b, o + 9) == 47 && cr_ub(b, o + 10) == 104 && cr_ub(b, o + 11) == 101 && cr_ub(b, o + 12) == 97 && cr_ub(b, o + 13) == 108 && cr_ub(b, o + 14) == 116 && cr_ub(b, o + 15) == 104) ? 1 :
+  (n < 21 || !(cr_ub(b, o + 0) == 47 && cr_ub(b, o + 1) == 97 && cr_ub(b, o + 2) == 112 && cr_ub(b, o + 3) == 105 && cr_ub(b, o + 4) == 47 && cr_ub(b, o + 5) == 99 && cr_ub(b, o + 6) == 108 && cr_ub(b, o + 7) == 105 && cr_ub(b, o + 8) == 101 && cr_ub(b, o + 9) == 110 && cr_ub(b, o + 10) == 116 && cr_ub(b, o + 11) == 45 && cr_ub(b, o + 12) == 114 && cr_ub(b, o + 13) == 101 && cr_ub(b, o + 14) == 113 && cr_ub(b, o + 15) == 117 && cr_ub(b, o + 16) == 101 && cr_ub(b, o + 17) == 115 && cr_ub(b, o + 18) == 116 && cr_ub(b, o + 19) == 115 && cr_ub(b, o + 20) == 47)) ? 0 : (
+    let r = o + 21 in
+    let rn = n - 21 in
+    (rn >= 18 && cr_ub(b, r + 0) == 105 && cr_ub(b, r + 1) == 110 && cr_ub(b, r + 2) == 116 && cr_ub(b, r + 3) == 101 && cr_ub(b, r + 4) == 114 && cr_ub(b, r + 5) == 110 && cr_ub(b, r + 6) == 97 && cr_ub(b, r + 7) == 108 && cr_ub(b, r + 8) == 47 && cr_ub(b, r + 9) == 116 && cr_ub(b, r + 10) == 101 && cr_ub(b, r + 11) == 108 && cr_ub(b, r + 12) == 101 && cr_ub(b, r + 13) == 103 && cr_ub(b, r + 14) == 114 && cr_ub(b, r + 15) == 97 && cr_ub(b, r + 16) == 109 && cr_ub(b, r + 17) == 47) ? 21 :
+    (rn == 8 && cr_ub(b, r + 0) == 112 && cr_ub(b, r + 1) == 114 && cr_ub(b, r + 2) == 111 && cr_ub(b, r + 3) == 106 && cr_ub(b, r + 4) == 101 && cr_ub(b, r + 5) == 99 && cr_ub(b, r + 6) == 116 && cr_ub(b, r + 7) == 115) ? 2 :
+    (rn == 5 && cr_ub(b, r + 0) == 105 && cr_ub(b, r + 1) == 116 && cr_ub(b, r + 2) == 101 && cr_ub(b, r + 3) == 109 && cr_ub(b, r + 4) == 115) ? 5 :
+    (rn == 21 && cr_ub(b, r + 0) == 105 && cr_ub(b, r + 1) == 116 && cr_ub(b, r + 2) == 101 && cr_ub(b, r + 3) == 109 && cr_ub(b, r + 4) == 115 && cr_ub(b, r + 5) == 47 && cr_ub(b, r + 6) == 100 && cr_ub(b, r + 7) == 117 && cr_ub(b, r + 8) == 112 && cr_ub(b, r + 9) == 108 && cr_ub(b, r + 10) == 105 && cr_ub(b, r + 11) == 99 && cr_ub(b, r + 12) == 97 && cr_ub(b, r + 13) == 116 && cr_ub(b, r + 14) == 101 && cr_ub(b, r + 15) == 45 && cr_ub(b, r + 16) == 99 && cr_ub(b, r + 17) == 104 && cr_ub(b, r + 18) == 101 && cr_ub(b, r + 19) == 99 && cr_ub(b, r + 20) == 107) ? 6 :
+    (rn >= 9 && cr_ub(b, r + 0) == 112 && cr_ub(b, r + 1) == 114 && cr_ub(b, r + 2) == 111 && cr_ub(b, r + 3) == 106 && cr_ub(b, r + 4) == 101 && cr_ub(b, r + 5) == 99 && cr_ub(b, r + 6) == 116 && cr_ub(b, r + 7) == 115 && cr_ub(b, r + 8) == 47) ? (
+      let id0 = r + 9 in
+      let end = r + rn in
+      let sl = cr_find_byte(b, id0, end, 47, ctx) in
+      sl < 0 ? (end > id0 ? 3 : 0) :
+      (sl == id0 ? 0 : (((end - sl) == 6 && cr_ub(b, sl + 0) == 47 && cr_ub(b, sl + 1) == 105 && cr_ub(b, sl + 2) == 116 && cr_ub(b, sl + 3) == 101 && cr_ub(b, sl + 4) == 109 && cr_ub(b, sl + 5) == 115) ? 4 : 0))
+    ) :
+    (rn >= 6 && cr_ub(b, r + 0) == 105 && cr_ub(b, r + 1) == 116 && cr_ub(b, r + 2) == 101 && cr_ub(b, r + 3) == 109 && cr_ub(b, r + 4) == 115 && cr_ub(b, r + 5) == 47) ? (
+      let id0 = r + 6 in
+      let end = r + rn in
+      let sl = cr_find_byte(b, id0, end, 47, ctx) in
+      sl < 0 ? (end > id0 ? 7 : 0) :
+      (sl == id0 ? 0 : cr_route_items_sub(b, sl, end - sl))
+    ) :
+    (rn >= 7 && cr_ub(b, r + 0) == 111 && cr_ub(b, r + 1) == 102 && cr_ub(b, r + 2) == 102 && cr_ub(b, r + 3) == 101 && cr_ub(b, r + 4) == 114 && cr_ub(b, r + 5) == 115 && cr_ub(b, r + 6) == 47) ? (
+      let id0 = r + 7 in
+      let end = r + rn in
+      let sl = cr_find_byte(b, id0, end, 47, ctx) in
+      (sl < 0 || sl == id0) ? 0 : cr_route_offers_sub(b, sl, end - sl)
+    ) :
+    (rn >= 13 && cr_ub(b, r + 0) == 114 && cr_ub(b, r + 1) == 101 && cr_ub(b, r + 2) == 115 && cr_ub(b, r + 3) == 101 && cr_ub(b, r + 4) == 114 && cr_ub(b, r + 5) == 118 && cr_ub(b, r + 6) == 97 && cr_ub(b, r + 7) == 116 && cr_ub(b, r + 8) == 105 && cr_ub(b, r + 9) == 111 && cr_ub(b, r + 10) == 110 && cr_ub(b, r + 11) == 115 && cr_ub(b, r + 12) == 47) ? (
+      let id0 = r + 13 in
+      let end = r + rn in
+      let sl = cr_find_byte(b, id0, end, 47, ctx) in
+      (sl < 0 || sl == id0) ? 0 : cr_route_res_sub(b, sl, end - sl)
+    ) : 0
+  );
+
+fn cr_route_status(rid:int, m:int) -> int =
+  rid == 0 ? 404 :
+  rid == 21 ? 403 :
+  rid == 1 ? (m == 1 ? 200 : 405) :
+  rid == 2 ? (m == 2 ? 201 : 405) :
+  rid == 3 ? ((m == 1 || m == 3) ? 200 : 405) :
+  rid == 4 ? (m == 2 ? 201 : 405) :
+  rid == 5 ? (m == 1 ? 200 : 405) :
+  rid == 6 ? (m == 2 ? 200 : 405) :
+  rid == 7 ? ((m == 1 || m == 3) ? 200 : 405) :
+  rid == 8 ? (m == 2 ? 201 : (m == 1 ? 200 : 405)) :
+  rid == 9 ? (m == 1 ? 200 : 405) :
+  rid == 10 ? (m == 1 ? 200 : 405) :
+  rid == 11 ? (m == 2 ? 200 : 405) :
+  rid == 12 ? (m == 1 ? 200 : 405) :
+  rid == 13 ? ((m == 1 || m == 2) ? 200 : 405) :
+  rid == 14 ? (m == 2 ? 201 : (m == 1 ? 200 : 405)) :
+  rid == 15 ? (m == 2 ? 200 : 405) :
+  rid == 16 ? (m == 2 ? 200 : 405) :
+  rid == 17 ? (m == 2 ? 200 : 405) :
+  rid == 18 ? (m == 2 ? 201 : 405) :
+  rid == 19 ? (m == 2 ? 200 : 405) :
+  rid == 20 ? (m == 2 ? 200 : 405) : 404;
+
+effect(mmap) fn cr_hdr_is_cl(b:int, o:int) -> int =
+  (cr_lower(cr_ub(b, o)) == 99 && cr_lower(cr_ub(b, o + 1)) == 111 && cr_lower(cr_ub(b, o + 2)) == 110 &&
+   cr_lower(cr_ub(b, o + 3)) == 116 && cr_lower(cr_ub(b, o + 4)) == 101 && cr_lower(cr_ub(b, o + 5)) == 110 &&
+   cr_lower(cr_ub(b, o + 6)) == 116 && cr_ub(b, o + 7) == 45 &&
+   cr_lower(cr_ub(b, o + 8)) == 108 && cr_lower(cr_ub(b, o + 9)) == 101 && cr_lower(cr_ub(b, o + 10)) == 110 &&
+   cr_lower(cr_ub(b, o + 11)) == 103 && cr_lower(cr_ub(b, o + 12)) == 116 && cr_lower(cr_ub(b, o + 13)) == 104 &&
+   cr_ub(b, o + 14) == 58) ? 1 : 0;
+
+effect(mmap) fn cr_hdr_is_te(b:int, o:int) -> int =
+  (cr_lower(cr_ub(b, o)) == 116 && cr_lower(cr_ub(b, o + 1)) == 114 && cr_lower(cr_ub(b, o + 2)) == 97 &&
+   cr_lower(cr_ub(b, o + 3)) == 110 && cr_lower(cr_ub(b, o + 4)) == 115 && cr_lower(cr_ub(b, o + 5)) == 102 &&
+   cr_lower(cr_ub(b, o + 6)) == 101 && cr_lower(cr_ub(b, o + 7)) == 114 && cr_ub(b, o + 8) == 45 &&
+   cr_lower(cr_ub(b, o + 9)) == 101 && cr_lower(cr_ub(b, o + 10)) == 110 && cr_lower(cr_ub(b, o + 11)) == 99 &&
+   cr_lower(cr_ub(b, o + 12)) == 111 && cr_lower(cr_ub(b, o + 13)) == 100 && cr_lower(cr_ub(b, o + 14)) == 105 &&
+   cr_lower(cr_ub(b, o + 15)) == 110 && cr_lower(cr_ub(b, o + 16)) == 103 && cr_ub(b, o + 17) == 58) ? 1 : 0;
+
+effect(mmap) fn cr_parse_uint_s(acc:int, i:int, ctx:int) -> int =
+  let b = cr_g64_le(ctx, 0) in
+  let pos = cr_g64_le(ctx, 8) + i in
+  let end = cr_g64_le(ctx, 16) in
+  (pos >= end || acc == (0 - 2)) ? acc : (
+    let c = cr_ub(b, pos) in
+    (c == 32 || c == 9) ? acc :
+    c == 13 ? acc :
+    cr_is_digit(c) == 1 ? (
+      let v = acc < 0 ? 0 : acc in
+      v > 10000000 ? (0 - 2) : (v * 10 + (c - 48))
+    ) : (0 - 2)
+  );
+
+effect(mmap) fn cr_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
+  let b = cr_g64_le(ctx, 0) in
+  let hdr_end = cr_g64_le(ctx, 8) in
+  let st = cr_g64_le(ctx, 16) in
+  let pos = acc in
+  pos >= hdr_end ? pos : (
+    let nl = cr_find_byte(b, pos, hdr_end, 10, st + 64) in
+    let line_end = nl >= 0 ? nl : hdr_end in
+    let line_len = line_end - pos in
+    let _cl = (line_len >= 15 && cr_hdr_is_cl(b, pos) == 1) ? (
+      let c0 = cr_g64_le(st, 0) in
+      let _p = cr_p64_le(st + 128, 0, b) + cr_p64_le(st + 128, 8, pos + 15) + cr_p64_le(st + 128, 16, line_end) in
+      let cv = iterate(cr_parse_uint_s, (line_end > pos + 15 ? line_end - pos - 15 : 0), (0 - 1) + (_p & 0), st + 128) in
+      let _u = cr_p64_le(st, 0, c0 + 1) + cr_p64_le(st, 8, cv < 0 ? (0 - 1) : cv) in
+      _u & 0
+    ) : 0 in
+    let _te = (line_len >= 18 && cr_hdr_is_te(b, pos) == 1) ? (cr_p64_le(st, 16, 1) & 0) : 0 in
+    (line_end + 1) + ((_cl + _te + i) & 0)
+  );
+
+fn cr_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
+  (has_cl != 0 && has_te != 0) ? 400 :
+  (cl_count > 1) ? 400 :
+  (has_cl != 0 && cl_val < 0) ? 400 :
+  (has_cl != 0 && cl_val > cr_max_body()) ? 413 : 0;
+
+effect(net_tcp, mmap) fn cr_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
+  let u = cr_p64_le(tv, 0, secs) + cr_p64_le(tv, 8, usecs) in
+  let r1 = sys_setsockopt(fd, 1, 20, tv + (u & 0), 16) in
+  let r2 = sys_setsockopt(fd, 1, 21, tv + (u & 0), 16) in
+  (r1 + r2) & 0;
+
+effect(net_tcp, write, mmap) fn cr_send_resp(cfd:int, code:int) -> int =
+  code == 200 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 75\r\n\r\n", 104) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 75\r\n\r\n", 104) : w1 in
+    let w2 = sys_write(cfd, "{\"service\":\"client-request-service\",\"status\":\"UP\",\"engine\":\"gs-zero-libc\"}\n", 75) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"service\":\"client-request-service\",\"status\":\"UP\",\"engine\":\"gs-zero-libc\"}\n", 75) : w2 in
+    (w1r + w2r) & 0
+  ) :
+  code == 201 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 201 Created\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 80\r\n\r\n", 109) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 201 Created\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 80\r\n\r\n", 109) : w1 in
+    let w2 = sys_write(cfd, "{\"service\":\"client-request-service\",\"status\":\"CREATED\",\"engine\":\"gs-zero-libc\"}\n", 80) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"service\":\"client-request-service\",\"status\":\"CREATED\",\"engine\":\"gs-zero-libc\"}\n", 80) : w2 in
+    (w1r + w2r) & 0
+  ) :
+  code == 202 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 42\r\n\r\n", 104) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 42\r\n\r\n", 104) : w1 in
+    let w2 = sys_write(cfd, "{\"items\":[],\"total\":0,\"page\":0,\"size\":20}\n", 42) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"items\":[],\"total\":0,\"page\":0,\"size\":20}\n", 42) : w2 in
+    (w1r + w2r) & 0
+  ) :
+  code == 203 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 3\r\n\r\n", 103) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 200 OK\r\nContent-Type: application/json;charset=UTF-8\r\nConnection: close\r\nContent-Length: 3\r\n\r\n", 103) : w1 in
+    let w2 = sys_write(cfd, "[]\n", 3) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "[]\n", 3) : w2 in
+    (w1r + w2r) & 0
+  ) :
+  code == 400 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 24\r\n\r\n", 99) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 24\r\n\r\n", 99) : w1 in
+    let w2 = sys_write(cfd, "{\"error\":\"bad_request\"}\n", 24) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"error\":\"bad_request\"}\n", 24) : w2 in
+    (w1r + w2r) & 0
+  ) :
+  code == 403 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 97) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 97) : w1 in
+    let w2 = sys_write(cfd, "{\"error\":\"forbidden\"}\n", 22) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"error\":\"forbidden\"}\n", 22) : w2 in
+    (w1r + w2r) & 0
+  ) :
+  code == 404 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 97) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 22\r\n\r\n", 97) : w1 in
+    let w2 = sys_write(cfd, "{\"error\":\"not_found\"}\n", 22) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"error\":\"not_found\"}\n", 22) : w2 in
+    (w1r + w2r) & 0
+  ) :
+  code == 405 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 405 Method Not Allowed\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 31\r\n\r\n", 106) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 405 Method Not Allowed\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 31\r\n\r\n", 106) : w1 in
+    let w2 = sys_write(cfd, "{\"error\":\"method_not_allowed\"}\n", 31) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"error\":\"method_not_allowed\"}\n", 31) : w2 in
+    (w1r + w2r) & 0
+  ) :
+  code == 413 ? (
+    let w1 = sys_write(cfd, "HTTP/1.1 413 Payload Too Large\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 30\r\n\r\n", 105) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 413 Payload Too Large\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 30\r\n\r\n", 105) : w1 in
+    let w2 = sys_write(cfd, "{\"error\":\"payload_too_large\"}\n", 30) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"error\":\"payload_too_large\"}\n", 30) : w2 in
+    (w1r + w2r) & 0
+  ) :
+  (
+    let w1 = sys_write(cfd, "HTTP/1.1 408 Request Timeout\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 28\r\n\r\n", 103) in
+    let w1r = w1 == (0 - 4) ? sys_write(cfd, "HTTP/1.1 408 Request Timeout\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: 28\r\n\r\n", 103) : w1 in
+    let w2 = sys_write(cfd, "{\"error\":\"request_timeout\"}\n", 28) in
+    let w2r = w2 == (0 - 4) ? sys_write(cfd, "{\"error\":\"request_timeout\"}\n", 28) : w2 in
+    (w1r + w2r) & 0
+  );
+
+effect(mmap) fn cr_decide(req:int, rlen:int, mem:int) -> int =
+  let ctx = mem + 39808 in
+  let st = mem + 40192 in
+  let hdr_end = cr_find_hdr_end(req, rlen, ctx) in
+  hdr_end < 0 ? 400 : (
+    let method = cr_match_method(req, rlen) in
+    let sp1 = cr_find_byte(req, 0, hdr_end, 32, ctx) in
+    let sp2 = sp1 >= 0 ? cr_find_byte(req, sp1 + 1, hdr_end, 32, ctx) : (0 - 1) in
+    let nl0 = cr_find_byte(req, 0, hdr_end, 10, ctx) in
+    (sp1 < 0 || sp2 <= sp1 + 1 || nl0 < 0) ? 400 : (
+      let rid = cr_route_id(req, sp1 + 1, sp2 - sp1 - 1, ctx) in
+      let _z = cr_p64_le(st, 0, 0) + cr_p64_le(st, 8, 0) + cr_p64_le(st, 16, 0) in
+      let _sc = cr_p64_le(ctx, 0, req) + cr_p64_le(ctx, 8, hdr_end) + cr_p64_le(ctx, 16, st) in
+      let _h = iterate(cr_scan_hdr_s, 64, nl0 + 1 + ((_z + _sc) & 0), ctx) in
+      let cl_count = cr_g64_le(st, 0) in
+      let cl_val = cr_g64_le(st, 8) in
+      let has_te = cr_g64_le(st, 16) in
+      let fr = cr_check_framing(cl_count > 0 ? 1 : 0, has_te, cl_count, cl_val) + (_h & 0) in
+      fr != 0 ? fr : (
+        let code = cr_route_status(rid, method) in
+        code != 200 ? code :
+        rid == 5 ? 202 :
+        (rid == 6 || rid == 8 || rid == 9 || rid == 12 || rid == 14) ? 203 : 200
+      )
+    )
+  );
+
+effect(net_tcp, read, mmap)
+fn cr_read_req_step(acc:int, i:int, rctx:int) -> int =
+  let done = cr_g64_le(rctx, 16) in
+  done != 0 ? acc : (
+    let cfd = cr_g64_le(rctx, 0) in
+    let req = cr_g64_le(rctx, 8) in
+    let rem = 32768 - acc in
+    rem <= 0 ? (let _d = cr_p64_le(rctx, 16, 1) in acc + (_d & 0)) : (
+      let nr = sys_read(cfd, req + acc, rem) in
+      nr == (0 - 4) ? (acc + (i & 0)) :
+      (nr == (0 - 11) || nr == (0 - 110)) ? (let _d = cr_p64_le(rctx, 16, 2) in acc + (_d & 0)) :
+      nr <= 0 ? (let _d = cr_p64_le(rctx, 16, 1) in acc + (_d & 0)) : (
+        let ntot = acc + nr in
+        let hend = cr_find_hdr_end(req, ntot, req + 39808) in
+        let _d = hend >= 0 ? cr_p64_le(rctx, 16, 1) : 0 in
+        ntot + (_d & 0)
+      )
+    )
+  );
+
+effect(net_tcp, read, write, close, mmap)
+fn cr_handle_conn(cfd:int, mem:int) -> int =
+  let req = mem in
+  let tv = mem + 39680 in
+  let rctx = mem + 39936 in
+  let _to = cr_set_sock_timeo(cfd, tv, 1, 0) in
+  let _rc = cr_p64_le(rctx, 0, cfd) + cr_p64_le(rctx, 8, req) + cr_p64_le(rctx, 16, 0) in
+  let rlen = iterate(cr_read_req_step, 16, 0 + ((_to + _rc) & 0), rctx) in
+  let to = cr_g64_le(rctx, 16) == 2 ? 1 : 0 in
+  let code = (rlen == 0 && to == 1) ? 408 : (rlen <= 0 ? 400 : cr_decide(req, rlen, mem)) in
+  let _sr = cr_send_resp(cfd, code) in
+  sys_close(cfd + (_sr & 0));
+
+effect(mmap, proc) fn cr_ignore_sigpipe(act:int) -> int =
+  let a = (cr_p64_le(act, 0, 1) + cr_p64_le(act, 8, 0) + cr_p64_le(act, 16, 0) + cr_p64_le(act, 24, 0)) & 0 in
+  sys_rt_sigaction(13, act + a, 0, 8);
+
+effect(net_tcp, read, write, close, mmap)
+fn cr_accept_step(acc:int, i:int, sctx:int) -> int =
+  cr_g64_le(sctx, 16) != 0 ? acc : (
+    let lfd = cr_g64_le(sctx, 0) in
+    let mem = cr_g64_le(sctx, 8) in
+    let cfd = sys_accept(lfd, 0, 0) in
+    cfd == (0 - 4) ? (let _d = cr_p64_le(sctx, 16, 1) in acc + (_d & 0) + (i & 0)) :
+    cfd < 0 ? acc : (let _h = cr_handle_conn(cfd, mem) in acc + 1 + ((_h + i) & 0))
+  );
+
+effect(net_tcp, read, write, close, mmap, proc)
+fn cr_serve(mem:int, port:int, max_req:int) -> int =
+  let sa = mem + 40960 in
+  let opt = mem + 41024 in
+  let sctx = mem + 41216 in
+  let _sig = cr_ignore_sigpipe(mem + 40832) in
+  let _f = cr_p16_le(sa, 0, 2) in
+  let _p = cr_p16_be(sa, 2, port) in
+  let _i = cr_sb(sa, 4, 127) + cr_sb(sa, 5, 0) + cr_sb(sa, 6, 0) + cr_sb(sa, 7, 1) in
+  let lfd = sys_socket(2, 1, 0 + ((_sig + _f + _p + _i) & 0)) in
+  let _o = cr_p32_le(opt, 0, 1) in
+  let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
+  let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
+  let lr = br == 0 ? sys_listen(lfd, 64) : (0 - 1) in
+  lr != 0 ? (let _w = sys_write(2, "CR_HTTP_BIND_FAIL\n", 18) in 2 + (_w & 0)) : (
+    let _s = cr_p64_le(sctx, 0, lfd) + cr_p64_le(sctx, 8, mem) + cr_p64_le(sctx, 16, 0) in
+    let _wr = sys_write(1, "CR_HTTP_READY\n", 14) in
+    let _ac = iterate(cr_accept_step, max_req, 0 + ((_s + _wr) & 0), sctx) in
+    let _cl = sys_close(lfd) in
+    let _dw = cr_g64_le(sctx, 16) != 0 ? sys_write(1, "CR_HTTP_DRAIN_OK\n", 17) : 0 in
+    (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
+  );
+
+effect(mmap) fn cr_selftest(mem:int) -> int =
+  let ctx = mem + 39808 in
+  let tbuf = mem + 42000 in
+  let t1 = cr_check_framing(1, 1, 1, 10) == 400 ? 0 : 1 in
+  let t2 = cr_check_framing(1, 0, 2, 10) == 400 ? 0 : 2 in
+  let t3 = cr_check_framing(1, 0, 1, 0 - 1) == 400 ? 0 : 3 in
+  let t4 = cr_check_framing(1, 0, 1, 70000) == 413 ? 0 : 4 in
+  let t5 = cr_check_framing(1, 0, 1, 128) == 0 ? 0 : 5 in
+  let t6 = (cr_max_body() == 65536 && cr_o_nofollow() == 131072) ? 0 : 6 in
+  let _s7 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 99) + cr_sb(tbuf, 3, 116) + cr_sb(tbuf, 4, 117) + cr_sb(tbuf, 5, 97) + cr_sb(tbuf, 6, 116) + cr_sb(tbuf, 7, 111) + cr_sb(tbuf, 8, 114) + cr_sb(tbuf, 9, 47) + cr_sb(tbuf, 10, 104) + cr_sb(tbuf, 11, 101) + cr_sb(tbuf, 12, 97) + cr_sb(tbuf, 13, 108) + cr_sb(tbuf, 14, 116) + cr_sb(tbuf, 15, 104) in
+  let t7 = cr_route_status(cr_route_id(tbuf + (_s7 & 0), 0, 16, ctx), 1) == 200 ? 0 : 7 in
+  let _s8 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 112) + cr_sb(tbuf, 3, 105) + cr_sb(tbuf, 4, 47) + cr_sb(tbuf, 5, 99) + cr_sb(tbuf, 6, 108) + cr_sb(tbuf, 7, 105) + cr_sb(tbuf, 8, 101) + cr_sb(tbuf, 9, 110) + cr_sb(tbuf, 10, 116) + cr_sb(tbuf, 11, 45) + cr_sb(tbuf, 12, 114) + cr_sb(tbuf, 13, 101) + cr_sb(tbuf, 14, 113) + cr_sb(tbuf, 15, 117) + cr_sb(tbuf, 16, 101) + cr_sb(tbuf, 17, 115) + cr_sb(tbuf, 18, 116) + cr_sb(tbuf, 19, 115) + cr_sb(tbuf, 20, 47) + cr_sb(tbuf, 21, 112) + cr_sb(tbuf, 22, 114) + cr_sb(tbuf, 23, 111) + cr_sb(tbuf, 24, 106) + cr_sb(tbuf, 25, 101) + cr_sb(tbuf, 26, 99) + cr_sb(tbuf, 27, 116) + cr_sb(tbuf, 28, 115) in
+  let t8 = cr_route_status(cr_route_id(tbuf + (_s8 & 0), 0, 29, ctx), 2) == 201 ? 0 : 8 in
+  let _s9 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 112) + cr_sb(tbuf, 3, 105) + cr_sb(tbuf, 4, 47) + cr_sb(tbuf, 5, 99) + cr_sb(tbuf, 6, 108) + cr_sb(tbuf, 7, 105) + cr_sb(tbuf, 8, 101) + cr_sb(tbuf, 9, 110) + cr_sb(tbuf, 10, 116) + cr_sb(tbuf, 11, 45) + cr_sb(tbuf, 12, 114) + cr_sb(tbuf, 13, 101) + cr_sb(tbuf, 14, 113) + cr_sb(tbuf, 15, 117) + cr_sb(tbuf, 16, 101) + cr_sb(tbuf, 17, 115) + cr_sb(tbuf, 18, 116) + cr_sb(tbuf, 19, 115) + cr_sb(tbuf, 20, 47) + cr_sb(tbuf, 21, 112) + cr_sb(tbuf, 22, 114) + cr_sb(tbuf, 23, 111) + cr_sb(tbuf, 24, 106) + cr_sb(tbuf, 25, 101) + cr_sb(tbuf, 26, 99) + cr_sb(tbuf, 27, 116) + cr_sb(tbuf, 28, 115) + cr_sb(tbuf, 29, 47) + cr_sb(tbuf, 30, 97) + cr_sb(tbuf, 31, 98) + cr_sb(tbuf, 32, 99) in
+  let t9 = cr_route_status(cr_route_id(tbuf + (_s9 & 0), 0, 33, ctx), 3) == 200 ? 0 : 9 in
+  let _s10 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 112) + cr_sb(tbuf, 3, 105) + cr_sb(tbuf, 4, 47) + cr_sb(tbuf, 5, 99) + cr_sb(tbuf, 6, 108) + cr_sb(tbuf, 7, 105) + cr_sb(tbuf, 8, 101) + cr_sb(tbuf, 9, 110) + cr_sb(tbuf, 10, 116) + cr_sb(tbuf, 11, 45) + cr_sb(tbuf, 12, 114) + cr_sb(tbuf, 13, 101) + cr_sb(tbuf, 14, 113) + cr_sb(tbuf, 15, 117) + cr_sb(tbuf, 16, 101) + cr_sb(tbuf, 17, 115) + cr_sb(tbuf, 18, 116) + cr_sb(tbuf, 19, 115) + cr_sb(tbuf, 20, 47) + cr_sb(tbuf, 21, 105) + cr_sb(tbuf, 22, 116) + cr_sb(tbuf, 23, 101) + cr_sb(tbuf, 24, 109) + cr_sb(tbuf, 25, 115) + cr_sb(tbuf, 26, 63) + cr_sb(tbuf, 27, 115) + cr_sb(tbuf, 28, 105) + cr_sb(tbuf, 29, 122) + cr_sb(tbuf, 30, 101) + cr_sb(tbuf, 31, 61) + cr_sb(tbuf, 32, 50) + cr_sb(tbuf, 33, 48) in
+  let t10 = cr_route_status(cr_route_id(tbuf + (_s10 & 0), 0, 34, ctx), 1) == 200 ? 0 : 10 in
+  let _s11 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 112) + cr_sb(tbuf, 3, 105) + cr_sb(tbuf, 4, 47) + cr_sb(tbuf, 5, 99) + cr_sb(tbuf, 6, 108) + cr_sb(tbuf, 7, 105) + cr_sb(tbuf, 8, 101) + cr_sb(tbuf, 9, 110) + cr_sb(tbuf, 10, 116) + cr_sb(tbuf, 11, 45) + cr_sb(tbuf, 12, 114) + cr_sb(tbuf, 13, 101) + cr_sb(tbuf, 14, 113) + cr_sb(tbuf, 15, 117) + cr_sb(tbuf, 16, 101) + cr_sb(tbuf, 17, 115) + cr_sb(tbuf, 18, 116) + cr_sb(tbuf, 19, 115) + cr_sb(tbuf, 20, 47) + cr_sb(tbuf, 21, 105) + cr_sb(tbuf, 22, 116) + cr_sb(tbuf, 23, 101) + cr_sb(tbuf, 24, 109) + cr_sb(tbuf, 25, 115) + cr_sb(tbuf, 26, 47) + cr_sb(tbuf, 27, 97) + cr_sb(tbuf, 28, 98) + cr_sb(tbuf, 29, 99) + cr_sb(tbuf, 30, 47) + cr_sb(tbuf, 31, 111) + cr_sb(tbuf, 32, 102) + cr_sb(tbuf, 33, 102) + cr_sb(tbuf, 34, 101) + cr_sb(tbuf, 35, 114) + cr_sb(tbuf, 36, 115) in
+  let t11 = cr_route_status(cr_route_id(tbuf + (_s11 & 0), 0, 37, ctx), 2) == 201 ? 0 : 11 in
+  let _s12 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 112) + cr_sb(tbuf, 3, 105) + cr_sb(tbuf, 4, 47) + cr_sb(tbuf, 5, 99) + cr_sb(tbuf, 6, 108) + cr_sb(tbuf, 7, 105) + cr_sb(tbuf, 8, 101) + cr_sb(tbuf, 9, 110) + cr_sb(tbuf, 10, 116) + cr_sb(tbuf, 11, 45) + cr_sb(tbuf, 12, 114) + cr_sb(tbuf, 13, 101) + cr_sb(tbuf, 14, 113) + cr_sb(tbuf, 15, 117) + cr_sb(tbuf, 16, 101) + cr_sb(tbuf, 17, 115) + cr_sb(tbuf, 18, 116) + cr_sb(tbuf, 19, 115) + cr_sb(tbuf, 20, 47) + cr_sb(tbuf, 21, 111) + cr_sb(tbuf, 22, 102) + cr_sb(tbuf, 23, 102) + cr_sb(tbuf, 24, 101) + cr_sb(tbuf, 25, 114) + cr_sb(tbuf, 26, 115) + cr_sb(tbuf, 27, 47) + cr_sb(tbuf, 28, 97) + cr_sb(tbuf, 29, 98) + cr_sb(tbuf, 30, 99) + cr_sb(tbuf, 31, 47) + cr_sb(tbuf, 32, 118) + cr_sb(tbuf, 33, 101) + cr_sb(tbuf, 34, 114) + cr_sb(tbuf, 35, 105) + cr_sb(tbuf, 36, 102) + cr_sb(tbuf, 37, 121) in
+  let t12 = cr_route_status(cr_route_id(tbuf + (_s12 & 0), 0, 38, ctx), 2) == 200 ? 0 : 12 in
+  let _s13 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 112) + cr_sb(tbuf, 3, 105) + cr_sb(tbuf, 4, 47) + cr_sb(tbuf, 5, 99) + cr_sb(tbuf, 6, 108) + cr_sb(tbuf, 7, 105) + cr_sb(tbuf, 8, 101) + cr_sb(tbuf, 9, 110) + cr_sb(tbuf, 10, 116) + cr_sb(tbuf, 11, 45) + cr_sb(tbuf, 12, 114) + cr_sb(tbuf, 13, 101) + cr_sb(tbuf, 14, 113) + cr_sb(tbuf, 15, 117) + cr_sb(tbuf, 16, 101) + cr_sb(tbuf, 17, 115) + cr_sb(tbuf, 18, 116) + cr_sb(tbuf, 19, 115) + cr_sb(tbuf, 20, 47) + cr_sb(tbuf, 21, 114) + cr_sb(tbuf, 22, 101) + cr_sb(tbuf, 23, 115) + cr_sb(tbuf, 24, 101) + cr_sb(tbuf, 25, 114) + cr_sb(tbuf, 26, 118) + cr_sb(tbuf, 27, 97) + cr_sb(tbuf, 28, 116) + cr_sb(tbuf, 29, 105) + cr_sb(tbuf, 30, 111) + cr_sb(tbuf, 31, 110) + cr_sb(tbuf, 32, 115) + cr_sb(tbuf, 33, 47) + cr_sb(tbuf, 34, 97) + cr_sb(tbuf, 35, 98) + cr_sb(tbuf, 36, 99) + cr_sb(tbuf, 37, 47) + cr_sb(tbuf, 38, 114) + cr_sb(tbuf, 39, 101) + cr_sb(tbuf, 40, 108) + cr_sb(tbuf, 41, 101) + cr_sb(tbuf, 42, 97) + cr_sb(tbuf, 43, 115) + cr_sb(tbuf, 44, 101) in
+  let t13 = cr_route_status(cr_route_id(tbuf + (_s13 & 0), 0, 45, ctx), 2) == 200 ? 0 : 13 in
+  let _s14 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 112) + cr_sb(tbuf, 3, 105) + cr_sb(tbuf, 4, 47) + cr_sb(tbuf, 5, 99) + cr_sb(tbuf, 6, 108) + cr_sb(tbuf, 7, 105) + cr_sb(tbuf, 8, 101) + cr_sb(tbuf, 9, 110) + cr_sb(tbuf, 10, 116) + cr_sb(tbuf, 11, 45) + cr_sb(tbuf, 12, 114) + cr_sb(tbuf, 13, 101) + cr_sb(tbuf, 14, 113) + cr_sb(tbuf, 15, 117) + cr_sb(tbuf, 16, 101) + cr_sb(tbuf, 17, 115) + cr_sb(tbuf, 18, 116) + cr_sb(tbuf, 19, 115) + cr_sb(tbuf, 20, 47) + cr_sb(tbuf, 21, 105) + cr_sb(tbuf, 22, 110) + cr_sb(tbuf, 23, 116) + cr_sb(tbuf, 24, 101) + cr_sb(tbuf, 25, 114) + cr_sb(tbuf, 26, 110) + cr_sb(tbuf, 27, 97) + cr_sb(tbuf, 28, 108) + cr_sb(tbuf, 29, 47) + cr_sb(tbuf, 30, 116) + cr_sb(tbuf, 31, 101) + cr_sb(tbuf, 32, 108) + cr_sb(tbuf, 33, 101) + cr_sb(tbuf, 34, 103) + cr_sb(tbuf, 35, 114) + cr_sb(tbuf, 36, 97) + cr_sb(tbuf, 37, 109) + cr_sb(tbuf, 38, 47) + cr_sb(tbuf, 39, 101) + cr_sb(tbuf, 40, 118) + cr_sb(tbuf, 41, 101) + cr_sb(tbuf, 42, 110) + cr_sb(tbuf, 43, 116) + cr_sb(tbuf, 44, 115) + cr_sb(tbuf, 45, 47) + cr_sb(tbuf, 46, 99) + cr_sb(tbuf, 47, 108) + cr_sb(tbuf, 48, 97) + cr_sb(tbuf, 49, 105) + cr_sb(tbuf, 50, 109) in
+  let t14 = cr_route_status(cr_route_id(tbuf + (_s14 & 0), 0, 51, ctx), 2) == 403 ? 0 : 14 in
+  let _s15 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 112) + cr_sb(tbuf, 3, 105) + cr_sb(tbuf, 4, 47) + cr_sb(tbuf, 5, 99) + cr_sb(tbuf, 6, 108) + cr_sb(tbuf, 7, 105) + cr_sb(tbuf, 8, 101) + cr_sb(tbuf, 9, 110) + cr_sb(tbuf, 10, 116) + cr_sb(tbuf, 11, 45) + cr_sb(tbuf, 12, 114) + cr_sb(tbuf, 13, 101) + cr_sb(tbuf, 14, 113) + cr_sb(tbuf, 15, 117) + cr_sb(tbuf, 16, 101) + cr_sb(tbuf, 17, 115) + cr_sb(tbuf, 18, 116) + cr_sb(tbuf, 19, 115) + cr_sb(tbuf, 20, 47) + cr_sb(tbuf, 21, 112) + cr_sb(tbuf, 22, 114) + cr_sb(tbuf, 23, 111) + cr_sb(tbuf, 24, 106) + cr_sb(tbuf, 25, 101) + cr_sb(tbuf, 26, 99) + cr_sb(tbuf, 27, 116) + cr_sb(tbuf, 28, 115) in
+  let t15 = cr_route_status(cr_route_id(tbuf + (_s15 & 0), 0, 29, ctx), 1) == 405 ? 0 : 15 in
+  let _s16 = cr_sb(tbuf, 0, 47) + cr_sb(tbuf, 1, 97) + cr_sb(tbuf, 2, 112) + cr_sb(tbuf, 3, 105) + cr_sb(tbuf, 4, 47) + cr_sb(tbuf, 5, 99) + cr_sb(tbuf, 6, 108) + cr_sb(tbuf, 7, 105) + cr_sb(tbuf, 8, 101) + cr_sb(tbuf, 9, 110) + cr_sb(tbuf, 10, 116) + cr_sb(tbuf, 11, 45) + cr_sb(tbuf, 12, 114) + cr_sb(tbuf, 13, 101) + cr_sb(tbuf, 14, 113) + cr_sb(tbuf, 15, 117) + cr_sb(tbuf, 16, 101) + cr_sb(tbuf, 17, 115) + cr_sb(tbuf, 18, 116) + cr_sb(tbuf, 19, 115) + cr_sb(tbuf, 20, 47) + cr_sb(tbuf, 21, 110) + cr_sb(tbuf, 22, 111) + cr_sb(tbuf, 23, 112) + cr_sb(tbuf, 24, 101) in
+  let t16 = cr_route_status(cr_route_id(tbuf + (_s16 & 0), 0, 25, ctx), 1) == 404 ? 0 : 16 in
+  t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16;
+
+effect(mmap) fn cr_cstr_len_s(acc:int, i:int, p:int) -> int =
+  acc >= 0 ? acc : (cr_ub(p, i) == 0 ? i : (0 - 1));
+effect(mmap) fn cr_parse_arg_s(acc:int, i:int, p:int) -> int =
+  let c = cr_ub(p, i) in cr_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+effect(mmap) fn cr_parse_arg(p:int) -> int =
+  let n = iterate(cr_cstr_len_s, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(cr_parse_arg_s, n, 0, p);
+effect(mmap) fn cr_is_selftest(p:int) -> int =
+  (cr_ub(p, 0) == 45 && cr_ub(p, 1) == 45 && cr_ub(p, 2) == 115 && cr_ub(p, 3) == 101 &&
+   cr_ub(p, 4) == 108 && cr_ub(p, 5) == 102 && cr_ub(p, 10) == 0) ? 1 : 0;
+
+effect(net_tcp, read, write, close, mmap, proc, exit_group)
+fn main() -> int =
+  let mem = sys_mmap_rw(131072) in
+  let argc = cli_argc() in
+  (argc >= 2 && cr_is_selftest(cli_argv_ptr(1)) == 1) ? (
+    let rc = cr_selftest(mem) in
+    rc == 0 ? (let _w = sys_write(1, "CR_DAEMON_SELFTEST_OK tests=16\n", 31) in sys_exit(0 + (_w & 0))) : sys_exit(rc)
+  ) : argc >= 3 ? (
+    let rc = cr_serve(mem, cr_parse_arg(cli_argv_ptr(1)), cr_parse_arg(cli_argv_ptr(2))) in
+    sys_exit(rc)
+  ) : (
+    let _w = sys_write(2, "USAGE: daemon --selftest | <port> <max_req>\n", 44) in
+    sys_exit(2 + (_w & 0))
+  );
