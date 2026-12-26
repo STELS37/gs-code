@@ -1295,6 +1295,55 @@ jobs:
           H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/zip-cdh-eocd-pure-gs/zip_cdh_eocd_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
           [ "$H" = "16aed8ccba6cd19483228c32007ed47ea4507e0609423a4bb5033c99e0c72083" ] && echo "ZIP_CDH_EOCD_PURE_GS_GATE=PASS" || { echo "ZIP_CDH_EOCD_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
 
+      - name: Verify ar-unix-archive-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ar-unix-archive-pure-gs/ar_unix_archive_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "81bad769457637701191136173badef683b98ddf28555524729c6e8450e85b3a" ] && echo "AR_UNIX_ARCHIVE_PURE_GS_GATE=PASS" || { echo "AR_UNIX_ARCHIVE_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify btrfs-sb-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/btrfs-sb-pure-gs/btrfs_sb_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 51 51 0 15 1 1112822342 1" ] && echo "BTRFS_SB_PURE_GS_GATE=PASS" || { echo "BTRFS_SB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify cpio-newc-pure-gs pure-GS gate
+        run: |
+          H=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/cpio-newc-pure-gs/cpio_newc_pure_gs_gate.elf | sha256sum | cut -d' ' -f1)
+          [ "$H" = "9e44eeee4ff7b3c17627665880a7e5ca92ab0f8124e0995dc22e2d09fcf258af" ] && echo "CPIO_NEWC_PURE_GS_GATE=PASS" || { echo "CPIO_NEWC_PURE_GS_GATE=FAIL ($H)" >&2; exit 1; }
+      - name: Verify fat32-bpb-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf '3TAF\143\000\000\000'; dd if=/dev/zero bs=8184 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/fat32-bpb-pure-gs/fat32_bpb_pure_gs_gate.elf | od -An -v -j 0 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1178686515 1 0 0 44 44 0 0" ] && echo "FAT32_BPB_PURE_GS_GATE=PASS" || { echo "FAT32_BPB_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify gzip-zlib-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/gzip-zlib-hdr-pure-gs/gzip_zlib_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1197103948" ] && echo "GZIP_ZLIB_HDR_PURE_GS_GATE=PASS" || { echo "GZIP_ZLIB_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify icc-profile-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/icc-profile-pure-gs/icc_profile_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1229144882" ] && echo "ICC_PROFILE_PURE_GS_GATE=PASS" || { echo "ICC_PROFILE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify matroska-ebml-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/matroska-ebml-pure-gs/matroska_ebml_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1161973068 1 44 44 1 1 1 1" ] && echo "MATROSKA_EBML_PURE_GS_GATE=PASS" || { echo "MATROSKA_EBML_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify ntfs-vbr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=8192 count=1 2>/dev/null; printf 'SFTN\143\000\000\000'; dd if=/dev/zero bs=8184 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/ntfs-vbr-pure-gs/ntfs_vbr_pure_gs_gate.elf | od -An -v -j 0 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1314145875 1 0 0 44 44 0 0" ] && echo "NTFS_VBR_PURE_GS_GATE=PASS" || { echo "NTFS_VBR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify qoi-image-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/qoi-image-pure-gs/qoi_image_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1364150598" ] && echo "QOI_IMAGE_PURE_GS_GATE=PASS" || { echo "QOI_IMAGE_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify vhdx-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/vhdx-hdr-pure-gs/vhdx_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1447576664" ] && echo "VHDX_HDR_PURE_GS_GATE=PASS" || { echo "VHDX_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify woff-hdr-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/woff-hdr-pure-gs/woff_hdr_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "1 42 42 0 1 1 1 1464813126" ] && echo "WOFF_HDR_PURE_GS_GATE=PASS" || { echo "WOFF_HDR_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+      - name: Verify zfs-uberblock-pure-gs pure-GS gate
+        run: |
+          V=$({ printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null; } | env -i PATH="" ./selfhost-pure-gs/integrations/zfs-uberblock-pure-gs/zfs_uberblock_pure_gs_gate.elf | od -An -v -j 31744 -N 32 -td4 | tr -s ' \n' ' ' | sed 's/^ *//;s/ *$//')
+          [ "$V" = "0 47 47 0 12 1 1514558293 1" ] && echo "ZFS_UBERBLOCK_PURE_GS_GATE=PASS" || { echo "ZFS_UBERBLOCK_PURE_GS_GATE=FAIL ($V)" >&2; exit 1; }
+
   docs:
     name: Zero-Node Pure-GS Docs Sync
     needs: verify
