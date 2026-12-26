@@ -1,3 +1,4 @@
+import "gsd_cli_common.gs"
 // tools/gs-swarm-daemon/gsd_afunix_epoll_transport.gs — Ready-to-flip AF_UNIX + CLOCK_MONOTONIC epoll daemon transport
 // Fixed zero-allocation 64-slot epoll reactor over abstract AF_UNIX socket (@gsd_afunix_wrap) with auto-seccomp BPF.
 // Combines GSD1 framing/OCC dispatch, fail-closed malformed-frame reject (status=22), and in-binary CLOCK_MONOTONIC
@@ -19,11 +20,6 @@ effect(mmap) fn gr_wr_u32_be(b:int, off:int, v:int) -> int =
   let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, v & 255) : 0 in
   z3 != 999999999 ? 0 : 0;
 
-effect(mmap) fn gr_rd_u32_be(b:int, off:int) -> int =
-  ((buf_byte(b, off) & 255) << 24) |
-  ((buf_byte(b, off + 1) & 255) << 16) |
-  ((buf_byte(b, off + 2) & 255) << 8) |
-  (buf_byte(b, off + 3) & 255);
 
 effect(mmap) fn gr_wr_u32_le(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, v & 255) in
@@ -32,18 +28,13 @@ effect(mmap) fn gr_wr_u32_le(b:int, off:int, v:int) -> int =
   let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
   z3 != 999999999 ? 0 : 0;
 
-effect(mmap) fn gr_rd_u32_le(b:int, off:int) -> int =
-  (buf_byte(b, off) & 255) |
-  ((buf_byte(b, off + 1) & 255) << 8) |
-  ((buf_byte(b, off + 2) & 255) << 16) |
-  ((buf_byte(b, off + 3) & 255) << 24);
 
 effect(mmap) fn gr_wr64(b:int, off:int, v:int) -> int =
   let z0 = gr_wr_u32_le(b, off, v & 4294967295) in
   let z1 = gr_wr_u32_le(b, off + 4, (v >> 32) & 4294967295) in
   (z0 + z1) * 0;
 
-effect(mmap) fn gr_rd64(b:int, off:int) -> int = gr_rd_u32_le(b, off) | (gr_rd_u32_le(b, off + 4) << 32);
+effect(mmap) fn gr_rd64(b:int, off:int) -> int = gsd_c_get_u32_le(b, off) | (gsd_c_get_u32_le(b, off + 4) << 32);
 
 effect(mmap) fn gr_inc(b:int, off:int, delta:int) -> int = gr_wr64(b, off, gr_rd64(b, off) + delta);
 
@@ -52,7 +43,7 @@ effect(mmap) fn gr_pack_ev(b:int, off:int, events:int, data:int) -> int =
   let z1 = gr_wr64(b, off + 4, data) in
   (z0 + z1) * 0;
 
-effect(mmap) fn gr_ev_events(b:int, idx:int) -> int = gr_rd_u32_le(b, 64 + idx * 12);
+effect(mmap) fn gr_ev_events(b:int, idx:int) -> int = gsd_c_get_u32_le(b, 64 + idx * 12);
 
 effect(mmap) fn gr_ev_data(b:int, idx:int) -> int = gr_rd64(b, 64 + idx * 12 + 4);
 
@@ -355,7 +346,7 @@ effect(net_tcp, read, close, mmap) fn verify_close_client_step(b:int, step_i:int
   let rx_off = 24576 + i * 64 in
   let n = cfd >= 0 ? sys_read(cfd, b + rx_off, 64) : -1 in
   let ok = (n == 24 && gr_magic_ok(b, rx_off) == 1 && (buf_byte(b, rx_off + 4) & 255) == 5 && gr_rd_u16_be(b, rx_off + 6) == 16) ? (
-    let st = gr_rd_u32_be(b, rx_off + 8) in
+    let st = gsd_c_get_u32_be(b, rx_off + 8) in
     ((i == 28 || i == 29) ? (st == 22 ? 1 : 0) : (st == 0 ? 1 : 0))
   ) : 0 in
   let zok = ok == 1 ? gr_inc(b, 2752, 1) : 0 in
@@ -415,7 +406,7 @@ effect(mmap) fn gr_wr_u64_be(b:int, off:int, v:int) -> int =
   let z1 = gr_wr_u32_be(b, off + 4, v & 4294967295) in
   (z0 + z1) * 0;
 
-effect(mmap) fn gr_rd_u64_be(b:int, off:int) -> int = (gr_rd_u32_be(b, off) << 32) | gr_rd_u32_be(b, off + 4);
+effect(mmap) fn gr_rd_u64_be(b:int, off:int) -> int = (gsd_c_get_u32_be(b, off) << 32) | gsd_c_get_u32_be(b, off + 4);
 
 effect(mmap) fn gr_tlm_export_push(b:int, p50:int, p95:int, p99:int, mode:int) -> int =
   let seq = gr_rd64(b, 30712) + 1 in
@@ -444,9 +435,9 @@ effect(mmap) fn gr_tlm_verify_frame(b:int, off:int) -> int =
              (buf_byte(b, off + 2) & 255) == 84 && (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0 in
   let ver = gr_rd_u16_be(b, off + 4) in
   let flags = gr_rd_u16_be(b, off + 6) in
-  let seq = gr_rd_u32_be(b, off + 8) in
-  let ok = gr_rd_u32_be(b, off + 12) in
-  let rej = gr_rd_u32_be(b, off + 16) in
+  let seq = gsd_c_get_u32_be(b, off + 8) in
+  let ok = gsd_c_get_u32_be(b, off + 12) in
+  let rej = gsd_c_get_u32_be(b, off + 16) in
   let qd = gr_rd_u16_be(b, off + 20) in
   let pk = gr_rd_u16_be(b, off + 22) in
   let p50 = gr_rd_u64_be(b, off + 24) in
@@ -456,8 +447,8 @@ effect(mmap) fn gr_tlm_verify_frame(b:int, off:int) -> int =
 
 effect(write, mmap) fn emit_tlm_stream(b:int, off:int) -> int =
   let flags = gr_rd_u16_be(b, off + 6) in
-  let seq = gr_rd_u32_be(b, off + 8) in
-  let rej = gr_rd_u32_be(b, off + 16) in
+  let seq = gsd_c_get_u32_be(b, off + 8) in
+  let rej = gsd_c_get_u32_be(b, off + 16) in
   let qd = gr_rd_u16_be(b, off + 20) in
   let pk = gr_rd_u16_be(b, off + 22) in
   let p50 = gr_rd_u64_be(b, off + 24) in

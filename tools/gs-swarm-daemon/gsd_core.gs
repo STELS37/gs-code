@@ -1,3 +1,4 @@
+import "gsd_cli_common.gs"
 // gsd_core.gs — Zero-libc resident pure-GS swarm daemon core (Master Plan v2.0 Contour 1 / Phase 1)
 // Implements:
 //   1. 64-shard atomic state heads (shard_id = key & 63) + 1024-slot open-addressing OCC table
@@ -7,38 +8,17 @@
 //   4. Binary txlog persistence (24 B/record, fsync) + cold recovery replay verification
 //   5. Real TCP loopback listener + client connect handshake on 127.0.0.1:19473
 
-effect(mmap) fn gsd_put_u32_le(base:int, off:int, v:int) -> int =
-  let b0 = buf_set_byte(base, off + 0, v & 255) in
-  let b1 = buf_set_byte(base, off + 1, (v >> 8) & 255) in
-  let b2 = buf_set_byte(base, off + 2, (v >> 16) & 255) in
-  let b3 = buf_set_byte(base, off + 3, (v >> 24) & 255) in
-  (b0 + b1 + b2 + b3) & 0;
 
-effect(mmap) fn gsd_pack8(b:int, off:int, w:int, n:int) -> int =
-  let z0 = buf_set_byte(b, off, w & 255) in
-  let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
-  let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
-  let z3 = n > 3 ? buf_set_byte(b, off + 3, (w >> 24) & 255) : z2 in
-  let z4 = n > 4 ? buf_set_byte(b, off + 4, (w >> 32) & 255) : z3 in
-  let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
-  let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
-  n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
 
-effect(mmap) fn gsd_get_u32_le(base:int, off:int) -> int =
-  let b0 = buf_byte(base, off + 0) in
-  let b1 = buf_byte(base, off + 1) in
-  let b2 = buf_byte(base, off + 2) in
-  let b3 = buf_byte(base, off + 3) in
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
 
 effect(mmap) fn gsd_put_u64_le(base:int, off:int, v:int) -> int =
-  let l0 = gsd_put_u32_le(base, off, v) in
-  let l1 = gsd_put_u32_le(base, off + 4, v >> 32) in
+  let l0 = gsd_c_put_u32_le(base, off, v) in
+  let l1 = gsd_c_put_u32_le(base, off + 4, v >> 32) in
   (l0 + l1) & 0;
 
 effect(mmap) fn gsd_get_u64_le(base:int, off:int) -> int =
-  let lo = gsd_get_u32_le(base, off) in
-  let hi = gsd_get_u32_le(base, off + 4) in
+  let lo = gsd_c_get_u32_le(base, off) in
+  let hi = gsd_c_get_u32_le(base, off + 4) in
   lo | (hi << 32);
 
 fn gsd_mix64(a:int, b:int) -> int =
@@ -205,9 +185,9 @@ effect(mmap) fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
   st + ((w + extra) & 0);
 
 effect(mmap) fn gsd_write_path(p:int) -> int =
-  let b23_u0 = gsd_pack8(p, 0, 7238242479561864239, 8) in
-  let b23_u1 = gsd_pack8(p, 8, 8679667271166026591, 8) in
-  let b23 = gsd_pack8(p, 16, 31078117844414316, 8) in
+  let b23_u0 = gsd_c_pack8(p, 0, 7238242479561864239, 8) in
+  let b23_u1 = gsd_c_pack8(p, 8, 8679667271166026591, 8) in
+  let b23 = gsd_c_pack8(p, 16, 31078117844414316, 8) in
   (b23_u0 + b23_u1 + b23) & 0;
 
 effect(mmap, openat, write, fsync, close) fn gsd_txlog_persist(mem:int, rec_count:int) -> int =
@@ -242,7 +222,7 @@ effect(mmap, net_tcp, close) fn gsd_tcp_handshake(mem:int) -> int =
   let z0 = gsd_put_u64_le(sa, 0, 0) in
   let z1 = gsd_put_u64_le(sa, 8, 0) in
   let f0 = buf_set_byte(sa, 0, 2) in
-  let a0 = gsd_pack8(sa, 2, 8327500, 3) in
+  let a0 = gsd_c_pack8(sa, 2, 8327500, 3) in
   let a3 = buf_set_byte(sa, 7, 1) in
   let srv = sys_socket(2, 1, 0) in
   srv < 0 ? 0 :
@@ -290,7 +270,7 @@ effect(mmap, write) fn gsd_emit_kv(mem:int, c0:int, c1:int, c2:int, val:int) -> 
 
 effect(mmap, write) fn gsd_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
-  let b6 = gsd_pack8(buf, 0, 2897554039919431, 7) in
+  let b6 = gsd_c_pack8(buf, 0, 2897554039919431, 7) in
   let w = sys_write(1, buf, 7) in
   (b6 + w) & 0;
 

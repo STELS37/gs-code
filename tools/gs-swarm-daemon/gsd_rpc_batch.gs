@@ -1,3 +1,4 @@
+import "gsd_cli_common.gs"
 // gsd_rpc_batch.gs — Pure-GS zero-libc GSD1 RPC dispatcher + green micro-batch collector
 // Master Plan v2.0 Contour 1 / Phase 1-3:
 //   - Reuses GSD1 8-byte wire format from std/gsd_sock.gs (magic='GSD1', op, 0, BE16 len)
@@ -11,38 +12,17 @@
 //   - Green micro-batch collector (64-tx threshold inside 50-200 window) with atomic
 //     snapshot rollback on failed tx (restores shard heads, queue_seq, OCC table, txlog_cnt).
 
-effect(mmap) fn gr_put_u32_le(base:int, off:int, v:int) -> int =
-  let b0 = buf_set_byte(base, off + 0, v & 255) in
-  let b1 = buf_set_byte(base, off + 1, (v >> 8) & 255) in
-  let b2 = buf_set_byte(base, off + 2, (v >> 16) & 255) in
-  let b3 = buf_set_byte(base, off + 3, (v >> 24) & 255) in
-  (b0 + b1 + b2 + b3) & 0;
 
-effect(mmap) fn gr_pack8(b:int, off:int, w:int, n:int) -> int =
-  let z0 = buf_set_byte(b, off, w & 255) in
-  let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
-  let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
-  let z3 = n > 3 ? buf_set_byte(b, off + 3, (w >> 24) & 255) : z2 in
-  let z4 = n > 4 ? buf_set_byte(b, off + 4, (w >> 32) & 255) : z3 in
-  let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
-  let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
-  n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
 
-effect(mmap) fn gr_get_u32_le(base:int, off:int) -> int =
-  let b0 = buf_byte(base, off + 0) in
-  let b1 = buf_byte(base, off + 1) in
-  let b2 = buf_byte(base, off + 2) in
-  let b3 = buf_byte(base, off + 3) in
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
 
 effect(mmap) fn gr_put_u64_le(base:int, off:int, v:int) -> int =
-  let l0 = gr_put_u32_le(base, off, v) in
-  let l1 = gr_put_u32_le(base, off + 4, v >> 32) in
+  let l0 = gsd_c_put_u32_le(base, off, v) in
+  let l1 = gsd_c_put_u32_le(base, off + 4, v >> 32) in
   (l0 + l1) & 0;
 
 effect(mmap) fn gr_get_u64_le(base:int, off:int) -> int =
-  let lo = gr_get_u32_le(base, off) in
-  let hi = gr_get_u32_le(base, off + 4) in
+  let lo = gsd_c_get_u32_le(base, off) in
+  let hi = gsd_c_get_u32_le(base, off + 4) in
   lo | (hi << 32);
 
 effect(mmap) fn gr_copy_step(dst:int, i:int, src:int) -> int =
@@ -87,7 +67,7 @@ fn gr_shard_id(key:int) -> int =
 effect(mmap) fn gr_frame_encode(out:int, op_id:int, payload_ptr:int, payload_len:int) -> int =
   (op_id < 1 || op_id > 7) ? (0 - 1) :
   (payload_len < 0 || payload_len > 4088) ? (0 - 2) :
-  let f3 = gr_pack8(out, 0, 826561351, 4) in
+  let f3 = gsd_c_pack8(out, 0, 826561351, 4) in
   let f4 = buf_set_byte(out, 4, op_id & 255) in
   let f5 = buf_set_byte(out, 5, 0) in
   let f6 = buf_set_byte(out, 6, (payload_len >> 8) & 255) in
@@ -322,10 +302,10 @@ effect(mmap) fn gr_batch_rollback(mem:int) -> int =
 
 effect(mmap) fn gr_write_path(p:int) -> int =
   // "/tmp/gsd_rpc_batch_txlog.bin\0"
-  let b28_u0 = gr_pack8(p, 0, 7238242479561864239, 8) in
-  let b28_u1 = gr_pack8(p, 8, 8386092142970303071, 8) in
-  let b28_u2 = gr_pack8(p, 16, 7453295172925745251, 8) in
-  let b28 = gr_pack8(p, 24, 1852400174, 5) in
+  let b28_u0 = gsd_c_pack8(p, 0, 7238242479561864239, 8) in
+  let b28_u1 = gsd_c_pack8(p, 8, 8386092142970303071, 8) in
+  let b28_u2 = gsd_c_pack8(p, 16, 7453295172925745251, 8) in
+  let b28 = gsd_c_pack8(p, 24, 1852400174, 5) in
   (b28_u0 + b28_u1 + b28_u2 + b28) & 0;
 
 // Flush micro-batch: 24B chained epoch receipt header (epoch, prev_head, tree_head) + 24B * rec_count txlog, fsync'd
@@ -375,7 +355,7 @@ effect(mmap, net_tcp, close) fn gr_tcp_handshake(mem:int) -> int =
   let z0 = gr_put_u64_le(sa, 0, 0) in
   let z1 = gr_put_u64_le(sa, 8, 0) in
   let f0 = buf_set_byte(sa, 0, 2) in
-  let a0 = gr_pack8(sa, 2, 8327756, 3) in
+  let a0 = gsd_c_pack8(sa, 2, 8327756, 3) in
   let a3 = buf_set_byte(sa, 7, 1) in
   let srv = sys_socket(2, 1, 0) in
   srv < 0 ? 0 :
@@ -423,7 +403,7 @@ effect(mmap, write) fn gr_emit_kv3(mem:int, c0:int, c1:int, c2:int, val:int) -> 
 
 effect(mmap, write) fn gr_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
-  let b6 = gr_pack8(buf, 0, 2897554039788103, 7) in
+  let b6 = gsd_c_pack8(buf, 0, 2897554039788103, 7) in
   let w = sys_write(1, buf, 7) in
   (b6 + w) & 0;
 

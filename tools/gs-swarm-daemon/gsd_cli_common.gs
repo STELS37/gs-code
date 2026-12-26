@@ -16,3 +16,32 @@ fn parse_u32(p:int) -> int =
   c_ub(p, 0) == 0 ? (0 - 1) :
   let r = iterate(parse_u32_step, 12, 0, p) in
   (r >> 32) == 1 ? (r & 4294967295) : (0 - 1);
+
+effect(mmap) fn gsd_c_put_u32_le(base:int, off:int, v:int) -> int =
+  let b0 = buf_set_byte(base, off + 0, v & 255) in
+  let b1 = buf_set_byte(base, off + 1, (v >> 8) & 255) in
+  let b2 = buf_set_byte(base, off + 2, (v >> 16) & 255) in
+  let b3 = buf_set_byte(base, off + 3, (v >> 24) & 255) in
+  (b0 + b1 + b2 + b3) & 0;
+
+effect(mmap) fn gsd_c_pack8(b:int, off:int, w:int, n:int) -> int =
+  let z0 = buf_set_byte(b, off, w & 255) in
+  let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? buf_set_byte(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? buf_set_byte(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
+
+effect(mmap) fn gsd_c_get_u32_le(base:int, off:int) -> int =
+  (buf_byte(base, off) & 255) |
+  ((buf_byte(base, off + 1) & 255) << 8) |
+  ((buf_byte(base, off + 2) & 255) << 16) |
+  ((buf_byte(base, off + 3) & 255) << 24);
+
+effect(mmap) fn gsd_c_get_u32_be(base:int, off:int) -> int =
+  ((buf_byte(base, off) & 255) << 24) |
+  ((buf_byte(base, off + 1) & 255) << 16) |
+  ((buf_byte(base, off + 2) & 255) << 8) |
+  (buf_byte(base, off + 3) & 255);

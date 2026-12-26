@@ -1,3 +1,4 @@
+import "std/sha256.gs"
 // tools/gs-fleet-monitor/gs_fleet_manifest_gc.gs
 // Phase 5: Pure-GS Zero-Libc Fleet Runtime Inventory, Manifest & GC Classifier
 // Read-only by default (safe on live production nodes).
@@ -844,24 +845,10 @@ effect(mmap) fn fg_wr_apk_hdr_a(ob:int, o:int) -> int =
   let z5 = fg_sb(ob, o + 20, 111) + fg_sb(ob, o + 21, 117) + fg_sb(ob, o + 22, 110) + fg_sb(ob, o + 23, 116) in let z6 = fg_sb(ob, o + 24, 32) in
   o + 25 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
 
+effect(mmap) fn fg_sha_init_k_step(st:int, i:int, k:int) -> int =
+  (buf_set_u64(k, i * 8, std_sha256_k(i) & 4294967295) + st) & 0;
 effect(mmap) fn fg_sha_init_k(k:int) -> int =
-  let z0 = buf_set_u64(k, 0, 1116352408) + buf_set_u64(k, 8, 1899447441) + buf_set_u64(k, 16, 3049323471) + buf_set_u64(k, 24, 3921009573) in
-  let z1 = buf_set_u64(k, 32, 961987163) + buf_set_u64(k, 40, 1508970993) + buf_set_u64(k, 48, 2453635748) + buf_set_u64(k, 56, 2870763221) in
-  let z2 = buf_set_u64(k, 64, 3624381080) + buf_set_u64(k, 72, 310598401) + buf_set_u64(k, 80, 607225278) + buf_set_u64(k, 88, 1426881987) in
-  let z3 = buf_set_u64(k, 96, 1925078388) + buf_set_u64(k, 104, 2162078206) + buf_set_u64(k, 112, 2614888103) + buf_set_u64(k, 120, 3248222580) in
-  let z4 = buf_set_u64(k, 128, 3835390401) + buf_set_u64(k, 136, 4022224774) + buf_set_u64(k, 144, 264347078) + buf_set_u64(k, 152, 604807628) in
-  let z5 = buf_set_u64(k, 160, 770255983) + buf_set_u64(k, 168, 1249150122) + buf_set_u64(k, 176, 1555081692) + buf_set_u64(k, 184, 1996064986) in
-  let z6 = buf_set_u64(k, 192, 2554220882) + buf_set_u64(k, 200, 2821834349) + buf_set_u64(k, 208, 2952996808) + buf_set_u64(k, 216, 3210313671) in
-  let z7 = buf_set_u64(k, 224, 3336571891) + buf_set_u64(k, 232, 3584528711) + buf_set_u64(k, 240, 113926993) + buf_set_u64(k, 248, 338241895) in
-  let z8 = buf_set_u64(k, 256, 666307205) + buf_set_u64(k, 264, 773529912) + buf_set_u64(k, 272, 1294757372) + buf_set_u64(k, 280, 1396182291) in
-  let z9 = buf_set_u64(k, 288, 1695183700) + buf_set_u64(k, 296, 1986661051) + buf_set_u64(k, 304, 2177026350) + buf_set_u64(k, 312, 2456956037) in
-  let z10 = buf_set_u64(k, 320, 2730485921) + buf_set_u64(k, 328, 2820302411) + buf_set_u64(k, 336, 3259730800) + buf_set_u64(k, 344, 3345764771) in
-  let z11 = buf_set_u64(k, 352, 3516065817) + buf_set_u64(k, 360, 3600352804) + buf_set_u64(k, 368, 4094571909) + buf_set_u64(k, 376, 275423344) in
-  let z12 = buf_set_u64(k, 384, 430227734) + buf_set_u64(k, 392, 506948616) + buf_set_u64(k, 400, 659060556) + buf_set_u64(k, 408, 883997877) in
-  let z13 = buf_set_u64(k, 416, 958139571) + buf_set_u64(k, 424, 1322822218) + buf_set_u64(k, 432, 1537002063) + buf_set_u64(k, 440, 1747873779) in
-  let z14 = buf_set_u64(k, 448, 1955562222) + buf_set_u64(k, 456, 2024104815) + buf_set_u64(k, 464, 2227730452) + buf_set_u64(k, 472, 2361852424) in
-  let z15 = buf_set_u64(k, 480, 2428436474) + buf_set_u64(k, 488, 2756734187) + buf_set_u64(k, 496, 3204031479) + buf_set_u64(k, 504, 3329325298) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15) & 0;
+  iterate(fg_sha_init_k_step, 64, 0, k);
 
 effect(mmap) fn fg_u32_be(b:int, o:int) -> int = (fg_ub(b, o) << 24) | (fg_ub(b, o + 1) << 16) | (fg_ub(b, o + 2) << 8) | fg_ub(b, o + 3);
 

@@ -1,3 +1,4 @@
+import "gsd_cli_common.gs"
 // tools/gs-swarm-daemon/gsd_sla_auto_fallback_valve.gs - Pure-GS zero-libc SLA Auto-Fallback Safety Valve + 200-window Fault-Injection Soak
 // Connects the fixed 48-byte GST1 streaming SLA evaluator directly to the transport wrapper's opt-in flip hook:
 // - Sustained non-critical SLA degradation (2 consecutive windows: p95/p99 spike, queue sat, reject burst)
@@ -23,11 +24,6 @@ effect(mmap) fn gv_wr_u32_be(b:int, off:int, v:int) -> int =
   let z3 = z2 != 999999999 ? buf_set_byte(b, off + 3, v & 255) : 0 in
   z3 != 999999999 ? 0 : 0;
 
-effect(mmap) fn gv_rd_u32_be(b:int, off:int) -> int =
-  ((buf_byte(b, off) & 255) << 24) |
-  ((buf_byte(b, off + 1) & 255) << 16) |
-  ((buf_byte(b, off + 2) & 255) << 8) |
-  (buf_byte(b, off + 3) & 255);
 
 effect(mmap) fn gv_wr_u64_be(b:int, off:int, v:int) -> int =
   let z0 = gv_wr_u32_be(b, off, (v >> 32) & 4294967295) in
@@ -35,7 +31,7 @@ effect(mmap) fn gv_wr_u64_be(b:int, off:int, v:int) -> int =
   (z0 + z1) * 0;
 
 effect(mmap) fn gv_rd_u64_be(b:int, off:int) -> int =
-  (gv_rd_u32_be(b, off) << 32) | gv_rd_u32_be(b, off + 4);
+  (gsd_c_get_u32_be(b, off) << 32) | gsd_c_get_u32_be(b, off + 4);
 
 // Slab layout (16384 B):
 //   0..383:    GST1 telemetry ring (8 x 48 B)
@@ -80,7 +76,7 @@ effect(mmap) fn gv_eval_sla(b:int, off:int) -> int =
              (buf_byte(b, off + 2) & 255) == 84 && (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0 in
   let ver = gv_rd_u16_be(b, off + 4) in
   let flags = gv_rd_u16_be(b, off + 6) in
-  let rej = gv_rd_u32_be(b, off + 16) in
+  let rej = gsd_c_get_u32_be(b, off + 16) in
   let qd = gv_rd_u16_be(b, off + 20) in
   let p50 = gv_rd_u64_be(b, off + 24) in
   let p95 = gv_rd_u64_be(b, off + 32) in
@@ -96,7 +92,7 @@ effect(mmap) fn gv_eval_sla(b:int, off:int) -> int =
 
 // Record deterministic 32-byte big-endian GSR1 rollback/rearm event
 effect(mmap) fn gv_emit_event(b:int, ev_type:int, tlm_seq:int, mask:int, prev_m:int, new_m:int, fs:int, hs:int) -> int =
-  let seq = gv_rd_u32_be(b, 1048) + 1 in
+  let seq = gsd_c_get_u32_be(b, 1048) + 1 in
   let zseq = gv_wr_u32_be(b, 1048, seq) in
   let off = 512 + ((seq - 1) & 7) * 32 in
   let m0 = buf_set_byte(b, off, 71) in
@@ -131,13 +127,13 @@ effect(mmap) fn gv_init_state(b:int, opt_in:int, boot_ok:int) -> int =
 // Safety valve step: evaluates GST1 record at tlm_off and drives transport flip hook.
 effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> int =
   let flip = gv_transport_flip_mode(opt_in, boot_ok) in
-  let prev = gv_rd_u32_be(b, 1024) in
-  let tseq = gv_rd_u32_be(b, tlm_off + 8) in
+  let prev = gsd_c_get_u32_be(b, 1024) in
+  let tseq = gsd_c_get_u32_be(b, tlm_off + 8) in
   let zts = gv_wr_u32_be(b, 1060, tseq) in
   flip == -22 ? (
     let z0 = gv_wr_u32_be(b, 1024, 0) + gv_wr_u32_be(b, 1056, -22) in
     let ze = prev == 1 ? gv_emit_event(b, 1, tseq, 1, 1, 0, 0, 0) : 0 in
-    let zrb = prev == 1 ? gv_wr_u32_be(b, 1040, gv_rd_u32_be(b, 1040) + 1) : 0 in
+    let zrb = prev == 1 ? gv_wr_u32_be(b, 1040, gsd_c_get_u32_be(b, 1040) + 1) : 0 in
     -22 + (zts + z0 + ze + zrb) * 0
   ) : (
     flip == 0 ? (
@@ -147,9 +143,9 @@ effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> in
       let mask = gv_eval_sla(b, tlm_off) in
       let zm = gv_wr_u32_be(b, 1052, mask) + gv_wr_u32_be(b, 1056, 0) in
       let crit = (mask & 33) != 0 ? 1 : 0 in
-      let fs0 = gv_rd_u32_be(b, 1028) in
-      let hs0 = gv_rd_u32_be(b, 1032) in
-      let cd0 = gv_rd_u32_be(b, 1036) in
+      let fs0 = gsd_c_get_u32_be(b, 1028) in
+      let hs0 = gsd_c_get_u32_be(b, 1032) in
+      let cd0 = gsd_c_get_u32_be(b, 1036) in
       mask != 0 ? (
         let fs1 = fs0 + 1 in
         let trip = (crit == 1 || fs1 >= 2) ? 1 : 0 in
@@ -157,7 +153,7 @@ effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> in
         let ncd = trip == 1 ? 2 : cd0 in
         let z0 = gv_wr_u32_be(b, 1024, nm) + gv_wr_u32_be(b, 1028, fs1) + gv_wr_u32_be(b, 1032, 0) + gv_wr_u32_be(b, 1036, ncd) in
         let zrb = (prev == 1 && nm == 0) ? (
-          gv_wr_u32_be(b, 1040, gv_rd_u32_be(b, 1040) + 1) +
+          gv_wr_u32_be(b, 1040, gsd_c_get_u32_be(b, 1040) + 1) +
           gv_emit_event(b, 1, tseq, mask, 1, 0, fs1, 0)
         ) : 0 in
         nm + (zts + zm + z0 + zrb) * 0
@@ -168,7 +164,7 @@ effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> in
         ) : (
           cd0 > 0 ? (
             let z0 = gv_wr_u32_be(b, 1028, 0) + gv_wr_u32_be(b, 1032, 0) + gv_wr_u32_be(b, 1036, cd0 - 1) +
-                     gv_wr_u32_be(b, 1064, gv_rd_u32_be(b, 1064) + 1) in
+                     gv_wr_u32_be(b, 1064, gsd_c_get_u32_be(b, 1064) + 1) in
             0 + (zts + zm + z0) * 0
           ) : (
             let hs1 = hs0 + 1 in
@@ -176,7 +172,7 @@ effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> in
             let nm = rearm == 1 ? flip : 0 in
             let z0 = gv_wr_u32_be(b, 1024, nm) + gv_wr_u32_be(b, 1028, 0) + gv_wr_u32_be(b, 1032, rearm == 1 ? 0 : hs1) in
             let zra = rearm == 1 ? (
-              gv_wr_u32_be(b, 1044, gv_rd_u32_be(b, 1044) + 1) +
+              gv_wr_u32_be(b, 1044, gsd_c_get_u32_be(b, 1044) + 1) +
               gv_emit_event(b, 2, tseq, 0, 0, 1, 0, hs1)
             ) : 0 in
             nm + (zts + zm + z0 + zra) * 0
@@ -231,8 +227,8 @@ effect(mmap) fn gv_soak_step(b:int, i:int) -> int =
     (ph == 26 && m != 0) ? 1 : (
     (ph == 27 && m != 0) ? 1 : (
     (ph == 30 && m != 1) ? 1 : 0)))))))) ) in
-  let ze = bad == 1 ? gv_wr_u32_be(b, 1076, gv_rd_u32_be(b, 1076) + 1) :
-                      gv_wr_u32_be(b, 1072, gv_rd_u32_be(b, 1072) + 1) in
+  let ze = bad == 1 ? gv_wr_u32_be(b, 1076, gsd_c_get_u32_be(b, 1076) + 1) :
+                      gv_wr_u32_be(b, 1072, gsd_c_get_u32_be(b, 1072) + 1) in
   b + (f_open + f_close + ze) * 0;
 
 effect(mmap) fn put_ch(b:int, pos:int, ch:int) -> int =
@@ -253,7 +249,7 @@ effect(mmap) fn put_2d(b:int, pos:int, v:int) -> int =
 // Uniform route/admit/dispatch/health hooks ready to bind after owner bootstrap promotion.
 effect(mmap) fn gv_daemon_hook_route(b:int, opt_in:int, boot_ok:int) -> int =
   let flip = gv_transport_flip_mode(opt_in, boot_ok) in
-  flip == -22 ? -22 : (flip == 0 ? 0 : gv_rd_u32_be(b, 1024));
+  flip == -22 ? -22 : (flip == 0 ? 0 : gsd_c_get_u32_be(b, 1024));
 
 effect(mmap) fn gv_daemon_hook_admit(b:int, qd:int, fds:int, max_qd:int, max_fds:int) -> int =
   (qd < 0 || fds < 0 || max_qd <= 0 || max_fds <= 0) ? -22 : (
@@ -261,8 +257,8 @@ effect(mmap) fn gv_daemon_hook_admit(b:int, qd:int, fds:int, max_qd:int, max_fds
   );
 
 effect(mmap) fn gv_daemon_hook_health(b:int) -> int =
-  let mode = gv_rd_u32_be(b, 1024) in
-  let mask = gv_rd_u32_be(b, 1052) in
+  let mode = gsd_c_get_u32_be(b, 1024) in
+  let mask = gsd_c_get_u32_be(b, 1052) in
   (mask & 33) != 0 ? 2 : (mode == 1 ? 0 : 1);
 
 // Packed return: -22 on fail-closed invalid flag/bounds, else (admit_rc << 8) | (mode & 255).
@@ -270,20 +266,20 @@ effect(mmap) fn gv_daemon_hook_dispatch(b:int, tlm_off:int, opt_in:int, boot_ok:
   let flip = gv_transport_flip_mode(opt_in, boot_ok) in
   flip == -22 ? (
     let zf = gv_valve_step(b, tlm_off, opt_in, boot_ok) in
-    let zc = gv_wr_u32_be(b, 1088, gv_rd_u32_be(b, 1088) + 1) in
+    let zc = gv_wr_u32_be(b, 1088, gsd_c_get_u32_be(b, 1088) + 1) in
     -22 + (zf + zc) * 0
   ) : (
     let adm = gv_daemon_hook_admit(b, qd, fds, 48, 60) in
     adm < 0 ? -22 : (
       adm != 0 ? (
-        let zbp = gv_wr_u32_be(b, 1084, gv_rd_u32_be(b, 1084) + 1) in
-        let m = gv_rd_u32_be(b, 1024) in
+        let zbp = gv_wr_u32_be(b, 1084, gsd_c_get_u32_be(b, 1084) + 1) in
+        let m = gsd_c_get_u32_be(b, 1024) in
         ((adm << 8) | (m & 255)) + zbp * 0
       ) : (
-        let prev = gv_rd_u32_be(b, 1024) in
+        let prev = gsd_c_get_u32_be(b, 1024) in
         let nm = gv_valve_step(b, tlm_off, opt_in, boot_ok) in
-        let z1 = gv_wr_u32_be(b, 1080, gv_rd_u32_be(b, 1080) + 1) in
-        let z2 = (prev == 1 && nm == 0) ? gv_wr_u32_be(b, 1088, gv_rd_u32_be(b, 1088) + 1) : 0 in
+        let z1 = gv_wr_u32_be(b, 1080, gsd_c_get_u32_be(b, 1080) + 1) in
+        let z2 = (prev == 1 && nm == 0) ? gv_wr_u32_be(b, 1088, gsd_c_get_u32_be(b, 1088) + 1) : 0 in
         (nm & 255) + (z1 + z2) * 0
       )
     )
@@ -321,7 +317,7 @@ effect(mmap) fn gv_shim_round_step(b:int, r:int) -> int =
   let a3 = gv_daemon_hook_dispatch(b, t0, 1, 1, 4, 8) in
   let ok = (d0 == 1 && dq == 2817 && df == 6145 && d1 == 0 &&
             c1 == 0 && c2 == 0 && a1 == 0 && a2 == 0 && a3 == 1) ? 1 : 0 in
-  let z = ok == 1 ? 0 : gv_wr_u32_be(b, 1076, gv_rd_u32_be(b, 1076) + 1) in
+  let z = ok == 1 ? 0 : gv_wr_u32_be(b, 1076, gsd_c_get_u32_be(b, 1076) + 1) in
   b + z * 0;
 
 // Mission 4.4 / MyVPN priority-lane congestion & failover telemetry interop replay
@@ -376,7 +372,7 @@ effect(mmap) fn gv_cascade_soak_step(b:int, r:int) -> int =
   let hr = gv_daemon_hook_health(b) in
   let ok = (d0 == 1 && dq == 2817 && dj == 1 && dt == 0 && hc == 2 &&
             c1 == 0 && c2 == 0 && a1 == 0 && a2 == 0 && a3 == 0 && a4 == 1 && hr == 0) ? 1 : 0 in
-  let z = ok == 1 ? 0 : gv_wr_u32_be(b, 1076, gv_rd_u32_be(b, 1076) + 1) in
+  let z = ok == 1 ? 0 : gv_wr_u32_be(b, 1076, gsd_c_get_u32_be(b, 1076) + 1) in
   b + z * 0;
 
 // Sustained gradual latency-drift ramp + partial-frame truncation + strict re-arm hysteresis check
@@ -419,9 +415,9 @@ effect(mmap) fn gv_drift_partial_hysteresis_soak(b:int) -> int =
    pa1 == 0 && pa2 == 0 && pa3 == 1 && hr == 0) ? 1 : 0;
 
 effect(write, mmap) fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> int =
-  let adm = gv_rd_u32_be(b, 1080) in
-  let bp = gv_rd_u32_be(b, 1084) in
-  let fb = gv_rd_u32_be(b, 1088) in
+  let adm = gsd_c_get_u32_be(b, 1080) in
+  let bp = gsd_c_get_u32_be(b, 1084) in
+  let fb = gsd_c_get_u32_be(b, 1088) in
   let p = put_ch(b, 0, 67) in   // C
   let p = put_ch(b, p, 52) in   // 4
   let p = put_ch(b, p, 95) in   // _
@@ -501,14 +497,14 @@ effect(write, mmap) fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:in
 effect(mmap, write, exit_group) fn main(x:int) -> int =
   let b0 = gv_init_state(sys_mmap_rw(16384), 1, 1) in
   let b = iterate(gv_soak_step, 200, b0) in
-  let win = gv_rd_u32_be(b, 1072) in
-  let err = gv_rd_u32_be(b, 1076) in
-  let m_end = gv_rd_u32_be(b, 1024) in
-  let rb = gv_rd_u32_be(b, 1040) in
-  let ra = gv_rd_u32_be(b, 1044) in
-  let ev = gv_rd_u32_be(b, 1048) in
-  let fl = gv_rd_u32_be(b, 1064) in
-  let fd = gv_rd_u32_be(b, 1068) in
+  let win = gsd_c_get_u32_be(b, 1072) in
+  let err = gsd_c_get_u32_be(b, 1076) in
+  let m_end = gsd_c_get_u32_be(b, 1024) in
+  let rb = gsd_c_get_u32_be(b, 1040) in
+  let ra = gsd_c_get_u32_be(b, 1044) in
+  let ev = gsd_c_get_u32_be(b, 1048) in
+  let fl = gsd_c_get_u32_be(b, 1064) in
+  let fd = gsd_c_get_u32_be(b, 1068) in
   let ring_ok = (gv_verify_ring_magic(b, 0) + gv_verify_ring_magic(b, 1) +
                  gv_verify_ring_magic(b, 2) + gv_verify_ring_magic(b, 3) +
                  gv_verify_ring_magic(b, 4) + gv_verify_ring_magic(b, 5) +
@@ -540,37 +536,37 @@ effect(mmap, write, exit_group) fn main(x:int) -> int =
   // ABI compatibility contract + 10-round sustained burst/fallback/cooldown/re-arm stability soak
   let abi_ok = gv_daemon_abi_check(b) in
   let b2 = iterate(gv_shim_round_step, 10, b) in
-  let err2 = gv_rd_u32_be(b2, 1076) in
-  let rb_e = gv_rd_u32_be(b2, 1040) in
-  let ra_e = gv_rd_u32_be(b2, 1044) in
-  let fl_e = gv_rd_u32_be(b2, 1064) in
-  let ev_e = gv_rd_u32_be(b2, 1048) in
-  let fd_e = gv_rd_u32_be(b2, 1068) in
+  let err2 = gsd_c_get_u32_be(b2, 1076) in
+  let rb_e = gsd_c_get_u32_be(b2, 1040) in
+  let ra_e = gsd_c_get_u32_be(b2, 1044) in
+  let fl_e = gsd_c_get_u32_be(b2, 1064) in
+  let ev_e = gsd_c_get_u32_be(b2, 1048) in
+  let fd_e = gsd_c_get_u32_be(b2, 1068) in
   // Mission 4.4 / MyVPN priority-lane congestion & failover telemetry interop replay
   let m44_ok = gv_m44_interop_replay(b2) in
-  let rb_f = gv_rd_u32_be(b2, 1040) in
-  let ra_f = gv_rd_u32_be(b2, 1044) in
-  let fl_f = gv_rd_u32_be(b2, 1064) in
-  let ev_f = gv_rd_u32_be(b2, 1048) in
-  let fd_f = gv_rd_u32_be(b2, 1068) in
+  let rb_f = gsd_c_get_u32_be(b2, 1040) in
+  let ra_f = gsd_c_get_u32_be(b2, 1044) in
+  let fl_f = gsd_c_get_u32_be(b2, 1064) in
+  let ev_f = gsd_c_get_u32_be(b2, 1048) in
+  let fd_f = gsd_c_get_u32_be(b2, 1068) in
   // Cascade priority-lane congestion + simultaneous jitter/tamper injection + 8x back-to-back fallback/re-arm soak
   let b3 = iterate(gv_cascade_soak_step, 8, b2) in
-  let err3 = gv_rd_u32_be(b3, 1076) in
-  let rb_g = gv_rd_u32_be(b3, 1040) in
-  let ra_g = gv_rd_u32_be(b3, 1044) in
-  let fl_g = gv_rd_u32_be(b3, 1064) in
-  let ev_g = gv_rd_u32_be(b3, 1048) in
-  let fd_g = gv_rd_u32_be(b3, 1068) in
+  let err3 = gsd_c_get_u32_be(b3, 1076) in
+  let rb_g = gsd_c_get_u32_be(b3, 1040) in
+  let ra_g = gsd_c_get_u32_be(b3, 1044) in
+  let fl_g = gsd_c_get_u32_be(b3, 1064) in
+  let ev_g = gsd_c_get_u32_be(b3, 1048) in
+  let fd_g = gsd_c_get_u32_be(b3, 1068) in
   // Sustained latency-drift ramp + partial-frame truncation + strict re-arm hysteresis check
   let drift_ok = gv_drift_partial_hysteresis_soak(b3) in
-  let rb_h = gv_rd_u32_be(b3, 1040) in
-  let ra_h = gv_rd_u32_be(b3, 1044) in
-  let fl_h = gv_rd_u32_be(b3, 1064) in
-  let ev_h = gv_rd_u32_be(b3, 1048) in
-  let fd_h = gv_rd_u32_be(b3, 1068) in
+  let rb_h = gsd_c_get_u32_be(b3, 1040) in
+  let ra_h = gsd_c_get_u32_be(b3, 1044) in
+  let fl_h = gsd_c_get_u32_be(b3, 1064) in
+  let ev_h = gsd_c_get_u32_be(b3, 1048) in
+  let fd_h = gsd_c_get_u32_be(b3, 1068) in
   // Invalid opt_in flag still fails closed to safe mode 0
   let d_neg = gv_daemon_hook_dispatch(b3, t0, 2, 1, 4, 8) in
-  let m_safe = gv_rd_u32_be(b3, 1024) in
+  let m_safe = gsd_c_get_u32_be(b3, 1024) in
   let g1 = abi_ok == 1 ? 1 : 0 in
   let g2 = (win == 200 && err == 0 && m_end == 1 && rb == 10 && ra == 10 && fl == 20) ? 2 : 0 in
   let g3 = (ev == 20 && ev_e == 42 && ring_ok == 1) ? 4 : 0 in
