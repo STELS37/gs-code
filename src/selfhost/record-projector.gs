@@ -449,6 +449,12 @@ op==148 && n==4 ? (let d=tf_n(g,id,9) in tf_node(tf_node(tf_node(tf_node(tf_p0(s
 op==149 && n==2 ? tf_node(tf_node(tf_p0(s,405),b),a) :
 op==150 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,406),c),b),a) :
 op==151 && n==3 ? tf_node(tf_node(tf_node(tf_p0(s,407),c),b),a) :
+op==152 && n==2 ? tf_node(tf_node(tf_p0(s,408),b),a) :
+op==153 && n==2 ? tf_node(tf_node(tf_p0(s,409),b),a) :
+op==154 && n==2 ? tf_node(tf_node(tf_p0(s,410),b),a) :
+op==155 && n==2 ? tf_node(tf_node(tf_p0(s,411),b),a) :
+op==156 && n==2 ? tf_node(tf_node(tf_p0(s,412),b),a) :
+op==157 && n==2 ? tf_node(tf_node(tf_p0(s,413),b),a) :
   op==147 && n==4 ? (let d=tf_n(g,id,9) in tf_node(tf_node(tf_node(tf_node(tf_p0(s,403),d),c),b),a)) :
    (op==42 && ty==3 && ((tf_n(g,id,3)>=0-1 && tf_n(g,id,3)<=4) || ints_get(g, 4, 0)==-1) ? (let __lv1071_0=tf_n(g,id,3) in
    b>0 && c>0 && tf_f(g,ints_get(s, 3, 0),3)==3 ? (__lv1071_0==0-1 ? tf_node(tf_node(tf_job(s,8,0,0,0,0),c),b) : tf_n(g,id,12)==1 && __lv1071_0>=1 && __lv1071_0<=4 ? iterate(tf_concat_elem,__lv1071_0,s,g,id) : s) : s) :
@@ -682,6 +688,12 @@ k==148 ? tf_t0(tf_t1(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),32,np+ints_get(s, 912
 k==149 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),405) :
 k==150 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),406) :
 k==151 ? tf_t0(tf_t1(tf_t1(tf_t1(s,32,a),32,b),32,c),407) :
+k==152 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),408) :
+k==153 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),409) :
+k==154 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),410) :
+k==155 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),411) :
+k==156 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),412) :
+k==157 ? tf_t0(tf_t1(tf_t1(s,32,a),32,b),413) :
   k==37 || k==30 ? tf_t1(s,k==30?66:32,k==30?tf_n(g,id,3):c) :
   k==38 ? (tf_n(g,id,1)==5 ? tf_ld2(s,b) : tf_t1(s,32,b)) :
   k==12 ? tf_t0(tf_t1(tf_t0(s,66),32,a),125) :
