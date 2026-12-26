@@ -2086,6 +2086,15 @@ case "$CMD" in
     ensure_gs_impact; exec env -i PATH="" "$_imp_bin" "$@"
     ;;
   verify)
+    if [ "${1:-}" = "--static" ]; then
+      shift
+      if [ "$#" -lt 1 ]; then
+        echo "usage: scripts/gs verify --static <file1.gs> [file2.gs ...]" >&2
+        exit 2
+      fi
+      ensure_gs_canon
+      GS_SANDBOX_MASK="${GS_SANDBOX_MASK:-3103}" exec_gs_sandboxed_cas "$_canon_bin" lint "$@"
+    fi
     case "${1:-}" in
       *.gs)
         ensure_gs_canon

@@ -290,6 +290,8 @@ fn ma_test_gsbf_profile(mem:int, bx:int, ba:int, p:int, e_time:int, e_ro:int, e_
       + ma_chk(ex1, ea1, nins, 3,   57,  e_ro,   st, ctx)
       + ma_chk(ex1, ea1, nins, 5,   80,  e_ro,   st, ctx)
       + ma_chk(ex1, ea1, nins, 74,  82,  e_rw,   st, ctx)
+      + ma_chk(ex1, ea1, nins, 263, 35,  e_rw,   st, ctx)
+      + ma_chk(ex1, ea1, nins, 264, 38,  e_rw,   st, ctx)
       + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 1, 0, e_tcp, st, ctx)
       + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 2, 0, e_udp, st, ctx)
       + ma_chk_args(ex1, ea1, nins, 41, 198, 0, 3, 0, 0,     st, ctx)
