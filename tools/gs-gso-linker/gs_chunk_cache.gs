@@ -37,9 +37,13 @@ fn sha256_k(i:int) -> int =
 //   73728..139263 : linked ELF64 output buffer (64 KB)
 //   139264..262143: sha256 padded copy scratch
 //   262144..294911: index.o32 buffer (96 B header + 128 B * count, max 128 entries)
+//   294912..327679: previous index.o32 snapshot for incremental reuse
+//   327680..329727: 256-slot open-addressing hash table (u64: idx+1, 0=empty)
 
-effect(mmap) fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
-effect(mmap) fn sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+effect(mmap)
+fn gb(b:int, o:int) -> int = buf_byte(b, o) & 255;
+effect(mmap)
+fn sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
 fn wr16(b:int, o:int, v:int) -> int =
@@ -391,7 +395,7 @@ fn skip_ws_step(b:int, _i:int) -> int =
   let mlen = rd64(b, 48) in
   pos >= mlen ? b : (
     let ch = gb(b, 8192 + pos) in
-    (ch == 32 || ch == 9 || ch == 10 || ch == 13) ? (wr64(b, 64, pos + 1) != 999999999 ? b : b) : b
+    (ch == 32 || ch == 9 || ch == 10 || ch == 13 || ch == 61 || ch == 58 || ch == 44) ? (wr64(b, 64, pos + 1) != 999999999 ? b : b) : b
   );
 
 // Write one 128-byte index entry at 262144 + 96 + tot * 128
@@ -530,7 +534,7 @@ fn print_summary(b:int, hits:int, misses:int, tot:int, fast:int, sha_off:int, t0
   let _w12 = _w11 != 999999999 ? sys_write(1, "\n", 1) : 0 in
   _w12 != 999999999 ? 0 : 0;
 
-effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
+effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit_group)
 fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let _init =
     wr64(b, 48, mlen) + wr64(b, 56, obj_len) + wr64(b, 64, 0) +
@@ -568,7 +572,7 @@ fn cmd_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
     )
   );
 
-effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
+effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit_group)
 fn cmd_build(b:int, force_verify:int) -> int =
   let t0 = now_us(b) in
   let bt = t0 != 999999999 ? b : b in
@@ -891,7 +895,7 @@ fn print_link_summary(b:int, hits:int, misses:int, tot:int, relocs:int, fast:int
   let _w14 = _w13 != 999999999 ? sys_write(1, "\n", 1) : 0 in
   _w14 != 999999999 ? 0 : 0;
 
-effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
+effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit_group)
 fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
   let bz = zero_buf(b, 339968, 8192) in
   let _init =
@@ -949,7 +953,7 @@ fn cmd_link_full(b:int, mlen:int, obj_len:int, mfv:int, t0:int) -> int =
     )
   );
 
-effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
+effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit_group)
 fn cmd_link(b:int, force_verify:int) -> int =
   let t0 = now_us(b) in
   let bt = t0 != 999999999 ? b : b in
@@ -999,7 +1003,7 @@ fn cmd_link(b:int, force_verify:int) -> int =
     ) : cmd_link_full(b3, mlen, obj_len, mfv, rd64(b3, 160))
   );
 
-effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit)
+effect(mmap, openat, fstat, mkdir, read, write, close, clock_gettime, exit_group)
 fn main() -> int =
   let b0 = sys_mmap_rw(2097152) in
   let argc = cli_argc() in

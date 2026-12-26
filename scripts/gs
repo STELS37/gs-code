@@ -900,6 +900,9 @@ ensure_gs_sym_impact() {
 ensure_gs_o32() {
   _o32_src="$ROOT/tools/gs-gso-linker/gs_chunk_cache.gs"
   _o32_drv="$ROOT/selfhost-pure-gs/bin/gs_driver_p3.elf"
+  if [ ! -x "$_o32_drv" ] && [ -x "$ROOT/bootstrap/gs-seed.x86_64.elf" ]; then
+    _o32_drv="$ROOT/bootstrap/gs-seed.x86_64.elf"
+  fi
   _o32_bin="$ROOT/.gs-cache/cas/gs_chunk_cache.elf"
   if [ ! -x "$_o32_bin" ] || [ "$_o32_src" -nt "$_o32_bin" ]; then
     if [ ! -x "$_o32_drv" ] || [ ! -f "$_o32_src" ]; then
@@ -908,7 +911,7 @@ ensure_gs_o32() {
     fi
     mkdir -p "$ROOT/.gs-cache/cas"
     _o32_tmp="$_o32_bin.tmp.$"
-    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_o32_drv" --compile "$_o32_src" "$_o32_tmp" --cli >/dev/null) || {
+    (cd "$ROOT" && nice -n 10 env -i PATH="" "$_o32_drv" --det-compile "$_o32_src" "$_o32_tmp" --no-isolate --cli >/dev/null) || {
       rm -f "$_o32_tmp"
       echo "O32_CACHE_ERR=COMPILE_ERROR" >&2
       exit 1
@@ -1634,7 +1637,22 @@ case "$CMD" in
     ensure_gs_evolve_cli; exec env -i PATH="" "$_ev_cli" "$@"
     ;;
   o32)
-    ensure_gs_o32; exec env -i PATH="" "$_o32_bin" "$@"
+    ensure_gs_o32
+    if [ "${1:-}" = "link" ] && [ "$#" -ge 4 ]; then
+      shift
+      _o32_cdir="$1"; _o32_out="$2"; shift 2
+      _o32_man="/tmp/gs-o32-man-$.txt"
+      trap 'rm -f "$_o32_man"' EXIT INT TERM
+      : > "$_o32_man"
+      for _o32_pair in "$@"; do
+        printf '%s\n' "$_o32_pair" >> "$_o32_man"
+      done
+      env -i PATH="" "$_o32_bin" build "$_o32_cdir" "$_o32_man" "$_o32_out"
+      _o32_rc=$?
+      rm -f "$_o32_man"
+      exit "$_o32_rc"
+    fi
+    exec env -i PATH="" "$_o32_bin" "$@"
     ;;
   handoff)
     for _gs_ha in "$@"; do
