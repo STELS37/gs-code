@@ -1,3 +1,6 @@
+import "std/slice.gs"
+import "std/arena.gs"
+
 // Pure-GS zero-libc replacement for scripts/gs-selfhost-bootstrap.sh
 // Usage: gs_selfhost_bootstrap.elf [--self-test | --dry-run]
 // Delegates 2-generation 5/5 fixed-point bootstrap to zero-libc gs_driver_p3.elf.

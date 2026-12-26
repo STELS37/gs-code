@@ -1,3 +1,6 @@
+import "std/slice.gs"
+import "std/arena.gs"
+
 // Migrated onto std/kit (--dep std/arena.gs: k_put_u32_le, k_get_u64_le, k_put_u64_le)
 effect(mmap) fn cpy_step(acc:int, i:int, st:int) -> int =
   let src = k_get_u64_le(st, 0) in

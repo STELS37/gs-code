@@ -1,3 +1,6 @@
+import "std/slice.gs"
+import "std/arena.gs"
+
 // Pure-GS zero-libc replacement for scripts/build-pure-gs.sh
 // Usage: gs_build_pure_gs.elf <input.gs> <output.elf> [extra gs_launcher_p2 flags...]
 //        gs_build_pure_gs.elf --self-test | --dry-run [args...]

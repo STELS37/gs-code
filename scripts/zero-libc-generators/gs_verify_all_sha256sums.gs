@@ -1,3 +1,7 @@
+import "std/slice.gs"
+import "std/arena.gs"
+import "std/hash_io.gs"
+
 // Pure-GS ABI v2 zero-libc Repository SHA256SUMS Verifier (replaces gs_verify_all_sha256sums.c).
 // Buffer layout inside sys_mmap_rw(3145728):
 //   b +       0 ..   4095 : SHA-256 ctx (304=rem, 240..303=hex64, 320..575=K[0..63])

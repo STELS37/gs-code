@@ -1,3 +1,6 @@
+import "std/slice.gs"
+import "std/arena.gs"
+
 // Pure-GS zero-libc replacement for scripts/gs-init.sh
 // Usage: gs_init.elf <target-dir> [project-name]
 

@@ -1,3 +1,6 @@
+import "std/slice.gs"
+import "std/arena.gs"
+
 fn rd_u16(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256;
 
