@@ -3221,3 +3221,10 @@ test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 co
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/protocols-etc-iana-hdr-pure-gs/protocols_etc_iana_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "7f9932253a9efec16b3c0e192cefb743ea21132335ff811695f27b8673345f2d" || exit 1
 # udev-rules-hdr-pure-gs (nw=8192, 16ms)
 test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/udev-rules-hdr-pure-gs/udev_rules_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "c387053eb19c480ad62136fcb1bc27f44335278f691ec84636381da862bbc297" || exit 1
+
+# devcontainer-json-cfg-hdr-pure-gs (nw=8192, 10ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/devcontainer-json-cfg-hdr-pure-gs/devcontainer_json_cfg_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "2a3b176e3dc48ca4342c63f5307f7a562b3015b678797846b98ad930f31d123b" || exit 1
+# systemd-sleep-ini-hdr-pure-gs (nw=4096, 28ms)
+test "$( (printf '\000\020\000\000\000\000\000\000'; dd if=/dev/zero bs=16384 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-sleep-ini-hdr-pure-gs/systemd_sleep_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "689460555ff8714b0731e8792dc3e4d06a5a15afdb2d66b2784ea54eb451f658" || exit 1
+# systemd-timesyncd-ini-hdr-pure-gs (nw=8192, 1417ms)
+test "$( (printf '\000\040\000\000\000\000\000\000'; dd if=/dev/zero bs=32768 count=1 2>/dev/null) | ./selfhost-pure-gs/integrations/systemd-timesyncd-ini-hdr-pure-gs/systemd_timesyncd_ini_hdr_pure_gs_gate.elf | sha256sum | cut -d' ' -f1 )" = "da12b6840ab6467a3b5959e5b3a4732a3b926971f0fdac4f8ec2b7a93c550f5a" || exit 1
