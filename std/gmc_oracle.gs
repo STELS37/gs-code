@@ -1260,7 +1260,7 @@ let u2 = gmo_append_cstr(s_sfx, u1, sym_ptr) in
 let u3 = gmo_append_b(s_sfx, u2, 40) in
 let u4 = gmo_append_cstr(s_sfx, u3, aptr) in
 let u5 = gmo_append_cstr(s_sfx, u4, s_sfx + 152640) in
-let wfd = sys_openat(0 - 100, s_sfx + 152560, 131649, 420) in
+let wfd = sys_openat(0 - 100, s_sfx + 152560, 655937, 420) in
 wfd < 0 ? cs :
 (let s2 = gmc_set(s_sfx, 32, u5) in
 let s3 = gmc_set(s2, 38, wfd) in
@@ -1299,7 +1299,7 @@ let t3 = has_sym == 1 ? gmo_append_b(s1, t2, 40) : t2 in
 let aptr = has_args == 1 ? args_ptr : (s1 + 148392) in
 let t4 = has_sym == 1 ? gmo_append_cstr(s1, t3, aptr) : t3 in
 let t5 = has_sym == 1 ? gmo_append_cstr(s1, t4, s1 + 148360) : t4 in
-let wfd = sys_openat(0 - 100, s1 + 148160, 131649, 420) in
+let wfd = sys_openat(0 - 100, s1 + 148160, 655937, 420) in
 wfd < 0 ? (let s_err = gmc_set(s1, 15, 0) in let s_e2 = gmc_set(s_err, 23, 0) in gmc_emit_cap_response(gmc_set(s_e2, 18, 125))) :
 let s2 = gmc_set(s1, 32, t5) in
 let s3 = gmc_set(s2, 38, wfd) in
@@ -1538,7 +1538,7 @@ let cl = sys_close(fd_in) in
 effect(openat, read, write, close, unlinkat)
 /// [GMC oracle] gmo imp build pair. Params: (st, tgt_ptr, dep_ptr, out_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_imp_build_pair(st:int, tgt_ptr:int, dep_ptr:int, out_ptr:int) -> int =
-let fd = sys_openat(0 - 100, out_ptr, 131649, 420) in
+let fd = sys_openat(0 - 100, out_ptr, 655937, 420) in
 fd < 0 ? (0 - 1) :
 let r1 = gmo_imp_append_file(st, fd, tgt_ptr) in
 let nl = gmc_wr_b(st, 172032, 10) in

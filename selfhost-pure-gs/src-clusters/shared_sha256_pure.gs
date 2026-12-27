@@ -274,7 +274,7 @@ effect(fs_ro, mmap) fn s256_file_step(acc:int, i:int, b:int) -> int =
 
 /// Computes the lowercase hex SHA-256 digest of a file on disk into b+1024 context.
 effect(fs_ro, mmap) fn s256_file(b:int, path_ptr:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+  let fd = sys_openat(0 - 100, path_ptr, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let sctx = b + 1024 in
   let st = b + 2048 in

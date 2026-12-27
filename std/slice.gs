@@ -839,7 +839,7 @@ fn bslice_read_all_step(acc:int, i:int, st:int) -> int =
 effect(fs_rw)
 /// [slice] bslice write file. Creates or truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0644) and writes len bytes from src. Returns bytes written or -1 on open error.
 fn bslice_write_file(path:int, src:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 420) in
+  let fd = sys_openat(0 - 100, path, 655937, 420) in
   fd < 0 ? (0 - 1) :
   let w = len > 0 ? sys_write(fd, src, len) : 0 in
   let c = sys_close(fd + w * 0) in
@@ -1395,7 +1395,7 @@ effect(mmap, write) fn bslice_rw_emit_status(ob:int, ictx:int, tmp:int, hlen:int
 
 /// Creates/truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, mode 0755), writes n bytes, fsyncs, and closes.
 effect(mmap,openat,write,fsync,close) fn bslice_write_file_mode493(path:int, buf:int, n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 493) in
+  let fd = sys_openat(0 - 100, path, 655937, 493) in
   (fd < 0) ? (0 - 1) :
   let wr = sys_write(fd, buf, n) in
   let _fs = sys_fsync(fd) in
