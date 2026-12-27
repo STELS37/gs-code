@@ -45,9 +45,9 @@ fn pp_get64(b:int, o:int) -> int =
 /// Populates a loopback sockaddr_in structure for the pipeline gate.
 fn pp_build_sa(sa:int, tag:int) -> int =
   let _f = pp_put16(sa, 0, 1) in
-  let _z = pp_sb(sa, 2, 0) in
-  let _0 = (buf_set_u64(sa, 3, 8529659791602053991) & 0) in let _8 = pp_sb(sa, 11, 50) in
-  let _9 = pp_sb(sa, 12, 95) in let _a = pp_sb(sa, 13, 112) in let _b = pp_sb(sa, 14, tag) in
+  let _z = buf_set_byte(sa, 2, 0) in
+  let _0 = (buf_set_u64(sa, 3, 8529659791602053991) & 0) in let _8 = buf_set_byte(sa, 11, 50) in
+  let _9 = buf_set_byte(sa, 12, 95) in let _a = buf_set_byte(sa, 13, 112) in let _b = pp_sb(sa, 14, tag) in
   15 + ((_f + _z + _0 + _8 + _9 + _a + _b) & 0);
 
 // Validate 16-byte GMP2 header: magic=0x32504D47(844123463), op 1..5, plen<=max_pay, win 1..16
@@ -216,15 +216,15 @@ fn pp_put_dec(b:int, off:int, v:int) -> int =
 /// Writes the final pipeline gate metrics summary line to stdout.
 effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
   // "MCP_V2_PIPE="
-  let _0 = (buf_set_u64(out, 0, 5791402992369419085) & 0) in let _8 = pp_sb(out, 8, 73) in
-  let _9 = pp_sb(out, 9, 80) in let _a = pp_sb(out, 10, 69) in let _b = pp_sb(out, 11, 61) in
+  let _0 = (buf_set_u64(out, 0, 5791402992369419085) & 0) in let _8 = buf_set_byte(out, 8, 73) in
+  let _9 = buf_set_byte(out, 9, 80) in let _a = buf_set_byte(out, 10, 69) in let _b = buf_set_byte(out, 11, 61) in
   let _st = pass == 1 ?
     ((buf_set_u64(out, 12, 1397965136) & 0)) :
     ((buf_set_u64(out, 12, 1279869254) & 0)) in
   let d = (_0 + _8 + _9 + _a + _b + _st) & 0 in
-  let _k = pp_sb(out, 16 + d, 32) + pp_sb(out, 17, 111) + pp_sb(out, 18, 107) + pp_sb(out, 19, 61) in
+  let _k = buf_set_byte(out, 16 + d, 32) + buf_set_byte(out, 17, 111) + buf_set_byte(out, 18, 107) + buf_set_byte(out, 19, 61) in
   let o1 = pp_put_dec(out, 20 + (_k & 0), okc) in
-  let _s = pp_sb(out, o1, 47) in
+  let _s = buf_set_byte(out, o1, 47) in
   let o2 = pp_put_dec(out, o1 + 1 + (_s & 0), total) in
   let _p = (buf_set_u64(out, o2, 262801813536) & 0) in
   let o3 = pp_put_dec(out, o2 + 5 + (_p & 0), p50) in
@@ -240,7 +240,7 @@ effect(write, time, fs_ro) fn pp_emit(out:int, okc:int, total:int, p50:int, p95:
   let o8 = pp_put_dec(out, o7 + 5 + (_ng & 0), neg) in
   let _fl = (buf_set_u64(out, o8, 263811524128) & 0) in
   let o9 = pp_put_dec(out, o8 + 5 + (_fl & 0), fdl) in
-  let _nl = pp_sb(out, o9, 10) in
+  let _nl = buf_set_byte(out, o9, 10) in
   sys_write(1, out, o9 + 1 + (_nl & 0));
 
 /// Entry point for the MCP v2 pipeline zero-libc gate.

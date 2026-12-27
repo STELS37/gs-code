@@ -48,9 +48,9 @@ fn bh_get64(b:int, o:int) -> int =
 /// Populates a loopback sockaddr_in structure for the bus handler gate.
 fn bh_build_sa(sa:int, tag:int) -> int =
   let _f = bh_put16(sa, 0, 1) in
-  let _z = bh_sb(sa, 2, 0) in
-  let _0 = (buf_set_u64(sa, 3, 8529659791602053991) & 0) in let _8 = bh_sb(sa, 11, 50) in
-  let _9 = bh_sb(sa, 12, 95) in let _a = bh_sb(sa, 13, 98) in let _b = bh_sb(sa, 14, tag) in
+  let _z = buf_set_byte(sa, 2, 0) in
+  let _0 = (buf_set_u64(sa, 3, 8529659791602053991) & 0) in let _8 = buf_set_byte(sa, 11, 50) in
+  let _9 = buf_set_byte(sa, 12, 95) in let _a = buf_set_byte(sa, 13, 98) in let _b = bh_sb(sa, 14, tag) in
   15 + ((_f + _z + _0 + _8 + _9 + _a + _b) & 0);
 
 // Validate 16-byte GMP2 header: magic=0x32504D47(844123463), op 1..5, plen<=max_pay, win 1..16
@@ -232,15 +232,15 @@ effect(pure) fn bh_put_dec(b:int, off:int, v:int) -> int =
 /// Writes the final gate metrics summary line to stdout.
 effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
   // "MCP_V2_BUS="
-  let _0 = (buf_set_u64(out, 0, 4782596675838427981) & 0) in let _8 = bh_sb(out, 8, 85) in
-  let _9 = bh_sb(out, 9, 83) in let _a = bh_sb(out, 10, 61) in
+  let _0 = (buf_set_u64(out, 0, 4782596675838427981) & 0) in let _8 = buf_set_byte(out, 8, 85) in
+  let _9 = buf_set_byte(out, 9, 83) in let _a = buf_set_byte(out, 10, 61) in
   let _st = pass == 1 ?
     ((buf_set_u64(out, 11, 1397965136) & 0)) :
     ((buf_set_u64(out, 11, 1279869254) & 0)) in
   let d = (_0 + _8 + _9 + _a + _st) & 0 in
-  let _k = bh_sb(out, 15 + d, 32) + bh_sb(out, 16, 111) + bh_sb(out, 17, 107) + bh_sb(out, 18, 61) in
+  let _k = buf_set_byte(out, 15 + d, 32) + buf_set_byte(out, 16, 111) + buf_set_byte(out, 17, 107) + buf_set_byte(out, 18, 61) in
   let o1 = bh_put_dec(out, 19 + (_k & 0), okc) in
-  let _s = bh_sb(out, o1, 47) in
+  let _s = buf_set_byte(out, o1, 47) in
   let o2 = bh_put_dec(out, o1 + 1 + (_s & 0), total) in
   let _ss = (buf_set_u64(out, o2, 14141314902094624) & 0) in
   let _sq = bh_sb(out, o2+7 + (_ss & 0), 32) + (buf_set_u64(out, o2 + 8, 1030841715) & 0) in
@@ -259,7 +259,7 @@ effect(write) fn bh_emit(out:int, okc:int, total:int, seq:int, p50:int, p95:int,
   let o9 = bh_put_dec(out, o8 + 5 + (_ng & 0), neg) in
   let _fl = (buf_set_u64(out, o9, 263811524128) & 0) in
   let o10 = bh_put_dec(out, o9 + 5 + (_fl & 0), fdl) in
-  let _nl = bh_sb(out, o10, 10) in
+  let _nl = buf_set_byte(out, o10, 10) in
   sys_write(1, out, o10 + 1 + (_nl & 0));
 
 /// Entry point for the MCP v2 bus handler zero-libc gate.

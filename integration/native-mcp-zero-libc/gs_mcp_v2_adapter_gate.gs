@@ -43,9 +43,9 @@ fn ad_get64(b:int, o:int) -> int =
 /// Populates a loopback sockaddr_in structure for the adapter gate.
 fn ad_build_sa(sa:int, tag:int) -> int =
   let _f = ad_put16(sa, 0, 1) in
-  let _z = ad_sb(sa, 2, 0) in
-  let _0 = (buf_set_u64(sa, 3, 8529659791602053991) & 0) in let _8 = ad_sb(sa, 11, 50) in
-  let _9 = ad_sb(sa, 12, 95) in let _a = ad_sb(sa, 13, 97) in let _b = ad_sb(sa, 14, tag) in
+  let _z = buf_set_byte(sa, 2, 0) in
+  let _0 = (buf_set_u64(sa, 3, 8529659791602053991) & 0) in let _8 = buf_set_byte(sa, 11, 50) in
+  let _9 = buf_set_byte(sa, 12, 95) in let _a = buf_set_byte(sa, 13, 97) in let _b = ad_sb(sa, 14, tag) in
   15 + ((_f + _z + _0 + _8 + _9 + _a + _b) & 0);
 
 // Validate 8-byte GMV2 header: returns pay_len (0..256) on valid, -1 on corrupt/truncated
@@ -150,16 +150,16 @@ effect(pure) fn ad_put_dec(b:int, off:int, v:int) -> int =
 
 /// Writes the final adapter gate metrics summary line to stdout.
 effect(write) fn ad_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int, mx:int, rec:int, neg:int, fdl:int, pass:int) -> int =
-  let _0 = (buf_set_u64(out, 0, 4710539081800500045) & 0) in let _8 = ad_sb(out, 8, 68) in
-  let _9 = ad_sb(out, 9, 65) in let _a = ad_sb(out, 10, 80) in let _b = ad_sb(out, 11, 84) in
-  let _c = ad_sb(out, 12, 69) in let _d = ad_sb(out, 13, 82) in let _e = ad_sb(out, 14, 61) in
+  let _0 = (buf_set_u64(out, 0, 4710539081800500045) & 0) in let _8 = buf_set_byte(out, 8, 68) in
+  let _9 = buf_set_byte(out, 9, 65) in let _a = buf_set_byte(out, 10, 80) in let _b = buf_set_byte(out, 11, 84) in
+  let _c = buf_set_byte(out, 12, 69) in let _d = buf_set_byte(out, 13, 82) in let _e = buf_set_byte(out, 14, 61) in
   let _st = pass == 1 ?
     ((buf_set_u64(out, 15, 1397965136) & 0)) :
     ((buf_set_u64(out, 15, 1279869254) & 0)) in
   let d = (_0 + _8 + _9 + _a + _b + _c + _d + _e + _st) & 0 in
-  let _k = ad_sb(out, 19 + d, 32) + ad_sb(out, 20, 111) + ad_sb(out, 21, 107) + ad_sb(out, 22, 61) in
+  let _k = buf_set_byte(out, 19 + d, 32) + buf_set_byte(out, 20, 111) + buf_set_byte(out, 21, 107) + buf_set_byte(out, 22, 61) in
   let o1 = ad_put_dec(out, 23 + (_k & 0), okc) in
-  let _s = ad_sb(out, o1, 47) in
+  let _s = buf_set_byte(out, o1, 47) in
   let o2 = ad_put_dec(out, o1 + 1 + (_s & 0), total) in
   let _p = (buf_set_u64(out, o2, 262801813536) & 0) in
   let o3 = ad_put_dec(out, o2 + 5 + (_p & 0), p50) in
@@ -175,7 +175,7 @@ effect(write) fn ad_emit(out:int, okc:int, total:int, p50:int, p95:int, p99:int,
   let o8 = ad_put_dec(out, o7 + 5 + (_ng & 0), neg) in
   let _fl = (buf_set_u64(out, o8, 263811524128) & 0) in
   let o9 = ad_put_dec(out, o8 + 5 + (_fl & 0), fdl) in
-  let _nl = ad_sb(out, o9, 10) in
+  let _nl = buf_set_byte(out, o9, 10) in
   sys_write(1, out, o9 + 1 + (_nl & 0));
 
 /// Entry point for the MCP v2 adapter zero-libc gate.
