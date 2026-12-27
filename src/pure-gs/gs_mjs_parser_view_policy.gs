@@ -6,25 +6,10 @@ fn mpview_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 
 
-/// Perform mpview step parse nn (effect: mmap).
-effect(mmap) fn mpview_step_parse_nn(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
-  done != 0 ? b : (
-    let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    c == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
-      (c >= 48 && c <= 57) ? (
-        let v = bslice_get_u64_le(b, 0) in
-        let d = c - 48 in
-        v > (999999999999 - d) / 10 ? (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-                                      : (let _u = bslice_put_u64_le_ret(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
-      ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-    )
-  );
-
 /// Parses CLI argv[arg_idx] as a non-negative decimal integer.
 fn mpview_parse_nn(b:int, arg_idx:int) -> int =
   let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(mpview_step_parse_nn, 24, b) : 0 in
+  let z1 = z != 999999999 ? iterate(bslice_step_parse_nn, 24, b) : 0 in
   (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
 
 
