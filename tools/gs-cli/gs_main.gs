@@ -3533,7 +3533,15 @@ effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fo
   let fb = mem + 1536 in
   rt == 0 ? gm_print_help() :
   rt == 1 ? gm_do_status(mem, argc) :
-  rt == 2 ? gm_do_doctor(mem, argc) :
+  rt == 2 ? (
+    let is_def = argc == 2 ? 1 : (
+      let a2 = gm_arg(mem, 2) in
+      (argc == 3 && gm_eq6(a2, 45, 45, 102, 97, 115, 116) == 1) ? 1 : 0
+    ) in
+    let wroot = gm_walk_root(mem) in
+    let _ch0 = is_def == 1 ? sys_chdir(wroot) : 0 in
+    gm_do_doctor(mem, argc + (_ch0 & 0))
+  ) :
   rt == 3 ? gm_do_build(mem, argc) :
   rt == 9 ? (
     let _p1 = gm_write_cas_test_path(bp) in
@@ -4523,11 +4531,14 @@ fn ga_is_spec_cmd(p:int) -> int =
   ((buf_u64(p, 0) & 4294967295) == 1667592307 && buf_byte(p, 4) == 0) ? 1 : 0;
 
 /// Execve gs_spec_gen.elf (repo CAS first, then /usr/local/libexec/gs/).
-effect(mmap, fs_rw, write, execve, exit_group) fn ga_do_spec(mem:int, argc:int, base:int, root_ptr:int) -> int =
+effect(mmap, fs_rw, close, write, execve, exit_group) fn ga_do_spec(mem:int, argc:int, base:int, root_ptr:int) -> int =
+  let is_def = root_ptr == (mem + 600) ? 1 : 0 in
+  let wroot = gm_walk_root(mem) in
+  let eff_root = is_def == 1 ? wroot : root_ptr in
   let suf = mem + 12400 in
   let _sw = gm_w4(suf, 7161113929356619311, 7435288371925050728, 7448781596023545715, 112615740042853) in
   let rel_bin = mem + 13000 in
-  let _jr = gm_ev_join(mem, rel_bin, root_ptr, suf + (_sw & 0)) in
+  let _jr = gm_ev_join(mem, rel_bin, eff_root, suf + (_sw & 0)) in
   let abs_bin = mem + 13500 in
   let _wa = gm_w4(abs_bin, 7165064483209180463, 8675448462125263969, 8315667409661813605, 7306913800940188511) +
             buf_set_u64(abs_bin, 32, 439905234542) in
@@ -4536,7 +4547,7 @@ effect(mmap, fs_rw, write, execve, exit_group) fn ga_do_spec(mem:int, argc:int, 
     let _w = sys_write(2, "WHAT: gs_spec_gen.elf missing\nWHY: not built in .gs-cache/cas/ or /usr/local/libexec/gs/\nFIX: build tools/gs-spec-gen/gs_spec_gen.gs or install /usr/local/bin/gs-spec\n", 167) in
     sys_exit(1 + (_w & 0))
   ) : (
-    let _ch = sys_chdir(root_ptr) in
+    let _ch = sys_chdir(eff_root) in
     let av = mem + 14000 in
     let _a0 = buf_set_u64(av, 0, bin) in
     let cnt = argc > base ? (argc - base) : 0 in
