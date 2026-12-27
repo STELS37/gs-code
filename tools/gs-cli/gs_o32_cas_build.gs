@@ -650,6 +650,22 @@ fn dc_run_emit_lib(base:int, argc:int, src_path:int, cdir_path:int) -> int =
     dc_print_summary(base, db, rc1, n_deps, t1 - t0, src_path)
   );
 
+/// Create parent directory prefix ending at slash index i.
+effect(mmap, mkdirat) fn w27_o32b_mkdir_p_step(acc:int, i:int, path:int) -> int =
+  let ch = buf_byte(path, i) in
+  (i > 0 && ch == 47) ? (
+    let z = buf_set_byte(path, i, 0) in
+    let mk = sys_mkdir(path + (z & 0), 493) in
+    let r = buf_set_byte(path, i, 47) in
+    acc + ((mk + r) & 0)
+  ) : acc;
+
+/// Create directory path and any missing parent directories.
+effect(mmap, mkdirat) fn w27_o32b_mkdir_p(path:int) -> int =
+  let len = w27_o32b_cstr_len(path) in
+  let u = iterate(w27_o32b_mkdir_p_step, len, 0, path) in
+  sys_mkdir(path + (u & 0), 493);
+
 /// Entry point dispatching CLI flags and executing the module workflow.
 effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group) fn main(unused:int) -> int =
   let argc = cli_argc() in
@@ -690,7 +706,7 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
     let t1 = w27_o32b_now_us(base + 80) in
     sys_exit(print_result(base, 1, t1 - t0, hit_sz, key_ptr))
   ) : (
-    let mk = sys_mkdir(cdir_path, 493) in
+    let mk = w27_o32b_mkdir_p(cdir_path) in
     let has_peer = (argc >= 6 && is_peer_flag(cli_argv_ptr(4)) == 1) ? 1 : 0 in
     let dport = base + 3360 in
     let dkfile = base + 3392 in
