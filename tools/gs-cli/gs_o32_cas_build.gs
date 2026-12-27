@@ -444,6 +444,21 @@ effect(mmap) fn dc_put_def_dr(p:int) -> int =
    w27_o32b_sb(p, 32, 102) +
    w27_o32b_sb(p, 33, 0)) & 0;
 
+/// Write system fallback "/usr/local/libexec/gs/gs_dep_resolver.elf" c-string into p.
+effect(mmap) fn dc_put_sys_dr(p:int) -> int =
+  (w27_o32b_wr64(p, 0, 7165064483209180463) +
+   w27_o32b_wr64(p, 8, 8675448462125263969) +
+   w27_o32b_wr64(p, 16, 8315667409661813605) +
+   w27_o32b_wr64(p, 24, 8315178041242641503) +
+   w27_o32b_wr64(p, 32, 7810700197607402607) +
+   w27_o32b_sb(p, 40, 102) +
+   w27_o32b_sb(p, 41, 0)) & 0;
+
+/// Return 1 if path exists (O_RDONLY|O_NOFOLLOW), else 0.
+effect(mmap, fs_ro, close) fn dc_file_exists(path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
+
 /// Write literal "emit-lib" c-string into p.
 effect(mmap) fn dc_put_emit_lib_str(p:int) -> int =
   (w27_o32b_wr64(p, 0, 7091318030753951077) +
@@ -581,11 +596,13 @@ effect(mmap, fs_ro, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_gr
 fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, key_ptr:int) -> int =
   let db = base + 1638400 in
   let dr_def = db + 256 in
-  let u0 = dc_put_def_dr(dr_def) +
+  let dr_sys = db + 320 in
+  let u0 = dc_put_def_dr(dr_def) + dc_put_sys_dr(dr_sys) +
            w27_o32b_wr64(db, 0, 0) + w27_o32b_wr64(db, 8, 0) +
-           w27_o32b_wr64(db, 48, base) + w27_o32b_wr64(db, 56, src_path) +
-           w27_o32b_wr64(db, 112, dr_def) in
-  let _h1 = dc_resolve_one(base, db, dr_def, src_path, src_path) + (u0 & 0) in
+           w27_o32b_wr64(db, 48, base) + w27_o32b_wr64(db, 56, src_path) in
+  let dr_bin = dc_file_exists(dr_def + (u0 & 0)) == 1 ? dr_def : dr_sys in
+  let u0b = w27_o32b_wr64(db, 112, dr_bin) in
+  let _h1 = dc_resolve_one(base, db, dr_bin, src_path, src_path) + (u0b & 0) in
   let hop1_n = buf_u64(db, 0) in
   let _h2 = hop1_n > 0 ? iterate(dc_hop2_step, hop1_n, 0, db) : 0 in
   let n_deps = buf_u64(db, 0) + ((_h1 + _h2) & 0) in
@@ -603,19 +620,20 @@ fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, k
   );
 
 /// Run --emit-lib fast-path standalone first; on rc=45 auto-resolve 2-hop std/ dep closure and retry.
-effect(mmap, read, write, close, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group)
+effect(mmap, fs_ro, read, write, close, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group)
 /// Execute emit-lib build mode for src_path with CAS cache directory cdir_path.
 fn dc_run_emit_lib(base:int, argc:int, src_path:int, cdir_path:int) -> int =
   let t0 = w27_o32b_now_us(base + 64) in
   let db = base + 1638400 in
   let o32_def = db + 128 in
   let dr_def = db + 256 in
+  let dr_sys = db + 320 in
   let el_str = db + 384 in
-  let u0 = dc_put_def_o32(o32_def) + dc_put_def_dr(dr_def) + dc_put_emit_lib_str(el_str) +
+  let u0 = dc_put_def_o32(o32_def) + dc_put_def_dr(dr_def) + dc_put_sys_dr(dr_sys) + dc_put_emit_lib_str(el_str) +
            w27_o32b_wr64(db, 0, 0) + w27_o32b_wr64(db, 8, 0) +
            w27_o32b_wr64(db, 48, base) + w27_o32b_wr64(db, 56, src_path) in
   let o32_bin = argc >= 5 ? cli_argv_ptr(4) : (o32_def + (u0 & 0)) in
-  let dr_bin = argc >= 6 ? cli_argv_ptr(5) : (dr_def + (u0 & 0)) in
+  let dr_bin = argc >= 6 ? cli_argv_ptr(5) : (dc_file_exists(dr_def + (u0 & 0)) == 1 ? dr_def : dr_sys) in
   let av = db + 1024 in
   let ev = db + 2048 in
   let ua0 = w27_o32b_wr64(av, 0, o32_bin) + w27_o32b_wr64(av, 8, el_str) +

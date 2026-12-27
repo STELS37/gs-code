@@ -2796,7 +2796,31 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let _ch = has_root == 1 ? sys_chdir(root_ptr) : 0 in
           let opt_start = base + 2 + is_o in
           let _e = buf_set_u64(mem + 2048, 0, 0) in
-          // Fast-path warm CAS build: prefer repo .gs-cache/cas/gs_chunk_cache.elf, fallback to /usr/local/libexec/gs/gs_chunk_cache.elf
+          // Primary warm CAS build with 2-hop transitive dep invalidation:
+          // prefer repo .gs-cache/cas/gs_o32_cas_build.elf, fallback to /usr/local/libexec/gs/gs_o32_cas_build.elf
+          let _wo1 = buf_set_u64(mem + 3648, 0, 7521962881231054638) +
+                     buf_set_u64(mem + 3648, 8, 8315667409564544869) +
+                     buf_set_u64(mem + 3648, 16, 8314035647617920863) +
+                     buf_set_u64(mem + 3648, 24, 7290875263547957855) +
+                     buf_set_u64(mem + 3648, 32, 26220) +
+                     buf_set_u64(mem + 6656, 0, 7165064483209180463) +
+                     buf_set_u64(mem + 6656, 8, 8675448462125263969) +
+                     buf_set_u64(mem + 6656, 16, 8315667409661813605) +
+                     buf_set_u64(mem + 6656, 24, 8314035647617920863) +
+                     buf_set_u64(mem + 6656, 32, 7290875263547957855) +
+                     buf_set_u64(mem + 6656, 40, 26220) +
+                     gm_ev_join(mem, mem + 6400, root_ptr, mem + 3648) in
+          let casb_bin = gm_p5_exists(mem + 6400 + ((_j + _wo1 + _ch) & 0)) == 1 ? (mem + 6400) : (mem + 6656) in
+          let casb_ok = (opt_start == argc && gm_p5_exists(casb_bin) == 1) ? 1 : 0 in
+          let casb_rc = casb_ok == 1 ? (
+            let avb = mem + 1024 in
+            let _ab = gm_w2(avb, casb_bin, entry) +
+                      gm_w2(avb + 16, mem + 4864, out_p) +
+                      buf_set_u64(avb, 32, 0) in
+            gm_run_redir(casb_bin + ((_ab + _e) & 0), avb, mem + 2048, 0, 0, mem + 2176)
+          ) : 200 in
+          casb_rc == 0 ? sys_exit(0) : (
+          // Secondary warm CAS build: prefer repo .gs-cache/cas/gs_chunk_cache.elf, fallback to /usr/local/libexec/gs/gs_chunk_cache.elf
           let _wsol = gm_p5c_w_usrlib(mem + 6144, 7160560054702728031, 7380385139297641313, 1, 41) in
           let cc_bin = gm_p5_exists(mem + 4608 + ((_j + _wsol + _ch) & 0)) == 1 ? (mem + 4608) : (mem + 6144) in
           let cas_ok = (opt_start == argc && gm_p5_exists(mem + 4352) == 1 && gm_p5_exists(cc_bin) == 1) ? 1 : 0 in
@@ -2819,6 +2843,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
             let ex = sys_execve(mem + 4096 + (_a & 0), av, mem + 2048) in
             let _w = sys_write(2, "GS_BUILD=FAIL exec seed\n", 24) in
             sys_exit(1 + ((ex + _w) & 0))
+          )
           )
         )
       )
