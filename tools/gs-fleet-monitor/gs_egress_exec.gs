@@ -27,11 +27,13 @@
 import "std/net_contract.gs"
 import "std/policy-eval.gs"
 
+/// Returns expected proxy port for profile_id (1/2 -> 18983, 3 -> 18181, else 0).
 fn egress_expected_port(profile_id: int) -> int =
   (profile_id == 1) ? 18983 :
   (profile_id == 2) ? 18983 :
   (profile_id == 3) ? 18181 : 0;
 
+/// Validates profile_id range, boolean flags, expected proxy port, and timeout bounds.
 fn egress_validate_contract(profile_id: int, proxy_port: int, timeout_ms: int,
                             direct_ok: int, proxy_ok: int, proxy_timed_out: int) -> int =
   let p_ok = std_in_range(profile_id, 1, 3) in
@@ -41,6 +43,7 @@ fn egress_validate_contract(profile_id: int, proxy_port: int, timeout_ms: int,
   let exp_port = egress_expected_port(profile_id) in
   (p_ok != 1 || b_ok != 1 || port_rc != 0 || to_rc != 0 || timeout_ms <= 0 || proxy_port != exp_port) ? 5 : 0;
 
+/// Evaluates egress profile routing decision and returns status/reason code (5 on invalid contract).
 fn eval_egress_profile(profile_id: int, proxy_port: int, timeout_ms: int,
                        direct_ok: int, proxy_ok: int, proxy_timed_out: int) -> int =
   let vr = egress_validate_contract(profile_id, proxy_port, timeout_ms, direct_ok, proxy_ok, proxy_timed_out) in
@@ -59,16 +62,19 @@ fn eval_egress_profile(profile_id: int, proxy_port: int, timeout_ms: int,
 //   3 (proxy_timeout) -> 3
 //   4 (ru_only_refused) -> 4
 //   5 (invalid_profile_or_contract) -> 5
+/// Maps egress evaluation reason code to process exit code (0/3/4/5).
 fn egress_exit_code(reason_code: int) -> int =
   (reason_code == 0 || reason_code == 1 || reason_code == 2) ? 0 :
   (reason_code == 3) ? 3 :
   (reason_code == 4) ? 4 : 5;
 
+/// Returns 1 if argv[idx] equals "-h", else 0.
 fn egress_is_h_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 104 &&
    (cli_argv_byte(idx, 2) & 255) == 0) ? 1 : 0;
 
+/// Returns 1 if argv[idx] equals "-h" or "--help", else 0.
 fn egress_is_help_flag(idx: int) -> int =
   (egress_is_h_flag(idx) == 1) ? 1 :
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
@@ -80,6 +86,7 @@ fn egress_is_help_flag(idx: int) -> int =
    (cli_argv_byte(idx, 6) & 255) == 0) ? 1 : 0;
 
 
+/// Returns 1 if argv[idx] equals "--profile", else 0.
 fn egress_is_profile_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 45 &&
@@ -92,6 +99,7 @@ fn egress_is_profile_flag(idx: int) -> int =
    (cli_argv_byte(idx, 8) & 255) == 101 &&
    (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
 
+/// Returns 1 if argv[idx] equals "--direct-ok", else 0.
 fn egress_is_direct_ok_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 45 &&
@@ -106,6 +114,7 @@ fn egress_is_direct_ok_flag(idx: int) -> int =
    (cli_argv_byte(idx, 10) & 255) == 107 &&
    (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
 
+/// Returns 1 if argv[idx] equals "--direct-down", else 0.
 fn egress_is_direct_down_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 45 &&
@@ -122,6 +131,7 @@ fn egress_is_direct_down_flag(idx: int) -> int =
    (cli_argv_byte(idx, 12) & 255) == 110 &&
    (cli_argv_byte(idx, 13) & 255) == 0) ? 1 : 0;
 
+/// Returns 1 if argv[idx] equals "--proxy-ok", else 0.
 fn egress_is_proxy_ok_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 45 &&
@@ -135,6 +145,7 @@ fn egress_is_proxy_ok_flag(idx: int) -> int =
    (cli_argv_byte(idx, 9) & 255) == 107 &&
    (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
 
+/// Returns 1 if argv[idx] equals "--proxy-down", else 0.
 fn egress_is_proxy_down_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 45 &&
@@ -150,6 +161,7 @@ fn egress_is_proxy_down_flag(idx: int) -> int =
    (cli_argv_byte(idx, 11) & 255) == 110 &&
    (cli_argv_byte(idx, 12) & 255) == 0) ? 1 : 0;
 
+/// Returns 1 if argv[idx] equals "--proxy-timeout", else 0.
 fn egress_is_proxy_timeout_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 45 &&
@@ -168,6 +180,7 @@ fn egress_is_proxy_timeout_flag(idx: int) -> int =
    (cli_argv_byte(idx, 14) & 255) == 116 &&
    (cli_argv_byte(idx, 15) & 255) == 0) ? 1 : 0;
 
+/// Parses profile name at argv[idx] into profile ID (1..3, or 0 if unknown).
 fn egress_parse_profile_id(idx: int) -> int =
   let is_ati = ((cli_argv_byte(idx, 0) & 255) == 97 &&
                 (cli_argv_byte(idx, 1) & 255) == 116 &&
@@ -218,6 +231,7 @@ fn egress_parse_profile_id(idx: int) -> int =
 
 // Apply one optional CLI state flag at argv[idx]; returns packed bits or -1 on unknown flag:
 //   bit 0: direct_ok (0/1), bit 1: proxy_ok (0/1), bit 2: proxy_timed_out (0/1)
+/// Applies one CLI flag at argv[idx] to the packed egress option bitmask state.
 fn egress_apply_opt(idx: int, state: int) -> int =
   (state < 0) ? (0 - 1) : (
     let d_ok = state & 1 in
@@ -231,6 +245,7 @@ fn egress_apply_opt(idx: int, state: int) -> int =
     (0 - 1)
   );
 
+/// Runs built-in egress profile contract and routing selftest vector.
 fn egress_selftest(seed: int) -> int =
   let z = seed & 0 in
   // ati-direct-first (1, port 18983)

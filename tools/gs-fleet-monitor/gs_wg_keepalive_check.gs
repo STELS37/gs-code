@@ -222,6 +222,7 @@ effect(fs_rw) fn wgk_selftest(seed: int) -> int =
   let c7 = (wgk_check_buf(b, st, n7b) == 2) ? 0 : 1 in
   ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) == 0 && seed > 0) ? 0 : 1;
 
+/// Returns 1 if argv[idx] equals "-h" or "--help", else 0.
 fn wgk_is_help(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 104 &&
@@ -235,6 +236,7 @@ fn wgk_is_help(idx: int) -> int =
    (cli_argv_byte(idx, 6) & 255) == 0) ? 1 : 0;
 
 
+/// Returns 1 if argv[idx] equals "--stdin", else 0.
 fn wgk_is_stdin(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 &&
    (cli_argv_byte(idx, 1) & 255) == 45 &&
@@ -850,6 +852,7 @@ fn sc_w_n_wg(b:int, off:int) -> int =
   19 + ((u0 | u1 | u2) & 0);
 
 
+/// Appends the 17-byte JSON header prefix into dst at pos (8192 B bound).
 effect(mmap)
 fn sc_app_hdr(dst:int, pos:int) -> int =
   (pos + 17) >= 8192 ? pos : (
@@ -859,6 +862,7 @@ fn sc_app_hdr(dst:int, pos:int) -> int =
   pos + 17 + ((u0 | u1 | u2) & 0)
   );
 
+/// Appends the 18-byte intermediate JSON field prefix into dst at pos (8192 B bound).
 effect(mmap)
 fn sc_app_mid1(dst:int, pos:int) -> int =
   (pos + 18) >= 8192 ? pos : (
@@ -868,6 +872,7 @@ fn sc_app_mid1(dst:int, pos:int) -> int =
   pos + 18 + ((u0 | u1 | u2) & 0)
   );
 
+/// Appends the 53-byte JSON fragment for safe=true into dst at pos (8192 B bound).
 effect(mmap)
 fn sc_app_safe_t(dst:int, pos:int) -> int =
   (pos + 53) >= 8192 ? pos : (
@@ -881,6 +886,7 @@ fn sc_app_safe_t(dst:int, pos:int) -> int =
   pos + 53 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0)
   );
 
+/// Appends the 54-byte JSON fragment for safe=false into dst at pos (8192 B bound).
 effect(mmap)
 fn sc_app_safe_f(dst:int, pos:int) -> int =
   (pos + 54) >= 8192 ? pos : (
@@ -894,6 +900,7 @@ fn sc_app_safe_f(dst:int, pos:int) -> int =
   pos + 54 + ((u0 | u1 | u2 | u3 | u4 | u5 | u6) & 0)
   );
 
+/// Appends the 3-byte closing "}}\n" suffix into dst at pos (8192 B bound).
 effect(mmap)
 fn sc_app_end(dst:int, pos:int) -> int =
   (pos + 3) >= 8192 ? pos : (
@@ -1091,6 +1098,7 @@ fn sc_eq_buf(p:int, n:int, s:int, slen:int, tmp:int) -> int =
     (wgk_g32(tmp, 4) == 0 ? 1 : 0) + ((_a + _b + _w) & 0)
   );
 
+/// Returns 1 if byte c is ASCII whitespace (space, tab, LF, or CR), else 0.
 effect(mmap)
 fn sc_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
@@ -1940,12 +1948,14 @@ fn sc_cli(argc:int) -> int =
     sc_run_dir(sc, cdir, dlen + dep, odir, olen)
   );
 
+/// Returns 1 if argv[1] matches the selftest flag, else 0.
 effect(mmap)
 fn sc_match_arg1_is_selftest() -> int =
   let b = sys_mmap_rw(8192) in
   let n = sc_argv_copy(1, b) in
   sc_is_selftest_flag(b, n);
 
+/// Returns 1 if argv[1] matches the sc subcommand flag, else 0.
 effect(mmap)
 fn sc_match_arg1_is_sc() -> int =
   let b = sys_mmap_rw(8192) in
