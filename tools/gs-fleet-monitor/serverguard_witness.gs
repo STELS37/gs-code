@@ -44,9 +44,7 @@ effect(mmap) fn sw_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn sw_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Reads a 64-bit integer at offset o from arena buffer b.
-effect(mmap) fn sw_rd64(b:int, o:int) -> int =
-  sw_gb(b, o) | (sw_gb(b, o + 1) << 8) | (sw_gb(b, o + 2) << 16) | (sw_gb(b, o + 3) << 24)
-  | (sw_gb(b, o + 4) << 32) | (sw_gb(b, o + 5) << 40) | (sw_gb(b, o + 6) << 48) | (sw_gb(b, o + 7) << 56);
+effect(mmap) fn sw_rd64(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Writes a big-endian 16-bit integer v at offset o in buffer b.
 effect(mmap) fn sw_wr16_be(b:int, o:int, v:int) -> int =
