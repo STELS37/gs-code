@@ -436,20 +436,6 @@ effect(mmap) fn sw_split_token(b:int, src:int, max_src:int, target_tok:int, dst:
 
 // Minimal exact JSON parser for {"nodes":{"<node>":{"last_seen_utc":"...","source_ipv4":"..."}},"schema_version":1}
 // Searches for "\"<key>\":" inside [buf_off..buf_off+buf_len) and extracts string value into dst_off.
-/// Fold step that checks for a substring match at the current offset.
-effect(mmap) fn sw_find_sub_step(b:int, i:int) -> int =
-  let found = buf_u64(b, 28784) in
-  found >= 0 ? b : (
-    let hay = buf_u64(b, 28792) in let hlen = buf_u64(b, 28800) in let pat = buf_u64(b, 28808) in let plen = buf_u64(b, 28816) in
-    sw_starts_with(b, hay + i, hlen - i, pat, plen) != 0 ?
-      (let z = sw_wr64(b, 28784, i) in b + (z & 0)) : b);
-
-/// Searches haystack for pattern pat and returns its offset or -1 if absent.
-effect(mmap) fn sw_find_sub(b:int, hay:int, hlen:int, pat:int, plen:int) -> int =
-  hlen < plen ? (0 - 1) : (
-    let z0 = sw_wr64(b, 28784, 0 - 1) in let z1 = sw_wr64(b, 28792, hay) in let z2 = sw_wr64(b, 28800, hlen) in let z3 = sw_wr64(b, 28808, pat) in let z4 = sw_wr64(b, 28816, plen) in
-    let b1 = iterate(sw_find_sub_step, hlen - plen + 1, b + ((z0 + z1 + z2 + z3 + z4) & 0)) in
-    buf_u64(b1, 28784));
 
 /// Fold step that copies JSON string characters until an unescaped closing quote.
 effect(mmap) fn sw_copy_until_quote_step(b:int, i:int) -> int =
@@ -469,9 +455,9 @@ effect(mmap) fn sw_copy_json_str(b:int, start_off:int, max_len:int, dst_off:int)
 // Extract string value of JSON field key inside [obj_off..obj_off+obj_len)
 /// Extracts the string value for JSON key key_off within an object slice.
 effect(mmap) fn sw_extract_json_field(b:int, obj_off:int, obj_len:int, key_off:int, key_len:int, dst_off:int, max_len:int) -> int =
-  let p = sw_find_sub(b, obj_off, obj_len, key_off, key_len) in
+  let p = bslice_find_sub(obj_off, obj_len, key_off, key_len, b + 28784) in
   p < 0 ? (0 - 1) : (
-    let q0 = sw_find_sub(b, obj_off + p + key_len, obj_len - p - key_len, 29712, 1) in
+    let q0 = bslice_find_sub(obj_off + p + key_len, obj_len - p - key_len, 29712, 1, b + 28784) in
     q0 < 0 ? (0 - 1) : (
       let vstart = obj_off + p + key_len + q0 + 1 in
       sw_copy_json_str(b, vstart, max_len, dst_off)));
@@ -483,9 +469,9 @@ effect(mmap) fn sw_load_node_slot(b:int, slen:int, idx:int) -> int =
   let slot = 26688 + idx * 128 in let z0 = sw_wr64(b, slot, 0) in let noff = sw_node_name_off(idx) in let nlen = sw_cstr_len(b, noff, 16) in
   // Build "\"<node>\":{\"..." marker at 26432
   let m0 = sw_put_str_byte(b, 26432, 0, 34) in let m1 = sw_app_mem(b, 26432, m0, noff, nlen) in let m2 = sw_put_str_byte(b, 26432, m1, 34) in let m3 = sw_put_str_byte(b, 26432, m2, 58) in
-  let p = sw_find_sub(b, 17408, slen, 26432, m3) in
+  let p = bslice_find_sub(17408, slen, 26432, m3, b + 28784) in
   p < 0 ? (0 + (z0 & 0)) : (
-    let after = 17408 + p + m3 in let rem = slen - p - m3 in let end_p = sw_find_sub(b, after, rem, 29720, 1) in
+    let after = 17408 + p + m3 in let rem = slen - p - m3 in let end_p = bslice_find_sub(after, rem, 29720, 1, b + 28784) in
     end_p < 0 ? (0 - 1) : (
       // Key "\"source_ipv4\"" at 29728 (len 13), "\"last_seen_utc\"" at 29752 (len 15)
       let ip_len = sw_extract_json_field(b, after, end_p, 29728, 13, slot + 16, 48) in let ts_len = sw_extract_json_field(b, after, end_p, 29752, 15, slot + 64, 48) in
@@ -503,8 +489,8 @@ effect(mmap, openat, read, close) fn sw_load_state(b:int) -> int =
     let n = sys_read(fd, b + 17408, 4094) in let cl = sys_close(fd + (n & 0)) in
     n <= 0 ? ((0 - 1) + (cl & 0)) : (
       let zs = sw_sb(b, 17408 + n, 0) in
-      let sv = sw_find_sub(b, 17408, n, 29776, 18) in // "\"schema_version\":1"
-      let nd = sw_find_sub(b, 17408, n, 29808, 8) in  // "\"nodes\":"
+      let sv = bslice_find_sub(17408, n, 29776, 18, b + 28784) in // "\"schema_version\":1"
+      let nd = bslice_find_sub(17408, n, 29808, 8, b + 28784) in  // "\"nodes\":"
       (sv < 0 || nd < 0) ? ((0 - 1) + ((cl + zs) & 0)) : (
         let r0 = sw_load_node_slot(b, n, 0) in let r1 = sw_load_node_slot(b, n, 1) in let r2 = sw_load_node_slot(b, n, 2) in let r3 = sw_load_node_slot(b, n, 3) in
         (r0 < 0 || r1 < 0 || r2 < 0 || r3 < 0) ? (0 - 1) : 0)));
@@ -972,7 +958,6 @@ effect(mmap, openat, read, write, close, time, proc, net_tcp) fn sw_run_env(b:in
       let w = sys_write(1, "{\"schema_version\":1,\"error\":\"command_not_allowed\"}\n", 51) in
       sys_exit(64 + (w & 0))
     ));
-
 
 /// Allocates arena memory, initializes constants/literals, and runs --selftest or env dispatch.
 effect(mmap, openat, read, write, close, time, proc, net_tcp) fn main() -> int =

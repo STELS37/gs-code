@@ -27,45 +27,6 @@ effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i,
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
 
-/// Matches one byte while checking a literal at offset.
-effect(mmap) fn rw_match_at_step(ctx:int, j:int) -> int =
-  let ok = buf_u64(ctx, 32) in
-  ok == 0 ? ctx :
-  (let hay = buf_u64(ctx, 0) in
-   let pos = buf_u64(ctx, 16) in
-   let pat = buf_u64(ctx, 24) in
-   rw_cb(hay, pos + j) != rw_cb(pat, j)
-     ? (let _z = bslice_put_u64_le(ctx, 32, 0) in ctx + (_z & 0))
-     : ctx);
-
-/// Advances the substring scan by one offset.
-effect(mmap) fn rw_contains_step(ctx:int, i:int) -> int =
-  let found = buf_u64(ctx, 48) in
-  found == 1 ? ctx :
-  (let hlen = buf_u64(ctx, 8) in
-   let plen = buf_u64(ctx, 40) in
-   (i + plen > hlen) ? ctx :
-   (let _p = bslice_put_u64_le(ctx, 16, i) in
-    let _o = bslice_put_u64_le(ctx, 32, 1) in
-    let c1 = iterate(rw_match_at_step, plen, ctx + ((_p + _o) & 0)) in
-    buf_u64(c1, 32) == 1
-      ? (let _f = bslice_put_u64_le(c1, 48, 1) in c1 + (_f & 0))
-      : c1));
-
-/// Returns 1 if the buffer slice contains the target substring.
-effect(mmap) fn rw_contains(hay:int, hlen:int, pat:int, plen:int) -> int =
-  (hlen <= 0 || plen <= 0 || plen > hlen) ? 0 :
-  (let ctx = rw_mmap_rw(64) in
-   let _0 = bslice_put_u64_le(ctx, 0, hay) in
-   let _1 = bslice_put_u64_le(ctx, 8, hlen) in
-   let _2 = bslice_put_u64_le(ctx, 16, 0) in
-   let _3 = bslice_put_u64_le(ctx, 24, pat) in
-   let _4 = bslice_put_u64_le(ctx, 32, 0) in
-   let _5 = bslice_put_u64_le(ctx, 40, plen) in
-   let _6 = bslice_put_u64_le(ctx, 48, 0) in
-   let c1 = iterate(rw_contains_step, (hlen - plen) + 1, ctx + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)) in
-   buf_u64(c1, 48));
-
 // state: 0=ws, 1=saw '0', 2=hex, 3=dec, 4=done
 /// Processes one byte while parsing interface flags.
 effect(mmap) fn rw_parse_step(ctx:int, i:int) -> int =
@@ -266,7 +227,7 @@ effect(openat, read, close, mmap) fn rw_check_iface(mem:int, flags_path:int, uev
   (rw_parse_flags_up(fbuf, fn_len) != 1 ? 1 :
    (let un_len = rw_read_small(uevent_path, ubuf, 1000) in
     un_len <= 0 ? 1 :
-    (rw_contains(ubuf, un_len, needle, nlen) == 1 ? 0 : 1)));
+    (bslice_rw_contains(ubuf, un_len, needle, nlen) == 1 ? 0 : 1)));
 
 /// Runs the built-in wg0 presence parsing self-tests.
 effect(openat, read, close, mmap) fn rw_selftest(mem:int) -> int =
@@ -291,9 +252,9 @@ effect(openat, read, close, mmap) fn rw_selftest(mem:int) -> int =
   let _5 = rw_put(tbuf,0,32) + rw_put(tbuf,1,32) + rw_put(tbuf,2,10) in
   let t5 = rw_parse_flags_up(tbuf, 3) == 0 ? 1 : 0 in
   // t6: "DEVTYPE=wireguard\n" contains needle -> 1
-  let t6 = rw_contains(needle, nlen, needle, nlen) == 1 ? 1 : 0 in
+  let t6 = bslice_rw_contains(needle, nlen, needle, nlen) == 1 ? 1 : 0 in
   // t7: "  \n" contains needle -> 0
-  let t7 = rw_contains(tbuf, 3, needle, nlen) == 0 ? 1 : 0 in
+  let t7 = bslice_rw_contains(tbuf, 3, needle, nlen) == 0 ? 1 : 0 in
   // t8: nonexistent path -> fail-closed 1
   let t8 = rw_check_iface(mem, miss, miss) == 1 ? 1 : 0 in
   (t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8) + ((_m + _1 + _2 + _3 + _4 + _5) & 0);
