@@ -114,12 +114,8 @@ effect(write, mmap) fn emit_report(b:int, h:int, pass:int) -> int =
   let over = rd_u64(b, 20504) in
   let hmod = h % 100000 in
   let base = 57344 in
-  let p0 = wr_c(b, base, 71) in   // G
-  let p1 = wr_c(b, p0, 54) in     // 6
-  let p2 = wr_c(b, p1, 48) in     // 0
-  let p3 = wr_c(b, p2, 32) in
-  let p4 = wr_c(b, p3, 102) in    // f
-  let p5 = wr_c(b, p4, 61) in
+  let _g0 = buf_set_u64(b, base, 67508835989063) & 0 in
+  let p5 = base + 6 + _g0 in
   let p6 = put_u6(b, p5, 1000) in
   let p7 = wr_c(b, p6, 32) in
   let p8 = wr_c(b, p7, 104) in    // h
@@ -142,11 +138,8 @@ effect(write, mmap) fn emit_report(b:int, h:int, pass:int) -> int =
   let p25 = wr_c(b, p24, 61) in
   let p26 = put_u6(b, p25, over) in
   let p27 = wr_c(b, p26, 32) in
-  let p28 = wr_c(b, p27, pass == 1 ? 80 : 70) in
-  let p29 = wr_c(b, p28, 65) in
-  let p30 = wr_c(b, p29, pass == 1 ? 83 : 73) in
-  let p31 = wr_c(b, p30, pass == 1 ? 83 : 76) in
-  let p32 = wr_c(b, p31, 10) in
+  let _g1 = buf_set_u64(b, p27, pass == 1 ? 44347638096 : 44229542214) & 0 in
+  let p32 = p27 + 5 + _g1 in
   let _w = sys_write(pass == 1 ? 1 : 2, b + base, p32 - base) in
   0 + (_w & 0);
 

@@ -48,22 +48,9 @@ fn verify_class_roundtrip(cid:int) -> int =
 /// Writes structured RPC effect binder PASS or FAIL status output.
 effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   // "RPC_BINDER=PASS\n" or "RPC_BINDER=FAIL\n"
-  let p0 = wr_c(b, 0, 82) in     // R
-  let p1 = wr_c(b, p0, 80) in    // P
-  let p2 = wr_c(b, p1, 67) in    // C
-  let p3 = wr_c(b, p2, 95) in    // _
-  let p4 = wr_c(b, p3, 66) in    // B
-  let p5 = wr_c(b, p4, 73) in    // I
-  let p6 = wr_c(b, p5, 78) in    // N
-  let p7 = wr_c(b, p6, 68) in    // D
-  let p8 = wr_c(b, p7, 69) in    // E
-  let p9 = wr_c(b, p8, 82) in    // R
-  let p10 = wr_c(b, p9, 61) in   // =
-  let p11 = wr_c(b, p10, pass == 1 ? 80 : 70) in
-  let p12 = wr_c(b, p11, 65) in
-  let p13 = wr_c(b, p12, pass == 1 ? 83 : 73) in
-  let p14 = wr_c(b, p13, pass == 1 ? 83 : 76) in
-  let p15 = wr_c(b, p14, 10) in
+  let _w0 = buf_set_u64(b, 0, 4921951992177446994) & 0 in
+  let _w1 = buf_set_u64(b, 8, pass == 1 ? 744029903430439493 : 742048583309414981) & 0 in
+  let p15 = 16 + _w0 + _w1 in
   let _w = sys_write(pass == 1 ? 1 : 2, b, p15) in
   0 + (_w & 0);
 
