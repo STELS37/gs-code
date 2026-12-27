@@ -30,58 +30,58 @@ effect(mmap) fn wkr_i32(p:int, o:int) -> int =
 effect(mmap) fn wkr_w64(p:int, o:int, v:int) -> int = let _w = buf_set_u64(p, o, v) in (_w & 0);
 
 effect(mmap) fn s_wg_bin(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7955998172649846063) in let _s1 = wkr_sb(p, 8, 47) in let _s2 = wkr_sb(p, 9, 119) in let _s3 = wkr_sb(p, 10, 103) in let _s4 = wkr_sb(p, 11, 0) in 11;
+  let _w0 = buf_set_u64(p, 0, 7955998172649846063) in let _s1 = buf_set_u64(p, 8, 6780719) in 11;
 
 effect(mmap) fn s_wg_a0(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 119) in let _1 = wkr_sb(p, 1, 103) in let _2 = wkr_sb(p, 2, 0) in 2;
+  let _0 = buf_set_u64(p, 0, 26487) in 2;
 
 effect(mmap) fn s_wg_a1(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 115) in let _1 = wkr_sb(p, 1, 104) in let _2 = wkr_sb(p, 2, 111) in let _3 = wkr_sb(p, 3, 119) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 2003789939) in 4;
 
 effect(mmap) fn s_wg_a2(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 97) in let _1 = wkr_sb(p, 1, 108) in let _2 = wkr_sb(p, 2, 108) in let _3 = wkr_sb(p, 3, 0) in 3;
+  let _0 = buf_set_u64(p, 0, 7105633) in 3;
 
 effect(mmap) fn s_wg_a3(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 100) in let _1 = wkr_sb(p, 1, 117) in let _2 = wkr_sb(p, 2, 109) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 1886221668) in 4;
 
 effect(mmap) fn s_chk_bin(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7165064483209180463) in let _w1 = wkr_w64(p, 8, 8675448462125263969) in let _w2 = wkr_w64(p, 16, 8315667409661813605) in let _w3 = wkr_w64(p, 24, 8098991016732227423) in let _w4 = wkr_w64(p, 32, 7521960692021816417) in let _w5 = wkr_w64(p, 40, 28829629450773349) in 47;
+  let _w0 = buf_set_u64(p, 0, 7165064483209180463) in let _w1 = buf_set_u64(p, 8, 8675448462125263969) in let _w2 = buf_set_u64(p, 16, 8315667409661813605) in let _w3 = buf_set_u64(p, 24, 8098991016732227423) in let _w4 = buf_set_u64(p, 32, 7521960692021816417) in let _w5 = buf_set_u64(p, 40, 28829629450773349) in 47;
 
 effect(mmap) fn s_chk_a0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7308039718327776103) in let _w1 = wkr_w64(p, 8, 6874030601412898917) in let _w2 = wkr_w64(p, 16, 7810700167507961955) in let _s3 = wkr_sb(p, 24, 102) in let _s4 = wkr_sb(p, 25, 0) in 25;
+  let _w0 = buf_set_u64(p, 0, 7308039718327776103) in let _w1 = buf_set_u64(p, 8, 6874030601412898917) in let _w2 = buf_set_u64(p, 16, 7810700167507961955) in let _s3 = buf_set_u64(p, 24, 102) in 25;
 
 effect(mmap) fn s_chk_a1(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 31078127609523501) in 7;
+  let _w0 = buf_set_u64(p, 0, 31078127609523501) in 7;
 
 effect(mmap) fn s_selftest(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7310580710873705773) in let _s1 = wkr_sb(p, 8, 115) in let _s2 = wkr_sb(p, 9, 116) in let _s3 = wkr_sb(p, 10, 0) in 10;
+  let _w0 = buf_set_u64(p, 0, 7310580710873705773) in let _s1 = buf_set_u64(p, 8, 29811) in 10;
 
 effect(mmap) fn s_missing(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8316310563956157999) in let _w1 = wkr_w64(p, 8, 6877954509439395188) in let _w2 = wkr_w64(p, 16, 7021223305338120055) in let _w3 = wkr_w64(p, 24, 7959393670496938348) in let _w4 = wkr_w64(p, 32, 7453010377923194207) in let _s5 = wkr_sb(p, 40, 0) in 40;
+  let _w0 = buf_set_u64(p, 0, 8316310563956157999) in let _w1 = buf_set_u64(p, 8, 6877954509439395188) in let _w2 = buf_set_u64(p, 16, 7021223305338120055) in let _w3 = buf_set_u64(p, 24, 7959393670496938348) in let _w4 = buf_set_u64(p, 32, 7453010377923194207) in let _s5 = wkr_sb(p, 40, 0) in 40;
 
 effect(write) fn say_pass(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = wkr_w64(b, 0, 4993189371883508551) in let _w1 = wkr_w64(b, 8, 6864988079808139333) in let _w2 = wkr_w64(b, 16, 5065499905268536658) in let _w3 = wkr_w64(b, 24, 5999164402972181844) in let _s4 = wkr_sb(b, 32, 83) in let _s5 = wkr_sb(b, 33, 32) in let _s6 = wkr_sb(b, 34, 54) in let _s7 = wkr_sb(b, 35, 47) in let _s8 = wkr_sb(b, 36, 54) in let _s9 = wkr_sb(b, 37, 10) in   wkr_write(fd, b, 38);
+  let _w0 = buf_set_u64(b, 0, 4993189371883508551) in let _w1 = buf_set_u64(b, 8, 6864988079808139333) in let _w2 = buf_set_u64(b, 16, 5065499905268536658) in let _w3 = buf_set_u64(b, 24, 5999164402972181844) in let _s4 = buf_set_u64(b, 32, 11227836588115) in   wkr_write(fd, b, 38);
 
 effect(write) fn say_fail(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = wkr_w64(b, 0, 4993189371883508551) in let _w1 = wkr_w64(b, 8, 6864988079808139333) in let _w2 = wkr_w64(b, 16, 5065499905268536658) in let _w3 = wkr_w64(b, 24, 5278577467476624724) in let _s4 = wkr_sb(b, 32, 76) in let _s5 = wkr_sb(b, 33, 10) in   wkr_write(fd, b, 34);
+  let _w0 = buf_set_u64(b, 0, 4993189371883508551) in let _w1 = buf_set_u64(b, 8, 6864988079808139333) in let _w2 = buf_set_u64(b, 16, 5065499905268536658) in let _w3 = buf_set_u64(b, 24, 5278577467476624724) in let _s4 = buf_set_u64(b, 32, 2636) in   wkr_write(fd, b, 34);
 
 effect(write) fn say_usage(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = wkr_w64(b, 0, 7431003592361866101) in let _w1 = wkr_w64(b, 8, 7306364027980439411) in let _w2 = wkr_w64(b, 16, 8241417402360553840) in let _w3 = wkr_w64(b, 24, 6566360872446226037) in let _w4 = wkr_w64(b, 32, 7310580710873705773) in let _s5 = wkr_sb(b, 40, 115) in let _s6 = wkr_sb(b, 41, 116) in let _s7 = wkr_sb(b, 42, 93) in let _s8 = wkr_sb(b, 43, 10) in   wkr_write(fd, b, 44);
+  let _w0 = buf_set_u64(b, 0, 7431003592361866101) in let _w1 = buf_set_u64(b, 8, 7306364027980439411) in let _w2 = buf_set_u64(b, 16, 8241417402360553840) in let _w3 = buf_set_u64(b, 24, 6566360872446226037) in let _w4 = buf_set_u64(b, 32, 7310580710873705773) in let _s5 = buf_set_u64(b, 40, 173896819) in   wkr_write(fd, b, 44);
 
 effect(write) fn say_err_bin(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = wkr_w64(b, 0, 8316298172101186117) in let _w1 = wkr_w64(b, 8, 7957700216464763251) in let _w2 = wkr_w64(b, 16, 8751390604861662509) in let _w3 = wkr_w64(b, 24, 7593667567486069869) in let _s4 = wkr_sb(b, 32, 110) in let _s5 = wkr_sb(b, 33, 97) in let _s6 = wkr_sb(b, 34, 114) in let _s7 = wkr_sb(b, 35, 121) in let _s8 = wkr_sb(b, 36, 10) in   wkr_write(fd, b, 37);
+  let _w0 = buf_set_u64(b, 0, 8316298172101186117) in let _w1 = buf_set_u64(b, 8, 7957700216464763251) in let _w2 = buf_set_u64(b, 16, 8751390604861662509) in let _w3 = buf_set_u64(b, 24, 7593667567486069869) in let _s4 = buf_set_u64(b, 32, 44987212142) in   wkr_write(fd, b, 37);
 
 effect(write) fn say_err_pipe(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = wkr_w64(b, 0, 8100128688522285637) in let _w1 = wkr_w64(b, 8, 7308332162361602661) in let _s2 = wkr_sb(b, 16, 100) in let _s3 = wkr_sb(b, 17, 10) in   wkr_write(fd, b, 18);
+  let _w0 = buf_set_u64(b, 0, 8100128688522285637) in let _w1 = buf_set_u64(b, 8, 7308332162361602661) in let _s2 = buf_set_u64(b, 16, 2660) in   wkr_write(fd, b, 18);
 
 effect(write) fn say_err_fork(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = wkr_w64(b, 0, 8245921731342127685) in let _w1 = wkr_w64(b, 8, 7234307576302018667) in let _s2 = wkr_sb(b, 16, 10) in   wkr_write(fd, b, 17);
+  let _w0 = buf_set_u64(b, 0, 8245921731342127685) in let _w1 = buf_set_u64(b, 8, 7234307576302018667) in let _s2 = wkr_sb(b, 16, 10) in   wkr_write(fd, b, 17);
 
 fn wkr_exit_from_status(st:int) -> int =
   let sig = st & 127 in
@@ -101,7 +101,7 @@ effect(mmap) fn wkr_streq(a:int, b:int, maxn:int) -> int =
   let ctx = wkr_mmap_rw(32) in
   let _0 = wkr_w64(ctx, 0, a) in
   let _1 = wkr_w64(ctx, 8, b) in
-  let _2 = wkr_w64(ctx, 16, 0) in
+  let _2 = buf_set_u64(ctx, 16, 0) in
   let c1 = iterate(wkr_streq_step, maxn, ctx + ((_0 + _1 + _2) & 0)) in
   wkr_r64(c1, 16) == 2 ? 1 : 0;
 
@@ -132,9 +132,9 @@ effect(proc, close, mmap) fn wkr_child_wg(rfd:int, wfd:int) -> int =
   let _v1 = wkr_w64(argv, 8, a1) in
   let _v2 = wkr_w64(argv, 16, a2) in
   let _v3 = wkr_w64(argv, 24, a3) in
-  let _v4 = wkr_w64(argv, 32, 0) in
+  let _v4 = buf_set_u64(argv, 32, 0) in
   let envp = wkr_mmap_rw(16) in
-  let _e0 = wkr_w64(envp, 0, 0) in
+  let _e0 = buf_set_u64(envp, 0, 0) in
   let _ex = wkr_execve(bin, argv, envp) in
   wkr_exit(127);
 
@@ -150,9 +150,9 @@ effect(proc, close, mmap) fn wkr_child_chk(rfd:int, wfd:int) -> int =
   let argv = wkr_mmap_rw(48) in
   let _v0 = wkr_w64(argv, 0, a0) in
   let _v1 = wkr_w64(argv, 8, a1) in
-  let _v2 = wkr_w64(argv, 16, 0) in
+  let _v2 = buf_set_u64(argv, 16, 0) in
   let envp = wkr_mmap_rw(16) in
-  let _e0 = wkr_w64(envp, 0, 0) in
+  let _e0 = buf_set_u64(envp, 0, 0) in
   let _ex = wkr_execve(bin, argv, envp) in
   wkr_exit(127);
 
@@ -196,7 +196,7 @@ effect(openat, fstat, proc, read, write, close, mmap) fn wkr_selftest() -> int =
   let t6 = pr != 0 ? 0 :
     (let rf = wkr_i32(pf, 0) in
      let wf = wkr_i32(pf, 4) in
-     let ob = wkr_mmap_rw(16) in let _o0 = wkr_sb(ob, 0, 79) in let _o1 = wkr_sb(ob, 1, 75) in
+     let ob = wkr_mmap_rw(16) in let _o0 = buf_set_u64(ob, 0, 19279) in
      let ib = wkr_mmap_rw(16) in
      let wn = wkr_write(wf, ob, 2) in
      let rn = wkr_read(rf, ib, 2) in
@@ -224,250 +224,250 @@ effect(mmap)          fn wpe_u16_be(p:int, o:int, v:int) -> int =
   let _1 = wkr_sb(p, o + 1, v & 255) in (_0 + _1) & 0;
 
 effect(mmap) fn ws_flag_run(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8083240542763691309) in let _w1 = wkr_w64(p, 8, 8243668888910851954) in let _s2 = wkr_sb(p, 16, 101) in let _s3 = wkr_sb(p, 17, 115) in let _s4 = wkr_sb(p, 18, 115) in let _s5 = wkr_sb(p, 19, 0) in 19;
+  let _w0 = buf_set_u64(p, 0, 8083240542763691309) in let _w1 = buf_set_u64(p, 8, 8243668888910851954) in let _s2 = buf_set_u64(p, 16, 7566181) in 19;
 
 effect(mmap) fn ws_flag_st(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8083240542763691309) in let _w1 = wkr_w64(p, 8, 8243668888910851954) in let _w2 = wkr_w64(p, 16, 7380385434711585637) in let _s3 = wkr_sb(p, 24, 116) in let _s4 = wkr_sb(p, 25, 101) in let _s5 = wkr_sb(p, 26, 115) in let _s6 = wkr_sb(p, 27, 116) in let _s7 = wkr_sb(p, 28, 0) in 28;
+  let _w0 = buf_set_u64(p, 0, 8083240542763691309) in let _w1 = buf_set_u64(p, 8, 8243668888910851954) in let _w2 = buf_set_u64(p, 16, 7380385434711585637) in let _s3 = buf_set_u64(p, 24, 1953719668) in 28;
 
 effect(mmap) fn ws_env_state(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 5787760314641564493) in let _w1 = wkr_w64(p, 8, 6007618663758319711) in let _s2 = wkr_sb(p, 16, 84) in let _s3 = wkr_sb(p, 17, 65) in let _s4 = wkr_sb(p, 18, 84) in let _s5 = wkr_sb(p, 19, 69) in let _s6 = wkr_sb(p, 20, 61) in let _s7 = wkr_sb(p, 21, 0) in 21;
+  let _w0 = buf_set_u64(p, 0, 5787760314641564493) in let _w1 = buf_set_u64(p, 8, 6007618663758319711) in let _s2 = buf_set_u64(p, 16, 263156154708) in 21;
 
 effect(mmap) fn ws_env_sel(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 5787760314641564493) in let _w1 = wkr_w64(p, 8, 4991194922080161887) in let _w2 = wkr_w64(p, 16, 6071772916508483410) in let _s3 = wkr_sb(p, 24, 73) in let _s4 = wkr_sb(p, 25, 79) in let _s5 = wkr_sb(p, 26, 78) in let _s6 = wkr_sb(p, 27, 61) in let _s7 = wkr_sb(p, 28, 0) in 28;
+  let _w0 = buf_set_u64(p, 0, 5787760314641564493) in let _w1 = buf_set_u64(p, 8, 4991194922080161887) in let _w2 = buf_set_u64(p, 16, 6071772916508483410) in let _s3 = buf_set_u64(p, 24, 1028542281) in 28;
 
 effect(mmap) fn ws_env_host(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 5787760314641564493) in let _w1 = wkr_w64(p, 8, 4991194922080161887) in let _w2 = wkr_w64(p, 16, 17262690368511826) in 23;
+  let _w0 = buf_set_u64(p, 0, 5787760314641564493) in let _w1 = buf_set_u64(p, 8, 4991194922080161887) in let _w2 = buf_set_u64(p, 16, 17262690368511826) in 23;
 
 effect(mmap) fn ws_env_oai(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 5787760314641564493) in let _w1 = wkr_w64(p, 8, 6866090911329177439) in let _w2 = wkr_w64(p, 16, 5932752835200373328) in let _s3 = wkr_sb(p, 24, 76) in let _s4 = wkr_sb(p, 25, 61) in let _s5 = wkr_sb(p, 26, 0) in 26;
+  let _w0 = buf_set_u64(p, 0, 5787760314641564493) in let _w1 = buf_set_u64(p, 8, 6866090911329177439) in let _w2 = buf_set_u64(p, 16, 5932752835200373328) in let _s3 = buf_set_u64(p, 24, 15692) in 26;
 
 effect(mmap) fn ws_env_trace(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 5787760314641564493) in let _w1 = wkr_w64(p, 8, 6151711771172426847) in let _s2 = wkr_sb(p, 16, 82) in let _s3 = wkr_sb(p, 17, 76) in let _s4 = wkr_sb(p, 18, 61) in let _s5 = wkr_sb(p, 19, 0) in 19;
+  let _w0 = buf_set_u64(p, 0, 5787760314641564493) in let _w1 = buf_set_u64(p, 8, 6151711771172426847) in let _s2 = buf_set_u64(p, 16, 4017234) in 19;
 
 effect(mmap) fn ws_def_state_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605426364975) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 3274242692035343220) in let _w3 = wkr_w64(p, 24, 7450411158289216112) in 32;
+  let _w0 = buf_set_u64(p, 0, 8098436605426364975) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 3274242692035343220) in let _w3 = buf_set_u64(p, 24, 7450411158289216112) in 32;
 effect(mmap) fn ws_def_state_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 8030879308269708658) in let _s1 = wkr_sb(p, 40, 110) in let _s2 = wkr_sb(p, 41, 0) in 10;
+  let _w0 = buf_set_u64(p, 32, 8030879308269708658) in let _s1 = buf_set_u64(p, 40, 110) in 10;
 effect(mmap) fn ws_def_state(p:int) -> int =
   let _c0 = ws_def_state_c0(p) in let _c1 = ws_def_state_c1(p) in 41;
 
 effect(mmap) fn ws_def_sel_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8536974619141567023) in let _w1 = wkr_w64(p, 8, 7599383958533402224) in let _w2 = wkr_w64(p, 16, 8102645844084417892) in let _w3 = wkr_w64(p, 24, 7598807758542304047) in 32;
+  let _w0 = buf_set_u64(p, 0, 8536974619141567023) in let _w1 = buf_set_u64(p, 8, 7599383958533402224) in let _w2 = buf_set_u64(p, 16, 8102645844084417892) in let _w3 = buf_set_u64(p, 24, 7598807758542304047) in 32;
 effect(mmap) fn ws_def_sel_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 31084788931522159) in 8;
+  let _w0 = buf_set_u64(p, 32, 31084788931522159) in 8;
 effect(mmap) fn ws_def_sel(p:int) -> int =
   let _c0 = ws_def_sel_c0(p) in let _c1 = ws_def_sel_c1(p) in 39;
 
 effect(mmap) fn ws_def_host(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3329344514173777457) in let _s1 = wkr_sb(p, 8, 50) in let _s2 = wkr_sb(p, 9, 53) in let _s3 = wkr_sb(p, 10, 50) in let _s4 = wkr_sb(p, 11, 46) in let _s5 = wkr_sb(p, 12, 50) in let _s6 = wkr_sb(p, 13, 0) in 13;
+  let _w0 = buf_set_u64(p, 0, 3329344514173777457) in let _s1 = buf_set_u64(p, 8, 215523407154) in 13;
 
 effect(mmap) fn ws_def_oai_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3400000511170344040) in let _w1 = wkr_w64(p, 8, 7954887939642191969) in let _w2 = wkr_w64(p, 16, 8516145745553680737) in let _w3 = wkr_w64(p, 24, 8317134093887024945) in 32;
+  let _w0 = buf_set_u64(p, 0, 3400000511170344040) in let _w1 = buf_set_u64(p, 8, 7954887939642191969) in let _w2 = buf_set_u64(p, 16, 8516145745553680737) in let _w3 = buf_set_u64(p, 24, 8317134093887024945) in 32;
 effect(mmap) fn ws_def_oai_c1(p:int) -> int =
   let _0 = wkr_sb(p, 32, 0) in 1;
 effect(mmap) fn ws_def_oai(p:int) -> int =
   let _c0 = ws_def_oai_c0(p) in let _c1 = ws_def_oai_c1(p) in 32;
 
 effect(mmap) fn ws_def_trace_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3400000511170344040) in let _w1 = wkr_w64(p, 8, 8462101398089594743) in let _w2 = wkr_w64(p, 16, 7146761200618727012) in let _w3 = wkr_w64(p, 24, 7146489561146682735) in 32;
+  let _w0 = buf_set_u64(p, 0, 3400000511170344040) in let _w1 = buf_set_u64(p, 8, 8462101398089594743) in let _w2 = buf_set_u64(p, 16, 7146761200618727012) in let _w3 = buf_set_u64(p, 24, 7146489561146682735) in 32;
 effect(mmap) fn ws_def_trace_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 7305790164728506727) in let _s1 = wkr_sb(p, 40, 0) in 9;
+  let _w0 = buf_set_u64(p, 32, 7305790164728506727) in let _s1 = wkr_sb(p, 40, 0) in 9;
 effect(mmap) fn ws_def_trace(p:int) -> int =
   let _c0 = ws_def_trace_c0(p) in let _c1 = ws_def_trace_c1(p) in 40;
 
 effect(mmap) fn ws_curl_bin(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7955998172649846063) in let _s1 = wkr_sb(p, 8, 47) in let _s2 = wkr_sb(p, 9, 99) in let _s3 = wkr_sb(p, 10, 117) in let _s4 = wkr_sb(p, 11, 114) in let _s5 = wkr_sb(p, 12, 108) in let _s6 = wkr_sb(p, 13, 0) in 13;
+  let _w0 = buf_set_u64(p, 0, 7955998172649846063) in let _s1 = buf_set_u64(p, 8, 465776763695) in 13;
 
 effect(mmap) fn ws_curl_a0(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 99) in let _1 = wkr_sb(p, 1, 117) in let _2 = wkr_sb(p, 2, 114) in let _3 = wkr_sb(p, 3, 108) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 1819440483) in 4;
 
 effect(mmap) fn ws_proc_stat(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7310238724270485551) in let _w1 = wkr_w64(p, 8, 8463496752512591468) in let _s2 = wkr_sb(p, 16, 115) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 7310238724270485551) in let _w1 = buf_set_u64(p, 8, 8463496752512591468) in let _s2 = buf_set_u64(p, 16, 115) in 17;
 
 effect(mmap) fn ws_uid_pref(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 85) in let _1 = wkr_sb(p, 1, 105) in let _2 = wkr_sb(p, 2, 100) in let _3 = wkr_sb(p, 3, 58) in let _4 = wkr_sb(p, 4, 9) in let _5 = wkr_sb(p, 5, 0) in 5;
+  let _0 = buf_set_u64(p, 0, 39634364757) in 5;
 
 effect(mmap) fn ws_schema_k(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 2477381552340955938) in let _s1 = wkr_sb(p, 8, 0) in 8;
+  let _w0 = buf_set_u64(p, 0, 2477381552340955938) in let _s1 = wkr_sb(p, 8, 0) in 8;
 
 effect(mmap) fn ws_schema_v_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8246140870071843181) in let _w1 = wkr_w64(p, 8, 8587645844267300463) in let _w2 = wkr_w64(p, 16, 7308327840673460833) in let _w3 = wkr_w64(p, 24, 3564088306472416355) in 32;
+  let _w0 = buf_set_u64(p, 0, 8246140870071843181) in let _w1 = buf_set_u64(p, 8, 8587645844267300463) in let _w2 = buf_set_u64(p, 16, 7308327840673460833) in let _w3 = buf_set_u64(p, 24, 3564088306472416355) in 32;
 effect(mmap) fn ws_schema_v_c1(p:int) -> int =
   let _0 = wkr_sb(p, 32, 0) in 1;
 effect(mmap) fn ws_schema_v(p:int) -> int =
   let _c0 = ws_schema_v_c0(p) in let _c1 = ws_schema_v_c1(p) in 32;
 
 effect(mmap) fn ws_carrier_k(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8243110633237734178) in let _s1 = wkr_sb(p, 8, 34) in let _s2 = wkr_sb(p, 9, 0) in 9;
+  let _w0 = buf_set_u64(p, 0, 8243110633237734178) in let _s1 = buf_set_u64(p, 8, 34) in 9;
 
 effect(mmap) fn ws_carrier_v(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 119) in let _1 = wkr_sb(p, 1, 97) in let _2 = wkr_sb(p, 2, 114) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 1886544247) in 4;
 
 effect(mmap) fn ws_port_k(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8097324213208248354) in let _s1 = wkr_sb(p, 8, 111) in let _s2 = wkr_sb(p, 9, 114) in let _s3 = wkr_sb(p, 10, 116) in let _s4 = wkr_sb(p, 11, 34) in let _s5 = wkr_sb(p, 12, 0) in 12;
+  let _w0 = buf_set_u64(p, 0, 8097324213208248354) in let _s1 = buf_set_u64(p, 8, 578056815) in 12;
 
 effect(mmap) fn ws_cc_k(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 34) in let _1 = wkr_sb(p, 1, 99) in let _2 = wkr_sb(p, 2, 99) in let _3 = wkr_sb(p, 3, 34) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 576938786) in 4;
 
 effect(mmap) fn ws_exit_k(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7235419229937755426) in let _s1 = wkr_sb(p, 8, 34) in let _s2 = wkr_sb(p, 9, 0) in 9;
+  let _w0 = buf_set_u64(p, 0, 7235419229937755426) in let _s1 = buf_set_u64(p, 8, 34) in 9;
 
 effect(mmap) fn ws_gen_k(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7453295074141627170) in let _w1 = wkr_w64(p, 8, 8386109761109976927) in let _s2 = wkr_sb(p, 16, 105) in let _s3 = wkr_sb(p, 17, 111) in let _s4 = wkr_sb(p, 18, 110) in let _s5 = wkr_sb(p, 19, 34) in let _s6 = wkr_sb(p, 20, 0) in 20;
+  let _w0 = buf_set_u64(p, 0, 7453295074141627170) in let _w1 = buf_set_u64(p, 8, 8386109761109976927) in let _s2 = buf_set_u64(p, 16, 577662825) in 20;
 
 effect(mmap) fn ws_ip_pref(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 105) in let _1 = wkr_sb(p, 1, 112) in let _2 = wkr_sb(p, 2, 61) in let _3 = wkr_sb(p, 3, 0) in 3;
+  let _0 = buf_set_u64(p, 0, 4026473) in 3;
 
 effect(mmap) fn ws_warp_pref(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 119) in let _1 = wkr_sb(p, 1, 97) in let _2 = wkr_sb(p, 2, 114) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 61) in let _5 = wkr_sb(p, 5, 0) in 5;
+  let _0 = buf_set_u64(p, 0, 263879549303) in 5;
 
 effect(mmap) fn ws_colo_pref(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 99) in let _1 = wkr_sb(p, 1, 111) in let _2 = wkr_sb(p, 2, 108) in let _3 = wkr_sb(p, 3, 111) in let _4 = wkr_sb(p, 4, 61) in let _5 = wkr_sb(p, 5, 0) in 5;
+  let _0 = buf_set_u64(p, 0, 263862382435) in 5;
 
 effect(mmap) fn ws_geo_err_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8245933071047814773) in let _w1 = wkr_w64(p, 8, 7959390389040080244) in let _w2 = wkr_w64(p, 16, 7595150838486102644) in let _w3 = wkr_w64(p, 24, 7598261301397122671) in 32;
+  let _w0 = buf_set_u64(p, 0, 8245933071047814773) in let _w1 = buf_set_u64(p, 8, 7959390389040080244) in let _w2 = buf_set_u64(p, 16, 7595150838486102644) in let _w3 = buf_set_u64(p, 24, 7598261301397122671) in 32;
 effect(mmap) fn ws_geo_err_c1(p:int) -> int =
-  let _0 = wkr_sb(p, 32, 116) in let _1 = wkr_sb(p, 33, 111) in let _2 = wkr_sb(p, 34, 114) in let _3 = wkr_sb(p, 35, 121) in let _4 = wkr_sb(p, 36, 0) in 5;
+  let _0 = buf_set_u64(p, 32, 2037542772) in 5;
 effect(mmap) fn ws_geo_err(p:int) -> int =
   let _c0 = ws_geo_err_c0(p) in let _c1 = ws_geo_err_c1(p) in 36;
 
 effect(mmap) fn ws_fmt_code(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7160565578013899557) in let _s1 = wkr_sb(p, 8, 111) in let _s2 = wkr_sb(p, 9, 100) in let _s3 = wkr_sb(p, 10, 101) in let _s4 = wkr_sb(p, 11, 125) in let _s5 = wkr_sb(p, 12, 0) in 12;
+  let _w0 = buf_set_u64(p, 0, 7160565578013899557) in let _s1 = buf_set_u64(p, 8, 2103796847) in 12;
 
 effect(mmap) fn ws_http_pref(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 13281251946689640) in 7;
+  let _w0 = buf_set_u64(p, 0, 13281251946689640) in 7;
 
 effect(mmap) fn ws_next_suf(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 110) in let _2 = wkr_sb(p, 2, 101) in let _3 = wkr_sb(p, 3, 120) in let _4 = wkr_sb(p, 4, 116) in let _5 = wkr_sb(p, 5, 46) in let _6 = wkr_sb(p, 6, 0) in 6;
+  let _0 = buf_set_u64(p, 0, 51077770997294) in 6;
 
 effect(mmap) fn ws_tmp_body(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 111) in let _2 = wkr_sb(p, 2, 97) in let _3 = wkr_sb(p, 3, 105) in let _4 = wkr_sb(p, 4, 46) in let _5 = wkr_sb(p, 5, 0) in 5;
+  let _0 = buf_set_u64(p, 0, 199336488750) in 5;
 
 effect(mmap) fn ws_unknown(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 31093567915781749) in 7;
+  let _w0 = buf_set_u64(p, 0, 31093567915781749) in 7;
 
 effect(mmap) fn ws_fs(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 102) in let _2 = wkr_sb(p, 2, 115) in let _3 = wkr_sb(p, 3, 83) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 1400071725) in 4;
 
 effect(mmap) fn ws_s(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 115) in let _2 = wkr_sb(p, 2, 83) in let _3 = wkr_sb(p, 3, 0) in 3;
+  let _0 = buf_set_u64(p, 0, 5468973) in 3;
 
 effect(mmap) fn ws_x(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 120) in let _2 = wkr_sb(p, 2, 0) in 2;
+  let _0 = buf_set_u64(p, 0, 30765) in 2;
 
 effect(mmap) fn ws_ct(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7162252202996870445) in let _w1 = wkr_w64(p, 8, 8462093745447513460) in let _s2 = wkr_sb(p, 16, 116) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 7162252202996870445) in let _w1 = buf_set_u64(p, 8, 8462093745447513460) in let _s2 = buf_set_u64(p, 16, 116) in 17;
 
 effect(mmap) fn ws_mt(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7598748466334739757) in let _s1 = wkr_sb(p, 8, 109) in let _s2 = wkr_sb(p, 9, 101) in let _s3 = wkr_sb(p, 10, 0) in 10;
+  let _w0 = buf_set_u64(p, 0, 7598748466334739757) in let _s1 = buf_set_u64(p, 8, 25965) in 10;
 
 effect(mmap) fn ws_8(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 56) in let _1 = wkr_sb(p, 1, 0) in 1;
+  let _0 = buf_set_u64(p, 0, 56) in 1;
 
 effect(mmap) fn ws_12(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 49) in let _1 = wkr_sb(p, 1, 50) in let _2 = wkr_sb(p, 2, 0) in 2;
+  let _0 = buf_set_u64(p, 0, 12849) in 2;
 
 effect(mmap) fn ws_o(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 111) in let _2 = wkr_sb(p, 2, 0) in 2;
+  let _0 = buf_set_u64(p, 0, 28461) in 2;
 
 effect(mmap) fn ws_w(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 119) in let _2 = wkr_sb(p, 2, 0) in 2;
+  let _0 = buf_set_u64(p, 0, 30509) in 2;
 
 effect(mmap) fn ws_st_pass_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 6868079872332223303) in let _w1 = wkr_w64(p, 8, 5135615787424240208) in let _w2 = wkr_w64(p, 16, 5495890589160523090) in let _w3 = wkr_w64(p, 24, 4706329042985768006) in 32;
+  let _w0 = buf_set_u64(p, 0, 6868079872332223303) in let _w1 = buf_set_u64(p, 8, 5135615787424240208) in let _w2 = buf_set_u64(p, 16, 5495890589160523090) in let _w3 = buf_set_u64(p, 24, 4706329042985768006) in 32;
 effect(mmap) fn ws_st_pass_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 2875425694962515) in 8;
+  let _w0 = buf_set_u64(p, 32, 2875425694962515) in 8;
 effect(mmap) fn ws_st_pass(p:int) -> int =
   let _c0 = ws_st_pass_c0(p) in let _c1 = ws_st_pass_c1(p) in 39;
 
 effect(mmap) fn ws_st_fail_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 6868079872332223303) in let _w1 = wkr_w64(p, 8, 5135615787424240208) in let _w2 = wkr_w64(p, 16, 5495890589160523090) in let _w3 = wkr_w64(p, 24, 4703514293218661446) in 32;
+  let _w0 = buf_set_u64(p, 0, 6868079872332223303) in let _w1 = buf_set_u64(p, 8, 5135615787424240208) in let _w2 = buf_set_u64(p, 16, 5495890589160523090) in let _w3 = buf_set_u64(p, 24, 4703514293218661446) in 32;
 effect(mmap) fn ws_st_fail_c1(p:int) -> int =
-  let _0 = wkr_sb(p, 32, 73) in let _1 = wkr_sb(p, 33, 76) in let _2 = wkr_sb(p, 34, 10) in let _3 = wkr_sb(p, 35, 0) in 4;
+  let _0 = buf_set_u64(p, 32, 674889) in 4;
 effect(mmap) fn ws_st_fail(p:int) -> int =
   let _c0 = ws_st_fail_c0(p) in let _c1 = ws_st_fail_c1(p) in 35;
 
 effect(mmap) fn ws_e_root_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8243668832385909079) in let _w1 = wkr_w64(p, 8, 8241997878851236709) in let _w2 = wkr_w64(p, 16, 8244249722772136036) in let _w3 = wkr_w64(p, 24, 753349562124497765) in 32;
+  let _w0 = buf_set_u64(p, 0, 8243668832385909079) in let _w1 = buf_set_u64(p, 8, 8241997878851236709) in let _w2 = buf_set_u64(p, 16, 8244249722772136036) in let _w3 = buf_set_u64(p, 24, 753349562124497765) in 32;
 effect(mmap) fn ws_e_root_c1(p:int) -> int =
   let _0 = wkr_sb(p, 32, 0) in 1;
 effect(mmap) fn ws_e_root(p:int) -> int =
   let _c0 = ws_e_root_c0(p) in let _c1 = ws_e_root_c1(p) in 32;
 
 effect(mmap) fn ws_e_curl(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7020677651236025699) in let _w1 = wkr_w64(p, 8, 7308324465885667702) in let _s2 = wkr_sb(p, 16, 10) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 7020677651236025699) in let _w1 = buf_set_u64(p, 8, 7308324465885667702) in let _s2 = buf_set_u64(p, 16, 10) in 17;
 
 effect(mmap) fn ws_e_sel_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4708267456166525261) in let _w1 = wkr_w64(p, 8, 7599383958532411474) in let _w2 = wkr_w64(p, 16, 7308327840455484772) in let _w3 = wkr_w64(p, 24, 7959303575134893155) in 32;
+  let _w0 = buf_set_u64(p, 0, 4708267456166525261) in let _w1 = buf_set_u64(p, 8, 7599383958532411474) in let _w2 = buf_set_u64(p, 16, 7308327840455484772) in let _w3 = buf_set_u64(p, 24, 7959303575134893155) in 32;
 effect(mmap) fn ws_e_sel_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 7809911822066218593) in let _s1 = wkr_sb(p, 40, 101) in let _s2 = wkr_sb(p, 41, 10) in let _s3 = wkr_sb(p, 42, 0) in 11;
+  let _w0 = buf_set_u64(p, 32, 7809911822066218593) in let _s1 = buf_set_u64(p, 40, 2661) in 11;
 effect(mmap) fn ws_e_sel(p:int) -> int =
   let _c0 = ws_e_sel_c0(p) in let _c1 = ws_e_sel_c1(p) in 42;
 
 effect(mmap) fn ws_e_tcp_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4708267456166525261) in let _w1 = wkr_w64(p, 8, 7599383958532411474) in let _w2 = wkr_w64(p, 16, 8678280832872506724) in let _w3 = wkr_w64(p, 24, 8390045716468801657) in 32;
+  let _w0 = buf_set_u64(p, 0, 4708267456166525261) in let _w1 = buf_set_u64(p, 8, 7599383958532411474) in let _w2 = buf_set_u64(p, 16, 8678280832872506724) in let _w3 = buf_set_u64(p, 24, 8390045716468801657) in 32;
 effect(mmap) fn ws_e_tcp_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 7089062064502960672) in let _s1 = wkr_sb(p, 40, 108) in let _s2 = wkr_sb(p, 41, 101) in let _s3 = wkr_sb(p, 42, 10) in let _s4 = wkr_sb(p, 43, 0) in 12;
+  let _w0 = buf_set_u64(p, 32, 7089062064502960672) in let _s1 = buf_set_u64(p, 40, 681324) in 12;
 effect(mmap) fn ws_e_tcp(p:int) -> int =
   let _c0 = ws_e_tcp_c0(p) in let _c1 = ws_e_tcp_c1(p) in 43;
 
 effect(mmap) fn ws_e_ip_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8243105097092919920) in let _w1 = wkr_w64(p, 8, 8223706477751332896) in let _w2 = wkr_w64(p, 16, 2334102031925867621) in let _w3 = wkr_w64(p, 24, 8243122753413082990) in 32;
+  let _w0 = buf_set_u64(p, 0, 8243105097092919920) in let _w1 = buf_set_u64(p, 8, 8223706477751332896) in let _w2 = buf_set_u64(p, 16, 2334102031925867621) in let _w3 = buf_set_u64(p, 24, 8243122753413082990) in 32;
 effect(mmap) fn ws_e_ip_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 2903024773914990) in 8;
+  let _w0 = buf_set_u64(p, 32, 2903024773914990) in 8;
 effect(mmap) fn ws_e_ip(p:int) -> int =
   let _c0 = ws_e_ip_c0(p) in let _c1 = ws_e_ip_c1(p) in 39;
 
 effect(mmap) fn ws_e_geo_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8223653464952369231) in let _w1 = wkr_w64(p, 8, 8367815051375372901) in let _w2 = wkr_w64(p, 16, 7162249965381641576) in let _w3 = wkr_w64(p, 24, 5787760313585919348) in 32;
+  let _w0 = buf_set_u64(p, 0, 8223653464952369231) in let _w1 = buf_set_u64(p, 8, 8367815051375372901) in let _w2 = buf_set_u64(p, 16, 7162249965381641576) in let _w3 = buf_set_u64(p, 24, 5787760313585919348) in 32;
 effect(mmap) fn ws_e_geo_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 7306080452898615341) in let _w1 = wkr_w64(p, 40, 8319104478718795890) in let _w2 = wkr_w64(p, 48, 751660686314402336) in let _s3 = wkr_sb(p, 56, 0) in 25;
+  let _w0 = buf_set_u64(p, 32, 7306080452898615341) in let _w1 = buf_set_u64(p, 40, 8319104478718795890) in let _w2 = buf_set_u64(p, 48, 751660686314402336) in let _s3 = wkr_sb(p, 56, 0) in 25;
 effect(mmap) fn ws_e_geo(p:int) -> int =
   let _c0 = ws_e_geo_c0(p) in let _c1 = ws_e_geo_c1(p) in 56;
 
 effect(mmap) fn ws_e_oai_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8386658464824651381) in let _w1 = wkr_w64(p, 8, 4714817392941753445) in let _w2 = wkr_w64(p, 16, 2334380212662313033) in let _w3 = wkr_w64(p, 24, 2322295506163823731) in 32;
+  let _w0 = buf_set_u64(p, 0, 8386658464824651381) in let _w1 = buf_set_u64(p, 8, 4714817392941753445) in let _w2 = buf_set_u64(p, 16, 2334380212662313033) in let _w3 = buf_set_u64(p, 24, 2322295506163823731) in 32;
 effect(mmap) fn ws_e_oai_c1(p:int) -> int =
   let _0 = wkr_sb(p, 32, 0) in 1;
 effect(mmap) fn ws_e_oai(p:int) -> int =
   let _c0 = ws_e_oai_c0(p) in let _c1 = ws_e_oai_c1(p) in 32;
 
 effect(mmap) fn ws_e_retry_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8030604369643848023) in let _w1 = wkr_w64(p, 8, 8246126593414818166) in let _w2 = wkr_w64(p, 16, 7811882119908909679) in let _w3 = wkr_w64(p, 24, 8243122676036559973) in 32;
+  let _w0 = buf_set_u64(p, 0, 8030604369643848023) in let _w1 = buf_set_u64(p, 8, 8246126593414818166) in let _w2 = buf_set_u64(p, 16, 7811882119908909679) in let _w3 = buf_set_u64(p, 24, 8243122676036559973) in 32;
 effect(mmap) fn ws_e_retry_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 7236850772479062560) in let _w1 = wkr_w64(p, 40, 7882834765976462437) in let _s2 = wkr_sb(p, 48, 112) in let _s3 = wkr_sb(p, 49, 116) in let _s4 = wkr_sb(p, 50, 115) in let _s5 = wkr_sb(p, 51, 10) in let _s6 = wkr_sb(p, 52, 0) in 21;
+  let _w0 = buf_set_u64(p, 32, 7236850772479062560) in let _w1 = buf_set_u64(p, 40, 7882834765976462437) in let _s2 = buf_set_u64(p, 48, 175338608) in 21;
 effect(mmap) fn ws_e_retry(p:int) -> int =
   let _c0 = ws_e_retry_c0(p) in let _c1 = ws_e_retry_c1(p) in 52;
 
 effect(mmap) fn ws_st_json_bad_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7020378893159965307) in let _w1 = wkr_w64(p, 8, 3180214656298007074) in let _w2 = wkr_w64(p, 16, 8243110633237734178) in let _w3 = wkr_w64(p, 24, 2481609157617269282) in 32;
+  let _w0 = buf_set_u64(p, 0, 7020378893159965307) in let _w1 = buf_set_u64(p, 8, 3180214656298007074) in let _w2 = buf_set_u64(p, 16, 8243110633237734178) in let _w3 = buf_set_u64(p, 24, 2481609157617269282) in 32;
 effect(mmap) fn ws_st_json_bad_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 6879662325841797676) in let _w1 = wkr_w64(p, 40, 4049362934616452976) in let _s2 = wkr_sb(p, 48, 52) in let _s3 = wkr_sb(p, 49, 51) in let _s4 = wkr_sb(p, 50, 49) in let _s5 = wkr_sb(p, 51, 125) in let _s6 = wkr_sb(p, 52, 0) in 21;
+  let _w0 = buf_set_u64(p, 32, 6879662325841797676) in let _w1 = buf_set_u64(p, 40, 4049362934616452976) in let _s2 = buf_set_u64(p, 48, 2100376372) in 21;
 effect(mmap) fn ws_st_json_bad(p:int) -> int =
   let _c0 = ws_st_json_bad_c0(p) in let _c1 = ws_st_json_bad_c1(p) in 52;
 
 effect(mmap) fn ws_st_json_ok_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7020378893159965307) in let _w1 = wkr_w64(p, 8, 7957990805457746466) in let _w2 = wkr_w64(p, 16, 7306080452898615341) in let _w3 = wkr_w64(p, 24, 8299413324877475186) in 32;
+  let _w0 = buf_set_u64(p, 0, 7020378893159965307) in let _w1 = buf_set_u64(p, 8, 7957990805457746466) in let _w2 = buf_set_u64(p, 16, 7306080452898615341) in let _w3 = buf_set_u64(p, 24, 8299413324877475186) in 32;
 effect(mmap) fn ws_st_json_ok_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 7957695015191669861) in let _w1 = wkr_w64(p, 40, 7017490217320937007) in let _w2 = wkr_w64(p, 48, 2466321620661793394) in let _w3 = wkr_w64(p, 56, 8080069207883145591) in 32;
+  let _w0 = buf_set_u64(p, 32, 7957695015191669861) in let _w1 = buf_set_u64(p, 40, 7017490217320937007) in let _w2 = buf_set_u64(p, 48, 2466321620661793394) in let _w3 = buf_set_u64(p, 56, 8080069207883145591) in 32;
 effect(mmap) fn ws_st_json_ok_c2(p:int) -> int =
-  let _w0 = wkr_w64(p, 64, 8245932998100807538) in let _w1 = wkr_w64(p, 72, 3545234747636195956) in let _w2 = wkr_w64(p, 80, 4909550463158002220) in let _w3 = wkr_w64(p, 88, 8388368156714607173) in 32;
+  let _w0 = buf_set_u64(p, 64, 8245932998100807538) in let _w1 = buf_set_u64(p, 72, 3545234747636195956) in let _w2 = buf_set_u64(p, 80, 4909550463158002220) in let _w3 = buf_set_u64(p, 88, 8388368156714607173) in 32;
 effect(mmap) fn ws_st_json_ok_c3(p:int) -> int =
-  let _w0 = wkr_w64(p, 96, 8675377890279582047) in let _w1 = wkr_w64(p, 104, 8386092979561050413) in let _w2 = wkr_w64(p, 112, 7954877976274758753) in let _w3 = wkr_w64(p, 120, 2481042943442514533) in 32;
+  let _w0 = buf_set_u64(p, 96, 8675377890279582047) in let _w1 = buf_set_u64(p, 104, 8386092979561050413) in let _w2 = buf_set_u64(p, 112, 7954877976274758753) in let _w3 = buf_set_u64(p, 120, 2481042943442514533) in 32;
 effect(mmap) fn ws_st_json_ok_c4(p:int) -> int =
-  let _w0 = wkr_w64(p, 128, 2466052223132967482) in let _s1 = wkr_sb(p, 136, 125) in let _s2 = wkr_sb(p, 137, 0) in 10;
+  let _w0 = buf_set_u64(p, 128, 2466052223132967482) in let _s1 = buf_set_u64(p, 136, 125) in 10;
 effect(mmap) fn ws_st_json_ok(p:int) -> int =
   let _c0 = ws_st_json_ok_c0(p) in let _c1 = ws_st_json_ok_c1(p) in let _c2 = ws_st_json_ok_c2(p) in let _c3 = ws_st_json_ok_c3(p) in let _c4 = ws_st_json_ok_c4(p) in 137;
 
 effect(mmap) fn ws_st_trace_c0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4427153926201896038) in let _w1 = wkr_w64(p, 8, 3330468215056972081) in let _w2 = wkr_w64(p, 16, 734712572606035249) in let _w3 = wkr_w64(p, 24, 7378707349163368823) in 32;
+  let _w0 = buf_set_u64(p, 0, 4427153926201896038) in let _w1 = buf_set_u64(p, 8, 3330468215056972081) in let _w2 = buf_set_u64(p, 16, 734712572606035249) in let _w3 = buf_set_u64(p, 24, 7378707349163368823) in 32;
 effect(mmap) fn ws_st_trace_c1(p:int) -> int =
-  let _w0 = wkr_w64(p, 32, 6144103340410102538) in let _s1 = wkr_sb(p, 40, 83) in let _s2 = wkr_sb(p, 41, 10) in let _s3 = wkr_sb(p, 42, 0) in 11;
+  let _w0 = buf_set_u64(p, 32, 6144103340410102538) in let _s1 = buf_set_u64(p, 40, 2643) in 11;
 effect(mmap) fn ws_st_trace(p:int) -> int =
   let _c0 = ws_st_trace_c0(p) in let _c1 = ws_st_trace_c1(p) in 42;
 
 effect(mmap) fn ws_st_401(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 52) in let _1 = wkr_sb(p, 1, 48) in let _2 = wkr_sb(p, 2, 49) in let _3 = wkr_sb(p, 3, 0) in 3;
+  let _0 = buf_set_u64(p, 0, 3223604) in 3;
 
 effect(mmap) fn wa_ok1_c0(p:int, o:int) -> int =
   let _0 = wkr_sb(p, o + 0, 119) in let _1 = wkr_sb(p, o + 1, 97) in let _2 = wkr_sb(p, o + 2, 114) in let _3 = wkr_sb(p, o + 3, 112) in let _4 = wkr_sb(p, o + 4, 95) in let _5 = wkr_sb(p, o + 5, 112) in let _6 = wkr_sb(p, o + 6, 114) in let _7 = wkr_sb(p, o + 7, 111) in let _8 = wkr_sb(p, o + 8, 118) in let _9 = wkr_sb(p, o + 9, 105) in let _10 = wkr_sb(p, o + 10, 100) in let _11 = wkr_sb(p, o + 11, 101) in let _12 = wkr_sb(p, o + 12, 114) in let _13 = wkr_sb(p, o + 13, 95) in let _14 = wkr_sb(p, o + 14, 101) in let _15 = wkr_sb(p, o + 15, 103) in let _16 = wkr_sb(p, o + 16, 114) in let _17 = wkr_sb(p, o + 17, 101) in let _18 = wkr_sb(p, o + 18, 115) in let _19 = wkr_sb(p, o + 19, 115) in let _20 = wkr_sb(p, o + 20, 61) in let _21 = wkr_sb(p, o + 21, 111) in let _22 = wkr_sb(p, o + 22, 107) in let _23 = wkr_sb(p, o + 23, 32) in let _24 = wkr_sb(p, o + 24, 112) in let _25 = wkr_sb(p, o + 25, 114) in let _26 = wkr_sb(p, o + 26, 111) in let _27 = wkr_sb(p, o + 27, 120) in o + 28;
@@ -549,7 +549,7 @@ effect(mmap) fn wpe_strlen_step(c:int, i:int) -> int =
 
 effect(mmap) fn wpe_strlen(p:int, maxn:int) -> int =
   let c = wkr_mmap_rw(24) in
-  let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, 0) in let _2 = wkr_w64(c, 16, maxn) in
+  let _0 = wkr_w64(c, 0, p) in let _1 = buf_set_u64(c, 8, 0) in let _2 = wkr_w64(c, 16, maxn) in
   let c1 = iterate(wpe_strlen_step, maxn, c + ((_0 + _1 + _2) & 0)) in
   wkr_r64(c1, 16);
 
@@ -583,7 +583,7 @@ effect(mmap) fn wpe_rev_step(c:int, i:int) -> int =
 effect(mmap) fn wpe_app_uint(dst:int, off:int, val:int) -> int =
   let tmp = wkr_mmap_rw(32) in
   let c = wkr_mmap_rw(24) in
-  let _0 = wkr_w64(c, 0, tmp) in let _1 = wkr_w64(c, 8, val) in let _2 = wkr_w64(c, 16, 0) in
+  let _0 = wkr_w64(c, 0, tmp) in let _1 = wkr_w64(c, 8, val) in let _2 = buf_set_u64(c, 16, 0) in
   let c1 = iterate(wpe_app_uint_step, 20, c + ((_0 + _1 + _2) & 0)) in
   let len = wkr_r64(c1, 16) in
   let c2 = wkr_mmap_rw(24) in
@@ -613,7 +613,7 @@ effect(mmap) fn wpe_eq_n_step(c:int, i:int) -> int =
 effect(mmap) fn wpe_eq_n(a:int, b:int, n:int) -> int =
   n <= 0 ? 1 :
   (let c = wkr_mmap_rw(24) in
-   let _0 = wkr_w64(c, 0, a) in let _1 = wkr_w64(c, 8, b) in let _2 = wkr_w64(c, 16, 0) in
+   let _0 = wkr_w64(c, 0, a) in let _1 = wkr_w64(c, 8, b) in let _2 = buf_set_u64(c, 16, 0) in
    let c1 = iterate(wpe_eq_n_step, n, c + ((_0 + _1 + _2) & 0)) in
    wkr_r64(c1, 16) == 0 ? 1 : 0);
 
@@ -644,7 +644,7 @@ effect(mmap) fn wpe_getenv(pref:int, defv:int) -> int =
   (let pl = wpe_strlen(pref, 128) in
    let c = wkr_mmap_rw(40) in
    let _0 = wkr_w64(c, 0, ep) in let _1 = wkr_w64(c, 8, pref) in
-   let _2 = wkr_w64(c, 16, pl) in let _3 = wkr_w64(c, 24, 0) in let _4 = wkr_w64(c, 32, 0) in
+   let _2 = wkr_w64(c, 16, pl) in let _3 = buf_set_u64(c, 24, 0) in let _4 = buf_set_u64(c, 32, 0) in
    let c1 = iterate(wpe_env_step, 512, c + ((_0 + _1 + _2 + _3 + _4) & 0)) in
    wkr_r64(c1, 24) == 2 ?
      (let v = wkr_r64(c1, 32) in wkr_ub(v, 0) == 0 ? defv : v) : defv);
@@ -659,8 +659,8 @@ effect(mmap) fn wpe_parse_uint_step(c:int, i:int) -> int =
 
 effect(mmap) fn wpe_parse_uint(p:int, maxn:int) -> int =
   let c = wkr_mmap_rw(32) in
-  let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, 0) in
-  let _2 = wkr_w64(c, 16, 0) in let _3 = wkr_w64(c, 24, 0) in
+  let _0 = wkr_w64(c, 0, p) in let _1 = buf_set_u64(c, 8, 0) in
+  let _2 = buf_set_u64(c, 16, 0) in let _3 = buf_set_u64(c, 24, 0) in
   let c1 = iterate(wpe_parse_uint_step, maxn, c + ((_0 + _1 + _2 + _3) & 0)) in
   wkr_r64(c1, 24) == 0 ? (0 - 1) : wkr_r64(c1, 8);
 
@@ -676,7 +676,7 @@ effect(mmap) fn wpe_skip_ws_step(c:int, i:int) -> int =
 effect(mmap) fn wpe_skip_ws(p:int, pos:int, lim:int) -> int =
   let c = wkr_mmap_rw(32) in
   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, pos) in
-  let _2 = wkr_w64(c, 16, 0) in let _3 = wkr_w64(c, 24, lim) in
+  let _2 = buf_set_u64(c, 16, 0) in let _3 = wkr_w64(c, 24, lim) in
   let c1 = iterate(wpe_skip_ws_step, 128, c + ((_0 + _1 + _2 + _3) & 0)) in
   wkr_r64(c1, 8);
 
@@ -700,7 +700,7 @@ effect(mmap) fn wpe_json_str(buf:int, blen:int, key:int, dst:int, maxn:int) -> i
    (let c = wkr_mmap_rw(56) in
     let _0 = wkr_w64(c, 0, buf) in let _1 = wkr_w64(c, 8, dst) in
     let _2 = wkr_w64(c, 16, blen) in let _3 = wkr_w64(c, 24, maxn) in
-    let _4 = wkr_w64(c, 32, 0) in let _5 = wkr_w64(c, 40, p1 + 1) in let _6 = wkr_w64(c, 48, 0) in
+    let _4 = buf_set_u64(c, 32, 0) in let _5 = wkr_w64(c, 40, p1 + 1) in let _6 = buf_set_u64(c, 48, 0) in
     let c1 = iterate(wpe_read_qstr_step, maxn, c + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)) in
     let len = wkr_r64(c1, 48) in
     let _z = wkr_sb(dst, len, 0) in
@@ -741,7 +741,7 @@ effect(mmap) fn wpe_kv_line(buf:int, blen:int, pref:int, dst:int, maxn:int) -> i
   (let c = wkr_mmap_rw(56) in
    let _a = wkr_w64(c, 0, buf) in let _b = wkr_w64(c, 8, dst) in
    let _d = wkr_w64(c, 16, blen) in let _e = wkr_w64(c, 24, maxn) in
-   let _f = wkr_w64(c, 32, 0) in let _g = wkr_w64(c, 40, vpos) in let _h = wkr_w64(c, 48, 0) in
+   let _f = buf_set_u64(c, 32, 0) in let _g = wkr_w64(c, 40, vpos) in let _h = buf_set_u64(c, 48, 0) in
    let c2 = iterate(wpe_line_val_step, maxn, c + ((_a + _b + _d + _e + _f + _g + _h) & 0)) in
    let len = wkr_r64(c2, 48) in
    let _z = wkr_sb(dst, len, 0) in len + (_z & 0));
@@ -766,9 +766,9 @@ effect(mmap) fn wpe_parse_ipv4_step(c:int, i:int) -> int =
 
 effect(mmap) fn wpe_parse_ipv4(p:int, out4:int) -> int =
   let c = wkr_mmap_rw(56) in
-  let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, 0) in
-  let _2 = wkr_w64(c, 16, 0) in let _3 = wkr_w64(c, 24, 0) in
-  let _4 = wkr_w64(c, 32, 0) in let _5 = wkr_w64(c, 40, 0) in let _6 = wkr_w64(c, 48, out4) in
+  let _0 = wkr_w64(c, 0, p) in let _1 = buf_set_u64(c, 8, 0) in
+  let _2 = buf_set_u64(c, 16, 0) in let _3 = buf_set_u64(c, 24, 0) in
+  let _4 = buf_set_u64(c, 32, 0) in let _5 = buf_set_u64(c, 40, 0) in let _6 = wkr_w64(c, 48, out4) in
   let c1 = iterate(wpe_parse_ipv4_step, 32, c + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)) in
   wkr_r64(c1, 32) == 1 ? 1 : 0;
 
@@ -801,7 +801,7 @@ effect(mmap) fn wpe_dirname(path:int, dst:int) -> int =
   let _c = wpe_copy(dst, path, n) in
   let r = iterate(wpe_dirname_step, n, c + ((_0 + _1 + _c) & 0)) in
   let sl = wkr_r64(r, 8) in
-  sl <= 0 ? (let _a = wkr_sb(dst, 0, 47) in let _b = wkr_sb(dst, 1, 0) in 1) :
+  sl <= 0 ? (let _a = buf_set_u64(dst, 0, 47) in 1) :
   (let _z = wkr_sb(dst, sl, 0) in sl + (_z & 0));
 
 effect(net_tcp, poll, close, mmap) fn wpe_tcp_check(host:int, port:int, ms:int) -> int =
@@ -810,7 +810,7 @@ effect(net_tcp, poll, close, mmap) fn wpe_tcp_check(host:int, port:int, ms:int) 
   (let fd = wpe_socket_tcp_nb() in
    fd < 0 ? 0 :
    (let sa = wkr_mmap_rw(16) in
-    let _f0 = wkr_sb(sa, 0, 2) in let _f1 = wkr_sb(sa, 1, 0) in
+    let _f0 = buf_set_u64(sa, 0, 2) in
     let _pt = wpe_u16_be(sa, 2, port) in
     let _a0 = wkr_sb(sa, 4, wkr_ub(ip4, 0)) in let _a1 = wkr_sb(sa, 5, wkr_ub(ip4, 1)) in
     let _a2 = wkr_sb(sa, 6, wkr_ub(ip4, 2)) in let _a3 = wkr_sb(sa, 7, wkr_ub(ip4, 3)) in
@@ -820,7 +820,7 @@ effect(net_tcp, poll, close, mmap) fn wpe_tcp_check(host:int, port:int, ms:int) 
      (let pfd = wkr_mmap_rw(16) in
       let _p0 = wkr_sb(pfd, 0, fd & 255) in let _p1 = wkr_sb(pfd, 1, (fd >> 8) & 255) in
       let _p2 = wkr_sb(pfd, 2, (fd >> 16) & 255) in let _p3 = wkr_sb(pfd, 3, (fd >> 24) & 255) in
-      let _p4 = wkr_sb(pfd, 4, 4) in let _p5 = wkr_sb(pfd, 5, 0) in
+      let _p4 = buf_set_u64(pfd, 4, 4) in
       let pr = wpe_poll(pfd, 1, ms) in
       let r2 = pr > 0 ? wpe_connect(fd, sa, 16) : (0 - 1) in
       let _c = wkr_close(fd) in
@@ -828,7 +828,7 @@ effect(net_tcp, poll, close, mmap) fn wpe_tcp_check(host:int, port:int, ms:int) 
 
 effect(nanosleep, mmap) fn wpe_sleep_1s() -> int =
   let ts = wkr_mmap_rw(16) in
-  let _0 = wkr_w64(ts, 0, 1) in let _1 = wkr_w64(ts, 8, 0) in
+  let _0 = buf_set_u64(ts, 0, 1) in let _1 = buf_set_u64(ts, 8, 0) in
   wpe_nanosleep(ts);
 
 effect(mmap) fn wpe_build_proxy_url(host:int, port:int, dst:int) -> int =
@@ -851,7 +851,7 @@ effect(proc, read, close, mmap) fn wpe_curl_once(argv:int, out_buf:int, cap:int)
       let _d1 = wkr_dup2(wfd, 1) in
       let _c2 = wfd != 1 ? wkr_close(wfd) : 0 in
       let bin = wkr_mmap_rw(32) in let _b = ws_curl_bin(bin) in
-      let ep = wkr_mmap_rw(16) in let _e0 = wkr_w64(ep, 0, 0) in
+      let ep = wkr_mmap_rw(16) in let _e0 = buf_set_u64(ep, 0, 0) in
       let _ex = wkr_execve(bin, argv, ep) in
       wkr_exit(127)) :
      (let _c2 = wkr_close(wfd) in
@@ -914,7 +914,7 @@ effect(proc, read, close, mmap, nanosleep) fn wpe_probe_trace(proxy_url:int, tra
   let _v2 = wkr_w64(av, 16, a2) in let _v3 = wkr_w64(av, 24, proxy_url) in
   let _v4 = wkr_w64(av, 32, a4) in let _v5 = wkr_w64(av, 40, a5) in
   let _v6 = wkr_w64(av, 48, a6) in let _v7 = wkr_w64(av, 56, a7) in
-  let _v8 = wkr_w64(av, 64, trace_url) in let _v9 = wkr_w64(av, 72, 0) in
+  let _v8 = wkr_w64(av, 64, trace_url) in let _v9 = buf_set_u64(av, 72, 0) in
   let tb = wkr_mmap_rw(4096) in
   let res = wpe_curl_retry(av, tb, 4096) in
   let rc = res >> 32 in
@@ -1009,7 +1009,7 @@ fn wpe_probe_openai_commit(st_p:int, host:int, port:int, proxy_url:int, oai_url:
   let _v6 = wkr_w64(av, 48, a6) in let _v7 = wkr_w64(av, 56, a7) in
   let _v8 = wkr_w64(av, 64, a8) in let _v9 = wkr_w64(av, 72, pp) in
   let _v10 = wkr_w64(av, 80, a10) in let _v11 = wkr_w64(av, 88, a11) in
-  let _v12 = wkr_w64(av, 96, oai_url) in let _v13 = wkr_w64(av, 104, 0) in
+  let _v12 = wkr_w64(av, 96, oai_url) in let _v13 = buf_set_u64(av, 104, 0) in
   let cb = wkr_mmap_rw(64) in
   let res = wpe_curl_retry(av, cb, 64) in
   let rc = res >> 32 in
@@ -1095,121 +1095,121 @@ effect(write, mmap) fn wpe_selftest() -> int =
 // 9=temp-tv-link, 10=large-backup.
 
 effect(mmap) fn mvr_s_flag_audit(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3273677633290579245) in let _w1 = wkr_w64(p, 8, 8028075828261971314) in let _w2 = wkr_w64(p, 16, 8462876649416043886) in let _s3 = wkr_sb(p, 24, 110) in let _s4 = wkr_sb(p, 25, 0) in 25;
+  let _w0 = buf_set_u64(p, 0, 3273677633290579245) in let _w1 = buf_set_u64(p, 8, 8028075828261971314) in let _w2 = buf_set_u64(p, 16, 8462876649416043886) in let _s3 = buf_set_u64(p, 24, 110) in 25;
 effect(mmap) fn mvr_s_flag_root(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 45) in let _2 = wkr_sb(p, 2, 114) in let _3 = wkr_sb(p, 3, 111) in let _4 = wkr_sb(p, 4, 111) in let _5 = wkr_sb(p, 5, 116) in let _6 = wkr_sb(p, 6, 0) in 6;
+  let _0 = buf_set_u64(p, 0, 128021959945517) in 6;
 effect(mmap) fn mvr_s_flag_st(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3273677633290579245) in let _w1 = wkr_w64(p, 8, 8028075828261971314) in let _w2 = wkr_w64(p, 16, 7310580710873705838) in let _s3 = wkr_sb(p, 24, 115) in let _s4 = wkr_sb(p, 25, 116) in let _s5 = wkr_sb(p, 26, 0) in 26;
+  let _w0 = buf_set_u64(p, 0, 3273677633290579245) in let _w1 = buf_set_u64(p, 8, 8028075828261971314) in let _w2 = buf_set_u64(p, 16, 7310580710873705838) in let _s3 = buf_set_u64(p, 24, 29811) in 26;
 effect(mmap) fn mvr_s_def_root(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8608480258408150575) in let _w1 = wkr_w64(p, 8, 8103716722239105071) in let _s2 = wkr_sb(p, 16, 110) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 8608480258408150575) in let _w1 = buf_set_u64(p, 8, 8103716722239105071) in let _s2 = buf_set_u64(p, 16, 110) in 17;
 effect(mmap) fn mvr_s_dev_dir(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7598824232980997476) in let _s1 = wkr_sb(p, 8, 102) in let _s2 = wkr_sb(p, 9, 97) in let _s3 = wkr_sb(p, 10, 99) in let _s4 = wkr_sb(p, 11, 116) in let _s5 = wkr_sb(p, 12, 115) in let _s6 = wkr_sb(p, 13, 0) in 13;
+  let _w0 = buf_set_u64(p, 0, 7598824232980997476) in let _s1 = buf_set_u64(p, 8, 495873909094) in 13;
 effect(mmap) fn mvr_s_win_pref(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7599592848567466349) in let _w1 = wkr_w64(p, 8, 7310236594100724846) in let _s2 = wkr_sb(p, 16, 116) in let _s3 = wkr_sb(p, 17, 117) in let _s4 = wkr_sb(p, 18, 112) in let _s5 = wkr_sb(p, 19, 45) in let _s6 = wkr_sb(p, 20, 118) in let _s7 = wkr_sb(p, 21, 0) in 21;
+  let _w0 = buf_set_u64(p, 0, 7599592848567466349) in let _w1 = buf_set_u64(p, 8, 7310236594100724846) in let _s2 = buf_set_u64(p, 16, 507568485748) in 21;
 effect(mmap) fn mvr_s_exe(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 101) in let _2 = wkr_sb(p, 2, 120) in let _3 = wkr_sb(p, 3, 101) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 1702389038) in 4;
 effect(mmap) fn mvr_s_apk(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 97) in let _2 = wkr_sb(p, 2, 112) in let _3 = wkr_sb(p, 3, 107) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 1802527022) in 4;
 effect(mmap) fn mvr_s_dex(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 100) in let _2 = wkr_sb(p, 2, 101) in let _3 = wkr_sb(p, 3, 120) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 2019910702) in 4;
 effect(mmap) fn mvr_s_tmp(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 116) in let _2 = wkr_sb(p, 2, 109) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 1886221358) in 4;
 effect(mmap) fn mvr_s_myvpn_pref(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 0) in 6;
+  let _0 = buf_set_u64(p, 0, 49952356465005) in 6;
 effect(mmap) fn mvr_s_upload_pref(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3270846360566396206) in let _s1 = wkr_sb(p, 8, 0) in 8;
+  let _w0 = buf_set_u64(p, 0, 3270846360566396206) in let _s1 = wkr_sb(p, 8, 0) in 8;
 effect(mmap) fn mvr_s_tv_pref(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7741240722836583470) in let _s1 = wkr_sb(p, 8, 45) in let _s2 = wkr_sb(p, 9, 0) in 9;
+  let _w0 = buf_set_u64(p, 0, 7741240722836583470) in let _s1 = buf_set_u64(p, 8, 45) in 9;
 effect(mmap) fn mvr_s_tv_mid(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8371468711654681901) in let _s1 = wkr_sb(p, 8, 118) in let _s2 = wkr_sb(p, 9, 0) in 9;
+  let _w0 = buf_set_u64(p, 0, 8371468711654681901) in let _s1 = buf_set_u64(p, 8, 118) in 9;
 effect(mmap) fn mvr_s_tv_latest(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 32777976879868973) in 7;
+  let _w0 = buf_set_u64(p, 0, 32777976879868973) in 7;
 effect(mmap) fn mvr_s_canary(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 99) in let _1 = wkr_sb(p, 1, 97) in let _2 = wkr_sb(p, 2, 110) in let _3 = wkr_sb(p, 3, 97) in let _4 = wkr_sb(p, 4, 114) in let _5 = wkr_sb(p, 5, 121) in let _6 = wkr_sb(p, 6, 0) in 6;
+  let _0 = buf_set_u64(p, 0, 133532167856483) in 6;
 effect(mmap) fn mvr_s_arm64(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 97) in let _1 = wkr_sb(p, 1, 114) in let _2 = wkr_sb(p, 2, 109) in let _3 = wkr_sb(p, 3, 54) in let _4 = wkr_sb(p, 4, 52) in let _5 = wkr_sb(p, 5, 0) in 5;
+  let _0 = buf_set_u64(p, 0, 224251441761) in 5;
 effect(mmap) fn mvr_s_auto_upd(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7237413439188268385) in let _s1 = wkr_sb(p, 8, 97) in let _s2 = wkr_sb(p, 9, 116) in let _s3 = wkr_sb(p, 10, 101) in let _s4 = wkr_sb(p, 11, 0) in 11;
+  let _w0 = buf_set_u64(p, 0, 7237413439188268385) in let _s1 = buf_set_u64(p, 8, 6648929) in 11;
 effect(mmap) fn mvr_s_upd(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 117) in let _1 = wkr_sb(p, 1, 112) in let _2 = wkr_sb(p, 2, 100) in let _3 = wkr_sb(p, 3, 97) in let _4 = wkr_sb(p, 4, 116) in let _5 = wkr_sb(p, 5, 101) in let _6 = wkr_sb(p, 6, 0) in 6;
+  let _0 = buf_set_u64(p, 0, 111550524584053) in 6;
 effect(mmap) fn mvr_s_bak(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 98) in let _2 = wkr_sb(p, 2, 97) in let _3 = wkr_sb(p, 3, 107) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 1801544238) in 4;
 effect(mmap) fn mvr_s_fa0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7590585511334803789) in let _w1 = wkr_w64(p, 8, 7301229394845983854) in let _w2 = wkr_w64(p, 16, 28561348613928308) in 23;
+  let _w0 = buf_set_u64(p, 0, 7590585511334803789) in let _w1 = buf_set_u64(p, 8, 7301229394845983854) in let _w2 = buf_set_u64(p, 16, 28561348613928308) in 23;
 effect(mmap) fn mvr_s_fa1(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7599592848567466349) in let _w1 = wkr_w64(p, 8, 7310236594100724846) in let _w2 = wkr_w64(p, 16, 28561348613928308) in 23;
+  let _w0 = buf_set_u64(p, 0, 7599592848567466349) in let _w1 = buf_set_u64(p, 8, 7310236594100724846) in let _w2 = buf_set_u64(p, 16, 28561348613928308) in 23;
 effect(mmap) fn mvr_s_fa2(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7590585511334803789) in let _w1 = wkr_w64(p, 8, 8675391330659034222) in let _s2 = wkr_sb(p, 16, 101) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 7590585511334803789) in let _w1 = buf_set_u64(p, 8, 8675391330659034222) in let _s2 = buf_set_u64(p, 16, 101) in 17;
 effect(mmap) fn mvr_s_fa3(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8097804656856955245) in let _s1 = wkr_sb(p, 8, 107) in let _s2 = wkr_sb(p, 9, 0) in 9;
+  let _w0 = buf_set_u64(p, 0, 8097804656856955245) in let _s1 = buf_set_u64(p, 8, 107) in 9;
 effect(mmap) fn mvr_s_fa4(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7020035871520225645) in let _w1 = wkr_w64(p, 8, 7741794611599992180) in let _s2 = wkr_sb(p, 16, 0) in 16;
+  let _w0 = buf_set_u64(p, 0, 7020035871520225645) in let _w1 = buf_set_u64(p, 8, 7741794611599992180) in let _s2 = wkr_sb(p, 16, 0) in 16;
 effect(mmap) fn mvr_s_fa5(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8241918745421183341) in let _w1 = wkr_w64(p, 8, 30241385197352557) in 15;
+  let _w0 = buf_set_u64(p, 0, 8241918745421183341) in let _w1 = buf_set_u64(p, 8, 30241385197352557) in 15;
 effect(mmap) fn mvr_s_fa6(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8535497146130397549) in let _s1 = wkr_sb(p, 8, 46) in let _s2 = wkr_sb(p, 9, 97) in let _s3 = wkr_sb(p, 10, 112) in let _s4 = wkr_sb(p, 11, 107) in let _s5 = wkr_sb(p, 12, 0) in 12;
+  let _w0 = buf_set_u64(p, 0, 8535497146130397549) in let _s1 = buf_set_u64(p, 8, 1802527022) in 12;
 effect(mmap) fn mvr_s_fa7(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8535497146130397549) in let _w1 = wkr_w64(p, 8, 3347427302624554029) in let _s2 = wkr_sb(p, 16, 97) in let _s3 = wkr_sb(p, 17, 112) in let _s4 = wkr_sb(p, 18, 107) in let _s5 = wkr_sb(p, 19, 0) in 19;
+  let _w0 = buf_set_u64(p, 0, 8535497146130397549) in let _w1 = buf_set_u64(p, 8, 3347427302624554029) in let _s2 = buf_set_u64(p, 16, 7041121) in 19;
 effect(mmap) fn mvr_s_fa8(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3275092674338515319) in let _w1 = wkr_w64(p, 8, 7651164367473635445) in let _s2 = wkr_sb(p, 16, 115) in let _s3 = wkr_sb(p, 17, 111) in let _s4 = wkr_sb(p, 18, 110) in let _s5 = wkr_sb(p, 19, 0) in 19;
+  let _w0 = buf_set_u64(p, 0, 3275092674338515319) in let _w1 = buf_set_u64(p, 8, 7651164367473635445) in let _s2 = buf_set_u64(p, 16, 7237491) in 19;
 effect(mmap) fn mvr_s_fa9(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3270855156759293537) in let _w1 = wkr_w64(p, 8, 7651164367473635445) in let _s2 = wkr_sb(p, 16, 115) in let _s3 = wkr_sb(p, 17, 111) in let _s4 = wkr_sb(p, 18, 110) in let _s5 = wkr_sb(p, 19, 0) in 19;
+  let _w0 = buf_set_u64(p, 0, 3270855156759293537) in let _w1 = buf_set_u64(p, 8, 7651164367473635445) in let _s2 = buf_set_u64(p, 16, 7237491) in 19;
 effect(mmap) fn mvr_s_fa10(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8388005400609582697) in let _s1 = wkr_sb(p, 8, 109) in let _s2 = wkr_sb(p, 9, 108) in let _s3 = wkr_sb(p, 10, 0) in 10;
+  let _w0 = buf_set_u64(p, 0, 8388005400609582697) in let _s1 = buf_set_u64(p, 8, 27757) in 10;
 effect(mmap) fn mvr_s_st_pass(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 5065499905268799053) in let _w1 = wkr_w64(p, 8, 5999164549001069908) in let _s2 = wkr_sb(p, 16, 83) in let _s3 = wkr_sb(p, 17, 32) in let _s4 = wkr_sb(p, 18, 56) in let _s5 = wkr_sb(p, 19, 47) in let _s6 = wkr_sb(p, 20, 56) in let _s7 = wkr_sb(p, 21, 10) in let _s8 = wkr_sb(p, 22, 0) in 22;
+  let _w0 = buf_set_u64(p, 0, 5065499905268799053) in let _w1 = buf_set_u64(p, 8, 5999164549001069908) in let _s2 = buf_set_u64(p, 16, 11236426653779) in 22;
 effect(mmap) fn mvr_s_st_fail(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 5065499905268799053) in let _w1 = wkr_w64(p, 8, 5278577613505512788) in let _s2 = wkr_sb(p, 16, 76) in let _s3 = wkr_sb(p, 17, 10) in let _s4 = wkr_sb(p, 18, 0) in 18;
+  let _w0 = buf_set_u64(p, 0, 5065499905268799053) in let _w1 = buf_set_u64(p, 8, 5278577613505512788) in let _s2 = buf_set_u64(p, 16, 2636) in 18;
 effect(mmap) fn mvr_s_err_root(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7018360988809241211) in let _w1 = wkr_w64(p, 8, 7237123119748838252) in let _w2 = wkr_w64(p, 16, 7233174017408639589) in let _w3 = wkr_w64(p, 24, 8458146550293360479) in let _w4 = wkr_w64(p, 32, 8243032265923520868) in let _w5 = wkr_w64(p, 40, 7017490277454737266) in let _w6 = wkr_w64(p, 48, 7309464650988351086) in let _w7 = wkr_w64(p, 56, 9016897425909112686) in let _s8 = wkr_sb(p, 64, 10) in let _s9 = wkr_sb(p, 65, 0) in 65;
+  let _w0 = buf_set_u64(p, 0, 7018360988809241211) in let _w1 = buf_set_u64(p, 8, 7237123119748838252) in let _w2 = buf_set_u64(p, 16, 7233174017408639589) in let _w3 = buf_set_u64(p, 24, 8458146550293360479) in let _w4 = buf_set_u64(p, 32, 8243032265923520868) in let _w5 = buf_set_u64(p, 40, 7017490277454737266) in let _w6 = buf_set_u64(p, 48, 7309464650988351086) in let _w7 = buf_set_u64(p, 56, 9016897425909112686) in let _s8 = buf_set_u64(p, 64, 10) in 65;
 effect(mmap) fn mvr_s_j0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8247280737127965307) in let _w1 = wkr_w64(p, 8, 7306087010017240437) in let _w2 = wkr_w64(p, 16, 6873726019608656418) in let _w3 = wkr_w64(p, 24, 7238799038754877039) in let _w4 = wkr_w64(p, 32, 8029762151719793769) in let _s5 = wkr_sb(p, 40, 116) in let _s6 = wkr_sb(p, 41, 34) in let _s7 = wkr_sb(p, 42, 58) in let _s8 = wkr_sb(p, 43, 34) in let _s9 = wkr_sb(p, 44, 0) in 44;
+  let _w0 = buf_set_u64(p, 0, 8247280737127965307) in let _w1 = buf_set_u64(p, 8, 7306087010017240437) in let _w2 = buf_set_u64(p, 16, 6873726019608656418) in let _w3 = buf_set_u64(p, 24, 7238799038754877039) in let _w4 = buf_set_u64(p, 32, 8029762151719793769) in let _s5 = buf_set_u64(p, 40, 574235252) in 44;
 effect(mmap) fn mvr_s_j1(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7453285195679149090) in let _w1 = wkr_w64(p, 8, 8026363845708245358) in let _s2 = wkr_sb(p, 16, 117) in let _s3 = wkr_sb(p, 17, 110) in let _s4 = wkr_sb(p, 18, 116) in let _s5 = wkr_sb(p, 19, 34) in let _s6 = wkr_sb(p, 20, 58) in let _s7 = wkr_sb(p, 21, 0) in 21;
+  let _w0 = buf_set_u64(p, 0, 7453285195679149090) in let _w1 = buf_set_u64(p, 8, 8026363845708245358) in let _s2 = buf_set_u64(p, 16, 249686158965) in 21;
 effect(mmap) fn mvr_s_j2(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8606207838306902572) in let _w1 = wkr_w64(p, 8, 2482730745246998387) in let _s2 = wkr_sb(p, 16, 58) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 8606207838306902572) in let _w1 = buf_set_u64(p, 8, 2482730745246998387) in let _s2 = buf_set_u64(p, 16, 58) in 17;
 effect(mmap) fn mvr_s_j3(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7597416872071471660) in let _w1 = wkr_w64(p, 8, 7308324466020540260) in let _w2 = wkr_w64(p, 16, 4189038621173441375) in let _s3 = wkr_sb(p, 24, 0) in 24;
+  let _w0 = buf_set_u64(p, 0, 7597416872071471660) in let _w1 = buf_set_u64(p, 8, 7308324466020540260) in let _w2 = buf_set_u64(p, 16, 4189038621173441375) in let _s3 = wkr_sb(p, 24, 0) in 24;
 effect(mmap) fn mvr_s_j4(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7597416872071471660) in let _w1 = wkr_w64(p, 8, 8751164152642494308) in let _w2 = wkr_w64(p, 16, 4189038621173441375) in let _s3 = wkr_sb(p, 24, 0) in 24;
+  let _w0 = buf_set_u64(p, 0, 7597416872071471660) in let _w1 = buf_set_u64(p, 8, 8751164152642494308) in let _w2 = buf_set_u64(p, 16, 4189038621173441375) in let _s3 = wkr_sb(p, 24, 0) in 24;
 effect(mmap) fn mvr_s_j5(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7597416872071471660) in let _w1 = wkr_w64(p, 8, 6860167976090427236) in let _w2 = wkr_w64(p, 16, 16363432113958755) in 23;
+  let _w0 = buf_set_u64(p, 0, 7597416872071471660) in let _w1 = buf_set_u64(p, 8, 6860167976090427236) in let _w2 = buf_set_u64(p, 16, 16363432113958755) in 23;
 effect(mmap) fn mvr_s_j6(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7597416872071471660) in let _w1 = wkr_w64(p, 8, 6877671080252628836) in let _w2 = wkr_w64(p, 16, 16363432113958755) in 23;
+  let _w0 = buf_set_u64(p, 0, 7597416872071471660) in let _w1 = buf_set_u64(p, 8, 6877671080252628836) in let _w2 = buf_set_u64(p, 16, 16363432113958755) in 23;
 effect(mmap) fn mvr_s_j7(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8097858567100703276) in let _w1 = wkr_w64(p, 8, 2482730745246998379) in let _s2 = wkr_sb(p, 16, 58) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 8097858567100703276) in let _w1 = buf_set_u64(p, 8, 2482730745246998379) in let _s2 = buf_set_u64(p, 16, 58) in 17;
 effect(mmap) fn mvr_s_j8(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7306069457613627948) in let _w1 = wkr_w64(p, 8, 2482730745246998392) in let _s2 = wkr_sb(p, 16, 58) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 7306069457613627948) in let _w1 = buf_set_u64(p, 8, 2482730745246998392) in let _s2 = buf_set_u64(p, 16, 58) in 17;
 effect(mmap) fn mvr_s_j9(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8457602240380936748) in let _w1 = wkr_w64(p, 8, 8026363845640416368) in let _s2 = wkr_sb(p, 16, 117) in let _s3 = wkr_sb(p, 17, 110) in let _s4 = wkr_sb(p, 18, 116) in let _s5 = wkr_sb(p, 19, 34) in let _s6 = wkr_sb(p, 20, 58) in let _s7 = wkr_sb(p, 21, 0) in 21;
+  let _w0 = buf_set_u64(p, 0, 8457602240380936748) in let _w1 = buf_set_u64(p, 8, 8026363845640416368) in let _s2 = buf_set_u64(p, 16, 249686158965) in 21;
 effect(mmap) fn mvr_s_j10(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8385544646343008812) in let _w1 = wkr_w64(p, 8, 7160560054501662582) in let _s2 = wkr_sb(p, 16, 111) in let _s3 = wkr_sb(p, 17, 117) in let _s4 = wkr_sb(p, 18, 110) in let _s5 = wkr_sb(p, 19, 116) in let _s6 = wkr_sb(p, 20, 34) in let _s7 = wkr_sb(p, 21, 58) in let _s8 = wkr_sb(p, 22, 0) in 22;
+  let _w0 = buf_set_u64(p, 0, 8385544646343008812) in let _w1 = buf_set_u64(p, 8, 7160560054501662582) in let _s2 = buf_set_u64(p, 16, 63919656695151) in 22;
 effect(mmap) fn mvr_s_j11(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 6874014147209339436) in let _w1 = wkr_w64(p, 8, 7160565582157537634) in let _s2 = wkr_sb(p, 16, 111) in let _s3 = wkr_sb(p, 17, 117) in let _s4 = wkr_sb(p, 18, 110) in let _s5 = wkr_sb(p, 19, 116) in let _s6 = wkr_sb(p, 20, 34) in let _s7 = wkr_sb(p, 21, 58) in let _s8 = wkr_sb(p, 22, 0) in 22;
+  let _w0 = buf_set_u64(p, 0, 6874014147209339436) in let _w1 = buf_set_u64(p, 8, 7160565582157537634) in let _s2 = buf_set_u64(p, 16, 63919656695151) in 22;
 effect(mmap) fn mvr_s_j12(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 6875977883801887276) in let _w1 = wkr_w64(p, 8, 8820702735711298930) in let _w2 = wkr_w64(p, 16, 8315180351699772517) in let _s3 = wkr_sb(p, 24, 34) in let _s4 = wkr_sb(p, 25, 58) in let _s5 = wkr_sb(p, 26, 0) in 26;
+  let _w0 = buf_set_u64(p, 0, 6875977883801887276) in let _w1 = buf_set_u64(p, 8, 8820702735711298930) in let _w2 = buf_set_u64(p, 16, 8315180351699772517) in let _s3 = buf_set_u64(p, 24, 14882) in 26;
 effect(mmap) fn mvr_s_j13(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 6877671080252613164) in let _w1 = wkr_w64(p, 8, 8026363910131837286) in let _s2 = wkr_sb(p, 16, 117) in let _s3 = wkr_sb(p, 17, 110) in let _s4 = wkr_sb(p, 18, 116) in let _s5 = wkr_sb(p, 19, 34) in let _s6 = wkr_sb(p, 20, 58) in let _s7 = wkr_sb(p, 21, 0) in 21;
+  let _w0 = buf_set_u64(p, 0, 6877671080252613164) in let _w1 = buf_set_u64(p, 8, 8026363910131837286) in let _s2 = buf_set_u64(p, 16, 249686158965) in 21;
 effect(mmap) fn mvr_s_j14(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7741240723927015980) in let _w1 = wkr_w64(p, 8, 4189037512919966559) in let _s2 = wkr_sb(p, 16, 48) in let _s3 = wkr_sb(p, 17, 125) in let _s4 = wkr_sb(p, 18, 10) in let _s5 = wkr_sb(p, 19, 0) in 19;
+  let _w0 = buf_set_u64(p, 0, 7741240723927015980) in let _w1 = buf_set_u64(p, 8, 4189037512919966559) in let _s2 = buf_set_u64(p, 16, 687408) in 19;
 effect(mmap) fn mvr_st_n0(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7590585511334803789) in let _w1 = wkr_w64(p, 8, 7301229394845983854) in let _w2 = wkr_w64(p, 16, 3617570784323597684) in let _w3 = wkr_w64(p, 24, 7311705244154886189) in let _s4 = wkr_sb(p, 32, 0) in 32;
+  let _w0 = buf_set_u64(p, 0, 7590585511334803789) in let _w1 = buf_set_u64(p, 8, 7301229394845983854) in let _w2 = buf_set_u64(p, 16, 3617570784323597684) in let _w3 = buf_set_u64(p, 24, 7311705244154886189) in let _s4 = wkr_sb(p, 32, 0) in 32;
 effect(mmap) fn mvr_st_n1(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3328773026936682861) in let _w1 = wkr_w64(p, 8, 3921916612205162036) in let _s2 = wkr_sb(p, 16, 52) in let _s3 = wkr_sb(p, 17, 46) in let _s4 = wkr_sb(p, 18, 97) in let _s5 = wkr_sb(p, 19, 112) in let _s6 = wkr_sb(p, 20, 107) in let _s7 = wkr_sb(p, 21, 0) in 21;
+  let _w0 = buf_set_u64(p, 0, 3328773026936682861) in let _w1 = buf_set_u64(p, 8, 3921916612205162036) in let _s2 = buf_set_u64(p, 16, 461446917684) in 21;
 effect(mmap) fn mvr_st_n2(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3328773026936682861) in let _w1 = wkr_w64(p, 8, 7020655947705036340) in let _s2 = wkr_sb(p, 16, 114) in let _s3 = wkr_sb(p, 17, 121) in let _s4 = wkr_sb(p, 18, 46) in let _s5 = wkr_sb(p, 19, 97) in let _s6 = wkr_sb(p, 20, 112) in let _s7 = wkr_sb(p, 21, 107) in let _s8 = wkr_sb(p, 22, 0) in 22;
+  let _w0 = buf_set_u64(p, 0, 3328773026936682861) in let _w1 = buf_set_u64(p, 8, 7020655947705036340) in let _s2 = buf_set_u64(p, 16, 118130410944882) in 22;
 effect(mmap) fn mvr_st_n3(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3328773026936682861) in let _w1 = wkr_w64(p, 8, 8031173095738912308) in let _w2 = wkr_w64(p, 16, 3343206260038202669) in let _s3 = wkr_sb(p, 24, 97) in let _s4 = wkr_sb(p, 25, 112) in let _s5 = wkr_sb(p, 26, 107) in let _s6 = wkr_sb(p, 27, 0) in 27;
+  let _w0 = buf_set_u64(p, 0, 3328773026936682861) in let _w1 = buf_set_u64(p, 8, 8031173095738912308) in let _w2 = buf_set_u64(p, 16, 3343206260038202669) in let _s3 = buf_set_u64(p, 24, 7041121) in 27;
 effect(mmap) fn mvr_st_n4(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7813513830867564909) in let _w1 = wkr_w64(p, 8, 7002641623152733540) in let _s2 = wkr_sb(p, 16, 112) in let _s3 = wkr_sb(p, 17, 107) in let _s4 = wkr_sb(p, 18, 0) in 18;
+  let _w0 = buf_set_u64(p, 0, 7813513830867564909) in let _w1 = buf_set_u64(p, 8, 7002641623152733540) in let _s2 = buf_set_u64(p, 16, 27504) in 18;
 effect(mmap) fn mvr_st_n5(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7020035871520225645) in let _w1 = wkr_w64(p, 8, 7741794611599992180) in let _s2 = wkr_sb(p, 16, 0) in 16;
+  let _w0 = buf_set_u64(p, 0, 7020035871520225645) in let _w1 = buf_set_u64(p, 8, 7741794611599992180) in let _s2 = wkr_sb(p, 16, 0) in 16;
 effect(mmap) fn mvr_st_n6(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3978425819141910832) in let _w1 = wkr_w64(p, 8, 7378413942531504440) in let _w2 = wkr_w64(p, 16, 3978425819141910832) in let _w3 = wkr_w64(p, 24, 7378413942531504440) in let _w4 = wkr_w64(p, 32, 3978425819141910832) in let _w5 = wkr_w64(p, 40, 7378413942531504440) in let _w6 = wkr_w64(p, 48, 3978425819141910832) in let _w7 = wkr_w64(p, 56, 7378413942531504440) in let _s8 = wkr_sb(p, 64, 46) in let _s9 = wkr_sb(p, 65, 97) in let _s10 = wkr_sb(p, 66, 112) in let _s11 = wkr_sb(p, 67, 107) in let _s12 = wkr_sb(p, 68, 0) in 68;
+  let _w0 = buf_set_u64(p, 0, 3978425819141910832) in let _w1 = buf_set_u64(p, 8, 7378413942531504440) in let _w2 = buf_set_u64(p, 16, 3978425819141910832) in let _w3 = buf_set_u64(p, 24, 7378413942531504440) in let _w4 = buf_set_u64(p, 32, 3978425819141910832) in let _w5 = buf_set_u64(p, 40, 7378413942531504440) in let _w6 = buf_set_u64(p, 48, 3978425819141910832) in let _w7 = buf_set_u64(p, 56, 7378413942531504440) in let _s8 = buf_set_u64(p, 64, 1802527022) in 68;
 effect(mmap) fn mvr_st_n7(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3270846360566396206) in let _w1 = wkr_w64(p, 8, 8371685047998308961) in let _s2 = wkr_sb(p, 16, 109) in let _s3 = wkr_sb(p, 17, 112) in let _s4 = wkr_sb(p, 18, 0) in 18;
+  let _w0 = buf_set_u64(p, 0, 3270846360566396206) in let _w1 = buf_set_u64(p, 8, 8371685047998308961) in let _s2 = buf_set_u64(p, 16, 28781) in 18;
 effect(mmap) fn mvr_st_n8(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7741240722836583470) in let _w1 = wkr_w64(p, 8, 3472609792712782381) in let _w2 = wkr_w64(p, 16, 3472328296227689521) in let _w3 = wkr_w64(p, 24, 3257567299962482010) in let _w4 = wkr_w64(p, 32, 8535497146130397549) in let _s5 = wkr_sb(p, 40, 46) in let _s6 = wkr_sb(p, 41, 97) in let _s7 = wkr_sb(p, 42, 112) in let _s8 = wkr_sb(p, 43, 107) in let _s9 = wkr_sb(p, 44, 0) in 44;
+  let _w0 = buf_set_u64(p, 0, 7741240722836583470) in let _w1 = buf_set_u64(p, 8, 3472609792712782381) in let _w2 = buf_set_u64(p, 16, 3472328296227689521) in let _w3 = buf_set_u64(p, 24, 3257567299962482010) in let _w4 = buf_set_u64(p, 32, 8535497146130397549) in let _s5 = buf_set_u64(p, 40, 1802527022) in 44;
 
 fn mvr_lower(b:int) -> int = (b >= 65 && b <= 90) ? (b + 32) : b;
 fn mvr_is_digit(b:int) -> int = (b >= 48 && b <= 57) ? 1 : 0;
@@ -1219,13 +1219,13 @@ fn mvr_is_hex(b:int) -> int =
 // ctx layout (64 B): [0]=p, [8]=max_len, [16]=out_len, [24]=done
 effect(mmap) fn mvr_strlen_step(c:int, i:int) -> int =
   wkr_r64(c, 24) != 0 ? c :
-  (i >= wkr_r64(c, 8) ? (let _ = wkr_w64(c, 16, i) in let _2 = wkr_w64(c, 24, 1) in c) :
-   (wkr_ub(wkr_r64(c, 0), i) == 0 ? (let _ = wkr_w64(c, 16, i) in let _2 = wkr_w64(c, 24, 1) in c) : c));
+  (i >= wkr_r64(c, 8) ? (let _ = wkr_w64(c, 16, i) in let _2 = buf_set_u64(c, 24, 1) in c) :
+   (wkr_ub(wkr_r64(c, 0), i) == 0 ? (let _ = wkr_w64(c, 16, i) in let _2 = buf_set_u64(c, 24, 1) in c) : c));
 
 effect(mmap) fn mvr_strlen(p:int, maxn:int) -> int =
   let c = wkr_mmap_rw(32) in
   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, maxn) in
-  let _2 = wkr_w64(c, 16, maxn) in let _3 = wkr_w64(c, 24, 0) in
+  let _2 = wkr_w64(c, 16, maxn) in let _3 = buf_set_u64(c, 24, 0) in
   let _r = iterate(mvr_strlen_step, maxn, c) in
   wkr_r64(c, 16);
 
@@ -1242,7 +1242,7 @@ effect(mmap) fn mvr_eq_step(c:int, i:int) -> int =
 effect(mmap) fn mvr_eq_slice(a:int, off_a:int, b:int, n:int, ci:int) -> int =
   let c = wkr_mmap_rw(48) in
   let _0 = wkr_w64(c, 0, a) in let _1 = wkr_w64(c, 8, b) in
-  let _2 = wkr_w64(c, 16, n) in let _3 = wkr_w64(c, 24, 1) in
+  let _2 = wkr_w64(c, 16, n) in let _3 = buf_set_u64(c, 24, 1) in
   let _4 = wkr_w64(c, 32, off_a) in let _5 = wkr_w64(c, 40, ci) in
   let _r = iterate(mvr_eq_step, n, c) in
   wkr_r64(c, 24);
@@ -1274,7 +1274,7 @@ effect(mmap) fn mvr_contains_ci(hay:int, hlen:int, ndl:int, nlen:int) -> int =
    (let c = wkr_mmap_rw(48) in
     let _0 = wkr_w64(c, 0, hay) in let _1 = wkr_w64(c, 8, hlen) in
     let _2 = wkr_w64(c, 16, ndl) in let _3 = wkr_w64(c, 24, nlen) in
-    let _4 = wkr_w64(c, 32, 0) in let _5 = wkr_w64(c, 40, 1) in
+    let _4 = buf_set_u64(c, 32, 0) in let _5 = buf_set_u64(c, 40, 1) in
     let _r = iterate(mvr_find_step, (hlen - nlen) + 1, c) in
     wkr_r64(c, 32)));
 
@@ -1287,7 +1287,7 @@ effect(mmap) fn mvr_all_hex_step(c:int, i:int) -> int =
 effect(mmap) fn mvr_all_hex(p:int, off:int, n:int) -> int =
   let c = wkr_mmap_rw(32) in
   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, off) in
-  let _2 = wkr_w64(c, 16, n) in let _3 = wkr_w64(c, 24, 1) in
+  let _2 = wkr_w64(c, 16, n) in let _3 = buf_set_u64(c, 24, 1) in
   let _r = iterate(mvr_all_hex_step, n, c) in
   wkr_r64(c, 24);
 
@@ -1300,7 +1300,7 @@ effect(mmap) fn mvr_all_dig(p:int, off:int, n:int) -> int =
   n <= 0 ? 0 :
   (let c = wkr_mmap_rw(32) in
    let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, off) in
-   let _2 = wkr_w64(c, 16, n) in let _3 = wkr_w64(c, 24, 1) in
+   let _2 = wkr_w64(c, 16, n) in let _3 = buf_set_u64(c, 24, 1) in
    let _r = iterate(mvr_all_dig_step, n, c) in
    wkr_r64(c, 24));
 
@@ -1315,7 +1315,7 @@ effect(mmap) fn mvr_skip_dig_step(c:int, i:int) -> int =
 effect(mmap) fn mvr_skip_dig(p:int, start:int, end:int) -> int =
   let c = wkr_mmap_rw(32) in
   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, end) in
-  let _2 = wkr_w64(c, 16, start) in let _3 = wkr_w64(c, 24, 0) in
+  let _2 = wkr_w64(c, 16, start) in let _3 = buf_set_u64(c, 24, 0) in
   let _r = iterate(mvr_skip_dig_step, (end - start) + 1, c) in
   wkr_r64(c, 16);
 
@@ -1328,7 +1328,7 @@ effect(mmap) fn mvr_has_dot(p:int, start:int, end:int) -> int =
   start >= end ? 0 :
   (let c = wkr_mmap_rw(32) in
    let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, start) in
-   let _2 = wkr_w64(c, 16, end - start) in let _3 = wkr_w64(c, 24, 0) in
+   let _2 = wkr_w64(c, 16, end - start) in let _3 = buf_set_u64(c, 24, 0) in
    let _r = iterate(mvr_has_dot_step, end - start, c) in
    wkr_r64(c, 24));
 
@@ -1463,8 +1463,8 @@ effect(openat, fstat, close, mmap) fn mvr_scan_step(sc:int, i:int) -> int =
    nr <= 0 ? (let _ = wkr_w64(sc, 16, 1) in sc) :
    (let wc = wkr_r64(sc, 56) in
     let _0 = wkr_w64(wc, 8, nr) in
-    let _1 = wkr_w64(wc, 16, 0) in
-    let _2 = wkr_w64(wc, 24, 0) in
+    let _1 = buf_set_u64(wc, 16, 0) in
+    let _2 = buf_set_u64(wc, 24, 0) in
     let _w = iterate(mvr_walk_step, 1500, wc) in sc));
 
 effect(openat, fstat, close, mmap) fn mvr_scan_dir(dir_p:int, dlen:int, in_dev:int, ct:int) -> int =
@@ -1480,7 +1480,7 @@ effect(openat, fstat, close, mmap) fn mvr_scan_dir(dir_p:int, dlen:int, in_dev:i
    let _w6 = wkr_w64(wc, 72, st_buf) in
    let sc = wkr_mmap_rw(64) in
    let _s0 = wkr_w64(sc, 0, dfd) in let _s1 = wkr_w64(sc, 8, buf) in
-   let _s2 = wkr_w64(sc, 16, 0) in let _s3 = wkr_w64(sc, 56, wc) in
+   let _s2 = buf_set_u64(sc, 16, 0) in let _s3 = wkr_w64(sc, 56, wc) in
    let _r = iterate(mvr_scan_step, 64, sc) in
    let _cl = wkr_close(dfd) in 0);
 
@@ -1552,93 +1552,93 @@ effect(write, mmap) fn mvr_selftest() -> int =
 // NEVER reads privkey.pem contents (secret_bytes_read=0, writes=0).
 
 effect(mmap) fn fap_s_flag(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3275354315289931053) in let _w1 = wkr_w64(p, 8, 8083243849955373921) in let _w2 = wkr_w64(p, 16, 8388068008465425778) in let _s3 = wkr_sb(p, 24, 0) in 24;
+  let _w0 = buf_set_u64(p, 0, 3275354315289931053) in let _w1 = buf_set_u64(p, 8, 8083243849955373921) in let _w2 = buf_set_u64(p, 16, 8388068008465425778) in let _s3 = wkr_sb(p, 24, 0) in 24;
 effect(mmap) fn fap_s_flag_root(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 45) in let _2 = wkr_sb(p, 2, 114) in let _3 = wkr_sb(p, 3, 111) in let _4 = wkr_sb(p, 4, 111) in let _5 = wkr_sb(p, 5, 116) in let _6 = wkr_sb(p, 6, 0) in 6;
+  let _0 = buf_set_u64(p, 0, 128021959945517) in 6;
 effect(mmap) fn fap_s_flag_st(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3275354315289931053) in let _w1 = wkr_w64(p, 8, 8083243849955373921) in let _w2 = wkr_w64(p, 16, 8388068008465425778) in let _w3 = wkr_w64(p, 24, 8315180270263563053) in let _s4 = wkr_sb(p, 32, 116) in let _s5 = wkr_sb(p, 33, 0) in 33;
+  let _w0 = buf_set_u64(p, 0, 3275354315289931053) in let _w1 = buf_set_u64(p, 8, 8083243849955373921) in let _w2 = buf_set_u64(p, 16, 8388068008465425778) in let _w3 = buf_set_u64(p, 24, 8315180270263563053) in let _s4 = buf_set_u64(p, 32, 116) in 33;
 effect(mmap) fn fap_s_jwks(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605241746735) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 3419194702731113332) in let _w3 = wkr_w64(p, 24, 7017568567410188643) in let _s4 = wkr_sb(p, 32, 108) in let _s5 = wkr_sb(p, 33, 46) in let _s6 = wkr_sb(p, 34, 106) in let _s7 = wkr_sb(p, 35, 115) in let _s8 = wkr_sb(p, 36, 111) in let _s9 = wkr_sb(p, 37, 110) in let _s10 = wkr_sb(p, 38, 0) in 38;
+  let _w0 = buf_set_u64(p, 0, 8098436605241746735) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 3419194702731113332) in let _w3 = buf_set_u64(p, 24, 7017568567410188643) in let _s4 = buf_set_u64(p, 32, 121424956763756) in 38;
 effect(mmap) fn fap_s_cjwks(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8101259051840665135) in let _w1 = wkr_w64(p, 8, 7090204225407511855) in let _w2 = wkr_w64(p, 16, 7147058077565806433) in let _w3 = wkr_w64(p, 24, 7002372221548392047) in let _w4 = wkr_w64(p, 32, 8029462264273204341) in let _w5 = wkr_w64(p, 40, 8316510704918292846) in let _s6 = wkr_sb(p, 48, 111) in let _s7 = wkr_sb(p, 49, 110) in let _s8 = wkr_sb(p, 50, 0) in 50;
+  let _w0 = buf_set_u64(p, 0, 8101259051840665135) in let _w1 = buf_set_u64(p, 8, 7090204225407511855) in let _w2 = buf_set_u64(p, 16, 7147058077565806433) in let _w3 = buf_set_u64(p, 24, 7002372221548392047) in let _w4 = buf_set_u64(p, 32, 8029462264273204341) in let _w5 = buf_set_u64(p, 40, 8316510704918292846) in let _s6 = buf_set_u64(p, 48, 28271) in 50;
 effect(mmap) fn fap_s_mcp_c(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605241746735) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 8387221397292675956) in let _w3 = wkr_w64(p, 24, 7867634018012193581) in let _w4 = wkr_w64(p, 32, 7017293680774901859) in let _w5 = wkr_w64(p, 40, 3345441649034097516) in let _w6 = wkr_w64(p, 48, 7164220358720971619) in let _w7 = wkr_w64(p, 56, 7882830067505127784) in let _s8 = wkr_sb(p, 64, 0) in 64;
+  let _w0 = buf_set_u64(p, 0, 8098436605241746735) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 8387221397292675956) in let _w3 = buf_set_u64(p, 24, 7867634018012193581) in let _w4 = buf_set_u64(p, 32, 7017293680774901859) in let _w5 = buf_set_u64(p, 40, 3345441649034097516) in let _w6 = buf_set_u64(p, 48, 7164220358720971619) in let _w7 = buf_set_u64(p, 56, 7882830067505127784) in let _s8 = wkr_sb(p, 64, 0) in 64;
 effect(mmap) fn fap_s_mcp_k(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605241746735) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 8387221397292675956) in let _w3 = wkr_w64(p, 24, 7867634018012193581) in let _w4 = wkr_w64(p, 32, 7017293680774901859) in let _w5 = wkr_w64(p, 40, 3345441649034097516) in let _w6 = wkr_w64(p, 48, 7743492549539488611) in let _s7 = wkr_sb(p, 56, 101) in let _s8 = wkr_sb(p, 57, 121) in let _s9 = wkr_sb(p, 58, 46) in let _s10 = wkr_sb(p, 59, 112) in let _s11 = wkr_sb(p, 60, 101) in let _s12 = wkr_sb(p, 61, 109) in let _s13 = wkr_sb(p, 62, 0) in 62;
+  let _w0 = buf_set_u64(p, 0, 8098436605241746735) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 8387221397292675956) in let _w3 = buf_set_u64(p, 24, 7867634018012193581) in let _w4 = buf_set_u64(p, 32, 7017293680774901859) in let _w5 = buf_set_u64(p, 40, 3345441649034097516) in let _w6 = buf_set_u64(p, 48, 7743492549539488611) in let _s7 = buf_set_u64(p, 56, 120282441218405) in 62;
 effect(mmap) fn fap_s_auth_c(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605241746735) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 8387221397292675956) in let _w3 = wkr_w64(p, 24, 7867634018012193581) in let _w4 = wkr_w64(p, 32, 3344050770812956771) in let _w5 = wkr_w64(p, 40, 8751457666430102631) in let _w6 = wkr_w64(p, 48, 3414681993531978867) in let _w7 = wkr_w64(p, 56, 7593465222953465190) in let _s8 = wkr_sb(p, 64, 110) in let _s9 = wkr_sb(p, 65, 46) in let _s10 = wkr_sb(p, 66, 112) in let _s11 = wkr_sb(p, 67, 101) in let _s12 = wkr_sb(p, 68, 109) in let _s13 = wkr_sb(p, 69, 0) in 69;
+  let _w0 = buf_set_u64(p, 0, 8098436605241746735) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 8387221397292675956) in let _w3 = buf_set_u64(p, 24, 7867634018012193581) in let _w4 = buf_set_u64(p, 32, 3344050770812956771) in let _w5 = buf_set_u64(p, 40, 8751457666430102631) in let _w6 = buf_set_u64(p, 48, 3414681993531978867) in let _w7 = buf_set_u64(p, 56, 7593465222953465190) in let _s8 = buf_set_u64(p, 64, 469853285998) in 69;
 effect(mmap) fn fap_s_auth_k(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605241746735) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 8387221397292675956) in let _w3 = wkr_w64(p, 24, 7867634018012193581) in let _w4 = wkr_w64(p, 32, 3344050770812956771) in let _w5 = wkr_w64(p, 40, 8751457666430102631) in let _w6 = wkr_w64(p, 48, 3414681993531978867) in let _w7 = wkr_w64(p, 56, 3348819310149202544) in let _s8 = wkr_sb(p, 64, 112) in let _s9 = wkr_sb(p, 65, 101) in let _s10 = wkr_sb(p, 66, 109) in let _s11 = wkr_sb(p, 67, 0) in 67;
+  let _w0 = buf_set_u64(p, 0, 8098436605241746735) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 8387221397292675956) in let _w3 = buf_set_u64(p, 24, 7867634018012193581) in let _w4 = buf_set_u64(p, 32, 3344050770812956771) in let _w5 = buf_set_u64(p, 40, 8751457666430102631) in let _w6 = buf_set_u64(p, 48, 3414681993531978867) in let _w7 = buf_set_u64(p, 56, 3348819310149202544) in let _s8 = buf_set_u64(p, 64, 7169392) in 67;
 effect(mmap) fn fap_s_kh(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605526699823) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 7310030993676530548) in let _w3 = wkr_w64(p, 24, 7594879246291399790) in let _w4 = wkr_w64(p, 32, 7811035540029779815) in let _w5 = wkr_w64(p, 40, 8606218820370326885) in let _w6 = wkr_w64(p, 48, 32497661460897646) in 55;
+  let _w0 = buf_set_u64(p, 0, 8098436605526699823) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 7310030993676530548) in let _w3 = buf_set_u64(p, 24, 7594879246291399790) in let _w4 = buf_set_u64(p, 32, 7811035540029779815) in let _w5 = buf_set_u64(p, 40, 8606218820370326885) in let _w6 = buf_set_u64(p, 48, 32497661460897646) in 55;
 effect(mmap) fn fap_s_r_jwks(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3274226249695982693) in let _w1 = wkr_w64(p, 8, 8389754650527688055) in let _w2 = wkr_w64(p, 16, 7147058039062409075) in let _w3 = wkr_w64(p, 24, 7809632533312663137) in let _s4 = wkr_sb(p, 32, 46) in let _s5 = wkr_sb(p, 33, 106) in let _s6 = wkr_sb(p, 34, 115) in let _s7 = wkr_sb(p, 35, 111) in let _s8 = wkr_sb(p, 36, 110) in let _s9 = wkr_sb(p, 37, 0) in 37;
+  let _w0 = buf_set_u64(p, 0, 3274226249695982693) in let _w1 = buf_set_u64(p, 8, 8389754650527688055) in let _w2 = buf_set_u64(p, 16, 7147058039062409075) in let _w3 = buf_set_u64(p, 24, 7809632533312663137) in let _s4 = buf_set_u64(p, 32, 474316237358) in 37;
 effect(mmap) fn fap_s_r_cjwks(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3418352462953865590) in let _w1 = wkr_w64(p, 8, 7017282731934507885) in let _w2 = wkr_w64(p, 16, 8026311133825492327) in let _w3 = wkr_w64(p, 24, 8458091518927991918) in let _w4 = wkr_w64(p, 32, 7957700431141890164) in let _w5 = wkr_w64(p, 40, 8030879308151087977) in let _s6 = wkr_sb(p, 48, 110) in let _s7 = wkr_sb(p, 49, 0) in 49;
+  let _w0 = buf_set_u64(p, 0, 3418352462953865590) in let _w1 = buf_set_u64(p, 8, 7017282731934507885) in let _w2 = buf_set_u64(p, 16, 8026311133825492327) in let _w3 = buf_set_u64(p, 24, 8458091518927991918) in let _w4 = buf_set_u64(p, 32, 7957700431141890164) in let _w5 = buf_set_u64(p, 40, 8030879308151087977) in let _s6 = buf_set_u64(p, 48, 110) in 49;
 effect(mmap) fn fap_s_r_mcp_c(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3274226249695982693) in let _w1 = wkr_w64(p, 8, 8389754650527688055) in let _w2 = wkr_w64(p, 16, 3275354315289931635) in let _w3 = wkr_w64(p, 24, 7164434755137725795) in let _w4 = wkr_w64(p, 32, 7809631459536744048) in let _w5 = wkr_w64(p, 40, 7146769941196405107) in let _w6 = wkr_w64(p, 48, 7521975015720759139) in let _w7 = wkr_w64(p, 56, 30792304951191905) in 63;
+  let _w0 = buf_set_u64(p, 0, 3274226249695982693) in let _w1 = buf_set_u64(p, 8, 8389754650527688055) in let _w2 = buf_set_u64(p, 16, 3275354315289931635) in let _w3 = buf_set_u64(p, 24, 7164434755137725795) in let _w4 = buf_set_u64(p, 32, 7809631459536744048) in let _w5 = buf_set_u64(p, 40, 7146769941196405107) in let _w6 = buf_set_u64(p, 48, 7521975015720759139) in let _w7 = buf_set_u64(p, 56, 30792304951191905) in 63;
 effect(mmap) fn fap_s_r_mcp_k(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3274226249695982693) in let _w1 = wkr_w64(p, 8, 8389754650527688055) in let _w2 = wkr_w64(p, 16, 3275354315289931635) in let _w3 = wkr_w64(p, 24, 7164434755137725795) in let _w4 = wkr_w64(p, 32, 7809631459536744048) in let _w5 = wkr_w64(p, 40, 7146769941196405107) in let _w6 = wkr_w64(p, 48, 7308065015602360163) in let _s7 = wkr_sb(p, 56, 121) in let _s8 = wkr_sb(p, 57, 46) in let _s9 = wkr_sb(p, 58, 112) in let _s10 = wkr_sb(p, 59, 101) in let _s11 = wkr_sb(p, 60, 109) in let _s12 = wkr_sb(p, 61, 0) in 61;
+  let _w0 = buf_set_u64(p, 0, 3274226249695982693) in let _w1 = buf_set_u64(p, 8, 8389754650527688055) in let _w2 = buf_set_u64(p, 16, 3275354315289931635) in let _w3 = buf_set_u64(p, 24, 7164434755137725795) in let _w4 = buf_set_u64(p, 32, 7809631459536744048) in let _w5 = buf_set_u64(p, 40, 7146769941196405107) in let _w6 = buf_set_u64(p, 48, 7308065015602360163) in let _s7 = buf_set_u64(p, 56, 469853286009) in 61;
 effect(mmap) fn fap_s_r_auth_c(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3274226249695982693) in let _w1 = wkr_w64(p, 8, 8389754650527688055) in let _w2 = wkr_w64(p, 16, 3275354315289931635) in let _w3 = wkr_w64(p, 24, 7164434755137725795) in let _w4 = wkr_w64(p, 32, 7434994884230065520) in let _w5 = wkr_w64(p, 40, 8320808695871205228) in let _w6 = wkr_w64(p, 48, 7363213193405883764) in let _w7 = wkr_w64(p, 56, 7955997317699234933) in let _s8 = wkr_sb(p, 64, 46) in let _s9 = wkr_sb(p, 65, 112) in let _s10 = wkr_sb(p, 66, 101) in let _s11 = wkr_sb(p, 67, 109) in let _s12 = wkr_sb(p, 68, 0) in 68;
+  let _w0 = buf_set_u64(p, 0, 3274226249695982693) in let _w1 = buf_set_u64(p, 8, 8389754650527688055) in let _w2 = buf_set_u64(p, 16, 3275354315289931635) in let _w3 = buf_set_u64(p, 24, 7164434755137725795) in let _w4 = buf_set_u64(p, 32, 7434994884230065520) in let _w5 = buf_set_u64(p, 40, 8320808695871205228) in let _w6 = buf_set_u64(p, 48, 7363213193405883764) in let _w7 = buf_set_u64(p, 56, 7955997317699234933) in let _s8 = buf_set_u64(p, 64, 1835364398) in 68;
 effect(mmap) fn fap_s_r_auth_k(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3274226249695982693) in let _w1 = wkr_w64(p, 8, 8389754650527688055) in let _w2 = wkr_w64(p, 16, 3275354315289931635) in let _w3 = wkr_w64(p, 24, 7164434755137725795) in let _w4 = wkr_w64(p, 32, 7434994884230065520) in let _w5 = wkr_w64(p, 40, 8320808695871205228) in let _w6 = wkr_w64(p, 48, 8083789133785163124) in let _w7 = wkr_w64(p, 56, 8083531857678199154) in let _s8 = wkr_sb(p, 64, 101) in let _s9 = wkr_sb(p, 65, 109) in let _s10 = wkr_sb(p, 66, 0) in 66;
+  let _w0 = buf_set_u64(p, 0, 3274226249695982693) in let _w1 = buf_set_u64(p, 8, 8389754650527688055) in let _w2 = buf_set_u64(p, 16, 3275354315289931635) in let _w3 = buf_set_u64(p, 24, 7164434755137725795) in let _w4 = buf_set_u64(p, 32, 7434994884230065520) in let _w5 = buf_set_u64(p, 40, 8320808695871205228) in let _w6 = buf_set_u64(p, 48, 8083789133785163124) in let _w7 = buf_set_u64(p, 56, 8083531857678199154) in let _s8 = buf_set_u64(p, 64, 28005) in 66;
 effect(mmap) fn fap_s_r_kh(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3274226249697095791) in let _w1 = wkr_w64(p, 8, 8389754650527688055) in let _w2 = wkr_w64(p, 16, 7954890152741121907) in let _w3 = wkr_w64(p, 24, 7451599682962403188) in let _w4 = wkr_w64(p, 32, 7308328855408962863) in let _w5 = wkr_w64(p, 40, 7959953386439144549) in let _s6 = wkr_sb(p, 48, 95) in let _s7 = wkr_sb(p, 49, 104) in let _s8 = wkr_sb(p, 50, 111) in let _s9 = wkr_sb(p, 51, 115) in let _s10 = wkr_sb(p, 52, 116) in let _s11 = wkr_sb(p, 53, 115) in let _s12 = wkr_sb(p, 54, 0) in 54;
+  let _w0 = buf_set_u64(p, 0, 3274226249697095791) in let _w1 = buf_set_u64(p, 8, 8389754650527688055) in let _w2 = buf_set_u64(p, 16, 7954890152741121907) in let _w3 = buf_set_u64(p, 24, 7451599682962403188) in let _w4 = buf_set_u64(p, 32, 7308328855408962863) in let _w5 = buf_set_u64(p, 40, 7959953386439144549) in let _s6 = buf_set_u64(p, 48, 126943990081631) in 54;
 effect(mmap) fn fap_s_k_keys(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 34) in let _1 = wkr_sb(p, 1, 107) in let _2 = wkr_sb(p, 2, 101) in let _3 = wkr_sb(p, 3, 121) in let _4 = wkr_sb(p, 4, 115) in let _5 = wkr_sb(p, 5, 34) in let _6 = wkr_sb(p, 6, 0) in 6;
+  let _0 = buf_set_u64(p, 0, 37879353273122) in 6;
 effect(mmap) fn fap_s_k_kid(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 34) in let _1 = wkr_sb(p, 1, 107) in let _2 = wkr_sb(p, 2, 105) in let _3 = wkr_sb(p, 3, 100) in let _4 = wkr_sb(p, 4, 34) in let _5 = wkr_sb(p, 5, 0) in 5;
+  let _0 = buf_set_u64(p, 0, 147713518370) in 5;
 effect(mmap) fn fap_s_k_use(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 34) in let _1 = wkr_sb(p, 1, 117) in let _2 = wkr_sb(p, 2, 115) in let _3 = wkr_sb(p, 3, 101) in let _4 = wkr_sb(p, 4, 34) in let _5 = wkr_sb(p, 5, 0) in 5;
+  let _0 = buf_set_u64(p, 0, 147730953506) in 5;
 effect(mmap) fn fap_s_k_sig(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 34) in let _1 = wkr_sb(p, 1, 115) in let _2 = wkr_sb(p, 2, 105) in let _3 = wkr_sb(p, 3, 103) in let _4 = wkr_sb(p, 4, 34) in let _5 = wkr_sb(p, 5, 0) in 5;
+  let _0 = buf_set_u64(p, 0, 147763852066) in 5;
 effect(mmap) fn fap_s_st_ok(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4189037568637739643) in let _w1 = wkr_w64(p, 8, 4189021007339748187) in let _w2 = wkr_w64(p, 16, 8319593459584428834) in let _w3 = wkr_w64(p, 24, 2479066063107138149) in let _s4 = wkr_sb(p, 32, 125) in let _s5 = wkr_sb(p, 33, 93) in let _s6 = wkr_sb(p, 34, 125) in let _s7 = wkr_sb(p, 35, 0) in 35;
+  let _w0 = buf_set_u64(p, 0, 4189037568637739643) in let _w1 = buf_set_u64(p, 8, 4189021007339748187) in let _w2 = buf_set_u64(p, 16, 8319593459584428834) in let _w3 = buf_set_u64(p, 24, 2479066063107138149) in let _s4 = buf_set_u64(p, 32, 8215933) in 35;
 effect(mmap) fn fap_s_st_nokid(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4189037568637739643) in let _w1 = wkr_w64(p, 8, 4189022149968821083) in let _w2 = wkr_w64(p, 16, 9033514014292407074) in let _s3 = wkr_sb(p, 24, 0) in 24;
+  let _w0 = buf_set_u64(p, 0, 4189037568637739643) in let _w1 = buf_set_u64(p, 8, 4189022149968821083) in let _w2 = buf_set_u64(p, 16, 9033514014292407074) in let _s3 = wkr_sb(p, 24, 0) in 24;
 effect(mmap) fn fap_s_st_enc(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4189037568637739643) in let _w1 = wkr_w64(p, 8, 4189021007339748187) in let _w2 = wkr_w64(p, 16, 8319593459584428834) in let _w3 = wkr_w64(p, 24, 2477945600628892261) in let _s4 = wkr_sb(p, 32, 125) in let _s5 = wkr_sb(p, 33, 93) in let _s6 = wkr_sb(p, 34, 125) in let _s7 = wkr_sb(p, 35, 0) in 35;
+  let _w0 = buf_set_u64(p, 0, 4189037568637739643) in let _w1 = buf_set_u64(p, 8, 4189021007339748187) in let _w2 = buf_set_u64(p, 16, 8319593459584428834) in let _w3 = buf_set_u64(p, 24, 2477945600628892261) in let _s4 = buf_set_u64(p, 32, 8215933) in 35;
 effect(mmap) fn fap_s_st_empty(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 123) in let _1 = wkr_sb(p, 1, 125) in let _2 = wkr_sb(p, 2, 0) in 2;
+  let _0 = buf_set_u64(p, 0, 32123) in 2;
 effect(mmap) fn fap_s_st_pass(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 5999180994178272326) in let _w1 = wkr_w64(p, 8, 4995143307057448275) in let _w2 = wkr_w64(p, 16, 6007613097345895494) in let _w3 = wkr_w64(p, 24, 4419248691589041221) in let _w4 = wkr_w64(p, 32, 3904398914418327888) in let _s5 = wkr_sb(p, 40, 10) in let _s6 = wkr_sb(p, 41, 0) in 41;
+  let _w0 = buf_set_u64(p, 0, 5999180994178272326) in let _w1 = buf_set_u64(p, 8, 4995143307057448275) in let _w2 = buf_set_u64(p, 16, 6007613097345895494) in let _w3 = buf_set_u64(p, 24, 4419248691589041221) in let _w4 = buf_set_u64(p, 32, 3904398914418327888) in let _s5 = buf_set_u64(p, 40, 10) in 41;
 effect(mmap) fn fap_s_st_fail(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 5999180994178272326) in let _w1 = wkr_w64(p, 8, 4995143307057448275) in let _w2 = wkr_w64(p, 16, 6007613097345895494) in let _w3 = wkr_w64(p, 24, 4419248691589041221) in let _s4 = wkr_sb(p, 32, 70) in let _s5 = wkr_sb(p, 33, 65) in let _s6 = wkr_sb(p, 34, 73) in let _s7 = wkr_sb(p, 35, 76) in let _s8 = wkr_sb(p, 36, 10) in let _s9 = wkr_sb(p, 37, 0) in 37;
+  let _w0 = buf_set_u64(p, 0, 5999180994178272326) in let _w1 = buf_set_u64(p, 8, 4995143307057448275) in let _w2 = buf_set_u64(p, 16, 6007613097345895494) in let _w3 = buf_set_u64(p, 24, 4419248691589041221) in let _s4 = buf_set_u64(p, 32, 44229542214) in 37;
 effect(mmap) fn fap_s_j0(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 123) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 111) in let _3 = wkr_sb(p, 3, 107) in let _4 = wkr_sb(p, 4, 34) in let _5 = wkr_sb(p, 5, 58) in let _6 = wkr_sb(p, 6, 0) in 6;
+  let _0 = buf_set_u64(p, 0, 63919505744507) in 6;
 effect(mmap) fn fap_s_true(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 116) in let _1 = wkr_sb(p, 1, 114) in let _2 = wkr_sb(p, 2, 117) in let _3 = wkr_sb(p, 3, 101) in let _4 = wkr_sb(p, 4, 0) in 4;
+  let _0 = buf_set_u64(p, 0, 1702195828) in 4;
 effect(mmap) fn fap_s_false(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 102) in let _1 = wkr_sb(p, 1, 97) in let _2 = wkr_sb(p, 2, 108) in let _3 = wkr_sb(p, 3, 115) in let _4 = wkr_sb(p, 4, 101) in let _5 = wkr_sb(p, 5, 0) in 5;
+  let _0 = buf_set_u64(p, 0, 435728179558) in 5;
 effect(mmap) fn fap_s_j1(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4189022085448540716) in let _w1 = wkr_w64(p, 8, 7957683951322362402) in let _w2 = wkr_w64(p, 16, 7811042145906686316) in let _w3 = wkr_w64(p, 24, 7647723643722033001) in let _w4 = wkr_w64(p, 32, 4189028729494924151) in let _s5 = wkr_sb(p, 40, 0) in 40;
+  let _w0 = buf_set_u64(p, 0, 4189022085448540716) in let _w1 = buf_set_u64(p, 8, 7957683951322362402) in let _w2 = buf_set_u64(p, 16, 7811042145906686316) in let _w3 = buf_set_u64(p, 24, 7647723643722033001) in let _w4 = buf_set_u64(p, 32, 4189028729494924151) in let _s5 = wkr_sb(p, 40, 0) in 40;
 effect(mmap) fn fap_s_j2(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7088511243906589228) in let _s1 = wkr_sb(p, 8, 121) in let _s2 = wkr_sb(p, 9, 116) in let _s3 = wkr_sb(p, 10, 101) in let _s4 = wkr_sb(p, 11, 115) in let _s5 = wkr_sb(p, 12, 34) in let _s6 = wkr_sb(p, 13, 58) in let _s7 = wkr_sb(p, 14, 0) in 14;
+  let _w0 = buf_set_u64(p, 0, 7088511243906589228) in let _s1 = buf_set_u64(p, 8, 63919639327865) in 14;
 effect(mmap) fn fap_s_j3(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8030609103219008044) in let _w1 = wkr_w64(p, 8, 8025259966399668076) in let _s2 = wkr_sb(p, 16, 107) in let _s3 = wkr_sb(p, 17, 34) in let _s4 = wkr_sb(p, 18, 58) in let _s5 = wkr_sb(p, 19, 0) in 19;
+  let _w0 = buf_set_u64(p, 0, 8030609103219008044) in let _w1 = buf_set_u64(p, 8, 8025259966399668076) in let _s2 = buf_set_u64(p, 16, 3809899) in 19;
 effect(mmap) fn fap_s_j4(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8030609103219008044) in let _w1 = wkr_w64(p, 8, 7088511243906604908) in let _s2 = wkr_sb(p, 16, 121) in let _s3 = wkr_sb(p, 17, 116) in let _s4 = wkr_sb(p, 18, 101) in let _s5 = wkr_sb(p, 19, 115) in let _s6 = wkr_sb(p, 20, 34) in let _s7 = wkr_sb(p, 21, 58) in let _s8 = wkr_sb(p, 22, 0) in 22;
+  let _w0 = buf_set_u64(p, 0, 8030609103219008044) in let _w1 = buf_set_u64(p, 8, 7088511243906604908) in let _s2 = buf_set_u64(p, 16, 63919639327865) in 22;
 effect(mmap) fn fap_s_j5(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7305787956834148908) in let _w1 = wkr_w64(p, 8, 16363393474589810) in 15;
+  let _w0 = buf_set_u64(p, 0, 7305787956834148908) in let _w1 = buf_set_u64(p, 8, 16363393474589810) in 15;
 effect(mmap) fn fap_s_j6(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7305787956834148908) in let _w1 = wkr_w64(p, 8, 8315180351699776626) in let _s2 = wkr_sb(p, 16, 34) in let _s3 = wkr_sb(p, 17, 58) in let _s4 = wkr_sb(p, 18, 0) in 18;
+  let _w0 = buf_set_u64(p, 0, 7305787956834148908) in let _w1 = buf_set_u64(p, 8, 8315180351699776626) in let _s2 = buf_set_u64(p, 16, 14882) in 18;
 effect(mmap) fn fap_s_j7(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7308039756647834156) in let _s1 = wkr_sb(p, 8, 121) in let _s2 = wkr_sb(p, 9, 95) in let _s3 = wkr_sb(p, 10, 111) in let _s4 = wkr_sb(p, 11, 107) in let _s5 = wkr_sb(p, 12, 34) in let _s6 = wkr_sb(p, 13, 58) in let _s7 = wkr_sb(p, 14, 0) in 14;
+  let _w0 = buf_set_u64(p, 0, 7308039756647834156) in let _s1 = buf_set_u64(p, 8, 63919505760121) in 14;
 effect(mmap) fn fap_s_j8(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8458146511487574572) in let _w1 = wkr_w64(p, 8, 6878248310686050420) in let _s2 = wkr_sb(p, 16, 111) in let _s3 = wkr_sb(p, 17, 107) in let _s4 = wkr_sb(p, 18, 34) in let _s5 = wkr_sb(p, 19, 58) in let _s6 = wkr_sb(p, 20, 0) in 20;
+  let _w0 = buf_set_u64(p, 0, 8458146511487574572) in let _w1 = buf_set_u64(p, 8, 6878248310686050420) in let _s2 = buf_set_u64(p, 16, 975334255) in 20;
 effect(mmap) fn fap_s_j9(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8458146511487574572) in let _w1 = wkr_w64(p, 8, 6878248310686050420) in let _w2 = wkr_w64(p, 16, 16363427667933538) in 23;
+  let _w0 = buf_set_u64(p, 0, 8458146511487574572) in let _w1 = buf_set_u64(p, 8, 6878248310686050420) in let _w2 = buf_set_u64(p, 16, 16363427667933538) in 23;
 effect(mmap) fn fap_s_j10(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8458146511487574572) in let _w1 = wkr_w64(p, 8, 8025266537497585780) in let _s2 = wkr_sb(p, 16, 107) in let _s3 = wkr_sb(p, 17, 34) in let _s4 = wkr_sb(p, 18, 58) in let _s5 = wkr_sb(p, 19, 0) in 19;
+  let _w0 = buf_set_u64(p, 0, 8458146511487574572) in let _w1 = buf_set_u64(p, 8, 8025266537497585780) in let _s2 = buf_set_u64(p, 16, 3809899) in 19;
 effect(mmap) fn fap_s_j11(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 6876565001518916140) in let _w1 = wkr_w64(p, 8, 7741511233952771944) in let _s2 = wkr_sb(p, 16, 34) in let _s3 = wkr_sb(p, 17, 58) in let _s4 = wkr_sb(p, 18, 0) in 18;
+  let _w0 = buf_set_u64(p, 0, 6876565001518916140) in let _w1 = buf_set_u64(p, 8, 7741511233952771944) in let _s2 = buf_set_u64(p, 16, 14882) in 18;
 effect(mmap) fn fap_s_j12(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 6876565001518916140) in let _w1 = wkr_w64(p, 8, 8746658375786524520) in let _s2 = wkr_sb(p, 16, 116) in let _s3 = wkr_sb(p, 17, 101) in let _s4 = wkr_sb(p, 18, 115) in let _s5 = wkr_sb(p, 19, 34) in let _s6 = wkr_sb(p, 20, 58) in let _s7 = wkr_sb(p, 21, 0) in 21;
+  let _w0 = buf_set_u64(p, 0, 6876565001518916140) in let _w1 = buf_set_u64(p, 8, 8746658375786524520) in let _s2 = buf_set_u64(p, 16, 249686091124) in 21;
 effect(mmap) fn fap_s_j13(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8316850424063926828) in let _w1 = wkr_w64(p, 8, 2478217241492025439) in let _s2 = wkr_sb(p, 16, 58) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 8316850424063926828) in let _w1 = buf_set_u64(p, 8, 2478217241492025439) in let _s2 = buf_set_u64(p, 16, 58) in 17;
 effect(mmap) fn fap_s_j14(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8316850424063926828) in let _w1 = wkr_w64(p, 8, 4189029769229071455) in let _w2 = wkr_w64(p, 16, 7310014432550202423) in let _w3 = wkr_w64(p, 24, 6877952606851981172) in let _w4 = wkr_w64(p, 32, 3184108855938344306) in let _w5 = wkr_w64(p, 40, 2482439370270996258) in let _s6 = wkr_sb(p, 48, 58) in let _s7 = wkr_sb(p, 49, 48) in let _s8 = wkr_sb(p, 50, 125) in let _s9 = wkr_sb(p, 51, 10) in let _s10 = wkr_sb(p, 52, 0) in 52;
+  let _w0 = buf_set_u64(p, 0, 8316850424063926828) in let _w1 = buf_set_u64(p, 8, 4189029769229071455) in let _w2 = buf_set_u64(p, 16, 7310014432550202423) in let _w3 = buf_set_u64(p, 24, 6877952606851981172) in let _w4 = buf_set_u64(p, 32, 3184108855938344306) in let _w5 = buf_set_u64(p, 40, 2482439370270996258) in let _s6 = buf_set_u64(p, 48, 175976506) in 52;
 
 effect(mmap) fn fap_validate_jwks_buf(buf:int, blen:int) -> int =
   blen < 10 ? 0 :
@@ -1769,55 +1769,55 @@ effect(write, mmap) fn fap_selftest() -> int =
 // mcp-webagents-fleet-sync local prerequisites without taking locks or writing.
 
 effect(mmap) fn fsp_s_flag(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3275354315289931053) in let _w1 = wkr_w64(p, 8, 7310028485419759987) in let _s2 = wkr_sb(p, 16, 102) in let _s3 = wkr_sb(p, 17, 108) in let _s4 = wkr_sb(p, 18, 105) in let _s5 = wkr_sb(p, 19, 103) in let _s6 = wkr_sb(p, 20, 104) in let _s7 = wkr_sb(p, 21, 116) in let _s8 = wkr_sb(p, 22, 0) in 22;
+  let _w0 = buf_set_u64(p, 0, 3275354315289931053) in let _w1 = buf_set_u64(p, 8, 7310028485419759987) in let _s2 = buf_set_u64(p, 16, 127991760383078) in 22;
 effect(mmap) fn fsp_s_flag_st(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3275354315289931053) in let _w1 = wkr_w64(p, 8, 7310028485419759987) in let _w2 = wkr_w64(p, 16, 8299417680074075238) in let _w3 = wkr_w64(p, 24, 32777976880196709) in 31;
+  let _w0 = buf_set_u64(p, 0, 3275354315289931053) in let _w1 = buf_set_u64(p, 8, 7310028485419759987) in let _w2 = buf_set_u64(p, 16, 8299417680074075238) in let _w3 = buf_set_u64(p, 24, 32777976880196709) in 31;
 effect(mmap) fn fsp_s_rel_env(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605526699823) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 7310030993676530548) in let _w3 = wkr_w64(p, 24, 7018134777289995374) in let _s4 = wkr_sb(p, 32, 115) in let _s5 = wkr_sb(p, 33, 101) in let _s6 = wkr_sb(p, 34, 46) in let _s7 = wkr_sb(p, 35, 101) in let _s8 = wkr_sb(p, 36, 110) in let _s9 = wkr_sb(p, 37, 118) in let _s10 = wkr_sb(p, 38, 0) in 38;
+  let _w0 = buf_set_u64(p, 0, 8098436605526699823) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 7310030993676530548) in let _w3 = buf_set_u64(p, 24, 7018134777289995374) in let _s4 = buf_set_u64(p, 32, 130216516019571) in 38;
 effect(mmap) fn fsp_s_rec(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605526699823) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 7310030993676530548) in let _w3 = wkr_w64(p, 24, 8100131176262366318) in let _w4 = wkr_w64(p, 32, 8387221397292675956) in let _w5 = wkr_w64(p, 40, 7594034821364806189) in let _w6 = wkr_w64(p, 48, 7310030993676395884) in let _s7 = wkr_sb(p, 56, 110) in let _s8 = wkr_sb(p, 57, 116) in let _s9 = wkr_sb(p, 58, 46) in let _s10 = wkr_sb(p, 59, 115) in let _s11 = wkr_sb(p, 60, 104) in let _s12 = wkr_sb(p, 61, 0) in 61;
+  let _w0 = buf_set_u64(p, 0, 8098436605526699823) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 7310030993676530548) in let _w3 = buf_set_u64(p, 24, 8100131176262366318) in let _w4 = buf_set_u64(p, 32, 8387221397292675956) in let _w5 = buf_set_u64(p, 40, 7594034821364806189) in let _w6 = buf_set_u64(p, 48, 7310030993676395884) in let _s7 = buf_set_u64(p, 56, 448609023086) in 61;
 effect(mmap) fn fsp_s_topo(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8098436605526699823) in let _w1 = wkr_w64(p, 8, 7954877984780154669) in let _w2 = wkr_w64(p, 16, 7310030993676530548) in let _w3 = wkr_w64(p, 24, 8100131176262366318) in let _w4 = wkr_w64(p, 32, 8387221397292675956) in let _w5 = wkr_w64(p, 40, 7453295134204982317) in let _s6 = wkr_sb(p, 48, 121) in let _s7 = wkr_sb(p, 49, 46) in let _s8 = wkr_sb(p, 50, 112) in let _s9 = wkr_sb(p, 51, 121) in let _s10 = wkr_sb(p, 52, 0) in 52;
+  let _w0 = buf_set_u64(p, 0, 8098436605526699823) in let _w1 = buf_set_u64(p, 8, 7954877984780154669) in let _w2 = buf_set_u64(p, 16, 7310030993676530548) in let _w3 = buf_set_u64(p, 24, 8100131176262366318) in let _w4 = buf_set_u64(p, 32, 8387221397292675956) in let _w5 = buf_set_u64(p, 40, 7453295134204982317) in let _s6 = buf_set_u64(p, 48, 2037395065) in 52;
 effect(mmap) fn fsp_s_pend(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7091318039309809199) in let _w1 = wkr_w64(p, 8, 7090204225407511855) in let _w2 = wkr_w64(p, 16, 7363230859679590241) in let _w3 = wkr_w64(p, 24, 7954887665938425196) in let _w4 = wkr_w64(p, 32, 8030604425866144100) in let _w5 = wkr_w64(p, 40, 7651174241738714989) in let _s6 = wkr_sb(p, 48, 115) in let _s7 = wkr_sb(p, 49, 111) in let _s8 = wkr_sb(p, 50, 110) in let _s9 = wkr_sb(p, 51, 0) in 51;
+  let _w0 = buf_set_u64(p, 0, 7091318039309809199) in let _w1 = buf_set_u64(p, 8, 7090204225407511855) in let _w2 = buf_set_u64(p, 16, 7363230859679590241) in let _w3 = buf_set_u64(p, 24, 7954887665938425196) in let _w4 = buf_set_u64(p, 32, 8030604425866144100) in let _w5 = buf_set_u64(p, 40, 7651174241738714989) in let _s6 = buf_set_u64(p, 48, 7237491) in 51;
 effect(mmap) fn fsp_s_r_rel_env(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3274226249697095791) in let _w1 = wkr_w64(p, 8, 8389754650527688055) in let _w2 = wkr_w64(p, 16, 7954890152741121907) in let _w3 = wkr_w64(p, 24, 8314037903335501684) in let _s4 = wkr_sb(p, 32, 101) in let _s5 = wkr_sb(p, 33, 46) in let _s6 = wkr_sb(p, 34, 101) in let _s7 = wkr_sb(p, 35, 110) in let _s8 = wkr_sb(p, 36, 118) in let _s9 = wkr_sb(p, 37, 0) in 37;
+  let _w0 = buf_set_u64(p, 0, 3274226249697095791) in let _w1 = buf_set_u64(p, 8, 8389754650527688055) in let _w2 = buf_set_u64(p, 16, 7954890152741121907) in let _w3 = buf_set_u64(p, 24, 8314037903335501684) in let _s4 = buf_set_u64(p, 32, 508658265701) in 37;
 effect(mmap) fn fsp_s_r_rec(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3274226249697095791) in let _w1 = wkr_w64(p, 8, 8389754650527688055) in let _w2 = wkr_w64(p, 16, 7954890152741121907) in let _w3 = wkr_w64(p, 24, 8390322045806915444) in let _w4 = wkr_w64(p, 32, 3275354315289931635) in let _w5 = wkr_w64(p, 40, 7811884354617173362) in let _w6 = wkr_w64(p, 48, 7954890152741121381) in let _s7 = wkr_sb(p, 56, 116) in let _s8 = wkr_sb(p, 57, 46) in let _s9 = wkr_sb(p, 58, 115) in let _s10 = wkr_sb(p, 59, 104) in let _s11 = wkr_sb(p, 60, 0) in 60;
+  let _w0 = buf_set_u64(p, 0, 3274226249697095791) in let _w1 = buf_set_u64(p, 8, 8389754650527688055) in let _w2 = buf_set_u64(p, 16, 7954890152741121907) in let _w3 = buf_set_u64(p, 24, 8390322045806915444) in let _w4 = buf_set_u64(p, 32, 3275354315289931635) in let _w5 = buf_set_u64(p, 40, 7811884354617173362) in let _w6 = buf_set_u64(p, 48, 7954890152741121381) in let _s7 = buf_set_u64(p, 56, 1752378996) in 60;
 effect(mmap) fn fsp_s_r_topo(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3274226249697095791) in let _w1 = wkr_w64(p, 8, 8389754650527688055) in let _w2 = wkr_w64(p, 16, 7954890152741121907) in let _w3 = wkr_w64(p, 24, 8390322045806915444) in let _w4 = wkr_w64(p, 32, 3275354315289931635) in let _w5 = wkr_w64(p, 40, 8748083312707268468) in let _s6 = wkr_sb(p, 48, 46) in let _s7 = wkr_sb(p, 49, 112) in let _s8 = wkr_sb(p, 50, 121) in let _s9 = wkr_sb(p, 51, 0) in 51;
+  let _w0 = buf_set_u64(p, 0, 3274226249697095791) in let _w1 = buf_set_u64(p, 8, 8389754650527688055) in let _w2 = buf_set_u64(p, 16, 7954890152741121907) in let _w3 = buf_set_u64(p, 24, 8390322045806915444) in let _w4 = buf_set_u64(p, 32, 3275354315289931635) in let _w5 = buf_set_u64(p, 40, 8748083312707268468) in let _s6 = buf_set_u64(p, 48, 7958574) in 51;
 effect(mmap) fn fsp_s_r_pend(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3414407380873666934) in let _w1 = wkr_w64(p, 8, 7017282731934507885) in let _w2 = wkr_w64(p, 16, 7810982776641840487) in let _w3 = wkr_w64(p, 24, 7236833183737865573) in let _w4 = wkr_w64(p, 32, 7885647298672684649) in let _w5 = wkr_w64(p, 40, 8316510713743504495) in let _s6 = wkr_sb(p, 48, 111) in let _s7 = wkr_sb(p, 49, 110) in let _s8 = wkr_sb(p, 50, 0) in 50;
+  let _w0 = buf_set_u64(p, 0, 3414407380873666934) in let _w1 = buf_set_u64(p, 8, 7017282731934507885) in let _w2 = buf_set_u64(p, 16, 7810982776641840487) in let _w3 = buf_set_u64(p, 24, 7236833183737865573) in let _w4 = buf_set_u64(p, 32, 7885647298672684649) in let _w5 = buf_set_u64(p, 40, 8316510713743504495) in let _s6 = buf_set_u64(p, 48, 28271) in 50;
 effect(mmap) fn fsp_s_key(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4702397202491786061) in let _w1 = wkr_w64(p, 8, 4995159748208641351) in let _w2 = wkr_w64(p, 16, 5711513503790089548) in let _s3 = wkr_sb(p, 24, 77) in let _s4 = wkr_sb(p, 25, 77) in let _s5 = wkr_sb(p, 26, 73) in let _s6 = wkr_sb(p, 27, 84) in let _s7 = wkr_sb(p, 28, 61) in let _s8 = wkr_sb(p, 29, 0) in 29;
+  let _w0 = buf_set_u64(p, 0, 4702397202491786061) in let _w1 = buf_set_u64(p, 8, 4995159748208641351) in let _w2 = buf_set_u64(p, 16, 5711513503790089548) in let _s3 = buf_set_u64(p, 24, 263407095117) in 29;
 effect(mmap) fn fsp_s_st_ok(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4702397202491786061) in let _w1 = wkr_w64(p, 8, 4995159748208641351) in let _w2 = wkr_w64(p, 16, 5711513503790089548) in let _w3 = wkr_w64(p, 24, 3616725015720447309) in let _w4 = wkr_w64(p, 32, 7005692505135330355) in let _w5 = wkr_w64(p, 40, 3616725192101094242) in let _w6 = wkr_w64(p, 48, 7005692505135330355) in let _w7 = wkr_w64(p, 56, 3616725192101094242) in let _s8 = wkr_sb(p, 64, 51) in let _s9 = wkr_sb(p, 65, 52) in let _s10 = wkr_sb(p, 66, 53) in let _s11 = wkr_sb(p, 67, 54) in let _s12 = wkr_sb(p, 68, 55) in let _s13 = wkr_sb(p, 69, 10) in let _s14 = wkr_sb(p, 70, 0) in 70;
+  let _w0 = buf_set_u64(p, 0, 4702397202491786061) in let _w1 = buf_set_u64(p, 8, 4995159748208641351) in let _w2 = buf_set_u64(p, 16, 5711513503790089548) in let _w3 = buf_set_u64(p, 24, 3616725015720447309) in let _w4 = buf_set_u64(p, 32, 7005692505135330355) in let _w5 = buf_set_u64(p, 40, 3616725192101094242) in let _w6 = buf_set_u64(p, 48, 7005692505135330355) in let _w7 = buf_set_u64(p, 56, 3616725192101094242) in let _s8 = buf_set_u64(p, 64, 11232248935475) in 70;
 effect(mmap) fn fsp_s_st_short(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4702397202491786061) in let _w1 = wkr_w64(p, 8, 4995159748208641351) in let _w2 = wkr_w64(p, 16, 5711513503790089548) in let _w3 = wkr_w64(p, 24, 3616725015720447309) in let _w4 = wkr_w64(p, 32, 7005692505135330355) in let _s5 = wkr_sb(p, 40, 98) in let _s6 = wkr_sb(p, 41, 99) in let _s7 = wkr_sb(p, 42, 100) in let _s8 = wkr_sb(p, 43, 101) in let _s9 = wkr_sb(p, 44, 102) in let _s10 = wkr_sb(p, 45, 10) in let _s11 = wkr_sb(p, 46, 0) in 46;
+  let _w0 = buf_set_u64(p, 0, 4702397202491786061) in let _w1 = buf_set_u64(p, 8, 4995159748208641351) in let _w2 = buf_set_u64(p, 16, 5711513503790089548) in let _w3 = buf_set_u64(p, 24, 3616725015720447309) in let _w4 = buf_set_u64(p, 32, 7005692505135330355) in let _s5 = buf_set_u64(p, 40, 11434904019810) in 46;
 effect(mmap) fn fsp_s_st_badhex(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4702397202491786061) in let _w1 = wkr_w64(p, 8, 4995159748208641351) in let _w2 = wkr_w64(p, 16, 5711513503790089548) in let _w3 = wkr_w64(p, 24, 3616725015720447309) in let _w4 = wkr_w64(p, 32, 7005692505135330355) in let _w5 = wkr_w64(p, 40, 3616725192101094242) in let _w6 = wkr_w64(p, 48, 7005692505135330355) in let _w7 = wkr_w64(p, 56, 3616725192101094242) in let _s8 = wkr_sb(p, 64, 51) in let _s9 = wkr_sb(p, 65, 52) in let _s10 = wkr_sb(p, 66, 53) in let _s11 = wkr_sb(p, 67, 54) in let _s12 = wkr_sb(p, 68, 122) in let _s13 = wkr_sb(p, 69, 10) in let _s14 = wkr_sb(p, 70, 0) in 70;
+  let _w0 = buf_set_u64(p, 0, 4702397202491786061) in let _w1 = buf_set_u64(p, 8, 4995159748208641351) in let _w2 = buf_set_u64(p, 16, 5711513503790089548) in let _w3 = buf_set_u64(p, 24, 3616725015720447309) in let _w4 = buf_set_u64(p, 32, 7005692505135330355) in let _w5 = buf_set_u64(p, 40, 3616725192101094242) in let _w6 = buf_set_u64(p, 48, 7005692505135330355) in let _w7 = buf_set_u64(p, 56, 3616725192101094242) in let _s8 = buf_set_u64(p, 64, 11520011744307) in 70;
 effect(mmap) fn fsp_s_st_nokey(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 3544400330299561039) in let _w1 = wkr_w64(p, 8, 4123106164818064178) in let _w2 = wkr_w64(p, 16, 3544445492402545249) in let _w3 = wkr_w64(p, 24, 4123106164818064178) in let _w4 = wkr_w64(p, 32, 3544445492402545249) in let _w5 = wkr_w64(p, 40, 2875455727481650) in 47;
+  let _w0 = buf_set_u64(p, 0, 3544400330299561039) in let _w1 = buf_set_u64(p, 8, 4123106164818064178) in let _w2 = buf_set_u64(p, 16, 3544445492402545249) in let _w3 = buf_set_u64(p, 24, 4123106164818064178) in let _w4 = buf_set_u64(p, 32, 3544445492402545249) in let _w5 = buf_set_u64(p, 40, 2875455727481650) in 47;
 effect(mmap) fn fsp_s_st_pass(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 6436593107986631750) in let _w1 = wkr_w64(p, 8, 5496156615090324302) in let _w2 = wkr_w64(p, 16, 5495890589176579913) in let _w3 = wkr_w64(p, 24, 4706329042985768006) in let _w4 = wkr_w64(p, 32, 2874326166557523) in 39;
+  let _w0 = buf_set_u64(p, 0, 6436593107986631750) in let _w1 = buf_set_u64(p, 8, 5496156615090324302) in let _w2 = buf_set_u64(p, 16, 5495890589176579913) in let _w3 = buf_set_u64(p, 24, 4706329042985768006) in let _w4 = buf_set_u64(p, 32, 2874326166557523) in 39;
 effect(mmap) fn fsp_s_st_fail(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 6436593107986631750) in let _w1 = wkr_w64(p, 8, 5496156615090324302) in let _w2 = wkr_w64(p, 16, 5495890589176579913) in let _w3 = wkr_w64(p, 24, 4703514293218661446) in let _s4 = wkr_sb(p, 32, 73) in let _s5 = wkr_sb(p, 33, 76) in let _s6 = wkr_sb(p, 34, 10) in let _s7 = wkr_sb(p, 35, 0) in 35;
+  let _w0 = buf_set_u64(p, 0, 6436593107986631750) in let _w1 = buf_set_u64(p, 8, 5496156615090324302) in let _w2 = buf_set_u64(p, 16, 5495890589176579913) in let _w3 = buf_set_u64(p, 24, 4703514293218661446) in let _s4 = buf_set_u64(p, 32, 674889) in 35;
 effect(mmap) fn fsp_s_j0(p:int) -> int =
-  let _0 = wkr_sb(p, 0, 123) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 111) in let _3 = wkr_sb(p, 3, 107) in let _4 = wkr_sb(p, 4, 34) in let _5 = wkr_sb(p, 5, 58) in let _6 = wkr_sb(p, 6, 0) in 6;
+  let _0 = buf_set_u64(p, 0, 63919505744507) in 6;
 effect(mmap) fn fsp_s_j1(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 4189022085448540716) in let _w1 = wkr_w64(p, 8, 7957683951322362402) in let _w2 = wkr_w64(p, 16, 7811042145906686316) in let _w3 = wkr_w64(p, 24, 8224184396025456489) in let _w4 = wkr_w64(p, 32, 7304668666847915109) in let _w5 = wkr_w64(p, 40, 16363393474590318) in 47;
+  let _w0 = buf_set_u64(p, 0, 4189022085448540716) in let _w1 = buf_set_u64(p, 8, 7957683951322362402) in let _w2 = buf_set_u64(p, 16, 7811042145906686316) in let _w3 = buf_set_u64(p, 24, 8224184396025456489) in let _w4 = buf_set_u64(p, 32, 7304668666847915109) in let _w5 = buf_set_u64(p, 40, 16363393474590318) in 47;
 effect(mmap) fn fsp_s_j2(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8314037903335498284) in let _w1 = wkr_w64(p, 8, 8388356097741905765) in let _w2 = wkr_w64(p, 16, 4189021007360652895) in let _s3 = wkr_sb(p, 24, 0) in 24;
+  let _w0 = buf_set_u64(p, 0, 8314037903335498284) in let _w1 = buf_set_u64(p, 8, 8388356097741905765) in let _w2 = buf_set_u64(p, 16, 4189021007360652895) in let _s3 = wkr_sb(p, 24, 0) in 24;
 effect(mmap) fn fsp_s_j3(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7164786529887461932) in let _w1 = wkr_w64(p, 8, 2480198475529415785) in let _s2 = wkr_sb(p, 16, 58) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 7164786529887461932) in let _w1 = buf_set_u64(p, 8, 2480198475529415785) in let _s2 = buf_set_u64(p, 16, 58) in 17;
 effect(mmap) fn fsp_s_j4(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8028914764391653932) in let _w1 = wkr_w64(p, 8, 16363393474591079) in 15;
+  let _w0 = buf_set_u64(p, 0, 8028914764391653932) in let _w1 = buf_set_u64(p, 8, 16363393474591079) in 15;
 effect(mmap) fn fsp_s_j5(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 7956000642037719596) in let _w1 = wkr_w64(p, 8, 7954891196368707431) in let _s2 = wkr_sb(p, 16, 116) in let _s3 = wkr_sb(p, 17, 34) in let _s4 = wkr_sb(p, 18, 58) in let _s5 = wkr_sb(p, 19, 0) in 19;
+  let _w0 = buf_set_u64(p, 0, 7956000642037719596) in let _w1 = buf_set_u64(p, 8, 7954891196368707431) in let _s2 = buf_set_u64(p, 16, 3809908) in 19;
 effect(mmap) fn fsp_s_j6(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8316850424063926828) in let _w1 = wkr_w64(p, 8, 2478217241492025439) in let _s2 = wkr_sb(p, 16, 58) in let _s3 = wkr_sb(p, 17, 0) in 17;
+  let _w0 = buf_set_u64(p, 0, 8316850424063926828) in let _w1 = buf_set_u64(p, 8, 2478217241492025439) in let _s2 = buf_set_u64(p, 16, 58) in 17;
 effect(mmap) fn fsp_s_j7(p:int) -> int =
-  let _w0 = wkr_w64(p, 0, 8316850424063926828) in let _w1 = wkr_w64(p, 8, 4189029769229071455) in let _w2 = wkr_w64(p, 16, 7310014432550202420) in let _w3 = wkr_w64(p, 24, 6877952606851981172) in let _w4 = wkr_w64(p, 32, 3184108855938344306) in let _w5 = wkr_w64(p, 40, 2482439370270996258) in let _s6 = wkr_sb(p, 48, 58) in let _s7 = wkr_sb(p, 49, 48) in let _s8 = wkr_sb(p, 50, 125) in let _s9 = wkr_sb(p, 51, 10) in let _s10 = wkr_sb(p, 52, 0) in 52;
+  let _w0 = buf_set_u64(p, 0, 8316850424063926828) in let _w1 = buf_set_u64(p, 8, 4189029769229071455) in let _w2 = buf_set_u64(p, 16, 7310014432550202420) in let _w3 = buf_set_u64(p, 24, 6877952606851981172) in let _w4 = buf_set_u64(p, 32, 3184108855938344306) in let _w5 = buf_set_u64(p, 40, 2482439370270996258) in let _s6 = buf_set_u64(p, 48, 175976506) in 52;
 
 // Validates that buf contains "MCP_WEBAGENTS_RELEASE_COMMIT=" followed by 40 lowercase hex chars.
 // ctx layout (32 B): [0]=buf, [8]=blen, [16]=key_p, [24]=found
@@ -1836,7 +1836,7 @@ effect(mmap) fn fsp_valid_release_env_buf(buf:int, blen:int) -> int =
   (let kp = wkr_mmap_rw(48) in let _k = fsp_s_key(kp) in
    let c = wkr_mmap_rw(32) in
    let _0 = wkr_w64(c, 0, buf) in let _1 = wkr_w64(c, 8, blen) in
-   let _2 = wkr_w64(c, 16, kp) in let _3 = wkr_w64(c, 24, 0) in
+   let _2 = wkr_w64(c, 16, kp) in let _3 = buf_set_u64(c, 24, 0) in
    let _r = iterate(fsp_find_commit_step, blen - 68, c) in
    wkr_r64(c, 24));
 
@@ -1940,23 +1940,23 @@ effect(mmap) fn rhc_s_r_hdir(b:int) -> int =
 effect(mmap) fn rhc_s_r_cdir(b:int) -> int =
   let _0 = wkr_sb(b, 0, 118) in let _1 = wkr_sb(b, 1, 97) in let _2 = wkr_sb(b, 2, 114) in let _3 = wkr_sb(b, 3, 47) in let _4 = wkr_sb(b, 4, 108) in let _5 = wkr_sb(b, 5, 105) in let _6 = wkr_sb(b, 6, 98) in let _7 = wkr_sb(b, 7, 47) in let _8 = wkr_sb(b, 8, 109) in let _9 = wkr_sb(b, 9, 99) in let _10 = wkr_sb(b, 10, 112) in let _11 = wkr_sb(b, 11, 45) in let _12 = wkr_sb(b, 12, 119) in let _13 = wkr_sb(b, 13, 101) in let _14 = wkr_sb(b, 14, 98) in let _15 = wkr_sb(b, 15, 97) in let _16 = wkr_sb(b, 16, 103) in let _17 = wkr_sb(b, 17, 101) in let _18 = wkr_sb(b, 18, 110) in let _19 = wkr_sb(b, 19, 116) in let _20 = wkr_sb(b, 20, 115) in let _21 = wkr_sb(b, 21, 47) in let _22 = wkr_sb(b, 22, 114) in let _23 = wkr_sb(b, 23, 117) in let _24 = wkr_sb(b, 24, 110) in let _25 = wkr_sb(b, 25, 116) in let _26 = wkr_sb(b, 26, 105) in let _27 = wkr_sb(b, 27, 109) in let _28 = wkr_sb(b, 28, 101) in let _29 = wkr_sb(b, 29, 47) in let _30 = wkr_sb(b, 30, 114) in let _31 = wkr_sb(b, 31, 101) in let _32 = wkr_sb(b, 32, 109) in let _33 = wkr_sb(b, 33, 111) in let _34 = wkr_sb(b, 34, 116) in let _35 = wkr_sb(b, 35, 101) in let _36 = wkr_sb(b, 36, 95) in let _37 = wkr_sb(b, 37, 99) in let _38 = wkr_sb(b, 38, 97) in let _39 = wkr_sb(b, 39, 112) in let _40 = wkr_sb(b, 40, 97) in let _41 = wkr_sb(b, 41, 98) in let _42 = wkr_sb(b, 42, 105) in let _43 = wkr_sb(b, 43, 108) in let _44 = wkr_sb(b, 44, 105) in let _45 = wkr_sb(b, 45, 116) in let _46 = wkr_sb(b, 46, 105) in let _47 = wkr_sb(b, 47, 101) in let _48 = wkr_sb(b, 48, 115) in let _z = wkr_sb(b, 49, 0) in 49 + (_z & 0);
 effect(mmap) fn rhc_s_j0(b:int) -> int =
-  let _0 = wkr_sb(b, 0, 123) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 111) in let _3 = wkr_sb(b, 3, 107) in let _4 = wkr_sb(b, 4, 34) in let _5 = wkr_sb(b, 5, 58) in 6;
+  let _0 = buf_set_u64(b, 0, 63919505744507) in 6;
 effect(mmap) fn rhc_s_j1(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 4189022085448540716) in let _w1 = wkr_w64(b, 8, 7957683951322362402) in let _w2 = wkr_w64(b, 16, 7811042145906686316) in let _w3 = wkr_w64(b, 24, 8296241990063384425) in let _w4 = wkr_w64(b, 32, 7741511238179975779) in let _s5 = wkr_sb(b, 40, 34) in let _s6 = wkr_sb(b, 41, 58) in 42;
+  let _w0 = buf_set_u64(b, 0, 4189022085448540716) in let _w1 = buf_set_u64(b, 8, 7957683951322362402) in let _w2 = buf_set_u64(b, 16, 7811042145906686316) in let _w3 = buf_set_u64(b, 24, 8296241990063384425) in let _w4 = buf_set_u64(b, 32, 7741511238179975779) in let _s5 = buf_set_u64(b, 40, 14882) in 42;
 effect(mmap) fn rhc_s_j2(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8314037903335498284) in let _w1 = wkr_w64(b, 8, 7741511246736088933) in let _s2 = wkr_sb(b, 16, 34) in let _s3 = wkr_sb(b, 17, 58) in 18;
+  let _w0 = buf_set_u64(b, 0, 8314037903335498284) in let _w1 = buf_set_u64(b, 8, 7741511246736088933) in let _s2 = buf_set_u64(b, 16, 14882) in 18;
 effect(mmap) fn rhc_s_j3(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7526760042811892268) in let _w1 = wkr_w64(b, 8, 2480198475529675871) in let _s2 = wkr_sb(b, 16, 58) in 17;
+  let _w0 = buf_set_u64(b, 0, 7526760042811892268) in let _w1 = buf_set_u64(b, 8, 2480198475529675871) in let _s2 = wkr_sb(b, 16, 58) in 17;
 effect(mmap) fn rhc_s_j4(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7594299807928361516) in let _s1 = wkr_sb(b, 8, 114) in let _s2 = wkr_sb(b, 9, 95) in let _s3 = wkr_sb(b, 10, 111) in let _s4 = wkr_sb(b, 11, 107) in let _s5 = wkr_sb(b, 12, 34) in let _s6 = wkr_sb(b, 13, 58) in 14;
+  let _w0 = buf_set_u64(b, 0, 7594299807928361516) in let _s1 = buf_set_u64(b, 8, 63919505760114) in 14;
 effect(mmap) fn rhc_s_j5(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8316850424063926828) in let _w1 = wkr_w64(b, 8, 2478217241492025439) in let _s2 = wkr_sb(b, 16, 58) in 17;
+  let _w0 = buf_set_u64(b, 0, 8316850424063926828) in let _w1 = buf_set_u64(b, 8, 2478217241492025439) in let _s2 = wkr_sb(b, 16, 58) in 17;
 effect(mmap) fn rhc_s_j6(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8316850424063926828) in let _w1 = wkr_w64(b, 8, 4189029769229071455) in let _w2 = wkr_w64(b, 16, 7310014432550202420) in let _w3 = wkr_w64(b, 24, 6877952606851981172) in let _w4 = wkr_w64(b, 32, 3184108855938344306) in let _w5 = wkr_w64(b, 40, 2482439370270996258) in let _s6 = wkr_sb(b, 48, 58) in let _s7 = wkr_sb(b, 49, 48) in let _s8 = wkr_sb(b, 50, 125) in let _s9 = wkr_sb(b, 51, 10) in 52;
+  let _w0 = buf_set_u64(b, 0, 8316850424063926828) in let _w1 = buf_set_u64(b, 8, 4189029769229071455) in let _w2 = buf_set_u64(b, 16, 7310014432550202420) in let _w3 = buf_set_u64(b, 24, 6877952606851981172) in let _w4 = buf_set_u64(b, 32, 3184108855938344306) in let _w5 = buf_set_u64(b, 40, 2482439370270996258) in let _s6 = buf_set_u64(b, 48, 175976506) in 52;
 effect(mmap) fn rhc_s_st_pass(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 5214963121928357202) in let _w1 = wkr_w64(b, 8, 4702707200161497413) in let _w2 = wkr_w64(b, 16, 5063543861197228099) in let _w3 = wkr_w64(b, 24, 4995441227278534988) in let _w4 = wkr_w64(b, 32, 5781870213235754572) in let _w5 = wkr_w64(b, 40, 735827498638725953) in 48;
+  let _w0 = buf_set_u64(b, 0, 5214963121928357202) in let _w1 = buf_set_u64(b, 8, 4702707200161497413) in let _w2 = buf_set_u64(b, 16, 5063543861197228099) in let _w3 = buf_set_u64(b, 24, 4995441227278534988) in let _w4 = buf_set_u64(b, 32, 5781870213235754572) in let _w5 = buf_set_u64(b, 40, 735827498638725953) in 48;
 effect(mmap) fn rhc_s_st_fail(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 5214963121928357202) in let _w1 = wkr_w64(b, 8, 4702707200161497413) in let _w2 = wkr_w64(b, 16, 5063543861197228099) in let _w3 = wkr_w64(b, 24, 4995441227278534988) in let _w4 = wkr_w64(b, 32, 5061294272856475212) in let _s5 = wkr_sb(b, 40, 65) in let _s6 = wkr_sb(b, 41, 73) in let _s7 = wkr_sb(b, 42, 76) in let _s8 = wkr_sb(b, 43, 10) in 44;
+  let _w0 = buf_set_u64(b, 0, 5214963121928357202) in let _w1 = buf_set_u64(b, 8, 4702707200161497413) in let _w2 = buf_set_u64(b, 16, 5063543861197228099) in let _w3 = buf_set_u64(b, 24, 4995441227278534988) in let _w4 = buf_set_u64(b, 32, 5061294272856475212) in let _s5 = buf_set_u64(b, 40, 172771649) in 44;
 
 effect(openat) fn rhc_open_dir_nf(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
 
@@ -2049,23 +2049,23 @@ effect(mmap) fn rcr_s_r_idx_dir(b:int) -> int =
 effect(mmap) fn rcr_s_r_db(b:int) -> int =
   let _0 = wkr_sb(b, 0, 118) in let _1 = wkr_sb(b, 1, 97) in let _2 = wkr_sb(b, 2, 114) in let _3 = wkr_sb(b, 3, 47) in let _4 = wkr_sb(b, 4, 108) in let _5 = wkr_sb(b, 5, 105) in let _6 = wkr_sb(b, 6, 98) in let _7 = wkr_sb(b, 7, 47) in let _8 = wkr_sb(b, 8, 109) in let _9 = wkr_sb(b, 9, 99) in let _10 = wkr_sb(b, 10, 112) in let _11 = wkr_sb(b, 11, 45) in let _12 = wkr_sb(b, 12, 119) in let _13 = wkr_sb(b, 13, 101) in let _14 = wkr_sb(b, 14, 98) in let _15 = wkr_sb(b, 15, 97) in let _16 = wkr_sb(b, 16, 103) in let _17 = wkr_sb(b, 17, 101) in let _18 = wkr_sb(b, 18, 110) in let _19 = wkr_sb(b, 19, 116) in let _20 = wkr_sb(b, 20, 115) in let _21 = wkr_sb(b, 21, 47) in let _22 = wkr_sb(b, 22, 114) in let _23 = wkr_sb(b, 23, 117) in let _24 = wkr_sb(b, 24, 110) in let _25 = wkr_sb(b, 25, 116) in let _26 = wkr_sb(b, 26, 105) in let _27 = wkr_sb(b, 27, 109) in let _28 = wkr_sb(b, 28, 101) in let _29 = wkr_sb(b, 29, 47) in let _30 = wkr_sb(b, 30, 115) in let _31 = wkr_sb(b, 31, 116) in let _32 = wkr_sb(b, 32, 97) in let _33 = wkr_sb(b, 33, 116) in let _34 = wkr_sb(b, 34, 101) in let _35 = wkr_sb(b, 35, 45) in let _36 = wkr_sb(b, 36, 105) in let _37 = wkr_sb(b, 37, 110) in let _38 = wkr_sb(b, 38, 100) in let _39 = wkr_sb(b, 39, 101) in let _40 = wkr_sb(b, 40, 120) in let _41 = wkr_sb(b, 41, 46) in let _42 = wkr_sb(b, 42, 115) in let _43 = wkr_sb(b, 43, 113) in let _44 = wkr_sb(b, 44, 108) in let _45 = wkr_sb(b, 45, 105) in let _46 = wkr_sb(b, 46, 116) in let _47 = wkr_sb(b, 47, 101) in let _48 = wkr_sb(b, 48, 51) in let _z = wkr_sb(b, 49, 0) in 49 + (_z & 0);
 effect(mmap) fn rcr_s_j0(b:int) -> int =
-  let _0 = wkr_sb(b, 0, 123) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 111) in let _3 = wkr_sb(b, 3, 107) in let _4 = wkr_sb(b, 4, 34) in let _5 = wkr_sb(b, 5, 58) in 6;
+  let _0 = buf_set_u64(b, 0, 63919505744507) in 6;
 effect(mmap) fn rcr_s_j1(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 4189022085448540716) in let _w1 = wkr_w64(b, 8, 7957683951322362402) in let _w2 = wkr_w64(b, 16, 7811042145906686316) in let _w3 = wkr_w64(b, 24, 8224184396025456489) in let _w4 = wkr_w64(b, 32, 7304668666847915109) in let _s5 = wkr_sb(b, 40, 110) in let _s6 = wkr_sb(b, 41, 118) in let _s7 = wkr_sb(b, 42, 95) in let _s8 = wkr_sb(b, 43, 111) in let _s9 = wkr_sb(b, 44, 107) in let _s10 = wkr_sb(b, 45, 34) in let _s11 = wkr_sb(b, 46, 58) in 47;
+  let _w0 = buf_set_u64(b, 0, 4189022085448540716) in let _w1 = buf_set_u64(b, 8, 7957683951322362402) in let _w2 = buf_set_u64(b, 16, 7811042145906686316) in let _w3 = buf_set_u64(b, 24, 8224184396025456489) in let _w4 = buf_set_u64(b, 32, 7304668666847915109) in let _s5 = buf_set_u64(b, 40, 16363393474590318) in 47;
 effect(mmap) fn rcr_s_j2(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8028899388172739116) in let _w1 = wkr_w64(b, 8, 7741511169443979111) in let _s2 = wkr_sb(b, 16, 34) in let _s3 = wkr_sb(b, 17, 58) in 18;
+  let _w0 = buf_set_u64(b, 0, 8028899388172739116) in let _w1 = buf_set_u64(b, 8, 7741511169443979111) in let _s2 = buf_set_u64(b, 16, 14882) in 18;
 effect(mmap) fn rcr_s_j3(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 6879359912831951404) in let _w1 = wkr_w64(b, 8, 4189028729494858084) in 16;
+  let _w0 = buf_set_u64(b, 0, 6879359912831951404) in let _w1 = buf_set_u64(b, 8, 4189028729494858084) in 16;
 effect(mmap) fn rcr_s_j4(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 6874028368165282348) in let _s1 = wkr_sb(b, 8, 100) in let _s2 = wkr_sb(b, 9, 98) in let _s3 = wkr_sb(b, 10, 95) in let _s4 = wkr_sb(b, 11, 111) in let _s5 = wkr_sb(b, 12, 107) in let _s6 = wkr_sb(b, 13, 34) in let _s7 = wkr_sb(b, 14, 58) in 15;
+  let _w0 = buf_set_u64(b, 0, 6874028368165282348) in let _s1 = buf_set_u64(b, 8, 16363393474585188) in 15;
 effect(mmap) fn rcr_s_j5(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8316850424063926828) in let _w1 = wkr_w64(b, 8, 2478217241492025439) in let _s2 = wkr_sb(b, 16, 58) in 17;
+  let _w0 = buf_set_u64(b, 0, 8316850424063926828) in let _w1 = buf_set_u64(b, 8, 2478217241492025439) in let _s2 = wkr_sb(b, 16, 58) in 17;
 effect(mmap) fn rcr_s_j6(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8316850424063926828) in let _w1 = wkr_w64(b, 8, 4189029769229071455) in let _w2 = wkr_w64(b, 16, 7310014432550202420) in let _w3 = wkr_w64(b, 24, 6877952606851981172) in let _w4 = wkr_w64(b, 32, 3184108855938344306) in let _w5 = wkr_w64(b, 40, 2482439370270996258) in let _s6 = wkr_sb(b, 48, 58) in let _s7 = wkr_sb(b, 49, 48) in let _s8 = wkr_sb(b, 50, 125) in let _s9 = wkr_sb(b, 51, 10) in 52;
+  let _w0 = buf_set_u64(b, 0, 8316850424063926828) in let _w1 = buf_set_u64(b, 8, 4189029769229071455) in let _w2 = buf_set_u64(b, 16, 7310014432550202420) in let _w3 = buf_set_u64(b, 24, 6877952606851981172) in let _w4 = buf_set_u64(b, 32, 3184108855938344306) in let _w5 = buf_set_u64(b, 40, 2482439370270996258) in let _s6 = buf_set_u64(b, 48, 175976506) in 52;
 effect(mmap) fn rcr_s_st_pass(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 4990923338413196626) in let _w1 = wkr_w64(b, 8, 5138409543323173727) in let _w2 = wkr_w64(b, 16, 5211585413466378847) in let _w3 = wkr_w64(b, 24, 5136720714687205471) in let _w4 = wkr_w64(b, 32, 6072625008190903368) in let _w5 = wkr_w64(b, 40, 6004214541097128773) in let _s6 = wkr_sb(b, 48, 32) in let _s7 = wkr_sb(b, 49, 54) in let _s8 = wkr_sb(b, 50, 47) in let _s9 = wkr_sb(b, 51, 54) in let _s10 = wkr_sb(b, 52, 10) in 53;
+  let _w0 = buf_set_u64(b, 0, 4990923338413196626) in let _w1 = buf_set_u64(b, 8, 5138409543323173727) in let _w2 = buf_set_u64(b, 16, 5211585413466378847) in let _w3 = buf_set_u64(b, 24, 5136720714687205471) in let _w4 = buf_set_u64(b, 32, 6072625008190903368) in let _w5 = buf_set_u64(b, 40, 6004214541097128773) in let _s6 = buf_set_u64(b, 48, 43858736672) in 53;
 effect(mmap) fn rcr_s_st_fail(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 4990923338413196626) in let _w1 = wkr_w64(b, 8, 5138409543323173727) in let _w2 = wkr_w64(b, 16, 5211585413466378847) in let _w3 = wkr_w64(b, 24, 5136720714687205471) in let _w4 = wkr_w64(b, 32, 6072625008190903368) in let _w5 = wkr_w64(b, 40, 5496996590114853701) in let _s6 = wkr_sb(b, 48, 10) in 49;
+  let _w0 = buf_set_u64(b, 0, 4990923338413196626) in let _w1 = buf_set_u64(b, 8, 5138409543323173727) in let _w2 = buf_set_u64(b, 16, 5211585413466378847) in let _w3 = buf_set_u64(b, 24, 5136720714687205471) in let _w4 = buf_set_u64(b, 32, 6072625008190903368) in let _w5 = buf_set_u64(b, 40, 5496996590114853701) in let _s6 = wkr_sb(b, 48, 10) in 49;
 
 effect(write, mmap) fn rcr_emit_json(re_sz:int, cm_sz:int, id_ok:int, db_sz:int) -> int =
   let re_ok = re_sz > 0 ? 1 : 0 in
@@ -2127,43 +2127,43 @@ effect(write, mmap) fn rcr_selftest() -> int =
 
 // --- --background-gc-preflight (read-only non-recursive) ---
 effect(mmap) fn bgc_s_flag(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8243675717504740653) in let _w1 = wkr_w64(b, 8, 3270571199057261935) in let _w2 = wkr_w64(b, 16, 7523097616841011824) in let _s3 = wkr_sb(b, 24, 116) in let _s4 = wkr_sb(b, 25, 0) in 25;
+  let _w0 = buf_set_u64(b, 0, 8243675717504740653) in let _w1 = buf_set_u64(b, 8, 3270571199057261935) in let _w2 = buf_set_u64(b, 16, 7523097616841011824) in let _s3 = buf_set_u64(b, 24, 116) in 25;
 effect(mmap) fn bgc_s_flag_st(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8243675717504740653) in let _w1 = wkr_w64(b, 8, 3270571199057261935) in let _w2 = wkr_w64(b, 16, 7523097616841011824) in let _w3 = wkr_w64(b, 24, 7310580710873705844) in let _s4 = wkr_sb(b, 32, 115) in let _s5 = wkr_sb(b, 33, 116) in let _s6 = wkr_sb(b, 34, 0) in 34;
+  let _w0 = buf_set_u64(b, 0, 8243675717504740653) in let _w1 = buf_set_u64(b, 8, 3270571199057261935) in let _w2 = buf_set_u64(b, 16, 7523097616841011824) in let _w3 = buf_set_u64(b, 24, 7310580710873705844) in let _s4 = buf_set_u64(b, 32, 29811) in 34;
 effect(mmap) fn bgc_s_rel_env(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8101259051840665135) in let _w1 = wkr_w64(b, 8, 7090204225407511855) in let _w2 = wkr_w64(b, 16, 7147058077565806433) in let _w3 = wkr_w64(b, 24, 8083236132117311087) in let _w4 = wkr_w64(b, 32, 8247607347815276908) in let _w5 = wkr_w64(b, 40, 7810774676886414706) in let _w6 = wkr_w64(b, 48, 7810774676635083109) in let _w7 = wkr_w64(b, 56, 8533869593858629989) in let _s8 = wkr_sb(b, 64, 0) in 64;
+  let _w0 = buf_set_u64(b, 0, 8101259051840665135) in let _w1 = buf_set_u64(b, 8, 7090204225407511855) in let _w2 = buf_set_u64(b, 16, 7147058077565806433) in let _w3 = buf_set_u64(b, 24, 8083236132117311087) in let _w4 = buf_set_u64(b, 32, 8247607347815276908) in let _w5 = buf_set_u64(b, 40, 7810774676886414706) in let _w6 = buf_set_u64(b, 48, 7810774676635083109) in let _w7 = buf_set_u64(b, 56, 8533869593858629989) in let _s8 = wkr_sb(b, 64, 0) in 64;
 effect(mmap) fn bgc_s_gc_mod(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8101259051840665135) in let _w1 = wkr_w64(b, 8, 7090204225407511855) in let _w2 = wkr_w64(b, 16, 7147058077565806433) in let _w3 = wkr_w64(b, 24, 8083236132117311087) in let _w4 = wkr_w64(b, 32, 8247607347815276908) in let _w5 = wkr_w64(b, 40, 7810774676886414706) in let _w6 = wkr_w64(b, 48, 7165916604502597989) in let _w7 = wkr_w64(b, 56, 7090204440155876655) in let _w8 = wkr_w64(b, 64, 7075000483527878497) in let _w9 = wkr_w64(b, 72, 7959390453599265633) in let _w10 = wkr_w64(b, 80, 7448781596156845924) in let _s11 = wkr_sb(b, 88, 99) in let _s12 = wkr_sb(b, 89, 46) in let _s13 = wkr_sb(b, 90, 112) in let _s14 = wkr_sb(b, 91, 121) in let _s15 = wkr_sb(b, 92, 0) in 92;
+  let _w0 = buf_set_u64(b, 0, 8101259051840665135) in let _w1 = buf_set_u64(b, 8, 7090204225407511855) in let _w2 = buf_set_u64(b, 16, 7147058077565806433) in let _w3 = buf_set_u64(b, 24, 8083236132117311087) in let _w4 = buf_set_u64(b, 32, 8247607347815276908) in let _w5 = buf_set_u64(b, 40, 7810774676886414706) in let _w6 = buf_set_u64(b, 48, 7165916604502597989) in let _w7 = buf_set_u64(b, 56, 7090204440155876655) in let _w8 = buf_set_u64(b, 64, 7075000483527878497) in let _w9 = buf_set_u64(b, 72, 7959390453599265633) in let _w10 = buf_set_u64(b, 80, 7448781596156845924) in let _s11 = buf_set_u64(b, 88, 2037395043) in 92;
 effect(mmap) fn bgc_s_jobs_dir(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7091318039309809199) in let _w1 = wkr_w64(b, 8, 7090204225407511855) in let _w2 = wkr_w64(b, 16, 8227921988134725473) in let _w3 = wkr_w64(b, 24, 7074985060217417333) in let _w4 = wkr_w64(b, 32, 7959390453599265633) in let _w5 = wkr_w64(b, 40, 7664954378270629732) in let _s6 = wkr_sb(b, 48, 111) in let _s7 = wkr_sb(b, 49, 98) in let _s8 = wkr_sb(b, 50, 115) in let _s9 = wkr_sb(b, 51, 0) in 51;
+  let _w0 = buf_set_u64(b, 0, 7091318039309809199) in let _w1 = buf_set_u64(b, 8, 7090204225407511855) in let _w2 = buf_set_u64(b, 16, 8227921988134725473) in let _w3 = buf_set_u64(b, 24, 7074985060217417333) in let _w4 = buf_set_u64(b, 32, 7959390453599265633) in let _w5 = buf_set_u64(b, 40, 7664954378270629732) in let _s6 = buf_set_u64(b, 48, 7561839) in 51;
 effect(mmap) fn bgc_s_specs_dir(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7091318039309809199) in let _w1 = wkr_w64(b, 8, 7090204225407511855) in let _w2 = wkr_w64(b, 16, 8227921988134725473) in let _w3 = wkr_w64(b, 24, 7074985060217417333) in let _w4 = wkr_w64(b, 32, 7959390453599265633) in let _w5 = wkr_w64(b, 40, 8313472724611981156) in let _s6 = wkr_sb(b, 48, 112) in let _s7 = wkr_sb(b, 49, 101) in let _s8 = wkr_sb(b, 50, 99) in let _s9 = wkr_sb(b, 51, 115) in let _s10 = wkr_sb(b, 52, 0) in 52;
+  let _w0 = buf_set_u64(b, 0, 7091318039309809199) in let _w1 = buf_set_u64(b, 8, 7090204225407511855) in let _w2 = buf_set_u64(b, 16, 8227921988134725473) in let _w3 = buf_set_u64(b, 24, 7074985060217417333) in let _w4 = buf_set_u64(b, 32, 7959390453599265633) in let _w5 = buf_set_u64(b, 40, 8313472724611981156) in let _s6 = buf_set_u64(b, 48, 1935893872) in 52;
 effect(mmap) fn bgc_s_r_rel_env(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 3418352462953865590) in let _w1 = wkr_w64(b, 8, 7017282731934507885) in let _w2 = wkr_w64(b, 16, 8026311133825492327) in let _w3 = wkr_w64(b, 24, 7813795297237300334) in let _w4 = wkr_w64(b, 32, 8246782936526188129) in let _w5 = wkr_w64(b, 40, 7308327836412309093) in let _w6 = wkr_w64(b, 48, 7308327836411327329) in let _w7 = wkr_w64(b, 56, 33335428101010273) in 63;
+  let _w0 = buf_set_u64(b, 0, 3418352462953865590) in let _w1 = buf_set_u64(b, 8, 7017282731934507885) in let _w2 = buf_set_u64(b, 16, 8026311133825492327) in let _w3 = buf_set_u64(b, 24, 7813795297237300334) in let _w4 = buf_set_u64(b, 32, 8246782936526188129) in let _w5 = buf_set_u64(b, 40, 7308327836412309093) in let _w6 = buf_set_u64(b, 48, 7308327836411327329) in let _w7 = buf_set_u64(b, 56, 33335428101010273) in 63;
 effect(mmap) fn bgc_s_r_gc_mod(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 3418352462953865590) in let _w1 = wkr_w64(b, 8, 7017282731934507885) in let _w2 = wkr_w64(b, 16, 8026311133825492327) in let _w3 = wkr_w64(b, 24, 7813795297237300334) in let _w4 = wkr_w64(b, 32, 8246782936526188129) in let _w5 = wkr_w64(b, 40, 7308327836412309093) in let _w6 = wkr_w64(b, 48, 3414698781518951265) in let _w7 = wkr_w64(b, 56, 7017282732773368685) in let _w8 = wkr_w64(b, 64, 7017223342317790567) in let _w9 = wkr_w64(b, 72, 7236850772752165731) in let _w10 = wkr_w64(b, 80, 7162798612864853343) in let _s11 = wkr_sb(b, 88, 46) in let _s12 = wkr_sb(b, 89, 112) in let _s13 = wkr_sb(b, 90, 121) in let _s14 = wkr_sb(b, 91, 0) in 91;
+  let _w0 = buf_set_u64(b, 0, 3418352462953865590) in let _w1 = buf_set_u64(b, 8, 7017282731934507885) in let _w2 = buf_set_u64(b, 16, 8026311133825492327) in let _w3 = buf_set_u64(b, 24, 7813795297237300334) in let _w4 = buf_set_u64(b, 32, 8246782936526188129) in let _w5 = buf_set_u64(b, 40, 7308327836412309093) in let _w6 = buf_set_u64(b, 48, 3414698781518951265) in let _w7 = buf_set_u64(b, 56, 7017282732773368685) in let _w8 = buf_set_u64(b, 64, 7017223342317790567) in let _w9 = buf_set_u64(b, 72, 7236850772752165731) in let _w10 = buf_set_u64(b, 80, 7162798612864853343) in let _s11 = buf_set_u64(b, 88, 7958574) in 91;
 effect(mmap) fn bgc_s_r_jobs_dir(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 3414407380873666934) in let _w1 = wkr_w64(b, 8, 7017282731934507885) in let _w2 = wkr_w64(b, 16, 8462878822703719783) in let _w3 = wkr_w64(b, 24, 7017223282070484078) in let _w4 = wkr_w64(b, 32, 7236850772752165731) in let _w5 = wkr_w64(b, 40, 8028334166250120543) in let _s6 = wkr_sb(b, 48, 98) in let _s7 = wkr_sb(b, 49, 115) in let _s8 = wkr_sb(b, 50, 0) in 50;
+  let _w0 = buf_set_u64(b, 0, 3414407380873666934) in let _w1 = buf_set_u64(b, 8, 7017282731934507885) in let _w2 = buf_set_u64(b, 16, 8462878822703719783) in let _w3 = buf_set_u64(b, 24, 7017223282070484078) in let _w4 = buf_set_u64(b, 32, 7236850772752165731) in let _w5 = buf_set_u64(b, 40, 8028334166250120543) in let _s6 = buf_set_u64(b, 48, 29538) in 50;
 effect(mmap) fn bgc_s_r_specs_dir(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 3414407380873666934) in let _w1 = wkr_w64(b, 8, 7017282731934507885) in let _w2 = wkr_w64(b, 16, 8462878822703719783) in let _w3 = wkr_w64(b, 24, 7017223282070484078) in let _w4 = wkr_w64(b, 32, 7236850772752165731) in let _w5 = wkr_w64(b, 40, 8102925035078444383) in let _s6 = wkr_sb(b, 48, 101) in let _s7 = wkr_sb(b, 49, 99) in let _s8 = wkr_sb(b, 50, 115) in let _s9 = wkr_sb(b, 51, 0) in 51;
+  let _w0 = buf_set_u64(b, 0, 3414407380873666934) in let _w1 = buf_set_u64(b, 8, 7017282731934507885) in let _w2 = buf_set_u64(b, 16, 8462878822703719783) in let _w3 = buf_set_u64(b, 24, 7017223282070484078) in let _w4 = buf_set_u64(b, 32, 7236850772752165731) in let _w5 = buf_set_u64(b, 40, 8102925035078444383) in let _s6 = buf_set_u64(b, 48, 7562085) in 51;
 effect(mmap) fn bgc_s_j0(b:int) -> int =
-  let _0 = wkr_sb(b, 0, 123) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 111) in let _3 = wkr_sb(b, 3, 107) in let _4 = wkr_sb(b, 4, 34) in let _5 = wkr_sb(b, 5, 58) in let _6 = wkr_sb(b, 6, 0) in 6;
+  let _0 = buf_set_u64(b, 0, 63919505744507) in 6;
 effect(mmap) fn bgc_s_j1(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 4189022085448540716) in let _w1 = wkr_w64(b, 8, 7957683951322362402) in let _w2 = wkr_w64(b, 16, 7811042145906686316) in let _w3 = wkr_w64(b, 24, 8224184396025456489) in let _w4 = wkr_w64(b, 32, 7304668666847915109) in let _w5 = wkr_w64(b, 40, 16363393474590318) in 47;
+  let _w0 = buf_set_u64(b, 0, 4189022085448540716) in let _w1 = buf_set_u64(b, 8, 7957683951322362402) in let _w2 = buf_set_u64(b, 16, 7811042145906686316) in let _w3 = buf_set_u64(b, 24, 8224184396025456489) in let _w4 = buf_set_u64(b, 32, 7304668666847915109) in let _w5 = buf_set_u64(b, 40, 16363393474590318) in 47;
 effect(mmap) fn bgc_s_j2(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7237123382664700460) in let _s1 = wkr_sb(b, 8, 95) in let _s2 = wkr_sb(b, 9, 111) in let _s3 = wkr_sb(b, 10, 107) in let _s4 = wkr_sb(b, 11, 34) in let _s5 = wkr_sb(b, 12, 58) in let _s6 = wkr_sb(b, 13, 0) in 13;
+  let _w0 = buf_set_u64(b, 0, 7237123382664700460) in let _s1 = buf_set_u64(b, 8, 249685569375) in 13;
 effect(mmap) fn bgc_s_j3(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7232626393193521708) in let _w1 = wkr_w64(b, 8, 16363393474589289) in 15;
+  let _w0 = buf_set_u64(b, 0, 7232626393193521708) in let _w1 = buf_set_u64(b, 8, 16363393474589289) in 15;
 effect(mmap) fn bgc_s_j4(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 6877950343254319660) in let _w1 = wkr_w64(b, 8, 4189028729494858084) in let _s2 = wkr_sb(b, 16, 0) in 16;
+  let _w0 = buf_set_u64(b, 0, 6877950343254319660) in let _w1 = buf_set_u64(b, 8, 4189028729494858084) in let _s2 = wkr_sb(b, 16, 0) in 16;
 effect(mmap) fn bgc_s_j5(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8316850424063926828) in let _w1 = wkr_w64(b, 8, 2478217241492025439) in let _s2 = wkr_sb(b, 16, 58) in let _s3 = wkr_sb(b, 17, 0) in 17;
+  let _w0 = buf_set_u64(b, 0, 8316850424063926828) in let _w1 = buf_set_u64(b, 8, 2478217241492025439) in let _s2 = buf_set_u64(b, 16, 58) in 17;
 effect(mmap) fn bgc_s_j6(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8316850424063926828) in let _w1 = wkr_w64(b, 8, 4189029769229071455) in let _w2 = wkr_w64(b, 16, 7310014432550202420) in let _w3 = wkr_w64(b, 24, 6877952606851981172) in let _w4 = wkr_w64(b, 32, 3184108855938344306) in let _w5 = wkr_w64(b, 40, 2482439370270996258) in let _s6 = wkr_sb(b, 48, 58) in let _s7 = wkr_sb(b, 49, 48) in let _s8 = wkr_sb(b, 50, 125) in let _s9 = wkr_sb(b, 51, 10) in let _s10 = wkr_sb(b, 52, 0) in 52;
+  let _w0 = buf_set_u64(b, 0, 8316850424063926828) in let _w1 = buf_set_u64(b, 8, 4189029769229071455) in let _w2 = buf_set_u64(b, 16, 7310014432550202420) in let _w3 = buf_set_u64(b, 24, 6877952606851981172) in let _w4 = buf_set_u64(b, 32, 3184108855938344306) in let _w5 = buf_set_u64(b, 40, 2482439370270996258) in let _s6 = buf_set_u64(b, 48, 175976506) in 52;
 effect(mmap) fn bgc_s_st_pass(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 6147222482542870850) in let _w1 = wkr_w64(b, 8, 5931345451811816526) in let _w2 = wkr_w64(b, 16, 6869194802656462405) in let _w3 = wkr_w64(b, 24, 6076276550511904083) in let _w4 = wkr_w64(b, 32, 3401942110776152125) in let _s5 = wkr_sb(b, 40, 54) in let _s6 = wkr_sb(b, 41, 10) in let _s7 = wkr_sb(b, 42, 0) in 42;
+  let _w0 = buf_set_u64(b, 0, 6147222482542870850) in let _w1 = buf_set_u64(b, 8, 5931345451811816526) in let _w2 = buf_set_u64(b, 16, 6869194802656462405) in let _w3 = buf_set_u64(b, 24, 6076276550511904083) in let _w4 = buf_set_u64(b, 32, 3401942110776152125) in let _s5 = buf_set_u64(b, 40, 2614) in 42;
 effect(mmap) fn bgc_s_st_fail(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 6147222482542870850) in let _w1 = wkr_w64(b, 8, 5931345451811816526) in let _w2 = wkr_w64(b, 16, 6869194802656462405) in let _w3 = wkr_w64(b, 24, 6076276550511904083) in let _s4 = wkr_sb(b, 32, 61) in let _s5 = wkr_sb(b, 33, 70) in let _s6 = wkr_sb(b, 34, 65) in let _s7 = wkr_sb(b, 35, 73) in let _s8 = wkr_sb(b, 36, 76) in let _s9 = wkr_sb(b, 37, 10) in let _s10 = wkr_sb(b, 38, 0) in 38;
+  let _w0 = buf_set_u64(b, 0, 6147222482542870850) in let _w1 = buf_set_u64(b, 8, 5931345451811816526) in let _w2 = buf_set_u64(b, 16, 6869194802656462405) in let _w3 = buf_set_u64(b, 24, 6076276550511904083) in let _s4 = buf_set_u64(b, 32, 11322762806845) in 38;
 
 effect(write, mmap) fn bgc_emit_json(re_sz:int, gm_sz:int, jd_ok:int, sd_ok:int) -> int =
   let re_ok = re_sz > 0 ? 1 : 0 in
@@ -2225,66 +2225,66 @@ effect(write, mmap) fn bgc_selftest() -> int =
 
 /// CLI flag for outbound-health read-only preflight.
 effect(write, mmap) fn obh_s_flag(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8462090477178400045) in let _w1 = wkr_w64(b, 8, 8389187294051787886) in let _w2 = wkr_w64(b, 16, 7596559257364868456) in let _s3 = wkr_sb(b, 24, 103) in let _s4 = wkr_sb(b, 25, 104) in let _s5 = wkr_sb(b, 26, 116) in let _s6 = wkr_sb(b, 27, 0) in 27;
+  let _w0 = buf_set_u64(b, 0, 8462090477178400045) in let _w1 = buf_set_u64(b, 8, 8389187294051787886) in let _w2 = buf_set_u64(b, 16, 7596559257364868456) in let _s3 = buf_set_u64(b, 24, 7628903) in 27;
 
 /// CLI flag for outbound-health preflight selftest.
 effect(write, mmap) fn obh_s_flag_st(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8462090477178400045) in let _w1 = wkr_w64(b, 8, 8389187294051787886) in let _w2 = wkr_w64(b, 16, 7596559257364868456) in let _w3 = wkr_w64(b, 24, 7380385434711648359) in let _s4 = wkr_sb(b, 32, 116) in let _s5 = wkr_sb(b, 33, 101) in let _s6 = wkr_sb(b, 34, 115) in let _s7 = wkr_sb(b, 35, 116) in let _s8 = wkr_sb(b, 36, 0) in 36;
+  let _w0 = buf_set_u64(b, 0, 8462090477178400045) in let _w1 = buf_set_u64(b, 8, 8389187294051787886) in let _w2 = buf_set_u64(b, 16, 7596559257364868456) in let _w3 = buf_set_u64(b, 24, 7380385434711648359) in let _s4 = buf_set_u64(b, 32, 1953719668) in 36;
 
 /// Absolute path to outbound_health.py.
 effect(write, mmap) fn obh_s_script(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8028905689209401135) in let _w1 = wkr_w64(b, 8, 7310595060593877346) in let _w2 = wkr_w64(b, 16, 8083236106061819245) in let _w3 = wkr_w64(b, 24, 3417513515029913964) in let _w4 = wkr_w64(b, 32, 7236850772484584815) in let _w5 = wkr_w64(b, 40, 8389754698058785583) in let _w6 = wkr_w64(b, 48, 7959390385098551087) in let _w7 = wkr_w64(b, 56, 7526760042811907940) in let _s8 = wkr_sb(b, 64, 46) in let _s9 = wkr_sb(b, 65, 112) in let _s10 = wkr_sb(b, 66, 121) in let _s11 = wkr_sb(b, 67, 0) in 67;
+  let _w0 = buf_set_u64(b, 0, 8028905689209401135) in let _w1 = buf_set_u64(b, 8, 7310595060593877346) in let _w2 = buf_set_u64(b, 16, 8083236106061819245) in let _w3 = buf_set_u64(b, 24, 3417513515029913964) in let _w4 = buf_set_u64(b, 32, 7236850772484584815) in let _w5 = buf_set_u64(b, 40, 8389754698058785583) in let _w6 = buf_set_u64(b, 48, 7959390385098551087) in let _w7 = buf_set_u64(b, 56, 7526760042811907940) in let _s8 = buf_set_u64(b, 64, 7958574) in 67;
 
 /// Absolute path to outbound current directory.
 effect(write, mmap) fn obh_s_base_dir(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8028905689209401135) in let _w1 = wkr_w64(b, 8, 7310595060593877346) in let _w2 = wkr_w64(b, 16, 8083236106061819245) in let _w3 = wkr_w64(b, 24, 3417513515029913964) in let _w4 = wkr_w64(b, 32, 7236850772484584815) in let _w5 = wkr_w64(b, 40, 8389754698058785583) in let _s6 = wkr_sb(b, 48, 0) in 48;
+  let _w0 = buf_set_u64(b, 0, 8028905689209401135) in let _w1 = buf_set_u64(b, 8, 7310595060593877346) in let _w2 = buf_set_u64(b, 16, 8083236106061819245) in let _w3 = buf_set_u64(b, 24, 3417513515029913964) in let _w4 = buf_set_u64(b, 32, 7236850772484584815) in let _w5 = buf_set_u64(b, 40, 8389754698058785583) in let _s6 = wkr_sb(b, 48, 0) in 48;
 
 /// Absolute path to outbound state directory.
 effect(write, mmap) fn obh_s_out_dir(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7091318039309809199) in let _w1 = wkr_w64(b, 8, 8317129687250528047) in let _w2 = wkr_w64(b, 16, 7020317342017287033) in let _w3 = wkr_w64(b, 24, 7382632807533472873) in let _w4 = wkr_w64(b, 32, 7094424433412895343) in let _s5 = wkr_sb(b, 40, 111) in let _s6 = wkr_sb(b, 41, 117) in let _s7 = wkr_sb(b, 42, 110) in let _s8 = wkr_sb(b, 43, 100) in let _s9 = wkr_sb(b, 44, 0) in 44;
+  let _w0 = buf_set_u64(b, 0, 7091318039309809199) in let _w1 = buf_set_u64(b, 8, 8317129687250528047) in let _w2 = buf_set_u64(b, 16, 7020317342017287033) in let _w3 = buf_set_u64(b, 24, 7382632807533472873) in let _w4 = buf_set_u64(b, 32, 7094424433412895343) in let _s5 = buf_set_u64(b, 40, 1684960623) in 44;
 
 /// Absolute path to outbound latest.json.
 effect(write, mmap) fn obh_s_latest(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7091318039309809199) in let _w1 = wkr_w64(b, 8, 8317129687250528047) in let _w2 = wkr_w64(b, 16, 7020317342017287033) in let _w3 = wkr_w64(b, 24, 7382632807533472873) in let _w4 = wkr_w64(b, 32, 7094424433412895343) in let _w5 = wkr_w64(b, 40, 8386102931944797551) in let _w6 = wkr_w64(b, 48, 7957705966470067045) in let _s7 = wkr_sb(b, 56, 0) in 56;
+  let _w0 = buf_set_u64(b, 0, 7091318039309809199) in let _w1 = buf_set_u64(b, 8, 8317129687250528047) in let _w2 = buf_set_u64(b, 16, 7020317342017287033) in let _w3 = buf_set_u64(b, 24, 7382632807533472873) in let _w4 = buf_set_u64(b, 32, 7094424433412895343) in let _w5 = buf_set_u64(b, 40, 8386102931944797551) in let _w6 = buf_set_u64(b, 48, 7957705966470067045) in let _s7 = wkr_sb(b, 56, 0) in 56;
 
 effect(write, mmap) fn obh_s_r_script(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7093007128565411951) in let _w1 = wkr_w64(b, 8, 7882834762089589857) in let _w2 = wkr_w64(b, 16, 7813795297135521069) in let _w3 = wkr_w64(b, 24, 8011742600378086497) in let _w4 = wkr_w64(b, 32, 3414975868112630901) in let _w5 = wkr_w64(b, 40, 3419479399071905123) in let _w6 = wkr_w64(b, 48, 7236850772484584815) in let _w7 = wkr_w64(b, 56, 3344050732161919071) in let _s8 = wkr_sb(b, 64, 112) in let _s9 = wkr_sb(b, 65, 121) in let _s10 = wkr_sb(b, 66, 0) in 66;
+  let _w0 = buf_set_u64(b, 0, 7093007128565411951) in let _w1 = buf_set_u64(b, 8, 7882834762089589857) in let _w2 = buf_set_u64(b, 16, 7813795297135521069) in let _w3 = buf_set_u64(b, 24, 8011742600378086497) in let _w4 = buf_set_u64(b, 32, 3414975868112630901) in let _w5 = buf_set_u64(b, 40, 3419479399071905123) in let _w6 = buf_set_u64(b, 48, 7236850772484584815) in let _w7 = buf_set_u64(b, 56, 3344050732161919071) in let _s8 = buf_set_u64(b, 64, 31088) in 66;
 
 effect(write, mmap) fn obh_s_r_base_dir(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7093007128565411951) in let _w1 = wkr_w64(b, 8, 7882834762089589857) in let _w2 = wkr_w64(b, 16, 7813795297135521069) in let _w3 = wkr_w64(b, 24, 8011742600378086497) in let _w4 = wkr_w64(b, 32, 3414975868112630901) in let _w5 = wkr_w64(b, 40, 32772479289292131) in 47;
+  let _w0 = buf_set_u64(b, 0, 7093007128565411951) in let _w1 = buf_set_u64(b, 8, 7882834762089589857) in let _w2 = buf_set_u64(b, 16, 7813795297135521069) in let _w3 = buf_set_u64(b, 24, 8011742600378086497) in let _w4 = buf_set_u64(b, 32, 3414975868112630901) in let _w5 = buf_set_u64(b, 40, 32772479289292131) in 47;
 
 effect(write, mmap) fn obh_s_r_out_dir(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 3414407380873666934) in let _w1 = wkr_w64(b, 8, 8751457666430102631) in let _w2 = wkr_w64(b, 16, 7593470488599688307) in let _w3 = wkr_w64(b, 24, 8027231347614428524) in let _w4 = wkr_w64(b, 32, 8026105533653020018) in let _s5 = wkr_sb(b, 40, 117) in let _s6 = wkr_sb(b, 41, 110) in let _s7 = wkr_sb(b, 42, 100) in let _s8 = wkr_sb(b, 43, 0) in 43;
+  let _w0 = buf_set_u64(b, 0, 3414407380873666934) in let _w1 = buf_set_u64(b, 8, 8751457666430102631) in let _w2 = buf_set_u64(b, 16, 7593470488599688307) in let _w3 = buf_set_u64(b, 24, 8027231347614428524) in let _w4 = buf_set_u64(b, 32, 8026105533653020018) in let _s5 = buf_set_u64(b, 40, 6581877) in 43;
 
 effect(write, mmap) fn obh_s_r_latest(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 3414407380873666934) in let _w1 = wkr_w64(b, 8, 8751457666430102631) in let _w2 = wkr_w64(b, 16, 7593470488599688307) in let _w3 = wkr_w64(b, 24, 8027231347614428524) in let _w4 = wkr_w64(b, 32, 8026105533653020018) in let _w5 = wkr_w64(b, 40, 7310575212408630901) in let _w6 = wkr_w64(b, 48, 31084788931523699) in 55;
+  let _w0 = buf_set_u64(b, 0, 3414407380873666934) in let _w1 = buf_set_u64(b, 8, 8751457666430102631) in let _w2 = buf_set_u64(b, 16, 7593470488599688307) in let _w3 = buf_set_u64(b, 24, 8027231347614428524) in let _w4 = buf_set_u64(b, 32, 8026105533653020018) in let _w5 = buf_set_u64(b, 40, 7310575212408630901) in let _w6 = buf_set_u64(b, 48, 31084788931523699) in 55;
 
 effect(write, mmap) fn obh_s_j0(b:int) -> int =
-  let _0 = wkr_sb(b, 0, 123) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 111) in let _3 = wkr_sb(b, 3, 107) in let _4 = wkr_sb(b, 4, 34) in let _5 = wkr_sb(b, 5, 58) in let _6 = wkr_sb(b, 6, 0) in 6;
+  let _0 = buf_set_u64(b, 0, 63919505744507) in 6;
 
 effect(write, mmap) fn obh_s_j1(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 4189022085448540716) in let _w1 = wkr_w64(b, 8, 7957683951322362402) in let _w2 = wkr_w64(b, 16, 7811042145906686316) in let _w3 = wkr_w64(b, 24, 8296241990063384425) in let _w4 = wkr_w64(b, 32, 7741511238179975779) in let _s5 = wkr_sb(b, 40, 34) in let _s6 = wkr_sb(b, 41, 58) in let _s7 = wkr_sb(b, 42, 0) in 42;
+  let _w0 = buf_set_u64(b, 0, 4189022085448540716) in let _w1 = buf_set_u64(b, 8, 7957683951322362402) in let _w2 = buf_set_u64(b, 16, 7811042145906686316) in let _w3 = buf_set_u64(b, 24, 8296241990063384425) in let _w4 = buf_set_u64(b, 32, 7741511238179975779) in let _s5 = buf_set_u64(b, 40, 14882) in 42;
 
 effect(write, mmap) fn obh_s_j2(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7232611072809771564) in let _w1 = wkr_w64(b, 8, 16363393474589289) in 15;
+  let _w0 = buf_set_u64(b, 0, 7232611072809771564) in let _w1 = buf_set_u64(b, 8, 16363393474589289) in 15;
 
 effect(write, mmap) fn obh_s_j3(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 7594299825444561452) in let _s1 = wkr_sb(b, 8, 114) in let _s2 = wkr_sb(b, 9, 95) in let _s3 = wkr_sb(b, 10, 111) in let _s4 = wkr_sb(b, 11, 107) in let _s5 = wkr_sb(b, 12, 34) in let _s6 = wkr_sb(b, 13, 58) in let _s7 = wkr_sb(b, 14, 0) in 14;
+  let _w0 = buf_set_u64(b, 0, 7594299825444561452) in let _s1 = buf_set_u64(b, 8, 63919505760114) in 14;
 
 effect(write, mmap) fn obh_s_j4(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8391162081246454316) in let _s1 = wkr_sb(b, 8, 95) in let _s2 = wkr_sb(b, 9, 111) in let _s3 = wkr_sb(b, 10, 107) in let _s4 = wkr_sb(b, 11, 34) in let _s5 = wkr_sb(b, 12, 58) in let _s6 = wkr_sb(b, 13, 0) in 13;
+  let _w0 = buf_set_u64(b, 0, 8391162081246454316) in let _s1 = buf_set_u64(b, 8, 249685569375) in 13;
 
 effect(write, mmap) fn obh_s_j5(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8316850424063926828) in let _w1 = wkr_w64(b, 8, 2478217241492025439) in let _s2 = wkr_sb(b, 16, 58) in let _s3 = wkr_sb(b, 17, 0) in 17;
+  let _w0 = buf_set_u64(b, 0, 8316850424063926828) in let _w1 = buf_set_u64(b, 8, 2478217241492025439) in let _s2 = buf_set_u64(b, 16, 58) in 17;
 
 effect(write, mmap) fn obh_s_j6(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 8316850424063926828) in let _w1 = wkr_w64(b, 8, 4189029769229071455) in let _w2 = wkr_w64(b, 16, 7310014432550202420) in let _w3 = wkr_w64(b, 24, 6877952606851981172) in let _w4 = wkr_w64(b, 32, 3184108855938344306) in let _w5 = wkr_w64(b, 40, 2482439370270996258) in let _s6 = wkr_sb(b, 48, 58) in let _s7 = wkr_sb(b, 49, 48) in let _s8 = wkr_sb(b, 50, 125) in let _s9 = wkr_sb(b, 51, 10) in let _s10 = wkr_sb(b, 52, 0) in 52;
+  let _w0 = buf_set_u64(b, 0, 8316850424063926828) in let _w1 = buf_set_u64(b, 8, 4189029769229071455) in let _w2 = buf_set_u64(b, 16, 7310014432550202420) in let _w3 = buf_set_u64(b, 24, 6877952606851981172) in let _w4 = buf_set_u64(b, 32, 3184108855938344306) in let _w5 = buf_set_u64(b, 40, 2482439370270996258) in let _s6 = buf_set_u64(b, 48, 175976506) in 52;
 
 effect(write, mmap) fn obh_s_st_pass(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 4921965241666131279) in let _w1 = wkr_w64(b, 8, 6865830318415628383) in let _w2 = wkr_w64(b, 16, 5208212086022558288) in let _w3 = wkr_w64(b, 24, 4995695180055273300) in let _w4 = wkr_w64(b, 32, 2329296972264854611) in let _s5 = wkr_sb(b, 40, 54) in let _s6 = wkr_sb(b, 41, 47) in let _s7 = wkr_sb(b, 42, 54) in let _s8 = wkr_sb(b, 43, 10) in let _s9 = wkr_sb(b, 44, 0) in 44;
+  let _w0 = buf_set_u64(b, 0, 4921965241666131279) in let _w1 = buf_set_u64(b, 8, 6865830318415628383) in let _w2 = buf_set_u64(b, 16, 5208212086022558288) in let _w3 = buf_set_u64(b, 24, 4995695180055273300) in let _w4 = buf_set_u64(b, 32, 2329296972264854611) in let _s5 = buf_set_u64(b, 40, 171323190) in 44;
 
 effect(write, mmap) fn obh_s_st_fail(b:int) -> int =
-  let _w0 = wkr_w64(b, 0, 4921965241666131279) in let _w1 = wkr_w64(b, 8, 6865830318415628383) in let _w2 = wkr_w64(b, 16, 5208212086022558288) in let _w3 = wkr_w64(b, 24, 4995695180055273300) in let _w4 = wkr_w64(b, 32, 742048583309415507) in let _s5 = wkr_sb(b, 40, 0) in 40;
+  let _w0 = buf_set_u64(b, 0, 4921965241666131279) in let _w1 = buf_set_u64(b, 8, 6865830318415628383) in let _w2 = buf_set_u64(b, 16, 5208212086022558288) in let _w3 = buf_set_u64(b, 24, 4995695180055273300) in let _w4 = buf_set_u64(b, 32, 742048583309415507) in let _s5 = wkr_sb(b, 40, 0) in 40;
 
 /// Emit JSON summary for outbound-health read-only preflight; return 0 when 4/4 else 64.
 effect(write, mmap) fn obh_emit_json(sc_sz:int, bd_ok:int, od_ok:int, lt_sz:int) -> int =
