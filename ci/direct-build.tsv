@@ -32,8 +32,8 @@
 .gs-cache/cas/gs_autofix_policy_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-native-authoring/gs_autofix_policy_gate.gs	.gs-cache/cas/gs_autofix_policy_gate.elf
 .gs-cache/cas/gs_autofix_smoke_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-native-authoring/gs_autofix.gs	.gs-cache/cas/gs_autofix_smoke_gate.elf
 .gs-cache/cas/gs_canon_path_and_import_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-ci/gs_canon_path_and_import_gate.gs	.gs-cache/cas/gs_canon_path_and_import_gate.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_ci_catalog.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_ci_catalog.gs	.gs-cache/cas/gs_ci_catalog.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/gs_ci_catalog_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_ci_catalog.gs	.gs-cache/cas/gs_ci_catalog_pure_gs.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_ci_catalog.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_ci_catalog.gs	.gs-cache/cas/gs_ci_catalog.elf	--cli	--regions	0	--scalars	0	--dep	std/slice.gs
+.gs-cache/cas/gs_ci_catalog_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_ci_catalog.gs	.gs-cache/cas/gs_ci_catalog_pure_gs.elf	--cli	--regions	0	--scalars	0	--dep	std/slice.gs
 .gs-cache/cas/gs_cli_router_selftest.elf	default	0	@GS_SEED@	--det-compile	std/gs_cli_router.gs	.gs-cache/cas/gs_cli_router_selftest.elf	--regions	0	--scalars	0
 .gs-cache/cas/gs_diag_oracle_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-native-authoring/gs_diag_oracle_gate.gs	.gs-cache/cas/gs_diag_oracle_gate.elf
 .gs-cache/cas/gs_canon_v2.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_canon.gs	.gs-cache/cas/gs_canon_v2.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
