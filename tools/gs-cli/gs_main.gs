@@ -1086,60 +1086,83 @@ effect(mmap) fn gm_ev_w_n_bld(d:int) -> int =
   let _s =
   gm_w2(d, 8030879308017590831, 110) in
   9 + (_s & 0);
+/// Write region input filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_rin(d:int) -> int =
   let _s =
   gm_w2(d, 3345734071679808047, 28265) in
   10 + (_s & 0);
+/// Write region output filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_rout(d:int) -> int =
   let _s =
   gm_w2(d, 3345734071679808047, 7632239) in
   11 + (_s & 0);
+/// Write exam input filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_ein(d:int) -> int =
   let _s =
   buf_set_u64(d, 0, 121398030263599) in
   6 + (_s & 0);
+/// Write exam output filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_eout(d:int) -> int =
   let _s =
   buf_set_u64(d, 0, 32780217679897903) in
   7 + (_s & 0);
+/// Write contract ELF filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_ctelf(d:int) -> int =
   let _s =
   gm_w2(d, 7813594056276272943, 1667196278) +
   gm_w2(d + 12, 3347409693226331759, 6712421) in
   23 + (_s & 0);
+/// Write contract build filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_ctbld(d:int) -> int =
   let _s =
   gm_w2(d, 7651163233620091695, 7237491) in
   11 + (_s & 0);
+/// Write contract input filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_cin(d:int) -> int =
   let _s =
   buf_set_u64(d, 0, 121398030000943) in
   6 + (_s & 0);
+/// Write contract output filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_cout(d:int) -> int =
   let _s =
   buf_set_u64(d, 0, 32780217679635247) in
   7 + (_s & 0);
+/// Write app SHA-256 filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_asha(d:int) -> int =
   let _s =
   buf_set_u64(d, 0, 7018986662616260911) + buf_set_byte(d, 8, 0) in
   8 + (_s & 0);
+/// Write exam SHA-256 filename label for evolve route.
 effect(mmap) fn gm_ev_w_n_esha(d:int) -> int =
   let _s =
   buf_set_u64(d, 0, 7018986662348088623) + buf_set_byte(d, 8, 0) in
   8 + (_s & 0);
+/// Return 1 if argument matches --root flag for evolve.
 effect(mmap) fn gm_ev_is_root(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1869753645) && ((buf_u64(p, 4) & 16777215) == 29807)) ? 1 : 0;
+/// Return 1 if argument matches --rollback flag for evolve.
 effect(mmap) fn gm_ev_is_rollback(p:int) -> int = (buf_u64(p, 0) == 7017290382378675501 && ((buf_u64(p, 8) & 16777215) == 27491)) ? 1 : 0;
+/// Return 1 if argument matches --class flag for evolve.
 effect(mmap) fn gm_ev_is_class(p:int) -> int = (buf_u64(p, 0) == 32496484589186349) ? 1 : 0;
+/// Return 1 if argument matches --consumer flag for evolve.
 effect(mmap) fn gm_ev_is_consumer(p:int) -> int = (buf_u64(p, 0) == 7887337240561659181 && ((buf_u64(p, 8) & 16777215) == 29285)) ? 1 : 0;
+/// Return 1 if argument matches --cas-dir flag for evolve.
 effect(mmap) fn gm_ev_is_casdir(p:int) -> int = (buf_u64(p, 0) == 7594244845231877421 && ((buf_u64(p, 8) & 65535) == 114)) ? 1 : 0;
+/// Return 1 if argument matches --req-id flag for evolve.
 effect(mmap) fn gm_ev_is_reqid(p:int) -> int = (buf_u64(p, 0) == 8315181416903224621 && ((buf_u64(p, 8) & 4294967295) == 1684614516) && buf_byte(p, 12)==0) ? 1 : 0;
+/// Return 1 if argument matches --prev-gen flag for evolve.
 effect(mmap) fn gm_ev_is_prevgen(p:int) -> int = (buf_u64(p, 0) == 7434728737942285613 && ((buf_u64(p, 8) & 16777215) == 28261)) ? 1 : 0;
+/// Return 1 if argument matches --scalars flag for evolve.
 effect(mmap) fn gm_ev_is_scalars(p:int) -> int = (buf_u64(p, 0) == 8241987958600838445 && ((buf_u64(p, 8) & 65535) == 115)) ? 1 : 0;
+/// Return 1 if argument matches --no-scalar-result flag for evolve.
 effect(mmap) fn gm_ev_is_noscl(p:int) -> int = (buf_u64(p, 0) == 7017579283353578797 && buf_u64(p, 8) == 8463219665822441836 && ((buf_u64(p, 16) & 16777215) == 29804)) ? 1 : 0;
+/// Return 1 if argument matches --exam-selftest flag for evolve.
 effect(mmap) fn gm_ev_is_examst(p:int) -> int = (buf_u64(p, 0) == 8299409953712844077 && buf_u64(p, 8) == 32777976880196709) ? 1 : 0;
+/// Return 1 if argument matches --region-result flag for evolve.
 effect(mmap) fn gm_ev_is_regres(p:int) -> int = (buf_u64(p, 0) == 7957694959391485229 && buf_u64(p, 8) == 32770349001437741) ? 1 : 0;
+/// Return 1 if argument matches --geo flag for evolve.
 effect(mmap) fn gm_ev_is_geo(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1701260589) && ((buf_u64(p, 4) & 65535) == 111)) ? 1 : 0;
 
+/// Join two path segments with '/' into evolve destination buffer.
 effect(mmap) fn gm_ev_join(ctx:int, dst:int, p1:int, p2:int) -> int =
   let l1 = gm_cstr_len(p1) in
   let l2 = gm_cstr_len(p2) in
@@ -1148,6 +1171,7 @@ effect(mmap) fn gm_ev_join(ctx:int, dst:int, p1:int, p2:int) -> int =
   let z = buf_set_byte(dst, l1 + l2 + (c2 & 0), 0) in
   l1 + l2 + (z & 0);
 
+/// Join base path and C-string segment with '/' into evolve buffer.
 effect(mmap) fn gm_ev_join_c(ctx:int, dst:int, p1:int, p2:int) -> int =
   let l1 = gm_cstr_len(p1) in
   let l2 = gm_cstr_len(p2) in
@@ -1157,22 +1181,28 @@ effect(mmap) fn gm_ev_join_c(ctx:int, dst:int, p1:int, p2:int) -> int =
   let z = buf_set_byte(dst, l1 + 1 + l2 + (c2 & 0), 0) in
   l1 + 1 + l2 + (z & 0);
 
+/// Accumulate one decimal digit in evolve integer parser.
 effect(mmap) fn gm_ev_pdec_step(acc:int, i:int, ctx:int) -> int =
   buf_u64(ctx, 8) == 1 ? acc : (
     let c = buf_byte(buf_u64(ctx, 0), i) in
     (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (acc + (buf_set_u64(ctx, 8, 1) & 0))
   );
 
+/// Parse non-negative decimal integer string for evolve option.
 effect(mmap) fn gm_ev_pdec(ctx:int, p:int) -> int =
   iterate(gm_ev_pdec_step, 20, 0 + ((gm_w2(ctx, p, 0)) & 0), ctx);
 
+/// Read signed 32-bit integer value from evolve state slot.
 effect(mmap) fn gm_ev_get_u32_s(b:int, o:int) -> int =
   let v = (buf_u64(b, o) & 4294967295) in
   v >= 2147483648 ? (v - 4294967296) : v;
 
+/// Zero one byte in evolve scratch memory range.
 effect(mmap) fn gm_ev_zero_step(acc:int, i:int, buf:int) -> int = acc + (buf_set_byte(buf, i, 0) & 0);
+/// Zero n bytes in evolve scratch memory region.
 effect(mmap) fn gm_ev_zero(buf:int, n:int) -> int = iterate(gm_ev_zero_step, n, 0, buf);
 
+/// Scan evolve build log step for deterministic output marker.
 effect(mmap) fn gm_ev_find_det_step(acc:int, i:int, ctx:int) -> int =
   acc == 1 ? 1 : (
     let b = buf_u64(ctx, 0) in
@@ -1180,6 +1210,7 @@ effect(mmap) fn gm_ev_find_det_step(acc:int, i:int, ctx:int) -> int =
     (i + 7 <= n && ((buf_u64(b, i) & 16777215) == 6644770) && ((buf_u64(b, i + 3) & 16777215) == 3809908) && buf_byte(b,i+6)==49) ? 1 : 0
   );
 
+/// Scan evolve build log step for zero-libc verification marker.
 effect(mmap) fn gm_ev_find_zl_step(acc:int, i:int, ctx:int) -> int =
   acc == 1 ? 1 : (
     let b = buf_u64(ctx, 0) in
@@ -1187,19 +1218,23 @@ effect(mmap) fn gm_ev_find_zl_step(acc:int, i:int, ctx:int) -> int =
     (i + 13 <= n && ((buf_u64(b, i) & 16777215) == 6650402) && ((buf_u64(b, i + 3) & 16777215) == 6254450) && ((buf_u64(b, i + 6) & 16777215) == 6449516) && ((buf_u64(b, i + 9) & 16777215) == 3809891) && buf_byte(b,i+12)==49) ? 1 : 0
   );
 
+/// Return 1 if evolve build log confirms deterministic zero-libc output.
 effect(mmap) fn gm_ev_bld_ok(ctx:int, buf:int, n:int) -> int =
   let lim = n > 2048 ? 2048 : n in
   let u = gm_w2(ctx, buf, n) in
   (iterate(gm_ev_find_det_step, lim, 0 + (u & 0), ctx) == 1 && iterate(gm_ev_find_zl_step, lim, 0, ctx) == 1) ? 1 : 0;
 
+/// Read file contents into evolve scratch buffer with O_NOFOLLOW.
 effect(mmap, fs_rw, read, close) fn gm_ev_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (let n = sys_read(fd, buf, cap) in let c = sys_close(fd) in n + (c & 0));
 
+/// Write buffer bytes to file path for evolve workflow.
 effect(mmap, fs_rw, write, close) fn gm_ev_write_file(path:int, buf:int, len:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) : (let n = sys_write(fd, buf, len) in let c = sys_close(fd) in n + (c & 0));
 
+/// Ensure one intermediate directory component exists during evolve.
 effect(mmap, fs_rw, mkdirat) fn gm_ev_mkdir_step(acc:int, i:int, ctx:int) -> int =
   let p = buf_u64(ctx, 0) in
   let len = buf_u64(ctx, 8) in
@@ -1209,18 +1244,21 @@ effect(mmap, fs_rw, mkdirat) fn gm_ev_mkdir_step(acc:int, i:int, ctx:int) -> int
     acc + (buf_set_byte(p, i, 47 + (m & 0)) & 0)
   ) : acc;
 
+/// Recursively create directory hierarchy for evolve workspace.
 effect(mmap, fs_rw, mkdirat) fn gm_ev_mkdir_p(ctx:int, path:int) -> int =
   let len = gm_cstr_len(path) in
   let u = gm_w2(ctx, path, len) in
   let s = iterate(gm_ev_mkdir_step, len, 0 + (u & 0), ctx) in
   sys_mkdirat(0 - 100, path + (s & 0), 493) & 0;
 
+/// Copy one byte chunk from source fd to destination fd for evolve.
 effect(mmap, fs_rw, read, write, close) fn gm_ev_copy_step(acc:int, _i:int, ctx:int) -> int =
   acc == 1 ? 1 : (
     let n = sys_read(buf_u64(ctx, 0), buf_u64(ctx, 16), 16384) in
     n <= 0 ? 1 : (sys_write(buf_u64(ctx, 8), buf_u64(ctx, 16), n) < 0 ? 1 : 0)
   );
 
+/// Copy file contents from source path to destination path for evolve.
 effect(mmap, fs_rw, read, write, close) fn gm_ev_copy_file(ctx:int, src:int, dst:int, buf:int) -> int =
   let ifd = sys_openat(0 - 100, src, 131072, 0) in
   ifd < 0 ? 1 : (
@@ -1231,12 +1269,14 @@ effect(mmap, fs_rw, read, write, close) fn gm_ev_copy_file(ctx:int, src:int, dst
     )
   );
 
+/// Write one chunk of region input bytes for evolve exam.
 effect(mmap, fs_rw, write, close) fn gm_ev_wreg_step(rem:int, _i:int, ctx:int) -> int =
   rem <= 0 ? 0 : (
     let ch = rem > 4096 ? 4096 : rem in
     sys_write(buf_u64(ctx, 0), buf_u64(ctx, 8), ch) <= 0 ? 0 : (rem - ch)
   );
 
+/// Write region input fixture file for evolve verification.
 effect(mmap, fs_rw, write, close) fn gm_ev_write_region_in(ctx:int, path:int, nw:int, zbuf:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, 384) in
   fd < 0 ? 1 : (
@@ -1246,10 +1286,12 @@ effect(mmap, fs_rw, write, close) fn gm_ev_write_region_in(ctx:int, path:int, nw
     (rem == 0 ? 0 : 1) + (sys_close(fd) & 0)
   );
 
+/// Unlink a single temporary file in evolve workspace.
 effect(mmap, fs_rw) fn gm_ev_rm_one(ctx:int, p_tmp:int, p_sub:int, len:int) -> int =
   let u = gm_ev_join(ctx, p_sub + 128, p_tmp, p_sub + (len & 0)) in
   gm_unlink(p_sub + 128 + (u & 0)) & 0;
 
+/// Clean up temporary files created by evolve run.
 effect(mmap, fs_rw) fn gm_ev_rm_tmp(ctx:int, p_tmp:int, p_sub:int) -> int =
   let d =
     gm_ev_rm_one(ctx, p_tmp, p_sub, gm_ev_w_n_app(p_sub)) +
@@ -1266,6 +1308,7 @@ effect(mmap, fs_rw) fn gm_ev_rm_tmp(ctx:int, p_tmp:int, p_sub:int) -> int =
     gm_ev_rm_one(ctx, p_tmp, p_sub, gm_ev_w_n_esha(p_sub)) in
   sys_unlinkat(0 - 100, p_tmp + (d & 0), 512) & 0;
 
+/// Initialize evolve string and flag constants in arena.
 effect(mmap) fn gm_ev_init_consts(mem:int) -> int =
   let _w =
     gm_write_dot(mem+512) + gm_ev_w_cls_def(mem+528) + gm_ev_w_pgen_def(mem+544) + gm_ev_w_scl_def(mem+560) +
@@ -1277,6 +1320,7 @@ effect(mmap) fn gm_ev_init_consts(mem:int) -> int =
     gm_ev_w_f_rb(mem+936) in
   _w & 0;
 
+/// Build evolve workspace, seed, CAS, and contract file paths.
 effect(mmap) fn gm_ev_init_paths(mem:int, root_ptr:int) -> int =
   let ctx = mem in
   let p_tmp = mem + 4608 in
@@ -1297,8 +1341,10 @@ effect(mmap) fn gm_ev_init_paths(mem:int, root_ptr:int) -> int =
     gm_ev_join(ctx, mem+8192, root_ptr, p_sfx + (gm_ev_w_ct_sfx(p_sfx) & 0)) in
   p & 0;
 
+/// Fetch next CLI argument value for an evolve option.
 effect(mmap) fn gm_ev_opt_val(st:int, mem:int, argc:int, idx:int, a:int, off:int) -> int =
   idx + 1 >= argc ? gm_w2(st + 16, 2, a) : gm_w2o(st, off, gm_arg(mem, idx + 1), 0, idx + 2);
+/// Parse one CLI option token for gs evolve invocation.
 effect(mmap) fn gm_ev_parse_step(acc:int, _i:int, st:int) -> int =
   let idx = buf_u64(st, 0) in
   let argc = buf_u64(st, 8) in
@@ -1322,6 +1368,7 @@ effect(mmap) fn gm_ev_parse_step(acc:int, _i:int, st:int) -> int =
     acc+(gm_w2(st + 16, 2, a)&0)
   );
 
+/// Compile evolve candidate source with deterministic flags.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_ev_step_build(mem:int) -> int =
   let st = mem + 256 in
   let av = mem + 1024 in
@@ -1352,6 +1399,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Execute evolve exam binary against fixtures and verify output.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_ev_step_exam(mem:int) -> int =
   let st = mem + 256 in
   let av = mem + 1024 in
@@ -1379,6 +1427,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     gm_run_redir(mem+5120 + (ae & 0), av, mem+2048, 0, 0, mem+2176) == 0 ? 0 : (1 + (sys_write(2, "GS_EVOLVE=FAIL stage=exam reason=SELFTEST_RC\n", 45) & 0))
   ) : 0;
 
+/// Verify evolve contract and activate candidate receipt.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_ev_step_contract_act(mem:int) -> int =
   let st = mem + 256 in
   let av = mem + 1024 in
@@ -1437,6 +1486,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Run full build-exam-contract-activate sequence for gs evolve.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_do_evolve_body(mem:int, target:int, root_ptr:int) -> int =
   let st = mem + 256 in
   let lt = sys_lstat(target, mem+2240) in
@@ -1462,6 +1512,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     sys_exit((r3 == 0 ? 0 : 1) + (rm & 0))
   );
 
+/// Entry point for gs evolve subcommand with argument parsing.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_do_evolve(mem:int, argc:int) -> int =
   let st = mem + 256 in
   let ic = gm_ev_init_consts(mem) in
@@ -1493,21 +1544,32 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
 // Phase 5A: native new, proof-summary, office-math-gate (rt 16..18)
 // ================================================================
 
+/// Return 1 if argument is -h or --help in phase 5 route.
 effect(mmap) fn gm_p5_is_h(p:int) -> int = (((buf_u64(p, 0) & 16777215) == 26669)) ? 1 : 0;
+/// Return 1 if argument matches --raw flag.
 effect(mmap) fn gm_p5_is_raw(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1634872621) && ((buf_u64(p, 4) & 65535) == 119)) ? 1 : 0;
+/// Return 1 if argument matches --verify flag.
 effect(mmap) fn gm_p5_is_verify(p:int) -> int = (buf_u64(p, 0) == 8747795266263199021 && buf_byte(p, 8)==0) ? 1 : 0;
+/// Return 1 if argument matches --tag flag.
 effect(mmap) fn gm_p5_is_tag(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1635003693) && ((buf_u64(p, 4) & 65535) == 103)) ? 1 : 0;
+/// Return 1 if scaffold kind matches "test".
 effect(mmap) fn gm_p5_is_k_test(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1953719668) && buf_byte(p, 4)==0) ? 1 : 0;
+/// Return 1 if scaffold kind matches "script".
 effect(mmap) fn gm_p5_is_k_script(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1769104243) && ((buf_u64(p, 4) & 16777215) == 29808)) ? 1 : 0;
+/// Return 1 if scaffold kind matches "kit-test".
 effect(mmap) fn gm_p5_is_k_ktest(p:int) -> int = (buf_u64(p, 0) == 8391162080374581611 && buf_byte(p, 8)==0) ? 1 : 0;
+/// Return 1 if scaffold kind matches "kit-script".
 effect(mmap) fn gm_p5_is_k_kscript(p:int) -> int = (buf_u64(p, 0) == 7598244867662440811 && ((buf_u64(p, 8) & 16777215) == 29808)) ? 1 : 0;
+/// Return 1 if scaffold kind matches "tool".
 effect(mmap) fn gm_p5_is_k_tool(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1819242356) && buf_byte(p, 4)==0) ? 1 : 0;
 
+/// Validate one ASCII decimal digit byte for uint check.
 effect(mmap) fn gm_p5_is_uint_step(ok:int, i:int, ctx:int) -> int =
   let p = buf_u64(ctx, 0) in
   let len = buf_u64(ctx, 8) in
   i >= len ? ok : (let c = buf_byte(p, i) in (c >= 48 && c <= 57) ? ok : 0);
 
+/// Return 1 if NUL-terminated string is a valid unsigned integer.
 effect(mmap) fn gm_p5_is_uint(ctx:int, p:int) -> int =
   let n = gm_cstr_len(p) in
   n == 0 ? 0 : (
@@ -1515,12 +1577,15 @@ effect(mmap) fn gm_p5_is_uint(ctx:int, p:int) -> int =
     iterate(gm_p5_is_uint_step, n, 1 + (u & 0), ctx)
   );
 
+/// Return 1 if path ends with ".gs" extension.
 effect(mmap) fn gm_p5_ends_gs(p:int, n:int) -> int =
   (n >= 3 && buf_byte(p, n - 3) == 46 && buf_byte(p, n - 2) == 103 && buf_byte(p, n - 1) == 115) ? 1 : 0;
 
+/// Record byte index if current character is '/'.
 effect(mmap) fn gm_p5_last_slash_step(pos:int, i:int, p:int) -> int =
   buf_byte(p, i) == 47 ? i : pos;
 
+/// Extract directory prefix of path into phase 5 buffer.
 effect(mmap) fn gm_p5_dirname(ctx:int, src:int, src_len:int, dst:int) -> int =
   let ls = iterate(gm_p5_last_slash_step, src_len, (0 - 1), src) in
   ls < 0 ? 0 : (
@@ -1528,10 +1593,12 @@ effect(mmap) fn gm_p5_dirname(ctx:int, src:int, src_len:int, dst:int) -> int =
     (let u = gm_copy_bytes(ctx, dst, 0, src, ls) in let u2 = buf_set_byte(dst, ls, 0) in ls + ((u + u2) & 0))
   );
 
+/// Return 1 if path exists as readable entry via openat.
 effect(mmap, fs_rw, close) fn gm_p5_exists(path:int) -> int =
   let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
 
+/// Write one decimal digit of signed 64-bit integer into buffer.
 effect(write) fn gm_p5_put_i64_step(pos:int, i:int, ctx:int) -> int =
   let v = buf_u64(ctx, 0) in
   let buf = buf_u64(ctx, 8) in
@@ -1544,11 +1611,13 @@ effect(write) fn gm_p5_put_i64_step(pos:int, i:int, ctx:int) -> int =
     pos + 1 + ((u + v + i) & 0)
   );
 
+/// Write unsigned 64-bit integer in decimal to descriptor.
 effect(mmap, write) fn gm_p5_write_u64(fd:int, ctx:int, buf:int, val:int) -> int =
   let u = gm_w3(ctx, val, buf, val) + buf_set_byte(ctx, 24, 0) in
   let n = iterate(gm_p5_put_i64_step, 24, 0 + (u & 0), ctx) in
   sys_write(fd, buf + (32 - n), n);
 
+/// Write signed 64-bit integer in decimal to descriptor.
 effect(mmap, write) fn gm_p5_write_i64(fd:int, ctx:int, buf:int, val:int) -> int =
   val < 0 ? (
     let w1 = sys_write(fd, "-", 1) in
@@ -1556,6 +1625,7 @@ effect(mmap, write) fn gm_p5_write_i64(fd:int, ctx:int, buf:int, val:int) -> int
     w1 + w2
   ) : gm_p5_write_u64(fd, ctx, buf, val);
 
+/// Compile source into CAS ELF binary if missing or stale.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_p5_compile_cas(mem:int, seed:int, src:int, out:int, f_ord:int, f_reg:int, f_scl:int) -> int =
   let av = mem + 1024 in
   let a =
@@ -1568,6 +1638,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   let rc = gm_run_redir(seed + (a & 0), av, mem + 2048, 0, mem + 5632, mem + 2176) in
   rc == 0 ? (sys_chmod(out, 493) & 0) : rc;
 
+/// Run CAS binary and read little-endian 64-bit exit result.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_p5_run_le64(mem:int, bin:int, n_args:int, in_buf:int, in_path:int, out_path:int, out_buf:int) -> int =
   let nw = n_args * 8 in
   let wi = gm_ev_write_file(in_path, in_buf, nw, 384) in
@@ -1578,10 +1649,13 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     let rn = gm_ev_read_file(out_path, out_buf, 16) in
     rn < 8 ? (0 - 999998) : buf_u64(out_buf, 0)
   );
+/// Write governance proof source path into buffer.
 effect(mmap) fn gm_p5_w_gov_src(d:int) -> int =
   (40 + gm_w5(d, 8462315872683319599, 7381170486982305138, 7953758458654976358, 8317917010640332641, 8315666288712183087)) + (buf_set_byte(d, 40, 0) & 0);
+/// Write target TOA ELF path into buffer.
 effect(mmap) fn gm_p5_w_toa_elf(d:int) -> int =
   (50 + gm_w4(d, 7161113929356619311, 8372037094418113896, 7381223259215523429, 7526769938316551526)) + (gm_w3(d + 32, 8026363936153105007, 7290892816944886894, 26220) & 0);
+/// Write pure-GS kit-test template scaffold into buffer.
 effect(write) fn gm_new_w_kit_test(fd:int, dx:int, dx_len:int) -> int =
   let _p0a = sys_write(fd, "// Pure-GS std/kit test (run: sh scripts/gs test ", 49) in
   let _p0b = sys_write(fd, dx, dx_len) in
@@ -1602,6 +1676,7 @@ effect(write) fn gm_new_w_kit_test(fd:int, dx:int, dx_len:int) -> int =
   let _p14 = sys_write(fd, "  let _a1 = assert_eq(st + (_i & 0), out, sample_add(20, 22), 42, nm) in\n", 73) in
   let _p15 = sys_write(fd, "  test_finish(st + (_a1 & 0), out);\n", 36) in
   16 + ((_p0a + _p0b + _p0c + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14 + _p15) & 0);
+/// Write pure-GS kit-script template scaffold into buffer.
 effect(write) fn gm_new_w_kit_script(fd:int, dx:int, dx_len:int) -> int =
   let _p0a = sys_write(fd, "// Pure-GS std/kit CLI script (run: sh scripts/gs run ", 54) in
   let _p0b = sys_write(fd, dx, dx_len) in
@@ -1616,6 +1691,7 @@ effect(write) fn gm_new_w_kit_script(fd:int, dx:int, dx_len:int) -> int =
   let _p8 = sys_write(fd, "  let _w = k_print_buf(mem + (_1 & 0), 3, mem + 64) in\n", 55) in
   let _p9 = sys_write(fd, "  0 + (_w & 0);\n", 16) in
   10 + ((_p0a + _p0b + _p0c + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9) & 0);
+/// Write pure-GS test template scaffold into buffer.
 effect(write) fn gm_new_w_test(fd:int, dx:int, dx_len:int) -> int =
   let _p0 = sys_write(fd, "// Pure-GS test skeleton (gs-seed compatible, zero-libc)\n", 57) in
   let _p1a = sys_write(fd, "// Run: sh scripts/gs test ", 27) in
@@ -1636,6 +1712,7 @@ effect(write) fn gm_new_w_test(fd:int, dx:int, dx_len:int) -> int =
   let _p14 = sys_write(fd, "  let expected = 3 in\n", 22) in
   let _p15 = sys_write(fd, "  (ok == expected ? 0 : (expected - ok));\n", 42) in
   16 + ((_p0 + _p1a + _p1b + _p1c + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14 + _p15) & 0);
+/// Write pure-GS tool template scaffold into buffer.
 effect(write) fn gm_new_w_tool(fd:int, dx:int, dx_len:int) -> int =
   let _p0 = sys_write(fd, "// Pure-GS CLI tool skeleton (gs-seed CLI auto-detect, zero-libc)\n", 66) in
   let _p1 = sys_write(fd, "// Effects: fs_ro (use effect(fs_ro|fs_rw|proc), not effect(io))\n", 65) in
@@ -1650,6 +1727,7 @@ effect(write) fn gm_new_w_tool(fd:int, dx:int, dx_len:int) -> int =
   let _p8 = sys_write(fd, "  let dummy = (argv == 0 ? 0 : 0) in\n", 37) in
   let _p9 = sys_write(fd, "  check_argc(argc + dummy);\n", 28) in
   10 + ((_p0 + _p1 + _p2a + _p2b + _p2c + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9) & 0);
+/// Write pure-GS script template scaffold into buffer.
 effect(write) fn gm_new_w_script(fd:int, dx:int, dx_len:int) -> int =
   let _p0 = sys_write(fd, "// Pure-GS script skeleton (gs-seed compatible, zero-libc)\n", 59) in
   let _p1a = sys_write(fd, "// Run: sh scripts/gs run ", 26) in
@@ -1668,6 +1746,7 @@ effect(write) fn gm_new_w_script(fd:int, dx:int, dx_len:int) -> int =
   let _p12 = sys_write(fd, "  (ok == 1 ? 0 : 1);\n", 21) in
   13 + ((_p0 + _p1a + _p1b + _p1c + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12) & 0);
 
+/// Execute gs new subcommand to generate starter .gs scaffold.
 effect(mmap, fs_rw, read, write, close, mkdirat, exit_group) fn gm_do_new(mem:int, argc:int) -> int =
   let u_msg = "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>\n" in
   let has_root = (argc >= 4 && gm_ev_is_root(gm_arg(mem, 2)) == 1) ? 1 : 0 in
@@ -1730,6 +1809,7 @@ effect(mmap, fs_rw, read, write, close, mkdirat, exit_group) fn gm_do_new(mem:in
     )
   );
 
+/// Initialize paths for proof-summary subcommand.
 effect(mmap) fn gm_ps_init_paths(mem:int, root_ptr:int) -> int =
   let u = gm_ev_init_consts(mem) +
           (2 + gm_w1(mem + 880, 12589)) + (1 + gm_w1(mem + 896, 56)) + (1 + gm_w1(mem + 912, 49)) +
@@ -1747,6 +1827,7 @@ effect(mmap) fn gm_ps_init_paths(mem:int, root_ptr:int) -> int =
   let _e = buf_set_u64(mem + 2048, 0, 0) in
   (u + _s + _c + _sx + _sg + _bx + _bg + _e) & 0;
 
+/// Ensure proof-summary CAS binary is built and executable.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_ps_ensure_cas(mem:int) -> int =
   let need_x = gm_p5_exists(mem + 5120) == 0 ? 1 : 0 in
   let need_g = gm_p5_exists(mem + 5376) == 0 ? 1 : 0 in
@@ -1763,6 +1844,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Run proof-summary verification mode against root.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_ps_verify(mem:int, argc:int, base:int) -> int =
   let narg = argc - base in
   narg < 8 ? (
@@ -1818,6 +1900,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Run proof-summary tagging mode against root.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_ps_tag(mem:int, argc:int, base:int) -> int =
   let narg = argc - base in
   narg < 6 ? (
@@ -1851,6 +1934,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Execute proof-summary built-in self-test.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_ps_selftest(mem:int) -> int =
   let ib = mem + 32768 in
   let z = gm_ev_zero(ib, 96) in
@@ -1867,12 +1951,15 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     let _w = sys_write(1, "PROOF_GATE=PASS\txray_selftest=0\tbl051_selftest=0\n", 49) in (_w + _rm) & 0
   );
 
+/// Return 1 if CLI arguments include explicit repository root.
 effect(mmap) fn gm_has_root(mem:int, argc:int) -> int =
   (argc >= 4 && gm_ev_is_root(gm_arg(mem, 2)) == 1) ? 1 : 0;
 
+/// Return pointer to resolved repository root string.
 effect(mmap) fn gm_root_ptr(mem:int, has_root:int) -> int =
   has_root == 1 ? gm_arg(mem, 3) : (let u = buf_set_u64(mem + 600, 0, 46) in mem + 600 + (u & 0));
 
+/// Entry point for gs proof-summary subcommand.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_do_proof_summary(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -1889,6 +1976,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Initialize paths for office-math-gate subcommand.
 effect(mmap) fn gm_om_init_paths(mem:int, root_ptr:int) -> int =
   let u = gm_ev_init_consts(mem) +
           (2 + gm_w1(mem + 880, 12589)) + (1 + gm_w1(mem + 896, 56)) + (1 + gm_w1(mem + 912, 49)) +
@@ -1908,6 +1996,7 @@ effect(mmap) fn gm_om_init_paths(mem:int, root_ptr:int) -> int =
   let _e = buf_set_u64(mem + 2048, 0, 0) in
   (u + _s + _c + _s1 + _s2 + _s3 + _b1 + _b2 + _b3 + _e) & 0;
 
+/// Ensure office-math-gate CAS binaries are compiled.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_om_ensure_cas(mem:int) -> int =
   let n1 = gm_p5_exists(mem + 4864) == 0 ? 1 : 0 in
   let n2 = gm_p5_exists(mem + 5120) == 0 ? 1 : 0 in
@@ -1928,10 +2017,12 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Verify 12-part office math gate invariant count.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_om_check12(mem:int, bin:int, ib:int, expect:int) -> int =
   let rc = gm_p5_run_le64(mem, bin, 12, ib, mem + 6144, mem + 6208, mem + 33000) in
   rc == expect ? 0 : (rc == (0 - 999999) ? (0 - 999999) : rc);
 
+/// Execute part 1 of office-math-gate verification suite.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_om_run_part1(mem:int) -> int =
   let ib = mem + 32768 in
   let om = mem + 4864 in
@@ -1948,6 +2039,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Execute part 2 of office-math-gate verification suite.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_om_run_part2(mem:int) -> int =
   let ib = mem + 32768 in
   let om = mem + 4864 in
@@ -1963,6 +2055,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Execute part 3 of office-math-gate verification suite.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_om_run_part3(mem:int) -> int =
   let ib = mem + 32768 in
   let z0 = gm_ev_zero(ib, 64) in
@@ -1977,6 +2070,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     )
   );
 
+/// Entry point for gs office-math-gate subcommand.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_do_office_math_gate(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -2003,39 +2097,57 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
 // =========================================================================
 // Phase 5B: ci-graph (rt==19), build (rt==3), verify (rt==11)
 // =========================================================================
+/// Return 1 if argument matches ci-graph subcommand.
 effect(mmap) fn gm_p5b_is_cigraph(p:int) -> int =
   (buf_u64(p, 0) == 7525622121321294179 && buf_byte(p, 8)==0) ? 1 : 0;
+/// Return 1 if argument matches --check flag.
 effect(mmap) fn gm_p5b_is_check(p:int) -> int =
   (buf_u64(p, 0) == 30227109702217005) ? 1 : 0;
+/// Return 1 if argument matches --affected flag.
 effect(mmap) fn gm_p5b_is_affected(p:int) -> int =
   (buf_u64(p, 0) == 8386658421572709677 && ((buf_u64(p, 8) & 16777215) == 25701)) ? 1 : 0;
+/// Return 1 if argument matches --affected-ids flag.
 effect(mmap) fn gm_p5b_is_aff_ids(p:int) -> int =
   (buf_u64(p, 0) == 8386658421572709677 && ((buf_u64(p, 8) & 4294967295) == 1764582501) && ((buf_u64(p, 12) & 16777215) == 29540)) ? 1 : 0;
+/// Return 1 if argument matches --run-affected flag.
 effect(mmap) fn gm_p5b_is_run_aff(p:int) -> int =
   (buf_u64(p, 0) == 7377227617049652525 && ((buf_u64(p, 8) & 4294967295) == 1952671078) && ((buf_u64(p, 12) & 16777215) == 25701)) ? 1 : 0;
+/// Return 1 if argument matches --dry-run flag.
 effect(mmap) fn gm_p5b_is_dry_run(p:int) -> int =
   (buf_u64(p, 0) == 8462876649416043821 && ((buf_u64(p, 8) & 65535) == 110)) ? 1 : 0;
+/// Return 1 if argument matches --all flag.
 effect(mmap) fn gm_p5b_is_all(p:int) -> int =
   (((buf_u64(p, 0) & 4294967295) == 1818307885) && ((buf_u64(p, 4) & 65535) == 108)) ? 1 : 0;
+/// Return 1 if argument matches --nightly flag.
 effect(mmap) fn gm_p5b_is_nightly(p:int) -> int =
   (buf_u64(p, 0) == 7814986046754401581 && ((buf_u64(p, 8) & 65535) == 121)) ? 1 : 0;
+/// Return 1 if argument matches --all-ids flag.
 effect(mmap) fn gm_p5b_is_all_ids(p:int) -> int =
   (buf_u64(p, 0) == 7235364220045438253 && ((buf_u64(p, 8) & 65535) == 115)) ? 1 : 0;
+/// Return 1 if argument matches --nightly-ids flag.
 effect(mmap) fn gm_p5b_is_nightly_ids(p:int) -> int =
   (buf_u64(p, 0) == 7814986046754401581 && ((buf_u64(p, 8) & 4294967295) == 1684614521) && ((buf_u64(p, 12) & 65535) == 115)) ? 1 : 0;
+/// Return 1 if argument matches --stats flag.
 effect(mmap) fn gm_p5b_is_stats(p:int) -> int =
   (buf_u64(p, 0) == 32497584236080429) ? 1 : 0;
+/// Return 1 if argument matches --incremental flag.
 effect(mmap) fn gm_p5b_is_inc(p:int) -> int =
   (buf_u64(p, 0) == 7882832494161636653 && ((buf_u64(p, 8) & 4294967295) == 1635020389) && ((buf_u64(p, 12) & 65535) == 108)) ? 1 : 0;
+/// Return 1 if argument matches -o output flag.
 effect(mmap) fn gm_p5b_is_dash_o(p:int) -> int =
   (((buf_u64(p, 0) & 16777215) == 28461)) ? 1 : 0;
+/// Return 1 if argument matches --static flag.
 effect(mmap) fn gm_p5b_is_static(p:int) -> int =
   (buf_u64(p, 0) == 7163384644223839533 && buf_byte(p, 8)==0) ? 1 : 0;
+/// Return 1 if argument matches --two-phase flag.
 effect(mmap) fn gm_p5b_is_twophase(p:int) -> int =
   (buf_u64(p, 0) == 7525564934104821037 && ((buf_u64(p, 8) & 4294967295) == 6648673)) ? 1 : 0;
+/// Return 1 if argument matches --list-domains flag.
 effect(mmap) fn gm_p5b_is_list_dom(p:int) -> int =
   (buf_u64(p, 0) == 7218553816783531309 && ((buf_u64(p, 8) & 4294967295) == 1767992687) && ((buf_u64(p, 12) & 16777215) == 29550)) ? 1 : 0;
+/// Write CI graph TSV header string into buffer.
 effect(mmap) fn gm_p5b_w_hdr(d:int) -> int = gm_w5(d, 7310575173116389667, 8029764244665954151, 8319683848551205228, 677056662236787465, 7208419622606892649) + gm_w3(d + 40, 8025259936183578725, 7953758733700630894, 100);
+/// Compare one byte of CI graph substring slice.
 effect(mmap) fn gm_cg_eq_sub_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 : (
     let a = buf_u64(ctx, 0) in
@@ -2043,10 +2155,12 @@ effect(mmap) fn gm_cg_eq_sub_step(acc:int, i:int, ctx:int) -> int =
     buf_byte(a, i) == buf_byte(b, i) ? 1 : 0
   );
 
+/// Return 1 if two CI graph byte slices are equal.
 effect(mmap) fn gm_cg_eq_sub(ctx:int, a:int, b:int, len:int) -> int =
   let _w = gm_w2(ctx, a, b) in
   iterate(gm_cg_eq_sub_step, len, 1 + (_w & 0), ctx);
 
+/// Check one position for substring match in CI graph buffer.
 effect(mmap) fn gm_cg_mem_has_step(found:int, i:int, ctx:int) -> int =
   found == 1 ? 1 : (
     let hay = buf_u64(ctx, 0) in
@@ -2057,6 +2171,7 @@ effect(mmap) fn gm_cg_mem_has_step(found:int, i:int, ctx:int) -> int =
     ok == 1 ? 1 : 0
   );
 
+/// Return 1 if needle slice occurs in CI graph haystack buffer.
 effect(mmap) fn gm_cg_mem_has(ctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
   nlen <= 0 ? 1 : (
     hlen < nlen ? 0 : (
@@ -2066,10 +2181,12 @@ effect(mmap) fn gm_cg_mem_has(ctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> 
   );
 
 // Strip leading "./" from a cstr pointer
+/// Strip leading "./" prefix from CI graph path slice.
 effect(mmap) fn gm_cg_strip_dot(p:int) -> int =
   (((buf_u64(p, 0) & 65535) == 12078)) ? (p + 2) : p;
 
 // Read whole file up to maxn bytes (returns bytes read, or -1 on open error)
+/// Read large CI graph TSV file into mmap buffer.
 effect(mmap, fs_rw, read, close) fn gm_cg_read_big(path:int, buf:int, maxn:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -2080,6 +2197,7 @@ effect(mmap, fs_rw, read, close) fn gm_cg_read_big(path:int, buf:int, maxn:int) 
 
 // Parse line bounds into meta array: each entry is 16 bytes (off, len)
 // meta+0..32767 holds up to 2048 lines; returns line count
+/// Scan one byte to split CI graph buffer into lines.
 effect(mmap) fn gm_cg_split_step(cnt:int, i:int, ctx:int) -> int =
   let buf = buf_u64(ctx, 0) in
   let total = buf_u64(ctx, 8) in
@@ -2096,6 +2214,7 @@ effect(mmap) fn gm_cg_split_step(cnt:int, i:int, ctx:int) -> int =
     )
   ) : cnt;
 
+/// Index line start/length ranges across CI graph buffer.
 effect(mmap) fn gm_cg_split_lines(ctx:int, buf:int, total:int, meta:int) -> int =
   total <= 0 ? 0 : (
     let _w = gm_w2(ctx, buf, total) +
@@ -2104,6 +2223,7 @@ effect(mmap) fn gm_cg_split_lines(ctx:int, buf:int, total:int, meta:int) -> int 
   );
 
 // Parse single TSV line into 8 (off, len) pairs at cols (128 bytes); returns field count
+/// Scan one byte to split CI graph TSV line into columns.
 effect(mmap) fn gm_cg_cols_step(fc:int, i:int, ctx:int) -> int =
   let lp = buf_u64(ctx, 0) in
   let ll = buf_u64(ctx, 8) in
@@ -2127,6 +2247,7 @@ effect(mmap) fn gm_cg_cols_step(fc:int, i:int, ctx:int) -> int =
     ) : fc
   );
 
+/// Index tab-separated column offsets for one CI graph row.
 effect(mmap) fn gm_cg_split_cols(ctx:int, lp:int, ll:int, cols:int) -> int =
   ll <= 0 ? 0 : (
     let _w = gm_w2(ctx, lp, ll) +
@@ -2135,6 +2256,7 @@ effect(mmap) fn gm_cg_split_cols(ctx:int, lp:int, ll:int, cols:int) -> int =
   );
 
 // Check duplicate id against previous lines (0..cur_idx-1)
+/// Check one row for duplicate CI check ID.
 effect(mmap) fn gm_cg_dup_step(found:int, j:int, ctx:int) -> int =
   found == 1 ? 1 : (
     let buf = buf_u64(ctx, 0) in
@@ -2151,6 +2273,7 @@ effect(mmap) fn gm_cg_dup_step(found:int, j:int, ctx:int) -> int =
     )
   );
 
+/// Copy one byte in bounded CI graph slice copy.
 effect(mmap) fn gm_cg_copy_n_step(acc:int, i:int, ctx:int) -> int =
   let dst = buf_u64(ctx, 0) in
   let src = buf_u64(ctx, 8) in
@@ -2158,6 +2281,7 @@ effect(mmap) fn gm_cg_copy_n_step(acc:int, i:int, ctx:int) -> int =
   acc + (_w & 0);
 
 // Validate all lines in --check mode
+/// Validate schema and uniqueness of one CI graph row.
 effect(mmap, write) fn gm_cg_check_step(ok_cnt:int, idx:int, ctx:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
     let buf = buf_u64(ctx, 0) in
@@ -2195,6 +2319,7 @@ effect(mmap, write) fn gm_cg_check_step(ok_cnt:int, idx:int, ctx:int) -> int =
     )
   );
 
+/// Validate entire CI check graph TSV file.
 effect(mmap, write) fn gm_cg_do_check(mem:int, buf:int, meta:int, nlines:int) -> int =
   let _h = gm_p5b_w_hdr(mem + 7000) in
   let hlen = 57 in
@@ -2211,6 +2336,7 @@ effect(mmap, write) fn gm_cg_do_check(mem:int, buf:int, meta:int, nlines:int) ->
   );
 
 // Print all rows or ids-only
+/// Emit one formatted CI check ID or row to stdout.
 effect(mmap, write) fn gm_cg_dump_step(acc:int, idx:int, ctx:int) -> int =
   idx == 0 ? acc : (
     let buf = buf_u64(ctx, 0) in
@@ -2235,6 +2361,7 @@ effect(mmap, write) fn gm_cg_dump_step(acc:int, idx:int, ctx:int) -> int =
   );
 
 // Match a single token (tok_p, tok_l) against argv[fbase..argc-1]
+/// Match one changed path argument against CI check inputs.
 effect(mmap) fn gm_cg_match_arg_step(hit:int, ai:int, ctx:int) -> int =
   hit == 1 ? 1 : (
     let tok_p = buf_u64(ctx, 0) in
@@ -2248,6 +2375,7 @@ effect(mmap) fn gm_cg_match_arg_step(hit:int, ai:int, ctx:int) -> int =
   );
 
 // Check if comma-separated inputs field matches any argv file
+/// Scan comma-separated input list of a CI graph row.
 effect(mmap) fn gm_cg_inputs_step(hit:int, i:int, ctx:int) -> int =
   hit == 1 ? 1 : (
     let ip = buf_u64(ctx, 0) in
@@ -2268,15 +2396,18 @@ effect(mmap) fn gm_cg_inputs_step(hit:int, i:int, ctx:int) -> int =
     ) : 0
   );
 
+/// Write unsigned decimal integer in CI graph output.
 effect(mmap, write) fn gm_cg_wu(scratch:int, fd:int, val:int) -> int =
   gm_p5_write_u64(fd, scratch, scratch + 64, val);
 
+/// Return 1 if CI graph slice equals NUL-terminated string.
 effect(mmap) fn gm_cg_cstr_eq(ctx:int, a:int, b:int) -> int =
   let la = gm_cstr_len(a) in
   let lb = gm_cstr_len(b) in
   la != lb ? 0 : gm_cg_eq_sub(ctx, a, b, la);
 
 // Check if any argv file is a global trigger (ci/checks.tsv or bootstrap/gs-seed.x86_64.elf)
+/// Select all matching active CI graph checks for --all.
 effect(mmap) fn gm_cg_gall_step(hit:int, ai:int, ctx:int) -> int =
   hit == 1 ? 1 : (
     let fbase = buf_u64(ctx, 0) in
@@ -2286,6 +2417,7 @@ effect(mmap) fn gm_cg_gall_step(hit:int, ai:int, ctx:int) -> int =
   );
 
 // Run/print affected rows
+/// Determine whether one CI graph row is affected by changed files.
 effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4) fn gm_cg_aff_step(pass_cnt:int, idx:int, ctx:int) -> int =
   idx == 0 ? pass_cnt : (
     let buf = buf_u64(ctx, 0) in
@@ -2352,6 +2484,7 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4) fn gm_c
   );
 
 // Stats table: tool buckets stored at meta + 32768 (max 64 tools, each 16B: ptr, len, count -> 24B -> 1536B)
+/// Match existing tool entry when aggregating CI graph stats.
 effect(mmap) fn gm_cg_add_tool_step(found:int, ti:int, ctx:int) -> int =
   found == 1 ? 1 : (
     let tbl = buf_u64(ctx, 0) in
@@ -2364,6 +2497,7 @@ effect(mmap) fn gm_cg_add_tool_step(found:int, ti:int, ctx:int) -> int =
     ) : 0
   );
 
+/// Increment or insert tool counter in CI graph stats table.
 effect(mmap) fn gm_cg_add_tool(ctx:int, tbl:int, n_ptr:int, tp:int, tl:int) -> int =
   let nt = buf_u64(n_ptr, 0) in
   let _w = gm_w3(ctx, tbl, tp, tl) in
@@ -2376,6 +2510,7 @@ effect(mmap) fn gm_cg_add_tool(ctx:int, tbl:int, n_ptr:int, tp:int, tl:int) -> i
     )
   );
 
+/// Count input dependencies for one CI graph row.
 effect(mmap) fn gm_cg_stats_inp_step(acc:int, i:int, ctx:int) -> int =
   let ip = buf_u64(ctx, 0) in
   let il = buf_u64(ctx, 8) in
@@ -2400,6 +2535,7 @@ effect(mmap) fn gm_cg_stats_inp_step(acc:int, i:int, ctx:int) -> int =
     )
   ) : acc;
 
+/// Accumulate summary statistics for one CI graph row.
 effect(mmap) fn gm_cg_stats_step(tcnt:int, idx:int, ctx:int) -> int =
   idx == 0 ? tcnt : (
     let buf = buf_u64(ctx, 0) in
@@ -2428,6 +2564,7 @@ effect(mmap) fn gm_cg_stats_step(tcnt:int, idx:int, ctx:int) -> int =
     )
   );
 
+/// Print one tool breakdown line in CI graph stats output.
 effect(mmap, write) fn gm_cg_print_tool_step(acc:int, ti:int, ctx:int) -> int =
   let tbl = buf_u64(ctx, 0) in
   let ep = buf_u64(tbl, ti * 24) in
@@ -2437,6 +2574,7 @@ effect(mmap, write) fn gm_cg_print_tool_step(acc:int, ti:int, ctx:int) -> int =
            gm_cg_wu(ctx + 32, 1, ec) in
   acc + (_w & 0);
 
+/// Entry point for gs ci-graph query/check/stats subcommand.
 effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_group) fn gm_do_ci_graph(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -2517,11 +2655,13 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
   );
 
 // ---- Phase 5B: native `build` (rt==3) ----
+/// Resolve relative path against current working directory if needed.
 effect(mmap) fn gm_abs_path(mem:int, dst:int, cwd:int, p:int) -> int =
   let c0 = buf_byte(p, 0) & 255 in
   (c0 == 0 || c0 == 47 || c0 == 45) ? p :
   (let _j = gm_ev_join_c(mem, dst, cwd, p) in dst + (_j & 0));
 
+/// Execute gs build subcommand via CAS gs_build.elf or fallback.
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_do_build(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -2616,6 +2756,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
   );
 
 // ---- Phase 5B: native `verify` (rt==11) ----
+/// Run phase-2 isolated build check for one file entry.
 effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_group) fn gm_vp2_file_step(ok_cnt:int, i:int, ctx:int) -> int =
   ok_cnt < 0 ? ok_cnt : (
     let fbase = buf_u64(ctx, 0) in
@@ -2653,6 +2794,7 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
     )
   );
 
+/// Execute gs verify subcommand (static or two-phase mode).
 effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_group) fn gm_do_verify(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -2705,6 +2847,7 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
 
 // ==== Phase 5C: check, mcp, o32, ci-stats, compile ====
 
+/// Match one byte at offset in phase 5c substring search.
 effect(mmap) fn gm_p5c_match_at_step(mm:int, i:int, ctx:int) -> int =
   mm != 0 ? mm : (
     let hay = buf_u64(ctx, 0) in
@@ -2713,6 +2856,7 @@ effect(mmap) fn gm_p5c_match_at_step(mm:int, i:int, ctx:int) -> int =
     buf_byte(hay, pos + i) != buf_byte(ndl, i) ? 1 : 0
   );
 
+/// Advance outer scan for phase 5c substring search.
 effect(mmap) fn gm_p5c_contains_step(found:int, pos:int, ctx:int) -> int =
   found == 1 ? 1 : (
     let hay = buf_u64(ctx, 0) in
@@ -2723,15 +2867,18 @@ effect(mmap) fn gm_p5c_contains_step(found:int, pos:int, ctx:int) -> int =
     mm == 0 ? 1 : 0
   );
 
+/// Return 1 if needle occurs within phase 5c haystack buffer.
 effect(mmap) fn gm_p5c_contains(ctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
   hlen < nlen ? 0 : (
     let _w = gm_w3(ctx, hay, ndl, nlen) in
     iterate(gm_p5c_contains_step, (hlen - nlen) + 1, 0 + (_w & 0), ctx)
   );
 
+/// Find NUL terminator offset in phase 5c buffer.
 effect(mmap) fn gm_p5c_nul_step(cnt:int, i:int, buf:int) -> int =
   buf_byte(buf, i) == 0 ? cnt + 1 : cnt;
 
+/// Read one chunk toward EOF into phase 5c buffer.
 effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group) fn gm_p5c_read_all_step(pos:int, i:int, ctx:int) -> int =
   let done = buf_u64(ctx, 16) in
   done != 0 ? pos : (
@@ -2746,6 +2893,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
   );
 
 effect(mmap, write)
+/// Copy one argv pointer into child execve vector.
 effect(mmap) fn gm_ev_copy_argv_step(acc:int, i:int, ctx:int) -> int =
   let dst = buf_u64(ctx, 0) in
   let base = buf_u64(ctx, 8) in
@@ -2753,10 +2901,12 @@ effect(mmap) fn gm_ev_copy_argv_step(acc:int, i:int, ctx:int) -> int =
   let u = buf_set_u64(dst, i * 8, gm_arg(mem, base + i)) in
   acc + (u & 0);
 
+/// Execute child binary directly with given argv and envp.
 effect(mmap, write, execve, exit_group) fn gm_p5c_exec_vec(mem:int, bin:int, argv:int) -> int =
   let rc = sys_execve(bin, argv, 0) in
   sys_exit(rc < 0 ? 127 : 1);
 
+/// Fork, execve child vector, and return wait4 exit status.
 effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group) fn gm_p5c_run_wait(bin:int, argv:int) -> int =
   let pid = sys_fork() in
   pid < 0 ? 1 :
@@ -2770,6 +2920,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
     (raw & 127) != 0 ? (128 + (raw & 127)) : ((raw >> 8) & 255)
   );
 
+/// Execute built-in self-test for gs mcp subcommand.
 effect(mmap, write, execve, exit_group) fn gm_p5c_mcp_selftest(mem:int, bin:int) -> int =
   let ipipe = mem + 4096 in
   let opipe = mem + 4112 in
@@ -2831,6 +2982,7 @@ effect(mmap, write, execve, exit_group) fn gm_p5c_mcp_selftest(mem:int, bin:int)
     )
   );
 
+/// Entry point for gs mcp subcommand route.
 effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group) fn gm_p5c_do_mcp(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -2862,6 +3014,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
     )
   );
 
+/// Write one forwarded argument followed by newline to fd.
 effect(mmap, fs_rw, read, write, close) fn gm_p5c_write_arg_line_step(ok:int, i:int, ctx:int) -> int =
   let fd = buf_u64(ctx, 0) in
   let base = buf_u64(ctx, 8) in
@@ -2871,6 +3024,7 @@ effect(mmap, fs_rw, read, write, close) fn gm_p5c_write_arg_line_step(ok:int, i:
   let _w = sys_write(fd, p, n) + sys_write(fd, "\n", 1) in
   ok + (_w & 0);
 
+/// Entry point for gs o32 backend subcommand route.
 effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4, exit_group) fn gm_p5c_do_o32(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -2949,6 +3103,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
   );
 
 effect(mmap, write, exit_group)
+/// Accumulate CI stats counter for one input row.
 effect(mmap, write) fn gm_p5c_cistats_step(mode:int, i:int, ctx:int) -> int =
   mode < 0 ? mode : (
     let base = buf_u64(ctx, 0) in
@@ -2966,6 +3121,7 @@ effect(mmap, write) fn gm_p5c_cistats_step(mode:int, i:int, ctx:int) -> int =
     )
   );
 
+/// Entry point for gs ci-stats summary subcommand.
 effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_cistats(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -2996,6 +3152,7 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_cistats(mem:int, arg
     )
   );
 
+/// Entry point for gs compile direct seed invocation.
 effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -3011,20 +3168,24 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, arg
   let _ae = buf_set_u64(av, (n + 2) * 8, 0) in
   gm_p5c_exec_vec(mem, mem + 1024 + ((_ac + _ae) & 0), av);
 
+/// Print top-level gs CLI usage summary to stdout.
 fn gm_print_help() -> int =
   let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | build | run | test | check | verify | land | query | patch | graph | replay | help\n" in
   let w = sys_write(1, msg, 206) in
   sys_exit(w >= 0 ? 0 : 1);
 
+/// Emit fail-closed error for unknown unified command.
 effect(write, exit_group) fn gu_fail_unknown() -> int =
   let _w = sys_write(2, "WHAT: unknown unified command\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 121) in
   sys_exit(2 + (_w & 0));
 
+/// Emit unknown subcommand diagnostic to stderr.
 effect(write, exit_group) fn gm_print_unknown() -> int =
   let msg = "WHAT: unknown subcommand\nWHY: fail-closed CLI routing (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n" in
   let w = sys_write(2, msg, 117) in
   sys_exit(2 + (w & 0));
 
+/// Top-level dispatcher mapping CLI arguments to gs subcommands.
 effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fork, dup2, execve, wait4, exit_group) fn gm_entry_main(mem:int, argc:int) -> int =
   let rt = gm_route(mem, argc) in
   let bp = mem + 1024 in
@@ -3078,17 +3239,20 @@ effect(mmap, net_tcp, fs_rw, proc, read, write, close, fstat, mkdirat, pipe2, fo
 effect(mmap)
 
 
+/// Copy one argv pointer for auxiliary tool invocation.
 effect(mmap) fn ga_copy_argv_step(acc:int, i:int, ctx:int) -> int =
   let av = buf_u64(ctx, 0) in
   let base = buf_u64(ctx, 8) in
   let _w = buf_set_u64(av, i * 8, cli_argv_ptr(base + i)) in
   acc + (_w & 0);
 
+/// Execve auxiliary tool vector with isolated environment.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_vec(mem:int, path:int, av:int) -> int =
   let _r = sys_execve(path, av, 0) in
   let _w = sys_write(2, "ERR: execve failed\n", 19) in
   sys_exit(127 + ((_r + _w) & 0));
 
+/// Execute pass-1 auxiliary CLI check command.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_pass1(mem:int, base:int, n:int) -> int =
   let av = mem + 2048 in
   let _a0 = buf_set_u64(av, 0, mem + 1024) in
@@ -3097,6 +3261,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_pa
   let _ae = buf_set_u64(av, (n + 1) * 8, 0) in
   ga_exec_vec(mem, mem + 1024 + ((_ac + _ae) & 0), av);
 
+/// Execute pass-2 auxiliary CLI verification command.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_pass2(mem:int, arg1:int, base:int, n:int) -> int =
   let av = mem + 2048 in
   let _a0 = gm_w2(av, mem + 1024, arg1) in
@@ -3105,6 +3270,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_pa
   let _ae = buf_set_u64(av, (n + 2) * 8, 0) in
   ga_exec_vec(mem, mem + 1024 + ((_ac + _ae) & 0), av);
 
+/// Compare one byte at offset in auxiliary string match.
 effect(mmap) fn ga_match_at_step(acc:int, j:int, ctx:int) -> int =
   let p = buf_u64(ctx, 0) in
   let w = buf_u64(ctx, 8) in
@@ -3113,6 +3279,7 @@ effect(mmap) fn ga_match_at_step(acc:int, j:int, ctx:int) -> int =
   let b = buf_byte(w, j) in
   acc + (a == b ? 0 : 1);
 
+/// Outer scan loop step for auxiliary substring search.
 effect(mmap) fn ga_contains_outer(acc:int, i:int, ctx:int) -> int =
   acc > 0 ? acc : (
     let nw = buf_u64(ctx, 24) in
@@ -3121,6 +3288,7 @@ effect(mmap) fn ga_contains_outer(acc:int, i:int, ctx:int) -> int =
     diff == 0 ? 1 : 0
   );
 
+/// Return 1 if auxiliary haystack contains needle slice.
 effect(mmap) fn ga_contains(ctx:int, p:int, w:int) -> int =
   let np = gm_cstr_len(p) in
   let nw = gm_cstr_len(w) in
@@ -3134,6 +3302,7 @@ effect(mmap) fn ga_contains(ctx:int, p:int, w:int) -> int =
     )
   );
 
+/// Return 1 if target token appears in auxiliary token list.
 effect(mmap) fn ga_in_list(ctx:int, p:int, list:int) -> int =
   let np = gm_cstr_len(p) in
   let nl = gm_cstr_len(list) in
@@ -3144,71 +3313,102 @@ effect(mmap) fn ga_in_list(ctx:int, p:int, list:int) -> int =
     ga_contains(ctx, list, ctx + 128 + ((_p + _r) & 0))
   );
 
+/// Write "scripts/gs" path string into auxiliary buffer.
 effect(mmap) fn ga_w_scripts_gs(dst:int) -> int = gm_w2(dst, 8319398009853145903, 7563055);
 
+/// Write canonical tool binary path into auxiliary buffer.
 effect(mmap) fn ga_w_canon_bin(dst:int) -> int = gm_p5c_w_cas(dst, 3345734093053845363, 6712421, 0, 0);
 
+/// Write target router binary path into auxiliary buffer.
 effect(mmap) fn ga_w_rtr_bin(dst:int) -> int = gm_w5(dst, 7161113929356619311, 7435288371925050728, 8030585991949672307, 7810775982522332277, 7810700206431106150) + gm_w1(dst + 40, 102);
 
+/// Write gs_test_all.elf binary path into auxiliary buffer.
 effect(mmap) fn ga_w_test_all_bin(dst:int) -> int = gm_p5c_w_cas(dst, 7016454783438708595, 112615740042348, 0, 0);
 
+/// Write self-test binary path into auxiliary buffer.
 effect(mmap) fn ga_w_self_test_bin(dst:int) -> int = gm_p5c_w_cas(dst, 8385533646931713907, 28829629451367269, 0, 0);
 
+/// Write "canon" command literal into auxiliary buffer.
 effect(mmap) fn ga_w_canon(dst:int) -> int = gm_w1(dst, 474315907427);
 
+/// Write "check" command literal into auxiliary buffer.
 effect(mmap) fn ga_w_check(dst:int) -> int = gm_w1(dst, 461229090915);
 
+/// Write "verify" command literal into auxiliary buffer.
 effect(mmap) fn ga_w_verify(dst:int) -> int = gm_w1(dst, 133480762729846);
 
+/// Write "build" route literal into auxiliary buffer.
 effect(mmap) fn ga_w_r_build(dst:int) -> int = gm_w5(dst, 7308916084695787900, 7310236610978544759, 8458459825056609906, 8101253777788791913, 8026370503292054633) + gm_w5(dst + 40, 8243126013411550322, 7598819836007117692, 8967341371692952931, 3270858429574571378, 8967630465925277035) + gm_w4(dst + 80, 7163384699739268467, 8967918580955374893, 7021802808247545698, 31856);
 
+/// Write "run" route literal into auxiliary buffer.
 effect(mmap) fn ga_w_r_run(dst:int) -> int = gm_w5(dst, 7959393795201921660, 8678263190454367021, 7305790164733551717, 8969307251255112237, 8321659670811927922) + gm_w2(dst + 40, 7020109500173348217, 31865);
 
+/// Write "test" route literal into auxiliary buffer.
 effect(mmap) fn ga_w_r_test(dst:int) -> int = gm_w5(dst, 7305538385142445180, 8318272075754660718, 7161130726890365820, 8388361543778857844, 7305798909051239545) + gm_w4(dst + 40, 7018628470932598061, 7953758699409663348, 8388364918497438068, 31845);
 
+/// Write "check" route literal into auxiliary buffer.
 effect(mmap) fn ga_w_r_check(dst:int) -> int = gm_w5(dst, 7817241127855612796, 7594323933213781609, 7024601005177449844, 8101259043284804725, 7306014400429188476) + gm_w5(dst + 40, 8747795266263219316, 3276762806965597820, 7598247080895474785, 8967634863799499110, 3271147566505158002) + gm_w5(dst + 80, 7017589445044299875, 7598819836259364718, 7234298862216703843, 7813587502509092981, 7162245557576623983) + gm_w5(dst + 120, 8028914764391677035, 7311153582381562215, 7308895142333738364, 7817234612558655533, 7738140083767572321) + gm_w5(dst + 160, 8243124630620040316, 8029762488075118185, 8241989109954063718, 8389750278319209593, 8388346236258575209) + gm_w5(dst + 200, 3275352116166026620, 7378440365187360867, 7381507736625964390, 8676578785987223932, 7378707516632426620) + gm_w5(dst + 240, 8386112019172516732, 8030045074994789491, 7738140083767571570, 8386114176436887932, 7017290382378695781) + gm_w5(dst + 280, 7379555244528397155, 8100116882380696953, 3275082753166308212, 7956013896558668140, 8963692084061023603) + gm_w5(dst + 320, 7146501690356692339, 8243124630469566824, 7305794562914084457, 8243124630554177641, 8965660122818373225) + gm_w4(dst + 360, 8391100444287656291, 7521962882556458081, 7018142572407631205, 31852);
 
+/// Write "land" route literal into auxiliary buffer.
 effect(mmap) fn ga_w_r_land(dst:int) -> int = gm_w5(dst, 7021248589861055612, 3273406041083634548, 8531361856910287216, 8102082577243204719, 8157548);
 
+/// Write "query" route literal into auxiliary buffer.
 effect(mmap) fn ga_w_r_query(dst:int) -> int = gm_w5(dst, 8321659743709262204, 8751168581018676601, 7021807244880735612, 7578847207373700217, 7883969462014144621) + gm_w5(dst + 40, 7021788553250300272, 7953758699409664112, 7378700918472272244, 8963700841449416060, 7954890079844983139) + gm_w1(dst + 80, 31841);
 
+/// Write "doctor" route literal into auxiliary buffer.
 effect(mmap) fn ga_w_r_doctor(dst:int) -> int = gm_w5(dst, 8967352353723212924, 8964465070766318952, 8393707416371866925, 8030531063495750241, 2087023733);
 
+/// Write "mcp" route literal into auxiliary buffer.
 effect(mmap) fn ga_w_r_mcp(dst:int) -> int = gm_w1(dst, 534461508988);
 
+/// Write default flags for gs_test_all invocation.
 effect(mmap) fn ga_w_test_all_flags(dst:int) -> int = gm_w5(dst, 3277613841561496956, 3255394945252550189, 8966233041390891620, 3277621495432097069, 7306093603887539501) + gm_w5(dst + 40, 7810489018473065852, 8966219825775600495, 7306014404975471917, 7378353237900948836, 7162257421466035558) + gm_w5(dst + 80, 7381507736559513443, 7020660411048209788, 7598827579867817261, 7810775766617845359, 3255394945252815974) + gm_w2(dst + 120, 8315180025350219123, 31860);
 
 
 
 
 
+/// Return 1 if auxiliary arg matches "check".
 effect(mmap) fn ga_is_check(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1667590243) && ((buf_u64(p, 4) & 65535) == 107)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "list-canon".
 effect(mmap) fn ga_is_list_canon(p:int) -> int = (buf_u64(p, 0) == 7146496222745603373 && ((buf_u64(p, 8) & 4294967295) == 1852796513) && buf_byte(p, 12)==0) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches router self-test flag.
 effect(mmap) fn ga_is_rtr_st(p:int) -> int = (buf_u64(p, 0) == 8243122740701310253 && buf_u64(p, 8) == 8315180270263563053 && ((buf_u64(p, 16) & 65535) == 116)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "route".
 effect(mmap) fn ga_is_route(p:int) -> int = (buf_u64(p, 0) == 28557020377525549) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "canon".
 effect(mmap) fn ga_is_canon(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1869504867) && ((buf_u64(p, 4) & 65535) == 110)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "verify".
 effect(mmap) fn ga_is_verify(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1769104758) && ((buf_u64(p, 4) & 16777215) == 31078)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "lint".
 effect(mmap) fn ga_is_lint(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1953393004) && buf_byte(p, 4)==0) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "audit-tree".
 effect(mmap) fn ga_is_audit_tree(p:int) -> int = (buf_u64(p, 0) == 8247266795629868385 && ((buf_u64(p, 8) & 16777215) == 25957)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "audit-tmp".
 effect(mmap) fn ga_is_audit_tmp(p:int) -> int = (buf_u64(p, 0) == 7886978825440228705 && ((buf_u64(p, 8) & 65535) == 112)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "exec-det".
 effect(mmap) fn ga_is_exec_det(p:int) -> int = (buf_u64(p, 0) == 8387220027151317093 && buf_byte(p, 8)==0) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "target-route".
 effect(mmap) fn ga_is_target_route(p:int) -> int = (buf_u64(p, 0) == 8227360073151832436 && ((buf_u64(p, 8) & 4294967295) == 1702131055) && buf_byte(p, 12)==0) ? 1 : 0;
 
+/// Return 1 if auxiliary arg matches "matrix".
 effect(mmap) fn ga_is_matrix(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1920229741) && ((buf_u64(p, 4) & 16777215) == 30825)) ? 1 : 0;
 
+/// Return 1 if auxiliary arg is a valid route keyword.
 effect(mmap) fn ga_is_route_word(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1953853298) && ((buf_u64(p, 4) & 65535) == 101)) ? 1 : 0;
 
 
+/// Return 1 if auxiliary arg matches "--json".
 effect(mmap) fn ga_is_json(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1936338221) && ((buf_u64(p, 4) & 16777215) == 28271)) ? 1 : 0;
 
 effect(mmap) fn ga_is_tap(p:int) -> int = (((buf_u64(p, 0) & 4294967295) == 1635003693) && ((buf_u64(p, 4) & 65535) == 112)) ? 1 : 0;
