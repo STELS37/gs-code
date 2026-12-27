@@ -149,7 +149,7 @@ effect(mmap) fn eg_scan_buf(buf:int, blen:int, ndl:int, nlen:int, cmdlit:int, cf
 
 /// gs_entrypoint_guard: eg scan file [effect(mmap, fs_ro, openat, read, close)] (path, buf, ndl, nlen, cmdlit, cfg, sc, lcfg) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_file(path:int, buf:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int, lcfg:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 32767) in
     let cl = sys_close(fd) in
@@ -224,7 +224,7 @@ effect(mmap) fn eg_scan_plain_buf(buf:int, blen:int, ndl:int, nlen:int, cfg:int,
 
 /// gs_entrypoint_guard: eg scan plain file [effect(mmap, fs_ro, openat, read, close)] (path, buf, ndl, nlen, cfg, sc, lcfg) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_plain_file(path:int, buf:int, ndl:int, nlen:int, cfg:int, sc:int, lcfg:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, buf, 32767) in
     let cl = sys_close(fd) in
@@ -257,7 +257,7 @@ effect(mmap, fs_ro, read) fn eg_scan_elf_more_step(acc:int, i:int, st:int) -> in
 
 /// Streams an ELF file in 511.75 KiB chunks with needle-length overlap (context stored at buf+524032, zero extra mmap).
 effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_file(path:int, buf:int, ndl:int, nlen:int, lcfg:int, sc:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let cap = 524032 in
     let nr = sys_read(fd, buf, cap) in
@@ -513,7 +513,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_read_all_step(acc:int, i:int, rct
 
 /// gs_entrypoint_guard: eg read all [effect(mmap, fs_ro, openat, read, close)] (path, buf, cap, rctx) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_read_all(path:int, buf:int, cap:int, rctx:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let z = buf_set_u64(rctx, 0, fd) + buf_set_u64(rctx, 8, buf) + buf_set_u64(rctx, 16, cap) + buf_set_u64(rctx, 24, 0) in
     let tot = iterate(eg_read_all_step, 1024, 0, rctx) in
@@ -1798,7 +1798,7 @@ effect(mmap, fs_ro, openat, read, close, lstat) fn eg_on_load_secure_json(path:i
     let gid = eg_on_u32(sb, 32) in
     (mode & 61440) != 32768 ? 2 : (
       (uid != 0 || gid != 0 || (mode & 4095) != 384) ? 3 : (
-        let fd = sys_openat(0 - 100, path, 131072, 0) in
+        let fd = sys_openat(0 - 100, path, 655360, 0) in
         fd < 0 ? 1 : (
           let nr = sys_read(fd, buf, buf_cap - 1) in
           let cl = sys_close(fd) in
@@ -1813,7 +1813,7 @@ effect(mmap, fs_ro, openat, read, close, lstat) fn eg_on_load_secure_json(path:i
 
 /// gs_entrypoint_guard: eg on read hostname [effect(mmap, fs_ro, openat, read, close)] (p, dst, dcap) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_on_read_hostname(p:int, dst:int, dcap:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? 0 : (
     let nr = sys_read(fd, dst, dcap - 1) in
     let cl = sys_close(fd) in
@@ -3614,12 +3614,12 @@ effect(mmap) fn eg_gm_extract_last(buf:int, blen:int, key:int, out:int, st:int, 
 /// Check whether <repo>/.git exists (openat directory O_RDONLY|O_DIRECTORY=65536).
 effect(mmap, fs_ro, openat, close) fn eg_gm_has_git(repo:int, sgit:int, jbuf:int, sc:int) -> int =
   let z = eg_da_join(jbuf, repo, sgit, sc) in
-  let fd = sys_openat(0 - 100, jbuf, 131072, 0) in
+  let fd = sys_openat(0 - 100, jbuf, 655360, 0) in
   fd < 0 ? 0 + (z & 0) : (let zc = sys_close(fd) in 1 + ((z + zc) & 0));
 
 /// Read up to 4096 bytes of file into buf, NUL-terminate. Returns bytes read or -1 on open failure.
 effect(mmap, fs_ro, openat, read, close) fn eg_gm_read_small(path:int, buf:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 - 1 : (
     let n = sys_read(fd, buf, 4095) in
     let zc = sys_close(fd) in

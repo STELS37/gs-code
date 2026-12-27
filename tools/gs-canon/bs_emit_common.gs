@@ -294,7 +294,7 @@ effect(mmap) fn bs_src_m2(p:int) -> int = bs_src_hash_noncrypto(p);
 
 /// bs_emit_common: bs read file [effect(openat,read,close)] (path, buf, maxn) -> int =.
 effect(openat,read,close) fn bs_read_file(path:int, buf:int, maxn:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? (0 - 1) : (let n = sys_read(fd, buf, maxn) in let _cl = sys_close(fd) in n + (_cl & 0));
 
 /// bs_emit_common: bs write file [effect(openat,write,fsync,close)] (path, buf, n) -> int =.

@@ -112,7 +112,7 @@ effect(mmap, openat, write, fsync, close, rename) fn gsck_disk_commit(ck64:int, 
 //   O_RDONLY|O_NOFOLLOW (131072) -> fstat regular file & exact mode 0600 (33152) -> read(65) == 64 -> hdr valid.
 /// [gs_gsck_lib] gsck disk read verified (path, ck64, stbuf) -> int [effect: mmap, openat, read, close, fstat].
 effect(mmap, openat, read, close, fstat) fn gsck_disk_read_verified(path:int, ck64:int, stbuf:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? 52 :
   let fst = sys_fstat(fd, stbuf) in
   let mode = (fst == 0) ? (gsck_get32le(stbuf, 24) & 65535) : 0 in

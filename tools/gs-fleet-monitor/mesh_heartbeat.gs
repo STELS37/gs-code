@@ -183,7 +183,7 @@ effect(mmap) fn mh_valid_node(b:int, off:int) -> int =
 
 /// mesh_heartbeat: mh read file [effect(mmap, openat, read, close)] (b, path_off, dst_off, max_len) -> int.
 effect(mmap, openat, read, close) fn mh_read_file(b:int, path_off:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 131072, 0) in
+  let fd = sys_openat(-100, b + path_off, 655360, 0) in
   fd < 0 ? -1 : (
     let nr = sys_read(fd, b + dst_off, max_len - 1) in
     let zc = sys_close(fd) in
@@ -191,7 +191,7 @@ effect(mmap, openat, read, close) fn mh_read_file(b:int, path_off:int, dst_off:i
 
 /// mesh_heartbeat: mh file exists [effect(mmap, openat, close)] (b, path_off) -> int.
 effect(mmap, openat, close) fn mh_file_exists(b:int, path_off:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 131072, 0) in
+  let fd = sys_openat(-100, b + path_off, 655360, 0) in
   fd < 0 ? 0 : (let zc = sys_close(fd) in 1 + (zc & 0));
 
 /// mesh_heartbeat: mh cat2 [effect(mmap)] (b, a, c, dst) -> int.
@@ -252,7 +252,7 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn mh_run_ssh(b:int) 
         let d1 = sys_dup2(wfd, 1) in
         let d2 = sys_dup2(wfd, 2) in
         let cw = sys_close(wfd) in
-        let dn = sys_openat(-100, b + 15440, 131072, 0) in
+        let dn = sys_openat(-100, b + 15440, 655360, 0) in
         let d0 = dn >= 0 ? sys_dup2(dn, 0) : 0 in
         let cd = dn >= 0 ? sys_close(dn) : 0 in
         let ex = sys_execve(b + 15040, b + 13568, b + 13760) in
@@ -1556,7 +1556,7 @@ effect(mmap) fn mgsp_is_prefix(b:int, o:int) -> int =
 
 /// Checks path existence; treats -ELOOP (-40) from kernel-enforced O_NOFOLLOW as symlink-present.
 effect(openat, close) fn mgsp_path_exists(b:int, o:int) -> int =
-  let fd = sys_openat(-100, b + o, 131072, 0) in
+  let fd = sys_openat(-100, b + o, 655360, 0) in
   fd >= 0 ? (let cl = sys_close(fd) in 1 + (cl & 0)) : (fd == -40 ? 1 : 0);
 
 /// Runs read-only existence check across 9 non-secret globalsystem-mail git-sync paths and tools.
@@ -2718,7 +2718,7 @@ effect(mmap) fn ict_build_json(ib:int, changed:int, desired:int, streak:int, rea
 
 /// mesh_heartbeat: ict read file [effect(mmap, openat, read, close)] (ib, path_off, dst_off, max_len) -> int.
 effect(mmap, openat, read, close) fn ict_read_file(ib:int, path_off:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(-100, ib + path_off, 131072, 0) in
+  let fd = sys_openat(-100, ib + path_off, 655360, 0) in
   fd < 0 ? -1 : (
     let nr = sys_read(fd, ib + dst_off, max_len - 1) in
     let zc = sys_close(fd) in
@@ -3504,7 +3504,7 @@ effect(mmap, openat, read, close, lstat) fn mps_verify_batch(ib:int, blen:int) -
   let zbl = vb_copy_from_ib(vb, ib, 128640, 10752, 240) in
   let z_bnul = buf_set_byte(vb, 10752 + blen, 0) in
   let z_bl = buf_set_u64(vb, 10640, blen + (z_bnul & 0)) in
-  let fd = sys_openat(-100, ib + 128640, 131072, 0) in
+  let fd = sys_openat(-100, ib + 128640, 655360, 0) in
   fd < 0 ? 0 + ((k0 + k1 + k2 + k3 + zbl + z_bl) & 0) : (
     let mlen = sys_read(fd, vb, 8191) in
     let zc = sys_close(fd) in
@@ -4288,7 +4288,7 @@ effect(mmap) fn dpp_out_uint(db:int, v:int) -> int =
 
 /// mesh_heartbeat: dpp open nofollow ok [effect(mmap, openat, close)] (db, path_off) -> int.
 effect(mmap, openat, close) fn dpp_open_nofollow_ok(db:int, path_off:int) -> int =
-  let fd = sys_openat(-100, db + path_off, 131072, 0) in
+  let fd = sys_openat(-100, db + path_off, 655360, 0) in
   fd < 0 ? 0 : (
     let c = sys_close(fd) in
     1 + (c & 0)
@@ -4296,7 +4296,7 @@ effect(mmap, openat, close) fn dpp_open_nofollow_ok(db:int, path_off:int) -> int
 
 /// mesh_heartbeat: dpp read nofollow [effect(mmap, openat, read, close)] (db, path_off, dst_off, max_len) -> int.
 effect(mmap, openat, read, close) fn dpp_read_nofollow(db:int, path_off:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(-100, db + path_off, 131072, 0) in
+  let fd = sys_openat(-100, db + path_off, 655360, 0) in
   fd < 0 ? -1 : (
     let n = sys_read(fd, db + dst_off, max_len - 1) in
     let c = sys_close(fd) in
@@ -4939,7 +4939,7 @@ effect(mmap) fn ugp_join_path(ub:int, ud:int, root_off:int, rel_off:int) -> int 
 
 /// mesh_heartbeat: ugp open nofollow ok [effect(mmap, openat, close)] (ud, path_off) -> int.
 effect(mmap, openat, close) fn ugp_open_nofollow_ok(ud:int, path_off:int) -> int =
-  let fd = sys_openat(-100, ud + path_off, 131072, 0) in
+  let fd = sys_openat(-100, ud + path_off, 655360, 0) in
   fd >= 0 ? (let c = sys_close(fd) in 1 + (c & 0)) : 0;
 
 /// mesh_heartbeat: ugp read loop step [effect(mmap, openat, read, close)] (ud, i) -> int.
@@ -4960,7 +4960,7 @@ effect(mmap, openat, read, close) fn ugp_read_loop_step(ud:int, i:int) -> int =
 effect(mmap, openat, read, close) fn ugp_read_json(ud:int, path_off:int) -> int =
   let z0 = buf_set_u64(ud, 4104, 0) in
   let z1 = buf_set_u64(ud, 4184, 0) in
-  let fd = sys_openat(-100, ud + path_off, 131072, 0) in
+  let fd = sys_openat(-100, ud + path_off, 655360, 0) in
   fd < 0 ? (-1 + ((z0 + z1) & 0)) : (
     let sfd = buf_set_u64(ud, 4176, fd) in
     let rd = iterate(ugp_read_loop_step, 64, ud + ((z0 + z1 + sfd) & 0)) in
@@ -5642,7 +5642,7 @@ effect(mmap) fn gap_has_dotdot(gb:int, off:int) -> int =
 
 /// mesh_heartbeat: gap read nofollow [effect(mmap, openat, read, close)] (gd, path_off, dst_off, max_len) -> int.
 effect(mmap, openat, read, close) fn gap_read_nofollow(gd:int, path_off:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(-100, gd + path_off, 131072, 0) in
+  let fd = sys_openat(-100, gd + path_off, 655360, 0) in
   fd < 0 ? -1 : (
     let n = sys_read(fd, gd + dst_off, max_len - 1) in
     let c = sys_close(fd) in
@@ -5654,7 +5654,7 @@ effect(mmap, openat, read, close) fn gap_read_nofollow(gd:int, path_off:int, dst
 
 /// mesh_heartbeat: gap open nofollow ok [effect(mmap, openat, close)] (gd, path_off) -> int.
 effect(mmap, openat, close) fn gap_open_nofollow_ok(gd:int, path_off:int) -> int =
-  let fd = sys_openat(-100, gd + path_off, 131072, 0) in
+  let fd = sys_openat(-100, gd + path_off, 655360, 0) in
   fd >= 0 ? (let c = sys_close(fd) in 1 + (c & 0)) : 0;
 
 /// mesh_heartbeat: gap join path [effect(mmap)] (gb, gd, root_off, rel_off) -> int.
@@ -6895,7 +6895,7 @@ effect(mmap) fn vtp_has_var_tmp(b:int, off:int, len:int) -> int =
 effect(io, mmap) fn vtp_check_one(b:int, root_off:int, idx:int) -> int =
   let rel_off = 2048 + idx * 128 in
   let jl = vtp_join_path(b, root_off, rel_off, 4096) in
-  let fd = sys_openat(-100, b + 4096, 131072, 0) in
+  let fd = sys_openat(-100, b + 4096, 655360, 0) in
   fd < 0 ? ((jl & 0) + 0) : (
     let cl = sys_close(fd) in
     1 + ((jl + cl) & 0)
@@ -6904,7 +6904,7 @@ effect(io, mmap) fn vtp_check_one(b:int, root_off:int, idx:int) -> int =
 /// mesh_heartbeat: vtp read policy [effect(io, mmap)] (b, root_off) -> int.
 effect(io, mmap) fn vtp_read_policy(b:int, root_off:int) -> int =
   let jl = vtp_join_path(b, root_off, 2048 + 2 * 128, 4096) in
-  let fd = sys_openat(-100, b + 4096, 131072, 0) in
+  let fd = sys_openat(-100, b + 4096, 655360, 0) in
   fd < 0 ? ((jl & 0) + 0) : (
     let n = sys_read(fd, b + 32768, 65536) in
     let cl = sys_close(fd) in
@@ -6992,7 +6992,7 @@ effect(io, mmap) fn vtp_selftest(b:int) -> int =
   let t3 = (t3a == 1 && t3b == 0) ? 1 : 0 in
   let jl = vtp_join_path(b, 3328, 2048, 4096) in
   let t4 = mh_cstr_eq(b, 4096, 3520, 64) == 1 ? 1 : 0 in
-  let fd = sys_openat(-100, b + 3392, 131072, 0) in
+  let fd = sys_openat(-100, b + 3392, 655360, 0) in
   let t5 = fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0) + 0) in
   let ok = t1 + t2 + t3 + t4 + t5 in
   let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1856) in
@@ -7169,7 +7169,7 @@ effect(mmap) fn tgp_has_key(b:int, off:int, len:int) -> int =
 /// mesh_heartbeat: tgp read policy [effect(io, mmap)] (b, root_off) -> int.
 effect(io, mmap) fn tgp_read_policy(b:int, root_off:int) -> int =
   let jl = vtp_join_path(b, root_off, 2048 + 3 * 128, 4096) in
-  let fd = sys_openat(-100, b + 4096, 131072, 0) in
+  let fd = sys_openat(-100, b + 4096, 655360, 0) in
   fd < 0 ? ((jl & 0) + 0) : (
     let n = sys_read(fd, b + 32768, 65536) in
     let cl = sys_close(fd) in
@@ -7218,7 +7218,7 @@ effect(io, mmap) fn tgp_selftest(b:int) -> int =
   let t3 = (t3a == 1 && t3b == 0) ? 1 : 0 in
   let jl = vtp_join_path(b, 3328, 2048, 4096) in
   let t4 = mh_cstr_eq(b, 4096, 3520, 64) == 1 ? 1 : 0 in
-  let fd = sys_openat(-100, b + 3392, 131072, 0) in
+  let fd = sys_openat(-100, b + 3392, 655360, 0) in
   let t5 = fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0) + 0) in
   let ok = t1 + t2 + t3 + t4 + t5 in
   let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1856) in
@@ -7368,7 +7368,7 @@ effect(io, mmap) fn hcp_selftest(b:int) -> int =
   let t3 = (t3a == 1 && t3b == 0) ? 1 : 0 in
   let jl = vtp_join_path(b, 3328, 2048, 4096) in
   let t4 = mh_cstr_eq(b, 4096, 3520, 64) == 1 ? 1 : 0 in
-  let fd = sys_openat(-100, b + 3392, 131072, 0) in
+  let fd = sys_openat(-100, b + 3392, 655360, 0) in
   let t5 = fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0) + 0) in
   let ok = t1 + t2 + t3 + t4 + t5 in
   let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1856) in
@@ -7512,7 +7512,7 @@ effect(io, mmap) fn msm_selftest(b:int) -> int =
   let t3 = (t3a == 1 && t3b == 0) ? 1 : 0 in
   let jl = vtp_join_path(b, 3328, 2048, 4096) in
   let t4 = mh_cstr_eq(b, 4096, 3520, 64) == 1 ? 1 : 0 in
-  let fd = sys_openat(-100, b + 3392, 131072, 0) in
+  let fd = sys_openat(-100, b + 3392, 655360, 0) in
   let t5 = fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0) + 0) in
   let ok = t1 + t2 + t3 + t4 + t5 in
   let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1920) in
@@ -7659,7 +7659,7 @@ effect(io, mmap) fn mbp_selftest(b:int) -> int =
   let t3 = (t3a == 1 && t3b == 0) ? 1 : 0 in
   let jl = vtp_join_path(b, 3328, 2048, 4096) in
   let t4 = mh_cstr_eq(b, 4096, 3520, 64) == 1 ? 1 : 0 in
-  let fd = sys_openat(-100, b + 3392, 131072, 0) in
+  let fd = sys_openat(-100, b + 3392, 655360, 0) in
   let t5 = fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0) + 0) in
   let ok = t1 + t2 + t3 + t4 + t5 in
   let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1920) in
@@ -7806,7 +7806,7 @@ effect(io, mmap) fn mxb_selftest(b:int) -> int =
   let t3 = (t3a == 1 && t3b == 0) ? 1 : 0 in
   let jl = vtp_join_path(b, 3328, 2048, 4096) in
   let t4 = mh_cstr_eq(b, 4096, 3520, 64) == 1 ? 1 : 0 in
-  let fd = sys_openat(-100, b + 3392, 131072, 0) in
+  let fd = sys_openat(-100, b + 3392, 655360, 0) in
   let t5 = fd < 0 ? 1 : (let cl = sys_close(fd) in (cl & 0) + 0) in
   let ok = t1 + t2 + t3 + t4 + t5 in
   let w = mbgc_wstr(1, b, ok == 5 ? 1800 : 1920) in

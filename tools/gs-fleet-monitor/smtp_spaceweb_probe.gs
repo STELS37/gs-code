@@ -643,7 +643,7 @@ fn st_check_wg0(mem:int, max_age:int) -> int =
             buf_set_u64(argv, 16, p_wg0) + buf_set_u64(argv, 24, p_dmp) +
             buf_set_u64(argv, 32, 0) + buf_set_u64(envp, 0, 0) + buf_set_u64(stbuf, 0, 0) in
     let fd_w = sys_openat(0 - 100, p_tmp, 131649, 384) in
-    let fd_r = fd_w < 0 ? (0 - 1) : sys_openat(0 - 100, p_tmp, 131072, 0) in
+    let fd_r = fd_w < 0 ? (0 - 1) : sys_openat(0 - 100, p_tmp, 655360, 0) in
     let zu = sys_unlinkat(0 - 100, p_tmp, 0) in
     (fd_w < 0 || fd_r < 0) ? (
       let c1 = fd_w >= 0 ? sys_close(fd_w) : 0 in
@@ -949,7 +949,7 @@ fn dg_run_disk_guard(mem:int) -> int =
     let w = sys_write(1, "DISK_GUARD=FAIL reason=df_tmp shadow=1 restart=0\n", 49) in
     12 + ((z + w) & 0)
   ) : (
-    let fd_r = sys_openat(0 - 100, p_tmp, 131072, 0) in
+    let fd_r = sys_openat(0 - 100, p_tmp, 655360, 0) in
     let u = sys_unlinkat(0 - 100, p_tmp, 0) in
     fd_r < 0 ? (
       let c1 = sys_close(fd_w) in
@@ -1164,7 +1164,7 @@ fn mw_run_edge_watch(mem:int) -> int =
     let w = sys_write(1, "MCP_EDGE_WATCH=FAIL reason=service_inactive shadow=1 restart=0\n", 63) in
     10 + ((zs + w) & 0)
   ) : (
-    let fd = sys_openat(0 - 100, pth, 131072, 0) in
+    let fd = sys_openat(0 - 100, pth, 655360, 0) in
     fd < 0 ? (
       let w = sys_write(1, "MCP_EDGE_WATCH=FAIL reason=state_missing shadow=1 restart=0\n", 60) in
       11 + ((zs + w) & 0)
@@ -1198,7 +1198,7 @@ fn mw_run_auth_watch(mem:int) -> int =
     let w = sys_write(1, "MCP_AUTH_WATCH=FAIL reason=service_inactive shadow=1 restart=0\n", 63) in
     10 + ((zs + w) & 0)
   ) : (
-    let fd = sys_openat(0 - 100, pth, 131072, 0) in
+    let fd = sys_openat(0 - 100, pth, 655360, 0) in
     fd < 0 ? (
       let w = sys_write(1, "MCP_AUTH_WATCH=FAIL reason=state_missing shadow=1 restart=0\n", 60) in
       11 + ((zs + w) & 0)
