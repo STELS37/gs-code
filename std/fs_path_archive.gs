@@ -293,3 +293,20 @@ fn std_tar_block_size() -> int = 512;
 fn std_glob_err_unclosed_class() -> int = 1;
 /// Restored Wave 8 PQC-safe std helper `std_tar_err_ok`.
 fn std_tar_err_ok() -> int = 0;
+
+/// Restored Wave 9 PQC-safe std helper `gpt_hdr_validate`.
+fn gpt_hdr_validate(slo: int, shi: int, rev: int, hsz: int, blk: int, avail: int) -> int =
+  (blk != 512 && blk != 4096) ? gs_hdr_err1() :
+  (avail < 92 ? gs_hdr_err2() :
+  ((slo != 541673029 || shi != 1414676816) ? gs_hdr_err3() :
+  (rev != 65536 ? gs_hdr_err4() :
+  ((hsz < 92 || hsz > blk) ? gs_hdr_err5() : gs_hdr_ok()))));
+
+/// Restored Wave 9 PQC-safe std helper `gzip_hdr_min_len`.
+fn gzip_hdr_min_len() -> int = 10;
+
+/// Restored Wave 9 PQC-safe std helper `tar_block_size`.
+fn tar_block_size() -> int = 512;
+
+/// Restored Wave 9 PQC-safe std helper `zip_lfh_base_len`.
+fn zip_lfh_base_len() -> int = 30;

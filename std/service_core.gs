@@ -446,3 +446,14 @@ fn sfrm_selftest(seed: int) -> int =
   e1 | e2 | e3 | e4 | e5;
 // === end std/service_frame.gs ===
 
+
+/// Restored Wave 9 PQC-safe std helper `sk_http_gate`.
+fn sk_http_gate(method:int, path:int, ctype:int, content_len:int, max_len:int)->int =
+  path == 1 ? (method == 0 ? 200 : 405) :
+  path != 0 && path != 2 ? 404 :
+  method == 0 ? 200 :
+  method != 1 ? 405 :
+  ctype != 1 && ctype != 2 ? 415 :
+  content_len <= 0 ? 400 :
+  content_len > max_len ? 413 :
+  200;

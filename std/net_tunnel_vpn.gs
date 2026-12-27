@@ -77,3 +77,6 @@ fn nl_validate_hdr(nlmsg_len: int, nlmsg_flags: int, avail: int) -> int =
   (nlmsg_len < gs_c_16() || nlmsg_len > gs_c_65536() ? gs_hdr_err1() :
   ((nlmsg_len & 3) != 0 ? gs_hdr_err2() :
   (avail < nlmsg_len ? gs_hdr_err3() : gs_hdr_ok())));
+
+/// Restored Wave 9 PQC-safe std helper `ospf_hdr_len`.
+fn ospf_hdr_len() -> int = 24;

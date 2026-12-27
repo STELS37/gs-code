@@ -943,3 +943,6 @@ fn std_http_ows(c:int) -> int =
   (c == 32 || c == 9) ? 1 : 0;
 /// Restored Wave 8 PQC-safe std helper `std_ws_event_binary`.
 fn std_ws_event_binary() -> int = 2;
+
+/// Restored Wave 9 PQC-safe std helper `wsf_ok`.
+fn wsf_ok() -> int = 0;

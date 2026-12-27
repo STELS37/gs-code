@@ -1836,8 +1836,7 @@ effect(mmap) fn bslice_put_b_z(p:int, i:int, b:int) -> int =
   let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 
 /// Writes the low `n` (1..8) little-endian bytes of `w` to `b[off..off+n-1]`.
-effect(mmap)
-fn bslice_pack8(b:int, off:int, w:int, n:int) -> int =
+effect(mmap) fn bslice_pack8(b:int, off:int, w:int, n:int) -> int =
   let z0 = buf_set_byte(b, off, w & 255) in
   let z1 = n > 1 ? buf_set_byte(b, off + 1, (w >> 8) & 255) : z0 in
   let z2 = n > 2 ? buf_set_byte(b, off + 2, (w >> 16) & 255) : z1 in

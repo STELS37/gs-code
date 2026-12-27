@@ -224,3 +224,20 @@ fn tls_record_validate(ctype: int, legacy_ver: int, rec_len: int, avail: int) ->
 fn std_tls13_max_plaintext() -> int = 16384;
 /// Restored Wave 8 PQC-safe std helper `std_tls13_record_hdr_bytes`.
 fn std_tls13_record_hdr_bytes() -> int = 5;
+
+/// Restored Wave 9 PQC-safe std helper `tls13ks_max_out`.
+fn tls13ks_max_out() -> int = 64;
+
+/// Restored Wave 9 PQC-safe std helper `tls13ks_prefix_len`.
+fn tls13ks_prefix_len() -> int = 6; // "tls13 "
+/// Documented PQC-safe std helper `tls13ks_max_label`.
+fn tls13ks_max_label() -> int = 249; // 255 - 6
+/// Documented PQC-safe std helper `tls13ks_label_wire_bytes`.
+fn tls13ks_label_wire_bytes(label_len: int, ctx_len: int, out_len: int) -> int =
+  out_len < 1 || out_len > 64 ? gs_hdr_err3() :
+  (label_len < 1 || label_len > tls13ks_max_label() ? gs_hdr_err1() :
+  (ctx_len < 0 || ctx_len > 255 ? gs_hdr_err2() :
+   2 + 1 + tls13ks_prefix_len() + label_len + 1 + ctx_len));
+
+/// Restored Wave 9 PQC-safe std helper `tls_rec_hdr_len`.
+fn tls_rec_hdr_len() -> int = 5;

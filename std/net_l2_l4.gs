@@ -196,3 +196,6 @@ fn l2tp_validate(flags: int, avail: int) -> int =
   (flags & 15) != 2 ? gs_hdr_err1() :
   ((flags & 13552) != 0 ? gs_hdr_err2() :
   (avail < l2tp_min_len(flags) ? gs_hdr_err3() : gs_hdr_ok()));
+
+/// Restored Wave 9 PQC-safe std helper `eth_hdr_len`.
+fn eth_hdr_len() -> int = 14;

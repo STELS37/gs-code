@@ -198,3 +198,6 @@ fn bwasm_offset_ok(off: int, region_words: int, mem_bytes: int) -> int =
   off >= 0 && (off & 3) == 0 && region_words >= 0 &&
   off + region_words * 4 <= mem_bytes ? 1 : 0;
 // === end std/bindgen_wasm.gs ===
+
+/// Restored Wave 9 PQC-safe std helper `bwasm_target_id`.
+fn bwasm_target_id() -> int = 4;

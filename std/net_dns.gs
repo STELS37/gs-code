@@ -745,3 +745,6 @@ fn dns_jump_count_ok(jumps: int) -> int =
 
 /// Restored Wave 7 (dfaee1897): DNS capacity status code.
 fn std_dns_status_capacity() -> int = 3;
+
+/// Restored Wave 9 PQC-safe std helper `dns_header_bytes`.
+fn dns_header_bytes() -> int = 12;

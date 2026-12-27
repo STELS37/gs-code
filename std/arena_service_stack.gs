@@ -501,8 +501,7 @@ fn ass_wal_verify_cold_and_mid(mem:int, w1:int, wal_sz:int) -> int =
     1 + ((_cm + _rm) & 0) : 0;
 
 /// [arena service stack] main. Params: (argc_dummy). Returns: int (negative/non-zero signals contract error).
-effect(mmap, openat, net_tcp, write, read, fsync, close, unlinkat, exit_group)
-fn main(argc_dummy:int) -> int =
+effect(mmap, openat, net_tcp, write, read, fsync, close, unlinkat, exit_group) fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(16384) in
   mem <= 0 ? 10 :
   let _ai = arena_init(mem, 16384) in

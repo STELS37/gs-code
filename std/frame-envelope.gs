@@ -110,3 +110,6 @@ fn fenv_dispatch_envelope(resp: ints, hdr: ints, req: ints, auth: ints) -> ints 
   (op == 1 ? fenv_exec_op1(resp, req, rlen, csum) :
   (op == 2 ? fenv_exec_op2(resp, hdr, req, auth, rlen, csum) :
   fenv_exec_op3(resp, req, rlen, csum)));
+
+/// Restored Wave 9 PQC-safe std helper `fenv_version`.
+fn fenv_version() -> int = 1;

@@ -214,3 +214,12 @@ fn stun_validate(msg_type: int, msg_len: int, cookie: int, avail: int) -> int =
   (msg_type < 0 || (msg_type & 49152) != 0) ? gs_hdr_err1() :
   (cookie != stun_magic_cookie() ? gs_hdr_err2() :
   ((msg_len < 0 || (msg_len & 3) != 0 || avail < 20 + msg_len) ? gs_hdr_err3() : gs_hdr_ok()));
+
+/// Restored Wave 9 PQC-safe std helper `coap_hdr_min_len`.
+fn coap_hdr_min_len() -> int = 4;
+
+/// Restored Wave 9 PQC-safe std helper `smb2_hdr_len`.
+fn smb2_hdr_len() -> int = 64;
+
+/// Restored Wave 9 PQC-safe std helper `stun_hdr_len`.
+fn stun_hdr_len() -> int = 20;

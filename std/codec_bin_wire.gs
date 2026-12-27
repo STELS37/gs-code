@@ -145,3 +145,6 @@ fn std_lz4_min_match() -> int = 4;
 fn std_compression_status_oom() -> int = 3;
 /// Restored Wave 6 (dfaee1897): compression ok status code.
 fn std_compression_status_ok() -> int = 1;
+
+/// Restored Wave 9 PQC-safe std helper `grpc_hdr_len`.
+fn grpc_hdr_len() -> int = 5;

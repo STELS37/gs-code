@@ -115,3 +115,6 @@ fn udp_validate_hdr(src_port: int, dst_port: int, udp_len: int, avail: int) -> i
   (udp_len < gs_c_8() || udp_len > 65535 ? gs_hdr_err2() :
   (avail < udp_len ? gs_hdr_err3() : gs_hdr_ok()));
 // === end std/udp_hdr.gs ===
+
+/// Restored Wave 9 PQC-safe std helper `sctp_hdr_len`.
+fn sctp_hdr_len() -> int = 12;

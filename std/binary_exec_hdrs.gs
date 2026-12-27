@@ -95,3 +95,11 @@ fn ed25519_validate_layout(pk_len: int, sig_len: int, s_top_byte: int, s_is_zero
   (sig_len != gs_c_64() ? gs_hdr_err2() :
   (s_is_zero ? gs_hdr_err4() :
   (s_top_byte < 0 || s_top_byte > 16 ? gs_hdr_err3() : gs_hdr_ok())));
+
+/// Restored Wave 9 PQC-safe std helper `elf64_ehdr_validate`.
+fn elf64_ehdr_validate(magic: int, cls: int, data: int, ehsize: int, avail: int) -> int =
+  avail < 64 ? gs_hdr_err1() :
+  (magic != 2135247942 ? gs_hdr_err2() :
+  (cls != 2 ? gs_hdr_err3() :
+  ((data != 1 && data != 2) ? gs_hdr_err4() :
+  (ehsize != 64 ? gs_hdr_err5() : gs_hdr_ok()))));
