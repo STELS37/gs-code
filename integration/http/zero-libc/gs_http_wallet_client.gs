@@ -81,764 +81,277 @@ effect(mmap)
 /// Implements app throw p1 (1 arg) -> int.
 fn app_throw_p1(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 91) in
-  let _s1 = buf_set_byte(b, p + 1, 123) in
-  let _s2 = buf_set_byte(b, p + 2, 34) in
-  let _s3 = buf_set_byte(b, p + 3, 105) in
-  let _s4 = buf_set_byte(b, p + 4, 100) in
-  let _s5 = buf_set_byte(b, p + 5, 34) in
-  let _s6 = buf_set_byte(b, p + 6, 58) in
-  let _s7 = buf_set_byte(b, p + 7, 34) in
-  let _s8 = buf_set_byte(b, p + 8, 97) in
-  let _s9 = buf_set_byte(b, p + 9, 112) in
-  let _s10 = buf_set_byte(b, p + 10, 105) in
-  let _s11 = buf_set_byte(b, p + 11, 45) in
-  let _s12 = buf_set_byte(b, p + 12, 98) in
-  let _s13 = buf_set_byte(b, p + 13, 97) in
-  let _s14 = buf_set_byte(b, p + 14, 108) in
-  let _s15 = buf_set_byte(b, p + 15, 97) in
-  let _s16 = buf_set_byte(b, p + 16, 110) in
-  let _s17 = buf_set_byte(b, p + 17, 99) in
-  let _s18 = buf_set_byte(b, p + 18, 101) in
-  let _s19 = buf_set_byte(b, p + 19, 34) in
-  let _s20 = buf_set_byte(b, p + 20, 44) in
-  let _s21 = buf_set_byte(b, p + 21, 34) in
-  let _s22 = buf_set_byte(b, p + 22, 111) in
-  let _s23 = buf_set_byte(b, p + 23, 117) in
-  let _s24 = buf_set_byte(b, p + 24, 116) in
-  let _s25 = buf_set_byte(b, p + 25, 99) in
-  let _s26 = buf_set_byte(b, p + 26, 111) in
-  let _s27 = buf_set_byte(b, p + 27, 109) in
-  let _s28 = buf_set_byte(b, p + 28, 101) in
-  let _s29 = buf_set_byte(b, p + 29, 34) in
-  let _s30 = buf_set_byte(b, p + 30, 58) in
-  let _s31 = buf_set_byte(b, p + 31, 123) in
-  let _s32 = buf_set_byte(b, p + 32, 34) in
-  let _s33 = buf_set_byte(b, p + 33, 107) in
-  let _s34 = buf_set_byte(b, p + 34, 105) in
-  let _s35 = buf_set_byte(b, p + 35, 110) in
-  let _s36 = buf_set_byte(b, p + 36, 100) in
-  let _s37 = buf_set_byte(b, p + 37, 34) in
-  let _s38 = buf_set_byte(b, p + 38, 58) in
-  let _s39 = buf_set_byte(b, p + 39, 34) in
-  let _s40 = buf_set_byte(b, p + 40, 116) in
-  let _s41 = buf_set_byte(b, p + 41, 104) in
-  let _s42 = buf_set_byte(b, p + 42, 114) in
-  let _s43 = buf_set_byte(b, p + 43, 111) in
-  let _s44 = buf_set_byte(b, p + 44, 119) in
-  let _s45 = buf_set_byte(b, p + 45, 34) in
-  let _s46 = buf_set_byte(b, p + 46, 44) in
-  let _s47 = buf_set_byte(b, p + 47, 34) in
-  let _s48 = buf_set_byte(b, p + 48, 110) in
-  let _s49 = buf_set_byte(b, p + 49, 97) in
-  let _s50 = buf_set_byte(b, p + 50, 109) in
-  let _s51 = buf_set_byte(b, p + 51, 101) in
-  let _s52 = buf_set_byte(b, p + 52, 34) in
-  let _s53 = buf_set_byte(b, p + 53, 58) in
-  let _s54 = buf_set_byte(b, p + 54, 34) in
-  let _s55 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 55) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 2466321560594709339) in
+  let _s1 = buf_set_u64(b, p + 8, 7020092993460334689) in
+  let _s2 = buf_set_u64(b, p + 16, 8462019797803426670) in
+  let _s3 = buf_set_u64(b, p + 24, 8879447434337411956) in
+  let _s4 = buf_set_u64(b, p + 32, 2466321560683244322) in
+  let _s5 = buf_set_u64(b, p + 40, 2462380992631040116) in
+  let _s6 = buf_set_u64(b, p + 48, 9634068613128558) in
+  let _s7 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 55) in
+  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7) * 0;
 
 effect(mmap)
 /// Implements app throw p2 (1 arg) -> int.
 fn app_throw_p2(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 34) in
-  let _s1 = buf_set_byte(b, p + 1, 44) in
-  let _s2 = buf_set_byte(b, p + 2, 34) in
-  let _s3 = buf_set_byte(b, p + 3, 109) in
-  let _s4 = buf_set_byte(b, p + 4, 101) in
-  let _s5 = buf_set_byte(b, p + 5, 115) in
-  let _s6 = buf_set_byte(b, p + 6, 115) in
-  let _s7 = buf_set_byte(b, p + 7, 97) in
-  let _s8 = buf_set_byte(b, p + 8, 103) in
-  let _s9 = buf_set_byte(b, p + 9, 101) in
-  let _s10 = buf_set_byte(b, p + 10, 34) in
-  let _s11 = buf_set_byte(b, p + 11, 58) in
-  let _s12 = buf_set_byte(b, p + 12, 34) in
-  let _s13 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 13) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 7022083123460582434) in
+  let _s1 = buf_set_u64(b, p + 8, 147004220775) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 13) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app throw p3 (1 arg) -> int.
 fn app_throw_p3(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 34) in
-  let _s1 = buf_set_byte(b, p + 1, 125) in
-  let _s2 = buf_set_byte(b, p + 2, 125) in
-  let _s3 = buf_set_byte(b, p + 3, 44) in
-  let _s4 = buf_set_byte(b, p + 4, 123) in
-  let _s5 = buf_set_byte(b, p + 5, 34) in
-  let _s6 = buf_set_byte(b, p + 6, 105) in
-  let _s7 = buf_set_byte(b, p + 7, 100) in
-  let _s8 = buf_set_byte(b, p + 8, 34) in
-  let _s9 = buf_set_byte(b, p + 9, 58) in
-  let _s10 = buf_set_byte(b, p + 10, 34) in
-  let _s11 = buf_set_byte(b, p + 11, 100) in
-  let _s12 = buf_set_byte(b, p + 12, 105) in
-  let _s13 = buf_set_byte(b, p + 13, 115) in
-  let _s14 = buf_set_byte(b, p + 14, 112) in
-  let _s15 = buf_set_byte(b, p + 15, 108) in
-  let _s16 = buf_set_byte(b, p + 16, 97) in
-  let _s17 = buf_set_byte(b, p + 17, 121) in
-  let _s18 = buf_set_byte(b, p + 18, 45) in
-  let _s19 = buf_set_byte(b, p + 19, 98) in
-  let _s20 = buf_set_byte(b, p + 20, 97) in
-  let _s21 = buf_set_byte(b, p + 21, 108) in
-  let _s22 = buf_set_byte(b, p + 22, 97) in
-  let _s23 = buf_set_byte(b, p + 23, 110) in
-  let _s24 = buf_set_byte(b, p + 24, 99) in
-  let _s25 = buf_set_byte(b, p + 25, 101) in
-  let _s26 = buf_set_byte(b, p + 26, 34) in
-  let _s27 = buf_set_byte(b, p + 27, 44) in
-  let _s28 = buf_set_byte(b, p + 28, 34) in
-  let _s29 = buf_set_byte(b, p + 29, 111) in
-  let _s30 = buf_set_byte(b, p + 30, 117) in
-  let _s31 = buf_set_byte(b, p + 31, 116) in
-  let _s32 = buf_set_byte(b, p + 32, 99) in
-  let _s33 = buf_set_byte(b, p + 33, 111) in
-  let _s34 = buf_set_byte(b, p + 34, 109) in
-  let _s35 = buf_set_byte(b, p + 35, 101) in
-  let _s36 = buf_set_byte(b, p + 36, 34) in
-  let _s37 = buf_set_byte(b, p + 37, 58) in
-  let _s38 = buf_set_byte(b, p + 38, 123) in
-  let _s39 = buf_set_byte(b, p + 39, 34) in
-  let _s40 = buf_set_byte(b, p + 40, 107) in
-  let _s41 = buf_set_byte(b, p + 41, 105) in
-  let _s42 = buf_set_byte(b, p + 42, 110) in
-  let _s43 = buf_set_byte(b, p + 43, 100) in
-  let _s44 = buf_set_byte(b, p + 44, 34) in
-  let _s45 = buf_set_byte(b, p + 45, 58) in
-  let _s46 = buf_set_byte(b, p + 46, 34) in
-  let _s47 = buf_set_byte(b, p + 47, 116) in
-  let _s48 = buf_set_byte(b, p + 48, 104) in
-  let _s49 = buf_set_byte(b, p + 49, 114) in
-  let _s50 = buf_set_byte(b, p + 50, 111) in
-  let _s51 = buf_set_byte(b, p + 51, 119) in
-  let _s52 = buf_set_byte(b, p + 52, 34) in
-  let _s53 = buf_set_byte(b, p + 53, 44) in
-  let _s54 = buf_set_byte(b, p + 54, 34) in
-  let _s55 = buf_set_byte(b, p + 55, 110) in
-  let _s56 = buf_set_byte(b, p + 56, 97) in
-  let _s57 = buf_set_byte(b, p + 57, 109) in
-  let _s58 = buf_set_byte(b, p + 58, 101) in
-  let _s59 = buf_set_byte(b, p + 59, 34) in
-  let _s60 = buf_set_byte(b, p + 60, 58) in
-  let _s61 = buf_set_byte(b, p + 61, 34) in
-  let _s62 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 62) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55 + _s56 + _s57 + _s58 + _s59 + _s60 + _s61 + _s62) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 7235352188770155810) in
+  let _s1 = buf_set_u64(b, p + 8, 7813872249976535586) in
+  let _s2 = buf_set_u64(b, p + 16, 7953757582427781473) in
+  let _s3 = buf_set_u64(b, p + 24, 8391735673234810211) in
+  let _s4 = buf_set_u64(b, p + 32, 2484643538829930339) in
+  let _s5 = buf_set_u64(b, p + 40, 8368314976996059499) in
+  let _s6 = buf_set_u64(b, p + 48, 7935954019924537960) in
+  let _s7 = buf_set_u64(b, p + 56, 37633080520033) in
+  let _s8 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 62) in
+  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
 /// Implements app throw p4 (1 arg) -> int.
 fn app_throw_p4(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 34) in
-  let _s1 = buf_set_byte(b, p + 1, 125) in
-  let _s2 = buf_set_byte(b, p + 2, 125) in
-  let _s3 = buf_set_byte(b, p + 3, 93) in
-  let _s4 = buf_set_byte(b, p + 4, 10) in
-  let _s5 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 5) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 44518178082) in
+  let _s1 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 5) in
+  (0) + (_s0 + _s1) * 0;
 
 effect(mmap)
 /// Implements app ok p1 (1 arg) -> int.
 fn app_ok_p1(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 91) in
-  let _s1 = buf_set_byte(b, p + 1, 123) in
-  let _s2 = buf_set_byte(b, p + 2, 34) in
-  let _s3 = buf_set_byte(b, p + 3, 105) in
-  let _s4 = buf_set_byte(b, p + 4, 100) in
-  let _s5 = buf_set_byte(b, p + 5, 34) in
-  let _s6 = buf_set_byte(b, p + 6, 58) in
-  let _s7 = buf_set_byte(b, p + 7, 34) in
-  let _s8 = buf_set_byte(b, p + 8, 97) in
-  let _s9 = buf_set_byte(b, p + 9, 112) in
-  let _s10 = buf_set_byte(b, p + 10, 105) in
-  let _s11 = buf_set_byte(b, p + 11, 45) in
-  let _s12 = buf_set_byte(b, p + 12, 98) in
-  let _s13 = buf_set_byte(b, p + 13, 97) in
-  let _s14 = buf_set_byte(b, p + 14, 108) in
-  let _s15 = buf_set_byte(b, p + 15, 97) in
-  let _s16 = buf_set_byte(b, p + 16, 110) in
-  let _s17 = buf_set_byte(b, p + 17, 99) in
-  let _s18 = buf_set_byte(b, p + 18, 101) in
-  let _s19 = buf_set_byte(b, p + 19, 34) in
-  let _s20 = buf_set_byte(b, p + 20, 44) in
-  let _s21 = buf_set_byte(b, p + 21, 34) in
-  let _s22 = buf_set_byte(b, p + 22, 111) in
-  let _s23 = buf_set_byte(b, p + 23, 117) in
-  let _s24 = buf_set_byte(b, p + 24, 116) in
-  let _s25 = buf_set_byte(b, p + 25, 99) in
-  let _s26 = buf_set_byte(b, p + 26, 111) in
-  let _s27 = buf_set_byte(b, p + 27, 109) in
-  let _s28 = buf_set_byte(b, p + 28, 101) in
-  let _s29 = buf_set_byte(b, p + 29, 34) in
-  let _s30 = buf_set_byte(b, p + 30, 58) in
-  let _s31 = buf_set_byte(b, p + 31, 123) in
-  let _s32 = buf_set_byte(b, p + 32, 34) in
-  let _s33 = buf_set_byte(b, p + 33, 107) in
-  let _s34 = buf_set_byte(b, p + 34, 105) in
-  let _s35 = buf_set_byte(b, p + 35, 110) in
-  let _s36 = buf_set_byte(b, p + 36, 100) in
-  let _s37 = buf_set_byte(b, p + 37, 34) in
-  let _s38 = buf_set_byte(b, p + 38, 58) in
-  let _s39 = buf_set_byte(b, p + 39, 34) in
-  let _s40 = buf_set_byte(b, p + 40, 114) in
-  let _s41 = buf_set_byte(b, p + 41, 101) in
-  let _s42 = buf_set_byte(b, p + 42, 116) in
-  let _s43 = buf_set_byte(b, p + 43, 117) in
-  let _s44 = buf_set_byte(b, p + 44, 114) in
-  let _s45 = buf_set_byte(b, p + 45, 110) in
-  let _s46 = buf_set_byte(b, p + 46, 34) in
-  let _s47 = buf_set_byte(b, p + 47, 44) in
-  let _s48 = buf_set_byte(b, p + 48, 34) in
-  let _s49 = buf_set_byte(b, p + 49, 118) in
-  let _s50 = buf_set_byte(b, p + 50, 97) in
-  let _s51 = buf_set_byte(b, p + 51, 108) in
-  let _s52 = buf_set_byte(b, p + 52, 117) in
-  let _s53 = buf_set_byte(b, p + 53, 101) in
-  let _s54 = buf_set_byte(b, p + 54, 34) in
-  let _s55 = buf_set_byte(b, p + 55, 58) in
-  let _s56 = buf_set_byte(b, p + 56, 123) in
-  let _s57 = buf_set_byte(b, p + 57, 34) in
-  let _s58 = buf_set_byte(b, p + 58, 116) in
-  let _s59 = buf_set_byte(b, p + 59, 121) in
-  let _s60 = buf_set_byte(b, p + 60, 112) in
-  let _s61 = buf_set_byte(b, p + 61, 101) in
-  let _s62 = buf_set_byte(b, p + 62, 34) in
-  let _s63 = buf_set_byte(b, p + 63, 58) in
-  let _s64 = buf_set_byte(b, p + 64, 34) in
-  let _s65 = buf_set_byte(b, p + 65, 110) in
-  let _s66 = buf_set_byte(b, p + 66, 117) in
-  let _s67 = buf_set_byte(b, p + 67, 109) in
-  let _s68 = buf_set_byte(b, p + 68, 98) in
-  let _s69 = buf_set_byte(b, p + 69, 101) in
-  let _s70 = buf_set_byte(b, p + 70, 114) in
-  let _s71 = buf_set_byte(b, p + 71, 34) in
-  let _s72 = buf_set_byte(b, p + 72, 44) in
-  let _s73 = buf_set_byte(b, p + 73, 34) in
-  let _s74 = buf_set_byte(b, p + 74, 118) in
-  let _s75 = buf_set_byte(b, p + 75, 97) in
-  let _s76 = buf_set_byte(b, p + 76, 108) in
-  let _s77 = buf_set_byte(b, p + 77, 117) in
-  let _s78 = buf_set_byte(b, p + 78, 101) in
-  let _s79 = buf_set_byte(b, p + 79, 34) in
-  let _s80 = buf_set_byte(b, p + 80, 58) in
-  let _s81 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 81) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55 + _s56 + _s57 + _s58 + _s59 + _s60 + _s61 + _s62 + _s63 + _s64 + _s65 + _s66 + _s67 + _s68 + _s69 + _s70 + _s71 + _s72 + _s73 + _s74 + _s75 + _s76 + _s77 + _s78 + _s79 + _s80 + _s81) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 2466321560594709339) in
+  let _s1 = buf_set_u64(b, p + 8, 7020092993460334689) in
+  let _s2 = buf_set_u64(b, p + 16, 8462019797803426670) in
+  let _s3 = buf_set_u64(b, p + 24, 8879447434337411956) in
+  let _s4 = buf_set_u64(b, p + 32, 2466321560683244322) in
+  let _s5 = buf_set_u64(b, p + 40, 3180225724752881010) in
+  let _s6 = buf_set_u64(b, p + 48, 4189022158411888162) in
+  let _s7 = buf_set_u64(b, p + 56, 4189022137156379259) in
+  let _s8 = buf_set_u64(b, p + 64, 2482157818052177442) in
+  let _s9 = buf_set_u64(b, p + 72, 2478516278289375788) in
+  let _s10 = buf_set_byte(b, p + 80, 58) in
+  let _s11 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 81) in
+  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11) * 0;
 
 effect(mmap)
 /// Implements app ok p2 (1 arg) -> int.
 fn app_ok_p2(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 125) in
-  let _s1 = buf_set_byte(b, p + 1, 125) in
-  let _s2 = buf_set_byte(b, p + 2, 125) in
-  let _s3 = buf_set_byte(b, p + 3, 44) in
-  let _s4 = buf_set_byte(b, p + 4, 123) in
-  let _s5 = buf_set_byte(b, p + 5, 34) in
-  let _s6 = buf_set_byte(b, p + 6, 105) in
-  let _s7 = buf_set_byte(b, p + 7, 100) in
-  let _s8 = buf_set_byte(b, p + 8, 34) in
-  let _s9 = buf_set_byte(b, p + 9, 58) in
-  let _s10 = buf_set_byte(b, p + 10, 34) in
-  let _s11 = buf_set_byte(b, p + 11, 100) in
-  let _s12 = buf_set_byte(b, p + 12, 105) in
-  let _s13 = buf_set_byte(b, p + 13, 115) in
-  let _s14 = buf_set_byte(b, p + 14, 112) in
-  let _s15 = buf_set_byte(b, p + 15, 108) in
-  let _s16 = buf_set_byte(b, p + 16, 97) in
-  let _s17 = buf_set_byte(b, p + 17, 121) in
-  let _s18 = buf_set_byte(b, p + 18, 45) in
-  let _s19 = buf_set_byte(b, p + 19, 98) in
-  let _s20 = buf_set_byte(b, p + 20, 97) in
-  let _s21 = buf_set_byte(b, p + 21, 108) in
-  let _s22 = buf_set_byte(b, p + 22, 97) in
-  let _s23 = buf_set_byte(b, p + 23, 110) in
-  let _s24 = buf_set_byte(b, p + 24, 99) in
-  let _s25 = buf_set_byte(b, p + 25, 101) in
-  let _s26 = buf_set_byte(b, p + 26, 34) in
-  let _s27 = buf_set_byte(b, p + 27, 44) in
-  let _s28 = buf_set_byte(b, p + 28, 34) in
-  let _s29 = buf_set_byte(b, p + 29, 111) in
-  let _s30 = buf_set_byte(b, p + 30, 117) in
-  let _s31 = buf_set_byte(b, p + 31, 116) in
-  let _s32 = buf_set_byte(b, p + 32, 99) in
-  let _s33 = buf_set_byte(b, p + 33, 111) in
-  let _s34 = buf_set_byte(b, p + 34, 109) in
-  let _s35 = buf_set_byte(b, p + 35, 101) in
-  let _s36 = buf_set_byte(b, p + 36, 34) in
-  let _s37 = buf_set_byte(b, p + 37, 58) in
-  let _s38 = buf_set_byte(b, p + 38, 123) in
-  let _s39 = buf_set_byte(b, p + 39, 34) in
-  let _s40 = buf_set_byte(b, p + 40, 107) in
-  let _s41 = buf_set_byte(b, p + 41, 105) in
-  let _s42 = buf_set_byte(b, p + 42, 110) in
-  let _s43 = buf_set_byte(b, p + 43, 100) in
-  let _s44 = buf_set_byte(b, p + 44, 34) in
-  let _s45 = buf_set_byte(b, p + 45, 58) in
-  let _s46 = buf_set_byte(b, p + 46, 34) in
-  let _s47 = buf_set_byte(b, p + 47, 114) in
-  let _s48 = buf_set_byte(b, p + 48, 101) in
-  let _s49 = buf_set_byte(b, p + 49, 116) in
-  let _s50 = buf_set_byte(b, p + 50, 117) in
-  let _s51 = buf_set_byte(b, p + 51, 114) in
-  let _s52 = buf_set_byte(b, p + 52, 110) in
-  let _s53 = buf_set_byte(b, p + 53, 34) in
-  let _s54 = buf_set_byte(b, p + 54, 44) in
-  let _s55 = buf_set_byte(b, p + 55, 34) in
-  let _s56 = buf_set_byte(b, p + 56, 118) in
-  let _s57 = buf_set_byte(b, p + 57, 97) in
-  let _s58 = buf_set_byte(b, p + 58, 108) in
-  let _s59 = buf_set_byte(b, p + 59, 117) in
-  let _s60 = buf_set_byte(b, p + 60, 101) in
-  let _s61 = buf_set_byte(b, p + 61, 34) in
-  let _s62 = buf_set_byte(b, p + 62, 58) in
-  let _s63 = buf_set_byte(b, p + 63, 34) in
-  let _s64 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 64) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55 + _s56 + _s57 + _s58 + _s59 + _s60 + _s61 + _s62 + _s63 + _s64) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 7235352188770155901) in
+  let _s1 = buf_set_u64(b, p + 8, 7813872249976535586) in
+  let _s2 = buf_set_u64(b, p + 16, 7953757582427781473) in
+  let _s3 = buf_set_u64(b, p + 24, 8391735673234810211) in
+  let _s4 = buf_set_u64(b, p + 32, 2484643538829930339) in
+  let _s5 = buf_set_u64(b, p + 40, 8224199788920203627) in
+  let _s6 = buf_set_u64(b, p + 48, 2462380954026865765) in
+  let _s7 = buf_set_u64(b, p + 56, 2466321565095846262) in
+  let _s8 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 64) in
+  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
 /// Implements app ok p3 (1 arg) -> int.
 fn app_ok_p3(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 34) in
-  let _s1 = buf_set_byte(b, p + 1, 125) in
-  let _s2 = buf_set_byte(b, p + 2, 125) in
-  let _s3 = buf_set_byte(b, p + 3, 93) in
-  let _s4 = buf_set_byte(b, p + 4, 10) in
-  let _s5 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 5) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 44518178082) in
+  let _s1 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 5) in
+  (0) + (_s0 + _s1) * 0;
 
 effect(mmap)
 /// Implements app arg err (1 arg) -> int.
 fn app_arg_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 65) in
-  let _s1 = buf_set_byte(b, p + 1, 114) in
-  let _s2 = buf_set_byte(b, p + 2, 103) in
-  let _s3 = buf_set_byte(b, p + 3, 69) in
-  let _s4 = buf_set_byte(b, p + 4, 114) in
-  let _s5 = buf_set_byte(b, p + 5, 114) in
-  let _s6 = buf_set_byte(b, p + 6, 111) in
-  let _s7 = buf_set_byte(b, p + 7, 114) in
-  let _s8 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 8) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8245935277854913089) in
+  let _s1 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 8) in
+  (0) + (_s0 + _s1) * 0;
 
 effect(mmap)
 /// Implements app usage (1 arg) -> int.
 fn app_usage(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 117) in
-  let _s1 = buf_set_byte(b, p + 1, 115) in
-  let _s2 = buf_set_byte(b, p + 2, 97) in
-  let _s3 = buf_set_byte(b, p + 3, 103) in
-  let _s4 = buf_set_byte(b, p + 4, 101) in
-  let _s5 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 5) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 435526136693) in
+  let _s1 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 5) in
+  (0) + (_s0 + _s1) * 0;
 
 effect(mmap)
 /// Implements app invalid args (1 arg) -> int.
 fn app_invalid_args(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 105) in
-  let _s1 = buf_set_byte(b, p + 1, 110) in
-  let _s2 = buf_set_byte(b, p + 2, 118) in
-  let _s3 = buf_set_byte(b, p + 3, 97) in
-  let _s4 = buf_set_byte(b, p + 4, 108) in
-  let _s5 = buf_set_byte(b, p + 5, 105) in
-  let _s6 = buf_set_byte(b, p + 6, 100) in
-  let _s7 = buf_set_byte(b, p + 7, 45) in
-  let _s8 = buf_set_byte(b, p + 8, 97) in
-  let _s9 = buf_set_byte(b, p + 9, 114) in
-  let _s10 = buf_set_byte(b, p + 10, 103) in
-  let _s11 = buf_set_byte(b, p + 11, 115) in
-  let _s12 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 3270855143590358633) in
+  let _s1 = buf_set_u64(b, p + 8, 1936159329) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app sec err (1 arg) -> int.
 fn app_sec_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 83) in
-  let _s1 = buf_set_byte(b, p + 1, 101) in
-  let _s2 = buf_set_byte(b, p + 2, 99) in
-  let _s3 = buf_set_byte(b, p + 3, 117) in
-  let _s4 = buf_set_byte(b, p + 4, 114) in
-  let _s5 = buf_set_byte(b, p + 5, 105) in
-  let _s6 = buf_set_byte(b, p + 6, 116) in
-  let _s7 = buf_set_byte(b, p + 7, 121) in
-  let _s8 = buf_set_byte(b, p + 8, 69) in
-  let _s9 = buf_set_byte(b, p + 9, 114) in
-  let _s10 = buf_set_byte(b, p + 10, 114) in
-  let _s11 = buf_set_byte(b, p + 11, 111) in
-  let _s12 = buf_set_byte(b, p + 12, 114) in
-  let _s13 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 13) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8751735916204352851) in
+  let _s1 = buf_set_u64(b, p + 8, 491496043077) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 13) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app non loopback (1 arg) -> int.
 fn app_non_loopback(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 110) in
-  let _s1 = buf_set_byte(b, p + 1, 111) in
-  let _s2 = buf_set_byte(b, p + 2, 110) in
-  let _s3 = buf_set_byte(b, p + 3, 45) in
-  let _s4 = buf_set_byte(b, p + 4, 108) in
-  let _s5 = buf_set_byte(b, p + 5, 111) in
-  let _s6 = buf_set_byte(b, p + 6, 111) in
-  let _s7 = buf_set_byte(b, p + 7, 112) in
-  let _s8 = buf_set_byte(b, p + 8, 98) in
-  let _s9 = buf_set_byte(b, p + 9, 97) in
-  let _s10 = buf_set_byte(b, p + 10, 99) in
-  let _s11 = buf_set_byte(b, p + 11, 107) in
-  let _s12 = buf_set_byte(b, p + 12, 45) in
-  let _s13 = buf_set_byte(b, p + 13, 111) in
-  let _s14 = buf_set_byte(b, p + 14, 114) in
-  let _s15 = buf_set_byte(b, p + 15, 105) in
-  let _s16 = buf_set_byte(b, p + 16, 103) in
-  let _s17 = buf_set_byte(b, p + 17, 105) in
-  let _s18 = buf_set_byte(b, p + 18, 110) in
-  let _s19 = buf_set_byte(b, p + 19, 45) in
-  let _s20 = buf_set_byte(b, p + 20, 114) in
-  let _s21 = buf_set_byte(b, p + 21, 101) in
-  let _s22 = buf_set_byte(b, p + 22, 106) in
-  let _s23 = buf_set_byte(b, p + 23, 101) in
-  let _s24 = buf_set_byte(b, p + 24, 99) in
-  let _s25 = buf_set_byte(b, p + 25, 116) in
-  let _s26 = buf_set_byte(b, p + 26, 101) in
-  let _s27 = buf_set_byte(b, p + 27, 100) in
-  let _s28 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 28) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8101816765072174958) in
+  let _s1 = buf_set_u64(b, p + 8, 7598257762193334626) in
+  let _s2 = buf_set_u64(b, p + 16, 7307764886424938855) in
+  let _s3 = buf_set_u64(b, p + 24, 1684370531) in
+  let _s4 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 28) in
+  (0) + (_s0 + _s1 + _s2 + _s3 + _s4) * 0;
 
 effect(mmap)
 /// Implements app invalid port (1 arg) -> int.
 fn app_invalid_port(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 105) in
-  let _s1 = buf_set_byte(b, p + 1, 110) in
-  let _s2 = buf_set_byte(b, p + 2, 118) in
-  let _s3 = buf_set_byte(b, p + 3, 97) in
-  let _s4 = buf_set_byte(b, p + 4, 108) in
-  let _s5 = buf_set_byte(b, p + 5, 105) in
-  let _s6 = buf_set_byte(b, p + 6, 100) in
-  let _s7 = buf_set_byte(b, p + 7, 45) in
-  let _s8 = buf_set_byte(b, p + 8, 112) in
-  let _s9 = buf_set_byte(b, p + 9, 111) in
-  let _s10 = buf_set_byte(b, p + 10, 114) in
-  let _s11 = buf_set_byte(b, p + 11, 116) in
-  let _s12 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 3270855143590358633) in
+  let _s1 = buf_set_u64(b, p + 8, 1953656688) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app invalid path (1 arg) -> int.
 fn app_invalid_path(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 105) in
-  let _s1 = buf_set_byte(b, p + 1, 110) in
-  let _s2 = buf_set_byte(b, p + 2, 118) in
-  let _s3 = buf_set_byte(b, p + 3, 97) in
-  let _s4 = buf_set_byte(b, p + 4, 108) in
-  let _s5 = buf_set_byte(b, p + 5, 105) in
-  let _s6 = buf_set_byte(b, p + 6, 100) in
-  let _s7 = buf_set_byte(b, p + 7, 45) in
-  let _s8 = buf_set_byte(b, p + 8, 112) in
-  let _s9 = buf_set_byte(b, p + 9, 97) in
-  let _s10 = buf_set_byte(b, p + 10, 116) in
-  let _s11 = buf_set_byte(b, p + 11, 104) in
-  let _s12 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 3270855143590358633) in
+  let _s1 = buf_set_u64(b, p + 8, 1752457584) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app invalid timeout (1 arg) -> int.
 fn app_invalid_timeout(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 105) in
-  let _s1 = buf_set_byte(b, p + 1, 110) in
-  let _s2 = buf_set_byte(b, p + 2, 118) in
-  let _s3 = buf_set_byte(b, p + 3, 97) in
-  let _s4 = buf_set_byte(b, p + 4, 108) in
-  let _s5 = buf_set_byte(b, p + 5, 105) in
-  let _s6 = buf_set_byte(b, p + 6, 100) in
-  let _s7 = buf_set_byte(b, p + 7, 45) in
-  let _s8 = buf_set_byte(b, p + 8, 116) in
-  let _s9 = buf_set_byte(b, p + 9, 105) in
-  let _s10 = buf_set_byte(b, p + 10, 109) in
-  let _s11 = buf_set_byte(b, p + 11, 101) in
-  let _s12 = buf_set_byte(b, p + 12, 111) in
-  let _s13 = buf_set_byte(b, p + 13, 117) in
-  let _s14 = buf_set_byte(b, p + 14, 116) in
-  let _s15 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 15) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 3270855143590358633) in
+  let _s1 = buf_set_u64(b, p + 8, 32780218601924980) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 15) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app net err (1 arg) -> int.
 fn app_net_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 78) in
-  let _s1 = buf_set_byte(b, p + 1, 101) in
-  let _s2 = buf_set_byte(b, p + 2, 116) in
-  let _s3 = buf_set_byte(b, p + 3, 119) in
-  let _s4 = buf_set_byte(b, p + 4, 111) in
-  let _s5 = buf_set_byte(b, p + 5, 114) in
-  let _s6 = buf_set_byte(b, p + 6, 107) in
-  let _s7 = buf_set_byte(b, p + 7, 69) in
-  let _s8 = buf_set_byte(b, p + 8, 114) in
-  let _s9 = buf_set_byte(b, p + 9, 114) in
-  let _s10 = buf_set_byte(b, p + 10, 111) in
-  let _s11 = buf_set_byte(b, p + 11, 114) in
-  let _s12 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 5002217634196120910) in
+  let _s1 = buf_set_u64(b, p + 8, 1919906418) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app http fail (1 arg) -> int.
 fn app_http_fail(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 104) in
-  let _s1 = buf_set_byte(b, p + 1, 116) in
-  let _s2 = buf_set_byte(b, p + 2, 116) in
-  let _s3 = buf_set_byte(b, p + 3, 112) in
-  let _s4 = buf_set_byte(b, p + 4, 45) in
-  let _s5 = buf_set_byte(b, p + 5, 103) in
-  let _s6 = buf_set_byte(b, p + 6, 101) in
-  let _s7 = buf_set_byte(b, p + 7, 116) in
-  let _s8 = buf_set_byte(b, p + 8, 45) in
-  let _s9 = buf_set_byte(b, p + 9, 102) in
-  let _s10 = buf_set_byte(b, p + 10, 97) in
-  let _s11 = buf_set_byte(b, p + 11, 105) in
-  let _s12 = buf_set_byte(b, p + 12, 108) in
-  let _s13 = buf_set_byte(b, p + 13, 101) in
-  let _s14 = buf_set_byte(b, p + 14, 100) in
-  let _s15 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 15) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8387223325905286248) in
+  let _s1 = buf_set_u64(b, p + 8, 28259013969929773) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 15) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app http err (1 arg) -> int.
 fn app_http_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 72) in
-  let _s1 = buf_set_byte(b, p + 1, 116) in
-  let _s2 = buf_set_byte(b, p + 2, 116) in
-  let _s3 = buf_set_byte(b, p + 3, 112) in
-  let _s4 = buf_set_byte(b, p + 4, 69) in
-  let _s5 = buf_set_byte(b, p + 5, 114) in
-  let _s6 = buf_set_byte(b, p + 6, 114) in
-  let _s7 = buf_set_byte(b, p + 7, 111) in
-  let _s8 = buf_set_byte(b, p + 8, 114) in
-  let _s9 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 9) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8030606728120005704) in
+  let _s1 = buf_set_byte(b, p + 8, 114) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 9) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app status dash (1 arg) -> int.
 fn app_status_dash(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 115) in
-  let _s1 = buf_set_byte(b, p + 1, 116) in
-  let _s2 = buf_set_byte(b, p + 2, 97) in
-  let _s3 = buf_set_byte(b, p + 3, 116) in
-  let _s4 = buf_set_byte(b, p + 4, 117) in
-  let _s5 = buf_set_byte(b, p + 5, 115) in
-  let _s6 = buf_set_byte(b, p + 6, 45) in
-  let _s7 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 7) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 12793322252891251) in
+  let _s1 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 7) in
+  (0) + (_s0 + _s1) * 0;
 
 effect(mmap)
 /// Implements app contract err (1 arg) -> int.
 fn app_contract_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 67) in
-  let _s1 = buf_set_byte(b, p + 1, 111) in
-  let _s2 = buf_set_byte(b, p + 2, 110) in
-  let _s3 = buf_set_byte(b, p + 3, 116) in
-  let _s4 = buf_set_byte(b, p + 4, 114) in
-  let _s5 = buf_set_byte(b, p + 5, 97) in
-  let _s6 = buf_set_byte(b, p + 6, 99) in
-  let _s7 = buf_set_byte(b, p + 7, 116) in
-  let _s8 = buf_set_byte(b, p + 8, 69) in
-  let _s9 = buf_set_byte(b, p + 9, 114) in
-  let _s10 = buf_set_byte(b, p + 10, 114) in
-  let _s11 = buf_set_byte(b, p + 11, 111) in
-  let _s12 = buf_set_byte(b, p + 12, 114) in
-  let _s13 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 13) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8386654075301556035) in
+  let _s1 = buf_set_u64(b, p + 8, 491496043077) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 13) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app missing bal (1 arg) -> int.
 fn app_missing_bal(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 109) in
-  let _s1 = buf_set_byte(b, p + 1, 105) in
-  let _s2 = buf_set_byte(b, p + 2, 115) in
-  let _s3 = buf_set_byte(b, p + 3, 115) in
-  let _s4 = buf_set_byte(b, p + 4, 105) in
-  let _s5 = buf_set_byte(b, p + 5, 110) in
-  let _s6 = buf_set_byte(b, p + 6, 103) in
-  let _s7 = buf_set_byte(b, p + 7, 45) in
-  let _s8 = buf_set_byte(b, p + 8, 102) in
-  let _s9 = buf_set_byte(b, p + 9, 105) in
-  let _s10 = buf_set_byte(b, p + 10, 101) in
-  let _s11 = buf_set_byte(b, p + 11, 108) in
-  let _s12 = buf_set_byte(b, p + 12, 100) in
-  let _s13 = buf_set_byte(b, p + 13, 58) in
-  let _s14 = buf_set_byte(b, p + 14, 98) in
-  let _s15 = buf_set_byte(b, p + 15, 97) in
-  let _s16 = buf_set_byte(b, p + 16, 108) in
-  let _s17 = buf_set_byte(b, p + 17, 97) in
-  let _s18 = buf_set_byte(b, p + 18, 110) in
-  let _s19 = buf_set_byte(b, p + 19, 99) in
-  let _s20 = buf_set_byte(b, p + 20, 101) in
-  let _s21 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 21) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 3271705053495519597) in
+  let _s1 = buf_set_u64(b, p + 8, 7017235372386380134) in
+  let _s2 = buf_set_u64(b, p + 16, 435459875180) in
+  let _s3 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 21) in
+  (0) + (_s0 + _s1 + _s2 + _s3) * 0;
 
 effect(mmap)
 /// Implements app type err (1 arg) -> int.
 fn app_type_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 84) in
-  let _s1 = buf_set_byte(b, p + 1, 121) in
-  let _s2 = buf_set_byte(b, p + 2, 112) in
-  let _s3 = buf_set_byte(b, p + 3, 101) in
-  let _s4 = buf_set_byte(b, p + 4, 69) in
-  let _s5 = buf_set_byte(b, p + 5, 114) in
-  let _s6 = buf_set_byte(b, p + 6, 114) in
-  let _s7 = buf_set_byte(b, p + 7, 111) in
-  let _s8 = buf_set_byte(b, p + 8, 114) in
-  let _s9 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 9) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8030606727935195476) in
+  let _s1 = buf_set_byte(b, p + 8, 114) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 9) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app mismatch bal (1 arg) -> int.
 fn app_mismatch_bal(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 102) in
-  let _s1 = buf_set_byte(b, p + 1, 105) in
-  let _s2 = buf_set_byte(b, p + 2, 101) in
-  let _s3 = buf_set_byte(b, p + 3, 108) in
-  let _s4 = buf_set_byte(b, p + 4, 100) in
-  let _s5 = buf_set_byte(b, p + 5, 45) in
-  let _s6 = buf_set_byte(b, p + 6, 116) in
-  let _s7 = buf_set_byte(b, p + 7, 121) in
-  let _s8 = buf_set_byte(b, p + 8, 112) in
-  let _s9 = buf_set_byte(b, p + 9, 101) in
-  let _s10 = buf_set_byte(b, p + 10, 45) in
-  let _s11 = buf_set_byte(b, p + 11, 109) in
-  let _s12 = buf_set_byte(b, p + 12, 105) in
-  let _s13 = buf_set_byte(b, p + 13, 115) in
-  let _s14 = buf_set_byte(b, p + 14, 109) in
-  let _s15 = buf_set_byte(b, p + 15, 97) in
-  let _s16 = buf_set_byte(b, p + 16, 116) in
-  let _s17 = buf_set_byte(b, p + 17, 99) in
-  let _s18 = buf_set_byte(b, p + 18, 104) in
-  let _s19 = buf_set_byte(b, p + 19, 58) in
-  let _s20 = buf_set_byte(b, p + 20, 98) in
-  let _s21 = buf_set_byte(b, p + 21, 97) in
-  let _s22 = buf_set_byte(b, p + 22, 108) in
-  let _s23 = buf_set_byte(b, p + 23, 97) in
-  let _s24 = buf_set_byte(b, p + 24, 110) in
-  let _s25 = buf_set_byte(b, p + 25, 99) in
-  let _s26 = buf_set_byte(b, p + 26, 101) in
-  let _s27 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 27) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8751669885226281318) in
+  let _s1 = buf_set_u64(b, p + 8, 7020394290780923248) in
+  let _s2 = buf_set_u64(b, p + 16, 7020092993678369652) in
+  let _s3 = buf_set_byte(b, p + 24, 110) in
+  let _s4 = buf_set_byte(b, p + 25, 99) in
+  let _s5 = buf_set_byte(b, p + 26, 101) in
+  let _s6 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 27) in
+  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6) * 0;
 
 effect(mmap)
 /// Implements app syntax err (1 arg) -> int.
 fn app_syntax_err(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 83) in
-  let _s1 = buf_set_byte(b, p + 1, 121) in
-  let _s2 = buf_set_byte(b, p + 2, 110) in
-  let _s3 = buf_set_byte(b, p + 3, 116) in
-  let _s4 = buf_set_byte(b, p + 4, 97) in
-  let _s5 = buf_set_byte(b, p + 5, 120) in
-  let _s6 = buf_set_byte(b, p + 6, 69) in
-  let _s7 = buf_set_byte(b, p + 7, 114) in
-  let _s8 = buf_set_byte(b, p + 8, 114) in
-  let _s9 = buf_set_byte(b, p + 9, 111) in
-  let _s10 = buf_set_byte(b, p + 10, 114) in
-  let _s11 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 11) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8234119853677377875) in
+  let _s1 = buf_set_byte(b, p + 8, 114) in
+  let _s2 = buf_set_byte(b, p + 9, 111) in
+  let _s3 = buf_set_byte(b, p + 10, 114) in
+  let _s4 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 11) in
+  (0) + (_s0 + _s1 + _s2 + _s3 + _s4) * 0;
 
 effect(mmap)
 /// Implements app json invalid (1 arg) -> int.
 fn app_json_invalid(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 106) in
-  let _s1 = buf_set_byte(b, p + 1, 115) in
-  let _s2 = buf_set_byte(b, p + 2, 111) in
-  let _s3 = buf_set_byte(b, p + 3, 110) in
-  let _s4 = buf_set_byte(b, p + 4, 45) in
-  let _s5 = buf_set_byte(b, p + 5, 105) in
-  let _s6 = buf_set_byte(b, p + 6, 110) in
-  let _s7 = buf_set_byte(b, p + 7, 118) in
-  let _s8 = buf_set_byte(b, p + 8, 97) in
-  let _s9 = buf_set_byte(b, p + 9, 108) in
-  let _s10 = buf_set_byte(b, p + 10, 105) in
-  let _s11 = buf_set_byte(b, p + 11, 100) in
-  let _s12 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8533873987760911210) in
+  let _s1 = buf_set_u64(b, p + 8, 1684630625) in
+  let _s2 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 12) in
+  (0) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements app st ok (1 arg) -> int.
 fn app_st_ok(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 123) in
-  let _s1 = buf_set_byte(b, p + 1, 34) in
-  let _s2 = buf_set_byte(b, p + 2, 111) in
-  let _s3 = buf_set_byte(b, p + 3, 107) in
-  let _s4 = buf_set_byte(b, p + 4, 34) in
-  let _s5 = buf_set_byte(b, p + 5, 58) in
-  let _s6 = buf_set_byte(b, p + 6, 116) in
-  let _s7 = buf_set_byte(b, p + 7, 114) in
-  let _s8 = buf_set_byte(b, p + 8, 117) in
-  let _s9 = buf_set_byte(b, p + 9, 101) in
-  let _s10 = buf_set_byte(b, p + 10, 44) in
-  let _s11 = buf_set_byte(b, p + 11, 34) in
-  let _s12 = buf_set_byte(b, p + 12, 115) in
-  let _s13 = buf_set_byte(b, p + 13, 101) in
-  let _s14 = buf_set_byte(b, p + 14, 108) in
-  let _s15 = buf_set_byte(b, p + 15, 102) in
-  let _s16 = buf_set_byte(b, p + 16, 116) in
-  let _s17 = buf_set_byte(b, p + 17, 101) in
-  let _s18 = buf_set_byte(b, p + 18, 115) in
-  let _s19 = buf_set_byte(b, p + 19, 116) in
-  let _s20 = buf_set_byte(b, p + 20, 34) in
-  let _s21 = buf_set_byte(b, p + 21, 58) in
-  let _s22 = buf_set_byte(b, p + 22, 56) in
-  let _s23 = buf_set_byte(b, p + 23, 125) in
-  let _s24 = buf_set_byte(b, p + 24, 10) in
-  let _s25 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 25) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 8247280737127965307) in
+  let _s1 = buf_set_u64(b, p + 8, 7380385434522379637) in
+  let _s2 = buf_set_u64(b, p + 16, 9023025773093807476) in
+  let _s3 = buf_set_byte(b, p + 24, 10) in
+  let _s4 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 25) in
+  (0) + (_s0 + _s1 + _s2 + _s3 + _s4) * 0;
 
 effect(mmap)
 /// Implements app st fail p1 (1 arg) -> int.
 fn app_st_fail_p1(b:int) -> int =
   let p = 65536 + bslice_get_u64_le(b, 141000) in
-  let _s0 = buf_set_byte(b, p + 0, 123) in
-  let _s1 = buf_set_byte(b, p + 1, 34) in
-  let _s2 = buf_set_byte(b, p + 2, 111) in
-  let _s3 = buf_set_byte(b, p + 3, 107) in
-  let _s4 = buf_set_byte(b, p + 4, 34) in
-  let _s5 = buf_set_byte(b, p + 5, 58) in
-  let _s6 = buf_set_byte(b, p + 6, 102) in
-  let _s7 = buf_set_byte(b, p + 7, 97) in
-  let _s8 = buf_set_byte(b, p + 8, 108) in
-  let _s9 = buf_set_byte(b, p + 9, 115) in
-  let _s10 = buf_set_byte(b, p + 10, 101) in
-  let _s11 = buf_set_byte(b, p + 11, 44) in
-  let _s12 = buf_set_byte(b, p + 12, 34) in
-  let _s13 = buf_set_byte(b, p + 13, 115) in
-  let _s14 = buf_set_byte(b, p + 14, 101) in
-  let _s15 = buf_set_byte(b, p + 15, 108) in
-  let _s16 = buf_set_byte(b, p + 16, 102) in
-  let _s17 = buf_set_byte(b, p + 17, 116) in
-  let _s18 = buf_set_byte(b, p + 18, 101) in
-  let _s19 = buf_set_byte(b, p + 19, 115) in
-  let _s20 = buf_set_byte(b, p + 20, 116) in
-  let _s21 = buf_set_byte(b, p + 21, 34) in
-  let _s22 = buf_set_byte(b, p + 22, 58) in
-  let _s23 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 23) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 7018360988809241211) in
+  let _s1 = buf_set_u64(b, p + 8, 7810775719354921836) in
+  let _s2 = buf_set_u64(b, p + 16, 16363432196797542) in
+  let _s3 = bslice_put_u64_le_ret(b, 141000, bslice_get_u64_le(b, 141000) + 23) in
+  (0) + (_s0 + _s1 + _s2 + _s3) * 0;
 
 effect(mmap)
 /// Implements app st fail p2 (1 arg) -> int.
@@ -853,98 +366,26 @@ effect(mmap)
 /// Reads/parses req get sp (1 arg) -> int.
 fn req_get_sp(b:int) -> int =
   let p = 98304 + bslice_get_u64_le(b, 141104) in
-  let _s0 = buf_set_byte(b, p + 0, 71) in
-  let _s1 = buf_set_byte(b, p + 1, 69) in
-  let _s2 = buf_set_byte(b, p + 2, 84) in
-  let _s3 = buf_set_byte(b, p + 3, 32) in
-  let _s4 = bslice_put_u64_le_ret(b, 141104, bslice_get_u64_le(b, 141104) + 4) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 542393671) in
+  let _s1 = bslice_put_u64_le_ret(b, 141104, bslice_get_u64_le(b, 141104) + 4) in
+  (0) + (_s0 + _s1) * 0;
 
 effect(mmap)
 /// Implements req hdrs (1 arg) -> int.
 fn req_hdrs(b:int) -> int =
   let p = 98304 + bslice_get_u64_le(b, 141104) in
-  let _s0 = buf_set_byte(b, p + 0, 32) in
-  let _s1 = buf_set_byte(b, p + 1, 72) in
-  let _s2 = buf_set_byte(b, p + 2, 84) in
-  let _s3 = buf_set_byte(b, p + 3, 84) in
-  let _s4 = buf_set_byte(b, p + 4, 80) in
-  let _s5 = buf_set_byte(b, p + 5, 47) in
-  let _s6 = buf_set_byte(b, p + 6, 49) in
-  let _s7 = buf_set_byte(b, p + 7, 46) in
-  let _s8 = buf_set_byte(b, p + 8, 49) in
-  let _s9 = buf_set_byte(b, p + 9, 13) in
-  let _s10 = buf_set_byte(b, p + 10, 10) in
-  let _s11 = buf_set_byte(b, p + 11, 72) in
-  let _s12 = buf_set_byte(b, p + 12, 111) in
-  let _s13 = buf_set_byte(b, p + 13, 115) in
-  let _s14 = buf_set_byte(b, p + 14, 116) in
-  let _s15 = buf_set_byte(b, p + 15, 58) in
-  let _s16 = buf_set_byte(b, p + 16, 32) in
-  let _s17 = buf_set_byte(b, p + 17, 49) in
-  let _s18 = buf_set_byte(b, p + 18, 50) in
-  let _s19 = buf_set_byte(b, p + 19, 55) in
-  let _s20 = buf_set_byte(b, p + 20, 46) in
-  let _s21 = buf_set_byte(b, p + 21, 48) in
-  let _s22 = buf_set_byte(b, p + 22, 46) in
-  let _s23 = buf_set_byte(b, p + 23, 48) in
-  let _s24 = buf_set_byte(b, p + 24, 46) in
-  let _s25 = buf_set_byte(b, p + 25, 49) in
-  let _s26 = buf_set_byte(b, p + 26, 13) in
-  let _s27 = buf_set_byte(b, p + 27, 10) in
-  let _s28 = buf_set_byte(b, p + 28, 67) in
-  let _s29 = buf_set_byte(b, p + 29, 111) in
-  let _s30 = buf_set_byte(b, p + 30, 110) in
-  let _s31 = buf_set_byte(b, p + 31, 110) in
-  let _s32 = buf_set_byte(b, p + 32, 101) in
-  let _s33 = buf_set_byte(b, p + 33, 99) in
-  let _s34 = buf_set_byte(b, p + 34, 116) in
-  let _s35 = buf_set_byte(b, p + 35, 105) in
-  let _s36 = buf_set_byte(b, p + 36, 111) in
-  let _s37 = buf_set_byte(b, p + 37, 110) in
-  let _s38 = buf_set_byte(b, p + 38, 58) in
-  let _s39 = buf_set_byte(b, p + 39, 32) in
-  let _s40 = buf_set_byte(b, p + 40, 99) in
-  let _s41 = buf_set_byte(b, p + 41, 108) in
-  let _s42 = buf_set_byte(b, p + 42, 111) in
-  let _s43 = buf_set_byte(b, p + 43, 115) in
-  let _s44 = buf_set_byte(b, p + 44, 101) in
-  let _s45 = buf_set_byte(b, p + 45, 13) in
-  let _s46 = buf_set_byte(b, p + 46, 10) in
-  let _s47 = buf_set_byte(b, p + 47, 85) in
-  let _s48 = buf_set_byte(b, p + 48, 115) in
-  let _s49 = buf_set_byte(b, p + 49, 101) in
-  let _s50 = buf_set_byte(b, p + 50, 114) in
-  let _s51 = buf_set_byte(b, p + 51, 45) in
-  let _s52 = buf_set_byte(b, p + 52, 65) in
-  let _s53 = buf_set_byte(b, p + 53, 103) in
-  let _s54 = buf_set_byte(b, p + 54, 101) in
-  let _s55 = buf_set_byte(b, p + 55, 110) in
-  let _s56 = buf_set_byte(b, p + 56, 116) in
-  let _s57 = buf_set_byte(b, p + 57, 58) in
-  let _s58 = buf_set_byte(b, p + 58, 32) in
-  let _s59 = buf_set_byte(b, p + 59, 103) in
-  let _s60 = buf_set_byte(b, p + 60, 115) in
-  let _s61 = buf_set_byte(b, p + 61, 45) in
-  let _s62 = buf_set_byte(b, p + 62, 122) in
-  let _s63 = buf_set_byte(b, p + 63, 101) in
-  let _s64 = buf_set_byte(b, p + 64, 114) in
-  let _s65 = buf_set_byte(b, p + 65, 111) in
-  let _s66 = buf_set_byte(b, p + 66, 45) in
-  let _s67 = buf_set_byte(b, p + 67, 108) in
-  let _s68 = buf_set_byte(b, p + 68, 105) in
-  let _s69 = buf_set_byte(b, p + 69, 98) in
-  let _s70 = buf_set_byte(b, p + 70, 99) in
-  let _s71 = buf_set_byte(b, p + 71, 47) in
-  let _s72 = buf_set_byte(b, p + 72, 49) in
-  let _s73 = buf_set_byte(b, p + 73, 46) in
-  let _s74 = buf_set_byte(b, p + 74, 48) in
-  let _s75 = buf_set_byte(b, p + 75, 13) in
-  let _s76 = buf_set_byte(b, p + 76, 10) in
-  let _s77 = buf_set_byte(b, p + 77, 13) in
-  let _s78 = buf_set_byte(b, p + 78, 10) in
-  let _s79 = bslice_put_u64_le_ret(b, 141104, bslice_get_u64_le(b, 141104) + 79) in
-  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27 + _s28 + _s29 + _s30 + _s31 + _s32 + _s33 + _s34 + _s35 + _s36 + _s37 + _s38 + _s39 + _s40 + _s41 + _s42 + _s43 + _s44 + _s45 + _s46 + _s47 + _s48 + _s49 + _s50 + _s51 + _s52 + _s53 + _s54 + _s55 + _s56 + _s57 + _s58 + _s59 + _s60 + _s61 + _s62 + _s63 + _s64 + _s65 + _s66 + _s67 + _s68 + _s69 + _s70 + _s71 + _s72 + _s73 + _s74 + _s75 + _s76 + _s77 + _s78 + _s79) * 0;
+  let _s0 = buf_set_u64(b, p + 0, 3328493621662205984) in
+  let _s1 = buf_set_u64(b, p + 8, 4212118473285438769) in
+  let _s2 = buf_set_u64(b, p + 16, 3471765337801896224) in
+  let _s3 = buf_set_u64(b, p + 24, 7957419925332373806) in
+  let _s4 = buf_set_u64(b, p + 32, 2322289982652572517) in
+  let _s5 = buf_set_u64(b, p + 40, 6127724972370521187) in
+  let _s6 = buf_set_u64(b, p + 48, 7954877846452856179) in
+  let _s7 = buf_set_u64(b, p + 56, 7312206918664075892) in
+  let _s8 = buf_set_u64(b, p + 64, 3414681147402973042) in
+  let _s9 = buf_set_u64(b, p + 72, 2829086589201969) in
+  let _s10 = bslice_put_u64_le_ret(b, 141104, bslice_get_u64_le(b, 141104) + 79) in
+  (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10) * 0;
 
 /// Implements w23 gs http wallet client 59ae38 is selftest (1 arg) -> int.
 fn w23_gs_http_wallet_client_59ae38_is_selftest(idx:int) -> int =
@@ -965,173 +406,64 @@ fn is_loopback(idx:int) -> int =
 effect(mmap)
 /// Implements st j1 (1 arg) -> int.
 fn st_j1(b:int) -> int =
-  let _s0 = buf_set_byte(b, 102400 + 0, 123) in
-  let _s1 = buf_set_byte(b, 102400 + 1, 34) in
-  let _s2 = buf_set_byte(b, 102400 + 2, 98) in
-  let _s3 = buf_set_byte(b, 102400 + 3, 97) in
-  let _s4 = buf_set_byte(b, 102400 + 4, 108) in
-  let _s5 = buf_set_byte(b, 102400 + 5, 97) in
-  let _s6 = buf_set_byte(b, 102400 + 6, 110) in
-  let _s7 = buf_set_byte(b, 102400 + 7, 99) in
-  let _s8 = buf_set_byte(b, 102400 + 8, 101) in
-  let _s9 = buf_set_byte(b, 102400 + 9, 34) in
-  let _s10 = buf_set_byte(b, 102400 + 10, 58) in
-  let _s11 = buf_set_byte(b, 102400 + 11, 55) in
-  let _s12 = buf_set_byte(b, 102400 + 12, 48) in
-  let _s13 = buf_set_byte(b, 102400 + 13, 125) in
-  let _s14 = bslice_put_u64_le_ret(b, 141016, 14) in
-  (14) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14) * 0;
+  let _s0 = buf_set_u64(b, 102400 + 0, 7164771175311221371) in
+  let _s1 = buf_set_u64(b, 102400 + 8, 137646038458981) in
+  let _s2 = bslice_put_u64_le_ret(b, 141016, 14) in
+  (14) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements st j2 (1 arg) -> int.
 fn st_j2(b:int) -> int =
-  let _s0 = buf_set_byte(b, 102400 + 0, 123) in
-  let _s1 = buf_set_byte(b, 102400 + 1, 34) in
-  let _s2 = buf_set_byte(b, 102400 + 2, 98) in
-  let _s3 = buf_set_byte(b, 102400 + 3, 97) in
-  let _s4 = buf_set_byte(b, 102400 + 4, 108) in
-  let _s5 = buf_set_byte(b, 102400 + 5, 97) in
-  let _s6 = buf_set_byte(b, 102400 + 6, 110) in
-  let _s7 = buf_set_byte(b, 102400 + 7, 99) in
-  let _s8 = buf_set_byte(b, 102400 + 8, 101) in
-  let _s9 = buf_set_byte(b, 102400 + 9, 34) in
-  let _s10 = buf_set_byte(b, 102400 + 10, 58) in
-  let _s11 = buf_set_byte(b, 102400 + 11, 48) in
-  let _s12 = buf_set_byte(b, 102400 + 12, 125) in
-  let _s13 = bslice_put_u64_le_ret(b, 141016, 13) in
-  (13) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
+  let _s0 = buf_set_u64(b, 102400 + 0, 7164771175311221371) in
+  let _s1 = buf_set_u64(b, 102400 + 8, 537680028261) in
+  let _s2 = bslice_put_u64_le_ret(b, 141016, 13) in
+  (13) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements st j3 (1 arg) -> int.
 fn st_j3(b:int) -> int =
-  let _s0 = buf_set_byte(b, 102400 + 0, 123) in
-  let _s1 = buf_set_byte(b, 102400 + 1, 34) in
-  let _s2 = buf_set_byte(b, 102400 + 2, 111) in
-  let _s3 = buf_set_byte(b, 102400 + 3, 107) in
-  let _s4 = buf_set_byte(b, 102400 + 4, 34) in
-  let _s5 = buf_set_byte(b, 102400 + 5, 58) in
-  let _s6 = buf_set_byte(b, 102400 + 6, 116) in
-  let _s7 = buf_set_byte(b, 102400 + 7, 114) in
-  let _s8 = buf_set_byte(b, 102400 + 8, 117) in
-  let _s9 = buf_set_byte(b, 102400 + 9, 101) in
-  let _s10 = buf_set_byte(b, 102400 + 10, 44) in
-  let _s11 = buf_set_byte(b, 102400 + 11, 34) in
-  let _s12 = buf_set_byte(b, 102400 + 12, 98) in
-  let _s13 = buf_set_byte(b, 102400 + 13, 97) in
-  let _s14 = buf_set_byte(b, 102400 + 14, 108) in
-  let _s15 = buf_set_byte(b, 102400 + 15, 97) in
-  let _s16 = buf_set_byte(b, 102400 + 16, 110) in
-  let _s17 = buf_set_byte(b, 102400 + 17, 99) in
-  let _s18 = buf_set_byte(b, 102400 + 18, 101) in
-  let _s19 = buf_set_byte(b, 102400 + 19, 34) in
-  let _s20 = buf_set_byte(b, 102400 + 20, 58) in
-  let _s21 = buf_set_byte(b, 102400 + 21, 45) in
-  let _s22 = buf_set_byte(b, 102400 + 22, 53) in
-  let _s23 = buf_set_byte(b, 102400 + 23, 125) in
-  let _s24 = bslice_put_u64_le_ret(b, 141016, 24) in
-  (24) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24) * 0;
+  let _s0 = buf_set_u64(b, 102400 + 0, 8247280737127965307) in
+  let _s1 = buf_set_u64(b, 102400 + 8, 7020092993271784821) in
+  let _s2 = buf_set_u64(b, 102400 + 16, 9022167156215079790) in
+  let _s3 = bslice_put_u64_le_ret(b, 141016, 24) in
+  (24) + (_s0 + _s1 + _s2 + _s3) * 0;
 
 effect(mmap)
 /// Implements st j4 (1 arg) -> int.
 fn st_j4(b:int) -> int =
-  let _s0 = buf_set_byte(b, 102400 + 0, 123) in
-  let _s1 = buf_set_byte(b, 102400 + 1, 34) in
-  let _s2 = buf_set_byte(b, 102400 + 2, 97) in
-  let _s3 = buf_set_byte(b, 102400 + 3, 109) in
-  let _s4 = buf_set_byte(b, 102400 + 4, 111) in
-  let _s5 = buf_set_byte(b, 102400 + 5, 117) in
-  let _s6 = buf_set_byte(b, 102400 + 6, 110) in
-  let _s7 = buf_set_byte(b, 102400 + 7, 116) in
-  let _s8 = buf_set_byte(b, 102400 + 8, 34) in
-  let _s9 = buf_set_byte(b, 102400 + 9, 58) in
-  let _s10 = buf_set_byte(b, 102400 + 10, 55) in
-  let _s11 = buf_set_byte(b, 102400 + 11, 48) in
-  let _s12 = buf_set_byte(b, 102400 + 12, 125) in
-  let _s13 = bslice_put_u64_le_ret(b, 141016, 13) in
-  (13) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13) * 0;
+  let _s0 = buf_set_u64(b, 102400 + 0, 8389772277274714747) in
+  let _s1 = buf_set_u64(b, 102400 + 8, 537679837730) in
+  let _s2 = bslice_put_u64_le_ret(b, 141016, 13) in
+  (13) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements st j5 (1 arg) -> int.
 fn st_j5(b:int) -> int =
-  let _s0 = buf_set_byte(b, 102400 + 0, 123) in
-  let _s1 = buf_set_byte(b, 102400 + 1, 34) in
-  let _s2 = buf_set_byte(b, 102400 + 2, 98) in
-  let _s3 = buf_set_byte(b, 102400 + 3, 97) in
-  let _s4 = buf_set_byte(b, 102400 + 4, 108) in
-  let _s5 = buf_set_byte(b, 102400 + 5, 97) in
-  let _s6 = buf_set_byte(b, 102400 + 6, 110) in
-  let _s7 = buf_set_byte(b, 102400 + 7, 99) in
-  let _s8 = buf_set_byte(b, 102400 + 8, 101) in
-  let _s9 = buf_set_byte(b, 102400 + 9, 34) in
-  let _s10 = buf_set_byte(b, 102400 + 10, 58) in
-  let _s11 = buf_set_byte(b, 102400 + 11, 34) in
-  let _s12 = buf_set_byte(b, 102400 + 12, 55) in
-  let _s13 = buf_set_byte(b, 102400 + 13, 48) in
-  let _s14 = buf_set_byte(b, 102400 + 14, 34) in
-  let _s15 = buf_set_byte(b, 102400 + 15, 125) in
-  let _s16 = bslice_put_u64_le_ret(b, 141016, 16) in
-  (16) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16) * 0;
+  let _s0 = buf_set_u64(b, 102400 + 0, 7164771175311221371) in
+  let _s1 = buf_set_u64(b, 102400 + 8, 9016822417304724069) in
+  let _s2 = bslice_put_u64_le_ret(b, 141016, 16) in
+  (16) + (_s0 + _s1 + _s2) * 0;
 
 effect(mmap)
 /// Implements st j6 (1 arg) -> int.
 fn st_j6(b:int) -> int =
-  let _s0 = buf_set_byte(b, 102400 + 0, 123) in
-  let _s1 = buf_set_byte(b, 102400 + 1, 34) in
-  let _s2 = buf_set_byte(b, 102400 + 2, 98) in
-  let _s3 = buf_set_byte(b, 102400 + 3, 97) in
-  let _s4 = buf_set_byte(b, 102400 + 4, 108) in
-  let _s5 = buf_set_byte(b, 102400 + 5, 97) in
-  let _s6 = buf_set_byte(b, 102400 + 6, 110) in
-  let _s7 = buf_set_byte(b, 102400 + 7, 99) in
-  let _s8 = buf_set_byte(b, 102400 + 8, 101) in
-  let _s9 = buf_set_byte(b, 102400 + 9, 34) in
-  let _s10 = buf_set_byte(b, 102400 + 10, 58) in
-  let _s11 = buf_set_byte(b, 102400 + 11, 55) in
-  let _s12 = buf_set_byte(b, 102400 + 12, 48) in
-  let _s13 = buf_set_byte(b, 102400 + 13, 44) in
-  let _s14 = buf_set_byte(b, 102400 + 14, 34) in
-  let _s15 = buf_set_byte(b, 102400 + 15, 98) in
-  let _s16 = buf_set_byte(b, 102400 + 16, 97) in
-  let _s17 = buf_set_byte(b, 102400 + 17, 108) in
-  let _s18 = buf_set_byte(b, 102400 + 18, 97) in
-  let _s19 = buf_set_byte(b, 102400 + 19, 110) in
-  let _s20 = buf_set_byte(b, 102400 + 20, 99) in
-  let _s21 = buf_set_byte(b, 102400 + 21, 101) in
-  let _s22 = buf_set_byte(b, 102400 + 22, 34) in
-  let _s23 = buf_set_byte(b, 102400 + 23, 58) in
-  let _s24 = buf_set_byte(b, 102400 + 24, 55) in
-  let _s25 = buf_set_byte(b, 102400 + 25, 49) in
-  let _s26 = buf_set_byte(b, 102400 + 26, 125) in
-  let _s27 = bslice_put_u64_le_ret(b, 141016, 27) in
-  (27) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22 + _s23 + _s24 + _s25 + _s26 + _s27) * 0;
+  let _s0 = buf_set_u64(b, 102400 + 0, 7164771175311221371) in
+  let _s1 = buf_set_u64(b, 102400 + 8, 7071262950521709157) in
+  let _s2 = buf_set_u64(b, 102400 + 16, 4189022081136028769) in
+  let _s3 = buf_set_byte(b, 102400 + 24, 55) in
+  let _s4 = buf_set_byte(b, 102400 + 25, 49) in
+  let _s5 = buf_set_byte(b, 102400 + 26, 125) in
+  let _s6 = bslice_put_u64_le_ret(b, 141016, 27) in
+  (27) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6) * 0;
 
 effect(mmap)
 /// Implements st j7 (1 arg) -> int.
 fn st_j7(b:int) -> int =
-  let _s0 = buf_set_byte(b, 102400 + 0, 123) in
-  let _s1 = buf_set_byte(b, 102400 + 1, 34) in
-  let _s2 = buf_set_byte(b, 102400 + 2, 98) in
-  let _s3 = buf_set_byte(b, 102400 + 3, 97) in
-  let _s4 = buf_set_byte(b, 102400 + 4, 108) in
-  let _s5 = buf_set_byte(b, 102400 + 5, 97) in
-  let _s6 = buf_set_byte(b, 102400 + 6, 110) in
-  let _s7 = buf_set_byte(b, 102400 + 7, 99) in
-  let _s8 = buf_set_byte(b, 102400 + 8, 101) in
-  let _s9 = buf_set_byte(b, 102400 + 9, 34) in
-  let _s10 = buf_set_byte(b, 102400 + 10, 58) in
-  let _s11 = buf_set_byte(b, 102400 + 11, 55) in
-  let _s12 = buf_set_byte(b, 102400 + 12, 48) in
-  let _s13 = buf_set_byte(b, 102400 + 13, 125) in
-  let _s14 = buf_set_byte(b, 102400 + 14, 32) in
-  let _s15 = buf_set_byte(b, 102400 + 15, 103) in
-  let _s16 = buf_set_byte(b, 102400 + 16, 97) in
-  let _s17 = buf_set_byte(b, 102400 + 17, 114) in
-  let _s18 = buf_set_byte(b, 102400 + 18, 98) in
-  let _s19 = buf_set_byte(b, 102400 + 19, 97) in
-  let _s20 = buf_set_byte(b, 102400 + 20, 103) in
-  let _s21 = buf_set_byte(b, 102400 + 21, 101) in
-  let _s22 = bslice_put_u64_le_ret(b, 141016, 22) in
-  (22) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8 + _s9 + _s10 + _s11 + _s12 + _s13 + _s14 + _s15 + _s16 + _s17 + _s18 + _s19 + _s20 + _s21 + _s22) * 0;
+  let _s0 = buf_set_u64(b, 102400 + 0, 7164771175311221371) in
+  let _s1 = buf_set_u64(b, 102400 + 8, 7431077031199777381) in
+  let _s2 = buf_set_u64(b, 102400 + 16, 111494689878625) in
+  let _s3 = bslice_put_u64_le_ret(b, 141016, 22) in
+  (22) + (_s0 + _s1 + _s2 + _s3) * 0;
 
 effect(mmap)
 /// Writes/updates emit throw arg usage (1 arg) -> int.
@@ -1563,13 +895,7 @@ effect(mmap)
 /// Checks predicate is key balance (3 args) -> int.
 fn is_key_balance(b:int, ks:int, kl:int) -> int =
   (kl == 7 &&
-   buf_byte(b, 102400 + ks) == 98 &&
-   buf_byte(b, 102400 + ks + 1) == 97 &&
-   buf_byte(b, 102400 + ks + 2) == 108 &&
-   buf_byte(b, 102400 + ks + 3) == 97 &&
-   buf_byte(b, 102400 + ks + 4) == 110 &&
-   buf_byte(b, 102400 + ks + 5) == 99 &&
-   buf_byte(b, 102400 + ks + 6) == 101) ? 1 : 0;
+   (buf_u64(b, 102400 + ks) & 72057594037927935) == 28538298379821410) ? 1 : 0;
 
 effect(mmap)
 /// Reads/parses step parse bal digits (2 args) -> int.
@@ -1776,7 +1102,7 @@ fn step_find_hdr_end(b:int, k:int) -> int =
     let i = bslice_get_u64_le(b, 141248) in
     let n = bslice_get_u64_le(b, 141112) in
     i + 3 >= n ? b : (
-      (buf_byte(b, i) == 13 && buf_byte(b, i + 1) == 10 && buf_byte(b, i + 2) == 13 && buf_byte(b, i + 3) == 10) ? (
+      ((buf_u64(b, i) & 4294967295) == 168626701) ? (
         b + bslice_put_u64_le_ret(b, 141272, i + 4) * 0
       ) : (b + bslice_put_u64_le_ret(b, 141248, i + 1) * 0)
     )
@@ -1803,16 +1129,9 @@ fn run_probe(b:int, argc:int) -> int =
         tmo_ok == 0 ? (2 + emit_throw_timeout(b) * 0) : (
           let fd = sys_socket(2, 1, 0) in
           fd < 0 ? (2 + emit_throw_net(b) * 0) : (
-            let s0 = buf_set_byte(b, 140000, 2) in
-            let s1 = buf_set_byte(b, 140001, 0) in
-            let s2 = buf_set_byte(b, 140002, (port >> 8) & 255) in
-            let s3 = buf_set_byte(b, 140003, port & 255) in
-            let s4 = buf_set_byte(b, 140004, 127) in
-            let s5 = buf_set_byte(b, 140005, 0) in
-            let s6 = buf_set_byte(b, 140006, 0) in
-            let s7 = buf_set_byte(b, 140007, 1) in
+            let s0 = buf_set_u64(b, 140000, 72057594037927936 | (127 << 32) | ((port & 255) << 24) | (((port >> 8) & 255) << 16) | 2) in
             let cz = bslice_put_u64_le_ret(b, 140008, 0) in
-            let cr = sys_connect(fd, b + 140000 + (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + cz) * 0, 16) in
+            let cr = sys_connect(fd, b + 140000 + (s0 + cz) * 0, 16) in
             cr < 0 ? (2 + (sys_close(fd) + emit_throw_net(b)) * 0) : (
               let z0 = bslice_put_u64_le_ret(b, 141104, 0) + req_get_sp(b) + bslice_put_u64_le_ret(b, 141168, 4) + bslice_put_u64_le_ret(b, 141176, 0) in
               let b1 = z0 != 999999999 ? iterate(step_copy_argv_req, 512, b) : b in
