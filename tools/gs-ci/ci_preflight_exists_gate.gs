@@ -5,35 +5,44 @@
 // Returns 0 on PASS, 2 on fail-closed/invalid/mismatch/trap.
 
 effect(mmap)
+/// Implements w u8 (3 args) -> int.
 fn w_u8(b:int, off:int, v:int) -> int = b + (ksb(b, off, v & 255) & 0);
 effect(mmap)
+/// Implements r u8 (2 args) -> int.
 fn r_u8(b:int, off:int) -> int = kb(b, off) & 255;
 
 effect(mmap)
+/// Implements w u32 (3 args) -> int.
 fn w_u32(b:int, off:int, v:int) -> int = b + (k_put_u32_le(b, off, v & 4294967295) & 0);
 effect(mmap)
+/// Implements r u32 (2 args) -> int.
 fn r_u32(b:int, off:int) -> int = k_get_u32_le(b, off) & 4294967295;
 
 effect(mmap)
+/// Implements w i64 (3 args) -> int.
 fn w_i64(b:int, off:int, v:int) -> int =
   let _0 = k_put_u32_le(b, off, v & 4294967295) in
   let _1 = k_put_u32_le(b, off + 4, (v >> 32) & 4294967295) in
   b + ((_0 + _1) & 0);
 
 effect(mmap)
+/// Implements r i64 (2 args) -> int.
 fn r_i64(b:int, off:int) -> int =
   let lo = k_get_u32_le(b, off) & 4294967295 in
   let hi = k_get_u32_le(b, off + 4) & 4294967295 in
   lo | (hi << 32);
 
 effect(mmap)
+/// Implements u32m (1 arg) -> int.
 fn u32m(x:int) -> int = x & 4294967295;
 effect(mmap)
+/// Implements s32m (1 arg) -> int.
 fn s32m(x:int) -> int =
   let u = x & 4294967295 in
   u >= 2147483648 ? (u - 4294967296) : u;
 
 effect(mmap)
+/// Implements rotl64 (2 args) -> int.
 fn rotl64(x:int, k:int) -> int =
   let s = k & 63 in
   s == 0 ? x :
@@ -42,6 +51,7 @@ fn rotl64(x:int, k:int) -> int =
 
 // Preflight `test -s` mode (unchanged semantics)
 effect(mmap)
+/// Executes cfg copy step (2 args) -> int.
 fn cfg_copy_step(b:int, j:int) -> int =
   let done = r_u32(b, 0) in
   done != 0 ? b :
@@ -55,6 +65,7 @@ fn cfg_copy_step(b:int, j:int) -> int =
   b + (_3 & 0);
 
 effect(mmap)
+/// Reads/parses cfg read arg (2 args) -> int.
 fn cfg_read_arg(b:int, idx:int) -> int =
   let _0 = w_u32(b, 0, 0) in
   let _1 = w_u32(b, 4, idx) in
@@ -62,6 +73,7 @@ fn cfg_read_arg(b:int, idx:int) -> int =
   iterate(cfg_copy_step, 4090, b + ((_0 + _1 + _2) & 0));
 
 effect(openat,read,close,mmap)
+/// Verifies cfg check one (2 args) -> int.
 fn cfg_check_one(b:int, idx:int) -> int =
   let b1 = cfg_read_arg(b, idx) in
   let first = r_u8(b1, 64) in
@@ -73,6 +85,7 @@ fn cfg_check_one(b:int, idx:int) -> int =
   (n > 0 ? 1 : 0) + (_cl & 0);
 
 effect(openat,read,close,mmap)
+/// Implements cfg loop (2 args) -> int.
 fn cfg_loop(b:int, i:int) -> int =
   let bad = r_u32(b, 8) in
   bad != 0 ? b :
@@ -82,6 +95,7 @@ fn cfg_loop(b:int, i:int) -> int =
   b + (_w & 0);
 
 effect(mmap)
+/// Checks predicate is wasm flag (1 arg) -> int.
 fn is_wasm_flag(b:int) -> int =
   let b1 = cfg_read_arg(b, 1) in
   r_u8(b1, 64) == 45 && r_u8(b1, 65) == 45 && r_u8(b1, 66) == 119 &&
@@ -104,9 +118,11 @@ fn is_wasm_flag(b:int) -> int =
 // 9200 + ex*32 : [0]=kind, [4]=idx, [8..31]=name (0-terminated)
 
 effect(mmap)
+/// Verifies w23 ci preflight exists gate 154951 wb (2 args) -> int.
 fn w23_ci_preflight_exists_gate_154951_wb(b:int, off:int) -> int = r_u8(b, 65536 + off);
 
 effect(mmap)
+/// Executes leb step (2 args) -> int.
 fn leb_step(b:int, i:int) -> int =
   r_u32(b, 8288) != 0 ? b :
   let pos = r_u32(b, 8240) in
@@ -121,11 +137,13 @@ fn leb_step(b:int, i:int) -> int =
   b + ((_0 + _1 + _2) & 0);
 
 effect(mmap)
+/// Implements r uleb (2 args) -> int.
 fn r_uleb(b:int, pos:int) -> int =
   let _ = w_u32(b, 8240, pos) + w_u32(b, 8248, 0) + w_u32(b, 8288, 0) + w_i64(b, 8256, 0) in
   iterate(leb_step, 10, b + (_ & 0));
 
 effect(mmap)
+/// Executes sleb step (2 args) -> int.
 fn sleb_step(b:int, i:int) -> int =
   r_u32(b, 8288) != 0 ? b :
   let pos = r_u32(b, 8240) in
@@ -144,11 +162,13 @@ fn sleb_step(b:int, i:int) -> int =
   b + ((_1 + _2 + _4) & 0);
 
 effect(mmap)
+/// Implements r sleb (2 args) -> int.
 fn r_sleb(b:int, pos:int) -> int =
   let _ = w_u32(b, 8240, pos) + w_u32(b, 8248, 0) + w_u32(b, 8288, 0) + w_i64(b, 8256, 0) in
   iterate(sleb_step, 10, b + (_ & 0));
 
 effect(mmap)
+/// Implements v push (2 args) -> int.
 fn v_push(b:int, v:int) -> int =
   let sp = r_u32(b, 8208) in
   sp >= 2000 ? (let _ = w_u32(b, 8212, 2) in b + (_ & 0)) :
@@ -157,6 +177,7 @@ fn v_push(b:int, v:int) -> int =
   b + ((_0 + _1) & 0);
 
 effect(mmap)
+/// Implements v pop (1 arg) -> int.
 fn v_pop(b:int) -> int =
   let sp = r_u32(b, 8208) in
   sp == 0 ? (let _ = w_u32(b, 8212, 2) in 0) :
@@ -164,18 +185,21 @@ fn v_pop(b:int) -> int =
   r_i64(b, 16384 + (sp - 1) * 8) + (_ & 0);
 
 effect(mmap)
+/// Reads/parses l get (2 args) -> int.
 fn l_get(b:int, idx:int) -> int =
   let csp_f = r_u32(b, 8216) in
   idx >= 128 ? (let _ = w_u32(b, 8212, 2) in 0) :
   r_i64(b, 49152 + csp_f * 1024 + idx * 8);
 
 effect(mmap)
+/// Writes/updates l set (3 args) -> int.
 fn l_set(b:int, idx:int, v:int) -> int =
   let csp_f = r_u32(b, 8216) in
   idx >= 128 ? (let _ = w_u32(b, 8212, 2) in b + (_ & 0)) :
   w_i64(b, 49152 + csp_f * 1024 + idx * 8, v);
 
 effect(mmap)
+/// Checks predicate is valid op (1 arg) -> int.
 fn is_valid_op(op:int) -> int =
   op == 0 || op == 2 || op == 3 || op == 4 || op == 5 || op == 11 ||
   op == 12 || op == 13 || op == 15 || op == 16 || op == 26 ||
@@ -187,6 +211,7 @@ fn is_valid_op(op:int) -> int =
   op == 124 || op == 125 || op == 132 || op == 133 || op == 134 || op == 137 || op == 173 ? 1 : 0;
 
 effect(mmap)
+/// Implements skip op imm (3 args) -> int.
 fn skip_op_imm(b:int, op:int, pos:int) -> int =
   op == 2 || op == 3 || op == 4 ? (pos + 1) :
   op == 12 || op == 13 || op == 16 || op == 32 || op == 33 || op == 34 ? r_u32(r_uleb(b, pos), 8240) :
@@ -196,6 +221,7 @@ fn skip_op_imm(b:int, op:int, pos:int) -> int =
   pos;
 // Control-flow block scanner: find matching else (if want_else=1) or end starting right after block/loop/if header byte
 effect(mmap)
+/// Verifies w23 ci preflight exists gate 154951 scan step (2 args) -> int.
 fn w23_ci_preflight_exists_gate_154951_scan_step(b:int, i:int) -> int =
   r_u32(b, 8252) != 0 ? b :
   let pos = r_u32(b, 8240) in
@@ -219,6 +245,7 @@ fn w23_ci_preflight_exists_gate_154951_scan_step(b:int, i:int) -> int =
   b + (_ & 0);
 
 effect(mmap)
+/// Reads/parses find end (3 args) -> int.
 fn find_end(b:int, start:int, want_else:int) -> int =
   let _ = w_u32(b, 8240, start) + w_u32(b, 8264, 0) + w_u32(b, 8272, 0) + w_u32(b, 8276, want_else) + w_u32(b, 8252, 0) in
   let b1 = iterate(w23_ci_preflight_exists_gate_154951_scan_step, 4096, b + (_ & 0)) in
@@ -226,11 +253,13 @@ fn find_end(b:int, start:int, want_else:int) -> int =
 
 // Parse Type section (id=1)
 effect(mmap)
+/// Reads/parses parse ty p (2 args) -> int.
 fn parse_ty_p(b:int, i:int) -> int =
   let p = r_u32(b, 8240) in
   let _ = w_u32(b, 8240, p + 1) in b + (_ & 0);
 
 effect(mmap)
+/// Reads/parses parse ty one (2 args) -> int.
 fn parse_ty_one(b:int, i:int) -> int =
   r_u32(b, 8212) != 0 ? b :
   let p = r_u32(b, 8240) in
@@ -246,6 +275,7 @@ fn parse_ty_one(b:int, i:int) -> int =
 
 // Parse Function section (id=3)
 effect(mmap)
+/// Reads/parses parse fn one (2 args) -> int.
 fn parse_fn_one(b:int, i:int) -> int =
   let p = r_u32(b, 8240) in
   let b1 = r_uleb(b, p) in
@@ -257,6 +287,7 @@ fn parse_fn_one(b:int, i:int) -> int =
 
 // Parse Code section (id=10) + validate all opcodes
 effect(mmap)
+/// Executes val op step (2 args) -> int.
 fn val_op_step(b:int, i:int) -> int =
   r_u32(b, 8252) != 0 ? b :
   let p = r_u32(b, 8240) in
@@ -270,6 +301,7 @@ fn val_op_step(b:int, i:int) -> int =
   b + (_ & 0);
 
 effect(mmap)
+/// Reads/parses parse loc one (2 args) -> int.
 fn parse_loc_one(b:int, i:int) -> int =
   let p = r_u32(b, 8240) in
   let b1 = r_uleb(b, p) in
@@ -279,6 +311,7 @@ fn parse_loc_one(b:int, i:int) -> int =
   b1 + (_ & 0);
 
 effect(mmap)
+/// Reads/parses parse code one (2 args) -> int.
 fn parse_code_one(b:int, i:int) -> int =
   r_u32(b, 8212) != 0 ? b :
   let p = r_u32(b, 8240) in
@@ -300,6 +333,7 @@ fn parse_code_one(b:int, i:int) -> int =
   b4 + (_3 & 0);
 
 effect(mmap)
+/// Reads/parses parse sec step (2 args) -> int.
 fn parse_sec_step(b:int, i:int) -> int =
   r_u32(b, 8212) != 0 || r_u32(b, 8252) != 0 ? b :
   let p = r_u32(b, 8220) in
@@ -329,6 +363,7 @@ fn parse_sec_step(b:int, i:int) -> int =
   b2 + (_e & 0);
 
 effect(mmap)
+/// Reads/parses parse wasm (1 arg) -> int.
 fn parse_wasm(b:int) -> int =
   let wl = r_u32(b, 8192) in
   wl < 8 ? 0 :
@@ -339,6 +374,7 @@ fn parse_wasm(b:int) -> int =
   r_u32(b1, 8212) != 0 ? 0 : (r_u32(b1, 8204) == 0 ? 0 : 1);
 // Control-stack helpers (isolated per call_sp)
 effect(mmap)
+/// Implements c push (4 args) -> int.
 fn c_push(b:int, kind:int, spc:int, epc:int) -> int =
   let f = r_u32(b, 8216) in
   let csp = r_u32(b, 8232) in
@@ -348,6 +384,7 @@ fn c_push(b:int, kind:int, spc:int, epc:int) -> int =
   b + (_ & 0);
 
 effect(mmap)
+/// Implements do br (2 args) -> int.
 fn do_br(b:int, depth:int) -> int =
   let f = r_u32(b, 8216) in
   let csp = r_u32(b, 8232) in
@@ -362,6 +399,7 @@ fn do_br(b:int, depth:int) -> int =
     (let _ = w_u32(b, 8232, tidx) + w_u32(b, 8220, epc) in b + (_ & 0));
 
 effect(mmap)
+/// Implements do return (1 arg) -> int.
 fn do_return(b:int) -> int =
   let csp_f = r_u32(b, 8216) in
   csp_f == 0 ? (let _ = w_u32(b, 8236, 1) in b + (_ & 0)) :
@@ -375,16 +413,19 @@ fn do_return(b:int) -> int =
   b + (_ & 0);
 
 effect(mmap)
+/// Executes zero loc step (2 args) -> int.
 fn zero_loc_step(b:int, i:int) -> int =
   l_set(b, r_u32(b, 8284) + i, 0);
 
 effect(mmap)
+/// Executes pop param step (2 args) -> int.
 fn pop_param_step(b:int, i:int) -> int =
   let np = r_u32(b, 8284) in
   let v = v_pop(b) in
   l_set(b, np - 1 - i, v);
 
 effect(mmap)
+/// Implements enter fn (3 args) -> int.
 fn enter_fn(b:int, fi:int, is_call:int) -> int =
   let fbase = 8400 + fi * 32 in
   let np = r_u32(b, fbase + 4) in
@@ -410,11 +451,13 @@ fn enter_fn(b:int, fi:int, is_call:int) -> int =
   b3 + (_2 & 0);
 
 effect(mmap)
+/// Implements mem ok (3 args) -> int.
 fn mem_ok(b:int, addr:int, sz:int) -> int =
   let mb = r_u32(b, 8196) in
   addr < 0 || addr + sz > mb || addr + sz < addr ? 0 : 1;
 
 effect(mmap)
+/// Executes exec mem op (3 args) -> int.
 fn exec_mem_op(b:int, op:int, p1:int) -> int =
   let b1 = r_uleb(b, p1) in
   let b2 = r_uleb(b1, r_u32(b1, 8240)) in
@@ -447,6 +490,7 @@ fn exec_mem_op(b:int, op:int, p1:int) -> int =
      let _w = w_i64(b2, 131072 + a, v) in b2 + (_w & 0)) :
   let _ = w_u32(b2, 8212, 2) + w_u32(b2, 8236, 1) in b2 + (_ & 0);
 effect(mmap)
+/// Executes exec alu (3 args) -> int.
 fn exec_alu(b:int, op:int, p1:int) -> int =
   let _p = w_u32(b, 8220, p1) in
   op == 173 ?
@@ -480,6 +524,7 @@ fn exec_alu(b:int, op:int, p1:int) -> int =
     let _e = w_u32(b, 8212, 2) + w_u32(b, 8236, 1) in _e & 0 in
   v_push(b + (_p & 0), res);
 effect(mmap)
+/// Executes exec step (2 args) -> int.
 fn exec_step(b:int, i:int) -> int =
   r_u32(b, 8236) != 0 || r_u32(b, 8212) != 0 ? b :
   let pc = r_u32(b, 8220) in
@@ -575,6 +620,7 @@ fn exec_step(b:int, i:int) -> int =
      v_push(b1 + (_ & 0), r_i64(b1, 8256))) :
   exec_alu(b, op, p1);
 effect(mmap)
+/// Implements call wasm2 (4 args) -> int.
 fn call_wasm2(b:int, fi:int, a0:int, a1:int) -> int =
   let _0 = w_u32(b, 8208, 0) + w_u32(b, 8212, 0) + w_u32(b, 8216, 0) + w_u32(b, 8236, 0) in
   let b1 = v_push(v_push(b + (_0 & 0), a0), a1) in
@@ -582,6 +628,7 @@ fn call_wasm2(b:int, fi:int, a0:int, a1:int) -> int =
   iterate(exec_step, 50000, b2);
 
 effect(mmap)
+/// Implements call wasm3 (5 args) -> int.
 fn call_wasm3(b:int, fi:int, a0:int, a1:int, a2:int) -> int =
   let _0 = w_u32(b, 8208, 0) + w_u32(b, 8212, 0) + w_u32(b, 8216, 0) + w_u32(b, 8236, 0) in
   let b1 = v_push(v_push(v_push(b + (_0 & 0), a0), a1), a2) in
@@ -589,6 +636,7 @@ fn call_wasm3(b:int, fi:int, a0:int, a1:int, a2:int) -> int =
   iterate(exec_step, 50000, b2);
 
 effect(mmap)
+/// Implements call wasm4 (6 args) -> int.
 fn call_wasm4(b:int, fi:int, a0:int, a1:int, a2:int, a3:int) -> int =
   let _0 = w_u32(b, 8208, 0) + w_u32(b, 8212, 0) + w_u32(b, 8216, 0) + w_u32(b, 8236, 0) in
   let b1 = v_push(v_push(v_push(v_push(b + (_0 & 0), a0), a1), a2), a3) in
@@ -596,6 +644,7 @@ fn call_wasm4(b:int, fi:int, a0:int, a1:int, a2:int, a3:int) -> int =
   iterate(exec_step, 50000, b2);
 
 effect(mmap)
+/// Implements call wasm5 (7 args) -> int.
 fn call_wasm5(b:int, fi:int, a0:int, a1:int, a2:int, a3:int, a4:int) -> int =
   let _0 = w_u32(b, 8208, 0) + w_u32(b, 8212, 0) + w_u32(b, 8216, 0) + w_u32(b, 8236, 0) in
   let b1 = v_push(v_push(v_push(v_push(v_push(b + (_0 & 0), a0), a1), a2), a3), a4) in
@@ -603,12 +652,15 @@ fn call_wasm5(b:int, fi:int, a0:int, a1:int, a2:int, a3:int, a4:int) -> int =
   iterate(exec_step, 50000, b2);
 
 effect(mmap)
+/// Executes lm zero step (2 args) -> int.
 fn lm_zero_step(b:int, i:int) -> int = w_u32(b, 131072 + i * 4, 0);
 effect(mmap)
+/// Implements lm zero (2 args) -> int.
 fn lm_zero(b:int, nbytes:int) -> int = iterate(lm_zero_step, (nbytes + 3) >> 2, b);
 
 // Mode 3: GSE4 single packet parity (digest 064f3239, fnv 0x39324f06, rc 0/11/12/13, OOB trap)
 effect(mmap)
+/// Writes/updates put gse4 pkt (2 args) -> int.
 fn put_gse4_pkt(b:int, off:int) -> int =
   let a = 131072 + off in
   let _ = w_u8(b, a + 0, 71) + w_u8(b, a + 1, 83) + w_u8(b, a + 2, 69) + w_u8(b, a + 3, 52) +
@@ -617,6 +669,7 @@ fn put_gse4_pkt(b:int, off:int) -> int =
   b + (_ & 0);
 
 effect(mmap)
+/// Verifies check gse4 (1 arg) -> int.
 fn check_gse4(b:int) -> int =
   let b0 = put_gse4_pkt(lm_zero(b, 64), 0) in
   let b1 = call_wasm3(b0, 1, 0, 13, 65536) in
@@ -641,6 +694,7 @@ fn check_gse4(b:int) -> int =
    (oob != 1 ? 128 : 0)) == 0 ? 0 : 2;
 // Helper: write 10-byte GSE4 chain frame header at linear memory offset off
 effect(mmap)
+/// Writes/updates put ch hdr (3 args) -> int.
 fn put_ch_hdr(b:int, off:int, s:int) -> int =
   let a = 131072 + off in
   let _ = w_u8(b, a + 0, 71) + w_u8(b, a + 1, 83) + w_u8(b, a + 2, 69) + w_u8(b, a + 3, 52) +
@@ -650,6 +704,7 @@ fn put_ch_hdr(b:int, off:int, s:int) -> int =
 
 // Mode 4: GSE4 4-frame FNV-1a chain parity (final tag 6d225bbc = 0xbc5b226d LE)
 effect(mmap)
+/// Implements fnv frame byte (2 args) -> int.
 fn fnv_frame_byte(b:int, j:int) -> int =
   let h = u32m(r_u32(b, 8292)) in
   let x = r_u8(b, 131072 + r_u32(b, 8288) + j) in
@@ -657,6 +712,7 @@ fn fnv_frame_byte(b:int, j:int) -> int =
   w_u32(b, 8292, h2);
 
 effect(mmap)
+/// Executes mk fnv chain step (2 args) -> int.
 fn mk_fnv_chain_step(b:int, s:int) -> int =
   let off = s * 14 in
   let b1 = put_ch_hdr(b, off, s) in
@@ -666,6 +722,7 @@ fn mk_fnv_chain_step(b:int, s:int) -> int =
   w_u32(b2, 131072 + off + 10, h);
 
 effect(mmap)
+/// Implements mk fnv chain (1 arg) -> int.
 fn mk_fnv_chain(b:int) -> int =
   let b0 = put_ch_hdr(put_ch_hdr(put_ch_hdr(put_ch_hdr(b, 0, 0), 14, 1), 28, 2), 42, 3) in
   let _ = w_u32(b0, 131072 + 10, 482330307) + w_u32(b0, 131072 + 24, 1697930319) +
@@ -673,6 +730,7 @@ fn mk_fnv_chain(b:int) -> int =
   b0 + (_ & 0);
 
 effect(mmap)
+/// Verifies check chain (1 arg) -> int.
 fn check_chain(b:int) -> int =
   let b0 = mk_fnv_chain(lm_zero(b, 1040)) in
   let b1 = call_wasm4(b0, 1, 0, 56, 4, 1024) in
@@ -702,12 +760,14 @@ fn check_chain(b:int) -> int =
 
 // Mode 5: CRC32C Castagnoli 4-frame stream parity (RFC 3720 0xe3069283, tag 0ab0f5f4 = 0xf4f5b00a LE)
 effect(mmap)
+/// Implements crc bit (2 args) -> int.
 fn crc_bit(b:int, k:int) -> int =
   let c = u32m(r_u32(b, 8292)) in
   let c2 = (c & 1) != 0 ? u32m((c >> 1) ^ 2197175160) : u32m(c >> 1) in
   w_u32(b, 8292, c2);
 
 effect(mmap)
+/// Implements crc frame byte (2 args) -> int.
 fn crc_frame_byte(b:int, j:int) -> int =
   let c = u32m(r_u32(b, 8292)) in
   let x = r_u8(b, 131072 + r_u32(b, 8288) + j) in
@@ -715,6 +775,7 @@ fn crc_frame_byte(b:int, j:int) -> int =
   iterate(crc_bit, 8, b + (_0 & 0));
 
 effect(mmap)
+/// Executes mk crc chain step (2 args) -> int.
 fn mk_crc_chain_step(b:int, s:int) -> int =
   let off = s * 14 in
   let b1 = put_ch_hdr(b, off, s) in
@@ -724,6 +785,7 @@ fn mk_crc_chain_step(b:int, s:int) -> int =
   w_u32(b2, 131072 + off + 10, t);
 
 effect(mmap)
+/// Implements mk crc chain (1 arg) -> int.
 fn mk_crc_chain(b:int) -> int =
   let b0 = put_ch_hdr(put_ch_hdr(put_ch_hdr(put_ch_hdr(b, 0, 0), 14, 1), 28, 2), 42, 3) in
   let _ = w_u32(b0, 131072 + 10, 1730729284) + w_u32(b0, 131072 + 24, 1500713860) +
@@ -731,9 +793,11 @@ fn mk_crc_chain(b:int) -> int =
   b0 + (_ & 0);
 
 effect(mmap)
+/// Writes/updates put 123456789 (2 args) -> int.
 fn put_123456789(b:int, i:int) -> int = w_u8(b, 131072 + i, 49 + i);
 
 effect(mmap)
+/// Verifies check crc32c (1 arg) -> int.
 fn check_crc32c(b:int) -> int =
   let b0 = iterate(put_123456789, 9, lm_zero(b, 1040)) in
   let b_raw = call_wasm2(b0, 1, 0, 9) in
@@ -765,6 +829,7 @@ fn check_crc32c(b:int) -> int =
    (r3 != 33 ? 64 : 0) | (r4 != 34 ? 128 : 0) | (r5 != 35 ? 256 : 0) |
    (oob != 1 ? 512 : 0)) == 0 ? 0 : 2;
 effect(mmap)
+/// Implements call wasm6 (8 args) -> int.
 fn call_wasm6(b:int, fi:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   let _0 = w_u32(b, 8208, 0) + w_u32(b, 8212, 0) + w_u32(b, 8216, 0) + w_u32(b, 8236, 0) in
   let b1 = v_push(v_push(v_push(v_push(v_push(v_push(b + (_0 & 0), a0), a1), a2), a3), a4), a5) in
@@ -773,9 +838,11 @@ fn call_wasm6(b:int, fi:int, a0:int, a1:int, a2:int, a3:int, a4:int, a5:int) -> 
 
 // Mode 7: ChaCha20 RFC 8439 block + GSE4 frame parity
 effect(mmap)
+/// Writes/updates put chacha key (2 args) -> int.
 fn put_chacha_key(b:int, i:int) -> int = w_u8(b, 131072 + i, i);
 
 effect(mmap)
+/// Writes/updates put chacha nonce (2 args) -> int.
 fn put_chacha_nonce(b:int, base:int) -> int =
   let _0 = w_u32(b, 131072 + base + 0, 150994944) +
            w_u32(b, 131072 + base + 4, 1241513984) +
@@ -783,6 +850,7 @@ fn put_chacha_nonce(b:int, base:int) -> int =
   b + (_0 & 0);
 
 effect(mmap)
+/// Writes/updates put chacha exp (2 args) -> int.
 fn put_chacha_exp(b:int, base:int) -> int =
   let a = 131072 + base in
   let _0 = w_u32(b, a + 0, 3840405776) in
@@ -804,11 +872,13 @@ fn put_chacha_exp(b:int, base:int) -> int =
   b + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15) & 0);
 
 effect(mmap)
+/// Implements chk chacha exp (2 args) -> int.
 fn chk_chacha_exp(b:int, base:int) -> int =
   let a = 131072 + base in
   ((r_u32(b, a + 0) != 3840405776 ? 1 : 0) | (r_u32(b, a + 4) != 358169553 ? 1 : 0) | (r_u32(b, a + 8) != 534581072 ? 1 : 0) | (r_u32(b, a + 12) != 3295748259 ? 1 : 0) | (r_u32(b, a + 16) != 3354710471 ? 1 : 0) | (r_u32(b, a + 20) != 57196595 ? 1 : 0) | (r_u32(b, a + 24) != 2594841092 ? 1 : 0) | (r_u32(b, a + 28) != 1315755203 ? 1 : 0) | (r_u32(b, a + 32) != 1180992210 ? 1 : 0) | (r_u32(b, a + 36) != 162176775 ? 1 : 0) | (r_u32(b, a + 40) != 98026004 ? 1 : 0) | (r_u32(b, a + 44) != 2718075865 ? 1 : 0) | (r_u32(b, a + 48) != 3516666549 ? 1 : 0) | (r_u32(b, a + 52) != 3108902622 ? 1 : 0) | (r_u32(b, a + 56) != 3900952779 ? 1 : 0) | (r_u32(b, a + 60) != 1312575650 ? 1 : 0));
 
 effect(mmap)
+/// Implements mk chacha frame (1 arg) -> int.
 fn mk_chacha_frame(b:int) -> int =
   let a = 131072 + 128 in
   let _0 = w_u8(b, a + 0, 71) + w_u8(b, a + 1, 83) + w_u8(b, a + 2, 69) + w_u8(b, a + 3, 52) +
@@ -817,6 +887,7 @@ fn mk_chacha_frame(b:int) -> int =
   put_chacha_exp(b1, 128 + 18);
 
 effect(mmap)
+/// Verifies check chacha20 (1 arg) -> int.
 fn check_chacha20(b:int) -> int =
   let b0 = put_chacha_nonce(iterate(put_chacha_key, 32, lm_zero(b, 1200)), 64) in
   let b_raw = call_wasm4(b0, 0, 0, 1, 64, 1024) in
@@ -849,13 +920,17 @@ fn check_chacha20(b:int) -> int =
 
 // Mode 6: SipHash-2-4 GSE4 packet parity (spec vector -> e545be4961ca29a1 = 0xa129ca6149be45e5 LE)
 effect(mmap)
+/// Writes/updates put sip key (2 args) -> int.
 fn put_sip_key(b:int, i:int) -> int = w_u8(b, 131072 + i, i);
 effect(mmap)
+/// Writes/updates put sip msg (2 args) -> int.
 fn put_sip_msg(b:int, i:int) -> int = w_u8(b, 131072 + 64 + i, i);
 effect(mmap)
+/// Writes/updates put sip frame msg (2 args) -> int.
 fn put_sip_frame_msg(b:int, i:int) -> int = w_u8(b, 131072 + 128 + 6 + i, i);
 
 effect(mmap)
+/// Implements mk sip frame (1 arg) -> int.
 fn mk_sip_frame(b:int) -> int =
   let a = 131072 + 128 in
   let _0 = w_u8(b, a + 0, 71) + w_u8(b, a + 1, 83) + w_u8(b, a + 2, 69) + w_u8(b, a + 3, 52) +
@@ -865,6 +940,7 @@ fn mk_sip_frame(b:int) -> int =
   b1 + (_1 & 0);
 
 effect(mmap)
+/// Verifies check siphash24 (1 arg) -> int.
 fn check_siphash24(b:int) -> int =
   let b0 = iterate(put_sip_msg, 15, iterate(put_sip_key, 16, lm_zero(b, 1040))) in
   let b_raw = call_wasm4(b0, 0, 0, 64, 15, 1024) in
@@ -900,6 +976,7 @@ fn check_siphash24(b:int) -> int =
    (oob != 1 ? 2048 : 0)) == 0 ? 0 : 2;
 
 effect(openat,read,close,mmap)
+/// Executes run wasm cli (2 args) -> int.
 fn run_wasm_cli(b:int, ac:int) -> int =
   ac != 4 ? 2 :
   let bm = cfg_read_arg(b, 3) in
@@ -932,6 +1009,7 @@ fn run_wasm_cli(b:int, ac:int) -> int =
 
 // Size-lt mode: --size-lt <file> <max_bytes> (verifies 0 < size < max_bytes)
 effect(mmap)
+/// Checks predicate is size lt flag (1 arg) -> int.
 fn is_size_lt_flag(b:int) -> int =
   let b1 = cfg_read_arg(b, 1) in
   r_u8(b1, 64) == 45 && r_u8(b1, 65) == 45 &&
@@ -941,6 +1019,7 @@ fn is_size_lt_flag(b:int) -> int =
   r_u8(b1, 72) == 116 && r_u8(b1, 73) == 0 ? 1 : 0;
 
 effect(mmap)
+/// Reads/parses parse dec step (2 args) -> int.
 fn parse_dec_step(b:int, i:int) -> int =
   r_u32(b, 16) != 0 ? b :
   let c = r_u8(b, 64 + i) in
@@ -952,6 +1031,7 @@ fn parse_dec_step(b:int, i:int) -> int =
   b + (w_u32(b, 24, nv) & 0);
 
 effect(read,mmap)
+/// Executes count fd step (2 args) -> int.
 fn count_fd_step(b:int, i:int) -> int =
   r_u32(b, 16) != 0 ? b :
   let fd = r_u32(b, 28) in
@@ -967,6 +1047,7 @@ fn count_fd_step(b:int, i:int) -> int =
   b + (w_u32(b, 32, nt) & 0);
 
 effect(openat,read,close,mmap)
+/// Executes run size lt cli (2 args) -> int.
 fn run_size_lt_cli(b:int, ac:int) -> int =
   ac != 4 ? 2 :
   let bm = cfg_read_arg(b, 3) in
@@ -990,11 +1071,13 @@ fn run_size_lt_cli(b:int, ac:int) -> int =
 
 // Batch preflight mode: --preflight-batch (all 20 unique repo preflight files)
 effect(mmap)
+/// Checks predicate is pf batch flag (1 arg) -> int.
 fn is_pf_batch_flag(b:int) -> int =
   let b1 = cfg_read_arg(b, 1) in
   r_u8(b1, 64) == 45 && r_u8(b1, 65) == 45 && r_u8(b1, 66) == 112 && r_u8(b1, 67) == 114 && r_u8(b1, 68) == 101 && r_u8(b1, 69) == 102 && r_u8(b1, 70) == 108 && r_u8(b1, 71) == 105 && r_u8(b1, 72) == 103 && r_u8(b1, 73) == 104 && r_u8(b1, 74) == 116 && r_u8(b1, 75) == 45 && r_u8(b1, 76) == 98 && r_u8(b1, 77) == 97 && r_u8(b1, 78) == 116 && r_u8(b1, 79) == 99 && r_u8(b1, 80) == 104 && r_u8(b1, 81) == 0 ? 1 : 0;
 
 effect(openat,read,close,mmap)
+/// Implements pf chk 0 (1 arg) -> int.
 fn pf_chk_0(b:int) -> int =
   let _w = w_u32(b,64,1702129257)+w_u32(b,68,1952543335)+w_u32(b,72,795766633)+w_u32(b,76,1818454369)+w_u32(b,80,761558383)+w_u32(b,84,1701079411)+w_u32(b,88,1936875875)+w_u32(b,92,1918985519)+w_u32(b,96,1735289198)+w_u32(b,100,1869766515)+w_u32(b,104,1919251573)+w_u32(b,108,1684632415)+w_u32(b,112,1918985061)+w_u32(b,116,7563054) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1004,6 +1087,7 @@ fn pf_chk_0(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
+/// Implements pf chk 1 (1 arg) -> int.
 fn pf_chk_1(b:int) -> int =
   let _w = w_u32(b,64,1702129257)+w_u32(b,68,1952543335)+w_u32(b,72,795766633)+w_u32(b,76,1818454369)+w_u32(b,80,761558383)+w_u32(b,84,1701079411)+w_u32(b,88,1936875875)+w_u32(b,92,1685221167)+w_u32(b,96,2002743909)+w_u32(b,100,1701540463)+w_u32(b,104,1769168754)+w_u32(b,108,1633903972)+w_u32(b,112,1936141938)+w_u32(b,116,0) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1013,6 +1097,7 @@ fn pf_chk_1(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
+/// Implements pf chk 2 (1 arg) -> int.
 fn pf_chk_2(b:int) -> int =
   let _w = w_u32(b,64,1702129257)+w_u32(b,68,1952543335)+w_u32(b,72,795766633)+w_u32(b,76,1701145702)+w_u32(b,80,1769155956)+w_u32(b,84,1633903972)+w_u32(b,88,1664054130)+w_u32(b,92,1701736300)+w_u32(b,96,1851878751)+w_u32(b,100,1919248225)+w_u32(b,104,1684632415)+w_u32(b,108,1918985061)+w_u32(b,112,7563054) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1022,6 +1107,7 @@ fn pf_chk_2(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
+/// Implements pf chk 3 (1 arg) -> int.
 fn pf_chk_3(b:int) -> int =
   let _w = w_u32(b,64,1702129257)+w_u32(b,68,1952543335)+w_u32(b,72,795766633)+w_u32(b,76,1701145702)+w_u32(b,80,1769155956)+w_u32(b,84,1633903972)+w_u32(b,88,1731162994)+w_u32(b,92,1634557811)+w_u32(b,96,1834970217)+w_u32(b,100,1935618680)+w_u32(b,104,1667589225)+w_u32(b,108,1731097185)+w_u32(b,112,115) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1031,6 +1117,7 @@ fn pf_chk_3(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
+/// Implements pf chk 4 (1 arg) -> int.
 fn pf_chk_4(b:int) -> int =
   let _w = w_u32(b,64,1953719668)+w_u32(b,68,1702113139)+w_u32(b,72,762541171)+w_u32(b,76,1751347809)+w_u32(b,80,778401385)+w_u32(b,84,1969386343)+w_u32(b,88,1701602414)+w_u32(b,92,0) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1040,6 +1127,7 @@ fn pf_chk_4(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
+/// Implements pf chk 16 (1 arg) -> int.
 fn pf_chk_16(b:int) -> int =
   let _w = w_u32(b,64,1819242356)+w_u32(b,68,1936142195)+w_u32(b,72,795435821)+w_u32(b,76,1885301091)+w_u32(b,80,1818649970)+w_u32(b,84,1952999273)+w_u32(b,88,1769497951)+w_u32(b,92,1601401971)+w_u32(b,96,1702125927)+w_u32(b,100,7563054) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1049,6 +1137,7 @@ fn pf_chk_16(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
+/// Implements pf chk 17 (1 arg) -> int.
 fn pf_chk_17(b:int) -> int =
   let _w = w_u32(b,64,1819242356)+w_u32(b,68,1936142195)+w_u32(b,72,1836016429)+w_u32(b,76,1702131056)+w_u32(b,80,1919907629)+w_u32(b,84,796026219)+w_u32(b,88,1920168807)+w_u32(b,92,1970433119)+w_u32(b,96,1936286815)+w_u32(b,100,1668571504)+w_u32(b,104,1936141928)+w_u32(b,108,0) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1058,6 +1147,7 @@ fn pf_chk_17(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
+/// Implements pf chk 18 (1 arg) -> int.
 fn pf_chk_18(b:int) -> int =
   let _w = w_u32(b,64,1819242356)+w_u32(b,68,1936142195)+w_u32(b,72,1701602861)+w_u32(b,76,1999467621)+w_u32(b,80,1751348321)+w_u32(b,84,795307876)+w_u32(b,88,1701145702)+w_u32(b,92,1969446772)+w_u32(b,96,1702260596)+w_u32(b,100,1919967090)+w_u32(b,104,1768711781)+w_u32(b,108,779380839)+w_u32(b,112,29543) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1067,6 +1157,7 @@ fn pf_chk_18(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
+/// Implements pf chk 19 (1 arg) -> int.
 fn pf_chk_19(b:int) -> int =
   let _w = w_u32(b,64,1819242356)+w_u32(b,68,1936142195)+w_u32(b,72,1701868333)+w_u32(b,76,1701260643)+w_u32(b,80,1936142190)+w_u32(b,84,1952539487)+w_u32(b,88,1735355489)+w_u32(b,92,1734435935)+w_u32(b,96,1635084127)+w_u32(b,100,1731093618)+w_u32(b,104,115) in
   let fd = k_fx_openat(0 - 100, b + 64 + (_w & 0), 0, 0) in
@@ -1076,11 +1167,13 @@ fn pf_chk_19(b:int) -> int =
   n == 1 ? (0 + (_cl & 0)) : (1 + (_cl & 0));
 
 effect(openat,read,close,mmap)
+/// Executes run pf batch cli (2 args) -> int.
 fn run_pf_batch_cli(b:int, ac:int) -> int =
   ac != 2 ? 2 :
   (pf_chk_0(b) | pf_chk_1(b) | pf_chk_2(b) | pf_chk_3(b) | pf_chk_4(b) | pf_chk_16(b) | pf_chk_17(b) | pf_chk_18(b) | pf_chk_19(b)) == 0 ? 0 : 2;
 
 effect(openat,read,close,mmap)
+/// Executes main (no args) -> int.
 fn main() -> int =
   let ac = cli_argc() in
   ac < 2 ? 2 :
