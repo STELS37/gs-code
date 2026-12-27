@@ -3897,9 +3897,208 @@ effect(openat, close, getdents64, lstat, clock_gettime, write, mmap) fn gba_run(
   let o7 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o6, 116), 115), 61), ct) in
   let o8 = w24_rob_ob_put4(o7, 32, 109, 97, 120) in
   let o9 = w24_rob_ob_put4(o8, 95, 97, 103, 101) in
-  let o10 = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o9, 115), 61), mage), 10) in
+  let o10 = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o9, 95), 115), 61), mage), 10) in
   let fl = w24_rob_ob_flush(o10) in
   0 + (_rs + ((w0 + w1 + fl) & 0));
+
+
+// =====================================================================
+// --workspace-protect-audit (pure-GS zero-libc read-only audit)
+// Read-only preflight audit of workspace-protect.py ledger & capsules
+// =====================================================================
+
+/// Exact NUL-terminated match for --workspace-protect-audit flag.
+fn wpa_is_mode_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 &&
+   ub(p, 2) == 119 && ub(p, 3) == 111 && ub(p, 4) == 114 && ub(p, 5) == 107 &&
+   ub(p, 6) == 115 && ub(p, 7) == 112 && ub(p, 8) == 97 && ub(p, 9) == 99 && ub(p, 10) == 101 && ub(p, 11) == 45 &&
+   ub(p, 12) == 112 && ub(p, 13) == 114 && ub(p, 14) == 111 && ub(p, 15) == 116 && ub(p, 16) == 101 && ub(p, 17) == 99 && ub(p, 18) == 116 && ub(p, 19) == 45 &&
+   ub(p, 20) == 97 && ub(p, 21) == 117 && ub(p, 22) == 100 && ub(p, 23) == 105 && ub(p, 24) == 116 &&
+   ub(p, 25) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --ledger flag.
+fn wpa_is_ledger_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 &&
+   ub(p, 2) == 108 && ub(p, 3) == 101 && ub(p, 4) == 100 && ub(p, 5) == 103 &&
+   ub(p, 6) == 101 && ub(p, 7) == 114 && ub(p, 8) == 0) ? 1 : 0;
+
+/// Exact NUL-terminated match for --capsules-dir flag.
+fn wpa_is_caps_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 &&
+   ub(p, 2) == 99 && ub(p, 3) == 97 && ub(p, 4) == 112 && ub(p, 5) == 115 &&
+   ub(p, 6) == 117 && ub(p, 7) == 108 && ub(p, 8) == 101 && ub(p, 9) == 115 && ub(p, 10) == 45 &&
+   ub(p, 11) == 100 && ub(p, 12) == 105 && ub(p, 13) == 114 && ub(p, 14) == 0) ? 1 : 0;
+
+/// Write default ledger "/var/lib/server-storage-gc/workspace-protection.json\0" (53 bytes).
+effect(mmap) fn wpa_put_default_ledger(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 119) in
+  let _7 = buf_set_byte(dst, 28, 111) + buf_set_byte(dst, 29, 114) + buf_set_byte(dst, 30, 107) + buf_set_byte(dst, 31, 115) in
+  let _8 = buf_set_byte(dst, 32, 112) + buf_set_byte(dst, 33, 97) + buf_set_byte(dst, 34, 99) + buf_set_byte(dst, 35, 101) in
+  let _9 = buf_set_byte(dst, 36, 45) + buf_set_byte(dst, 37, 112) + buf_set_byte(dst, 38, 114) + buf_set_byte(dst, 39, 111) in
+  let _a = buf_set_byte(dst, 40, 116) + buf_set_byte(dst, 41, 101) + buf_set_byte(dst, 42, 99) + buf_set_byte(dst, 43, 116) in
+  let _b = buf_set_byte(dst, 44, 105) + buf_set_byte(dst, 45, 111) + buf_set_byte(dst, 46, 110) + buf_set_byte(dst, 47, 46) in
+  let _c = buf_set_byte(dst, 48, 106) + buf_set_byte(dst, 49, 115) + buf_set_byte(dst, 50, 111) + buf_set_byte(dst, 51, 110) in
+  let _z = buf_set_byte(dst, 52, 0) in
+  52 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _z) & 0);
+
+/// Write default capsules dir "/var/lib/server-storage-gc/recovery/capsules\0" (44 bytes).
+effect(mmap) fn wpa_put_default_caps(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 118) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 114) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 108) + buf_set_byte(dst, 6, 105) + buf_set_byte(dst, 7, 98) in
+  let _2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 115) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
+  let _3 = buf_set_byte(dst, 12, 118) + buf_set_byte(dst, 13, 101) + buf_set_byte(dst, 14, 114) + buf_set_byte(dst, 15, 45) in
+  let _4 = buf_set_byte(dst, 16, 115) + buf_set_byte(dst, 17, 116) + buf_set_byte(dst, 18, 111) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 97) + buf_set_byte(dst, 21, 103) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 45) in
+  let _6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 99) + buf_set_byte(dst, 26, 47) + buf_set_byte(dst, 27, 114) in
+  let _7 = buf_set_byte(dst, 28, 101) + buf_set_byte(dst, 29, 99) + buf_set_byte(dst, 30, 111) + buf_set_byte(dst, 31, 118) in
+  let _8 = buf_set_byte(dst, 32, 101) + buf_set_byte(dst, 33, 114) + buf_set_byte(dst, 34, 121) + buf_set_byte(dst, 35, 47) in
+  let _9 = buf_set_byte(dst, 36, 99) + buf_set_byte(dst, 37, 97) + buf_set_byte(dst, 38, 112) + buf_set_byte(dst, 39, 115) in
+  let _a = buf_set_byte(dst, 40, 117) + buf_set_byte(dst, 41, 108) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 115) in
+  let _z = buf_set_byte(dst, 44, 0) in
+  44 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _z) & 0);
+
+// Dedicated region at base = st + 3932160 (262,144 B before end of 4 MiB mmap):
+//   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run, 40: caps_cnt, 48: fd, 56: nread
+//   ledger_path = base + 1024  (1024 B)
+//   caps_path   = base + 2048  (1024 B)
+//   sc          = base + 3072  (256 B)
+//   dbuf        = base + 4096  (32768 B)
+//   lbuf        = base + 40960 (65536 B)
+effect(mmap) fn wpa_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let skip = buf_u64(base, 8) in
+  skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
+  let err = buf_u64(base, 16) in
+  err != 0 ? acc :
+  let idx = i + 2 in
+  let argc = buf_u64(base, 0) in
+  let p = cli_argv_ptr(idx) in
+  sogc_is_dry_run(p) == 1 ? (let _w = buf_set_u64(base, 32, 1) in acc + (_w & 0)) :
+  w24_rob_is_selftest_arg(p) == 1 ? (let _w = buf_set_u64(base, 24, 1) in acc + (_w & 0)) :
+  wpa_is_ledger_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 1024, dp, dlen, base + 3072) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  wpa_is_caps_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 2048, dp, dlen, base + 3072) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _w) & 0)
+  ) :
+  (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
+
+effect(mmap) fn wpa_skip_ws_fwd(pos:int, i:int, buf:int) -> int =
+  let c = ub(buf, pos) in
+  cva_is_ws(c) == 1 ? (pos + 1) : pos;
+
+effect(mmap) fn wpa_skip_ws_rev(pos:int, i:int, buf:int) -> int =
+  pos <= 0 ? 0 : (cva_is_ws(ub(buf, pos)) == 1 ? (pos - 1) : pos);
+
+/// Check trimmed buffer starts with '{' and ends with '}'.
+effect(mmap) fn wpa_is_json_obj(buf:int, n:int) -> int =
+  n < 2 ? 0 :
+  let a = iterate(wpa_skip_ws_fwd, n, 0, buf) in
+  let b = iterate(wpa_skip_ws_rev, n, n - 1, buf) in
+  (a <= b && ub(buf, a) == 123 && ub(buf, b) == 125) ? 1 : 0;
+
+effect(mmap) fn wpa_dirent_step(off:int, i:int, base:int) -> int =
+  let nread = buf_u64(base, 56) in
+  off >= nread ? nread :
+  let dbuf = base + 4096 in
+  let reclen = ub(dbuf, off + 16) + (ub(dbuf, off + 17) * 256) in
+  reclen <= 0 ? nread :
+  let np = dbuf + off + 19 in
+  let nl = bslice_cstr_len(np, 256) in
+  let _u = (nl > 0 && gba_is_dot(np, nl) == 0) ? buf_set_u64(base, 40, buf_u64(base, 40) + 1) : 0 in
+  off + reclen + (_u & 0);
+
+effect(getdents64, mmap) fn wpa_read_dir_step(done:int, i:int, base:int) -> int =
+  done != 0 ? done :
+  let fd = buf_u64(base, 48) in
+  let dbuf = base + 4096 in
+  let nread = sys_getdents64(fd, dbuf, 32768) in
+  nread <= 0 ? 1 :
+  let _w = buf_set_u64(base, 56, nread) in
+  let _l = iterate(wpa_dirent_step, 1024, 0, base) in
+  0 + ((_w + _l) & 0);
+
+effect(write, mmap) fn wpa_selftest(base:int) -> int =
+  let b1 = base + 3072 in
+  let _0 = buf_set_byte(b1, 0, 32) + buf_set_byte(b1, 1, 123) + buf_set_byte(b1, 2, 125) + buf_set_byte(b1, 3, 10) in
+  let t1 = wpa_is_json_obj(b1, 4) in
+  let _1 = buf_set_byte(b1, 0, 91) + buf_set_byte(b1, 1, 93) in
+  let t2 = wpa_is_json_obj(b1, 2) == 0 ? 1 : 0 in
+  let _2 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 108) + buf_set_byte(b1, 3, 101) +
+           buf_set_byte(b1, 4, 100) + buf_set_byte(b1, 5, 103) + buf_set_byte(b1, 6, 101) + buf_set_byte(b1, 7, 114) +
+           buf_set_byte(b1, 8, 0) in
+  let t3 = wpa_is_ledger_arg(b1) in
+  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 99) + buf_set_byte(b1, 3, 97) +
+           buf_set_byte(b1, 4, 112) + buf_set_byte(b1, 5, 115) + buf_set_byte(b1, 6, 117) + buf_set_byte(b1, 7, 108) +
+           buf_set_byte(b1, 8, 101) + buf_set_byte(b1, 9, 115) + buf_set_byte(b1, 10, 45) + buf_set_byte(b1, 11, 100) +
+           buf_set_byte(b1, 12, 105) + buf_set_byte(b1, 13, 114) + buf_set_byte(b1, 14, 0) in
+  let t4 = wpa_is_caps_arg(b1) in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "WORKSPACE_PROTECT_AUDIT_SELFTEST=PASS 4/4\n", 42) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "WORKSPACE_PROTECT_AUDIT_SELFTEST=FAIL\n", 38) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, read, close, getdents64, write, mmap) fn wpa_run(st:int, argc:int) -> int =
+  let base = st + 3932160 in
+  let _dl = wpa_put_default_ledger(base + 1024) in
+  let _dc = wpa_put_default_caps(base + 2048) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) + buf_set_u64(base, 40, 0) + buf_set_u64(base, 48, 0) + buf_set_u64(base, 56, 0) in
+  let _pa = argc > 2 ? iterate(wpa_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_dl + _dc + _i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (wpa_selftest(base) + _is) :
+  let lfd = sys_openat(0 - 100, base + 1024, 131072, 0) in
+  lfd < 0 ? (64 + _is) :
+  let lbytes = sys_read(lfd, base + 40960, 65536) in
+  let _lcl = sys_close(lfd) in
+  lbytes < 0 ? (64 + _is + (_lcl & 0)) :
+  let lok = wpa_is_json_obj(base + 40960, lbytes) in
+  let cfd = sys_openat(0 - 100, base + 2048, 589824, 0) in
+  cfd < 0 ? (64 + _is + ((_lcl + lok) & 0)) :
+  let _wf = buf_set_u64(base, 48, cfd) in
+  let _rd = iterate(wpa_read_dir_step, 512, 0, base) in
+  let _ccl = sys_close(cfd) in
+  let caps = buf_u64(base, 40) + ((_wf + _rd + _ccl) & 0) in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 87, 79, 82, 75) in
+  let o1 = w24_rob_ob_put4(o0, 83, 80, 65, 67) in
+  let o2 = w24_rob_ob_put4(o1, 69, 95, 80, 82) in
+  let o3 = w24_rob_ob_put4(o2, 79, 84, 69, 67) in
+  let o4 = w24_rob_ob_put4(o3, 84, 95, 65, 85) in
+  let o5 = w24_rob_ob_put4(o4, 68, 73, 84, 32) in
+  let o6 = w24_rob_ob_put4(o5, 108, 101, 100, 103) in
+  let o7 = w24_rob_ob_put4(o6, 101, 114, 95, 111) in
+  let o8 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o7, 107), 61), lok) in
+  let o9 = w24_rob_ob_put4(o8, 32, 108, 101, 100) in
+  let oa = w24_rob_ob_put4(o9, 103, 101, 114, 95) in
+  let ob = w24_rob_ob_put4(oa, 98, 121, 116, 101) in
+  let oc = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(ob, 115), 61), lbytes) in
+  let od = w24_rob_ob_put4(oc, 32, 99, 97, 112) in
+  let oe = w24_rob_ob_put4(od, 115, 117, 108, 101) in
+  let of = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(oe, 115), 61), caps), 10) in
+  let fl = w24_rob_ob_flush(of) in
+  0 + (_is + ((_lcl + fl) & 0));
 
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
@@ -3933,6 +4132,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   gba_is_mode_arg(a1) == 1 ? (
     let rc = gba_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  wpa_is_mode_arg(a1) == 1 ? (
+    let rc = wpa_run(st, argc) in
     sys_exit(rc)
   ) :
   is_scan_pqc_only(a1) == 1 ? (
