@@ -3,6 +3,7 @@ import "gsd_common.gs"
 // 10 epochs x 100 tx = 1,000 tx across 64 shards, 60 defects, 10 contract-bumps (40 consumers),
 // stale CAS retry, TTL-lease expiry contention, O(log K) speculative bisect, proof-carry, crash replay.
 
+/// Stores a 5-byte ASCII/binary tag into the buffer.
 effect(mmap) fn put_u5(b:int, pos:int, x:int) -> int =
   let d4 = (x / 10000) % 10 in
   let d3 = (x / 1000) % 10 in
@@ -15,12 +16,14 @@ effect(mmap) fn put_u5(b:int, pos:int, x:int) -> int =
   let p1 = x >= 10 ? wr_c(b, p2, 48 + d1) : p2 in
   wr_c(b, p1, 48 + d0);
 
+/// Writes a shard/fixture file path into the buffer.
 effect(mmap) fn wr_path(b:int, off:int) -> int =
   // "/tmp/gsd_ch_log\0"
   let p7 = wr_c_pack8(b, off, 7238242479561864239, 8) in
   let _p15 = wr_c_pack8(b, p7, 29114433849025375, 8) in
   b + (_p15 & 0);
 
+/// Writes a path prefix into the buffer.
 effect(mmap) fn wr_pf(b:int, off:int, ok:int) -> int =
   // "GSD_CHAOS_1000=PASS\n" or FAIL
   let p7 = wr_c_pack8(b, off, 5710925256680821575, 8) in
@@ -52,22 +55,28 @@ effect(mmap) fn wr_pf(b:int, off:int, ok:int) -> int =
 // 131072..163839: Global proof-carry snapshot (max 1000 x 16B = 16000B)
 // 163840..167935: Output scratch buffer
 
+/// Reads a transaction record field from the chaos table.
 effect(mmap) fn ch_tx_get(b:int, i:int, f:int) -> int =
   rd_u64(b, 49152 + i * 64 + f);
 
+/// Writes a transaction record field into the chaos table.
 effect(mmap) fn ch_tx_set(b:int, i:int, f:int, val:int) -> int =
   wr_u64(b, 49152 + i * 64 + f, val);
 
+/// Reads a chaos test counter value by slot index.
 effect(mmap) fn ch_ctr_get(b:int, f:int) -> int =
   rd_u64(b, 73728 + f);
 
+/// Sets a chaos test counter value by slot index.
 effect(mmap) fn ch_ctr_set(b:int, f:int, val:int) -> int =
   wr_u64(b, 73728 + f, val);
 
+/// Increments a chaos test counter by one.
 effect(mmap) fn ch_ctr_inc(b:int, f:int, d:int) -> int =
   wr_u64(b, 73728 + f, rd_u64(b, 73728 + f) + d);
 
 
+/// Probes one symbol slot during open-addressing lookup.
 effect(mmap) fn sym_probe_step(acc:int, i:int, b:int, key:int, val:int) -> int =
   acc >= 0 ? acc :
   let base = (mix64(key) + i) & 2047 in
@@ -77,9 +86,11 @@ effect(mmap) fn sym_probe_step(acc:int, i:int, b:int, key:int, val:int) -> int =
     (let b1 = wr_u64(b, off, key) in let b2 = wr_u64(b1, off + 8, val) in (b2 & 0) + base) :
     (0 - 1);
 
+/// Inserts or updates a symbol entry in the chaos table.
 effect(mmap) fn sym_put(b:int, key:int, val:int) -> int =
   iterate(sym_probe_step, 32, 0 - 1, b, key, val);
 
+/// Checks one slot while searching for a symbol entry.
 effect(mmap) fn sym_get_step(acc:int, i:int, b:int, key:int) -> int =
   acc >= 0 ? acc :
   let base = (mix64(key) + i) & 2047 in
@@ -87,9 +98,11 @@ effect(mmap) fn sym_get_step(acc:int, i:int, b:int, key:int) -> int =
   let k = rd_u64(b, off) in
   k == key ? rd_u64(b, off + 8) : (0 - 1);
 
+/// Looks up a symbol entry by key in the chaos table.
 effect(mmap) fn sym_get(b:int, key:int) -> int =
   iterate(sym_get_step, 32, 0 - 1, b, key);
 
+/// Attempts one lease acquisition/check step for a shard.
 effect(mmap) fn lease_step(acc:int, i:int, b:int, key:int, owner:int, now_s:int) -> int =
   acc >= 0 || acc == (0 - 2) ? acc :
   let slot = (mix64(key) + i) & 255 in
@@ -106,11 +119,13 @@ effect(mmap) fn lease_step(acc:int, i:int, b:int, key:int, owner:int, now_s:int)
      (b4 & 0) + slot) :
     (k == key && own != owner && now_s < exp) ? (0 - 2) : (0 - 1);
 
+/// Acquires a shard lease with conflict checking.
 effect(mmap) fn lease_acquire(b:int, key:int, owner:int, now_s:int) -> int =
   iterate(lease_step, 16, 0 - 1, b, key, owner, now_s);
 
 // Initialize one 100-tx chaos epoch (ep = 0..9)
 // Defects: 6 per epoch at (ep*3 + {5, 19, 34, 62, 77, 91}) % 100 -> 60 total (all distinct from 50..54!)
+/// Initializes one shard entry for a new chaos epoch.
 effect(mmap) fn init_epoch_step(acc:int, i:int, b:int, ep:int) -> int =
   let gid = ep * 100 + i in
   let key = 10000 + gid * 17 in
@@ -136,18 +151,21 @@ effect(mmap) fn init_epoch_step(acc:int, i:int, b:int, ep:int) -> int =
   let x9 = wr_u64(x8, 71680 + i * 8, 0) in
   acc + (x9 & 0);
 
+/// Builds one preference/dependency link for the epoch.
 effect(mmap) fn build_pref_step(acc:int, i:int, b:int) -> int =
   let bad = ch_tx_get(b, i, 40) != 0 ? 1 : 0 in
   let nacc = acc + bad in
   let b1 = wr_u64(b, 69632 + (i + 1) * 8, nacc) in
   nacc + (b1 & 0);
 
+/// Pushes an item onto the chaos revalidation worklist.
 effect(mmap) fn wl_push(b:int, lo:int, hi:int) -> int =
   let top = ch_ctr_get(b, 0) in
   let b1 = wr_u64(b, 65536 + top * 16, lo) in
   let b2 = wr_u64(b1, 65536 + top * 16 + 8, hi) in
   ch_ctr_set(b2, 0, top + 1);
 
+/// Executes one bisection step isolating a failing mutation.
 effect(mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
   let top = ch_ctr_get(b, 0) in
   top <= 0 ? acc :
@@ -167,6 +185,7 @@ effect(mmap) fn bisect_step(acc:int, _i:int, b:int) -> int =
    let b4 = wl_push(b3, lo, mid) in
    acc + (b4 & 0));
 
+/// Commits one verified clean transaction step.
 effect(mmap) fn commit_clean_step(acc:int, i:int, b:int) -> int =
   let st = ch_tx_get(b, i, 56) in
   st == 2 ? acc :
@@ -192,6 +211,7 @@ effect(mmap) fn commit_clean_step(acc:int, i:int, b:int) -> int =
   let b9 = tier == 1 ? ch_ctr_inc(b8, 80, 1) : b8 in
   acc + 1 + (b9 & 0);
 
+/// Marks a contract entry dirty/verified during chaos epoch.
 effect(mmap) fn mark_contract_step(acc:int, i:int, b:int) -> int =
   let tier = ch_tx_get(b, i, 16) in
   let st = ch_tx_get(b, i, 56) in
@@ -199,6 +219,7 @@ effect(mmap) fn mark_contract_step(acc:int, i:int, b:int) -> int =
     (let b1 = wr_u64(b, 71680 + i * 8, 1) in acc + 1 + (b1 & 0)) :
     acc;
 
+/// Revalidates one dependent consumer entry.
 effect(mmap) fn reval_consumer_step(acc:int, i:int, b:int) -> int =
   let dep = ch_tx_get(b, i, 32) in
   let st = ch_tx_get(b, i, 56) in
@@ -208,6 +229,7 @@ effect(mmap) fn reval_consumer_step(acc:int, i:int, b:int) -> int =
      acc + 1 + (b2 & 0)) :
     acc;
 
+/// Executes a single full chaos epoch end-to-end.
 effect(mmap, clock_gettime) fn run_one_epoch(b:int, ep:int) -> int =
   let _ie = iterate(init_epoch_step, 100, 0, b, ep) in
   let _pf = iterate(build_pref_step, 100, 0, b + (_ie & 0)) in
@@ -238,6 +260,7 @@ effect(mmap, clock_gettime) fn run_one_epoch(b:int, ep:int) -> int =
   let b6 = ch_ctr_set(b5, 56, tpos + 1) in
   b6 & 0;
 
+/// Persists the epoch transaction log to disk.
 effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
   let fd = sys_openat(0 - 100, b + 57344, 131649, 420) in
   fd < 0 ? 0 :
@@ -246,6 +269,7 @@ effect(openat, write, close, mmap) fn write_txlog(b:int, n_tx:int) -> int =
   let _c = sys_close(fd + (w & 0)) in
   w == nbytes ? 1 : 0;
 
+/// Replays one transaction log entry during recovery.
 effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let key = rd_u64(b, 98304 + i * 16) in
   let val = rd_u64(b, 98304 + i * 16 + 8) in
@@ -253,6 +277,7 @@ effect(mmap) fn replay_step(acc:int, i:int, b:int) -> int =
   let v = rd_u64(b, sh * 8) in
   acc + shard_commit(b, key, v, val);
 
+/// Replays the entire transaction log from disk.
 effect(openat, read, close, mmap) fn replay_txlog(b:int, n_tx:int) -> int =
   let fd = sys_openat(0 - 100, b + 57344, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -263,6 +288,7 @@ effect(openat, read, close, mmap) fn replay_txlog(b:int, n_tx:int) -> int =
   let _ok = iterate(replay_step, cnt, 0, b + (_r & 0)) in
   compute_tree_head(b + (_ok & 0));
 
+/// Emits chaos/endurance statistics summary to stdout.
 effect(write, mmap) fn emit_stats(b:int, sh_hits:int) -> int =
   let base = 163840 in
   let p3 = wr_c_pack8(b, base, 1029906499, 4) in
@@ -287,6 +313,7 @@ effect(write, mmap) fn emit_stats(b:int, sh_hits:int) -> int =
   let _w = sys_write(1, b + base, p41 - base) in
   0 + (_w & 0);
 
+/// Runs the configured multi-epoch chaos test suite.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn run_chaos(b:int) -> int =
   let e0 = run_one_epoch(b, 0) in
   let e1 = run_one_epoch(b + e0, 1) in
@@ -322,16 +349,19 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let _w = sys_write(pass == 1 ? 1 : 2, bx + 57376, plen) in
   (pass == 1 ? 0 : 1) + (_w & 0) + (_es & 0);
 
+/// Saves one shard snapshot to backup state.
 effect(mmap) fn save_shards_step(acc:int, sh:int, b:int) -> int =
   let b1 = wr_u64(b, 400000 + sh * 8, rd_u64(b, sh * 8)) in
   let b2 = wr_u64(b1, 400512 + sh * 8, rd_u64(b1, 512 + sh * 8)) in
   acc + (b2 & 0);
 
+/// Restores one shard snapshot from backup state.
 effect(mmap) fn restore_shards_step(acc:int, sh:int, b:int) -> int =
   let b1 = wr_u64(b, sh * 8, rd_u64(b, 400000 + sh * 8)) in
   let b2 = wr_u64(b1, 512 + sh * 8, rd_u64(b1, 400512 + sh * 8)) in
   acc + (b2 & 0);
 
+/// Restores shard state and replays subsequent transactions.
 effect(openat, read, close, mmap) fn replay_from_saved(b:int, n_tx:int) -> int =
   let fd = sys_openat(0 - 100, b + 57344, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -343,6 +373,7 @@ effect(openat, read, close, mmap) fn replay_from_saved(b:int, n_tx:int) -> int =
   compute_tree_head(b + (_ok & 0));
 
 // Run one 10-epoch block (1,000 tx) with bounded txlog/proof ring + mid-run crash replay check
+/// Runs a block of ten consecutive chaos epochs.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap) fn run_block_10(b:int, blk:int) -> int =
   let _sv = iterate(save_shards_step, 64, 0, b) in
   let b0 = ch_ctr_set(b + (_sv & 0), 56, 0) in
@@ -366,6 +397,7 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap) fn run_block_1
   let b_ok = ((ok_wr == 1 ? 1 : 0) + (h2 == h1 ? 1 : 0) + (h1 != 0 ? 1 : 0)) == 3 ? 1 : 0 in
   b_ok + (_u & 0);
 
+/// Runs the 10,000-operation endurance stress loop.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn run_endurance_10k(b:int) -> int =
   let r0 = run_block_10(b, 0) in
   let r1 = run_block_10(b + (r0 & 0), 1) in
@@ -395,6 +427,7 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let _w = sys_write(pass == 1 ? 1 : 2, b + 57376, plen) in
   (pass == 1 ? 0 : 1) + (_w & 0) + (_es & 0);
 
+/// Entry point for gsd_chaos_1000 CLI.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(524288) in
   let b = wr_path(b0, 57344) in

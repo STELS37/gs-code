@@ -34,9 +34,13 @@ fn bt_o_append_nofollow() -> int = 1 | 64 | 1024 | 131072; // 132161
 /// Restrictive log file creation mode 0600 (384).
 fn bt_mode_0600() -> int = 384;
 
+/// Reads an unsigned byte from raw memory at offset o.
 effect(mmap) fn bt_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte value v to raw memory at offset o.
 effect(mmap) fn bt_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Reads a 64-bit unsigned integer from raw memory at offset o.
 effect(mmap) fn bt_g64(b:int, o:int) -> int = buf_u64(b, o);
+/// Writes a 64-bit unsigned integer v to raw memory at offset o.
 effect(mmap) fn bt_p64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 // --- Character classification ---
@@ -58,17 +62,20 @@ fn bt_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 fn bt_is_word(c:int) -> int = (bt_is_alnum(c) == 1 || c == 95) ? 1 : 0;
 
 // --- String/buffer helpers ---
+/// Copies one byte between source and destination buffers.
 effect(mmap) fn bt_copy_step(acc:int, i:int, cfg:int) -> int =
   let src = bt_g64(cfg, 0) in
   let dst = bt_g64(cfg, 8) in
   let u = bt_sb(dst, i, bt_ub(src, i)) in
   acc + (u & 0);
 
+/// Copies n bytes from source memory into destination memory.
 effect(mmap) fn bt_copy(dst:int, src:int, n:int, cfg:int) -> int =
   let u0 = bt_p64(cfg, 0, src) + bt_p64(cfg, 8, dst) in
   let _it = iterate(bt_copy_step, n, 0, cfg + (u0 & 0)) in
   n + (_it & 0);
 
+/// Extracts one reversed decimal digit during u64 formatting.
 effect(mmap) fn bt_put_u64_dec_step(acc:int, i:int, cfg:int) -> int =
   let rem = bt_g64(cfg, 0) in
   let done = bt_g64(cfg, 8) in
@@ -81,6 +88,7 @@ effect(mmap) fn bt_put_u64_dec_step(acc:int, i:int, cfg:int) -> int =
           (q == 0 ? bt_p64(cfg, 8, 1) : 0) in
   acc + (u & 0);
 
+/// Reverses formatted decimal digits into the output buffer.
 effect(mmap) fn bt_rev_step(acc:int, i:int, cfg:int) -> int =
   let tmp = bt_g64(cfg, 0) in
   let dst = bt_g64(cfg, 8) in
@@ -88,6 +96,7 @@ effect(mmap) fn bt_rev_step(acc:int, i:int, cfg:int) -> int =
   let u = bt_sb(dst, i, bt_ub(tmp, n - 1 - i)) in
   acc + (u & 0);
 
+/// Formats an unsigned 64-bit integer as decimal ASCII.
 effect(mmap) fn bt_put_dec(dst:int, off:int, val:int, cfg:int) -> int =
   let v = val < 0 ? 0 : val in
   let tmp = cfg + 64 in
@@ -99,16 +108,19 @@ effect(mmap) fn bt_put_dec(dst:int, off:int, val:int, cfg:int) -> int =
   off + nd + (_it2 & 0);
 
 // Parse unsigned decimal from src[0..n)
+/// Accumulates one ASCII decimal digit into a u64 value.
 effect(mmap) fn bt_parse_dec_step(acc:int, i:int, cfg:int) -> int =
   let src = bt_g64(cfg, 0) in
   let c = bt_ub(src, i) in
   bt_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 
+/// Parses an unsigned 64-bit decimal integer from memory.
 effect(mmap) fn bt_parse_dec(src:int, n:int, cfg:int) -> int =
   let u = bt_p64(cfg, 0, src) in
   iterate(bt_parse_dec_step, n, 0, cfg + (u & 0));
 
 // Safe path validator: must start with '/', len in [2..255], no ".." segment, no NUL
+/// Validates one byte of a path identifier for traversal safety.
 effect(mmap) fn bt_path_safe_step(acc:int, i:int, cfg:int) -> int =
   let p = bt_g64(cfg, 0) in
   let n = bt_g64(cfg, 8) in
@@ -120,6 +132,7 @@ effect(mmap) fn bt_path_safe_step(acc:int, i:int, cfg:int) -> int =
                 (i + 2 == n || next == 47)) ? 1 : 0 in
   (bad_nul == 1 || bad_dd == 1) ? 0 : acc;
 
+/// Returns 1 if an identifier string is safe for file paths.
 effect(mmap) fn bt_path_safe(p:int, n:int, cfg:int) -> int =
   (n < 2 || n > 255 || bt_ub(p, 0) != 47) ? 0 :
   let u = bt_p64(cfg, 0, p) + bt_p64(cfg, 8, n) in
@@ -127,6 +140,7 @@ effect(mmap) fn bt_path_safe(p:int, n:int, cfg:int) -> int =
 
 // Sanitize device_id / attempt_id (re.sub(r"[^ALLOWED]+", "_", value)[:80])
 // mode=0 => device_id ("unknown"), mode=1 => attempt_id ("unknown-attempt")
+/// Sanitizes one byte of a telemetry identifier string.
 effect(mmap) fn bt_san_step(acc:int, i:int, cfg:int) -> int =
   let done = bt_g64(cfg, 0) in
   let src = bt_g64(cfg, 8) in
@@ -145,6 +159,7 @@ effect(mmap) fn bt_san_step(acc:int, i:int, cfg:int) -> int =
     let u = bt_sb(dst, out_len, 95) + bt_p64(cfg, 24, out_len + 1) + bt_p64(cfg, 32, 1) in
     acc + (u & 0);
 
+/// Writes the fallback 'unknown' identifier literal.
 effect(mmap) fn bt_write_unknown(dst:int, mode:int) -> int =
   let u0 = bt_sb(dst, 0, 117) + bt_sb(dst, 1, 110) + bt_sb(dst, 2, 107) + bt_sb(dst, 3, 110) +
            bt_sb(dst, 4, 111) + bt_sb(dst, 5, 119) + bt_sb(dst, 6, 110) in
@@ -153,6 +168,7 @@ effect(mmap) fn bt_write_unknown(dst:int, mode:int) -> int =
            bt_sb(dst, 11, 101) + bt_sb(dst, 12, 109) + bt_sb(dst, 13, 112) + bt_sb(dst, 14, 116) in
   15 + ((u0 + u1) & 0);
 
+/// Sanitizes a device/stream identifier for safe output.
 effect(mmap) fn bt_sanitize_id(dst:int, src:int, slen:int, mode:int, cfg:int) -> int =
   slen <= 0 ? bt_write_unknown(dst, mode) :
   let u0 = bt_p64(cfg, 0, 0) + bt_p64(cfg, 8, src) + bt_p64(cfg, 16, dst) +
@@ -165,6 +181,7 @@ effect(mmap) fn bt_sanitize_id(dst:int, src:int, slen:int, mode:int, cfg:int) ->
 
 // --- Noise filter parity (myvpn_gateway_bridge.py:3877-3900) ---
 // Pattern 1: \bINFO silent update check: build \d+ is current$
+/// Matches noise filter pattern 1 at buffer offset.
 effect(mmap) fn bt_match_pat1_at(b:int, len:int, pos:int) -> int =
   let wb = pos == 0 ? 1 : (bt_is_word(bt_ub(b, pos - 1)) == 0 ? 1 : 0) in
   // Prefix "INFO silent update check: build " (32 bytes)
@@ -188,6 +205,7 @@ effect(mmap) fn bt_match_pat1_at(b:int, len:int, pos:int) -> int =
   : 0;
 
 // Pattern 2: \bINFO Diagnostics uploaded: kind=[A-Za-z0-9._:-]+ lines=\d+ to_seq=\d+ url=https://vpn.globalsystem.cc/client_logs/upload$
+/// Matches noise filter pattern 2 at buffer offset.
 effect(mmap) fn bt_match_pat2_at(b:int, len:int, pos:int) -> int =
   let wb = pos == 0 ? 1 : (bt_is_word(bt_ub(b, pos - 1)) == 0 ? 1 : 0) in
   // Prefix "INFO Diagnostics uploaded: kind=" (32 bytes)
@@ -218,12 +236,14 @@ effect(mmap) fn bt_match_pat2_at(b:int, len:int, pos:int) -> int =
      bt_ub(b, suf + 48) == 111 && bt_ub(b, suf + 49) == 97 && bt_ub(b, suf + 50) == 100) ? 1 : 0
   : 0;
 
+/// Advances the noise filter scan by one offset.
 effect(mmap) fn bt_noise_scan_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? 1 :
   let b = bt_g64(cfg, 0) in
   let len = bt_g64(cfg, 8) in
   (bt_match_pat1_at(b, len, i) == 1 || bt_match_pat2_at(b, len, i) == 1) ? 1 : 0;
 
+/// Returns 1 if a telemetry line matches known noise patterns.
 effect(mmap) fn bt_is_noise(b:int, start:int, raw_len:int, cfg:int) -> int =
   // Verify trimmed slice
   let l0 = start in
@@ -236,6 +256,7 @@ effect(mmap) fn bt_is_noise(b:int, start:int, raw_len:int, cfg:int) -> int =
   iterate(bt_noise_scan_step, tlen - 32, 0, cfg + (u & 0));
 
 // --- Output header builder ---
+/// Appends the 'dev=' key literal to the output buffer.
 effect(mmap) fn bt_put_lit_eq_dev(ob:int, off:int) -> int =
   let u = bt_sb(ob, off + 0, 61) + bt_sb(ob, off + 1, 61) + bt_sb(ob, off + 2, 61) + bt_sb(ob, off + 3, 32) +
           bt_sb(ob, off + 4, 114) + bt_sb(ob, off + 5, 101) + bt_sb(ob, off + 6, 112) + bt_sb(ob, off + 7, 111) +
@@ -243,6 +264,7 @@ effect(mmap) fn bt_put_lit_eq_dev(ob:int, off:int) -> int =
           bt_sb(ob, off + 11, 100) + bt_sb(ob, off + 12, 101) + bt_sb(ob, off + 13, 118) + bt_sb(ob, off + 14, 61) in
   off + 15 + (u & 0);
 
+/// Appends a formatted key=value pair to the output buffer.
 effect(mmap) fn bt_put_kv(ob:int, off:int, c0:int, c1:int, c2:int, val:int, vlen:int, cfg:int) -> int =
   let u = bt_sb(ob, off, 32) + bt_sb(ob, off + 1, c0) + bt_sb(ob, off + 2, c1) +
           bt_sb(ob, off + 3, c2) + bt_sb(ob, off + 4, 61) in
@@ -251,6 +273,7 @@ effect(mmap) fn bt_put_kv(ob:int, off:int, c0:int, c1:int, c2:int, val:int, vlen
 
 // Build summary stdout line:
 // BRIDGE_TEL_OK salt=136380 kept=<K> dropped_noise=<D> events=<E> skip_disk=<S> dev=<dev> att=<att> bytes=<B>\n
+/// Emits the aggregated telemetry ingest summary line.
 effect(mmap) fn bt_emit_summary(sb:int, kept:int, dropped:int, events:int, skip:int, dev:int, dlen:int, att:int, alen:int, nbytes:int, cfg:int) -> int =
   let u0 = bt_sb(sb, 0, 66) + bt_sb(sb, 1, 82) + bt_sb(sb, 2, 73) + bt_sb(sb, 3, 68) +
            bt_sb(sb, 4, 71) + bt_sb(sb, 5, 69) + bt_sb(sb, 6, 95) + bt_sb(sb, 7, 84) +
@@ -294,15 +317,18 @@ effect(mmap) fn bt_emit_summary(sb:int, kept:int, dropped:int, events:int, skip:
 
 // --- Header & entry line parser ---
 // Check prefix of line b[start..start+l) against 3-byte tag
+/// Compares three consecutive bytes against a 3-byte literal.
 effect(mmap) fn bt_eq3(b:int, start:int, l:int, c0:int, c1:int, c2:int) -> int =
   (l >= 4 && bt_ub(b, start) == c0 && bt_ub(b, start + 1) == c1 && bt_ub(b, start + 2) == c2) ? 1 : 0;
 
 // Find index of '=' inside line, or -1
+/// Scans one byte looking for '=' in a key=value line.
 effect(mmap) fn bt_find_eq_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc :
   let b = bt_g64(cfg, 0) in
   bt_ub(b, i) == 61 ? i : acc;
 
+/// Locates the first '=' delimiter in a line slice.
 effect(mmap) fn bt_find_eq(b:int, start:int, l:int, cfg:int) -> int =
   let u = bt_p64(cfg, 0, b + start) in
   iterate(bt_find_eq_step, l, 0 - 1, cfg + (u & 0));
@@ -323,6 +349,7 @@ effect(mmap) fn bt_find_eq(b:int, start:int, l:int, cfg:int) -> int =
 //  96: out_len
 // 104: hdr_written
 
+/// Parses and validates one telemetry stream header line.
 effect(mmap) fn bt_handle_header_line(mem:int, lstart:int, llen:int, st:int, cfg:int) -> int =
   let path_buf = mem + 114688 in
   let dev_buf = mem + 114944 in
@@ -366,6 +393,7 @@ effect(mmap) fn bt_handle_header_line(mem:int, lstart:int, llen:int, st:int, cfg
     bt_p64(st, 72, ev) & 0 :
   0;
 
+/// Ensures a valid header has been seen before body ingestion.
 effect(mmap) fn bt_ensure_hdr(mem:int, st:int, cfg:int) -> int =
   bt_g64(st, 104) != 0 ? bt_g64(st, 96) :
   let ob = mem + 65536 in
@@ -379,6 +407,7 @@ effect(mmap) fn bt_ensure_hdr(mem:int, st:int, cfg:int) -> int =
   let u = bt_sb(ob, p5, 10) + bt_p64(st, 96, p5 + 1) + bt_p64(st, 104, 1) in
   p5 + 1 + (u & 0);
 
+/// Parses and aggregates one telemetry body record line.
 effect(mmap) fn bt_handle_body_line(mem:int, lstart:int, llen:int, st:int, cfg:int) -> int =
   llen == 0 ? 0 :
   bt_is_noise(mem, lstart, llen, cfg) == 1 ?
@@ -392,12 +421,14 @@ effect(mmap) fn bt_handle_body_line(mem:int, lstart:int, llen:int, st:int, cfg:i
           bt_p64(st, 80, bt_g64(st, 80) + 1) in
   u & 0;
 
+/// Routes a single line to header or body handling.
 effect(mmap) fn bt_process_line(mem:int, lstart:int, raw_len:int, st:int, cfg:int) -> int =
   let llen = (raw_len > 0 && bt_ub(mem, lstart + raw_len - 1) == 13) ? (raw_len - 1) : raw_len in
   bt_g64(st, 16) == 0 ?
     bt_handle_header_line(mem, lstart, llen, st, cfg) :
     bt_handle_body_line(mem, lstart, llen, st, cfg);
 
+/// Splits and processes one newline-delimited line from buffer.
 effect(mmap) fn bt_scan_step(acc:int, i:int, mem:int) -> int =
   let st = mem + 116608 in
   let cfg = mem + 116352 in
@@ -411,6 +442,7 @@ effect(mmap) fn bt_scan_step(acc:int, i:int, mem:int) -> int =
   acc + ((_h + _u) & 0);
 
 // Read stdin loop up to 65536 bytes
+/// Reads and processes one chunk from the input descriptor.
 effect(read, mmap) fn bt_read_step(acc:int, i:int, mem:int) -> int =
   let st = mem + 116608 in
   let done = bt_g64(st, 112) in
