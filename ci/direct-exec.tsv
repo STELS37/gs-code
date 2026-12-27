@@ -338,3 +338,6 @@ gs-egress-exec-wal-compact-relpath	default	64	.gs-cache/cas/gs_egress_exec.elf	-
 gs-egress-exec-wal-compact-thr0	default	64	.gs-cache/cas/gs_egress_exec.elf	--wal-compact	--threshold-bytes	0
 de3-server-fs-indexd-guard-selftest	default	0	.gs-cache/cas/de3_server_fs_indexd_guard.elf	--selftest
 de3-mcp-fleet-sync-guard-selftest	default	0	.gs-cache/cas/de3_mcp_fleet_sync_guard.elf	--selftest
+de3-logistics-business-command-dispatch-guard-selftest	default	0	.gs-cache/cas/.elf	--selftest
+de3-office-tender-b2b-auth-guard-selftest	default	0	.gs-cache/cas/.elf	--selftest
+de3-tender-session-alert-guard-selftest	default	0	.gs-cache/cas/.elf	--selftest
