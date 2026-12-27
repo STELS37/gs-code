@@ -239,7 +239,7 @@ effect(mmap, openat, read, fstat, unlinkat, close) fn vpc_process_entry(dfd:int,
   (vpc_match_name(name_p) == 0 ? 0 :
    (let fd = vpc_openat_ro_nf(dfd, name_p) in
     fd < 0 ? 0 :
-    (let sr = k_fx_fstat(fd, st) in
+    (let sr = sys_fstat(fd, st) in
      let _cl = vpc_close(fd) in
      sr != 0 ? (0 + (_cl & 0)) :
      (let mode = vpc_u32(st, 24) in
