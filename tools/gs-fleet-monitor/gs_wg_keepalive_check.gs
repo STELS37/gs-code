@@ -8498,6 +8498,128 @@ effect(fs_rw) fn wgk_run_aap_pf(ac: int) -> int =
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_aap_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 
+// === Batch F (#25): logistics-business-guardian@{alexandra,oleg,olga}.service read-only O_NOFOLLOW preflight ===
+
+/// Match --logistics-guardian-preflight CLI flag.
+fn wgk_is_lbg_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 99 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 100 && (cli_argv_byte(idx, 17) & 255) == 105 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 110 && wgk_is_pf_tail(idx, 20) == 1) ? 1 : 0;
+
+/// Match --logistics-guardian-preflight-selftest CLI flag.
+fn wgk_is_lbg_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 103 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 105 && (cli_argv_byte(idx, 9) & 255) == 99 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 103 && (cli_argv_byte(idx, 13) & 255) == 117 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 100 && (cli_argv_byte(idx, 17) & 255) == 105 && (cli_argv_byte(idx, 18) & 255) == 97 && (cli_argv_byte(idx, 19) & 255) == 110 && wgk_is_pf_st_tail(idx, 20) == 1) ? 1 : 0;
+
+/// Write default logistics-business-guardian@.service script path (0 symlinks, 0 B read).
+effect(fs_rw) fn wgk_wr_lbg_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7453294859394248495) +
+  buf_set_u64(p, 8, 7867070994894320489) +
+  buf_set_u64(p, 16, 8371473062203321953) +
+  buf_set_u64(p, 24, 3420879120222875759) +
+  buf_set_u64(p, 32, 8315179149160113522) +
+  buf_set_u64(p, 40, 7365749564897833263) +
+  buf_set_u64(p, 48, 4063996608656793954) +
+  buf_set_u64(p, 56, 3618423713469314100) +
+  buf_set_u64(p, 64, 3617857671860860261) +
+  buf_set_u64(p, 72, 3616727369629590582) +
+  buf_set_u64(p, 80, 7305798909049122611) +
+  buf_set_u64(p, 88, 8243108361132920096) +
+  buf_set_u64(p, 96, 8391166423691177843) +
+  buf_set_u64(p, 104, 7020655853001991017) +
+  buf_set_u64(p, 112, 7018986666894452071) +
+  buf_set_u64(p, 120, 7595160677449491826) +
+  buf_set_u64(p, 128, 7074982882832246126) +
+  buf_set_u64(p, 136, 6877967935406175093) +
+  buf_set_u64(p, 144, 7953754297049642343) +
+  buf_set_u64(p, 152, 7305798977971385183) +
+  wgk_sb(p, 160, 46) +
+  wgk_sb(p, 161, 112) +
+  wgk_sb(p, 162, 121) +
+  wgk_sb(p, 163, 0) in
+  163 + (_w & 0);
+
+/// Write default logistics-business-guardian@alexandra.service WorkingDirectory path.
+effect(fs_rw) fn wgk_wr_lbg_dir(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7378707289000473135) +
+  buf_set_u64(p, 8, 7020655990658130793) +
+  buf_set_u64(p, 16, 7453294859377599847) +
+  buf_set_u64(p, 24, 7002942816392606569) +
+  buf_set_u64(p, 32, 7021785194268484972) +
+  buf_set_u64(p, 40, 8245923128180564783) +
+  buf_set_u64(p, 48, 7953770793918345081) +
+  wgk_sb(p, 56, 100) +
+  wgk_sb(p, 57, 114) +
+  wgk_sb(p, 58, 97) +
+  wgk_sb(p, 59, 0) in
+  59 + (_w & 0);
+
+/// Execute read-only O_NOFOLLOW preflight for logistics-business-guardian@.service (2/2 checks, --bin omitted because /usr/bin/python3 is symlink, 0 bytes read).
+effect(fs_rw) fn wgk_lbg_pf_exec(scrp: int, dirp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"logistics_guardian_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(dirp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"logistics_guardian_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      let o = sys_write(1, "{\"mode\":\"logistics_guardian_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+      sys_exit(0 + (o & 0))
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --logistics-guardian-preflight.
+effect(fs_rw) fn wgk_run_lbg_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_lbg_scr(p) in
+  let ok0 = (n0 == 163 && wgk_ub(p, 0) == 47 && wgk_ub(p, 163) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_lbg_dir(p) in
+  let ok1 = (n1 == 59 && wgk_ub(p, 0) == 47 && wgk_ub(p, 59) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok2 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok3 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok4 = (wgk_pf_check_ro_nofollow(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let ok5 = (wgk_mm_check_dir(p) == 2) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_LOGISTICS_GUARDIAN_PREFLIGHT_SELFTEST=PASS 6/6\n", 50) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_LOGISTICS_GUARDIAN_PREFLIGHT_SELFTEST=FAIL\n", 46) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --logistics-guardian-preflight (--dry-run, --script, --work-dir; --bin omitted) and dispatch read-only check.
+effect(fs_rw) fn wgk_run_lbg_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_lbg_scr(scrp) in
+  let _d1 = wgk_wr_lbg_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(dirp, st, i + 1) in
+          (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : wgk_s32(st, 156, 1)
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_lbg_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
+
+
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
@@ -8604,4 +8726,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_ctb_pf(1) == 1) ? wgk_run_ctb_pf(ac) :
   (ac == 2 && wgk_is_aap_pf_st(1) == 1) ? wgk_run_aap_pf_st() :
   (ac >= 2 && wgk_is_aap_pf(1) == 1) ? wgk_run_aap_pf(ac) :
+  (ac == 2 && wgk_is_lbg_pf_st(1) == 1) ? wgk_run_lbg_pf_st() :
+  (ac >= 2 && wgk_is_lbg_pf(1) == 1) ? wgk_run_lbg_pf(ac) :
   wgk_emit_invalid();
