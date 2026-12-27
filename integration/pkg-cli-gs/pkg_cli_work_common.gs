@@ -200,74 +200,74 @@ fn s256_hex_step(acc:int, i:int, c:int) -> int =
 effect(mmap)
 /// Initializes the first segment of the PRP lookup pool.
 fn init_prp_pool_0(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 429056, 7022078772697526319) in
-  let w1 = bslice_put_u64_le_ret(w0, 429064, 29548) in
-  let w2 = bslice_put_u64_le_ret(w1, 429072, 7022078772697526319) in
-  let w3 = bslice_put_u64_le_ret(w2, 429080, 3346294868894774124) in
-  let w4 = bslice_put_u64_le_ret(w3, 429088, 0) in
-  let w5 = bslice_put_u64_le_ret(w4, 429096, 7022078772697526319) in
-  let w6 = bslice_put_u64_le_ret(w5, 429104, 3109740) in
-  let w7 = bslice_put_u64_le_ret(w6, 429112, 474316237358) in
-  let w8 = bslice_put_u64_le_ret(w7, 429120, 4189021028785791611) in
-  let w9 = bslice_put_u64_le_ret(w8, 429128, 8246140857220036386) in
-  let w10 = bslice_put_u64_le_ret(w9, 429136, 3180223452681302127) in
-  let w11 = bslice_put_u64_le_ret(w10, 429144, 2482456962322952994) in
-  let w12 = bslice_put_u64_le_ret(w11, 429152, 8317990660740227642) in
-  let w13 = bslice_put_u64_le_ret(w12, 429160, 7953752912891634789) in
-  let w14 = bslice_put_u64_le_ret(w13, 429168, 4189020869821362020) in
-  let w15 = bslice_put_u64_le_ret(w14, 429176, 34) in
-  let w16 = bslice_put_u64_le_ret(w15, 429184, 8027775661515090978) in
-  let w17 = bslice_put_u64_le_ret(w16, 429192, 8531350561545134706) in
-  let w18 = bslice_put_u64_le_ret(w17, 429200, 16363406360146793) in
-  let w19 = bslice_put_u64_le_ret(w18, 429208, 7310874250626346109) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 429056, 7022078772697526319) in
+  let _u2 = buf_set_u64(b, 429064, 29548) in
+  let _u3 = buf_set_u64(b, 429072, 7022078772697526319) in
+  let _u4 = buf_set_u64(b, 429080, 3346294868894774124) in
+  let _u5 = buf_set_u64(b, 429088, 0) in
+  let _u6 = buf_set_u64(b, 429096, 7022078772697526319) in
+  let _u7 = buf_set_u64(b, 429104, 3109740) in
+  let _u8 = buf_set_u64(b, 429112, 474316237358) in
+  let _u9 = buf_set_u64(b, 429120, 4189021028785791611) in
+  let _u10 = buf_set_u64(b, 429128, 8246140857220036386) in
+  let _u11 = buf_set_u64(b, 429136, 3180223452681302127) in
+  let _u12 = buf_set_u64(b, 429144, 2482456962322952994) in
+  let _u13 = buf_set_u64(b, 429152, 8317990660740227642) in
+  let _u14 = buf_set_u64(b, 429160, 7953752912891634789) in
+  let _u15 = buf_set_u64(b, 429168, 4189020869821362020) in
+  let _u16 = buf_set_u64(b, 429176, 34) in
+  let _u17 = buf_set_u64(b, 429184, 8027775661515090978) in
+  let _u18 = buf_set_u64(b, 429192, 8531350561545134706) in
+  let _u19 = buf_set_u64(b, 429200, 16363406360146793) in
+  let _u20 = buf_set_u64(b, 429208, 7310874250626346109) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes the second segment of the PRP lookup pool.
 fn init_prp_pool_1(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 429216, 975336563) in
-  let w1 = bslice_put_u64_le_ret(w0, 429224, 2685) in
-  let w2 = bslice_put_u64_le_ret(w1, 429232, 7022364309382498939) in
-  let w3 = bslice_put_u64_le_ret(w2, 429240, 8080056115514275188) in
-  let w4 = bslice_put_u64_le_ret(w3, 429248, 2478217241425899378) in
-  let w5 = bslice_put_u64_le_ret(w4, 429256, 7164770856388790828) in
-  let w6 = bslice_put_u64_le_ret(w5, 429264, 755232796572807016) in
-  let w7 = bslice_put_u64_le_ret(w6, 429272, 8531350560016703520) in
-  let w8 = bslice_put_u64_le_ret(w7, 429280, 2322206415573840745) in
-  let w9 = bslice_put_u64_le_ret(w8, 429288, 0) in
-  let w10 = bslice_put_u64_le_ret(w9, 429296, 2314861394662531082) in
-  let w11 = bslice_put_u64_le_ret(w10, 429304, 7378707516632426530) in
-  let w12 = bslice_put_u64_le_ret(w11, 429312, 37521809630281) in
-  let w13 = bslice_put_u64_le_ret(w12, 429320, 175966754) in
-  let w14 = bslice_put_u64_le_ret(w13, 429328, 8027775661514969927) in
-  let w15 = bslice_put_u64_le_ret(w14, 429336, 7306930285074129010) in
-  let w16 = bslice_put_u64_le_ret(w15, 429344, 7309955058905397860) in
-  let w17 = bslice_put_u64_le_ret(w16, 429352, 7142820508308890721) in
-  let w18 = bslice_put_u64_le_ret(w17, 429360, 7647240184772326005) in
-  let w19 = bslice_put_u64_le_ret(w18, 429368, 6998712986654373231) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 429216, 975336563) in
+  let _u2 = buf_set_u64(b, 429224, 2685) in
+  let _u3 = buf_set_u64(b, 429232, 7022364309382498939) in
+  let _u4 = buf_set_u64(b, 429240, 8080056115514275188) in
+  let _u5 = buf_set_u64(b, 429248, 2478217241425899378) in
+  let _u6 = buf_set_u64(b, 429256, 7164770856388790828) in
+  let _u7 = buf_set_u64(b, 429264, 755232796572807016) in
+  let _u8 = buf_set_u64(b, 429272, 8531350560016703520) in
+  let _u9 = buf_set_u64(b, 429280, 2322206415573840745) in
+  let _u10 = buf_set_u64(b, 429288, 0) in
+  let _u11 = buf_set_u64(b, 429296, 2314861394662531082) in
+  let _u12 = buf_set_u64(b, 429304, 7378707516632426530) in
+  let _u13 = buf_set_u64(b, 429312, 37521809630281) in
+  let _u14 = buf_set_u64(b, 429320, 175966754) in
+  let _u15 = buf_set_u64(b, 429328, 8027775661514969927) in
+  let _u16 = buf_set_u64(b, 429336, 7306930285074129010) in
+  let _u17 = buf_set_u64(b, 429344, 7309955058905397860) in
+  let _u18 = buf_set_u64(b, 429352, 7142820508308890721) in
+  let _u19 = buf_set_u64(b, 429360, 7647240184772326005) in
+  let _u20 = buf_set_u64(b, 429368, 6998712986654373231) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes the third segment of the PRP lookup pool.
 fn init_prp_pool_2(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 429376, 7307502048463840366) in
-  let w1 = bslice_put_u64_le_ret(w0, 429384, 751654054884614263) in
-  let w2 = bslice_put_u64_le_ret(w1, 429392, 0) in
-  let w3 = bslice_put_u64_le_ret(w2, 429400, 2334106421097295433) in
-  let w4 = bslice_put_u64_le_ret(w3, 429408, 8462952472512590447) in
-  let w5 = bslice_put_u64_le_ret(w4, 429416, 8028264827789014128) in
-  let w6 = bslice_put_u64_le_ret(w5, 429424, 7309940795038921333) in
-  let w7 = bslice_put_u64_le_ret(w6, 429432, 44634894179) in
-  let w8 = bslice_put_u64_le_ret(w7, 429440, 8367798494427701574) in
-  let w9 = bslice_put_u64_le_ret(w8, 429448, 7163377007770804335) in
-  let w10 = bslice_put_u64_le_ret(w9, 429456, 8243117977749974113) in
-  let w11 = bslice_put_u64_le_ret(w10, 429464, 2329283636998924659) in
-  let w12 = bslice_put_u64_le_ret(w11, 429472, 8030604370098941815) in
-  let w13 = bslice_put_u64_le_ret(w12, 429480, 11460607700848) in
-  let w14 = bslice_put_u64_le_ret(w13, 429488, 3978425819141910832) in
-  let w15 = bslice_put_u64_le_ret(w14, 429496, 7378413942531504440) in
-  let w16 = bslice_put_u64_le_ret(w15, 429504, 0) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16;
+  let _u1 = buf_set_u64(b, 429376, 7307502048463840366) in
+  let _u2 = buf_set_u64(b, 429384, 751654054884614263) in
+  let _u3 = buf_set_u64(b, 429392, 0) in
+  let _u4 = buf_set_u64(b, 429400, 2334106421097295433) in
+  let _u5 = buf_set_u64(b, 429408, 8462952472512590447) in
+  let _u6 = buf_set_u64(b, 429416, 8028264827789014128) in
+  let _u7 = buf_set_u64(b, 429424, 7309940795038921333) in
+  let _u8 = buf_set_u64(b, 429432, 44634894179) in
+  let _u9 = buf_set_u64(b, 429440, 8367798494427701574) in
+  let _u10 = buf_set_u64(b, 429448, 7163377007770804335) in
+  let _u11 = buf_set_u64(b, 429456, 8243117977749974113) in
+  let _u12 = buf_set_u64(b, 429464, 2329283636998924659) in
+  let _u13 = buf_set_u64(b, 429472, 8030604370098941815) in
+  let _u14 = buf_set_u64(b, 429480, 11460607700848) in
+  let _u15 = buf_set_u64(b, 429488, 3978425819141910832) in
+  let _u16 = buf_set_u64(b, 429496, 7378413942531504440) in
+  let _u17 = buf_set_u64(b, 429504, 0) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes the full PRP lookup pool buffer.
@@ -287,135 +287,135 @@ fn step_s256_cp64(b:int, i:int) -> int =
 effect(mmap)
 /// Initializes the first segment of the RVC lookup pool.
 fn init_rvc_pool_0(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 429568, 8320230340222612015) in
-  let w1 = bslice_put_u64_le_ret(w0, 429576, 0) in
-  let w2 = bslice_put_u64_le_ret(w1, 429584, 8320230340222612015) in
-  let w3 = bslice_put_u64_le_ret(w2, 429592, 47) in
-  let w4 = bslice_put_u64_le_ret(w3, 429600, 8320230340222612015) in
-  let w5 = bslice_put_u64_le_ret(w4, 429608, 51060407545391) in
-  let w6 = bslice_put_u64_le_ret(w5, 429616, 8390321989971440175) in
-  let w7 = bslice_put_u64_le_ret(w6, 429624, 115) in
-  let w8 = bslice_put_u64_le_ret(w7, 429632, 8390321989971440175) in
-  let w9 = bslice_put_u64_le_ret(w8, 429640, 12147) in
-  let w10 = bslice_put_u64_le_ret(w9, 429648, 8390321989971440175) in
-  let w11 = bslice_put_u64_le_ret(w10, 429656, 13071464331620211) in
-  let w12 = bslice_put_u64_le_ret(w11, 429664, 8319683848551211643) in
-  let w13 = bslice_put_u64_le_ret(w12, 429672, 7307502048463960610) in
-  let w14 = bslice_put_u64_le_ret(w13, 429680, 7309942718126646647) in
-  let w15 = bslice_put_u64_le_ret(w14, 429688, 4189020870106507638) in
-  let w16 = bslice_put_u64_le_ret(w15, 429696, 34) in
-  let w17 = bslice_put_u64_le_ret(w16, 429704, 7953758699403750434) in
-  let w18 = bslice_put_u64_le_ret(w17, 429712, 2479358456530954612) in
-  let w19 = bslice_put_u64_le_ret(w18, 429720, 8762) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 429568, 8320230340222612015) in
+  let _u2 = buf_set_u64(b, 429576, 0) in
+  let _u3 = buf_set_u64(b, 429584, 8320230340222612015) in
+  let _u4 = buf_set_u64(b, 429592, 47) in
+  let _u5 = buf_set_u64(b, 429600, 8320230340222612015) in
+  let _u6 = buf_set_u64(b, 429608, 51060407545391) in
+  let _u7 = buf_set_u64(b, 429616, 8390321989971440175) in
+  let _u8 = buf_set_u64(b, 429624, 115) in
+  let _u9 = buf_set_u64(b, 429632, 8390321989971440175) in
+  let _u10 = buf_set_u64(b, 429640, 12147) in
+  let _u11 = buf_set_u64(b, 429648, 8390321989971440175) in
+  let _u12 = buf_set_u64(b, 429656, 13071464331620211) in
+  let _u13 = buf_set_u64(b, 429664, 8319683848551211643) in
+  let _u14 = buf_set_u64(b, 429672, 7307502048463960610) in
+  let _u15 = buf_set_u64(b, 429680, 7309942718126646647) in
+  let _u16 = buf_set_u64(b, 429688, 4189020870106507638) in
+  let _u17 = buf_set_u64(b, 429696, 34) in
+  let _u18 = buf_set_u64(b, 429704, 7953758699403750434) in
+  let _u19 = buf_set_u64(b, 429712, 2479358456530954612) in
+  let _u20 = buf_set_u64(b, 429720, 8762) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes the second segment of the RVC lookup pool.
 fn init_rvc_pool_1(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 429728, 8316308364994948130) in
-  let w1 = bslice_put_u64_le_ret(w0, 429736, 249685765993) in
-  let w2 = bslice_put_u64_le_ret(w1, 429744, 8245924219001578028) in
-  let w3 = bslice_put_u64_le_ret(w2, 429752, 7599372962113468962) in
-  let w4 = bslice_put_u64_le_ret(w3, 429760, 63919556094323) in
-  let w5 = bslice_put_u64_le_ret(w4, 429768, 8319683848551211643) in
-  let w6 = bslice_put_u64_le_ret(w5, 429776, 7307502048463960610) in
-  let w7 = bslice_put_u64_le_ret(w6, 429784, 7953675989863916919) in
-  let w8 = bslice_put_u64_le_ret(w7, 429792, 2484643539048163427) in
-  let w9 = bslice_put_u64_le_ret(w8, 429800, 7957695010998478194) in
-  let w10 = bslice_put_u64_le_ret(w9, 429808, 14882) in
-  let w11 = bslice_put_u64_le_ret(w10, 429816, 8026661800519019645) in
-  let w12 = bslice_put_u64_le_ret(w11, 429824, 6573604485099775590) in
-  let w13 = bslice_put_u64_le_ret(w12, 429832, 7953758699403750493) in
-  let w14 = bslice_put_u64_le_ret(w13, 429840, 2479358456530954612) in
-  let w15 = bslice_put_u64_le_ret(w14, 429848, 8762) in
-  let w16 = bslice_put_u64_le_ret(w15, 429856, 7307502048463957026) in
-  let w17 = bslice_put_u64_le_ret(w16, 429864, 37633080445303) in
-  let w18 = bslice_put_u64_le_ret(w17, 429872, 687394) in
-  let w19 = bslice_put_u64_le_ret(w18, 429880, 8319683848551211643) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 429728, 8316308364994948130) in
+  let _u2 = buf_set_u64(b, 429736, 249685765993) in
+  let _u3 = buf_set_u64(b, 429744, 8245924219001578028) in
+  let _u4 = buf_set_u64(b, 429752, 7599372962113468962) in
+  let _u5 = buf_set_u64(b, 429760, 63919556094323) in
+  let _u6 = buf_set_u64(b, 429768, 8319683848551211643) in
+  let _u7 = buf_set_u64(b, 429776, 7307502048463960610) in
+  let _u8 = buf_set_u64(b, 429784, 7953675989863916919) in
+  let _u9 = buf_set_u64(b, 429792, 2484643539048163427) in
+  let _u10 = buf_set_u64(b, 429800, 7957695010998478194) in
+  let _u11 = buf_set_u64(b, 429808, 14882) in
+  let _u12 = buf_set_u64(b, 429816, 8026661800519019645) in
+  let _u13 = buf_set_u64(b, 429824, 6573604485099775590) in
+  let _u14 = buf_set_u64(b, 429832, 7953758699403750493) in
+  let _u15 = buf_set_u64(b, 429840, 2479358456530954612) in
+  let _u16 = buf_set_u64(b, 429848, 8762) in
+  let _u17 = buf_set_u64(b, 429856, 7307502048463957026) in
+  let _u18 = buf_set_u64(b, 429864, 37633080445303) in
+  let _u19 = buf_set_u64(b, 429872, 687394) in
+  let _u20 = buf_set_u64(b, 429880, 8319683848551211643) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes the third segment of the RVC lookup pool.
 fn init_rvc_pool_2(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 429888, 8098988783378250274) in
-  let w1 = bslice_put_u64_le_ret(w0, 429896, 7309942718126646644) in
-  let w2 = bslice_put_u64_le_ret(w1, 429904, 4189020870106507638) in
-  let w3 = bslice_put_u64_le_ret(w2, 429912, 34) in
-  let w4 = bslice_put_u64_le_ret(w3, 429920, 8319683848551211643) in
-  let w5 = bslice_put_u64_le_ret(w4, 429928, 8098988783378250274) in
-  let w6 = bslice_put_u64_le_ret(w5, 429936, 7309942718126646644) in
-  let w7 = bslice_put_u64_le_ret(w6, 429944, 4189032028197579126) in
-  let w8 = bslice_put_u64_le_ret(w7, 429952, 8389750278319186476) in
-  let w9 = bslice_put_u64_le_ret(w8, 429960, 4189025448170644329) in
-  let w10 = bslice_put_u64_le_ret(w9, 429968, 34) in
-  let w11 = bslice_put_u64_le_ret(w10, 429976, 7594585633987898402) in
-  let w12 = bslice_put_u64_le_ret(w11, 429984, 2484679924669183088) in
-  let w13 = bslice_put_u64_le_ret(w12, 429992, 7226438354537440626) in
-  let w14 = bslice_put_u64_le_ret(w13, 430000, 2243106) in
-  let w15 = bslice_put_u64_le_ret(w14, 430008, 8463496752511724578) in
-  let w16 = bslice_put_u64_le_ret(w15, 430016, 7305792289362289267) in
-  let w17 = bslice_put_u64_le_ret(w16, 430024, 9033514014241813616) in
-  let w18 = bslice_put_u64_le_ret(w17, 430032, 10) in
-  let w19 = bslice_put_u64_le_ret(w18, 430040, 5293811390629638690) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 429888, 8098988783378250274) in
+  let _u2 = buf_set_u64(b, 429896, 7309942718126646644) in
+  let _u3 = buf_set_u64(b, 429904, 4189020870106507638) in
+  let _u4 = buf_set_u64(b, 429912, 34) in
+  let _u5 = buf_set_u64(b, 429920, 8319683848551211643) in
+  let _u6 = buf_set_u64(b, 429928, 8098988783378250274) in
+  let _u7 = buf_set_u64(b, 429936, 7309942718126646644) in
+  let _u8 = buf_set_u64(b, 429944, 4189032028197579126) in
+  let _u9 = buf_set_u64(b, 429952, 8389750278319186476) in
+  let _u10 = buf_set_u64(b, 429960, 4189025448170644329) in
+  let _u11 = buf_set_u64(b, 429968, 34) in
+  let _u12 = buf_set_u64(b, 429976, 7594585633987898402) in
+  let _u13 = buf_set_u64(b, 429984, 2484679924669183088) in
+  let _u14 = buf_set_u64(b, 429992, 7226438354537440626) in
+  let _u15 = buf_set_u64(b, 430000, 2243106) in
+  let _u16 = buf_set_u64(b, 430008, 8463496752511724578) in
+  let _u17 = buf_set_u64(b, 430016, 7305792289362289267) in
+  let _u18 = buf_set_u64(b, 430024, 9033514014241813616) in
+  let _u19 = buf_set_u64(b, 430032, 10) in
+  let _u20 = buf_set_u64(b, 430040, 5293811390629638690) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes the fourth segment of the RVC lookup pool.
 fn init_rvc_pool_3(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 430048, 8804) in
-  let w1 = bslice_put_u64_le_ret(w0, 430056, 7598819836007117602) in
-  let w2 = bslice_put_u64_le_ret(w1, 430064, 2466321577946466403) in
-  let w3 = bslice_put_u64_le_ret(w2, 430072, 8245940423039799877) in
-  let w4 = bslice_put_u64_le_ret(w3, 430080, 8603398620390236267) in
-  let w5 = bslice_put_u64_le_ret(w4, 430088, 2334102023183623712) in
-  let w6 = bslice_put_u64_le_ret(w5, 430096, 7598542776302595956) in
-  let w7 = bslice_put_u64_le_ret(w6, 430104, 7596850692080301171) in
-  let w8 = bslice_put_u64_le_ret(w7, 430112, 11516626362723) in
-  let w9 = bslice_put_u64_le_ret(w8, 430120, 8245940423039799877) in
-  let w10 = bslice_put_u64_le_ret(w9, 430128, 8317990652099108971) in
-  let w11 = bslice_put_u64_le_ret(w10, 430136, 7956017156253884517) in
-  let w12 = bslice_put_u64_le_ret(w11, 430144, 8533873931993423975) in
-  let w13 = bslice_put_u64_le_ret(w12, 430152, 8531350552572423265) in
-  let w14 = bslice_put_u64_le_ret(w13, 430160, 11425845568873) in
-  let w15 = bslice_put_u64_le_ret(w14, 430168, 8245940423039799877) in
-  let w16 = bslice_put_u64_le_ret(w15, 430176, 8317990652099108971) in
-  let w17 = bslice_put_u64_le_ret(w16, 430184, 8603398620390236261) in
-  let w18 = bslice_put_u64_le_ret(w17, 430192, 2334116329619288608) in
-  let w19 = bslice_put_u64_le_ret(w18, 430200, 2334956331002456429) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 430048, 8804) in
+  let _u2 = buf_set_u64(b, 430056, 7598819836007117602) in
+  let _u3 = buf_set_u64(b, 430064, 2466321577946466403) in
+  let _u4 = buf_set_u64(b, 430072, 8245940423039799877) in
+  let _u5 = buf_set_u64(b, 430080, 8603398620390236267) in
+  let _u6 = buf_set_u64(b, 430088, 2334102023183623712) in
+  let _u7 = buf_set_u64(b, 430096, 7598542776302595956) in
+  let _u8 = buf_set_u64(b, 430104, 7596850692080301171) in
+  let _u9 = buf_set_u64(b, 430112, 11516626362723) in
+  let _u10 = buf_set_u64(b, 430120, 8245940423039799877) in
+  let _u11 = buf_set_u64(b, 430128, 8317990652099108971) in
+  let _u12 = buf_set_u64(b, 430136, 7956017156253884517) in
+  let _u13 = buf_set_u64(b, 430144, 8533873931993423975) in
+  let _u14 = buf_set_u64(b, 430152, 8531350552572423265) in
+  let _u15 = buf_set_u64(b, 430160, 11425845568873) in
+  let _u16 = buf_set_u64(b, 430168, 8245940423039799877) in
+  let _u17 = buf_set_u64(b, 430176, 8317990652099108971) in
+  let _u18 = buf_set_u64(b, 430184, 8603398620390236261) in
+  let _u19 = buf_set_u64(b, 430192, 2334116329619288608) in
+  let _u20 = buf_set_u64(b, 430200, 2334956331002456429) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes the fifth segment of the RVC lookup pool.
 fn init_rvc_pool_4(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 430208, 7309462460549853807) in
-  let w1 = bslice_put_u64_le_ret(w0, 430216, 174351730) in
-  let w2 = bslice_put_u64_le_ret(w1, 430224, 8245940423039799877) in
-  let w3 = bslice_put_u64_le_ret(w2, 430232, 8317990652099108971) in
-  let w4 = bslice_put_u64_le_ret(w3, 430240, 7234307576302018661) in
-  let w5 = bslice_put_u64_le_ret(w4, 430248, 8318822993961645088) in
-  let w6 = bslice_put_u64_le_ret(w5, 430256, 7305794561370256233) in
-  let w7 = bslice_put_u64_le_ret(w6, 430264, 7885649433054179433) in
-  let w8 = bslice_put_u64_le_ret(w7, 430272, 2948256348857193) in
-  let w9 = bslice_put_u64_le_ret(w8, 430280, 8245940423039799877) in
-  let w10 = bslice_put_u64_le_ret(w9, 430288, 8603398620390236267) in
-  let w11 = bslice_put_u64_le_ret(w10, 430296, 7310309148815483695) in
-  let w12 = bslice_put_u64_le_ret(w11, 430304, 2338053650694168864) in
-  let w13 = bslice_put_u64_le_ret(w12, 430312, 7521983764435790189) in
-  let w14 = bslice_put_u64_le_ret(w13, 430320, 7809651266651582240) in
-  let w15 = bslice_put_u64_le_ret(w14, 430328, 2661) in
-  let w16 = bslice_put_u64_le_ret(w15, 430336, 8245940423039799877) in
-  let w17 = bslice_put_u64_le_ret(w16, 430344, 8603398620390236267) in
-  let w18 = bslice_put_u64_le_ret(w17, 430352, 7310309148815483695) in
-  let w19 = bslice_put_u64_le_ret(w18, 430360, 7953674037063412768) in
-  w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
+  let _u1 = buf_set_u64(b, 430208, 7309462460549853807) in
+  let _u2 = buf_set_u64(b, 430216, 174351730) in
+  let _u3 = buf_set_u64(b, 430224, 8245940423039799877) in
+  let _u4 = buf_set_u64(b, 430232, 8317990652099108971) in
+  let _u5 = buf_set_u64(b, 430240, 7234307576302018661) in
+  let _u6 = buf_set_u64(b, 430248, 8318822993961645088) in
+  let _u7 = buf_set_u64(b, 430256, 7305794561370256233) in
+  let _u8 = buf_set_u64(b, 430264, 7885649433054179433) in
+  let _u9 = buf_set_u64(b, 430272, 2948256348857193) in
+  let _u10 = buf_set_u64(b, 430280, 8245940423039799877) in
+  let _u11 = buf_set_u64(b, 430288, 8603398620390236267) in
+  let _u12 = buf_set_u64(b, 430296, 7310309148815483695) in
+  let _u13 = buf_set_u64(b, 430304, 2338053650694168864) in
+  let _u14 = buf_set_u64(b, 430312, 7521983764435790189) in
+  let _u15 = buf_set_u64(b, 430320, 7809651266651582240) in
+  let _u16 = buf_set_u64(b, 430328, 2661) in
+  let _u17 = buf_set_u64(b, 430336, 8245940423039799877) in
+  let _u18 = buf_set_u64(b, 430344, 8603398620390236267) in
+  let _u19 = buf_set_u64(b, 430352, 7310309148815483695) in
+  let _u20 = buf_set_u64(b, 430360, 7953674037063412768) in
+  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
 
 effect(mmap)
 /// Initializes the sixth segment of the RVC lookup pool.
 fn init_rvc_pool_5(b:int) -> int =
-  let w0 = bslice_put_u64_le_ret(b, 430368, 7020677651336489059) in
-  let w1 = bslice_put_u64_le_ret(w0, 430376, 7308324465885667702) in
-  let w2 = bslice_put_u64_le_ret(w1, 430384, 10) in
-  w0 + w1 + w2;
+  let _u1 = buf_set_u64(b, 430368, 7020677651336489059) in
+  let _u2 = buf_set_u64(b, 430376, 7308324465885667702) in
+  let _u3 = buf_set_u64(b, 430384, 10) in
+  b + b + b;
 
 effect(mmap)
 /// Initializes the full RVC lookup pool buffer.
