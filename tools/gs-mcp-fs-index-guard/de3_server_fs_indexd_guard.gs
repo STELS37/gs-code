@@ -14,15 +14,9 @@
 effect(mmap) fn fsig_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Perform fsig is selftest (effect: mmap).
-effect(mmap) fn fsig_is_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 // Exact 16-byte SQLite format 3 header: "SQLite format 3\0"
 /// Perform fsig is sqlite magic (effect: mmap).
-effect(mmap) fn fsig_is_sqlite_magic(b:int, n:int) -> int =
-  (n >= 16 &&
-   buf_u64(b, 0) == 7358993341780611411 &&
-   buf_u64(b, 8) == 14390908035101295) ? 1 : 0;
 
 /// Perform fsig check meta db (effect: openat, read, close, mmap).
 effect(openat, read, close, mmap) fn fsig_check_meta_db(rfd:int, buf:int) -> int =
@@ -30,7 +24,7 @@ effect(openat, read, close, mmap) fn fsig_check_meta_db(rfd:int, buf:int) -> int
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
-    (fsig_is_sqlite_magic(buf, n) == 1 ? 0 : 1) + (_c & 0)
+    (bslice_is_sqlite3_magic(buf, n) == 1 ? 0 : 1) + (_c & 0)
   );
 
 /// Perform fsig check content db (effect: openat, read, close, mmap).
@@ -39,7 +33,7 @@ effect(openat, read, close, mmap) fn fsig_check_content_db(rfd:int, buf:int) -> 
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
-    (fsig_is_sqlite_magic(buf, n) == 1 ? 0 : 1) + (_c & 0)
+    (bslice_is_sqlite3_magic(buf, n) == 1 ? 0 : 1) + (_c & 0)
   );
 
 /// Perform fsig check daemon py (effect: openat, read, close).
@@ -75,10 +69,10 @@ effect(mmap, write, exit_group) fn fsig_selftest(buf:int) -> int =
   let _0 = buf_set_u64(buf, 0, 7358993341780611411) & 0 in
   let _1 = buf_set_u64(buf, 8, 14390908035101295) & 0 in
   let z = (_0 + _1) & 0 in
-  let ok0 = fsig_is_sqlite_magic(buf, 16 + z) in
-  let bad0 = fsig_is_sqlite_magic(buf, 15) in
+  let ok0 = bslice_is_sqlite3_magic(buf, 16 + z) in
+  let bad0 = bslice_is_sqlite3_magic(buf, 15) in
   let _b = fsig_sb(buf, 15, 65) in
-  let bad1 = fsig_is_sqlite_magic(buf, 16 + (_b & 0)) in
+  let bad1 = bslice_is_sqlite3_magic(buf, 16 + (_b & 0)) in
   (ok0 == 1 && bad0 == 0 && bad1 == 0) ? (
     let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_server_fs_indexd_guard\",\"salt\":136940,\"selftest\":\"PASS\"}\n", 81) in
     sys_exit(0 + (w & 0))
@@ -92,7 +86,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let buf = sys_mmap_rw(8192) in
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
-  (argc == 2 && fsig_is_selftest(cli_argv_ptr(1)) == 1) ? fsig_selftest(buf) :
+  (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? fsig_selftest(buf) :
   argc == 1 ? fsig_check_root(sys_openat(0 - 100, "/var/tmp/server-fs-index\0", 196608, 0), 1, buf) :
   argc == 2 ? fsig_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_server_fs_indexd_guard\",\"salt\":136940,\"state\":\"ARGS_ERR\"}\n", 83) in

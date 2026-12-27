@@ -21,8 +21,6 @@ effect(mmap) fn cmr_is_selftest(p:int) -> int =
    cmr_ub(p, 9) == 116 && cmr_ub(p, 10) == 0) ? 1 : 0;
 
 /// Checks whether buffer starts with the SQLite 3 format header magic.
-effect(mmap) fn cmr_is_sqlite3(b:int, n:int) -> int =
-  (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;
 
 /// Validates carrier memory SQLite database header under root fd rfd.
 effect(openat, read, close, mmap) fn cmr_check_db_fd(rfd:int, buf:int) -> int =
@@ -30,7 +28,7 @@ effect(openat, read, close, mmap) fn cmr_check_db_fd(rfd:int, buf:int) -> int =
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 16) in
     let _c = sys_close(fd) in
-    (cmr_is_sqlite3(buf, n) == 1 ? 0 : 1) + (_c & 0)
+    (bslice_is_sqlite3_magic(buf, n) == 1 ? 0 : 1) + (_c & 0)
   );
 
 /// Validates optional carrier memory reconcile artifact slot 0.
@@ -67,10 +65,10 @@ effect(openat, read, close, mmap, write, exit_group) fn cmr_check_root(rfd:int, 
 /// Runs built-in self-tests for carrier memory reconcile guard checks.
 effect(mmap, write, exit_group) fn cmr_selftest(buf:int) -> int =
   let _a = buf_set_u64(buf, 0, 7358993341780611411) + buf_set_u64(buf, 8, 14390908035101295) in
-  let ok0 = cmr_is_sqlite3(buf, 16 + (_a & 0)) in
+  let ok0 = bslice_is_sqlite3_magic(buf, 16 + (_a & 0)) in
   let _e = cmr_sb(buf, 15, 49) in
-  let bad0 = cmr_is_sqlite3(buf, 16 + (_e & 0)) in
-  let bad1 = cmr_is_sqlite3(buf, 15) in
+  let bad0 = bslice_is_sqlite3_magic(buf, 16 + (_e & 0)) in
+  let bad1 = bslice_is_sqlite3_magic(buf, 15) in
   (ok0 == 1 && bad0 == 0 && bad1 == 0) ? (
     let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_logistics_carrier_memory_reconcile_guard\",\"salt\":137420,\"selftest\":\"PASS\"}\n", 99) in
     sys_exit(0 + (w & 0))

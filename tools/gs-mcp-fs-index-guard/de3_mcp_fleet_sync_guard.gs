@@ -16,8 +16,6 @@ effect(mmap) fn mfsg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn mfsg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Perform mfsg is selftest (effect: mmap).
-effect(mmap) fn mfsg_is_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 // Checks "MCP_WEBAGENTS_RELEASE_COMMIT=" prefix (29 bytes)
 /// Perform mfsg is release env (effect: mmap).
@@ -109,7 +107,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let buf = sys_mmap_rw(8192) in
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
-  (argc == 2 && mfsg_is_selftest(cli_argv_ptr(1)) == 1) ? mfsg_selftest(buf) :
+  (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? mfsg_selftest(buf) :
   argc == 1 ? mfsg_check_live(buf) :
   argc == 2 ? mfsg_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_mcp_fleet_sync_guard\",\"salt\":136941,\"state\":\"ARGS_ERR\"}\n", 81) in

@@ -13,9 +13,6 @@ effect(mmap) fn bi_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn bi_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Checks whether argument pointer p matches the selftest flag.
-effect(mmap) fn bi_is_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 &&
-   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Returns 1 when directory entry name at offset o is . or ..
 effect(mmap) fn bi_is_dot_or_dotdot(b:int, o:int) -> int =
@@ -135,7 +132,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let st = mem in
   let dbuf = mem + 4096 in
   let argc = cli_argc() in
-  (argc == 2 && bi_is_selftest(cli_argv_ptr(1)) == 1) ? bi_selftest(st, dbuf) :
+  (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? bi_selftest(st, dbuf) :
   argc == 1 ? bi_check_root_fd(st, sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Logistics Managers/shared/state/business_run_commands\0", 196608, 0), dbuf) :
   argc == 2 ? bi_check_root_fd(st, sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), dbuf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_business_inbox_guard\",\"salt\":135861,\"state\":\"ARGS_ERR\"}\n", 91) in

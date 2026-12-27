@@ -21,8 +21,6 @@ effect(mmap) fn emr_is_selftest(p:int) -> int =
    emr_ub(p, 9) == 116 && emr_ub(p, 10) == 0) ? 1 : 0;
 
 /// Checks whether buffer starts with the SQLite 3 format header magic.
-effect(mmap) fn emr_is_sqlite3(b:int, n:int) -> int =
-  (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;
 
 /// Validates executive runtime reconcile SQLite DB under root fd rfd.
 effect(openat, read, close, mmap) fn emr_check_db_fd(rfd:int, buf:int) -> int =
@@ -30,7 +28,7 @@ effect(openat, read, close, mmap) fn emr_check_db_fd(rfd:int, buf:int) -> int =
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
-    (n < 16 ? 1 : (emr_is_sqlite3(buf, n) == 1 ? 0 : 1)) + (_c & 0)
+    (n < 16 ? 1 : (bslice_is_sqlite3_magic(buf, n) == 1 ? 0 : 1)) + (_c & 0)
   );
 
 /// Validates optional executive runtime reconcile artifact slot 0.
@@ -67,9 +65,9 @@ effect(openat, read, close, mmap, write, exit_group) fn emr_check_root(rfd:int, 
 /// Runs built-in self-tests for runtime reconcile guard checks.
 effect(mmap, write, exit_group) fn emr_selftest(buf:int) -> int =
   let _m0 = buf_set_u64(buf, 0, 7358993341780611411) + buf_set_u64(buf, 8, 14390908035101295) in
-  let ok0 = emr_is_sqlite3(buf, 16 + (_m0 & 0)) in
+  let ok0 = bslice_is_sqlite3_magic(buf, 16 + (_m0 & 0)) in
   let _b0 = emr_sb(buf, 0, 88) in
-  let bad0 = emr_is_sqlite3(buf, 16 + (_b0 & 0)) in
+  let bad0 = bslice_is_sqlite3_magic(buf, 16 + (_b0 & 0)) in
   (ok0 == 1 && bad0 == 0) ? (
     let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_executive_max_runtime_reconcile_guard\",\"salt\":137462,\"selftest\":\"PASS\"}\n", 103) in
     sys_exit(0 + (w & 0))

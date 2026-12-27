@@ -14,13 +14,8 @@ effect(mmap) fn emo_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn emo_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Checks whether argument pointer p matches the selftest flag.
-effect(mmap) fn emo_is_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 &&
-   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Checks whether buffer starts with the SQLite 3 format header magic.
-effect(mmap) fn emo_is_sqlite3(b:int, n:int) -> int =
-  (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;
 
 /// Validates executive onboarding SQLite database under root fd rfd.
 effect(openat, read, close, mmap) fn emo_check_db_fd(rfd:int, buf:int) -> int =
@@ -28,7 +23,7 @@ effect(openat, read, close, mmap) fn emo_check_db_fd(rfd:int, buf:int) -> int =
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
-    (n < 16 ? 1 : (emo_is_sqlite3(buf, n) == 1 ? 0 : 1)) + (_c & 0)
+    (n < 16 ? 1 : (bslice_is_sqlite3_magic(buf, n) == 1 ? 0 : 1)) + (_c & 0)
   );
 
 /// Validates optional executive onboarding artifact slot 0.
@@ -66,9 +61,9 @@ effect(openat, read, close, mmap, write, exit_group) fn emo_check_root(rfd:int, 
 effect(mmap, write, exit_group) fn emo_selftest(buf:int) -> int =
   let _m0 = buf_set_u64(buf, 0, 7358993341780611411) in
   let _m1 = buf_set_u64(buf, 8, 14390908035101295) in
-  let ok0 = emo_is_sqlite3(buf, 16 + ((_m0 + _m1) & 0)) in
+  let ok0 = bslice_is_sqlite3_magic(buf, 16 + ((_m0 + _m1) & 0)) in
   let _b0 = emo_sb(buf, 0, 88) in
-  let bad0 = emo_is_sqlite3(buf, 16 + (_b0 & 0)) in
+  let bad0 = bslice_is_sqlite3_magic(buf, 16 + (_b0 & 0)) in
   (ok0 == 1 && bad0 == 0) ? (
     let w = sys_write(1, "{\"ok\":true,\"guard\":\"de3_office_executive_max_onboarding_guard\",\"salt\":137222,\"selftest\":\"PASS\"}\n", 96) in
     sys_exit(0 + (w & 0))
@@ -82,7 +77,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let buf = sys_mmap_rw(8192) in
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
-  (argc == 2 && emo_is_selftest(cli_argv_ptr(1)) == 1) ? emo_selftest(buf) :
+  (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? emo_selftest(buf) :
   argc == 1 ? emo_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Executive Manager/state\0", 196608, 0), 1, buf) :
   argc == 2 ? emo_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_executive_max_onboarding_guard\",\"salt\":137222,\"state\":\"ARGS_ERR\"}\n", 98) in

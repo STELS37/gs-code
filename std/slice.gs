@@ -1369,6 +1369,14 @@ effect(mmap) fn bslice_put_selftest(p:int) -> int =
   let _3 = buf_set_byte(p, 10, 0) in
   10 + ((_0 + _1 + _2 + _3) & 0);
 
+/// Returns 1 when buffer p starts with NUL-terminated '--selftest' (11 bytes), else 0.
+effect(mmap) fn bslice_is_selftest(p:int) -> int =
+  (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
+
+/// Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
+effect(mmap) fn bslice_is_sqlite3_magic(b:int, n:int) -> int =
+  (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;
+
 /// Shared ru1/ru2 mesh preflight helper (lifted from s_def_cfg).
 effect(mmap) fn bslice_rw_def_cfg(p:int) -> int =
   let _0 = bslice_put_u64_le(p, 0, 7595160446394721583) in
