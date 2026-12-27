@@ -733,78 +733,52 @@ fn mcr_is_selftest_flag(idx: int) -> int =
 
 /// Writes NUL-terminated string (mcr_put_lock_path) into dst.
 effect(mmap) fn mcr_put_lock_path(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 114) + mcr_sb(dst, 2, 117) + mcr_sb(dst, 3, 110) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
-  let z2 = mcr_sb(dst, 8, 107) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 103) + mcr_sb(dst, 11, 108) in
-  let z3 = mcr_sb(dst, 12, 111) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 97) + mcr_sb(dst, 15, 108) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 121) + mcr_sb(dst, 18, 115) + mcr_sb(dst, 19, 116) in
-  let z5 = mcr_sb(dst, 20, 101) + mcr_sb(dst, 21, 109) + mcr_sb(dst, 22, 45) + mcr_sb(dst, 23, 109) in
-  let z6 = mcr_sb(dst, 24, 97) + mcr_sb(dst, 25, 105) + mcr_sb(dst, 26, 108) + mcr_sb(dst, 27, 45) in
-  let z7 = mcr_sb(dst, 28, 99) + mcr_sb(dst, 29, 101) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 116) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 114) + mcr_sb(dst, 34, 101) + mcr_sb(dst, 35, 110) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 119) + mcr_sb(dst, 38, 46) + mcr_sb(dst, 39, 108) in
-  let z10 = mcr_sb(dst, 40, 111) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 107) + mcr_sb(dst, 43, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(dst, 0, 7165064483142201903) in
+  let z1 = buf_set_u64(dst, 8, 7809631459536744299) in
+  let z2 = buf_set_u64(dst, 16, 7867064406598973811) in
+  let z3 = buf_set_u64(dst, 24, 8390880532382902625) in
+  let z4 = buf_set_u64(dst, 32, 7795299282552451629) in
+  let z5 = mcr_sb(dst, 40, 111) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 107) + mcr_sb(dst, 43, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (mcr_put_conf_mail) into dst.
 effect(mmap) fn mcr_put_conf_mail(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 101) + mcr_sb(dst, 2, 116) + mcr_sb(dst, 3, 99) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 116) in
-  let z2 = mcr_sb(dst, 8, 115) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 110) + mcr_sb(dst, 11, 99) in
-  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 121) + mcr_sb(dst, 14, 112) + mcr_sb(dst, 15, 116) in
-  let z4 = mcr_sb(dst, 16, 47) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 110) in
-  let z5 = mcr_sb(dst, 20, 101) + mcr_sb(dst, 21, 119) + mcr_sb(dst, 22, 97) + mcr_sb(dst, 23, 108) in
-  let z6 = mcr_sb(dst, 24, 47) + mcr_sb(dst, 25, 109) + mcr_sb(dst, 26, 97) + mcr_sb(dst, 27, 105) in
-  let z7 = mcr_sb(dst, 28, 108) + mcr_sb(dst, 29, 46) + mcr_sb(dst, 30, 103) + mcr_sb(dst, 31, 108) in
-  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 98) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 108) in
-  let z9 = mcr_sb(dst, 36, 115) + mcr_sb(dst, 37, 121) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 116) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 109) + mcr_sb(dst, 42, 46) + mcr_sb(dst, 43, 99) in
-  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 46) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 111) in
-  let z12 = mcr_sb(dst, 48, 110) + mcr_sb(dst, 49, 102) + mcr_sb(dst, 50, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(dst, 0, 8387228831835252015) in
+  let z1 = buf_set_u64(dst, 8, 8390339637992646003) in
+  let z2 = buf_set_u64(dst, 16, 7809654506364695087) in
+  let z3 = buf_set_u64(dst, 24, 7811263121856752943) in
+  let z4 = buf_set_u64(dst, 32, 8391184067367887471) in
+  let z5 = buf_set_u64(dst, 40, 8026309965304982885) in
+  let z6 = mcr_sb(dst, 48, 110) + mcr_sb(dst, 49, 102) + mcr_sb(dst, 50, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 /// Writes NUL-terminated string (mcr_put_conf_test) into dst.
 effect(mmap) fn mcr_put_conf_test(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 101) + mcr_sb(dst, 2, 116) + mcr_sb(dst, 3, 99) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 116) in
-  let z2 = mcr_sb(dst, 8, 115) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 110) + mcr_sb(dst, 11, 99) in
-  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 121) + mcr_sb(dst, 14, 112) + mcr_sb(dst, 15, 116) in
-  let z4 = mcr_sb(dst, 16, 47) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 110) in
-  let z5 = mcr_sb(dst, 20, 101) + mcr_sb(dst, 21, 119) + mcr_sb(dst, 22, 97) + mcr_sb(dst, 23, 108) in
-  let z6 = mcr_sb(dst, 24, 47) + mcr_sb(dst, 25, 109) + mcr_sb(dst, 26, 97) + mcr_sb(dst, 27, 105) in
-  let z7 = mcr_sb(dst, 28, 108) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 116) + mcr_sb(dst, 33, 46) + mcr_sb(dst, 34, 103) + mcr_sb(dst, 35, 108) in
-  let z9 = mcr_sb(dst, 36, 111) + mcr_sb(dst, 37, 98) + mcr_sb(dst, 38, 97) + mcr_sb(dst, 39, 108) in
-  let z10 = mcr_sb(dst, 40, 115) + mcr_sb(dst, 41, 121) + mcr_sb(dst, 42, 115) + mcr_sb(dst, 43, 116) in
-  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 109) + mcr_sb(dst, 46, 46) + mcr_sb(dst, 47, 99) in
-  let z12 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 99) + mcr_sb(dst, 51, 111) in
-  let z13 = mcr_sb(dst, 52, 110) + mcr_sb(dst, 53, 102) + mcr_sb(dst, 54, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+  let z0 = buf_set_u64(dst, 0, 8387228831835252015) in
+  let z1 = buf_set_u64(dst, 8, 8390339637992646003) in
+  let z2 = buf_set_u64(dst, 16, 7809654506364695087) in
+  let z3 = buf_set_u64(dst, 24, 8315180295982771503) in
+  let z4 = buf_set_u64(dst, 32, 7809631459536744052) in
+  let z5 = buf_set_u64(dst, 40, 7146769941196405107) in
+  let z6 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 99) + mcr_sb(dst, 51, 111) + mcr_sb(dst, 52, 110) + mcr_sb(dst, 53, 102) + mcr_sb(dst, 54, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 /// Writes NUL-terminated string (mcr_put_host_mail) into dst.
 effect(mmap) fn mcr_put_host_mail(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 109) + mcr_sb(dst, 1, 97) + mcr_sb(dst, 2, 105) + mcr_sb(dst, 3, 108) in
-  let z1 = mcr_sb(dst, 4, 46) + mcr_sb(dst, 5, 103) + mcr_sb(dst, 6, 108) + mcr_sb(dst, 7, 111) in
-  let z2 = mcr_sb(dst, 8, 98) + mcr_sb(dst, 9, 97) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 115) in
-  let z3 = mcr_sb(dst, 12, 121) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 101) in
-  let z4 = mcr_sb(dst, 16, 109) + mcr_sb(dst, 17, 46) + mcr_sb(dst, 18, 99) + mcr_sb(dst, 19, 99) in
-  let z5 = mcr_sb(dst, 20, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+  let z0 = buf_set_u64(dst, 0, 8028905684779753837) in
+  let z1 = buf_set_u64(dst, 8, 7310595060593877346) in
+  let z2 = mcr_sb(dst, 16, 109) + mcr_sb(dst, 17, 46) + mcr_sb(dst, 18, 99) + mcr_sb(dst, 19, 99) + mcr_sb(dst, 20, 0) in
+  (z0 + z1 + z2) & 0;
 /// Writes NUL-terminated string (mcr_put_host_test) into dst.
 effect(mmap) fn mcr_put_host_test(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 109) + mcr_sb(dst, 1, 97) + mcr_sb(dst, 2, 105) + mcr_sb(dst, 3, 108) in
-  let z1 = mcr_sb(dst, 4, 116) + mcr_sb(dst, 5, 101) + mcr_sb(dst, 6, 115) + mcr_sb(dst, 7, 116) in
-  let z2 = mcr_sb(dst, 8, 46) + mcr_sb(dst, 9, 103) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 111) in
-  let z3 = mcr_sb(dst, 12, 98) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 108) + mcr_sb(dst, 15, 115) in
-  let z4 = mcr_sb(dst, 16, 121) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 101) in
-  let z5 = mcr_sb(dst, 20, 109) + mcr_sb(dst, 21, 46) + mcr_sb(dst, 22, 99) + mcr_sb(dst, 23, 99) in
-  let z6 = mcr_sb(dst, 24, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+  let z0 = buf_set_u64(dst, 0, 8391162081430823277) in
+  let z1 = buf_set_u64(dst, 8, 8317129687250528046) in
+  let z2 = buf_set_u64(dst, 16, 7161618879837664121) in
+  let z3 = mcr_sb(dst, 24, 0) in
+  (z0 + z1 + z2 + z3) & 0;
 /// Writes NUL-terminated string (mcr_put_certbot) into dst.
 effect(mmap) fn mcr_put_certbot(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 98) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 116) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 116) in
-  let z4 = mcr_sb(dst, 16, 0) in
-  (z0 + z1 + z2 + z3 + z4) & 0;
+  let z0 = buf_set_u64(dst, 0, 7955998172649846063) in
+  let z1 = buf_set_u64(dst, 8, 8390032883089498927) in
+  let z2 = mcr_sb(dst, 16, 0) in
+  (z0 + z1 + z2) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_renew) into dst.
 effect(mmap) fn mcr_put_arg_renew(dst: int) -> int =
   let z0 = mcr_sb(dst, 0, 114) + mcr_sb(dst, 1, 101) + mcr_sb(dst, 2, 110) + mcr_sb(dst, 3, 101) in
@@ -812,116 +786,83 @@ effect(mmap) fn mcr_put_arg_renew(dst: int) -> int =
   (z0 + z1) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_cname) into dst.
 effect(mmap) fn mcr_put_arg_cname(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 99) + mcr_sb(dst, 3, 101) in
-  let z1 = mcr_sb(dst, 4, 114) + mcr_sb(dst, 5, 116) + mcr_sb(dst, 6, 45) + mcr_sb(dst, 7, 110) in
-  let z2 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 109) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 0) in
-  (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(dst, 0, 7939129752800144685) in
+  let z1 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 109) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 0) in
+  (z0 + z1) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_ni) into dst.
 effect(mmap) fn mcr_put_arg_ni(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 110) + mcr_sb(dst, 3, 111) in
-  let z1 = mcr_sb(dst, 4, 110) + mcr_sb(dst, 5, 45) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
-  let z2 = mcr_sb(dst, 8, 116) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 97) in
-  let z3 = mcr_sb(dst, 12, 99) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 105) + mcr_sb(dst, 15, 118) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 0) in
-  (z0 + z1 + z2 + z3 + z4) & 0;
+  let z0 = buf_set_u64(dst, 0, 7955940169065835821) in
+  let z1 = buf_set_u64(dst, 8, 8532478939215586676) in
+  let z2 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 0) in
+  (z0 + z1 + z2) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_nrs) into dst.
 effect(mmap) fn mcr_put_arg_nrs(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 110) + mcr_sb(dst, 3, 111) in
-  let z1 = mcr_sb(dst, 4, 45) + mcr_sb(dst, 5, 114) + mcr_sb(dst, 6, 97) + mcr_sb(dst, 7, 110) in
-  let z2 = mcr_sb(dst, 8, 100) + mcr_sb(dst, 9, 111) + mcr_sb(dst, 10, 109) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 108) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 101) in
-  let z4 = mcr_sb(dst, 16, 112) + mcr_sb(dst, 17, 45) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 110) in
-  let z5 = mcr_sb(dst, 20, 45) + mcr_sb(dst, 21, 114) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 110) in
-  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 119) + mcr_sb(dst, 26, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+  let z0 = buf_set_u64(dst, 0, 7953763956381592877) in
+  let z1 = buf_set_u64(dst, 8, 7306365212417683300) in
+  let z2 = buf_set_u64(dst, 16, 7954889856271723888) in
+  let z3 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 119) + mcr_sb(dst, 26, 0) in
+  (z0 + z1 + z2 + z3) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_quiet) into dst.
 effect(mmap) fn mcr_put_arg_quiet(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 113) + mcr_sb(dst, 3, 117) in
-  let z1 = mcr_sb(dst, 4, 105) + mcr_sb(dst, 5, 101) + mcr_sb(dst, 6, 116) + mcr_sb(dst, 7, 0) in
-  (z0 + z1) & 0;
+  let z0 = buf_set_u64(dst, 0, 32762600914758957) in
+  (z0) & 0;
 /// Writes NUL-terminated string (mcr_put_python3) into dst.
 effect(mmap) fn mcr_put_python3(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 98) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 112) + mcr_sb(dst, 10, 121) + mcr_sb(dst, 11, 116) in
-  let z3 = mcr_sb(dst, 12, 104) + mcr_sb(dst, 13, 111) + mcr_sb(dst, 14, 110) + mcr_sb(dst, 15, 51) in
-  let z4 = mcr_sb(dst, 16, 0) in
-  (z0 + z1 + z2 + z3 + z4) & 0;
+  let z0 = buf_set_u64(dst, 0, 7955998172649846063) in
+  let z1 = buf_set_u64(dst, 8, 3706022037793894447) in
+  let z2 = mcr_sb(dst, 16, 0) in
+  (z0 + z1 + z2) & 0;
 /// Writes NUL-terminated string (mcr_put_health_py) into dst.
 effect(mmap) fn mcr_put_health_py(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 103) + mcr_sb(dst, 6, 108) + mcr_sb(dst, 7, 111) in
-  let z2 = mcr_sb(dst, 8, 98) + mcr_sb(dst, 9, 97) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 115) in
-  let z3 = mcr_sb(dst, 12, 121) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 101) in
-  let z4 = mcr_sb(dst, 16, 109) + mcr_sb(dst, 17, 45) + mcr_sb(dst, 18, 109) + mcr_sb(dst, 19, 97) in
-  let z5 = mcr_sb(dst, 20, 105) + mcr_sb(dst, 21, 108) + mcr_sb(dst, 22, 45) + mcr_sb(dst, 23, 112) in
-  let z6 = mcr_sb(dst, 24, 108) + mcr_sb(dst, 25, 97) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 102) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 109) + mcr_sb(dst, 31, 47) in
-  let z8 = mcr_sb(dst, 32, 109) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 105) + mcr_sb(dst, 35, 108) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 99) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 114) in
-  let z10 = mcr_sb(dst, 40, 116) + mcr_sb(dst, 41, 45) + mcr_sb(dst, 42, 103) + mcr_sb(dst, 43, 117) in
-  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 100) + mcr_sb(dst, 47, 47) in
-  let z12 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 117) + mcr_sb(dst, 50, 114) + mcr_sb(dst, 51, 114) in
-  let z13 = mcr_sb(dst, 52, 101) + mcr_sb(dst, 53, 110) + mcr_sb(dst, 54, 116) + mcr_sb(dst, 55, 47) in
-  let z14 = mcr_sb(dst, 56, 111) + mcr_sb(dst, 57, 112) + mcr_sb(dst, 58, 115) + mcr_sb(dst, 59, 47) in
-  let z15 = mcr_sb(dst, 60, 109) + mcr_sb(dst, 61, 97) + mcr_sb(dst, 62, 105) + mcr_sb(dst, 63, 108) in
-  let z16 = mcr_sb(dst, 64, 45) + mcr_sb(dst, 65, 99) + mcr_sb(dst, 66, 101) + mcr_sb(dst, 67, 114) in
-  let z17 = mcr_sb(dst, 68, 116) + mcr_sb(dst, 69, 45) + mcr_sb(dst, 70, 104) + mcr_sb(dst, 71, 101) in
-  let z18 = mcr_sb(dst, 72, 97) + mcr_sb(dst, 73, 108) + mcr_sb(dst, 74, 116) + mcr_sb(dst, 75, 104) in
-  let z19 = mcr_sb(dst, 76, 46) + mcr_sb(dst, 77, 112) + mcr_sb(dst, 78, 121) + mcr_sb(dst, 79, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
+  let z0 = buf_set_u64(dst, 0, 8028905689209401135) in
+  let z1 = buf_set_u64(dst, 8, 7310595060593877346) in
+  let z2 = buf_set_u64(dst, 16, 8083236106061819245) in
+  let z3 = buf_set_u64(dst, 24, 3417513515029913964) in
+  let z4 = buf_set_u64(dst, 32, 8243103739715084653) in
+  let z5 = buf_set_u64(dst, 40, 3414980180360768884) in
+  let z6 = buf_set_u64(dst, 48, 3419479399071905123) in
+  let z7 = buf_set_u64(dst, 56, 7811882150226260079) in
+  let z8 = buf_set_u64(dst, 64, 7307140373567333165) in
+  let z9 = buf_set_u64(dst, 72, 34181816805256289) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_md) into dst.
 effect(mmap) fn mcr_put_arg_md(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 109) + mcr_sb(dst, 3, 105) in
-  let z1 = mcr_sb(dst, 4, 110) + mcr_sb(dst, 5, 45) + mcr_sb(dst, 6, 100) + mcr_sb(dst, 7, 97) in
-  let z2 = mcr_sb(dst, 8, 121) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 0) in
-  (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(dst, 0, 7017784071588490541) in
+  let z1 = mcr_sb(dst, 8, 121) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 0) in
+  (z0 + z1) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_21) into dst.
 effect(mmap) fn mcr_put_arg_21(dst: int) -> int =
   let z0 = mcr_sb(dst, 0, 50) + mcr_sb(dst, 1, 49) + mcr_sb(dst, 2, 0) in
   (z0) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_out) into dst.
 effect(mmap) fn mcr_put_arg_out(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 111) + mcr_sb(dst, 3, 117) in
-  let z1 = mcr_sb(dst, 4, 116) + mcr_sb(dst, 5, 112) + mcr_sb(dst, 6, 117) + mcr_sb(dst, 7, 116) in
-  let z2 = mcr_sb(dst, 8, 0) in
-  (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(dst, 0, 8391737126163524909) in
+  let z1 = mcr_sb(dst, 8, 0) in
+  (z0 + z1) & 0;
 /// Writes NUL-terminated string (mcr_put_out_json) into dst.
 effect(mmap) fn mcr_put_out_json(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 103) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 111) in
-  let z3 = mcr_sb(dst, 12, 98) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 108) + mcr_sb(dst, 15, 115) in
-  let z4 = mcr_sb(dst, 16, 121) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 101) in
-  let z5 = mcr_sb(dst, 20, 109) + mcr_sb(dst, 21, 45) + mcr_sb(dst, 22, 109) + mcr_sb(dst, 23, 97) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 108) + mcr_sb(dst, 26, 45) + mcr_sb(dst, 27, 112) in
-  let z7 = mcr_sb(dst, 28, 108) + mcr_sb(dst, 29, 97) + mcr_sb(dst, 30, 116) + mcr_sb(dst, 31, 102) in
-  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 114) + mcr_sb(dst, 34, 109) + mcr_sb(dst, 35, 47) in
-  let z9 = mcr_sb(dst, 36, 99) + mcr_sb(dst, 37, 101) + mcr_sb(dst, 38, 114) + mcr_sb(dst, 39, 116) in
-  let z10 = mcr_sb(dst, 40, 45) + mcr_sb(dst, 41, 104) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 97) in
-  let z11 = mcr_sb(dst, 44, 108) + mcr_sb(dst, 45, 116) + mcr_sb(dst, 46, 104) + mcr_sb(dst, 47, 47) in
-  let z12 = mcr_sb(dst, 48, 108) + mcr_sb(dst, 49, 97) + mcr_sb(dst, 50, 116) + mcr_sb(dst, 51, 101) in
-  let z13 = mcr_sb(dst, 52, 115) + mcr_sb(dst, 53, 116) + mcr_sb(dst, 54, 46) + mcr_sb(dst, 55, 106) in
-  let z14 = mcr_sb(dst, 56, 115) + mcr_sb(dst, 57, 111) + mcr_sb(dst, 58, 110) + mcr_sb(dst, 59, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14) & 0;
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 8317129687250528047) in
+  let z2 = buf_set_u64(dst, 16, 7020317342017287033) in
+  let z3 = buf_set_u64(dst, 24, 7382632807533472873) in
+  let z4 = buf_set_u64(dst, 32, 8390880532416524911) in
+  let z5 = buf_set_u64(dst, 40, 3416108326199846957) in
+  let z6 = buf_set_u64(dst, 48, 7651180855921238380) in
+  let z7 = mcr_sb(dst, 56, 115) + mcr_sb(dst, 57, 111) + mcr_sb(dst, 58, 110) + mcr_sb(dst, 59, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 /// Writes NUL-terminated string (mcr_put_devnull) into dst.
 effect(mmap) fn mcr_put_devnull(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 100) + mcr_sb(dst, 2, 101) + mcr_sb(dst, 3, 118) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 110) + mcr_sb(dst, 6, 117) + mcr_sb(dst, 7, 108) in
-  let z2 = mcr_sb(dst, 8, 108) + mcr_sb(dst, 9, 0) in
-  (z0 + z1 + z2) & 0;
+  let z0 = buf_set_u64(dst, 0, 7815273878500238383) in
+  let z1 = mcr_sb(dst, 8, 108) + mcr_sb(dst, 9, 0) in
+  (z0 + z1) & 0;
 /// Writes NUL-terminated string (mcr_put_env_path) into dst.
 effect(mmap) fn mcr_put_env_path(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 80) + mcr_sb(dst, 1, 65) + mcr_sb(dst, 2, 84) + mcr_sb(dst, 3, 72) in
-  let z1 = mcr_sb(dst, 4, 61) + mcr_sb(dst, 5, 47) + mcr_sb(dst, 6, 117) + mcr_sb(dst, 7, 115) in
-  let z2 = mcr_sb(dst, 8, 114) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 115) + mcr_sb(dst, 11, 98) in
-  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 110) + mcr_sb(dst, 14, 58) + mcr_sb(dst, 15, 47) in
-  let z4 = mcr_sb(dst, 16, 117) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 47) in
-  let z5 = mcr_sb(dst, 20, 98) + mcr_sb(dst, 21, 105) + mcr_sb(dst, 22, 110) + mcr_sb(dst, 23, 58) in
-  let z6 = mcr_sb(dst, 24, 47) + mcr_sb(dst, 25, 115) + mcr_sb(dst, 26, 98) + mcr_sb(dst, 27, 105) in
-  let z7 = mcr_sb(dst, 28, 110) + mcr_sb(dst, 29, 58) + mcr_sb(dst, 30, 47) + mcr_sb(dst, 31, 98) in
-  let z8 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 110) + mcr_sb(dst, 34, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(dst, 0, 8319607826889851216) in
+  let z1 = buf_set_u64(dst, 8, 3403153867334168434) in
+  let z2 = buf_set_u64(dst, 16, 4210418572061733749) in
+  let z3 = buf_set_u64(dst, 24, 7074937785511211823) in
+  let z4 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 110) + mcr_sb(dst, 34, 0) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Checks that path exists, is readable, and has size > 0 without retaining content.
 effect(fs_rw, mmap) fn mcr_file_nonempty(path: int, probe_buf: int) -> int =
@@ -1078,55 +1019,37 @@ fn fsg_is_lock_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 108 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 99 && (cli_argv_byte(idx, 5) & 255) == 107 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 112 && (cli_argv_byte(idx, 8) & 255) == 97 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 104 && (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
 /// Writes NUL-terminated string (fsg_put_pending_default) into dst.
 effect(mmap) fn fsg_put_pending_default(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 109) + mcr_sb(dst, 10, 99) + mcr_sb(dst, 11, 112) in
-  let z3 = mcr_sb(dst, 12, 45) + mcr_sb(dst, 13, 119) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 98) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 110) in
-  let z5 = mcr_sb(dst, 20, 116) + mcr_sb(dst, 21, 115) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 102) in
-  let z6 = mcr_sb(dst, 24, 108) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 101) + mcr_sb(dst, 27, 116) in
-  let z7 = mcr_sb(dst, 28, 47) + mcr_sb(dst, 29, 112) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 100) + mcr_sb(dst, 33, 105) + mcr_sb(dst, 34, 110) + mcr_sb(dst, 35, 103) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 112) + mcr_sb(dst, 38, 114) + mcr_sb(dst, 39, 111) in
-  let z10 = mcr_sb(dst, 40, 109) + mcr_sb(dst, 41, 111) + mcr_sb(dst, 42, 116) + mcr_sb(dst, 43, 105) in
-  let z11 = mcr_sb(dst, 44, 111) + mcr_sb(dst, 45, 110) + mcr_sb(dst, 46, 46) + mcr_sb(dst, 47, 106) in
-  let z12 = mcr_sb(dst, 48, 115) + mcr_sb(dst, 49, 111) + mcr_sb(dst, 50, 110) + mcr_sb(dst, 51, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 7090204225407511855) in
+  let z2 = buf_set_u64(dst, 16, 7363230859679590241) in
+  let z3 = buf_set_u64(dst, 24, 7954887665938425196) in
+  let z4 = buf_set_u64(dst, 32, 8030604425866144100) in
+  let z5 = buf_set_u64(dst, 40, 7651174241738714989) in
+  let z6 = mcr_sb(dst, 48, 115) + mcr_sb(dst, 49, 111) + mcr_sb(dst, 50, 110) + mcr_sb(dst, 51, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 /// Writes NUL-terminated string (fsg_put_current_default) into dst.
 effect(mmap) fn fsg_put_current_default(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 109) + mcr_sb(dst, 6, 99) + mcr_sb(dst, 7, 112) in
-  let z2 = mcr_sb(dst, 8, 45) + mcr_sb(dst, 9, 119) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 98) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 103) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 110) in
-  let z4 = mcr_sb(dst, 16, 116) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 99) in
-  let z5 = mcr_sb(dst, 20, 117) + mcr_sb(dst, 21, 114) + mcr_sb(dst, 22, 114) + mcr_sb(dst, 23, 101) in
-  let z6 = mcr_sb(dst, 24, 110) + mcr_sb(dst, 25, 116) + mcr_sb(dst, 26, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+  let z0 = buf_set_u64(dst, 0, 8098436605526699823) in
+  let z1 = buf_set_u64(dst, 8, 7954877984780154669) in
+  let z2 = buf_set_u64(dst, 16, 7310030993676530548) in
+  let z3 = mcr_sb(dst, 24, 110) + mcr_sb(dst, 25, 116) + mcr_sb(dst, 26, 0) in
+  (z0 + z1 + z2 + z3) & 0;
 /// Writes NUL-terminated string (fsg_put_lock_default) into dst.
 effect(mmap) fn fsg_put_lock_default(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 114) + mcr_sb(dst, 2, 117) + mcr_sb(dst, 3, 110) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 109) + mcr_sb(dst, 6, 99) + mcr_sb(dst, 7, 112) in
-  let z2 = mcr_sb(dst, 8, 45) + mcr_sb(dst, 9, 119) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 98) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 103) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 110) in
-  let z4 = mcr_sb(dst, 16, 116) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 112) in
-  let z5 = mcr_sb(dst, 20, 114) + mcr_sb(dst, 21, 111) + mcr_sb(dst, 22, 106) + mcr_sb(dst, 23, 101) in
-  let z6 = mcr_sb(dst, 24, 99) + mcr_sb(dst, 25, 116) + mcr_sb(dst, 26, 45) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 97) + mcr_sb(dst, 29, 105) + mcr_sb(dst, 30, 110) + mcr_sb(dst, 31, 45) in
-  let z8 = mcr_sb(dst, 32, 115) + mcr_sb(dst, 33, 121) + mcr_sb(dst, 34, 110) + mcr_sb(dst, 35, 99) in
-  let z9 = mcr_sb(dst, 36, 46) + mcr_sb(dst, 37, 108) + mcr_sb(dst, 38, 111) + mcr_sb(dst, 39, 99) in
-  let z10 = mcr_sb(dst, 40, 107) + mcr_sb(dst, 41, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(dst, 0, 8098436605426364975) in
+  let z1 = buf_set_u64(dst, 8, 7954877984780154669) in
+  let z2 = buf_set_u64(dst, 16, 7307775882661163892) in
+  let z3 = buf_set_u64(dst, 24, 3273669846309368931) in
+  let z4 = buf_set_u64(dst, 32, 7165064478662228339) in
+  let z5 = mcr_sb(dst, 40, 107) + mcr_sb(dst, 41, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (fsg_put_script_suffix) into dst.
 effect(mmap) fn fsg_put_script_suffix(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 115) + mcr_sb(dst, 2, 99) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 105) + mcr_sb(dst, 5, 112) + mcr_sb(dst, 6, 116) + mcr_sb(dst, 7, 115) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 102) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 101) in
-  let z3 = mcr_sb(dst, 12, 101) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 45) + mcr_sb(dst, 15, 115) in
-  let z4 = mcr_sb(dst, 16, 121) + mcr_sb(dst, 17, 110) + mcr_sb(dst, 18, 99) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 99) + mcr_sb(dst, 21, 117) + mcr_sb(dst, 22, 114) + mcr_sb(dst, 23, 114) in
-  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 46) in
-  let z7 = mcr_sb(dst, 28, 115) + mcr_sb(dst, 29, 104) + mcr_sb(dst, 30, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
+  let z0 = buf_set_u64(dst, 0, 8319398009853145903) in
+  let z1 = buf_set_u64(dst, 8, 8299417667155813935) in
+  let z2 = buf_set_u64(dst, 16, 8246782936492502649) in
+  let z3 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 46) + mcr_sb(dst, 28, 115) + mcr_sb(dst, 29, 104) + mcr_sb(dst, 30, 0) in
+  (z0 + z1 + z2 + z3) & 0;
 
 /// Pure decision helper for --fleet-sync-gate (returns 1..7).
 fn fsg_decide(lock_rc: int, rl_len: int, pfd: int, mode: int, fsz: int, dry: int) -> int =
@@ -1329,97 +1252,61 @@ fn lgg_is_chain_flag(idx: int) -> int =
   ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 104 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 45 && (cli_argv_byte(idx, 8) & 255) == 112 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 116 && (cli_argv_byte(idx, 11) & 255) == 104 && (cli_argv_byte(idx, 12) & 255) == 0) ? 1 : 0;
 /// Writes NUL-terminated string (lgg_put_lineage_default) into dst.
 effect(mmap) fn lgg_put_lineage_default(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 103) in
-  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 105) in
-  let z4 = mcr_sb(dst, 16, 99) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 109) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 97) + mcr_sb(dst, 23, 103) in
-  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 114) + mcr_sb(dst, 26, 45) + mcr_sb(dst, 27, 116) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 112) + mcr_sb(dst, 30, 111) + mcr_sb(dst, 31, 108) in
-  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 103) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 47) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 101) + mcr_sb(dst, 38, 108) + mcr_sb(dst, 39, 101) in
-  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 115) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
-  let z11 = mcr_sb(dst, 44, 108) + mcr_sb(dst, 45, 105) + mcr_sb(dst, 46, 110) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 97) + mcr_sb(dst, 49, 103) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 46) in
-  let z13 = mcr_sb(dst, 52, 106) + mcr_sb(dst, 53, 115) + mcr_sb(dst, 54, 111) + mcr_sb(dst, 55, 110) in
-  let z14 = mcr_sb(dst, 56, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14) & 0;
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 7598825367824985135) in
+  let z2 = buf_set_u64(dst, 16, 7449356623370089315) in
+  let z3 = buf_set_u64(dst, 24, 7813587502503916133) in
+  let z4 = buf_set_u64(dst, 32, 7308327836412634991) in
+  let z5 = buf_set_u64(dst, 40, 7308895158607901537) in
+  let z6 = buf_set_u64(dst, 48, 7957705966469080929) in
+  let z7 = mcr_sb(dst, 56, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 /// Writes NUL-terminated string (lgg_put_chain_default) into dst.
 effect(mmap) fn lgg_put_chain_default(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 115) + mcr_sb(dst, 2, 114) + mcr_sb(dst, 3, 118) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 111) + mcr_sb(dst, 6, 102) + mcr_sb(dst, 7, 102) in
-  let z2 = mcr_sb(dst, 8, 105) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 109) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 110) + mcr_sb(dst, 15, 97) in
-  let z4 = mcr_sb(dst, 16, 103) + mcr_sb(dst, 17, 101) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 109) + mcr_sb(dst, 21, 105) + mcr_sb(dst, 22, 103) + mcr_sb(dst, 23, 114) in
-  let z6 = mcr_sb(dst, 24, 97) + mcr_sb(dst, 25, 116) + mcr_sb(dst, 26, 105) + mcr_sb(dst, 27, 111) in
-  let z7 = mcr_sb(dst, 28, 110) + mcr_sb(dst, 29, 47) + mcr_sb(dst, 30, 82) + mcr_sb(dst, 31, 69) in
-  let z8 = mcr_sb(dst, 32, 76) + mcr_sb(dst, 33, 69) + mcr_sb(dst, 34, 65) + mcr_sb(dst, 35, 83) in
-  let z9 = mcr_sb(dst, 36, 69) + mcr_sb(dst, 37, 95) + mcr_sb(dst, 38, 67) + mcr_sb(dst, 39, 72) in
-  let z10 = mcr_sb(dst, 40, 65) + mcr_sb(dst, 41, 73) + mcr_sb(dst, 42, 78) + mcr_sb(dst, 43, 46) in
-  let z11 = mcr_sb(dst, 44, 106) + mcr_sb(dst, 45, 115) + mcr_sb(dst, 46, 111) + mcr_sb(dst, 47, 110) in
-  let z12 = mcr_sb(dst, 48, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(dst, 0, 7378707289134494511) in
+  let z1 = buf_set_u64(dst, 8, 7020655990658130793) in
+  let z2 = buf_set_u64(dst, 16, 8243673560559805799) in
+  let z3 = buf_set_u64(dst, 24, 4995107088069391457) in
+  let z4 = buf_set_u64(dst, 32, 5207110345524593996) in
+  let z5 = buf_set_u64(dst, 40, 7957705966467565889) in
+  let z6 = mcr_sb(dst, 48, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 /// Writes NUL-terminated string (lgg_put_lock_default) into dst.
 effect(mmap) fn lgg_put_lock_default(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 103) in
-  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 105) in
-  let z4 = mcr_sb(dst, 16, 99) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 109) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 97) + mcr_sb(dst, 23, 103) in
-  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 114) + mcr_sb(dst, 26, 45) + mcr_sb(dst, 27, 116) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 112) + mcr_sb(dst, 30, 111) + mcr_sb(dst, 31, 108) in
-  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 103) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 47) in
-  let z9 = mcr_sb(dst, 36, 110) + mcr_sb(dst, 37, 97) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 105) in
-  let z10 = mcr_sb(dst, 40, 118) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 109) in
-  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 115) + mcr_sb(dst, 46, 115) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 110) + mcr_sb(dst, 49, 103) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 114) in
-  let z13 = mcr_sb(dst, 52, 45) + mcr_sb(dst, 53, 111) + mcr_sb(dst, 54, 110) + mcr_sb(dst, 55, 108) in
-  let z14 = mcr_sb(dst, 56, 121) + mcr_sb(dst, 57, 46) + mcr_sb(dst, 58, 108) + mcr_sb(dst, 59, 111) in
-  let z15 = mcr_sb(dst, 60, 99) + mcr_sb(dst, 61, 107) + mcr_sb(dst, 62, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15) & 0;
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 7598825367824985135) in
+  let z2 = buf_set_u64(dst, 16, 7449356623370089315) in
+  let z3 = buf_set_u64(dst, 24, 7813587502503916133) in
+  let z4 = buf_set_u64(dst, 32, 7598805597151651695) in
+  let z5 = buf_set_u64(dst, 40, 7310313499613029750) in
+  let z6 = buf_set_u64(dst, 48, 7813304644517848942) in
+  let z7 = mcr_sb(dst, 56, 121) + mcr_sb(dst, 57, 46) + mcr_sb(dst, 58, 108) + mcr_sb(dst, 59, 111) + mcr_sb(dst, 60, 99) + mcr_sb(dst, 61, 107) + mcr_sb(dst, 62, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 /// Writes NUL-terminated string (lgg_put_guard_bin) into dst.
 effect(mmap) fn lgg_put_guard_bin(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
-  let z2 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 47) + mcr_sb(dst, 11, 108) in
-  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 120) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 99) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 103) in
-  let z5 = mcr_sb(dst, 20, 115) + mcr_sb(dst, 21, 47) + mcr_sb(dst, 22, 100) + mcr_sb(dst, 23, 101) in
-  let z6 = mcr_sb(dst, 24, 51) + mcr_sb(dst, 25, 95) + mcr_sb(dst, 26, 108) + mcr_sb(dst, 27, 111) in
-  let z7 = mcr_sb(dst, 28, 103) + mcr_sb(dst, 29, 105) + mcr_sb(dst, 30, 115) + mcr_sb(dst, 31, 116) in
-  let z8 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 99) + mcr_sb(dst, 34, 115) + mcr_sb(dst, 35, 95) in
-  let z9 = mcr_sb(dst, 36, 108) + mcr_sb(dst, 37, 105) + mcr_sb(dst, 38, 110) + mcr_sb(dst, 39, 101) in
-  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 103) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 95) in
-  let z11 = mcr_sb(dst, 44, 103) + mcr_sb(dst, 45, 117) + mcr_sb(dst, 46, 97) + mcr_sb(dst, 47, 114) in
-  let z12 = mcr_sb(dst, 48, 100) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 108) in
-  let z13 = mcr_sb(dst, 52, 102) + mcr_sb(dst, 53, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+  let z0 = buf_set_u64(dst, 0, 7165064483209180463) in
+  let z1 = buf_set_u64(dst, 8, 8675448462125263969) in
+  let z2 = buf_set_u64(dst, 16, 7306016668200690533) in
+  let z3 = buf_set_u64(dst, 24, 8391166423693287219) in
+  let z4 = buf_set_u64(dst, 32, 7308895159447675753) in
+  let z5 = buf_set_u64(dst, 40, 8241997879907280737) in
+  let z6 = mcr_sb(dst, 48, 100) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 108) + mcr_sb(dst, 52, 102) + mcr_sb(dst, 53, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 /// Writes NUL-terminated string (lgg_put_py_bin) into dst.
 effect(mmap) fn lgg_put_py_bin(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 98) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 112) + mcr_sb(dst, 10, 121) + mcr_sb(dst, 11, 116) in
-  let z3 = mcr_sb(dst, 12, 104) + mcr_sb(dst, 13, 111) + mcr_sb(dst, 14, 110) + mcr_sb(dst, 15, 51) in
-  let z4 = mcr_sb(dst, 16, 0) in
-  (z0 + z1 + z2 + z3 + z4) & 0;
+  let z0 = buf_set_u64(dst, 0, 7955998172649846063) in
+  let z1 = buf_set_u64(dst, 8, 3706022037793894447) in
+  let z2 = mcr_sb(dst, 16, 0) in
+  (z0 + z1 + z2) & 0;
 /// Writes NUL-terminated string (lgg_put_py_script) into dst.
 effect(mmap) fn lgg_put_py_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
-  let z2 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 47) + mcr_sb(dst, 11, 108) in
-  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 120) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 99) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 108) in
-  let z5 = mcr_sb(dst, 20, 111) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 105) + mcr_sb(dst, 23, 115) in
-  let z6 = mcr_sb(dst, 24, 116) + mcr_sb(dst, 25, 105) + mcr_sb(dst, 26, 99) + mcr_sb(dst, 27, 115) in
-  let z7 = mcr_sb(dst, 28, 45) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 108) in
-  let z8 = mcr_sb(dst, 32, 101) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 115) + mcr_sb(dst, 35, 101) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 108) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 110) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 97) + mcr_sb(dst, 42, 103) + mcr_sb(dst, 43, 101) in
-  let z11 = mcr_sb(dst, 44, 46) + mcr_sb(dst, 45, 112) + mcr_sb(dst, 46, 121) + mcr_sb(dst, 47, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+  let z0 = buf_set_u64(dst, 0, 7165064483209180463) in
+  let z1 = buf_set_u64(dst, 8, 8675448462125263969) in
+  let z2 = buf_set_u64(dst, 16, 8316291915170407269) in
+  let z3 = buf_set_u64(dst, 24, 7810774668278983028) in
+  let z4 = buf_set_u64(dst, 32, 7956009158958080357) in
+  let z5 = buf_set_u64(dst, 40, 34181816754069861) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (lgg_put_repair) into dst.
 effect(mmap) fn lgg_put_repair(dst: int) -> int =
   let z0 = mcr_sb(dst, 0, 114) + mcr_sb(dst, 1, 101) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 97) in
@@ -1572,229 +1459,134 @@ effect(mmap) fn shg_is_root_flag(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==114 && (cli_argv_byte(idx,3)&255)==111 && (cli_argv_byte(idx,4)&255)==111 && (cli_argv_byte(idx,5)&255)==116 && (cli_argv_byte(idx,6)&255)==0) ? 1 : 0;
 /// Writes NUL-terminated string (shg_put_def_1) into dst.
 effect(mmap) fn shg_put_def_1(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 97) + mcr_sb(dst, 7, 108) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 45) + mcr_sb(dst, 11, 109) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 110) + mcr_sb(dst, 14, 97) + mcr_sb(dst, 15, 103) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 117) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 116) + mcr_sb(dst, 23, 105) in
-  let z6 = mcr_sb(dst, 24, 109) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 117) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 101) in
-  let z8 = mcr_sb(dst, 32, 110) + mcr_sb(dst, 33, 116) + mcr_sb(dst, 34, 47) + mcr_sb(dst, 35, 79) in
-  let z9 = mcr_sb(dst, 36, 102) + mcr_sb(dst, 37, 102) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 99) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 32) + mcr_sb(dst, 42, 77) + mcr_sb(dst, 43, 97) in
-  let z11 = mcr_sb(dst, 44, 110) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 103) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 115) + mcr_sb(dst, 50, 47) + mcr_sb(dst, 51, 83) in
-  let z13 = mcr_sb(dst, 52, 97) + mcr_sb(dst, 53, 108) + mcr_sb(dst, 54, 101) + mcr_sb(dst, 55, 115) in
-  let z14 = mcr_sb(dst, 56, 32) + mcr_sb(dst, 57, 77) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 110) in
-  let z15 = mcr_sb(dst, 60, 97) + mcr_sb(dst, 61, 103) + mcr_sb(dst, 62, 101) + mcr_sb(dst, 63, 114) in
-  let z16 = mcr_sb(dst, 64, 115) + mcr_sb(dst, 65, 47) + mcr_sb(dst, 66, 115) + mcr_sb(dst, 67, 104) in
-  let z17 = mcr_sb(dst, 68, 97) + mcr_sb(dst, 69, 114) + mcr_sb(dst, 70, 101) + mcr_sb(dst, 71, 100) in
-  let z18 = mcr_sb(dst, 72, 47) + mcr_sb(dst, 73, 114) + mcr_sb(dst, 74, 117) + mcr_sb(dst, 75, 110) in
-  let z19 = mcr_sb(dst, 76, 116) + mcr_sb(dst, 77, 105) + mcr_sb(dst, 78, 109) + mcr_sb(dst, 79, 101) in
-  let z20 = mcr_sb(dst, 80, 95) + mcr_sb(dst, 81, 100) + mcr_sb(dst, 82, 101) + mcr_sb(dst, 83, 112) in
-  let z21 = mcr_sb(dst, 84, 101) + mcr_sb(dst, 85, 110) + mcr_sb(dst, 86, 100) + mcr_sb(dst, 87, 101) in
-  let z22 = mcr_sb(dst, 88, 110) + mcr_sb(dst, 89, 99) + mcr_sb(dst, 90, 121) + mcr_sb(dst, 91, 95) in
-  let z23 = mcr_sb(dst, 92, 99) + mcr_sb(dst, 93, 104) + mcr_sb(dst, 94, 101) + mcr_sb(dst, 95, 99) in
-  let z24 = mcr_sb(dst, 96, 107) + mcr_sb(dst, 97, 46) + mcr_sb(dst, 98, 112) + mcr_sb(dst, 99, 121) in
-  let z25 = mcr_sb(dst, 100, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25) & 0;
+  let z0 = buf_set_u64(dst, 0, 7809649876491333423) in
+  let z1 = buf_set_u64(dst, 8, 7449356623370089317) in
+  let z2 = buf_set_u64(dst, 16, 7598819921986679397) in
+  let z3 = buf_set_u64(dst, 24, 7310030993676526957) in
+  let z4 = buf_set_u64(dst, 32, 7163369271910691950) in
+  let z5 = buf_set_u64(dst, 40, 7306916047138660453) in
+  let z6 = buf_set_u64(dst, 48, 8315171452272735090) in
+  let z7 = buf_set_u64(dst, 56, 8243108361132920096) in
+  let z8 = buf_set_u64(dst, 64, 7234314139130343283) in
+  let z9 = buf_set_u64(dst, 72, 7308613719082496559) in
+  let z10 = buf_set_u64(dst, 80, 7306085877458232415) in
+  let z11 = buf_set_u64(dst, 88, 7162245558415483758) in
+  let z12 = mcr_sb(dst, 96, 107) + mcr_sb(dst, 97, 46) + mcr_sb(dst, 98, 112) + mcr_sb(dst, 99, 121) + mcr_sb(dst, 100, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 /// Writes NUL-terminated string (shg_put_rel_1) into dst.
 effect(mmap) fn shg_put_rel_1(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 115) + mcr_sb(dst, 2, 104) + mcr_sb(dst, 3, 97) in
-  let z1 = mcr_sb(dst, 4, 114) + mcr_sb(dst, 5, 101) + mcr_sb(dst, 6, 100) + mcr_sb(dst, 7, 47) in
-  let z2 = mcr_sb(dst, 8, 114) + mcr_sb(dst, 9, 117) + mcr_sb(dst, 10, 110) + mcr_sb(dst, 11, 116) in
-  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 109) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 95) in
-  let z4 = mcr_sb(dst, 16, 100) + mcr_sb(dst, 17, 101) + mcr_sb(dst, 18, 112) + mcr_sb(dst, 19, 101) in
-  let z5 = mcr_sb(dst, 20, 110) + mcr_sb(dst, 21, 100) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 110) in
-  let z6 = mcr_sb(dst, 24, 99) + mcr_sb(dst, 25, 121) + mcr_sb(dst, 26, 95) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 104) + mcr_sb(dst, 29, 101) + mcr_sb(dst, 30, 99) + mcr_sb(dst, 31, 107) in
-  let z8 = mcr_sb(dst, 32, 46) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+  let z0 = buf_set_u64(dst, 0, 3414965959388590895) in
+  let z1 = buf_set_u64(dst, 8, 6874020705943319922) in
+  let z2 = buf_set_u64(dst, 16, 7954874742130894180) in
+  let z3 = buf_set_u64(dst, 24, 7738140083770849635) in
+  let z4 = mcr_sb(dst, 32, 46) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 0) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
 /// Writes NUL-terminated string (shg_put_def_2) into dst.
 effect(mmap) fn shg_put_def_2(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 97) + mcr_sb(dst, 7, 108) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 45) + mcr_sb(dst, 11, 109) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 110) + mcr_sb(dst, 14, 97) + mcr_sb(dst, 15, 103) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 117) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 116) + mcr_sb(dst, 23, 105) in
-  let z6 = mcr_sb(dst, 24, 109) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 117) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 101) in
-  let z8 = mcr_sb(dst, 32, 110) + mcr_sb(dst, 33, 116) + mcr_sb(dst, 34, 47) + mcr_sb(dst, 35, 79) in
-  let z9 = mcr_sb(dst, 36, 102) + mcr_sb(dst, 37, 102) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 99) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 32) + mcr_sb(dst, 42, 77) + mcr_sb(dst, 43, 97) in
-  let z11 = mcr_sb(dst, 44, 110) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 103) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 115) + mcr_sb(dst, 50, 47) + mcr_sb(dst, 51, 83) in
-  let z13 = mcr_sb(dst, 52, 97) + mcr_sb(dst, 53, 108) + mcr_sb(dst, 54, 101) + mcr_sb(dst, 55, 115) in
-  let z14 = mcr_sb(dst, 56, 32) + mcr_sb(dst, 57, 77) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 110) in
-  let z15 = mcr_sb(dst, 60, 97) + mcr_sb(dst, 61, 103) + mcr_sb(dst, 62, 101) + mcr_sb(dst, 63, 114) in
-  let z16 = mcr_sb(dst, 64, 115) + mcr_sb(dst, 65, 47) + mcr_sb(dst, 66, 67) + mcr_sb(dst, 67, 111) in
-  let z17 = mcr_sb(dst, 68, 110) + mcr_sb(dst, 69, 116) + mcr_sb(dst, 70, 97) + mcr_sb(dst, 71, 105) in
-  let z18 = mcr_sb(dst, 72, 110) + mcr_sb(dst, 73, 101) + mcr_sb(dst, 74, 114) + mcr_sb(dst, 75, 32) in
-  let z19 = mcr_sb(dst, 76, 83) + mcr_sb(dst, 77, 97) + mcr_sb(dst, 78, 108) + mcr_sb(dst, 79, 101) in
-  let z20 = mcr_sb(dst, 80, 115) + mcr_sb(dst, 81, 47) + mcr_sb(dst, 82, 115) + mcr_sb(dst, 83, 114) in
-  let z21 = mcr_sb(dst, 84, 99) + mcr_sb(dst, 85, 47) + mcr_sb(dst, 86, 99) + mcr_sb(dst, 87, 108) in
-  let z22 = mcr_sb(dst, 88, 105) + mcr_sb(dst, 89, 101) + mcr_sb(dst, 90, 110) + mcr_sb(dst, 91, 116) in
-  let z23 = mcr_sb(dst, 92, 95) + mcr_sb(dst, 93, 114) + mcr_sb(dst, 94, 101) + mcr_sb(dst, 95, 113) in
-  let z24 = mcr_sb(dst, 96, 117) + mcr_sb(dst, 97, 101) + mcr_sb(dst, 98, 115) + mcr_sb(dst, 99, 116) in
-  let z25 = mcr_sb(dst, 100, 95) + mcr_sb(dst, 101, 98) + mcr_sb(dst, 102, 114) + mcr_sb(dst, 103, 105) in
-  let z26 = mcr_sb(dst, 104, 100) + mcr_sb(dst, 105, 103) + mcr_sb(dst, 106, 101) + mcr_sb(dst, 107, 46) in
-  let z27 = mcr_sb(dst, 108, 112) + mcr_sb(dst, 109, 121) + mcr_sb(dst, 110, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27) & 0;
+  let z0 = buf_set_u64(dst, 0, 7809649876491333423) in
+  let z1 = buf_set_u64(dst, 8, 7449356623370089317) in
+  let z2 = buf_set_u64(dst, 16, 7598819921986679397) in
+  let z3 = buf_set_u64(dst, 24, 7310030993676526957) in
+  let z4 = buf_set_u64(dst, 32, 7163369271910691950) in
+  let z5 = buf_set_u64(dst, 40, 7306916047138660453) in
+  let z6 = buf_set_u64(dst, 48, 8315171452272735090) in
+  let z7 = buf_set_u64(dst, 56, 8243108361132920096) in
+  let z8 = buf_set_u64(dst, 64, 7593478464385265523) in
+  let z9 = buf_set_u64(dst, 72, 7308323304970020206) in
+  let z10 = buf_set_u64(dst, 80, 7810138282958991219) in
+  let z11 = buf_set_u64(dst, 88, 8171062853234484585) in
+  let z12 = buf_set_u64(dst, 96, 7598243683442582901) in
+  let z13 = mcr_sb(dst, 104, 100) + mcr_sb(dst, 105, 103) + mcr_sb(dst, 106, 101) + mcr_sb(dst, 107, 46) + mcr_sb(dst, 108, 112) + mcr_sb(dst, 109, 121) + mcr_sb(dst, 110, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 /// Writes NUL-terminated string (shg_put_rel_2) into dst.
 effect(mmap) fn shg_put_rel_2(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 67) + mcr_sb(dst, 2, 111) + mcr_sb(dst, 3, 110) in
-  let z1 = mcr_sb(dst, 4, 116) + mcr_sb(dst, 5, 97) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 114) + mcr_sb(dst, 10, 32) + mcr_sb(dst, 11, 83) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 108) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 115) in
-  let z4 = mcr_sb(dst, 16, 47) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 99) in
-  let z5 = mcr_sb(dst, 20, 47) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 108) + mcr_sb(dst, 23, 105) in
-  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 95) in
-  let z7 = mcr_sb(dst, 28, 114) + mcr_sb(dst, 29, 101) + mcr_sb(dst, 30, 113) + mcr_sb(dst, 31, 117) in
-  let z8 = mcr_sb(dst, 32, 101) + mcr_sb(dst, 33, 115) + mcr_sb(dst, 34, 116) + mcr_sb(dst, 35, 95) in
-  let z9 = mcr_sb(dst, 36, 98) + mcr_sb(dst, 37, 114) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 100) in
-  let z10 = mcr_sb(dst, 40, 103) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 46) + mcr_sb(dst, 43, 112) in
-  let z11 = mcr_sb(dst, 44, 121) + mcr_sb(dst, 45, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+  let z0 = buf_set_u64(dst, 0, 7955997369423577903) in
+  let z1 = buf_set_u64(dst, 8, 8315171452271751781) in
+  let z2 = buf_set_u64(dst, 16, 7596555726650241839) in
+  let z3 = buf_set_u64(dst, 24, 8462656716708015717) in
+  let z4 = buf_set_u64(dst, 32, 7235440043181241189) in
+  let z5 = mcr_sb(dst, 40, 103) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 46) + mcr_sb(dst, 43, 112) + mcr_sb(dst, 44, 121) + mcr_sb(dst, 45, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (shg_put_def_3) into dst.
 effect(mmap) fn shg_put_def_3(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 97) + mcr_sb(dst, 7, 108) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 45) + mcr_sb(dst, 11, 109) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 110) + mcr_sb(dst, 14, 97) + mcr_sb(dst, 15, 103) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 117) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 116) + mcr_sb(dst, 23, 105) in
-  let z6 = mcr_sb(dst, 24, 109) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 117) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 101) in
-  let z8 = mcr_sb(dst, 32, 110) + mcr_sb(dst, 33, 116) + mcr_sb(dst, 34, 47) + mcr_sb(dst, 35, 79) in
-  let z9 = mcr_sb(dst, 36, 102) + mcr_sb(dst, 37, 102) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 99) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 32) + mcr_sb(dst, 42, 77) + mcr_sb(dst, 43, 97) in
-  let z11 = mcr_sb(dst, 44, 110) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 103) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 115) + mcr_sb(dst, 50, 47) + mcr_sb(dst, 51, 83) in
-  let z13 = mcr_sb(dst, 52, 97) + mcr_sb(dst, 53, 108) + mcr_sb(dst, 54, 101) + mcr_sb(dst, 55, 115) in
-  let z14 = mcr_sb(dst, 56, 32) + mcr_sb(dst, 57, 77) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 110) in
-  let z15 = mcr_sb(dst, 60, 97) + mcr_sb(dst, 61, 103) + mcr_sb(dst, 62, 101) + mcr_sb(dst, 63, 114) in
-  let z16 = mcr_sb(dst, 64, 115) + mcr_sb(dst, 65, 47) + mcr_sb(dst, 66, 68) + mcr_sb(dst, 67, 117) in
-  let z17 = mcr_sb(dst, 68, 109) + mcr_sb(dst, 69, 112) + mcr_sb(dst, 70, 32) + mcr_sb(dst, 71, 84) in
-  let z18 = mcr_sb(dst, 72, 114) + mcr_sb(dst, 73, 117) + mcr_sb(dst, 74, 99) + mcr_sb(dst, 75, 107) in
-  let z19 = mcr_sb(dst, 76, 32) + mcr_sb(dst, 77, 83) + mcr_sb(dst, 78, 97) + mcr_sb(dst, 79, 108) in
-  let z20 = mcr_sb(dst, 80, 101) + mcr_sb(dst, 81, 115) + mcr_sb(dst, 82, 47) + mcr_sb(dst, 83, 115) in
-  let z21 = mcr_sb(dst, 84, 114) + mcr_sb(dst, 85, 99) + mcr_sb(dst, 86, 47) + mcr_sb(dst, 87, 99) in
-  let z22 = mcr_sb(dst, 88, 108) + mcr_sb(dst, 89, 105) + mcr_sb(dst, 90, 101) + mcr_sb(dst, 91, 110) in
-  let z23 = mcr_sb(dst, 92, 116) + mcr_sb(dst, 93, 95) + mcr_sb(dst, 94, 114) + mcr_sb(dst, 95, 101) in
-  let z24 = mcr_sb(dst, 96, 113) + mcr_sb(dst, 97, 117) + mcr_sb(dst, 98, 101) + mcr_sb(dst, 99, 115) in
-  let z25 = mcr_sb(dst, 100, 116) + mcr_sb(dst, 101, 95) + mcr_sb(dst, 102, 98) + mcr_sb(dst, 103, 114) in
-  let z26 = mcr_sb(dst, 104, 105) + mcr_sb(dst, 105, 100) + mcr_sb(dst, 106, 103) + mcr_sb(dst, 107, 101) in
-  let z27 = mcr_sb(dst, 108, 46) + mcr_sb(dst, 109, 112) + mcr_sb(dst, 110, 121) + mcr_sb(dst, 111, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27) & 0;
+  let z0 = buf_set_u64(dst, 0, 7809649876491333423) in
+  let z1 = buf_set_u64(dst, 8, 7449356623370089317) in
+  let z2 = buf_set_u64(dst, 16, 7598819921986679397) in
+  let z3 = buf_set_u64(dst, 24, 7310030993676526957) in
+  let z4 = buf_set_u64(dst, 32, 7163369271910691950) in
+  let z5 = buf_set_u64(dst, 40, 7306916047138660453) in
+  let z6 = buf_set_u64(dst, 48, 8315171452272735090) in
+  let z7 = buf_set_u64(dst, 56, 8243108361132920096) in
+  let z8 = buf_set_u64(dst, 64, 6061968713861836659) in
+  let z9 = buf_set_u64(dst, 72, 7809614627542889842) in
+  let z10 = buf_set_u64(dst, 80, 7147040476870177637) in
+  let z11 = buf_set_u64(dst, 88, 7310010098848721260) in
+  let z12 = buf_set_u64(dst, 96, 8242255221798303089) in
+  let z13 = buf_set_u64(dst, 104, 34181816754070633) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 /// Writes NUL-terminated string (shg_put_rel_3) into dst.
 effect(mmap) fn shg_put_rel_3(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 68) + mcr_sb(dst, 2, 117) + mcr_sb(dst, 3, 109) in
-  let z1 = mcr_sb(dst, 4, 112) + mcr_sb(dst, 5, 32) + mcr_sb(dst, 6, 84) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 117) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 107) + mcr_sb(dst, 11, 32) in
-  let z3 = mcr_sb(dst, 12, 83) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 108) + mcr_sb(dst, 15, 101) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 47) + mcr_sb(dst, 18, 115) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 99) + mcr_sb(dst, 21, 47) + mcr_sb(dst, 22, 99) + mcr_sb(dst, 23, 108) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 116) in
-  let z7 = mcr_sb(dst, 28, 95) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 113) in
-  let z8 = mcr_sb(dst, 32, 117) + mcr_sb(dst, 33, 101) + mcr_sb(dst, 34, 115) + mcr_sb(dst, 35, 116) in
-  let z9 = mcr_sb(dst, 36, 95) + mcr_sb(dst, 37, 98) + mcr_sb(dst, 38, 114) + mcr_sb(dst, 39, 105) in
-  let z10 = mcr_sb(dst, 40, 100) + mcr_sb(dst, 41, 103) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 46) in
-  let z11 = mcr_sb(dst, 44, 112) + mcr_sb(dst, 45, 121) + mcr_sb(dst, 46, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
+  let z0 = buf_set_u64(dst, 0, 8238245285612307503) in
+  let z1 = buf_set_u64(dst, 8, 7308323304969560949) in
+  let z2 = buf_set_u64(dst, 16, 7810138282958991219) in
+  let z3 = buf_set_u64(dst, 24, 8171062853234484585) in
+  let z4 = buf_set_u64(dst, 32, 7598243683442582901) in
+  let z5 = mcr_sb(dst, 40, 100) + mcr_sb(dst, 41, 103) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 46) + mcr_sb(dst, 44, 112) + mcr_sb(dst, 45, 121) + mcr_sb(dst, 46, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (shg_put_def_4) into dst.
 effect(mmap) fn shg_put_def_4(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 97) + mcr_sb(dst, 7, 108) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 45) + mcr_sb(dst, 11, 109) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 110) + mcr_sb(dst, 14, 97) + mcr_sb(dst, 15, 103) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 117) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 116) + mcr_sb(dst, 23, 105) in
-  let z6 = mcr_sb(dst, 24, 109) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 117) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 101) in
-  let z8 = mcr_sb(dst, 32, 110) + mcr_sb(dst, 33, 116) + mcr_sb(dst, 34, 47) + mcr_sb(dst, 35, 79) in
-  let z9 = mcr_sb(dst, 36, 102) + mcr_sb(dst, 37, 102) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 99) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 32) + mcr_sb(dst, 42, 77) + mcr_sb(dst, 43, 97) in
-  let z11 = mcr_sb(dst, 44, 110) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 103) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 115) + mcr_sb(dst, 50, 47) + mcr_sb(dst, 51, 83) in
-  let z13 = mcr_sb(dst, 52, 97) + mcr_sb(dst, 53, 108) + mcr_sb(dst, 54, 101) + mcr_sb(dst, 55, 115) in
-  let z14 = mcr_sb(dst, 56, 32) + mcr_sb(dst, 57, 77) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 110) in
-  let z15 = mcr_sb(dst, 60, 97) + mcr_sb(dst, 61, 103) + mcr_sb(dst, 62, 101) + mcr_sb(dst, 63, 114) in
-  let z16 = mcr_sb(dst, 64, 115) + mcr_sb(dst, 65, 47) + mcr_sb(dst, 66, 115) + mcr_sb(dst, 67, 104) in
-  let z17 = mcr_sb(dst, 68, 97) + mcr_sb(dst, 69, 114) + mcr_sb(dst, 70, 101) + mcr_sb(dst, 71, 100) in
-  let z18 = mcr_sb(dst, 72, 47) + mcr_sb(dst, 73, 101) + mcr_sb(dst, 74, 120) + mcr_sb(dst, 75, 101) in
-  let z19 = mcr_sb(dst, 76, 99) + mcr_sb(dst, 77, 117) + mcr_sb(dst, 78, 116) + mcr_sb(dst, 79, 105) in
-  let z20 = mcr_sb(dst, 80, 111) + mcr_sb(dst, 81, 110) + mcr_sb(dst, 82, 95) + mcr_sb(dst, 83, 104) in
-  let z21 = mcr_sb(dst, 84, 97) + mcr_sb(dst, 85, 110) + mcr_sb(dst, 86, 100) + mcr_sb(dst, 87, 111) in
-  let z22 = mcr_sb(dst, 88, 102) + mcr_sb(dst, 89, 102) + mcr_sb(dst, 90, 95) + mcr_sb(dst, 91, 116) in
-  let z23 = mcr_sb(dst, 92, 101) + mcr_sb(dst, 93, 108) + mcr_sb(dst, 94, 101) + mcr_sb(dst, 95, 103) in
-  let z24 = mcr_sb(dst, 96, 114) + mcr_sb(dst, 97, 97) + mcr_sb(dst, 98, 109) + mcr_sb(dst, 99, 95) in
-  let z25 = mcr_sb(dst, 100, 115) + mcr_sb(dst, 101, 121) + mcr_sb(dst, 102, 110) + mcr_sb(dst, 103, 99) in
-  let z26 = mcr_sb(dst, 104, 46) + mcr_sb(dst, 105, 112) + mcr_sb(dst, 106, 121) + mcr_sb(dst, 107, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26) & 0;
+  let z0 = buf_set_u64(dst, 0, 7809649876491333423) in
+  let z1 = buf_set_u64(dst, 8, 7449356623370089317) in
+  let z2 = buf_set_u64(dst, 16, 7598819921986679397) in
+  let z3 = buf_set_u64(dst, 24, 7310030993676526957) in
+  let z4 = buf_set_u64(dst, 32, 7163369271910691950) in
+  let z5 = buf_set_u64(dst, 40, 7306916047138660453) in
+  let z6 = buf_set_u64(dst, 48, 8315171452272735090) in
+  let z7 = buf_set_u64(dst, 56, 8243108361132920096) in
+  let z8 = buf_set_u64(dst, 64, 7234314139130343283) in
+  let z9 = buf_set_u64(dst, 72, 7598827541045470511) in
+  let z10 = buf_set_u64(dst, 80, 8026661800523034223) in
+  let z11 = buf_set_u64(dst, 88, 7450480341554259558) in
+  let z12 = buf_set_u64(dst, 96, 7164797593622241650) in
+  let z13 = mcr_sb(dst, 104, 46) + mcr_sb(dst, 105, 112) + mcr_sb(dst, 106, 121) + mcr_sb(dst, 107, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 /// Writes NUL-terminated string (shg_put_rel_4) into dst.
 effect(mmap) fn shg_put_rel_4(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 115) + mcr_sb(dst, 2, 104) + mcr_sb(dst, 3, 97) in
-  let z1 = mcr_sb(dst, 4, 114) + mcr_sb(dst, 5, 101) + mcr_sb(dst, 6, 100) + mcr_sb(dst, 7, 47) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 120) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 99) in
-  let z3 = mcr_sb(dst, 12, 117) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 105) + mcr_sb(dst, 15, 111) in
-  let z4 = mcr_sb(dst, 16, 110) + mcr_sb(dst, 17, 95) + mcr_sb(dst, 18, 104) + mcr_sb(dst, 19, 97) in
-  let z5 = mcr_sb(dst, 20, 110) + mcr_sb(dst, 21, 100) + mcr_sb(dst, 22, 111) + mcr_sb(dst, 23, 102) in
-  let z6 = mcr_sb(dst, 24, 102) + mcr_sb(dst, 25, 95) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 101) in
-  let z7 = mcr_sb(dst, 28, 108) + mcr_sb(dst, 29, 101) + mcr_sb(dst, 30, 103) + mcr_sb(dst, 31, 114) in
-  let z8 = mcr_sb(dst, 32, 97) + mcr_sb(dst, 33, 109) + mcr_sb(dst, 34, 95) + mcr_sb(dst, 35, 115) in
-  let z9 = mcr_sb(dst, 36, 121) + mcr_sb(dst, 37, 110) + mcr_sb(dst, 38, 99) + mcr_sb(dst, 39, 46) in
-  let z10 = mcr_sb(dst, 40, 112) + mcr_sb(dst, 41, 121) + mcr_sb(dst, 42, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+  let z0 = buf_set_u64(dst, 0, 3414965959388590895) in
+  let z1 = buf_set_u64(dst, 8, 8028075858292209765) in
+  let z2 = buf_set_u64(dst, 16, 7381228739526942574) in
+  let z3 = buf_set_u64(dst, 24, 8243669159157981030) in
+  let z4 = buf_set_u64(dst, 32, 3342636816344771937) in
+  let z5 = mcr_sb(dst, 40, 112) + mcr_sb(dst, 41, 121) + mcr_sb(dst, 42, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (shg_put_def_5) into dst.
 effect(mmap) fn shg_put_def_5(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 97) + mcr_sb(dst, 7, 108) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 45) + mcr_sb(dst, 11, 109) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 110) + mcr_sb(dst, 14, 97) + mcr_sb(dst, 15, 103) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 117) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 116) + mcr_sb(dst, 23, 105) in
-  let z6 = mcr_sb(dst, 24, 109) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 117) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 101) in
-  let z8 = mcr_sb(dst, 32, 110) + mcr_sb(dst, 33, 116) + mcr_sb(dst, 34, 47) + mcr_sb(dst, 35, 79) in
-  let z9 = mcr_sb(dst, 36, 102) + mcr_sb(dst, 37, 102) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 99) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 32) + mcr_sb(dst, 42, 77) + mcr_sb(dst, 43, 97) in
-  let z11 = mcr_sb(dst, 44, 110) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 103) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 115) + mcr_sb(dst, 50, 47) + mcr_sb(dst, 51, 83) in
-  let z13 = mcr_sb(dst, 52, 97) + mcr_sb(dst, 53, 108) + mcr_sb(dst, 54, 101) + mcr_sb(dst, 55, 115) in
-  let z14 = mcr_sb(dst, 56, 32) + mcr_sb(dst, 57, 77) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 110) in
-  let z15 = mcr_sb(dst, 60, 97) + mcr_sb(dst, 61, 103) + mcr_sb(dst, 62, 101) + mcr_sb(dst, 63, 114) in
-  let z16 = mcr_sb(dst, 64, 115) + mcr_sb(dst, 65, 47) + mcr_sb(dst, 66, 67) + mcr_sb(dst, 67, 111) in
-  let z17 = mcr_sb(dst, 68, 110) + mcr_sb(dst, 69, 116) + mcr_sb(dst, 70, 97) + mcr_sb(dst, 71, 105) in
-  let z18 = mcr_sb(dst, 72, 110) + mcr_sb(dst, 73, 101) + mcr_sb(dst, 74, 114) + mcr_sb(dst, 75, 32) in
-  let z19 = mcr_sb(dst, 76, 83) + mcr_sb(dst, 77, 97) + mcr_sb(dst, 78, 108) + mcr_sb(dst, 79, 101) in
-  let z20 = mcr_sb(dst, 80, 115) + mcr_sb(dst, 81, 47) + mcr_sb(dst, 82, 115) + mcr_sb(dst, 83, 114) in
-  let z21 = mcr_sb(dst, 84, 99) + mcr_sb(dst, 85, 47) + mcr_sb(dst, 86, 101) + mcr_sb(dst, 87, 120) in
-  let z22 = mcr_sb(dst, 88, 101) + mcr_sb(dst, 89, 99) + mcr_sb(dst, 90, 117) + mcr_sb(dst, 91, 116) in
-  let z23 = mcr_sb(dst, 92, 105) + mcr_sb(dst, 93, 111) + mcr_sb(dst, 94, 110) + mcr_sb(dst, 95, 95) in
-  let z24 = mcr_sb(dst, 96, 104) + mcr_sb(dst, 97, 97) + mcr_sb(dst, 98, 110) + mcr_sb(dst, 99, 100) in
-  let z25 = mcr_sb(dst, 100, 111) + mcr_sb(dst, 101, 102) + mcr_sb(dst, 102, 102) + mcr_sb(dst, 103, 95) in
-  let z26 = mcr_sb(dst, 104, 98) + mcr_sb(dst, 105, 114) + mcr_sb(dst, 106, 105) + mcr_sb(dst, 107, 100) in
-  let z27 = mcr_sb(dst, 108, 103) + mcr_sb(dst, 109, 101) + mcr_sb(dst, 110, 46) + mcr_sb(dst, 111, 112) in
-  let z28 = mcr_sb(dst, 112, 121) + mcr_sb(dst, 113, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25 + z26 + z27 + z28) & 0;
+  let z0 = buf_set_u64(dst, 0, 7809649876491333423) in
+  let z1 = buf_set_u64(dst, 8, 7449356623370089317) in
+  let z2 = buf_set_u64(dst, 16, 7598819921986679397) in
+  let z3 = buf_set_u64(dst, 24, 7310030993676526957) in
+  let z4 = buf_set_u64(dst, 32, 7163369271910691950) in
+  let z5 = buf_set_u64(dst, 40, 7306916047138660453) in
+  let z6 = buf_set_u64(dst, 48, 8315171452272735090) in
+  let z7 = buf_set_u64(dst, 56, 8243108361132920096) in
+  let z8 = buf_set_u64(dst, 64, 7593478464385265523) in
+  let z9 = buf_set_u64(dst, 72, 7308323304970020206) in
+  let z10 = buf_set_u64(dst, 80, 8675392361367547763) in
+  let z11 = buf_set_u64(dst, 88, 6876556179757425509) in
+  let z12 = buf_set_u64(dst, 96, 6874294509839999336) in
+  let z13 = buf_set_u64(dst, 104, 8083509875917288034) in
+  let z14 = mcr_sb(dst, 112, 121) + mcr_sb(dst, 113, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14) & 0;
 /// Writes NUL-terminated string (shg_put_rel_5) into dst.
 effect(mmap) fn shg_put_rel_5(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 67) + mcr_sb(dst, 2, 111) + mcr_sb(dst, 3, 110) in
-  let z1 = mcr_sb(dst, 4, 116) + mcr_sb(dst, 5, 97) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 114) + mcr_sb(dst, 10, 32) + mcr_sb(dst, 11, 83) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 108) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 115) in
-  let z4 = mcr_sb(dst, 16, 47) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 99) in
-  let z5 = mcr_sb(dst, 20, 47) + mcr_sb(dst, 21, 101) + mcr_sb(dst, 22, 120) + mcr_sb(dst, 23, 101) in
-  let z6 = mcr_sb(dst, 24, 99) + mcr_sb(dst, 25, 117) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 105) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 110) + mcr_sb(dst, 30, 95) + mcr_sb(dst, 31, 104) in
-  let z8 = mcr_sb(dst, 32, 97) + mcr_sb(dst, 33, 110) + mcr_sb(dst, 34, 100) + mcr_sb(dst, 35, 111) in
-  let z9 = mcr_sb(dst, 36, 102) + mcr_sb(dst, 37, 102) + mcr_sb(dst, 38, 95) + mcr_sb(dst, 39, 98) in
-  let z10 = mcr_sb(dst, 40, 114) + mcr_sb(dst, 41, 105) + mcr_sb(dst, 42, 100) + mcr_sb(dst, 43, 103) in
-  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 46) + mcr_sb(dst, 46, 112) + mcr_sb(dst, 47, 121) in
-  let z12 = mcr_sb(dst, 48, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+  let z0 = buf_set_u64(dst, 0, 7955997369423577903) in
+  let z1 = buf_set_u64(dst, 8, 8315171452271751781) in
+  let z2 = buf_set_u64(dst, 16, 7311705249242313519) in
+  let z3 = buf_set_u64(dst, 24, 7520851327521682787) in
+  let z4 = buf_set_u64(dst, 32, 7088496928646000225) in
+  let z5 = buf_set_u64(dst, 40, 8750545089042082162) in
+  let z6 = mcr_sb(dst, 48, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
 /// Pure decision helper for --sales-handoff-guard (returns 0 if all 5 ok, else 2).
 fn shg_decide(o1: int, o2: int, o3: int, o4: int, o5: int, dry: int) -> int =
@@ -1916,55 +1708,33 @@ effect(mmap) fn rsg_is_rt_flag(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==114 && (cli_argv_byte(idx,3)&255)==117 && (cli_argv_byte(idx,4)&255)==110 && (cli_argv_byte(idx,5)&255)==116 && (cli_argv_byte(idx,6)&255)==105 && (cli_argv_byte(idx,7)&255)==109 && (cli_argv_byte(idx,8)&255)==101 && (cli_argv_byte(idx,9)&255)==45 && (cli_argv_byte(idx,10)&255)==112 && (cli_argv_byte(idx,11)&255)==121 && (cli_argv_byte(idx,12)&255)==0) ? 1 : 0;
 /// Writes NUL-terminated string (rsg_put_def_reg) into dst.
 effect(mmap) fn rsg_put_def_reg(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 97) + mcr_sb(dst, 2, 48) + mcr_sb(dst, 3, 47) in
-  let z1 = mcr_sb(dst, 4, 117) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 114) + mcr_sb(dst, 7, 47) in
-  let z2 = mcr_sb(dst, 8, 112) + mcr_sb(dst, 9, 114) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 106) in
-  let z3 = mcr_sb(dst, 12, 101) + mcr_sb(dst, 13, 99) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 115) in
-  let z4 = mcr_sb(dst, 16, 47) + mcr_sb(dst, 17, 79) + mcr_sb(dst, 18, 102) + mcr_sb(dst, 19, 102) in
-  let z5 = mcr_sb(dst, 20, 105) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 32) in
-  let z6 = mcr_sb(dst, 24, 77) + mcr_sb(dst, 25, 97) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 97) in
-  let z7 = mcr_sb(dst, 28, 103) + mcr_sb(dst, 29, 101) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 47) + mcr_sb(dst, 33, 76) + mcr_sb(dst, 34, 111) + mcr_sb(dst, 35, 103) in
-  let z9 = mcr_sb(dst, 36, 105) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 105) in
-  let z10 = mcr_sb(dst, 40, 99) + mcr_sb(dst, 41, 115) + mcr_sb(dst, 42, 32) + mcr_sb(dst, 43, 77) in
-  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 110) + mcr_sb(dst, 46, 97) + mcr_sb(dst, 47, 103) in
-  let z12 = mcr_sb(dst, 48, 101) + mcr_sb(dst, 49, 114) + mcr_sb(dst, 50, 115) + mcr_sb(dst, 51, 47) in
-  let z13 = mcr_sb(dst, 52, 115) + mcr_sb(dst, 53, 104) + mcr_sb(dst, 54, 97) + mcr_sb(dst, 55, 114) in
-  let z14 = mcr_sb(dst, 56, 101) + mcr_sb(dst, 57, 100) + mcr_sb(dst, 58, 47) + mcr_sb(dst, 59, 109) in
-  let z15 = mcr_sb(dst, 60, 97) + mcr_sb(dst, 61, 110) + mcr_sb(dst, 62, 97) + mcr_sb(dst, 63, 103) in
-  let z16 = mcr_sb(dst, 64, 101) + mcr_sb(dst, 65, 114) + mcr_sb(dst, 66, 95) + mcr_sb(dst, 67, 114) in
-  let z17 = mcr_sb(dst, 68, 101) + mcr_sb(dst, 69, 103) + mcr_sb(dst, 70, 105) + mcr_sb(dst, 71, 115) in
-  let z18 = mcr_sb(dst, 72, 116) + mcr_sb(dst, 73, 114) + mcr_sb(dst, 74, 121) + mcr_sb(dst, 75, 46) in
-  let z19 = mcr_sb(dst, 76, 106) + mcr_sb(dst, 77, 115) + mcr_sb(dst, 78, 111) + mcr_sb(dst, 79, 110) in
-  let z20 = mcr_sb(dst, 80, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20) & 0;
+  let z0 = buf_set_u64(dst, 0, 3418922014267695407) in
+  let z1 = buf_set_u64(dst, 8, 8319383698888684144) in
+  let z2 = buf_set_u64(dst, 16, 2334381286202167087) in
+  let z3 = buf_set_u64(dst, 24, 8318822956397388109) in
+  let z4 = buf_set_u64(dst, 32, 7598825367824976943) in
+  let z5 = buf_set_u64(dst, 40, 7449356622832366435) in
+  let z6 = buf_set_u64(dst, 48, 8241983636991341157) in
+  let z7 = buf_set_u64(dst, 56, 7449356623370216549) in
+  let z8 = buf_set_u64(dst, 64, 8316291872324547173) in
+  let z9 = buf_set_u64(dst, 72, 7957705966470394484) in
+  let z10 = mcr_sb(dst, 80, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
 /// Writes NUL-terminated string (rsg_put_def_rt) into dst.
 effect(mmap) fn rsg_put_def_rt(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 103) in
-  let z2 = mcr_sb(dst, 8, 105) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 116) + mcr_sb(dst, 11, 105) in
-  let z3 = mcr_sb(dst, 12, 99) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 45) + mcr_sb(dst, 15, 109) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 110) + mcr_sb(dst, 18, 97) + mcr_sb(dst, 19, 103) in
-  let z5 = mcr_sb(dst, 20, 101) + mcr_sb(dst, 21, 114) + mcr_sb(dst, 22, 45) + mcr_sb(dst, 23, 116) in
-  let z6 = mcr_sb(dst, 24, 111) + mcr_sb(dst, 25, 112) + mcr_sb(dst, 26, 111) + mcr_sb(dst, 27, 108) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 103) + mcr_sb(dst, 30, 121) + mcr_sb(dst, 31, 47) in
-  let z8 = mcr_sb(dst, 32, 99) + mcr_sb(dst, 33, 117) + mcr_sb(dst, 34, 114) + mcr_sb(dst, 35, 114) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 110) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 47) in
-  let z10 = mcr_sb(dst, 40, 79) + mcr_sb(dst, 41, 102) + mcr_sb(dst, 42, 102) + mcr_sb(dst, 43, 105) in
-  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 101) + mcr_sb(dst, 46, 32) + mcr_sb(dst, 47, 77) in
-  let z12 = mcr_sb(dst, 48, 97) + mcr_sb(dst, 49, 110) + mcr_sb(dst, 50, 97) + mcr_sb(dst, 51, 103) in
-  let z13 = mcr_sb(dst, 52, 101) + mcr_sb(dst, 53, 114) + mcr_sb(dst, 54, 115) + mcr_sb(dst, 55, 47) in
-  let z14 = mcr_sb(dst, 56, 76) + mcr_sb(dst, 57, 111) + mcr_sb(dst, 58, 103) + mcr_sb(dst, 59, 105) in
-  let z15 = mcr_sb(dst, 60, 115) + mcr_sb(dst, 61, 116) + mcr_sb(dst, 62, 105) + mcr_sb(dst, 63, 99) in
-  let z16 = mcr_sb(dst, 64, 115) + mcr_sb(dst, 65, 32) + mcr_sb(dst, 66, 77) + mcr_sb(dst, 67, 97) in
-  let z17 = mcr_sb(dst, 68, 110) + mcr_sb(dst, 69, 97) + mcr_sb(dst, 70, 103) + mcr_sb(dst, 71, 101) in
-  let z18 = mcr_sb(dst, 72, 114) + mcr_sb(dst, 73, 115) + mcr_sb(dst, 74, 47) + mcr_sb(dst, 75, 115) in
-  let z19 = mcr_sb(dst, 76, 104) + mcr_sb(dst, 77, 97) + mcr_sb(dst, 78, 114) + mcr_sb(dst, 79, 101) in
-  let z20 = mcr_sb(dst, 80, 100) + mcr_sb(dst, 81, 47) + mcr_sb(dst, 82, 114) + mcr_sb(dst, 83, 117) in
-  let z21 = mcr_sb(dst, 84, 110) + mcr_sb(dst, 85, 116) + mcr_sb(dst, 86, 105) + mcr_sb(dst, 87, 109) in
-  let z22 = mcr_sb(dst, 88, 101) + mcr_sb(dst, 89, 46) + mcr_sb(dst, 90, 112) + mcr_sb(dst, 91, 121) in
-  let z23 = mcr_sb(dst, 92, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23) & 0;
+  let z0 = buf_set_u64(dst, 0, 7453294859394248495) in
+  let z1 = buf_set_u64(dst, 8, 7867070994894320489) in
+  let z2 = buf_set_u64(dst, 16, 8371473062203321953) in
+  let z3 = buf_set_u64(dst, 24, 3420879120222875759) in
+  let z4 = buf_set_u64(dst, 32, 3419479399071905123) in
+  let z5 = buf_set_u64(dst, 40, 5557553417819678287) in
+  let z6 = buf_set_u64(dst, 48, 3419202321956040289) in
+  let z7 = buf_set_u64(dst, 56, 7163384721347931980) in
+  let z8 = buf_set_u64(dst, 64, 7306916047138660467) in
+  let z9 = buf_set_u64(dst, 72, 7310012246412718962) in
+  let z10 = buf_set_u64(dst, 80, 7883960640454405988) in
+  let z11 = mcr_sb(dst, 88, 101) + mcr_sb(dst, 89, 46) + mcr_sb(dst, 90, 112) + mcr_sb(dst, 91, 121) + mcr_sb(dst, 92, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
 /// Pure decision helper for --runtime-sweeper-guard (0 if both ok, else 2).
 fn rsg_decide(reg_ok: int, rt_ok: int, dry: int) -> int =
@@ -2101,56 +1871,34 @@ effect(mmap) fn mtg_is_role_flag(idx: int) -> int =
   ((cli_argv_byte(idx,0)&255)==45 && (cli_argv_byte(idx,1)&255)==45 && (cli_argv_byte(idx,2)&255)==114 && (cli_argv_byte(idx,3)&255)==111 && (cli_argv_byte(idx,4)&255)==108 && (cli_argv_byte(idx,5)&255)==101 && (cli_argv_byte(idx,6)&255)==45 && (cli_argv_byte(idx,7)&255)==114 && (cli_argv_byte(idx,8)&255)==101 && (cli_argv_byte(idx,9)&255)==103 && (cli_argv_byte(idx,10)&255)==105 && (cli_argv_byte(idx,11)&255)==115 && (cli_argv_byte(idx,12)&255)==116 && (cli_argv_byte(idx,13)&255)==114 && (cli_argv_byte(idx,14)&255)==121 && (cli_argv_byte(idx,15)&255)==0) ? 1 : 0;
 /// Writes NUL-terminated string (mtg_put_def_script) into dst.
 effect(mmap) fn mtg_put_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 111) + mcr_sb(dst, 6, 102) + mcr_sb(dst, 7, 102) in
-  let z2 = mcr_sb(dst, 8, 105) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 109) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 110) + mcr_sb(dst, 15, 97) in
-  let z4 = mcr_sb(dst, 16, 103) + mcr_sb(dst, 17, 101) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 115) in
-  let z5 = mcr_sb(dst, 20, 45) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 111) + mcr_sb(dst, 23, 118) in
-  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 114) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 97) in
-  let z7 = mcr_sb(dst, 28, 110) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 47) in
-  let z8 = mcr_sb(dst, 32, 99) + mcr_sb(dst, 33, 117) + mcr_sb(dst, 34, 114) + mcr_sb(dst, 35, 114) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 110) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 47) in
-  let z10 = mcr_sb(dst, 40, 79) + mcr_sb(dst, 41, 102) + mcr_sb(dst, 42, 102) + mcr_sb(dst, 43, 105) in
-  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 101) + mcr_sb(dst, 46, 32) + mcr_sb(dst, 47, 77) in
-  let z12 = mcr_sb(dst, 48, 97) + mcr_sb(dst, 49, 110) + mcr_sb(dst, 50, 97) + mcr_sb(dst, 51, 103) in
-  let z13 = mcr_sb(dst, 52, 101) + mcr_sb(dst, 53, 114) + mcr_sb(dst, 54, 115) + mcr_sb(dst, 55, 47) in
-  let z14 = mcr_sb(dst, 56, 115) + mcr_sb(dst, 57, 104) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 114) in
-  let z15 = mcr_sb(dst, 60, 101) + mcr_sb(dst, 61, 100) + mcr_sb(dst, 62, 47) + mcr_sb(dst, 63, 109) in
-  let z16 = mcr_sb(dst, 64, 97) + mcr_sb(dst, 65, 110) + mcr_sb(dst, 66, 97) + mcr_sb(dst, 67, 103) in
-  let z17 = mcr_sb(dst, 68, 101) + mcr_sb(dst, 69, 114) + mcr_sb(dst, 70, 95) + mcr_sb(dst, 71, 109) in
-  let z18 = mcr_sb(dst, 72, 111) + mcr_sb(dst, 73, 100) + mcr_sb(dst, 74, 101) + mcr_sb(dst, 75, 108) in
-  let z19 = mcr_sb(dst, 76, 95) + mcr_sb(dst, 77, 116) + mcr_sb(dst, 78, 101) + mcr_sb(dst, 79, 108) in
-  let z20 = mcr_sb(dst, 80, 101) + mcr_sb(dst, 81, 109) + mcr_sb(dst, 82, 101) + mcr_sb(dst, 83, 116) in
-  let z21 = mcr_sb(dst, 84, 114) + mcr_sb(dst, 85, 121) + mcr_sb(dst, 86, 46) + mcr_sb(dst, 87, 112) in
-  let z22 = mcr_sb(dst, 88, 121) + mcr_sb(dst, 89, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22) & 0;
+  let z0 = buf_set_u64(dst, 0, 7378707289100807983) in
+  let z1 = buf_set_u64(dst, 8, 7020655990658130793) in
+  let z2 = buf_set_u64(dst, 16, 8534153263798445415) in
+  let z3 = buf_set_u64(dst, 24, 3415245218162569829) in
+  let z4 = buf_set_u64(dst, 32, 3419479399071905123) in
+  let z5 = buf_set_u64(dst, 40, 5557553417819678287) in
+  let z6 = buf_set_u64(dst, 48, 3419202321956040289) in
+  let z7 = buf_set_u64(dst, 56, 7867617460913006707) in
+  let z8 = buf_set_u64(dst, 64, 7881143652773359201) in
+  let z9 = buf_set_u64(dst, 72, 7810777081933292655) in
+  let z10 = buf_set_u64(dst, 80, 8083531913662655845) in
+  let z11 = mcr_sb(dst, 88, 121) + mcr_sb(dst, 89, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 /// Writes NUL-terminated string (mtg_put_def_role) into dst.
 effect(mmap) fn mtg_put_def_role(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 111) + mcr_sb(dst, 6, 102) + mcr_sb(dst, 7, 102) in
-  let z2 = mcr_sb(dst, 8, 105) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 109) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 110) + mcr_sb(dst, 15, 97) in
-  let z4 = mcr_sb(dst, 16, 103) + mcr_sb(dst, 17, 101) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 115) in
-  let z5 = mcr_sb(dst, 20, 45) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 111) + mcr_sb(dst, 23, 118) in
-  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 114) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 97) in
-  let z7 = mcr_sb(dst, 28, 110) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 47) in
-  let z8 = mcr_sb(dst, 32, 99) + mcr_sb(dst, 33, 117) + mcr_sb(dst, 34, 114) + mcr_sb(dst, 35, 114) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 110) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 47) in
-  let z10 = mcr_sb(dst, 40, 79) + mcr_sb(dst, 41, 102) + mcr_sb(dst, 42, 102) + mcr_sb(dst, 43, 105) in
-  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 101) + mcr_sb(dst, 46, 32) + mcr_sb(dst, 47, 77) in
-  let z12 = mcr_sb(dst, 48, 97) + mcr_sb(dst, 49, 110) + mcr_sb(dst, 50, 97) + mcr_sb(dst, 51, 103) in
-  let z13 = mcr_sb(dst, 52, 101) + mcr_sb(dst, 53, 114) + mcr_sb(dst, 54, 115) + mcr_sb(dst, 55, 47) in
-  let z14 = mcr_sb(dst, 56, 115) + mcr_sb(dst, 57, 104) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 114) in
-  let z15 = mcr_sb(dst, 60, 101) + mcr_sb(dst, 61, 100) + mcr_sb(dst, 62, 47) + mcr_sb(dst, 63, 109) in
-  let z16 = mcr_sb(dst, 64, 97) + mcr_sb(dst, 65, 110) + mcr_sb(dst, 66, 97) + mcr_sb(dst, 67, 103) in
-  let z17 = mcr_sb(dst, 68, 101) + mcr_sb(dst, 69, 114) + mcr_sb(dst, 70, 95) + mcr_sb(dst, 71, 114) in
-  let z18 = mcr_sb(dst, 72, 111) + mcr_sb(dst, 73, 108) + mcr_sb(dst, 74, 101) + mcr_sb(dst, 75, 95) in
-  let z19 = mcr_sb(dst, 76, 114) + mcr_sb(dst, 77, 101) + mcr_sb(dst, 78, 103) + mcr_sb(dst, 79, 105) in
-  let z20 = mcr_sb(dst, 80, 115) + mcr_sb(dst, 81, 116) + mcr_sb(dst, 82, 114) + mcr_sb(dst, 83, 121) in
-  let z21 = mcr_sb(dst, 84, 46) + mcr_sb(dst, 85, 106) + mcr_sb(dst, 86, 115) + mcr_sb(dst, 87, 111) in
-  let z22 = mcr_sb(dst, 88, 110) + mcr_sb(dst, 89, 0) in
-  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22) & 0;
+  let z0 = buf_set_u64(dst, 0, 7378707289100807983) in
+  let z1 = buf_set_u64(dst, 8, 7020655990658130793) in
+  let z2 = buf_set_u64(dst, 16, 8534153263798445415) in
+  let z3 = buf_set_u64(dst, 24, 3415245218162569829) in
+  let z4 = buf_set_u64(dst, 32, 3419479399071905123) in
+  let z5 = buf_set_u64(dst, 40, 5557553417819678287) in
+  let z6 = buf_set_u64(dst, 48, 3419202321956040289) in
+  let z7 = buf_set_u64(dst, 56, 7867617460913006707) in
+  let z8 = buf_set_u64(dst, 64, 8241431622962998881) in
+  let z9 = buf_set_u64(dst, 72, 7595150838484790383) in
+  let z10 = buf_set_u64(dst, 80, 8030879308370310259) in
+  let z11 = mcr_sb(dst, 88, 110) + mcr_sb(dst, 89, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
 /// Pure decision helper for --model-telemetry-guard (0 if both ok, else 2).
 fn mtg_decide(scr_ok: int, role_ok: int, dry: int) -> int =
