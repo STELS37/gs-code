@@ -34,18 +34,10 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //     +128 : proof64 (64 ASCII lowercase hex bytes)
 
 effect(mmap) fn sb_rd_u64(p:int, o:int) -> int =
-  (buf_byte(p, o) | (buf_byte(p, o + 1) << 8) | (buf_byte(p, o + 2) << 16) | (buf_byte(p, o + 3) << 24)) |
-  ((buf_byte(p, o + 4) | (buf_byte(p, o + 5) << 8) | (buf_byte(p, o + 6) << 16) | (buf_byte(p, o + 7) << 24)) << 32);
+  buf_u64(p, o);
 
 effect(mmap) fn sb_wr_u64(p:int, o:int, v:int) -> int =
-  let w0 = buf_set_byte(p, o, v & 255) in
-  let w1 = buf_set_byte(p, o + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(p, o + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(p, o + 3, (v >> 24) & 255) in
-  let w4 = buf_set_byte(p, o + 4, (v >> 32) & 255) in
-  let w5 = buf_set_byte(p, o + 5, (v >> 40) & 255) in
-  let w6 = buf_set_byte(p, o + 6, (v >> 48) & 255) in
-  buf_set_byte(p, o + 7, (v >> 56) & 255);
+  buf_set_u64(p, o, v) & 0;
 
 effect(mmap) fn sb_copy_step(acc:int, i:int, ctx:int) -> int =
   let dst = sb_rd_u64(ctx, 0) in
