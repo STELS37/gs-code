@@ -260,7 +260,7 @@ effect(mmap)
 fn _init_c81(b:int) -> int = buf_set_byte(b, 4608, 45) + buf_set_byte(b, 4609, 45) + buf_set_byte(b, 4610, 115) + buf_set_byte(b, 4611, 101) + buf_set_byte(b, 4612, 108) + buf_set_byte(b, 4613, 102);
 effect(mmap)
 /// Initializes init c82 (1 arg) -> int.
-fn _init_c82(b:int) -> int = buf_set_byte(b, 4614, 116) + buf_set_byte(b, 4615, 101) + buf_set_byte(b, 4616, 115) + buf_set_byte(b, 4617, 116) + buf_set_byte(b, 4618, 0);
+fn _init_c82(b:int) -> int = buf_set_u64(b, 4614, 1953719668);
 effect(mmap)
 /// Initializes init c83 (1 arg) -> int.
 fn _init_c83(b:int) -> int = buf_set_byte(b, 4624, 45) + buf_set_byte(b, 4625, 45) + buf_set_byte(b, 4626, 99) + buf_set_byte(b, 4627, 104) + buf_set_byte(b, 4628, 101) + buf_set_byte(b, 4629, 99);

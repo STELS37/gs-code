@@ -166,7 +166,7 @@ fn w21_516d85_init_strings(b:int) -> int =
   let _s_e6 = w21_516d85__init_c28(b) + w21_516d85__init_c29(b) + w21_516d85__init_c30(b) + w21_516d85__init_c31(b) in
   let _s_arg = w21_516d85__init_c32(b) + w21_516d85__init_c33(b) in
   let _s_fst = buf_set_u64(b, 4504, 7310580710873705773) + buf_set_u64(b, 4507, 32777976880196709) in
-  let _s_fgate = buf_set_byte(b, 4520, 45) + buf_set_byte(b, 4521, 45) + buf_set_byte(b, 4522, 103) + buf_set_byte(b, 4523, 97) + buf_set_byte(b, 4524, 116) + buf_set_byte(b, 4525, 101) + buf_set_byte(b, 4526, 0) in
+  let _s_fgate = buf_set_u64(b, 4520, 111550524763437) in
   (_s_st + _s_ok + _s_e1 + _s_e2 + _s_e3 + _s_e4 + _s_e5 + _s_e6 + _s_arg + _s_fst + _s_fgate) != 999999999 ? b : b;
 
 /// Evaluate the 6-flag Pillar 5 gate predicate and return 0 or failing flag index 1..6.

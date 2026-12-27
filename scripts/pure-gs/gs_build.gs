@@ -406,9 +406,7 @@ fn main(argc_dummy:int) -> int =
   let _cm = sys_close(fd_m) in
   let lstr = mem + 33280 in
   let _l =
-    buf_set_byte(lstr, 0, 108) + buf_set_byte(lstr, 1, 105) +
-    buf_set_byte(lstr, 2, 110) + buf_set_byte(lstr, 3, 107) +
-    buf_set_byte(lstr, 4, 0) in
+    buf_set_u64(lstr, 0, 1802398060) in
   let av = mem + 33312 in
   let ep = mem + 33376 in
   let cc_p = gb_resolve_cc(mem + (_cm & 0), cc_arg) in

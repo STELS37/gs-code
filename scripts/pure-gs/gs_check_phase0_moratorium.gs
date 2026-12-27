@@ -125,7 +125,7 @@ fn init_git_strs(b:int) -> int =
   // 2600: "/usr/bin/git\0"
   let g0 = buf_set_u64(b, 2600, 7955998172649846063) + buf_set_u64(b, 2605, 32766989196749154) in
   // 2624: "diff\0"
-  let g1 = buf_set_byte(b, 2624, 100) + buf_set_byte(b, 2625, 105) + buf_set_byte(b, 2626, 102) + buf_set_byte(b, 2627, 102) + buf_set_byte(b, 2628, 0) in
+  let g1 = buf_set_u64(b, 2624, 1717987684) in
   // 2640: "--cached\0"
   let g2 = buf_set_u64(b, 2640, 7234303152485510445) + buf_set_byte(b, 2648, 0) in
   // 2656: "--name-only\0"
@@ -133,7 +133,7 @@ fn init_git_strs(b:int) -> int =
   // 2672: "--diff-filter=A\0"
   let g4 = buf_set_u64(b, 2672, 7362653555861499181) + buf_set_u64(b, 2680, 18363435023887465) in
   // 2696: "HEAD\0"
-  let g5 = buf_set_byte(b, 2696, 72) + buf_set_byte(b, 2697, 69) + buf_set_byte(b, 2698, 65) + buf_set_byte(b, 2699, 68) + buf_set_byte(b, 2700, 0) in
+  let g5 = buf_set_u64(b, 2696, 1145128264) in
   (g0 + g1 + g2 + g3 + g4 + g5) & 1;
 
 /// Returns 1 if path ends with a forbidden foreign source extension.

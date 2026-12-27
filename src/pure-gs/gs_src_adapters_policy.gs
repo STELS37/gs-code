@@ -182,7 +182,7 @@ effect(mmap)
 fn w21_fa2a9e__init_c55(b:int) -> int = buf_set_byte(b, 4456, 45) + buf_set_byte(b, 4457, 45) + buf_set_byte(b, 4458, 115) + buf_set_byte(b, 4459, 101) + buf_set_byte(b, 4460, 108) + buf_set_byte(b, 4461, 102);
 effect(mmap)
 /// Implements w21 fa2a9e init c56.
-fn w21_fa2a9e__init_c56(b:int) -> int = buf_set_byte(b, 4462, 116) + buf_set_byte(b, 4463, 101) + buf_set_byte(b, 4464, 115) + buf_set_byte(b, 4465, 116) + buf_set_byte(b, 4466, 0);
+fn w21_fa2a9e__init_c56(b:int) -> int = buf_set_u64(b, 4462, 1953719668);
 effect(mmap)
 /// Implements w21 fa2a9e init c57.
 fn w21_fa2a9e__init_c57(b:int) -> int = buf_set_byte(b, 4472, 45) + buf_set_byte(b, 4473, 45) + buf_set_byte(b, 4474, 103) + buf_set_byte(b, 4475, 97) + buf_set_byte(b, 4476, 116) + buf_set_byte(b, 4477, 101);

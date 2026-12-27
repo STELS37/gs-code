@@ -137,7 +137,7 @@ effect(mmap)
 fn w21_5d3f10__init_c40(b:int) -> int = buf_set_byte(b, 4360, 45) + buf_set_byte(b, 4361, 45) + buf_set_byte(b, 4362, 115) + buf_set_byte(b, 4363, 101) + buf_set_byte(b, 4364, 108) + buf_set_byte(b, 4365, 102);
 effect(mmap)
 /// Write static literal chunk `test\0` into buffer `b` at offsets `4366..4370`.
-fn w21_5d3f10__init_c41(b:int) -> int = buf_set_byte(b, 4366, 116) + buf_set_byte(b, 4367, 101) + buf_set_byte(b, 4368, 115) + buf_set_byte(b, 4369, 116) + buf_set_byte(b, 4370, 0);
+fn w21_5d3f10__init_c41(b:int) -> int = buf_set_u64(b, 4366, 1953719668);
 effect(mmap)
 /// Write static literal chunk `--chec` into buffer `b` at offsets `4376..4381`.
 fn w21_5d3f10__init_c42(b:int) -> int = buf_set_byte(b, 4376, 45) + buf_set_byte(b, 4377, 45) + buf_set_byte(b, 4378, 99) + buf_set_byte(b, 4379, 104) + buf_set_byte(b, 4380, 101) + buf_set_byte(b, 4381, 99);
@@ -146,7 +146,7 @@ effect(mmap)
 fn w21_5d3f10__init_c43(b:int) -> int = buf_set_byte(b, 4382, 107) + buf_set_byte(b, 4383, 45) + buf_set_byte(b, 4384, 97) + buf_set_byte(b, 4385, 102) + buf_set_byte(b, 4386, 102) + buf_set_byte(b, 4387, 105);
 effect(mmap)
 /// Write static literal chunk `ne\0` into buffer `b` at offsets `4388..4390`.
-fn w21_5d3f10__init_c44(b:int) -> int = buf_set_byte(b, 4388, 110) + buf_set_byte(b, 4389, 101) + buf_set_byte(b, 4390, 0);
+fn w21_5d3f10__init_c44(b:int) -> int = buf_set_u64(b, 4388, 25966);
 
 effect(mmap)
 /// Initialize all static status, error, and CLI flag string literals inside buffer `b`.

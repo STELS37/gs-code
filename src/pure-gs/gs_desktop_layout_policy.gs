@@ -167,7 +167,7 @@ effect(mmap)
 fn w21_b10970__init_c50(b:int) -> int = buf_set_byte(b, 4440, 45) + buf_set_byte(b, 4441, 45) + buf_set_byte(b, 4442, 115) + buf_set_byte(b, 4443, 101) + buf_set_byte(b, 4444, 108) + buf_set_byte(b, 4445, 102);
 effect(mmap)
 /// Implements w21 b10970 init c51.
-fn w21_b10970__init_c51(b:int) -> int = buf_set_byte(b, 4446, 116) + buf_set_byte(b, 4447, 101) + buf_set_byte(b, 4448, 115) + buf_set_byte(b, 4449, 116) + buf_set_byte(b, 4450, 0);
+fn w21_b10970__init_c51(b:int) -> int = buf_set_u64(b, 4446, 1953719668);
 effect(mmap)
 /// Implements w21 b10970 init c52.
 fn w21_b10970__init_c52(b:int) -> int = buf_set_byte(b, 4456, 45) + buf_set_byte(b, 4457, 45) + buf_set_byte(b, 4458, 99) + buf_set_byte(b, 4459, 104) + buf_set_byte(b, 4460, 101) + buf_set_byte(b, 4461, 99);
@@ -176,7 +176,7 @@ effect(mmap)
 fn w21_b10970__init_c53(b:int) -> int = buf_set_byte(b, 4462, 107) + buf_set_byte(b, 4463, 45) + buf_set_byte(b, 4464, 108) + buf_set_byte(b, 4465, 97) + buf_set_byte(b, 4466, 121) + buf_set_byte(b, 4467, 111);
 effect(mmap)
 /// Implements w21 b10970 init c54.
-fn w21_b10970__init_c54(b:int) -> int = buf_set_byte(b, 4468, 117) + buf_set_byte(b, 4469, 116) + buf_set_byte(b, 4470, 0);
+fn w21_b10970__init_c54(b:int) -> int = buf_set_u64(b, 4468, 29813);
 
 effect(mmap)
 /// Implements w21 b10970 init strings.

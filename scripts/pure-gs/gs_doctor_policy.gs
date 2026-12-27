@@ -33,8 +33,8 @@ fn w22_gs_doctor_policy_d519a0_init_strings(b:int) -> int =
   let _s_app_om = buf_set_u64(b, 4752, 7867055601730610799) + buf_set_u64(b, 4760, 3275087133880184417) + buf_set_u64(b, 4763, 32491863322813799) in
   let _s_app_mvpn = bslice_put_u32_le(b, 4784, 1886812525) + buf_set_byte(b, 4788, 110) + buf_set_byte(b, 4789, 0) in
   let _s_app_sl = buf_set_u64(b, 4800, 7019819289019706483) + buf_set_byte(b, 4808, 0) in
-  let _s_app_ld = bslice_put_u32_le(b, 4816, 1734632812) + buf_set_byte(b, 4820, 101) + buf_set_byte(b, 4821, 114) + buf_set_byte(b, 4822, 0) in
-  let _s_app_td = bslice_put_u32_le(b, 4832, 1684956532) + buf_set_byte(b, 4836, 101) + buf_set_byte(b, 4837, 114) + buf_set_byte(b, 4838, 0) in
+  let _s_app_ld = bslice_put_u32_le(b, 4816, 1734632812) + buf_set_u64(b, 4820, 29285) in
+  let _s_app_td = bslice_put_u32_le(b, 4832, 1684956532) + buf_set_u64(b, 4836, 29285) in
   (_s_selftest_ok + _s_ok + _s_pass + _s_err_forb_files + _s_err_forb_tools + _s_err_native + _s_err_apps + _s_err_nc_none + _s_err_nc_sha + _s_err_nc_run + _s_err_subsys + _s_err_manifest + _s_err_app + _s_err_arg + _s_flag_selftest + _s_flag_score + _s_flag_check_app + _s_app_gc + _s_app_om + _s_app_mvpn + _s_app_sl + _s_app_ld + _s_app_td) != 999999999 ? b : b;
 
 /// Compute doctor policy score code.

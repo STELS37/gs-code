@@ -101,7 +101,7 @@ effect(mmap) fn wr_h_7_1(b:int) -> int = bslice_put_u32_le(b, 4120, 1768759372) 
 /// Write test-case 8 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_8_0(b:int) -> int = bslice_put_u32_le(b, 5120, 1769104243) + bslice_put_u32_le(b, 5124, 796095600) + bslice_put_u32_le(b, 5128, 1701999984) + bslice_put_u32_le(b, 5132, 796092205) + bslice_put_u32_le(b, 5136, 1935635303) + bslice_put_u32_le(b, 5140, 1683973236);
 /// Write test-case 8 literal chunk 1 into buffer.
-effect(mmap) fn wr_h_8_1(b:int) -> int = bslice_put_u32_le(b, 5144, 1886741605) + bslice_put_u32_le(b, 5148, 1701339999) + bslice_put_u32_le(b, 5152, 1697540963) + buf_set_byte(b, 5156, 108) + buf_set_byte(b, 5157, 102) + buf_set_byte(b, 5158, 0);
+effect(mmap) fn wr_h_8_1(b:int) -> int = bslice_put_u32_le(b, 5144, 1886741605) + bslice_put_u32_le(b, 5148, 1701339999) + bslice_put_u32_le(b, 5152, 1697540963) + buf_set_u64(b, 5156, 26220);
 /// Write test-case 9 literal chunk 0 into buffer.
 effect(mmap) fn wr_h_9_0(b:int) -> int = bslice_put_u32_le(b, 4096, 1398756167) + bslice_put_u32_le(b, 4100, 1147094100) + bslice_put_u32_le(b, 4104, 1347765317) + bslice_put_u32_le(b, 4108, 1413564255) + bslice_put_u32_le(b, 4112, 1095777605) + bslice_put_u32_le(b, 4116, 1914721107);
 /// Write test-case 9 literal chunk 1 into buffer.
@@ -340,7 +340,7 @@ effect(fork, execve, wait4, openat, read, write, mmap, close, exit_group) fn run
     let _p2 = wr_h_19_0(b) + wr_h_19_1(b) in
     let _p3 = wr_h_20_0(b) + wr_h_20_1(b) in
     let _g1 = wr_h_21_0(b) + wr_h_21_1(b) in
-    let _g2 = bslice_put_u32_le(b, 5400, 1936338221) + buf_set_byte(b, 5404, 111) + buf_set_byte(b, 5405, 110) + buf_set_byte(b, 5406, 0) in
+    let _g2 = bslice_put_u32_le(b, 5400, 1936338221) + buf_set_u64(b, 5404, 28271) in
     let ok1 = file_exists(b + 5120 + _p1 * 0) in
     let ok2 = file_exists(b + 5200 + _p2 * 0) in
     let ok3 = file_exists(b + 5280 + _p3 * 0) in

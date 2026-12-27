@@ -65,7 +65,7 @@ fn w22_gs_std_dedup_gate_policy_9930bd_init_strings(b:int) -> int =
   let _s_e5 = w22_gs_std_dedup_gate_policy_9930bd_is_6_0(b) + w22_gs_std_dedup_gate_policy_9930bd_is_6_1(b) + w22_gs_std_dedup_gate_policy_9930bd_is_6_2(b) in
   let _s_arg = buf_set_u64(b, 4472, 4708036537501241925) + buf_set_u64(b, 4480, 740651104450398540) in
   let _s_fst = buf_set_u64(b, 4504, 7310580710873705773) + buf_set_u64(b, 4507, 32777976880196709) in
-  let _s_fgate = bslice_put_u32_le(b, 4520, 1634151725) + buf_set_byte(b, 4524, 116) + buf_set_byte(b, 4525, 101) + buf_set_byte(b, 4526, 0) in
+  let _s_fgate = bslice_put_u32_le(b, 4520, 1634151725) + buf_set_u64(b, 4524, 25972) in
   (_s_st + _s_ok + _s_e1 + _s_e2 + _s_e3 + _s_e4 + _s_e5 + _s_arg + _s_fst + _s_fgate) != 999999999 ? b : b;
 
 /// Evaluate std dedup policy counters.
