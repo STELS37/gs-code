@@ -3261,7 +3261,7 @@ effect(mmap) fn fg_am_put_slice_name(buf:int, off:int, idx:int) -> int =
 
 /// Writes PSI/cgroup monitor path/constant (io pressure suffix) into buffer.
 effect(mmap) fn fg_am_put_io_pressure_suffix(buf:int, off:int) -> int =
-  let _0 = buf_set_byte(buf, off + 0, 47) + buf_set_byte(buf, off + 1, 105) + buf_set_byte(buf, off + 2, 111) + buf_set_byte(buf, off + 3, 46) in let _1 = buf_set_byte(buf, off + 4, 112) + buf_set_byte(buf, off + 5, 114) + buf_set_byte(buf, off + 6, 101) + buf_set_byte(buf, off + 7, 115) in
+  let _0 = buf_set_u64(buf, off, 8315178113150445871) in let _1 = 0 in
   let _2 = (buf_set_u64(buf, off + 8, 1701999987) & 0) in
   off + 12 + ((_0 + _1 + _2) & 0);
 

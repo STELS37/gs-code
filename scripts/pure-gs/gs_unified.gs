@@ -1388,10 +1388,7 @@ effect(mmap) fn gu_is_manifest_check(p:int) -> int =
 
 /// Write the default manifest path into buffer p at offset o.
 effect(mmap) fn gu_put_default_man(p:int, o:int) -> int =
-  let _0 = buf_set_byte(p, o + 0, 115) + buf_set_byte(p, o + 1, 116) + buf_set_byte(p, o + 2, 100) + buf_set_byte(p, o + 3, 47) in
-  let _1 = buf_set_byte(p, o + 4, 109) + buf_set_byte(p, o + 5, 97) + buf_set_byte(p, o + 6, 110) + buf_set_byte(p, o + 7, 105) in
-  let _2 = buf_set_byte(p, o + 8, 102) + buf_set_byte(p, o + 9, 101) + buf_set_byte(p, o + 10, 115) + buf_set_byte(p, o + 11, 116) in
-  let _3 = buf_set_byte(p, o + 12, 46) + buf_set_byte(p, o + 13, 116) + buf_set_byte(p, o + 14, 115) + buf_set_byte(p, o + 15, 118) in
+  let _0 = buf_set_u64(p, o, 7597116742995047539) + buf_set_u64(p, o + 8, 8535293461668259174) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
   buf_set_byte(p, o + 16, 0) + ((_0 + _1 + _2 + _3) & 0);
 
 /// Helper (byte step) for gs_unified 'manifest-check' subcommand.

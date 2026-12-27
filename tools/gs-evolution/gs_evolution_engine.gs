@@ -986,10 +986,7 @@ effect(fs_ro, fs_rw, read, write, close, mem) fn cmd_upgrade(b:int, store_len:in
 effect(mem) fn build_reg_path_from(b:int, dst:int, base_off:int, base_len:int) -> int =
   let n0 = copy_buf(b, dst, base_off, base_len) in
   let p = dst + n0 in
-  let w0 = buf_set_byte(b, p, 47) + buf_set_byte(b, p + 1, 114) + buf_set_byte(b, p + 2, 101) + buf_set_byte(b, p + 3, 103) in
-  let w1 = buf_set_byte(b, p + 4, 105) + buf_set_byte(b, p + 5, 115) + buf_set_byte(b, p + 6, 116) + buf_set_byte(b, p + 7, 114) in
-  let w2 = buf_set_byte(b, p + 8, 121) + buf_set_byte(b, p + 9, 46) + buf_set_byte(b, p + 10, 116) + buf_set_byte(b, p + 11, 115) in
-  let w3 = buf_set_byte(b, p + 12, 118) + buf_set_byte(b, p + 13, 0) in
+  let w0 = buf_set_u64(b, p, 8247343714165682735) + buf_set_u64(b, p + 6, 33340990084969076) in let w1 = 0 in let w2 = 0 in let w3 = 0 in
   n0 + 13 + (w0 + w1 + w2 + w3) * 0;
 
 /// Builds a blob file path relative to an arbitrary base slice and hash.
