@@ -2206,7 +2206,7 @@ effect(mmap) fn is_flag_target(p:int) -> int =
 /// Parse a target architecture string into a target ID.
 effect(mmap) fn parse_target_arg(p:int) -> int =
   (w28_tirc_ub(p, 0) == 120 && w28_tirc_ub(p, 1) == 56 && w28_tirc_ub(p, 2) == 54 && w28_tirc_ub(p, 3) == 95 && w28_tirc_ub(p, 4) == 54 && w28_tirc_ub(p, 5) == 52 && w28_tirc_ub(p, 6) == 0) ? 1 :
-  (w28_tirc_ub(p, 0) == 97 && w28_tirc_ub(p, 1) == 97 && w28_tirc_ub(p, 2) == 114 && w28_tirc_ub(p, 3) == 99 && w28_tirc_ub(p, 4) == 104 && w28_tirc_ub(p, 5) == 54 && w28_tirc_ub(p, 6) == 52 && w28_tirc_ub(p, 7) == 0) ? 2 :
+  (buf_u64(p, 0) == 14696520761893217) ? 2 :
   (w28_tirc_ub(p, 0) == 119 && w28_tirc_ub(p, 1) == 97 && w28_tirc_ub(p, 2) == 115 && w28_tirc_ub(p, 3) == 109 && w28_tirc_ub(p, 4) == 51 && w28_tirc_ub(p, 5) == 50 && w28_tirc_ub(p, 6) == 0) ? 3 : 0;
 
 /// Read an entire input source file into arena memory.
