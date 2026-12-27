@@ -243,35 +243,35 @@ effect(mmap) fn sw_w_ip_de_pub(b:int, o:int) -> int = // "159.195.219.244"
 
 /// Writes the primary WireGuard IPv4 literal for node de at offset o.
 effect(mmap) fn sw_w_ip_de_wg(b:int, o:int) -> int = // "10.66.0.1"
-  (buf_set_u64(b, o, 3328210934998904881) + buf_set_byte(b, o + 8, 49) + buf_set_byte(b, o + 9, 0)) & 0;
+  (buf_set_u64(b, o, 3328210934998904881) + buf_set_u64(b, o + 2, 13843058327434798)) & 0;
 
 /// Writes the secondary WireGuard IPv4 literal for node de at offset o.
 effect(mmap) fn sw_w_ip_de_wg2(b:int, o:int) -> int = // "10.67.0.1" (ru2 wireguard peer IP for de)
-  (buf_set_u64(b, o, 3328210939293872177) + buf_set_byte(b, o + 8, 49) + buf_set_byte(b, o + 9, 0)) & 0;
+  (buf_set_u64(b, o, 3328210939293872177) + buf_set_u64(b, o + 2, 13843058327500334)) & 0;
 
 /// Writes the public IPv4 literal for node fn at offset o in buffer b.
 effect(mmap) fn sw_w_ip_fn_pub(b:int, o:int) -> int = // "77.42.85.107"
-  (buf_set_u64(b, o, 3834865875864663863) + buf_set_byte(b, o + 8, 46) + buf_set_byte(b, o + 9, 49) + buf_set_byte(b, o + 10, 48) + buf_set_byte(b, o + 11, 55) + buf_set_byte(b, o + 12, 0)) & 0;
+  (buf_set_u64(b, o, 3834865875864663863) + buf_set_u64(b, o + 5, 15534111505856558)) & 0;
 
 /// Writes the WireGuard IPv4 literal for node fn at offset o.
 effect(mmap) fn sw_w_ip_fn_wg(b:int, o:int) -> int = // "10.66.3.1"
-  (buf_set_u64(b, o, 3329055359929036849) + buf_set_byte(b, o + 8, 49) + buf_set_byte(b, o + 9, 0)) & 0;
+  (buf_set_u64(b, o, 3329055359929036849) + buf_set_u64(b, o + 2, 13843071212336686)) & 0;
 
 /// Writes the public IPv4 literal for node ru1 at offset o in buffer b.
 effect(mmap) fn sw_w_ip_ru1_pub(b:int, o:int) -> int = // "77.222.63.16"
-  (buf_set_u64(b, o, 3904113118148441911) + buf_set_byte(b, o + 8, 51) + buf_set_byte(b, o + 9, 46) + buf_set_byte(b, o + 10, 49) + buf_set_byte(b, o + 11, 54) + buf_set_byte(b, o + 12, 0)) & 0;
+  (buf_set_u64(b, o, 3904113118148441911) + buf_set_u64(b, o + 5, 15253723239820850)) & 0;
 
 /// Writes the WireGuard IPv4 literal for node ru1 at offset o.
 effect(mmap) fn sw_w_ip_ru1_wg(b:int, o:int) -> int = // "10.66.3.2"
-  (buf_set_u64(b, o, 3329055359929036849) + buf_set_byte(b, o + 8, 50) + buf_set_byte(b, o + 9, 0)) & 0;
+  (buf_set_u64(b, o, 3329055359929036849) + buf_set_u64(b, o + 2, 14124546189047342)) & 0;
 
 /// Writes the public IPv4 literal for node ru2 at offset o in buffer b.
 effect(mmap) fn sw_w_ip_ru2_pub(b:int, o:int) -> int = // "77.222.43.243"
-  (buf_set_u64(b, o, 3759997930072586039) + buf_set_byte(b, o + 8, 51) + buf_set_byte(b, o + 9, 46) + buf_set_byte(b, o + 10, 50) + buf_set_byte(b, o + 11, 52) + buf_set_byte(b, o + 12, 51) + buf_set_byte(b, o + 13, 0)) & 0;
+  (buf_set_u64(b, o, 3759997930072586039) + buf_set_u64(b, o + 6, 14412613940360238)) & 0;
 
 /// Writes the WireGuard IPv4 literal for node ru2 at offset o.
 effect(mmap) fn sw_w_ip_ru2_wg(b:int, o:int) -> int = // "10.66.3.6"
-  (buf_set_u64(b, o, 3329055359929036849) + buf_set_byte(b, o + 8, 54) + buf_set_byte(b, o + 9, 0)) & 0;
+  (buf_set_u64(b, o, 3329055359929036849) + buf_set_u64(b, o + 2, 15250446095889966)) & 0;
 
 /// Returns the arena offset of the name string for node index idx.
 effect(mmap) fn sw_node_name_off(idx:int) -> int = idx == 0 ? 28928 : (idx == 1 ? 28936 : (idx == 2 ? 28944 : 28952));

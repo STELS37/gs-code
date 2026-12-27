@@ -155,14 +155,14 @@ effect(mmap)
 /// Write .last_key suffix.
 fn gb_write_last_key_suffix(p:int, base:int) -> int =
   let _w =
-    buf_set_u64(p, base, 7737030723750342191) + buf_set_byte(p, base + 8, 101) + buf_set_byte(p, base + 9, 121) + buf_set_byte(p, base + 10, 0) in
+    buf_set_u64(p, base, 7737030723750342191) + buf_set_u64(p, base + 3, 34169984019362657) in
   _w & 0;
 
 effect(mmap)
 /// Write manifest suffix.
 fn gb_write_man_suffix(p:int, base:int) -> int =
   let _w =
-    buf_set_u64(p, base, 7953758467211490095) + buf_set_u64(p, base + 8, 3706232096036316777) + buf_set_byte(p, base + 16, 50) + buf_set_byte(p, base + 17, 0) in
+    buf_set_u64(p, base, 7953758467211490095) + buf_set_u64(p, base + 8, 3706232096036316777) + buf_set_u64(p, base + 10, 14130301449302885) in
   _w & 0;
 
 effect(mmap)

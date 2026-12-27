@@ -2944,7 +2944,7 @@ effect(mmap) fn fg_ugrd_arg_step(dummy:int, k:int, cfg:int) -> int =
 
 /// Writes usage-guard path/constant (hdr) into buffer.
 effect(mmap) fn fg_ugrd_put_hdr(ob:int, st_code:int, g_avail:int, hot:int, scfg:int) -> int =
-  let o0 = (let _q0 = buf_set_u64(ob, 0, 6874868395014562427) + buf_set_u64(ob, 0 + 8, 7809911822066218593) + buf_set_byte(ob, 0 + 16, 101) + buf_set_byte(ob, 0 + 17, 34) + buf_set_byte(ob, 0 + 18, 58) in 0+19+(_q0&0)) in
+  let o0 = (let _q0 = buf_set_u64(ob, 0, 6874868395014562427) + buf_set_u64(ob, 0 + 8, 7809911822066218593) + buf_set_u64(ob, 0 + 11, 4189022119589407849) in 0+19+(_q0&0)) in
   let o1 = g_avail == 1 ? (let _t0 = buf_set_byte(ob, o0 + 0, 116) + buf_set_byte(ob, o0 + 1, 114) + buf_set_byte(ob, o0 + 2, 117) + buf_set_byte(ob, o0 + 3, 101) in o0+4+(_t0&0)) : (let _f0 = buf_set_byte(ob, o0 + 0, 102) + buf_set_byte(ob, o0 + 1, 97) + buf_set_byte(ob, o0 + 2, 108) + buf_set_byte(ob, o0 + 3, 115) + buf_set_byte(ob, o0 + 4, 101) in o0+5+(_f0&0)) in
   let o2 = (let _q2 = buf_set_u64(ob,o1,6874868395014562348)+buf_set_u64(ob,o1+8,4189037551708894323)+buf_set_byte(ob, o1 + 16, 34) in o1+17+(_q2&0)) in
   let o3 = st_code == 0 ? (let _s0 = buf_set_byte(ob, o2 + 0, 111) + buf_set_byte(ob, o2 + 1, 107) in o2+2+(_s0&0)) : (
