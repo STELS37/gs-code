@@ -908,11 +908,11 @@ effect(mmap) fn gsd_cindex_byte_step(st:int, i:int, mem:int) -> int =
     let llen = (i - ls) + 1 in let h = buf_u64(mem, 792) in let ho = buf_u64(mem, 800) in let is_rec = (col >= 1 && llen > 2 && llen < 1024 && (buf_byte(cb, ls) & 255) != 35) ? 1 : 0 in
     let ok = is_rec == 1 ? (
       let packed = (ls & 16777215) | ((llen & 1023) << 24) | ((h & 65535) << 34) in let u0 = buf_set_u64(mem, 776, h & 262143) in let u1 = buf_set_u64(mem, 784, packed) in
-      iterate(gsd_cht_insert_step, 64, 0, mem + ((u0 + u1) & 0))
+      iterate(gsd_cht_insert_step, 512, 0, mem + ((u0 + u1) & 0))
     ) : 0 in
     let oko = (is_rec == 1 && col == 2) ? (
       let packed_o = (ls & 16777215) | ((llen & 1023) << 24) | ((ho & 65535) << 34) in let uo0 = buf_set_u64(mem, 776, ho & 262143) in let uo1 = buf_set_u64(mem, 784, packed_o) in
-      iterate(gsd_oht_insert_step, 64, 0, mem + ((uo0 + uo1) & 0))
+      iterate(gsd_oht_insert_step, 512, 0, mem + ((uo0 + uo1) & 0))
     ) : 0 in
     let u2 = buf_set_u64(mem, 792, 1469598103934665603) in let u3 = buf_set_u64(mem, 800, 1469598103934665603) in
     ((i + 1) & 16777215) | ((ok + oko + u2 + u3) & 0)
@@ -2082,7 +2082,7 @@ effect(mmap) fn gsd_atlas_query(mem:int, q_start:int, q_len:int) -> int =
     let ch_off = op_def in let p_hdr = gsd_emit_pack8(tx, ch_off, 4418966116966875459, 8) in
     // Fixed 32-byte header slot? Emit callers after scanning so counts are exact!
     let c_body_start = p_hdr + 28 in let uc = gsd_put_u64(mem, 744, c_body_start) in let uc2 = gsd_put_u64(mem, 776, qh & 262143) in
-    let pc = gsd_get_u64(mem, 600) > 0 ? iterate(gsd_q_cht_probe_step, 128, 0, mem + ((uc + uc2) & 0)) : 0 in let op_end = gsd_get_u64(mem, 744) + (pc & 0) in let c_tot = gsd_get_u64(mem, 808) in
+    let pc = gsd_get_u64(mem, 600) > 0 ? iterate(gsd_q_cht_probe_step, 512, 0, mem + ((uc + uc2) & 0)) : 0 in let op_end = gsd_get_u64(mem, 744) + (pc & 0) in let c_tot = gsd_get_u64(mem, 808) in
     let c_shown = gsd_get_u64(mem, 816) in
     (ndef == 0 && c_tot == 0) ? 0 : (
       let p1 = gsd_emit_u64_dec(mem, tx, p_hdr, c_shown) in let p1 = gsd_emit_pack8(tx, p1, 17289139400438816, 7) in let p1 = gsd_emit_u64_dec(mem, tx, p1, c_tot) in let p1 = gsd_emit_b(tx, p1, 10) in

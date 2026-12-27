@@ -350,6 +350,18 @@ effect(mmap, fs_rw) fn ga_find_step(st:int, i:int, buf:int) -> int =
   let u3 = ga_put64(st, 40, is_nl == 1 ? 0 : nhit) in
   st + ((u_w + u0 + u1 + u2 + u3) & 0);
 
+/// Streaming read step for ga_do_find: st+0=buf, st+8=off, st+16=cap, st+24=done.
+effect(mmap, fs_ro, fs_rw, read) fn ga_find_read_step(st:int, i:int, fd:int) -> int =
+  let done = buf_u64(st, 24) in
+  done == 1 ? st : (
+    let buf = buf_u64(st, 0) in let off = buf_u64(st, 8) in let cap = buf_u64(st, 16) in
+    off >= cap ? (let u = ga_put64(st, 24, 1) in st + (u & 0)) : (
+      let n = sys_read(fd, buf + off, cap - off) in
+      n <= 0 ? (let u = ga_put64(st, 24, 1) in st + (u & 0)) :
+      (let u = ga_put64(st, 8, off + n) in st + (u & 0))
+    )
+  );
+
 /// Search evolution/atlas-symbols.tsv for matching functions, signatures, effects, or docs.
 effect(mmap, fs_ro, fs_rw) fn ga_do_find(ac:int, mem:int, buf:int) -> int =
   ac < 3 ? (let w = sys_write(2, "usage: gs-atlas find <substr>\n", 30) in 2 + (w & 0)) : (
@@ -357,8 +369,16 @@ effect(mmap, fs_ro, fs_rw) fn ga_do_find(ac:int, mem:int, buf:int) -> int =
     qlen <= 0 ? 2 : (
       let fd = sys_openat(0 - 100, ga_path_kind(mem + 2048, 4), 131072, 0) in
       fd < 0 ? 1 : (
-        let n = sys_read(fd, buf, 8388608) in let cl = sys_close(fd) in
-        n <= 0 ? (1 + (cl & 0)) : (
+        let cap = 67108864 in
+        let rst = mem + 1024 in
+        let ru0 = ga_put64(rst, 0, buf) + ga_put64(rst, 8, 0) + ga_put64(rst, 16, cap) + ga_put64(rst, 24, 0) in
+        let rr = iterate(ga_find_read_step, 64, rst + (ru0 & 0), fd) in
+        let n = buf_u64(rr, 8) in let cl = sys_close(fd) in
+        n <= 0 ? (1 + (cl & 0)) :
+        n >= cap ? (
+          let w = sys_write(2, "GS_ATLAS_FIND=FAIL reason=size_cap_64mib\n", 41) in
+          1 + ((w + cl) & 0)
+        ) : (
           let st = mem + 512 in let u0 = ga_put64(st, 0, q) + ga_put64(st, 8, qlen) + ga_put64(st, 16, 0) in
           let u1 = ga_put64(st, 24, 0) + ga_put64(st, 32, 0) + ga_put64(st, 40, 0) in
           let sr = iterate(ga_find_step, n, st + ((u0 + u1) & 0), buf) in let m = buf_u64(sr, 24) in
@@ -3490,13 +3510,13 @@ effect(mmap, fs_ro, read, write, close) fn ga_exec_hash(ac:int, mem:int) -> int 
       let w = sys_write(2, "EXEC_HASH=FAIL reason=open_nofollow\n  WHAT: Cannot open target path without following symlinks.\n  WHY:  exec-hash enforces O_RDONLY|O_NOFOLLOW to prevent symlink redirection.\n  FIX:  Pass a regular readable .gs file path instead of a symlink or missing file.\n", 259) in
       2 + (w & 0)
     ) : (
-      let cap = 8388608 in
+      let cap = 67108864 in
       let fbuf = mem + 16777216 in
       let st = mem + 1024 in
       let n = ga_og_read_all(fd, fbuf, cap, st) in
       let _cl = sys_close(fd) in
       (n < 0 || n >= cap) ? (
-        let w = sys_write(2, "EXEC_HASH=FAIL reason=read_or_size\n  WHAT: Failed reading target file or file exceeds 8 MiB limit.\n  WHY:  exec-hash uses a bounded 8 MiB read buffer and fails closed on truncation.\n  FIX:  Verify file readability and keep target source file below 8 MiB.\n", 255) in
+        let w = sys_write(2, "EXEC_HASH=FAIL reason=read_or_size\n  WHAT: Failed reading target file or file exceeds 64 MiB limit.\n  WHY:  exec-hash uses a bounded 64 MiB read buffer and fails closed on truncation.\n  FIX:  Verify file readability and keep target source file below 64 MiB.\n", 258) in
         2 + ((w + _cl) & 0)
       ) : (
         let z0 = ga_put64(st, 0, n) + ga_put64(st, 8, 6625525030059213605) + ga_put64(st, 16, 0) in
