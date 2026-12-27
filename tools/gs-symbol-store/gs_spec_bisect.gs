@@ -49,10 +49,20 @@ effect(mmap) fn sb_copy_step(acc:int, i:int, ctx:int) -> int =
 
 /// Copy n bytes from src offset to dst offset within buffer.
 effect(mmap) fn sb_copy_bytes(b:int, dst:int, src:int, n:int) -> int =
-  let ctx = b + 2128 in
-  let w0 = sb_wr_u64(ctx, 0, dst) in
-  let w1 = sb_wr_u64(ctx, 8, src) in
-  iterate(sb_copy_step, n, 0, ctx + ((w0 + w1) & 0));
+  n == 64 ?
+    (let w0 = buf_set_u64(dst, 0, buf_u64(src, 0)) in
+     let w1 = buf_set_u64(dst, 8, buf_u64(src, 8)) in
+     let w2 = buf_set_u64(dst, 16, buf_u64(src, 16)) in
+     let w3 = buf_set_u64(dst, 24, buf_u64(src, 24)) in
+     let w4 = buf_set_u64(dst, 32, buf_u64(src, 32)) in
+     let w5 = buf_set_u64(dst, 40, buf_u64(src, 40)) in
+     let w6 = buf_set_u64(dst, 48, buf_u64(src, 48)) in
+     let w7 = buf_set_u64(dst, 56, buf_u64(src, 56)) in
+     (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0) :
+  (let ctx = b + 2128 in
+   let w0 = sb_wr_u64(ctx, 0, dst) in
+   let w1 = sb_wr_u64(ctx, 8, src) in
+   iterate(sb_copy_step, n, 0, ctx + ((w0 + w1) & 0)));
 
 /// Iteration step filling one byte slot with constant value.
 effect(mmap) fn sb_fill_step(acc:int, i:int, ctx:int) -> int =
@@ -62,10 +72,24 @@ effect(mmap) fn sb_fill_step(acc:int, i:int, ctx:int) -> int =
 
 /// Fill n bytes at dst offset with byte value ch.
 effect(mmap) fn sb_fill_byte(b:int, dst:int, ch:int, n:int) -> int =
-  let ctx = b + 2128 in
-  let w0 = sb_wr_u64(ctx, 0, dst) in
-  let w1 = sb_wr_u64(ctx, 8, ch) in
-  iterate(sb_fill_step, n, 0, ctx + ((w0 + w1) & 0));
+  n == 64 ?
+    (let c1 = ch & 255 in
+     let c2 = c1 | (c1 << 8) in
+     let c4 = c2 | (c2 << 16) in
+     let w = c4 | (c4 << 32) in
+     let w0 = buf_set_u64(dst, 0, w) in
+     let w1 = buf_set_u64(dst, 8, w) in
+     let w2 = buf_set_u64(dst, 16, w) in
+     let w3 = buf_set_u64(dst, 24, w) in
+     let w4 = buf_set_u64(dst, 32, w) in
+     let w5 = buf_set_u64(dst, 40, w) in
+     let w6 = buf_set_u64(dst, 48, w) in
+     let w7 = buf_set_u64(dst, 56, w) in
+     (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0) :
+  (let ctx = b + 2128 in
+   let w0 = sb_wr_u64(ctx, 0, dst) in
+   let w1 = sb_wr_u64(ctx, 8, ch) in
+   iterate(sb_fill_step, n, 0, ctx + ((w0 + w1) & 0)));
 
 /// Iteration step comparing two buffer byte positions for equality.
 effect(mmap) fn sb_eq_step(acc:int, i:int, ctx:int) -> int =
@@ -76,10 +100,19 @@ effect(mmap) fn sb_eq_step(acc:int, i:int, ctx:int) -> int =
 
 /// Return 1 if n bytes at p1 and p2 are identical.
 effect(mmap) fn sb_eq_bytes(b:int, p1:int, p2:int, n:int) -> int =
-  let ctx = b + 2128 in
-  let w0 = sb_wr_u64(ctx, 0, p1) in
-  let w1 = sb_wr_u64(ctx, 8, p2) in
-  iterate(sb_eq_step, n, 1, ctx + ((w0 + w1) & 0));
+  n == 64 ?
+    ((buf_u64(p1, 0) == buf_u64(p2, 0) &&
+      buf_u64(p1, 8) == buf_u64(p2, 8) &&
+      buf_u64(p1, 16) == buf_u64(p2, 16) &&
+      buf_u64(p1, 24) == buf_u64(p2, 24) &&
+      buf_u64(p1, 32) == buf_u64(p2, 32) &&
+      buf_u64(p1, 40) == buf_u64(p2, 40) &&
+      buf_u64(p1, 48) == buf_u64(p2, 48) &&
+      buf_u64(p1, 56) == buf_u64(p2, 56)) ? 1 : 0) :
+  (let ctx = b + 2128 in
+   let w0 = sb_wr_u64(ctx, 0, p1) in
+   let w1 = sb_wr_u64(ctx, 8, p2) in
+   iterate(sb_eq_step, n, 1, ctx + ((w0 + w1) & 0)));
 
 /// Compute SHA-256 digest of slice and write 64-byte hex string.
 effect(mmap) fn sb_sha256_hex(b:int, src:int, n:int, out64:int) -> int =
@@ -203,8 +236,8 @@ effect(mmap) fn sb_slot_ptr(b:int, idx:int) -> int = b + 65536 + ((idx & 511) <<
 
 /// Map 64-byte cache key to a 512-slot table index.
 effect(mmap) fn sb_hash_key_idx(key64:int) -> int =
-  let h0 = buf_byte(key64, 0) | (buf_byte(key64, 1) << 8) | (buf_byte(key64, 2) << 16) | (buf_byte(key64, 3) << 24) in
-  (h0 ^ (buf_byte(key64, 4) << 3)) & 511;
+  let w = buf_u64(key64, 0) in
+  ((w & 4294967295) ^ (((w >> 32) & 255) << 3)) & 511;
 
 /// Derive 64-byte hex cache key from symbol, epoch, and deps.
 effect(mmap) fn sb_compute_key64(b:int, sym64:int, epoch:int, deps64:int, out64:int) -> int =
