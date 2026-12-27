@@ -6679,6 +6679,222 @@ effect(fs_rw) fn wgk_run_vr_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_vr_pf_exec(scrp, wrkp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+/// Match --fi1-socks-preflight CLI flag.
+fn wgk_is_fi1_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 102 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 49 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 107 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 112 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 101 && (cli_argv_byte(idx, 15) & 255) == 102 && (cli_argv_byte(idx, 16) & 255) == 108 && (cli_argv_byte(idx, 17) & 255) == 105 && (cli_argv_byte(idx, 18) & 255) == 103 && (cli_argv_byte(idx, 19) & 255) == 104 && (cli_argv_byte(idx, 20) & 255) == 116 && (cli_argv_byte(idx, 21) & 255) == 0) ? 1 : 0;
+
+/// Match --fi1-socks-preflight-selftest CLI flag.
+fn wgk_is_fi1_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 102 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 49 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 99 && (cli_argv_byte(idx, 9) & 255) == 107 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 112 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 101 && (cli_argv_byte(idx, 15) & 255) == 102 && (cli_argv_byte(idx, 16) & 255) == 108 && (cli_argv_byte(idx, 17) & 255) == 105 && (cli_argv_byte(idx, 18) & 255) == 103 && (cli_argv_byte(idx, 19) & 255) == 104 && (cli_argv_byte(idx, 20) & 255) == 116 && (cli_argv_byte(idx, 21) & 255) == 45 && (cli_argv_byte(idx, 22) & 255) == 115 && (cli_argv_byte(idx, 23) & 255) == 101 && (cli_argv_byte(idx, 24) & 255) == 108 && (cli_argv_byte(idx, 25) & 255) == 102 && (cli_argv_byte(idx, 26) & 255) == 116 && (cli_argv_byte(idx, 27) & 255) == 101 && (cli_argv_byte(idx, 28) & 255) == 115 && (cli_argv_byte(idx, 29) & 255) == 116 && (cli_argv_byte(idx, 30) & 255) == 0) ? 1 : 0;
+
+/// Match --tel-relay-wg0-preflight CLI flag.
+fn wgk_is_trw_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 121 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 119 && (cli_argv_byte(idx, 13) & 255) == 103 && (cli_argv_byte(idx, 14) & 255) == 48 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 112 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 101 && (cli_argv_byte(idx, 19) & 255) == 102 && (cli_argv_byte(idx, 20) & 255) == 108 && (cli_argv_byte(idx, 21) & 255) == 105 && (cli_argv_byte(idx, 22) & 255) == 103 && (cli_argv_byte(idx, 23) & 255) == 104 && (cli_argv_byte(idx, 24) & 255) == 116 && (cli_argv_byte(idx, 25) & 255) == 0) ? 1 : 0;
+
+/// Match --tel-relay-wg0-preflight-selftest CLI flag.
+fn wgk_is_trw_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 97 && (cli_argv_byte(idx, 10) & 255) == 121 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 119 && (cli_argv_byte(idx, 13) & 255) == 103 && (cli_argv_byte(idx, 14) & 255) == 48 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 112 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 101 && (cli_argv_byte(idx, 19) & 255) == 102 && (cli_argv_byte(idx, 20) & 255) == 108 && (cli_argv_byte(idx, 21) & 255) == 105 && (cli_argv_byte(idx, 22) & 255) == 103 && (cli_argv_byte(idx, 23) & 255) == 104 && (cli_argv_byte(idx, 24) & 255) == 116 && (cli_argv_byte(idx, 25) & 255) == 45 && (cli_argv_byte(idx, 26) & 255) == 115 && (cli_argv_byte(idx, 27) & 255) == 101 && (cli_argv_byte(idx, 28) & 255) == 108 && (cli_argv_byte(idx, 29) & 255) == 102 && (cli_argv_byte(idx, 30) & 255) == 116 && (cli_argv_byte(idx, 31) & 255) == 101 && (cli_argv_byte(idx, 32) & 255) == 115 && (cli_argv_byte(idx, 33) & 255) == 116 && (cli_argv_byte(idx, 34) & 255) == 0) ? 1 : 0;
+
+/// Match --wg-dir CLI flag.
+fn wgk_is_trw_wg_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 119 && (cli_argv_byte(idx, 3) & 255) == 103 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 100 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
+
+/// Write default /usr/local/lib/myvpn/egress/fi1_socks.py path.
+effect(fs_rw) fn wgk_wr_fi1_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7165064483209180463) +
+  buf_set_u64(p, 8, 7867615278965681249) +
+  buf_set_u64(p, 16, 8243668897315714681) +
+  buf_set_u64(p, 24, 6859379595065652069) +
+  buf_set_u64(p, 32, 8750545149238669171) +
+  wgk_sb(p, 40, 0) in
+  40 + (_w & 0);
+
+/// Write default /etc/wireguard/tel-relay-wg0.sh path.
+effect(fs_rw) fn wgk_wr_trw_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8244251638294144303) +
+  buf_set_u64(p, 8, 8372020674729174885) +
+  buf_set_u64(p, 16, 8746391134293290085) +
+  buf_set_u64(p, 24, 29400039795685165) in
+  31 + (_w & 0);
+
+/// Write default /etc/wireguard path.
+effect(fs_rw) fn wgk_wr_trw_wgd(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8244251638294144303) +
+  wgk_sb(p, 8, 101) +
+  wgk_sb(p, 9, 103) +
+  wgk_sb(p, 10, 117) +
+  wgk_sb(p, 11, 97) +
+  wgk_sb(p, 12, 114) +
+  wgk_sb(p, 13, 100) +
+  wgk_sb(p, 14, 0) in
+  14 + (_w & 0);
+
+/// Execute read-only O_NOFOLLOW preflight checks for ru2 myvpn-fi1-socks (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_fi1_pf_exec(scrp: int, egrp: int, runp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 111) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(egrp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight\",\"status\":\"error\",\"reason\":\"egress_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_mm_check_dir(runp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 112) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"fi1_socks_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 113) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --fi1-socks-preflight.
+effect(fs_rw) fn wgk_run_fi1_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_fi1_scr(p) in
+  let ok0 = (n0 == 40 && wgk_ub(p, 0) == 47 && wgk_ub(p, 40) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_leg_egr(p) in
+  let ok1 = (n1 == 27 && wgk_ub(p, 0) == 47 && wgk_ub(p, 27) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_mv_run(p) in
+  let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_FI1_SOCKS_PREFLIGHT_SELFTEST=PASS 6/6\n", 41) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_FI1_SOCKS_PREFLIGHT_SELFTEST=FAIL\n", 37) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --fi1-socks-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_fi1_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let egrp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_fi1_scr(scrp) in
+  let _d1 = wgk_wr_leg_egr(egrp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_leg_egr_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(egrp, st, i + 1) in
+          (cp > 0 && wgk_ub(egrp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_pf_run_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(runp, st, i + 1) in
+            (cp > 0 && wgk_ub(runp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_fi1_pf_exec(scrp, egrp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for ru2 tel-relay-wg0 (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_trw_pf_exec(scrp: int, wgp: int, runp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(wgp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight\",\"status\":\"error\",\"reason\":\"wg_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_mm_check_dir(runp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 116) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"tel_relay_wg0_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --tel-relay-wg0-preflight.
+effect(fs_rw) fn wgk_run_trw_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_trw_scr(p) in
+  let ok0 = (n0 == 31 && wgk_ub(p, 0) == 47 && wgk_ub(p, 31) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_trw_wgd(p) in
+  let ok1 = (n1 == 14 && wgk_ub(p, 0) == 47 && wgk_ub(p, 14) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_mv_run(p) in
+  let ok2 = (n2 == 10 && wgk_ub(p, 0) == 47 && wgk_ub(p, 10) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_TEL_RELAY_WG0_PREFLIGHT_SELFTEST=PASS 6/6\n", 45) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_TEL_RELAY_WG0_PREFLIGHT_SELFTEST=FAIL\n", 41) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --tel-relay-wg0-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_trw_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let wgp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_trw_scr(scrp) in
+  let _d1 = wgk_wr_trw_wgd(wgp) in
+  let _d2 = wgk_wr_mv_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_trw_wg_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(wgp, st, i + 1) in
+          (cp > 0 && wgk_ub(wgp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_pf_run_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(runp, st, i + 1) in
+            (cp > 0 && wgk_ub(runp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_trw_pf_exec(scrp, wgp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
@@ -6753,4 +6969,8 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_vgr_pf(1) == 1) ? wgk_run_vgr_pf(ac) :
   (ac == 2 && wgk_is_vr_pf_st(1) == 1) ? wgk_run_vr_pf_st() :
   (ac >= 2 && wgk_is_vr_pf(1) == 1) ? wgk_run_vr_pf(ac) :
+  (ac == 2 && wgk_is_fi1_pf_st(1) == 1) ? wgk_run_fi1_pf_st() :
+  (ac >= 2 && wgk_is_fi1_pf(1) == 1) ? wgk_run_fi1_pf(ac) :
+  (ac == 2 && wgk_is_trw_pf_st(1) == 1) ? wgk_run_trw_pf_st() :
+  (ac >= 2 && wgk_is_trw_pf(1) == 1) ? wgk_run_trw_pf(ac) :
   wgk_emit_invalid();
