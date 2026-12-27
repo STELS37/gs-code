@@ -325,8 +325,7 @@ effect(mmap) fn mp_zero_s(acc:int, i:int, dst:int) -> int = acc + (buf_set_byte(
 /// Zeroes n bytes starting at address dst.
 effect(mmap) fn mp_zero(dst:int, n:int) -> int = n <= 0 ? 0 : iterate(mp_zero_s, n, 0, dst);
 /// Reads a little-endian 32-bit unsigned integer at b+o.
-effect(mmap) fn mp_u32_le(b:int, o:int) -> int =
-  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
+effect(mmap) fn mp_u32_le(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 /// Reads a big-endian 32-bit unsigned integer at b+o.
 effect(mmap) fn mp_u32_be(b:int, o:int) -> int =
   (buf_byte(b, o) << 24) | (buf_byte(b, o + 1) << 16) | (buf_byte(b, o + 2) << 8) | buf_byte(b, o + 3);

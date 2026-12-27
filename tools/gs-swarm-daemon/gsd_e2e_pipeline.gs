@@ -7,12 +7,7 @@ import "gsd_cli_common.gs"
 
 
 /// Reads a 32-bit unsigned integer in little-endian order.
-effect(mmap) fn gepw16_ge_get_u32_le(base:int, off:int) -> int =
-  let b0 = buf_byte(base, off + 0) in
-  let b1 = buf_byte(base, off + 1) in
-  let b2 = buf_byte(base, off + 2) in
-  let b3 = buf_byte(base, off + 3) in
-  b0 | (b1 << 8) | (b2 << 16) | (b3 << 24);
+effect(mmap) fn gepw16_ge_get_u32_le(base:int, off:int) -> int = buf_u64(base, off) & 4294967295;
 
 /// Stores a 64-bit unsigned integer in little-endian order.
 effect(mmap) fn gepw16_ge_put_u64_le(base:int, off:int, v:int) -> int = buf_set_u64(base, off, v) & 0;

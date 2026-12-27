@@ -186,10 +186,10 @@ effect(mmap) fn w28_tirc_ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 effect(mmap) fn w28_tirc_sb(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255) & 0;
 
 /// Load a little-endian 32-bit integer from a buffer.
-effect(mmap) fn w28_tirc_g32(p:int, o:int) -> int = w28_tirc_ub(p, o) | (w28_tirc_ub(p, o + 1) << 8) | (w28_tirc_ub(p, o + 2) << 16) | (w28_tirc_ub(p, o + 3) << 24);
+effect(mmap) fn w28_tirc_g32(p:int, o:int) -> int = buf_u64(p, o) & 4294967295;
 
 /// Load a little-endian 64-bit integer from a buffer.
-effect(mmap) fn w28_tirc_g64(p:int, o:int) -> int = (w28_tirc_g32(p, o) & 4294967295) | ((w28_tirc_g32(p, o + 4) & 4294967295) << 32);
+effect(mmap) fn w28_tirc_g64(p:int, o:int) -> int = buf_u64(p, o);
 
 /// Store a little-endian 16-bit integer into a buffer.
 effect(mmap) fn w28_tirc_p16(p:int, o:int, v:int) -> int = (w28_tirc_sb(p, o, v) + w28_tirc_sb(p, o + 1, v >> 8)) & 0;

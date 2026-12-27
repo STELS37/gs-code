@@ -30,11 +30,7 @@ effect(mmap) fn bl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 effect(mmap) fn bl_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
 /// Reads a little-endian 32-bit unsigned integer at b+o.
-effect(mmap) fn bl_get_u32(b:int, o:int) -> int =
-  buf_byte(b, o) |
-  (buf_byte(b, o + 1) << 8) |
-  (buf_byte(b, o + 2) << 16) |
-  (buf_byte(b, o + 3) << 24);
+effect(mmap) fn bl_get_u32(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
 /// Writes a little-endian 32-bit integer v at b+o.
 effect(mmap) fn bl_set_u32(b:int, o:int, v:int) -> int =
