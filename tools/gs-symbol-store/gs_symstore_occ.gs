@@ -334,6 +334,43 @@ fn ssoc_ver_step(b:int, i:int) -> int =
                  (c == 93 ? (buf_u64(b, 2072) <= 0 ? bslice_put_u64_le(b, 2104, 4) : bslice_put_u64_le(b, 2072, buf_u64(b, 2072) - 1)) : 0))))))))))))) in
   b + ((z_tok + z) & 0);
 
+/// Return nonzero if any byte in 64-bit word w equals bval (0..127).
+fn ssoc_swar_eq(w:int, bval:int) -> int =
+  let x = w ^ (bval * 72340172838076673) in
+  (x - 72340172838076673) & (x ^ -1) & (72340172838076673 << 7);
+
+/// Return nonzero if 8-byte word contains any syntax/token trigger byte.
+fn ssoc_ver_word_sp(w:int) -> int =
+  ssoc_swar_eq(w, 0) | ssoc_swar_eq(w, 34) | ssoc_swar_eq(w, 40) | ssoc_swar_eq(w, 41) |
+  ssoc_swar_eq(w, 45) | ssoc_swar_eq(w, 47) | ssoc_swar_eq(w, 91) | ssoc_swar_eq(w, 93) |
+  ssoc_swar_eq(w, 101) | ssoc_swar_eq(w, 102) | ssoc_swar_eq(w, 123) | ssoc_swar_eq(w, 125);
+
+/// Advance GS source verifier across one 8-byte chunk using SWAR fast-skip.
+fn ssoc_ver_step8(b:int, ci:int) -> int =
+  let err = buf_u64(b, 2104) in
+  err != 0 ? b :
+  (let p = ci << 3 in
+   let off = buf_u64(b, 2112) in
+   let slen = buf_u64(b, 2152) in
+   let full = (p + 8 <= slen) ? 1 : 0 in
+   let in_cmt = buf_u64(b, 2088) in
+   let in_str = buf_u64(b, 2080) in
+   let in_eff = buf_u64(b, 2144) in
+   let skip = full == 0 ? 0 :
+     (let w = buf_u64(b, off + p) in
+      in_cmt != 0 ? ((ssoc_swar_eq(w, 0) | ssoc_swar_eq(w, 10)) == 0 ? 1 : 0) :
+      (in_str != 0 ? ((ssoc_swar_eq(w, 0) | ssoc_swar_eq(w, 34) | ssoc_swar_eq(w, 92)) == 0 ? 1 : 0) :
+       (in_eff != 0 ? 0 : (ssoc_ver_word_sp(w) == 0 ? 1 : 0)))) in
+   skip != 0 ? b :
+   (let b0 = p < slen ? ssoc_ver_step(b, p) : b in
+    let b1 = (p + 1) < slen ? ssoc_ver_step(b0, p + 1) : b0 in
+    let b2 = (p + 2) < slen ? ssoc_ver_step(b1, p + 2) : b1 in
+    let b3 = (p + 3) < slen ? ssoc_ver_step(b2, p + 3) : b2 in
+    let b4 = (p + 4) < slen ? ssoc_ver_step(b3, p + 4) : b3 in
+    let b5 = (p + 5) < slen ? ssoc_ver_step(b4, p + 5) : b4 in
+    let b6 = (p + 6) < slen ? ssoc_ver_step(b5, p + 6) : b5 in
+    (p + 7) < slen ? ssoc_ver_step(b6, p + 7) : b6));
+
 effect(mmap)
 /// Validate GS source file syntax/effect invariants before commit.
 fn ssoc_verify_gs_source(b:int, src_off:int, len:int) -> int =
@@ -343,7 +380,7 @@ fn ssoc_verify_gs_source(b:int, src_off:int, len:int) -> int =
            bslice_put_u64_le(b, 2104, 0) + bslice_put_u64_le(b, 2112, src_off) +
            bslice_put_u64_le(b, 2128, 0) + bslice_put_u64_le(b, 2136, 0) + bslice_put_u64_le(b, 2144, 0) +
            bslice_put_u64_le(b, 2152, len) in
-   let b1 = iterate(ssoc_ver_step, len, b + (z & 0)) in
+   let b1 = iterate(ssoc_ver_step8, (len + 7) >> 3, b + (z & 0)) in
    (buf_u64(b1, 2104) == 0 && buf_u64(b1, 2080) == 0 && buf_u64(b1, 2144) == 0 &&
     buf_u64(b1, 2056) == 0 && buf_u64(b1, 2064) == 0 && buf_u64(b1, 2072) == 0 &&
     buf_u64(b1, 2136) >= buf_u64(b1, 2128)) ? 0 : -1);
