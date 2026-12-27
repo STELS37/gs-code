@@ -3028,11 +3028,252 @@ effect(fs_rw) fn wgk_run_fa_gate(ac: int) -> int =
   let dry = wgk_g32(st, 132) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_fa_exec(topop, catp, outp, rbuf, st, dry + _dep);
 
+// =========================================================================
+// Mode: --cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]
+// Read-only zero-libc preflight for cfvpn-publish.timer (1,440x/day):
+//   1. Opens host-file (default /opt/cfvpn/client-host.txt) with O_NOFOLLOW
+//      and checks it contains a non-empty hostname (dot-bearing ASCII token).
+//   2. Optionally opens endpoint (default /var/www/html/vpn/cf_endpoint.json)
+//      with O_NOFOLLOW: absent (-ENOENT) is allowed; symlink (-ELOOP) fails
+//      closed (rc=2); present invalid JSON fails closed (rc=3).
+//
+// Return codes:
+//   0  host_and_endpoint_ready | host_ready_endpoint_absent
+//   2  host_file_open_failed | endpoint_open_failed
+//   3  host_file_invalid | endpoint_invalid
+//   64 bad_args (strict NUL-terminated CLI parser)
+// =========================================================================
+
+/// Match literal "--cfvpn-publish-gate" at argv[idx] (strict NUL-terminated).
+fn wgk_is_cf_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 99 &&
+   (cli_argv_byte(idx, 3) & 255) == 102 &&
+   (cli_argv_byte(idx, 4) & 255) == 118 &&
+   (cli_argv_byte(idx, 5) & 255) == 112 &&
+   (cli_argv_byte(idx, 6) & 255) == 110 &&
+   (cli_argv_byte(idx, 7) & 255) == 45 &&
+   (cli_argv_byte(idx, 8) & 255) == 112 &&
+   (cli_argv_byte(idx, 9) & 255) == 117 &&
+   (cli_argv_byte(idx, 10) & 255) == 98 &&
+   (cli_argv_byte(idx, 11) & 255) == 108 &&
+   (cli_argv_byte(idx, 12) & 255) == 105 &&
+   (cli_argv_byte(idx, 13) & 255) == 115 &&
+   (cli_argv_byte(idx, 14) & 255) == 104 &&
+   (cli_argv_byte(idx, 15) & 255) == 45 &&
+   (cli_argv_byte(idx, 16) & 255) == 103 &&
+   (cli_argv_byte(idx, 17) & 255) == 97 &&
+   (cli_argv_byte(idx, 18) & 255) == 116 &&
+   (cli_argv_byte(idx, 19) & 255) == 101 &&
+   (cli_argv_byte(idx, 20) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--cfvpn-publish-gate-selftest" at argv[idx] (strict NUL-terminated).
+fn wgk_is_cf_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 99 &&
+   (cli_argv_byte(idx, 3) & 255) == 102 &&
+   (cli_argv_byte(idx, 4) & 255) == 118 &&
+   (cli_argv_byte(idx, 5) & 255) == 112 &&
+   (cli_argv_byte(idx, 6) & 255) == 110 &&
+   (cli_argv_byte(idx, 7) & 255) == 45 &&
+   (cli_argv_byte(idx, 8) & 255) == 112 &&
+   (cli_argv_byte(idx, 9) & 255) == 117 &&
+   (cli_argv_byte(idx, 10) & 255) == 98 &&
+   (cli_argv_byte(idx, 11) & 255) == 108 &&
+   (cli_argv_byte(idx, 12) & 255) == 105 &&
+   (cli_argv_byte(idx, 13) & 255) == 115 &&
+   (cli_argv_byte(idx, 14) & 255) == 104 &&
+   (cli_argv_byte(idx, 15) & 255) == 45 &&
+   (cli_argv_byte(idx, 16) & 255) == 103 &&
+   (cli_argv_byte(idx, 17) & 255) == 97 &&
+   (cli_argv_byte(idx, 18) & 255) == 116 &&
+   (cli_argv_byte(idx, 19) & 255) == 101 &&
+   (cli_argv_byte(idx, 20) & 255) == 45 &&
+   (cli_argv_byte(idx, 21) & 255) == 115 &&
+   (cli_argv_byte(idx, 22) & 255) == 101 &&
+   (cli_argv_byte(idx, 23) & 255) == 108 &&
+   (cli_argv_byte(idx, 24) & 255) == 102 &&
+   (cli_argv_byte(idx, 25) & 255) == 116 &&
+   (cli_argv_byte(idx, 26) & 255) == 101 &&
+   (cli_argv_byte(idx, 27) & 255) == 115 &&
+   (cli_argv_byte(idx, 28) & 255) == 116 &&
+   (cli_argv_byte(idx, 29) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--host-file" at argv[idx] (strict NUL-terminated).
+fn wgk_is_host_file_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 104 &&
+   (cli_argv_byte(idx, 3) & 255) == 111 &&
+   (cli_argv_byte(idx, 4) & 255) == 115 &&
+   (cli_argv_byte(idx, 5) & 255) == 116 &&
+   (cli_argv_byte(idx, 6) & 255) == 45 &&
+   (cli_argv_byte(idx, 7) & 255) == 102 &&
+   (cli_argv_byte(idx, 8) & 255) == 105 &&
+   (cli_argv_byte(idx, 9) & 255) == 108 &&
+   (cli_argv_byte(idx, 10) & 255) == 101 &&
+   (cli_argv_byte(idx, 11) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--endpoint" at argv[idx] (strict NUL-terminated).
+fn wgk_is_endpoint_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 101 &&
+   (cli_argv_byte(idx, 3) & 255) == 110 &&
+   (cli_argv_byte(idx, 4) & 255) == 100 &&
+   (cli_argv_byte(idx, 5) & 255) == 112 &&
+   (cli_argv_byte(idx, 6) & 255) == 111 &&
+   (cli_argv_byte(idx, 7) & 255) == 105 &&
+   (cli_argv_byte(idx, 8) & 255) == 110 &&
+   (cli_argv_byte(idx, 9) & 255) == 116 &&
+   (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
+
+/// Write default host-file "/opt/cfvpn/client-host.txt " (26 bytes).
+effect(mmap) fn wgk_write_default_cf_host(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 111) + wgk_sb(dst, 2, 112) + wgk_sb(dst, 3, 116) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 99) + wgk_sb(dst, 6, 102) + wgk_sb(dst, 7, 118) in
+  let _2 = wgk_sb(dst, 8, 112) + wgk_sb(dst, 9, 110) + wgk_sb(dst, 10, 47) + wgk_sb(dst, 11, 99) in
+  let _3 = wgk_sb(dst, 12, 108) + wgk_sb(dst, 13, 105) + wgk_sb(dst, 14, 101) + wgk_sb(dst, 15, 110) in
+  let _4 = wgk_sb(dst, 16, 116) + wgk_sb(dst, 17, 45) + wgk_sb(dst, 18, 104) + wgk_sb(dst, 19, 111) in
+  let _5 = wgk_sb(dst, 20, 115) + wgk_sb(dst, 21, 116) + wgk_sb(dst, 22, 46) + wgk_sb(dst, 23, 116) in
+  let _6 = wgk_sb(dst, 24, 120) + wgk_sb(dst, 25, 116) + wgk_sb(dst, 26, 0) in
+  26 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+
+/// Write default endpoint "/var/www/html/vpn/cf_endpoint.json " (34 bytes).
+effect(mmap) fn wgk_write_default_cf_ep(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 118) + wgk_sb(dst, 2, 97) + wgk_sb(dst, 3, 114) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 119) + wgk_sb(dst, 6, 119) + wgk_sb(dst, 7, 119) in
+  let _2 = wgk_sb(dst, 8, 47) + wgk_sb(dst, 9, 104) + wgk_sb(dst, 10, 116) + wgk_sb(dst, 11, 109) in
+  let _3 = wgk_sb(dst, 12, 108) + wgk_sb(dst, 13, 47) + wgk_sb(dst, 14, 118) + wgk_sb(dst, 15, 112) in
+  let _4 = wgk_sb(dst, 16, 110) + wgk_sb(dst, 17, 47) + wgk_sb(dst, 18, 99) + wgk_sb(dst, 19, 102) in
+  let _5 = wgk_sb(dst, 20, 95) + wgk_sb(dst, 21, 101) + wgk_sb(dst, 22, 110) + wgk_sb(dst, 23, 100) in
+  let _6 = wgk_sb(dst, 24, 112) + wgk_sb(dst, 25, 111) + wgk_sb(dst, 26, 105) + wgk_sb(dst, 27, 110) in
+  let _7 = wgk_sb(dst, 28, 116) + wgk_sb(dst, 29, 46) + wgk_sb(dst, 30, 106) + wgk_sb(dst, 31, 115) in
+  let _8 = wgk_sb(dst, 32, 111) + wgk_sb(dst, 33, 110) + wgk_sb(dst, 34, 0) in
+  34 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+
+/// Pure check: buffer holds a non-empty ASCII hostname containing at least one dot.
+effect(mmap) fn wgk_cf_is_valid_host(buf: int, st: int, n: int) -> int =
+  let _i = wgk_s32(st, 64, 0) + wgk_s32(st, 68, 0) + wgk_s32(st, 72, 0) in
+  let _w = while (wgk_g32(st, 64) < n) {
+    let i = wgk_g32(st, 64) in
+    let ch = wgk_ub(buf, i) in
+    let is_alnum = ((ch >= 97 && ch <= 122) || (ch >= 65 && ch <= 90) || (ch >= 48 && ch <= 57) || ch == 45) ? 1 : 0 in
+    let _u = (ch == 46) ? (wgk_s32(st, 68, 1) + wgk_s32(st, 72, wgk_g32(st, 72) + 1)) :
+             (is_alnum == 1 ? wgk_s32(st, 72, wgk_g32(st, 72) + 1) : 0) in
+    wgk_s32(st, 64, i + 1) + (_u & 0)
+  } in
+  let _dep = (_i + _w) & 0 in
+  (wgk_g32(st, 68) == 1 && wgk_g32(st, 72) >= 3) ? (1 + _dep) : (0 + _dep);
+
+/// Run 6 deterministic self-tests for --cfvpn-publish-gate.
+effect(fs_rw) fn wgk_run_cf_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let st = b + 2048 in
+  let hlen = wgk_write_default_cf_host(b) in
+  let elen = wgk_write_default_cf_ep(b + 512) in
+  let t1 = (hlen == 26 && wgk_ub(b, 0) == 47 && wgk_ub(b, 25) == 116 && wgk_ub(b, 26) == 0) ? 1 : 0 in
+  let t2 = (elen == 34 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 33) == 110 && wgk_ub(b + 512, 34) == 0) ? 1 : 0 in
+  let _h0 = wgk_sb(b + 1024, 0, 97) + wgk_sb(b + 1024, 1, 46) + wgk_sb(b + 1024, 2, 98) in
+  let t3 = (wgk_cf_is_valid_host(b + 1024, st, 3) == 1) ? 1 : 0 in
+  let _h1 = wgk_sb(b + 1024, 0, 32) + wgk_sb(b + 1024, 1, 10) + wgk_sb(b + 1024, 2, 97) in
+  let t4 = (wgk_cf_is_valid_host(b + 1024, st, 3) == 0) ? 1 : 0 in
+  let _j0 = wgk_sb(b + 1024, 0, 123) + wgk_sb(b + 1024, 1, 34) + wgk_sb(b + 1024, 2, 125) in
+  let t5 = (wgk_cw_is_json_obj(b + 1024, st, 3) == 1) ? 1 : 0 in
+  let t6 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0 && wgk_pg_classify_state_fd(0 - 40) == 2) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + ((_h0 + _h1 + _j0) & 0) in
+  (ok == 6) ? (
+    let o = sys_write(1, "GS_CFVPN_PUBLISH_GATE_SELFTEST=PASS 6/6\n", 40) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_CFVPN_PUBLISH_GATE_SELFTEST=FAIL\n", 36) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Execute --cfvpn-publish-gate check on NUL-terminated hostp and epp.
+effect(fs_rw) fn wgk_cf_exec(hostp: int, epp: int, rbuf: int, st: int, dry: int) -> int =
+  // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
+  let hfd = sys_openat(0 - 100, hostp, 655360, 0) in
+  (hfd < 0) ? (
+    let o = sys_write(2, "status=error reason=host_file_open_failed\n", 42) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    let nh = sys_read(hfd, rbuf, 256) in
+    let _ch = sys_close(hfd + (nh & 0)) in
+    let okh = (nh > 0) ? wgk_cf_is_valid_host(rbuf, st, nh) : 0 in
+    (okh == 0) ? (
+      let o = sys_write(2, "status=error reason=host_file_invalid\n", 38) in
+      sys_exit(3 + ((o + _ch) & 0))
+    ) : (
+      let efd = sys_openat(0 - 100, epp, 655360, 0) in
+      let ecls = wgk_pg_classify_state_fd(efd) in
+      (ecls == 2) ? (
+        let o = sys_write(2, "status=error reason=endpoint_open_failed\n", 41) in
+        sys_exit(2 + ((o + _ch) & 0))
+      ) : (
+        (ecls == 0) ? (
+          let o = sys_write(1, "status=ok executed=false reason=host_ready_endpoint_absent\n", 59) in
+          sys_exit(0 + ((o + _ch) & 0))
+        ) : (
+          let ne = sys_read(efd, rbuf, 4096) in
+          let _ce = sys_close(efd + (ne & 0)) in
+          let oke = (ne > 0) ? wgk_cw_is_json_obj(rbuf, st, ne) : 0 in
+          (oke == 0) ? (
+            let o = sys_write(2, "status=error reason=endpoint_invalid\n", 37) in
+            sys_exit(3 + ((o + _ch + _ce) & 0))
+          ) : (
+            let o = (dry == 1) ?
+              sys_write(1, "status=ok executed=false reason=host_and_endpoint_ready\n", 56) :
+              sys_write(1, "status=ok executed=false reason=host_and_endpoint_ready\n", 56) in
+            sys_exit(0 + ((o + _ch + _ce) & 0))
+          )
+        )
+      )
+    )
+  );
+
+/// Parse strict CLI flags for --cfvpn-publish-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_cf_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let hostp = b in
+  let epp = b + 512 in
+  let rbuf = b + 1024 in
+  let st = b + 6144 in
+  let _d0 = wgk_write_default_cf_host(hostp) in
+  let _d1 = wgk_write_default_cf_ep(epp) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 144) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_host_file_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(hostp, st, i + 1) in
+        (cp > 0 && wgk_ub(hostp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 144, 1)
+      ) : (
+        (wgk_is_endpoint_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(epp, st, i + 1) in
+          (cp > 0 && wgk_ub(epp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 144, 1)
+        ) : wgk_s32(st, 144, 1)
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 144) in
+  let dry = wgk_g32(st, 132) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_cf_exec(hostp, epp, rbuf, st, dry + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest]\n", 643) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest]\n", 745) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -3049,4 +3290,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_pg_gate(1) == 1) ? wgk_run_pg_gate(ac) :
   (ac == 2 && wgk_is_fa_selftest(1) == 1) ? wgk_run_fa_selftest() :
   (ac >= 2 && wgk_is_fa_gate(1) == 1) ? wgk_run_fa_gate(ac) :
+  (ac == 2 && wgk_is_cf_selftest(1) == 1) ? wgk_run_cf_selftest() :
+  (ac >= 2 && wgk_is_cf_gate(1) == 1) ? wgk_run_cf_gate(ac) :
   wgk_emit_invalid();
