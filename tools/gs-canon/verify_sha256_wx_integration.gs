@@ -22,14 +22,17 @@ effect(mmap)
 effect(fs_ro, mmap)
 
 effect(mmap)
+/// [verify_sha256_wx_integration] chk has (buf, blen, pat, plen) -> int.
 fn chk_has(buf:int, blen:int, pat:int, plen:int) -> int =
   find_seq(buf, blen, pat, plen) != 0 ? 1 : 0;
 
 effect(mmap)
+/// [verify_sha256_wx_integration] chk absent (buf, blen, pat, plen) -> int.
 fn chk_absent(buf:int, blen:int, pat:int, plen:int) -> int =
   find_seq(buf, blen, pat, plen) == 0 ? 1 : 0;
 
 effect(mmap, write)
+/// [verify_sha256_wx_integration] emit u64 step (b, i) -> int.
 fn emit_u64_step(b:int, i:int) -> int =
   let v = buf_u64(b, 0) in
   let p = buf_u64(b, 8) in
@@ -39,6 +42,7 @@ fn emit_u64_step(b:int, i:int) -> int =
    b + (z & 0));
 
 effect(mmap, write)
+/// [verify_sha256_wx_integration] put u64 (b, v) -> int.
 fn put_u64(b:int, v:int) -> int =
   v == 0 ? (let z = buf_set_byte(b, 100, 48) in sys_write(1, b + 100, 1) + (z & 0)) :
   (let z = (buf_set_u64(b, 0, v) & 0) + (buf_set_u64(b, 8, 120) & 0) in
@@ -47,6 +51,7 @@ fn put_u64(b:int, v:int) -> int =
    sys_write(1, b1 + start, 121 - start));
 
 effect(fs_ro, mmap, write)
+/// [verify_sha256_wx_integration] main -> int.
 fn main() -> int =
   let m = sys_mmap_rw(524288) in
   let path = m + 512 in

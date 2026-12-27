@@ -6,23 +6,38 @@ import "gs_a64_enc_common.gs"
 // Scenario: framed packet ("GSF1" + "MULTIARCH-IR" + tag) using std/hash_noncrypto.gs constants.
 // Compile: scripts/gs-selfhost-compile.sh tools/gs-canon/gs_multiarch_ir_mfunc.gs <out.elf> --cli
 
+/// [gs_multiarch_ir_mfunc] mf u8 (b, o) -> int [effect: mmap].
 effect(mmap) fn mf_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// [gs_multiarch_ir_mfunc] mf sb (b, o, v) -> int [effect: mmap].
 effect(mmap) fn mf_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// [gs_multiarch_ir_mfunc] mf eb (b, o, v) -> int [effect: mmap].
 effect(mmap) fn mf_eb(b:int, o:int, v:int) -> int = let _0 = mf_sb(b, o, v) in o + 1 + (_0 & 0);
+/// [gs_multiarch_ir_mfunc] mf b2 (b, o, x0, x1) -> int [effect: mmap].
 effect(mmap) fn mf_b2(b:int, o:int, x0:int, x1:int) -> int = let o1 = mf_eb(b, o, x0) in mf_eb(b, o1, x1);
+/// [gs_multiarch_ir_mfunc] mf b3 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn mf_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int = let o1 = mf_b2(b, o, x0, x1) in mf_eb(b, o1, x2);
+/// [gs_multiarch_ir_mfunc] mf b4 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn mf_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int = let o1 = mf_b2(b, o, x0, x1) in mf_b2(b, o1, x2, x3);
+/// [gs_multiarch_ir_mfunc] mf b5 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn mf_b5(b:int, o:int, x0:int, x1:int, x2:int, x3:int, x4:int) -> int = let o1 = mf_b4(b, o, x0, x1, x2, x3) in mf_eb(b, o1, x4);
 
+/// [gs_multiarch_ir_mfunc] mf p16 (b, o, v) -> int [effect: mmap].
 effect(mmap) fn mf_p16(b:int, o:int, v:int) -> int = let _0 = mf_sb(b, o, v & 255) in let _1 = mf_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;
+/// [gs_multiarch_ir_mfunc] mf p32 (b, o, v) -> int [effect: mmap].
 effect(mmap) fn mf_p32(b:int, o:int, v:int) -> int = let _0 = mf_p16(b, o, v & 65535) in let _1 = mf_p16(b, o + 2, (v >> 16) & 65535) in (_0 + _1) & 0;
+/// [gs_multiarch_ir_mfunc] mf p64 (b, o, v) -> int [effect: mmap].
 effect(mmap) fn mf_p64(b:int, o:int, v:int) -> int = let _0 = mf_p32(b, o, v & 4294967295) in let _1 = mf_p32(b, o + 4, (v >> 32) & 4294967295) in (_0 + _1) & 0;
+/// [gs_multiarch_ir_mfunc] mf ew (b, o, w) -> int [effect: mmap].
 effect(mmap) fn mf_ew(b:int, o:int, w:int) -> int = let _0 = mf_p32(b, o, w) in o + 4 + (_0 & 0);
+/// [gs_multiarch_ir_mfunc] mf g32 (b, o) -> int [effect: mmap].
 effect(mmap) fn mf_g32(b:int, o:int) -> int = mf_u8(b, o) | (mf_u8(b, o + 1) << 8) | (mf_u8(b, o + 2) << 16) | (mf_u8(b, o + 3) << 24);
+/// [gs_multiarch_ir_mfunc] mf zero s (dst, i, _u) -> int [effect: mmap].
 effect(mmap) fn mf_zero_s(dst:int, i:int, _u:int) -> int = let _w = mf_sb(dst, i, 0) in dst + (_w & 0);
+/// [gs_multiarch_ir_mfunc] mf zero (b, n) -> int [effect: mmap].
 effect(mmap) fn mf_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(mf_zero_s, n, b, 0) & 0);
 
 // Packet data (16 bytes): "GSF1" + "MULTIARCH-IR"
+/// [gs_multiarch_ir_mfunc] mf fill data (b) -> int [effect: mmap].
 effect(mmap) fn mf_fill_data(b:int) -> int =
   let _0 = mf_b4(b, 0, 71, 83, 70, 49) in
   let _1 = mf_b4(b, _0, 77, 85, 76, 84) in
@@ -43,12 +58,14 @@ effect(mmap) fn mf_fill_data(b:int) -> int =
 //   15=CHECK_TAG(err=13)
 //   16=CALL_FN(fn_id)
 //   17=RET_OK
+/// [gs_multiarch_ir_mfunc] mf ins (ir, idx, op, dst, ...) -> int [effect: mmap].
 effect(mmap) fn mf_ins(ir:int, idx:int, op:int, dst:int, a:int, b:int) -> int =
   let o = idx * 16 in
   let _0 = mf_p32(ir, o, op) in let _1 = mf_p32(ir, o + 4, dst) in
   let _2 = mf_p32(ir, o + 8, a) in let _3 = mf_p32(ir, o + 12, b) in
   idx + 1 + ((_0 + _1 + _2 + _3) & 0);
 
+/// [gs_multiarch_ir_mfunc] mf build ir (ir, cap) -> int [effect: mmap].
 effect(mmap) fn mf_build_ir(ir:int, cap:int) -> int =
   let i0 = mf_ins(ir, 0, 10, 0, 71, 12) in  // magic[0] == 'G' via local[0]
   let i1 = mf_ins(ir, i0, 10, 1, 83, 12) in // magic[1] == 'S' via local[1]
@@ -64,12 +81,14 @@ effect(mmap) fn mf_build_ir(ir:int, cap:int) -> int =
   mf_ins(ir, ia, 17, 0, 0, 0);              // ret ok
 
 // Consumer 1: Pure-GS IR Interpreter (oracle)
+/// [gs_multiarch_ir_mfunc] mf oracle magic (data, local, idx, exp) -> int [effect: mmap].
 effect(mmap) fn mf_oracle_magic(data:int, local:int, idx:int, exp:int) -> int =
   let b = mf_u8(data, idx) in
   let _w = mf_sb(local, idx, b) in
   let v = mf_u8(local, idx + (_w & 0)) in
   (v == exp) ? 0 : 12;
 
+/// [gs_multiarch_ir_mfunc] mf oracle hstep (st, _i, ctx) -> int [effect: mmap].
 effect(mmap) fn mf_oracle_hstep(st:int, _i:int, ctx:int) -> int =
   let err = mf_g32(st, 12) in
   let idx = mf_g32(st, 4) in let end_i = mf_g32(st, 8) in
@@ -87,6 +106,7 @@ effect(mmap) fn mf_oracle_hstep(st:int, _i:int, ctx:int) -> int =
   let _0 = mf_p32(st, 0, nh) in let _1 = mf_p32(st, 4, nidx) in let _2 = mf_p32(st, 12, nerr) in
   st + ((_0 + _1 + _2) & 0);
 
+/// [gs_multiarch_ir_mfunc] mf oracle run (data, start_i, end_i, exp_tag, ...) -> int [effect: mmap].
 effect(mmap) fn mf_oracle_run(data:int, start_i:int, end_i:int, exp_tag:int, st:int) -> int =
   let m0 = mf_oracle_magic(data, st + 64, 0, 71) in
   let m1 = (m0 != 0) ? m0 : mf_oracle_magic(data, st + 64, 1, 83) in
@@ -100,6 +120,7 @@ effect(mmap) fn mf_oracle_run(data:int, start_i:int, end_i:int, exp_tag:int, st:
   (err != 0) ? (0 - err) : (((h & 255) != exp_tag) ? (0 - 13) : h);
 
 // ELF64 header helper
+/// [gs_multiarch_ir_mfunc] mf elf64 hdr (b, mach, entry_off, filesz, ...) -> int [effect: mmap].
 effect(mmap) fn mf_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
   let _z = mf_zero(b, 120) in
   let _0 = mf_b4(b, 0 + (_z & 0), 127, 69, 76, 70) in
@@ -115,6 +136,7 @@ effect(mmap) fn mf_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:in
   (_2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h) & 0;
 
 // AArch64 encoding helpers
+/// [gs_multiarch_ir_mfunc] a64 and imm255 (rd, rn) -> int.
 fn a64_and_imm255(rd:int, rn:int) -> int = 301997056 | (rn << 5) | rd; // and wd, wn, #0xff
 
 // Consumer 2: IR -> AArch64 ELF64 (3 sequential functions with bl/ret, local stack buffers, error prop)
@@ -122,6 +144,7 @@ fn a64_and_imm255(rd:int, rn:int) -> int = 301997056 | (rn << 5) | rd; // and wd
 //   fn0 validate_magic(x0=data) -> w0=rc (0 or 12); uses [sp..sp+15] local buffer
 //   fn1 hash_payload(x0=data, w1=start, w2=end, x3=out, w4=exp_tag) -> w0=rc (0, 11, 13); uses [sp..sp+15]
 //   fn2 entry_packet(x0=data, w1=start, w2=end, x3=out, w4=exp_tag) -> calls fn0, calls fn1
+/// [gs_multiarch_ir_mfunc] mf a64 magic s (st, i, ctx) -> int [effect: mmap].
 effect(mmap) fn mf_a64_magic_s(st:int, i:int, ctx:int) -> int =
   let b = mf_g32(ctx, 0) | (mf_g32(ctx, 4) << 32) in
   let ir = mf_g32(ctx, 8) | (mf_g32(ctx, 12) << 32) in
@@ -140,6 +163,7 @@ effect(mmap) fn mf_a64_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = mf_p32(st, 0, o1) in st + (_u & 0);
 
+/// [gs_multiarch_ir_mfunc] mf emit aarch64 (b, ir, n_ir, data, ...) -> int [effect: mmap].
 effect(mmap) fn mf_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
   // fn0: validate_magic at offset 120
   let o0 = 120 in
@@ -261,6 +285,7 @@ effect(mmap) fn mf_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, 
 
 // Consumer 3: IR -> x86_64 ELF64 (3 sequential functions with call/ret, local stack buffers, error prop)
 // SysV ABI: rdi=data, esi=start, edx=end, rcx=out, r8d=exp_tag
+/// [gs_multiarch_ir_mfunc] mf x64 magic s (st, i, ctx) -> int [effect: mmap].
 effect(mmap) fn mf_x64_magic_s(st:int, i:int, ctx:int) -> int =
   let b = mf_g32(ctx, 0) | (mf_g32(ctx, 4) << 32) in
   let ir = mf_g32(ctx, 8) | (mf_g32(ctx, 12) << 32) in
@@ -280,6 +305,7 @@ effect(mmap) fn mf_x64_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = mf_p32(st, 0, o1) in st + (_u & 0);
 
+/// [gs_multiarch_ir_mfunc] mf emit x86 64 (b, ir, n_ir, data, ...) -> int [effect: mmap].
 effect(mmap) fn mf_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
   // fn0: validate_magic at 120
   let o0 = mf_b4(b, 120, 72, 131, 236, 16) in // sub rsp, 16
@@ -381,6 +407,7 @@ effect(mmap) fn mf_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, s
   let _hd = mf_elf64_hdr(b, 62, entry_off, d7, 4096) in d7 + (_hd & 0);
 
 // Consumer 4: IR -> Wasm32 MVP bytecode (3 functions: fn0=validate_magic, fn1=hash_payload, fn2=entry_packet)
+/// [gs_multiarch_ir_mfunc] mf sleb s (st, _i, _u) -> int [effect: mmap].
 effect(mmap) fn mf_sleb_s(st:int, _i:int, _u:int) -> int =
   let done = mf_g32(st, 16) in
   let b = mf_g32(st, 0) | (mf_g32(st, 4) << 32) in
@@ -397,13 +424,16 @@ effect(mmap) fn mf_sleb_s(st:int, _i:int, _u:int) -> int =
   let _3 = (done != 0) ? 0 : mf_p32(st, 16, stop) in
   st + ((_0 + _1 + _2 + _3) & 0);
 
+/// [gs_multiarch_ir_mfunc] mf wsleb (b, o, v, st) -> int [effect: mmap].
 effect(mmap) fn mf_wsleb(b:int, o:int, v:int, st:int) -> int =
   let _0 = mf_p64(st, 0, b) in let _1 = mf_p32(st, 8, o) in
   let _2 = mf_p32(st, 12, v) in let _3 = mf_p32(st, 16, 0) in
   let _r = iterate(mf_sleb_s, 6, st + ((_0 + _1 + _2 + _3) & 0), 0) in mf_g32(_r, 8);
 
+/// [gs_multiarch_ir_mfunc] mf wic (b, o, v, st) -> int [effect: mmap].
 effect(mmap) fn mf_wic(b:int, o:int, v:int, st:int) -> int = let o1 = mf_eb(b, o, 65) in mf_wsleb(b, o1, v, st);
 
+/// [gs_multiarch_ir_mfunc] mf w magic s (st, i, ctx) -> int [effect: mmap].
 effect(mmap) fn mf_w_magic_s(st:int, i:int, ctx:int) -> int =
   let b = mf_g32(ctx, 0) | (mf_g32(ctx, 4) << 32) in
   let ir = mf_g32(ctx, 8) | (mf_g32(ctx, 12) << 32) in
@@ -425,6 +455,7 @@ effect(mmap) fn mf_w_magic_s(st:int, i:int, ctx:int) -> int =
   ) in
   let _u = mf_p32(st, 0, o1) in st + (_u & 0);
 
+/// [gs_multiarch_ir_mfunc] mf emit wasm32 (b, ir, n_ir, data, ...) -> int [effect: mmap].
 effect(mmap) fn mf_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   // Header + Type section (3 types: (i32)->i32, (i32,i32,i32,i32)->i32, (i32,i32,i32,i32,i32)->i32)
   let o0 = mf_b4(b, 0, 0, 97, 115, 109) in let o1 = mf_b4(b, o0, 1, 0, 0, 0) in
@@ -491,13 +522,18 @@ effect(mmap) fn mf_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let d4 = mf_ew(b, d3, (mf_g32(data, 0) & 4294967040) | 88) in let d5 = mf_ew(b, d4, mf_g32(data, 4)) in
   let d6 = mf_ew(b, d5, mf_g32(data, 8)) in mf_ew(b, d6, mf_g32(data, 12));
 
+/// [gs_multiarch_ir_mfunc] mf path a64 (p) -> int [effect: mmap].
 effect(mmap) fn mf_path_a64(p:int) -> int = let _0 = mf_b4(p, 0, 47, 116, 109, 112) in let _1 = mf_b4(p, _0, 47, 103, 115, 95) in let _2 = mf_b4(p, _1, 109, 102, 95, 97) in let _3 = mf_b4(p, _2, 54, 52, 46, 101) in let _4 = mf_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
+/// [gs_multiarch_ir_mfunc] mf path x64 (p) -> int [effect: mmap].
 effect(mmap) fn mf_path_x64(p:int) -> int = let _0 = mf_b4(p, 0, 47, 116, 109, 112) in let _1 = mf_b4(p, _0, 47, 103, 115, 95) in let _2 = mf_b4(p, _1, 109, 102, 95, 120) in let _3 = mf_b4(p, _2, 54, 52, 46, 101) in let _4 = mf_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
+/// [gs_multiarch_ir_mfunc] mf path w32 (p) -> int [effect: mmap].
 effect(mmap) fn mf_path_w32(p:int) -> int = let _0 = mf_b4(p, 0, 47, 116, 109, 112) in let _1 = mf_b4(p, _0, 47, 103, 115, 95) in let _2 = mf_b4(p, _1, 109, 102, 95, 119) in let _3 = mf_b4(p, _2, 51, 50, 46, 119) in let _4 = mf_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
+/// [gs_multiarch_ir_mfunc] mf print ok (out) -> int [effect: mmap, write].
 effect(mmap,write) fn mf_print_ok(out:int) -> int =
   let _0 = mf_b4(out, 0, 77, 70, 95, 73) in let _1 = mf_b4(out, _0, 82, 95, 79, 75) in
   let _2 = mf_eb(out, _1, 10) in sys_write(1, out, _2);
 
+/// [gs_multiarch_ir_mfunc] main (argc) -> int [effect: mmap, openat, write, fsync, close, exit_group].
 effect(mmap,openat,write,fsync,close,exit_group) fn main(argc:int) -> int =
   let _a = argc & 0 in let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(11) : (

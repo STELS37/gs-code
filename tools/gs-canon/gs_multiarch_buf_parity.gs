@@ -7,18 +7,31 @@ import "gs_a64_enc_common.gs"
 //   - zero-libc stdin mode dispatch ('0' full suite + 16B output, '1' OOB rc=11, '2' diff rc=13)
 // Compile: scripts/gs-selfhost-compile.sh tools/gs-canon/gs_multiarch_buf_parity.gs <out.elf> --cli
 
+/// [gs_multiarch_buf_parity] mb u8 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// [gs_multiarch_buf_parity] mb sb (b, o, v) -> int [effect: mmap].
 effect(mmap) fn mb_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// [gs_multiarch_buf_parity] mb eb (b, o, v) -> int [effect: mmap].
 effect(mmap) fn mb_eb(b:int, o:int, v:int) -> int = let _0 = mb_sb(b, o, v) in o + 1 + (_0 & 0);
+/// [gs_multiarch_buf_parity] mb b2 (b, o, x0, x1) -> int [effect: mmap].
 effect(mmap) fn mb_b2(b:int, o:int, x0:int, x1:int) -> int = let o1 = mb_eb(b, o, x0) in mb_eb(b, o1, x1);
+/// [gs_multiarch_buf_parity] mb b3 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn mb_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int = let o1 = mb_b2(b, o, x0, x1) in mb_eb(b, o1, x2);
+/// [gs_multiarch_buf_parity] mb b4 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn mb_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int = let o1 = mb_b2(b, o, x0, x1) in mb_b2(b, o1, x2, x3);
+/// [gs_multiarch_buf_parity] mb g16 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_g16(b:int, o:int) -> int = mb_u8(b, o) | (mb_u8(b, o + 1) << 8);
+/// [gs_multiarch_buf_parity] mb g32 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_g32(b:int, o:int) -> int = mb_u8(b, o) | (mb_u8(b, o + 1) << 8) | (mb_u8(b, o + 2) << 16) | (mb_u8(b, o + 3) << 24);
+/// [gs_multiarch_buf_parity] mb fnv s (h, i, ptr) -> int [effect: mmap].
 effect(mmap) fn mb_fnv_s(h:int, i:int, ptr:int) -> int = ((h ^ mb_u8(ptr, i)) * 16777619) & 4294967295;
+/// [gs_multiarch_buf_parity] mb fnv slice (buf, off, len, cap) -> int [effect: mmap].
 effect(mmap) fn mb_fnv_slice(buf:int, off:int, len:int, cap:int) -> int = (off < 0 || len < 0 || (off + len) > cap) ? (0 - 11) : iterate(mb_fnv_s, len, 2166136261, buf + off);
+/// [gs_multiarch_buf_parity] mb eq s (acc, i, ctx) -> int [effect: mmap].
 effect(mmap) fn mb_eq_s(acc:int, i:int, ctx:int) -> int = let a = mb_u8(ctx, i) in let b = mb_u8(ctx + 32, i) in acc + ((a == b) ? 0 : 1);
+/// [gs_multiarch_buf_parity] mb slice eq (buf, a_off, b_off, len, ...) -> int [effect: mmap].
 effect(mmap) fn mb_slice_eq(buf:int, a_off:int, b_off:int, len:int, cap:int) -> int = (a_off < 0 || b_off < 0 || len < 0 || (a_off + len) > cap || (b_off + len) > cap) ? (0 - 11) : (iterate(mb_eq_s, len, 0, buf) == 0 ? 1 : 0);
+/// [gs_multiarch_buf_parity] mb fill data (b) -> int [effect: mmap].
 effect(mmap) fn mb_fill_data(b:int) -> int =
   let o0 = mb_b4(b, 0, 71, 83, 45, 77) in let o1 = mb_b4(b, o0, 85, 76, 84, 73) in
   let o2 = mb_b4(b, o1, 65, 82, 67, 72) in let o3 = mb_b4(b, o2, 45, 80, 53, 33) in
@@ -27,6 +40,7 @@ effect(mmap) fn mb_fill_data(b:int) -> int =
   let o8 = mb_b4(b, o7, 71, 83, 45, 77) in let o9 = mb_b4(b, o8, 85, 76, 84, 73) in
   let oa = mb_b4(b, o9, 65, 82, 67, 72) in mb_b4(b, oa, 45, 80, 53, 63);
 
+/// [gs_multiarch_buf_parity] mb emit a64 c0 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_a64_c0(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 127, 69, 76, 70) in
   let t4 = mb_b4(b, t0, 2, 1, 1, 0) in
@@ -61,6 +75,7 @@ effect(mmap) fn mb_emit_a64_c0(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 37, 0, 2, 11) in
   let t124 = mb_b4(b, t120, 191, 0, 3, 107) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit a64 c1 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_a64_c1(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 40, 2, 0, 84) in
   let t4 = mb_b4(b, t0, 166, 184, 147, 82) in
@@ -95,6 +110,7 @@ effect(mmap) fn mb_emit_a64_c1(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 73, 0, 7, 11) in
   let t124 = mb_b4(b, t120, 9, 104, 105, 56) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit a64 c2 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_a64_c2(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 31, 1, 9, 107) in
   let t4 = mb_b4(b, t0, 225, 0, 0, 84) in
@@ -129,6 +145,7 @@ effect(mmap) fn mb_emit_a64_c2(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 228, 3, 0, 145) in
   let t124 = mb_b4(b, t120, 191, 255, 255, 151) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit a64 c3 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_a64_c3(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 224, 3, 20, 170) in
   let t4 = mb_b4(b, t0, 1, 0, 128, 82) in
@@ -163,6 +180,7 @@ effect(mmap) fn mb_emit_a64_c3(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 1, 5, 128, 82) in
   let t124 = mb_b4(b, t120, 2, 2, 128, 82) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit a64 c4 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_a64_c4(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 3, 6, 128, 82) in
   let t4 = mb_b4(b, t0, 228, 51, 0, 145) in
@@ -191,6 +209,7 @@ effect(mmap) fn mb_emit_a64_c4(b:int, o:int) -> int =
   let t96 = mb_b4(b, t92, 65, 82, 67, 72) in
   let t100 = mb_b4(b, t96, 45, 80, 53, 63) in
   t100;
+/// [gs_multiarch_buf_parity] mb emit a64 (b) -> int [effect: mmap].
 effect(mmap) fn mb_emit_a64(b:int) -> int =
   let o0 = mb_emit_a64_c0(b, 0) in
   let o1 = mb_emit_a64_c1(b, o0) in
@@ -199,6 +218,7 @@ effect(mmap) fn mb_emit_a64(b:int) -> int =
   let o4 = mb_emit_a64_c4(b, o3) in
   o4;
 
+/// [gs_multiarch_buf_parity] mb emit x64 c0 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_x64_c0(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 127, 69, 76, 70) in
   let t4 = mb_b4(b, t0, 2, 1, 1, 0) in
@@ -233,6 +253,7 @@ effect(mmap) fn mb_emit_x64_c0(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 141, 4, 22, 57) in
   let t124 = mb_b4(b, t120, 200, 119, 46, 184) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit x64 c1 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_x64_c1(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 197, 157, 28, 129) in
   let t4 = mb_b4(b, t0, 65, 185, 147, 1) in
@@ -267,6 +288,7 @@ effect(mmap) fn mb_emit_x64_c1(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 13, 0, 0, 0) in
   let t124 = mb_b4(b, t120, 195, 184, 11, 0) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit x64 c2 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_x64_c2(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 0, 0, 195, 72) in
   let t4 = mb_b4(b, t0, 131, 236, 64, 49) in
@@ -301,6 +323,7 @@ effect(mmap) fn mb_emit_x64_c2(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 0, 0, 65, 184) in
   let t124 = mb_b4(b, t120, 48, 0, 0, 0) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit x64 c3 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_x64_c3(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 76, 141, 76, 36) in
   let t4 = mb_b4(b, t0, 8, 232, 41, 255) in
@@ -335,6 +358,7 @@ effect(mmap) fn mb_emit_x64_c3(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 0, 0, 0, 65) in
   let t124 = mb_b4(b, t120, 184, 48, 0, 0) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit x64 c4 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_x64_c4(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 0, 76, 141, 76) in
   let t4 = mb_b4(b, t0, 36, 8, 232, 168) in
@@ -354,6 +378,7 @@ effect(mmap) fn mb_emit_x64_c4(b:int, o:int) -> int =
   let t60 = mb_b4(b, t56, 65, 82, 67, 72) in
   let t64 = mb_b4(b, t60, 45, 80, 53, 63) in
   t64;
+/// [gs_multiarch_buf_parity] mb emit x64 (b) -> int [effect: mmap].
 effect(mmap) fn mb_emit_x64(b:int) -> int =
   let o0 = mb_emit_x64_c0(b, 0) in
   let o1 = mb_emit_x64_c1(b, o0) in
@@ -362,6 +387,7 @@ effect(mmap) fn mb_emit_x64(b:int) -> int =
   let o4 = mb_emit_x64_c4(b, o3) in
   o4;
 
+/// [gs_multiarch_buf_parity] mb emit wasm c0 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_wasm_c0(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 0, 97, 115, 109) in
   let t4 = mb_b4(b, t0, 1, 0, 0, 0) in
@@ -396,6 +422,7 @@ effect(mmap) fn mb_emit_wasm_c0(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 120, 33, 4, 65) in
   let t124 = mb_b4(b, t120, 0, 33, 5, 2) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit wasm c1 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_wasm_c1(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 64, 3, 64, 32) in
   let t4 = mb_b4(b, t0, 5, 32, 1, 79) in
@@ -430,6 +457,7 @@ effect(mmap) fn mb_emit_wasm_c1(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 54, 2, 0, 65) in
   let t124 = mb_b4(b, t120, 13, 15, 11, 32) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit wasm c2 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_wasm_c2(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 5, 65, 1, 106) in
   let t4 = mb_b4(b, t0, 33, 5, 12, 0) in
@@ -464,6 +492,7 @@ effect(mmap) fn mb_emit_wasm_c2(b:int, o:int) -> int =
   let t120 = mb_b4(b, t116, 0, 65, 0, 11) in
   let t124 = mb_b4(b, t120, 11, 54, 1, 0) in
   t124;
+/// [gs_multiarch_buf_parity] mb emit wasm c3 (b, o) -> int [effect: mmap].
 effect(mmap) fn mb_emit_wasm_c3(b:int, o:int) -> int =
   let t0 = mb_b4(b, o, 65, 0, 11, 48) in
   let t4 = mb_b4(b, t0, 71, 83, 45, 77) in
@@ -479,6 +508,7 @@ effect(mmap) fn mb_emit_wasm_c3(b:int, o:int) -> int =
   let t44 = mb_b4(b, t40, 65, 82, 67, 72) in
   let t48 = mb_b4(b, t44, 45, 80, 53, 63) in
   t48;
+/// [gs_multiarch_buf_parity] mb emit wasm (b) -> int [effect: mmap].
 effect(mmap) fn mb_emit_wasm(b:int) -> int =
   let o0 = mb_emit_wasm_c0(b, 0) in
   let o1 = mb_emit_wasm_c1(b, o0) in
@@ -487,17 +517,23 @@ effect(mmap) fn mb_emit_wasm(b:int) -> int =
   o3;
 
 
+/// [gs_multiarch_buf_parity] mb verify elf64 (b, mach, want) -> int [effect: mmap].
 effect(mmap) fn mb_verify_elf64(b:int, mach:int, want:int) -> int =
   (mb_u8(b, 0) == 127 && mb_u8(b, 1) == 69 && mb_u8(b, 2) == 76 && mb_u8(b, 3) == 70 &&
    mb_u8(b, 4) == 2 && mb_u8(b, 5) == 1 && mb_g16(b, 16) == 2 && mb_g16(b, 18) == mach &&
    mb_g32(b, 64) == 1 && mb_g32(b, 68) == 5 && want >= 120) ? 1 : 0;
+/// [gs_multiarch_buf_parity] mb path a64 (p) -> int [effect: mmap].
 effect(mmap) fn mb_path_a64(p:int) -> int = let _0 = mb_b4(p, 0, 47, 116, 109, 112) in let _1 = mb_b4(p, _0, 47, 103, 115, 95) in let _2 = mb_b4(p, _1, 112, 53, 95, 97) in let _3 = mb_b4(p, _2, 54, 52, 46, 101) in let _4 = mb_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
+/// [gs_multiarch_buf_parity] mb path x64 (p) -> int [effect: mmap].
 effect(mmap) fn mb_path_x64(p:int) -> int = let _0 = mb_b4(p, 0, 47, 116, 109, 112) in let _1 = mb_b4(p, _0, 47, 103, 115, 95) in let _2 = mb_b4(p, _1, 112, 53, 95, 120) in let _3 = mb_b4(p, _2, 54, 52, 46, 101) in let _4 = mb_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
+/// [gs_multiarch_buf_parity] mb path wasm (p) -> int [effect: mmap].
 effect(mmap) fn mb_path_wasm(p:int) -> int = let _0 = mb_b4(p, 0, 47, 116, 109, 112) in let _1 = mb_b4(p, _0, 47, 103, 115, 95) in let _2 = mb_b4(p, _1, 112, 53, 95, 119) in let _3 = mb_b4(p, _2, 51, 50, 46, 119) in let _4 = mb_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
+/// [gs_multiarch_buf_parity] mb print ok (out) -> int [effect: mmap, write].
 effect(mmap,write) fn mb_print_ok(out:int) -> int =
   let _0 = mb_b4(out, 0, 80, 53, 95, 66) in let _1 = mb_b4(out, _0, 85, 70, 95, 69) in
   let _2 = mb_b4(out, _1, 77, 73, 84, 61) in let _3 = mb_b4(out, _2, 80, 65, 83, 83) in
   let _4 = mb_eb(out, _3, 10) in sys_write(1, out, _4);
+/// [gs_multiarch_buf_parity] main (argc) -> int [effect: mmap, openat, write, fsync, close, exit_group].
 effect(mmap,openat,write,fsync,close,exit_group) fn main(argc:int) -> int =
   let _a = argc & 0 in let mem = sys_mmap_rw(8192) in
   (mem <= 0) ? sys_exit(11) : (

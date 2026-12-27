@@ -5,32 +5,49 @@ import "gs_a64_enc_common.gs"
 // std/hash_noncrypto.gs 32-bit FNV-1a (basis=2166136261, prime=16777619) with bounds checks (OOB -> rc=11).
 // Compile: scripts/gs-selfhost-compile.sh tools/gs-canon/gs_multiarch_ir_bridge.gs <out.elf> --cli
 
+/// [gs_multiarch_ir_bridge] ir u8 (b, o) -> int [effect: mmap].
 effect(mmap) fn ir_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// [gs_multiarch_ir_bridge] ir sb (b, o, v) -> int [effect: mmap].
 effect(mmap) fn ir_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// [gs_multiarch_ir_bridge] ir eb (b, o, v) -> int [effect: mmap].
 effect(mmap) fn ir_eb(b:int, o:int, v:int) -> int = let _0 = ir_sb(b, o, v) in o + 1 + (_0 & 0);
+/// [gs_multiarch_ir_bridge] ir b2 (b, o, x0, x1) -> int [effect: mmap].
 effect(mmap) fn ir_b2(b:int, o:int, x0:int, x1:int) -> int = let o1 = ir_eb(b, o, x0) in ir_eb(b, o1, x1);
+/// [gs_multiarch_ir_bridge] ir b3 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn ir_b3(b:int, o:int, x0:int, x1:int, x2:int) -> int = let o1 = ir_b2(b, o, x0, x1) in ir_eb(b, o1, x2);
+/// [gs_multiarch_ir_bridge] ir b4 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn ir_b4(b:int, o:int, x0:int, x1:int, x2:int, x3:int) -> int = let o1 = ir_b2(b, o, x0, x1) in ir_b2(b, o1, x2, x3);
+/// [gs_multiarch_ir_bridge] ir b5 (b, o, x0, x1, ...) -> int [effect: mmap].
 effect(mmap) fn ir_b5(b:int, o:int, x0:int, x1:int, x2:int, x3:int, x4:int) -> int = let o1 = ir_b4(b, o, x0, x1, x2, x3) in ir_eb(b, o1, x4);
 
+/// [gs_multiarch_ir_bridge] ir p16 (b, o, v) -> int [effect: mmap].
 effect(mmap) fn ir_p16(b:int, o:int, v:int) -> int = let _0 = ir_sb(b, o, v & 255) in let _1 = ir_sb(b, o + 1, (v >> 8) & 255) in (_0 + _1) & 0;
+/// [gs_multiarch_ir_bridge] ir p32 (b, o, v) -> int [effect: mmap].
 effect(mmap) fn ir_p32(b:int, o:int, v:int) -> int = let _0 = ir_p16(b, o, v & 65535) in let _1 = ir_p16(b, o + 2, (v >> 16) & 65535) in (_0 + _1) & 0;
+/// [gs_multiarch_ir_bridge] ir p64 (b, o, v) -> int [effect: mmap].
 effect(mmap) fn ir_p64(b:int, o:int, v:int) -> int = let _0 = ir_p32(b, o, v & 4294967295) in let _1 = ir_p32(b, o + 4, (v >> 32) & 4294967295) in (_0 + _1) & 0;
+/// [gs_multiarch_ir_bridge] ir ew (b, o, w) -> int [effect: mmap].
 effect(mmap) fn ir_ew(b:int, o:int, w:int) -> int = let _0 = ir_p32(b, o, w) in o + 4 + (_0 & 0);
+/// [gs_multiarch_ir_bridge] ir g16 (b, o) -> int [effect: mmap].
 effect(mmap) fn ir_g16(b:int, o:int) -> int = ir_u8(b, o) | (ir_u8(b, o + 1) << 8);
+/// [gs_multiarch_ir_bridge] ir g32 (b, o) -> int [effect: mmap].
 effect(mmap) fn ir_g32(b:int, o:int) -> int = ir_u8(b, o) | (ir_u8(b, o + 1) << 8) | (ir_u8(b, o + 2) << 16) | (ir_u8(b, o + 3) << 24);
+/// [gs_multiarch_ir_bridge] ir zero s (dst, i, _u) -> int [effect: mmap].
 effect(mmap) fn ir_zero_s(dst:int, i:int, _u:int) -> int = let _w = ir_sb(dst, i, 0) in dst + (_w & 0);
+/// [gs_multiarch_ir_bridge] ir zero (b, n) -> int [effect: mmap].
 effect(mmap) fn ir_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(ir_zero_s, n, b, 0) & 0);
 
 // Compact common IR: 16B per insn (op, dst, a, b)
 // 1=MOVI(dst=a), 2=LOOP_BEGIN(idx=dst,end=a), 3=LOAD8_CHK(dst,idx=a,cap=b),
 // 4=XOR(dst^=a), 5=MULI(dst*=a), 6=LOOP_END(idx=dst,end=a), 7=RET(dst)
+/// [gs_multiarch_ir_bridge] ir ins (buf, idx, op, dst, ...) -> int [effect: mmap].
 effect(mmap) fn ir_ins(buf:int, idx:int, op:int, dst:int, a:int, b:int) -> int =
   let o = idx * 16 in
   let _0 = ir_p32(buf, o, op) in let _1 = ir_p32(buf, o + 4, dst) in
   let _2 = ir_p32(buf, o + 8, a) in let _3 = ir_p32(buf, o + 12, b) in
   idx + 1 + ((_0 + _1 + _2 + _3) & 0);
 
+/// [gs_multiarch_ir_bridge] ir build fnv1a (ir, cap) -> int [effect: mmap].
 effect(mmap) fn ir_build_fnv1a(ir:int, cap:int) -> int =
   let n0 = ir_ins(ir, 0, 1, 0, 2166136261, 0) in
   let n1 = ir_ins(ir, n0, 2, 1, 2, 0) in
@@ -40,6 +57,7 @@ effect(mmap) fn ir_build_fnv1a(ir:int, cap:int) -> int =
   let n5 = ir_ins(ir, n4, 6, 1, 2, 0) in
   ir_ins(ir, n5, 7, 0, 0, 0);
 
+/// [gs_multiarch_ir_bridge] ir fill data (b) -> int [effect: mmap].
 effect(mmap) fn ir_fill_data(b:int) -> int =
   let o0 = ir_b4(b, 0, 71, 83, 45, 70) in
   let o1 = ir_b4(b, o0, 78, 86, 49, 65) in
@@ -47,6 +65,7 @@ effect(mmap) fn ir_fill_data(b:int) -> int =
   ir_b4(b, o2, 76, 73, 66, 33);
 
 // Consumer 1: Pure-GS IR interpreter
+/// [gs_multiarch_ir_bridge] ir eval step (regs, _i, ctx) -> int [effect: mmap].
 effect(mmap) fn ir_eval_step(regs:int, _i:int, ctx:int) -> int =
   let ir = ir_g32(ctx, 0) | (ir_g32(ctx, 4) << 32) in
   let data = ir_g32(ctx, 8) | (ir_g32(ctx, 12) << 32) in
@@ -70,6 +89,7 @@ effect(mmap) fn ir_eval_step(regs:int, _i:int, ctx:int) -> int =
     (op == 7) ? (let _0 = ir_p32(regs, 28, 1) in regs + (_0 & 0)) : regs
   );
 
+/// [gs_multiarch_ir_bridge] ir eval (ir, data, start_i, end_i, ...) -> int [effect: mmap].
 effect(mmap) fn ir_eval(ir:int, data:int, start_i:int, end_i:int, scratch:int) -> int =
   let _z = ir_zero(scratch, 64) in
   let _0 = ir_p32(scratch, 4, start_i) in let _1 = ir_p32(scratch, 8, end_i) in
@@ -77,6 +97,7 @@ effect(mmap) fn ir_eval(ir:int, data:int, start_i:int, end_i:int, scratch:int) -
   let _r = iterate(ir_eval_step, 128, scratch + ((_z + _0 + _1 + _2 + _3) & 0), scratch + 32) in
   (ir_g32(_r, 28) == 11) ? (0 - 11) : ir_g32(_r, 0);
 
+/// [gs_multiarch_ir_bridge] ir elf64 hdr (b, mach, entry_off, filesz, ...) -> int [effect: mmap].
 effect(mmap) fn ir_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:int) -> int =
   let _z = ir_zero(b, 120) in
   let _0 = ir_b4(b, _z, 127, 69, 76, 70) in let _1 = ir_b3(b, _0, 2, 1, 1) in
@@ -89,8 +110,10 @@ effect(mmap) fn ir_elf64_hdr(b:int, mach:int, entry_off:int, filesz:int, page:in
   120 + ((_1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h) & 0);
 
 // Consumer 2: IR -> AArch64 ELF64
+/// [gs_multiarch_ir_bridge] ir a64 reg (r) -> int.
 fn ir_a64_reg(r:int) -> int = (r == 0) ? 4 : (r == 1) ? 1 : (r == 2) ? 2 : 5;
 
+/// [gs_multiarch_ir_bridge] ir a64 lower s (st, i, ctx) -> int [effect: mmap].
 effect(mmap) fn ir_a64_lower_s(st:int, i:int, ctx:int) -> int =
   let b = ir_g32(ctx, 0) | (ir_g32(ctx, 4) << 32) in
   let ir = ir_g32(ctx, 8) | (ir_g32(ctx, 12) << 32) in
@@ -121,6 +144,7 @@ effect(mmap) fn ir_a64_lower_s(st:int, i:int, ctx:int) -> int =
                  ir_ew(b, t3, 3596551104)) : o in
   let _u = ir_p32(st, 0, o1) in st + (_u & 0);
 
+/// [gs_multiarch_ir_bridge] ir emit aarch64 (b, ir, n_ir, data, ...) -> int [effect: mmap].
 effect(mmap) fn ir_emit_aarch64(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let _z = ir_zero(st, 32) in let _0 = ir_p32(st, 0, 120) in
   let _1 = ir_p64(st, 16, b) in let _2 = ir_p64(st, 24, ir) in
@@ -160,6 +184,7 @@ effect(mmap) fn ir_emit_aarch64(b:int, ir:int, n_ir:int, data:int, st:int) -> in
   let _hd = ir_elf64_hdr(b, 183, entry_off, od4, 65536) in od4 + (_hd & 0);
 
 // Consumer 3: IR -> x86_64 ELF64
+/// [gs_multiarch_ir_bridge] ir x64 lower s (st, i, ctx) -> int [effect: mmap].
 effect(mmap) fn ir_x64_lower_s(st:int, i:int, ctx:int) -> int =
   let b = ir_g32(ctx, 0) | (ir_g32(ctx, 4) << 32) in
   let ir = ir_g32(ctx, 8) | (ir_g32(ctx, 12) << 32) in
@@ -189,6 +214,7 @@ effect(mmap) fn ir_x64_lower_s(st:int, i:int, ctx:int) -> int =
                  ir_eb(b, t3, 195)) : o in
   let _u = ir_p32(st, 0, o1) in st + (_u & 0);
 
+/// [gs_multiarch_ir_bridge] ir emit x86 64 (b, ir, n_ir, data, ...) -> int [effect: mmap].
 effect(mmap) fn ir_emit_x86_64(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let _z = ir_zero(st, 32) in let _0 = ir_p32(st, 0, 120) in
   let _1 = ir_p64(st, 16, b) in let _2 = ir_p64(st, 24, ir) in
@@ -226,6 +252,7 @@ effect(mmap) fn ir_emit_x86_64(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let _hd = ir_elf64_hdr(b, 62, entry_off, od4, 4096) in od4 + (_hd & 0);
 
 // Consumer 4: IR -> Wasm32 MVP bytecode
+/// [gs_multiarch_ir_bridge] ir sleb s (st, _i, _u) -> int [effect: mmap].
 effect(mmap) fn ir_sleb_s(st:int, _i:int, _u:int) -> int =
   let done = ir_g32(st, 16) in
   let b = ir_g32(st, 0) | (ir_g32(st, 4) << 32) in
@@ -240,14 +267,18 @@ effect(mmap) fn ir_sleb_s(st:int, _i:int, _u:int) -> int =
   let _3 = (done != 0) ? 0 : ir_p32(st, 16, stop) in
   st + ((_0 + _1 + _2 + _3) & 0);
 
+/// [gs_multiarch_ir_bridge] ir wsleb (b, o, v, st) -> int [effect: mmap].
 effect(mmap) fn ir_wsleb(b:int, o:int, v:int, st:int) -> int =
   let _0 = ir_p64(st, 0, b) in let _1 = ir_p32(st, 8, o) in
   let _2 = ir_p32(st, 12, v) in let _3 = ir_p32(st, 16, 0) in
   let _r = iterate(ir_sleb_s, 6, st + ((_0 + _1 + _2 + _3) & 0), 0) in ir_g32(_r, 8);
 
+/// [gs_multiarch_ir_bridge] ir wic (b, o, v, st) -> int [effect: mmap].
 effect(mmap) fn ir_wic(b:int, o:int, v:int, st:int) -> int = let o1 = ir_eb(b, o, 65) in ir_wsleb(b, o1, v, st);
+/// [gs_multiarch_ir_bridge] ir w reg (r) -> int.
 fn ir_w_reg(r:int) -> int = (r == 0) ? 3 : (r == 1) ? 0 : (r == 2) ? 1 : 4;
 
+/// [gs_multiarch_ir_bridge] ir w lower s (st, i, ctx) -> int [effect: mmap].
 effect(mmap) fn ir_w_lower_s(st:int, i:int, ctx:int) -> int =
   let b = ir_g32(ctx, 0) | (ir_g32(ctx, 4) << 32) in
   let ir = ir_g32(ctx, 8) | (ir_g32(ctx, 12) << 32) in
@@ -278,6 +309,7 @@ effect(mmap) fn ir_w_lower_s(st:int, i:int, ctx:int) -> int =
                  let t2 = ir_wic(b, t1, 0, tmp) in ir_eb(b, t2, 11)) : o in
   let _u = ir_p32(st, 0, o1) in st + (_u & 0);
 
+/// [gs_multiarch_ir_bridge] ir emit wasm32 (b, ir, n_ir, data, ...) -> int [effect: mmap].
 effect(mmap) fn ir_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let o0 = ir_b4(b, 0, 0, 97, 115, 109) in let o1 = ir_b4(b, o0, 1, 0, 0, 0) in
   let o2 = ir_b4(b, o1, 1, 8, 1, 96) in let o3 = ir_b4(b, o2, 3, 127, 127, 127) in let o4 = ir_b2(b, o3, 1, 127) in
@@ -296,13 +328,18 @@ effect(mmap) fn ir_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int
   let oh = ir_ew(b, og, ir_g32(data, 0)) in let oi = ir_ew(b, oh, ir_g32(data, 4)) in
   let oj = ir_ew(b, oi, ir_g32(data, 8)) in ir_ew(b, oj, ir_g32(data, 12));
 
+/// [gs_multiarch_ir_bridge] ir path a64 (p) -> int [effect: mmap].
 effect(mmap) fn ir_path_a64(p:int) -> int = let _0 = ir_b4(p, 0, 47, 116, 109, 112) in let _1 = ir_b4(p, _0, 47, 103, 115, 95) in let _2 = ir_b4(p, _1, 105, 114, 95, 97) in let _3 = ir_b4(p, _2, 54, 52, 46, 101) in let _4 = ir_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
+/// [gs_multiarch_ir_bridge] ir path x64 (p) -> int [effect: mmap].
 effect(mmap) fn ir_path_x64(p:int) -> int = let _0 = ir_b4(p, 0, 47, 116, 109, 112) in let _1 = ir_b4(p, _0, 47, 103, 115, 95) in let _2 = ir_b4(p, _1, 105, 114, 95, 120) in let _3 = ir_b4(p, _2, 54, 52, 46, 101) in let _4 = ir_b3(p, _3, 108, 102, 0) in p + (_4 & 0);
+/// [gs_multiarch_ir_bridge] ir path w32 (p) -> int [effect: mmap].
 effect(mmap) fn ir_path_w32(p:int) -> int = let _0 = ir_b4(p, 0, 47, 116, 109, 112) in let _1 = ir_b4(p, _0, 47, 103, 115, 95) in let _2 = ir_b4(p, _1, 105, 114, 95, 119) in let _3 = ir_b4(p, _2, 51, 50, 46, 119) in let _4 = ir_b4(p, _3, 97, 115, 109, 0) in p + (_4 & 0);
+/// [gs_multiarch_ir_bridge] ir print ok (out) -> int [effect: mmap, write].
 effect(mmap,write) fn ir_print_ok(out:int) -> int =
   let _0 = ir_b4(out, 0, 73, 82, 95, 66) in let _1 = ir_b4(out, _0, 82, 73, 68, 71) in
   let _2 = ir_b4(out, _1, 69, 95, 79, 75) in let _3 = ir_eb(out, _2, 10) in sys_write(1, out, _3);
 
+/// [gs_multiarch_ir_bridge] main (argc) -> int [effect: mmap, openat, write, fsync, close, exit_group].
 effect(mmap,openat,write,fsync,close,exit_group) fn main(argc:int) -> int =
   let _a = argc & 0 in let mem = sys_mmap_rw(16384) in
   (mem <= 0) ? sys_exit(11) : (

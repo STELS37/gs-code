@@ -6,36 +6,46 @@
 // Modes: 0=valid "GSE4"+len(4)+"PING"+LE32(0x39324f06) -> rc=0 hex=064f3239
 //        1=OOB len=250 -> rc=11, 2=bad magic 'X' -> rc=12, 3=tampered payload 'Q' -> rc=13.
 
+/// [gs_multiarch_gse4_emit] gse4 u8 (b, o) -> int [effect: mmap].
 effect(mmap) fn gse4_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// [gs_multiarch_gse4_emit] gse4 sb (b, o, v) -> int [effect: mmap].
 effect(mmap) fn gse4_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
+/// [gs_multiarch_gse4_emit] gse4 put16le (b, o, v) -> int [effect: mmap].
 effect(mmap) fn gse4_put16le(b:int, o:int, v:int) -> int =
   let _0 = gse4_sb(b, o, v & 255) in
   let _1 = gse4_sb(b, o + 1, (v >> 8) & 255) in
   (_0 + _1) & 0;
 
+/// [gs_multiarch_gse4_emit] gse4 put32le (b, o, v) -> int [effect: mmap].
 effect(mmap) fn gse4_put32le(b:int, o:int, v:int) -> int =
   let _0 = gse4_put16le(b, o, v & 65535) in
   let _1 = gse4_put16le(b, o + 2, (v >> 16) & 65535) in
   (_0 + _1) & 0;
 
+/// [gs_multiarch_gse4_emit] gse4 put64le (b, o, lo, hi) -> int [effect: mmap].
 effect(mmap) fn gse4_put64le(b:int, o:int, lo:int, hi:int) -> int =
   let _0 = gse4_put32le(b, o, lo) in
   let _1 = gse4_put32le(b, o + 4, hi) in
   (_0 + _1) & 0;
 
+/// [gs_multiarch_gse4_emit] gse4 get16le (b, o) -> int [effect: mmap].
 effect(mmap) fn gse4_get16le(b:int, o:int) -> int =
   gse4_u8(b, o) | (gse4_u8(b, o + 1) << 8);
 
+/// [gs_multiarch_gse4_emit] gse4 get32le (b, o) -> int [effect: mmap].
 effect(mmap) fn gse4_get32le(b:int, o:int) -> int =
   gse4_get16le(b, o) | (gse4_get16le(b, o + 2) << 16);
 
+/// [gs_multiarch_gse4_emit] gse4 zero s (acc, i, b) -> int [effect: mmap].
 effect(mmap) fn gse4_zero_s(acc:int, i:int, b:int) -> int =
   acc + (gse4_sb(b, i, 0) & 0);
 
+/// [gs_multiarch_gse4_emit] gse4 zero (b, n) -> int [effect: mmap].
 effect(mmap) fn gse4_zero(b:int, n:int) -> int =
   iterate(gse4_zero_s, n, 0, b) & 0;
 
+/// [gs_multiarch_gse4_emit] gse4 elf64 hdr (buf, e_machine, filesz) -> int [effect: mmap].
 effect(mmap) fn gse4_elf64_hdr(buf:int, e_machine:int, filesz:int) -> int =
   let _z = gse4_zero(buf, 120) in
   let _0 = gse4_sb(buf + (_z & 0), 0, 127) in
@@ -63,12 +73,14 @@ effect(mmap) fn gse4_elf64_hdr(buf:int, e_machine:int, filesz:int) -> int =
   let _m = gse4_put64le(buf, 112, 4096, 0) in
   120 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g + _h + _i + _j + _k + _l + _m) & 0);
 
+/// [gs_multiarch_gse4_emit] gse4 verify elf64 (buf, exp_machine, exp_filesz) -> int [effect: mmap].
 effect(mmap) fn gse4_verify_elf64(buf:int, exp_machine:int, exp_filesz:int) -> int =
   (gse4_u8(buf, 0) == 127 && gse4_u8(buf, 1) == 69 &&
    gse4_u8(buf, 2) == 76 && gse4_u8(buf, 3) == 70 &&
    gse4_u8(buf, 4) == 2 && gse4_get16le(buf, 18) == exp_machine &&
    gse4_get32le(buf, 96) == exp_filesz) ? 1 : 0;
 
+/// [gs_multiarch_gse4_emit] gse4 write file (path, buf, n) -> int [effect: mmap, openat, write, fsync, close].
 effect(mmap,openat,write,fsync,close) fn gse4_write_file(path:int, buf:int, n:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, 493) in
   (fd < 0) ? (0 - 1) :
@@ -77,6 +89,7 @@ effect(mmap,openat,write,fsync,close) fn gse4_write_file(path:int, buf:int, n:in
   let _cl = sys_close(fd) in
   (wr == n && _fs == 0 && _cl == 0) ? 0 : (0 - 2);
 
+/// [gs_multiarch_gse4_emit] gse4 print ok (out) -> int [effect: mmap, write].
 effect(mmap,write) fn gse4_print_ok(out:int) -> int =
   let _0 = gse4_sb(out, 0, 71) in
   let _1 = gse4_sb(out, 1, 83) in
@@ -96,6 +109,7 @@ effect(mmap,write) fn gse4_print_ok(out:int) -> int =
   let wr = sys_write(1, out, 15) in
   (wr == 15) ? 0 : (0 - 1);
 
+/// [gs_multiarch_gse4_emit] gse4 x64 body (b) -> int [effect: mmap].
 effect(mmap) fn gse4_x64_body(b:int) -> int =
   let _t0 = gse4_put64le(b, 0, 552371016, 2376903) in
   let _t1 = gse4_put64le(b, 8, 876958535, 69485767) in
@@ -121,6 +135,7 @@ effect(mmap) fn gse4_x64_body(b:int) -> int =
   let _t21 = gse4_sb(b, 164, 5) in
   165;
 
+/// [gs_multiarch_gse4_emit] gse4 build x64 (buf, mode) -> int [effect: mmap].
 effect(mmap) fn gse4_build_x64(buf:int, mode:int) -> int =
   let _h = gse4_elf64_hdr(buf, 62, 285) in
   let c = buf + 120 + (_h & 0) in
@@ -130,6 +145,7 @@ effect(mmap) fn gse4_build_x64(buf:int, mode:int) -> int =
            ((mode == 3) ? gse4_sb(c + (_b & 0), 17, 81) : 0)) in
   285 + (_p & 0);
 
+/// [gs_multiarch_gse4_emit] gse4 a64 body (b) -> int [effect: mmap].
 effect(mmap) fn gse4_a64_body(b:int) -> int =
   let _t0 = gse4_put64le(b, 0, 0 - 788495361, 1384802537) in
   let _t1 = gse4_put64le(b, 8, 1923516585, 0 - 1191181335) in
@@ -160,6 +176,7 @@ effect(mmap) fn gse4_a64_body(b:int) -> int =
   let _t26 = gse4_put64le(b, 208, 0 - 763360312, 0 - 738197503) in
   216;
 
+/// [gs_multiarch_gse4_emit] gse4 build a64 (buf, mode) -> int [effect: mmap].
 effect(mmap) fn gse4_build_a64(buf:int, mode:int) -> int =
   let _h = gse4_elf64_hdr(buf, 183, 336) in
   let c = buf + 120 + (_h & 0) in
@@ -169,6 +186,7 @@ effect(mmap) fn gse4_build_a64(buf:int, mode:int) -> int =
            ((mode == 3) ? gse4_sb(c + (_b & 0), 17, 32) : 0)) in
   336 + (_p & 0);
 
+/// [gs_multiarch_gse4_emit] gse4 build w32 (b) -> int [effect: mmap].
 effect(mmap) fn gse4_build_w32(b:int) -> int =
   let _t0 = gse4_put64le(b, 0, 1836278016, 1) in
   let _t1 = gse4_put64le(b, 8, 1610747393, 25132802) in
@@ -209,6 +227,7 @@ effect(mmap) fn gse4_build_w32(b:int) -> int =
   let _t36 = gse4_sb(b, 270, 11) in
   271;
 
+/// [gs_multiarch_gse4_emit] gse4 path (p, kind, mode) -> int [effect: mmap].
 effect(mmap) fn gse4_path(p:int, kind:int, mode:int) -> int =
   let _0 = gse4_sb(p, 0, 47) in let _1 = gse4_sb(p, 1, 116) in let _2 = gse4_sb(p, 2, 109) in let _3 = gse4_sb(p, 3, 112) in
   let _4 = gse4_sb(p, 4, 47) in let _5 = gse4_sb(p, 5, 103) in let _6 = gse4_sb(p, 6, 115) in let _7 = gse4_sb(p, 7, 95) in
@@ -231,6 +250,7 @@ effect(mmap) fn gse4_path(p:int, kind:int, mode:int) -> int =
   );
 
 
+/// [gs_multiarch_gse4_emit] main (argc) -> int [effect: mmap, openat, write, fsync, close].
 effect(mmap,openat,write,fsync,close) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(16384) in
   (mem < 0) ? sys_exit(10) :

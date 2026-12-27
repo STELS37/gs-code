@@ -17,14 +17,17 @@ effect(mmap)
 effect(fs_ro, mmap)
 
 effect(mmap)
+/// [verify_x86_crypto_parity] check ok (buf, blen, pat, plen, ...) -> int.
 fn check_ok(buf:int, blen:int, pat:int, plen:int, bit:int, fail_mask:int) -> int =
   find_seq(buf, blen, pat, plen) != 0 ? fail_mask : (fail_mask | bit);
 
 effect(fs_ro, fs_rw, mmap)
+/// [verify_x86_crypto_parity] emit str (buf, len) -> int.
 fn emit_str(buf:int, len:int) -> int =
   let w = sys_write(1, buf, len) in w < 0 ? 0 : w;
 
 effect(mmap)
+/// [verify_x86_crypto_parity] write path xc (p) -> int.
 fn write_path_xc(p:int) -> int =
   let o = p4(p, 0, 115, 114, 99, 47) in
   let o = p8(p, o, 115, 101, 108, 102, 104, 111, 115, 116) in
@@ -35,6 +38,7 @@ fn write_path_xc(p:int) -> int =
   o + (_z & 0);
 
 effect(mmap)
+/// [verify_x86_crypto_parity] write path rt (p) -> int.
 fn write_path_rt(p:int) -> int =
   let o = p8(p, 0, 115,116,100,47,115,104,97,50) in
   let o = p8(p, o, 53,54,95,102,97,115,116,95) in
@@ -43,6 +47,7 @@ fn write_path_rt(p:int) -> int =
   o;
 
 effect(mmap)
+/// [verify_x86_crypto_parity] write path hm (p) -> int.
 fn write_path_hm(p:int) -> int =
   let o = p8(p, 0, 115,116,100,47,99,114,121,112) in
   let o = p8(p, o, 116,111,95,97,101,97,100,95) in
@@ -50,6 +55,7 @@ fn write_path_hm(p:int) -> int =
   o;
 
 effect(mmap)
+/// [verify_x86_crypto_parity] run xc checks (xc, xlen, pat) -> int.
 fn run_xc_checks(xc:int, xlen:int, pat:int) -> int =
   // 1: CPUID opcode + SHA-NI leaf7 ebx bit 29 mask (15,162,247,195,0,0,0,32)
   let _ = p8(pat, 0, 49, 53, 44, 49, 54, 50, 44, 50) in
@@ -118,6 +124,7 @@ fn run_xc_checks(xc:int, xlen:int, pat:int) -> int =
   check_ok(xc, xlen, pat, 16, 32768, f);
 
 effect(mmap)
+/// [verify_x86_crypto_parity] run rt checks (rt, rlen, hm, hlen, ...) -> int.
 fn run_rt_checks(rt:int, rlen:int, hm:int, hlen:int, pat:int) -> int =
   // 17: "s256f_bswap32"
   let o = p8(pat, 0, 115,50,53,54,102,95,98,115) in
@@ -153,6 +160,7 @@ fn run_rt_checks(rt:int, rlen:int, hm:int, hlen:int, pat:int) -> int =
   check_ok(hm, hlen, pat, 17, 64, f);
 
 effect(mmap)
+/// [verify_x86_crypto_parity] write pass (b) -> int.
 fn write_pass(b:int) -> int =
   let o = p8(b, 0, 88, 56, 54, 95, 67, 82, 89, 80) in
   let o = p8(b, o, 84, 79, 95, 80, 65, 82, 73, 84) in
@@ -162,6 +170,7 @@ fn write_pass(b:int) -> int =
   o;
 
 effect(mmap)
+/// [verify_x86_crypto_parity] write fail (b) -> int.
 fn write_fail(b:int) -> int =
   let o = p8(b, 0, 88, 56, 54, 95, 67, 82, 89, 80) in
   let o = p8(b, o, 84, 79, 95, 80, 65, 82, 73, 84) in
@@ -170,6 +179,7 @@ fn write_fail(b:int) -> int =
   o;
 
 effect(fs_ro, fs_rw, mmap)
+/// [verify_x86_crypto_parity] main -> int.
 fn main() -> int =
   let m = sys_mmap_rw(262144) in
   m < 0 ? 2 :

@@ -7,25 +7,30 @@
 // Uses std/kit (arena, fs_io, exec, test); compiled to /tmp/*.elf (preserves ELF=7).
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] p2 (b, o, c0, c1) -> int.
 fn p2(b:int, o:int, c0:int, c1:int) -> int =
   let _0 = ksb(b, o, c0) in
   let _1 = ksb(b, o + 1, c1) in
   o + 2 + ((_0 + _1) & 0);
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] p4 (b, o, c0, c1, ...) -> int.
 fn p4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
   p2(b, p2(b, o, c0, c1), c2, c3);
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] p8 (b, o, c0, c1, ...) -> int.
 fn p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   p4(b, p4(b, o, c0, c1, c2, c3), c4, c5, c6, c7);
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] pz (b, o) -> int.
 fn pz(b:int, o:int) -> int =
   let _0 = ksb(b, o, 0) in
   o + 1 + (_0 & 0);
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] put sess path (b) -> int.
 fn put_sess_path(b:int) -> int =
   // /tmp/gs_game_session.elf (24B + \0)
   let o = p8(b, 0, 47, 116, 109, 112, 47, 103, 115, 95) in
@@ -34,28 +39,34 @@ fn put_sess_path(b:int) -> int =
   pz(b, o);
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] nm6 (b, c0, c1, c2, ...) -> int.
 fn nm6(b:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int) -> int =
   pz(b, p4(b, p2(b, 0, c0, c1), c2, c3, c4, c5));
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] wr i32 (b, idx, v) -> int.
 fn wr_i32(b:int, idx:int, v:int) -> int =
   k_put_u32_le(b, idx * 4, v & 4294967295);
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] rd i32 (b, idx) -> int.
 fn rd_i32(b:int, idx:int) -> int =
   let u = k_get_u32_le(b, idx * 4) in
   u >= 2147483648 ? (u - 4294967296) : u;
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] vgeasw16 zero s (acc, i, b) -> int.
 fn vgeasw16_zero_s(acc:int, i:int, b:int) -> int =
   let _0 = k_put_u64_le(b, i * 8, 0) in
   acc + (_0 & 0);
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] zero buf256 (b) -> int.
 fn zero_buf256(b:int) -> int =
   iterate(vgeasw16_zero_s, 32, 0, b);
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] pack frame (hdr_buf, slots) -> int.
 fn pack_frame(hdr_buf:int, slots:int) -> int =
   let _0 = k_put_u32_le(hdr_buf, 0, 64) in
   let _1 = k_put_u32_le(hdr_buf, 4, 0) in
@@ -63,6 +74,7 @@ fn pack_frame(hdr_buf:int, slots:int) -> int =
   (_0 + _1 + _2) & 0;
 
 effect(write,mmap)
+/// [verify_game_exam_and_session1200] wr all s (acc, i, ctx) -> int.
 fn wr_all_s(acc:int, i:int, ctx:int) -> int =
   let off = k_get_u64_le(ctx, 16) in
   let tot = k_get_u64_le(ctx, 24) in
@@ -75,6 +87,7 @@ fn wr_all_s(acc:int, i:int, ctx:int) -> int =
   acc + n + (_0 & 0);
 
 effect(write,mmap)
+/// [verify_game_exam_and_session1200] wr all (fd, buf, tot, ctx) -> int.
 fn wr_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
@@ -85,6 +98,7 @@ fn wr_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   off == tot ? 0 : (0 - 1);
 
 effect(read,mmap)
+/// [verify_game_exam_and_session1200] rd all s (acc, i, ctx) -> int.
 fn rd_all_s(acc:int, i:int, ctx:int) -> int =
   let off = k_get_u64_le(ctx, 16) in
   let tot = k_get_u64_le(ctx, 24) in
@@ -97,6 +111,7 @@ fn rd_all_s(acc:int, i:int, ctx:int) -> int =
   acc + n + (_0 & 0);
 
 effect(read,mmap)
+/// [verify_game_exam_and_session1200] rd all (fd, buf, tot, ctx) -> int.
 fn rd_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, fd) in
   let _1 = k_put_u64_le(ctx, 8, buf) in
@@ -107,6 +122,7 @@ fn rd_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   off == tot ? 0 : (0 - 1);
 
 effect(read,write,mmap)
+/// [verify_game_exam_and_session1200] xact (wfd, rfd, frame, slots, ...) -> int.
 fn xact(wfd:int, rfd:int, frame:int, slots:int, ctx:int) -> int =
   let _p = pack_frame(frame, slots) in
   let _w = wr_all(wfd, frame + _p, 264, ctx) in
@@ -114,6 +130,7 @@ fn xact(wfd:int, rfd:int, frame:int, slots:int, ctx:int) -> int =
   rd_all(rfd, slots, 256, ctx);
 
 effect(mmap)
+/// [verify_game_exam_and_session1200] fill mig base (s) -> int.
 fn fill_mig_base(s:int) -> int =
   let _z = zero_buf256(s) in
   let _0 = wr_i32(s + (_z & 0), 0, 1) in
@@ -127,6 +144,7 @@ fn fill_mig_base(s:int) -> int =
   (_0+_1+_2+_3+_4+_5+_6+_7) & 0;
 
 effect(read,write,mmap)
+/// [verify_game_exam_and_session1200] check bad v1 (wfd, rfd, frame, s, ...) -> int.
 fn check_bad_v1(wfd:int, rfd:int, frame:int, s:int, ctx:int, idx:int, val:int) -> int =
   let _b = fill_mig_base(s) in
   let _v = wr_i32(s + _b, idx, val) in
@@ -135,6 +153,7 @@ fn check_bad_v1(wfd:int, rfd:int, frame:int, s:int, ctx:int, idx:int, val:int) -
   (rd_i32(s, 1) == 5 ? (rd_i32(s, 2) == 0 ? 1 : 0) : 0);
 
 effect(read,write,clock_gettime,mmap)
+/// [verify_game_exam_and_session1200] tick step (acc, i, tctx) -> int.
 fn tick_step(acc:int, i:int, tctx:int) -> int =
   let wfd = k_get_u64_le(tctx, 0) in
   let rfd = k_get_u64_le(tctx, 8) in
@@ -161,6 +180,7 @@ fn tick_step(acc:int, i:int, tctx:int) -> int =
   acc + ((_e + _m) & 0);
 
 effect(openat,write,read,close,proc,clock_gettime,mmap)
+/// [verify_game_exam_and_session1200] run suite (st, out, a, wfd, ...) -> int.
 fn run_suite(st:int, out:int, a:int, wfd:int, rfd:int, pid:int, nm1:int, nm2:int, nm3:int, nm4:int, nm5:int, nm6p:int) -> int =
   let frame = arena_alloc(a, 320) in
   let s = arena_alloc(a, 320) in
@@ -230,6 +250,7 @@ fn run_suite(st:int, out:int, a:int, wfd:int, rfd:int, pid:int, nm1:int, nm2:int
   assert_rc(st, out, rc, 0, nm6p);
 
 effect(openat,write,read,close,proc,clock_gettime,mmap,exit_group)
+/// [verify_game_exam_and_session1200] main -> int.
 fn main() -> int =
   let mem = k_fx_mmap(262144) in
   let st = mem in

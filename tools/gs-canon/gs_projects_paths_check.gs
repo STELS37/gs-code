@@ -5,6 +5,7 @@
 // Usage: gs_projects_paths_check.elf <projects.jsonl>
 // Exits 0 if all checked paths exist and >=1 line parsed; non-zero fail-closed otherwise.
 
+/// [gs_projects_paths_check] cstr eq at (buf, off, end, b0, ...) -> int [effect: mmap].
 effect(mmap) fn cstr_eq_at(buf:int, off:int, end:int, b0:int, b1:int, b2:int, b3:int) -> int =
   (off + 4 <= end) &&
   buf_byte(buf, off) == b0 &&
@@ -12,6 +13,7 @@ effect(mmap) fn cstr_eq_at(buf:int, off:int, end:int, b0:int, b1:int, b2:int, b3
   buf_byte(buf, off + 2) == b2 &&
   buf_byte(buf, off + 3) == b3 ? 1 : 0;
 
+/// [gs_projects_paths_check] is target key (buf, ks, ke) -> int [effect: mmap].
 effect(mmap) fn is_target_key(buf:int, ks:int, ke:int) -> int =
   let kl = ke - ks in
   // "path" (4)
@@ -31,11 +33,14 @@ effect(mmap) fn is_target_key(buf:int, ks:int, ke:int) -> int =
    buf_byte(buf, ks + 12) == 116 && buf_byte(buf, ks + 13) == 104) ? 1 :
   0;
 
+/// [gs_projects_paths_check] st u64 (b, off) -> int [effect: mmap].
 effect(mmap) fn st_u64(b:int, off:int) -> int = buf_u64(b, off);
 
+/// [gs_projects_paths_check] wr u64 (b, off, v) -> int [effect: mmap].
 effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
   let _w = buf_set_u64(b, off, v) in b;
 
+/// [gs_projects_paths_check] copy val step (b, i) -> int [effect: mmap].
 effect(mmap) fn copy_val_step(b:int, i:int) -> int =
   let done = st_u64(b, 8) in
   let src = st_u64(b, 16) in
@@ -52,6 +57,7 @@ effect(mmap) fn copy_val_step(b:int, i:int) -> int =
     let _c = buf_set_byte(b, 512 + i, ch) in b
   );
 
+/// [gs_projects_paths_check] find quote step (b, i) -> int [effect: mmap].
 effect(mmap) fn find_quote_step(b:int, i:int) -> int =
   let done = st_u64(b, 40) in
   let pos = st_u64(b, 48) + i in
@@ -63,11 +69,13 @@ effect(mmap) fn find_quote_step(b:int, i:int) -> int =
     wr_u64(b, 40, 1)
   ) : b;
 
+/// [gs_projects_paths_check] check val exists (b, vlen) -> int [effect: mmap, openat, close].
 effect(mmap, openat, close) fn check_val_exists(b:int, vlen:int) -> int =
   vlen <= 0 ? 0 :
   let fd = sys_openat(0 - 100, b + 512, 131072, 0) in
   fd < 0 ? 1 : (let _c = sys_close(fd) in 0 + (_c & 0));
 
+/// [gs_projects_paths_check] scan key step (b, i) -> int [effect: mmap, openat, close].
 effect(mmap, openat, close) fn scan_key_step(b:int, i:int) -> int =
   let err = st_u64(b, 0) in
   let cur = st_u64(b, 72) in
@@ -102,6 +110,7 @@ effect(mmap, openat, close) fn scan_key_step(b:int, i:int) -> int =
     wr_u64(b3, 72, vs + vlen + 1)
   ) : wr_u64(b2, 72, after);
 
+/// [gs_projects_paths_check] main (argc_dummy) -> int [effect: openat, read, close, mmap, exit].
 effect(openat, read, close, mmap, exit) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc != 2 ? (let _e = sys_exit(2) in 2) :

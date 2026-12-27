@@ -23,6 +23,7 @@ import "bs_emit_common.gs"
 // Consumer 1: Pure-GS IR Interpreter (reads basis & prime straight out of IR!)
 
 effect(mmap)
+/// [gs_multiarch_batch_seccomp] bs oracle hstep (st, _i, ctx) -> int.
 fn bs_oracle_hstep(st:int, _i:int, ctx:int) -> int =
   let err = bs_g32(st, 12) in let idx = bs_g32(st, 4) in let end_i = bs_g32(st, 8) in
   let cap = bs_g32(ctx, 8) in let prime = bs_g32(ctx, 12) in let h = bs_g32(st, 0) in
@@ -51,6 +52,7 @@ fn bs_oracle_hstep(st:int, _i:int, ctx:int) -> int =
 // Consumer 2: IR -> AArch64 ELF64 (reads basis, prime, cap from IR!)
 
 effect(mmap)
+/// [gs_multiarch_batch_seccomp] bs emit aarch64 (b, ir, n_ir, data, ...) -> int.
 fn bs_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int, use_sec:int) -> int =
   let basis = bs_g32(ir, 4 * 16 + 8) in
   let cap = bs_g32(ir, 6 * 16 + 8) in
@@ -206,6 +208,7 @@ fn bs_emit_aarch64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int, use_s
 // Consumer 3: IR -> x86_64 ELF64 (reads basis, prime, cap from IR!)
 
 effect(mmap)
+/// [gs_multiarch_batch_seccomp] bs emit x86 64 (b, ir, n_ir, data, ...) -> int.
 fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int =
   let basis = bs_g32(ir, 4 * 16 + 8) in
   let cap = bs_g32(ir, 6 * 16 + 8) in
@@ -338,6 +341,7 @@ fn bs_emit_x86_64(b:int, ir:int, n_ir:int, data:int, exp_tag:int, st:int) -> int
 
 
 effect(mmap)
+/// [gs_multiarch_batch_seccomp] bs emit wasm32 (b, ir, n_ir, data, ...) -> int.
 fn bs_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
   let basis = bs_g32(ir, 4 * 16 + 8) in
   let cap = bs_g32(ir, 6 * 16 + 8) in
@@ -401,18 +405,22 @@ fn bs_emit_wasm32(b:int, ir:int, n_ir:int, data:int, st:int) -> int =
 
 
 
+/// [gs_multiarch_batch_seccomp] bs out a64 (p, m) -> int [effect: mmap].
 effect(mmap) fn bs_out_a64(p:int, m:int) -> int =
   let _0 = bs_b4(p, 0, 47, 116, 109, 112) in let _1 = bs_b4(p, _0, 47, 103, 115, 95) in
   let _2 = bs_b4(p, _1, 98, 115, 95, 109) in let _3 = bs_eb(p, _2, 48 + m) in
   let _4 = bs_b4(p, _3, 95, 97, 54, 52) in let _5 = bs_b5(p, _4, 46, 101, 108, 102, 0) in p + (_5 & 0);
+/// [gs_multiarch_batch_seccomp] bs out a64s (p, m) -> int [effect: mmap].
 effect(mmap) fn bs_out_a64s(p:int, m:int) -> int =
   let _0 = bs_b4(p, 0, 47, 116, 109, 112) in let _1 = bs_b4(p, _0, 47, 103, 115, 95) in
   let _2 = bs_b4(p, _1, 98, 115, 95, 109) in let _3 = bs_eb(p, _2, 48 + m) in
   let _4 = bs_b5(p, _3, 95, 97, 54, 52, 115) in let _5 = bs_b5(p, _4, 46, 101, 108, 102, 0) in p + (_5 & 0);
+/// [gs_multiarch_batch_seccomp] bs out x64 (p, m) -> int [effect: mmap].
 effect(mmap) fn bs_out_x64(p:int, m:int) -> int =
   let _0 = bs_b4(p, 0, 47, 116, 109, 112) in let _1 = bs_b4(p, _0, 47, 103, 115, 95) in
   let _2 = bs_b4(p, _1, 98, 115, 95, 109) in let _3 = bs_eb(p, _2, 48 + m) in
   let _4 = bs_b4(p, _3, 95, 120, 54, 52) in let _5 = bs_b5(p, _4, 46, 101, 108, 102, 0) in p + (_5 & 0);
+/// [gs_multiarch_batch_seccomp] bs out w32 (p, m) -> int [effect: mmap].
 effect(mmap) fn bs_out_w32(p:int, m:int) -> int =
   let _0 = bs_b4(p, 0, 47, 116, 109, 112) in let _1 = bs_b4(p, _0, 47, 103, 115, 95) in
   let _2 = bs_b4(p, _1, 98, 115, 95, 109) in let _3 = bs_eb(p, _2, 48 + m) in
@@ -420,10 +428,12 @@ effect(mmap) fn bs_out_w32(p:int, m:int) -> int =
   let _6 = bs_eb(p, _5, 0) in p + (_6 & 0);
 
 
+/// [gs_multiarch_batch_seccomp] bs print ok (out) -> int [effect: mmap, write].
 effect(mmap,write) fn bs_print_ok(out:int) -> int =
   let _0 = bs_b4(out, 0, 66, 83, 95, 83) in let _1 = bs_b4(out, _0, 69, 67, 95, 79) in
   let _2 = bs_b2(out, _1, 75, 10) in sys_write(1, out, _2);
 
 
 effect(mmap,openat,read,write,fsync,close,exit_group)
+/// [gs_multiarch_batch_seccomp] main (argc) -> int.
 fn main(argc:int) -> int = bs_common_main(argc);
