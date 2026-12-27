@@ -25,13 +25,6 @@ fn wr_u32(b:int, off:int, v:int) -> int =
   z3 != 999999 ? 0 : 0;
 
 effect(mmap)
-/// Writes a 16-bit integer in big-endian order.
-fn wr_u16be(b:int, off:int, v:int) -> int =
-  let z0 = buf_set_byte(b, off, (v >> 8) & 255) in
-  let z1 = z0 != 999999 ? buf_set_byte(b, off + 1, v & 255) : 0 in
-  z1 != 999999 ? 0 : 0;
-
-effect(mmap)
 /// Folds one byte into the running FNV-1a checksum recursively.
 fn w23_gs_effect_seccomp_daemon_777c03_fnv_step(acc:int, i:int, b:int) -> int =
   ((acc ^ buf_byte(b, 3000 + i)) * 16777619) & 4294967295;
