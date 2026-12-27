@@ -19,8 +19,7 @@ effect(mmap) fn b_u64le(p:int, off:int, v:int) -> int =
   let _0 = b_u32le(p, off, v) in b_u32le(p, off + 4, v >> 32);
 /// Reads a 64-bit unsigned integer in little-endian order.
 effect(mmap) fn b_r64le(p:int, off:int) -> int =
-  b_r8(p, off) | (b_r8(p, off + 1) << 8) | (b_r8(p, off + 2) << 16) | (b_r8(p, off + 3) << 24) |
-  (b_r8(p, off + 4) << 32) | (b_r8(p, off + 5) << 40) | (b_r8(p, off + 6) << 48) | (b_r8(p, off + 7) << 56);
+  buf_u64(p, off);
 
 /// Checks whether a WebAssembly linear memory access is in bounds.
 fn wasm_linmem_ok(addr:int, width:int, cap:int) -> int =

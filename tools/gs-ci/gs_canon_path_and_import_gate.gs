@@ -49,16 +49,11 @@ effect(mmap) fn w27_cpi_wb(p:int, i:int, v:int) -> int = let r = buf_set_byte(p,
 
 /// Reads a 64-bit integer state field at offset off.
 effect(mmap) fn w27_cpi_st_get(st:int, off:int) -> int =
-  cb(st, off) | (cb(st, off + 1) << 8) | (cb(st, off + 2) << 16) | (cb(st, off + 3) << 24) |
-  (cb(st, off + 4) << 32) | (cb(st, off + 5) << 40) | (cb(st, off + 6) << 48) | (cb(st, off + 7) << 56);
+  buf_u64(st, off);
 
 /// Writes a 64-bit integer state field v at offset off.
 effect(mmap) fn w27_cpi_st_set(st:int, off:int, v:int) -> int =
-  let a = w27_cpi_wb(st, off, v & 255) | w27_cpi_wb(st, off + 1, (v >> 8) & 255) in
-  let b = w27_cpi_wb(st, off + 2, (v >> 16) & 255) | w27_cpi_wb(st, off + 3, (v >> 24) & 255) in
-  let c = w27_cpi_wb(st, off + 4, (v >> 32) & 255) | w27_cpi_wb(st, off + 5, (v >> 40) & 255) in
-  let d = w27_cpi_wb(st, off + 6, (v >> 48) & 255) | w27_cpi_wb(st, off + 7, (v >> 56) & 255) in
-  (a | b | c | d) & 0;
+  buf_set_u64(st, off, v) & 0;
 
 /// Increments a 64-bit integer state counter at offset off by 1.
 effect(mmap) fn w27_cpi_st_inc(st:int, off:int) -> int = w27_cpi_st_set(st, off, w27_cpi_st_get(st, off) + 1);

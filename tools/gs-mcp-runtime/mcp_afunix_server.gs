@@ -30,8 +30,7 @@ effect(mmap) fn m_u64(b:int, off:int, v:int) -> int = (m_u32(b, off, v) + m_u32(
 
 /// Reads a 64-bit integer in little-endian order.
 effect(mmap) fn m_g64(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off+1) << 8) | (buf_byte(b, off+2) << 16) | (buf_byte(b, off+3) << 24) |
-  (buf_byte(b, off+4) << 32) | (buf_byte(b, off+5) << 40) | (buf_byte(b, off+6) << 48) | (buf_byte(b, off+7) << 56);
+  buf_u64(b, off);
 
 /// Writes an epoll_event entry into the event buffer.
 effect(mmap) fn m_put_ev(ev:int, events:int, fd:int) -> int = (m_u32(ev, 0, events) + m_u64(ev, 4, fd)) & 0;

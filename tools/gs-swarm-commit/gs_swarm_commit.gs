@@ -13,14 +13,7 @@ effect(mmap) fn sw_put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Reads a 64-bit integer in little-endian order.
 effect(mmap) fn sw_get64(b:int, o:int) -> int =
-  sw_b(b, o) |
-  (sw_b(b, o + 1) << 8) |
-  (sw_b(b, o + 2) << 16) |
-  (sw_b(b, o + 3) << 24) |
-  (sw_b(b, o + 4) << 32) |
-  (sw_b(b, o + 5) << 40) |
-  (sw_b(b, o + 6) << 48) |
-  (sw_b(b, o + 7) << 56);
+  buf_u64(b, o);
 
 /// Extracts base-10 digits of a u64 into a scratch buffer recursively.
 effect(mmap) fn sw_digits_step(v:int, i:int, b:int) -> int =

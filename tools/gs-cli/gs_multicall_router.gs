@@ -11,16 +11,11 @@ effect(mmap) fn mc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Reads a little-endian 64-bit unsigned integer from buffer b at offset o.
 effect(mmap) fn mc_u64(b:int, o:int) -> int =
-  mc_ub(b, o) | (mc_ub(b, o + 1) << 8) | (mc_ub(b, o + 2) << 16) | (mc_ub(b, o + 3) << 24) |
-  (mc_ub(b, o + 4) << 32) | (mc_ub(b, o + 5) << 40) | (mc_ub(b, o + 6) << 48) | (mc_ub(b, o + 7) << 56);
+  buf_u64(b, o);
 
 /// Writes a little-endian 64-bit integer v into buffer b at offset o.
 effect(mmap) fn mc_put64(b:int, o:int, v:int) -> int =
-  let a = mc_sb(b, o, v & 255) + mc_sb(b, o + 1, (v >> 8) & 255) +
-          mc_sb(b, o + 2, (v >> 16) & 255) + mc_sb(b, o + 3, (v >> 24) & 255) in
-  let c = mc_sb(b, o + 4, (v >> 32) & 255) + mc_sb(b, o + 5, (v >> 40) & 255) +
-          mc_sb(b, o + 6, (v >> 48) & 255) + mc_sb(b, o + 7, (v >> 56) & 255) in
-  (a + c) & 0;
+  buf_set_u64(b, o, v) & 0;
 
 /// Checks whether NUL-terminated string p equals 2 ASCII bytes (a, b).
 effect(mmap) fn mc_eq2(p:int, a:int, b:int) -> int = mc_ub(p, 0) == a && mc_ub(p, 1) == b && mc_ub(p, 2) == 0 ? 1 : 0;

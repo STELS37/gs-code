@@ -15,14 +15,11 @@ effect(mmap) fn pc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Writes a little-endian 64-bit integer v into buffer b at offset o.
 effect(mmap) fn pc_put64(b:int, o:int, v:int) -> int =
-  let a = pc_sb(b, o, v & 255) + pc_sb(b, o + 1, (v >> 8) & 255) + pc_sb(b, o + 2, (v >> 16) & 255) + pc_sb(b, o + 3, (v >> 24) & 255) in
-  let c = pc_sb(b, o + 4, (v >> 32) & 255) + pc_sb(b, o + 5, (v >> 40) & 255) + pc_sb(b, o + 6, (v >> 48) & 255) + pc_sb(b, o + 7, (v >> 56) & 255) in
-  (a + c) & 0;
+  buf_set_u64(b, o, v) & 0;
 
 /// Reads a little-endian 64-bit integer from buffer b at offset o.
 effect(mmap) fn pc_get64(b:int, o:int) -> int =
-  pc_ub(b, o) | (pc_ub(b, o + 1) << 8) | (pc_ub(b, o + 2) << 16) | (pc_ub(b, o + 3) << 24) |
-  (pc_ub(b, o + 4) << 32) | (pc_ub(b, o + 5) << 40) | (pc_ub(b, o + 6) << 48) | (pc_ub(b, o + 7) << 56);
+  buf_u64(b, o);
 
 /// Returns 1 if buffer slice ending at e matches 2-byte suffix (a, c).
 effect(mmap) fn pc_ends2(b:int, e:int, a:int, c:int) -> int =

@@ -46,14 +46,7 @@ effect(mmap) fn ud_put(p:int, i:int, b:int) -> int =
 // Store 8-bit ASCII byte helper
 /// Reads a 64-bit unsigned integer from the buffer in little-endian.
 effect(mmap) fn ud_get_u64(p:int, off:int) -> int =
-  (buf_byte(p, off + 0)) |
-  (buf_byte(p, off + 1) << 8) |
-  (buf_byte(p, off + 2) << 16) |
-  (buf_byte(p, off + 3) << 24) |
-  (buf_byte(p, off + 4) << 32) |
-  (buf_byte(p, off + 5) << 40) |
-  (buf_byte(p, off + 6) << 48) |
-  (buf_byte(p, off + 7) << 56);
+  buf_u64(p, off);
 
 /// Appends a single raw byte to the output buffer.
 effect(mmap, write) fn ud_emit_b(p:int, n:int) -> int =

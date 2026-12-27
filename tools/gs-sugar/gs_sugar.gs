@@ -19,14 +19,11 @@ effect(mmap) fn sg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 
 /// Reads a 64-bit integer in little-endian order.
 effect(mmap) fn sg_get64(b:int, o:int) -> int =
-  (sg_ub(b, o) | (sg_ub(b, o + 1) << 8) | (sg_ub(b, o + 2) << 16) | (sg_ub(b, o + 3) << 24) |
-   (sg_ub(b, o + 4) << 32) | (sg_ub(b, o + 5) << 40) | (sg_ub(b, o + 6) << 48) | (sg_ub(b, o + 7) << 56));
+  buf_u64(b, o);
 
 /// Writes a 64-bit integer in little-endian order.
 effect(mmap) fn sg_put64(b:int, o:int, v:int) -> int =
-  let a = sg_sb(b, o, v) + sg_sb(b, o + 1, v >> 8) + sg_sb(b, o + 2, v >> 16) + sg_sb(b, o + 3, v >> 24) in
-  let c = sg_sb(b, o + 4, v >> 32) + sg_sb(b, o + 5, v >> 40) + sg_sb(b, o + 6, v >> 48) + sg_sb(b, o + 7, v >> 56) in
-  (a + c) & 0;
+  buf_set_u64(b, o, v) & 0;
 
 /// Appends a single output byte to the desugared source buffer.
 effect(mmap) fn sg_em(out:int, pos:int, c:int) -> int =

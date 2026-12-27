@@ -11,7 +11,7 @@ import "std/slice.gs"
 
 /// [gs_sha256sums_elf_guard] bsb p8 (b, o, v) -> int [effect: mmap].
 effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int =
-  (buf_set_byte(b,o,v&255)+buf_set_byte(b,o+1,(v>>8)&255)+buf_set_byte(b,o+2,(v>>16)&255)+buf_set_byte(b,o+3,(v>>24)&255)+buf_set_byte(b,o+4,(v>>32)&255)+buf_set_byte(b,o+5,(v>>40)&255)+buf_set_byte(b,o+6,(v>>48)&255)+buf_set_byte(b,o+7,(v>>56)&255)) & 0;
+  buf_set_u64(b, o, v) & 0;
 
 /// [gs_sha256sums_elf_guard] sget step (acc, i, st, idx) -> int.
 fn sget_step(acc:int, i:int, st:int, idx:int) -> int =

@@ -31,16 +31,11 @@ fn r61_p64(b:int, off:int, v:int) -> int =
 
 /// Implements r61 put64.
 fn r61_put64(b:int, slot:int, v:int) -> int =
-  let o = slot * 8 in
-  let s = r61_sb(b, o, v) + r61_sb(b, o + 1, v >> 8) + r61_sb(b, o + 2, v >> 16) + r61_sb(b, o + 3, v >> 24) +
-          r61_sb(b, o + 4, v >> 32) + r61_sb(b, o + 5, v >> 40) + r61_sb(b, o + 6, v >> 48) + r61_sb(b, o + 7, v >> 56) in
-  s & 0;
+  buf_set_u64(b, slot * 8, v) & 0;
 
 /// Implements r61 get64.
 fn r61_get64(b:int, slot:int) -> int =
-  let o = slot * 8 in
-  buf_byte(b, o) + (buf_byte(b, o + 1) << 8) + (buf_byte(b, o + 2) << 16) + (buf_byte(b, o + 3) << 24) +
-  (buf_byte(b, o + 4) << 32) + (buf_byte(b, o + 5) << 40) + (buf_byte(b, o + 6) << 48) + (buf_byte(b, o + 7) << 56);
+  buf_u64(b, slot * 8);
 
 /// Implements r61 exp status.
 fn r61_exp_status(idx:int) -> int =

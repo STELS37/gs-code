@@ -308,17 +308,17 @@ effect(mmap, write) fn mhb_mh_selftest(b:int) -> int =
   let c7 = (ok_n == 1 && mh_cstr_eq(b, 16384, 14336, 16) == 1) ? 1 : 0 in
   let ok_hb = mh_json_get_str(b, 15904, jlen, 14592, 16448, 64) in
   let c8 = (ok_hb == 1 && mh_cstr_eq(b, 16448, 14688, 16) == 1) ? 1 : 0 in
-  let _e0 = mh_sb_u64(b, 33536, 2475891528227168891, 8) in
-  let _e1 = mh_sb_u64(b, 33544, 6645661980372004718, 8) in
-  let _e2 = mh_sb_u64(b, 33552, 3180142067093430818, 8) in
-  let _e3 = mh_sb_u64(b, 33560, 2466321564810833442, 8) in
-  let _e4 = mh_sb_u64(b, 33568, 2099406180, 4) in
+  let _e0 = buf_set_u64(b, 33536, 2475891528227168891) in
+  let _e1 = buf_set_u64(b, 33544, 6645661980372004718) in
+  let _e2 = buf_set_u64(b, 33552, 3180142067093430818) in
+  let _e3 = buf_set_u64(b, 33560, 2466321564810833442) in
+  let _e4 = buf_set_u64(b, 33564, 9016880884694524517) in
   let ok_e = mh_json_get_str(b, 33536 + ((_e0 + _e1 + _e2 + _e3 + _e4) & 0), 36, 14432, 33792, 64) in
   let c9 = (ok_e == 1 && mh_cstr_eq(b, 33792, 14336, 16) == 1) ? 1 : 0 in
-  let _n0 = mh_sb_u64(b, 33600, 7936040982995346043, 8) in
-  let _n1 = mh_sb_u64(b, 33608, 7017208802477171823, 8) in
-  let _n2 = mh_sb_u64(b, 33616, 7237124219262018148, 8) in
-  let _n3 = mh_sb_u64(b, 33624, 9016880884694524517, 8) in
+  let _n0 = buf_set_u64(b, 33600, 7936040982995346043) in
+  let _n1 = buf_set_u64(b, 33608, 7017208802477171823) in
+  let _n2 = buf_set_u64(b, 33616, 7237124219262018148) in
+  let _n3 = buf_set_u64(b, 33624, 9016880884694524517) in
   let ok_n2 = mh_json_get_str(b, 33600 + ((_n0 + _n1 + _n2 + _n3) & 0), 32, 14432, 33856, 64) in
   let c10 = (ok_n2 == 1 && mh_cstr_eq(b, 33856, 14336, 16) == 1) ? 1 : 0 in
   let ok = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 in
@@ -355,8 +355,8 @@ effect(mmap) fn mh_p_ru2(b:int, o:int) -> int =
   (z0 + z1 + z2 + z3) & 0;
 /// mesh_heartbeat: mh p k sv [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_sv(b:int, o:int) -> int =
-  let z14_u0 = mh_sb_u64(b, o, 8529643341743678323, 8) in
-  let z14 = mh_sb_u64(b, o + 8, 121424789598821, 7) in
+  let z14_u0 = buf_set_u64(b, o, 8529643341743678323) in
+  let z14 = buf_set_u64(b, o + 7, 31084746137298294) in
   (z14_u0 + z14) & 0;
 /// mesh_heartbeat: mh p k node [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_node(b:int, o:int) -> int =
@@ -368,65 +368,65 @@ effect(mmap) fn mh_p_k_node(b:int, o:int) -> int =
   (z0 + z1 + z2 + z3 + z4) & 0;
 /// mesh_heartbeat: mh p k host [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_host(b:int, o:int) -> int =
-  let z12_u0 = mh_sb_u64(b, o, 6877967935406893431, 8) in
-  let z12 = mh_sb_u64(b, o + 8, 1953722216, 5) in
+  let z12_u0 = buf_set_u64(b, o, 6877967935406893431) in
+  let z12 = buf_set_u64(b, o + 5, 32778019628086131) in
   (z12_u0 + z12) & 0;
 /// mesh_heartbeat: mh p k user [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_user(b:int, o:int) -> int =
-  let z12_u0 = mh_sb_u64(b, o, 6877967935406893431, 8) in
-  let z12 = mh_sb_u64(b, o + 8, 1919251317, 5) in
+  let z12_u0 = buf_set_u64(b, o, 6877967935406893431) in
+  let z12 = buf_set_u64(b, o + 5, 32199693909848947) in
   (z12_u0 + z12) & 0;
 /// mesh_heartbeat: mh p k id [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_id(b:int, o:int) -> int =
-  let z8_u0 = mh_sb_u64(b, o, 8751735924676977769, 8) in
+  let z8_u0 = buf_set_u64(b, o, 8751735924676977769) in
   let z8 = mh_sb_u64(b, o + 8, 0, 1) in
   (z8_u0 + z8) & 0;
 /// mesh_heartbeat: mh p k kh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_kh(b:int, o:int) -> int =
-  let z11_u0 = mh_sb_u64(b, o, 8027771263842741867, 8) in
-  let z11 = mh_sb_u64(b, o + 8, 7566451, 4) in
+  let z11_u0 = buf_set_u64(b, o, 8027771263842741867) in
+  let z11 = buf_set_u64(b, o + 4, 32497661460897646) in
   (z11_u0 + z11) & 0;
 /// mesh_heartbeat: mh p k hb [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_hb(b:int, o:int) -> int =
-  let z9_u0 = mh_sb_u64(b, o, 7018123846601500008, 8) in
-  let z9 = mh_sb_u64(b, o + 8, 116, 2) in
+  let z9_u0 = buf_set_u64(b, o, 7018123846601500008) in
+  let z9 = buf_set_u64(b, o + 2, 32758185369825889) in
   (z9_u0 + z9) & 0;
 /// mesh_heartbeat: mh p k ts [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_k_ts(b:int, o:int) -> int =
-  let z11_u0 = mh_sb_u64(b, o, 6878229593403516275, 8) in
-  let z11 = mh_sb_u64(b, o + 8, 6517877, 4) in
+  let z11_u0 = buf_set_u64(b, o, 6878229593403516275) in
+  let z11 = buf_set_u64(b, o + 4, 27994070155813215) in
   (z11_u0 + z11) & 0;
 /// mesh_heartbeat: mh p v user [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_v_user(b:int, o:int) -> int =
-  let z19_u0 = mh_sb_u64(b, o, 8459856205143238003, 8) in
-  let z19_u1 = mh_sb_u64(b, o + 8, 7959102402054091361, 8) in
-  let z19 = mh_sb_u64(b, o + 16, 7566181, 4) in
+  let z19_u0 = buf_set_u64(b, o, 8459856205143238003) in
+  let z19_u1 = buf_set_u64(b, o + 8, 7959102402054091361) in
+  let z19 = buf_set_u64(b, o + 12, 32496501803739511) in
   (z19_u0 + z19_u1 + z19) & 0;
 /// mesh_heartbeat: mh p v acc [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_v_acc(b:int, o:int) -> int =
-  let z8_u0 = mh_sb_u64(b, o, 7234316402526741345, 8) in
+  let z8_u0 = buf_set_u64(b, o, 7234316402526741345) in
   let z8 = mh_sb_u64(b, o + 8, 0, 1) in
   (z8_u0 + z8) & 0;
 /// mesh_heartbeat: mh p flag st [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_flag_st(b:int, o:int) -> int =
-  let z10_u0 = mh_sb_u64(b, o, 7310580710873705773, 8) in
-  let z10 = mh_sb_u64(b, o + 8, 29811, 3) in
+  let z10_u0 = buf_set_u64(b, o, 7310580710873705773) in
+  let z10 = buf_set_u64(b, o + 3, 32777976880196709) in
   (z10_u0 + z10) & 0;
 /// mesh_heartbeat: mh p flag cfg [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_flag_cfg(b:int, o:int) -> int =
-  let z8_u0 = mh_sb_u64(b, o, 7451599682962402605, 8) in
+  let z8_u0 = buf_set_u64(b, o, 7451599682962402605) in
   let z8 = mh_sb_u64(b, o + 8, 0, 1) in
   (z8_u0 + z8) & 0;
 /// mesh_heartbeat: mh p jerr0 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jerr0(b:int, o:int) -> int =
-  let z21_u0 = mh_sb_u64(b, o, 7018360988809241211, 8) in
-  let z21_u1 = mh_sb_u64(b, o + 8, 8246765065116939116, 8) in
-  let z21 = mh_sb_u64(b, o + 16, 147004224111, 6) in
+  let z21_u0 = buf_set_u64(b, o, 7018360988809241211) in
+  let z21_u1 = buf_set_u64(b, o + 8, 8246765065116939116) in
+  let z21 = buf_set_u64(b, o + 14, 9634068831367794) in
   (z21_u0 + z21_u1 + z21) & 0;
 /// mesh_heartbeat: mh p jerr1 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jerr1(b:int, o:int) -> int =
-  let z13_u0 = mh_sb_u64(b, o, 7022083123460582434, 8) in
-  let z13 = mh_sb_u64(b, o + 8, 147004220775, 6) in
+  let z13_u0 = buf_set_u64(b, o, 7022083123460582434) in
+  let z13 = buf_set_u64(b, o + 6, 9634068612735347) in
   (z13_u0 + z13) & 0;
 /// mesh_heartbeat: mh p jend [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jend(b:int, o:int) -> int =
@@ -437,25 +437,25 @@ effect(mmap) fn mh_p_jend(b:int, o:int) -> int =
   (z0 + z1 + z2 + z3) & 0;
 /// mesh_heartbeat: mh p jok0 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jok0(b:int, o:int) -> int =
-  let z19_u0 = mh_sb_u64(b, o, 8247280737127965307, 8) in
-  let z19_u1 = mh_sb_u64(b, o + 8, 7306087014312207733, 8) in
-  let z19 = mh_sb_u64(b, o + 16, 2243106, 4) in
+  let z19_u0 = buf_set_u64(b, o, 8247280737127965307) in
+  let z19_u1 = buf_set_u64(b, o + 8, 7306087014312207733) in
+  let z19 = buf_set_u64(b, o + 12, 9634068612542318) in
   (z19_u0 + z19_u1 + z19) & 0;
 /// mesh_heartbeat: mh p jok1 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jok1(b:int, o:int) -> int =
-  let z13_u0 = mh_sb_u64(b, o, 7308907241588010018, 8) in
-  let z13 = mh_sb_u64(b, o + 8, 147004224371, 6) in
+  let z13_u0 = buf_set_u64(b, o, 7308907241588010018) in
+  let z13 = buf_set_u64(b, o + 6, 9634068848403822) in
   (z13_u0 + z13) & 0;
 /// mesh_heartbeat: mh p jok2 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_jok2(b:int, o:int) -> int =
-  let z17_u0 = mh_sb_u64(b, o, 6876545167439047714, 8) in
-  let z17_u1 = mh_sb_u64(b, o + 8, 4189019955244528737, 8) in
-  let z17 = mh_sb_u64(b, o + 16, 34, 2) in
+  let z17_u0 = buf_set_u64(b, o, 6876545167439047714) in
+  let z17_u1 = buf_set_u64(b, o + 8, 4189019955244528737) in
+  let z17 = buf_set_u64(b, o + 10, 9634068580037983) in
   (z17_u0 + z17_u1 + z17) & 0;
 /// mesh_heartbeat: mh p ssh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ssh(b:int, o:int) -> int =
-  let z12_u0 = mh_sb_u64(b, o, 7955998172649846063, 8) in
-  let z12 = mh_sb_u64(b, o + 8, 1752396591, 5) in
+  let z12_u0 = buf_set_u64(b, o, 7955998172649846063) in
+  let z12 = buf_set_u64(b, o + 5, 29400336132106594) in
   (z12_u0 + z12) & 0;
 /// mesh_heartbeat: mh p mi [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_mi(b:int, o:int) -> int =
@@ -471,57 +471,57 @@ effect(mmap) fn mh_p_mo(b:int, o:int) -> int =
   (z0 + z1 + z2) & 0;
 /// mesh_heartbeat: mh p bm [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_bm(b:int, o:int) -> int =
-  let z13_u0 = mh_sb_u64(b, o, 7237088236948185410, 8) in
-  let z13 = mh_sb_u64(b, o + 8, 495623683429, 6) in
+  let z13_u0 = buf_set_u64(b, o, 7237088236948185410) in
+  let z13 = buf_set_u64(b, o + 6, 32481193717228655) in
   (z13_u0 + z13) & 0;
 /// mesh_heartbeat: mh p io [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_io(b:int, o:int) -> int =
-  let z18_u0 = mh_sb_u64(b, o, 7598814420070130761, 8) in
-  let z18_u1 = mh_sb_u64(b, o + 8, 8736272358782759781, 8) in
-  let z18 = mh_sb_u64(b, o + 16, 29541, 3) in
+  let z18_u0 = buf_set_u64(b, o, 7598814420070130761) in
+  let z18_u1 = buf_set_u64(b, o + 8, 8736272358782759781) in
+  let z18 = buf_set_u64(b, o + 11, 32481193718541422) in
   (z18_u0 + z18_u1 + z18) & 0;
 /// mesh_heartbeat: mh p shk [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_shk(b:int, o:int) -> int =
-  let z25_u0 = mh_sb_u64(b, o, 8018787106852861011, 8) in
-  let z25_u1 = mh_sb_u64(b, o + 8, 7307164584078177395, 8) in
-  let z25_u2 = mh_sb_u64(b, o + 16, 7311942984456039267, 8) in
-  let z25 = mh_sb_u64(b, o + 24, 115, 2) in
+  let z25_u0 = buf_set_u64(b, o, 8018787106852861011) in
+  let z25_u1 = buf_set_u64(b, o + 8, 7307164584078177395) in
+  let z25_u2 = buf_set_u64(b, o + 16, 7311942984456039267) in
+  let z25 = buf_set_u64(b, o + 18, 32481193717362281) in
   (z25_u0 + z25_u1 + z25_u2 + z25) & 0;
 /// mesh_heartbeat: mh p hka [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_hka(b:int, o:int) -> int =
-  let z29_u0 = mh_sb_u64(b, o, 4717913459397979976, 8) in
-  let z29_u1 = mh_sb_u64(b, o + 8, 7883679143952344940, 8) in
-  let z29_u2 = mh_sb_u64(b, o + 16, 7234238303077350771, 8) in
-  let z29 = mh_sb_u64(b, o + 24, 245638706482, 6) in
+  let z29_u0 = buf_set_u64(b, o, 4717913459397979976) in
+  let z29_u1 = buf_set_u64(b, o + 8, 7883679143952344940) in
+  let z29_u2 = buf_set_u64(b, o + 16, 7234238303077350771) in
+  let z29 = buf_set_u64(b, o + 22, 16098178268030053) in
   (z29_u0 + z29_u1 + z29_u2 + z29) & 0;
 /// mesh_heartbeat: mh p ukh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ukh(b:int, o:int) -> int =
-  let z19_u0 = mh_sb_u64(b, o, 8606218683249161045, 8) in
-  let z19_u1 = mh_sb_u64(b, o + 8, 7585877566342252654, 8) in
-  let z19 = mh_sb_u64(b, o + 16, 4023660, 4) in
+  let z19_u0 = buf_set_u64(b, o, 8606218683249161045) in
+  let z19_u1 = buf_set_u64(b, o + 8, 7585877566342252654) in
+  let z19 = buf_set_u64(b, o + 12, 17281489876448116) in
   (z19_u0 + z19_u1 + z19) & 0;
 /// mesh_heartbeat: mh p ct [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ct(b:int, o:int) -> int =
-  let z17_u0 = mh_sb_u64(b, o, 6085598283779960643, 8) in
-  let z17_u1 = mh_sb_u64(b, o + 8, 3548120129166732649, 8) in
-  let z17 = mh_sb_u64(b, o + 16, 50, 2) in
+  let z17_u0 = buf_set_u64(b, o, 6085598283779960643) in
+  let z17_u1 = buf_set_u64(b, o + 8, 3548120129166732649) in
+  let z17 = buf_set_u64(b, o + 10, 14127888852152165) in
   (z17_u0 + z17_u1 + z17) & 0;
 /// mesh_heartbeat: mh p ca [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ca(b:int, o:int) -> int =
-  let z20_u0 = mh_sb_u64(b, o, 7598807758576447299, 8) in
-  let z20_u1 = mh_sb_u64(b, o + 8, 8101242855550447215, 8) in
-  let z20 = mh_sb_u64(b, o + 16, 826110836, 5) in
+  let z20_u0 = buf_set_u64(b, o, 7598807758576447299) in
+  let z20_u1 = buf_set_u64(b, o + 8, 8101242855550447215) in
+  let z20 = buf_set_u64(b, o + 13, 13859839942880613) in
   (z20_u0 + z20_u1 + z20) & 0;
 /// mesh_heartbeat: mh p hb [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_hb(b:int, o:int) -> int =
-  let z9_u0 = mh_sb_u64(b, o, 7018123846601500008, 8) in
-  let z9 = mh_sb_u64(b, o + 8, 116, 2) in
+  let z9_u0 = buf_set_u64(b, o, 7018123846601500008) in
+  let z9 = buf_set_u64(b, o + 2, 32758185369825889) in
   (z9_u0 + z9) & 0;
 /// mesh_heartbeat: mh p ep [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_ep(b:int, o:int) -> int =
-  let z18_u0 = mh_sb_u64(b, o, 8319607826889851216, 8) in
-  let z18_u1 = mh_sb_u64(b, o + 8, 7074937785511194482, 8) in
-  let z18 = mh_sb_u64(b, o + 16, 28265, 3) in
+  let z18_u0 = buf_set_u64(b, o, 8319607826889851216) in
+  let z18_u1 = buf_set_u64(b, o + 8, 7074937785511194482) in
+  let z18 = buf_set_u64(b, o + 11, 31078117858242153) in
   (z18_u0 + z18_u1 + z18) & 0;
 /// mesh_heartbeat: mh p el [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_el(b:int, o:int) -> int =
@@ -529,102 +529,102 @@ effect(mmap) fn mh_p_el(b:int, o:int) -> int =
   (z6) & 0;
 /// mesh_heartbeat: mh p dn [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_dn(b:int, o:int) -> int =
-  let z9_u0 = mh_sb_u64(b, o, 7815273878500238383, 8) in
-  let z9 = mh_sb_u64(b, o + 8, 108, 2) in
+  let z9_u0 = buf_set_u64(b, o, 7815273878500238383) in
+  let z9 = buf_set_u64(b, o + 2, 30518549100328549) in
   (z9_u0 + z9) & 0;
 /// mesh_heartbeat: mh p e cfg [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_e_cfg(b:int, o:int) -> int =
-  let z12_u0 = mh_sb_u64(b, o, 7304670823005974371, 8) in
-  let z12 = mh_sb_u64(b, o + 8, 1919906418, 5) in
+  let z12_u0 = buf_set_u64(b, o, 7304670823005974371) in
+  let z12 = buf_set_u64(b, o + 5, 32210684681215847) in
   (z12_u0 + z12) & 0;
 /// mesh_heartbeat: mh p m sv [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_sv(b:int, o:int) -> int =
-  let z18_u0 = mh_sb_u64(b, o, 7307199741524468066, 8) in
-  let z18_u1 = mh_sb_u64(b, o + 8, 7598542776407384429, 8) in
-  let z18 = mh_sb_u64(b, o + 16, 28271, 3) in
+  let z18_u0 = buf_set_u64(b, o, 7307199741524468066) in
+  let z18_u1 = buf_set_u64(b, o + 8, 7598542776407384429) in
+  let z18 = buf_set_u64(b, o + 11, 31084746137298294) in
   (z18_u0 + z18_u1 + z18) & 0;
 /// mesh_heartbeat: mh p m node [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_node(b:int, o:int) -> int =
-  let z8_u0 = mh_sb_u64(b, o, 7306087014282322274, 8) in
+  let z8_u0 = buf_set_u64(b, o, 7306087014282322274) in
   let z8 = mh_sb_u64(b, o + 8, 0, 1) in
   (z8_u0 + z8) & 0;
 /// mesh_heartbeat: mh p m host [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_host(b:int, o:int) -> int =
-  let z16_u0 = mh_sb_u64(b, o, 7959102401835983202, 8) in
-  let z16_u1 = mh_sb_u64(b, o + 8, 8391173024790049637, 8) in
+  let z16_u0 = buf_set_u64(b, o, 7959102401835983202) in
+  let z16_u1 = buf_set_u64(b, o + 8, 8391173024790049637) in
   let z16 = mh_sb_u64(b, o + 16, 0, 1) in
   (z16_u0 + z16_u1 + z16) & 0;
 /// mesh_heartbeat: mh p m user [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_user(b:int, o:int) -> int =
-  let z16_u0 = mh_sb_u64(b, o, 7959102401835983202, 8) in
-  let z16_u1 = mh_sb_u64(b, o + 8, 8243121640921330533, 8) in
+  let z16_u0 = buf_set_u64(b, o, 7959102401835983202) in
+  let z16_u1 = buf_set_u64(b, o + 8, 8243121640921330533) in
   let z16 = mh_sb_u64(b, o + 16, 0, 1) in
   (z16_u0 + z16_u1 + z16) & 0;
 /// mesh_heartbeat: mh p m id [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_id(b:int, o:int) -> int =
-  let z16_u0 = mh_sb_u64(b, o, 2334956331002456429, 8) in
-  let z16_u1 = mh_sb_u64(b, o + 8, 8751735924676977769, 8) in
+  let z16_u0 = buf_set_u64(b, o, 2334956331002456429) in
+  let z16_u1 = buf_set_u64(b, o + 8, 8751735924676977769) in
   let z16 = mh_sb_u64(b, o + 16, 0, 1) in
   (z16_u0 + z16_u1 + z16) & 0;
 /// mesh_heartbeat: mh p m kh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_kh(b:int, o:int) -> int =
-  let z19_u0 = mh_sb_u64(b, o, 2334956331002456429, 8) in
-  let z19_u1 = mh_sb_u64(b, o + 8, 8027771263842741867, 8) in
-  let z19 = mh_sb_u64(b, o + 16, 7566451, 4) in
+  let z19_u0 = buf_set_u64(b, o, 2334956331002456429) in
+  let z19_u1 = buf_set_u64(b, o + 8, 8027771263842741867) in
+  let z19 = buf_set_u64(b, o + 12, 32497661460897646) in
   (z19_u0 + z19_u1 + z19) & 0;
 /// mesh_heartbeat: mh p e ssh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_e_ssh(b:int, o:int) -> int =
-  let z9_u0 = mh_sb_u64(b, o, 8030606865272959859, 8) in
-  let z9 = mh_sb_u64(b, o + 8, 114, 2) in
+  let z9_u0 = buf_set_u64(b, o, 8030606865272959859) in
+  let z9 = buf_set_u64(b, o + 2, 32210684681215848) in
   (z9_u0 + z9) & 0;
 /// mesh_heartbeat: mh p m ssh [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_ssh(b:int, o:int) -> int =
-  let z18_u0 = mh_sb_u64(b, o, 2338339511017433463, 8) in
-  let z18_u1 = mh_sb_u64(b, o + 8, 7811882119909110643, 8) in
-  let z18 = mh_sb_u64(b, o + 16, 25701, 3) in
+  let z18_u0 = buf_set_u64(b, o, 2338339511017433463) in
+  let z18_u1 = buf_set_u64(b, o + 8, 7811882119909110643) in
+  let z18 = buf_set_u64(b, o + 11, 28259013969929760) in
   (z18_u0 + z18_u1 + z18) & 0;
 /// mesh_heartbeat: mh p e wit [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_e_wit(b:int, o:int) -> int =
-  let z13_u0 = mh_sb_u64(b, o, 6877967935406893431, 8) in
-  let z13 = mh_sb_u64(b, o + 8, 491496043109, 6) in
+  let z13_u0 = buf_set_u64(b, o, 6877967935406893431) in
+  let z13 = buf_set_u64(b, o + 6, 32210684681215859) in
   (z13_u0 + z13) & 0;
 /// mesh_heartbeat: mh p m wit [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_wit(b:int, o:int) -> int =
-  let z21_u0 = mh_sb_u64(b, o, 2334106421097295465, 8) in
-  let z21_u1 = mh_sb_u64(b, o + 8, 2338339511017433463, 8) in
-  let z21 = mh_sb_u64(b, o + 16, 521510348146, 6) in
+  let z21_u0 = buf_set_u64(b, o, 2334106421097295465) in
+  let z21_u1 = buf_set_u64(b, o + 8, 2338339511017433463) in
+  let z21 = buf_set_u64(b, o + 14, 34177702176104563) in
   (z21_u0 + z21_u1 + z21) & 0;
 /// mesh_heartbeat: mh p st ip [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_st_ip(b:int, o:int) -> int =
-  let z9_u0 = mh_sb_u64(b, o, 3328210934998904881, 8) in
-  let z9 = mh_sb_u64(b, o + 8, 50, 2) in
+  let z9_u0 = buf_set_u64(b, o, 3328210934998904881) in
+  let z9 = buf_set_u64(b, o + 2, 14124533304145454) in
   (z9_u0 + z9) & 0;
 /// mesh_heartbeat: mh p st json [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_st_json(b:int, o:int) -> int =
-  let z55_u0 = mh_sb_u64(b, o, 7020378893159965307, 8) in
-  let z55_u1 = mh_sb_u64(b, o + 8, 7957695011148363359, 8) in
-  let z55_u2 = mh_sb_u64(b, o + 16, 7237124219257043490, 8) in
-  let z55_u3 = mh_sb_u64(b, o + 24, 3180215767622361701, 8) in
-  let z55_u4 = mh_sb_u64(b, o + 32, 7305529580157495330, 8) in
-  let z55_u5 = mh_sb_u64(b, o + 40, 7161674632081339489, 8) in
-  let z55 = mh_sb_u64(b, o + 48, 35222186683035749, 8) in
+  let z55_u0 = buf_set_u64(b, o, 7020378893159965307) in
+  let z55_u1 = buf_set_u64(b, o + 8, 7957695011148363359) in
+  let z55_u2 = buf_set_u64(b, o + 16, 7237124219257043490) in
+  let z55_u3 = buf_set_u64(b, o + 24, 3180215767622361701) in
+  let z55_u4 = buf_set_u64(b, o + 32, 7305529580157495330) in
+  let z55_u5 = buf_set_u64(b, o + 40, 7161674632081339489) in
+  let z55 = buf_set_u64(b, o + 48, 35222186683035749) in
   (z55_u0 + z55_u1 + z55_u2 + z55_u3 + z55_u4 + z55_u5 + z55) & 0;
 /// mesh_heartbeat: mh p e arg [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_e_arg(b:int, o:int) -> int =
-  let z9_u0 = mh_sb_u64(b, o, 8030606865272894049, 8) in
-  let z9 = mh_sb_u64(b, o + 8, 114, 2) in
+  let z9_u0 = buf_set_u64(b, o, 8030606865272894049) in
+  let z9 = buf_set_u64(b, o + 2, 32210684681215847) in
   (z9_u0 + z9) & 0;
 /// mesh_heartbeat: mh p m arg [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_arg(b:int, o:int) -> int =
-  let z22_u0 = mh_sb_u64(b, o, 3251663138162045813, 8) in
-  let z22_u1 = mh_sb_u64(b, o + 8, 2334950820475265837, 8) in
-  let z22 = mh_sb_u64(b, o + 16, 68618350063676, 7) in
+  let z22_u0 = buf_set_u64(b, o, 3251663138162045813) in
+  let z22_u1 = buf_set_u64(b, o + 8, 2334950820475265837) in
+  let z22 = buf_set_u64(b, o + 15, 17566297616301088) in
   (z22_u0 + z22_u1 + z22) & 0;
 /// mesh_heartbeat: mh p m open [effect(mmap)] (b, o) -> int.
 effect(mmap) fn mh_p_m_open(b:int, o:int) -> int =
-  let z18_u0 = mh_sb_u64(b, o, 8223700941521445219, 8) in
-  let z18_u1 = mh_sb_u64(b, o + 8, 7380959310842716517, 8) in
-  let z18 = mh_sb_u64(b, o + 16, 26473, 3) in
+  let z18_u0 = buf_set_u64(b, o, 8223700941521445219) in
+  let z18_u1 = buf_set_u64(b, o + 8, 7380959310842716517) in
+  let z18 = buf_set_u64(b, o + 11, 29107811261571872) in
   (z18_u0 + z18_u1 + z18) & 0;
 /// mesh_heartbeat: mh init pool [effect(mmap)] (b) -> int.
 effect(mmap) fn mh_init_pool(b:int) -> int =
@@ -691,20 +691,20 @@ effect(mmap) fn mh_init_pool(b:int) -> int =
 // ===========================================================================
 /// Writes NUL-terminated literal for mbgc_p_flag into arena at o.
 effect(mmap) fn mbgc_p_flag(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7074429789530828077, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 109294794207084, 7) in
+  let z0 = buf_set_u64(b, o + 0, 7074429789530828077) in
+  let z1 = buf_set_u64(b, o + 7, 27979467317013602) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_dry into arena at o.
 effect(mmap) fn mbgc_p_dry(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8462876649416043821, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 110, 2) in
+  let z0 = buf_set_u64(b, o + 0, 8462876649416043821) in
+  let z1 = buf_set_u64(b, o + 2, 31091380687827556) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_docker into arena at o.
 effect(mmap) fn mbgc_p_docker(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7955998172649846063, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 32199659249165359, 8) in
+  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in
+  let z1 = buf_set_u64(b, o + 8, 32199659249165359) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_exec into arena at o.
@@ -714,10 +714,10 @@ effect(mmap) fn mbgc_p_exec(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for mbgc_p_cont into arena at o.
 effect(mmap) fn mbgc_p_cont(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7019819289019706483, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7811882150192704813, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7310018895026286637, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 3222899, 4) in
+  let z0 = buf_set_u64(b, o + 0, 7019819289019706483) in
+  let z1 = buf_set_u64(b, o + 8, 7811882150192704813) in
+  let z2 = buf_set_u64(b, o + 16, 7310018895026286637) in
+  let z3 = buf_set_u64(b, o + 20, 13842247505307508) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_psql into arena at o.
@@ -732,8 +732,8 @@ effect(mmap) fn mbgc_p_v(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for mbgc_p_oes into arena at o.
 effect(mmap) fn mbgc_p_oes(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 5931049747574902351, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 13859688996426591, 8) in
+  let z0 = buf_set_u64(b, o + 0, 5931049747574902351) in
+  let z1 = buf_set_u64(b, o + 8, 13859688996426591) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_u into arena at o.
@@ -743,7 +743,7 @@ effect(mmap) fn mbgc_p_u(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for mbgc_p_user into arena at o.
 effect(mmap) fn mbgc_p_user(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8102082792108155245, 8) in
+  let z0 = buf_set_u64(b, o + 0, 8102082792108155245) in
   let z1 = mh_sb_u64(b, o + 8, 0, 1) in
   (z0 + z1) & 0;
 
@@ -764,110 +764,110 @@ effect(mmap) fn mbgc_p_atc(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for mbgc_p_log into arena at o.
 effect(mmap) fn mbgc_p_log(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7453294859359712815, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7593470497291005743, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7521962955435486572, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 8028900183061194093, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7453294854813461858, 8) in
+  let z0 = buf_set_u64(b, o + 0, 7453294859359712815) in
+  let z1 = buf_set_u64(b, o + 8, 7593470497291005743) in
+  let z2 = buf_set_u64(b, o + 16, 7521962955435486572) in
+  let z3 = buf_set_u64(b, o + 24, 8028900183061194093) in
+  let z4 = buf_set_u64(b, o + 32, 7453294854813461858) in
   let z5 = mh_sb_u64(b, o + 40, 0, 1) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_dn into arena at o.
 effect(mmap) fn mbgc_p_dn(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7815273878500238383, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 108, 2) in
+  let z0 = buf_set_u64(b, o + 0, 7815273878500238383) in
+  let z1 = buf_set_u64(b, o + 2, 30518549100328549) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_sql_guard into arena at o.
 effect(mmap) fn mbgc_p_sql_guard(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8079585701754856819, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 2913388507670606703, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7022926449001523495, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7017769514832437356, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 2336920843468613497, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 7376742693530986352, 8) in
-  let z6 = mh_sb_u64(b, o + 48, 7236844149945888373, 8) in
-  let z7 = mh_sb_u64(b, o + 56, 2966012233599444581, 8) in
-  let z8 = mh_sb_u64(b, o + 64, 2336646318805495870, 8) in
-  let z9 = mh_sb_u64(b, o + 72, 2333831569210304368, 8) in
-  let z10 = mh_sb_u64(b, o + 80, 8246126537798412407, 8) in
-  let z11 = mh_sb_u64(b, o + 88, 7865322780061953647, 8) in
-  let z12 = mh_sb_u64(b, o + 96, 7022365680539036001, 8) in
-  let z13 = mh_sb_u64(b, o + 104, 7088512356001343587, 8) in
-  let z14 = mh_sb_u64(b, o + 112, 7088493634137517932, 8) in
-  let z15 = mh_sb_u64(b, o + 120, 65040441111649, 7) in
+  let z0 = buf_set_u64(b, o + 0, 8079585701754856819) in
+  let z1 = buf_set_u64(b, o + 8, 2913388507670606703) in
+  let z2 = buf_set_u64(b, o + 16, 7022926449001523495) in
+  let z3 = buf_set_u64(b, o + 24, 7017769514832437356) in
+  let z4 = buf_set_u64(b, o + 32, 2336920843468613497) in
+  let z5 = buf_set_u64(b, o + 40, 7376742693530986352) in
+  let z6 = buf_set_u64(b, o + 48, 7236844149945888373) in
+  let z7 = buf_set_u64(b, o + 56, 2966012233599444581) in
+  let z8 = buf_set_u64(b, o + 64, 2336646318805495870) in
+  let z9 = buf_set_u64(b, o + 72, 2333831569210304368) in
+  let z10 = buf_set_u64(b, o + 80, 8246126537798412407) in
+  let z11 = buf_set_u64(b, o + 88, 7865322780061953647) in
+  let z12 = buf_set_u64(b, o + 96, 7022365680539036001) in
+  let z13 = buf_set_u64(b, o + 104, 7088512356001343587) in
+  let z14 = buf_set_u64(b, o + 112, 7088493634137517932) in
+  let z15 = buf_set_u64(b, o + 119, 16650352924582242) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_sql_batch into arena at o.
 effect(mmap) fn mbgc_p_sql_batch(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7863412919641073011, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7022365680539036001, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7088512356001343587, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7088493634137517932, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 3472333760368964705, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 15145, 3) in
+  let z0 = buf_set_u64(b, o + 0, 7863412919641073011) in
+  let z1 = buf_set_u64(b, o + 8, 7022365680539036001) in
+  let z2 = buf_set_u64(b, o + 16, 7088512356001343587) in
+  let z3 = buf_set_u64(b, o + 24, 7088493634137517932) in
+  let z4 = buf_set_u64(b, o + 32, 3472333760368964705) in
+  let z5 = buf_set_u64(b, o + 35, 16652310569887848) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_sql_rem into arena at o.
 effect(mmap) fn mbgc_p_sql_rem(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7142836979261793651, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8946728487988655471, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8026395833578563452, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 8297993791242333281, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 6874034999573114229, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 3471194988395919714, 8) in
-  let z6 = mh_sb_u64(b, o + 48, 7863405274816978985, 8) in
-  let z7 = mh_sb_u64(b, o + 56, 7022365680539036001, 8) in
-  let z8 = mh_sb_u64(b, o + 64, 7088512356001343587, 8) in
-  let z9 = mh_sb_u64(b, o + 72, 8583968781282471788, 8) in
-  let z10 = mh_sb_u64(b, o + 80, 7146757549964027240, 8) in
-  let z11 = mh_sb_u64(b, o + 88, 7016437131373536626, 8) in
-  let z12 = mh_sb_u64(b, o + 96, 2915921802523582580, 8) in
-  let z13 = mh_sb_u64(b, o + 104, 8534995794563509545, 8) in
-  let z14 = mh_sb_u64(b, o + 112, 7017769514831998049, 8) in
-  let z15 = mh_sb_u64(b, o + 120, 7935452968665491321, 8) in
-  let z16 = mh_sb_u64(b, o + 128, 8391166496534983791, 8) in
-  let z17 = mh_sb_u64(b, o + 136, 8386658447326914675, 8) in
-  let z18 = mh_sb_u64(b, o + 144, 2336646318805496096, 8) in
-  let z19 = mh_sb_u64(b, o + 152, 8391439068166709613, 8) in
-  let z20 = mh_sb_u64(b, o + 160, 8319395793566458721, 8) in
-  let z21 = mh_sb_u64(b, o + 168, 7310016644525351200, 8) in
-  let z22 = mh_sb_u64(b, o + 176, 6873178492615156000, 8) in
-  let z23 = mh_sb_u64(b, o + 184, 2982624501163713641, 8) in
-  let z24 = mh_sb_u64(b, o + 192, 59, 2) in
+  let z0 = buf_set_u64(b, o + 0, 7142836979261793651) in
+  let z1 = buf_set_u64(b, o + 8, 8946728487988655471) in
+  let z2 = buf_set_u64(b, o + 16, 8026395833578563452) in
+  let z3 = buf_set_u64(b, o + 24, 8297993791242333281) in
+  let z4 = buf_set_u64(b, o + 32, 6874034999573114229) in
+  let z5 = buf_set_u64(b, o + 40, 3471194988395919714) in
+  let z6 = buf_set_u64(b, o + 48, 7863405274816978985) in
+  let z7 = buf_set_u64(b, o + 56, 7022365680539036001) in
+  let z8 = buf_set_u64(b, o + 64, 7088512356001343587) in
+  let z9 = buf_set_u64(b, o + 72, 8583968781282471788) in
+  let z10 = buf_set_u64(b, o + 80, 7146757549964027240) in
+  let z11 = buf_set_u64(b, o + 88, 7016437131373536626) in
+  let z12 = buf_set_u64(b, o + 96, 2915921802523582580) in
+  let z13 = buf_set_u64(b, o + 104, 8534995794563509545) in
+  let z14 = buf_set_u64(b, o + 112, 7017769514831998049) in
+  let z15 = buf_set_u64(b, o + 120, 7935452968665491321) in
+  let z16 = buf_set_u64(b, o + 128, 8391166496534983791) in
+  let z17 = buf_set_u64(b, o + 136, 8386658447326914675) in
+  let z18 = buf_set_u64(b, o + 144, 2336646318805496096) in
+  let z19 = buf_set_u64(b, o + 152, 8391439068166709613) in
+  let z20 = buf_set_u64(b, o + 160, 8319395793566458721) in
+  let z21 = buf_set_u64(b, o + 168, 7310016644525351200) in
+  let z22 = buf_set_u64(b, o + 176, 6873178492615156000) in
+  let z23 = buf_set_u64(b, o + 184, 2982624501163713641) in
+  let z24 = buf_set_u64(b, o + 186, 16652534864044605) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_start into arena at o.
 effect(mmap) fn mbgc_p_msg_start(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7811882149971049789, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7883660417928814880, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7525640798947536485, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 2333550068225633889, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 8390876208520250183, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 10, 2) in
+  let z0 = buf_set_u64(b, o + 0, 7811882149971049789) in
+  let z1 = buf_set_u64(b, o + 8, 7883660417928814880) in
+  let z2 = buf_set_u64(b, o + 16, 7525640798947536485) in
+  let z3 = buf_set_u64(b, o + 24, 2333550068225633889) in
+  let z4 = buf_set_u64(b, o + 32, 8390876208520250183) in
+  let z5 = buf_set_u64(b, o + 34, 2942784377221920) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_dry into arena at o.
 effect(mmap) fn mbgc_p_msg_dry(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 4417562096772403780, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 4423786496891756593, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 2676, 3) in
+  let z0 = buf_set_u64(b, o + 0, 4417562096772403780) in
+  let z1 = buf_set_u64(b, o + 8, 4423786496891756593) in
+  let z2 = buf_set_u64(b, o + 11, 2942556794151285) in
   (z0 + z1 + z2) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_guard_err into arena at o.
 effect(mmap) fn mbgc_p_msg_guard_err(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 3539893432305734213, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 2324780037454259245, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7596763762231702887, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 11439350313843, 7) in
+  let z0 = buf_set_u64(b, o + 0, 3539893432305734213) in
+  let z1 = buf_set_u64(b, o + 8, 2324780037454259245) in
+  let z2 = buf_set_u64(b, o + 16, 7596763762231702887) in
+  let z3 = buf_set_u64(b, o + 23, 2928473680343913) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_cnt_err into arena at o.
 effect(mmap) fn mbgc_p_msg_cnt_err(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7575118698429698629, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7214877007000204910, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7142819395916885093, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 44903069039, 6) in
+  let z0 = buf_set_u64(b, o + 0, 7575118698429698629) in
+  let z1 = buf_set_u64(b, o + 8, 7214877007000204910) in
+  let z2 = buf_set_u64(b, o + 16, 7142819395916885093) in
+  let z3 = buf_set_u64(b, o + 22, 2942767532565280) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_batch into arena at o.
@@ -877,80 +877,80 @@ effect(mmap) fn mbgc_p_msg_batch(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for mbgc_p_msg_del into arena at o.
 effect(mmap) fn mbgc_p_msg_del(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7234316355399672864, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 61, 2) in
+  let z0 = buf_set_u64(b, o + 0, 7234316355399672864) in
+  let z1 = buf_set_u64(b, o + 2, 17280360486628453) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_tot into arena at o.
 effect(mmap) fn mbgc_p_msg_tot(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 17289139400438816, 8) in
+  let z0 = buf_set_u64(b, o + 0, 17289139400438816) in
   (z0) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_rem1 into arena at o.
 effect(mmap) fn mbgc_p_msg_rem1(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7956011615611872626, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8245914327659274087, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 67565982410864, 7) in
+  let z0 = buf_set_u64(b, o + 0, 7956011615611872626) in
+  let z1 = buf_set_u64(b, o + 8, 8245914327659274087) in
+  let z2 = buf_set_u64(b, o + 15, 17296891497181298) in
   (z0 + z1 + z2) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_rem2 into arena at o.
 effect(mmap) fn mbgc_p_msg_rem2(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7597125488588714528, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8025243477885282158, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8746658353992200306, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 1030972788, 5) in
+  let z0 = buf_set_u64(b, o + 0, 7597125488588714528) in
+  let z1 = buf_set_u64(b, o + 8, 8025243477885282158) in
+  let z2 = buf_set_u64(b, o + 16, 8746658353992200306) in
+  let z3 = buf_set_u64(b, o + 21, 17296853162353247) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_rem3 into arena at o.
 effect(mmap) fn mbgc_p_msg_rem3(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7234316355399672864, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 17289139400438879, 8) in
+  let z0 = buf_set_u64(b, o + 0, 7234316355399672864) in
+  let z1 = buf_set_u64(b, o + 8, 17289139400438879) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_warn into arena at o.
 effect(mmap) fn mbgc_p_msg_warn(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 4199411254299869527, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8102660864507408160, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7093007106838520168, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7955997339207999603, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7070777195041808672, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 5125206762587059567, 8) in
-  let z6 = mh_sb_u64(b, o + 48, 2627, 3) in
+  let z0 = buf_set_u64(b, o + 0, 4199411254299869527) in
+  let z1 = buf_set_u64(b, o + 8, 8102660864507408160) in
+  let z2 = buf_set_u64(b, o + 16, 7093007106838520168) in
+  let z3 = buf_set_u64(b, o + 24, 7955997339207999603) in
+  let z4 = buf_set_u64(b, o + 32, 7070777195041808672) in
+  let z5 = buf_set_u64(b, o + 40, 5125206762587059567) in
+  let z6 = buf_set_u64(b, o + 43, 2888722532296036) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_done into arena at o.
 effect(mmap) fn mbgc_p_msg_done(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7811882149971049789, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7883660417928814880, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7525640798947536485, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 2333550068225633889, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7813865678659666759, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 174421093, 5) in
+  let z0 = buf_set_u64(b, o + 0, 7811882149971049789) in
+  let z1 = buf_set_u64(b, o + 8, 7883660417928814880) in
+  let z2 = buf_set_u64(b, o + 16, 7525640798947536485) in
+  let z3 = buf_set_u64(b, o + 24, 2333550068225633889) in
+  let z4 = buf_set_u64(b, o + 32, 7813865678659666759) in
+  let z5 = buf_set_u64(b, o + 37, 2926300359323757) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_cli_err into arena at o.
 effect(mmap) fn mbgc_p_msg_cli_err(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8533873931052012101, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7866993741232958561, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7093007107056494945, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 8459856186519545645, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 11490990908781, 7) in
+  let z0 = buf_set_u64(b, o + 0, 8533873931052012101) in
+  let z1 = buf_set_u64(b, o + 8, 7866993741232958561) in
+  let z2 = buf_set_u64(b, o + 16, 7093007107056494945) in
+  let z3 = buf_set_u64(b, o + 24, 8459856186519545645) in
+  let z4 = buf_set_u64(b, o + 31, 2941693672648053) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_log_err into arena at o.
 effect(mmap) fn mbgc_p_msg_log_err(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7953747406981583429, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7954887939408031598, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 749690373168908064, 8) in
+  let z0 = buf_set_u64(b, o + 0, 7953747406981583429) in
+  let z1 = buf_set_u64(b, o + 8, 7954887939408031598) in
+  let z2 = buf_set_u64(b, o + 16, 749690373168908064) in
   let z3 = mh_sb_u64(b, o + 24, 0, 1) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for mbgc_p_msg_exec_err into arena at o.
 effect(mmap) fn mbgc_p_msg_exec_err(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7165055621749953093, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7162263158134039915, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7018332719435444256, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 44634041449, 6) in
+  let z0 = buf_set_u64(b, o + 0, 7165055621749953093) in
+  let z1 = buf_set_u64(b, o + 8, 7162263158134039915) in
+  let z2 = buf_set_u64(b, o + 16, 7018332719435444256) in
+  let z3 = buf_set_u64(b, o + 22, 2925136540426598) in
   (z0 + z1 + z2 + z3) & 0;
 
 
@@ -1279,100 +1279,100 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -
 // ===========================================================================
 /// Writes NUL-terminated literal for cfvp_p_flag into arena at o.
 effect(mmap) fn cfvp_p_flag(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 3273677632971156781, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 3271992025911817584, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7523097616841011824, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 116, 2) in
+  let z0 = buf_set_u64(b, o + 0, 3273677632971156781) in
+  let z1 = buf_set_u64(b, o + 8, 3271992025911817584) in
+  let z2 = buf_set_u64(b, o + 16, 7523097616841011824) in
+  let z3 = buf_set_u64(b, o + 18, 32765890658068069) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_f0 into arena at o.
 effect(mmap) fn cfvp_p_f0(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8531615599568121647, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7954880231061286512, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8371756796467490164, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 29816, 3) in
+  let z0 = buf_set_u64(b, o + 0, 8531615599568121647) in
+  let z1 = buf_set_u64(b, o + 8, 7954880231061286512) in
+  let z2 = buf_set_u64(b, o + 16, 8371756796467490164) in
+  let z3 = buf_set_u64(b, o + 19, 32783537689359215) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_f1 into arena at o.
 effect(mmap) fn cfvp_p_f1(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8531615599568121647, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7308060643405295216, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7956003919315808114, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 1954051118, 5) in
+  let z0 = buf_set_u64(b, o + 0, 8531615599568121647) in
+  let z1 = buf_set_u64(b, o + 8, 7308060643405295216) in
+  let z2 = buf_set_u64(b, o + 16, 7956003919315808114) in
+  let z3 = buf_set_u64(b, o + 21, 32783537688963431) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_f2 into arena at o.
 effect(mmap) fn cfvp_p_f2(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8531615599568121647, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7310012246412717680, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8679613420798569517, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 116, 2) in
+  let z0 = buf_set_u64(b, o + 0, 8531615599568121647) in
+  let z1 = buf_set_u64(b, o + 8, 7310012246412717680) in
+  let z2 = buf_set_u64(b, o + 16, 8679613420798569517) in
+  let z3 = buf_set_u64(b, o + 18, 32783537688768105) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_f3 into arena at o.
 effect(mmap) fn cfvp_p_f3(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8531615599568121647, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8371737013911514736, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 29816, 3) in
+  let z0 = buf_set_u64(b, o + 0, 8531615599568121647) in
+  let z1 = buf_set_u64(b, o + 8, 8371737013911514736) in
+  let z2 = buf_set_u64(b, o + 11, 32783537688180083) in
   (z0 + z1 + z2) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_f4 into arena at o.
 effect(mmap) fn cfvp_p_f4(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8608480258408150575, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8103716722239105071, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7236833111645040494, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 8316510739496529776, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 28271, 3) in
+  let z0 = buf_set_u64(b, o + 0, 8608480258408150575) in
+  let z1 = buf_set_u64(b, o + 8, 8103716722239105071) in
+  let z2 = buf_set_u64(b, o + 16, 7236833111645040494) in
+  let z3 = buf_set_u64(b, o + 24, 8316510739496529776) in
+  let z4 = buf_set_u64(b, o + 27, 31084788931523694) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_f5 into arena at o.
 effect(mmap) fn cfvp_p_f5(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8608480258408150575, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8103716722239105071, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7094703641568948078, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 1954051118, 5) in
+  let z0 = buf_set_u64(b, o + 0, 8608480258408150575) in
+  let z1 = buf_set_u64(b, o + 8, 8103716722239105071) in
+  let z2 = buf_set_u64(b, o + 16, 7094703641568948078) in
+  let z3 = buf_set_u64(b, o + 21, 32783537688180083) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_f6 into arena at o.
 effect(mmap) fn cfvp_p_f6(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7955998172649846063, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7237112452007227695, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 101, 2) in
+  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in
+  let z1 = buf_set_u64(b, o + 8, 7237112452007227695) in
+  let z2 = buf_set_u64(b, o + 10, 28539402220103026) in
   (z0 + z1 + z2) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_ok into arena at o.
 effect(mmap) fn cfvp_p_ok(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 6147518281320646211, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 5931345473486539842, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 4419236605366912581, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 4425753243449246032, 8) in
+  let z0 = buf_set_u64(b, o + 0, 6147518281320646211) in
+  let z1 = buf_set_u64(b, o + 8, 5931345473486539842) in
+  let z2 = buf_set_u64(b, o + 16, 4419236605366912581) in
+  let z3 = buf_set_u64(b, o + 24, 4425753243449246032) in
   let z4 = mh_sb_u64(b, o + 32, 0, 1) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_fail into arena at o.
 effect(mmap) fn cfvp_p_fail(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 6147518281320646211, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 5931345473486539842, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 4419236605366912581, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 4425753243331150150, 8) in
+  let z0 = buf_set_u64(b, o + 0, 6147518281320646211) in
+  let z1 = buf_set_u64(b, o + 8, 5931345473486539842) in
+  let z2 = buf_set_u64(b, o + 16, 4419236605366912581) in
+  let z3 = buf_set_u64(b, o + 24, 4425753243331150150) in
   let z4 = mh_sb_u64(b, o + 32, 0, 1) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_tot into arena at o.
 effect(mmap) fn cfvp_p_tot(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7598543892943746863, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 4024174, 4) in
+  let z0 = buf_set_u64(b, o + 0, 7598543892943746863) in
+  let z1 = buf_set_u64(b, o + 4, 17283697492587369) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for cfvp_p_cli_err into arena at o.
 effect(mmap) fn cfvp_p_cli_err(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8533873931052012101, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7146417800853679201, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7094700128420787814, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7310028485503969644, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 6998721812694133862, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 8319395793567311730, 8) in
-  let z6 = mh_sb_u64(b, o + 48, 10, 2) in
+  let z0 = buf_set_u64(b, o + 0, 8533873931052012101) in
+  let z1 = buf_set_u64(b, o + 8, 7146417800853679201) in
+  let z2 = buf_set_u64(b, o + 16, 7094700128420787814) in
+  let z3 = buf_set_u64(b, o + 24, 7310028485503969644) in
+  let z4 = buf_set_u64(b, o + 32, 6998721812694133862) in
+  let z5 = buf_set_u64(b, o + 40, 8319395793567311730) in
+  let z6 = buf_set_u64(b, o + 42, 2941693672648053) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
 
@@ -1424,112 +1424,112 @@ effect(mmap, openat, read, write, close) fn cfvp_run_preflight(b:int) -> int =
 
 /// Writes NUL-terminated literal for mgsp_p_flag into arena at o.
 effect(mmap) fn mgsp_p_flag(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7434717759720467757, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 3270579222303569001, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7523097616841011824, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 116, 2) in
+  let z0 = buf_set_u64(b, o + 0, 7434717759720467757) in
+  let z1 = buf_set_u64(b, o + 8, 3270579222303569001) in
+  let z2 = buf_set_u64(b, o + 16, 7523097616841011824) in
+  let z3 = buf_set_u64(b, o + 18, 32765890658068069) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_f0 into arena at o.
 effect(mmap) fn mgsp_p_f0(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8030604434708001583, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7811264251617830250, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8391184067367887471, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 3273106896355945829, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7886488383309048944, 8) in
+  let z0 = buf_set_u64(b, o + 0, 8030604434708001583) in
+  let z1 = buf_set_u64(b, o + 8, 7811264251617830250) in
+  let z2 = buf_set_u64(b, o + 16, 8391184067367887471) in
+  let z3 = buf_set_u64(b, o + 24, 3273106896355945829) in
+  let z4 = buf_set_u64(b, o + 32, 7886488383309048944) in
   let z5 = mh_sb_u64(b, o + 40, 0, 1) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_f1 into arena at o.
 effect(mmap) fn mgsp_p_f1(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8030604434708001583, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7811264251617830250, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8391184067367887471, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 3273106896355945829, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7886488383309048944, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 499984576047, 6) in
+  let z0 = buf_set_u64(b, o + 0, 8030604434708001583) in
+  let z1 = buf_set_u64(b, o + 8, 7811264251617830250) in
+  let z2 = buf_set_u64(b, o + 16, 8391184067367887471) in
+  let z3 = buf_set_u64(b, o + 24, 3273106896355945829) in
+  let z4 = buf_set_u64(b, o + 32, 7886488383309048944) in
+  let z5 = buf_set_u64(b, o + 38, 32766989175844210) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_f2 into arena at o.
 effect(mmap) fn mgsp_p_f2(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7165064483142201903, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 107, 2) in
+  let z0 = buf_set_u64(b, o + 0, 7165064483142201903) in
+  let z1 = buf_set_u64(b, o + 2, 30227152715607669) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_f3 into arena at o.
 effect(mmap) fn mgsp_p_f3(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8028905689209401135, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7310595060593877346, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8083236106061819245, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 3417513515029913964, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 3419479399071905123, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 3275358720903506274, 8) in
-  let z6 = mh_sb_u64(b, o + 48, 29400040651782515, 8) in
+  let z0 = buf_set_u64(b, o + 0, 8028905689209401135) in
+  let z1 = buf_set_u64(b, o + 8, 7310595060593877346) in
+  let z2 = buf_set_u64(b, o + 16, 8083236106061819245) in
+  let z3 = buf_set_u64(b, o + 24, 3417513515029913964) in
+  let z4 = buf_set_u64(b, o + 32, 3419479399071905123) in
+  let z5 = buf_set_u64(b, o + 40, 3275358720903506274) in
+  let z6 = buf_set_u64(b, o + 48, 29400040651782515) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_f4 into arena at o.
 effect(mmap) fn mgsp_p_f4(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7955998172649846063, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 1953064751, 5) in
+  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in
+  let z1 = buf_set_u64(b, o + 5, 32766989196749154) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_f5 into arena at o.
 effect(mmap) fn mgsp_p_f5(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7955998172649846063, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 118074815309359, 7) in
+  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in
+  let z1 = buf_set_u64(b, o + 7, 30227152719196014) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_f6 into arena at o.
 effect(mmap) fn mgsp_p_f6(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7955998172649846063, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 6842159, 4) in
+  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in
+  let z1 = buf_set_u64(b, o + 4, 29386850991432239) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_f7 into arena at o.
 effect(mmap) fn mgsp_p_f7(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7955998172649846063, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 3706022037793894447, 8) in
+  let z0 = buf_set_u64(b, o + 0, 7955998172649846063) in
+  let z1 = buf_set_u64(b, o + 8, 3706022037793894447) in
   let z2 = mh_sb_u64(b, o + 16, 0, 1) in
   (z0 + z1 + z2) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_f8 into arena at o.
 effect(mmap) fn mgsp_p_f8(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8101259051840665135, 8) in
+  let z0 = buf_set_u64(b, o + 0, 8101259051840665135) in
   let z1 = mh_sb_u64(b, o + 8, 0, 1) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_ok into arena at o.
 effect(mmap) fn mgsp_p_ok(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 6073464047113158989, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 5931345451928867679, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 4419236605366912581, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 4425753243449246032, 8) in
+  let z0 = buf_set_u64(b, o + 0, 6073464047113158989) in
+  let z1 = buf_set_u64(b, o + 8, 5931345451928867679) in
+  let z2 = buf_set_u64(b, o + 16, 4419236605366912581) in
+  let z3 = buf_set_u64(b, o + 24, 4425753243449246032) in
   let z4 = mh_sb_u64(b, o + 32, 0, 1) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_fail into arena at o.
 effect(mmap) fn mgsp_p_fail(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 6073464047113158989, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 5931345451928867679, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 4419236605366912581, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 4425753243331150150, 8) in
+  let z0 = buf_set_u64(b, o + 0, 6073464047113158989) in
+  let z1 = buf_set_u64(b, o + 8, 5931345451928867679) in
+  let z2 = buf_set_u64(b, o + 16, 4419236605366912581) in
+  let z3 = buf_set_u64(b, o + 24, 4425753243331150150) in
   let z4 = mh_sb_u64(b, o + 32, 0, 1) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_tot into arena at o.
 effect(mmap) fn mgsp_p_tot(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7598543892943747375, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 4024174, 4) in
+  let z0 = buf_set_u64(b, o + 0, 7598543892943747375) in
+  let z1 = buf_set_u64(b, o + 4, 17283697492587369) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for mgsp_p_err into arena at o.
 effect(mmap) fn mgsp_p_err(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7811882149972431429, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7960520455417849645, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7596559257364868451, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 8533873931054245991, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7454127125003070561, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 2675, 3) in
+  let z0 = buf_set_u64(b, o + 0, 7811882149972431429) in
+  let z1 = buf_set_u64(b, o + 8, 7960520455417849645) in
+  let z2 = buf_set_u64(b, o + 16, 7596559257364868451) in
+  let z3 = buf_set_u64(b, o + 24, 8533873931054245991) in
+  let z4 = buf_set_u64(b, o + 32, 7454127125003070561) in
+  let z5 = buf_set_u64(b, o + 35, 2941637904900196) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Initializes all --mail-git-sync-preflight static strings in arena [32768..34815].
@@ -1585,141 +1585,141 @@ effect(mmap, openat, read, write, close) fn mgsp_run_preflight(b:int) -> int =
 
 /// Writes NUL-terminated literal for sgcp_p_flag into arena at o.
 effect(mmap) fn sgcp_p_flag(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7449361081668152621, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7310028485419281765, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 127991760383078, 7) in
+  let z0 = buf_set_u64(b, o + 0, 7449361081668152621) in
+  let z1 = buf_set_u64(b, o + 8, 7310028485419281765) in
+  let z2 = buf_set_u64(b, o + 15, 32765890658068069) in
   (z0 + z1 + z2) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f0 into arena at o.
 effect(mmap) fn sgcp_p_f0(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8083789150947731297, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7023696192754773103, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 27757, 3) in
+  let z0 = buf_set_u64(b, o + 0, 8243121340625743663) in
+  let z1 = buf_set_u64(b, o + 8, 8245937480771200374) in
+  let z2 = buf_set_u64(b, o + 16, 8083789150947731297) in
+  let z3 = buf_set_u64(b, o + 24, 7023696192754773103) in
+  let z4 = buf_set_u64(b, o + 27, 30519562897095011) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f1 into arena at o.
 effect(mmap) fn sgcp_p_f1(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7074982834416740193, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7017502600902700649, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7308908387107170403, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 2037395058, 5) in
+  let z0 = buf_set_u64(b, o + 0, 8243121340625743663) in
+  let z1 = buf_set_u64(b, o + 8, 8245937480771200374) in
+  let z2 = buf_set_u64(b, o + 16, 7074982834416740193) in
+  let z3 = buf_set_u64(b, o + 24, 7017502600902700649) in
+  let z4 = buf_set_u64(b, o + 32, 7308908387107170403) in
+  let z5 = buf_set_u64(b, o + 37, 34181816972045941) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f2 into arena at o.
 effect(mmap) fn sgcp_p_f2(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7091318039309809199, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 3274791438451569455, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 3271134372583928947, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7017502600902697831, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7308908387107170403, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 121424956763762, 7) in
+  let z0 = buf_set_u64(b, o + 0, 7091318039309809199) in
+  let z1 = buf_set_u64(b, o + 8, 3274791438451569455) in
+  let z2 = buf_set_u64(b, o + 16, 3271134372583928947) in
+  let z3 = buf_set_u64(b, o + 24, 7017502600902697831) in
+  let z4 = buf_set_u64(b, o + 32, 7308908387107170403) in
+  let z5 = buf_set_u64(b, o + 39, 31084788931523173) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f3 into arena at o.
 effect(mmap) fn sgcp_p_f3(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7165064483208001071, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 107, 2) in
+  let z0 = buf_set_u64(b, o + 0, 7165064483208001071) in
+  let z1 = buf_set_u64(b, o + 2, 30227152715608673) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f4 into arena at o.
 effect(mmap) fn sgcp_p_f4(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8751390605029044271, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8315463708058201971, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8097302154053772127, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 28554821421458802, 8) in
+  let z0 = buf_set_u64(b, o + 0, 8751390605029044271) in
+  let z1 = buf_set_u64(b, o + 8, 8315463708058201971) in
+  let z2 = buf_set_u64(b, o + 16, 8097302154053772127) in
+  let z3 = buf_set_u64(b, o + 24, 28554821421458802) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f5 into arena at o.
 effect(mmap) fn sgcp_p_f5(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7308549874410221615, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 478459881837, 6) in
+  let z0 = buf_set_u64(b, o + 0, 7308549874410221615) in
+  let z1 = buf_set_u64(b, o + 6, 31356346816095597) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f6 into arena at o.
 effect(mmap) fn sgcp_p_f6(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8246143021833416751, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7867618616310723429, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 521610947941, 6) in
+  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in
+  let z1 = buf_set_u64(b, o + 8, 7867618616310723429) in
+  let z2 = buf_set_u64(b, o + 14, 34184295084289327) in
   (z0 + z1 + z2) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f7 into arena at o.
 effect(mmap) fn sgcp_p_f7(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8246143021833416751, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 7579388240159011685, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 111, 2) in
+  let z0 = buf_set_u64(b, o + 0, 8246143021833416751) in
+  let z1 = buf_set_u64(b, o + 8, 7579388240159011685) in
+  let z2 = buf_set_u64(b, o + 10, 31359374701262195) in
   (z0 + z1 + z2) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f8 into arena at o.
 effect(mmap) fn sgcp_p_f8(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7074982834416740193, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7957990805458611817, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7453010313414537261, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 7453010326082319149, 8) in
-  let z6 = mh_sb_u64(b, o + 48, 133522721564461, 7) in
+  let z0 = buf_set_u64(b, o + 0, 8243121340625743663) in
+  let z1 = buf_set_u64(b, o + 8, 8245937480771200374) in
+  let z2 = buf_set_u64(b, o + 16, 7074982834416740193) in
+  let z3 = buf_set_u64(b, o + 24, 7957990805458611817) in
+  let z4 = buf_set_u64(b, o + 32, 7453010313414537261) in
+  let z5 = buf_set_u64(b, o + 40, 7453010326082319149) in
+  let z6 = buf_set_u64(b, o + 47, 34181816720502119) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f9 into arena at o.
 effect(mmap) fn sgcp_p_f9(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 7074982834416740193, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7162256579380604521, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 7593469620882910580, 8) in
-  let z5 = mh_sb_u64(b, o + 40, 7598258020009651565, 8) in
-  let z6 = mh_sb_u64(b, o + 48, 521573136756, 6) in
+  let z0 = buf_set_u64(b, o + 0, 8243121340625743663) in
+  let z1 = buf_set_u64(b, o + 8, 8245937480771200374) in
+  let z2 = buf_set_u64(b, o + 16, 7074982834416740193) in
+  let z3 = buf_set_u64(b, o + 24, 7162256579380604521) in
+  let z4 = buf_set_u64(b, o + 32, 7593469620882910580) in
+  let z5 = buf_set_u64(b, o + 40, 7598258020009651565) in
+  let z6 = buf_set_u64(b, o + 46, 34181817090468210) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f10 into arena at o.
 effect(mmap) fn sgcp_p_f10(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7091318039309809199, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 3274791438451569455, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 3271134372583928947, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 25447, 3) in
+  let z0 = buf_set_u64(b, o + 0, 7091318039309809199) in
+  let z1 = buf_set_u64(b, o + 8, 3274791438451569455) in
+  let z2 = buf_set_u64(b, o + 16, 3271134372583928947) in
+  let z3 = buf_set_u64(b, o + 19, 27979467366818162) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_f11 into arena at o.
 effect(mmap) fn sgcp_p_f11(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 7453294859359712815, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8243121340608966447, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8245937480771200374, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 109294794401633, 7) in
+  let z0 = buf_set_u64(b, o + 0, 7453294859359712815) in
+  let z1 = buf_set_u64(b, o + 8, 8243121340608966447) in
+  let z2 = buf_set_u64(b, o + 16, 8245937480771200374) in
+  let z3 = buf_set_u64(b, o + 23, 27979467366818162) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_ok into arena at o.
 effect(mmap) fn sgcp_p_ok(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 6864971552875566163, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 5496156615090324295, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 5999164402971461449, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 263795449939, 6) in
+  let z0 = buf_set_u64(b, o + 0, 6864971552875566163) in
+  let z1 = buf_set_u64(b, o + 8, 5496156615090324295) in
+  let z2 = buf_set_u64(b, o + 16, 5999164402971461449) in
+  let z3 = buf_set_u64(b, o + 22, 17288098607223617) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_fail into arena at o.
 effect(mmap) fn sgcp_p_fail(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 6864971552875566163, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 5496156615090324295, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 5278577467475904329, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 263795449932, 6) in
+  let z0 = buf_set_u64(b, o + 0, 6864971552875566163) in
+  let z1 = buf_set_u64(b, o + 8, 5496156615090324295) in
+  let z2 = buf_set_u64(b, o + 16, 5278577467475904329) in
+  let z3 = buf_set_u64(b, o + 22, 17288098606762305) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_tot into arena at o.
 effect(mmap) fn sgcp_p_tot(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8319108854095950127, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 1030188649, 5) in
+  let z0 = buf_set_u64(b, o + 0, 8319108854095950127) in
+  let z1 = buf_set_u64(b, o + 5, 17283697492587369) in
   (z0 + z1) & 0;
 
 /// Writes NUL-terminated literal for sgcp_p_err into arena at o.
 effect(mmap) fn sgcp_p_err(b:int, o:int) -> int =
-  let z0 = mh_sb_u64(b, o + 0, 8245937480550994501, 8) in
-  let z1 = mh_sb_u64(b, o + 8, 8083226200994309985, 8) in
-  let z2 = mh_sb_u64(b, o + 16, 8388068008465425778, 8) in
-  let z3 = mh_sb_u64(b, o + 24, 7596553832753602618, 8) in
-  let z4 = mh_sb_u64(b, o + 32, 2941637904900196, 8) in
+  let z0 = buf_set_u64(b, o + 0, 8245937480550994501) in
+  let z1 = buf_set_u64(b, o + 8, 8083226200994309985) in
+  let z2 = buf_set_u64(b, o + 16, 8388068008465425778) in
+  let z3 = buf_set_u64(b, o + 24, 7596553832753602618) in
+  let z4 = buf_set_u64(b, o + 32, 2941637904900196) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Initializes all --storage-gc-preflight static strings in arena [34816..37887].
@@ -1776,71 +1776,71 @@ effect(mmap, openat, read, write, close) fn sgcp_run_preflight(b:int) -> int =
 
 /// Writes NUL-terminated literal for ict_s_flag into arena at o.
 effect(mmap) fn ict_s_flag(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7161113929289641261, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8243116143710922088, 8) in
+  let w0 = buf_set_u64(b, o + 0, 7161113929289641261) in
+  let w1 = buf_set_u64(b, o + 8, 8243116143710922088) in
   let w2 = mh_sb_u64(b, o + 16, 0, 1) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_s_st into arena at o.
 effect(mmap) fn ict_s_st(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7161113929289641261, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8243116143710922088, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8315180270263563053, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 116, 2) in
+  let w0 = buf_set_u64(b, o + 0, 7161113929289641261) in
+  let w1 = buf_set_u64(b, o + 8, 8243116143710922088) in
+  let w2 = buf_set_u64(b, o + 16, 8315180270263563053) in
+  let w3 = buf_set_u64(b, o + 18, 32777976880196709) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_s_dry into arena at o.
 effect(mmap) fn ict_s_dry(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8462876649416043821, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 110, 2) in
+  let w0 = buf_set_u64(b, o + 0, 8462876649416043821) in
+  let w1 = buf_set_u64(b, o + 2, 31091380687827556) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_cpd into arena at o.
 effect(mmap) fn ict_s_cpd(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 3272818841408974125, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8244230738982957680, 8) in
+  let w0 = buf_set_u64(b, o + 0, 3272818841408974125) in
+  let w1 = buf_set_u64(b, o + 8, 8244230738982957680) in
   let w2 = mh_sb_u64(b, o + 16, 0, 1) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_s_polf into arena at o.
 effect(mmap) fn ict_s_polf(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8746950815730642221, 8) in
+  let w0 = buf_set_u64(b, o + 0, 8746950815730642221) in
   let w1 = mh_sb_u64(b, o + 8, 0, 1) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_sout into arena at o.
 effect(mmap) fn ict_s_sout(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 3271148666268888365, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7632239, 4) in
+  let w0 = buf_set_u64(b, o + 0, 3271148666268888365) in
+  let w1 = buf_set_u64(b, o + 4, 32780217661879393) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_dpol into arena at o.
 effect(mmap) fn ict_s_dpol(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8243121340625743663, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8245937480771200374, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8083789150947731297, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 7023696192754773103, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 27757, 3) in
+  let w0 = buf_set_u64(b, o + 0, 8243121340625743663) in
+  let w1 = buf_set_u64(b, o + 8, 8245937480771200374) in
+  let w2 = buf_set_u64(b, o + 16, 8083789150947731297) in
+  let w3 = buf_set_u64(b, o + 24, 7023696192754773103) in
+  let w4 = buf_set_u64(b, o + 27, 30519562897095011) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 /// Writes NUL-terminated literal for ict_s_dstt into arena at o.
 effect(mmap) fn ict_s_dstt(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7091318039309809199, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 3274791438451569455, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 3271134372583928947, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 7017502600902697831, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 7308908387107170403, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 121424956763762, 7) in
+  let w0 = buf_set_u64(b, o + 0, 7091318039309809199) in
+  let w1 = buf_set_u64(b, o + 8, 3274791438451569455) in
+  let w2 = buf_set_u64(b, o + 16, 3271134372583928947) in
+  let w3 = buf_set_u64(b, o + 24, 7017502600902697831) in
+  let w4 = buf_set_u64(b, o + 32, 7308908387107170403) in
+  let w5 = buf_set_u64(b, o + 39, 31084788931523173) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for ict_s_dlck into arena at o.
 effect(mmap) fn ict_s_dlck(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7165064483208001071, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8243124926671957867, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 7306916064555987757, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 7146490681230583597, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 7959395654770910049, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 30227152715543141, 8) in
+  let w0 = buf_set_u64(b, o + 0, 7165064483208001071) in
+  let w1 = buf_set_u64(b, o + 8, 8243124926671957867) in
+  let w2 = buf_set_u64(b, o + 16, 7306916064555987757) in
+  let w3 = buf_set_u64(b, o + 24, 7146490681230583597) in
+  let w4 = buf_set_u64(b, o + 32, 7959395654770910049) in
+  let w5 = buf_set_u64(b, o + 40, 30227152715543141) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for ict_s_dproc into arena at o.
@@ -1850,66 +1850,66 @@ effect(mmap) fn ict_s_dproc(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for ict_s_minf into arena at o.
 effect(mmap) fn ict_s_minf(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8027224784920472879, 8) in
+  let w0 = buf_set_u64(b, o + 0, 8027224784920472879) in
   let w1 = mh_sb_u64(b, o + 8, 0, 1) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_pmem into arena at o.
 effect(mmap) fn ict_s_pmem(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8247625232059363375, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8751179541578067813, 8) in
+  let w0 = buf_set_u64(b, o + 0, 8247625232059363375) in
+  let w1 = buf_set_u64(b, o + 8, 8751179541578067813) in
   let w2 = mh_sb_u64(b, o + 16, 0, 1) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_s_pio into arena at o.
 effect(mmap) fn ict_s_pio(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8247625232059363375, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 1869164389, 5) in
+  let w0 = buf_set_u64(b, o + 0, 8247625232059363375) in
+  let w1 = buf_set_u64(b, o + 5, 31359374701262195) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_vfs into arena at o.
 effect(mmap) fn ict_s_vfs(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 3417517638416954159, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7521962882069915254, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8463235004308152165, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 25970, 3) in
+  let w0 = buf_set_u64(b, o + 0, 3417517638416954159) in
+  let w1 = buf_set_u64(b, o + 8, 7521962882069915254) in
+  let w2 = buf_set_u64(b, o + 16, 8463235004308152165) in
+  let w3 = buf_set_u64(b, o + 19, 28554821421458802) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_s_sec into arena at o.
 effect(mmap) fn ict_s_sec(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 16451328619672671, 8) in
+  let w0 = buf_set_u64(b, o + 0, 7307199665338806121) in
+  let w1 = buf_set_u64(b, o + 8, 16451328619672671) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_r0 into arena at o.
 effect(mmap) fn ict_s_r0(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199665335529321, 8) in
+  let w0 = buf_set_u64(b, o + 0, 7307199665335529321) in
   let w1 = mh_sb_u64(b, o + 8, 0, 1) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_r1 into arena at o.
 effect(mmap) fn ict_s_r1(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199665335529321, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7017849999419597613, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 25972, 3) in
+  let w0 = buf_set_u64(b, o + 0, 7307199665335529321) in
+  let w1 = buf_set_u64(b, o + 8, 7017849999419597613) in
+  let w2 = buf_set_u64(b, o + 11, 28556934293054574) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_s_r2 into arena at o.
 effect(mmap) fn ict_s_r2(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199665335529321, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 431315970093, 6) in
+  let w0 = buf_set_u64(b, o + 0, 7307199665335529321) in
+  let w1 = buf_set_u64(b, o + 6, 28266723416040808) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_r3 into arena at o.
 effect(mmap) fn ict_s_r3(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7234297702172615010, 8) in
+  let w0 = buf_set_u64(b, o + 0, 7234297702172615010) in
   let w1 = mh_sb_u64(b, o + 8, 0, 1) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_r4 into arena at o.
 effect(mmap) fn ict_s_r4(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8227365626678437229, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 120299373486949, 7) in
+  let w0 = buf_set_u64(b, o + 0, 8227365626678437229) in
+  let w1 = buf_set_u64(b, o + 7, 30796639612659058) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_true into arena at o.
@@ -1924,28 +1924,28 @@ effect(mmap) fn ict_s_false(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for ict_s_err into arena at o.
 effect(mmap) fn ict_s_err(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8533873931052012101, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7578763365081246817, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 3271135480399474031, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 8241904468764816756, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 684903, 4) in
+  let w0 = buf_set_u64(b, o + 0, 8533873931052012101) in
+  let w1 = buf_set_u64(b, o + 8, 7578763365081246817) in
+  let w2 = buf_set_u64(b, o + 16, 3271135480399474031) in
+  let w3 = buf_set_u64(b, o + 24, 8241904468764816756) in
+  let w4 = buf_set_u64(b, o + 28, 2941637904900210) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 /// Writes NUL-terminated literal for ict_s_stok into arena at o.
 effect(mmap) fn ict_s_stok(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 4992314134522449737, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 6007610885555967071, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 4419248691589041221, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 4425753243449246032, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 171454264, 5) in
+  let w0 = buf_set_u64(b, o + 0, 4992314134522449737) in
+  let w1 = buf_set_u64(b, o + 8, 6007610885555967071) in
+  let w2 = buf_set_u64(b, o + 16, 4419248691589041221) in
+  let w3 = buf_set_u64(b, o + 24, 4425753243449246032) in
+  let w4 = buf_set_u64(b, o + 29, 2876525225274223) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 /// Writes NUL-terminated literal for ict_s_stfail into arena at o.
 effect(mmap) fn ict_s_stfail(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 4992314134522449737, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 6007610885555967071, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 4419248691589041221, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 4425753243331150150, 8) in
+  let w0 = buf_set_u64(b, o + 0, 4992314134522449737) in
+  let w1 = buf_set_u64(b, o + 8, 6007610885555967071) in
+  let w2 = buf_set_u64(b, o + 16, 4419248691589041221) in
+  let w3 = buf_set_u64(b, o + 24, 4425753243331150150) in
   let w4 = mh_sb_u64(b, o + 32, 0, 1) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
@@ -1961,14 +1961,14 @@ effect(mmap) fn ict_s_tmp(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for ict_s_mtot into arena at o.
 effect(mmap) fn ict_s_mtot(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7809651250343798093, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 58, 2) in
+  let w0 = buf_set_u64(b, o + 0, 7809651250343798093) in
+  let w1 = buf_set_u64(b, o + 2, 16444714470298733) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_mavl into arena at o.
 effect(mmap) fn ict_s_mavl(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7811882189182559565, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 250809705057, 6) in
+  let w0 = buf_set_u64(b, o + 0, 7811882189182559565) in
+  let w1 = buf_set_u64(b, o + 6, 16437064830643305) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_s_full into arena at o.
@@ -1988,191 +1988,191 @@ effect(mmap) fn ict_s_avg10(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for ict_k_en into arena at o.
 effect(mmap) fn ict_k_en(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 28259013852491365, 8) in
+  let w0 = buf_set_u64(b, o + 0, 28259013852491365) in
   (w0) & 0;
 
 /// Writes NUL-terminated literal for ict_k_cv into arena at o.
 effect(mmap) fn ict_k_cv(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7160568816452202345, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7310028700201280353, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 435711996787, 6) in
+  let w0 = buf_set_u64(b, o + 0, 7160568816452202345) in
+  let w1 = buf_set_u64(b, o + 8, 7310028700201280353) in
+  let w2 = buf_set_u64(b, o + 14, 28554821421458802) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_k_bv into arena at o.
 effect(mmap) fn ict_k_bv(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7234297702172615010, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7161114144104937055, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8319104478869415272, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 6648437, 4) in
+  let w0 = buf_set_u64(b, o + 0, 7234297702172615010) in
+  let w1 = buf_set_u64(b, o + 8, 7161114144104937055) in
+  let w2 = buf_set_u64(b, o + 16, 8319104478869415272) in
+  let w3 = buf_set_u64(b, o + 20, 28554821421458802) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_k_rv into arena at o.
 effect(mmap) fn ict_k_rv(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 6876268073215812978, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7521962882069915254, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8463235004308152165, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 25970, 3) in
+  let w0 = buf_set_u64(b, o + 0, 6876268073215812978) in
+  let w1 = buf_set_u64(b, o + 8, 7521962882069915254) in
+  let w2 = buf_set_u64(b, o + 16, 8463235004308152165) in
+  let w3 = buf_set_u64(b, o + 19, 28554821421458802) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_k_cma into arena at o.
 effect(mmap) fn ict_k_cma(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7022907731433057631, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8097302171216866409, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 128017496240741, 7) in
+  let w0 = buf_set_u64(b, o + 0, 7307199665338806121) in
+  let w1 = buf_set_u64(b, o + 8, 7022907731433057631) in
+  let w2 = buf_set_u64(b, o + 16, 8097302171216866409) in
+  let w3 = buf_set_u64(b, o + 23, 32772479037629808) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_k_cmf into arena at o.
 effect(mmap) fn ict_k_cmf(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7882826979590892895, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 7812748536129876591, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 7455253295577395295, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 12337, 3) in
+  let w0 = buf_set_u64(b, o + 0, 7307199665338806121) in
+  let w1 = buf_set_u64(b, o + 8, 7882826979590892895) in
+  let w2 = buf_set_u64(b, o + 16, 7812748536129876591) in
+  let w3 = buf_set_u64(b, o + 24, 7455253295577395295) in
+  let w4 = buf_set_u64(b, o + 27, 13565119319596905) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 /// Writes NUL-terminated literal for ict_k_cis into arena at o.
 effect(mmap) fn ict_k_cis(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 6876831014613249375, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 7598540551330033523, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 52988747342175, 7) in
+  let w0 = buf_set_u64(b, o + 0, 7307199665338806121) in
+  let w1 = buf_set_u64(b, o + 8, 6876831014613249375) in
+  let w2 = buf_set_u64(b, o + 16, 7598540551330033523) in
+  let w3 = buf_set_u64(b, o + 23, 13565119319596905) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_k_hma into arena at o.
 effect(mmap) fn ict_k_hma(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7596833031364503647, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 7020101786482597742, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 7165901490411105378, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 7630437, 4) in
+  let w0 = buf_set_u64(b, o + 0, 7307199665338806121) in
+  let w1 = buf_set_u64(b, o + 8, 7596833031364503647) in
+  let w2 = buf_set_u64(b, o + 16, 7020101786482597742) in
+  let w3 = buf_set_u64(b, o + 24, 7165901490411105378) in
+  let w4 = buf_set_u64(b, o + 28, 32772479037629808) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 /// Writes NUL-terminated literal for ict_k_hmf into arena at o.
 effect(mmap) fn ict_k_hmf(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199665338806121, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7020372279061080159, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8751179541578080120, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 8318253431034046047, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 13565119319596905, 8) in
+  let w0 = buf_set_u64(b, o + 0, 7307199665338806121) in
+  let w1 = buf_set_u64(b, o + 8, 7020372279061080159) in
+  let w2 = buf_set_u64(b, o + 16, 8751179541578080120) in
+  let w3 = buf_set_u64(b, o + 24, 8318253431034046047) in
+  let w4 = buf_set_u64(b, o + 32, 13565119319596905) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 /// Writes NUL-terminated literal for ict_k_rba into arena at o.
 effect(mmap) fn ict_k_rba(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 6876268073215812978, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8530204135791551842, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 6874019576048019809, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 32772479037629808, 8) in
+  let w0 = buf_set_u64(b, o + 0, 6876268073215812978) in
+  let w1 = buf_set_u64(b, o + 8, 8530204135791551842) in
+  let w2 = buf_set_u64(b, o + 16, 6874019576048019809) in
+  let w3 = buf_set_u64(b, o + 24, 32772479037629808) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_k_rla into arena at o.
 effect(mmap) fn ict_k_rla(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 6876268073215812978, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7593480607308935020, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 7308602659506905452, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 7815265288616832877, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 8530204075729379180, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 3158375, 4) in
+  let w0 = buf_set_u64(b, o + 0, 6876268073215812978) in
+  let w1 = buf_set_u64(b, o + 8, 7593480607308935020) in
+  let w2 = buf_set_u64(b, o + 16, 7308602659506905452) in
+  let w3 = buf_set_u64(b, o + 24, 7815265288616832877) in
+  let w4 = buf_set_u64(b, o + 32, 8530204075729379180) in
+  let w5 = buf_set_u64(b, o + 36, 13565119319596905) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for ict_k_rmf into arena at o.
 effect(mmap) fn ict_k_rmf(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 6876268073215812978, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7376748247058834797, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 6875153232632245365, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 206987294305, 6) in
+  let w0 = buf_set_u64(b, o + 0, 6876268073215812978) in
+  let w1 = buf_set_u64(b, o + 8, 7376748247058834797) in
+  let w2 = buf_set_u64(b, o + 16, 6875153232632245365) in
+  let w3 = buf_set_u64(b, o + 22, 13565119319596905) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_k_con into arena at o.
 effect(mmap) fn ict_k_con(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8391722768054251363, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7160564430905112169, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 7881707676435506017, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 1936026736, 5) in
+  let w0 = buf_set_u64(b, o + 0, 8391722768054251363) in
+  let w1 = buf_set_u64(b, o + 8, 7160564430905112169) in
+  let w2 = buf_set_u64(b, o + 16, 7881707676435506017) in
+  let w3 = buf_set_u64(b, o + 21, 32481138738815347) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_k_strk into arena at o.
 effect(mmap) fn ict_k_strk(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7521962882069653794, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7737577177053618021, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 34, 2) in
+  let w0 = buf_set_u64(b, o + 0, 7521962882069653794) in
+  let w1 = buf_set_u64(b, o + 8, 7737577177053618021) in
+  let w2 = buf_set_u64(b, o + 10, 9688215266161779) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_k_bstrk into arena at o.
 effect(mmap) fn ict_k_bstrk(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7305804385234280994, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7737577177053618020, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 34, 2) in
+  let w0 = buf_set_u64(b, o + 0, 7305804385234280994) in
+  let w1 = buf_set_u64(b, o + 8, 7737577177053618020) in
+  let w2 = buf_set_u64(b, o + 10, 9688215266161779) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_j_0 into arena at o.
 effect(mmap) fn ict_j_0(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7306930285074129531, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 3809892, 4) in
+  let w0 = buf_set_u64(b, o + 0, 7306930285074129531) in
+  let w1 = buf_set_u64(b, o + 4, 16363363242569313) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_j_1 into arena at o.
 effect(mmap) fn ict_j_1(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7161114144038003244, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7018141438804190568, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 3809899, 4) in
+  let w0 = buf_set_u64(b, o + 0, 7161114144038003244) in
+  let w1 = buf_set_u64(b, o + 8, 7018141438804190568) in
+  let w2 = buf_set_u64(b, o + 12, 16363393240101492) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_j_2 into arena at o.
 effect(mmap) fn ict_j_2(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7598540551497523756, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8530204058448786271, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 249681686887, 6) in
+  let w0 = buf_set_u64(b, o + 0, 7598540551497523756) in
+  let w1 = buf_set_u64(b, o + 8, 8530204058448786271) in
+  let w2 = buf_set_u64(b, o + 14, 16363139031856737) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_j_3 into arena at o.
 effect(mmap) fn ict_j_3(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8530204092674155052, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 6874019576048019809, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 2482730676327179632, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 58, 2) in
+  let w0 = buf_set_u64(b, o + 0, 8530204092674155052) in
+  let w1 = buf_set_u64(b, o + 8, 6874019576048019809) in
+  let w2 = buf_set_u64(b, o + 16, 2482730676327179632) in
+  let w3 = buf_set_u64(b, o + 18, 16363432112907122) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_j_4 into arena at o.
 effect(mmap) fn ict_j_4(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8751179541578064428, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7815265288348463199, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 2463523316609146732, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 58, 2) in
+  let w0 = buf_set_u64(b, o + 0, 8751179541578064428) in
+  let w1 = buf_set_u64(b, o + 8, 7815265288348463199) in
+  let w2 = buf_set_u64(b, o + 16, 2463523316609146732) in
+  let w3 = buf_set_u64(b, o + 18, 16363139031856737) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for ict_j_5 into arena at o.
 effect(mmap) fn ict_j_5(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8746950815730639404, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7020092993276951074, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 63919387665262, 7) in
+  let w0 = buf_set_u64(b, o + 0, 8746950815730639404) in
+  let w1 = buf_set_u64(b, o + 8, 7020092993276951074) in
+  let w2 = buf_set_u64(b, o + 15, 16363363242307169) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for ict_j_6 into arena at o.
 effect(mmap) fn ict_j_6(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7161114144038003244, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 975332712, 5) in
+  let w0 = buf_set_u64(b, o + 0, 7161114144038003244) in
+  let w1 = buf_set_u64(b, o + 5, 16363367587602787) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_j_7 into arena at o.
 effect(mmap) fn ict_j_7(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7593469620882907692, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 3809901, 4) in
+  let w0 = buf_set_u64(b, o + 0, 7593469620882907692) in
+  let w1 = buf_set_u64(b, o + 4, 16363401963990115) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_j_8 into arena at o.
 effect(mmap) fn ict_j_8(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8030869648866159741, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 574235246, 5) in
+  let w0 = buf_set_u64(b, o + 0, 8030869648866159741) in
+  let w1 = buf_set_u64(b, o + 5, 9634068764259169) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for ict_j_9 into arena at o.
 effect(mmap) fn ict_j_9(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7882821499124591650, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7383126212337082977, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 6874015182295883635, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 7310034283893453424, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 14882, 3) in
+  let w0 = buf_set_u64(b, o + 0, 7882821499124591650) in
+  let w1 = buf_set_u64(b, o + 8, 7383126212337082977) in
+  let w2 = buf_set_u64(b, o + 16, 6874015182295883635) in
+  let w3 = buf_set_u64(b, o + 24, 7310034283893453424) in
+  let w4 = buf_set_u64(b, o + 27, 16363367756559219) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 /// Writes NUL-terminated literal for ict_j_10 into arena at o.
@@ -2927,109 +2927,109 @@ effect(mmap, write) fn ict_selftest(ib:int) -> int =
 
 /// Writes NUL-terminated literal for mps_s_flag into arena at o.
 effect(mmap) fn mps_s_flag(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 3273677633290579245, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 3271705053243532656, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 3271705053293016179, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 25447, 3) in
+  let w0 = buf_set_u64(b, o + 0, 3273677633290579245) in
+  let w1 = buf_set_u64(b, o + 8, 3271705053243532656) in
+  let w2 = buf_set_u64(b, o + 16, 3271705053293016179) in
+  let w3 = buf_set_u64(b, o + 19, 27979467400833383) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for mps_s_st into arena at o.
 effect(mmap) fn mps_s_st(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 3273677633290579245, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 3271705053243532656, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 3271705053293016179, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 8387510539003978599, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 7631717, 4) in
+  let w0 = buf_set_u64(b, o + 0, 3273677633290579245) in
+  let w1 = buf_set_u64(b, o + 8, 3271705053243532656) in
+  let w2 = buf_set_u64(b, o + 16, 3271705053293016179) in
+  let w3 = buf_set_u64(b, o + 24, 8387510539003978599) in
+  let w4 = buf_set_u64(b, o + 28, 32777976880196709) in
   (w0 + w1 + w2 + w3 + w4) & 0;
 
 /// Writes NUL-terminated literal for mps_s_dry into arena at o.
 effect(mmap) fn mps_s_dry(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8462876649416043821, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 110, 2) in
+  let w0 = buf_set_u64(b, o + 0, 8462876649416043821) in
+  let w1 = buf_set_u64(b, o + 2, 31091380687827556) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for mps_s_croot into arena at o.
 effect(mmap) fn mps_s_croot(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 3272818841408974125, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 1953460082, 5) in
+  let w0 = buf_set_u64(b, o + 0, 3272818841408974125) in
+  let w1 = buf_set_u64(b, o + 5, 32773621746068323) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for mps_s_caps into arena at o.
 effect(mmap) fn mps_s_caps(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7091318039309809199, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 3274791438451569455, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 3271134372583928947, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 8534149106248934247, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 8318255590379450981, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 1936026741, 5) in
+  let w0 = buf_set_u64(b, o + 0, 7091318039309809199) in
+  let w1 = buf_set_u64(b, o + 8, 3274791438451569455) in
+  let w2 = buf_set_u64(b, o + 16, 3271134372583928947) in
+  let w3 = buf_set_u64(b, o + 24, 8534149106248934247) in
+  let w4 = buf_set_u64(b, o + 32, 8318255590379450981) in
+  let w5 = buf_set_u64(b, o + 37, 32481138823098465) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for mps_s_stg into arena at o.
 effect(mmap) fn mps_s_stg(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7091318039309809199, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 3274791438451569455, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 3271134372583928947, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 8534149106248934247, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 7449363296714060389, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 6778473, 4) in
+  let w0 = buf_set_u64(b, o + 0, 7091318039309809199) in
+  let w1 = buf_set_u64(b, o + 8, 3274791438451569455) in
+  let w2 = buf_set_u64(b, o + 16, 3271134372583928947) in
+  let w3 = buf_set_u64(b, o + 24, 8534149106248934247) in
+  let w4 = buf_set_u64(b, o + 32, 7449363296714060389) in
+  let w5 = buf_set_u64(b, o + 36, 29113321586259059) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for mps_s_bat into arena at o.
 effect(mmap) fn mps_s_bat(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8299623340422689327, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8391100500073149029, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 7162743645905449583, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 8243124913752601133, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 7307199746909810041, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 115, 2) in
+  let w0 = buf_set_u64(b, o + 0, 8299623340422689327) in
+  let w1 = buf_set_u64(b, o + 8, 8391100500073149029) in
+  let w2 = buf_set_u64(b, o + 16, 7162743645905449583) in
+  let w3 = buf_set_u64(b, o + 24, 8243124913752601133) in
+  let w4 = buf_set_u64(b, o + 32, 7307199746909810041) in
+  let w5 = buf_set_u64(b, o + 34, 32481121341301090) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for mps_s_stat into arena at o.
 effect(mmap) fn mps_s_stat(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 32498765033403183, 8) in
+  let w0 = buf_set_u64(b, o + 0, 32498765033403183) in
   (w0) & 0;
 
 /// Writes NUL-terminated literal for mps_s_up into arena at o.
 effect(mmap) fn mps_s_up(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8083227275843891317, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 113723912253029, 7) in
+  let w0 = buf_set_u64(b, o + 0, 8083227275843891317) in
+  let w1 = buf_set_u64(b, o + 7, 29113321536775536) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for mps_s_lv into arena at o.
 effect(mmap) fn mps_s_lv(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 3276769416634920812, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7234304265017255286, 8) in
+  let w0 = buf_set_u64(b, o + 0, 3276769416634920812) in
+  let w1 = buf_set_u64(b, o + 8, 7234304265017255286) in
   let w2 = mh_sb_u64(b, o + 16, 0, 1) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for mps_s_err into arena at o.
 effect(mmap) fn mps_s_err(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8533873931052012101, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7866993741232958561, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 7954887657248552569, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 7022364357823457636, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 2333822476614527335, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 44885832289, 6) in
+  let w0 = buf_set_u64(b, o + 0, 8533873931052012101) in
+  let w1 = buf_set_u64(b, o + 8, 7866993741232958561) in
+  let w2 = buf_set_u64(b, o + 16, 7954887657248552569) in
+  let w3 = buf_set_u64(b, o + 24, 7022364357823457636) in
+  let w4 = buf_set_u64(b, o + 32, 2333822476614527335) in
+  let w5 = buf_set_u64(b, o + 38, 2941637904900195) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for mps_s_stok into arena at o.
 effect(mmap) fn mps_s_stok(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 4994596776713804109, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 6076305082113672270, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 4847948283748370241, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 6000294739445109599, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 8007491754507910484, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 11223541562731, 7) in
+  let w0 = buf_set_u64(b, o + 0, 4994596776713804109) in
+  let w1 = buf_set_u64(b, o + 8, 6076305082113672270) in
+  let w2 = buf_set_u64(b, o + 16, 4847948283748370241) in
+  let w3 = buf_set_u64(b, o + 24, 6000294739445109599) in
+  let w4 = buf_set_u64(b, o + 32, 8007491754507910484) in
+  let w5 = buf_set_u64(b, o + 39, 2873226640059247) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for mps_s_stfail into arena at o.
 effect(mmap) fn mps_s_stfail(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 4994596776713804109, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 6076305082113672270, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 4847948283748370241, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 6000294739445109599, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 8007484014976187732, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 15723, 3) in
+  let w0 = buf_set_u64(b, o + 0, 4994596776713804109) in
+  let w1 = buf_set_u64(b, o + 8, 6076305082113672270) in
+  let w2 = buf_set_u64(b, o + 16, 4847948283748370241) in
+  let w3 = buf_set_u64(b, o + 24, 6000294739445109599) in
+  let w4 = buf_set_u64(b, o + 32, 8007484014976187732) in
+  let w5 = buf_set_u64(b, o + 35, 17288098606762305) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for mps_s_stend into arena at o.
@@ -3039,55 +3039,55 @@ effect(mmap) fn mps_s_stend(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for mps_s_j0 into arena at o.
 effect(mmap) fn mps_s_j0(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7307199746909807227, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 2480464647488298867, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 58, 2) in
+  let w0 = buf_set_u64(b, o + 0, 7307199746909807227) in
+  let w1 = buf_set_u64(b, o + 8, 2480464647488298867) in
+  let w2 = buf_set_u64(b, o + 10, 16363397536051060) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for mps_s_j1 into arena at o.
 effect(mmap) fn mps_s_j1(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7815279654878781996, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7809651250879755109, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 14882, 3) in
+  let w0 = buf_set_u64(b, o + 0, 7815279654878781996) in
+  let w1 = buf_set_u64(b, o + 8, 7809651250879755109) in
+  let w2 = buf_set_u64(b, o + 11, 16363397536051060) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for mps_s_j2 into arena at o.
 effect(mmap) fn mps_s_j2(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8462931624997429804, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 3809902, 4) in
+  let w0 = buf_set_u64(b, o + 0, 8462931624997429804) in
+  let w1 = buf_set_u64(b, o + 4, 16363406461394809) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for mps_s_j3 into arena at o.
 effect(mmap) fn mps_s_j3(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7812726533279982124, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7594873761656364921, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 975332453, 5) in
+  let w0 = buf_set_u64(b, o + 0, 7812726533279982124) in
+  let w1 = buf_set_u64(b, o + 8, 7594873761656364921) in
+  let w2 = buf_set_u64(b, o + 13, 16363363242698345) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for mps_s_j4 into arena at o.
 effect(mmap) fn mps_s_j4(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8746658396942180908, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 4121414033288160628, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 3185796674248653108, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 2466321564810833186, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 7309392147578780013, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 8391100452978648174, 8) in
-  let w6 = mh_sb_u64(b, o + 48, 7162743654613346145, 8) in
-  let w7 = mh_sb_u64(b, o + 56, 34, 2) in
+  let w0 = buf_set_u64(b, o + 0, 8746658396942180908) in
+  let w1 = buf_set_u64(b, o + 8, 4121414033288160628) in
+  let w2 = buf_set_u64(b, o + 16, 3185796674248653108) in
+  let w3 = buf_set_u64(b, o + 24, 2466321564810833186) in
+  let w4 = buf_set_u64(b, o + 32, 7309392147578780013) in
+  let w5 = buf_set_u64(b, o + 40, 8391100452978648174) in
+  let w6 = buf_set_u64(b, o + 48, 7162743654613346145) in
+  let w7 = buf_set_u64(b, o + 50, 9679444002696809) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) & 0;
 
 /// Writes NUL-terminated literal for mps_s_j5 into arena at o.
 effect(mmap) fn mps_s_j5(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7956003884989882924, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7307497714779250535, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 3809907, 4) in
+  let w0 = buf_set_u64(b, o + 0, 7956003884989882924) in
+  let w1 = buf_set_u64(b, o + 8, 7307497714779250535) in
+  let w2 = buf_set_u64(b, o + 12, 16363427667210868) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for mps_s_j6 into arena at o.
 effect(mmap) fn mps_s_j6(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7233184988067602988, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7453010313414537311, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 14882, 3) in
+  let w0 = buf_set_u64(b, o + 0, 7233184988067602988) in
+  let w1 = buf_set_u64(b, o + 8, 7453010313414537311) in
+  let w2 = buf_set_u64(b, o + 11, 16363376278594670) in
   (w0 + w1 + w2) & 0;
 
 /// Writes NUL-terminated literal for mps_s_j7 into arena at o.
@@ -3112,74 +3112,74 @@ effect(mmap) fn mps_s_slash(b:int, o:int) -> int =
 
 /// Writes NUL-terminated literal for mps_s_apply into arena at o.
 effect(mmap) fn mps_s_apply(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 34177702359543085, 8) in
+  let w0 = buf_set_u64(b, o + 0, 34177702359543085) in
   (w0) & 0;
 
 /// Writes NUL-terminated literal for mps_s_lck into arena at o.
 effect(mmap) fn mps_s_lck(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7165064483208001071, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 8243124926671957867, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 7306916064555987757, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 8103798089319671597, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 3343193074437401966, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 1801678700, 5) in
+  let w0 = buf_set_u64(b, o + 0, 7165064483208001071) in
+  let w1 = buf_set_u64(b, o + 8, 8243124926671957867) in
+  let w2 = buf_set_u64(b, o + 16, 7306916064555987757) in
+  let w3 = buf_set_u64(b, o + 24, 8103798089319671597) in
+  let w4 = buf_set_u64(b, o + 32, 3343193074437401966) in
+  let w5 = buf_set_u64(b, o + 37, 30227152715539816) in
   (w0 + w1 + w2 + w3 + w4 + w5) & 0;
 
 /// Writes NUL-terminated literal for mps_s_src into arena at o.
 effect(mmap) fn mps_s_src(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 3343187641640121135, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7633012, 4) in
+  let w0 = buf_set_u64(b, o + 0, 3343187641640121135) in
+  let w1 = buf_set_u64(b, o + 4, 32783537688372082) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for mps_s_man into arena at o.
 effect(mmap) fn mps_s_man(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8315164890018966831, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 121424956763764, 7) in
+  let w0 = buf_set_u64(b, o + 0, 8315164890018966831) in
+  let w1 = buf_set_u64(b, o + 7, 31084788931523699) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for mps_s_mark into arena at o.
 effect(mmap) fn mps_s_mark(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7957689491829973295, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7165919078634054757, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8243121572520406373, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 32783537688307062, 8) in
+  let w0 = buf_set_u64(b, o + 0, 7957689491829973295) in
+  let w1 = buf_set_u64(b, o + 8, 7165919078634054757) in
+  let w2 = buf_set_u64(b, o + 16, 8243121572520406373) in
+  let w3 = buf_set_u64(b, o + 24, 32783537688307062) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for mps_s_ab into arena at o.
 effect(mmap) fn mps_s_ab(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7308901722408182369, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7305808869231635812, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8534995790118154285, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 681061, 4) in
+  let w0 = buf_set_u64(b, o + 0, 7308901722408182369) in
+  let w1 = buf_set_u64(b, o + 8, 7305808869231635812) in
+  let w2 = buf_set_u64(b, o + 16, 8534995790118154285) in
+  let w3 = buf_set_u64(b, o + 20, 2925136708789619) in
   (w0 + w1 + w2 + w3) & 0;
 
 /// Writes NUL-terminated literal for mps_s_mtxt into arena at o.
 effect(mmap) fn mps_s_mtxt(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8083228383996374899, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 7234318610140980594, 8) in
-  let w2 = mh_sb_u64(b, o + 16, 8011185091964204333, 8) in
-  let w3 = mh_sb_u64(b, o + 24, 7165064474618326647, 8) in
-  let w4 = mh_sb_u64(b, o + 32, 3273961234287836011, 8) in
-  let w5 = mh_sb_u64(b, o + 40, 8102082521373763948, 8) in
-  let w6 = mh_sb_u64(b, o + 48, 686444, 4) in
+  let w0 = buf_set_u64(b, o + 0, 8083228383996374899) in
+  let w1 = buf_set_u64(b, o + 8, 7234318610140980594) in
+  let w2 = buf_set_u64(b, o + 16, 8011185091964204333) in
+  let w3 = buf_set_u64(b, o + 24, 7165064474618326647) in
+  let w4 = buf_set_u64(b, o + 32, 3273961234287836011) in
+  let w5 = buf_set_u64(b, o + 40, 8102082521373763948) in
+  let w6 = buf_set_u64(b, o + 44, 2948256416948512) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0;
 
 /// Writes NUL-terminated literal for mps_s_jab into arena at o.
 effect(mmap) fn mps_s_jab(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8026661800422482476, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 249685108078, 6) in
+  let w0 = buf_set_u64(b, o + 0, 8026661800422482476) in
+  let w1 = buf_set_u64(b, o + 6, 16363363243028324) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for mps_s_jap into arena at o.
 effect(mmap) fn mps_s_jap(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 2484135899649090092, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 58, 2) in
+  let w0 = buf_set_u64(b, o + 0, 2484135899649090092) in
+  let w1 = buf_set_u64(b, o + 2, 16363453554913377) in
   (w0 + w1) & 0;
 
 /// Writes NUL-terminated literal for mps_s_jlk into arena at o.
 effect(mmap) fn mps_s_jlk(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 7234306451255861804, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 14882, 3) in
+  let w0 = buf_set_u64(b, o + 0, 7234306451255861804) in
+  let w1 = buf_set_u64(b, o + 3, 16363363242828655) in
   (w0 + w1) & 0;
 
 /// mesh_heartbeat: mps init pool [effect(mmap)] (ib) -> int.
@@ -3260,8 +3260,8 @@ effect(mmap) fn mps_trim_nl_step(ib:int, i:int) -> int =
 
 /// Writes NUL-terminated literal for mps_k_entries into arena at o.
 effect(mmap) fn mps_k_entries(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8315168227310069026, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 34, 2) in
+  let w0 = buf_set_u64(b, o + 0, 8315168227310069026) in
+  let w1 = buf_set_u64(b, o + 2, 9697028606162030) in
   (w0 + w1) & 0;
 /// Writes NUL-terminated literal for mps_k_path into arena at o.
 effect(mmap) fn mps_k_path(b:int, o:int) -> int =
@@ -3269,12 +3269,12 @@ effect(mmap) fn mps_k_path(b:int, o:int) -> int =
   (w0) & 0;
 /// Writes NUL-terminated literal for mps_k_brel into arena at o.
 effect(mmap) fn mps_k_brel(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 8241420619474887202, 8) in
-  let w1 = mh_sb_u64(b, o + 8, 2255973, 4) in
+  let w0 = buf_set_u64(b, o + 0, 8241420619474887202) in
+  let w1 = buf_set_u64(b, o + 4, 9689332174514275) in
   (w0 + w1) & 0;
 /// Writes NUL-terminated literal for mps_k_bytes into arena at o.
 effect(mmap) fn mps_k_bytes(b:int, o:int) -> int =
-  let w0 = mh_sb_u64(b, o + 0, 9697028791165474, 8) in
+  let w0 = buf_set_u64(b, o + 0, 9697028791165474) in
   (w0) & 0;
 
 /// mesh_heartbeat: vb match step [effect(mmap)] (vb, i) -> int.

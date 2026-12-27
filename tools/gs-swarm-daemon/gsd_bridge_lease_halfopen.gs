@@ -944,14 +944,7 @@ effect(mmap, write) fn bl_emit_result(out:int, passed:int) -> int =
 // --- CLI helpers & resident daemon mode (--listen <port> --upstream <port>) ---
 /// Reads a 64-bit integer at offset o from buffer b.
 effect(mmap) fn bl_get_u64(b:int, o:int) -> int =
-  (buf_byte(b, o)) |
-  (buf_byte(b, o + 1) << 8) |
-  (buf_byte(b, o + 2) << 16) |
-  (buf_byte(b, o + 3) << 24) |
-  (buf_byte(b, o + 4) << 32) |
-  (buf_byte(b, o + 5) << 40) |
-  (buf_byte(b, o + 6) << 48) |
-  (buf_byte(b, o + 7) << 56);
+  buf_u64(b, o);
 
 /// Writes a 64-bit integer v at offset o in buffer b.
 effect(mmap) fn bl_put_u64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;

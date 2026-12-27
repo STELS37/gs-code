@@ -28,8 +28,7 @@ effect(mmap) fn tp_put64_le(b:int, o:int, v:int) -> int =
 
 /// Reads a little-endian 64-bit unsigned integer from buffer b at offset o.
 effect(mmap) fn tp_u64_le(b:int, o:int) -> int =
-  tp_ub(b, o) | (tp_ub(b, o + 1) << 8) | (tp_ub(b, o + 2) << 16) | (tp_ub(b, o + 3) << 24) |
-  (tp_ub(b, o + 4) << 32) | (tp_ub(b, o + 5) << 40) | (tp_ub(b, o + 6) << 48) | (tp_ub(b, o + 7) << 56);
+  buf_u64(b, o);
 
 /// Converts a 4-bit nibble d (0..15) to its lowercase ASCII hex byte.
 effect(mmap) fn tp_hex_d(d:int) -> int = d < 10 ? (48 + d) : (87 + d);

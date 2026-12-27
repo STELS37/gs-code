@@ -10,15 +10,11 @@ effect(mmap) fn w28_g60_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 
 
 /// Reads a little-endian 64-bit integer from buffer b at offset o.
 effect(mmap) fn w28_g60_rd64(b:int, o:int) -> int =
-  w28_g60_ub(b, o) | (w28_g60_ub(b, o + 1) << 8) | (w28_g60_ub(b, o + 2) << 16) | (w28_g60_ub(b, o + 3) << 24) |
-  (w28_g60_ub(b, o + 4) << 32) | (w28_g60_ub(b, o + 5) << 40) | (w28_g60_ub(b, o + 6) << 48) | (w28_g60_ub(b, o + 7) << 56);
+  buf_u64(b, o);
 
 /// Writes a little-endian 64-bit integer v into buffer b at offset o.
 effect(mmap) fn w28_g60_wr64(b:int, o:int, v:int) -> int =
-  (w28_g60_sb(b, o, v & 255) + w28_g60_sb(b, o + 1, (v >> 8) & 255) +
-   w28_g60_sb(b, o + 2, (v >> 16) & 255) + w28_g60_sb(b, o + 3, (v >> 24) & 255) +
-   w28_g60_sb(b, o + 4, (v >> 32) & 255) + w28_g60_sb(b, o + 5, (v >> 40) & 255) +
-   w28_g60_sb(b, o + 6, (v >> 48) & 255) + w28_g60_sb(b, o + 7, (v >> 56) & 255)) & 0;
+  buf_set_u64(b, o, v) & 0;
 
 /// Writes a little-endian 32-bit integer v into buffer b at offset o.
 effect(mmap) fn w28_g60_wr32(b:int, o:int, v:int) -> int =

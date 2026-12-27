@@ -10,14 +10,11 @@ effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 effect(mmap) fn wr_b(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255);
 /// gs_evolve_cli: wr p8 [effect(mmap)] (p, o, v) -> int =.
 effect(mmap) fn wr_p8(p:int, o:int, v:int) -> int =
-  (wr_b(p,o,v)+wr_b(p,o+1,v>>8)+wr_b(p,o+2,v>>16)+wr_b(p,o+3,v>>24)+wr_b(p,o+4,v>>32)+wr_b(p,o+5,v>>40)+wr_b(p,o+6,v>>48)+wr_b(p,o+7,v>>56)) & 0;
+  buf_set_u64(p, o, v) & 0;
 
 /// gs_evolve_cli: sset [effect(mmap)] (st, idx, v) -> int =.
 effect(mmap) fn sset(st:int, idx:int, v:int) -> int =
-  let o = idx * 8 in
-  let a = wr_b(st, o, v) + wr_b(st, o + 1, v >> 8) + wr_b(st, o + 2, v >> 16) + wr_b(st, o + 3, v >> 24) in
-  let b = wr_b(st, o + 4, v >> 32) + wr_b(st, o + 5, v >> 40) + wr_b(st, o + 6, v >> 48) + wr_b(st, o + 7, v >> 56) in
-  (a + b) & 0;
+  buf_set_u64(st, idx * 8, v) & 0;
 
 // --- ARCH-5a contract (mirrors integration/evolution-core/gs_evolve_contract.gs) ---
 

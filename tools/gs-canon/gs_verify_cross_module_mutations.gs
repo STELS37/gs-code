@@ -10,7 +10,7 @@ import "gs_verify_io_common.gs"
 effect(mmap) fn wr_b(p:int, o:int, v:int) -> int = buf_set_byte(p, o, v & 255);
 /// [gs_verify_cross_module_mutations] wr p8 (p, o, v) -> int [effect: mmap].
 effect(mmap) fn wr_p8(p:int, o:int, v:int) -> int =
-  (wr_b(p,o,v)+wr_b(p,o+1,v>>8)+wr_b(p,o+2,v>>16)+wr_b(p,o+3,v>>24)+wr_b(p,o+4,v>>32)+wr_b(p,o+5,v>>40)+wr_b(p,o+6,v>>48)+wr_b(p,o+7,v>>56)) & 0;
+  buf_set_u64(p, o, v) & 0;
 
 /// [gs_verify_cross_module_mutations] ub (p, o) -> int [effect: mmap].
 effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;

@@ -74,10 +74,7 @@ fn gssr_frame_ok(frame_bytes:int, min_bytes:int, max_bytes:int) -> int
 effect(mmap)
 /// [gssr_lru_dispatch] Write little-endian 32-bit integer v to b+off.
 fn gssr_put_u64(b:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(b, off, v & 255) in
-  let _1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  buf_set_byte(b, off + 3, (v >> 24) & 255) & 0;
+  bslice_put_u32_le(b, off, v);
 
 effect(mmap)
 /// [gssr_lru_dispatch] Write NUL-terminated "/proc/self/environ" path into dst.
@@ -615,10 +612,7 @@ fn gssr_run_listen_tcp(mem:int) -> int =
 effect(mmap)
 /// [gssr_lru_dispatch] Write LE u32 value into probe arena buffer at offset.
 fn p_put_u32(b:int, off:int, v:int) -> int =
-  let _0 = buf_set_byte(b, off, v & 255) in
-  let _1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  buf_set_byte(b, off + 3, (v >> 24) & 255) & 0;
+  bslice_put_u32_le(b, off, v);
 
 effect(mmap)
 /// [gssr_lru_dispatch] Write NUL-terminated /proc/self/cmdline path for probe mode.

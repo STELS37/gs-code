@@ -1947,20 +1947,20 @@ effect(mmap) fn p34_put_all(b:int) -> int =
 
 /// Symstore P34 helper: lit inv tx.
 effect(mmap) fn p34_lit_inv_tx(b:int) -> int =
-  let c0 = p33_out_u64(b, 7809079444754102388, 8) in
-  let c1 = p33_out_u64(c0, 6859316708959282031, 8) in
+  let c0 = p33_out_w8(b, 7809079444754102388) in
+  let c1 = p33_out_w8(c0, 6859316708959282031) in
   p33_out_u64(c1, 3354676, 3);
 
 /// Symstore P34 helper: lit inv pdf.
 effect(mmap) fn p34_lit_inv_pdf(b:int) -> int =
-  let c0 = p33_out_u64(b, 7088441725163037808, 8) in
-  let c1 = p33_out_u64(c0, 3845906330709945961, 8) in
+  let c0 = p33_out_w8(b, 7088441725163037808) in
+  let c1 = p33_out_w8(c0, 3845906330709945961) in
   p33_out_u64(c1, 57381658505520, 6);
 
 /// Symstore P34 helper: lit inv smtp.
 effect(mmap) fn p34_lit_inv_smtp(b:int) -> int =
-  let c0 = p33_out_u64(b, 7020383252769959283, 8) in
-  let c1 = p33_out_u64(c0, 3474068827429822320, 8) in
+  let c0 = p33_out_w8(b, 7020383252769959283) in
+  let c1 = p33_out_w8(c0, 3474068827429822320) in
   p33_out_u64(c1, 52, 1);
 
 /// Symstore P33 store/txlog helper: put s tags.
@@ -2120,6 +2120,13 @@ effect(mmap) fn check_business_invariants(b:int, act_len:int, prop_len:int) -> i
 effect(mmap) fn p33_out_u8(b:int, ch:int) -> int =
   out_byte(b, ch);
 
+/// Symstore P33 store/txlog helper: out w8 (native u64 fast-path).
+effect(mmap) fn p33_out_w8(b:int, w:int) -> int =
+  let p = buf_u64(b, 0) in
+  p <= 131062 ?
+    (let z = (buf_set_u64(b, 65536 + p, w) & 0) + (buf_set_u64(b, 0, p + 8) & 0) in b + z) :
+    p33_out_u64(b, w, 8);
+
 /// Symstore P33 store/txlog helper: out u64.
 effect(mmap) fn p33_out_u64(b:int, w:int, n:int) -> int =
   let b0 = p33_out_u8(b, w & 255) in
@@ -2133,54 +2140,54 @@ effect(mmap) fn p33_out_u64(b:int, w:int, n:int) -> int =
 
 /// Symstore P33 store/txlog helper: lit inv h.
 effect(mmap) fn p33_lit_inv_h(b:int) -> int =
-  let c0 = p33_out_u64(b, 8319683848551211643, 8) in
-  let c1 = p33_out_u64(c0, 6218988808975825442, 8) in
-  let c2 = p33_out_u64(c1, 4854691618408190529, 8) in
-  let c3 = p33_out_u64(c2, 2473676077424594511, 8) in
-  let c4 = p33_out_u64(c3, 7813572100839645740, 8) in
+  let c0 = p33_out_w8(b, 8319683848551211643) in
+  let c1 = p33_out_w8(c0, 6218988808975825442) in
+  let c2 = p33_out_w8(c1, 4854691618408190529) in
+  let c3 = p33_out_w8(c2, 2473676077424594511) in
+  let c4 = p33_out_w8(c3, 7813572100839645740) in
   p33_out_u64(c4, 2243106, 3);
 
 /// Symstore P33 store/txlog helper: lit inv m1.
 effect(mmap) fn p33_lit_inv_m1(b:int) -> int =
-  let c0 = p33_out_u64(b, 8241999009647045666, 8) in
+  let c0 = p33_out_w8(b, 8241999009647045666) in
   p33_out_u64(c0, 9634068864852329, 7);
 
 /// Symstore P33 store/txlog helper: lit inv tax.
 effect(mmap) fn p33_lit_inv_tax(b:int) -> int =
-  p33_out_u64(b, 7306087011045630324, 8);
+  p33_out_w8(b, 7306087011045630324);
 
 /// Symstore P33 store/txlog helper: lit inv rate.
 effect(mmap) fn p33_lit_inv_rate(b:int) -> int =
-  let c0 = p33_out_u64(b, 7597138674005074290, 8) in
+  let c0 = p33_out_w8(b, 7597138674005074290) in
   p33_out_u64(c0, 116, 1);
 
 /// Symstore P33 store/txlog helper: lit inv tol.
 effect(mmap) fn p33_lit_inv_tol(b:int) -> int =
-  let c0 = p33_out_u64(b, 7164771201148809076, 8) in
+  let c0 = p33_out_w8(b, 7164771201148809076) in
   p33_out_u64(c0, 101, 1);
 
 /// Symstore P33 store/txlog helper: lit inv toa.
 effect(mmap) fn p33_lit_inv_toa(b:int) -> int =
-  let c0 = p33_out_u64(b, 8025258840799733108, 8) in
-  let c1 = p33_out_u64(c0, 8391720543243822694, 8) in
-  let c2 = p33_out_u64(c1, 7160575473434652520, 8) in
+  let c0 = p33_out_w8(b, 8025258840799733108) in
+  let c1 = p33_out_w8(c0, 8391720543243822694) in
+  let c2 = p33_out_w8(c1, 7160575473434652520) in
   p33_out_u64(c2, 1936024687, 4);
 
 /// Symstore P33 store/txlog helper: lit inv m2.
 effect(mmap) fn p33_lit_inv_m2(b:int) -> int =
-  let c0 = p33_out_u64(b, 8030869648866159650, 8) in
-  let c1 = p33_out_u64(c0, 8241983636769481326, 8) in
-  let c2 = p33_out_u64(c1, 7956017164725478501, 8) in
-  let c3 = p33_out_u64(c2, 7022922067782890341, 8) in
-  let c4 = p33_out_u64(c3, 7521960756311583090, 8) in
-  let c5 = p33_out_u64(c4, 2462380910858169953, 8) in
-  let c6 = p33_out_u64(c5, 8313482602987414369, 8) in
-  p33_out_u64(c6, 2466321362154840424, 8);
+  let c0 = p33_out_w8(b, 8030869648866159650) in
+  let c1 = p33_out_w8(c0, 8241983636769481326) in
+  let c2 = p33_out_w8(c1, 7956017164725478501) in
+  let c3 = p33_out_w8(c2, 7022922067782890341) in
+  let c4 = p33_out_w8(c3, 7521960756311583090) in
+  let c5 = p33_out_w8(c4, 2462380910858169953) in
+  let c6 = p33_out_w8(c5, 8313482602987414369) in
+  p33_out_w8(c6, 2466321362154840424);
 
 /// Symstore P33 store/txlog helper: lit inv m3.
 effect(mmap) fn p33_lit_inv_m3(b:int) -> int =
-  let c0 = p33_out_u64(b, 8030040672899836962, 8) in
-  let c1 = p33_out_u64(c0, 3630297619368273267, 8) in
+  let c0 = p33_out_w8(b, 8030040672899836962) in
+  let c1 = p33_out_w8(c0, 3630297619368273267) in
   p33_out_u64(c1, 147004208693, 5);
 
 /// Symstore P33 store/txlog helper: lit end.
@@ -2192,52 +2199,52 @@ effect(mmap) fn p33_lit_end(b:int) -> int =
 
 /// Symstore P33 store/txlog helper: lit q h.
 effect(mmap) fn p33_lit_q_h(b:int) -> int =
-  let c0 = p33_out_u64(b, 8319683848551211643, 8) in
-  let c1 = p33_out_u64(c0, 6436283050201594402, 8) in
-  let c2 = p33_out_u64(c1, 8751376073860271967, 8) in
+  let c0 = p33_out_w8(b, 8319683848551211643) in
+  let c1 = p33_out_w8(c0, 6436283050201594402) in
+  let c2 = p33_out_w8(c1, 8751376073860271967) in
   p33_out_u64(c2, 9634068730700397, 7);
 
 /// Symstore P33 store/txlog helper: lit q m1.
 effect(mmap) fn p33_lit_q_m1(b:int) -> int =
-  let c0 = p33_out_u64(b, 3833233334081825826, 8) in
+  let c0 = p33_out_w8(b, 3833233334081825826) in
   p33_out_u64(c0, 574235190, 4);
 
 /// Symstore P33 store/txlog helper: lit q m2.
 effect(mmap) fn p33_lit_q_m2(b:int) -> int =
-  let c0 = p33_out_u64(b, 8313477139750071330, 8) in
-  p33_out_u64(c0, 2466321362154840424, 8);
+  let c0 = p33_out_w8(b, 8313477139750071330) in
+  p33_out_w8(c0, 2466321362154840424);
 
 /// Symstore P33 store/txlog helper: lit q miss.
 effect(mmap) fn p33_lit_q_miss(b:int) -> int =
-  let c0 = p33_out_u64(b, 8319683848551211643, 8) in
-  let c1 = p33_out_u64(c0, 6075160593434819106, 8) in
-  let c2 = p33_out_u64(c1, 3180179390106388063, 8) in
-  let c3 = p33_out_u64(c2, 2480479963308454690, 8) in
+  let c0 = p33_out_w8(b, 8319683848551211643) in
+  let c1 = p33_out_w8(c0, 6075160593434819106) in
+  let c2 = p33_out_w8(c1, 3180179390106388063) in
+  let c3 = p33_out_w8(c2, 2480479963308454690) in
   p33_out_u64(c3, 8762, 2);
 
 /// Symstore P33 store/txlog helper: lit imp h.
 effect(mmap) fn p33_lit_imp_h(b:int) -> int =
-  let c0 = p33_out_u64(b, 8319683848551211643, 8) in
-  let c1 = p33_out_u64(c0, 4846242966897048098, 8) in
-  let c2 = p33_out_u64(c1, 8296241989373878100, 8) in
-  p33_out_u64(c2, 2466321595059301753, 8);
+  let c0 = p33_out_w8(b, 8319683848551211643) in
+  let c1 = p33_out_w8(c0, 4846242966897048098) in
+  let c2 = p33_out_w8(c1, 8296241989373878100) in
+  p33_out_w8(c2, 2466321595059301753);
 
 /// Symstore P33 store/txlog helper: lit imp dom.
 effect(mmap) fn p33_lit_imp_dom(b:int) -> int =
-  let c0 = p33_out_u64(b, 7593470771912125474, 8) in
+  let c0 = p33_out_w8(b, 7593470771912125474) in
   p33_out_u64(c0, 574235246, 4);
 
 /// Symstore P33 store/txlog helper: lit imp om.
 effect(mmap) fn p33_lit_imp_om(b:int) -> int =
-  let c0 = p33_out_u64(b, 7867055601730610799, 8) in
-  let c1 = p33_out_u64(c0, 7092436507766060129, 8) in
-  let c2 = p33_out_u64(c1, 7434722157884830309, 8) in
+  let c0 = p33_out_w8(b, 7867055601730610799) in
+  let c1 = p33_out_w8(c0, 7092436507766060129) in
+  let c2 = p33_out_w8(c1, 7434722157884830309) in
   p33_out_u64(c2, 6648929, 3);
 
 /// Symstore P33 store/txlog helper: lit imp os.
 effect(mmap) fn p33_lit_imp_os(b:int) -> int =
-  let c0 = p33_out_u64(b, 7867055601730610799, 8) in
-  let c1 = p33_out_u64(c0, 3275087133880184417, 8) in
+  let c0 = p33_out_w8(b, 7867055601730610799) in
+  let c1 = p33_out_w8(c0, 3275087133880184417) in
   p33_out_u64(c1, 29551, 2);
 
 /// Symstore P33 store/txlog helper: lit imp std.
@@ -2252,7 +2259,7 @@ effect(mmap) fn p33_lit_imp_std(b:int) -> int =
 
 /// Symstore P33 store/txlog helper: lit imp sym.
 effect(mmap) fn p33_lit_imp_sym(b:int) -> int =
-  p33_out_u64(b, 7310027691119180147, 8);
+  p33_out_w8(b, 7310027691119180147);
 
 /// Symstore P33 store/txlog helper: lit imp gen.
 effect(mmap) fn p33_lit_imp_gen(b:int) -> int =
@@ -2267,36 +2274,36 @@ effect(mmap) fn p33_lit_imp_gen(b:int) -> int =
 
 /// Symstore P33 store/txlog helper: lit imp invs on.
 effect(mmap) fn p33_lit_imp_invs_on(b:int) -> int =
-  let c0 = p33_out_u64(b, 7310012246411848738, 8) in
-  let c1 = p33_out_u64(c0, 7598242682613882724, 8) in
-  let c2 = p33_out_u64(c1, 2475636339810528865, 8) in
-  let c3 = p33_out_u64(c2, 7306087011045630324, 8) in
-  let c4 = p33_out_u64(c3, 6874028368126422050, 8) in
-  let c5 = p33_out_u64(c4, 8368299584101379701, 8) in
-  let c6 = p33_out_u64(c5, 7305804385335209071, 8) in
-  let c7 = p33_out_u64(c6, 7306085877520935970, 8) in
-  let c8 = p33_out_u64(c7, 6877671071427813234, 8) in
-  let c9 = p33_out_u64(c8, 8388361603773658465, 8) in
-  let c10 = p33_out_u64(c9, 8368299583040741241, 8) in
-  let c11 = p33_out_u64(c10, 8028897154791071608, 8) in
-  let c12 = p33_out_u64(c11, 3773789095866624867, 8) in
-  let c13 = p33_out_u64(c12, 7378145381611352880, 8) in
-  let c14 = p33_out_u64(c13, 7236837522455933279, 8) in
-  let c15 = p33_out_u64(c14, 6859316713253989993, 8) in
-  let c16 = p33_out_u64(c15, 7886684945403621429, 8) in
-  let c17 = p33_out_u64(c16, 6877103753541939316, 8) in
-  let c18 = p33_out_u64(c17, 2464647906161930294, 8) in
-  let c19 = p33_out_u64(c18, 6875986598134164573, 8) in
-  let c20 = p33_out_u64(c19, 4189020990299139171, 8) in
+  let c0 = p33_out_w8(b, 7310012246411848738) in
+  let c1 = p33_out_w8(c0, 7598242682613882724) in
+  let c2 = p33_out_w8(c1, 2475636339810528865) in
+  let c3 = p33_out_w8(c2, 7306087011045630324) in
+  let c4 = p33_out_w8(c3, 6874028368126422050) in
+  let c5 = p33_out_w8(c4, 8368299584101379701) in
+  let c6 = p33_out_w8(c5, 7305804385335209071) in
+  let c7 = p33_out_w8(c6, 7306085877520935970) in
+  let c8 = p33_out_w8(c7, 6877671071427813234) in
+  let c9 = p33_out_w8(c8, 8388361603773658465) in
+  let c10 = p33_out_w8(c9, 8368299583040741241) in
+  let c11 = p33_out_w8(c10, 8028897154791071608) in
+  let c12 = p33_out_w8(c11, 3773789095866624867) in
+  let c13 = p33_out_w8(c12, 7378145381611352880) in
+  let c14 = p33_out_w8(c13, 7236837522455933279) in
+  let c15 = p33_out_w8(c14, 6859316713253989993) in
+  let c16 = p33_out_w8(c15, 7886684945403621429) in
+  let c17 = p33_out_w8(c16, 6877103753541939316) in
+  let c18 = p33_out_w8(c17, 2464647906161930294) in
+  let c19 = p33_out_w8(c18, 6875986598134164573) in
+  let c20 = p33_out_w8(c19, 4189020990299139171) in
   p33_out_u64(c20, 687409, 3);
 
 /// Symstore P33 store/txlog helper: lit imp invs off.
 effect(mmap) fn p33_lit_imp_invs_off(b:int) -> int =
-  let c0 = p33_out_u64(b, 7310012246411848738, 8) in
-  let c1 = p33_out_u64(c0, 7598242682613882724, 8) in
-  let c2 = p33_out_u64(c1, 6727034388048277089, 8) in
-  let c3 = p33_out_u64(c2, 7160561132403827244, 8) in
-  let c4 = p33_out_u64(c3, 3475127877063896940, 8) in
+  let c0 = p33_out_w8(b, 7310012246411848738) in
+  let c1 = p33_out_w8(c0, 7598242682613882724) in
+  let c2 = p33_out_w8(c1, 6727034388048277089) in
+  let c3 = p33_out_w8(c2, 7160561132403827244) in
+  let c4 = p33_out_w8(c3, 3475127877063896940) in
   p33_out_u64(c4, 2685, 2);
 
 /// JSON/text emission helper: invariant conflict.
@@ -2659,216 +2666,216 @@ effect(mmap) fn init_arch3_strs(b:int) -> int =
 
 /// Symstore DAG v3 helper: l err nf j.
 effect(mmap) fn a3_l_err_nf_j(b:int) -> int =
-  let c0 = p33_out_u64(b, 8319683848551211643, 8) in
-  let c1 = p33_out_u64(c0, 5931049747570899490, 8) in
-  let c2 = p33_out_u64(c1, 2478497599504657442, 8) in
-  let c3 = p33_out_u64(c2, 4777572994325488186, 8) in
-  let c4 = p33_out_u64(c3, 5070864405036485711, 8) in
-  let c5 = p33_out_u64(c4, 8152126801180513615, 8) in
+  let c0 = p33_out_w8(b, 8319683848551211643) in
+  let c1 = p33_out_w8(c0, 5931049747570899490) in
+  let c2 = p33_out_w8(c1, 2478497599504657442) in
+  let c3 = p33_out_w8(c2, 4777572994325488186) in
+  let c4 = p33_out_w8(c3, 5070864405036485711) in
+  let c5 = p33_out_w8(c4, 8152126801180513615) in
   p33_out_u64(c5, 9634068949001589, 7);
 /// Symstore DAG v3 helper: l err nf t.
 effect(mmap) fn a3_l_err_nf_t(b:int) -> int =
-  let c0 = p33_out_u64(b, 6864903456118952517, 8) in
-  let c1 = p33_out_u64(c0, 5647316361044384083, 8) in
-  let c2 = p33_out_u64(c1, 4921965241733960783, 8) in
+  let c0 = p33_out_w8(b, 6864903456118952517) in
+  let c1 = p33_out_w8(c0, 5647316361044384083) in
+  let c2 = p33_out_w8(c1, 4921965241733960783) in
   p33_out_u64(c2, 9, 1);
 /// Symstore DAG v3 helper: l q ex j1.
 effect(mmap) fn a3_l_q_ex_j1(b:int) -> int =
-  let c0 = p33_out_u64(b, 8319683848551211643, 8) in
-  let c1 = p33_out_u64(c0, 6436283050201594402, 8) in
-  let c2 = p33_out_u64(c1, 8029111283620728671, 8) in
-  let c3 = p33_out_u64(c2, 7023474816562914660, 8) in
-  let c4 = p33_out_u64(c3, 7888462812922672227, 8) in
+  let c0 = p33_out_w8(b, 8319683848551211643) in
+  let c1 = p33_out_w8(c0, 6436283050201594402) in
+  let c2 = p33_out_w8(c1, 8029111283620728671) in
+  let c3 = p33_out_w8(c2, 7023474816562914660) in
+  let c4 = p33_out_w8(c3, 7888462812922672227) in
   p33_out_u64(c4, 37633080979298, 6);
 /// Symstore DAG v3 helper: l q sz.
 effect(mmap) fn a3_l_q_sz(b:int) -> int =
-  let c0 = p33_out_u64(b, 2478521763259100194, 8) in
+  let c0 = p33_out_w8(b, 2478521763259100194) in
   p33_out_u64(c0, 58, 1);
 /// Symstore DAG v3 helper: l q hit.
 effect(mmap) fn a3_l_q_hit(b:int) -> int =
-  let c0 = p33_out_u64(b, 7592914380395782700, 8) in
-  let c1 = p33_out_u64(c0, 8388350540205352046, 8) in
+  let c0 = p33_out_w8(b, 7592914380395782700) in
+  let c1 = p33_out_w8(c0, 8388350540205352046) in
   p33_out_u64(c1, 14882, 2);
 /// Symstore DAG v3 helper: l q px j1.
 effect(mmap) fn a3_l_q_px_j1(b:int) -> int =
-  let c0 = p33_out_u64(b, 8319683848551211643, 8) in
-  let c1 = p33_out_u64(c0, 6436283050201594402, 8) in
-  let c2 = p33_out_u64(c1, 8029111283620728671, 8) in
-  let c3 = p33_out_u64(c2, 7310028437482268004, 8) in
-  let c4 = p33_out_u64(c3, 8462582747758094694, 8) in
+  let c0 = p33_out_w8(b, 8319683848551211643) in
+  let c1 = p33_out_w8(c0, 6436283050201594402) in
+  let c2 = p33_out_w8(c1, 8029111283620728671) in
+  let c3 = p33_out_w8(c2, 7310028437482268004) in
+  let c4 = p33_out_w8(c3, 8462582747758094694) in
   p33_out_u64(c4, 37633081832037, 6);
 /// Symstore DAG v3 helper: l q mat.
 effect(mmap) fn a3_l_q_mat(b:int) -> int =
-  let c0 = p33_out_u64(b, 7521983764430466082, 8) in
+  let c0 = p33_out_w8(b, 7521983764430466082) in
   p33_out_u64(c0, 975332453, 4);
 /// Symstore DAG v3 helper: l q syms.
 effect(mmap) fn a3_l_q_syms(b:int) -> int =
-  let c0 = p33_out_u64(b, 7813572100839645740, 8) in
+  let c0 = p33_out_w8(b, 7813572100839645740) in
   p33_out_u64(c0, 1530536563, 4);
 /// Symstore DAG v3 helper: l imp j1.
 effect(mmap) fn a3_l_imp_j1(b:int) -> int =
-  let c0 = p33_out_u64(b, 8319683848551211643, 8) in
-  let c1 = p33_out_u64(c0, 4846242966897048098, 8) in
-  let c2 = p33_out_u64(c1, 7092458523579916884, 8) in
+  let c0 = p33_out_w8(b, 8319683848551211643) in
+  let c1 = p33_out_w8(c0, 4846242966897048098) in
+  let c2 = p33_out_w8(c1, 7092458523579916884) in
   p33_out_u64(c2, 147004222575, 5);
 /// Symstore DAG v3 helper: l imp dep.
 effect(mmap) fn a3_l_imp_dep(b:int) -> int =
-  let c0 = p33_out_u64(b, 8386658473162842668, 8) in
-  let c1 = p33_out_u64(c0, 7306085877458232415, 8) in
+  let c0 = p33_out_w8(b, 8386658473162842668) in
+  let c1 = p33_out_w8(c0, 7306085877458232415) in
   p33_out_u64(c1, 249686094958, 5);
 /// Symstore DAG v3 helper: l imp ns.
 effect(mmap) fn a3_l_imp_ns(b:int) -> int =
-  let c0 = p33_out_u64(b, 8102931675030102572, 8) in
-  let c1 = p33_out_u64(c0, 7092458524607079265, 8) in
+  let c0 = p33_out_w8(b, 8102931675030102572) in
+  let c1 = p33_out_w8(c0, 7092458524607079265) in
   p33_out_u64(c1, 249686092911, 5);
 /// Symstore DAG v3 helper: l imp tot.
 effect(mmap) fn a3_l_imp_tot(b:int) -> int =
-  let c0 = p33_out_u64(b, 6875977883801887276, 8) in
-  let c1 = p33_out_u64(c0, 2482447045259786611, 8) in
+  let c0 = p33_out_w8(b, 6875977883801887276) in
+  let c1 = p33_out_w8(c0, 2482447045259786611) in
   p33_out_u64(c1, 58, 1);
 /// Symstore DAG v3 helper: l imp bps.
 effect(mmap) fn a3_l_imp_bps(b:int) -> int =
-  let c0 = p33_out_u64(b, 6878249393168982572, 8) in
-  let c1 = p33_out_u64(c0, 7088511286621004146, 8) in
+  let c0 = p33_out_w8(b, 6878249393168982572) in
+  let c1 = p33_out_w8(c0, 7088511286621004146) in
   p33_out_u64(c1, 975336304, 4);
 /// Symstore DAG v3 helper: l imp gates.
 effect(mmap) fn a3_l_imp_gates(b:int) -> int =
-  let c0 = p33_out_u64(b, 8386658421572706860, 8) in
-  let c1 = p33_out_u64(c0, 8315180248704443493, 8) in
+  let c0 = p33_out_w8(b, 8386658421572706860) in
+  let c1 = p33_out_w8(c0, 8315180248704443493) in
   p33_out_u64(c1, 5978658, 3);
 /// Symstore DAG v3 helper: l imp invs.
 effect(mmap) fn a3_l_imp_invs(b:int) -> int =
-  let c0 = p33_out_u64(b, 8241999009647045725, 8) in
-  let c1 = p33_out_u64(c0, 8386088930619842921, 8) in
-  p33_out_u64(c1, 6573604450993795679, 8);
+  let c0 = p33_out_w8(b, 8241999009647045725) in
+  let c1 = p33_out_w8(c0, 8386088930619842921) in
+  p33_out_w8(c1, 6573604450993795679);
 /// Symstore DAG v3 helper: l g j1.
 effect(mmap) fn a3_l_g_j1(b:int) -> int =
-  let c0 = p33_out_u64(b, 8319683848551211643, 8) in
-  let c1 = p33_out_u64(c0, 5210736590504213026, 8) in
-  let c2 = p33_out_u64(c1, 6436278617731584863, 8) in
-  let c3 = p33_out_u64(c2, 7809651250875739170, 8) in
-  let c4 = p33_out_u64(c3, 8317145080380617567, 8) in
+  let c0 = p33_out_w8(b, 8319683848551211643) in
+  let c1 = p33_out_w8(c0, 5210736590504213026) in
+  let c2 = p33_out_w8(c1, 6436278617731584863) in
+  let c3 = p33_out_w8(c2, 7809651250875739170) in
+  let c4 = p33_out_w8(c3, 8317145080380617567) in
   p33_out_u64(c4, 14882, 2);
 /// Symstore DAG v3 helper: l g bytes.
 effect(mmap) fn a3_l_g_bytes(b:int) -> int =
-  let c0 = p33_out_u64(b, 6875977883801887276, 8) in
+  let c0 = p33_out_w8(b, 6875977883801887276) in
   p33_out_u64(c0, 16363427667933538, 7);
 /// Symstore DAG v3 helper: l g root.
 effect(mmap) fn a3_l_g_root(b:int) -> int =
-  let c0 = p33_out_u64(b, 8241417329497612844, 8) in
+  let c0 = p33_out_w8(b, 8241417329497612844) in
   p33_out_u64(c0, 37633081503599, 6);
 /// Symstore DAG v3 helper: l g hit.
 effect(mmap) fn a3_l_g_hit(b:int) -> int =
-  let c0 = p33_out_u64(b, 6877953641817451554, 8) in
-  let c1 = p33_out_u64(c0, 7595425742262136425, 8) in
+  let c0 = p33_out_w8(b, 6877953641817451554) in
+  let c1 = p33_out_w8(c0, 7595425742262136425) in
   p33_out_u64(c1, 3809908, 3);
 /// Symstore DAG v3 helper: l g doms.
 effect(mmap) fn a3_l_g_doms(b:int) -> int =
-  let c0 = p33_out_u64(b, 7955997339374854700, 8) in
-  let c1 = p33_out_u64(c0, 7378707233380115059, 8) in
+  let c0 = p33_out_w8(b, 7955997339374854700) in
+  let c1 = p33_out_w8(c0, 7378707233380115059) in
   p33_out_u64(c1, 249685173097, 5);
 /// Symstore DAG v3 helper: l g gam.
 effect(mmap) fn a3_l_g_gam(b:int) -> int =
-  p33_out_u64(b, 4189022123867972140, 8);
+  p33_out_w8(b, 4189022123867972140);
 /// Symstore DAG v3 helper: l g srv.
 effect(mmap) fn a3_l_g_srv(b:int) -> int =
-  let c0 = p33_out_u64(b, 8243124926671954476, 8) in
+  let c0 = p33_out_w8(b, 8243124926671954476) in
   p33_out_u64(c0, 14882, 2);
 /// Symstore DAG v3 helper: l g std.
 effect(mmap) fn a3_l_g_std(b:int) -> int =
-  let c0 = p33_out_u64(b, 7091318266977788460, 8) in
+  let c0 = p33_out_w8(b, 7091318266977788460) in
   p33_out_u64(c0, 14882, 2);
 /// Symstore DAG v3 helper: l g sym.
 effect(mmap) fn a3_l_g_sym(b:int) -> int =
-  let c0 = p33_out_u64(b, 8031170949534655020, 8) in
+  let c0 = p33_out_w8(b, 8031170949534655020) in
   p33_out_u64(c0, 975332722, 4);
 /// Symstore DAG v3 helper: l g oth.
 effect(mmap) fn a3_l_g_oth(b:int) -> int =
-  let c0 = p33_out_u64(b, 2482157843939009068, 8) in
+  let c0 = p33_out_w8(b, 2482157843939009068) in
   p33_out_u64(c0, 58, 1);
 /// Symstore DAG v3 helper: l gates off.
 effect(mmap) fn a3_l_gates_off(b:int) -> int =
-  let c0 = p33_out_u64(b, 3271130008695238434, 8) in
-  let c1 = p33_out_u64(c0, 8386097425864221037, 8) in
-  let c2 = p33_out_u64(c1, 8317437622224691813, 8) in
-  let c3 = p33_out_u64(c2, 7449345404785815412, 8) in
+  let c0 = p33_out_w8(b, 3271130008695238434) in
+  let c1 = p33_out_w8(c0, 8386097425864221037) in
+  let c2 = p33_out_w8(c1, 8317437622224691813) in
+  let c3 = p33_out_w8(c2, 7449345404785815412) in
   p33_out_u64(c3, 34, 1);
 /// Symstore DAG v3 helper: l gates gam.
 effect(mmap) fn a3_l_gates_gam(b:int) -> int =
-  let c0 = p33_out_u64(b, 8028842149344798498, 8) in
-  let c1 = p33_out_u64(c0, 8247338242306568303, 8) in
-  let c2 = p33_out_u64(c1, 8751376073862964065, 8) in
-  let c3 = p33_out_u64(c2, 7218537319915352941, 8) in
+  let c0 = p33_out_w8(b, 8028842149344798498) in
+  let c1 = p33_out_w8(c0, 8247338242306568303) in
+  let c2 = p33_out_w8(c1, 8751376073862964065) in
+  let c3 = p33_out_w8(c2, 7218537319915352941) in
   p33_out_u64(c3, 2254689, 3);
 /// Symstore DAG v3 helper: l gates srv.
 effect(mmap) fn a3_l_gates_srv(b:int) -> int =
-  let c0 = p33_out_u64(b, 8532963879996909602, 8) in
-  let c1 = p33_out_u64(c0, 2462380915404400429, 8) in
-  let c2 = p33_out_u64(c1, 7310027691119180147, 8) in
+  let c0 = p33_out_w8(b, 8532963879996909602) in
+  let c1 = p33_out_w8(c0, 2462380915404400429) in
+  let c2 = p33_out_w8(c1, 7310027691119180147) in
   p33_out_u64(c2, 147763323949, 5);
 /// Symstore DAG v3 helper: l gates std.
 effect(mmap) fn a3_l_gates_std(b:int) -> int =
-  let c0 = p33_out_u64(b, 3270292193687139106, 8) in
-  let c1 = p33_out_u64(c0, 7163384699739268467, 8) in
-  let c2 = p33_out_u64(c1, 3180236663748978989, 8) in
-  let c3 = p33_out_u64(c2, 8245937481845404450, 8) in
+  let c0 = p33_out_w8(b, 3270292193687139106) in
+  let c1 = p33_out_w8(c0, 7163384699739268467) in
+  let c2 = p33_out_w8(c1, 3180236663748978989) in
+  let c3 = p33_out_w8(c2, 8245937481845404450) in
   p33_out_u64(c3, 37827410931045, 6);
 /// Symstore DAG v3 helper: l gates sym.
 effect(mmap) fn a3_l_gates_sym(b:int) -> int =
-  let c0 = p33_out_u64(b, 8245937481845404450, 8) in
-  let c1 = p33_out_u64(c0, 2462380923675749733, 8) in
-  let c2 = p33_out_u64(c1, 7310027691119180147, 8) in
+  let c0 = p33_out_w8(b, 8245937481845404450) in
+  let c1 = p33_out_w8(c0, 2462380923675749733) in
+  let c2 = p33_out_w8(c1, 7310027691119180147) in
   p33_out_u64(c2, 147964650285, 5);
 /// Symstore DAG v3 helper: l gates oth.
 effect(mmap) fn a3_l_gates_oth(b:int) -> int =
-  let c0 = p33_out_u64(b, 8245937481845404450, 8) in
+  let c0 = p33_out_w8(b, 8245937481845404450) in
   p33_out_u64(c0, 37827410931045, 6);
 /// Symstore DAG v3 helper: l invs off.
 effect(mmap) fn a3_l_invs_off(b:int) -> int =
-  let c0 = p33_out_u64(b, 6875977896418636834, 8) in
-  let c1 = p33_out_u64(c0, 3544390491168796524, 8) in
-  let c2 = p33_out_u64(c1, 8080069206855398495, 8) in
-  let c3 = p33_out_u64(c2, 7593736599471351396, 8) in
-  let c4 = p33_out_u64(c3, 3473787585424876654, 8) in
-  let c5 = p33_out_u64(c4, 2462380703807266609, 8) in
-  let c6 = p33_out_u64(c5, 7020383252769959283, 8) in
-  let c7 = p33_out_u64(c6, 3474068827429822320, 8) in
-  let c8 = p33_out_u64(c7, 7092436507577557556, 8) in
-  let c9 = p33_out_u64(c8, 8385544629213426277, 8) in
-  let c10 = p33_out_u64(c9, 6874028368130439265, 8) in
-  p33_out_u64(c10, 2477383815638314868, 8);
+  let c0 = p33_out_w8(b, 6875977896418636834) in
+  let c1 = p33_out_w8(c0, 3544390491168796524) in
+  let c2 = p33_out_w8(c1, 8080069206855398495) in
+  let c3 = p33_out_w8(c2, 7593736599471351396) in
+  let c4 = p33_out_w8(c3, 3473787585424876654) in
+  let c5 = p33_out_w8(c4, 2462380703807266609) in
+  let c6 = p33_out_w8(c5, 7020383252769959283) in
+  let c7 = p33_out_w8(c6, 3474068827429822320) in
+  let c8 = p33_out_w8(c7, 7092436507577557556) in
+  let c9 = p33_out_w8(c8, 8385544629213426277) in
+  let c10 = p33_out_w8(c9, 6874028368130439265) in
+  p33_out_w8(c10, 2477383815638314868);
 /// Symstore DAG v3 helper: l invs gam.
 effect(mmap) fn a3_l_invs_gam(b:int) -> int =
-  let c0 = p33_out_u64(b, 8458427964989207586, 8) in
-  let c1 = p33_out_u64(c0, 3835220112959694692, 8) in
-  let c2 = p33_out_u64(c1, 8243122671792040994, 8) in
-  let c3 = p33_out_u64(c2, 3629740167141419373, 8) in
+  let c0 = p33_out_w8(b, 8458427964989207586) in
+  let c1 = p33_out_w8(c0, 3835220112959694692) in
+  let c2 = p33_out_w8(c1, 8243122671792040994) in
+  let c3 = p33_out_w8(c2, 3629740167141419373) in
   p33_out_u64(c3, 577664370, 4);
 /// Symstore DAG v3 helper: l invs srv.
 effect(mmap) fn a3_l_invs_srv(b:int) -> int =
-  let c0 = p33_out_u64(b, 3616726098305774114, 8) in
-  let c1 = p33_out_u64(c0, 7596560365516583775, 8) in
-  let c2 = p33_out_u64(c1, 7809654217490196334, 8) in
-  let c3 = p33_out_u64(c2, 7376729490936849759, 8) in
-  let c4 = p33_out_u64(c3, 8800645148076895845, 8) in
-  let c5 = p33_out_u64(c4, 7161402271651033701, 8) in
+  let c0 = p33_out_w8(b, 3616726098305774114) in
+  let c1 = p33_out_w8(c0, 7596560365516583775) in
+  let c2 = p33_out_w8(c1, 7809654217490196334) in
+  let c3 = p33_out_w8(c2, 7376729490936849759) in
+  let c4 = p33_out_w8(c3, 8800645148076895845) in
+  let c5 = p33_out_w8(c4, 7161402271651033701) in
   p33_out_u64(c5, 147747267935, 5);
 /// Symstore DAG v3 helper: l invs std.
 effect(mmap) fn a3_l_invs_std(b:int) -> int =
-  let c0 = p33_out_u64(b, 8315720126279544866, 8) in
-  let c1 = p33_out_u64(c0, 3180225711749292895, 8) in
-  let c2 = p33_out_u64(c1, 7596853926513959970, 8) in
-  let c3 = p33_out_u64(c2, 8462882035222145390, 8) in
+  let c0 = p33_out_w8(b, 8315720126279544866) in
+  let c1 = p33_out_w8(c0, 3180225711749292895) in
+  let c2 = p33_out_w8(c1, 7596853926513959970) in
+  let c3 = p33_out_w8(c2, 8462882035222145390) in
   p33_out_u64(c3, 8814, 2);
 /// Symstore DAG v3 helper: l invs sym.
 effect(mmap) fn a3_l_invs_sym(b:int) -> int =
-  let c0 = p33_out_u64(b, 7451597419581629218, 8) in
-  let c1 = p33_out_u64(c0, 7598242656593146725, 8) in
-  let c2 = p33_out_u64(c1, 7017579234979903860, 8) in
-  let c3 = p33_out_u64(c2, 6874570508648933475, 8) in
-  let c4 = p33_out_u64(c3, 7309942718126502456, 8) in
-  let c5 = p33_out_u64(c4, 8675450682576171878, 8) in
-  let c6 = p33_out_u64(c5, 8391166475216315231, 8) in
+  let c0 = p33_out_w8(b, 7451597419581629218) in
+  let c1 = p33_out_w8(c0, 7598242656593146725) in
+  let c2 = p33_out_w8(c1, 7017579234979903860) in
+  let c3 = p33_out_w8(c2, 6874570508648933475) in
+  let c4 = p33_out_w8(c3, 7309942718126502456) in
+  let c5 = p33_out_w8(c4, 8675450682576171878) in
+  let c6 = p33_out_w8(c5, 8391166475216315231) in
   p33_out_u64(c6, 148065447525, 5);
 /// Symstore DAG v3 helper: l invs oth.
 effect(mmap) fn a3_l_invs_oth(b:int) -> int =

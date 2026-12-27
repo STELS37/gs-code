@@ -57,25 +57,11 @@ fn compute_root32(buf:int, n:int, out32:int) -> int =
 
 /// [gs_tree_head_verify] pack i64 le (dst, off, v) -> int.
 fn pack_i64_le(dst:int, off:int, v:int) -> int =
-  let p0 = wr_b(dst, off + 0, v) in
-  let p1 = wr_b(p0, off + 1, v >> 8) in
-  let p2 = wr_b(p1, off + 2, v >> 16) in
-  let p3 = wr_b(p2, off + 3, v >> 24) in
-  let p4 = wr_b(p3, off + 4, v >> 32) in
-  let p5 = wr_b(p4, off + 5, v >> 40) in
-  let p6 = wr_b(p5, off + 6, v >> 48) in
-  wr_b(p6, off + 7, v >> 56);
+  let _ = buf_set_u64(dst, off, v) in dst;
 
 /// [gs_tree_head_verify] unpack i64 le (src, off) -> int.
 fn unpack_i64_le(src:int, off:int) -> int =
-  (ub(src, off + 0)) |
-  (ub(src, off + 1) << 8) |
-  (ub(src, off + 2) << 16) |
-  (ub(src, off + 3) << 24) |
-  (ub(src, off + 4) << 32) |
-  (ub(src, off + 5) << 40) |
-  (ub(src, off + 6) << 48) |
-  (ub(src, off + 7) << 56);
+  buf_u64(src, off);
 
 // Non-recursive streaming loop via iterate() over 64 KiB chunks (up to 64 MiB).
 // state layout at `state`:

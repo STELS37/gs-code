@@ -27,8 +27,7 @@ effect(mmap) fn gp_put_u64_le(b:int, off:int, v:int) -> int = (gp_put_u32_le(b, 
 
 /// Reads a 64-bit little-endian integer from buffer b at offset off.
 effect(mmap) fn gp_get_u64_le(b:int, off:int) -> int =
-  buf_byte(b, off) | (buf_byte(b, off+1) << 8) | (buf_byte(b, off+2) << 16) | (buf_byte(b, off+3) << 24) |
-  (buf_byte(b, off+4) << 32) | (buf_byte(b, off+5) << 40) | (buf_byte(b, off+6) << 48) | (buf_byte(b, off+7) << 56);
+  buf_u64(b, off);
 
 /// Populates an epoll_event struct entry with event mask and descriptor.
 effect(mmap) fn gp_put_epoll_ev(ev:int, events:int, fd:int) -> int = (gp_put_u32_le(ev, 0, events) + gp_put_u64_le(ev, 4, fd)) & 0;

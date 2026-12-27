@@ -217,8 +217,7 @@ effect(mmap, read, write) fn gc_stream_step(tot:int, i:int, ctx:int) -> int =
 
 /// Read little-endian 64-bit integer from buffer at offset.
 effect(mmap) fn gc_get64(b:int, o:int) -> int =
-  (gc_ub(b, o) | (gc_ub(b, o + 1) << 8) | (gc_ub(b, o + 2) << 16) | (gc_ub(b, o + 3) << 24) |
-   (gc_ub(b, o + 4) << 32) | (gc_ub(b, o + 5) << 40) | (gc_ub(b, o + 6) << 48) | (gc_ub(b, o + 7) << 56));
+  buf_u64(b, o);
 
 /// Connect to gsd socket, send one request line, and stream reply.
 effect(mmap, net_tcp, read, write, close) fn gc_send_one(mem:int, req:int, rlen:int) -> int =
