@@ -429,10 +429,6 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
 
 effect(mmap)
 effect(mmap)
-/// gsd_chaos_1000: ch1 cstr len (p, lim) -> int.
-fn ch1_cstr_len(p:int, lim:int) -> int =
-  iterate(gsdc_cstr_step, lim, 0 - 1, p);
-
 /// Entry point for gsd_chaos_1000 CLI.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(524288) in
@@ -440,8 +436,8 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let argc = cli_argc() in
   argc < 2 ? run_chaos(b) :
   let a1 = cli_argv_ptr(1) in
-  (ch1_cstr_len(a1, 16) == 10 && buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
+  (gsdc_cstr_len(a1, 16) == 10 && buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
     run_chaos(b) :
-  (ch1_cstr_len(a1, 16) == 11 && buf_u64(a1, 0) == 7021803843233328429 && buf_u64(a1, 4) == 28538298380219748) ?
+  (gsdc_cstr_len(a1, 16) == 11 && buf_u64(a1, 0) == 7021803843233328429 && buf_u64(a1, 4) == 28538298380219748) ?
     run_endurance_10k(b) :
     2;

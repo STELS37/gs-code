@@ -300,18 +300,13 @@ effect(mkdirat) fn w27_gmc_fx_mkdir(p:int) -> int = sys_mkdirat(0 - 100, p, 493)
 /// Reads the current monotonic clock timestamp.
 effect(time) fn fx_clock_mono(ts:int) -> int = sys_clock_gettime(1, ts);
 
-/// Implements w22 gs mcp gmc ci gate 4e9518 hex nib.
-fn w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v:int) -> int =
-  let x = v & 15 in
-  x < 10 ? (48 + x) : (87 + x);
-
 /// Stores hex8.
 fn put_hex8(b:int, o:int, v:int) -> int =
-  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 28)) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 24)) in
-  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 20)) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 16)) in
-  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 12)) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 8)) in
-  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v >> 4)) in
-  w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, w22_gs_mcp_gmc_ci_gate_4e9518_hex_nib(v));
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, bslice_hex_ch(v >> 28)) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, bslice_hex_ch(v >> 24)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, bslice_hex_ch(v >> 20)) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, bslice_hex_ch(v >> 16)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, bslice_hex_ch(v >> 12)) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, bslice_hex_ch(v >> 8)) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, bslice_hex_ch(v >> 4)) in
+  w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, bslice_hex_ch(v));
 
 /// Implements w22 gs mcp gmc ci gate 4e9518 copy b step.
 fn w22_gs_mcp_gmc_ci_gate_4e9518_copy_b_step(acc:int, i:int, ctx:int) -> int =

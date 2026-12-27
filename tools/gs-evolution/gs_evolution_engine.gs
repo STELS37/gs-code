@@ -97,16 +97,12 @@ fn fnv1a_hash(b:int, off:int, n:int) -> int =
   let seed = -3750763034362895579 in
   iterate(fnv1a_step, n, seed, b) + w0 * 0;
 
-/// Converts a 4-bit value `v` (0..15) to its lowercase ASCII hex digit.
-fn hex_nibble(v:int) -> int =
-  let x = v & 15 in x < 10 ? (48 + x) : (87 + x);
-
 /// Iteration step emitting one nibble of a 64-bit hex digest.
 fn fmt_hex64_step(acc:int, k:int, b:int) -> int =
   let dst = buf_u64(b, 0) in
   let v = buf_u64(b, 8) in
   let shift = (15 - k) * 4 in
-  buf_set_byte(b, dst + k, hex_nibble(v >> shift));
+  buf_set_byte(b, dst + k, bslice_hex_ch(v >> shift));
 
 /// Formats 64-bit integer `v` as 16 lowercase hex chars at `b[dst..]`.
 fn fmt_hex64(b:int, dst:int, v:int) -> int =

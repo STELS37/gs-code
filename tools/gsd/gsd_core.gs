@@ -321,10 +321,6 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
 
 effect(mmap)
 effect(mmap)
-/// gsd_core: cor cstr len (p, lim) -> int.
-fn cor_cstr_len(p:int, lim:int) -> int =
-  iterate(gsdc_cstr_step, lim, 0 - 1, p);
-
 /// Entry point for gsd_core CLI.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(262144) in
@@ -332,6 +328,6 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   let argc = cli_argc() in
   argc < 2 ? run_selftest(b) :
   let a1 = cli_argv_ptr(1) in
-  (cor_cstr_len(a1, 16) == 10 && buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
+  (gsdc_cstr_len(a1, 16) == 10 && buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
     run_selftest(b) :
     2;

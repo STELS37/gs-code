@@ -130,16 +130,12 @@ effect(write, mmap, exit_group) fn run_undecl() -> int =
 
 effect(mmap)
 effect(mmap)
-/// gs_unified_rpc_sandbox_gate: urg cstr len (p, lim) -> int.
-fn urg_cstr_len(p:int, lim:int) -> int =
-  iterate(gsdc_cstr_step, lim, 0 - 1, p);
-
 /// CLI entry point dispatching unified RPC sandbox gate modes.
 effect(write, mmap, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc < 2 ? run_all() :
   let a1 = cli_argv_ptr(1) in
-  let l1 = urg_cstr_len(a1, 12) in
+  let l1 = gsdc_cstr_len(a1, 12) in
   let is_self = (l1 < 0 || l1 >= 6) && ((buf_byte(a1,0)==45?1:0)+(buf_byte(a1,1)==45?1:0)+(buf_byte(a1,2)==115?1:0)+(buf_byte(a1,3)==101?1:0)+(buf_byte(a1,4)==108?1:0)+(buf_byte(a1,5)==102?1:0))==6 ? 1 : 0 in
   let is_esc  = (l1 < 0 || l1 >= 10) && buf_u64(a1,0)==7020092998929427757 && buf_byte(a1,8)==116 && buf_byte(a1,9)==101 ? 1 : 0 in
   let is_tmp  = (l1 < 0 || l1 >= 8) && buf_u64(a1,0)==8243118308060310829 ? 1 : 0 in

@@ -327,11 +327,6 @@ effect(mmap) fn occ_is_wal_replay_segs_short(p:int) -> int =
    buf_u64(p, 8) == 7450487797701504112 &&
    buf_u64(p, 16) == 32776920117751155) ? 1 : 0;
 
-/// Converts a 4-bit nibble (0..15) to lowercase hex ASCII.
-fn occ_hex_nib(v:int) -> int =
-  let x = v & 15 in
-  x < 10 ? (48 + x) : (87 + x);
-
 /// Appends one byte to an output buffer at offset pos.
 effect(mmap) fn occ_put_byte(buf:int, pos:int, ch:int) -> int =
   let z = buf_set_byte(buf, pos, ch) in
@@ -350,14 +345,14 @@ effect(mmap) fn occ_put_u64(buf:int, pos:int, w:int, n:int) -> int =
 
 /// Encodes a 32-bit/8-hex-digit value into buf.
 effect(mmap) fn occ_put_hex8(buf:int, pos:int, v:int) -> int =
-  let p0 = occ_put_byte(buf, pos, occ_hex_nib(v >> 28)) in
-  let p1 = occ_put_byte(buf, p0, occ_hex_nib(v >> 24)) in
-  let p2 = occ_put_byte(buf, p1, occ_hex_nib(v >> 20)) in
-  let p3 = occ_put_byte(buf, p2, occ_hex_nib(v >> 16)) in
-  let p4 = occ_put_byte(buf, p3, occ_hex_nib(v >> 12)) in
-  let p5 = occ_put_byte(buf, p4, occ_hex_nib(v >> 8)) in
-  let p6 = occ_put_byte(buf, p5, occ_hex_nib(v >> 4)) in
-  occ_put_byte(buf, p6, occ_hex_nib(v));
+  let p0 = occ_put_byte(buf, pos, bslice_hex_ch(v >> 28)) in
+  let p1 = occ_put_byte(buf, p0, bslice_hex_ch(v >> 24)) in
+  let p2 = occ_put_byte(buf, p1, bslice_hex_ch(v >> 20)) in
+  let p3 = occ_put_byte(buf, p2, bslice_hex_ch(v >> 16)) in
+  let p4 = occ_put_byte(buf, p3, bslice_hex_ch(v >> 12)) in
+  let p5 = occ_put_byte(buf, p4, bslice_hex_ch(v >> 8)) in
+  let p6 = occ_put_byte(buf, p5, bslice_hex_ch(v >> 4)) in
+  occ_put_byte(buf, p6, bslice_hex_ch(v));
 
 /// Formats and appends one OCC WAL record line to the staging buffer.
 effect(mmap) fn occ_append_wal_line(b:int, buf:int, pos:int, sym_id:int, base64:int, sha64:int) -> int =

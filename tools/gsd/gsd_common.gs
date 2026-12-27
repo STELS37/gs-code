@@ -106,3 +106,7 @@ effect(mmap) fn ctr_inc(b:int, f:int, d:int) -> int = wr_u64(b, 45056 + f, rd_u6
 /// Returns first NUL byte offset in C string p, or keeps non-negative st.
 effect(mmap) fn gsdc_cstr_step(st:int, i:int, p:int) -> int =
   st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
+
+/// Returns length of NUL-terminated C string p up to lim bytes.
+effect(mmap) fn gsdc_cstr_len(p:int, lim:int) -> int =
+  iterate(gsdc_cstr_step, lim, 0 - 1, p);

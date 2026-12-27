@@ -296,10 +296,6 @@ effect(openat, read, write, close, unlinkat, mmap, exit_group) fn run_stress500(
 
 effect(mmap)
 effect(mmap)
-/// gs_e2e_v2_gate: e2e cstr len (p, lim) -> int.
-fn e2e_cstr_len(p:int, lim:int) -> int =
-  iterate(gsdc_cstr_step, lim, 0 - 1, p);
-
 /// Entry point for the gsd end-to-end v2 verification gate.
 effect(openat, read, write, close, unlinkat, mmap, exit_group) fn main() -> int =
   let b0 = sys_mmap_rw(131072) in
@@ -307,8 +303,8 @@ effect(openat, read, write, close, unlinkat, mmap, exit_group) fn main() -> int 
   let argc = cli_argc() in
   argc < 2 ? run_gate(b) :
   let a1 = cli_argv_ptr(1) in
-  (e2e_cstr_len(a1, 16) == 10 && buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
+  (gsdc_cstr_len(a1, 16) == 10 && buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
     run_gate(b) :
-  (e2e_cstr_len(a1, 16) == 11 && buf_u64(a1, 0) == 8319104478937820461 && buf_u64(a1, 4) == 13563805010453874) ?
+  (gsdc_cstr_len(a1, 16) == 11 && buf_u64(a1, 0) == 8319104478937820461 && buf_u64(a1, 4) == 13563805010453874) ?
     run_stress500(b) :
     2;
