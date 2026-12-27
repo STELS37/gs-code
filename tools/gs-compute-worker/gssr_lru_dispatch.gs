@@ -79,81 +79,27 @@ fn gssr_put_u64(b:int, off:int, v:int) -> int =
 effect(mmap)
 /// [gssr_lru_dispatch] Write NUL-terminated "/proc/self/environ" path into dst.
 fn gssr_write_environ_path(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) in
-  let _1 = buf_set_byte(dst, 1, 112) in
-  let _2 = buf_set_byte(dst, 2, 114) in
-  let _3 = buf_set_byte(dst, 3, 111) in
-  let _4 = buf_set_byte(dst, 4, 99) in
-  let _5 = buf_set_byte(dst, 5, 47) in
-  let _6 = buf_set_byte(dst, 6, 115) in
-  let _7 = buf_set_byte(dst, 7, 101) in
-  let _8 = buf_set_byte(dst, 8, 108) in
-  let _9 = buf_set_byte(dst, 9, 102) in
-  let _10 = buf_set_byte(dst, 10, 47) in
-  let _11 = buf_set_byte(dst, 11, 101) in
-  let _12 = buf_set_byte(dst, 12, 110) in
-  let _13 = buf_set_byte(dst, 13, 118) in
-  let _14 = buf_set_byte(dst, 14, 105) in
-  let _15 = buf_set_byte(dst, 15, 114) in
-  let _16 = buf_set_byte(dst, 16, 111) in
-  let _17 = buf_set_byte(dst, 17, 110) in
-  buf_set_byte(dst, 18, 0) & 0;
+  let _0 = buf_set_u64(dst, 0, 7310238724270485551) in
+  let _8 = buf_set_u64(dst, 8, 8244250809394488940) in
+  let _11 = buf_set_u64(dst, 11, 31084784624496229) in
+  (_0 + _8 + _11) & 0;
 
 effect(mmap)
 /// [gssr_lru_dispatch] Write NUL-terminated "/proc/self/cmdline" path into dst.
 fn gssr_write_cmdline_path(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) in
-  let _1 = buf_set_byte(dst, 1, 112) in
-  let _2 = buf_set_byte(dst, 2, 114) in
-  let _3 = buf_set_byte(dst, 3, 111) in
-  let _4 = buf_set_byte(dst, 4, 99) in
-  let _5 = buf_set_byte(dst, 5, 47) in
-  let _6 = buf_set_byte(dst, 6, 115) in
-  let _7 = buf_set_byte(dst, 7, 101) in
-  let _8 = buf_set_byte(dst, 8, 108) in
-  let _9 = buf_set_byte(dst, 9, 102) in
-  let _10 = buf_set_byte(dst, 10, 47) in
-  let _11 = buf_set_byte(dst, 11, 99) in
-  let _12 = buf_set_byte(dst, 12, 109) in
-  let _13 = buf_set_byte(dst, 13, 100) in
-  let _14 = buf_set_byte(dst, 14, 108) in
-  let _15 = buf_set_byte(dst, 15, 105) in
-  let _16 = buf_set_byte(dst, 16, 110) in
-  let _17 = buf_set_byte(dst, 17, 101) in
-  buf_set_byte(dst, 18, 0) & 0;
+  let _0 = buf_set_u64(dst, 0, 7310238724270485551) in
+  let _8 = buf_set_u64(dst, 8, 7596557092445447788) in
+  let _11 = buf_set_u64(dst, 11, 28550371716918627) in
+  (_0 + _8 + _11) & 0;
 
 effect(mmap)
 /// [gssr_lru_dispatch] Write default "/run/gssr-worker/gssr.sock\0" path and return its length (26).
 fn gssr_write_default_sock(dst:int) -> int =
-  let _0 = buf_set_byte(dst, 0, 47) in
-  let _1 = buf_set_byte(dst, 1, 114) in
-  let _2 = buf_set_byte(dst, 2, 117) in
-  let _3 = buf_set_byte(dst, 3, 110) in
-  let _4 = buf_set_byte(dst, 4, 47) in
-  let _5 = buf_set_byte(dst, 5, 103) in
-  let _6 = buf_set_byte(dst, 6, 115) in
-  let _7 = buf_set_byte(dst, 7, 115) in
-  let _8 = buf_set_byte(dst, 8, 114) in
-  let _9 = buf_set_byte(dst, 9, 45) in
-  let _10 = buf_set_byte(dst, 10, 119) in
-  let _11 = buf_set_byte(dst, 11, 111) in
-  let _12 = buf_set_byte(dst, 12, 114) in
-  let _13 = buf_set_byte(dst, 13, 107) in
-  let _14 = buf_set_byte(dst, 14, 101) in
-  let _15 = buf_set_byte(dst, 15, 114) in
-  let _16 = buf_set_byte(dst, 16, 47) in
-  let _17 = buf_set_byte(dst, 17, 103) in
-  let _18 = buf_set_byte(dst, 18, 115) in
-  let _19 = buf_set_byte(dst, 19, 115) in
-  let _20 = buf_set_byte(dst, 20, 114) in
-  let _21 = buf_set_byte(dst, 21, 46) in
-  let _22 = buf_set_byte(dst, 22, 115) in
-  let _23 = buf_set_byte(dst, 23, 111) in
-  let _24 = buf_set_byte(dst, 24, 99) in
-  let _25 = buf_set_byte(dst, 25, 107) in
-  let _26 = buf_set_byte(dst, 26, 0) in
-  26 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 +
-         _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26) & 0);
+  let _0 = buf_set_u64(dst, 0, 8319106390097752623) in
+  let _8 = buf_set_u64(dst, 8, 8243112832212086130) in
+  let _16 = buf_set_u64(dst, 16, 8030813629629818671) in
+  let _19 = buf_set_u64(dst, 19, 30227152832983667) in
+  26 + ((_0 + _8 + _16 + _19) & 0);
 
 effect(mmap)
 /// [gssr_lru_dispatch] Match exact ASCII prefix "GSSR_MAX_FRAME=" at buf[i..n).
