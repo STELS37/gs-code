@@ -11,8 +11,6 @@ fn w22_gs_record_lower_4eb0f8_is_hws(c:int) -> int = (c == 32 || c == 9) ? 1 : 0
 /// Returns 1 if byte c is an ASCII letter or underscore.
 /// Returns 1 if byte c is an ASCII decimal digit.
 /// Returns 1 if byte c is an ASCII letter, digit, or underscore.
-fn w21_4eb0f8_is_alnum(c:int) -> int = (bslice_is_alpha_us(c) == 1 || bslice_is_digit(c) == 1) ? 1 : 0;
-
 
 
 /// Copies one byte within buffer b during a bounded intra-buffer copy.
@@ -240,7 +238,7 @@ fn w22_gs_record_lower_4eb0f8_trim_l(b:int, p:int, l:int) -> int =
 /// Validates one character inside a candidate identifier slice.
 fn is_ident_step(acc:int, k:int, b:int) -> int =
   acc == 0 ? 0 :
-  w21_4eb0f8_is_alnum(buf_byte(b, bslice_get_u32_le(b, 52) + 1 + k)) == 1 ? 1 : 0;
+  bslice_is_ident_char(buf_byte(b, bslice_get_u32_le(b, 52) + 1 + k)) == 1 ? 1 : 0;
 
 /// Returns 1 if slice [p, l) in buffer b is a valid identifier.
 fn w21_4eb0f8_is_ident(b:int, p:int, l:int) -> int =
@@ -473,7 +471,7 @@ fn w22_gs_record_lower_4eb0f8_skip_alnum_step(acc:int, k:int, b:int) -> int =
   let done = acc / 65536 in
   let i = acc % 65536 in
   done == 1 ? acc :
-  w21_4eb0f8_is_alnum(buf_byte(b, bslice_get_u32_le(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
+  bslice_is_ident_char(buf_byte(b, bslice_get_u32_le(b, 52) + i)) == 1 ? (i + 1) : (65536 + i);
 
 /// Skips identifier characters starting at index i in [p, l).
 fn w22_gs_record_lower_4eb0f8_skip_alnum(b:int, p:int, l:int, i:int) -> int =
@@ -617,7 +615,7 @@ fn ftok_step(acc:int, k:int, b:int) -> int =
   let cur_l = bslice_get_u32_le(b, 84) in
   let s = acc in
   s >= cur_l ? cur_l :
-  (bslice_is_alpha_us(buf_byte(b, cur_p + s)) == 1 && (s == 0 || w21_4eb0f8_is_alnum(buf_byte(b, cur_p + s - 1)) == 0)) ? (
+  (bslice_is_alpha_us(buf_byte(b, cur_p + s)) == 1 && (s == 0 || bslice_is_ident_char(buf_byte(b, cur_p + s - 1)) == 0)) ? (
     let e1 = w22_gs_record_lower_4eb0f8_skip_alnum(b, cur_p, cur_l, s + 1) in
     (e1 + 2 < cur_l && buf_byte(b, cur_p + e1) == 58 && buf_byte(b, cur_p + e1 + 1) == 58 && bslice_is_alpha_us(buf_byte(b, cur_p + e1 + 2)) == 1) ? (
       let s2 = e1 + 2 in

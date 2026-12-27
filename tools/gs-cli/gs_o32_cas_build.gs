@@ -101,16 +101,12 @@ effect(mmap) fn hash_b_fast(src:int, slen:int, seed:int) -> int =
   rem > 6 ? hash_b1(h6, w27_o32b_ub(src, off + 6), off + 6) : h6;
 
 /// Format hex ch into the output buffer.
-effect(mmap) fn w27_o32b_hex_ch(n:int) -> int =
-  let d = n & 15 in
-  d < 10 ? (48 + d) : (87 + d);
-
 /// Loop step helper accumulating write hex16 state.
 effect(mmap) fn write_hex16_step(acc:int, i:int, base:int) -> int =
   let val = buf_u64(base, 16) in
   let dst = buf_u64(base, 24) in
   let shift = (15 - i) * 4 in
-  acc + w27_o32b_sb(dst, i, w27_o32b_hex_ch((val >> shift) & 15));
+  acc + w27_o32b_sb(dst, i, bslice_hex_ch((val >> shift) & 15));
 
 /// Write hex16 into the target buffer or fd.
 effect(mmap) fn write_hex16(base:int, dst:int, val:int) -> int =

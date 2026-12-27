@@ -9,13 +9,10 @@ import "std/slice.gs"
 
 
 /// Check ASCII hex byte.
-fn w22_gs_self_test_cdc19a_is_hex_byte(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
-
 /// Check hex64 byte step.
 fn w22_gs_self_test_cdc19a_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
-  w22_gs_self_test_cdc19a_is_hex_byte(buf_byte(b, bslice_get_u32_le(b, 0) + i));
+  bslice_is_hex(buf_byte(b, bslice_get_u32_le(b, 0) + i));
 
 /// Validate 64-char hex digest.
 fn w22_gs_self_test_cdc19a_is_hex64(b:int, off:int) -> int =

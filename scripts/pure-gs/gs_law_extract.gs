@@ -11,9 +11,6 @@ import "std/slice.gs"
 /// Returns 1 if byte c is an ASCII letter or underscore.
 
 /// Returns 1 if byte c is an ASCII letter, digit, or underscore.
-fn w21_79f165_is_alnum(c:int) -> int =
-  (bslice_is_alpha_us(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
-
 
 /// Copies len bytes within buffer b from src to dst.
 fn w21_79f165_copy_bb(b:int, dst:int, src:int, len:int) -> int =
@@ -174,7 +171,7 @@ fn w21_79f165_scan_ident_step(acc:int, k:int, b:int) -> int =
   done == 1 ? acc :
   let base = bslice_get_u32_le(b, 296) in
   let endp = bslice_get_u32_le(b, 308) in
-  (p < endp && w21_79f165_is_alnum(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
+  (p < endp && bslice_is_ident_char(buf_byte(b, base + p)) == 1) ? (p + 1) : (1048576 + p);
 
 // Find arrow "=>" in [s, e) at base
 /// Scans forward for the "->" return-type arrow delimiter in a signature line.
@@ -926,7 +923,7 @@ fn sl_scan_id_src_step(acc:int, k:int, b:int) -> int =
   let p = acc % 1048576 in
   done == 1 ? acc :
   let endp = bslice_get_u32_le(b, 3014672) in
-  (p < endp && w21_79f165_is_alnum(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
+  (p < endp && bslice_is_ident_char(buf_byte(b, 2097152 + p)) == 1) ? (p + 1) : (1048576 + p);
 
 /// Scans an identifier in slicer range [p, endp) and returns its end offset.
 fn sl_scan_id_src(b:int, p:int, endp:int) -> int =
@@ -1133,7 +1130,7 @@ fn sl_try_dead_guard(b:int, sid:int, p:int, endp:int) -> int =
   let p0o = bslice_get_u32_le(b, eb + 20) in
   let p0l = bslice_get_u32_le(b, eb + 24) in
   (p0l == 0 || p + p0l + 3 >= endp) ? 0 :
-  (bslice_eq_bb(b, 2097152 + p, p0l, 2097152 + p0o, p0l) == 0 || w21_79f165_is_alnum(buf_byte(b, 2097152 + p + p0l)) == 1) ? 0 :
+  (bslice_eq_bb(b, 2097152 + p, p0l, 2097152 + p0o, p0l) == 0 || bslice_is_ident_char(buf_byte(b, 2097152 + p + p0l)) == 1) ? 0 :
   let op = sl_skip_ws_src(b, p + p0l, endp) in
   (op + 2 >= endp) ? 0 :
   let c0 = buf_byte(b, 2097152 + op) in
@@ -1159,7 +1156,7 @@ fn sl_try_dead_guard(b:int, sid:int, p:int, endp:int) -> int =
     let a0 = sl_skip_ws_src(b, bslice_get_u32_le(b, 3014708), endp) in
     (a0 + 2 >= endp || buf_byte(b, 2097152 + a0) != 38 || buf_byte(b, 2097152 + a0 + 1) != 38) ? 0 :
     let q0 = sl_skip_ws_src(b, a0 + 2, endp) in
-    (q0 + p0l + 2 >= endp || bslice_eq_bb(b, 2097152 + q0, p0l, 2097152 + p0o, p0l) == 0 || w21_79f165_is_alnum(buf_byte(b, 2097152 + q0 + p0l)) == 1) ? 0 :
+    (q0 + p0l + 2 >= endp || bslice_eq_bb(b, 2097152 + q0, p0l, 2097152 + p0o, p0l) == 0 || bslice_is_ident_char(buf_byte(b, 2097152 + q0 + p0l)) == 1) ? 0 :
     let op2 = sl_skip_ws_src(b, q0 + p0l, endp) in
     (op2 + 2 >= endp || buf_byte(b, 2097152 + op2) != 60 || buf_byte(b, 2097152 + op2 + 1) != 61) ? 0 :
     let hp = sl_skip_ws_src(b, op2 + 2, endp) in

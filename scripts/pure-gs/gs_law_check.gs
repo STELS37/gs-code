@@ -9,12 +9,9 @@ import "std/slice.gs"
 /// W29 law check is alpha (c) -> int.
 
 /// W22 gs law check c430fb is alnum (c) -> int.
-fn w22_gs_law_check_c430fb_is_alnum(c:int) -> int =
-  (bslice_is_alpha_us(c) == 1 || bslice_is_digit(c) == 1) ? 1 : 0;
-
 /// Check whether node char (c) -> int.
 fn is_node_char(c:int) -> int =
-  (w22_gs_law_check_c430fb_is_alnum(c) == 1 || c == 46 || c == 47 || c == 45) ? 1 : 0;
+  (bslice_is_ident_char(c) == 1 || c == 46 || c == 47 || c == 45) ? 1 : 0;
 
 /// Check whether tok stop (c) -> int.
 fn is_tok_stop(c:int) -> int =
@@ -386,7 +383,7 @@ fn lookup_enum(st:int, p:int, n:int) -> int =
 /// W22 gs law check c430fb scan ident step (acc, i, p) -> int.
 fn w22_gs_law_check_c430fb_scan_ident_step(acc:int, i:int, p:int) -> int =
   (acc & 1) == 1 ? acc :
-  w22_gs_law_check_c430fb_is_alnum(buf_byte(p, i)) == 1 ? (acc + 2) : (acc + 1);
+  bslice_is_ident_char(buf_byte(p, i)) == 1 ? (acc + 2) : (acc + 1);
 
 /// Scan ident (p, n) -> int.
 fn scan_ident(p:int, n:int) -> int =

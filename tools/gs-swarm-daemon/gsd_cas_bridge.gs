@@ -431,14 +431,11 @@ effect(mmap, net_tcp, socket, bind, listen, accept, fs_ro, read, write, close) f
 
 // ---- Mode 2: PQC-Only SHAKE256 CAS Fetch (--fetch <ip> <port> <key_hex> <out_elf> <key_file> [tamper]) ----
 /// Converts a 4-bit nibble n to its lowercase hexadecimal ASCII byte.
-effect(mmap) fn w28_casb_hex_ch(n:int) -> int =
-  let d = n & 15 in d < 10 ? (48 + d) : (87 + d);
-
 /// Fold step that formats one nibble of a 64-bit value into hex.
 effect(mmap) fn w28_casb_fmt_hex16_step(pos:int, i:int, ctx:int) -> int =
   let dst = buf_u64(ctx, 0) in
   let v = buf_u64(ctx, 8) in
-  let u = w28_casb_sb(dst, pos, w28_casb_hex_ch(v >> ((15 - i) * 4))) in
+  let u = w28_casb_sb(dst, pos, bslice_hex_ch(v >> ((15 - i) * 4))) in
   pos + 1 + (u & 0);
 
 /// Appends a 16-character lowercase hex representation of v to dst+pos.

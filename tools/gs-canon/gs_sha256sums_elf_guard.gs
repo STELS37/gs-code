@@ -31,9 +31,6 @@ effect(mmap) fn sset(st:int, idx:int, v:int) -> int =
   st + (z & 0);
 
 /// [gs_sha256sums_elf_guard] is hex (c) -> int.
-fn is_hex(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
-
 /// [gs_sha256sums_elf_guard] copy argv step (st, j) -> int [effect: mmap].
 effect(mmap) fn copy_argv_step(st:int, j:int) -> int =
   sget(st, 0) != 0 ? st :
@@ -151,7 +148,7 @@ effect(mmap) fn extract_dir(st:int) -> int =
 
 /// [gs_sha256sums_elf_guard] count hex step (acc, i, st, off) -> int.
 fn count_hex_step(acc:int, i:int, st:int, off:int) -> int =
-  acc + is_hex(buf_byte(st, off + i));
+  acc + bslice_is_hex(buf_byte(st, off + i));
 
 /// [gs_sha256sums_elf_guard] copy cand dir step (st, i, dlen) -> int.
 fn copy_cand_dir_step(st:int, i:int, dlen:int) -> int =

@@ -1909,3 +1909,12 @@ effect(openat, read, close, mmap) fn bslice_read_file_262k(m:int, path_p:int) ->
     let _c = sys_close(fd) in
     (n < 0) ? (0 - 1) : (n + (_c & 0))
   );
+
+/// [slice] Shared ASCII hex-digit predicate (0-9, a-f, A-F).
+fn bslice_is_hex(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
+
+/// [slice] Shared ASCII identifier-character predicate (A-Z, a-z, _, 0-9).
+fn bslice_is_ident_char(c:int) -> int = (bslice_is_alpha_us(c) == 1 || bslice_is_digit(c) == 1) ? 1 : 0;
+
+/// [slice] Shared masked low-nibble lowercase hex digit helper.
+effect(mmap) fn bslice_hex_ch(n:int) -> int = let d = n & 15 in d < 10 ? (48 + d) : (87 + d);

@@ -27,9 +27,6 @@ import "std/hash_io.gs"
 /// Convert uppercase ASCII hex digit to lowercase.
 fn to_lower_hex(c:int) -> int = (c >= 65 && c <= 70) ? (c + 32) : c;
 /// Return 1 if byte is a valid ASCII hexadecimal digit.
-fn is_hex_char(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
-
 effect(mmap)
 /// Increment a 64-bit little-endian counter stored in buffer.
 fn inc_u64(b:int, off:int) -> int =
@@ -39,7 +36,7 @@ fn inc_u64(b:int, off:int) -> int =
 
 /// Iteration step validating one byte of a 64-char hex digest.
 effect(fs_ro, fs_rw, mmap) fn is_hex64_step(acc:int, i:int, p:int) -> int =
-  acc == 0 ? 0 : is_hex_char(buf_byte(p, i));
+  acc == 0 ? 0 : bslice_is_hex(buf_byte(p, i));
 
 /// Return 1 if pointer references a 64-character hex SHA-256 string.
 fn w21_d7e827_is_hex64(p:int) -> int =

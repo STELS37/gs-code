@@ -128,9 +128,6 @@ fn is_ident_char(c:int) -> int =
 /// Check whether a byte is an ASCII decimal digit.
 
 /// Check whether a byte is an ASCII hexadecimal digit.
-fn w27_sdd_is_hex(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
-
 /// Write or return string literal for default index.
 effect(mmap) fn lit_default_index(b:int) -> int = 32 + ((buf_set_u64(b, 0, 8028075858443859557) + buf_set_u64(b, 8, 7310236529626132334) + buf_set_u64(b, 16, 7578823052510519661) + buf_set_u64(b, 24, 8535293461734450286) + (buf_set_byte(b,32,0)) & 0) & 0);
 /// Write or return string literal for usage.
@@ -902,7 +899,7 @@ effect(mmap) fn is_const_unwrap_step(st:int, i:int, base:int) -> int =
 effect(mmap) fn all_digits_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : bslice_is_digit(buf_byte(p, i));
 
 /// Verify all bytes in a slice are hexadecimal digits.
-effect(mmap) fn all_hex_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : w27_sdd_is_hex(buf_byte(p, i));
+effect(mmap) fn all_hex_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : bslice_is_hex(buf_byte(p, i));
 
 /// Verify all bytes in a slice are binary digits.
 effect(mmap) fn all_bin_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : ((buf_byte(p, i) == 48 || buf_byte(p, i) == 49) ? 1 : 0);
