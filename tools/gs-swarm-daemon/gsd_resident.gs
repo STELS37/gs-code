@@ -2754,6 +2754,9 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
     let b0 = buf_byte(rx, 0) & 255 in let b1 = buf_byte(rx, 1) & 255 in
     (n >= 10 && b0 == 65 && b1 == 84 && (buf_byte(rx, 2) & 255) == 76 && (buf_byte(rx, 5) & 255) == 95) ? (
       let _rq = gsd_inc_u64(mem, 1936) in let b6 = buf_byte(rx, 6) & 255 in
+      gsd_is_claim_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_claim_ipc(mem, n)) :
+      gsd_is_resume_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_resume_ipc(mem, n)) :
+      gsd_is_confirm_cmd(rx, n) == 1 ? gsd_write_all(mem + 75497000, cfd, tx, gsd_atlas_confirm_ipc(mem, n)) :
       gsd_is_swarm_ready_cmd(rx, n) == 1 ? (
         let rl = gsd_get_u64(mem, 568) in
         let clen = gsd_get_u64(mem, 2032) in
@@ -3448,7 +3451,7 @@ effect(mmap) fn gsd_st_arena_guard(mem:int) -> int =
             gsd_st_disjoint(34603008, 34603072, 35717120, 35718720, lim)) in
   let r1 = (gsd_st_disjoint(35717120, 35718720, 35718720, 52495936, lim) &
             gsd_st_disjoint(52495936, 54593088, 54593088, 56690240, lim) &
-            gsd_st_disjoint(56690240, 73467456, 73500000, 73565536, lim) & gsd_st_disjoint(73500000, 73565536, 73600000, 74693824, lim) & gsd_st_disjoint(73600000, 74693824, 75497000, 75497472, lim)) in
+            gsd_st_disjoint(56690240, 73467456, 73500000, 73565536, lim) & gsd_st_disjoint(73500000, 73565536, 73565536, 73581920, lim) & gsd_st_disjoint(73565536, 73581920, 73600000, 74693824, lim) & gsd_st_disjoint(73600000, 74693824, 75497000, 75497472, lim)) in
   // CLI full \0-termination fail-closed guard on scratch buffer
   let b = mem + 61440 in
   let u0 = gsd_emit_pack8(b, 0, 7310580710873705773, 8) in // "--selfte"
@@ -3651,10 +3654,367 @@ effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
   let ur = gsd_put_u64(mem, 568, sav_rl) in
   (ok_rm1 == 1 && ok_rm0 == 1 && ok_v1 == 1 && ok_v0 == 1 && ok_sr1 == 1 && ok_sr0 == 1 && ok_err == 1 && ok_6col == 1 && ok_10col == 1 && ok_bad == 1 && ok_cr == 1 && ok_ci == 1 ? 1 : 0) + (ur & 0);
 
+
+// --- Minimal Fenced Lease Triad (Atlas as Universal Swarm Controller) ---
+// Arena: mem[2016]=count, mem[2024]=global_epoch, mem[73565536..73581919]=64x256B slots.
+// Slot layout: [0]=epoch [8]=state(0..8) [16]=expires_s [24]=last_accepted [32]=tlen [40]=plen [48]=hlen [64..127]=task [128..223]=path [224..255]=holder.
+// Lifecycle states: 0=claimed 1=received 2=running 3=submitted 4=verified 5=accepted 6=materialized 7=activated 8=actually_used.
+// TTL clamped to [1, 3600]s matching tools/gs-symbol-store/gs_symstore_occ.gs (no permanent owners).
+
+effect(mmap) fn gsd_lt_clamp_ttl(ttl_s:int) -> int =
+  ttl_s < 1 ? 1 : (ttl_s > 3600 ? 3600 : ttl_s);
+
+effect(mmap) fn gsd_lt_copy_step(acc:int, i:int, ctx:int) -> int =
+  let dst = gsd_get_u64(ctx, 0) in
+  let src = gsd_get_u64(ctx, 8) in
+  acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
+
+effect(mmap) fn gsd_lt_copy(mem:int, dst:int, src:int, len:int) -> int =
+  let ctx = mem + 75496736 in
+  let u0 = gsd_put_u64(ctx, 0, dst) + gsd_put_u64(ctx, 8, src) in
+  len <= 0 ? 0 : iterate(gsd_lt_copy_step, len, 0 + (u0 & 0), ctx);
+
+effect(mmap) fn gsd_lt_eq_step(eq:int, i:int, ctx:int) -> int =
+  eq == 0 ? 0 : (
+    let a = gsd_get_u64(ctx, 0) in
+    let b = gsd_get_u64(ctx, 8) in
+    (buf_byte(a, i) & 255) == (buf_byte(b, i) & 255) ? 1 : 0
+  );
+
+effect(mmap) fn gsd_lt_eq(mem:int, a:int, alen:int, b:int, blen:int) -> int =
+  alen != blen ? 0 : (
+    alen <= 0 ? 1 : (
+      let ctx = mem + 75496736 in
+      let u0 = gsd_put_u64(ctx, 0, a) + gsd_put_u64(ctx, 8, b) in
+      iterate(gsd_lt_eq_step, alen, 1 + (u0 & 0), ctx)
+    )
+  );
+
+effect(mmap) fn gsd_lt_zero_slot(mem:int, slot:int) -> int =
+  let base = mem + 73565536 + slot * 256 in
+  iterate(gsd_st_zero_step, 32, 0, base) & 0;
+
+effect(mmap) fn gsd_lt_find_task_step(found:int, i:int, mem:int) -> int =
+  found >= 0 ? found : (
+    let base = mem + 73565536 + i * 256 in
+    let ep = gsd_get_u64(base, 0) in
+    ep == 0 ? (0 - 1) : (
+      let tptr = gsd_get_u64(mem + 75496768, 0) in
+      let tlen = gsd_get_u64(mem + 75496768, 8) in
+      let slen = gsd_get_u64(base, 32) in
+      gsd_lt_eq(mem, base + 64, slen, tptr, tlen) == 1 ? i : (0 - 1)
+    )
+  );
+
+effect(mmap) fn gsd_lt_find_task(mem:int, tptr:int, tlen:int) -> int =
+  let u = gsd_put_u64(mem + 75496768, 0, tptr) + gsd_put_u64(mem + 75496768, 8, tlen) in
+  iterate(gsd_lt_find_task_step, 64, (0 - 1) + (u & 0), mem);
+
+effect(mmap) fn gsd_lt_path_busy_step(busy:int, i:int, mem:int) -> int =
+  busy == 1 ? 1 : (
+    let base = mem + 73565536 + i * 256 in
+    let ep = gsd_get_u64(base, 0) in
+    ep == 0 ? 0 : (
+      let st = gsd_get_u64(base, 8) in
+      let exp = gsd_get_u64(base, 16) in
+      let now_s = gsd_get_u64(mem + 75496768, 24) in
+      (st >= 8 || now_s >= exp) ? 0 : (
+        let pptr = gsd_get_u64(mem + 75496768, 0) in
+        let plen = gsd_get_u64(mem + 75496768, 8) in
+        let slen = gsd_get_u64(base, 40) in
+        gsd_lt_eq(mem, base + 128, slen, pptr, plen)
+      )
+    )
+  );
+
+effect(mmap) fn gsd_lt_path_busy(mem:int, pptr:int, plen:int, now_s:int) -> int =
+  let u = gsd_put_u64(mem + 75496768, 0, pptr) + gsd_put_u64(mem + 75496768, 8, plen) + gsd_put_u64(mem + 75496768, 24, now_s) in
+  iterate(gsd_lt_path_busy_step, 64, 0 + (u & 0), mem);
+
+effect(mmap) fn gsd_lt_find_free_step(found:int, i:int, mem:int) -> int =
+  found >= 0 ? found : (
+    let base = mem + 73565536 + i * 256 in
+    let ep = gsd_get_u64(base, 0) in
+    let st = gsd_get_u64(base, 8) in
+    let exp = gsd_get_u64(base, 16) in
+    let now_s = gsd_get_u64(mem + 75496768, 24) in
+    (ep == 0 || st >= 8 || now_s >= exp) ? i : (0 - 1)
+  );
+
+effect(mmap) fn gsd_lt_find_free(mem:int, now_s:int) -> int =
+  let u = gsd_put_u64(mem + 75496768, 24, now_s) in
+  iterate(gsd_lt_find_free_step, 64, (0 - 1) + (u & 0), mem);
+
+effect(mmap) fn gsd_lt_find_sp_step(found:int, i:int, ctx:int) -> int =
+  found >= 0 ? found : (
+    let base = gsd_get_u64(ctx, 0) in
+    let off = gsd_get_u64(ctx, 16) in
+    let p = off + i in
+    let c = buf_byte(base, p) & 255 in
+    (c == 32 || c == 9 || c == 10 || c == 13 || c == 0) ? p : (0 - 1)
+  );
+
+effect(mmap) fn gsd_lt_find_sp(mem:int, base:int, off:int, lim:int) -> int =
+  off >= lim ? lim : (
+    let ctx = mem + 75496736 in
+    let u = gsd_put_u64(ctx, 0, base) + gsd_put_u64(ctx, 16, off) in
+    let r = iterate(gsd_lt_find_sp_step, lim - off, (0 - 1) + (u & 0), ctx) in
+    r >= 0 ? r : lim
+  );
+
+effect(mmap) fn gsd_lt_claim_explicit(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, pptr:int, plen:int, ttl_raw:int, now_s:int) -> int =
+  let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
+  (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63 || plen <= 0 || plen > 95) ? (0 - 1) : (
+    gsd_lt_path_busy(mem, pptr, plen, now_s) == 1 ? (0 - 2) : (
+      let slot = gsd_lt_find_free(mem, now_s) in
+      slot < 0 ? (0 - 3) : (
+        let ep = gsd_get_u64(mem, 2024) + 1 in
+        let ue = gsd_put_u64(mem, 2024, ep) in
+        let uz = gsd_lt_zero_slot(mem + (ue & 0), slot) in
+        let base = mem + 73565536 + slot * 256 + (uz & 0) in
+        let u0 = gsd_put_u64(base, 0, ep) + gsd_put_u64(base, 8, 0) + gsd_put_u64(base, 16, now_s + ttl_s) + gsd_put_u64(base, 24, 0) in
+        let u1 = gsd_put_u64(base, 32, tlen) + gsd_put_u64(base, 40, plen) + gsd_put_u64(base, 48, hlen) in
+        let c0 = gsd_lt_copy(mem, base + 64, tptr, tlen) in
+        let c1 = gsd_lt_copy(mem, base + 128, pptr, plen) in
+        let c2 = gsd_lt_copy(mem, base + 224, hptr, hlen) in
+        ep + ((u0 + u1 + c0 + c1 + c2) & 0)
+      )
+    )
+  );
+
+effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, ttl_raw:int, now_s:int) -> int =
+  let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
+  (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63) ? (0 - 1) : (
+    let slot = gsd_lt_find_task(mem, tptr, tlen) in
+    slot < 0 ? (0 - 2) : (
+      let base = mem + 73565536 + slot * 256 in
+      let ep = gsd_get_u64(mem, 2024) + 1 in
+      let ue = gsd_put_u64(mem, 2024, ep) in
+      let last_acc = gsd_get_u64(base, 24) in
+      let u0 = gsd_put_u64(base, 0, ep) + gsd_put_u64(base, 8, last_acc) + gsd_put_u64(base, 16, now_s + ttl_s) + gsd_put_u64(base, 48, hlen) in
+      let c0 = gsd_lt_copy(mem + (ue & 0), base + 224, hptr, hlen) in
+      ep + ((u0 + c0) & 0)
+    )
+  );
+
+effect(mmap) fn gsd_lt_confirm(mem:int, tptr:int, tlen:int, req_ep:int, new_st:int) -> int =
+  (tlen <= 0 || tlen > 63 || new_st < 0 || new_st > 8) ? (0 - 1) : (
+    let slot = gsd_lt_find_task(mem, tptr, tlen) in
+    slot < 0 ? (0 - 2) : (
+      let base = mem + 73565536 + slot * 256 in
+      let cur_ep = gsd_get_u64(base, 0) in
+      req_ep != cur_ep ? (0 - 3) : (
+        let cur_st = gsd_get_u64(base, 8) in
+        new_st <= cur_st ? (1000 + cur_st) : (
+          let u0 = gsd_put_u64(base, 8, new_st) in
+          let u1 = new_st >= 5 ? gsd_put_u64(base, 24, new_st) : 0 in
+          new_st + ((u0 + u1) & 0)
+        )
+      )
+    )
+  );
+
+effect(mmap) fn gsd_lt_scan_nl_step(found:int, i:int, ctx:int) -> int =
+  found >= 0 ? found : (
+    let base = gsd_get_u64(ctx, 0) in
+    let lim = gsd_get_u64(ctx, 8) in
+    let off = gsd_get_u64(ctx, 16) in
+    let p = off + i in
+    p >= lim ? lim : ((buf_byte(base, p) & 255) == 10 ? p : (0 - 1))
+  );
+
+effect(mmap) fn gsd_lt_scan_tab_step(found:int, i:int, ctx:int) -> int =
+  found >= 0 ? found : (
+    let base = gsd_get_u64(ctx, 0) in
+    let lim = gsd_get_u64(ctx, 8) in
+    let off = gsd_get_u64(ctx, 16) in
+    let p = off + i in
+    p >= lim ? lim : ((buf_byte(base, p) & 255) == 9 ? p : (0 - 1))
+  );
+
+effect(mmap) fn gsd_lt_pick_ready_step(ep_out:int, row:int, mem:int) -> int =
+  ep_out > 0 ? ep_out : (
+    let rl = gsd_get_u64(mem, 568) in
+    let off = gsd_get_u64(mem + 75496800, 0) in
+    off >= rl ? 0 : (
+      let rb = mem + 131072 in
+      let ctx = mem + 75496736 in
+      let u0 = gsd_put_u64(ctx, 0, rb) + gsd_put_u64(ctx, 8, rl) + gsd_put_u64(ctx, 16, off) in
+      let nl = iterate(gsd_lt_scan_nl_step, rl - off, (0 - 1) + (u0 & 0), ctx) in
+      let eol = nl >= 0 ? nl : rl in
+      let un = gsd_put_u64(mem + 75496800, 0, eol + 1) in
+      let c0 = buf_byte(rb, off) & 255 in
+      (eol <= off || c0 == 35 || c0 == 13) ? (0 + (un & 0)) : (
+        let t1 = iterate(gsd_lt_scan_tab_step, eol - off, (0 - 1) + (un & 0), ctx) in
+        (t1 < 0 || t1 >= eol) ? 0 : (
+          let u1 = gsd_put_u64(ctx, 16, t1 + 1) in
+          let t2 = iterate(gsd_lt_scan_tab_step, eol - (t1 + 1), (0 - 1) + (u1 & 0), ctx) in
+          (t2 < 0 || t2 >= eol) ? 0 : (
+            let u2 = gsd_put_u64(ctx, 16, t2 + 1) in
+            let t3 = iterate(gsd_lt_scan_tab_step, eol - (t2 + 1), (0 - 1) + (u2 & 0), ctx) in
+            let pe = t3 >= 0 ? t3 : eol in
+            let sl = t2 - (t1 + 1) in
+            let is_open = (sl == 4 && (buf_byte(rb, t1 + 1) & 255) == 79 && (buf_byte(rb, t1 + 2) & 255) == 80) ? 1 : 0 in
+            is_open == 0 ? 0 : (
+              let tlen = t1 - off in
+              let plen = pe - (t2 + 1) in
+              let hptr = gsd_get_u64(mem + 75496800, 8) in
+              let hlen = gsd_get_u64(mem + 75496800, 16) in
+              let ttl_s = gsd_get_u64(mem + 75496800, 24) in
+              let now_s = gsd_get_u64(mem + 75496800, 32) in
+              let r = gsd_lt_claim_explicit(mem, hptr, hlen, rb + off, tlen, rb + t2 + 1, plen, ttl_s, now_s) in
+              r > 0 ? r : 0
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap) fn gsd_lt_claim_auto(mem:int, hptr:int, hlen:int, ttl_s:int, now_s:int) -> int =
+  let rl = gsd_get_u64(mem, 568) in
+  rl <= 0 ? (0 - 4) : (
+    let st = mem + 75496800 in
+    let u = gsd_put_u64(st, 0, 0) + gsd_put_u64(st, 8, hptr) + gsd_put_u64(st, 16, hlen) + gsd_put_u64(st, 24, ttl_s) + gsd_put_u64(st, 32, now_s) in
+    let ep = iterate(gsd_lt_pick_ready_step, 128, 0 + (u & 0), mem) in
+    ep > 0 ? ep : (0 - 2)
+  );
+
+effect(mmap) fn gsd_lt_fmt_err(tx:int, code:int) -> int =
+  let p = gsd_emit_b(tx, 0, 69) in
+  let p = gsd_emit_b(tx, p, 82) in
+  let p = gsd_emit_b(tx, p, 82) in
+  let p = gsd_emit_b(tx, p, 32) in
+  let p = gsd_emit_b(tx, p, 76) in
+  let p = gsd_emit_b(tx, p, 84) in
+  let p = gsd_emit_b(tx, p, 61) in
+  let p = gsd_emit_b(tx, p, 48 + (0 - code)) in
+  gsd_emit_b(tx, p, 10);
+
+effect(mmap) fn gsd_lt_fmt_ok(mem:int, tx:int, ep:int, st:int, idem:int) -> int =
+  let p = gsd_emit_b(tx, 0, 79) in
+  let p = gsd_emit_b(tx, p, 75) in
+  let p = gsd_emit_b(tx, p, 32) in
+  let p = gsd_emit_b(tx, p, 101) in
+  let p = gsd_emit_b(tx, p, 112) in
+  let p = gsd_emit_b(tx, p, 61) in
+  let p = gsd_emit_u64_dec(mem, tx, p, ep) in
+  let p = gsd_emit_b(tx, p, 32) in
+  let p = gsd_emit_b(tx, p, 115) in
+  let p = gsd_emit_b(tx, p, 116) in
+  let p = gsd_emit_b(tx, p, 61) in
+  let p = gsd_emit_u64_dec(mem, tx, p, st) in
+  let p = idem == 1 ? (
+    let q = gsd_emit_b(tx, p, 32) in
+    let q = gsd_emit_b(tx, q, 105) in
+    let q = gsd_emit_b(tx, q, 100) in
+    let q = gsd_emit_b(tx, q, 61) in
+    gsd_emit_b(tx, q, 49)
+  ) : p in
+  gsd_emit_b(tx, p, 10);
+
+effect(mmap) fn gsd_is_claim_cmd(rx:int, n:int) -> int =
+  (n >= 13 && buf_u64(rx, 0) == 5495340781504582721 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 73 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
+
+effect(mmap) fn gsd_is_resume_cmd(rx:int, n:int) -> int =
+  (n >= 14 && buf_u64(rx, 0) == 4995159747889747009 && (buf_byte(rx, 8) & 255) == 83 && (buf_byte(rx, 9) & 255) == 85 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 69 && (buf_byte(rx, 12) & 255) == 32) ? 1 : 0;
+
+effect(mmap) fn gsd_is_confirm_cmd(rx:int, n:int) -> int =
+  (n >= 15 && buf_u64(rx, 0) == 5711513563618366529 && (buf_byte(rx, 8) & 255) == 70 && (buf_byte(rx, 9) & 255) == 73 && (buf_byte(rx, 10) & 255) == 82 && (buf_byte(rx, 11) & 255) == 77 && (buf_byte(rx, 12) & 255) == 32) ? 1 : 0;
+
+effect(mmap) fn gsd_lt_trim_len(rx:int, n:int) -> int =
+  let c1 = n > 0 ? (buf_byte(rx, n - 1) & 255) : 0 in
+  let n1 = (c1 == 10 || c1 == 13 || c1 == 0) ? (n - 1) : n in
+  let c2 = n1 > 0 ? (buf_byte(rx, n1 - 1) & 255) : 0 in
+  (c2 == 10 || c2 == 13 || c2 == 0) ? (n1 - 1) : n1;
+
+/// IPC: ATLAS_CLAIM <holder_id> (auto-picks next disjoint OPEN task from roadmap_buf)
+effect(mmap, clock_gettime) fn gsd_atlas_claim_ipc(mem:int, n:int) -> int =
+  let rx = mem + 2048 in let tx = mem + 4096 in
+  let lim = gsd_lt_trim_len(rx, n) in
+  let now_s = gsd_now_ns(mem, 34603072) / 1000000000 in
+  let he = gsd_lt_find_sp(mem, rx, 12, lim) in
+  let hlen = he - 12 in
+  (hlen <= 0 || hlen > 31) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
+    let ep = gsd_lt_claim_auto(mem, rx + 12, hlen, 300, now_s) in
+    ep > 0 ? gsd_lt_fmt_ok(mem, tx, ep, 0, 0) : gsd_lt_fmt_err(tx, ep)
+  );
+
+/// IPC: ATLAS_RESUME <holder_id> <task_id>
+effect(mmap, clock_gettime) fn gsd_atlas_resume_ipc(mem:int, n:int) -> int =
+  let rx = mem + 2048 in let tx = mem + 4096 in
+  let lim = gsd_lt_trim_len(rx, n) in
+  let now_s = gsd_now_ns(mem, 34603072) / 1000000000 in
+  let he = gsd_lt_find_sp(mem, rx, 13, lim) in
+  let hlen = he - 13 in
+  let ts = he + 1 in
+  let te = gsd_lt_find_sp(mem, rx, ts, lim) in
+  let tlen = te - ts in
+  (hlen <= 0 || tlen <= 0) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
+    let ep = gsd_lt_resume(mem, rx + 13, hlen, rx + ts, tlen, 300, now_s) in
+    ep > 0 ? (
+      let slot = gsd_lt_find_task(mem, rx + ts, tlen) in
+      let st = slot >= 0 ? gsd_get_u64(mem + 73565536 + slot * 256, 8) : 0 in
+      gsd_lt_fmt_ok(mem, tx, ep, st, 0)
+    ) : gsd_lt_fmt_err(tx, ep)
+  );
+
+/// IPC: ATLAS_CONFIRM <task_id> <req_epoch> <new_state>
+effect(mmap) fn gsd_atlas_confirm_ipc(mem:int, n:int) -> int =
+  let rx = mem + 2048 in let tx = mem + 4096 in
+  let lim = gsd_lt_trim_len(rx, n) in
+  let te = gsd_lt_find_sp(mem, rx, 14, lim) in
+  let tlen = te - 14 in
+  let es = te + 1 in
+  let ee = gsd_lt_find_sp(mem, rx, es, lim) in
+  let ss = ee + 1 in
+  let se = gsd_lt_find_sp(mem, rx, ss, lim) in
+  (tlen <= 0 || ee <= es || se <= ss) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
+    let req_ep = gsd_parse_u64(mem, es, ee) in
+    let new_st = gsd_parse_u64(mem, ss, se) in
+    let r = gsd_lt_confirm(mem, rx + 14, tlen, req_ep, new_st) in
+    r < 0 ? gsd_lt_fmt_err(tx, r) : (
+      r >= 1000 ? gsd_lt_fmt_ok(mem, tx, req_ep, r - 1000, 1) : gsd_lt_fmt_ok(mem, tx, req_ep, r, 0)
+    )
+  );
+
+/// End-to-end selftest for fenced lease triad (claim -> accept -> expire -> resume -> reject stale -> parallel disjoint -> idempotent retry + TTL clamp).
+effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
+  let sav_rl = gsd_get_u64(mem, 568) in
+  let sav_ep = gsd_get_u64(mem, 2024) in
+  let z0 = gsd_put_u64(mem, 2024, 0) + gsd_lt_zero_slot(mem, 0) + gsd_lt_zero_slot(mem, 1) in
+  let rb = mem + 131072 in
+  let p = 0 + (z0 & 0) in
+  let p = gsd_emit_b(rb, p, 84) in let p = gsd_emit_b(rb, p, 49) in let p = gsd_emit_b(rb, p, 9) in
+  let p = gsd_emit_b(rb, p, 79) in let p = gsd_emit_b(rb, p, 80) in let p = gsd_emit_b(rb, p, 69) in let p = gsd_emit_b(rb, p, 78) in let p = gsd_emit_b(rb, p, 9) in
+  let p = gsd_emit_b(rb, p, 97) in let p = gsd_emit_b(rb, p, 46) in let p = gsd_emit_b(rb, p, 103) in let p = gsd_emit_b(rb, p, 115) in let p = gsd_emit_b(rb, p, 10) in
+  let p = gsd_emit_b(rb, p, 84) in let p = gsd_emit_b(rb, p, 50) in let p = gsd_emit_b(rb, p, 9) in
+  let p = gsd_emit_b(rb, p, 79) in let p = gsd_emit_b(rb, p, 80) in let p = gsd_emit_b(rb, p, 69) in let p = gsd_emit_b(rb, p, 78) in let p = gsd_emit_b(rb, p, 9) in
+  let p = gsd_emit_b(rb, p, 98) in let p = gsd_emit_b(rb, p, 46) in let p = gsd_emit_b(rb, p, 103) in let p = gsd_emit_b(rb, p, 115) in let p = gsd_emit_b(rb, p, 10) in
+  let ur = gsd_put_u64(mem, 568, p) in
+  let ha = mem + 75496900 in let hb = mem + 75496920 in
+  let t1 = mem + 75496940 in let t2 = mem + 75496960 in
+  let ua = buf_set_byte(ha, 0, 65) + buf_set_byte(ha, 1, 49) in
+  let ub = buf_set_byte(hb, 0, 65) + buf_set_byte(hb, 1, 50) in
+  let ut1 = buf_set_byte(t1, 0, 84) + buf_set_byte(t1, 1, 49) in
+  let ut2 = buf_set_byte(t2, 0, 84) + buf_set_byte(t2, 1, 50) in
+  let u_all = (ur + ua + ub + ut1 + ut2) & 0 in
+  let ep1 = gsd_lt_claim_auto(mem + u_all, ha, 2, 10, 100) in
+  let cf_a1 = gsd_lt_confirm(mem, t1, 2, ep1, 5) in
+  let ep2 = gsd_lt_claim_auto(mem, hb, 2, 10, 105) in
+  let ep_res = gsd_lt_resume(mem, hb, 2, t1, 2, 9999, 115) in
+  let res_exp = gsd_get_u64(mem + 73565536, 16) in
+  let cf_stale = gsd_lt_confirm(mem, t1, 2, ep1, 6) in
+  let cf_dup = gsd_lt_confirm(mem, t1, 2, ep_res, 4) in
+  let cf_ok = gsd_lt_confirm(mem, t1, 2, ep_res, 6) in
+  let ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && ep_res == 3 && res_exp == 3715 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6) ? 1 : 0 in
+  let rst = gsd_put_u64(mem, 568, sav_rl) + gsd_put_u64(mem, 2024, sav_ep) + gsd_lt_zero_slot(mem, 0) + gsd_lt_zero_slot(mem, 1) in
+  ok + (rst & 0);
+
 /// Executes the built-in self-test suite across daemon subsystems and exits with pass/fail status.
 effect(mmap, clock_gettime, write, exit_group) fn gsd_selftest_mode(mem:int) -> int =
-  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in
-  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1) ? 1 : 0 in let out = mem + 61440 in
+  let c1 = gsd_st_gsatls1(mem) in let c2 = gsd_st_shake256(mem) in let c3 = gsd_st_clock(mem) in let c4 = gsd_st_hist7(mem) in let c5 = gsd_st_dblbuf(mem) in let c6 = gsd_st_arena_guard(mem) in let c7 = gsd_st_stat_cache(mem) in let c8 = gsd_st_sym_delta(mem) in let c9 = gsd_st_sock_contract(mem) in let c10 = gsd_st_tri_chunk(mem) in let c11 = gsd_st_brief(mem) in let c12 = gsd_st_swarm_ready(mem) in let c13 = gsd_st_lease_triad(mem) in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1 && c7 == 1 && c8 == 1 && c9 == 1 && c10 == 1 && c11 == 1 && c12 == 1 && c13 == 1) ? 1 : 0 in let out = mem + 61440 in
   let p = gsd_emit_pack8(out, 0, 6076276550511904083, 8) in // "SELFTEST"
   let p = ok == 1 ? gsd_emit_pack8(out, p, 541806368, 4) : gsd_emit_pack8(out, p, 138820076832, 5) in // " OK " / " ERR "
   let p = gsd_emit_pack8(out, p, 4409432419818632039, 8) in // "gsatls1="
