@@ -399,7 +399,7 @@ fn parse_one_stmt(b:int, ridx:int, sp:int, sl:int) -> int =
     let af = add_fld(b, ridx, fp, fl, 2, woff, an, 0) in
     bslice_put_u32_le(b, re + 8, woff + an) + af * 0
   ) :
-  (tl >= 9 && buf_byte(b, tp)==98 && buf_byte(b, tp+1)==105 && buf_byte(b, tp+2)==116 && buf_byte(b, tp+3)==115 && buf_byte(b, tp+4)==40 && buf_byte(b, tp+tl-1)==41) ? (
+  (tl >= 9 && (buf_u64(b, tp) & 1099511627775) == 173735700834 && buf_byte(b, tp+tl-1)==41) ? (
     let ip = tp + 5 in let il = tl - 6 in
     let cm = w21_4eb0f8_find_char(b, ip, il, 44) in
     cm < 0 ? die_simple(8) :
@@ -446,8 +446,8 @@ fn parse_rec_fields(b:int, ridx:int, p:int, l:int) -> int =
 
 /// Returns keyword length if slice [p, l) begins with a record declaration.
 fn rec_kw_len(b:int, p:int, l:int) -> int =
-  (l >= 6 && buf_byte(b,p)==114 && buf_byte(b,p+1)==101 && buf_byte(b,p+2)==99 && buf_byte(b,p+3)==111 && buf_byte(b,p+4)==114 && buf_byte(b,p+5)==100) ? 6 :
-  (l >= 4 && buf_byte(b,p)==118 && buf_byte(b,p+1)==105 && buf_byte(b,p+2)==101 && buf_byte(b,p+3)==119) ? 4 : 0;
+  (l >= 6 && (buf_u64(b, p) & 281474976710655) == 110442657834354) ? 6 :
+  (l >= 4 && (buf_u64(b, p) & 4294967295) == 2003134838) ? 4 : 0;
 
 /// Advances cursor past one horizontal whitespace byte if present.
 fn skip_hws_step(acc:int, k:int, b:int) -> int =
@@ -638,7 +638,7 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
   let dp = bslice_get_u32_le(b, 104) in
   let re = 8192 + ridx * 32 in
   // 1. get_<f>
-  (ml > 4 && buf_byte(b,mp)==103 && buf_byte(b,mp+1)==101 && buf_byte(b,mp+2)==116 && buf_byte(b,mp+3)==95) ? (
+  (ml > 4 && (buf_u64(b, mp) & 4294967295) == 1601463655) ? (
     let fi = find_fld(b, ridx, mp+4, ml-4) in
     fi < 0 ? die_simple(13) :
     let fe = 32768 + fi * 32 in
@@ -667,7 +667,7 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
     ) : die_simple(15)
   ) :
   // 2. set_<f>
-  (ml > 4 && buf_byte(b,mp)==115 && buf_byte(b,mp+1)==101 && buf_byte(b,mp+2)==116 && buf_byte(b,mp+3)==95) ? (
+  (ml > 4 && (buf_u64(b, mp) & 4294967295) == 1601463667) ? (
     let fi = find_fld(b, ridx, mp+4, ml-4) in
     fi < 0 ? die_simple(13) :
     let fe = 32768 + fi * 32 in
@@ -706,7 +706,7 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
     ) : die_simple(15)
   ) :
   // 3. extract_<bf>
-  (ml > 8 && buf_byte(b,mp)==101 && buf_byte(b,mp+1)==120 && buf_byte(b,mp+2)==116 && buf_byte(b,mp+3)==114 && buf_byte(b,mp+4)==97 && buf_byte(b,mp+5)==99 && buf_byte(b,mp+6)==116 && buf_byte(b,mp+7)==95) ? (
+  (ml > 8 && buf_u64(b, mp) == 6878231801084803173) ? (
     let fi = find_fld(b, ridx, mp+8, ml-8) in
     (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
     argc != 1 ? die_simple(14) :
@@ -719,7 +719,7 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
     bslice_put_u32_le(b, 104, dp_put_b(b, nxt, dp_put_u(b, nxt, dp_and(b, nxt, d2), mask), 41))
   ) :
   // 4. pack_<bf>
-  (ml > 5 && buf_byte(b,mp)==112 && buf_byte(b,mp+1)==97 && buf_byte(b,mp+2)==99 && buf_byte(b,mp+3)==107 && buf_byte(b,mp+4)==95) ? (
+  (ml > 5 && (buf_u64(b, mp) & 1099511627775) == 409823568240) ? (
     let fi = find_fld(b, ridx, mp+5, ml-5) in
     (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
     argc != 2 ? die_simple(14) :
@@ -738,7 +738,7 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
     bslice_put_u32_le(b, 104, dp_put_b(b, nxt, d4, 41))
   ) :
   // 5. <arr>_get
-  (ml > 4 && buf_byte(b,mp+ml-4)==95 && buf_byte(b,mp+ml-3)==103 && buf_byte(b,mp+ml-2)==101 && buf_byte(b,mp+ml-1)==116) ? (
+  (ml > 4 && (buf_u64(b, mp + ml - 4) & 4294967295) == 1952802655) ? (
     let fi = find_fld(b, ridx, mp, ml-4) in
     (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 2) ? die_simple(13) :
     let off = bslice_get_u32_le(b, 32768 + fi * 32 + 12) in
@@ -750,7 +750,7 @@ fn emit_call_proj(b:int, ridx:int, mp:int, ml:int, ap:int, al:int) -> int =
     bslice_put_u32_le(b, 104, dp_c0p(b, nxt, d2))
   ) :
   // 6. <arr>_set
-  (ml > 4 && buf_byte(b,mp+ml-4)==95 && buf_byte(b,mp+ml-3)==115 && buf_byte(b,mp+ml-2)==101 && buf_byte(b,mp+ml-1)==116) ? (
+  (ml > 4 && (buf_u64(b, mp + ml - 4) & 4294967295) == 1952805727) ? (
     let fi = find_fld(b, ridx, mp, ml-4) in
     (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 2) ? die_simple(13) :
     let off = bslice_get_u32_le(b, 32768 + fi * 32 + 12) in
@@ -768,25 +768,25 @@ fn emit_const_proj(b:int, ridx:int, mp:int, ml:int) -> int =
   let nxt = bslice_get_u32_le(b, 100) in
   let dp = bslice_get_u32_le(b, 104) in
   let re = 8192 + ridx * 32 in
-  (ml == 5 && buf_byte(b,mp)==119 && buf_byte(b,mp+1)==111 && buf_byte(b,mp+2)==114 && buf_byte(b,mp+3)==100 && buf_byte(b,mp+4)==115) ?
+  (ml == 5 && (buf_u64(b, mp) & 1099511627775) == 495606460279) ?
     bslice_put_u32_le(b, 104, dp_put_u(b, nxt, dp, bslice_get_u32_le(b, re + 8))) :
-  (ml > 4 && buf_byte(b,mp)==111 && buf_byte(b,mp+1)==102 && buf_byte(b,mp+2)==102 && buf_byte(b,mp+3)==95) ? (
+  (ml > 4 && (buf_u64(b, mp) & 4294967295) == 1600546415) ? (
     let fi = find_fld(b, ridx, mp+4, ml-4) in
     fi < 0 ? die_simple(13) :
     bslice_put_u32_le(b, 104, dp_put_u(b, nxt, dp, bslice_get_u32_le(b, 32768 + fi * 32 + 12)))
   ) :
-  (ml > 4 && buf_byte(b,mp)==108 && buf_byte(b,mp+1)==101 && buf_byte(b,mp+2)==110 && buf_byte(b,mp+3)==95) ? (
+  (ml > 4 && (buf_u64(b, mp) & 4294967295) == 1601070444) ? (
     let fi = find_fld(b, ridx, mp+4, ml-4) in
     (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 2) ? die_simple(13) :
     bslice_put_u32_le(b, 104, dp_put_u(b, nxt, dp, bslice_get_u32_le(b, 32768 + fi * 32 + 16)))
   ) :
-  (ml > 5 && buf_byte(b,mp)==109 && buf_byte(b,mp+1)==97 && buf_byte(b,mp+2)==115 && buf_byte(b,mp+3)==107 && buf_byte(b,mp+4)==95) ? (
+  (ml > 5 && (buf_u64(b, mp) & 1099511627775) == 409824616813) ? (
     let fi = find_fld(b, ridx, mp+5, ml-5) in
     (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
     let fe = 32768 + fi * 32 in
     bslice_put_u32_le(b, 104, dp_put_u(b, nxt, dp, pow2_i(bslice_get_u32_le(b, fe+20) - bslice_get_u32_le(b, fe+16) + 1) - 1))
   ) :
-  (ml > 6 && buf_byte(b,mp)==115 && buf_byte(b,mp+1)==104 && buf_byte(b,mp+2)==105 && buf_byte(b,mp+3)==102 && buf_byte(b,mp+4)==116 && buf_byte(b,mp+5)==95) ? (
+  (ml > 6 && (buf_u64(b, mp) & 281474976710655) == 104953539029107) ? (
     let fi = find_fld(b, ridx, mp+6, ml-6) in
     (fi < 0 || bslice_get_u32_le(b, 32768 + fi * 32 + 8) != 3) ? die_simple(13) :
     bslice_put_u32_le(b, 104, dp_put_u(b, nxt, dp, bslice_get_u32_le(b, 32768 + fi * 32 + 16)))

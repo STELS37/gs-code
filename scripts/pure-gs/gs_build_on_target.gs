@@ -330,23 +330,23 @@ effect(mmap) fn bot_put_key_cur(dst:int, off:int) -> int =
 
 /// Checks whether argv[1] equals '--self-test'.
 effect(mmap) fn bot_is_selftest(p:int) -> int =
-  (bot_cstr_len(p) == 11 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 116) ? 1 : 0;
+  (bot_cstr_len(p) == 11 && buf_u64(p, 0) == 8371459898096168237 && buf_u64(p, 3) == 8391162080373664869) ? 1 : 0;
 
 /// Checks whether argv[1] equals '--verify-manifest'.
 effect(mmap) fn bot_is_verify(p:int) -> int =
-  (bot_cstr_len(p) == 17 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 118 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 102 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 109 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 110 && buf_byte(p, 12) == 105 && buf_byte(p, 13) == 102 && buf_byte(p, 14) == 101 && buf_byte(p, 15) == 115 && buf_byte(p, 16) == 116) ? 1 : 0;
+  (bot_cstr_len(p) == 17 && buf_u64(p, 0) == 8747795266263199021 && buf_u64(p, 8) == 8315164890018966829 && buf_byte(p, 16) == 116) ? 1 : 0;
 
 /// Checks whether argv[1] equals '--build'.
 effect(mmap) fn bot_is_build(p:int) -> int =
-  (bot_cstr_len(p) == 7 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 98 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 100) ? 1 : 0;
+  (bot_cstr_len(p) == 7 && buf_u64(p, 0) == 28266697867799853) ? 1 : 0;
 
 /// Checks whether argv[1] equals '--atomic-swap'.
 effect(mmap) fn bot_is_swap(p:int) -> int =
-  (bot_cstr_len(p) == 13 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 109 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 99 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 119 && buf_byte(p, 11) == 97 && buf_byte(p, 12) == 112) ? 1 : 0;
+  (bot_cstr_len(p) == 13 && buf_u64(p, 0) == 7163377007770807597 && buf_u64(p, 5) == 8097884941555296621) ? 1 : 0;
 
 /// Checks whether argv[1] equals '--rollback'.
 effect(mmap) fn bot_is_rollback(p:int) -> int =
-  (bot_cstr_len(p) == 10 && buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 98 && buf_byte(p, 7) == 97 && buf_byte(p, 8) == 99 && buf_byte(p, 9) == 107) ? 1 : 0;
+  (bot_cstr_len(p) == 10 && buf_u64(p, 0) == 7017290382378675501 && buf_u64(p, 2) == 7738135660106379122) ? 1 : 0;
 
 /// Checks whether a 64-byte hex digest equals the known SHA-256 of 'abc'.
 effect(mmap) fn bot_eq_sha_abc(p:int) -> int =
