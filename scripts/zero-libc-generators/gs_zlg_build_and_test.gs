@@ -105,7 +105,7 @@ fn zlg_run_selftest(b:int) -> int =
 
 effect(openat, read, close, mmap)
 fn zlg_check_elf_path(b:int, p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 10 :
   let n = sys_read(fd, b + 8192, 65536) in
   let c0 = sys_close(fd) in
@@ -122,7 +122,7 @@ fn zlg_sha_step(done:int, step:int, b:int) -> int =
 
 effect(openat, read, close, mmap)
 fn zlg_compute_sha(b:int, p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 1 :
   let s0 = s256_init(b) in
   let w0 = buf_set_byte(b + 4096, 0, fd & 255) in
@@ -166,7 +166,7 @@ fn zlg_verify_sha_eq(b:int, p:int, exp_p:int) -> int =
 effect(openat, close, mmap)
 fn zlg_check_dir(p:int) -> int =
   // O_RDONLY | O_DIRECTORY = 0x10000 = 65536
-  let fd = sys_openat(0 - 100, p, 65536, 0) in
+  let fd = sys_openat(0 - 100, p, 196608, 0) in
   fd < 0 ? 1 :
   let c0 = sys_close(fd) in
   (c0 & 0);
@@ -199,7 +199,7 @@ fn zlg_manifest_step(st:int, idx:int, b:int) -> int =
 
 effect(openat, read, close, mmap)
 fn zlg_verify_manifest(b:int, p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 1 :
   let n = sys_read(fd, b + 8192, 65535) in
   let c0 = sys_close(fd) in
@@ -227,7 +227,7 @@ fn zlg_eq_sources_flag(p:int) -> int =
 
 effect(openat, read, close, mmap)
 fn zlg_check_nonempty_file(p:int, scratch:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 1 :
   let n = sys_read(fd, scratch, 1) in
   let c0 = sys_close(fd) in
@@ -254,7 +254,7 @@ fn zlg_sources_step(st:int, idx:int, b:int) -> int =
 
 effect(openat, read, close, mmap)
 fn zlg_verify_sources(b:int, p:int) -> int =
-  let fd = sys_openat(0 - 100, p, 0, 0) in
+  let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd < 0 ? 1 :
   let n = sys_read(fd, b + 8192, 65535) in
   let c0 = sys_close(fd) in
