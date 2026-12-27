@@ -34,6 +34,7 @@ effect(mmap) fn ga_cpy_step(dst:int, i:int, src:int) -> int =
 /// Copy n bytes from src to dst using u64 words + 0..7B tail.
 effect(mmap) fn ga_memcpy(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 :
+  (dst < src && dst + n > src) ? (iterate(ga_cpy_step, n, dst, src) & 0) :
   n < 8 ? (
     let u0 = ga_sb(dst, 0, buf_byte(src, 0)) in
     let u1 = n > 1 ? ga_sb(dst, 1, buf_byte(src, 1)) : 0 in
@@ -2109,7 +2110,7 @@ effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
   let mem = buf_u64(ctx, 144) in let sc = mem + 1052672 + 4096 in
   let lno = buf_u64(ctx, 160) in let s0 = (ls < le && buf_byte(fbuf, ls) == 32) ? (ls + 1) : ls in
   let s1 = (s0 < le && buf_byte(fbuf, s0) == 32) ? (s0 + 1) : s0 in let llen = le - s1 in
-  llen <= 0 ? (let u = ga_put64(ctx, 176, 0) in (u & 0)) : (
+  llen <= 0 ? (let u = ga_put64(ctx, 176, 0) + ga_put64(ctx, 672, 0) in (u & 0)) : (
     let c0 = buf_byte(fbuf, s1) in let c1 = llen > 1 ? buf_byte(fbuf, s1 + 1) : 0 in
     (c0 == 47 && c1 == 47) ? (
       let c2 = llen > 2 ? buf_byte(fbuf, s1 + 2) : 0 in let p0 = c2 == 47 ? (s1 + 3) : (s1 + 2) in
@@ -2132,8 +2133,13 @@ effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
       let fn_pos = (c0 == 102 && c1 == 110 && llen > 2 && buf_byte(fbuf, s1 + 2) == 32) ? s1 :
                    (c0 == 101 && c1 == 102) ? ga_find_fn(fbuf, s1, le, sc) : (0 - 1) in
       fn_pos < 0 ? (
-        let is_eff_only = (llen >= 7 && c0 == 101 && c1 == 102 && buf_byte(fbuf, s1 + 2) == 102) ? 1 : 0 in
-        let ud = is_eff_only == 1 ? 0 : ga_put64(ctx, 176, 0) in
+        let is_eff_only = (llen >= 7 && c0 == 101 && c1 == 102 && buf_byte(fbuf, s1 + 2) == 102 &&
+                           buf_byte(fbuf, s1 + 3) == 101 && buf_byte(fbuf, s1 + 4) == 99 &&
+                           buf_byte(fbuf, s1 + 5) == 116 && buf_byte(fbuf, s1 + 6) == 40) ? 1 : 0 in
+        let pe_end = is_eff_only == 1 ? ga_find_ch(fbuf, s1 + 7, le, 41, sc) : (0 - 1) in
+        let ud = is_eff_only == 1 ?
+          (pe_end > s1 + 7 ? (ga_put64(ctx, 664, s1 + 7) + ga_put64(ctx, 672, pe_end - (s1 + 7))) : ga_put64(ctx, 672, 0)) :
+          (ga_put64(ctx, 176, 0) + ga_put64(ctx, 672, 0)) in
         let ucf = (is_eff_only == 0 && llen > 0 && buf_u64(ctx, 456) > 0) ? ga_scan_calls_slice(ctx, fbuf, s1, llen) : 0 in
         (ud + ucf) & 0
       ) : (
@@ -2151,11 +2157,14 @@ effect(mmap) fn ga_process_line(ctx:int, fbuf:int, ls:int, le:int) -> int =
           let w2 = ga_append_u64(sym_buf, sym_lp, 16770000, lno, sc + 64) in let w3 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
           let w4 = ga_append_san(sym_buf, sym_lp, 16770000, fbuf + name_s, nlen) in let w5 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
           let w6 = ga_append_san(sym_buf, sym_lp, 16770000, fbuf + lp, slen) in let w7 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
-          let w8 = (has_eff == 1 && eff_end > s1 + 7) ? ga_append_san(sym_buf, sym_lp, 16770000, fbuf + s1 + 7, eff_end - (s1 + 7)) : ga_append_b(sym_buf, sym_lp, 16770000, 45) in
+          let pe_off = buf_u64(ctx, 664) in let pe_len = buf_u64(ctx, 672) in
+          let w8 = (has_eff == 1 && eff_end > s1 + 7) ? ga_append_san(sym_buf, sym_lp, 16770000, fbuf + s1 + 7, eff_end - (s1 + 7)) :
+                   (has_eff == 0 && pe_len > 0) ? ga_append_san(sym_buf, sym_lp, 16770000, fbuf + pe_off, pe_len) :
+                   ga_append_b(sym_buf, sym_lp, 16770000, 45) in
           let w9 = ga_append_b(sym_buf, sym_lp, 16770000, 9) in
           let w10 = d_len > 0 ? ga_append_san(sym_buf, sym_lp, 16770000, fbuf + d_off, d_len) : ga_append_b(sym_buf, sym_lp, 16770000, 45) in
           let w11 = ga_append_b(sym_buf, sym_lp, 16770000, 10) in let u0 = ga_put64(ctx, 48, buf_u64(ctx, 48) + 1) in
-          let u1 = d_len > 0 ? ga_put64(ctx, 56, buf_u64(ctx, 56) + 1) : 0 in let u2 = ga_put64(ctx, 176, 0) in
+          let u1 = d_len > 0 ? ga_put64(ctx, 56, buf_u64(ctx, 56) + 1) : 0 in let u2 = ga_put64(ctx, 176, 0) + ga_put64(ctx, 672, 0) in
           let cflen = nlen > 96 ? 96 : nlen in
           let ufn = ga_memcpy(mem + 21363000, fbuf + name_s, cflen) + ga_put64(ctx, 456, cflen) + ga_put64(ctx, 464, lno) in
           let uht = ga_gc_rec_def(mem, fbuf + name_s, nlen) in let cur_fidx = buf_u64(ctx, 272) in
@@ -2510,7 +2519,7 @@ effect(mmap, fs_ro, fs_rw) fn ga_scan_gs_file(ctx:int, relpath:int, rlen:int, fi
         let ucap = ga_put64(gcs, 48, 1) + ga_put64(gcs, 56, 0) + ga_put64(gcs, 64, 0) + ga_put64(gcs, 72, 0) in
         let uf = ga_put64(ctx, 272, fidx) in let words = n >> 3 in let tail = n & 7 in
         let u0 = ga_put64(ctx, 96, relpath) + ga_put64(ctx, 104, rlen) + ga_put64(ctx, 152, n) + ga_put64(ctx, 480, words * 8) in
-        let u1 = ga_put64(ctx, 160, 1) + ga_put64(ctx, 176, 0) + ga_put64(ctx, 184, 0) + ga_put64(ctx, 456, 0) in
+        let u1 = ga_put64(ctx, 160, 1) + ga_put64(ctx, 176, 0) + ga_put64(ctx, 184, 0) + ga_put64(ctx, 456, 0) + ga_put64(ctx, 664, 0) + ga_put64(ctx, 672, 0) in
         let r0 = words > 0 ? iterate(ga_file_word_step, words, ctx + ((ucap + uf + u0 + u1) & 0), fbuf) : (ctx + ((ucap + uf + u0 + u1) & 0)) in
         let r = tail > 0 ? iterate(ga_file_tail_step, tail, r0, fbuf) : r0 in
         let um = ga_scan_mentions(ctx, fbuf, n, fidx) in
