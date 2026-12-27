@@ -81,10 +81,7 @@ effect(mmap) fn gs_u_is_o32(p:int) -> int =
 
 /// Checks whether the CLI argument matches the probe subcommand.
 effect(mmap) fn gs_u_is_probe(p:int) -> int =
-  (gs_u_c_ub(p,0)==112 && gs_u_c_ub(p,1)==114 && gs_u_c_ub(p,2)==111 && gs_u_c_ub(p,3)==98 &&
-   gs_u_c_ub(p,4)==101 && gs_u_c_ub(p,5)==45 && gs_u_c_ub(p,6)==108 && gs_u_c_ub(p,7)==105 &&
-   gs_u_c_ub(p,8)==110 && gs_u_c_ub(p,9)==107 && gs_u_c_ub(p,10)==101 && gs_u_c_ub(p,11)==114 &&
-   gs_u_c_ub(p,12)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 7596496584933601904 && buf_u64(p, 5) == 32199659433323565) ? 1 : 0;
 
 /// Checks whether a filesystem path exists using a non-following stat.
 effect(mmap, fs_rw, close, read) fn gs_u_exists(path:int) -> int =

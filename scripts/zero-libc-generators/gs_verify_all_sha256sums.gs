@@ -64,8 +64,7 @@ fn w21_d7e827_is_skip_dir(p:int) -> int =
 
 /// Return 1 if filename equals SHA256SUMS manifest name.
 fn w23_gs_verify_all_sha256sums_d7e827_is_sha256sums(p:int) -> int =
-  (buf_u64(p, 0) == 6148317518395164755 && buf_byte(p, 8) == 77 &&
-   buf_byte(p, 9) == 83 && buf_byte(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 6148317518395164755 && buf_u64(p, 3) == 23447451930604850) ? 1 : 0;
 
 effect(mmap)
 /// Push directory path onto the DFS traversal stack buffer.

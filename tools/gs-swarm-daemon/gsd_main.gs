@@ -556,8 +556,7 @@ effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_fence_selftest(b
 effect(mmap) fn gp_is_wal_selftest(p:int) -> int =
   (cli_argc() == 2 && p != 0 &&
    buf_u64(p, 0) == 7310236563667365165 &&
-   buf_byte(p, 8) == 108 && buf_byte(p, 9) == 102 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 101 &&
-   buf_byte(p, 12) == 115 && buf_byte(p, 13) == 116 && buf_byte(p, 14) == 0) ? 1 : 0;
+   buf_u64(p, 7) == 32777976880196709) ? 1 : 0;
 
 /// Tests truncated-WAL replay truncation (total_b > last_nl) on TX:<seq>:<payload> lines.
 effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_wal_selftest(pbuf:int, buf:int, bmap:int, rctx:int, aux_ctx:int) -> int =

@@ -14,10 +14,7 @@ effect(mmap) fn mt_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn mt_is_selftest(p:int) -> int =
-  (mt_ub(p, 0) == 45 && mt_ub(p, 1) == 45 && mt_ub(p, 2) == 115 &&
-   mt_ub(p, 3) == 101 && mt_ub(p, 4) == 108 && mt_ub(p, 5) == 102 &&
-   mt_ub(p, 6) == 116 && mt_ub(p, 7) == 101 && mt_ub(p, 8) == 115 &&
-   mt_ub(p, 9) == 116 && mt_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Skips leading ASCII whitespace bytes at current buffer position.
 effect(mmap) fn mt_skip_step(acc:int, _k:int, b:int) -> int =

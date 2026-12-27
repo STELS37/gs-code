@@ -220,11 +220,7 @@ effect() fn gc_write_exact_ok(wr:int, want:int) -> int = wr == want ? 1 : 0;
 /// Checks exact NUL-terminated "--write-selftest" flag on argv[1] when argc==2.
 effect(mmap) fn gc_is_write_selftest(p:int) -> int =
   (cli_argc() == 2 && p != 0 &&
-   gc_ub(p, 0) == 45 && gc_ub(p, 1) == 45 && gc_ub(p, 2) == 119 && gc_ub(p, 3) == 114 &&
-   gc_ub(p, 4) == 105 && gc_ub(p, 5) == 116 && gc_ub(p, 6) == 101 && gc_ub(p, 7) == 45 &&
-   gc_ub(p, 8) == 115 && gc_ub(p, 9) == 101 && gc_ub(p, 10) == 108 && gc_ub(p, 11) == 102 &&
-   gc_ub(p, 12) == 116 && gc_ub(p, 13) == 101 && gc_ub(p, 14) == 115 && gc_ub(p, 15) == 116 &&
-   gc_ub(p, 16) == 0) ? 1 : 0;
+   buf_u64(p, 0) == 3271148700595334445 && buf_u64(p, 8) == 8391162081330357619 && buf_u64(p, 9) == 32777976880196709) ? 1 : 0;
 
 /// Runs read-only exact-write negative checks for IPC client request writes.
 effect(write) fn gc_write_selftest() -> int =

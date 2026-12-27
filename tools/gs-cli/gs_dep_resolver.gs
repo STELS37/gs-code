@@ -914,8 +914,7 @@ effect(mmap, fs_ro, openat, read, close) fn dr_cache_load_v2(cpath:int, sz:int, 
 
 /// Compare or query eq explain flag.
 effect(mmap) fn dr_eq_explain_flag(p:int) -> int =
-  buf_u64(p, 0) == 7593469677035400493 && buf_byte(p, 8) == 110 &&
-  buf_byte(p, 9) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 7593469677035400493 && buf_u64(p, 2) == 31078114590226533 ? 1 : 0;
 
 /// Helper function dr_cstr_len handling cstr len.
 effect(mmap) fn dr_cstr_len(p:int) -> int = bslice_cstr_len(p, 128);
@@ -977,9 +976,7 @@ effect(mmap) fn dr_eq_stats_flag(p:int) -> int =
 
 /// Compare or query eq coll flag.
 effect(mmap) fn dr_eq_coll_flag(p:int) -> int =
-  buf_u64(p, 0) == 8316297399897369901 && buf_byte(p, 8) == 105 &&
-  buf_byte(p, 9) == 111 && buf_byte(p, 10) == 110 && buf_byte(p, 11) == 115 &&
-  buf_byte(p, 12) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 8316297399897369901 && buf_u64(p, 5) == 32491047111321964 ? 1 : 0;
 
 /// Execute one iteration step for ht stats.
 effect(mmap) fn dr_ht_stats_step(acc:int, i:int, cfg:int) -> int =

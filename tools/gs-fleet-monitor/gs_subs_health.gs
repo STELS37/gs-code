@@ -356,8 +356,7 @@ effect(mmap)
 fn sh_hc_is_selftest_flag(p:int, n:int) -> int =
   (n == 22 && buf_u64(p, 0) == 7526760042811895085 &&
    buf_u64(p, 8) == 7310236559404787811 &&
-   sh_cb(p,16)==108 && sh_cb(p,17)==102 && sh_cb(p,18)==116 && sh_cb(p,19)==101 &&
-   sh_cb(p,20)==115 && sh_cb(p,21)==116) ? 1 : 0;
+   buf_u64(p, 14) == 8391162081330357619) ? 1 : 0;
 
 effect(write, mmap)
 /// Writes a synthetic 16-byte `HTTP/1.0 XYZ\r\n\r\n` header into selftest buffer b.

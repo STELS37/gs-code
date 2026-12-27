@@ -437,8 +437,7 @@ effect(mmap, write) fn ud_compare(b1:int, n1:int, b2:int, n2:int, mem:int, silen
 effect(mmap) fn ud_is_selftest(p:int) -> int =
   (p != 0 &&
    buf_u64(p, 0) == 7310580710873705773 &&
-   buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 &&
-   buf_byte(p, 10) == 0) ? 1 : 0;
+   buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 // Helper to write short ASCII bytes into buffer for selftest
 /// Writes the baseline fixture buffer for unit drift self-tests.
@@ -515,8 +514,7 @@ effect(mmap, write) fn ud_run_selftest(mem:int) -> int =
 /// Returns 1 if NUL-terminated string p equals "--swap-monitor".
 effect(mmap) fn sm_is_swap_monitor_flag(p:int) -> int =
   (buf_u64(p, 0) == 7867067688004300077 &&
-   buf_byte(p,8)==111 && buf_byte(p,9)==110 && buf_byte(p,10)==105 && buf_byte(p,11)==116 &&
-   buf_byte(p,12)==111 && buf_byte(p,13)==114 && buf_byte(p,14)==0) ? 1 : 0;
+   buf_u64(p, 7) == 32210693120749421) ? 1 : 0;
 
 /// Returns 1 if NUL-terminated string p equals "--dry-run".
 effect(mmap) fn sm_is_dry_run_flag(p:int) -> int =

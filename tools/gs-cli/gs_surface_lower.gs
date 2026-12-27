@@ -2248,8 +2248,7 @@ effect(mmap, openat, read, write, close, exit) fn main() -> int =
         sys_exit(sq(1, sys_write(1, "SURFACE_SELFTEST=FAIL\n", 22)))
       )
     ) : (
-      let is_bg = (buf_u64(b1, 2560) == 8243607552263812450 && gb(b1, 2568) == 97 &&
-                   gb(b1, 2569) == 112 && gb(b1, 2570) == 104 && gb(b1, 2571) == 0) ? 1 : 0 in
+      let is_bg = (buf_u64(b1, 2560) == 8243607552263812450 && buf_u64(b1, 2564) == 29396961411411300) ? 1 : 0 in
       is_bg == 1 ? (
         argc < 4 ? sys_exit(sq(2, sys_write(1, "USAGE: gs_surface_lower build-graph <in.gss> <cache_dir> [--pqc] [--json]\n", 74))) : (
           let b2 = copy_argv_z(b1, 2, 4096, 480) in

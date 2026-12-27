@@ -86,8 +86,7 @@ effect(mmap)
 fn is_skip_entry(name:int) -> int =
   let c0 = buf_byte(name, 0) in
   c0 == 46 ? 1 :
-  (c0 == 110 && buf_u64(name, 1) == 8459008515651232879 && buf_byte(name, 9) == 108 &&
-   buf_byte(name, 10) == 101 && buf_byte(name, 11) == 115 && buf_byte(name, 12) == 0) ? 1 : 0;
+  (c0 == 110 && buf_u64(name, 1) == 8459008515651232879 && buf_u64(name, 5) == 32481138822115181) ? 1 : 0;
 
 effect(mmap)
 /// Return 1 if filename has a JavaScript source extension.

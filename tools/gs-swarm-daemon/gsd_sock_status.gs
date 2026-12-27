@@ -171,9 +171,7 @@ fn main() -> int =
   let ac = cli_argc() in
   let is_st = ac == 2 ? (
     let ap = cli_argv_ptr(1) in
-    (gs_ub(ap, 0) == 45 && gs_ub(ap, 1) == 45 && gs_ub(ap, 2) == 115 && gs_ub(ap, 3) == 101 &&
-     gs_ub(ap, 4) == 108 && gs_ub(ap, 5) == 102 && gs_ub(ap, 6) == 116 && gs_ub(ap, 7) == 101 &&
-     gs_ub(ap, 8) == 115 && gs_ub(ap, 9) == 116 && gs_ub(ap, 10) == 0) ? 1 : 0
+    (buf_u64(ap, 0) == 7310580710873705773 && buf_u64(ap, 3) == 32777976880196709) ? 1 : 0
   ) : 0 in
   is_st == 1 ? (
     let wa0 = gs_write_all(ctx, 1, out, 0) in

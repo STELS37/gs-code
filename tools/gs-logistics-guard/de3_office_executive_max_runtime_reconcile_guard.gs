@@ -16,10 +16,7 @@ effect(mmap) fn emr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn emr_is_selftest(p:int) -> int =
-  (emr_ub(p, 0) == 45 && emr_ub(p, 1) == 45 && emr_ub(p, 2) == 115 &&
-   emr_ub(p, 3) == 101 && emr_ub(p, 4) == 108 && emr_ub(p, 5) == 102 &&
-   emr_ub(p, 6) == 116 && emr_ub(p, 7) == 101 && emr_ub(p, 8) == 115 &&
-   emr_ub(p, 9) == 116 && emr_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709) ? 1 : 0;
 
 /// Checks whether buffer starts with the SQLite 3 format header magic.
 

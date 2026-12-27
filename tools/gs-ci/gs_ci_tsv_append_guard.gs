@@ -211,8 +211,7 @@ effect(write, mmap) fn ta_write_dec(fd:int, tmp:int, v:int) -> int =
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn ta_is_selftest(p:int) -> int =
-  buf_u64(p, 0) == 7310580710873705773 && buf_byte(p, 8) == 115 &&
-  buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 7310580710873705773 && buf_u64(p, 3) == 32777976880196709 ? 1 : 0;
 
 /// Runs built-in self-tests for TSV append-only duplicate guards.
 effect(mmap, write, exit_group) fn ta_selftest(st:int, baseb:int, abuf:int, keys:int) -> int =
