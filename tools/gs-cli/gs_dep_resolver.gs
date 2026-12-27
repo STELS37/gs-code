@@ -426,6 +426,18 @@ effect(mmap) fn dr_is_builtin_id(p:int, n:int) -> int =
 /// Check whether byte c is ASCII whitespace.
 fn dr_is_ws(c:int) -> int = c == 32 || c == 9 || c == 10 || c == 13 ? 1 : 0;
 
+/// Check whether byte c terminates an unquoted import path (whitespace, ';', or NUL).
+fn dr_is_imp_end(c:int) -> int = dr_is_ws(c) == 1 || c == 59 || c == 0 ? 1 : 0;
+
+/// Execute one iteration step to find the end offset of an unquoted import path.
+effect(mmap) fn dr_imp_end_step(acc:int, i:int, cfg:int) -> int =
+  acc >= 0 ? acc : (
+    let p = buf_u64(cfg, 8) + i in
+    p >= buf_u64(cfg, 16) ? i : (
+      dr_is_imp_end(buf_byte(buf_u64(cfg, 0), p)) == 1 ? i : -1
+    )
+  );
+
 /// Execute one iteration step to skip ASCII whitespace.
 effect(mmap) fn dr_skip_ws_step(acc:int, i:int, cfg:int) -> int =
   acc >= 0 ? acc : (
@@ -583,6 +595,21 @@ effect(mmap) fn dr_scan_defs_step(acc:int, _i:int, dcfg:int) -> int =
           ) : 0 in
           let up = buf_set_u64(dcfg, 16, pe < len ? pe + 1 : len) in
           um + up
+        ) : qp < len && dr_is_id_start(buf_byte(buf, qp)) == 1 ? (
+          let remu = len - qp in
+          let capu = remu > 250 ? 250 : remu in
+          let ue = buf_set_u64(wc, 0, buf) + buf_set_u64(wc, 8, qp) + buf_set_u64(wc, 16, len) in
+          let ul0 = iterate(dr_imp_end_step, capu, -1, wc) in
+          let pl = ul0 >= 0 ? ul0 : capu in
+          let pe = qp + pl in
+          let ic = buf_u64(dcfg, 64) in
+          let um = pl > 0 && pl < 250 && ic < 32 ? (
+            let lst = buf_u64(dcfg, 56) in
+            let le = lst + ic * 16 in
+            buf_set_u64(le, 0, qp) + buf_set_u64(le, 8, pl) + buf_set_u64(dcfg, 64, ic + 1)
+          ) : 0 in
+          let up = buf_set_u64(dcfg, 16, pe < len ? pe : len) in
+          ue + um + up
         ) : buf_set_u64(dcfg, 16, pos + 6) in
         acc + ((uw + ui) & 0)
       ) : (
@@ -617,12 +644,18 @@ effect(mmap) fn dr_q_push(qcfg:int, srcbuf:int, ps:int, pl:int) -> int =
     let dst = q_paths + tail * 256 in
     let ccfg = qcfg + 640 in
     let uc = buf_set_u64(ccfg, 0, dst) + buf_set_u64(ccfg, 8, srcbuf + ps) in
-    let cp = iterate(dr_copy_cpath_step, pl, 0, ccfg) + buf_set_byte(dst, pl, 0) in
+    let cp0 = iterate(dr_copy_cpath_step, pl, 0, ccfg) in
+    let has_gs = pl >= 3 && buf_byte(dst, pl - 3) == 46 && buf_byte(dst, pl - 2) == 103 && buf_byte(dst, pl - 1) == 115 ? 1 : 0 in
+    let eff_pl = (has_gs == 0 && pl + 3 < 255) ? pl + 3 : pl in
+    let cp_ext = (has_gs == 0 && pl + 3 < 255) ? (
+      buf_set_byte(dst, pl, 46) + buf_set_byte(dst, pl + 1, 103) + buf_set_byte(dst, pl + 2, 115)
+    ) : 0 in
+    let cp = cp0 + cp_ext + buf_set_byte(dst, eff_pl, 0) in
     let hcfg = qcfg + 672 in
     let uh = buf_set_u64(hcfg, 0, q_paths) + buf_set_u64(hcfg, 8, q_lens) +
-             buf_set_u64(hcfg, 16, dst) + buf_set_u64(hcfg, 24, pl) in
+             buf_set_u64(hcfg, 16, dst) + buf_set_u64(hcfg, 24, eff_pl) in
     let seen = tail > 0 ? iterate(dr_q_has_step, tail, 0, hcfg) : 0 in
-    let add = seen == 0 ? (buf_set_u64(q_lens, tail * 8, pl) + buf_set_u64(qcfg, 72, tail + 1)) : 0 in
+    let add = seen == 0 ? (buf_set_u64(q_lens, tail * 8, eff_pl) + buf_set_u64(qcfg, 72, tail + 1)) : 0 in
     ((uc + cp + uh + add) & 0)
   );
 
