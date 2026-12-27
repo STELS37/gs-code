@@ -804,8 +804,8 @@ fn init_pool(b:int) -> int =
 effect(mmap)
 /// Implements step cp.
 fn step_cp(b:int, i:int) -> int =
-  let v = buf_byte(b, bslice_get_u64_le(b, 85280) + i) in
-  let _w = buf_set_byte(b, bslice_get_u64_le(b, 85288) + i, v) in
+  let v = buf_byte(b, buf_u64(b, 85280) + i) in
+  let _w = buf_set_byte(b, buf_u64(b, 85288) + i, v) in
   _w != 999999999 ? b : b;
 
 effect(mmap)
@@ -820,7 +820,7 @@ fn cp_bytes(b:int, dst:int, src:int, n:int) -> int =
 effect(mmap)
 /// Implements step eq.
 fn step_eq(b:int, i:int) -> int =
-  buf_byte(b, bslice_get_u64_le(b, 85280) + i) == buf_byte(b, bslice_get_u64_le(b, 85288) + i) ? b : bslice_put_u64_le_ret(b, 85296, 0);
+  buf_byte(b, buf_u64(b, 85280) + i) == buf_byte(b, buf_u64(b, 85288) + i) ? b : bslice_put_u64_le_ret(b, 85296, 0);
 
 effect(mmap)
 /// Implements bytes eq.
@@ -829,16 +829,16 @@ fn bytes_eq(b:int, a:int, c:int, n:int) -> int =
   let z1 = bslice_put_u64_le_ret(z0, 85288, c) in
   let z2 = bslice_put_u64_le_ret(z1, 85296, 1) in
   let z3 = iterate(step_eq, n, z2) in
-  bslice_get_u64_le(z3, 85296);
+  buf_u64(z3, 85296);
 
 effect(mmap)
 /// Implements step contains.
 fn step_contains(b:int, i:int) -> int =
-  bslice_get_u64_le(b, 85392) != 0 ? b : (
-    let hay = bslice_get_u64_le(b, 85360) in
-    let hl = bslice_get_u64_le(b, 85368) in
-    let nd = bslice_get_u64_le(b, 85376) in
-    let nl = bslice_get_u64_le(b, 85384) in
+  buf_u64(b, 85392) != 0 ? b : (
+    let hay = buf_u64(b, 85360) in
+    let hl = buf_u64(b, 85368) in
+    let nd = buf_u64(b, 85376) in
+    let nl = buf_u64(b, 85384) in
     (i + nl > hl || buf_byte(b, hay + i) != buf_byte(b, nd)) ? b : (
       bytes_eq(b, hay + i, nd, nl) == 1 ? bslice_put_u64_le_ret(b, 85392, 1) : b
     )
@@ -853,7 +853,7 @@ fn w32_pkg_cli_wo_8_buf_contains(b:int, hay:int, hl:int, nd:int, nl:int) -> int 
   let z3 = bslice_put_u64_le_ret(z2, 85384, nl) in
   let z4 = bslice_put_u64_le_ret(z3, 85392, 0) in
   let z5 = iterate(step_contains, 4096, z4) in
-  bslice_get_u64_le(z5, 85392);
+  buf_u64(z5, 85392);
 
 effect(mmap)
 /// Implements buf contains big.
@@ -864,7 +864,7 @@ fn buf_contains_big(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
   let z3 = bslice_put_u64_le_ret(z2, 85384, nl) in
   let z4 = bslice_put_u64_le_ret(z3, 85392, 0) in
   let z5 = iterate(step_contains, 524288, z4) in
-  bslice_get_u64_le(z5, 85392);
+  buf_u64(z5, 85392);
 
 effect(openat, write, close)
 /// Writes file.
@@ -1201,8 +1201,8 @@ fn init_cn_extra(b:int) -> int =
 effect(mmap, read)
 /// Implements step read src.
 fn step_read_src(b:int, i:int) -> int =
-  let fd = bslice_get_u64_le(b, 85304) in
-  let pos = bslice_get_u64_le(b, 85312) in
+  let fd = buf_u64(b, 85304) in
+  let pos = buf_u64(b, 85312) in
   pos >= 524288 ? b : (
     let n = fx_read(fd, b + 131072 + pos, 524288 - pos) in
     n <= 0 ? b : bslice_put_u64_le_ret(b, 85312, pos + n)
@@ -1262,7 +1262,7 @@ fn scan_src_mask(b:int, path_off:int) -> int =
     let q0 = bslice_put_u64_le_ret(b, 85304, fd) in
     let q1 = bslice_put_u64_le_ret(q0, 85312, 0) in
     let q2 = iterate(step_read_src, 16, q1) in
-    let sz = bslice_get_u64_le(q2, 85312) in
+    let sz = buf_u64(q2, 85312) in
     let cl = fx_close(fd + (sz & 0)) in
     let b1 = b + (cl & 0) in
 

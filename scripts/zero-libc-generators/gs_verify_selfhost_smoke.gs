@@ -372,20 +372,20 @@ fn sm_parse_step(acc:int, i:int, b:int, ac:int) -> int =
     let fk = sm_flag_kind(arg) in
     fk == 1 && idx + 1 < ac ? (
       let _m = sm_set_u32(b, 1208, 1) in
-      let _p = bslice_put_u64_le(b, 1216, cli_argv_ptr(idx + 1)) in
+      let _p = buf_set_u64(b, 1216, cli_argv_ptr(idx + 1)) in
       let _i = sm_set_u32(b, 1200, ac) in
       (_m + _p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 2 && idx + 1 < ac ? (
       let _m = sm_set_u32(b, 1208, 2) in
-      let _p = bslice_put_u64_le(b, 1216, cli_argv_ptr(idx + 1)) in
+      let _p = buf_set_u64(b, 1216, cli_argv_ptr(idx + 1)) in
       let _i = sm_set_u32(b, 1200, ac) in
       (_m + _p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 3 && idx + 1 < ac ? (
-      let _p = bslice_put_u64_le(b, 1224, cli_argv_ptr(idx + 1)) in
+      let _p = buf_set_u64(b, 1224, cli_argv_ptr(idx + 1)) in
       let _i = sm_set_u32(b, 1200, idx + 2) in
       (_p + _i) >= 0 ? acc + 1 : acc
     ) : fk == 4 && idx + 1 < ac ? (
-      let _p = bslice_put_u64_le(b, 1232, cli_argv_ptr(idx + 1)) in
+      let _p = buf_set_u64(b, 1232, cli_argv_ptr(idx + 1)) in
       let _i = sm_set_u32(b, 1200, idx + 2) in
       (_p + _i) >= 0 ? acc + 1 : acc
     ) : (
@@ -408,10 +408,10 @@ fn main(x:int) -> int =
   let _i0 = sm_set_u32(b, 1200, 1) in
   let _i1 = sm_set_u32(b, 1204, 0) in
   let _i2 = sm_set_u32(b, 1208, 0) in
-  let _i3 = bslice_put_u64_le(b, 1216, 0) in
+  let _i3 = buf_set_u64(b, 1216, 0) in
   let dot = sm_put_str_id(b, 1300, 1) in
-  let _i4 = bslice_put_u64_le(b, 1224, dot) in
-  let _i5 = bslice_put_u64_le(b, 1232, 0) in
+  let _i4 = buf_set_u64(b, 1224, dot) in
+  let _i5 = buf_set_u64(b, 1232, 0) in
   let _ps = (_i0+_i1+_i2+_i3+_i4+_i5) >= 0 ? iterate(sm_parse_step, 32, 0, b, ac) : 0 in
   let err = _ps >= 0 ? sm_get_u32(b, 1204) : 1 in
   let mode = _ps >= 0 ? sm_get_u32(b, 1208) : 0 in

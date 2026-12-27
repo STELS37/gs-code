@@ -99,11 +99,11 @@ fn init_subcmd_paths(b:int) -> int =
 effect(mmap)
 /// Copies one environment pointer entry into the forwarded envp array.
 fn step_build_envp(b:int, i:int) -> int =
-  let ln = bslice_get_u64_le(b, 775032) in
-  let cnt = bslice_get_u64_le(b, 775040) in
+  let ln = buf_u64(b, 775032) in
+  let cnt = buf_u64(b, 775040) in
   (i >= ln || cnt >= 126) ? b : (
     let ch = buf_byte(b, 776088 + i) in
-    let at_s = bslice_get_u64_le(b, 775048) in
+    let at_s = buf_u64(b, 775048) in
     ch == 0 ? bslice_put_u64_le_ret(b, 775048, 1) : (
       at_s == 1 ? (
         let b1 = bslice_put_u64_le_ret(b, 775064 + cnt * 8, b + 776088 + i) in
@@ -131,7 +131,7 @@ fn build_forwarded_envp(b:int) -> int =
       let b2 = bslice_put_u64_le_ret(b1, 775040, 0) in
       let b3 = bslice_put_u64_le_ret(b2, 775048, 1) in
       let b4 = iterate(step_build_envp, n, b3) in
-      let cnt = bslice_get_u64_le(b4, 775040) in
+      let cnt = buf_u64(b4, 775040) in
       bslice_put_u64_le_ret(b4, 775064 + cnt * 8, 0)
     )
   );
@@ -186,8 +186,8 @@ effect(mmap)
 effect(mmap)
 /// Counts newline characters across one step of a buffer slice.
 fn step_count_lines(b:int, i:int) -> int =
-  let base_off = bslice_get_u64_le(b, 198016) in
-  buf_byte(b, base_off + i) == 10 ? bslice_put_u64_le_ret(b, 198024, bslice_get_u64_le(b, 198024) + 1) : b;
+  let base_off = buf_u64(b, 198016) in
+  buf_byte(b, base_off + i) == 10 ? bslice_put_u64_le_ret(b, 198024, buf_u64(b, 198024) + 1) : b;
 
 effect(mmap)
 /// Returns the total number of newline-delimited lines in a buffer slice.
@@ -195,13 +195,13 @@ fn count_lines(b:int, start_off:int, n:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 198016, start_off) in
   let z1 = bslice_put_u64_le_ret(z0, 198024, 0) in
   let z2 = n > 0 ? iterate(step_count_lines, n, z1) : z1 in
-  bslice_get_u64_le(z2, 198024) + (n > 0 && buf_byte(z2, start_off + n - 1) != 10 ? 1 : 0);
+  buf_u64(z2, 198024) + (n > 0 && buf_byte(z2, start_off + n - 1) != 10 ? 1 : 0);
 
 effect(mmap)
 /// Advances past leading ASCII whitespace bytes in a buffer slice.
 fn step_skip_ws_buf(b:int, i:int) -> int =
-  bslice_get_u64_le(b, 198032) != 0 ? b : (
-    let c = buf_byte(b, bslice_get_u64_le(b, 198040) + i) in
+  buf_u64(b, 198032) != 0 ? b : (
+    let c = buf_byte(b, buf_u64(b, 198040) + i) in
     is_ws(c) == 1 ? b : bslice_put_u64_le_ret(bslice_put_u64_le_ret(b, 198048, c), 198032, 1)
   );
 
@@ -213,7 +213,7 @@ fn is_json_container(b:int, start_off:int, n:int) -> int =
     let z1 = bslice_put_u64_le_ret(z0, 198040, start_off) in
     let z2 = bslice_put_u64_le_ret(z1, 198048, 0) in
     let z3 = iterate(step_skip_ws_buf, n < 4096 ? n : 4096, z2) in
-    let c = bslice_get_u64_le(z3, 198048) in
+    let c = buf_u64(z3, 198048) in
     c == 123 ? validate_json_object(z3, start_off, n) : (c == 91 ? 1 : 0)
   );
 
@@ -516,11 +516,11 @@ fn s256_final_hex(c:int) -> int =
   let _p1 = buf_set_byte(c, 32 + bl0, 128) in
   let bl1 = bl0 + 1 in
   let c1 = c + (_p1 & 0) in
-  let _wb1 = bslice_put_u64_le(c1, 104, bl1) in
+  let _wb1 = buf_set_u64(c1, 104, bl1) in
   let c2 = bl1 > 56 ?
     (let _z = (64 - bl1) > 0 ? iterate(s256_zero_pad_step, 64 - bl1, 0, c1 + (_wb1 & 0)) : 0 in
      let _cm = s256_compress(c1 + (_z & 0)) in
-     let _w0 = bslice_put_u64_le(c1 + (_cm & 0), 104, 0) in
+     let _w0 = buf_set_u64(c1 + (_cm & 0), 104, 0) in
      c1 + (_w0 & 0)) :
     (c1 + (_wb1 & 0)) in
   let bl2 = rd_u64_le(c2, 104) in
@@ -567,7 +567,7 @@ fn cmd_migration_plan(b:int, argc:int) -> int =
         (validate_json_object(b, 0, sz) == 0 || find_sub(b, 0, sz, 202232, 18) == 0) ? (
           put_e(b, 202256, 37) != 999999999 ? 1 : 1
         ) : (
-          let keys = bslice_get_u64_le(b, 157200) in
+          let keys = buf_u64(b, 157200) in
           let lines = count_lines(b, 0, sz) in
           let h = fnv1a_64(b, 0, sz) in
           let p = put_s(b, 202520, 88) + put_cstr(b, 150528) +
@@ -873,8 +873,8 @@ fn pg_init_strs(b:int) -> int =
 effect(mmap, read, write)
 /// Streams one chunk between a source descriptor pair without buffering the whole file.
 fn step_stream_fd(b:int, i:int) -> int =
-  bslice_get_u64_le(b, 773408) != 0 ? (b + (i & 0)) : (
-    let fd = bslice_get_u64_le(b, 773400) in
+  buf_u64(b, 773408) != 0 ? (b + (i & 0)) : (
+    let fd = buf_u64(b, 773400) in
     let n = fx_read(fd, b, 65536) in
     n <= 0 ? bslice_put_u64_le_ret(b, 773408, n < 0 ? 2 : 1) : (
       let w = fx_write(1, b, n) in
@@ -891,7 +891,7 @@ fn stream_file_nf_pair(b:int, rel_off:int, abs_off:int) -> int =
     let s0 = bslice_put_u64_le_ret(b, 773400, fd) in
     let s1 = bslice_put_u64_le_ret(s0, 773408, 0) in
     let s2 = iterate(step_stream_fd, 64, s1) in
-    let err = bslice_get_u64_le(s2, 773408) in
+    let err = buf_u64(s2, 773408) in
     let _cl = fx_close(fd) in
     err == 1 ? (_cl != 999999999 ? 0 : 0) : (_cl != 999999999 ? 1 : 1)
   );
