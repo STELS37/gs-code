@@ -34,7 +34,7 @@ fn L_sha_rel() -> int = 35;
 /// Return string-pool offset for constant tasks rel.
 fn O_tasks_rel() -> int = 136;
 /// Return byte length of string constant tasks rel.
-fn L_tasks_rel() -> int = 35;
+fn L_tasks_rel() -> int = 38;
 /// Return string-pool offset for constant base rel.
 fn O_base_rel() -> int = 176;
 /// Return byte length of string constant base rel.
@@ -397,9 +397,9 @@ fn init_s_1(d:int) -> int =
   let w8 = buf_set_u64(d, 136, 7020382170403660335) in
   let w9 = buf_set_u64(d, 144, 7954877983925431154) in
   let w10 = buf_set_u64(d, 152, 7954890078518733172) in
-  let w11 = buf_set_u64(d, 160, 3347137091366825825) in
-  let w14 = wb_pack8(d, 168, 7762804, 3) in
-  bslice_wr_b(d, 171, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
+  let w11 = buf_set_u64(d, 160, 3275079497328897889) in
+  let w14 = buf_set_u64(d, 167, 33340990080316973) in
+  ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
 /// Initialize string constant/table for s 2.
 fn init_s_2(d:int) -> int =
   let w0 = buf_set_u64(d, 176, 7598827579867817263) in
