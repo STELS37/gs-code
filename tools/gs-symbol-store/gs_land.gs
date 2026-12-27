@@ -270,37 +270,37 @@ effect(mmap, write) fn w28_land_emit_u64(st:int, fd:int, v:int) -> int =
 
 /// Print gs_land CLI usage message to stdout.
 effect(mmap, write) fn w28_land_emit_usage(st:int) -> int =
-  let z0 = w28_land_bsb_p8(st, 4096, 7431003592361866101) + w28_land_bsb_p8(st, 4104, 6566358681949855603) + w28_land_bsb_p8(st, 4112, 1701326125) in
-  let z1 = w28_land_bsb_p8(st, 4116, 7810775766617845868) + w28_land_bsb_p8(st, 4124, 3255394945252815974) + w28_land_bsb_p8(st, 4132, 762933860) in
-  let z2 = w28_land_bsb_p8(st, 4136, 8371396899381343602) + w28_land_bsb_p8(st, 4144, 7021177928942578808) + w28_land_bsb_p8(st, 4152, 171862132) in
+  let z0 = buf_set_u64(st, 4096, 7431003592361866101) + buf_set_u64(st, 4104, 6566358681949855603) + buf_set_u64(st, 4112, 1701326125) in
+  let z1 = buf_set_u64(st, 4116, 7810775766617845868) + buf_set_u64(st, 4124, 3255394945252815974) + buf_set_u64(st, 4132, 762933860) in
+  let z2 = buf_set_u64(st, 4136, 8371396899381343602) + buf_set_u64(st, 4144, 7021177928942578808) + buf_set_u64(st, 4152, 171862132) in
   let w = sys_write(1, st + 4096 + ((z0 + z1 + z2) & 0), 60) in
   w;
 
 /// Write "true" or "false" literal to descriptor.
 effect(mmap, write) fn emit_bool(st:int, v:int) -> int =
   v != 0 ?
-  (let z = w28_land_bsb_p8(st, 4096, 1702195828) in
+  (let z = buf_set_u64(st, 4096, 1702195828) in
    let w = sys_write(1, st + 4096 + (z & 0), 4) in
    st + (w & 0)) :
-  (let z = w28_land_bsb_p8(st, 4096, 435728179558) in
+  (let z = buf_set_u64(st, 4096, 435728179558) in
    let w = sys_write(1, st + 4096 + (z & 0), 5) in
    st + (w & 0));
 
 /// Emit structured landing status summary to stdout.
 effect(mmap, write) fn w28_land_emit_status(st:int, ok:int, applied:int, skipped:int, lock_busy:int, hash_mm:int) -> int =
-  let z0 = w28_land_bsb_p8(st, 4096, 63919505744507) in
+  let z0 = buf_set_u64(st, 4096, 63919505744507) in
   let w0 = sys_write(1, st + 4096 + (z0 & 0), 6) in
   let st1 = emit_bool(st + (w0 & 0), ok) in
-  let z1 = w28_land_bsb_p8(st1, 4096, 7307491100562891308) + w28_land_bsb_p8(st1, 4104, 3809892) in
+  let z1 = buf_set_u64(st1, 4096, 7307491100562891308) + buf_set_u64(st1, 4104, 3809892) in
   let w1 = sys_write(1, st1 + 4096 + (z1 & 0), 11) in
   let st2 = w28_land_emit_u64(st1 + (w1 & 0), 1, applied) in
-  let z2 = w28_land_bsb_p8(st2, 4096, 7309465793298899500) + w28_land_bsb_p8(st2, 4104, 3809892) in
+  let z2 = buf_set_u64(st2, 4096, 7309465793298899500) + buf_set_u64(st2, 4104, 3809892) in
   let w2 = sys_write(1, st2 + 4096 + (z2 & 0), 11) in
   let st3 = w28_land_emit_u64(st2 + (w2 & 0), 1, skipped) in
-  let z3 = w28_land_bsb_p8(st3, 4096, 7088502413319741996) + w28_land_bsb_p8(st3, 4104, 249686487925) in
+  let z3 = buf_set_u64(st3, 4096, 7088502413319741996) + buf_set_u64(st3, 4104, 249686487925) in
   let w3 = sys_write(1, st3 + 4096 + (z3 & 0), 13) in
   let st4 = emit_bool(st3 + (w3 & 0), lock_busy) in
-  let z4 = w28_land_bsb_p8(st4, 4096, 7881132717686399532) + w28_land_bsb_p8(st4, 4104, 2479340946369377129) + buf_set_byte(st4, 4112, 58) in
+  let z4 = buf_set_u64(st4, 4096, 7881132717686399532) + buf_set_u64(st4, 4104, 2479340946369377129) + buf_set_byte(st4, 4112, 58) in
   let w4 = sys_write(1, st4 + 4096 + (z4 & 0), 17) in
   let st5 = emit_bool(st4 + (w4 & 0), hash_mm) in
   let z5 = buf_set_byte(st5, 4096, 125) + buf_set_byte(st5, 4097, 10) in
@@ -391,7 +391,7 @@ effect(mmap) fn build_lock_path(st:int) -> int =
 effect(mmap) fn build_landed_path(st:int) -> int =
   let tlen = bslice_cstr_len(st + 1024, 500) in
   let st1 = bslice_move_n(st, 4608, st, 1024, tlen) in
-  let z = w28_land_bsb_p8(st1, 4608 + tlen, 28258979694079022) in
+  let z = buf_set_u64(st1, 4608 + tlen, 28258979694079022) in
   st1 + (z & 0);
 
 /// Construct atomic temporary path for landed state file.
@@ -419,12 +419,12 @@ effect(pure) fn trim_dec_len(st:int, off:int, n:int) -> int =
 
 /// Construct /proc/<pid>/stat path for stale-lock check.
 effect(mmap) fn build_proc_stat_path(st:int, pid:int) -> int =
-  let z0 = w28_land_bsb_p8(st, 5120, 52104118038575) in
+  let z0 = buf_set_u64(st, 5120, 52104118038575) in
   let st1 = w28_land_sset(w28_land_sset(st + (z0 & 0), 0, pid), 1, 0) in
   let st2 = iterate(put_u64_step, 20, st1) in
   let n = w23_gs_land_d99c9f_sget(st2, 1) in
   let st3 = bslice_move_n(st2, 5126, st2, 4201 - n, n) in
-  let z1 = w28_land_bsb_p8(st3, 5126 + n, 499851227951) in
+  let z1 = buf_set_u64(st3, 5126 + n, 499851227951) in
   st3 + (z1 & 0);
 
 /// Return 1 if PID recorded in lockfile is no longer alive.
@@ -754,9 +754,9 @@ effect(openat, close, mmap, write) fn write_raw_file(st:int, path_off:int, data_
 
 /// Initialize temporary fixture paths for built-in self-test.
 effect(mmap) fn init_st_paths(st:int) -> int =
-  let z0 = w28_land_bsb_p8(st, 16384, 6877954509372224559) + w28_land_bsb_p8(st, 16392, 3347427276587164012) + w28_land_bsb_p8(st, 16400, 6778732) in
-  let z1 = w28_land_bsb_p8(st, 16416, 6877954509372224559) + w28_land_bsb_p8(st, 16424, 3347427276587164012) + w28_land_bsb_p8(st, 16432, 7738151095178325868) + buf_set_byte(st, 16440, 0) in
-  let z2 = w28_land_bsb_p8(st, 16448, 6877954509372224559) + w28_land_bsb_p8(st, 16456, 6878249384445632876) + w28_land_bsb_p8(st, 16464, 126886998209903) in
+  let z0 = buf_set_u64(st, 16384, 6877954509372224559) + buf_set_u64(st, 16392, 3347427276587164012) + buf_set_u64(st, 16400, 6778732) in
+  let z1 = buf_set_u64(st, 16416, 6877954509372224559) + buf_set_u64(st, 16424, 3347427276587164012) + buf_set_u64(st, 16432, 7738151095178325868) + buf_set_byte(st, 16440, 0) in
+  let z2 = buf_set_u64(st, 16448, 6877954509372224559) + buf_set_u64(st, 16456, 6878249384445632876) + buf_set_u64(st, 16464, 126886998209903) in
   st + ((z0 + z1 + z2) & 0);
 
 /// Format one synthetic txlog fixture line for self-test.
@@ -766,7 +766,7 @@ effect(mmap) fn build_selftest_line(st:int) -> int =
   let z1 = buf_set_byte(st1, 8210, 9) in
   let z2 = buf_set_byte(st1, 8227, 9) in
   let st2 = bslice_move_n(st1 + ((z1 + z2) & 0), 8228, st1 + ((z1 + z2) & 0), 16448, 22) in
-  let z3 = w28_land_bsb_p8(st2, 8250, 174812937) in
+  let z3 = buf_set_u64(st2, 8250, 174812937) in
   let st3 = st2 + (z3 & 0) in
   let h = compute_entry_hash(st3, 8192, 0, 1, 2, 36, 22, 59, 2) in
   fmt_hex16(st3, 8211, h);

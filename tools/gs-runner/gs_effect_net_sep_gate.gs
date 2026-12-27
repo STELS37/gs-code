@@ -9,116 +9,116 @@ effect(mmap) fn bsb_p8(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Writes the bootstrap gs-seed executable path literal into the buffer.
 effect(mmap) fn lit_seed(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8391178552680263470)+bsb_p8(b,o+8,8299416575328412018)+bsb_p8(b,o+16,6860733171171091813)+bslice_put_u32_le(b, o + 24, 1697526838) + buf_set_byte(b, o + 28, 108) + buf_set_byte(b, o + 29, 102) + buf_set_byte(b, o + 30, 0)) & 0;
+  (buf_set_u64(b,o+0,8391178552680263470)+buf_set_u64(b,o+8,8299416575328412018)+buf_set_u64(b,o+16,6860733171171091813)+bslice_put_u32_le(b, o + 24, 1697526838) + buf_set_byte(b, o + 28, 108) + buf_set_byte(b, o + 29, 102) + buf_set_byte(b, o + 30, 0)) & 0;
 
 /// Writes the '--det-compile' compiler flag literal into the buffer.
 effect(mmap) fn lit_det(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8026308938844876077)+bslice_put_u32_le(b, o + 8, 1818849389) + buf_set_byte(b, o + 12, 101) + buf_set_byte(b, o + 13, 0)) & 0;
+  (buf_set_u64(b,o+0,8026308938844876077)+bslice_put_u32_le(b, o + 8, 1818849389) + buf_set_byte(b, o + 12, 101) + buf_set_byte(b, o + 13, 0)) & 0;
 
 /// Writes the '--bundle' compiler flag literal into the buffer.
-effect(mmap) fn lit_bundle(b:int, o:int) -> int = (bsb_p8(b,o+0,7308326720894020909)+buf_set_byte(b,o+8,0)) & 0;
+effect(mmap) fn lit_bundle(b:int, o:int) -> int = (buf_set_u64(b,o+0,7308326720894020909)+buf_set_byte(b,o+8,0)) & 0;
 
 /// Writes the test bundle path literal into the buffer.
 effect(mmap) fn lit_bpath(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7310520268050621812)+bsb_p8(b,o+8,7521981564338795635)+bsb_p8(b,o+16,8458449937152439913)+bslice_put_u32_le(b, o + 24, 1701602414) + buf_set_byte(b, o + 28, 0)) & 0;
+  (buf_set_u64(b,o+0,7310520268050621812)+buf_set_u64(b,o+8,7521981564338795635)+buf_set_u64(b,o+16,8458449937152439913)+bslice_put_u32_le(b, o + 24, 1701602414) + buf_set_byte(b, o + 28, 0)) & 0;
 
 /// Writes the combined all-7-effect test source filename literal.
 effect(mmap) fn lit_all7_src(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8391102703642830196)+bsb_p8(b,o+8,8386658421572972388)+bsb_p8(b,o+16,7020090610810642783)+bsb_p8(b,o+24,7304683999914980468)+bslice_put_u32_le(b, o + 32, 1731093810) + buf_set_byte(b, o + 36, 115) + buf_set_byte(b, o + 37, 0)) & 0;
+  (buf_set_u64(b,o+0,8391102703642830196)+buf_set_u64(b,o+8,8386658421572972388)+buf_set_u64(b,o+16,7020090610810642783)+buf_set_u64(b,o+24,7304683999914980468)+bslice_put_u32_le(b, o + 32, 1731093810) + buf_set_byte(b, o + 36, 115) + buf_set_byte(b, o + 37, 0)) & 0;
 
 /// Writes the '--cli' compiler flag literal into the buffer.
 effect(mmap) fn lit_cli(b:int, o:int) -> int =
   (bslice_put_u32_le(b, o + 0, 1818438957) + buf_set_byte(b, o + 4, 105) + buf_set_byte(b, o + 5, 0)) & 0;
 
 /// Writes the '--isolated' compiler flag literal into the buffer.
-effect(mmap) fn lit_iso(b:int, o:int) -> int = (bsb_p8(b,o+0,8386103207074016557)+buf_set_byte(b,o+8,101)+buf_set_byte(b,o+9,0)) & 0;
+effect(mmap) fn lit_iso(b:int, o:int) -> int = (buf_set_u64(b,o+0,8386103207074016557)+buf_set_byte(b,o+8,101)+buf_set_byte(b,o+9,0)) & 0;
 
 /// Writes the '--regions' compiler flag literal into the buffer.
-effect(mmap) fn lit_reg(b:int, o:int) -> int = (bsb_p8(b,o+0,7957694959391485229)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
+effect(mmap) fn lit_reg(b:int, o:int) -> int = (buf_set_u64(b,o+0,7957694959391485229)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
 
 /// Writes the '--scalars' compiler flag literal into the buffer.
-effect(mmap) fn lit_sca(b:int, o:int) -> int = (bsb_p8(b,o+0,8241987958600838445)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
+effect(mmap) fn lit_sca(b:int, o:int) -> int = (buf_set_u64(b,o+0,8241987958600838445)+buf_set_byte(b,o+8,115)+buf_set_byte(b,o+9,0)) & 0;
 
 /// Writes the '0' flag value literal into the buffer.
 effect(mmap) fn lit_zero(b:int, o:int) -> int = (buf_set_byte(b,o+0,48)+buf_set_byte(b,o+1,0)) & 0;
 
 /// Writes the '/dev/null' path literal for suppressed child output.
-effect(mmap) fn lit_devnull(b:int, o:int) -> int = (bsb_p8(b,o+0,7815273878500238383)+buf_set_byte(b,o+8,108)+buf_set_byte(b,o+9,0)) & 0;
+effect(mmap) fn lit_devnull(b:int, o:int) -> int = (buf_set_u64(b,o+0,7815273878500238383)+buf_set_byte(b,o+8,108)+buf_set_byte(b,o+9,0)) & 0;
 
 /// Writes the source path literal for the udp-ok effect gate probe.
 effect(mmap) fn lit_p_uok_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031430464007726431)+bslice_put_u32_le(b, o + 16, 1936141931) + buf_set_byte(b, o + 20, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,8031430464007726431)+bslice_put_u32_le(b, o + 16, 1936141931) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the udp-ok effect gate probe.
 effect(mmap) fn lit_p_uok_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031430464007726431)+bslice_put_u32_le(b, o + 16, 1818570347) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,8031430464007726431)+bslice_put_u32_le(b, o + 16, 1818570347) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the udp-denied effect gate probe.
 effect(mmap) fn lit_p_udt_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238796929590519135)+bslice_put_u32_le(b, o + 16, 1936141940) + buf_set_byte(b, o + 20, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7238796929590519135)+bslice_put_u32_le(b, o + 16, 1936141940) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the udp-denied effect gate probe.
 effect(mmap) fn lit_p_udt_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238796929590519135)+bslice_put_u32_le(b, o + 16, 1818570356) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7238796929590519135)+bslice_put_u32_le(b, o + 16, 1818570356) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the tcp-ok effect gate probe.
 effect(mmap) fn lit_p_tok_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031148989031015775)+bslice_put_u32_le(b, o + 16, 1936141931) + buf_set_byte(b, o + 20, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,8031148989031015775)+bslice_put_u32_le(b, o + 16, 1936141931) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the tcp-ok effect gate probe.
 effect(mmap) fn lit_p_tok_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,8031148989031015775)+bslice_put_u32_le(b, o + 16, 1818570347) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,8031148989031015775)+bslice_put_u32_le(b, o + 16, 1818570347) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the tcp-denied effect gate probe.
 effect(mmap) fn lit_p_tdu_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238515454613808479)+bslice_put_u32_le(b, o + 16, 1936141941) + buf_set_byte(b, o + 20, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7238515454613808479)+bslice_put_u32_le(b, o + 16, 1936141941) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the tcp-denied effect gate probe.
 effect(mmap) fn lit_p_tdu_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7238515454613808479)+bslice_put_u32_le(b, o + 16, 1818570357) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7238515454613808479)+bslice_put_u32_le(b, o + 16, 1818570357) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the indirect-net effect gate probe.
 effect(mmap) fn lit_p_ind_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7955995170249270623)+bslice_put_u32_le(b, o + 16, 1936141924) + buf_set_byte(b, o + 20, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7955995170249270623)+bslice_put_u32_le(b, o + 16, 1936141924) + buf_set_byte(b, o + 20, 0)) & 0;
 
 /// Writes the output ELF path literal for the indirect-net effect gate probe.
 effect(mmap) fn lit_p_ind_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7955995170249270623)+bslice_put_u32_le(b, o + 16, 1818570340) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7955995170249270623)+bslice_put_u32_le(b, o + 16, 1818570340) + buf_set_byte(b, o + 20, 102) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the source path literal for the all-7-effects probe.
 effect(mmap) fn lit_p_all7_gs(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7809628182359729503)+bslice_put_u32_le(b, o + 16, 1731082092) + buf_set_byte(b, o + 20, 115) + buf_set_byte(b, o + 21, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7809628182359729503)+bslice_put_u32_le(b, o + 16, 1731082092) + buf_set_byte(b, o + 20, 115) + buf_set_byte(b, o + 21, 0)) & 0;
 
 /// Writes the output ELF path literal for the all-7-effects probe.
 effect(mmap) fn lit_p_all7_elf(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,8315666018247472175)+bsb_p8(b,o+8,7809628182359729503)+bslice_put_u32_le(b, o + 16, 1697527660) + buf_set_byte(b, o + 20, 108) + buf_set_byte(b, o + 21, 102) + buf_set_byte(b, o + 22, 0)) & 0;
+  (buf_set_u64(b,o+0,8315666018247472175)+buf_set_u64(b,o+8,7809628182359729503)+bslice_put_u32_le(b, o + 16, 1697527660) + buf_set_byte(b, o + 20, 108) + buf_set_byte(b, o + 21, 102) + buf_set_byte(b, o + 22, 0)) & 0;
 
 /// Writes the inline GS probe source for the allowed UDP effect case.
 effect(mmap) fn lit_s_uok(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239991192646757)+bsb_p8(b,o+16,2913381876118875750)+bsb_p8(b,o+24,8389758743040827433)+bsb_p8(b,o+32,7359009770077961504)+bsb_p8(b,o+40,6877974591293956196)+bsb_p8(b,o+48,3614266679907020659)+bsb_p8(b,o+56,2317436397997400108)+bsb_p8(b,o+64,4332573231453073001)+bsb_p8(b,o+72,2319689297640304672)+bsb_p8(b,o+80,2879797889081402)) & 0;
+  (buf_set_u64(b,o+0,7937722313492293221)+buf_set_u64(b,o+8,732239991192646757)+buf_set_u64(b,o+16,2913381876118875750)+buf_set_u64(b,o+24,8389758743040827433)+buf_set_u64(b,o+32,7359009770077961504)+buf_set_u64(b,o+40,6877974591293956196)+buf_set_u64(b,o+48,3614266679907020659)+buf_set_u64(b,o+56,2317436397997400108)+buf_set_u64(b,o+64,4332573231453073001)+buf_set_u64(b,o+72,2319689297640304672)+buf_set_u64(b,o+80,2879797889081402)) & 0;
 
 /// Writes the inline GS probe source for the denied UDP effect case.
 effect(mmap) fn lit_s_udt(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239991192646757)+bsb_p8(b,o+16,2913381876118875750)+bsb_p8(b,o+24,8389758743040827433)+bsb_p8(b,o+32,7359009770077961504)+bsb_p8(b,o+40,6877974591293956196)+bsb_p8(b,o+48,3614266679907020659)+bsb_p8(b,o+56,2317436397997334572)+bsb_p8(b,o+64,4332573231453073001)+bsb_p8(b,o+72,2319689297640304672)+bsb_p8(b,o+80,2879797889081402)) & 0;
+  (buf_set_u64(b,o+0,7937722313492293221)+buf_set_u64(b,o+8,732239991192646757)+buf_set_u64(b,o+16,2913381876118875750)+buf_set_u64(b,o+24,8389758743040827433)+buf_set_u64(b,o+32,7359009770077961504)+buf_set_u64(b,o+40,6877974591293956196)+buf_set_u64(b,o+48,3614266679907020659)+buf_set_u64(b,o+56,2317436397997334572)+buf_set_u64(b,o+64,4332573231453073001)+buf_set_u64(b,o+72,2319689297640304672)+buf_set_u64(b,o+80,2879797889081402)) & 0;
 
 /// Writes the inline GS probe source for the allowed TCP effect case.
 effect(mmap) fn lit_s_tok(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239986880902245)+bsb_p8(b,o+16,2913381876118875750)+bsb_p8(b,o+24,8389758743040827433)+bsb_p8(b,o+32,7359009770077961504)+bsb_p8(b,o+40,6877974591293956196)+bsb_p8(b,o+48,3614266679907020659)+bsb_p8(b,o+56,2317436397997334572)+bsb_p8(b,o+64,4332573231453073001)+bsb_p8(b,o+72,2319689297640304672)+bsb_p8(b,o+80,2879797889081402)) & 0;
+  (buf_set_u64(b,o+0,7937722313492293221)+buf_set_u64(b,o+8,732239986880902245)+buf_set_u64(b,o+16,2913381876118875750)+buf_set_u64(b,o+24,8389758743040827433)+buf_set_u64(b,o+32,7359009770077961504)+buf_set_u64(b,o+40,6877974591293956196)+buf_set_u64(b,o+48,3614266679907020659)+buf_set_u64(b,o+56,2317436397997334572)+buf_set_u64(b,o+64,4332573231453073001)+buf_set_u64(b,o+72,2319689297640304672)+buf_set_u64(b,o+80,2879797889081402)) & 0;
 
 /// Writes the inline GS probe source for the denied TCP effect case.
 effect(mmap) fn lit_s_tdu(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239986880902245)+bsb_p8(b,o+16,2913381876118875750)+bsb_p8(b,o+24,8389758743040827433)+bsb_p8(b,o+32,7359009770077961504)+bsb_p8(b,o+40,6877974591293956196)+bsb_p8(b,o+48,3614266679907020659)+bsb_p8(b,o+56,2317436397997400108)+bsb_p8(b,o+64,4332573231453073001)+bsb_p8(b,o+72,2319689297640304672)+bsb_p8(b,o+80,2879797889081402)) & 0;
+  (buf_set_u64(b,o+0,7937722313492293221)+buf_set_u64(b,o+8,732239986880902245)+buf_set_u64(b,o+16,2913381876118875750)+buf_set_u64(b,o+24,8389758743040827433)+buf_set_u64(b,o+32,7359009770077961504)+buf_set_u64(b,o+40,6877974591293956196)+buf_set_u64(b,o+48,3614266679907020659)+buf_set_u64(b,o+56,2317436397997400108)+buf_set_u64(b,o+64,4332573231453073001)+buf_set_u64(b,o+72,2319689297640304672)+buf_set_u64(b,o+80,2879797889081402)) & 0;
 
 /// Writes the inline GS probe source for the indirect network call case.
 effect(mmap) fn lit_s_ind(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,7937722313492293221)+bsb_p8(b,o+8,732239991192646757)+bsb_p8(b,o+16,2317427675924295270)+bsb_p8(b,o+24,4404648453127290413)+bsb_p8(b,o+32,7306640029604589856)+bsb_p8(b,o+40,2982916176921261155)+bsb_p8(b,o+48,7955997338050127370)+bsb_p8(b,o+56,7955925668143835432)+bsb_p8(b,o+64,2338605621583880308)+bsb_p8(b,o+72,8320808368845382758)+bsb_p8(b,o+80,2915066370719707999)+bsb_p8(b,o+88,2967907528628775986)+bsb_p8(b,o+96,2334102829413591328)+bsb_p8(b,o+104,3544649837212344380)+bsb_p8(b,o+112,737228259604838944)+buf_set_byte(b,o+120,0)) & 0;
+  (buf_set_u64(b,o+0,7937722313492293221)+buf_set_u64(b,o+8,732239991192646757)+buf_set_u64(b,o+16,2317427675924295270)+buf_set_u64(b,o+24,4404648453127290413)+buf_set_u64(b,o+32,7306640029604589856)+buf_set_u64(b,o+40,2982916176921261155)+buf_set_u64(b,o+48,7955997338050127370)+buf_set_u64(b,o+56,7955925668143835432)+buf_set_u64(b,o+64,2338605621583880308)+buf_set_u64(b,o+72,8320808368845382758)+buf_set_u64(b,o+80,2915066370719707999)+buf_set_u64(b,o+88,2967907528628775986)+buf_set_u64(b,o+96,2334102829413591328)+buf_set_u64(b,o+104,3544649837212344380)+buf_set_u64(b,o+112,737228259604838944)+buf_set_byte(b,o+120,0)) & 0;
 
 /// Writes the 'PASS' status label literal into the output buffer.
-effect(mmap) fn lit_pass(b:int, o:int) -> int = (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5781865755295306821)+bsb_p8(b,o+16,735827498638725953)+buf_set_byte(b,o+24,0)) & 0;
+effect(mmap) fn lit_pass(b:int, o:int) -> int = (buf_set_u64(b,o+0,5647325105647666757)+buf_set_u64(b,o+8,5781865755295306821)+buf_set_u64(b,o+16,735827498638725953)+buf_set_byte(b,o+24,0)) & 0;
 
 /// Writes the 'FAIL' status label literal into the output buffer.
 effect(mmap) fn lit_fail(b:int, o:int) -> int =
-  (bsb_p8(b,o+0,5647325105647666757)+bsb_p8(b,o+8,5061289814916027461)+bslice_put_u32_le(b, o + 16, 541870401) + buf_set_byte(b, o + 20, 109) + buf_set_byte(b, o + 21, 61) + buf_set_byte(b, o + 22, 0)) & 0;
+  (buf_set_u64(b,o+0,5647325105647666757)+buf_set_u64(b,o+8,5061289814916027461)+bslice_put_u32_le(b, o + 16, 541870401) + buf_set_byte(b, o + 20, 109) + buf_set_byte(b, o + 21, 61) + buf_set_byte(b, o + 22, 0)) & 0;
 
 /// Reads a 32-bit little-endian integer from memory buffer at offset.
 effect(mmap) fn rd32(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;

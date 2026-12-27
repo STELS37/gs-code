@@ -416,7 +416,7 @@ effect(mmap) fn bl_sha1_round_step(acc:int, i:int, ctx:int) -> int =
 
 /// Compresses one 64-byte block blk into SHA-1 state hbuf.
 effect(mmap) fn bl_sha1_compress(blk:int, wbuf:int, hbuf:int, ctx:int) -> int =
-  let c0 = bl_put_u64(ctx, 0, blk) + bl_put_u64(ctx, 8, wbuf) + bl_put_u64(ctx, 16, hbuf) in
+  let c0 = buf_set_u64(ctx, 0, blk) + buf_set_u64(ctx, 8, wbuf) + buf_set_u64(ctx, 16, hbuf) in
   let z0 = iterate(bl_sha1_load_w_step, 16, 0 + (c0 & 0), ctx) in
   let z1 = iterate(bl_sha1_exp_w_step, 64, 0 + (z0 & 0), wbuf) in
   let p0 = bl_set_u32(hbuf, 20, bl_get_u32(hbuf, 0)) + bl_set_u32(hbuf, 24, bl_get_u32(hbuf, 4)) in
@@ -437,7 +437,7 @@ effect(mmap) fn bl_sha1(tbl:int, msg:int, mlen:int) -> int =
   let hbuf = tbl + 6784 in
   let ctx = tbl + 7168 in
   let zz = iterate(bl_zero_step, 128, 0, sbuf) in
-  let cc = bl_put_u64(ctx, 0, msg) + bl_put_u64(ctx, 8, sbuf) in
+  let cc = buf_set_u64(ctx, 0, msg) + buf_set_u64(ctx, 8, sbuf) in
   let cp = iterate(bl_copy_step, mlen, 0 + ((zz + cc) & 0), ctx) in
   let pd = buf_set_byte(sbuf, mlen, 128) in
   let nblk = mlen <= 55 ? 1 : 2 in
@@ -475,7 +475,7 @@ effect(mmap) fn bl_b64_grp_step(acc:int, g:int, ctx:int) -> int =
 // Base64-encode 20-byte digest at src -> 28 chars at dst.
 /// Base64-encodes a 20-byte SHA-1 digest from src into dst.
 effect(mmap) fn bl_base64_20(src:int, dst:int, ctx:int) -> int =
-  let c0 = bl_put_u64(ctx, 0, src) + bl_put_u64(ctx, 8, dst) in
+  let c0 = buf_set_u64(ctx, 0, src) + buf_set_u64(ctx, 8, dst) in
   let g0 = iterate(bl_b64_grp_step, 6, 0 + (c0 & 0), ctx) in
   let b0 = buf_byte(src, 18) in
   let b1 = buf_byte(src, 19) in
@@ -528,7 +528,7 @@ effect(mmap) fn bl_fill_http_101_ws(dst:int, tbl:int, key_len:int) -> int =
   let s2 = bslice_put_u32_le(dst, 91, 1953523043) + buf_set_byte(dst, 95, 58) + buf_set_byte(dst, 96, 32) in
   // Copy 28-byte Base64 accept value -> 97..124
   let ctx = tbl + 7168 in
-  let cp0 = bl_put_u64(ctx, 0, b64 + (eb & 0)) + bl_put_u64(ctx, 8, dst + 97) in
+  let cp0 = buf_set_u64(ctx, 0, b64 + (eb & 0)) + buf_set_u64(ctx, 8, dst + 97) in
   let cp = iterate(bl_copy_step, 28, 0 + (cp0 & 0), ctx) in
   // "\r\n\r\n" -> 125..128
   let tr = bslice_put_u32_le(dst, 125, 168626701) in
@@ -596,16 +596,16 @@ effect(mmap) fn bl_trim_rws_step(endp:int, i:int, ctx:int) -> int =
 /// Extracts the trimmed Sec-WebSocket-Key header value from HTTP request req.
 effect(mmap) fn bl_extract_ws_key(tbl:int, req:int, n:int, out_key:int) -> int =
   let ctx = tbl + 7168 in
-  let c0 = bl_put_u64(ctx, 0, req) + bl_put_u64(ctx, 8, n) in
+  let c0 = buf_set_u64(ctx, 0, req) + buf_set_u64(ctx, 8, n) in
   let hpos = n >= 18 ? iterate(bl_find_ws_key_step, n, -1 + (c0 & 0), ctx) : -1 in
   hpos < 0 ? 0 : (
     let vstart = iterate(bl_trim_lws_step, 16, hpos + 18, ctx) in
-    let c1 = bl_put_u64(ctx, 16, vstart) in
+    let c1 = buf_set_u64(ctx, 16, vstart) in
     let eol = iterate(bl_find_eol_step, 80, -1 + (c1 & 0), ctx) in
     let vend = eol >= vstart ? iterate(bl_trim_rws_step, 16, eol, ctx) : vstart in
     let klen = vend - vstart in
     (klen >= 1 && klen <= 64) ? (
-      let c2 = bl_put_u64(ctx, 0, req + vstart) + bl_put_u64(ctx, 8, out_key) in
+      let c2 = buf_set_u64(ctx, 0, req + vstart) + buf_set_u64(ctx, 8, out_key) in
       let cp = iterate(bl_copy_step, klen, 0 + (c2 & 0), ctx) in
       klen + (cp & 0)
     ) : 0
@@ -621,14 +621,14 @@ effect(mmap, read) fn bl_read_exact_step(acc:int, i:int, rctx:int) -> int =
     let fd = bl_get_u64(rctx, 0) in
     let buf = bl_get_u64(rctx, 8) in
     let nr = sys_read(fd, buf + off, total - off) in
-    nr > 0 ? (let u = bl_put_u64(rctx, 24, off + nr) in acc + nr + (u & 0) + (i & 0)) :
-    (nr == (0 - 4)) ? acc : (let u = bl_put_u64(rctx, 32, 1) in acc + (u & 0))
+    nr > 0 ? (let u = buf_set_u64(rctx, 24, off + nr) in acc + nr + (u & 0) + (i & 0)) :
+    (nr == (0 - 4)) ? acc : (let u = buf_set_u64(rctx, 32, 1) in acc + (u & 0))
   );
 
 /// Reads exactly total bytes from descriptor fd into buf.
 effect(mmap, read) fn bl_read_exact(rctx:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
-    let _i = bl_put_u64(rctx, 0, fd) + bl_put_u64(rctx, 8, buf) + bl_put_u64(rctx, 16, total) + bl_put_u64(rctx, 24, 0) + bl_put_u64(rctx, 32, 0) in
+    let _i = buf_set_u64(rctx, 0, fd) + buf_set_u64(rctx, 8, buf) + buf_set_u64(rctx, 16, total) + buf_set_u64(rctx, 24, 0) + buf_set_u64(rctx, 32, 0) in
     let _n = iterate(bl_read_exact_step, 16, 0 + (_i & 0), rctx) in
     let err = bl_get_u64(rctx, 32) in
     let off = bl_get_u64(rctx, 24) in
@@ -654,37 +654,37 @@ effect(mmap, read, write) fn bl_ws_frame_step(frames:int, i:int, ctx:int) -> int
     let rctx = tbl + 7232 in
     let wctx = tbl + 4000 in
     let h = bl_read_exact(rctx, cfd, rxbuf, 2) in
-    h != 2 ? (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0) + (i & 0)) : (
+    h != 2 ? (let d = buf_set_u64(ctx, 16, 1) in frames + (d & 0) + (i & 0)) : (
       let b0 = buf_byte(rxbuf, 0) in
       let b1 = buf_byte(rxbuf, 1) in
       let op = b0 & 15 in
       let masked = (b1 >> 7) & 1 in
       let plen = b1 & 127 in
-      plen > 125 ? (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0)) : (
+      plen > 125 ? (let d = buf_set_u64(ctx, 16, 1) in frames + (d & 0)) : (
         let mk_ok = masked == 1 ? bl_read_exact(rctx, cfd, rxbuf + 2, 4) : 0 in
-        mk_ok < 0 ? (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0)) : (
+        mk_ok < 0 ? (let d = buf_set_u64(ctx, 16, 1) in frames + (d & 0)) : (
           let p_off = 2 + (masked == 1 ? 4 : 0) in
           let p_ok = plen > 0 ? bl_read_exact(rctx, cfd, rxbuf + p_off, plen) : 0 in
-          p_ok < 0 ? (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0)) : (
+          p_ok < 0 ? (let d = buf_set_u64(ctx, 16, 1) in frames + (d & 0)) : (
             let um = (masked == 1 && plen > 0) ? (
               let uctx = tbl + 7232 in
-              let uc0 = bl_put_u64(uctx, 0, rxbuf + p_off) + bl_put_u64(uctx, 8, rxbuf + 2) in
+              let uc0 = buf_set_u64(uctx, 0, rxbuf + p_off) + buf_set_u64(uctx, 8, rxbuf + 2) in
               iterate(bl_unmask_step, plen, 0 + (uc0 & 0), uctx)
             ) : 0 in
             op == 8 ? (
               // Close frame -> reply [0x88, 0x00] and finish
               let cw = buf_set_byte(txbuf, 0, 136) + buf_set_byte(txbuf, 1, 0) in
               let _w = bl_write_all(wctx, cfd, txbuf + ((cw + um) & 0), 2) in
-              let d = bl_put_u64(ctx, 16, 1) in
+              let d = buf_set_u64(ctx, 16, 1) in
               frames + 1 + ((_w + d) & 0)
             ) : op == 9 ? (
               // Ping frame -> reply Pong [0x8A, plen] + payload
               let hw = buf_set_byte(txbuf, 0, 138) + bl_sb(txbuf, 1, plen) in
               let cctx = tbl + 7232 in
-              let cc0 = bl_put_u64(cctx, 0, rxbuf + p_off) + bl_put_u64(cctx, 8, txbuf + 2) in
+              let cc0 = buf_set_u64(cctx, 0, rxbuf + p_off) + buf_set_u64(cctx, 8, txbuf + 2) in
               let cp = plen > 0 ? iterate(bl_copy_step, plen, 0 + (cc0 & 0), cctx) : 0 in
               let _w = bl_write_all(wctx, cfd, txbuf + ((hw + cp + um) & 0), 2 + plen) in
-              _w == (2 + plen) ? (frames + 1) : (let d = bl_put_u64(ctx, 16, 1) in frames + (d & 0))
+              _w == (2 + plen) ? (frames + 1) : (let d = buf_set_u64(ctx, 16, 1) in frames + (d & 0))
             ) : (
               frames + 1 + (um & 0)
             )
@@ -697,7 +697,7 @@ effect(mmap, read, write) fn bl_ws_frame_step(frames:int, i:int, ctx:int) -> int
 /// Runs the WebSocket keepalive frame loop on connected socket cfd.
 effect(mmap, read, write) fn bl_ws_keepalive(tbl:int, cfd:int) -> int =
   let ctx = tbl + 7168 in
-  let c0 = bl_put_u64(ctx, 0, tbl) + bl_put_u64(ctx, 8, cfd) + bl_put_u64(ctx, 16, 0) in
+  let c0 = buf_set_u64(ctx, 0, tbl) + buf_set_u64(ctx, 8, cfd) + buf_set_u64(ctx, 16, 0) in
   iterate(bl_ws_frame_step, 32, 0 + (c0 & 0), ctx);
 
 // Write synthetic WS HTTP request:
@@ -733,14 +733,14 @@ effect(mmap, write) fn bl_write_all_step(acc:int, i:int, wctx:int) -> int =
     let fd = bl_get_u64(wctx, 0) in
     let buf = bl_get_u64(wctx, 8) in
     let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (let u = bl_put_u64(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
-    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = bl_put_u64(wctx, 32, 1) in acc + (u & 0))
+    nw > 0 ? (let u = buf_set_u64(wctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = buf_set_u64(wctx, 32, 1) in acc + (u & 0))
   );
 
 /// Writes total bytes from buf to descriptor fd handling partial writes.
 effect(mmap, write) fn bl_write_all(wctx:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
-    let _i = bl_put_u64(wctx, 0, fd) + bl_put_u64(wctx, 8, buf) + bl_put_u64(wctx, 16, total) + bl_put_u64(wctx, 24, 0) + bl_put_u64(wctx, 32, 0) in
+    let _i = buf_set_u64(wctx, 0, fd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) + buf_set_u64(wctx, 32, 0) in
     let _n = iterate(bl_write_all_step, 32, 0 + (_i & 0), wctx) in
     let err = bl_get_u64(wctx, 32) in
     let off = bl_get_u64(wctx, 24) in
@@ -778,7 +778,7 @@ effect(mmap, net_tcp) fn bl_enable_reuseaddr(fd:int, scratch:int) -> int =
 // Set SO_RCVTIMEO (20) and SO_SNDTIMEO (21) on fd using struct timeval {sec, usec}.
 /// Applies send/receive socket timeouts (sec, usec) to descriptor fd.
 effect(mmap, net_tcp) fn bl_set_sock_timeouts(fd:int, tv:int, sec:int, usec:int) -> int =
-  let z0 = bl_put_u64(tv, 0, sec) + bl_put_u64(tv, 8, usec) in
+  let z0 = buf_set_u64(tv, 0, sec) + buf_set_u64(tv, 8, usec) in
   let r1 = sys_setsockopt(fd, 1, 20, tv + (z0 & 0), 16) in
   let r2 = sys_setsockopt(fd, 1, 21, tv + (z0 & 0), 16) in
   (r1 == 0 && r2 == 0) ? 0 : -1;
@@ -967,7 +967,7 @@ effect(mmap) fn bl_is_listen_flag(ptr:int) -> int =
 /// Installs SIG_IGN for SIGPIPE via rt_sigaction using buffer act.
 effect(mmap, net_tcp) fn bl_ignore_sigpipe(act:int) -> int =
   // struct sigaction: sa_handler = SIG_IGN (1), flags = 0
-  let z0 = bl_put_u64(act, 0, 1) + bl_put_u64(act, 8, 0) + bl_put_u64(act, 16, 0) + bl_put_u64(act, 24, 0) in
+  let z0 = buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0) in
   sys_rt_sigaction(13, act + (z0 & 0), 0, 8);
 
 /// Forwards one client connection cfd to the configured upstream loopback socket.
@@ -1001,7 +1001,7 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handl
     let now_ms = bl_now_ms(ts) in
     let _reaped = bl_reap_expired(tbl, now_ms) in
     let cfd = sys_accept(srv, 0, 0) in
-    cfd < 0 ? (let d = bl_put_u64(ctx, 24, 1) in handled + ((d + _reaped) & 0)) : (
+    cfd < 0 ? (let d = buf_set_u64(ctx, 24, 1) in handled + ((d + _reaped) & 0)) : (
       let _to = bl_set_sock_timeouts(cfd, tv, 0, 500000) in
       let rn = sys_read(cfd, rxbuf, 2048) in
       rn <= 0 ? (let cl = sys_close(cfd) in handled + ((cl + _to + _reaped) & 0)) : (
@@ -1063,7 +1063,7 @@ fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
   let rb = srv >= 0 ? sys_bind(srv, sa_br + ((ig + b1 + b2 + ra) & 0), 16) : -1 in
   let rl = rb == 0 ? sys_listen(srv, 16) : -1 in
   rl != 0 ? (let cl = srv >= 0 ? sys_close(srv) : 0 in sys_exit(2 + (cl & 0))) : (
-    let c0 = bl_put_u64(ctx, 0, tbl) + bl_put_u64(ctx, 8, srv) + bl_put_u64(ctx, 16, sa_up) + bl_put_u64(ctx, 24, 0) in
+    let c0 = buf_set_u64(ctx, 0, tbl) + buf_set_u64(ctx, 8, srv) + buf_set_u64(ctx, 16, sa_up) + buf_set_u64(ctx, 24, 0) in
     let w = bl_emit_listen_ok(out + (c0 & 0)) in
     let _h = iterate(bl_daemon_step, 100000, 0, ctx) in
     let _dr = bl_drain_all(tbl) in

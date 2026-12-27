@@ -64,7 +64,7 @@ effect(mmap) fn gs_put_u64_dec_step(pos:int, i:int, ctx:int) -> int =
     let d = v % 10 in
     let nv = v / 10 in
     let u0 = gs_sb(buf, pos, 48 + d) in
-    let u1 = gs_put_u64_le(ctx, 0, nv) in
+    let u1 = buf_set_u64(ctx, 0, nv) in
     let u2 = nv == 0 ? gs_sb(ctx, 16, 1) : 0 in
     pos + 1 + ((u0 + u1 + u2) & 0)
   );
@@ -82,14 +82,14 @@ effect(mmap) fn gs_rev_step(k:int, i:int, ctx:int) -> int =
 
 /// Append formatted unsigned 64-bit decimal integer to buffer.
 effect(mmap) fn gs_append_dec(ctx:int, tmp:int, dst:int, pos:int, v:int) -> int =
-  let u0 = gs_put_u64_le(ctx, 0, v) in
-  let u1 = gs_put_u64_le(ctx, 8, tmp) in
+  let u0 = buf_set_u64(ctx, 0, v) in
+  let u1 = buf_set_u64(ctx, 8, tmp) in
   let u2 = gs_sb(ctx, 16, 0) in
   let n = iterate(gs_put_u64_dec_step, 20, 0 + ((u0 + u1 + u2) & 0), ctx) in
-  let r0 = gs_put_u64_le(ctx, 0, dst) in
-  let r1 = gs_put_u64_le(ctx, 8, tmp) in
-  let r2 = gs_put_u64_le(ctx, 16, n) in
-  let r3 = gs_put_u64_le(ctx, 24, pos) in
+  let r0 = buf_set_u64(ctx, 0, dst) in
+  let r1 = buf_set_u64(ctx, 8, tmp) in
+  let r2 = buf_set_u64(ctx, 16, n) in
+  let r3 = buf_set_u64(ctx, 24, pos) in
   pos + iterate(gs_rev_step, 20, 0 + ((r0 + r1 + r2 + r3) & 0), ctx);
 
 /// Convert 4-bit nibble value to lowercase ASCII hex character.
@@ -107,8 +107,8 @@ effect(mmap) fn gs_append_hex16_step(pos:int, i:int, ctx:int) -> int =
 
 /// Append 16-digit lowercase hex representation of 64-bit value.
 effect(mmap) fn gs_append_hex16(ctx:int, dst:int, pos:int, v:int) -> int =
-  let u0 = gs_put_u64_le(ctx, 0, dst) in
-  let u1 = gs_put_u64_le(ctx, 8, v) in
+  let u0 = buf_set_u64(ctx, 0, dst) in
+  let u1 = buf_set_u64(ctx, 8, v) in
   iterate(gs_append_hex16_step, 16, pos + ((u0 + u1) & 0), ctx);
 
 /// Write status response header prefix into output buffer.
@@ -127,18 +127,18 @@ effect(mmap, write) fn gs_write_all_step(acc:int, i:int, ctx:int) -> int =
     let fd = buf_u64(ctx, 0) in
     let buf = buf_u64(ctx, 8) in
     let nw = sys_write(fd, buf + off, total - off) in
-    nw > 0 ? (let u = gs_put_u64_le(ctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
-    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = gs_put_u64_le(ctx, 32, 1) in acc + (u & 0))
+    nw > 0 ? (let u = buf_set_u64(ctx, 24, off + nw) in acc + nw + (u & 0) + (i & 0)) :
+    (nw == (0 - 4) || nw == (0 - 11)) ? acc : (let u = buf_set_u64(ctx, 32, 1) in acc + (u & 0))
   );
 
 /// Write total bytes from buffer to fd.
 effect(mmap, write) fn gs_write_all(ctx:int, fd:int, buf:int, total:int) -> int =
   total <= 0 ? 0 : (
-    let u0 = gs_put_u64_le(ctx, 0, fd) in
-    let u1 = gs_put_u64_le(ctx, 8, buf) in
-    let u2 = gs_put_u64_le(ctx, 16, total) in
-    let u3 = gs_put_u64_le(ctx, 24, 0) in
-    let u4 = gs_put_u64_le(ctx, 32, 0) in
+    let u0 = buf_set_u64(ctx, 0, fd) in
+    let u1 = buf_set_u64(ctx, 8, buf) in
+    let u2 = buf_set_u64(ctx, 16, total) in
+    let u3 = buf_set_u64(ctx, 24, 0) in
+    let u4 = buf_set_u64(ctx, 32, 0) in
     let _n = iterate(gs_write_all_step, 32, 0 + ((u0 + u1 + u2 + u3 + u4) & 0), ctx) in
     let err = buf_u64(ctx, 32) in
     let off = buf_u64(ctx, 24) in
@@ -201,15 +201,15 @@ fn main() -> int =
           let kep = 1 in
           let meta = 1 | (kep << 16) in
           let tag = gs_auth_tag(key, term ^ kep, meta) in
-          let _r0 = gs_put_u64_le(req_f, 0, 1212697417) in
-          let _r1 = gs_put_u64_le(req_f, 8, meta) in
-          let _r2 = gs_put_u64_le(req_f, 16, term) in
-          let _r3 = gs_put_u64_le(req_f, 24, tag) in
+          let _r0 = buf_set_u64(req_f, 0, 1212697417) in
+          let _r1 = buf_set_u64(req_f, 8, meta) in
+          let _r2 = buf_set_u64(req_f, 16, term) in
+          let _r3 = buf_set_u64(req_f, 24, tag) in
           let wn = gs_write_all(ctx, fd, req_f + ((_r0 + _r1 + _r2 + _r3) & 0), 32) in
           wn != 32 ? (let _cl = sys_close(fd) in sys_exit(3 + (_cl & 0))) : (
-            let c0 = gs_put_u64_le(ctx, 0, fd) in
-            let c1 = gs_put_u64_le(ctx, 8, ack_f) in
-            let c2 = gs_put_u64_le(ctx, 16, 32) in
+            let c0 = buf_set_u64(ctx, 0, fd) in
+            let c1 = buf_set_u64(ctx, 8, ack_f) in
+            let c2 = buf_set_u64(ctx, 16, 32) in
             let c3 = gs_sb(ctx, 24, 0) in
             let rn = iterate(gs_read_exact_step, 32, 0 + ((c0 + c1 + c2 + c3) & 0), ctx) in
             let _cl = sys_close(fd) in
