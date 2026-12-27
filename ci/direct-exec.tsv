@@ -343,3 +343,5 @@ de3-office-tender-b2b-auth-guard-selftest	default	0	.gs-cache/cas/de3_office_ten
 de3-tender-session-alert-guard-selftest	default	0	.gs-cache/cas/de3_tender_session_alert_guard.elf	--selftest
 syswrite-len-gate-selftest	default	0	.gs-cache/cas/gs_syswrite_len_gate.elf	--selftest
 gs-atlas-orphan-guard-noarg	default	2	.gs-cache/cas/gs_atlas.elf	--check-orphan
+gs-subs-health-recovery-retention-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_RECOVERY_RETENTION_SELFTEST=PASS cases=6/6	.gs-cache/cas/gs_subs_health.elf	--recovery-retention-selftest
+gs-subs-health-recovery-canary-selftest	default	0	.gs-cache/cas/gs_runner.elf	--expect-exec	GS_RECOVERY_CANARY_SELFTEST=PASS cases=6/6	.gs-cache/cas/gs_subs_health.elf	--recovery-canary-selftest

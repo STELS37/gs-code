@@ -355,3 +355,4 @@
 .gs-cache/cas/gs_unified_rpc_sandbox_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gsd/gs_unified_rpc_sandbox_gate.gs	.gs-cache/cas/gs_unified_rpc_sandbox_gate.elf	--cli	--scalar-result
 .gs-cache/cas/gs_surface_to_tir_bridge.elf	default	0	@GS_SEED@	--det-compile	tools/gs-typed-ir/gs_surface_to_tir_bridge.gs	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_effect_net_sep_gate.elf	default	0	@GS_SEED@	--det-compile	tools/gs-runner/gs_effect_net_sep_gate.gs	.gs-cache/cas/gs_effect_net_sep_gate.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/gs_subs_health.elf	default	0	@GS_SEED@	--det-compile	tools/gs-fleet-monitor/gs_subs_health.gs	.gs-cache/cas/gs_subs_health.elf
