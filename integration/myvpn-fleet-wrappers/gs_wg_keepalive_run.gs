@@ -2236,6 +2236,131 @@ effect(write, mmap) fn bgc_selftest() -> int =
   ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = bgc_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
             (let m = wkr_mmap_rw(64) in let ml = bgc_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
 
+// --- --outbound-health-preflight (read-only non-recursive) ---
+
+/// CLI flag for outbound-health read-only preflight.
+effect(write, mmap) fn obh_s_flag(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 45) in let _1 = wkr_sb(b, 1, 45) in let _2 = wkr_sb(b, 2, 111) in let _3 = wkr_sb(b, 3, 117) in let _4 = wkr_sb(b, 4, 116) in let _5 = wkr_sb(b, 5, 98) in let _6 = wkr_sb(b, 6, 111) in let _7 = wkr_sb(b, 7, 117) in let _8 = wkr_sb(b, 8, 110) in let _9 = wkr_sb(b, 9, 100) in let _10 = wkr_sb(b, 10, 45) in let _11 = wkr_sb(b, 11, 104) in let _12 = wkr_sb(b, 12, 101) in let _13 = wkr_sb(b, 13, 97) in let _14 = wkr_sb(b, 14, 108) in let _15 = wkr_sb(b, 15, 116) in let _16 = wkr_sb(b, 16, 104) in let _17 = wkr_sb(b, 17, 45) in let _18 = wkr_sb(b, 18, 112) in let _19 = wkr_sb(b, 19, 114) in let _20 = wkr_sb(b, 20, 101) in let _21 = wkr_sb(b, 21, 102) in let _22 = wkr_sb(b, 22, 108) in let _23 = wkr_sb(b, 23, 105) in let _24 = wkr_sb(b, 24, 103) in let _25 = wkr_sb(b, 25, 104) in let _26 = wkr_sb(b, 26, 116) in let _27 = wkr_sb(b, 27, 0) in 27;
+
+/// CLI flag for outbound-health preflight selftest.
+effect(write, mmap) fn obh_s_flag_st(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 45) in let _1 = wkr_sb(b, 1, 45) in let _2 = wkr_sb(b, 2, 111) in let _3 = wkr_sb(b, 3, 117) in let _4 = wkr_sb(b, 4, 116) in let _5 = wkr_sb(b, 5, 98) in let _6 = wkr_sb(b, 6, 111) in let _7 = wkr_sb(b, 7, 117) in let _8 = wkr_sb(b, 8, 110) in let _9 = wkr_sb(b, 9, 100) in let _10 = wkr_sb(b, 10, 45) in let _11 = wkr_sb(b, 11, 104) in let _12 = wkr_sb(b, 12, 101) in let _13 = wkr_sb(b, 13, 97) in let _14 = wkr_sb(b, 14, 108) in let _15 = wkr_sb(b, 15, 116) in let _16 = wkr_sb(b, 16, 104) in let _17 = wkr_sb(b, 17, 45) in let _18 = wkr_sb(b, 18, 112) in let _19 = wkr_sb(b, 19, 114) in let _20 = wkr_sb(b, 20, 101) in let _21 = wkr_sb(b, 21, 102) in let _22 = wkr_sb(b, 22, 108) in let _23 = wkr_sb(b, 23, 105) in let _24 = wkr_sb(b, 24, 103) in let _25 = wkr_sb(b, 25, 104) in let _26 = wkr_sb(b, 26, 116) in let _27 = wkr_sb(b, 27, 45) in let _28 = wkr_sb(b, 28, 115) in let _29 = wkr_sb(b, 29, 101) in let _30 = wkr_sb(b, 30, 108) in let _31 = wkr_sb(b, 31, 102) in let _32 = wkr_sb(b, 32, 116) in let _33 = wkr_sb(b, 33, 101) in let _34 = wkr_sb(b, 34, 115) in let _35 = wkr_sb(b, 35, 116) in let _36 = wkr_sb(b, 36, 0) in 36;
+
+/// Absolute path to outbound_health.py.
+effect(write, mmap) fn obh_s_script(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 47) in let _1 = wkr_sb(b, 1, 111) in let _2 = wkr_sb(b, 2, 112) in let _3 = wkr_sb(b, 3, 116) in let _4 = wkr_sb(b, 4, 47) in let _5 = wkr_sb(b, 5, 103) in let _6 = wkr_sb(b, 6, 108) in let _7 = wkr_sb(b, 7, 111) in let _8 = wkr_sb(b, 8, 98) in let _9 = wkr_sb(b, 9, 97) in let _10 = wkr_sb(b, 10, 108) in let _11 = wkr_sb(b, 11, 115) in let _12 = wkr_sb(b, 12, 121) in let _13 = wkr_sb(b, 13, 115) in let _14 = wkr_sb(b, 14, 116) in let _15 = wkr_sb(b, 15, 101) in let _16 = wkr_sb(b, 16, 109) in let _17 = wkr_sb(b, 17, 45) in let _18 = wkr_sb(b, 18, 109) in let _19 = wkr_sb(b, 19, 97) in let _20 = wkr_sb(b, 20, 105) in let _21 = wkr_sb(b, 21, 108) in let _22 = wkr_sb(b, 22, 45) in let _23 = wkr_sb(b, 23, 112) in let _24 = wkr_sb(b, 24, 108) in let _25 = wkr_sb(b, 25, 97) in let _26 = wkr_sb(b, 26, 116) in let _27 = wkr_sb(b, 27, 102) in let _28 = wkr_sb(b, 28, 111) in let _29 = wkr_sb(b, 29, 114) in let _30 = wkr_sb(b, 30, 109) in let _31 = wkr_sb(b, 31, 47) in let _32 = wkr_sb(b, 32, 111) in let _33 = wkr_sb(b, 33, 117) in let _34 = wkr_sb(b, 34, 116) in let _35 = wkr_sb(b, 35, 98) in let _36 = wkr_sb(b, 36, 111) in let _37 = wkr_sb(b, 37, 117) in let _38 = wkr_sb(b, 38, 110) in let _39 = wkr_sb(b, 39, 100) in let _40 = wkr_sb(b, 40, 47) in let _41 = wkr_sb(b, 41, 99) in let _42 = wkr_sb(b, 42, 117) in let _43 = wkr_sb(b, 43, 114) in let _44 = wkr_sb(b, 44, 114) in let _45 = wkr_sb(b, 45, 101) in let _46 = wkr_sb(b, 46, 110) in let _47 = wkr_sb(b, 47, 116) in let _48 = wkr_sb(b, 48, 47) in let _49 = wkr_sb(b, 49, 111) in let _50 = wkr_sb(b, 50, 117) in let _51 = wkr_sb(b, 51, 116) in let _52 = wkr_sb(b, 52, 98) in let _53 = wkr_sb(b, 53, 111) in let _54 = wkr_sb(b, 54, 117) in let _55 = wkr_sb(b, 55, 110) in let _56 = wkr_sb(b, 56, 100) in let _57 = wkr_sb(b, 57, 95) in let _58 = wkr_sb(b, 58, 104) in let _59 = wkr_sb(b, 59, 101) in let _60 = wkr_sb(b, 60, 97) in let _61 = wkr_sb(b, 61, 108) in let _62 = wkr_sb(b, 62, 116) in let _63 = wkr_sb(b, 63, 104) in let _64 = wkr_sb(b, 64, 46) in let _65 = wkr_sb(b, 65, 112) in let _66 = wkr_sb(b, 66, 121) in let _67 = wkr_sb(b, 67, 0) in 67;
+
+/// Absolute path to outbound current directory.
+effect(write, mmap) fn obh_s_base_dir(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 47) in let _1 = wkr_sb(b, 1, 111) in let _2 = wkr_sb(b, 2, 112) in let _3 = wkr_sb(b, 3, 116) in let _4 = wkr_sb(b, 4, 47) in let _5 = wkr_sb(b, 5, 103) in let _6 = wkr_sb(b, 6, 108) in let _7 = wkr_sb(b, 7, 111) in let _8 = wkr_sb(b, 8, 98) in let _9 = wkr_sb(b, 9, 97) in let _10 = wkr_sb(b, 10, 108) in let _11 = wkr_sb(b, 11, 115) in let _12 = wkr_sb(b, 12, 121) in let _13 = wkr_sb(b, 13, 115) in let _14 = wkr_sb(b, 14, 116) in let _15 = wkr_sb(b, 15, 101) in let _16 = wkr_sb(b, 16, 109) in let _17 = wkr_sb(b, 17, 45) in let _18 = wkr_sb(b, 18, 109) in let _19 = wkr_sb(b, 19, 97) in let _20 = wkr_sb(b, 20, 105) in let _21 = wkr_sb(b, 21, 108) in let _22 = wkr_sb(b, 22, 45) in let _23 = wkr_sb(b, 23, 112) in let _24 = wkr_sb(b, 24, 108) in let _25 = wkr_sb(b, 25, 97) in let _26 = wkr_sb(b, 26, 116) in let _27 = wkr_sb(b, 27, 102) in let _28 = wkr_sb(b, 28, 111) in let _29 = wkr_sb(b, 29, 114) in let _30 = wkr_sb(b, 30, 109) in let _31 = wkr_sb(b, 31, 47) in let _32 = wkr_sb(b, 32, 111) in let _33 = wkr_sb(b, 33, 117) in let _34 = wkr_sb(b, 34, 116) in let _35 = wkr_sb(b, 35, 98) in let _36 = wkr_sb(b, 36, 111) in let _37 = wkr_sb(b, 37, 117) in let _38 = wkr_sb(b, 38, 110) in let _39 = wkr_sb(b, 39, 100) in let _40 = wkr_sb(b, 40, 47) in let _41 = wkr_sb(b, 41, 99) in let _42 = wkr_sb(b, 42, 117) in let _43 = wkr_sb(b, 43, 114) in let _44 = wkr_sb(b, 44, 114) in let _45 = wkr_sb(b, 45, 101) in let _46 = wkr_sb(b, 46, 110) in let _47 = wkr_sb(b, 47, 116) in let _48 = wkr_sb(b, 48, 0) in 48;
+
+/// Absolute path to outbound state directory.
+effect(write, mmap) fn obh_s_out_dir(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 47) in let _1 = wkr_sb(b, 1, 118) in let _2 = wkr_sb(b, 2, 97) in let _3 = wkr_sb(b, 3, 114) in let _4 = wkr_sb(b, 4, 47) in let _5 = wkr_sb(b, 5, 108) in let _6 = wkr_sb(b, 6, 105) in let _7 = wkr_sb(b, 7, 98) in let _8 = wkr_sb(b, 8, 47) in let _9 = wkr_sb(b, 9, 103) in let _10 = wkr_sb(b, 10, 108) in let _11 = wkr_sb(b, 11, 111) in let _12 = wkr_sb(b, 12, 98) in let _13 = wkr_sb(b, 13, 97) in let _14 = wkr_sb(b, 14, 108) in let _15 = wkr_sb(b, 15, 115) in let _16 = wkr_sb(b, 16, 121) in let _17 = wkr_sb(b, 17, 115) in let _18 = wkr_sb(b, 18, 116) in let _19 = wkr_sb(b, 19, 101) in let _20 = wkr_sb(b, 20, 109) in let _21 = wkr_sb(b, 21, 45) in let _22 = wkr_sb(b, 22, 109) in let _23 = wkr_sb(b, 23, 97) in let _24 = wkr_sb(b, 24, 105) in let _25 = wkr_sb(b, 25, 108) in let _26 = wkr_sb(b, 26, 45) in let _27 = wkr_sb(b, 27, 112) in let _28 = wkr_sb(b, 28, 108) in let _29 = wkr_sb(b, 29, 97) in let _30 = wkr_sb(b, 30, 116) in let _31 = wkr_sb(b, 31, 102) in let _32 = wkr_sb(b, 32, 111) in let _33 = wkr_sb(b, 33, 114) in let _34 = wkr_sb(b, 34, 109) in let _35 = wkr_sb(b, 35, 47) in let _36 = wkr_sb(b, 36, 111) in let _37 = wkr_sb(b, 37, 117) in let _38 = wkr_sb(b, 38, 116) in let _39 = wkr_sb(b, 39, 98) in let _40 = wkr_sb(b, 40, 111) in let _41 = wkr_sb(b, 41, 117) in let _42 = wkr_sb(b, 42, 110) in let _43 = wkr_sb(b, 43, 100) in let _44 = wkr_sb(b, 44, 0) in 44;
+
+/// Absolute path to outbound latest.json.
+effect(write, mmap) fn obh_s_latest(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 47) in let _1 = wkr_sb(b, 1, 118) in let _2 = wkr_sb(b, 2, 97) in let _3 = wkr_sb(b, 3, 114) in let _4 = wkr_sb(b, 4, 47) in let _5 = wkr_sb(b, 5, 108) in let _6 = wkr_sb(b, 6, 105) in let _7 = wkr_sb(b, 7, 98) in let _8 = wkr_sb(b, 8, 47) in let _9 = wkr_sb(b, 9, 103) in let _10 = wkr_sb(b, 10, 108) in let _11 = wkr_sb(b, 11, 111) in let _12 = wkr_sb(b, 12, 98) in let _13 = wkr_sb(b, 13, 97) in let _14 = wkr_sb(b, 14, 108) in let _15 = wkr_sb(b, 15, 115) in let _16 = wkr_sb(b, 16, 121) in let _17 = wkr_sb(b, 17, 115) in let _18 = wkr_sb(b, 18, 116) in let _19 = wkr_sb(b, 19, 101) in let _20 = wkr_sb(b, 20, 109) in let _21 = wkr_sb(b, 21, 45) in let _22 = wkr_sb(b, 22, 109) in let _23 = wkr_sb(b, 23, 97) in let _24 = wkr_sb(b, 24, 105) in let _25 = wkr_sb(b, 25, 108) in let _26 = wkr_sb(b, 26, 45) in let _27 = wkr_sb(b, 27, 112) in let _28 = wkr_sb(b, 28, 108) in let _29 = wkr_sb(b, 29, 97) in let _30 = wkr_sb(b, 30, 116) in let _31 = wkr_sb(b, 31, 102) in let _32 = wkr_sb(b, 32, 111) in let _33 = wkr_sb(b, 33, 114) in let _34 = wkr_sb(b, 34, 109) in let _35 = wkr_sb(b, 35, 47) in let _36 = wkr_sb(b, 36, 111) in let _37 = wkr_sb(b, 37, 117) in let _38 = wkr_sb(b, 38, 116) in let _39 = wkr_sb(b, 39, 98) in let _40 = wkr_sb(b, 40, 111) in let _41 = wkr_sb(b, 41, 117) in let _42 = wkr_sb(b, 42, 110) in let _43 = wkr_sb(b, 43, 100) in let _44 = wkr_sb(b, 44, 47) in let _45 = wkr_sb(b, 45, 108) in let _46 = wkr_sb(b, 46, 97) in let _47 = wkr_sb(b, 47, 116) in let _48 = wkr_sb(b, 48, 101) in let _49 = wkr_sb(b, 49, 115) in let _50 = wkr_sb(b, 50, 116) in let _51 = wkr_sb(b, 51, 46) in let _52 = wkr_sb(b, 52, 106) in let _53 = wkr_sb(b, 53, 115) in let _54 = wkr_sb(b, 54, 111) in let _55 = wkr_sb(b, 55, 110) in let _56 = wkr_sb(b, 56, 0) in 56;
+
+effect(write, mmap) fn obh_s_r_script(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 111) in let _1 = wkr_sb(b, 1, 112) in let _2 = wkr_sb(b, 2, 116) in let _3 = wkr_sb(b, 3, 47) in let _4 = wkr_sb(b, 4, 103) in let _5 = wkr_sb(b, 5, 108) in let _6 = wkr_sb(b, 6, 111) in let _7 = wkr_sb(b, 7, 98) in let _8 = wkr_sb(b, 8, 97) in let _9 = wkr_sb(b, 9, 108) in let _10 = wkr_sb(b, 10, 115) in let _11 = wkr_sb(b, 11, 121) in let _12 = wkr_sb(b, 12, 115) in let _13 = wkr_sb(b, 13, 116) in let _14 = wkr_sb(b, 14, 101) in let _15 = wkr_sb(b, 15, 109) in let _16 = wkr_sb(b, 16, 45) in let _17 = wkr_sb(b, 17, 109) in let _18 = wkr_sb(b, 18, 97) in let _19 = wkr_sb(b, 19, 105) in let _20 = wkr_sb(b, 20, 108) in let _21 = wkr_sb(b, 21, 45) in let _22 = wkr_sb(b, 22, 112) in let _23 = wkr_sb(b, 23, 108) in let _24 = wkr_sb(b, 24, 97) in let _25 = wkr_sb(b, 25, 116) in let _26 = wkr_sb(b, 26, 102) in let _27 = wkr_sb(b, 27, 111) in let _28 = wkr_sb(b, 28, 114) in let _29 = wkr_sb(b, 29, 109) in let _30 = wkr_sb(b, 30, 47) in let _31 = wkr_sb(b, 31, 111) in let _32 = wkr_sb(b, 32, 117) in let _33 = wkr_sb(b, 33, 116) in let _34 = wkr_sb(b, 34, 98) in let _35 = wkr_sb(b, 35, 111) in let _36 = wkr_sb(b, 36, 117) in let _37 = wkr_sb(b, 37, 110) in let _38 = wkr_sb(b, 38, 100) in let _39 = wkr_sb(b, 39, 47) in let _40 = wkr_sb(b, 40, 99) in let _41 = wkr_sb(b, 41, 117) in let _42 = wkr_sb(b, 42, 114) in let _43 = wkr_sb(b, 43, 114) in let _44 = wkr_sb(b, 44, 101) in let _45 = wkr_sb(b, 45, 110) in let _46 = wkr_sb(b, 46, 116) in let _47 = wkr_sb(b, 47, 47) in let _48 = wkr_sb(b, 48, 111) in let _49 = wkr_sb(b, 49, 117) in let _50 = wkr_sb(b, 50, 116) in let _51 = wkr_sb(b, 51, 98) in let _52 = wkr_sb(b, 52, 111) in let _53 = wkr_sb(b, 53, 117) in let _54 = wkr_sb(b, 54, 110) in let _55 = wkr_sb(b, 55, 100) in let _56 = wkr_sb(b, 56, 95) in let _57 = wkr_sb(b, 57, 104) in let _58 = wkr_sb(b, 58, 101) in let _59 = wkr_sb(b, 59, 97) in let _60 = wkr_sb(b, 60, 108) in let _61 = wkr_sb(b, 61, 116) in let _62 = wkr_sb(b, 62, 104) in let _63 = wkr_sb(b, 63, 46) in let _64 = wkr_sb(b, 64, 112) in let _65 = wkr_sb(b, 65, 121) in let _66 = wkr_sb(b, 66, 0) in 66;
+
+effect(write, mmap) fn obh_s_r_base_dir(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 111) in let _1 = wkr_sb(b, 1, 112) in let _2 = wkr_sb(b, 2, 116) in let _3 = wkr_sb(b, 3, 47) in let _4 = wkr_sb(b, 4, 103) in let _5 = wkr_sb(b, 5, 108) in let _6 = wkr_sb(b, 6, 111) in let _7 = wkr_sb(b, 7, 98) in let _8 = wkr_sb(b, 8, 97) in let _9 = wkr_sb(b, 9, 108) in let _10 = wkr_sb(b, 10, 115) in let _11 = wkr_sb(b, 11, 121) in let _12 = wkr_sb(b, 12, 115) in let _13 = wkr_sb(b, 13, 116) in let _14 = wkr_sb(b, 14, 101) in let _15 = wkr_sb(b, 15, 109) in let _16 = wkr_sb(b, 16, 45) in let _17 = wkr_sb(b, 17, 109) in let _18 = wkr_sb(b, 18, 97) in let _19 = wkr_sb(b, 19, 105) in let _20 = wkr_sb(b, 20, 108) in let _21 = wkr_sb(b, 21, 45) in let _22 = wkr_sb(b, 22, 112) in let _23 = wkr_sb(b, 23, 108) in let _24 = wkr_sb(b, 24, 97) in let _25 = wkr_sb(b, 25, 116) in let _26 = wkr_sb(b, 26, 102) in let _27 = wkr_sb(b, 27, 111) in let _28 = wkr_sb(b, 28, 114) in let _29 = wkr_sb(b, 29, 109) in let _30 = wkr_sb(b, 30, 47) in let _31 = wkr_sb(b, 31, 111) in let _32 = wkr_sb(b, 32, 117) in let _33 = wkr_sb(b, 33, 116) in let _34 = wkr_sb(b, 34, 98) in let _35 = wkr_sb(b, 35, 111) in let _36 = wkr_sb(b, 36, 117) in let _37 = wkr_sb(b, 37, 110) in let _38 = wkr_sb(b, 38, 100) in let _39 = wkr_sb(b, 39, 47) in let _40 = wkr_sb(b, 40, 99) in let _41 = wkr_sb(b, 41, 117) in let _42 = wkr_sb(b, 42, 114) in let _43 = wkr_sb(b, 43, 114) in let _44 = wkr_sb(b, 44, 101) in let _45 = wkr_sb(b, 45, 110) in let _46 = wkr_sb(b, 46, 116) in let _47 = wkr_sb(b, 47, 0) in 47;
+
+effect(write, mmap) fn obh_s_r_out_dir(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 118) in let _1 = wkr_sb(b, 1, 97) in let _2 = wkr_sb(b, 2, 114) in let _3 = wkr_sb(b, 3, 47) in let _4 = wkr_sb(b, 4, 108) in let _5 = wkr_sb(b, 5, 105) in let _6 = wkr_sb(b, 6, 98) in let _7 = wkr_sb(b, 7, 47) in let _8 = wkr_sb(b, 8, 103) in let _9 = wkr_sb(b, 9, 108) in let _10 = wkr_sb(b, 10, 111) in let _11 = wkr_sb(b, 11, 98) in let _12 = wkr_sb(b, 12, 97) in let _13 = wkr_sb(b, 13, 108) in let _14 = wkr_sb(b, 14, 115) in let _15 = wkr_sb(b, 15, 121) in let _16 = wkr_sb(b, 16, 115) in let _17 = wkr_sb(b, 17, 116) in let _18 = wkr_sb(b, 18, 101) in let _19 = wkr_sb(b, 19, 109) in let _20 = wkr_sb(b, 20, 45) in let _21 = wkr_sb(b, 21, 109) in let _22 = wkr_sb(b, 22, 97) in let _23 = wkr_sb(b, 23, 105) in let _24 = wkr_sb(b, 24, 108) in let _25 = wkr_sb(b, 25, 45) in let _26 = wkr_sb(b, 26, 112) in let _27 = wkr_sb(b, 27, 108) in let _28 = wkr_sb(b, 28, 97) in let _29 = wkr_sb(b, 29, 116) in let _30 = wkr_sb(b, 30, 102) in let _31 = wkr_sb(b, 31, 111) in let _32 = wkr_sb(b, 32, 114) in let _33 = wkr_sb(b, 33, 109) in let _34 = wkr_sb(b, 34, 47) in let _35 = wkr_sb(b, 35, 111) in let _36 = wkr_sb(b, 36, 117) in let _37 = wkr_sb(b, 37, 116) in let _38 = wkr_sb(b, 38, 98) in let _39 = wkr_sb(b, 39, 111) in let _40 = wkr_sb(b, 40, 117) in let _41 = wkr_sb(b, 41, 110) in let _42 = wkr_sb(b, 42, 100) in let _43 = wkr_sb(b, 43, 0) in 43;
+
+effect(write, mmap) fn obh_s_r_latest(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 118) in let _1 = wkr_sb(b, 1, 97) in let _2 = wkr_sb(b, 2, 114) in let _3 = wkr_sb(b, 3, 47) in let _4 = wkr_sb(b, 4, 108) in let _5 = wkr_sb(b, 5, 105) in let _6 = wkr_sb(b, 6, 98) in let _7 = wkr_sb(b, 7, 47) in let _8 = wkr_sb(b, 8, 103) in let _9 = wkr_sb(b, 9, 108) in let _10 = wkr_sb(b, 10, 111) in let _11 = wkr_sb(b, 11, 98) in let _12 = wkr_sb(b, 12, 97) in let _13 = wkr_sb(b, 13, 108) in let _14 = wkr_sb(b, 14, 115) in let _15 = wkr_sb(b, 15, 121) in let _16 = wkr_sb(b, 16, 115) in let _17 = wkr_sb(b, 17, 116) in let _18 = wkr_sb(b, 18, 101) in let _19 = wkr_sb(b, 19, 109) in let _20 = wkr_sb(b, 20, 45) in let _21 = wkr_sb(b, 21, 109) in let _22 = wkr_sb(b, 22, 97) in let _23 = wkr_sb(b, 23, 105) in let _24 = wkr_sb(b, 24, 108) in let _25 = wkr_sb(b, 25, 45) in let _26 = wkr_sb(b, 26, 112) in let _27 = wkr_sb(b, 27, 108) in let _28 = wkr_sb(b, 28, 97) in let _29 = wkr_sb(b, 29, 116) in let _30 = wkr_sb(b, 30, 102) in let _31 = wkr_sb(b, 31, 111) in let _32 = wkr_sb(b, 32, 114) in let _33 = wkr_sb(b, 33, 109) in let _34 = wkr_sb(b, 34, 47) in let _35 = wkr_sb(b, 35, 111) in let _36 = wkr_sb(b, 36, 117) in let _37 = wkr_sb(b, 37, 116) in let _38 = wkr_sb(b, 38, 98) in let _39 = wkr_sb(b, 39, 111) in let _40 = wkr_sb(b, 40, 117) in let _41 = wkr_sb(b, 41, 110) in let _42 = wkr_sb(b, 42, 100) in let _43 = wkr_sb(b, 43, 47) in let _44 = wkr_sb(b, 44, 108) in let _45 = wkr_sb(b, 45, 97) in let _46 = wkr_sb(b, 46, 116) in let _47 = wkr_sb(b, 47, 101) in let _48 = wkr_sb(b, 48, 115) in let _49 = wkr_sb(b, 49, 116) in let _50 = wkr_sb(b, 50, 46) in let _51 = wkr_sb(b, 51, 106) in let _52 = wkr_sb(b, 52, 115) in let _53 = wkr_sb(b, 53, 111) in let _54 = wkr_sb(b, 54, 110) in let _55 = wkr_sb(b, 55, 0) in 55;
+
+effect(write, mmap) fn obh_s_j0(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 123) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 111) in let _3 = wkr_sb(b, 3, 107) in let _4 = wkr_sb(b, 4, 34) in let _5 = wkr_sb(b, 5, 58) in let _6 = wkr_sb(b, 6, 0) in 6;
+
+effect(write, mmap) fn obh_s_j1(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 44) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 109) in let _3 = wkr_sb(b, 3, 111) in let _4 = wkr_sb(b, 4, 100) in let _5 = wkr_sb(b, 5, 101) in let _6 = wkr_sb(b, 6, 34) in let _7 = wkr_sb(b, 7, 58) in let _8 = wkr_sb(b, 8, 34) in let _9 = wkr_sb(b, 9, 114) in let _10 = wkr_sb(b, 10, 101) in let _11 = wkr_sb(b, 11, 97) in let _12 = wkr_sb(b, 12, 100) in let _13 = wkr_sb(b, 13, 95) in let _14 = wkr_sb(b, 14, 111) in let _15 = wkr_sb(b, 15, 110) in let _16 = wkr_sb(b, 16, 108) in let _17 = wkr_sb(b, 17, 121) in let _18 = wkr_sb(b, 18, 95) in let _19 = wkr_sb(b, 19, 112) in let _20 = wkr_sb(b, 20, 114) in let _21 = wkr_sb(b, 21, 101) in let _22 = wkr_sb(b, 22, 102) in let _23 = wkr_sb(b, 23, 108) in let _24 = wkr_sb(b, 24, 105) in let _25 = wkr_sb(b, 25, 103) in let _26 = wkr_sb(b, 26, 104) in let _27 = wkr_sb(b, 27, 116) in let _28 = wkr_sb(b, 28, 34) in let _29 = wkr_sb(b, 29, 44) in let _30 = wkr_sb(b, 30, 34) in let _31 = wkr_sb(b, 31, 115) in let _32 = wkr_sb(b, 32, 99) in let _33 = wkr_sb(b, 33, 114) in let _34 = wkr_sb(b, 34, 105) in let _35 = wkr_sb(b, 35, 112) in let _36 = wkr_sb(b, 36, 116) in let _37 = wkr_sb(b, 37, 95) in let _38 = wkr_sb(b, 38, 111) in let _39 = wkr_sb(b, 39, 107) in let _40 = wkr_sb(b, 40, 34) in let _41 = wkr_sb(b, 41, 58) in let _42 = wkr_sb(b, 42, 0) in 42;
+
+effect(write, mmap) fn obh_s_j2(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 44) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 98) in let _3 = wkr_sb(b, 3, 97) in let _4 = wkr_sb(b, 4, 115) in let _5 = wkr_sb(b, 5, 101) in let _6 = wkr_sb(b, 6, 95) in let _7 = wkr_sb(b, 7, 100) in let _8 = wkr_sb(b, 8, 105) in let _9 = wkr_sb(b, 9, 114) in let _10 = wkr_sb(b, 10, 95) in let _11 = wkr_sb(b, 11, 111) in let _12 = wkr_sb(b, 12, 107) in let _13 = wkr_sb(b, 13, 34) in let _14 = wkr_sb(b, 14, 58) in let _15 = wkr_sb(b, 15, 0) in 15;
+
+effect(write, mmap) fn obh_s_j3(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 44) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 111) in let _3 = wkr_sb(b, 3, 117) in let _4 = wkr_sb(b, 4, 116) in let _5 = wkr_sb(b, 5, 95) in let _6 = wkr_sb(b, 6, 100) in let _7 = wkr_sb(b, 7, 105) in let _8 = wkr_sb(b, 8, 114) in let _9 = wkr_sb(b, 9, 95) in let _10 = wkr_sb(b, 10, 111) in let _11 = wkr_sb(b, 11, 107) in let _12 = wkr_sb(b, 12, 34) in let _13 = wkr_sb(b, 13, 58) in let _14 = wkr_sb(b, 14, 0) in 14;
+
+effect(write, mmap) fn obh_s_j4(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 44) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 108) in let _3 = wkr_sb(b, 3, 97) in let _4 = wkr_sb(b, 4, 116) in let _5 = wkr_sb(b, 5, 101) in let _6 = wkr_sb(b, 6, 115) in let _7 = wkr_sb(b, 7, 116) in let _8 = wkr_sb(b, 8, 95) in let _9 = wkr_sb(b, 9, 111) in let _10 = wkr_sb(b, 10, 107) in let _11 = wkr_sb(b, 11, 34) in let _12 = wkr_sb(b, 12, 58) in let _13 = wkr_sb(b, 13, 0) in 13;
+
+effect(write, mmap) fn obh_s_j5(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 44) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 99) in let _3 = wkr_sb(b, 3, 104) in let _4 = wkr_sb(b, 4, 101) in let _5 = wkr_sb(b, 5, 99) in let _6 = wkr_sb(b, 6, 107) in let _7 = wkr_sb(b, 7, 115) in let _8 = wkr_sb(b, 8, 95) in let _9 = wkr_sb(b, 9, 112) in let _10 = wkr_sb(b, 10, 97) in let _11 = wkr_sb(b, 11, 115) in let _12 = wkr_sb(b, 12, 115) in let _13 = wkr_sb(b, 13, 101) in let _14 = wkr_sb(b, 14, 100) in let _15 = wkr_sb(b, 15, 34) in let _16 = wkr_sb(b, 16, 58) in let _17 = wkr_sb(b, 17, 0) in 17;
+
+effect(write, mmap) fn obh_s_j6(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 44) in let _1 = wkr_sb(b, 1, 34) in let _2 = wkr_sb(b, 2, 99) in let _3 = wkr_sb(b, 3, 104) in let _4 = wkr_sb(b, 4, 101) in let _5 = wkr_sb(b, 5, 99) in let _6 = wkr_sb(b, 6, 107) in let _7 = wkr_sb(b, 7, 115) in let _8 = wkr_sb(b, 8, 95) in let _9 = wkr_sb(b, 9, 116) in let _10 = wkr_sb(b, 10, 111) in let _11 = wkr_sb(b, 11, 116) in let _12 = wkr_sb(b, 12, 97) in let _13 = wkr_sb(b, 13, 108) in let _14 = wkr_sb(b, 14, 34) in let _15 = wkr_sb(b, 15, 58) in let _16 = wkr_sb(b, 16, 52) in let _17 = wkr_sb(b, 17, 44) in let _18 = wkr_sb(b, 18, 34) in let _19 = wkr_sb(b, 19, 115) in let _20 = wkr_sb(b, 20, 101) in let _21 = wkr_sb(b, 21, 99) in let _22 = wkr_sb(b, 22, 114) in let _23 = wkr_sb(b, 23, 101) in let _24 = wkr_sb(b, 24, 116) in let _25 = wkr_sb(b, 25, 95) in let _26 = wkr_sb(b, 26, 98) in let _27 = wkr_sb(b, 27, 121) in let _28 = wkr_sb(b, 28, 116) in let _29 = wkr_sb(b, 29, 101) in let _30 = wkr_sb(b, 30, 115) in let _31 = wkr_sb(b, 31, 95) in let _32 = wkr_sb(b, 32, 114) in let _33 = wkr_sb(b, 33, 101) in let _34 = wkr_sb(b, 34, 97) in let _35 = wkr_sb(b, 35, 100) in let _36 = wkr_sb(b, 36, 34) in let _37 = wkr_sb(b, 37, 58) in let _38 = wkr_sb(b, 38, 48) in let _39 = wkr_sb(b, 39, 44) in let _40 = wkr_sb(b, 40, 34) in let _41 = wkr_sb(b, 41, 119) in let _42 = wkr_sb(b, 42, 114) in let _43 = wkr_sb(b, 43, 105) in let _44 = wkr_sb(b, 44, 116) in let _45 = wkr_sb(b, 45, 101) in let _46 = wkr_sb(b, 46, 115) in let _47 = wkr_sb(b, 47, 34) in let _48 = wkr_sb(b, 48, 58) in let _49 = wkr_sb(b, 49, 48) in let _50 = wkr_sb(b, 50, 125) in let _51 = wkr_sb(b, 51, 10) in let _52 = wkr_sb(b, 52, 0) in 52;
+
+effect(write, mmap) fn obh_s_st_pass(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 79) in let _1 = wkr_sb(b, 1, 85) in let _2 = wkr_sb(b, 2, 84) in let _3 = wkr_sb(b, 3, 66) in let _4 = wkr_sb(b, 4, 79) in let _5 = wkr_sb(b, 5, 85) in let _6 = wkr_sb(b, 6, 78) in let _7 = wkr_sb(b, 7, 68) in let _8 = wkr_sb(b, 8, 95) in let _9 = wkr_sb(b, 9, 72) in let _10 = wkr_sb(b, 10, 69) in let _11 = wkr_sb(b, 11, 65) in let _12 = wkr_sb(b, 12, 76) in let _13 = wkr_sb(b, 13, 84) in let _14 = wkr_sb(b, 14, 72) in let _15 = wkr_sb(b, 15, 95) in let _16 = wkr_sb(b, 16, 80) in let _17 = wkr_sb(b, 17, 82) in let _18 = wkr_sb(b, 18, 69) in let _19 = wkr_sb(b, 19, 70) in let _20 = wkr_sb(b, 20, 76) in let _21 = wkr_sb(b, 21, 73) in let _22 = wkr_sb(b, 22, 71) in let _23 = wkr_sb(b, 23, 72) in let _24 = wkr_sb(b, 24, 84) in let _25 = wkr_sb(b, 25, 95) in let _26 = wkr_sb(b, 26, 83) in let _27 = wkr_sb(b, 27, 69) in let _28 = wkr_sb(b, 28, 76) in let _29 = wkr_sb(b, 29, 70) in let _30 = wkr_sb(b, 30, 84) in let _31 = wkr_sb(b, 31, 69) in let _32 = wkr_sb(b, 32, 83) in let _33 = wkr_sb(b, 33, 84) in let _34 = wkr_sb(b, 34, 61) in let _35 = wkr_sb(b, 35, 80) in let _36 = wkr_sb(b, 36, 65) in let _37 = wkr_sb(b, 37, 83) in let _38 = wkr_sb(b, 38, 83) in let _39 = wkr_sb(b, 39, 32) in let _40 = wkr_sb(b, 40, 54) in let _41 = wkr_sb(b, 41, 47) in let _42 = wkr_sb(b, 42, 54) in let _43 = wkr_sb(b, 43, 10) in let _44 = wkr_sb(b, 44, 0) in 44;
+
+effect(write, mmap) fn obh_s_st_fail(b:int) -> int =
+  let _0 = wkr_sb(b, 0, 79) in let _1 = wkr_sb(b, 1, 85) in let _2 = wkr_sb(b, 2, 84) in let _3 = wkr_sb(b, 3, 66) in let _4 = wkr_sb(b, 4, 79) in let _5 = wkr_sb(b, 5, 85) in let _6 = wkr_sb(b, 6, 78) in let _7 = wkr_sb(b, 7, 68) in let _8 = wkr_sb(b, 8, 95) in let _9 = wkr_sb(b, 9, 72) in let _10 = wkr_sb(b, 10, 69) in let _11 = wkr_sb(b, 11, 65) in let _12 = wkr_sb(b, 12, 76) in let _13 = wkr_sb(b, 13, 84) in let _14 = wkr_sb(b, 14, 72) in let _15 = wkr_sb(b, 15, 95) in let _16 = wkr_sb(b, 16, 80) in let _17 = wkr_sb(b, 17, 82) in let _18 = wkr_sb(b, 18, 69) in let _19 = wkr_sb(b, 19, 70) in let _20 = wkr_sb(b, 20, 76) in let _21 = wkr_sb(b, 21, 73) in let _22 = wkr_sb(b, 22, 71) in let _23 = wkr_sb(b, 23, 72) in let _24 = wkr_sb(b, 24, 84) in let _25 = wkr_sb(b, 25, 95) in let _26 = wkr_sb(b, 26, 83) in let _27 = wkr_sb(b, 27, 69) in let _28 = wkr_sb(b, 28, 76) in let _29 = wkr_sb(b, 29, 70) in let _30 = wkr_sb(b, 30, 84) in let _31 = wkr_sb(b, 31, 69) in let _32 = wkr_sb(b, 32, 83) in let _33 = wkr_sb(b, 33, 84) in let _34 = wkr_sb(b, 34, 61) in let _35 = wkr_sb(b, 35, 70) in let _36 = wkr_sb(b, 36, 65) in let _37 = wkr_sb(b, 37, 73) in let _38 = wkr_sb(b, 38, 76) in let _39 = wkr_sb(b, 39, 10) in let _40 = wkr_sb(b, 40, 0) in 40;
+
+/// Emit JSON summary for outbound-health read-only preflight; return 0 when 4/4 else 64.
+effect(write, mmap) fn obh_emit_json(sc_sz:int, bd_ok:int, od_ok:int, lt_sz:int) -> int =
+  let sc_ok = sc_sz > 0 ? 1 : 0 in
+  let lt_ok = lt_sz > 0 ? 1 : 0 in
+  let passed = sc_ok + bd_ok + od_ok + lt_ok in
+  let out = wkr_mmap_rw(512) in
+  let t = wkr_mmap_rw(128) in
+  let _l0 = obh_s_j0(t) in let p1 = wpe_app_cstr(out, 0, t, _l0) in
+  let _lt = passed == 4 ? fap_s_true(t) : fap_s_false(t) in let p2 = wpe_app_cstr(out, p1, t, _lt) in
+  let _l1 = obh_s_j1(t) in let p3 = wpe_app_cstr(out, p2, t, _l1) in
+  let p4 = wpe_app_uint(out, p3, sc_ok) in
+  let _l2 = obh_s_j2(t) in let p5 = wpe_app_cstr(out, p4, t, _l2) in
+  let p6 = wpe_app_uint(out, p5, bd_ok) in
+  let _l3 = obh_s_j3(t) in let p7 = wpe_app_cstr(out, p6, t, _l3) in
+  let p8 = wpe_app_uint(out, p7, od_ok) in
+  let _l4 = obh_s_j4(t) in let p9 = wpe_app_cstr(out, p8, t, _l4) in
+  let p10 = wpe_app_uint(out, p9, lt_ok) in
+  let _l5 = obh_s_j5(t) in let p11 = wpe_app_cstr(out, p10, t, _l5) in
+  let p12 = wpe_app_uint(out, p11, passed) in
+  let _l6 = obh_s_j6(t) in let p13 = wpe_app_cstr(out, p12, t, _l6) in
+  let _w = wkr_write(1, out, p13) in
+  passed == 4 ? 0 : 64;
+
+/// Run default read-only O_NOFOLLOW preflight for globalsystem-outbound-health.service.
+effect(openat, fstat, write, close, mmap) fn obh_run_default() -> int =
+  let p = wkr_mmap_rw(128) in
+  let _0 = obh_s_script(p) in let sc_sz = fap_stat_reg_nf(p) in
+  let _1 = obh_s_base_dir(p) in let bd_ok = rhc_stat_dir_nf(p) in
+  let _2 = obh_s_out_dir(p) in let od_ok = rhc_stat_dir_nf(p) in
+  let _3 = obh_s_latest(p) in let lt_sz = fap_stat_reg_nf(p) in
+  obh_emit_json(sc_sz, bd_ok, od_ok, lt_sz);
+
+/// Run read-only O_NOFOLLOW preflight under custom --root prefix.
+effect(openat, fstat, write, close, mmap) fn obh_run_root(root_p:int) -> int =
+  let rlen = mvr_strlen(root_p, 300) in
+  let rel = wkr_mmap_rw(128) in
+  let dst = wkr_mmap_rw(512) in
+  let _0 = obh_s_r_script(rel) in let _j0 = mvr_join_path(dst, root_p, rlen, rel, mvr_strlen(rel, 128)) in
+  let sc_sz = _j0 > 0 ? fap_stat_reg_nf(dst) : 0 in
+  let _1 = obh_s_r_base_dir(rel) in let _j1 = mvr_join_path(dst, root_p, rlen, rel, mvr_strlen(rel, 128)) in
+  let bd_ok = _j1 > 0 ? rhc_stat_dir_nf(dst) : 0 in
+  let _2 = obh_s_r_out_dir(rel) in let _j2 = mvr_join_path(dst, root_p, rlen, rel, mvr_strlen(rel, 128)) in
+  let od_ok = _j2 > 0 ? rhc_stat_dir_nf(dst) : 0 in
+  let _3 = obh_s_r_latest(rel) in let _j3 = mvr_join_path(dst, root_p, rlen, rel, mvr_strlen(rel, 128)) in
+  let lt_sz = _j3 > 0 ? fap_stat_reg_nf(dst) : 0 in
+  obh_emit_json(sc_sz, bd_ok, od_ok, lt_sz);
+
+/// Self-test verifying exact byte lengths of outbound-health preflight flags and paths.
+effect(write, mmap) fn obh_selftest() -> int =
+  let b = wkr_mmap_rw(128) in
+  let t0 = obh_s_flag(b) == 27 ? 1 : 0 in
+  let t1 = obh_s_flag_st(b) == 36 ? 1 : 0 in
+  let t2 = obh_s_script(b) == 67 ? 1 : 0 in
+  let t3 = obh_s_base_dir(b) == 48 ? 1 : 0 in
+  let t4 = obh_s_out_dir(b) == 44 ? 1 : 0 in
+  let t5 = obh_s_latest(b) == 56 ? 1 : 0 in
+  let ok = t0 + t1 + t2 + t3 + t4 + t5 in
+  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = obh_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
+            (let m = wkr_mmap_rw(64) in let ml = obh_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
+
 effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
 fn main() -> int =
   let ac = cli_argc() in
@@ -2271,7 +2396,11 @@ fn main() -> int =
                    wkr_streq(cli_argv_ptr(1), bg, 40) == 1 ? bgc_run_default() :
                    (let bt = wkr_mmap_rw(48) in let _bt = bgc_s_flag_st(bt) in
                     wkr_streq(cli_argv_ptr(1), bt, 40) == 1 ? bgc_selftest() :
-                    (let _ = say_usage(2) in 2)))))))))))))))) :
+                    (let ob = wkr_mmap_rw(48) in let _ob = obh_s_flag(ob) in
+                     wkr_streq(cli_argv_ptr(1), ob, 40) == 1 ? obh_run_default() :
+                     (let ot = wkr_mmap_rw(48) in let _ot = obh_s_flag_st(ot) in
+                      wkr_streq(cli_argv_ptr(1), ot, 48) == 1 ? obh_selftest() :
+                      (let _ = say_usage(2) in 2)))))))))))))))))) :
    (ac == 4 ?
       (let fp = wkr_mmap_rw(16) in let _f = mvr_s_flag_root(fp) in
        wkr_streq(cli_argv_ptr(2), fp, 16) == 1 ?
@@ -2287,7 +2416,9 @@ fn main() -> int =
               wkr_streq(cli_argv_ptr(1), rc, 48) == 1 ? rcr_run_root(cli_argv_ptr(3)) :
               (let bg = wkr_mmap_rw(48) in let _bg = bgc_s_flag(bg) in
                wkr_streq(cli_argv_ptr(1), bg, 40) == 1 ? bgc_run_root(cli_argv_ptr(3)) :
-               (let _ = say_usage(2) in 2))))))) :
+               (let ob = wkr_mmap_rw(48) in let _ob = obh_s_flag(ob) in
+                wkr_streq(cli_argv_ptr(1), ob, 40) == 1 ? obh_run_root(cli_argv_ptr(3)) :
+                (let _ = say_usage(2) in 2)))))))) :
          (let _ = say_usage(2) in 2)) :
     (ac == 3 ?
        (let rh = wkr_mmap_rw(48) in let _rh = rhc_s_flag(rh) in
@@ -2299,5 +2430,8 @@ fn main() -> int =
              rcr_run_default() :
              (let bg = wkr_mmap_rw(48) in let _bg = bgc_s_flag(bg) in
               (wkr_streq(cli_argv_ptr(1), bg, 40) == 1 && wkr_streq(cli_argv_ptr(2), dr, 16) == 1) ?
-                bgc_run_default() : (let _ = say_usage(2) in 2)))) :
+                bgc_run_default() :
+                (let ob = wkr_mmap_rw(48) in let _ob = obh_s_flag(ob) in
+                 (wkr_streq(cli_argv_ptr(1), ob, 40) == 1 && wkr_streq(cli_argv_ptr(2), dr, 16) == 1) ?
+                   obh_run_default() : (let _ = say_usage(2) in 2))))) :
        (let _ = say_usage(2) in 2))));
