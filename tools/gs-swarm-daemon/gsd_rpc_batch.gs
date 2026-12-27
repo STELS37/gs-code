@@ -78,7 +78,7 @@ effect(mmap) fn gr_frame_validate(buf:int, total_len:int) -> int =
   let op = buf_byte(buf, 4) & 255 in
   let rsv = buf_byte(buf, 5) & 255 in
   (op < 1 || op > 7 || rsv != 0) ? (0 - 12) :
-  let plen = ((buf_byte(buf, 6) & 255) << 8) | (buf_byte(buf, 7) & 255) in
+  let plen = (buf_byte(buf, 6) << 8) | buf_byte(buf, 7) in
   (plen > 4088 || (8 + plen) != total_len) ? (0 - 13) : op;
 
 /// Checks one OCC table slot during key lookup.

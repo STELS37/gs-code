@@ -12,7 +12,7 @@ import "gsd_cli_common.gs"
 /// Writes a 16-bit integer in big-endian byte order.
 /// Reads a 16-bit integer in big-endian byte order.
 effect(mmap) fn gv_rd_u16_be(b:int, off:int) -> int =
-  ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
+  (buf_byte(b, off) << 8) | buf_byte(b, off + 1);
 
 
 
