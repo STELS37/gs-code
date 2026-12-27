@@ -50,18 +50,14 @@ effect(mmap) fn tp_pqc_guard(suite:int) -> int =
 /// Populates a Linux struct ifreq for the TUN probe interface.
 effect(mmap) fn tp_build_ifreq(ifreq:int) -> int =
   // "tun-gs0\0" at offset 0, IFF_TUN|IFF_NO_PI = 0x1001 at offset 16
-  let u0 = tp_sb(ifreq, 0, 116) + tp_sb(ifreq, 1, 117) + tp_sb(ifreq, 2, 110) + tp_sb(ifreq, 3, 45) +
-           tp_sb(ifreq, 4, 103) + tp_sb(ifreq, 5, 115) + tp_sb(ifreq, 6, 48) + tp_sb(ifreq, 7, 0) in
+  let u0 = buf_set_u64(ifreq, 0, 13637685863150964) in
   let u1 = tp_sb(ifreq, 16, 1) + tp_sb(ifreq, 17, 16) in
   (tp_ub(ifreq, 16) | (tp_ub(ifreq, 17) << 8)) == 4097 ? (1 + ((u0 + u1) & 0)) : 0;
 
 /// Writes the NUL-terminated '/dev/net/tun' path into dst.
 effect(mmap) fn tp_put_tun_path(dst:int) -> int =
   // "/dev/net/tun\0"
-  let u0 = tp_sb(dst, 0, 47) + tp_sb(dst, 1, 100) + tp_sb(dst, 2, 101) + tp_sb(dst, 3, 118) +
-           tp_sb(dst, 4, 47) + tp_sb(dst, 5, 110) + tp_sb(dst, 6, 101) + tp_sb(dst, 7, 116) +
-           tp_sb(dst, 8, 47) + tp_sb(dst, 9, 116) + tp_sb(dst, 10, 117) + tp_sb(dst, 11, 110) +
-           tp_sb(dst, 12, 0) in
+  let u0 = buf_set_u64(dst, 0, 8387231031176291375) + buf_set_u64(dst, 5, 31091389310985582) in
   12 + (u0 & 0);
 
 /// Accumulates one 16-bit big-endian word into the IPv4 checksum.
@@ -81,8 +77,7 @@ effect(mmap) fn tp_build_ipv4_icmp(pkt:int, seq:int) -> int =
   let u0 = tp_sb(pkt, 0, 69) + tp_sb(pkt, 1, 0) + tp_put16_be(pkt, 2, 28) +
            tp_put16_be(pkt, 4, seq & 65535) + tp_put16_be(pkt, 6, 0) +
            tp_sb(pkt, 8, 64) + tp_sb(pkt, 9, 1) + tp_put16_be(pkt, 10, 0) +
-           tp_sb(pkt, 12, 10) + tp_sb(pkt, 13, 77) + tp_sb(pkt, 14, 0) + tp_sb(pkt, 15, 1) +
-           tp_sb(pkt, 16, 10) + tp_sb(pkt, 17, 77) + tp_sb(pkt, 18, 0) + tp_sb(pkt, 19, 2) in
+           buf_set_u64(pkt, 12, 144199893437664522) in
   let cs = tp_ipv4_csum(pkt, 10) in
   let u1 = tp_put16_be(pkt, 10, cs) in
   // ICMP echo request (type=8, code=0)
@@ -112,35 +107,17 @@ effect(mmap) fn tp_l3_step(acc:int, i:int, cfg:int) -> int =
 /// Formats and writes the structured TUN probe summary line to stdout.
 effect(mmap) fn tp_emit(ob:int, tun_dev:int, cs:int, ok_cnt:int, r_rej:int, t_rej:int) -> int =
   // "PQC_VPN_TUN_PROBE_PASS tun_dev=X ipv4_csum=XXXX l3_pkts=1000 replay_rej=X tamper_rej=X\n"
-  let u0 = tp_sb(ob, 0, 80) + tp_sb(ob, 1, 81) + tp_sb(ob, 2, 67) + tp_sb(ob, 3, 95) +
-           tp_sb(ob, 4, 86) + tp_sb(ob, 5, 80) + tp_sb(ob, 6, 78) + tp_sb(ob, 7, 95) +
-           tp_sb(ob, 8, 84) + tp_sb(ob, 9, 85) + tp_sb(ob, 10, 78) + tp_sb(ob, 11, 95) +
-           tp_sb(ob, 12, 80) + tp_sb(ob, 13, 82) + tp_sb(ob, 14, 79) + tp_sb(ob, 15, 66) +
-           tp_sb(ob, 16, 69) + tp_sb(ob, 17, 95) + tp_sb(ob, 18, 80) + tp_sb(ob, 19, 65) +
-           tp_sb(ob, 20, 83) + tp_sb(ob, 21, 83) + tp_sb(ob, 22, 32) in
+  let u0 = buf_set_u64(ob, 0, 6867514813682241872) + buf_set_u64(ob, 8, 4778128234813216084) + buf_set_u64(ob, 15, 2329296972267078978) in
   // "tun_dev="
-  let u1 = tp_sb(ob, 23, 116) + tp_sb(ob, 24, 117) + tp_sb(ob, 25, 110) + tp_sb(ob, 26, 95) +
-           tp_sb(ob, 27, 100) + tp_sb(ob, 28, 101) + tp_sb(ob, 29, 118) + tp_sb(ob, 30, 61) +
-           tp_sb(ob, 31, 48 + tun_dev) in
+  let u1 = buf_set_u64(ob, 23, 4428838765337671028) + tp_sb(ob, 31, 48 + tun_dev) in
   // " ipv4_csum="
-  let u2 = tp_sb(ob, 32, 32) + tp_sb(ob, 33, 105) + tp_sb(ob, 34, 112) + tp_sb(ob, 35, 118) +
-           tp_sb(ob, 36, 52) + tp_sb(ob, 37, 95) + tp_sb(ob, 38, 99) + tp_sb(ob, 39, 115) +
-           tp_sb(ob, 40, 117) + tp_sb(ob, 41, 109) + tp_sb(ob, 42, 61) in
+  let u2 = buf_set_u64(ob, 32, 8314594015986084128) + buf_set_u64(ob, 32 + 3, 4426323147223938166) in
   let p1 = tp_wr_hex16(ob, 43, cs) in
   // " l3_pkts=1000 replay_rej="
-  let u3 = tp_sb(ob, p1, 32) + tp_sb(ob, p1 + 1, 108) + tp_sb(ob, p1 + 2, 51) + tp_sb(ob, p1 + 3, 95) +
-           tp_sb(ob, p1 + 4, 112) + tp_sb(ob, p1 + 5, 107) + tp_sb(ob, p1 + 6, 116) + tp_sb(ob, p1 + 7, 115) +
-           tp_sb(ob, p1 + 8, 61) + tp_sb(ob, p1 + 9, 49) + tp_sb(ob, p1 + 10, 48) + tp_sb(ob, p1 + 11, 48) +
-           tp_sb(ob, p1 + 12, 48) + tp_sb(ob, p1 + 13, 32) + tp_sb(ob, p1 + 14, 114) + tp_sb(ob, p1 + 15, 101) +
-           tp_sb(ob, p1 + 16, 112) + tp_sb(ob, p1 + 17, 108) + tp_sb(ob, p1 + 18, 97) + tp_sb(ob, p1 + 19, 121) +
-           tp_sb(ob, p1 + 20, 95) + tp_sb(ob, p1 + 21, 114) + tp_sb(ob, p1 + 22, 101) + tp_sb(ob, p1 + 23, 106) +
-           tp_sb(ob, p1 + 24, 61) + tp_sb(ob, p1 + 25, 48 + r_rej) in
+  let u3 = buf_set_u64(ob, p1, 8319392542037863456) + buf_set_u64(ob, p1 + 8, 7309940536514720061) + buf_set_u64(ob, p1 + 16, 7666659695052024944) + buf_set_u64(ob, p1 + 17, 4425461125747401068) + tp_sb(ob, p1 + 25, 48 + r_rej) in
   // " tamper_rej="
   let p2 = p1 + 26 in
-  let u4 = tp_sb(ob, p2, 32) + tp_sb(ob, p2 + 1, 116) + tp_sb(ob, p2 + 2, 97) + tp_sb(ob, p2 + 3, 109) +
-           tp_sb(ob, p2 + 4, 112) + tp_sb(ob, p2 + 5, 101) + tp_sb(ob, p2 + 6, 114) + tp_sb(ob, p2 + 7, 95) +
-           tp_sb(ob, p2 + 8, 114) + tp_sb(ob, p2 + 9, 101) + tp_sb(ob, p2 + 10, 106) + tp_sb(ob, p2 + 11, 61) +
-           tp_sb(ob, p2 + 12, 48 + t_rej) + tp_sb(ob, p2 + 13, 10) in
+  let u4 = buf_set_u64(ob, p2, 6877671114494014496) + buf_set_u64(ob, p2 + 4, 4425461125746943344) + tp_sb(ob, p2 + 12, 48 + t_rej) + tp_sb(ob, p2 + 13, 10) in
   p2 + 14 + ((u0 + u1 + u2 + u3 + u4 + ok_cnt) & 0);
 
 effect(mmap, fs_ro, openat, write, close, exit_group)

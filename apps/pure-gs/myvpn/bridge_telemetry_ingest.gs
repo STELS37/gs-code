@@ -164,8 +164,7 @@ effect(mmap) fn bt_write_unknown(dst:int, mode:int) -> int =
   let u0 = bt_sb(dst, 0, 117) + bt_sb(dst, 1, 110) + bt_sb(dst, 2, 107) + bt_sb(dst, 3, 110) +
            bt_sb(dst, 4, 111) + bt_sb(dst, 5, 119) + bt_sb(dst, 6, 110) in
   mode == 0 ? (7 + (u0 & 0)) :
-  let u1 = bt_sb(dst, 7, 45) + bt_sb(dst, 8, 97) + bt_sb(dst, 9, 116) + bt_sb(dst, 10, 116) +
-           bt_sb(dst, 11, 101) + bt_sb(dst, 12, 109) + bt_sb(dst, 13, 112) + bt_sb(dst, 14, 116) in
+  let u1 = buf_set_u64(dst, 7, 8390326388304142637) in
   15 + ((u0 + u1) & 0);
 
 /// Sanitizes a device/stream identifier for safe output.
@@ -258,10 +257,7 @@ effect(mmap) fn bt_is_noise(b:int, start:int, raw_len:int, cfg:int) -> int =
 // --- Output header builder ---
 /// Appends the 'dev=' key literal to the output buffer.
 effect(mmap) fn bt_put_lit_eq_dev(ob:int, off:int) -> int =
-  let u = bt_sb(ob, off + 0, 61) + bt_sb(ob, off + 1, 61) + bt_sb(ob, off + 2, 61) + bt_sb(ob, off + 3, 32) +
-          bt_sb(ob, off + 4, 114) + bt_sb(ob, off + 5, 101) + bt_sb(ob, off + 6, 112) + bt_sb(ob, off + 7, 111) +
-          bt_sb(ob, off + 8, 114) + bt_sb(ob, off + 9, 116) + bt_sb(ob, off + 10, 32) +
-          bt_sb(ob, off + 11, 100) + bt_sb(ob, off + 12, 101) + bt_sb(ob, off + 13, 118) + bt_sb(ob, off + 14, 61) in
+  let u = buf_set_u64(ob, off, 8030029676443155773) + buf_set_u64(ob, off + 7, 4428838764281098863) in
   off + 15 + (u & 0);
 
 /// Appends a formatted key=value pair to the output buffer.
@@ -275,30 +271,20 @@ effect(mmap) fn bt_put_kv(ob:int, off:int, c0:int, c1:int, c2:int, val:int, vlen
 // BRIDGE_TEL_OK salt=136380 kept=<K> dropped_noise=<D> events=<E> skip_disk=<S> dev=<dev> att=<att> bytes=<B>\n
 /// Emits the aggregated telemetry ingest summary line.
 effect(mmap) fn bt_emit_summary(sb:int, kept:int, dropped:int, events:int, skip:int, dev:int, dlen:int, att:int, alen:int, nbytes:int, cfg:int) -> int =
-  let u0 = bt_sb(sb, 0, 66) + bt_sb(sb, 1, 82) + bt_sb(sb, 2, 73) + bt_sb(sb, 3, 68) +
-           bt_sb(sb, 4, 71) + bt_sb(sb, 5, 69) + bt_sb(sb, 6, 95) + bt_sb(sb, 7, 84) +
-           bt_sb(sb, 8, 69) + bt_sb(sb, 9, 76) + bt_sb(sb, 10, 95) + bt_sb(sb, 11, 79) +
-           bt_sb(sb, 12, 75) + bt_sb(sb, 13, 32) +
-           bt_sb(sb, 14, 115) + bt_sb(sb, 15, 97) + bt_sb(sb, 16, 108) + bt_sb(sb, 17, 116) + bt_sb(sb, 18, 61) in
+  let u0 = buf_set_u64(sb, 0, 6079654194364109378) + buf_set_u64(sb, 8, 7021991751827016773) + buf_set_u64(sb, 11, 4428283499411163983) in
   let p1 = bt_put_dec(sb, 19 + (u0 & 0), bt_salt(), cfg) in
   // " kept="
   let u1 = bt_sb(sb, p1, 32) + bt_sb(sb, p1 + 1, 107) + bt_sb(sb, p1 + 2, 101) +
            bt_sb(sb, p1 + 3, 112) + bt_sb(sb, p1 + 4, 116) + bt_sb(sb, p1 + 5, 61) in
   let p2 = bt_put_dec(sb, p1 + 6 + (u1 & 0), kept, cfg) in
   // " dropped_noise="
-  let u2 = bt_sb(sb, p2, 32) + bt_sb(sb, p2 + 1, 100) + bt_sb(sb, p2 + 2, 114) + bt_sb(sb, p2 + 3, 111) +
-           bt_sb(sb, p2 + 4, 112) + bt_sb(sb, p2 + 5, 112) + bt_sb(sb, p2 + 6, 101) + bt_sb(sb, p2 + 7, 100) +
-           bt_sb(sb, p2 + 8, 95) + bt_sb(sb, p2 + 9, 110) + bt_sb(sb, p2 + 10, 111) + bt_sb(sb, p2 + 11, 105) +
-           bt_sb(sb, p2 + 12, 115) + bt_sb(sb, p2 + 13, 101) + bt_sb(sb, p2 + 14, 61) in
+  let u2 = buf_set_u64(sb, p2, 7234312004648985632) + buf_set_u64(sb, p2 + 7, 4424069105639645028) in
   let p3 = bt_put_dec(sb, p2 + 15 + (u2 & 0), dropped, cfg) in
   // " events="
-  let u3 = bt_sb(sb, p3, 32) + bt_sb(sb, p3 + 1, 101) + bt_sb(sb, p3 + 2, 118) + bt_sb(sb, p3 + 3, 101) +
-           bt_sb(sb, p3 + 4, 110) + bt_sb(sb, p3 + 5, 116) + bt_sb(sb, p3 + 6, 115) + bt_sb(sb, p3 + 7, 61) in
+  let u3 = buf_set_u64(sb, p3, 4428010876132812064) in
   let p4 = bt_put_dec(sb, p3 + 8 + (u3 & 0), events, cfg) in
   // " skip_disk="
-  let u4 = bt_sb(sb, p4, 32) + bt_sb(sb, p4 + 1, 115) + bt_sb(sb, p4 + 2, 107) + bt_sb(sb, p4 + 3, 105) +
-           bt_sb(sb, p4 + 4, 112) + bt_sb(sb, p4 + 5, 95) + bt_sb(sb, p4 + 6, 100) + bt_sb(sb, p4 + 7, 105) +
-           bt_sb(sb, p4 + 8, 115) + bt_sb(sb, p4 + 9, 107) + bt_sb(sb, p4 + 10, 61) in
+  let u4 = buf_set_u64(sb, p4, 7594299808063124256) + buf_set_u64(sb, p4 + 3, 4425757955314380905) in
   let p5 = bt_put_dec(sb, p4 + 11 + (u4 & 0), skip, cfg) in
   // " dev="
   let u5 = bt_sb(sb, p5, 32) + bt_sb(sb, p5 + 1, 100) + bt_sb(sb, p5 + 2, 101) +
