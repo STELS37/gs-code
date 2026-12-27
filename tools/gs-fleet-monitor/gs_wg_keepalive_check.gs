@@ -5743,14 +5743,7 @@ effect(fs_rw) fn wgk_wr_soa_env(p: int) -> int =
 effect(fs_rw) fn wgk_wr_soa_logs(p: int) -> int =
   let _w = buf_set_u64(p, 0, 8098436605426364975) +
   buf_set_u64(p, 8, 7954877984780154669) +
-  wgk_sb(p, 16, 116) +
-  wgk_sb(p, 17, 115) +
-  wgk_sb(p, 18, 47) +
-  wgk_sb(p, 19, 108) +
-  wgk_sb(p, 20, 111) +
-  wgk_sb(p, 21, 103) +
-  wgk_sb(p, 22, 115) +
-  wgk_sb(p, 23, 0) in
+  buf_set_u64(p, 16, 32483350575805300) in
   23 + (_w & 0);
 
 /// Write selftest positive file path /proc/version.
@@ -5787,21 +5780,47 @@ effect(fs_rw) fn wgk_wr_pf_st_abs(p: int) -> int =
   21 + (_w & 0);
 
 
+/// Emit shared preflight JSON ok tail for checks_passed == checks_total.
+effect(fs_rw) fn wgk_pf_ok_tail(ch: int) -> int =
+  (ch == 1) ? sys_write(1, "\",\"status\":\"ok\",\"checks_passed\":1,\"checks_total\":1,\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
+  (ch == 2) ? sys_write(1, "\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
+  (ch == 3) ? sys_write(1, "\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
+  0;
+
+/// Emit shared preflight JSON error tail for indexed reason code.
+effect(fs_rw) fn wgk_pf_err_tail(rid: int) -> int =
+  (rid == 0) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
+  (rid == 1) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"cutover_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
+  (rid == 2) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
+  (rid == 3) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"env_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 80) :
+  (rid == 4) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"logs_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
+  (rid == 5) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"etc_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
+  (rid == 6) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"meminfo_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 84) :
+  (rid == 7) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"state_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 86) :
+  (rid == 8) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
+  (rid == 9) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"egress_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 87) :
+  (rid == 10) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"wg_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
+  (rid == 11) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"snapshot_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 85) :
+  (rid == 12) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"render_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
+  (rid == 13) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"policy_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 83) :
+  (rid == 14) ? sys_write(2, "\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 80) :
+  0;
+
 /// Execute read-only O_NOFOLLOW preflight checks for mcp-webagents-edge-connector-watch (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_ecw_pf_exec(scrp: int, cutp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"edge_connector_watch_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+    let o = sys_write(2, "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_pf_check_ro_nofollow(cutp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"edge_connector_watch_preflight\",\"status\":\"error\",\"reason\":\"cutover_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+      let o = sys_write(2, "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_err_tail(1) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"edge_connector_watch_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+        let o = sys_write(2, "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"edge_connector_watch_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+        let o = sys_write(1, "{\"mode\":\"edge_connector_watch_preflight", 39) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -5871,18 +5890,18 @@ effect(fs_rw) fn wgk_run_ecw_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for mcp-server-ops-activity-sync (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_soa_pf_exec(envp: int, logsp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(envp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"server_ops_activity_sync_preflight\",\"status\":\"error\",\"reason\":\"env_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+    let o = sys_write(2, "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_err_tail(3) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(logsp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"server_ops_activity_sync_preflight\",\"status\":\"error\",\"reason\":\"logs_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 128) in
+      let o = sys_write(2, "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_err_tail(4) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"server_ops_activity_sync_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 127) in
+        let o = sys_write(2, "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"server_ops_activity_sync_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 128) in
+        let o = sys_write(1, "{\"mode\":\"server_ops_activity_sync_preflight", 43) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -6053,18 +6072,18 @@ effect(fs_rw) fn wgk_wr_drm_std(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for mcp-webagents-canonical-auth-watch (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_caw_pf_exec(scrp: int, runp: int, etcp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+    let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(runp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+      let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_err_tail(2) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(etcp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight\",\"status\":\"error\",\"reason\":\"etc_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+        let o = sys_write(2, "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_err_tail(5) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"canonical_auth_watch_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+        let o = sys_write(1, "{\"mode\":\"canonical_auth_watch_preflight", 39) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -6134,18 +6153,18 @@ effect(fs_rw) fn wgk_run_caw_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for slteshka-dev-resource-monitor (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_drm_pf_exec(scrp: int, memp: int, stdp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+    let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_pf_check_ro_nofollow(memp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight\",\"status\":\"error\",\"reason\":\"meminfo_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+      let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_err_tail(6) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(stdp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight\",\"status\":\"error\",\"reason\":\"state_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 125) in
+        let o = sys_write(2, "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_err_tail(7) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"dev_resource_monitor_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+        let o = sys_write(1, "{\"mode\":\"dev_resource_monitor_preflight", 39) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -6306,18 +6325,18 @@ effect(fs_rw) fn wgk_wr_leg_egr(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for myvpn-direct-ws-bridge (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_dwb_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+    let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(wrkp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+      let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 119) in
+        let o = sys_write(2, "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"direct_ws_bridge_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+        let o = sys_write(1, "{\"mode\":\"direct_ws_bridge_preflight", 35) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -6387,18 +6406,18 @@ effect(fs_rw) fn wgk_run_dwb_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for myvpn-logical-egress-gateway (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_leg_pf_exec(scrp: int, egrp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+    let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(egrp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight\",\"status\":\"error\",\"reason\":\"egress_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 128) in
+      let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_err_tail(9) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 125) in
+        let o = sys_write(2, "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"logical_egress_gateway_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 126) in
+        let o = sys_write(1, "{\"mode\":\"logical_egress_gateway_preflight", 41) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -6545,18 +6564,18 @@ effect(fs_rw) fn wgk_wr_vr_wrk(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru1 vpn-gateway-relay (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_vgr_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"vpn_gateway_relay_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 119) in
+    let o = sys_write(2, "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(wrkp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"vpn_gateway_relay_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 121) in
+      let o = sys_write(2, "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"vpn_gateway_relay_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+        let o = sys_write(2, "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"vpn_gateway_relay_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 121) in
+        let o = sys_write(1, "{\"mode\":\"vpn_gateway_relay_preflight", 36) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -6626,18 +6645,18 @@ effect(fs_rw) fn wgk_run_vgr_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru1 vpn-relay (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_vr_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"vpn_relay_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 111) in
+    let o = sys_write(2, "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(wrkp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"vpn_relay_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 113) in
+      let o = sys_write(2, "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"vpn_relay_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 112) in
+        let o = sys_write(2, "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"vpn_relay_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 113) in
+        let o = sys_write(1, "{\"mode\":\"vpn_relay_preflight", 28) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -6765,18 +6784,18 @@ effect(fs_rw) fn wgk_wr_trw_wgd(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 myvpn-fi1-socks (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_fi1_pf_exec(scrp: int, egrp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 111) in
+    let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(egrp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight\",\"status\":\"error\",\"reason\":\"egress_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+      let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_err_tail(9) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 112) in
+        let o = sys_write(2, "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"fi1_socks_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 113) in
+        let o = sys_write(1, "{\"mode\":\"fi1_socks_preflight", 28) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -6846,18 +6865,18 @@ effect(fs_rw) fn wgk_run_fi1_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 tel-relay-wg0 (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_trw_pf_exec(scrp: int, wgp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+    let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(wgp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight\",\"status\":\"error\",\"reason\":\"wg_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+      let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_err_tail(10) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 116) in
+        let o = sys_write(2, "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"tel_relay_wg0_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+        let o = sys_write(1, "{\"mode\":\"tel_relay_wg0_preflight", 32) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -7106,14 +7125,14 @@ effect(fs_rw) fn wgk_wr_dws_bin(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 global-system-sms-delivery (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_sd_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"sms_delivery_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+    let o = sys_write(2, "{\"mode\":\"sms_delivery_preflight", 31) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"sms_delivery_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 116) in
+      let o = sys_write(2, "{\"mode\":\"sms_delivery_preflight", 31) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
-      let o = sys_write(1, "{\"mode\":\"sms_delivery_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 116) in
+      let o = sys_write(1, "{\"mode\":\"sms_delivery_preflight", 31) + wgk_pf_ok_tail(2) in
       sys_exit(0 + (o & 0))
     )
   );
@@ -7174,14 +7193,14 @@ effect(fs_rw) fn wgk_run_sd_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru1 global-system-sms (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_si_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"sms_ingest_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 112) in
+    let o = sys_write(2, "{\"mode\":\"sms_ingest_preflight", 29) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"sms_ingest_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+      let o = sys_write(2, "{\"mode\":\"sms_ingest_preflight", 29) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
-      let o = sys_write(1, "{\"mode\":\"sms_ingest_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+      let o = sys_write(1, "{\"mode\":\"sms_ingest_preflight", 29) + wgk_pf_ok_tail(2) in
       sys_exit(0 + (o & 0))
     )
   );
@@ -7242,18 +7261,18 @@ effect(fs_rw) fn wgk_run_si_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 myvpn-client-egress-broker (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_ceb_pf_exec(scrp: int, snapp: int, runp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+    let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_pf_check_ro_nofollow(snapp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight\",\"status\":\"error\",\"reason\":\"snapshot_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+      let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_err_tail(11) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_mm_check_dir(runp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+        let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_err_tail(2) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"client_egress_broker_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+        let o = sys_write(1, "{\"mode\":\"client_egress_broker_preflight", 39) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -7323,18 +7342,18 @@ effect(fs_rw) fn wgk_run_ceb_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 myvpn-direct-ws (0 bytes read, 0 writes, omits 600 config).
 effect(fs_rw) fn wgk_dws_pf_exec(renp: int, polp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(renp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"direct_ws_preflight\",\"status\":\"error\",\"reason\":\"render_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 111) in
+    let o = sys_write(2, "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_err_tail(12) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_pf_check_ro_nofollow(polp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"direct_ws_preflight\",\"status\":\"error\",\"reason\":\"policy_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 111) in
+      let o = sys_write(2, "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_err_tail(13) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"direct_ws_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 108) in
+        let o = sys_write(2, "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"direct_ws_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 113) in
+        let o = sys_write(1, "{\"mode\":\"direct_ws_preflight", 28) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -7602,14 +7621,14 @@ effect(fs_rw) fn wgk_wr_gcp_bin(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de3 client-requests-telegram-consumer (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_crt_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"client_req_tg_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+    let o = sys_write(2, "{\"mode\":\"client_req_tg_preflight", 32) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"client_req_tg_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+      let o = sys_write(2, "{\"mode\":\"client_req_tg_preflight", 32) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
-      let o = sys_write(1, "{\"mode\":\"client_req_tg_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+      let o = sys_write(1, "{\"mode\":\"client_req_tg_preflight", 32) + wgk_pf_ok_tail(2) in
       sys_exit(0 + (o & 0))
     )
   );
@@ -7670,14 +7689,14 @@ effect(fs_rw) fn wgk_run_crt_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 ai-bug-status-monitor (omits config.json 640) (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_abm_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"ai_bug_monitor_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 116) in
+    let o = sys_write(2, "{\"mode\":\"ai_bug_monitor_preflight", 33) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"ai_bug_monitor_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+      let o = sys_write(2, "{\"mode\":\"ai_bug_monitor_preflight", 33) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
-      let o = sys_write(1, "{\"mode\":\"ai_bug_monitor_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+      let o = sys_write(1, "{\"mode\":\"ai_bug_monitor_preflight", 33) + wgk_pf_ok_tail(2) in
       sys_exit(0 + (o & 0))
     )
   );
@@ -7738,18 +7757,18 @@ effect(fs_rw) fn wgk_run_abm_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for de2 ultracode-responses-compat (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_ucc_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+    let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+      let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+        let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"ultracode_compat_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+        let o = sys_write(1, "{\"mode\":\"ultracode_compat_preflight", 35) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -7819,18 +7838,18 @@ effect(fs_rw) fn wgk_run_ucc_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 gs-chat-proxy (0 bytes read, 0 writes).
 effect(fs_rw) fn wgk_gcp_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+    let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+      let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 112) in
+        let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"gs_chat_proxy_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+        let o = sys_write(1, "{\"mode\":\"gs_chat_proxy_preflight", 32) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -8011,14 +8030,14 @@ effect(fs_rw) fn wgk_wr_pwn_dir(p: int) -> int =
 /// Execute read-only O_NOFOLLOW dir preflight checks for de3 gemini-account-watchdog (omits config.json 640 and python3 symlink).
 effect(fs_rw) fn wgk_gwd_pf_exec(workp: int, etcp: int) -> int =
   (wgk_mm_check_dir(workp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"gemini_watchdog_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 119) in
+    let o = sys_write(2, "{\"mode\":\"gemini_watchdog_preflight", 34) + wgk_pf_err_tail(8) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(etcp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"gemini_watchdog_preflight\",\"status\":\"error\",\"reason\":\"etc_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+      let o = sys_write(2, "{\"mode\":\"gemini_watchdog_preflight", 34) + wgk_pf_err_tail(5) in
       sys_exit(2 + (o & 0))
     ) : (
-      let o = sys_write(1, "{\"mode\":\"gemini_watchdog_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 119) in
+      let o = sys_write(1, "{\"mode\":\"gemini_watchdog_preflight", 34) + wgk_pf_ok_tail(2) in
       sys_exit(0 + (o & 0))
     )
   );
@@ -8079,10 +8098,10 @@ effect(fs_rw) fn wgk_run_gwd_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW dir preflight check for de2 telega-bot (omits .venv/bin/python symlink and 1.py 600).
 effect(fs_rw) fn wgk_tlb_pf_exec(workp: int) -> int =
   (wgk_mm_check_dir(workp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"telega_bot_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+    let o = sys_write(2, "{\"mode\":\"telega_bot_preflight", 29) + wgk_pf_err_tail(8) in
     sys_exit(2 + (o & 0))
   ) : (
-    let o = sys_write(1, "{\"mode\":\"telega_bot_preflight\",\"status\":\"ok\",\"checks_passed\":1,\"checks_total\":1,\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+    let o = sys_write(1, "{\"mode\":\"telega_bot_preflight", 29) + wgk_pf_ok_tail(1) in
     sys_exit(0 + (o & 0))
   );
 
@@ -8132,14 +8151,14 @@ effect(fs_rw) fn wgk_run_tlb_pf(ac: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight checks for ru2 myvpn-provider-warp-namespace (omits wg.conf 600).
 effect(fs_rw) fn wgk_pwn_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"provider_warp_ns_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+    let o = sys_write(2, "{\"mode\":\"provider_warp_ns_preflight", 35) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"provider_warp_ns_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+      let o = sys_write(2, "{\"mode\":\"provider_warp_ns_preflight", 35) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
-      let o = sys_write(1, "{\"mode\":\"provider_warp_ns_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+      let o = sys_write(1, "{\"mode\":\"provider_warp_ns_preflight", 35) + wgk_pf_ok_tail(2) in
       sys_exit(0 + (o & 0))
     )
   );
@@ -8251,18 +8270,18 @@ effect(fs_rw) fn wgk_wr_omr_bin(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for omniroute.service (3/3 leaf checks, 0 bytes read).
 effect(fs_rw) fn wgk_omr_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"omniroute_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 111) in
+    let o = sys_write(2, "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"omniroute_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 113) in
+      let o = sys_write(2, "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"omniroute_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 108) in
+        let o = sys_write(2, "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"omniroute_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 113) in
+        let o = sys_write(1, "{\"mode\":\"omniroute_preflight", 28) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -8364,18 +8383,18 @@ effect(fs_rw) fn wgk_wr_ctb_dir(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for claude-telegram-bot-parallel*.service (3/3 checks, 0 bytes read).
 effect(fs_rw) fn wgk_ctb_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"claude_tg_bot_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+    let o = sys_write(2, "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"claude_tg_bot_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+      let o = sys_write(2, "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"claude_tg_bot_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 112) in
+        let o = sys_write(2, "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"claude_tg_bot_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+        let o = sys_write(1, "{\"mode\":\"claude_tg_bot_preflight", 32) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -8481,18 +8500,18 @@ effect(fs_rw) fn wgk_wr_aap_dir(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for antigravity-auth-portal.service (3/3 checks, 0 bytes read).
 effect(fs_rw) fn wgk_aap_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 125) in
+    let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 127) in
+      let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
       (wgk_pf_check_ro_nofollow(binp) != 0) ? (
-        let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+        let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_err_tail(14) in
         sys_exit(2 + (o & 0))
       ) : (
-        let o = sys_write(1, "{\"mode\":\"antigravity_auth_portal_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 127) in
+        let o = sys_write(1, "{\"mode\":\"antigravity_auth_portal_preflight", 42) + wgk_pf_ok_tail(3) in
         sys_exit(0 + (o & 0))
       )
     )
@@ -8620,14 +8639,14 @@ effect(fs_rw) fn wgk_wr_lbg_dir(p: int) -> int =
 /// Execute read-only O_NOFOLLOW preflight for logistics-business-guardian@.service (2/2 checks, --bin omitted because /usr/bin/python3 is symlink, 0 bytes read).
 effect(fs_rw) fn wgk_lbg_pf_exec(scrp: int, dirp: int) -> int =
   (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
-    let o = sys_write(2, "{\"mode\":\"logistics_guardian_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+    let o = sys_write(2, "{\"mode\":\"logistics_guardian_preflight", 37) + wgk_pf_err_tail(0) in
     sys_exit(2 + (o & 0))
   ) : (
     (wgk_mm_check_dir(dirp) != 0) ? (
-      let o = sys_write(2, "{\"mode\":\"logistics_guardian_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+      let o = sys_write(2, "{\"mode\":\"logistics_guardian_preflight", 37) + wgk_pf_err_tail(8) in
       sys_exit(2 + (o & 0))
     ) : (
-      let o = sys_write(1, "{\"mode\":\"logistics_guardian_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+      let o = sys_write(1, "{\"mode\":\"logistics_guardian_preflight", 37) + wgk_pf_ok_tail(2) in
       sys_exit(0 + (o & 0))
     )
   );
