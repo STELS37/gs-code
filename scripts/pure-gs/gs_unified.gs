@@ -17,34 +17,42 @@ import "std/slice.gs"
 //   +1024 sctx, +2048 st, +3072 vctx, +8192 pbuf, +12288 ptmp, +16384 pfinal
 //   +20480 stages_dir, +65536 mbuf, +131072 rbuf
 
+/// Internal gs_unified helper for cstr len step.
 effect(mmap) fn gu_cstr_len_step(acc:int, i:int, p:int) -> int =
   acc != 4096 ? acc : (buf_byte(p, i) == 0 ? i : 4096);
 
+/// Internal gs_unified helper for cstr len.
 effect(mmap) fn gu_cstr_len(p:int) -> int =
   iterate(gu_cstr_len_step, 4096, 4096, p);
 
+/// Internal gs_unified helper for copy step.
 effect(mmap) fn gu_copy_step(acc:int, i:int, b:int) -> int =
   let dst = rd_u64_le(b, 0) in
   let src = rd_u64_le(b, 8) in
   let _w = buf_set_byte(dst, i, buf_byte(src, i)) in
   acc + (_w & 0);
 
+/// Internal gs_unified helper for copy.
 effect(mmap) fn gu_copy(b:int, dst:int, src:int, len:int) -> int =
   let _u = wr_u64_le(b, 0, dst) + wr_u64_le(b, 8, src) in
   iterate(gu_copy_step, len + (_u & 0), 0, b);
 
+/// Internal gs_unified helper for append cstr.
 effect(mmap) fn gu_append_cstr(b:int, dst:int, off:int, s:int) -> int =
   let n = gu_cstr_len(s) in
   let _c = gu_copy(b, dst + off, s, n) in
   let _z = buf_set_byte(dst, off + n, 0) in
   off + n + ((_c + _z) & 0);
 
+/// Internal gs_unified helper for lower.
 effect(mmap) fn gu_lower(ch:int) -> int =
   (ch >= 65 && ch <= 70) ? (ch + 32) : ch;
 
+/// Internal gs_unified helper for emit dyn.
 effect(fs_rw, mmap) fn gu_emit_dyn(fd:int, s:int) -> int =
   sys_write(fd, s, gu_cstr_len(s));
 
+/// Internal gs_unified helper for emit u64 step.
 effect(fs_rw, mmap) fn gu_emit_u64_step(acc:int, i:int, b:int) -> int =
   let v = rd_u64_le(b, 16) in
   let pos = rd_u64_le(b, 24) in
@@ -54,11 +62,13 @@ effect(fs_rw, mmap) fn gu_emit_u64_step(acc:int, i:int, b:int) -> int =
   let _u = wr_u64_le(b, 16, v / 10) + wr_u64_le(b, 24, pos + 1) in
   acc + ((_w + _u) & 0);
 
+/// Internal gs_unified helper for emit u64 rev step.
 effect(fs_rw, mmap) fn gu_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
   let pos = rd_u64_le(b, 24) in
   let _w = buf_set_byte(b, 96 + i, buf_byte(b, 64 + pos - 1 - i)) in
   acc + (_w & 0);
 
+/// Internal gs_unified helper for emit u64.
 effect(fs_rw, mmap) fn gu_emit_u64(fd:int, b:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) :
   let _u = wr_u64_le(b, 16, v) + wr_u64_le(b, 24, 0) in
@@ -67,23 +77,28 @@ effect(fs_rw, mmap) fn gu_emit_u64(fd:int, b:int, v:int) -> int =
   let _v = iterate(gu_emit_u64_rev_step, n + (_r & 0), 0, b) in
   sys_write(fd, b + 96, n + (_v & 0));
 
+/// Return 1 if CLI argument string p matches subcommand 'hex'.
 effect(mmap) fn gu_is_hex(ch:int) -> int =
   (ch >= 48 && ch <= 57) ? 1 : ((ch >= 97 && ch <= 102) ? 1 : ((ch >= 65 && ch <= 70) ? 1 : 0));
 
+/// Internal gs_unified helper for check hex64 step.
 effect(mmap) fn gu_check_hex64_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : gu_is_hex(buf_byte(p, i));
 
+/// Internal gs_unified helper for hex eq step.
 effect(mmap) fn gu_hex_eq_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let p1 = rd_u64_le(b, 0) in
   let p2 = rd_u64_le(b, 8) in
   gu_lower(buf_byte(p1, i)) == gu_lower(buf_byte(p2, i)) ? 1 : 0;
 
+/// Internal gs_unified helper for put slash.
 effect(mmap) fn gu_put_slash(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 47) in
   let _pz = buf_set_byte(dst, off + 1, 0) in
   off + 1 + ((_p0 + _pz) & 0);
 
+/// Internal gs_unified helper for put lit abc.
 effect(mmap) fn gu_put_lit_abc(dst:int, off:int) -> int =
   let _p0 = buf_set_byte(dst, off + 0, 97) in
   let _p1 = buf_set_byte(dst, off + 1, 98) in
@@ -91,6 +106,7 @@ effect(mmap) fn gu_put_lit_abc(dst:int, off:int) -> int =
   let _pz = buf_set_byte(dst, off + 3, 0) in
   off + 3 + ((_p0 + _p1 + _p2 + _pz) & 0);
 
+/// Internal gs_unified helper for put str seed.
 effect(mmap) fn gu_put_str_seed(dst:int, off:int) -> int =
   let _p =
     buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 98) + buf_set_byte(dst, off + 2, 111) +
@@ -105,6 +121,7 @@ effect(mmap) fn gu_put_str_seed(dst:int, off:int) -> int =
     buf_set_byte(dst, off + 27, 108) + buf_set_byte(dst, off + 28, 102) + buf_set_byte(dst, off + 29, 0) in
   off + 29 + (_p & 0);
 
+/// Internal gs_unified helper for put str stages.
 effect(mmap) fn gu_put_str_stages(dst:int, off:int) -> int =
   let _p =
     buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 98) + buf_set_byte(dst, off + 2, 111) +
@@ -115,6 +132,7 @@ effect(mmap) fn gu_put_str_stages(dst:int, off:int) -> int =
     buf_set_byte(dst, off + 15, 101) + buf_set_byte(dst, off + 16, 115) + buf_set_byte(dst, off + 17, 0) in
   off + 17 + (_p & 0);
 
+/// Internal gs_unified helper for put str sums.
 effect(mmap) fn gu_put_str_sums(dst:int, off:int) -> int =
   let _p =
     buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 83) + buf_set_byte(dst, off + 2, 72) +
@@ -123,6 +141,7 @@ effect(mmap) fn gu_put_str_sums(dst:int, off:int) -> int =
     buf_set_byte(dst, off + 9, 77) + buf_set_byte(dst, off + 10, 83) + buf_set_byte(dst, off + 11, 0) in
   off + 11 + (_p & 0);
 
+/// Internal gs_unified helper for put str arena.
 effect(mmap) fn gu_put_str_arena(dst:int, off:int) -> int =
   let _p =
     buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 115) + buf_set_byte(dst, off + 2, 116) +
@@ -132,6 +151,7 @@ effect(mmap) fn gu_put_str_arena(dst:int, off:int) -> int =
     buf_set_byte(dst, off + 12, 115) + buf_set_byte(dst, off + 13, 0) in
   off + 13 + (_p & 0);
 
+/// Internal gs_unified helper for put str scripts gs.
 effect(mmap) fn gu_put_str_scripts_gs(dst:int, off:int) -> int =
   let _p =
     buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 115) + buf_set_byte(dst, off + 2, 99) +
@@ -140,10 +160,12 @@ effect(mmap) fn gu_put_str_scripts_gs(dst:int, off:int) -> int =
     buf_set_byte(dst, off + 9, 103) + buf_set_byte(dst, off + 10, 115) + buf_set_byte(dst, off + 11, 0) in
   off + 11 + (_p & 0);
 
+/// Internal gs_unified helper for put dot.
 effect(mmap) fn gu_put_dot(dst:int, off:int) -> int =
   let _p = buf_set_byte(dst, off + 0, 46) + buf_set_byte(dst, off + 1, 0) in
   off + 1 + (_p & 0);
 
+/// Internal gs_unified helper for eq sha abc.
 effect(mmap) fn gu_eq_sha_abc(p:int) -> int =
   buf_byte(p, 0) == 98 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 55 && buf_byte(p, 3) == 56 &&
   buf_byte(p, 4) == 49 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 98 && buf_byte(p, 7) == 102 &&
@@ -162,6 +184,7 @@ effect(mmap) fn gu_eq_sha_abc(p:int) -> int =
   buf_byte(p, 56) == 102 && buf_byte(p, 57) == 50 && buf_byte(p, 58) == 48 && buf_byte(p, 59) == 48 &&
   buf_byte(p, 60) == 49 && buf_byte(p, 61) == 53 && buf_byte(p, 62) == 97 && buf_byte(p, 63) == 100 ? 1 : 0;
 
+/// Internal gs_unified helper for eq sha empty.
 effect(mmap) fn gu_eq_sha_empty(p:int) -> int =
   buf_byte(p, 0) == 101 && buf_byte(p, 1) == 51 && buf_byte(p, 2) == 98 && buf_byte(p, 3) == 48 &&
   buf_byte(p, 4) == 99 && buf_byte(p, 5) == 52 && buf_byte(p, 6) == 52 && buf_byte(p, 7) == 50 &&
@@ -180,49 +203,63 @@ effect(mmap) fn gu_eq_sha_empty(p:int) -> int =
   buf_byte(p, 56) == 55 && buf_byte(p, 57) == 56 && buf_byte(p, 58) == 53 && buf_byte(p, 59) == 50 &&
   buf_byte(p, 60) == 98 && buf_byte(p, 61) == 56 && buf_byte(p, 62) == 53 && buf_byte(p, 63) == 53 ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'help'.
 effect(mmap) fn gu_is_help(p:int) -> int =
   (buf_byte(p,0)==104 && buf_byte(p,1)==101 && buf_byte(p,2)==108 && buf_byte(p,3)==112 && buf_byte(p,4)==0) ||
   (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==104 && buf_byte(p,3)==101 && buf_byte(p,4)==108 && buf_byte(p,5)==112 && buf_byte(p,6)==0) ||
   (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'selftest'.
 effect(mmap) fn gu_is_selftest(p:int) -> int =
   buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 && buf_byte(p,4)==108 &&
   buf_byte(p,5)==102 && buf_byte(p,6)==45 && buf_byte(p,7)==116 && buf_byte(p,8)==101 && buf_byte(p,9)==115 &&
   buf_byte(p,10)==116 && buf_byte(p,11)==0 ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'sha256'.
 effect(mmap) fn gu_is_sha256(p:int) -> int =
   buf_byte(p,0)==115 && buf_byte(p,1)==104 && buf_byte(p,2)==97 && buf_byte(p,3)==50 &&
   buf_byte(p,4)==53 && buf_byte(p,5)==54 && buf_byte(p,6)==0 ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'verify'.
 effect(mmap) fn gu_is_verify(p:int) -> int =
   buf_byte(p,0)==118 && buf_byte(p,1)==101 && buf_byte(p,2)==114 && buf_byte(p,3)==105 && buf_byte(p,4)==102 &&
   buf_byte(p,5)==121 && buf_byte(p,6)==45 && buf_byte(p,7)==109 && buf_byte(p,8)==97 && buf_byte(p,9)==110 &&
   buf_byte(p,10)==105 && buf_byte(p,11)==102 && buf_byte(p,12)==101 && buf_byte(p,13)==115 && buf_byte(p,14)==116 &&
   buf_byte(p,15)==0 ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'doctor'.
 effect(mmap) fn gu_is_doctor(p:int) -> int =
   buf_byte(p,0)==100 && buf_byte(p,1)==111 && buf_byte(p,2)==99 && buf_byte(p,3)==116 &&
   buf_byte(p,4)==111 && buf_byte(p,5)==114 && buf_byte(p,6)==0 ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'route'.
 effect(mmap) fn gu_is_route(p:int) -> int =
   buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==114 && buf_byte(p,3)==111 &&
   buf_byte(p,4)==117 && buf_byte(p,5)==116 && buf_byte(p,6)==101 && buf_byte(p,7)==0 ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'build'.
 effect(mmap) fn gu_is_build(p:int) -> int =
   buf_byte(p,0)==98 && buf_byte(p,1)==117 && buf_byte(p,2)==105 && buf_byte(p,3)==108 && buf_byte(p,4)==100 && buf_byte(p,5)==0 ? 1 : 0;
+/// Return 1 if CLI argument string p matches subcommand 'run'.
 effect(mmap) fn gu_is_run(p:int) -> int =
   buf_byte(p,0)==114 && buf_byte(p,1)==117 && buf_byte(p,2)==110 && buf_byte(p,3)==0 ? 1 : 0;
+/// Return 1 if CLI argument string p matches subcommand 'test'.
 effect(mmap) fn gu_is_test(p:int) -> int =
   buf_byte(p,0)==116 && buf_byte(p,1)==101 && buf_byte(p,2)==115 && buf_byte(p,3)==116 && buf_byte(p,4)==0 ? 1 : 0;
+/// Return 1 if CLI argument string p matches subcommand 'check'.
 effect(mmap) fn gu_is_check(p:int) -> int =
   buf_byte(p,0)==99 && buf_byte(p,1)==104 && buf_byte(p,2)==101 && buf_byte(p,3)==99 && buf_byte(p,4)==107 && buf_byte(p,5)==0 ? 1 : 0;
+/// Return 1 if CLI argument string p matches subcommand 'land'.
 effect(mmap) fn gu_is_land(p:int) -> int =
   buf_byte(p,0)==108 && buf_byte(p,1)==97 && buf_byte(p,2)==110 && buf_byte(p,3)==100 && buf_byte(p,4)==0 ? 1 : 0;
+/// Return 1 if CLI argument string p matches subcommand 'query'.
 effect(mmap) fn gu_is_query(p:int) -> int =
   buf_byte(p,0)==113 && buf_byte(p,1)==117 && buf_byte(p,2)==101 && buf_byte(p,3)==114 && buf_byte(p,4)==121 && buf_byte(p,5)==0 ? 1 : 0;
+/// Return 1 if CLI argument string p matches subcommand 'mcp'.
 effect(mmap) fn gu_is_mcp(p:int) -> int =
   buf_byte(p,0)==109 && buf_byte(p,1)==99 && buf_byte(p,2)==112 && buf_byte(p,3)==0 ? 1 : 0;
 
+/// Internal gs_unified helper for sha256 file step.
 effect(fs_ro, mmap) fn gu_sha256_file_step(acc:int, i:int, b:int) -> int =
   let st = b + 2048 in
   let done = rd_u64_le(st, 0) in
@@ -240,6 +277,7 @@ effect(fs_ro, mmap) fn gu_sha256_file_step(acc:int, i:int, b:int) -> int =
     acc + ((_f + _t) & 0)
   );
 
+/// Internal gs_unified helper for sha256 file.
 effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -254,10 +292,12 @@ effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
   let _hx = s256_final_hex(sctx + (_cl & 0)) in
   rd_u64_le(st, 16) + (_hx & 0);
 
+/// Internal gs_unified helper for exists ro.
 effect(fs_ro, mmap) fn gu_exists_ro(path_ptr:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
+/// Internal gs_unified helper for read file small.
 effect(fs_ro, mmap) fn gu_read_file_small(path_ptr:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
   fd < 0 ? (0 - 1) :
@@ -267,6 +307,7 @@ effect(fs_ro, mmap) fn gu_read_file_small(path_ptr:int, dst:int, cap:int) -> int
   let _z = buf_set_byte(dst, n, 0) in
   n + ((_cl + _z) & 0);
 
+/// Internal gs_unified helper for verify line step.
 effect(fs_ro, fs_rw, mmap) fn gu_verify_line_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
@@ -313,6 +354,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_verify_line_step(acc:int, i:int, b:int) -> int 
     )
   );
 
+/// Internal gs_unified helper for verify manifest.
 effect(fs_ro, fs_rw, mmap) fn gu_verify_manifest(b:int, dir_ptr:int, manifest_ptr:int) -> int =
   let mbuf = b + 65536 in
   let vctx = b + 3072 in
@@ -326,6 +368,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_verify_manifest(b:int, dir_ptr:int, manifest_pt
     cnt <= 0 ? (0 - 1) : cnt
   );
 
+/// Internal gs_unified helper for selftest.
 effect(fs_rw, mmap) fn gu_selftest(b:int) -> int =
   let sctx = b + 1024 in
   let scratch = b + 8192 in
@@ -345,6 +388,7 @@ effect(fs_rw, mmap) fn gu_selftest(b:int) -> int =
     sys_exit(1 + (_w & 0))
   );
 
+/// Execute the 'sha256' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256(b:int, ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_SHA256=FAIL reason=missing_file\n", 43) in
@@ -365,6 +409,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256(b:int, ac:int) -> int =
     )
   );
 
+/// Execute the 'doctor' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
   let pbuf = b + 8192 in
   let ptmp = b + 12288 in
@@ -411,6 +456,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
     )
   );
 
+/// Return 1 if CLI argument string p matches subcommand 'precommit'.
 effect(mmap) fn gu_is_precommit(p:int) -> int =
   gu_cstr_len(p) == 16 &&
   buf_byte(p, 0) == 112 && buf_byte(p, 1) == 114 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 45 &&
@@ -418,21 +464,26 @@ effect(mmap) fn gu_is_precommit(p:int) -> int =
   buf_byte(p, 8) == 105 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 99 &&
   buf_byte(p, 12) == 104 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 99 && buf_byte(p, 15) == 107 ? 1 : 0;
 
+/// Internal gs_unified helper for ends with 2.
 effect(mmap) fn gu_ends_with_2(mb:int, pos:int, len:int, c0:int, c1:int) -> int =
   len >= 2 && buf_byte(mb, pos + len - 2) == c0 && buf_byte(mb, pos + len - 1) == c1 ? 1 : 0;
 
+/// Internal gs_unified helper for ends with 3.
 effect(mmap) fn gu_ends_with_3(mb:int, pos:int, len:int, c0:int, c1:int, c2:int) -> int =
   len >= 3 && buf_byte(mb, pos + len - 3) == c0 && buf_byte(mb, pos + len - 2) == c1 && buf_byte(mb, pos + len - 1) == c2 ? 1 : 0;
 
+/// Internal gs_unified helper for ends with 4.
 effect(mmap) fn gu_ends_with_4(mb:int, pos:int, len:int, c0:int, c1:int, c2:int, c3:int) -> int =
   len >= 4 && buf_byte(mb, pos + len - 4) == c0 && buf_byte(mb, pos + len - 3) == c1 && buf_byte(mb, pos + len - 2) == c2 && buf_byte(mb, pos + len - 1) == c3 ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'forbidden-ext'.
 effect(mmap) fn gu_is_forbidden_ext(mb:int, pos:int, len:int) -> int =
   (gu_ends_with_3(mb, pos, len, 46, 112, 121) == 1 ||
    gu_ends_with_3(mb, pos, len, 46, 115, 104) == 1 ||
    gu_ends_with_4(mb, pos, len, 46, 109, 106, 115) == 1 ||
    gu_ends_with_2(mb, pos, len, 46, 99) == 1) ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'std-gate-gs'.
 effect(mmap) fn gu_is_std_gate_gs(mb:int, pos:int, len:int) -> int =
   (len >= 12 &&
    buf_byte(mb, pos) == 115 && buf_byte(mb, pos + 1) == 116 &&
@@ -442,6 +493,7 @@ effect(mmap) fn gu_is_std_gate_gs(mb:int, pos:int, len:int) -> int =
    buf_byte(mb, pos + len - 4) == 101 && buf_byte(mb, pos + len - 3) == 46 &&
    buf_byte(mb, pos + len - 2) == 103 && buf_byte(mb, pos + len - 1) == 115) ? 1 : 0;
 
+/// Helper (added step) for gs_unified 'passport-check' subcommand.
 effect(fs_rw, mmap) fn gu_pc_added_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
@@ -468,6 +520,7 @@ effect(fs_rw, mmap) fn gu_pc_added_step(acc:int, i:int, b:int) -> int =
     (0 - 2) + ((_e0 + _e1 + _e2 + _np) & 0)
   ) : (acc + 1 + (_np & 0));
 
+/// Helper (elf step) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_elf_step(acc:int, i:int, b:int) -> int =
   let vctx = b + 3072 in
   let pos = rd_u64_le(vctx, 0) in
@@ -482,6 +535,7 @@ effect(mmap) fn gu_pc_elf_step(acc:int, i:int, b:int) -> int =
   let is_elf = gu_ends_with_4(mbuf, pos, llen, 46, 101, 108, 102) in
   acc + is_elf + (_np & 0);
 
+/// Execute the 'precommit' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_precommit(b:int, ac:int) -> int =
   ac < 5 ? (
     let _w = sys_write(2, "GS_UNIFIED_PRECOMMIT=FAIL reason=missing_args\n", 46) in
@@ -541,12 +595,14 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_precommit(b:int, ac:int) -> int =
     )
   );
 
+/// Return 1 if CLI argument string p matches subcommand 'audit-elf'.
 effect(mmap) fn gu_is_audit_elf(p:int) -> int =
   gu_cstr_len(p) == 9 &&
   buf_byte(p, 0) == 97 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 100 &&
   buf_byte(p, 3) == 105 && buf_byte(p, 4) == 116 && buf_byte(p, 5) == 45 &&
   buf_byte(p, 6) == 101 && buf_byte(p, 7) == 108 && buf_byte(p, 8) == 102 ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'audit-tree'.
 effect(mmap) fn gu_is_audit_tree(p:int) -> int =
   gu_cstr_len(p) == 10 &&
   buf_byte(p, 0) == 97 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 100 &&
@@ -554,12 +610,15 @@ effect(mmap) fn gu_is_audit_tree(p:int) -> int =
   buf_byte(p, 6) == 116 && buf_byte(p, 7) == 114 && buf_byte(p, 8) == 101 &&
   buf_byte(p, 9) == 101 ? 1 : 0;
 
+/// Internal gs_unified helper for rd u16 le.
 effect(mmap) fn gu_rd_u16_le(p:int, off:int) -> int =
   buf_byte(p, off) | (buf_byte(p, off + 1) << 8);
 
+/// Internal gs_unified helper for rd u32 le.
 effect(mmap) fn gu_rd_u32_le(p:int, off:int) -> int =
   buf_byte(p, off) | (buf_byte(p, off + 1) << 8) | (buf_byte(p, off + 2) << 16) | (buf_byte(p, off + 3) << 24);
 
+/// Internal gs_unified helper for ae ph step.
 effect(mmap) fn gu_ae_ph_step(acc:int, i:int, b:int) -> int =
   let vctx = b + 3072 in
   let phnum = rd_u64_le(vctx, 16) in
@@ -575,6 +634,7 @@ effect(mmap) fn gu_ae_ph_step(acc:int, i:int, b:int) -> int =
     pt == 2 ? (r1 + 256) : r1
   );
 
+/// Execute the 'audit-elf' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_elf(b:int, ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=missing_arg\n", 45) in
@@ -640,6 +700,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_elf(b:int, ac:int) -> int =
     )
   );
 
+/// Internal gs_unified helper for at flush line.
 effect(mmap) fn gu_at_flush_line(vctx:int) -> int =
   let l = rd_u64_le(vctx, 64) in
   l == 0 ? 0 : (
@@ -659,6 +720,7 @@ effect(mmap) fn gu_at_flush_line(vctx:int) -> int =
     ((_t + _e + _g + _p + _s + _m + _c + _d + _r) & 0)
   );
 
+/// Internal gs_unified helper for at byte step.
 effect(mmap) fn gu_at_byte_step(acc:int, i:int, b:int) -> int =
   let vctx = b + 3072 in
   let rlen = rd_u64_le(vctx, 112) in
@@ -675,6 +737,7 @@ effect(mmap) fn gu_at_byte_step(acc:int, i:int, b:int) -> int =
     acc + (_sh & 0)
   );
 
+/// Internal gs_unified helper for at chunk step.
 effect(fs_ro, mmap) fn gu_at_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
@@ -690,6 +753,7 @@ effect(fs_ro, mmap) fn gu_at_chunk_step(acc:int, i:int, b:int) -> int =
     acc + 1 + (_bs & 0)
   );
 
+/// Execute the 'audit-tree' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_AUDIT_TREE=FAIL reason=missing_arg\n", 46) in
@@ -734,39 +798,46 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
     )
   );
 
+/// Return 1 if CLI argument string p matches subcommand 'target-route'.
 effect(mmap) fn gu_is_target_route(p:int) -> int =
   gu_cstr_len(p) == 12 &&
   buf_byte(p, 0) == 116 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 103 &&
   buf_byte(p, 4) == 101 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 114 &&
   buf_byte(p, 8) == 111 && buf_byte(p, 9) == 117 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 101 ? 1 : 0;
 
+/// Return 1 if CLI argument string p matches subcommand 'ci-stats'.
 effect(mmap) fn gu_is_ci_stats(p:int) -> int =
   gu_cstr_len(p) == 8 &&
   buf_byte(p, 0) == 99 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 45 && buf_byte(p, 3) == 115 &&
   buf_byte(p, 4) == 116 && buf_byte(p, 5) == 97 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 115 ? 1 : 0;
 
+/// Internal gs_unified helper for eq selftest2.
 effect(mmap) fn gu_eq_selftest2(p:int) -> int =
   gu_cstr_len(p) == 10 &&
   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 &&
   buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 ? 1 : 0;
 
+/// Internal gs_unified helper for eq matrix.
 effect(mmap) fn gu_eq_matrix(p:int) -> int =
   gu_cstr_len(p) == 6 &&
   buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 &&
   buf_byte(p, 3) == 114 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 120 ? 1 : 0;
 
+/// Internal gs_unified helper for eq route kw.
 effect(mmap) fn gu_eq_route_kw(p:int) -> int =
   gu_cstr_len(p) == 5 &&
   buf_byte(p, 0) == 114 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 117 &&
   buf_byte(p, 3) == 116 && buf_byte(p, 4) == 101 ? 1 : 0;
 
+/// Internal gs_unified helper for eq t x86.
 effect(mmap) fn gu_eq_t_x86(p:int) -> int =
   gu_cstr_len(p) == 12 &&
   buf_byte(p, 0) == 120 && buf_byte(p, 1) == 56 && buf_byte(p, 2) == 54 && buf_byte(p, 3) == 95 &&
   buf_byte(p, 4) == 54 && buf_byte(p, 5) == 52 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 108 &&
   buf_byte(p, 8) == 105 && buf_byte(p, 9) == 110 && buf_byte(p, 10) == 117 && buf_byte(p, 11) == 120 ? 1 : 0;
 
+/// Internal gs_unified helper for eq t arm.
 effect(mmap) fn gu_eq_t_arm(p:int) -> int =
   gu_cstr_len(p) == 13 &&
   buf_byte(p, 0) == 97 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 99 &&
@@ -774,19 +845,23 @@ effect(mmap) fn gu_eq_t_arm(p:int) -> int =
   buf_byte(p, 8) == 108 && buf_byte(p, 9) == 105 && buf_byte(p, 10) == 110 && buf_byte(p, 11) == 117 &&
   buf_byte(p, 12) == 120 ? 1 : 0;
 
+/// Internal gs_unified helper for eq t wasm.
 effect(mmap) fn gu_eq_t_wasm(p:int) -> int =
   gu_cstr_len(p) == 6 &&
   buf_byte(p, 0) == 119 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 &&
   buf_byte(p, 3) == 109 && buf_byte(p, 4) == 51 && buf_byte(p, 5) == 50 ? 1 : 0;
 
+/// Internal gs_unified helper for tcr tid.
 effect(mmap) fn gu_tcr_tid(p:int) -> int =
   gu_eq_t_x86(p) == 1 ? 1 :
   gu_eq_t_arm(p) == 1 ? 2 :
   gu_eq_t_wasm(p) == 1 ? 3 : 0;
 
+/// Internal gs_unified helper for tcr caps.
 effect(mmap) fn gu_tcr_caps(tid:int) -> int =
   tid == 1 ? 127 : tid == 2 ? 17 : tid == 3 ? 19 : 0;
 
+/// Internal gs_unified helper for parse u64 step.
 effect(mmap) fn gu_parse_u64_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc :
   let ch = buf_byte(p, i) in
@@ -794,13 +869,16 @@ effect(mmap) fn gu_parse_u64_step(acc:int, i:int, p:int) -> int =
   (ch < 48 || ch > 57) ? (0 - 1) :
   (acc * 10 + (ch - 48));
 
+/// Internal gs_unified helper for parse u64.
 effect(mmap) fn gu_parse_u64(p:int) -> int =
   let n = gu_cstr_len(p) in
   n == 0 ? (0 - 1) : iterate(gu_parse_u64_step, n, 0, p);
 
+/// Internal gs_unified helper for tcr check.
 effect(mmap) fn gu_tcr_check(tid:int, req:int) -> int =
   tid <= 0 ? 0 : (req >= 0 && (req & (0 - 1 - gu_tcr_caps(tid))) == 0 ? 1 : 0);
 
+/// Execute the 'target-route' CLI subcommand in gs_unified.
 effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
   let sub_selftest = ac < 3 ? 1 : gu_eq_selftest2(cli_argv_ptr(2)) in
   sub_selftest == 1 ? (
@@ -869,11 +947,13 @@ effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
     sys_exit(2 + (_w & 0))
   );
 
+/// Internal gs_unified helper for eq opt stats.
 effect(mmap) fn gu_eq_opt_stats(p:int) -> int =
   gu_cstr_len(p) == 7 &&
   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
   buf_byte(p, 3) == 116 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 115 ? 1 : 0;
 
+/// Internal gs_unified helper for put default cat.
 effect(mmap) fn gu_put_default_cat(dst:int, off:int) -> int =
   let _a = buf_set_byte(dst, off + 0, 99) + buf_set_byte(dst, off + 1, 105) + buf_set_byte(dst, off + 2, 47) +
            buf_set_byte(dst, off + 3, 109) + buf_set_byte(dst, off + 4, 97) + buf_set_byte(dst, off + 5, 110) +
@@ -886,6 +966,7 @@ effect(mmap) fn gu_put_default_cat(dst:int, off:int) -> int =
            buf_set_byte(dst, off + 24, 0) in
   off + 24 + ((_a + _b) & 0);
 
+/// Internal gs_unified helper for cs match 17 mand.
 effect(mmap) fn gu_cs_match_17_mand(w:int, end:int) -> int =
   buf_byte(w, (end + 15) & 31) == 34 && buf_byte(w, (end + 16) & 31) == 109 &&
   buf_byte(w, (end + 17) & 31) == 97 && buf_byte(w, (end + 18) & 31) == 110 &&
@@ -897,6 +978,7 @@ effect(mmap) fn gu_cs_match_17_mand(w:int, end:int) -> int =
   buf_byte(w, (end + 29) & 31) == 114 && buf_byte(w, (end + 30) & 31) == 117 &&
   buf_byte(w, (end + 31) & 31) == 101 ? 1 : 0;
 
+/// Internal gs_unified helper for cs match 19 up.
 effect(mmap) fn gu_cs_match_19_up(w:int, end:int) -> int =
   buf_byte(w, (end + 13) & 31) == 34 && buf_byte(w, (end + 14) & 31) == 117 &&
   buf_byte(w, (end + 15) & 31) == 115 && buf_byte(w, (end + 16) & 31) == 101 &&
@@ -909,6 +991,7 @@ effect(mmap) fn gu_cs_match_19_up(w:int, end:int) -> int =
   buf_byte(w, (end + 29) & 31) == 114 && buf_byte(w, (end + 30) & 31) == 117 &&
   buf_byte(w, (end + 31) & 31) == 101 ? 1 : 0;
 
+/// Internal gs_unified helper for cs match 16 exec.
 effect(mmap) fn gu_cs_match_16_exec(w:int, end:int) -> int =
   buf_byte(w, (end + 20) & 31) == 34 && buf_byte(w, (end + 21) & 31) == 109 &&
   buf_byte(w, (end + 22) & 31) == 97 && buf_byte(w, (end + 23) & 31) == 110 &&
@@ -917,6 +1000,7 @@ effect(mmap) fn gu_cs_match_16_exec(w:int, end:int) -> int =
   buf_byte(w, (end + 28) & 31) == 114 && buf_byte(w, (end + 29) & 31) == 121 &&
   buf_byte(w, (end + 30) & 31) == 34 && buf_byte(w, (end + 31) & 31) == 58 ? 1 : 0;
 
+/// Internal gs_unified helper for cs byte step.
 effect(mmap) fn gu_cs_byte_step(acc:int, i:int, b:int) -> int =
   let vctx = b + 3072 in
   let rlen = rd_u64_le(vctx, 112) in
@@ -936,6 +1020,7 @@ effect(mmap) fn gu_cs_byte_step(acc:int, i:int, b:int) -> int =
   ) : 0 in
   acc + ((_s + _np + _m0 + _m1) & 0);
 
+/// Internal gs_unified helper for cs chunk step.
 effect(fs_ro, mmap) fn gu_cs_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
@@ -951,6 +1036,7 @@ effect(fs_ro, mmap) fn gu_cs_chunk_step(acc:int, i:int, b:int) -> int =
     acc + 1 + (_bs & 0)
   );
 
+/// Execute the 'ci-stats' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_ci_stats(b:int, ac:int) -> int =
   let pbuf = b + 12288 in
   let _dp = gu_put_default_cat(pbuf, 0) in
@@ -994,6 +1080,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_ci_stats(b:int, ac:int) -> int =
 
 
 // ==== Slice 6: streaming zero-libc passport-check ====
+/// Return 1 if CLI argument string p matches subcommand 'passport-check'.
 effect(mmap) fn gu_is_passport_check(p:int) -> int =
   gu_cstr_len(p) == 14 &&
   buf_byte(p, 0) == 112 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 115 &&
@@ -1001,6 +1088,7 @@ effect(mmap) fn gu_is_passport_check(p:int) -> int =
   buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 101 &&
   buf_byte(p, 12) == 99 && buf_byte(p, 13) == 107 ? 1 : 0;
 
+/// Internal gs_unified helper for put default passports.
 effect(mmap) fn gu_put_default_passports(buf:int, off:int) -> int =
   let _w =
     buf_set_byte(buf, off + 0, 47) + buf_set_byte(buf, off + 1, 97) + buf_set_byte(buf, off + 2, 112) +
@@ -1016,12 +1104,14 @@ effect(mmap) fn gu_put_default_passports(buf:int, off:int) -> int =
     buf_set_byte(buf, off + 30, 108) + buf_set_byte(buf, off + 31, 0) in
   off + 31 + (_w & 0);
 
+/// Helper (match path key) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_match_path_key(lb:int, pos:int, llen:int) -> int =
   pos + 8 <= llen &&
   buf_byte(lb, pos + 0) == 34 && buf_byte(lb, pos + 1) == 112 && buf_byte(lb, pos + 2) == 97 &&
   buf_byte(lb, pos + 3) == 116 && buf_byte(lb, pos + 4) == 104 && buf_byte(lb, pos + 5) == 34 &&
   buf_byte(lb, pos + 6) == 58 && buf_byte(lb, pos + 7) == 34 ? 1 : 0;
 
+/// Helper (match bytes key) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_match_bytes_key(lb:int, pos:int, llen:int) -> int =
   pos + 15 <= llen &&
   buf_byte(lb, pos + 0) == 34 && buf_byte(lb, pos + 1) == 115 && buf_byte(lb, pos + 2) == 111 &&
@@ -1030,6 +1120,7 @@ effect(mmap) fn gu_pc_match_bytes_key(lb:int, pos:int, llen:int) -> int =
   buf_byte(lb, pos + 9) == 121 && buf_byte(lb, pos + 10) == 116 && buf_byte(lb, pos + 11) == 101 &&
   buf_byte(lb, pos + 12) == 115 && buf_byte(lb, pos + 13) == 34 && buf_byte(lb, pos + 14) == 58 ? 1 : 0;
 
+/// Helper (match sha key) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_match_sha_key(lb:int, pos:int, llen:int) -> int =
   pos + 17 <= llen &&
   buf_byte(lb, pos + 0) == 34 && buf_byte(lb, pos + 1) == 115 && buf_byte(lb, pos + 2) == 111 &&
@@ -1039,6 +1130,7 @@ effect(mmap) fn gu_pc_match_sha_key(lb:int, pos:int, llen:int) -> int =
   buf_byte(lb, pos + 12) == 53 && buf_byte(lb, pos + 13) == 54 && buf_byte(lb, pos + 14) == 34 &&
   buf_byte(lb, pos + 15) == 58 && buf_byte(lb, pos + 16) == 34 ? 1 : 0;
 
+/// Helper (u64 step) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_u64_step(acc:int, i:int, b:int) -> int =
   let pctx = b + 3072 in
   let lb = b + 65536 in
@@ -1055,6 +1147,7 @@ effect(mmap) fn gu_pc_u64_step(acc:int, i:int, b:int) -> int =
     acc + (_s & 0)
   );
 
+/// Helper (path step) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_path_step(acc:int, i:int, b:int) -> int =
   let pctx = b + 3072 in
   let lb = b + 65536 in
@@ -1078,11 +1171,13 @@ effect(mmap) fn gu_pc_path_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Helper (sha cmp step) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_sha_cmp_step(acc:int, i:int, b:int) -> int =
   let exp = b + 20480 in
   let got = b + 1024 + 240 in
   buf_byte(exp, i) == buf_byte(got, i) ? acc : (acc + 1);
 
+/// Helper (scan step) for gs_unified 'passport-check' subcommand.
 effect(mmap) fn gu_pc_scan_step(acc:int, i:int, b:int) -> int =
   let pctx = b + 3072 in
   let llen = rd_u64_le(pctx, 144) in
@@ -1117,6 +1212,7 @@ effect(mmap) fn gu_pc_scan_step(acc:int, i:int, b:int) -> int =
     acc + ((_cp + _ok) & 0)
   ) : acc;
 
+/// Helper (process line) for gs_unified 'passport-check' subcommand.
 effect(fs_ro, mmap) fn gu_pc_process_line(b:int, llen:int) -> int =
   llen == 0 ? 0 :
   let pctx = b + 3072 in
@@ -1139,6 +1235,7 @@ effect(fs_ro, mmap) fn gu_pc_process_line(b:int, llen:int) -> int =
     )
   ) : wr_u64_le(pctx, 40, rd_u64_le(pctx, 40) + 1);
 
+/// Helper (byte step) for gs_unified 'passport-check' subcommand.
 effect(fs_ro, mmap) fn gu_pc_byte_step(acc:int, i:int, b:int) -> int =
   let pctx = b + 3072 in
   let rlen = rd_u64_le(pctx, 56) in
@@ -1165,6 +1262,7 @@ effect(fs_ro, mmap) fn gu_pc_byte_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Helper (chunk step) for gs_unified 'passport-check' subcommand.
 effect(fs_ro, mmap) fn gu_pc_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let pctx = b + 3072 in
@@ -1184,6 +1282,7 @@ effect(fs_ro, mmap) fn gu_pc_chunk_step(acc:int, i:int, b:int) -> int =
     acc + 1 + (_bs & 0)
   );
 
+/// Execute the 'passport-check' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_check(b:int, ac:int) -> int =
   let bad_opt = (ac >= 3 && buf_byte(cli_argv_ptr(2), 0) == 45) ? 1 : 0 in
   bad_opt == 1 ? (
@@ -1246,30 +1345,38 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_check(b:int, ac:int) -> int =
     )
   );
 
+/// Return 1 if CLI argument string p matches subcommand 'catalog-verify'.
 effect(mmap) fn gu_is_catalog_verify(p:int) -> int =
   buf_byte(p, 0) == 99 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 97 &&
   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 45 &&
   buf_byte(p, 8) == 118 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 114 && buf_byte(p, 11) == 105 &&
   buf_byte(p, 12) == 102 && buf_byte(p, 13) == 121 && buf_byte(p, 14) == 0 ? 1 : 0;
 
+/// Match the JSON key '"schema"' while scanning a catalog entry.
 effect(mmap) fn gu_cv_m_schema(w:int, end:int) -> int =
   buf_byte(w, (end + 15) & 31) == 34 && buf_byte(w, (end + 16) & 31) == 115 && buf_byte(w, (end + 17) & 31) == 99 && buf_byte(w, (end + 18) & 31) == 104 && buf_byte(w, (end + 19) & 31) == 101 && buf_byte(w, (end + 20) & 31) == 109 && buf_byte(w, (end + 21) & 31) == 97 && buf_byte(w, (end + 22) & 31) == 95 && buf_byte(w, (end + 23) & 31) == 118 && buf_byte(w, (end + 24) & 31) == 101 && buf_byte(w, (end + 25) & 31) == 114 && buf_byte(w, (end + 26) & 31) == 115 && buf_byte(w, (end + 27) & 31) == 105 && buf_byte(w, (end + 28) & 31) == 111 && buf_byte(w, (end + 29) & 31) == 110 && buf_byte(w, (end + 30) & 31) == 34 && buf_byte(w, (end + 31) & 31) == 58 ? 1 : 0;
 
+/// Match the JSON key '"checks"' while scanning a catalog entry.
 effect(mmap) fn gu_cv_m_checks(w:int, end:int) -> int =
   buf_byte(w, (end + 23) & 31) == 34 && buf_byte(w, (end + 24) & 31) == 99 && buf_byte(w, (end + 25) & 31) == 104 && buf_byte(w, (end + 26) & 31) == 101 && buf_byte(w, (end + 27) & 31) == 99 && buf_byte(w, (end + 28) & 31) == 107 && buf_byte(w, (end + 29) & 31) == 115 && buf_byte(w, (end + 30) & 31) == 34 && buf_byte(w, (end + 31) & 31) == 58 ? 1 : 0;
 
+/// Match the JSON key '"id"' while scanning a catalog entry.
 effect(mmap) fn gu_cv_m_id(w:int, end:int) -> int =
   buf_byte(w, (end + 27) & 31) == 34 && buf_byte(w, (end + 28) & 31) == 105 && buf_byte(w, (end + 29) & 31) == 100 && buf_byte(w, (end + 30) & 31) == 34 && buf_byte(w, (end + 31) & 31) == 58 ? 1 : 0;
 
+/// Match the JSON key '"mandatory"' while scanning a catalog entry.
 effect(mmap) fn gu_cv_m_mand(w:int, end:int) -> int =
   buf_byte(w, (end + 15) & 31) == 34 && buf_byte(w, (end + 16) & 31) == 109 && buf_byte(w, (end + 17) & 31) == 97 && buf_byte(w, (end + 18) & 31) == 110 && buf_byte(w, (end + 19) & 31) == 100 && buf_byte(w, (end + 20) & 31) == 97 && buf_byte(w, (end + 21) & 31) == 116 && buf_byte(w, (end + 22) & 31) == 111 && buf_byte(w, (end + 23) & 31) == 114 && buf_byte(w, (end + 24) & 31) == 121 && buf_byte(w, (end + 25) & 31) == 34 && buf_byte(w, (end + 26) & 31) == 58 && buf_byte(w, (end + 27) & 31) == 32 && buf_byte(w, (end + 28) & 31) == 116 && buf_byte(w, (end + 29) & 31) == 114 && buf_byte(w, (end + 30) & 31) == 117 && buf_byte(w, (end + 31) & 31) == 101 ? 1 : 0;
 
+/// Match the compact mandatory flag field while scanning a catalog entry.
 effect(mmap) fn gu_cv_m_mand_c(w:int, end:int) -> int =
   buf_byte(w, (end + 16) & 31) == 34 && buf_byte(w, (end + 17) & 31) == 109 && buf_byte(w, (end + 18) & 31) == 97 && buf_byte(w, (end + 19) & 31) == 110 && buf_byte(w, (end + 20) & 31) == 100 && buf_byte(w, (end + 21) & 31) == 97 && buf_byte(w, (end + 22) & 31) == 116 && buf_byte(w, (end + 23) & 31) == 111 && buf_byte(w, (end + 24) & 31) == 114 && buf_byte(w, (end + 25) & 31) == 121 && buf_byte(w, (end + 26) & 31) == 34 && buf_byte(w, (end + 27) & 31) == 58 && buf_byte(w, (end + 28) & 31) == 116 && buf_byte(w, (end + 29) & 31) == 114 && buf_byte(w, (end + 30) & 31) == 117 && buf_byte(w, (end + 31) & 31) == 101 ? 1 : 0;
 
+/// Return 1 if byte ch is ASCII whitespace (space, tab, CR, or LF).
 effect(mmap) fn gu_cv_is_ws(ch:int) -> int =
   ch == 32 || ch == 9 || ch == 10 || ch == 13 ? 1 : 0;
 
+/// Helper (byte step) for gs_unified 'catalog-verify' subcommand.
 effect(mmap) fn gu_cv_byte_step(acc:int, i:int, b:int) -> int =
   let vctx = b + 3072 in
   let rlen = rd_u64_le(vctx, 112) in
@@ -1319,6 +1426,7 @@ effect(mmap) fn gu_cv_byte_step(acc:int, i:int, b:int) -> int =
   ) in
   acc + ((_s + _np + _step) & 0);
 
+/// Helper (chunk step) for gs_unified 'catalog-verify' subcommand.
 effect(fs_ro, mmap) fn gu_cv_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
@@ -1336,6 +1444,7 @@ effect(fs_ro, mmap) fn gu_cv_chunk_step(acc:int, i:int, b:int) -> int =
     acc + 1 + (_bs & 0)
   );
 
+/// Execute the 'catalog-verify' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_catalog_verify(b:int, ac:int) -> int =
   ac > 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_CATALOG=FAIL reason=extra_arg\n", 41) in
@@ -1412,12 +1521,14 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_catalog_verify(b:int, ac:int) -> int =
     )
   );
 
+/// Return 1 if CLI argument string p matches subcommand 'sha256-verify'.
 effect(mmap) fn gu_is_sha256_verify(p:int) -> int =
   buf_byte(p, 0) == 115 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 50 &&
   buf_byte(p, 4) == 53 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 118 &&
   buf_byte(p, 8) == 101 && buf_byte(p, 9) == 114 && buf_byte(p, 10) == 105 && buf_byte(p, 11) == 102 &&
   buf_byte(p, 12) == 121 && buf_byte(p, 13) == 0 ? 1 : 0;
 
+/// Execute the 'sha256-verify' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256_verify(b:int, ac:int) -> int =
   ac < 4 ? (
     let _w = sys_write(2, "GS_UNIFIED_VERIFY=FAIL reason=missing_args\n", 43) in
@@ -1436,12 +1547,14 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256_verify(b:int, ac:int) -> int =
     )
   );
 
+/// Return 1 if CLI argument string p matches subcommand 'manifest-check'.
 effect(mmap) fn gu_is_manifest_check(p:int) -> int =
   buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 105 &&
   buf_byte(p, 4) == 102 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 116 &&
   buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 101 &&
   buf_byte(p, 12) == 99 && buf_byte(p, 13) == 107 && buf_byte(p, 14) == 0 ? 1 : 0;
 
+/// Write the default manifest path into buffer p at offset o.
 effect(mmap) fn gu_put_default_man(p:int, o:int) -> int =
   let _0 = buf_set_byte(p, o + 0, 115) + buf_set_byte(p, o + 1, 116) + buf_set_byte(p, o + 2, 100) + buf_set_byte(p, o + 3, 47) in
   let _1 = buf_set_byte(p, o + 4, 109) + buf_set_byte(p, o + 5, 97) + buf_set_byte(p, o + 6, 110) + buf_set_byte(p, o + 7, 105) in
@@ -1449,6 +1562,7 @@ effect(mmap) fn gu_put_default_man(p:int, o:int) -> int =
   let _3 = buf_set_byte(p, o + 12, 46) + buf_set_byte(p, o + 13, 116) + buf_set_byte(p, o + 14, 115) + buf_set_byte(p, o + 15, 118) in
   buf_set_byte(p, o + 16, 0) + ((_0 + _1 + _2 + _3) & 0);
 
+/// Helper (byte step) for gs_unified 'manifest-check' subcommand.
 effect(mmap) fn gu_mc_byte_step(acc:int, i:int, b:int) -> int =
   let vctx = b + 3072 in
   let rlen = rd_u64_le(vctx, 112) in
@@ -1489,6 +1603,7 @@ effect(mmap) fn gu_mc_byte_step(acc:int, i:int, b:int) -> int =
     acc + ((_tb + _ll) & 0)
   );
 
+/// Helper (chunk step) for gs_unified 'manifest-check' subcommand.
 effect(fs_ro, mmap) fn gu_mc_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let vctx = b + 3072 in
@@ -1505,6 +1620,7 @@ effect(fs_ro, mmap) fn gu_mc_chunk_step(acc:int, i:int, b:int) -> int =
     acc + 1 + (_bs & 0)
   );
 
+/// Execute the 'manifest-check' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_manifest_check(b:int, ac:int) -> int =
   ac > 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_MANIFEST=FAIL reason=extra_arg\n", 42) in
@@ -1582,11 +1698,13 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_manifest_check(b:int, ac:int) -> int =
     )
   );
 
+/// Return 1 if CLI argument string p matches subcommand 'hash-file'.
 effect(mmap) fn gu_is_hash_file(p:int) -> int =
   buf_byte(p, 0) == 104 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 &&
   buf_byte(p, 4) == 45 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 108 &&
   buf_byte(p, 8) == 101 && buf_byte(p, 9) == 0 ? 1 : 0;
 
+/// Execute the 'hash-file' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_hash_file(b:int, ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_HASH=FAIL reason=missing_file\n", 41) in
@@ -1618,6 +1736,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_hash_file(b:int, ac:int) -> int =
   );
 
 
+/// Return 1 if CLI argument string p matches subcommand 'passport-list'.
 effect(mmap) fn gu_is_passport_list(p:int) -> int =
   gu_cstr_len(p) == 13 &&
   buf_byte(p, 0) == 112 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 115 &&
@@ -1625,6 +1744,7 @@ effect(mmap) fn gu_is_passport_list(p:int) -> int =
   buf_byte(p, 8) == 45 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 105 && buf_byte(p, 11) == 115 &&
   buf_byte(p, 12) == 116 ? 1 : 0;
 
+/// Helper (process line) for gs_unified 'passport-list' subcommand.
 effect(fs_rw, mmap) fn gu_pl_process_line(b:int, llen:int) -> int =
   llen == 0 ? 0 :
   let pctx = b + 3072 in
@@ -1648,6 +1768,7 @@ effect(fs_rw, mmap) fn gu_pl_process_line(b:int, llen:int) -> int =
     _ok + ((_w0 + _w1 + _w2 + _w3) & 0)
   ) : wr_u64_le(pctx, 40, rd_u64_le(pctx, 40) + 1);
 
+/// Helper (byte step) for gs_unified 'passport-list' subcommand.
 effect(fs_ro, fs_rw, mmap) fn gu_pl_byte_step(acc:int, i:int, b:int) -> int =
   let pctx = b + 3072 in
   let rlen = rd_u64_le(pctx, 56) in
@@ -1674,6 +1795,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_pl_byte_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Helper (chunk step) for gs_unified 'passport-list' subcommand.
 effect(fs_ro, fs_rw, mmap) fn gu_pl_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let pctx = b + 3072 in
@@ -1693,6 +1815,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_pl_chunk_step(acc:int, i:int, b:int) -> int =
     acc + 1 + (_bs & 0)
   );
 
+/// Execute the 'passport-list' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_list(b:int, ac:int) -> int =
   ac > 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_PASSPORT_LIST=FAIL reason=extra_arg\n", 47) in
@@ -1748,6 +1871,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_list(b:int, ac:int) -> int =
   );
 
 
+/// Return 1 if CLI argument string p matches subcommand 'diff-summary'.
 effect(mmap) fn gu_is_diff_summary(p:int) -> int =
   gu_cstr_len(p) == 12 &&
   buf_byte(p, 0) == 100 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 102 &&
@@ -1758,6 +1882,7 @@ effect(mmap) fn gu_is_diff_summary(p:int) -> int =
 //   +0 fda, +8 fdb, +16 bytes_a, +24 bytes_b, +32 diff_bytes, +40 has_first, +48 first_diff,
 //   +56 done, +64 pos_base, +72 na, +80 nb
 // Buffers: abuf = b + 65536 (16384 B), bbuf = b + 81920 (16384 B)
+/// Helper (cmp step) for gs_unified 'diff-summary' subcommand.
 effect(mmap) fn gu_ds_cmp_step(acc:int, i:int, b:int) -> int =
   let dctx = b + 3072 in
   let na = rd_u64_le(dctx, 72) in
@@ -1773,6 +1898,7 @@ effect(mmap) fn gu_ds_cmp_step(acc:int, i:int, b:int) -> int =
     acc + ((_d + _f) & 0)
   );
 
+/// Helper (chunk step) for gs_unified 'diff-summary' subcommand.
 effect(fs_ro, mmap) fn gu_ds_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc :
   let dctx = b + 3072 in
@@ -1806,6 +1932,7 @@ effect(fs_ro, mmap) fn gu_ds_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'diff-summary' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_diff_summary(b:int, ac:int) -> int =
   ac < 4 ? (
     let _w = sys_write(2, "GS_UNIFIED_DIFF=FAIL reason=missing_args\n", 41) in
@@ -1876,6 +2003,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_diff_summary(b:int, ac:int) -> int =
 
 
 // === Slice 14: file-stats <file> (streaming zero-libc wc/max_line, shell_exec=0) ===
+/// Return 1 if CLI argument string p matches subcommand 'file-stats'.
 effect(mmap) fn gu_is_file_stats(p:int) -> int =
   gu_cstr_len(p) == 10 &&
   buf_byte(p, 0) == 102 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 101 &&
@@ -1885,6 +2013,7 @@ effect(mmap) fn gu_is_file_stats(p:int) -> int =
 // Arena layout at sctx = b + 3072:
 //   +0 fd, +8 bytes, +16 lines, +24 words, +32 in_word, +40 cur_line, +48 max_line, +56 done, +64 nread
 // Buffer: sbuf = b + 65536 (16384 B)
+/// Helper (byte step) for gs_unified 'file-stats' subcommand.
 effect(mmap) fn gu_fs_byte_step(acc:int, i:int, b:int) -> int =
   let c = b + 3072 in
   let nr = rd_u64_le(c, 64) in
@@ -1904,6 +2033,7 @@ effect(mmap) fn gu_fs_byte_step(acc:int, i:int, b:int) -> int =
     acc + ((_w + _l) & 0)
   );
 
+/// Helper (chunk step) for gs_unified 'file-stats' subcommand.
 effect(fs_ro, mmap) fn gu_fs_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc : (
     let c = b + 3072 in
@@ -1922,6 +2052,7 @@ effect(fs_ro, mmap) fn gu_fs_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'file-stats' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_stats(b:int, ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_STATS=FAIL reason=missing_arg\n", 41) in
@@ -1971,24 +2102,28 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_stats(b:int, ac:int) -> int =
 
 
 // === Slice 15: head-bytes <file> <n> (streaming zero-libc prefix reader, shell_exec=0) ===
+/// Return 1 if CLI argument string p matches subcommand 'head-bytes'.
 effect(mmap) fn gu_is_head_bytes(p:int) -> int =
   gu_cstr_len(p) == 10 &&
   buf_byte(p, 0) == 104 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 100 &&
   buf_byte(p, 4) == 45 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 121 && buf_byte(p, 7) == 116 &&
   buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 ? 1 : 0;
 
+/// Advance decimal digit validation over string p by one byte.
 effect(mmap) fn gu_is_digits_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : (
     let ch = buf_byte(p, i) in
     (ch >= 48 && ch <= 57) ? 1 : 0
   );
 
+/// Return 1 if NUL-terminated string p contains only ASCII decimal digits.
 effect(mmap) fn gu_is_u64_str(p:int) -> int =
   let n = gu_cstr_len(p) in
   n == 0 ? 0 : iterate(gu_is_digits_step, n, 1, p);
 
 // Arena at hctx = b + 3072: +0 fd, +8 rem, +16 done
 // Buffer: b + 65536 (16384 B)
+/// Helper (chunk step) for gs_unified 'head-bytes' subcommand.
 effect(fs_ro, fs_rw, mmap) fn gu_hb_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc : (
     let c = b + 3072 in
@@ -2011,6 +2146,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_hb_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'head-bytes' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_head_bytes(b:int, ac:int) -> int =
   ac < 4 ? (
     let _w = sys_write(2, "GS_UNIFIED_HEAD=FAIL reason=missing_args\n", 41) in
@@ -2046,6 +2182,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_head_bytes(b:int, ac:int) -> int =
 
 
 // === Slice 16: cat-file <file> (streaming zero-libc file dump, shell_exec=0) ===
+/// Return 1 if CLI argument string p matches subcommand 'cat-file'.
 effect(mmap) fn gu_is_cat_file(p:int) -> int =
   gu_cstr_len(p) == 8 &&
   buf_byte(p, 0) == 99 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 45 &&
@@ -2053,6 +2190,7 @@ effect(mmap) fn gu_is_cat_file(p:int) -> int =
 
 // Arena at cctx = b + 3072: +0 fd, +8 done
 // Buffer: b + 65536 (16384 B)
+/// Helper (chunk step) for gs_unified 'cat-file' subcommand.
 effect(fs_ro, fs_rw, mmap) fn gu_cf_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? acc : (
     let c = b + 3072 in
@@ -2070,6 +2208,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cf_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'cat-file' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_cat_file(b:int, ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_CAT=FAIL reason=missing_arg\n", 39) in
@@ -2102,6 +2241,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_cat_file(b:int, ac:int) -> int =
   );
 
 // Slice 17: native zero-libc file-size <path> (streaming 16 KiB chunks via sys_openat + iterate)
+/// Return 1 if CLI argument string p matches subcommand 'file-size'.
 effect(mmap) fn gu_is_file_size(p:int) -> int =
   gu_cstr_len(p) == 9 &&
   buf_byte(p, 0) == 102 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 101 &&
@@ -2110,6 +2250,7 @@ effect(mmap) fn gu_is_file_size(p:int) -> int =
 
 // Arena at fzctx = b + 3072: +0 fd, +8 done, +16 total
 // Buffer: b + 65536 (16384 B)
+/// Helper (chunk step) for gs_unified 'file-size' subcommand.
 effect(fs_ro, fs_rw, mmap) fn gu_fz_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? (acc + (i & 0)) : (
     let c = b + 3072 in
@@ -2128,6 +2269,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_fz_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'file-size' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_size(b:int, ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_FSIZE=FAIL reason=missing_arg\n", 41) in
@@ -2165,11 +2307,13 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_size(b:int, ac:int) -> int =
   );
 
 // Slice 18: native zero-libc byte-eq <file1> <file2> (exact POSIX cmp -s parity via sys_openat + iterate)
+/// Return 1 if CLI argument string p matches subcommand 'byte-eq'.
 effect(mmap) fn gu_is_byte_eq(p:int) -> int =
   gu_cstr_len(p) == 7 &&
   buf_byte(p, 0) == 98 && buf_byte(p, 1) == 121 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 101 &&
   buf_byte(p, 4) == 45 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 113 ? 1 : 0;
 
+/// Helper (cmp step) for gs_unified 'byte-eq' subcommand.
 effect(mmap) fn gu_be_cmp_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc : (
     buf_byte(b + 65536, i) != buf_byte(b + 81920, i) ? 1 : 0
@@ -2177,6 +2321,7 @@ effect(mmap) fn gu_be_cmp_step(acc:int, i:int, b:int) -> int =
 
 // Arena at bectx = b + 3072: +0 fd1, +8 fd2, +16 done
 // Buffers: b + 65536 (16384 B), b + 81920 (16384 B)
+/// Helper (chunk step) for gs_unified 'byte-eq' subcommand.
 effect(fs_ro, fs_rw, mmap) fn gu_be_chunk_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? (acc + (i & 0)) : (
     let c = b + 3072 in
@@ -2197,6 +2342,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_be_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'byte-eq' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_byte_eq(b:int, ac:int) -> int =
   ac != 4 ? (
     let _w = sys_write(2, "GS_UNIFIED_BEQ=FAIL reason=usage\n", 33) in
@@ -2231,17 +2377,20 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_byte_eq(b:int, ac:int) -> int =
   );
 
 // Slice 19: native zero-libc line-count <path> (exact POSIX wc -l parity via sys_openat + iterate)
+/// Return 1 if CLI argument string p matches subcommand 'line-count'.
 effect(mmap) fn gu_is_line_count(p:int) -> int =
   gu_cstr_len(p) == 10 &&
   buf_byte(p, 0) == 108 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 101 &&
   buf_byte(p, 4) == 45 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 111 && buf_byte(p, 7) == 117 &&
   buf_byte(p, 8) == 110 && buf_byte(p, 9) == 116 ? 1 : 0;
 
+/// Helper (scan step) for gs_unified 'line-count' subcommand.
 effect(mmap) fn gu_lc_scan_step(acc:int, i:int, b:int) -> int =
   buf_byte(b + 65536, i) == 10 ? (acc + 1) : acc;
 
 // Arena at lcctx = b + 3072: +0 fd, +8 done, +16 lines
 // Buffer: b + 65536 (16384 B)
+/// Helper (chunk step) for gs_unified 'line-count' subcommand.
 effect(fs_ro, fs_rw, mmap) fn gu_lc_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? (acc + (i & 0)) : (
     let c = b + 3072 in
@@ -2260,6 +2409,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_lc_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'line-count' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_line_count(b:int, ac:int) -> int =
   ac != 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_LCNT=FAIL reason=usage\n", 34) in
@@ -2293,6 +2443,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_line_count(b:int, ac:int) -> int =
   );
 
 // Slice 20: native zero-libc tail-bytes <path> <n> (GNU tail -c parity, 64 KiB ring buffer)
+/// Return 1 if CLI argument string p matches subcommand 'tail-bytes'.
 effect(mmap) fn gu_is_tail_bytes(p:int) -> int =
   gu_cstr_len(p) == 10 &&
   buf_byte(p, 0) == 116 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 108 &&
@@ -2300,18 +2451,21 @@ effect(mmap) fn gu_is_tail_bytes(p:int) -> int =
   buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 ? 1 : 0;
 
 // Parse non-negative decimal integer; returns -1 on invalid/empty
+/// Helper (parse step) for gs_unified 'tail-bytes' subcommand.
 effect(mmap) fn gu_tb_parse_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc : (
     let ch = buf_byte(p, i) in
     (ch < 48 || ch > 57) ? (0 - 1) : (acc * 10 + (ch - 48))
   );
 
+/// Helper (parse u64) for gs_unified 'tail-bytes' subcommand.
 effect(mmap) fn gu_tb_parse_u64(p:int) -> int =
   let ln = gu_cstr_len(p) in
   (ln <= 0 || ln > 18) ? (0 - 1) : iterate(gu_tb_parse_step, ln, 0, p);
 
 // Copy chunk bytes from b+131072 into 65536-byte ring at b+65536
 // Arena at c = b+3072: +0 fd, +8 done, +16 want_n, +24 total, +32 wpos
+/// Helper (copy step) for gs_unified 'tail-bytes' subcommand.
 effect(fs_rw, mmap) fn gu_tb_copy_step(acc:int, i:int, b:int) -> int =
   let c = b + 3072 in
   let wp = rd_u64_le(c, 32) in
@@ -2321,6 +2475,7 @@ effect(fs_rw, mmap) fn gu_tb_copy_step(acc:int, i:int, b:int) -> int =
   let _s = wr_u64_le(c, 32, nwp) in
   acc + ((_w + _s) & 0);
 
+/// Helper (chunk step) for gs_unified 'tail-bytes' subcommand.
 effect(fs_ro, fs_rw, mmap) fn gu_tb_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? (acc + (i & 0)) : (
     let c = b + 3072 in
@@ -2339,6 +2494,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_tb_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'tail-bytes' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_tail_bytes(b:int, ac:int) -> int =
   ac != 4 ? (
     let _w = sys_write(2, "GS_UNIFIED_TAIL=FAIL reason=usage\n", 34) in
@@ -2393,6 +2549,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_tail_bytes(b:int, ac:int) -> int =
   );
 
 // Slice 21: native zero-libc word-count <path> (exact POSIX wc -w parity via sys_openat + iterate)
+/// Return 1 if CLI argument string p matches subcommand 'word-count'.
 effect(mmap) fn gu_is_word_count(p:int) -> int =
   gu_cstr_len(p) == 10 &&
   buf_byte(p, 0) == 119 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 100 &&
@@ -2405,6 +2562,7 @@ fn gu_wc_is_ws(ch:int) -> int =
 
 // Arena at wcctx = b + 3072: +0 fd, +8 done, +16 words, +24 in_word
 // Buffer: b + 65536 (16384 B)
+/// Helper (scan step) for gs_unified 'word-count' subcommand.
 effect(fs_rw, mmap) fn gu_wc_scan_step(acc:int, i:int, b:int) -> int =
   let c = b + 3072 in
   let ch = buf_byte(b + 65536, i) in
@@ -2421,6 +2579,7 @@ effect(fs_rw, mmap) fn gu_wc_scan_step(acc:int, i:int, b:int) -> int =
     ) : acc
   );
 
+/// Helper (chunk step) for gs_unified 'word-count' subcommand.
 effect(fs_ro, fs_rw, mmap) fn gu_wc_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? (acc + (i & 0)) : (
     let c = b + 3072 in
@@ -2438,6 +2597,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_wc_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'word-count' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_word_count(b:int, ac:int) -> int =
   ac != 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_WCNT=FAIL reason=usage\n", 34) in
@@ -2472,6 +2632,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_word_count(b:int, ac:int) -> int =
 
 
 // Slice 22: native zero-libc base64-encode <path> (exact GNU base64 RFC 4648 76-col parity)
+/// Return 1 if CLI argument string p matches subcommand 'base64-encode'.
 effect(mmap) fn gu_is_base64_encode(p:int) -> int =
   gu_cstr_len(p) == 13 &&
   buf_byte(p, 0) == 98 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
@@ -2488,6 +2649,7 @@ fn gu_b64_char(v:int) -> int =
 
 // Arena at b + 3072: +0 fd, +8 done, +16 rem_len, +24 col, +32 rem0, +33 rem1, +40 out_pos, +48 err
 // Input buf: b + 65536 (12288 B), Output buf: b + 81920
+/// Append a raw Base64 output byte ch to the encode buffer and flush when full.
 effect(fs_rw, mmap) fn gu_b64_emit_raw(b:int, ch:int) -> int =
   let c = b + 3072 in
   let op = rd_u64_le(c, 40) in
@@ -2495,6 +2657,7 @@ effect(fs_rw, mmap) fn gu_b64_emit_raw(b:int, ch:int) -> int =
   let _u = wr_u64_le(c, 40, op + 1) in
   0 + ((_s + _u) & 0);
 
+/// Append a Base64 output byte ch with 76-column line wrapping.
 effect(fs_rw, mmap) fn gu_b64_emit_wrap(b:int, ch:int) -> int =
   let c = b + 3072 in
   let _w = gu_b64_emit_raw(b, ch) in
@@ -2508,6 +2671,7 @@ effect(fs_rw, mmap) fn gu_b64_emit_wrap(b:int, ch:int) -> int =
     0 + ((_w + _u) & 0)
   );
 
+/// Encode a 3-byte input triple (a0, a1, a2) as four Base64 characters.
 effect(fs_rw, mmap) fn gu_b64_emit_triple(b:int, a0:int, a1:int, a2:int) -> int =
   let v0 = (a0 >> 2) & 63 in
   let v1 = ((a0 & 3) << 4) | ((a1 >> 4) & 15) in
@@ -2519,6 +2683,7 @@ effect(fs_rw, mmap) fn gu_b64_emit_triple(b:int, a0:int, a1:int, a2:int) -> int 
   let _w3 = gu_b64_emit_wrap(b, gu_b64_char(v3)) in
   0 + ((_w0 + _w1 + _w2 + _w3) & 0);
 
+/// Feed one input byte into the streaming Base64 encoder state.
 effect(fs_rw, mmap) fn gu_b64_feed_step(acc:int, i:int, b:int) -> int =
   let c = b + 3072 in
   let ch = buf_byte(b + 65536, i) in
@@ -2541,6 +2706,7 @@ effect(fs_rw, mmap) fn gu_b64_feed_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Read and Base64-encode one input chunk into stdout.
 effect(fs_ro, fs_rw, mmap) fn gu_b64_chunk_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? (acc + (i & 0)) : (
     let c = b + 3072 in
@@ -2563,6 +2729,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_b64_chunk_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'base64-encode' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_encode(b:int, ac:int) -> int =
   ac != 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_B64=FAIL reason=usage\n", 33) in
@@ -2617,6 +2784,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_encode(b:int, ac:int) -> int =
 
 
 // Slice 23: native zero-libc base64-decode <path> (GNU base64 -d parity, fail-closed)
+/// Return 1 if CLI argument string p matches subcommand 'base64-decode'.
 effect(mmap) fn gu_is_base64_decode(p:int) -> int =
   gu_cstr_len(p) == 13 &&
   buf_byte(p, 0) == 98 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
@@ -2635,6 +2803,7 @@ fn gu_b64d_val(ch:int) -> int =
   ch == 10 ? 65 : (0 - 1);
 
 // Arena at b+3072: +0 fd, +8 done, +16 qlen(0..3), +24 out_pos, +32 q0..q3 (4 bytes), +40 pad_seen, +48 err
+/// Append one decoded byte byte_v to the Base64 decode output buffer.
 effect(fs_rw, mmap) fn gu_b64d_emit(b:int, byte_v:int) -> int =
   let c = b + 3072 in
   let op = rd_u64_le(c, 24) in
@@ -2642,6 +2811,7 @@ effect(fs_rw, mmap) fn gu_b64d_emit(b:int, byte_v:int) -> int =
   let _u = wr_u64_le(c, 24, op + 1) in
   0 + ((_s + _u) & 0);
 
+/// Decode and flush the buffered 4-character Base64 quantum.
 effect(fs_rw, mmap) fn gu_b64d_flush_q(b:int) -> int =
   let c = b + 3072 in
   let v0 = buf_byte(c, 32) in
@@ -2670,6 +2840,7 @@ effect(fs_rw, mmap) fn gu_b64d_flush_q(b:int) -> int =
     )
   );
 
+/// Feed one input byte into the streaming Base64 decoder state.
 effect(fs_rw, mmap) fn gu_b64d_step(acc:int, i:int, b:int) -> int =
   acc < 0 ? (acc + (i & 0)) : (
     let c = b + 3072 in
@@ -2695,6 +2866,7 @@ effect(fs_rw, mmap) fn gu_b64d_step(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Read and Base64-decode one input chunk into stdout.
 effect(fs_ro, fs_rw, mmap) fn gu_b64d_chunk(acc:int, i:int, b:int) -> int =
   acc < 0 ? (acc + (i & 0)) : (
     let c = b + 3072 in
@@ -2716,6 +2888,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_b64d_chunk(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'base64-decode' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_decode(b:int, ac:int) -> int =
   ac != 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_B64D=FAIL reason=usage\n", 34) in sys_exit(2 + (_w & 0))
@@ -2744,6 +2917,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_decode(b:int, ac:int) -> int =
 
 
 // Slice 24: native zero-libc hex-encode <path> (lowercase od/xxd -p -c 0 parity, streaming chunks)
+/// Return 1 if CLI argument string p matches subcommand 'hex-encode'.
 effect(mmap) fn gu_is_hex_encode(p:int) -> int =
   gu_cstr_len(p) == 10 &&
   buf_byte(p, 0) == 104 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 120 && buf_byte(p, 3) == 45 &&
@@ -2755,12 +2929,14 @@ fn gu_hex_nib(v:int) -> int = v < 10 ? (48 + v) : (97 + v - 10);
 
 // Arena at b+3072: +0 fd, +8 done, +16 any_byte
 // Input buf: b+65536 (16384 B), Output buf: b+81920 (32768 B)
+/// Encode one input byte as two lowercase hexadecimal characters.
 effect(fs_rw, mmap) fn gu_hexe_step(acc:int, i:int, b:int) -> int =
   let ch = buf_byte(b + 65536, i) in
   let _s0 = buf_set_byte(b + 81920, i * 2, gu_hex_nib((ch >> 4) & 15)) in
   let _s1 = buf_set_byte(b + 81920, i * 2 + 1, gu_hex_nib(ch & 15)) in
   acc + ((_s0 + _s1) & 0);
 
+/// Read and hex-encode one input chunk into stdout.
 effect(fs_ro, fs_rw, mmap) fn gu_hexe_chunk(acc:int, i:int, b:int) -> int =
   acc < 0 ? (acc + (i & 0)) : (
     let c = b + 3072 in
@@ -2777,6 +2953,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_hexe_chunk(acc:int, i:int, b:int) -> int =
     )
   );
 
+/// Execute the 'hex-encode' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_hex_encode(b:int, ac:int) -> int =
   ac != 3 ? (
     let _w = sys_write(2, "GS_UNIFIED_HEXE=FAIL reason=usage\n", 34) in sys_exit(2 + (_w & 0))
@@ -2803,6 +2980,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_hex_encode(b:int, ac:int) -> int =
     )
   );
 
+/// Dispatch the gs_unified CLI subcommand from argv[1] to the matching command handler.
 effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
   ac < 3 ? (
     let _w = sys_write(2, "GS_ROUTE=FAIL reason=missing_cmd\n", 33) in
@@ -2846,10 +3024,12 @@ effect(fs_rw, mmap) fn gu_cmd_route(ac:int) -> int =
     (let _w = sys_write(2, "GS_ROUTE=FAIL reason=unknown_cmd\n", 33) in sys_exit(2 + (_w & 0)))
   );
 
+/// Write gs_unified CLI usage help text and return exit code rc.
 effect(fs_rw, mmap) fn gu_cmd_help(rc:int) -> int =
   let _w = sys_write(1, "Usage: gs_unified.elf <command> [args...]\n\nCanonical 8 commands:\n  build | run | test | check | land | query | doctor | mcp\n\nNative zero-libc Slice 1 (0 shell fork+exec):\n  help | --help | -h             Show this help\n  --self-test                    SHA-256 KATs & canonical router check\n  sha256 <file>                  Built-in streaming SHA-256\n  verify-manifest <dir> <sums>   Built-in SHA256SUMS verifier\n  doctor [repo_root]             Fast seed + 6/6 stages + repo check\n  --route <cmd>                  Resolve canonical command target\n", 547) in
   sys_exit(rc + (_w & 0));
 
+/// Program entrypoint: allocate runtime state and route gs_unified CLI invocation.
 effect(fs_ro, fs_rw, mmap) fn main(x:int) -> int =
   let ac = cli_argc() in
   let b = sys_mmap_rw(262144) in
