@@ -1097,6 +1097,16 @@ fn emit_cmp(b:int, setcc:int) -> int =
   let o = 262144 + pos in
   sq(b, bslice_put_u32_le(b, o, 961042523) + bslice_put_u32_le(b, o + 4, 3221229528 | ((setcc & 255) << 16)) + bslice_put_u32_le(b, o + 8, 3233156936) + buf_set_byte(b, o + 12, 80) + buf_set_u64(b, 128, pos + 13));
 
+/// Emits x86_64 trap-safety guards for signed idiv (div-by-zero and INT64_MIN / -1) using rdx as scratch.
+effect(mmap) fn emit_idiv_guard(b:int) -> int =
+  let b1 = emit_b5(b, 72, 133, 219, 117, 2) in        // test rbx, rbx; jne +2
+  let b2 = emit_b6(b1, 15, 11, 72, 131, 251, 255) in  // ud2; cmp rbx, -1
+  let b3 = emit_b4(b2, 117, 17, 72, 186) in           // jne +17; movabs rdx, INT64_MIN
+  let b4 = emit_b4(b3, 0, 0, 0, 0) in
+  let b5 = emit_b4(b4, 0, 0, 0, 128) in
+  let b6 = emit_b5(b5, 72, 57, 208, 117, 2) in        // cmp rax, rdx; jne +2
+  emit_b2(b6, 15, 11);                                // ud2
+
 effect(mmap)
 /// Emits x86_64 machine code for a binary arithmetic, bitwise, or comparison op.
 fn emit_binop(b:int, ch:int) -> int =
@@ -1116,8 +1126,8 @@ fn emit_binop(b:int, ch:int) -> int =
       ch == 38 ? emit_b3(b1, 72, 33, 216) : (         // and rax, rbx
       ch == 124 ? emit_b3(b1, 72, 9, 216) : (         // or rax, rbx
       ch == 94 ? emit_b3(b1, 72, 49, 216) : (       // xor rax, rbx
-      ch == 47 ? emit_b3(b1, 72, 153, 72) : (       // cqo; rex.w
-      ch == 37 ? emit_b3(b1, 72, 153, 72) : b1
+      ch == 47 ? emit_b3(emit_idiv_guard(b1), 72, 153, 72) : (       // guard; cqo; rex.w
+      ch == 37 ? emit_b3(emit_idiv_guard(b1), 72, 153, 72) : b1
     ))))))) in
     ch == 47 ? emit_b3(b2, 247, 251, 80) : (        // idiv rbx; push rax
     ch == 37 ? emit_b3(b2, 247, 251, 82) : (        // idiv rbx; push rdx
