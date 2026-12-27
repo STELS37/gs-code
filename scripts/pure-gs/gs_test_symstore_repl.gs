@@ -17,22 +17,22 @@ fn w21_d61411_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
 
 /// Counts one matching needle occurrence inside haystack search state st.
 fn w21_d61411_count_sub_step(acc:int, i:int, st:int) -> int =
-  let done = bslice_get_u64_le(st, 48) in
+  let done = buf_u64(st, 48) in
   done != 0 ? acc :
-  let hay = bslice_get_u64_le(st, 0) in
-  let hlen = bslice_get_u64_le(st, 8) in
-  let ndl = bslice_get_u64_le(st, 16) in
-  let nlen = bslice_get_u64_le(st, 24) in
-  let cur = bslice_get_u64_le(st, 56) in
-  cur + nlen > hlen ? (let u = bslice_put_u64_le(st, 48, 1) in acc + u * 0) :
+  let hay = buf_u64(st, 0) in
+  let hlen = buf_u64(st, 8) in
+  let ndl = buf_u64(st, 16) in
+  let nlen = buf_u64(st, 24) in
+  let cur = buf_u64(st, 56) in
+  cur + nlen > hlen ? (let u = buf_set_u64(st, 48, 1) in acc + u * 0) :
   let p = bslice_find_sub(hay + cur, hlen - cur, ndl, nlen, st) in
-  p < 0 ? (let u = bslice_put_u64_le(st, 48, 1) in acc + u * 0) :
-  let u = bslice_put_u64_le(st, 56, cur + p + nlen) in
+  p < 0 ? (let u = buf_set_u64(st, 48, 1) in acc + u * 0) :
+  let u = buf_set_u64(st, 56, cur + p + nlen) in
   acc + 1 + u * 0;
 
 /// Counts occurrences of needle inside haystack using state st.
 fn w21_d61411_count_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  let u0 = bslice_put_u64_le(st, 48, 0) + bslice_put_u64_le(st, 56, 0) + bslice_put_u64_le(st, 0, hay) + bslice_put_u64_le(st, 8, hlen) + bslice_put_u64_le(st, 16, ndl) + bslice_put_u64_le(st, 24, nlen) in
+  let u0 = buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 0, hay) + buf_set_u64(st, 8, hlen) + buf_set_u64(st, 16, ndl) + buf_set_u64(st, 24, nlen) in
   iterate(w21_d61411_count_sub_step, 32 + u0 * 0, 0, st);
 
 /// Extracts one decimal digit while formatting an unsigned 64-bit integer.
@@ -47,9 +47,9 @@ fn w23_gs_test_symstore_repl_d61411_emit_u64(fd:int, st:int, sz:int) -> int =
     let r = sys_write(fd, st + 64, 1 + w0 * 0) in
     0 + r * 0
   ) :
-  let u0 = bslice_put_u64_le(st, 16, sz) in
+  let u0 = buf_set_u64(st, 16, sz) in
   let cnt = iterate(bslice_fmt_digits_step, 24 + u0 * 0, 0, st) in
-  let u1 = bslice_put_u64_le(st, 24, cnt) in
+  let u1 = buf_set_u64(st, 24, cnt) in
   let u2 = iterate(bslice_rev_digits_step, cnt + u1 * 0, 0, st) in
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
@@ -68,7 +68,7 @@ effect(proc, fs_ro, fs_rw, mmap)
 
 /// Returns 1 if captured output in ctx contains token tok of length tlen.
 fn w21_d61411_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
 /// Stores byte value v at offset off inside static pool buffer p.
 fn w21_d61411_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Initializes embedded script pool byte chunk 0 inside buffer p.
@@ -170,73 +170,73 @@ fn w21_d61411_init_pool(p:int) -> int = w21_d61411_init_g_0(p) + w21_d61411_init
 
 /// Extracts the snapshot SHA-256 hex digest from command output in ctx into dst.
 fn extract_snap_sha(ctx:int, dst:int) -> int =
-  let st = bslice_get_u64_le(ctx, 8) in
-  let pool = bslice_get_u64_le(ctx, 0) in
+  let st = buf_u64(ctx, 8) in
+  let pool = buf_u64(ctx, 0) in
   let p = w21_d61411_has_tok(ctx, pool + 725, 12) in
   p < 0 ? 0 :
   let start = p + 12 in
-  let c = w21_d61411_mem_cpy(dst, bslice_get_u64_le(ctx, 48) + start, 64, st + 64) in
+  let c = w21_d61411_mem_cpy(dst, buf_u64(ctx, 48) + start, 64, st + 64) in
   let z = buf_set_byte(dst, 64 + c * 0, 0) in
   64 + z * 0;
 
 /// Removes the temporary workspace directory created for the REPL test run.
 fn rm_tmp(ctx:int) -> int =
-  let pool = bslice_get_u64_le(ctx, 0) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let u = bslice_put_u64_le(argv, 0, pool + 8) + bslice_put_u64_le(argv, 8, pool + 445) + bslice_put_u64_le(argv, 16, pool + 210) + bslice_put_u64_le(argv, 24, 0) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 88, 0) in
+  let pool = buf_u64(ctx, 0) in
+  let argv = buf_u64(ctx, 32) in
+  let u = buf_set_u64(argv, 0, pool + 8) + buf_set_u64(argv, 8, pool + 445) + buf_set_u64(argv, 16, pool + 210) + buf_set_u64(argv, 24, 0) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 88, 0) in
   bslice_run_ctx_full(ctx + u * 0);
 
 /// Stores symbol source slice [src, slen) into CAS expecting hash token expect.
 fn cas_put(ctx:int, sym:int, src:int, slen:int, expect:int) -> int =
-  let pool = bslice_get_u64_le(ctx, 0) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let u = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 454) + bslice_put_u64_le(argv, 16, pool + 235) + bslice_put_u64_le(argv, 24, sym) + bslice_put_u64_le(argv, 32, pool + 510) + bslice_put_u64_le(argv, 40, pool + 512) + bslice_put_u64_le(argv, 48, expect) + bslice_put_u64_le(argv, 56, pool + 533) + bslice_put_u64_le(argv, 64, 0) + bslice_put_u64_le(ctx, 64, src) + bslice_put_u64_le(ctx, 72, slen) + bslice_put_u64_le(ctx, 88, bslice_get_u64_le(ctx, 152)) in
+  let pool = buf_u64(ctx, 0) in
+  let argv = buf_u64(ctx, 32) in
+  let u = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 454) + buf_set_u64(argv, 16, pool + 235) + buf_set_u64(argv, 24, sym) + buf_set_u64(argv, 32, pool + 510) + buf_set_u64(argv, 40, pool + 512) + buf_set_u64(argv, 48, expect) + buf_set_u64(argv, 56, pool + 533) + buf_set_u64(argv, 64, 0) + buf_set_u64(ctx, 64, src) + buf_set_u64(ctx, 72, slen) + buf_set_u64(ctx, 88, buf_u64(ctx, 152)) in
   bslice_run_ctx_full(ctx + u * 0);
 
 /// Creates a symbol store snapshot under store and writes its SHA-256 to sha_dst.
 fn cas_snap_create(ctx:int, store:int, sha_dst:int) -> int =
-  let pool = bslice_get_u64_le(ctx, 0) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let u = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 462) + bslice_put_u64_le(argv, 16, pool + 471) + bslice_put_u64_le(argv, 24, store) + bslice_put_u64_le(argv, 32, pool + 533) + bslice_put_u64_le(argv, 40, 0) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 88, bslice_get_u64_le(ctx, 152)) in
+  let pool = buf_u64(ctx, 0) in
+  let argv = buf_u64(ctx, 32) in
+  let u = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 462) + buf_set_u64(argv, 16, pool + 471) + buf_set_u64(argv, 24, store) + buf_set_u64(argv, 32, pool + 533) + buf_set_u64(argv, 40, 0) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 88, buf_u64(ctx, 152)) in
   let rc = bslice_run_ctx_full(ctx + u * 0) in
   extract_snap_sha(ctx + rc * 0, sha_dst);
 
 /// Verifies CAS sync output in ctx against expected and imported token slices.
 fn cas_sync_check(ctx:int, use_have:int, exp_tok:int, exp_len:int, imp_tok:int, imp_len:int) -> int =
-  let pool = bslice_get_u64_le(ctx, 0) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let out_b = bslice_get_u64_le(ctx, 48) in
-  let envp0 = bslice_get_u64_le(ctx, 152) in
+  let pool = buf_u64(ctx, 0) in
+  let argv = buf_u64(ctx, 32) in
+  let out_b = buf_u64(ctx, 48) in
+  let envp0 = buf_u64(ctx, 152) in
   let w_hv = use_have != 0 ? (
-    let uo = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 1280) + bslice_put_u64_le(argv, 16, pool + 268) + bslice_put_u64_le(argv, 24, pool + 540) + bslice_put_u64_le(argv, 32, 0) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 88, envp0) in
+    let uo = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 1280) + buf_set_u64(argv, 16, pool + 268) + buf_set_u64(argv, 24, pool + 540) + buf_set_u64(argv, 32, 0) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 88, envp0) in
     let ro = bslice_run_ctx_full(ctx + uo * 0) in
-    let hlen = bslice_get_u64_le(ctx, 96 + ro * 0) in
+    let hlen = buf_u64(ctx, 96 + ro * 0) in
     bslice_write_file(pool + 1312, out_b, hlen)
   ) : 0 in
   let ue = use_have != 0 ? (
-    bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 496) + bslice_put_u64_le(argv, 16, pool + 235) + bslice_put_u64_le(argv, 24, pool + 1360) + bslice_put_u64_le(argv, 32, pool + 1296) + bslice_put_u64_le(argv, 40, pool + 1312) + bslice_put_u64_le(argv, 48, pool + 533) + bslice_put_u64_le(argv, 56, 0) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 88, envp0)
+    buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 496) + buf_set_u64(argv, 16, pool + 235) + buf_set_u64(argv, 24, pool + 1360) + buf_set_u64(argv, 32, pool + 1296) + buf_set_u64(argv, 40, pool + 1312) + buf_set_u64(argv, 48, pool + 533) + buf_set_u64(argv, 56, 0) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 88, envp0)
   ) : (
-    bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 496) + bslice_put_u64_le(argv, 16, pool + 235) + bslice_put_u64_le(argv, 24, pool + 1360) + bslice_put_u64_le(argv, 32, pool + 533) + bslice_put_u64_le(argv, 40, 0) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 88, envp0)
+    buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 496) + buf_set_u64(argv, 16, pool + 235) + buf_set_u64(argv, 24, pool + 1360) + buf_set_u64(argv, 32, pool + 533) + buf_set_u64(argv, 40, 0) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 88, envp0)
   ) in
   let re = bslice_run_ctx_full(ctx + (w_hv + ue) * 0) in
   let ok_e = re == 0 && w21_d61411_has_tok(ctx, exp_tok, exp_len) >= 0 ? 1 : 0 in
-  let ui = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 503) + bslice_put_u64_le(argv, 16, pool + 268) + bslice_put_u64_le(argv, 24, pool + 1360) + bslice_put_u64_le(argv, 32, pool + 533) + bslice_put_u64_le(argv, 40, 0) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 88, envp0) in
+  let ui = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 503) + buf_set_u64(argv, 16, pool + 268) + buf_set_u64(argv, 24, pool + 1360) + buf_set_u64(argv, 32, pool + 533) + buf_set_u64(argv, 40, 0) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 88, envp0) in
   let ri = bslice_run_ctx_full(ctx + (ok_e + ui) * 0) in
   let ok_i = ri == 0 && w21_d61411_has_tok(ctx, imp_tok, imp_len) >= 0 ? 1 : 0 in
   (ok_e == 1 && ok_i == 1) ? 1 : 0;
 
 /// Verifies integrity of snapshot sha inside symbol store.
 fn cas_snap_ver(ctx:int, store:int, sha:int) -> int =
-  let pool = bslice_get_u64_le(ctx, 0) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let u = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 462) + bslice_put_u64_le(argv, 16, pool + 478) + bslice_put_u64_le(argv, 24, store) + bslice_put_u64_le(argv, 32, sha) + bslice_put_u64_le(argv, 40, pool + 533) + bslice_put_u64_le(argv, 48, 0) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 88, bslice_get_u64_le(ctx, 152)) in
+  let pool = buf_u64(ctx, 0) in
+  let argv = buf_u64(ctx, 32) in
+  let u = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 462) + buf_set_u64(argv, 16, pool + 478) + buf_set_u64(argv, 24, store) + buf_set_u64(argv, 32, sha) + buf_set_u64(argv, 40, pool + 533) + buf_set_u64(argv, 48, 0) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 88, buf_u64(ctx, 152)) in
   bslice_run_ctx_full(ctx + u * 0);
 
 /// Retrieves symbol sym from store with optional flag fl_opt.
 fn cas_get(ctx:int, store:int, sym:int, fl_opt:int) -> int =
-  let pool = bslice_get_u64_le(ctx, 0) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let u = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 458) + bslice_put_u64_le(argv, 16, store) + bslice_put_u64_le(argv, 24, sym) + bslice_put_u64_le(argv, 32, fl_opt) + bslice_put_u64_le(argv, 40, 0) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 88, bslice_get_u64_le(ctx, 152)) in
+  let pool = buf_u64(ctx, 0) in
+  let argv = buf_u64(ctx, 32) in
+  let u = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 458) + buf_set_u64(argv, 16, store) + buf_set_u64(argv, 24, sym) + buf_set_u64(argv, 32, fl_opt) + buf_set_u64(argv, 40, 0) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 88, buf_u64(ctx, 152)) in
   bslice_run_ctx_full(ctx + u * 0);
 
 effect(openat, read, write, close, mmap, proc, exit_group)
@@ -258,11 +258,11 @@ fn main(argc_dummy:int) -> int =
   let s2_sha = mem + 131200 in
   let sb_s2_sha = mem + 131328 in
   let s2_prev = mem + 131456 in
-  let uc = bslice_put_u64_le(ctx, 0, pool) + bslice_put_u64_le(ctx, 8, st) + bslice_put_u64_le(ctx, 16, pfd) + bslice_put_u64_le(ctx, 24, wstat) + bslice_put_u64_le(ctx, 32, argv) + bslice_put_u64_le(ctx, 40, envp) + bslice_put_u64_le(ctx, 48, out_b) + bslice_put_u64_le(ctx, 56, 16384) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 80, 0) + bslice_put_u64_le(ctx, 88, 0) + bslice_put_u64_le(ctx, 152, envp0) in
-  let uenv = bslice_put_u64_le(envp, 0, pool + 16) + bslice_put_u64_le(envp, 8, 0) + bslice_put_u64_le(envp0, 0, 0) in
+  let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 16384) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 80, 0) + buf_set_u64(ctx, 88, 0) + buf_set_u64(ctx, 152, envp0) in
+  let uenv = buf_set_u64(envp, 0, pool + 16) + buf_set_u64(envp, 8, 0) + buf_set_u64(envp0, 0, 0) in
   let rm0 = rm_tmp(ctx + (uc + uenv) * 0) in
   let mk = sys_mkdir(pool + 210 + rm0 * 0, 493) in
-  let ui = bslice_put_u64_le(argv, 0, pool + 82 + mk * 0) + bslice_put_u64_le(argv, 8, pool + 449) + bslice_put_u64_le(argv, 16, pool + 235) + bslice_put_u64_le(argv, 24, 0) + bslice_put_u64_le(ctx, 88, envp0) in
+  let ui = buf_set_u64(argv, 0, pool + 82 + mk * 0) + buf_set_u64(argv, 8, pool + 449) + buf_set_u64(argv, 16, pool + 235) + buf_set_u64(argv, 24, 0) + buf_set_u64(ctx, 88, envp0) in
   let r_in = bslice_run_ctx_full(ctx + ui * 0) in
   let p1 = cas_put(ctx + r_in * 0, pool + 561, pool + 573, 29, pool + 528) in
   let p2 = cas_put(ctx + p1 * 0, pool + 564, pool + 603, 29, pool + 528) in
@@ -288,19 +288,19 @@ fn main(argc_dummy:int) -> int =
   let ok_g3 = g3 == 0 && w21_d61411_has_tok(ctx, pool + 1004, 5) >= 0 ? 1 : 0 in
   let nb = cas_snap_create(ctx, pool + 268, sb_s2_sha) in
   let ok_par = w21_d61411_mem_eq(s2_sha, sb_s2_sha, 64, st + 64 + nb * 0) in
-  let ue = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 496) + bslice_put_u64_le(argv, 16, pool + 235) + bslice_put_u64_le(argv, 24, pool + 372) + bslice_put_u64_le(argv, 32, pool + 533) + bslice_put_u64_le(argv, 40, 0) + bslice_put_u64_le(ctx, 88, envp0) in
+  let ue = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 496) + buf_set_u64(argv, 16, pool + 235) + buf_set_u64(argv, 24, pool + 372) + buf_set_u64(argv, 32, pool + 533) + buf_set_u64(argv, 40, 0) + buf_set_u64(ctx, 88, envp0) in
   let re = bslice_run_ctx_full(ctx + ue * 0) in
   let ok_exp = re == 0 && w21_d61411_has_tok(ctx, pool + 1010, 13) >= 0 ? 1 : 0 in
-  let ud = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 503) + bslice_put_u64_le(argv, 16, pool + 301) + bslice_put_u64_le(argv, 24, pool + 372) + bslice_put_u64_le(argv, 32, pool + 551) + bslice_put_u64_le(argv, 40, pool + 533) + bslice_put_u64_le(argv, 48, 0) in
+  let ud = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 503) + buf_set_u64(argv, 16, pool + 301) + buf_set_u64(argv, 24, pool + 372) + buf_set_u64(argv, 32, pool + 551) + buf_set_u64(argv, 40, pool + 533) + buf_set_u64(argv, 48, 0) in
   let rd = bslice_run_ctx_full(ctx + ud * 0) in
   let ok_dry = rd == 0 && w21_d61411_has_tok(ctx, pool + 1024, 14) >= 0 ? 1 : 0 in
-  let ur = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 503) + bslice_put_u64_le(argv, 16, pool + 268) + bslice_put_u64_le(argv, 24, pool + 372) + bslice_put_u64_le(argv, 32, pool + 533) + bslice_put_u64_le(argv, 40, 0) in
+  let ur = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 503) + buf_set_u64(argv, 16, pool + 268) + buf_set_u64(argv, 24, pool + 372) + buf_set_u64(argv, 32, pool + 533) + buf_set_u64(argv, 40, 0) in
   let rr = bslice_run_ctx_full(ctx + ur * 0) in
   let ok_reimp = rr == 0 && w21_d61411_has_tok(ctx, pool + 1039, 31) >= 0 ? 1 : 0 in
   let blen = bslice_read_file(pool + 372, b_buf, 65536, st) in
   let flip = buf_set_byte(b_buf, 20, 88) in
   let wc = bslice_write_file(pool + 407 + flip * 0, b_buf, blen) in
-  let uc2 = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 503) + bslice_put_u64_le(argv, 16, pool + 301) + bslice_put_u64_le(argv, 24, pool + 407) + bslice_put_u64_le(argv, 32, 0) in
+  let uc2 = buf_set_u64(argv, 0, pool + 82) + buf_set_u64(argv, 8, pool + 503) + buf_set_u64(argv, 16, pool + 301) + buf_set_u64(argv, 24, pool + 407) + buf_set_u64(argv, 32, 0) in
   let rc = bslice_run_ctx_full(ctx + (wc + uc2) * 0) in
   let ok_corr = rc == 3 && w21_d61411_has_tok(ctx, pool + 1071, 24) >= 0 ? 1 : 0 in
   let fd_refs = sys_openat(0 - 100, pool + 334, 131072, 0) in

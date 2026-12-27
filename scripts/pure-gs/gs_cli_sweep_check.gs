@@ -483,19 +483,19 @@ fn w22_gs_cli_sweep_check_9c27ee_init_strs(s:int) -> int =
 
 /// Detect cli mode (ctx) -> int.
 fn detect_cli_mode(ctx:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let comp = bslice_get_u64_le(ctx, 48) in
-  let buf = bslice_get_u64_le(ctx, 80) in
+  let s = buf_u64(ctx, 0) in
+  let comp = buf_u64(ctx, 48) in
+  let buf = buf_u64(ctx, 80) in
   let n = w22_gs_cli_sweep_check_9c27ee_read_file(comp, buf, 262144) in
   n <= 0 ? (s + O_m_pend()) : (s + O_m_en());
 
 /// W22 gs cli sweep check 9c27ee parse step (i, k, ctx, argc) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_parse_step(i:int, k:int, ctx:int, argc:int) -> int =
-  let err = bslice_get_u64_le(ctx, 160) in
+  let err = buf_u64(ctx, 160) in
   (err != 0 || i >= argc) ? i :
-  let skip = bslice_get_u64_le(ctx, 168) in
+  let skip = buf_u64(ctx, 168) in
   skip != 0 ? (let u = bslice_put_u64_le_ret(ctx, 168, 0) in i + 1 + (u & 0)) :
-  let s = bslice_get_u64_le(ctx, 0) in
+  let s = buf_u64(ctx, 0) in
   let a = cli_argv_ptr(i) in
   w22_gs_cli_sweep_check_9c27ee_cstreq(a, s + O_f_args()) == 1 ? (
     i + 1 >= argc ? (
@@ -523,10 +523,10 @@ fn w22_gs_cli_sweep_check_9c27ee_parse_step(i:int, k:int, ctx:int, argc:int) -> 
 // Process one line (offset in buf_list, length len)
 /// Test one pair (ctx, off, len) -> int.
 fn test_one_pair(ctx:int, off:int, len:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let buf = bslice_get_u64_le(ctx, 88) in
-  let cur_gs = bslice_get_u64_le(ctx, 96) in
-  let cur_elf = bslice_get_u64_le(ctx, 104) in
+  let s = buf_u64(ctx, 0) in
+  let buf = buf_u64(ctx, 88) in
+  let cur_gs = buf_u64(ctx, 96) in
+  let cur_elf = buf_u64(ctx, 104) in
   let c1 = w22_gs_cli_sweep_check_9c27ee_cpy(cur_gs, buf + off, len) in
   let z1 = wb(cur_gs, len, 0) in
   // Build <base>.elf (replace trailing ".gs")
@@ -535,27 +535,27 @@ fn test_one_pair(ctx:int, off:int, len:int) -> int =
   let c3 = w22_gs_cli_sweep_check_9c27ee_cappend(cur_elf, base_len, s + O_ext_elf()) in
   let exists = w22_gs_cli_sweep_check_9c27ee_file_exists(cur_elf + ((c1 + z1 + c2 + c3) & 0)) in
   exists == 0 ? (
-    let sk = bslice_get_u64_le(ctx, 208) in bslice_put_u64_le_ret(ctx, 208, sk + 1) & 0
+    let sk = buf_u64(ctx, 208) in bslice_put_u64_le_ret(ctx, 208, sk + 1) & 0
   ) :
-  let lim = bslice_get_u64_le(ctx, 144) in
-  let tot = bslice_get_u64_le(ctx, 176) in
+  let lim = buf_u64(ctx, 144) in
+  let tot = buf_u64(ctx, 176) in
   (lim > 0 && tot >= lim) ? 0 :
   let ut = bslice_put_u64_le_ret(ctx, 176, tot + 1) in
-  let av = bslice_get_u64_le(ctx, 24) in
-  let ev = bslice_get_u64_le(ctx, 32) in
-  let stp = bslice_get_u64_le(ctx, 16) in
-  let smoke = bslice_get_u64_le(ctx, 128) in
+  let av = buf_u64(ctx, 24) in
+  let ev = buf_u64(ctx, 32) in
+  let stp = buf_u64(ctx, 16) in
+  let smoke = buf_u64(ctx, 128) in
   // 1. Run reference ELF with smoke arg
   let u1 = bslice_put_u64_le_ret(av, 0, cur_elf + (ut & 0)) + bslice_put_u64_le_ret(av, 8, smoke) + bslice_put_u64_le_ret(av, 16, 0) in
   let ref_rc = spawn_redir(cur_elf + (u1 & 0), av, ev, stp, s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), s + w22_gs_cli_sweep_check_9c27ee_O_devnull()) in
-  let rc_str = bslice_get_u64_le(ctx, 112) in
-  let _rn = w22_gs_cli_sweep_check_9c27ee_fmt_u64(rc_str, 0, ref_rc, bslice_get_u64_le(ctx, 8)) in
+  let rc_str = buf_u64(ctx, 112) in
+  let _rn = w22_gs_cli_sweep_check_9c27ee_fmt_u64(rc_str, 0, ref_rc, buf_u64(ctx, 8)) in
   // 2. Run gs_build_cli.elf directly (zero sh!)
-  let bcli = bslice_get_u64_le(ctx, 40) in
-  let p_cand = bslice_get_u64_le(ctx, 64) in
-  let p_err = bslice_get_u64_le(ctx, 72) in
-  let req_cli = bslice_get_u64_le(ctx, 136) in
-  let no_fast = bslice_get_u64_le(ctx, 152) in
+  let bcli = buf_u64(ctx, 40) in
+  let p_cand = buf_u64(ctx, 64) in
+  let p_err = buf_u64(ctx, 72) in
+  let req_cli = buf_u64(ctx, 136) in
+  let no_fast = buf_u64(ctx, 152) in
   let h =
     bslice_put_u64_le_ret(av, 0, bcli + (_rn & 0)) + bslice_put_u64_le_ret(av, 8, cur_gs) + bslice_put_u64_le_ret(av, 16, p_cand) +
     bslice_put_u64_le_ret(av, 24, s + O_f_cli()) + bslice_put_u64_le_ret(av, 32, s + w22_gs_cli_sweep_check_9c27ee_O_f_reg()) + bslice_put_u64_le_ret(av, 40, s + O_s_zero()) +
@@ -568,15 +568,15 @@ fn test_one_pair(ctx:int, off:int, len:int) -> int =
   let brc = spawn_redir(bcli + (uf & 0), av, ev, stp, 0, s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), p_err) in
   let _u1 = sys_unlinkat(0 - 100, p_cand, 0) in
   let _u2 = sys_unlinkat(0 - 100, p_err, 0) in
-  brc == 0 ? (bslice_put_u64_le_ret(ctx, 184, bslice_get_u64_le(ctx, 184) + 1) & 0) :
-  brc == 3 ? (bslice_put_u64_le_ret(ctx, 200, bslice_get_u64_le(ctx, 200) + 1) & 0) :
-  (bslice_put_u64_le_ret(ctx, 192, bslice_get_u64_le(ctx, 192) + 1) & 0) + ((_u1 + _u2) & 0);
+  brc == 0 ? (bslice_put_u64_le_ret(ctx, 184, buf_u64(ctx, 184) + 1) & 0) :
+  brc == 3 ? (bslice_put_u64_le_ret(ctx, 200, buf_u64(ctx, 200) + 1) & 0) :
+  (bslice_put_u64_le_ret(ctx, 192, buf_u64(ctx, 192) + 1) & 0) + ((_u1 + _u2) & 0);
 
 // Scan buf_list line by line
 /// W22 gs cli sweep check 9c27ee scan lines step (pos, k, ctx, n) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_scan_lines_step(pos:int, k:int, ctx:int, n:int) -> int =
   pos >= n ? pos :
-  let buf = bslice_get_u64_le(ctx, 88) in
+  let buf = buf_u64(ctx, 88) in
   let eol = iterate(w22_gs_cli_sweep_check_9c27ee_find_nl_step, n - pos, pos, buf, n) in
   let len = eol - pos in
   let r = len > 0 ? test_one_pair(ctx, pos, len) : 0 in
@@ -588,11 +588,11 @@ fn w22_gs_cli_sweep_check_9c27ee_find_nl_step(i:int, k:int, buf:int, n:int) -> i
 
 /// W29 cli sweep run selftest (ctx) -> int.
 fn w29_cli_sweep__run_selftest(ctx:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let bcli = bslice_get_u64_le(ctx, 40) in
-  let av = bslice_get_u64_le(ctx, 24) in
-  let ev = bslice_get_u64_le(ctx, 32) in
-  let stp = bslice_get_u64_le(ctx, 16) in
+  let s = buf_u64(ctx, 0) in
+  let bcli = buf_u64(ctx, 40) in
+  let av = buf_u64(ctx, 24) in
+  let ev = buf_u64(ctx, 32) in
+  let stp = buf_u64(ctx, 16) in
   w22_gs_cli_sweep_check_9c27ee_file_exists(bcli) == 0 ? (
     let e = emit_c(2, s + O_msg_st_mb()) in 1 + (e & 0)
   ) :
@@ -607,35 +607,35 @@ fn w29_cli_sweep__run_selftest(ctx:int) -> int =
 
 /// Run sweep (ctx) -> int.
 fn run_sweep(ctx:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let sc = bslice_get_u64_le(ctx, 8) in
-  let tgt = bslice_get_u64_le(ctx, 216) in
+  let s = buf_u64(ctx, 0) in
+  let sc = buf_u64(ctx, 8) in
+  let tgt = buf_u64(ctx, 216) in
   dir_exists(tgt) == 0 ? (
     let e = emit_c(2, s + O_msg_missdir()) + emit_c(2, tgt) + emit_c(2, s + w22_gs_cli_sweep_check_9c27ee_O_nl()) in 1 + (e & 0)
   ) :
   let mode = detect_cli_mode(ctx) in
-  let req = bslice_get_u64_le(ctx, 136) in
+  let req = buf_u64(ctx, 136) in
   (req == 1 && w22_gs_cli_sweep_check_9c27ee_cstreq(mode, s + O_m_en()) == 0) ? (
     let e = emit_c(1, s + O_msg_blocked()) + emit_c(1, tgt) + emit_c(1, s + O_msg_blkr()) + emit_c(1, mode) + emit_c(1, s + w22_gs_cli_sweep_check_9c27ee_O_nl()) in
     3 + (e & 0)
   ) :
-  let av = bslice_get_u64_le(ctx, 24) in
-  let ev = bslice_get_u64_le(ctx, 32) in
-  let stp = bslice_get_u64_le(ctx, 16) in
-  let p_list = bslice_get_u64_le(ctx, 56) in
+  let av = buf_u64(ctx, 24) in
+  let ev = buf_u64(ctx, 32) in
+  let stp = buf_u64(ctx, 16) in
+  let p_list = buf_u64(ctx, 56) in
   let uf =
     bslice_put_u64_le_ret(av, 0, s + O_find()) + bslice_put_u64_le_ret(av, 8, tgt) + bslice_put_u64_le_ret(av, 16, s + O_f_maxd()) +
     bslice_put_u64_le_ret(av, 24, s + O_two()) + bslice_put_u64_le_ret(av, 32, s + O_f_type()) + bslice_put_u64_le_ret(av, 40, s + O_f_f()) +
     bslice_put_u64_le_ret(av, 48, s + O_f_name()) + bslice_put_u64_le_ret(av, 56, s + O_glob_gs()) + bslice_put_u64_le_ret(av, 64, 0) in
   let _fr = spawn_redir(s + O_find() + (uf & 0), av, ev, stp, s + w22_gs_cli_sweep_check_9c27ee_O_devnull(), p_list, s + w22_gs_cli_sweep_check_9c27ee_O_devnull()) in
-  let n = w22_gs_cli_sweep_check_9c27ee_read_file(p_list + (_fr & 0), bslice_get_u64_le(ctx, 88), 262144) in
+  let n = w22_gs_cli_sweep_check_9c27ee_read_file(p_list + (_fr & 0), buf_u64(ctx, 88), 262144) in
   let _ul = sys_unlinkat(0 - 100, p_list + (n & 0), 0) in
   let _sc = n > 0 ? iterate(w22_gs_cli_sweep_check_9c27ee_scan_lines_step, 4096, 0, ctx, n) : 0 in
-  let tot = bslice_get_u64_le(ctx, 176 + ((_ul + _sc) & 0)) in
-  let ps = bslice_get_u64_le(ctx, 184) in
-  let fl = bslice_get_u64_le(ctx, 192) in
-  let bl = bslice_get_u64_le(ctx, 200) in
-  let sk = bslice_get_u64_le(ctx, 208) in
+  let tot = buf_u64(ctx, 176 + ((_ul + _sc) & 0)) in
+  let ps = buf_u64(ctx, 184) in
+  let fl = buf_u64(ctx, 192) in
+  let bl = buf_u64(ctx, 200) in
+  let sk = buf_u64(ctx, 208) in
   let e =
     emit_c(1, s + O_msg_done()) + emit_c(1, tgt) +
     emit_c(1, s + O_msg_tot()) + w22_gs_cli_sweep_check_9c27ee_emit_u64(1, tot, sc) +
@@ -663,22 +663,22 @@ fn w22_gs_cli_sweep_check_9c27ee_setup_ctx(arena:int) -> int =
 
 /// W22 gs cli sweep check 9c27ee setup paths (ctx, arena) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_setup_paths(ctx:int, arena:int) -> int =
-  let s = bslice_get_u64_le(ctx, 0) in
-  let sc = bslice_get_u64_le(ctx, 8) in
+  let s = buf_u64(ctx, 0) in
+  let sc = buf_u64(ctx, 8) in
   let pg_dir = w22_gs_cli_sweep_check_9c27ee_dirname_of(arena + 7168, cli_argv_ptr(0)) in
   let sc_dir = w22_gs_cli_sweep_check_9c27ee_dirname_of(arena + 8192, pg_dir) in
-  let j1 = w22_gs_cli_sweep_check_9c27ee_join_path(bslice_get_u64_le(ctx, 40), pg_dir, s + O_p_bcli()) in
-  let j2 = w22_gs_cli_sweep_check_9c27ee_join_path(bslice_get_u64_le(ctx, 48), sc_dir, s + w22_gs_cli_sweep_check_9c27ee_O_p_comp()) in
+  let j1 = w22_gs_cli_sweep_check_9c27ee_join_path(buf_u64(ctx, 40), pg_dir, s + O_p_bcli()) in
+  let j2 = w22_gs_cli_sweep_check_9c27ee_join_path(buf_u64(ctx, 48), sc_dir, s + w22_gs_cli_sweep_check_9c27ee_O_p_comp()) in
   let pid = sys_getpid() + ((j1 + j2) & 0) in
-  let t1 = w22_gs_cli_sweep_check_9c27ee_cappend(bslice_get_u64_le(ctx, 56), 0, s + w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx()) in
-  let t2 = w22_gs_cli_sweep_check_9c27ee_fmt_u64(bslice_get_u64_le(ctx, 56), t1, pid, sc) in
-  let t3 = w22_gs_cli_sweep_check_9c27ee_cappend(bslice_get_u64_le(ctx, 56), t2, s + O_s_list()) in
-  let c1 = w22_gs_cli_sweep_check_9c27ee_cappend(bslice_get_u64_le(ctx, 64), 0, s + w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx()) in
-  let c2 = w22_gs_cli_sweep_check_9c27ee_fmt_u64(bslice_get_u64_le(ctx, 64), c1, pid, sc) in
-  let c3 = w22_gs_cli_sweep_check_9c27ee_cappend(bslice_get_u64_le(ctx, 64), c2, s + O_s_cand()) in
-  let e1 = w22_gs_cli_sweep_check_9c27ee_cappend(bslice_get_u64_le(ctx, 72), 0, s + w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx()) in
-  let e2 = w22_gs_cli_sweep_check_9c27ee_fmt_u64(bslice_get_u64_le(ctx, 72), e1, pid, sc) in
-  w22_gs_cli_sweep_check_9c27ee_cappend(bslice_get_u64_le(ctx, 72), e2, s + O_s_err()) + ((t3 + c3) & 0);
+  let t1 = w22_gs_cli_sweep_check_9c27ee_cappend(buf_u64(ctx, 56), 0, s + w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx()) in
+  let t2 = w22_gs_cli_sweep_check_9c27ee_fmt_u64(buf_u64(ctx, 56), t1, pid, sc) in
+  let t3 = w22_gs_cli_sweep_check_9c27ee_cappend(buf_u64(ctx, 56), t2, s + O_s_list()) in
+  let c1 = w22_gs_cli_sweep_check_9c27ee_cappend(buf_u64(ctx, 64), 0, s + w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx()) in
+  let c2 = w22_gs_cli_sweep_check_9c27ee_fmt_u64(buf_u64(ctx, 64), c1, pid, sc) in
+  let c3 = w22_gs_cli_sweep_check_9c27ee_cappend(buf_u64(ctx, 64), c2, s + O_s_cand()) in
+  let e1 = w22_gs_cli_sweep_check_9c27ee_cappend(buf_u64(ctx, 72), 0, s + w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx()) in
+  let e2 = w22_gs_cli_sweep_check_9c27ee_fmt_u64(buf_u64(ctx, 72), e1, pid, sc) in
+  w22_gs_cli_sweep_check_9c27ee_cappend(buf_u64(ctx, 72), e2, s + O_s_err()) + ((t3 + c3) & 0);
 
 effect(openat, read, write, close, unlinkat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group)
 /// Entry point for gs_cli_sweep_check.
@@ -686,7 +686,7 @@ fn main(argc_in:int) -> int =
   let arena = sys_mmap_rw(1048576) in
   let ctx = w22_gs_cli_sweep_check_9c27ee_setup_ctx(arena) in
   let tp = w22_gs_cli_sweep_check_9c27ee_setup_paths(ctx, arena) in
-  let s = bslice_get_u64_le(ctx, 0) in
+  let s = buf_u64(ctx, 0) in
   let ac = cli_argc() + ((tp + argc_in) & 0) in
   ac < 2 ? (let e = emit_c(2, s + w22_gs_cli_sweep_check_9c27ee_O_usage()) in 2 + (e & 0)) :
   let a1 = cli_argv_ptr(1) in
@@ -695,5 +695,5 @@ fn main(argc_in:int) -> int =
   w22_gs_cli_sweep_check_9c27ee_cstreq(a1, s + w22_gs_cli_sweep_check_9c27ee_O_f_self()) == 1 ? w29_cli_sweep__run_selftest(ctx) :
   let ut = bslice_put_u64_le_ret(ctx, 216, a1) in
   let _p = iterate(w22_gs_cli_sweep_check_9c27ee_parse_step, 64, 2, ctx, ac + (ut & 0)) in
-  let err = bslice_get_u64_le(ctx, 160 + (_p & 0)) in
+  let err = buf_u64(ctx, 160 + (_p & 0)) in
   err != 0 ? err : run_sweep(ctx);
