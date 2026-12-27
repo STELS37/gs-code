@@ -349,3 +349,4 @@
 .gs-cache/cas/gs_atlas.elf	default	0	@GS_SEED@	--det-compile	tools/gs-atlas/gs_atlas.gs	.gs-cache/cas/gs_atlas.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/gs_symstore_cas.elf	default	0	@GS_SEED@	--det-compile	tools/gs-symbol-store/gs_symstore_cas.gs	.gs-cache/cas/gs_symstore_cas.elf
 .gs-cache/cas/arena_metric.elf	default	0	@GS_SEED@	--det-compile	benchmarks/agentic-arena/arena_metric.gs	.gs-cache/cas/arena_metric.elf	--ordinal	-1	--regions	0	--scalars	6	--bool-mask	0	--scalar-result
+.gs-cache/cas/.repo_files_v27.txt	default	0	@capture	.gs-cache/cas/.repo_files_v27.txt	/usr/bin/git	ls-files
