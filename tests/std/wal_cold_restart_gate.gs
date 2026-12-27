@@ -68,7 +68,7 @@ fn wcg_write_step(done:int, i:int, ctx:int) -> int =
   let fd = k_get_u32_le(ctx, 0) in
   let buf = k_get_u64_le(ctx, 8) in
   let w = sys_write(fd, buf + done, target - done) in
-  w > 0 ? done + w :
+  (w > 0 && w <= target - done) ? done + w :
   let _s = k_put_u32_le(ctx, 20, 2) in
   done + (_s & 0);
 
