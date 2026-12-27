@@ -2809,10 +2809,23 @@ effect(mmap, fs_ro, read, write, close) fn gm_warn_pure_main(entry:int) -> int =
         let res = iterate(gm_scan_pure_main_step, n, 4, ctx + ((_u + _c) & 0)) in
         (res & 1) == 1 ? (
           let _w = sys_write(2, "warn: fn main lacks effect(...); without --cli it builds as an 8-byte stdin filter (exits 2 on EOF)\n", 100) in
-          (_w & 0)
+          1 + (_w & 0)
         ) : (res & 0)
       )
     )
+  );
+
+/// Return 1 if argument string equals `--cli`.
+effect(mmap) fn gm_is_cli_flag(p:int) -> int =
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 &&
+   buf_byte(p, 3) == 108 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 0) ? 1 : 0;
+
+/// Iteration step checking whether argv[base + i] equals `--cli`.
+effect(mmap) fn gm_has_cli_step(found:int, i:int, ctx:int) -> int =
+  found == 1 ? 1 : (
+    let mem = buf_u64(ctx, 0) in
+    let start = buf_u64(ctx, 8) in
+    gm_is_cli_flag(gm_arg(mem, start + i))
   );
 
 /// gs main helper `gm_do_build` (gm do build) (mem:int, argc:int) -> int (effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group)); calls gm_has_root, gm_root_ptr, gm_e_usage_build, sys_exit.
@@ -2877,10 +2890,13 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let raw_out = is_o == 1 ? gm_arg(mem, base + 2) : gm_arg(mem, base + 1) in
           let entry = cwd_n > 0 ? gm_abs_path(mem, mem + 12288, mem + 8192, raw_entry) : raw_entry in
           let out_p = cwd_n > 0 ? gm_abs_path(mem, mem + 16384, mem + 8192, raw_out) : raw_out in
-          let _wpm = gm_warn_pure_main(entry) in
+          let is_pure_main = gm_warn_pure_main(entry) in
           let _ch0 = sys_chdir(gm_walk_root(mem)) in
-          let _ch = (has_root == 1 ? sys_chdir(root_ptr) : 0) + ((_ch0 + _wpm) & 0) in
+          let _ch = (has_root == 1 ? sys_chdir(root_ptr) : 0) + ((_ch0 + is_pure_main) & 0) in
           let opt_start = base + 2 + is_o in
+          let _hctx = buf_set_u64(mem + 7680, 0, mem) + buf_set_u64(mem + 7680, 8, opt_start) in
+          let has_cli = opt_start < argc ? iterate(gm_has_cli_step, argc - opt_start, 0 + (_hctx & 0), mem + 7680) : 0 in
+          let use_filter = (is_pure_main == 1 && has_cli == 0) ? 1 : 0 in
           let _e = buf_set_u64(mem + 2048, 0, 0) in
           // Primary warm CAS build with 2-hop transitive dep invalidation:
           // prefer repo .gs-cache/cas/gs_o32_cas_build.elf, fallback to /usr/local/libexec/gs/gs_o32_cas_build.elf
@@ -2897,7 +2913,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
                      buf_set_u64(mem + 6656, 40, 26220) +
                      gm_ev_join(mem, mem + 6400, root_ptr, mem + 3648) in
           let casb_bin = gm_p5_exists(mem + 6400 + ((_j + _wo1 + _ch) & 0)) == 1 ? (mem + 6400) : (mem + 6656) in
-          let casb_ok = (opt_start == argc && gm_p5_exists(casb_bin) == 1) ? 1 : 0 in
+          let casb_ok = (opt_start == argc && use_filter == 0 && gm_p5_exists(casb_bin) == 1) ? 1 : 0 in
           let casb_rc = casb_ok == 1 ? (
             let rl = gm_cstr_len(root_ptr) in
             let _mk_ok = (buf_byte(mem + 4864, rl + 10) == 47 && buf_byte(mem + 4864, rl + 18) == 47) ? (
@@ -2919,7 +2935,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           // Secondary warm CAS build: prefer repo .gs-cache/cas/gs_chunk_cache.elf, fallback to /usr/local/libexec/gs/gs_chunk_cache.elf
           let _wsol = gm_p5c_w_usrlib(mem + 6144, 7160560054702728031, 7380385139297641313, 1, 41) in
           let cc_bin = gm_p5_exists(mem + 4608 + ((_j + _wsol + _ch) & 0)) == 1 ? (mem + 4608) : (mem + 6144) in
-          let cas_ok = (opt_start == argc && gm_p5_exists(mem + 4352) == 1 && gm_p5_exists(cc_bin) == 1) ? 1 : 0 in
+          let cas_ok = (opt_start == argc && use_filter == 0 && gm_p5_exists(mem + 4352) == 1 && gm_p5_exists(cc_bin) == 1) ? 1 : 0 in
           let cas_rc = cas_ok == 1 ? (
             let av = mem + 1024 in
             let _a = gm_w2(av, mem + 4352, entry) +
@@ -2933,9 +2949,11 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
             let av = mem + 1024 in
             let _a = gm_w2o(av, 0, mem + 4096, 8, mem + 640) +
                      gm_w2o(av, 16, entry, 24, out_p) +
-                     gm_w2o(av, 32, mem + 3500, 40, mem + 3520) +
-                     gm_w2o(av, 48, mem + 3560, 56, mem + 3540) +
-                     gm_w2o(av, 64, mem + 3560, 72, 0) in
+                     (use_filter == 1 ? buf_set_u64(av, 32, 0) : (
+                       gm_w2o(av, 32, mem + 3500, 40, mem + 3520) +
+                       gm_w2o(av, 48, mem + 3560, 56, mem + 3540) +
+                       gm_w2o(av, 64, mem + 3560, 72, 0)
+                     )) in
             let ex = sys_execve(mem + 4096 + (_a & 0), av, mem + 2048) in
             // System fallback: invoke /usr/local/bin/gs-seed outside repo root (matching gs compile)
             let sb = mem + 6656 in
