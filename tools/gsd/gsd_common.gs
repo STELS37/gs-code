@@ -102,3 +102,7 @@ effect(mmap) fn ctr_get(b:int, f:int) -> int = rd_u64(b, 45056 + f);
 
 /// Adds delta d to 64-bit counter field f in buffer b.
 effect(mmap) fn ctr_inc(b:int, f:int, d:int) -> int = wr_u64(b, 45056 + f, rd_u64(b, 45056 + f) + d);
+
+/// Returns first NUL byte offset in C string p, or keeps non-negative st.
+effect(mmap) fn gsdc_cstr_step(st:int, i:int, p:int) -> int =
+  st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;

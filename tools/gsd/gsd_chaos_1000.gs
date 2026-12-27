@@ -428,14 +428,10 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
   (pass == 1 ? 0 : 1) + (_w & 0) + (_es & 0);
 
 effect(mmap)
-/// gsd_chaos_1000: ch1 cstr step (st, i, p) -> int.
-fn ch1_cstr_step(st:int, i:int, p:int) -> int =
-  st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
-
 effect(mmap)
 /// gsd_chaos_1000: ch1 cstr len (p, lim) -> int.
 fn ch1_cstr_len(p:int, lim:int) -> int =
-  iterate(ch1_cstr_step, lim, 0 - 1, p);
+  iterate(gsdc_cstr_step, lim, 0 - 1, p);
 
 /// Entry point for gsd_chaos_1000 CLI.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =

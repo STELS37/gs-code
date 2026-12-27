@@ -320,14 +320,10 @@ effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn
               (let _w = sys_write(2, b2 + 57408, 15) in 1 + (_w & 0) + _chk);
 
 effect(mmap)
-/// gsd_core: cor cstr step (st, i, p) -> int.
-fn cor_cstr_step(st:int, i:int, p:int) -> int =
-  st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
-
 effect(mmap)
 /// gsd_core: cor cstr len (p, lim) -> int.
 fn cor_cstr_len(p:int, lim:int) -> int =
-  iterate(cor_cstr_step, lim, 0 - 1, p);
+  iterate(gsdc_cstr_step, lim, 0 - 1, p);
 
 /// Entry point for gsd_core CLI.
 effect(openat, read, write, close, unlinkat, clock_gettime, mmap, exit_group) fn main() -> int =

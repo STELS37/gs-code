@@ -129,14 +129,10 @@ effect(write, mmap, exit_group) fn run_undecl() -> int =
   (r == 0 ? 5 : 1) + (_e & 0);
 
 effect(mmap)
-/// gs_unified_rpc_sandbox_gate: urg cstr step (st, i, p) -> int.
-fn urg_cstr_step(st:int, i:int, p:int) -> int =
-  st >= 0 ? st : buf_byte(p, i) == 0 ? i : st;
-
 effect(mmap)
 /// gs_unified_rpc_sandbox_gate: urg cstr len (p, lim) -> int.
 fn urg_cstr_len(p:int, lim:int) -> int =
-  iterate(urg_cstr_step, lim, 0 - 1, p);
+  iterate(gsdc_cstr_step, lim, 0 - 1, p);
 
 /// CLI entry point dispatching unified RPC sandbox gate modes.
 effect(write, mmap, exit_group) fn main() -> int =
