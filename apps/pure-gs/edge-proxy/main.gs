@@ -20,15 +20,25 @@ import "std/crypto_asn1_x509.gs";
 import "std/crypto_aead_hash.gs";
 
 // ---- Edge-proxy bounded limits & protocol constants ----
+/// Return the 4-byte `EDGP` frame magic constant (`0x45444750`).
 fn ep_magic() -> int = 1162102608;          // "EDGP" (0x45444750)
+/// Return the supported edge-proxy protocol version (`1`).
 fn ep_proto_ver() -> int = 1;
+/// Return the maximum allowed EDGP frame size in bytes (64 KiB).
 fn ep_max_frame_bytes() -> int = 65536;
+/// Return the maximum allowed pending request queue depth (`256`).
 fn ep_max_queue_depth() -> int = 256;
+/// Return the maximum allowed upstream I/O timeout in milliseconds (`30000`).
 fn ep_max_timeout_ms() -> int = 30000;
+/// Return the maximum allowed HTTP request body size in bytes (1 MiB).
 fn ep_max_body_bytes() -> int = 1048576;
+/// Return the maximum allowed configuration key count (`64`).
 fn ep_max_cfg_keys() -> int = 64;
+/// Return the maximum allowed configuration nesting depth (`8`).
 fn ep_max_cfg_depth() -> int = 8;
+/// Return the dirty-byte threshold triggering a WAL checkpoint (1 MiB).
 fn ep_wal_max_dirty_bytes() -> int = 1048576;
+/// Return the record-count threshold triggering a WAL checkpoint (`4096`).
 fn ep_wal_max_recs() -> int = 4096;
 
 // ---- Route IDs ----
@@ -36,10 +46,12 @@ fn ep_wal_max_recs() -> int = 4096;
 // 2 = POST /v1/frame        (mcp-webagents / myvpn framed envelope)
 // 3 = POST /v1/config/check (std/schema config validation)
 // 4 = POST /v1/proxy/bridge (bounded upstream bridge forwarding)
+/// Return 1 if `route_id` is in the valid range `1..4`, else 0.
 fn ep_route_valid(route_id: int) -> int =
   ((route_id >= 1) && (route_id <= 4)) ? 1 : 0;
 
 // Returns HTTP status code (200=allow, 405=method mismatch, 404=unknown route)
+/// Map `(route_id, method_id)` to an HTTP status code (`200`, `404`, or `405`).
 fn ep_dispatch_route(route_id: int, method_id: int) -> int =
   (ep_route_valid(route_id) == 0) ? 404 :
   (route_id == 1) ? ((method_id == 1 || method_id == 2) ? 200 : 405) :
@@ -49,14 +61,17 @@ fn ep_dispatch_route(route_id: int, method_id: int) -> int =
 // Allowed effect mask for edge-proxy daemon:
 //   EF_EXIT (1) | EF_NET_TCP (2) | EF_IO (4) | EF_TIME (8) = 15
 // Forbidden: EF_FS_RW, EF_PROC (256), arbitrary exec/spawn
+/// Return the bitmask of permitted runtime effects (`15`).
 fn ep_allowed_effect_mask() -> int = 15;
 
+/// Validate requested effect mask `req_mask` against `ep_allowed_effect_mask()`.
 fn ep_check_effect_mask(req_mask: int) -> int =
   (req_mask < 0) ? 501 :
   ((req_mask & ep_allowed_effect_mask()) == req_mask) ? 0 : 501;
 
 // ---- Frame envelope validator (magic, version, bounded length, flags) ----
 // Error codes: 0=OK, 511=bad magic, 512=bad version, 513=bad len, 514=bad flags
+/// Validate EDGP frame magic, version, length, availability, and flags.
 fn ep_check_frame_envelope(magic: int, ver: int, frame_len: int, avail: int, flags: int) -> int =
   (magic != ep_magic()) ? 511 :
   (ver != ep_proto_ver()) ? 512 :
@@ -65,6 +80,7 @@ fn ep_check_frame_envelope(magic: int, ver: int, frame_len: int, avail: int, fla
 
 // ---- Edge-proxy config validation aligned with std/schema_engine.gs limits ----
 // fmt: 1=INI, 2=JSON, 3=YAML, 4=TOML, 5=ENV
+/// Return the maximum schema payload bytes permitted for format `fmt`.
 fn ep_schema_max_bytes(fmt: int) -> int =
   (fmt == 1) ? 65536 :
   (fmt == 2) ? 1048576 :
@@ -72,6 +88,7 @@ fn ep_schema_max_bytes(fmt: int) -> int =
   (fmt == 4) ? 262144 :
   (fmt == 5) ? 65536 : 0;
 
+/// Return the maximum schema nesting depth permitted for format `fmt`.
 fn ep_schema_max_depth(fmt: int) -> int =
   (fmt == 1) ? 2 :
   (fmt == 2) ? 32 :
@@ -79,6 +96,7 @@ fn ep_schema_max_depth(fmt: int) -> int =
   (fmt == 4) ? 8 :
   (fmt == 5) ? 1 : 0;
 
+/// Return the maximum schema key count permitted for format `fmt`.
 fn ep_schema_max_keys(fmt: int) -> int =
   (fmt == 1) ? 4096 :
   (fmt == 2) ? 16384 :
@@ -86,12 +104,15 @@ fn ep_schema_max_keys(fmt: int) -> int =
   (fmt == 4) ? 4096 :
   (fmt == 5) ? 1024 : 0;
 
+/// Check that integer `v` lies within `[lo, hi]`, returning 0 or error code `107`.
 fn ep_schema_check_range(v: int, lo: int, hi: int) -> int =
   (v < lo || v > hi) ? 107 : 0;
 
+/// Check that key count `keys` lies within `[lo, hi]`, returning 0 or error code `103`.
 fn ep_schema_check_keys(keys: int, lo: int, hi: int) -> int =
   (keys < lo || keys > hi) ? 103 : 0;
 
+/// Validate payload size, key count, nesting depth, and flags for schema format `fmt`.
 fn ep_schema_validate(fmt: int, nbytes: int, avail: int, keys: int, depth: int, flags_and_err: int) -> int =
   let max_b = ep_schema_max_bytes(fmt) in
   (max_b == 0) ? 101 :
@@ -100,6 +121,7 @@ fn ep_schema_validate(fmt: int, nbytes: int, avail: int, keys: int, depth: int, 
   (depth < 0 || depth > ep_schema_max_depth(fmt)) ? 104 :
   (flags_and_err != 0) ? 105 : 0;
 
+/// Validate edge-proxy configuration envelope against both schema and config bounds.
 fn ep_validate_config(fmt: int, nbytes: int, avail: int, keys: int, depth: int, flags_and_err: int) -> int =
   let se = ep_schema_validate(fmt, nbytes, avail, keys, depth, flags_and_err) in
   (se != 0) ? se :
@@ -108,6 +130,7 @@ fn ep_validate_config(fmt: int, nbytes: int, avail: int, keys: int, depth: int, 
   ep_schema_check_range(depth, 0, ep_max_cfg_depth());
 
 // ---- Full HTTP ingress admission gate composing std/http_contract + std/net_contract ----
+/// Validate HTTP ingress route, method, version, target length, and header limits.
 fn ep_check_http_ingress(route_id: int, method_id: int, ver: int, target_len: int, hdr_count: int, hdr_bytes: int) -> int =
   let st = ep_dispatch_route(route_id, method_id) in
   (st != 200) ? st :
@@ -116,6 +139,7 @@ fn ep_check_http_ingress(route_id: int, method_id: int, ver: int, target_len: in
   httpc_check_headers(hdr_count, hdr_bytes, 0);
 
 // ---- Body + anti-smuggling + backpressure gate ----
+/// Validate HTTP Content-Length / Transfer-Encoding framing and current queue depth.
 fn ep_check_payload_and_load(method_id: int, has_cl: int, cl_count: int, cl_val: int, has_te: int, queue_depth: int) -> int =
   let fe = httpc_check_framing(has_cl, cl_count, cl_val, has_te, has_te) in
   (fe != 0) ? fe :
@@ -124,58 +148,70 @@ fn ep_check_payload_and_load(method_id: int, has_cl: int, cl_count: int, cl_val:
   netc_check_backpressure(queue_depth, ep_max_queue_depth(), ep_max_timeout_ms(), 0);
 
 // ---- Upstream socket + I/O contract gate ----
+/// Validate upstream socket fd, buffer length/capacity, timeout, and poll event flags.
 fn ep_check_upstream_io(fd: int, rw_len: int, buf_cap: int, timeout_ms: int, events: int) -> int =
   (io_valid_buf_op(fd, rw_len, buf_cap) == 0) ? 521 :
   (io_valid_timeout_ms(timeout_ms) == 0) ? 522 :
   (io_valid_events_mask(events) == 0) ? 523 : 0;
 
 // ---- HTTP/1.1 keep-alive lifecycle helpers (std/http_service) ----
+/// Validate an HTTP connection state transition from `from_st` to `to_st`.
 fn ep_http_step(from_st: int, to_st: int) -> int =
   std_http_svc_transition_ok(from_st, to_st);
 
+/// Determine whether an HTTP connection remains keep-alive after a response.
 fn ep_keepalive_next(ver: int, conn_close_hdr: int, resp_status: int, framing_ok: int, req_count: int) -> int =
   (std_http_svc_keepalive_allowed(ver, conn_close_hdr, resp_status, framing_ok, req_count, std_http_svc_max_keepalive_reqs()) == 1)
     ? 6
     : 7;
 
 // ---- Bounded mmap-friendly WAL helpers (std/kv_wal) ----
+/// Compute the aligned total WAL record size in bytes for `(op_type, key_len, val_len)`.
 fn ep_wal_record_size(op_type: int, key_len: int, val_len: int) -> int =
   let raw = std_kv_wal_rec_total_bytes(op_type, key_len, val_len) in
   (raw < 0) ? (0 - 1) : std_kv_wal_rec_aligned_bytes(raw);
 
+/// Check whether appending a WAL record at `offset` stays within `file_size`.
 fn ep_wal_append_ok(offset: int, op_type: int, key_len: int, val_len: int, file_size: int) -> int =
   let aligned = ep_wal_record_size(op_type, key_len, val_len) in
   (aligned <= 0) ? 0 : std_kv_wal_mmap_offset_valid(offset, aligned, file_size);
 
+/// Return 1 if dirty WAL bytes or record count warrants a checkpoint.
 fn ep_wal_checkpoint_due(dirty_bytes: int, rec_count: int) -> int =
   std_kv_wal_should_checkpoint(dirty_bytes, ep_wal_max_dirty_bytes(), rec_count, ep_wal_max_recs());
 
 // ---- Graceful drain/shutdown state transitions ----
+/// Validate a graceful-drain state transition into draining or closed states.
 fn ep_drain_step(cur_st: int, next_st: int) -> int =
   ((next_st == 6) || (next_st == 0))
     ? netc_check_transition(cur_st, next_st)
     : 302;
 
+/// Compute remaining queue depth after draining `batch` items, or -1 if invalid.
 fn ep_drain_queue_step(depth: int, batch: int) -> int =
   (depth < 0 || batch <= 0 || depth > ep_max_queue_depth()) ? (0 - 1) :
   (depth <= batch ? 0 : (depth - batch));
 
 // ---- DNS upstream query & pointer-loop guard (std/dns, RFC 1035) ----
+/// Validate DNS upstream header flags, section counts, query type/class, and name length.
 fn ep_check_dns_upstream(flags: int, qdcount: int, ancount: int, qtype: int, qclass: int, name_len: int, avail: int) -> int =
   let hr = std_dns_header_valid(flags, qdcount, ancount, 0, 0, avail) in
   (hr != 0) ? hr :
   std_dns_question_valid(qtype, qclass, name_len, avail);
 
+/// Validate DNS compression pointer jumps and resource record RDATA bounds.
 fn ep_check_dns_ptr_and_rdata(cur_off: int, target_off: int, jumps: int, pkt_len: int, rtype: int, rclass: int, ttl: int, rdlen: int, avail: int) -> int =
   (std_dns_ptr_step_valid(cur_off, target_off, jumps, pkt_len) == 0) ? 611 :
   std_dns_rdata_bounds_ok(rtype, rclass, ttl, rdlen, avail);
 
 // ---- TLS 1.3 record framing, epoch & nonce sequence guard (std/tls_record, RFC 8446) ----
+/// Validate TLS record content type, legacy version, length, epoch transition, and sequence.
 fn ep_check_tls_ingress(ctype: int, legacy_ver: int, rec_len: int, avail: int, from_epoch: int, to_epoch: int, seq: int) -> int =
   (std_tls_epoch_transition_ok(from_epoch, to_epoch) == 0) ? 621 :
   std_tls_frame_check(ctype, legacy_ver, rec_len, avail, to_epoch, seq);
 
 // Map RFC 8446 alert to proxy action status (200=close_ok, 100=warn, 502=fatal_upstream, 400=unknown)
+/// Map a TLS alert `(level, desc)` class to an edge-proxy handling status code.
 fn ep_tls_alert_action(level: int, desc: int) -> int =
   let cls = std_tls_alert_class(level, desc) in
   (cls == 0) ? 200 :
@@ -184,6 +220,7 @@ fn ep_tls_alert_action(level: int, desc: int) -> int =
 
 // ---- X.509 TBSCertificate, validity window & SAN wildcard guard (std/x509_tbs, RFC 5280/6125) ----
 // Error codes: 0=OK, 631=expired/not-yet-valid, 632=invalid SAN wildcard, else x509_tbs_check rc
+/// Validate X.509 certificate version, serial length, validity window, and SPKI size.
 fn ep_check_x509_cert(ver: int, serial_len: int, not_before: int, not_after: int, now_ts: int,
                       spki_len: int, has_ext: int, tlv_tag: int, tlv_hdr: int, tlv_avail: int,
                       has_wc: int, is_left: int, dots: int, label_len: int) -> int =
@@ -192,11 +229,13 @@ fn ep_check_x509_cert(ver: int, serial_len: int, not_before: int, not_after: int
   ((now_ts < not_before || now_ts > not_after) ? 631 :
    (x509_san_wildcard_ok(has_wc, is_left, dots, label_len) == 0 ? 632 : 0));
 
+/// Validate calendar fields `(year, month, day, hour, min, sec)` of an X.509 timestamp.
 fn ep_check_x509_validity_date(year: int, month: int, day: int, hour: int, min: int, sec: int) -> int =
   x509_time_fields_ok(year, month, day, hour, min, sec);
 
 // ---- Unified ingress decision chain: DNS -> TLS -> X.509 -> HTTP -> KV WAL -> Schema ----
 // Returns 0 on full allow, or stage-coded rejection (701..706) in strict fail-closed order.
+/// Combine DNS, TLS, X.509, HTTP, WAL, and schema return codes into one ingress verdict.
 fn ep_ingress_decide(dns_rc: int, tls_rc: int, x509_rc: int, http_rc: int, wal_rc: int, schema_rc: int) -> int =
   (dns_rc != 0) ? 701 :
   (tls_rc != 0) ? 702 :
@@ -209,23 +248,27 @@ fn ep_ingress_decide(dns_rc: int, tls_rc: int, x509_rc: int, http_rc: int, wal_r
 // Reuses std/tls13 (transitive), std/tls13_key_schedule & std/hmac_tag_cmp (zero external deps).
 // Error codes: 0=OK, 641=bad hs_type, 642=bad suite, 643=bad ks_stage, 644=bad hkdf label,
 //              645=replay/seq overflow, 646=nonce collision, 647=AEAD/Finished tag mismatch, 648=epoch bump required
+/// Validate TLS 1.3 handshake message type, cipher suite, key schedule stage, and output size.
 fn ep_tls13_handshake_check(hs_type: int, suite: int, ks_stage: int, label_len: int, ctx_len: int, out_len: int) -> int =
   (std_tls13_hs_type_valid(hs_type) == 0) ? 641 :
   (std_tls13_cipher_suite_valid(suite) == 0) ? 642 :
   (std_tls13_key_schedule_stage_valid(ks_stage) == 0) ? 643 :
   (tls13ks_label_wire_bytes(label_len, ctx_len, out_len) <= 0 ? 644 : 0);
 
+/// Verify TLS 1.3 sequence monotonicity and constant-time AEAD tag equality.
 fn ep_tls13_replay_and_tag_check(prev_seq: int, cur_seq: int, iv_word: int,
                                  a0: int, a1: int, b0: int, b1: int, tag_len: int) -> int =
   (cur_seq <= prev_seq || std_tls_seq_can_advance(cur_seq) == 0) ? 645 :
   (std_tls13_nonce_word(iv_word, cur_seq) == std_tls13_nonce_word(iv_word, prev_seq) ? 646 :
    (hmt_ct_eq_u64_pair(a0, a1, b0, b1, tag_len) != 0 ? 647 : 0));
 
+/// Determine whether a TLS 1.3 KeyUpdate epoch transition is required at `cur_seq`.
 fn ep_tls13_keyupdate_epoch(cur_epoch: int, next_epoch: int, cur_seq: int) -> int =
   (cur_seq < std_tls_rec_max_seq()) ? 0 :
   ((next_epoch == cur_epoch + 1 && std_tls_epoch_transition_ok(cur_epoch, next_epoch) == 1) ? 0 : 648);
 
 // Full 7-stage fail-closed decision matrix: DNS(701) -> TLS(702) -> TLS1.3(707) -> X.509(703) -> HTTP(704) -> WAL(705) -> Schema(706)
+/// Combine full ingress check results including TLS 1.3 status into one verdict.
 fn ep_ingress_decide_full(dns_rc: int, tls_rc: int, tls13_rc: int, x509_rc: int,
                           http_rc: int, wal_rc: int, schema_rc: int) -> int =
   (dns_rc != 0) ? 701 :
@@ -237,6 +280,7 @@ fn ep_ingress_decide_full(dns_rc: int, tls_rc: int, tls13_rc: int, x509_rc: int,
   (schema_rc != 0) ? 706 : 0;
 
 // ---- Deterministic self-test suite (100 checks; returns 0 on full PASS) ----
+/// Execute part 1 of the edge-proxy self-test suite (routing, effects, frame, schema).
 fn ep_selftest_part1() -> int =
   let t01 = (ep_dispatch_route(1, 1) == 200) ? 1 : 0 in
   let t02 = (ep_dispatch_route(1, 2) == 200) ? 1 : 0 in
@@ -263,6 +307,7 @@ fn ep_selftest_part1() -> int =
   t01 + t02 + t03 + t04 + t05 + t06 + t07 + t08 + t09 + t10 + t11 +
   t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 + t21 + t22;
 
+/// Execute part 2 of the edge-proxy self-test suite (HTTP framing, keep-alive, WAL).
 fn ep_selftest_part2() -> int =
   let c1 = std_kv_wal_checksum_step(0, 42) in
   let c2 = std_kv_wal_checksum_step(0, 42) in
@@ -292,6 +337,7 @@ fn ep_selftest_part2() -> int =
   t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30 + t31 + t32 + t33 +
   t34 + t35 + t36 + t37 + t38 + t39 + t40 + t41 + t42 + t43 + t44;
 
+/// Execute part 3 of the edge-proxy self-test suite (DNS, TLS record, X.509 checks).
 fn ep_selftest_part3() -> int =
   let t45 = (ep_check_dns_upstream(33152, 1, 1, 1, 1, 16, 64) == 0) ? 1 : 0 in
   let t46 = (ep_check_dns_upstream(33152, 1, 1, 28, 1, 16, 11) != 0) ? 1 : 0 in
@@ -316,6 +362,7 @@ fn ep_selftest_part3() -> int =
   t45 + t46 + t47 + t48 + t49 + t50 + t51 + t52 + t53 + t54 +
   t55 + t56 + t57 + t58 + t59 + t60 + t61 + t62 + t63 + t64;
 
+/// Execute part 4 of the edge-proxy self-test suite (WAL checksums and ingress verdict).
 fn ep_selftest_part4() -> int =
   let w_ok = std_kv_wal_checksum_step(0, 77) in
   let w_bad = std_kv_wal_checksum_step(0, 78) in
@@ -352,6 +399,7 @@ fn ep_selftest_part4() -> int =
   t65 + t66 + t67 + t68 + t69 + t70 + t71 + t72 + t73 + t74 +
   t75 + t76 + t77 + t78 + t79 + t80 + t81 + t82;
 
+/// Execute part 5 of the edge-proxy self-test suite (TLS 1.3 handshake and KeyUpdate).
 fn ep_selftest_part5() -> int =
   let t13_hs_ok = ep_tls13_handshake_check(20, 4865, 2, 8, 32, 32) in
   let t13_rt_ok = ep_tls13_replay_and_tag_check(10, 11, 9001, 111, 222, 111, 222, 16) in
@@ -380,8 +428,10 @@ fn ep_selftest_part5() -> int =
   t83 + t84 + t85 + t86 + t87 + t88 + t89 + t90 + t91 + t92 +
   t93 + t94 + t95 + t96 + t97 + t98 + t99 + t100;
 
+/// Run all five edge-proxy self-test parts and return 0 when all 100 checks pass.
 fn ep_selftest() -> int =
   let passed = ep_selftest_part1() + ep_selftest_part2() + ep_selftest_part3() + ep_selftest_part4() + ep_selftest_part5() in
   (passed == 100) ? 0 : (100 - passed);
 
+/// Entrypoint invoking `ep_selftest()` and returning its status code.
 fn main(x: int) -> int = ep_selftest();
