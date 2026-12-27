@@ -863,7 +863,7 @@ fn buf_contains_big(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
   let z2 = bslice_put_u64_le_ret(z1, 85376, nd) in
   let z3 = bslice_put_u64_le_ret(z2, 85384, nl) in
   let z4 = bslice_put_u64_le_ret(z3, 85392, 0) in
-  let z5 = iterate(step_contains, 360000, z4) in
+  let z5 = iterate(step_contains, 524288, z4) in
   bslice_get_u64_le(z5, 85392);
 
 effect(openat, write, close)
