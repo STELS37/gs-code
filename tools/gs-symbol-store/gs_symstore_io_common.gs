@@ -2,39 +2,39 @@
 // helpers imported by gs_symstore_link.gs & gs_symstore_occ.gs.
 
 fn slen_step(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 1920) in
+  let done = buf_u64(b, 1920) in
   let z = done != 0 ? 0 :
-    (buf_byte(b, bslice_get_u64_le(b, 1904) + i) == 0 ? bslice_put_u64_le(b, 1920, 1) : bslice_put_u64_le(b, 1912, i + 1)) in
+    (buf_byte(b, buf_u64(b, 1904) + i) == 0 ? bslice_put_u64_le(b, 1920, 1) : bslice_put_u64_le(b, 1912, i + 1)) in
   b + (z & 0);
 fn slen_at(b:int, off:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 1904, off) + bslice_put_u64_le(b, 1912, 0) + bslice_put_u64_le(b, 1920, 0) in
   let b1 = iterate(slen_step, cap, b + (z & 0)) in
-  bslice_get_u64_le(b1, 1912);
+  buf_u64(b1, 1912);
 fn seq_step(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 1920) in
+  let done = buf_u64(b, 1920) in
   let z = done != 0 ? 0 :
-    (let ca = buf_byte(b, bslice_get_u64_le(b, 1928) + i) in
-     let cb = buf_byte(b, bslice_get_u64_le(b, 1936) + i) in
+    (let ca = buf_byte(b, buf_u64(b, 1928) + i) in
+     let cb = buf_byte(b, buf_u64(b, 1936) + i) in
      ca != cb ? (bslice_put_u64_le(b, 1912, 0) + bslice_put_u64_le(b, 1920, 1)) :
      (ca == 0 ? bslice_put_u64_le(b, 1920, 1) : 0)) in
   b + (z & 0);
 fn seq_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 1928, a) + bslice_put_u64_le(b, 1936, bb) + bslice_put_u64_le(b, 1912, 1) + bslice_put_u64_le(b, 1920, 0) in
   let b1 = iterate(seq_step, cap, b + (z & 0)) in
-  bslice_get_u64_le(b1, 1912);
+  buf_u64(b1, 1912);
 fn wr_step(b:int, _k:int) -> int =
-  let pos = bslice_get_u64_le(b, 1928) in
-  let len = bslice_get_u64_le(b, 1920) in
+  let pos = buf_u64(b, 1928) in
+  let len = buf_u64(b, 1920) in
   let z = pos >= len ? 0 :
-    (let n = sys_write(bslice_get_u64_le(b, 1904), b + bslice_get_u64_le(b, 1912) + pos, len - pos) in
+    (let n = sys_write(buf_u64(b, 1904), b + buf_u64(b, 1912) + pos, len - pos) in
      n <= 0 ? bslice_put_u64_le(b, 1928, len + 1) : bslice_put_u64_le(b, 1928, pos + n)) in
   b + (z & 0);
 fn rd_step(b:int, _k:int) -> int =
-  let pos = bslice_get_u64_le(b, 1928) in
-  let cap = bslice_get_u64_le(b, 1920) in
-  let stop = bslice_get_u64_le(b, 1936) in
+  let pos = buf_u64(b, 1928) in
+  let cap = buf_u64(b, 1920) in
+  let stop = buf_u64(b, 1936) in
   let z = (stop != 0 || pos >= cap) ? 0 :
-    (let n = sys_read(bslice_get_u64_le(b, 1904), b + bslice_get_u64_le(b, 1912) + pos, cap - pos) in
+    (let n = sys_read(buf_u64(b, 1904), b + buf_u64(b, 1912) + pos, cap - pos) in
      n <= 0 ? bslice_put_u64_le(b, 1936, 1) : bslice_put_u64_le(b, 1928, pos + n)) in
   b + (z & 0);
 fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =
@@ -47,7 +47,7 @@ fn out_reset(b:int) -> int =
   let z = bslice_put_u64_le(b, 2048, 0) + buf_set_byte(b, 65536, 0) in
   b + (z & 0);
 fn out_flush(b:int, fd:int) -> int =
-  w34_sio_write_all(b, fd, 65536, bslice_get_u64_le(b, 2048));
+  w34_sio_write_all(b, fd, 65536, buf_u64(b, 2048));
 fn init_sha(b:int) -> int =
   iterate(sha_k_init, 64, b);
 fn join2(b:int, dst:int, a:int, bb:int) -> int =
