@@ -82,6 +82,7 @@ fn ts_r4_tpl_11(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, 
 /// Tender: ts r4 tpl 12 over 12 parameters returning int.
 fn ts_r4_tpl_12(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int) -> int = a0>2||a1>120||a2>10000?base: (a1<1||a1>60?base+1: ((a0==1&&a2<k0)||(a0!=1&&a2<k1)?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
 
+/// Tender: ts acceptance payterm art94 over 9 parameters returning int.
 fn ts_acceptance_payterm_art94(
 pay_days:int,
 accepted_pct_bps:int,
@@ -104,6 +105,7 @@ ensures result>=90310&&result<=100313
 (accepted_pct_bps>0&&accepted_pct_bps<10000&&is_partial_allowed==1&&is_signed_in_eis==1?100311:
 (is_signed_in_eis==1&&is_eis_el_act==1&&pay_days<=7&&accepted_pct_bps==10000?100312:100313))))))));
 
+/// Tender: ts amend term combined art95 over 9 parameters returning int.
 fn ts_amend_term_combined_art95(
 action_mode:int,
 delta_pct_bps:int,
@@ -125,6 +127,7 @@ ensures result>=90470&&result<=100473
 (action_mode==1?100471:
 (is_price_decrease_only==0&&((is_construction==0&&delta_pct_bps>1000)||(is_construction==1&&delta_pct_bps>3000))?90475:
 (is_price_decrease_only==1?100472:100473))))))));
+/// Tender: ts amendment thresholds art95 over 9 parameters returning int.
 fn ts_amendment_thresholds_art95(
 law_mode:int,
 delta_pct_bps:int,
@@ -147,6 +150,7 @@ ensures result>=90390&&result<=100393
 (law_mode==1?100391:
 (is_construction_work==1&&delta_pct_bps>1000?100392:100393))))))));
 
+/// Tender: ts antidumping 25pct art37 over 9 parameters returning int.
 fn ts_antidumping_25pct_art37(
 nmck_tier:int,
 drop_bps:int,
@@ -169,6 +173,7 @@ ensures result>=90620&&result<=100623
 (rnp_clean==0?90626:
 (nmck_tier==2?100621:
 (has_1_5x_sec==1?100622:100623)))))))));
+/// Tender: ts antidumping 44fz over 9 parameters returning int.
 fn ts_antidumping_44fz(
 nmck_k:int,
 bid_drop_bps:int,
@@ -190,6 +195,7 @@ ensures result>=90240&&result<=100243
 (has_enhanced_sec==1&&sec_mult_bps<15000?90245:
 (has_enhanced_sec==0?100241:
 (is_advance_zero==1?100243:100242))))))));
+/// Tender: ts antidumping goodfaith art37 over 9 parameters returning int.
 fn ts_antidumping_goodfaith_art37(
 price_drop_bps:int,
 good_faith_contracts:int,
@@ -211,6 +217,7 @@ ensures result>=90340&&result<=100343
 (has_15x_security==1?100342:
 (good_faith_contracts<3?90344:
 (max_prev_pct_bps<2000||has_penalties_in_3y==1?90345:100341))))))));
+/// Tender: ts audit control art99 101 over 9 parameters returning int.
 fn ts_audit_control_art99_101(
 control_body:int,
 presc_days_left:int,
@@ -233,6 +240,7 @@ ensures result>=90450&&result<=100453
 (has_prescription==1&&is_prescription_executed==1?100451:
 (control_body==0?100452:100453))))))));
 
+/// Tender: ts bank guarantee over 9 parameters returning int.
 fn ts_bank_guarantee(
 bg_amount_rub_k:int,
 req_amount_rub_k:int,
@@ -257,6 +265,7 @@ ensures result>=90160&&result<=100163
 (bg_amount_rub_k*10>=req_amount_rub_k*11?100162:
 (bank_rating_high==1&&fee_bps<=250?100161:100160))))))))));
 
+/// Tender: ts bid sec spec acct art44 over 9 parameters returning int.
 fn ts_bid_sec_spec_acct_art44(
 sec_mode:int,
 sec_rate_bps:int,
@@ -281,6 +290,7 @@ ensures result>=90580&&result<=100583
 (is_bid_withdrawn_on_time==1&&block_status==2?100581:
 (block_status==2?100582:100583))))))))));
 
+/// Tender: ts claims reserves over 9 parameters returning int.
 fn ts_claims_reserves(
 claim_amount_rub_k:int,
 reserve_rub_k:int,
@@ -302,6 +312,7 @@ ensures result>=90210&&result<=100213
 (reserve_rub_k<claim_amount_rub_k&&has_force_majeure==0&&liability_cap_present==0?90212:
 (settlement_offered==1?100212:
 (reserve_rub_k>=claim_amount_rub_k?100211:100213))))))));
+/// Tender: ts contract amend 10pct fm art95 over 9 parameters returning int.
 fn ts_contract_amend_10pct_fm_art95(
 amend_kind:int,
 delta_price_bps:int,
@@ -325,6 +336,7 @@ ensures result>=90720&&result<=100723
 (amend_kind==1?100720:
 (amend_kind==2?100722:
 (amend_kind==3?100723:100721))))))))));
+/// Tender: ts contract amend term art95 over 9 parameters returning int.
 fn ts_contract_amend_term_art95(
 ct_mode:int,
 delta_bps:int,
@@ -348,6 +360,7 @@ ensures result>=90880&&result<=100883
 (ct_mode==2?100883:
 (ct_mode==1&&is_cured_in_10d==1?100882:
 (ct_mode==1?100881:100880))))))))));
+/// Tender: ts contract amend term v2 art95 over 9 parameters returning int.
 fn ts_contract_amend_term_v2_art95(
 action_code:int,
 price_delta_bps:int,
@@ -372,6 +385,7 @@ ensures result>=90560&&result<=100563
 (action_code==3&&is_violation_cured==1?100560:
 (action_code==3?100561:
 (action_code==2?100562:100563)))))))))));
+/// Tender: ts contract amendment art95 over 9 parameters returning int.
 fn ts_contract_amendment_art95(
 price_delta_bps:int,
 qty_delta_bps:int,
@@ -393,6 +407,7 @@ ensures result>=90290&&result<=100293
 (is_price_decrease_only==1&&is_essential_term_changed==0?100290:
 (is_construction_30pct==1&&price_delta_bps<=3000?100291:
 (price_delta_bps<=1000&&qty_delta_bps<=1000&&is_essential_term_changed==0?100292:100293))))))));
+/// Tender: ts contract execution over 9 parameters returning int.
 fn ts_contract_execution(
 price_rub_k:int,
 delay_days:int,
@@ -420,6 +435,7 @@ pen_idx>=300000?
 (pen_idx>=150000?100126:
 (pen_idx>=30000?100125:100127)))))));
 
+/// Tender: ts contract sec ad art37 96 over 9 parameters returning int.
 fn ts_contract_sec_ad_art37_96(
 price_drop_bps:int,
 base_sec_bps:int,
@@ -441,6 +457,7 @@ ensures result>=90410&&result<=100413
 (provided_sec_bps<base_sec_bps?90415:
 (price_drop_bps>=2500&&provided_sec_bps*2>=base_sec_bps*3?100411:
 (price_drop_bps>=2500&&has_good_faith_3y==1?100412:100413))))))));
+/// Tender: ts contract sec ad ig art96 37 over 9 parameters returning int.
 fn ts_contract_sec_ad_ig_art96_37(
 sec_type:int,
 price_drop_bps:int,
@@ -463,6 +480,7 @@ ensures result>=90510&&result<=100513
 (price_drop_bps>=2500&&is_nmck_over_15m==0&&sec_1_5x_satisfied==0&&has_goodfaith_3_contracts==0?90515:
 (provided_sec_bps<500?90516:
 (price_drop_bps>=2500?100512:100513)))))))));
+/// Tender: ts contract sec guar art96 over 9 parameters returning int.
 fn ts_contract_sec_guar_art96(
 sec_kind:int,
 base_sec_bps:int,
@@ -486,6 +504,7 @@ ensures result>=90740&&result<=100742
 (sec_kind==1&&has_deposit_received==0?90746:
 (sec_kind==1?100741:100740)))))))));
 
+/// Tender: ts contract sec term 1 5x art96 over 9 parameters returning int.
 fn ts_contract_sec_term_1_5x_art96(
 sec_kind:int,
 ig_tail_days:int,
@@ -509,6 +528,7 @@ ensures result>=90600&&result<=100603
 (is_dumping_25pct==0&&is_stage_release_ok==0?90606:
 (is_dumping_25pct==1?100602:100603)))))))));
 
+/// Tender: ts contract terms escrow art34 35 over 9 parameters returning int.
 fn ts_contract_terms_escrow_art34_35(
 support_mode:int,
 stage_count:int,
@@ -532,6 +552,7 @@ ensures result>=90550&&result<=100552
 (support_mode>0&&is_special_account_open==0?90558:
 (support_mode==0?100550:
 (support_mode==1?100551:100552))))))))));
+/// Tender: ts counterparty antitrust over 9 parameters returning int.
 fn ts_counterparty_antitrust(
 court_claims_count:int,
 win_rate_pct:int,
@@ -554,6 +575,7 @@ ensures result>=90170&&result<=100173
 (court_claims_count>=5||shared_signals_score>=15?100172:
 (in_rnp_history==1||court_claims_count>=1||win_rate_pct>=70?100171:
 (shared_signals_score==0&&win_rate_pct<=60?100173:100170)))))))));
+/// Tender: ts econtest weights 100 2d art48 over 9 parameters returning int.
 fn ts_econtest_weights_100_2d_art48(
 proc_mode:int,
 price_weight_pct:int,
@@ -578,6 +600,7 @@ ensures result>=90700&&result<=100703
 (proc_mode==1?100700:
 (proc_mode==2?100702:100701))))))))));
 
+/// Tender: ts eis acceptance pay art94 over 9 parameters returning int.
 fn ts_eis_acceptance_pay_art94(
 acceptance_days:int,
 pay_days:int,
@@ -600,6 +623,7 @@ ensures result>=90430&&result<=100433
 (is_partial_stage_ok==1?100431:
 (is_electronic_eis==1?100432:100433))))))));
 
+/// Tender: ts eis expertise pay v2 art94 over 9 parameters returning int.
 fn ts_eis_expertise_pay_v2_art94(
 doc_stage:int,
 pay_elapsed_bdays:int,
@@ -623,6 +647,7 @@ ensures result>=90520&&result<=100523
 (doc_stage==1||doc_stage==2?100521:
 (is_paid_in_full==1&&is_penalty_offset_applied==1?100522:100523)))))))));
 
+/// Tender: ts failed proc 0 1 10d art52 over 9 parameters returning int.
 fn ts_failed_proc_0_1_10d_art52(
 valid_bid_count:int,
 ext_days:int,
@@ -647,6 +672,7 @@ ensures result>=90710&&result<=100713
 (outcome_mode==3?100710:
 (outcome_mode==0?100711:
 (outcome_mode==1?100712:100713)))))))))));
+/// Tender: ts fas complaint art105 over 9 parameters returning int.
 fn ts_fas_complaint_art105(
 days_after_protocol:int,
 complaint_stage:int,
@@ -668,6 +694,7 @@ ensures result>=90330&&result<=100333
 (complaint_stage==0&&is_special_prequal_ok==1?100330:
 (complaint_stage==1&&participant_type==1?100331:
 (complaint_stage==2&&participant_type==1?100332:100333))))))));
+/// Tender: ts import substitution over 9 parameters returning int.
 fn ts_import_substitution(
 localization_pct:int,
 min_loc_pct:int,
@@ -689,6 +716,7 @@ ensures result>=90220&&result<=100223
 (localization_pct<min_loc_pct?90225:
 (in_minpromtorg_reg==1&&radio_electronic_level1==1?100223:
 (regime_mode==3&&is_eaeu_origin==1&&(in_minpromtorg_reg==1||has_st1_cert==1)?100222:100220))))))));
+/// Tender: ts indep guarantee 1005 over 9 parameters returning int.
 fn ts_indep_guarantee_1005(
 extra_term_days:int,
 payout_days:int,
@@ -710,6 +738,7 @@ ensures result>=90380&&result<=100383
 (payout_days==0||payout_days>10||has_unconditional_clause==0||has_penalty_clause_ok==0?90385:
 (is_bid_security_mode==1?100381:
 (guarantee_pct_bps>=3000?100382:100383))))))));
+/// Tender: ts indep guarantee art45 over 9 parameters returning int.
 fn ts_indep_guarantee_art45(
 tail_days:int,
 amount_bps:int,
@@ -732,6 +761,7 @@ ensures result>=90260&&result<=100263
 (is_contract_sec==1&&has_auto_indisputable==1?100262:
 (is_contract_sec==0&&claim_pay_days<=5?100261:100260))))))));
 
+/// Tender: ts logistics sla over 9 parameters returning int.
 fn ts_logistics_sla(
 transit_days:int,
 contract_days:int,
@@ -755,6 +785,7 @@ winter_season_risk==1&&buf<5?90195:
 (distance_km<500&&transit_days<=3&&buf>=1?100193:
 (buf>=7&&carrier_sla_verified==1?100191:
 (buf>=2&&cargo_insured==1&&carrier_sla_verified==1&&winter_season_risk==0?100192:100190))))))));
+/// Tender: ts score lot over (margin_bps, nmck_rub_k, bid_sec_bps, contract_sec_bps) returning int.
 fn ts_score_lot(
 margin_bps:int,
 nmck_rub_k:int,
@@ -771,6 +802,7 @@ let s_pts=bid_sec_bps<=100&&contract_sec_bps<=1000?30:
 let total=m_pts+n_pts+s_pts in
 margin_bps<500?100070:
 (total>=85?100073:(total>=65?100072:100071)));
+/// Tender: ts nat regime priority art14 over 9 parameters returning int.
 fn ts_nat_regime_priority_art14(
 regime_mode:int,
 eaeu_bids_count:int,
@@ -792,6 +824,7 @@ ensures result>=90370&&result<=100373
 (regime_mode==2&&eaeu_bids_count>=1&&(is_bid_eaeu==0||has_registry_entry==0)?90373:
 (is_bid_eaeu==1&&has_country_decl==0?90374:
 (regime_mode==3&&is_bid_eaeu==1&&pref_delta_bps>=1500?100372:100373))))))));
+/// Tender: ts nat regime quotas art14 over 9 parameters returning int.
 fn ts_nat_regime_quotas_art14(
 rule_type:int,
 achieved_share_bps:int,
@@ -813,6 +846,7 @@ ensures result>=90480&&result<=100483
 (rule_type==3&&has_eis_annual_report==0?90485:
 (rule_type==3&&achieved_share_bps<required_quota_bps&&has_quota_justification==0?90484:
 (rule_type==3&&achieved_share_bps<required_quota_bps?100482:100483))))))));
+/// Tender: ts nat regime second out art14 over 9 parameters returning int.
 fn ts_nat_regime_second_out_art14(
 nr_mode:int,
 eaeu_bids_count:int,
@@ -836,6 +870,7 @@ ensures result>=90820&&result<=100822
 (nr_mode==2&&is_eaeu_origin==1&&has_origin_cert_ok==0?90824:
 (nr_mode==2&&is_eaeu_origin==1?100821:
 (nr_mode==1?100822:100820))))))))));
+/// Tender: ts national regime 1875 over 9 parameters returning int.
 fn ts_national_regime_1875(
 origin_share_bps:int,
 min_share_bps:int,
@@ -858,6 +893,7 @@ ensures result>=90280&&result<=100283
 ((regime_type==1&&has_minpromtorg_permit==1)||(regime_type==2&&is_foreign_origin==1&&has_ru_competing_bid==0)?100281:
 (regime_type==3&&is_foreign_origin==0?100282:
 (in_rpp_registry==1&&has_reg_number==1&&origin_share_bps>=min_share_bps?100283:100280)))))))));
+/// Tender: ts nmck calc art22 over 9 parameters returning int.
 fn ts_nmck_calc_art22(
 method_code:int,
 variation_coeff_bps:int,
@@ -880,6 +916,7 @@ ensures result>=90541&&result<=100542
 (method_code==4&&has_inflation_adj==0?90548:
 (method_code==0&&is_identical_goods==1?100540:
 (method_code==0?100541:100542)))))))));
+/// Tender: ts notice bid reject art42 43 48 over 9 parameters returning int.
 fn ts_notice_bid_reject_art42_43_48(
 proc_type:int,
 notice_lead_days:int,
@@ -903,6 +940,7 @@ ensures result>=90530&&result<=100530
 (reject_code==3?90538:
 (reject_code==4?90539:
 (reject_code==5?90540:100530))))))))));
+/// Tender: ts notice clarif 7 15 3 2d art42 48 over 9 parameters returning int.
 fn ts_notice_clarif_7_15_3_2d_art42_48(
 proc_mode:int,
 lead_days:int,
@@ -926,6 +964,7 @@ ensures result>=90800&&result<=100802
 (has_notice_amend==1&&has_deadline_ext_ok==0?90807:
 (has_clarif_req==1?100801:
 (has_notice_amend==1?100802:100800))))))))));
+/// Tender: ts notice clarif art42 49 50 over 9 parameters returning int.
 fn ts_notice_clarif_art42_49_50(
 proc_type:int,
 notice_days:int,
@@ -947,6 +986,7 @@ ensures result>=90420&&result<=100423
 (proc_type==2?100420:
 (has_clarif_request==1?100421:
 (is_notice_amended==1?100422:100423))))))));
+/// Tender: ts penalty 1042 delay art34 over 9 parameters returning int.
 fn ts_penalty_1042_delay_art34(
 penalty_kind:int,
 delay_days:int,
@@ -968,6 +1008,7 @@ ensures result>=90610&&result<=100613
 (penalty_kind>=2&&fine_rate_bps>1000?90614:
 (penalty_kind>=2&&is_smp_contract==1&&fine_rate_bps>100?90615:
 (is_writeoff_eligible_783==1&&fine_rate_bps<=500?100612:100613))))))));
+/// Tender: ts penalty 1042 tiers over 9 parameters returning int.
 fn ts_penalty_1042_tiers(
 contract_tier:int,
 delay_days:int,
@@ -989,6 +1030,7 @@ ensures result>=90360&&result<=100363
 (is_supplier_breach==1&&is_smp_contract==1&&penalty_bps>500?90364:
 (penalty_bps<=500&&is_price_increase_bid==0&&delay_days==0?100362:
 (is_supplier_breach==0&&delay_days==0&&penalty_bps<=500?100363:90365))))))));
+/// Tender: ts penalty delay calc over 9 parameters returning int.
 fn ts_penalty_delay_calc(
 delay_days:int,
 penalty_bps:int,
@@ -1010,6 +1052,7 @@ ensures result>=90250&&result<=100253
 (is_partial_delivery==1&&delay_days>0&&penalty_bps==0?90255:
 (debt_disputed==1&&penalty_bps>=500?90253:
 (writeoff_eligible==1&&penalty_bps<=500?100252:100253))))))));
+/// Tender: ts penalty fine 1042 keyrate art34 over 9 parameters returning int.
 fn ts_penalty_fine_1042_keyrate_art34(
 penalty_kind:int,
 key_rate_bps:int,
@@ -1032,6 +1075,7 @@ ensures result>=90790&&result<=100792
 (penalty_kind!=0&&has_debt_gt_penalty==0?90795:
 (has_writeoff_783_ok==1?100792:100790))))))));
 
+/// Tender: ts portfolio budget over 9 parameters returning int.
 fn ts_portfolio_budget(
 total_locked_rub_k:int,
 new_lot_sec_rub_k:int,
@@ -1058,6 +1102,7 @@ used>budget_limit_rub_k?
 fn ts_proc_ext_tpl4(b:int,mc:int,s1:int,s0:int,m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
 =m>2||t>120||s>10000?b:(t<1||t>60?b+1:((m==mc&&s<s1)||(m!=mc&&s<s0)?b+2:(f0==0?b+3:(f1==0?b+4:(f2==0?b+5:(f3==0||f4==0?b+6:(q==0?b+7:(m==2?b+10002:(m==1?b+10001:b+10000)))))))));
 
+/// Tender: ts procurement compliance over 9 parameters returning int.
 fn ts_procurement_compliance(
 regime:int,
 nmck_rub_k:int,
@@ -1080,6 +1125,7 @@ ensures result>=90100&&result<=100103
 (regime==1&&is_smp_sonko==1&&sec_exempt_smp==1?100102:
 (nat_regime_code==3&&is_origin_ru_eaeu==1?100101:100100))))))));
 
+/// Tender: ts public discussion 2b art20 over 9 parameters returning int.
 fn ts_public_discussion_2b_art20(
 pd_mode:int,
 nmck_bln:int,
@@ -1103,6 +1149,7 @@ ensures result>=91020&&result<=101022
 (pd_mode==2?101022:
 (nmck_bln>=2?101021:101020)))))))));
 
+/// Tender: ts risk matrix over 5 parameters returning int.
 fn ts_risk_matrix(
 delivery_days:int,
 penalty_bps:int,
@@ -1120,6 +1167,7 @@ let adv_bonus=has_advance==1?1:0 in
 let raw=d_risk+p_risk+s_risk in
 let net=raw>adv_bonus?raw-adv_bonus:0 in
 net>=4?100083:(net>=3?100082:(net>=1?100081:100080)));
+/// Tender: ts rnp blacklist 2y 20wd art104 over 9 parameters returning int.
 fn ts_rnp_blacklist_2y_20wd_art104(
 rnp_ground:int,
 days_since_event_wd:int,
@@ -1142,6 +1190,7 @@ ensures result>=90760&&result<=100762
 (has_fas_decision==0?90764:
 (months_in_rnp>=24?90765:
 (has_valid_court_stay==1?90766:90767)))))))));
+/// Tender: ts security release art96 over 9 parameters returning int.
 fn ts_security_release_art96(
 sec_rate_bps:int,
 return_days:int,
@@ -1163,6 +1212,7 @@ ensures result>=90300&&result<=100303
 (is_obligation_done==1&&has_active_claim==1&&warranty_sec_bps>0?90305:
 (is_obligation_done==1&&is_money_deposit==1&&has_active_claim==0?100301:
 (warranty_sec_bps>0&&has_active_claim==0?100302:100303))))))));
+/// Tender: ts single supplier art93 over 9 parameters returning int.
 fn ts_single_supplier_art93(
 basis_code:int,
 amount_k_rub:int,
@@ -1185,6 +1235,7 @@ ensures result>=90460&&result<=100463
 (basis_code==3?100461:
 (basis_code==0&&is_electronic_shelf==1?100462:100463))))))));
 
+/// Tender: ts tax accounting audit over 9 parameters returning int.
 fn ts_tax_accounting_audit(
 vat_gap_bps:int,
 egrul_age_months:int,
@@ -1208,6 +1259,7 @@ ensures result>=90180&&result<=100183
 (vat_payer_active==0&&vat_gap_bps==0&&egrul_age_months>=12?100183:
 (vat_gap_bps==0&&tax_burden_bps>=800&&egrul_age_months>=36?100182:
 (vat_gap_bps<=50&&egrul_age_months>=24&&vat_payer_active==1?100181:100180))))))))));
+/// Tender: ts uis disabled smp art28 30 over 9 parameters returning int.
 fn ts_uis_disabled_smp_art28_30(
 pref_group:int,
 price_pref_bps:int,
@@ -1229,6 +1281,7 @@ ensures result>=90490&&result<=100493
 (is_nmck_over_20m==1&&has_subcontract_clause==0?90494:
 (smp_sgoz_share_bps<2500||is_eis_smp_report_ok==0?90495:
 (is_nmck_over_20m==1?100492:100493))))))));
+/// Tender: ts unified req rnp art31 over 9 parameters returning int.
 fn ts_unified_req_rnp_art31(
 tax_debt_rub_k:int,
 balance_25pct_k:int,
@@ -1250,6 +1303,7 @@ ensures result>=90400&&result<=100403
 (is_rnp_check_required==0&&rnp_months_left>0?100401:
 (tax_debt_rub_k==0&&rnp_months_left==0?100400:
 (tax_debt_rub_k>0?100402:100403))))))));
+/// Tender: ts unified req rnp v2 art31 over 9 parameters returning int.
 fn ts_unified_req_rnp_v2_art31(
 participant_type:int,
 tax_debt_bps:int,
@@ -1275,6 +1329,7 @@ ensures result>=90500&&result<=100502
 (extra_req_required==1?100501:
 (tax_debt_bps>0?100502:100500)))))))))));
 
+/// Tender: ts unilateral termination art95 over 9 parameters returning int.
 fn ts_unilateral_termination_art95(
 days_since_notice:int,
 violation_severity:int,
@@ -1296,6 +1351,7 @@ ensures result>=90320&&result<=100323
 (days_since_notice<10?100321:
 (is_customer_initiated==1&&rnp_send_days>2?90324:
 (is_customer_initiated==1?100322:100323))))))));
+/// Tender: ts warranty tco over 9 parameters returning int.
 fn ts_warranty_tco(
 repair_sla_hours:int,
 max_sla_hours:int,
@@ -2115,6 +2171,7 @@ fn ts_r6_disp_3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lowe
 
 
 node(TenderIngress)
+/// Tender: ts engine v28 over 6 parameters returning int.
 fn ts_engine_v28(
 category:int,
 a:int,

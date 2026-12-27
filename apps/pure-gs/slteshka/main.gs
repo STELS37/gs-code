@@ -46,6 +46,7 @@ fn slt_pick_gate_v3(cur:int, gid:int, code:int, limit:int) -> int =
 // Parity with slteshka_tenant_rbac_gate.gs
 // Return: 0 = ALLOW, 1..6 = DENY reason code
 
+/// Slteshka: slt rbac eval over 7 parameters returning int.
 fn slt_rbac_eval(
   same_tenant:int,
   valid_ids:int,
@@ -70,6 +71,7 @@ fn slt_rbac_eval(
 // Parity with slteshka_idempotency_replay.gs and slteshka_rate_limit_quota.gs
 // Return: 0 = ALLOW, >0 = DENY reason code
 
+/// Slteshka: slt quota eval over 6 parameters returning int.
 fn slt_quota_eval(
   used_count:int,
   req_cost:int,
@@ -89,6 +91,7 @@ fn slt_quota_eval(
 // Parity with slteshka_webhook_hmac_gate.gs and slteshka_approval_quorum_gate.gs
 // Return: 0 = ALLOW, >0 = DENY reason code
 
+/// Slteshka: slt quorum eval over 6 parameters returning int.
 fn slt_quorum_eval(
   expired:int,
   has_veto:int,
@@ -1930,6 +1933,7 @@ fn slt_eval_d109_d128_g159(g1:int, g5:int, g9:int) -> int
 // + Domain 55 (container seccomp-bpf syscall allowlist & userns rootless lock, v26_word bits 34..36, 670100..670300)
 // + Domain 56 (confidential-computing remote-attestation quote freshness & measurement pin, v26_word bits 37..39, 680100..680300)
 
+/// Slteshka: slt eval v10 v15 over 6 parameters returning int.
 fn slt_eval_v10_v15(
   v10_word:int,
   v10_lo:int,
@@ -1951,6 +1955,7 @@ fn slt_eval_v10_v15(
   let p29 = p28 != 0 ? p28 : (v14_word >= 33554432 ? slt_eval_d29_sbom_prov(v14_word) : 0) in
   p29 != 0 ? p29 : (v14_word >= 33554432 ? slt_eval_d30_syscall_priv(v14_word) : 0);
 
+/// Slteshka: slt eval d13 d18 over 5 parameters returning int.
 fn slt_eval_d13_d18(
   rbac_word:int,
   quota_webhook_word:int,
@@ -1965,6 +1970,7 @@ fn slt_eval_d13_d18(
   let p17 = p16 != 0 ? p16 : (g9_12 >= 33554432 ? slt_eval_d17_cfg_drift(g9_12) : 0) in
   p17 != 0 ? p17 : (g9_12 >= 33554432 ? slt_eval_d18_bruteforce(g9_12) : 0);
 
+/// Slteshka: slt eval v16 v37 over 18 parameters returning int.
 fn slt_eval_v16_v37(
   v16_word:int, v16_lo:int,
   v18_word:int, v18_lo:int,
@@ -2442,6 +2448,7 @@ fn slt_eval_d143_d150_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, 
                 (v24 >= 4611686018427387904 ? 1620100 : 0))))))));
 
 
+/// Slteshka: slteshka security engine v57 over zero arguments.
 fn slteshka_security_engine_v57(
   rbac_word:int,
   quota_webhook_word:int,
@@ -3030,6 +3037,7 @@ fn slt_v102_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:in
       prev;
 
 node(SecurityIngress)
+/// Slteshka: slteshka security engine v102 over zero arguments.
 fn slteshka_security_engine_v102(
   rbac_word:int,
   quota_webhook_word:int,

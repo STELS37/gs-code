@@ -645,6 +645,7 @@ claim_contract_bad(record_type, status, proof_failed, elf_flags, ancestor_count,
 (let _r4 = proto75_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _r4 != 0 ? _r4 :
 (let _rchk = proto_chk_40_146(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10) in _rchk != 0 ? _rchk : proto183_check(record_type, status, proof_failed, elf_flags, ancestor_count, seq, p7, p8, p9, p10)))))))))));
 node(VerifyEntry)
+/// Ledger: verify ledger record v74 over zero arguments.
 fn verify_ledger_record_v74(
 record_type:int,
 seq:int,
