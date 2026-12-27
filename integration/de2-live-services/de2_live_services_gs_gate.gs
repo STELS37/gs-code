@@ -6,20 +6,30 @@
 // Uses lstat + O_NOFOLLOW (131072); never reads secret file contents (.env is lstat-only).
 // Return codes: 0 = OK, 1 = FAIL_INVALID, 2 = FAIL_SYMLINK / usage / unknown target.
 
+/// Return the module-unique salt constant for de2_live_services_gs_gate.
 fn w33_de2_live_s_5_gs_salt() -> int = 133381;
 
+/// Open a path read-only with O_NOFOLLOW via raw Linux syscall.
 effect(openat) fn ls_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Inspect file metadata without following symlinks via lstat syscall.
 effect(fs_ro)  fn ls_lstat(p:int, sb:int) -> int = sys_lstat(p, sb);
+/// Read bytes from an open file descriptor via raw read syscall.
 effect(read)   fn ls_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Write bytes to a file descriptor via raw write syscall.
 effect(write)  fn ls_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Close an open file descriptor via raw close syscall.
 effect(close)  fn ls_close(fd:int) -> int = sys_close(fd);
+/// Allocate an anonymous read-write memory region via mmap syscall.
 effect(mmap)   fn ls_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Read a single byte from buffer memory at the given offset.
 effect(mmap) fn ls_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
+/// Write a single byte into buffer memory and return the next offset.
 effect(mmap) fn ls_put(p:int, i:int, b:int) -> int =
   let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 
+/// Write an unsigned 64-bit integer into memory in little-endian order.
 effect(mmap) fn ls_put_u64(p:int, off:int, v:int) -> int =
   let _0 = buf_set_byte(p, off + 0, v & 255) in
   let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
@@ -31,24 +41,31 @@ effect(mmap) fn ls_put_u64(p:int, off:int, v:int) -> int =
   let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// Read an unsigned 32-bit little-endian integer from memory.
 effect(mmap) fn ls_get_u32_le(p:int, off:int) -> int =
   ls_cb(p, off + 0) |
   (ls_cb(p, off + 1) << 8) |
   (ls_cb(p, off + 2) << 16) |
   (ls_cb(p, off + 3) << 24);
 
+/// Read a signed 64-bit little-endian integer from memory.
 effect(mmap) fn ls_get_i64_le(p:int, off:int) -> int =
   buf_u64(p, off);
 
+/// Check whether an st_mode value denotes a regular file.
 fn is_reg_file(mode:int) -> int = ((mode / 4096) == 8) ? 1 : 0;
+/// Check whether an st_mode value denotes a directory.
 fn is_dir_mode(mode:int) -> int = ((mode / 4096) == 4) ? 1 : 0;
+/// Check whether an st_mode value denotes a symbolic link.
 fn is_symlink_mode(mode:int) -> int = ((mode / 4096) == 10) ? 1 : 0;
 
+/// Validate the return code of a non-following openat syscall.
 fn check_open_rc(fd:int) -> int =
   fd == (0 - 40) ? 2 :
   fd < 0 ? 1 :
   0;
 
+/// Evaluate regular-file mode, size, and open status checks.
 fn eval_reg_check(mode:int, sz:int, salt:int) -> int =
   salt != 133381 ? 3 :
   is_symlink_mode(mode) == 1 ? 2 :
@@ -56,6 +73,7 @@ fn eval_reg_check(mode:int, sz:int, salt:int) -> int =
   sz <= 0 ? 1 :
   0;
 
+/// Evaluate ELF header magic and regular-file validation checks.
 fn eval_elf_check(open_rc:int, mode:int, sz:int, magic_u32:int, n:int, salt:int) -> int =
   salt != 133381 ? 3 :
   open_rc == 2 ? 2 :
@@ -67,12 +85,14 @@ fn eval_elf_check(open_rc:int, mode:int, sz:int, magic_u32:int, n:int, salt:int)
   magic_u32 != 1179403647 ? 1 :
   0;
 
+/// Evaluate directory mode and accessibility validation checks.
 fn eval_dir_check(mode:int, salt:int) -> int =
   salt != 133381 ? 3 :
   is_symlink_mode(mode) == 1 ? 2 :
   is_dir_mode(mode) == 0 ? 1 :
   0;
 
+/// Combine two check status codes preserving the first failure.
 fn combine_rc(a:int, b:int) -> int =
   a == 2 ? 2 :
   b == 2 ? 2 :
@@ -81,6 +101,7 @@ fn combine_rc(a:int, b:int) -> int =
   0;
 
 // 'vpn-pool-manager' (16 bytes)
+/// Write the name string for DE2 live-service target 0.
 effect(mmap) fn ls_tname_0(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7813586406100332662) in
   let _1 = ls_put_u64(p, 8, 8243108361132928301) in
@@ -88,6 +109,7 @@ effect(mmap) fn ls_tname_0(p:int) -> int =
   16 + ((_0 + _1 + _2) & 0);
 
 // '/usr/local/libexec/de2-node-myvpn-gs/vpn-pool-manager-gs' (56 bytes)
+/// Write path 1 for DE2 live-service target 0.
 effect(mmap) fn ls_tp1_0(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7165064483209180463) in
   let _1 = ls_put_u64(p, 8, 8675448462125263969) in
@@ -100,6 +122,7 @@ effect(mmap) fn ls_tp1_0(p:int) -> int =
   56 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'vpn-warp-rules-watchdog' (23 bytes)
+/// Write the name string for DE2 live-service target 1.
 effect(mmap) fn ls_tname_1(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 8102645844084158582) in
   let _1 = ls_put_u64(p, 8, 8587646943913931309) in
@@ -114,6 +137,7 @@ effect(mmap) fn ls_tname_1(p:int) -> int =
   23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 // '/usr/local/libexec/de2-myvpn-watchdogs-gs/vpn_warp_rules_watchdog.elf' (69 bytes)
+/// Write path 1 for DE2 live-service target 1.
 effect(mmap) fn ls_tp1_1(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7165064483209180463) in
   let _1 = ls_put_u64(p, 8, 8675448462125263969) in
@@ -132,6 +156,7 @@ effect(mmap) fn ls_tp1_1(p:int) -> int =
   69 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
 
 // 'xray-socks-pool-prepare' (23 bytes)
+/// Write the name string for DE2 live-service target 2.
 effect(mmap) fn ls_tname_2(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7165072171316900472) in
   let _1 = ls_put_u64(p, 8, 3273113553605587819) in
@@ -146,6 +171,7 @@ effect(mmap) fn ls_tname_2(p:int) -> int =
   23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 // '/usr/local/libexec/xray-socks-pool.py' (37 bytes)
+/// Write path 1 for DE2 live-service target 2.
 effect(mmap) fn ls_tp1_2(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7165064483209180463) in
   let _1 = ls_put_u64(p, 8, 8675448462125263969) in
@@ -160,6 +186,7 @@ effect(mmap) fn ls_tp1_2(p:int) -> int =
   37 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 // 'universal-search-provider-probe' (31 bytes)
+/// Write the name string for DE2 live-service target 3.
 effect(mmap) fn ls_tname_3(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7022082024104619637) in
   let _1 = ls_put_u64(p, 8, 7521981565278301548) in
@@ -175,6 +202,7 @@ effect(mmap) fn ls_tname_3(p:int) -> int =
   31 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 
 // '/srv/projects/universal_search_engine/scripts/probe_sources.py' (62 bytes)
+/// Write path 1 for DE2 live-service target 3.
 effect(mmap) fn ls_tp1_3(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 8030604434708001583) in
   let _1 = ls_put_u64(p, 8, 7959320089367635306) in
@@ -193,6 +221,7 @@ effect(mmap) fn ls_tp1_3(p:int) -> int =
   62 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
 
 // '/var/lib/universal-search-provider-probe' (40 bytes)
+/// Write path 2 for DE2 live-service target 3.
 effect(mmap) fn ls_tp2_3(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7091318039309809199) in
   let _1 = ls_put_u64(p, 8, 8318823020956120367) in
@@ -203,6 +232,7 @@ effect(mmap) fn ls_tp2_3(p:int) -> int =
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // 'webchat-provider' (16 bytes)
+/// Write the name string for DE2 live-service target 4.
 effect(mmap) fn ls_tname_4(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 3275349929977079159) in
   let _1 = ls_put_u64(p, 8, 8243105097092919920) in
@@ -210,6 +240,7 @@ effect(mmap) fn ls_tname_4(p:int) -> int =
   16 + ((_0 + _1 + _2) & 0);
 
 // '/srv/projects/webchat-provider/router/webchat_router.py' (55 bytes)
+/// Write path 1 for DE2 live-service target 4.
 effect(mmap) fn ls_tp1_4(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 8030604434708001583) in
   let _1 = ls_put_u64(p, 8, 7311364692979705194) in
@@ -228,6 +259,7 @@ effect(mmap) fn ls_tp1_4(p:int) -> int =
   55 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
 
 // '/etc/webchat-provider/webchat-provider.env' (42 bytes)
+/// Write path 2 for DE2 live-service target 4.
 effect(mmap) fn ls_tp2_4(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7090204233780454703) in
   let _1 = ls_put_u64(p, 8, 8030604426083395683) in
@@ -240,6 +272,7 @@ effect(mmap) fn ls_tp2_4(p:int) -> int =
   42 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'webchat-ds2api' (14 bytes)
+/// Write the name string for DE2 live-service target 5.
 effect(mmap) fn ls_tname_5(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 3275349929977079159) in
   let _1 = ls_put(p, 8, 100) in
@@ -252,6 +285,7 @@ effect(mmap) fn ls_tname_5(p:int) -> int =
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // '/srv/projects/webchat-provider/ds2api/ds2api' (44 bytes)
+/// Write path 1 for DE2 live-service target 5.
 effect(mmap) fn ls_tp1_5(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 8030604434708001583) in
   let _1 = ls_put_u64(p, 8, 7311364692979705194) in
@@ -266,6 +300,7 @@ effect(mmap) fn ls_tp1_5(p:int) -> int =
   44 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 // '/etc/webchat-provider/webchat-provider.env' (42 bytes)
+/// Write path 2 for DE2 live-service target 5.
 effect(mmap) fn ls_tp2_5(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7090204233780454703) in
   let _1 = ls_put_u64(p, 8, 8030604426083395683) in
@@ -278,6 +313,7 @@ effect(mmap) fn ls_tp2_5(p:int) -> int =
   42 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'webchat-qwen2api' (16 bytes)
+/// Write the name string for DE2 live-service target 6.
 effect(mmap) fn ls_tname_6(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 3275349929977079159) in
   let _1 = ls_put_u64(p, 8, 7597679440602429297) in
@@ -285,6 +321,7 @@ effect(mmap) fn ls_tname_6(p:int) -> int =
   16 + ((_0 + _1 + _2) & 0);
 
 // '/srv/projects/webchat-provider/qwen2api/qwen2api-linux-x64' (58 bytes)
+/// Write path 1 for DE2 live-service target 6.
 effect(mmap) fn ls_tp1_6(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 8030604434708001583) in
   let _1 = ls_put_u64(p, 8, 7311364692979705194) in
@@ -299,6 +336,7 @@ effect(mmap) fn ls_tp1_6(p:int) -> int =
   58 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 // '/etc/webchat-provider/webchat-provider.env' (42 bytes)
+/// Write path 2 for DE2 live-service target 6.
 effect(mmap) fn ls_tp2_6(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7090204233780454703) in
   let _1 = ls_put_u64(p, 8, 8030604426083395683) in
@@ -311,6 +349,7 @@ effect(mmap) fn ls_tp2_6(p:int) -> int =
   42 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'tender-backend' (14 bytes)
+/// Write the name string for DE2 live-service target 7.
 effect(mmap) fn ls_tname_7(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7074436369471137140) in
   let _1 = ls_put(p, 8, 97) in
@@ -323,6 +362,7 @@ effect(mmap) fn ls_tname_7(p:int) -> int =
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // '/srv/projects/tender/backend/app/main.py' (40 bytes)
+/// Write path 1 for DE2 live-service target 7.
 effect(mmap) fn ls_tp1_7(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 8030604434708001583) in
   let _1 = ls_put_u64(p, 8, 7310520268049573226) in
@@ -333,6 +373,7 @@ effect(mmap) fn ls_tp1_7(p:int) -> int =
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // '/srv/projects/tender/backend' (28 bytes)
+/// Write path 2 for DE2 live-service target 7.
 effect(mmap) fn ls_tp2_7(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 8030604434708001583) in
   let _1 = ls_put_u64(p, 8, 7310520268049573226) in
@@ -345,6 +386,7 @@ effect(mmap) fn ls_tp2_7(p:int) -> int =
   28 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'target=' (7 bytes)
+/// Write the literal "target=" prefix string into the output buffer.
 effect(mmap) fn ls_s_target(p:int) -> int =
   let _0 = ls_put(p, 0, 116) in
   let _1 = ls_put(p, 1, 97) in
@@ -357,6 +399,7 @@ effect(mmap) fn ls_s_target(p:int) -> int =
   7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // ' status=OK rc=0\n' (16 bytes)
+/// Write the literal "OK" status token into the output buffer.
 effect(mmap) fn ls_s_ok(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 4428012001347007264) in
   let _1 = ls_put_u64(p, 8, 734154236587166543) in
@@ -364,6 +407,7 @@ effect(mmap) fn ls_s_ok(p:int) -> int =
   16 + ((_0 + _1 + _2) & 0);
 
 // ' status=FAIL_INVALID rc=1\n' (26 bytes)
+/// Write the invalid-file status label into the output buffer.
 effect(mmap) fn ls_s_finv(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 4428012001347007264) in
   let _1 = ls_put_u64(p, 8, 6218988809095823686) in
@@ -374,6 +418,7 @@ effect(mmap) fn ls_s_finv(p:int) -> int =
   26 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // ' status=FAIL_SYMLINK rc=2\n' (26 bytes)
+/// Write the symlink-rejected file status label into the output buffer.
 effect(mmap) fn ls_s_fsym(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 4428012001347007264) in
   let _1 = ls_put_u64(p, 8, 5573577682614567238) in
@@ -384,6 +429,7 @@ effect(mmap) fn ls_s_fsym(p:int) -> int =
   26 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // 'suite=de2-live-services-gs ok=' (30 bytes)
+/// Write the "suite=" summary key into the output buffer.
 effect(mmap) fn ls_s_suite(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7306032001455846771) in
   let _1 = ls_put_u64(p, 8, 8299401247562935602) in
@@ -398,6 +444,7 @@ effect(mmap) fn ls_s_suite(p:int) -> int =
   30 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 // ' fail=' (6 bytes)
+/// Write the "fail=" summary key into the output buffer.
 effect(mmap) fn ls_s_fail(p:int) -> int =
   let _0 = ls_put(p, 0, 32) in
   let _1 = ls_put(p, 1, 102) in
@@ -409,6 +456,7 @@ effect(mmap) fn ls_s_fail(p:int) -> int =
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 
 // ' total=8 rc=' (12 bytes)
+/// Write the "total=" summary key into the output buffer.
 effect(mmap) fn ls_s_total(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 4052514405524403232) in
   let _1 = ls_put(p, 8, 32) in
@@ -419,12 +467,14 @@ effect(mmap) fn ls_s_total(p:int) -> int =
   12 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // '\n' (1 bytes)
+/// Write a newline byte into the output buffer.
 effect(mmap) fn ls_s_nl(p:int) -> int =
   let _0 = ls_put(p, 0, 10) in
   let _1 = ls_put(p, 1, 0) in
   1 + ((_0 + _1) & 0);
 
 // '--all' (5 bytes)
+/// Write the CLI mode literal "all" into the scratch buffer.
 effect(mmap) fn ls_s_all(p:int) -> int =
   let _0 = ls_put(p, 0, 45) in
   let _1 = ls_put(p, 1, 45) in
@@ -435,6 +485,7 @@ effect(mmap) fn ls_s_all(p:int) -> int =
   5 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // '--selftest' (10 bytes)
+/// Write the CLI mode literal "selftest" into the scratch buffer.
 effect(mmap) fn ls_s_selftest(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7310580710873705773) in
   let _1 = ls_put(p, 8, 115) in
@@ -443,6 +494,7 @@ effect(mmap) fn ls_s_selftest(p:int) -> int =
   10 + ((_0 + _1 + _2 + _3) & 0);
 
 // '--check' (7 bytes)
+/// Write the CLI mode literal "check" into the scratch buffer.
 effect(mmap) fn ls_s_check(p:int) -> int =
   let _0 = ls_put(p, 0, 45) in
   let _1 = ls_put(p, 1, 45) in
@@ -455,6 +507,7 @@ effect(mmap) fn ls_s_check(p:int) -> int =
   7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // '--file' (6 bytes)
+/// Write the check kind literal "file" into the scratch buffer.
 effect(mmap) fn ls_s_file(p:int) -> int =
   let _0 = ls_put(p, 0, 45) in
   let _1 = ls_put(p, 1, 45) in
@@ -466,6 +519,7 @@ effect(mmap) fn ls_s_file(p:int) -> int =
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 
 // '--elf' (5 bytes)
+/// Write the check kind literal "elf" into the scratch buffer.
 effect(mmap) fn ls_s_elf(p:int) -> int =
   let _0 = ls_put(p, 0, 45) in
   let _1 = ls_put(p, 1, 45) in
@@ -476,6 +530,7 @@ effect(mmap) fn ls_s_elf(p:int) -> int =
   5 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // 'selftest=PASS targets=8\n' (24 bytes)
+/// Write the selftest pass banner string into the output buffer.
 effect(mmap) fn ls_s_st_pass(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 8391162081330357619) in
   let _1 = ls_put_u64(p, 8, 7022273261228609597) in
@@ -484,6 +539,7 @@ effect(mmap) fn ls_s_st_pass(p:int) -> int =
   24 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'selftest=FAIL targets=8\n' (24 bytes)
+/// Write the selftest fail banner string into the output buffer.
 effect(mmap) fn ls_s_st_fail(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 8391162081330357619) in
   let _1 = ls_put_u64(p, 8, 7022273230996063805) in
@@ -492,6 +548,7 @@ effect(mmap) fn ls_s_st_fail(p:int) -> int =
   24 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'unknown_target=' (15 bytes)
+/// Write the unknown-target error prefix into the output buffer.
 effect(mmap) fn ls_s_unk(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 6876565001518935669) in
   let _1 = ls_put(p, 8, 116) in
@@ -505,12 +562,14 @@ effect(mmap) fn ls_s_unk(p:int) -> int =
   15 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 
 // 'file=OK\n' (8 bytes)
+/// Write the file-check OK status string into the output buffer.
 effect(mmap) fn ls_s_fok(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 741773688745781606) in
   let _1 = ls_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
 // 'file=FAIL_INVALID\n' (18 bytes)
+/// Write the file-check invalid message into the output buffer.
 effect(mmap) fn ls_s_finv_m(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 5278577467763485030) in
   let _1 = ls_put_u64(p, 8, 5281668301935173452) in
@@ -520,6 +579,7 @@ effect(mmap) fn ls_s_finv_m(p:int) -> int =
   18 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 // 'file=FAIL_SYMLINK\n' (18 bytes)
+/// Write the file-check symlink message into the output buffer.
 effect(mmap) fn ls_s_fsym_m(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 5278577467763485030) in
   let _1 = ls_put_u64(p, 8, 5641123903353085772) in
@@ -529,6 +589,7 @@ effect(mmap) fn ls_s_fsym_m(p:int) -> int =
   18 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 // 'elf=OK\n' (7 bytes)
+/// Write the ELF-check OK status string into the output buffer.
 effect(mmap) fn ls_s_eok(p:int) -> int =
   let _0 = ls_put(p, 0, 101) in
   let _1 = ls_put(p, 1, 108) in
@@ -541,6 +602,7 @@ effect(mmap) fn ls_s_eok(p:int) -> int =
   7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'elf=FAIL_INVALID\n' (17 bytes)
+/// Write the ELF-check invalid message into the output buffer.
 effect(mmap) fn ls_s_einv_m(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 5496996590116039781) in
   let _1 = ls_put_u64(p, 8, 4920547911383533919) in
@@ -549,6 +611,7 @@ effect(mmap) fn ls_s_einv_m(p:int) -> int =
   17 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'elf=FAIL_SYMLINK\n' (17 bytes)
+/// Write the ELF-check symlink message into the output buffer.
 effect(mmap) fn ls_s_esym_m(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 5496996590116039781) in
   let _1 = ls_put_u64(p, 8, 5426355193092068191) in
@@ -557,6 +620,7 @@ effect(mmap) fn ls_s_esym_m(p:int) -> int =
   17 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'usage: de2_live_services_gs_gate [--all|--selftest|--check <name>|--file <path>|--elf <path>]\n' (94 bytes)
+/// Write CLI usage instructions into the output buffer.
 effect(mmap) fn ls_s_usage(p:int) -> int =
   let _0 = ls_put_u64(p, 0, 7214830810248082293) in
   let _1 = ls_put_u64(p, 8, 6874030601412751973) in
@@ -579,6 +643,7 @@ effect(mmap) fn ls_s_usage(p:int) -> int =
   94 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
 
 
+/// Compare one byte position of two NUL-terminated buffer strings.
 effect(mmap) fn ls_streq_step(ctx:int, i:int) -> int =
   let eq = buf_u64(ctx, 16) in
   eq != 1 ? ctx :
@@ -590,6 +655,7 @@ effect(mmap) fn ls_streq_step(ctx:int, i:int) -> int =
    ca == 0 ? (let _z = ls_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
+/// Compare two NUL-terminated strings in the arena buffer for equality.
 effect(mmap) fn ls_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = ls_mmap_rw(64) in
@@ -600,12 +666,14 @@ effect(mmap) fn ls_streq(a:int, b:int) -> int =
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
 
+/// Advance one byte while computing the length of a NUL-terminated string.
 effect(mmap) fn ls_strlen_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 16) in
   done != 0 ? ctx :
   (let a = buf_u64(ctx, 0) in
    ls_cb(a, i) == 0 ? (let _0 = ls_put_u64(ctx, 8, i) in let _1 = ls_put_u64(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
 
+/// Compute the byte length of a NUL-terminated string in the arena buffer.
 effect(mmap) fn ls_strlen(a:int) -> int =
   a == 0 ? 0 :
   (let ctx = ls_mmap_rw(64) in
@@ -615,20 +683,24 @@ effect(mmap) fn ls_strlen(a:int) -> int =
    let c1 = iterate(ls_strlen_step, 256, ctx + ((_0 + _1 + _2) & 0)) in
    buf_u64(c1, 8));
 
+/// Write a NUL-terminated buffer string to stdout.
 effect(mmap, write) fn ls_emit_cstr(fd:int, p:int) -> int =
   let n = ls_strlen(p) in
   let _w = n > 0 ? ls_write(fd, p, n) : 0 in
   (_w & 0);
 
+/// Write a single ASCII decimal digit to stdout.
 effect(mmap, write) fn ls_emit_digit(fd:int, tmp:int, d:int) -> int =
   let _p = ls_put(tmp, 0, 48 + (d % 10)) in
   let _w = ls_write(fd, tmp, 1) in
   ((_p + _w) & 0);
 
+/// Write a single raw byte from a value to stdout.
 effect(mmap, write) fn ls_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? ls_write(fd, p, n) : 0 in
   (_w & 0);
 
+/// Run a single file, ELF, or directory check on a target path.
 effect(openat, fs_ro, read, close, mmap) fn ls_check_item(path:int, kind:int, sb:int, hdr:int) -> int =
   let lr = ls_lstat(path, sb) in
   lr < 0 ? 1 :
@@ -647,6 +719,7 @@ effect(openat, fs_ro, read, close, mmap) fn ls_check_item(path:int, kind:int, sb
        let m = n > 0 ? ls_get_u32_le(hdr, 0) : 0 in
        eval_elf_check(0, mode_l, sz, m, n, 133381) + ((_z0 + _c) & 0))))));
 
+/// Load the target name string for the given target index.
 effect(mmap) fn ls_load_tname(idx:int, p:int) -> int =
   idx == 0 ? ls_tname_0(p) :
   idx == 1 ? ls_tname_1(p) :
@@ -657,6 +730,7 @@ effect(mmap) fn ls_load_tname(idx:int, p:int) -> int =
   idx == 6 ? ls_tname_6(p) :
   ls_tname_7(p);
 
+/// Execute all configured live-service checks for one target index.
 effect(openat, fs_ro, read, close, mmap) fn ls_check_target(idx:int, pb:int, sb:int, hdr:int) -> int =
   idx == 0 ? (let _p = ls_tp1_0(pb) in ls_check_item(pb + (_p & 0), 1, sb, hdr)) :
   idx == 1 ? (let _p = ls_tp1_1(pb) in ls_check_item(pb + (_p & 0), 1, sb, hdr)) :
@@ -672,6 +746,7 @@ effect(openat, fs_ro, read, close, mmap) fn ls_check_target(idx:int, pb:int, sb:
              (let _p1 = ls_tp1_7(pb) in let r1 = ls_check_item(pb + (_p1 & 0), 0, sb, hdr) in
               let _p2 = ls_tp2_7(pb) in let r2 = ls_check_item(pb + (_p2 & 0), 2, sb, hdr) in combine_rc(r1, r2));
 
+/// Run checks for one target index and print its status line.
 effect(openat, fs_ro, read, write, close, mmap) fn ls_run_target(idx:int, mem:int) -> int =
   let nb = mem + 0 in
   let pb = mem + 256 in
@@ -688,6 +763,7 @@ effect(openat, fs_ro, read, write, close, mmap) fn ls_run_target(idx:int, mem:in
   let _w3 = ls_emit_b(fd, ob, l3) in
   rc + ((_w1 + _w2 + _w3) & 0);
 
+/// Run live-service gate checks across all registered DE2 targets.
 effect(openat, fs_ro, read, write, close, mmap) fn ls_run_all(mem:int) -> int =
   let r0 = ls_run_target(0, mem) in
   let r1 = ls_run_target(1, mem) in
@@ -717,10 +793,12 @@ effect(openat, fs_ro, read, write, close, mmap) fn ls_run_all(mem:int) -> int =
   let _w7 = ls_emit_b(1, ob, l7) in
   mrc + ((_w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7) & 0);
 
+/// Check whether the CLI target argument matches target index idx.
 effect(mmap) fn ls_match_t(arg:int, nb:int, idx:int) -> int =
   let _n = ls_load_tname(idx, nb) in
   ls_streq(arg, nb + (_n & 0));
 
+/// Find the registered DE2 target index matching a CLI argument.
 effect(mmap) fn ls_find_target(arg:int, nb:int) -> int =
   ls_match_t(arg, nb, 0) == 1 ? 0 :
   ls_match_t(arg, nb, 1) == 1 ? 1 :
@@ -732,6 +810,7 @@ effect(mmap) fn ls_find_target(arg:int, nb:int) -> int =
   ls_match_t(arg, nb, 7) == 1 ? 7 :
   (0 - 1);
 
+/// Verify file, ELF, directory, and symlink policy helpers against synthetic inputs.
 fn run_policy_selftest() -> int =
   eval_reg_check(33188, 100, 133381) != 0 ? 1 :
   eval_reg_check(33188, 0, 133381) != 1 ? 1 :
@@ -759,6 +838,7 @@ fn run_policy_selftest() -> int =
   check_open_rc(3) != 0 ? 1 :
   0;
 
+/// Execute the built-in policy selftest suite and print the result.
 effect(mmap, write) fn ls_run_selftest(mem:int) -> int =
   let ob = mem + 1024 in
   let rc = run_policy_selftest() in
@@ -766,12 +846,14 @@ effect(mmap, write) fn ls_run_selftest(mem:int) -> int =
   let _w = ls_emit_b(rc == 0 ? 1 : 2, ob, l) in
   rc + (_w & 0);
 
+/// Print CLI usage help text to stdout.
 effect(mmap, write) fn ls_emit_usage(mem:int) -> int =
   let ob = mem + 1024 in
   let l = ls_s_usage(ob) in
   let _w = ls_emit_b(2, ob, l) in
   2 + (_w & 0);
 
+/// Dispatch CLI arguments across all, check, selftest, and target modes.
 effect(openat, fs_ro, read, write, close, mmap) fn ls_main() -> int =
   let mem = ls_mmap_rw(8192) in
   let ob = mem + 1024 in
@@ -812,4 +894,5 @@ effect(openat, fs_ro, read, write, close, mmap) fn ls_main() -> int =
           rc + (_w & 0)) :
        ls_emit_usage(mem))))));
 
+/// Entry point allocating arena memory and invoking ls_main.
 fn main() -> int = ls_main();
