@@ -40,17 +40,12 @@ effect(mmap) fn sh_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 effect(mmap) fn sh_wb(p:int, i:int, v:int) -> int = let r = buf_set_byte(p, i, v & 255) in r & 0;
 
 effect(mmap)
-fn sh_get(st:int, off:int) -> int =
-  sh_cb(st, off) | (sh_cb(st, off + 1) << 8) | (sh_cb(st, off + 2) << 16) | (sh_cb(st, off + 3) << 24) |
-  (sh_cb(st, off + 4) << 32) | (sh_cb(st, off + 5) << 40) | (sh_cb(st, off + 6) << 48) | (sh_cb(st, off + 7) << 56);
+/// Read little-endian 64-bit integer from buffer.
+fn sh_get(st:int, off:int) -> int = buf_u64(st, off);
 
 effect(mmap)
-fn sh_set(st:int, off:int, v:int) -> int =
-  let a = sh_wb(st, off, v & 255) | sh_wb(st, off + 1, (v >> 8) & 255) in
-  let b = sh_wb(st, off + 2, (v >> 16) & 255) | sh_wb(st, off + 3, (v >> 24) & 255) in
-  let c = sh_wb(st, off + 4, (v >> 32) & 255) | sh_wb(st, off + 5, (v >> 40) & 255) in
-  let d = sh_wb(st, off + 6, (v >> 48) & 255) | sh_wb(st, off + 7, (v >> 56) & 255) in
-  (a | b | c | d) & 0;
+/// Write little-endian 64-bit integer to buffer.
+fn sh_set(st:int, off:int, v:int) -> int = buf_set_u64(st, off, v) & 0;
 
 effect(mmap) fn sh_inc(st:int, off:int) -> int = sh_set(st, off, sh_get(st, off) + 1);
 
@@ -726,9 +721,9 @@ effect(mmap)
 /// Checks trimmed status string against verified | canary-verified | recovery-only-verified.
 fn sh_rr_status_ok(buf:int, n0:int) -> int =
   let n = iterate(sh_rr_trim_step, n0 + 1, n0, buf) in
-  let v1 = n == 8 && sh_cb(buf,0)==118 && sh_cb(buf,1)==101 && sh_cb(buf,2)==114 && sh_cb(buf,3)==105 && sh_cb(buf,4)==102 && sh_cb(buf,5)==105 && sh_cb(buf,6)==101 && sh_cb(buf,7)==100 ? 1 : 0 in
-  let v2 = n == 15 && sh_cb(buf,0)==99 && sh_cb(buf,1)==97 && sh_cb(buf,2)==110 && sh_cb(buf,3)==97 && sh_cb(buf,4)==114 && sh_cb(buf,5)==121 && sh_cb(buf,6)==45 && sh_cb(buf,7)==118 && sh_cb(buf,8)==101 && sh_cb(buf,9)==114 && sh_cb(buf,10)==105 && sh_cb(buf,11)==102 && sh_cb(buf,12)==105 && sh_cb(buf,13)==101 && sh_cb(buf,14)==100 ? 1 : 0 in
-  let v3 = n == 22 && sh_cb(buf,0)==114 && sh_cb(buf,1)==101 && sh_cb(buf,2)==99 && sh_cb(buf,3)==111 && sh_cb(buf,4)==118 && sh_cb(buf,5)==101 && sh_cb(buf,6)==114 && sh_cb(buf,7)==121 && sh_cb(buf,8)==45 && sh_cb(buf,9)==111 && sh_cb(buf,10)==110 && sh_cb(buf,11)==108 && sh_cb(buf,12)==121 && sh_cb(buf,13)==45 && sh_cb(buf,14)==118 && sh_cb(buf,15)==101 && sh_cb(buf,16)==114 && sh_cb(buf,17)==105 && sh_cb(buf,18)==102 && sh_cb(buf,19)==105 && sh_cb(buf,20)==101 && sh_cb(buf,21)==100 ? 1 : 0 in
+  let v1 = n == 8 && buf_u64(buf, 0) == 7234304265017255286 ? 1 : 0 in
+  let v2 = n == 15 && buf_u64(buf, 0) == 8515596002595332451 && sh_cb(buf,8)==101 && sh_cb(buf,9)==114 && sh_cb(buf,10)==105 && sh_cb(buf,11)==102 && sh_cb(buf,12)==105 && sh_cb(buf,13)==101 && sh_cb(buf,14)==100 ? 1 : 0 in
+  let v3 = n == 22 && buf_u64(buf, 0) == 8751168585283626354 && buf_u64(buf, 8) == 7311081044616048429 && sh_cb(buf,16)==114 && sh_cb(buf,17)==105 && sh_cb(buf,18)==102 && sh_cb(buf,19)==105 && sh_cb(buf,20)==101 && sh_cb(buf,21)==100 ? 1 : 0 in
   (v1 == 1 || v2 == 1 || v3 == 1) ? 1 : 0;
 
 effect(mmap)
@@ -1142,12 +1137,12 @@ fn sh_rc_lit_j_fail(dst:int) -> int =
 effect(mmap)
 /// Checks exact NUL-bounded match against "--recovery-canary" (len 17).
 fn sh_rc_is_flag(b:int, n:int) -> int =
-  (n == 17 && sh_cb(b,0)==45 && sh_cb(b,1)==45 && sh_cb(b,2)==114 && sh_cb(b,3)==101 && sh_cb(b,4)==99 && sh_cb(b,5)==111 && sh_cb(b,6)==118 && sh_cb(b,7)==101 && sh_cb(b,8)==114 && sh_cb(b,9)==121 && sh_cb(b,10)==45 && sh_cb(b,11)==99 && sh_cb(b,12)==97 && sh_cb(b,13)==110 && sh_cb(b,14)==97 && sh_cb(b,15)==114 && sh_cb(b,16)==121) ? 1 : 0;
+  (n == 17 && buf_u64(b, 0) == 7311153517777005869 && buf_u64(b, 8) == 8241990157619526002 && sh_cb(b,16)==121) ? 1 : 0;
 
 effect(mmap)
 /// Checks exact NUL-bounded match against "--recovery-canary-selftest" (len 26).
 fn sh_rc_is_selftest_flag(b:int, n:int) -> int =
-  (n == 26 && sh_cb(b,0)==45 && sh_cb(b,1)==45 && sh_cb(b,2)==114 && sh_cb(b,3)==101 && sh_cb(b,4)==99 && sh_cb(b,5)==111 && sh_cb(b,6)==118 && sh_cb(b,7)==101 && sh_cb(b,8)==114 && sh_cb(b,9)==121 && sh_cb(b,10)==45 && sh_cb(b,11)==99 && sh_cb(b,12)==97 && sh_cb(b,13)==110 && sh_cb(b,14)==97 && sh_cb(b,15)==114 && sh_cb(b,16)==121 && sh_cb(b,17)==45 && sh_cb(b,18)==115 && sh_cb(b,19)==101 && sh_cb(b,20)==108 && sh_cb(b,21)==102 && sh_cb(b,22)==116 && sh_cb(b,23)==101 && sh_cb(b,24)==115 && sh_cb(b,25)==116) ? 1 : 0;
+  (n == 26 && buf_u64(b, 0) == 7311153517777005869 && buf_u64(b, 8) == 8241990157619526002 && buf_u64(b, 16) == 7310580710873705849 && sh_cb(b,24)==115 && sh_cb(b,25)==116) ? 1 : 0;
 
 effect(mmap)
 /// Checks exact NUL-bounded match against "--key" (len 5).
@@ -1300,19 +1295,19 @@ effect(write)
 
 // --- Priority 3: read-only --offsite-proof-health (globalsystem-mail-offsite-proof-health.timer) ---
 fn sh_oph_is_flag(buf:int, n:int) -> int =
-  (n == 22 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 111 && sh_cb(buf, 3) == 102 && sh_cb(buf, 4) == 102 && sh_cb(buf, 5) == 115 && sh_cb(buf, 6) == 105 && sh_cb(buf, 7) == 116 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 111 && sh_cb(buf, 14) == 102 && sh_cb(buf, 15) == 45 && sh_cb(buf, 16) == 104 && sh_cb(buf, 17) == 101 && sh_cb(buf, 18) == 97 && sh_cb(buf, 19) == 108 && sh_cb(buf, 20) == 116 && sh_cb(buf, 21) == 104) ? 1 : 0;
+  (n == 22 && buf_u64(buf, 0) == 8388362664596679981 && buf_u64(buf, 8) == 3271424703783251301 && sh_cb(buf, 16) == 104 && sh_cb(buf, 17) == 101 && sh_cb(buf, 18) == 97 && sh_cb(buf, 19) == 108 && sh_cb(buf, 20) == 116 && sh_cb(buf, 21) == 104) ? 1 : 0;
 fn sh_oph_is_selftest_flag(buf:int, n:int) -> int =
-  (n == 31 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 111 && sh_cb(buf, 3) == 102 && sh_cb(buf, 4) == 102 && sh_cb(buf, 5) == 115 && sh_cb(buf, 6) == 105 && sh_cb(buf, 7) == 116 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 111 && sh_cb(buf, 14) == 102 && sh_cb(buf, 15) == 45 && sh_cb(buf, 16) == 104 && sh_cb(buf, 17) == 101 && sh_cb(buf, 18) == 97 && sh_cb(buf, 19) == 108 && sh_cb(buf, 20) == 116 && sh_cb(buf, 21) == 104 && sh_cb(buf, 22) == 45 && sh_cb(buf, 23) == 115 && sh_cb(buf, 24) == 101 && sh_cb(buf, 25) == 108 && sh_cb(buf, 26) == 102 && sh_cb(buf, 27) == 116 && sh_cb(buf, 28) == 101 && sh_cb(buf, 29) == 115 && sh_cb(buf, 30) == 116) ? 1 : 0;
+  (n == 31 && buf_u64(buf, 0) == 8388362664596679981 && buf_u64(buf, 8) == 3271424703783251301 && buf_u64(buf, 16) == 8299404537557509480 && sh_cb(buf, 24) == 101 && sh_cb(buf, 25) == 108 && sh_cb(buf, 26) == 102 && sh_cb(buf, 27) == 116 && sh_cb(buf, 28) == 101 && sh_cb(buf, 29) == 115 && sh_cb(buf, 30) == 116) ? 1 : 0;
 fn sh_oph_is_local_flag(buf:int, n:int) -> int =
-  (n == 14 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 108 && sh_cb(buf, 3) == 111 && sh_cb(buf, 4) == 99 && sh_cb(buf, 5) == 97 && sh_cb(buf, 6) == 108 && sh_cb(buf, 7) == 45 && sh_cb(buf, 8) == 109 && sh_cb(buf, 9) == 97 && sh_cb(buf, 10) == 114 && sh_cb(buf, 11) == 107 && sh_cb(buf, 12) == 101 && sh_cb(buf, 13) == 114) ? 1 : 0;
+  (n == 14 && buf_u64(buf, 0) == 3273098108890524973 && sh_cb(buf, 8) == 109 && sh_cb(buf, 9) == 97 && sh_cb(buf, 10) == 114 && sh_cb(buf, 11) == 107 && sh_cb(buf, 12) == 101 && sh_cb(buf, 13) == 114) ? 1 : 0;
 fn sh_oph_is_offsite_flag(buf:int, n:int) -> int =
-  (n == 15 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 111 && sh_cb(buf, 3) == 102 && sh_cb(buf, 4) == 102 && sh_cb(buf, 5) == 115 && sh_cb(buf, 6) == 105 && sh_cb(buf, 7) == 116 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 111 && sh_cb(buf, 14) == 102) ? 1 : 0;
+  (n == 15 && buf_u64(buf, 0) == 8388362664596679981 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 111 && sh_cb(buf, 14) == 102) ? 1 : 0;
 fn sh_oph_is_tag_ok(buf:int, n:int) -> int =
-  (n == 13 && sh_cb(buf, 0) == 109 && sh_cb(buf, 1) == 97 && sh_cb(buf, 2) == 105 && sh_cb(buf, 3) == 108 && sh_cb(buf, 4) == 45 && sh_cb(buf, 5) == 108 && sh_cb(buf, 6) == 111 && sh_cb(buf, 7) == 110 && sh_cb(buf, 8) == 103 && sh_cb(buf, 9) == 116 && sh_cb(buf, 10) == 101 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 109) ? 1 : 0;
+  (n == 13 && buf_u64(buf, 0) == 7957698008935129453 && sh_cb(buf, 8) == 103 && sh_cb(buf, 9) == 116 && sh_cb(buf, 10) == 101 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 109) ? 1 : 0;
 fn sh_oph_is_root_ok(buf:int, n:int) -> int =
-  (n == 9 && sh_cb(buf, 0) == 47 && sh_cb(buf, 1) == 118 && sh_cb(buf, 2) == 97 && sh_cb(buf, 3) == 114 && sh_cb(buf, 4) == 47 && sh_cb(buf, 5) == 109 && sh_cb(buf, 6) == 97 && sh_cb(buf, 7) == 105 && sh_cb(buf, 8) == 108) ? 1 : 0;
+  (n == 9 && buf_u64(buf, 0) == 7593470497273247279 && sh_cb(buf, 8) == 108) ? 1 : 0;
 fn sh_oph_is_backend_ok(buf:int, n:int) -> int =
-  (n == 27 && sh_cb(buf, 0) == 103 && sh_cb(buf, 1) == 105 && sh_cb(buf, 2) == 116 && sh_cb(buf, 3) == 104 && sh_cb(buf, 4) == 117 && sh_cb(buf, 5) == 98 && sh_cb(buf, 6) == 45 && sh_cb(buf, 7) == 114 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 115 && sh_cb(buf, 10) == 116 && sh_cb(buf, 11) == 105 && sh_cb(buf, 12) == 99 && sh_cb(buf, 13) == 45 && sh_cb(buf, 14) == 111 && sh_cb(buf, 15) == 98 && sh_cb(buf, 16) == 106 && sh_cb(buf, 17) == 101 && sh_cb(buf, 18) == 99 && sh_cb(buf, 19) == 116 && sh_cb(buf, 20) == 45 && sh_cb(buf, 21) == 109 && sh_cb(buf, 22) == 105 && sh_cb(buf, 23) == 114 && sh_cb(buf, 24) == 114 && sh_cb(buf, 25) == 111 && sh_cb(buf, 26) == 114) ? 1 : 0;
+  (n == 27 && buf_u64(buf, 0) == 8227340350678919527 && buf_u64(buf, 8) == 7092937843126072165 && buf_u64(buf, 16) == 8244240634872030570 && sh_cb(buf, 24) == 114 && sh_cb(buf, 25) == 111 && sh_cb(buf, 26) == 114) ? 1 : 0;
 
 fn sh_oph_lit_f1(dst:int) -> int =
   let _p0 = sh_set(dst, 0, 8388362664596679981) in
@@ -1636,9 +1631,9 @@ fn sh_oph_selftest(mem:int) -> int =
 
 // --- Priority 4: read-only --trading-provenance (server-storage-gc-trading-provenance.timer) ---
 fn sh_tp_is_flag(buf:int, n:int) -> int =
-  (n == 20 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 116 && sh_cb(buf, 3) == 114 && sh_cb(buf, 4) == 97 && sh_cb(buf, 5) == 100 && sh_cb(buf, 6) == 105 && sh_cb(buf, 7) == 110 && sh_cb(buf, 8) == 103 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 118 && sh_cb(buf, 14) == 101 && sh_cb(buf, 15) == 110 && sh_cb(buf, 16) == 97 && sh_cb(buf, 17) == 110 && sh_cb(buf, 18) == 99 && sh_cb(buf, 19) == 101) ? 1 : 0;
+  (n == 20 && buf_u64(buf, 0) == 7956000586421513517 && buf_u64(buf, 8) == 7954894537853250919 && sh_cb(buf, 16) == 97 && sh_cb(buf, 17) == 110 && sh_cb(buf, 18) == 99 && sh_cb(buf, 19) == 101) ? 1 : 0;
 fn sh_tp_is_selftest_flag(buf:int, n:int) -> int =
-  (n == 29 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 116 && sh_cb(buf, 3) == 114 && sh_cb(buf, 4) == 97 && sh_cb(buf, 5) == 100 && sh_cb(buf, 6) == 105 && sh_cb(buf, 7) == 110 && sh_cb(buf, 8) == 103 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 118 && sh_cb(buf, 14) == 101 && sh_cb(buf, 15) == 110 && sh_cb(buf, 16) == 97 && sh_cb(buf, 17) == 110 && sh_cb(buf, 18) == 99 && sh_cb(buf, 19) == 101 && sh_cb(buf, 20) == 45 && sh_cb(buf, 21) == 115 && sh_cb(buf, 22) == 101 && sh_cb(buf, 23) == 108 && sh_cb(buf, 24) == 102 && sh_cb(buf, 25) == 116 && sh_cb(buf, 26) == 101 && sh_cb(buf, 27) == 115 && sh_cb(buf, 28) == 116) ? 1 : 0;
+  (n == 29 && buf_u64(buf, 0) == 7956000586421513517 && buf_u64(buf, 8) == 7954894537853250919 && buf_u64(buf, 16) == 7810775767555731041 && sh_cb(buf, 24) == 102 && sh_cb(buf, 25) == 116 && sh_cb(buf, 26) == 101 && sh_cb(buf, 27) == 115 && sh_cb(buf, 28) == 116) ? 1 : 0;
 fn sh_tp_is_root_flag(buf:int, n:int) -> int =
   (n == 6 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 114 && sh_cb(buf, 3) == 111 && sh_cb(buf, 4) == 111 && sh_cb(buf, 5) == 116) ? 1 : 0;
 
@@ -1925,13 +1920,13 @@ fn sh_tp_selftest(mem:int) -> int =
 
 // --- read-only --recovery-pending-converge slice (zero-libc, no recursion) ---
 fn sh_rpc_is_flag(p:int, n:int) -> int =
-  (n == 27 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 114 && sh_cb(p, 3) == 101 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 118 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 114 && sh_cb(p, 9) == 121 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 112 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 110 && sh_cb(p, 14) == 100 && sh_cb(p, 15) == 105 && sh_cb(p, 16) == 110 && sh_cb(p, 17) == 103 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 99 && sh_cb(p, 20) == 111 && sh_cb(p, 21) == 110 && sh_cb(p, 22) == 118 && sh_cb(p, 23) == 101 && sh_cb(p, 24) == 114 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 101) ? 1 : 0;
+  (n == 27 && buf_u64(p, 0) == 7311153517777005869 && buf_u64(p, 8) == 7594316253606279538 && buf_u64(p, 16) == 7311152469766924142 && sh_cb(p, 24) == 114 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 101) ? 1 : 0;
 fn sh_rpc_is_selftest_flag(p:int, n:int) -> int =
-  (n == 36 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 114 && sh_cb(p, 3) == 101 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 118 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 114 && sh_cb(p, 9) == 121 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 112 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 110 && sh_cb(p, 14) == 100 && sh_cb(p, 15) == 105 && sh_cb(p, 16) == 110 && sh_cb(p, 17) == 103 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 99 && sh_cb(p, 20) == 111 && sh_cb(p, 21) == 110 && sh_cb(p, 22) == 118 && sh_cb(p, 23) == 101 && sh_cb(p, 24) == 114 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 101 && sh_cb(p, 27) == 45 && sh_cb(p, 28) == 115 && sh_cb(p, 29) == 101 && sh_cb(p, 30) == 108 && sh_cb(p, 31) == 102 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
+  (n == 36 && buf_u64(p, 0) == 7311153517777005869 && buf_u64(p, 8) == 7594316253606279538 && buf_u64(p, 16) == 7311152469766924142 && buf_u64(p, 24) == 7380385434710665074 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
 fn sh_rpc_is_caps_flag(p:int, n:int) -> int =
-  (n == 10 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 99 && sh_cb(p, 3) == 97 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 115 && sh_cb(p, 6) == 45 && sh_cb(p, 7) == 100 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 114) ? 1 : 0;
+  (n == 10 && buf_u64(p, 0) == 7218552704252194093 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 114) ? 1 : 0;
 fn sh_rpc_is_staging_flag(p:int, n:int) -> int =
-  (n == 13 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 116 && sh_cb(p, 4) == 97 && sh_cb(p, 5) == 103 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 110 && sh_cb(p, 8) == 103 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 100 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 114) ? 1 : 0;
+  (n == 13 && buf_u64(p, 0) == 7956003884989885741 && sh_cb(p, 8) == 103 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 100 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 114) ? 1 : 0;
 fn sh_rpc_is_lock_flag(p:int, n:int) -> int =
   (n == 6 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107) ? 1 : 0;
 fn sh_rpc_lit_def_caps(dst:int) -> int =
@@ -2232,17 +2227,17 @@ fn sh_rpc_selftest(mem:int) -> int =
 
 // --- read-only --tmpfs-emergency-preflight slice (zero-libc, no recursion) ---
 fn sh_te_is_flag(p:int, n:int) -> int =
-  (n == 27 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 116 && sh_cb(p, 3) == 109 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 102 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 45 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 109 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 114 && sh_cb(p, 12) == 103 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 110 && sh_cb(p, 15) == 99 && sh_cb(p, 16) == 121 && sh_cb(p, 17) == 45 && sh_cb(p, 18) == 112 && sh_cb(p, 19) == 114 && sh_cb(p, 20) == 101 && sh_cb(p, 21) == 102 && sh_cb(p, 22) == 108 && sh_cb(p, 23) == 105 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
+  (n == 27 && buf_u64(p, 0) == 3275073987087183149 && buf_u64(p, 8) == 7164775552168324453 && buf_u64(p, 16) == 7596559257364868473 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
 fn sh_te_is_selftest_flag(p:int, n:int) -> int =
-  (n == 36 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 116 && sh_cb(p, 3) == 109 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 102 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 45 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 109 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 114 && sh_cb(p, 12) == 103 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 110 && sh_cb(p, 15) == 99 && sh_cb(p, 16) == 121 && sh_cb(p, 17) == 45 && sh_cb(p, 18) == 112 && sh_cb(p, 19) == 114 && sh_cb(p, 20) == 101 && sh_cb(p, 21) == 102 && sh_cb(p, 22) == 108 && sh_cb(p, 23) == 105 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116 && sh_cb(p, 27) == 45 && sh_cb(p, 28) == 115 && sh_cb(p, 29) == 101 && sh_cb(p, 30) == 108 && sh_cb(p, 31) == 102 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
+  (n == 36 && buf_u64(p, 0) == 3275073987087183149 && buf_u64(p, 8) == 7164775552168324453 && buf_u64(p, 16) == 7596559257364868473 && buf_u64(p, 24) == 7380385434711648359 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
 fn sh_te_is_tmp_flag(p:int, n:int) -> int =
-  (n == 9 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 116 && sh_cb(p, 3) == 109 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 45 && sh_cb(p, 6) == 100 && sh_cb(p, 7) == 105 && sh_cb(p, 8) == 114) ? 1 : 0;
+  (n == 9 && buf_u64(p, 0) == 7594244832549416237 && sh_cb(p, 8) == 114) ? 1 : 0;
 fn sh_te_is_lock_flag(p:int, n:int) -> int =
   (n == 6 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107) ? 1 : 0;
 fn sh_te_is_policy_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 108 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 121) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8746950815730642221) ? 1 : 0;
 fn sh_te_is_loadavg_flag(p:int, n:int) -> int =
-  (n == 9 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 97 && sh_cb(p, 5) == 100 && sh_cb(p, 6) == 97 && sh_cb(p, 7) == 118 && sh_cb(p, 8) == 103) ? 1 : 0;
+  (n == 9 && buf_u64(p, 0) == 8530209538860395821 && sh_cb(p, 8) == 103) ? 1 : 0;
 fn sh_te_lit_def_tmp(dst:int) -> int =
   let _u0 = sh_wb(dst, 0, 47) in
   let _u1 = sh_wb(dst, 1, 116) in
@@ -2565,19 +2560,19 @@ fn sh_te_selftest(mem:int) -> int =
 
 effect(mmap)
 fn sh_sr_is_flag(p:int, n:int) -> int =
-  (n == 28 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 117 && sh_cb(p, 5) == 114 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 45 && sh_cb(p, 9) == 114 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 99 && sh_cb(p, 12) == 111 && sh_cb(p, 13) == 110 && sh_cb(p, 14) == 99 && sh_cb(p, 15) == 105 && sh_cb(p, 16) == 108 && sh_cb(p, 17) == 101 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 112 && sh_cb(p, 20) == 114 && sh_cb(p, 21) == 101 && sh_cb(p, 22) == 102 && sh_cb(p, 23) == 108 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116) ? 1 : 0;
+  (n == 28 && buf_u64(p, 0) == 7305808869231635757 && buf_u64(p, 8) == 7594034821364806189 && buf_u64(p, 16) == 7811042145903404396 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116) ? 1 : 0;
 effect(mmap)
 fn sh_sr_is_selftest_flag(p:int, n:int) -> int =
-  (n == 37 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 117 && sh_cb(p, 5) == 114 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 45 && sh_cb(p, 9) == 114 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 99 && sh_cb(p, 12) == 111 && sh_cb(p, 13) == 110 && sh_cb(p, 14) == 99 && sh_cb(p, 15) == 105 && sh_cb(p, 16) == 108 && sh_cb(p, 17) == 101 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 112 && sh_cb(p, 20) == 114 && sh_cb(p, 21) == 101 && sh_cb(p, 22) == 102 && sh_cb(p, 23) == 108 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 45 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 101 && sh_cb(p, 31) == 108 && sh_cb(p, 32) == 102 && sh_cb(p, 33) == 116 && sh_cb(p, 34) == 101 && sh_cb(p, 35) == 115 && sh_cb(p, 36) == 116) ? 1 : 0;
+  (n == 37 && buf_u64(p, 0) == 7305808869231635757 && buf_u64(p, 8) == 7594034821364806189 && buf_u64(p, 16) == 7811042145903404396 && buf_u64(p, 24) == 7810775767807715177 && sh_cb(p, 32) == 102 && sh_cb(p, 33) == 116 && sh_cb(p, 34) == 101 && sh_cb(p, 35) == 115 && sh_cb(p, 36) == 116) ? 1 : 0;
 effect(mmap)
 fn sh_sr_is_rec_flag(p:int, n:int) -> int =
-  (n == 11 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 114 && sh_cb(p, 3) == 101 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 110 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 108 && sh_cb(p, 10) == 101) ? 1 : 0;
+  (n == 11 && buf_u64(p, 0) == 7164786529887464749 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 108 && sh_cb(p, 10) == 101) ? 1 : 0;
 effect(mmap)
 fn sh_sr_is_dep_flag(p:int, n:int) -> int =
-  (n == 12 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 100 && sh_cb(p, 3) == 101 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 108 && sh_cb(p, 6) == 111 && sh_cb(p, 7) == 121 && sh_cb(p, 8) == 109 && sh_cb(p, 9) == 101 && sh_cb(p, 10) == 110 && sh_cb(p, 11) == 116) ? 1 : 0;
+  (n == 12 && buf_u64(p, 0) == 8750331830997364013 && sh_cb(p, 8) == 109 && sh_cb(p, 9) == 101 && sh_cb(p, 10) == 110 && sh_cb(p, 11) == 116) ? 1 : 0;
 effect(mmap)
 fn sh_sr_is_sys_flag(p:int, n:int) -> int =
-  (n == 13 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 121 && sh_cb(p, 4) == 115 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 101 && sh_cb(p, 7) == 109 && sh_cb(p, 8) == 100 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 100 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 114) ? 1 : 0;
+  (n == 13 && buf_u64(p, 0) == 7882834762089573677 && sh_cb(p, 8) == 100 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 100 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 114) ? 1 : 0;
 effect(mmap)
 fn sh_sr_is_lock_flag(p:int, n:int) -> int =
   (n == 6 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107) ? 1 : 0;
@@ -2917,16 +2912,16 @@ fn sh_sr_selftest(mem:int) -> int =
 
 effect(mmap)
 fn sh_pr_is_flag(p:int, n:int) -> int =
-  (n == 29 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 111 && sh_cb(p, 5) == 118 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 100 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 114 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 114 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 99 && sh_cb(p, 14) == 111 && sh_cb(p, 15) == 118 && sh_cb(p, 16) == 101 && sh_cb(p, 17) == 114 && sh_cb(p, 18) == 121 && sh_cb(p, 19) == 45 && sh_cb(p, 20) == 112 && sh_cb(p, 21) == 114 && sh_cb(p, 22) == 101 && sh_cb(p, 23) == 102 && sh_cb(p, 24) == 108 && sh_cb(p, 25) == 105 && sh_cb(p, 26) == 103 && sh_cb(p, 27) == 104 && sh_cb(p, 28) == 116) ? 1 : 0;
+  (n == 29 && buf_u64(p, 0) == 7235444497380814125 && buf_u64(p, 8) == 8534149106248807013 && buf_u64(p, 16) == 7378429390641263205 && sh_cb(p, 24) == 108 && sh_cb(p, 25) == 105 && sh_cb(p, 26) == 103 && sh_cb(p, 27) == 104 && sh_cb(p, 28) == 116) ? 1 : 0;
 effect(mmap)
 fn sh_pr_is_selftest_flag(p:int, n:int) -> int =
-  (n == 38 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 111 && sh_cb(p, 5) == 118 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 100 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 114 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 114 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 99 && sh_cb(p, 14) == 111 && sh_cb(p, 15) == 118 && sh_cb(p, 16) == 101 && sh_cb(p, 17) == 114 && sh_cb(p, 18) == 121 && sh_cb(p, 19) == 45 && sh_cb(p, 20) == 112 && sh_cb(p, 21) == 114 && sh_cb(p, 22) == 101 && sh_cb(p, 23) == 102 && sh_cb(p, 24) == 108 && sh_cb(p, 25) == 105 && sh_cb(p, 26) == 103 && sh_cb(p, 27) == 104 && sh_cb(p, 28) == 116 && sh_cb(p, 29) == 45 && sh_cb(p, 30) == 115 && sh_cb(p, 31) == 101 && sh_cb(p, 32) == 108 && sh_cb(p, 33) == 102 && sh_cb(p, 34) == 116 && sh_cb(p, 35) == 101 && sh_cb(p, 36) == 115 && sh_cb(p, 37) == 116) ? 1 : 0;
+  (n == 38 && buf_u64(p, 0) == 7235444497380814125 && buf_u64(p, 8) == 8534149106248807013 && buf_u64(p, 16) == 7378429390641263205 && buf_u64(p, 24) == 7310236598143510892 && sh_cb(p, 32) == 108 && sh_cb(p, 33) == 102 && sh_cb(p, 34) == 116 && sh_cb(p, 35) == 101 && sh_cb(p, 36) == 115 && sh_cb(p, 37) == 116) ? 1 : 0;
 effect(mmap)
 fn sh_pr_is_mon_flag(p:int, n:int) -> int =
-  (n == 15 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 109 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 110 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 116 && sh_cb(p, 7) == 111 && sh_cb(p, 8) == 114 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 115 && sh_cb(p, 11) == 116 && sh_cb(p, 12) == 97 && sh_cb(p, 13) == 116 && sh_cb(p, 14) == 101) ? 1 : 0;
+  (n == 15 && buf_u64(p, 0) == 8031159958545181997 && sh_cb(p, 8) == 114 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 115 && sh_cb(p, 11) == 116 && sh_cb(p, 12) == 97 && sh_cb(p, 13) == 116 && sh_cb(p, 14) == 101) ? 1 : 0;
 effect(mmap)
 fn sh_pr_is_rec_flag(p:int, n:int) -> int =
-  (n == 16 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 114 && sh_cb(p, 3) == 101 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 118 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 114 && sh_cb(p, 9) == 121 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 115 && sh_cb(p, 12) == 116 && sh_cb(p, 13) == 97 && sh_cb(p, 14) == 116 && sh_cb(p, 15) == 101) ? 1 : 0;
+  (n == 16 && buf_u64(p, 0) == 7311153517777005869 && buf_u64(p, 8) == 7310575247905618290) ? 1 : 0;
 effect(mmap)
 fn sh_pr_is_aud_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 97 && sh_cb(p, 3) == 117 && sh_cb(p, 4) == 100 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 116) ? 1 : 0;
@@ -3221,19 +3216,19 @@ fn sh_pr_selftest(mem:int) -> int =
 
 effect(mmap)
 fn sh_sv_is_flag(p:int, n:int) -> int =
-  (n == 25 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 117 && sh_cb(p, 5) == 114 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 45 && sh_cb(p, 9) == 118 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 114 && sh_cb(p, 12) == 105 && sh_cb(p, 13) == 102 && sh_cb(p, 14) == 121 && sh_cb(p, 15) == 45 && sh_cb(p, 16) == 112 && sh_cb(p, 17) == 114 && sh_cb(p, 18) == 101 && sh_cb(p, 19) == 102 && sh_cb(p, 20) == 108 && sh_cb(p, 21) == 105 && sh_cb(p, 22) == 103 && sh_cb(p, 23) == 104 && sh_cb(p, 24) == 116) ? 1 : 0;
+  (n == 25 && buf_u64(p, 0) == 7305808869231635757 && buf_u64(p, 8) == 3276762806965597741 && buf_u64(p, 16) == 7523097616841011824 && sh_cb(p, 24) == 116) ? 1 : 0;
 effect(mmap)
 fn sh_sv_is_selftest_flag(p:int, n:int) -> int =
-  (n == 34 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 117 && sh_cb(p, 5) == 114 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 45 && sh_cb(p, 9) == 118 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 114 && sh_cb(p, 12) == 105 && sh_cb(p, 13) == 102 && sh_cb(p, 14) == 121 && sh_cb(p, 15) == 45 && sh_cb(p, 16) == 112 && sh_cb(p, 17) == 114 && sh_cb(p, 18) == 101 && sh_cb(p, 19) == 102 && sh_cb(p, 20) == 108 && sh_cb(p, 21) == 105 && sh_cb(p, 22) == 103 && sh_cb(p, 23) == 104 && sh_cb(p, 24) == 116 && sh_cb(p, 25) == 45 && sh_cb(p, 26) == 115 && sh_cb(p, 27) == 101 && sh_cb(p, 28) == 108 && sh_cb(p, 29) == 102 && sh_cb(p, 30) == 116 && sh_cb(p, 31) == 101 && sh_cb(p, 32) == 115 && sh_cb(p, 33) == 116) ? 1 : 0;
+  (n == 34 && buf_u64(p, 0) == 7305808869231635757 && buf_u64(p, 8) == 3276762806965597741 && buf_u64(p, 16) == 7523097616841011824 && buf_u64(p, 24) == 7310580710873705844 && sh_cb(p, 32) == 115 && sh_cb(p, 33) == 116) ? 1 : 0;
 effect(mmap)
 fn sh_sv_is_dep_flag(p:int, n:int) -> int =
-  (n == 12 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 100 && sh_cb(p, 3) == 101 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 108 && sh_cb(p, 6) == 111 && sh_cb(p, 7) == 121 && sh_cb(p, 8) == 109 && sh_cb(p, 9) == 101 && sh_cb(p, 10) == 110 && sh_cb(p, 11) == 116) ? 1 : 0;
+  (n == 12 && buf_u64(p, 0) == 8750331830997364013 && sh_cb(p, 8) == 109 && sh_cb(p, 9) == 101 && sh_cb(p, 10) == 110 && sh_cb(p, 11) == 116) ? 1 : 0;
 effect(mmap)
 fn sh_sv_is_prf_flag(p:int, n:int) -> int =
   (n == 7 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 111 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 102) ? 1 : 0;
 effect(mmap)
 fn sh_sv_is_pol_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 108 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 121) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8746950815730642221) ? 1 : 0;
 effect(mmap)
 fn sh_sv_is_log_flag(p:int, n:int) -> int =
   (n == 5 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 103) ? 1 : 0;
@@ -3505,11 +3500,11 @@ fn sh_sv_selftest(mem:int) -> int =
 
 effect(mmap)
 fn sh_vh_is_flag(p:int, n:int) -> int =
-  (n == 22 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 118 && sh_cb(p, 3) == 112 && sh_cb(p, 4) == 110 && sh_cb(p, 5) == 45 && sh_cb(p, 6) == 104 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 108 && sh_cb(p, 10) == 116 && sh_cb(p, 11) == 104 && sh_cb(p, 12) == 45 && sh_cb(p, 13) == 112 && sh_cb(p, 14) == 114 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
+  (n == 22 && buf_u64(p, 0) == 7307140347765075245 && buf_u64(p, 8) == 7310028485504035937 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
 
 effect(mmap)
 fn sh_vh_is_selftest_flag(p:int, n:int) -> int =
-  (n == 31 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 118 && sh_cb(p, 3) == 112 && sh_cb(p, 4) == 110 && sh_cb(p, 5) == 45 && sh_cb(p, 6) == 104 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 108 && sh_cb(p, 10) == 116 && sh_cb(p, 11) == 104 && sh_cb(p, 12) == 45 && sh_cb(p, 13) == 112 && sh_cb(p, 14) == 114 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116 && sh_cb(p, 22) == 45 && sh_cb(p, 23) == 115 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
+  (n == 31 && buf_u64(p, 0) == 7307140347765075245 && buf_u64(p, 8) == 7310028485504035937 && buf_u64(p, 16) == 8299417680074075238 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
 
 effect(mmap)
 fn sh_vh_is_live_flag(p:int, n:int) -> int =
@@ -3525,7 +3520,7 @@ fn sh_vh_is_exits_flag(p:int, n:int) -> int =
 
 effect(mmap)
 fn sh_vh_is_script_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 99 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 112 && sh_cb(p, 7) == 116) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
 effect(mmap)
 fn sh_vh_lit_def_live(d:int) -> int =
@@ -3723,15 +3718,15 @@ fn sh_vh_selftest(mem:int) -> int =
 
 effect(mmap)
 fn sh_gwc_is_flag(p:int, n:int) -> int =
-  (n == 26 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 103 && sh_cb(p, 3) == 104 && sh_cb(p, 4) == 45 && sh_cb(p, 5) == 119 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 45 && sh_cb(p, 8) == 99 && sh_cb(p, 9) == 111 && sh_cb(p, 10) == 110 && sh_cb(p, 11) == 118 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 114 && sh_cb(p, 14) == 103 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 45 && sh_cb(p, 17) == 112 && sh_cb(p, 18) == 114 && sh_cb(p, 19) == 101 && sh_cb(p, 20) == 102 && sh_cb(p, 21) == 108 && sh_cb(p, 22) == 105 && sh_cb(p, 23) == 103 && sh_cb(p, 24) == 104 && sh_cb(p, 25) == 116) ? 1 : 0;
+  (n == 26 && buf_u64(p, 0) == 3275092390937308461 && buf_u64(p, 8) == 7306934700536131427 && buf_u64(p, 16) == 7451606245505658925 && sh_cb(p, 24) == 104 && sh_cb(p, 25) == 116) ? 1 : 0;
 
 effect(mmap)
 fn sh_gwc_is_selftest_flag(p:int, n:int) -> int =
-  (n == 35 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 103 && sh_cb(p, 3) == 104 && sh_cb(p, 4) == 45 && sh_cb(p, 5) == 119 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 45 && sh_cb(p, 8) == 99 && sh_cb(p, 9) == 111 && sh_cb(p, 10) == 110 && sh_cb(p, 11) == 118 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 114 && sh_cb(p, 14) == 103 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 45 && sh_cb(p, 17) == 112 && sh_cb(p, 18) == 114 && sh_cb(p, 19) == 101 && sh_cb(p, 20) == 102 && sh_cb(p, 21) == 108 && sh_cb(p, 22) == 105 && sh_cb(p, 23) == 103 && sh_cb(p, 24) == 104 && sh_cb(p, 25) == 116 && sh_cb(p, 26) == 45 && sh_cb(p, 27) == 115 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 108 && sh_cb(p, 30) == 102 && sh_cb(p, 31) == 116 && sh_cb(p, 32) == 101 && sh_cb(p, 33) == 115 && sh_cb(p, 34) == 116) ? 1 : 0;
+  (n == 35 && buf_u64(p, 0) == 3275092390937308461 && buf_u64(p, 8) == 7306934700536131427 && buf_u64(p, 16) == 7451606245505658925 && buf_u64(p, 24) == 8387510539003982952 && sh_cb(p, 32) == 101 && sh_cb(p, 33) == 115 && sh_cb(p, 34) == 116) ? 1 : 0;
 
 effect(mmap)
 fn sh_gwc_is_conv_flag(p:int, n:int) -> int =
-  (n == 10 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 99 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 110 && sh_cb(p, 5) == 118 && sh_cb(p, 6) == 101 && sh_cb(p, 7) == 114 && sh_cb(p, 8) == 103 && sh_cb(p, 9) == 101) ? 1 : 0;
+  (n == 10 && buf_u64(p, 0) == 8243124909658811693 && sh_cb(p, 8) == 103 && sh_cb(p, 9) == 101) ? 1 : 0;
 
 effect(mmap)
 fn sh_gwc_is_track_flag(p:int, n:int) -> int =
@@ -3739,7 +3734,7 @@ fn sh_gwc_is_track_flag(p:int, n:int) -> int =
 
 effect(mmap)
 fn sh_gwc_is_cons_flag(p:int, n:int) -> int =
-  (n == 9 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 99 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 110 && sh_cb(p, 5) == 115 && sh_cb(p, 6) == 117 && sh_cb(p, 7) == 109 && sh_cb(p, 8) == 101) ? 1 : 0;
+  (n == 9 && buf_u64(p, 0) == 7887337240561659181 && sh_cb(p, 8) == 101) ? 1 : 0;
 
 effect(mmap)
 fn sh_gwc_is_cache_flag(p:int, n:int) -> int =
@@ -3755,7 +3750,7 @@ fn sh_gwc_lit_def_track(d:int) -> int =
 
 effect(mmap)
 fn sh_gwc_lit_def_cons(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47)  in let _w1 = sh_wb(d, 1, 118)  in let _w2 = sh_wb(d, 2, 97)  in let _w3 = sh_wb(d, 3, 114)  in let _w4 = sh_wb(d, 4, 47)  in let _w5 = sh_wb(d, 5, 108)  in let _w6 = sh_wb(d, 6, 105)  in let _w7 = sh_wb(d, 7, 98)  in let _w8 = sh_wb(d, 8, 47)  in let _w9 = sh_wb(d, 9, 115)  in let _w10 = sh_wb(d, 10, 101)  in let _w11 = sh_wb(d, 11, 114)  in let _w12 = sh_wb(d, 12, 118)  in let _w13 = sh_wb(d, 13, 101)  in let _w14 = sh_wb(d, 14, 114)  in let _w15 = sh_wb(d, 15, 45)  in let _w16 = sh_wb(d, 16, 115)  in let _w17 = sh_wb(d, 17, 116)  in let _w18 = sh_wb(d, 18, 111)  in let _w19 = sh_wb(d, 19, 114)  in let _w20 = sh_wb(d, 20, 97)  in let _w21 = sh_wb(d, 21, 103)  in let _w22 = sh_wb(d, 22, 101)  in let _w23 = sh_wb(d, 23, 45)  in let _w24 = sh_wb(d, 24, 103)  in let _w25 = sh_wb(d, 25, 99)  in let _w26 = sh_wb(d, 26, 47)  in let _w27 = sh_wb(d, 27, 103)  in let _w28 = sh_wb(d, 28, 105)  in let _w29 = sh_wb(d, 29, 116)  in let _w30 = sh_wb(d, 30, 104)  in let _w31 = sh_wb(d, 31, 117)  in let _w32 = sh_wb(d, 32, 98)  in let _w33 = sh_wb(d, 33, 45)  in let _w34 = sh_wb(d, 34, 119)  in let _w35 = sh_wb(d, 35, 111)  in let _w36 = sh_wb(d, 36, 114)  in let _w37 = sh_wb(d, 37, 107)  in let _w38 = sh_wb(d, 38, 115)  in let _w39 = sh_wb(d, 39, 112)  in let _w40 = sh_wb(d, 40, 97)  in let _w41 = sh_wb(d, 41, 99)  in let _w42 = sh_wb(d, 42, 101)  in let _w43 = sh_wb(d, 43, 45)  in let _w44 = sh_wb(d, 44, 99)  in let _w45 = sh_wb(d, 45, 111)  in let _w46 = sh_wb(d, 46, 110)  in let _w47 = sh_wb(d, 47, 115)  in let _w48 = sh_wb(d, 48, 117)  in let _w49 = sh_wb(d, 49, 109)  in let _w50 = sh_wb(d, 50, 101)  in let _w51 = sh_wb(d, 51, 46)  in let _w52 = sh_wb(d, 52, 106)  in let _w53 = sh_wb(d, 53, 115)  in let _w54 = sh_wb(d, 54, 111)  in let _w55 = sh_wb(d, 55, 110) in 56 + (_w55 & 0);
+  let _w0 = sh_set(d, 0, 7091318039309809199) in let _w8 = sh_set(d, 8, 3274791438451569455) in let _w16 = sh_set(d, 16, 3271134372583928947) in let _w24 = sh_set(d, 24, 8460139896067023719) in let _w32 = sh_set(d, 32, 8102938293810179426) in let _w40 = sh_set(d, 40, 8317708033553949537) in let _w48 = sh_set(d, 48, 7957705966469082485) in 56 + (_w48 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_def_cache(d:int) -> int =
@@ -3767,7 +3762,7 @@ fn sh_gwc_lit_p1(d:int) -> int =
 
 effect(mmap)
 fn sh_gwc_lit_cb(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32)  in let _w1 = sh_wb(d, 1, 99)  in let _w2 = sh_wb(d, 2, 111)  in let _w3 = sh_wb(d, 3, 110)  in let _w4 = sh_wb(d, 4, 118)  in let _w5 = sh_wb(d, 5, 101)  in let _w6 = sh_wb(d, 6, 114)  in let _w7 = sh_wb(d, 7, 103)  in let _w8 = sh_wb(d, 8, 101)  in let _w9 = sh_wb(d, 9, 95)  in let _w10 = sh_wb(d, 10, 98)  in let _w11 = sh_wb(d, 11, 121)  in let _w12 = sh_wb(d, 12, 116)  in let _w13 = sh_wb(d, 13, 101)  in let _w14 = sh_wb(d, 14, 115)  in let _w15 = sh_wb(d, 15, 61) in 16 + (_w15 & 0);
+  let _w0 = sh_set(d, 0, 7454131892584932128) in let _w8 = sh_set(d, 8, 4427994409562431333) in 16 + (_w8 & 0);
 
 effect(mmap)
 fn sh_gwc_lit_to(d:int) -> int =
@@ -3941,27 +3936,27 @@ fn sh_gwc_selftest(mem:int) -> int =
 
 effect(mmap)
 fn sh_so_is_flag(p:int, n:int) -> int =
-  (n == 27 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 97 && sh_cb(p, 4) == 108 && sh_cb(p, 5) == 118 && sh_cb(p, 6) == 97 && sh_cb(p, 7) == 103 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 111 && sh_cb(p, 11) == 102 && sh_cb(p, 12) == 102 && sh_cb(p, 13) == 108 && sh_cb(p, 14) == 111 && sh_cb(p, 15) == 97 && sh_cb(p, 16) == 100 && sh_cb(p, 17) == 45 && sh_cb(p, 18) == 112 && sh_cb(p, 19) == 114 && sh_cb(p, 20) == 101 && sh_cb(p, 21) == 102 && sh_cb(p, 22) == 108 && sh_cb(p, 23) == 105 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
+  (n == 27 && buf_u64(p, 0) == 7449365466510994733 && buf_u64(p, 8) == 7020949531154918757 && buf_u64(p, 16) == 7596559257364868452 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
 
 effect(mmap)
 fn sh_so_is_selftest_flag(p:int, n:int) -> int =
-  (n == 36 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 97 && sh_cb(p, 4) == 108 && sh_cb(p, 5) == 118 && sh_cb(p, 6) == 97 && sh_cb(p, 7) == 103 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 111 && sh_cb(p, 11) == 102 && sh_cb(p, 12) == 102 && sh_cb(p, 13) == 108 && sh_cb(p, 14) == 111 && sh_cb(p, 15) == 97 && sh_cb(p, 16) == 100 && sh_cb(p, 17) == 45 && sh_cb(p, 18) == 112 && sh_cb(p, 19) == 114 && sh_cb(p, 20) == 101 && sh_cb(p, 21) == 102 && sh_cb(p, 22) == 108 && sh_cb(p, 23) == 105 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116 && sh_cb(p, 27) == 45 && sh_cb(p, 28) == 115 && sh_cb(p, 29) == 101 && sh_cb(p, 30) == 108 && sh_cb(p, 31) == 102 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
+  (n == 36 && buf_u64(p, 0) == 7449365466510994733 && buf_u64(p, 8) == 7020949531154918757 && buf_u64(p, 16) == 7596559257364868452 && buf_u64(p, 24) == 7380385434711648359 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
 
 effect(mmap)
 fn sh_so_is_sum_flag(p:int, n:int) -> int =
-  (n == 9 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 117 && sh_cb(p, 4) == 109 && sh_cb(p, 5) == 109 && sh_cb(p, 6) == 97 && sh_cb(p, 7) == 114 && sh_cb(p, 8) == 121) ? 1 : 0;
+  (n == 9 && buf_u64(p, 0) == 8241989109954063661 && sh_cb(p, 8) == 121) ? 1 : 0;
 
 effect(mmap)
 fn sh_so_is_scr_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 99 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 112 && sh_cb(p, 7) == 116) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
 effect(mmap)
 fn sh_so_is_lck_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107 && sh_cb(p, 6) == 101 && sh_cb(p, 7) == 114) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8243112767786855725) ? 1 : 0;
 
 effect(mmap)
 fn sh_so_is_adm_flag(p:int, n:int) -> int =
-  (n == 11 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 97 && sh_cb(p, 3) == 100 && sh_cb(p, 4) == 109 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 115 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 111 && sh_cb(p, 10) == 110) ? 1 : 0;
+  (n == 11 && buf_u64(p, 0) == 8319108855239879981 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 111 && sh_cb(p, 10) == 110) ? 1 : 0;
 
 effect(mmap)
 fn sh_so_lit_def_sum(d:int) -> int =
@@ -4159,19 +4154,19 @@ fn sh_so_selftest(mem:int) -> int =
 
 effect(mmap)
 fn sh_hc2_is_flag(p:int, n:int) -> int =
-  (n == 22 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 104 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 115 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 45 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 99 && sh_cb(p, 10) == 104 && sh_cb(p, 11) == 101 && sh_cb(p, 12) == 45 && sh_cb(p, 13) == 112 && sh_cb(p, 14) == 114 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
+  (n == 22 && buf_u64(p, 0) == 7146496222846004525 && buf_u64(p, 8) == 7310028485452915553 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
 
 effect(mmap)
 fn sh_hc2_is_selftest_flag(p:int, n:int) -> int =
-  (n == 31 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 104 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 115 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 45 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 99 && sh_cb(p, 10) == 104 && sh_cb(p, 11) == 101 && sh_cb(p, 12) == 45 && sh_cb(p, 13) == 112 && sh_cb(p, 14) == 114 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116 && sh_cb(p, 22) == 45 && sh_cb(p, 23) == 115 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
+  (n == 31 && buf_u64(p, 0) == 7146496222846004525 && buf_u64(p, 8) == 7310028485452915553 && buf_u64(p, 16) == 8299417680074075238 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
 
 effect(mmap)
 fn sh_hc2_is_scr_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 99 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 112 && sh_cb(p, 7) == 116) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
 effect(mmap)
 fn sh_hc2_is_pol_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 108 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 121) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8746950815730642221) ? 1 : 0;
 
 effect(mmap)
 fn sh_hc2_is_log_flag(p:int, n:int) -> int =
@@ -4179,7 +4174,7 @@ fn sh_hc2_is_log_flag(p:int, n:int) -> int =
 
 effect(mmap)
 fn sh_hc2_is_lck_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107 && sh_cb(p, 6) == 101 && sh_cb(p, 7) == 114) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8243112767786855725) ? 1 : 0;
 
 effect(mmap)
 fn sh_hc2_lit_def_scr(d:int) -> int =
@@ -4215,7 +4210,7 @@ fn sh_hc2_lit_pb(d:int) -> int =
 
 effect(mmap)
 fn sh_hc2_lit_lo(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 103) in let _w4 = sh_wb(d, 4, 95) in let _w5 = sh_wb(d, 5, 111) in let _w6 = sh_wb(d, 6, 107) in let _w7 = sh_wb(d, 7, 61) in 8 + (_w7 & 0);
+  let _w0 = sh_set(d, 0, 4425753514369575968) in 8 + (_w0 & 0);
 
 effect(mmap)
 fn sh_hc2_lit_lb(d:int) -> int =
@@ -4378,22 +4373,22 @@ fn sh_hc2_selftest(mem:int) -> int =
 effect(mmap)
 /// Matches exact --mail-cert-health-preflight flag.
 fn sh_mch_is_flag(p:int, n:int) -> int =
-  (n == 28 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 109 && sh_cb(p, 3) == 97 && sh_cb(p, 4) == 105 && sh_cb(p, 5) == 108 && sh_cb(p, 6) == 45 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 114 && sh_cb(p, 10) == 116 && sh_cb(p, 11) == 45 && sh_cb(p, 12) == 104 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 97 && sh_cb(p, 15) == 108 && sh_cb(p, 16) == 116 && sh_cb(p, 17) == 104 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 112 && sh_cb(p, 20) == 114 && sh_cb(p, 21) == 101 && sh_cb(p, 22) == 102 && sh_cb(p, 23) == 108 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116) ? 1 : 0;
+  (n == 28 && buf_u64(p, 0) == 7146487383568756013 && buf_u64(p, 8) == 7809634726950761061 && buf_u64(p, 16) == 7811042145903405172 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --mail-cert-health-preflight-selftest flag.
 fn sh_mch_is_selftest_flag(p:int, n:int) -> int =
-  (n == 37 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 109 && sh_cb(p, 3) == 97 && sh_cb(p, 4) == 105 && sh_cb(p, 5) == 108 && sh_cb(p, 6) == 45 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 114 && sh_cb(p, 10) == 116 && sh_cb(p, 11) == 45 && sh_cb(p, 12) == 104 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 97 && sh_cb(p, 15) == 108 && sh_cb(p, 16) == 116 && sh_cb(p, 17) == 104 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 112 && sh_cb(p, 20) == 114 && sh_cb(p, 21) == 101 && sh_cb(p, 22) == 102 && sh_cb(p, 23) == 108 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 45 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 101 && sh_cb(p, 31) == 108 && sh_cb(p, 32) == 102 && sh_cb(p, 33) == 116 && sh_cb(p, 34) == 101 && sh_cb(p, 35) == 115 && sh_cb(p, 36) == 116) ? 1 : 0;
+  (n == 37 && buf_u64(p, 0) == 7146487383568756013 && buf_u64(p, 8) == 7809634726950761061 && buf_u64(p, 16) == 7811042145903405172 && buf_u64(p, 24) == 7810775767807715177 && sh_cb(p, 32) == 102 && sh_cb(p, 33) == 116 && sh_cb(p, 34) == 101 && sh_cb(p, 35) == 115 && sh_cb(p, 36) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --report flag.
 fn sh_mch_is_rep_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 114 && sh_cb(p, 3) == 101 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 114 && sh_cb(p, 7) == 116) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8390891584273657133) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --script flag.
 fn sh_mch_is_scr_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 99 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 112 && sh_cb(p, 7) == 116) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
 effect(mmap)
 /// Writes default mail-cert-health report JSON path (NUL-terminated).
@@ -4403,7 +4398,7 @@ fn sh_mch_lit_def_rep(d:int) -> int =
 effect(mmap)
 /// Writes default mail-cert-health.py script path (NUL-terminated).
 fn sh_mch_lit_def_scr(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 103) in let _w6 = sh_wb(d, 6, 108) in let _w7 = sh_wb(d, 7, 111) in let _w8 = sh_wb(d, 8, 98) in let _w9 = sh_wb(d, 9, 97) in let _w10 = sh_wb(d, 10, 108) in let _w11 = sh_wb(d, 11, 115) in let _w12 = sh_wb(d, 12, 121) in let _w13 = sh_wb(d, 13, 115) in let _w14 = sh_wb(d, 14, 116) in let _w15 = sh_wb(d, 15, 101) in let _w16 = sh_wb(d, 16, 109) in let _w17 = sh_wb(d, 17, 45) in let _w18 = sh_wb(d, 18, 109) in let _w19 = sh_wb(d, 19, 97) in let _w20 = sh_wb(d, 20, 105) in let _w21 = sh_wb(d, 21, 108) in let _w22 = sh_wb(d, 22, 45) in let _w23 = sh_wb(d, 23, 112) in let _w24 = sh_wb(d, 24, 108) in let _w25 = sh_wb(d, 25, 97) in let _w26 = sh_wb(d, 26, 116) in let _w27 = sh_wb(d, 27, 102) in let _w28 = sh_wb(d, 28, 111) in let _w29 = sh_wb(d, 29, 114) in let _w30 = sh_wb(d, 30, 109) in let _w31 = sh_wb(d, 31, 47) in let _w32 = sh_wb(d, 32, 109) in let _w33 = sh_wb(d, 33, 97) in let _w34 = sh_wb(d, 34, 105) in let _w35 = sh_wb(d, 35, 108) in let _w36 = sh_wb(d, 36, 45) in let _w37 = sh_wb(d, 37, 99) in let _w38 = sh_wb(d, 38, 101) in let _w39 = sh_wb(d, 39, 114) in let _w40 = sh_wb(d, 40, 116) in let _w41 = sh_wb(d, 41, 45) in let _w42 = sh_wb(d, 42, 103) in let _w43 = sh_wb(d, 43, 117) in let _w44 = sh_wb(d, 44, 97) in let _w45 = sh_wb(d, 45, 114) in let _w46 = sh_wb(d, 46, 100) in let _w47 = sh_wb(d, 47, 47) in let _w48 = sh_wb(d, 48, 99) in let _w49 = sh_wb(d, 49, 117) in let _w50 = sh_wb(d, 50, 114) in let _w51 = sh_wb(d, 51, 114) in let _w52 = sh_wb(d, 52, 101) in let _w53 = sh_wb(d, 53, 110) in let _w54 = sh_wb(d, 54, 116) in let _w55 = sh_wb(d, 55, 47) in let _w56 = sh_wb(d, 56, 111) in let _w57 = sh_wb(d, 57, 112) in let _w58 = sh_wb(d, 58, 115) in let _w59 = sh_wb(d, 59, 47) in let _w60 = sh_wb(d, 60, 109) in let _w61 = sh_wb(d, 61, 97) in let _w62 = sh_wb(d, 62, 105) in let _w63 = sh_wb(d, 63, 108) in let _w64 = sh_wb(d, 64, 45) in let _w65 = sh_wb(d, 65, 99) in let _w66 = sh_wb(d, 66, 101) in let _w67 = sh_wb(d, 67, 114) in let _w68 = sh_wb(d, 68, 116) in let _w69 = sh_wb(d, 69, 45) in let _w70 = sh_wb(d, 70, 104) in let _w71 = sh_wb(d, 71, 101) in let _w72 = sh_wb(d, 72, 97) in let _w73 = sh_wb(d, 73, 108) in let _w74 = sh_wb(d, 74, 116) in let _w75 = sh_wb(d, 75, 104) in let _w76 = sh_wb(d, 76, 46) in let _w77 = sh_wb(d, 77, 112) in let _w78 = sh_wb(d, 78, 121) in let _w79 = sh_wb(d, 79, 0) in 79 + (_w79 & 0);
+  let _w0 = sh_set(d, 0, 8028905689209401135) in let _w8 = sh_set(d, 8, 7310595060593877346) in let _w16 = sh_set(d, 16, 8083236106061819245) in let _w24 = sh_set(d, 24, 3417513515029913964) in let _w32 = sh_set(d, 32, 8243103739715084653) in let _w40 = sh_set(d, 40, 3414980180360768884) in let _w48 = sh_set(d, 48, 3419479399071905123) in let _w56 = sh_set(d, 56, 7811882150226260079) in let _w64 = sh_set(d, 64, 7307140373567333165) in let _w72 = sh_set(d, 72, 34181816805256289) in 79 + (_w72 & 0);
 
 effect(mmap)
 /// Writes output prefix for mail-cert-health preflight.
@@ -4537,12 +4532,12 @@ fn sh_mch_selftest(mem:int) -> int =
 effect(mmap)
 /// Matches exact --provider-readiness-preflight flag.
 fn sh_prd_is_flag(p:int, n:int) -> int =
-  (n == 30 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 111 && sh_cb(p, 5) == 118 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 100 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 114 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 114 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 97 && sh_cb(p, 14) == 100 && sh_cb(p, 15) == 105 && sh_cb(p, 16) == 110 && sh_cb(p, 17) == 101 && sh_cb(p, 18) == 115 && sh_cb(p, 19) == 115 && sh_cb(p, 20) == 45 && sh_cb(p, 21) == 112 && sh_cb(p, 22) == 114 && sh_cb(p, 23) == 101 && sh_cb(p, 24) == 102 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 105 && sh_cb(p, 27) == 103 && sh_cb(p, 28) == 104 && sh_cb(p, 29) == 116) ? 1 : 0;
+  (n == 30 && buf_u64(p, 0) == 7235444497380814125 && buf_u64(p, 8) == 7594301959988671077 && buf_u64(p, 16) == 7310028485688517998 && sh_cb(p, 24) == 102 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 105 && sh_cb(p, 27) == 103 && sh_cb(p, 28) == 104 && sh_cb(p, 29) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --provider-readiness-preflight-selftest flag.
 fn sh_prd_is_selftest_flag(p:int, n:int) -> int =
-  (n == 39 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 111 && sh_cb(p, 5) == 118 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 100 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 114 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 114 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 97 && sh_cb(p, 14) == 100 && sh_cb(p, 15) == 105 && sh_cb(p, 16) == 110 && sh_cb(p, 17) == 101 && sh_cb(p, 18) == 115 && sh_cb(p, 19) == 115 && sh_cb(p, 20) == 45 && sh_cb(p, 21) == 112 && sh_cb(p, 22) == 114 && sh_cb(p, 23) == 101 && sh_cb(p, 24) == 102 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 105 && sh_cb(p, 27) == 103 && sh_cb(p, 28) == 104 && sh_cb(p, 29) == 116 && sh_cb(p, 30) == 45 && sh_cb(p, 31) == 115 && sh_cb(p, 32) == 101 && sh_cb(p, 33) == 108 && sh_cb(p, 34) == 102 && sh_cb(p, 35) == 116 && sh_cb(p, 36) == 101 && sh_cb(p, 37) == 115 && sh_cb(p, 38) == 116) ? 1 : 0;
+  (n == 39 && buf_u64(p, 0) == 7235444497380814125 && buf_u64(p, 8) == 7594301959988671077 && buf_u64(p, 16) == 7310028485688517998 && buf_u64(p, 24) == 8299417680074075238 && sh_cb(p, 32) == 101 && sh_cb(p, 33) == 108 && sh_cb(p, 34) == 102 && sh_cb(p, 35) == 116 && sh_cb(p, 36) == 101 && sh_cb(p, 37) == 115 && sh_cb(p, 38) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --state flag.
@@ -4557,7 +4552,7 @@ fn sh_prd_is_aud_flag(p:int, n:int) -> int =
 effect(mmap)
 /// Matches exact --script flag.
 fn sh_prd_is_scr_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 99 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 112 && sh_cb(p, 7) == 116) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
 effect(mmap)
 /// Writes default provider-readiness state JSON path (NUL-terminated).
@@ -4733,22 +4728,22 @@ fn sh_prd_selftest(mem:int) -> int =
 effect(mmap)
 /// Matches exact --docker-gc-preflight flag.
 fn sh_dgc_is_flag(p:int, n:int) -> int =
-  (n == 21 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 100 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107 && sh_cb(p, 6) == 101 && sh_cb(p, 7) == 114 && sh_cb(p, 8) == 45 && sh_cb(p, 9) == 103 && sh_cb(p, 10) == 99 && sh_cb(p, 11) == 45 && sh_cb(p, 12) == 112 && sh_cb(p, 13) == 114 && sh_cb(p, 14) == 101 && sh_cb(p, 15) == 102 && sh_cb(p, 16) == 108 && sh_cb(p, 17) == 105 && sh_cb(p, 18) == 103 && sh_cb(p, 19) == 104 && sh_cb(p, 20) == 116) ? 1 : 0;
+  (n == 21 && buf_u64(p, 0) == 8243112767786331437 && buf_u64(p, 8) == 7378429390639818541 && sh_cb(p, 16) == 108 && sh_cb(p, 17) == 105 && sh_cb(p, 18) == 103 && sh_cb(p, 19) == 104 && sh_cb(p, 20) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --docker-gc-preflight-selftest flag.
 fn sh_dgc_is_selftest_flag(p:int, n:int) -> int =
-  (n == 30 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 100 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107 && sh_cb(p, 6) == 101 && sh_cb(p, 7) == 114 && sh_cb(p, 8) == 45 && sh_cb(p, 9) == 103 && sh_cb(p, 10) == 99 && sh_cb(p, 11) == 45 && sh_cb(p, 12) == 112 && sh_cb(p, 13) == 114 && sh_cb(p, 14) == 101 && sh_cb(p, 15) == 102 && sh_cb(p, 16) == 108 && sh_cb(p, 17) == 105 && sh_cb(p, 18) == 103 && sh_cb(p, 19) == 104 && sh_cb(p, 20) == 116 && sh_cb(p, 21) == 45 && sh_cb(p, 22) == 115 && sh_cb(p, 23) == 101 && sh_cb(p, 24) == 108 && sh_cb(p, 25) == 102 && sh_cb(p, 26) == 116 && sh_cb(p, 27) == 101 && sh_cb(p, 28) == 115 && sh_cb(p, 29) == 116) ? 1 : 0;
+  (n == 30 && buf_u64(p, 0) == 8243112767786331437 && buf_u64(p, 8) == 7378429390639818541 && buf_u64(p, 16) == 7310236598143510892 && sh_cb(p, 24) == 108 && sh_cb(p, 25) == 102 && sh_cb(p, 26) == 116 && sh_cb(p, 27) == 101 && sh_cb(p, 28) == 115 && sh_cb(p, 29) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --script flag.
 fn sh_dgc_is_scr_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 99 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 112 && sh_cb(p, 7) == 116) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --policy flag.
 fn sh_dgc_is_pol_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 108 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 121) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8746950815730642221) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --log flag.
@@ -4758,12 +4753,12 @@ fn sh_dgc_is_log_flag(p:int, n:int) -> int =
 effect(mmap)
 /// Matches exact --locker flag.
 fn sh_dgc_is_lck_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107 && sh_cb(p, 6) == 101 && sh_cb(p, 7) == 114) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8243112767786855725) ? 1 : 0;
 
 effect(mmap)
 /// Writes default docker-gc.py script path (NUL-terminated).
 fn sh_dgc_lit_def_scr(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 47) in let _w1 = sh_wb(d, 1, 111) in let _w2 = sh_wb(d, 2, 112) in let _w3 = sh_wb(d, 3, 116) in let _w4 = sh_wb(d, 4, 47) in let _w5 = sh_wb(d, 5, 115) in let _w6 = sh_wb(d, 6, 101) in let _w7 = sh_wb(d, 7, 114) in let _w8 = sh_wb(d, 8, 118) in let _w9 = sh_wb(d, 9, 101) in let _w10 = sh_wb(d, 10, 114) in let _w11 = sh_wb(d, 11, 45) in let _w12 = sh_wb(d, 12, 115) in let _w13 = sh_wb(d, 13, 116) in let _w14 = sh_wb(d, 14, 111) in let _w15 = sh_wb(d, 15, 114) in let _w16 = sh_wb(d, 16, 97) in let _w17 = sh_wb(d, 17, 103) in let _w18 = sh_wb(d, 18, 101) in let _w19 = sh_wb(d, 19, 45) in let _w20 = sh_wb(d, 20, 103) in let _w21 = sh_wb(d, 21, 99) in let _w22 = sh_wb(d, 22, 47) in let _w23 = sh_wb(d, 23, 98) in let _w24 = sh_wb(d, 24, 105) in let _w25 = sh_wb(d, 25, 110) in let _w26 = sh_wb(d, 26, 47) in let _w27 = sh_wb(d, 27, 100) in let _w28 = sh_wb(d, 28, 111) in let _w29 = sh_wb(d, 29, 99) in let _w30 = sh_wb(d, 30, 107) in let _w31 = sh_wb(d, 31, 101) in let _w32 = sh_wb(d, 32, 114) in let _w33 = sh_wb(d, 33, 45) in let _w34 = sh_wb(d, 34, 103) in let _w35 = sh_wb(d, 35, 99) in let _w36 = sh_wb(d, 36, 46) in let _w37 = sh_wb(d, 37, 112) in let _w38 = sh_wb(d, 38, 121) in let _w39 = sh_wb(d, 39, 0) in 39 + (_w39 & 0);
+  let _w0 = sh_set(d, 0, 8243121340625743663) in let _w8 = sh_set(d, 8, 8245937480771200374) in let _w16 = sh_set(d, 16, 7074982834416740193) in let _w24 = sh_set(d, 24, 7308044150412111465) in let _w32 = sh_set(d, 32, 34181816720502130) in 39 + (_w32 & 0);
 
 effect(mmap)
 /// Writes default server-storage-gc policy.yaml path (NUL-terminated).
@@ -4799,7 +4794,7 @@ fn sh_dgc_lit_pb(d:int) -> int =
 
 effect(mmap)
 fn sh_dgc_lit_lo(d:int) -> int =
-  let _w0 = sh_wb(d, 0, 32) in let _w1 = sh_wb(d, 1, 108) in let _w2 = sh_wb(d, 2, 111) in let _w3 = sh_wb(d, 3, 103) in let _w4 = sh_wb(d, 4, 95) in let _w5 = sh_wb(d, 5, 111) in let _w6 = sh_wb(d, 6, 107) in let _w7 = sh_wb(d, 7, 61) in 8 + (_w7 & 0);
+  let _w0 = sh_set(d, 0, 4425753514369575968) in 8 + (_w0 & 0);
 
 effect(mmap)
 fn sh_dgc_lit_lb(d:int) -> int =
@@ -4964,22 +4959,22 @@ fn sh_dgc_selftest(mem:int) -> int =
 effect(mmap)
 /// Matches exact --storage-gc-preflight flag.
 fn sh_sgc_is_flag(p:int, n:int) -> int =
-  (n == 22 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 116 && sh_cb(p, 4) == 111 && sh_cb(p, 5) == 114 && sh_cb(p, 6) == 97 && sh_cb(p, 7) == 103 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 103 && sh_cb(p, 11) == 99 && sh_cb(p, 12) == 45 && sh_cb(p, 13) == 112 && sh_cb(p, 14) == 114 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
+  (n == 22 && buf_u64(p, 0) == 7449361081668152621 && buf_u64(p, 8) == 7310028485419281765 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --storage-gc-preflight-selftest flag.
 fn sh_sgc_is_selftest_flag(p:int, n:int) -> int =
-  (n == 31 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 116 && sh_cb(p, 4) == 111 && sh_cb(p, 5) == 114 && sh_cb(p, 6) == 97 && sh_cb(p, 7) == 103 && sh_cb(p, 8) == 101 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 103 && sh_cb(p, 11) == 99 && sh_cb(p, 12) == 45 && sh_cb(p, 13) == 112 && sh_cb(p, 14) == 114 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 102 && sh_cb(p, 17) == 108 && sh_cb(p, 18) == 105 && sh_cb(p, 19) == 103 && sh_cb(p, 20) == 104 && sh_cb(p, 21) == 116 && sh_cb(p, 22) == 45 && sh_cb(p, 23) == 115 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
+  (n == 31 && buf_u64(p, 0) == 7449361081668152621 && buf_u64(p, 8) == 7310028485419281765 && buf_u64(p, 16) == 8299417680074075238 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 108 && sh_cb(p, 26) == 102 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 101 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --script flag.
 fn sh_sgc_is_scr_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 99 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 112 && sh_cb(p, 7) == 116) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8390322045806914861) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --policy flag.
 fn sh_sgc_is_pol_flag(p:int, n:int) -> int =
-  (n == 8 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 112 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 108 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 99 && sh_cb(p, 7) == 121) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8746950815730642221) ? 1 : 0;
 
 effect(mmap)
 /// Writes default gc.py script path (NUL-terminated).
@@ -5123,12 +5118,12 @@ fn sh_sgc_selftest(mem:int) -> int =
 effect(mmap)
 /// Matches exact --workspace-generated-preflight flag.
 fn sh_wgc_is_flag(p:int, n:int) -> int =
-  (n == 31 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 119 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 107 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 112 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 99 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 45 && sh_cb(p, 12) == 103 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 110 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 114 && sh_cb(p, 17) == 97 && sh_cb(p, 18) == 116 && sh_cb(p, 19) == 101 && sh_cb(p, 20) == 100 && sh_cb(p, 21) == 45 && sh_cb(p, 22) == 112 && sh_cb(p, 23) == 114 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 102 && sh_cb(p, 26) == 108 && sh_cb(p, 27) == 105 && sh_cb(p, 28) == 103 && sh_cb(p, 29) == 104 && sh_cb(p, 30) == 116) ? 1 : 0;
+  (n == 31 && buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7308890739086549857 && buf_u64(p, 16) == 8246140826937483634 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 102 && sh_cb(p, 26) == 108 && sh_cb(p, 27) == 105 && sh_cb(p, 28) == 103 && sh_cb(p, 29) == 104 && sh_cb(p, 30) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --workspace-generated-preflight-selftest flag.
 fn sh_wgc_is_selftest_flag(p:int, n:int) -> int =
-  (n == 40 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 119 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 114 && sh_cb(p, 5) == 107 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 112 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 99 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 45 && sh_cb(p, 12) == 103 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 110 && sh_cb(p, 15) == 101 && sh_cb(p, 16) == 114 && sh_cb(p, 17) == 97 && sh_cb(p, 18) == 116 && sh_cb(p, 19) == 101 && sh_cb(p, 20) == 100 && sh_cb(p, 21) == 45 && sh_cb(p, 22) == 112 && sh_cb(p, 23) == 114 && sh_cb(p, 24) == 101 && sh_cb(p, 25) == 102 && sh_cb(p, 26) == 108 && sh_cb(p, 27) == 105 && sh_cb(p, 28) == 103 && sh_cb(p, 29) == 104 && sh_cb(p, 30) == 116 && sh_cb(p, 31) == 45 && sh_cb(p, 32) == 115 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 108 && sh_cb(p, 35) == 102 && sh_cb(p, 36) == 116 && sh_cb(p, 37) == 101 && sh_cb(p, 38) == 115 && sh_cb(p, 39) == 116) ? 1 : 0;
+  (n == 40 && buf_u64(p, 0) == 8102938293810179373 && buf_u64(p, 8) == 7308890739086549857 && buf_u64(p, 16) == 8246140826937483634 && buf_u64(p, 24) == 3275357622364825189 && buf_u64(p, 32) == 8391162081330357619) ? 1 : 0;
 
 effect(mmap)
 /// Writes default workspace-generated-gc.py path.
@@ -5201,12 +5196,12 @@ fn sh_wgc_selftest(mem:int) -> int =
 effect(mmap)
 /// Matches exact --critical-github-preflight flag.
 fn sh_cgb_is_flag(p:int, n:int) -> int =
-  (n == 27 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 99 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 105 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 108 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 103 && sh_cb(p, 12) == 105 && sh_cb(p, 13) == 116 && sh_cb(p, 14) == 104 && sh_cb(p, 15) == 117 && sh_cb(p, 16) == 98 && sh_cb(p, 17) == 45 && sh_cb(p, 18) == 112 && sh_cb(p, 19) == 114 && sh_cb(p, 20) == 101 && sh_cb(p, 21) == 102 && sh_cb(p, 22) == 108 && sh_cb(p, 23) == 105 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
+  (n == 27 && buf_u64(p, 0) == 7163384678548974893 && buf_u64(p, 8) == 8460139896066894945 && buf_u64(p, 16) == 7596559257364868450 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --critical-github-preflight-selftest flag.
 fn sh_cgb_is_selftest_flag(p:int, n:int) -> int =
-  (n == 36 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 99 && sh_cb(p, 3) == 114 && sh_cb(p, 4) == 105 && sh_cb(p, 5) == 116 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 99 && sh_cb(p, 8) == 97 && sh_cb(p, 9) == 108 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 103 && sh_cb(p, 12) == 105 && sh_cb(p, 13) == 116 && sh_cb(p, 14) == 104 && sh_cb(p, 15) == 117 && sh_cb(p, 16) == 98 && sh_cb(p, 17) == 45 && sh_cb(p, 18) == 112 && sh_cb(p, 19) == 114 && sh_cb(p, 20) == 101 && sh_cb(p, 21) == 102 && sh_cb(p, 22) == 108 && sh_cb(p, 23) == 105 && sh_cb(p, 24) == 103 && sh_cb(p, 25) == 104 && sh_cb(p, 26) == 116 && sh_cb(p, 27) == 45 && sh_cb(p, 28) == 115 && sh_cb(p, 29) == 101 && sh_cb(p, 30) == 108 && sh_cb(p, 31) == 102 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
+  (n == 36 && buf_u64(p, 0) == 7163384678548974893 && buf_u64(p, 8) == 8460139896066894945 && buf_u64(p, 16) == 7596559257364868450 && buf_u64(p, 24) == 7380385434711648359 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Writes default de2-github-critical-backup.py path.
@@ -5276,12 +5271,12 @@ fn sh_cgb_selftest(mem:int) -> int =
 effect(mmap)
 /// Matches exact --omniroute-backup-preflight flag.
 fn sh_orb_is_flag(p:int, n:int) -> int =
-  (n == 28 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 111 && sh_cb(p, 3) == 109 && sh_cb(p, 4) == 110 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 114 && sh_cb(p, 7) == 111 && sh_cb(p, 8) == 117 && sh_cb(p, 9) == 116 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 45 && sh_cb(p, 12) == 98 && sh_cb(p, 13) == 97 && sh_cb(p, 14) == 99 && sh_cb(p, 15) == 107 && sh_cb(p, 16) == 117 && sh_cb(p, 17) == 112 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 112 && sh_cb(p, 20) == 114 && sh_cb(p, 21) == 101 && sh_cb(p, 22) == 102 && sh_cb(p, 23) == 108 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116) ? 1 : 0;
+  (n == 28 && buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7738135659048957045 && buf_u64(p, 16) == 7811042145903407221 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --omniroute-backup-preflight-selftest flag.
 fn sh_orb_is_selftest_flag(p:int, n:int) -> int =
-  (n == 37 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 111 && sh_cb(p, 3) == 109 && sh_cb(p, 4) == 110 && sh_cb(p, 5) == 105 && sh_cb(p, 6) == 114 && sh_cb(p, 7) == 111 && sh_cb(p, 8) == 117 && sh_cb(p, 9) == 116 && sh_cb(p, 10) == 101 && sh_cb(p, 11) == 45 && sh_cb(p, 12) == 98 && sh_cb(p, 13) == 97 && sh_cb(p, 14) == 99 && sh_cb(p, 15) == 107 && sh_cb(p, 16) == 117 && sh_cb(p, 17) == 112 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 112 && sh_cb(p, 20) == 114 && sh_cb(p, 21) == 101 && sh_cb(p, 22) == 102 && sh_cb(p, 23) == 108 && sh_cb(p, 24) == 105 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 104 && sh_cb(p, 27) == 116 && sh_cb(p, 28) == 45 && sh_cb(p, 29) == 115 && sh_cb(p, 30) == 101 && sh_cb(p, 31) == 108 && sh_cb(p, 32) == 102 && sh_cb(p, 33) == 116 && sh_cb(p, 34) == 101 && sh_cb(p, 35) == 115 && sh_cb(p, 36) == 116) ? 1 : 0;
+  (n == 37 && buf_u64(p, 0) == 8030597008558337325 && buf_u64(p, 8) == 7738135659048957045 && buf_u64(p, 16) == 7811042145903407221 && buf_u64(p, 24) == 7810775767807715177 && sh_cb(p, 32) == 102 && sh_cb(p, 33) == 116 && sh_cb(p, 34) == 101 && sh_cb(p, 35) == 115 && sh_cb(p, 36) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Writes default omniroute-backup.sh path (u64-packed).
@@ -5417,12 +5412,12 @@ fn sh_orb_selftest(mem:int) -> int =
 effect(mmap)
 /// Matches exact --tmp-sanitize-preflight flag.
 fn sh_tsn_is_flag(p:int, n:int) -> int =
-  (n == 24 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 116 && sh_cb(p, 3) == 109 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 45 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 97 && sh_cb(p, 8) == 110 && sh_cb(p, 9) == 105 && sh_cb(p, 10) == 116 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 122 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 45 && sh_cb(p, 15) == 112 && sh_cb(p, 16) == 114 && sh_cb(p, 17) == 101 && sh_cb(p, 18) == 102 && sh_cb(p, 19) == 108 && sh_cb(p, 20) == 105 && sh_cb(p, 21) == 103 && sh_cb(p, 22) == 104 && sh_cb(p, 23) == 116) ? 1 : 0;
+  (n == 24 && buf_u64(p, 0) == 7022006204896652589 && buf_u64(p, 8) == 8083228482629560686 && buf_u64(p, 16) == 8388068008465425778) ? 1 : 0;
 
 effect(mmap)
 /// Matches exact --tmp-sanitize-preflight-selftest flag.
 fn sh_tsn_is_selftest_flag(p:int, n:int) -> int =
-  (n == 33 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 116 && sh_cb(p, 3) == 109 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 45 && sh_cb(p, 6) == 115 && sh_cb(p, 7) == 97 && sh_cb(p, 8) == 110 && sh_cb(p, 9) == 105 && sh_cb(p, 10) == 116 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 122 && sh_cb(p, 13) == 101 && sh_cb(p, 14) == 45 && sh_cb(p, 15) == 112 && sh_cb(p, 16) == 114 && sh_cb(p, 17) == 101 && sh_cb(p, 18) == 102 && sh_cb(p, 19) == 108 && sh_cb(p, 20) == 105 && sh_cb(p, 21) == 103 && sh_cb(p, 22) == 104 && sh_cb(p, 23) == 116 && sh_cb(p, 24) == 45 && sh_cb(p, 25) == 115 && sh_cb(p, 26) == 101 && sh_cb(p, 27) == 108 && sh_cb(p, 28) == 102 && sh_cb(p, 29) == 116 && sh_cb(p, 30) == 101 && sh_cb(p, 31) == 115 && sh_cb(p, 32) == 116) ? 1 : 0;
+  (n == 33 && buf_u64(p, 0) == 7022006204896652589 && buf_u64(p, 8) == 8083228482629560686 && buf_u64(p, 16) == 8388068008465425778 && buf_u64(p, 24) == 8315180270263563053 && sh_cb(p, 32) == 116) ? 1 : 0;
 
 effect(mmap)
 /// Writes default gs-tmp-sanitize path (u64-packed).
