@@ -162,7 +162,7 @@ fn wcg_file_roundtrip(mem:int, wal_sz:int) -> int =
   let wn = fdw >= 0 ? wcg_write_all(fdw, mem + 1024, wal_sz, mem + 8192) : 0 in
   let fs = fdw >= 0 ? sys_fsync(fdw) : (0 - 1) in
   let cw = fdw >= 0 ? sys_close(fdw) : (0 - 1) in
-  let fdr = (wn == wal_sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_wal_cold42.log", 131072, 0) : (0 - 1) in
+  let fdr = (wn == wal_sz && fs == 0 && cw == 0) ? sys_openat(0 - 100, "/tmp/gs_wal_cold42.log", 655360, 0) : (0 - 1) in
   let rn = fdr >= 0 ? wcg_read_exact(fdr, mem + 4096, wal_sz, mem + 8192) : 0 in
   let cr = fdr >= 0 ? sys_close(fdr) : (0 - 1) in
   let _u1 = sys_unlinkat(0 - 100, "/tmp/gs_wal_cold42.log", 0) in

@@ -91,7 +91,7 @@ fn strip_step(acc:int, iter:int, b:int) -> int =
 effect(openat, read, close, mmap)
 /// Reads file p, strips // comments and comment-only lines, and verifies length and four anchors.
 fn check_one(p:int, exp_n:int, b0:int, b1:int, b2:int, b3:int, b:int, err:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? err :
   let raw_n = sys_read(fd, b + 4096, 520192) in
   let _cl = sys_close(fd) in
@@ -117,7 +117,7 @@ fn check_one(p:int, exp_n:int, b0:int, b1:int, b2:int, b3:int, b:int, err:int) -
 effect(openat, read, close, mmap)
 /// Verifies that file at path p exists and is non-empty.
 fn check_nonempty(p:int, b:int, err:int) -> int =
-  let fd = sys_openat(0 - 100, p, 131072, 0) in
+  let fd = sys_openat(0 - 100, p, 655360, 0) in
   fd < 0 ? err :
   let n = sys_read(fd, b + 4096, 520192) in
   let _cl = sys_close(fd) in
