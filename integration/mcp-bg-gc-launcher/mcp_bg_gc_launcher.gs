@@ -4,8 +4,10 @@ import "std/slice.gs"
 // Eliminates bash + readlink + basename + systemctl show (D-Bus) + dirname per 15s tick.
 // Uses O_RDONLY|O_NOFOLLOW (131072), zero libc, zero forks, direct execve.
 
+/// Returns the wave-34 salt constant identifying `mcp_bg_gc_launcher.gs`.
 fn w34_mcp_bg_gc_launcher_salt() -> int = 134861;
 
+/// Allocates `n` bytes of anonymous read-write memory via `sys_mmap_rw`.
 effect(openat)   fn bg_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 effect(read)     fn bg_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 effect(write)    fn bg_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
@@ -15,6 +17,7 @@ effect(proc)     fn bg_chdir(p:int) -> int = sys_chdir(p);
 effect(proc)     fn bg_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
 effect(mmap)     fn bg_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Writes a 64-bit integer `v` into buffer `p` at offset `off`.
 effect(mmap) fn bg_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 effect(mmap) fn bg_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 effect(mmap) fn bg_put_u64(p:int, off:int, v:int) -> int =
@@ -28,6 +31,7 @@ effect(mmap) fn bg_put_u64(p:int, off:int, v:int) -> int =
   let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// Writes `n` bytes from buffer `p` to file descriptor `fd`.
 effect(mmap, write) fn bg_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? bg_write(fd, p, n) : 0 in (_w & 0);
 
@@ -47,15 +51,18 @@ effect(mmap)
 /// Copy n bytes from src to dst via std/slice.gs.
 fn bg_copy_n(dst:int, src:int, n:int, ctx:int) -> int = n <= 0 ? n : (let u = bslice_copy_n(dst, 0, src, 0, n) in n + (u & 0));
 
+/// Returns 1 if ASCII byte `c` is a hexadecimal digit.
 effect(mmap) fn bg_is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
+/// Iteration step validating one byte of a 40-character hex commit SHA.
 effect(mmap) fn bg_hex40_step(ctx:int, i:int) -> int =
   let ok = buf_u64(ctx, 8) in
   ok == 0 ? ctx :
   (let p = buf_u64(ctx, 0) in
    bg_is_hex(bg_cb(p, i)) == 1 ? ctx : (let _z = bg_put_u64(ctx, 8, 0) in ctx + (_z & 0)));
 
+/// Returns 1 if slice `p[0..len]` is a valid 40-character hexadecimal SHA.
 effect(mmap) fn bg_is_hex40(p:int, len:int, ctx:int) -> int =
   len != 40 ? 0 :
   (let _0 = bg_put_u64(ctx, 0, p) in
@@ -63,12 +70,14 @@ effect(mmap) fn bg_is_hex40(p:int, len:int, ctx:int) -> int =
    let c1 = iterate(bg_hex40_step, 40, ctx + ((_0 + _1) & 0)) in
    buf_u64(c1, 8));
 
+/// Iteration step tracking the index of the last `/` byte in a path.
 effect(mmap) fn bg_last_slash_step(ctx:int, i:int) -> int =
   let n = buf_u64(ctx, 8) in
   i >= n ? ctx :
   (let p = buf_u64(ctx, 0) in
    bg_cb(p, i) == 47 ? (let _z = bg_put_u64(ctx, 16, i) in ctx + (_z & 0)) : ctx);
 
+/// Copies the final path component of `src[0..src_len]` into `dst`.
 effect(mmap) fn bg_basename(src:int, src_len:int, dst:int, ctx:int) -> int =
   let _0 = bg_put_u64(ctx, 0, src) in
   let _1 = bg_put_u64(ctx, 8, src_len) in
@@ -81,6 +90,7 @@ effect(mmap) fn bg_basename(src:int, src_len:int, dst:int, ctx:int) -> int =
   let _z = bg_put(dst, blen, 0) in
   blen + ((_c + _z) & 0);
 
+/// Iteration step locating the `WorkingDirectory=` line in a unit file.
 effect(mmap) fn bg_find_wd_step(ctx:int, i:int) -> int =
   let found = buf_u64(ctx, 24) in
   found != 0 ? ctx :
@@ -95,6 +105,7 @@ effect(mmap) fn bg_find_wd_step(ctx:int, i:int) -> int =
          let _1 = bg_put_u64(ctx, 32, i + 17) in
          ctx + ((_0 + _1) & 0)) : ctx) : ctx);
 
+/// Iteration step copying one line until newline or NUL into output buffer.
 effect(mmap) fn bg_copy_line_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 24) in
   done != 0 ? ctx :
@@ -112,6 +123,7 @@ effect(mmap) fn bg_copy_line_step(ctx:int, i:int) -> int =
        ctx + ((_0 + _1) & 0)) :
       (let _w = bg_put(dst, i, c) in ctx + (_w & 0))));
 
+/// Extracts the `WorkingDirectory=` path value from a systemd unit buffer.
 effect(mmap) fn bg_parse_wd(buf:int, n:int, pfx:int, out:int, ctx:int) -> int =
   let _0 = bg_put_u64(ctx, 0, buf) in
   let _1 = bg_put_u64(ctx, 8, n) in
@@ -133,6 +145,7 @@ effect(mmap) fn bg_parse_wd(buf:int, n:int, pfx:int, out:int, ctx:int) -> int =
    let _z = bg_put(out, olen, 0) in
    olen + (_z & 0));
 
+/// Concatenates three byte slices `a`, `b`, and `c` into NUL-terminated `out`.
 effect(mmap) fn bg_join3(out:int, a:int, al:int, b:int, bl:int, c:int, cl:int, ctx:int) -> int =
   let _0 = bg_copy_n(out, a, al, ctx) in
   let _1 = bg_copy_n(out + al, b, bl, ctx) in
@@ -140,12 +153,14 @@ effect(mmap) fn bg_join3(out:int, a:int, al:int, b:int, bl:int, c:int, cl:int, c
   let _z = bg_put(out, al + bl + cl, 0) in
   (al + bl + cl) + ((_0 + _1 + _2 + _z) & 0);
 
+/// Concatenates two byte slices `a` and `b` into NUL-terminated `out`.
 effect(mmap) fn bg_join2(out:int, a:int, al:int, b:int, bl:int, ctx:int) -> int =
   let _0 = bg_copy_n(out, a, al, ctx) in
   let _1 = bg_copy_n(out + al, b, bl, ctx) in
   let _z = bg_put(out, al + bl, 0) in
   (al + bl) + ((_0 + _1 + _z) & 0);
 
+/// Writes the `--selftest` CLI flag string into `p` and returns its length.
 effect(mmap) fn s_selftest(p:int) -> int =
   let _b0 = bg_put(p, 0, 45) in
   let _b1 = bg_put(p, 1, 45) in
@@ -160,6 +175,7 @@ effect(mmap) fn s_selftest(p:int) -> int =
   let _bn = bg_put(p, 10, 0) in
   10 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _bn) & 0);
 
+/// Writes the `--dry-run` CLI flag string into `p` and returns its length.
 effect(mmap) fn s_dry_run(p:int) -> int =
   let _b0 = bg_put(p, 0, 45) in
   let _b1 = bg_put(p, 1, 45) in
@@ -173,6 +189,7 @@ effect(mmap) fn s_dry_run(p:int) -> int =
   let _bn = bg_put(p, 9, 0) in
   9 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _bn) & 0);
 
+/// Writes the current release symlink path into `p` and returns its length.
 effect(mmap) fn s_cur_link(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 111) in
@@ -203,6 +220,7 @@ effect(mmap) fn s_cur_link(p:int) -> int =
   let _bn = bg_put(p, 26, 0) in
   26 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _bn) & 0);
 
+/// Writes the managed systemd unit path into `p` and returns its length.
 effect(mmap) fn s_node_unit(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 101) in
@@ -253,6 +271,7 @@ effect(mmap) fn s_node_unit(p:int) -> int =
   let _bn = bg_put(p, 46, 0) in
   46 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _bn) & 0);
 
+/// Writes the `WorkingDirectory=` prefix string into `p` and returns its length.
 effect(mmap) fn s_wd_pfx(p:int) -> int =
   let _b0 = bg_put(p, 0, 87) in
   let _b1 = bg_put(p, 1, 111) in
@@ -274,6 +293,7 @@ effect(mmap) fn s_wd_pfx(p:int) -> int =
   let _bn = bg_put(p, 17, 0) in
   17 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _bn) & 0);
 
+/// Writes the generated release directory prefix into `p` and returns its length.
 effect(mmap) fn s_gen_pfx(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 118) in
@@ -327,6 +347,7 @@ effect(mmap) fn s_gen_pfx(p:int) -> int =
   let _bn = bg_put(p, 49, 0) in
   49 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _bn) & 0);
 
+/// Writes the generated release relative path into `p` and returns its length.
 effect(mmap) fn s_gen_rel(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 114) in
@@ -339,6 +360,7 @@ effect(mmap) fn s_gen_rel(p:int) -> int =
   let _bn = bg_put(p, 8, 0) in
   8 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _bn) & 0);
 
+/// Writes the generated Python launcher path into `p` and returns its length.
 effect(mmap) fn s_gen_py(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 118) in
@@ -359,6 +381,7 @@ effect(mmap) fn s_gen_py(p:int) -> int =
   let _bn = bg_put(p, 16, 0) in
   16 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _bn) & 0);
 
+/// Writes the `/opt` Python interpreter path into `p` and returns its length.
 effect(mmap) fn s_opt_py(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 111) in
@@ -397,6 +420,7 @@ effect(mmap) fn s_opt_py(p:int) -> int =
   let _bn = bg_put(p, 34, 0) in
   34 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _bn) & 0);
 
+/// Writes the `/proc/self/environ` path into `p` and returns its length.
 effect(mmap) fn s_proc_env(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 112) in
@@ -419,6 +443,7 @@ effect(mmap) fn s_proc_env(p:int) -> int =
   let _bn = bg_put(p, 18, 0) in
   18 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _bn) & 0);
 
+/// Writes the root environment variable prefix into `p` and returns its length.
 effect(mmap) fn s_epfx_root(p:int) -> int =
   let _b0 = bg_put(p, 0, 77) in
   let _b1 = bg_put(p, 1, 67) in
@@ -442,6 +467,7 @@ effect(mmap) fn s_epfx_root(p:int) -> int =
   let _bn = bg_put(p, 19, 0) in
   19 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _bn) & 0);
 
+/// Writes the runtime environment variable prefix into `p` and returns its length.
 effect(mmap) fn s_epfx_rt(p:int) -> int =
   let _b0 = bg_put(p, 0, 77) in
   let _b1 = bg_put(p, 1, 67) in
@@ -468,6 +494,7 @@ effect(mmap) fn s_epfx_rt(p:int) -> int =
   let _bn = bg_put(p, 22, 0) in
   22 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _bn) & 0);
 
+/// Writes the release SHA environment variable prefix into `p` and returns its length.
 effect(mmap) fn s_epfx_sha(p:int) -> int =
   let _b0 = bg_put(p, 0, 77) in
   let _b1 = bg_put(p, 1, 67) in
@@ -501,6 +528,7 @@ effect(mmap) fn s_epfx_sha(p:int) -> int =
   let _bn = bg_put(p, 29, 0) in
   29 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _bn) & 0);
 
+/// Writes the `PYTHONPATH=` environment variable prefix into `p` and returns its length.
 effect(mmap) fn s_epfx_pp(p:int) -> int =
   let _b0 = bg_put(p, 0, 80) in
   let _b1 = bg_put(p, 1, 89) in
@@ -516,6 +544,7 @@ effect(mmap) fn s_epfx_pp(p:int) -> int =
   let _bn = bg_put(p, 11, 0) in
   11 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _bn) & 0);
 
+/// Writes the runtime environment value into `p` and returns its length.
 effect(mmap) fn s_rt_val(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 118) in
@@ -550,6 +579,7 @@ effect(mmap) fn s_rt_val(p:int) -> int =
   let _bn = bg_put(p, 30, 0) in
   30 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _bn) & 0);
 
+/// Writes the `PYTHONPATH` suffix segment into `p` and returns its length.
 effect(mmap) fn s_pp_suf(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 115) in
@@ -558,12 +588,14 @@ effect(mmap) fn s_pp_suf(p:int) -> int =
   let _bn = bg_put(p, 4, 0) in
   4 + ((_b0 + _b1 + _b2 + _b3 + _bn) & 0);
 
+/// Writes the `-m` Python flag string into `p` and returns its length.
 effect(mmap) fn s_arg_m(p:int) -> int =
   let _b0 = bg_put(p, 0, 45) in
   let _b1 = bg_put(p, 1, 109) in
   let _bn = bg_put(p, 2, 0) in
   2 + ((_b0 + _b1 + _bn) & 0);
 
+/// Writes the target Python module argument into `p` and returns its length.
 effect(mmap) fn s_arg_mod(p:int) -> int =
   let _b0 = bg_put(p, 0, 109) in
   let _b1 = bg_put(p, 1, 99) in
@@ -600,6 +632,7 @@ effect(mmap) fn s_arg_mod(p:int) -> int =
   let _bn = bg_put(p, 32, 0) in
   32 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _bn) & 0);
 
+/// Writes the deferred/skip status message into `p` and returns its length.
 effect(mmap) fn s_defer(p:int) -> int =
   let _b0 = bg_put(p, 0, 110) in
   let _b1 = bg_put(p, 1, 111) in
@@ -645,6 +678,7 @@ effect(mmap) fn s_defer(p:int) -> int =
   let _bn = bg_put(p, 41, 0) in
   41 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _bn) & 0);
 
+/// Writes the invalid release SHA error message into `p` and returns its length.
 effect(mmap) fn s_bad_sha(p:int) -> int =
   let _b0 = bg_put(p, 0, 105) in
   let _b1 = bg_put(p, 1, 110) in
@@ -677,6 +711,7 @@ effect(mmap) fn s_bad_sha(p:int) -> int =
   let _bn = bg_put(p, 28, 0) in
   28 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _bn) & 0);
 
+/// Writes the invalid unit file error message into `p` and returns its length.
 effect(mmap) fn s_bad_unit(p:int) -> int =
   let _b0 = bg_put(p, 0, 117) in
   let _b1 = bg_put(p, 1, 110) in
@@ -713,6 +748,7 @@ effect(mmap) fn s_bad_unit(p:int) -> int =
   let _bn = bg_put(p, 32, 0) in
   32 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _bn) & 0);
 
+/// Writes the `execve` failure error message into `p` and returns its length.
 effect(mmap) fn s_exec_fail(p:int) -> int =
   let _b0 = bg_put(p, 0, 101) in
   let _b1 = bg_put(p, 1, 120) in
@@ -731,6 +767,7 @@ effect(mmap) fn s_exec_fail(p:int) -> int =
   let _bn = bg_put(p, 14, 0) in
   14 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _bn) & 0);
 
+/// Writes the invalid CLI argument error message into `p` and returns its length.
 effect(mmap) fn s_bad_arg(p:int) -> int =
   let _b0 = bg_put(p, 0, 117) in
   let _b1 = bg_put(p, 1, 115) in
@@ -784,6 +821,7 @@ effect(mmap) fn s_bad_arg(p:int) -> int =
   let _bn = bg_put(p, 49, 0) in
   49 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _bn) & 0);
 
+/// Writes the dry-run SHA label into `p` and returns its length.
 effect(mmap) fn s_dr_sha(p:int) -> int =
   let _b0 = bg_put(p, 0, 115) in
   let _b1 = bg_put(p, 1, 104) in
@@ -792,6 +830,7 @@ effect(mmap) fn s_dr_sha(p:int) -> int =
   let _bn = bg_put(p, 4, 0) in
   4 + ((_b0 + _b1 + _b2 + _b3 + _bn) & 0);
 
+/// Writes the dry-run root label into `p` and returns its length.
 effect(mmap) fn s_dr_root(p:int) -> int =
   let _b0 = bg_put(p, 0, 32) in
   let _b1 = bg_put(p, 1, 114) in
@@ -802,6 +841,7 @@ effect(mmap) fn s_dr_root(p:int) -> int =
   let _bn = bg_put(p, 6, 0) in
   6 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _bn) & 0);
 
+/// Writes the dry-run Python executable label into `p` and returns its length.
 effect(mmap) fn s_dr_py(p:int) -> int =
   let _b0 = bg_put(p, 0, 32) in
   let _b1 = bg_put(p, 1, 112) in
@@ -810,11 +850,13 @@ effect(mmap) fn s_dr_py(p:int) -> int =
   let _bn = bg_put(p, 4, 0) in
   4 + ((_b0 + _b1 + _b2 + _b3 + _bn) & 0);
 
+/// Writes a single newline byte into `p` and returns 1.
 effect(mmap) fn s_nl(p:int) -> int =
   let _b0 = bg_put(p, 0, 10) in
   let _bn = bg_put(p, 1, 0) in
   1 + ((_b0 + _bn) & 0);
 
+/// Writes the selftest pass message into `p` and returns its length.
 effect(mmap) fn s_st_ok(p:int) -> int =
   let _b0 = bg_put(p, 0, 77) in
   let _b1 = bg_put(p, 1, 67) in
@@ -859,6 +901,7 @@ effect(mmap) fn s_st_ok(p:int) -> int =
   let _bn = bg_put(p, 40, 0) in
   40 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _bn) & 0);
 
+/// Writes the selftest failure message into `p` and returns its length.
 effect(mmap) fn s_st_fail(p:int) -> int =
   let _b0 = bg_put(p, 0, 77) in
   let _b1 = bg_put(p, 1, 67) in
@@ -896,6 +939,7 @@ effect(mmap) fn s_st_fail(p:int) -> int =
   let _bn = bg_put(p, 33, 0) in
   33 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _bn) & 0);
 
+/// Writes the valid 40-char hex selftest fixture into `p` and returns its length.
 effect(mmap) fn s_st_hex_ok(p:int) -> int =
   let _b0 = bg_put(p, 0, 99) in
   let _b1 = bg_put(p, 1, 51) in
@@ -940,6 +984,7 @@ effect(mmap) fn s_st_hex_ok(p:int) -> int =
   let _bn = bg_put(p, 40, 0) in
   40 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _bn) & 0);
 
+/// Writes the invalid hex selftest fixture into `p` and returns its length.
 effect(mmap) fn s_st_hex_bad(p:int) -> int =
   let _b0 = bg_put(p, 0, 99) in
   let _b1 = bg_put(p, 1, 51) in
@@ -984,6 +1029,7 @@ effect(mmap) fn s_st_hex_bad(p:int) -> int =
   let _bn = bg_put(p, 40, 0) in
   40 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _bn) & 0);
 
+/// Writes the sample path selftest fixture into `p` and returns its length.
 effect(mmap) fn s_st_path(p:int) -> int =
   let _b0 = bg_put(p, 0, 47) in
   let _b1 = bg_put(p, 1, 111) in
@@ -1056,6 +1102,7 @@ effect(mmap) fn s_st_path(p:int) -> int =
   let _bn = bg_put(p, 68, 0) in
   68 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _b56 + _b57 + _b58 + _b59 + _b60 + _b61 + _b62 + _b63 + _b64 + _b65 + _b66 + _b67 + _bn) & 0);
 
+/// Writes the sample systemd unit selftest fixture into `p` and returns its length.
 effect(mmap) fn s_st_unit(p:int) -> int =
   let _b0 = bg_put(p, 0, 91) in
   let _b1 = bg_put(p, 1, 83) in
@@ -1216,6 +1263,7 @@ effect(mmap) fn s_st_unit(p:int) -> int =
   155 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _b56 + _b57 + _b58 + _b59 + _b60 + _b61 + _b62 + _b63 + _b64 + _b65 + _b66 + _b67 + _b68 + _b69 + _b70 + _b71 + _b72 + _b73 + _b74 + _b75 + _b76 + _b77 + _b78 + _b79 + _b80 + _b81 + _b82 + _b83 + _b84 + _b85 + _b86 + _b87 + _b88 + _b89 + _b90 + _b91 + _b92 + _b93 + _b94 + _b95 + _b96 + _b97 + _b98 + _b99 + _b100 + _b101 + _b102 + _b103 + _b104 + _b105 + _b106 + _b107 + _b108 + _b109 + _b110 + _b111 + _b112 + _b113 + _b114 + _b115 + _b116 + _b117 + _b118 + _b119 + _b120 + _b121 + _b122 + _b123 + _b124 + _b125 + _b126 + _b127 + _b128 + _b129 + _b130 + _b131 + _b132 + _b133 + _b134 + _b135 + _b136 + _b137 + _b138 + _b139 + _b140 + _b141 + _b142 + _b143 + _b144 + _b145 + _b146 + _b147 + _b148 + _b149 + _b150 + _b151 + _b152 + _b153 + _b154 + _bn) & 0);
 
 
+/// Returns 1 if environment entry `p` matches managed prefix `lit`.
 effect(mmap) fn bg_is_managed_env(p:int, lit:int, ctx:int) -> int =
   let l0 = s_epfx_root(lit) in
   bg_prefix_eq(p, lit, l0, ctx) == 1 ? 1 :
@@ -1226,6 +1274,7 @@ effect(mmap) fn bg_is_managed_env(p:int, lit:int, ctx:int) -> int =
     (let l3 = s_epfx_pp(lit) in
      bg_prefix_eq(p, lit, l3, ctx) == 1 ? 1 : 0)));
 
+/// Iteration step filtering managed keys and appending entries to `envp`.
 effect(mmap) fn bg_build_envp_step(ctx:int, i:int) -> int =
   let pos = buf_u64(ctx, 16) in
   let n = buf_u64(ctx, 8) in
@@ -1245,6 +1294,7 @@ effect(mmap) fn bg_build_envp_step(ctx:int, i:int) -> int =
       ctx + ((_np + _w + _c) & 0)));
 
 
+/// Runs embedded self-tests for hex SHA validation, basename, and unit parsing.
 effect(mmap) fn bg_selftest(mem:int) -> int =
   let lit = mem + 0 in
   let b1 = mem + 1024 in
@@ -1275,6 +1325,7 @@ effect(mmap) fn bg_selftest(mem:int) -> int =
   let c6 = bg_is_managed_env(b1, lit, ctx) == 1 ? 1 : 0 in
   (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : (0 + ((lwp + lgp + l_m) & 0));
 
+/// Resolves the active release, validates SHA/unit, builds env, and executes target.
 effect(openat, read, close, readlink, proc, mmap, write) fn bg_resolve_and_run(mem:int, dry_run:int) -> int =
   let lit = mem + 0 in
   let live = mem + 1024 in
@@ -1380,6 +1431,7 @@ effect(openat, read, close, readlink, proc, mmap, write) fn bg_resolve_and_run(m
          let _wf = bg_emit_b(2, lit, lfail) in
          1 + ((_cpy_py + _er + _ert + _es + _epp + _p0 + _p1 + _p2 + _p3 + _p4 + _am + _amod + _a0 + _a1 + _a2 + _a3 + _cd + _ex + _wf) & 0))))))));
 
+/// Allocates launcher memory, dispatches `--selftest`/`--dry-run`, or launches target.
 effect(openat, read, close, readlink, proc, mmap, write) fn bg_main() -> int =
   let mem = bg_mmap_rw(131072) in
   let lit = mem + 0 in
@@ -1399,4 +1451,5 @@ effect(openat, read, close, readlink, proc, mmap, write) fn bg_main() -> int =
         (let l = s_bad_arg(lit) in let _w = bg_emit_b(2, lit, l) in 1 + ((_lst + _ldr + _w) & 0)))) :
    (let l = s_bad_arg(lit) in let _w = bg_emit_b(2, lit, l) in 1 + (_w & 0)));
 
+/// Entrypoint forwarding execution to `bg_main()`.
 fn main() -> int = bg_main();
