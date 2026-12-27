@@ -848,39 +848,14 @@ fn bytes_eq(b:int, a:int, c:int, n:int) -> int =
   buf_u64(z3, 85296);
 
 effect(mmap)
-/// Implements step contains.
-fn step_contains(b:int, i:int) -> int =
-  buf_u64(b, 85392) != 0 ? b : (
-    let hay = buf_u64(b, 85360) in
-    let hl = buf_u64(b, 85368) in
-    let nd = buf_u64(b, 85376) in
-    let nl = buf_u64(b, 85384) in
-    (i + nl > hl || buf_byte(b, hay + i) != buf_byte(b, nd)) ? b : (
-      bytes_eq(b, hay + i, nd, nl) == 1 ? bslice_put_u64_le_ret(b, 85392, 1) : b
-    )
-  );
-
-effect(mmap)
 /// Implements w32 pkg cli wo 8 buf contains.
 fn w32_pkg_cli_wo_8_buf_contains(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 85360, hay) in
-  let z1 = bslice_put_u64_le_ret(z0, 85368, hl) in
-  let z2 = bslice_put_u64_le_ret(z1, 85376, nd) in
-  let z3 = bslice_put_u64_le_ret(z2, 85384, nl) in
-  let z4 = bslice_put_u64_le_ret(z3, 85392, 0) in
-  let z5 = iterate(step_contains, 4096, z4) in
-  buf_u64(z5, 85392);
+  bslice_rw_contains(b + hay, hl, b + nd, nl);
 
 effect(mmap)
 /// Implements buf contains big.
 fn buf_contains_big(b:int, hay:int, hl:int, nd:int, nl:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 85360, hay) in
-  let z1 = bslice_put_u64_le_ret(z0, 85368, hl) in
-  let z2 = bslice_put_u64_le_ret(z1, 85376, nd) in
-  let z3 = bslice_put_u64_le_ret(z2, 85384, nl) in
-  let z4 = bslice_put_u64_le_ret(z3, 85392, 0) in
-  let z5 = iterate(step_contains, 524288, z4) in
-  buf_u64(z5, 85392);
+  bslice_rw_contains(b + hay, hl, b + nd, nl);
 
 effect(openat, write, close)
 /// Writes file.
