@@ -3420,7 +3420,7 @@ effect(mmap) fn ga_copy_argv_step(acc:int, i:int, ctx:int) -> int =
 /// Execve auxiliary tool vector with isolated environment.
 effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_exec_vec(mem:int, path:int, av:int) -> int =
   let _r = sys_execve(path, av, 0) in
-  let _w = sys_write(2, "ERR: execve failed\n", 19) in
+  let _w = sys_write(2, "ERR: execve failed: ", 20) + sys_write(2, path, gm_cstr_len(path)) + gm_e_nl() in
   sys_exit(127 + ((_r + _w) & 0));
 
 /// Execute pass-1 auxiliary CLI check command.
@@ -4749,9 +4749,18 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_repla
 
 /// Run generic execution dispatch route.
 effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn ga_do_run_route(mem:int, argc:int, base:int, root_ptr:int) -> int =
-  let first = argc > base ? cli_argv_ptr(base) : 0 in
-  let fl = first > 0 ? gm_cstr_len(first) : 0 in
-  (first > 0 && (fl >= 3 && (buf_u64(first, fl - 3) & 16777215) == 7563054) && gm_p5_exists(first) == 1) ? ga_do_dx_run(mem, argc, base, root_ptr) : (
+  argc <= base ? (
+    let _w = sys_write(2, "Usage: gs run <file.gs> [args...]\n", 34) in
+    sys_exit(2 + (_w & 0))
+  ) :
+  let first = cli_argv_ptr(base) in
+  let fl = gm_cstr_len(first) in
+  let is_gs = (fl >= 3 && (buf_u64(first, fl - 3) & 16777215) == 7563054) ? 1 : 0 in
+  (is_gs == 1 && gm_p5_exists(first) == 0) ? (
+    let _w = sys_write(2, "ERR: file not found: ", 21) + sys_write(2, first, fl) + gm_e_nl() in
+    sys_exit(1 + (_w & 0))
+  ) :
+  (is_gs == 1 && gm_p5_exists(first) == 1) ? ga_do_dx_run(mem, argc, base, root_ptr) : (
     let _ws = ga_p535_cas(mem) + gm_w2(mem+53500 + 16, 7810191106812043123, 439905234537) + ga_p536_scripts(mem) + gm_w2(mem+53600 + 16, 6876562815129446191, 126886997486691) + gm_w2(mem+53900, 7310012001352446767, 495652331886) + gm_w3(mem+54100, 7596555726667150127, 8391718434515547231, 495652334697) + gm_w2(mem+54300, 7311705249259221807, 1936141923) in
     let _b = ga_build_rp(mem,root_ptr,mem+53000,mem+53500+(_ws&0)) + ga_build_rp(mem,root_ptr,mem+53700,mem+53600) + ga_build_rp(mem,root_ptr,mem+53800,mem+53900) + ga_build_rp(mem,root_ptr,mem+54000,mem+54100) + ga_build_rp(mem,root_ptr,mem+54200,mem+54300) in
     let _er = ga_ensure_cas(mem, root_ptr, mem+53000+(_b&0), mem+53700, mem+53800, mem+54000, mem+54200) in
