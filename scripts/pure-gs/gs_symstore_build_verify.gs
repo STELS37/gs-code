@@ -205,9 +205,6 @@ fn w29_symstore_b_k_p8(b:int, o:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:
 
 effect(mmap)
 /// Appends a terminating NUL byte to the staging buffer.
-fn w29_symstore_b_k_pz(b:int, o:int) -> int =
-  let _0 = ksb(b, o, 0) in
-  o + 1 + (_0 & 0);
 
 effect(mmap)
 /// Joins two path segments with '/' into the destination buffer.

@@ -21,8 +21,6 @@ effect(mmap) fn w28_land_sset(st:int, idx:int, v:int) -> int = let z = buf_set_u
 
 // 64-bit little-endian read/write at arbitrary byte offset (for hash table)
 /// Read little-endian 64-bit integer from buffer at offset.
-fn bget64(st:int, off:int) -> int =
-  buf_u64(st, off);
 
 /// Write little-endian 64-bit integer to buffer at offset.
 effect(mmap) fn bset64(st:int, off:int, v:int) -> int =
@@ -118,9 +116,9 @@ effect(mmap) fn ht_probe_find_step(st:int, i:int, h1:int, h2:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let idx = (h1 + i) & ht_mask() in
    let off = ht_base() + (idx << 4) in
-   let t1 = bget64(st, off) in
+   let t1 = buf_u64(st, off) in
    t1 == 0 ? w28_land_sset(st, 0, 2) :
-   ((t1 == h1 && bget64(st, off + 8) == h2) ? w28_land_sset(st, 0, 1) : st));
+   ((t1 == h1 && buf_u64(st, off + 8) == h2) ? w28_land_sset(st, 0, 1) : st));
 
 /// Return 1 if dual-hash entry already exists in table.
 effect(mmap) fn ht_contains(st:int, h1:int, h2:int) -> int =
@@ -136,12 +134,12 @@ effect(mmap) fn ht_probe_ins_step(st:int, i:int, h1:int, h2:int) -> int =
   w23_gs_land_d99c9f_sget(st, 0) != 0 ? st :
   (let idx = (h1 + i) & ht_mask() in
    let off = ht_base() + (idx << 4) in
-   let t1 = bget64(st, off) in
+   let t1 = buf_u64(st, off) in
    t1 == 0 ?
      (let s1 = bset64(st, off, h1) in
       let s2 = bset64(s1, off + 8, h2) in
       w28_land_sset(w28_land_sset(s2, 32, w23_gs_land_d99c9f_sget(s2, 32) + 1), 0, 1)) :
-   ((t1 == h1 && bget64(st, off + 8) == h2) ? w28_land_sset(st, 0, 2) : st));
+   ((t1 == h1 && buf_u64(st, off + 8) == h2) ? w28_land_sset(st, 0, 2) : st));
 
 /// Insert dual-hash entry into deduplication table.
 effect(mmap) fn ht_insert(st:int, h1:int, h2:int) -> int =

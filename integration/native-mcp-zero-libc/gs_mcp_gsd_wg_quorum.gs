@@ -41,7 +41,6 @@ fn wq_put_u64_le(buf:int, off:int, v:int) -> int =
 
 effect(mmap)
 /// Decode a 64-bit little-endian integer from `buf` at offset `off`.
-fn wq_get_u64_le(buf:int, off:int) -> int = buf_u64(buf, off);
 
 effect(mmap)
 /// Encode a 16-bit big-endian integer `v` into `buf` at offset `off`.
@@ -111,14 +110,14 @@ effect(mmap)
 fn wq_apply_shard(shards:int, sym:int, rev:int) -> int =
   let idx = sym & 63 in
   let off = idx * 8 in
-  let cur = wq_get_u64_le(shards, off) in
+  let cur = buf_u64(shards, off) in
   let tag = (sym * 11400714819323198485) ^ (rev * 1099511628211) in
   let a1 = wq_put_u64_le(shards, off, cur + tag) in 0;
 
 effect(mmap)
 /// Fold shard slot `i` into the cumulative tree-head hash accumulator `acc`.
 fn wq_th_step(acc:int, i:int, shards:int) -> int =
-  let v = wq_get_u64_le(shards, i * 8) in
+  let v = buf_u64(shards, i * 8) in
   wq_fnv_step(acc, v ^ (i * 2654435761));
 
 effect(mmap)
@@ -129,9 +128,9 @@ fn wq_tree_head(shards:int) -> int =
 effect(mmap, read)
 /// Read remaining bytes from `fd` into `dst` until `need` bytes are received or EOF/error.
 fn wq_read_exact_step(done:int, k:int, ctx:int) -> int =
-  let fd = wq_get_u64_le(ctx, 0) in
-  let dst = wq_get_u64_le(ctx, 8) in
-  let need = wq_get_u64_le(ctx, 16) in
+  let fd = buf_u64(ctx, 0) in
+  let dst = buf_u64(ctx, 8) in
+  let need = buf_u64(ctx, 16) in
   done >= need || done < 0 ? done : (
     let rn = sys_read(fd, dst + done, need - done) in
     rn <= 0 ? (0 - 1) : (done + rn)
@@ -148,9 +147,9 @@ fn wq_read_exact(fd:int, dst:int, need:int, ctx:int) -> int =
 effect(mmap, write)
 /// Write remaining bytes from `src` to `fd` until `need` bytes are sent or error.
 fn wq_write_all_step(done:int, k:int, ctx:int) -> int =
-  let fd = wq_get_u64_le(ctx, 0) in
-  let src = wq_get_u64_le(ctx, 8) in
-  let need = wq_get_u64_le(ctx, 16) in
+  let fd = buf_u64(ctx, 0) in
+  let src = buf_u64(ctx, 8) in
+  let need = buf_u64(ctx, 16) in
   done >= need || done < 0 ? done : (
     let wn = sys_write(fd, src + done, need - done) in
     wn <= 0 ? (0 - 1) : (done + wn)
@@ -167,12 +166,12 @@ fn wq_write_all(fd:int, src:int, need:int, ctx:int) -> int =
 effect(mmap)
 /// Parse one character of a dotted-quad IPv4 address string into packed octets in `st`.
 fn wq_parse_ip_step(acc:int, i:int, st:int) -> int =
-  let p = wq_get_u64_le(st, 0) in
-  let pos = wq_get_u64_le(st, 8) in
-  let oct = wq_get_u64_le(st, 16) in
-  let cur = wq_get_u64_le(st, 24) in
-  let done = wq_get_u64_le(st, 32) in
-  let sa = wq_get_u64_le(st, 40) in
+  let p = buf_u64(st, 0) in
+  let pos = buf_u64(st, 8) in
+  let oct = buf_u64(st, 16) in
+  let cur = buf_u64(st, 24) in
+  let done = buf_u64(st, 32) in
+  let sa = buf_u64(st, 40) in
   done != 0 ? acc : (
     let ch = buf_byte(p, pos) in
     ch == 0 ? (
@@ -218,10 +217,10 @@ fn wq_fill_sa_loopback(sa:int, port:int) -> int =
 effect(mmap)
 /// Accumulate one ASCII decimal digit while parsing an integer in `st`.
 fn wq_parse_int_step(acc:int, i:int, st:int) -> int =
-  let p = wq_get_u64_le(st, 0) in
-  let pos = wq_get_u64_le(st, 8) in
-  let val = wq_get_u64_le(st, 16) in
-  let done = wq_get_u64_le(st, 24) in
+  let p = buf_u64(st, 0) in
+  let pos = buf_u64(st, 8) in
+  let val = buf_u64(st, 16) in
+  let done = buf_u64(st, 24) in
   done != 0 ? acc : (
     let ch = buf_byte(p, pos) in
     (ch < 48 || ch > 57) ? (
@@ -240,7 +239,7 @@ fn wq_parse_int(p:int, st:int) -> int =
   let a3 = wq_put_u64_le(st, 16, 0) in
   let a4 = wq_put_u64_le(st, 24, 0) in
   let a5 = iterate(wq_parse_int_step, 16, 0, st) in
-  wq_get_u64_le(st, 16);
+  buf_u64(st, 16);
 
 effect(mmap)
 /// Return 1 if C-string `p` matches the 7-byte mode token `(c0..c6)`.
@@ -252,8 +251,8 @@ fn wq_mode_is(p:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> 
 effect(mmap)
 /// Copy byte `i` from `src` to `dst` using pointers stored in `st`.
 fn wq_copy_step(acc:int, i:int, st:int) -> int =
-  let dst = wq_get_u64_le(st, 0) in
-  let src = wq_get_u64_le(st, 8) in
+  let dst = buf_u64(st, 0) in
+  let src = buf_u64(st, 8) in
   let a1 = wq_put_u8(dst, i, buf_byte(src, i)) in acc;
 
 effect(mmap)
@@ -294,9 +293,9 @@ fn wq_state_load(path:int, buf:int, meta:int, shards:int, st:int) -> int =
     r != 544 ? (0 - 1) :
     (buf_byte(buf, 0) != 87 || buf_byte(buf, 1) != 81 ||
      buf_byte(buf, 2) != 83 || buf_byte(buf, 3) != 49) ? (0 - 2) : (
-      let a1 = wq_put_u64_le(meta, 0, wq_get_u64_le(buf, 8)) in
-      let a2 = wq_put_u64_le(meta, 8, wq_get_u64_le(buf, 16)) in
-      let a3 = wq_put_u64_le(meta, 16, wq_get_u64_le(buf, 24)) in
+      let a1 = wq_put_u64_le(meta, 0, buf_u64(buf, 8)) in
+      let a2 = wq_put_u64_le(meta, 8, buf_u64(buf, 16)) in
+      let a3 = wq_put_u64_le(meta, 16, buf_u64(buf, 24)) in
       let a4 = wq_copy_buf(shards, buf + 32, 512, st) in
       1
     )
@@ -305,9 +304,9 @@ fn wq_state_load(path:int, buf:int, meta:int, shards:int, st:int) -> int =
 effect(mmap)
 /// Extract the next decimal digit of a 64-bit integer into a temporary reverse buffer.
 fn wq_u64_rev_step(acc:int, i:int, st:int) -> int =
-  let v = wq_get_u64_le(st, 0) in
-  let pos = wq_get_u64_le(st, 8) in
-  let tmp = wq_get_u64_le(st, 16) in
+  let v = buf_u64(st, 0) in
+  let pos = buf_u64(st, 8) in
+  let tmp = buf_u64(st, 16) in
   (v == 0 && pos > 0) ? acc : (
     let d = v % 10 in
     let a1 = wq_put_u8(tmp, pos, 48 + d) in
@@ -318,10 +317,10 @@ fn wq_u64_rev_step(acc:int, i:int, st:int) -> int =
 effect(mmap)
 /// Copy one reversed decimal digit into the output buffer at `out`.
 fn wq_u64_emit_step(acc:int, i:int, st:int) -> int =
-  let pos = wq_get_u64_le(st, 8) in
-  let tmp = wq_get_u64_le(st, 16) in
-  let out = wq_get_u64_le(st, 24) in
-  let opos = wq_get_u64_le(st, 32) in
+  let pos = buf_u64(st, 8) in
+  let tmp = buf_u64(st, 16) in
+  let out = buf_u64(st, 24) in
+  let opos = buf_u64(st, 32) in
   i >= pos ? acc : (
     let ch = buf_byte(tmp, pos - 1 - i) in
     let a1 = wq_put_u8(out, opos, ch) in
@@ -338,7 +337,7 @@ fn wq_put_u64_dec(out:int, opos:int, v:int, tmp:int, st:int) -> int =
   let a5 = wq_put_u64_le(st, 32, opos) in
   let a6 = iterate(wq_u64_rev_step, 24, 0, st) in
   let a7 = iterate(wq_u64_emit_step, 24, 0, st) in
-  wq_get_u64_le(st, 32);
+  buf_u64(st, 32);
 
 effect(mmap, write)
 /// Emit a `key=value` line with 3-byte key `(c0, c1, c2)` and unsigned integer `v`.
@@ -393,14 +392,14 @@ fn wq_send_on_fd(fd:int, buf:int, resp:int, ioctx:int) -> int =
   let w = wq_write_all(fd, buf, 64, ioctx) in
   w != 64 ? (0 - 20) : (
     let r = wq_read_exact(fd, resp, 16, ioctx) in
-    r != 16 ? (0 - 30) : wq_get_u64_le(resp, 0)
+    r != 16 ? (0 - 30) : buf_u64(resp, 0)
   );
 
 effect(mmap, net_tcp, read, write, close)
 /// Send a quorum request over a persistent cached connection socket, reconnecting if needed.
 fn wq_send_persist(sa:int, fd_slot:int, buf:int, resp:int, op:int, term:int, kep:int, nonce:int, sym:int, rev:int, key_ov:int, tamper:int, ioctx:int) -> int =
   let b1 = wq_build_req(buf, op, term, kep, nonce, sym, rev, key_ov, tamper) in
-  let cur_enc = wq_get_u64_le(fd_slot, 0) in
+  let cur_enc = buf_u64(fd_slot, 0) in
   let rc1 = cur_enc > 0 ? wq_send_on_fd(cur_enc - 1, buf, resp, ioctx) : (0 - 999) in
   rc1 >= 0 ? rc1 : (
     let c0 = cur_enc > 0 ? sys_close(cur_enc - 1) : 0 in
@@ -420,7 +419,7 @@ fn wq_send_persist(sa:int, fd_slot:int, buf:int, resp:int, op:int, term:int, kep
 effect(mmap, net_tcp, read, write, close)
 /// Close the socket descriptor stored in `fd_slot` if active and clear the slot.
 fn wq_close_slot(fd_slot:int) -> int =
-  let cur_enc = wq_get_u64_le(fd_slot, 0) in
+  let cur_enc = buf_u64(fd_slot, 0) in
   cur_enc > 0 ? (
     let c0 = sys_close(cur_enc - 1) in
     let z0 = wq_put_u64_le(fd_slot, 0, 0) in 0
@@ -440,17 +439,17 @@ fn wq_replica_handle(cfd:int, mem:int, state_path:int, has_state:int) -> int =
   let ioctx = mem + 4864 in
   let r = wq_read_exact(cfd, req, 64, ioctx) in
   r != 64 ? 2 : (
-    let cur_term = wq_get_u64_le(meta, 0) in
-    let cur_kep = wq_get_u64_le(meta, 8) in
-    let cur_cnt = wq_get_u64_le(meta, 16) in
+    let cur_term = buf_u64(meta, 0) in
+    let cur_kep = buf_u64(meta, 8) in
+    let cur_cnt = buf_u64(meta, 16) in
     let magic_ok = (buf_byte(req, 0) == 87 && buf_byte(req, 1) == 71 &&
                     buf_byte(req, 2) == 81 && buf_byte(req, 3) == 49) ? 1 : 0 in
     let op = wq_get_u32_le(req, 4) in
-    let rterm = wq_get_u64_le(req, 8) in
-    let rkep = wq_get_u64_le(req, 16) in
-    let nonce = wq_get_u64_le(req, 24) in
-    let amac = wq_get_u64_le(req, 48) in
-    let fmac = wq_get_u64_le(req, 56) in
+    let rterm = buf_u64(req, 8) in
+    let rkep = buf_u64(req, 16) in
+    let nonce = buf_u64(req, 24) in
+    let amac = buf_u64(req, 48) in
+    let fmac = buf_u64(req, 56) in
     let key = wq_epoch_key(rkep) in
     let exp_fm = key > 0 ? wq_frame_mac(req, 56, key) : 0 in
     let exp_am = key > 0 ? wq_auth_mac(nonce, key) : 0 in
@@ -466,8 +465,8 @@ fn wq_replica_handle(cfd:int, mem:int, state_path:int, has_state:int) -> int =
       let w1 = wq_write_all(cfd, resp, 16, ioctx) in 0
     ) : (
       let a1 = wq_xcrypt(req, 32, 16, key, nonce) in
-      let sym = wq_get_u64_le(req, 32) in
-      let rev = wq_get_u64_le(req, 40) in
+      let sym = buf_u64(req, 32) in
+      let rev = buf_u64(req, 40) in
       let a2 = op == 1 ? (
         let b1 = wq_apply_shard(shards, sym, rev) in
         let b2 = wq_put_u64_le(meta, 0, rterm) in
@@ -488,13 +487,13 @@ effect(mmap, net_tcp, openat, read, write, fsync, close)
 /// Process one ready `epoll` event entry at `idx` inside the replica event loop.
 fn wq_ep_ev_step(stop:int, idx:int, ctx:int) -> int =
   stop != 0 ? stop : (
-    let ep = wq_get_u64_le(ctx, 0) in
-    let lfd = wq_get_u64_le(ctx, 8) in
-    let mem = wq_get_u64_le(ctx, 16) in
-    let sp = wq_get_u64_le(ctx, 24) in
-    let hs = wq_get_u64_le(ctx, 32) in
+    let ep = buf_u64(ctx, 0) in
+    let lfd = buf_u64(ctx, 8) in
+    let mem = buf_u64(ctx, 16) in
+    let sp = buf_u64(ctx, 24) in
+    let hs = buf_u64(ctx, 32) in
     let evs = mem + 5632 in
-    let fd = wq_get_u64_le(evs + idx * 12, 4) in
+    let fd = buf_u64(evs + idx * 12, 4) in
     fd == lfd ? (
       let cfd = sys_accept(lfd, 0, 0) in
       cfd < 0 ? 0 : (
@@ -520,8 +519,8 @@ effect(mmap, net_tcp, openat, read, write, fsync, close)
 /// Run one `epoll_wait` tick of the replica event loop using context `ctx`.
 fn wq_ep_tick(stop:int, k:int, ctx:int) -> int =
   stop != 0 ? stop : (
-    let ep = wq_get_u64_le(ctx, 0) in
-    let mem = wq_get_u64_le(ctx, 16) in
+    let ep = buf_u64(ctx, 0) in
+    let mem = buf_u64(ctx, 16) in
     let n = sys_epoll_wait(ep, mem + 5632, 16, 1000) in
     n <= 0 ? 0 : iterate(wq_ep_ev_step, n, 0, ctx)
   );
@@ -613,7 +612,7 @@ fn wq_phase_a(sa:int, mem:int, emit:int) -> int =
   let r3 = wq_send_persist(sa, slot, buf, resp, 1, 1, 1, 1003, 3, 103, 0, 0, ioctx) in
   let r4 = wq_send_persist(sa, slot, buf, resp, 1, 1, 1, 1004, 4, 104, 0, 0, ioctx) in
   let cl = wq_close_slot(slot) in
-  let th_got = wq_get_u64_le(resp, 8) in
+  let th_got = buf_u64(resp, 8) in
   let th_exp = wq_exp_th_a(shards) in
   (r1 == 0 && r2 == 0 && r3 == 0 && r4 == 0 && th_got == th_exp) ? (
     let e1 = emit != 0 ? wq_emit_kv_u64(mem + 4608, 84, 72, 65, th_got) : 0 in 0
@@ -645,13 +644,13 @@ fn wq_phase_c_catchup(sa:int, mem:int, emit:int) -> int =
   let r1 = wq_send_persist(sa, slot, buf, resp, 1, 2, 2, 3001, 10, 201, 0, 0, ioctx) in
   let r2 = wq_send_persist(sa, slot, buf, resp, 1, 2, 2, 3002, 11, 202, 0, 0, ioctx) in
   let r3 = wq_send_persist(sa, slot, buf, resp, 1, 2, 2, 3003, 12, 203, 0, 0, ioctx) in
-  let th_got = wq_get_u64_le(resp, 8) in
+  let th_got = buf_u64(resp, 8) in
   let th_exp = wq_exp_th_c(shards) in
   let neg_term = wq_send_persist(sa, slot, buf, resp, 1, 1, 2, 3010, 99, 999, 0, 0, ioctx) in
   let neg_kep  = wq_send_persist(sa, slot, buf, resp, 1, 2, 1, 3011, 99, 999, 0, 0, ioctx) in
   let neg_mac  = wq_send_persist(sa, slot, buf, resp, 1, 2, 2, 3012, 99, 999, 0, 1, ioctx) in
   let r_q = wq_send_persist(sa, slot, buf, resp, 2, 2, 2, 3020, 0, 0, 0, 0, ioctx) in
-  let th_after = wq_get_u64_le(resp, 8) in
+  let th_after = buf_u64(resp, 8) in
   let r_sd = wq_send_persist(sa, slot, buf, resp, 3, 2, 2, 3021, 0, 0, 0, 0, ioctx) in
   let cl = wq_close_slot(slot) in
   (r1 == 0 && r2 == 0 && r3 == 0 && th_got == th_exp &&

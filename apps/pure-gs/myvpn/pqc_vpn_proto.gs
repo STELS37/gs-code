@@ -97,12 +97,9 @@ fn pv_g32le(b:int, o:int) -> int =
 
 effect(mmap)
 /// Implements pv p64le (3 args) -> int.
-fn pv_p64le(b:int, o:int, v:int) -> int =
-  buf_set_u64(b, o, v) & 0;
 
 effect(mmap)
 /// Implements pv g64le (2 args) -> int.
-fn pv_g64le(b:int, o:int) -> int = buf_u64(b, o);
 
 effect(mmap)
 /// Executes pv ct eq16 step (4 args) -> int.
@@ -668,8 +665,8 @@ fn pv_compute_tag(key:int, epoch:int, seq:int, buf:int, total_len:int, tag_out:i
   let _cc = ct_len > 0 ? iterate(pv_copy_step, ct_len, mac_buf + off_c, buf + aad_len) : 0 in
   let _zc = pad_c > 0 ? iterate(pv_zero_step, pad_c, mac_buf + off_c + ct_len) : 0 in
   let off_l = off_c + ct_len + pad_c in
-  let _la = pv_p64le(mac_buf, off_l, aad_len) in
-  let _lc = pv_p64le(mac_buf, off_l + 8, ct_len) in
+  let _la = buf_set_u64(mac_buf, off_l, aad_len) in
+  let _lc = buf_set_u64(mac_buf, off_l + 8, ct_len) in
   let _m = pv_poly1305_mac(otk, mac_buf, off_l + 16, tag_out, scr + 512) in
   (_b + _ca + _za + _cc + _zc + _la + _lc + _m) & 0;
 
@@ -680,8 +677,8 @@ effect(mmap)
 fn pv_kdf_derive(ss32:int, suite:int, epoch:int, domain:int, out32:int, scr:int) -> int =
   let p = scr + 4352 in
   let _d = (buf_set_u64(p, 0, 5063254539164996423) & 0) +
-           (pv_p64le(p, 8, suite) & 0) +
-           (pv_p64le(p, 16, epoch) & 0) +
+           ((buf_set_u64(p, 8, suite) & 0) & 0) +
+           ((buf_set_u64(p, 16, epoch) & 0) & 0) +
            (buf_set_byte(p, 24, domain & 255) & 0) in
   let _cs = iterate(pv_copy_step, 32, p + 25, ss32) in
   let _sh = pv_shake256(p, 57, out32, 32, scr + 2048) in
@@ -693,13 +690,13 @@ effect(mmap)
 fn pv_bind_handshake(suite:int, epoch:int, ss32:int, ct_buf:int, ct_len:int, sig_buf:int, sig_len:int, out16:int, scr:int) -> int =
   let p = scr + 4352 in
   let _d = (buf_set_u64(p, 0, 3554263890484286279) & 0) +
-           (pv_p64le(p, 8, suite) & 0) +
-           (pv_p64le(p, 16, epoch) & 0) in
+           ((buf_set_u64(p, 8, suite) & 0) & 0) +
+           ((buf_set_u64(p, 16, epoch) & 0) & 0) in
   let _cs = iterate(pv_copy_step, 32, p + 24, ss32) in
-  let _cl = pv_p64le(p, 56, ct_len) in
+  let _cl = buf_set_u64(p, 56, ct_len) in
   let _c1 = ct_len > 0 ? iterate(pv_copy_step, ct_len, p + 64, ct_buf) : 0 in
   let o1 = 64 + ct_len in
-  let _sl = pv_p64le(p, o1, sig_len) in
+  let _sl = buf_set_u64(p, o1, sig_len) in
   let _c2 = sig_len > 0 ? iterate(pv_copy_step, sig_len, p + o1 + 8, sig_buf) : 0 in
   let _sh = pv_shake256(p, o1 + 8 + sig_len, out16, 16, scr + 2048) in
   (_d + _cs + _cl + _c1 + _sl + _c2 + _sh) & 0;
@@ -764,8 +761,8 @@ fn pv_seal_frame(st:int, seq:int, msg_type:int, pt:int, plen:int, frame_out:int,
            (buf_set_byte(frame_out, 5, suite) & 0) +
            (buf_set_byte(frame_out, 6, msg_type) & 0) +
            (buf_set_byte(frame_out, 7, 0) & 0) +
-           (pv_p64le(frame_out, 8, epoch) & 0) +
-           (pv_p64le(frame_out, 16, seq) & 0) in
+           ((buf_set_u64(frame_out, 8, epoch) & 0) & 0) +
+           ((buf_set_u64(frame_out, 16, seq) & 0) & 0) in
   let _x = pv_chacha20_xor(st + 32, epoch, seq, pt, frame_out + 24, plen, scr) in
   let _m = pv_compute_tag(st + 32, epoch, seq, frame_out, 24 + plen, frame_out + 24 + plen, scr) in
   40 + plen + ((z0 + _x + _m) & 0);
@@ -781,9 +778,9 @@ fn pv_open_frame(st:int, frame:int, flen:int, pt_out:int, scr:int) -> int =
   let suite = buf_byte(frame, 5) & 255 in
   pv_suite_ok(suite) == 0 ? pv_err_suite() :
   suite != buf_u64(st, 0) ? pv_err_suite() :
-  let epoch = pv_g64le(frame, 8) in
+  let epoch = buf_u64(frame, 8) in
   epoch != buf_u64(st, 8) ? pv_err_epoch() :
-  let seq = pv_g64le(frame, 16) in
+  let seq = buf_u64(frame, 16) in
   let tag_calc = scr + 384 in
   let _m = pv_compute_tag(st + 64, epoch, seq, frame, 24 + plen, tag_calc, scr) in
   pv_ct_eq16(tag_calc, frame + 24 + plen) == 0 ? pv_err_tag() :
@@ -1387,7 +1384,7 @@ fn pv_run_selftest(m:int) -> int =
   let t14 = (rc == 1 && rs == 1 &&
              pv_ct_eq32(cli + 32, scr + 4096) == 0 &&
              pv_open_frame(srv, frm, f2_1, out, scr) == 64) ? 1 : 0 in
-  let _se = pv_p64le(frm, 8, 1) in
+  let _se = buf_set_u64(frm, 8, 1) in
   let t15 = pv_open_frame(srv, frm, f2_1, out, scr) == pv_err_epoch() ? 1 : 0 in
   let t16 = pv_session_rotate(cli, 4, ss2, 0, scr) == pv_err_epoch() ? 1 : 0 in
 

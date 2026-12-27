@@ -687,7 +687,6 @@ fn c2_set_u32(b:int, o:int, v:int) -> int =
 
 
 /// gs_catalog_gate: c2 u64 (b, o) -> int = buf_u64(b, o);.
-fn c2_u64(b:int, o:int) -> int = buf_u64(b, o);
 
 
 // ---- Fast packed u32-pair helpers for K/W inside c ----
