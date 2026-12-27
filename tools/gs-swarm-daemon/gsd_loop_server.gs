@@ -566,10 +566,7 @@ effect(mmap) fn ge_s02_write_magic(b:int) -> int =
 
 /// Loop server engine helper: s02 magic ok.
 effect(mmap) fn ge_s02_magic_ok(b:int) -> int =
-  (buf_byte(b, 0) == 71 && buf_byte(b, 1) == 83 &&
-   buf_byte(b, 2) == 83 && buf_byte(b, 3) == 78 &&
-   buf_byte(b, 4) == 65 && buf_byte(b, 5) == 80 &&
-   buf_byte(b, 6) == 48 && buf_byte(b, 7) == 50) ? 1 : 0;
+  (buf_u64(b, 0) == 3616478742195688263) ? 1 : 0;
 
 /// Loop server engine helper: s02 verify recs step.
 effect(mmap) fn ge_s02_verify_recs_step(ok:int, i:int, buf:int) -> int = ok == 0 ? 0 : ge_wal_decode_ok(buf + (i * 40), 40);
@@ -2584,11 +2581,7 @@ effect(mmap) fn ge_xnode_flag_step(acc:int, i:int, argc:int) -> int =
   acc != 0 ? 1 :
   (i + 1 >= argc ? 0 :
     (let p = cli_argv_ptr(i + 1) in
-     (p != 0 &&
-      buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
-      buf_byte(p, 2) == 120 && buf_byte(p, 3) == 110 &&
-      buf_byte(p, 4) == 111 && buf_byte(p, 5) == 100 &&
-      buf_byte(p, 6) == 101 && buf_byte(p, 7) == 0) ? 1 : 0));
+     (p != 0 && buf_u64(p, 0) == 28539402405293357) ? 1 : 0));
 
 /// Loop server engine helper: xnode has flag.
 effect(mmap) fn ge_xnode_has_flag() -> int =

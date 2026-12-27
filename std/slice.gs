@@ -754,18 +754,12 @@ fn bslice_eq_flag_root(a:int) -> int =
 effect(mmap)
 /// [slice] bslice eq flag sha256. Matches NUL-terminated "--sha256". Returns 1 if equal, 0 otherwise.
 fn bslice_eq_flag_sha256(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
-   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
-   buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 3906083645759368493 && buf_byte(a, 8) == 0) ? 1 : 0;
 
 effect(mmap)
 /// [slice] bslice eq flag check elf64. Matches NUL-terminated "--check-elf64". Returns 1 if equal, 0 otherwise.
 fn bslice_eq_flag_check_elf64(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
-   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
-   buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
-   buf_byte(a, 9) == 108 && buf_byte(a, 10) == 102 && buf_byte(a, 11) == 54 &&
-   buf_byte(a, 12) == 52 && buf_byte(a, 13) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 3272818841408974125 && buf_u64(a, 6) == 14696512322088299) ? 1 : 0;
 
 effect(mmap)
 /// [slice] bslice path join trim. Joins dir and name with a single slash (trimming trailing slash on dir) into dst (max 511 bytes). Returns length or -1 on overflow.
