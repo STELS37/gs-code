@@ -1517,9 +1517,83 @@ effect(mmap) fn default_link_path(st:int, state_dir:int, consumer:int) -> int =
   let p = bp_put_cstr(p, consumer) in
   path_join(st, state_dir, pool_end(p));
 
+// --- Optional Atlas live confirmation (P0 Auto-Apply: ACCEPTED -> MATERIALIZED -> ACTIVATED) ---
+/// gs_local_activate: s_f_atlas_task [effect(mmap)] (st) -> int = "--atlas-task".
+effect(mmap) fn s_f_atlas_task(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 45, 45, 97, 116) in
+  let p = bp_put4(p, 108, 97, 115, 45) in
+  let p = bp_put4(p, 116, 97, 115, 107) in
+  pool_end(p);
+
+/// gs_local_activate: s_f_atlas_epoch [effect(mmap)] (st) -> int = "--atlas-epoch".
+effect(mmap) fn s_f_atlas_epoch(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 45, 45, 97, 116) in
+  let p = bp_put4(p, 108, 97, 115, 45) in
+  let p = bp_put4(p, 101, 112, 111, 99) in
+  let p = bp_put(p, 104) in
+  pool_end(p);
+
+/// gs_local_activate: s_err_atlas [effect(mmap)] (st) -> int = error message for failed Atlas confirmation.
+effect(mmap) fn s_err_atlas(st:int) -> int =
+  let p = pool_begin(st) in
+  let p = bp_put4(p, 97, 116, 108, 97) in
+  let p = bp_put4(p, 115, 32, 99, 111) in
+  let p = bp_put4(p, 110, 102, 105, 114) in
+  let p = bp_put4(p, 109, 32, 102, 97) in
+  let p = bp_put4(p, 105, 108, 101, 100) in
+  pool_end(p);
+
+/// gs_local_activate: atlas_ipc_connect [effect(mmap, net_tcp, close)] (st, is_ipc) -> int = connect AF_UNIX to gsd-ipc.sock (1) or gsd.sock (0).
+effect(mmap, net_tcp, close) fn atlas_ipc_connect(st:int, is_ipc:int) -> int =
+  let sa = st + 524288 in
+  let u0 = wr_b(sa, 0, 1) + wr_b(sa, 1, 0) in
+  let p = sa + 2 in
+  let u1 = wr_u64_le(p, 0, 7238242479528833583) + wr_u64_le(p, 8, 1685284655) in
+  let u2 = is_ipc == 0 ? wr_u64_le(p, 12, 461229749038) : (wr_u64_le(p, 12, 7165072175243749677) + wr_u64_le(p, 20, 107)) in
+  let alen = is_ipc == 0 ? 20 : 24 in
+  let fd = sys_socket(1, 1, 0) in
+  fd < 0 ? ((0 - 1) + ((u0 + u1 + u2) & 0)) : (
+    let rc = sys_connect(fd, sa + ((u0 + u1 + u2) & 0), alen) in
+    rc == 0 ? fd : (let cl = sys_close(fd) in (0 - 1) + (cl & 0))
+  );
+
+/// gs_local_activate: atlas_confirm_one [effect(mmap, net_tcp, read, write, close)] (st, task_id, epoch_s, state_digit) -> int = send ATLAS_CONFIRM <task> <epoch> <digit>\n; return 0 on OK else -1.
+effect(mmap, net_tcp, read, write, close) fn atlas_confirm_one(st:int, task_id:int, epoch_s:int, state_digit:int) -> int =
+  let req = st + 524800 in
+  let rx = st + 525312 in
+  let u0 = wr_u64_le(req, 0, 5711513563618366529) + wr_u64_le(req, 8, 35516465104462) in
+  let tlen = bslice_cstr_len(task_id, 128) in
+  let elen = bslice_cstr_len(epoch_s, 64) in
+  (tlen <= 0 || tlen >= 128 || elen <= 0 || elen >= 64) ? ((0 - 1) + (u0 & 0)) : (
+    let p0 = bp_set(st + (u0 & 0), req, 14) in
+    let p1 = bp_put_n(p0, task_id, tlen) in
+    let p2 = bp_put(p1, 32) in
+    let p3 = bp_put_n(p2, epoch_s, elen) in
+    let p4 = bp_put(p3, 32) in
+    let p5 = bp_put(p4, state_digit) in
+    let p6 = bp_put(p5, 10) in
+    let rlen = sget(p6, 2) in
+    let fd0 = atlas_ipc_connect(st, 1) in
+    let fd = fd0 >= 0 ? fd0 : atlas_ipc_connect(st, 0) in
+    fd < 0 ? (0 - 1) : (
+      let w = sys_write(fd, req, rlen) in
+      let n = w == rlen ? sys_read(fd, rx, 256) : 0 in
+      let cl = sys_close(fd) in
+      let ok = (n >= 2 && (buf_byte(rx, 0) & 255) == 79 && (buf_byte(rx, 1) & 255) == 75) ? 0 : (0 - 1) in
+      ok + (cl & 0)
+    )
+  );
+
+/// gs_local_activate: atlas_confirm_activated [effect(mmap, net_tcp, read, write, close)] (st, task_id, epoch_s) -> int = advance Atlas lifecycle from ACCEPTED(5) -> MATERIALIZED(6) -> ACTIVATED(7); return 0 on OK else -1.
+effect(mmap, net_tcp, read, write, close) fn atlas_confirm_activated(st:int, task_id:int, epoch_s:int) -> int =
+  let r6 = atlas_confirm_one(st, task_id, epoch_s, 54) in
+  r6 != 0 ? (0 - 1) : atlas_confirm_one(st, task_id, epoch_s, 55);
+
 // Core activate (returns 0=Confirmed/replay/dryrun, 1=ROLLBACK, 2=missing art, 3=io)
 /// gs_local_activate: do activate [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap)] (st, state_dir, consumer, art_path, ...) -> int =.
-effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap) fn do_activate(st:int, state_dir:int, consumer:int, art_path:int, new_ver:int, src_ref:int, proof_d:int, idem_key:int, link_arg:int, dry_run:int, from_cli:int, arr_ptr:int, cnt:int) -> int =
+effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap, net_tcp) fn do_activate(st:int, state_dir:int, consumer:int, art_path:int, new_ver:int, src_ref:int, proof_d:int, idem_key:int, link_arg:int, dry_run:int, from_cli:int, arr_ptr:int, cnt:int) -> int =
   let mk0 = dry_run == 0 ? mkdir_p(st, state_dir) : 0 in
   let lfd = dry_run == 0 ? lock_open(st + (mk0 & 0), state_dir) : 0 in
   (dry_run == 0 && lfd < 0) ? (let w = write_err(st, s_err_io(st)) in 3 + ((mk0 + w) & 0)) :
@@ -1576,13 +1650,17 @@ effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, floc
     prev_t != 0 ? (let sr = atomic_symlink_switch(st, active_link, prev_t) in 1 + (sr & 0)) :
     (let ul = sys_unlink(active_link) in 1 + (ul & 0))
   ) in
+  let atask = sget(st, 34) in
+  let aepoch = sget(st, 35) in
+  let ac_rc = (crc == 0 && atask != 0 && aepoch != 0) ? atlas_confirm_activated(st, atask, aepoch) : 0 in
+  let ae = ac_rc != 0 ? write_err(st, s_err_atlas(st)) : 0 in
   let fstate = crc == 0 ? s_st_conf(st) : s_st_rb(st) in
   let after_t = readlink_pool(st, active_link) in
   let jlen = emit_receipt_activate(st, fstate, consumer, active_link, src_ref, proof_d, idem_key, 0, staged, art_path, art_sha, prev_t, prev_v, new_ver, after_t, rb_flag, crc, 0) in
   let wr = atomic_write_buf(st, rpath, st + 70000, jlen) in
   let u = lock_close(lfd) in
   let w = write_out(st + 70000, jlen) in
-  (wr < 0 ? 3 : crc == 0 ? 0 : 1) + ((u + w) & 0);
+  (wr < 0 ? 3 : crc != 0 ? 1 : ac_rc != 0 ? 4 : 0) + ((ae + u + w) & 0);
 
 // Core rollback (returns 0=RolledBackConfirmed/replay, 1=RollbackConfirmFailed, 2=missing src/no prev_target, 3=io)
 /// gs_local_activate: do rollback [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, unlink, dup2, fork, execve, wait4, getpid, mmap)] (st, state_dir, consumer, from_key, ...) -> int =.
@@ -1853,6 +1931,8 @@ effect(mmap) fn parse_step(acc:int, i:int, st:int) -> int =
   cstr_eq(st, a, s_f_proof(st)) == 1 ? (let u = sset(sset(st, 29, cli_argv_ptr(i + 2)), 19, 1) in acc + (u & 0)) :
   cstr_eq(st, a, s_f_idem(st)) == 1 ? (let u = sset(sset(st, 30, cli_argv_ptr(i + 2)), 19, 1) in acc + (u & 0)) :
   cstr_eq(st, a, s_f_rbof(st)) == 1 ? (let u = sset(sset(st, 31, cli_argv_ptr(i + 2)), 19, 1) in acc + (u & 0)) :
+  cstr_eq(st, a, s_f_atlas_task(st)) == 1 ? (let u = sset(sset(st, 34, cli_argv_ptr(i + 2)), 19, 1) in acc + (u & 0)) :
+  cstr_eq(st, a, s_f_atlas_epoch(st)) == 1 ? (let u = sset(sset(st, 35, cli_argv_ptr(i + 2)), 19, 1) in acc + (u & 0)) :
   cstr_eq(st, a, s_f_confirm(st)) == 1 ? (
     let cs0 = i + 2 in
     let cs = (cs0 < sget(st, 20) && cstr_eq(st, cli_argv_ptr(cs0), s_f_dashdash(st)) == 1) ? cs0 + 1 : cs0 in
@@ -1861,13 +1941,13 @@ effect(mmap) fn parse_step(acc:int, i:int, st:int) -> int =
     acc + (u & 0)
   ) : acc;
 
-/// gs_local_activate: main [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap, exit_group)] (argc_dummy) -> int =.
-effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap, exit_group) fn main(argc_dummy:int) -> int =
+/// gs_local_activate: main [effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap, net_tcp, exit_group)] (argc_dummy) -> int =.
+effect(openat, read, write, close, mkdir, symlink, readlink, rename, fsync, flock, fchmod, unlink, dup2, fork, execve, wait4, getpid, mmap, net_tcp, exit_group) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   let st = sys_mmap_rw(1048576) in
   st <= 0 ? sys_exit(202) :
   let s0 = sset(sset(sset(sset(sset(st, 0, 0), 20, argc), 23, s_def_state(st)), 24, s_def_cons(st)), 28, s_def_src(st)) in
-  let s0 = sset(s0, 29, s_def_proof(st)) in
+  let s0 = sset(sset(sset(s0, 29, s_def_proof(st)), 34, 0), 35, 0) in
   let rp = iterate(parse_step, argc > 1 ? argc - 1 : 0, 0, sset(s0, 19, 0)) in
   let s1 = s0 + (rp & 0) in
   sget(s1, 22) != 0 ? sys_exit(run_selftest(s1)) :
