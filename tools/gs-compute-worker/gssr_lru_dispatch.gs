@@ -400,7 +400,7 @@ fn gssr_read_exact_step(acc:int, i:int, mem:int) -> int =
    rem <= 0 ? (let _d = gssr_put_u64(mem, 64136, 1) in acc + (_d & 0)) :
    (let cfd = bslice_get_u32_le(mem, 64128) in
     let nr = sys_read(cfd, mem + 69632 + base + acc, rem) in
-    nr <= 0 ? (let _d = gssr_put_u64(mem, 64136, 1) in acc + (_d & 0)) :
+    (nr <= 0 || nr > rem) ? (let _d = gssr_put_u64(mem, 64136, 1) in acc + (_d & 0)) :
     (let na = acc + nr in
      let _d = na >= need ? gssr_put_u64(mem, 64136, 1) : 0 in
      na + (_d & 0))));
@@ -726,7 +726,7 @@ fn p_read_all_step(acc:int, i:int, mem:int) -> int =
    rem <= 0 ? (let _d = p_put_u32(mem, 4168, 1) in acc + (_d & 0)) :
    (let fd = bslice_get_u32_le(mem, 4196) in
     let nr = sys_read(fd, mem + 4352 + acc, rem) in
-    nr <= 0 ? (let _d = p_put_u32(mem, 4168, 1) in acc + (_d & 0)) :
+    (nr <= 0 || nr > rem) ? (let _d = p_put_u32(mem, 4168, 1) in acc + (_d & 0)) :
     (let na = acc + nr in
      let _d = na >= 16 ? p_put_u32(mem, 4168, 1) : 0 in
      na + (_d & 0))));

@@ -159,7 +159,7 @@ effect(read, mem) fn read_fd_step(acc:int, k:int, b:int) -> int =
   let fd = buf_u64(b, 0) in
   let dst = buf_u64(b, 16) in
   let r = sys_read(fd, b + dst + total, max_n - total) in
-  r <= 0 ? (1048576 + total) : (total + r);
+  (r <= 0 || r > max_n - total) ? (1048576 + total) : (total + r);
 
 /// Reads up to `max_n` bytes from `fd` into `b[dst..]`.
 effect(read, mem) fn read_fd_all(b:int, fd:int, dst:int, max_n:int) -> int =

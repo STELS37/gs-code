@@ -865,7 +865,7 @@ effect(mmap, fs_ro, fs_rw) fn w28_arena_emit_c(fd:int, p:int) -> int = gar_wr_al
 effect(fs_ro) fn gar_rd_all_step(got:int, i:int, fd:int, buf:int, cap:int) -> int =
   (got < 0 || got >= cap) ? got :
   let n = sys_read(fd, buf + got, cap - got) in
-  n <= 0 ? (0 - 1 - got) : (got + n);
+  (n <= 0 || n > cap - got) ? (0 - 1 - got) : (got + n);
 /// GS arena helper: rd all.
 fn gar_rd_all(fd:int, buf:int, cap:int, got0:int) -> int =
   let r = iterate(gar_rd_all_step, 512, got0, fd, buf, cap) in
