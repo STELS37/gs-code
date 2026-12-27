@@ -1297,6 +1297,706 @@ fn sh_rc_selftest(mem:int) -> int =
             (let uw = sys_write(2, "GS_RECOVERY_CANARY_SELFTEST=FAIL\n", 33) in 2 + (uw & 0));
 
 effect(write)
+
+// --- Priority 3: read-only --offsite-proof-health (globalsystem-mail-offsite-proof-health.timer) ---
+fn sh_oph_is_flag(buf:int, n:int) -> int =
+  (n == 22 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 111 && sh_cb(buf, 3) == 102 && sh_cb(buf, 4) == 102 && sh_cb(buf, 5) == 115 && sh_cb(buf, 6) == 105 && sh_cb(buf, 7) == 116 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 111 && sh_cb(buf, 14) == 102 && sh_cb(buf, 15) == 45 && sh_cb(buf, 16) == 104 && sh_cb(buf, 17) == 101 && sh_cb(buf, 18) == 97 && sh_cb(buf, 19) == 108 && sh_cb(buf, 20) == 116 && sh_cb(buf, 21) == 104) ? 1 : 0;
+fn sh_oph_is_selftest_flag(buf:int, n:int) -> int =
+  (n == 31 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 111 && sh_cb(buf, 3) == 102 && sh_cb(buf, 4) == 102 && sh_cb(buf, 5) == 115 && sh_cb(buf, 6) == 105 && sh_cb(buf, 7) == 116 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 111 && sh_cb(buf, 14) == 102 && sh_cb(buf, 15) == 45 && sh_cb(buf, 16) == 104 && sh_cb(buf, 17) == 101 && sh_cb(buf, 18) == 97 && sh_cb(buf, 19) == 108 && sh_cb(buf, 20) == 116 && sh_cb(buf, 21) == 104 && sh_cb(buf, 22) == 45 && sh_cb(buf, 23) == 115 && sh_cb(buf, 24) == 101 && sh_cb(buf, 25) == 108 && sh_cb(buf, 26) == 102 && sh_cb(buf, 27) == 116 && sh_cb(buf, 28) == 101 && sh_cb(buf, 29) == 115 && sh_cb(buf, 30) == 116) ? 1 : 0;
+fn sh_oph_is_local_flag(buf:int, n:int) -> int =
+  (n == 14 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 108 && sh_cb(buf, 3) == 111 && sh_cb(buf, 4) == 99 && sh_cb(buf, 5) == 97 && sh_cb(buf, 6) == 108 && sh_cb(buf, 7) == 45 && sh_cb(buf, 8) == 109 && sh_cb(buf, 9) == 97 && sh_cb(buf, 10) == 114 && sh_cb(buf, 11) == 107 && sh_cb(buf, 12) == 101 && sh_cb(buf, 13) == 114) ? 1 : 0;
+fn sh_oph_is_offsite_flag(buf:int, n:int) -> int =
+  (n == 15 && sh_cb(buf, 0) == 45 && sh_cb(buf, 1) == 45 && sh_cb(buf, 2) == 111 && sh_cb(buf, 3) == 102 && sh_cb(buf, 4) == 102 && sh_cb(buf, 5) == 115 && sh_cb(buf, 6) == 105 && sh_cb(buf, 7) == 116 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 45 && sh_cb(buf, 10) == 112 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 111 && sh_cb(buf, 13) == 111 && sh_cb(buf, 14) == 102) ? 1 : 0;
+fn sh_oph_is_tag_ok(buf:int, n:int) -> int =
+  (n == 13 && sh_cb(buf, 0) == 109 && sh_cb(buf, 1) == 97 && sh_cb(buf, 2) == 105 && sh_cb(buf, 3) == 108 && sh_cb(buf, 4) == 45 && sh_cb(buf, 5) == 108 && sh_cb(buf, 6) == 111 && sh_cb(buf, 7) == 110 && sh_cb(buf, 8) == 103 && sh_cb(buf, 9) == 116 && sh_cb(buf, 10) == 101 && sh_cb(buf, 11) == 114 && sh_cb(buf, 12) == 109) ? 1 : 0;
+fn sh_oph_is_root_ok(buf:int, n:int) -> int =
+  (n == 9 && sh_cb(buf, 0) == 47 && sh_cb(buf, 1) == 118 && sh_cb(buf, 2) == 97 && sh_cb(buf, 3) == 114 && sh_cb(buf, 4) == 47 && sh_cb(buf, 5) == 109 && sh_cb(buf, 6) == 97 && sh_cb(buf, 7) == 105 && sh_cb(buf, 8) == 108) ? 1 : 0;
+fn sh_oph_is_backend_ok(buf:int, n:int) -> int =
+  (n == 27 && sh_cb(buf, 0) == 103 && sh_cb(buf, 1) == 105 && sh_cb(buf, 2) == 116 && sh_cb(buf, 3) == 104 && sh_cb(buf, 4) == 117 && sh_cb(buf, 5) == 98 && sh_cb(buf, 6) == 45 && sh_cb(buf, 7) == 114 && sh_cb(buf, 8) == 101 && sh_cb(buf, 9) == 115 && sh_cb(buf, 10) == 116 && sh_cb(buf, 11) == 105 && sh_cb(buf, 12) == 99 && sh_cb(buf, 13) == 45 && sh_cb(buf, 14) == 111 && sh_cb(buf, 15) == 98 && sh_cb(buf, 16) == 106 && sh_cb(buf, 17) == 101 && sh_cb(buf, 18) == 99 && sh_cb(buf, 19) == 116 && sh_cb(buf, 20) == 45 && sh_cb(buf, 21) == 109 && sh_cb(buf, 22) == 105 && sh_cb(buf, 23) == 114 && sh_cb(buf, 24) == 114 && sh_cb(buf, 25) == 111 && sh_cb(buf, 26) == 114) ? 1 : 0;
+
+fn sh_oph_lit_f1(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 45) in
+  let _u1 = sh_wb(dst, 1, 45) in
+  let _u2 = sh_wb(dst, 2, 111) in
+  let _u3 = sh_wb(dst, 3, 102) in
+  let _u4 = sh_wb(dst, 4, 102) in
+  let _u5 = sh_wb(dst, 5, 115) in
+  let _u6 = sh_wb(dst, 6, 105) in
+  let _u7 = sh_wb(dst, 7, 116) in
+  let _u8 = sh_wb(dst, 8, 101) in
+  let _u9 = sh_wb(dst, 9, 45) in
+  let _u10 = sh_wb(dst, 10, 112) in
+  let _u11 = sh_wb(dst, 11, 114) in
+  let _u12 = sh_wb(dst, 12, 111) in
+  let _u13 = sh_wb(dst, 13, 111) in
+  let _u14 = sh_wb(dst, 14, 102) in
+  let _u15 = sh_wb(dst, 15, 45) in
+  let _u16 = sh_wb(dst, 16, 104) in
+  let _u17 = sh_wb(dst, 17, 101) in
+  let _u18 = sh_wb(dst, 18, 97) in
+  let _u19 = sh_wb(dst, 19, 108) in
+  let _u20 = sh_wb(dst, 20, 116) in
+  let _u21 = sh_wb(dst, 21, 104) in
+  let _uz = sh_wb(dst, 22, 0) in
+  22 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _uz) & 0);
+fn sh_oph_lit_f2(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 45) in
+  let _u1 = sh_wb(dst, 1, 45) in
+  let _u2 = sh_wb(dst, 2, 111) in
+  let _u3 = sh_wb(dst, 3, 102) in
+  let _u4 = sh_wb(dst, 4, 102) in
+  let _u5 = sh_wb(dst, 5, 115) in
+  let _u6 = sh_wb(dst, 6, 105) in
+  let _u7 = sh_wb(dst, 7, 116) in
+  let _u8 = sh_wb(dst, 8, 101) in
+  let _u9 = sh_wb(dst, 9, 45) in
+  let _u10 = sh_wb(dst, 10, 112) in
+  let _u11 = sh_wb(dst, 11, 114) in
+  let _u12 = sh_wb(dst, 12, 111) in
+  let _u13 = sh_wb(dst, 13, 111) in
+  let _u14 = sh_wb(dst, 14, 102) in
+  let _u15 = sh_wb(dst, 15, 45) in
+  let _u16 = sh_wb(dst, 16, 104) in
+  let _u17 = sh_wb(dst, 17, 101) in
+  let _u18 = sh_wb(dst, 18, 97) in
+  let _u19 = sh_wb(dst, 19, 108) in
+  let _u20 = sh_wb(dst, 20, 116) in
+  let _u21 = sh_wb(dst, 21, 104) in
+  let _u22 = sh_wb(dst, 22, 45) in
+  let _u23 = sh_wb(dst, 23, 115) in
+  let _u24 = sh_wb(dst, 24, 101) in
+  let _u25 = sh_wb(dst, 25, 108) in
+  let _u26 = sh_wb(dst, 26, 102) in
+  let _u27 = sh_wb(dst, 27, 116) in
+  let _u28 = sh_wb(dst, 28, 101) in
+  let _u29 = sh_wb(dst, 29, 115) in
+  let _u30 = sh_wb(dst, 30, 116) in
+  let _uz = sh_wb(dst, 31, 0) in
+  31 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _uz) & 0);
+fn sh_oph_lit_def_local(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 47) in
+  let _u1 = sh_wb(dst, 1, 118) in
+  let _u2 = sh_wb(dst, 2, 97) in
+  let _u3 = sh_wb(dst, 3, 114) in
+  let _u4 = sh_wb(dst, 4, 47) in
+  let _u5 = sh_wb(dst, 5, 108) in
+  let _u6 = sh_wb(dst, 6, 105) in
+  let _u7 = sh_wb(dst, 7, 98) in
+  let _u8 = sh_wb(dst, 8, 47) in
+  let _u9 = sh_wb(dst, 9, 115) in
+  let _u10 = sh_wb(dst, 10, 101) in
+  let _u11 = sh_wb(dst, 11, 114) in
+  let _u12 = sh_wb(dst, 12, 118) in
+  let _u13 = sh_wb(dst, 13, 101) in
+  let _u14 = sh_wb(dst, 14, 114) in
+  let _u15 = sh_wb(dst, 15, 45) in
+  let _u16 = sh_wb(dst, 16, 115) in
+  let _u17 = sh_wb(dst, 17, 116) in
+  let _u18 = sh_wb(dst, 18, 111) in
+  let _u19 = sh_wb(dst, 19, 114) in
+  let _u20 = sh_wb(dst, 20, 97) in
+  let _u21 = sh_wb(dst, 21, 103) in
+  let _u22 = sh_wb(dst, 22, 101) in
+  let _u23 = sh_wb(dst, 23, 45) in
+  let _u24 = sh_wb(dst, 24, 103) in
+  let _u25 = sh_wb(dst, 25, 99) in
+  let _u26 = sh_wb(dst, 26, 47) in
+  let _u27 = sh_wb(dst, 27, 103) in
+  let _u28 = sh_wb(dst, 28, 97) in
+  let _u29 = sh_wb(dst, 29, 116) in
+  let _u30 = sh_wb(dst, 30, 101) in
+  let _u31 = sh_wb(dst, 31, 115) in
+  let _u32 = sh_wb(dst, 32, 47) in
+  let _u33 = sh_wb(dst, 33, 109) in
+  let _u34 = sh_wb(dst, 34, 97) in
+  let _u35 = sh_wb(dst, 35, 105) in
+  let _u36 = sh_wb(dst, 36, 108) in
+  let _u37 = sh_wb(dst, 37, 98) in
+  let _u38 = sh_wb(dst, 38, 111) in
+  let _u39 = sh_wb(dst, 39, 120) in
+  let _u40 = sh_wb(dst, 40, 45) in
+  let _u41 = sh_wb(dst, 41, 108) in
+  let _u42 = sh_wb(dst, 42, 111) in
+  let _u43 = sh_wb(dst, 43, 110) in
+  let _u44 = sh_wb(dst, 44, 103) in
+  let _u45 = sh_wb(dst, 45, 116) in
+  let _u46 = sh_wb(dst, 46, 101) in
+  let _u47 = sh_wb(dst, 47, 114) in
+  let _u48 = sh_wb(dst, 48, 109) in
+  let _u49 = sh_wb(dst, 49, 45) in
+  let _u50 = sh_wb(dst, 50, 98) in
+  let _u51 = sh_wb(dst, 51, 97) in
+  let _u52 = sh_wb(dst, 52, 99) in
+  let _u53 = sh_wb(dst, 53, 107) in
+  let _u54 = sh_wb(dst, 54, 117) in
+  let _u55 = sh_wb(dst, 55, 112) in
+  let _u56 = sh_wb(dst, 56, 45) in
+  let _u57 = sh_wb(dst, 57, 115) in
+  let _u58 = sh_wb(dst, 58, 117) in
+  let _u59 = sh_wb(dst, 59, 99) in
+  let _u60 = sh_wb(dst, 60, 99) in
+  let _u61 = sh_wb(dst, 61, 101) in
+  let _u62 = sh_wb(dst, 62, 115) in
+  let _u63 = sh_wb(dst, 63, 115) in
+  let _u64 = sh_wb(dst, 64, 46) in
+  let _u65 = sh_wb(dst, 65, 106) in
+  let _u66 = sh_wb(dst, 66, 115) in
+  let _u67 = sh_wb(dst, 67, 111) in
+  let _u68 = sh_wb(dst, 68, 110) in
+  let _uz = sh_wb(dst, 69, 0) in
+  69 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _u45 + _u46 + _u47 + _u48 + _u49 + _u50 + _u51 + _u52 + _u53 + _u54 + _u55 + _u56 + _u57 + _u58 + _u59 + _u60 + _u61 + _u62 + _u63 + _u64 + _u65 + _u66 + _u67 + _u68 + _uz) & 0);
+fn sh_oph_lit_def_offsite(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 47) in
+  let _u1 = sh_wb(dst, 1, 118) in
+  let _u2 = sh_wb(dst, 2, 97) in
+  let _u3 = sh_wb(dst, 3, 114) in
+  let _u4 = sh_wb(dst, 4, 47) in
+  let _u5 = sh_wb(dst, 5, 108) in
+  let _u6 = sh_wb(dst, 6, 105) in
+  let _u7 = sh_wb(dst, 7, 98) in
+  let _u8 = sh_wb(dst, 8, 47) in
+  let _u9 = sh_wb(dst, 9, 115) in
+  let _u10 = sh_wb(dst, 10, 101) in
+  let _u11 = sh_wb(dst, 11, 114) in
+  let _u12 = sh_wb(dst, 12, 118) in
+  let _u13 = sh_wb(dst, 13, 101) in
+  let _u14 = sh_wb(dst, 14, 114) in
+  let _u15 = sh_wb(dst, 15, 45) in
+  let _u16 = sh_wb(dst, 16, 115) in
+  let _u17 = sh_wb(dst, 17, 116) in
+  let _u18 = sh_wb(dst, 18, 111) in
+  let _u19 = sh_wb(dst, 19, 114) in
+  let _u20 = sh_wb(dst, 20, 97) in
+  let _u21 = sh_wb(dst, 21, 103) in
+  let _u22 = sh_wb(dst, 22, 101) in
+  let _u23 = sh_wb(dst, 23, 45) in
+  let _u24 = sh_wb(dst, 24, 103) in
+  let _u25 = sh_wb(dst, 25, 99) in
+  let _u26 = sh_wb(dst, 26, 47) in
+  let _u27 = sh_wb(dst, 27, 103) in
+  let _u28 = sh_wb(dst, 28, 97) in
+  let _u29 = sh_wb(dst, 29, 116) in
+  let _u30 = sh_wb(dst, 30, 101) in
+  let _u31 = sh_wb(dst, 31, 115) in
+  let _u32 = sh_wb(dst, 32, 47) in
+  let _u33 = sh_wb(dst, 33, 109) in
+  let _u34 = sh_wb(dst, 34, 97) in
+  let _u35 = sh_wb(dst, 35, 105) in
+  let _u36 = sh_wb(dst, 36, 108) in
+  let _u37 = sh_wb(dst, 37, 98) in
+  let _u38 = sh_wb(dst, 38, 111) in
+  let _u39 = sh_wb(dst, 39, 120) in
+  let _u40 = sh_wb(dst, 40, 45) in
+  let _u41 = sh_wb(dst, 41, 103) in
+  let _u42 = sh_wb(dst, 42, 105) in
+  let _u43 = sh_wb(dst, 43, 116) in
+  let _u44 = sh_wb(dst, 44, 104) in
+  let _u45 = sh_wb(dst, 45, 117) in
+  let _u46 = sh_wb(dst, 46, 98) in
+  let _u47 = sh_wb(dst, 47, 45) in
+  let _u48 = sh_wb(dst, 48, 111) in
+  let _u49 = sh_wb(dst, 49, 102) in
+  let _u50 = sh_wb(dst, 50, 102) in
+  let _u51 = sh_wb(dst, 51, 115) in
+  let _u52 = sh_wb(dst, 52, 105) in
+  let _u53 = sh_wb(dst, 53, 116) in
+  let _u54 = sh_wb(dst, 54, 101) in
+  let _u55 = sh_wb(dst, 55, 45) in
+  let _u56 = sh_wb(dst, 56, 118) in
+  let _u57 = sh_wb(dst, 57, 101) in
+  let _u58 = sh_wb(dst, 58, 114) in
+  let _u59 = sh_wb(dst, 59, 105) in
+  let _u60 = sh_wb(dst, 60, 102) in
+  let _u61 = sh_wb(dst, 61, 105) in
+  let _u62 = sh_wb(dst, 62, 101) in
+  let _u63 = sh_wb(dst, 63, 100) in
+  let _u64 = sh_wb(dst, 64, 46) in
+  let _u65 = sh_wb(dst, 65, 106) in
+  let _u66 = sh_wb(dst, 66, 115) in
+  let _u67 = sh_wb(dst, 67, 111) in
+  let _u68 = sh_wb(dst, 68, 110) in
+  let _uz = sh_wb(dst, 69, 0) in
+  69 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _u45 + _u46 + _u47 + _u48 + _u49 + _u50 + _u51 + _u52 + _u53 + _u54 + _u55 + _u56 + _u57 + _u58 + _u59 + _u60 + _u61 + _u62 + _u63 + _u64 + _u65 + _u66 + _u67 + _u68 + _uz) & 0);
+fn sh_oph_lit_k_schema(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 115) in
+  let _u1 = sh_wb(dst, 1, 99) in
+  let _u2 = sh_wb(dst, 2, 104) in
+  let _u3 = sh_wb(dst, 3, 101) in
+  let _u4 = sh_wb(dst, 4, 109) in
+  let _u5 = sh_wb(dst, 5, 97) in
+  let _uz = sh_wb(dst, 6, 0) in
+  6 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _uz) & 0);
+fn sh_oph_lit_k_tag(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 116) in
+  let _u1 = sh_wb(dst, 1, 97) in
+  let _u2 = sh_wb(dst, 2, 103) in
+  let _uz = sh_wb(dst, 3, 0) in
+  3 + ((_u0 + _u1 + _u2 + _uz) & 0);
+fn sh_oph_lit_k_root(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 109) in
+  let _u1 = sh_wb(dst, 1, 97) in
+  let _u2 = sh_wb(dst, 2, 105) in
+  let _u3 = sh_wb(dst, 3, 108) in
+  let _u4 = sh_wb(dst, 4, 95) in
+  let _u5 = sh_wb(dst, 5, 114) in
+  let _u6 = sh_wb(dst, 6, 111) in
+  let _u7 = sh_wb(dst, 7, 111) in
+  let _u8 = sh_wb(dst, 8, 116) in
+  let _uz = sh_wb(dst, 9, 0) in
+  9 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _uz) & 0);
+fn sh_oph_lit_k_backend(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 98) in
+  let _u1 = sh_wb(dst, 1, 97) in
+  let _u2 = sh_wb(dst, 2, 99) in
+  let _u3 = sh_wb(dst, 3, 107) in
+  let _u4 = sh_wb(dst, 4, 101) in
+  let _u5 = sh_wb(dst, 5, 110) in
+  let _u6 = sh_wb(dst, 6, 100) in
+  let _uz = sh_wb(dst, 7, 0) in
+  7 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _uz) & 0);
+fn sh_oph_lit_k_gen(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 103) in
+  let _u1 = sh_wb(dst, 1, 101) in
+  let _u2 = sh_wb(dst, 2, 110) in
+  let _u3 = sh_wb(dst, 3, 101) in
+  let _u4 = sh_wb(dst, 4, 114) in
+  let _u5 = sh_wb(dst, 5, 97) in
+  let _u6 = sh_wb(dst, 6, 116) in
+  let _u7 = sh_wb(dst, 7, 101) in
+  let _u8 = sh_wb(dst, 8, 100) in
+  let _u9 = sh_wb(dst, 9, 95) in
+  let _u10 = sh_wb(dst, 10, 101) in
+  let _u11 = sh_wb(dst, 11, 112) in
+  let _u12 = sh_wb(dst, 12, 111) in
+  let _u13 = sh_wb(dst, 13, 99) in
+  let _u14 = sh_wb(dst, 14, 104) in
+  let _uz = sh_wb(dst, 15, 0) in
+  15 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _uz) & 0);
+fn sh_oph_lit_j_ok_hdr(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 123) in
+  let _u1 = sh_wb(dst, 1, 34) in
+  let _u2 = sh_wb(dst, 2, 115) in
+  let _u3 = sh_wb(dst, 3, 99) in
+  let _u4 = sh_wb(dst, 4, 104) in
+  let _u5 = sh_wb(dst, 5, 101) in
+  let _u6 = sh_wb(dst, 6, 109) in
+  let _u7 = sh_wb(dst, 7, 97) in
+  let _u8 = sh_wb(dst, 8, 34) in
+  let _u9 = sh_wb(dst, 9, 58) in
+  let _u10 = sh_wb(dst, 10, 49) in
+  let _u11 = sh_wb(dst, 11, 44) in
+  let _u12 = sh_wb(dst, 12, 34) in
+  let _u13 = sh_wb(dst, 13, 115) in
+  let _u14 = sh_wb(dst, 14, 116) in
+  let _u15 = sh_wb(dst, 15, 97) in
+  let _u16 = sh_wb(dst, 16, 116) in
+  let _u17 = sh_wb(dst, 17, 117) in
+  let _u18 = sh_wb(dst, 18, 115) in
+  let _u19 = sh_wb(dst, 19, 34) in
+  let _u20 = sh_wb(dst, 20, 58) in
+  let _u21 = sh_wb(dst, 21, 34) in
+  let _u22 = sh_wb(dst, 22, 79) in
+  let _u23 = sh_wb(dst, 23, 75) in
+  let _u24 = sh_wb(dst, 24, 34) in
+  let _u25 = sh_wb(dst, 25, 44) in
+  let _u26 = sh_wb(dst, 26, 34) in
+  let _u27 = sh_wb(dst, 27, 111) in
+  let _u28 = sh_wb(dst, 28, 98) in
+  let _u29 = sh_wb(dst, 29, 115) in
+  let _u30 = sh_wb(dst, 30, 101) in
+  let _u31 = sh_wb(dst, 31, 114) in
+  let _u32 = sh_wb(dst, 32, 118) in
+  let _u33 = sh_wb(dst, 33, 101) in
+  let _u34 = sh_wb(dst, 34, 100) in
+  let _u35 = sh_wb(dst, 35, 95) in
+  let _u36 = sh_wb(dst, 36, 97) in
+  let _u37 = sh_wb(dst, 37, 116) in
+  let _u38 = sh_wb(dst, 38, 95) in
+  let _u39 = sh_wb(dst, 39, 101) in
+  let _u40 = sh_wb(dst, 40, 112) in
+  let _u41 = sh_wb(dst, 41, 111) in
+  let _u42 = sh_wb(dst, 42, 99) in
+  let _u43 = sh_wb(dst, 43, 104) in
+  let _u44 = sh_wb(dst, 44, 34) in
+  let _u45 = sh_wb(dst, 45, 58) in
+  let _uz = sh_wb(dst, 46, 0) in
+  46 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _u45 + _uz) & 0);
+fn sh_oph_lit_j_ng_hdr(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 123) in
+  let _u1 = sh_wb(dst, 1, 34) in
+  let _u2 = sh_wb(dst, 2, 115) in
+  let _u3 = sh_wb(dst, 3, 99) in
+  let _u4 = sh_wb(dst, 4, 104) in
+  let _u5 = sh_wb(dst, 5, 101) in
+  let _u6 = sh_wb(dst, 6, 109) in
+  let _u7 = sh_wb(dst, 7, 97) in
+  let _u8 = sh_wb(dst, 8, 34) in
+  let _u9 = sh_wb(dst, 9, 58) in
+  let _u10 = sh_wb(dst, 10, 49) in
+  let _u11 = sh_wb(dst, 11, 44) in
+  let _u12 = sh_wb(dst, 12, 34) in
+  let _u13 = sh_wb(dst, 13, 115) in
+  let _u14 = sh_wb(dst, 14, 116) in
+  let _u15 = sh_wb(dst, 15, 97) in
+  let _u16 = sh_wb(dst, 16, 116) in
+  let _u17 = sh_wb(dst, 17, 117) in
+  let _u18 = sh_wb(dst, 18, 115) in
+  let _u19 = sh_wb(dst, 19, 34) in
+  let _u20 = sh_wb(dst, 20, 58) in
+  let _u21 = sh_wb(dst, 21, 34) in
+  let _u22 = sh_wb(dst, 22, 78) in
+  let _u23 = sh_wb(dst, 23, 79) in
+  let _u24 = sh_wb(dst, 24, 95) in
+  let _u25 = sh_wb(dst, 25, 71) in
+  let _u26 = sh_wb(dst, 26, 79) in
+  let _u27 = sh_wb(dst, 27, 34) in
+  let _u28 = sh_wb(dst, 28, 44) in
+  let _u29 = sh_wb(dst, 29, 34) in
+  let _u30 = sh_wb(dst, 30, 111) in
+  let _u31 = sh_wb(dst, 31, 98) in
+  let _u32 = sh_wb(dst, 32, 115) in
+  let _u33 = sh_wb(dst, 33, 101) in
+  let _u34 = sh_wb(dst, 34, 114) in
+  let _u35 = sh_wb(dst, 35, 118) in
+  let _u36 = sh_wb(dst, 36, 101) in
+  let _u37 = sh_wb(dst, 37, 100) in
+  let _u38 = sh_wb(dst, 38, 95) in
+  let _u39 = sh_wb(dst, 39, 97) in
+  let _u40 = sh_wb(dst, 40, 116) in
+  let _u41 = sh_wb(dst, 41, 95) in
+  let _u42 = sh_wb(dst, 42, 101) in
+  let _u43 = sh_wb(dst, 43, 112) in
+  let _u44 = sh_wb(dst, 44, 111) in
+  let _u45 = sh_wb(dst, 45, 99) in
+  let _u46 = sh_wb(dst, 46, 104) in
+  let _u47 = sh_wb(dst, 47, 34) in
+  let _u48 = sh_wb(dst, 48, 58) in
+  let _uz = sh_wb(dst, 49, 0) in
+  49 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _u45 + _u46 + _u47 + _u48 + _uz) & 0);
+fn sh_oph_lit_j_lo(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 44) in
+  let _u1 = sh_wb(dst, 1, 34) in
+  let _u2 = sh_wb(dst, 2, 108) in
+  let _u3 = sh_wb(dst, 3, 111) in
+  let _u4 = sh_wb(dst, 4, 99) in
+  let _u5 = sh_wb(dst, 5, 97) in
+  let _u6 = sh_wb(dst, 6, 108) in
+  let _u7 = sh_wb(dst, 7, 95) in
+  let _u8 = sh_wb(dst, 8, 111) in
+  let _u9 = sh_wb(dst, 9, 107) in
+  let _u10 = sh_wb(dst, 10, 34) in
+  let _u11 = sh_wb(dst, 11, 58) in
+  let _uz = sh_wb(dst, 12, 0) in
+  12 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _uz) & 0);
+fn sh_oph_lit_j_oo(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 44) in
+  let _u1 = sh_wb(dst, 1, 34) in
+  let _u2 = sh_wb(dst, 2, 111) in
+  let _u3 = sh_wb(dst, 3, 102) in
+  let _u4 = sh_wb(dst, 4, 102) in
+  let _u5 = sh_wb(dst, 5, 115) in
+  let _u6 = sh_wb(dst, 6, 105) in
+  let _u7 = sh_wb(dst, 7, 116) in
+  let _u8 = sh_wb(dst, 8, 101) in
+  let _u9 = sh_wb(dst, 9, 95) in
+  let _u10 = sh_wb(dst, 10, 111) in
+  let _u11 = sh_wb(dst, 11, 107) in
+  let _u12 = sh_wb(dst, 12, 34) in
+  let _u13 = sh_wb(dst, 13, 58) in
+  let _uz = sh_wb(dst, 14, 0) in
+  14 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _uz) & 0);
+fn sh_oph_lit_j_la(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 44) in
+  let _u1 = sh_wb(dst, 1, 34) in
+  let _u2 = sh_wb(dst, 2, 108) in
+  let _u3 = sh_wb(dst, 3, 111) in
+  let _u4 = sh_wb(dst, 4, 99) in
+  let _u5 = sh_wb(dst, 5, 97) in
+  let _u6 = sh_wb(dst, 6, 108) in
+  let _u7 = sh_wb(dst, 7, 95) in
+  let _u8 = sh_wb(dst, 8, 97) in
+  let _u9 = sh_wb(dst, 9, 103) in
+  let _u10 = sh_wb(dst, 10, 101) in
+  let _u11 = sh_wb(dst, 11, 34) in
+  let _u12 = sh_wb(dst, 12, 58) in
+  let _uz = sh_wb(dst, 13, 0) in
+  13 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _uz) & 0);
+fn sh_oph_lit_j_oa(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 44) in
+  let _u1 = sh_wb(dst, 1, 34) in
+  let _u2 = sh_wb(dst, 2, 111) in
+  let _u3 = sh_wb(dst, 3, 102) in
+  let _u4 = sh_wb(dst, 4, 102) in
+  let _u5 = sh_wb(dst, 5, 115) in
+  let _u6 = sh_wb(dst, 6, 105) in
+  let _u7 = sh_wb(dst, 7, 116) in
+  let _u8 = sh_wb(dst, 8, 101) in
+  let _u9 = sh_wb(dst, 9, 95) in
+  let _u10 = sh_wb(dst, 10, 97) in
+  let _u11 = sh_wb(dst, 11, 103) in
+  let _u12 = sh_wb(dst, 12, 101) in
+  let _u13 = sh_wb(dst, 13, 34) in
+  let _u14 = sh_wb(dst, 14, 58) in
+  let _uz = sh_wb(dst, 15, 0) in
+  15 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _uz) & 0);
+fn sh_oph_lit_j_t(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 44) in
+  let _u1 = sh_wb(dst, 1, 34) in
+  let _u2 = sh_wb(dst, 2, 114) in
+  let _u3 = sh_wb(dst, 3, 101) in
+  let _u4 = sh_wb(dst, 4, 109) in
+  let _u5 = sh_wb(dst, 5, 111) in
+  let _u6 = sh_wb(dst, 6, 116) in
+  let _u7 = sh_wb(dst, 7, 101) in
+  let _u8 = sh_wb(dst, 8, 95) in
+  let _u9 = sh_wb(dst, 9, 109) in
+  let _u10 = sh_wb(dst, 10, 97) in
+  let _u11 = sh_wb(dst, 11, 110) in
+  let _u12 = sh_wb(dst, 12, 105) in
+  let _u13 = sh_wb(dst, 13, 102) in
+  let _u14 = sh_wb(dst, 14, 101) in
+  let _u15 = sh_wb(dst, 15, 115) in
+  let _u16 = sh_wb(dst, 16, 116) in
+  let _u17 = sh_wb(dst, 17, 95) in
+  let _u18 = sh_wb(dst, 18, 97) in
+  let _u19 = sh_wb(dst, 19, 110) in
+  let _u20 = sh_wb(dst, 20, 100) in
+  let _u21 = sh_wb(dst, 21, 95) in
+  let _u22 = sh_wb(dst, 22, 99) in
+  let _u23 = sh_wb(dst, 23, 97) in
+  let _u24 = sh_wb(dst, 24, 110) in
+  let _u25 = sh_wb(dst, 25, 97) in
+  let _u26 = sh_wb(dst, 26, 114) in
+  let _u27 = sh_wb(dst, 27, 121) in
+  let _u28 = sh_wb(dst, 28, 95) in
+  let _u29 = sh_wb(dst, 29, 97) in
+  let _u30 = sh_wb(dst, 30, 116) in
+  let _u31 = sh_wb(dst, 31, 116) in
+  let _u32 = sh_wb(dst, 32, 101) in
+  let _u33 = sh_wb(dst, 33, 115) in
+  let _u34 = sh_wb(dst, 34, 116) in
+  let _u35 = sh_wb(dst, 35, 101) in
+  let _u36 = sh_wb(dst, 36, 100) in
+  let _u37 = sh_wb(dst, 37, 34) in
+  let _u38 = sh_wb(dst, 38, 58) in
+  let _u39 = sh_wb(dst, 39, 116) in
+  let _u40 = sh_wb(dst, 40, 114) in
+  let _u41 = sh_wb(dst, 41, 117) in
+  let _u42 = sh_wb(dst, 42, 101) in
+  let _u43 = sh_wb(dst, 43, 125) in
+  let _u44 = sh_wb(dst, 44, 10) in
+  let _uz = sh_wb(dst, 45, 0) in
+  45 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _uz) & 0);
+fn sh_oph_lit_j_f(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 44) in
+  let _u1 = sh_wb(dst, 1, 34) in
+  let _u2 = sh_wb(dst, 2, 114) in
+  let _u3 = sh_wb(dst, 3, 101) in
+  let _u4 = sh_wb(dst, 4, 109) in
+  let _u5 = sh_wb(dst, 5, 111) in
+  let _u6 = sh_wb(dst, 6, 116) in
+  let _u7 = sh_wb(dst, 7, 101) in
+  let _u8 = sh_wb(dst, 8, 95) in
+  let _u9 = sh_wb(dst, 9, 109) in
+  let _u10 = sh_wb(dst, 10, 97) in
+  let _u11 = sh_wb(dst, 11, 110) in
+  let _u12 = sh_wb(dst, 12, 105) in
+  let _u13 = sh_wb(dst, 13, 102) in
+  let _u14 = sh_wb(dst, 14, 101) in
+  let _u15 = sh_wb(dst, 15, 115) in
+  let _u16 = sh_wb(dst, 16, 116) in
+  let _u17 = sh_wb(dst, 17, 95) in
+  let _u18 = sh_wb(dst, 18, 97) in
+  let _u19 = sh_wb(dst, 19, 110) in
+  let _u20 = sh_wb(dst, 20, 100) in
+  let _u21 = sh_wb(dst, 21, 95) in
+  let _u22 = sh_wb(dst, 22, 99) in
+  let _u23 = sh_wb(dst, 23, 97) in
+  let _u24 = sh_wb(dst, 24, 110) in
+  let _u25 = sh_wb(dst, 25, 97) in
+  let _u26 = sh_wb(dst, 26, 114) in
+  let _u27 = sh_wb(dst, 27, 121) in
+  let _u28 = sh_wb(dst, 28, 95) in
+  let _u29 = sh_wb(dst, 29, 97) in
+  let _u30 = sh_wb(dst, 30, 116) in
+  let _u31 = sh_wb(dst, 31, 116) in
+  let _u32 = sh_wb(dst, 32, 101) in
+  let _u33 = sh_wb(dst, 33, 115) in
+  let _u34 = sh_wb(dst, 34, 116) in
+  let _u35 = sh_wb(dst, 35, 101) in
+  let _u36 = sh_wb(dst, 36, 100) in
+  let _u37 = sh_wb(dst, 37, 34) in
+  let _u38 = sh_wb(dst, 38, 58) in
+  let _u39 = sh_wb(dst, 39, 102) in
+  let _u40 = sh_wb(dst, 40, 97) in
+  let _u41 = sh_wb(dst, 41, 108) in
+  let _u42 = sh_wb(dst, 42, 115) in
+  let _u43 = sh_wb(dst, 43, 101) in
+  let _u44 = sh_wb(dst, 44, 125) in
+  let _u45 = sh_wb(dst, 45, 10) in
+  let _uz = sh_wb(dst, 46, 0) in
+  46 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _u45 + _uz) & 0);
+
+fn sh_oph_path_step(acc:int, i:int, buf:int, n:int) -> int =
+  let bad = (acc >> 32) & 1 in
+  (bad == 1 || i >= n) ? acc : (
+    let c = sh_cb(buf, i) in
+    (i + 1 < n && c == 46 && sh_cb(buf, i + 1) == 46) ? ((1 << 32) | i) : acc
+  );
+
+/// Validates that a marker path is non-empty, absolute, bounded, and free of '..'.
+fn sh_oph_path_safe(buf:int, n:int) -> int =
+  (n <= 0 || n >= 1020 || sh_cb(buf, 0) != 47) ? 0 : (
+    let acc = iterate(sh_oph_path_step, 1024, 0, buf, n) in
+    ((acc >> 32) & 1) == 1 ? 0 : 1
+  );
+
+fn sh_oph_u64_rev_step(acc:int, i:int, tmp:int) -> int =
+  let v = acc >> 16 in
+  let n = acc & 65535 in
+  v == 0 ? acc : (
+    let d = v % 10 in
+    let _w = sh_wb(tmp, n, 48 + d) in
+    ((v / 10) << 16) | ((n + 1) + (_w & 0))
+  );
+
+fn sh_oph_u64_copy_step(off:int, i:int, out:int, tmp:int, n:int) -> int =
+  (i >= n || off >= 1000) ? off : (
+    let _w = sh_wb(out, off, sh_cb(tmp, n - 1 - i)) in
+    (off + 1) + (_w & 0)
+  );
+
+fn sh_oph_append_i64(out:int, off:int, cap:int, tmp:int, v:int) -> int =
+  v == 0 ? sh_rr_append_ch(out, off, cap, 48) : (
+    let neg = v < 0 ? 1 : 0 in
+    let av = neg == 1 ? (0 - v) : v in
+    let o1 = neg == 1 ? sh_rr_append_ch(out, off, cap, 45) : off in
+    let acc = iterate(sh_oph_u64_rev_step, 24, av << 16, tmp) in
+    let n = acc & 65535 in
+    iterate(sh_oph_u64_copy_step, 24, o1, out, tmp, n)
+  );
+
+/// Checks freshness window [-300, max_age] seconds.
+fn sh_oph_age_fresh(age:int, max_age:int) -> int =
+  (age >= -300 && age <= max_age) ? 1 : 0;
+
+/// Reads a 0600 root-owned regular marker file (O_NOFOLLOW); returns byte count or -1.
+effect(openat, read, close, mmap)
+fn sh_oph_read_secure(pathp:int, sb:int, dst:int) -> int =
+  let lr = sys_lstat(pathp, sb) in
+  lr != 0 ? -1 : (
+    let mode = sh_rc_u32(sb, 24) in
+    let uid = sh_rc_u32(sb, 28) in
+    let sz = sh_get(sb, 48) in
+    (sh_rc_key_mode_ok(mode) == 0 || uid != 0 || sz <= 0 || sz >= 16380) ? -1 : (
+      let fd = w27_subh_fx_open_ro(pathp) in
+      fd < 0 ? -1 : (
+        let nr = w27_subh_fx_read(fd, dst, 16380) in
+        let _cl = w27_subh_fx_close(fd) in
+        nr <= 0 ? -1 : (let _z = sh_wb(dst, nr, 0) in nr + ((_cl + _z) & 0))
+      )
+    )
+  );
+
+/// Runs read-only attestation freshness check on both mail offsite proof markers.
+effect(openat, read, write, close, mmap)
+fn sh_oph_run(mem:int) -> int =
+  let lp = mem + 960000 in
+  let op = mem + 961024 in
+  let sb = mem + 962048 in
+  let tv = mem + 962304 in
+  let kbuf = mem + 962368 in
+  let vbuf = mem + 964416 in
+  let out = mem + 966464 in
+  let lbuf = mem + 967488 in
+  let obuf = mem + 983872 in
+  let _ct = sys_clock_gettime(0, tv) in
+  let now = sh_get(tv, 0) in
+  let ln = sh_oph_read_secure(lp, sb, lbuf) in
+  let on = sh_oph_read_secure(op, sb, obuf) in
+  let l_schema = ln > 0 ? sh_rr_json_get_int(lbuf, ln, kbuf, sh_oph_lit_k_schema(kbuf)) : 0 in
+  let l_tag_l = ln > 0 ? sh_rr_json_get_str(lbuf, ln, kbuf, sh_oph_lit_k_tag(kbuf), vbuf, 200) : 0 in
+  let l_tag_ok = sh_oph_is_tag_ok(vbuf, l_tag_l) in
+  let l_root_l = ln > 0 ? sh_rr_json_get_str(lbuf, ln, kbuf, sh_oph_lit_k_root(kbuf), vbuf, 200) : 0 in
+  let l_root_ok = sh_oph_is_root_ok(vbuf, l_root_l) in
+  let l_gen = ln > 0 ? sh_rr_json_get_int(lbuf, ln, kbuf, sh_oph_lit_k_gen(kbuf)) : 0 in
+  let l_age = l_gen > 0 ? (now - l_gen) : -999999 in
+  let l_ok = (ln > 0 && l_schema == 2 && l_tag_ok == 1 && l_root_ok == 1 && sh_oph_age_fresh(l_age, 28800) == 1) ? 1 : 0 in
+  let o_schema = on > 0 ? sh_rr_json_get_int(obuf, on, kbuf, sh_oph_lit_k_schema(kbuf)) : 0 in
+  let o_tag_l = on > 0 ? sh_rr_json_get_str(obuf, on, kbuf, sh_oph_lit_k_tag(kbuf), vbuf, 200) : 0 in
+  let o_tag_ok = sh_oph_is_tag_ok(vbuf, o_tag_l) in
+  let o_root_l = on > 0 ? sh_rr_json_get_str(obuf, on, kbuf, sh_oph_lit_k_root(kbuf), vbuf, 200) : 0 in
+  let o_root_ok = sh_oph_is_root_ok(vbuf, o_root_l) in
+  let o_be_l = on > 0 ? sh_rr_json_get_str(obuf, on, kbuf, sh_oph_lit_k_backend(kbuf), vbuf, 200) : 0 in
+  let o_be_ok = sh_oph_is_backend_ok(vbuf, o_be_l) in
+  let o_gen = on > 0 ? sh_rr_json_get_int(obuf, on, kbuf, sh_oph_lit_k_gen(kbuf)) : 0 in
+  let o_age = o_gen > 0 ? (now - o_gen) : -999999 in
+  let o_ok = (on > 0 && o_schema == 1 && o_tag_ok == 1 && o_root_ok == 1 && o_be_ok == 1 && sh_oph_age_fresh(o_age, 21600) == 1) ? 1 : 0 in
+  let all_ok = (l_ok == 1 && o_ok == 1) ? 1 : 0 in
+  let o1 = sh_rr_append_bytes(out, 0, 1000, kbuf, all_ok == 1 ? sh_oph_lit_j_ok_hdr(kbuf) : sh_oph_lit_j_ng_hdr(kbuf)) in
+  let o2 = sh_oph_append_i64(out, o1, 1000, kbuf, now) in
+  let o3 = sh_rr_append_bytes(out, o2, 1000, kbuf, sh_oph_lit_j_lo(kbuf)) in
+  let o4 = sh_rr_append_ch(out, o3, 1000, 48 + l_ok) in
+  let o5 = sh_rr_append_bytes(out, o4, 1000, kbuf, sh_oph_lit_j_oo(kbuf)) in
+  let o6 = sh_rr_append_ch(out, o5, 1000, 48 + o_ok) in
+  let o7 = sh_rr_append_bytes(out, o6, 1000, kbuf, sh_oph_lit_j_la(kbuf)) in
+  let o8 = sh_oph_append_i64(out, o7, 1000, kbuf, l_age) in
+  let o9 = sh_rr_append_bytes(out, o8, 1000, kbuf, sh_oph_lit_j_oa(kbuf)) in
+  let o10 = sh_oph_append_i64(out, o9, 1000, kbuf, o_age) in
+  let o11 = sh_rr_append_bytes(out, o10, 1000, kbuf, o_ok == 1 ? sh_oph_lit_j_t(kbuf) : sh_oph_lit_j_f(kbuf)) in
+  let uw = sys_write(1, out, o11) in
+  (all_ok == 1 ? 0 : 2) + ((_ct + uw) & 0);
+
+effect(mmap)
+fn sh_oph_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
+  let bad = (acc >> 32) & 1 in
+  let idx = acc & 65535 in
+  (bad == 1 || idx >= argc) ? acc : (
+    let tmp = mem + 4096 in
+    let al = sh_argv_copy(idx, tmp) in
+    sh_hc_is_dryrun_flag(tmp, al) == 1 ? (idx + 1) : (
+      sh_oph_is_local_flag(tmp, al) == 1 ? (
+        idx + 1 >= argc ? ((1 << 32) | idx) : (
+          let pl = sh_argv_copy(idx + 1, mem + 960000) in
+          sh_oph_path_safe(mem + 960000, pl) == 0 ? ((1 << 32) | idx) : (let _z = sh_wb(mem + 960000, pl, 0) in (idx + 2) + (_z & 0))
+        )
+      ) : (
+        sh_oph_is_offsite_flag(tmp, al) == 1 ? (
+          idx + 1 >= argc ? ((1 << 32) | idx) : (
+            let pl = sh_argv_copy(idx + 1, mem + 961024) in
+            sh_oph_path_safe(mem + 961024, pl) == 0 ? ((1 << 32) | idx) : (let _z = sh_wb(mem + 961024, pl, 0) in (idx + 2) + (_z & 0))
+          )
+        ) : ((1 << 32) | idx)
+      )
+    )
+  );
+
+effect(openat, read, write, close, mmap)
+/// Parses --offsite-proof-health [--dry-run] [--local-marker <p>] [--offsite-proof <p>] (fail-closed rc=64).
+fn sh_oph_cli(mem:int, argc:int) -> int =
+  let _ul = sh_oph_lit_def_local(mem + 960000) in
+  let _uo = sh_oph_lit_def_offsite(mem + 961024) in
+  let acc = iterate(sh_oph_cli_step, 16, 2, mem, argc) in
+  (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_oph_run(mem) + ((_ul + _uo) & 0));
+
+effect(mmap, write)
+/// Runs 6 offline self-tests for --offsite-proof-health flags, path safety, and freshness bounds.
+fn sh_oph_selftest(mem:int) -> int =
+  let b = mem + 962368 in
+  let _u1 = sh_oph_lit_f1(b) in
+  let c1 = (sh_oph_is_flag(b, 22) == 1 && sh_oph_is_flag(b, 23) == 0) ? 1 : 0 in
+  let _u2 = sh_oph_lit_f2(b) in
+  let c2 = (sh_oph_is_selftest_flag(b, 31) == 1 && sh_oph_is_selftest_flag(b, 32) == 0) ? 1 : 0 in
+  let _u3 = sh_oph_lit_def_local(b) in
+  let c3 = sh_oph_path_safe(b, 69) == 1 ? 1 : 0 in
+  let _w1 = sh_wb(b, 0, 47) in let _w2 = sh_wb(b, 1, 97) in let _w3 = sh_wb(b, 2, 47) in
+  let _w4 = sh_wb(b, 3, 46) in let _w5 = sh_wb(b, 4, 46) in let _w6 = sh_wb(b, 5, 47) in
+  let c4 = sh_oph_path_safe(b, 6) == 0 ? 1 : 0 in
+  let c5 = (sh_oph_age_fresh(100, 21600) == 1 && sh_oph_age_fresh(21601, 21600) == 0) ? 1 : 0 in
+  let c6 = (sh_oph_age_fresh(-300, 21600) == 1 && sh_oph_age_fresh(-301, 21600) == 0) ? 1 : 0 in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
+  ok == 1 ? (let uw = sys_write(1, "GS_OFFSITE_PROOF_HEALTH_SELFTEST=PASS cases=6/6\n", 48) in uw & 0) :
+            (let uw = sys_write(2, "GS_OFFSITE_PROOF_HEALTH_SELFTEST=FAIL\n", 38) in 2 + (uw & 0));
 fn sh_emit_usage(fd:int, rc:int) -> int =
   let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --recovery-canary [--dry-run] [--key <p>] [--lock <p>] | --recovery-canary-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]
 ", 343) in
@@ -1346,6 +2046,8 @@ fn main() -> int =
     sh_hc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_hc_selftest(mem) : sh_emit_invalid_args()) :
     sh_rr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_rr_selftest(mem) : sh_rr_bad_args()) :
     sh_rc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_rc_selftest(mem) : sh_rc_bad_args()) :
+    sh_oph_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_oph_selftest(mem) : sh_rc_bad_args()) :
+    sh_oph_is_flag(mem, alen) == 1 ? sh_oph_cli(mem, argc) :
     sh_rc_is_flag(mem, alen) == 1 ? sh_rc_cli(mem, argc) :
     sh_rr_is_flag(mem, alen) == 1 ? sh_rr_cli(mem, argc) :
     sh_hc_is_hc_flag(mem, alen) == 1 ? (
