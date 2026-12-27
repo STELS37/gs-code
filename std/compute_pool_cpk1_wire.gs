@@ -897,3 +897,10 @@ fn cw_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
   let buf = k_get_u64_le(ctx, 0) in
   let off = k_get_u32_le(ctx, 12) in
   cw_fnv_step(acc, kb(buf, off + i));
+
+/// FNV-1a one-byte step over ctx={ptr:u64, off:u32} for iterate().
+effect(mmap)
+fn cw_fnv_ctx_step(acc:int, i:int, ctx:int) -> int =
+  let p = k_get_u64_le(ctx, 0) in
+  let off = k_get_u32_le(ctx, 8) in
+  ((acc ^ kb(p, off + i)) * 16777619) & 4294967295;

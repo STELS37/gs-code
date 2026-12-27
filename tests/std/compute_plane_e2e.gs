@@ -20,6 +20,7 @@
 //   23 = DELTA_CORRUPT_CHECKSUM
 
 import "std/arena.gs"
+import "std/compute_pool_cpk1_wire.gs"
 
 fn cp_magic_lo() -> int = 1381192519; // "GSSR" LE u32: 0x52535347
 fn cp_magic_hi() -> int = 825241648;  // "0001" LE u32: 0x31303030
@@ -45,25 +46,19 @@ fn cp_gcra_admit(lane:int, tat:int, now_ns:int, emission_interval:int, burst_off
 
 // ctx: +0=ptr(u64), +8=off(u32)
 effect(mmap)
-fn cp_fnv_step(acc:int, i:int, ctx:int) -> int =
-  let p = k_get_u64_le(ctx, 0) in
-  let off = k_get_u32_le(ctx, 8) in
-  ((acc ^ kb(p, off + i)) * 16777619) & 4294967295;
-
-effect(mmap)
 fn cp_fnv_range(ptr:int, off:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, ptr) in
   let _1 = k_put_u32_le(ctx, 8, off) in
-  let h = len > 0 ? iterate(cp_fnv_step, len, 2166136261, ctx) : 2166136261 in
+  let h = len > 0 ? iterate(cw_fnv_ctx_step, len, 2166136261, ctx) : 2166136261 in
   h + ((_0 + _1) & 0);
 
 effect(mmap)
 fn cp_task_hash(req_ptr:int, plen:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, req_ptr) in
   let _1 = k_put_u32_le(ctx, 8, 8) in
-  let h0 = iterate(cp_fnv_step, 20, 2166136261, ctx) in
+  let h0 = iterate(cw_fnv_ctx_step, 20, 2166136261, ctx) in
   let _2 = k_put_u32_le(ctx, 8, 32) in
-  let h1 = plen > 0 ? iterate(cp_fnv_step, plen, h0, ctx) : h0 in
+  let h1 = plen > 0 ? iterate(cw_fnv_ctx_step, plen, h0, ctx) : h0 in
   h1 + ((_0 + _1 + _2) & 0);
 
 effect(mmap)

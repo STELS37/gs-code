@@ -1,5 +1,7 @@
 // std/compute_worker_daemon_e2e.gs — Pure-GS Zero-Libc Phase 3 Networked Compute-Worker Daemon E2E
 import "std/arena.gs"
+import "std/compute_pool_cpk1_wire.gs"
+import "std/arena_service_stack.gs"
 import "std/kv_wal_core.gs"
 
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
@@ -59,16 +61,10 @@ fn cwd_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   n + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap)
-fn cwd_fnv_step(acc:int, i:int, ctx:int) -> int =
-  let p = k_get_u64_le(ctx, 0) in
-  let off = k_get_u32_le(ctx, 8) in
-  ((acc ^ kb(p, off + i)) * 16777619) & 4294967295;
-
-effect(mmap)
 fn cwd_fnv(ptr:int, off:int, len:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, ptr) in
   let _1 = k_put_u32_le(ctx, 8, off) in
-  let h = len > 0 ? iterate(cwd_fnv_step, len, 2166136261, ctx) : 2166136261 in
+  let h = len > 0 ? iterate(cw_fnv_ctx_step, len, 2166136261, ctx) : 2166136261 in
   h + ((_0 + _1) & 0);
 
 effect(mmap)
@@ -159,22 +155,6 @@ fn cwd_wal_replay(wal_buf:int, file_sz:int, rctx:int, fctx:int) -> int =
   let cnt = iterate(cwd_wal_replay_step, 8, 0, rctx) in
   cnt + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 
-effect(mmap, net_tcp)
-fn cwd_srv_open(mem:int) -> int =
-  let _z0 = k_put_u64_le(mem + 8192, 0, 0) in
-  let _z1 = k_put_u64_le(mem + 8192, 8, 0) in
-  let _f0 = ksb(mem + 8192, 0, 2) in
-  let _a0 = ksb(mem + 8192, 4, 127) in
-  let _a3 = ksb(mem + 8192, 7, 1) in
-  let _al = k_put_u32_le(mem + 8224, 0, 16) in
-  let srv = sys_socket(2, 1, 0) in
-  srv < 0 ? 0 :
-  let rb = sys_bind(srv, mem + 8192, 16) in
-  let rl = rb == 0 ? sys_listen(srv, 4) : (0 - 1) in
-  let rg = rl == 0 ? sys_getsockname(srv, mem + 8192, mem + 8224) : (0 - 1) in
-  let _s0 = k_put_u32_le(mem + 8228, 0, srv) in
-  (rg == 0 ? 1 : 0) + ((_z0 + _z1 + _f0 + _a0 + _a3 + _al + _s0) & 0);
-
 effect(mmap, net_tcp, write, read, close)
 fn cwd_tcp_roundtrip(mem:int, req_buf:int, wal_buf:int, wal_off:int, seq:int) -> int =
   let srv = k_get_u32_le(mem + 8228, 0) in
@@ -247,7 +227,7 @@ fn main(argc_dummy:int) -> int =
   let wal_r = mem + 4096 in
   let fctx = mem + 8464 in
   let rctx = mem + 8864 in
-  let srv_ok = cwd_srv_open(mem + (_ai & 0)) in
+  let srv_ok = ass_tcp_srv_open(mem + (_ai & 0)) in
 
   let _e1 = cwd_encode_req(req, 0, 1, 5000, 100, 9999, 20, fctx) in
   let w1 = srv_ok == 1 ? cwd_tcp_roundtrip(mem, req, wal, 0, 1) : 0 in

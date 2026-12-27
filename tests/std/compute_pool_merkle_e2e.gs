@@ -2,6 +2,7 @@
 // Stateless 4-worker least-loaded pool + keyed chained Merkle receipts + shared CAS handoff
 // + live TCP loopback + persistent WAL receipt chain recovery & fail-closed tamper rejects.
 import "std/arena.gs"
+import "std/arena_service_stack.gs"
 import "std/compute_pool_cpk1_wire.gs"
 import "std/kv_wal_core.gs"
 
@@ -61,16 +62,10 @@ fn cpm_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   n + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 effect(mmap)
-fn cpm_fnv_step(acc:int, i:int, ctx:int) -> int =
-  let p = k_get_u64_le(ctx, 0) in
-  let off = k_get_u32_le(ctx, 8) in
-  ((acc ^ kb(p, off + i)) * 16777619) & 4294967295;
-
-effect(mmap)
 fn cpm_fnv_keyed(ptr:int, off:int, len:int, key:int, ctx:int) -> int =
   let _0 = k_put_u64_le(ctx, 0, ptr) in
   let _1 = k_put_u32_le(ctx, 8, off) in
-  let h = iterate(cpm_fnv_step, len, (2166136261 ^ key) & 4294967295, ctx) in
+  let h = iterate(cw_fnv_ctx_step, len, (2166136261 ^ key) & 4294967295, ctx) in
   h + ((_0 + _1) & 0);
 
 // Least-loaded worker picker across 4 slots at loads_ptr (u32[4])
@@ -163,22 +158,6 @@ fn cpm_wal_replay(wal:int, sz:int, rctx:int, fctx:int) -> int =
   let cnt = iterate(cpm_wal_replay_step, 8, 0, rctx) in
   cnt + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
-effect(mmap, net_tcp)
-fn cpm_srv_open(mem:int) -> int =
-  let _z0 = k_put_u64_le(mem + 8192, 0, 0) in
-  let _z1 = k_put_u64_le(mem + 8192, 8, 0) in
-  let _f0 = ksb(mem + 8192, 0, 2) in
-  let _a0 = ksb(mem + 8192, 4, 127) in
-  let _a3 = ksb(mem + 8192, 7, 1) in
-  let _al = k_put_u32_le(mem + 8224, 0, 16) in
-  let srv = sys_socket(2, 1, 0) in
-  srv < 0 ? 0 :
-  let rb = sys_bind(srv, mem + 8192, 16) in
-  let rl = rb == 0 ? sys_listen(srv, 4) : (0 - 1) in
-  let rg = rl == 0 ? sys_getsockname(srv, mem + 8192, mem + 8224) : (0 - 1) in
-  let _s0 = k_put_u32_le(mem + 8228, 0, srv) in
-  (rg == 0 ? 1 : 0) + ((_z0 + _z1 + _f0 + _a0 + _a3 + _al + _s0) & 0);
-
 // Submit task over live TCP loopback -> pick least-loaded worker -> validate lease -> sign receipt
 // req (20 B): +0=task_hash, +4=delta_hash, +8=lease_exp, +12=now_ms, +16=prev_root
 // rsp (16 B): +0=status(0/403), +4=worker_id, +8=mac, +12=new_root
@@ -253,7 +232,7 @@ fn main(argc_dummy:int) -> int =
   let wal_r = mem + 4096 in
   let fctx = mem + 8672 in
   let rctx = mem + 8864 in
-  let srv_ok = cpm_srv_open(mem + ((_ai + _lz0 + _lz1) & 0)) in
+  let srv_ok = ass_tcp_srv_open(mem + ((_ai + _lz0 + _lz1) & 0)) in
 
   // Task 1 -> worker 0
   let s1 = srv_ok == 1 ? cpm_tcp_submit(mem, loads, 1001, 7001, 5000, 100, 0) : 999 in
