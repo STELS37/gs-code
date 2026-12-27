@@ -275,7 +275,7 @@ fn init_c_114(p:int) -> int = (buf_set_u64(p, 3648, 8391733466294862168) & 0) + 
 /// Initialize c 115 (p) -> int.
 fn init_c_115(p:int) -> int = (buf_set_u64(p, 3680, 4989251063436502386) & 0) + (buf_set_u64(p, 3688, 7450482243686056280) & 0) + (buf_set_u64(p, 3696, 8243128971704611901) & 0) + (buf_set_u64(p, 3704, 3548101355764473711) & 0);
 /// Initialize c 116 (p) -> int.
-fn init_c_116(p:int) -> int = (buf_set_u64(p, 3712, 5573577682731859978) & 0) + (buf_set_u64(p, 3720, 5931051951328087874) & 0) + (buf_set_u64(p, 3728, 4415017813678448453) & 0) + ssst_set_b(p, 3736, 70) + ssst_set_b(p, 3737, 65) + ssst_set_b(p, 3738, 73) + ssst_set_b(p, 3739, 76) + ssst_set_b(p, 3740, 10) + ssst_set_b(p, 3741, 0);
+fn init_c_116(p:int) -> int = (buf_set_u64(p, 3712, 5573577682731859978) & 0) + (buf_set_u64(p, 3720, 5931051951328087874) & 0) + (buf_set_u64(p, 3728, 4415017813678448453) & 0) + (buf_set_u64(p, 3734, 2898627278552389) & 0);
 /// Ssst init g 0 (p) -> int.
 fn ssst_init_g_0(p:int) -> int = ssst_init_c_0(p) + ssst_init_c_1(p) + ssst_init_c_2(p) + ssst_init_c_3(p) + ssst_init_c_4(p) + ssst_init_c_5(p) + ssst_init_c_6(p) + ssst_init_c_7(p) + ssst_init_c_8(p) + ssst_init_c_9(p) + ssst_init_c_10(p) + ssst_init_c_11(p) + ssst_init_c_12(p) + ssst_init_c_13(p) + ssst_init_c_14(p) + ssst_init_c_15(p);
 /// Ssst init g 1 (p) -> int.

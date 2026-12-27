@@ -468,7 +468,7 @@ effect(mmap) fn dr_emit_deps_step(pos:int, i:int, ecfg:int) -> int =
 
 /// Format and emit emit to stdout.
 effect(mmap) fn dr_emit(ob:int, nslice:int, nsha:int, ndeps:int, h:int, scratch:int, with_deps:int) -> int =
-  let u0 = (buf_set_u64(ob, 0, 5935551092327666503) & 0) + dr_sb(ob, 8, 69) + dr_sb(ob, 9, 83) + dr_sb(ob, 10, 79) + dr_sb(ob, 11, 76) + dr_sb(ob, 12, 86) + dr_sb(ob, 13, 69) + dr_sb(ob, 14, 32) in
+  let u0 = (buf_set_u64(ob, 0, 5935551092327666503) & 0) + (buf_set_u64(ob, 7, 2325359668355089746) & 0) in
   let u1 = dr_sb(ob, 15, 115) + dr_sb(ob, 16, 108) + dr_sb(ob, 17, 105) + dr_sb(ob, 18, 99) +
            dr_sb(ob, 19, 101) + dr_sb(ob, 20, 61) + dr_sb(ob, 21, 48 + nslice) in
   let u2 = (buf_set_u64(ob, 22, 4410771375554851616) & 0) +
@@ -881,7 +881,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let hit = mc_hit > 0 ? 1 : 0 in
         let p0 = (buf_set_u64(ob, 0, 6860486657679053639) & 0) in
         let p1 = is_coll == 1 ? (
-          let u = (buf_set_u64(ob, 8, 5713189176573972291) & 0) + dr_sb(ob, 16, 78) + dr_sb(ob, 17, 83) in
+          let u = (buf_set_u64(ob, 8, 5713189176573972291) & 0) + (buf_set_u64(ob, 10, 6002822529679969356) & 0) in
           18 + (u & 0)
         ) : (
           let u = dr_sb(ob, 8, 83) + dr_sb(ob, 9, 84) + dr_sb(ob, 10, 65) +

@@ -146,44 +146,44 @@ effect(openat, close, mmap) fn check_import_exists(mem:int, imp_len:int) -> int 
 effect(mmap) fn init_needles(mem:int) -> int =
   // "local-activate-parts/" (21 B) at mem+33792
   let p = mem + 33792 in
-  let u1 = (buf_set_u64(p, 0, 7161054826009423724) & 0) + (buf_set_u64(p, 8, 8083228456725670260) & 0) + w27_cpi_wb(p, 16, 97) + w27_cpi_wb(p, 17, 114) + w27_cpi_wb(p, 18, 116) + w27_cpi_wb(p, 19, 115) + w27_cpi_wb(p, 20, 47) in
+  let u1 = (buf_set_u64(p, 0, 7161054826009423724) & 0) + (buf_set_u64(p, 8, 8083228456725670260) & 0) + (buf_set_u64(p, 13, 3419204576714173797) & 0) in
   // "effect(cli_args" (15 B) at mem+34048
   let e = mem + 34048 in
-  let u2 = (buf_set_u64(e, 0, 7145088779075085925) & 0) + w27_cpi_wb(e, 8, 108) + w27_cpi_wb(e, 9, 105) + w27_cpi_wb(e, 10, 95) + w27_cpi_wb(e, 11, 97) + w27_cpi_wb(e, 12, 114) + w27_cpi_wb(e, 13, 103) + w27_cpi_wb(e, 14, 115) in
+  let u2 = (buf_set_u64(e, 0, 7145088779075085925) & 0) + (buf_set_u64(e, 7, 8315740999501048931) & 0) in
   // "import \"" (8 B) at mem+34304
   let m = mem + 34304 in
   let u3 = (buf_set_u64(m, 0, 2459093431389023593) & 0) in
   // "--selftest" (10 B) at mem+34560
   let s = mem + 34560 in
-  let u4 = (buf_set_u64(s, 0, 7310580710873705773) & 0) + w27_cpi_wb(s, 8, 115) + w27_cpi_wb(s, 9, 116) in
+  let u4 = (buf_set_u64(s, 0, 7310580710873705773) & 0) + (buf_set_u64(s, 2, 8391162081330357619) & 0) in
   // "--check-db" (10 B) at mem+34816
   let d = mem + 34816 in
-  let u5 = (buf_set_u64(d, 0, 3272818841408974125) & 0) + w27_cpi_wb(d, 8, 100) + w27_cpi_wb(d, 9, 98) in
+  let u5 = (buf_set_u64(d, 0, 3272818841408974125) & 0) + (buf_set_u64(d, 2, 7089841652640344163) & 0) in
   // "--det-compile" (13 B) at mem+35072
   let c = mem + 35072 in
-  let u6 = (buf_set_u64(c, 0, 8026308938844876077) & 0) + w27_cpi_wb(c, 8, 109) + w27_cpi_wb(c, 9, 112) + w27_cpi_wb(c, 10, 105) + w27_cpi_wb(c, 11, 108) + w27_cpi_wb(c, 12, 101) in
+  let u6 = (buf_set_u64(c, 0, 8026308938844876077) & 0) + (buf_set_u64(c, 5, 7308332226908742445) & 0) in
   // "--dep" (5 B) at mem+35328
   let q = mem + 35328 in
   let u7 = w27_cpi_wb(q, 0, 45) + w27_cpi_wb(q, 1, 45) + w27_cpi_wb(q, 2, 100) + w27_cpi_wb(q, 3, 101) + w27_cpi_wb(q, 4, 112) in
   // ".gs-cache/" (10 B) at mem+35584
   let g = mem + 35584 in
-  let u8 = (buf_set_u64(g, 0, 7521962881231054638) & 0) + w27_cpi_wb(g, 8, 101) + w27_cpi_wb(g, 9, 47) in
+  let u8 = (buf_set_u64(g, 0, 7521962881231054638) & 0) + (buf_set_u64(g, 2, 3415250668475329907) & 0) in
   // "gs-seed.x86_64.elf" (18 B) at mem+35840
   let sd = mem + 35840 in
-  let u9 = (buf_set_u64(sd, 0, 3342908309814211431) & 0) + (buf_set_u64(sd, 8, 7290822254889678968) & 0) + w27_cpi_wb(sd, 16, 108) + w27_cpi_wb(sd, 17, 102) in
+  let u9 = (buf_set_u64(sd, 0, 3342908309814211431) & 0) + (buf_set_u64(sd, 8, 7290822254889678968) & 0) + (buf_set_u64(sd, 10, 7380385138472279862) & 0) in
   // "fn main" (7 B) at mem+36096
   let fm = mem + 36096 in
   let u10 = w27_cpi_wb(fm, 0, 102) + w27_cpi_wb(fm, 1, 110) + w27_cpi_wb(fm, 2, 32) + w27_cpi_wb(fm, 3, 109) + w27_cpi_wb(fm, 4, 97) + w27_cpi_wb(fm, 5, 105) + w27_cpi_wb(fm, 6, 110) in
   // "--check-seed-bundle" (19 B) at mem+36352
   let sb = mem + 36352 in
-  let u11 = (buf_set_u64(sb, 0, 3272818841408974125) & 0) + (buf_set_u64(sb, 8, 7959375863544636787) & 0) + w27_cpi_wb(sb, 16, 100) + w27_cpi_wb(sb, 17, 108) + w27_cpi_wb(sb, 18, 101) in
+  let u11 = (buf_set_u64(sb, 0, 3272818841408974125) & 0) + (buf_set_u64(sb, 8, 7959375863544636787) & 0) + (buf_set_u64(sb, 11, 7308326720894020964) & 0) in
   // "--preflip-seed-bundle" (21 B) at mem+36384
   let pf = mem + 36384 in
-  let u12 = (buf_set_u64(pf, 0, 7596559257364868397) & 0) + (buf_set_u64(pf, 8, 7074420976325438832) & 0) + w27_cpi_wb(pf, 16, 117) + w27_cpi_wb(pf, 17, 110) + w27_cpi_wb(pf, 18, 100) + w27_cpi_wb(pf, 19, 108) + w27_cpi_wb(pf, 20, 101) in
+  let u12 = (buf_set_u64(pf, 0, 7596559257364868397) & 0) + (buf_set_u64(pf, 8, 7074420976325438832) & 0) + (buf_set_u64(pf, 13, 7308326720894020964) & 0) in
   let cdb = mem + 36416 in
-  let u_cdb = (buf_set_u64(cdb, 0, 3272818841408974125) & 0) + (buf_set_u64(cdb, 8, 7074438559921498468) & 0) + w27_cpi_wb(cdb, 16, 117) + w27_cpi_wb(cdb, 17, 105) + w27_cpi_wb(cdb, 18, 108) + w27_cpi_wb(cdb, 19, 100) in
+  let u_cdb = (buf_set_u64(cdb, 0, 3272818841408974125) & 0) + (buf_set_u64(cdb, 8, 7074438559921498468) & 0) + (buf_set_u64(cdb, 12, 7236274654156780643) & 0) in
   let nbs = mem + 36448 in
-  let u_nbs = (buf_set_u64(nbs, 0, 7021802808247545698) & 0) + w27_cpi_wb(nbs, 8, 112) + w27_cpi_wb(nbs, 9, 47) in
+  let u_nbs = (buf_set_u64(nbs, 0, 7021802808247545698) & 0) + (buf_set_u64(nbs, 2, 3418339261382095983) & 0) in
   let nop = mem + 36480 in
   let u_nop = w27_cpi_wb(nop, 0, 47) + w27_cpi_wb(nop, 1, 111) + w27_cpi_wb(nop, 2, 112) + w27_cpi_wb(nop, 3, 116) + w27_cpi_wb(nop, 4, 47) in
   (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10 + u11 + u12 + u_cdb + u_nbs + u_nop) & 0;
@@ -442,7 +442,7 @@ effect(openat, read, write, close, mmap) fn w27_cpi_do_selftest(mem:int) -> int 
   // Case J: w_exit_norm decodes exit(2)=512 -> 2 and SIGKILL=9 -> 137
   let r_j = (pf_w_exit_norm(512) == 2 && pf_w_exit_norm(9) == 137) ? 1 : 0 in
   // Case K: valid direct-build.tsv row -> 0
-  let uk = (buf_set_u64(tb, 0, 7305974831011671649) & 0) + (buf_set_u64(tb, 8, 662039540863951206) & 0) + (buf_set_u64(tb, 16, 4919414392356030272) & 0) + (buf_set_u64(tb, 24, 3275354309934254400) & 0) + (buf_set_u64(tb, 32, 677066519102713699) & 0) + w27_cpi_wb(tb, 40, 115) + w27_cpi_wb(tb, 41, 114) + w27_cpi_wb(tb, 42, 99) + w27_cpi_wb(tb, 43, 46) + w27_cpi_wb(tb, 44, 103) + w27_cpi_wb(tb, 45, 115) in
+  let uk = (buf_set_u64(tb, 0, 7305974831011671649) & 0) + (buf_set_u64(tb, 8, 662039540863951206) & 0) + (buf_set_u64(tb, 16, 4919414392356030272) & 0) + (buf_set_u64(tb, 24, 3275354309934254400) & 0) + (buf_set_u64(tb, 32, 677066519102713699) & 0) + (buf_set_u64(tb, 38, 8315666241619691877) & 0) in
   let r_k = db2_scan_line(mem, tb, 46, 0, 0) + (uk & 0) in
   // Case L: hardcoded /opt/ -> 1, empty cmd -> 2
   let ul1 = (buf_set_u64(tb, 0, 7305974831011671649) & 0) + (buf_set_u64(tb, 8, 662039540863951206) & 0) + (buf_set_u64(tb, 16, 3419189995618987823) & 0) + (buf_set_u64(tb, 24, 7218475296107095411) & 0) + (buf_set_u64(tb, 32, 7597692896546747493) & 0) + (buf_set_u64(tb, 40, 7434989378042684780) & 0) + w27_cpi_wb(tb, 48, 115) in

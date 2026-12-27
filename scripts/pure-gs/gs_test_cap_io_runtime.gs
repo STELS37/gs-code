@@ -185,7 +185,7 @@ fn w22_gs_test_cap_io_runtime_061ca0_init_c_78(p:int) -> int = (buf_set_u64(p, 2
 /// W22 gs test cap io runtime 061ca0 init c 79 (p) -> int.
 fn w22_gs_test_cap_io_runtime_061ca0_init_c_79(p:int) -> int = (buf_set_u64(p, 2528, 7091318245419017594) & 0) + (buf_set_u64(p, 2536, 6868911922166709603) & 0) + (buf_set_u64(p, 2544, 5281677011911196995) & 0) + (buf_set_u64(p, 2552, 5788074740239259988) & 0);
 /// W22 gs test cap io runtime 061ca0 init c 80 (p) -> int.
-fn w22_gs_test_cap_io_runtime_061ca0_init_c_80(p:int) -> int = (buf_set_u64(p, 2560, 4993171805400154949) & 0) + cior_set_b(p, 2568, 61) + cior_set_b(p, 2569, 70) + cior_set_b(p, 2570, 65) + cior_set_b(p, 2571, 73) + cior_set_b(p, 2572, 76) + cior_set_b(p, 2573, 10) + cior_set_b(p, 2574, 0);
+fn w22_gs_test_cap_io_runtime_061ca0_init_c_80(p:int) -> int = (buf_set_u64(p, 2560, 4993171805400154949) & 0) + (buf_set_u64(p, 2567, 2898627278552389) & 0);
 /// Cior init g 0 (p) -> int.
 fn cior_init_g_0(p:int) -> int = cior_init_c_0(p) + cior_init_c_1(p) + cior_init_c_2(p) + cior_init_c_3(p) + cior_init_c_4(p) + cior_init_c_5(p) + cior_init_c_6(p) + cior_init_c_7(p) + cior_init_c_8(p) + cior_init_c_9(p) + cior_init_c_10(p) + cior_init_c_11(p) + cior_init_c_12(p) + cior_init_c_13(p) + cior_init_c_14(p) + cior_init_c_15(p);
 /// Cior init g 1 (p) -> int.
