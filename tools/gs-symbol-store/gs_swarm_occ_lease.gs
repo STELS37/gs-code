@@ -409,26 +409,11 @@ effect(mmap) fn occ_parse_hex8(p:int) -> int =
 
 /// Validates the field framing and syntax of a WAL record line.
 effect(mmap) fn occ_line_syntax_ok(lp:int) -> int =
-  let ok_hdr =
-    (buf_byte(lp, 0) == 123 && buf_byte(lp, 1) == 34 && buf_byte(lp, 2) == 111 &&
-     buf_byte(lp, 3) == 107 && buf_byte(lp, 4) == 34 && buf_byte(lp, 5) == 58 &&
-     buf_byte(lp, 6) == 116 && buf_byte(lp, 7) == 114 && buf_byte(lp, 8) == 117 &&
-     buf_byte(lp, 9) == 101 && buf_byte(lp, 10) == 44 && buf_byte(lp, 11) == 34 &&
-     buf_byte(lp, 12) == 115 && buf_byte(lp, 13) == 121 && buf_byte(lp, 14) == 109 &&
-     buf_byte(lp, 15) == 34 && buf_byte(lp, 16) == 58 && buf_byte(lp, 17) == 34) ? 1 : 0 in
-  let ok_mid1 =
-    (buf_byte(lp, 26) == 34 && buf_byte(lp, 27) == 44 && buf_byte(lp, 28) == 34 &&
-     buf_byte(lp, 29) == 98 && buf_byte(lp, 30) == 97 && buf_byte(lp, 31) == 115 &&
-     buf_byte(lp, 32) == 101 && buf_byte(lp, 33) == 34 && buf_byte(lp, 34) == 58 &&
-     buf_byte(lp, 35) == 34) ? 1 : 0 in
-  let ok_mid2 =
-    (buf_byte(lp, 100) == 34 && buf_byte(lp, 101) == 44 && buf_byte(lp, 102) == 34 &&
-     buf_byte(lp, 103) == 115 && buf_byte(lp, 104) == 104 && buf_byte(lp, 105) == 97 &&
-     buf_byte(lp, 106) == 34 && buf_byte(lp, 107) == 58 && buf_byte(lp, 108) == 34) ? 1 : 0 in
-  let ok_end =
-    (buf_byte(lp, 173) == 34 && buf_byte(lp, 174) == 125 && buf_byte(lp, 175) == 10) ? 1 : 0 in
-  (ok_hdr == 1 && ok_mid1 == 1 && ok_mid2 == 1 && ok_end == 1 &&
-   occ_valid_hex64(lp + 36) == 1 && occ_valid_hex64(lp + 109) == 1) ? 1 : 0;
+  ((buf_u64(lp, 0) == 8247280737127965307 && buf_u64(lp, 8) == 2480772505152546165 && buf_u64(lp, 10) == 2466321599523136044 &&
+    buf_u64(lp, 26) == 2478514032032754722 && buf_u64(lp, 28) == 2466321565061571106 &&
+    buf_u64(lp, 100) == 4189017704644095010 && buf_u64(lp, 101) == 2466321547698315820 &&
+    ((buf_u64(lp, 168) >> 40) & 16777215) == 687394 &&
+    occ_valid_hex64(lp + 36) == 1 && occ_valid_hex64(lp + 109) == 1) ? 1 : 0);
 
 /// Applies a validated WAL data record to the in-memory shard table.
 effect(mmap) fn occ_apply_data_line(b:int, lp:int, sym:int) -> int =
