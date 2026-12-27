@@ -1310,8 +1310,6 @@ effect(mmap) fn mc_s2_st_ok(dst:int) -> int =
 effect(mmap) fn mc_cstr_eq(a:int, b:int, cfg:int) -> int = bslice_cstr_eq(a, b, 128) + (cfg & 0);
 
 /// Returns 1 if ASCII byte c is a decimal digit ('0'..'9'), else 0.
-effect(mmap) fn mc_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
-
 /// Advances IPv4 dotted-quad validation by one character.
 effect(mmap) fn mc_ipv4_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc : (
@@ -1321,7 +1319,7 @@ effect(mmap) fn mc_ipv4_step(acc:int, i:int, p:int) -> int =
     let c = mc_ub(p, i) in
     c == 0 ? (0 - 2 - acc) :
     c == 46 ? ((dig == 0 || oct >= 3 || val > 255) ? (0 - 1) : (oct + 1)) :
-    mc_is_digit(c) == 1 ? (
+    bslice_is_digit(c) == 1 ? (
       let nv = val * 10 + (c - 48) in
       (dig >= 3 || nv > 255) ? (0 - 1) : ((nv << 6) | ((dig + 1) << 3) | oct)
     ) : (0 - 1)
@@ -1346,7 +1344,7 @@ effect(mmap) fn mc_copy_digits_step(acc:int, i:int, cfg:int) -> int =
     let src = mc_u64(cfg, 0) in
     let dst = mc_u64(cfg, 8) in
     let c = mc_ub(src, i) in
-    mc_is_digit(c) == 1 ? (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0)) : (0 - 2 - acc)
+    bslice_is_digit(c) == 1 ? (let u = mc_sb(dst, acc, c) in acc + 1 + (u & 0)) : (0 - 2 - acc)
   );
 
 /// Copies up to maxn leading decimal digits from src to dst and NUL-terminates.

@@ -172,12 +172,10 @@ effect(mmap) fn sw_format_utc(b:int, dst:int, pos:int, epoch:int) -> int =
 
 // Parse strict "YYYY-MM-DDTHH:MM:SS+00:00" or "...Z" -> epoch seconds (or -1 on invalid)
 /// Returns nonzero when byte c is an ASCII decimal digit.
-effect(mmap) fn sw_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
-
 /// Parses a two-digit decimal field at offset o in buffer b.
 effect(mmap) fn sw_d2(b:int, o:int) -> int =
   let c0 = buf_byte(b, o) in let c1 = buf_byte(b, o + 1) in
-  (sw_is_digit(c0) == 0 || sw_is_digit(c1) == 0) ? (0 - 1) : ((c0 - 48) * 10 + (c1 - 48));
+  (bslice_is_digit(c0) == 0 || bslice_is_digit(c1) == 0) ? (0 - 1) : ((c0 - 48) * 10 + (c1 - 48));
 
 /// Parses a four-digit decimal field at offset o in buffer b.
 effect(mmap) fn sw_d4(b:int, o:int) -> int =
@@ -333,7 +331,7 @@ effect(mmap) fn sw_ipv4_parse_step(b:int, i:int) -> int =
          let z1 = sw_wr64(b, 28744, 0) in let z2 = sw_wr64(b, 28752, 0) in
          b + ((z0 + z1 + z2) & 0))
     ) : (
-      sw_is_digit(c) == 0 ?
+      bslice_is_digit(c) == 0 ?
         (let z = sw_wr64(b, 28720, 0) in b + (z & 0)) : (
         let nv = val * 10 + (c - 48) in
         (digs >= 3 || nv > 255 || (digs == 1 && val == 0)) ?

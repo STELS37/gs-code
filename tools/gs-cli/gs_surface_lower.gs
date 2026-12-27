@@ -93,8 +93,6 @@ effect(pure) fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
 effect(pure) fn is_ident(c:int) -> int =
   ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
 /// Returns 1 if byte c is an ASCII decimal digit ('0'..'9').
-effect(pure) fn is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
-
 /// Advances past one whitespace byte.
 effect(mmap) fn skip_ws_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
@@ -119,7 +117,7 @@ effect(mmap) fn scan_id(b:int, p:int, e:int) -> int =
 effect(mmap) fn gslw16_scan_num_step(b:int, i:int) -> int =
   let p = buf_u64(b, 200) in
   let e = buf_u64(b, 208) in
-  (p < e && is_digit(gb(b, 3407872 + p)) == 1) ? (
+  (p < e && bslice_is_digit(gb(b, 3407872 + p)) == 1) ? (
     let v = buf_u64(b, 224) * 10 + (gb(b, 3407872 + p) - 48) in
     sq(b, buf_set_u64(b, 224, v) + buf_set_u64(b, 200, p + 1))
   ) : b;

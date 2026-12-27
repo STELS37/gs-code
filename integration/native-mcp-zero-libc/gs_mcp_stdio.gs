@@ -583,7 +583,6 @@ fn init_spec_pool(b:int) -> int = spg_0(b) + spg_1(b) + spg_2(b) + spg_3(b) + sp
 
 // Character classifiers
 /// Returns 1 if byte ch is ASCII whitespace, else 0.
-fn w27_mcps_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 /// Returns 1 if byte ch is an ASCII decimal digit, else 0.
 /// Returns 1 if byte ch is ASCII alphanumeric or underscore, else 0.
 fn is_alnum_u(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95) ? 1 : 0;
@@ -1096,12 +1095,12 @@ effect(write) fn write_tools_list(b:int) -> int =
 /// Iterate step trimming leading ASCII whitespace from slice.
 fn step_trim_l(b:int, i:int) -> int =
   let s = ls(b, 90), ln = ls(b, 91) in
-  let z = (ln == 0 || w27_mcps_is_ws(buf_byte(b, s)) == 0) ? 0 : (ss(b, 90, s + 1) + ss(b, 91, ln - 1)) in
+  let z = (ln == 0 || bslice_is_ws(buf_byte(b, s)) == 0) ? 0 : (ss(b, 90, s + 1) + ss(b, 91, ln - 1)) in
   b;
 /// Iterate step trimming trailing ASCII whitespace from slice.
 fn step_trim_r(b:int, i:int) -> int =
   let s = ls(b, 90), ln = ls(b, 91) in
-  let z = (ln == 0 || w27_mcps_is_ws(buf_byte(b, s + ln - 1)) == 0) ? 0 : ss(b, 91, ln - 1) in
+  let z = (ln == 0 || bslice_is_ws(buf_byte(b, s + ln - 1)) == 0) ? 0 : ss(b, 91, ln - 1) in
   b;
 
 /// Executes impact-analysis CLI directly and returns MCP tool text.

@@ -183,14 +183,12 @@ effect(mmap) fn vpc_streq(a:int, b:int) -> int =
 
 // Exact matcher for ^vpnpool_[0-9]{4,6}\.json$
 /// Returns 1 if byte c is an ASCII decimal digit.
-effect(mmap) fn vpc_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
-
 /// Verifies one byte position consists of an ASCII digit.
 effect(mmap) fn vpc_digits_step(ctx:int, i:int) -> int =
   let ok = buf_u64(ctx, 8) in
   ok == 0 ? ctx :
   (let p = buf_u64(ctx, 0) in
-   vpc_is_digit(vpc_ub(p, 8 + i)) == 1 ? ctx :
+   bslice_is_digit(vpc_ub(p, 8 + i)) == 1 ? ctx :
    (let _z = buf_set_u64(ctx, 8, 0) in ctx + (_z & 0)));
 
 /// Returns 1 if a directory entry matches the legacy tmp pattern.
