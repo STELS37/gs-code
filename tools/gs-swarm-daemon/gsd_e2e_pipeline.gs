@@ -59,10 +59,8 @@ effect(mmap) fn ge_gcra_admit(mem:int, lane:int, now_ms:int, emission_ms:int, bu
 /// Encodes a GSD1 protocol frame into the output buffer.
 effect(mmap) fn ge_gsd1_encode(out:int, op_id:int, payload_ptr:int, payload_len:int) -> int =
   (op_id < 1 || op_id > 7 || payload_len < 0 || payload_len > 4088) ? (0 - 1) :
-  let f0 = buf_set_byte(out, 0, 71) in
-  let f1 = buf_set_byte(out, 1, 83) in
-  let f2 = buf_set_byte(out, 2, 68) in
-  let f3 = buf_set_byte(out, 3, 49) in
+  let f0 = (buf_set_u64(out, 0, 826561351) & 0) in
+  let f1 = 0 in let f2 = 0 in let f3 = 0 in
   let f4 = buf_set_byte(out, 4, op_id & 255) in
   let f5 = buf_set_byte(out, 5, 0) in
   let f6 = buf_set_byte(out, 6, (payload_len >> 8) & 255) in
@@ -273,13 +271,8 @@ effect(mmap, net_tcp, write, read, close) fn ge_tcp_rpc_e2e(mem:int, tree_head:i
 /// Emits the E2E pipeline OK summary line to stdout.
 effect(mmap, write) fn ge_emit_ok(mem:int) -> int =
   let buf = mem + 50016 in
-  let b0 = buf_set_byte(buf, 0, 69) in
-  let b1 = buf_set_byte(buf, 1, 50) in
-  let b2 = buf_set_byte(buf, 2, 69) in
-  let b3 = buf_set_byte(buf, 3, 95) in
-  let b4 = buf_set_byte(buf, 4, 79) in
-  let b5 = buf_set_byte(buf, 5, 75) in
-  let b6 = buf_set_byte(buf, 6, 10) in
+  let b0 = (buf_set_u64(buf, 0, 2897554039976517) & 0) in
+  let b1 = 0 in let b2 = 0 in let b3 = 0 in let b4 = 0 in let b5 = 0 in let b6 = 0 in
   let w = sys_write(1, buf, 7) in
   (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w) & 0;
 

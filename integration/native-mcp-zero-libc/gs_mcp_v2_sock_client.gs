@@ -216,19 +216,16 @@ fn sc_emit_summary(out:int, okc:int, total:int, p50:int, p99:int, mx:int, neg_ok
   let _p1 = buf_set_u64(out, o2, 4428011910326480928) in
   let o3 = sc_put_dec(out, o2 + 8 + (_p1 & 0), p50) in
   // " p99_us="
-  let _q1 = buf_set_byte(out, o3, 32) in let _q2 = buf_set_byte(out, o3 + 1, 112) in let _q3 = buf_set_byte(out, o3 + 2, 57) in
-  let _q4 = buf_set_byte(out, o3 + 3, 57) in let _q5 = buf_set_byte(out, o3 + 4, 95) in let _q6 = buf_set_byte(out, o3 + 5, 117) in
-  let _q7 = buf_set_byte(out, o3 + 6, 115) in let _q8 = buf_set_byte(out, o3 + 7, 61) in
+  let _q1 = (buf_set_u64(out, o3, 4428011910477738016) & 0) in
+  let _q2 = 0 in let _q3 = 0 in let _q4 = 0 in let _q5 = 0 in let _q6 = 0 in let _q7 = 0 in let _q8 = 0 in
   let o4 = sc_put_dec(out, o3 + 8 + ((_q1 + _q2 + _q3 + _q4 + _q5 + _q6 + _q7 + _q8) & 0), p99) in
   // " max_us="
-  let _m1 = buf_set_byte(out, o4, 32) in let _m2 = buf_set_byte(out, o4 + 1, 109) in let _m3 = buf_set_byte(out, o4 + 2, 97) in
-  let _m4 = buf_set_byte(out, o4 + 3, 120) in let _m5 = buf_set_byte(out, o4 + 4, 95) in let _m6 = buf_set_byte(out, o4 + 5, 117) in
-  let _m7 = buf_set_byte(out, o4 + 6, 115) in let _m8 = buf_set_byte(out, o4 + 7, 61) in
+  let _m1 = (buf_set_u64(out, o4, 4428011911537323296) & 0) in
+  let _m2 = 0 in let _m3 = 0 in let _m4 = 0 in let _m5 = 0 in let _m6 = 0 in let _m7 = 0 in let _m8 = 0 in
   let o5 = sc_put_dec(out, o4 + 8 + ((_m1 + _m2 + _m3 + _m4 + _m5 + _m6 + _m7 + _m8) & 0), mx) in
   // " neg_ok="
-  let _n1 = buf_set_byte(out, o5, 32) in let _n2 = buf_set_byte(out, o5 + 1, 110) in let _n3 = buf_set_byte(out, o5 + 2, 101) in
-  let _n4 = buf_set_byte(out, o5 + 3, 103) in let _n5 = buf_set_byte(out, o5 + 4, 95) in let _n6 = buf_set_byte(out, o5 + 5, 111) in
-  let _n7 = buf_set_byte(out, o5 + 6, 107) in let _n8 = buf_set_byte(out, o5 + 7, 61) in
+  let _n1 = (buf_set_u64(out, o5, 4425753514368921120) & 0) in
+  let _n2 = 0 in let _n3 = 0 in let _n4 = 0 in let _n5 = 0 in let _n6 = 0 in let _n7 = 0 in let _n8 = 0 in
   let o6 = sc_put_dec(out, o5 + 8 + ((_n1 + _n2 + _n3 + _n4 + _n5 + _n6 + _n7 + _n8) & 0), neg_ok) in
   let _nl = buf_set_byte(out, o6, 10) in
   sys_write(1, out, o6 + 1 + (_nl & 0));
