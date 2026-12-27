@@ -14,10 +14,8 @@ effect(mmap) fn hb_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn hb_is_selftest(p:int) -> int =
-  (hb_ub(p, 0) == 45 && hb_ub(p, 1) == 45 && hb_ub(p, 2) == 115 &&
-   hb_ub(p, 3) == 101 && hb_ub(p, 4) == 108 && hb_ub(p, 5) == 102 &&
-   hb_ub(p, 6) == 116 && hb_ub(p, 7) == 101 && hb_ub(p, 8) == 115 &&
-   hb_ub(p, 9) == 116 && hb_ub(p, 10) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 &&
+   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Skips leading ASCII whitespace bytes at current buffer position.
 effect(mmap) fn hb_skip_step(acc:int, _k:int, b:int) -> int =
@@ -81,10 +79,8 @@ effect(openat, read, close, mmap, write, exit_group) fn hb_check_dir(dfd:int, ch
 
 /// Runs built-in self-tests for hard boundary promoter guard checks.
 effect(mmap, write, exit_group) fn hb_selftest(buf:int) -> int =
-  let _0 = hb_sb(buf, 0, 32) in
-  let _1 = hb_sb(buf, 1, 9) in
-  let _2 = hb_sb(buf, 2, 123) in
-  let ok0 = hb_is_json_obj_start(buf, 3 + ((_0 + _1 + _2) & 0)) in
+  let _0 = buf_set_u64(buf, 0, 8063264) in
+  let ok0 = hb_is_json_obj_start(buf, 3 + (_0 & 0)) in
   let _3 = hb_sb(buf, 0, 91) in
   let bad0 = hb_is_json_obj_start(buf, 1 + (_3 & 0)) in
   let _4 = hb_sb(buf, 0, 10) in
