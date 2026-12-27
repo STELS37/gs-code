@@ -52,7 +52,7 @@ effect(mmap) fn gr_init_slot_step(b:int, step_i:int) -> int =
 effect(mmap) fn gr_init_tables(b:int) -> int =
   let z0 = gr_wr64(b, 2560, 0) + gr_wr64(b, 2568, 0) + gr_wr64(b, 2576, 0) + gr_wr64(b, 2584, 0) in
   let z1 = gr_wr64(b, 2592, 0) + gr_wr64(b, 2600, 0) + gr_wr64(b, 2608, 0) + gr_wr64(b, 2616, 0) in
-  let z2 = gr_wr64(b, 2744, 0) + gr_wr64(b, 2752, 0) + gr_wr64(b, 2720, 0) + gr_wr64(b, 28736, 0) + gr_wr64(b, 30712, 0) in
+  let z2 = gr_wr64(b, 2744, 0) + gr_wr64(b, 2752, 0) + gr_wr64(b, 2720, 0) + gr_wr64(b, 28736, 0) + gr_wr64(b, 30712, 0) + gr_wr64(b, 3520, 5) + gr_wr64(b, 3528, 1000) + gr_wr64(b, 3536, 5) + gr_wr64(b, 3544, 2000) in
   iterate(gr_init_slot_step, 64, b + (z0 + z1 + z2) * 0);
 
 /// Tests one client slot entry for availability during gr_find_free_slot.
@@ -228,6 +228,14 @@ effect(mmap) fn gr_dispatch_rpc(b:int, rx_off:int, tx_off:int, n:int) -> int =
     let exp_ver = buf_u64(b, rx_off + 16) in
     let sh = sym & 63 in
     let cur_ver = buf_u64(b, 3584 + sh * 8) in
+    let fl_rc = gsd_c_fence_lease_ok(buf_u64(b, 3536), buf_u64(b, 3520), buf_u64(b, 3544), buf_u64(b, 3528)) in
+    fl_rc != 0 ? (
+      let z0 = gr_inc(b, 2744, 1) in
+      let w0 = gsd_c_put_u32_be(b, tx_off + 8, fl_rc) in
+      let w1 = gsd_c_put_u32_be(b, tx_off + 12, cur_ver) in
+      let w2 = gr_wr64(b, tx_off + 16, 0) in
+      gr_encode_hdr(b, tx_off, 5, lane, 16) + (z0 + w0 + w1 + w2) * 0
+    ) :
     exp_ver != cur_ver ? (
       let w0 = gsd_c_put_u32_be(b, tx_off + 8, 12) in
       let w1 = gsd_c_put_u32_be(b, tx_off + 12, cur_ver) in
@@ -632,10 +640,23 @@ effect(net_tcp, proc, clock_gettime, read, write, close, mmap, exit_group) fn ma
         let m_neg = gr_transport_flip_mode(2, 1) in
         let toff = gr_tlm_export_push(b4, p50, p95, p99, m_on) in
         let tok = gr_tlm_verify_frame(b4, toff) in
+        let rx_t = 31000 in let tx_t = 31064 in
+        let _th0 = gr_encode_hdr(b4, rx_t, 1, 0, 16) in
+        let _ts0 = gr_wr64(b4, rx_t + 8, 7) in
+        let _tv0 = gr_wr64(b4, rx_t + 16, buf_u64(b4, 3584 + 7 * 8)) in
+        let v_before = buf_u64(b4, 3584 + 7 * 8) in
+        let _sf0 = gr_wr64(b4, 3536, 4) in let _sf1 = gr_wr64(b4, 3544, 2000) in
+        let _rs0 = gr_dispatch_rpc(b4, rx_t, tx_t, 24) in
+        let sep_st = ((buf_byte(b4, tx_t + 8) & 255) << 24) | ((buf_byte(b4, tx_t + 9) & 255) << 16) | ((buf_byte(b4, tx_t + 10) & 255) << 8) | (buf_byte(b4, tx_t + 11) & 255) in
+        let _ef0 = gr_wr64(b4, 3536, 5) in let _ef1 = gr_wr64(b4, 3544, 1000) in
+        let _re0 = gr_dispatch_rpc(b4, rx_t, tx_t, 24) in
+        let exp_st = ((buf_byte(b4, tx_t + 8) & 255) << 24) | ((buf_byte(b4, tx_t + 9) & 255) << 16) | ((buf_byte(b4, tx_t + 10) & 255) << 8) | (buf_byte(b4, tx_t + 11) & 255) in
+        let v_after = buf_u64(b4, 3584 + 7 * 8) in
+        let fl_ok = (sep_st == 7 && exp_st == 3 && v_after == v_before) ? 1 : 0 in
         let w = emit_summary(b4, p50, p95, p99) in
         let wt = emit_tlm_stream(b4, toff) in
         let rem = gr_shutdown_all(b4, efd, lfd) in
-        (ok_rpc == 28 && bad_rpc == 2 && clients_ok == 30 && eofs == 30 && active == 0 && rem == 0 && lcnt == 30 && m_on == 1 && m_off == 0 && m_neg == -22 && tok == 1) ? (0 + (w + wt + zs) * 0) : (20 + (w + wt + zs) * 0)
+        (ok_rpc == 28 && bad_rpc == 2 && clients_ok == 30 && eofs == 30 && active == 0 && rem == 0 && lcnt == 30 && m_on == 1 && m_off == 0 && m_neg == -22 && tok == 1 && fl_ok == 1) ? (0 + (w + wt + zs) * 0) : (20 + (w + wt + zs) * 0)
       )
     )
   );

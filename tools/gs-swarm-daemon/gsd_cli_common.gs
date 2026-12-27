@@ -139,3 +139,8 @@ effect(mmap) fn gsd_c_emit_digits_step(st:int, idx:int, extra:int) -> int =
   let wv = gsd_c_put_u64_le(st, 0, v / 10) in
   let wp = gsd_c_put_u64_le(st, 8, pos + 1) in
   st + ((wb + wv + wp + extra) & 0);
+
+/// Checks fence epoch continuity and lease expiry; returns 0=OK, 3=LEASE_EXPIRED, 7=EPOCH_CHAIN_BROKEN.
+fn gsd_c_fence_lease_ok(req_epoch:int, cur_epoch:int, lease_expiry_ms:int, now_ms:int) -> int =
+  req_epoch < cur_epoch ? 7 :
+  (lease_expiry_ms <= 0 || now_ms >= lease_expiry_ms) ? 3 : 0;

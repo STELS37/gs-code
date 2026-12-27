@@ -29,9 +29,16 @@ effect(mmap) fn gsd_occ_find(mem:int, tbl:int, key:int) -> int =
 // Packed OCC commit args at `req`:
 //   +0: heads_base, +8: tbl_base, +16: key, +24: expect_ver,
 //   +32: lane, +40: payload, +48: rec_buf (0 to skip logging), +56: rec_cnt_off
-// Returns 0 on commit success, 12 on OCC version conflict, 17 if table full
-/// Commits an optimistic-concurrency update if the version matches.
+//   +64: fence_epoch, +72: lease_expiry_ms (active cur_epoch@mem+50528, now_ms@mem+50536)
+// Returns 0 on commit success, 3=LEASE_EXPIRED, 7=EPOCH_CHAIN_BROKEN, 12=OCC conflict, 17=table full
+/// Commits an optimistic-concurrency update if fence, lease, and version match.
 effect(mmap) fn gsd_occ_commit(mem:int, req:int) -> int =
+  let req_ep = gsd_c_get_u64_le(req, 64) in
+  let lease_exp = gsd_c_get_u64_le(req, 72) in
+  let cur_ep = gsd_c_get_u64_le(mem, 50528) in
+  let now_ms = gsd_c_get_u64_le(mem, 50536) in
+  let fl_rc = gsd_c_fence_lease_ok(req_ep, cur_ep, lease_exp, now_ms) in
+  fl_rc != 0 ? fl_rc :
   let heads_base = gsd_c_get_u64_le(req, 0) in
   let tbl_base = gsd_c_get_u64_le(req, 8) in
   let key = gsd_c_get_u64_le(req, 16) in
@@ -121,7 +128,9 @@ effect(mmap) fn gsd_commit_128_step(st:int, idx:int, extra:int) -> int =
   let r5 = gsd_c_put_u64_le(req, 40, 1000 + idx * 7) in
   let r6 = gsd_c_put_u64_le(req, 48, mem + 40960) in
   let r7 = gsd_c_put_u64_le(req, 56, 49408) in
-  let rc = gsd_occ_commit(mem + ((r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7) & 0), req) in
+  let r8 = gsd_c_put_u64_le(req, 64, 5) in
+  let r9 = gsd_c_put_u64_le(req, 72, 2000) in
+  let rc = gsd_occ_commit(mem + ((r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9) & 0), req) in
   let retries = gsd_c_get_u64_le(st, 8) in
   let w = rc != 0 ? gsd_c_put_u64_le(st, 8, retries + 1) : 0 in
   st + ((w + extra) & 0);
@@ -144,7 +153,9 @@ effect(mmap) fn gsd_replay_step(st:int, idx:int, extra:int) -> int =
   let r5 = gsd_c_put_u64_le(req, 40, lv >> 1) in
   let r6 = gsd_c_put_u64_le(req, 48, 0) in
   let r7 = gsd_c_put_u64_le(req, 56, 0) in
-  let rc = gsd_occ_commit(mem + ((r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7) & 0), req) in
+  let r8 = gsd_c_put_u64_le(req, 64, 5) in
+  let r9 = gsd_c_put_u64_le(req, 72, 2000) in
+  let rc = gsd_occ_commit(mem + ((r0 + r1 + r2 + r3 + r4 + r5 + r6 + r7 + r8 + r9) & 0), req) in
   let ok = gsd_c_get_u64_le(st, 16) in
   let w = rc == 0 ? gsd_c_put_u64_le(st, 16, ok + 1) : 0 in
   st + ((w + extra) & 0);
@@ -240,7 +251,9 @@ effect(mmap, write) fn gsd_emit_ok(mem:int) -> int =
 effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_group) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
   let st = mem + 49792 in
-  let s0 = gsd_c_put_u64_le(st, 0, mem) in
+  let fe0 = gsd_c_put_u64_le(mem, 50528, 5) in
+  let fn0 = gsd_c_put_u64_le(mem, 50536, 1000) in
+  let s0 = gsd_c_put_u64_le(st, 0, mem + ((fe0 + fn0) & 0)) in
   let s1 = gsd_c_put_u64_le(st, 8, 0) in
   let run = iterate(gsd_commit_128_step, 128, st + ((s0 + s1) & 0), 0) in
   let rtr = gsd_c_get_u64_le(st, 8) in
@@ -253,7 +266,14 @@ effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_gro
   let c5 = gsd_c_put_u64_le(creq, 40, 999) in
   let c6 = gsd_c_put_u64_le(creq, 48, 0) in
   let c7 = gsd_c_put_u64_le(creq, 56, 0) in
-  let con = gsd_occ_commit(mem + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) & 0), creq) in
+  let c8 = gsd_c_put_u64_le(creq, 64, 5) in
+  let c9 = gsd_c_put_u64_le(creq, 72, 2000) in
+  let con = gsd_occ_commit(mem + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0), creq) in
+  let sf0 = gsd_c_put_u64_le(creq, 64, 4) in
+  let stale_ep = gsd_occ_commit(mem + (sf0 & 0), creq) in
+  let ef0 = gsd_c_put_u64_le(creq, 64, 5) in
+  let ef1 = gsd_c_put_u64_le(creq, 72, 1000) in
+  let exp_lease = gsd_occ_commit(mem + ((ef0 + ef1) & 0), creq) in
   let now = gsd_c_now_sec(mem) in
   let la = gsd_lease_acquire(mem, 42, 7, 90) in
   let lac = gsd_lease_is_active(mem, 42, now + 10) in
@@ -272,7 +292,9 @@ effect(mmap, openat, read, write, fsync, close, net_tcp, clock_gettime, exit_gro
   let e4 = gsd_emit_kv(mem, 82, 69, 67, rec) in
   let e5 = gsd_emit_kv(mem, 78, 82, 67, nrc) in
   let e6 = gsd_emit_kv(mem, 84, 67, 80, tcp) in
-  let all_ok = (rtr == 0 && con == 12 && lac == 1 && lex == 0 && rec == 1 && nrc == 128 && tcp == 1 && la == 1) ? 1 : 0 in
+  let esep = gsd_emit_kv(mem, 83, 69, 80, stale_ep) in
+  let eexp = gsd_emit_kv(mem, 69, 88, 80, exp_lease) in
+  let all_ok = (rtr == 0 && con == 12 && stale_ep == 7 && exp_lease == 3 && lac == 1 && lex == 0 && rec == 1 && nrc == 128 && tcp == 1 && la == 1 && ((esep + eexp) & 0) == 0) ? 1 : 0 in
   let e7 = all_ok == 1 ? gsd_emit_ok(mem) : 0 in
   let code = all_ok == 1 ? 0 : 1 in
   sys_exit(code + ((run + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7) & 0));

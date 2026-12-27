@@ -94,8 +94,11 @@ effect(mmap) fn gr_occ_find(mem:int, key:int) -> int =
   gsd_c_get_u64_le(st, 24) + (run & 0);
 
 // Packed OCC commit at req: +0 key, +8 expect_ver, +16 lane, +24 payload
-/// Applies an optimistic concurrency control commit if version matches.
+// Fence/lease guard state: cur_epoch@mem+50600, now_ms@mem+50608, req_epoch@mem+50616, lease_expiry_ms@mem+50624
+/// Applies an optimistic concurrency control commit if fence, lease, and version match.
 effect(mmap) fn gr_occ_commit(mem:int, req:int) -> int =
+  let fl_rc = gsd_c_fence_lease_ok(gsd_c_get_u64_le(mem, 50616), gsd_c_get_u64_le(mem, 50600), gsd_c_get_u64_le(mem, 50624), gsd_c_get_u64_le(mem, 50608)) in
+  fl_rc != 0 ? fl_rc :
   let key = gsd_c_get_u64_le(req, 0) in
   let expect_ver = gsd_c_get_u64_le(req, 8) in
   let lane = gsd_c_get_u64_le(req, 16) in
@@ -490,6 +493,10 @@ effect(mmap) fn gr_pc_selftest(mem:int) -> int =
 /// Entry point for gsd_rpc_batch CLI.
 effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in
+  let _gf_ce = gsd_c_put_u64_le(mem, 50600, 5) in
+  let _gf_nm = gsd_c_put_u64_le(mem, 50608, 1000) in
+  let _gf_re = gsd_c_put_u64_le(mem, 50616, 5) in
+  let _gf_le = gsd_c_put_u64_le(mem, 50624, 2000) in
   let req = mem + 81920 in
   let resp = mem + 86016 in
   let pay = mem + 50320 in
@@ -576,6 +583,17 @@ effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group) fn
   let fl4 = gr_frame_encode(req, 6, pay + (l8 & 0), 32) in
   let rl4 = gr_rpc_dispatch(mem, req, fl4, resp) in
   let lex = rl4 == 16 ? gsd_c_get_u64_le(resp, 8) : 1 in
+  // 5b. Negative fence/lease OCC guard checks (stale epoch=7, expired lease=3)
+  let gf0 = gsd_c_put_u64_le(mem, 50616, 4) in
+  let gf1 = gsd_c_put_u64_le(mem, 50624, 2000) in
+  let fvs = gr_frame_encode(req, 5, pay + ((gf0 + gf1) & 0), 32) in
+  let rvs = gr_rpc_dispatch(mem, req, fvs, resp) in
+  let sep_rc = rvs == 16 ? gsd_c_get_u64_le(resp, 8) : 0 in
+  let gf2 = gsd_c_put_u64_le(mem, 50616, 5) in
+  let gf3 = gsd_c_put_u64_le(mem, 50624, 1000) in
+  let fve = gr_frame_encode(req, 5, pay + ((gf2 + gf3) & 0), 32) in
+  let rve = gr_rpc_dispatch(mem, req, fve, resp) in
+  let lex_rc = rve == 16 ? gsd_c_get_u64_le(resp, 8) : 0 in
   // 6. Real TCP loopback bind+listen+connect handshake (127.0.0.1:19474)
   let tcp = gr_tcp_handshake(mem) in
   let bsp = gr_sb_selftest(mem) in
@@ -597,7 +615,9 @@ effect(mmap, openat, write, fsync, close, net_tcp, clock_gettime, exit_group) fn
   let ed = gr_emit_kv3(mem, 84, 67, 80, tcp) in
   let ebsp = gr_emit_kv3(mem, 66, 83, 80, bsp) in
   let epcv = gr_emit_kv3(mem, 80, 67, 86, pcv) in
-  let all_ok = (mg_ok == 1 && ln_ok == 1 && rtr == 0 && fl == 1 && ch_ok == 1 && ctx_ok == 1 && hole_ok == 1 && th_ok == 1 && con == 12 && rbk_ok == 1 && lac == 1 && own_rej == 2 && lrn == 1 && lck_ok == 1 && lex == 0 && tcp == 1 && bsp == 1 && pcv == 1) ? 1 : 0 in
+  let esep = gr_emit_kv3(mem, 83, 69, 80, sep_rc) in
+  let elex = gr_emit_kv3(mem, 69, 88, 80, lex_rc) in
+  let all_ok = (mg_ok == 1 && ln_ok == 1 && rtr == 0 && fl == 1 && ch_ok == 1 && ctx_ok == 1 && hole_ok == 1 && th_ok == 1 && con == 12 && sep_rc == 7 && lex_rc == 3 && rbk_ok == 1 && lac == 1 && own_rej == 2 && lrn == 1 && lck_ok == 1 && lex == 0 && tcp == 1 && bsp == 1 && pcv == 1 && ((esep + elex) & 0) == 0) ? 1 : 0 in
   let ee = all_ok == 1 ? gr_emit_ok(mem) : 0 in
   let code = all_ok == 1 ? 0 : 1 in
   sys_exit(code + ((bm0 + bb1 + bb2 + run + rbk_run + e0 + e1 + e2 + e3 + e4 + e5 + e6 + e7 + e8 + e9 + ea + eb + ec + ed + ebsp + epcv + ee) & 0));
