@@ -467,7 +467,7 @@ effect(mmap) fn dc_is_emit_lib_flag(p:int) -> int =
 /// Return 1 if null-terminated strings a and b are identical, else 0.
 effect(mmap) fn dc_streq(db:int, a:int, b:int) -> int = bslice_cstr_eq(a, b, 512) + (db & 0);
 
-/// Check whether line bytes at p..p+len start with "std/", "tools/", or "selfhost-pure-gs/src-clusters/".
+/// Check whether line bytes at p..p+len start with "std/", "tools/", "integration/", or "selfhost-pure-gs/src-clusters/".
 effect(mmap) fn dc_is_allowed_dep(p:int, len:int) -> int =
   (len >= 5 &&
    w27_o32b_ub(p, 0) == 115 && w27_o32b_ub(p, 1) == 116 &&
@@ -476,6 +476,7 @@ effect(mmap) fn dc_is_allowed_dep(p:int, len:int) -> int =
    w27_o32b_ub(p, 0) == 116 && w27_o32b_ub(p, 1) == 111 &&
    w27_o32b_ub(p, 2) == 111 && w27_o32b_ub(p, 3) == 108 &&
    w27_o32b_ub(p, 4) == 115 && w27_o32b_ub(p, 5) == 47) ? 1 :
+  (len >= 13 && buf_u64(p, 0) == 8386109769549901417 && buf_u64(p, 4) == 3417791665935577703) ? 1 :
   (len >= 31 &&
    buf_u64(p, 0) == 8391173024907027827 && buf_u64(p, 8) == 8315665150698156077 && buf_u64(p, 16) == 8461246846515442479 && buf_u64(p, 22) == 3419202322175325548) ? 1 : 0;
 
