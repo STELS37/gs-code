@@ -573,26 +573,10 @@ fn p_put_u32(b:int, off:int, v:int) -> int =
   bslice_put_u32_le(b, off, v);
 
 effect(mmap)
-/// [gssr_lru_dispatch] Write NUL-terminated /proc/self/cmdline path for probe mode.
-fn p_write_cmdline_path(dst:int) -> int =
-  let _0 = buf_set_u64(dst, 0, 7310238724270485551) in
-  let _8 = buf_set_u64(dst, 8, 7596557092445447788) in
-  let _11 = buf_set_u64(dst, 11, 28550371716918627) in
-  (_0 + _8 + _11) & 0;
 
 effect(mmap)
-/// [gssr_lru_dispatch] Iterate step locating first NUL terminator in probe cmdline.
-fn p_find_nul_step(acc:int, i:int, buf:int) -> int =
-  acc > 0 ? acc : ((buf_byte(buf, i) & 255) == 0 ? (i + 1) : 0);
 
 effect(mmap)
-/// [gssr_lru_dispatch] Match exact NUL-terminated --selftest flag in probe buffer.
-fn p_is_selftest(buf:int, i:int, n:int) -> int =
-  (i + 11 > n) ? 0 :
-  ((buf_u64(buf, i) == 7310580710873705773 &&
-    (buf_byte(buf, i + 8) & 255) == 115 &&
-    (buf_byte(buf, i + 9) & 255) == 116 &&
-    (buf_byte(buf, i + 10) & 255) == 0) ? 1 : 0);
 
 effect(mmap)
 /// [gssr_lru_dispatch] Match exact NUL-terminated --target flag in probe buffer.
@@ -962,13 +946,13 @@ fn gssr_exec_probe_tcp() -> int =
   let mem = sys_mmap_rw(131072) in
   mem < 0 ? 1 :
   (let pbuf = mem + 4096 in
-   let _w = p_write_cmdline_path(pbuf) in
+   let _w = gssr_write_cmdline_path(pbuf) in
    let fd = sys_openat(0 - 100, pbuf + (_w & 0), 131072, 0) in
    let nr = fd < 0 ? 0 : sys_read(fd, mem, 4094) in
    let _c = fd < 0 ? 0 : sys_close(fd) in
    let n = nr > 0 ? nr : 0 in
    let _z = buf_set_byte(mem, n, 0) in
-   let a1 = iterate(p_find_nul_step, n + 1 + ((_c + _z) & 0), 0, mem) in
+   let a1 = iterate(gssr_find_nul_step, n + 1 + ((_c + _z) & 0), 0, mem) in
    (a1 == 0 || a1 >= n) ? 4 : p_run_target(mem, n, a1 + 12));
 
 effect(mmap, clock_gettime, net_tcp, fs_ro, fs_rw, read, write, close)

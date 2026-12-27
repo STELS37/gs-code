@@ -2152,18 +2152,13 @@ effect(mmap) fn eg_as_parent_dir(src:int, dst:int, cap:int, cfg:int) -> int =
         let z2 = buf_set_byte(dst, last, 0) in
         last + ((z0 + z1 + z2) & 0))));
 
-/// Copy a bounded NUL-terminated string (including arbitrary printable payload) into dst; returns length or -1 on overflow.
-effect(mmap) fn eg_as_copy_raw_step(acc:int, i:int, cfg:int) -> int =
-  let src = buf_u64(cfg, 0) in
-  let dst = buf_u64(cfg, 8) in
-  eg_sb(dst, i, buf_byte(src, i)) + acc;
 
 /// Copy an append-line payload into dst up to cap-1 bytes; returns byte length or -1 on overflow.
 effect(mmap) fn eg_as_copy_line(dst:int, src:int, cap:int, cfg:int) -> int =
   let len = eg_cstr_len(src, cap) in
   len >= cap ? (0 - 1) : (
     let z0 = buf_set_u64(cfg, 0, src) + buf_set_u64(cfg, 8, dst) in
-    let z1 = iterate(eg_as_copy_raw_step, len, 0, cfg) in
+    let z1 = iterate(eg_as_copy_step, len, 0, cfg) in
     let z2 = buf_set_byte(dst, len, 0) in
     len + ((z0 + z1 + z2) & 0));
 

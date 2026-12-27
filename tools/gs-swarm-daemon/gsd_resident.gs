@@ -3716,17 +3716,12 @@ effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
 effect(mmap) fn gsd_lt_clamp_ttl(ttl_s:int) -> int =
   ttl_s < 1 ? 1 : (ttl_s > 3600 ? 3600 : ttl_s);
 
-/// Copy one byte inside the lease table from src to dst via ctx.
-effect(mmap) fn gsd_lt_copy_step(acc:int, i:int, ctx:int) -> int =
-  let dst = gsd_get_u64(ctx, 0) in
-  let src = gsd_get_u64(ctx, 8) in
-  acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
 
 /// Copy len bytes inside the lease table arena from src to dst.
 effect(mmap) fn gsd_lt_copy(mem:int, dst:int, src:int, len:int) -> int =
   let ctx = mem + 75496736 in
   let u0 = gsd_put_u64(ctx, 0, dst) + gsd_put_u64(ctx, 8, src) in
-  len <= 0 ? 0 : iterate(gsd_lt_copy_step, len, 0 + (u0 & 0), ctx);
+  len <= 0 ? 0 : iterate(gsd_slot_copy_step, len, 0 + (u0 & 0), ctx);
 
 /// Compare one byte pair for lease-table slice equality.
 effect(mmap) fn gsd_lt_eq_step(eq:int, i:int, ctx:int) -> int =

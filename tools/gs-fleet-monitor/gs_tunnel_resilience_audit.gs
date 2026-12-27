@@ -2558,18 +2558,7 @@ effect(mmap) fn om_parse_u64(p:int, st:int) -> int =
     )
   );
 
-/// Write zero-padded 2-digit decimal number at dst+o; return o+2.
-effect(mmap) fn om_wr_d2(dst:int, o:int, v:int) -> int =
-  let _w = tr_sb(dst, o, 48 + ((v / 10) % 10)) + tr_sb(dst, o + 1, 48 + (v % 10)) in
-  (o + 2) + (_w & 0);
 
-/// Write zero-padded 4-digit decimal number at dst+o; return o+4.
-effect(mmap) fn om_wr_d4(dst:int, o:int, v:int) -> int =
-  let _w = tr_sb(dst, o, 48 + ((v / 1000) % 10)) +
-           tr_sb(dst, o + 1, 48 + ((v / 100) % 10)) +
-           tr_sb(dst, o + 2, 48 + ((v / 10) % 10)) +
-           tr_sb(dst, o + 3, 48 + (v % 10)) in
-  (o + 4) + (_w & 0);
 
 /// Format UTC epoch seconds as YYYY-MM-DDTHH:MM:SS.000Z at dst+o; return o+24.
 effect(mmap) fn om_fmt_utc(dst:int, o:int, epoch:int) -> int =
@@ -2587,17 +2576,17 @@ effect(mmap) fn om_fmt_utc(dst:int, o:int, epoch:int) -> int =
   let hh = sod / 3600 in
   let mm = (sod % 3600) / 60 in
   let ss = sod % 60 in
-  let o1 = om_wr_d4(dst, o, y) in
+  let o1 = ugd_wr_d4(dst, o, y) in
   let _d1 = buf_set_byte(dst, o1, 45) in
-  let o2 = om_wr_d2(dst, o1 + 1, m) in
+  let o2 = ugd_wr_d2(dst, o1 + 1, m) in
   let _d2 = buf_set_byte(dst, o2, 45) in
-  let o3 = om_wr_d2(dst, o2 + 1, d) in
+  let o3 = ugd_wr_d2(dst, o2 + 1, d) in
   let _t = buf_set_byte(dst, o3, 84) in
-  let o4 = om_wr_d2(dst, o3 + 1, hh) in
+  let o4 = ugd_wr_d2(dst, o3 + 1, hh) in
   let _c1 = buf_set_byte(dst, o4, 58) in
-  let o5 = om_wr_d2(dst, o4 + 1, mm) in
+  let o5 = ugd_wr_d2(dst, o4 + 1, mm) in
   let _c2 = buf_set_byte(dst, o5, 58) in
-  let o6 = om_wr_d2(dst, o5 + 1, ss) in
+  let o6 = ugd_wr_d2(dst, o5 + 1, ss) in
   let _ms = buf_set_u64(dst, o6, 387355521070) in
   (o6 + 5) + ((_d1 + _d2 + _t + _c1 + _c2 + _ms) & 0);
 

@@ -218,12 +218,6 @@ effect(mmap)
 fn sm_put_bname(dst:int) -> int = sm_put_bname_a(dst) + sm_put_bname_b(dst);
 
 effect(mmap)
-/// Write first half of relative source paths into buffer.
-fn sm_put_rname_a(dst:int) -> int =
-  let _0 = buf_set_u64(dst, 0, 8299401247563473262) & 0 in
-  let _8 = buf_set_u64(dst, 8, 7955940130210084207) & 0 in
-  let _16 = bslice_put_u32_le(dst, 16, 1953391990) in let _20 = buf_set_byte(dst, 20, 111) in
-  (_0+_0+_0+_0+_0+_0+_0+_0+_8+_8+_8+_8+_8+_8+_8+_8+_16+0+0+0+_20) >= 0 ? 21 : 21;
 
 effect(mmap)
 /// Write second half of relative source paths into buffer.
@@ -235,7 +229,7 @@ fn sm_put_rname_b(dst:int) -> int =
 
 effect(mmap)
 /// Populate all expected relative source paths in buffer.
-fn sm_put_rname(dst:int) -> int = sm_put_rname_a(dst) + sm_put_rname_b(dst);
+fn sm_put_rname(dst:int) -> int = sm_put_bname_a(dst) + sm_put_rname_b(dst);
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Emit selfhost smoke failure diagnostic and exit non-zero.

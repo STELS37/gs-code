@@ -63,13 +63,6 @@ fn put_p_driver_bin(b:int) -> int =
   k_p2(b, o, 0, 0);
 
 effect(mmap)
-/// verify_s4_rs_hop256: put p driver rt (b) -> int =.
-fn put_p_driver_rt(b:int) -> int =
-  let o = k_p8(b, 0, 98, 111, 111, 116, 115, 116, 114, 97) in
-  let o = k_p8(b, o, 112, 47, 103, 115, 45, 115, 101, 101) in
-  let o = k_p8(b, o, 100, 46, 120, 56, 54, 95, 54, 52) in
-  let o = k_p4(b, o, 46, 101, 108, 102) in
-  k_p2(b, o, 0, 0);
 
 effect(mmap)
 /// verify_s4_rs_hop256: put p live s4 (b) -> int =.
@@ -334,7 +327,7 @@ fn main() -> int =
   let _0 = put_driver_sha(exp_drv) in
   let _1 = put_base_s4_sha(exp_s4) in
   let _2 = put_p_driver_bin(p_db) in
-  let _3 = put_p_driver_rt(p_dr) in
+  let _3 = put_p_driver_bin(p_dr) in
   let _4 = put_p_live_s4(p_s4) in
   let _5 = nm_drv_bin(nm1) in
   let _6 = nm_drv_rt(nm2) in

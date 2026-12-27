@@ -4783,9 +4783,6 @@ effect(openat, read, close, write, mmap) fn gwc_run(st:int, argc:int) -> int =
 fn gso_is_mode_arg(p:int) -> int =
   (buf_u64(p, 0) == 7094691637185948973 && buf_u64(p, 8) == 7306916081684280109 && buf_u64(p, 16) == 7233184987898867501 && ub(p, 24) == 45 && ub(p, 25) == 97 && ub(p, 26) == 117 && ub(p, 27) == 100 && ub(p, 28) == 105 && ub(p, 29) == 116 && ub(p, 30) == 0) ? 1 : 0;
 
-/// [hygiene] gso is dir arg(p:int) -> int.
-fn gso_is_dir_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114 && ub(p, 5) == 0) ? 1 : 0;
 
 /// Write default state path literal for storage ownership audit.
 effect(mmap) fn gso_put_default_state(dst:int) -> int =
@@ -4836,7 +4833,7 @@ effect(mmap) fn gso_parse_arg_step(acc:int, i:int, base:int) -> int =
     let _w = buf_set_u64(base, 8, 1) in
     acc + ((_c + _w) & 0)
   ) :
-  gso_is_dir_arg(p) == 1 ? (
+  sogc_is_dir(p) == 1 ? (
     idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
     let dp = cli_argv_ptr(idx + 1) in
     let dlen = bslice_cstr_len(dp, 1024) in
@@ -4891,7 +4888,7 @@ effect(openat, getdents64, close, mmap) fn gso_count_dir(base:int, path:int) -> 
 effect(write, mmap) fn gso_selftest(base:int) -> int =
   let b1 = base + 4096 in
   let _0 = buf_set_u64(b1, 0, 491394444589) in
-  let t1 = gso_is_dir_arg(b1) in
+  let t1 = sogc_is_dir(b1) in
   let _1 = buf_set_byte(b1, 0, 46) + buf_set_byte(b1, 1, 0) in
   let t2 = gso_is_dot(b1) == 1 ? 1 : 0 in
   let _2 = buf_set_u64(b1, 0, 11822) in
@@ -4973,14 +4970,6 @@ fn hca_is_lock_arg(p:int) -> int =
 fn hca_is_wt_arg(p:int) -> int =
   (buf_u64(p, 0) == 8247334956862745901 && buf_u64(p, 8) == 32204026325198181) ? 1 : 0;
 
-/// Write default policy path literal for hygiene cache audit.
-effect(mmap) fn hca_put_default_policy(dst:int) -> int =
-  let _u0 = buf_set_u64(dst, 0, 8243121340625743663) in
-  let _u1 = buf_set_u64(dst, 8, 8245937480771200374) in
-  let _u2 = buf_set_u64(dst, 16, 8083789150947731297) in
-  let _u3 = buf_set_u64(dst, 24, 7023696192754773103) in
-  let _u4 = buf_set_u64(dst, 32, 27757) in
-  34 + ((_u0 + _u1 + _u2 + _u3 + _u4) & 0);
 
 /// Write default lock path literal for hygiene cache audit.
 effect(mmap) fn hca_put_default_lock(dst:int) -> int =
@@ -5086,7 +5075,7 @@ effect(write, mmap) fn hca_selftest(base:int) -> int =
 effect(openat, read, getdents64, close, write, mmap) fn hca_run(st:int, argc:int) -> int =
   let base = sys_mmap_rw(98304) in
   base < 0 ? 64 :
-  let _d0 = hca_put_default_policy(base + 1024) in
+  let _d0 = pna_put_default_policy(base + 1024) in
   let _d1 = hca_put_default_lock(base + 2048) in
   let _d2 = hca_put_default_wt(base + 3072) in
   let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
