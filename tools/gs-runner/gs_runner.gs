@@ -219,11 +219,8 @@ fn expect_substr_step(found:int, pos:int, ctx:int) -> int =
 fn expect_substr(st:int, hay:int, hlen:int, ned:int, nlen:int) -> int =
   (nlen <= 0 || hlen <= 0 || nlen > hlen) ? 0 :
   let ctx = st + 1048000 in
-  let u0 = bslice_put_u64_le_ret(ctx, 0, hay) in
-  let u1 = bslice_put_u64_le_ret(u0, 8, hlen) in
-  let u2 = bslice_put_u64_le_ret(u1, 16, ned) in
-  let u3 = bslice_put_u64_le_ret(u2, 24, nlen) in
-  iterate(expect_substr_step, (hlen - nlen) + 1, 0, u3);
+  let u0 = buf_set_u64(ctx, 0, hay) + buf_set_u64(ctx, 8, hlen) + buf_set_u64(ctx, 16, ned) + buf_set_u64(ctx, 24, nlen) in
+  iterate(expect_substr_step, (hlen - nlen) + 1, 0, ctx + (u0 & 0));
 
 /// [gs-runner] Matches exact NUL-terminated --expect-exec CLI flag.
 fn is_expect_exec_arg(p:int) -> int =
@@ -1071,11 +1068,11 @@ fn run_rre_selftest_cli(st:int, argc:int) -> int =
   let lp = rc2 == 0 ? rre_read_all(p_el, ep_buf, 262144) : (0 - 1) in
   let lm = rc2 == 0 ? rre_read_all(m_el, em_buf, 262144) : (0 - 1) in
   let cfg = lb + 2816 in
-  let _cf = bslice_put_u64_le_ret(bslice_put_u64_le_ret(cfg, 0, ep_buf), 8, em_buf) in
+  let _cf = buf_set_u64(cfg, 0, ep_buf) + buf_set_u64(cfg, 8, em_buf) in
   let eq = (lp > 0 && lp < 262144 && lp == lm) ? iterate(rre_eq_step, lp, 1, cfg + (_cf & 0)) : 0 in
   let in_buf = ar + 786432 in
   let _iz = iterate(rre_zero_u64_step, 5122, in_buf, 0) in
-  let _ih = bslice_put_u64_le_ret(bslice_put_u64_le_ret(in_buf + (_iz & 0), 0, 10240), 8, 10240) in
+  let _ih = buf_set_u64(in_buf + (_iz & 0), 0, 10240) + buf_set_u64(in_buf + (_iz & 0), 8, 10240) in
   let w3 = eq == 1 ? pb_write_file(p_in, in_buf + (_ih & 0), 40976) : (0 - 1) in
   let av_m = lb + 2880 in
   let _am = pb_set_arg(pb_set_arg(av_m, 0, m_el), 1, 0) in
