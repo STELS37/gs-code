@@ -274,9 +274,7 @@ effect(mmap) fn gh_match_route(p:int, l:int) -> int =
 gh_ub(p, 10) == 104 && gh_ub(p, 15) == 104) ? 99 :
 (l >= 25 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 5) == 115 &&
 gh_ub(p, 11) == 45 && gh_ub(p, 16) == 112 && gh_ub(p, 24) == 108) ? 98 :
-(l >= 9 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 115 && gh_ub(p, 2) == 108 &&
-gh_ub(p, 3) == 116 && gh_ub(p, 4) == 45 && gh_ub(p, 5) == 97 &&
-gh_ub(p, 6) == 112 && gh_ub(p, 7) == 105 && gh_ub(p, 8) == 47) ? 2 :
+(l >= 9 && buf_u64(p, 0) == 7597679419228713775 && gh_ub(p, 8) == 47) ? 2 :
 (l >= 18 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 5) == 110 &&
 gh_ub(p, 6) == 111 && gh_ub(p, 7) == 116 && gh_ub(p, 8) == 105 &&
 gh_ub(p, 9) == 102 && gh_ub(p, 17) == 47) ? 25 :
@@ -290,19 +288,19 @@ gh_ub(p, 8) == 115 && gh_ub(p, 14) == 45 && gh_ub(p, 15) == 111) ? 3 :
 gh_ub(p, 8) == 99 && gh_ub(p, 17) == 45 && gh_ub(p, 18) == 102) ? 15 :
 (l >= 23 && gh_ub(p, 0) == 47 && gh_ub(p, 5) == 116 && gh_ub(p, 14) == 45 &&
 gh_ub(p, 19) == 115 && gh_ub(p, 22) == 110) ? 50 :
-(l >= 26 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 116 && gh_ub(p, 6) == 114 && gh_ub(p, 7) == 97 && gh_ub(p, 8) == 110 && gh_ub(p, 9) == 115 && gh_ub(p, 10) == 112 && gh_ub(p, 11) == 111 && gh_ub(p, 12) == 114 && gh_ub(p, 13) == 116 && gh_ub(p, 14) == 45 && gh_ub(p, 15) == 97 && gh_ub(p, 16) == 99 && gh_ub(p, 17) == 99 && gh_ub(p, 18) == 111 && gh_ub(p, 19) == 117 && gh_ub(p, 20) == 110 && gh_ub(p, 21) == 116 && gh_ub(p, 22) == 105 && gh_ub(p, 23) == 110 && gh_ub(p, 24) == 103 && gh_ub(p, 25) == 47) ? 30 :
-(l >= 34 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 119 && gh_ub(p, 6) == 111 && gh_ub(p, 7) == 114 && gh_ub(p, 8) == 107 && gh_ub(p, 9) == 84 && gh_ub(p, 10) == 97 && gh_ub(p, 11) == 98 && gh_ub(p, 12) == 108 && gh_ub(p, 13) == 101 && gh_ub(p, 14) == 47 && gh_ub(p, 15) == 116 && gh_ub(p, 16) == 114 && gh_ub(p, 17) == 97 && gh_ub(p, 18) == 110 && gh_ub(p, 19) == 115 && gh_ub(p, 20) == 112 && gh_ub(p, 21) == 111 && gh_ub(p, 22) == 114 && gh_ub(p, 23) == 116 && gh_ub(p, 24) == 65 && gh_ub(p, 25) == 99 && gh_ub(p, 26) == 99 && gh_ub(p, 27) == 111 && gh_ub(p, 28) == 117 && gh_ub(p, 29) == 110 && gh_ub(p, 30) == 116 && gh_ub(p, 31) == 105 && gh_ub(p, 32) == 110 && gh_ub(p, 33) == 103) ? 30 :
-(l >= 21 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 116 && gh_ub(p, 2) == 114 && gh_ub(p, 3) == 97 && gh_ub(p, 4) == 110 && gh_ub(p, 5) == 115 && gh_ub(p, 6) == 112 && gh_ub(p, 7) == 111 && gh_ub(p, 8) == 114 && gh_ub(p, 9) == 116 && gh_ub(p, 10) == 65 && gh_ub(p, 11) == 99 && gh_ub(p, 12) == 99 && gh_ub(p, 13) == 111 && gh_ub(p, 14) == 117 && gh_ub(p, 15) == 110 && gh_ub(p, 16) == 116 && gh_ub(p, 17) == 105 && gh_ub(p, 18) == 110 && gh_ub(p, 19) == 103 && gh_ub(p, 20) == 47) ? 30 :
-(l >= 15 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 108 && gh_ub(p, 6) == 111 && gh_ub(p, 7) == 103 && gh_ub(p, 8) == 105 && gh_ub(p, 9) == 115 && gh_ub(p, 10) == 116 && gh_ub(p, 11) == 105 && gh_ub(p, 12) == 99 && gh_ub(p, 13) == 115 && gh_ub(p, 14) == 47) ? 35 :
-(l >= 11 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 108 && gh_ub(p, 2) == 111 && gh_ub(p, 3) == 103 && gh_ub(p, 4) == 105 && gh_ub(p, 5) == 115 && gh_ub(p, 6) == 116 && gh_ub(p, 7) == 105 && gh_ub(p, 8) == 99 && gh_ub(p, 9) == 115 && gh_ub(p, 10) == 47) ? 35 :
-(l >= 10 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 111 && gh_ub(p, 6) == 110 && gh_ub(p, 7) == 101 && gh_ub(p, 8) == 99 && gh_ub(p, 9) == 47) ? 40 :
-(l >= 13 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 118 && (gh_ub(p, 6) == 49 || gh_ub(p, 6) == 50) && gh_ub(p, 7) == 47 && gh_ub(p, 8) == 111 && gh_ub(p, 9) == 110 && gh_ub(p, 10) == 101 && gh_ub(p, 11) == 99 && gh_ub(p, 12) == 47) ? 40 :
-(l >= 10 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 109 && gh_ub(p, 6) == 97 && gh_ub(p, 7) == 105 && gh_ub(p, 8) == 108 && gh_ub(p, 9) == 47) ? 45 :
-(l >= 13 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 && gh_ub(p, 7) == 47 && gh_ub(p, 8) == 109 && gh_ub(p, 9) == 97 && gh_ub(p, 10) == 105 && gh_ub(p, 11) == 108 && gh_ub(p, 12) == 47) ? 45 :
-(l >= 21 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 99 && gh_ub(p, 6) == 108 && gh_ub(p, 7) == 105 && gh_ub(p, 8) == 101 && gh_ub(p, 9) == 110 && gh_ub(p, 10) == 116 && gh_ub(p, 11) == 45 && gh_ub(p, 12) == 114 && gh_ub(p, 13) == 101 && gh_ub(p, 14) == 113 && gh_ub(p, 15) == 117 && gh_ub(p, 16) == 101 && gh_ub(p, 17) == 115 && gh_ub(p, 18) == 116 && gh_ub(p, 19) == 115 && gh_ub(p, 20) == 47) ? 50 :
-(l >= 24 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 && gh_ub(p, 7) == 47 && gh_ub(p, 8) == 99 && gh_ub(p, 9) == 108 && gh_ub(p, 10) == 105 && gh_ub(p, 11) == 101 && gh_ub(p, 12) == 110 && gh_ub(p, 13) == 116 && gh_ub(p, 14) == 45 && gh_ub(p, 15) == 114 && gh_ub(p, 16) == 101 && gh_ub(p, 17) == 113 && gh_ub(p, 18) == 117 && gh_ub(p, 19) == 101 && gh_ub(p, 20) == 115 && gh_ub(p, 21) == 116 && gh_ub(p, 22) == 115 && gh_ub(p, 23) == 47) ? 50 :
-(l >= 18 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 105 && gh_ub(p, 6) == 110 && gh_ub(p, 7) == 116 && gh_ub(p, 8) == 101 && gh_ub(p, 9) == 103 && gh_ub(p, 10) == 114 && gh_ub(p, 11) == 97 && gh_ub(p, 12) == 116 && gh_ub(p, 13) == 105 && gh_ub(p, 14) == 111 && gh_ub(p, 15) == 110 && gh_ub(p, 16) == 115 && gh_ub(p, 17) == 47) ? 55 :
-(l >= 21 && gh_ub(p, 0) == 47 && gh_ub(p, 1) == 97 && gh_ub(p, 2) == 112 && gh_ub(p, 3) == 105 && gh_ub(p, 4) == 47 && gh_ub(p, 5) == 118 && gh_ub(p, 6) == 49 && gh_ub(p, 7) == 47 && gh_ub(p, 8) == 105 && gh_ub(p, 9) == 110 && gh_ub(p, 10) == 116 && gh_ub(p, 11) == 101 && gh_ub(p, 12) == 103 && gh_ub(p, 13) == 114 && gh_ub(p, 14) == 97 && gh_ub(p, 15) == 116 && gh_ub(p, 16) == 105 && gh_ub(p, 17) == 111 && gh_ub(p, 18) == 110 && gh_ub(p, 19) == 115 && gh_ub(p, 20) == 47) ? 55 :
+(l >= 26 && buf_u64(p, 0) == 7021802516005282095 && buf_u64(p, 8) == 7002381030475723630 && buf_u64(p, 16) == 7956018234492150627 && (buf_u64(p, 24) & 65535) == 12135) ? 30 :
+(l >= 34 && buf_u64(p, 0) == 8245940488254808367 && buf_u64(p, 8) == 8372021748486460523 && buf_u64(p, 16) == 8390891584508289394 && buf_u64(p, 24) == 7598819921939882817 && (buf_u64(p, 32) & 65535) == 26478) ? 30 :
+(l >= 21 && buf_u64(p, 0) == 8030045053520081967 && buf_u64(p, 8) == 7959390389104899186 && (buf_u64(p, 16) & 1099511627775) == 203598752116) ? 30 :
+(l >= 15 && buf_u64(p, 0) == 7453294859209695535 && (buf_u64(p, 8) & 72057594037927935) == 13356194713596777) ? 35 :
+(l >= 11 && buf_u64(p, 0) == 7598825367824985135 && (buf_u64(p, 8) & 16777215) == 3109731) ? 35 :
+(l >= 10 && buf_u64(p, 0) == 7308901494692012335 && (buf_u64(p, 8) & 65535) == 12131) ? 40 :
+(l >= 13 && (buf_u64(p, 0) & 281474976710655) == 129946004513071 && (gh_ub(p, 6) == 49 || gh_ub(p, 6) == 50) && (buf_u64(p, 7) & 281474976710655) == 52103950004015) ? 40 :
+(l >= 10 && buf_u64(p, 0) == 7593470497123229999 && (buf_u64(p, 8) & 65535) == 12140) ? 45 :
+(l >= 13 && buf_u64(p, 0) == 3400629139645948207 && (buf_u64(p, 8) & 1099511627775) == 203682308461) ? 45 :
+(l >= 21 && buf_u64(p, 0) == 7596555726750769455 && buf_u64(p, 8) == 8462656715869154917 && (buf_u64(p, 16) & 1099511627775) == 203800474469) ? 50 :
+(l >= 24 && buf_u64(p, 0) == 3400629139645948207 && buf_u64(p, 8) == 8227360111772396643 && buf_u64(p, 16) == 3419204581076595045) ? 50 :
+(l >= 18 && buf_u64(p, 0) == 8389758808191164719 && buf_u64(p, 8) == 7957695015158966117 && (buf_u64(p, 16) & 65535) == 12147) ? 55 :
+(l >= 21 && buf_u64(p, 0) == 3400629139645948207 && buf_u64(p, 8) == 8386109769549901417 && (buf_u64(p, 16) & 1099511627775) == 203800080233) ? 55 :
 0;
 /// Maps a matched route ID to its configured upstream TCP port in `st`.
 effect(mmap) fn gh_route_upstream_port(rid:int, st:int) -> int =
@@ -523,14 +521,13 @@ total <= 0 ? (502 + (_cl & 0)) :
 );
 /// Returns 1 if the HTTP request method slice is `POST`.
 effect(mmap) fn gh_is_post(req:int, sp1:int) -> int =
-(sp1 == 4 && gh_ub(req, 0) == 80 && gh_ub(req, 1) == 79 && gh_ub(req, 2) == 83 && gh_ub(req, 3) == 84) ? 1 : 0;
+(sp1 == 4 && (buf_u64(req, 0) & 4294967295) == 1414745936) ? 1 : 0;
 /// Returns 1 if the HTTP request method slice is `HEAD`.
 effect(mmap) fn gh_is_head(req:int, sp1:int) -> int =
-(sp1 == 4 && gh_ub(req, 0) == 72 && gh_ub(req, 1) == 69 && gh_ub(req, 2) == 65 && gh_ub(req, 3) == 68) ? 1 : 0;
+(sp1 == 4 && (buf_u64(req, 0) & 4294967295) == 1145128264) ? 1 : 0;
 /// Returns 1 if the HTTP request method slice is `OPTIONS`.
 effect(mmap) fn gh_is_opt(req:int, sp1:int) -> int =
-(sp1 == 7 && gh_ub(req, 0) == 79 && gh_ub(req, 1) == 80 && gh_ub(req, 2) == 84 && gh_ub(req, 3) == 73 &&
-gh_ub(req, 4) == 79 && gh_ub(req, 5) == 78 && gh_ub(req, 6) == 83) ? 1 : 0;
+(sp1 == 7 && (buf_u64(req, 0) & 72057594037927935) == 23448525506629711) ? 1 : 0;
 /// Reads, validates, authenticates, routes, and proxies one HTTP client connection.
 effect(net_tcp, read, write, close, mmap)
 /// Handles one accepted gateway HTTP client connection end to end.
@@ -634,7 +631,7 @@ let src = mem + 32000 in
 let out = mem + 35840 in
 let _ua = gh_sb(src, 0, 97) + gh_sb(src, 1, 98) + gh_sb(src, 2, 99) in
 let _h = gh_sha256(src, 3 + (_ua & 0), out, ctx, pad, cfg) in
-let t1 = (gh_ub(out, 0) == 186 && gh_ub(out, 1) == 120 && gh_ub(out, 2) == 22 && gh_ub(out, 3) == 191) ? 1 : 0 in
+let t1 = ((buf_u64(out, 0) & 4294967295) == 3205920954) ? 1 : 0 in
 let t2 = bslice_http_check_framing(1, 1, 1, 10, 16777216) == 400 ? 1 : 0 in
 let t3 = bslice_http_check_framing(1, 0, 2, 10, 16777216) == 400 ? 1 : 0 in
 let t4 = bslice_http_check_framing(1, 0, 1, 20000000, 16777216) == 413 ? 1 : 0 in
