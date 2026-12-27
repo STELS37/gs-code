@@ -49,12 +49,13 @@ fn nd_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 // --- Method matching: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH, 0=other ---
 /// Checks whether the HTTP request line starts with the expected method.
 effect(mmap) fn nd_match_method(buf:int, rlen:int) -> int =
-  (rlen >= 4 && nd_ub(buf, 0) == 71 && nd_ub(buf, 1) == 69 && nd_ub(buf, 2) == 84 && nd_ub(buf, 3) == 32) ? 1 :
-  (rlen >= 5 && nd_ub(buf, 0) == 80 && nd_ub(buf, 1) == 79 && nd_ub(buf, 2) == 83 && nd_ub(buf, 3) == 84 && nd_ub(buf, 4) == 32) ? 2 :
-  (rlen >= 4 && nd_ub(buf, 0) == 80 && nd_ub(buf, 1) == 85 && nd_ub(buf, 2) == 84 && nd_ub(buf, 3) == 32) ? 4 :
-  (rlen >= 7 && nd_ub(buf, 0) == 68 && nd_ub(buf, 1) == 69 && nd_ub(buf, 2) == 76 && nd_ub(buf, 3) == 69 && nd_ub(buf, 4) == 84 && nd_ub(buf, 5) == 69 && nd_ub(buf, 6) == 32) ? 8 :
-  (rlen >= 6 && nd_ub(buf, 0) == 80 && nd_ub(buf, 1) == 65 && nd_ub(buf, 2) == 84 && nd_ub(buf, 3) == 67 && nd_ub(buf, 4) == 72 && nd_ub(buf, 5) == 32) ? 16 :
-  (rlen >= 5 && nd_ub(buf, 0) == 72 && nd_ub(buf, 1) == 69 && nd_ub(buf, 2) == 65 && nd_ub(buf, 3) == 68 && nd_ub(buf, 4) == 32) ? 32 : 0;
+  let w = rlen >= 4 ? buf_u64(buf, 0) : 0 in
+  (rlen >= 4 && (w & 4294967295) == 542393671) ? 1 :
+  (rlen >= 5 && (w & 1099511627775) == 138853699408) ? 2 :
+  (rlen >= 4 && (w & 4294967295) == 542397776) ? 4 :
+  (rlen >= 7 && (w & 72057594037927935) == 9083427496936772) ? 8 :
+  (rlen >= 6 && (w & 281474976710655) == 35494739329360) ? 16 :
+  (rlen >= 5 && (w & 1099511627775) == 138584081736) ? 32 : 0;
 
 // --- Find byte in [start, end) -> index or -1 ---
 /// Scans one step for the first occurrence of byte ch in a buffer slice.

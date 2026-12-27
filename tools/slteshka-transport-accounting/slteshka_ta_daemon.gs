@@ -82,12 +82,13 @@ fn ta_check_row_occ(has_row_ver:int, is_locked:int, stale_ver:int) -> int =
 // --- HTTP parsing helpers ---
 /// Compare or query match method.
 effect(mmap) fn ta_match_method(b:int, rlen:int) -> int =
-  (rlen >= 4 && ta_ub(b, 0) == 71 && ta_ub(b, 1) == 69 && ta_ub(b, 2) == 84 && ta_ub(b, 3) == 32) ? 1 :
-  (rlen >= 5 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 79 && ta_ub(b, 2) == 83 && ta_ub(b, 3) == 84 && ta_ub(b, 4) == 32) ? 2 :
-  (rlen >= 4 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 85 && ta_ub(b, 2) == 84 && ta_ub(b, 3) == 32) ? 4 :
-  (rlen >= 7 && ta_ub(b, 0) == 68 && ta_ub(b, 1) == 69 && ta_ub(b, 2) == 76 && ta_ub(b, 3) == 69 && ta_ub(b, 4) == 84 && ta_ub(b, 5) == 69 && ta_ub(b, 6) == 32) ? 8 :
-  (rlen >= 6 && ta_ub(b, 0) == 80 && ta_ub(b, 1) == 65 && ta_ub(b, 2) == 84 && ta_ub(b, 3) == 67 && ta_ub(b, 4) == 72 && ta_ub(b, 5) == 32) ? 16 :
-  (rlen >= 5 && ta_ub(b, 0) == 72 && ta_ub(b, 1) == 69 && ta_ub(b, 2) == 65 && ta_ub(b, 3) == 68 && ta_ub(b, 4) == 32) ? 32 : 0;
+  let w = rlen >= 4 ? buf_u64(b, 0) : 0 in
+  (rlen >= 4 && (w & 4294967295) == 542393671) ? 1 :
+  (rlen >= 5 && (w & 1099511627775) == 138853699408) ? 2 :
+  (rlen >= 4 && (w & 4294967295) == 542397776) ? 4 :
+  (rlen >= 7 && (w & 72057594037927935) == 9083427496936772) ? 8 :
+  (rlen >= 6 && (w & 281474976710655) == 35494739329360) ? 16 :
+  (rlen >= 5 && (w & 1099511627775) == 138584081736) ? 32 : 0;
 
 /// Helper function ta_method_len handling method len.
 fn ta_method_len(m:int) -> int =
