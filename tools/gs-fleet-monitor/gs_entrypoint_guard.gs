@@ -3341,7 +3341,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
            eg_wr64(actx, 16, fbuf) + eg_wr64(actx, 24, st2) in
   let zarg = iterate(eg_da_arg_step, argc > 2 ? argc - 2 : 0, 0, actx) in
   eg_rd64(st2, 32) != 0 ? (
-    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=invalid-args why=unknown-or-incomplete-flag fix=use --disk-admission [--profile <name>] [--proc-root <dir>] [--cpu-online <path>] [--json]\n", 164) in
+    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=invalid-args why=unknown-or-incomplete-flag fix=use --disk-admission [--profile <name>] [--proc-root <dir>] [--cpu-online <path>] [--json]\n", 165) in
     sys_exit(2 + ((zf + zs + za + zarg + we) & 0))
   ) : (
   let prof_ptr = eg_rd64(st2, 0) in
@@ -3350,11 +3350,11 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
   let want_json = eg_rd64(st2, 24) in
   let pid = eg_da_profile_id(prof_ptr, kbuf, sc) in
   pid < 0 ? (
-    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=invalid-profile why=profile-not-allowed fix=use default|recovery|direct|direct-stream|direct-meta|archive-meta|backup-stream|census\n", 159) in
+    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=invalid-profile why=profile-not-allowed fix=use default|recovery|direct|direct-stream|direct-meta|archive-meta|backup-stream|census\n", 158) in
     sys_exit(2 + ((zf + zs + za + zarg + we) & 0))
   ) : (
   (eg_da_bad_path(proc_root, sc) == 1 || eg_da_bad_path(cpu_path, sc) == 1) ? (
-    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=path-traversal why=dotdot-or-empty-path fix=pass-canonical-absolute-path\n", 100) in
+    let we = sys_write(2, "DISK_ADMISSION=BLOCK what=path-traversal why=dotdot-or-empty-path fix=pass-canonical-absolute-path\n", 99) in
     sys_exit(78 + ((zf + zs + za + zarg + we) & 0))
   ) : (
   let zjc = eg_da_join(pbuf, proc_root, rel_cpu, sc) in
@@ -3425,7 +3425,637 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn eg_disk_admission
   sys_exit((blocked == 0 ? 0 : 1) + ((m0 + m1 + zw_hdr + w_c + w_l1 + w_l1v + w_hl + w_hlv + w_cs + w_csv + w_is + w_isv + w_if + w_ifv + w_mf + w_mfv + w_end) & 0))
   ))));
 
-effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, exit_group) fn main() -> int =
+
+// =============================================================================
+// --git-maintenance-gc (project: gs-fleet-monitor / GS-FLEET-SBIN-ZERO-LIBC)
+// Pure-GS zero-libc port of /opt/server-storage-gc/bin/git-maintenance-gc.py
+// (68 L): non-blocking flock (rc=75), round-robin repo selection, in-process
+// direct PSI admission, 3 git maintenance commands (empty envp), atomic state
+// write (tmp + rename), audit JSONL & log append.
+// =============================================================================
+/// Write NUL-terminated literal '--git-maintenance-gc' into buffer p.
+effect(mmap) fn eg_put_f_gmgc(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 103) + eg_sb(p, 3, 105) + eg_sb(p, 4, 116) + eg_sb(p, 5, 45) + eg_sb(p, 6, 109) + eg_sb(p, 7, 97) + eg_sb(p, 8, 105) + eg_sb(p, 9, 110) + eg_sb(p, 10, 116) + eg_sb(p, 11, 101) + eg_sb(p, 12, 110) + eg_sb(p, 13, 97) + eg_sb(p, 14, 110) + eg_sb(p, 15, 99) + eg_sb(p, 16, 101) + eg_sb(p, 17, 45) + eg_sb(p, 18, 103) + eg_sb(p, 19, 99) + eg_sb(p, 20, 0);
+
+/// Write NUL-terminated literal '--dry-run' into buffer p.
+effect(mmap) fn eg_put_gm_dry(p:int) -> int =
+  eg_wr64(p, 0, 8462876649416043821) + eg_sb(p, 8, 110) + eg_sb(p, 9, 0);
+
+/// Write NUL-terminated literal '--repo' into buffer p.
+effect(mmap) fn eg_put_gm_repo(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 114) + eg_sb(p, 3, 101) + eg_sb(p, 4, 112) + eg_sb(p, 5, 111) + eg_sb(p, 6, 0);
+
+/// Write NUL-terminated literal '--state-file' into buffer p.
+effect(mmap) fn eg_put_gm_state(p:int) -> int =
+  eg_wr64(p, 0, 3271148666268888365) + eg_sb(p, 8, 102) + eg_sb(p, 9, 105) + eg_sb(p, 10, 108) + eg_sb(p, 11, 101) + eg_sb(p, 12, 0);
+
+/// Write NUL-terminated literal '--lock-file' into buffer p.
+effect(mmap) fn eg_put_gm_lock(p:int) -> int =
+  eg_wr64(p, 0, 7362659040635923757) + eg_sb(p, 8, 105) + eg_sb(p, 9, 108) + eg_sb(p, 10, 101) + eg_sb(p, 11, 0);
+
+/// Write NUL-terminated literal '--log-file' into buffer p.
+effect(mmap) fn eg_put_gm_log(p:int) -> int =
+  eg_wr64(p, 0, 7594807743881162029) + eg_sb(p, 8, 108) + eg_sb(p, 9, 101) + eg_sb(p, 10, 0);
+
+/// Write NUL-terminated literal '--audit-file' into buffer p.
+effect(mmap) fn eg_put_gm_audit(p:int) -> int =
+  eg_wr64(p, 0, 3275358709192142125) + eg_sb(p, 8, 102) + eg_sb(p, 9, 105) + eg_sb(p, 10, 108) + eg_sb(p, 11, 101) + eg_sb(p, 12, 0);
+
+/// Write NUL-terminated literal '--git-bin' into buffer p.
+effect(mmap) fn eg_put_gm_git(p:int) -> int =
+  eg_wr64(p, 0, 7593681899707903277) + eg_sb(p, 8, 110) + eg_sb(p, 9, 0);
+
+/// Write NUL-terminated literal '--proc-root' into buffer p.
+effect(mmap) fn eg_put_gm_proc(p:int) -> int =
+  eg_wr64(p, 0, 8227341424588238125) + eg_sb(p, 8, 111) + eg_sb(p, 9, 111) + eg_sb(p, 10, 116) + eg_sb(p, 11, 0);
+
+/// Write NUL-terminated literal '--cpu-online' into buffer p.
+effect(mmap) fn eg_put_gm_cpu(p:int) -> int =
+  eg_wr64(p, 0, 7957629049006927149) + eg_sb(p, 8, 108) + eg_sb(p, 9, 105) + eg_sb(p, 10, 110) + eg_sb(p, 11, 101) + eg_sb(p, 12, 0);
+
+/// Write NUL-terminated literal '--json' into buffer p.
+effect(mmap) fn eg_put_gm_json(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 106) + eg_sb(p, 3, 115) + eg_sb(p, 4, 111) + eg_sb(p, 5, 110) + eg_sb(p, 6, 0);
+
+/// Write NUL-terminated literal '/var/lib/server-storage-gc/git-maintenance-gc.json' into buffer p.
+effect(mmap) fn eg_put_gm_def_state(p:int) -> int =
+  eg_wr64(p, 0, 7091318039309809199) + eg_wr64(p, 8, 3274791438451569455) + eg_wr64(p, 16, 3271134372583928947) + eg_wr64(p, 24, 7867072120137671527) + eg_wr64(p, 32, 7953759798937151841) + eg_wr64(p, 40, 8316510666360710499) + eg_sb(p, 48, 111) + eg_sb(p, 49, 110) + eg_sb(p, 50, 0);
+
+/// Write NUL-terminated literal '/var/lock/server-storage-gc-git-maintenance.lock' into buffer p.
+effect(mmap) fn eg_put_gm_def_lock(p:int) -> int =
+  eg_wr64(p, 0, 7165064483208001071) + eg_wr64(p, 8, 8243124926671957867) + eg_wr64(p, 16, 7306916064555987757) + eg_wr64(p, 24, 3275358720869230381) + eg_wr64(p, 32, 7020660419860193645) + eg_wr64(p, 40, 7738151095178191726) + eg_sb(p, 48, 0);
+
+/// Write NUL-terminated literal '/var/log/ops/server-storage-gc/git-maintenance-gc.log' into buffer p.
+effect(mmap) fn eg_put_gm_def_log(p:int) -> int =
+  eg_wr64(p, 0, 7453294859359712815) + eg_wr64(p, 8, 8243121340608966447) + eg_wr64(p, 16, 8245937480771200374) + eg_wr64(p, 24, 7435270804606379873) + eg_wr64(p, 32, 8389759023002252393) + eg_wr64(p, 40, 7434710037586603621) + eg_sb(p, 48, 99) + eg_sb(p, 49, 46) + eg_sb(p, 50, 108) + eg_sb(p, 51, 111) + eg_sb(p, 52, 103) + eg_sb(p, 53, 0);
+
+/// Write NUL-terminated literal '/var/log/ops/server-storage-gc/audit.jsonl' into buffer p.
+effect(mmap) fn eg_put_gm_def_audit(p:int) -> int =
+  eg_wr64(p, 0, 7453294859359712815) + eg_wr64(p, 8, 8243121340608966447) + eg_wr64(p, 16, 8245937480771200374) + eg_wr64(p, 24, 7002925240378812257) + eg_wr64(p, 32, 8030879308285830261) + eg_sb(p, 40, 110) + eg_sb(p, 41, 108) + eg_sb(p, 42, 0);
+
+/// Write NUL-terminated literal '/usr/bin/git' into buffer p.
+effect(mmap) fn eg_put_gm_def_git(p:int) -> int =
+  eg_wr64(p, 0, 7955998172649846063) + eg_sb(p, 8, 47) + eg_sb(p, 9, 103) + eg_sb(p, 10, 105) + eg_sb(p, 11, 116) + eg_sb(p, 12, 0);
+
+/// Write NUL-terminated literal '/proc' into buffer p.
+effect(mmap) fn eg_put_gm_def_proc(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 112) + eg_sb(p, 2, 114) + eg_sb(p, 3, 111) + eg_sb(p, 4, 99) + eg_sb(p, 5, 0);
+
+/// Write NUL-terminated literal '/sys/devices/system/cpu/online' into buffer p.
+effect(mmap) fn eg_put_gm_def_cpu(p:int) -> int =
+  eg_wr64(p, 0, 8531335224086852399) + eg_wr64(p, 8, 8320808434180383593) + eg_wr64(p, 16, 3419763063357531508) + eg_sb(p, 24, 111) + eg_sb(p, 25, 110) + eg_sb(p, 26, 108) + eg_sb(p, 27, 105) + eg_sb(p, 28, 110) + eg_sb(p, 29, 101) + eg_sb(p, 30, 0);
+
+/// Write NUL-terminated literal '/srv/projects/green_chat' into buffer p.
+effect(mmap) fn eg_put_gm_r0(p:int) -> int =
+  eg_wr64(p, 0, 8030604434708001583) + eg_wr64(p, 8, 8243609815845397866) + eg_wr64(p, 16, 8386098757152695653) + eg_sb(p, 24, 0);
+
+/// Write NUL-terminated literal '/srv/projects/vpn' into buffer p.
+effect(mmap) fn eg_put_gm_r1(p:int) -> int =
+  eg_wr64(p, 0, 8030604434708001583) + eg_wr64(p, 8, 8103716752420201834) + eg_sb(p, 16, 110) + eg_sb(p, 17, 0);
+
+/// Write NUL-terminated literal '/srv/projects/slteshka-microservices' into buffer p.
+effect(mmap) fn eg_put_gm_r2(p:int) -> int =
+  eg_wr64(p, 0, 8030604434708001583) + eg_wr64(p, 8, 7814641951338358122) + eg_wr64(p, 16, 7867051238027912564) + eg_wr64(p, 24, 8534995790285923177) + eg_sb(p, 32, 105) + eg_sb(p, 33, 99) + eg_sb(p, 34, 101) + eg_sb(p, 35, 115) + eg_sb(p, 36, 0);
+
+/// Write NUL-terminated literal '/srv/projects/slteshka-backend' into buffer p.
+effect(mmap) fn eg_put_gm_r3(p:int) -> int =
+  eg_wr64(p, 0, 8030604434708001583) + eg_wr64(p, 8, 7814641951338358122) + eg_wr64(p, 16, 7074417703610705268) + eg_sb(p, 24, 97) + eg_sb(p, 25, 99) + eg_sb(p, 26, 107) + eg_sb(p, 27, 101) + eg_sb(p, 28, 110) + eg_sb(p, 29, 100) + eg_sb(p, 30, 0);
+
+/// Write NUL-terminated literal '/srv/projects/slteshka-frontend' into buffer p.
+effect(mmap) fn eg_put_gm_r4(p:int) -> int =
+  eg_wr64(p, 0, 8030604434708001583) + eg_wr64(p, 8, 7814641951338358122) + eg_wr64(p, 16, 7362648079762417012) + eg_wr64(p, 24, 28268879695212402);
+
+/// Write NUL-terminated literal '/srv/projects/clone-manager' into buffer p.
+effect(mmap) fn eg_put_gm_r5(p:int) -> int =
+  eg_wr64(p, 0, 8030604434708001583) + eg_wr64(p, 8, 7810138351710987626) + eg_wr64(p, 16, 7020655990658133615) + eg_sb(p, 24, 103) + eg_sb(p, 25, 101) + eg_sb(p, 26, 114) + eg_sb(p, 27, 0);
+
+/// Write NUL-terminated literal '/.git' into buffer p.
+effect(mmap) fn eg_put_gm_s_gitdir(p:int) -> int =
+  eg_sb(p, 0, 47) + eg_sb(p, 1, 46) + eg_sb(p, 2, 103) + eg_sb(p, 3, 105) + eg_sb(p, 4, 116) + eg_sb(p, 5, 0);
+
+/// Write NUL-terminated literal '"last_repo":"' into buffer p.
+effect(mmap) fn eg_put_gm_s_lastkey(p:int) -> int =
+  eg_wr64(p, 0, 7310010098932345890) + eg_sb(p, 8, 112) + eg_sb(p, 9, 111) + eg_sb(p, 10, 34) + eg_sb(p, 11, 58) + eg_sb(p, 12, 34) + eg_sb(p, 13, 0);
+
+/// Write NUL-terminated literal '.tmp' into buffer p.
+effect(mmap) fn eg_put_gm_s_tmpsuf(p:int) -> int =
+  eg_sb(p, 0, 46) + eg_sb(p, 1, 116) + eg_sb(p, 2, 109) + eg_sb(p, 3, 112) + eg_sb(p, 4, 0);
+
+/// Write NUL-terminated literal '/pressure/cpu' into buffer p.
+effect(mmap) fn eg_put_gm_s_pcpu(p:int) -> int =
+  eg_wr64(p, 0, 8247625232059363375) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 99) + eg_sb(p, 11, 112) + eg_sb(p, 12, 117) + eg_sb(p, 13, 0);
+
+/// Write NUL-terminated literal '/pressure/io' into buffer p.
+effect(mmap) fn eg_put_gm_s_pio(p:int) -> int =
+  eg_wr64(p, 0, 8247625232059363375) + eg_sb(p, 8, 101) + eg_sb(p, 9, 47) + eg_sb(p, 10, 105) + eg_sb(p, 11, 111) + eg_sb(p, 12, 0);
+
+/// Write NUL-terminated literal '/pressure/memory' into buffer p.
+effect(mmap) fn eg_put_gm_s_pmem(p:int) -> int =
+  eg_wr64(p, 0, 8247625232059363375) + eg_wr64(p, 8, 8751179541578067813) + eg_sb(p, 16, 0);
+
+/// Write NUL-terminated literal 'some avg10=' into buffer p.
+effect(mmap) fn eg_put_gm_s_some(p:int) -> int =
+  eg_wr64(p, 0, 7455253024926953331) + eg_sb(p, 8, 49) + eg_sb(p, 9, 48) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
+
+/// Write NUL-terminated literal 'full avg10=' into buffer p.
+effect(mmap) fn eg_put_gm_s_full(p:int) -> int =
+  eg_wr64(p, 0, 7455253025044329830) + eg_sb(p, 8, 49) + eg_sb(p, 9, 48) + eg_sb(p, 10, 61) + eg_sb(p, 11, 0);
+
+/// Write NUL-terminated literal '-C' into buffer p.
+effect(mmap) fn eg_put_gm_a_C(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 67) + eg_sb(p, 2, 0);
+
+/// Write NUL-terminated literal '-c' into buffer p.
+effect(mmap) fn eg_put_gm_a_c(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 99) + eg_sb(p, 2, 0);
+
+/// Write NUL-terminated literal 'worktree' into buffer p.
+effect(mmap) fn eg_put_gm_a_wt(p:int) -> int =
+  eg_wr64(p, 0, 7306371814822932343) + eg_sb(p, 8, 0);
+
+/// Write NUL-terminated literal 'prune' into buffer p.
+effect(mmap) fn eg_put_gm_a_prune(p:int) -> int =
+  eg_sb(p, 0, 112) + eg_sb(p, 1, 114) + eg_sb(p, 2, 117) + eg_sb(p, 3, 110) + eg_sb(p, 4, 101) + eg_sb(p, 5, 0);
+
+/// Write NUL-terminated literal '--expire=14.days.ago' into buffer p.
+effect(mmap) fn eg_put_gm_a_exp14(p:int) -> int =
+  eg_wr64(p, 0, 7310021076952886573) + eg_wr64(p, 8, 8320788869443498301) + eg_sb(p, 16, 46) + eg_sb(p, 17, 97) + eg_sb(p, 18, 103) + eg_sb(p, 19, 111) + eg_sb(p, 20, 0);
+
+/// Write NUL-terminated literal 'reflog' into buffer p.
+effect(mmap) fn eg_put_gm_a_rf(p:int) -> int =
+  eg_sb(p, 0, 114) + eg_sb(p, 1, 101) + eg_sb(p, 2, 102) + eg_sb(p, 3, 108) + eg_sb(p, 4, 111) + eg_sb(p, 5, 103) + eg_sb(p, 6, 0);
+
+/// Write NUL-terminated literal 'expire' into buffer p.
+effect(mmap) fn eg_put_gm_a_expire(p:int) -> int =
+  eg_sb(p, 0, 101) + eg_sb(p, 1, 120) + eg_sb(p, 2, 112) + eg_sb(p, 3, 105) + eg_sb(p, 4, 114) + eg_sb(p, 5, 101) + eg_sb(p, 6, 0);
+
+/// Write NUL-terminated literal '--expire=30.days.ago' into buffer p.
+effect(mmap) fn eg_put_gm_a_exp30(p:int) -> int =
+  eg_wr64(p, 0, 7310021076952886573) + eg_wr64(p, 8, 8320788869443236669) + eg_sb(p, 16, 46) + eg_sb(p, 17, 97) + eg_sb(p, 18, 103) + eg_sb(p, 19, 111) + eg_sb(p, 20, 0);
+
+/// Write NUL-terminated literal '--expire-unreachable=14.days.ago' into buffer p.
+effect(mmap) fn eg_put_gm_a_expu14(p:int) -> int =
+  eg_wr64(p, 0, 7310021076952886573) + eg_wr64(p, 8, 7521962890978293037) + eg_wr64(p, 16, 3329340164298007137) + eg_wr64(p, 24, 8027491712944922980) + eg_sb(p, 32, 0);
+
+/// Write NUL-terminated literal '--all' into buffer p.
+effect(mmap) fn eg_put_gm_a_all(p:int) -> int =
+  eg_sb(p, 0, 45) + eg_sb(p, 1, 45) + eg_sb(p, 2, 97) + eg_sb(p, 3, 108) + eg_sb(p, 4, 108) + eg_sb(p, 5, 0);
+
+/// Write NUL-terminated literal 'pack.threads=1' into buffer p.
+effect(mmap) fn eg_put_gm_a_pt1(p:int) -> int =
+  eg_wr64(p, 0, 8243966860620685680) + eg_sb(p, 8, 101) + eg_sb(p, 9, 97) + eg_sb(p, 10, 100) + eg_sb(p, 11, 115) + eg_sb(p, 12, 61) + eg_sb(p, 13, 49) + eg_sb(p, 14, 0);
+
+/// Write NUL-terminated literal 'pack.windowMemory=128m' into buffer p.
+effect(mmap) fn eg_put_gm_a_pwm(p:int) -> int =
+  eg_wr64(p, 0, 7956021257980567920) + eg_wr64(p, 8, 8245929724597464932) + eg_sb(p, 16, 121) + eg_sb(p, 17, 61) + eg_sb(p, 18, 49) + eg_sb(p, 19, 50) + eg_sb(p, 20, 56) + eg_sb(p, 21, 109) + eg_sb(p, 22, 0);
+
+/// Write NUL-terminated literal 'pack.deltaCacheSize=64m' into buffer p.
+effect(mmap) fn eg_put_gm_a_pdc(p:int) -> int =
+  eg_wr64(p, 0, 7810759279276941680) + eg_wr64(p, 8, 6009324053838651764) + eg_wr64(p, 16, 30738180024400489);
+
+/// Write NUL-terminated literal 'gc' into buffer p.
+effect(mmap) fn eg_put_gm_a_gc(p:int) -> int =
+  eg_sb(p, 0, 103) + eg_sb(p, 1, 99) + eg_sb(p, 2, 0);
+
+/// Write NUL-terminated literal '--prune=14.days.ago' into buffer p.
+effect(mmap) fn eg_put_gm_a_gcp(p:int) -> int =
+  eg_wr64(p, 0, 4424063659671563565) + eg_wr64(p, 8, 3347152407265948721) + eg_sb(p, 16, 97) + eg_sb(p, 17, 103) + eg_sb(p, 18, 111) + eg_sb(p, 19, 0);
+
+/// Write raw bytes (len=22) into buffer p.
+effect(mmap) fn eg_put_gm_j0(p:int) -> int =
+  eg_wr64(p, 0, 7020378893159965307) + eg_wr64(p, 8, 7022364309584951842) + eg_sb(p, 16, 116) + eg_sb(p, 17, 117) + eg_sb(p, 18, 115) + eg_sb(p, 19, 34) + eg_sb(p, 20, 58) + eg_sb(p, 21, 34);
+
+/// Write raw bytes (len=10) into buffer p.
+effect(mmap) fn eg_put_gm_j1(p:int) -> int =
+  eg_wr64(p, 0, 2481325500713282594) + eg_sb(p, 8, 58) + eg_sb(p, 9, 34);
+
+/// Write raw bytes (len=15) into buffer p.
+effect(mmap) fn eg_put_gm_j2(p:int) -> int =
+  eg_wr64(p, 0, 6878249393164790818) + eg_sb(p, 8, 114) + eg_sb(p, 9, 101) + eg_sb(p, 10, 112) + eg_sb(p, 11, 111) + eg_sb(p, 12, 34) + eg_sb(p, 13, 58) + eg_sb(p, 14, 34);
+
+/// Write raw bytes (len=3) into buffer p.
+effect(mmap) fn eg_put_gm_j3(p:int) -> int =
+  eg_sb(p, 0, 34) + eg_sb(p, 1, 125) + eg_sb(p, 2, 10);
+
+/// Write raw bytes (len=2) into buffer p.
+effect(mmap) fn eg_put_gm_st_ok(p:int) -> int =
+  eg_sb(p, 0, 111) + eg_sb(p, 1, 107);
+
+/// Write raw bytes (len=8) into buffer p.
+effect(mmap) fn eg_put_gm_st_nr(p:int) -> int =
+  eg_wr64(p, 0, 8317990617786183534);
+
+/// Write raw bytes (len=17) into buffer p.
+effect(mmap) fn eg_put_gm_st_dp(p:int) -> int =
+  eg_wr64(p, 0, 7234314212093617508) + eg_wr64(p, 8, 8247625232059363373) + eg_sb(p, 16, 101);
+
+/// Write raw bytes (len=7) into buffer p.
+effect(mmap) fn eg_put_gm_st_dr(p:int) -> int =
+  eg_sb(p, 0, 100) + eg_sb(p, 1, 114) + eg_sb(p, 2, 121) + eg_sb(p, 3, 45) + eg_sb(p, 4, 114) + eg_sb(p, 5, 117) + eg_sb(p, 6, 110);
+
+/// Write raw bytes (len=21) into buffer p.
+effect(mmap) fn eg_put_gm_st_wp(p:int) -> int =
+  eg_wr64(p, 0, 7306371814822932343) + eg_wr64(p, 8, 7362652490911871021) + eg_sb(p, 16, 97) + eg_sb(p, 17, 105) + eg_sb(p, 18, 108) + eg_sb(p, 19, 101) + eg_sb(p, 20, 100);
+
+/// Write raw bytes (len=20) into buffer p.
+effect(mmap) fn eg_put_gm_st_re(p:int) -> int =
+  eg_wr64(p, 0, 7290597100040381810) + eg_wr64(p, 8, 7018346983037956216) + eg_sb(p, 16, 105) + eg_sb(p, 17, 108) + eg_sb(p, 18, 101) + eg_sb(p, 19, 100);
+
+/// Write raw bytes (len=13) into buffer p.
+effect(mmap) fn eg_put_gm_st_gc(p:int) -> int =
+  eg_wr64(p, 0, 7362650260616014183) + eg_sb(p, 8, 97) + eg_sb(p, 9, 105) + eg_sb(p, 10, 108) + eg_sb(p, 11, 101) + eg_sb(p, 12, 100);
+
+/// Compare two NUL-terminated strings lexicographically (up to 256 bytes).
+/// Lexicographic strcmp step for NUL-terminated C strings (acc: 0=eq, 1=gt, 2=lt, 3=done-eq).
+effect(mmap) fn eg_gm_cstr_cmp_step(acc:int, i:int, cfg:int) -> int =
+  acc != 0 ? acc : (
+    let a = eg_rd64(cfg, 0) in
+    let b = eg_rd64(cfg, 8) in
+    let ca = eg_ub(a, i) in
+    let cb = eg_ub(b, i) in
+    ca < cb ? 2 : (ca > cb ? 1 : (ca == 0 ? 3 : 0)));
+
+effect(mmap) fn eg_gm_cstr_cmp(a:int, b:int, st:int, cfg:int) -> int =
+  let z0 = eg_wr64(cfg, 0, a) + eg_wr64(cfg, 8, b) in
+  let r = iterate(eg_gm_cstr_cmp_step, 256, 0, cfg) in
+  (r == 1 ? 1 : (r == 2 ? (0 - 1) : 0)) + ((st + z0) & 0);
+
+/// Exact 13-byte match helper for '"last_repo":"' key (zero recursion, two u64 loads).
+effect(mmap) fn eg_gm_match_rec(a:int, b:int, i:int, n:int) -> int =
+  (eg_rd64(a, 0) == eg_rd64(b, 0) && eg_rd64(a, 5) == eg_rd64(b, 5)) ? 1 + ((i + n) & 0) : 0 + ((i + n) & 0);
+
+/// Scan buf[0..blen) for '"last_repo":"' and copy value up to '"' into out. Returns length (0 if missing).
+effect(mmap) fn eg_gm_extract_last_step(st:int, i:int, cfg:int) -> int =
+  eg_rd64(st, 0) != 0 ? st : (
+    let buf = eg_rd64(cfg, 0) in
+    let blen = eg_rd64(cfg, 8) in
+    let key = eg_rd64(cfg, 16) in
+    let mcfg = eg_rd64(cfg, 24) in
+    i + 14 >= blen ? st : (
+      let ok = eg_gm_match_rec(buf + i, key, 0, 13) in
+      ok == 1 ? (let z = eg_wr64(st, 0, 1) + eg_wr64(st, 8, i + 13) in st + ((mcfg + z) & 0)) : st + (mcfg & 0)));
+
+/// Copy value bytes up to '"' or NUL into out.
+effect(mmap) fn eg_gm_copy_val_step(st:int, i:int, cfg:int) -> int =
+  eg_rd64(st, 0) != 0 ? st : (
+    let src = eg_rd64(cfg, 0) in
+    let dst = eg_rd64(cfg, 8) in
+    let lim = eg_rd64(cfg, 16) in
+    i >= lim ? (let z = eg_wr64(st, 0, 1) + eg_sb(dst, i, 0) + eg_wr64(st, 8, i) in st + (z & 0)) : (
+      let c = eg_ub(src, i) in
+      (c == 34 || c == 0 || c == 10) ? (let z = eg_wr64(st, 0, 1) + eg_sb(dst, i, 0) + eg_wr64(st, 8, i) in st + (z & 0)) : (
+        let z = eg_sb(dst, i, c) in st + (z & 0))));
+
+/// Extract last_repo from state JSON buffer into out (max 240 B).
+effect(mmap) fn eg_gm_extract_last(buf:int, blen:int, key:int, out:int, st:int, cfg:int, mcfg:int) -> int =
+  let z0 = eg_sb(out, 0, 0) + eg_wr64(st, 0, 0) + eg_wr64(st, 8, 0) +
+           eg_wr64(cfg, 0, buf) + eg_wr64(cfg, 8, blen) + eg_wr64(cfg, 16, key) + eg_wr64(cfg, 24, mcfg) in
+  let z1 = iterate(eg_gm_extract_last_step, 512, st, cfg) in
+  eg_rd64(st, 0) == 0 ? 0 + ((z0 + z1) & 0) : (
+    let pos = eg_rd64(st, 8) in
+    let z2 = eg_wr64(st, 0, 0) + eg_wr64(st, 8, 0) +
+             eg_wr64(cfg, 0, buf + pos) + eg_wr64(cfg, 8, out) + eg_wr64(cfg, 16, blen - pos) in
+    let z3 = iterate(eg_gm_copy_val_step, 240, st, cfg) in
+    eg_rd64(st, 8) + ((z0 + z1 + z2 + z3) & 0));
+
+/// Check whether <repo>/.git exists (openat directory O_RDONLY|O_DIRECTORY=65536).
+effect(mmap, fs_ro, openat, close) fn eg_gm_has_git(repo:int, sgit:int, jbuf:int, sc:int) -> int =
+  let z = eg_da_join(jbuf, repo, sgit, sc) in
+  let fd = sys_openat(0 - 100, jbuf, 0, 0) in
+  fd < 0 ? 0 + (z & 0) : (let zc = sys_close(fd) in 1 + ((z + zc) & 0));
+
+/// Read up to 4096 bytes of file into buf, NUL-terminate. Returns bytes read or -1 on open failure.
+effect(mmap, fs_ro, openat, read, close) fn eg_gm_read_small(path:int, buf:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? 0 - 1 : (
+    let n = sys_read(fd, buf, 4095) in
+    let zc = sys_close(fd) in
+    let cl = n < 0 ? 0 : n in
+    let zn = eg_sb(buf, cl, 0) in
+    cl + ((zc + zn) & 0));
+
+/// Write exact buf[0..blen) to path atomically via path+".tmp" + rename (mode 0600=384).
+effect(mmap, fs_rw, openat, write, close, rename) fn eg_gm_atomic_write(path:int, buf:int, blen:int, tmpbuf:int, tmpsuf:int, sc:int) -> int =
+  let zj = eg_da_join(tmpbuf, path, tmpsuf, sc) in
+  let fd = sys_openat(0 - 100, tmpbuf, 577, 384) in
+  fd < 0 ? 0 - 1 + (zj & 0) : (
+    let w = sys_write(fd, buf, blen) in
+    let zc = sys_close(fd) in
+    w != blen ? 0 - 2 + ((zj + zc) & 0) : (
+      let rr = sys_rename(tmpbuf, path) in
+      rr == 0 ? 0 + ((zj + zc) & 0) : 0 - 3 + ((zj + zc) & 0)));
+
+/// Append exact buf[0..blen) to path (O_WRONLY|O_CREAT|O_APPEND=1089, mode 0600=384).
+effect(mmap, fs_rw, openat, write, close) fn eg_gm_append(path:int, buf:int, blen:int) -> int =
+  let fd = sys_openat(0 - 100, path, 1089, 384) in
+  fd < 0 ? 0 - 1 : (
+    let w = sys_write(fd, buf, blen) in
+    let zc = sys_close(fd) in
+    w == blen ? 0 + (zc & 0) : 0 - 2 + (zc & 0));
+
+/// Fork + execve(path, argv, empty_envp) + wait4; returns exit code (0..255) or 127 on exec fail.
+effect(mmap, proc, exit_group) fn eg_gm_run_cmd(path:int, argv:int, envp:int, wstat:int) -> int =
+  let pid = sys_fork() in
+  pid < 0 ? 127 : (
+    pid == 0 ? (
+      let rc = sys_execve(path, argv, envp) in
+      sys_exit(127 + (rc & 0))
+    ) : (
+      let wr = sys_wait4(pid, wstat, 0, 0) in
+      wr < 0 ? 127 : (
+        let st = eg_rd64(wstat, 0) & 65535 in
+        (st & 127) != 0 ? 128 + (st & 127) : ((st >> 8) & 255))));
+
+/// Build single-line JSON string into out. Returns byte length.
+effect(mmap) fn eg_gm_build_json(out:int, st:int, slen:int, rp:int, lr:int, sc:int) -> int =
+  let p0 = eg_put_gm_j0(out) in
+  let z1 = eg_copy_bytes(out + 22, st, slen, sc) in
+  let o1 = 22 + slen in
+  let z2 = eg_put_gm_j1(out + o1) in
+  let o2 = o1 + 10 in
+  let rlen = eg_cstr_len(rp, 240) in
+  let z3 = eg_copy_bytes(out + o2, rp, rlen, sc) in
+  let o3 = o2 + rlen in
+  let z4 = eg_put_gm_j2(out + o3) in
+  let o4 = o3 + 15 in
+  let lren = eg_cstr_len(lr, 240) in
+  let z5 = eg_copy_bytes(out + o4, lr, lren, sc) in
+  let o5 = o4 + lren in
+  let z6 = eg_put_gm_j3(out + o5) in
+  o5 + 3 + ((p0 + z1 + z2 + z3 + z4 + z5 + z6) & 0);
+
+/// Parse CLI args for --git-maintenance-gc (strict NUL-terminated match, fail-closed rc=2 / rc=78).
+effect(mmap, write, exit_group) fn eg_gm_arg_step(acc:int, i:int, ctx:int) -> int =
+  let argc = eg_rd64(ctx, 0) in
+  let idx = i + 2 in
+  idx >= argc ? acc : (
+    eg_rd64(ctx, 8) == 1 ? (let z = eg_wr64(ctx, 8, 0) in acc + (z & 0)) : (
+      let ap = cli_argv_ptr(idx) in
+      let sc = eg_rd64(ctx, 16) in
+      let fl = eg_rd64(ctx, 24) in
+      let is_dry = eg_cstr_eq(ap, fl, 32, sc) in
+      let is_repo = eg_cstr_eq(ap, fl + 32, 32, sc) in
+      let is_st = eg_cstr_eq(ap, fl + 64, 32, sc) in
+      let is_lk = eg_cstr_eq(ap, fl + 96, 32, sc) in
+      let is_lg = eg_cstr_eq(ap, fl + 128, 32, sc) in
+      let is_au = eg_cstr_eq(ap, fl + 160, 32, sc) in
+      let is_gt = eg_cstr_eq(ap, fl + 192, 32, sc) in
+      let is_pr = eg_cstr_eq(ap, fl + 224, 32, sc) in
+      let is_cp = eg_cstr_eq(ap, fl + 256, 32, sc) in
+      let is_js = eg_cstr_eq(ap, fl + 288, 32, sc) in
+      is_dry == 1 ? (let z = eg_wr64(ctx, 32, 1) in acc + (z & 0)) :
+      is_js == 1 ? (let z = eg_wr64(ctx, 40, 1) in acc + (z & 0)) :
+      (is_repo == 1 || is_st == 1 || is_lk == 1 || is_lg == 1 || is_au == 1 || is_gt == 1 || is_pr == 1 || is_cp == 1) ? (
+        idx + 1 >= argc ? (
+          let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR what=missing_arg why=flag_requires_value fix=supply_flag_value\n", 87) in
+          sys_exit(2 + (we & 0))
+        ) : (
+          let vp = cli_argv_ptr(idx + 1) in
+          eg_da_bad_path(vp, sc) == 1 ? (
+            let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR what=bad_path why=traversal_or_empty fix=use_clean_abs_path\n", 84) in
+            sys_exit(78 + (we & 0))
+          ) : (
+            let slot = is_repo == 1 ? 48 : is_st == 1 ? 56 : is_lk == 1 ? 64 : is_lg == 1 ? 72 : is_au == 1 ? 80 : is_gt == 1 ? 88 : is_pr == 1 ? 96 : 104 in
+            let z = eg_wr64(ctx, slot, vp) + eg_wr64(ctx, 8, 1) in
+            acc + (z & 0)))
+      ) : (
+        let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR what=invalid_args why=unknown_gmgc_flag fix=check_help\n", 79) in
+        sys_exit(2 + (we & 0)))));
+
+/// Check direct-profile PSI admission in-process (cpu_some<=50, io_some<=25, io_full<=5, mem_full<=2).
+/// Returns 1 if admitted, 0 if blocked by pressure, -1 if telemetry missing/unreadable.
+effect(mmap, fs_ro, openat, read, close) fn eg_gm_check_admit(proc_p:int, sbuf:int, rbuf:int, sc:int, lcfg:int, pcfg:int, jbuf:int) -> int =
+  let z1 = eg_da_join(jbuf, proc_p, sbuf + 0, sc) in
+  let n1 = eg_gm_read_small(jbuf, rbuf) in
+  n1 < 0 ? 0 - 1 + (z1 & 0) : (
+    let cs = eg_da_psi_val(rbuf, n1, sbuf + 96, 11, lcfg, sc, pcfg) in
+    let z2 = eg_da_join(jbuf, proc_p, sbuf + 32, sc) in
+    let n2 = eg_gm_read_small(jbuf, rbuf) in
+    n2 < 0 ? 0 - 1 + ((z1 + z2) & 0) : (
+      let ios = eg_da_psi_val(rbuf, n2, sbuf + 96, 11, lcfg, sc, pcfg) in
+      let iof = eg_da_psi_val(rbuf, n2, sbuf + 128, 11, lcfg, sc, pcfg) in
+      let z3 = eg_da_join(jbuf, proc_p, sbuf + 64, sc) in
+      let n3 = eg_gm_read_small(jbuf, rbuf) in
+      n3 < 0 ? 0 - 1 + ((z1 + z2 + z3) & 0) : (
+        let mf = eg_da_psi_val(rbuf, n3, sbuf + 128, 11, lcfg, sc, pcfg) in
+        (cs < 0 || ios < 0 || iof < 0 || mf < 0) ? 0 - 1 + ((z1 + z2 + z3) & 0) : (
+          (cs <= 5000 && ios <= 2500 && iof <= 500 && mf <= 200) ? 1 : 0))));
+
+/// Round-robin candidate selector over up to 6 repos.
+effect(mmap, fs_ro, openat, close) fn eg_gm_pick_step(st:int, i:int, cfg:int) -> int =
+  let rptr = eg_rd64(cfg, 0) + (i * 64) in
+  let last = eg_rd64(cfg, 8) in
+  let sgit = eg_rd64(cfg, 16) in
+  let jbuf = eg_rd64(cfg, 24) in
+  let sc = eg_rd64(cfg, 32) in
+  let cst = eg_rd64(cfg, 40) in
+  let ccfg = eg_rd64(cfg, 48) in
+  let nrepos = eg_rd64(cfg, 56) in
+  i >= nrepos ? st : (
+    eg_gm_has_git(rptr, sgit, jbuf, sc) == 0 ? st : (
+      let zf = eg_rd64(st, 0) == 0 ? (eg_wr64(st, 0, 1) + eg_wr64(st, 8, rptr)) : 0 in
+      let cmp = eg_gm_cstr_cmp(rptr, last, cst, ccfg) in
+      (eg_rd64(st, 16) == 0 && cmp > 0) ? (let z = eg_wr64(st, 16, 1) + eg_wr64(st, 24, rptr) in st + ((zf + z) & 0)) : st + (zf & 0)));
+
+/// Initialize --git-maintenance-gc flags, defaults, PSI needles, and parse CLI args.
+effect(mmap, write, exit_group) fn eg_gm_setup_ctx(mem:int, argc:int) -> int =
+  let sc = mem + 80 in
+  let ctx = mem + 410000 in
+  let fl = mem + 410256 in
+  let defs = mem + 410640 in
+  let sbuf = mem + 411648 in
+  let zf = eg_put_gm_dry(fl) + eg_put_gm_repo(fl + 32) + eg_put_gm_state(fl + 64) +
+           eg_put_gm_lock(fl + 96) + eg_put_gm_log(fl + 128) + eg_put_gm_audit(fl + 160) +
+           eg_put_gm_git(fl + 192) + eg_put_gm_proc(fl + 224) + eg_put_gm_cpu(fl + 256) +
+           eg_put_gm_json(fl + 288) in
+  let zd = eg_put_gm_def_state(defs) + eg_put_gm_def_lock(defs + 64) +
+           eg_put_gm_def_log(defs + 128) + eg_put_gm_def_audit(defs + 192) +
+           eg_put_gm_def_git(defs + 256) + eg_put_gm_def_proc(defs + 320) +
+           eg_put_gm_def_cpu(defs + 384) + eg_put_gm_s_gitdir(defs + 448) +
+           eg_put_gm_s_lastkey(defs + 480) + eg_put_gm_s_tmpsuf(defs + 512) in
+  let zs = eg_put_gm_s_pcpu(sbuf) + eg_put_gm_s_pio(sbuf + 32) + eg_put_gm_s_pmem(sbuf + 64) +
+           eg_put_gm_s_some(sbuf + 96) + eg_put_gm_s_full(sbuf + 128) in
+  let zc0 = eg_wr64(ctx, 0, argc) + eg_wr64(ctx, 8, 0) + eg_wr64(ctx, 16, sc) + eg_wr64(ctx, 24, fl) +
+            eg_wr64(ctx, 32, 0) + eg_wr64(ctx, 40, 0) + eg_wr64(ctx, 48, 0) +
+            eg_wr64(ctx, 56, defs) + eg_wr64(ctx, 64, defs + 64) + eg_wr64(ctx, 72, defs + 128) +
+            eg_wr64(ctx, 80, defs + 192) + eg_wr64(ctx, 88, defs + 256) +
+            eg_wr64(ctx, 96, defs + 320) + eg_wr64(ctx, 104, defs + 384) in
+  let zpa = iterate(eg_gm_arg_step, 64, 0, ctx) in
+  (zf + zd + zs + zc0 + zpa) & 0;
+
+/// Execute git worktree prune, reflog expire, and gc for the selected repo.
+effect(mmap, fs_rw, fs_ro, openat, read, write, close, rename, proc, exit_group) fn eg_gm_run_all(mem:int, picked:int, last:int, state_p:int, log_p:int, audit_p:int, git_p:int, lfd:int, sc:int) -> int =
+  let defs = mem + 410640 in
+  let out = mem + 417024 in
+  let tmpbuf = mem + 417664 in
+  let argv = mem + 418200 in
+  let envp = mem + 418400 in
+  let wstat = mem + 418432 in
+  let args = mem + 418500 in
+  let stbuf = mem + 419400 in
+  // Build git arg strings & empty envp
+  let za = eg_put_gm_a_C(args) + eg_put_gm_a_c(args + 16) + eg_put_gm_a_wt(args + 32) +
+           eg_put_gm_a_prune(args + 64) + eg_put_gm_a_exp14(args + 96) +
+           eg_put_gm_a_rf(args + 128) + eg_put_gm_a_expire(args + 160) +
+           eg_put_gm_a_exp30(args + 192) + eg_put_gm_a_expu14(args + 224) +
+           eg_put_gm_a_all(args + 272) + eg_put_gm_a_pt1(args + 304) +
+           eg_put_gm_a_pwm(args + 336) + eg_put_gm_a_pdc(args + 368) +
+           eg_put_gm_a_gc(args + 400) + eg_put_gm_a_gcp(args + 432) + eg_wr64(envp, 0, 0) in
+  // Cmd 1: git -C <repo> worktree prune --expire=14.days.ago
+  let z1 = eg_wr64(argv, 0, git_p) + eg_wr64(argv, 8, args) + eg_wr64(argv, 16, picked) +
+           eg_wr64(argv, 24, args + 32) + eg_wr64(argv, 32, args + 64) +
+           eg_wr64(argv, 40, args + 96) + eg_wr64(argv, 48, 0) in
+  let rc1 = eg_gm_run_cmd(git_p, argv, envp, wstat) in
+  rc1 != 0 ? (
+    let zs0 = eg_put_gm_st_wp(stbuf) in
+    let jlen = eg_gm_build_json(out, stbuf, 21, picked, last, sc) in
+    let zw1 = sys_write(1, out, jlen) in
+    let zws = eg_gm_atomic_write(state_p, out, jlen, tmpbuf, defs + 512, sc) in
+    let zwl = eg_gm_append(log_p, out, jlen) in
+    let zwa = eg_gm_append(audit_p, out, jlen) in
+    let zcl = sys_close(lfd) in
+    sys_exit(1 + ((za + z1 + zs0 + zw1 + zws + zwl + zwa + zcl) & 0))
+  ) : (
+  // Cmd 2: git -C <repo> reflog expire --expire=30.days.ago --expire-unreachable=14.days.ago --all
+  let z2 = eg_wr64(argv, 0, git_p) + eg_wr64(argv, 8, args) + eg_wr64(argv, 16, picked) +
+           eg_wr64(argv, 24, args + 128) + eg_wr64(argv, 32, args + 160) +
+           eg_wr64(argv, 40, args + 192) + eg_wr64(argv, 48, args + 224) +
+           eg_wr64(argv, 56, args + 272) + eg_wr64(argv, 64, 0) in
+  let rc2 = eg_gm_run_cmd(git_p, argv, envp, wstat) in
+  rc2 != 0 ? (
+    let zs0 = eg_put_gm_st_re(stbuf) in
+    let jlen = eg_gm_build_json(out, stbuf, 20, picked, last, sc) in
+    let zw1 = sys_write(1, out, jlen) in
+    let zws = eg_gm_atomic_write(state_p, out, jlen, tmpbuf, defs + 512, sc) in
+    let zwl = eg_gm_append(log_p, out, jlen) in
+    let zwa = eg_gm_append(audit_p, out, jlen) in
+    let zcl = sys_close(lfd) in
+    sys_exit(1 + ((z2 + zs0 + zw1 + zws + zwl + zwa + zcl) & 0))
+  ) : (
+  // Cmd 3: git -c pack.threads=1 -c pack.windowMemory=128m -c pack.deltaCacheSize=64m -C <repo> gc --prune=14.days.ago
+  let z3 = eg_wr64(argv, 0, git_p) + eg_wr64(argv, 8, args + 16) + eg_wr64(argv, 16, args + 304) +
+           eg_wr64(argv, 24, args + 16) + eg_wr64(argv, 32, args + 336) +
+           eg_wr64(argv, 40, args + 16) + eg_wr64(argv, 48, args + 368) +
+           eg_wr64(argv, 56, args) + eg_wr64(argv, 64, picked) +
+           eg_wr64(argv, 72, args + 400) + eg_wr64(argv, 80, args + 432) + eg_wr64(argv, 88, 0) in
+  let rc3 = eg_gm_run_cmd(git_p, argv, envp, wstat) in
+  rc3 != 0 ? (
+    let zs0 = eg_put_gm_st_gc(stbuf) in
+    let jlen = eg_gm_build_json(out, stbuf, 13, picked, last, sc) in
+    let zw1 = sys_write(1, out, jlen) in
+    let zws = eg_gm_atomic_write(state_p, out, jlen, tmpbuf, defs + 512, sc) in
+    let zwl = eg_gm_append(log_p, out, jlen) in
+    let zwa = eg_gm_append(audit_p, out, jlen) in
+    let zcl = sys_close(lfd) in
+    sys_exit(1 + ((z3 + zs0 + zw1 + zws + zwl + zwa + zcl) & 0))
+  ) : (
+  let zs0 = eg_put_gm_st_ok(stbuf) in
+  let jlen = eg_gm_build_json(out, stbuf, 2, picked, picked, sc) in
+  let zw1 = sys_write(1, out, jlen) in
+  let zws = eg_gm_atomic_write(state_p, out, jlen, tmpbuf, defs + 512, sc) in
+  let zwl = eg_gm_append(log_p, out, jlen) in
+  let zwa = eg_gm_append(audit_p, out, jlen) in
+  let zcl = sys_close(lfd) in
+  sys_exit(0 + ((zs0 + zw1 + zws + zwl + zwa + zcl) & 0)))));
+
+/// Entry point for --git-maintenance-gc (project: gs-fleet-monitor / GS-FLEET-SBIN-ZERO-LIBC).
+effect(mmap, fs_rw, fs_ro, openat, read, write, close, rename, proc, exit_group) fn eg_git_maintenance_gc(mem:int) -> int =
+  let argc = cli_argc() in
+  let sc = mem + 80 in
+  let lcfg = mem + 128 in
+  let ctx = mem + 410000 in
+  let fl = mem + 410256 in
+  let defs = mem + 410640 in
+  let repos = mem + 411200 in
+  let sbuf = mem + 411648 in
+  let rbuf = mem + 412000 in
+  let jbuf = mem + 416128 in
+  let last = mem + 416640 in
+  let out = mem + 417024 in
+  let tmpbuf = mem + 417664 in
+  let argv = mem + 418200 in
+  let envp = mem + 418400 in
+  let wstat = mem + 418432 in
+  let args = mem + 418500 in
+  let pcfg = mem + 419200 in
+  let pstat = mem + 419328 in
+  let stbuf = mem + 419400 in
+  let zf = eg_gm_setup_ctx(mem, argc) in
+  let zd = 0 in let zs = 0 in let zc0 = 0 in let zpa = 0 in
+  let is_dry = eg_rd64(ctx, 32) in
+  let ov_repo = eg_rd64(ctx, 48) in
+  let state_p = eg_rd64(ctx, 56) in
+  let lock_p = eg_rd64(ctx, 64) in
+  let log_p = eg_rd64(ctx, 72) in
+  let audit_p = eg_rd64(ctx, 80) in
+  let git_p = eg_rd64(ctx, 88) in
+  let proc_p = eg_rd64(ctx, 96) in
+  // Acquire non-blocking flock (LOCK_EX|LOCK_NB = 6)
+  let lfd = sys_openat(0 - 100, lock_p, 65, 384) in
+  lfd < 0 ? (
+    let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR what=lock_open why=cannot_open_lock_file fix=check_lock_dir\n", 84) in
+    sys_exit(78 + ((we + zf + zd + zs + zc0 + zpa) & 0))
+  ) : (
+  let flk = sys_flock(lfd, 6) in
+  flk != 0 ? (
+    let zcl = sys_close(lfd) in
+    let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR what=lock_busy why=another_gmgc_running fix=retry_later\n", 80) in
+    sys_exit(75 + ((zcl + we) & 0))
+  ) : (
+  // Populate repos (1 override repo or 6 canonical repos)
+  let nrepos = ov_repo != 0 ? (
+    let zr = eg_copy_bytes(repos, ov_repo, eg_cstr_len(ov_repo, 63) + 1, sc) in
+    1 + (zr & 0)
+  ) : (
+    let zr = eg_put_gm_r0(repos) + eg_put_gm_r1(repos + 64) + eg_put_gm_r2(repos + 128) +
+             eg_put_gm_r3(repos + 192) + eg_put_gm_r4(repos + 256) + eg_put_gm_r5(repos + 320) in
+    6 + (zr & 0)
+  ) in
+  // Read previous last_repo from state file
+  let sn = eg_gm_read_small(state_p, rbuf) in
+  let zln = sn > 0 ? eg_gm_extract_last(rbuf, sn, defs + 480, last, pstat, pcfg, envp) : eg_sb(last, 0, 0) in
+  // Select round-robin candidate
+  let zpc = eg_wr64(pstat, 0, 0) + eg_wr64(pstat, 8, 0) + eg_wr64(pstat, 16, 0) + eg_wr64(pstat, 24, 0) +
+            eg_wr64(pcfg, 0, repos) + eg_wr64(pcfg, 8, last) + eg_wr64(pcfg, 16, defs + 448) +
+            eg_wr64(pcfg, 24, jbuf) + eg_wr64(pcfg, 32, sc) + eg_wr64(pcfg, 40, mem + 419500) +
+            eg_wr64(pcfg, 48, mem + 419532) + eg_wr64(pcfg, 56, nrepos) in
+  let zpk = iterate(eg_gm_pick_step, 6, pstat, pcfg) in
+  let picked = eg_rd64(pstat, 16) == 1 ? eg_rd64(pstat, 24) : (eg_rd64(pstat, 0) == 1 ? eg_rd64(pstat, 8) : 0) in
+  picked == 0 ? (
+    let zs0 = eg_put_gm_st_nr(stbuf) in
+    let jlen = eg_gm_build_json(out, stbuf, 8, defs + 512 + 4, last, sc) in
+    let zw1 = sys_write(1, out, jlen) in
+    let zws = eg_gm_atomic_write(state_p, out, jlen, tmpbuf, defs + 512, sc) in
+    let zcl = sys_close(lfd) in
+    sys_exit(0 + ((zln + zpc + zpk + zs0 + zw1 + zws + zcl) & 0))
+  ) : (
+  // In-process direct PSI admission check
+  let adm = eg_gm_check_admit(proc_p, sbuf, rbuf, sc, lcfg, pcfg, jbuf) in
+  adm < 0 ? (
+    let zcl = sys_close(lfd) in
+    let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR what=psi_missing why=cannot_read_pressure fix=check_proc_root\n", 86) in
+    sys_exit(78 + ((zcl + we) & 0))
+  ) : (
+  adm == 0 ? (
+    let zs0 = eg_put_gm_st_dp(stbuf) in
+    let jlen = eg_gm_build_json(out, stbuf, 17, picked, last, sc) in
+    let zw1 = sys_write(1, out, jlen) in
+    let zws = eg_gm_atomic_write(state_p, out, jlen, tmpbuf, defs + 512, sc) in
+    let zwl = eg_gm_append(log_p, out, jlen) in
+    let zwa = eg_gm_append(audit_p, out, jlen) in
+    let zcl = sys_close(lfd) in
+    sys_exit(0 + ((zs0 + zw1 + zws + zwl + zwa + zcl) & 0))
+  ) : (
+  is_dry == 1 ? (
+    let zs0 = eg_put_gm_st_dr(stbuf) in
+    let jlen = eg_gm_build_json(out, stbuf, 7, picked, last, sc) in
+    let zw1 = sys_write(1, out, jlen) in
+    let zcl = sys_close(lfd) in
+    sys_exit(0 + ((zs0 + zw1 + zcl) & 0))
+  ) : (
+  eg_gm_run_all(mem, picked, last, state_p, log_p, audit_p, git_p, lfd, sc)))))));
+
+effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime, lstat, rename, proc, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(1048576) in
   let cmdlit = mem + 256 in
   let stlit = mem + 288 in
@@ -3449,8 +4079,8 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
             eg_sb(shlit, 0, 45) + eg_sb(shlit, 1, 104) + eg_sb(shlit, 2, 0) in
   let is_help = (argc == 2 && (eg_cstr_eq(cli_argv_ptr(1), hlit, 32, sc) == 1 || eg_cstr_eq(cli_argv_ptr(1), shlit, 32, sc) == 1)) ? 1 : 0 in
   is_help == 1 ? (
-    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--backup-proof-repair|--audit-sink|--gc-freezer-watchdog|--state-orphan-gc|--disk-admission|--help]\n", 301) in
-    sys_exit(wh == 301 ? 0 : 1 + ((z + zhl) & 0))
+    let wh = sys_write(1, "Usage: gs_entrypoint_guard [--selftest|--verify-status|--sweep|--sweep-init|--check-protected <path>|--scan-elf <elf_or_dir> <target>|--auto-destructive-gate|--direct-reclaim-priority|--offsite-needed|--backup-proof-repair|--audit-sink|--gc-freezer-watchdog|--state-orphan-gc|--disk-admission|--git-maintenance-gc|--help]\n", 322) in
+    sys_exit(wh == 322 ? 0 : 1 + ((z + zhl) & 0))
   ) : (
   let adglit = mem + 1344 in
   let drplit = mem + 1384 in
@@ -3483,6 +4113,10 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
   let zda = eg_put_f_da(dalit) in
   let is_da = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), dalit, 32, sc) : 0 in
   is_da == 1 ? eg_disk_admission(mem) + ((zad + zon + zbpr + zas + zgfw + zsog + zda) & 0) : (
+  let gmgclit = mem + 1632 in
+  let zgmgc = eg_put_f_gmgc(gmgclit) in
+  let is_gmgc = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), gmgclit, 32, sc) : 0 in
+  is_gmgc == 1 ? eg_git_maintenance_gc(mem) + ((zad + zon + zbpr + zas + zgfw + zsog + zda + zgmgc) & 0) : (
   let is_st = argc >= 2 ? eg_cstr_eq(cli_argv_ptr(1), stlit, 32, sc) : 0 in
   is_st == 1 ? (argc == 2 ? eg_selftest(mem) : (let we = sys_write(2, "GS_ENTRYPOINT_GUARD=ERR reason=invalid_args\n", 44) in sys_exit(2 + (we & 0)))) : (
     let selit = mem + 704 in
@@ -3558,4 +4192,4 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, clock_gettime
                   sys_write(1, "{\"schema_version\":1,\"witness_forced_cmd\":0,\"proxy_forced_cmd\":0}\n", 65)
       ) in
       sys_exit(w == 65 ? 0 : 1 + ((z + zx) & 0))
-    ))))))))))))))));
+    )))))))))))))))));
