@@ -2,27 +2,10 @@
 // so fleet_watchdog_core.gs remains a pure Frame-ABI v1 executable (fn solve).
 
 /// Perform fw put64 (effect: mmap).
-effect(mmap) fn fw_put64(buf:int, off:int, v:int) -> int =
-  let b0 = buf_set_byte(buf, off, v & 255) in
-  let b1 = buf_set_byte(buf, off + 1, (v >> 8) & 255) in
-  let b2 = buf_set_byte(buf, off + 2, (v >> 16) & 255) in
-  let b3 = buf_set_byte(buf, off + 3, (v >> 24) & 255) in
-  let b4 = buf_set_byte(buf, off + 4, (v >> 32) & 255) in
-  let b5 = buf_set_byte(buf, off + 5, (v >> 40) & 255) in
-  let b6 = buf_set_byte(buf, off + 6, (v >> 48) & 255) in
-  let b7 = buf_set_byte(buf, off + 7, (v >> 56) & 255) in
-  (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7) & 0;
+effect(mmap) fn fw_put64(buf:int, off:int, v:int) -> int = buf_set_u64(buf, off, v) & 0;
 
 /// Perform fw get64 (effect: mmap).
-effect(mmap) fn fw_get64(buf:int, off:int) -> int =
-  (buf_byte(buf, off) & 255) |
-  ((buf_byte(buf, off + 1) & 255) << 8) |
-  ((buf_byte(buf, off + 2) & 255) << 16) |
-  ((buf_byte(buf, off + 3) & 255) << 24) |
-  ((buf_byte(buf, off + 4) & 255) << 32) |
-  ((buf_byte(buf, off + 5) & 255) << 40) |
-  ((buf_byte(buf, off + 6) & 255) << 48) |
-  ((buf_byte(buf, off + 7) & 255) << 56);
+effect(mmap) fn fw_get64(buf:int, off:int) -> int = buf_u64(buf, off);
 
 /// Perform fw is selftest (effect: mmap).
 effect(mmap) fn fw_is_selftest(argc:int) -> int =

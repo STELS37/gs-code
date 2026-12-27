@@ -17,13 +17,7 @@ fn w23_gs_mcp_wrap_gate_1f58ce_sget(st:int, slot:int) -> int =
   w28_mcpwg_ub(st, o) | (w28_mcpwg_ub(st, o+1) << 8) | (w28_mcpwg_ub(st, o+2) << 16) | (w28_mcpwg_ub(st, o+3) << 24) |
   (w28_mcpwg_ub(st, o+4) << 32) | (w28_mcpwg_ub(st, o+5) << 40) | (w28_mcpwg_ub(st, o+6) << 48) | (w28_mcpwg_ub(st, o+7) << 56);
 /// Writes a byte to the wrap gate scratch buffer.
-fn w23_gs_mcp_wrap_gate_1f58ce_sset(st:int, slot:int, v:int) -> int =
-  let o = slot * 8 in
-  let u0 = buf_set_byte(st, o, v & 255) + buf_set_byte(st, o+1, (v >> 8) & 255) +
-           buf_set_byte(st, o+2, (v >> 16) & 255) + buf_set_byte(st, o+3, (v >> 24) & 255) in
-  let u1 = buf_set_byte(st, o+4, (v >> 32) & 255) + buf_set_byte(st, o+5, (v >> 40) & 255) +
-           buf_set_byte(st, o+6, (v >> 48) & 255) + buf_set_byte(st, o+7, (v >> 56) & 255) in
-  st + ((u0 + u1) & 0);
+effect(mmap) fn w23_gs_mcp_wrap_gate_1f58ce_sset(st:int, slot:int, v:int) -> int = buf_set_u64(st, slot * 8, v) & 0;
 
 /// Writes the gs.elf binary path literal into the buffer.
 effect(mmap) fn lit_gs_elf(b:int, o:int) -> int =
