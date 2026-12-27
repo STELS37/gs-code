@@ -57,21 +57,13 @@ effect(mmap) fn gs_write_default_key(dst:int) -> int =
   let f = gs_sb(dst, 20, 121) + gs_sb(dst, 21, 0) in
   21 + ((a + b + c + d + e + f) & 0);
 
-effect(mmap) fn gs_copy_cstr_step(pos:int, i:int, ctx:int) -> int =
-  let dst = gs_get_u64_le(ctx, 0) in
-  let src = gs_get_u64_le(ctx, 8) in
-  let done = gs_ub(ctx, 16) in
-  done == 1 ? pos : (
-    let c = gs_ub(src, i) in
-    c == 0 ? (let u = gs_sb(dst, pos, 0) + gs_sb(ctx, 16, 1) in pos + (u & 0)) :
-             (let u = gs_sb(dst, pos, c) in pos + 1 + (u & 0))
-  );
+import "std/slice.gs"
 
 effect(mmap) fn gs_copy_cstr(ctx:int, dst:int, src:int) -> int =
-  let u0 = gs_put_u64_le(ctx, 0, dst) in
-  let u1 = gs_put_u64_le(ctx, 8, src) in
-  let u2 = gs_sb(ctx, 16, 0) in
-  iterate(gs_copy_cstr_step, 107, 0 + ((u0 + u1 + u2) & 0), ctx);
+  let n = bslice_cstr_len(src, 107) in
+  let _c = n > 0 ? bslice_copy_n(dst, 0, src, 0, n) : 0 in
+  let _z = (n < 107 && gs_ub(src, n) == 0) ? gs_sb(dst, n, 0) : 0 in
+  n + ((_c + _z + (ctx & 0)) & 0);
 
 effect(mmap) fn gs_put_u64_dec_step(pos:int, i:int, ctx:int) -> int =
   let v = gs_get_u64_le(ctx, 0) in

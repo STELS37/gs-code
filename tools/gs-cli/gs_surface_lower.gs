@@ -1973,14 +1973,10 @@ effect(pure) fn st_fsm_demo(st:int, ev:int) -> int = (st == 0 && ev == 1) ? 1 : 
 
 
 /// --- GS Surface v9.7: incremental post-order DAG build-graph ---
-effect(mmap) fn bg_cstr_len_step(b:int, i:int) -> int =
-  buf_u64(b, 882056) != 0 ? b : (gb(b, 882200 + i) == 0 ? gslw16_b_wr64(b, 882056, i + 1) : b);
-
 /// Returns the length of a NUL-terminated path string in build-graph mode.
 effect(mmap) fn bg_cstr_len(b:int) -> int =
-  let b1 = iterate(bg_cstr_len_step, 250, gslw16_b_wr64(b, 882056, 0)) in
-  let v = buf_u64(b1, 882056) in
-  v > 0 ? v - 1 : 0;
+  let n = bslice_cstr_len(b + 882200, 250) in
+  (n == 250 && gb(b, 882200 + 249) != 0) ? 0 : n;
 
 /// Zeroes one byte of the 32-byte build-graph hash accumulator.
 effect(mmap) fn bg_zero_acc_step(b:int, i:int) -> int =

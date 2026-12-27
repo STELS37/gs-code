@@ -227,18 +227,12 @@ effect(mmap) fn w28_afpg_copy_argv(b:int, idx:int, dst:int) -> int =
 effect(mmap) fn w28_afpg_buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
   pos >= cap ? pos : (let r = w28_afpg_wb(b, dst + pos, ch) in pos + 1);
 
-effect(mmap) fn app_cstr_step(b:int, i:int) -> int =
-  bslice_get_u64_le(b, 4136) != 0 ? b :
-  (let c = rb(b, bslice_get_u64_le(b, 4144) + i) in
-   let pos = bslice_get_u64_le(b, 4128) in
-   let cap = bslice_get_u64_le(b, 4152) in
-   (c == 0 || pos >= cap) ? bslice_put_u64_le_ret(b, 4136, 1) :
-   (let b1 = w28_afpg_wb(b, bslice_get_u64_le(b, 4120) + pos, c) in bslice_put_u64_le_ret(b1, 4128, pos + 1)));
-
 effect(mmap) fn w28_afpg_buf_app_cstr(b:int, dst:int, pos:int, src:int, cap:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 4120, dst) + bslice_put_u64_le_ret(b, 4128, pos) + bslice_put_u64_le_ret(b, 4136, 0) + bslice_put_u64_le_ret(b, 4144, src) + bslice_put_u64_le_ret(b, 4152, cap) in
-  let b1 = iterate(app_cstr_step, cap, b) in
-  bslice_get_u64_le(b1, 4128);
+  let rem = cap - pos in
+  rem <= 0 ? pos :
+  let sl = bslice_cstr_len(b + src, rem) in
+  let _c = sl > 0 ? bslice_copy_n(b, dst + pos, b, src, sl) : 0 in
+  pos + sl + (_c & 0);
 
 effect(mmap) fn w28_afpg_rev_step(b:int, i:int) -> int =
   let n = bslice_get_u64_le(b, 4128) in
