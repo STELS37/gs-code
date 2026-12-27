@@ -943,7 +943,7 @@ effect(mmap, net_udp, socket, bind, connect, write, close, proc, fork, wait4, ex
   let _dk = (k_c2s == k_s2c) ? sys_exit(80) : 0 in
   // Build struct ifreq ("gsvpn0", IFF_TUN|IFF_NO_PI = 0x1001 = 4097)
   let ifr = mem + 320 + (_dk & 0) in
-  let _if = (w28_pvpn_sb(ifr,0,103)+w28_pvpn_sb(ifr,1,115)+w28_pvpn_sb(ifr,2,118)+w28_pvpn_sb(ifr,3,112)+w28_pvpn_sb(ifr,4,110)+w28_pvpn_sb(ifr,5,48)+w28_pvpn_sb(ifr,6,0)+
+  let _if = ((buf_set_u64(ifr, 0, 53250891346791) & 0)+
              buf_set_byte(ifr, 16, 1)+buf_set_byte(ifr, 17, 16)) & 0 in
   let ifflags = buf_u64(ifr, 16) & 65535 in
   // Build 20-byte IPv4 header (10.77.0.1 -> 10.77.0.2, proto=ICMP 1, total_len=28) + 8-byte ICMP Echo Request
@@ -1216,8 +1216,8 @@ fn uv_br_step(done_flag:int, i:int, mem:int) -> int =
   let tun_fd = buf_u64(st, 0) in
   let udp_fd = buf_u64(st, 8) in
   let pfd = mem + 8608 in
-  let _pf = (w28_pvpn_wr32(pfd, 0, tun_fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0) +
-             w28_pvpn_wr32(pfd, 8, udp_fd) + w28_pvpn_sb(pfd, 12, 1) + w28_pvpn_sb(pfd, 13, 0) + w28_pvpn_sb(pfd, 14, 0) + w28_pvpn_sb(pfd, 15, 0)) & 0 in
+  let _pf = (w28_pvpn_wr32(pfd, 0, tun_fd) + (buf_set_u64(pfd, 4, 1) & 0) +
+             w28_pvpn_wr32(pfd, 8, udp_fd) + (buf_set_u64(pfd, 12, 1) & 0)) & 0 in
   let pr = sys_poll(pfd + _pf, 2, 150) in
   pr <= 0 ? (done_flag + (i & 0)) :
   let ev_tun = (w28_pvpn_ub(pfd, 6) | (w28_pvpn_ub(pfd, 7) << 8)) & 1 in
@@ -1813,9 +1813,7 @@ fn adpi_build_quic_initial_ch(obuf:int, dcid64:int) -> int =
             buf_set_u64(obuf, 47, w28_pvpn_mix64(dcid64 ^ 3)) +
             buf_set_u64(obuf, 55, w28_pvpn_mix64(dcid64 ^ 4)) +
             // session_id_len=0, cipher_suites_len=2 (0x1301 TLS_AES_128_GCM_SHA256), comp_len=1 (0x00)
-            buf_set_byte(obuf, 63, 0) +
-            buf_set_byte(obuf, 64, 0) + buf_set_byte(obuf, 65, 2) + buf_set_byte(obuf, 66, 19) + buf_set_byte(obuf, 67, 1) +
-            buf_set_byte(obuf, 68, 1) + buf_set_byte(obuf, 69, 0) +
+            (buf_set_u64(obuf, 63, 1104125493248) & 0) +
             // extensions_len=25: SNI(0x0000) "a.cc"(4B) + supported_versions(0x002b)=TLS1.3(0x0304)
             (buf_set_u64(obuf, 70, 504413053870151936) & 0) + (buf_set_u64(obuf, 78, 27975073541652480) & 0) + w28_pvpn_sb(obuf, 86, 43) + w28_pvpn_sb(obuf, 87, 0) + w28_pvpn_sb(obuf, 88, 3) + w28_pvpn_sb(obuf, 89, 2) + w28_pvpn_sb(obuf, 90, 3) + w28_pvpn_sb(obuf, 91, 4)) & 0 in
   1200 + _z + _h;
@@ -1900,7 +1898,7 @@ effect(mmap, poll, read, write) fn adpi_probe_srv_s(acc:int, idx:int, mem:int) -
   let dst = mem + 12288 in
   let scr = mem + 14336 in
   let pfd = mem + 8608 in
-  let _pf = (w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0)) & 0 in
+  let _pf = (w28_pvpn_wr32(pfd, 0, fd) + (buf_set_u64(pfd, 4, 1) & 0)) & 0 in
   let pr = sys_poll(pfd + _pf, 1, 50) in
   pr <= 0 ? acc :
   let nr = sys_read(fd, obuf, 1500) in
@@ -1930,7 +1928,7 @@ effect(mmap, poll, read, write) fn adpi_probe_cli_s(replies:int, idx:int, mem:in
                           w28_pvpn_sb(buf, pl - 1, w28_pvpn_ub(buf, pl - 1) ^ 1) & 0) : 0 in
   let _w = sys_write(fd, buf + ((_f + _m) & 0), plen) in
   let pfd = mem + 8608 in
-  let _pf = (w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0)) & 0 in
+  let _pf = (w28_pvpn_wr32(pfd, 0, fd) + (buf_set_u64(pfd, 4, 1) & 0)) & 0 in
   let pr = sys_poll(pfd + _pf, 1, 8) in
   pr <= 0 ? (replies + (_w & 0)) : (let rn = sys_read(fd, mem + 12288, 1500) in replies + (rn > 0 ? rn : 1));
 
@@ -2068,7 +2066,7 @@ fn phs_rf_s(got:int, idx:int, tb:int) -> int =
     let seen = buf_u64(ctx, 56) in
     let fb = tb + 7168 in
     let pfd = tb + 6912 in
-    let _pf = (w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0)) & 0 in
+    let _pf = (w28_pvpn_wr32(pfd, 0, fd) + (buf_set_u64(pfd, 4, 1) & 0)) & 0 in
     let pr = sys_poll(pfd + _pf, 1, 5000) in
     pr <= 0 ? (0 - 202) :
     let n = adpi_recv_hs(fd, tb, fb) in
@@ -2169,7 +2167,7 @@ fn phs_rfn_s(st:int, idx:int, tb:int) -> int =
     let bd = buf_u64(ctx, 144) in
     let fb = tb + 7168 in
     let pfd = tb + 6912 in
-    let _pf = (w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0)) & 0 in
+    let _pf = (w28_pvpn_wr32(pfd, 0, fd) + (buf_set_u64(pfd, 4, 1) & 0)) & 0 in
     let pr = sys_poll(pfd + _pf, 1, 150) in
     pr < 0 ? (0 - 202) :
     pr == 0 ? (
@@ -2242,7 +2240,7 @@ fn phs_wd_s(st:int, idx:int, tb:int) -> int =
     let bd = buf_u64(ctx, 144) in
     let fb = tb + 7168 in
     let pfd = tb + 6912 in
-    let _pf = (w28_pvpn_wr32(pfd, 0, fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0)) & 0 in
+    let _pf = (w28_pvpn_wr32(pfd, 0, fd) + (buf_set_u64(pfd, 4, 1) & 0)) & 0 in
     let pr = sys_poll(pfd + _pf, 1, 150) in
     pr <= 0 ? (0 + (pr & 0)) : (
       let n = adpi_recv_hs(fd, tb, fb) in
@@ -2944,9 +2942,9 @@ fn uv_pqc_br_step(done_flag:int, i:int, mem:int) -> int =
   let pfd = mem + 8608 in
   let rk0 = buf_u64(st, 160) in
   let tmo = (rk0 == 1 || rk0 == 2) ? 25 : 150 in
-  let _pf = (w28_pvpn_wr32(pfd, 0, tun_fd) + w28_pvpn_sb(pfd, 4, 1) + w28_pvpn_sb(pfd, 5, 0) + w28_pvpn_sb(pfd, 6, 0) + w28_pvpn_sb(pfd, 7, 0) +
-             w28_pvpn_wr32(pfd, 8, udp_fd) + w28_pvpn_sb(pfd, 12, 1) + w28_pvpn_sb(pfd, 13, 0) + w28_pvpn_sb(pfd, 14, 0) + w28_pvpn_sb(pfd, 15, 0) +
-             w28_pvpn_wr32(pfd, 16, res_rd) + w28_pvpn_sb(pfd, 20, 1) + w28_pvpn_sb(pfd, 21, 0) + w28_pvpn_sb(pfd, 22, 0) + w28_pvpn_sb(pfd, 23, 0)) & 0 in
+  let _pf = (w28_pvpn_wr32(pfd, 0, tun_fd) + (buf_set_u64(pfd, 4, 1) & 0) +
+             w28_pvpn_wr32(pfd, 8, udp_fd) + (buf_set_u64(pfd, 12, 1) & 0) +
+             w28_pvpn_wr32(pfd, 16, res_rd) + (buf_set_u64(pfd, 20, 1) & 0)) & 0 in
   let pr = sys_poll(pfd + _pf, 3, tmo) in
   pr == 0 ? (done_flag + (uv_rk_poll_timeout(st, udp_fd) & 0) + (i & 0)) :
   pr < 0 ? (done_flag + (i & 0)) :
@@ -3253,12 +3251,9 @@ fn main(unused:int) -> int =
                     let u1 = w28_pvpn_sb(o, p1, 32) + w28_pvpn_sb(o, p1 + 1, 112) + w28_pvpn_sb(o, p1 + 2, 112) + w28_pvpn_sb(o, p1 + 3, 115) + w28_pvpn_sb(o, p1 + 4, 61) in
                     let p2 = w28_pvpn_append_dec(mem, o, p1 + 5 + (u1 & 0), pps) in
                     let u2 = w28_pvpn_sb(o, p2, 32) + w28_pvpn_sb(o, p2 + 1, 114) + w28_pvpn_sb(o, p2 + 2, 101) + w28_pvpn_sb(o, p2 + 3, 112) +
-                             buf_set_byte(o, p2 + 4, 108) + buf_set_byte(o, p2 + 5, 97) + buf_set_byte(o, p2 + 6, 121) + buf_set_byte(o, p2 + 7, 95) +
-                             buf_set_byte(o, p2 + 8, 114) + buf_set_byte(o, p2 + 9, 101) + buf_set_byte(o, p2 + 10, 106) + buf_set_byte(o, p2 + 11, 61) +
-                             buf_set_byte(o, p2 + 12, 49) + buf_set_byte(o, p2 + 13, 32) + buf_set_byte(o, p2 + 14, 116) + buf_set_byte(o, p2 + 15, 97) +
-                             buf_set_byte(o, p2 + 16, 109) + buf_set_byte(o, p2 + 17, 112) + buf_set_byte(o, p2 + 18, 101) + buf_set_byte(o, p2 + 19, 114) +
-                             buf_set_byte(o, p2 + 20, 95) + buf_set_byte(o, p2 + 21, 114) + buf_set_byte(o, p2 + 22, 101) + buf_set_byte(o, p2 + 23, 106) +
-                             buf_set_byte(o, p2 + 24, 61) + buf_set_byte(o, p2 + 25, 49) + buf_set_byte(o, p2 + 26, 32) + buf_set_byte(o, p2 + 27, 101) +
+                             (buf_set_u64(o, p2 + 4, 4425461125747401068) & 0) +
+                             (buf_set_u64(o, p2 + 12, 8243118308060307505) & 0) +
+                             (buf_set_u64(o, p2 + 20, 7286878336933261919) & 0) +
                              buf_set_byte(o, p2 + 28, 112) + buf_set_byte(o, p2 + 29, 111) + buf_set_byte(o, p2 + 30, 99) + buf_set_byte(o, p2 + 31, 104) +
                              buf_set_byte(o, p2 + 32, 61) + buf_set_byte(o, p2 + 33, 50) + buf_set_byte(o, p2 + 34, 10) in
                     let w = sys_write(1, o, p2 + 35 + (u2 & 0)) in

@@ -2225,8 +2225,7 @@ fn build_sym_path(b:int, sid:int) -> int =
     buf_set_byte(b1, 5120 + slen + 4, 95) in
   let p1 = _h != 999999999 ? append_dec(b1, 5120 + slen + 5, sid) : 5120 in
   let _t =
-    buf_set_byte(b1, p1 + 0, 46) + buf_set_byte(b1, p1 + 1, 98) + buf_set_byte(b1, p1 + 2, 105) +
-    buf_set_byte(b1, p1 + 3, 110) + buf_set_byte(b1, p1 + 4, 0) in
+    (buf_set_u64(b1, p1, 1852400174) & 0) in
   let _len = buf_set_u64(b1, 224, p1 + 4 - 5120) in
   sq(b1, (_t + _len));
 
@@ -2236,13 +2235,8 @@ fn build_manifest_path(b:int) -> int =
   let slen = buf_u64(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
   let _t =
-    buf_set_byte(b1, 5120 + slen + 0, 47) + buf_set_byte(b1, 5120 + slen + 1, 109) +
-    buf_set_byte(b1, 5120 + slen + 2, 97) + buf_set_byte(b1, 5120 + slen + 3, 110) +
-    buf_set_byte(b1, 5120 + slen + 4, 105) + buf_set_byte(b1, 5120 + slen + 5, 102) +
-    buf_set_byte(b1, 5120 + slen + 6, 101) + buf_set_byte(b1, 5120 + slen + 7, 115) +
-    buf_set_byte(b1, 5120 + slen + 8, 116) + buf_set_byte(b1, 5120 + slen + 9, 46) +
-    buf_set_byte(b1, 5120 + slen + 10, 111) + buf_set_byte(b1, 5120 + slen + 11, 51) +
-    buf_set_byte(b1, 5120 + slen + 12, 50) + buf_set_byte(b1, 5120 + slen + 13, 0) in
+    (buf_set_u64(b1, 5120 + slen, 8315164890018966831) & 0) +
+    (buf_set_u64(b1, 5120 + slen + 8, 215611289204) & 0) in
   sq(b1, _t);
 
 effect(mmap)
@@ -2356,12 +2350,8 @@ fn build_slabs_man_path(b:int) -> int =
   let slen = buf_u64(b, 104) in
   let b1 = memcpy_buf(b, 5120, 4608, slen) in
   let _t =
-    buf_set_byte(b1, 5120 + slen + 0, 47) + buf_set_byte(b1, 5120 + slen + 1, 115) +
-    buf_set_byte(b1, 5120 + slen + 2, 108) + buf_set_byte(b1, 5120 + slen + 3, 97) +
-    buf_set_byte(b1, 5120 + slen + 4, 98) + buf_set_byte(b1, 5120 + slen + 5, 115) +
-    buf_set_byte(b1, 5120 + slen + 6, 46) + buf_set_byte(b1, 5120 + slen + 7, 111) +
-    buf_set_byte(b1, 5120 + slen + 8, 51) + buf_set_byte(b1, 5120 + slen + 9, 50) +
-    buf_set_byte(b1, 5120 + slen + 10, 0) in
+    (buf_set_u64(b1, 5120 + slen, 8011467653517177647) & 0) +
+    (buf_set_u64(b1, 5120 + slen + 8, 12851) & 0) in
   sq(b1, _t);
 
 effect(mmap, openat, write, close)
@@ -2644,12 +2634,7 @@ fn build_cas_path(b:int, h_src:int) -> int =
     buf_set_u64(b1, 3669960, h_src) in
   let b2 = iterate(cas_hex_step, 16, sq(b1, _p)) in
   let _t =
-    buf_set_byte(b2, 5120 + clen + 19, 46) +
-    buf_set_byte(b2, 5120 + clen + 20, 111) +
-    buf_set_byte(b2, 5120 + clen + 21, 51) +
-    buf_set_byte(b2, 5120 + clen + 22, 50) +
-    buf_set_byte(b2, 5120 + clen + 23, 99) +
-    buf_set_byte(b2, 5120 + clen + 24, 0) in
+    (buf_set_u64(b2, 5120 + clen + 19, 426043993902) & 0) in
   sq(b2, _t);
 
 effect(mmap)
@@ -2949,9 +2934,7 @@ fn cmd_emit(b:int, n_mods:int, is_lib:int) -> int =
   let _mk1 = sys_mkdir(b0 + 4096, 493) in
   let b1 = memcpy_buf(b0, 4608, 4096, cdir_len) in
   let _sc =
-    buf_set_byte(b1, 4608 + cdir_len + 0, 47) + buf_set_byte(b1, 4608 + cdir_len + 1, 115) +
-    buf_set_byte(b1, 4608 + cdir_len + 2, 101) + buf_set_byte(b1, 4608 + cdir_len + 3, 99) +
-    buf_set_byte(b1, 4608 + cdir_len + 4, 0) in
+    (buf_set_u64(b1, 4608 + cdir_len, 1667593007) & 0) in
   let _mk2 = _sc != 999999999 ? sys_mkdir(b1 + 4608, 493) : -1 in
   let sec_len = cdir_len + 4 in
   let _in =

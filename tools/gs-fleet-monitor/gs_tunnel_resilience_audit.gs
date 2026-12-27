@@ -3813,13 +3813,11 @@ effect(mmap) fn bko_has_sfx(p:int, sfx:int, n:int, sc:int) -> int =
 /// Write NUL-terminated profile prefix into buf; returns prefix length (8 for storage_, 9 for keycloak-).
 effect(mmap) fn bko_write_pfx(buf:int, prof:int) -> int =
   prof == 1 ? (
-    let _u = tr_sb(buf,0,115)+tr_sb(buf,1,116)+tr_sb(buf,2,111)+tr_sb(buf,3,114)+
-             tr_sb(buf,4,97)+tr_sb(buf,5,103)+tr_sb(buf,6,101)+tr_sb(buf,7,95)+
+    let _u = (buf_set_u64(buf, 0, 6874014074480325747) & 0)+
              tr_sb(buf,8,0) in
     8 + (_u & 0)
   ) : (
-    let _u = tr_sb(buf,0,107)+tr_sb(buf,1,101)+tr_sb(buf,2,121)+tr_sb(buf,3,99)+
-             tr_sb(buf,4,108)+tr_sb(buf,5,111)+tr_sb(buf,6,97)+tr_sb(buf,7,107)+
+    let _u = (buf_set_u64(buf, 0, 7737588146115274091) & 0)+
              tr_sb(buf,8,45)+tr_sb(buf,9,0) in
     9 + (_u & 0)
   );
@@ -3831,8 +3829,7 @@ effect(mmap) fn bko_write_sfx(buf:int, prof:int) -> int =
              (buf_set_u64(buf, 4, 6648937) & 0) in
     7 + (_u & 0)
   ) : (
-    let _u = tr_sb(buf,0,46)+tr_sb(buf,1,100)+tr_sb(buf,2,117)+tr_sb(buf,3,109)+
-             tr_sb(buf,4,112)+tr_sb(buf,5,0) in
+    let _u = (buf_set_u64(buf, 0, 482872747054) & 0) in
     5 + (_u & 0)
   );
 
@@ -4048,10 +4045,7 @@ effect(mmap) fn bko_hex_step(off:int, i:int, cfg:int) -> int =
 /// Format canonical idempotency receipt into dst; returns total length including trailing LF.
 effect(mmap) fn bko_fmt_receipt(dst:int, prof:int, op_id:int, existing:int, rotated:int, sc:int) -> int =
   // "GS_BKO_RECEIPT_V1 profile=" (26 bytes)
-  let _h = tr_sb(dst,0,71)+tr_sb(dst,1,83)+tr_sb(dst,2,95)+tr_sb(dst,3,66)+tr_sb(dst,4,75)+tr_sb(dst,5,79)+
-           tr_sb(dst,6,95)+tr_sb(dst,7,82)+tr_sb(dst,8,69)+tr_sb(dst,9,67)+tr_sb(dst,10,69)+tr_sb(dst,11,73)+
-           tr_sb(dst,12,80)+tr_sb(dst,13,84)+tr_sb(dst,14,95)+tr_sb(dst,15,86)+tr_sb(dst,16,49)+tr_sb(dst,17,32)+
-           tr_sb(dst,18,112)+tr_sb(dst,19,114)+tr_sb(dst,20,111)+tr_sb(dst,21,102)+tr_sb(dst,22,105)+tr_sb(dst,23,108)+
+  let _h = (buf_set_u64(dst, 0, 5935550018552288071) & 0)+(buf_set_u64(dst, 8, 6223785913852707653) & 0)+(buf_set_u64(dst, 16, 7811887657498189873) & 0)+
            tr_sb(dst,24,101)+tr_sb(dst,25,61) in
   let p1 = prof == 1 ? (
     let _u = (buf_set_u64(dst, 26, 8391736017860586863) & 0)+tr_sb(dst,34,101) in

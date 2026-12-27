@@ -1096,8 +1096,7 @@ effect(mmap) fn rk_build_tmp_path(mem:int, dst:int, src:int) -> int =
   let cctx = mem + 1101000 in
   let _u = w28_casb_wr64(cctx, 0, dst) + w28_casb_wr64(cctx, 8, src) in
   let _c = iterate(sync_copy_step, slen, 0 + (_u & 0), cctx) in
-  let _s = w28_casb_sb(dst, slen, 46) + w28_casb_sb(dst, slen + 1, 116) + w28_casb_sb(dst, slen + 2, 109) +
-           w28_casb_sb(dst, slen + 3, 112) + w28_casb_sb(dst, slen + 4, 0) in
+  let _s = (buf_set_u64(dst, slen, 1886221358) & 0) in
   (_c + _s) & 0;
 
 /// Atomically writes cnt unique keys from outb to keys_file via temp file and rename.

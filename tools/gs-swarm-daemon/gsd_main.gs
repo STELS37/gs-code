@@ -38,8 +38,7 @@ effect(mmap) fn gp_get_epoll_fd(ev:int) -> int = buf_u64(ev, 4) & 4294967295;
 
 /// Writes the literal /proc/self/cmdline path into the destination buffer.
 effect(mmap) fn gp_write_cmdline_path(b:int) -> int =
-  (buf_set_byte(b, 0, 47)+buf_set_byte(b, 1, 112)+buf_set_byte(b, 2, 114)+buf_set_byte(b, 3, 111)+buf_set_byte(b, 4, 99)+
-   buf_set_byte(b, 5, 47)+buf_set_byte(b, 6, 115)+buf_set_byte(b, 7, 101)+buf_set_byte(b, 8, 108)+buf_set_byte(b, 9, 102)+
+  ((buf_set_u64(b, 0, 7310238724270485551) & 0)+buf_set_byte(b, 8, 108)+buf_set_byte(b, 9, 102)+
    buf_set_byte(b, 10, 47)+buf_set_byte(b, 11, 99)+buf_set_byte(b, 12, 109)+buf_set_byte(b, 13, 100)+buf_set_byte(b, 14, 108)+
    (buf_set_u64(b, 15, 6647401) & 0)) & 0;
 
@@ -188,8 +187,7 @@ effect(mmap) fn gp_parse_tx_seq_at(b:int, base:int, n:int, tctx:int) -> int =
 
 /// Formats an error reply line for a malformed client frame.
 effect(mmap) fn gp_fmt_bad_frame(out:int) -> int =
-  (buf_set_byte(out, 0, 69)+buf_set_byte(out, 1, 82)+buf_set_byte(out, 2, 82)+buf_set_byte(out, 3, 58)+
-   buf_set_byte(out, 4, 66)+buf_set_byte(out, 5, 65)+buf_set_byte(out, 6, 68)+buf_set_byte(out, 7, 95)+
+  ((buf_set_u64(out, 0, 6864683484721599045) & 0)+
    buf_set_byte(out, 8, 70)+buf_set_byte(out, 9, 82)+buf_set_byte(out, 10, 65)+buf_set_byte(out, 11, 77)+
    buf_set_byte(out, 12, 69)+buf_set_byte(out, 13, 10)) & 0;
 
@@ -208,9 +206,7 @@ effect(mmap) fn gp_tmp_cpy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_pu
 effect(mmap) fn gp_make_tmp_path(dst:int, src:int, slen:int, tctx:int) -> int =
   let c = (gp_put_u64_le(tctx, 0, dst) + gp_put_u64_le(tctx, 8, src)) & 0 in
   let cp = iterate(gp_tmp_cpy_step, slen, 0, tctx + c) in
-  let sfx = buf_set_byte(dst, slen, 46) + buf_set_byte(dst, slen+1, 116) +
-            buf_set_byte(dst, slen+2, 109) + buf_set_byte(dst, slen+3, 112) +
-            buf_set_byte(dst, slen+4, 0) in
+  let sfx = (buf_set_u64(dst, slen, 1886221358) & 0) in
   (cp + sfx) & 0;
 
 /// Formats one seen transaction sequence entry as a compacted WAL line.
@@ -228,9 +224,7 @@ effect(mmap) fn gp_fmt_compact_line(out:int, off:int, seq:int, tmp:int, dctx:int
 
 /// Formats the COMPACT command reply with compacted entry count.
 effect(mmap) fn gp_fmt_compact_reply(out:int, cnt:int, tmp:int, dctx:int) -> int =
-  let h = buf_set_byte(out, 0, 79)+buf_set_byte(out, 1, 75)+buf_set_byte(out, 2, 58)+
-          buf_set_byte(out, 3, 67)+buf_set_byte(out, 4, 79)+buf_set_byte(out, 5, 77)+
-          buf_set_byte(out, 6, 80)+buf_set_byte(out, 7, 65)+buf_set_byte(out, 8, 67)+
+  let h = (buf_set_u64(out, 0, 4706346613427817295) & 0)+buf_set_byte(out, 8, 67)+
           buf_set_byte(out, 9, 84)+buf_set_byte(out, 10, 58) in
   let c = (gp_put_u64_le(dctx, 0, tmp) + gp_put_u64_le(dctx, 8, 0) +
            gp_put_u64_le(dctx, 16, out) + gp_put_u64_le(dctx, 24, 11)) & 0 in
@@ -487,8 +481,7 @@ effect(mmap) fn gp_sa_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_pu
 
 /// Writes the literal /proc/self/environ path into the destination buffer.
 effect(mmap) fn gp_write_environ_path(b:int) -> int =
-  (buf_set_byte(b, 0, 47)+buf_set_byte(b, 1, 112)+buf_set_byte(b, 2, 114)+buf_set_byte(b, 3, 111)+buf_set_byte(b, 4, 99)+
-   buf_set_byte(b, 5, 47)+buf_set_byte(b, 6, 115)+buf_set_byte(b, 7, 101)+buf_set_byte(b, 8, 108)+buf_set_byte(b, 9, 102)+
+  ((buf_set_u64(b, 0, 7310238724270485551) & 0)+buf_set_byte(b, 8, 108)+buf_set_byte(b, 9, 102)+
    buf_set_byte(b, 10, 47)+buf_set_byte(b, 11, 101)+buf_set_byte(b, 12, 110)+buf_set_byte(b, 13, 118)+buf_set_byte(b, 14, 105)+
    (buf_set_u64(b, 15, 7237490) & 0)) & 0;
 

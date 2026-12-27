@@ -64,15 +64,12 @@ effect(mmap) fn ga_put_msg_ok(b:int, o:int) -> int =
 
 /// Writes the 'ADAPTER_OK\n' status message into buffer b.
 effect(mmap) fn ga_put_str_adapter_ok(b:int) -> int =
-  let vm = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 66) + buf_set_byte(b, 3, 70) +
-           buf_set_byte(b, 4, 95) + buf_set_byte(b, 5, 65) + buf_set_byte(b, 6, 68) + buf_set_byte(b, 7, 65) +
-           buf_set_byte(b, 8, 80) + buf_set_byte(b, 9, 84) + buf_set_byte(b, 10, 69) + buf_set_byte(b, 11, 82) +
-           buf_set_byte(b, 12, 95) + buf_set_byte(b, 13, 79) + buf_set_byte(b, 14, 75) + buf_set_byte(b, 15, 10) in 16 + (vm & 0);
+  let vm = (buf_set_u64(b, 0, 4702955788338090823) & 0) +
+           (buf_set_u64(b, 8, 741773834453341264) & 0) in 16 + (vm & 0);
 
 /// Writes the 'VALID_OK\n' status message into buffer b.
 effect(mmap) fn ga_put_str_valid_ok(b:int) -> int =
-  let vm = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 66) + buf_set_byte(b, 3, 70) +
-           buf_set_byte(b, 4, 95) + buf_set_byte(b, 5, 86) + buf_set_byte(b, 6, 65) + buf_set_byte(b, 7, 76) +
+  let vm = (buf_set_u64(b, 0, 5494767987569349447) & 0) +
            buf_set_byte(b, 8, 73) + buf_set_byte(b, 9, 68) + buf_set_byte(b, 10, 95) + buf_set_byte(b, 11, 79) +
            buf_set_byte(b, 12, 75) + buf_set_byte(b, 13, 10) in 14 + (vm & 0);
 
