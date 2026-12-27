@@ -809,7 +809,7 @@ effect(openat, fstat, read, close, mmap) fn mr_dent_step(ctx:int, i:int) -> int 
    (let cpfx = rr_r64(ctx, 40) in let ejson = rr_r64(ctx, 48) in
     let is_canary = (nlen == 54 && mr_eq_pre(rr_r64(ctx, 56), name, 0, cpfx, 0, 29) == 1 &&
       mr_is_hex_n_pre(name, 29, 20, nlen, rr_r64(ctx, 64)) == 1 && mr_eq_pre(rr_r64(ctx, 56), name, 49, ejson, 0, 5) == 1) ? 1 : 0 in
-    is_canary == 1 ? (let _a = mr_set_add_pre(rr_r64(ctx, 24), name, 0, nlen, rr_r64(ctx, 72), rr_r64(ctx, 80)) in ctx) :
+    is_canary == 1 ? ctx :
       ((nlen > 20 && mr_eq_pre(rr_r64(ctx, 56), name, nlen - 5, ejson, 0, 5) == 1 &&
         mr_matches_abi_prefix(rr_r64(ctx, 32), name, nlen, rr_r64(ctx, 56)) == 1) ?
           (let root = rr_r64(ctx, 88) in let rlen = rr_r64(ctx, 96) in
