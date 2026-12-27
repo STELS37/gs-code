@@ -4589,29 +4589,40 @@ effect(mmap, fs_ro, fs_rw, write, close) fn gsd_at_save(mem:int) -> int =
     )
   );
 
-/// Load signed ACT1 snapshot verifying dual-key SHAKE256 MAC64 (fail-closed).
+/// Abort daemon startup with diagnostic when ACT1 snapshot is corrupt/unreadable.
+effect(write, exit_group) fn gsd_at_load_abort(err:int) -> int =
+  let w = err == (0 - 2)
+    ? sys_write(2, "ERR gsd_resident: corrupt/truncated /var/lib/gsd/gsd-ipc.accept (size mismatch)\n", 80)
+    : (err == (0 - 3)
+      ? sys_write(2, "ERR gsd_resident: corrupt /var/lib/gsd/gsd-ipc.accept (magic/ver/mac mismatch)\n", 79)
+      : sys_write(2, "ERR gsd_resident: cannot open /var/lib/gsd/gsd-ipc.accept\n", 58)) in
+  sys_exit(1 + (w & 0));
+
+/// Load signed ACT1 snapshot verifying dual-key SHAKE256 MAC64 (fail-closed; ENOENT -> genesis, corrupt -> <0).
 effect(mmap, fs_ro, read, close) fn gsd_at_load(mem:int) -> int =
   let ui = gsd_at_init(mem) in
   gsd_get_u64(mem + (ui & 0), 1832) == 0 ? 0 : (
     let act = mem + 75579456 in
     let fd = sys_openat(0 - 100, mem + 75595968, 131072, 0) in
-    fd < 0 ? 0 : (
-      let nr = sys_read(fd, act, 16416) in let cl = sys_close(fd) in
-      nr != 16416 ? (0 + (cl & 0)) : (
-        let magic = gsd_c_get_u32_le(act, 0) in let ver = gsd_c_get_u32_le(act, 4) in
-        let mac = gsd_get_u64(act, 16408) in
-        let m_cur = gsd_gls_mac_k(mem, mem + 35717120, act) in
-        let m_prev = gsd_get_u64(mem, 1840) == 1 ? gsd_gls_mac_k(mem, mem + 35717920, act) : 0 in
-        let mac_ok = (mac == m_cur || (gsd_get_u64(mem, 1840) == 1 && mac == m_prev)) ? 1 : 0 in
-        (magic == 827605825 && ver == 1 && mac_ok == 1) ? (
-          let h = mem + 75563008 in
-          let u_sq = gsd_put_u64(h, 8, gsd_get_u64(act, 8)) in
-          let u_rt = gsd_put_u64(h, 16, gsd_get_u64(act, 16)) in
-          let u_tb = iterate(gsd_ckp_copy_to, 2048, mem + 75563072 + ((u_sq + u_rt) & 0), act + 24) in
-          let cnt = iterate(gsd_at_count_step, 64, 0 + (u_tb & 0), mem) in
-          let u_cn = gsd_put_u64(h, 24, cnt) in
-          1 + ((u_cn + cl) & 0)
-        ) : (0 + (cl & 0))
+    fd == (0 - 2) ? 0 : (
+      fd < 0 ? (0 - 1) : (
+        let nr = sys_read(fd, act, 16416) in let cl = sys_close(fd) in
+        nr != 16416 ? ((0 - 2) + (cl & 0)) : (
+          let magic = gsd_c_get_u32_le(act, 0) in let ver = gsd_c_get_u32_le(act, 4) in
+          let mac = gsd_get_u64(act, 16408) in
+          let m_cur = gsd_gls_mac_k(mem, mem + 35717120, act) in
+          let m_prev = gsd_get_u64(mem, 1840) == 1 ? gsd_gls_mac_k(mem, mem + 35717920, act) : 0 in
+          let mac_ok = (mac == m_cur || (gsd_get_u64(mem, 1840) == 1 && mac == m_prev)) ? 1 : 0 in
+          (magic == 827605825 && ver == 1 && mac_ok == 1) ? (
+            let h = mem + 75563008 in
+            let u_sq = gsd_put_u64(h, 8, gsd_get_u64(act, 8)) in
+            let u_rt = gsd_put_u64(h, 16, gsd_get_u64(act, 16)) in
+            let u_tb = iterate(gsd_ckp_copy_to, 2048, mem + 75563072 + ((u_sq + u_rt) & 0), act + 24) in
+            let cnt = iterate(gsd_at_count_step, 64, 0 + (u_tb & 0), mem) in
+            let u_cn = gsd_put_u64(h, 24, cnt) in
+            1 + ((u_cn + cl) & 0)
+          ) : ((0 - 3) + (cl & 0))
+        )
       )
     )
   );
@@ -4957,7 +4968,7 @@ effect(mmap, net_tcp, proc, clock_gettime, read, write, close, fs_ro, fs_rw, exi
   let _st = gsd_cmdline_has_selftest(mem + (_uf & 0)) == 1 ? gsd_selftest_mode(mem) : 0 in let u_cp = gsd_write_ckp_path(mem + 35718528) in
   let u_ct = gsd_write_ckp_tmp_path(mem + 35718592) in let u_cd = gsd_write_ckp_dir_path(mem + 35718656) in let u_wk = gsd_load_wal_key(mem + ((u_rc + u_cp + u_ct + u_cd) & 0)) in
   let u_wc = gsd_put_u64(mem + (u_wk & 0), 1848, 0) + gsd_put_u64(mem, 1856, 0) + gsd_put_u64(mem, 1864, 0) in
-  let _aw = gsd_cmdline_has_audit_wal(mem + (u_wc & 0)) == 1 ? gsd_audit_wal_mode(mem) : 0 in let u_lp = gsd_write_leases_path(mem + 75530272) + gsd_write_leases_tmp_path(mem + 75530304) + gsd_write_accept_path(mem + 75595968) + gsd_write_accept_tmp_path(mem + 75596032) + gsd_write_accept_log_path(mem + 75596096) in let u_ck = gsd_load_ckp(mem + ((u_wc + u_lp) & 0)) in let u_ll = gsd_lt_load_leases(mem + (u_ck & 0)) in let u_al = gsd_at_load(mem + (u_ll & 0)) in let u_ck = u_ck + ((u_ll + u_al) & 0) in
+  let _aw = gsd_cmdline_has_audit_wal(mem + (u_wc & 0)) == 1 ? gsd_audit_wal_mode(mem) : 0 in let u_lp = gsd_write_leases_path(mem + 75530272) + gsd_write_leases_tmp_path(mem + 75530304) + gsd_write_accept_path(mem + 75595968) + gsd_write_accept_tmp_path(mem + 75596032) + gsd_write_accept_log_path(mem + 75596096) in let u_ck = gsd_load_ckp(mem + ((u_wc + u_lp) & 0)) in let u_ll = gsd_lt_load_leases(mem + (u_ck & 0)) in let u_al = gsd_at_load(mem + (u_ll & 0)) in let _af = u_al < 0 ? gsd_at_load_abort(u_al) : 0 in let u_ck = u_ck + ((u_ll + u_al + _af) & 0) in
   let u_ws = gsd_put_u64(mem + (u_ck & 0), 1824, 0) in let rfd = sys_openat(0 - 100, mem + 1344 + (u_ws & 0), 131072, 0) in
   let r_done = rfd >= 0 ? (
     let u_rfd = gsd_put_u64(mem, 1800, rfd) in let rr = iterate(gsd_wal_replay_chunk, 4096, 0, mem + (u_rfd & 0)) in let rc = sys_close(rfd) in
