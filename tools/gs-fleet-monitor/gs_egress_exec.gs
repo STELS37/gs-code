@@ -2267,87 +2267,51 @@ effect(mmap) fn smg_is_role_flag(idx: int) -> int =
 
 /// Writes NUL-terminated string (smg_put_def_script) into dst.
 effect(mmap) fn smg_put_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 97) + mcr_sb(dst, 7, 108) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 45) + mcr_sb(dst, 11, 109) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 110) + mcr_sb(dst, 14, 97) + mcr_sb(dst, 15, 103) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 117) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 116) + mcr_sb(dst, 23, 105) in
-  let z6 = mcr_sb(dst, 24, 109) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 117) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 101) in
-  let z8 = mcr_sb(dst, 32, 110) + mcr_sb(dst, 33, 116) + mcr_sb(dst, 34, 47) + mcr_sb(dst, 35, 79) in
-  let z9 = mcr_sb(dst, 36, 102) + mcr_sb(dst, 37, 102) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 99) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 32) + mcr_sb(dst, 42, 77) + mcr_sb(dst, 43, 97) in
-  let z11 = mcr_sb(dst, 44, 110) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 103) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 115) + mcr_sb(dst, 50, 47) + mcr_sb(dst, 51, 83) in
-  let z13 = mcr_sb(dst, 52, 97) + mcr_sb(dst, 53, 108) + mcr_sb(dst, 54, 101) + mcr_sb(dst, 55, 115) in
-  let z14 = mcr_sb(dst, 56, 32) + mcr_sb(dst, 57, 77) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 110) in
-  let z15 = mcr_sb(dst, 60, 97) + mcr_sb(dst, 61, 103) + mcr_sb(dst, 62, 101) + mcr_sb(dst, 63, 114) in
-  let z16 = mcr_sb(dst, 64, 115) + mcr_sb(dst, 65, 47) + mcr_sb(dst, 66, 115) + mcr_sb(dst, 67, 104) in
-  let z17 = mcr_sb(dst, 68, 97) + mcr_sb(dst, 69, 114) + mcr_sb(dst, 70, 101) + mcr_sb(dst, 71, 100) in
-  let z18 = mcr_sb(dst, 72, 47) + mcr_sb(dst, 73, 115) + mcr_sb(dst, 74, 101) + mcr_sb(dst, 75, 108) in
-  let z19 = mcr_sb(dst, 76, 102) + mcr_sb(dst, 77, 95) + mcr_sb(dst, 78, 109) + mcr_sb(dst, 79, 97) in
-  let z20 = mcr_sb(dst, 80, 105) + mcr_sb(dst, 81, 110) + mcr_sb(dst, 82, 116) + mcr_sb(dst, 83, 101) in
-  let z21 = mcr_sb(dst, 84, 110) + mcr_sb(dst, 85, 97) + mcr_sb(dst, 86, 110) + mcr_sb(dst, 87, 99) in
-  let z22 = mcr_sb(dst, 88, 101) + mcr_sb(dst, 89, 46) + mcr_sb(dst, 90, 112) + mcr_sb(dst, 91, 121) in
-  let z23 = mcr_sb(dst, 92, 0) in
-  92 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23) & 0);
+  let z0 = buf_set_u64(dst, 0, 7809649876491333423) in
+  let z1 = buf_set_u64(dst, 8, 7449356623370089317) in
+  let z2 = buf_set_u64(dst, 16, 7598819921986679397) in
+  let z3 = buf_set_u64(dst, 24, 7310030993676526957) in
+  let z4 = buf_set_u64(dst, 32, 7163369271910691950) in
+  let z5 = buf_set_u64(dst, 40, 7306916047138660453) in
+  let z6 = buf_set_u64(dst, 48, 8315171452272735090) in
+  let z7 = buf_set_u64(dst, 56, 8243108361132920096) in
+  let z8 = buf_set_u64(dst, 64, 7234314139130343283) in
+  let z9 = buf_set_u64(dst, 72, 7020372287650362159) in
+  let z10 = buf_set_u64(dst, 80, 7164771183969463913) in
+  let z11 = buf_set_u64(dst, 88, 2037395045) in
+  92 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7 | z8 | z9 | z10 | z11) & 0);
 
 /// Writes NUL-terminated string (smg_put_def_dep) into dst.
 effect(mmap) fn smg_put_def_dep(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 97) + mcr_sb(dst, 7, 108) in
-  let z2 = mcr_sb(dst, 8, 101) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 45) + mcr_sb(dst, 11, 109) in
-  let z3 = mcr_sb(dst, 12, 97) + mcr_sb(dst, 13, 110) + mcr_sb(dst, 14, 97) + mcr_sb(dst, 15, 103) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 45) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 117) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 116) + mcr_sb(dst, 23, 105) in
-  let z6 = mcr_sb(dst, 24, 109) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 117) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 101) in
-  let z8 = mcr_sb(dst, 32, 110) + mcr_sb(dst, 33, 116) + mcr_sb(dst, 34, 47) + mcr_sb(dst, 35, 79) in
-  let z9 = mcr_sb(dst, 36, 102) + mcr_sb(dst, 37, 102) + mcr_sb(dst, 38, 105) + mcr_sb(dst, 39, 99) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 32) + mcr_sb(dst, 42, 77) + mcr_sb(dst, 43, 97) in
-  let z11 = mcr_sb(dst, 44, 110) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 103) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 115) + mcr_sb(dst, 50, 47) + mcr_sb(dst, 51, 83) in
-  let z13 = mcr_sb(dst, 52, 97) + mcr_sb(dst, 53, 108) + mcr_sb(dst, 54, 101) + mcr_sb(dst, 55, 115) in
-  let z14 = mcr_sb(dst, 56, 32) + mcr_sb(dst, 57, 77) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 110) in
-  let z15 = mcr_sb(dst, 60, 97) + mcr_sb(dst, 61, 103) + mcr_sb(dst, 62, 101) + mcr_sb(dst, 63, 114) in
-  let z16 = mcr_sb(dst, 64, 115) + mcr_sb(dst, 65, 47) + mcr_sb(dst, 66, 115) + mcr_sb(dst, 67, 104) in
-  let z17 = mcr_sb(dst, 68, 97) + mcr_sb(dst, 69, 114) + mcr_sb(dst, 70, 101) + mcr_sb(dst, 71, 100) in
-  let z18 = mcr_sb(dst, 72, 47) + mcr_sb(dst, 73, 114) + mcr_sb(dst, 74, 117) + mcr_sb(dst, 75, 110) in
-  let z19 = mcr_sb(dst, 76, 116) + mcr_sb(dst, 77, 105) + mcr_sb(dst, 78, 109) + mcr_sb(dst, 79, 101) in
-  let z20 = mcr_sb(dst, 80, 95) + mcr_sb(dst, 81, 100) + mcr_sb(dst, 82, 101) + mcr_sb(dst, 83, 112) in
-  let z21 = mcr_sb(dst, 84, 101) + mcr_sb(dst, 85, 110) + mcr_sb(dst, 86, 100) + mcr_sb(dst, 87, 101) in
-  let z22 = mcr_sb(dst, 88, 110) + mcr_sb(dst, 89, 99) + mcr_sb(dst, 90, 121) + mcr_sb(dst, 91, 95) in
-  let z23 = mcr_sb(dst, 92, 99) + mcr_sb(dst, 93, 104) + mcr_sb(dst, 94, 101) + mcr_sb(dst, 95, 99) in
-  let z24 = mcr_sb(dst, 96, 107) + mcr_sb(dst, 97, 46) + mcr_sb(dst, 98, 112) + mcr_sb(dst, 99, 121) in
-  let z25 = mcr_sb(dst, 100, 0) in
-  100 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21 + z22 + z23 + z24 + z25) & 0);
+  let z0 = buf_set_u64(dst, 0, 7809649876491333423) in
+  let z1 = buf_set_u64(dst, 8, 7449356623370089317) in
+  let z2 = buf_set_u64(dst, 16, 7598819921986679397) in
+  let z3 = buf_set_u64(dst, 24, 7310030993676526957) in
+  let z4 = buf_set_u64(dst, 32, 7163369271910691950) in
+  let z5 = buf_set_u64(dst, 40, 7306916047138660453) in
+  let z6 = buf_set_u64(dst, 48, 8315171452272735090) in
+  let z7 = buf_set_u64(dst, 56, 8243108361132920096) in
+  let z8 = buf_set_u64(dst, 64, 7234314139130343283) in
+  let z9 = buf_set_u64(dst, 72, 7308613719082496559) in
+  let z10 = buf_set_u64(dst, 80, 7306085877458232415) in
+  let z11 = buf_set_u64(dst, 88, 7162245558415483758) in
+  let z12 = buf_set_u64(dst, 96, 2037395051) in
+  100 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7 | z8 | z9 | z10 | z11 | z12) & 0);
 
 /// Writes NUL-terminated string (smg_put_def_role) into dst.
 effect(mmap) fn smg_put_def_role(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 111) + mcr_sb(dst, 6, 102) + mcr_sb(dst, 7, 102) in
-  let z2 = mcr_sb(dst, 8, 105) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 109) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 110) + mcr_sb(dst, 15, 97) in
-  let z4 = mcr_sb(dst, 16, 103) + mcr_sb(dst, 17, 101) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 115) in
-  let z5 = mcr_sb(dst, 20, 45) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 111) + mcr_sb(dst, 23, 118) in
-  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 114) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 97) in
-  let z7 = mcr_sb(dst, 28, 110) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 47) in
-  let z8 = mcr_sb(dst, 32, 99) + mcr_sb(dst, 33, 117) + mcr_sb(dst, 34, 114) + mcr_sb(dst, 35, 114) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 110) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 47) in
-  let z10 = mcr_sb(dst, 40, 79) + mcr_sb(dst, 41, 102) + mcr_sb(dst, 42, 102) + mcr_sb(dst, 43, 105) in
-  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 101) + mcr_sb(dst, 46, 32) + mcr_sb(dst, 47, 77) in
-  let z12 = mcr_sb(dst, 48, 97) + mcr_sb(dst, 49, 110) + mcr_sb(dst, 50, 97) + mcr_sb(dst, 51, 103) in
-  let z13 = mcr_sb(dst, 52, 101) + mcr_sb(dst, 53, 114) + mcr_sb(dst, 54, 115) + mcr_sb(dst, 55, 47) in
-  let z14 = mcr_sb(dst, 56, 115) + mcr_sb(dst, 57, 104) + mcr_sb(dst, 58, 97) + mcr_sb(dst, 59, 114) in
-  let z15 = mcr_sb(dst, 60, 101) + mcr_sb(dst, 61, 100) + mcr_sb(dst, 62, 47) + mcr_sb(dst, 63, 109) in
-  let z16 = mcr_sb(dst, 64, 97) + mcr_sb(dst, 65, 110) + mcr_sb(dst, 66, 97) + mcr_sb(dst, 67, 103) in
-  let z17 = mcr_sb(dst, 68, 101) + mcr_sb(dst, 69, 114) + mcr_sb(dst, 70, 95) + mcr_sb(dst, 71, 114) in
-  let z18 = mcr_sb(dst, 72, 111) + mcr_sb(dst, 73, 108) + mcr_sb(dst, 74, 101) + mcr_sb(dst, 75, 95) in
-  let z19 = mcr_sb(dst, 76, 114) + mcr_sb(dst, 77, 101) + mcr_sb(dst, 78, 103) + mcr_sb(dst, 79, 105) in
-  let z20 = mcr_sb(dst, 80, 115) + mcr_sb(dst, 81, 116) + mcr_sb(dst, 82, 114) + mcr_sb(dst, 83, 121) in
-  let z21 = mcr_sb(dst, 84, 46) + mcr_sb(dst, 85, 112) + mcr_sb(dst, 86, 121) + mcr_sb(dst, 87, 0) in
-  87 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19 + z20 + z21) & 0);
+  let z0 = buf_set_u64(dst, 0, 7378707289100807983) in
+  let z1 = buf_set_u64(dst, 8, 7020655990658130793) in
+  let z2 = buf_set_u64(dst, 16, 8534153263798445415) in
+  let z3 = buf_set_u64(dst, 24, 3415245218162569829) in
+  let z4 = buf_set_u64(dst, 32, 3419479399071905123) in
+  let z5 = buf_set_u64(dst, 40, 5557553417819678287) in
+  let z6 = buf_set_u64(dst, 48, 3419202321956040289) in
+  let z7 = buf_set_u64(dst, 56, 7867617460913006707) in
+  let z8 = buf_set_u64(dst, 64, 8241431622962998881) in
+  let z9 = buf_set_u64(dst, 72, 7595150838484790383) in
+  let z10 = buf_set_u64(dst, 80, 34181817090339955) in
+  87 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7 | z8 | z9 | z10) & 0);
 
 /// Pure decision helper for --sales-maint-guard (0 if all three ok, else 2).
 fn smg_decide(scr_ok: int, dep_ok: int, role_ok: int, dry: int) -> int =
@@ -2519,33 +2483,23 @@ effect(mmap) fn dep_put_def_tmp(dst: int) -> int =
 
 /// Writes default "/var/lib/server-storage-gc/docker-gc-pending.json" into dst and returns length (49).
 effect(mmap) fn dep_put_def_pending(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 100) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 101) in
-  let z8 = mcr_sb(dst, 32, 114) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 103) + mcr_sb(dst, 35, 99) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 112) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 110) in
-  let z10 = mcr_sb(dst, 40, 100) + mcr_sb(dst, 41, 105) + mcr_sb(dst, 42, 110) + mcr_sb(dst, 43, 103) in
-  let z11 = mcr_sb(dst, 44, 46) + mcr_sb(dst, 45, 106) + mcr_sb(dst, 46, 115) + mcr_sb(dst, 47, 111) in
-  let z12 = mcr_sb(dst, 48, 110) + mcr_sb(dst, 49, 0) in
-  49 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 7308044150412108647) in
+  let z4 = buf_set_u64(dst, 32, 7954887657063394674) in
+  let z5 = buf_set_u64(dst, 40, 8030879308068055396) in
+  let z6 = buf_set_u64(dst, 48, 110) in
+  49 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default "/opt/server-storage-gc/policy.yaml" into dst and returns length (34).
 effect(mmap) fn dep_put_def_policy(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 112) in
-  let z6 = mcr_sb(dst, 24, 111) + mcr_sb(dst, 25, 108) + mcr_sb(dst, 26, 105) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 46) + mcr_sb(dst, 30, 121) + mcr_sb(dst, 31, 97) in
-  let z8 = mcr_sb(dst, 32, 109) + mcr_sb(dst, 33, 108) + mcr_sb(dst, 34, 0) in
-  34 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 8083789150947731297) in
+  let z3 = buf_set_u64(dst, 24, 7023696192754773103) in
+  let z4 = buf_set_u64(dst, 32, 27757) in
+  34 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Returns 1 if byte b is a lowercase ASCII hex digit ('0'-'9' or 'a'-'f').
 fn dep_is_lhex(b: int) -> int =
@@ -2866,126 +2820,78 @@ effect(mmap) fn wsp_is_salv_flag(idx: int) -> int =
 
 /// Writes default policy.yaml path into dst.
 effect(mmap) fn wsp_def_policy(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 112) in
-  let z6 = mcr_sb(dst, 24, 111) + mcr_sb(dst, 25, 108) + mcr_sb(dst, 26, 105) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 46) + mcr_sb(dst, 30, 121) + mcr_sb(dst, 31, 97) in
-  let z8 = mcr_sb(dst, 32, 109) + mcr_sb(dst, 33, 108) in
-  let zend = mcr_sb(dst, 34, 0) in
-  34 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 8083789150947731297) in
+  let z3 = buf_set_u64(dst, 24, 7023696192754773103) in
+  let z4 = buf_set_u64(dst, 32, 27757) in
+  34 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default workspace-stale-gc.json path into dst.
 effect(mmap) fn wsp_def_state(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 97) in
-  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 103) in
-  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 46) + mcr_sb(dst, 46, 106) + mcr_sb(dst, 47, 115) in
-  let z12 = mcr_sb(dst, 48, 111) + mcr_sb(dst, 49, 110) in
-  let zend = mcr_sb(dst, 50, 0) in
-  50 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8316866959936283495) in
+  let z4 = buf_set_u64(dst, 32, 7022364357789180272) in
+  let z5 = buf_set_u64(dst, 40, 8316510666360710508) in
+  let z6 = buf_set_u64(dst, 48, 28271) in
+  50 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default workspace-stale-cursor.json path into dst.
 effect(mmap) fn wsp_def_cursor(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 97) in
-  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 99) in
-  let z11 = mcr_sb(dst, 44, 117) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 115) + mcr_sb(dst, 47, 111) in
-  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 106) + mcr_sb(dst, 51, 115) in
-  let z13 = mcr_sb(dst, 52, 111) + mcr_sb(dst, 53, 110) in
-  let zend = mcr_sb(dst, 54, 0) in
-  54 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8316866959936283495) in
+  let z4 = buf_set_u64(dst, 32, 7022364357789180272) in
+  let z5 = buf_set_u64(dst, 40, 8030888409032385900) in
+  let z6 = buf_set_u64(dst, 48, 121424956763762) in
+  54 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default workspace-stale-protected.json path into dst.
 effect(mmap) fn wsp_def_prot(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 97) in
-  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 112) in
-  let z11 = mcr_sb(dst, 44, 114) + mcr_sb(dst, 45, 111) + mcr_sb(dst, 46, 116) + mcr_sb(dst, 47, 101) in
-  let z12 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 116) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 100) in
-  let z13 = mcr_sb(dst, 52, 46) + mcr_sb(dst, 53, 106) + mcr_sb(dst, 54, 115) + mcr_sb(dst, 55, 111) in
-  let z14 = mcr_sb(dst, 56, 110) in
-  let zend = mcr_sb(dst, 57, 0) in
-  57 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8316866959936283495) in
+  let z4 = buf_set_u64(dst, 32, 7022364357789180272) in
+  let z5 = buf_set_u64(dst, 40, 7310590632428135788) in
+  let z6 = buf_set_u64(dst, 48, 8030879308017136739) in
+  let z7 = buf_set_u64(dst, 56, 110) in
+  57 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default workspace-stale-retry.json path into dst.
 effect(mmap) fn wsp_def_retry(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 97) in
-  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 45) + mcr_sb(dst, 43, 114) in
-  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 116) + mcr_sb(dst, 46, 114) + mcr_sb(dst, 47, 121) in
-  let z12 = mcr_sb(dst, 48, 46) + mcr_sb(dst, 49, 106) + mcr_sb(dst, 50, 115) + mcr_sb(dst, 51, 111) in
-  let z13 = mcr_sb(dst, 52, 110) in
-  let zend = mcr_sb(dst, 53, 0) in
-  53 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8316866959936283495) in
+  let z4 = buf_set_u64(dst, 32, 7022364357789180272) in
+  let z5 = buf_set_u64(dst, 40, 8751185004990391660) in
+  let z6 = buf_set_u64(dst, 48, 474316237358) in
+  53 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default workspace-stale lock path into dst.
 effect(mmap) fn wsp_def_lock(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
-  let z2 = mcr_sb(dst, 8, 107) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 115) + mcr_sb(dst, 11, 101) in
-  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 118) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 45) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 111) in
-  let z5 = mcr_sb(dst, 20, 114) + mcr_sb(dst, 21, 97) + mcr_sb(dst, 22, 103) + mcr_sb(dst, 23, 101) in
-  let z6 = mcr_sb(dst, 24, 45) + mcr_sb(dst, 25, 103) + mcr_sb(dst, 26, 99) + mcr_sb(dst, 27, 45) in
-  let z7 = mcr_sb(dst, 28, 119) + mcr_sb(dst, 29, 111) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 107) in
-  let z8 = mcr_sb(dst, 32, 115) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 99) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 45) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 116) in
-  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 108) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 46) in
-  let z11 = mcr_sb(dst, 44, 108) + mcr_sb(dst, 45, 111) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 107) in
-  let zend = mcr_sb(dst, 48, 0) in
-  48 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7165064483208001071) in
+  let z1 = buf_set_u64(dst, 8, 8243124926671957867) in
+  let z2 = buf_set_u64(dst, 16, 7306916064555987757) in
+  let z3 = buf_set_u64(dst, 24, 7742373267056584493) in
+  let z4 = buf_set_u64(dst, 32, 8391100444203642995) in
+  let z5 = buf_set_u64(dst, 40, 7738151095178194017) in
+  let z6 = buf_set_u64(dst, 48, 0) in
+  48 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default workspace-salvage directory path into dst.
 effect(mmap) fn wsp_def_salv(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 97) + mcr_sb(dst, 39, 108) in
-  let z10 = mcr_sb(dst, 40, 118) + mcr_sb(dst, 41, 97) + mcr_sb(dst, 42, 103) + mcr_sb(dst, 43, 101) in
-  let zend = mcr_sb(dst, 44, 0) in
-  44 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8316866959936283495) in
+  let z4 = buf_set_u64(dst, 32, 7809649867648885104) in
+  let z5 = buf_set_u64(dst, 40, 1701273974) in
+  44 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 /// Checks regular non-symlink file via O_RDONLY|O_NOFOLLOW|O_CLOEXEC and returns size (>= min_sz) or -1.
 effect(fs_rw, mmap) fn wsp_stat_reg(path: int, sbuf: int, min_sz: int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
@@ -3123,64 +3029,41 @@ effect(mmap) fn inv_is_dir_flag(idx: int) -> int =
 
 /// Writes default inventory.sh path into dst.
 effect(mmap) fn inv_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 105) in
-  let z7 = mcr_sb(dst, 28, 110) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 116) + mcr_sb(dst, 33, 111) + mcr_sb(dst, 34, 114) + mcr_sb(dst, 35, 121) in
-  let z9 = mcr_sb(dst, 36, 46) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 104) in
-  let zend = mcr_sb(dst, 39, 0) in
-  39 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 7954894533403045481) in
+  let z4 = buf_set_u64(dst, 32, 29400041021140852) in
+  39 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default policy.yaml path into dst.
 effect(mmap) fn inv_def_policy(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 112) in
-  let z6 = mcr_sb(dst, 24, 111) + mcr_sb(dst, 25, 108) + mcr_sb(dst, 26, 105) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 46) + mcr_sb(dst, 30, 121) + mcr_sb(dst, 31, 97) in
-  let z8 = mcr_sb(dst, 32, 109) + mcr_sb(dst, 33, 108) in
-  let zend = mcr_sb(dst, 34, 0) in
-  34 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 8083789150947731297) in
+  let z3 = buf_set_u64(dst, 24, 7023696192754773103) in
+  let z4 = buf_set_u64(dst, 32, 27757) in
+  34 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default backup-success.json gate path into dst.
 effect(mmap) fn inv_def_bgate(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
-  let z7 = mcr_sb(dst, 28, 97) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 47) + mcr_sb(dst, 33, 98) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 99) in
-  let z9 = mcr_sb(dst, 36, 107) + mcr_sb(dst, 37, 117) + mcr_sb(dst, 38, 112) + mcr_sb(dst, 39, 45) in
-  let z10 = mcr_sb(dst, 40, 115) + mcr_sb(dst, 41, 117) + mcr_sb(dst, 42, 99) + mcr_sb(dst, 43, 99) in
-  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 115) + mcr_sb(dst, 46, 115) + mcr_sb(dst, 47, 46) in
-  let z12 = mcr_sb(dst, 48, 106) + mcr_sb(dst, 49, 115) + mcr_sb(dst, 50, 111) + mcr_sb(dst, 51, 110) in
-  let zend = mcr_sb(dst, 52, 0) in
-  52 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8315180248701297511) in
+  let z4 = buf_set_u64(dst, 32, 3274246033187627567) in
+  let z5 = buf_set_u64(dst, 40, 3347145827362764147) in
+  let z6 = buf_set_u64(dst, 48, 1852797802) in
+  52 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default inventory directory path into dst.
 effect(mmap) fn inv_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 105) in
-  let z7 = mcr_sb(dst, 28, 110) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 116) + mcr_sb(dst, 33, 111) + mcr_sb(dst, 34, 114) + mcr_sb(dst, 35, 121) in
-  let zend = mcr_sb(dst, 36, 0) in
-  36 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 7954894533403042663) in
+  let z4 = buf_set_u64(dst, 32, 2037542772) in
+  36 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Pure decision helper for --inventory-preflight (returns 1 iff all 4 inputs are valid).
 fn inv_all_ok(bscr: int, bpol: int, bbg: int, dok: int) -> int =
@@ -3295,113 +3178,69 @@ effect(mmap) fn pdr_is_proof_flag(idx: int) -> int =
 
 /// Writes default post-delete-restore-audit.py path into dst.
 effect(mmap) fn pdr_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 112) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 115) + mcr_sb(dst, 30, 116) + mcr_sb(dst, 31, 45) in
-  let z8 = mcr_sb(dst, 32, 100) + mcr_sb(dst, 33, 101) + mcr_sb(dst, 34, 108) + mcr_sb(dst, 35, 101) in
-  let z9 = mcr_sb(dst, 36, 116) + mcr_sb(dst, 37, 101) + mcr_sb(dst, 38, 45) + mcr_sb(dst, 39, 114) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 115) + mcr_sb(dst, 42, 116) + mcr_sb(dst, 43, 111) in
-  let z11 = mcr_sb(dst, 44, 114) + mcr_sb(dst, 45, 101) + mcr_sb(dst, 46, 45) + mcr_sb(dst, 47, 97) in
-  let z12 = mcr_sb(dst, 48, 117) + mcr_sb(dst, 49, 100) + mcr_sb(dst, 50, 105) + mcr_sb(dst, 51, 116) in
-  let z13 = mcr_sb(dst, 52, 46) + mcr_sb(dst, 53, 112) + mcr_sb(dst, 54, 121) in
-  let zend = mcr_sb(dst, 55, 0) in
-  55 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 3275369751465913961) in
+  let z4 = buf_set_u64(dst, 32, 8227343644867978596) in
+  let z5 = buf_set_u64(dst, 40, 7002364537801569125) in
+  let z6 = buf_set_u64(dst, 48, 34181817005859957) in
+  55 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default post-delete-restore-verified.json gate path into dst.
 effect(mmap) fn pdr_def_gate(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
-  let z7 = mcr_sb(dst, 28, 97) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 47) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 111) + mcr_sb(dst, 35, 115) in
-  let z9 = mcr_sb(dst, 36, 116) + mcr_sb(dst, 37, 45) + mcr_sb(dst, 38, 100) + mcr_sb(dst, 39, 101) in
-  let z10 = mcr_sb(dst, 40, 108) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 116) + mcr_sb(dst, 43, 101) in
-  let z11 = mcr_sb(dst, 44, 45) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 101) + mcr_sb(dst, 47, 115) in
-  let z12 = mcr_sb(dst, 48, 116) + mcr_sb(dst, 49, 111) + mcr_sb(dst, 50, 114) + mcr_sb(dst, 51, 101) in
-  let z13 = mcr_sb(dst, 52, 45) + mcr_sb(dst, 53, 118) + mcr_sb(dst, 54, 101) + mcr_sb(dst, 55, 114) in
-  let z14 = mcr_sb(dst, 56, 105) + mcr_sb(dst, 57, 102) + mcr_sb(dst, 58, 105) + mcr_sb(dst, 59, 101) in
-  let z15 = mcr_sb(dst, 60, 100) + mcr_sb(dst, 61, 46) + mcr_sb(dst, 62, 106) + mcr_sb(dst, 63, 115) in
-  let z16 = mcr_sb(dst, 64, 111) + mcr_sb(dst, 65, 110) in
-  let zend = mcr_sb(dst, 66, 0) in
-  66 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8315180248701297511) in
+  let z4 = buf_set_u64(dst, 32, 7306014473677926447) in
+  let z5 = buf_set_u64(dst, 40, 8315177826310710636) in
+  let z6 = buf_set_u64(dst, 48, 8243124630319165300) in
+  let z7 = buf_set_u64(dst, 56, 8316510670626055785) in
+  let z8 = buf_set_u64(dst, 64, 28271) in
+  66 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7 | z8) & 0);
 
 /// Writes default audit.jsonl path into dst.
 effect(mmap) fn pdr_def_audit(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 103) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 111) + mcr_sb(dst, 10, 112) + mcr_sb(dst, 11, 115) in
-  let z3 = mcr_sb(dst, 12, 47) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 118) + mcr_sb(dst, 17, 101) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 115) + mcr_sb(dst, 21, 116) + mcr_sb(dst, 22, 111) + mcr_sb(dst, 23, 114) in
-  let z6 = mcr_sb(dst, 24, 97) + mcr_sb(dst, 25, 103) + mcr_sb(dst, 26, 101) + mcr_sb(dst, 27, 45) in
-  let z7 = mcr_sb(dst, 28, 103) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 47) + mcr_sb(dst, 31, 97) in
-  let z8 = mcr_sb(dst, 32, 117) + mcr_sb(dst, 33, 100) + mcr_sb(dst, 34, 105) + mcr_sb(dst, 35, 116) in
-  let z9 = mcr_sb(dst, 36, 46) + mcr_sb(dst, 37, 106) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 111) in
-  let z10 = mcr_sb(dst, 40, 110) + mcr_sb(dst, 41, 108) in
-  let zend = mcr_sb(dst, 42, 0) in
-  42 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7453294859359712815) in
+  let z1 = buf_set_u64(dst, 8, 8243121340608966447) in
+  let z2 = buf_set_u64(dst, 16, 8245937480771200374) in
+  let z3 = buf_set_u64(dst, 24, 7002925240378812257) in
+  let z4 = buf_set_u64(dst, 32, 8030879308285830261) in
+  let z5 = buf_set_u64(dst, 40, 27758) in
+  42 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Writes default post-delete-restore lock path into dst.
 effect(mmap) fn pdr_def_lock(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
-  let z2 = mcr_sb(dst, 8, 107) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 115) + mcr_sb(dst, 11, 101) in
-  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 118) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 45) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 111) in
-  let z5 = mcr_sb(dst, 20, 114) + mcr_sb(dst, 21, 97) + mcr_sb(dst, 22, 103) + mcr_sb(dst, 23, 101) in
-  let z6 = mcr_sb(dst, 24, 45) + mcr_sb(dst, 25, 103) + mcr_sb(dst, 26, 99) + mcr_sb(dst, 27, 45) in
-  let z7 = mcr_sb(dst, 28, 112) + mcr_sb(dst, 29, 111) + mcr_sb(dst, 30, 115) + mcr_sb(dst, 31, 116) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 100) + mcr_sb(dst, 34, 101) + mcr_sb(dst, 35, 108) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 116) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 45) in
-  let z10 = mcr_sb(dst, 40, 114) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 115) + mcr_sb(dst, 43, 116) in
-  let z11 = mcr_sb(dst, 44, 111) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 101) + mcr_sb(dst, 47, 46) in
-  let z12 = mcr_sb(dst, 48, 108) + mcr_sb(dst, 49, 111) + mcr_sb(dst, 50, 99) + mcr_sb(dst, 51, 107) in
-  let zend = mcr_sb(dst, 52, 0) in
-  52 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7165064483208001071) in
+  let z1 = buf_set_u64(dst, 8, 8243124926671957867) in
+  let z2 = buf_set_u64(dst, 16, 7306916064555987757) in
+  let z3 = buf_set_u64(dst, 24, 8391173058309875501) in
+  let z4 = buf_set_u64(dst, 32, 3271148683313636397) in
+  let z5 = buf_set_u64(dst, 40, 3343204121413117298) in
+  let z6 = buf_set_u64(dst, 48, 1801678700) in
+  52 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default recovery capsules dir path into dst.
 effect(mmap) fn pdr_def_caps(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 114) in
-  let z7 = mcr_sb(dst, 28, 101) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 111) + mcr_sb(dst, 31, 118) in
-  let z8 = mcr_sb(dst, 32, 101) + mcr_sb(dst, 33, 114) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 47) in
-  let z9 = mcr_sb(dst, 36, 99) + mcr_sb(dst, 37, 97) + mcr_sb(dst, 38, 112) + mcr_sb(dst, 39, 115) in
-  let z10 = mcr_sb(dst, 40, 117) + mcr_sb(dst, 41, 108) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 115) in
-  let zend = mcr_sb(dst, 44, 0) in
-  44 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8534149106248934247) in
+  let z4 = buf_set_u64(dst, 32, 8318255590379450981) in
+  let z5 = buf_set_u64(dst, 40, 1936026741) in
+  44 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Writes default post-delete-restore proof dir path into dst.
 effect(mmap) fn pdr_def_proof(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 114) in
-  let z7 = mcr_sb(dst, 28, 101) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 111) + mcr_sb(dst, 31, 118) in
-  let z8 = mcr_sb(dst, 32, 101) + mcr_sb(dst, 33, 114) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 47) in
-  let z9 = mcr_sb(dst, 36, 112) + mcr_sb(dst, 37, 111) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 116) in
-  let z10 = mcr_sb(dst, 40, 45) + mcr_sb(dst, 41, 100) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 108) in
-  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 116) + mcr_sb(dst, 46, 101) + mcr_sb(dst, 47, 45) in
-  let z12 = mcr_sb(dst, 48, 114) + mcr_sb(dst, 49, 101) + mcr_sb(dst, 50, 115) + mcr_sb(dst, 51, 116) in
-  let z13 = mcr_sb(dst, 52, 111) + mcr_sb(dst, 53, 114) + mcr_sb(dst, 54, 101) in
-  let zend = mcr_sb(dst, 55, 0) in
-  55 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8534149106248934247) in
+  let z4 = buf_set_u64(dst, 32, 8391173058344874597) in
+  let z5 = buf_set_u64(dst, 40, 3271148683313636397) in
+  let z6 = buf_set_u64(dst, 48, 28554795668432242) in
+  55 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Pure decision helper for --post-delete-restore-preflight (returns 1 iff all 6 inputs are valid).
 fn pdr_all_ok(bscr: int, bgate: int, baud: int, lk: int, cok: int, pok: int) -> int =
@@ -3514,103 +3353,62 @@ effect(mmap) fn gwa_is_dir_flag(idx: int) -> int =
 
 /// Writes default github-workspace-archive-scan.py path into dst.
 effect(mmap) fn gwa_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
-  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
-  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
-  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
-  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 104) in
-  let z12 = mcr_sb(dst, 48, 105) + mcr_sb(dst, 49, 118) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 45) in
-  let z13 = mcr_sb(dst, 52, 115) + mcr_sb(dst, 53, 99) + mcr_sb(dst, 54, 97) + mcr_sb(dst, 55, 110) in
-  let z14 = mcr_sb(dst, 56, 46) + mcr_sb(dst, 57, 112) + mcr_sb(dst, 58, 121) in
-  let zend = mcr_sb(dst, 59, 0) in
-  59 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 8460139896067026537) in
+  let z4 = buf_set_u64(dst, 32, 8102938293810179426) in
+  let z5 = buf_set_u64(dst, 40, 7521981564337873761) in
+  let z6 = buf_set_u64(dst, 48, 7953747763247019625) in
+  let z7 = buf_set_u64(dst, 56, 7958574) in
+  59 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default github-workspace-archive-scan.json path into dst.
 effect(mmap) fn gwa_def_state(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
-  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
-  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
-  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
-  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 104) in
-  let z12 = mcr_sb(dst, 48, 105) + mcr_sb(dst, 49, 118) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 45) in
-  let z13 = mcr_sb(dst, 52, 115) + mcr_sb(dst, 53, 99) + mcr_sb(dst, 54, 97) + mcr_sb(dst, 55, 110) in
-  let z14 = mcr_sb(dst, 56, 46) + mcr_sb(dst, 57, 106) + mcr_sb(dst, 58, 115) + mcr_sb(dst, 59, 111) in
-  let z15 = mcr_sb(dst, 60, 110) in
-  let zend = mcr_sb(dst, 61, 0) in
-  61 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8460139896067023719) in
+  let z4 = buf_set_u64(dst, 32, 8102938293810179426) in
+  let z5 = buf_set_u64(dst, 40, 7521981564337873761) in
+  let z6 = buf_set_u64(dst, 48, 7953747763247019625) in
+  let z7 = buf_set_u64(dst, 56, 474316237358) in
+  61 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default github-workspace-archive-cursor.json path into dst.
 effect(mmap) fn gwa_def_cursor(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
-  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
-  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
-  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
-  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 104) in
-  let z12 = mcr_sb(dst, 48, 105) + mcr_sb(dst, 49, 118) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 45) in
-  let z13 = mcr_sb(dst, 52, 99) + mcr_sb(dst, 53, 117) + mcr_sb(dst, 54, 114) + mcr_sb(dst, 55, 115) in
-  let z14 = mcr_sb(dst, 56, 111) + mcr_sb(dst, 57, 114) + mcr_sb(dst, 58, 46) + mcr_sb(dst, 59, 106) in
-  let z15 = mcr_sb(dst, 60, 115) + mcr_sb(dst, 61, 111) + mcr_sb(dst, 62, 110) in
-  let zend = mcr_sb(dst, 63, 0) in
-  63 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8460139896067023719) in
+  let z4 = buf_set_u64(dst, 32, 8102938293810179426) in
+  let z5 = buf_set_u64(dst, 40, 7521981564337873761) in
+  let z6 = buf_set_u64(dst, 48, 8318840530530563689) in
+  let z7 = buf_set_u64(dst, 56, 31084788931523183) in
+  63 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default github-workspace-archive lock path into dst.
 effect(mmap) fn gwa_def_lock(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
-  let z2 = mcr_sb(dst, 8, 107) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 115) + mcr_sb(dst, 11, 101) in
-  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 118) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 45) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 111) in
-  let z5 = mcr_sb(dst, 20, 114) + mcr_sb(dst, 21, 97) + mcr_sb(dst, 22, 103) + mcr_sb(dst, 23, 101) in
-  let z6 = mcr_sb(dst, 24, 45) + mcr_sb(dst, 25, 103) + mcr_sb(dst, 26, 99) + mcr_sb(dst, 27, 45) in
-  let z7 = mcr_sb(dst, 28, 103) + mcr_sb(dst, 29, 105) + mcr_sb(dst, 30, 116) + mcr_sb(dst, 31, 104) in
-  let z8 = mcr_sb(dst, 32, 117) + mcr_sb(dst, 33, 98) + mcr_sb(dst, 34, 45) + mcr_sb(dst, 35, 119) in
-  let z9 = mcr_sb(dst, 36, 111) + mcr_sb(dst, 37, 114) + mcr_sb(dst, 38, 107) + mcr_sb(dst, 39, 115) in
-  let z10 = mcr_sb(dst, 40, 112) + mcr_sb(dst, 41, 97) + mcr_sb(dst, 42, 99) + mcr_sb(dst, 43, 101) in
-  let z11 = mcr_sb(dst, 44, 45) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 114) + mcr_sb(dst, 47, 99) in
-  let z12 = mcr_sb(dst, 48, 104) + mcr_sb(dst, 49, 105) + mcr_sb(dst, 50, 118) + mcr_sb(dst, 51, 101) in
-  let z13 = mcr_sb(dst, 52, 46) + mcr_sb(dst, 53, 108) + mcr_sb(dst, 54, 111) + mcr_sb(dst, 55, 99) in
-  let z14 = mcr_sb(dst, 56, 107) in
-  let zend = mcr_sb(dst, 57, 0) in
-  57 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7165064483208001071) in
+  let z1 = buf_set_u64(dst, 8, 8243124926671957867) in
+  let z2 = buf_set_u64(dst, 16, 7306916064555987757) in
+  let z3 = buf_set_u64(dst, 24, 7526756769106978605) in
+  let z4 = buf_set_u64(dst, 32, 8316866959936152181) in
+  let z5 = buf_set_u64(dst, 40, 7165896804702314864) in
+  let z6 = buf_set_u64(dst, 48, 7165064478696302952) in
+  let z7 = buf_set_u64(dst, 56, 107) in
+  57 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default github-workspace-archive dir path into dst.
 effect(mmap) fn gwa_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
-  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
-  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
-  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
-  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 104) in
-  let z12 = mcr_sb(dst, 48, 105) + mcr_sb(dst, 49, 118) + mcr_sb(dst, 50, 101) in
-  let zend = mcr_sb(dst, 51, 0) in
-  51 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8460139896067023719) in
+  let z4 = buf_set_u64(dst, 32, 8102938293810179426) in
+  let z5 = buf_set_u64(dst, 40, 7521981564337873761) in
+  let z6 = buf_set_u64(dst, 48, 6649449) in
+  51 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Pure decision helper for --gh-ws-archive-preflight (returns 1 iff all 5 inputs are valid).
 fn gwa_all_ok(bscr: int, bst: int, bcur: int, lk: int, dok: int) -> int =
@@ -3716,41 +3514,26 @@ effect(mmap) fn gwc_is_scan_flag(idx: int) -> int =
 
 /// Writes default github-workspace-consume.py path into dst.
 effect(mmap) fn gwc_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
-  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
-  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
-  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
-  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 111) + mcr_sb(dst, 46, 110) + mcr_sb(dst, 47, 115) in
-  let z12 = mcr_sb(dst, 48, 117) + mcr_sb(dst, 49, 109) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 46) in
-  let z13 = mcr_sb(dst, 52, 112) + mcr_sb(dst, 53, 121) in
-  let zend = mcr_sb(dst, 54, 0) in
-  54 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 8460139896067026537) in
+  let z4 = buf_set_u64(dst, 32, 8102938293810179426) in
+  let z5 = buf_set_u64(dst, 40, 8317708033553949537) in
+  let z6 = buf_set_u64(dst, 48, 133522721697141) in
+  54 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default github-workspace-consume.json path into dst.
 effect(mmap) fn gwc_def_state(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
-  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
-  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
-  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
-  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 111) + mcr_sb(dst, 46, 110) + mcr_sb(dst, 47, 115) in
-  let z12 = mcr_sb(dst, 48, 117) + mcr_sb(dst, 49, 109) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 46) in
-  let z13 = mcr_sb(dst, 52, 106) + mcr_sb(dst, 53, 115) + mcr_sb(dst, 54, 111) + mcr_sb(dst, 55, 110) in
-  let zend = mcr_sb(dst, 56, 0) in
-  56 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8460139896067023719) in
+  let z4 = buf_set_u64(dst, 32, 8102938293810179426) in
+  let z5 = buf_set_u64(dst, 40, 8317708033553949537) in
+  let z6 = buf_set_u64(dst, 48, 7957705966469082485) in
+  let z7 = buf_set_u64(dst, 56, 0) in
+  56 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Pure decision helper for --gh-ws-consume-preflight (returns 1 iff all 4 inputs are valid).
 fn gwc_all_ok(bscr: int, bst: int, bsc: int, dok: int) -> int =
@@ -3856,59 +3639,39 @@ effect(mmap) fn sst_is_state_dir_flag(idx: int) -> int =
 
 /// Writes default '/opt/server-storage-gc/bin/selftest.py' path into dst.
 effect(mmap) fn sst_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 115) in
-  let z7 = mcr_sb(dst, 28, 101) + mcr_sb(dst, 29, 108) + mcr_sb(dst, 30, 102) + mcr_sb(dst, 31, 116) in
-  let z8 = mcr_sb(dst, 32, 101) + mcr_sb(dst, 33, 115) + mcr_sb(dst, 34, 116) + mcr_sb(dst, 35, 46) in
-  let z9 = mcr_sb(dst, 36, 112) + mcr_sb(dst, 37, 121) in
-  let zend = mcr_sb(dst, 38, 0) in
-  38 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 8387510539004112489) in
+  let z4 = buf_set_u64(dst, 32, 133522722681701) in
+  38 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default '/opt/server-storage-gc/policy.yaml' path into dst.
 effect(mmap) fn sst_def_policy(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 112) in
-  let z6 = mcr_sb(dst, 24, 111) + mcr_sb(dst, 25, 108) + mcr_sb(dst, 26, 105) + mcr_sb(dst, 27, 99) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 46) + mcr_sb(dst, 30, 121) + mcr_sb(dst, 31, 97) in
-  let z8 = mcr_sb(dst, 32, 109) + mcr_sb(dst, 33, 108) in
-  let zend = mcr_sb(dst, 34, 0) in
-  34 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 8083789150947731297) in
+  let z3 = buf_set_u64(dst, 24, 7023696192754773103) in
+  let z4 = buf_set_u64(dst, 32, 27757) in
+  34 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Writes default '/var/lib/server-storage-gc/selftest.json' path into dst.
 effect(mmap) fn sst_def_state(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 115) in
-  let z7 = mcr_sb(dst, 28, 101) + mcr_sb(dst, 29, 108) + mcr_sb(dst, 30, 102) + mcr_sb(dst, 31, 116) in
-  let z8 = mcr_sb(dst, 32, 101) + mcr_sb(dst, 33, 115) + mcr_sb(dst, 34, 116) + mcr_sb(dst, 35, 46) in
-  let z9 = mcr_sb(dst, 36, 106) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 111) + mcr_sb(dst, 39, 110) in
-  let zend = mcr_sb(dst, 40, 0) in
-  40 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8387510539004109671) in
+  let z4 = buf_set_u64(dst, 32, 7957705966470067045) in
+  let z5 = buf_set_u64(dst, 40, 0) in
+  40 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Writes default '/var/lib/server-storage-gc' path into dst.
 effect(mmap) fn sst_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) in
-  let zend = mcr_sb(dst, 26, 0) in
-  26 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 25447) in
+  26 + ((z0 | z1 | z2 | z3) & 0);
 
 /// Pure decision helper for --ssgc-selftest-preflight (returns 1 iff all 4 inputs are valid).
 fn sst_all_ok(bscr: int, bpol: int, bst: int, dok: int) -> int =
@@ -4004,40 +3767,25 @@ effect(mmap) fn wgg_is_mode_flag(idx: int) -> int =
 
 /// Writes default '/opt/server-storage-gc/bin/workspace-generated-gc.py' path into dst.
 effect(mmap) fn wgg_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 103) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 110) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 114) + mcr_sb(dst, 42, 97) + mcr_sb(dst, 43, 116) in
-  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 100) + mcr_sb(dst, 46, 45) + mcr_sb(dst, 47, 103) in
-  let z12 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 112) + mcr_sb(dst, 51, 121) in
-  let zend = mcr_sb(dst, 52, 0) in
-  52 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 8316866959936286313) in
+  let z4 = buf_set_u64(dst, 32, 7954877761492050288) in
+  let z5 = buf_set_u64(dst, 40, 7434708946765574757) in
+  let z6 = buf_set_u64(dst, 48, 2037395043) in
+  52 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default '/var/lib/server-storage-gc/workspace-generated-gc.json' path into dst.
 effect(mmap) fn wgg_def_state(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 119) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 107) + mcr_sb(dst, 31, 115) in
-  let z8 = mcr_sb(dst, 32, 112) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 99) + mcr_sb(dst, 35, 101) in
-  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 103) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 110) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 114) + mcr_sb(dst, 42, 97) + mcr_sb(dst, 43, 116) in
-  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 100) + mcr_sb(dst, 46, 45) + mcr_sb(dst, 47, 103) in
-  let z12 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 106) + mcr_sb(dst, 51, 115) in
-  let z13 = mcr_sb(dst, 52, 111) + mcr_sb(dst, 53, 110) in
-  let zend = mcr_sb(dst, 54, 0) in
-  54 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 8316866959936283495) in
+  let z4 = buf_set_u64(dst, 32, 7954877761492050288) in
+  let z5 = buf_set_u64(dst, 40, 7434708946765574757) in
+  let z6 = buf_set_u64(dst, 48, 121424956763747) in
+  54 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Pure decision helper for --workspace-generated-preflight (returns 1 iff all 4 inputs are valid).
 fn wgg_all_ok(bscr: int, bpol: int, bst: int, dok: int) -> int =
@@ -4133,37 +3881,24 @@ effect(mmap) fn mgm_is_mode_flag(idx: int) -> int =
 
 /// Writes default '/opt/server-storage-gc/bin/mailbox-github-mirror.py' path into dst.
 effect(mmap) fn mgm_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 97) + mcr_sb(dst, 29, 105) + mcr_sb(dst, 30, 108) + mcr_sb(dst, 31, 98) in
-  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 120) + mcr_sb(dst, 34, 45) + mcr_sb(dst, 35, 103) in
-  let z9 = mcr_sb(dst, 36, 105) + mcr_sb(dst, 37, 116) + mcr_sb(dst, 38, 104) + mcr_sb(dst, 39, 117) in
-  let z10 = mcr_sb(dst, 40, 98) + mcr_sb(dst, 41, 45) + mcr_sb(dst, 42, 109) + mcr_sb(dst, 43, 105) in
-  let z11 = mcr_sb(dst, 44, 114) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 111) + mcr_sb(dst, 47, 114) in
-  let z12 = mcr_sb(dst, 48, 46) + mcr_sb(dst, 49, 112) + mcr_sb(dst, 50, 121) in
-  let zend = mcr_sb(dst, 51, 0) in
-  51 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 7092159380366257769) in
+  let z4 = buf_set_u64(dst, 32, 8460139896066898031) in
+  let z5 = buf_set_u64(dst, 40, 8245935278459268450) in
+  let z6 = buf_set_u64(dst, 48, 7958574) in
+  51 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default '/var/lib/server-storage-gc/mailbox-github' path into dst.
 effect(mmap) fn mgm_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 97) + mcr_sb(dst, 29, 105) + mcr_sb(dst, 30, 108) + mcr_sb(dst, 31, 98) in
-  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 120) + mcr_sb(dst, 34, 45) + mcr_sb(dst, 35, 103) in
-  let z9 = mcr_sb(dst, 36, 105) + mcr_sb(dst, 37, 116) + mcr_sb(dst, 38, 104) + mcr_sb(dst, 39, 117) in
-  let z10 = mcr_sb(dst, 40, 98) in
-  let zend = mcr_sb(dst, 41, 0) in
-  41 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 7092159380366254951) in
+  let z4 = buf_set_u64(dst, 32, 8460139896066898031) in
+  let z5 = buf_set_u64(dst, 40, 98) in
+  41 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Pure decision helper for --mailbox-gh-mirror-preflight (returns 1 iff script, policy, and mirror dir are valid).
 fn mgm_all_ok(bscr: int, bpol: int, dok: int) -> int =
@@ -4253,38 +3988,24 @@ effect(mmap) fn mcg_is_mode_flag(idx: int) -> int =
 
 /// Writes default '/opt/server-storage-gc/bin/myvpn-cache-gc.py' path into dst.
 effect(mmap) fn mcg_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 112) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 99) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 99) in
-  let z9 = mcr_sb(dst, 36, 104) + mcr_sb(dst, 37, 101) + mcr_sb(dst, 38, 45) + mcr_sb(dst, 39, 103) in
-  let z10 = mcr_sb(dst, 40, 99) + mcr_sb(dst, 41, 46) + mcr_sb(dst, 42, 112) + mcr_sb(dst, 43, 121) in
-  let zend = mcr_sb(dst, 44, 0) in
-  44 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 7957990805458611817) in
+  let z4 = buf_set_u64(dst, 32, 7434710058876887853) in
+  let z5 = buf_set_u64(dst, 40, 2037395043) in
+  44 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Writes default '/var/lib/server-storage-gc/myvpn-cache-inventory.json' path into dst.
 effect(mmap) fn mcg_def_state(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 112) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 99) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 99) in
-  let z9 = mcr_sb(dst, 36, 104) + mcr_sb(dst, 37, 101) + mcr_sb(dst, 38, 45) + mcr_sb(dst, 39, 105) in
-  let z10 = mcr_sb(dst, 40, 110) + mcr_sb(dst, 41, 118) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 110) in
-  let z11 = mcr_sb(dst, 44, 116) + mcr_sb(dst, 45, 111) + mcr_sb(dst, 46, 114) + mcr_sb(dst, 47, 121) in
-  let z12 = mcr_sb(dst, 48, 46) + mcr_sb(dst, 49, 106) + mcr_sb(dst, 50, 115) + mcr_sb(dst, 51, 111) in
-  let z13 = mcr_sb(dst, 52, 110) in
-  let zend = mcr_sb(dst, 53, 0) in
-  53 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 7957990805458608999) in
+  let z4 = buf_set_u64(dst, 32, 7578825246952743725) in
+  let z5 = buf_set_u64(dst, 40, 8751179571793327726) in
+  let z6 = buf_set_u64(dst, 48, 474316237358) in
+  53 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Pure decision helper for --myvpn-cache-gc-preflight (returns 1 iff all 4 inputs are valid).
 fn mcg_all_ok(bscr: int, bpol: int, bst: int, dok: int) -> int =
@@ -4380,60 +4101,37 @@ effect(mmap) fn mdv_is_mode_flag(idx: int) -> int =
 
 /// Writes default '/opt/server-storage-gc/bin/myvpn-dataset-vault-offload.py' path into dst.
 effect(mmap) fn mdv_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 112) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 100) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 116) in
-  let z9 = mcr_sb(dst, 36, 97) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 116) in
-  let z10 = mcr_sb(dst, 40, 45) + mcr_sb(dst, 41, 118) + mcr_sb(dst, 42, 97) + mcr_sb(dst, 43, 117) in
-  let z11 = mcr_sb(dst, 44, 108) + mcr_sb(dst, 45, 116) + mcr_sb(dst, 46, 45) + mcr_sb(dst, 47, 111) in
-  let z12 = mcr_sb(dst, 48, 102) + mcr_sb(dst, 49, 102) + mcr_sb(dst, 50, 108) + mcr_sb(dst, 51, 111) in
-  let z13 = mcr_sb(dst, 52, 97) + mcr_sb(dst, 53, 100) + mcr_sb(dst, 54, 46) + mcr_sb(dst, 55, 112) in
-  let z14 = mcr_sb(dst, 56, 121) in
-  let zend = mcr_sb(dst, 57, 0) in
-  57 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 7957990805458611817) in
+  let z4 = buf_set_u64(dst, 32, 8387236743448978477) in
+  let z5 = buf_set_u64(dst, 40, 8011187321336591917) in
+  let z6 = buf_set_u64(dst, 48, 8083508750820599398) in
+  let z7 = buf_set_u64(dst, 56, 121) in
+  57 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default '/var/lib/server-storage-gc/myvpn-dataset-vault-offload.json' path into dst.
 effect(mmap) fn mdv_def_state(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 112) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 100) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 116) in
-  let z9 = mcr_sb(dst, 36, 97) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 116) in
-  let z10 = mcr_sb(dst, 40, 45) + mcr_sb(dst, 41, 118) + mcr_sb(dst, 42, 97) + mcr_sb(dst, 43, 117) in
-  let z11 = mcr_sb(dst, 44, 108) + mcr_sb(dst, 45, 116) + mcr_sb(dst, 46, 45) + mcr_sb(dst, 47, 111) in
-  let z12 = mcr_sb(dst, 48, 102) + mcr_sb(dst, 49, 102) + mcr_sb(dst, 50, 108) + mcr_sb(dst, 51, 111) in
-  let z13 = mcr_sb(dst, 52, 97) + mcr_sb(dst, 53, 100) + mcr_sb(dst, 54, 46) + mcr_sb(dst, 55, 106) in
-  let z14 = mcr_sb(dst, 56, 115) + mcr_sb(dst, 57, 111) + mcr_sb(dst, 58, 110) in
-  let zend = mcr_sb(dst, 59, 0) in
-  59 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 7957990805458608999) in
+  let z4 = buf_set_u64(dst, 32, 8387236743448978477) in
+  let z5 = buf_set_u64(dst, 40, 8011187321336591917) in
+  let z6 = buf_set_u64(dst, 48, 7651163186593031782) in
+  let z7 = buf_set_u64(dst, 56, 7237491) in
+  59 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default '/var/lib/server-storage-gc/myvpn-dataset-vault' path into dst.
 effect(mmap) fn mdv_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 112) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 100) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 116) in
-  let z9 = mcr_sb(dst, 36, 97) + mcr_sb(dst, 37, 115) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 116) in
-  let z10 = mcr_sb(dst, 40, 45) + mcr_sb(dst, 41, 118) + mcr_sb(dst, 42, 97) + mcr_sb(dst, 43, 117) in
-  let z11 = mcr_sb(dst, 44, 108) + mcr_sb(dst, 45, 116) in
-  let zend = mcr_sb(dst, 46, 0) in
-  46 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 7957990805458608999) in
+  let z4 = buf_set_u64(dst, 32, 8387236743448978477) in
+  let z5 = buf_set_u64(dst, 40, 128009174611501) in
+  46 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Pure decision helper for --myvpn-dataset-vault-preflight (returns 1 iff all 4 inputs are valid).
 fn mdv_all_ok(bscr: int, bpol: int, bst: int, dok: int) -> int =
@@ -4529,59 +4227,37 @@ effect(mmap) fn msv_is_mode_flag(idx: int) -> int =
 
 /// Writes default '/opt/server-storage-gc/bin/myvpn-source-vault-offload.py' path into dst.
 effect(mmap) fn msv_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 112) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 115) + mcr_sb(dst, 34, 111) + mcr_sb(dst, 35, 117) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 99) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 45) in
-  let z10 = mcr_sb(dst, 40, 118) + mcr_sb(dst, 41, 97) + mcr_sb(dst, 42, 117) + mcr_sb(dst, 43, 108) in
-  let z11 = mcr_sb(dst, 44, 116) + mcr_sb(dst, 45, 45) + mcr_sb(dst, 46, 111) + mcr_sb(dst, 47, 102) in
-  let z12 = mcr_sb(dst, 48, 102) + mcr_sb(dst, 49, 108) + mcr_sb(dst, 50, 111) + mcr_sb(dst, 51, 97) in
-  let z13 = mcr_sb(dst, 52, 100) + mcr_sb(dst, 53, 46) + mcr_sb(dst, 54, 112) + mcr_sb(dst, 55, 121) in
-  let zend = mcr_sb(dst, 56, 0) in
-  56 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 7957990805458611817) in
+  let z4 = buf_set_u64(dst, 32, 3271130047602193197) in
+  let z5 = buf_set_u64(dst, 40, 7381168292342620534) in
+  let z6 = buf_set_u64(dst, 48, 8750545084647173222) in
+  let z7 = buf_set_u64(dst, 56, 0) in
+  56 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default '/var/lib/server-storage-gc/myvpn-source-vault-offload.json' path into dst.
 effect(mmap) fn msv_def_state(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 112) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 115) + mcr_sb(dst, 34, 111) + mcr_sb(dst, 35, 117) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 99) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 45) in
-  let z10 = mcr_sb(dst, 40, 118) + mcr_sb(dst, 41, 97) + mcr_sb(dst, 42, 117) + mcr_sb(dst, 43, 108) in
-  let z11 = mcr_sb(dst, 44, 116) + mcr_sb(dst, 45, 45) + mcr_sb(dst, 46, 111) + mcr_sb(dst, 47, 102) in
-  let z12 = mcr_sb(dst, 48, 102) + mcr_sb(dst, 49, 108) + mcr_sb(dst, 50, 111) + mcr_sb(dst, 51, 97) in
-  let z13 = mcr_sb(dst, 52, 100) + mcr_sb(dst, 53, 46) + mcr_sb(dst, 54, 106) + mcr_sb(dst, 55, 115) in
-  let z14 = mcr_sb(dst, 56, 111) + mcr_sb(dst, 57, 110) in
-  let zend = mcr_sb(dst, 58, 0) in
-  58 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 7957990805458608999) in
+  let z4 = buf_set_u64(dst, 32, 3271130047602193197) in
+  let z5 = buf_set_u64(dst, 40, 7381168292342620534) in
+  let z6 = buf_set_u64(dst, 48, 8316510670559341670) in
+  let z7 = buf_set_u64(dst, 56, 28271) in
+  58 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default '/var/lib/server-storage-gc/myvpn-source-vault' path into dst.
 effect(mmap) fn msv_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
-  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
-  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
-  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
-  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 121) + mcr_sb(dst, 29, 118) + mcr_sb(dst, 30, 112) + mcr_sb(dst, 31, 110) in
-  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 115) + mcr_sb(dst, 34, 111) + mcr_sb(dst, 35, 117) in
-  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 99) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 45) in
-  let z10 = mcr_sb(dst, 40, 118) + mcr_sb(dst, 41, 97) + mcr_sb(dst, 42, 117) + mcr_sb(dst, 43, 108) in
-  let z11 = mcr_sb(dst, 44, 116) in
-  let zend = mcr_sb(dst, 45, 0) in
-  45 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7091318039309809199) in
+  let z1 = buf_set_u64(dst, 8, 3274791438451569455) in
+  let z2 = buf_set_u64(dst, 16, 3271134372583928947) in
+  let z3 = buf_set_u64(dst, 24, 7957990805458608999) in
+  let z4 = buf_set_u64(dst, 32, 3271130047602193197) in
+  let z5 = buf_set_u64(dst, 40, 500035838326) in
+  45 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Pure decision helper for --myvpn-source-vault-preflight (returns 1 iff all 4 inputs are valid).
 fn msv_all_ok(bscr: int, bpol: int, bst: int, dok: int) -> int =
@@ -4678,22 +4354,14 @@ effect(mmap) fn mlb_is_mode_flag(idx: int) -> int =
 
 /// Writes default mlb_def_script path into dst buffer and returns byte length.
 effect(mmap) fn mlb_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
-  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
-  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
-  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
-  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 109) in
-  let z7 = mcr_sb(dst, 28, 97) + mcr_sb(dst, 29, 105) + mcr_sb(dst, 30, 108) + mcr_sb(dst, 31, 98) in
-  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 120) + mcr_sb(dst, 34, 45) + mcr_sb(dst, 35, 108) in
-  let z9 = mcr_sb(dst, 36, 111) + mcr_sb(dst, 37, 110) + mcr_sb(dst, 38, 103) + mcr_sb(dst, 39, 116) in
-  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 114) + mcr_sb(dst, 42, 109) + mcr_sb(dst, 43, 45) in
-  let z11 = mcr_sb(dst, 44, 98) + mcr_sb(dst, 45, 97) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 107) in
-  let z12 = mcr_sb(dst, 48, 117) + mcr_sb(dst, 49, 112) + mcr_sb(dst, 50, 46) + mcr_sb(dst, 51, 115) in
-  let z13 = mcr_sb(dst, 52, 104) in
-  let zend = mcr_sb(dst, 53, 0) in
-  53 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 7092159380366257769) in
+  let z4 = buf_set_u64(dst, 32, 8387794255836182639) in
+  let z5 = buf_set_u64(dst, 40, 7738135659049480805) in
+  let z6 = buf_set_u64(dst, 48, 448609022069) in
+  53 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Pure decision helper for --mailbox-longterm-backup-preflight (returns 1 iff script, policy, and state dir are valid).
 fn mlb_all_ok(bscr: int, bpol: int, dok: int) -> int =
@@ -4784,31 +4452,21 @@ effect(mmap) fn mbp_is_mode_flag(idx: int) -> int =
 
 /// Writes default mbp_def_script path into dst buffer and returns byte length.
 effect(mmap) fn mbp_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 115) + mcr_sb(dst, 2, 114) + mcr_sb(dst, 3, 118) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 112) + mcr_sb(dst, 6, 114) + mcr_sb(dst, 7, 111) in
-  let z2 = mcr_sb(dst, 8, 106) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 99) + mcr_sb(dst, 11, 116) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 47) + mcr_sb(dst, 14, 109) + mcr_sb(dst, 15, 101) in
-  let z4 = mcr_sb(dst, 16, 120) + mcr_sb(dst, 17, 99) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 116) in
-  let z5 = mcr_sb(dst, 20, 111) + mcr_sb(dst, 21, 111) + mcr_sb(dst, 22, 108) + mcr_sb(dst, 23, 115) in
-  let z6 = mcr_sb(dst, 24, 47) + mcr_sb(dst, 25, 98) + mcr_sb(dst, 26, 114) + mcr_sb(dst, 27, 111) in
-  let z7 = mcr_sb(dst, 28, 119) + mcr_sb(dst, 29, 115) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 114) in
-  let z8 = mcr_sb(dst, 32, 95) + mcr_sb(dst, 33, 105) + mcr_sb(dst, 34, 100) + mcr_sb(dst, 35, 108) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 95) + mcr_sb(dst, 38, 112) + mcr_sb(dst, 39, 97) in
-  let z10 = mcr_sb(dst, 40, 114) + mcr_sb(dst, 41, 107) + mcr_sb(dst, 42, 46) + mcr_sb(dst, 43, 112) in
-  let z11 = mcr_sb(dst, 44, 121) in
-  let zend = mcr_sb(dst, 45, 0) in
-  45 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8030604434708001583) in
+  let z1 = buf_set_u64(dst, 8, 7308549943212598634) in
+  let z2 = buf_set_u64(dst, 16, 8317145136327779192) in
+  let z3 = buf_set_u64(dst, 24, 8243121649779630639) in
+  let z4 = buf_set_u64(dst, 32, 7021216708285458783) in
+  let z5 = buf_set_u64(dst, 40, 521573133170) in
+  45 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Writes default mbp_def_dir path into dst buffer and returns byte length.
 effect(mmap) fn mbp_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 115) + mcr_sb(dst, 2, 114) + mcr_sb(dst, 3, 118) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 112) + mcr_sb(dst, 6, 114) + mcr_sb(dst, 7, 111) in
-  let z2 = mcr_sb(dst, 8, 106) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 99) + mcr_sb(dst, 11, 116) in
-  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 47) + mcr_sb(dst, 14, 109) + mcr_sb(dst, 15, 101) in
-  let z4 = mcr_sb(dst, 16, 120) + mcr_sb(dst, 17, 99) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 116) in
-  let z5 = mcr_sb(dst, 20, 111) + mcr_sb(dst, 21, 111) + mcr_sb(dst, 22, 108) + mcr_sb(dst, 23, 115) in
-  let zend = mcr_sb(dst, 24, 0) in
-  24 + ((z0 + z1 + z2 + z3 + z4 + z5 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8030604434708001583) in
+  let z1 = buf_set_u64(dst, 8, 7308549943212598634) in
+  let z2 = buf_set_u64(dst, 16, 8317145136327779192) in
+  let z3 = buf_set_u64(dst, 24, 0) in
+  24 + ((z0 | z1 | z2 | z3) & 0);
 
 /// Pure decision helper for --mexc-browser-park-preflight (returns 1 iff script and tools dir are valid).
 fn mbp_all_ok(bscr: int, dok: int) -> int =
@@ -4893,38 +4551,24 @@ effect(mmap) fn mgs_is_mode_flag(idx: int) -> int =
 
 /// Writes default mgs_def_script path into dst buffer and returns byte length.
 effect(mmap) fn mgs_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 103) + mcr_sb(dst, 6, 108) + mcr_sb(dst, 7, 111) in
-  let z2 = mcr_sb(dst, 8, 98) + mcr_sb(dst, 9, 97) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 115) in
-  let z3 = mcr_sb(dst, 12, 121) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 101) in
-  let z4 = mcr_sb(dst, 16, 109) + mcr_sb(dst, 17, 45) + mcr_sb(dst, 18, 109) + mcr_sb(dst, 19, 97) in
-  let z5 = mcr_sb(dst, 20, 105) + mcr_sb(dst, 21, 108) + mcr_sb(dst, 22, 45) + mcr_sb(dst, 23, 112) in
-  let z6 = mcr_sb(dst, 24, 108) + mcr_sb(dst, 25, 97) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 102) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 109) + mcr_sb(dst, 31, 47) in
-  let z8 = mcr_sb(dst, 32, 99) + mcr_sb(dst, 33, 117) + mcr_sb(dst, 34, 114) + mcr_sb(dst, 35, 114) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 110) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 47) in
-  let z10 = mcr_sb(dst, 40, 98) + mcr_sb(dst, 41, 105) + mcr_sb(dst, 42, 110) + mcr_sb(dst, 43, 47) in
-  let z11 = mcr_sb(dst, 44, 103) + mcr_sb(dst, 45, 105) + mcr_sb(dst, 46, 116) + mcr_sb(dst, 47, 45) in
-  let z12 = mcr_sb(dst, 48, 115) + mcr_sb(dst, 49, 121) + mcr_sb(dst, 50, 110) + mcr_sb(dst, 51, 99) in
-  let z13 = mcr_sb(dst, 52, 46) + mcr_sb(dst, 53, 115) + mcr_sb(dst, 54, 104) in
-  let zend = mcr_sb(dst, 55, 0) in
-  55 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8028905689209401135) in
+  let z1 = buf_set_u64(dst, 8, 7310595060593877346) in
+  let z2 = buf_set_u64(dst, 16, 8083236106061819245) in
+  let z3 = buf_set_u64(dst, 24, 3417513515029913964) in
+  let z4 = buf_set_u64(dst, 32, 3419479399071905123) in
+  let z5 = buf_set_u64(dst, 40, 3275358720903506274) in
+  let z6 = buf_set_u64(dst, 48, 29400040651782515) in
+  55 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default mgs_def_dir path into dst buffer and returns byte length.
 effect(mmap) fn mgs_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 103) + mcr_sb(dst, 6, 108) + mcr_sb(dst, 7, 111) in
-  let z2 = mcr_sb(dst, 8, 98) + mcr_sb(dst, 9, 97) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 115) in
-  let z3 = mcr_sb(dst, 12, 121) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 101) in
-  let z4 = mcr_sb(dst, 16, 109) + mcr_sb(dst, 17, 45) + mcr_sb(dst, 18, 109) + mcr_sb(dst, 19, 97) in
-  let z5 = mcr_sb(dst, 20, 105) + mcr_sb(dst, 21, 108) + mcr_sb(dst, 22, 45) + mcr_sb(dst, 23, 112) in
-  let z6 = mcr_sb(dst, 24, 108) + mcr_sb(dst, 25, 97) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 102) in
-  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 109) + mcr_sb(dst, 31, 47) in
-  let z8 = mcr_sb(dst, 32, 99) + mcr_sb(dst, 33, 117) + mcr_sb(dst, 34, 114) + mcr_sb(dst, 35, 114) in
-  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 110) + mcr_sb(dst, 38, 116) + mcr_sb(dst, 39, 47) in
-  let z10 = mcr_sb(dst, 40, 98) + mcr_sb(dst, 41, 105) + mcr_sb(dst, 42, 110) in
-  let zend = mcr_sb(dst, 43, 0) in
-  43 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 8028905689209401135) in
+  let z1 = buf_set_u64(dst, 8, 7310595060593877346) in
+  let z2 = buf_set_u64(dst, 16, 8083236106061819245) in
+  let z3 = buf_set_u64(dst, 24, 3417513515029913964) in
+  let z4 = buf_set_u64(dst, 32, 3419479399071905123) in
+  let z5 = buf_set_u64(dst, 40, 7235938) in
+  43 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 
 /// Pure decision helper for --mail-gh-sync-preflight (returns 1 iff script and bin dir are valid).
 fn mgs_all_ok(bscr: int, dok: int) -> int =
@@ -5009,36 +4653,23 @@ effect(mmap) fn dcs_is_mode_flag(idx: int) -> int =
 
 /// Writes default dcs_def_script path into dst buffer and returns byte length.
 effect(mmap) fn dcs_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 100) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 51) in
-  let z2 = mcr_sb(dst, 8, 45) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 110) in
-  let z3 = mcr_sb(dst, 12, 102) + mcr_sb(dst, 13, 105) + mcr_sb(dst, 14, 103) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 121) + mcr_sb(dst, 18, 110) + mcr_sb(dst, 19, 99) in
-  let z5 = mcr_sb(dst, 20, 47) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 117) + mcr_sb(dst, 23, 114) in
-  let z6 = mcr_sb(dst, 24, 114) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 116) in
-  let z7 = mcr_sb(dst, 28, 47) + mcr_sb(dst, 29, 115) + mcr_sb(dst, 30, 99) + mcr_sb(dst, 31, 114) in
-  let z8 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 116) + mcr_sb(dst, 35, 115) in
-  let z9 = mcr_sb(dst, 36, 47) + mcr_sb(dst, 37, 100) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 51) in
-  let z10 = mcr_sb(dst, 40, 45) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 111) + mcr_sb(dst, 43, 110) in
-  let z11 = mcr_sb(dst, 44, 102) + mcr_sb(dst, 45, 105) + mcr_sb(dst, 46, 103) + mcr_sb(dst, 47, 45) in
-  let z12 = mcr_sb(dst, 48, 115) + mcr_sb(dst, 49, 121) + mcr_sb(dst, 50, 110) + mcr_sb(dst, 51, 99) in
-  let z13 = mcr_sb(dst, 52, 46) + mcr_sb(dst, 53, 115) + mcr_sb(dst, 54, 104) in
-  let zend = mcr_sb(dst, 55, 0) in
-  55 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 3703476423561867055) in
+  let z1 = buf_set_u64(dst, 8, 3271699542968329005) in
+  let z2 = buf_set_u64(dst, 16, 8247607347781728627) in
+  let z3 = buf_set_u64(dst, 24, 8242558390672188786) in
+  let z4 = buf_set_u64(dst, 32, 3703476423545352297) in
+  let z5 = buf_set_u64(dst, 40, 3271699542968329005) in
+  let z6 = buf_set_u64(dst, 48, 29400040651782515) in
+  55 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
 
 /// Writes default dcs_def_dir path into dst buffer and returns byte length.
 effect(mmap) fn dcs_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 100) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 51) in
-  let z2 = mcr_sb(dst, 8, 45) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 111) + mcr_sb(dst, 11, 110) in
-  let z3 = mcr_sb(dst, 12, 102) + mcr_sb(dst, 13, 105) + mcr_sb(dst, 14, 103) + mcr_sb(dst, 15, 45) in
-  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 121) + mcr_sb(dst, 18, 110) + mcr_sb(dst, 19, 99) in
-  let z5 = mcr_sb(dst, 20, 47) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 117) + mcr_sb(dst, 23, 114) in
-  let z6 = mcr_sb(dst, 24, 114) + mcr_sb(dst, 25, 101) + mcr_sb(dst, 26, 110) + mcr_sb(dst, 27, 116) in
-  let z7 = mcr_sb(dst, 28, 47) + mcr_sb(dst, 29, 115) + mcr_sb(dst, 30, 99) + mcr_sb(dst, 31, 114) in
-  let z8 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 116) + mcr_sb(dst, 35, 115) in
-  let zend = mcr_sb(dst, 36, 0) in
-  36 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 3703476423561867055) in
+  let z1 = buf_set_u64(dst, 8, 3271699542968329005) in
+  let z2 = buf_set_u64(dst, 16, 8247607347781728627) in
+  let z3 = buf_set_u64(dst, 24, 8242558390672188786) in
+  let z4 = buf_set_u64(dst, 32, 1937010793) in
+  36 + ((z0 | z1 | z2 | z3 | z4) & 0);
 
 /// Pure decision helper for --de3-config-sync-preflight (returns 1 iff script and scripts dir are valid).
 fn dcs_all_ok(bscr: int, dok: int) -> int =
@@ -5123,32 +4754,22 @@ effect(mmap) fn rls_is_mode_flag(idx: int) -> int =
 
 /// Writes default rls_def_script path into dst buffer and returns byte length.
 effect(mmap) fn rls_def_script(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
-  let z2 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 47) + mcr_sb(dst, 11, 108) in
-  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 120) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 99) + mcr_sb(dst, 18, 47) + mcr_sb(dst, 19, 115) in
-  let z5 = mcr_sb(dst, 20, 121) + mcr_sb(dst, 21, 110) + mcr_sb(dst, 22, 99) + mcr_sb(dst, 23, 95) in
-  let z6 = mcr_sb(dst, 24, 114) + mcr_sb(dst, 25, 105) + mcr_sb(dst, 26, 112) + mcr_sb(dst, 27, 97) in
-  let z7 = mcr_sb(dst, 28, 95) + mcr_sb(dst, 29, 99) + mcr_sb(dst, 30, 111) + mcr_sb(dst, 31, 117) in
-  let z8 = mcr_sb(dst, 32, 110) + mcr_sb(dst, 33, 116) + mcr_sb(dst, 34, 101) + mcr_sb(dst, 35, 114) in
-  let z9 = mcr_sb(dst, 36, 112) + mcr_sb(dst, 37, 97) + mcr_sb(dst, 38, 114) + mcr_sb(dst, 39, 116) in
-  let z10 = mcr_sb(dst, 40, 121) + mcr_sb(dst, 41, 95) + mcr_sb(dst, 42, 100) + mcr_sb(dst, 43, 114) in
-  let z11 = mcr_sb(dst, 44, 105) + mcr_sb(dst, 45, 118) + mcr_sb(dst, 46, 101) + mcr_sb(dst, 47, 95) in
-  let z12 = mcr_sb(dst, 48, 108) + mcr_sb(dst, 49, 105) + mcr_sb(dst, 50, 110) + mcr_sb(dst, 51, 107) in
-  let z13 = mcr_sb(dst, 52, 115) + mcr_sb(dst, 53, 46) + mcr_sb(dst, 54, 112) + mcr_sb(dst, 55, 121) in
-  let zend = mcr_sb(dst, 56, 0) in
-  56 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7165064483209180463) in
+  let z1 = buf_set_u64(dst, 8, 8675448462125263969) in
+  let z2 = buf_set_u64(dst, 16, 6873458924200092517) in
+  let z3 = buf_set_u64(dst, 24, 8462091486160251250) in
+  let z4 = buf_set_u64(dst, 32, 8390876191328138350) in
+  let z5 = buf_set_u64(dst, 40, 6874030601513754489) in
+  let z6 = buf_set_u64(dst, 48, 8750545149239388524) in
+  let z7 = buf_set_u64(dst, 56, 0) in
+  56 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6 | z7) & 0);
 
 /// Writes default rls_def_dir path into dst buffer and returns byte length.
 effect(mmap) fn rls_def_dir(dst: int) -> int =
-  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
-  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
-  let z2 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 108) + mcr_sb(dst, 10, 47) + mcr_sb(dst, 11, 108) in
-  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 120) in
-  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 99) in
-  let zend = mcr_sb(dst, 18, 0) in
-  18 + ((z0 + z1 + z2 + z3 + z4 + zend) & 0);
+  let z0 = buf_set_u64(dst, 0, 7165064483209180463) in
+  let z1 = buf_set_u64(dst, 8, 8675448462125263969) in
+  let z2 = buf_set_u64(dst, 16, 25445) in
+  18 + ((z0 | z1 | z2) & 0);
 
 /// Pure decision helper for --ripa-links-sync-preflight (returns 1 iff script and libexec dir are valid).
 fn rls_all_ok(bscr: int, dok: int) -> int =
