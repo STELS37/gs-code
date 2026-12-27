@@ -144,14 +144,6 @@ fn se_parse_ini(st:int, nlen:int) -> int =
 // ============================================================
 // FORMAT 2: JSON Byte-Stream Parser (Strict RFC 8259)
 // ============================================================
-/// [schema engine] json push. Params: (st, kind). Returns: int (negative/non-zero signals contract error).
-fn se_json_push(st:int, kind:int) -> int =
-  let top = gs_get(st, 16) in
-  let maxd = fmt_max_depth(2) in
-  (top >= maxd) ? set_err(st, 104) :
-  let s1 = wr_b(st, 512 + top, kind) in
-  let s2 = gs_set(s1, 16, top + 1) in
-  bump_max_depth(s2, top + 1);
 
 /// [schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn se_json_top(st:int) -> int =
@@ -212,14 +204,14 @@ fn se_json_step(acc:int, i:int, st:int) -> int =
   // 0=val, 1=after_val, 2=key_or_end, 3=colon, 4=after_comma_key, 5=after_comma_val
   (c == 123) ? ( // '{'
     (exp == 0 || exp == 5) ? (
-      let s1 = se_json_push(s0, 1) in
+      let s1 = json_push(s0, 1) in
       let s2 = gs_set(s1, 15, 2) in
       acc + (s2 & 0)
     ) : (let u = set_err(s0, 105) in acc + (u & 0))
   ) :
   (c == 91) ? ( // '['
     (exp == 0 || exp == 5) ? (
-      let s1 = se_json_push(s0, 2) in
+      let s1 = json_push(s0, 2) in
       let s2 = gs_set(s1, 15, 0) in
       acc + (s2 & 0)
     ) : (let u = set_err(s0, 105) in acc + (u & 0))
@@ -476,44 +468,30 @@ fn se_validate_buffer(st:int, fmt:int, nlen:int) -> int =
 // ============================================================
 // Output formatting helpers (zero-libc)
 // ============================================================
-/// [schema engine] out ch. Params: (st, ch). Returns: int (negative/non-zero signals contract error).
-fn se_out_ch(st:int, ch:int) -> int =
-  let p = gs_get(st, 25) in
-  let s1 = wr_b(st, 1024 + p, ch) in
-  gs_set(s1, 25, p + 1);
-
-/// [schema engine] fmt dig step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
-fn se_fmt_dig_step(acc:int, i:int, st:int) -> int =
-  let v = gs_get(st, 23) in
-  v == 0 ? acc :
-  let d = v % 10 in
-  let s1 = wr_b(st, 2048 + (acc & 31), 48 + d) in
-  let s2 = gs_set(s1, 23, v / 10) in
-  (acc + 1) + (s2 & 0);
 
 /// [schema engine] rev dig step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn se_rev_dig_step(acc:int, i:int, st:int) -> int =
   let cnt = gs_get(st, 24) in
   let c = se_ub(st, 2048 + (cnt - 1 - i)) in
-  let s1 = se_out_ch(st, c) in
+  let s1 = out_ch(st, c) in
   acc + 1 + (s1 & 0);
 
 /// [schema engine] out uint. Params: (st, v). Returns: int (negative/non-zero signals contract error).
 fn se_out_uint(st:int, v:int) -> int =
-  (v == 0) ? se_out_ch(st, 48) :
+  (v == 0) ? out_ch(st, 48) :
   let s0 = gs_set(st, 23, v) in
-  let cnt = iterate(se_fmt_dig_step, 20, 0, s0) in
+  let cnt = iterate(fmt_dig_step, 20, 0, s0) in
   let s1 = gs_set(s0, 24, cnt) in
   let z = iterate(se_rev_dig_step, cnt, 0, s1) in
   s1 + (z & 0);
 
 /// [schema engine] out str4. Params: (st, a, b, c, d). Returns: int (negative/non-zero signals contract error).
 fn se_out_str4(st:int, a:int, b:int, c:int, d:int) -> int =
-  se_out_ch(se_out_ch(se_out_ch(se_out_ch(st, a), b), c), d);
+  out_ch(out_ch(out_ch(out_ch(st, a), b), c), d);
 
 /// [schema engine] out str6. Params: (st, a, b, c, d, e, f). Returns: int (negative/non-zero signals contract error).
 fn se_out_str6(st:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
-  se_out_ch(se_out_ch(se_out_str4(st, a, b, c, d), e), f);
+  out_ch(out_ch(se_out_str4(st, a, b, c, d), e), f);
 
 effect(write)
 /// [schema engine] flush out. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -530,13 +508,13 @@ effect(mmap, fs_rw) fn emit_result(st:int, code:int, fmt:int, nlen:int) -> int =
   let s0 = gs_set(st, 25, 0) in
   let s1 = se_out_str6(s0, 83, 67, 72, 69, 77, 65) in // "SCHEMA"
   let s2 = (code == 0) ? se_out_str4(s1, 95, 79, 75, 32) : // "_OK "
-           se_out_ch(se_out_str4(s1, 95, 69, 82, 82), 32) in  // "_ERR "
+           out_ch(se_out_str4(s1, 95, 69, 82, 82), 32) in  // "_ERR "
   let s3 = (code == 0) ? s2 :
-           se_out_ch(se_out_uint(se_out_ch(se_out_str4(s2, 99, 111, 100, 101), 61), code), 32) in // "code=N "
-  let s4 = se_out_ch(se_out_uint(se_out_str4(s3, 102, 109, 116, 61), fmt), 32) in // "fmt=N "
-  let s5 = se_out_ch(se_out_uint(se_out_str6(s4, 98, 121, 116, 101, 115, 61), nlen), 32) in // "bytes=N "
-  let s6 = se_out_ch(se_out_uint(se_out_ch(se_out_str4(s5, 107, 101, 121, 115), 61), keys), 32) in // "keys=N "
-  let s7 = se_out_ch(se_out_uint(se_out_str6(s6, 100, 101, 112, 116, 104, 61), depth), 10) in // "depth=N\n"
+           out_ch(se_out_uint(out_ch(se_out_str4(s2, 99, 111, 100, 101), 61), code), 32) in // "code=N "
+  let s4 = out_ch(se_out_uint(se_out_str4(s3, 102, 109, 116, 61), fmt), 32) in // "fmt=N "
+  let s5 = out_ch(se_out_uint(se_out_str6(s4, 98, 121, 116, 101, 115, 61), nlen), 32) in // "bytes=N "
+  let s6 = out_ch(se_out_uint(out_ch(se_out_str4(s5, 107, 101, 121, 115), 61), keys), 32) in // "keys=N "
+  let s7 = out_ch(se_out_uint(se_out_str6(s6, 100, 101, 112, 116, 104, 61), depth), 10) in // "depth=N\n"
   let r = flush_out(s7) in
   code + (r & 0);
 
@@ -609,8 +587,8 @@ effect(mmap, fs_rw) fn emit_selftest(st:int) -> int =
   let s0 = gs_set(st, 25, 0) in
   let s1 = se_out_str6(s0, 83, 67, 72, 69, 77, 65) in // "SCHEMA"
   let s2 = se_out_str6(s1, 95, 84, 69, 83, 84, 32) in // "_TEST "
-  let s3 = se_out_ch(se_out_uint(s2, pass), 47) in       // "<pass>/"
-  let s4 = se_out_ch(se_out_uint(s3, pass + fail), 10) in // "<total>\n"
+  let s3 = out_ch(se_out_uint(s2, pass), 47) in       // "<pass>/"
+  let s4 = out_ch(se_out_uint(s3, pass + fail), 10) in // "<total>\n"
   let r = flush_out(s4) in
   (fail == 0 ? 0 : 1) + (r & 0);
 

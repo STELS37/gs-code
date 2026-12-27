@@ -14,17 +14,10 @@ import "std/compute_pool_cpk1_wire.gs"
 
 effect(mmap)
 
-fn wc_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int =
-  let h0 = cw_fnv_u32(2166136261, cw_epoch_key(epoch, gen)) in
-  let h1 = cw_fnv_u32(h0, prev_r) in
-  let h2 = cw_fnv_u32(h1, task_h) in
-  let h3 = cw_fnv_u32(h2, wid) in
-  cw_fnv_u32(h3, lid);
-
 
 effect(mmap)
 fn wc_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
-  let mac = wc_sign(epoch, gen, prev_r, task_h, wid, lid) in
+  let mac = cw_sign(epoch, gen, prev_r, task_h, wid, lid) in
   let nroot = cw_merkle_next(prev_r, mac) in
   let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
   let _1 = k_put_u32_le(wal, off + 4, seq) in
@@ -87,7 +80,7 @@ fn wc_tail_step(count:int, i:int, rctx:int) -> int =
   let lid = k_get_u32_le(buf, off + 36) in
   let rec_crc = k_get_u32_le(buf, off + 40) in
   let exp_crc = cw_fnv_buf_40(buf, off, 40, fctx) in
-  let exp_mac = wc_sign(ep, gen, rec_prev, task_h, wid, lid) in
+  let exp_mac = cw_sign(ep, gen, rec_prev, task_h, wid, lid) in
   let exp_root = cw_merkle_next(rec_prev, mac) in
   (magic != 1129337431 || rec_crc != exp_crc || ep < min_ep || mac != exp_mac || rec_prev != prev_root || rec_root != exp_root) ?
     let _e = k_put_u32_le(rctx, 24, 2) in
@@ -135,7 +128,7 @@ fn wc_replay_compacted(buf:int, sz:int, rctx:int, fctx:int) -> int =
 fn wc_check_incoming(epoch:int, cur_ep:int, gen:int, min_gen:int, prev_r:int, task_h:int, wid:int, lid:int, mac:int) -> int =
   gen < min_gen ? 409 :
   epoch != cur_ep ? 401 :
-  wc_sign(epoch, gen, prev_r, task_h, wid, lid) != mac ? 401 : 0;
+  cw_sign(epoch, gen, prev_r, task_h, wid, lid) != mac ? 401 : 0;
 
 effect(mmap, openat, write, read, fsync, close, unlinkat)
 fn wc_cold_rt(src:int, dst:int, sz:int, ioctx:int) -> int =
@@ -185,9 +178,9 @@ fn main(argc_dummy:int) -> int =
   let cmp_err = k_get_u32_le(rctx, 24) in
   let cmp_root = k_get_u32_le(rctx, 28) in
 
-  let rev_mac = wc_sign(1, 3, r6, 5007, 1, 307) in
+  let rev_mac = cw_sign(1, 3, r6, 5007, 1, 307) in
   let neg_revoked = wc_check_incoming(1, 2, 3, 3, r6, 5007, 1, 307, rev_mac) == 401 ? 1 : 0 in
-  let cur_mac = wc_sign(2, 3, r6, 5007, 1, 307) in
+  let cur_mac = cw_sign(2, 3, r6, 5007, 1, 307) in
   let neg_forged = wc_check_incoming(2, 2, 3, 3, r6, 5007, 1, 307, cur_mac ^ 1) == 401 ? 1 : 0 in
   let neg_stale = wc_check_incoming(2, 2, 2, 3, r6, 5007, 1, 307, cur_mac) == 409 ? 1 : 0 in
 

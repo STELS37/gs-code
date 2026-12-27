@@ -78,11 +78,6 @@ fn mfi_w32le(b:int, o:int, v:int) -> int =
   b + (std_bin_put_u32_le(b, o, v) & 0);
 
 effect(mmap)
-/// [mmap frame abi] mfi u64le. Params: (b, o). Returns: int (negative/non-zero signals contract error).
-fn mfi_u64le(b:int, o:int) -> int =
-  buf_u64(b, o);
-
-effect(mmap)
 /// [mmap frame abi] mfi w64le. Params: (b, o, v). Returns: int (negative/non-zero signals contract error).
 fn mfi_w64le(b:int, o:int, v:int) -> int =
   let z0 = buf_set_u64(b, o, v) in

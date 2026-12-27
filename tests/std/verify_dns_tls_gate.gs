@@ -55,10 +55,10 @@ fn chk_dns_c() -> int =
   c1 + c2;
 
 effect(mem) fn chk_tls() -> int =
-  let c1 = (w31_verify_dns_0_std_tls_epoch_transition_ok(0, 2) == 1 ? 1 : 0) +
-           (w31_verify_dns_0_std_tls_epoch_transition_ok(1, 2) == 1 ? 1 : 0) +
-           (w31_verify_dns_0_std_tls_epoch_transition_ok(2, 3) == 1 ? 1 : 0) +
-           (w31_verify_dns_0_std_tls_epoch_transition_ok(3, 2) == 0 ? 1 : 0) in
+  let c1 = (std_tls_epoch_transition_ok(0, 2) == 1 ? 1 : 0) +
+           (std_tls_epoch_transition_ok(1, 2) == 1 ? 1 : 0) +
+           (std_tls_epoch_transition_ok(2, 3) == 1 ? 1 : 0) +
+           (std_tls_epoch_transition_ok(3, 2) == 0 ? 1 : 0) in
   let c2 = (w31_verify_dns_0_std_tls_seq_can_advance(0) == 1 ? 1 : 0) +
            (w31_verify_dns_0_std_tls_seq_next(41) == 42 ? 1 : 0) +
            (w31_verify_dns_0_std_tls_seq_can_advance(w31_verify_dns_0_std_tls_rec_max_seq()) == 0 ? 1 : 0) +
@@ -771,20 +771,8 @@ fn chk_dns_naptr_sshfp_x509_iap_sda() -> int =
 
 
 // Inlined pure-leaf helpers from std/net_tls.gs (decoupled from transitive ints_* bloat)
-/// Validate a TLS 1.3 record header content type, legacy version, and encrypted length.
-fn w31_verify_dns_0_tls13rf_validate_record(ct: int, legacy_ver: int, enc_len: int) -> int =
-  !tls13rf_valid_type(ct) ? gs_hdr_err1() :
-  (legacy_ver != 771 ? gs_hdr_err2() :
-  (enc_len < 0 || enc_len > 16640 ? gs_hdr_err3() :
-  (ct == 23 && enc_len < gs_c_16() + 1 ? gs_hdr_err3() : gs_hdr_ok())));
 /// Return the maximum 48-bit TLS record sequence number (`2^48 - 1`).
 fn w31_verify_dns_0_std_tls_rec_max_seq() -> int = 281474976710655;
-/// Return 1 if transitioning TLS epoch from `from_ep` to `to_ep` is valid.
-fn w31_verify_dns_0_std_tls_epoch_transition_ok(from_ep:int, to_ep:int) -> int =
-  (std_tls_epoch_valid(from_ep) == 0 || std_tls_epoch_valid(to_ep) == 0) ? 0 :
-  from_ep == 0 ? ((to_ep == 1 || to_ep == 2) ? 1 : 0) :
-  from_ep == 1 ? (to_ep == 2 ? 1 : 0) :
-  from_ep == 2 ? (to_ep == 3 ? 1 : 0) : 0;
 /// Return 1 if TLS sequence number `seq` can increment without overflow.
 fn w31_verify_dns_0_std_tls_seq_can_advance(seq:int) -> int =
   (seq >= 0 && seq < w31_verify_dns_0_std_tls_rec_max_seq()) ? 1 : 0;
@@ -795,7 +783,7 @@ fn w31_verify_dns_0_std_tls_seq_next(seq:int) -> int =
 fn w31_verify_dns_0_std_tls_frame_check(ctype:int, legacy_ver:int, rec_len:int, avail:int, epoch:int, seq:int) -> int =
   std_tls_epoch_valid(epoch) == 0 ? gs_hdr_err4() :
   w31_verify_dns_0_std_tls_seq_can_advance(seq) == 0 ? gs_hdr_err4() :
-  let r1 = w31_verify_dns_0_tls13rf_validate_record(ctype, legacy_ver, rec_len) in
+  let r1 = tls13rf_validate_record(ctype, legacy_ver, rec_len) in
   r1 != gs_hdr_ok() ? r1 :
   tls_record_validate(ctype, legacy_ver, rec_len, avail);
 /// Validate TLS record content type, legacy version, length, and available bytes.

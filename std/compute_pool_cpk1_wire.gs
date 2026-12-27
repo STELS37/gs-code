@@ -59,26 +59,6 @@ fn cw_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int 
 fn cw_merkle_next(prev_r:int, mac:int) -> int =
   cw_fnv_u32(cw_fnv_u32(2166136261, prev_r), mac);
 
-effect(mmap, write)
-/// [compute pool cpk1 wire] cw write all. Params: (fd, buf, len, ctx). Returns: int (negative/non-zero signals contract error).
-fn cw_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(k_ctx_write_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
-
-effect(mmap, read)
-/// [compute pool cpk1 wire] cw read exact. Params: (fd, buf, len, ctx). Returns: int (negative/non-zero signals contract error).
-fn cw_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(ctx, 0, fd) in
-  let _1 = k_put_u32_le(ctx, 4, 0) in
-  let _2 = k_put_u64_le(ctx, 8, buf) in
-  let _3 = k_put_u32_le(ctx, 16, len) in
-  let _4 = k_put_u32_le(ctx, 20, 0) in
-  iterate(k_ctx_read_step, 16, 0, ctx) + ((_0 + _1 + _2 + _3 + _4) & 0);
-
 effect(mmap)
 /// [compute pool cpk1 wire] cw wal append. Params: (wal, off, seq, prev_r, task_h, wid, epoch, gen, lid, fctx). Returns: int (negative/non-zero signals contract error).
 fn cw_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
@@ -218,7 +198,7 @@ effect(mmap, openat, write, fsync, close, unlinkat)
 fn cw_save_cold_path(path:int, buf:int, sz:int, ioctx:int) -> int =
   let _u = sys_unlinkat(0 - 100, path, 0) in
   let fd = sys_openat(0 - 100, path, 131649, 420) in
-  let wn = fd >= 0 ? cw_write_all(fd, buf, sz, ioctx) : 0 in
+  let wn = fd >= 0 ? k_ctx_write_all(fd, buf, sz, ioctx) : 0 in
   let fs = fd >= 0 ? sys_fsync(fd) : (0 - 1) in
   let cl = fd >= 0 ? sys_close(fd) : (0 - 1) in
   (fd >= 0 && wn == sz && fs == 0 && cl == 0) ? 1 + (_u & 0) : 0;
@@ -227,7 +207,7 @@ effect(mmap, openat, read, close)
 /// [compute pool cpk1 wire] cw load cold path. Params: (path, buf, max_sz, ioctx). Returns: int (negative/non-zero signals contract error).
 fn cw_load_cold_path(path:int, buf:int, max_sz:int, ioctx:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
-  let rn = fd >= 0 ? cw_read_exact(fd, buf, max_sz, ioctx) : 0 in
+  let rn = fd >= 0 ? k_ctx_read_exact(fd, buf, max_sz, ioctx) : 0 in
   let cl = fd >= 0 ? sys_close(fd) : (0 - 1) in
   (fd >= 0 && cl == 0) ? rn : (0 - 1);
 
@@ -298,9 +278,9 @@ fn cw_cli_rpc(addr:int, hdr:int, pay:int, pay_len:int, resp:int, ioctx:int) -> i
   let cli = sys_socket(2, 1, 0) in
   cli < 0 ? (0 - 1) :
   let rc = sys_connect(cli, addr, 16) in
-  let wh = rc == 0 ? cw_write_all(cli, hdr, 16, ioctx) : (0 - 1) in
-  let wp = (wh == 16 && pay_len > 0) ? cw_write_all(cli, pay, pay_len, ioctx) : (wh == 16 ? 0 : (0 - 1)) in
-  let rr = wp == pay_len ? cw_read_exact(cli, resp, 16, ioctx) : (0 - 1) in
+  let wh = rc == 0 ? k_ctx_write_all(cli, hdr, 16, ioctx) : (0 - 1) in
+  let wp = (wh == 16 && pay_len > 0) ? k_ctx_write_all(cli, pay, pay_len, ioctx) : (wh == 16 ? 0 : (0 - 1)) in
+  let rr = wp == pay_len ? k_ctx_read_exact(cli, resp, 16, ioctx) : (0 - 1) in
   let _c = sys_close(cli) in
   rr == 16 ? k_get_u32_le(resp, 0) + (_c & 0) : (0 - 1) + (_c & 0);
 
@@ -320,10 +300,10 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 fn cw_handle_repl_a(srv:int, state:int, wal:int, hdr:int, pay:int, resp:int, rctx:int, fctx:int, ioctx:int) -> int =
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? 0 :
-  let rh = cw_read_exact(cfd, hdr, 16, ioctx) in
+  let rh = k_ctx_read_exact(cfd, hdr, 16, ioctx) in
   let op = k_get_u32_le(hdr, 0) in
   let plen = k_get_u32_le(hdr, 4) in
-  let rp = (rh == 16 && plen > 0 && plen <= 256) ? cw_read_exact(cfd, pay, plen, ioctx) : 0 in
+  let rp = (rh == 16 && plen > 0 && plen <= 256) ? k_ctx_read_exact(cfd, pay, plen, ioctx) : 0 in
   let vcnt = (rh == 16 && op == 1 && plen == rp) ? cw_verify_cpk1(pay, rp, rctx, fctx) : 0 in
   let verr = k_get_u32_le(rctx, 24) in
   let ok = (rh == 16 && op == 1 && plen == rp && plen >= 40 && verr == 0 && vcnt == 2) in
@@ -337,7 +317,7 @@ fn cw_handle_repl_a(srv:int, state:int, wal:int, hdr:int, pay:int, resp:int, rct
   let _w1 = k_put_u32_le(resp, 4, nroot) in
   let _w2 = k_put_u32_le(resp, 8, k_get_u32_le(state, 4)) in
   let _w3 = k_put_u32_le(resp, 12, k_get_u32_le(state, 8)) in
-  let _wr = cw_write_all(cfd, resp, 16, ioctx) in
+  let _wr = k_ctx_write_all(cfd, resp, 16, ioctx) in
   let _cl = sys_close(cfd) in
   1 + ((vcnt + _cp + _ss + _sl + _sv + _w0 + _w1 + _w2 + _w3 + _wr + _cl) & 0);
 
@@ -378,7 +358,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, unlinkat)
 fn cw_handle_repl_b(srv:int, state:int, wal:int, hdr:int, pay:int, resp:int, rctx:int, fctx:int, ioctx:int) -> int =
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? 0 :
-  let rh = cw_read_exact(cfd, hdr, 16, ioctx) in
+  let rh = k_ctx_read_exact(cfd, hdr, 16, ioctx) in
   let op = k_get_u32_le(hdr, 0) in
   let plen = k_get_u32_le(hdr, 4) in
   let p0 = k_get_u32_le(hdr, 8) in
@@ -394,7 +374,7 @@ fn cw_handle_repl_b(srv:int, state:int, wal:int, hdr:int, pay:int, resp:int, rct
       let _ng = k_put_u32_le(state, 8, p1) in
       0 + ((_ne + _ng) & 0) :
     (op == 3 && plen == 48) ?
-      let rp = cw_read_exact(cfd, pay, 48, ioctx) in
+      let rp = k_ctx_read_exact(cfd, pay, 48, ioctx) in
       let magic = k_get_u32_le(pay, 0) in
       let rec_prev = k_get_u32_le(pay, 8) in
       let task_h = k_get_u32_le(pay, 12) in
@@ -424,7 +404,7 @@ fn cw_handle_repl_b(srv:int, state:int, wal:int, hdr:int, pay:int, resp:int, rct
   let _w1 = k_put_u32_le(resp, 4, k_get_u32_le(state, 0)) in
   let _w2 = k_put_u32_le(resp, 8, k_get_u32_le(state, 4)) in
   let _w3 = k_put_u32_le(resp, 12, k_get_u32_le(state, 8)) in
-  let _wr = cw_write_all(cfd, resp, 16, ioctx) in
+  let _wr = k_ctx_write_all(cfd, resp, 16, ioctx) in
   let _cl = sys_close(cfd) in
   1 + ((_rj + _w0 + _w1 + _w2 + _w3 + _wr + _cl) & 0);
 
@@ -958,7 +938,7 @@ fn cw_pack_req(cbuf:int, cmd:int, task_h:int, delta_h:int, gen:int, lid:int, pre
 
 /// [cpk1 wire] Write an entire buffer to fd using a context struct and k_ctx_write_step.
 effect(mmap, write)
-fn cw_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
+fn k_ctx_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u32_le(ctx, 4, 0) in
   let _2 = k_put_u64_le(ctx, 8, buf) in
@@ -969,7 +949,7 @@ fn cw_write_all(fd:int, buf:int, len:int, ctx:int) -> int =
 
 /// [cpk1 wire] Read exactly len bytes from fd using a context struct and cw_read_exact_step.
 effect(mmap, read)
-fn cw_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
+fn k_ctx_read_exact(fd:int, buf:int, len:int, ctx:int) -> int =
   let _0 = k_put_u32_le(ctx, 0, fd) in
   let _1 = k_put_u32_le(ctx, 4, 0) in
   let _2 = k_put_u64_le(ctx, 8, buf) in

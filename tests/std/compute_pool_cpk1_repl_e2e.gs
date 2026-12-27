@@ -14,17 +14,10 @@ import "std/compute_pool_cpk1_wire.gs"
 
 effect(mmap)
 
-fn cr_sign(epoch:int, gen:int, prev_r:int, task_h:int, wid:int, lid:int) -> int =
-  let h0 = cw_fnv_u32(2166136261, cw_epoch_key(epoch, gen)) in
-  let h1 = cw_fnv_u32(h0, prev_r) in
-  let h2 = cw_fnv_u32(h1, task_h) in
-  let h3 = cw_fnv_u32(h2, wid) in
-  cw_fnv_u32(h3, lid);
-
 
 effect(mmap)
 fn cr_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epoch:int, gen:int, lid:int, fctx:int) -> int =
-  let mac = cr_sign(epoch, gen, prev_r, task_h, wid, lid) in
+  let mac = cw_sign(epoch, gen, prev_r, task_h, wid, lid) in
   let nroot = cw_merkle_next(prev_r, mac) in
   let _0 = k_put_u32_le(wal, off + 0, 1129337431) in
   let _1 = k_put_u32_le(wal, off + 4, seq) in
@@ -86,7 +79,7 @@ fn cr_tail_step(count:int, i:int, rctx:int) -> int =
   let lid = k_get_u32_le(buf, off + 36) in
   let rec_crc = k_get_u32_le(buf, off + 40) in
   let exp_crc = cw_fnv_buf_40(buf, off, 40, fctx) in
-  let exp_mac = cr_sign(ep, gen, rec_prev, task_h, wid, lid) in
+  let exp_mac = cw_sign(ep, gen, rec_prev, task_h, wid, lid) in
   let exp_root = cw_merkle_next(rec_prev, mac) in
   (magic != 1129337431 || rec_crc != exp_crc || mac != exp_mac || rec_prev != prev_root || rec_root != exp_root) ?
     let _e = k_put_u32_le(rctx, 24, 2) in
@@ -187,7 +180,7 @@ fn cr_fol_step(acc:int, i:int, sctx:int) -> int =
     let cur_r = k_get_u32_le(sctx, 56) in
     let cur_ep = k_get_u32_le(sctx, 60) in
     let min_gen = k_get_u32_le(sctx, 64) in
-    let exp_m = cr_sign(ep, gen, cur_r, task_h, wid, lid) in
+    let exp_m = cw_sign(ep, gen, cur_r, task_h, wid, lid) in
     let st = rn2 != 24 ? 500 : gen < min_gen ? 409 : ep != cur_ep ? 401 : mac != exp_m ? 401 : 0 in
     let nr = st == 0 ? cw_merkle_next(cur_r, mac) : cur_r in
     let _ur = st == 0 ? k_put_u32_le(sctx, 56, nr) : 0 in
@@ -333,18 +326,18 @@ fn main(argc_dummy:int) -> int =
 
   let prm_st = (wp0 == pid0 && sig0 == 9) ? cr_rpc_promote(addr1, out, buf, ioctx) : 999 in
 
-  let m5 = cr_sign(2, 2, fol_r4, 6005, 1, 405) in
+  let m5 = cw_sign(2, 2, fol_r4, 6005, 1, 405) in
   let w5_st = prm_st == 0 ? cr_rpc_write(addr1, 6005, 1, 2, 2, 405, m5, out, buf, ioctx) : 999 in
   let r5 = k_get_u32_le(out, 4) in
-  let m6 = cr_sign(2, 2, r5, 6006, 1, 406) in
+  let m6 = cw_sign(2, 2, r5, 6006, 1, 406) in
   let w6_st = w5_st == 0 ? cr_rpc_write(addr1, 6006, 1, 2, 2, 406, m6, out, buf, ioctx) : 999 in
   let r6 = k_get_u32_le(out, 4) in
   let exp_r6 = cw_merkle_next(cw_merkle_next(r4, m5), m6) in
 
-  let m_rev = cr_sign(1, 2, r6, 6007, 1, 407) in
+  let m_rev = cw_sign(1, 2, r6, 6007, 1, 407) in
   let neg_rev = cr_rpc_write(addr1, 6007, 1, 1, 2, 407, m_rev, out, buf, ioctx) == 401 ? 1 : 0 in
   let neg_stale = cr_rpc_write(addr1, 6007, 1, 2, 1, 407, m_rev, out, buf, ioctx) == 409 ? 1 : 0 in
-  let m_bad = cr_sign(2, 2, r6, 6007, 1, 407) ^ 1 in
+  let m_bad = cw_sign(2, 2, r6, 6007, 1, 407) ^ 1 in
   let neg_mac = cr_rpc_write(addr1, 6007, 1, 2, 2, 407, m_bad, out, buf, ioctx) == 401 ? 1 : 0 in
 
   let wp1 = sys_wait4(pid1, st_ptr, 0, 0) in
