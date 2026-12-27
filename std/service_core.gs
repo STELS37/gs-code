@@ -355,32 +355,6 @@ fn serr_fail_closed(code: int) -> int =
   (code == 0) ? 0 :
   (serr_retryable(code) == 1) ? 1 : 2;
 
-// ---- Canonical HTTP status mapping ----
-/// Resident service core: serr http status. params: (code: int); returns `int` (pure/deterministic contract; check caller bounds).
-fn serr_http_status(code: int) -> int =
-  (code == 0) ? 200 :
-  (code == 1) ? 503 :
-  (code == 2) ? 502 :
-  (code == 3) ? 504 :
-  (code == 4) ? 500 :
-  ((code >= 101) && (code <= 107)) ? 400 :
-  (code == 201) ? 501 :
-  (code == 306) ? 429 :
-  (code == 307) ? 504 :
-  ((code >= 301) && (code <= 308)) ? 400 :
-  (code == 399) ? 501 :
-  (code == 407) ? 413 :
-  ((code >= 401) && (code <= 408)) ? 400 :
-  (code == 499) ? 501 :
-  ((code == 505) || (code == 508)) ? 409 :
-  (code == 507) ? 500 :
-  ((code >= 501) && (code <= 506)) ? 400 :
-  (code == 599) ? 501 :
-  (code == 606) ? 429 :
-  (code == 608) ? 409 :
-  ((code >= 601) && (code <= 607)) ? 400 :
-  (code == 699) ? 501 : 500;
-
 // ---- Domain-code normalization (returns code if valid pair, else 999) ----
 /// Resident service core: serr normalize. params: (domain: int, code: int); returns `int` (pure/deterministic contract; check caller bounds).
 fn serr_normalize(domain: int, code: int) -> int =
@@ -396,7 +370,7 @@ fn serr_selftest(seed: int) -> int =
   let e3 = (serr_retryable(1) == 1 && serr_retryable(3) == 1 && serr_retryable(306) == 1 && serr_retryable(606) == 1 && serr_retryable(406) == 0 && serr_retryable(505) == 0) ? 0 : 4 in
   let e4 = (serr_severity(0) == 0 && serr_severity(306) == 1 && serr_severity(401) == 2 && serr_severity(406) == 3 && serr_severity(505) == 3 && serr_severity(507) == 4 && serr_severity(777) == 4) ? 0 : 8 in
   let e5 = (serr_fail_closed(0) == 0 && serr_fail_closed(307) == 1 && serr_fail_closed(405) == 2 && serr_fail_closed(777) == 2) ? 0 : 16 in
-  let e6 = (serr_http_status(0) == 200 && serr_http_status(306) == 429 && serr_http_status(606) == 429 && serr_http_status(407) == 413 && serr_http_status(505) == 409 && serr_http_status(777) == 500) ? 0 : 32 in
+  let e6 = (sdsp_err_http_status(0) == 200 && sdsp_err_http_status(306) == 429 && sdsp_err_http_status(606) == 429 && sdsp_err_http_status(407) == 413 && sdsp_err_http_status(505) == 409 && sdsp_err_http_status(777) == 500) ? 0 : 32 in
   let e7 = (serr_normalize(4, 406) == 406 && serr_normalize(3, 406) == 999 && serr_normalize(5, 0) == 0) ? 0 : 64 in
   e1 | e2 | e3 | e4 | e5 | e6 | e7;
 // === end std/service_error.gs ===
