@@ -714,7 +714,353 @@ fn wc_run_cli(argc: int) -> int =
     )
   );
 
-effect(fs_rw, mmap, execve) fn main() -> int =
+
+// ---- GlobalSystem mail cert renew orchestrator (--mail-cert-renew) ----
+// Pure-GS zero-libc port of mail-cert-renew-targets.sh (28 LOC, 1004 B).
+// Exit codes: 0=PASS/OK, 3=FAILED, 64=BAD_ARGS (fail-closed), 75=ALREADY_RUNNING.
+/// Stores one masked byte into a scratch buffer.
+effect(mmap) fn mcr_sb(b: int, o: int, v: int) -> int = buf_set_byte(b, o, v & 255);
+
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --mail-cert-renew.
+fn mcr_is_mode_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 109 && (cli_argv_byte(idx, 3) & 255) == 97 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 108 && (cli_argv_byte(idx, 6) & 255) == 45 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 101 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 116 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 101 && (cli_argv_byte(idx, 14) & 255) == 110 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 119 && (cli_argv_byte(idx, 17) & 255) == 0) ? 1 : 0;
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --dry-run.
+fn mcr_is_dry_run_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 114 && (cli_argv_byte(idx, 4) & 255) == 121 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 114 && (cli_argv_byte(idx, 7) & 255) == 117 && (cli_argv_byte(idx, 8) & 255) == 110 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
+/// Returns 1 iff argv[idx] matches exact NUL-terminated flag --selftest.
+fn mcr_is_selftest_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 102 && (cli_argv_byte(idx, 6) & 255) == 116 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 115 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
+
+/// Writes NUL-terminated string (mcr_put_lock_path) into dst.
+effect(mmap) fn mcr_put_lock_path(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 114) + mcr_sb(dst, 2, 117) + mcr_sb(dst, 3, 110) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 111) + mcr_sb(dst, 7, 99) in
+  let z2 = mcr_sb(dst, 8, 107) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 103) + mcr_sb(dst, 11, 108) in
+  let z3 = mcr_sb(dst, 12, 111) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 97) + mcr_sb(dst, 15, 108) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 121) + mcr_sb(dst, 18, 115) + mcr_sb(dst, 19, 116) in
+  let z5 = mcr_sb(dst, 20, 101) + mcr_sb(dst, 21, 109) + mcr_sb(dst, 22, 45) + mcr_sb(dst, 23, 109) in
+  let z6 = mcr_sb(dst, 24, 97) + mcr_sb(dst, 25, 105) + mcr_sb(dst, 26, 108) + mcr_sb(dst, 27, 45) in
+  let z7 = mcr_sb(dst, 28, 99) + mcr_sb(dst, 29, 101) + mcr_sb(dst, 30, 114) + mcr_sb(dst, 31, 116) in
+  let z8 = mcr_sb(dst, 32, 45) + mcr_sb(dst, 33, 114) + mcr_sb(dst, 34, 101) + mcr_sb(dst, 35, 110) in
+  let z9 = mcr_sb(dst, 36, 101) + mcr_sb(dst, 37, 119) + mcr_sb(dst, 38, 46) + mcr_sb(dst, 39, 108) in
+  let z10 = mcr_sb(dst, 40, 111) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 107) + mcr_sb(dst, 43, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10) & 0;
+/// Writes NUL-terminated string (mcr_put_conf_mail) into dst.
+effect(mmap) fn mcr_put_conf_mail(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 101) + mcr_sb(dst, 2, 116) + mcr_sb(dst, 3, 99) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 116) in
+  let z2 = mcr_sb(dst, 8, 115) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 110) + mcr_sb(dst, 11, 99) in
+  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 121) + mcr_sb(dst, 14, 112) + mcr_sb(dst, 15, 116) in
+  let z4 = mcr_sb(dst, 16, 47) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 110) in
+  let z5 = mcr_sb(dst, 20, 101) + mcr_sb(dst, 21, 119) + mcr_sb(dst, 22, 97) + mcr_sb(dst, 23, 108) in
+  let z6 = mcr_sb(dst, 24, 47) + mcr_sb(dst, 25, 109) + mcr_sb(dst, 26, 97) + mcr_sb(dst, 27, 105) in
+  let z7 = mcr_sb(dst, 28, 108) + mcr_sb(dst, 29, 46) + mcr_sb(dst, 30, 103) + mcr_sb(dst, 31, 108) in
+  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 98) + mcr_sb(dst, 34, 97) + mcr_sb(dst, 35, 108) in
+  let z9 = mcr_sb(dst, 36, 115) + mcr_sb(dst, 37, 121) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 116) in
+  let z10 = mcr_sb(dst, 40, 101) + mcr_sb(dst, 41, 109) + mcr_sb(dst, 42, 46) + mcr_sb(dst, 43, 99) in
+  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 46) + mcr_sb(dst, 46, 99) + mcr_sb(dst, 47, 111) in
+  let z12 = mcr_sb(dst, 48, 110) + mcr_sb(dst, 49, 102) + mcr_sb(dst, 50, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
+/// Writes NUL-terminated string (mcr_put_conf_test) into dst.
+effect(mmap) fn mcr_put_conf_test(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 101) + mcr_sb(dst, 2, 116) + mcr_sb(dst, 3, 99) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 116) in
+  let z2 = mcr_sb(dst, 8, 115) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 110) + mcr_sb(dst, 11, 99) in
+  let z3 = mcr_sb(dst, 12, 114) + mcr_sb(dst, 13, 121) + mcr_sb(dst, 14, 112) + mcr_sb(dst, 15, 116) in
+  let z4 = mcr_sb(dst, 16, 47) + mcr_sb(dst, 17, 114) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 110) in
+  let z5 = mcr_sb(dst, 20, 101) + mcr_sb(dst, 21, 119) + mcr_sb(dst, 22, 97) + mcr_sb(dst, 23, 108) in
+  let z6 = mcr_sb(dst, 24, 47) + mcr_sb(dst, 25, 109) + mcr_sb(dst, 26, 97) + mcr_sb(dst, 27, 105) in
+  let z7 = mcr_sb(dst, 28, 108) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 101) + mcr_sb(dst, 31, 115) in
+  let z8 = mcr_sb(dst, 32, 116) + mcr_sb(dst, 33, 46) + mcr_sb(dst, 34, 103) + mcr_sb(dst, 35, 108) in
+  let z9 = mcr_sb(dst, 36, 111) + mcr_sb(dst, 37, 98) + mcr_sb(dst, 38, 97) + mcr_sb(dst, 39, 108) in
+  let z10 = mcr_sb(dst, 40, 115) + mcr_sb(dst, 41, 121) + mcr_sb(dst, 42, 115) + mcr_sb(dst, 43, 116) in
+  let z11 = mcr_sb(dst, 44, 101) + mcr_sb(dst, 45, 109) + mcr_sb(dst, 46, 46) + mcr_sb(dst, 47, 99) in
+  let z12 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 99) + mcr_sb(dst, 51, 111) in
+  let z13 = mcr_sb(dst, 52, 110) + mcr_sb(dst, 53, 102) + mcr_sb(dst, 54, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
+/// Writes NUL-terminated string (mcr_put_host_mail) into dst.
+effect(mmap) fn mcr_put_host_mail(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 109) + mcr_sb(dst, 1, 97) + mcr_sb(dst, 2, 105) + mcr_sb(dst, 3, 108) in
+  let z1 = mcr_sb(dst, 4, 46) + mcr_sb(dst, 5, 103) + mcr_sb(dst, 6, 108) + mcr_sb(dst, 7, 111) in
+  let z2 = mcr_sb(dst, 8, 98) + mcr_sb(dst, 9, 97) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 115) in
+  let z3 = mcr_sb(dst, 12, 121) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 101) in
+  let z4 = mcr_sb(dst, 16, 109) + mcr_sb(dst, 17, 46) + mcr_sb(dst, 18, 99) + mcr_sb(dst, 19, 99) in
+  let z5 = mcr_sb(dst, 20, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+/// Writes NUL-terminated string (mcr_put_host_test) into dst.
+effect(mmap) fn mcr_put_host_test(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 109) + mcr_sb(dst, 1, 97) + mcr_sb(dst, 2, 105) + mcr_sb(dst, 3, 108) in
+  let z1 = mcr_sb(dst, 4, 116) + mcr_sb(dst, 5, 101) + mcr_sb(dst, 6, 115) + mcr_sb(dst, 7, 116) in
+  let z2 = mcr_sb(dst, 8, 46) + mcr_sb(dst, 9, 103) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 111) in
+  let z3 = mcr_sb(dst, 12, 98) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 108) + mcr_sb(dst, 15, 115) in
+  let z4 = mcr_sb(dst, 16, 121) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 101) in
+  let z5 = mcr_sb(dst, 20, 109) + mcr_sb(dst, 21, 46) + mcr_sb(dst, 22, 99) + mcr_sb(dst, 23, 99) in
+  let z6 = mcr_sb(dst, 24, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+/// Writes NUL-terminated string (mcr_put_certbot) into dst.
+effect(mmap) fn mcr_put_certbot(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 98) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 99) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 116) + mcr_sb(dst, 13, 98) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 116) in
+  let z4 = mcr_sb(dst, 16, 0) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+/// Writes NUL-terminated string (mcr_put_arg_renew) into dst.
+effect(mmap) fn mcr_put_arg_renew(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 114) + mcr_sb(dst, 1, 101) + mcr_sb(dst, 2, 110) + mcr_sb(dst, 3, 101) in
+  let z1 = mcr_sb(dst, 4, 119) + mcr_sb(dst, 5, 0) in
+  (z0 + z1) & 0;
+/// Writes NUL-terminated string (mcr_put_arg_cname) into dst.
+effect(mmap) fn mcr_put_arg_cname(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 99) + mcr_sb(dst, 3, 101) in
+  let z1 = mcr_sb(dst, 4, 114) + mcr_sb(dst, 5, 116) + mcr_sb(dst, 6, 45) + mcr_sb(dst, 7, 110) in
+  let z2 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 109) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 0) in
+  (z0 + z1 + z2) & 0;
+/// Writes NUL-terminated string (mcr_put_arg_ni) into dst.
+effect(mmap) fn mcr_put_arg_ni(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 110) + mcr_sb(dst, 3, 111) in
+  let z1 = mcr_sb(dst, 4, 110) + mcr_sb(dst, 5, 45) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
+  let z2 = mcr_sb(dst, 8, 116) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 97) in
+  let z3 = mcr_sb(dst, 12, 99) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 105) + mcr_sb(dst, 15, 118) in
+  let z4 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 0) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+/// Writes NUL-terminated string (mcr_put_arg_nrs) into dst.
+effect(mmap) fn mcr_put_arg_nrs(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 110) + mcr_sb(dst, 3, 111) in
+  let z1 = mcr_sb(dst, 4, 45) + mcr_sb(dst, 5, 114) + mcr_sb(dst, 6, 97) + mcr_sb(dst, 7, 110) in
+  let z2 = mcr_sb(dst, 8, 100) + mcr_sb(dst, 9, 111) + mcr_sb(dst, 10, 109) + mcr_sb(dst, 11, 45) in
+  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 108) + mcr_sb(dst, 14, 101) + mcr_sb(dst, 15, 101) in
+  let z4 = mcr_sb(dst, 16, 112) + mcr_sb(dst, 17, 45) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 110) in
+  let z5 = mcr_sb(dst, 20, 45) + mcr_sb(dst, 21, 114) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 110) in
+  let z6 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 119) + mcr_sb(dst, 26, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+/// Writes NUL-terminated string (mcr_put_arg_quiet) into dst.
+effect(mmap) fn mcr_put_arg_quiet(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 113) + mcr_sb(dst, 3, 117) in
+  let z1 = mcr_sb(dst, 4, 105) + mcr_sb(dst, 5, 101) + mcr_sb(dst, 6, 116) + mcr_sb(dst, 7, 0) in
+  (z0 + z1) & 0;
+/// Writes NUL-terminated string (mcr_put_python3) into dst.
+effect(mmap) fn mcr_put_python3(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 117) + mcr_sb(dst, 2, 115) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 98) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 110) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 112) + mcr_sb(dst, 10, 121) + mcr_sb(dst, 11, 116) in
+  let z3 = mcr_sb(dst, 12, 104) + mcr_sb(dst, 13, 111) + mcr_sb(dst, 14, 110) + mcr_sb(dst, 15, 51) in
+  let z4 = mcr_sb(dst, 16, 0) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+/// Writes NUL-terminated string (mcr_put_health_py) into dst.
+effect(mmap) fn mcr_put_health_py(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 103) + mcr_sb(dst, 6, 108) + mcr_sb(dst, 7, 111) in
+  let z2 = mcr_sb(dst, 8, 98) + mcr_sb(dst, 9, 97) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 115) in
+  let z3 = mcr_sb(dst, 12, 121) + mcr_sb(dst, 13, 115) + mcr_sb(dst, 14, 116) + mcr_sb(dst, 15, 101) in
+  let z4 = mcr_sb(dst, 16, 109) + mcr_sb(dst, 17, 45) + mcr_sb(dst, 18, 109) + mcr_sb(dst, 19, 97) in
+  let z5 = mcr_sb(dst, 20, 105) + mcr_sb(dst, 21, 108) + mcr_sb(dst, 22, 45) + mcr_sb(dst, 23, 112) in
+  let z6 = mcr_sb(dst, 24, 108) + mcr_sb(dst, 25, 97) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 102) in
+  let z7 = mcr_sb(dst, 28, 111) + mcr_sb(dst, 29, 114) + mcr_sb(dst, 30, 109) + mcr_sb(dst, 31, 47) in
+  let z8 = mcr_sb(dst, 32, 109) + mcr_sb(dst, 33, 97) + mcr_sb(dst, 34, 105) + mcr_sb(dst, 35, 108) in
+  let z9 = mcr_sb(dst, 36, 45) + mcr_sb(dst, 37, 99) + mcr_sb(dst, 38, 101) + mcr_sb(dst, 39, 114) in
+  let z10 = mcr_sb(dst, 40, 116) + mcr_sb(dst, 41, 45) + mcr_sb(dst, 42, 103) + mcr_sb(dst, 43, 117) in
+  let z11 = mcr_sb(dst, 44, 97) + mcr_sb(dst, 45, 114) + mcr_sb(dst, 46, 100) + mcr_sb(dst, 47, 47) in
+  let z12 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 117) + mcr_sb(dst, 50, 114) + mcr_sb(dst, 51, 114) in
+  let z13 = mcr_sb(dst, 52, 101) + mcr_sb(dst, 53, 110) + mcr_sb(dst, 54, 116) + mcr_sb(dst, 55, 47) in
+  let z14 = mcr_sb(dst, 56, 111) + mcr_sb(dst, 57, 112) + mcr_sb(dst, 58, 115) + mcr_sb(dst, 59, 47) in
+  let z15 = mcr_sb(dst, 60, 109) + mcr_sb(dst, 61, 97) + mcr_sb(dst, 62, 105) + mcr_sb(dst, 63, 108) in
+  let z16 = mcr_sb(dst, 64, 45) + mcr_sb(dst, 65, 99) + mcr_sb(dst, 66, 101) + mcr_sb(dst, 67, 114) in
+  let z17 = mcr_sb(dst, 68, 116) + mcr_sb(dst, 69, 45) + mcr_sb(dst, 70, 104) + mcr_sb(dst, 71, 101) in
+  let z18 = mcr_sb(dst, 72, 97) + mcr_sb(dst, 73, 108) + mcr_sb(dst, 74, 116) + mcr_sb(dst, 75, 104) in
+  let z19 = mcr_sb(dst, 76, 46) + mcr_sb(dst, 77, 112) + mcr_sb(dst, 78, 121) + mcr_sb(dst, 79, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14 + z15 + z16 + z17 + z18 + z19) & 0;
+/// Writes NUL-terminated string (mcr_put_arg_md) into dst.
+effect(mmap) fn mcr_put_arg_md(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 109) + mcr_sb(dst, 3, 105) in
+  let z1 = mcr_sb(dst, 4, 110) + mcr_sb(dst, 5, 45) + mcr_sb(dst, 6, 100) + mcr_sb(dst, 7, 97) in
+  let z2 = mcr_sb(dst, 8, 121) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 0) in
+  (z0 + z1 + z2) & 0;
+/// Writes NUL-terminated string (mcr_put_arg_21) into dst.
+effect(mmap) fn mcr_put_arg_21(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 50) + mcr_sb(dst, 1, 49) + mcr_sb(dst, 2, 0) in
+  (z0) & 0;
+/// Writes NUL-terminated string (mcr_put_arg_out) into dst.
+effect(mmap) fn mcr_put_arg_out(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 45) + mcr_sb(dst, 1, 45) + mcr_sb(dst, 2, 111) + mcr_sb(dst, 3, 117) in
+  let z1 = mcr_sb(dst, 4, 116) + mcr_sb(dst, 5, 112) + mcr_sb(dst, 6, 117) + mcr_sb(dst, 7, 116) in
+  let z2 = mcr_sb(dst, 8, 0) in
+  (z0 + z1 + z2) & 0;
+/// Writes NUL-terminated string (mcr_put_out_json) into dst.
+effect(mmap) fn mcr_put_out_json(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 103) + mcr_sb(dst, 10, 108) + mcr_sb(dst, 11, 111) in
+  let z3 = mcr_sb(dst, 12, 98) + mcr_sb(dst, 13, 97) + mcr_sb(dst, 14, 108) + mcr_sb(dst, 15, 115) in
+  let z4 = mcr_sb(dst, 16, 121) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 116) + mcr_sb(dst, 19, 101) in
+  let z5 = mcr_sb(dst, 20, 109) + mcr_sb(dst, 21, 45) + mcr_sb(dst, 22, 109) + mcr_sb(dst, 23, 97) in
+  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 108) + mcr_sb(dst, 26, 45) + mcr_sb(dst, 27, 112) in
+  let z7 = mcr_sb(dst, 28, 108) + mcr_sb(dst, 29, 97) + mcr_sb(dst, 30, 116) + mcr_sb(dst, 31, 102) in
+  let z8 = mcr_sb(dst, 32, 111) + mcr_sb(dst, 33, 114) + mcr_sb(dst, 34, 109) + mcr_sb(dst, 35, 47) in
+  let z9 = mcr_sb(dst, 36, 99) + mcr_sb(dst, 37, 101) + mcr_sb(dst, 38, 114) + mcr_sb(dst, 39, 116) in
+  let z10 = mcr_sb(dst, 40, 45) + mcr_sb(dst, 41, 104) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 97) in
+  let z11 = mcr_sb(dst, 44, 108) + mcr_sb(dst, 45, 116) + mcr_sb(dst, 46, 104) + mcr_sb(dst, 47, 47) in
+  let z12 = mcr_sb(dst, 48, 108) + mcr_sb(dst, 49, 97) + mcr_sb(dst, 50, 116) + mcr_sb(dst, 51, 101) in
+  let z13 = mcr_sb(dst, 52, 115) + mcr_sb(dst, 53, 116) + mcr_sb(dst, 54, 46) + mcr_sb(dst, 55, 106) in
+  let z14 = mcr_sb(dst, 56, 115) + mcr_sb(dst, 57, 111) + mcr_sb(dst, 58, 110) + mcr_sb(dst, 59, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14) & 0;
+/// Writes NUL-terminated string (mcr_put_devnull) into dst.
+effect(mmap) fn mcr_put_devnull(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 100) + mcr_sb(dst, 2, 101) + mcr_sb(dst, 3, 118) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 110) + mcr_sb(dst, 6, 117) + mcr_sb(dst, 7, 108) in
+  let z2 = mcr_sb(dst, 8, 108) + mcr_sb(dst, 9, 0) in
+  (z0 + z1 + z2) & 0;
+/// Writes NUL-terminated string (mcr_put_env_path) into dst.
+effect(mmap) fn mcr_put_env_path(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 80) + mcr_sb(dst, 1, 65) + mcr_sb(dst, 2, 84) + mcr_sb(dst, 3, 72) in
+  let z1 = mcr_sb(dst, 4, 61) + mcr_sb(dst, 5, 47) + mcr_sb(dst, 6, 117) + mcr_sb(dst, 7, 115) in
+  let z2 = mcr_sb(dst, 8, 114) + mcr_sb(dst, 9, 47) + mcr_sb(dst, 10, 115) + mcr_sb(dst, 11, 98) in
+  let z3 = mcr_sb(dst, 12, 105) + mcr_sb(dst, 13, 110) + mcr_sb(dst, 14, 58) + mcr_sb(dst, 15, 47) in
+  let z4 = mcr_sb(dst, 16, 117) + mcr_sb(dst, 17, 115) + mcr_sb(dst, 18, 114) + mcr_sb(dst, 19, 47) in
+  let z5 = mcr_sb(dst, 20, 98) + mcr_sb(dst, 21, 105) + mcr_sb(dst, 22, 110) + mcr_sb(dst, 23, 58) in
+  let z6 = mcr_sb(dst, 24, 47) + mcr_sb(dst, 25, 115) + mcr_sb(dst, 26, 98) + mcr_sb(dst, 27, 105) in
+  let z7 = mcr_sb(dst, 28, 110) + mcr_sb(dst, 29, 58) + mcr_sb(dst, 30, 47) + mcr_sb(dst, 31, 98) in
+  let z8 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 110) + mcr_sb(dst, 34, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
+
+/// Checks that path exists, is readable, and has size > 0 without retaining content.
+effect(fs_rw, mmap) fn mcr_file_nonempty(path: int, probe_buf: int) -> int =
+  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  (fd < 0) ? 0 : (
+    let n = sys_read(fd, probe_buf, 1) in
+    let cl = sys_close(fd) in
+    ((n > 0) ? 1 : 0) + (cl & 0)
+  );
+
+/// Checks that path exists and is readable (regular file, O_NOFOLLOW-enforced runtime).
+effect(fs_rw) fn mcr_file_exists_ro(path: int) -> int =
+  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  (fd < 0) ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0));
+
+/// Checks that a runtime binary path exists; allows -ELOOP (-40) for symlinked /usr/bin/python3 under O_NOFOLLOW.
+effect(fs_rw) fn mcr_bin_exists(path: int) -> int =
+  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  (fd == (0 - 40)) ? 1 :
+  (fd < 0) ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0));
+
+/// Emits fail-closed CLI usage error for --mail-cert-renew (rc=64).
+effect(fs_rw) fn mcr_emit_bad_args() -> int =
+  let w = sys_write(2, "MAIL_CERT_RENEW=BAD_ARGS\nusage: gs_egress_exec --mail-cert-renew [--dry-run|--selftest]\n", 88) in
+  sys_exit(64 + (w & 0));
+
+/// Forks and execves a child directly without /bin/sh; optionally redirects stdout to /dev/null.
+effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_exec_wait(bin: int, argv: int, envp: int, wstat: int, devnull_path: int, silence_stdout: int) -> int =
+  let z0 = buf_set_u64(wstat, 0, 0) in
+  let pid = sys_fork() in
+  (pid < 0) ? (1 + (z0 & 0)) : (
+    (pid == 0) ? (
+      let dn = (silence_stdout == 1) ? sys_openat(0 - 100, devnull_path, 524289, 0) : (0 - 1) in
+      let d1 = (silence_stdout == 1 && dn >= 0) ? sys_dup2(dn, 1) : 0 in
+      let c1 = (silence_stdout == 1 && dn >= 0) ? sys_close(dn) : 0 in
+      let er = sys_execve(bin, argv, envp) in
+      sys_exit(((er < 0) ? 127 : 126) + ((d1 + c1) & 0))
+    ) : (
+      let wr = sys_wait4(pid, wstat, 0, 0) in
+      (wr < 0) ? (1 + (z0 & 0)) : (
+        let st = buf_u64(wstat, 0) & 65535 in
+        let sig = st & 127 in
+        let ec = (st >> 8) & 255 in
+        ((sig != 0) ? 1 : ec) + (z0 & 0)
+      )
+    )
+  );
+
+/// Populates all constant paths, args, and envp in scratch memory.
+effect(mmap) fn mcr_init_buf(mem: int) -> int =
+  let z0 = mcr_put_lock_path(mem) + mcr_put_conf_mail(mem + 256) + mcr_put_conf_test(mem + 512) + mcr_put_host_mail(mem + 768) in
+  let z1 = mcr_put_host_test(mem + 1024) + mcr_put_certbot(mem + 1280) + mcr_put_arg_renew(mem + 1536) + mcr_put_arg_cname(mem + 1664) in
+  let z2 = mcr_put_arg_ni(mem + 1792) + mcr_put_arg_nrs(mem + 1920) + mcr_put_arg_quiet(mem + 2048) + mcr_put_python3(mem + 2176) in
+  let z3 = mcr_put_health_py(mem + 2304) + mcr_put_arg_md(mem + 2560) + mcr_put_arg_21(mem + 2688) + mcr_put_arg_out(mem + 2816) in
+  let z4 = mcr_put_out_json(mem + 2944) + mcr_put_devnull(mem + 3200) + mcr_put_env_path(mem + 3328) in
+  let z5 = buf_set_u64(mem + 4352, 0, mem + 3328) + buf_set_u64(mem + 4352, 8, 0) in
+  (z0 + z1 + z2 + z3 + z4 + z5) & 0;
+
+/// Runs deterministic selftest for --mail-cert-renew NUL-terminated path builders.
+effect(fs_rw, mmap) fn mcr_run_selftest() -> int =
+  let mem = sys_mmap_rw(16384) in
+  (mem <= 0) ? sys_exit(2) : (
+    let z = mcr_init_buf(mem) in
+    let ok0 = ((buf_byte(mem, 0) & 255) == 47 && (buf_byte(mem, 43) & 255) == 0) ? 1 : 0 in
+    let ok1 = ((buf_byte(mem + 256, 0) & 255) == 47 && (buf_byte(mem + 256, 50) & 255) == 0) ? 1 : 0 in
+    let ok2 = ((buf_byte(mem + 512, 0) & 255) == 47 && (buf_byte(mem + 512, 54) & 255) == 0) ? 1 : 0 in
+    let ok3 = ((buf_byte(mem + 1280, 0) & 255) == 47 && (buf_byte(mem + 1280, 16) & 255) == 0) ? 1 : 0 in
+    let ok4 = ((buf_byte(mem + 2176, 0) & 255) == 47 && (buf_byte(mem + 2176, 16) & 255) == 0) ? 1 : 0 in
+    let ok5 = ((buf_byte(mem + 2304, 0) & 255) == 47 && (buf_byte(mem + 2304, 79) & 255) == 0) ? 1 : 0 in
+    let passed = ok0 + ok1 + ok2 + ok3 + ok4 + ok5 + (z & 0) in
+    (passed == 6) ? (let w = sys_write(1, "MAIL_CERT_RENEW_SELFTEST=PASS cases=6/6\n", 40) in sys_exit(0 + (w & 0))) :
+    (let w = sys_write(2, "MAIL_CERT_RENEW_SELFTEST=FAIL\n", 30) in sys_exit(2 + (w & 0)))
+  );
+
+/// Runs certbot renew for one reviewed lineage if its .conf is non-empty.
+effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_renew_one(mem: int, conf_off: int, host_off: int) -> int =
+  let c_ok = mcr_file_nonempty(mem + conf_off, mem + 4864) in
+  (c_ok == 0) ? (let w = sys_write(2, "MAIL_CERT_RENEW=MISSING_REVIEWED_LINEAGE\n", 41) in 1 + (w & 0)) : (
+    let argv = mem + 4096 in
+    let a0 = buf_set_u64(argv, 0, mem + 1280) + buf_set_u64(argv, 8, mem + 1536) + buf_set_u64(argv, 16, mem + 1664) + buf_set_u64(argv, 24, mem + host_off) in
+    let a1 = buf_set_u64(argv, 32, mem + 1792) + buf_set_u64(argv, 40, mem + 1920) + buf_set_u64(argv, 48, mem + 2048) + buf_set_u64(argv, 56, 0) in
+    let rc = mcr_exec_wait(mem + 1280, argv + ((a0 + a1) & 0), mem + 4352, mem + 4608, mem + 3200, 0) in
+    (rc != 0) ? (let w = sys_write(2, "MAIL_CERT_RENEW=FAILED_LINEAGE\n", 31) in 1 + (w & 0)) : 0
+  );
+
+/// Runs mail-cert-health.py check directly without /bin/sh and silences stdout.
+effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_run_health(mem: int) -> int =
+  let argv = mem + 4096 in
+  let a0 = buf_set_u64(argv, 0, mem + 2176) + buf_set_u64(argv, 8, mem + 2304) + buf_set_u64(argv, 16, mem + 2560) + buf_set_u64(argv, 24, mem + 2688) in
+  let a1 = buf_set_u64(argv, 32, mem + 2816) + buf_set_u64(argv, 40, mem + 2944) + buf_set_u64(argv, 48, 0) in
+  let rc = mcr_exec_wait(mem + 2176, argv + ((a0 + a1) & 0), mem + 4352, mem + 4608, mem + 3200, 1) in
+  (rc != 0) ? (let w = sys_write(2, "MAIL_CERT_RENEW=LIVE_TLS_UNVERIFIED\n", 36) in 1 + (w & 0)) : 0;
+
+/// Runs --mail-cert-renew in dry-run (no execve) or live mode (flock -n, direct execve).
+effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_run(dry_run: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(3) : (
+    let z = mcr_init_buf(mem) in
+    let lfd = sys_openat(0 - 100, mem + (z & 0), 655426, 384) in
+    (lfd < 0) ? (let w = sys_write(2, "MAIL_CERT_RENEW=LOCK_OPEN_FAILED\n", 33) in sys_exit(3 + (w & 0))) : (
+      let fl = sys_flock(lfd, 6) in
+      (fl < 0) ? (let cl = sys_close(lfd) in let w = sys_write(2, "MAIL_CERT_RENEW=ALREADY_RUNNING\n", 32) in sys_exit(75 + ((cl + w) & 0))) : (
+        (dry_run == 1) ? (
+          let c1_ok = mcr_file_nonempty(mem + 256, mem + 4864) in
+          let c2_ok = mcr_file_nonempty(mem + 512, mem + 4864) in
+          let cb_ok = mcr_file_exists_ro(mem + 1280) in
+          let py_ok = mcr_bin_exists(mem + 2176) in
+          let hp_ok = mcr_file_exists_ro(mem + 2304) in
+          let ul = sys_flock(lfd, 8) in
+          let cl = sys_close(lfd) in
+          (c1_ok == 1 && c2_ok == 1 && cb_ok == 1 && py_ok == 1 && hp_ok == 1) ? (
+            let w = sys_write(1, "MAIL_CERT_RENEW_DRY_RUN=OK lock=free lineages=2/2 bins=3/3\n", 59) in sys_exit(0 + ((ul + cl + w) & 0))
+          ) : (
+            let w1 = (c1_ok == 0 || c2_ok == 0) ? sys_write(2, "MAIL_CERT_RENEW=MISSING_REVIEWED_LINEAGE\n", 41) : 0 in
+            let w2 = (cb_ok == 0 || py_ok == 0 || hp_ok == 0) ? sys_write(2, "MAIL_CERT_RENEW=MISSING_RUNTIME_BIN\n", 36) : 0 in
+            sys_exit(3 + ((ul + cl + w1 + w2) & 0))
+          )
+        ) : (
+          let f1 = mcr_renew_one(mem, 256, 768) in
+          let f2 = mcr_renew_one(mem, 512, 1024) in
+          let f3 = mcr_run_health(mem) in
+          let ul = sys_flock(lfd, 8) in
+          let cl = sys_close(lfd) in
+          ((f1 + f2 + f3) != 0) ? sys_exit(3 + ((ul + cl) & 0)) : (
+            let w = sys_write(1, "MAIL_CERT_RENEW=PASS\n", 21) in sys_exit(0 + ((ul + cl + w) & 0))
+          )
+        )
+      )
+    )
+  );
+
+/// Dispatches --mail-cert-renew CLI flags strictly (fail-closed rc=64 on unknown/extra flags).
+effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_dispatch(argc: int) -> int =
+  (argc == 2) ? mcr_run(0) :
+  (argc == 3 && mcr_is_dry_run_flag(2) == 1) ? mcr_run(1) :
+  (argc == 3 && mcr_is_selftest_flag(2) == 1) ? mcr_run_selftest() :
+  mcr_emit_bad_args();
+
+effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
   (egress_is_help_flag(1) == 1) ? (
@@ -724,4 +1070,5 @@ effect(fs_rw, mmap, execve) fn main() -> int =
   (egress_is_selftest_flag(1) == 1 && argc == 2) ? run_selftest() :
   (egress_is_profile_flag(1) == 1) ? run_profile_cli(argc) :
   (wc_is_wal_compact(1) == 1) ? wc_run_cli(argc) :
+  (mcr_is_mode_flag(1) == 1) ? mcr_dispatch(argc) :
   emit_invalid();
