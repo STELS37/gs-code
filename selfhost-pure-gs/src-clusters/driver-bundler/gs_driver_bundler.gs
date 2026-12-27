@@ -1,4 +1,5 @@
 effect(mmap)
+/// Implements gdb18 bsb p8.
 fn gdb18_bsb_p8(p:int, o:int, v:int) -> int =
   (buf_set_byte(p,o,v&255)+buf_set_byte(p,o+1,(v>>8)&255)+buf_set_byte(p,o+2,(v>>16)&255)+buf_set_byte(p,o+3,(v>>24)&255)+buf_set_byte(p,o+4,(v>>32)&255)+buf_set_byte(p,o+5,(v>>40)&255)+buf_set_byte(p,o+6,(v>>48)&255)+buf_set_byte(p,o+7,(v>>56)&255)) & 0;
 effect(mmap) fn lit_flag_dep(b:int) -> int = 6 + ((buf_set_byte(b,0,45)+buf_set_byte(b,1,45)+buf_set_byte(b,2,100)+buf_set_byte(b,3,101)+buf_set_byte(b,4,112)+buf_set_byte(b,5,0)) & 0);
@@ -9,6 +10,7 @@ effect(mmap) fn gdb18_lit_cmd_bundle(b:int) -> int = 9 + ((gdb18_bsb_p8(b,0,7308
 effect(mmap) fn lit_cmd_list_deps(b:int) -> int = 12 + ((gdb18_bsb_p8(b,0,7218553816783531309)+buf_set_byte(b,8,101)+buf_set_byte(b,9,112)+buf_set_byte(b,10,115)+buf_set_byte(b,11,0)) & 0);
 
 effect(mmap)
+/// Implements gdb18 lit usage ld.
 fn gdb18_lit_usage_ld(b:int) -> int =
   45 + ((gdb18_bsb_p8(b,0,7431003592361866069)+gdb18_bsb_p8(b,8,8243124888234385267)+gdb18_bsb_p8(b,16,2334672638660800607)+gdb18_bsb_p8(b,24,7218553816783531309)+gdb18_bsb_p8(b,32,7165916659179548773)+buf_set_byte(b,40,46)+buf_set_byte(b,41,103)+buf_set_byte(b,42,115)+buf_set_byte(b,43,62)+buf_set_byte(b,44,10)) & 0);
 
@@ -60,12 +62,16 @@ effect(mmap) fn lit_h_ioread(b:int) -> int = 30 + ((gdb18_bsb_p8(b,0,75948627364
 
 // ---- arena layout (m = 16 MiB) ----
 effect(mmap)
+/// Implements gdb18 o tmp.
 fn gdb18_o_tmp(m:int) -> int = m;
 effect(mmap)
+/// Implements gdb18 o out.
 fn gdb18_o_out(m:int) -> int = m + 8192;
 effect(mmap)
+/// Implements gdb18 o stat.
 fn gdb18_o_stat(m:int) -> int = m + 24576;
 effect(mmap)
+/// Implements o hdr.
 fn o_hdr(m:int) -> int = m + 28672;
 // hdr offsets:
 //  0: std_cnt
@@ -76,26 +82,37 @@ fn o_hdr(m:int) -> int = m + 28672;
 // 40: err_flag
 // 48: entry_norm_ptr
 effect(mmap)
+/// Implements o root.
 fn o_root(m:int) -> int = m + 32768;       // 512 B
 effect(mmap)
+/// Implements o entry.
 fn o_entry(m:int) -> int = m + 33280;      // 512 B
 effect(mmap)
+/// Implements o pbuf.
 fn o_pbuf(m:int) -> int = m + 33792;       // 1024 B scratch
 effect(mmap)
+/// Implements o pbuf2.
 fn o_pbuf2(m:int) -> int = m + 34816;      // 1024 B scratch
 effect(mmap)
+/// Implements o spec.
 fn o_spec(m:int) -> int = m + 35840;       // 512 B scratch
 effect(mmap)
+/// Implements o parts.
 fn o_parts(m:int) -> int = m + 36864;      // 32 * 128 = 4096 B
 effect(mmap)
+/// Implements o order.
 fn o_order(m:int) -> int = m + 7610368;    // 1024 * 8 = 8192 B
 effect(mmap)
+/// Implements o std.
 fn o_std(m:int) -> int = m + 6291456;      // 1024 * 512 = 524288 B (id@0[64], path@64[160], deps@224[256])
 effect(mmap)
+/// Implements gdb18 o mods.
 fn gdb18_o_mods(m:int) -> int = m + 7077888;     // 1024 * 520 = 532480 B (path@0[512], state@512[8])
 effect(mmap)
+/// Implements o man.
 fn o_man(m:int) -> int = m + 6815744;      // 256 KiB manifest buffer
 effect(mmap)
+/// Implements o stk.
 fn o_stk(m:int) -> int = m + 458752;       // 40 * 1024 = 40 KiB DFS frames
 // frame offsets:
 //  0..511: path
@@ -106,15 +123,19 @@ fn o_stk(m:int) -> int = m + 458752;       // 40 * 1024 = 40 KiB DFS frames
 //  600: child_cnt
 //  608: child_idx
 effect(mmap)
+/// Implements gdb18 o ch.
 fn gdb18_o_ch(m:int) -> int = m + 524288;        // 40 * 32 * 768 = 983040 B (path@0[512], std_id@512[64], line@576[8], col@584[8], is_mdep@592[8])
 effect(mmap)
+/// Implements gdb18 o fbuf.
 fn gdb18_o_fbuf(m:int) -> int = m + 2097152;     // 4 MiB file buffer
+/// Implements gdb18 fbuf cap.
 fn gdb18_fbuf_cap() -> int = 4194304;
 
 // ---- primitive LE/u64 helpers ----
 effect(mmap) fn gdb18_rd_u32_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 effect(mmap) fn gdb18_rd_u64_le(b:int, o:int) -> int = gdb18_rd_u32_le(b, o) | (gdb18_rd_u32_le(b, o + 4) << 32);
 effect(mmap)
+/// Implements gdb18 wr u64 le.
 fn gdb18_wr_u64_le(b:int, o:int, v:int) -> int =
   let _0 = buf_set_byte(b, o, v & 255) in
   let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
@@ -130,6 +151,7 @@ fn gdb18_wr_u64_le(b:int, o:int, v:int) -> int =
 effect(mmap) fn gdb18_cstr_eq(a:int, b:int) -> int = bslice_cstr_eq(a, b, 512);
 
 effect(mmap)
+/// Implements cstr prefix step.
 fn cstr_prefix_step(ok:int, i:int, s:int, p:int) -> int =
   ok != 1 ? ok :
   let cp = buf_byte(p, i) in
@@ -142,6 +164,7 @@ effect(mmap) fn gdb18_mem_zero_step(acc:int, i:int, dst:int) -> int = acc + (buf
 effect(mmap) fn gdb18_mem_zero(dst:int, n:int) -> int = n <= 0 ? 0 : iterate(gdb18_mem_zero_step, n, 0, dst);
 
 effect(mmap)
+/// Implements cstr copy.
 fn cstr_copy(dst:int, src:int, cap:int) -> int =
   let n = bslice_cstr_len(src, 4096) in
   let k = n < cap ? n : cap - 1 in
@@ -150,16 +173,19 @@ fn cstr_copy(dst:int, src:int, cap:int) -> int =
   k + ((_c + _z) & 0);
 
 effect(mmap)
+/// Implements gdb18 sbuf raw.
 fn gdb18_sbuf_raw(b:int, pos:int, src:int, n:int) -> int =
   let _c = gdb18_mem_copy(b + pos, src, n) in
   pos + n + (_c & 0);
 effect(mmap) fn gdb18_sbuf_cstr(b:int, pos:int, src:int) -> int = gdb18_sbuf_raw(b, pos, src, bslice_cstr_len(src, 4096));
 effect(mmap)
+/// Implements gdb18 sbuf byte.
 fn gdb18_sbuf_byte(b:int, pos:int, ch:int) -> int =
   let _w = buf_set_byte(b, pos, ch) in
   pos + 1 + (_w & 0);
 
 effect(mmap)
+/// Implements gdb18 fmt u64 rev step.
 fn gdb18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   let n = st & 63 in
   let v = st >> 6 in
@@ -168,9 +194,11 @@ fn gdb18_fmt_u64_rev_step(st:int, _i:int, tmp:int) -> int =
   let _w = buf_set_byte(tmp, n, 48 + d) in
   ((v / 10) << 6) | ((n + 1) + (_w & 0));
 effect(mmap)
+/// Implements gdb18 fmt u64 copy step.
 fn gdb18_fmt_u64_copy_step(acc:int, i:int, dst:int, pos:int, tmp:int, n:int) -> int =
   acc + (buf_set_byte(dst, pos + i, buf_byte(tmp, n - 1 - i)) & 0);
 effect(mmap)
+/// Implements gdb18 sbuf u64.
 fn gdb18_sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
   let st = iterate(gdb18_fmt_u64_rev_step, 24, v << 6, tmp) in
   let n = st & 63 in
@@ -183,6 +211,7 @@ effect(write) fn gdb18_write_all(fd:int, buf:int, n:int) -> int = n <= 0 ? 0 : s
 effect(mmap) fn gdb18_find_last_slash_step(last:int, i:int, p:int) -> int = buf_byte(p, i) == 47 ? i : last;
 
 effect(mmap)
+/// Implements cstr dirname.
 fn cstr_dirname(dst:int, src:int) -> int =
   let len = bslice_cstr_len(src, 4096) in
   len == 0 ? (buf_set_byte(dst, 1, 0) & 0) + (buf_set_byte(dst, 0, 46) & 0) :
@@ -195,11 +224,13 @@ fn cstr_dirname(dst:int, src:int) -> int =
 
 effect(mmap) fn skip_slash_step(pos:int, _i:int, p:int) -> int = buf_byte(p, pos) == 47 ? pos + 1 : pos;
 effect(mmap)
+/// Scans seg end step.
 fn scan_seg_end_step(pos:int, _i:int, p:int) -> int =
   let c = buf_byte(p, pos) in
   (c == 0 || c == 47) ? pos : pos + 1;
 
 effect(mmap)
+/// Normalizes seg step.
 fn norm_seg_step(st:int, _i:int, src:int, parts:int, is_abs:int) -> int =
   // st: pos (bits 0..15) | top (bits 16..31)
   let pos = st & 65535 in
@@ -226,11 +257,13 @@ fn norm_seg_step(st:int, _i:int, src:int, parts:int, is_abs:int) -> int =
    e | (((top + 1) << 16) + ((_c + _z) & 0)));
 
 effect(mmap)
+/// Normalizes emit step.
 fn norm_emit_step(pos:int, k:int, dst:int, parts:int) -> int =
   let p0 = k > 0 ? gdb18_sbuf_byte(dst, pos, 47) : pos in
   gdb18_sbuf_cstr(dst, p0, parts + k * 128);
 
 effect(mmap)
+/// Implements cstr norm path.
 fn cstr_norm_path(m:int, dst:int, src:int) -> int =
   let is_abs = buf_byte(src, 0) == 47 ? 1 : 0 in
   let parts = o_parts(m) in
@@ -243,6 +276,7 @@ fn cstr_norm_path(m:int, dst:int, src:int) -> int =
   p2 + (_z & 0);
 
 effect(mmap)
+/// Implements cstr join norm.
 fn cstr_join_norm(m:int, dst:int, base_dir:int, rel:int) -> int =
   buf_byte(rel, 0) == 47 ? cstr_norm_path(m, dst, rel) :
   let raw = o_pbuf2(m) in
@@ -254,6 +288,7 @@ fn cstr_join_norm(m:int, dst:int, base_dir:int, rel:int) -> int =
 
 // ---- structured GS_ERR diagnostics ----
 effect(mmap, write)
+/// Emits gs err.
 fn emit_gs_err(m:int, code_kind:int, file:int, line:int, col:int) -> int =
   let b = gdb18_o_out(m) in
   let tmp = gdb18_o_tmp(m) in
@@ -288,6 +323,7 @@ fn emit_gs_err(m:int, code_kind:int, file:int, line:int, col:int) -> int =
 
 // ---- file I/O (O_NOFOLLOW) ----
 effect(mmap, openat, read, close, fstat)
+/// Implements gdb18 read loop step.
 fn gdb18_read_loop_step(st:int, _i:int, fd:int, buf:int, target:int) -> int =
   st < 0 ? st :
   st >= target ? st :
@@ -297,6 +333,7 @@ fn gdb18_read_loop_step(st:int, _i:int, fd:int, buf:int, target:int) -> int =
   got < 0 ? got : (got == 0 ? st : st + got);
 
 effect(mmap, openat, read, close, fstat)
+/// Reads file raw.
 fn read_file_raw(m:int, path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? fd :
@@ -312,6 +349,7 @@ fn read_file_raw(m:int, path:int, buf:int, cap:int) -> int =
   sz + (_cl & 0);
 
 effect(openat, close)
+/// Implements file exists nofollow.
 fn file_exists_nofollow(path:int) -> int =
   let fd = sys_openat(-100, path, 131072, 0) in
   fd < 0 ? 0 : (1 + (sys_close(fd) & 0));
@@ -320,17 +358,20 @@ fn file_exists_nofollow(path:int) -> int =
 effect(mmap) fn gdb18_scan_nl_step(pos:int, _i:int, buf:int, n:int) -> int = pos >= n ? n : (buf_byte(buf, pos) == 10 ? pos : pos + 1);
 effect(mmap) fn scan_tab_step(pos:int, _i:int, buf:int, n:int) -> int = pos >= n ? n : (buf_byte(buf, pos) == 9 ? pos : pos + 1);
 effect(mmap)
+/// Implements ltrim step.
 fn ltrim_step(pos:int, _i:int, buf:int, end:int) -> int =
   pos >= end ? end :
   let c = buf_byte(buf, pos) in
   (c == 32 || c == 9) ? pos + 1 : pos;
 effect(mmap)
+/// Implements rtrim step.
 fn rtrim_step(pos:int, _i:int, buf:int, start:int) -> int =
   pos <= start ? start :
   let c = buf_byte(buf, pos - 1) in
   (c == 32 || c == 9 || c == 13) ? pos - 1 : pos;
 
 effect(mmap)
+/// Parses man line step.
 fn parse_man_line_step(pos:int, _i:int, m:int, mlen:int) -> int =
   let h = o_hdr(m) in
   let cnt = gdb18_rd_u64_le(h, 0) in
@@ -369,12 +410,14 @@ fn parse_man_line_step(pos:int, _i:int, m:int, mlen:int) -> int =
   next_pos + ((_c0 + _z0 + _c1 + _z1 + _d + _wc) & 0);
 
 effect(mmap)
+/// Implements gdb18 find sub step.
 fn gdb18_find_sub_step(found:int, i:int, s:int, slen:int, sub:int, sublen:int) -> int =
   found >= 0 ? found :
   (i + sublen > slen) ? -1 :
   (cstr_prefix(s + i, sub) == 1 ? i : -1);
 
 effect(mmap)
+/// Implements derive root from argv0.
 fn derive_root_from_argv0(m:int) -> int =
   let a0 = cli_argv_ptr(0) in
   let slen = bslice_cstr_len(a0, 4096) in
@@ -389,6 +432,7 @@ fn derive_root_from_argv0(m:int) -> int =
     ((buf_set_byte(dst, 0, 46) + buf_set_byte(dst, 1, 0)) & 0);
 
 effect(mmap, openat, read, close, fstat)
+/// Loads std manifest.
 fn load_std_manifest(m:int) -> int =
   let h = o_hdr(m) in
   gdb18_rd_u64_le(h, 8) == 1 ? (gdb18_rd_u64_le(h, 0) > 0 ? 1 : 0) :
@@ -407,14 +451,17 @@ fn load_std_manifest(m:int) -> int =
 
 effect(mmap) fn find_std_step(found:int, i:int, m:int, mod_id:int) -> int = found >= 0 ? found : (gdb18_cstr_eq(o_std(m) + i * 512, mod_id) == 1 ? i : -1);
 effect(mmap)
+/// Finds std entry.
 fn find_std_entry(m:int, mod_id:int) -> int =
   let cnt = gdb18_rd_u64_le(o_hdr(m), 0) in
   cnt <= 0 ? -1 : iterate(find_std_step, cnt, -1, m, mod_id);
 
 effect(mmap)
+/// Implements gdb18 find mod step.
 fn gdb18_find_mod_step(found:int, i:int, m:int, path:int) -> int =
   found >= 0 ? found : (gdb18_cstr_eq(gdb18_o_mods(m) + i * 520, path) == 1 ? i : -1);
 effect(mmap)
+/// Finds or add mod.
 fn find_or_add_mod(m:int, path:int) -> int =
   let h = o_hdr(m) in
   let cnt = gdb18_rd_u64_le(h, 16) in
@@ -429,11 +476,13 @@ fn find_or_add_mod(m:int, path:int) -> int =
 
 // ---- import line parser ----
 effect(mmap)
+/// Finds cmt step.
 fn find_cmt_step(end_out:int, k:int, line:int, lim:int) -> int =
   end_out < lim ? end_out :
   (buf_byte(line, k) == 47 && buf_byte(line, k + 1) == 47) ? k : end_out;
 
 effect(mmap)
+/// Parses import line.
 fn parse_import_line(line:int, len:int, spec_out:int, tmp:int) -> int =
   // Returns col (1-based) if matched, 0 otherwise
   let i0 = iterate(ltrim_step, 64, 0, line, len) in
@@ -464,6 +513,7 @@ fn parse_import_line(line:int, len:int, spec_out:int, tmp:int) -> int =
 effect(mmap) fn ch_ptr(m:int, depth_idx:int, cidx:int) -> int = gdb18_o_ch(m) + (depth_idx * 32 + cidx) * 768;
 
 effect(mmap)
+/// Adds mdep step.
 fn add_mdep_step(st:int, _i:int, m:int, dm:int, frame:int, sidx:int) -> int =
   // st: dpos
   let pos = st in
@@ -478,6 +528,7 @@ fn add_mdep_step(st:int, _i:int, m:int, dm:int, frame:int, sidx:int) -> int =
   p1;
 
 effect(mmap, openat, read, close, fstat)
+/// Scans src line step.
 fn scan_src_line_step(st:int, _i:int, m:int, flen:int, frame:int, sidx:int, dir_p:int) -> int =
   // st: pos (bits 0..31) | lno (bits 32..63)
   let pos = st & 4294967295 in
@@ -513,6 +564,7 @@ fn scan_src_line_step(st:int, _i:int, m:int, flen:int, frame:int, sidx:int, dir_
   gdb18_rd_u64_le(o_hdr(m), 40) != 0 ? flen : (next_pos | (lno << 32) + (_add & 0));
 
 effect(mmap, openat, read, write, close, fstat)
+/// Implements dfs step.
 fn dfs_step(acc:int, _i:int, m:int) -> int =
   let h = o_hdr(m) in
   gdb18_rd_u64_le(h, 40) != 0 ? acc :
@@ -566,6 +618,7 @@ fn dfs_step(acc:int, _i:int, m:int) -> int =
          acc + ((_wi + _cp + _cs + _wm + _wd + _ws + _wc + _wci + _wt) & 0))));
 
 effect(mmap)
+/// Emits deps step.
 fn emit_deps_step(pos:int, i:int, m:int, entry_norm:int) -> int =
   let midx = gdb18_rd_u64_le(o_order(m), i * 8) in
   let path = gdb18_o_mods(m) + midx * 520 in
@@ -574,6 +627,7 @@ fn emit_deps_step(pos:int, i:int, m:int, entry_norm:int) -> int =
   gdb18_sbuf_byte(gdb18_o_out(m), p1, 10);
 
 effect(mmap, openat, read, write, close, fstat)
+/// Implements gdb18 cmd list deps.
 fn gdb18_cmd_list_deps(m:int, src:int) -> int =
   let h = o_hdr(m) in
   let _hz = gdb18_mem_zero(h, 64) in
@@ -601,6 +655,7 @@ fn gdb18_cmd_list_deps(m:int, src:int) -> int =
   0 + ((_w + _dep) & 0);
 
 effect(mmap, write)
+/// Emits bundle line step.
 fn emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
   pos >= flen ? flen :
   let fb = gdb18_o_fbuf(m) in
@@ -611,6 +666,7 @@ fn emit_bundle_line_step(pos:int, _i:int, m:int, flen:int, out_fd:int) -> int =
   next_pos + (_w & 0);
 
 effect(mmap, openat, read, write, close, fstat)
+/// Emits bundle path.
 fn emit_bundle_path(m:int, path:int, out_fd:int) -> int =
   let flen = read_file_raw(m, path, gdb18_o_fbuf(m), gdb18_fbuf_cap()) in
   flen < 0 ? emit_gs_err(m, 8, path, 1, 1) :
@@ -620,6 +676,7 @@ fn emit_bundle_path(m:int, path:int, out_fd:int) -> int =
   0 + ((_wl + _wnl) & 0);
 
 effect(mmap, openat, read, write, close, fstat)
+/// Emits cli deps step.
 fn emit_cli_deps_step(acc:int, i:int, m:int, out_fd:int, argc:int) -> int =
   acc < 0 ? acc :
   let idx = 4 + i * 2 in
@@ -631,6 +688,7 @@ fn emit_cli_deps_step(acc:int, i:int, m:int, out_fd:int, argc:int) -> int =
     acc;
 
 effect(mmap, openat, read, write, close, fstat)
+/// Emits bundle mod step.
 fn emit_bundle_mod_step(acc:int, i:int, m:int, out_fd:int) -> int =
   acc < 0 ? acc :
   let midx = gdb18_rd_u64_le(o_order(m), i * 8) in
@@ -638,6 +696,7 @@ fn emit_bundle_mod_step(acc:int, i:int, m:int, out_fd:int) -> int =
   emit_bundle_path(m, path, out_fd) + (acc & 0);
 
 effect(mmap, openat, read, write, close, fstat)
+/// Implements cmd bundle.
 fn cmd_bundle(m:int, src:int, out_path:int, argc:int) -> int =
   let h = o_hdr(m) in
   let _hz = gdb18_mem_zero(h, 64) in
@@ -671,6 +730,7 @@ fn cmd_bundle(m:int, src:int, out_path:int, argc:int) -> int =
 // ---- main ----
 // Stage 2.2: --diag=json hook and Linux signal syscall bindings contract (gs_rt_proc.s parity).
 effect(mmap)
+/// Implements db lit diag json.
 fn db_lit_diag_json(b:int) -> int =
   11 + ((gdb18_wr_u64_le(b, 0, 7735584950171544877) +
          buf_set_byte(b, 8, 115) + buf_set_byte(b, 9, 111) +
@@ -678,14 +738,19 @@ fn db_lit_diag_json(b:int) -> int =
 
 effect(mmap) fn db_is_diag_json(ptr:int, tmp:int) -> int = gdb18_cstr_eq(ptr, tmp + (db_lit_diag_json(tmp) & 0));
 
+/// Implements db sys rt sigprocmask nr.
 fn db_sys_rt_sigprocmask_nr() -> int = 14;
+/// Implements db sys signalfd4 nr.
 fn db_sys_signalfd4_nr() -> int = 289;
+/// Implements db signal fd flags.
 fn db_signal_fd_flags(cloexec:int, nonblock:int) -> int =
   (cloexec == 1 ? 524288 : 0) | (nonblock == 1 ? 2048 : 0);
+/// Implements db signal bindings ready.
 fn db_signal_bindings_ready() -> int =
   (db_sys_rt_sigprocmask_nr() == 14 && db_sys_signalfd4_nr() == 289 && db_signal_fd_flags(1, 1) == 526336) ? 1 : 0;
 
 effect(mmap, openat, read, write, close, fstat, exit_group)
+/// CLI entry point.
 fn main(argc_in:int) -> int =
   let m = sys_mmap_rw(16777216) in
   m <= 0 ? sys_exit(1) :
