@@ -79,19 +79,19 @@ effect(mmap) fn mb_w_prof(d:int)->int =
   let c0=buf_set_u64(d, 0, 8386094136154026799) in
   let c1=buf_set_u64(d, 8, 7147040502409146209) in
   let c2=buf_set_u64(d, 16, 8246140831366345320) in
-  let c3=mb_sb(d,24,111) + mb_sb(d,25,102) + mb_sb(d,26,105) + mb_sb(d,27,108) + mb_sb(d,28,101) + mb_sb(d,29,0) in
+  let c3=buf_set_u64(d,24,435610543727) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes the /proc/net/tcp path literal into the buffer.
 effect(mmap) fn mb_w_tcp4(d:int)->int =
   let c0=buf_set_u64(d, 0, 7308831349386932271) in
-  let c1=mb_sb(d,8,116) + mb_sb(d,9,47) + mb_sb(d,10,116) + mb_sb(d,11,99) + mb_sb(d,12,112) + mb_sb(d,13,0) in
+  let c1=buf_set_u64(d,8,482704895860) in
   (c0 + c1) & 0;
 
 /// Writes the /proc/net/tcp6 path literal into the buffer.
 effect(mmap) fn mb_w_tcp6(d:int)->int =
   let c0=buf_set_u64(d, 0, 7308831349386932271) in
-  let c1=mb_sb(d,8,116) + mb_sb(d,9,47) + mb_sb(d,10,116) + mb_sb(d,11,99) + mb_sb(d,12,112) + mb_sb(d,13,54) + mb_sb(d,14,0) in
+  let c1=buf_set_u64(d,8,59856332795764) in
   (c0 + c1) & 0;
 
 /// Writes the executable entrypoint path literal into the buffer.
@@ -111,7 +111,7 @@ effect(mmap) fn mb_w_b0(d:int)->int =
   let c5=buf_set_u64(d, 40, 7521907708211114285) in
   let c6=buf_set_u64(d, 48, 7956009158957690738) in
   let c7=buf_set_u64(d, 56, 8243948172292290677) in
-  let c8=mb_sb(d,64,111) + mb_sb(d,65,109) + mb_sb(d,66,101) + mb_sb(d,67,0) in
+  let c8=buf_set_u64(d,64,6647151) in
   (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8) & 0;
 
 /// Writes browser candidate binary path segment 1.
@@ -125,7 +125,7 @@ effect(mmap) fn mb_w_b1(d:int)->int =
 effect(mmap) fn mb_w_b2(d:int)->int =
   let c0=buf_set_u64(d, 0, 7955998172649846063) in
   let c1=buf_set_u64(d, 8, 3271139895861536559) in
-  let c2=mb_sb(d,16,99) + mb_sb(d,17,104) + mb_sb(d,18,114) + mb_sb(d,19,111) + mb_sb(d,20,109) + mb_sb(d,21,101) + mb_sb(d,22,0) in
+  let c2=buf_set_u64(d,16,111520695609443) in
   (c0 + c1 + c2) & 0;
 
 /// Writes Chromium launch argument literal 1.
@@ -135,7 +135,7 @@ effect(mmap) fn mb_w_a1(d:int)->int =
   let c2=buf_set_u64(d, 16, 8386094136154026799) in
   let c3=buf_set_u64(d, 24, 7147040502409146209) in
   let c4=buf_set_u64(d, 32, 8246140831366345320) in
-  let c5=mb_sb(d,40,111) + mb_sb(d,41,102) + mb_sb(d,42,105) + mb_sb(d,43,108) + mb_sb(d,44,101) + mb_sb(d,45,0) in
+  let c5=buf_set_u64(d,40,435610543727) in
   (c0 + c1 + c2 + c3 + c4 + c5) & 0;
 
 /// Writes Chromium launch argument literal 2.
@@ -144,7 +144,7 @@ effect(mmap) fn mb_w_a2(d:int)->int =
   let c1=buf_set_u64(d, 8, 7595153050443277357) in
   let c2=buf_set_u64(d, 16, 7310015527465609070) in
   let c3=buf_set_u64(d, 24, 3471773051463234419) in
-  let c4=mb_sb(d,32,46) + mb_sb(d,33,48) + mb_sb(d,34,46) + mb_sb(d,35,49) + mb_sb(d,36,0) in
+  let c4=buf_set_u64(d,32,825110574) in
   (c0 + c1 + c2 + c3 + c4) & 0;
 
 /// Writes Chromium launch argument literal 3.
@@ -152,13 +152,13 @@ effect(mmap) fn mb_w_a3(d:int)->int =
   let c0=buf_set_u64(d, 0, 7310590610773257517) in
   let c1=buf_set_u64(d, 8, 7595153050443277357) in
   let c2=buf_set_u64(d, 16, 4428290156561000302) in
-  let c3=mb_sb(d,24,49) + mb_sb(d,25,57) + mb_sb(d,26,50) + mb_sb(d,27,50) + mb_sb(d,28,52) + mb_sb(d,29,0) in
+  let c3=buf_set_u64(d,24,224180451633) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 4.
 effect(mmap) fn mb_w_a4(d:int)->int =
   let c0=buf_set_u64(d, 0, 7953765055893220653) in
-  let c1=mb_sb(d,8,100) + mb_sb(d,9,98) + mb_sb(d,10,111) + mb_sb(d,11,120) + mb_sb(d,12,0) in
+  let c1=buf_set_u64(d,8,2020565604) in
   (c0 + c1) & 0;
 
 /// Writes Chromium launch argument literal 5.
@@ -171,7 +171,7 @@ effect(mmap) fn mb_w_a5(d:int)->int =
 /// Writes Chromium launch argument literal 6.
 effect(mmap) fn mb_w_a6(d:int)->int =
   let c0=buf_set_u64(d, 0, 8244232938207456557) in
-  let c1=mb_sb(d,8,115) + mb_sb(d,9,116) + mb_sb(d,10,45) + mb_sb(d,11,114) + mb_sb(d,12,117) + mb_sb(d,13,110) + mb_sb(d,14,0) in
+  let c1=buf_set_u64(d,8,121450705810547) in
   (c0 + c1) & 0;
 
 /// Writes Chromium launch argument literal 7.
@@ -186,14 +186,14 @@ effect(mmap) fn mb_w_a7(d:int)->int =
 effect(mmap) fn mb_w_a8(d:int)->int =
   let c0=buf_set_u64(d, 0, 8032015399831743789) in
   let c1=buf_set_u64(d, 8, 7310027691114980466) in
-  let c2=mb_sb(d,16,61) + mb_sb(d,17,98) + mb_sb(d,18,97) + mb_sb(d,19,115) + mb_sb(d,20,105) + mb_sb(d,21,99) + mb_sb(d,22,0) in
+  let c2=buf_set_u64(d,16,109304558477885) in
   (c0 + c1 + c2) & 0;
 
 /// Writes Chromium launch argument literal 9.
 effect(mmap) fn mb_w_a9(d:int)->int =
   let c0=buf_set_u64(d, 0, 8029123624423468333) in
   let c1=buf_set_u64(d, 8, 7521989279135656803) in
-  let c2=mb_sb(d,16,97) + mb_sb(d,17,105) + mb_sb(d,18,110) + mb_sb(d,19,0) in
+  let c2=buf_set_u64(d,16,7235937) in
   (c0 + c1 + c2) & 0;
 
 /// Writes Chromium launch argument literal 10.
@@ -219,7 +219,7 @@ effect(mmap) fn mb_w_a12(d:int)->int =
   let c0=buf_set_u64(d, 0, 3270010684366990637) in
   let c1=buf_set_u64(d, 8, 7598466909870448995) in
   let c2=buf_set_u64(d, 16, 3978709501698991482) in
-  let c3=mb_sb(d,24,50) + mb_sb(d,25,49) + mb_sb(d,26,54) + mb_sb(d,27,0) in
+  let c3=buf_set_u64(d,24,3551538) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 13.
@@ -228,7 +228,7 @@ effect(mmap) fn mb_w_a13(d:int)->int =
   let c1=buf_set_u64(d, 8, 8674334398092243815) in
   let c2=buf_set_u64(d, 16, 7021238457866153773) in
   let c3=buf_set_u64(d, 24, 4424076802283890019) in
-  let c4=mb_sb(d,32,51) + mb_sb(d,33,56) + mb_sb(d,34,52) + mb_sb(d,35,0) in
+  let c4=buf_set_u64(d,32,3422259) in
   (c0 + c1 + c2 + c3 + c4) & 0;
 
 /// Writes Chromium launch argument literal 14.
@@ -249,14 +249,14 @@ effect(mmap) fn mb_w_a15(d:int)->int =
 /// Writes Chromium launch argument literal 16.
 effect(mmap) fn mb_w_a16(d:int)->int =
   let c0=buf_set_u64(d, 0, 7295100695188614445) in
-  let c1=mb_sb(d,8,110) + mb_sb(d,9,45) + mb_sb(d,10,85) + mb_sb(d,11,83) + mb_sb(d,12,0) in
+  let c1=buf_set_u64(d,8,1398091118) in
   (c0 + c1) & 0;
 
 /// Writes Chromium launch argument literal 17.
 effect(mmap) fn mb_w_a17(d:int)->int =
   let c0=buf_set_u64(d, 0, 3400000511170344040) in
   let c1=buf_set_u64(d, 8, 7167590326565566327) in
-  let c2=mb_sb(d,16,46) + mb_sb(d,17,99) + mb_sb(d,18,111) + mb_sb(d,19,109) + mb_sb(d,20,47) + mb_sb(d,21,0) in
+  let c2=buf_set_u64(d,16,203699479342) in
   (c0 + c1 + c2) & 0;
 
 /// Copies one remaining tail byte between buffers.
@@ -311,17 +311,17 @@ effect(mmap) fn mb_fill_pad_step(acc:int, i:int, cfg:int) -> int =
 /// Runs the built-in TCP port matcher and argv self-tests.
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_run_selftest(mem:int, cfg:int) -> int =
   let tbuf = mem + 8192 in
-  let w0 = mb_sb(tbuf, 0, 58) + mb_sb(tbuf, 1, 52) + mb_sb(tbuf, 2, 66) + mb_sb(tbuf, 3, 49) + mb_sb(tbuf, 4, 56) + mb_sb(tbuf, 5, 32) in
-  let w1 = mb_sb(tbuf, 6, 48) + mb_sb(tbuf, 7, 48) + mb_sb(tbuf, 8, 58) + mb_sb(tbuf, 9, 48) + mb_sb(tbuf, 10, 48) + mb_sb(tbuf, 11, 32) in
-  let w2 = mb_sb(tbuf, 12, 48) + mb_sb(tbuf, 13, 65) + mb_sb(tbuf, 14, 32) + mb_sb(tbuf, 15, 10) in
+  let w0 = buf_set_u64(tbuf,0,35425716679738) in
+  let w1 = buf_set_u64(tbuf,6,35391339638832) in
+  let w2 = buf_set_u64(tbuf,12,169886000) in
   let hit = mb_has_port_19224(tbuf, 16 + ((w0 + w1 + w2) & 0), cfg) in
   let m0 = mb_sb(tbuf, 13, 54) in
   let miss = mb_has_port_19224(tbuf, 16 + (m0 & 0), cfg) in
   let p0 = fw_put64(cfg, 24, tbuf) in
   let pf = iterate(mb_fill_pad_step, 31796, p0 & 0, cfg) in
-  let q0 = mb_sb(tbuf, 31796, 58) + mb_sb(tbuf, 31797, 52) + mb_sb(tbuf, 31798, 66) + mb_sb(tbuf, 31799, 49) + mb_sb(tbuf, 31800, 56) + mb_sb(tbuf, 31801, 32) in
-  let q1 = mb_sb(tbuf, 31802, 48) + mb_sb(tbuf, 31803, 48) + mb_sb(tbuf, 31804, 58) + mb_sb(tbuf, 31805, 48) + mb_sb(tbuf, 31806, 48) + mb_sb(tbuf, 31807, 32) in
-  let q2 = mb_sb(tbuf, 31808, 48) + mb_sb(tbuf, 31809, 65) + mb_sb(tbuf, 31810, 32) + mb_sb(tbuf, 31811, 10) in
+  let q0 = buf_set_u64(tbuf,31796,35425716679738) in
+  let q1 = buf_set_u64(tbuf,31802,35391339638832) in
+  let q2 = buf_set_u64(tbuf,31808,169886000) in
   let bhit = mb_has_port_19224(tbuf, 31812 + ((pf + q0 + q1 + q2) & 0), cfg) in
   let o0 = fw_put64(cfg, 32, 31812 - 128) in
   let o1 = fw_put64(cfg, 40, 128) in

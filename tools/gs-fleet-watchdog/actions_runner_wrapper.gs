@@ -50,7 +50,7 @@ effect(mmap) fn ar_env_scan_step(acc:int, i:int, cfg:int) -> int =
   );
 
 /// Writes the .path config filename literal into buffer d.
-effect(mmap) fn ar_w_dotpath(d:int) -> int = (ar_sb(d,0,46) + ar_sb(d,1,112) + ar_sb(d,2,97) + ar_sb(d,3,116) + ar_sb(d,4,104) + ar_sb(d,5,0)) & 0;
+effect(mmap) fn ar_w_dotpath(d:int) -> int = (buf_set_u64(d,0,448629141550)) & 0;
 
 /// Writes the runner entrypoint path literal into buffer d.
 effect(mmap) fn ar_w_ep(d:int) -> int =
@@ -64,23 +64,23 @@ effect(mmap) fn ar_w_node(d:int) -> int =
   let c0 = buf_set_u64(d, 0, 7958535042427596590) in
   let c1 = buf_set_u64(d, 8, 7306087014534966369) in
   let c2 = buf_set_u64(d, 16, 7939686066975355954) in
-  let c3 = ar_sb(d,24,111) + ar_sb(d,25,100) + ar_sb(d,26,101) + ar_sb(d,27,0) in
+  let c3 = buf_set_u64(d,24,6644847) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes the runner script path literal into buffer d.
 effect(mmap) fn ar_w_script(d:int) -> int =
   let c0 = buf_set_u64(d, 0, 8453871601788792622) in
   let c1 = buf_set_u64(d, 8, 8534995652896452206) in
-  let c2 = ar_sb(d,16,105) + ar_sb(d,17,99) + ar_sb(d,18,101) + ar_sb(d,19,46) + ar_sb(d,20,106) + ar_sb(d,21,115) + ar_sb(d,22,0) in
+  let c2 = buf_set_u64(d,16,126899882124137) in
   (c0 + c1 + c2) & 0;
 
 /// Writes the PATH= environment key prefix into buffer d.
-effect(mmap) fn ar_w_path_prefix(d:int) -> int = (ar_sb(d,0,80) + ar_sb(d,1,65) + ar_sb(d,2,84) + ar_sb(d,3,72) + ar_sb(d,4,61)) & 0;
+effect(mmap) fn ar_w_path_prefix(d:int) -> int = (buf_set_u64(d,0,263206486352)) & 0;
 
 /// Runs self-test checks on runner wrapper path and environment helpers.
 effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_run_selftest(mem:int) -> int =
   let b = mem + 256 in
-  let w0 = ar_sb(b,0,47) + ar_sb(b,1,98) + ar_sb(b,2,105) + ar_sb(b,3,110) + ar_sb(b,4,13) + ar_sb(b,5,10) in
+  let w0 = buf_set_u64(b,0,11052803252783) in
   let tl = ar_trim_len(b, 6 + (w0 & 0)) in
   let wp = ar_w_path_prefix(b + 32) in
   let eq1 = ar_is_path_eq(b + 32 + (wp & 0), 0) in
