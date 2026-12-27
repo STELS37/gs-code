@@ -18,13 +18,11 @@ effect(fstat)         fn rf_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Read up to n bytes from fd into buf.
 effect(read)          fn rf_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Write up to n bytes from buf to fd.
-effect(write)         fn rf_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 /// Close open file descriptor fd.
 effect(close)         fn rf_close(fd:int) -> int = sys_close(fd);
 /// Read realtime clock seconds into timespec buffer ts.
 effect(clock_gettime) fn rf_clock_rt(ts:int) -> int = sys_clock_gettime(0, ts);
 /// Allocate n bytes of anonymous read-write memory.
-effect(mmap)          fn rf_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
 /// Load masked unsigned byte at buffer offset i.
 effect(mmap) fn rf_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
@@ -45,7 +43,7 @@ effect(mmap) fn rf_strlen_step(ctx:int, i:int) -> int =
 
 /// Return length of C string p capped at maxn bytes.
 effect(mmap) fn rf_strlen(p:int, maxn:int) -> int =
-  let ctx = rf_mmap_rw(32) in
+  let ctx = sys_mmap_rw(32) in
   let _0 = rf_w64(ctx, 0, p) in let _1 = rf_w64(ctx, 8, 0) in let _2 = rf_w64(ctx, 16, maxn) in
   let c1 = iterate(rf_strlen_step, maxn, ctx + ((_0 + _1 + _2) & 0)) in
   buf_u64(c1, 16);
@@ -61,7 +59,7 @@ effect(mmap) fn rf_streq_step(ctx:int, i:int) -> int =
 /// Return 1 if NUL-terminated C strings a and b are equal.
 effect(mmap) fn rf_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
-  (let ctx = rf_mmap_rw(32) in
+  (let ctx = sys_mmap_rw(32) in
    let _0 = rf_w64(ctx, 0, a) in let _1 = rf_w64(ctx, 8, b) in let _2 = rf_w64(ctx, 16, 1) in
    let c1 = iterate(rf_streq_step, 128, ctx + ((_0 + _1 + _2) & 0)) in
    let r = buf_u64(c1, 16) in
@@ -196,7 +194,7 @@ effect(mmap) fn rf_strip_key_step(dst:int, i:int, src:int) -> int =
 /// [retention freshness] Find top-level JSON value offset via canonical std/codec_json.gs (fail-closed -1).
 effect(mmap) fn rf_find_val(buf:int, len:int, key:int, klen:int) -> int =
   (len <= 0 || klen < 3 || klen > 66 || rf_ub(key, 0) != 34 || rf_ub(key, klen - 1) != 34) ? (0 - 1) :
-  (let mem = rf_mmap_rw(256) in
+  (let mem = sys_mmap_rw(256) in
    let uk = mem + 0 in
    let sl = mem + 128 in
    let scr = mem + 160 in
@@ -210,7 +208,7 @@ effect(mmap) fn rf_find_val(buf:int, len:int, key:int, klen:int) -> int =
 /// [retention freshness] Parse non-negative integer at buf+pos via canonical std/codec_json.gs (fail-closed -1).
 effect(mmap) fn rf_parse_int(buf:int, len:int, pos:int) -> int =
   (pos < 0 || pos >= len) ? (0 - 1) :
-  (let scr = rf_mmap_rw(64) in
+  (let scr = sys_mmap_rw(64) in
    let v = k_parse_i64(buf, pos, len - pos, scr) in
    (k_get_u32_le(scr, 8) == 1 && v >= 0) ? v : (0 - 1));
 
@@ -252,7 +250,7 @@ effect(mmap) fn rf_parse_str_step(ctx:int, i:int) -> int =
 /// Parse JSON string value starting at pos into out buffer.
 effect(mmap) fn rf_parse_str(buf:int, len:int, pos:int, out:int) -> int =
   (pos < 0 || pos >= len || rf_ub(buf, pos) != 34) ? 0 :
-  (let ctx = rf_mmap_rw(64) in
+  (let ctx = sys_mmap_rw(64) in
    let _0=rf_w64(ctx,0,buf) in let _1=rf_w64(ctx,8,pos) in let _2=rf_w64(ctx,16,len) in
    let _3=rf_w64(ctx,24,0) in let _4=rf_w64(ctx,32,out) in let _5=rf_w64(ctx,40,0) in
    let c1 = iterate(rf_parse_str_step, 63, ctx + ((_0+_1+_2+_3+_4+_5)&0)) in
@@ -290,7 +288,7 @@ effect(mmap) fn rf_count_arr_step(ctx:int, _i:int) -> int =
 /// Count elements inside JSON array beginning at pos.
 effect(mmap) fn rf_count_arr(buf:int, len:int, pos:int) -> int =
   (pos < 0 || pos >= len || rf_ub(buf, pos) != 91) ? 0 :
-  (let ctx = rf_mmap_rw(80) in
+  (let ctx = sys_mmap_rw(80) in
    let _0=rf_w64(ctx,0,buf) in let _1=rf_w64(ctx,8,pos) in let _2=rf_w64(ctx,16,len) in
    let _3=rf_w64(ctx,24,0) in let _4=rf_w64(ctx,32,0) in let _5=rf_w64(ctx,40,0) in
    let _6=rf_w64(ctx,48,0) in let _7=rf_w64(ctx,56,0) in let _8=rf_w64(ctx,64,0) in
@@ -305,16 +303,16 @@ effect(mmap, write) fn rf_emit_u64_step(ctx:int, _i:int) -> int =
   let _0 = rf_w64(ctx, 16, div > 1 ? (div / 10) : 1) in
   (started == 1 || d > 0 || div == 1) ?
     (let _1 = rf_w64(ctx, 8, 1) in let _2 = rf_sb(tmp, 0, 48 + d) in
-     let _w = rf_write(fd, tmp, 1) in ctx + ((_0+_1+_2+_w)&0)) :
+     let _w = sys_write(fd, tmp, 1) in ctx + ((_0+_1+_2+_w)&0)) :
     ctx + (_0 & 0);
 
 /// Format signed 64-bit integer v as decimal and write to fd.
 effect(mmap, write) fn rf_emit_i64(fd:int, v:int) -> int =
-  let tmp = rf_mmap_rw(16) in
-  let ctx = rf_mmap_rw(64) in
+  let tmp = sys_mmap_rw(16) in
+  let ctx = sys_mmap_rw(64) in
   let neg = v < 0 ? 1 : 0 in
   let av = neg == 1 ? (0 - v) : v in
-  let _wm = neg == 1 ? (let _s = rf_sb(tmp, 0, 45) in rf_write(fd, tmp, 1) + (_s & 0)) : 0 in
+  let _wm = neg == 1 ? (let _s = rf_sb(tmp, 0, 45) in sys_write(fd, tmp, 1) + (_s & 0)) : 0 in
   let _0=rf_w64(ctx,0,av) in let _1=rf_w64(ctx,8,0) in let _2=rf_w64(ctx,16,1000000000000000000) in
   let _3=rf_w64(ctx,24,fd) in let _4=rf_w64(ctx,32,tmp) in
   let _c = iterate(rf_emit_u64_step, 19, ctx + ((_0+_1+_2+_3+_4)&0)) in
@@ -323,7 +321,7 @@ effect(mmap, write) fn rf_emit_i64(fd:int, v:int) -> int =
 // Evaluate parsed buffer against now_sec. Returns 0=OK, 1=FAIL.
 /// Evaluate retention JSON schema, expiry TTL, and release count.
 effect(mmap, write) fn rf_eval(path:int, buf:int, len:int, now_s:int, emit:int) -> int =
-  let mem = rf_mmap_rw(1024) in
+  let mem = sys_mmap_rw(1024) in
   let kb = mem + 0 in
   let sb = mem + 128 in
   let exp_s = mem + 256 in
@@ -345,17 +343,17 @@ effect(mmap, write) fn rf_eval(path:int, buf:int, len:int, now_s:int, emit:int) 
   let ok_schema = (sl > 0 && rf_streq(sb, exp_s) == 1) ? 1 : 0 in
   let ok_ttl = (exp_at > 0 && rem >= 3600) ? 1 : 0 in
   let _pr = emit == 0 ? 0 :
-    (let _w0 = rf_write(1, ob, s_p_path(ob)) in
-     let _w1 = rf_write(1, path, rf_strlen(path, 256)) in
-     let _w2 = rf_write(1, ob, s_p_schema(ob)) in
-     let _w3 = rf_write(1, sb, sl) in
-     let _w4 = rf_write(1, ob, s_p_rel(ob)) in
+    (let _w0 = sys_write(1, ob, s_p_path(ob)) in
+     let _w1 = sys_write(1, path, rf_strlen(path, 256)) in
+     let _w2 = sys_write(1, ob, s_p_schema(ob)) in
+     let _w3 = sys_write(1, sb, sl) in
+     let _w4 = sys_write(1, ob, s_p_rel(ob)) in
      let _w5 = rf_emit_i64(1, rel_cnt) in
-     let _w6 = rf_write(1, ob, s_p_ttl(ob)) in
+     let _w6 = sys_write(1, ob, s_p_ttl(ob)) in
      let _w7 = rf_emit_i64(1, rem) in
-     let _w8 = rf_write(1, ob, s_p_sync(ob)) in
+     let _w8 = sys_write(1, ob, s_p_sync(ob)) in
      let _w9 = rf_emit_i64(1, sync_age) in
-     let _wa = rf_write(1, nl, 1) in
+     let _wa = sys_write(1, nl, 1) in
      (_w0+_w1+_w2+_w3+_w4+_w5+_w6+_w7+_w8+_w9+_wa) & 0) in
   (ok_schema == 1 && ok_ttl == 1) ?
     (0 + ((_nl+_les+_pr)&0)) :
@@ -398,7 +396,7 @@ effect(mmap) fn rf_build_test_json(b:int, exp_d:int, bad_sch:int, nrel:int) -> i
 
 /// Run built-in retention freshness parser and TTL self-tests.
 effect(mmap, write) fn rf_selftest() -> int =
-  let mem = rf_mmap_rw(2048) in
+  let mem = sys_mmap_rw(2048) in
   let b = mem + 0 in let ob = mem + 512 in let p = mem + 768 in
   let _p = rf_sb(p, 0, 116) in let _pz = rf_sb(p, 1, 0) in
   let l1 = rf_build_test_json(b, 1, 0, 2) in // expires=13600, now=10000 -> rem=3600 PASS
@@ -422,32 +420,32 @@ effect(mmap, write) fn rf_selftest() -> int =
   let t10 = rf_parse_int(b, l10, rf_find_val(b, l10, kb, s_k_exp(kb))) == 1234 ? 1 : 0 in
   let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + ((_p+_pz)&0) in
   sum == 10 ?
-    (let _w = rf_write(1, ob, s_st_ok(ob)) in 0 + (_w & 0)) :
-    (let _w = rf_write(2, ob, s_st_fail(ob)) in 1 + (_w & 0));
+    (let _w = sys_write(1, ob, s_st_ok(ob)) in 0 + (_w & 0)) :
+    (let _w = sys_write(2, ob, s_st_fail(ob)) in 1 + (_w & 0));
 
 /// Read retention JSON file at path and evaluate freshness.
 effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_run_file(path:int) -> int =
   let fd = rf_open_ro_nf(path) in
   fd < 0 ? 2 :
-  (let st = rf_mmap_rw(256) in
+  (let st = sys_mmap_rw(256) in
    let sr = rf_fstat(fd, st) in
    sr != 0 ? (let _c = rf_close(fd) in 2 + (_c & 0)) :
    (let mode = rf_u32(st, 24) in
     let sz = buf_u64(st, 48) in
     ((mode & 61440) != 32768 || sz < 2 || sz > 1048576) ?
       (let _c = rf_close(fd) in 2 + (_c & 0)) :
-      (let buf = rf_mmap_rw(sz + 64) in
+      (let buf = sys_mmap_rw(sz + 64) in
        let nr = rf_read(fd, buf, sz) in
        let _c = rf_close(fd) in
        nr != sz ? (2 + (_c & 0)) :
-       (let ts = rf_mmap_rw(32) in
+       (let ts = sys_mmap_rw(32) in
         let tr = rf_clock_rt(ts) in
         tr != 0 ? (2 + ((_c + tr) & 0)) :
         rf_eval(path, buf, nr, buf_u64(ts, 0), 1) + ((_c + tr) & 0)))));
 
 /// Parse CLI arguments and dispatch selftest or file check.
 effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_main() -> int =
-  let mem = rf_mmap_rw(256) in
+  let mem = sys_mmap_rw(256) in
   let argc = cli_argc() in
   argc == 1 ?
     (let _l = s_default_path(mem) in rf_run_file(mem) + (_l & 0)) :

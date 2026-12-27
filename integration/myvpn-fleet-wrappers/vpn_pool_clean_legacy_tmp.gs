@@ -22,11 +22,9 @@ effect(fstat)    fn vpc_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Unlinks a file relative to an open directory descriptor.
 effect(unlinkat) fn vpc_unlinkat(dfd:int, p:int, fl:int) -> int = sys_unlinkat(dfd, p, fl);
 /// Writes bytes from a buffer to a file descriptor.
-effect(write)    fn vpc_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 /// Closes an open file descriptor.
 effect(close)    fn vpc_close(fd:int) -> int = sys_close(fd);
 /// Allocates an anonymous read-write memory mapping.
-effect(mmap)     fn vpc_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
 /// Reads an unsigned byte from raw memory at offset o.
 effect(mmap) fn vpc_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
@@ -153,7 +151,7 @@ effect(mmap) fn vpc_strlen_step(ctx:int, i:int) -> int =
 
 /// Computes the length of a NUL-terminated C string.
 effect(mmap) fn vpc_strlen(p:int, maxn:int) -> int =
-  let ctx = vpc_mmap_rw(64) in
+  let ctx = sys_mmap_rw(64) in
   let _0 = buf_set_u64(ctx, 0, p) in
   let _1 = buf_set_u64(ctx, 8, 0) in
   let _2 = buf_set_u64(ctx, 16, maxn) in
@@ -175,7 +173,7 @@ effect(mmap) fn vpc_streq_step(ctx:int, i:int) -> int =
 /// Returns 1 if two NUL-terminated C strings match.
 effect(mmap) fn vpc_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
-  (let ctx = vpc_mmap_rw(64) in
+  (let ctx = sys_mmap_rw(64) in
    let _0 = buf_set_u64(ctx, 0, a) in
    let _1 = buf_set_u64(ctx, 8, b) in
    let _2 = buf_set_u64(ctx, 16, 1) in
@@ -203,7 +201,7 @@ effect(mmap) fn vpc_match_name(p:int) -> int =
    vpc_ub(p, 4) != 111 || vpc_ub(p, 5) != 111 || vpc_ub(p, 6) != 108 || vpc_ub(p, 7) != 95) ? 0 :
   (vpc_ub(p, n - 5) != 46 || vpc_ub(p, n - 4) != 106 || vpc_ub(p, n - 3) != 115 ||
    vpc_ub(p, n - 2) != 111 || vpc_ub(p, n - 1) != 110) ? 0 :
-  (let ctx = vpc_mmap_rw(32) in
+  (let ctx = sys_mmap_rw(32) in
    let _0 = buf_set_u64(ctx, 0, p) in
    let _1 = buf_set_u64(ctx, 8, 1) in
    let c1 = iterate(vpc_digits_step, n - 13, ctx + ((_0 + _1) & 0)) in
@@ -222,14 +220,14 @@ effect(mmap, write) fn vpc_emit_u64_step(ctx:int, i:int) -> int =
   (started == 1 || d > 0 || div == 1) ?
     (let _1 = buf_set_u64(ctx, 8, 1) in
      let _2 = vpc_sb(tmp, 0, 48 + d) in
-     let _w = vpc_write(fd, tmp, 1) in
+     let _w = sys_write(fd, tmp, 1) in
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
     ctx + (_0 & 0);
 
 /// Formats and writes an unsigned 64-bit decimal integer.
 effect(mmap, write) fn vpc_emit_u64(fd:int, v:int) -> int =
-  let ctx = vpc_mmap_rw(64) in
-  let tmp = vpc_mmap_rw(16) in
+  let ctx = sys_mmap_rw(64) in
+  let tmp = sys_mmap_rw(16) in
   let _0 = buf_set_u64(ctx, 0, v) in
   let _1 = buf_set_u64(ctx, 8, 0) in
   let _2 = buf_set_u64(ctx, 16, 1000000000000000000) in
@@ -288,19 +286,19 @@ effect(mmap, openat, read, fstat, unlinkat, close) fn vpc_scan_loop_step(ctx:int
 effect(mmap, write) fn vpc_print_removed(cnt:int, ob:int) -> int =
   cnt <= 0 ? 0 :
   (let lp = s_rem_pre(ob) in
-   let _a = vpc_write(1, ob, lp) in
+   let _a = sys_write(1, ob, lp) in
    let _b = vpc_emit_u64(1, cnt) in
    let ls = s_rem_suf(ob) in
-   let _c = vpc_write(1, ob, ls) in
+   let _c = sys_write(1, ob, ls) in
    (_a + _b + _c) & 0);
 
 /// Scans the target directory and cleans legacy temporary files.
 effect(mmap, openat, read, fstat, unlinkat, close, write) fn vpc_clean_dir(dir_p:int, ob:int) -> int =
   let dfd = vpc_open_dir_nf(dir_p) in
   dfd < 0 ? 0 :
-  (let buf = vpc_mmap_rw(32768) in
-   let st = vpc_mmap_rw(256) in
-   let ctx = vpc_mmap_rw(64) in
+  (let buf = sys_mmap_rw(32768) in
+   let st = sys_mmap_rw(256) in
+   let ctx = sys_mmap_rw(64) in
    let _0 = buf_set_u64(ctx, 0, dfd) in
    let _1 = buf_set_u64(ctx, 8, buf) in
    let _2 = buf_set_u64(ctx, 32, 0) in
@@ -347,12 +345,12 @@ effect(mmap, write) fn vpc_selftest(ob:int, b:int) -> int =
   let t10 = fw_vpn_pool_clean_salt() == 134821 ? 1 : 0 in
   let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + ((_f1+_f2+_f3+_f4+_f5+_f6+_f7+_x7+_y7+_f8+_x8+_f9+_x9) & 0) in
   sum == 10 ?
-    (let l = s_st_ok(ob) in let _w = vpc_write(1, ob, l) in 0 + (_w & 0)) :
-    (let l = s_st_fail(ob) in let _w = vpc_write(2, ob, l) in 1 + (_w & 0));
+    (let l = s_st_ok(ob) in let _w = sys_write(1, ob, l) in 0 + (_w & 0)) :
+    (let l = s_st_fail(ob) in let _w = sys_write(2, ob, l) in 1 + (_w & 0));
 
 /// Dispatches vpn_pool_clean_legacy_tmp CLI modes.
 effect(mmap, openat, read, fstat, unlinkat, close, write) fn vpc_main() -> int =
-  let mem = vpc_mmap_rw(4096) in
+  let mem = sys_mmap_rw(4096) in
   let ob = mem + 0 in
   let lit = mem + 256 in
   let sb = mem + 512 in
@@ -365,7 +363,7 @@ effect(mmap, openat, read, fstat, unlinkat, close, write) fn vpc_main() -> int =
    (let _ld = s_dir(lit) in
     (argc == 3 && vpc_streq(cli_argv_ptr(1), lit) == 1) ?
       vpc_clean_dir(cli_argv_ptr(2), ob) + ((_lst + _ld) & 0) :
-    (let l = s_bad_arg(ob) in let _w = vpc_write(2, ob, l) in 2 + ((_lst + _ld + _w) & 0))));
+    (let l = s_bad_arg(ob) in let _w = sys_write(2, ob, l) in 2 + ((_lst + _ld + _w) & 0))));
 
 /// Entry point for vpn_pool_clean_legacy_tmp CLI.
 fn main() -> int = vpc_main();

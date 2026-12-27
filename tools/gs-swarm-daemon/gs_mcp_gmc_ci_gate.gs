@@ -11,9 +11,7 @@ effect(mmap)     fn w27_gmc_fx_mmap(sz:int) -> int = sys_mmap_rw(sz);
 /// Reads bytes from an open file descriptor into a buffer.
 effect(read)     fn w27_gmc_fx_read(fd:int, p:int, n:int) -> int = sys_read(fd, p, n);
 /// Writes bytes from a buffer to an open file descriptor.
-effect(write)    fn w27_gmc_fx_write(fd:int, p:int, n:int) -> int = sys_write(fd, p, n);
 /// Closes an open file descriptor.
-effect(close)    fn w27_gmc_fx_close(fd:int) -> int = sys_close(fd);
 /// Creates a pipe with close-on-exec flags via pipe2.
 effect(proc)     fn w27_gmc_fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
 /// Duplicates a file descriptor onto a target descriptor number.
@@ -25,7 +23,6 @@ effect(proc)     fn w27_gmc_fx_execve(p:int, av:int, ev:int) -> int = sys_execve
 /// Waits for a child process state change via wait4.
 effect(proc)     fn w27_gmc_fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
 /// Terminates the current process immediately with status code.
-effect(exit_group) fn w27_gmc_fx_exit(c:int) -> int = sys_exit(c);
 
 /// Implements w27 gmc ub.
 /// Implements w22 gs mcp gmc ci gate 4e9518 p1.
@@ -217,7 +214,7 @@ fn count_nuls(hay:int, hlen:int) -> int =
 effect(write,mmap) fn w27_gmc_wr_all_step(acc:int, i:int, ctx:int) -> int =
   let off = buf_u64(ctx, 16) in let tot = buf_u64(ctx, 24) in
   off >= tot ? acc :
-  let fd = buf_u64(ctx, 0) in let buf = buf_u64(ctx, 8) in let n = w27_gmc_fx_write(fd, buf + off, tot - off) in
+  let fd = buf_u64(ctx, 0) in let buf = buf_u64(ctx, 8) in let n = sys_write(fd, buf + off, tot - off) in
   n <= 0 ? (0 - 1) :
   let _u = put64(ctx, 16, off + n) in
   acc + n + _u;
@@ -253,12 +250,12 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
   let in_r = u32_le(pin, 0 + _d) in let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = w27_gmc_fx_fork() in
   pid < 0 ? (0 - 10) :
   pid == 0 ?
-    let _c1 = w27_gmc_fx_close(in_w) in let _c2 = w27_gmc_fx_close(out_r) in let _d0 = w27_gmc_fx_dup2(in_r, 0 + (_c1 & 0)) in let _d1 = w27_gmc_fx_dup2(out_w, 1 + (_c2 & 0)) in
-    let _c3 = w27_gmc_fx_close(in_r + (_d0 & 0)) in let _c4 = w27_gmc_fx_close(out_w + (_d1 & 0)) in let _ex = w27_gmc_fx_execve(target, argv, envp) in
-    w27_gmc_fx_exit(127 + ((_ex + _c3 + _c4) & 0))
+    let _c1 = sys_close(in_w) in let _c2 = sys_close(out_r) in let _d0 = w27_gmc_fx_dup2(in_r, 0 + (_c1 & 0)) in let _d1 = w27_gmc_fx_dup2(out_w, 1 + (_c2 & 0)) in
+    let _c3 = sys_close(in_r + (_d0 & 0)) in let _c4 = sys_close(out_w + (_d1 & 0)) in let _ex = w27_gmc_fx_execve(target, argv, envp) in
+    sys_exit(127 + ((_ex + _c3 + _c4) & 0))
   :
-    let _c1 = w27_gmc_fx_close(in_r) in let _c2 = w27_gmc_fx_close(out_w) in let _w = w27_gmc_wr_all(in_w + ((_c1 + _c2) & 0), req, rlen, ctx) in let _c3 = w27_gmc_fx_close(in_w + (_w & 0)) in
-    let olen = w27_gmc_rd_all(out_r + (_c3 & 0), out, cap, ctx) in let _c4 = w27_gmc_fx_close(out_r + (olen & 0)) in let _ws = put64(wst, 0, 0) in let _wp = w27_gmc_fx_wait4(pid, wst + ((_c4 + _ws) & 0)) in
+    let _c1 = sys_close(in_r) in let _c2 = sys_close(out_w) in let _w = w27_gmc_wr_all(in_w + ((_c1 + _c2) & 0), req, rlen, ctx) in let _c3 = sys_close(in_w + (_w & 0)) in
+    let olen = w27_gmc_rd_all(out_r + (_c3 & 0), out, cap, ctx) in let _c4 = sys_close(out_r + (olen & 0)) in let _ws = put64(wst, 0, 0) in let _wp = w27_gmc_fx_wait4(pid, wst + ((_c4 + _ws) & 0)) in
     let rc = decode_wait_rc(u32_le(wst, 0 + (_wp & 0))) in
     (_w != 0 || rc != 0) ? (0 - 1 - rc) : olen;
 
@@ -268,12 +265,12 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
   let msg = mem + 74200 in let _1 = put_arg_mcp(a1) in let _2 = put_arg_port_flag(a2) in let _3 = put_arg_1(a3) in let _v0 = put64(argv, 0, target) in let _v1 = put64(argv, 8, a1 + (_1 & 0)) in
   let _v2 = put64(argv, 16, a2 + (_2 & 0)) in let _v3 = put64(argv, 24, a3 + (_3 & 0)) in let _v4 = put64(argv, 32, 0) in let _e0 = put64(envp, 0, 0) in let rlen = put_req_slot50(req, 0) in let plen = put_pat_exit5(pat) in
   let _d = (_v0 + _v1 + _v2 + _v3 + _v4 + _e0) & 0 in let olen = w27_gmc_run_child(target, argv + _d, envp, req, rlen, out, 65536, mem) in
-  olen <= 0 ? w27_gmc_fx_exit(1) :
+  olen <= 0 ? sys_exit(1) :
   let nuls = count_nuls(out, olen) in let hits = w27_gmc_count_sub(out, olen, pat, plen, ctx) in
   (nuls == 0 && hits >= 1) ?
-    let mlen = put_msg_slot50_ok(msg, 0) in let _wr = w27_gmc_fx_write(1, msg, mlen) in
-    w27_gmc_fx_exit(0 + (_wr & 0))
-  : w27_gmc_fx_exit(1);
+    let mlen = put_msg_slot50_ok(msg, 0) in let _wr = sys_write(1, msg, mlen) in
+    sys_exit(0 + (_wr & 0))
+  : sys_exit(1);
 
 /// Runs the GSD1 persistence round-trip verification.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_gsd1_persist(mem:int, target:int) -> int =
@@ -282,18 +279,18 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
   // Case 1: 3x direct fallback
   let r1 = put_req_fb(req, 0) in let p1l = put_pat_direct(pat1) in let o1 = w27_gmc_run_child(target, argv + _d, envp, req, r1, out, 65536, mem) in
   let ok1 = (o1 > 0 && count_nuls(out, o1) == 0 && w27_gmc_count_sub(out, o1, pat1, p1l, ctx) == 3) ? 1 : 0 in
-  ok1 == 0 ? w27_gmc_fx_exit(1) :
+  ok1 == 0 ? sys_exit(1) :
   // Case 2: BAD1xxxx -> error + Malformed GSD1 frame
   let r2 = put_req_neg1(req, 0) in let p2l = put_pat_error(pat2) in let p3l = put_pat_malformed(pat3) in let o2 = w27_gmc_run_child(target, argv + _d, envp, req, r2, out, 65536, mem) in
   let ok2 = (o2 > 0 && count_nuls(out, o2) == 0 && w27_gmc_count_sub(out, o2, pat2, p2l, ctx) >= 1 && w27_gmc_count_sub(out, o2, pat3, p3l, ctx) >= 1) ? 1 : 0 in
-  ok2 == 0 ? w27_gmc_fx_exit(1) :
+  ok2 == 0 ? sys_exit(1) :
   // Case 3: gsd_port 70000 -> error
   let r3 = put_req_neg2(req, 0) in let o3 = w27_gmc_run_child(target, argv + _d, envp, req, r3, out, 65536, mem) in
   let ok3 = (o3 > 0 && count_nuls(out, o3) == 0 && w27_gmc_count_sub(out, o3, pat2, p2l, ctx) >= 1) ? 1 : 0 in
   ok3 == 1 ?
-    let mlen = put_msg_gsd1_ok(msg, 0) in let _wr = w27_gmc_fx_write(1, msg, mlen) in
-    w27_gmc_fx_exit(0 + (_wr & 0))
-  : w27_gmc_fx_exit(1);
+    let mlen = put_msg_gsd1_ok(msg, 0) in let _wr = sys_write(1, msg, mlen) in
+    sys_exit(0 + (_wr & 0))
+  : sys_exit(1);
 
 
 // === V37: stress mode (test-gs-mcp-multiagent-stress-e2e) ===
@@ -539,7 +536,7 @@ fn put_neg2_c(b:int, o:int) -> int =
 effect(openat,write,close,mmap) fn w27_gmc_write_file(path:int, buf:int, len:int, ctx:int) -> int =
   let fd = w27_gmc_fx_open_w(path) in
   fd < 0 ? (0 - 1) :
-  let _w = w27_gmc_wr_all(fd, buf, len, ctx) in let _c = w27_gmc_fx_close(fd + (_w & 0)) in
+  let _w = w27_gmc_wr_all(fd, buf, len, ctx) in let _c = sys_close(fd + (_w & 0)) in
   _w + (_c & 0);
 
 // Build path = base[0..blen] + suf_fn + 'NUL'
@@ -578,17 +575,17 @@ effect(read,write,close,proc,mmap,exit_group) fn spawn_async(target:int, argv:in
   let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = w27_gmc_fx_fork() in
   pid < 0 ? (0 - 10) :
   pid == 0 ?
-    let _c1 = w27_gmc_fx_close(in_w) in let _c2 = w27_gmc_fx_close(out_r) in let _d0 = w27_gmc_fx_dup2(in_r, 0 + (_c1 & 0)) in let _d1 = w27_gmc_fx_dup2(out_w, 1 + (_c2 & 0)) in
-    let _c3 = w27_gmc_fx_close(in_r + (_d0 & 0)) in let _c4 = w27_gmc_fx_close(out_w + (_d1 & 0)) in let _ex = w27_gmc_fx_execve(target, argv, envp) in
-    w27_gmc_fx_exit(127 + ((_ex + _c3 + _c4) & 0))
+    let _c1 = sys_close(in_w) in let _c2 = sys_close(out_r) in let _d0 = w27_gmc_fx_dup2(in_r, 0 + (_c1 & 0)) in let _d1 = w27_gmc_fx_dup2(out_w, 1 + (_c2 & 0)) in
+    let _c3 = sys_close(in_r + (_d0 & 0)) in let _c4 = sys_close(out_w + (_d1 & 0)) in let _ex = w27_gmc_fx_execve(target, argv, envp) in
+    sys_exit(127 + ((_ex + _c3 + _c4) & 0))
   :
-    let _c1 = w27_gmc_fx_close(in_r) in let _c2 = w27_gmc_fx_close(out_w) in let _w = w27_gmc_wr_all(in_w + ((_c1 + _c2) & 0), req, rlen, ctx) in let _c3 = w27_gmc_fx_close(in_w + (_w & 0)) in
+    let _c1 = sys_close(in_r) in let _c2 = sys_close(out_w) in let _w = w27_gmc_wr_all(in_w + ((_c1 + _c2) & 0), req, rlen, ctx) in let _c3 = sys_close(in_w + (_w & 0)) in
     let _s = put64(pout_fd, off_slot, out_r + (_c3 & 0)) in
     pid + (_s & 0);
 
 /// Reaps a single completed child worker process.
 effect(read,write,close,proc,mmap,exit_group) fn reap_one(pid:int, out_r:int, out:int, cap:int, mem:int) -> int =
-  let wst = mem + 2080 in let ctx = mem + 2112 in let olen = w27_gmc_rd_all(out_r, out, cap, ctx) in let _c = w27_gmc_fx_close(out_r + (olen & 0)) in let _ws = put64(wst, 0, 0) in
+  let wst = mem + 2080 in let ctx = mem + 2112 in let olen = w27_gmc_rd_all(out_r, out, cap, ctx) in let _c = sys_close(out_r + (olen & 0)) in let _ws = put64(wst, 0, 0) in
   let _wp = w27_gmc_fx_wait4(pid, wst + ((_c + _ws) & 0)) in let rc = decode_wait_rc(u32_le(wst, 0 + (_wp & 0))) in
   rc != 0 ? (0 - 1 - rc) : olen;
 
@@ -627,32 +624,32 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
   let lkfile = mem + 79600 in let a_tx = mem + 79992 in let _l0 = put64(argv, 0, land) in let _l1 = put64(argv, 8, a_tx) in let _l2 = put64(argv, 16, txlog) in let _l3 = put64(argv, 24, 0) in
   let _ld = (_l0 + _l1 + _l2 + _l3) & 0 in let pl1 = mem + 80100 in let pl2 = mem + 80228 in let pl1_l = put_pat_land1(pl1) in let pl2_l = put_pat_land2(pl2) in
   let ol1 = w27_gmc_run_child(land, argv + _ld, envp, req, 0, out, 8192, mem) in
-  (ol1 <= 0 || w27_gmc_count_sub(out, ol1, pl1, pl1_l, ctx) < 1) ? w27_gmc_fx_exit(1) :
+  (ol1 <= 0 || w27_gmc_count_sub(out, ol1, pl1, pl1_l, ctx) < 1) ? sys_exit(1) :
   let ol2 = w27_gmc_run_child(land, argv + _ld, envp, req, 0, out, 8192, mem) in
-  (ol2 <= 0 || w27_gmc_count_sub(out, ol2, pl2, pl2_l, ctx) < 1) ? w27_gmc_fx_exit(1) :
+  (ol2 <= 0 || w27_gmc_count_sub(out, ol2, pl2, pl2_l, ctx) < 1) ? sys_exit(1) :
   let sllen = put_stale_pid(fb, 0) in let _wl = w27_gmc_write_file(lkfile, fb, sllen, ctx) in let ol3 = w27_gmc_run_child(land, argv + _ld + (_wl & 0), envp, req, 0, out, 8192, mem) in
-  (ol3 <= 0 || w27_gmc_count_sub(out, ol3, pl2, pl2_l, ctx) < 1) ? w27_gmc_fx_exit(1) :
+  (ol3 <= 0 || w27_gmc_count_sub(out, ol3, pl2, pl2_l, ctx) < 1) ? sys_exit(1) :
   let _g0 = put64(argv, 0, mcp) in let _g1 = put64(argv, 8, 0) in let _gd = (_g0 + _g1) & 0 in let pgs = mem + 80400 in let pdr = mem + 80464 in let per = mem + 80528 in let pgs_l = put_pat_gsd_sock(pgs) in
   let pdr_l = put_pat_direct(pdr) in let per_l = put_pat_error(per) in let rg = put_req_gsd_status(req, 0) in let og = w27_gmc_run_child(mcp, argv + _gd, envp, req, rg, out, 8192, mem) in
-  (og <= 0 || count_nuls(out, og) != 0 || w27_gmc_count_sub(out, og, pgs, pgs_l, ctx) < 1 || w27_gmc_count_sub(out, og, pdr, pdr_l, ctx) < 1) ? w27_gmc_fx_exit(1) :
+  (og <= 0 || count_nuls(out, og) != 0 || w27_gmc_count_sub(out, og, pgs, pgs_l, ctx) < 1 || w27_gmc_count_sub(out, og, pdr, pdr_l, ctx) < 1) ? sys_exit(1) :
   let rn1 = put_neg1_c(req, w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(req, put_neg1_b(req, put_sc_a(req, 0)), base, blen, ctx)) in let on1 = w27_gmc_run_child(mcp, argv + _gd, envp, req, rn1, out, 8192, mem) in
-  (on1 <= 0 || count_nuls(out, on1) != 0 || w27_gmc_count_sub(out, on1, per, per_l, ctx) < 1) ? w27_gmc_fx_exit(1) :
+  (on1 <= 0 || count_nuls(out, on1) != 0 || w27_gmc_count_sub(out, on1, per, per_l, ctx) < 1) ? sys_exit(1) :
   let rn2 = put_neg2_c(req, w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(req, put_neg2_b(req, put_sc_a(req, 0)), base, blen, ctx)) in let on2 = w27_gmc_run_child(mcp, argv + _gd, envp, req, rn2, out, 8192, mem) in
-  (on2 <= 0 || count_nuls(out, on2) != 0 || w27_gmc_count_sub(out, on2, per, per_l, ctx) < 1) ? w27_gmc_fx_exit(1) :
-  let mlen = put_msg_stress_ok(fb, 0) in let _wr = w27_gmc_fx_write(1, fb, mlen) in
-  w27_gmc_fx_exit(0 + (_wr & 0));
+  (on2 <= 0 || count_nuls(out, on2) != 0 || w27_gmc_count_sub(out, on2, per, per_l, ctx) < 1) ? sys_exit(1) :
+  let mlen = put_msg_stress_ok(fb, 0) in let _wr = sys_write(1, fb, mlen) in
+  sys_exit(0 + (_wr & 0));
 
 /// Runs stress tests for DAG query operations.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_stress_dag_q(mem:int, base:int, blen:int, ctx:int) -> int =
   let argv = mem + 1024 in let envp = mem + 1088 in let req = mem + 4096 in let out = mem + 8192 in let dag = mem + 78600 in let mcp = mem + 78856 in let sdir = mem + 79000 in let mdir = mem + 79200 in
   let _c0 = put64(argv, 0, dag) in let _c1 = put64(argv, 8, mem + 79832) in let _c2 = put64(argv, 16, sdir) in let _c3 = put64(argv, 24, mem + 79864) in let _c4 = put64(argv, 32, mem + 79896) in
   let _c5 = put64(argv, 40, mem + 79928) in let _c6 = put64(argv, 48, 0) in let odc = w27_gmc_run_child(dag, argv + ((_c0+_c1+_c2+_c3+_c4+_c5+_c6) & 0), envp, req, 0, out, 8192, mem) in
-  odc < 0 ? w27_gmc_fx_exit(1) :
+  odc < 0 ? sys_exit(1) :
   let _t0 = put64(argv, 0, dag) in let _t1 = put64(argv, 8, mem + 79960) in let _t2 = put64(argv, 16, sdir) in let _t3 = put64(argv, 24, mdir) in let _t4 = put64(argv, 32, 0) in
   let omat = w27_gmc_run_child(dag, argv + ((_t0+_t1+_t2+_t3+_t4) & 0), envp, req, 0, out, 8192, mem) in
-  omat < 0 ? w27_gmc_fx_exit(1) :
+  omat < 0 ? sys_exit(1) :
   let _q0 = put64(argv, 0, mcp) in let _q1 = put64(argv, 8, 0) in let ok_q = run_par4(mem, mcp, argv + ((_q0+_q1) & 0), envp, base, blen, 2, ctx) in
-  ok_q != 1 ? w27_gmc_fx_exit(1) :
+  ok_q != 1 ? sys_exit(1) :
   run_stress_land_neg(mem, base, blen, ctx);
 
 /// Runs the full parallel CI gate stress suite.
@@ -666,11 +663,11 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
   let _at = put_a_txlog(mem + 79992) in let argv = mem + 1024 in let envp = mem + 1088 in let _e0 = put64(envp, 0, 0) in let _i0 = put64(argv, 0, mem + 78600 + (_dp & 0)) in
   let _i1 = put64(argv, 8, mem + 79800 + (_ai & 0)) in let _i2 = put64(argv, 16, mem + 79000 + (_sd & 0)) in let _i3 = put64(argv, 24, 0) in
   let _d1 = (_f0+_f1+_f2+_f3+_lp+_md+_tx+_lk+_ad+_ap+_an+_aj+_am+_at+_e0+_i0+_i1+_i2+_i3) & 0 in let oi = w27_gmc_run_child(mem + 78600, argv + _d1, envp, mem + 4096, 0, mem + 8192, 8192, mem) in
-  oi < 0 ? w27_gmc_fx_exit(1) :
+  oi < 0 ? sys_exit(1) :
   let _m0 = put64(argv, 0, mem + 78856 + (_mp & 0)) in let _m1 = put64(argv, 8, 0) in let _md0 = (_m0 + _m1) & 0 in let ok_c = run_par4(mem, mem + 78856, argv + _md0, envp, base, blen, 0, ctx) in
-  ok_c != 1 ? w27_gmc_fx_exit(1) :
+  ok_c != 1 ? sys_exit(1) :
   let ok_r = run_par4(mem, mem + 78856, argv + _md0, envp, base, blen, 1, ctx) in
-  ok_r != 1 ? w27_gmc_fx_exit(1) :
+  ok_r != 1 ? sys_exit(1) :
   run_stress_dag_q(mem, base, blen, ctx);
 
 
@@ -723,13 +720,13 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
   let argv = mem + 1024 in let envp = mem + 1088 in let req = mem + 4096 in let out = mem + 8192 in let p1b = mem + 73728 in let p2b = mem + 73792 in let p3b = mem + 73856 in let p4b = mem + 73920 in
   let ctx = mem + 74000 in let msg = mem + 74200 in let _v0 = put64(argv, 0, target) in let _v1 = put64(argv, 8, 0) in let _e0 = put64(envp, 0, 0) in let _d = (_v0 + _v1 + _e0) & 0 in
   let rlen = put_req_mcp_handshake(req, 0) in let olen = w27_gmc_run_child(target, argv + _d, envp, req, rlen, out, 65536, mem) in
-  olen <= 0 ? w27_gmc_fx_exit(1) :
+  olen <= 0 ? sys_exit(1) :
   let nuls = count_nuls(out, olen) in let l1 = put_pat_id_n(p1b, 49) in let l2 = put_pat_id_n(p2b, 50) in let l3 = put_pat_id_n(p3b, 51) in let l4 = put_pat_gsd_sock(p4b) in
   let ok = (nuls == 0 && w27_gmc_count_sub(out, olen, p1b, l1, ctx) >= 1 && w27_gmc_count_sub(out, olen, p2b, l2, ctx) >= 1 && w27_gmc_count_sub(out, olen, p3b, l3, ctx) >= 1 && w27_gmc_count_sub(out, olen, p4b, l4, ctx) >= 1) ? 1 : 0 in
   ok == 1 ?
-    let mlen = put_msg_hs_ok(msg, 0) in let _wr = w27_gmc_fx_write(1, msg, mlen) in
-    w27_gmc_fx_exit(0 + (_wr & 0))
-  : w27_gmc_fx_exit(1);
+    let mlen = put_msg_hs_ok(msg, 0) in let _wr = sys_write(1, msg, mlen) in
+    sys_exit(0 + (_wr & 0))
+  : sys_exit(1);
 
 /// Dispatches handshake test mode.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn dispatch_h(ac:int, mem:int) -> int =
@@ -749,8 +746,8 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
 /// Entry point for gs_mcp_gmc_ci_gate CLI.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn main() -> int =
   let ac = cli_argc() in
-  (ac < 2 || ac > 3) ? w27_gmc_fx_exit(2) :
+  (ac < 2 || ac > 3) ? sys_exit(2) :
   let m = mode_id(cli_argv_ptr(1)) in
-  m == 0 ? w27_gmc_fx_exit(2) :
+  m == 0 ? sys_exit(2) :
   let mem = w27_gmc_fx_mmap(131072) in
   m == 1 ? dispatch_s(ac, mem) : m == 2 ? dispatch_g(ac, mem) : m == 3 ? run_stress(mem) : dispatch_h(ac, mem);
