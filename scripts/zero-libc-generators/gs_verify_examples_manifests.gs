@@ -34,10 +34,6 @@ import "std/codec_json.gs"
 //   b + 524288 ..  786431 : sub JSON buf (262144 B)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-/// Return 1 if byte `c` is ASCII whitespace (space, tab, CR, or LF).
-fn w32_verify_exa_1_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
-/// Return 1 if byte `c` is an ASCII decimal digit (`'0'..'9'`).
-fn w32_verify_exa_1_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Return 1 if byte `c` is an ASCII hexadecimal digit (`0-9`, `a-f`, `A-F`).
 fn w32_verify_exa_1_is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
@@ -135,7 +131,7 @@ fn w22_gs_verify_examples_manifests_69f776_j_ws_step(acc:int, i:int, b:int) -> i
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
   let jp = rd_u64_le(b, 8480) in
-  (jp >= jl || w32_verify_exa_1_is_ws(buf_byte(b, jb + jp)) == 0) ? 1 :
+  (jp >= jl || bslice_is_ws(buf_byte(b, jb + jp)) == 0) ? 1 :
   wr_u64_le(b, 8480, jp + 1);
 
 effect(mmap)
@@ -189,7 +185,7 @@ fn j_digits_step(acc:int, i:int, b:int) -> int =
   let jb = rd_u64_le(b, 8464) in
   let jl = rd_u64_le(b, 8472) in
   let jp = rd_u64_le(b, 8480) in
-  (jp >= jl || w32_verify_exa_1_is_digit(buf_byte(b, jb + jp)) == 0) ? 1 :
+  (jp >= jl || bslice_is_digit(buf_byte(b, jb + jp)) == 0) ? 1 :
   wr_u64_le(b, 8480, jp + 1);
 
 effect(mmap, fs_ro, fs_rw)
@@ -199,13 +195,13 @@ fn j_num_skip(b:int) -> int =
   let jl = rd_u64_le(b, 8472) in
   let p0 = rd_u64_le(b, 8480) in
   let p1 = (p0 < jl && buf_byte(b, jb + p0) == 45) ? p0 + 1 : p0 in
-  (p1 >= jl || w32_verify_exa_1_is_digit(buf_byte(b, jb + p1)) == 0) ? 0 :
+  (p1 >= jl || bslice_is_digit(buf_byte(b, jb + p1)) == 0) ? 0 :
   let _w1 = wr_u64_le(b, 8480, p1) in
   let _d1 = iterate(j_digits_step, jl - p1, 0, b + (_w1 & 0)) in
   let p2 = rd_u64_le(b, 8480) + (_d1 & 0) in
   let okf = (p2 < jl && buf_byte(b, jb + p2) == 46) ?
     (let pf = p2 + 1 in
-     (pf >= jl || w32_verify_exa_1_is_digit(buf_byte(b, jb + pf)) == 0) ? 0 :
+     (pf >= jl || bslice_is_digit(buf_byte(b, jb + pf)) == 0) ? 0 :
      (let _wf = wr_u64_le(b, 8480, pf) in
       let _df = iterate(j_digits_step, jl - pf, 0, b + (_wf & 0)) in 1 + (_df & 0))) : 1 in
   okf == 0 ? 0 :
@@ -213,7 +209,7 @@ fn j_num_skip(b:int) -> int =
   (p3 < jl && (buf_byte(b, jb + p3) == 101 || buf_byte(b, jb + p3) == 69)) ?
     (let pe0 = p3 + 1 in
      let pe = (pe0 < jl && (buf_byte(b, jb + pe0) == 43 || buf_byte(b, jb + pe0) == 45)) ? pe0 + 1 : pe0 in
-     (pe >= jl || w32_verify_exa_1_is_digit(buf_byte(b, jb + pe)) == 0) ? 0 :
+     (pe >= jl || bslice_is_digit(buf_byte(b, jb + pe)) == 0) ? 0 :
      (let _we = wr_u64_le(b, 8480, pe) in
       let _de = iterate(j_digits_step, jl - pe, 0, b + (_we & 0)) in 1 + (_de & 0))) : 1;
 
@@ -295,7 +291,7 @@ fn j_skip_step(acc:int, i:int, b:int) -> int =
      let _st = buf_set_byte(b, 12304 + sp, 2) in
      let _ws = wr_u64_le(b, 8528, sp + 1) in
      0 + ((_st + _ws) & 0)) :
-  (c == 45 || w32_verify_exa_1_is_digit(c) == 1) ?
+  (c == 45 || bslice_is_digit(c) == 1) ?
     (j_num_skip(b) == 0 ? (wr_u64_le(b, 8536, 1) | 1) : j_val_after(b)) :
   (c == 116 && j_lit_eq(b, jp, 116, 114, 117, 101, 4) == 1) ?
     (let _p = wr_u64_le(b, 8480, jp + 4) in j_val_after(b + (_p & 0))) :

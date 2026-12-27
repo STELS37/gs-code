@@ -24,8 +24,6 @@ import "std/hash_io.gs"
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 /// Return 1 if byte is horizontal whitespace (space, tab, CR).
 fn is_sp(c:int) -> int = (c == 32 || c == 9 || c == 13) ? 1 : 0;
-/// Return 1 if byte is ASCII whitespace including newline.
-fn is_spnl(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
 /// Return 1 if byte can start a JavaScript identifier.
 fn w21_0ab9d6_is_ident_start(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 64 || c == 95) ? 1 : 0;
 /// Return 1 if byte is valid inside an import specifier.
@@ -331,7 +329,7 @@ fn skip_spnl_step(acc:int, i:int, b:int) -> int =
   let p = acc & 16777215 in
   let lim = (acc >> 32) & 16777215 in
   p >= lim ? acc :
-  (is_spnl(buf_byte(b, 1048576 + p)) == 1 ? ((p + 1) | (lim << 32)) : acc);
+  (bslice_is_ws(buf_byte(b, 1048576 + p)) == 1 ? ((p + 1) | (lim << 32)) : acc);
 
 effect(mmap)
 /// Return 1 if a package.json dependency object has any entries.

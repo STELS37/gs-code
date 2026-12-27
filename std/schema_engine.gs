@@ -62,8 +62,6 @@ import "std/binary.gs"
 //   2048..3071:      digit scratch buffer
 //   4096..1052671:   input data buffer (1 MiB + 4 KiB guard)
 
-/// [schema engine] se ub. Params: (p, off). Returns: int (negative/non-zero signals contract error).
-fn se_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
 /// [schema engine] rd32. Params: (p, off). Returns: int (negative/non-zero signals contract error).
 
@@ -75,8 +73,6 @@ fn se_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
 // Limits aligned with std/schema.gs ABI v1
 // Character classifiers
-/// [schema engine] is json ws. Params: (c). Returns: int (negative/non-zero signals contract error).
-fn is_json_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 // ============================================================
 // FORMAT 1: INI Byte-Stream Parser
 // ============================================================
@@ -84,7 +80,7 @@ fn is_json_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 fn se_ini_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
-  let c = se_ub(st, 4096 + i) in
+  let c = bslice_ub(st, 4096 + i) in
   // Security check: NUL or control chars other than \t(9), \n(10), \r(13)
   (c == 0 || (c < 32 && c != 9 && c != 10 && c != 13)) ? (let u = set_err(st, 106) in acc + (u & 0)) :
   (c == 13) ? acc :
@@ -148,12 +144,12 @@ fn se_parse_ini(st:int, nlen:int) -> int =
 /// [schema engine] json top. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn se_json_top(st:int) -> int =
   let top = gs_get(st, 16) in
-  (top <= 0) ? 0 : se_ub(st, 512 + top - 1);
+  (top <= 0) ? 0 : bslice_ub(st, 512 + top - 1);
 
 /// [schema engine] json pop. Params: (st, expect_kind). Returns: int (negative/non-zero signals contract error).
 fn se_json_pop(st:int, expect_kind:int) -> int =
   let top = gs_get(st, 16) in
-  (top <= 0 || se_ub(st, 512 + top - 1) != expect_kind) ? set_err(st, 105) :
+  (top <= 0 || bslice_ub(st, 512 + top - 1) != expect_kind) ? set_err(st, 105) :
   gs_set(st, 16, top - 1);
 
 /// [schema engine] json finish prim. Params: (st). Returns: int (negative/non-zero signals contract error).
@@ -167,7 +163,7 @@ fn se_json_finish_prim(st:int) -> int =
 fn se_json_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
-  let c = se_ub(st, 4096 + i) in
+  let c = bslice_ub(st, 4096 + i) in
   (c == 0) ? (let u = set_err(st, 106) in acc + (u & 0)) :
   let q = gs_get(st, 10) in
   // Inside JSON string literal
@@ -199,7 +195,7 @@ fn se_json_step(acc:int, i:int, st:int) -> int =
   let in_prim = gs_get(st, 7) in
   (in_prim == 1 && json_is_prim_char(c) == 1) ? acc :
   let s0 = (in_prim == 1) ? se_json_finish_prim(st) : st in
-  (is_json_ws(c) == 1) ? acc :
+  (bslice_is_ws(c) == 1) ? acc :
   let exp = gs_get(s0, 15) in
   // 0=val, 1=after_val, 2=key_or_end, 3=colon, 4=after_comma_key, 5=after_comma_val
   (c == 123) ? ( // '{'
@@ -274,7 +270,7 @@ fn se_parse_json(st:int, nlen:int) -> int =
 fn se_yaml_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
-  let c = se_ub(st, 4096 + i) in
+  let c = bslice_ub(st, 4096 + i) in
   (c == 0 || (c < 32 && c != 9 && c != 10 && c != 13)) ? (let u = set_err(st, 106) in acc + (u & 0)) :
   (c == 13) ? acc :
   (c == 10) ? (let u = yaml_finish_line(st) in acc + (u & 0)) :
@@ -342,7 +338,7 @@ fn se_parse_yaml(st:int, nlen:int) -> int =
 fn se_toml_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
-  let c = se_ub(st, 4096 + i) in
+  let c = bslice_ub(st, 4096 + i) in
   (c == 0 || (c < 32 && c != 9 && c != 10 && c != 13)) ? (let u = set_err(st, 106) in acc + (u & 0)) :
   (c == 13) ? acc :
   (c == 10) ? (let u = toml_finish_line(st) in acc + (u & 0)) :
@@ -424,7 +420,7 @@ fn se_parse_toml(st:int, nlen:int) -> int =
 fn se_env_step(acc:int, i:int, st:int) -> int =
   let err = gs_get(st, 0) in
   err != 0 ? acc :
-  let c = se_ub(st, 4096 + i) in
+  let c = bslice_ub(st, 4096 + i) in
   // ENV forbids NUL, raw CR(13) smuggling, and control bytes other than \t(9), \n(10)
   (c == 0 || c == 13 || (c < 32 && c != 9 && c != 10)) ? (let u = set_err(st, 106) in acc + (u & 0)) :
   (c == 10) ? (let u = env_finish_line(st) in acc + (u & 0)) :
@@ -472,7 +468,7 @@ fn se_validate_buffer(st:int, fmt:int, nlen:int) -> int =
 /// [schema engine] rev dig step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn se_rev_dig_step(acc:int, i:int, st:int) -> int =
   let cnt = gs_get(st, 24) in
-  let c = se_ub(st, 2048 + (cnt - 1 - i)) in
+  let c = bslice_ub(st, 2048 + (cnt - 1 - i)) in
   let s1 = out_ch(st, c) in
   acc + 1 + (s1 & 0);
 
@@ -597,11 +593,11 @@ effect(mmap, fs_rw) fn emit_selftest(st:int) -> int =
 // ============================================================
 /// [schema engine] parse fmt arg. Params: (p). Returns: int (negative/non-zero signals contract error).
 fn parse_fmt_arg(p:int) -> int =
-  let c0 = se_ub(p, 0) in
-  let c1 = se_ub(p, 1) in
-  let c2 = se_ub(p, 2) in
-  let c3 = se_ub(p, 3) in
-  let c4 = se_ub(p, 4) in
+  let c0 = bslice_ub(p, 0) in
+  let c1 = bslice_ub(p, 1) in
+  let c2 = bslice_ub(p, 2) in
+  let c3 = bslice_ub(p, 3) in
+  let c4 = bslice_ub(p, 4) in
   (c0 == 45 && c1 == 45 && c2 == 115) ? 99 : // "--s..." (--selftest)
   (c0 == 105 && c1 == 110 && c2 == 105 && c3 == 0) ? 1 :           // "ini"
   (c0 == 106 && c1 == 115 && c2 == 111 && c3 == 110 && c4 == 0) ? 2 : // "json"
@@ -635,7 +631,7 @@ fn main(argc_dummy:int) -> int =
     sys_exit(rc)
   ) :
   (fmt == 0) ? sys_exit(101) :
-  let has_file = (argc >= 3 && !(se_ub(cli_argv_ptr(2), 0) == 45 && se_ub(cli_argv_ptr(2), 1) == 0)) ? 1 : 0 in
+  let has_file = (argc >= 3 && !(bslice_ub(cli_argv_ptr(2), 0) == 45 && bslice_ub(cli_argv_ptr(2), 1) == 0)) ? 1 : 0 in
   let fd = (has_file == 1) ? sys_openat(0 - 100, cli_argv_ptr(2), 131072, 0) : 0 in
   (fd < 0) ? sys_exit(201) :
   let u0 = gs_set(gs_set(st, 19, 0), 20, fd) in
