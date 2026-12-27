@@ -809,6 +809,75 @@ effect(mmap) fn dr_scan_src_step(acc:int, _i:int, scfg:int) -> int =
     )
   );
 
+
+/// Find the first module index with mtab[i].used != 0 and visited[i] == 0.
+effect(mmap) fn dr_trans_find_step(acc:int, i:int, cfg:int) -> int =
+  acc >= 0 ? acc : (
+    let mtab = buf_u64(cfg, 0) in
+    let vis = buf_u64(cfg, 8) in
+    (buf_u64(mtab + i * 32, 16) != 0 && buf_byte(vis, i) == 0) ? i : -1
+  );
+
+/// Expand one unvisited active dependency's imports and symbol-matched deps into mtab.
+effect(mmap, fs_ro, openat, read, close) fn dr_trans_pass_step(acc:int, _i:int, tcfg:int) -> int =
+  buf_u64(tcfg, 128) != 0 ? acc : (
+    let mc = buf_u64(tcfg, 0) in
+    let mtab = buf_u64(tcfg, 16) in
+    let vis = buf_u64(tcfg, 88) in
+    let fcfg = buf_u64(tcfg, 144) in
+    let uf = buf_set_u64(fcfg, 0, mtab) + buf_set_u64(fcfg, 8, vis) in
+    let midx = iterate(dr_trans_find_step, mc, -1, fcfg + (uf & 0)) in
+    midx < 0 ? (acc + (buf_set_u64(tcfg, 128, 1) & 0)) : (
+      let mv = buf_set_byte(vis, midx, 1) in
+      let mstr = buf_u64(tcfg, 24) in
+      let me = mtab + midx * 32 in
+      let mo = buf_u64(me, 0) in
+      let ml = buf_u64(me, 8) in
+      (ml <= 0 || ml >= 255) ? (acc + (mv & 0)) : (
+        let cpath = buf_u64(tcfg, 96) in
+        let ccfg = buf_u64(tcfg, 136) in
+        let uc = buf_set_u64(ccfg, 0, cpath) + buf_set_u64(ccfg, 8, mstr + mo) in
+        let cp = iterate(dr_copy_cpath_step, ml, 0, ccfg + (uc & 0)) + buf_set_byte(cpath, ml, 0) in
+        let rcfg = buf_u64(tcfg, 112) in
+        let qcfg = buf_u64(tcfg, 72) in
+        let rn = dr_read_all(cpath + ((mv + cp) & 0), 1048576, rcfg) in
+        rn < 0 ? (
+          let uu = buf_set_u64(qcfg, 56, buf_u64(qcfg, 56) + 1) in
+          acc + (uu & 0)
+        ) : rn == 0 ? acc : (
+          let ibuf = buf_u64(rcfg, 8) in
+          let htab = buf_u64(tcfg, 8) in
+          let dtab = buf_u64(tcfg, 32) in
+          let q_tmp = buf_u64(tcfg, 56) in
+          let dcfg = buf_u64(tcfg, 64) in
+          let scfg2 = buf_u64(tcfg, 80) in
+          let pcfg0 = buf_u64(tcfg, 120) in
+          let alt_buf = buf_u64(tcfg, 104) in
+          let zd = iterate(dr_zero_u64_step, 65536, 0, dtab) in
+          let ud = buf_set_u64(dcfg, 0, ibuf) + buf_set_u64(dcfg, 8, rn) +
+                   buf_set_u64(dcfg, 16, 0) + buf_set_u64(dcfg, 32, dtab) +
+                   buf_set_u64(dcfg, 48, 0) + buf_set_u64(dcfg, 56, q_tmp) + buf_set_u64(dcfg, 64, 0) in
+          let udx = iterate(dr_scan_defs_step, rn + 1, 0, dcfg) in
+          let icnt = buf_u64(dcfg, 64) in
+          let uq = buf_set_u64(qcfg, 64, 0) + buf_set_u64(qcfg, 72, 0) +
+                   buf_set_u64(qcfg, 800, cpath) + buf_set_u64(qcfg, 808, alt_buf) in
+          let uen = icnt > 0 ? (
+            buf_set_u64(pcfg0, 0, qcfg) + buf_set_u64(pcfg0, 8, q_tmp) + buf_set_u64(pcfg0, 16, ibuf) +
+            iterate(dr_q_push_all_step, icnt, 0, pcfg0)
+          ) : 0 in
+          let uix = uen + iterate(dr_bfs_step, 64, 0, qcfg) in
+          let us = buf_set_u64(scfg2, 0, ibuf) + buf_set_u64(scfg2, 8, rn) +
+                   buf_set_u64(scfg2, 16, 0) + buf_set_u64(scfg2, 24, mstr) +
+                   buf_set_u64(scfg2, 32, htab) + buf_set_u64(scfg2, 40, mtab) +
+                   buf_set_u64(scfg2, 48, 0) + buf_set_u64(scfg2, 56, 0) + buf_set_u64(scfg2, 64, 0) +
+                   buf_set_u64(scfg2, 72, dtab) in
+          let ux = iterate(dr_scan_src_step, rn + 1, 0, scfg2) in
+          acc + ((zd + ud + udx + uq + uix + us + ux) & 0)
+        )
+      )
+    )
+  );
+
 /// Execute one iteration step for count used.
 effect(mmap) fn dr_count_used_step(acc:int, i:int, mtab:int) -> int = acc + (buf_u64(mtab + i * 32, 16) == 1 ? 1 : 0);
 
@@ -1403,7 +1472,24 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
         let ux = iterate(dr_scan_src_step, n + 1, 0, scfg) + ((zd + ud + udx + uic + uix) & 0) in
         m + ((ui + up + upk + pm + sv + us + ux) & 0)
       ) : 0) in
-      let ndeps = mc > 0 ? (all_deps == 1 ? iterate(dr_count_all_deps_step, mc, 0, mtab) : iterate(dr_count_used_step, mc, 0, mtab)) : 0 in
+      let tr_done = (all_deps == 1 && mc > 0) ? (
+        let vis = mem + 1600000 in
+        let zv = iterate(dr_zero_u64_step, 64, 0, vis) in
+        let tcfg = mem + 1600512 in
+        let ut = buf_set_u64(tcfg, 0, mc) + buf_set_u64(tcfg, 8, htab) +
+                 buf_set_u64(tcfg, 16, mtab) + buf_set_u64(tcfg, 24, mstr) +
+                 buf_set_u64(tcfg, 32, dtab) + buf_set_u64(tcfg, 40, q_paths) +
+                 buf_set_u64(tcfg, 48, q_lens) + buf_set_u64(tcfg, 56, q_tmp) +
+                 buf_set_u64(tcfg, 64, dcfg) + buf_set_u64(tcfg, 72, qcfg) +
+                 buf_set_u64(tcfg, 80, mem + 1602048) + buf_set_u64(tcfg, 88, vis) +
+                 buf_set_u64(tcfg, 96, mem + 1601024) + buf_set_u64(tcfg, 104, mem + 1601536) +
+                 buf_set_u64(tcfg, 112, mem + 1601792) + buf_set_u64(tcfg, 120, mem + 1601856) +
+                 buf_set_u64(tcfg, 128, 0) + buf_set_u64(tcfg, 136, mem + 1601920) +
+                 buf_set_u64(tcfg, 144, mem + 1601952) in
+        let tx = iterate(dr_trans_pass_step, 64, 0, tcfg + ((zv + ut) & 0)) in
+        (tx & 0)
+      ) : 0 in
+      let ndeps = mc > 0 ? ((all_deps == 1 ? iterate(dr_count_all_deps_step, mc, 0, mtab) : iterate(dr_count_used_step, mc, 0, mtab)) + (tr_done & 0)) : 0 in
       let ob = mem + 720896 in
       let unres = mc > 0 ? buf_u64(qcfg, 56) : 0 in
       (all_deps == 1 && unres > 0) ? (
