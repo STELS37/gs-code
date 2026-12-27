@@ -5,12 +5,16 @@
 
 import "std/slice.gs"
 
+/// Reads an unsigned byte at offset i from buffer p masked to 0..255.
 fn w28_shag_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Writes the low 8 bits of v at offset i in buffer p.
 fn w28_shag_wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
+/// Loads the 64-bit state slot at index slot from state buffer st.
 fn w28_shag_sget(st:int, slot:int) -> int =
   let o = slot * 8 in
   w28_shag_ub(st, o) | (w28_shag_ub(st, o+1) << 8) | (w28_shag_ub(st, o+2) << 16) | (w28_shag_ub(st, o+3) << 24) |
   (w28_shag_ub(st, o+4) << 32) | (w28_shag_ub(st, o+5) << 40) | (w28_shag_ub(st, o+6) << 48) | (w28_shag_ub(st, o+7) << 56);
+/// Stores value v into the 64-bit state slot at index slot in state buffer st.
 fn w28_shag_sset(st:int, slot:int, v:int) -> int =
   let o = slot * 8 in
   let u0 = w28_shag_wb(st, o, v) + w28_shag_wb(st, o+1, v >> 8) + w28_shag_wb(st, o+2, v >> 16) + w28_shag_wb(st, o+3, v >> 24) in
@@ -40,36 +44,45 @@ fn w28_shag_sset(st:int, slot:int, v:int) -> int =
 //   8192..73727: getdents64 buffer (65536 B)
 //   131072..   : dir stack, 2048 slots * 512 B = 1 MiB (max path 511 B)
 
+/// Copies a single byte from src[i] to dst[i] during iterate.
 fn w28_shag_copy_b_step(dst:int, i:int, src:int) -> int =
   let u = w28_shag_wb(dst, i, w28_shag_ub(src, i)) in
   dst + (u & 0);
 
+/// Copies n bytes from buffer src into buffer dst.
 fn w28_shag_copy_b(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (iterate(w28_shag_copy_b_step, n, dst, src) & 0);
 
+/// Compares byte i of two staged buffers and stops on the first mismatch.
 fn eq_b_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
   let a = w28_shag_sget(ctx, 0) in
   let b = w28_shag_sget(ctx, 1) in
   w28_shag_ub(a, i) != w28_shag_ub(b, i) ? 1 : 0;
 
+/// Returns 1 if n bytes at buffers a and b are equal.
 fn eq_b(st:int, a:int, b:int, n:int) -> int =
   let _0 = w28_shag_sset(st, 20, a) in
   let _1 = w28_shag_sset(st, 21, b) in
   let r = iterate(eq_b_step, n, 0, st + 160 + ((_0 + _1) & 0)) in
   r == 0 ? 1 : 0;
 
+/// Returns 1 if the n-byte entry name at p equals '.'.
 fn w28_shag_is_dot(p:int, n:int) -> int = n == 1 && w28_shag_ub(p, 0) == 46 ? 1 : 0;
 
+/// Returns 1 if the n-byte entry name at p equals '..'.
 fn w28_shag_is_dotdot(p:int, n:int) -> int = n == 2 && w28_shag_ub(p, 0) == 46 && w28_shag_ub(p, 1) == 46 ? 1 : 0;
 
+/// Returns 1 if the n-byte directory name should be skipped during traversal.
 fn is_skip_dir(p:int, n:int) -> int =
   (n == 4 && w28_shag_ub(p, 0) == 46 && w28_shag_ub(p, 1) == 103 && w28_shag_ub(p, 2) == 105 && w28_shag_ub(p, 3) == 116) ? 1 : // .git
   (n == 9 && w28_shag_ub(p, 0) == 46 && w28_shag_ub(p, 1) == 103 && w28_shag_ub(p, 2) == 115 && w28_shag_ub(p, 3) == 45 &&
              w28_shag_ub(p, 4) == 99 && w28_shag_ub(p, 5) == 97 && w28_shag_ub(p, 6) == 99 && w28_shag_ub(p, 7) == 104 && w28_shag_ub(p, 8) == 101) ? 1 : // .gs-cache
   0;
 
+/// Returns 1 if the n-byte entry name equals 'SHA256SUMS'.
 fn is_sha256sums(st:int, p:int, n:int) -> int = n != 10 ? 0 : eq_b(st, p, st + 6144, 10);
 
+/// Appends entry name_ptr[0..name_len) to the current relative path prefix.
 fn build_rel(st:int, name_ptr:int, name_len:int) -> int =
   let rlen = w28_shag_sget(st, 7) in
   let dst = st + 3072 in
@@ -83,6 +96,7 @@ fn build_rel(st:int, name_ptr:int, name_len:int) -> int =
      let _z = w28_shag_wb(dst, rlen + 1 + name_len, 0) in
      rlen + 1 + name_len + ((_c1 + _s + _c2 + _z) & 0));
 
+/// Constructs the full absolute path from root prefix and current relative path.
 fn build_abs_cur(st:int) -> int =
   let root_len = w28_shag_sget(st, 11) in
   let rlen = w28_shag_sget(st, 7) in
@@ -96,6 +110,7 @@ fn build_abs_cur(st:int) -> int =
      let _z = w28_shag_wb(dst, root_len + 1 + rlen, 0) in
      root_len + 1 + rlen + ((_c1 + _s + _c2 + _z) & 0));
 
+/// Pushes a relative directory path entry onto the traversal stack in st.
 fn stack_push_rel(st:int, rel_ptr:int, rel_len:int) -> int =
   let top = w28_shag_sget(st, 0) in
   (top >= 2048 || rel_len >= 510) ? 0 :
@@ -104,6 +119,7 @@ fn stack_push_rel(st:int, rel_ptr:int, rel_len:int) -> int =
   let _z = w28_shag_wb(dst, rel_len, 0) in
   w28_shag_sset(st, 0, top + 1 + ((_c + _z) & 0));
 
+/// Processes one directory entry record to push subdirs or flag SHA256SUMS files.
 fn w28_shag_dirent_step(acc:int, i:int, st:int) -> int =
   let pos = w28_shag_sget(st, 5) in
   let dlen = w28_shag_sget(st, 6) in
@@ -157,6 +173,7 @@ effect(openat, getdents64, close, mmap) fn w28_shag_walk_step(acc:int, i:int, st
   let _cl = sys_close(fd + (_gd & 0)) in
   acc + (_cl & 0);
 
+/// Initializes literal path constants (including bootstrap/stages/SHA256SUMS) in st.
 fn init_literals(st:int) -> int =
   // "bootstrap/stages/SHA256SUMS" (27 bytes) at st + 5120
   let p = st + 5120 in
@@ -202,6 +219,7 @@ effect(openat, getdents64, close, write, mmap, exit_group) fn set_root_arg(st:in
   let _z = w28_shag_wb(st + 1024, al, 0) in
   w28_shag_sset(st, 11, al + ((_c + _z) & 0));
 
+/// Initializes the default root scan directory to '.' in state buffer st.
 fn s256g_set_root_dot(st:int) -> int =
   let _d0 = w28_shag_wb(st + 1024, 0, 46) in
   let _d1 = w28_shag_wb(st + 1024, 1, 0) in

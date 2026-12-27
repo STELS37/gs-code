@@ -7,16 +7,20 @@
 
 import "std/frame_abi_contract_core.gs"
 
+/// Returns 1 if curr_code is a supported ISO 4217 currency code.
 fn o2048_currency_valid(curr_code:int) -> int =
   (curr_code == 643 || curr_code == 840 || curr_code == 978 || curr_code == 156) ? 1 : 0;
 
+/// Returns 1 if src_id is in the valid Office 2048 source range 1..4.
 fn o2048_source_valid(src_id:int) -> int =
   (src_id >= 1 && src_id <= 4) ? 1 : 0;
 
+/// Calculates tax in minor currency units from amount_minor and rate_bps.
 fn o2048_calc_tax_minor(amount_minor:int, rate_bps:int) -> int =
   (amount_minor < 0 || rate_bps < 0 || rate_bps > 10000) ? -1 :
   ((amount_minor * rate_bps) / 10000);
 
+/// Evaluates Office 2048 payment policy checks and returns the decision code.
 fn o2048_policy_decide(amount_minor:int, curr_code:int, limit_minor:int, policy_ver:int, kyc_ok:int, sanctions_clear:int) -> int =
   (o2048_currency_valid(curr_code) == 0 || amount_minor < 0 || limit_minor < 0 ||
    policy_ver < 1 || ((kyc_ok | sanctions_clear) & -2) != 0) ? -1 :
@@ -24,8 +28,10 @@ fn o2048_policy_decide(amount_minor:int, curr_code:int, limit_minor:int, policy_
   (kyc_ok == 0 ? 1 :
   (amount_minor > limit_minor ? 2 : 3)));
 
+/// Delegates 64-bit state mixing to frame_abi_mix64.
 fn o2048_mix64(x: int) -> int = frame_abi_mix64(x);
 
+/// Computes a salted digest for one Office 2048 ledger row.
 fn o2048_row_digest(row_id:int, amount_minor:int, curr_code:int, reject_cat:int, src_id:int, salt:int) -> int =
   (row_id < 1 || amount_minor < 0 || o2048_currency_valid(curr_code) == 0 ||
    reject_cat < 0 || reject_cat > 3 || o2048_source_valid(src_id) == 0) ? -1 :
@@ -33,17 +39,20 @@ fn o2048_row_digest(row_id:int, amount_minor:int, curr_code:int, reject_cat:int,
   let h2 = o2048_mix64(h1 ^ (amount_minor * 257 + reject_cat * 97)) in
   h2 & 2147483647;
 
+/// Verifies batch sum, membership fingerprint, source fingerprint, and currency flags.
 fn o2048_check_batch_integrity(sum_ok:int, member_fp:int, ref_fp:int, src_fp:int, ref_src_fp:int, curr_ok:int) -> int =
   curr_ok != 1 ? 2 :
   (sum_ok != 1 ? 3 :
   (member_fp != ref_fp ? 4 :
   (src_fp != ref_src_fp ? 5 : 0)));
 
+/// Checks version monotonicity, hash preservation, receipt linkage, and atomicity.
 fn o2048_check_history_preserved(old_ver:int, new_ver:int, old_hash:int, reread_hash:int, receipt_linked:int, atomic_ok:int) -> int =
   (old_ver < 1 || new_ver <= old_ver) ? 6 :
   (atomic_ok != 1 ? 7 :
   ((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));
 
+/// Dispatches Office 2048 scalar contract verification checks by numeric opcode.
 fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   op == 0 ? 1 :
   (op == 1 ? 2048 :
@@ -71,8 +80,10 @@ fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
 //   [11]=rej_sanctions, [12]=rej_kyc, [13]=rej_limit, [14]=approve_std
 //   [15]=policy_ver, [16]=salt, [17]=vat_bps, [18]=limit_minor, [19]=receipt_fp31
 
+/// Delegates error frame construction to frame_abi_f_err.
 fn o2048_f_err(frame: ints, status: int) -> ints = frame_abi_f_err(frame, status);
 
+/// Validates one ledger row slot inside the Office 2048 batch frame.
 fn o2048_f_validate_step(acc: int, i: int, frame: ints) -> int =
   acc != 0 ? acc :
   let base = 8 + i * 5 in
@@ -85,14 +96,17 @@ fn o2048_f_validate_step(acc: int, i: int, frame: ints) -> int =
   (o2048_source_valid(src) == 0 ? 5 :
   ((rid < 1 || amt < 0 || flg < 0 || flg > 3) ? 3 : 0));
 
+/// Accumulates the row amount in minor units for row index i.
 fn o2048_f_total_step(acc: int, i: int, frame: ints) -> int =
   acc + ints_get(frame, 8 + i * 5 + 1, 0);
 
+/// Accumulates calculated tax in minor units for row index i.
 fn o2048_f_tax_step(acc: int, i: int, frame: ints) -> int =
   let amt = ints_get(frame, 8 + i * 5 + 1, 0) in
   let bps = ints_get(frame, 6, 0) in
   acc + o2048_calc_tax_minor(amt, bps);
 
+/// Evaluates the policy decision code for row index i in frame.
 fn o2048_f_row_dec(frame: ints, i: int) -> int =
   let base = 8 + i * 5 in
   let amt = ints_get(frame, base + 1, 0) in
@@ -104,6 +118,7 @@ fn o2048_f_row_dec(frame: ints, i: int) -> int =
   let lim = ints_get(frame, 5, 0) in
   o2048_policy_decide(amt, cur, lim, pver, kyc, sanc);
 
+/// Folds row index i into the batch membership fingerprint.
 fn o2048_f_member_step(acc: int, i: int, frame: ints) -> int =
   let base = 8 + i * 5 in
   let rid = ints_get(frame, base, 0) in
@@ -114,15 +129,18 @@ fn o2048_f_member_step(acc: int, i: int, frame: ints) -> int =
   let salt = ints_get(frame, 7, 2048) in
   (acc ^ o2048_row_digest(rid, amt, cur, dec, src, salt)) & 2147483647;
 
+/// Folds row index i into the batch source fingerprint.
 fn o2048_f_source_step(acc: int, i: int, frame: ints) -> int =
   let base = 8 + i * 5 in
   let rid = ints_get(frame, base, 0) in
   let src = ints_get(frame, base + 4, 0) in
   (acc ^ o2048_mix64(rid * 131 + src * 977)) & 2147483647;
 
+/// Counts row index i when its decision matches target category.
 fn o2048_f_cat_step(acc: int, i: int, frame: ints, target: int) -> int =
   o2048_f_row_dec(frame, i) == target ? acc + 1 : acc;
 
+/// Computes and writes Office 2048 batch totals, tax, and fingerprints into frame.
 fn o2048_f_commit(frame: ints, nrows: int) -> ints =
   let pver = ints_get(frame, 4, 0) in
   let lim = ints_get(frame, 5, 0) in
@@ -164,6 +182,7 @@ fn o2048_f_commit(frame: ints, nrows: int) -> ints =
   let f18 = ints_set(f17, 18, lim) in
   ints_set(f18, 19, rcpt);
 
+/// Validates header, rows, and commits an Office 2048 batch verification frame.
 fn o2048_batch_frame(frame: ints) -> ints =
   let magic = ints_get(frame, 0, 0) in
   let ver = ints_get(frame, 1, 0) in

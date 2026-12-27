@@ -6,14 +6,18 @@
 
 import "std/frame_abi_contract_core.gs"
 
+/// Returns 1 if channel_id is in the valid GreenChat range 1..4.
 fn gc_channel_valid(channel_id:int) -> int =
   (channel_id >= 1 && channel_id <= 4) ? 1 : 0;
 
+/// Returns 1 if src_id is in the valid GreenChat source range 1..4.
 fn gc_source_valid(src_id:int) -> int =
   (src_id >= 1 && src_id <= 4) ? 1 : 0;
 
+/// Delegates 64-bit state mixing to frame_abi_mix64.
 fn gc_mix64(x: int) -> int = frame_abi_mix64(x);
 
+/// Evaluates message moderation policy flags and returns the decision code.
 fn gc_policy_decide(risk_score:int, channel_id:int, escalate_thr:int, policy_ver:int, pii_flag:int, spam_flag:int) -> int =
   (gc_channel_valid(channel_id) == 0 || risk_score < 0 || risk_score > 1000 ||
    escalate_thr < 0 || escalate_thr > 1000 || policy_ver < 1 || ((pii_flag | spam_flag) & -2) != 0) ? -1 :
@@ -23,12 +27,14 @@ fn gc_policy_decide(risk_score:int, channel_id:int, escalate_thr:int, policy_ver
   ((pii_flag == 1 || risk_score >= escalate_thr) ? 1 :
   ((spam_flag == 1 || risk_score >= quarantine_thr) ? 2 : 3)));
 
+/// Computes retention period in days from decision code and base_days.
 fn gc_retention_days(dec:int, base_days:int) -> int =
   (dec < 0 || dec > 3 || base_days < 1) ? -1 :
   (dec == 1 ? base_days * 4 :
   (dec == 2 ? base_days * 2 :
   (dec == 0 ? (base_days < 7 ? 7 : base_days) : base_days)));
 
+/// Computes a salted digest for one GreenChat message record.
 fn gc_msg_digest(msg_id:int, risk_score:int, channel_id:int, dec:int, src_id:int, salt:int) -> int =
   (msg_id < 1 || risk_score < 0 || gc_channel_valid(channel_id) == 0 ||
    dec < 0 || dec > 3 || gc_source_valid(src_id) == 0) ? -1 :
@@ -36,17 +42,20 @@ fn gc_msg_digest(msg_id:int, risk_score:int, channel_id:int, dec:int, src_id:int
   let h2 = gc_mix64(h1 ^ (risk_score * 263 + dec * 101)) in
   h2 & 2147483647;
 
+/// Verifies batch count, membership fingerprint, source fingerprint, and channel flags.
 fn gc_check_batch_integrity(count_ok:int, member_fp:int, ref_fp:int, src_fp:int, ref_src_fp:int, chan_ok:int) -> int =
   chan_ok != 1 ? 2 :
   (count_ok != 1 ? 3 :
   (member_fp != ref_fp ? 4 :
   (src_fp != ref_src_fp ? 5 : 0)));
 
+/// Checks version monotonicity, hash preservation, receipt linkage, and atomicity.
 fn gc_check_history_preserved(old_ver:int, new_ver:int, old_hash:int, reread_hash:int, receipt_linked:int, atomic_ok:int) -> int =
   (old_ver < 1 || new_ver <= old_ver) ? 6 :
   (atomic_ok != 1 ? 7 :
   ((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));
 
+/// Dispatches GreenChat scalar contract verification checks by numeric opcode.
 fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   op == 0 ? 1 :
   (op == 1 ? 256 :
@@ -62,8 +71,10 @@ fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   (op == 11 ? gc_check_history_preserved(a, b, c, d, e, 0) : -99)))))))))));
 
 // --- Frame-ABI v1 Single-Call Batch Evaluator (ordinal -1, --regions 1 --scalars 0 --geo 1296,0,0,0,0,0,0,0 --region-result) ---
+/// Delegates error frame construction to frame_abi_f_err.
 fn gc_f_err(frame: ints, status: int) -> ints = frame_abi_f_err(frame, status);
 
+/// Validates one message entry slot inside the GreenChat batch frame.
 fn gc_f_validate_step(acc: int, i: int, frame: ints) -> int =
   acc != 0 ? acc :
   let base = 8 + i * 5 in
@@ -76,6 +87,7 @@ fn gc_f_validate_step(acc: int, i: int, frame: ints) -> int =
   (gc_source_valid(src) == 0 ? 5 :
   ((mid < 1 || risk < 0 || risk > 1000 || flg < 0 || flg > 3) ? 3 : 0));
 
+/// Evaluates the moderation decision code for message index i in frame.
 fn gc_f_msg_dec(frame: ints, i: int) -> int =
   let base = 8 + i * 5 in
   let risk = ints_get(frame, base + 1, 0) in
@@ -87,14 +99,17 @@ fn gc_f_msg_dec(frame: ints, i: int) -> int =
   let thr = ints_get(frame, 5, 0) in
   gc_policy_decide(risk, ch, thr, pver, pii, spam);
 
+/// Accumulates the risk score for message index i during iterate.
 fn gc_f_risk_step(acc: int, i: int, frame: ints) -> int =
   acc + ints_get(frame, 8 + i * 5 + 1, 0);
 
+/// Accumulates retention days for message index i during iterate.
 fn gc_f_ret_step(acc: int, i: int, frame: ints) -> int =
   let base_days = ints_get(frame, 6, 30) in
   let dec = gc_f_msg_dec(frame, i) in
   acc + gc_retention_days(dec, base_days);
 
+/// Folds message index i into the batch membership fingerprint.
 fn gc_f_member_step(acc: int, i: int, frame: ints) -> int =
   let base = 8 + i * 5 in
   let mid = ints_get(frame, base, 0) in
@@ -105,15 +120,18 @@ fn gc_f_member_step(acc: int, i: int, frame: ints) -> int =
   let salt = ints_get(frame, 7, 777) in
   (acc ^ gc_msg_digest(mid, risk, ch, dec, src, salt)) & 2147483647;
 
+/// Folds message index i into the batch source fingerprint.
 fn gc_f_source_step(acc: int, i: int, frame: ints) -> int =
   let base = 8 + i * 5 in
   let mid = ints_get(frame, base, 0) in
   let src = ints_get(frame, base + 4, 0) in
   (acc ^ gc_mix64(mid * 137 + src * 983)) & 2147483647;
 
+/// Counts message index i when its decision matches target category.
 fn gc_f_cat_step(acc: int, i: int, frame: ints, target: int) -> int =
   gc_f_msg_dec(frame, i) == target ? acc + 1 : acc;
 
+/// Computes and writes GreenChat batch summary totals and fingerprints into frame.
 fn gc_f_commit(frame: ints, nmsgs: int) -> ints =
   let pver = ints_get(frame, 4, 0) in
   let thr = ints_get(frame, 5, 0) in
@@ -149,6 +167,7 @@ fn gc_f_commit(frame: ints, nmsgs: int) -> ints =
   let f16 = ints_set(f15, 16, salt) in
   ints_set(f16, 17, rcpt);
 
+/// Validates header, entries, and commits a GreenChat batch verification frame.
 fn gc_batch_frame(frame: ints) -> ints =
   let magic = ints_get(frame, 0, 0) in
   let ver = ints_get(frame, 1, 0) in
