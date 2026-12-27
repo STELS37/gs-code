@@ -474,39 +474,39 @@ fn wc_decide(size: int, threshold: int, dry_run: int) -> int =
 effect(mmap)
 /// Writes default admission-fence.wal path.
 fn wc_put_wal_default(dst: int) -> int =
-  let z0 = wc_wb(dst,0,47)|wc_wb(dst,1,97)|wc_wb(dst,2,48)|wc_wb(dst,3,47)|wc_wb(dst,4,117)|wc_wb(dst,5,115)|wc_wb(dst,6,114)|wc_wb(dst,7,47) in
-  let z1 = wc_wb(dst,8,112)|wc_wb(dst,9,114)|wc_wb(dst,10,111)|wc_wb(dst,11,106)|wc_wb(dst,12,101)|wc_wb(dst,13,99)|wc_wb(dst,14,116)|wc_wb(dst,15,115) in
-  let z2 = wc_wb(dst,16,47)|wc_wb(dst,17,109)|wc_wb(dst,18,99)|wc_wb(dst,19,112)|wc_wb(dst,20,95)|wc_wb(dst,21,119)|wc_wb(dst,22,101)|wc_wb(dst,23,98) in
-  let z3 = wc_wb(dst,24,97)|wc_wb(dst,25,103)|wc_wb(dst,26,101)|wc_wb(dst,27,110)|wc_wb(dst,28,116)|wc_wb(dst,29,115)|wc_wb(dst,30,47)|wc_wb(dst,31,114) in
-  let z4 = wc_wb(dst,32,117)|wc_wb(dst,33,110)|wc_wb(dst,34,116)|wc_wb(dst,35,105)|wc_wb(dst,36,109)|wc_wb(dst,37,101)|wc_wb(dst,38,47)|wc_wb(dst,39,101) in
-  let z5 = wc_wb(dst,40,120)|wc_wb(dst,41,101)|wc_wb(dst,42,99)|wc_wb(dst,43,45)|wc_wb(dst,44,100)|wc_wb(dst,45,117)|wc_wb(dst,46,114)|wc_wb(dst,47,97) in
-  let z6 = wc_wb(dst,48,98)|wc_wb(dst,49,108)|wc_wb(dst,50,101)|wc_wb(dst,51,45)|wc_wb(dst,52,119)|wc_wb(dst,53,97)|wc_wb(dst,54,108)|wc_wb(dst,55,47) in
-  let z7 = wc_wb(dst,56,97)|wc_wb(dst,57,100)|wc_wb(dst,58,109)|wc_wb(dst,59,105)|wc_wb(dst,60,115)|wc_wb(dst,61,115)|wc_wb(dst,62,105)|wc_wb(dst,63,111) in
-  let z8 = wc_wb(dst,64,110)|wc_wb(dst,65,45)|wc_wb(dst,66,102)|wc_wb(dst,67,101)|wc_wb(dst,68,110)|wc_wb(dst,69,99)|wc_wb(dst,70,101)|wc_wb(dst,71,46) in
-  let z9 = wc_wb(dst,72,119)|wc_wb(dst,73,97)|wc_wb(dst,74,108)|wc_wb(dst,75,0) in
+  let z0 = buf_set_u64(dst, 0, 3418922014267695407) & 0 in
+  let z1 = buf_set_u64(dst, 8, 8319383698888684144) & 0 in
+  let z2 = buf_set_u64(dst, 16, 7090204440155876655) & 0 in
+  let z3 = buf_set_u64(dst, 24, 8227921988134725473) & 0 in
+  let z4 = buf_set_u64(dst, 32, 7291157842331201141) & 0 in
+  let z5 = buf_set_u64(dst, 40, 7021803842142692728) & 0 in
+  let z6 = buf_set_u64(dst, 48, 3417213381757987938) & 0 in
+  let z7 = buf_set_u64(dst, 56, 8028074750291829857) & 0 in
+  let z8 = buf_set_u64(dst, 64, 3343187624191208814) & 0 in
+  let z9 = buf_set_u64(dst, 68, 30506461992149870) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7|z8|z9) & 0;
 
 effect(mmap)
 /// Writes control-plane venv python path.
 fn wc_put_py1(dst: int) -> int =
-  let z0 = wc_wb(dst,0,47)|wc_wb(dst,1,118)|wc_wb(dst,2,97)|wc_wb(dst,3,114)|wc_wb(dst,4,47)|wc_wb(dst,5,116)|wc_wb(dst,6,109)|wc_wb(dst,7,112) in
-  let z1 = wc_wb(dst,8,47)|wc_wb(dst,9,109)|wc_wb(dst,10,99)|wc_wb(dst,11,112)|wc_wb(dst,12,45)|wc_wb(dst,13,119)|wc_wb(dst,14,101)|wc_wb(dst,15,98) in
-  let z2 = wc_wb(dst,16,97)|wc_wb(dst,17,103)|wc_wb(dst,18,101)|wc_wb(dst,19,110)|wc_wb(dst,20,116)|wc_wb(dst,21,115)|wc_wb(dst,22,47)|wc_wb(dst,23,99) in
-  let z3 = wc_wb(dst,24,111)|wc_wb(dst,25,110)|wc_wb(dst,26,116)|wc_wb(dst,27,114)|wc_wb(dst,28,111)|wc_wb(dst,29,108)|wc_wb(dst,30,45)|wc_wb(dst,31,112) in
-  let z4 = wc_wb(dst,32,108)|wc_wb(dst,33,97)|wc_wb(dst,34,110)|wc_wb(dst,35,101)|wc_wb(dst,36,47)|wc_wb(dst,37,99)|wc_wb(dst,38,117)|wc_wb(dst,39,114) in
-  let z5 = wc_wb(dst,40,114)|wc_wb(dst,41,101)|wc_wb(dst,42,110)|wc_wb(dst,43,116)|wc_wb(dst,44,47)|wc_wb(dst,45,118)|wc_wb(dst,46,101)|wc_wb(dst,47,110) in
-  let z6 = wc_wb(dst,48,118)|wc_wb(dst,49,47)|wc_wb(dst,50,98)|wc_wb(dst,51,105)|wc_wb(dst,52,110)|wc_wb(dst,53,47)|wc_wb(dst,54,112)|wc_wb(dst,55,121) in
-  let z7 = wc_wb(dst,56,116)|wc_wb(dst,57,104)|wc_wb(dst,58,111)|wc_wb(dst,59,110)|wc_wb(dst,60,0) in
+  let z0 = buf_set_u64(dst, 0, 8101259051840665135) & 0 in
+  let z1 = buf_set_u64(dst, 8, 7090204225407511855) & 0 in
+  let z2 = buf_set_u64(dst, 16, 7147058077565806433) & 0 in
+  let z3 = buf_set_u64(dst, 24, 8083236132117311087) & 0 in
+  let z4 = buf_set_u64(dst, 32, 8247607347815276908) & 0 in
+  let z5 = buf_set_u64(dst, 40, 7954894263008781682) & 0 in
+  let z6 = buf_set_u64(dst, 48, 8750546227241824118) & 0 in
+  let z7 = buf_set_u64(dst, 53, 31084741859569711) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7) & 0;
 
 effect(mmap)
 /// Writes fallback venv python path.
 fn wc_put_py2(dst: int) -> int =
-  let z0 = wc_wb(dst,0,47)|wc_wb(dst,1,111)|wc_wb(dst,2,112)|wc_wb(dst,3,116)|wc_wb(dst,4,47)|wc_wb(dst,5,109)|wc_wb(dst,6,99)|wc_wb(dst,7,112) in
-  let z1 = wc_wb(dst,8,45)|wc_wb(dst,9,119)|wc_wb(dst,10,101)|wc_wb(dst,11,98)|wc_wb(dst,12,97)|wc_wb(dst,13,103)|wc_wb(dst,14,101)|wc_wb(dst,15,110) in
-  let z2 = wc_wb(dst,16,116)|wc_wb(dst,17,115)|wc_wb(dst,18,47)|wc_wb(dst,19,118)|wc_wb(dst,20,101)|wc_wb(dst,21,110)|wc_wb(dst,22,118)|wc_wb(dst,23,47) in
-  let z3 = wc_wb(dst,24,98)|wc_wb(dst,25,105)|wc_wb(dst,26,110)|wc_wb(dst,27,47)|wc_wb(dst,28,112)|wc_wb(dst,29,121)|wc_wb(dst,30,116)|wc_wb(dst,31,104) in
-  let z4 = wc_wb(dst,32,111)|wc_wb(dst,33,110)|wc_wb(dst,34,0) in
+  let z0 = buf_set_u64(dst, 0, 8098436605526699823) & 0 in
+  let z1 = buf_set_u64(dst, 8, 7954877984780154669) & 0 in
+  let z2 = buf_set_u64(dst, 16, 3420042349088043892) & 0 in
+  let z3 = buf_set_u64(dst, 24, 7526774399982004578) & 0 in
+  let z4 = buf_set_u64(dst, 27, 31084741859569711) & 0 in
   (z0|z1|z2|z3|z4) & 0;
 
 effect(mmap)
@@ -518,98 +518,98 @@ fn wc_put_dash_c(dst: int) -> int =
 effect(mmap)
 /// Writes inline compact_exec_wal Python driver string.
 fn wc_put_pycode(dst: int) -> int =
-  let z0 = wc_wb(dst,0,105)|wc_wb(dst,1,109)|wc_wb(dst,2,112)|wc_wb(dst,3,111)|wc_wb(dst,4,114)|wc_wb(dst,5,116)|wc_wb(dst,6,32)|wc_wb(dst,7,106) in
-  let z1 = wc_wb(dst,8,115)|wc_wb(dst,9,111)|wc_wb(dst,10,110)|wc_wb(dst,11,44)|wc_wb(dst,12,115)|wc_wb(dst,13,121)|wc_wb(dst,14,115)|wc_wb(dst,15,59) in
-  let z2 = wc_wb(dst,16,102)|wc_wb(dst,17,114)|wc_wb(dst,18,111)|wc_wb(dst,19,109)|wc_wb(dst,20,32)|wc_wb(dst,21,109)|wc_wb(dst,22,99)|wc_wb(dst,23,112) in
-  let z3 = wc_wb(dst,24,95)|wc_wb(dst,25,119)|wc_wb(dst,26,101)|wc_wb(dst,27,98)|wc_wb(dst,28,97)|wc_wb(dst,29,103)|wc_wb(dst,30,101)|wc_wb(dst,31,110) in
-  let z4 = wc_wb(dst,32,116)|wc_wb(dst,33,115)|wc_wb(dst,34,46)|wc_wb(dst,35,101)|wc_wb(dst,36,120)|wc_wb(dst,37,101)|wc_wb(dst,38,99)|wc_wb(dst,39,95) in
-  let z5 = wc_wb(dst,40,119)|wc_wb(dst,41,97)|wc_wb(dst,42,108)|wc_wb(dst,43,32)|wc_wb(dst,44,105)|wc_wb(dst,45,109)|wc_wb(dst,46,112)|wc_wb(dst,47,111) in
-  let z6 = wc_wb(dst,48,114)|wc_wb(dst,49,116)|wc_wb(dst,50,32)|wc_wb(dst,51,99)|wc_wb(dst,52,111)|wc_wb(dst,53,109)|wc_wb(dst,54,112)|wc_wb(dst,55,97) in
-  let z7 = wc_wb(dst,56,99)|wc_wb(dst,57,116)|wc_wb(dst,58,95)|wc_wb(dst,59,101)|wc_wb(dst,60,120)|wc_wb(dst,61,101)|wc_wb(dst,62,99)|wc_wb(dst,63,95) in
-  let z8 = wc_wb(dst,64,119)|wc_wb(dst,65,97)|wc_wb(dst,66,108)|wc_wb(dst,67,59)|wc_wb(dst,68,114)|wc_wb(dst,69,61)|wc_wb(dst,70,99)|wc_wb(dst,71,111) in
-  let z9 = wc_wb(dst,72,109)|wc_wb(dst,73,112)|wc_wb(dst,74,97)|wc_wb(dst,75,99)|wc_wb(dst,76,116)|wc_wb(dst,77,95)|wc_wb(dst,78,101)|wc_wb(dst,79,120) in
-  let z10 = wc_wb(dst,80,101)|wc_wb(dst,81,99)|wc_wb(dst,82,95)|wc_wb(dst,83,119)|wc_wb(dst,84,97)|wc_wb(dst,85,108)|wc_wb(dst,86,40)|wc_wb(dst,87,41) in
-  let z11 = wc_wb(dst,88,59)|wc_wb(dst,89,112)|wc_wb(dst,90,114)|wc_wb(dst,91,105)|wc_wb(dst,92,110)|wc_wb(dst,93,116)|wc_wb(dst,94,40)|wc_wb(dst,95,106) in
-  let z12 = wc_wb(dst,96,115)|wc_wb(dst,97,111)|wc_wb(dst,98,110)|wc_wb(dst,99,46)|wc_wb(dst,100,100)|wc_wb(dst,101,117)|wc_wb(dst,102,109)|wc_wb(dst,103,112) in
-  let z13 = wc_wb(dst,104,115)|wc_wb(dst,105,40)|wc_wb(dst,106,114)|wc_wb(dst,107,44)|wc_wb(dst,108,115)|wc_wb(dst,109,111)|wc_wb(dst,110,114)|wc_wb(dst,111,116) in
-  let z14 = wc_wb(dst,112,95)|wc_wb(dst,113,107)|wc_wb(dst,114,101)|wc_wb(dst,115,121)|wc_wb(dst,116,115)|wc_wb(dst,117,61)|wc_wb(dst,118,84)|wc_wb(dst,119,114) in
-  let z15 = wc_wb(dst,120,117)|wc_wb(dst,121,101)|wc_wb(dst,122,41)|wc_wb(dst,123,41)|wc_wb(dst,124,59)|wc_wb(dst,125,115)|wc_wb(dst,126,121)|wc_wb(dst,127,115) in
-  let z16 = wc_wb(dst,128,46)|wc_wb(dst,129,101)|wc_wb(dst,130,120)|wc_wb(dst,131,105)|wc_wb(dst,132,116)|wc_wb(dst,133,40)|wc_wb(dst,134,48)|wc_wb(dst,135,32) in
-  let z17 = wc_wb(dst,136,105)|wc_wb(dst,137,102)|wc_wb(dst,138,32)|wc_wb(dst,139,114)|wc_wb(dst,140,46)|wc_wb(dst,141,103)|wc_wb(dst,142,101)|wc_wb(dst,143,116) in
-  let z18 = wc_wb(dst,144,40)|wc_wb(dst,145,39)|wc_wb(dst,146,111)|wc_wb(dst,147,107)|wc_wb(dst,148,39)|wc_wb(dst,149,41)|wc_wb(dst,150,32)|wc_wb(dst,151,101) in
-  let z19 = wc_wb(dst,152,108)|wc_wb(dst,153,115)|wc_wb(dst,154,101)|wc_wb(dst,155,32)|wc_wb(dst,156,49)|wc_wb(dst,157,41)|wc_wb(dst,158,0) in
+  let z0 = buf_set_u64(dst, 0, 7647240202119834985) & 0 in
+  let z1 = buf_set_u64(dst, 8, 4283901206133108595) & 0 in
+  let z2 = buf_set_u64(dst, 16, 8098436540984685158) & 0 in
+  let z3 = buf_set_u64(dst, 24, 7954877984780154719) & 0 in
+  let z4 = buf_set_u64(dst, 32, 6873449024065532788) & 0 in
+  let z5 = buf_set_u64(dst, 40, 8030038433884561783) & 0 in
+  let z6 = buf_set_u64(dst, 48, 7021232144242472050) & 0 in
+  let z7 = buf_set_u64(dst, 56, 6873449024068744291) & 0 in
+  let z8 = buf_set_u64(dst, 64, 8026326521736880503) & 0 in
+  let z9 = buf_set_u64(dst, 72, 8675445210687303789) & 0 in
+  let z10 = buf_set_u64(dst, 80, 2965739520493839205) & 0 in
+  let z11 = buf_set_u64(dst, 88, 7649491984653119547) & 0 in
+  let z12 = buf_set_u64(dst, 96, 8101260377845559155) & 0 in
+  let z13 = buf_set_u64(dst, 104, 8390891596202256499) & 0 in
+  let z14 = buf_set_u64(dst, 112, 8238277184534702943) & 0 in
+  let z15 = buf_set_u64(dst, 120, 8320808484474545525) & 0 in
+  let z16 = buf_set_u64(dst, 128, 2319398288546620718) & 0 in
+  let z17 = buf_set_u64(dst, 136, 8387223330228299369) & 0 in
+  let z18 = buf_set_u64(dst, 144, 7286869446368372520) & 0 in
+  let z19 = buf_set_u64(dst, 151, 11594489255914597) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7|z8|z9|z10|z11|z12|z13|z14|z15|z16|z17|z18|z19) & 0;
 
 effect(mmap)
 /// Writes control-plane MCP_WEBAGENTS_ROOT env entry.
 fn wc_put_r1(dst: int) -> int =
-  let z0 = wc_wb(dst,0,77)|wc_wb(dst,1,67)|wc_wb(dst,2,80)|wc_wb(dst,3,95)|wc_wb(dst,4,87)|wc_wb(dst,5,69)|wc_wb(dst,6,66)|wc_wb(dst,7,65) in
-  let z1 = wc_wb(dst,8,71)|wc_wb(dst,9,69)|wc_wb(dst,10,78)|wc_wb(dst,11,84)|wc_wb(dst,12,83)|wc_wb(dst,13,95)|wc_wb(dst,14,82)|wc_wb(dst,15,79) in
-  let z2 = wc_wb(dst,16,79)|wc_wb(dst,17,84)|wc_wb(dst,18,61)|wc_wb(dst,19,47)|wc_wb(dst,20,118)|wc_wb(dst,21,97)|wc_wb(dst,22,114)|wc_wb(dst,23,47) in
-  let z3 = wc_wb(dst,24,116)|wc_wb(dst,25,109)|wc_wb(dst,26,112)|wc_wb(dst,27,47)|wc_wb(dst,28,109)|wc_wb(dst,29,99)|wc_wb(dst,30,112)|wc_wb(dst,31,45) in
-  let z4 = wc_wb(dst,32,119)|wc_wb(dst,33,101)|wc_wb(dst,34,98)|wc_wb(dst,35,97)|wc_wb(dst,36,103)|wc_wb(dst,37,101)|wc_wb(dst,38,110)|wc_wb(dst,39,116) in
-  let z5 = wc_wb(dst,40,115)|wc_wb(dst,41,47)|wc_wb(dst,42,99)|wc_wb(dst,43,111)|wc_wb(dst,44,110)|wc_wb(dst,45,116)|wc_wb(dst,46,114)|wc_wb(dst,47,111) in
-  let z6 = wc_wb(dst,48,108)|wc_wb(dst,49,45)|wc_wb(dst,50,112)|wc_wb(dst,51,108)|wc_wb(dst,52,97)|wc_wb(dst,53,110)|wc_wb(dst,54,101)|wc_wb(dst,55,47) in
-  let z7 = wc_wb(dst,56,99)|wc_wb(dst,57,117)|wc_wb(dst,58,114)|wc_wb(dst,59,114)|wc_wb(dst,60,101)|wc_wb(dst,61,110)|wc_wb(dst,62,116)|wc_wb(dst,63,47) in
-  let z8 = wc_wb(dst,64,114)|wc_wb(dst,65,101)|wc_wb(dst,66,108)|wc_wb(dst,67,101)|wc_wb(dst,68,97)|wc_wb(dst,69,115)|wc_wb(dst,70,101)|wc_wb(dst,71,0) in
+  let z0 = buf_set_u64(dst, 0, 4702397202491786061) & 0 in
+  let z1 = buf_set_u64(dst, 8, 5715735688587920711) & 0 in
+  let z2 = buf_set_u64(dst, 16, 3418902227354211407) & 0 in
+  let z3 = buf_set_u64(dst, 24, 3274226249696832884) & 0 in
+  let z4 = buf_set_u64(dst, 32, 8389754650527688055) & 0 in
+  let z5 = buf_set_u64(dst, 40, 8030609103219011443) & 0 in
+  let z6 = buf_set_u64(dst, 48, 3415257257140563308) & 0 in
+  let z7 = buf_set_u64(dst, 56, 3419479399071905123) & 0 in
+  let z8 = buf_set_u64(dst, 64, 28555834798400882) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7|z8) & 0;
 
 effect(mmap)
 /// Writes fallback MCP_WEBAGENTS_ROOT env entry.
 fn wc_put_r2(dst: int) -> int =
-  let z0 = wc_wb(dst,0,77)|wc_wb(dst,1,67)|wc_wb(dst,2,80)|wc_wb(dst,3,95)|wc_wb(dst,4,87)|wc_wb(dst,5,69)|wc_wb(dst,6,66)|wc_wb(dst,7,65) in
-  let z1 = wc_wb(dst,8,71)|wc_wb(dst,9,69)|wc_wb(dst,10,78)|wc_wb(dst,11,84)|wc_wb(dst,12,83)|wc_wb(dst,13,95)|wc_wb(dst,14,82)|wc_wb(dst,15,79) in
-  let z2 = wc_wb(dst,16,79)|wc_wb(dst,17,84)|wc_wb(dst,18,61)|wc_wb(dst,19,47)|wc_wb(dst,20,111)|wc_wb(dst,21,112)|wc_wb(dst,22,116)|wc_wb(dst,23,47) in
-  let z3 = wc_wb(dst,24,109)|wc_wb(dst,25,99)|wc_wb(dst,26,112)|wc_wb(dst,27,45)|wc_wb(dst,28,119)|wc_wb(dst,29,101)|wc_wb(dst,30,98)|wc_wb(dst,31,97) in
-  let z4 = wc_wb(dst,32,103)|wc_wb(dst,33,101)|wc_wb(dst,34,110)|wc_wb(dst,35,116)|wc_wb(dst,36,115)|wc_wb(dst,37,47)|wc_wb(dst,38,99)|wc_wb(dst,39,117) in
-  let z5 = wc_wb(dst,40,114)|wc_wb(dst,41,114)|wc_wb(dst,42,101)|wc_wb(dst,43,110)|wc_wb(dst,44,116)|wc_wb(dst,45,0) in
+  let z0 = buf_set_u64(dst, 0, 4702397202491786061) & 0 in
+  let z1 = buf_set_u64(dst, 8, 5715735688587920711) & 0 in
+  let z2 = buf_set_u64(dst, 16, 3419481639917278287) & 0 in
+  let z3 = buf_set_u64(dst, 24, 7017282731934507885) & 0 in
+  let z4 = buf_set_u64(dst, 32, 8458656698053059943) & 0 in
+  let z5 = buf_set_u64(dst, 38, 32772479289292131) & 0 in
   (z0|z1|z2|z3|z4|z5) & 0;
 
 effect(mmap)
 /// Writes control-plane PYTHONPATH env entry.
 fn wc_put_pp1(dst: int) -> int =
-  let z0 = wc_wb(dst,0,80)|wc_wb(dst,1,89)|wc_wb(dst,2,84)|wc_wb(dst,3,72)|wc_wb(dst,4,79)|wc_wb(dst,5,78)|wc_wb(dst,6,80)|wc_wb(dst,7,65) in
-  let z1 = wc_wb(dst,8,84)|wc_wb(dst,9,72)|wc_wb(dst,10,61)|wc_wb(dst,11,47)|wc_wb(dst,12,118)|wc_wb(dst,13,97)|wc_wb(dst,14,114)|wc_wb(dst,15,47) in
-  let z2 = wc_wb(dst,16,116)|wc_wb(dst,17,109)|wc_wb(dst,18,112)|wc_wb(dst,19,47)|wc_wb(dst,20,109)|wc_wb(dst,21,99)|wc_wb(dst,22,112)|wc_wb(dst,23,45) in
-  let z3 = wc_wb(dst,24,119)|wc_wb(dst,25,101)|wc_wb(dst,26,98)|wc_wb(dst,27,97)|wc_wb(dst,28,103)|wc_wb(dst,29,101)|wc_wb(dst,30,110)|wc_wb(dst,31,116) in
-  let z4 = wc_wb(dst,32,115)|wc_wb(dst,33,47)|wc_wb(dst,34,99)|wc_wb(dst,35,111)|wc_wb(dst,36,110)|wc_wb(dst,37,116)|wc_wb(dst,38,114)|wc_wb(dst,39,111) in
-  let z5 = wc_wb(dst,40,108)|wc_wb(dst,41,45)|wc_wb(dst,42,112)|wc_wb(dst,43,108)|wc_wb(dst,44,97)|wc_wb(dst,45,110)|wc_wb(dst,46,101)|wc_wb(dst,47,47) in
-  let z6 = wc_wb(dst,48,99)|wc_wb(dst,49,117)|wc_wb(dst,50,114)|wc_wb(dst,51,114)|wc_wb(dst,52,101)|wc_wb(dst,53,110)|wc_wb(dst,54,116)|wc_wb(dst,55,47) in
-  let z7 = wc_wb(dst,56,114)|wc_wb(dst,57,101)|wc_wb(dst,58,108)|wc_wb(dst,59,101)|wc_wb(dst,60,97)|wc_wb(dst,61,115)|wc_wb(dst,62,101)|wc_wb(dst,63,47) in
-  let z8 = wc_wb(dst,64,115)|wc_wb(dst,65,114)|wc_wb(dst,66,99)|wc_wb(dst,67,0) in
+  let z0 = buf_set_u64(dst, 0, 4706347713025038672) & 0 in
+  let z1 = buf_set_u64(dst, 8, 3418902227354208340) & 0 in
+  let z2 = buf_set_u64(dst, 16, 3274226249696832884) & 0 in
+  let z3 = buf_set_u64(dst, 24, 8389754650527688055) & 0 in
+  let z4 = buf_set_u64(dst, 32, 8030609103219011443) & 0 in
+  let z5 = buf_set_u64(dst, 40, 3415257257140563308) & 0 in
+  let z6 = buf_set_u64(dst, 48, 3419479399071905123) & 0 in
+  let z7 = buf_set_u64(dst, 56, 3415262754581013874) & 0 in
+  let z8 = buf_set_u64(dst, 60, 27991861736338273) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7|z8) & 0;
 
 effect(mmap)
 /// Writes fallback PYTHONPATH env entry.
 fn wc_put_pp2(dst: int) -> int =
-  let z0 = wc_wb(dst,0,80)|wc_wb(dst,1,89)|wc_wb(dst,2,84)|wc_wb(dst,3,72)|wc_wb(dst,4,79)|wc_wb(dst,5,78)|wc_wb(dst,6,80)|wc_wb(dst,7,65) in
-  let z1 = wc_wb(dst,8,84)|wc_wb(dst,9,72)|wc_wb(dst,10,61)|wc_wb(dst,11,47)|wc_wb(dst,12,111)|wc_wb(dst,13,112)|wc_wb(dst,14,116)|wc_wb(dst,15,47) in
-  let z2 = wc_wb(dst,16,109)|wc_wb(dst,17,99)|wc_wb(dst,18,112)|wc_wb(dst,19,45)|wc_wb(dst,20,119)|wc_wb(dst,21,101)|wc_wb(dst,22,98)|wc_wb(dst,23,97) in
-  let z3 = wc_wb(dst,24,103)|wc_wb(dst,25,101)|wc_wb(dst,26,110)|wc_wb(dst,27,116)|wc_wb(dst,28,115)|wc_wb(dst,29,47)|wc_wb(dst,30,99)|wc_wb(dst,31,117) in
-  let z4 = wc_wb(dst,32,114)|wc_wb(dst,33,114)|wc_wb(dst,34,101)|wc_wb(dst,35,110)|wc_wb(dst,36,116)|wc_wb(dst,37,47)|wc_wb(dst,38,115)|wc_wb(dst,39,114) in
-  let z5 = wc_wb(dst,40,99)|wc_wb(dst,41,0) in
+  let z0 = buf_set_u64(dst, 0, 4706347713025038672) & 0 in
+  let z1 = buf_set_u64(dst, 8, 3419481639917275220) & 0 in
+  let z2 = buf_set_u64(dst, 16, 7017282731934507885) & 0 in
+  let z3 = buf_set_u64(dst, 24, 8458656698053059943) & 0 in
+  let z4 = buf_set_u64(dst, 32, 8246987519760364146) & 0 in
+  let z5 = buf_set_u64(dst, 34, 27991861737320037) & 0 in
   (z0|z1|z2|z3|z4|z5) & 0;
 
 effect(mmap)
 /// Writes MCP_WEBAGENTS_RUNTIME env entry.
 fn wc_put_rt(dst: int) -> int =
-  let z0 = wc_wb(dst,0,77)|wc_wb(dst,1,67)|wc_wb(dst,2,80)|wc_wb(dst,3,95)|wc_wb(dst,4,87)|wc_wb(dst,5,69)|wc_wb(dst,6,66)|wc_wb(dst,7,65) in
-  let z1 = wc_wb(dst,8,71)|wc_wb(dst,9,69)|wc_wb(dst,10,78)|wc_wb(dst,11,84)|wc_wb(dst,12,83)|wc_wb(dst,13,95)|wc_wb(dst,14,82)|wc_wb(dst,15,85) in
-  let z2 = wc_wb(dst,16,78)|wc_wb(dst,17,84)|wc_wb(dst,18,73)|wc_wb(dst,19,77)|wc_wb(dst,20,69)|wc_wb(dst,21,61)|wc_wb(dst,22,47)|wc_wb(dst,23,97) in
-  let z3 = wc_wb(dst,24,48)|wc_wb(dst,25,47)|wc_wb(dst,26,117)|wc_wb(dst,27,115)|wc_wb(dst,28,114)|wc_wb(dst,29,47)|wc_wb(dst,30,112)|wc_wb(dst,31,114) in
-  let z4 = wc_wb(dst,32,111)|wc_wb(dst,33,106)|wc_wb(dst,34,101)|wc_wb(dst,35,99)|wc_wb(dst,36,116)|wc_wb(dst,37,115)|wc_wb(dst,38,47)|wc_wb(dst,39,109) in
-  let z5 = wc_wb(dst,40,99)|wc_wb(dst,41,112)|wc_wb(dst,42,95)|wc_wb(dst,43,119)|wc_wb(dst,44,101)|wc_wb(dst,45,98)|wc_wb(dst,46,97)|wc_wb(dst,47,103) in
-  let z6 = wc_wb(dst,48,101)|wc_wb(dst,49,110)|wc_wb(dst,50,116)|wc_wb(dst,51,115)|wc_wb(dst,52,47)|wc_wb(dst,53,114)|wc_wb(dst,54,117)|wc_wb(dst,55,110) in
-  let z7 = wc_wb(dst,56,116)|wc_wb(dst,57,105)|wc_wb(dst,58,109)|wc_wb(dst,59,101)|wc_wb(dst,60,0) in
+  let z0 = buf_set_u64(dst, 0, 4702397202491786061) & 0 in
+  let z1 = buf_set_u64(dst, 8, 6148081252815488327) & 0 in
+  let z2 = buf_set_u64(dst, 16, 7002883313443099726) & 0 in
+  let z3 = buf_set_u64(dst, 24, 8246143086325215024) & 0 in
+  let z4 = buf_set_u64(dst, 32, 7867634017760537199) & 0 in
+  let z5 = buf_set_u64(dst, 40, 7449343446581473379) & 0 in
+  let z6 = buf_set_u64(dst, 48, 7959393464573259365) & 0 in
+  let z7 = buf_set_u64(dst, 53, 28549272340166002) & 0 in
   (z0|z1|z2|z3|z4|z5|z6|z7) & 0;
 
 effect(mmap)
 /// Writes PYTHONDONTWRITEBYTECODE=1 env entry.
 fn wc_put_pybc(dst: int) -> int =
-  let z0 = wc_wb(dst,0,80)|wc_wb(dst,1,89)|wc_wb(dst,2,84)|wc_wb(dst,3,72)|wc_wb(dst,4,79)|wc_wb(dst,5,78)|wc_wb(dst,6,68)|wc_wb(dst,7,79) in
-  let z1 = wc_wb(dst,8,78)|wc_wb(dst,9,84)|wc_wb(dst,10,87)|wc_wb(dst,11,82)|wc_wb(dst,12,73)|wc_wb(dst,13,84)|wc_wb(dst,14,69)|wc_wb(dst,15,66) in
-  let z2 = wc_wb(dst,16,89)|wc_wb(dst,17,84)|wc_wb(dst,18,69)|wc_wb(dst,19,67)|wc_wb(dst,20,79)|wc_wb(dst,21,68)|wc_wb(dst,22,69)|wc_wb(dst,23,61) in
-  let z3 = wc_wb(dst,24,49)|wc_wb(dst,25,0) in
+  let z0 = buf_set_u64(dst, 0, 5711776329835501904) & 0 in
+  let z1 = buf_set_u64(dst, 8, 4775315653787079758) & 0 in
+  let z2 = buf_set_u64(dst, 16, 4415010116928361561) & 0 in
+  let z3 = buf_set_u64(dst, 18, 13859641566905157) & 0 in
   (z0|z1|z2|z3) & 0;
 
 effect(fs_rw, mmap)
@@ -650,7 +650,7 @@ fn wc_selftest(mem: int) -> int =
   let d3 = wc_decide(67108864, 67108864, 0) in
   let u1 = wc_wb(b,0,47)|wc_wb(b,1,97)|wc_wb(b,2,47)|wc_wb(b,3,98)|wc_wb(b,4,0) in
   let p_ok = wc_path_safe_abs(b + (u1 & 0), 4) in
-  let u2 = wc_wb(b,0,47)|wc_wb(b,1,97)|wc_wb(b,2,47)|wc_wb(b,3,46)|wc_wb(b,4,46)|wc_wb(b,5,47)|wc_wb(b,6,98)|wc_wb(b,7,0) in
+  let u2 = buf_set_u64(b, 0, 27636423107502383) & 0 in
   let p_bad = wc_path_safe_abs(b + (u2 & 0), 7) in
   let u3 = wc_wb(b,0,49)|wc_wb(b,1,48)|wc_wb(b,2,50)|wc_wb(b,3,52)|wc_wb(b,4,0) in
   let t_ok = wc_parse_threshold(b + (u3 & 0), 4) in
@@ -756,7 +756,7 @@ effect(mmap) fn mcr_put_lock_path(dst: int) -> int =
   let z2 = buf_set_u64(dst, 16, 7867064406598973811) in
   let z3 = buf_set_u64(dst, 24, 8390880532382902625) in
   let z4 = buf_set_u64(dst, 32, 7795299282552451629) in
-  let z5 = mcr_sb(dst, 40, 111) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 107) + mcr_sb(dst, 43, 0) in
+  let z5 = buf_set_u64(dst, 36, 30227152715544421) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (mcr_put_conf_mail) into dst.
 effect(mmap) fn mcr_put_conf_mail(dst: int) -> int =
@@ -766,7 +766,7 @@ effect(mmap) fn mcr_put_conf_mail(dst: int) -> int =
   let z3 = buf_set_u64(dst, 24, 7811263121856752943) in
   let z4 = buf_set_u64(dst, 32, 8391184067367887471) in
   let z5 = buf_set_u64(dst, 40, 8026309965304982885) in
-  let z6 = mcr_sb(dst, 48, 110) + mcr_sb(dst, 49, 102) + mcr_sb(dst, 50, 0) in
+  let z6 = buf_set_u64(dst, 43, 28831872308896611) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 /// Writes NUL-terminated string (mcr_put_conf_test) into dst.
 effect(mmap) fn mcr_put_conf_test(dst: int) -> int =
@@ -776,13 +776,13 @@ effect(mmap) fn mcr_put_conf_test(dst: int) -> int =
   let z3 = buf_set_u64(dst, 24, 8315180295982771503) in
   let z4 = buf_set_u64(dst, 32, 7809631459536744052) in
   let z5 = buf_set_u64(dst, 40, 7146769941196405107) in
-  let z6 = mcr_sb(dst, 48, 99) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 99) + mcr_sb(dst, 51, 111) + mcr_sb(dst, 52, 110) + mcr_sb(dst, 53, 102) + mcr_sb(dst, 54, 0) in
+  let z6 = buf_set_u64(dst, 47, 28831872308896611) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 /// Writes NUL-terminated string (mcr_put_host_mail) into dst.
 effect(mmap) fn mcr_put_host_mail(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8028905684779753837) in
   let z1 = buf_set_u64(dst, 8, 7310595060593877346) in
-  let z2 = mcr_sb(dst, 16, 109) + mcr_sb(dst, 17, 46) + mcr_sb(dst, 18, 99) + mcr_sb(dst, 19, 99) + mcr_sb(dst, 20, 0) in
+  let z2 = buf_set_u64(dst, 13, 27975073749365875) in
   (z0 + z1 + z2) & 0;
 /// Writes NUL-terminated string (mcr_put_host_test) into dst.
 effect(mmap) fn mcr_put_host_test(dst: int) -> int =
@@ -805,20 +805,20 @@ effect(mmap) fn mcr_put_arg_renew(dst: int) -> int =
 /// Writes NUL-terminated string (mcr_put_arg_cname) into dst.
 effect(mmap) fn mcr_put_arg_cname(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7939129752800144685) in
-  let z1 = mcr_sb(dst, 8, 97) + mcr_sb(dst, 9, 109) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 0) in
+  let z1 = buf_set_u64(dst, 4, 28549237875504242) in
   (z0 + z1) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_ni) into dst.
 effect(mmap) fn mcr_put_arg_ni(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7955940169065835821) in
   let z1 = buf_set_u64(dst, 8, 8532478939215586676) in
-  let z2 = mcr_sb(dst, 16, 101) + mcr_sb(dst, 17, 0) in
+  let z2 = buf_set_u64(dst, 10, 28559167944089970) in
   (z0 + z1 + z2) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_nrs) into dst.
 effect(mmap) fn mcr_put_arg_nrs(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7953763956381592877) in
   let z1 = buf_set_u64(dst, 8, 7306365212417683300) in
   let z2 = buf_set_u64(dst, 16, 7954889856271723888) in
-  let z3 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 119) + mcr_sb(dst, 26, 0) in
+  let z3 = buf_set_u64(dst, 19, 33607047051357550) in
   (z0 + z1 + z2 + z3) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_quiet) into dst.
 effect(mmap) fn mcr_put_arg_quiet(dst: int) -> int =
@@ -846,7 +846,7 @@ effect(mmap) fn mcr_put_health_py(dst: int) -> int =
 /// Writes NUL-terminated string (mcr_put_arg_md) into dst.
 effect(mmap) fn mcr_put_arg_md(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7017784071588490541) in
-  let z1 = mcr_sb(dst, 8, 121) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 0) in
+  let z1 = buf_set_u64(dst, 3, 32503081521213033) in
   (z0 + z1) & 0;
 /// Writes NUL-terminated string (mcr_put_arg_21) into dst.
 effect(mmap) fn mcr_put_arg_21(dst: int) -> int =
@@ -866,12 +866,12 @@ effect(mmap) fn mcr_put_out_json(dst: int) -> int =
   let z4 = buf_set_u64(dst, 32, 8390880532416524911) in
   let z5 = buf_set_u64(dst, 40, 3416108326199846957) in
   let z6 = buf_set_u64(dst, 48, 7651180855921238380) in
-  let z7 = mcr_sb(dst, 56, 115) + mcr_sb(dst, 57, 111) + mcr_sb(dst, 58, 110) + mcr_sb(dst, 59, 0) in
+  let z7 = buf_set_u64(dst, 52, 31084788931523699) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 /// Writes NUL-terminated string (mcr_put_devnull) into dst.
 effect(mmap) fn mcr_put_devnull(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 7815273878500238383) in
-  let z1 = mcr_sb(dst, 8, 108) + mcr_sb(dst, 9, 0) in
+  let z1 = buf_set_u64(dst, 2, 30518549100328549) in
   (z0 + z1) & 0;
 /// Writes NUL-terminated string (mcr_put_env_path) into dst.
 effect(mmap) fn mcr_put_env_path(dst: int) -> int =
@@ -879,7 +879,7 @@ effect(mmap) fn mcr_put_env_path(dst: int) -> int =
   let z1 = buf_set_u64(dst, 8, 3403153867334168434) in
   let z2 = buf_set_u64(dst, 16, 4210418572061733749) in
   let z3 = buf_set_u64(dst, 24, 7074937785511211823) in
-  let z4 = mcr_sb(dst, 32, 105) + mcr_sb(dst, 33, 110) + mcr_sb(dst, 34, 0) in
+  let z4 = buf_set_u64(dst, 27, 31078117858242153) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Checks that path exists, is readable, and has size > 0 without retaining content.
@@ -1043,14 +1043,14 @@ effect(mmap) fn fsg_put_pending_default(dst: int) -> int =
   let z3 = buf_set_u64(dst, 24, 7954887665938425196) in
   let z4 = buf_set_u64(dst, 32, 8030604425866144100) in
   let z5 = buf_set_u64(dst, 40, 7651174241738714989) in
-  let z6 = mcr_sb(dst, 48, 115) + mcr_sb(dst, 49, 111) + mcr_sb(dst, 50, 110) + mcr_sb(dst, 51, 0) in
+  let z6 = buf_set_u64(dst, 44, 31084788931522159) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 /// Writes NUL-terminated string (fsg_put_current_default) into dst.
 effect(mmap) fn fsg_put_current_default(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8098436605526699823) in
   let z1 = buf_set_u64(dst, 8, 7954877984780154669) in
   let z2 = buf_set_u64(dst, 16, 7310030993676530548) in
-  let z3 = mcr_sb(dst, 24, 110) + mcr_sb(dst, 25, 116) + mcr_sb(dst, 26, 0) in
+  let z3 = buf_set_u64(dst, 19, 32772479289292131) in
   (z0 + z1 + z2 + z3) & 0;
 /// Writes NUL-terminated string (fsg_put_lock_default) into dst.
 effect(mmap) fn fsg_put_lock_default(dst: int) -> int =
@@ -1059,14 +1059,14 @@ effect(mmap) fn fsg_put_lock_default(dst: int) -> int =
   let z2 = buf_set_u64(dst, 16, 7307775882661163892) in
   let z3 = buf_set_u64(dst, 24, 3273669846309368931) in
   let z4 = buf_set_u64(dst, 32, 7165064478662228339) in
-  let z5 = mcr_sb(dst, 40, 107) + mcr_sb(dst, 41, 0) in
+  let z5 = buf_set_u64(dst, 34, 30227152715539310) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (fsg_put_script_suffix) into dst.
 effect(mmap) fn fsg_put_script_suffix(dst: int) -> int =
   let z0 = buf_set_u64(dst, 0, 8319398009853145903) in
   let z1 = buf_set_u64(dst, 8, 8299417667155813935) in
   let z2 = buf_set_u64(dst, 16, 8246782936492502649) in
-  let z3 = mcr_sb(dst, 24, 101) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 116) + mcr_sb(dst, 27, 46) + mcr_sb(dst, 28, 115) + mcr_sb(dst, 29, 104) + mcr_sb(dst, 30, 0) in
+  let z3 = buf_set_u64(dst, 23, 29400040936990066) in
   (z0 + z1 + z2 + z3) & 0;
 
 /// Pure decision helper for --fleet-sync-gate (returns 1..7).
@@ -1298,7 +1298,7 @@ effect(mmap) fn lgg_put_lock_default(dst: int) -> int =
   let z4 = buf_set_u64(dst, 32, 7598805597151651695) in
   let z5 = buf_set_u64(dst, 40, 7310313499613029750) in
   let z6 = buf_set_u64(dst, 48, 7813304644517848942) in
-  let z7 = mcr_sb(dst, 56, 121) + mcr_sb(dst, 57, 46) + mcr_sb(dst, 58, 108) + mcr_sb(dst, 59, 111) + mcr_sb(dst, 60, 99) + mcr_sb(dst, 61, 107) + mcr_sb(dst, 62, 0) in
+  let z7 = buf_set_u64(dst, 55, 30227152715544940) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7) & 0;
 /// Writes NUL-terminated string (lgg_put_guard_bin) into dst.
 effect(mmap) fn lgg_put_guard_bin(dst: int) -> int =
@@ -1308,7 +1308,7 @@ effect(mmap) fn lgg_put_guard_bin(dst: int) -> int =
   let z3 = buf_set_u64(dst, 24, 8391166423693287219) in
   let z4 = buf_set_u64(dst, 32, 7308895159447675753) in
   let z5 = buf_set_u64(dst, 40, 8241997879907280737) in
-  let z6 = mcr_sb(dst, 48, 100) + mcr_sb(dst, 49, 46) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 108) + mcr_sb(dst, 52, 102) + mcr_sb(dst, 53, 0) in
+  let z6 = buf_set_u64(dst, 46, 28829629450318433) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
 /// Writes NUL-terminated string (mcr_put_python3) into dst.
 /// Writes NUL-terminated string (lgg_put_py_script) into dst.
@@ -1484,7 +1484,7 @@ effect(mmap) fn shg_put_def_1(dst: int) -> int =
   let z9 = buf_set_u64(dst, 72, 7308613719082496559) in
   let z10 = buf_set_u64(dst, 80, 7306085877458232415) in
   let z11 = buf_set_u64(dst, 88, 7162245558415483758) in
-  let z12 = mcr_sb(dst, 96, 107) + mcr_sb(dst, 97, 46) + mcr_sb(dst, 98, 112) + mcr_sb(dst, 99, 121) + mcr_sb(dst, 100, 0) in
+  let z12 = buf_set_u64(dst, 93, 34181816854472040) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12) & 0;
 /// Writes NUL-terminated string (shg_put_rel_1) into dst.
 effect(mmap) fn shg_put_rel_1(dst: int) -> int =
@@ -1492,7 +1492,7 @@ effect(mmap) fn shg_put_rel_1(dst: int) -> int =
   let z1 = buf_set_u64(dst, 8, 6874020705943319922) in
   let z2 = buf_set_u64(dst, 16, 7954874742130894180) in
   let z3 = buf_set_u64(dst, 24, 7738140083770849635) in
-  let z4 = mcr_sb(dst, 32, 46) + mcr_sb(dst, 33, 112) + mcr_sb(dst, 34, 121) + mcr_sb(dst, 35, 0) in
+  let z4 = buf_set_u64(dst, 28, 34181816854472040) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 /// Writes NUL-terminated string (shg_put_def_2) into dst.
 effect(mmap) fn shg_put_def_2(dst: int) -> int =
@@ -1509,7 +1509,7 @@ effect(mmap) fn shg_put_def_2(dst: int) -> int =
   let z10 = buf_set_u64(dst, 80, 7810138282958991219) in
   let z11 = buf_set_u64(dst, 88, 8171062853234484585) in
   let z12 = buf_set_u64(dst, 96, 7598243683442582901) in
-  let z13 = mcr_sb(dst, 104, 100) + mcr_sb(dst, 105, 103) + mcr_sb(dst, 106, 101) + mcr_sb(dst, 107, 46) + mcr_sb(dst, 108, 112) + mcr_sb(dst, 109, 121) + mcr_sb(dst, 110, 0) in
+  let z13 = buf_set_u64(dst, 103, 34181816754070633) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 /// Writes NUL-terminated string (shg_put_rel_2) into dst.
 effect(mmap) fn shg_put_rel_2(dst: int) -> int =
@@ -1518,7 +1518,7 @@ effect(mmap) fn shg_put_rel_2(dst: int) -> int =
   let z2 = buf_set_u64(dst, 16, 7596555726650241839) in
   let z3 = buf_set_u64(dst, 24, 8462656716708015717) in
   let z4 = buf_set_u64(dst, 32, 7235440043181241189) in
-  let z5 = mcr_sb(dst, 40, 103) + mcr_sb(dst, 41, 101) + mcr_sb(dst, 42, 46) + mcr_sb(dst, 43, 112) + mcr_sb(dst, 44, 121) + mcr_sb(dst, 45, 0) in
+  let z5 = buf_set_u64(dst, 38, 34181816754070633) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (shg_put_def_3) into dst.
 effect(mmap) fn shg_put_def_3(dst: int) -> int =
@@ -1544,7 +1544,7 @@ effect(mmap) fn shg_put_rel_3(dst: int) -> int =
   let z2 = buf_set_u64(dst, 16, 7810138282958991219) in
   let z3 = buf_set_u64(dst, 24, 8171062853234484585) in
   let z4 = buf_set_u64(dst, 32, 7598243683442582901) in
-  let z5 = mcr_sb(dst, 40, 100) + mcr_sb(dst, 41, 103) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 46) + mcr_sb(dst, 44, 112) + mcr_sb(dst, 45, 121) + mcr_sb(dst, 46, 0) in
+  let z5 = buf_set_u64(dst, 39, 34181816754070633) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (shg_put_def_4) into dst.
 effect(mmap) fn shg_put_def_4(dst: int) -> int =
@@ -1561,7 +1561,7 @@ effect(mmap) fn shg_put_def_4(dst: int) -> int =
   let z10 = buf_set_u64(dst, 80, 8026661800523034223) in
   let z11 = buf_set_u64(dst, 88, 7450480341554259558) in
   let z12 = buf_set_u64(dst, 96, 7164797593622241650) in
-  let z13 = mcr_sb(dst, 104, 46) + mcr_sb(dst, 105, 112) + mcr_sb(dst, 106, 121) + mcr_sb(dst, 107, 0) in
+  let z13 = buf_set_u64(dst, 100, 34181816720980339) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13) & 0;
 /// Writes NUL-terminated string (shg_put_rel_4) into dst.
 effect(mmap) fn shg_put_rel_4(dst: int) -> int =
@@ -1570,7 +1570,7 @@ effect(mmap) fn shg_put_rel_4(dst: int) -> int =
   let z2 = buf_set_u64(dst, 16, 7381228739526942574) in
   let z3 = buf_set_u64(dst, 24, 8243669159157981030) in
   let z4 = buf_set_u64(dst, 32, 3342636816344771937) in
-  let z5 = mcr_sb(dst, 40, 112) + mcr_sb(dst, 41, 121) + mcr_sb(dst, 42, 0) in
+  let z5 = buf_set_u64(dst, 35, 34181816720980339) in
   (z0 + z1 + z2 + z3 + z4 + z5) & 0;
 /// Writes NUL-terminated string (shg_put_def_5) into dst.
 effect(mmap) fn shg_put_def_5(dst: int) -> int =
@@ -1588,7 +1588,7 @@ effect(mmap) fn shg_put_def_5(dst: int) -> int =
   let z11 = buf_set_u64(dst, 88, 6876556179757425509) in
   let z12 = buf_set_u64(dst, 96, 6874294509839999336) in
   let z13 = buf_set_u64(dst, 104, 8083509875917288034) in
-  let z14 = mcr_sb(dst, 112, 121) + mcr_sb(dst, 113, 0) in
+  let z14 = buf_set_u64(dst, 106, 34181816754070633) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + z14) & 0;
 /// Writes NUL-terminated string (shg_put_rel_5) into dst.
 effect(mmap) fn shg_put_rel_5(dst: int) -> int =
@@ -1746,7 +1746,7 @@ effect(mmap) fn rsg_put_def_rt(dst: int) -> int =
   let z8 = buf_set_u64(dst, 64, 7306916047138660467) in
   let z9 = buf_set_u64(dst, 72, 7310012246412718962) in
   let z10 = buf_set_u64(dst, 80, 7883960640454405988) in
-  let z11 = mcr_sb(dst, 88, 101) + mcr_sb(dst, 89, 46) + mcr_sb(dst, 90, 112) + mcr_sb(dst, 91, 121) + mcr_sb(dst, 92, 0) in
+  let z11 = buf_set_u64(dst, 85, 34181816754465140) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
 /// Pure decision helper for --runtime-sweeper-guard (0 if both ok, else 2).
@@ -1895,7 +1895,7 @@ effect(mmap) fn mtg_put_def_script(dst: int) -> int =
   let z8 = buf_set_u64(dst, 64, 7881143652773359201) in
   let z9 = buf_set_u64(dst, 72, 7810777081933292655) in
   let z10 = buf_set_u64(dst, 80, 8083531913662655845) in
-  let z11 = mcr_sb(dst, 88, 121) + mcr_sb(dst, 89, 0) in
+  let z11 = buf_set_u64(dst, 82, 34181817090339941) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 /// Writes NUL-terminated string (mtg_put_def_role) into dst.
 effect(mmap) fn mtg_put_def_role(dst: int) -> int =
@@ -1910,7 +1910,7 @@ effect(mmap) fn mtg_put_def_role(dst: int) -> int =
   let z8 = buf_set_u64(dst, 64, 8241431622962998881) in
   let z9 = buf_set_u64(dst, 72, 7595150838484790383) in
   let z10 = buf_set_u64(dst, 80, 8030879308370310259) in
-  let z11 = mcr_sb(dst, 88, 110) + mcr_sb(dst, 89, 0) in
+  let z11 = buf_set_u64(dst, 82, 31084788931524978) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11) & 0;
 
 /// Pure decision helper for --model-telemetry-guard (0 if both ok, else 2).
