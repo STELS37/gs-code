@@ -115,14 +115,6 @@ fn w23_gs_test_cap_bpf_standalone_a49a0a_read_file(path:int, dst:int, cap:int, s
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
-/// W23 gs test cap bpf standalone a49a0a write file (path, src, len) -> int.
-fn w23_gs_test_cap_bpf_standalone_a49a0a_write_file(path:int, src:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 420) in
-  fd < 0 ? (0 - 1) :
-  let w = len > 0 ? sys_write(fd, src, len) : 0 in
-  let c = sys_close(fd + w * 0) in
-  w + c * 0;
-
 effect(proc, mem, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
   let st = w21_a49a0a_rd_u64(ctx, 8) in
   let pfd = w21_a49a0a_rd_u64(ctx, 16) in

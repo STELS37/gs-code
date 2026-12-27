@@ -833,3 +833,23 @@ fn bslice_read_all_step(acc:int, i:int, st:int) -> int =
   let n = sys_read(fd, dst + acc, chunk) in
   n <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
+
+effect(fs_rw)
+/// [slice] bslice write file. Creates or truncates path (O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0644) and writes len bytes from src. Returns bytes written or -1 on open error.
+fn bslice_write_file(path:int, src:int, len:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131649, 420) in
+  fd < 0 ? (0 - 1) :
+  let w = len > 0 ? sys_write(fd, src, len) : 0 in
+  let c = sys_close(fd + w * 0) in
+  w + c * 0;
+
+effect(read, mmap)
+/// [slice] bslice read pipe 4095 step. Reads from fd at buffer offset 72 into b + 4096 until EOF or 4095 bytes; packs done flag at 65536.
+fn bslice_read_pipe_4095_step(acc:int, k:int, b:int) -> int =
+  let done = acc / 65536 in
+  let total = acc % 65536 in
+  done == 1 || total >= 4095 ? (65536 + total) : (
+    let fd = bslice_get_u32_le(b, 72) in
+    let n = sys_read(fd, b + 4096 + total, 4095 - total) in
+    n <= 0 ? (65536 + total) : (total + n)
+  );

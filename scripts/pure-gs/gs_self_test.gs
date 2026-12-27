@@ -80,21 +80,10 @@ fn read_file_to(path_ptr:int, dst_ptr:int, max_len:int) -> int =
     rn + cl * 0
   );
 
-effect(read, mmap)
-/// Read pipe chunk step.
-fn w22_gs_self_test_cdc19a_read_all_step(acc:int, k:int, b:int) -> int =
-  let done = acc / 65536 in
-  let total = acc % 65536 in
-  done == 1 || total >= 4095 ? (65536 + total) : (
-    let fd = w22_gs_self_test_cdc19a_rd_u32(b, 72) in
-    let n = sys_read(fd, b + 4096 + total, 4095 - total) in
-    n <= 0 ? (65536 + total) : (total + n)
-  );
-
 effect(read)
 /// Drain pipe to buffer.
 fn w22_gs_self_test_cdc19a_read_all_pipe(b:int) -> int =
-  (iterate(w22_gs_self_test_cdc19a_read_all_step, 4096, 0, b)) % 65536;
+  (iterate(bslice_read_pipe_4095_step, 4096, 0, b)) % 65536;
 
 effect(write, mmap)
 /// Write pipe chunk step.

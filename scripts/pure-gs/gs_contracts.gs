@@ -108,21 +108,10 @@ fn w22_gs_contracts_7aea38_p8b(b:int, w8:int, w9:int, w10:int, w11:int) -> int =
 fn w22_gs_contracts_7aea38_pcf(b:int, w12:int, w13:int, w14:int, w15:int) -> int =
   w22_gs_contracts_7aea38_set_i64_w(b, 12, w12) + w22_gs_contracts_7aea38_set_i64_w(b, 13, w13) + w22_gs_contracts_7aea38_set_i64_w(b, 14, w14) + w22_gs_contracts_7aea38_set_i64_w(b, 15, w15);
 
-effect(read, mmap)
-/// Reads one chunk from the child stdout pipe into buffer b until EOF or capacity.
-fn w22_gs_contracts_7aea38_read_all_step(acc:int, k:int, b:int) -> int =
-  let done = acc / 65536 in
-  let total = acc % 65536 in
-  done == 1 || total >= 4095 ? (65536 + total) : (
-    let fd = w22_gs_contracts_7aea38_rd_u32(b, 72) in
-    let n = sys_read(fd, b + 4096 + total, 4095 - total) in
-    n <= 0 ? (65536 + total) : (total + n)
-  );
-
 effect(read)
 /// Drains the child stdout pipe into buffer b and returns total bytes read.
 fn w22_gs_contracts_7aea38_read_all_pipe(b:int) -> int =
-  (iterate(w22_gs_contracts_7aea38_read_all_step, 4096, 0, b)) % 65536;
+  (iterate(bslice_read_pipe_4095_step, 4096, 0, b)) % 65536;
 
 effect(proc, read, write, close, exit_group, mmap)
 /// Spawns a contract target binary via vfork/execve with piped stdin and captures stdout and exit code.

@@ -96,14 +96,6 @@ fn w22_gs_test_gs_symbol_store_0ca9ec_read_file(path:int, dst:int, cap:int, st:i
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
-/// W22 gs test gs symbol store 0ca9ec write file (path, src, len) -> int.
-fn w22_gs_test_gs_symbol_store_0ca9ec_write_file(path:int, src:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 420) in
-  fd < 0 ? (0 - 1) :
-  let w = len > 0 ? sys_write(fd, src, len) : 0 in
-  let c = sys_close(fd + w * 0) in
-  w + c * 0;
-
 effect(proc, fs_ro, fs_rw, mmap) fn run_ctx(ctx:int) -> int =
   let st = ssst_rd_u64(ctx, 8) in
   let pfd = ssst_rd_u64(ctx, 16) in

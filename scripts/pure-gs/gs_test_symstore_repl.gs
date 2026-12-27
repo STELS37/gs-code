@@ -101,14 +101,6 @@ fn w23_gs_test_symstore_repl_d61411_read_file(path:int, dst:int, cap:int, st:int
   let c = sys_close(fd + n * 0) in
   n + c * 0;
 
-/// Writes len bytes from src to file path creating or truncating it.
-fn w23_gs_test_symstore_repl_d61411_write_file(path:int, src:int, len:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131649, 420) in
-  fd < 0 ? (0 - 1) :
-  let w = len > 0 ? sys_write(fd, src, len) : 0 in
-  let c = sys_close(fd + w * 0) in
-  w + c * 0;
-
 effect(proc, fs_ro, fs_rw, mmap)
 /// Executes the configured shell command via vfork/execve and captures output and status.
 fn w21_d61411_run_ctx(ctx:int) -> int =
@@ -308,7 +300,7 @@ fn cas_sync_check(ctx:int, use_have:int, exp_tok:int, exp_len:int, imp_tok:int, 
     let uo = w21_d61411_wr_u64(argv, 0, pool + 82) + w21_d61411_wr_u64(argv, 8, pool + 1280) + w21_d61411_wr_u64(argv, 16, pool + 268) + w21_d61411_wr_u64(argv, 24, pool + 540) + w21_d61411_wr_u64(argv, 32, 0) + w21_d61411_wr_u64(ctx, 64, 0) + w21_d61411_wr_u64(ctx, 72, 0) + w21_d61411_wr_u64(ctx, 88, envp0) in
     let ro = w21_d61411_run_ctx(ctx + uo * 0) in
     let hlen = w21_d61411_rd_u64(ctx, 96 + ro * 0) in
-    w23_gs_test_symstore_repl_d61411_write_file(pool + 1312, out_b, hlen)
+    bslice_write_file(pool + 1312, out_b, hlen)
   ) : 0 in
   let ue = use_have != 0 ? (
     w21_d61411_wr_u64(argv, 0, pool + 82) + w21_d61411_wr_u64(argv, 8, pool + 496) + w21_d61411_wr_u64(argv, 16, pool + 235) + w21_d61411_wr_u64(argv, 24, pool + 1360) + w21_d61411_wr_u64(argv, 32, pool + 1296) + w21_d61411_wr_u64(argv, 40, pool + 1312) + w21_d61411_wr_u64(argv, 48, pool + 533) + w21_d61411_wr_u64(argv, 56, 0) + w21_d61411_wr_u64(ctx, 64, 0) + w21_d61411_wr_u64(ctx, 72, 0) + w21_d61411_wr_u64(ctx, 88, envp0)
@@ -396,7 +388,7 @@ fn main(argc_dummy:int) -> int =
   let ok_reimp = rr == 0 && w21_d61411_has_tok(ctx, pool + 1039, 31) >= 0 ? 1 : 0 in
   let blen = w23_gs_test_symstore_repl_d61411_read_file(pool + 372, b_buf, 65536, st) in
   let flip = buf_set_byte(b_buf, 20, 88) in
-  let wc = w23_gs_test_symstore_repl_d61411_write_file(pool + 407 + flip * 0, b_buf, blen) in
+  let wc = bslice_write_file(pool + 407 + flip * 0, b_buf, blen) in
   let uc2 = w21_d61411_wr_u64(argv, 0, pool + 82) + w21_d61411_wr_u64(argv, 8, pool + 503) + w21_d61411_wr_u64(argv, 16, pool + 301) + w21_d61411_wr_u64(argv, 24, pool + 407) + w21_d61411_wr_u64(argv, 32, 0) in
   let rc = w21_d61411_run_ctx(ctx + (wc + uc2) * 0) in
   let ok_corr = rc == 3 && w21_d61411_has_tok(ctx, pool + 1071, 24) >= 0 ? 1 : 0 in
