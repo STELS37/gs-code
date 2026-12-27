@@ -129,13 +129,13 @@ effect(mmap) fn fg_emit_audit(ob:int, st:int) -> int =
   let u0 = buf_set_u64(ob,0,6072335866479465287)+buf_set_u64(ob,8,5279438402444543839) + buf_set_u64(ob, 10, 2329567465094340419) in
   let u1 = buf_set_u64(ob,18,4427994362201534053) in
   let p1 = fg_wr_dec(ob, 26, buf_u64(st, 0)) in
-  let u2 = buf_set_byte(ob, p1, 32) + buf_set_byte(ob, p1 + 1, 102) + buf_set_byte(ob, p1 + 2, 105) + buf_set_byte(ob, p1 + 3, 108) + buf_set_byte(ob, p1 + 4, 101) + buf_set_byte(ob, p1 + 5, 115) + buf_set_byte(ob, p1 + 6, 61) in
+  let u2 = buf_set_u64(ob, p1, 17296853027087904) in
   let p2 = fg_wr_dec(ob, p1 + 7, buf_u64(st, 8)) in
-  let u3 = buf_set_byte(ob, p2, 32) + buf_set_byte(ob, p2 + 1, 100) + buf_set_byte(ob, p2 + 2, 105) + buf_set_byte(ob, p2 + 3, 114) + buf_set_byte(ob, p2 + 4, 115) + buf_set_byte(ob, p2 + 5, 61) in
+  let u3 = buf_set_u64(ob, p2, 67566050042912) in
   let p3 = fg_wr_dec(ob, p2 + 6, buf_u64(st, 16)) in
   let u4 = buf_set_u64(ob, p3, 7741240723910521632) + buf_set_u64(ob, p3+2, 4428000980594617721) in
   let p4 = fg_wr_dec(ob, p3 + 10, buf_u64(st, 24)) in
-  let u5 = buf_set_byte(ob, p4, 32) + buf_set_byte(ob, p4 + 1, 101) + buf_set_byte(ob, p4 + 2, 108) + buf_set_byte(ob, p4 + 3, 102) + buf_set_byte(ob, p4 + 4, 61) in
+  let u5 = buf_set_u64(ob, p4, 263711384864) in
   let p5 = fg_wr_dec(ob, p4 + 5, buf_u64(st, 32)) in
   let u6 = buf_set_u64(ob, p5, 7810754043763321376) + buf_set_u64(ob, p5+2, 4424342866586463861) in
   let p6 = fg_wr_dec(ob, p5 + 10, buf_u64(st, 40)) in
@@ -548,10 +548,10 @@ effect(mmap, fs_ro) fn fg_proc_step(off:int, i:int, cfg:int) -> int =
       let np = db + off + 19 in let nl = fg_cstr_len(np) in let sc = buf_u64(cfg, 32) in
       let hit = fg_is_num_name(np, nl, sc) == 1 ? (
         let pp = buf_u64(cfg, 40) in let lbuf = buf_u64(cfg, 48) in let path = buf_u64(cfg, 16) in let tlen = buf_u64(cfg, 24) in let suf = buf_u64(cfg, 56) in
-        let _p0 = buf_set_byte(pp, 0, 47) + buf_set_byte(pp, 1, 112) + buf_set_byte(pp, 2, 114) + buf_set_byte(pp, 3, 111) + buf_set_byte(pp, 4, 99) + buf_set_byte(pp, 5, 47) + fg_cp_n(pp + 6, np, nl, sc) in
-        let pl = 6 + nl in let _s1 = buf_set_byte(suf, 0, 47) + buf_set_byte(suf, 1, 99) + buf_set_byte(suf, 2, 119) + buf_set_byte(suf, 3, 100) in let h1 = fg_chk_proc_link(pp + (_p0 & 0), pl, lbuf, path, tlen, suf + (_s1 & 0), 4, sc) in
+        let _p0 = buf_set_u64(pp, 0, 52104118038575) + fg_cp_n(pp + 6, np, nl, sc) in
+        let pl = 6 + nl in let _s1 = buf_set_u64(suf, 0, 1685545775) in let h1 = fg_chk_proc_link(pp + (_p0 & 0), pl, lbuf, path, tlen, suf + (_s1 & 0), 4, sc) in
         let h2 = h1 == 1 ? 1 : (
-          let _s2 = buf_set_byte(suf, 0, 47) + buf_set_byte(suf, 1, 114) + buf_set_byte(suf, 2, 111) + buf_set_byte(suf, 3, 111) + buf_set_byte(suf, 4, 116) in
+          let _s2 = buf_set_u64(suf, 0, 500085781039) in
           fg_chk_proc_link(pp, pl, lbuf, path, tlen, suf + (_s2 & 0), 5, sc)
         ) in
         h2
@@ -3225,9 +3225,9 @@ effect(mmap) fn fg_am_psi_line_parse(buf:int, n:int, ls:int, le:int, vals:int, c
   let is_some = (le - ls >= 5) && (buf_u64(buf, ls) & 1099511627775) == 139140624243 ? 1 : 0 in
   let is_full = (le - ls >= 5) && (buf_u64(buf, ls) & 1099511627775) == 139258000742 ? 1 : 0 in
   is_some == 0 && is_full == 0 ? 0 : (
-    let base = is_some == 1 ? 0 : 24 in let p10 = buf + 0 in let _k0 = buf_set_byte(p10, 65500, 97) + buf_set_byte(p10, 65501, 118) + buf_set_byte(p10, 65502, 103) + buf_set_byte(p10, 65503, 49) + buf_set_byte(p10, 65504, 48) + buf_set_byte(p10, 65505, 61) in
-    let _k1 = buf_set_byte(p10, 65510, 97) + buf_set_byte(p10, 65511, 118) + buf_set_byte(p10, 65512, 103) + buf_set_byte(p10, 65513, 54) + buf_set_byte(p10, 65514, 48) + buf_set_byte(p10, 65515, 61) in
-    let _k2 = buf_set_byte(p10, 65520, 97) + buf_set_byte(p10, 65521, 118) + buf_set_byte(p10, 65522, 103) + buf_set_byte(p10, 65523, 51) + buf_set_byte(p10, 65524, 48) + buf_set_byte(p10, 65525, 48) + buf_set_byte(p10, 65526, 61) in
+    let base = is_some == 1 ? 0 : 24 in let p10 = buf + 0 in let _k0 = buf_set_u64(p10, 65500, 67277196588641) in
+    let _k1 = buf_set_u64(p10, 65510, 67277280474721) in
+    let _k2 = buf_set_u64(p10, 65520, 17222957158332001) in
     let f10 = fg_ugrd_find_sub(buf, le, p10 + 65500, 6, ls, cfg + ((_k0 + _k1 + _k2) & 0)) in let f60 = fg_ugrd_find_sub(buf, le, p10 + 65510, 6, ls, cfg) in let f300 = fg_ugrd_find_sub(buf, le, p10 + 65520, 7, ls, cfg) in
     let e10 = f10 >= 0 ? (let v = fg_am_parse_fp100(buf, le, f10 + 6, cfg) in v < 0 ? 1 : (let _w = buf_set_u64(vals, base + 0, v) in (_w & 0))) : 0 in
     let e60 = f60 >= 0 ? (let v = fg_am_parse_fp100(buf, le, f60 + 6, cfg) in v < 0 ? 1 : (let _w = buf_set_u64(vals, base + 8, v) in (_w & 0))) : 0 in

@@ -178,18 +178,18 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, time, exit_group) 
   let ep = sys_epoll_create1(0) in
   let cs = sfd >= 0 ? sys_close(sfd) : 0 in
   let ce = ep >= 0 ? sys_close(ep) : 0 in
-  let _r1 = (buf_set_byte(req, 0, 82) + buf_set_byte(req, 1, 69) + buf_set_byte(req, 2, 65) + buf_set_byte(req, 3, 68) + buf_set_byte(req, 4, 10)) & 0 in
+  let _r1 = (buf_set_u64(req, 0, 44094801234)) & 0 in
   let c1 = m_classify(req + _r1, 5) in
-  let _r2 = (buf_set_byte(req, 0, 69) + buf_set_byte(req, 1, 88) + buf_set_byte(req, 2, 69) + buf_set_byte(req, 3, 67) + buf_set_byte(req, 4, 10)) & 0 in
+  let _r2 = (buf_set_u64(req, 0, 44078291013)) & 0 in
   let c2 = m_classify(req + _r2, 5) in
-  let _r3 = (buf_set_byte(req, 0, 83) + buf_set_byte(req, 1, 84) + buf_set_byte(req, 2, 65) + buf_set_byte(req, 3, 84) + buf_set_byte(req, 4, 10)) & 0 in
+  let _r3 = (buf_set_u64(req, 0, 44363240531)) & 0 in
   let c3 = m_classify(req + _r3, 5) in
-  let _r4 = (buf_set_byte(req, 0, 82) + buf_set_byte(req, 1, 69) + buf_set_byte(req, 2, 74) + buf_set_byte(req, 3, 10)) & 0 in
+  let _r4 = (buf_set_u64(req, 0, 172639570)) & 0 in
   let c4 = m_classify(req + _r4, 4) in
-  let _r5 = (buf_set_byte(req, 0, 81) + buf_set_byte(req, 1, 85) + buf_set_byte(req, 2, 73) + buf_set_byte(req, 3, 84) + buf_set_byte(req, 4, 10)) & 0 in
+  let _r5 = (buf_set_u64(req, 0, 44363765073)) & 0 in
   let c5 = m_classify(req + _r5, 5) in
   let c6 = m_classify(req, 4001) in
-  let _r7 = (buf_set_byte(req, 0, 66) + buf_set_byte(req, 1, 65) + buf_set_byte(req, 2, 68) + buf_set_byte(req, 3, 10)) & 0 in
+  let _r7 = (buf_set_u64(req, 0, 172245314)) & 0 in
   let c7 = m_classify(req + _r7, 4) in
   let ok = (sp == 0 && sfd >= 0 && ep >= 0 && cs == 0 && ce == 0 &&
             c1 == 1 && c2 == 2 && c3 == 3 && c4 == 4 && c5 == 5 && c6 == 6 && c7 == 0) ? 1 : 0 in

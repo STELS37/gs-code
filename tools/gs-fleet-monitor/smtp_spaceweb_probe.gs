@@ -264,7 +264,7 @@ fn bp_http_probe(mem:int, port:int, timeout_ms:int) -> int =
     let z = buf_set_u64(sa, 0, 0) + buf_set_u64(sa, 8, 0) +
             buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) +
             bp_sb(sa, 2, (port >> 8) & 255) + bp_sb(sa, 3, port & 255) +
-            buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
+            buf_set_u64(sa, 4, 16777343) in
     let cr = sys_connect(fd, sa, 16) in
     let conn_rc = cr == 0 ? 0 : (
       cr == (0 - 115) ? (
@@ -724,7 +724,7 @@ fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
     let z = buf_set_u64(sa, 0, 0) + buf_set_u64(sa, 8, 0) +
             buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) +
             bp_sb(sa, 2, (18086 >> 8) & 255) + bp_sb(sa, 3, 18086 & 255) +
-            buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) + buf_set_u64(tx, 0, 261) + buf_set_byte(rx, 0, 0) + buf_set_byte(rx, 1, 0) in
+            buf_set_u64(sa, 4, 16777343) + buf_set_u64(tx, 0, 261) + buf_set_byte(rx, 0, 0) + buf_set_byte(rx, 1, 0) in
     let cr = sys_connect(fd, sa, 16) in
     let conn_ok = cr == 0 ? 1 : (
       cr == (0 - 115) ? (bp_poll_fd(mem, fd, 4, timeout_ms) > 0 ? 1 : 0) : 0
@@ -764,7 +764,7 @@ fn st_check_marked_egress_tcp(mem:int, timeout_ms:int) -> int =
             buf_set_u64(sa, 0, 0) + buf_set_u64(sa, 8, 0) +
             buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) +
             bp_sb(sa, 2, (443 >> 8) & 255) + bp_sb(sa, 3, 443 & 255) +
-            buf_set_byte(sa, 4, 1) + buf_set_byte(sa, 5, 1) + buf_set_byte(sa, 6, 1) + buf_set_byte(sa, 7, 1) in
+            buf_set_u64(sa, 4, 16843009) in
     let so = sys_setsockopt(fd, 1, 36, opt, 4) in
     so != 0 ? (
       let zc = sys_close(fd) in 0 + ((z + zc) & 0)
@@ -1100,7 +1100,7 @@ fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
     let z = buf_set_u64(sa, 0, 0) + buf_set_u64(sa, 8, 0) +
             buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) +
             bp_sb(sa, 2, (port >> 8) & 255) + bp_sb(sa, 3, port & 255) +
-            buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
+            buf_set_u64(sa, 4, 16777343) in
     let cr = sys_connect(fd, sa, 16) in
     let conn_rc = cr == 0 ? 0 : (
       cr == (0 - 115) ? (
