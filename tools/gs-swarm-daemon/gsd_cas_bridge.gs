@@ -14,16 +14,10 @@ effect(mmap) fn w28_casb_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn w28_casb_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255) & 0;
 
 /// Reads a 64-bit integer at offset o from arena buffer b.
-effect(mmap) fn w28_casb_rd64(b:int, o:int) -> int =
-  w28_casb_ub(b, o) | (w28_casb_ub(b, o + 1) << 8) | (w28_casb_ub(b, o + 2) << 16) | (w28_casb_ub(b, o + 3) << 24) |
-  (w28_casb_ub(b, o + 4) << 32) | (w28_casb_ub(b, o + 5) << 40) | (w28_casb_ub(b, o + 6) << 48) | (w28_casb_ub(b, o + 7) << 56);
+effect(mmap) fn w28_casb_rd64(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Writes a 64-bit integer v at offset o in arena buffer b.
-effect(mmap) fn w28_casb_wr64(b:int, o:int, v:int) -> int =
-  (w28_casb_sb(b, o, v & 255) + w28_casb_sb(b, o + 1, (v >> 8) & 255) +
-   w28_casb_sb(b, o + 2, (v >> 16) & 255) + w28_casb_sb(b, o + 3, (v >> 24) & 255) +
-   w28_casb_sb(b, o + 4, (v >> 32) & 255) + w28_casb_sb(b, o + 5, (v >> 40) & 255) +
-   w28_casb_sb(b, o + 6, (v >> 48) & 255) + w28_casb_sb(b, o + 7, (v >> 56) & 255)) & 0;
+effect(mmap) fn w28_casb_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Applies a 64-bit SplitMix-style mixing function to value x.
 effect(mmap) fn w28_casb_mix64(x:int) -> int =
@@ -38,22 +32,16 @@ effect(mmap) fn auth_tag(key:int, chal:int, val:int) -> int = w28_casb_mix64(w28
 
 /// Writes the default gsd-ipc Unix socket path literal into dst.
 effect(mmap) fn write_sock_path(dst:int) -> int =
-  let a = w28_casb_sb(dst, 0, 47) + w28_casb_sb(dst, 1, 114) + w28_casb_sb(dst, 2, 117) + w28_casb_sb(dst, 3, 110) in
-  let b = w28_casb_sb(dst, 4, 47) + w28_casb_sb(dst, 5, 103) + w28_casb_sb(dst, 6, 115) + w28_casb_sb(dst, 7, 100) in
-  let c = w28_casb_sb(dst, 8, 47) + w28_casb_sb(dst, 9, 103) + w28_casb_sb(dst, 10, 115) + w28_casb_sb(dst, 11, 100) in
-  let d = w28_casb_sb(dst, 12, 46) + w28_casb_sb(dst, 13, 115) + w28_casb_sb(dst, 14, 111) + w28_casb_sb(dst, 15, 99) in
+  let a = buf_set_u64(dst, 0, 7238242479528833583) + buf_set_u64(dst, 8, 7165072175260722991) in
   let e = w28_casb_sb(dst, 16, 107) + w28_casb_sb(dst, 17, 0) in
-  17 + ((a + b + c + d + e) & 0);
+  17 + ((a + e) & 0);
 
 /// Writes the default cluster auth key path literal into dst.
 effect(mmap) fn write_key_path(dst:int) -> int =
-  let a = w28_casb_sb(dst, 0, 47) + w28_casb_sb(dst, 1, 118) + w28_casb_sb(dst, 2, 97) + w28_casb_sb(dst, 3, 114) in
-  let b = w28_casb_sb(dst, 4, 47) + w28_casb_sb(dst, 5, 108) + w28_casb_sb(dst, 6, 105) + w28_casb_sb(dst, 7, 98) in
-  let c = w28_casb_sb(dst, 8, 47) + w28_casb_sb(dst, 9, 103) + w28_casb_sb(dst, 10, 115) + w28_casb_sb(dst, 11, 100) in
-  let d = w28_casb_sb(dst, 12, 47) + w28_casb_sb(dst, 13, 97) + w28_casb_sb(dst, 14, 117) + w28_casb_sb(dst, 15, 116) in
+  let a = buf_set_u64(dst, 0, 7091318039309809199) + buf_set_u64(dst, 8, 8391720336851429167) in
   let e = w28_casb_sb(dst, 16, 104) + w28_casb_sb(dst, 17, 46) + w28_casb_sb(dst, 18, 107) + w28_casb_sb(dst, 19, 101) in
   let f = w28_casb_sb(dst, 20, 121) + w28_casb_sb(dst, 21, 0) in
-  21 + ((a + b + c + d + e + f) & 0);
+  21 + ((a + e + f) & 0);
 
 /// Reads monotonic clock time in microseconds using timespec buffer ts.
 effect(mmap, time, clock_gettime) fn w28_casb_now_us(ts:int) -> int =
@@ -738,20 +726,16 @@ effect(mmap, net_unix, socket, connect, fs_ro, read, write, close, time, clock_g
           let p1 = w28_casb_append_dec(mem, o, p0, aseq) in
           let u1 = w28_casb_sb(o, p1, 32) + w28_casb_sb(o, p1 + 1, 116) + w28_casb_sb(o, p1 + 2, 104) + w28_casb_sb(o, p1 + 3, 61) in
           let p2 = w28_casb_append_hex16(mem, o, p1 + 4 + (u1 & 0), ath) in
-          let u2 = w28_casb_sb(o, p2, 32) + w28_casb_sb(o, p2 + 1, 97) + w28_casb_sb(o, p2 + 2, 118) + w28_casb_sb(o, p2 + 3, 103) +
-                   w28_casb_sb(o, p2 + 4, 95) + w28_casb_sb(o, p2 + 5, 117) + w28_casb_sb(o, p2 + 6, 115) + w28_casb_sb(o, p2 + 7, 61) in
+          let u2 = buf_set_u64(o, p2, 4428011911253483808) in
           let p3 = w28_casb_append_dec(mem, o, p2 + 8 + (u2 & 0), avg) in
-          let u3 = w28_casb_sb(o, p3, 32) + w28_casb_sb(o, p3 + 1, 109) + w28_casb_sb(o, p3 + 2, 105) + w28_casb_sb(o, p3 + 3, 110) +
-                   w28_casb_sb(o, p3 + 4, 95) + w28_casb_sb(o, p3 + 5, 117) + w28_casb_sb(o, p3 + 6, 115) + w28_casb_sb(o, p3 + 7, 61) in
+          let u3 = buf_set_u64(o, p3, 4428011911370075424) in
           let p4 = w28_casb_append_dec(mem, o, p3 + 8 + (u3 & 0), mn) in
-          let u4 = w28_casb_sb(o, p4, 32) + w28_casb_sb(o, p4 + 1, 109) + w28_casb_sb(o, p4 + 2, 97) + w28_casb_sb(o, p4 + 3, 120) +
-                   w28_casb_sb(o, p4 + 4, 95) + w28_casb_sb(o, p4 + 5, 117) + w28_casb_sb(o, p4 + 6, 115) + w28_casb_sb(o, p4 + 7, 61) in
+          let u4 = buf_set_u64(o, p4, 4428011911537323296) in
           let p5 = w28_casb_append_dec(mem, o, p4 + 8 + (u4 & 0), mx) in
           let u5 = w28_casb_sb(o, p5, 32) + w28_casb_sb(o, p5 + 1, 115) + w28_casb_sb(o, p5 + 2, 116) + w28_casb_sb(o, p5 + 3, 97) +
                    w28_casb_sb(o, p5 + 4, 109) + w28_casb_sb(o, p5 + 5, 112) + w28_casb_sb(o, p5 + 6, 61) in
           let p6 = w28_casb_append_hex16(mem, o, p5 + 7 + (u5 & 0), stamp) in
-          let u6 = w28_casb_sb(o, p6, 32) + w28_casb_sb(o, p6 + 1, 98) + w28_casb_sb(o, p6 + 2, 97) + w28_casb_sb(o, p6 + 3, 100) +
-                   w28_casb_sb(o, p6 + 4, 95) + w28_casb_sb(o, p6 + 5, 109) + w28_casb_sb(o, p6 + 6, 97) + w28_casb_sb(o, p6 + 7, 99) +
+          let u6 = buf_set_u64(o, p6, 7161125138969223712) +
                    w28_casb_sb(o, p6 + 8, 95) + w28_casb_sb(o, p6 + 9, 114) + w28_casb_sb(o, p6 + 10, 101) + w28_casb_sb(o, p6 + 11, 106) +
                    w28_casb_sb(o, p6 + 12, 61) + w28_casb_sb(o, p6 + 13, 49) + w28_casb_sb(o, p6 + 14, 10) in
           let w = sys_write(1, o, p6 + 15 + (u6 & 0)) in
