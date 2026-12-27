@@ -49,7 +49,7 @@ effect(mmap) fn s_def_dir(p:int) -> int = (rr_s64(p, 0, 8608480258408150575) + r
 /// Write literal string "s def dir len" into the arena buffer.
 fn s_def_dir_len() -> int = 17;
 /// Write literal string "s flag dir" into the arena buffer.
-effect(mmap) fn s_flag_dir(p:int) -> int = (rr_sb(p,0,45) + rr_sb(p,1,45) + rr_sb(p,2,100) + rr_sb(p,3,105) + rr_sb(p,4,114) + rr_sb(p,5,0)) & 0;
+effect(mmap) fn s_flag_dir(p:int) -> int = (bslice_put_u32_le(p, 0, 1768172845) + rr_sb(p, 4, 114) + rr_sb(p, 5, 0)) & 0;
 /// Write literal string "s flag dir len" into the arena buffer.
 fn s_flag_dir_len() -> int = 5;
 /// Write literal string "s flag st" into the arena buffer.
@@ -228,7 +228,7 @@ effect(mmap) fn ms_flag_ret_st(p:int) -> int = (rr_s64(p, 0, 3273677633290579245
 fn ms_flag_ret_st_len() -> int = 35;
 
 /// Helper function ms_flag_root handling ms flag root.
-effect(mmap) fn ms_flag_root(p:int) -> int = (rr_sb(p,0,45) + rr_sb(p,1,45) + rr_sb(p,2,114) + rr_sb(p,3,111) + rr_sb(p,4,111) + rr_sb(p,5,116) + rr_sb(p,6,0)) & 0;
+effect(mmap) fn ms_flag_root(p:int) -> int = (bslice_put_u32_le(p, 0, 1869753645) + rr_sb(p, 4, 111) + rr_sb(p, 5, 116) + rr_sb(p, 6, 0)) & 0;
 /// Helper function ms_flag_root_len handling ms flag root len.
 fn ms_flag_root_len() -> int = 6;
 
@@ -283,17 +283,17 @@ effect(mmap) fn ms_canary_pfx(p:int) -> int = (rr_s64(p, 0, 3270855156759293537)
 fn ms_canary_pfx_len() -> int = 29;
 
 /// Helper function ms_json_ext handling ms json ext.
-effect(mmap) fn ms_json_ext(p:int) -> int = (rr_sb(p,0,46) + rr_sb(p,1,106) + rr_sb(p,2,115) + rr_sb(p,3,111) + rr_sb(p,4,110) + rr_sb(p,5,0)) & 0;
+effect(mmap) fn ms_json_ext(p:int) -> int = (bslice_put_u32_le(p, 0, 1869834798) + rr_sb(p, 4, 110) + rr_sb(p, 5, 0)) & 0;
 /// Helper function ms_json_ext_len handling ms json ext len.
 fn ms_json_ext_len() -> int = 5;
 
 /// Helper function ms_apk_ext handling ms apk ext.
-effect(mmap) fn ms_apk_ext(p:int) -> int = (rr_sb(p,0,46) + rr_sb(p,1,97) + rr_sb(p,2,112) + rr_sb(p,3,107) + rr_sb(p,4,0)) & 0;
+effect(mmap) fn ms_apk_ext(p:int) -> int = (bslice_put_u32_le(p, 0, 1802527022) + rr_sb(p, 4, 0)) & 0;
 /// Helper function ms_apk_ext_len handling ms apk ext len.
 fn ms_apk_ext_len() -> int = 4;
 
 /// Helper function ms_dex_ext handling ms dex ext.
-effect(mmap) fn ms_dex_ext(p:int) -> int = (rr_sb(p,0,46) + rr_sb(p,1,100) + rr_sb(p,2,101) + rr_sb(p,3,120) + rr_sb(p,4,0)) & 0;
+effect(mmap) fn ms_dex_ext(p:int) -> int = (bslice_put_u32_le(p, 0, 2019910702) + rr_sb(p, 4, 0)) & 0;
 /// Helper function ms_dex_ext_len handling ms dex ext len.
 fn ms_dex_ext_len() -> int = 4;
 
@@ -308,17 +308,17 @@ effect(mmap) fn ms_k_art_sha(p:int) -> int = (rr_s64(p, 0, 7161117485607051554) 
 fn ms_k_art_sha_len() -> int = 17;
 
 /// Helper function ms_k_url handling ms k url.
-effect(mmap) fn ms_k_url(p:int) -> int = (rr_sb(p,0,34) + rr_sb(p,1,117) + rr_sb(p,2,114) + rr_sb(p,3,108) + rr_sb(p,4,34) + rr_sb(p,5,0)) & 0;
+effect(mmap) fn ms_k_url(p:int) -> int = (bslice_put_u32_le(p, 0, 1819440418) + rr_sb(p, 4, 34) + rr_sb(p, 5, 0)) & 0;
 /// Helper function ms_k_url_len handling ms k url len.
 fn ms_k_url_len() -> int = 5;
 
 /// Helper function ms_k_name handling ms k name.
-effect(mmap) fn ms_k_name(p:int) -> int = (rr_sb(p,0,34) + rr_sb(p,1,110) + rr_sb(p,2,97) + rr_sb(p,3,109) + rr_sb(p,4,101) + rr_sb(p,5,34) + rr_sb(p,6,0)) & 0;
+effect(mmap) fn ms_k_name(p:int) -> int = (bslice_put_u32_le(p, 0, 1835101730) + rr_sb(p, 4, 101) + rr_sb(p, 5, 34) + rr_sb(p, 6, 0)) & 0;
 /// Helper function ms_k_name_len handling ms k name len.
 fn ms_k_name_len() -> int = 6;
 
 /// Helper function ms_k_size handling ms k size.
-effect(mmap) fn ms_k_size(p:int) -> int = (rr_sb(p,0,34) + rr_sb(p,1,115) + rr_sb(p,2,105) + rr_sb(p,3,122) + rr_sb(p,4,101) + rr_sb(p,5,34) + rr_sb(p,6,0)) & 0;
+effect(mmap) fn ms_k_size(p:int) -> int = (bslice_put_u32_le(p, 0, 2053731106) + rr_sb(p, 4, 101) + rr_sb(p, 5, 34) + rr_sb(p, 6, 0)) & 0;
 /// Helper function ms_k_size_len handling ms k size len.
 fn ms_k_size_len() -> int = 6;
 
@@ -338,12 +338,12 @@ effect(mmap) fn ms_k_sha256(p:int) -> int = (rr_s64(p, 0, 2465216336530797346) +
 fn ms_k_sha256_len() -> int = 8;
 
 /// Helper function ms_k_href handling ms k href.
-effect(mmap) fn ms_k_href(p:int) -> int = (rr_sb(p,0,104) + rr_sb(p,1,114) + rr_sb(p,2,101) + rr_sb(p,3,102) + rr_sb(p,4,61) + rr_sb(p,5,0)) & 0;
+effect(mmap) fn ms_k_href(p:int) -> int = (bslice_put_u32_le(p, 0, 1717924456) + rr_sb(p, 4, 61) + rr_sb(p, 5, 0)) & 0;
 /// Helper function ms_k_href_len handling ms k href len.
 fn ms_k_href_len() -> int = 5;
 
 /// Helper function ms_k_src handling ms k src.
-effect(mmap) fn ms_k_src(p:int) -> int = (rr_sb(p,0,115) + rr_sb(p,1,114) + rr_sb(p,2,99) + rr_sb(p,3,61) + rr_sb(p,4,0)) & 0;
+effect(mmap) fn ms_k_src(p:int) -> int = (bslice_put_u32_le(p, 0, 1029927539) + rr_sb(p, 4, 0)) & 0;
 /// Helper function ms_k_src_len handling ms k src len.
 fn ms_k_src_len() -> int = 4;
 
