@@ -1979,6 +1979,424 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_guard(argc:int)
   ) : (ptg_fail_id(10) + _lp)
   ));
 
+/// Match CLI flag --myvpn-transit-monitor.
+effect(mmap) fn p1_eq_flag_mtm(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==109 && tr_ub(p,3)==121 && tr_ub(p,4)==118 && tr_ub(p,5)==112 && tr_ub(p,6)==110 && tr_ub(p,7)==45 && tr_ub(p,8)==116 && tr_ub(p,9)==114 && tr_ub(p,10)==97 && tr_ub(p,11)==110 && tr_ub(p,12)==115 && tr_ub(p,13)==105 && tr_ub(p,14)==116 && tr_ub(p,15)==45 && tr_ub(p,16)==109 && tr_ub(p,17)==111 && tr_ub(p,18)==110 && tr_ub(p,19)==105 && tr_ub(p,20)==116 && tr_ub(p,21)==111 && tr_ub(p,22)==114 && tr_ub(p,23)==0) ? 1 : 0;
+
+/// Match CLI flag --myvpn-transit-monitor-selftest.
+effect(mmap) fn p1_eq_flag_mtm_st(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==109 && tr_ub(p,3)==121 && tr_ub(p,4)==118 && tr_ub(p,5)==112 && tr_ub(p,6)==110 && tr_ub(p,7)==45 && tr_ub(p,8)==116 && tr_ub(p,9)==114 && tr_ub(p,10)==97 && tr_ub(p,11)==110 && tr_ub(p,12)==115 && tr_ub(p,13)==105 && tr_ub(p,14)==116 && tr_ub(p,15)==45 && tr_ub(p,16)==109 && tr_ub(p,17)==111 && tr_ub(p,18)==110 && tr_ub(p,19)==105 && tr_ub(p,20)==116 && tr_ub(p,21)==111 && tr_ub(p,22)==114 && tr_ub(p,23)==45 && tr_ub(p,24)==115 && tr_ub(p,25)==101 && tr_ub(p,26)==108 && tr_ub(p,27)==102 && tr_ub(p,28)==116 && tr_ub(p,29)==101 && tr_ub(p,30)==115 && tr_ub(p,31)==116 && tr_ub(p,32)==0) ? 1 : 0;
+
+/// Match CLI flag --omniroute-cc-lenec-watchdog.
+effect(mmap) fn p1_eq_flag_ocw(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==111 && tr_ub(p,3)==109 && tr_ub(p,4)==110 && tr_ub(p,5)==105 && tr_ub(p,6)==114 && tr_ub(p,7)==111 && tr_ub(p,8)==117 && tr_ub(p,9)==116 && tr_ub(p,10)==101 && tr_ub(p,11)==45 && tr_ub(p,12)==99 && tr_ub(p,13)==99 && tr_ub(p,14)==45 && tr_ub(p,15)==108 && tr_ub(p,16)==101 && tr_ub(p,17)==110 && tr_ub(p,18)==101 && tr_ub(p,19)==99 && tr_ub(p,20)==45 && tr_ub(p,21)==119 && tr_ub(p,22)==97 && tr_ub(p,23)==116 && tr_ub(p,24)==99 && tr_ub(p,25)==104 && tr_ub(p,26)==100 && tr_ub(p,27)==111 && tr_ub(p,28)==103 && tr_ub(p,29)==0) ? 1 : 0;
+
+/// Match CLI flag --omniroute-cc-lenec-watchdog-selftest.
+effect(mmap) fn p1_eq_flag_ocw_st(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==111 && tr_ub(p,3)==109 && tr_ub(p,4)==110 && tr_ub(p,5)==105 && tr_ub(p,6)==114 && tr_ub(p,7)==111 && tr_ub(p,8)==117 && tr_ub(p,9)==116 && tr_ub(p,10)==101 && tr_ub(p,11)==45 && tr_ub(p,12)==99 && tr_ub(p,13)==99 && tr_ub(p,14)==45 && tr_ub(p,15)==108 && tr_ub(p,16)==101 && tr_ub(p,17)==110 && tr_ub(p,18)==101 && tr_ub(p,19)==99 && tr_ub(p,20)==45 && tr_ub(p,21)==119 && tr_ub(p,22)==97 && tr_ub(p,23)==116 && tr_ub(p,24)==99 && tr_ub(p,25)==104 && tr_ub(p,26)==100 && tr_ub(p,27)==111 && tr_ub(p,28)==103 && tr_ub(p,29)==45 && tr_ub(p,30)==115 && tr_ub(p,31)==101 && tr_ub(p,32)==108 && tr_ub(p,33)==102 && tr_ub(p,34)==116 && tr_ub(p,35)==101 && tr_ub(p,36)==115 && tr_ub(p,37)==116 && tr_ub(p,38)==0) ? 1 : 0;
+
+/// Match CLI flag --omniroute-provider-limits-refresh.
+effect(mmap) fn p1_eq_flag_opl(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==111 && tr_ub(p,3)==109 && tr_ub(p,4)==110 && tr_ub(p,5)==105 && tr_ub(p,6)==114 && tr_ub(p,7)==111 && tr_ub(p,8)==117 && tr_ub(p,9)==116 && tr_ub(p,10)==101 && tr_ub(p,11)==45 && tr_ub(p,12)==112 && tr_ub(p,13)==114 && tr_ub(p,14)==111 && tr_ub(p,15)==118 && tr_ub(p,16)==105 && tr_ub(p,17)==100 && tr_ub(p,18)==101 && tr_ub(p,19)==114 && tr_ub(p,20)==45 && tr_ub(p,21)==108 && tr_ub(p,22)==105 && tr_ub(p,23)==109 && tr_ub(p,24)==105 && tr_ub(p,25)==116 && tr_ub(p,26)==115 && tr_ub(p,27)==45 && tr_ub(p,28)==114 && tr_ub(p,29)==101 && tr_ub(p,30)==102 && tr_ub(p,31)==114 && tr_ub(p,32)==101 && tr_ub(p,33)==115 && tr_ub(p,34)==104 && tr_ub(p,35)==0) ? 1 : 0;
+
+/// Match CLI flag --omniroute-provider-limits-refresh-selftest.
+effect(mmap) fn p1_eq_flag_opl_st(p:int) -> int = (tr_ub(p,0)==45 && tr_ub(p,1)==45 && tr_ub(p,2)==111 && tr_ub(p,3)==109 && tr_ub(p,4)==110 && tr_ub(p,5)==105 && tr_ub(p,6)==114 && tr_ub(p,7)==111 && tr_ub(p,8)==117 && tr_ub(p,9)==116 && tr_ub(p,10)==101 && tr_ub(p,11)==45 && tr_ub(p,12)==112 && tr_ub(p,13)==114 && tr_ub(p,14)==111 && tr_ub(p,15)==118 && tr_ub(p,16)==105 && tr_ub(p,17)==100 && tr_ub(p,18)==101 && tr_ub(p,19)==114 && tr_ub(p,20)==45 && tr_ub(p,21)==108 && tr_ub(p,22)==105 && tr_ub(p,23)==109 && tr_ub(p,24)==105 && tr_ub(p,25)==116 && tr_ub(p,26)==115 && tr_ub(p,27)==45 && tr_ub(p,28)==114 && tr_ub(p,29)==101 && tr_ub(p,30)==102 && tr_ub(p,31)==114 && tr_ub(p,32)==101 && tr_ub(p,33)==115 && tr_ub(p,34)==104 && tr_ub(p,35)==45 && tr_ub(p,36)==115 && tr_ub(p,37)==101 && tr_ub(p,38)==108 && tr_ub(p,39)==102 && tr_ub(p,40)==116 && tr_ub(p,41)==101 && tr_ub(p,42)==115 && tr_ub(p,43)==116 && tr_ub(p,44)==0) ? 1 : 0;
+
+/// Write /etc/myvpn/transit.json path.
+effect(mmap) fn p1_s_mtm_cfg(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,101) + tr_sb(d,2,116) + tr_sb(d,3,99) + tr_sb(d,4,47) + tr_sb(d,5,109) + tr_sb(d,6,121) + tr_sb(d,7,118) + tr_sb(d,8,112) + tr_sb(d,9,110) + tr_sb(d,10,47) + tr_sb(d,11,116) + tr_sb(d,12,114) + tr_sb(d,13,97) + tr_sb(d,14,110) + tr_sb(d,15,115) + tr_sb(d,16,105) + tr_sb(d,17,116) + tr_sb(d,18,46) + tr_sb(d,19,106) + tr_sb(d,20,115) + tr_sb(d,21,111) + tr_sb(d,22,110) + tr_sb(d,23,0) + (24 & 0);
+
+/// Write /run/myvpn-transit/streak path.
+effect(mmap) fn p1_s_mtm_streak(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,114) + tr_sb(d,2,117) + tr_sb(d,3,110) + tr_sb(d,4,47) + tr_sb(d,5,109) + tr_sb(d,6,121) + tr_sb(d,7,118) + tr_sb(d,8,112) + tr_sb(d,9,110) + tr_sb(d,10,45) + tr_sb(d,11,116) + tr_sb(d,12,114) + tr_sb(d,13,97) + tr_sb(d,14,110) + tr_sb(d,15,115) + tr_sb(d,16,105) + tr_sb(d,17,116) + tr_sb(d,18,47) + tr_sb(d,19,115) + tr_sb(d,20,116) + tr_sb(d,21,114) + tr_sb(d,22,101) + tr_sb(d,23,97) + tr_sb(d,24,107) + tr_sb(d,25,0) + (26 & 0);
+
+/// Write /run/myvpn-transit/last_rotate path.
+effect(mmap) fn p1_s_mtm_last(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,114) + tr_sb(d,2,117) + tr_sb(d,3,110) + tr_sb(d,4,47) + tr_sb(d,5,109) + tr_sb(d,6,121) + tr_sb(d,7,118) + tr_sb(d,8,112) + tr_sb(d,9,110) + tr_sb(d,10,45) + tr_sb(d,11,116) + tr_sb(d,12,114) + tr_sb(d,13,97) + tr_sb(d,14,110) + tr_sb(d,15,115) + tr_sb(d,16,105) + tr_sb(d,17,116) + tr_sb(d,18,47) + tr_sb(d,19,108) + tr_sb(d,20,97) + tr_sb(d,21,115) + tr_sb(d,22,116) + tr_sb(d,23,95) + tr_sb(d,24,114) + tr_sb(d,25,111) + tr_sb(d,26,116) + tr_sb(d,27,97) + tr_sb(d,28,116) + tr_sb(d,29,101) + tr_sb(d,30,0) + (31 & 0);
+
+/// Write JSON key transit_port.
+effect(mmap) fn p1_s_k_tport(d:int) -> int = tr_sb(d,0,34) + tr_sb(d,1,116) + tr_sb(d,2,114) + tr_sb(d,3,97) + tr_sb(d,4,110) + tr_sb(d,5,115) + tr_sb(d,6,105) + tr_sb(d,7,116) + tr_sb(d,8,95) + tr_sb(d,9,112) + tr_sb(d,10,111) + tr_sb(d,11,114) + tr_sb(d,12,116) + tr_sb(d,13,34) + (14 & 0);
+
+/// Write JSON key auto_rotate.
+effect(mmap) fn p1_s_k_arot(d:int) -> int = tr_sb(d,0,34) + tr_sb(d,1,97) + tr_sb(d,2,117) + tr_sb(d,3,116) + tr_sb(d,4,111) + tr_sb(d,5,95) + tr_sb(d,6,114) + tr_sb(d,7,111) + tr_sb(d,8,116) + tr_sb(d,9,97) + tr_sb(d,10,116) + tr_sb(d,11,101) + tr_sb(d,12,34) + (13 & 0);
+
+/// Write JSON literal true.
+effect(mmap) fn p1_s_k_true(d:int) -> int = tr_sb(d,0,116) + tr_sb(d,1,114) + tr_sb(d,2,117) + tr_sb(d,3,101) + (4 & 0);
+
+/// Write JSON enabled true with space.
+effect(mmap) fn p1_s_k_en1(d:int) -> int = tr_sb(d,0,34) + tr_sb(d,1,101) + tr_sb(d,2,110) + tr_sb(d,3,97) + tr_sb(d,4,98) + tr_sb(d,5,108) + tr_sb(d,6,101) + tr_sb(d,7,100) + tr_sb(d,8,34) + tr_sb(d,9,58) + tr_sb(d,10,32) + tr_sb(d,11,116) + tr_sb(d,12,114) + tr_sb(d,13,117) + tr_sb(d,14,101) + (15 & 0);
+
+/// Write JSON enabled true compact.
+effect(mmap) fn p1_s_k_en2(d:int) -> int = tr_sb(d,0,34) + tr_sb(d,1,101) + tr_sb(d,2,110) + tr_sb(d,3,97) + tr_sb(d,4,98) + tr_sb(d,5,108) + tr_sb(d,6,101) + tr_sb(d,7,100) + tr_sb(d,8,34) + tr_sb(d,9,58) + tr_sb(d,10,116) + tr_sb(d,11,114) + tr_sb(d,12,117) + tr_sb(d,13,101) + (14 & 0);
+
+/// Write JSON transport plain with space.
+effect(mmap) fn p1_s_k_pl1(d:int) -> int = tr_sb(d,0,34) + tr_sb(d,1,116) + tr_sb(d,2,114) + tr_sb(d,3,97) + tr_sb(d,4,110) + tr_sb(d,5,115) + tr_sb(d,6,112) + tr_sb(d,7,111) + tr_sb(d,8,114) + tr_sb(d,9,116) + tr_sb(d,10,34) + tr_sb(d,11,58) + tr_sb(d,12,32) + tr_sb(d,13,34) + tr_sb(d,14,112) + tr_sb(d,15,108) + tr_sb(d,16,97) + tr_sb(d,17,105) + tr_sb(d,18,110) + tr_sb(d,19,34) + (20 & 0);
+
+/// Write JSON transport plain compact.
+effect(mmap) fn p1_s_k_pl2(d:int) -> int = tr_sb(d,0,34) + tr_sb(d,1,116) + tr_sb(d,2,114) + tr_sb(d,3,97) + tr_sb(d,4,110) + tr_sb(d,5,115) + tr_sb(d,6,112) + tr_sb(d,7,111) + tr_sb(d,8,114) + tr_sb(d,9,116) + tr_sb(d,10,34) + tr_sb(d,11,58) + tr_sb(d,12,34) + tr_sb(d,13,112) + tr_sb(d,14,108) + tr_sb(d,15,97) + tr_sb(d,16,105) + tr_sb(d,17,110) + tr_sb(d,18,34) + (19 & 0);
+
+/// Write synthetic transit.json fixture.
+effect(mmap) fn p1_s_mtm_sample(d:int) -> int = tr_sb(d,0,123) + tr_sb(d,1,34) + tr_sb(d,2,116) + tr_sb(d,3,114) + tr_sb(d,4,97) + tr_sb(d,5,110) + tr_sb(d,6,115) + tr_sb(d,7,105) + tr_sb(d,8,116) + tr_sb(d,9,95) + tr_sb(d,10,112) + tr_sb(d,11,111) + tr_sb(d,12,114) + tr_sb(d,13,116) + tr_sb(d,14,34) + tr_sb(d,15,58) + tr_sb(d,16,32) + tr_sb(d,17,53) + tr_sb(d,18,49) + tr_sb(d,19,56) + tr_sb(d,20,50) + tr_sb(d,21,48) + tr_sb(d,22,44) + tr_sb(d,23,32) + tr_sb(d,24,34) + tr_sb(d,25,97) + tr_sb(d,26,117) + tr_sb(d,27,116) + tr_sb(d,28,111) + tr_sb(d,29,95) + tr_sb(d,30,114) + tr_sb(d,31,111) + tr_sb(d,32,116) + tr_sb(d,33,97) + tr_sb(d,34,116) + tr_sb(d,35,101) + tr_sb(d,36,34) + tr_sb(d,37,58) + tr_sb(d,38,32) + tr_sb(d,39,116) + tr_sb(d,40,114) + tr_sb(d,41,117) + tr_sb(d,42,101) + tr_sb(d,43,44) + tr_sb(d,44,32) + tr_sb(d,45,34) + tr_sb(d,46,115) + tr_sb(d,47,101) + tr_sb(d,48,114) + tr_sb(d,49,118) + tr_sb(d,50,101) + tr_sb(d,51,114) + tr_sb(d,52,115) + tr_sb(d,53,34) + tr_sb(d,54,58) + tr_sb(d,55,32) + tr_sb(d,56,91) + tr_sb(d,57,123) + tr_sb(d,58,34) + tr_sb(d,59,101) + tr_sb(d,60,110) + tr_sb(d,61,97) + tr_sb(d,62,98) + tr_sb(d,63,108) + tr_sb(d,64,101) + tr_sb(d,65,100) + tr_sb(d,66,34) + tr_sb(d,67,58) + tr_sb(d,68,32) + tr_sb(d,69,116) + tr_sb(d,70,114) + tr_sb(d,71,117) + tr_sb(d,72,101) + tr_sb(d,73,44) + tr_sb(d,74,32) + tr_sb(d,75,34) + tr_sb(d,76,116) + tr_sb(d,77,114) + tr_sb(d,78,97) + tr_sb(d,79,110) + tr_sb(d,80,115) + tr_sb(d,81,112) + tr_sb(d,82,111) + tr_sb(d,83,114) + tr_sb(d,84,116) + tr_sb(d,85,34) + tr_sb(d,86,58) + tr_sb(d,87,32) + tr_sb(d,88,34) + tr_sb(d,89,112) + tr_sb(d,90,108) + tr_sb(d,91,97) + tr_sb(d,92,105) + tr_sb(d,93,110) + tr_sb(d,94,34) + tr_sb(d,95,125) + tr_sb(d,96,44) + tr_sb(d,97,32) + tr_sb(d,98,123) + tr_sb(d,99,34) + tr_sb(d,100,101) + tr_sb(d,101,110) + tr_sb(d,102,97) + tr_sb(d,103,98) + tr_sb(d,104,108) + tr_sb(d,105,101) + tr_sb(d,106,100) + tr_sb(d,107,34) + tr_sb(d,108,58) + tr_sb(d,109,32) + tr_sb(d,110,116) + tr_sb(d,111,114) + tr_sb(d,112,117) + tr_sb(d,113,101) + tr_sb(d,114,44) + tr_sb(d,115,32) + tr_sb(d,116,34) + tr_sb(d,117,116) + tr_sb(d,118,114) + tr_sb(d,119,97) + tr_sb(d,120,110) + tr_sb(d,121,115) + tr_sb(d,122,112) + tr_sb(d,123,111) + tr_sb(d,124,114) + tr_sb(d,125,116) + tr_sb(d,126,34) + tr_sb(d,127,58) + tr_sb(d,128,32) + tr_sb(d,129,34) + tr_sb(d,130,119) + tr_sb(d,131,97) + tr_sb(d,132,114) + tr_sb(d,133,112) + tr_sb(d,134,34) + tr_sb(d,135,125) + tr_sb(d,136,93) + tr_sb(d,137,125) + (138 & 0);
+
+/// Write OmniRoute sqlite path.
+effect(mmap) fn p1_s_ocw_db(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,118) + tr_sb(d,2,97) + tr_sb(d,3,114) + tr_sb(d,4,47) + tr_sb(d,5,108) + tr_sb(d,6,105) + tr_sb(d,7,98) + tr_sb(d,8,47) + tr_sb(d,9,111) + tr_sb(d,10,109) + tr_sb(d,11,110) + tr_sb(d,12,105) + tr_sb(d,13,114) + tr_sb(d,14,111) + tr_sb(d,15,117) + tr_sb(d,16,116) + tr_sb(d,17,101) + tr_sb(d,18,47) + tr_sb(d,19,115) + tr_sb(d,20,116) + tr_sb(d,21,111) + tr_sb(d,22,114) + tr_sb(d,23,97) + tr_sb(d,24,103) + tr_sb(d,25,101) + tr_sb(d,26,46) + tr_sb(d,27,115) + tr_sb(d,28,113) + tr_sb(d,29,108) + tr_sb(d,30,105) + tr_sb(d,31,116) + tr_sb(d,32,101) + tr_sb(d,33,0) + (34 & 0);
+
+/// Write OmniRoute .env path.
+effect(mmap) fn p1_s_ocw_env(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,115) + tr_sb(d,2,114) + tr_sb(d,3,118) + tr_sb(d,4,47) + tr_sb(d,5,112) + tr_sb(d,6,114) + tr_sb(d,7,111) + tr_sb(d,8,106) + tr_sb(d,9,101) + tr_sb(d,10,99) + tr_sb(d,11,116) + tr_sb(d,12,115) + tr_sb(d,13,47) + tr_sb(d,14,111) + tr_sb(d,15,109) + tr_sb(d,16,110) + tr_sb(d,17,105) + tr_sb(d,18,114) + tr_sb(d,19,111) + tr_sb(d,20,117) + tr_sb(d,21,116) + tr_sb(d,22,101) + tr_sb(d,23,47) + tr_sb(d,24,46) + tr_sb(d,25,101) + tr_sb(d,26,110) + tr_sb(d,27,118) + tr_sb(d,28,0) + (29 & 0);
+
+/// Write watchdog lock path.
+effect(mmap) fn p1_s_ocw_lock(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,114) + tr_sb(d,2,117) + tr_sb(d,3,110) + tr_sb(d,4,47) + tr_sb(d,5,111) + tr_sb(d,6,109) + tr_sb(d,7,110) + tr_sb(d,8,105) + tr_sb(d,9,114) + tr_sb(d,10,111) + tr_sb(d,11,117) + tr_sb(d,12,116) + tr_sb(d,13,101) + tr_sb(d,14,45) + tr_sb(d,15,99) + tr_sb(d,16,99) + tr_sb(d,17,45) + tr_sb(d,18,108) + tr_sb(d,19,101) + tr_sb(d,20,110) + tr_sb(d,21,101) + tr_sb(d,22,99) + tr_sb(d,23,45) + tr_sb(d,24,119) + tr_sb(d,25,97) + tr_sb(d,26,116) + tr_sb(d,27,99) + tr_sb(d,28,104) + tr_sb(d,29,100) + tr_sb(d,30,111) + tr_sb(d,31,103) + tr_sb(d,32,46) + tr_sb(d,33,108) + tr_sb(d,34,111) + tr_sb(d,35,99) + tr_sb(d,36,107) + tr_sb(d,37,0) + (38 & 0);
+
+/// Write watchdog log path.
+effect(mmap) fn p1_s_ocw_log(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,118) + tr_sb(d,2,97) + tr_sb(d,3,114) + tr_sb(d,4,47) + tr_sb(d,5,108) + tr_sb(d,6,111) + tr_sb(d,7,103) + tr_sb(d,8,47) + tr_sb(d,9,111) + tr_sb(d,10,109) + tr_sb(d,11,110) + tr_sb(d,12,105) + tr_sb(d,13,114) + tr_sb(d,14,111) + tr_sb(d,15,117) + tr_sb(d,16,116) + tr_sb(d,17,101) + tr_sb(d,18,45) + tr_sb(d,19,99) + tr_sb(d,20,99) + tr_sb(d,21,45) + tr_sb(d,22,108) + tr_sb(d,23,101) + tr_sb(d,24,110) + tr_sb(d,25,101) + tr_sb(d,26,99) + tr_sb(d,27,45) + tr_sb(d,28,119) + tr_sb(d,29,97) + tr_sb(d,30,116) + tr_sb(d,31,99) + tr_sb(d,32,104) + tr_sb(d,33,100) + tr_sb(d,34,111) + tr_sb(d,35,103) + tr_sb(d,36,46) + tr_sb(d,37,108) + tr_sb(d,38,111) + tr_sb(d,39,103) + tr_sb(d,40,0) + (41 & 0);
+
+/// Write watchdog lastprobe path.
+effect(mmap) fn p1_s_ocw_probe(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,114) + tr_sb(d,2,117) + tr_sb(d,3,110) + tr_sb(d,4,47) + tr_sb(d,5,111) + tr_sb(d,6,109) + tr_sb(d,7,110) + tr_sb(d,8,105) + tr_sb(d,9,114) + tr_sb(d,10,111) + tr_sb(d,11,117) + tr_sb(d,12,116) + tr_sb(d,13,101) + tr_sb(d,14,45) + tr_sb(d,15,99) + tr_sb(d,16,99) + tr_sb(d,17,45) + tr_sb(d,18,108) + tr_sb(d,19,101) + tr_sb(d,20,110) + tr_sb(d,21,101) + tr_sb(d,22,99) + tr_sb(d,23,45) + tr_sb(d,24,119) + tr_sb(d,25,97) + tr_sb(d,26,116) + tr_sb(d,27,99) + tr_sb(d,28,104) + tr_sb(d,29,100) + tr_sb(d,30,111) + tr_sb(d,31,103) + tr_sb(d,32,46) + tr_sb(d,33,108) + tr_sb(d,34,97) + tr_sb(d,35,115) + tr_sb(d,36,116) + tr_sb(d,37,112) + tr_sb(d,38,114) + tr_sb(d,39,111) + tr_sb(d,40,98) + tr_sb(d,41,101) + tr_sb(d,42,0) + (43 & 0);
+
+/// Write OmniRoute project directory path.
+effect(mmap) fn p1_s_opl_dir(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,115) + tr_sb(d,2,114) + tr_sb(d,3,118) + tr_sb(d,4,47) + tr_sb(d,5,112) + tr_sb(d,6,114) + tr_sb(d,7,111) + tr_sb(d,8,106) + tr_sb(d,9,101) + tr_sb(d,10,99) + tr_sb(d,11,116) + tr_sb(d,12,115) + tr_sb(d,13,47) + tr_sb(d,14,111) + tr_sb(d,15,109) + tr_sb(d,16,110) + tr_sb(d,17,105) + tr_sb(d,18,114) + tr_sb(d,19,111) + tr_sb(d,20,117) + tr_sb(d,21,116) + tr_sb(d,22,101) + tr_sb(d,23,0) + (24 & 0);
+
+/// Write claude-oauth-sync lock directory path.
+effect(mmap) fn p1_s_opl_lock(d:int) -> int = tr_sb(d,0,47) + tr_sb(d,1,116) + tr_sb(d,2,109) + tr_sb(d,3,112) + tr_sb(d,4,47) + tr_sb(d,5,99) + tr_sb(d,6,108) + tr_sb(d,7,97) + tr_sb(d,8,117) + tr_sb(d,9,100) + tr_sb(d,10,101) + tr_sb(d,11,45) + tr_sb(d,12,111) + tr_sb(d,13,97) + tr_sb(d,14,117) + tr_sb(d,15,116) + tr_sb(d,16,104) + tr_sb(d,17,45) + tr_sb(d,18,115) + tr_sb(d,19,121) + tr_sb(d,20,110) + tr_sb(d,21,99) + tr_sb(d,22,46) + tr_sb(d,23,108) + tr_sb(d,24,111) + tr_sb(d,25,99) + tr_sb(d,26,107) + tr_sb(d,27,0) + (28 & 0);
+
+/// Write INITIAL_PASSWORD= env key.
+effect(mmap) fn p1_s_k_initpw(d:int) -> int = tr_sb(d,0,73) + tr_sb(d,1,78) + tr_sb(d,2,73) + tr_sb(d,3,84) + tr_sb(d,4,73) + tr_sb(d,5,65) + tr_sb(d,6,76) + tr_sb(d,7,95) + tr_sb(d,8,80) + tr_sb(d,9,65) + tr_sb(d,10,83) + tr_sb(d,11,83) + tr_sb(d,12,87) + tr_sb(d,13,79) + tr_sb(d,14,82) + tr_sb(d,15,68) + tr_sb(d,16,61) + (17 & 0);
+
+/// Write synthetic env fixture non-empty.
+effect(mmap) fn p1_s_env_1(d:int) -> int = tr_sb(d,0,70) + tr_sb(d,1,79) + tr_sb(d,2,79) + tr_sb(d,3,61) + tr_sb(d,4,98) + tr_sb(d,5,97) + tr_sb(d,6,114) + tr_sb(d,7,10) + tr_sb(d,8,73) + tr_sb(d,9,78) + tr_sb(d,10,73) + tr_sb(d,11,84) + tr_sb(d,12,73) + tr_sb(d,13,65) + tr_sb(d,14,76) + tr_sb(d,15,95) + tr_sb(d,16,80) + tr_sb(d,17,65) + tr_sb(d,18,83) + tr_sb(d,19,83) + tr_sb(d,20,87) + tr_sb(d,21,79) + tr_sb(d,22,82) + tr_sb(d,23,68) + tr_sb(d,24,61) + tr_sb(d,25,97) + tr_sb(d,26,98) + tr_sb(d,27,99) + tr_sb(d,28,10) + (29 & 0);
+
+/// Write synthetic env fixture empty quoted.
+effect(mmap) fn p1_s_env_2(d:int) -> int = tr_sb(d,0,73) + tr_sb(d,1,78) + tr_sb(d,2,73) + tr_sb(d,3,84) + tr_sb(d,4,73) + tr_sb(d,5,65) + tr_sb(d,6,76) + tr_sb(d,7,95) + tr_sb(d,8,80) + tr_sb(d,9,65) + tr_sb(d,10,83) + tr_sb(d,11,83) + tr_sb(d,12,87) + tr_sb(d,13,79) + tr_sb(d,14,82) + tr_sb(d,15,68) + tr_sb(d,16,61) + tr_sb(d,17,34) + tr_sb(d,18,34) + tr_sb(d,19,10) + (20 & 0);
+
+/// Write synthetic env fixture empty unquoted.
+effect(mmap) fn p1_s_env_3(d:int) -> int = tr_sb(d,0,73) + tr_sb(d,1,78) + tr_sb(d,2,73) + tr_sb(d,3,84) + tr_sb(d,4,73) + tr_sb(d,5,65) + tr_sb(d,6,76) + tr_sb(d,7,95) + tr_sb(d,8,80) + tr_sb(d,9,65) + tr_sb(d,10,83) + tr_sb(d,11,83) + tr_sb(d,12,87) + tr_sb(d,13,79) + tr_sb(d,14,82) + tr_sb(d,15,68) + tr_sb(d,16,61) + tr_sb(d,17,10) + (18 & 0);
+/// Compare byte sequence b[off..off+n] against lit[0..n] step.
+effect(mmap) fn p1_match_step(acc:int, i:int, c:int) -> int =
+  acc == 0 ? 0 : (tr_ub(buf_u64(c, 0), buf_u64(c, 16) + i) == tr_ub(buf_u64(c, 8), i) ? 1 : 0);
+
+/// Return 1 if b[off..off+n] equals lit[0..n] within blen.
+effect(mmap) fn p1_match_at(b:int, off:int, blen:int, lit:int, n:int, c:int) -> int =
+  off + n > blen ? 0 : (
+    let _u = buf_set_u64(c, 0, b) + buf_set_u64(c, 8, lit) + buf_set_u64(c, 16, off) + buf_set_u64(c, 24, n) in
+    iterate(p1_match_step, n, 1, c + (_u & 0))
+  );
+
+/// Step helper for p1_find.
+effect(mmap) fn p1_find_step(acc:int, i:int, c:int) -> int =
+  acc >= 0 ? acc : (
+    let start = buf_u64(c, 32) + i in
+    p1_match_at(buf_u64(c, 0), start, buf_u64(c, 8), buf_u64(c, 16), buf_u64(c, 24), c + 40) == 1 ? start : acc
+  );
+
+/// Find first index >= start where lit[0..n] occurs in b[0..blen], or -1 if absent.
+effect(mmap) fn p1_find(b:int, blen:int, start:int, lit:int, n:int, c:int) -> int =
+  start + n > blen ? (0 - 1) : (
+    let iters = (blen - n - start) + 1 in
+    let _u = buf_set_u64(c, 0, b) + buf_set_u64(c, 8, blen) + buf_set_u64(c, 16, lit) +
+             buf_set_u64(c, 24, n) + buf_set_u64(c, 32, start) in
+    iterate(p1_find_step, iters, 0 - 1, c + (_u & 0))
+  );
+
+/// Step helper for p1_count.
+effect(mmap) fn p1_count_step(acc:int, i:int, c:int) -> int =
+  let b = buf_u64(c, 0) in
+  let blen = buf_u64(c, 8) in
+  let lit = buf_u64(c, 16) in
+  let n = buf_u64(c, 24) in
+  let next_ok = buf_u64(c, 32) in
+  i < next_ok ? acc : (
+    p1_match_at(b, i, blen, lit, n, c + 40) == 1 ? ((acc + 1) + (buf_set_u64(c, 32, i + n) & 0)) : acc
+  );
+
+/// Count non-overlapping occurrences of lit[0..n] in b[0..blen].
+effect(mmap) fn p1_count(b:int, blen:int, lit:int, n:int, c:int) -> int =
+  n > blen ? 0 : (
+    let _u = buf_set_u64(c, 0, b) + buf_set_u64(c, 8, blen) + buf_set_u64(c, 16, lit) +
+             buf_set_u64(c, 24, n) + buf_set_u64(c, 32, 0) in
+    iterate(p1_count_step, (blen - n) + 1, 0, c + (_u & 0))
+  );
+
+/// Step helper skipping ASCII spaces, tabs, CR, LF, and colons.
+effect(mmap) fn p1_skip_ws_step(acc:int, i:int, c:int) -> int =
+  acc >= 0 ? acc : (
+    let pos = buf_u64(c, 8) + i in
+    let ch = tr_ub(buf_u64(c, 0), pos) in
+    (ch == 32 || ch == 9 || ch == 10 || ch == 13 || ch == 58) ? acc : pos
+  );
+
+/// Skip ASCII spaces, tabs, CR, LF, and colons starting at off.
+effect(mmap) fn p1_skip_ws_sep(b:int, off:int, blen:int, c:int) -> int =
+  off >= blen ? blen : (
+    let _u = buf_set_u64(c, 0, b) + buf_set_u64(c, 8, off) in
+    let r = iterate(p1_skip_ws_step, blen - off, 0 - 1, c + (_u & 0)) in
+    r < 0 ? blen : r
+  );
+
+/// Step helper accumulating ASCII decimal digits.
+effect(mmap) fn p1_uint_step(acc:int, i:int, c:int) -> int =
+  buf_u64(c, 16) != 0 ? acc : (
+    let ch = tr_ub(buf_u64(c, 0), buf_u64(c, 8) + i) in
+    (ch >= 48 && ch <= 57) ? (acc * 10 + (ch - 48)) : (acc + (buf_set_u64(c, 16, 1) & 0))
+  );
+
+/// Parse unsigned decimal integer at b[off..blen].
+effect(mmap) fn p1_parse_uint(b:int, off:int, blen:int, c:int) -> int =
+  let s = p1_skip_ws_sep(b, off, blen, c) in
+  s >= blen ? 0 : (
+    let _u = buf_set_u64(c, 0, b) + buf_set_u64(c, 8, s) + buf_set_u64(c, 16, 0) in
+    let maxd = (blen - s) > 20 ? 20 : (blen - s) in
+    iterate(p1_uint_step, maxd, 0, c + (_u & 0))
+  );
+
+/// Check whether file or directory at path can be opened read-only via openat.
+effect(mmap, fs_ro, openat, close) fn p1_exists_ro(path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? 0 : (1 + (sys_close(fd) & 0));
+
+/// Read up to max_len bytes from path into dst.
+effect(mmap, fs_ro, openat, read, close) fn p1_read_file(path:int, dst:int, max_len:int) -> int =
+  let fd = sys_openat(0 - 100, path, 0, 0) in
+  fd < 0 ? (0 - 1) : (
+    let n = sys_read(fd, dst, max_len) in
+    let _cl = sys_close(fd) in
+    (n < 0 ? 0 : n) + (_cl & 0)
+  );
+
+/// Evaluate myvpn-transit-monitor port rotation gate.
+fn mtm_rotate_gate(auto_rot:int, rotatable:int, streak:int, last_rot:int, now:int) -> int =
+  (auto_rot == 1 && rotatable > 0 && streak >= 6 && (now - last_rot) >= 900) ? 1 : 0;
+
+/// Parse JSON key transit_port, auto_rotate, and count enabled/plain server entries.
+effect(mmap) fn mtm_eval_cfg(cfg:int, clen:int, kbuf:int, c:int, out_st:int) -> int =
+  let _k0 = p1_s_k_tport(kbuf) in
+  let p_port = p1_find(cfg, clen, 0, kbuf, 14, c) in
+  let port = p_port < 0 ? 0 : p1_parse_uint(cfg, p_port + 14, clen, c) in
+  let _k1 = p1_s_k_arot(kbuf + 32) in
+  let p_auto = p1_find(cfg, clen, 0, kbuf + 32, 13, c) in
+  let p_as = p_auto < 0 ? clen : p1_skip_ws_sep(cfg, p_auto + 13, clen, c) in
+  let _k2 = p1_s_k_true(kbuf + 64) in
+  let auto_rot = p_auto < 0 ? 0 : p1_match_at(cfg, p_as, clen, kbuf + 64, 4, c) in
+  let _k3 = p1_s_k_en1(kbuf + 96) in
+  let _k4 = p1_s_k_en2(kbuf + 128) in
+  let servers = p1_count(cfg, clen, kbuf + 96, 15, c) + p1_count(cfg, clen, kbuf + 128, 14, c) in
+  let _k5 = p1_s_k_pl1(kbuf + 160) in
+  let _k6 = p1_s_k_pl2(kbuf + 192) in
+  let rotatable = p1_count(cfg, clen, kbuf + 160, 20, c) + p1_count(cfg, clen, kbuf + 192, 19, c) in
+  let _u = buf_set_u64(out_st, 0, port) + buf_set_u64(out_st, 8, auto_rot) +
+           buf_set_u64(out_st, 16, servers) + buf_set_u64(out_st, 24, rotatable) in
+  ((_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _u) & 0);
+
+/// Run read-only myvpn-transit-monitor probe.
+effect(mmap, fs_ro, openat, read, write, close, time) fn tr_do_myvpn_transit_monitor() -> int =
+  let mem = sys_mmap_rw(65536) in
+  let cfg = mem in
+  let kbuf = mem + 16384 in
+  let sbuf = mem + 20480 in
+  let st = mem + 24576 in
+  let ob = mem + 28672 in
+  let sc = mem + 32768 in
+  let _clk = sys_clock_gettime(0, st + 64) in
+  let now = buf_u64(st, 64) in
+  let _p0 = p1_s_mtm_cfg(kbuf + 256) in
+  let clen = p1_read_file(kbuf + 256, cfg, 16383) in
+  let cfg_ok = clen > 0 ? 1 : 0 in
+  let _ev = cfg_ok == 1 ? mtm_eval_cfg(cfg, clen, kbuf, sc + 512, st) : (buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) + buf_set_u64(st, 16, 0) + buf_set_u64(st, 24, 0)) in
+  let _p1 = p1_s_mtm_streak(kbuf + 320) in
+  let sl = p1_read_file(kbuf + 320, sbuf, 64) in
+  let streak = sl > 0 ? p1_parse_uint(sbuf, 0, sl, sc + 512) : 0 in
+  let _p2 = p1_s_mtm_last(kbuf + 384) in
+  let ll = p1_read_file(kbuf + 384, sbuf + 128, 64) in
+  let last_rot = ll > 0 ? p1_parse_uint(sbuf + 128, 0, ll, sc + 512) : 0 in
+  let port = buf_u64(st, 0) in
+  let auto_rot = buf_u64(st, 8) in
+  let servers = buf_u64(st, 16) in
+  let rotatable = buf_u64(st, 24) in
+  let gate = mtm_rotate_gate(auto_rot, rotatable, streak, last_rot, now) in
+  let _w0 = sys_write(1, "MYVPN_TRANSIT_MONITOR", 21) in
+  let _w1a = sys_write(1, " cfg_ok=", 8) in
+  let _w1b = sys_write(1, ob, tr_wr_dec(ob, 0, cfg_ok, sc)) in
+  let _w2a = sys_write(1, " port=", 6) in
+  let _w2b = sys_write(1, ob, tr_wr_dec(ob, 0, port, sc)) in
+  let _w3a = sys_write(1, " auto=", 6) in
+  let _w3b = sys_write(1, ob, tr_wr_dec(ob, 0, auto_rot, sc)) in
+  let _w4a = sys_write(1, " servers=", 9) in
+  let _w4b = sys_write(1, ob, tr_wr_dec(ob, 0, servers, sc)) in
+  let _w5a = sys_write(1, " rotatable=", 11) in
+  let _w5b = sys_write(1, ob, tr_wr_dec(ob, 0, rotatable, sc)) in
+  let _w6a = sys_write(1, " streak=", 8) in
+  let _w6b = sys_write(1, ob, tr_wr_dec(ob, 0, streak, sc)) in
+  let _w7a = sys_write(1, " last_rotate=", 13) in
+  let _w7b = sys_write(1, ob, tr_wr_dec(ob, 0, last_rot, sc)) in
+  let _w8a = sys_write(1, " now=", 5) in
+  let _w8b = sys_write(1, ob, tr_wr_dec(ob, 0, now, sc)) in
+  let _w9a = sys_write(1, " rotate_gate=", 13) in
+  let _w9b = sys_write(1, ob, tr_wr_dec(ob, 0, gate, sc)) in
+  let _wn = sys_write(1, "\n", 1) in
+  0 + ((_clk + _p0 + _ev + _p1 + _p2 + _w0 + _w1a + _w1b + _w2a + _w2b + _w3a + _w3b + _w4a + _w4b + _w5a + _w5b + _w6a + _w6b + _w7a + _w7b + _w8a + _w8b + _w9a + _w9b + _wn) & 0);
+
+/// Run in-memory selftest for myvpn-transit-monitor.
+effect(mmap, write) fn tr_do_myvpn_transit_monitor_selftest() -> int =
+  let mem = sys_mmap_rw(16384) in
+  let cfg = mem in
+  let kbuf = mem + 2048 in
+  let st = mem + 4096 in
+  let sc = mem + 8192 in
+  let _cp = p1_s_mtm_sample(cfg) in
+  let _ev = mtm_eval_cfg(cfg, 138, kbuf, sc, st) in
+  let ok_parse = (buf_u64(st, 0) == 51820 && buf_u64(st, 8) == 1 && buf_u64(st, 16) == 2 && buf_u64(st, 24) == 1) ? 1 : 0 in
+  let ok_gate = (mtm_rotate_gate(1, 1, 6, 100, 1000) == 1 &&
+                 mtm_rotate_gate(1, 1, 5, 100, 1000) == 0 &&
+                 mtm_rotate_gate(1, 1, 6, 200, 1000) == 0 &&
+                 mtm_rotate_gate(0, 1, 6, 100, 1000) == 0 &&
+                 mtm_rotate_gate(1, 0, 6, 100, 1000) == 0) ? 1 : 0 in
+  let ok = (ok_parse == 1 && ok_gate == 1) ? 1 : 0 in
+  ok == 1 ? (
+    0 + ((sys_write(1, "MYVPN_TRANSIT_MONITOR_SELFTEST=PASS\n", 36) + _cp + _ev) & 0)
+  ) : (
+    1 + ((sys_write(2, "MYVPN_TRANSIT_MONITOR_SELFTEST=FAIL\n", 36) + _cp + _ev) & 0)
+  );
+
+/// Evaluate omniroute-cc-lenec-watchdog exhausted-quota predicate.
+fn ocw_is_exhausted(last_type_quota:int, fails:int, threshold:int, errcode:int) -> int =
+  (last_type_quota == 1 || fails >= threshold || errcode == 402 || errcode == 403) ? 1 : 0;
+
+/// Evaluate omniroute-cc-lenec-watchdog revive-probe due predicate.
+fn ocw_revive_due(revive:int, is_active:int, is_sentinel:int, last_probe:int, now:int, interval_min:int) -> int =
+  (revive == 1 && is_active == 0 && is_sentinel == 1 && (now - last_probe) >= interval_min * 60) ? 1 : 0;
+
+/// Run read-only omniroute-cc-lenec-watchdog probe.
+effect(mmap, fs_ro, openat, read, write, close, time) fn tr_do_omniroute_cc_lenec_watchdog() -> int =
+  let mem = sys_mmap_rw(32768) in
+  let pbuf = mem in
+  let sbuf = mem + 4096 in
+  let st = mem + 8192 in
+  let ob = mem + 12288 in
+  let sc = mem + 16384 in
+  let _clk = sys_clock_gettime(0, st) in
+  let now = buf_u64(st, 0) in
+  let _c0 = p1_s_ocw_db(pbuf) in
+  let db_ok = p1_exists_ro(pbuf) in
+  let _c1 = p1_s_ocw_env(pbuf) in
+  let env_ok = p1_exists_ro(pbuf) in
+  let _c2 = p1_s_ocw_lock(pbuf) in
+  let lock_ok = p1_exists_ro(pbuf) in
+  let _c3 = p1_s_ocw_log(pbuf) in
+  let log_ok = p1_exists_ro(pbuf) in
+  let _c4 = p1_s_ocw_probe(pbuf) in
+  let pl = p1_read_file(pbuf, sbuf, 64) in
+  let last_probe = pl > 0 ? p1_parse_uint(sbuf, 0, pl, sc + 512) : 0 in
+  let age = now > last_probe ? (now - last_probe) : 0 in
+  let _w0 = sys_write(1, "OMNIROUTE_CC_LENEC_WATCHDOG", 27) in
+  let _w1a = sys_write(1, " db_ok=", 7) in
+  let _w1b = sys_write(1, ob, tr_wr_dec(ob, 0, db_ok, sc)) in
+  let _w2a = sys_write(1, " env_ok=", 8) in
+  let _w2b = sys_write(1, ob, tr_wr_dec(ob, 0, env_ok, sc)) in
+  let _w3a = sys_write(1, " lock_ok=", 9) in
+  let _w3b = sys_write(1, ob, tr_wr_dec(ob, 0, lock_ok, sc)) in
+  let _w4a = sys_write(1, " log_ok=", 8) in
+  let _w4b = sys_write(1, ob, tr_wr_dec(ob, 0, log_ok, sc)) in
+  let _w5a = sys_write(1, " last_probe=", 12) in
+  let _w5b = sys_write(1, ob, tr_wr_dec(ob, 0, last_probe, sc)) in
+  let _w6a = sys_write(1, " now=", 5) in
+  let _w6b = sys_write(1, ob, tr_wr_dec(ob, 0, now, sc)) in
+  let _w7a = sys_write(1, " age_s=", 7) in
+  let _w7b = sys_write(1, ob, tr_wr_dec(ob, 0, age, sc)) in
+  let _w8 = sys_write(1, " status=READY\n", 14) in
+  0 + ((_clk + _c0 + _c1 + _c2 + _c3 + _c4 + _w0 + _w1a + _w1b + _w2a + _w2b + _w3a + _w3b + _w4a + _w4b + _w5a + _w5b + _w6a + _w6b + _w7a + _w7b + _w8) & 0);
+
+/// Run in-memory selftest for omniroute-cc-lenec-watchdog.
+effect(mmap, write) fn tr_do_omniroute_cc_lenec_watchdog_selftest() -> int =
+  let ok_ex = (ocw_is_exhausted(1, 0, 1, 200) == 1 &&
+               ocw_is_exhausted(0, 1, 1, 200) == 1 &&
+               ocw_is_exhausted(0, 0, 1, 402) == 1 &&
+               ocw_is_exhausted(0, 0, 1, 403) == 1 &&
+               ocw_is_exhausted(0, 0, 1, 200) == 0 &&
+               ocw_is_exhausted(0, 1, 2, 500) == 0) ? 1 : 0 in
+  let ok_rv = (ocw_revive_due(1, 0, 1, 1000, 2800, 30) == 1 &&
+               ocw_revive_due(1, 0, 1, 1000, 2799, 30) == 0 &&
+               ocw_revive_due(1, 1, 1, 1000, 5000, 30) == 0 &&
+               ocw_revive_due(1, 0, 0, 1000, 5000, 30) == 0 &&
+               ocw_revive_due(0, 0, 1, 1000, 5000, 30) == 0) ? 1 : 0 in
+  let ok = (ok_ex == 1 && ok_rv == 1) ? 1 : 0 in
+  ok == 1 ? (
+    0 + (sys_write(1, "OMNIROUTE_CC_LENEC_WATCHDOG_SELFTEST=PASS\n", 42) & 0)
+  ) : (
+    1 + (sys_write(2, "OMNIROUTE_CC_LENEC_WATCHDOG_SELFTEST=FAIL\n", 42) & 0)
+  );
+
+/// Classify transient HTTP status codes.
+fn opl_is_transient_http(code:int) -> int =
+  (code == 0 || code == 408 || code == 425 || code == 429 ||
+   code == 500 || code == 502 || code == 503 || code == 504) ? 1 : 0;
+
+/// Evaluate lock staleness predicate.
+fn opl_lock_is_stale(age:int, has_pid:int, pid_alive:int) -> int =
+  age > 300 ? 1 : (has_pid == 0 ? (age > 30 ? 1 : 0) : (pid_alive == 0 ? 1 : 0));
+
+/// Scan env buffer for non-empty INITIAL_PASSWORD= without exposing its value.
+effect(mmap) fn opl_env_has_initial_pw(env:int, elen:int, kbuf:int, c:int) -> int =
+  let _k = p1_s_k_initpw(kbuf) in
+  let pos = p1_find(env, elen, 0, kbuf, 17, c) in
+  pos < 0 ? 0 : (
+    let vstart = pos + 17 in
+    let line_ok = (pos == 0 || tr_ub(env, pos - 1) == 10) ? 1 : 0 in
+    line_ok == 0 ? 0 : (
+      let c0 = vstart >= elen ? 10 : tr_ub(env, vstart) in
+      (c0 == 10 || c0 == 13) ? 0 : (
+        ((c0 == 34 || c0 == 39) && vstart + 1 < elen && tr_ub(env, vstart + 1) == c0) ? 0 : 1
+      )
+    )
+  ) + (_k & 0);
+
+/// Run read-only omniroute-provider-limits-refresh probe without printing secrets.
+effect(mmap, fs_ro, openat, read, write, close) fn tr_do_omniroute_provider_limits_refresh() -> int =
+  let mem = sys_mmap_rw(32768) in
+  let pbuf = mem in
+  let env = mem + 4096 in
+  let kbuf = mem + 16384 in
+  let ob = mem + 20480 in
+  let sc = mem + 24576 in
+  let _c0 = p1_s_opl_dir(pbuf) in
+  let dir_ok = p1_exists_ro(pbuf) in
+  let _c1 = p1_s_ocw_env(pbuf) in
+  let elen = p1_read_file(pbuf, env, 12287) in
+  let env_ok = elen >= 0 ? 1 : 0 in
+  let has_pw = elen > 0 ? opl_env_has_initial_pw(env, elen, kbuf, sc + 512) : 0 in
+  let _c2 = p1_s_opl_lock(pbuf) in
+  let lock_present = p1_exists_ro(pbuf) in
+  let _w0 = sys_write(1, "OMNIROUTE_PROVIDER_LIMITS_REFRESH", 33) in
+  let _w1a = sys_write(1, " dir_ok=", 8) in
+  let _w1b = sys_write(1, ob, tr_wr_dec(ob, 0, dir_ok, sc)) in
+  let _w2a = sys_write(1, " env_ok=", 8) in
+  let _w2b = sys_write(1, ob, tr_wr_dec(ob, 0, env_ok, sc)) in
+  let _w3a = sys_write(1, " has_initial_pw=", 16) in
+  let _w3b = sys_write(1, ob, tr_wr_dec(ob, 0, has_pw, sc)) in
+  let _w4a = sys_write(1, " lock_present=", 14) in
+  let _w4b = sys_write(1, ob, tr_wr_dec(ob, 0, lock_present, sc)) in
+  let _w5 = sys_write(1, " status=READY\n", 14) in
+  0 + ((_c0 + _c1 + _c2 + _w0 + _w1a + _w1b + _w2a + _w2b + _w3a + _w3b + _w4a + _w4b + _w5) & 0);
+
+/// Run in-memory selftest for omniroute-provider-limits-refresh.
+effect(mmap, write) fn tr_do_omniroute_provider_limits_refresh_selftest() -> int =
+  let mem = sys_mmap_rw(16384) in
+  let eb = mem in
+  let kb = mem + 2048 in
+  let sc = mem + 4096 in
+  let ok_http = (opl_is_transient_http(0) == 1 && opl_is_transient_http(408) == 1 &&
+                 opl_is_transient_http(425) == 1 && opl_is_transient_http(429) == 1 &&
+                 opl_is_transient_http(500) == 1 && opl_is_transient_http(502) == 1 &&
+                 opl_is_transient_http(503) == 1 && opl_is_transient_http(504) == 1 &&
+                 opl_is_transient_http(200) == 0 && opl_is_transient_http(401) == 0 &&
+                 opl_is_transient_http(404) == 0) ? 1 : 0 in
+  let ok_lock = (opl_lock_is_stale(301, 1, 1) == 1 && opl_lock_is_stale(31, 0, 0) == 1 &&
+                 opl_lock_is_stale(10, 0, 0) == 0 && opl_lock_is_stale(10, 1, 0) == 1 &&
+                 opl_lock_is_stale(10, 1, 1) == 0) ? 1 : 0 in
+  let _e1 = p1_s_env_1(eb) in
+  let r1 = opl_env_has_initial_pw(eb, 29, kb, sc) in
+  let _e2 = p1_s_env_2(eb) in
+  let r2 = opl_env_has_initial_pw(eb, 20, kb, sc) in
+  let _e3 = p1_s_env_3(eb) in
+  let r3 = opl_env_has_initial_pw(eb, 18, kb, sc) in
+  let ok_env = (r1 == 1 && r2 == 0 && r3 == 0) ? 1 : 0 in
+  let ok = (ok_http == 1 && ok_lock == 1 && ok_env == 1) ? 1 : 0 in
+  ok == 1 ? (
+    0 + ((sys_write(1, "OMNIROUTE_PROVIDER_LIMITS_REFRESH_SELFTEST=PASS\n", 48) + _e1 + _e2 + _e3) & 0)
+  ) : (
+    1 + ((sys_write(2, "OMNIROUTE_PROVIDER_LIMITS_REFRESH_SELFTEST=FAIL\n", 48) + _e1 + _e2 + _e3) & 0)
+  );
+
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
@@ -1993,8 +2411,20 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     od_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_db_plan_selftest()) : (
     oh_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_hc_eval(argc)) : (
     oh_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_hc_eval_selftest()) : (
-      let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, --usage-graph-phase-a, --omniroute-db-plan, or --omniroute-hc-eval\n", 177) in
+    p1_eq_flag_mtm(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_myvpn_transit_monitor()) : (
+    p1_eq_flag_mtm_st(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_myvpn_transit_monitor_selftest()) : (
+    p1_eq_flag_ocw(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_cc_lenec_watchdog()) : (
+    p1_eq_flag_ocw_st(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_cc_lenec_watchdog_selftest()) : (
+    p1_eq_flag_opl(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_provider_limits_refresh()) : (
+    p1_eq_flag_opl_st(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_provider_limits_refresh_selftest()) : (
+      let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, --usage-graph-phase-a, --omniroute-db-plan, --omniroute-hc-eval, or P1 timer monitor flags\n", 200) in
       sys_exit(64 + (_e & 0))
+    )
+    )
+    )
+    )
+    )
+    )
     )
     )
     )
