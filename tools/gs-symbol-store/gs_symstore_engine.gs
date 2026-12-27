@@ -140,12 +140,13 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn init_all_
 
 /// Iterative step helper for zero slot.
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn zero_slot_step(b:int, i:int) -> int =
-  (let _w = bslice_put_u64_le_ret(b, 16384 + i * 64, 0) in b);
+  let o = 16384 + (i << 9) in
+  let _w = buf_set_u64(b, o, 0) + buf_set_u64(b, o + 64, 0) + buf_set_u64(b, o + 128, 0) + buf_set_u64(b, o + 192, 0) + buf_set_u64(b, o + 256, 0) + buf_set_u64(b, o + 320, 0) + buf_set_u64(b, o + 384, 0) + buf_set_u64(b, o + 448, 0) in b;
 
 /// Perform reset store state (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn reset_store_state(b:int) -> int =
   let b1 = init_all_shards(b) in
-  let b2 = iterate(zero_slot_step, 16384, b1) in
+  let b2 = iterate(zero_slot_step, 2048, b1) in
   let z = bslice_put_u64_le_ret(b2, 272, 1) + bslice_put_u64_le_ret(b2, 280, 0) + bslice_put_u64_le_ret(b2, 288, 0) + bslice_put_u64_le_ret(b2, 376, 0) in
   b2;
 
