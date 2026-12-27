@@ -379,411 +379,411 @@ fn L_nl() -> int = 1;
 
 /// Initialize string constant/table for s 0.
 fn init_s_0(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 0, 29400045130965551) in
-  let w1 = bslice_put_u64_le_ret(d, 8, 8319607826889851216) in
-  let w2 = bslice_put_u64_le_ret(d, 16, 3417213296966381426) in
-  let w3 = bslice_put_u64_le_ret(d, 24, 8319607814643868275) in
-  let w4 = bslice_put_u64_le_ret(d, 32, 3417213296966381426) in
-  let w5 = bslice_put_u64_le_ret(d, 40, 8247064188349737314) in
-  let w6 = bslice_put_u64_le_ret(d, 48, 8444032072231842607) in
-  let w7 = bslice_put_u64_le_ret(d, 56, 3403153867329729139) in
-  let w8 = bslice_put_u64_le_ret(d, 64, 7593683849707086451) in
+  let w0 = buf_set_u64(d, 0, 29400045130965551) in
+  let w1 = buf_set_u64(d, 8, 8319607826889851216) in
+  let w2 = buf_set_u64(d, 16, 3417213296966381426) in
+  let w3 = buf_set_u64(d, 24, 8319607814643868275) in
+  let w4 = buf_set_u64(d, 32, 3417213296966381426) in
+  let w5 = buf_set_u64(d, 40, 8247064188349737314) in
+  let w6 = buf_set_u64(d, 48, 8444032072231842607) in
+  let w7 = buf_set_u64(d, 56, 3403153867329729139) in
+  let w8 = buf_set_u64(d, 64, 7593683849707086451) in
   let w10 = wb_pack8(d, 72, 110, 2) in
-  let w11 = bslice_put_u64_le_ret(d, 80, 8319398009853145903) in
+  let w11 = buf_set_u64(d, 80, 8319398009853145903) in
   let w14 = wb_pack8(d, 88, 7563055, 3) in
   gar_wb(d, 91, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w10 + w11 + w14) & 0);
 /// Initialize string constant/table for s 1.
 fn init_s_1(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 96, 8317981825891136303) in
-  let w1 = bslice_put_u64_le_ret(d, 104, 7434710102129519988) in
-  let w2 = bslice_put_u64_le_ret(d, 112, 8315667388223860595) in
-  let w3 = bslice_put_u64_le_ret(d, 120, 3329907464985932639) in
+  let w0 = buf_set_u64(d, 96, 8317981825891136303) in
+  let w1 = buf_set_u64(d, 104, 7434710102129519988) in
+  let w2 = buf_set_u64(d, 112, 8315667388223860595) in
+  let w3 = buf_set_u64(d, 120, 3329907464985932639) in
   let w7 = wb_pack8(d, 128, 6712421, 4) in
-  let w8 = bslice_put_u64_le_ret(d, 136, 7020382170403660335) in
-  let w9 = bslice_put_u64_le_ret(d, 144, 7954877983925431154) in
-  let w10 = bslice_put_u64_le_ret(d, 152, 7954890078518733172) in
-  let w11 = bslice_put_u64_le_ret(d, 160, 3347137091366825825) in
+  let w8 = buf_set_u64(d, 136, 7020382170403660335) in
+  let w9 = buf_set_u64(d, 144, 7954877983925431154) in
+  let w10 = buf_set_u64(d, 152, 7954890078518733172) in
+  let w11 = buf_set_u64(d, 160, 3347137091366825825) in
   let w14 = wb_pack8(d, 168, 7762804, 3) in
   gar_wb(d, 171, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
 /// Initialize string constant/table for s 2.
 fn init_s_2(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 176, 7598827579867817263) in
-  let w1 = bslice_put_u64_le_ret(d, 184, 8245933023748386415) in
-  let w2 = bslice_put_u64_le_ret(d, 192, 7020660411048358772) in
-  let w3 = bslice_put_u64_le_ret(d, 200, 3347427302624554029) in
+  let w0 = buf_set_u64(d, 176, 7598827579867817263) in
+  let w1 = buf_set_u64(d, 184, 8245933023748386415) in
+  let w2 = buf_set_u64(d, 192, 7020660411048358772) in
+  let w3 = buf_set_u64(d, 200, 3347427302624554029) in
   let w7 = wb_pack8(d, 208, 7762804, 4) in
-  let w8 = bslice_put_u64_le_ret(d, 216, 7598827579867817263) in
-  let w9 = bslice_put_u64_le_ret(d, 224, 8245933023748386415) in
-  let w10 = bslice_put_u64_le_ret(d, 232, 7020660411048358772) in
-  let w11 = bslice_put_u64_le_ret(d, 240, 3347427302624554029) in
-  let w12 = bslice_put_u64_le_ret(d, 248, 6148317518395164755) in
+  let w8 = buf_set_u64(d, 216, 7598827579867817263) in
+  let w9 = buf_set_u64(d, 224, 8245933023748386415) in
+  let w10 = buf_set_u64(d, 232, 7020660411048358772) in
+  let w11 = buf_set_u64(d, 240, 3347427302624554029) in
+  let w12 = buf_set_u64(d, 248, 6148317518395164755) in
   let w14 = wb_pack8(d, 256, 21325, 2) in
   gar_wb(d, 258, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 3.
 fn init_s_3(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 264, 7598827579867817263) in
-  let w1 = bslice_put_u64_le_ret(d, 272, 8245933023748386415) in
+  let w0 = buf_set_u64(d, 264, 7598827579867817263) in
+  let w1 = buf_set_u64(d, 272, 8245933023748386415) in
   let w4 = wb_pack8(d, 280, 29556, 3) in
-  let w5 = bslice_put_u64_le_ret(d, 288, 7020035815650980449) in
-  let w6 = bslice_put_u64_le_ret(d, 296, 8535293461668259188) in
+  let w5 = buf_set_u64(d, 288, 7020035815650980449) in
+  let w6 = buf_set_u64(d, 296, 8535293461668259188) in
   let w7 = gar_wb(d, 304, 0) in
-  let w8 = bslice_put_u64_le_ret(d, 312, 7431003592361866069) in
-  let w9 = bslice_put_u64_le_ret(d, 320, 3342073780475342195) in
-  let w10 = bslice_put_u64_le_ret(d, 328, 7022287391803074675) in
-  let w11 = bslice_put_u64_le_ret(d, 336, 8314054188693941107) in
-  let w12 = bslice_put_u64_le_ret(d, 344, 6718937932325876587) in
-  let w13 = bslice_put_u64_le_ret(d, 352, 2338623226871896864) in
-  let w14 = bslice_put_u64_le_ret(d, 360, 3347426245995754044) in
-  bslice_put_u64_le_ret(d, 368, 3268241539439424372) + ((w0 + w1 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w8 = buf_set_u64(d, 312, 7431003592361866069) in
+  let w9 = buf_set_u64(d, 320, 3342073780475342195) in
+  let w10 = buf_set_u64(d, 328, 7022287391803074675) in
+  let w11 = buf_set_u64(d, 336, 8314054188693941107) in
+  let w12 = buf_set_u64(d, 344, 6718937932325876587) in
+  let w13 = buf_set_u64(d, 352, 2338623226871896864) in
+  let w14 = buf_set_u64(d, 360, 3347426245995754044) in
+  buf_set_u64(d, 368, 3268241539439424372) + ((w0 + w1 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 4.
 fn init_s_4(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 376, 3270865052112351789) in
-  let w1 = bslice_put_u64_le_ret(d, 384, 8028075858443859557) in
-  let w2 = bslice_put_u64_le_ret(d, 392, 7596496344292810094) in
-  let w3 = bslice_put_u64_le_ret(d, 400, 6718928898604951917) in
-  let w4 = bslice_put_u64_le_ret(d, 408, 2314885530818453514) in
-  let w5 = bslice_put_u64_le_ret(d, 416, 7020660411048227687) in
-  let w6 = bslice_put_u64_le_ret(d, 424, 7521905474479354670) in
-  let w7 = bslice_put_u64_le_ret(d, 432, 8243669183987671909) in
-  let w8 = bslice_put_u64_le_ret(d, 440, 6566369681495782245) in
-  let w9 = bslice_put_u64_le_ret(d, 448, 7596558217696652589) in
-  let w10 = bslice_put_u64_le_ret(d, 456, 4500911820665546094) in
-  let w11 = bslice_put_u64_le_ret(d, 464, 8314034333276643421) in
-  let w12 = bslice_put_u64_le_ret(d, 472, 8463158038426643557) in
-  let w13 = bslice_put_u64_le_ret(d, 480, 7308332183131812717) in
-  let w14 = bslice_put_u64_le_ret(d, 488, 7017502317198990654) in
-  bslice_put_u64_le_ret(d, 496, 2334399943506748526) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w0 = buf_set_u64(d, 376, 3270865052112351789) in
+  let w1 = buf_set_u64(d, 384, 8028075858443859557) in
+  let w2 = buf_set_u64(d, 392, 7596496344292810094) in
+  let w3 = buf_set_u64(d, 400, 6718928898604951917) in
+  let w4 = buf_set_u64(d, 408, 2314885530818453514) in
+  let w5 = buf_set_u64(d, 416, 7020660411048227687) in
+  let w6 = buf_set_u64(d, 424, 7521905474479354670) in
+  let w7 = buf_set_u64(d, 432, 8243669183987671909) in
+  let w8 = buf_set_u64(d, 440, 6566369681495782245) in
+  let w9 = buf_set_u64(d, 448, 7596558217696652589) in
+  let w10 = buf_set_u64(d, 456, 4500911820665546094) in
+  let w11 = buf_set_u64(d, 464, 8314034333276643421) in
+  let w12 = buf_set_u64(d, 472, 8463158038426643557) in
+  let w13 = buf_set_u64(d, 480, 7308332183131812717) in
+  let w14 = buf_set_u64(d, 488, 7017502317198990654) in
+  buf_set_u64(d, 496, 2334399943506748526) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 5.
 fn init_s_5(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 504, 6566350779562816572) in
-  let w1 = bslice_put_u64_le_ret(d, 512, 8746603421360794925) in
-  let w2 = bslice_put_u64_le_ret(d, 520, 2338603439962154356) in
-  let w3 = bslice_put_u64_le_ret(d, 528, 3255358300220190268) in
-  let w4 = bslice_put_u64_le_ret(d, 536, 8245918789073920365) in
-  let w5 = bslice_put_u64_le_ret(d, 544, 4332586465493265765) in
-  let w6 = bslice_put_u64_le_ret(d, 552, 7002302865039244910) in
-  let w7 = bslice_put_u64_le_ret(d, 560, 7018986658371431532) in
-  let w8 = bslice_put_u64_le_ret(d, 568, 746881096417961005) in
+  let w0 = buf_set_u64(d, 504, 6566350779562816572) in
+  let w1 = buf_set_u64(d, 512, 8746603421360794925) in
+  let w2 = buf_set_u64(d, 520, 2338603439962154356) in
+  let w3 = buf_set_u64(d, 528, 3255358300220190268) in
+  let w4 = buf_set_u64(d, 536, 8245918789073920365) in
+  let w5 = buf_set_u64(d, 544, 4332586465493265765) in
+  let w6 = buf_set_u64(d, 552, 7002302865039244910) in
+  let w7 = buf_set_u64(d, 560, 7018986658371431532) in
+  let w8 = buf_set_u64(d, 568, 746881096417961005) in
   let w9 = gar_wb(d, 576, 0) in
-  let w10 = bslice_put_u64_le_ret(d, 584, 7593470771910501481) in
-  let w11 = bslice_put_u64_le_ret(d, 592, 8386658464824625518) in
-  let w12 = bslice_put_u64_le_ret(d, 600, 7162256579378111589) in
-  let w13 = bslice_put_u64_le_ret(d, 608, 8458051970868404084) in
-  let w14 = bslice_put_u64_le_ret(d, 616, 8027489831580233588) in
-  bslice_put_u64_le_ret(d, 624, 8386658473162836340) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w10 = buf_set_u64(d, 584, 7593470771910501481) in
+  let w11 = buf_set_u64(d, 592, 8386658464824625518) in
+  let w12 = buf_set_u64(d, 600, 7162256579378111589) in
+  let w13 = buf_set_u64(d, 608, 8458051970868404084) in
+  let w14 = buf_set_u64(d, 616, 8027489831580233588) in
+  buf_set_u64(d, 624, 8386658473162836340) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 6.
 fn init_s_6(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 632, 8031173095138750303) in
-  let w1 = bslice_put_u64_le_ret(d, 640, 7208410804670458214) in
-  let w2 = bslice_put_u64_le_ret(d, 648, 7521983764434482277) in
-  let w3 = bslice_put_u64_le_ret(d, 656, 6878231818263946249) in
-  let w4 = bslice_put_u64_le_ret(d, 664, 8458051966406523234) in
-  let w5 = bslice_put_u64_le_ret(d, 672, 8746658397075959668) in
-  let w6 = bslice_put_u64_le_ret(d, 680, 8031173095139272052) in
-  let w7 = bslice_put_u64_le_ret(d, 688, 7957705967292410214) in
-  let w8 = bslice_put_u64_le_ret(d, 696, 3630297617925893983) in
-  let w9 = bslice_put_u64_le_ret(d, 704, 7166081543257929269) in
+  let w0 = buf_set_u64(d, 632, 8031173095138750303) in
+  let w1 = buf_set_u64(d, 640, 7208410804670458214) in
+  let w2 = buf_set_u64(d, 648, 7521983764434482277) in
+  let w3 = buf_set_u64(d, 656, 6878231818263946249) in
+  let w4 = buf_set_u64(d, 664, 8458051966406523234) in
+  let w5 = buf_set_u64(d, 672, 8746658397075959668) in
+  let w6 = buf_set_u64(d, 680, 8031173095139272052) in
+  let w7 = buf_set_u64(d, 688, 7957705967292410214) in
+  let w8 = buf_set_u64(d, 696, 3630297617925893983) in
+  let w9 = buf_set_u64(d, 704, 7166081543257929269) in
   let w14 = wb_pack8(d, 712, 174420591, 5) in
-  bslice_put_u64_le_ret(d, 720, 32487765622140205) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w14) & 0);
+  buf_set_u64(d, 720, 32487765622140205) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w14) & 0);
 /// Initialize string constant/table for s 7.
 fn init_s_7(d:int) -> int =
   let w5 = wb_pack8(d, 728, 500186426669, 6) in
-  let w6 = bslice_put_u64_le_ret(d, 736, 7237970023832235309) in
-  let w7 = bslice_put_u64_le_ret(d, 744, 7598827579867817261) in
+  let w6 = buf_set_u64(d, 736, 7237970023832235309) in
+  let w7 = buf_set_u64(d, 744, 7598827579867817261) in
   let w10 = wb_pack8(d, 752, 28271, 3) in
-  let w11 = bslice_put_u64_le_ret(d, 760, 3272818841408974125) in
-  let w12 = bslice_put_u64_le_ret(d, 768, 7598543875852428658) in
+  let w11 = buf_set_u64(d, 760, 3272818841408974125) in
+  let w12 = buf_set_u64(d, 768, 7598543875852428658) in
   let w14 = wb_pack8(d, 776, 28271, 2) in
   gar_wb(d, 778, 0) + ((w5 + w6 + w7 + w10 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 8.
 fn init_s_8(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 784, 7596558217696652589) in
+  let w0 = buf_set_u64(d, 784, 7596558217696652589) in
   let w3 = wb_pack8(d, 792, 25966, 3) in
-  let w4 = bslice_put_u64_le_ret(d, 800, 7596558217696652589) in
-  let w5 = bslice_put_u64_le_ret(d, 808, 32489973532681582) in
-  let w6 = bslice_put_u64_le_ret(d, 816, 7235424701590482221) in
+  let w4 = buf_set_u64(d, 800, 7596558217696652589) in
+  let w5 = buf_set_u64(d, 808, 32489973532681582) in
+  let w6 = buf_set_u64(d, 816, 7235424701590482221) in
   let w10 = wb_pack8(d, 824, 6648929, 4) in
-  let w11 = bslice_put_u64_le_ret(d, 832, 8746603421360794925) in
-  let w12 = bslice_put_u64_le_ret(d, 840, 32760430748460404) in
-  let w13 = bslice_put_u64_le_ret(d, 848, 7166121427130461485) in
-  let w14 = bslice_put_u64_le_ret(d, 856, 8101820029246730863) in
+  let w11 = buf_set_u64(d, 832, 8746603421360794925) in
+  let w12 = buf_set_u64(d, 840, 32760430748460404) in
+  let w13 = buf_set_u64(d, 848, 7166121427130461485) in
+  let w14 = buf_set_u64(d, 856, 8101820029246730863) in
   gar_wb(d, 864, 0) + ((w0 + w3 + w4 + w5 + w6 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 9.
 fn init_s_9(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 872, 3276209765400784173) in
-  let w1 = bslice_put_u64_le_ret(d, 880, 7379555239006922867) in
+  let w0 = buf_set_u64(d, 872, 3276209765400784173) in
+  let w1 = buf_set_u64(d, 880, 7379555239006922867) in
   let w3 = wb_pack8(d, 888, 116, 2) in
-  let w4 = bslice_put_u64_le_ret(d, 896, 32767015939484973) in
+  let w4 = buf_set_u64(d, 896, 32767015939484973) in
   let w11 = wb_pack8(d, 904, 123610860105005, 7) in
   let w14 = wb_pack8(d, 912, 26669, 3) in
   gar_wb(d, 920, 98) + ((w0 + w1 + w3 + w4 + w11 + w14) & 0);
 /// Initialize string constant/table for s 10.
 fn init_s_10(d:int) -> int =
   let w4 = wb_pack8(d, 921, 1684826485, 5) in
-  let w5 = bslice_put_u64_le_ret(d, 928, 33892885882762593) in
+  let w5 = buf_set_u64(d, 928, 33892885882762593) in
   let w12 = wb_pack8(d, 936, 121424956763437, 7) in
-  let w13 = bslice_put_u64_le_ret(d, 944, 7957694959391485229) in
+  let w13 = buf_set_u64(d, 944, 7957694959391485229) in
   let w14 = gar_wb(d, 952, 115) in
   gar_wb(d, 953, 0) + ((w4 + w5 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 11.
 fn init_s_11(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 960, 8241987958600838445) in
+  let w0 = buf_set_u64(d, 960, 8241987958600838445) in
   let w2 = wb_pack8(d, 968, 115, 2) in
-  let w3 = bslice_put_u64_le_ret(d, 976, 8241987958600838445) in
-  let w4 = bslice_put_u64_le_ret(d, 984, 32770349001437741) in
+  let w3 = buf_set_u64(d, 976, 8241987958600838445) in
+  let w4 = buf_set_u64(d, 984, 32770349001437741) in
   let w6 = wb_pack8(d, 992, 48, 2) in
   let w8 = wb_pack8(d, 1000, 50, 2) in
-  let w9 = bslice_put_u64_le_ret(d, 1008, 8462954442816974626) in
+  let w9 = buf_set_u64(d, 1008, 8462954442816974626) in
   let w11 = wb_pack8(d, 1016, 101, 2) in
-  let w12 = bslice_put_u64_le_ret(d, 1024, 8103435208641114159) in
+  let w12 = buf_set_u64(d, 1024, 8103435208641114159) in
   let w14 = wb_pack8(d, 1032, 26996, 2) in
   gar_wb(d, 1034, 109) + ((w0 + w2 + w3 + w4 + w6 + w8 + w9 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 12.
 fn init_s_12(d:int) -> int =
   let w1 = wb_pack8(d, 1035, 101, 2) in
-  let w2 = bslice_put_u64_le_ret(d, 1040, 3275074807475827759) in
+  let w2 = buf_set_u64(d, 1040, 3275074807475827759) in
   let w9 = wb_pack8(d, 1048, 49896487219809, 7) in
   let w13 = wb_pack8(d, 1056, 7563054, 4) in
-  let w14 = bslice_put_u64_le_ret(d, 1064, 3347409710405477422) in
+  let w14 = buf_set_u64(d, 1064, 3347409710405477422) in
   gar_wb(d, 1072, 101) + ((w1 + w2 + w9 + w13 + w14) & 0);
 /// Initialize string constant/table for s 13.
 fn init_s_13(d:int) -> int =
   let w2 = wb_pack8(d, 1073, 26220, 3) in
-  let w3 = bslice_put_u64_le_ret(d, 1080, 8676578785987223854) in
+  let w3 = buf_set_u64(d, 1080, 8676578785987223854) in
   let w9 = wb_pack8(d, 1088, 474316237358, 6) in
-  let w10 = bslice_put_u64_le_ret(d, 1096, 8676578785987223854) in
+  let w10 = buf_set_u64(d, 1096, 8676578785987223854) in
   let w14 = wb_pack8(d, 1104, 7563054, 4) in
-  bslice_put_u64_le_ret(d, 1112, 8676578785987223854) + ((w2 + w3 + w9 + w10 + w14) & 0);
+  buf_set_u64(d, 1112, 8676578785987223854) + ((w2 + w3 + w9 + w10 + w14) & 0);
 /// Initialize string constant/table for s 14.
 fn init_s_14(d:int) -> int =
   let w4 = wb_pack8(d, 1120, 1718379822, 5) in
-  let w5 = bslice_put_u64_le_ret(d, 1128, 8241412969887588655) in
-  let w6 = bslice_put_u64_le_ret(d, 1136, 8319325489331138661) in
+  let w5 = buf_set_u64(d, 1128, 8241412969887588655) in
+  let w6 = buf_set_u64(d, 1136, 8319325489331138661) in
   let w8 = wb_pack8(d, 1144, 118, 2) in
-  let w9 = bslice_put_u64_le_ret(d, 1152, 7306069384833884719) in
+  let w9 = buf_set_u64(d, 1152, 7306069384833884719) in
   let w14 = wb_pack8(d, 1160, 508743134836, 5) in
   gar_wb(d, 1165, 0) + ((w4 + w5 + w6 + w8 + w9 + w14) & 0);
 /// Initialize string constant/table for s 15.
 fn init_s_15(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 1168, 7306069380455031599) in
+  let w0 = buf_set_u64(d, 1168, 7306069380455031599) in
   let w6 = wb_pack8(d, 1176, 508743134836, 6) in
-  let w7 = bslice_put_u64_le_ret(d, 1184, 4705774880235148103) in
-  let w8 = bslice_put_u64_le_ret(d, 1192, 7959303428465837629) in
-  let w9 = bslice_put_u64_le_ret(d, 1200, 8241973721119551083) in
+  let w7 = buf_set_u64(d, 1184, 4705774880235148103) in
+  let w8 = buf_set_u64(d, 1192, 7959303428465837629) in
+  let w9 = buf_set_u64(d, 1200, 8241973721119551083) in
   let w12 = wb_pack8(d, 1208, 15719, 3) in
-  let w13 = bslice_put_u64_le_ret(d, 1216, 4705774880235148103) in
-  let w14 = bslice_put_u64_le_ret(d, 1224, 6004218947900363359) in
-  bslice_put_u64_le_ret(d, 1232, 5496996590114459465) + ((w0 + w6 + w7 + w8 + w9 + w12 + w13 + w14) & 0);
+  let w13 = buf_set_u64(d, 1216, 4705774880235148103) in
+  let w14 = buf_set_u64(d, 1224, 6004218947900363359) in
+  buf_set_u64(d, 1232, 5496996590114459465) + ((w0 + w6 + w7 + w8 + w9 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 16.
 fn init_s_16(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 1240, 7235433442201987360) in
-  let w1 = bslice_put_u64_le_ret(d, 1248, 8392847542762696031) in
-  let w2 = bslice_put_u64_le_ret(d, 1256, 17297944015237989) in
-  let w3 = bslice_put_u64_le_ret(d, 1264, 4705774880235148103) in
-  let w4 = bslice_put_u64_le_ret(d, 1272, 6004218947900363359) in
-  let w5 = bslice_put_u64_le_ret(d, 1280, 5496996590114459465) in
-  let w6 = bslice_put_u64_le_ret(d, 1288, 7235433442201987360) in
-  let w7 = bslice_put_u64_le_ret(d, 1296, 8026385814783094111) in
-  let w8 = bslice_put_u64_le_ret(d, 1304, 4427160970806125938) in
+  let w0 = buf_set_u64(d, 1240, 7235433442201987360) in
+  let w1 = buf_set_u64(d, 1248, 8392847542762696031) in
+  let w2 = buf_set_u64(d, 1256, 17297944015237989) in
+  let w3 = buf_set_u64(d, 1264, 4705774880235148103) in
+  let w4 = buf_set_u64(d, 1272, 6004218947900363359) in
+  let w5 = buf_set_u64(d, 1280, 5496996590114459465) in
+  let w6 = buf_set_u64(d, 1288, 7235433442201987360) in
+  let w7 = buf_set_u64(d, 1296, 8026385814783094111) in
+  let w8 = buf_set_u64(d, 1304, 4427160970806125938) in
   let w9 = gar_wb(d, 1312, 0) in
-  let w10 = bslice_put_u64_le_ret(d, 1320, 4705774880235148103) in
-  let w11 = bslice_put_u64_le_ret(d, 1328, 7596763658462512701) in
-  let w12 = bslice_put_u64_le_ret(d, 1336, 7022342616816120691) in
+  let w10 = buf_set_u64(d, 1320, 4705774880235148103) in
+  let w11 = buf_set_u64(d, 1328, 7596763658462512701) in
+  let w12 = buf_set_u64(d, 1336, 7022342616816120691) in
   let w14 = wb_pack8(d, 1344, 27507, 2) in
   gar_wb(d, 1346, 115) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 17.
 fn init_s_17(d:int) -> int =
   let w1 = wb_pack8(d, 1347, 61, 2) in
-  let w2 = bslice_put_u64_le_ret(d, 1352, 4705774880235148103) in
-  let w3 = bslice_put_u64_le_ret(d, 1360, 7596763658462512701) in
-  let w4 = bslice_put_u64_le_ret(d, 1368, 8030867458370401139) in
+  let w2 = buf_set_u64(d, 1352, 4705774880235148103) in
+  let w3 = buf_set_u64(d, 1360, 7596763658462512701) in
+  let w4 = buf_set_u64(d, 1368, 8030867458370401139) in
   let w10 = wb_pack8(d, 1376, 263694021237, 6) in
-  let w11 = bslice_put_u64_le_ret(d, 1384, 4705774880235148103) in
-  let w12 = bslice_put_u64_le_ret(d, 1392, 6004218947900363359) in
-  let w13 = bslice_put_u64_le_ret(d, 1400, 5496996590114459465) in
-  let w14 = bslice_put_u64_le_ret(d, 1408, 4426598025097736736) in
-  bslice_put_u64_le_ret(d, 1416, 6874584755391916397) + ((w1 + w2 + w3 + w4 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w11 = buf_set_u64(d, 1384, 4705774880235148103) in
+  let w12 = buf_set_u64(d, 1392, 6004218947900363359) in
+  let w13 = buf_set_u64(d, 1400, 5496996590114459465) in
+  let w14 = buf_set_u64(d, 1408, 4426598025097736736) in
+  buf_set_u64(d, 1416, 6874584755391916397) + ((w1 + w2 + w3 + w4 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 18.
 fn init_s_18(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 1424, 7308895159548338530) in
+  let w0 = buf_set_u64(d, 1424, 7308895159548338530) in
   let w7 = wb_pack8(d, 1432, 67518838435872, 7) in
-  let w8 = bslice_put_u64_le_ret(d, 1440, 4705774880235148103) in
-  let w9 = bslice_put_u64_le_ret(d, 1448, 6004218947900363359) in
-  let w10 = bslice_put_u64_le_ret(d, 1456, 5496996590114459465) in
-  let w11 = bslice_put_u64_le_ret(d, 1464, 4426598025097736736) in
-  let w12 = bslice_put_u64_le_ret(d, 1472, 6874584755391916397) in
-  let w13 = bslice_put_u64_le_ret(d, 1480, 7308895159548338530) in
-  let w14 = bslice_put_u64_le_ret(d, 1488, 7021147499200344927) in
+  let w8 = buf_set_u64(d, 1440, 4705774880235148103) in
+  let w9 = buf_set_u64(d, 1448, 6004218947900363359) in
+  let w10 = buf_set_u64(d, 1456, 5496996590114459465) in
+  let w11 = buf_set_u64(d, 1464, 4426598025097736736) in
+  let w12 = buf_set_u64(d, 1472, 6874584755391916397) in
+  let w13 = buf_set_u64(d, 1480, 7308895159548338530) in
+  let w14 = buf_set_u64(d, 1488, 7021147499200344927) in
   gar_wb(d, 1496, 116) + ((w0 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 19.
 fn init_s_19(d:int) -> int =
   let w2 = wb_pack8(d, 1497, 15720, 3) in
-  let w3 = bslice_put_u64_le_ret(d, 1504, 4705774880235148103) in
-  let w4 = bslice_put_u64_le_ret(d, 1512, 6004218947900363359) in
-  let w5 = bslice_put_u64_le_ret(d, 1520, 5496996590114459465) in
-  let w6 = bslice_put_u64_le_ret(d, 1528, 4426598025097736736) in
-  let w7 = bslice_put_u64_le_ret(d, 1536, 7017276144645860709) in
-  let w8 = bslice_put_u64_le_ret(d, 1544, 8313474962038744435) in
-  let w9 = bslice_put_u64_le_ret(d, 1552, 7526748011451608437) in
+  let w3 = buf_set_u64(d, 1504, 4705774880235148103) in
+  let w4 = buf_set_u64(d, 1512, 6004218947900363359) in
+  let w5 = buf_set_u64(d, 1520, 5496996590114459465) in
+  let w6 = buf_set_u64(d, 1528, 4426598025097736736) in
+  let w7 = buf_set_u64(d, 1536, 7017276144645860709) in
+  let w8 = buf_set_u64(d, 1544, 8313474962038744435) in
+  let w9 = buf_set_u64(d, 1552, 7526748011451608437) in
   let w11 = wb_pack8(d, 1560, 61, 2) in
-  let w12 = bslice_put_u64_le_ret(d, 1568, 4705774880235148103) in
-  let w13 = bslice_put_u64_le_ret(d, 1576, 6004218947900363359) in
-  let w14 = bslice_put_u64_le_ret(d, 1584, 5496996590114459465) in
-  bslice_put_u64_le_ret(d, 1592, 4426598025097736736) + ((w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w11 + w12 + w13 + w14) & 0);
+  let w12 = buf_set_u64(d, 1568, 4705774880235148103) in
+  let w13 = buf_set_u64(d, 1576, 6004218947900363359) in
+  let w14 = buf_set_u64(d, 1584, 5496996590114459465) in
+  buf_set_u64(d, 1592, 4426598025097736736) + ((w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 20.
 fn init_s_20(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 1600, 7308895159548338530) in
-  let w1 = bslice_put_u64_le_ret(d, 1608, 6860729572844401503) in
-  let w2 = bslice_put_u64_le_ret(d, 1616, 7521983764435790189) in
-  let w3 = bslice_put_u64_le_ret(d, 1624, 7310577382458942752) in
+  let w0 = buf_set_u64(d, 1600, 7308895159548338530) in
+  let w1 = buf_set_u64(d, 1608, 6860729572844401503) in
+  let w2 = buf_set_u64(d, 1616, 7521983764435790189) in
+  let w3 = buf_set_u64(d, 1624, 7310577382458942752) in
   let w6 = wb_pack8(d, 1632, 15716, 3) in
-  let w7 = bslice_put_u64_le_ret(d, 1640, 4426019690890092832) in
+  let w7 = buf_set_u64(d, 1640, 4426019690890092832) in
   let w8 = gar_wb(d, 1648, 0) in
-  let w9 = bslice_put_u64_le_ret(d, 1656, 4705774880235148103) in
-  let w10 = bslice_put_u64_le_ret(d, 1664, 6004218947900363359) in
-  let w11 = bslice_put_u64_le_ret(d, 1672, 5496996590114459465) in
-  let w12 = bslice_put_u64_le_ret(d, 1680, 4426598025097736736) in
-  let w13 = bslice_put_u64_le_ret(d, 1688, 6874584755391916397) in
-  let w14 = bslice_put_u64_le_ret(d, 1696, 8386094384959873379) in
-  bslice_put_u64_le_ret(d, 1704, 17284822639583333) + ((w0 + w1 + w2 + w3 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w9 = buf_set_u64(d, 1656, 4705774880235148103) in
+  let w10 = buf_set_u64(d, 1664, 6004218947900363359) in
+  let w11 = buf_set_u64(d, 1672, 5496996590114459465) in
+  let w12 = buf_set_u64(d, 1680, 4426598025097736736) in
+  let w13 = buf_set_u64(d, 1688, 6874584755391916397) in
+  let w14 = buf_set_u64(d, 1696, 8386094384959873379) in
+  buf_set_u64(d, 1704, 17284822639583333) + ((w0 + w1 + w2 + w3 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 21.
 fn init_s_21(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 1712, 4705774880235148103) in
-  let w1 = bslice_put_u64_le_ret(d, 1720, 6004218947900363359) in
-  let w2 = bslice_put_u64_le_ret(d, 1728, 5496996590114459465) in
-  let w3 = bslice_put_u64_le_ret(d, 1736, 4426598025097736736) in
-  let w4 = bslice_put_u64_le_ret(d, 1744, 8462091486328217972) in
-  let w5 = bslice_put_u64_le_ret(d, 1752, 7020394290784203886) in
-  let w6 = bslice_put_u64_le_ret(d, 1760, 7236828729604334452) in
+  let w0 = buf_set_u64(d, 1712, 4705774880235148103) in
+  let w1 = buf_set_u64(d, 1720, 6004218947900363359) in
+  let w2 = buf_set_u64(d, 1728, 5496996590114459465) in
+  let w3 = buf_set_u64(d, 1736, 4426598025097736736) in
+  let w4 = buf_set_u64(d, 1744, 8462091486328217972) in
+  let w5 = buf_set_u64(d, 1752, 7020394290784203886) in
+  let w6 = buf_set_u64(d, 1760, 7236828729604334452) in
   let w13 = wb_pack8(d, 1768, 67505953530985, 7) in
-  let w14 = bslice_put_u64_le_ret(d, 1776, 7956009399709950496) in
+  let w14 = buf_set_u64(d, 1776, 7956009399709950496) in
   gar_wb(d, 1784, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w13 + w14) & 0);
 /// Initialize string constant/table for s 22.
 fn init_s_22(d:int) -> int =
   let w1 = wb_pack8(d, 1785, 61, 2) in
-  let w2 = bslice_put_u64_le_ret(d, 1792, 4705774880235148103) in
-  let w3 = bslice_put_u64_le_ret(d, 1800, 6004218947900363359) in
-  let w4 = bslice_put_u64_le_ret(d, 1808, 5496996590114459465) in
-  let w5 = bslice_put_u64_le_ret(d, 1816, 4426598025097736736) in
-  let w6 = bslice_put_u64_le_ret(d, 1824, 8314049942229574004) in
-  let w7 = bslice_put_u64_le_ret(d, 1832, 7214893542675341171) in
+  let w2 = buf_set_u64(d, 1792, 4705774880235148103) in
+  let w3 = buf_set_u64(d, 1800, 6004218947900363359) in
+  let w4 = buf_set_u64(d, 1808, 5496996590114459465) in
+  let w5 = buf_set_u64(d, 1816, 4426598025097736736) in
+  let w6 = buf_set_u64(d, 1824, 8314049942229574004) in
+  let w7 = buf_set_u64(d, 1832, 7214893542675341171) in
   let w14 = wb_pack8(d, 1840, 67570093093481, 7) in
-  bslice_put_u64_le_ret(d, 1848, 8676578785987223840) + ((w1 + w2 + w3 + w4 + w5 + w6 + w7 + w14) & 0);
+  buf_set_u64(d, 1848, 8676578785987223840) + ((w1 + w2 + w3 + w4 + w5 + w6 + w7 + w14) & 0);
 /// Initialize string constant/table for s 23.
 fn init_s_23(d:int) -> int =
   let w1 = wb_pack8(d, 1856, 61, 2) in
   let w8 = wb_pack8(d, 1864, 67544525531680, 7) in
-  let w9 = bslice_put_u64_le_ret(d, 1872, 4705774880235148103) in
-  let w10 = bslice_put_u64_le_ret(d, 1880, 6004218947900363359) in
-  let w11 = bslice_put_u64_le_ret(d, 1888, 5496996590114459465) in
-  let w12 = bslice_put_u64_le_ret(d, 1896, 4426598025097736736) in
-  let w13 = bslice_put_u64_le_ret(d, 1904, 7166460029434094948) in
-  let w14 = bslice_put_u64_le_ret(d, 1912, 7142835948637413224) in
-  bslice_put_u64_le_ret(d, 1920, 7310575179021971041) + ((w1 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w9 = buf_set_u64(d, 1872, 4705774880235148103) in
+  let w10 = buf_set_u64(d, 1880, 6004218947900363359) in
+  let w11 = buf_set_u64(d, 1888, 5496996590114459465) in
+  let w12 = buf_set_u64(d, 1896, 4426598025097736736) in
+  let w13 = buf_set_u64(d, 1904, 7166460029434094948) in
+  let w14 = buf_set_u64(d, 1912, 7142835948637413224) in
+  buf_set_u64(d, 1920, 7310575179021971041) + ((w1 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 24.
 fn init_s_24(d:int) -> int =
   let w1 = wb_pack8(d, 1928, 61, 2) in
-  let w2 = bslice_put_u64_le_ret(d, 1936, 4705774880235148103) in
-  let w3 = bslice_put_u64_le_ret(d, 1944, 6004218947900363359) in
-  let w4 = bslice_put_u64_le_ret(d, 1952, 5496996590114459465) in
-  let w5 = bslice_put_u64_le_ret(d, 1960, 4426598025097736736) in
-  let w6 = bslice_put_u64_le_ret(d, 1968, 7379555239845783667) in
-  let w7 = bslice_put_u64_le_ret(d, 1976, 7235424701590478964) in
+  let w2 = buf_set_u64(d, 1936, 4705774880235148103) in
+  let w3 = buf_set_u64(d, 1944, 6004218947900363359) in
+  let w4 = buf_set_u64(d, 1952, 5496996590114459465) in
+  let w5 = buf_set_u64(d, 1960, 4426598025097736736) in
+  let w6 = buf_set_u64(d, 1968, 7379555239845783667) in
+  let w7 = buf_set_u64(d, 1976, 7235424701590478964) in
   let w12 = wb_pack8(d, 1984, 1030059105, 5) in
-  let w13 = bslice_put_u64_le_ret(d, 1992, 4705774880235148103) in
-  let w14 = bslice_put_u64_le_ret(d, 2000, 6004218947900363359) in
-  bslice_put_u64_le_ret(d, 2008, 5496996590114459465) + ((w1 + w2 + w3 + w4 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
+  let w13 = buf_set_u64(d, 1992, 4705774880235148103) in
+  let w14 = buf_set_u64(d, 2000, 6004218947900363359) in
+  buf_set_u64(d, 2008, 5496996590114459465) + ((w1 + w2 + w3 + w4 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 25.
 fn init_s_25(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 2016, 4426598025097736736) in
-  let w1 = bslice_put_u64_le_ret(d, 2024, 7310601558543461477) in
-  let w2 = bslice_put_u64_le_ret(d, 2032, 7526772197787393907) in
-  let w3 = bslice_put_u64_le_ret(d, 2040, 7017849999419597600) in
+  let w0 = buf_set_u64(d, 2016, 4426598025097736736) in
+  let w1 = buf_set_u64(d, 2024, 7310601558543461477) in
+  let w2 = buf_set_u64(d, 2032, 7526772197787393907) in
+  let w3 = buf_set_u64(d, 2040, 7017849999419597600) in
   let w7 = wb_pack8(d, 2048, 4023668, 4) in
-  let w8 = bslice_put_u64_le_ret(d, 2056, 17297969735363616) in
-  let w9 = bslice_put_u64_le_ret(d, 2064, 17277126242034720) in
-  let w10 = bslice_put_u64_le_ret(d, 2072, 4705774880235148103) in
-  let w11 = bslice_put_u64_le_ret(d, 2080, 6004218947900363359) in
-  let w12 = bslice_put_u64_le_ret(d, 2088, 5496996590114459465) in
-  let w13 = bslice_put_u64_le_ret(d, 2096, 4426598025097736736) in
-  let w14 = bslice_put_u64_le_ret(d, 2104, 8242818107311088499) in
-  bslice_put_u64_le_ret(d, 2112, 7594316236207452271) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  let w8 = buf_set_u64(d, 2056, 17297969735363616) in
+  let w9 = buf_set_u64(d, 2064, 17277126242034720) in
+  let w10 = buf_set_u64(d, 2072, 4705774880235148103) in
+  let w11 = buf_set_u64(d, 2080, 6004218947900363359) in
+  let w12 = buf_set_u64(d, 2088, 5496996590114459465) in
+  let w13 = buf_set_u64(d, 2096, 4426598025097736736) in
+  let w14 = buf_set_u64(d, 2104, 8242818107311088499) in
+  buf_set_u64(d, 2112, 7594316236207452271) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 26.
 fn init_s_26(d:int) -> int =
   let w5 = wb_pack8(d, 2120, 263695130980, 6) in
-  let w6 = bslice_put_u64_le_ret(d, 2128, 17295796515661344) in
-  let w7 = bslice_put_u64_le_ret(d, 2136, 4705774880235148103) in
-  let w8 = bslice_put_u64_le_ret(d, 2144, 6004218947900363359) in
-  let w9 = bslice_put_u64_le_ret(d, 2152, 6004214541096734537) in
-  let w10 = bslice_put_u64_le_ret(d, 2160, 17296878913811488) in
-  let w11 = bslice_put_u64_le_ret(d, 2168, 8386104237882696736) in
+  let w6 = buf_set_u64(d, 2128, 17295796515661344) in
+  let w7 = buf_set_u64(d, 2136, 4705774880235148103) in
+  let w8 = buf_set_u64(d, 2144, 6004218947900363359) in
+  let w9 = buf_set_u64(d, 2152, 6004214541096734537) in
+  let w10 = buf_set_u64(d, 2160, 17296878913811488) in
+  let w11 = buf_set_u64(d, 2168, 8386104237882696736) in
   let w14 = wb_pack8(d, 2176, 4024419, 3) in
   gar_wb(d, 2179, 0) + ((w5 + w6 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
 /// Initialize string constant/table for s 27.
 fn init_s_27(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 2184, 17281515748815648) in
-  let w1 = bslice_put_u64_le_ret(d, 2192, 7166176321408688672) in
+  let w0 = buf_set_u64(d, 2184, 17281515748815648) in
+  let w1 = buf_set_u64(d, 2192, 7166176321408688672) in
   let w6 = wb_pack8(d, 2200, 1030058607, 5) in
-  let w7 = bslice_put_u64_le_ret(d, 2208, 7232611068749771552) in
+  let w7 = buf_set_u64(d, 2208, 7232611068749771552) in
   let w13 = wb_pack8(d, 2216, 263628024933, 6) in
-  let w14 = bslice_put_u64_le_ret(d, 2224, 8392847542461424928) in
+  let w14 = buf_set_u64(d, 2224, 8392847542461424928) in
   gar_wb(d, 2232, 101) + ((w0 + w1 + w6 + w7 + w13 + w14) & 0);
 /// Initialize string constant/table for s 28.
 fn init_s_28(d:int) -> int =
   let w2 = wb_pack8(d, 2233, 15731, 3) in
-  let w3 = bslice_put_u64_le_ret(d, 2240, 8746658315639022112) in
+  let w3 = buf_set_u64(d, 2240, 8746658315639022112) in
   let w8 = wb_pack8(d, 2248, 1030972788, 5) in
-  let w9 = bslice_put_u64_le_ret(d, 2256, 7232626406163309088) in
+  let w9 = buf_set_u64(d, 2256, 7232626406163309088) in
   let w14 = wb_pack8(d, 2264, 263628024933, 5) in
   gar_wb(d, 2269, 0) + ((w2 + w3 + w8 + w9 + w14) & 0);
 /// Initialize string constant/table for s 29.
 fn init_s_29(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 2272, 8386104237564130080) in
+  let w0 = buf_set_u64(d, 2272, 8386104237564130080) in
   let w4 = wb_pack8(d, 2280, 4024419, 4) in
-  let w5 = bslice_put_u64_le_ret(d, 2288, 7956009399709950496) in
-  let w6 = bslice_put_u64_le_ret(d, 2296, 3906083645759381349) in
-  let w7 = bslice_put_u64_le_ret(d, 2304, 8030592660757237565) in
-  let w8 = bslice_put_u64_le_ret(d, 2312, 2319702780134648927) in
-  let w9 = bslice_put_u64_le_ret(d, 2320, 7237124482378392954) in
+  let w5 = buf_set_u64(d, 2288, 7956009399709950496) in
+  let w6 = buf_set_u64(d, 2296, 3906083645759381349) in
+  let w7 = buf_set_u64(d, 2304, 8030592660757237565) in
+  let w8 = buf_set_u64(d, 2312, 2319702780134648927) in
+  let w9 = buf_set_u64(d, 2320, 7237124482378392954) in
   let w14 = wb_pack8(d, 2328, 170999141, 5) in
-  bslice_put_u64_le_ret(d, 2336, 4705774880235148103) + ((w0 + w4 + w5 + w6 + w7 + w8 + w9 + w14) & 0);
+  buf_set_u64(d, 2336, 4705774880235148103) + ((w0 + w4 + w5 + w6 + w7 + w8 + w9 + w14) & 0);
 /// Initialize string constant/table for s 30.
 fn init_s_30(d:int) -> int =
-  let w0 = bslice_put_u64_le_ret(d, 2344, 7022273261228609597) in
+  let w0 = buf_set_u64(d, 2344, 7022273261228609597) in
   let w5 = wb_pack8(d, 2352, 1030974323, 5) in
-  let w6 = bslice_put_u64_le_ret(d, 2360, 4705774880235148103) in
-  let w7 = bslice_put_u64_le_ret(d, 2368, 7022273230996063805) in
+  let w6 = buf_set_u64(d, 2360, 4705774880235148103) in
+  let w7 = buf_set_u64(d, 2368, 7022273230996063805) in
   let w12 = wb_pack8(d, 2376, 1030974323, 5) in
-  let w13 = bslice_put_u64_le_ret(d, 2384, 6878231818263946272) in
+  let w13 = buf_set_u64(d, 2384, 6878231818263946272) in
   let w14 = gar_wb(d, 2392, 112) in
   gar_wb(d, 2393, 97) + ((w0 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 31.
 fn init_s_31(d:int) -> int =
   let w3 = wb_pack8(d, 2394, 4027251, 4) in
-  let w4 = bslice_put_u64_le_ret(d, 2400, 8676578785987223840) in
+  let w4 = buf_set_u64(d, 2400, 8676578785987223840) in
   let w11 = wb_pack8(d, 2408, 67566066298975, 7) in
-  let w12 = bslice_put_u64_le_ret(d, 2416, 6878231818263946272) in
+  let w12 = buf_set_u64(d, 2416, 6878231818263946272) in
   let w14 = wb_pack8(d, 2424, 29549, 2) in
   gar_wb(d, 2426, 61) + ((w3 + w4 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 32.
 fn init_s_32(d:int) -> int =
   let w0 = gar_wb(d, 2427, 0) in
-  let w1 = bslice_put_u64_le_ret(d, 2432, 8676578785987223840) in
+  let w1 = buf_set_u64(d, 2432, 8676578785987223840) in
   let w6 = wb_pack8(d, 2440, 1030974815, 5) in
-  let w7 = bslice_put_u64_le_ret(d, 2448, 8392847542461424928) in
-  let w8 = bslice_put_u64_le_ret(d, 2456, 17290324793586533) in
-  let w9 = bslice_put_u64_le_ret(d, 2464, 7596551603732445728) in
-  let w10 = bslice_put_u64_le_ret(d, 2472, 8243128971655209826) in
-  let w11 = bslice_put_u64_le_ret(d, 2480, 3548103563478458223) in
+  let w7 = buf_set_u64(d, 2448, 8392847542461424928) in
+  let w8 = buf_set_u64(d, 2456, 17290324793586533) in
+  let w9 = buf_set_u64(d, 2464, 7596551603732445728) in
+  let w10 = buf_set_u64(d, 2472, 8243128971655209826) in
+  let w11 = buf_set_u64(d, 2480, 3548103563478458223) in
   let w13 = wb_pack8(d, 2488, 10, 2) in
-  let w14 = bslice_put_u64_le_ret(d, 2496, 3270016186437410848) in
-  bslice_put_u64_le_ret(d, 2504, 8371756796300517740) + ((w0 + w1 + w6 + w7 + w8 + w9 + w10 + w11 + w13 + w14) & 0);
+  let w14 = buf_set_u64(d, 2496, 3270016186437410848) in
+  buf_set_u64(d, 2504, 8371756796300517740) + ((w0 + w1 + w6 + w7 + w8 + w9 + w10 + w11 + w13 + w14) & 0);
 /// Initialize string constant/table for s 33.
 fn init_s_33(d:int) -> int =
   let w3 = wb_pack8(d, 2512, 685683, 4) in
-  let w4 = bslice_put_u64_le_ret(d, 2520, 4705774880235148103) in
-  let w5 = bslice_put_u64_le_ret(d, 2528, 7596763658462512701) in
-  let w6 = bslice_put_u64_le_ret(d, 2536, 7022905566769542003) in
+  let w4 = buf_set_u64(d, 2520, 4705774880235148103) in
+  let w5 = buf_set_u64(d, 2528, 7596763658462512701) in
+  let w6 = buf_set_u64(d, 2536, 7022905566769542003) in
   let w11 = wb_pack8(d, 2544, 1030059372, 5) in
   let w13 = wb_pack8(d, 2552, 46, 2) in
   let w14 = gar_wb(d, 2560, 47) in
@@ -1068,7 +1068,7 @@ effect(fork, execve, wait4, getpid, fs_ro, read, write, mmap) fn run_proc(ctx:in
     let wp = sys_wait4(pid + (c0 & 0), wstat, 0, 0) in
     let raw = bslice_get_u32_le(wstat + (wp & 0), 0) in
     let rc = (raw & 127) != 0 ? (128 + (raw & 127)) : ((raw >> 8) & 255) in
-    let u = bslice_put_u64_le_ret(ctx, 224, n) + bslice_put_u64_le_ret(ctx, 232, rc) in
+    let u = buf_set_u64(ctx, 224, n) + buf_set_u64(ctx, 232, rc) in
     rc + (u & 0)
   );
 
@@ -1078,7 +1078,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn gar_sha256_file
   let argv = buf_u64(ctx, 136) in
   let env_e = buf_u64(ctx, 152) in
   let out_b = buf_u64(ctx, 120) in
-  let u = bslice_put_u64_le_ret(argv, 0, buf_u64(ctx, 328)) + bslice_put_u64_le_ret(argv, 8, path) + bslice_put_u64_le_ret(argv, 16, 0) in
+  let u = buf_set_u64(argv, 0, buf_u64(ctx, 328)) + buf_set_u64(argv, 8, path) + buf_set_u64(argv, 16, 0) in
   let rc = run_proc(ctx + (u & 0), argv, env_e, 0, 0, 0) in
   let n = buf_u64(ctx, 224) in
   rc != 0 || n < 64 ? (0 - 1) :
@@ -1118,8 +1118,8 @@ fn make_c12(in_b:int, in_len:int, out_b:int) -> int =
 // Parse TSV report into ctx stats buffer (0:total 8:dok 16:aok 24:ajok 32:det 40:score 48:bytes)
 /// Argument/TSV parser helper: report.
 fn parse_report(b:int, blen:int, stats:int) -> int =
-  let z = bslice_put_u64_le_ret(stats, 0, 0) + bslice_put_u64_le_ret(stats, 8, 0) + bslice_put_u64_le_ret(stats, 16, 0) +
-          bslice_put_u64_le_ret(stats, 24, 0) + bslice_put_u64_le_ret(stats, 32, 0) + bslice_put_u64_le_ret(stats, 40, 0) + bslice_put_u64_le_ret(stats, 48, 0) in
+  let z = buf_set_u64(stats, 0, 0) + buf_set_u64(stats, 8, 0) + buf_set_u64(stats, 16, 0) +
+          buf_set_u64(stats, 24, 0) + buf_set_u64(stats, 32, 0) + buf_set_u64(stats, 40, 0) + buf_set_u64(stats, 48, 0) in
   let nl = gar_find_ch(b, 0, blen, 10) in
   parse_report_go(b, blen, nl + 1, stats + (z & 0));
 /// Argument/TSV parser helper: report step.
@@ -1139,13 +1139,13 @@ fn parse_report_step(i:int, k:int, b:int, blen:int, stats:int) -> int =
   let t10 = gar_find_ch(b, t9 + 1, nl, 9) in
   let t11 = gar_find_ch(b, t10 + 1, nl, 9) in
   let t12 = gar_find_ch(b, t11 + 1, nl, 9) in
-  let u = bslice_put_u64_le_ret(stats, 0, buf_u64(stats, 0) + 1) +
-          bslice_put_u64_le_ret(stats, 8, buf_u64(stats, 8) + parse_signed_slice(b, t5 + 1, t6)) +
-          bslice_put_u64_le_ret(stats, 16, buf_u64(stats, 16) + parse_signed_slice(b, t6 + 1, t7)) +
-          bslice_put_u64_le_ret(stats, 24, buf_u64(stats, 24) + parse_signed_slice(b, t10 + 1, t11)) +
-          bslice_put_u64_le_ret(stats, 32, buf_u64(stats, 32) + parse_signed_slice(b, t7 + 1, t8)) +
-          bslice_put_u64_le_ret(stats, 40, buf_u64(stats, 40) + parse_signed_slice(b, t12 + 1, nl)) +
-          bslice_put_u64_le_ret(stats, 48, buf_u64(stats, 48) + parse_signed_slice(b, t8 + 1, t9)) in
+  let u = buf_set_u64(stats, 0, buf_u64(stats, 0) + 1) +
+          buf_set_u64(stats, 8, buf_u64(stats, 8) + parse_signed_slice(b, t5 + 1, t6)) +
+          buf_set_u64(stats, 16, buf_u64(stats, 16) + parse_signed_slice(b, t6 + 1, t7)) +
+          buf_set_u64(stats, 24, buf_u64(stats, 24) + parse_signed_slice(b, t10 + 1, t11)) +
+          buf_set_u64(stats, 32, buf_u64(stats, 32) + parse_signed_slice(b, t7 + 1, t8)) +
+          buf_set_u64(stats, 40, buf_u64(stats, 40) + parse_signed_slice(b, t12 + 1, nl)) +
+          buf_set_u64(stats, 48, buf_u64(stats, 48) + parse_signed_slice(b, t8 + 1, t9)) in
   (nl + 1) + (u & 0);
 /// Argument/TSV parser helper: report go.
 fn parse_report_go(b:int, blen:int, i0:int, stats:int) -> int =
@@ -1321,8 +1321,8 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_task_elf(ct
   let env_e = buf_u64(ctx, 152) in
   let in_b = buf_u64(ctx, 128) + 2048 in
   let out_b = buf_u64(ctx, 120) in
-  let u = bslice_put_u64_le_ret(in_b, 0, a_val) + bslice_put_u64_le_ret(in_b, 8, b_val) +
-          bslice_put_u64_le_ret(argv, 0, elf_path) + bslice_put_u64_le_ret(argv, 8, 0) in
+  let u = buf_set_u64(in_b, 0, a_val) + buf_set_u64(in_b, 8, b_val) +
+          buf_set_u64(argv, 0, elf_path) + buf_set_u64(argv, 8, 0) in
   let rc = run_proc(ctx + (u & 0), argv, env_e, in_b, 16, 0) in
   let n = buf_u64(ctx, 224) in
   (rc != 0 || n < 8) ? (0 - 999999999999) : buf_u64(out_b, 0);
@@ -1332,17 +1332,17 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_build(ct
   let s = buf_u64(ctx, 0) in
   let argv = buf_u64(ctx, 136) in
   let env_sh = buf_u64(ctx, 144) in
-  let u = bslice_put_u64_le_ret(argv, 0, s + O_sh_path()) +
-          bslice_put_u64_le_ret(argv, 8, buf_u64(ctx, 320)) +
-          bslice_put_u64_le_ret(argv, 16, s + O_c_build()) +
-          bslice_put_u64_le_ret(argv, 24, src) +
-          bslice_put_u64_le_ret(argv, 32, out_elf) +
-          bslice_put_u64_le_ret(argv, 40, s + O_c_regions()) +
-          bslice_put_u64_le_ret(argv, 48, s + O_c_0()) +
-          bslice_put_u64_le_ret(argv, 56, s + O_c_scalars()) +
-          bslice_put_u64_le_ret(argv, 64, s + O_c_2()) +
-          bslice_put_u64_le_ret(argv, 72, s + O_c_sres()) +
-          bslice_put_u64_le_ret(argv, 80, 0) in
+  let u = buf_set_u64(argv, 0, s + O_sh_path()) +
+          buf_set_u64(argv, 8, buf_u64(ctx, 320)) +
+          buf_set_u64(argv, 16, s + O_c_build()) +
+          buf_set_u64(argv, 24, src) +
+          buf_set_u64(argv, 32, out_elf) +
+          buf_set_u64(argv, 40, s + O_c_regions()) +
+          buf_set_u64(argv, 48, s + O_c_0()) +
+          buf_set_u64(argv, 56, s + O_c_scalars()) +
+          buf_set_u64(argv, 64, s + O_c_2()) +
+          buf_set_u64(argv, 72, s + O_c_sres()) +
+          buf_set_u64(argv, 80, 0) in
   run_proc(ctx + (u & 0), argv, env_sh, 0, 0, 1);
 
 /// Arena runner helper: gs autofix.
@@ -1351,18 +1351,18 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_autofix(
   let argv = buf_u64(ctx, 136) in
   let env_sh = buf_u64(ctx, 144) in
   let u = is_json == 1 ? (
-    bslice_put_u64_le_ret(argv, 0, s + O_sh_path()) +
-    bslice_put_u64_le_ret(argv, 8, buf_u64(ctx, 320)) +
-    bslice_put_u64_le_ret(argv, 16, s + O_c_autofix()) +
-    bslice_put_u64_le_ret(argv, 24, s + O_c_json()) +
-    bslice_put_u64_le_ret(argv, 32, src) +
-    bslice_put_u64_le_ret(argv, 40, 0)
+    buf_set_u64(argv, 0, s + O_sh_path()) +
+    buf_set_u64(argv, 8, buf_u64(ctx, 320)) +
+    buf_set_u64(argv, 16, s + O_c_autofix()) +
+    buf_set_u64(argv, 24, s + O_c_json()) +
+    buf_set_u64(argv, 32, src) +
+    buf_set_u64(argv, 40, 0)
   ) : (
-    bslice_put_u64_le_ret(argv, 0, s + O_sh_path()) +
-    bslice_put_u64_le_ret(argv, 8, buf_u64(ctx, 320)) +
-    bslice_put_u64_le_ret(argv, 16, s + O_c_autofix()) +
-    bslice_put_u64_le_ret(argv, 24, src) +
-    bslice_put_u64_le_ret(argv, 32, 0)
+    buf_set_u64(argv, 0, s + O_sh_path()) +
+    buf_set_u64(argv, 8, buf_u64(ctx, 320)) +
+    buf_set_u64(argv, 16, s + O_c_autofix()) +
+    buf_set_u64(argv, 24, src) +
+    buf_set_u64(argv, 32, 0)
   ) in
   run_proc(ctx + (u & 0), argv, env_sh, 0, 0, 0);
 
@@ -1424,14 +1424,14 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ct
   let rm1 = sys_unlinkat(0 - 100, d_elf, 0) in
   let rm2 = sys_unlinkat(0 - 100, a_src, 0) in
   let rm3 = sys_unlinkat(0 - 100, a_elf, 0) in
-  let u = bslice_put_u64_le_ret(ctx, 160, buf_u64(ctx, 160) + 1) +
-          bslice_put_u64_le_ret(ctx, 168, buf_u64(ctx, 168) + d_ok) +
-          bslice_put_u64_le_ret(ctx, 176, buf_u64(ctx, 176) + a_ok) +
-          bslice_put_u64_le_ret(ctx, 184, buf_u64(ctx, 184) + det) +
-          bslice_put_u64_le_ret(ctx, 192, buf_u64(ctx, 192) + sc) +
-          bslice_put_u64_le_ret(ctx, 200, buf_u64(ctx, 200) + d_ms) +
-          bslice_put_u64_le_ret(ctx, 208, buf_u64(ctx, 208) + a_ms) +
-          bslice_put_u64_le_ret(ctx, 216, buf_u64(ctx, 216) + d_bytes) in
+  let u = buf_set_u64(ctx, 160, buf_u64(ctx, 160) + 1) +
+          buf_set_u64(ctx, 168, buf_u64(ctx, 168) + d_ok) +
+          buf_set_u64(ctx, 176, buf_u64(ctx, 176) + a_ok) +
+          buf_set_u64(ctx, 184, buf_u64(ctx, 184) + det) +
+          buf_set_u64(ctx, 192, buf_u64(ctx, 192) + sc) +
+          buf_set_u64(ctx, 200, buf_u64(ctx, 200) + d_ms) +
+          buf_set_u64(ctx, 208, buf_u64(ctx, 208) + a_ms) +
+          buf_set_u64(ctx, 216, buf_u64(ctx, 216) + d_bytes) in
   gar_append_row(ctx + ((u + rm1 + rm2 + rm3) & 0), id_p, dom_p, exp_v, d_got, a_got) +
   append_row_tail(ctx, d_ok, a_ok, det, d_bytes, a_bytes) +
   append_row_end(ctx, a_jok, d_sha, sc);
@@ -1441,25 +1441,25 @@ fn gar_append_ch(ctx:int, ch:int) -> int =
   let rb = buf_u64(ctx, 272) in
   let rl = buf_u64(ctx, 280) in
   let w = gar_wb(rb, rl, ch) in
-  bslice_put_u64_le_ret(ctx, 280, rl + 1 + (w & 0));
+  buf_set_u64(ctx, 280, rl + 1 + (w & 0));
 /// Append a NUL-terminated C-string to the TSV output buffer.
 fn append_c(ctx:int, p:int) -> int =
   let rb = buf_u64(ctx, 272) in
   let rl = buf_u64(ctx, 280) in
   let n = gar_cat_c(rb, rl, p) in
-  bslice_put_u64_le_ret(ctx, 280, n);
+  buf_set_u64(ctx, 280, n);
 /// Append a signed decimal integer to the TSV output buffer.
 fn append_i(ctx:int, v:int) -> int =
   let rb = buf_u64(ctx, 272) in
   let rl = buf_u64(ctx, 280) in
   let n = cat_i64(rb, rl, v, buf_u64(ctx, 128) + 8192) in
-  bslice_put_u64_le_ret(ctx, 280, n);
+  buf_set_u64(ctx, 280, n);
 /// Append n raw bytes to the TSV output buffer.
 fn append_n(ctx:int, p:int, len:int) -> int =
   let rb = buf_u64(ctx, 272) in
   let rl = buf_u64(ctx, 280) in
   let n = gar_cat_n(rb, rl, p, len) in
-  bslice_put_u64_le_ret(ctx, 280, n);
+  buf_set_u64(ctx, 280, n);
 
 /// Start formatting one arena TSV result row.
 fn gar_append_row(ctx:int, id_p:int, dom_p:int, exp_v:int, d_got:int, a_got:int) -> int =
@@ -1514,10 +1514,10 @@ effect(fs_ro, fs_rw, proc, mmap) fn run_arena_report(ctx:int, rep_path:int) -> i
   let tdir = buf_u64(ctx, 360) in
   let sl = gar_rfind_slash(tf, gar_cstrlen(tf, 0) - 1) in
   let td = sl >= 0 ? gar_cat_n(tdir, 0, tf, sl) : gar_cat_c(tdir, 0, s + gar_O_dot()) in
-  let u = bslice_put_u64_le_ret(ctx, 312, tn) + bslice_put_u64_le_ret(ctx, 280, 0) +
-          bslice_put_u64_le_ret(ctx, 160, 0) + bslice_put_u64_le_ret(ctx, 168, 0) + bslice_put_u64_le_ret(ctx, 176, 0) +
-          bslice_put_u64_le_ret(ctx, 184, 0) + bslice_put_u64_le_ret(ctx, 192, 0) + bslice_put_u64_le_ret(ctx, 200, 0) +
-          bslice_put_u64_le_ret(ctx, 208, 0) + bslice_put_u64_le_ret(ctx, 216, 0) in
+  let u = buf_set_u64(ctx, 312, tn) + buf_set_u64(ctx, 280, 0) +
+          buf_set_u64(ctx, 160, 0) + buf_set_u64(ctx, 168, 0) + buf_set_u64(ctx, 176, 0) +
+          buf_set_u64(ctx, 184, 0) + buf_set_u64(ctx, 192, 0) + buf_set_u64(ctx, 200, 0) +
+          buf_set_u64(ctx, 208, 0) + buf_set_u64(ctx, 216, 0) in
   let h = append_c(ctx + ((u + td) & 0), s + O_hdr_tsv()) in
   let lp = tasks_loop(ctx + (h & 0), 0) in
   gar_write_file(rep_path, buf_u64(ctx, 272), buf_u64(ctx, 280) + (lp & 0));
@@ -1539,14 +1539,14 @@ fn parse_arg_kv(ctx:int, arg:int, i:int, ac:int) -> int =
   is_kv_flag(s, arg) == 0 ? fail_kv2(ctx, s + O_p_unk(), arg, 2) :
   i + 1 >= ac ? fail_kv2(ctx, s + O_p_miss_arg(), arg, 2) :
   let v = cli_argv_ptr(i + 1) in
-  gar_cstreq(arg, s + O_f_tasks(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 16, v) in (i + 2) + (u & 0)) :
-  gar_cstreq(arg, s + gar_O_f_out(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 24, v) in (i + 2) + (u & 0)) :
-  gar_cstreq(arg, s + O_f_base(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 48, v) in (i + 2) + (u & 0)) :
-  gar_cstreq(arg, s + O_f_sums(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 56, v) in (i + 2) + (u & 0)) :
-  gar_cstreq(arg, s + O_f_cand(), 0) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 64, v) in (i + 2) + (u & 0)) :
-  gar_cstreq(arg, s + O_f_mbp(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_pct(), v, 2) : (let u = bslice_put_u64_le_ret(ctx, 72, gar_parse_i64(v)) in (i + 2) + (u & 0))) :
-  gar_cstreq(arg, s + O_f_msd(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_drop(), v, 2) : (let u = bslice_put_u64_le_ret(ctx, 80, gar_parse_i64(v)) in (i + 2) + (u & 0))) :
-  (let u = bslice_put_u64_le_ret(ctx, 96, gar_parse_i64(v)) in (i + 2) + (u & 0));
+  gar_cstreq(arg, s + O_f_tasks(), 0) == 1 ? (let u = buf_set_u64(ctx, 16, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + gar_O_f_out(), 0) == 1 ? (let u = buf_set_u64(ctx, 24, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + O_f_base(), 0) == 1 ? (let u = buf_set_u64(ctx, 48, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + O_f_sums(), 0) == 1 ? (let u = buf_set_u64(ctx, 56, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + O_f_cand(), 0) == 1 ? (let u = buf_set_u64(ctx, 64, v) in (i + 2) + (u & 0)) :
+  gar_cstreq(arg, s + O_f_mbp(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_pct(), v, 2) : (let u = buf_set_u64(ctx, 72, gar_parse_i64(v)) in (i + 2) + (u & 0))) :
+  gar_cstreq(arg, s + O_f_msd(), 0) == 1 ? (gar_is_uint_s(v, 0) == 0 ? fail_kv2(ctx, s + O_p_inv_drop(), v, 2) : (let u = buf_set_u64(ctx, 80, gar_parse_i64(v)) in (i + 2) + (u & 0))) :
+  (let u = buf_set_u64(ctx, 96, gar_parse_i64(v)) in (i + 2) + (u & 0));
 
 /// Check whether a CLI argument is the --selftest flag.
 effect(mmap) fn is_selftest_flag(p:int) -> int =
@@ -1559,16 +1559,9 @@ effect(mmap) fn is_selftest_flag(p:int) -> int =
 
 /// Write the selftest OK status banner into the output buffer.
 effect(mmap) fn put_st_ok(b:int) -> int =
-  let u = buf_set_byte(b,0,71)+buf_set_byte(b,1,83)+buf_set_byte(b,2,95)+buf_set_byte(b,3,65)+
-          buf_set_byte(b,4,82)+buf_set_byte(b,5,69)+buf_set_byte(b,6,78)+buf_set_byte(b,7,65)+
-          buf_set_byte(b,8,95)+buf_set_byte(b,9,83)+buf_set_byte(b,10,69)+buf_set_byte(b,11,76)+
-          buf_set_byte(b,12,70)+buf_set_byte(b,13,84)+buf_set_byte(b,14,69)+buf_set_byte(b,15,83)+
-          buf_set_byte(b,16,84)+buf_set_byte(b,17,61)+buf_set_byte(b,18,80)+buf_set_byte(b,19,65)+
-          buf_set_byte(b,20,83)+buf_set_byte(b,21,83)+buf_set_byte(b,22,32)+buf_set_byte(b,23,99)+
-          buf_set_byte(b,24,104)+buf_set_byte(b,25,101)+buf_set_byte(b,26,99)+buf_set_byte(b,27,107)+
-          buf_set_byte(b,28,115)+buf_set_byte(b,29,61)+buf_set_byte(b,30,54)+buf_set_byte(b,31,32)+
-          buf_set_byte(b,32,102)+buf_set_byte(b,33,97)+buf_set_byte(b,34,105)+buf_set_byte(b,35,108)+
-          buf_set_byte(b,36,61)+buf_set_byte(b,37,48)+buf_set_byte(b,38,10)+buf_set_byte(b,39,0) in
+  let u = (buf_set_u64(b,0,4705774880235148103)+buf_set_u64(b,8,6000294739445109599)+
+           buf_set_u64(b,16,7142800626052775252)+buf_set_u64(b,24,2321110223888278888)+
+           buf_set_u64(b,32,2867790137090406)) & 0 in
   39 + (u & 0);
 
 /// Run built-in GS arena self-test checks.
@@ -1596,11 +1589,11 @@ fn gar_parse_args_step(i:int, k:int, ctx:int, ac:int) -> int =
   (gar_cstreq(arg, s + gar_O_f_help(), 0) == 1 || gar_cstreq(arg, s + gar_O_f_h(), 0) == 1) ?
     (let w = w28_arena_emit_c(1, s + gar_O_usage()) in sys_exit(w & 0)) :
   gar_cstreq(arg, s + O_f_rec(), 0) == 1 ?
-    (let u = bslice_put_u64_le_ret(ctx, 32, 1) in (i + 1) + (u & 0)) :
+    (let u = buf_set_u64(ctx, 32, 1) in (i + 1) + (u & 0)) :
   gar_cstreq(arg, s + O_f_chk(), 0) == 1 ?
-    (let u = bslice_put_u64_le_ret(ctx, 40, 1) in (i + 1) + (u & 0)) :
+    (let u = buf_set_u64(ctx, 40, 1) in (i + 1) + (u & 0)) :
   gar_cstreq(arg, s + O_f_asd(), 0) == 1 ?
-    (let u = bslice_put_u64_le_ret(ctx, 88, 1) in (i + 1) + (u & 0)) :
+    (let u = buf_set_u64(ctx, 88, 1) in (i + 1) + (u & 0)) :
   parse_arg_kv(ctx, arg, i, ac);
 /// Parse all CLI arguments for gs_arena.
 fn parse_args(ctx:int, i0:int, ac:int) -> int =
@@ -1715,23 +1708,23 @@ effect(fork, execve, wait4, getpid, fs_ro, fs_rw, mmap) fn init_ctx_paths(ctx:in
   let p8 = build_path2(es, ed, s + gar_O_slash(), s + O_sums_rel() + 19) in
   let wdl1 = gar_cat_c(wd, 0, s + gar_O_tmp_pfx()) in
   let wdl2 = cat_i64(wd, wdl1, sys_getpid(), ctx + 16384) in
-  bslice_put_u64_le_ret(ctx, 8, root) + bslice_put_u64_le_ret(ctx, 16, tf) + bslice_put_u64_le_ret(ctx, 48, bf) + bslice_put_u64_le_ret(ctx, 56, bs) +
-  bslice_put_u64_le_ret(ctx, 104, wd) + bslice_put_u64_le_ret(ctx, 320, gs_p) + bslice_put_u64_le_ret(ctx, 328, sh_p) +
-  bslice_put_u64_le_ret(ctx, 336, ed) + bslice_put_u64_le_ret(ctx, 344, et) + bslice_put_u64_le_ret(ctx, 352, es) + bslice_put_u64_le_ret(ctx, 360, tdir) +
+  buf_set_u64(ctx, 8, root) + buf_set_u64(ctx, 16, tf) + buf_set_u64(ctx, 48, bf) + buf_set_u64(ctx, 56, bs) +
+  buf_set_u64(ctx, 104, wd) + buf_set_u64(ctx, 320, gs_p) + buf_set_u64(ctx, 328, sh_p) +
+  buf_set_u64(ctx, 336, ed) + buf_set_u64(ctx, 344, et) + buf_set_u64(ctx, 352, es) + buf_set_u64(ctx, 360, tdir) +
   ((p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + wdl2) & 0);
 
 /// Initialize arena scratch and output buffer pointers in the context.
 fn init_ctx_bufs(ctx:int, mem:int, s:int) -> int =
-  let e1 = bslice_put_u64_le_ret(mem + 3457024, 0, s + O_path_env()) + bslice_put_u64_le_ret(mem + 3457024, 8, 0) + bslice_put_u64_le_ret(mem + 3457536, 0, 0) in
-  bslice_put_u64_le_ret(ctx, 0, s) + bslice_put_u64_le_ret(ctx, 24, 0) + bslice_put_u64_le_ret(ctx, 32, 0) + bslice_put_u64_le_ret(ctx, 40, 0) +
-  bslice_put_u64_le_ret(ctx, 64, 0) + bslice_put_u64_le_ret(ctx, 72, 0) + bslice_put_u64_le_ret(ctx, 80, 0) + bslice_put_u64_le_ret(ctx, 88, 0) + bslice_put_u64_le_ret(ctx, 96, 0) +
-  bslice_put_u64_le_ret(ctx, 112, mem + 32768) + bslice_put_u64_le_ret(ctx, 120, mem + 1081344) + bslice_put_u64_le_ret(ctx, 128, mem + 2129920) +
-  bslice_put_u64_le_ret(ctx, 136, mem + 3440640) + bslice_put_u64_le_ret(ctx, 144, mem + 3457024) + bslice_put_u64_le_ret(ctx, 152, mem + 3457536) +
-  bslice_put_u64_le_ret(ctx, 240, mem + 3457600) + bslice_put_u64_le_ret(ctx, 248, mem + 3457632) +
-  bslice_put_u64_le_ret(ctx, 256, mem + 3457664) + bslice_put_u64_le_ret(ctx, 264, mem + 3457800) +
-  bslice_put_u64_le_ret(ctx, 272, mem + 2392064) + bslice_put_u64_le_ret(ctx, 288, mem + 2654208) +
-  bslice_put_u64_le_ret(ctx, 296, mem + 2916352) + bslice_put_u64_le_ret(ctx, 304, mem + 3178496) +
-  bslice_put_u64_le_ret(ctx, 384, mem + 3458048) + (e1 & 0);
+  let e1 = buf_set_u64(mem + 3457024, 0, s + O_path_env()) + buf_set_u64(mem + 3457024, 8, 0) + buf_set_u64(mem + 3457536, 0, 0) in
+  buf_set_u64(ctx, 0, s) + buf_set_u64(ctx, 24, 0) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 40, 0) +
+  buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 80, 0) + buf_set_u64(ctx, 88, 0) + buf_set_u64(ctx, 96, 0) +
+  buf_set_u64(ctx, 112, mem + 32768) + buf_set_u64(ctx, 120, mem + 1081344) + buf_set_u64(ctx, 128, mem + 2129920) +
+  buf_set_u64(ctx, 136, mem + 3440640) + buf_set_u64(ctx, 144, mem + 3457024) + buf_set_u64(ctx, 152, mem + 3457536) +
+  buf_set_u64(ctx, 240, mem + 3457600) + buf_set_u64(ctx, 248, mem + 3457632) +
+  buf_set_u64(ctx, 256, mem + 3457664) + buf_set_u64(ctx, 264, mem + 3457800) +
+  buf_set_u64(ctx, 272, mem + 2392064) + buf_set_u64(ctx, 288, mem + 2654208) +
+  buf_set_u64(ctx, 296, mem + 2916352) + buf_set_u64(ctx, 304, mem + 3178496) +
+  buf_set_u64(ctx, 384, mem + 3458048) + (e1 & 0);
 
 /// GS arena CLI entrypoint initializing context buffers and running arena report or selftest.
 effect(openat, read, write, close, unlinkat, mkdirat, fstat, pipe2, dup2, fork, execve, wait4, getpid, mmap, exit_group) fn main(argc_in:int) -> int =
