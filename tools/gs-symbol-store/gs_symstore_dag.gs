@@ -1855,8 +1855,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
 // Pool extras: 17900="serve\0", 17910="--no-fsync\0", 17924="QUIT\0", 17932="CAS_PUT\0"
 /// Initialize constant string/state for serve strs.
 effect(mmap) fn init_serve_strs(b:int) -> int =
-  let z =
-    buf_set_byte(b,17900,115) + buf_set_byte(b,17901,101) + buf_set_byte(b,17902,114) + buf_set_byte(b,17903,118) + buf_set_byte(b,17904,101) + buf_set_byte(b,17905,0) + (buf_set_u64(b, 17910, 8751450846240058669) & 0) + buf_set_byte(b,17918,110) + buf_set_byte(b,17919,99) + buf_set_byte(b,17920,0) + buf_set_byte(b,17924,81) + buf_set_byte(b,17925,85) + buf_set_byte(b,17926,73) + buf_set_byte(b,17927,84) + buf_set_byte(b,17928,0) + (buf_set_u64(b, 17932, 23737701728731459) & 0) in
+  let z = (buf_set_u64(b, 17900, 435778905459) & 0) + (buf_set_u64(b, 17910, 8751450846240058669) & 0) + (buf_set_u64(b, 17913, 27987490600529263) & 0) + (buf_set_u64(b, 17924, 1414092113) & 0) + (buf_set_u64(b, 17932, 23737701728731459) & 0) in
   b + (z & 0);
 
 // Phase 3.3: Shared business invariant conflict detection & QUERY/IMPACT/PATCH routing
@@ -1923,20 +1922,11 @@ effect(mmap) fn p33_put_s_toa(b:int) -> int =
 
 /// Symstore P33 store/txlog helper: put s cmds.
 effect(mmap) fn p33_put_s_cmds(b:int) -> int =
-  let b1 = p33_put_str(b, 18060, 81, 85, 69, 82) in
-  let z1 = buf_set_byte(b1, 18064, 89) in
-  let _b0 = buf_set_byte(b1, 18065, 0) in let b2 = b1 in
-  let b3 = p33_put_str(b2, 18068, 73, 77, 80, 65) in
-  let z2 = buf_set_byte(b3, 18072, 67) in
-  let z3 = buf_set_byte(b3, 18073, 84) + (z2 & 0) in
-  let _b1 = buf_set_byte(b3, 18074, 0) in let b4 = b3 in
-  let b5 = p33_put_str(b4, 18076, 80, 65, 84, 67) in
-  let z4 = buf_set_byte(b5, 18080, 72) in
-  let _b2 = buf_set_byte(b5, 18081, 0) in let b6 = b5 in
-  let b7 = p33_put_str(b6, 18084, 105, 109, 112, 97) in
-  let z5 = buf_set_byte(b7, 18088, 99) in
-  let z6 = buf_set_byte(b7, 18089, 116) + (z5 & 0) in
-  let _b3 = buf_set_byte(b7, 18090, 0) in b7;
+  let z0 = buf_set_u64(b, 18060, 383632364881) in
+  let z1 = buf_set_u64(b, 18068, 92647835323721) + (z0 & 0) in
+  let z2 = buf_set_u64(b, 18076, 310367240528) + (z1 & 0) in
+  let z3 = buf_set_u64(b, 18084, 127970185342313) + (z2 & 0) in
+  b + (z3 & 0);
 
 /// Symstore P34 helper: put 401a.
 effect(mmap) fn p34_put_401a(b:int) -> int =
@@ -1997,27 +1987,15 @@ effect(mmap) fn p34_lit_inv_smtp(b:int) -> int =
 
 /// Symstore P33 store/txlog helper: put s tags.
 effect(mmap) fn p33_put_s_tags(b:int) -> int =
-  let b1 = p33_put_str(b, 18704, 116, 111, 97, 95) in
-  let b2 = (buf_set_byte(b1, 18708, 0) & 0) + (b1) in
-  let b3 = p33_put_str(b2, 18712, 115, 116, 100, 47) in
-  let b4 = (buf_set_byte(b3, 18716, 0) & 0) + (b3) in
-  let b5 = p33_put_str(b4, 18720, 111, 102, 102, 105) in
-  let z1 = buf_set_byte(b5, 18724, 99) in
-  let z2 = buf_set_byte(b5, 18725, 101) + (z1 & 0) in
-  let _b0 = buf_set_byte(b5, 18726, 0) in let b6 = b5 in
-  let b7 = p33_put_str(b6, 18732, 100, 97, 103, 0) in
-  let b8 = p33_put_str(b7, 18152, 115, 116, 100, 108) in
-  let z3 = buf_set_byte(b8, 18156, 105) in
-  let z4 = buf_set_byte(b8, 18157, 98) + (z3 & 0) in
-  let _b1 = buf_set_byte(b8, 18158, 0) in let b9 = b8 in
-  let b10 = p33_put_str(b9, 18164, 115, 121, 109, 115) in
-  let b11 = p33_put_str(b10, 18168, 116, 111, 114, 101) in
-  let b12 = (buf_set_byte(b11, 18172, 0) & 0) + (b11) in
-  let b13 = p33_put_str(b12, 18176, 103, 101, 110, 101) in
-  let z5 = buf_set_byte(b13, 18180, 114) in
-  let z6 = buf_set_byte(b13, 18181, 97) + (z5 & 0) in
-  let z7 = buf_set_byte(b13, 18182, 108) + (z6 & 0) in
-  let _b2 = buf_set_byte(b13, 18183, 0) in b13;
+  let z0 = buf_set_u64(b, 18704, 1600221044) in
+  let z1 = buf_set_u64(b, 18712, 795112563) + (z0 & 0) in
+  let z2 = buf_set_u64(b, 18720, 111477644486255) + (z1 & 0) in
+  let z3 = buf_set_u64(b, 18732, 6775140) + (z2 & 0) in
+  let z4 = buf_set_u64(b, 18152, 108204929610867) + (z3 & 0) in
+  let z5 = buf_set_u64(b, 18164, 7310027691119180147) + (z4 & 0) in
+  let z6 = buf_set_u64(b, 18165, 28554795668434297) + (z5 & 0) in
+  let z7 = buf_set_u64(b, 18176, 30506441440650599) + (z6 & 0) in
+  b + (z7 & 0);
 
 /// Symstore P33 store/txlog helper: write cstr step.
 effect(mmap) fn p33_write_cstr_step(b:int, _k:int) -> int = b;
@@ -4163,7 +4141,7 @@ effect(mmap) fn ssd_is_exec_sha_st(b:int) -> int =
 
 /// Verify doc-only edits keep exec_sha unchanged, code edits change it, and >4096 lines fail closed (3760=1).
 effect(mmap) fn cmd_exec_sha_selftest(b:int) -> int =
-  let z = ((buf_set_u64(b, 36500000, 4404565689057177190) & 0) & 0) + (buf_set_byte(b, 36500008, 32) & 0) + (buf_set_byte(b, 36500009, 49) & 0) + (buf_set_byte(b, 36500010, 59) & 0) + (buf_set_byte(b, 36500011, 10) & 0) + (buf_set_byte(b, 36500012, 0) & 0) + ((buf_set_u64(b, 36504096, 7352700766788726575) & 0) & 0) + ((buf_set_u64(b, 36504104, 2323048343936573550) & 0) & 0) + (buf_set_byte(b, 36504112, 49) & 0) + (buf_set_byte(b, 36504113, 59) & 0) + (buf_set_byte(b, 36504114, 32) & 0) + (buf_set_byte(b, 36504115, 32) & 0) + (buf_set_byte(b, 36504116, 10) & 0) + (buf_set_byte(b, 36504117, 0) & 0) + ((buf_set_u64(b, 36508192, 4404565689057177190) & 0) & 0) + (buf_set_byte(b, 36508200, 32) & 0) + (buf_set_byte(b, 36508201, 50) & 0) + (buf_set_byte(b, 36508202, 59) & 0) + (buf_set_byte(b, 36508203, 10) & 0) + (buf_set_byte(b, 36508204, 0) & 0) in
+  let z = (buf_set_u64(b, 36500000, 4404565689057177190) & 0) + (buf_set_u64(b, 36500008, 171651360) & 0) + (buf_set_u64(b, 36504096, 7352700766788726575) & 0) + (buf_set_u64(b, 36504104, 2323048343936573550) & 0) + (buf_set_u64(b, 36504112, 43488656177) & 0) + (buf_set_u64(b, 36508192, 4404565689057177190) & 0) + (buf_set_u64(b, 36508200, 171651616) & 0) in
   let b1 = sha256_hex_at(b + (z & 0), 36500000, 12, 36512288) in
   let b2 = sha256_hex_at(b1, 36504096, 21, 36512384) in
   let b3 = ssd_exec_sha256_at(b2, 36500000, 12, 36512480) in
