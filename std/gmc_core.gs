@@ -103,8 +103,8 @@ gmc_eq6(p, 45, 45, 104, 101, 108, 112) == 1 ? 90 :                              
 gmc_eq4(p, 115, 112, 101, 99) == 1 ? 11 :                                                // "spec"
 (buf_u64(p, 0) == 32783474438860643) ? 12 : // "context"
 gmc_eq4(p, 104, 111, 108, 101) == 1 ? 13 :                                               // "hole"
-(bslice_ub(p, 0) == 110 && bslice_ub(p, 1) == 111 && bslice_ub(p, 2) == 114 && bslice_ub(p, 3) == 109 && bslice_ub(p, 4) == 97 && bslice_ub(p, 5) == 108 && bslice_ub(p, 6) == 105 && bslice_ub(p, 7) == 122 && bslice_ub(p, 8) == 101 && bslice_ub(p, 9) == 0) ? 14 :
-(bslice_ub(p, 0) == 118 && bslice_ub(p, 1) == 101 && bslice_ub(p, 2) == 114 && bslice_ub(p, 3) == 105 && bslice_ub(p, 4) == 102 && bslice_ub(p, 5) == 121 && bslice_ub(p, 6) == 45 && bslice_ub(p, 7) == 108 && bslice_ub(p, 8) == 97 && bslice_ub(p, 9) == 119 && bslice_ub(p, 10) == 115 && bslice_ub(p, 11) == 0) ? 15 :
+(buf_u64(p, 0) == 8820700510885670766 && bslice_ub(p, 8) == 101 && bslice_ub(p, 9) == 0) ? 14 :
+(buf_u64(p, 0) == 7795020010810926454 && bslice_ub(p, 8) == 97 && bslice_ub(p, 9) == 119 && bslice_ub(p, 10) == 115 && bslice_ub(p, 11) == 0) ? 15 :
 0;
 /// [gmc core] gmc emit jsonrpc pfx. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmc_emit_jsonrpc_pfx(st:int) -> int =
