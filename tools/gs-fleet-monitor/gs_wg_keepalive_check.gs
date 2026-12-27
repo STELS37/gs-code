@@ -5517,15 +5517,15 @@ effect(mmap) fn fw_is_selftest(idx:int) -> int = (wgk_ub(cli_argv_ptr(idx),0)==4
 
 /// Write literal '/usr/local/libexec/gs/gs_entrypoint_guard.elf' into buffer d.
 effect(mmap) fn fw_s_e1(d:int) -> int =
-  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,8030051668088218975) + buf_set_u64(d,32,8241997879908265577) + buf_set_byte(d,40,100) + buf_set_byte(d,41,46) + buf_set_byte(d,42,101) + buf_set_byte(d,43,108) + buf_set_byte(d,44,102) + buf_set_byte(d,45,0) + (46 & 0);
+  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,8030051668088218975) + buf_set_u64(d,32,8241997879908265577) + buf_set_u64(d, 38, 28829629450318433) + (46 & 0);
 
 /// Write literal '/usr/local/libexec/gs/gs_fleet_manifest_gc.elf' into buffer d.
 effect(mmap) fn fw_s_e2(d:int) -> int =
-  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,7881145851763779167) + buf_set_u64(d,32,6878249410248666721) + buf_set_byte(d,40,103) + buf_set_byte(d,41,99) + buf_set_byte(d,42,46) + buf_set_byte(d,43,101) + buf_set_byte(d,44,108) + buf_set_byte(d,45,102) + buf_set_byte(d,46,0) + (47 & 0);
+  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,7881145851763779167) + buf_set_u64(d,32,6878249410248666721) + buf_set_u64(d, 39, 28829629450250079) + (47 & 0);
 
 /// Write literal '/usr/local/libexec/gs/gs_tunnel_resilience_audit.elf' into buffer d.
 effect(mmap) fn fw_s_e3(d:int) -> int =
-  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,6875982256061903967) + buf_set_u64(d,32,7954880231166403954) + buf_set_u64(d,40,8388346236261852515) + buf_set_byte(d,48,46) + buf_set_byte(d,49,101) + buf_set_byte(d,50,108) + buf_set_byte(d,51,102) + buf_set_byte(d,52,0) + (53 & 0);
+  buf_set_u64(d,0,7165064483209180463) + buf_set_u64(d,8,8675448462125263969) + buf_set_u64(d,16,8315667409661813605) + buf_set_u64(d,24,6875982256061903967) + buf_set_u64(d,32,7954880231166403954) + buf_set_u64(d,40,8388346236261852515) + buf_set_u64(d, 45, 28829629451364708) + (53 & 0);
 
 /// Write literal '/usr/local/libexec/gs/gs_wg_keepalive_check.elf' into buffer d.
 effect(mmap) fn fw_s_e4(d:int) -> int =
@@ -5537,19 +5537,19 @@ effect(mmap) fn fw_s_e5(d:int) -> int =
 
 /// Write literal '/etc/systemd/system/server-storage-gc-tmp-attribution.timer' into buffer d.
 effect(mmap) fn fw_s_t1(d:int) -> int =
-  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8534995789211854196) + buf_set_u64(d,24,7021797314963272293) + buf_set_u64(d,32,7886978752388621671) + buf_set_u64(d,40,7091324932765855088) + buf_set_u64(d,48,7598749523131331701) + buf_set_byte(d,56,109) + buf_set_byte(d,57,101) + buf_set_byte(d,58,114) + buf_set_byte(d,59,0) + (60 & 0);
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8534995789211854196) + buf_set_u64(d,24,7021797314963272293) + buf_set_u64(d,32,7886978752388621671) + buf_set_u64(d,40,7091324932765855088) + buf_set_u64(d,48,7598749523131331701) + buf_set_u64(d, 52, 32199667940077166) + (60 & 0);
 
 /// Write literal '/etc/systemd/system/server-storage-gc-tmp-pressure-controller.timer' into buffer d.
 effect(mmap) fn fw_s_t2(d:int) -> int =
-  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8534995789211854196) + buf_set_u64(d,24,7021797314963272293) + buf_set_u64(d,32,7886978752388621671) + buf_set_u64(d,40,8463235004308139376) + buf_set_u64(d,48,8247338242306565490) + buf_set_u64(d,56,7598749540143623279) + buf_set_byte(d,64,109) + buf_set_byte(d,65,101) + buf_set_byte(d,66,114) + buf_set_byte(d,67,0) + (68 & 0);
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8534995789211854196) + buf_set_u64(d,24,7021797314963272293) + buf_set_u64(d,32,7886978752388621671) + buf_set_u64(d,40,8463235004308139376) + buf_set_u64(d,48,8247338242306565490) + buf_set_u64(d,56,7598749540143623279) + buf_set_u64(d, 60, 32199667940077170) + (68 & 0);
 
 /// Write literal '/etc/systemd/system/server-storage-gc-inventory-retry.timer' into buffer d.
 effect(mmap) fn fw_s_t3(d:int) -> int =
-  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8534995789211854196) + buf_set_u64(d,24,7021797314963272293) + buf_set_u64(d,32,7955940121682732391) + buf_set_u64(d,40,3276776026909074806) + buf_set_u64(d,48,7598749570427020658) + buf_set_byte(d,56,109) + buf_set_byte(d,57,101) + buf_set_byte(d,58,114) + buf_set_byte(d,59,0) + (60 & 0);
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,8534995789211854196) + buf_set_u64(d,24,7021797314963272293) + buf_set_u64(d,32,7955940121682732391) + buf_set_u64(d,40,3276776026909074806) + buf_set_u64(d,48,7598749570427020658) + buf_set_u64(d, 52, 32199667940077177) + (60 & 0);
 
 /// Write literal '/etc/systemd/system/de2-wg-peer-probe-gs.timer' into buffer d.
 effect(mmap) fn fw_s_t4(d:int) -> int =
-  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,3256776961509123444) + buf_set_u64(d,24,3274791365399897975) + buf_set_u64(d,32,8315665150429327984) + buf_set_byte(d,40,46) + buf_set_byte(d,41,116) + buf_set_byte(d,42,105) + buf_set_byte(d,43,109) + buf_set_byte(d,44,101) + buf_set_byte(d,45,114) + buf_set_byte(d,46,0) + (47 & 0);
+  buf_set_u64(d,0,8320808433912931631) + buf_set_u64(d,8,8320808433929250164) + buf_set_u64(d,16,3256776961509123444) + buf_set_u64(d,24,3274791365399897975) + buf_set_u64(d,32,8315665150429327984) + buf_set_u64(d, 39, 32199667940077171) + (47 & 0);
 
 /// Return 1 when buffer begins with the 4-byte ELF magic header.
 effect(mmap) fn fw_is_elf_magic(buf:int, n:int) -> int =

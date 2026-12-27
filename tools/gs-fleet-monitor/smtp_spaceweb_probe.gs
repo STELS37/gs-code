@@ -398,7 +398,7 @@ fn bp_selftest_http(mem:int) -> int =
   let t1 = mem + 2304 in
   let t2 = mem + 2432 in
   // "HTTP/1.1 200 OK\r\n\r\n" (19 bytes)
-  let z1 = buf_set_u64(b, 0, 3543824036068086856) + buf_set_u64(b, 8, 957946345412375072) + buf_set_byte(b, 16, 10) + buf_set_byte(b, 17, 13) + buf_set_byte(b, 18, 10) in
+  let z1 = buf_set_u64(b, 0, 3543824036068086856) + buf_set_u64(b, 8, 957946345412375072) + buf_set_u64(b, 11, 724246167290847280) in
   let ok1 = bp_http_is_200(b, 19) in
   let bad_trunc = bp_http_is_200(b, 16) in
   let z2 = buf_set_byte(b, 11, 49) in // 201
@@ -445,13 +445,13 @@ fn st_put_flag_stack(p:int) -> int =
 effect(mmap)
 /// Write /dev/null path literal into stack probe buffer.
 fn st_put_cstr_devnull(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7815273878500238383) + buf_set_byte(p, 8, 108) + buf_set_byte(p, 9, 0) in
+  let z = buf_set_u64(p, 0, 7815273878500238383) + buf_set_u64(p, 2, 30518549100328549) in
   z & 0;
 
 effect(mmap)
 /// Write WireGuard temporary output path into buffer.
 fn st_put_cstr_wgtmp(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8315666018247472175) + buf_set_u64(p, 8, 7887320682406049631) + buf_set_byte(p, 16, 112) + buf_set_byte(p, 17, 0) in
+  let z = buf_set_u64(p, 0, 8315666018247472175) + buf_set_u64(p, 8, 7887320682406049631) + buf_set_u64(p, 10, 31645548354154599) in
   z & 0;
 
 effect(mmap)
@@ -818,7 +818,7 @@ effect(mmap)
 fn st_selftest_wg(mem:int) -> int =
   let b = mem + 3712 in
   let psc = mem + 3360 in
-  let z1 = buf_set_u64(b, 0, 3328170059044489835) + buf_set_u64(b, 8, 662081029203308080) + buf_set_byte(b, 16, 49) + buf_set_byte(b, 17, 48) + buf_set_byte(b, 18, 48) + buf_set_byte(b, 19, 48) + buf_set_byte(b, 20, 10) in
+  let z1 = buf_set_u64(b, 0, 3328170059044489835) + buf_set_u64(b, 8, 662081029203308080) + buf_set_u64(b, 13, 734139722800640047) in
   let ok_fresh = st_wg_dump_ok(b, 21, 1100, 180, psc) in
   let bad_stale = st_wg_dump_ok(b, 21, 1300, 180, psc) in
   let bad_empty = st_wg_dump_ok(b, 0, 1100, 180, psc) in
@@ -1047,12 +1047,12 @@ fn mw_put_flag_auth(p:int) -> int =
 effect(mmap)
 /// Write edge service unit name literal into buffer.
 fn mw_put_svc_edge(p:int) -> int =
-  buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7234238350338450791) + buf_set_u64(p, 16, 7308900669953238375) + buf_set_u64(p, 24, 8386115018217714787) + buf_set_u64(p, 32, 7599387201283975267) + buf_set_byte(p, 40, 99) + buf_set_byte(p, 41, 101) + buf_set_byte(p, 42, 0);
+  buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7234238350338450791) + buf_set_u64(p, 16, 7308900669953238375) + buf_set_u64(p, 24, 8386115018217714787) + buf_set_u64(p, 32, 7599387201283975267) + buf_set_u64(p, 35, 28538277257700723);
 
 effect(mmap)
 /// Write auth service unit name literal into buffer.
 fn mw_put_svc_auth(p:int) -> int =
-  buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7017502618271245671) + buf_set_u64(p, 16, 3273098108790009710) + buf_set_u64(p, 24, 8386115018050270561) + buf_set_u64(p, 32, 7599387201283975267) + buf_set_byte(p, 40, 99) + buf_set_byte(p, 41, 101) + buf_set_byte(p, 42, 0);
+  buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7017502618271245671) + buf_set_u64(p, 16, 3273098108790009710) + buf_set_u64(p, 24, 8386115018050270561) + buf_set_u64(p, 32, 7599387201283975267) + buf_set_u64(p, 35, 28538277257700723);
 
 effect(mmap)
 /// Write edge HTTP ready endpoint path into buffer.

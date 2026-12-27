@@ -155,19 +155,19 @@ effect(mmap) fn mp_copy(dst:int, src:int, n:int, cfg:int) -> int =
   );
 /// Writes the HTTP probe request path segment for case 5.
 effect(mmap) fn mp_put_p5(p:int) -> int =
-  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7163369285420543535) + buf_set_u64(p, 16, 7307142546770719841) + buf_set_u64(p, 24, 6076561101258255457) + buf_set_u64(p, 32, 5190976025377451856) + buf_set_u64(p, 40, 3977295435410994031) + buf_set_u64(p, 48, 724289189523107886) + buf_set_u64(p, 56, 8315181416901127512) + buf_set_u64(p, 64, 8101166739872099700) + buf_set_u64(p, 72, 4686573156103253549) + buf_set_u64(p, 80, 7024042509054014581) + buf_set_u64(p, 88, 7296429781626612084) + buf_set_byte(p, 96, 97) + buf_set_byte(p, 97, 114) + buf_set_byte(p, 98, 101) + buf_set_byte(p, 99, 114) + buf_set_byte(p, 100, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7163369285420543535) + buf_set_u64(p, 16, 7307142546770719841) + buf_set_u64(p, 24, 6076561101258255457) + buf_set_u64(p, 32, 5190976025377451856) + buf_set_u64(p, 40, 3977295435410994031) + buf_set_u64(p, 48, 724289189523107886) + buf_set_u64(p, 56, 8315181416901127512) + buf_set_u64(p, 64, 8101166739872099700) + buf_set_u64(p, 72, 4686573156103253549) + buf_set_u64(p, 80, 7024042509054014581) + buf_set_u64(p, 88, 7296429781626612084) + buf_set_u64(p, 93, 2338042698493411872);
 /// Writes the HTTP probe request path segment for case 7.
 effect(mmap) fn mp_put_p7(p:int) -> int =
-  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8030045053520081967) + buf_set_u64(p, 16, 8462091503335732338) + buf_set_u64(p, 24, 7307142516689171566) + buf_set_u64(p, 32, 6076561101258255457) + buf_set_u64(p, 40, 5190976025377451856) + buf_set_u64(p, 48, 3977295435410994031) + buf_set_u64(p, 56, 724289189523107886) + buf_set_u64(p, 64, 8315181416901127512) + buf_set_u64(p, 72, 8101166739872099700) + buf_set_u64(p, 80, 4686573156103255085) + buf_set_u64(p, 88, 7024042509054014581) + buf_set_u64(p, 96, 7296429781626612084) + buf_set_byte(p, 104, 97) + buf_set_byte(p, 105, 114) + buf_set_byte(p, 106, 101) + buf_set_byte(p, 107, 114) + buf_set_byte(p, 108, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8030045053520081967) + buf_set_u64(p, 16, 8462091503335732338) + buf_set_u64(p, 24, 7307142516689171566) + buf_set_u64(p, 32, 6076561101258255457) + buf_set_u64(p, 40, 5190976025377451856) + buf_set_u64(p, 48, 3977295435410994031) + buf_set_u64(p, 56, 724289189523107886) + buf_set_u64(p, 64, 8315181416901127512) + buf_set_u64(p, 72, 8101166739872099700) + buf_set_u64(p, 80, 4686573156103255085) + buf_set_u64(p, 88, 7024042509054014581) + buf_set_u64(p, 96, 7296429781626612084) + buf_set_u64(p, 101, 2338042698493411872);
 /// Writes the HTTP probe request path segment for case 9.
 effect(mmap) fn mp_put_p9(p:int) -> int =
-  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7598825367824985135) + buf_set_u64(p, 16, 8389187294051922787) + buf_set_u64(p, 24, 3544139754885357672) + buf_set_u64(p, 32, 8391172885918331182) + buf_set_u64(p, 40, 3328210939226955834) + buf_set_u64(p, 48, 5921485885256314416) + buf_set_u64(p, 56, 5272998777692975461) + buf_set_u64(p, 64, 7668554226395527780) + buf_set_u64(p, 72, 7526769799444919415) + buf_set_u64(p, 80, 8028075772779000431) + buf_set_u64(p, 88, 7310012232704735854) + buf_set_byte(p, 96, 114) + buf_set_byte(p, 97, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 7598825367824985135) + buf_set_u64(p, 16, 8389187294051922787) + buf_set_u64(p, 24, 3544139754885357672) + buf_set_u64(p, 32, 8391172885918331182) + buf_set_u64(p, 40, 3328210939226955834) + buf_set_u64(p, 48, 5921485885256314416) + buf_set_u64(p, 56, 5272998777692975461) + buf_set_u64(p, 64, 7668554226395527780) + buf_set_u64(p, 72, 7526769799444919415) + buf_set_u64(p, 80, 8028075772779000431) + buf_set_u64(p, 88, 7310012232704735854) + buf_set_u64(p, 90, 2338042698493411872);
 /// Writes the HTTP probe request path segment for case 11.
 effect(mmap) fn mp_put_p11(p:int) -> int =
-  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8391102634671370031) + buf_set_u64(p, 16, 6076561101442872417) + buf_set_u64(p, 24, 5190976025377451856) + buf_set_u64(p, 32, 3977295435410994031) + buf_set_u64(p, 40, 724289189523107886) + buf_set_u64(p, 48, 8315181416901127512) + buf_set_u64(p, 56, 8101166739872099700) + buf_set_u64(p, 64, 4686573156103253805) + buf_set_u64(p, 72, 7024042509054014581) + buf_set_u64(p, 80, 7296429781626612084) + buf_set_byte(p, 88, 97) + buf_set_byte(p, 89, 114) + buf_set_byte(p, 90, 101) + buf_set_byte(p, 91, 114) + buf_set_byte(p, 92, 32);
+  buf_set_u64(p, 0, 7597679426407777607) + buf_set_u64(p, 8, 8391102634671370031) + buf_set_u64(p, 16, 6076561101442872417) + buf_set_u64(p, 24, 5190976025377451856) + buf_set_u64(p, 32, 3977295435410994031) + buf_set_u64(p, 40, 724289189523107886) + buf_set_u64(p, 48, 8315181416901127512) + buf_set_u64(p, 56, 8101166739872099700) + buf_set_u64(p, 64, 4686573156103253805) + buf_set_u64(p, 72, 7024042509054014581) + buf_set_u64(p, 80, 7296429781626612084) + buf_set_u64(p, 85, 2338042698493411872);
 /// Writes the HTTP/1.1 Connection: close trailer into buffer p.
 effect(mmap) fn mp_put_tail(p:int) -> int =
-  buf_set_u64(p, 0, 7162252202994764301) + buf_set_u64(p, 8, 7810121614123559284) + buf_set_byte(p, 16, 111) + buf_set_byte(p, 17, 115) + buf_set_byte(p, 18, 101) + buf_set_byte(p, 19, 13) + buf_set_byte(p, 20, 10) + buf_set_byte(p, 21, 13) + buf_set_byte(p, 22, 10);
+  buf_set_u64(p, 0, 7162252202994764301) + buf_set_u64(p, 8, 7810121614123559284) + buf_set_u64(p, 15, 724246167729434476);
 /// Sends an authenticated HTTP probe request with a Bearer JWT token.
 effect(net_tcp, write, mmap) fn mp_send_jwt_req(fd:int, cid:int, jwt:int, jlen:int, rbuf:int, wctx:int, cfg:int) -> int =
   let plen = cid == 5 ? 101 : (cid == 7 ? 109 : (cid == 9 ? 98 : 93)) in
@@ -518,7 +518,7 @@ effect(mmap) fn mp_u64_fmt_buf(val:int, dst:int, tmp:int, out:int, cfg:int) -> i
 // {"alg":"HS256","typ":"JWT"} (27 bytes)
 /// Writes the HS256 JWT header JSON literal into buffer p.
 effect(mmap) fn mp_put_jwt_hdr(p:int) -> int =
-  buf_set_u64(p, 0, 2466321573534048891) + buf_set_u64(p, 8, 2462380712480887624) + buf_set_u64(p, 16, 6289877462657562996) + buf_set_byte(p, 24, 84) + buf_set_byte(p, 25, 34) + buf_set_byte(p, 26, 125);
+  buf_set_u64(p, 0, 2466321573534048891) + buf_set_u64(p, 8, 2462380712480887624) + buf_set_u64(p, 16, 6289877462657562996) + buf_set_u64(p, 19, 9016862137831799330);
 
 // {"sub":"mesh-probe-timer","iat": (32 bytes)
 /// Writes the JWT payload JSON prefix literal into buffer p.
@@ -534,17 +534,17 @@ effect(mmap) fn mp_put_pay_mid(p:int) -> int =
 // /proc/self/environ (18 bytes + NUL)
 /// Writes the '/proc/self/environ' path literal into buffer p.
 effect(mmap) fn mp_put_proc_env(p:int) -> int =
-  buf_set_u64(p, 0, 7310238724270485551) + buf_set_u64(p, 8, 8244250809394488940) + buf_set_byte(p, 16, 111) + buf_set_byte(p, 17, 110) + buf_set_byte(p, 18, 0);
+  buf_set_u64(p, 0, 7310238724270485551) + buf_set_u64(p, 8, 8244250809394488940) + buf_set_u64(p, 11, 31084784624496229);
 
 // /etc/slteshka-gateway-gs-shadow.env (35 bytes + NUL)
 /// Writes the default gateway env file path literal into buffer p.
 effect(mmap) fn mp_put_def_env(p:int) -> int =
-  buf_set_u64(p, 0, 8389206853253621039) + buf_set_u64(p, 8, 7018628440717292389) + buf_set_u64(p, 16, 8315665236312417652) + buf_set_u64(p, 24, 3348267324894901037) + buf_set_byte(p, 32, 101) + buf_set_byte(p, 33, 110) + buf_set_byte(p, 34, 118) + buf_set_byte(p, 35, 0);
+  buf_set_u64(p, 0, 8389206853253621039) + buf_set_u64(p, 8, 7018628440717292389) + buf_set_u64(p, 16, 8315665236312417652) + buf_set_u64(p, 24, 3348267324894901037) + buf_set_u64(p, 28, 33335428102188900);
 
 // /gw_secret (10 bytes + NUL)
 /// Writes the gateway secret credential filename suffix into buffer p.
 effect(mmap) fn mp_put_gw_secret_suf(p:int) -> int =
-  buf_set_u64(p, 0, 8242543289215444783) + buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 116) + buf_set_byte(p, 10, 0);
+  buf_set_u64(p, 0, 8242543289215444783) + buf_set_u64(p, 3, 32762639266706271);
 
 // Build HS256 JWT into jwtbuf (mem + 103680), return length
 /// Constructs and HS256-signs a short-lived probe JWT using secret sec.
@@ -759,10 +759,10 @@ effect(mmap) fn mp_put_abc(p:int) -> int =
   buf_set_byte(p, 0, 97) + buf_set_byte(p, 1, 98) + buf_set_byte(p, 2, 99);
 /// Writes the synthetic env fixture string for JWT selftest into buffer p.
 effect(mmap) fn mp_put_test_env(p:int) -> int =
-  buf_set_u64(p, 0, 6289006611244470086) + buf_set_u64(p, 8, 6870046911148610399) + buf_set_u64(p, 16, 2467220827578516819) + buf_set_byte(p, 24, 115) + buf_set_byte(p, 25, 101) + buf_set_byte(p, 26, 99) + buf_set_byte(p, 27, 34) + buf_set_byte(p, 28, 10);
+  buf_set_u64(p, 0, 6289006611244470086) + buf_set_u64(p, 8, 6870046911148610399) + buf_set_u64(p, 16, 2467220827578516819) + buf_set_u64(p, 21, 730255376961912148);
 /// Writes an empty env fixture string for JWT selftest into buffer p.
 effect(mmap) fn mp_put_empty_env(p:int) -> int =
-  buf_set_u64(p, 0, 5711762006304839495) + buf_set_u64(p, 8, 6072350121458360151) + buf_set_byte(p, 16, 61) + buf_set_byte(p, 17, 34) + buf_set_byte(p, 18, 34) + buf_set_byte(p, 19, 10);
+  buf_set_u64(p, 0, 5711762006304839495) + buf_set_u64(p, 8, 6072350121458360151) + buf_set_u64(p, 12, 730183736389620291);
 
 /// Runs internal SHA-256, HMAC-SHA256, base64url, and JWT signing self-tests.
 effect(mmap) fn mp_jwt_selftest(mem:int) -> int =
