@@ -6,7 +6,6 @@
 //   --check-protected <candidate_path>   (exit 78 if protected, 0 if unreferenced)
 //   (no args)                            (JSON audit of host authorized_keys forced commands)
 
-import "std/sha256_fast_stream.gs"
 
 effect(mmap) fn eg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn eg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
