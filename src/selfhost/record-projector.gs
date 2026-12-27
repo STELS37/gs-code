@@ -937,7 +937,7 @@ ensures ints_len(result)==ints_len(s)
 fn tf_function(s:ints,i:int,g:ints) -> ints
 ensures ints_len(result)==ints_len(s)
 = let f=i+1 in
-  tf_function_go(s,g,f,tf_f(g,f,1),tf_np(g,f),f==ints_get(g, 3, 0),tf_f(g,f,3)==3,f==ints_get(g, 4, 0));
+  tf_function_go(s,g,f,tf_f(g,f,1),tf_np(g,f),f==(ints_get(g, 3, 0)&65535),tf_f(g,f,3)==3,f==ints_get(g, 4, 0));
 fn tf_fix_b(s:ints,p:int,op:int,b:int,c:int) -> ints
  ensures ints_len(result)==ints_len(s)
  = (op==0 || op==40 || op==54 || op==303) ?
