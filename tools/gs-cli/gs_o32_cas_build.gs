@@ -27,13 +27,13 @@ effect(mmap) fn w27_o32b_wr64(b:int, o:int, v:int) -> int =
 effect(mmap) fn w27_o32b_cstr_len(p:int) -> int = bslice_cstr_len(p, 512);
 
 effect(mmap) fn w27_o32b_copy_step(acc:int, i:int, base:int) -> int =
-  let src = w27_o32b_rd64(base, 0) in
-  let dst = w27_o32b_rd64(base, 8) in
+  let src = buf_u64(base, 0) in
+  let dst = buf_u64(base, 8) in
   acc + w27_o32b_sb(dst, i, w27_o32b_ub(src, i));
 
 effect(mmap) fn w27_o32b_copy_bytes(base:int, dst:int, src:int, n:int) -> int =
-  let u0 = w27_o32b_wr64(base, 0, src) in
-  let u1 = w27_o32b_wr64(base, 8, dst) in
+  let u0 = buf_set_u64(base, 0, src) in
+  let u1 = buf_set_u64(base, 8, dst) in
   let u2 = iterate(w27_o32b_copy_step, n, 0, base) in
   n + ((u0 + u1 + u2) & 0);
 
@@ -51,14 +51,14 @@ effect(mmap) fn w27_o32b_hex_ch(n:int) -> int =
   d < 10 ? (48 + d) : (87 + d);
 
 effect(mmap) fn write_hex16_step(acc:int, i:int, base:int) -> int =
-  let val = w27_o32b_rd64(base, 16) in
-  let dst = w27_o32b_rd64(base, 24) in
+  let val = buf_u64(base, 16) in
+  let dst = buf_u64(base, 24) in
   let shift = (15 - i) * 4 in
   acc + w27_o32b_sb(dst, i, w27_o32b_hex_ch((val >> shift) & 15));
 
 effect(mmap) fn write_hex16(base:int, dst:int, val:int) -> int =
-  let u0 = w27_o32b_wr64(base, 16, val) in
-  let u1 = w27_o32b_wr64(base, 24, dst) in
+  let u0 = buf_set_u64(base, 16, val) in
+  let u1 = buf_set_u64(base, 24, dst) in
   let u2 = iterate(write_hex16_step, 16, 0, base) in
   16 + ((u0 + u1 + u2) & 0);
 
@@ -78,11 +78,11 @@ effect(mmap) fn w27_o32b_is_valid_elf64(buf:int, sz:int) -> int =
 // Read entire file into buf (up to cap bytes, returns bytes read or <0 on error)
 effect(mmap, fs_ro, read) fn w27_o32b_read_loop_step(acc:int, i:int, base:int) -> int =
   acc < 0 ? acc :
-  let done = w27_o32b_rd64(base, 32) in
+  let done = buf_u64(base, 32) in
   done != 0 ? acc :
-  let fd = w27_o32b_rd64(base, 40) in
-  let dst = w27_o32b_rd64(base, 48) in
-  let cap = w27_o32b_rd64(base, 56) in
+  let fd = buf_u64(base, 40) in
+  let dst = buf_u64(base, 48) in
+  let cap = buf_u64(base, 56) in
   let rem = cap - acc in
   rem <= 0 ? (let u = w27_o32b_wr64(base, 32, 1) in acc + (u & 0)) :
   let chunk = rem > 65536 ? 65536 : rem in
@@ -94,10 +94,10 @@ effect(mmap, fs_ro, read) fn w27_o32b_read_loop_step(acc:int, i:int, base:int) -
 effect(mmap, fs_ro, read) fn gocbw16_read_file_all(base:int, path:int, dst:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
-  let u0 = w27_o32b_wr64(base, 32, 0) in
-  let u1 = w27_o32b_wr64(base, 40, fd) in
-  let u2 = w27_o32b_wr64(base, 48, dst) in
-  let u3 = w27_o32b_wr64(base, 56, cap) in
+  let u0 = buf_set_u64(base, 32, 0) in
+  let u1 = buf_set_u64(base, 40, fd) in
+  let u2 = buf_set_u64(base, 48, dst) in
+  let u3 = buf_set_u64(base, 56, cap) in
   let n = iterate(w27_o32b_read_loop_step, 32, 0, base) in
   let uc = sys_close(fd) in
   n + ((u0 + u1 + u2 + u3 + uc) & 0);
@@ -112,8 +112,8 @@ effect(mmap, fs_rw, write) fn w27_o32b_write_file_all(path:int, buf:int, n:int, 
 // Monotonic clock in microseconds
 effect(mmap, time) fn w27_o32b_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
-  let sec = w27_o32b_rd64(ts, 0) in
-  let nsec = w27_o32b_rd64(ts, 8) in
+  let sec = buf_u64(ts, 0) in
+  let nsec = buf_u64(ts, 8) in
   sec * 1000000 + (nsec / 1000) + (r & 0);
 
 // Decimal formatter (up to 16 digits)
@@ -130,37 +130,37 @@ effect(mmap) fn w27_o32b_fmt_dec_step(st:int, i:int, base:int) -> int =
   (nv << 8) | (cnt + 1);
 
 effect(mmap) fn fmt_dec_rev_step(acc:int, i:int, base:int) -> int =
-  let dst = w27_o32b_rd64(base, 112) in
-  let cnt = w27_o32b_rd64(base, 120) in
+  let dst = buf_u64(base, 112) in
+  let cnt = buf_u64(base, 120) in
   acc + w27_o32b_sb(dst, i, w27_o32b_ub(base + 2400, cnt - 1 - i));
 
 effect(mmap) fn fmt_dec(base:int, dst:int, val:int) -> int =
   let v = val < 0 ? 0 : val in
   let st = iterate(w27_o32b_fmt_dec_step, 18, v << 8, base) in
   let cnt = st & 255 in
-  let u0 = w27_o32b_wr64(base, 112, dst) in
-  let u1 = w27_o32b_wr64(base, 120, cnt) in
+  let u0 = buf_set_u64(base, 112, dst) in
+  let u1 = buf_set_u64(base, 120, cnt) in
   let u2 = iterate(fmt_dec_rev_step, cnt, 0, base) in
   cnt + ((u0 + u1 + u2) & 0);
 
 // Static string writers for gs-seed argv (zero-shell direct execve)
 effect(mmap) fn put_seed_path(p:int) -> int =
   let a = w27_o32b_wr64(p, 0, 8391178552680263470) + w27_o32b_wr64(p, 8, 8299416575328412018) in
-  let b = w27_o32b_wr64(p, 16, 6860733171171091813) + w27_o32b_sb(p, 24, 54) + w27_o32b_sb(p, 25, 52) + w27_o32b_sb(p, 26, 46) + w27_o32b_sb(p, 27, 101) + w27_o32b_sb(p, 28, 108) + w27_o32b_sb(p, 29, 102) + w27_o32b_sb(p, 30, 0) in
+  let b = buf_set_u64(p, 16, 6860733171171091813) + w27_o32b_sb(p, 24, 54) + w27_o32b_sb(p, 25, 52) + w27_o32b_sb(p, 26, 46) + w27_o32b_sb(p, 27, 101) + w27_o32b_sb(p, 28, 108) + w27_o32b_sb(p, 29, 102) + w27_o32b_sb(p, 30, 0) in
   (a + b) & 0;
 
 effect(mmap) fn put_seed_flags(base:int) -> int =
   let f1 = base + 1280 in
-  let u1 = w27_o32b_wr64(f1, 0, 8026308938844876077) + w27_o32b_sb(f1, 8, 109) + w27_o32b_sb(f1, 9, 112) + w27_o32b_sb(f1, 10, 105) + w27_o32b_sb(f1, 11, 108) + w27_o32b_sb(f1, 12, 101) + w27_o32b_sb(f1, 13, 0) in
+  let u1 = buf_set_u64(f1, 0, 8026308938844876077) + w27_o32b_sb(f1, 8, 109) + w27_o32b_sb(f1, 9, 112) + w27_o32b_sb(f1, 10, 105) + w27_o32b_sb(f1, 11, 108) + w27_o32b_sb(f1, 12, 101) + w27_o32b_sb(f1, 13, 0) in
   let f2 = base + 1312 in
   let u2 = w27_o32b_sb(f2, 0, 45) + w27_o32b_sb(f2, 1, 45) + w27_o32b_sb(f2, 2, 99) + w27_o32b_sb(f2, 3, 108) +
            w27_o32b_sb(f2, 4, 105) + w27_o32b_sb(f2, 5, 0) in
   let f3 = base + 1344 in
-  let u3 = w27_o32b_wr64(f3, 0, 7957694959391485229) + w27_o32b_sb(f3, 8, 115) + w27_o32b_sb(f3, 9, 0) in
+  let u3 = buf_set_u64(f3, 0, 7957694959391485229) + w27_o32b_sb(f3, 8, 115) + w27_o32b_sb(f3, 9, 0) in
   let f4 = base + 1376 in
   let u4 = w27_o32b_sb(f4, 0, 48) + w27_o32b_sb(f4, 1, 0) in
   let f5 = base + 1408 in
-  let u5 = w27_o32b_wr64(f5, 0, 8241987958600838445) + w27_o32b_sb(f5, 8, 115) + w27_o32b_sb(f5, 9, 0) in
+  let u5 = buf_set_u64(f5, 0, 8241987958600838445) + w27_o32b_sb(f5, 8, 115) + w27_o32b_sb(f5, 9, 0) in
   (u1 + u2 + u3 + u4 + u5) & 0;
 
 effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:int, src_path:int, cache_path:int) -> int =
@@ -169,17 +169,17 @@ effect(mmap, proc, fork, execve, wait4, exit_group) fn spawn_seed_compile(base:i
   let u1 = put_seed_flags(base) in
   let av = base + 1536 in
   let ev = base + 1664 in
-  let a0 = w27_o32b_wr64(av, 0, sp) in
-  let a1 = w27_o32b_wr64(av, 8, base + 1280) in
-  let a2 = w27_o32b_wr64(av, 16, src_path) in
-  let a3 = w27_o32b_wr64(av, 24, cache_path) in
-  let a4 = w27_o32b_wr64(av, 32, base + 1312) in
-  let a5 = w27_o32b_wr64(av, 40, base + 1344) in
-  let a6 = w27_o32b_wr64(av, 48, base + 1376) in
-  let a7 = w27_o32b_wr64(av, 56, base + 1408) in
-  let a8 = w27_o32b_wr64(av, 64, base + 1376) in
-  let a9 = w27_o32b_wr64(av, 72, 0) in
-  let e0 = w27_o32b_wr64(ev, 0, 0) in
+  let a0 = buf_set_u64(av, 0, sp) in
+  let a1 = buf_set_u64(av, 8, base + 1280) in
+  let a2 = buf_set_u64(av, 16, src_path) in
+  let a3 = buf_set_u64(av, 24, cache_path) in
+  let a4 = buf_set_u64(av, 32, base + 1312) in
+  let a5 = buf_set_u64(av, 40, base + 1344) in
+  let a6 = buf_set_u64(av, 48, base + 1376) in
+  let a7 = buf_set_u64(av, 56, base + 1408) in
+  let a8 = buf_set_u64(av, 64, base + 1376) in
+  let a9 = buf_set_u64(av, 72, 0) in
+  let e0 = buf_set_u64(ev, 0, 0) in
   let z = (u0 + u1 + a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + e0) & 0 in
   let pid = sys_fork() + z in
   pid < 0 ? (0 - 10) :
@@ -225,8 +225,8 @@ effect(mmap, write) fn w27_o32b_run_selftest(base:int) -> int =
   let r1 = compute_cas_key(base, b1, 4, k1) in
   let r2 = compute_cas_key(base, b1, 4, k2) in
   let r3 = compute_cas_key(base, b2, 4, k3) in
-  (w27_o32b_rd64(k1, 0) != w27_o32b_rd64(k2, 0) || w27_o32b_rd64(k1, 8) != w27_o32b_rd64(k2, 8)) ? 11 :
-  (w27_o32b_rd64(k1, 0) == w27_o32b_rd64(k3, 0) && w27_o32b_rd64(k1, 8) == w27_o32b_rd64(k3, 8)) ? 12 :
+  (buf_u64(k1, 0) != buf_u64(k2, 0) || buf_u64(k1, 8) != buf_u64(k2, 8)) ? 11 :
+  (buf_u64(k1, 0) == buf_u64(k3, 0) && buf_u64(k1, 8) == buf_u64(k3, 8)) ? 12 :
   let ebuf = base + 4608 in
   let ue = w27_o32b_sb(ebuf, 0, 127) + w27_o32b_sb(ebuf, 1, 69) + w27_o32b_sb(ebuf, 2, 76) + w27_o32b_sb(ebuf, 3, 70) + w27_o32b_sb(ebuf, 4, 2) in
   w27_o32b_is_valid_elf64(ebuf, 120) != 1 ? 13 :
@@ -244,8 +244,8 @@ effect(mmap) fn is_peer_flag(p:int) -> int =
 
 // Static writers for /usr/local/libexec/gs/gsd_cas_bridge.elf and "--fetch"
 effect(mmap) fn put_bridge_path(p:int) -> int =
-  let a = w27_o32b_wr64(p, 0, 7165064483209180463) + w27_o32b_sb(p, 8, 97) + w27_o32b_sb(p, 9, 108) + w27_o32b_sb(p, 10, 47) + w27_o32b_sb(p, 11, 108) in
-  let b = w27_o32b_wr64(p, 12, 7435270797274735209) + w27_o32b_sb(p, 20, 115) + w27_o32b_sb(p, 21, 47) + w27_o32b_sb(p, 22, 103) + w27_o32b_sb(p, 23, 115) in
+  let a = buf_set_u64(p, 0, 7165064483209180463) + w27_o32b_sb(p, 8, 97) + w27_o32b_sb(p, 9, 108) + w27_o32b_sb(p, 10, 47) + w27_o32b_sb(p, 11, 108) in
+  let b = buf_set_u64(p, 12, 7435270797274735209) + w27_o32b_sb(p, 20, 115) + w27_o32b_sb(p, 21, 47) + w27_o32b_sb(p, 22, 103) + w27_o32b_sb(p, 23, 115) in
   let c = w27_o32b_wr64(p, 24, 8242255217201209188) + w27_o32b_wr64(p, 32, 7380385139297576041) + w27_o32b_sb(p, 40, 0) in
   (a + b + c) & 0;
 
@@ -257,8 +257,8 @@ effect(mmap) fn put_default_port(p:int) -> int =
    w27_o32b_sb(p, 4, 56) + w27_o32b_sb(p, 5, 0)) & 0;
 
 effect(mmap) fn put_default_key_path(p:int) -> int =
-  let a = w27_o32b_wr64(p, 0, 7091318039309809199) + w27_o32b_sb(p, 8, 47) + w27_o32b_sb(p, 9, 103) + w27_o32b_sb(p, 10, 115) + w27_o32b_sb(p, 11, 100) in
-  let b = w27_o32b_wr64(p, 12, 7307985846504087855) + w27_o32b_sb(p, 20, 121) + w27_o32b_sb(p, 21, 0) in
+  let a = buf_set_u64(p, 0, 7091318039309809199) + w27_o32b_sb(p, 8, 47) + w27_o32b_sb(p, 9, 103) + w27_o32b_sb(p, 10, 115) + w27_o32b_sb(p, 11, 100) in
+  let b = buf_set_u64(p, 12, 7307985846504087855) + w27_o32b_sb(p, 20, 121) + w27_o32b_sb(p, 21, 0) in
   (a + b) & 0;
 
 // Spawn zero-shell PQC-Only SHAKE256 CAS fetch from peer(s)
@@ -271,7 +271,7 @@ effect(mmap, net_tcp, socket, connect, proc, fork, execve, wait4, exit_group) fn
   let ev = base + 3328 in
   let a0 = w27_o32b_wr64(av, 0, bp) + w27_o32b_wr64(av, 8, ff) + w27_o32b_wr64(av, 16, ip_ptr) + w27_o32b_wr64(av, 24, port_ptr) in
   let a1 = w27_o32b_wr64(av, 32, key_ptr) + w27_o32b_wr64(av, 40, cpath) + w27_o32b_wr64(av, 48, kfile_ptr) + w27_o32b_wr64(av, 56, 0) in
-  let e0 = w27_o32b_wr64(ev, 0, 0) in
+  let e0 = buf_set_u64(ev, 0, 0) in
   let pid = sys_fork() + ((u0 + a0 + a1 + e0) & 0) in
   pid < 0 ? (0 - 10) :
   pid == 0 ? (
@@ -288,8 +288,8 @@ effect(mmap, net_tcp, socket, connect, proc, fork, execve, wait4, exit_group) fn
 effect(mmap, write) fn print_remote_hit(base:int, elapsed_us:int, nbytes:int, key_ptr:int) -> int =
   let m = base + 2048 in
   let p0 = w27_o32b_wr64(m, 0, 4782632869059056455) + w27_o32b_wr64(m, 8, 7022364301399443797) + w27_o32b_sb(m, 16, 116) + w27_o32b_sb(m, 17, 117) + w27_o32b_sb(m, 18, 115) + w27_o32b_sb(m, 19, 61) in
-  let p1 = w27_o32b_wr64(m, 20, 5214963121928357202) + w27_o32b_sb(m, 28, 73) + w27_o32b_sb(m, 29, 84) in
-  let p2 = w27_o32b_wr64(m, 30, 7234315302948594976) + w27_o32b_sb(m, 38, 95) + w27_o32b_sb(m, 39, 117) + w27_o32b_sb(m, 40, 115) + w27_o32b_sb(m, 41, 61) in
+  let p1 = buf_set_u64(m, 20, 5214963121928357202) + w27_o32b_sb(m, 28, 73) + w27_o32b_sb(m, 29, 84) in
+  let p2 = buf_set_u64(m, 30, 7234315302948594976) + w27_o32b_sb(m, 38, 95) + w27_o32b_sb(m, 39, 117) + w27_o32b_sb(m, 40, 115) + w27_o32b_sb(m, 41, 61) in
   let p3 = 42 + fmt_dec(base, m + 42, elapsed_us) in
   let p4 = w27_o32b_sb(m, p3, 32) + w27_o32b_sb(m, p3 + 1, 98) + w27_o32b_sb(m, p3 + 2, 121) + w27_o32b_sb(m, p3 + 3, 116) +
            w27_o32b_sb(m, p3 + 4, 101) + w27_o32b_sb(m, p3 + 5, 115) + w27_o32b_sb(m, p3 + 6, 61) in
@@ -353,20 +353,20 @@ effect(mmap) fn dc_is_allowed_dep(p:int, len:int) -> int =
 /// Step helper checking if candidate string at db+32 already exists in dep_ptrs.
 effect(mmap) fn dc_has_dep_step(acc:int, i:int, db:int) -> int =
   acc != 0 ? 1 :
-  let cand = w27_o32b_rd64(db, 32) in
-  let existing = w27_o32b_rd64(db + 4096, i * 8) in
+  let cand = buf_u64(db, 32) in
+  let existing = buf_u64(db + 4096, i * 8) in
   dc_streq(db, cand, existing);
 
 /// Append candidate dep path at p (length len) into dep_pool if allowed, non-self, and unique.
 effect(mmap) fn dc_try_add_dep(db:int, base:int, target_ptr:int, p:int, len:int) -> int =
-  let n_deps = w27_o32b_rd64(db, 0) in
-  let pool_off = w27_o32b_rd64(db, 8) in
+  let n_deps = buf_u64(db, 0) in
+  let pool_off = buf_u64(db, 8) in
   (n_deps >= 64 || len <= 0 || len >= 256 || pool_off + len + 1 >= 32768) ? 0 :
   dc_is_allowed_dep(p, len) == 0 ? 0 :
   let dst = db + 16384 + pool_off in
   let u0 = w27_o32b_copy_bytes(base, dst, p, len) + w27_o32b_sb(dst, len, 0) in
   dc_streq(db, dst + (u0 & 0), target_ptr) == 1 ? 0 :
-  let u1 = w27_o32b_wr64(db, 32, dst) in
+  let u1 = buf_set_u64(db, 32, dst) in
   let dup = iterate(dc_has_dep_step, n_deps, 0, db) + (u1 & 0) in
   dup != 0 ? 0 :
   let u2 = w27_o32b_wr64(db + 4096, n_deps * 8, dst) +
@@ -376,7 +376,7 @@ effect(mmap) fn dc_try_add_dep(db:int, base:int, target_ptr:int, p:int, len:int)
 
 /// Parse stdout bytes from gs_dep_resolver.elf line-by-line and add "--dep <path>" entries.
 effect(mmap) fn dc_parse_line_step(acc:int, i:int, db:int) -> int =
-  let plen = w27_o32b_rd64(db, 40) in
+  let plen = buf_u64(db, 40) in
   let pbuf = db + 65536 in
   let ch = i < plen ? w27_o32b_ub(pbuf, i) : 10 in
   ch != 10 ? acc :
@@ -387,8 +387,8 @@ effect(mmap) fn dc_parse_line_step(acc:int, i:int, db:int) -> int =
    w27_o32b_ub(pbuf, ls) == 45 && w27_o32b_ub(pbuf, ls + 1) == 45 &&
    w27_o32b_ub(pbuf, ls + 2) == 100 && w27_o32b_ub(pbuf, ls + 3) == 101 &&
    w27_o32b_ub(pbuf, ls + 4) == 112 && w27_o32b_ub(pbuf, ls + 5) == 32) ? (
-    let base = w27_o32b_rd64(db, 48) in
-    let target = w27_o32b_rd64(db, 56) in
+    let base = buf_u64(db, 48) in
+    let target = buf_u64(db, 56) in
     let _a = dc_try_add_dep(db, base, target, pbuf + ls + 6, ll - 6) in
     next_ls + (_a & 0)
   ) : next_ls;
@@ -417,11 +417,11 @@ effect(mmap) fn dc_put_emit_lib_str(p:int) -> int =
 
 /// Drain pipe read fd into db+65536 up to 65535 bytes.
 effect(mmap, read) fn dc_pipe_read_step(acc:int, _i:int, db:int) -> int =
-  let done = w27_o32b_rd64(db, 104) in
+  let done = buf_u64(db, 104) in
   done != 0 ? acc :
   let rem = 65535 - acc in
   rem <= 0 ? (let u = w27_o32b_wr64(db, 104, 1) in acc + (u & 0)) :
-  let rfd = w27_o32b_rd64(db, 96) in
+  let rfd = buf_u64(db, 96) in
   let r = sys_read(rfd, db + 65536 + acc, rem) in
   r <= 0 ? (let u = w27_o32b_wr64(db, 104, 1) in acc + (u & 0)) :
   acc + r;
@@ -463,17 +463,17 @@ fn dc_resolve_one(base:int, db:int, dr_bin:int, query_path:int, target_path:int)
 effect(mmap, read, close, proc, pipe2, dup2, fork, execve, wait4, exit_group)
 /// Process one second-hop transitive dependency entry during CAS resolution.
 fn dc_hop2_step(acc:int, i:int, db:int) -> int =
-  let base = w27_o32b_rd64(db, 48) in
-  let dr_bin = w27_o32b_rd64(db, 112) in
-  let target = w27_o32b_rd64(db, 56) in
-  let q = w27_o32b_rd64(db + 4096, i * 8) in
+  let base = buf_u64(db, 48) in
+  let dr_bin = buf_u64(db, 112) in
+  let target = buf_u64(db, 56) in
+  let q = buf_u64(db + 4096, i * 8) in
   let r = dc_resolve_one(base, db, dr_bin, q, target) in
   acc + (r & 0);
 
 /// Step helper copying resolved dep pointers into o32_backend argv slots.
 effect(mmap) fn dc_fill_argv_step(acc:int, i:int, db:int) -> int =
-  let dep_p = w27_o32b_rd64(db + 4096, i * 8) in
-  let u = w27_o32b_wr64(db + 1024, (3 + i) * 8, dep_p) in
+  let dep_p = buf_u64(db + 4096, i * 8) in
+  let u = buf_set_u64(db + 1024, (3 + i) * 8, dep_p) in
   acc + (u & 0);
 
 /// Print summary line for --emit-lib closure build.
@@ -527,13 +527,13 @@ fn dc_spawn_o32(db:int, o32_bin:int) -> int =
 
 /// Step helper mixing one resolved dep's path and file content into dual 64-bit hash at db+192/db+200.
 effect(mmap, fs_ro, read, close) fn dc_hash_dep_step(acc:int, i:int, db:int) -> int =
-  let base = w27_o32b_rd64(db, 48) in
-  let dep_p = w27_o32b_rd64(db + 4096, i * 8) in
+  let base = buf_u64(db, 48) in
+  let dep_p = buf_u64(db + 4096, i * 8) in
   let plen = w27_o32b_cstr_len(dep_p) in
   let dep_buf = db + 196608 in
   let dlen = gocbw16_read_file_all(base, dep_p, dep_buf, 524288) in
-  let ha0 = w27_o32b_rd64(db, 192) in
-  let hb0 = w27_o32b_rd64(db, 200) in
+  let ha0 = buf_u64(db, 192) in
+  let hb0 = buf_u64(db, 200) in
   let ha1 = iterate(hash_a_step, plen, (ha0 ^ 124) & 9223372036854775807, dep_p) in
   let hb1 = iterate(hash_b_step, plen, (hb0 ^ (plen + i + 1)) & 9223372036854775807, dep_p) in
   let ha2 = dlen > 0 ? iterate(hash_a_step, dlen, (ha1 ^ dlen) & 9223372036854775807, dep_buf) : ha1 in
@@ -552,16 +552,16 @@ fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, k
            w27_o32b_wr64(db, 48, base) + w27_o32b_wr64(db, 56, src_path) +
            w27_o32b_wr64(db, 112, dr_def) in
   let _h1 = dc_resolve_one(base, db, dr_def, src_path, src_path) + (u0 & 0) in
-  let hop1_n = w27_o32b_rd64(db, 0) in
+  let hop1_n = buf_u64(db, 0) in
   let _h2 = hop1_n > 0 ? iterate(dc_hop2_step, hop1_n, 0, db) : 0 in
-  let n_deps = w27_o32b_rd64(db, 0) + ((_h1 + _h2) & 0) in
+  let n_deps = buf_u64(db, 0) + ((_h1 + _h2) & 0) in
   n_deps <= 0 ? compute_cas_key(base, src_buf, slen, key_ptr) : (
     let ha0 = iterate(hash_a_step, slen, 2166136261 ^ slen, src_buf) in
     let hb0 = iterate(hash_b_step, slen, 1315423911 ^ (slen * 2654435761), src_buf) in
     let uh = w27_o32b_wr64(db, 192, ha0) + w27_o32b_wr64(db, 200, hb0) in
     let _hd = iterate(dc_hash_dep_step, n_deps, 0, db + (uh & 0)) in
-    let ha = w27_o32b_rd64(db, 192) + (_hd & 0) in
-    let hb = w27_o32b_rd64(db, 200) in
+    let ha = buf_u64(db, 192) + (_hd & 0) in
+    let hb = buf_u64(db, 200) in
     let w0 = write_hex16(base, key_ptr, ha) in
     let w1 = write_hex16(base, key_ptr + 16, hb) in
     let w2 = w27_o32b_sb(key_ptr, 32, 0) in
@@ -592,11 +592,11 @@ fn dc_run_emit_lib(base:int, argc:int, src_path:int, cdir_path:int) -> int =
     let t1 = w27_o32b_now_us(base + 80) in
     dc_print_summary(base, db, rc0, 0, t1 - t0, src_path)
   ) : (
-    let u1 = w27_o32b_wr64(db, 112, dr_bin) in
+    let u1 = buf_set_u64(db, 112, dr_bin) in
     let _h1 = dc_resolve_one(base, db, dr_bin, src_path, src_path) + (u1 & 0) in
-    let hop1_n = w27_o32b_rd64(db, 0) in
+    let hop1_n = buf_u64(db, 0) in
     let _h2 = hop1_n > 0 ? iterate(dc_hop2_step, hop1_n, 0, db) : 0 in
-    let n_deps = w27_o32b_rd64(db, 0) + ((_h1 + _h2) & 0) in
+    let n_deps = buf_u64(db, 0) + ((_h1 + _h2) & 0) in
     let ua = w27_o32b_wr64(av, 0, o32_bin) + w27_o32b_wr64(av, 8, el_str) +
              w27_o32b_wr64(av, 16, cdir_path) in
     let uf = n_deps > 0 ? iterate(dc_fill_argv_step, n_deps, 0, db) : 0 in
