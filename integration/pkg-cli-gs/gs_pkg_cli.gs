@@ -33,6 +33,7 @@ effect(mmap)
 // cmd_test
 // cmd_selftest
 effect(mmap, openat, read, write, close)
+/// Runs the native runtime health and capability check subcommand.
 fn cmd_native_check(b:int, argc:int) -> int =
   argc < 3 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
     let l2 = load_argv(b, 2, 150528, 1024) in
@@ -52,6 +53,7 @@ fn cmd_native_check(b:int, argc:int) -> int =
   );
 
 effect(mmap)
+/// Initializes extension string pool block 1 in the arena.
 fn init_ext2_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 172288, 8246765065116939116) in
   let w1 = bslice_put_u64_le_ret(b, 172296, 5931055038786073199) in
@@ -92,6 +94,7 @@ effect(mmap)
 // --- Core runtime link helpers (zero-libc pure-GS) ---
 
 effect(mmap)
+/// Populates subcommand executable path strings in the arena.
 fn init_subcmd_paths(b:int) -> int =
   let _wp0 = bslice_put_u64_le_ret(b, 774000, 7165064483209180463) in
   let _wp1 = bslice_put_u64_le_ret(_wp0, 774008, 8675448462125263969) in
@@ -130,6 +133,7 @@ fn init_subcmd_paths(b:int) -> int =
   let _ee8 = bslice_put_u64_le_ret(_ee7, 774448, 11532564852585) in
   _ee8;
 effect(mmap)
+/// Copies one environment pointer entry into the forwarded envp array.
 fn step_build_envp(b:int, i:int) -> int =
   let ln = bslice_get_u64_le(b, 775032) in
   let cnt = bslice_get_u64_le(b, 775040) in
@@ -146,6 +150,7 @@ fn step_build_envp(b:int, i:int) -> int =
   );
 
 effect(mmap, openat, read, close)
+/// Builds a filtered environment pointer array for child ELF execution.
 fn build_forwarded_envp(b:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 775000, 7310238724270485551) in
   let z1 = bslice_put_u64_le_ret(z0, 775008, 8244250809394488940) in
@@ -168,6 +173,7 @@ fn build_forwarded_envp(b:int) -> int =
   );
 
 effect(mmap, proc, openat, fstat, read, write, close)
+/// Forks/execs a pure-GS helper ELF with forwarded argv and envp.
 fn exec_pure_gs_elf(b:int, elf_off:int, argc:int, start_idx:int, err_off:int, err_len:int) -> int =
   let cp0 = copy_cstr(b, 180224, elf_off, 1024) in
   cp0 < 0 ? (put_e(b, err_off, err_len) != 999999999 ? 127 : 127) : (
@@ -205,6 +211,7 @@ fn exec_pure_gs_elf(b:int, elf_off:int, argc:int, start_idx:int, err_off:int, er
 
 // --- Stateful work / evolution / migration helpers (pure-GS zero-libc) ---
 effect(mmap)
+/// Initializes stateful subcommand string pool block 4 in the arena.
 fn init_stateful_pool_4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 200768, 732998455638177848) in
   let w1 = bslice_put_u64_le_ret(b, 200776, 8316308364994945056) in
@@ -232,6 +239,7 @@ fn init_stateful_pool_4(b:int) -> int =
   let w23 = bslice_put_u64_le_ret(b, 200952, 7306080452725466213) in
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
+/// Initializes stateful subcommand string pool block 17 in the arena.
 fn init_stateful_pool_17(b:int) -> int =
 
   let w0 = bslice_put_u64_le_ret(b, 203264, 2952335894860867) in
@@ -239,11 +247,13 @@ fn init_stateful_pool_17(b:int) -> int =
 
 effect(mmap)
 effect(mmap)
+/// Counts newline characters across one step of a buffer slice.
 fn step_count_lines(b:int, i:int) -> int =
   let base_off = bslice_get_u64_le(b, 198016) in
   buf_byte(b, base_off + i) == 10 ? bslice_put_u64_le_ret(b, 198024, bslice_get_u64_le(b, 198024) + 1) : b;
 
 effect(mmap)
+/// Returns the total number of newline-delimited lines in a buffer slice.
 fn count_lines(b:int, start_off:int, n:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 198016, start_off) in
   let z1 = bslice_put_u64_le_ret(z0, 198024, 0) in
@@ -251,6 +261,7 @@ fn count_lines(b:int, start_off:int, n:int) -> int =
   bslice_get_u64_le(z2, 198024) + (n > 0 && buf_byte(z2, start_off + n - 1) != 10 ? 1 : 0);
 
 effect(mmap)
+/// Advances past leading ASCII whitespace bytes in a buffer slice.
 fn step_skip_ws_buf(b:int, i:int) -> int =
   bslice_get_u64_le(b, 198032) != 0 ? b : (
     let c = buf_byte(b, bslice_get_u64_le(b, 198040) + i) in
@@ -258,6 +269,7 @@ fn step_skip_ws_buf(b:int, i:int) -> int =
   );
 
 effect(mmap)
+/// Checks whether a buffer starts with a JSON object or array delimiter.
 fn is_json_container(b:int, start_off:int, n:int) -> int =
   n <= 0 ? 0 : (
     let z0 = bslice_put_u64_le_ret(b, 198032, 0) in
@@ -269,6 +281,7 @@ fn is_json_container(b:int, start_off:int, n:int) -> int =
   );
 
 effect(mmap)
+/// Initializes worker string pool chunk 0 in the arena.
 fn init_wrk_pool_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 425984, 7310238724270485551) in
   let w1 = bslice_put_u64_le_ret(b, 425992, 8244250809394488940) in
@@ -297,6 +310,7 @@ fn init_wrk_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initializes worker string pool chunk 1 in the arena.
 fn init_wrk_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 426176, 8028075772644520047) in
   let w1 = bslice_put_u64_le_ret(b, 426184, 29550) in
@@ -325,6 +339,7 @@ fn init_wrk_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initializes worker string pool chunk 2 in the arena.
 fn init_wrk_pool_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 426368, 7237112173068492908) in
   let w1 = bslice_put_u64_le_ret(b, 426376, 7811898643973353061) in
@@ -353,6 +368,7 @@ fn init_wrk_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initializes worker string pool chunk 3 in the arena.
 fn init_wrk_pool_3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 426560, 7142837004523299104) in
   let w1 = bslice_put_u64_le_ret(b, 426568, 8245845127095741807) in
@@ -381,6 +397,7 @@ fn init_wrk_pool_3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initializes worker string pool chunk 4 in the arena.
 fn init_wrk_pool_4(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 426752, 7598814420070130793) in
   let w1 = bslice_put_u64_le_ret(b, 426760, 8223684461508719461) in
@@ -409,6 +426,7 @@ fn init_wrk_pool_4(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23;
 
 effect(mmap)
+/// Initializes worker string pool chunk 5 in the arena.
 fn init_wrk_pool_5(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 426944, 5931038688183148363) in
   let w1 = bslice_put_u64_le_ret(b, 426952, 6864687921572696159) in
@@ -428,6 +446,7 @@ fn init_wrk_pool_5(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14;
 
 effect(mmap)
+/// Runs all worker string pool chunk initializers (0..5).
 fn init_wrk_pool(b:int) -> int =
   let p0 = init_wrk_pool_0(b) in
   let p1 = init_wrk_pool_1(b) in
@@ -439,6 +458,7 @@ fn init_wrk_pool(b:int) -> int =
 
 
 effect(mmap)
+/// Initializes GSO linker string pool chunk 0 in the arena.
 fn init_gso_pool_0(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 428032, 7022364309382498939) in
   let w1 = bslice_put_u64_le_ret(b, 428040, 6999192204945356148) in
@@ -463,6 +483,7 @@ fn init_gso_pool_0(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes GSO linker string pool chunk 1 in the arena.
 fn init_gso_pool_1(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 428192, 7575652957248779636) in
   let w1 = bslice_put_u64_le_ret(b, 428200, 7234316346693022574) in
@@ -487,6 +508,7 @@ fn init_gso_pool_1(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes GSO linker string pool chunk 2 in the arena.
 fn init_gso_pool_2(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 428352, 8243124581911497260) in
   let w1 = bslice_put_u64_le_ret(b, 428360, 2322206372456392297) in
@@ -511,6 +533,7 @@ fn init_gso_pool_2(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19;
 
 effect(mmap)
+/// Initializes GSO linker string pool chunk 3 in the arena.
 fn init_gso_pool_3(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 428512, 7309955058905397860) in
   let w1 = bslice_put_u64_le_ret(b, 428520, 7142820508308890721) in
@@ -533,6 +556,7 @@ fn init_gso_pool_3(b:int) -> int =
   w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17;
 
 effect(mmap)
+/// Runs all GSO linker string pool chunk initializers (0..3).
 fn init_gso_pool(b:int) -> int =
   let p0 = init_gso_pool_0(b) in
   let p1 = init_gso_pool_1(b) in
@@ -542,11 +566,13 @@ fn init_gso_pool(b:int) -> int =
 
 // ---- FIPS 180-4 SHA-256 ----
 effect(mmap)
+/// Processes one 64-byte SHA-256 compression block step.
 fn s256_blk_s(buf:int, blk_i:int, c:int) -> int =
   let _cm = s256_compress_ptr(c, buf + (blk_i << 6)) in
   buf + (_cm & 0);
 
 effect(mmap)
+/// Finalizes SHA-256 hashing and emits lowercase hexadecimal digest bytes.
 fn s256_final_hex(c:int) -> int =
   let bits = rd_u64_le(c, 96) in
   let bl0 = rd_u64_le(c, 104) in
@@ -589,6 +615,7 @@ fn s256_final_hex(c:int) -> int =
 //   770560 = reviewId parse found flag/offset, 770568 = req_len
 
 effect(mmap)
+/// Initializes event JSON string pool block 12 in the arena.
 fn init_evj_pool_12(b:int) -> int =
   let w0 = bslice_put_u64_le_ret(b, 329984, 8603398620390236271) in
 
@@ -618,6 +645,7 @@ fn init_evj_pool_12(b:int) -> int =
   (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14 + w15 + w16 + w17 + w18 + w19 + w20 + w21 + w22 + w23) != 999999999 ? b : b;
 effect(mmap)
 effect(mmap, openat, read, write, close)
+/// Executes the migration-plan subcommand.
 fn cmd_migration_plan(b:int, argc:int) -> int =
   argc < 3 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
     let l2 = load_argv(b, 2, 150528, 1024) in
@@ -646,6 +674,7 @@ fn cmd_migration_plan(b:int, argc:int) -> int =
   );
 
 effect(mmap, openat, read, write, close)
+/// Executes the migration-file subcommand.
 fn cmd_migration_file(b:int, argc:int) -> int =
   argc < 3 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
     let l2 = load_argv(b, 2, 150528, 1024) in
@@ -668,6 +697,7 @@ fn cmd_migration_file(b:int, argc:int) -> int =
   );
 
 effect(mmap)
+/// Computes the SHA-256 digest of a file into the target buffer.
 fn mv_sha256_to(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   let c = b + 771072 in
   let _i = s256_init(c) in
@@ -678,10 +708,14 @@ fn mv_sha256_to(b:int, src_off:int, src_len:int, dst_off:int) -> int =
   iterate(step_s256_cp64, 64, _s1);
 
 
+/// Performs a raw fork syscall wrapper for migration verification.
 effect(proc) fn fx_mv_fork() -> int = sys_fork();
+/// Performs a raw getpid syscall wrapper for migration verification.
 effect(proc) fn fx_mv_getpid() -> int = sys_getpid();
+/// Performs a raw wait4 syscall wrapper for migration child processes.
 effect(proc) fn fx_mv_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
 effect(mmap)
+/// Formats an 8-character PID stamp into the scratch path buffer.
 fn mv_stamp_pid8(b:int, off:int, pid:int) -> int =
   let p0 = pid < 0 ? 0 : (pid % 100000000) in
   let d0 = 48 + ((p0 / 10000000) % 10) in
@@ -696,6 +730,7 @@ fn mv_stamp_pid8(b:int, off:int, pid:int) -> int =
   bslice_put_u64_le_ret(b, off, w);
 
 effect(mmap)
+/// Initializes migration string constants block 1 in the arena.
 fn mv_init_strs1(b:int) -> int =
   let m0 = bslice_put_u64_le_ret(b, 772288, 7811898643973352749) in
   let m_c2 = bslice_put_u64_le_ret(m0, 772296, 101) in
@@ -728,6 +763,7 @@ fn mv_init_strs1(b:int) -> int =
   m0 + m_c2 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22 + m23 + m24 + m25 + m26;
 
 effect(mmap)
+/// Initializes migration string constants block 2 in the arena.
 fn mv_init_strs2(b:int) -> int =
   let m0 = bslice_put_u64_le_ret(b, 772560, 8391088052093201442) in
   let m1 = bslice_put_u64_le_ret(m0, 772568, 2459029316184667233) in
@@ -755,6 +791,7 @@ fn mv_init_strs2(b:int) -> int =
   m0 + m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16 + m17 + m18 + m19 + m20 + m21 + m22;
 
 effect(mmap, openat, close, proc, unlinkat, exit_group)
+/// Invokes the GS compiler/runner helper for migration verification.
 fn mv_exec_gs(b:int) -> int =
   let _s1 = mv_init_strs1(b) in
   let _s2 = mv_init_strs2(b + (_s1 & 0)) in
@@ -817,6 +854,7 @@ fn mv_exec_gs(b:int) -> int =
   );
 
 effect(mmap, openat, read, write, close, proc, unlinkat, exit_group)
+/// Executes the migration-verify subcommand and checks parity.
 fn cmd_migration_verify(b:int, argc:int) -> int =
   argc < 5 ? (put_e(b, 164496, 6961) != 999999999 ? 1 : 1) : (
     let l2 = load_argv(b, 2, 150528, 1024) in
@@ -860,6 +898,7 @@ fn cmd_migration_verify(b:int, argc:int) -> int =
   );
 
 effect(mmap, openat, read, write, close, proc, unlinkat, exit_group)
+/// Dispatches migration family subcommands.
 fn cmd_migration(b:int, argc:int) -> int =
   st_eq(b, 149504, 202176) == 1 ? cmd_migration_plan(b, argc) : (
     st_eq(b, 149504, 202192) == 1 ? cmd_migration_file(b, argc) : (
@@ -870,6 +909,7 @@ fn cmd_migration(b:int, argc:int) -> int =
   );
 
 effect(mmap)
+/// Initializes provider and guide output string literals in the arena.
 fn pg_init_strs(b:int) -> int =
   let p0 = bslice_put_u64_le_ret(b, 773000, 8243105097092919920) in
   let p1 = bslice_put_u64_le_ret(p0, 773008, 115) in
@@ -922,6 +962,7 @@ fn pg_init_strs(b:int) -> int =
   p47 + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p20 + p21 + p22 + p23 + p24 + p25 + p26 + p27 + p28 + p29 + p30 + p31 + p32 + p33 + p34 + p35 + p36 + p37 + p38 + p39 + p40 + p41 + p42 + p43 + p44;
 
 effect(mmap, read, write)
+/// Streams one chunk between a source descriptor pair without buffering the whole file.
 fn step_stream_fd(b:int, i:int) -> int =
   bslice_get_u64_le(b, 773408) != 0 ? (b + (i & 0)) : (
     let fd = bslice_get_u64_le(b, 773400) in
@@ -933,6 +974,7 @@ fn step_stream_fd(b:int, i:int) -> int =
   );
 
 effect(mmap, openat, read, write, close)
+/// Copies a file stream between two descriptors opened with O_NOFOLLOW.
 fn stream_file_nf_pair(b:int, rel_off:int, abs_off:int) -> int =
   let fd0 = fx_open_nf(b + rel_off) in
   let fd = fd0 >= 0 ? fd0 : fx_open_nf(b + abs_off) in
@@ -946,10 +988,12 @@ fn stream_file_nf_pair(b:int, rel_off:int, abs_off:int) -> int =
   );
 
 effect(mmap, openat, read, write, close)
+/// Prints supported package provider metadata.
 fn cmd_providers(b:int) -> int =
   stream_file_nf_pair(b, 773048, 773096);
 
 effect(mmap, openat, read, write, close)
+/// Prints concise usage guide output for the package CLI.
 fn cmd_guide(b:int, argc:int) -> int =
   argc == 2 ? stream_file_nf_pair(b, 773168, 773208) : (
     argc >= 3 ? (
@@ -961,11 +1005,13 @@ fn cmd_guide(b:int, argc:int) -> int =
   );
 
 effect(mmap, write)
+/// Reports pending core package subcommand status.
 fn cmd_core_pending(b:int) -> int =
   let e = put_e(b, 164096, 60) + put_ecstr(b, 149504) + put_e(b, 164160, 3) in
   e != 999999999 ? 1 : 1;
 
 effect(mmap, proc, openat, mkdirat, fstat, read, write, fsync, rename, unlinkat, close)
+/// Dispatches parsed package CLI subcommands and returns the exit code.
 fn run_main(b:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? (put_s(b, 164168, 322) != 999999999 ? 0 : 1) : (
@@ -1033,6 +1079,7 @@ fn run_main(b:int) -> int =
   );
 
 effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, getdents64, read, write, fsync, rename, unlinkat, close, exit_group)
+/// Entry point initializing arena buffers and invoking run_main.
 fn main() -> int =
   let b = sys_mmap_rw(786432) in
   b <= 0 ? fx_exit(127) : (
