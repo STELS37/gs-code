@@ -11,18 +11,24 @@ import "gsd_common.gs"
 //   1=write, 2=mmap, 4=fs_ro(openat), 8=net(socket), 16=exec(execve), 32=exit_group
 // Valid declared mask: 63 (0x3f)
 
+/// Masks effect bitmask m to the lowest 6 supported effect bits.
 fn norm_mask(m:int) -> int = m & 63;
 
+/// Returns 1 when required effect bits are a subset of declared mask.
 fn glesgw16_effect_allow(declared:int, required:int) -> int =
   let ok_range = ((declared >= 0 ? 1 : 0) + (declared <= 63 ? 1 : 0) + (required >= 0 ? 1 : 0) + (required <= 63 ? 1 : 0)) == 4 ? 1 : 0 in
   let subset = (declared & required) == required ? 1 : 0 in
   (ok_range + subset) == 2 ? 1 : 0;
 
 // Seccomp-BPF instruction contract checks (matching std/seccomp_bpf_insn.gs)
+/// Checks whether BPF instruction count n is within valid range 1..4096.
 fn bpf_len_ok(n:int) -> int = ((n >= 1 ? 1 : 0) + (n <= 4096 ? 1 : 0)) == 2 ? 1 : 0;
+/// Checks whether BPF load offset k is aligned to 4 bytes within 0..60.
 fn bpf_ld_ok(k:int) -> int = ((k >= 0 ? 1 : 0) + (k <= 60 ? 1 : 0) + ((k & 3) == 0 ? 1 : 0)) == 3 ? 1 : 0;
+/// Validates conditional jump targets jt and jf stay within program length n.
 fn bpf_jmp_ok(pc:int, jt:int, jf:int, n:int) -> int =
   ((pc >= 0 ? 1 : 0) + (jt >= 0 ? 1 : 0) + (jf >= 0 ? 1 : 0) + (pc + 1 + jt < n ? 1 : 0) + (pc + 1 + jf < n ? 1 : 0)) == 5 ? 1 : 0;
+/// Validates that BPF return action code is an allowed verdict.
 fn bpf_ret_ok(act:int) -> int =
   ((act == 0 ? 1 : 0) + (act == 2147418112 ? 1 : 0) + (act == 327680 ? 1 : 0) + (act == 196608 ? 1 : 0)) == 1 ? 1 : 0;
 
@@ -32,6 +38,7 @@ fn bpf_ret_ok(act:int) -> int =
 //   - law 1: norm_mask(norm_mask(h)) == norm_mask(h)
 //   - law 2: glesgw16_effect_allow(decl, decl & req) == 1
 //   - law 3: shard = h & 63 marked in b[256 + shard] = 1
+/// Executes one randomized fuzz check iteration against sandbox policy.
 effect(mmap) fn fuzz_step(i:int, acc:int, b:int) -> int =
   let h = mix64((i + 1) * 1000003 ^ 1337) in
   let decl = h & 63 in
@@ -42,6 +49,7 @@ effect(mmap) fn fuzz_step(i:int, acc:int, b:int) -> int =
   acc + (((law1 + law2) == 2 ? 1 : 0) + (_w & 0));
 
 // 16 injected law counterexamples: each attempts a missing capability or out-of-range bit
+/// Verifies all combined effect and sandbox policy constraint invariants.
 fn check_cx_all() -> int =
   (glesgw16_effect_allow(0, 1) == 0 ? 1 : 0) +
   (glesgw16_effect_allow(0, 2) == 0 ? 1 : 0) +
@@ -61,6 +69,7 @@ fn check_cx_all() -> int =
   (glesgw16_effect_allow(32, 33) == 0 ? 1 : 0);
 
 // 12 effect policy matrix checks (6 positive allows + 6 negative fail-closed rejects)
+/// Checks the effect allow/deny truth table across all bitmask pairs.
 fn check_effect_matrix() -> int =
   (glesgw16_effect_allow(0, 0) == 1 ? 1 : 0) +
   (glesgw16_effect_allow(1, 1) == 1 ? 1 : 0) +
@@ -76,6 +85,7 @@ fn check_effect_matrix() -> int =
   (glesgw16_effect_allow(63, 99) == 0 ? 1 : 0);
 
 // 10 Seccomp-BPF contract checks (5 positive + 5 negative rejects)
+/// Validates BPF instruction length, load, jump, and return bounds matrix.
 fn check_bpf_matrix() -> int =
   (bpf_len_ok(64) == 1 ? 1 : 0) +
   (bpf_ld_ok(0) == 1 ? 1 : 0) +
@@ -88,6 +98,7 @@ fn check_bpf_matrix() -> int =
   (bpf_jmp_ok(14, 2, 0, 16) == 0 ? 1 : 0) +
   (bpf_ret_ok(999) == 0 ? 1 : 0);
 
+/// Writes the gate PASS or FAIL result line from buffer b.
 effect(write, mmap) fn emit_result(b:int, pass:int) -> int =
   let p0 = wr_c(b, 0, 80) in     // P
   let p1 = wr_c(b, p0, 53) in    // 5
@@ -104,6 +115,7 @@ effect(write, mmap) fn emit_result(b:int, pass:int) -> int =
   let _w = sys_write(pass == 1 ? 1 : 2, b, p11) in
   0 + (_w & 0);
 
+/// Executes the full law-effect sandbox gate verification suite.
 effect(write, mmap, exit_group) fn run_full() -> int =
   let b = sys_mmap_rw(4096) in
   let _z = iterate(zero_sh_step, 64, 0, b) in
@@ -116,12 +128,14 @@ effect(write, mmap, exit_group) fn run_full() -> int =
   let _e = emit_result(b, ok) in
   (ok == 1 ? 0 : 1) + (_e & 0);
 
+/// Runs negative tamper-rejection checks against the sandbox gate.
 effect(write, mmap, exit_group) fn run_tamper() -> int =
   let b = sys_mmap_rw(4096) in
   let allowed = glesgw16_effect_allow(1, 8) in
   let _e = emit_result(b, 0) in
   (allowed == 0 ? 3 : 1) + (_e & 0);
 
+/// CLI entry point dispatching full or tamper law-effect sandbox gate mode.
 effect(write, mmap, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc < 2 ? run_full() :

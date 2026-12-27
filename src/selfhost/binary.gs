@@ -1,9 +1,13 @@
 // Canonical physical geometry of the authenticated object format.
 // Binary-digit decomposition specialized to the current exact host
 // coordinate ABI (0..2^53-1), not a new file-size policy.
+/// Returns fixed binary block size of 65536 bytes.
 fn binary_block_bytes()->int ensures result==65536;
+/// Returns fixed binary record tag size of 16 bytes.
 fn binary_tag_bytes()->int ensures result==16;
+/// Returns fixed binary header size of 120 bytes.
 fn binary_header_bytes()->int ensures result==120;
+/// Extracts digit group 0 encoding for binary integer formatting.
 fn binary_digit_group_0(n:int)->int
   =
     let q36=n>=4503599627370496?68719476736:0 in
@@ -24,6 +28,7 @@ fn binary_digit_group_0(n:int)->int
     let r29=r30-q29*65536 in
     let q28=r29>=17592186044416?268435456:0 in
     q28+q29+q30+q31+q32+q33+q34+q35+q36;
+/// Extracts digit group 1 encoding for binary integer formatting.
 fn binary_digit_group_1(n:int)->int
   =
     let q27=n>=8796093022208?134217728:0 in
@@ -44,6 +49,7 @@ fn binary_digit_group_1(n:int)->int
     let r20=r21-q20*65536 in
     let q19=r20>=34359738368?524288:0 in
     q19+q20+q21+q22+q23+q24+q25+q26+q27;
+/// Extracts digit group 2 encoding for binary integer formatting.
 fn binary_digit_group_2(n:int)->int
   =
     let q18=n>=17179869184?262144:0 in
@@ -64,6 +70,7 @@ fn binary_digit_group_2(n:int)->int
     let r11=r12-q11*65536 in
     let q10=r11>=67108864?1024:0 in
     q10+q11+q12+q13+q14+q15+q16+q17+q18;
+/// Extracts digit group 3 encoding for binary integer formatting.
 fn binary_digit_group_3(n:int)->int
   =
     let q9=n>=33554432?512:0 in
@@ -87,6 +94,7 @@ fn binary_digit_group_3(n:int)->int
     let q0=r1>=65536?1:0 in
     q0+q1+q2+q3+q4+q5+q6+q7+q8+q9;
 
+/// Computes full block count floor for payload length n.
 fn binary_floor_blocks(n:int)->int
   = let a=binary_digit_group_0(n) in
     let r=n-a*65536 in
@@ -94,12 +102,16 @@ fn binary_floor_blocks(n:int)->int
     let s=r-b*65536 in
     let c=binary_digit_group_2(s) in
     a+b+c+binary_digit_group_3(s-c*65536);
+/// Computes total block count needed to store payload length n.
 fn binary_blocks(n:int)->int
   = let q=binary_floor_blocks(n) in q+(q*65536<n?1:0);
+/// Computes total physical byte size including headers and blocks for length n.
 fn binary_physical_bytes(n:int)->int
   = n+binary_blocks(n)*binary_tag_bytes()+binary_header_bytes();
+/// Computes byte offset of binary record at given index.
 fn binary_record_offset(index:int)->int
   = binary_header_bytes()+index*(binary_block_bytes()+binary_tag_bytes());
+/// Computes byte length of binary record at index within total size n.
 fn binary_record_length(n:int,index:int)->int
   = let remaining=n-index*binary_block_bytes() in
     remaining<0?0:remaining>binary_block_bytes()?binary_block_bytes():remaining;

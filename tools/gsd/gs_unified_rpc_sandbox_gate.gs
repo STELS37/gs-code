@@ -7,21 +7,27 @@ import "gsd_common.gs"
 //   3. GSM2 v2 framed transport dispatch verifying every RPC call executes strictly under least-privilege
 // Fail-closed CLI: default/--self -> 0, --escalate -> 3, --tamper -> 4, --undecl -> 5, unknown flag -> 2
 
+/// Returns the GSM2 unified RPC frame magic constant.
 fn frame_magic() -> int = 1196641586; // GSM2
+/// Returns the RPBE RPC descriptor magic constant.
 fn desc_magic() -> int = 1380992066;  // RPBE
 
+/// Computes deterministic digest over descriptor cid, mask, and length.
 fn desc_digest(cid:int, mask:int, blen:int) -> int =
   mix64((((desc_magic() * 131 + desc_ver()) * 31 + cid) * 257 + mask) * 65537 + blen);
 
+/// Computes deterministic digest over RPC frame header fields and descriptor digest.
 fn frame_digest(fmagic:int, fver:int, cid:int, plen:int, req_mask:int, ddg:int) -> int =
   mix64(((((fmagic * 17 + fver) * 31 + cid) * 131 + plen) * 257 + req_mask) ^ ddg);
 
 // Verify effect subset closure & exact least-privilege descriptor & frame envelope
+/// Returns 1 when required RPC effect mask is permitted by declared mask.
 fn effect_allow(declared:int, required:int) -> int =
   let ok_range = ((declared >= 0 ? 1 : 0) + (declared <= 127 ? 1 : 0) + (required >= 0 ? 1 : 0) + (required <= 127 ? 1 : 0)) == 4 ? 1 : 0 in
   let subset = (declared & required) == required ? 1 : 0 in
   (ok_range + subset) == 2 ? 1 : 0;
 
+/// Validates RPC frame, descriptor digests, and effect permissions for dispatch.
 fn dispatch_rpc(fmagic:int, fver:int, cid:int, plen:int, req_mask:int, blen:int, ddg:int, fdg:int, op_effect:int) -> int =
   let fm_ok = fmagic == frame_magic() ? 1 : 0 in
   let fv_ok = fver == frame_ver() ? 1 : 0 in
@@ -37,6 +43,7 @@ fn dispatch_rpc(fmagic:int, fver:int, cid:int, plen:int, req_mask:int, blen:int,
     (mix64(fdg ^ (cid * 4099 + op_effect)) | 1) :
     0;
 
+/// Runs a single positive RPC dispatch test case for cid and op_effect.
 fn run_one_valid(cid:int, op_effect:int) -> int =
   let m = class_min_mask(cid) in
   let bl = class_bpf_len(cid) in
@@ -46,6 +53,7 @@ fn run_one_valid(cid:int, op_effect:int) -> int =
 
 // Law auto-fuzz bitmap at b[256..319]
 
+/// Executes one fuzz iteration checking rejection of malformed RPC inputs.
 effect(mmap) fn fuzz_step(i:int, acc:int, b:int) -> int =
   let h = mix64((i + 1) * 1000003 ^ 7919) in
   let decl = h & 127 in
@@ -55,6 +63,7 @@ effect(mmap) fn fuzz_step(i:int, acc:int, b:int) -> int =
   let _w = buf_set_byte(b, 256 + (h & 63), 1) in
   acc + (((law1 + law2) == 2 ? 1 : 0) + (_w & 0));
 
+/// Writes structured RPC sandbox gate PASS or FAIL status output.
 effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   // "UNIF_RPC=PASS\n" or "UNIF_RPC=FAIL\n"
   let p0 = wr_c(b, 0, 85) in     // U
@@ -74,6 +83,7 @@ effect(write, mmap) fn emit_status(b:int, pass:int) -> int =
   let _w = sys_write(pass == 1 ? 1 : 2, b, p13) in
   0 + (_w & 0);
 
+/// Runs the full unified RPC sandbox positive and negative gate suite.
 effect(write, mmap, exit_group) fn run_all() -> int =
   let b = sys_mmap_rw(4096) in
   // 1. Law auto-fuzz (256 cases, 64 shards)
@@ -102,6 +112,7 @@ effect(write, mmap, exit_group) fn run_all() -> int =
   let _e = emit_status(b, ok) in
   (ok == 1 ? 0 : 1) + (_e & 0);
 
+/// Verifies rejection of unauthorized effect escalation RPC attempts.
 effect(write, mmap, exit_group) fn run_escalate() -> int =
   let b = sys_mmap_rw(4096) in
   let dd = desc_digest(1, 39 | 16, 18) in
@@ -110,6 +121,7 @@ effect(write, mmap, exit_group) fn run_escalate() -> int =
   let _e = emit_status(b, 0) in
   (r == 0 ? 3 : 1) + (_e & 0);
 
+/// Verifies rejection of tampered RPC frame or descriptor digests.
 effect(write, mmap, exit_group) fn run_tamper() -> int =
   let b = sys_mmap_rw(4096) in
   let dd = desc_digest(2, 103, 24) in
@@ -118,6 +130,7 @@ effect(write, mmap, exit_group) fn run_tamper() -> int =
   let _e = emit_status(b, 0) in
   (r == 0 ? 4 : 1) + (_e & 0);
 
+/// Verifies rejection of RPC calls requiring undeclared effects.
 effect(write, mmap, exit_group) fn run_undecl() -> int =
   let b = sys_mmap_rw(4096) in
   let dd = desc_digest(2, 103, 24) in
@@ -126,6 +139,7 @@ effect(write, mmap, exit_group) fn run_undecl() -> int =
   let _e = emit_status(b, 0) in
   (r == 0 ? 5 : 1) + (_e & 0);
 
+/// CLI entry point dispatching unified RPC sandbox gate modes.
 effect(write, mmap, exit_group) fn main() -> int =
   let argc = cli_argc() in
   argc < 2 ? run_all() :

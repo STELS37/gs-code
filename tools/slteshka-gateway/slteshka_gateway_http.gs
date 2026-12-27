@@ -1,7 +1,9 @@
 // slteshka_gateway_http.gs — zero-libc pure-GS gateway (Java parity, multi-upstream, SIGTERM drain)
 /// Reads a 32-bit little-endian unsigned integer from buffer `b` at offset `o`.
 effect(mmap) fn gh_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes byte v into buffer b at offset o.
 effect(mmap) fn gh_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Reads a 32-bit little-endian integer from buffer b at offset o.
 effect(mmap) fn gh_u32_le(b:int, o:int) -> int =
 gh_ub(b, o) | (gh_ub(b, o + 1) << 8) | (gh_ub(b, o + 2) << 16) | (gh_ub(b, o + 3) << 24);
 /// Reads a 32-bit big-endian unsigned integer from buffer `b` at offset `o`.
@@ -9,7 +11,9 @@ effect(mmap) fn gh_u32_be(b:int, o:int) -> int =
 (gh_ub(b, o) << 24) | (gh_ub(b, o + 1) << 16) | (gh_ub(b, o + 2) << 8) | gh_ub(b, o + 3);
 /// Writes a 32-bit little-endian integer `v` into buffer `b` at offset `o`.
 effect(mmap) fn gh_p16_le(b:int, o:int, v:int) -> int = gh_sb(b, o, v) + gh_sb(b, o + 1, v >> 8);
+/// Writes a 16-bit big-endian integer v into buffer b at offset o.
 effect(mmap) fn gh_p16_be(b:int, o:int, v:int) -> int = gh_sb(b, o, v >> 8) + gh_sb(b, o + 1, v);
+/// Writes a 32-bit little-endian integer v into buffer b at offset o.
 effect(mmap) fn gh_p32_le(b:int, o:int, v:int) -> int =
 gh_sb(b, o, v) + gh_sb(b, o + 1, v >> 8) + gh_sb(b, o + 2, v >> 16) + gh_sb(b, o + 3, v >> 24);
 /// Writes a 32-bit big-endian integer `v` into buffer `b` at offset `o`.
@@ -25,7 +29,9 @@ fn gh_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 fn gh_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Iteration step that copies byte `i` from `src` to `dst` via `cfg`.
 effect(mmap) fn gh_zero_s(acc:int, i:int, dst:int) -> int = acc + (gh_sb(dst, i, 0) & 0);
+/// Zero-fills n bytes starting at destination buffer dst.
 effect(mmap) fn gh_zero(dst:int, n:int) -> int = iterate(gh_zero_s, n, 0, dst);
+/// Copies one byte during gateway HTTP buffer copy iteration.
 effect(mmap) fn gh_copy_s(acc:int, i:int, cfg:int) -> int =
 let dst = buf_u64(cfg, 0) in
 let src = buf_u64(cfg, 8) in
@@ -430,6 +436,7 @@ let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
 (r1 + r2) & 0;
 /// Iteration step writing remaining bytes of a buffer to `fd`.
 effect(net_tcp, write, mmap)
+/// Writes remaining buffer slice bytes to fd during write-all loop.
 fn gh_write_all_step(acc:int, i:int, wctx:int) -> int =
 let err = buf_u64(wctx, 32) in
 let off = buf_u64(wctx, 24) in
@@ -449,6 +456,7 @@ acc + (_e & 0)
 );
 /// Writes all `len` bytes from `buf` to `fd` using loop context `wctx`.
 effect(net_tcp, write, mmap)
+/// Writes all len bytes from buf to fd using context wctx.
 fn gh_write_all(fd:int, buf:int, len:int, wctx:int) -> int =
 len <= 0 ? 0 : (
 let _init = buf_set_u64(wctx, 0, fd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, len) + buf_set_u64(wctx, 24, 0) + buf_set_u64(wctx, 32, 0) in
@@ -459,6 +467,7 @@ let off = buf_u64(wctx, 24) in
 );
 /// Iteration step pumping upstream response bytes back to the client socket.
 effect(net_tcp, read, write, mmap)
+/// Transfers one chunk between client and upstream proxy sockets.
 fn gh_proxy_pump_step(acc:int, i:int, pctx:int) -> int =
 let done = buf_u64(pctx, 24) in
 done != 0 ? acc : (
@@ -483,6 +492,7 @@ acc + (_d & 0)
 );
 /// Connects to the upstream port, forwards the request, and streams the response.
 effect(net_tcp, read, write, close, mmap)
+/// Forwards an HTTP request to upstream port and streams the response back.
 fn gh_proxy_upstream(cfd:int, req:int, rlen:int, nl0:int, mem:int, up_port:int, rid_buf:int, rid_len:int, rid_ok:int, is_rw:int) -> int =
 let sa_up = mem + 41088 in
 let tv = mem + 41152 in
@@ -553,6 +563,7 @@ effect(mmap) fn gh_is_opt(req:int, sp1:int) -> int =
 gh_ub(req, 4) == 79 && gh_ub(req, 5) == 78 && gh_ub(req, 6) == 83) ? 1 : 0;
 /// Reads, validates, authenticates, routes, and proxies one HTTP client connection.
 effect(net_tcp, read, write, close, mmap)
+/// Handles one accepted gateway HTTP client connection end to end.
 fn gh_handle_conn(cfd:int, mem:int) -> int =
 let req = mem in
 let st = mem + 41216 in
@@ -602,6 +613,7 @@ let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 
 sys_rt_sigaction(13, act + a, 0, 8);
 /// Iteration step accepting one client socket and dispatching `gh_handle_conn`.
 effect(net_tcp, read, write, close, mmap)
+/// Accepts and dispatches one incoming client connection in server loop.
 fn gh_accept_step(acc:int, i:int, sctx:int) -> int =
 buf_u64(sctx, 16) != 0 ? acc : (
 let lfd = buf_u64(sctx, 0) in
@@ -618,6 +630,7 @@ acc + 1 + ((_h + i) & 0)
 );
 /// Binds, listens, and serves up to `max_req` HTTP connections on `port`.
 effect(net_tcp, read, write, close, mmap, proc)
+/// Binds gateway HTTP server socket on port and serves up to max_req requests.
 fn gh_serve(mem:int, port:int, max_req:int) -> int =
 let sa = mem + 40960 in
 let sctx = mem + 41216 in
@@ -726,6 +739,7 @@ r < 0 ? 0 : r;
 
 /// Initializes gateway memory, runs self-test or CLI flags, and starts the HTTP server.
 effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
+/// CLI entry point starting the slteshka gateway HTTP server.
 fn main() -> int =
 let mem = sys_mmap_rw(131072) in
 let cfg = mem + 39680 in

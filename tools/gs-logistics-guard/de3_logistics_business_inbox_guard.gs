@@ -7,22 +7,29 @@
 //   <state_root>   -> explicit state root directory (testing/parity)
 // Exit: 0=CLEAN/PASS, 1=BUSY (non-empty queue/receipts/failed -> fallback to Python), 2=IO_ERR/SYMLINK/ARGS.
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn bi_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes byte v into buffer b at offset o.
 effect(mmap) fn bi_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Reads a 64-bit word from buffer b at offset o.
 effect(mmap) fn bi_r64(b:int, o:int) -> int = buf_u64(b, o);
+/// Writes a 64-bit word v into buffer b at offset o.
 effect(mmap) fn bi_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
+/// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn bi_is_selftest(p:int) -> int =
   (bi_ub(p, 0) == 45 && bi_ub(p, 1) == 45 && bi_ub(p, 2) == 115 &&
    bi_ub(p, 3) == 101 && bi_ub(p, 4) == 108 && bi_ub(p, 5) == 102 &&
    bi_ub(p, 6) == 116 && bi_ub(p, 7) == 101 && bi_ub(p, 8) == 115 &&
    bi_ub(p, 9) == 116 && bi_ub(p, 10) == 0) ? 1 : 0;
 
+/// Returns 1 when directory entry name at offset o is . or ..
 effect(mmap) fn bi_is_dot_or_dotdot(b:int, o:int) -> int =
   bi_ub(b, o) != 46 ? 0 :
   bi_ub(b, o + 1) == 0 ? 1 :
   (bi_ub(b, o + 1) == 46 && bi_ub(b, o + 2) == 0) ? 1 : 0;
 
+/// Inspects one linux_dirent64 entry for unexpected inbox files.
 effect(mmap) fn bi_scan_dents_step(acc:int, _k:int, st:int) -> int =
   let pos = bi_r64(st, 16) in
   let nbytes = bi_r64(st, 8) in
@@ -37,6 +44,7 @@ effect(mmap) fn bi_scan_dents_step(acc:int, _k:int, st:int) -> int =
     )
   );
 
+/// Scans directory entry buffer of size nbytes for inbox policy violations.
 effect(mmap) fn bi_scan_dents_buf(st:int, dbuf:int, nbytes:int) -> int =
   let _0 = bi_w64(st, 0, dbuf) in
   let _1 = bi_w64(st, 8, nbytes) in
@@ -45,6 +53,7 @@ effect(mmap) fn bi_scan_dents_buf(st:int, dbuf:int, nbytes:int) -> int =
   let _r = iterate(bi_scan_dents_step, 1024, 0 + ((_0 + _1 + _2 + _3) & 0), st) in
   _r < 0 ? (0 - 1) : bi_r64(st, 24);
 
+/// Reads and scans one getdents64 batch from inbox directory fd.
 effect(openat, read, mmap) fn bi_dir_loop_step(acc:int, _k:int, st:int) -> int =
   acc != 0 ? acc : (
     let fd = bi_r64(st, 32) in
@@ -58,6 +67,7 @@ effect(openat, read, mmap) fn bi_dir_loop_step(acc:int, _k:int, st:int) -> int =
     )
   );
 
+/// Verifies that directory fd contains no entries other than . and ..
 effect(openat, read, close, mmap) fn bi_check_empty_fd(st:int, fd:int, dbuf:int) -> int =
   fd < 0 ? 2 : (
     let _0 = bi_w64(st, 32, fd) in
@@ -67,10 +77,12 @@ effect(openat, read, close, mmap) fn bi_check_empty_fd(st:int, fd:int, dbuf:int)
     (res == 2 ? 0 : (res == 1 ? 1 : 2)) + (_c & 0)
   );
 
+/// Checks presence and accessibility of the inbox lock file under root_fd.
 effect(openat, close) fn bi_check_lock_file(root_fd:int) -> int =
   let fd = sys_openat(root_fd, ".dispatch.lock\0", 131072, 0) in
   fd < 0 ? 2 : (let _c = sys_close(fd) in 0 + (_c & 0));
 
+/// Validates inbox root directory layout, emptiness, and lock invariants.
 effect(openat, read, close, mmap, write, exit_group) fn bi_check_root_fd(st:int, rfd:int, dbuf:int) -> int =
   rfd < 0 ? (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_business_inbox_guard\",\"salt\":135861,\"state\":\"IO_ERR\"}\n", 89) in
@@ -95,6 +107,7 @@ effect(openat, read, close, mmap, write, exit_group) fn bi_check_root_fd(st:int,
     )
   );
 
+/// Runs built-in self-tests for business inbox directory guard checks.
 effect(mmap, write, exit_group) fn bi_selftest(st:int, dbuf:int) -> int =
   let _a = bi_sb(dbuf, 16, 24) in
   let _b = bi_sb(dbuf, 17, 0) in
@@ -121,6 +134,7 @@ effect(mmap, write, exit_group) fn bi_selftest(st:int, dbuf:int) -> int =
     sys_exit(1 + (w & 0))
   );
 
+/// CLI entry point dispatching inbox guard validation or self-tests.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(32768) in
   mem <= 0 ? sys_exit(2) :
