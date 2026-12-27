@@ -8383,6 +8383,121 @@ effect(fs_rw) fn wgk_run_ctb_pf(ac: int) -> int =
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_ctb_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
 
+
+// === Batch F (#24): antigravity-auth-portal.service read-only O_NOFOLLOW preflight ===
+
+/// Match --antigravity-auth-portal-preflight CLI flag.
+fn wgk_is_aap_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 110 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 97 && (cli_argv_byte(idx, 9) & 255) == 118 && (cli_argv_byte(idx, 10) & 255) == 105 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 121 && (cli_argv_byte(idx, 13) & 255) == 45 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 117 && (cli_argv_byte(idx, 16) & 255) == 116 && (cli_argv_byte(idx, 17) & 255) == 104 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114 && (cli_argv_byte(idx, 22) & 255) == 116 && (cli_argv_byte(idx, 23) & 255) == 97 && (cli_argv_byte(idx, 24) & 255) == 108 && wgk_is_pf_tail(idx, 25) == 1) ? 1 : 0;
+
+/// Match --antigravity-auth-portal-preflight-selftest CLI flag.
+fn wgk_is_aap_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 110 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 103 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 97 && (cli_argv_byte(idx, 9) & 255) == 118 && (cli_argv_byte(idx, 10) & 255) == 105 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 121 && (cli_argv_byte(idx, 13) & 255) == 45 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 117 && (cli_argv_byte(idx, 16) & 255) == 116 && (cli_argv_byte(idx, 17) & 255) == 104 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 111 && (cli_argv_byte(idx, 21) & 255) == 114 && (cli_argv_byte(idx, 22) & 255) == 116 && (cli_argv_byte(idx, 23) & 255) == 97 && (cli_argv_byte(idx, 24) & 255) == 108 && wgk_is_pf_st_tail(idx, 25) == 1) ? 1 : 0;
+
+/// Write default /srv/projects/codex_topics_telegram_bot/tools/antigravity-auth-portal.js path.
+effect(fs_rw) fn wgk_wr_aap_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8030604434708001583) +
+  buf_set_u64(p, 8, 8026311133824771434) +
+  buf_set_u64(p, 16, 7597695116982642020) +
+  buf_set_u64(p, 24, 7450480341554262883) +
+  buf_set_u64(p, 32, 3419480485379531122) +
+  buf_set_u64(p, 40, 7953690589699993460) +
+  buf_set_u64(p, 48, 8388365941857544564) +
+  buf_set_u64(p, 56, 8083231755594706297) +
+  buf_set_u64(p, 64, 8316510704919409263) +
+  wgk_sb(p, 72, 0) in
+  72 + (_w & 0);
+
+/// Write default /srv/projects/codex_topics_telegram_bot directory path (prefix of script).
+effect(fs_rw) fn wgk_wr_aap_dir(p: int) -> int =
+  let n = wgk_wr_aap_scr(p) in
+  let _z = wgk_sb(p, 39, 0) in
+  39 + ((n + _z) & 0);
+
+/// Execute read-only O_NOFOLLOW preflight for antigravity-auth-portal.service (3/3 checks, 0 bytes read).
+effect(fs_rw) fn wgk_aap_pf_exec(scrp: int, dirp: int, binp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 125) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(dirp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 127) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_pf_check_ro_nofollow(binp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"antigravity_auth_portal_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"antigravity_auth_portal_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 127) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --antigravity-auth-portal-preflight.
+effect(fs_rw) fn wgk_run_aap_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_aap_scr(p) in
+  let ok0 = (n0 == 72 && wgk_ub(p, 0) == 47 && wgk_ub(p, 72) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_aap_dir(p) in
+  let ok1 = (n1 == 39 && wgk_ub(p, 0) == 47 && wgk_ub(p, 39) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_omr_bin(p) in
+  let ok2 = (n2 == 13 && wgk_ub(p, 0) == 47 && wgk_ub(p, 13) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_ANTIGRAVITY_AUTH_PORTAL_PREFLIGHT_SELFTEST=PASS 6/6\n", 55) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_ANTIGRAVITY_AUTH_PORTAL_PREFLIGHT_SELFTEST=FAIL\n", 51) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --antigravity-auth-portal-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_aap_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_aap_scr(scrp) in
+  let _d1 = wgk_wr_aap_dir(dirp) in
+  let _d2 = wgk_wr_omr_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(dirp, st, i + 1) in
+          (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_dws_bin_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(binp, st, i + 1) in
+            (cp > 0 && wgk_ub(binp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_aap_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
+
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
@@ -8487,4 +8602,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_omr_pf(1) == 1) ? wgk_run_omr_pf(ac) :
   (ac == 2 && wgk_is_ctb_pf_st(1) == 1) ? wgk_run_ctb_pf_st() :
   (ac >= 2 && wgk_is_ctb_pf(1) == 1) ? wgk_run_ctb_pf(ac) :
+  (ac == 2 && wgk_is_aap_pf_st(1) == 1) ? wgk_run_aap_pf_st() :
+  (ac >= 2 && wgk_is_aap_pf(1) == 1) ? wgk_run_aap_pf(ac) :
   wgk_emit_invalid();
