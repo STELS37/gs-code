@@ -9,7 +9,7 @@ import "std/slice.gs"
 
 /// Ssst mem eq (a, b, n, tmp) -> int.
 fn ssst_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
-  let u = bslice_put_u64_le(tmp, 0, a) + bslice_put_u64_le(tmp, 8, b) in
+  let u = buf_set_u64(tmp, 0, a) + buf_set_u64(tmp, 8, b) in
   iterate(bslice_eq_step, n + u * 0, 1, tmp);
 
 /// W22 gs test gs symbol store 0ca9ec find sub (hay, hlen, ndl, nlen, st) -> int.
@@ -24,9 +24,9 @@ effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
     let r = sys_write(fd, st + 64, 1 + w0 * 0) in
     0 + r * 0
   ) :
-  let u0 = bslice_put_u64_le(st, 16, sz) in
+  let u0 = buf_set_u64(st, 16, sz) in
   let cnt = iterate(bslice_fmt_digits_step, 24 + u0 * 0, 0, st) in
-  let u1 = bslice_put_u64_le(st, 24, cnt) in
+  let u1 = buf_set_u64(st, 24, cnt) in
   let u2 = iterate(bslice_rev_digits_step, cnt + u1 * 0, 0, st) in
   let r = sys_write(fd, st + u2 * 0 + 64, cnt) in
   0 + r * 0;
@@ -38,7 +38,7 @@ effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
 
 /// Ssst has tok (ctx, tok, tlen) -> int.
 fn ssst_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
 /// Ssst set b (p, off, v) -> int.
 fn ssst_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Ssst init c 0 (p) -> int.
@@ -307,8 +307,8 @@ fn main(argc_dummy:int) -> int =
   let argv = mem + 16448 in
   let envp = mem + 16576 in
   let out_b = mem + 20480 in
-  let uc = bslice_put_u64_le(ctx, 0, pool) + bslice_put_u64_le(ctx, 8, st) + bslice_put_u64_le(ctx, 16, pfd) + bslice_put_u64_le(ctx, 24, wstat) + bslice_put_u64_le(ctx, 32, argv) + bslice_put_u64_le(ctx, 40, envp) + bslice_put_u64_le(ctx, 48, out_b) + bslice_put_u64_le(ctx, 56, 65536) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 80, 0) + bslice_put_u64_le(ctx, 88, 0) in
-  let ue = bslice_put_u64_le(envp, 0, pool + 11) + bslice_put_u64_le(envp, 8, 0) in
+  let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 65536) + buf_set_u64(ctx, 64, 0) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 80, 0) + buf_set_u64(ctx, 88, 0) in
+  let ue = buf_set_u64(envp, 0, pool + 11) + buf_set_u64(envp, 8, 0) in
   let rc = bslice_run_sh(ctx + (uc + ue) * 0, pool + 77) in
   let ok = ssst_has_tok(ctx, pool + 3554, 11) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 3714 + (rc + ok) * 0, 1) :

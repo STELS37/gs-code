@@ -117,10 +117,10 @@ fn w21_364239_init_strings(b:int) -> int =
 
 /// Compares one byte of the target argv string against the table entry at offset soff.
 fn step_eq_argv(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 96) in
+  let done = buf_u64(b, 96) in
   done != 0 ? b : (
-    let c1 = cli_argv_byte(bslice_get_u64_le(b, 104), i) in
-    let c2 = buf_byte(b, bslice_get_u64_le(b, 112) + i) in
+    let c1 = cli_argv_byte(buf_u64(b, 104), i) in
+    let c2 = buf_byte(b, buf_u64(b, 112) + i) in
     c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 128, 0) + bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : (
       c1 == 0 ? (let _u = bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : b
     )
@@ -130,7 +130,7 @@ fn step_eq_argv(b:int, i:int) -> int =
 fn match_flag_buf(b:int, arg_idx:int, soff:int) -> int =
   let z0 = bslice_put_u64_le_ret(b, 104, arg_idx) + bslice_put_u64_le_ret(b, 112, soff) + bslice_put_u64_le_ret(b, 128, 1) + bslice_put_u64_le_ret(b, 96, 0) in
   let z1 = z0 != 999999999 ? iterate(step_eq_argv, 32, b) : 0 in
-  z1 != 999999999 ? bslice_get_u64_le(b, 128) : 0;
+  z1 != 999999999 ? buf_u64(b, 128) : 0;
 
 /// Returns 1 if the requested CLI argument matches a known selfhost compile flag.
 fn is_known_flag_argv(b:int) -> int =
@@ -156,12 +156,12 @@ fn is_known_flag_argv(b:int) -> int =
 
 /// Parses one digit or comma separator of a --geo geometry specification.
 fn step_parse_geo(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 96) in
+  let done = buf_u64(b, 96) in
   done != 0 ? b : (
     let c = cli_argv_byte(2, i) in
-    let part = bslice_get_u64_le(b, 72) in
-    let digs = bslice_get_u64_le(b, 80) in
-    let val = bslice_get_u64_le(b, 64) in
+    let part = buf_u64(b, 72) in
+    let digs = buf_u64(b, 80) in
+    let val = buf_u64(b, 64) in
     c == 0 ? (
       (digs == 0 && part > 0) ? (let _u = bslice_put_u64_le_ret(b, 88, 1) + bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : (
         (digs == 0 && part == 0) ? (let _u = bslice_put_u64_le_ret(b, 88, 1) + bslice_put_u64_le_ret(b, 96, 1) in _u != 999999999 ? b : b) : (
@@ -189,9 +189,9 @@ fn step_parse_geo(b:int, i:int) -> int =
 
 /// Extracts one decimal digit while formatting a 64-bit unsigned integer.
 fn step_u64_fmt(b:int, i:int) -> int =
-  let v = bslice_get_u64_le(b, 64) in
+  let v = buf_u64(b, 64) in
   v == 0 ? b : (
-    let cnt = bslice_get_u64_le(b, 120) in
+    let cnt = buf_u64(b, 120) in
     let q = v / 10 in
     let d = v - q * 10 in
     let _s = buf_set_byte(b, 2048 + cnt, 48 + d) + bslice_put_u64_le_ret(b, 120, cnt + 1) + bslice_put_u64_le_ret(b, 64, q) in
@@ -200,7 +200,7 @@ fn step_u64_fmt(b:int, i:int) -> int =
 
 /// Writes one reversed decimal digit into canonical left-to-right output order.
 fn step_u64_rev(b:int, i:int) -> int =
-  let cnt = bslice_get_u64_le(b, 120) in
+  let cnt = buf_u64(b, 120) in
   i >= cnt ? b : (
     let _s = buf_set_byte(b, 2080 + i, buf_byte(b, 2048 + cnt - 1 - i)) in
     _s != 999999999 ? b : b
@@ -212,7 +212,7 @@ fn w23_gs_selfhost_compile_policy_364239_put_u64(b:int, v:int) -> int =
   v == 0 ? (let _s = buf_set_byte(b, 2080, 48) in _s != 999999999 ? fx_write(1, b + 2080, 1) : 0) : (
     let z = bslice_put_u64_le_ret(b, 64, v) + bslice_put_u64_le_ret(b, 120, 0) in
     let z1 = z != 999999999 ? iterate(step_u64_fmt, 24, b) : 0 in
-    let cnt = z1 != 999999999 ? bslice_get_u64_le(b, 120) : 0 in
+    let cnt = z1 != 999999999 ? buf_u64(b, 120) : 0 in
     let z2 = z1 != 999999999 ? iterate(step_u64_rev, cnt, b) : 0 in
     z2 != 999999999 ? fx_write(1, b + 2080, cnt) : 0
   );
@@ -224,16 +224,16 @@ fn cmd_parse_geo(b:int) -> int =
          + bslice_put_u64_le_ret(b, 32, 0) + bslice_put_u64_le_ret(b, 40, 0) + bslice_put_u64_le_ret(b, 48, 0) + bslice_put_u64_le_ret(b, 56, 0)
          + bslice_put_u64_le_ret(b, 64, 0) + bslice_put_u64_le_ret(b, 72, 0) + bslice_put_u64_le_ret(b, 80, 0) + bslice_put_u64_le_ret(b, 88, 0) + bslice_put_u64_le_ret(b, 96, 0) in
   let z1 = z0 != 999999999 ? iterate(step_parse_geo, 128, b) : 0 in
-  let err = z1 != 999999999 ? bslice_get_u64_le(b, 88) : 1 in
+  let err = z1 != 999999999 ? buf_u64(b, 88) : 1 in
   err != 0 ? (let _w = fx_write(2, b + 4224, 16) in _w >= 0 ? 2 : 2) : (
-    let w0 = w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 0)) in
-    let w1 = w0 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 8))) : -1 in
-    let w2 = w1 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 16))) : -1 in
-    let w3 = w2 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 24))) : -1 in
-    let w4 = w3 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 32))) : -1 in
-    let w5 = w4 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 40))) : -1 in
-    let w6 = w5 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 48))) : -1 in
-    let w7 = w6 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, bslice_get_u64_le(b, 56)) + fx_write(1, b + 4384, 1)) : -1 in
+    let w0 = w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 0)) in
+    let w1 = w0 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 8))) : -1 in
+    let w2 = w1 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 16))) : -1 in
+    let w3 = w2 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 24))) : -1 in
+    let w4 = w3 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 32))) : -1 in
+    let w5 = w4 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 40))) : -1 in
+    let w6 = w5 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 48))) : -1 in
+    let w7 = w6 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 56)) + fx_write(1, b + 4384, 1)) : -1 in
     w7 >= 0 ? 0 : 1
   );
 
