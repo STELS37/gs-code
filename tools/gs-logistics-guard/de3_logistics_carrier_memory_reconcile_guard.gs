@@ -22,11 +22,7 @@ effect(mmap) fn cmr_is_selftest(p:int) -> int =
 
 /// Checks whether buffer starts with the SQLite 3 format header magic.
 effect(mmap) fn cmr_is_sqlite3(b:int, n:int) -> int =
-  (n >= 16 &&
-   cmr_ub(b, 0) == 83 && cmr_ub(b, 1) == 81 && cmr_ub(b, 2) == 76 && cmr_ub(b, 3) == 105 &&
-   cmr_ub(b, 4) == 116 && cmr_ub(b, 5) == 101 && cmr_ub(b, 6) == 32 && cmr_ub(b, 7) == 102 &&
-   cmr_ub(b, 8) == 111 && cmr_ub(b, 9) == 114 && cmr_ub(b, 10) == 109 && cmr_ub(b, 11) == 97 &&
-   cmr_ub(b, 12) == 116 && cmr_ub(b, 13) == 32 && cmr_ub(b, 14) == 51 && cmr_ub(b, 15) == 0) ? 1 : 0;
+  (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;
 
 /// Validates carrier memory SQLite database header under root fd rfd.
 effect(openat, read, close, mmap) fn cmr_check_db_fd(rfd:int, buf:int) -> int =
@@ -70,11 +66,8 @@ effect(openat, read, close, mmap, write, exit_group) fn cmr_check_root(rfd:int, 
 
 /// Runs built-in self-tests for carrier memory reconcile guard checks.
 effect(mmap, write, exit_group) fn cmr_selftest(buf:int) -> int =
-  let _a = cmr_sb(buf, 0, 83) + cmr_sb(buf, 1, 81) + cmr_sb(buf, 2, 76) + cmr_sb(buf, 3, 105) in
-  let _b = cmr_sb(buf, 4, 116) + cmr_sb(buf, 5, 101) + cmr_sb(buf, 6, 32) + cmr_sb(buf, 7, 102) in
-  let _c = cmr_sb(buf, 8, 111) + cmr_sb(buf, 9, 114) + cmr_sb(buf, 10, 109) + cmr_sb(buf, 11, 97) in
-  let _d = cmr_sb(buf, 12, 116) + cmr_sb(buf, 13, 32) + cmr_sb(buf, 14, 51) + cmr_sb(buf, 15, 0) in
-  let ok0 = cmr_is_sqlite3(buf, 16 + ((_a + _b + _c + _d) & 0)) in
+  let _a = buf_set_u64(buf, 0, 7358993341780611411) + buf_set_u64(buf, 8, 14390908035101295) in
+  let ok0 = cmr_is_sqlite3(buf, 16 + (_a & 0)) in
   let _e = cmr_sb(buf, 15, 49) in
   let bad0 = cmr_is_sqlite3(buf, 16 + (_e & 0)) in
   let bad1 = cmr_is_sqlite3(buf, 15) in

@@ -88,7 +88,7 @@ effect(mmap) fn oc_is_selftest(argc:int) -> int =
 
 /// Write /dev/urandom path string into destination buffer.
 effect(mmap) fn oc_w_urandom(dst:int) -> int =
-  (buf_set_u64(dst, 0, 7021803615734293551) + oc_sb(dst, 8, 110) + oc_sb(dst, 9, 100) + oc_sb(dst, 10, 111) + oc_sb(dst, 11, 109) + oc_sb(dst, 12, 0)) & 0;
+  (buf_set_u64(dst, 0, 7021803615734293551) + buf_set_u64(dst,8,1836016750)) & 0;
 
 /// Write self-test temporary file path into destination buffer.
 effect(mmap) fn oc_w_selftest_path(dst:int) -> int =
@@ -150,11 +150,11 @@ effect(mmap) fn oc_w_env_p1(dst:int, raw:int, cfg:int) -> int =
 
 /// Populate execve argv array slots for the wrapped binary.
 effect(mmap) fn oc_w_args(a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
-  let x1 = oc_sb(a1, 0, 115) + oc_sb(a1, 1, 101) + oc_sb(a1, 2, 114) + oc_sb(a1, 3, 118) + oc_sb(a1, 4, 101) + oc_sb(a1, 5, 0) in
+  let x1 = buf_set_u64(a1,0,435778905459) in
   let x2 = buf_set_u64(a2, 0, 7020676908256341293) + oc_sb(a2, 8, 109) + oc_sb(a2, 9, 101) + oc_sb(a2, 10, 0) in
   let x3 = buf_set_u64(a3, 0, 3328210909095473713) + oc_sb(a3, 8, 49) + oc_sb(a3, 9, 0) in
-  let x4 = oc_sb(a4, 0, 45) + oc_sb(a4, 1, 45) + oc_sb(a4, 2, 112) + oc_sb(a4, 3, 111) + oc_sb(a4, 4, 114) + oc_sb(a4, 5, 116) + oc_sb(a4, 6, 0) in
-  let x5 = oc_sb(a5, 0, 52) + oc_sb(a5, 1, 48) + oc_sb(a5, 2, 57) + oc_sb(a5, 3, 54) + oc_sb(a5, 4, 0) in
+  let x4 = buf_set_u64(a4,0,128034844716333) in
+  let x5 = buf_set_u64(a5,0,909717556) in
   (x1 + x2 + x3 + x4 + x5) & 0;
 
 /// Execute wrapper self-test verifying token generation and encoding.
