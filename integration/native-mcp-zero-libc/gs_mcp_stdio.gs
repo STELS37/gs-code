@@ -42,7 +42,7 @@ fn w27_mcps_wr64_step(acc:int, i:int, b:int, off:int, v:int) -> int =
 /// Loads 64-bit state slot idx from arena buffer b.
 fn ls(b:int, slot:int) -> int = buf_u64(b, 8192 + slot * 8);
 /// Stores 64-bit value v into state slot idx of arena buffer b.
-fn ss(b:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(b, 8192 + slot * 8, v);
+fn ss(b:int, slot:int, v:int) -> int = buf_set_u64(b, 8192 + slot * 8, v);
 
 /// Initializes pool bytes at b+0 (24 B): "{\"jsonrpc\":\"2.0\",\"id\": | n".
 fn ip_0(b:int) -> int = (buf_set_u64(b, 0, 8102660104549704315) & 0) + (buf_set_u64(b, 8, 2463519789029139043) & 0) + st8(b, 16, 44) + st8(b, 17, 34) + st8(b, 18, 105) + st8(b, 19, 100) + st8(b, 20, 34) + st8(b, 21, 58) + st8(b, 23, 110);
@@ -271,83 +271,83 @@ fn ip_111(b:int) -> int = (buf_set_u64(b, 2664, 4848499168987529519) & 0) + (buf
 /// Initializes pool bytes at b+2688 (24 B): "d | ../../docs/AGENTIC_ARE".
 fn ip_112(b:int) -> int = st8(b, 2688, 100) + (buf_set_u64(b, 2690, 8026592311270911534) & 0) + (buf_set_u64(b, 2698, 6074869119708001123) & 0) + st8(b, 2706, 73) + st8(b, 2707, 67) + st8(b, 2708, 95) + st8(b, 2709, 65) + st8(b, 2710, 82) + st8(b, 2711, 69);
 /// Initializes pool bytes at b+2712 (24 B): "NA_RESULTS.md | docs/AGENT".
-fn ip_113(b:int) -> int = bslice_put_u64_le_ret(b, 2712, 5500394077102752078)+st8(b,2720,84)+st8(b,2721,83)+st8(b,2722,46)+st8(b,2723,109)+st8(b,2724,100) + bslice_put_u64_le_ret(b, 2726, 4992030384018648932)+st8(b,2734,78)+st8(b,2735,84);
+fn ip_113(b:int) -> int = buf_set_u64(b, 2712, 5500394077102752078)+st8(b,2720,84)+st8(b,2721,83)+st8(b,2722,46)+st8(b,2723,109)+st8(b,2724,100) + buf_set_u64(b, 2726, 4992030384018648932)+st8(b,2734,78)+st8(b,2735,84);
 /// Initializes pool bytes at b+2736 (24 B): "IC_ARENA_RESULTS.md not ".
-fn ip_114(b:int) -> int = bslice_put_u64_le_ret(b, 2736, 4705774880235144009)+bslice_put_u64_le_ret(b, 2744, 6004508132544696927)+bslice_put_u64_le_ret(b, 2752, 2338616625292668206);
+fn ip_114(b:int) -> int = buf_set_u64(b, 2736, 4705774880235144009)+buf_set_u64(b, 2744, 6004508132544696927)+buf_set_u64(b, 2752, 2338616625292668206);
 /// Initializes pool bytes at b+2760 (24 B): "found | evolution/std-sema".
-fn ip_115(b:int) -> int = st8(b, 2760, 102) + st8(b, 2761, 111) + st8(b, 2762, 117) + st8(b, 2763, 110) + st8(b, 2764, 100) + bslice_put_u64_le_ret(b, 2766, 8028075858443859557)+bslice_put_u64_le_ret(b, 2774, 7310236529626132334)+st8(b,2782,109)+st8(b,2783,97);
+fn ip_115(b:int) -> int = st8(b, 2760, 102) + st8(b, 2761, 111) + st8(b, 2762, 117) + st8(b, 2763, 110) + st8(b, 2764, 100) + buf_set_u64(b, 2766, 8028075858443859557)+buf_set_u64(b, 2774, 7310236529626132334)+st8(b,2782,109)+st8(b,2783,97);
 /// Initializes pool bytes at b+2784 (24 B): "ntic-index.tsv | ../../evo".
-fn ip_116(b:int) -> int = bslice_put_u64_le_ret(b, 2784, 7236837294893266030)+st8(b,2792,101)+st8(b,2793,120)+st8(b,2794,46)+st8(b,2795,116)+st8(b,2796,115)+st8(b,2797,118) + bslice_put_u64_le_ret(b, 2799, 8531276944513117742)+st8(b,2807,111);
+fn ip_116(b:int) -> int = buf_set_u64(b, 2784, 7236837294893266030)+st8(b,2792,101)+st8(b,2793,120)+st8(b,2794,46)+st8(b,2795,116)+st8(b,2796,115)+st8(b,2797,118) + buf_set_u64(b, 2799, 8531276944513117742)+st8(b,2807,111);
 /// Initializes pool bytes at b+2808 (24 B): "lution/std-semantic-inde".
-fn ip_117(b:int) -> int = bslice_put_u64_le_ret(b, 2808, 8299974063056778604)+bslice_put_u64_le_ret(b, 2816, 7953758699404485748)+bslice_put_u64_le_ret(b, 2824, 7306085893513898356);
+fn ip_117(b:int) -> int = buf_set_u64(b, 2808, 8299974063056778604)+buf_set_u64(b, 2816, 7953758699404485748)+buf_set_u64(b, 2824, 7306085893513898356);
 /// Initializes pool bytes at b+2832 (24 B): "x.tsv | evolution/std-sema".
-fn ip_118(b:int) -> int = st8(b, 2832, 120) + st8(b, 2833, 46) + st8(b, 2834, 116) + st8(b, 2835, 115) + st8(b, 2836, 118) + bslice_put_u64_le_ret(b, 2838, 8028075858443859557)+bslice_put_u64_le_ret(b, 2846, 7310236529626132334)+st8(b,2854,109)+st8(b,2855,97);
+fn ip_118(b:int) -> int = st8(b, 2832, 120) + st8(b, 2833, 46) + st8(b, 2834, 116) + st8(b, 2835, 115) + st8(b, 2836, 118) + buf_set_u64(b, 2838, 8028075858443859557)+buf_set_u64(b, 2846, 7310236529626132334)+st8(b,2854,109)+st8(b,2855,97);
 /// Initializes pool bytes at b+2856 (24 B): "ntic-index.tsv not found".
-fn ip_119(b:int) -> int = bslice_put_u64_le_ret(b, 2856, 7236837294893266030)+bslice_put_u64_le_ret(b, 2864, 7935472781669333093)+bslice_put_u64_le_ret(b, 2872, 7236850772546188399);
+fn ip_119(b:int) -> int = buf_set_u64(b, 2856, 7236837294893266030)+buf_set_u64(b, 2864, 7935472781669333093)+buf_set_u64(b, 2872, 7236850772546188399);
 /// Initializes pool bytes at b+2881 (23 B): "/bin/sh | scripts/gs-doct".
-fn ip_120(b:int) -> int = st8(b, 2881, 47) + st8(b, 2882, 98) + st8(b, 2883, 105) + st8(b, 2884, 110) + st8(b, 2885, 47) + st8(b, 2886, 115) + st8(b, 2887, 104) + bslice_put_u64_le_ret(b, 2889, 3419204568258601843)+st8(b,2897,103)+st8(b,2898,115)+st8(b,2899,45)+st8(b,2900,100)+st8(b,2901,111)+st8(b,2902,99)+st8(b,2903,116);
+fn ip_120(b:int) -> int = st8(b, 2881, 47) + st8(b, 2882, 98) + st8(b, 2883, 105) + st8(b, 2884, 110) + st8(b, 2885, 47) + st8(b, 2886, 115) + st8(b, 2887, 104) + buf_set_u64(b, 2889, 3419204568258601843)+st8(b,2897,103)+st8(b,2898,115)+st8(b,2899,45)+st8(b,2900,100)+st8(b,2901,111)+st8(b,2902,99)+st8(b,2903,116);
 /// Initializes pool bytes at b+2904 (24 B): "or.sh | scripts/gs-release".
-fn ip_121(b:int) -> int = st8(b, 2904, 111) + st8(b, 2905, 114) + st8(b, 2906, 46) + st8(b, 2907, 115) + st8(b, 2908, 104) + bslice_put_u64_le_ret(b, 2910, 3419204568258601843)+bslice_put_u64_le_ret(b, 2918, 7018134777289864039)+st8(b,2926,115)+st8(b,2927,101);
+fn ip_121(b:int) -> int = st8(b, 2904, 111) + st8(b, 2905, 114) + st8(b, 2906, 46) + st8(b, 2907, 115) + st8(b, 2908, 104) + buf_set_u64(b, 2910, 3419204568258601843)+buf_set_u64(b, 2918, 7018134777289864039)+st8(b,2926,115)+st8(b,2927,101);
 /// Initializes pool bytes at b+2928 (24 B): "-check.sh | scripts/gs-que".
-fn ip_122(b:int) -> int = bslice_put_u64_le_ret(b, 2928, 8299689237937677101)+st8(b,2936,104) + bslice_put_u64_le_ret(b, 2938, 3419204568258601843)+st8(b,2946,103)+st8(b,2947,115)+st8(b,2948,45)+st8(b,2949,113)+st8(b,2950,117)+st8(b,2951,101);
+fn ip_122(b:int) -> int = buf_set_u64(b, 2928, 8299689237937677101)+st8(b,2936,104) + buf_set_u64(b, 2938, 3419204568258601843)+st8(b,2946,103)+st8(b,2947,115)+st8(b,2948,45)+st8(b,2949,113)+st8(b,2950,117)+st8(b,2951,101);
 /// Initializes pool bytes at b+2952 (24 B): "ry.sh | scripts/gs-increme".
-fn ip_123(b:int) -> int = st8(b, 2952, 114) + st8(b, 2953, 121) + st8(b, 2954, 46) + st8(b, 2955, 115) + st8(b, 2956, 104) + bslice_put_u64_le_ret(b, 2958, 3419204568258601843)+bslice_put_u64_le_ret(b, 2966, 7310014471037875047)+st8(b,2974,109)+st8(b,2975,101);
+fn ip_123(b:int) -> int = st8(b, 2952, 114) + st8(b, 2953, 121) + st8(b, 2954, 46) + st8(b, 2955, 115) + st8(b, 2956, 104) + buf_set_u64(b, 2958, 3419204568258601843)+buf_set_u64(b, 2966, 7310014471037875047)+st8(b,2974,109)+st8(b,2975,101);
 /// Initializes pool bytes at b+2976 (24 B): "ntal-build.sh | /tmp/gs-mc".
-fn ip_124(b:int) -> int = bslice_put_u64_le_ret(b, 2976, 7599087893488956526)+st8(b,2984,108)+st8(b,2985,100)+st8(b,2986,46)+st8(b,2987,115)+st8(b,2988,104) + bslice_put_u64_le_ret(b, 2990, 3275074807475827759)+st8(b,2998,109)+st8(b,2999,99);
+fn ip_124(b:int) -> int = buf_set_u64(b, 2976, 7599087893488956526)+st8(b,2984,108)+st8(b,2985,100)+st8(b,2986,46)+st8(b,2987,115)+st8(b,2988,104) + buf_set_u64(b, 2990, 3275074807475827759)+st8(b,2998,109)+st8(b,2999,99);
 /// Initializes pool bytes at b+3000 (24 B): "p-inc-out.elf | --cache-di".
-fn ip_125(b:int) -> int = bslice_put_u64_le_ret(b, 3000, 8462032129929850224)+st8(b,3008,116)+st8(b,3009,46)+st8(b,3010,101)+st8(b,3011,108)+st8(b,3012,102) + bslice_put_u64_le_ret(b, 3014, 3271135480399473965)+st8(b,3022,100)+st8(b,3023,105);
+fn ip_125(b:int) -> int = buf_set_u64(b, 3000, 8462032129929850224)+st8(b,3008,116)+st8(b,3009,46)+st8(b,3010,101)+st8(b,3011,108)+st8(b,3012,102) + buf_set_u64(b, 3014, 3271135480399473965)+st8(b,3022,100)+st8(b,3023,105);
 /// Initializes pool bytes at b+3024 (23 B): "r | /tmp/gs-mcp-inc-cache".
-fn ip_126(b:int) -> int = st8(b, 3024, 114) + bslice_put_u64_le_ret(b, 3026, 3275074807475827759)+bslice_put_u64_le_ret(b, 3034, 3270579152414073709)+st8(b,3042,99)+st8(b,3043,97)+st8(b,3044,99)+st8(b,3045,104)+st8(b,3046,101);
+fn ip_126(b:int) -> int = st8(b, 3024, 114) + buf_set_u64(b, 3026, 3275074807475827759)+buf_set_u64(b, 3034, 3270579152414073709)+st8(b,3042,99)+st8(b,3043,97)+st8(b,3044,99)+st8(b,3045,104)+st8(b,3046,101);
 /// Initializes pool bytes at b+3048 (24 B): "--metrics | scripts/test-c".
-fn ip_127(b:int) -> int = bslice_put_u64_le_ret(b, 3048, 7163382526552911149)+st8(b,3056,115) + bslice_put_u64_le_ret(b, 3058, 3419204568258601843)+st8(b,3066,116)+st8(b,3067,101)+st8(b,3068,115)+st8(b,3069,116)+st8(b,3070,45)+st8(b,3071,99);
+fn ip_127(b:int) -> int = buf_set_u64(b, 3048, 7163382526552911149)+st8(b,3056,115) + buf_set_u64(b, 3058, 3419204568258601843)+st8(b,3066,116)+st8(b,3067,101)+st8(b,3068,115)+st8(b,3069,116)+st8(b,3070,45)+st8(b,3071,99);
 /// Initializes pool bytes at b+3072 (24 B): "ap-io-e2e.sh | examples/ca".
-fn ip_128(b:int) -> int = bslice_put_u64_le_ret(b, 3072, 3631358631073378401)+st8(b,3080,101)+st8(b,3081,46)+st8(b,3082,115)+st8(b,3083,104) + bslice_put_u64_le_ret(b, 3085, 8315171517136730213)+st8(b,3093,47)+st8(b,3094,99)+st8(b,3095,97);
+fn ip_128(b:int) -> int = buf_set_u64(b, 3072, 3631358631073378401)+st8(b,3080,101)+st8(b,3081,46)+st8(b,3082,115)+st8(b,3083,104) + buf_set_u64(b, 3085, 8315171517136730213)+st8(b,3093,47)+st8(b,3094,99)+st8(b,3095,97);
 /// Initializes pool bytes at b+3096 (24 B): "p-io-service/manifest.js".
-fn ip_129(b:int) -> int = bslice_put_u64_le_ret(b, 3096, 8243121331951447408)+bslice_put_u64_le_ret(b, 3104, 7953758467244910966)+bslice_put_u64_le_ret(b, 3112, 8316510739580151401);
+fn ip_129(b:int) -> int = buf_set_u64(b, 3096, 8243121331951447408)+buf_set_u64(b, 3104, 7953758467244910966)+buf_set_u64(b, 3112, 8316510739580151401);
 /// Initializes pool bytes at b+3120 (24 B): "on | apps/pure-gs/ | std/ | ex".
-fn ip_130(b:int) -> int = st8(b, 3120, 111) + st8(b, 3121, 110) + bslice_put_u64_le_ret(b, 3123, 8247621641701453921)+st8(b,3131,101)+st8(b,3132,45)+st8(b,3133,103)+st8(b,3134,115)+st8(b,3135,47) + st8(b, 3137, 115) + st8(b, 3138, 116) + st8(b, 3139, 100) + st8(b, 3140, 47) + st8(b, 3142, 101) + st8(b, 3143, 120);
+fn ip_130(b:int) -> int = st8(b, 3120, 111) + st8(b, 3121, 110) + buf_set_u64(b, 3123, 8247621641701453921)+st8(b,3131,101)+st8(b,3132,45)+st8(b,3133,103)+st8(b,3134,115)+st8(b,3135,47) + st8(b, 3137, 115) + st8(b, 3138, 116) + st8(b, 3139, 100) + st8(b, 3140, 47) + st8(b, 3142, 101) + st8(b, 3143, 120);
 /// Initializes pool bytes at b+3144 (24 B): "amples/ | .mjs | scripts | src".
 fn ip_131(b:int) -> int = st8(b, 3144, 97) + st8(b, 3145, 109) + st8(b, 3146, 112) + st8(b, 3147, 108) + st8(b, 3148, 101) + st8(b, 3149, 115) + st8(b, 3150, 47) + st8(b, 3152, 46) + st8(b, 3153, 109) + st8(b, 3154, 106) + st8(b, 3155, 115) + st8(b, 3157, 115) + st8(b, 3158, 99) + st8(b, 3159, 114) + st8(b, 3160, 105) + st8(b, 3161, 112) + st8(b, 3162, 116) + st8(b, 3163, 115) + st8(b, 3165, 115) + st8(b, 3166, 114) + st8(b, 3167, 99);
 /// Initializes pool bytes at b+3169 (23 B): "legacy-archive | selfhost".
-fn ip_132(b:int) -> int = bslice_put_u64_le_ret(b, 3169, 7002386463373878636)+st8(b,3177,114)+st8(b,3178,99)+st8(b,3179,104)+st8(b,3180,105)+st8(b,3181,118)+st8(b,3182,101) + bslice_put_u64_le_ret(b, 3184, 8391173024907027827);
+fn ip_132(b:int) -> int = buf_set_u64(b, 3169, 7002386463373878636)+st8(b,3177,114)+st8(b,3178,99)+st8(b,3179,104)+st8(b,3180,105)+st8(b,3181,118)+st8(b,3182,101) + buf_set_u64(b, 3184, 8391173024907027827);
 /// Initializes pool bytes at b+3192 (24 B): "-pure-gs/gen/native-sour".
-fn ip_133(b:int) -> int = bslice_put_u64_le_ret(b, 3192, 8315665150698156077)+bslice_put_u64_le_ret(b, 3200, 8386105131135231791)+bslice_put_u64_le_ret(b, 3208, 8247620833072477801);
+fn ip_133(b:int) -> int = buf_set_u64(b, 3192, 8315665150698156077)+buf_set_u64(b, 3200, 8386105131135231791)+buf_set_u64(b, 3208, 8247620833072477801);
 /// Initializes pool bytes at b+3216 (24 B): "ce-inventory-builder-lin".
-fn ip_134(b:int) -> int = bslice_put_u64_le_ret(b, 3216, 7954894533402912099)+bslice_put_u64_le_ret(b, 3224, 7599087893708173172)+bslice_put_u64_le_ret(b, 3232, 7956009159175267436);
+fn ip_134(b:int) -> int = buf_set_u64(b, 3216, 7954894533402912099)+buf_set_u64(b, 3224, 7599087893708173172)+buf_set_u64(b, 3232, 7956009159175267436);
 /// Initializes pool bytes at b+3240 (24 B): "ux.elf | selfhost-pure-gs/".
-fn ip_135(b:int) -> int = st8(b, 3240, 117) + st8(b, 3241, 120) + st8(b, 3242, 46) + st8(b, 3243, 101) + st8(b, 3244, 108) + st8(b, 3245, 102) + bslice_put_u64_le_ret(b, 3247, 8391173024907027827)+bslice_put_u64_le_ret(b, 3255, 8315665150698156077)+st8(b,3263,47);
+fn ip_135(b:int) -> int = st8(b, 3240, 117) + st8(b, 3241, 120) + st8(b, 3242, 46) + st8(b, 3243, 101) + st8(b, 3244, 108) + st8(b, 3245, 102) + buf_set_u64(b, 3247, 8391173024907027827)+buf_set_u64(b, 3255, 8315665150698156077)+st8(b,3263,47);
 /// Initializes pool bytes at b+3264 (24 B): "gen/native-source-invent".
-fn ip_136(b:int) -> int = bslice_put_u64_le_ret(b, 3264, 7598805597150930279)+bslice_put_u64_le_ret(b, 3272, 7165919078634055030)+bslice_put_u64_le_ret(b, 3280, 8389754715170745701);
+fn ip_136(b:int) -> int = buf_set_u64(b, 3264, 7598805597150930279)+buf_set_u64(b, 3272, 7165919078634055030)+buf_set_u64(b, 3280, 8389754715170745701);
 /// Initializes pool bytes at b+3288 (24 B): "ory-resolver-linux.elf | s".
-fn ip_137(b:int) -> int = bslice_put_u64_le_ret(b, 3288, 8030874101595337327)+bslice_put_u64_le_ret(b, 3296, 7956009159175272044)+st8(b,3304,117)+st8(b,3305,120)+st8(b,3306,46)+st8(b,3307,101)+st8(b,3308,108)+st8(b,3309,102) + st8(b, 3311, 115);
+fn ip_137(b:int) -> int = buf_set_u64(b, 3288, 8030874101595337327)+buf_set_u64(b, 3296, 7956009159175272044)+st8(b,3304,117)+st8(b,3305,120)+st8(b,3306,46)+st8(b,3307,101)+st8(b,3308,108)+st8(b,3309,102) + st8(b, 3311, 115);
 /// Initializes pool bytes at b+3312 (24 B): "elfhost-pure-gs/gen/nati".
-fn ip_138(b:int) -> int = bslice_put_u64_le_ret(b, 3312, 3275369751335300197)+bslice_put_u64_le_ret(b, 3320, 3419189986777527664)+bslice_put_u64_le_ret(b, 3328, 7598805597150930279);
+fn ip_138(b:int) -> int = buf_set_u64(b, 3312, 3275369751335300197)+buf_set_u64(b, 3320, 3419189986777527664)+buf_set_u64(b, 3328, 7598805597150930279);
 /// Initializes pool bytes at b+3336 (24 B): "ve-record-projector-linu".
-fn ip_139(b:int) -> int = bslice_put_u64_le_ret(b, 3336, 8245918730097091958)+bslice_put_u64_le_ret(b, 3344, 7162247809296510308)+bslice_put_u64_le_ret(b, 3352, 8461816663215599476);
+fn ip_139(b:int) -> int = buf_set_u64(b, 3336, 8245918730097091958)+buf_set_u64(b, 3344, 7162247809296510308)+buf_set_u64(b, 3352, 8461816663215599476);
 /// Initializes pool bytes at b+3360 (24 B): "x.elf | selfhost-pure-gs/g".
-fn ip_140(b:int) -> int = st8(b, 3360, 120) + st8(b, 3361, 46) + st8(b, 3362, 101) + st8(b, 3363, 108) + st8(b, 3364, 102) + bslice_put_u64_le_ret(b, 3366, 8391173024907027827)+bslice_put_u64_le_ret(b, 3374, 8315665150698156077)+st8(b,3382,47)+st8(b,3383,103);
+fn ip_140(b:int) -> int = st8(b, 3360, 120) + st8(b, 3361, 46) + st8(b, 3362, 101) + st8(b, 3363, 108) + st8(b, 3364, 102) + buf_set_u64(b, 3366, 8391173024907027827)+buf_set_u64(b, 3374, 8315665150698156077)+st8(b,3382,47)+st8(b,3383,103);
 /// Initializes pool bytes at b+3384 (24 B): "en/native-record-emitter".
-fn ip_141(b:int) -> int = bslice_put_u64_le_ret(b, 3384, 8532478930839367269)+bslice_put_u64_le_ret(b, 3392, 7237970023832235365)+bslice_put_u64_le_ret(b, 3400, 8243122736305366317);
+fn ip_141(b:int) -> int = buf_set_u64(b, 3384, 8532478930839367269)+buf_set_u64(b, 3392, 7237970023832235365)+buf_set_u64(b, 3400, 8243122736305366317);
 /// Initializes pool bytes at b+3408 (24 B): "-linux.elf | selfhost-pure".
-fn ip_142(b:int) -> int = bslice_put_u64_le_ret(b, 3408, 7290897292518321197)+st8(b,3416,108)+st8(b,3417,102) + bslice_put_u64_le_ret(b, 3419, 8391173024907027827)+st8(b,3427,45)+st8(b,3428,112)+st8(b,3429,117)+st8(b,3430,114)+st8(b,3431,101);
+fn ip_142(b:int) -> int = buf_set_u64(b, 3408, 7290897292518321197)+st8(b,3416,108)+st8(b,3417,102) + buf_set_u64(b, 3419, 8391173024907027827)+st8(b,3427,45)+st8(b,3428,112)+st8(b,3429,117)+st8(b,3430,114)+st8(b,3431,101);
 /// Initializes pool bytes at b+3432 (24 B): "-gs/gen/native-record-el".
-fn ip_143(b:int) -> int = bslice_put_u64_le_ret(b, 3432, 3417780661072914221)+bslice_put_u64_le_ret(b, 3440, 8227343653525545326)+bslice_put_u64_le_ret(b, 3448, 7810699038183875429);
+fn ip_143(b:int) -> int = buf_set_u64(b, 3432, 3417780661072914221)+buf_set_u64(b, 3440, 8227343653525545326)+buf_set_u64(b, 3448, 7810699038183875429);
 /// Initializes pool bytes at b+3456 (24 B): "f-linker-linux.elf | std_s".
-fn ip_144(b:int) -> int = bslice_put_u64_le_ret(b, 3456, 8243112814930832742)+bslice_put_u64_le_ret(b, 3464, 7290897292518321197)+st8(b,3472,108)+st8(b,3473,102) + st8(b, 3475, 115) + st8(b, 3476, 116) + st8(b, 3477, 100) + st8(b, 3478, 95) + st8(b, 3479, 115);
+fn ip_144(b:int) -> int = buf_set_u64(b, 3456, 8243112814930832742)+buf_set_u64(b, 3464, 7290897292518321197)+st8(b,3472,108)+st8(b,3473,102) + st8(b, 3475, 115) + st8(b, 3476, 116) + st8(b, 3477, 100) + st8(b, 3478, 95) + st8(b, 3479, 115);
 /// Initializes pool bytes at b+3480 (24 B): "emantic_index: total= |  u".
-fn ip_145(b:int) -> int = bslice_put_u64_le_ret(b, 3480, 6873453405086510437)+bslice_put_u64_le_ret(b, 3488, 8367752396425948777)+st8(b,3496,111)+st8(b,3497,116)+st8(b,3498,97)+st8(b,3499,108)+st8(b,3500,61) + st8(b, 3502, 32) + st8(b, 3503, 117);
+fn ip_145(b:int) -> int = buf_set_u64(b, 3480, 6873453405086510437)+buf_set_u64(b, 3488, 8367752396425948777)+st8(b,3496,111)+st8(b,3497,116)+st8(b,3498,97)+st8(b,3499,108)+st8(b,3500,61) + st8(b, 3502, 32) + st8(b, 3503, 117);
 /// Initializes pool bytes at b+3504 (24 B): "nique= |  duplicates= |  sou".
-fn ip_146(b:int) -> int = st8(b, 3504, 110) + st8(b, 3505, 105) + st8(b, 3506, 113) + st8(b, 3507, 117) + st8(b, 3508, 101) + st8(b, 3509, 61) + bslice_put_u64_le_ret(b, 3511, 7017568558837490720)+st8(b,3519,116)+st8(b,3520,101)+st8(b,3521,115)+st8(b,3522,61) + st8(b, 3524, 32) + st8(b, 3525, 115) + st8(b, 3526, 111) + st8(b, 3527, 117);
+fn ip_146(b:int) -> int = st8(b, 3504, 110) + st8(b, 3505, 105) + st8(b, 3506, 113) + st8(b, 3507, 117) + st8(b, 3508, 101) + st8(b, 3509, 61) + buf_set_u64(b, 3511, 7017568558837490720)+st8(b,3519,116)+st8(b,3520,101)+st8(b,3521,115)+st8(b,3522,61) + st8(b, 3524, 32) + st8(b, 3525, 115) + st8(b, 3526, 111) + st8(b, 3527, 117);
 /// Initializes pool bytes at b+3528 (24 B): "rce=evolution/std-semant".
-fn ip_147(b:int) -> int = bslice_put_u64_le_ret(b, 3528, 7813594055704929138)+bslice_put_u64_le_ret(b, 3536, 8391102682083456117)+bslice_put_u64_le_ret(b, 3544, 8389750278319189348);
+fn ip_147(b:int) -> int = buf_set_u64(b, 3528, 7813594055704929138)+buf_set_u64(b, 3536, 8391102682083456117)+buf_set_u64(b, 3544, 8389750278319189348);
 /// Initializes pool bytes at b+3552 (24 B): "ic-index.tsv | zero_node_s".
-fn ip_148(b:int) -> int = bslice_put_u64_le_ret(b, 3552, 8675450682572890985)+st8(b,3560,46)+st8(b,3561,116)+st8(b,3562,115)+st8(b,3563,118) + bslice_put_u64_le_ret(b, 3565, 7237124482378392954)+st8(b,3573,101)+st8(b,3574,95)+st8(b,3575,115);
+fn ip_148(b:int) -> int = buf_set_u64(b, 3552, 8675450682572890985)+st8(b,3560,46)+st8(b,3561,116)+st8(b,3562,115)+st8(b,3563,118) + buf_set_u64(b, 3565, 7237124482378392954)+st8(b,3573,101)+st8(b,3574,95)+st8(b,3575,115);
 /// Initializes pool bytes at b+3576 (24 B): "tatus: active_scripts_mj".
-fn ip_149(b:int) -> int = bslice_put_u64_le_ret(b, 3576, 6998658088499962228)+bslice_put_u64_le_ret(b, 3584, 7166176321459549283)+bslice_put_u64_le_ret(b, 3592, 7668890689961224562);
+fn ip_149(b:int) -> int = buf_set_u64(b, 3576, 6998658088499962228)+buf_set_u64(b, 3584, 7166176321459549283)+buf_set_u64(b, 3592, 7668890689961224562);
 /// Initializes pool bytes at b+3600 (24 B): "s= |  src_mjs= |  s1_s5_foun".
-fn ip_150(b:int) -> int = st8(b, 3600, 115) + st8(b, 3601, 61) + bslice_put_u64_le_ret(b, 3603, 8316579918350807840)+st8(b,3611,61) + bslice_put_u64_le_ret(b, 3613, 7376673484290749216)+st8(b,3621,111)+st8(b,3622,117)+st8(b,3623,110);
+fn ip_150(b:int) -> int = st8(b, 3600, 115) + st8(b, 3601, 61) + buf_set_u64(b, 3603, 8316579918350807840)+st8(b,3611,61) + buf_set_u64(b, 3613, 7376673484290749216)+st8(b,3621,111)+st8(b,3622,117)+st8(b,3623,110);
 /// Initializes pool bytes at b+3624 (18 B): "d= | /5 s1_s5_bytes=".
-fn ip_151(b:int) -> int = st8(b, 3624, 100) + st8(b, 3625, 61) + bslice_put_u64_le_ret(b, 3627, 3851526772321432879)+st8(b,3635,95)+st8(b,3636,98)+st8(b,3637,121)+st8(b,3638,116)+st8(b,3639,101)+st8(b,3640,115)+st8(b,3641,61);
+fn ip_151(b:int) -> int = st8(b, 3624, 100) + st8(b, 3625, 61) + buf_set_u64(b, 3627, 3851526772321432879)+st8(b,3635,95)+st8(b,3636,98)+st8(b,3637,121)+st8(b,3638,116)+st8(b,3639,101)+st8(b,3640,115)+st8(b,3641,61);
 /// Initializes static string pool segment ipc_0 in arena buffer b.
 fn ipc_0(b:int) -> int = ip_0(b) + ip_1(b) + ip_2(b) + ip_3(b) + ip_4(b) + ip_5(b) + ip_6(b) + ip_7(b) + ip_8(b) + ip_9(b) + ip_10(b) + ip_11(b) + ip_12(b) + ip_13(b) + ip_14(b) + ip_15(b);
 /// Initializes static string pool segment ipc_1 in arena buffer b.
@@ -371,89 +371,89 @@ fn ipc_9(b:int) -> int = ip_144(b) + ip_145(b) + ip_146(b) + ip_147(b) + ip_148(
 /// Initializes MCP stdio string/constant pool in arena buffer b.
 fn w23_gs_mcp_stdio_9e7764_init_pool(b:int) -> int = ipc_0(b) + ipc_1(b) + ipc_2(b) + ipc_3(b) + ipc_4(b) + ipc_5(b) + ipc_6(b) + ipc_7(b) + ipc_8(b) + ipc_9(b);
 /// Initializes pool bytes at b+393216 (24 B): ",{\"name\":\"build\",\"descri".
-fn cn_0(b:int) -> int = bslice_put_u64_le_ret(b, 393216, 2478507435164334892)+bslice_put_u64_le_ret(b, 393224, 2478224895157346874)+bslice_put_u64_le_ret(b, 393232, 7598244868600898092);
+fn cn_0(b:int) -> int = buf_set_u64(b, 393216, 2478507435164334892)+buf_set_u64(b, 393224, 2478224895157346874)+buf_set_u64(b, 393232, 7598244868600898092);
 /// Initializes pool bytes at b+393240 (24 B): "ption\":\"Canonical build ".
-fn cn_1(b:int) -> int = bslice_put_u64_le_ret(b, 393240, 2466321603649696880)+bslice_put_u64_le_ret(b, 393248, 7017568567410188611)+bslice_put_u64_le_ret(b, 393256, 2334109707081490540);
+fn cn_1(b:int) -> int = buf_set_u64(b, 393240, 2466321603649696880)+buf_set_u64(b, 393248, 7017568567410188611)+buf_set_u64(b, 393256, 2334109707081490540);
 /// Initializes pool bytes at b+393264 (24 B): "command (read-only MCP g".
-fn cn_2(b:int) -> int = bslice_put_u64_le_ret(b, 393264, 2334111871611531107)+bslice_put_u64_le_ret(b, 393272, 7957628975740973608)+bslice_put_u64_le_ret(b, 393280, 7431027635148323180);
+fn cn_2(b:int) -> int = buf_set_u64(b, 393264, 2334111871611531107)+buf_set_u64(b, 393272, 7957628975740973608)+buf_set_u64(b, 393280, 7431027635148323180);
 /// Initializes pool bytes at b+393288 (24 B): "uard)\",\"inputSchema\":{\"t".
-fn cn_3(b:int) -> int = bslice_put_u64_le_ret(b, 393288, 2462380657439039861)+bslice_put_u64_le_ret(b, 393296, 7521947562290474601)+bslice_put_u64_le_ret(b, 393304, 8368386547222932837);
+fn cn_3(b:int) -> int = buf_set_u64(b, 393288, 2462380657439039861)+buf_set_u64(b, 393296, 7521947562290474601)+buf_set_u64(b, 393304, 8368386547222932837);
 /// Initializes pool bytes at b+393312 (24 B): "ype\":\"object\",\"propertie".
-fn cn_4(b:int) -> int = bslice_put_u64_le_ret(b, 393312, 7092925571212341369)+bslice_put_u64_le_ret(b, 393320, 8080069207949272426)+bslice_put_u64_le_ret(b, 393328, 7307499905062301554);
+fn cn_4(b:int) -> int = buf_set_u64(b, 393312, 7092925571212341369)+buf_set_u64(b, 393320, 8080069207949272426)+buf_set_u64(b, 393328, 7307499905062301554);
 /// Initializes pool bytes at b+393336 (24 B): "s\":{\"file\":{\"type\":\"stri".
-fn cn_5(b:int) -> int = bslice_put_u64_le_ret(b, 393336, 7811887326933164659)+bslice_put_u64_le_ret(b, 393344, 8104636695875035749)+bslice_put_u64_le_ret(b, 393352, 7598263559171744357);
+fn cn_5(b:int) -> int = buf_set_u64(b, 393336, 7811887326933164659)+buf_set_u64(b, 393344, 8104636695875035749)+buf_set_u64(b, 393352, 7598263559171744357);
 /// Initializes pool bytes at b+393360 (24 B): "ng\"}}}},{\"name\":\"run\",\"d".
-fn cn_6(b:int) -> int = bslice_put_u64_le_ret(b, 393360, 3205856487681451886)+bslice_put_u64_le_ret(b, 393368, 4189022123868430971)+bslice_put_u64_le_ret(b, 393376, 7215378079394656802);
+fn cn_6(b:int) -> int = buf_set_u64(b, 393360, 3205856487681451886)+buf_set_u64(b, 393368, 4189022123868430971)+buf_set_u64(b, 393376, 7215378079394656802);
 /// Initializes pool bytes at b+393384 (24 B): "escription\":\"Canonical r".
-fn cn_7(b:int) -> int = bslice_put_u64_le_ret(b, 393384, 7598822069473866597)+bslice_put_u64_le_ret(b, 393392, 7953712231196290671)+bslice_put_u64_le_ret(b, 393400, 8223692085114007151);
+fn cn_7(b:int) -> int = buf_set_u64(b, 393384, 7598822069473866597)+buf_set_u64(b, 393392, 7953712231196290671)+buf_set_u64(b, 393400, 8223692085114007151);
 /// Initializes pool bytes at b+393408 (24 B): "un command (read-only MC".
-fn cn_8(b:int) -> int = bslice_put_u64_le_ret(b, 393408, 7020387719312338549)+bslice_put_u64_le_ret(b, 393416, 7233174017507615854)+bslice_put_u64_le_ret(b, 393424, 4849568079630200621);
+fn cn_8(b:int) -> int = buf_set_u64(b, 393408, 7020387719312338549)+buf_set_u64(b, 393416, 7233174017507615854)+buf_set_u64(b, 393424, 4849568079630200621);
 /// Initializes pool bytes at b+393432 (24 B): "P guard)\",\"inputSchema\":".
-fn cn_9(b:int) -> int = bslice_put_u64_le_ret(b, 393432, 2982634616133197904)+bslice_put_u64_le_ret(b, 393440, 8391737100187348002)+bslice_put_u64_le_ret(b, 393448, 4189017725888652115);
+fn cn_9(b:int) -> int = buf_set_u64(b, 393432, 2982634616133197904)+buf_set_u64(b, 393440, 8391737100187348002)+buf_set_u64(b, 393448, 4189017725888652115);
 /// Initializes pool bytes at b+393456 (24 B): "{\"type\":\"object\",\"proper".
-fn cn_10(b:int) -> int = bslice_put_u64_le_ret(b, 393456, 4189022137156379259)+bslice_put_u64_le_ret(b, 393464, 2482718581815668514)+bslice_put_u64_le_ret(b, 393472, 8243118316935193132);
+fn cn_10(b:int) -> int = buf_set_u64(b, 393456, 4189022137156379259)+buf_set_u64(b, 393464, 2482718581815668514)+buf_set_u64(b, 393472, 8243118316935193132);
 /// Initializes pool bytes at b+393480 (24 B): "ties\":{\"file\":{\"type\":\"s".
-fn cn_11(b:int) -> int = bslice_put_u64_le_ret(b, 393480, 2484643539064285556)+bslice_put_u64_le_ret(b, 393488, 2484643538829863270)+bslice_put_u64_le_ret(b, 393496, 8296257382975043956);
+fn cn_11(b:int) -> int = buf_set_u64(b, 393480, 2484643539064285556)+buf_set_u64(b, 393488, 2484643538829863270)+buf_set_u64(b, 393496, 8296257382975043956);
 /// Initializes pool bytes at b+393504 (24 B): "tring\"}}}},{\"name\":\"test".
-fn cn_12(b:int) -> int = bslice_put_u64_le_ret(b, 393504, 9042421454459204212)+bslice_put_u64_le_ret(b, 393512, 7881701917249535357)+bslice_put_u64_le_ret(b, 393520, 8391162080186212965);
+fn cn_12(b:int) -> int = buf_set_u64(b, 393504, 9042421454459204212)+buf_set_u64(b, 393512, 7881701917249535357)+buf_set_u64(b, 393520, 8391162080186212965);
 /// Initializes pool bytes at b+393528 (24 B): "\",\"description\":\"Canonic".
-fn cn_13(b:int) -> int = bslice_put_u64_le_ret(b, 393528, 8242558622326991906)+bslice_put_u64_le_ret(b, 393536, 4189032028197646441)+bslice_put_u64_le_ret(b, 393544, 7163378107181777698);
+fn cn_13(b:int) -> int = buf_set_u64(b, 393528, 8242558622326991906)+buf_set_u64(b, 393536, 4189032028197646441)+buf_set_u64(b, 393544, 7163378107181777698);
 /// Initializes pool bytes at b+393552 (24 B): "al test command (read-on".
-fn cn_14(b:int) -> int = bslice_put_u64_le_ret(b, 393552, 2338620986089303137)+bslice_put_u64_le_ret(b, 393560, 2334111871611531107)+bslice_put_u64_le_ret(b, 393568, 7957628975740973608);
+fn cn_14(b:int) -> int = buf_set_u64(b, 393552, 2338620986089303137)+buf_set_u64(b, 393560, 2334111871611531107)+buf_set_u64(b, 393568, 7957628975740973608);
 /// Initializes pool bytes at b+393576 (24 B): "ly MCP guard)\",\"inputSch".
-fn cn_15(b:int) -> int = bslice_put_u64_le_ret(b, 393576, 7431027635148323180)+bslice_put_u64_le_ret(b, 393584, 2462380657439039861)+bslice_put_u64_le_ret(b, 393592, 7521947562290474601);
+fn cn_15(b:int) -> int = buf_set_u64(b, 393576, 7431027635148323180)+buf_set_u64(b, 393584, 2462380657439039861)+buf_set_u64(b, 393592, 7521947562290474601);
 /// Initializes pool bytes at b+393600 (24 B): "ema\":{\"type\":\"object\",\"p".
-fn cn_16(b:int) -> int = bslice_put_u64_le_ret(b, 393600, 8368386547222932837)+bslice_put_u64_le_ret(b, 393608, 7092925571212341369)+bslice_put_u64_le_ret(b, 393616, 8080069207949272426);
+fn cn_16(b:int) -> int = buf_set_u64(b, 393600, 8368386547222932837)+buf_set_u64(b, 393608, 7092925571212341369)+buf_set_u64(b, 393616, 8080069207949272426);
 /// Initializes pool bytes at b+393624 (24 B): "roperties\":{}}},{\"name\":".
-fn cn_17(b:int) -> int = bslice_put_u64_le_ret(b, 393624, 7307499905062301554)+bslice_put_u64_le_ret(b, 393632, 3205856487649452659)+bslice_put_u64_le_ret(b, 393640, 4189022123868430971);
+fn cn_17(b:int) -> int = buf_set_u64(b, 393624, 7307499905062301554)+buf_set_u64(b, 393632, 3205856487649452659)+buf_set_u64(b, 393640, 4189022123868430971);
 /// Initializes pool bytes at b+393648 (24 B): "\"check\",\"description\":\"C".
-fn cn_18(b:int) -> int = bslice_put_u64_le_ret(b, 393648, 3180222361524265762)+bslice_put_u64_le_ret(b, 393656, 8100131176265901090)+bslice_put_u64_le_ret(b, 393664, 4837492869305428340);
+fn cn_18(b:int) -> int = buf_set_u64(b, 393648, 3180222361524265762)+buf_set_u64(b, 393656, 8100131176265901090)+buf_set_u64(b, 393664, 4837492869305428340);
 /// Initializes pool bytes at b+393672 (24 B): "anonical check/router ga".
-fn cn_19(b:int) -> int = bslice_put_u64_le_ret(b, 393672, 7809632533312663137)+bslice_put_u64_le_ret(b, 393680, 8227913118876459808)+bslice_put_u64_le_ret(b, 393688, 7018614219980698991);
+fn cn_19(b:int) -> int = buf_set_u64(b, 393672, 7809632533312663137)+buf_set_u64(b, 393680, 8227913118876459808)+buf_set_u64(b, 393688, 7018614219980698991);
 /// Initializes pool bytes at b+393696 (24 B): "te (read-only)\",\"inputSc".
-fn cn_20(b:int) -> int = bslice_put_u64_le_ret(b, 393696, 7233174017507616116)+bslice_put_u64_le_ret(b, 393704, 3180149888363949869)+bslice_put_u64_le_ret(b, 393712, 7157192280568129826);
+fn cn_20(b:int) -> int = buf_set_u64(b, 393696, 7233174017507616116)+buf_set_u64(b, 393704, 3180149888363949869)+buf_set_u64(b, 393712, 7157192280568129826);
 /// Initializes pool bytes at b+393720 (24 B): "hema\":{\"type\":\"object\",\"".
-fn cn_21(b:int) -> int = bslice_put_u64_le_ret(b, 393720, 2484643538762818920)+bslice_put_u64_le_ret(b, 393728, 8008027006823332212)+bslice_put_u64_le_ret(b, 393736, 2462380979543960162);
+fn cn_21(b:int) -> int = buf_set_u64(b, 393720, 2484643538762818920)+buf_set_u64(b, 393728, 8008027006823332212)+buf_set_u64(b, 393736, 2462380979543960162);
 /// Initializes pool bytes at b+393744 (24 B): "properties\":{}}},{\"name\"".
-fn cn_22(b:int) -> int = bslice_put_u64_le_ret(b, 393744, 7598824251284484720)+bslice_put_u64_le_ret(b, 393752, 9042521595039609701)+bslice_put_u64_le_ret(b, 393760, 2478507435164334892);
+fn cn_22(b:int) -> int = buf_set_u64(b, 393744, 7598824251284484720)+buf_set_u64(b, 393752, 9042521595039609701)+buf_set_u64(b, 393760, 2478507435164334892);
 /// Initializes pool bytes at b+393768 (24 B): ":\"land\",\"description\":\"C".
-fn cn_23(b:int) -> int = bslice_put_u64_le_ret(b, 393768, 3180214712120648250)+bslice_put_u64_le_ret(b, 393776, 8100131176265901090)+bslice_put_u64_le_ret(b, 393784, 4837492869305428340);
+fn cn_23(b:int) -> int = buf_set_u64(b, 393768, 3180214712120648250)+buf_set_u64(b, 393776, 8100131176265901090)+buf_set_u64(b, 393784, 4837492869305428340);
 /// Initializes pool bytes at b+393792 (24 B): "anonical serialized land".
-fn cn_24(b:int) -> int = bslice_put_u64_le_ret(b, 393792, 7809632533312663137)+bslice_put_u64_le_ret(b, 393800, 7596553776985895712)+bslice_put_u64_le_ret(b, 393808, 7236828768258778490);
+fn cn_24(b:int) -> int = buf_set_u64(b, 393792, 7809632533312663137)+buf_set_u64(b, 393800, 7596553776985895712)+buf_set_u64(b, 393808, 7236828768258778490);
 /// Initializes pool bytes at b+393816 (24 B): "ing gate (read-only MCP ".
-fn cn_25(b:int) -> int = bslice_put_u64_le_ret(b, 393816, 7310575190682332777)+bslice_put_u64_le_ret(b, 393824, 8011169681638565920)+bslice_put_u64_le_ret(b, 393832, 2328435005886917742);
+fn cn_25(b:int) -> int = buf_set_u64(b, 393816, 7310575190682332777)+buf_set_u64(b, 393824, 8011169681638565920)+buf_set_u64(b, 393832, 2328435005886917742);
 /// Initializes pool bytes at b+393840 (24 B): "guard)\",\"inputSchema\":{\"".
-fn cn_26(b:int) -> int = bslice_put_u64_le_ret(b, 393840, 3180149798269449575)+bslice_put_u64_le_ret(b, 393848, 7157192280568129826)+bslice_put_u64_le_ret(b, 393856, 2484643538762818920);
+fn cn_26(b:int) -> int = buf_set_u64(b, 393840, 3180149798269449575)+buf_set_u64(b, 393848, 7157192280568129826)+buf_set_u64(b, 393856, 2484643538762818920);
 /// Initializes pool bytes at b+393864 (24 B): "type\":\"object\",\"properti".
-fn cn_27(b:int) -> int = bslice_put_u64_le_ret(b, 393864, 8008027006823332212)+bslice_put_u64_le_ret(b, 393872, 2462380979543960162)+bslice_put_u64_le_ret(b, 393880, 7598824251284484720);
+fn cn_27(b:int) -> int = buf_set_u64(b, 393864, 8008027006823332212)+buf_set_u64(b, 393872, 2462380979543960162)+buf_set_u64(b, 393880, 7598824251284484720);
 /// Initializes pool bytes at b+393888 (24 B): "es\":{}}},{\"name\":\"query\"".
-fn cn_28(b:int) -> int = bslice_put_u64_le_ret(b, 393888, 9042521595039609701)+bslice_put_u64_le_ret(b, 393896, 2478507435164334892)+bslice_put_u64_le_ret(b, 393904, 2484142449559151162);
+fn cn_28(b:int) -> int = buf_set_u64(b, 393888, 9042521595039609701)+buf_set_u64(b, 393896, 2478507435164334892)+buf_set_u64(b, 393904, 2484142449559151162);
 /// Initializes pool bytes at b+393912 (24 B): ",\"description\":\"Canonica".
-fn cn_29(b:int) -> int = bslice_put_u64_le_ret(b, 393912, 7598244868600898092)+bslice_put_u64_le_ret(b, 393920, 2466321603649696880)+bslice_put_u64_le_ret(b, 393928, 7017568567410188611);
+fn cn_29(b:int) -> int = buf_set_u64(b, 393912, 7598244868600898092)+buf_set_u64(b, 393920, 2466321603649696880)+buf_set_u64(b, 393928, 7017568567410188611);
 /// Initializes pool bytes at b+393936 (24 B): "l symbol query (read-onl".
-fn cn_30(b:int) -> int = bslice_put_u64_le_ret(b, 393936, 7813572100839645292)+bslice_put_u64_le_ret(b, 393944, 2891444493007286560)+bslice_put_u64_le_ret(b, 393952, 7813304644282705266);
+fn cn_30(b:int) -> int = buf_set_u64(b, 393936, 7813572100839645292)+buf_set_u64(b, 393944, 2891444493007286560)+buf_set_u64(b, 393952, 7813304644282705266);
 /// Initializes pool bytes at b+393960 (24 B): "y)\",\"inputSchema\":{\"type".
-fn cn_31(b:int) -> int = bslice_put_u64_le_ret(b, 393960, 8101528375176341881)+bslice_put_u64_le_ret(b, 393968, 7020378893157889141)+bslice_put_u64_le_ret(b, 393976, 7309475734923983394);
+fn cn_31(b:int) -> int = buf_set_u64(b, 393960, 8101528375176341881)+buf_set_u64(b, 393968, 7020378893157889141)+buf_set_u64(b, 393976, 7309475734923983394);
 /// Initializes pool bytes at b+393984 (24 B): "\":\"object\",\"properties\":".
-fn cn_32(b:int) -> int = bslice_put_u64_le_ret(b, 393984, 7162247753406495266)+bslice_put_u64_le_ret(b, 393992, 8101820080598033012)+bslice_put_u64_le_ret(b, 394000, 4189037482806112869);
+fn cn_32(b:int) -> int = buf_set_u64(b, 393984, 7162247753406495266)+buf_set_u64(b, 393992, 8101820080598033012)+buf_set_u64(b, 394000, 4189037482806112869);
 /// Initializes pool bytes at b+394008 (24 B): "{\"file\":{\"type\":\"string\"".
-fn cn_33(b:int) -> int = bslice_put_u64_le_ret(b, 394008, 4189022119707157115)+bslice_put_u64_le_ret(b, 394016, 4189022137156379259)+bslice_put_u64_le_ret(b, 394024, 2479071519061603106);
+fn cn_33(b:int) -> int = buf_set_u64(b, 394008, 4189022119707157115)+buf_set_u64(b, 394016, 4189022137156379259)+buf_set_u64(b, 394024, 2479071519061603106);
 /// Initializes pool bytes at b+394032 (24 B): "},\"symbol\":{\"type\":\"stri".
-fn cn_34(b:int) -> int = bslice_put_u64_le_ret(b, 394032, 8026097854317735037)+bslice_put_u64_le_ret(b, 394040, 8104636695875035756)+bslice_put_u64_le_ret(b, 394048, 7598263559171744357);
+fn cn_34(b:int) -> int = buf_set_u64(b, 394032, 8026097854317735037)+buf_set_u64(b, 394040, 8104636695875035756)+buf_set_u64(b, 394048, 7598263559171744357);
 /// Initializes pool bytes at b+394056 (24 B): "ng\"}},\"required\":[\"file\"".
-fn cn_35(b:int) -> int = bslice_put_u64_le_ret(b, 394056, 8224184787013887854)+bslice_put_u64_le_ret(b, 394064, 2478217237030596965)+bslice_put_u64_le_ret(b, 394072, 2478506369878219578);
+fn cn_35(b:int) -> int = buf_set_u64(b, 394056, 8224184787013887854)+buf_set_u64(b, 394064, 2478217237030596965)+buf_set_u64(b, 394072, 2478506369878219578);
 /// Initializes pool bytes at b+394080 (24 B): ",\"symbol\"]}},{\"name\":\"do".
-fn cn_36(b:int) -> int = bslice_put_u64_le_ret(b, 394080, 7813572100839645740)+bslice_put_u64_le_ret(b, 394088, 7936040924394380578)+bslice_put_u64_le_ret(b, 394096, 8026578068961586529);
+fn cn_36(b:int) -> int = buf_set_u64(b, 394080, 7813572100839645740)+buf_set_u64(b, 394088, 7936040924394380578)+buf_set_u64(b, 394096, 8026578068961586529);
 /// Initializes pool bytes at b+394104 (24 B): "ctor\",\"description\":\"Can".
-fn cn_37(b:int) -> int = bslice_put_u64_le_ret(b, 394104, 7215378079461373027)+bslice_put_u64_le_ret(b, 394112, 7598822069473866597)+bslice_put_u64_le_ret(b, 394120, 7953712231196290671);
+fn cn_37(b:int) -> int = buf_set_u64(b, 394104, 7215378079461373027)+buf_set_u64(b, 394112, 7598822069473866597)+buf_set_u64(b, 394120, 7953712231196290671);
 /// Initializes pool bytes at b+394128 (24 B): "onical zero-libc doctor ".
-fn cn_38(b:int) -> int = bslice_put_u64_le_ret(b, 394128, 8800152837417430639)+bslice_put_u64_le_ret(b, 394136, 7161402270812172901)+bslice_put_u64_le_ret(b, 394144, 2338053702233842720);
+fn cn_38(b:int) -> int = buf_set_u64(b, 394128, 8800152837417430639)+buf_set_u64(b, 394136, 7161402270812172901)+buf_set_u64(b, 394144, 2338053702233842720);
 /// Initializes pool bytes at b+394152 (24 B): "check (read-only)\",\"inpu".
-fn cn_39(b:int) -> int = bslice_put_u64_le_ret(b, 394152, 8225860364993390691)+bslice_put_u64_le_ret(b, 394160, 8749489599856009573)+bslice_put_u64_le_ret(b, 394168, 8462385097653101097);
+fn cn_39(b:int) -> int = buf_set_u64(b, 394152, 8225860364993390691)+buf_set_u64(b, 394160, 8749489599856009573)+buf_set_u64(b, 394168, 8462385097653101097);
 /// Initializes pool bytes at b+394176 (24 B): "tSchema\":{\"type\":\"object".
-fn cn_40(b:int) -> int = bslice_put_u64_le_ret(b, 394176, 2477381552340947828)+bslice_put_u64_le_ret(b, 394184, 2478510836879096634)+bslice_put_u64_le_ret(b, 394192, 8386658438686384698);
+fn cn_40(b:int) -> int = buf_set_u64(b, 394176, 2477381552340947828)+buf_set_u64(b, 394184, 2478510836879096634)+buf_set_u64(b, 394192, 8386658438686384698);
 /// Initializes pool bytes at b+394200 (20 B): "\",\"properties\":{}}}".
-fn cn_41(b:int) -> int = bslice_put_u64_le_ret(b, 394200, 7309464732520557602)+bslice_put_u64_le_ret(b, 394208, 8879447494332347506)+st8(b,394216,125)+st8(b,394217,125)+st8(b,394218,125)+st8(b,394219,0);
+fn cn_41(b:int) -> int = buf_set_u64(b, 394200, 7309464732520557602)+buf_set_u64(b, 394208, 8879447494332347506)+st8(b,394216,125)+st8(b,394217,125)+st8(b,394218,125)+st8(b,394219,0);
 /// Initializes pool bytes at b+394220 (6 B): "build".
 fn cn_42(b:int) -> int = st8(b, 394220, 98) + st8(b, 394221, 117) + st8(b, 394222, 105) + st8(b, 394223, 108) + st8(b, 394224, 100) + st8(b, 394225, 0);
 /// Initializes pool bytes at b+394226 (4 B): "run".
@@ -469,19 +469,19 @@ fn cn_47(b:int) -> int = st8(b, 394246, 113) + st8(b, 394247, 117) + st8(b, 3942
 /// Initializes pool bytes at b+394252 (7 B): "doctor".
 fn cn_48(b:int) -> int = st8(b, 394252, 100) + st8(b, 394253, 111) + st8(b, 394254, 99) + st8(b, 394255, 116) + st8(b, 394256, 111) + st8(b, 394257, 114) + st8(b, 394258, 0);
 /// Initializes pool bytes at b+394259 (24 B): "GS_MCP_CHECK=OK canon=8 ".
-fn cn_49(b:int) -> int = bslice_put_u64_le_ret(b, 394259, 4854687173319807815)+bslice_put_u64_le_ret(b, 394267, 2327040757141292360)+bslice_put_u64_le_ret(b, 394275, 2321673152434692451);
+fn cn_49(b:int) -> int = buf_set_u64(b, 394259, 4854687173319807815)+buf_set_u64(b, 394267, 2327040757141292360)+buf_set_u64(b, 394275, 2321673152434692451);
 /// Initializes pool bytes at b+394283 (24 B): "router=gs_cli_router zer".
-fn cn_50(b:int) -> int = bslice_put_u64_le_ret(b, 394283, 7439227939557044082)+bslice_put_u64_le_ret(b, 394291, 8030585991949672307)+bslice_put_u64_le_ret(b, 394299, 8243128972748354677);
+fn cn_50(b:int) -> int = buf_set_u64(b, 394283, 7439227939557044082)+buf_set_u64(b, 394291, 8030585991949672307)+buf_set_u64(b, 394299, 8243128972748354677);
 /// Initializes pool bytes at b+394307 (9 B): "o_libc=1".
-fn cn_51(b:int) -> int = bslice_put_u64_le_ret(b, 394307, 3548101355764473711)+st8(b,394315,0);
+fn cn_51(b:int) -> int = buf_set_u64(b, 394307, 3548101355764473711)+st8(b,394315,0);
 /// Initializes pool bytes at b+394316 (24 B): "GS_MCP_DOCTOR=OK zero_li".
-fn cn_52(b:int) -> int = bslice_put_u64_le_ret(b, 394316, 4926744767357735751)+bslice_put_u64_le_ret(b, 394324, 5426623499732271951)+bslice_put_u64_le_ret(b, 394332, 7596551603732445728);
+fn cn_52(b:int) -> int = buf_set_u64(b, 394316, 4926744767357735751)+buf_set_u64(b, 394324, 5426623499732271951)+buf_set_u64(b, 394332, 7596551603732445728);
 /// Initializes pool bytes at b+394340 (18 B): "bc=1 elf=7 wasm=0".
-fn cn_53(b:int) -> int = bslice_put_u64_le_ret(b, 394340, 7380385078292865890)+bslice_put_u64_le_ret(b, 394348, 4426320871222687549)+st8(b,394356,48)+st8(b,394357,0);
+fn cn_53(b:int) -> int = buf_set_u64(b, 394340, 7380385078292865890)+buf_set_u64(b, 394348, 4426320871222687549)+st8(b,394356,48)+st8(b,394357,0);
 /// Initializes pool bytes at b+394358 (24 B): "read-only MCP stdio mode".
-fn cn_54(b:int) -> int = bslice_put_u64_le_ret(b, 394358, 7813304644282705266)+bslice_put_u64_le_ret(b, 394366, 8391086059819966585)+bslice_put_u64_le_ret(b, 394374, 7306087009988077924);
+fn cn_54(b:int) -> int = buf_set_u64(b, 394358, 7813304644282705266)+buf_set_u64(b, 394366, 8391086059819966585)+buf_set_u64(b, 394374, 7306087009988077924);
 /// Initializes pool bytes at b+394382 (24 B): ": invoke via scripts/gs".
-fn cn_55(b:int) -> int = bslice_put_u64_le_ret(b, 394382, 7308057374787969082)+bslice_put_u64_le_ret(b, 394390, 8242558325928588832)+bslice_put_u64_le_ret(b, 394398, 32483075819860073);
+fn cn_55(b:int) -> int = buf_set_u64(b, 394382, 7308057374787969082)+buf_set_u64(b, 394390, 8242558325928588832)+buf_set_u64(b, 394398, 32483075819860073);
 /// Initializes static string pool segment cng_0 in arena buffer b.
 fn cng_0(b:int) -> int = cn_0(b) + cn_1(b) + cn_2(b) + cn_3(b) + cn_4(b) + cn_5(b) + cn_6(b) + cn_7(b) + cn_8(b) + cn_9(b) + cn_10(b) + cn_11(b) + cn_12(b) + cn_13(b) + cn_14(b) + cn_15(b);
 /// Initializes static string pool segment cng_1 in arena buffer b.
@@ -491,39 +491,39 @@ fn cng_2(b:int) -> int = cn_32(b) + cn_33(b) + cn_34(b) + cn_35(b) + cn_36(b) + 
 /// Initializes static string pool segment cng_3 in arena buffer b.
 fn cng_3(b:int) -> int = cn_48(b) + cn_49(b) + cn_50(b) + cn_51(b) + cn_52(b) + cn_53(b) + cn_54(b) + cn_55(b);
 /// Initializes pool bytes at b+395264 (24 B): ".gs-cache/cas/gs_sym_imp".
-fn imp_0(b:int) -> int = bslice_put_u64_le_ret(b, 395264, 7521962881231054638)+bslice_put_u64_le_ret(b, 395272, 8315667409564544869)+bslice_put_u64_le_ret(b, 395280, 8101247163288875871);
+fn imp_0(b:int) -> int = buf_set_u64(b, 395264, 7521962881231054638)+buf_set_u64(b, 395272, 8315667409564544869)+buf_set_u64(b, 395280, 8101247163288875871);
 /// Initializes pool bytes at b+395288 (8 B): "act.elf".
-fn imp_1(b:int) -> int = bslice_put_u64_le_ret(b, 395288, 28829629451363169);
+fn imp_1(b:int) -> int = buf_set_u64(b, 395288, 28829629451363169);
 /// Initializes pool bytes at b+395296 (7 B): "--json".
 fn imp_2(b:int) -> int = st8(b, 395296, 45) + st8(b, 395297, 45) + st8(b, 395298, 106) + st8(b, 395299, 115) + st8(b, 395300, 111) + st8(b, 395301, 110) + st8(b, 395302, 0);
 /// Initializes pool bytes at b+395303 (24 B): "gs_sym_impact.elf not bu".
-fn imp_3(b:int) -> int = bslice_put_u64_le_ret(b, 395303, 7592907865164051303)+bslice_put_u64_le_ret(b, 395311, 7810700206162407533)+bslice_put_u64_le_ret(b, 395319, 8458358734612996198);
+fn imp_3(b:int) -> int = buf_set_u64(b, 395303, 7592907865164051303)+buf_set_u64(b, 395311, 7810700206162407533)+buf_set_u64(b, 395319, 8458358734612996198);
 /// Initializes pool bytes at b+395327 (24 B): "ilt (run scripts/gs quer".
-fn imp_4(b:int) -> int = bslice_put_u64_le_ret(b, 395327, 7959393433115978857)+bslice_put_u64_le_ret(b, 395335, 8319398009853145888)+bslice_put_u64_le_ret(b, 395343, 8243123821707749167);
+fn imp_4(b:int) -> int = buf_set_u64(b, 395327, 7959393433115978857)+buf_set_u64(b, 395335, 8319398009853145888)+buf_set_u64(b, 395343, 8243123821707749167);
 /// Initializes pool bytes at b+395351 (8 B): "y once)".
-fn imp_5(b:int) -> int = bslice_put_u64_le_ret(b, 395351, 11651951774081145);
+fn imp_5(b:int) -> int = buf_set_u64(b, 395351, 11651951774081145);
 /// Initializes pool bytes at b+395359 (15 B): "file not found".
-fn imp_6(b:int) -> int = bslice_put_u64_le_ret(b, 395359, 8390045716234135910)+st8(b,395367,32)+st8(b,395368,102)+st8(b,395369,111)+st8(b,395370,117)+st8(b,395371,110)+st8(b,395372,100)+st8(b,395373,0);
+fn imp_6(b:int) -> int = buf_set_u64(b, 395359, 8390045716234135910)+st8(b,395367,32)+st8(b,395368,102)+st8(b,395369,111)+st8(b,395370,117)+st8(b,395371,110)+st8(b,395372,100)+st8(b,395373,0);
 /// Initializes impact-query path and flag strings in arena buffer b.
 fn init_impact_pool(b:int) -> int = imp_0(b) + imp_1(b) + imp_2(b) + imp_3(b) + imp_4(b) + imp_5(b) + imp_6(b);
 /// Initializes pool bytes at b+395520 (24 B): ".gs-cache/bin/gs_doctor.".
-fn nsh_0(b:int) -> int = bslice_put_u64_le_ret(b, 395520, 7521962881231054638)+bslice_put_u64_le_ret(b, 395528, 8315667388223860581)+bslice_put_u64_le_ret(b, 395536, 3346860018764833887);
+fn nsh_0(b:int) -> int = buf_set_u64(b, 395520, 7521962881231054638)+buf_set_u64(b, 395528, 8315667388223860581)+buf_set_u64(b, 395536, 3346860018764833887);
 /// Initializes pool bytes at b+395544 (24 B): "elf | --fast | .gs-cache/cas".
-fn nsh_1(b:int) -> int = bslice_put_u64_le_ret(b, 395544, 7018346740606987365)+bslice_put_u64_le_ret(b, 395552, 7146495070697452659)+bslice_put_u64_le_ret(b, 395560, 8314035442318599009);
+fn nsh_1(b:int) -> int = buf_set_u64(b, 395544, 7018346740606987365)+buf_set_u64(b, 395552, 7146495070697452659)+buf_set_u64(b, 395560, 8314035442318599009);
 /// Initializes pool bytes at b+395568 (24 B): "/gs_canon.elf | check | .gs-".
-fn nsh_2(b:int) -> int = bslice_put_u64_le_ret(b, 395568, 8029462265079228207)+bslice_put_u64_le_ret(b, 395576, 7521856242544094830)+bslice_put_u64_le_ret(b, 395584, 3275074801301676901);
+fn nsh_2(b:int) -> int = buf_set_u64(b, 395568, 8029462265079228207)+buf_set_u64(b, 395576, 7521856242544094830)+buf_set_u64(b, 395584, 3275074801301676901);
 /// Initializes pool bytes at b+395592 (24 B): "cache/cas/gs_symstore_da".
-fn nsh_3(b:int) -> int = bslice_put_u64_le_ret(b, 395592, 7017504756962910563)+bslice_put_u64_le_ret(b, 395600, 7888463076111363955)+bslice_put_u64_le_ret(b, 395608, 7017839008666317939);
+fn nsh_3(b:int) -> int = buf_set_u64(b, 395592, 7017504756962910563)+buf_set_u64(b, 395600, 7888463076111363955)+buf_set_u64(b, 395608, 7017839008666317939);
 /// Initializes pool bytes at b+395616 (24 B): "g.elf | query | .gs-store | st".
-fn nsh_4(b:int) -> int = bslice_put_u64_le_ret(b, 395616, 8462545614711107175)+bslice_put_u64_le_ret(b, 395624, 3275074801302598245)+bslice_put_u64_le_ret(b, 395632, 8391050966432969843);
+fn nsh_4(b:int) -> int = buf_set_u64(b, 395616, 8462545614711107175)+buf_set_u64(b, 395624, 3275074801302598245)+buf_set_u64(b, 395632, 8391050966432969843);
 /// Initializes pool bytes at b+395640 (24 B): "ore | sym_query | gs_canon.e".
-fn nsh_5(b:int) -> int = bslice_put_u64_le_ret(b, 395640, 6876285740899463791)+bslice_put_u64_le_ret(b, 395648, 8315615758573204849)+bslice_put_u64_le_ret(b, 395656, 7290886271631713119);
+fn nsh_5(b:int) -> int = buf_set_u64(b, 395640, 6876285740899463791)+buf_set_u64(b, 395648, 8315615758573204849)+buf_set_u64(b, 395656, 7290886271631713119);
 /// Initializes pool bytes at b+395664 (24 B): "lf not built (run script".
-fn nsh_6(b:int) -> int = bslice_put_u64_le_ret(b, 395664, 7070779436909487724)+bslice_put_u64_le_ret(b, 395672, 8462870769639909749)+bslice_put_u64_le_ret(b, 395680, 8390322045806911598);
+fn nsh_6(b:int) -> int = buf_set_u64(b, 395664, 7070779436909487724)+buf_set_u64(b, 395672, 8462870769639909749)+buf_set_u64(b, 395680, 8390322045806911598);
 /// Initializes pool bytes at b+395688 (24 B): "s/gs canon check once) | g".
-fn nsh_7(b:int) -> int = bslice_put_u64_le_ret(b, 395688, 7953747407939252083)+bslice_put_u64_le_ret(b, 395696, 7738140083766718063)+bslice_put_u64_le_ret(b, 395704, 7421977701343194912);
+fn nsh_7(b:int) -> int = buf_set_u64(b, 395688, 7953747407939252083)+buf_set_u64(b, 395696, 7738140083766718063)+buf_set_u64(b, 395704, 7421977701343194912);
 /// Initializes pool bytes at b+395712 (24 B): "s_symstore_dag.elf not b".
-fn nsh_8(b:int) -> int = bslice_put_u64_le_ret(b, 395712, 8031170949534670707)+bslice_put_u64_le_ret(b, 395720, 7290878514752873842)+bslice_put_u64_le_ret(b, 395728, 7070779436909487724);
+fn nsh_8(b:int) -> int = buf_set_u64(b, 395712, 8031170949534670707)+buf_set_u64(b, 395720, 7290878514752873842)+buf_set_u64(b, 395728, 7070779436909487724);
 /// Initializes pool bytes at b+395736 (24 B): "uilt (run scripts/gs sym".
 fn nsh_9(b:int) -> int = (buf_set_u64(b, 395736, 8462870769639909749) & 0) + (buf_set_u64(b, 395744, 8390322045806911598) & 0) + (buf_set_u64(b, 395752, 7888462805528424307) & 0);
 /// Initializes pool bytes at b+395760 (24 B): "-query once) | read-only M".
@@ -557,11 +557,11 @@ fn init_nosh_pool(b:int) -> int = nsh_0(b) + nsh_1(b) + nsh_2(b) + nsh_3(b) + ns
 /// Initializes canonical command and tool-schema string pool in arena buffer b.
 fn init_canon_pool(b:int) -> int = cng_0(b) + cng_1(b) + cng_2(b) + cng_3(b);
 /// Initializes pool bytes at b+396100 (30 B): ".gs-cache/cas/gs_spec_gen.elf".
-fn spg_0(b:int) -> int = bslice_put_u64_le_ret(b, 396100, 7521962881231054638) + bslice_put_u64_le_ret(b, 396108, 8315667409564544869) + bslice_put_u64_le_ret(b, 396116, 7306913800940188511) + st8(b, 396124, 110) + st8(b, 396125, 46) + st8(b, 396126, 101) + st8(b, 396127, 108) + st8(b, 396128, 102) + st8(b, 396129, 0);
+fn spg_0(b:int) -> int = buf_set_u64(b, 396100, 7521962881231054638) + buf_set_u64(b, 396108, 8315667409564544869) + buf_set_u64(b, 396116, 7306913800940188511) + st8(b, 396124, 110) + st8(b, 396125, 46) + st8(b, 396126, 101) + st8(b, 396127, 108) + st8(b, 396128, 102) + st8(b, 396129, 0);
 /// Initializes pool bytes at b+396130 (7 B): "--json".
 fn spg_1(b:int) -> int = st8(b, 396130, 45) + st8(b, 396131, 45) + st8(b, 396132, 106) + st8(b, 396133, 115) + st8(b, 396134, 111) + st8(b, 396135, 110) + st8(b, 396136, 0);
 /// Initializes pool bytes at b+396137 (8 B): "--check".
-fn spg_2(b:int) -> int = bslice_put_u64_le_ret(b, 396137, 30227109702217005);
+fn spg_2(b:int) -> int = buf_set_u64(b, 396137, 30227109702217005);
 /// Initializes pool bytes at b+396145 (7 B): "format".
 fn spg_3(b:int) -> int = st8(b, 396145, 102) + st8(b, 396146, 111) + st8(b, 396147, 114) + st8(b, 396148, 109) + st8(b, 396149, 97) + st8(b, 396150, 116) + st8(b, 396151, 0);
 /// Initializes pool bytes at b+396152 (5 B): "json".
@@ -569,13 +569,13 @@ fn spg_4(b:int) -> int = st8(b, 396152, 106) + st8(b, 396153, 115) + st8(b, 3961
 /// Initializes pool bytes at b+396157 (6 B): "check".
 fn spg_5(b:int) -> int = st8(b, 396157, 99) + st8(b, 396158, 104) + st8(b, 396159, 101) + st8(b, 396160, 99) + st8(b, 396161, 107) + st8(b, 396162, 0);
 /// Initializes pool bytes at b+396163 (8 B): "gs_spec".
-fn spg_6(b:int) -> int = bslice_put_u64_le_ret(b, 396163, 27977556340732775);
+fn spg_6(b:int) -> int = buf_set_u64(b, 396163, 27977556340732775);
 /// Initializes pool bytes at b+396171 (52 B): "E_SPEC_MISSING: build .gs-cache/cas/gs_spec_gen.elf".
-fn spg_7(b:int) -> int = bslice_put_u64_le_ret(b, 396171, 5575248828687408965) + bslice_put_u64_le_ret(b, 396179, 2322246959426130761) + bslice_put_u64_le_ret(b, 396187, 7434915650522936674) + bslice_put_u64_le_ret(b, 396195, 3415250668475329907) + bslice_put_u64_le_ret(b, 396203, 8313490324164141411) + bslice_put_u64_le_ret(b, 396211, 3345723067839243632) + st8(b, 396219, 101) + st8(b, 396220, 108) + st8(b, 396221, 102) + st8(b, 396222, 0);
+fn spg_7(b:int) -> int = buf_set_u64(b, 396171, 5575248828687408965) + buf_set_u64(b, 396179, 2322246959426130761) + buf_set_u64(b, 396187, 7434915650522936674) + buf_set_u64(b, 396195, 3415250668475329907) + buf_set_u64(b, 396203, 8313490324164141411) + buf_set_u64(b, 396211, 3345723067839243632) + st8(b, 396219, 101) + st8(b, 396220, 108) + st8(b, 396221, 102) + st8(b, 396222, 0);
 /// Initializes pool bytes at b+396223 (96 B): ",{\"name\":\"gs_spec\",\"description\":\"Compact <2K-token GS spe...".
-fn spg_8(b:int) -> int = bslice_put_u64_le_ret(b, 396223, 2478507435164334892) + bslice_put_u64_le_ret(b, 396231, 7309469049017541178) + bslice_put_u64_le_ret(b, 396239, 7166182912821043811) + bslice_put_u64_le_ret(b, 396247, 2481042943443495282) + bslice_put_u64_le_ret(b, 396255, 7161128497816216122) + bslice_put_u64_le_ret(b, 396263, 8031093836497035380) + bslice_put_u64_le_ret(b, 396271, 8295722078568342891) + bslice_put_u64_le_ret(b, 396279, 7526756837608351088) + bslice_put_u64_le_ret(b, 396287, 8388353632247247648) + bslice_put_u64_le_ret(b, 396295, 2338332956812405024) + bslice_put_u64_le_ret(b, 396303, 8316596501571007528) + bslice_put_u64_le_ret(b, 396311, 7738140083772747375);
+fn spg_8(b:int) -> int = buf_set_u64(b, 396223, 2478507435164334892) + buf_set_u64(b, 396231, 7309469049017541178) + buf_set_u64(b, 396239, 7166182912821043811) + buf_set_u64(b, 396247, 2481042943443495282) + buf_set_u64(b, 396255, 7161128497816216122) + buf_set_u64(b, 396263, 8031093836497035380) + buf_set_u64(b, 396271, 8295722078568342891) + buf_set_u64(b, 396279, 7526756837608351088) + buf_set_u64(b, 396287, 8388353632247247648) + buf_set_u64(b, 396295, 2338332956812405024) + buf_set_u64(b, 396303, 8316596501571007528) + buf_set_u64(b, 396311, 7738140083772747375);
 /// Initializes pool bytes at b+396319 (75 B): ")\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"format...".
-fn spg_9(b:int) -> int = bslice_put_u64_le_ret(b, 396319, 8462385097653101097) + bslice_put_u64_le_ret(b, 396327, 2477381552340947828) + bslice_put_u64_le_ret(b, 396335, 2478510836879096634) + bslice_put_u64_le_ret(b, 396343, 8386658438686384698) + bslice_put_u64_le_ret(b, 396351, 7309464732520557602) + bslice_put_u64_le_ret(b, 396359, 8879447494332347506) + bslice_put_u64_le_ret(b, 396367, 2482716417287218722) + bslice_put_u64_le_ret(b, 396375, 2478510836879096634) + bslice_put_u64_le_ret(b, 396383, 7453010373645640250) + st8(b, 396391, 34) + st8(b, 396392, 125) + st8(b, 396393, 125);
+fn spg_9(b:int) -> int = buf_set_u64(b, 396319, 8462385097653101097) + buf_set_u64(b, 396327, 2477381552340947828) + buf_set_u64(b, 396335, 2478510836879096634) + buf_set_u64(b, 396343, 8386658438686384698) + buf_set_u64(b, 396351, 7309464732520557602) + buf_set_u64(b, 396359, 8879447494332347506) + buf_set_u64(b, 396367, 2482716417287218722) + buf_set_u64(b, 396375, 2478510836879096634) + buf_set_u64(b, 396383, 7453010373645640250) + st8(b, 396391, 34) + st8(b, 396392, 125) + st8(b, 396393, 125);
 /// Initializes pool bytes at b+396394 (2 B): "}}".
 fn spg_10(b:int) -> int = st8(b, 396394, 125) + st8(b, 396395, 125);
 /// Initializes spec-gen tool string pool in arena buffer b.
@@ -911,7 +911,7 @@ effect(read) fn step_cap_read(b:int, i:int) -> int =
   ) in b;
 /// Spawns direct argv child via fork/execve without shell and captures output.
 effect(read, write, close, proc, exit_group) fn run_exec_argv(b:int, prog_off:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 10240, 0) + bslice_put_u64_le_ret(b, 10336, 0) in
+  let z0 = buf_set_u64(b, 10240, 0) + buf_set_u64(b, 10336, 0) in
   let pr = z0 != 999999999 ? w27_mcps_fx_pipe2(b + 10240, 524288) : (0 - 1) in
   pr < 0 ? (0 - 1) :
   let fd0 = bslice_get_u32_le(b, 10240), fd1 = bslice_get_u32_le(b, 10240 + 4) in
@@ -929,7 +929,7 @@ effect(read, write, close, proc, exit_group) fn run_exec_argv(b:int, prog_off:in
   let s0 = cp != 999999999 ? (ss(b, 50, fd0) + ss(b, 51, 0) + ss(b, 52, 0)) : 0 in
   let s1 = s0 != 999999999 ? iterate(step_cap_read, 512, b) : 0 in
   let tot = ls(b, 51) in
-  let z1 = s1 != 999999999 ? (st8(b, 180224 + tot, 0) + w27_mcps_fx_close(fd0) + bslice_put_u64_le_ret(b, 10256, 0)) : 0 in
+  let z1 = s1 != 999999999 ? (st8(b, 180224 + tot, 0) + w27_mcps_fx_close(fd0) + buf_set_u64(b, 10256, 0)) : 0 in
   let wr = z1 != 999999999 ? w27_mcps_fx_wait4(pid, b + 10256) : (0 - 1) in
   let st = bslice_get_u32_le(b, 10256) in
   let z2 = wr != 999999999 ? ss(b, 53, tot) : 0 in
@@ -967,15 +967,15 @@ effect(openat, read, close) fn file_size_rel(b:int, rel_off:int) -> int =
 /// Returns directory walker fd for recursion depth d.
 fn d_fd(b:int, d:int) -> int = buf_u64(b, 48384 + d * 8);
 /// Stores directory walker fd for recursion depth d.
-fn set_d_fd(b:int, d:int, v:int) -> int = bslice_put_u64_le_ret(b, 48384 + d * 8, v);
+fn set_d_fd(b:int, d:int, v:int) -> int = buf_set_u64(b, 48384 + d * 8, v);
 /// Returns current getdents64 buffer position for recursion depth d.
 fn d_pos(b:int, d:int) -> int = buf_u64(b, 48440 + d * 8);
 /// Stores current getdents64 buffer position for recursion depth d.
-fn set_d_pos(b:int, d:int, v:int) -> int = bslice_put_u64_le_ret(b, 48440 + d * 8, v);
+fn set_d_pos(b:int, d:int, v:int) -> int = buf_set_u64(b, 48440 + d * 8, v);
 /// Returns valid byte count in getdents64 buffer for recursion depth d.
 fn d_nr(b:int, d:int) -> int = buf_u64(b, 48496 + d * 8);
 /// Stores valid byte count in getdents64 buffer for recursion depth d.
-fn set_d_nr(b:int, d:int, v:int) -> int = bslice_put_u64_le_ret(b, 48496 + d * 8, v);
+fn set_d_nr(b:int, d:int, v:int) -> int = buf_set_u64(b, 48496 + d * 8, v);
 
 /// Iterate step recursively traversing directory entries via getdents64.
 effect(openat, read, close) fn step_dir_walk(b:int, i:int) -> int =
@@ -1118,11 +1118,11 @@ effect(openat, read, write, close, proc, exit_group) fn run_impact_query(b:int, 
   is_valid_sym(b, 11008) == 0 ? send_error(b, 1, 180, 6, 248, 19) :
   file_size_rel(b, 10752) < 0 ? send_tool_text(b, 395359, 14, 1) :
   file_size_rel(b, 395264) < 0 ? send_tool_text(b, 395303, 55, 1) :
-  let z0 = bslice_put_u64_le_ret(b, 10272, b + 395264) in
-  let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, b + 10752) : 0 in
-  let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 16, b + 11008) : 0 in
-  let z3 = z2 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 24, b + 395296) : 0 in
-  let z4 = z3 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 32, 0) : 0 in
+  let z0 = buf_set_u64(b, 10272, b + 395264) in
+  let z1 = z0 != 999999999 ? buf_set_u64(b, 10272 + 8, b + 10752) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_u64(b, 10272 + 16, b + 11008) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_u64(b, 10272 + 24, b + 395296) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_u64(b, 10272 + 32, 0) : 0 in
   let rc = z4 != 999999999 ? run_exec_argv(b, 395264) : (0 - 1) in
   send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
 
@@ -1137,18 +1137,18 @@ fn is_valid_store_path(b:int, off:int) -> int =
 /// Executes gs doctor directly without shell and returns MCP tool text.
 effect(openat, read, write, close, proc, exit_group) fn run_doctor_direct(b:int) -> int =
   file_size_rel(b, 395520) < 0 ? send_tool_text(b, 394316, 41, 0) :
-  let z0 = bslice_put_u64_le_ret(b, 10272, b + 395520) in
-  let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, b + 395548) : 0 in
-  let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 16, 0) : 0 in
+  let z0 = buf_set_u64(b, 10272, b + 395520) in
+  let z1 = z0 != 999999999 ? buf_set_u64(b, 10272 + 8, b + 395548) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_u64(b, 10272 + 16, 0) : 0 in
   let rc = z2 != 999999999 ? run_exec_argv(b, 395520) : (0 - 1) in
   send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
 
 /// Executes verification gate directly without shell and returns MCP text.
 effect(openat, read, write, close, proc, exit_group) fn run_verify_direct(b:int) -> int =
   file_size_rel(b, 395555) < 0 ? send_tool_text(b, 394259, 56, 0) :
-  let z0 = bslice_put_u64_le_ret(b, 10272, b + 395555) in
-  let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, b + 395582) : 0 in
-  let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 16, 0) : 0 in
+  let z0 = buf_set_u64(b, 10272, b + 395555) in
+  let z1 = z0 != 999999999 ? buf_set_u64(b, 10272 + 8, b + 395582) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_u64(b, 10272 + 16, 0) : 0 in
   let rc = z2 != 999999999 ? run_exec_argv(b, 395555) : (0 - 1) in
   send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
 
@@ -1165,12 +1165,12 @@ effect(openat, read, write, close, proc, exit_group) fn run_sym_query(b:int, av:
   tok == 0 ? send_error(b, 1, 180, 6, 215, 14) :
   is_valid_store_path(b, 11264) == 0 ? send_error(b, 1, 180, 6, 230, 17) :
   file_size_rel(b, 395588) < 0 ? send_tool_text(b, 395711, 61, 1) :
-  let z0 = bslice_put_u64_le_ret(b, 10272, b + 395588) in
-  let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, b + 395622) : 0 in
-  let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 16, b + 11264) : 0 in
-  let z3 = z2 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 24, b + 11008) : 0 in
-  let z4 = z3 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 32, b + 395296) : 0 in
-  let z5 = z4 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 40, 0) : 0 in
+  let z0 = buf_set_u64(b, 10272, b + 395588) in
+  let z1 = z0 != 999999999 ? buf_set_u64(b, 10272 + 8, b + 395622) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_u64(b, 10272 + 16, b + 11264) : 0 in
+  let z3 = z2 != 999999999 ? buf_set_u64(b, 10272 + 24, b + 11008) : 0 in
+  let z4 = z3 != 999999999 ? buf_set_u64(b, 10272 + 32, b + 395296) : 0 in
+  let z5 = z4 != 999999999 ? buf_set_u64(b, 10272 + 40, 0) : 0 in
   let rc = z5 != 999999999 ? run_exec_argv(b, 395588) : (0 - 1) in
   send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
 
@@ -1183,16 +1183,16 @@ effect(openat, read, write, close, proc, exit_group) fn run_spec_direct(b:int, a
   let fok = fv >= 0 ? ext_jstr(b, fv, 11008, 128) : 1 in
   let is_j = (fok != 0 && gmsw16_s_eq(b, 11008, 396152) == 1) ? 1 : 0 in
   let is_c = (fok != 0 && gmsw16_s_eq(b, 11008, 396157) == 1) ? 1 : 0 in
-  let z0 = bslice_put_u64_le_ret(b, 10272, b + 396100) in
-  let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, is_j == 1 ? (b + 396130) : (is_c == 1 ? (b + 396137) : 0)) : 0 in
-  let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 16, 0) : 0 in
+  let z0 = buf_set_u64(b, 10272, b + 396100) in
+  let z1 = z0 != 999999999 ? buf_set_u64(b, 10272 + 8, is_j == 1 ? (b + 396130) : (is_c == 1 ? (b + 396137) : 0)) : 0 in
+  let z2 = z1 != 999999999 ? buf_set_u64(b, 10272 + 16, 0) : 0 in
   let rc = z2 != 999999999 ? run_exec_argv(b, 396100) : (0 - 1) in
   send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0);
 
 /// Initializes pool bytes at b+396420 (76 B): ".gs-cache/cas/gs_land.elf | --txlog | --dry-run | --selftest | tx...".
-fn lnd_a(b:int) -> int = bslice_put_u64_le_ret(b, 396420, 7521962881231054638)+bslice_put_u64_le_ret(b, 396428, 8315667409564544869)+bslice_put_u64_le_ret(b, 396436, 7810700137627479135)+st8(b,396444,102)+st8(b,396445,0)+bslice_put_u64_le_ret(b, 396446, 29114434269228333)+bslice_put_u64_le_ret(b, 396454, 8462876649416043821)+st8(b,396462,110)+st8(b,396463,0)+bslice_put_u64_le_ret(b, 396464, 7310580710873705773)+st8(b,396472,115)+st8(b,396473,116)+st8(b,396474,0)+st8(b,396475,116)+st8(b,396476,120)+st8(b,396477,108)+st8(b,396478,111)+st8(b,396479,103)+st8(b,396480,0)+st8(b,396481,109)+st8(b,396482,111)+st8(b,396483,100)+st8(b,396484,101)+st8(b,396485,0)+bslice_put_u64_le_ret(b, 396486, 8391162081330357619)+st8(b,396494,0)+st8(b,396495,97);
+fn lnd_a(b:int) -> int = buf_set_u64(b, 396420, 7521962881231054638)+buf_set_u64(b, 396428, 8315667409564544869)+buf_set_u64(b, 396436, 7810700137627479135)+st8(b,396444,102)+st8(b,396445,0)+buf_set_u64(b, 396446, 29114434269228333)+buf_set_u64(b, 396454, 8462876649416043821)+st8(b,396462,110)+st8(b,396463,0)+buf_set_u64(b, 396464, 7310580710873705773)+st8(b,396472,115)+st8(b,396473,116)+st8(b,396474,0)+st8(b,396475,116)+st8(b,396476,120)+st8(b,396477,108)+st8(b,396478,111)+st8(b,396479,103)+st8(b,396480,0)+st8(b,396481,109)+st8(b,396482,111)+st8(b,396483,100)+st8(b,396484,101)+st8(b,396485,0)+buf_set_u64(b, 396486, 8391162081330357619)+st8(b,396494,0)+st8(b,396495,97);
 /// Initializes pool bytes at b+396496 (146 B): "pply | E_LAND_MISSING: build .gs-cache/cas/gs_land.elf | E_LAND_U...".
-fn lnd_b(b:int) -> int = st8(b,396496,112)+st8(b,396497,112)+st8(b,396498,108)+st8(b,396499,121)+st8(b,396500,0)+bslice_put_u64_le_ret(b, 396501, 5575249966601625413)+bslice_put_u64_le_ret(b, 396509, 2322246959426130761)+bslice_put_u64_le_ret(b, 396517, 7434915650522936674)+bslice_put_u64_le_ret(b, 396525, 3415250668475329907)+bslice_put_u64_le_ret(b, 396533, 7809087165898645859)+bslice_put_u64_le_ret(b, 396541, 28829629450317409)+bslice_put_u64_le_ret(b, 396549, 6151710718905048901)+bslice_put_u64_le_ret(b, 396557, 8679597816492278099)+bslice_put_u64_le_ret(b, 396565, 8462656715650199404)+bslice_put_u64_le_ret(b, 396573, 8245853562327102057)+bslice_put_u64_le_ret(b, 396581, 7310254125838462240)+bslice_put_u64_le_ret(b, 396589, 11668513017325164)+bslice_put_u64_le_ret(b, 396597, 5281668301935173445)+bslice_put_u64_le_ret(b, 396605, 4199412366864310084)+bslice_put_u64_le_ret(b, 396613, 8532478930809352736)+bslice_put_u64_le_ret(b, 396621, 8079569221898674277)+bslice_put_u64_le_ret(b, 396629, 8462656715650266209)+st8(b,396637,105)+st8(b,396638,114)+st8(b,396639,101)+st8(b,396640,100)+st8(b,396641,0);
+fn lnd_b(b:int) -> int = st8(b,396496,112)+st8(b,396497,112)+st8(b,396498,108)+st8(b,396499,121)+st8(b,396500,0)+buf_set_u64(b, 396501, 5575249966601625413)+buf_set_u64(b, 396509, 2322246959426130761)+buf_set_u64(b, 396517, 7434915650522936674)+buf_set_u64(b, 396525, 3415250668475329907)+buf_set_u64(b, 396533, 7809087165898645859)+buf_set_u64(b, 396541, 28829629450317409)+buf_set_u64(b, 396549, 6151710718905048901)+buf_set_u64(b, 396557, 8679597816492278099)+buf_set_u64(b, 396565, 8462656715650199404)+buf_set_u64(b, 396573, 8245853562327102057)+buf_set_u64(b, 396581, 7310254125838462240)+buf_set_u64(b, 396589, 11668513017325164)+buf_set_u64(b, 396597, 5281668301935173445)+buf_set_u64(b, 396605, 4199412366864310084)+buf_set_u64(b, 396613, 8532478930809352736)+buf_set_u64(b, 396621, 8079569221898674277)+buf_set_u64(b, 396629, 8462656715650266209)+st8(b,396637,105)+st8(b,396638,114)+st8(b,396639,101)+st8(b,396640,100)+st8(b,396641,0);
 /// Initializes land-tool string pool in arena buffer b.
 fn init_land_pool(b:int) -> int = lnd_a(b)+lnd_b(b);
 
@@ -1205,9 +1205,9 @@ effect(openat, read, write, close, proc, exit_group) fn run_land_direct(b:int, a
   let is_st = (mok != 0 && gmsw16_s_eq(b, 11008, 396486) == 1) ? 1 : 0 in
   let is_ap = (mok != 0 && gmsw16_s_eq(b, 11008, 396495) == 1) ? 1 : 0 in
   is_st == 1 ? (
-    let z0 = bslice_put_u64_le_ret(b, 10272, b + 396420) in
-    let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, b + 396464) : 0 in
-    let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 16, 0) : 0 in
+    let z0 = buf_set_u64(b, 10272, b + 396420) in
+    let z1 = z0 != 999999999 ? buf_set_u64(b, 10272 + 8, b + 396464) : 0 in
+    let z2 = z1 != 999999999 ? buf_set_u64(b, 10272 + 16, 0) : 0 in
     let rc = z2 != 999999999 ? run_exec_argv(b, 396420) : (0 - 1) in
     send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0)
   ) : (
@@ -1216,39 +1216,39 @@ effect(openat, read, write, close, proc, exit_group) fn run_land_direct(b:int, a
     let tok = tv >= 0 ? ext_jstr(b, tv, 10752, 256) : 0 in
     tok == 0 ? send_tool_text(b, 396549, 47, 1) :
     is_valid_store_path(b, 10752) == 0 ? send_tool_text(b, 396597, 44, 1) :
-    let z0 = bslice_put_u64_le_ret(b, 10272, b + 396420) in
-    let z1 = z0 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 8, b + 396446) : 0 in
-    let z2 = z1 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 16, b + 10752) : 0 in
-    let z3 = z2 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 24, is_ap == 1 ? 0 : (b + 396454)) : 0 in
-    let z4 = z3 != 999999999 ? bslice_put_u64_le_ret(b, 10272 + 32, 0) : 0 in
+    let z0 = buf_set_u64(b, 10272, b + 396420) in
+    let z1 = z0 != 999999999 ? buf_set_u64(b, 10272 + 8, b + 396446) : 0 in
+    let z2 = z1 != 999999999 ? buf_set_u64(b, 10272 + 16, b + 10752) : 0 in
+    let z3 = z2 != 999999999 ? buf_set_u64(b, 10272 + 24, is_ap == 1 ? 0 : (b + 396454)) : 0 in
+    let z4 = z3 != 999999999 ? buf_set_u64(b, 10272 + 32, 0) : 0 in
     let rc = z4 != 999999999 ? run_exec_argv(b, 396420) : (0 - 1) in
     send_tool_text(b, 180224, ls(b, 53), rc != 0 ? 1 : 0)
   );
 
 /// Initializes pool bytes at b+396660 (83 B): "bootstrap/gs-seed.x86_64.elf | --det-compile | .gs-cache/cas/mcp_...".
-fn brt_a(b:int)->int=bslice_put_u64_le_ret(b, 396660, 7021802808247545698)+bslice_put_u64_le_ret(b, 396668, 7306372609525362544)+bslice_put_u64_le_ret(b, 396676, 3762299225194901092)+st8(b,396684,46)+st8(b,396685,101)+st8(b,396686,108)+st8(b,396687,102)+st8(b,396688,0)+bslice_put_u64_le_ret(b, 396689, 8026308938844876077)+st8(b,396697,109)+st8(b,396698,112)+st8(b,396699,105)+st8(b,396700,108)+st8(b,396701,101)+st8(b,396702,0)+bslice_put_u64_le_ret(b, 396703, 7521962881231054638)+bslice_put_u64_le_ret(b, 396711, 7164434754817961829)+bslice_put_u64_le_ret(b, 396719, 3342916023612497776)+st8(b,396727,101)+st8(b,396728,108)+st8(b,396729,102)+st8(b,396730,0)+bslice_put_u64_le_ret(b, 396731, 8030878204395662637)+st8(b,396739,108)+st8(b,396740,97)+st8(b,396741,116)+st8(b,396742,101);
+fn brt_a(b:int)->int=buf_set_u64(b, 396660, 7021802808247545698)+buf_set_u64(b, 396668, 7306372609525362544)+buf_set_u64(b, 396676, 3762299225194901092)+st8(b,396684,46)+st8(b,396685,101)+st8(b,396686,108)+st8(b,396687,102)+st8(b,396688,0)+buf_set_u64(b, 396689, 8026308938844876077)+st8(b,396697,109)+st8(b,396698,112)+st8(b,396699,105)+st8(b,396700,108)+st8(b,396701,101)+st8(b,396702,0)+buf_set_u64(b, 396703, 7521962881231054638)+buf_set_u64(b, 396711, 7164434754817961829)+buf_set_u64(b, 396719, 3342916023612497776)+st8(b,396727,101)+st8(b,396728,108)+st8(b,396729,102)+st8(b,396730,0)+buf_set_u64(b, 396731, 8030878204395662637)+st8(b,396739,108)+st8(b,396740,97)+st8(b,396741,116)+st8(b,396742,101);
 /// Initializes pool bytes at b+396743 (96 B): "--cli | --regions | --scalars | 0 | E_BUILD_USAGE: valid file req...".
-fn brt_b(b:int)->int=st8(b,396743,0)+st8(b,396744,45)+st8(b,396745,45)+st8(b,396746,99)+st8(b,396747,108)+st8(b,396748,105)+st8(b,396749,0)+bslice_put_u64_le_ret(b, 396750, 7957694959391485229)+st8(b,396758,115)+st8(b,396759,0)+bslice_put_u64_le_ret(b, 396760, 8241987958600838445)+st8(b,396768,115)+st8(b,396769,0)+st8(b,396770,48)+st8(b,396771,0)+bslice_put_u64_le_ret(b, 396772, 6864695609866215237)+bslice_put_u64_le_ret(b, 396780, 8511867364952855381)+bslice_put_u64_le_ret(b, 396788, 7811887317960453217)+bslice_put_u64_le_ret(b, 396796, 8244249722772136037)+st8(b,396804,101)+st8(b,396805,100)+st8(b,396806,0)+bslice_put_u64_le_ret(b, 396807, 5281982728019009349)+bslice_put_u64_le_ret(b, 396815, 7142773086940123987)+bslice_put_u64_le_ret(b, 396823, 7811904092962057313)+bslice_put_u64_le_ret(b, 396831, 32778032530202724);
+fn brt_b(b:int)->int=st8(b,396743,0)+st8(b,396744,45)+st8(b,396745,45)+st8(b,396746,99)+st8(b,396747,108)+st8(b,396748,105)+st8(b,396749,0)+buf_set_u64(b, 396750, 7957694959391485229)+st8(b,396758,115)+st8(b,396759,0)+buf_set_u64(b, 396760, 8241987958600838445)+st8(b,396768,115)+st8(b,396769,0)+st8(b,396770,48)+st8(b,396771,0)+buf_set_u64(b, 396772, 6864695609866215237)+buf_set_u64(b, 396780, 8511867364952855381)+buf_set_u64(b, 396788, 7811887317960453217)+buf_set_u64(b, 396796, 8244249722772136037)+st8(b,396804,101)+st8(b,396805,100)+st8(b,396806,0)+buf_set_u64(b, 396807, 5281982728019009349)+buf_set_u64(b, 396815, 7142773086940123987)+buf_set_u64(b, 396823, 7811904092962057313)+buf_set_u64(b, 396831, 32778032530202724);
 /// Initializes build/run/test command string pool in arena buffer b.
 fn init_brt_pool(b:int)->int=brt_a(b)+brt_b(b);
 /// Executes gs build directly without shell and returns MCP tool text.
-effect(openat,read,write,close,proc,exit_group) fn run_build_direct(b:int,av:int,alen:int)->int=let zf=st8(b,10752,0) in let fv=(zf!=999999999&&av>=0&&ld8(b,av)==123)?find_key(b,av,alen,371,4):(0-1) in let fok=fv>=0?ext_jstr(b,fv,10752,256):0 in (fok==0||is_valid_qfile(b,10752)==0)?send_tool_text(b,396772,34,1):let z0=bslice_put_u64_le_ret(b, 10272, b+396660)+bslice_put_u64_le_ret(b, 10280, b+396689)+bslice_put_u64_le_ret(b, 10288, b+10752)+bslice_put_u64_le_ret(b, 10296, b+396703)+bslice_put_u64_le_ret(b, 10304, b+396731)+bslice_put_u64_le_ret(b, 10312, b+396744)+bslice_put_u64_le_ret(b, 10320, b+396750)+bslice_put_u64_le_ret(b, 10328, b+396770)+bslice_put_u64_le_ret(b, 10336, b+396760)+bslice_put_u64_le_ret(b, 10344, b+396770)+bslice_put_u64_le_ret(b, 10352, 0) in let rc=z0!=999999999?run_exec_argv(b,396660):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
+effect(openat,read,write,close,proc,exit_group) fn run_build_direct(b:int,av:int,alen:int)->int=let zf=st8(b,10752,0) in let fv=(zf!=999999999&&av>=0&&ld8(b,av)==123)?find_key(b,av,alen,371,4):(0-1) in let fok=fv>=0?ext_jstr(b,fv,10752,256):0 in (fok==0||is_valid_qfile(b,10752)==0)?send_tool_text(b,396772,34,1):let z0=buf_set_u64(b, 10272, b+396660)+buf_set_u64(b, 10280, b+396689)+buf_set_u64(b, 10288, b+10752)+buf_set_u64(b, 10296, b+396703)+buf_set_u64(b, 10304, b+396731)+buf_set_u64(b, 10312, b+396744)+buf_set_u64(b, 10320, b+396750)+buf_set_u64(b, 10328, b+396770)+buf_set_u64(b, 10336, b+396760)+buf_set_u64(b, 10344, b+396770)+buf_set_u64(b, 10352, 0) in let rc=z0!=999999999?run_exec_argv(b,396660):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
 /// Executes gs run directly without shell and returns MCP tool text.
-effect(openat,read,write,close,proc,exit_group) fn run_run_direct(b:int)->int=file_size_rel(b,396703)<0?send_tool_text(b,396807,31,1):let z0=bslice_put_u64_le_ret(b, 10272, b+396703)+bslice_put_u64_le_ret(b, 10280, 0) in let rc=z0!=999999999?run_exec_argv(b,396703):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
+effect(openat,read,write,close,proc,exit_group) fn run_run_direct(b:int)->int=file_size_rel(b,396703)<0?send_tool_text(b,396807,31,1):let z0=buf_set_u64(b, 10272, b+396703)+buf_set_u64(b, 10280, 0) in let rc=z0!=999999999?run_exec_argv(b,396703):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
 /// Executes gs test directly without shell and returns MCP tool text.
-effect(openat,read,write,close,proc,exit_group) fn run_test_direct(b:int)->int=let z0=bslice_put_u64_le_ret(b, 10272, b+396420)+bslice_put_u64_le_ret(b, 10280, b+396464)+bslice_put_u64_le_ret(b, 10288, 0) in let rc=z0!=999999999?run_exec_argv(b,396420):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
+effect(openat,read,write,close,proc,exit_group) fn run_test_direct(b:int)->int=let z0=buf_set_u64(b, 10272, b+396420)+buf_set_u64(b, 10280, b+396464)+buf_set_u64(b, 10288, 0) in let rc=z0!=999999999?run_exec_argv(b,396420):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
 
 /// Initializes pool bytes at b+396848 (35 B): "sym_commit | commit | --base | base | NONE".
-fn smc_a(b:int)->int=bslice_put_u64_le_ret(b, 396848, 7885080995189062003)+bslice_put_u64_le_ret(b, 396856, 7596848471613666409)+bslice_put_u64_le_ret(b, 396864, 7310293694445060212)+bslice_put_u64_le_ret(b, 396872, 5714505412907196928)+st8(b,396880,78)+st8(b,396881,69)+st8(b,396882,0);
+fn smc_a(b:int)->int=buf_set_u64(b, 396848, 7885080995189062003)+buf_set_u64(b, 396856, 7596848471613666409)+buf_set_u64(b, 396864, 7310293694445060212)+buf_set_u64(b, 396872, 5714505412907196928)+st8(b,396880,78)+st8(b,396881,69)+st8(b,396882,0);
 /// Checks availability of symstore commit binary for direct execution.
-effect(openat,read,write,close,proc,exit_group) fn smc_exec(b:int)->int=file_size_rel(b,395588)<0?send_tool_text(b,395711,61,1):let z0=bslice_put_u64_le_ret(b, 10272, b+395588)+bslice_put_u64_le_ret(b, 10280, b+396859)+bslice_put_u64_le_ret(b, 10288, b+11264)+bslice_put_u64_le_ret(b, 10296, b+11008)+bslice_put_u64_le_ret(b, 10304, b+10752)+bslice_put_u64_le_ret(b, 10312, b+396866)+bslice_put_u64_le_ret(b, 10320, b+397000)+bslice_put_u64_le_ret(b, 10328, 0) in let rc=z0!=999999999?run_exec_argv(b,395588):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
+effect(openat,read,write,close,proc,exit_group) fn smc_exec(b:int)->int=file_size_rel(b,395588)<0?send_tool_text(b,395711,61,1):let z0=buf_set_u64(b, 10272, b+395588)+buf_set_u64(b, 10280, b+396859)+buf_set_u64(b, 10288, b+11264)+buf_set_u64(b, 10296, b+11008)+buf_set_u64(b, 10304, b+10752)+buf_set_u64(b, 10312, b+396866)+buf_set_u64(b, 10320, b+397000)+buf_set_u64(b, 10328, 0) in let rc=z0!=999999999?run_exec_argv(b,395588):(0-1) in send_tool_text(b,180224,ls(b,53),rc!=0?1:0);
 /// Executes symstore commit directly without shell and returns MCP text.
 effect(openat,read,write,close,proc,exit_group) fn run_sym_commit(b:int,av:int,alen:int)->int=(av<0||ld8(b,av)!=123)?send_error(b,1,180,6,215,14):let sv=find_key(b,av,alen,376,6) in let sok=sv>=0?ext_jstr(b,sv,11008,128):0 in (sok==0||is_valid_sym(b,11008)==0)?send_error(b,1,180,6,248,19):let fv=find_key(b,av,alen,371,4) in let fok=fv>=0?ext_jstr(b,fv,10752,256):0 in (fok==0||is_valid_store_path(b,10752)==0)?send_error(b,1,180,6,230,17):let c0=copy_str(b,11264,395628,128)+copy_str(b,397000,396878,128) in let tv=c0!=999999999?find_key(b,av,alen,395638,5):(0-1) in let tok=tv>=0?ext_jstr(b,tv,11264,128):1 in (tok==0||is_valid_store_path(b,11264)==0)?send_error(b,1,180,6,230,17):let bv=find_key(b,av,alen,396873,4) in let bok=bv>=0?ext_jstr(b,bv,397000,128):1 in bok==0?send_error(b,1,180,6,215,14):smc_exec(b);
 
 /// Initializes pool bytes at b+397136 (39 B): "gsd_status | gsd_sock | .gs-cache/gsd.sock".
-fn gsd_p1(b:int)->int=bslice_put_u64_le_ret(b, 397136, 8386112020011053927)+st8(b,397144,117)+st8(b,397145,115)+st8(b,397146,0)+bslice_put_u64_le_ret(b, 397147, 7738151126064984935)+st8(b,397155,0)+bslice_put_u64_le_ret(b, 397156, 7521962881231054638)+bslice_put_u64_le_ret(b, 397164, 8030813569499475813)+st8(b,397172,99)+st8(b,397173,107)+st8(b,397174,0);
+fn gsd_p1(b:int)->int=buf_set_u64(b, 397136, 8386112020011053927)+st8(b,397144,117)+st8(b,397145,115)+st8(b,397146,0)+buf_set_u64(b, 397147, 7738151126064984935)+st8(b,397155,0)+buf_set_u64(b, 397156, 7521962881231054638)+buf_set_u64(b, 397164, 8030813569499475813)+st8(b,397172,99)+st8(b,397173,107)+st8(b,397174,0);
 /// Initializes pool bytes at b+397175 (108 B): "{\"transport\":\"gsd_sock\",\"sock\":\" | \",\"active\":true,\"fa...".
-fn gsd_p2(b:int)->int=bslice_put_u64_le_ret(b, 397175, 8102941519380750971)+bslice_put_u64_le_ret(b, 397183, 8315652870044414575)+bslice_put_u64_le_ret(b, 397191, 3180222361692757860)+bslice_put_u64_le_ret(b, 397199, 2466321590563861282)+st8(b,397207,0)+bslice_put_u64_le_ret(b, 397208, 8532478939210329122)+bslice_put_u64_le_ret(b, 397216, 3199092244753293925)+bslice_put_u64_le_ret(b, 397224, 7161113100310111778)+bslice_put_u64_le_ret(b, 397232, 7310021023967617643)+st8(b,397240,99)+st8(b,397241,116)+st8(b,397242,34)+st8(b,397243,125)+st8(b,397244,0)+bslice_put_u64_le_ret(b, 397245, 8532478939210329122)+bslice_put_u64_le_ret(b, 397253, 7310305785735160421)+bslice_put_u64_le_ret(b, 397261, 7017290382143005228)+bslice_put_u64_le_ret(b, 397269, 8244230691045403491)+st8(b,397277,101)+st8(b,397278,99)+st8(b,397279,116)+st8(b,397280,34)+st8(b,397281,125)+st8(b,397282,0);
+fn gsd_p2(b:int)->int=buf_set_u64(b, 397175, 8102941519380750971)+buf_set_u64(b, 397183, 8315652870044414575)+buf_set_u64(b, 397191, 3180222361692757860)+buf_set_u64(b, 397199, 2466321590563861282)+st8(b,397207,0)+buf_set_u64(b, 397208, 8532478939210329122)+buf_set_u64(b, 397216, 3199092244753293925)+buf_set_u64(b, 397224, 7161113100310111778)+buf_set_u64(b, 397232, 7310021023967617643)+st8(b,397240,99)+st8(b,397241,116)+st8(b,397242,34)+st8(b,397243,125)+st8(b,397244,0)+buf_set_u64(b, 397245, 8532478939210329122)+buf_set_u64(b, 397253, 7310305785735160421)+buf_set_u64(b, 397261, 7017290382143005228)+buf_set_u64(b, 397269, 8244230691045403491)+st8(b,397277,101)+st8(b,397278,99)+st8(b,397279,116)+st8(b,397280,34)+st8(b,397281,125)+st8(b,397282,0);
 /// Initializes gsd daemon socket/status string pool in arena buffer b.
 fn init_gsd_pool(b:int)->int=gsd_p1(b)+gsd_p2(b);
 /// Resolves gsd Unix socket path from args or default location.
@@ -1268,14 +1268,14 @@ fn gsd_resolve_status_sock(b:int,av:int,alen:int)->int=let sv=(av>=0&&ld8(b,av)=
 /// Iterate step reading 32-byte gsd health response frame.
 effect(read) fn gsd_rx32_step(b:int,i:int)->int=let done=ld8(b,403160) in let got=ld8(b,403161) in (done==1||got>=32)?b:(let fd=ld8(b,403168)|(ld8(b,403169)<<8)|(ld8(b,403170)<<16)|(ld8(b,403171)<<24)|(ld8(b,403172)<<32)|(ld8(b,403173)<<40)|(ld8(b,403174)<<48)|(ld8(b,403175)<<56) in let n=sys_read(fd,b+403032+got,32-got) in n<=0?(let u=st8(b,403160,1) in u!=999999999?b:b):(let u=st8(b,403161,got+n) in u!=999999999?b:b));
 /// Performs GHB3 health probe over Unix/TCP socket to gsd daemon.
-effect(openat, net_tcp, read, write, close, proc) fn gsd_probe_ghb3(b:int)->int=let slen=slen(b,397320,128) in let sret=gsd1_build_sun(b,slen) in sret<0?0:(let _kp=gsd_wr_key_path(b) in let kfd=sys_openat(0-100,b+403080+(_kp&0),655360,0) in kfd<0?0:(let kn=sys_read(kfd,b+403064,8) in let _kc=sys_close(kfd) in kn!=8?(0+(_kc&0)):(let key=ld8(b,403064)|(ld8(b,403065)<<8)|(ld8(b,403066)<<16)|(ld8(b,403067)<<24)|(ld8(b,403068)<<32)|(ld8(b,403069)<<40)|(ld8(b,403070)<<48)|(ld8(b,403071)<<56) in let fd=sys_socket(1,1,0) in fd<0?0:(let cr=sys_connect(fd,b+397736,2+slen+1) in cr!=0?(let _cl=sys_close(fd) in 0+(_cl&0)):(let term=1 in let kep=1 in let meta=1|(kep<<16) in let tag=gsd_auth_tag(key,term^kep,meta) in let w0=bslice_put_u64_le_ret(b, 403000, 1212697417)+bslice_put_u64_le_ret(b, 403008, meta)+bslice_put_u64_le_ret(b, 403016, term)+bslice_put_u64_le_ret(b, 403024, tag) in let wn=sys_write(fd,b+403000+(w0&0),32) in wn!=32?(let _cl=sys_close(fd) in 0+(_cl&0)):(let r0=st8(b,403160,0)+st8(b,403161,0)+bslice_put_u64_le_ret(b, 403168, fd) in let _ri=r0!=999999999?iterate(gsd_rx32_step,32,b):b in let got=ld8(b,403161) in let _cl=sys_close(fd) in got!=32?(0+(_cl&0)):(let amagic=ld8(b,403032)|(ld8(b,403033)<<8)|(ld8(b,403034)<<16)|(ld8(b,403035)<<24)|(ld8(b,403036)<<32)|(ld8(b,403037)<<40)|(ld8(b,403038)<<48)|(ld8(b,403039)<<56) in let aseq=ld8(b,403040)|(ld8(b,403041)<<8)|(ld8(b,403042)<<16)|(ld8(b,403043)<<24)|(ld8(b,403044)<<32)|(ld8(b,403045)<<40)|(ld8(b,403046)<<48)|(ld8(b,403047)<<56) in let ath=ld8(b,403048)|(ld8(b,403049)<<8)|(ld8(b,403050)<<16)|(ld8(b,403051)<<24)|(ld8(b,403052)<<32)|(ld8(b,403053)<<40)|(ld8(b,403054)<<48)|(ld8(b,403055)<<56) in let atag=ld8(b,403056)|(ld8(b,403057)<<8)|(ld8(b,403058)<<16)|(ld8(b,403059)<<24)|(ld8(b,403060)<<32)|(ld8(b,403061)<<40)|(ld8(b,403062)<<48)|(ld8(b,403063)<<56) in let exp=gsd_auth_tag(key,term^kep,aseq^ath) in (amagic==1212697417&&atag==exp)?(1+(_cl&0)):(0+(_cl&0)))))))));
+effect(openat, net_tcp, read, write, close, proc) fn gsd_probe_ghb3(b:int)->int=let slen=slen(b,397320,128) in let sret=gsd1_build_sun(b,slen) in sret<0?0:(let _kp=gsd_wr_key_path(b) in let kfd=sys_openat(0-100,b+403080+(_kp&0),655360,0) in kfd<0?0:(let kn=sys_read(kfd,b+403064,8) in let _kc=sys_close(kfd) in kn!=8?(0+(_kc&0)):(let key=ld8(b,403064)|(ld8(b,403065)<<8)|(ld8(b,403066)<<16)|(ld8(b,403067)<<24)|(ld8(b,403068)<<32)|(ld8(b,403069)<<40)|(ld8(b,403070)<<48)|(ld8(b,403071)<<56) in let fd=sys_socket(1,1,0) in fd<0?0:(let cr=sys_connect(fd,b+397736,2+slen+1) in cr!=0?(let _cl=sys_close(fd) in 0+(_cl&0)):(let term=1 in let kep=1 in let meta=1|(kep<<16) in let tag=gsd_auth_tag(key,term^kep,meta) in let w0=buf_set_u64(b, 403000, 1212697417)+buf_set_u64(b, 403008, meta)+buf_set_u64(b, 403016, term)+buf_set_u64(b, 403024, tag) in let wn=sys_write(fd,b+403000+(w0&0),32) in wn!=32?(let _cl=sys_close(fd) in 0+(_cl&0)):(let r0=st8(b,403160,0)+st8(b,403161,0)+buf_set_u64(b, 403168, fd) in let _ri=r0!=999999999?iterate(gsd_rx32_step,32,b):b in let got=ld8(b,403161) in let _cl=sys_close(fd) in got!=32?(0+(_cl&0)):(let amagic=ld8(b,403032)|(ld8(b,403033)<<8)|(ld8(b,403034)<<16)|(ld8(b,403035)<<24)|(ld8(b,403036)<<32)|(ld8(b,403037)<<40)|(ld8(b,403038)<<48)|(ld8(b,403039)<<56) in let aseq=ld8(b,403040)|(ld8(b,403041)<<8)|(ld8(b,403042)<<16)|(ld8(b,403043)<<24)|(ld8(b,403044)<<32)|(ld8(b,403045)<<40)|(ld8(b,403046)<<48)|(ld8(b,403047)<<56) in let ath=ld8(b,403048)|(ld8(b,403049)<<8)|(ld8(b,403050)<<16)|(ld8(b,403051)<<24)|(ld8(b,403052)<<32)|(ld8(b,403053)<<40)|(ld8(b,403054)<<48)|(ld8(b,403055)<<56) in let atag=ld8(b,403056)|(ld8(b,403057)<<8)|(ld8(b,403058)<<16)|(ld8(b,403059)<<24)|(ld8(b,403060)<<32)|(ld8(b,403061)<<40)|(ld8(b,403062)<<48)|(ld8(b,403063)<<56) in let exp=gsd_auth_tag(key,term^kep,aseq^ath) in (amagic==1212697417&&atag==exp)?(1+(_cl&0)):(0+(_cl&0)))))))));
 /// Executes gsd_status MCP tool returning socket/direct health state.
 effect(openat, net_tcp, read, write, close, proc) fn run_gsd_status(b:int,av:int,alen:int)->int=gsd_resolve_status_sock(b,av,alen)==0?send_error(b,1,180,6,230,17):let act=gsd_probe_ghb3(b) in let n0=32 in let n1=slen(b,397320,128) in let n2=act==1?36:37 in let c0=copy_str(b,12032,397175,64)+copy_str(b,12032+n0,397320,128)+copy_str(b,12032+n0+n1,act==1?397208:397245,64) in c0!=999999999?send_tool_text(b,12032,n0+n1+n2,0):send_error(b,1,180,6,215,14);
 
 /// Initializes pool bytes at b+402000 (54 B): "context | ?hole | eval | payload | frame | Malformed GSD1 frame".
-fn gsd1_p1(b:int)->int=bslice_put_u64_le_ret(b, 402000, 32783474438860643)+st8(b,402008,63)+st8(b,402009,104)+st8(b,402010,111)+st8(b,402011,108)+st8(b,402012,101)+st8(b,402013,0)+st8(b,402014,101)+st8(b,402015,118)+st8(b,402016,97)+st8(b,402017,108)+st8(b,402018,0)+bslice_put_u64_le_ret(b, 402019, 28254628860223856)+st8(b,402027,102)+st8(b,402028,114)+st8(b,402029,97)+st8(b,402030,109)+st8(b,402031,101)+st8(b,402032,0)+bslice_put_u64_le_ret(b, 402033, 7308623593077498189)+bslice_put_u64_le_ret(b, 402041, 7358935960648097892)+st8(b,402049,114)+st8(b,402050,97)+st8(b,402051,109)+st8(b,402052,101)+st8(b,402053,0);
+fn gsd1_p1(b:int)->int=buf_set_u64(b, 402000, 32783474438860643)+st8(b,402008,63)+st8(b,402009,104)+st8(b,402010,111)+st8(b,402011,108)+st8(b,402012,101)+st8(b,402013,0)+st8(b,402014,101)+st8(b,402015,118)+st8(b,402016,97)+st8(b,402017,108)+st8(b,402018,0)+buf_set_u64(b, 402019, 28254628860223856)+st8(b,402027,102)+st8(b,402028,114)+st8(b,402029,97)+st8(b,402030,109)+st8(b,402031,101)+st8(b,402032,0)+buf_set_u64(b, 402033, 7308623593077498189)+buf_set_u64(b, 402041, 7358935960648097892)+st8(b,402049,114)+st8(b,402050,97)+st8(b,402051,109)+st8(b,402052,101)+st8(b,402053,0);
 /// Initializes pool bytes at b+402054 (128 B): "{\"transport\":\"gsd_sock\",\"proto\":\"GSD1\",\"op\": | ,\"bytes...".
-fn gsd1_p2(b:int)->int=bslice_put_u64_le_ret(b, 402054, 8102941519380750971)+bslice_put_u64_le_ret(b, 402062, 8315652870044414575)+bslice_put_u64_le_ret(b, 402070, 3180222361692757860)+bslice_put_u64_le_ret(b, 402078, 4189033149284642850)+bslice_put_u64_le_ret(b, 402086, 2462380691259868962)+st8(b,402094,111)+st8(b,402095,112)+st8(b,402096,34)+st8(b,402097,58)+st8(b,402098,0)+bslice_put_u64_le_ret(b, 402099, 2482439370538361388)+st8(b,402107,58)+st8(b,402108,0)+bslice_put_u64_le_ret(b, 402109, 7311146993687011884)+bslice_put_u64_le_ret(b, 402117, 3199090019644357154)+bslice_put_u64_le_ret(b, 402125, 7161113100310111778)+bslice_put_u64_le_ret(b, 402133, 7310021023967617643)+st8(b,402141,99)+st8(b,402142,116)+st8(b,402143,34)+st8(b,402144,125)+st8(b,402145,0)+bslice_put_u64_le_ret(b, 402146, 7311146993687011884)+bslice_put_u64_le_ret(b, 402154, 2462454651370617378)+bslice_put_u64_le_ret(b, 402162, 7738135660106375526)+bslice_put_u64_le_ret(b, 402170, 7162256579379739170)+st8(b,402178,116)+st8(b,402179,34)+st8(b,402180,125)+st8(b,402181,0);
+fn gsd1_p2(b:int)->int=buf_set_u64(b, 402054, 8102941519380750971)+buf_set_u64(b, 402062, 8315652870044414575)+buf_set_u64(b, 402070, 3180222361692757860)+buf_set_u64(b, 402078, 4189033149284642850)+buf_set_u64(b, 402086, 2462380691259868962)+st8(b,402094,111)+st8(b,402095,112)+st8(b,402096,34)+st8(b,402097,58)+st8(b,402098,0)+buf_set_u64(b, 402099, 2482439370538361388)+st8(b,402107,58)+st8(b,402108,0)+buf_set_u64(b, 402109, 7311146993687011884)+buf_set_u64(b, 402117, 3199090019644357154)+buf_set_u64(b, 402125, 7161113100310111778)+buf_set_u64(b, 402133, 7310021023967617643)+st8(b,402141,99)+st8(b,402142,116)+st8(b,402143,34)+st8(b,402144,125)+st8(b,402145,0)+buf_set_u64(b, 402146, 7311146993687011884)+buf_set_u64(b, 402154, 2462454651370617378)+buf_set_u64(b, 402162, 7738135660106375526)+buf_set_u64(b, 402170, 7162256579379739170)+st8(b,402178,116)+st8(b,402179,34)+st8(b,402180,125)+st8(b,402181,0);
 /// Initializes GSD1 framed RPC string pool in arena buffer b.
 fn init_gsd1_pool(b:int)->int=gsd1_p1(b)+gsd1_p2(b);
 /// Iterate step zeroing a byte range inside GSD1 scratch struct.
@@ -1296,7 +1296,7 @@ fn gsd1_fmt_u(b:int,dst:int,v:int)->int=v>=100?st8(b,dst,48+(v/100)%10)+st8(b,ds
 fn gsd1_u_len(v:int)->int=v>=100?3:v>=10?2:1;
 
 /// Initializes pool bytes at b+402320 (43 B): "gsd_port | ,\"active\":true,\"fallback\":\"none\"}".
-fn gsd1_tcp_pool(b:int)->int=bslice_put_u64_le_ret(b, 402320, 8390891584172094311)+st8(b,402328,0)+bslice_put_u64_le_ret(b, 402329, 7311146993687011884)+bslice_put_u64_le_ret(b, 402337, 2462454651370617378)+bslice_put_u64_le_ret(b, 402345, 7738135660106375526)+bslice_put_u64_le_ret(b, 402353, 2478508594805488162)+st8(b,402361,125)+st8(b,402362,0);
+fn gsd1_tcp_pool(b:int)->int=buf_set_u64(b, 402320, 8390891584172094311)+st8(b,402328,0)+buf_set_u64(b, 402329, 7311146993687011884)+buf_set_u64(b, 402337, 2462454651370617378)+buf_set_u64(b, 402345, 7738135660106375526)+buf_set_u64(b, 402353, 2478508594805488162)+st8(b,402361,125)+st8(b,402362,0);
 /// Iterate step parsing ASCII decimal digits for GSD1 TCP port.
 fn gsd1_pstep(b:int,i:int)->int=ls(b,98)!=0?b:let ch=ld8(b,ls(b,97)) in (ch>=48&&ch<=57)?(let z=ss(b,96,ls(b,96)*10+(ch-48))+ss(b,97,ls(b,97)+1) in z!=999999999?b:b):(let z=ss(b,98,1) in z!=999999999?b:b);
 /// Parses validated TCP port integer from string at voff.
