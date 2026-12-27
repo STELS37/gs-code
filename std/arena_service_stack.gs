@@ -15,15 +15,6 @@ import "std/bits.gs"
 // === Inlined pure-arena/scalar leaf helpers (decoupled from consolidated std/* modules) ===
 /// TLS 1.3 handshake/record framing: tls record validate. params: (ctype: int, legacy_ver: int, rec_len: int, avail: int); returns `int` (pure/deterministic contract; check caller bounds).
 /// [HTTP core] std http svc check request. Params: (method_id, ver, target_len, hdr_count, hdr_bytes, has_cl, cl_count, cl_val, has_te, te_mode, max_body). Returns: int (negative/non-zero signals contract error).
-effect(mmap)
-/// Pure-GS helper `jw_obj_close`.
-fn jw_obj_close(sb:int) -> int = sb_push_byte(sb, 125);
-effect(mmap)
-/// Pure-GS helper `jw_comma`.
-fn jw_comma(sb:int) -> int = sb_push_byte(sb, 44);
-effect(mmap)
-/// Pure-GS helper `jw_obj_open`.
-fn jw_obj_open(sb:int) -> int = sb_push_byte(sb, 123);
 // === End inlined leaf helpers ===
 
 
