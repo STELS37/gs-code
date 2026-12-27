@@ -1270,11 +1270,6 @@ fn bslice_wal_chain_hash(prev:int, seq:int, tag:int) -> int =
   let h2 = (h1 ^ ((seq * 265443) & 2147483647)) & 2147483647 in
   (h2 + ((tag * 40503) & 2147483647)) & 2147483647;
 
-/// Writes NUL-terminated string s (max 4096 bytes) to file descriptor fd.
-effect(fs_rw) fn bslice_emit_cstr(fd:int, s:int) -> int =
-  let n = bslice_cstr_len(s, 4096) in
-  sys_write(fd, s, n);
-
 /// Step helper for NUL-terminated C-string equality (up to 64 bytes).
 effect(mmap) fn bslice_streq_c_step(ctx:int, i:int) -> int =
   let eq = buf_u64(ctx, 16) in
