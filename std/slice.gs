@@ -1051,3 +1051,40 @@ fn bslice_run_sh_simple(ctx:int, cmd:int) -> int =
   let argv = bslice_get_u64_le(ctx, 32) in
   let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
   bslice_run_ctx_simple(ctx + ua * 0);
+
+/// Read up to cap bytes from path into dst using bslice_read_all_fd scratch st.
+fn bslice_read_file(path:int, dst:int, cap:int, st:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? (0 - 1) :
+  let n = bslice_read_all_fd(fd, dst, cap, st) in
+  let c = sys_close(fd + n * 0) in
+  n + c * 0;
+
+/// Return 1 if path can be opened read-only with O_CLOEXEC, else 0.
+fn bslice_file_exists(path:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? 0 :
+  let c = sys_close(fd) in
+  1 + c * 0;
+
+/// Execute /bin/sh -c cmd using pre-populated bslice_run_ctx_full context.
+fn bslice_run_sh(ctx:int, cmd:int) -> int =
+  let pool = bslice_get_u64_le(ctx, 0) in
+  let argv = bslice_get_u64_le(ctx, 32) in
+  let ui = bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) in
+  let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 8) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
+  bslice_run_ctx_full(ctx + (ui + ua) * 0);
+
+/// Copy one byte from src (st+0) to dst (st+8) at offset i.
+fn bslice_cpy_step(acc:int, i:int, st:int) -> int =
+  let src = bslice_get_u64_le(st, 0) in
+  let dst = bslice_get_u64_le(st, 8) in
+  let w = buf_set_byte(dst, i, buf_byte(src, i)) in
+  acc + w * 0 + 1;
+
+/// Compare one byte of a (st+0) and b (st+8) at offset i; short-circuit on mismatch.
+fn bslice_eq_step(acc:int, i:int, st:int) -> int =
+  acc == 0 ? 0 :
+  let a = bslice_get_u64_le(st, 0) in
+  let b = bslice_get_u64_le(st, 8) in
+  buf_byte(a, i) == buf_byte(b, i) ? 1 : 0;

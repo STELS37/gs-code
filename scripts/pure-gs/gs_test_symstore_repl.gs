@@ -62,14 +62,6 @@ fn w21_d61411_emit_cstr(fd:int, s:int) -> int =
 
 /// Drains file descriptor fd into dst up to cap bytes and returns total read.
 
-/// Reads up to cap bytes from file path into dst and returns byte count.
-fn w23_gs_test_symstore_repl_d61411_read_file(path:int, dst:int, cap:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
-  fd < 0 ? (0 - 1) :
-  let n = bslice_read_all_fd(fd, dst, cap, st) in
-  let c = sys_close(fd + n * 0) in
-  n + c * 0;
-
 effect(proc, fs_ro, fs_rw, mmap)
 /// Executes the configured shell command via vfork/execve and captures output and status.
 /// Writes failure message msg and returns non-zero exit code rc.
@@ -305,7 +297,7 @@ fn main(argc_dummy:int) -> int =
   let ur = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 503) + bslice_put_u64_le(argv, 16, pool + 268) + bslice_put_u64_le(argv, 24, pool + 372) + bslice_put_u64_le(argv, 32, pool + 533) + bslice_put_u64_le(argv, 40, 0) in
   let rr = bslice_run_ctx_full(ctx + ur * 0) in
   let ok_reimp = rr == 0 && w21_d61411_has_tok(ctx, pool + 1039, 31) >= 0 ? 1 : 0 in
-  let blen = w23_gs_test_symstore_repl_d61411_read_file(pool + 372, b_buf, 65536, st) in
+  let blen = bslice_read_file(pool + 372, b_buf, 65536, st) in
   let flip = buf_set_byte(b_buf, 20, 88) in
   let wc = bslice_write_file(pool + 407 + flip * 0, b_buf, blen) in
   let uc2 = bslice_put_u64_le(argv, 0, pool + 82) + bslice_put_u64_le(argv, 8, pool + 503) + bslice_put_u64_le(argv, 16, pool + 301) + bslice_put_u64_le(argv, 24, pool + 407) + bslice_put_u64_le(argv, 32, 0) in

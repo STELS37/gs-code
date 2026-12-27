@@ -5,46 +5,11 @@ import "std/slice.gs"
 
 
 
-/// Sse2e find sub step (acc, i, st) -> int.
-fn sse2e_find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = bslice_get_u64_le(st, 0) in
-  let hlen = bslice_get_u64_le(st, 8) in
-  let ndl = bslice_get_u64_le(st, 16) in
-  let nlen = bslice_get_u64_le(st, 24) in
-  let off = bslice_get_u64_le(st, 32) in
-  let pos = bslice_get_u64_le(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = bslice_put_u64_le(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, pos + 1) in
-    acc + u * 0
-  );
-
 /// W23 gs test gs symstore e2e 63cc70 find sub (hay, hlen, ndl, nlen, st) -> int.
 
 effect(fs_rw, mmap) fn emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 65536) in
   sys_write(fd, s, n);
-
-/// Sse2e read all step (acc, i, st) -> int.
-fn sse2e_read_all_step(acc:int, i:int, st:int) -> int =
-  let done = bslice_get_u64_le(st, 0) in
-  done != 0 ? acc :
-  let fd = bslice_get_u64_le(st, 8) in
-  let dst = bslice_get_u64_le(st, 16) in
-  let cap = bslice_get_u64_le(st, 24) in
-  let rem = cap - acc in
-  rem <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
-  let chunk = rem > 8192 ? 8192 : rem in
-  let n = sys_read(fd, dst + acc, chunk) in
-  n <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
-  acc + n;
 
 /// Sse2e read all fd (fd, dst, cap, st) -> int.
 

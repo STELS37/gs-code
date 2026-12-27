@@ -6,30 +6,16 @@ import "std/slice.gs"
 
 
 
-/// Ssst cpy step (acc, i, st) -> int.
-fn ssst_cpy_step(acc:int, i:int, st:int) -> int =
-  let src = bslice_get_u64_le(st, 0) in
-  let dst = bslice_get_u64_le(st, 8) in
-  let w = buf_set_byte(dst, i, buf_byte(src, i)) in
-  acc + w * 0 + 1;
-
 /// Ssst mem cpy (dst, src, n, tmp) -> int.
 fn ssst_mem_cpy(dst:int, src:int, n:int, tmp:int) -> int =
   n <= 0 ? 0 :
   let u = bslice_put_u64_le(tmp, 0, src) + bslice_put_u64_le(tmp, 8, dst) in
-  iterate(ssst_cpy_step, n + u * 0, 0, tmp);
-
-/// Ssst eq step (acc, i, st) -> int.
-fn ssst_eq_step(acc:int, i:int, st:int) -> int =
-  acc == 0 ? 0 :
-  let a = bslice_get_u64_le(st, 0) in
-  let b = bslice_get_u64_le(st, 8) in
-  buf_byte(a, i) == buf_byte(b, i) ? 1 : 0;
+  iterate(bslice_cpy_step, n + u * 0, 0, tmp);
 
 /// Ssst mem eq (a, b, n, tmp) -> int.
 fn ssst_mem_eq(a:int, b:int, n:int, tmp:int) -> int =
   let u = bslice_put_u64_le(tmp, 0, a) + bslice_put_u64_le(tmp, 8, b) in
-  iterate(ssst_eq_step, n + u * 0, 1, tmp);
+  iterate(bslice_eq_step, n + u * 0, 1, tmp);
 
 /// W22 gs test gs symbol store 0ca9ec find sub (hay, hlen, ndl, nlen, st) -> int.
 
@@ -53,34 +39,11 @@ effect(fs_rw, mmap) fn emit_u64(fd:int, st:int, sz:int) -> int =
 
 /// Ssst read all fd (fd, dst, cap, st) -> int.
 
-/// W22 gs test gs symbol store 0ca9ec read file (path, dst, cap, st) -> int.
-fn w22_gs_test_gs_symbol_store_0ca9ec_read_file(path:int, dst:int, cap:int, st:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
-  fd < 0 ? (0 - 1) :
-  let n = bslice_read_all_fd(fd, dst, cap, st) in
-  let c = sys_close(fd + n * 0) in
-  n + c * 0;
-
 /// Ssst fail msg (msg, rc) -> int.
 
 /// Ssst has tok (ctx, tok, tlen) -> int.
 fn ssst_has_tok(ctx:int, tok:int, tlen:int) -> int =
   bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
-
-/// Ssst run sh (ctx, cmd) -> int.
-fn ssst_run_sh(ctx:int, cmd:int) -> int =
-  let pool = bslice_get_u64_le(ctx, 0) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let ui = bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) in
-  let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 8) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
-  bslice_run_ctx_full(ctx + (ui + ua) * 0);
-
-/// W22 gs test gs symbol store 0ca9ec file exists (path) -> int.
-fn w22_gs_test_gs_symbol_store_0ca9ec_file_exists(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
-  fd < 0 ? 0 :
-  let c = sys_close(fd) in
-  1 + c * 0;
 /// Ssst set b (p, off, v) -> int.
 fn ssst_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Ssst init c 0 (p) -> int.
@@ -351,7 +314,7 @@ fn main(argc_dummy:int) -> int =
   let out_b = mem + 20480 in
   let uc = bslice_put_u64_le(ctx, 0, pool) + bslice_put_u64_le(ctx, 8, st) + bslice_put_u64_le(ctx, 16, pfd) + bslice_put_u64_le(ctx, 24, wstat) + bslice_put_u64_le(ctx, 32, argv) + bslice_put_u64_le(ctx, 40, envp) + bslice_put_u64_le(ctx, 48, out_b) + bslice_put_u64_le(ctx, 56, 65536) + bslice_put_u64_le(ctx, 64, 0) + bslice_put_u64_le(ctx, 72, 0) + bslice_put_u64_le(ctx, 80, 0) + bslice_put_u64_le(ctx, 88, 0) in
   let ue = bslice_put_u64_le(envp, 0, pool + 11) + bslice_put_u64_le(envp, 8, 0) in
-  let rc = ssst_run_sh(ctx + (uc + ue) * 0, pool + 77) in
+  let rc = bslice_run_sh(ctx + (uc + ue) * 0, pool + 77) in
   let ok = ssst_has_tok(ctx, pool + 3554, 11) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 3714 + (rc + ok) * 0, 1) :
   let w = bslice_emit_cstr(1, pool + 3566 + (rc + ok) * 0) in
