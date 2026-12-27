@@ -8,7 +8,6 @@
 import "std/slice.gs"
 
 /// Reads an unsigned byte at offset i from buffer p masked to 0..255.
-fn w28_pqcpg_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Writes the low 8 bits of v at offset i in buffer p.
 fn w28_pqcpg_wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
 /// Loads the 64-bit state slot at index slot from state buffer st.
@@ -37,46 +36,46 @@ fn is_word(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >
 
 /// Copies a single byte from src at index i to dst at index i for iterate.
 fn copy_b_s(dst:int, i:int, src:int) -> int =
-  let u = w28_pqcpg_wb(dst, i, w28_pqcpg_ub(src, i)) in dst + (u & 0);
+  let u = w28_pqcpg_wb(dst, i, bslice_ub(src, i)) in dst + (u & 0);
 /// Copies n bytes from buffer src into buffer dst.
 fn w28_pqcpg_copy_b(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (iterate(copy_b_s, n, dst, src) & 0);
 
 // Token matchers (case-insensitive, word-bounded)
 /// Matches 3 bytes at p[i..i+2] case-insensitively against a, b, c.
-fn w28_pqcpg_m3(p:int, i:int, a:int, b:int, c:int) -> int = (lower(w28_pqcpg_ub(p, i)) == a && lower(w28_pqcpg_ub(p, i+1)) == b && lower(w28_pqcpg_ub(p, i+2)) == c) ? 1 : 0;
+fn w28_pqcpg_m3(p:int, i:int, a:int, b:int, c:int) -> int = (lower(bslice_ub(p, i)) == a && lower(bslice_ub(p, i+1)) == b && lower(bslice_ub(p, i+2)) == c) ? 1 : 0;
 /// Matches 4 bytes at p[i..i+3] case-insensitively against a..d.
-fn w28_pqcpg_m4(p:int, i:int, a:int, b:int, c:int, d:int) -> int = (w28_pqcpg_m3(p, i, a, b, c) == 1 && lower(w28_pqcpg_ub(p, i+3)) == d) ? 1 : 0;
+fn w28_pqcpg_m4(p:int, i:int, a:int, b:int, c:int, d:int) -> int = (w28_pqcpg_m3(p, i, a, b, c) == 1 && lower(bslice_ub(p, i+3)) == d) ? 1 : 0;
 /// Matches 5 bytes at p[i..i+4] case-insensitively against a..e.
-fn m5(p:int, i:int, a:int, b:int, c:int, d:int, e:int) -> int = (w28_pqcpg_m4(p, i, a, b, c, d) == 1 && lower(w28_pqcpg_ub(p, i+4)) == e) ? 1 : 0;
+fn m5(p:int, i:int, a:int, b:int, c:int, d:int, e:int) -> int = (w28_pqcpg_m4(p, i, a, b, c, d) == 1 && lower(bslice_ub(p, i+4)) == e) ? 1 : 0;
 /// Matches 6 bytes at p[i..i+5] case-insensitively against a..f.
-fn m6(p:int, i:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (m5(p, i, a, b, c, d, e) == 1 && lower(w28_pqcpg_ub(p, i+5)) == f) ? 1 : 0;
+fn m6(p:int, i:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (m5(p, i, a, b, c, d, e) == 1 && lower(bslice_ub(p, i+5)) == f) ? 1 : 0;
 
 // Check if (ML|SLH|FN)[-_ ]?DSA precedes position i (where "dsa" ends)
 /// Checks whether p[i..n] starts with a post-quantum DSA prefix (ml/slh/fn).
 fn is_pqc_dsa_prefix(p:int, i:int, n:int) -> int =
   // At i: check if starts with ml/slh/fn followed by optional -/_/space then dsa
   (i + 5 <= n && w28_pqcpg_m3(p, i, 109, 108, 100) == 1 && w28_pqcpg_m3(p, i+2, 100, 115, 97) == 1) ? 5 :
-  (i + 6 <= n && (w28_pqcpg_ub(p, i+2) == 45 || w28_pqcpg_ub(p, i+2) == 95 || w28_pqcpg_ub(p, i+2) == 32) &&
-   lower(w28_pqcpg_ub(p, i)) == 109 && lower(w28_pqcpg_ub(p, i+1)) == 108 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
-  (i + 5 <= n && lower(w28_pqcpg_ub(p, i)) == 102 && lower(w28_pqcpg_ub(p, i+1)) == 110 && w28_pqcpg_m3(p, i+2, 100, 115, 97) == 1) ? 5 :
-  (i + 6 <= n && (w28_pqcpg_ub(p, i+2) == 45 || w28_pqcpg_ub(p, i+2) == 95 || w28_pqcpg_ub(p, i+2) == 32) &&
-   lower(w28_pqcpg_ub(p, i)) == 102 && lower(w28_pqcpg_ub(p, i+1)) == 110 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
+  (i + 6 <= n && (bslice_ub(p, i+2) == 45 || bslice_ub(p, i+2) == 95 || bslice_ub(p, i+2) == 32) &&
+   lower(bslice_ub(p, i)) == 109 && lower(bslice_ub(p, i+1)) == 108 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
+  (i + 5 <= n && lower(bslice_ub(p, i)) == 102 && lower(bslice_ub(p, i+1)) == 110 && w28_pqcpg_m3(p, i+2, 100, 115, 97) == 1) ? 5 :
+  (i + 6 <= n && (bslice_ub(p, i+2) == 45 || bslice_ub(p, i+2) == 95 || bslice_ub(p, i+2) == 32) &&
+   lower(bslice_ub(p, i)) == 102 && lower(bslice_ub(p, i+1)) == 110 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
   (i + 6 <= n && w28_pqcpg_m3(p, i, 115, 108, 104) == 1 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
-  (i + 7 <= n && (w28_pqcpg_ub(p, i+3) == 45 || w28_pqcpg_ub(p, i+3) == 95 || w28_pqcpg_ub(p, i+3) == 32) &&
+  (i + 7 <= n && (bslice_ub(p, i+3) == 45 || bslice_ub(p, i+3) == 95 || bslice_ub(p, i+3) == 32) &&
    w28_pqcpg_m3(p, i, 115, 108, 104) == 1 && w28_pqcpg_m3(p, i+4, 100, 115, 97) == 1) ? 7 :
   0;
 
 // Length of classic asym token starting at p+i (0 if none), assuming left boundary already checked.
 /// Returns the matched length of a disallowed classic crypto identifier at p[i..n], or 0.
 fn match_classic_len(p:int, i:int, n:int) -> int =
-  let c = lower(w28_pqcpg_ub(p, i)) in
+  let c = lower(bslice_ub(p, i)) in
   c == 114 ? (i + 3 <= n && w28_pqcpg_m3(p, i, 114, 115, 97) == 1 ? 3 : 0) :
   c == 120 ? (i + 6 <= n && m6(p, i, 120, 50, 53, 53, 49, 57) == 1 ? 6 : 0) :
   c == 101 ? (
     (i + 4 <= n && w28_pqcpg_m4(p, i, 101, 99, 100, 104) == 1) ? 4 :
     (i + 5 <= n && m5(p, i, 101, 99, 100, 115, 97) == 1) ? 5 :
     (i + 5 <= n && m5(p, i, 101, 100, 100, 115, 97) == 1) ? 5 :
-    (i + 7 <= n && m6(p, i, 101, 100, 50, 53, 53, 49) == 1 && w28_pqcpg_ub(p, i+6) == 57) ? 7 : 0
+    (i + 7 <= n && m6(p, i, 101, 100, 50, 53, 53, 49) == 1 && bslice_ub(p, i+6) == 57) ? 7 : 0
   ) :
   c == 99 ? (
     (i + 10 <= n && m6(p, i, 99, 117, 114, 118, 101, 50) == 1 && w28_pqcpg_m4(p, i+6, 53, 53, 49, 57) == 1) ? 10 : 0
@@ -95,14 +94,14 @@ fn w28_pqcpg_line_scan_step(pos:int, i:int, ctx:int) -> int =
   let le = w28_pqcpg_sget(ctx, 1) in
   pos >= le ? pos :
   let buf = w28_pqcpg_sget(ctx, 0) in
-  let c0 = w28_pqcpg_ub(buf, pos) | 32 in
+  let c0 = bslice_ub(buf, pos) | 32 in
   (c0 != 114 && c0 != 120 && c0 != 101 && c0 != 99 && c0 != 115 && c0 != 112 && c0 != 109 && c0 != 102) ? (pos + 1) :
   let pql = (c0 == 109 || c0 == 102 || c0 == 115) ? is_pqc_dsa_prefix(buf, pos, le) : 0 in
   pql > 0 ? (pos + pql) :
   (c0 == 109 || c0 == 102) ? (pos + 1) :
-  let left_ok = (pos == w28_pqcpg_sget(ctx, 2) || is_word(w28_pqcpg_ub(buf, pos - 1)) == 0) ? 1 : 0 in
+  let left_ok = (pos == w28_pqcpg_sget(ctx, 2) || is_word(bslice_ub(buf, pos - 1)) == 0) ? 1 : 0 in
   let ml = left_ok == 1 ? match_classic_len(buf, pos, le) : 0 in
-  let right_ok = (ml > 0 && (pos + ml >= le || is_word(w28_pqcpg_ub(buf, pos + ml)) == 0)) ? 1 : 0 in
+  let right_ok = (ml > 0 && (pos + ml >= le || is_word(bslice_ub(buf, pos + ml)) == 0)) ? 1 : 0 in
   right_ok == 1 ?
     (let _h = w28_pqcpg_sset(ctx, 3, w28_pqcpg_sget(ctx, 3) + 1) in (pos + ml + (_h & 0))) :
     (pos + 1);
@@ -111,7 +110,7 @@ fn w28_pqcpg_line_scan_step(pos:int, i:int, ctx:int) -> int =
 fn line_is_comment_step(pos:int, i:int, ctx:int) -> int =
   let le = w28_pqcpg_sget(ctx, 1) in
   pos >= le ? pos :
-  let c = w28_pqcpg_ub(w28_pqcpg_sget(ctx, 0), pos) in
+  let c = bslice_ub(w28_pqcpg_sget(ctx, 0), pos) in
   (c == 32 || c == 9) ? (pos + 1) : pos;
 
 /// Scans line range [ls, le) in buf for classic crypto policy violations.
@@ -122,7 +121,7 @@ fn w28_pqcpg_scan_line(st:int, buf:int, ls:int, le:int, skip_comments:int) -> in
   let _2 = w28_pqcpg_sset(ctx, 2, ls) in
   let _3 = w28_pqcpg_sset(ctx, 3, 0) in
   let p0 = skip_comments == 1 ? iterate(line_is_comment_step, 128, ls, ctx + ((_0+_1+_2+_3) & 0)) : ls in
-  let is_cmt = (skip_comments == 1 && p0 + 1 < le && w28_pqcpg_ub(buf, p0) == 47 && w28_pqcpg_ub(buf, p0 + 1) == 47) ? 1 : 0 in
+  let is_cmt = (skip_comments == 1 && p0 + 1 < le && bslice_ub(buf, p0) == 47 && bslice_ub(buf, p0 + 1) == 47) ? 1 : 0 in
   is_cmt == 1 ? 0 :
     (let _r = iterate(w28_pqcpg_line_scan_step, le - ls + 1, ls, ctx) in
      w28_pqcpg_sget(ctx + (_r & 0), 3));
@@ -133,7 +132,7 @@ fn scan_buf_next(pos:int, i:int, st:int) -> int =
   let flen = w28_pqcpg_sget(st, 8) in
   pos >= flen ? pos :
   let buf = st + 1179648 in
-  let c = w28_pqcpg_ub(buf, pos) in
+  let c = bslice_ub(buf, pos) in
   c == 10 ?
     (let ls = w28_pqcpg_sget(st, 11) in
      let hits = w28_pqcpg_scan_line(st, buf, ls, pos, w28_pqcpg_sget(st, 9)) in
@@ -160,11 +159,11 @@ effect(openat, read, close, mmap) fn scan_file_path(st:int, path:int, skip_comme
   w28_pqcpg_sget(st, 12) + tail_h;
 
 /// Returns 1 if the n-byte name at p equals '.'.
-fn w28_pqcpg_is_dot(p:int, n:int) -> int = n == 1 && w28_pqcpg_ub(p, 0) == 46 ? 1 : 0;
+fn w28_pqcpg_is_dot(p:int, n:int) -> int = n == 1 && bslice_ub(p, 0) == 46 ? 1 : 0;
 /// Returns 1 if the n-byte name at p equals '..'.
-fn w28_pqcpg_is_dotdot(p:int, n:int) -> int = n == 2 && w28_pqcpg_ub(p, 0) == 46 && w28_pqcpg_ub(p, 1) == 46 ? 1 : 0;
+fn w28_pqcpg_is_dotdot(p:int, n:int) -> int = n == 2 && bslice_ub(p, 0) == 46 && bslice_ub(p, 1) == 46 ? 1 : 0;
 /// Returns 1 if the n-byte filename at p ends with the '.gs' suffix.
-fn ends_gs(p:int, n:int) -> int = (n >= 3 && w28_pqcpg_ub(p, n-3) == 46 && w28_pqcpg_ub(p, n-2) == 103 && w28_pqcpg_ub(p, n-1) == 115) ? 1 : 0;
+fn ends_gs(p:int, n:int) -> int = (n >= 3 && bslice_ub(p, n-3) == 46 && bslice_ub(p, n-2) == 103 && bslice_ub(p, n-1) == 115) ? 1 : 0;
 
 /// Appends entry name nptr[0..nlen) to the current relative directory prefix.
 fn gpqc_build_rel(st:int, nptr:int, nlen:int) -> int =
@@ -200,9 +199,9 @@ effect(openat, read, close, mmap) fn w28_pqcpg_dirent_step(acc:int, i:int, st:in
   let dlen = w28_pqcpg_sget(st, 6) in
   pos >= dlen ? acc :
   let b = st + 8192 in
-  let reclen = w28_pqcpg_ub(b, pos + 16) | (w28_pqcpg_ub(b, pos + 17) << 8) in
+  let reclen = bslice_ub(b, pos + 16) | (bslice_ub(b, pos + 17) << 8) in
   reclen <= 0 ? (let _u = w28_pqcpg_sset(st, 5, dlen) in acc + (_u & 0)) :
-  let dtype = w28_pqcpg_ub(b, pos + 18) in
+  let dtype = bslice_ub(b, pos + 18) in
   let nptr = b + pos + 19 in
   let nlen = bslice_cstr_len(nptr, 512) in
   let _np = w28_pqcpg_sset(st, 5, pos + reclen) in

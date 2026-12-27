@@ -10,7 +10,6 @@ import "std/slice.gs"
 effect(mmap) fn w28_mcpwg_bsb_p8(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 /// Reads an unsigned byte from raw memory at offset.
-fn w28_mcpwg_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Reads a byte from the wrap gate scratch buffer.
 fn w23_gs_mcp_wrap_gate_1f58ce_sget(st:int, slot:int) -> int = buf_u64(st, slot * 8);
 /// Writes a byte to the wrap gate scratch buffer.
@@ -53,7 +52,7 @@ effect(mmap) fn lit_fail_pre(b:int, o:int) -> int =
   ((w28_mcpwg_bsb_p8(b,o+0,5782993931735155533)+w28_mcpwg_bsb_p8(b,o+8,4703514228810663775)+bslice_put_u32_le(b, o + 16, 1830833225) + buf_set_byte(b, o + 20, 61)) & 0) + 21;
 
 /// Compares one byte position against a target substring.
-fn w23_gs_mcp_wrap_gate_1f58ce_match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int = (ok == 0 || i >= nlen) ? ok : (w28_mcpwg_ub(hay, off + i) == w28_mcpwg_ub(needle, i) ? 1 : 0);
+fn w23_gs_mcp_wrap_gate_1f58ce_match_at_step(ok:int, i:int, hay:int, off:int, needle:int, nlen:int) -> int = (ok == 0 || i >= nlen) ? ok : (bslice_ub(hay, off + i) == bslice_ub(needle, i) ? 1 : 0);
 
 /// Returns 1 if memory slice matches a target literal at offset.
 fn w23_gs_mcp_wrap_gate_1f58ce_match_at(hay:int, off:int, needle:int, nlen:int) -> int = iterate(w23_gs_mcp_wrap_gate_1f58ce_match_at_step, 32, 1, hay, off, needle, nlen);
@@ -65,7 +64,7 @@ fn w28_mcpwg_find_sub_step(found:int, pos:int, hay:int, hlen:int, needle:int, nl
 fn w23_gs_mcp_wrap_gate_1f58ce_find_sub(hay:int, hlen:int, needle:int, nlen:int) -> int = iterate(w28_mcpwg_find_sub_step, 2048, 0, hay, hlen, needle, nlen);
 
 /// Increments the NUL-byte counter by one step.
-fn count_nul_step(acc:int, i:int, buf:int, n:int) -> int = i >= n ? acc : (w28_mcpwg_ub(buf, i) == 0 ? acc + 1 : acc);
+fn count_nul_step(acc:int, i:int, buf:int, n:int) -> int = i >= n ? acc : (bslice_ub(buf, i) == 0 ? acc + 1 : acc);
 
 /// Counts NUL bytes in a buffer slice.
 fn count_nul(buf:int, n:int) -> int = iterate(count_nul_step, 2048, 0, buf, n);

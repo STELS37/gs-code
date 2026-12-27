@@ -32,7 +32,6 @@ fn od_o_nofollow() -> int = 131072;
 /// Converts an ASCII uppercase letter byte to lowercase.
 fn od_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns 1 if byte c is an ASCII decimal digit.
-fn od_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 // Method bitmask: 1=GET, 2=POST, 0=other
 /// Matches the HTTP request method against supported verbs.
@@ -108,7 +107,7 @@ effect(mmap) fn od_parse_uint_s(acc:int, i:int, ctx:int) -> int =
     let c = od_ub(b, pos) in
     (c == 32 || c == 9) ? acc :
     c == 13 ? acc :
-    od_is_digit(c) == 1 ? (
+    bslice_is_digit(c) == 1 ? (
       let v = acc < 0 ? 0 : acc in
       v > 10000000 ? (0 - 2) : (v * 10 + (c - 48))
     ) : (0 - 2)
@@ -359,7 +358,7 @@ effect(mmap) fn od_cstr_len_s(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (od_ub(p, i) == 0 ? i : (0 - 1));
 /// Checks one byte while parsing a CLI argument.
 effect(mmap) fn od_parse_arg_s(acc:int, i:int, p:int) -> int =
-  let c = od_ub(p, i) in od_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+  let c = od_ub(p, i) in bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 /// Parses a single command-line argument string.
 effect(mmap) fn od_parse_arg(p:int) -> int =
   let n = iterate(od_cstr_len_s, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(od_parse_arg_s, n, 0, p);

@@ -8,7 +8,6 @@ import "std/slice.gs"
 // Exit codes: 0 = OK, 11..16 = lint/balance/effect error, 201 = IO/usage error
 
 /// Reads an unsigned byte at offset off from buffer p masked to 0..255.
-fn w27_fmt_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
 
 /// Writes the low 8 bits of v at offset off in buffer p and returns p.
 fn w27_fmt_wr_b(p:int, off:int, v:int) -> int =
@@ -130,7 +129,7 @@ fn lint_byte(st:int, c:int) -> int =
 
 /// Feeds source byte at index idx into lint_byte during iterate.
 fn lint_step(acc:int, idx:int, st:int) -> int =
-  let c = w27_fmt_ub(st + 4096, idx) in
+  let c = bslice_ub(st + 4096, idx) in
   let u = lint_byte(st, c) in acc + (u & 0);
 
 /// Resets state and lints the first n bytes of the source buffer at st+4096.
@@ -170,7 +169,7 @@ fn w22_gs_fmt_16aa5b_rev_digit_step(acc:int, i:int, st:int) -> int =
 /// Emits one reversed decimal digit into the output buffer during iterate.
 fn w22_gs_fmt_16aa5b_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = w22_gs_fmt_16aa5b_sget(st, 26) in
-  let ch = w27_fmt_ub(st + 1536, cnt - 1 - i) in
+  let ch = bslice_ub(st + 1536, cnt - 1 - i) in
   let u = w22_gs_fmt_16aa5b_ob_put(st, ch) in acc + (u & 0);
 
 /// Formats signed integer v in decimal ASCII into the output buffer.
@@ -304,7 +303,7 @@ fn w22_gs_fmt_16aa5b_read_all_step(acc:int, i:int, st:int) -> int =
 /// Returns 1 if the NUL-terminated argument at p equals '--selftest'.
 fn w22_gs_fmt_16aa5b_is_selftest_arg(p:int) -> int =
   
-  (w27_fmt_ub(p, 0) == 45 && w27_fmt_ub(p, 1) == 45 && w27_fmt_ub(p, 2) == 115 && w27_fmt_ub(p, 3) == 101 && w27_fmt_ub(p, 4) == 108 && w27_fmt_ub(p, 5) == 102 && w27_fmt_ub(p, 6) == 116 && w27_fmt_ub(p, 7) == 101 && w27_fmt_ub(p, 8) == 115 && w27_fmt_ub(p, 9) == 116 && w27_fmt_ub(p, 10) == 0) ? 1 : 0;
+  (bslice_ub(p, 0) == 45 && bslice_ub(p, 1) == 45 && bslice_ub(p, 2) == 115 && bslice_ub(p, 3) == 101 && bslice_ub(p, 4) == 108 && bslice_ub(p, 5) == 102 && bslice_ub(p, 6) == 116 && bslice_ub(p, 7) == 101 && bslice_ub(p, 8) == 115 && bslice_ub(p, 9) == 116 && bslice_ub(p, 10) == 0) ? 1 : 0;
 
 effect(openat, read, close, write, mmap, exit_group)
 /// Entry point for gs_fmt: handles --selftest or lints/reports on stdin or file.
@@ -319,7 +318,7 @@ fn main(argc_dummy:int) -> int =
   ) :
   argc < 3 ? sys_exit(201) :
   let path = cli_argv_ptr(2) in
-  let is_stdin = (w27_fmt_ub(path, 0) == 45 && w27_fmt_ub(path, 1) == 0) ? 1 : 0 in
+  let is_stdin = (bslice_ub(path, 0) == 45 && bslice_ub(path, 1) == 0) ? 1 : 0 in
   let fd = is_stdin == 1 ? 0 : sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? sys_exit(201) :
   let s0 = w22_gs_fmt_16aa5b_sset(w22_gs_fmt_16aa5b_sset(st, 23, fd), 24, 0) in

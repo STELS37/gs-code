@@ -6,7 +6,6 @@ import "integration/pkg-cli-gs/pkg_cli_common.gs"
 fn s256_m32(x:int) -> int = x & 4294967295;
 
 /// Rotates a 32-bit value right by the given bit count.
-fn s256_rotr32(x:int, n:int) -> int = s256_m32((s256_m32(x) >> n) | (s256_m32(x) << (32 - n)));
 
 /// Converts a 4-bit nibble to its lowercase hex ASCII byte.
 fn s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
@@ -136,8 +135,8 @@ fn s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let idx = i + 16 in
   let w15 = s256_get_u32(c, 640 + (idx - 15) * 4) in
   let w2 = s256_get_u32(c, 640 + (idx - 2) * 4) in
-  let s0 = s256_rotr32(w15, 7) ^ s256_rotr32(w15, 18) ^ (w15 >> 3) in
-  let s1 = s256_rotr32(w2, 17) ^ s256_rotr32(w2, 19) ^ (w2 >> 10) in
+  let s0 = bslice_rotr32(w15, 7) ^ bslice_rotr32(w15, 18) ^ (w15 >> 3) in
+  let s1 = bslice_rotr32(w2, 17) ^ bslice_rotr32(w2, 19) ^ (w2 >> 10) in
   let w16 = s256_get_u32(c, 640 + (idx - 16) * 4) in
   let w7 = s256_get_u32(c, 640 + (idx - 7) * 4) in
   let _s = s256_set_u32(c, 640 + idx * 4, s256_m32(w16 + s0 + w7 + s1)) in
@@ -150,10 +149,10 @@ fn s256_round_step(acc:int, i:int, c:int) -> int =
   let cv = s256_get_u32(c, 136) in let d = s256_get_u32(c, 140) in
   let e = s256_get_u32(c, 144) in let f = s256_get_u32(c, 148) in
   let g = s256_get_u32(c, 152) in let h = s256_get_u32(c, 156) in
-  let S1 = s256_rotr32(e, 6) ^ s256_rotr32(e, 11) ^ s256_rotr32(e, 25) in
+  let S1 = bslice_rotr32(e, 6) ^ bslice_rotr32(e, 11) ^ bslice_rotr32(e, 25) in
   let ch = (e & f) ^ (s256_m32(0 - 1 - e) & g) in
   let t1 = s256_m32(h + S1 + ch + s256_get_u32(c, 320 + i * 4) + s256_get_u32(c, 640 + i * 4)) in
-  let S0 = s256_rotr32(a, 2) ^ s256_rotr32(a, 13) ^ s256_rotr32(a, 22) in
+  let S0 = bslice_rotr32(a, 2) ^ bslice_rotr32(a, 13) ^ bslice_rotr32(a, 22) in
   let maj = (a & b) ^ (a & cv) ^ (b & cv) in
   let t2 = s256_m32(S0 + maj) in
   let _0 = s256_set_u32(c, 156, g) in let _1 = s256_set_u32(c, 152, f) in

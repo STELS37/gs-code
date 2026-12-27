@@ -169,7 +169,6 @@ fn ghyg_st_check(st:int, cond:int) -> int =
   cond == 1 ? w34_rob_sset(st, 18, w24_rob_sget(st, 18) + 1) : w34_rob_sset(st, 19, w24_rob_sget(st, 19) + 1);
 
 /// Convert ASCII uppercase byte to lowercase.
-fn ghyg_to_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 
 /// Return 1 if byte is ASCII word char [A-Za-z0-9_].
 fn ghyg_is_word(c:int) -> int =
@@ -198,54 +197,54 @@ fn ghyg_wb_after(buf:int, pos:int, n:int) -> int =
 /// Case-insensitive 3-byte word match helper.
 fn ghyg_m3_ci(buf:int, i:int, n:int, a:int, b:int, c:int) -> int =
   (i + 3 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 3, n) == 1 &&
-   ghyg_to_lower(ub(buf, i)) == a && ghyg_to_lower(ub(buf, i + 1)) == b &&
-   ghyg_to_lower(ub(buf, i + 2)) == c) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
+   bslice_to_lower(ub(buf, i + 2)) == c) ? 1 : 0;
 
 /// Case-insensitive 4-byte word match helper.
 fn ghyg_m4_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int) -> int =
   (i + 4 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 4, n) == 1 &&
-   ghyg_to_lower(ub(buf, i)) == a && ghyg_to_lower(ub(buf, i + 1)) == b &&
-   ghyg_to_lower(ub(buf, i + 2)) == c && ghyg_to_lower(ub(buf, i + 3)) == d) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
+   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d) ? 1 : 0;
 
 /// Case-insensitive 5-byte word match helper.
 fn ghyg_m5_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int) -> int =
   (i + 5 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 5, n) == 1 &&
-   ghyg_to_lower(ub(buf, i)) == a && ghyg_to_lower(ub(buf, i + 1)) == b &&
-   ghyg_to_lower(ub(buf, i + 2)) == c && ghyg_to_lower(ub(buf, i + 3)) == d &&
-   ghyg_to_lower(ub(buf, i + 4)) == e) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
+   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
+   bslice_to_lower(ub(buf, i + 4)) == e) ? 1 : 0;
 
 /// Case-insensitive 6-byte word match helper.
 fn ghyg_m6_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
   (i + 6 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 6, n) == 1 &&
-   ghyg_to_lower(ub(buf, i)) == a && ghyg_to_lower(ub(buf, i + 1)) == b &&
-   ghyg_to_lower(ub(buf, i + 2)) == c && ghyg_to_lower(ub(buf, i + 3)) == d &&
-   ghyg_to_lower(ub(buf, i + 4)) == e && ghyg_to_lower(ub(buf, i + 5)) == f) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
+   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
+   bslice_to_lower(ub(buf, i + 4)) == e && bslice_to_lower(ub(buf, i + 5)) == f) ? 1 : 0;
 
 /// Case-insensitive 7-byte word match helper.
 fn ghyg_m7_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int) -> int =
   (i + 7 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 7, n) == 1 &&
-   ghyg_to_lower(ub(buf, i)) == a && ghyg_to_lower(ub(buf, i + 1)) == b &&
-   ghyg_to_lower(ub(buf, i + 2)) == c && ghyg_to_lower(ub(buf, i + 3)) == d &&
-   ghyg_to_lower(ub(buf, i + 4)) == e && ghyg_to_lower(ub(buf, i + 5)) == f &&
-   ghyg_to_lower(ub(buf, i + 6)) == g) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
+   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
+   bslice_to_lower(ub(buf, i + 4)) == e && bslice_to_lower(ub(buf, i + 5)) == f &&
+   bslice_to_lower(ub(buf, i + 6)) == g) ? 1 : 0;
 
 /// Case-insensitive 9-byte word match helper.
 fn ghyg_m9_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, k:int) -> int =
   (i + 9 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 9, n) == 1 &&
-   ghyg_to_lower(ub(buf, i)) == a && ghyg_to_lower(ub(buf, i + 1)) == b &&
-   ghyg_to_lower(ub(buf, i + 2)) == c && ghyg_to_lower(ub(buf, i + 3)) == d &&
-   ghyg_to_lower(ub(buf, i + 4)) == e && ghyg_to_lower(ub(buf, i + 5)) == f &&
-   ghyg_to_lower(ub(buf, i + 6)) == g && ghyg_to_lower(ub(buf, i + 7)) == h &&
-   ghyg_to_lower(ub(buf, i + 8)) == k) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
+   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
+   bslice_to_lower(ub(buf, i + 4)) == e && bslice_to_lower(ub(buf, i + 5)) == f &&
+   bslice_to_lower(ub(buf, i + 6)) == g && bslice_to_lower(ub(buf, i + 7)) == h &&
+   bslice_to_lower(ub(buf, i + 8)) == k) ? 1 : 0;
 
 /// Case-insensitive 10-byte word match helper.
 fn ghyg_m10_ci(buf:int, i:int, n:int, a:int, b:int, c:int, d:int, e:int, f:int, g:int, h:int, k:int, m:int) -> int =
   (i + 10 <= n && ghyg_wb_before(buf, i) == 1 && ghyg_wb_after(buf, i + 10, n) == 1 &&
-   ghyg_to_lower(ub(buf, i)) == a && ghyg_to_lower(ub(buf, i + 1)) == b &&
-   ghyg_to_lower(ub(buf, i + 2)) == c && ghyg_to_lower(ub(buf, i + 3)) == d &&
-   ghyg_to_lower(ub(buf, i + 4)) == e && ghyg_to_lower(ub(buf, i + 5)) == f &&
-   ghyg_to_lower(ub(buf, i + 6)) == g && ghyg_to_lower(ub(buf, i + 7)) == h &&
-   ghyg_to_lower(ub(buf, i + 8)) == k && ghyg_to_lower(ub(buf, i + 9)) == m) ? 1 : 0;
+   bslice_to_lower(ub(buf, i)) == a && bslice_to_lower(ub(buf, i + 1)) == b &&
+   bslice_to_lower(ub(buf, i + 2)) == c && bslice_to_lower(ub(buf, i + 3)) == d &&
+   bslice_to_lower(ub(buf, i + 4)) == e && bslice_to_lower(ub(buf, i + 5)) == f &&
+   bslice_to_lower(ub(buf, i + 6)) == g && bslice_to_lower(ub(buf, i + 7)) == h &&
+   bslice_to_lower(ub(buf, i + 8)) == k && bslice_to_lower(ub(buf, i + 9)) == m) ? 1 : 0;
 
 /// Detect forbidden classic asymmetric crypto token at offset.
 fn ghyg_pqc_tok_at(buf:int, i:int, n:int) -> int =

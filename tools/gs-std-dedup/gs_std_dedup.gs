@@ -126,7 +126,6 @@ fn is_ident_char(c:int) -> int =
   (gsd18_is_ident_start(c) != 0 || (c >= 48 && c <= 57)) ? 1 : 0;
 
 /// Check whether a byte is an ASCII decimal digit.
-fn w27_sdd_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 /// Check whether a byte is an ASCII hexadecimal digit.
 fn w27_sdd_is_hex(c:int) -> int =
@@ -473,19 +472,18 @@ effect(mmap) fn gsd18_sha_compress(a:int, blk:int) -> int =
 effect(mmap) fn gsd18_sha_blk_step(st:int, i:int, a:int, data:int) -> int = gsd18_sha_compress(a, data + i * 64) & 0;
 
 /// Convert a 4-bit nibble into a lowercase hexadecimal ASCII byte.
-fn gsd18_hex_ch(n:int) -> int = (n < 10) ? (48 + n) : (87 + n);
 
 /// Format one byte of the SHA-256 digest as two hex characters.
 effect(mmap) fn sha_hex16_step(st:int, i:int, s:int, out:int) -> int =
   let w = bslice_get_u32_le(s, i * 4) in
-  let _0 = buf_set_byte(out, i * 8 + 0, gsd18_hex_ch((w >> 28) & 15)) in
-  let _1 = buf_set_byte(out, i * 8 + 1, gsd18_hex_ch((w >> 24) & 15)) in
-  let _2 = buf_set_byte(out, i * 8 + 2, gsd18_hex_ch((w >> 20) & 15)) in
-  let _3 = buf_set_byte(out, i * 8 + 3, gsd18_hex_ch((w >> 16) & 15)) in
-  let _4 = buf_set_byte(out, i * 8 + 4, gsd18_hex_ch((w >> 12) & 15)) in
-  let _5 = buf_set_byte(out, i * 8 + 5, gsd18_hex_ch((w >> 8) & 15)) in
-  let _6 = buf_set_byte(out, i * 8 + 6, gsd18_hex_ch((w >> 4) & 15)) in
-  let _7 = buf_set_byte(out, i * 8 + 7, gsd18_hex_ch(w & 15)) in
+  let _0 = buf_set_byte(out, i * 8 + 0, bslice_hex_dig_lc((w >> 28) & 15)) in
+  let _1 = buf_set_byte(out, i * 8 + 1, bslice_hex_dig_lc((w >> 24) & 15)) in
+  let _2 = buf_set_byte(out, i * 8 + 2, bslice_hex_dig_lc((w >> 20) & 15)) in
+  let _3 = buf_set_byte(out, i * 8 + 3, bslice_hex_dig_lc((w >> 16) & 15)) in
+  let _4 = buf_set_byte(out, i * 8 + 4, bslice_hex_dig_lc((w >> 12) & 15)) in
+  let _5 = buf_set_byte(out, i * 8 + 5, bslice_hex_dig_lc((w >> 8) & 15)) in
+  let _6 = buf_set_byte(out, i * 8 + 6, bslice_hex_dig_lc((w >> 4) & 15)) in
+  let _7 = buf_set_byte(out, i * 8 + 7, bslice_hex_dig_lc(w & 15)) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 /// Zero one byte in a scratch buffer.
@@ -901,7 +899,7 @@ effect(mmap) fn is_const_unwrap_step(st:int, i:int, base:int) -> int =
   (s1 << 30) | e1;
 
 /// Verify all bytes in a slice are decimal digits.
-effect(mmap) fn all_digits_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : w27_sdd_is_digit(buf_byte(p, i));
+effect(mmap) fn all_digits_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : bslice_is_digit(buf_byte(p, i));
 
 /// Verify all bytes in a slice are hexadecimal digits.
 effect(mmap) fn all_hex_step(st:int, i:int, p:int) -> int = st == 0 ? 0 : w27_sdd_is_hex(buf_byte(p, i));
@@ -944,7 +942,7 @@ effect(mmap) fn ident_len_step(st:int, i:int, p:int) -> int =
 /// Measure the length of a contiguous decimal digit token.
 effect(mmap) fn digit_len_step(st:int, i:int, p:int) -> int =
   (st >> 32) != 0 ? st :
-  w27_sdd_is_digit(buf_byte(p, i)) != 0 ? (i + 1) : ((1 << 32) | i);
+  bslice_is_digit(buf_byte(p, i)) != 0 ? (i + 1) : ((1 << 32) | i);
 
 /// Parse the argument expression of an ints_get call.
 effect(mmap) fn ints_get_arg_step(st:int, i:int, p:int, e:int) -> int =
@@ -1533,7 +1531,7 @@ effect(mmap) fn gsd18_parse_u64_step(st:int, i:int, p:int) -> int =
   (st >> 60) != 0 ? st :
   let c = buf_byte(p, i) in
   c == 0 ? st :
-  w27_sdd_is_digit(c) == 0 ? (1 << 60) :
+  bslice_is_digit(c) == 0 ? (1 << 60) :
   (st * 10 + (c - 48));
 
 /// Parse a NUL-terminated unsigned integer CLI argument.

@@ -41,7 +41,6 @@ import "std/slice.gs"
 //  -24 = E_NO_RET
 
 /// Loads an unsigned byte from a buffer at the given offset.
-fn w27_tf32_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes a single byte into a buffer at the given offset.
 fn w27_tf32_put_b(b:int, o:int, v:int) -> int = b + (buf_set_byte(b, o, v & 255) & 0);
 
@@ -388,7 +387,7 @@ fn wasm_step(pos:int, i:int, base:int) -> int =
 fn w27_tf32_copy_step(st:int, i:int, base:int) -> int =
   let src = base + 24576 in
   let dst = base + 8192 + st in
-  let u = w27_tf32_put_b(dst, i, w27_tf32_ub(src, i)) in
+  let u = w27_tf32_put_b(dst, i, bslice_ub(src, i)) in
   st + (u & 0);
 
 /// Writes the WebAssembly module header and type section.
@@ -494,22 +493,22 @@ fn build_prog_fdiv(ir:int) -> int =
 // ---- CLI helpers ----
 /// Checks whether a CLI argument matches a 4-byte literal.
 fn arg_eq4(p:int, a:int, b:int, c:int, d:int) -> int =
-  w27_tf32_ub(p, 0) == a && w27_tf32_ub(p, 1) == b && w27_tf32_ub(p, 2) == c && w27_tf32_ub(p, 3) == d && w27_tf32_ub(p, 4) == 0 ? 1 : 0;
+  bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == d && bslice_ub(p, 4) == 0 ? 1 : 0;
 
 /// Checks whether a CLI argument matches a 6-byte literal.
 fn arg_eq6(p:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int =
-  w27_tf32_ub(p, 0) == a && w27_tf32_ub(p, 1) == b && w27_tf32_ub(p, 2) == c && w27_tf32_ub(p, 3) == d && w27_tf32_ub(p, 4) == e && w27_tf32_ub(p, 5) == f && w27_tf32_ub(p, 6) == 0 ? 1 : 0;
+  bslice_ub(p, 0) == a && bslice_ub(p, 1) == b && bslice_ub(p, 2) == c && bslice_ub(p, 3) == d && bslice_ub(p, 4) == e && bslice_ub(p, 5) == f && bslice_ub(p, 6) == 0 ? 1 : 0;
 
 /// Parses the target architecture selector from CLI arguments.
 fn parse_target(p:int) -> int =
   arg_eq6(p, 120, 56, 54, 95, 54, 52) == 1 ? 0 :
-  (w27_tf32_ub(p, 0) == 97 && w27_tf32_ub(p, 1) == 97 && w27_tf32_ub(p, 2) == 114 && w27_tf32_ub(p, 3) == 99 && w27_tf32_ub(p, 4) == 104 && w27_tf32_ub(p, 5) == 54 && w27_tf32_ub(p, 6) == 52 && w27_tf32_ub(p, 7) == 0) ? 1 :
+  (bslice_ub(p, 0) == 97 && bslice_ub(p, 1) == 97 && bslice_ub(p, 2) == 114 && bslice_ub(p, 3) == 99 && bslice_ub(p, 4) == 104 && bslice_ub(p, 5) == 54 && bslice_ub(p, 6) == 52 && bslice_ub(p, 7) == 0) ? 1 :
   arg_eq6(p, 119, 97, 115, 109, 51, 50) == 1 ? 2 : (0 - 1);
 
 /// Parses the built-in test program selector from CLI arguments.
 fn parse_prog(p:int) -> int =
-  (w27_tf32_ub(p, 0) == 97 && w27_tf32_ub(p, 1) == 114 && w27_tf32_ub(p, 2) == 105 && w27_tf32_ub(p, 3) == 116 && w27_tf32_ub(p, 4) == 104 && w27_tf32_ub(p, 5) == 0) ? 0 :
-  (w27_tf32_ub(p, 0) == 112 && w27_tf32_ub(p, 1) == 104 && w27_tf32_ub(p, 2) == 121 && w27_tf32_ub(p, 3) == 115 && w27_tf32_ub(p, 4) == 105 && w27_tf32_ub(p, 5) == 99 && w27_tf32_ub(p, 6) == 115 && w27_tf32_ub(p, 7) == 54 && w27_tf32_ub(p, 8) == 48 && w27_tf32_ub(p, 9) == 0) ? 1 :
+  (bslice_ub(p, 0) == 97 && bslice_ub(p, 1) == 114 && bslice_ub(p, 2) == 105 && bslice_ub(p, 3) == 116 && bslice_ub(p, 4) == 104 && bslice_ub(p, 5) == 0) ? 0 :
+  (bslice_ub(p, 0) == 112 && bslice_ub(p, 1) == 104 && bslice_ub(p, 2) == 121 && bslice_ub(p, 3) == 115 && bslice_ub(p, 4) == 105 && bslice_ub(p, 5) == 99 && bslice_ub(p, 6) == 115 && bslice_ub(p, 7) == 54 && bslice_ub(p, 8) == 48 && bslice_ub(p, 9) == 0) ? 1 :
   arg_eq4(p, 102, 100, 105, 118) == 1 ? 2 : (0 - 1);
 
 effect(fs_rw, write)
@@ -536,11 +535,11 @@ fn w27_tf32_run_selftest(base:int) -> int =
   let ir = base + 1024 in
   let u0 = build_prog_arith(ir) in
   let s0 = compile_x86_64(base) in
-  (s0 <= 120 || w27_tf32_ub(base + 8192, 0) != 127 || w27_tf32_ub(base + 8192, 18) != 62) ? 11 :
+  (s0 <= 120 || bslice_ub(base + 8192, 0) != 127 || bslice_ub(base + 8192, 18) != 62) ? 11 :
   let s1 = compile_aarch64(base) in
-  (s1 <= 120 || w27_tf32_ub(base + 8192, 0) != 127 || w27_tf32_ub(base + 8192, 18) != 183) ? 12 :
+  (s1 <= 120 || bslice_ub(base + 8192, 0) != 127 || bslice_ub(base + 8192, 18) != 183) ? 12 :
   let s2 = compile_wasm32(base) in
-  (s2 <= 32 || w27_tf32_ub(base + 8192, 0) != 0 || w27_tf32_ub(base + 8192, 1) != 97) ? 13 :
+  (s2 <= 32 || bslice_ub(base + 8192, 0) != 0 || bslice_ub(base + 8192, 1) != 97) ? 13 :
   let u1 = build_prog_physics60(ir) in
   compile_x86_64(base) <= 120 ? 14 :
   compile_aarch64(base) <= 120 ? 15 :

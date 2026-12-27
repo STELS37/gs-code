@@ -29,7 +29,6 @@ import "integration/pkg-cli-gs/pkg_cli_common.gs"
 /// SHA-256 helper: m32.
 fn w30_pkg_work_4_s256_m32(x:int) -> int = x & 4294967295;
 /// SHA-256 helper: rotr32.
-fn w30_pkg_work_4_s256_rotr32(x:int, n:int) -> int = w30_pkg_work_4_s256_m32((w30_pkg_work_4_s256_m32(x) >> n) | (w30_pkg_work_4_s256_m32(x) << (32 - n)));
 /// SHA-256 helper: hex nib.
 fn w30_pkg_work_4_s256_hex_nib(v:int) -> int = (v & 15) < 10 ? 48 + (v & 15) : 87 + (v & 15);
 
@@ -166,8 +165,8 @@ fn w30_pkg_work_4_s256_exp_w_step(acc:int, i:int, c:int) -> int =
   let idx = i + 16 in
   let w15 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 15) * 4) in
   let w2 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 2) * 4) in
-  let s0 = w30_pkg_work_4_s256_rotr32(w15, 7) ^ w30_pkg_work_4_s256_rotr32(w15, 18) ^ (w15 >> 3) in
-  let s1 = w30_pkg_work_4_s256_rotr32(w2, 17) ^ w30_pkg_work_4_s256_rotr32(w2, 19) ^ (w2 >> 10) in
+  let s0 = bslice_rotr32(w15, 7) ^ bslice_rotr32(w15, 18) ^ (w15 >> 3) in
+  let s1 = bslice_rotr32(w2, 17) ^ bslice_rotr32(w2, 19) ^ (w2 >> 10) in
   let w16 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 16) * 4) in
   let w7 = w30_pkg_work_4_s256_get_u32(c, 640 + (idx - 7) * 4) in
   let _s = w30_pkg_work_4_s256_set_u32(c, 640 + idx * 4, w30_pkg_work_4_s256_m32(w16 + s0 + w7 + s1)) in
@@ -180,10 +179,10 @@ fn w30_pkg_work_4_s256_round_step(acc:int, i:int, c:int) -> int =
   let cv = w30_pkg_work_4_s256_get_u32(c, 136) in let d = w30_pkg_work_4_s256_get_u32(c, 140) in
   let e = w30_pkg_work_4_s256_get_u32(c, 144) in let f = w30_pkg_work_4_s256_get_u32(c, 148) in
   let g = w30_pkg_work_4_s256_get_u32(c, 152) in let h = w30_pkg_work_4_s256_get_u32(c, 156) in
-  let S1 = w30_pkg_work_4_s256_rotr32(e, 6) ^ w30_pkg_work_4_s256_rotr32(e, 11) ^ w30_pkg_work_4_s256_rotr32(e, 25) in
+  let S1 = bslice_rotr32(e, 6) ^ bslice_rotr32(e, 11) ^ bslice_rotr32(e, 25) in
   let ch = (e & f) ^ (w30_pkg_work_4_s256_m32(0 - 1 - e) & g) in
   let t1 = w30_pkg_work_4_s256_m32(h + S1 + ch + w30_pkg_work_4_s256_get_u32(c, 320 + i * 4) + w30_pkg_work_4_s256_get_u32(c, 640 + i * 4)) in
-  let S0 = w30_pkg_work_4_s256_rotr32(a, 2) ^ w30_pkg_work_4_s256_rotr32(a, 13) ^ w30_pkg_work_4_s256_rotr32(a, 22) in
+  let S0 = bslice_rotr32(a, 2) ^ bslice_rotr32(a, 13) ^ bslice_rotr32(a, 22) in
   let maj = (a & b) ^ (a & cv) ^ (b & cv) in
   let t2 = w30_pkg_work_4_s256_m32(S0 + maj) in
   let _0 = w30_pkg_work_4_s256_set_u32(c, 156, g) in let _1 = w30_pkg_work_4_s256_set_u32(c, 152, f) in

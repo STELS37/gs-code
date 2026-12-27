@@ -29,7 +29,6 @@ fn cr_o_nofollow() -> int = 131072;
 /// Converts an uppercase ASCII byte to lowercase.
 fn cr_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns non-zero if a byte is an ASCII decimal digit ('0'..'9').
-fn cr_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 // Method: 1=GET, 2=POST, 3=PATCH, 4=PUT, 0=other
 /// Checks whether the HTTP request line starts with the expected method.
@@ -185,7 +184,7 @@ effect(mmap) fn cr_parse_uint_s(acc:int, i:int, ctx:int) -> int =
     let c = cr_ub(b, pos) in
     (c == 32 || c == 9) ? acc :
     c == 13 ? acc :
-    cr_is_digit(c) == 1 ? (
+    bslice_is_digit(c) == 1 ? (
       let v = acc < 0 ? 0 : acc in
       v > 10000000 ? (0 - 2) : (v * 10 + (c - 48))
     ) : (0 - 2)
@@ -449,7 +448,7 @@ effect(mmap) fn cr_cstr_len_s(acc:int, i:int, p:int) -> int =
   acc >= 0 ? acc : (cr_ub(p, i) == 0 ? i : (0 - 1));
 /// Compares one byte position while parsing a CLI flag argument.
 effect(mmap) fn cr_parse_arg_s(acc:int, i:int, p:int) -> int =
-  let c = cr_ub(p, i) in cr_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+  let c = cr_ub(p, i) in bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 /// Parses a CLI argument value matching the requested flag prefix.
 effect(mmap) fn cr_parse_arg(p:int) -> int =
   let n = iterate(cr_cstr_len_s, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(cr_parse_arg_s, n, 0, p);

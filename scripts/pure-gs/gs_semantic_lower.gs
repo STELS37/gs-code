@@ -88,9 +88,8 @@ fn copy_ptr(b:int, dst:int, ptr:int, len:int) -> int =
 /// W29 semantic l is ws (c) -> int.
 /// W29 semantic l is alpha (c) -> int.
 /// W29 semantic l is digit (c) -> int.
-fn w29_semantic_l_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// W21 619967 is ident (c) -> int.
-fn w21_619967_is_ident(c:int) -> int = (bslice_is_alpha_us(c) == 1 || w29_semantic_l_is_digit(c) == 1) ? 1 : 0;
+fn w21_619967_is_ident(c:int) -> int = (bslice_is_alpha_us(c) == 1 || bslice_is_digit(c) == 1) ? 1 : 0;
 
 // --- Output helpers ---
 effect(write)
@@ -893,7 +892,7 @@ fn is_valid_ident(b:int, off:int, len:int) -> int =
 fn is_int_lit_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let s = bslice_get_u32_le(b, 172) in
-  w29_semantic_l_is_digit(buf_byte(b, s + i)) == 1 ? 1 : 0;
+  bslice_is_digit(buf_byte(b, s + i)) == 1 ? 1 : 0;
 
 /// W22 gs semantic lower 619967 is int lit (b, off, len) -> int.
 fn w22_gs_semantic_lower_619967_is_int_lit(b:int, off:int, len:int) -> int =

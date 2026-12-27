@@ -6,7 +6,6 @@
 import "std/slice.gs"
 
 /// Reads an unsigned byte at offset i from buffer p masked to 0..255.
-fn w28_shag_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Writes the low 8 bits of v at offset i in buffer p.
 fn w28_shag_wb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
 /// Loads the 64-bit state slot at index slot from state buffer st.
@@ -39,7 +38,7 @@ fn w28_shag_sset(st:int, slot:int, v:int) -> int = st + (buf_set_u64(st, slot * 
 
 /// Copies a single byte from src[i] to dst[i] during iterate.
 fn w28_shag_copy_b_step(dst:int, i:int, src:int) -> int =
-  let u = w28_shag_wb(dst, i, w28_shag_ub(src, i)) in
+  let u = w28_shag_wb(dst, i, bslice_ub(src, i)) in
   dst + (u & 0);
 
 /// Copies n bytes from buffer src into buffer dst.
@@ -50,7 +49,7 @@ fn eq_b_step(acc:int, i:int, ctx:int) -> int =
   acc != 0 ? acc :
   let a = w28_shag_sget(ctx, 0) in
   let b = w28_shag_sget(ctx, 1) in
-  w28_shag_ub(a, i) != w28_shag_ub(b, i) ? 1 : 0;
+  bslice_ub(a, i) != bslice_ub(b, i) ? 1 : 0;
 
 /// Returns 1 if n bytes at buffers a and b are equal.
 fn eq_b(st:int, a:int, b:int, n:int) -> int =
@@ -60,15 +59,15 @@ fn eq_b(st:int, a:int, b:int, n:int) -> int =
   r == 0 ? 1 : 0;
 
 /// Returns 1 if the n-byte entry name at p equals '.'.
-fn w28_shag_is_dot(p:int, n:int) -> int = n == 1 && w28_shag_ub(p, 0) == 46 ? 1 : 0;
+fn w28_shag_is_dot(p:int, n:int) -> int = n == 1 && bslice_ub(p, 0) == 46 ? 1 : 0;
 
 /// Returns 1 if the n-byte entry name at p equals '..'.
-fn w28_shag_is_dotdot(p:int, n:int) -> int = n == 2 && w28_shag_ub(p, 0) == 46 && w28_shag_ub(p, 1) == 46 ? 1 : 0;
+fn w28_shag_is_dotdot(p:int, n:int) -> int = n == 2 && bslice_ub(p, 0) == 46 && bslice_ub(p, 1) == 46 ? 1 : 0;
 
 /// Returns 1 if the n-byte directory name should be skipped during traversal.
 fn is_skip_dir(p:int, n:int) -> int =
-  (n == 4 && w28_shag_ub(p, 0) == 46 && w28_shag_ub(p, 1) == 103 && w28_shag_ub(p, 2) == 105 && w28_shag_ub(p, 3) == 116) ? 1 : // .git
-  (n == 9 && buf_u64(p, 0) == 7521962881231054638 && w28_shag_ub(p, 8) == 101) ? 1 : // .gs-cache
+  (n == 4 && bslice_ub(p, 0) == 46 && bslice_ub(p, 1) == 103 && bslice_ub(p, 2) == 105 && bslice_ub(p, 3) == 116) ? 1 : // .git
+  (n == 9 && buf_u64(p, 0) == 7521962881231054638 && bslice_ub(p, 8) == 101) ? 1 : // .gs-cache
   0;
 
 /// Returns 1 if the n-byte entry name equals 'SHA256SUMS'.
@@ -117,9 +116,9 @@ fn w28_shag_dirent_step(acc:int, i:int, st:int) -> int =
   let dlen = w28_shag_sget(st, 6) in
   pos >= dlen ? acc :
   let b = st + 8192 in
-  let reclen = w28_shag_ub(b, pos + 16) | (w28_shag_ub(b, pos + 17) << 8) in
+  let reclen = bslice_ub(b, pos + 16) | (bslice_ub(b, pos + 17) << 8) in
   reclen <= 0 ? (let _u = w28_shag_sset(st, 5, dlen) in acc + (_u & 0)) :
-  let dtype = w28_shag_ub(b, pos + 18) in
+  let dtype = bslice_ub(b, pos + 18) in
   let nptr = b + pos + 19 in
   let nlen = bslice_cstr_len(nptr, 512) in
   let _np = w28_shag_sset(st, 5, pos + reclen) in
@@ -195,7 +194,7 @@ effect(write, mmap) fn put_uint_rev_step(acc:int, i:int, st:int) -> int =
 /// Iterative step helper for put uint emit.
 effect(write, mmap) fn put_uint_emit_step(acc:int, i:int, st:int) -> int =
   let cnt = w28_shag_sget(st, 22) in
-  let _w = w28_shag_wb(st + 7232, i, w28_shag_ub(st + 7200, cnt - 1 - i)) in
+  let _w = w28_shag_wb(st + 7232, i, bslice_ub(st + 7200, cnt - 1 - i)) in
   acc + (_w & 0);
 
 /// Perform emit count line (effect: write, mmap).

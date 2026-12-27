@@ -162,17 +162,16 @@ fn sha_full_blk_step(b:int, i:int) -> int =
   sha_compress(b, buf_u64(b, 176) + (i << 6));
 
 /// sha256_fastpath_gate: hex ch (v) -> int = v < 10 ? (48 + v) : (87 + v);.
-fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 effect(mmap)
 /// sha256_fastpath_gate: sha emit hex (b, i) -> int =.
 fn sha_emit_hex(b:int, i:int) -> int =
   let w = buf_u64(b, 256 + (i << 3)) in
   let p = buf_u64(b, 160) + (i << 3) in
-  let c0 = hex_ch((w >> 28) & 15) in let c1 = hex_ch((w >> 24) & 15) in
-  let c2 = hex_ch((w >> 20) & 15) in let c3 = hex_ch((w >> 16) & 15) in
-  let c4 = hex_ch((w >> 12) & 15) in let c5 = hex_ch((w >> 8) & 15) in
-  let c6 = hex_ch((w >> 4) & 15) in let c7 = hex_ch(w & 15) in
+  let c0 = bslice_hex_dig_lc((w >> 28) & 15) in let c1 = bslice_hex_dig_lc((w >> 24) & 15) in
+  let c2 = bslice_hex_dig_lc((w >> 20) & 15) in let c3 = bslice_hex_dig_lc((w >> 16) & 15) in
+  let c4 = bslice_hex_dig_lc((w >> 12) & 15) in let c5 = bslice_hex_dig_lc((w >> 8) & 15) in
+  let c6 = bslice_hex_dig_lc((w >> 4) & 15) in let c7 = bslice_hex_dig_lc(w & 15) in
   let hw = c0 | (c1 << 8) | (c2 << 16) | (c3 << 24) | (c4 << 32) | (c5 << 40) | (c6 << 48) | (c7 << 56) in
   b + (buf_set_u64(b, p, hw) & 0);
 
@@ -298,7 +297,7 @@ effect(mmap)
 fn raw_to_hex_step(b:int, i:int) -> int =
   let v = buf_byte(b, buf_u64(b, 168) + i) in
   let p = buf_u64(b, 160) + (i << 1) in
-  let z = buf_set_byte(b, p, hex_ch((v >> 4) & 15)) + buf_set_byte(b, p + 1, hex_ch(v & 15)) in
+  let z = buf_set_byte(b, p, bslice_hex_dig_lc((v >> 4) & 15)) + buf_set_byte(b, p + 1, bslice_hex_dig_lc(v & 15)) in
   b + (z & 0);
 
 effect(mmap)

@@ -28,7 +28,6 @@ fn gh_rotr(x:int, n:int) -> int = gh_u32((gh_u32(x) >> n) | (gh_u32(x) << (32 - 
 /// Converts an ASCII uppercase byte to lowercase.
 fn gh_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns 1 if ASCII byte `c` is a decimal digit (`0`–`9`).
-fn gh_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 /// Iteration step that copies byte `i` from `src` to `dst` via `cfg`.
 effect(mmap) fn gh_zero_s(acc:int, i:int, dst:int) -> int = acc + (buf_set_byte(dst, i, 0) & 0);
 /// Zero-fills n bytes starting at destination buffer dst.
@@ -271,7 +270,7 @@ let pos = (acc >> 1) & 65535 in
 let val = acc >> 17 in
 pos >= jlen ? (acc | 1) : (
 let c = gh_ub(js, pos) in
-gh_is_digit(c) == 1 ? (((val * 10 + (c - 48)) << 17) | ((pos + 1) << 1) | 0) : (acc | 1)
+bslice_is_digit(c) == 1 ? (((val * 10 + (c - 48)) << 17) | ((pos + 1) << 1) | 0) : (acc | 1)
 )
 );
 /// Iteration step scanning top-level JSON object for 3-char numeric claim `(c0,c1,c2)`.
@@ -300,7 +299,7 @@ in_str == 1 ? (
       let p0 = iterate(gh_json_skip_ws_s, 16, i + 5, jctx) in
       (p0 >= jlen || gh_ub(js, p0) != 58) ? (buf_set_u64(jctx, 64, (0 - 2)) & 0) : (
         let p1 = iterate(gh_json_skip_ws_s, 16, p0 + 1, jctx) in
-        (p1 >= jlen || gh_is_digit(gh_ub(js, p1)) == 0) ? (buf_set_u64(jctx, 64, (0 - 2)) & 0) : (
+        (p1 >= jlen || bslice_is_digit(gh_ub(js, p1)) == 0) ? (buf_set_u64(jctx, 64, (0 - 2)) & 0) : (
           let nres = iterate(gh_json_num_s, 20, (p1 << 1), jctx) in
           let p2 = (nres >> 1) & 65535 in
           let nval = nres >> 17 in
@@ -368,7 +367,7 @@ let val = acc >> 1 in
 let stop = acc & 1 in
 stop != 0 ? acc : (
 let c = buf_byte(buf, i) in
-gh_is_digit(c) == 1 ? (((val * 10 + (c - 48)) << 1) | 0) : ((val << 1) | 1)
+bslice_is_digit(c) == 1 ? (((val * 10 + (c - 48)) << 1) | 0) : ((val << 1) | 1)
 );
 /// Parses a leading non-negative decimal integer from `buf[0..maxn]`.
 effect(mmap) fn gh_parse_int(buf:int, maxn:int) -> int =

@@ -37,7 +37,6 @@ fn ta_o_rdonly() -> int = 0;
 /// Helper function ta_lower handling lower.
 fn ta_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Compare or query is digit.
-fn ta_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 // --- Contract dispatch (mirrors slteshka_ta_core.gs) ---
 // Method bits: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH
@@ -199,7 +198,7 @@ effect(mmap) fn ta_parse_uint_s(acc:int, i:int, ctx:int) -> int =
   let c = ta_ub(b, pos) in
   st == 2 ? acc :
   (st == 0 && (c == 32 || c == 9)) ? acc :
-  ta_is_digit(c) == 1 ? (
+  bslice_is_digit(c) == 1 ? (
     let nv = val * 10 + (c - 48) in
     nv > 100000000 ? ((2 << 40) + nv) : ((1 << 40) + nv)
   ) : (c == 13 || c == 10 || c == 32 || c == 9) ? (st == 1 ? ((2 << 40) + val) : ((2 << 40) + 0)) :
@@ -538,7 +537,7 @@ effect(mmap) fn ta_cstr_len_s(acc:int, i:int, p:int) -> int =
 /// Read or parse parse arg s.
 effect(mmap) fn ta_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = ta_ub(p, i) in
-  ta_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
+  bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 
 /// Read or parse parse arg.
 effect(mmap) fn ta_parse_arg(p:int) -> int =
