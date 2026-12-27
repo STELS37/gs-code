@@ -109,55 +109,31 @@ effect(mmap) fn gu_put_lit_abc(dst:int, off:int) -> int =
 /// Internal gs_unified helper for put str seed.
 effect(mmap) fn gu_put_str_seed(dst:int, off:int) -> int =
   let _p =
-    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 98) + buf_set_byte(dst, off + 2, 111) +
-    buf_set_byte(dst, off + 3, 111) + buf_set_byte(dst, off + 4, 116) + buf_set_byte(dst, off + 5, 115) +
-    buf_set_byte(dst, off + 6, 116) + buf_set_byte(dst, off + 7, 114) + buf_set_byte(dst, off + 8, 97) +
-    buf_set_byte(dst, off + 9, 112) + buf_set_byte(dst, off + 10, 47) + buf_set_byte(dst, off + 11, 103) +
-    buf_set_byte(dst, off + 12, 115) + buf_set_byte(dst, off + 13, 45) + buf_set_byte(dst, off + 14, 115) +
-    buf_set_byte(dst, off + 15, 101) + buf_set_byte(dst, off + 16, 101) + buf_set_byte(dst, off + 17, 100) +
-    buf_set_byte(dst, off + 18, 46) + buf_set_byte(dst, off + 19, 120) + buf_set_byte(dst, off + 20, 56) +
-    buf_set_byte(dst, off + 21, 54) + buf_set_byte(dst, off + 22, 95) + buf_set_byte(dst, off + 23, 54) +
-    buf_set_byte(dst, off + 24, 52) + buf_set_byte(dst, off + 25, 46) + buf_set_byte(dst, off + 26, 101) +
-    buf_set_byte(dst, off + 27, 108) + buf_set_byte(dst, off + 28, 102) + buf_set_byte(dst, off + 29, 0) in
+    buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7310236593828098145) + buf_set_u64(dst, off + 16, 3917909816997995621) + buf_set_byte(dst, off + 24, 52) + buf_set_byte(dst, off + 25, 46) + buf_set_byte(dst, off + 26, 101) + buf_set_byte(dst, off + 27, 108) + buf_set_byte(dst, off + 28, 102) + buf_set_byte(dst, off + 29, 0) in
   off + 29 + (_p & 0);
 
 /// Internal gs_unified helper for put str stages.
 effect(mmap) fn gu_put_str_stages(dst:int, off:int) -> int =
   let _p =
-    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 98) + buf_set_byte(dst, off + 2, 111) +
-    buf_set_byte(dst, off + 3, 111) + buf_set_byte(dst, off + 4, 116) + buf_set_byte(dst, off + 5, 115) +
-    buf_set_byte(dst, off + 6, 116) + buf_set_byte(dst, off + 7, 114) + buf_set_byte(dst, off + 8, 97) +
-    buf_set_byte(dst, off + 9, 112) + buf_set_byte(dst, off + 10, 47) + buf_set_byte(dst, off + 11, 115) +
-    buf_set_byte(dst, off + 12, 116) + buf_set_byte(dst, off + 13, 97) + buf_set_byte(dst, off + 14, 103) +
-    buf_set_byte(dst, off + 15, 101) + buf_set_byte(dst, off + 16, 115) + buf_set_byte(dst, off + 17, 0) in
+    buf_set_u64(dst, off + 0, 8247343761545191983) + buf_set_u64(dst, off + 8, 7306916073208508513) + buf_set_byte(dst, off + 16, 115) + buf_set_byte(dst, off + 17, 0) in
   off + 17 + (_p & 0);
 
 /// Internal gs_unified helper for put str sums.
 effect(mmap) fn gu_put_str_sums(dst:int, off:int) -> int =
   let _p =
-    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 83) + buf_set_byte(dst, off + 2, 72) +
-    buf_set_byte(dst, off + 3, 65) + buf_set_byte(dst, off + 4, 50) + buf_set_byte(dst, off + 5, 53) +
-    buf_set_byte(dst, off + 6, 54) + buf_set_byte(dst, off + 7, 83) + buf_set_byte(dst, off + 8, 85) +
-    buf_set_byte(dst, off + 9, 77) + buf_set_byte(dst, off + 10, 83) + buf_set_byte(dst, off + 11, 0) in
+    buf_set_u64(dst, off + 0, 5996038443850289967) + buf_set_byte(dst, off + 8, 85) + buf_set_byte(dst, off + 9, 77) + buf_set_byte(dst, off + 10, 83) + buf_set_byte(dst, off + 11, 0) in
   off + 11 + (_p & 0);
 
 /// Internal gs_unified helper for put str arena.
 effect(mmap) fn gu_put_str_arena(dst:int, off:int) -> int =
   let _p =
-    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 115) + buf_set_byte(dst, off + 2, 116) +
-    buf_set_byte(dst, off + 3, 100) + buf_set_byte(dst, off + 4, 47) + buf_set_byte(dst, off + 5, 97) +
-    buf_set_byte(dst, off + 6, 114) + buf_set_byte(dst, off + 7, 101) + buf_set_byte(dst, off + 8, 110) +
-    buf_set_byte(dst, off + 9, 97) + buf_set_byte(dst, off + 10, 46) + buf_set_byte(dst, off + 11, 103) +
-    buf_set_byte(dst, off + 12, 115) + buf_set_byte(dst, off + 13, 0) in
+    buf_set_u64(dst, off + 0, 7310012001352446767) + buf_set_byte(dst, off + 8, 110) + buf_set_byte(dst, off + 9, 97) + buf_set_byte(dst, off + 10, 46) + buf_set_byte(dst, off + 11, 103) + buf_set_byte(dst, off + 12, 115) + buf_set_byte(dst, off + 13, 0) in
   off + 13 + (_p & 0);
 
 /// Internal gs_unified helper for put str scripts gs.
 effect(mmap) fn gu_put_str_scripts_gs(dst:int, off:int) -> int =
   let _p =
-    buf_set_byte(dst, off + 0, 47) + buf_set_byte(dst, off + 1, 115) + buf_set_byte(dst, off + 2, 99) +
-    buf_set_byte(dst, off + 3, 114) + buf_set_byte(dst, off + 4, 105) + buf_set_byte(dst, off + 5, 112) +
-    buf_set_byte(dst, off + 6, 116) + buf_set_byte(dst, off + 7, 115) + buf_set_byte(dst, off + 8, 47) +
-    buf_set_byte(dst, off + 9, 103) + buf_set_byte(dst, off + 10, 115) + buf_set_byte(dst, off + 11, 0) in
+    buf_set_u64(dst, off + 0, 8319398009853145903) + buf_set_byte(dst, off + 8, 47) + buf_set_byte(dst, off + 9, 103) + buf_set_byte(dst, off + 10, 115) + buf_set_byte(dst, off + 11, 0) in
   off + 11 + (_p & 0);
 
 /// Internal gs_unified helper for put dot.
@@ -167,97 +143,59 @@ effect(mmap) fn gu_put_dot(dst:int, off:int) -> int =
 
 /// Internal gs_unified helper for eq sha abc.
 effect(mmap) fn gu_eq_sha_abc(p:int) -> int =
-  buf_byte(p, 0) == 98 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 55 && buf_byte(p, 3) == 56 &&
-  buf_byte(p, 4) == 49 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 98 && buf_byte(p, 7) == 102 &&
-  buf_byte(p, 8) == 56 && buf_byte(p, 9) == 102 && buf_byte(p, 10) == 48 && buf_byte(p, 11) == 49 &&
-  buf_byte(p, 12) == 99 && buf_byte(p, 13) == 102 && buf_byte(p, 14) == 101 && buf_byte(p, 15) == 97 &&
-  buf_byte(p, 16) == 52 && buf_byte(p, 17) == 49 && buf_byte(p, 18) == 52 && buf_byte(p, 19) == 49 &&
-  buf_byte(p, 20) == 52 && buf_byte(p, 21) == 48 && buf_byte(p, 22) == 100 && buf_byte(p, 23) == 101 &&
-  buf_byte(p, 24) == 53 && buf_byte(p, 25) == 100 && buf_byte(p, 26) == 97 && buf_byte(p, 27) == 101 &&
-  buf_byte(p, 28) == 50 && buf_byte(p, 29) == 50 && buf_byte(p, 30) == 50 && buf_byte(p, 31) == 51 &&
-  buf_byte(p, 32) == 98 && buf_byte(p, 33) == 48 && buf_byte(p, 34) == 48 && buf_byte(p, 35) == 51 &&
-  buf_byte(p, 36) == 54 && buf_byte(p, 37) == 49 && buf_byte(p, 38) == 97 && buf_byte(p, 39) == 51 &&
-  buf_byte(p, 40) == 57 && buf_byte(p, 41) == 54 && buf_byte(p, 42) == 49 && buf_byte(p, 43) == 55 &&
-  buf_byte(p, 44) == 55 && buf_byte(p, 45) == 97 && buf_byte(p, 46) == 57 && buf_byte(p, 47) == 99 &&
-  buf_byte(p, 48) == 98 && buf_byte(p, 49) == 52 && buf_byte(p, 50) == 49 && buf_byte(p, 51) == 48 &&
-  buf_byte(p, 52) == 102 && buf_byte(p, 53) == 102 && buf_byte(p, 54) == 54 && buf_byte(p, 55) == 49 &&
-  buf_byte(p, 56) == 102 && buf_byte(p, 57) == 50 && buf_byte(p, 58) == 48 && buf_byte(p, 59) == 48 &&
-  buf_byte(p, 60) == 49 && buf_byte(p, 61) == 53 && buf_byte(p, 62) == 97 && buf_byte(p, 63) == 100 ? 1 : 0;
+  buf_u64(p, 0) == 7377518724610744674 && buf_u64(p, 8) == 7018128170539836984 && buf_u64(p, 16) == 7306017496223723828 && buf_u64(p, 24) == 3689066236800492597 && buf_u64(p, 32) == 3702294477532049506 && buf_u64(p, 40) == 7149852773204440633 && buf_u64(p, 48) == 3546134345682072674 && buf_u64(p, 56) == 7233120961911861862 ? 1 : 0;
 
 /// Internal gs_unified helper for eq sha empty.
 effect(mmap) fn gu_eq_sha_empty(p:int) -> int =
-  buf_byte(p, 0) == 101 && buf_byte(p, 1) == 51 && buf_byte(p, 2) == 98 && buf_byte(p, 3) == 48 &&
-  buf_byte(p, 4) == 99 && buf_byte(p, 5) == 52 && buf_byte(p, 6) == 52 && buf_byte(p, 7) == 50 &&
-  buf_byte(p, 8) == 57 && buf_byte(p, 9) == 56 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 99 &&
-  buf_byte(p, 12) == 49 && buf_byte(p, 13) == 99 && buf_byte(p, 14) == 49 && buf_byte(p, 15) == 52 &&
-  buf_byte(p, 16) == 57 && buf_byte(p, 17) == 97 && buf_byte(p, 18) == 102 && buf_byte(p, 19) == 98 &&
-  buf_byte(p, 20) == 102 && buf_byte(p, 21) == 52 && buf_byte(p, 22) == 99 && buf_byte(p, 23) == 56 &&
-  buf_byte(p, 24) == 57 && buf_byte(p, 25) == 57 && buf_byte(p, 26) == 54 && buf_byte(p, 27) == 102 &&
-  buf_byte(p, 28) == 98 && buf_byte(p, 29) == 57 && buf_byte(p, 30) == 50 && buf_byte(p, 31) == 52 &&
-  buf_byte(p, 32) == 50 && buf_byte(p, 33) == 55 && buf_byte(p, 34) == 97 && buf_byte(p, 35) == 101 &&
-  buf_byte(p, 36) == 52 && buf_byte(p, 37) == 49 && buf_byte(p, 38) == 101 && buf_byte(p, 39) == 52 &&
-  buf_byte(p, 40) == 54 && buf_byte(p, 41) == 52 && buf_byte(p, 42) == 57 && buf_byte(p, 43) == 98 &&
-  buf_byte(p, 44) == 57 && buf_byte(p, 45) == 51 && buf_byte(p, 46) == 52 && buf_byte(p, 47) == 99 &&
-  buf_byte(p, 48) == 97 && buf_byte(p, 49) == 52 && buf_byte(p, 50) == 57 && buf_byte(p, 51) == 53 &&
-  buf_byte(p, 52) == 57 && buf_byte(p, 53) == 57 && buf_byte(p, 54) == 49 && buf_byte(p, 55) == 98 &&
-  buf_byte(p, 56) == 55 && buf_byte(p, 57) == 56 && buf_byte(p, 58) == 53 && buf_byte(p, 59) == 50 &&
-  buf_byte(p, 60) == 98 && buf_byte(p, 61) == 56 && buf_byte(p, 62) == 53 && buf_byte(p, 63) == 53 ? 1 : 0;
+  buf_u64(p, 0) == 3617574001303499621 && buf_u64(p, 8) == 3760896227603265593 && buf_u64(p, 16) == 4063148903160504633 && buf_u64(p, 24) == 3761131733592193337 && buf_u64(p, 32) == 3775477963728959282 && buf_u64(p, 40) == 7148394830097888310 && buf_u64(p, 48) == 7075499407444620385 && buf_u64(p, 56) == 3834032652176144439 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'help'.
 effect(mmap) fn gu_is_help(p:int) -> int =
-  (buf_byte(p,0)==104 && buf_byte(p,1)==101 && buf_byte(p,2)==108 && buf_byte(p,3)==112 && buf_byte(p,4)==0) ||
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==104 && buf_byte(p,3)==101 && buf_byte(p,4)==108 && buf_byte(p,5)==112 && buf_byte(p,6)==0) ||
+  ((buf_u64(p, 0) & 1099511627775) == 1886152040) ||
+  ((buf_u64(p, 0) & 72057594037927935) == 123610860105005) ||
   (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'selftest'.
 effect(mmap) fn gu_is_selftest(p:int) -> int =
-  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 && buf_byte(p,4)==108 &&
-  buf_byte(p,5)==102 && buf_byte(p,6)==45 && buf_byte(p,7)==116 && buf_byte(p,8)==101 && buf_byte(p,9)==115 &&
-  buf_byte(p,10)==116 && buf_byte(p,11)==0 ? 1 : 0;
+  buf_u64(p, 0) == 8371459898096168237 && (buf_u64(p, 8) & 4294967295) == 7631717 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'sha256'.
 effect(mmap) fn gu_is_sha256(p:int) -> int =
-  buf_byte(p,0)==115 && buf_byte(p,1)==104 && buf_byte(p,2)==97 && buf_byte(p,3)==50 &&
-  buf_byte(p,4)==53 && buf_byte(p,5)==54 && buf_byte(p,6)==0 ? 1 : 0;
+  (buf_u64(p, 0) & 72057594037927935) == 59602106411123 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'verify'.
 effect(mmap) fn gu_is_verify(p:int) -> int =
-  buf_byte(p,0)==118 && buf_byte(p,1)==101 && buf_byte(p,2)==114 && buf_byte(p,3)==105 && buf_byte(p,4)==102 &&
-  buf_byte(p,5)==121 && buf_byte(p,6)==45 && buf_byte(p,7)==109 && buf_byte(p,8)==97 && buf_byte(p,9)==110 &&
-  buf_byte(p,10)==105 && buf_byte(p,11)==102 && buf_byte(p,12)==101 && buf_byte(p,13)==115 && buf_byte(p,14)==116 &&
-  buf_byte(p,15)==0 ? 1 : 0;
+  buf_u64(p, 0) == 7867077604848854390 && buf_u64(p, 8) == 32777976645512801 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'doctor'.
 effect(mmap) fn gu_is_doctor(p:int) -> int =
-  buf_byte(p,0)==100 && buf_byte(p,1)==111 && buf_byte(p,2)==99 && buf_byte(p,3)==116 &&
-  buf_byte(p,4)==111 && buf_byte(p,5)==114 && buf_byte(p,6)==0 ? 1 : 0;
+  (buf_u64(p, 0) & 72057594037927935) == 125823019609956 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'route'.
 effect(mmap) fn gu_is_route(p:int) -> int =
-  buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==114 && buf_byte(p,3)==111 &&
-  buf_byte(p,4)==117 && buf_byte(p,5)==116 && buf_byte(p,6)==101 && buf_byte(p,7)==0 ? 1 : 0;
+  buf_u64(p, 0) == 28557020377525549 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'build'.
 effect(mmap) fn gu_is_build(p:int) -> int =
-  buf_byte(p,0)==98 && buf_byte(p,1)==117 && buf_byte(p,2)==105 && buf_byte(p,3)==108 && buf_byte(p,4)==100 && buf_byte(p,5)==0 ? 1 : 0;
+  (buf_u64(p, 0) & 281474976710655) == 431315580258 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'run'.
 effect(mmap) fn gu_is_run(p:int) -> int =
-  buf_byte(p,0)==114 && buf_byte(p,1)==117 && buf_byte(p,2)==110 && buf_byte(p,3)==0 ? 1 : 0;
+  (buf_u64(p, 0) & 4294967295) == 7239026 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'test'.
 effect(mmap) fn gu_is_test(p:int) -> int =
-  buf_byte(p,0)==116 && buf_byte(p,1)==101 && buf_byte(p,2)==115 && buf_byte(p,3)==116 && buf_byte(p,4)==0 ? 1 : 0;
+  (buf_u64(p, 0) & 1099511627775) == 1953719668 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'check'.
 effect(mmap) fn gu_is_check(p:int) -> int =
-  buf_byte(p,0)==99 && buf_byte(p,1)==104 && buf_byte(p,2)==101 && buf_byte(p,3)==99 && buf_byte(p,4)==107 && buf_byte(p,5)==0 ? 1 : 0;
+  (buf_u64(p, 0) & 281474976710655) == 461229090915 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'land'.
 effect(mmap) fn gu_is_land(p:int) -> int =
-  buf_byte(p,0)==108 && buf_byte(p,1)==97 && buf_byte(p,2)==110 && buf_byte(p,3)==100 && buf_byte(p,4)==0 ? 1 : 0;
+  (buf_u64(p, 0) & 1099511627775) == 1684955500 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'query'.
 effect(mmap) fn gu_is_query(p:int) -> int =
-  buf_byte(p,0)==113 && buf_byte(p,1)==117 && buf_byte(p,2)==101 && buf_byte(p,3)==114 && buf_byte(p,4)==121 && buf_byte(p,5)==0 ? 1 : 0;
+  (buf_u64(p, 0) & 281474976710655) == 521610294641 ? 1 : 0;
 /// Return 1 if CLI argument string p matches subcommand 'mcp'.
 effect(mmap) fn gu_is_mcp(p:int) -> int =
-  buf_byte(p,0)==109 && buf_byte(p,1)==99 && buf_byte(p,2)==112 && buf_byte(p,3)==0 ? 1 : 0;
+  (buf_u64(p, 0) & 4294967295) == 7365485 ? 1 : 0;
 
 /// Internal gs_unified helper for sha256 file step.
 effect(fs_ro, mmap) fn gu_sha256_file_step(acc:int, i:int, b:int) -> int =
@@ -459,10 +397,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_doctor(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'precommit'.
 effect(mmap) fn gu_is_precommit(p:int) -> int =
   gu_cstr_len(p) == 16 &&
-  buf_byte(p, 0) == 112 && buf_byte(p, 1) == 114 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 45 &&
-  buf_byte(p, 4) == 99 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 109 && buf_byte(p, 7) == 109 &&
-  buf_byte(p, 8) == 105 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 99 &&
-  buf_byte(p, 12) == 104 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 99 && buf_byte(p, 15) == 107 ? 1 : 0;
+  buf_u64(p, 0) == 7885080994349675120 && buf_u64(p, 8) == 7738140083767571561 ? 1 : 0;
 
 /// Internal gs_unified helper for ends with 2.
 effect(mmap) fn gu_ends_with_2(mb:int, pos:int, len:int, c0:int, c1:int) -> int =
@@ -598,17 +533,12 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_precommit(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'audit-elf'.
 effect(mmap) fn gu_is_audit_elf(p:int) -> int =
   gu_cstr_len(p) == 9 &&
-  buf_byte(p, 0) == 97 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 100 &&
-  buf_byte(p, 3) == 105 && buf_byte(p, 4) == 116 && buf_byte(p, 5) == 45 &&
-  buf_byte(p, 6) == 101 && buf_byte(p, 7) == 108 && buf_byte(p, 8) == 102 ? 1 : 0;
+  buf_u64(p, 0) == 7810699106751640929 && buf_byte(p, 8) == 102 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'audit-tree'.
 effect(mmap) fn gu_is_audit_tree(p:int) -> int =
   gu_cstr_len(p) == 10 &&
-  buf_byte(p, 0) == 97 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 100 &&
-  buf_byte(p, 3) == 105 && buf_byte(p, 4) == 116 && buf_byte(p, 5) == 45 &&
-  buf_byte(p, 6) == 116 && buf_byte(p, 7) == 114 && buf_byte(p, 8) == 101 &&
-  buf_byte(p, 9) == 101 ? 1 : 0;
+  buf_u64(p, 0) == 8247266795629868385 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 101 ? 1 : 0;
 
 /// Internal gs_unified helper for rd u16 le.
 effect(mmap) fn gu_rd_u16_le(p:int, off:int) -> int =
@@ -653,9 +583,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_elf(b:int, ac:int) -> int =
         let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=too_small\n", 43) in
         sys_exit(1 + ((_w + _cl) & 0))
       ) : (
-        let m_ok = (buf_byte(mbuf, 0) == 127 && buf_byte(mbuf, 1) == 69 &&
-                    buf_byte(mbuf, 2) == 76 && buf_byte(mbuf, 3) == 70 &&
-                    buf_byte(mbuf, 4) == 2 && buf_byte(mbuf, 5) == 1) ? 1 : 0 in
+        let m_ok = ((buf_u64(mbuf, 0) & 281474976710655) == 1109280966015) ? 1 : 0 in
         m_ok == 0 ? (
           let _w = sys_write(2, "GS_UNIFIED_AUDIT_ELF=FAIL reason=not_elf64_le\n", 46) in
           sys_exit(1 + (_w & 0))
@@ -801,55 +729,42 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_audit_tree(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'target-route'.
 effect(mmap) fn gu_is_target_route(p:int) -> int =
   gu_cstr_len(p) == 12 &&
-  buf_byte(p, 0) == 116 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 103 &&
-  buf_byte(p, 4) == 101 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 114 &&
-  buf_byte(p, 8) == 111 && buf_byte(p, 9) == 117 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 101 ? 1 : 0;
+  buf_u64(p, 0) == 8227360073151832436 && (buf_u64(p, 8) & 4294967295) == 1702131055 ? 1 : 0;
 
 /// Return 1 if CLI argument string p matches subcommand 'ci-stats'.
 effect(mmap) fn gu_is_ci_stats(p:int) -> int =
   gu_cstr_len(p) == 8 &&
-  buf_byte(p, 0) == 99 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 45 && buf_byte(p, 3) == 115 &&
-  buf_byte(p, 4) == 116 && buf_byte(p, 5) == 97 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 115 ? 1 : 0;
+  buf_u64(p, 0) == 8319381564436605283 ? 1 : 0;
 
 /// Internal gs_unified helper for eq selftest2.
 effect(mmap) fn gu_eq_selftest2(p:int) -> int =
   gu_cstr_len(p) == 10 &&
-  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
-  buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 &&
-  buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 ? 1 : 0;
+  buf_u64(p, 0) == 7310580710873705773 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 ? 1 : 0;
 
 /// Internal gs_unified helper for eq matrix.
 effect(mmap) fn gu_eq_matrix(p:int) -> int =
   gu_cstr_len(p) == 6 &&
-  buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 &&
-  buf_byte(p, 3) == 114 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 120 ? 1 : 0;
+  (buf_u64(p, 0) & 281474976710655) == 132394287128941 ? 1 : 0;
 
 /// Internal gs_unified helper for eq route kw.
 effect(mmap) fn gu_eq_route_kw(p:int) -> int =
   gu_cstr_len(p) == 5 &&
-  buf_byte(p, 0) == 114 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 117 &&
-  buf_byte(p, 3) == 116 && buf_byte(p, 4) == 101 ? 1 : 0;
+  (buf_u64(p, 0) & 1099511627775) == 435745550194 ? 1 : 0;
 
 /// Internal gs_unified helper for eq t x86.
 effect(mmap) fn gu_eq_t_x86(p:int) -> int =
   gu_cstr_len(p) == 12 &&
-  buf_byte(p, 0) == 120 && buf_byte(p, 1) == 56 && buf_byte(p, 2) == 54 && buf_byte(p, 3) == 95 &&
-  buf_byte(p, 4) == 54 && buf_byte(p, 5) == 52 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 108 &&
-  buf_byte(p, 8) == 105 && buf_byte(p, 9) == 110 && buf_byte(p, 10) == 117 && buf_byte(p, 11) == 120 ? 1 : 0;
+  buf_u64(p, 0) == 7794943938178463864 && (buf_u64(p, 8) & 4294967295) == 2020961897 ? 1 : 0;
 
 /// Internal gs_unified helper for eq t arm.
 effect(mmap) fn gu_eq_t_arm(p:int) -> int =
   gu_cstr_len(p) == 13 &&
-  buf_byte(p, 0) == 97 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 99 &&
-  buf_byte(p, 4) == 104 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 52 && buf_byte(p, 7) == 45 &&
-  buf_byte(p, 8) == 108 && buf_byte(p, 9) == 105 && buf_byte(p, 10) == 110 && buf_byte(p, 11) == 117 &&
-  buf_byte(p, 12) == 120 ? 1 : 0;
+  buf_u64(p, 0) == 3257288252468650337 && (buf_u64(p, 8) & 1099511627775) == 517366245740 ? 1 : 0;
 
 /// Internal gs_unified helper for eq t wasm.
 effect(mmap) fn gu_eq_t_wasm(p:int) -> int =
   gu_cstr_len(p) == 6 &&
-  buf_byte(p, 0) == 119 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 &&
-  buf_byte(p, 3) == 109 && buf_byte(p, 4) == 51 && buf_byte(p, 5) == 50 ? 1 : 0;
+  (buf_u64(p, 0) & 281474976710655) == 55196460999031 ? 1 : 0;
 
 /// Internal gs_unified helper for tcr tid.
 effect(mmap) fn gu_tcr_tid(p:int) -> int =
@@ -950,20 +865,12 @@ effect(fs_rw, mmap) fn gu_cmd_target_route(b:int, ac:int) -> int =
 /// Internal gs_unified helper for eq opt stats.
 effect(mmap) fn gu_eq_opt_stats(p:int) -> int =
   gu_cstr_len(p) == 7 &&
-  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
-  buf_byte(p, 3) == 116 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 115 ? 1 : 0;
+  (buf_u64(p, 0) & 72057594037927935) == 32497584236080429 ? 1 : 0;
 
 /// Internal gs_unified helper for put default cat.
 effect(mmap) fn gu_put_default_cat(dst:int, off:int) -> int =
-  let _a = buf_set_byte(dst, off + 0, 99) + buf_set_byte(dst, off + 1, 105) + buf_set_byte(dst, off + 2, 47) +
-           buf_set_byte(dst, off + 3, 109) + buf_set_byte(dst, off + 4, 97) + buf_set_byte(dst, off + 5, 110) +
-           buf_set_byte(dst, off + 6, 100) + buf_set_byte(dst, off + 7, 97) + buf_set_byte(dst, off + 8, 116) +
-           buf_set_byte(dst, off + 9, 111) + buf_set_byte(dst, off + 10, 114) + buf_set_byte(dst, off + 11, 121) in
-  let _b = buf_set_byte(dst, off + 12, 45) + buf_set_byte(dst, off + 13, 99) + buf_set_byte(dst, off + 14, 104) +
-           buf_set_byte(dst, off + 15, 101) + buf_set_byte(dst, off + 16, 99) + buf_set_byte(dst, off + 17, 107) +
-           buf_set_byte(dst, off + 18, 115) + buf_set_byte(dst, off + 19, 46) + buf_set_byte(dst, off + 20, 106) +
-           buf_set_byte(dst, off + 21, 115) + buf_set_byte(dst, off + 22, 111) + buf_set_byte(dst, off + 23, 110) +
-           buf_set_byte(dst, off + 24, 0) in
+  let _a = buf_set_u64(dst, off + 0, 7017855484072782179) + buf_set_byte(dst, off + 8, 116) + buf_set_byte(dst, off + 9, 111) + buf_set_byte(dst, off + 10, 114) + buf_set_byte(dst, off + 11, 121) in
+  let _b = buf_set_u64(dst, off + 12, 3347137022713684781) + buf_set_byte(dst, off + 20, 106) + buf_set_byte(dst, off + 21, 115) + buf_set_byte(dst, off + 22, 111) + buf_set_byte(dst, off + 23, 110) + buf_set_byte(dst, off + 24, 0) in
   off + 24 + ((_a + _b) & 0);
 
 /// Internal gs_unified helper for cs match 17 mand.
@@ -1083,25 +990,12 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_ci_stats(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'passport-check'.
 effect(mmap) fn gu_is_passport_check(p:int) -> int =
   gu_cstr_len(p) == 14 &&
-  buf_byte(p, 0) == 112 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 115 &&
-  buf_byte(p, 4) == 112 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 114 && buf_byte(p, 7) == 116 &&
-  buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 101 &&
-  buf_byte(p, 12) == 99 && buf_byte(p, 13) == 107 ? 1 : 0;
+  buf_u64(p, 0) == 8390891584508617072 && (buf_u64(p, 8) & 281474976710655) == 118074647274285 ? 1 : 0;
 
 /// Internal gs_unified helper for put default passports.
 effect(mmap) fn gu_put_default_passports(buf:int, off:int) -> int =
   let _w =
-    buf_set_byte(buf, off + 0, 47) + buf_set_byte(buf, off + 1, 97) + buf_set_byte(buf, off + 2, 112) +
-    buf_set_byte(buf, off + 3, 112) + buf_set_byte(buf, off + 4, 115) + buf_set_byte(buf, off + 5, 47) +
-    buf_set_byte(buf, off + 6, 112) + buf_set_byte(buf, off + 7, 117) + buf_set_byte(buf, off + 8, 114) +
-    buf_set_byte(buf, off + 9, 101) + buf_set_byte(buf, off + 10, 45) + buf_set_byte(buf, off + 11, 103) +
-    buf_set_byte(buf, off + 12, 115) + buf_set_byte(buf, off + 13, 47) + buf_set_byte(buf, off + 14, 103) +
-    buf_set_byte(buf, off + 15, 115) + buf_set_byte(buf, off + 16, 46) + buf_set_byte(buf, off + 17, 112) +
-    buf_set_byte(buf, off + 18, 114) + buf_set_byte(buf, off + 19, 111) + buf_set_byte(buf, off + 20, 106) +
-    buf_set_byte(buf, off + 21, 101) + buf_set_byte(buf, off + 22, 99) + buf_set_byte(buf, off + 23, 116) +
-    buf_set_byte(buf, off + 24, 115) + buf_set_byte(buf, off + 25, 46) + buf_set_byte(buf, off + 26, 106) +
-    buf_set_byte(buf, off + 27, 115) + buf_set_byte(buf, off + 28, 111) + buf_set_byte(buf, off + 29, 110) +
-    buf_set_byte(buf, off + 30, 108) + buf_set_byte(buf, off + 31, 0) in
+    buf_set_u64(buf, off + 0, 8462315872683319599) + buf_set_u64(buf, off + 8, 8315667409661683058) + buf_set_u64(buf, off + 16, 8386658438904705070) + buf_set_u64(buf, off + 24, 30520722441514611) in
   off + 31 + (_w & 0);
 
 /// Helper (match path key) for gs_unified 'passport-check' subcommand.
@@ -1347,10 +1241,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_check(b:int, ac:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'catalog-verify'.
 effect(mmap) fn gu_is_catalog_verify(p:int) -> int =
-  buf_byte(p, 0) == 99 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 97 &&
-  buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 45 &&
-  buf_byte(p, 8) == 118 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 114 && buf_byte(p, 11) == 105 &&
-  buf_byte(p, 12) == 102 && buf_byte(p, 13) == 121 && buf_byte(p, 14) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 3271706165590122851 && (buf_u64(p, 8) & 72057594037927935) == 133480762729846 ? 1 : 0;
 
 /// Match the JSON key '"schema"' while scanning a catalog entry.
 effect(mmap) fn gu_cv_m_schema(w:int, end:int) -> int =
@@ -1523,10 +1414,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_catalog_verify(b:int, ac:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'sha256-verify'.
 effect(mmap) fn gu_is_sha256_verify(p:int) -> int =
-  buf_byte(p, 0) == 115 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 50 &&
-  buf_byte(p, 4) == 53 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 118 &&
-  buf_byte(p, 8) == 101 && buf_byte(p, 9) == 114 && buf_byte(p, 10) == 105 && buf_byte(p, 11) == 102 &&
-  buf_byte(p, 12) == 121 && buf_byte(p, 13) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 8515522072533887091 && (buf_u64(p, 8) & 281474976710655) == 521409229413 ? 1 : 0;
 
 /// Execute the 'sha256-verify' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256_verify(b:int, ac:int) -> int =
@@ -1549,10 +1437,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_sha256_verify(b:int, ac:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'manifest-check'.
 effect(mmap) fn gu_is_manifest_check(p:int) -> int =
-  buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 105 &&
-  buf_byte(p, 4) == 102 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 116 &&
-  buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 101 &&
-  buf_byte(p, 12) == 99 && buf_byte(p, 13) == 107 && buf_byte(p, 14) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 8391162021251277165 && (buf_u64(p, 8) & 72057594037927935) == 118074647274285 ? 1 : 0;
 
 /// Write the default manifest path into buffer p at offset o.
 effect(mmap) fn gu_put_default_man(p:int, o:int) -> int =
@@ -1700,9 +1585,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_manifest_check(b:int, ac:int) -> int =
 
 /// Return 1 if CLI argument string p matches subcommand 'hash-file'.
 effect(mmap) fn gu_is_hash_file(p:int) -> int =
-  buf_byte(p, 0) == 104 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 &&
-  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 108 &&
-  buf_byte(p, 8) == 101 && buf_byte(p, 9) == 0 ? 1 : 0;
+  buf_u64(p, 0) == 7811887373862789480 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 0 ? 1 : 0;
 
 /// Execute the 'hash-file' CLI subcommand in gs_unified.
 effect(fs_ro, fs_rw, mmap) fn gu_cmd_hash_file(b:int, ac:int) -> int =
@@ -1739,10 +1622,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_hash_file(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'passport-list'.
 effect(mmap) fn gu_is_passport_list(p:int) -> int =
   gu_cstr_len(p) == 13 &&
-  buf_byte(p, 0) == 112 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 115 &&
-  buf_byte(p, 4) == 112 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 114 && buf_byte(p, 7) == 116 &&
-  buf_byte(p, 8) == 45 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 105 && buf_byte(p, 11) == 115 &&
-  buf_byte(p, 12) == 116 ? 1 : 0;
+  buf_u64(p, 0) == 8390891584508617072 && (buf_u64(p, 8) & 1099511627775) == 500152495149 ? 1 : 0;
 
 /// Helper (process line) for gs_unified 'passport-list' subcommand.
 effect(fs_rw, mmap) fn gu_pl_process_line(b:int, llen:int) -> int =
@@ -1874,9 +1754,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_passport_list(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'diff-summary'.
 effect(mmap) fn gu_is_diff_summary(p:int) -> int =
   gu_cstr_len(p) == 12 &&
-  buf_byte(p, 0) == 100 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 102 &&
-  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 117 && buf_byte(p, 7) == 109 &&
-  buf_byte(p, 8) == 109 && buf_byte(p, 9) == 97 && buf_byte(p, 10) == 114 && buf_byte(p, 11) == 121 ? 1 : 0;
+  buf_u64(p, 0) == 7887336961238002020 && (buf_u64(p, 8) & 4294967295) == 2037539181 ? 1 : 0;
 
 // Arena layout for diff-summary at dctx = b + 3072:
 //   +0 fda, +8 fdb, +16 bytes_a, +24 bytes_b, +32 diff_bytes, +40 has_first, +48 first_diff,
@@ -2006,9 +1884,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_diff_summary(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'file-stats'.
 effect(mmap) fn gu_is_file_stats(p:int) -> int =
   gu_cstr_len(p) == 10 &&
-  buf_byte(p, 0) == 102 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 101 &&
-  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 97 &&
-  buf_byte(p, 8) == 116 && buf_byte(p, 9) == 115 ? 1 : 0;
+  buf_u64(p, 0) == 7022364357789772134 && buf_byte(p, 8) == 116 && buf_byte(p, 9) == 115 ? 1 : 0;
 
 // Arena layout at sctx = b + 3072:
 //   +0 fd, +8 bytes, +16 lines, +24 words, +32 in_word, +40 cur_line, +48 max_line, +56 done, +64 nread
@@ -2105,9 +1981,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_stats(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'head-bytes'.
 effect(mmap) fn gu_is_head_bytes(p:int) -> int =
   gu_cstr_len(p) == 10 &&
-  buf_byte(p, 0) == 104 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 100 &&
-  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 121 && buf_byte(p, 7) == 116 &&
-  buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 ? 1 : 0;
+  buf_u64(p, 0) == 8392847327678784872 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 ? 1 : 0;
 
 /// Advance decimal digit validation over string p by one byte.
 effect(mmap) fn gu_is_digits_step(acc:int, i:int, p:int) -> int =
@@ -2185,8 +2059,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_head_bytes(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'cat-file'.
 effect(mmap) fn gu_is_cat_file(p:int) -> int =
   gu_cstr_len(p) == 8 &&
-  buf_byte(p, 0) == 99 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 45 &&
-  buf_byte(p, 4) == 102 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 108 && buf_byte(p, 7) == 101 ? 1 : 0;
+  buf_u64(p, 0) == 7308332182885654883 ? 1 : 0;
 
 // Arena at cctx = b + 3072: +0 fd, +8 done
 // Buffer: b + 65536 (16384 B)
@@ -2244,9 +2117,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_cat_file(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'file-size'.
 effect(mmap) fn gu_is_file_size(p:int) -> int =
   gu_cstr_len(p) == 9 &&
-  buf_byte(p, 0) == 102 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 101 &&
-  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 122 &&
-  buf_byte(p, 8) == 101 ? 1 : 0;
+  buf_u64(p, 0) == 8820707983994153318 && buf_byte(p, 8) == 101 ? 1 : 0;
 
 // Arena at fzctx = b + 3072: +0 fd, +8 done, +16 total
 // Buffer: b + 65536 (16384 B)
@@ -2310,8 +2181,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_file_size(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'byte-eq'.
 effect(mmap) fn gu_is_byte_eq(p:int) -> int =
   gu_cstr_len(p) == 7 &&
-  buf_byte(p, 0) == 98 && buf_byte(p, 1) == 121 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 101 &&
-  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 113 ? 1 : 0;
+  (buf_u64(p, 0) & 72057594037927935) == 31917918018369890 ? 1 : 0;
 
 /// Helper (cmp step) for gs_unified 'byte-eq' subcommand.
 effect(mmap) fn gu_be_cmp_step(acc:int, i:int, b:int) -> int =
@@ -2380,9 +2250,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_byte_eq(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'line-count'.
 effect(mmap) fn gu_is_line_count(p:int) -> int =
   gu_cstr_len(p) == 10 &&
-  buf_byte(p, 0) == 108 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 110 && buf_byte(p, 3) == 101 &&
-  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 111 && buf_byte(p, 7) == 117 &&
-  buf_byte(p, 8) == 110 && buf_byte(p, 9) == 116 ? 1 : 0;
+  buf_u64(p, 0) == 8462091271478864236 && buf_byte(p, 8) == 110 && buf_byte(p, 9) == 116 ? 1 : 0;
 
 /// Helper (scan step) for gs_unified 'line-count' subcommand.
 effect(mmap) fn gu_lc_scan_step(acc:int, i:int, b:int) -> int =
@@ -2446,9 +2314,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_line_count(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'tail-bytes'.
 effect(mmap) fn gu_is_tail_bytes(p:int) -> int =
   gu_cstr_len(p) == 10 &&
-  buf_byte(p, 0) == 116 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 108 &&
-  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 121 && buf_byte(p, 7) == 116 &&
-  buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 ? 1 : 0;
+  buf_u64(p, 0) == 8392847327813525876 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 115 ? 1 : 0;
 
 // Parse non-negative decimal integer; returns -1 on invalid/empty
 /// Helper (parse step) for gs_unified 'tail-bytes' subcommand.
@@ -2552,9 +2418,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_tail_bytes(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'word-count'.
 effect(mmap) fn gu_is_word_count(p:int) -> int =
   gu_cstr_len(p) == 10 &&
-  buf_byte(p, 0) == 119 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 100 &&
-  buf_byte(p, 4) == 45 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 111 && buf_byte(p, 7) == 117 &&
-  buf_byte(p, 8) == 110 && buf_byte(p, 9) == 116 ? 1 : 0;
+  buf_u64(p, 0) == 8462091271462350711 && buf_byte(p, 8) == 110 && buf_byte(p, 9) == 116 ? 1 : 0;
 
 /// Check ASCII whitespace byte.
 fn gu_wc_is_ws(ch:int) -> int =
@@ -2635,10 +2499,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_word_count(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'base64-encode'.
 effect(mmap) fn gu_is_base64_encode(p:int) -> int =
   gu_cstr_len(p) == 13 &&
-  buf_byte(p, 0) == 98 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
-  buf_byte(p, 4) == 54 && buf_byte(p, 5) == 52 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 101 &&
-  buf_byte(p, 8) == 110 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 111 && buf_byte(p, 11) == 100 &&
-  buf_byte(p, 12) == 101 ? 1 : 0;
+  buf_u64(p, 0) == 7290540780017639778 && (buf_u64(p, 8) & 1099511627775) == 435476718446 ? 1 : 0;
 
 /// Encode 6-bit Base64 digit.
 fn gu_b64_char(v:int) -> int =
@@ -2787,10 +2648,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_encode(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'base64-decode'.
 effect(mmap) fn gu_is_base64_decode(p:int) -> int =
   gu_cstr_len(p) == 13 &&
-  buf_byte(p, 0) == 98 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
-  buf_byte(p, 4) == 54 && buf_byte(p, 5) == 52 && buf_byte(p, 6) == 45 && buf_byte(p, 7) == 100 &&
-  buf_byte(p, 8) == 101 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 111 && buf_byte(p, 11) == 100 &&
-  buf_byte(p, 12) == 101 ? 1 : 0;
+  buf_u64(p, 0) == 7218483185979711842 && (buf_u64(p, 8) & 1099511627775) == 435476718437 ? 1 : 0;
 
 /// Decode Base64 character value.
 fn gu_b64d_val(ch:int) -> int =
@@ -2920,9 +2778,7 @@ effect(fs_ro, fs_rw, mmap) fn gu_cmd_base64_decode(b:int, ac:int) -> int =
 /// Return 1 if CLI argument string p matches subcommand 'hex-encode'.
 effect(mmap) fn gu_is_hex_encode(p:int) -> int =
   gu_cstr_len(p) == 10 &&
-  buf_byte(p, 0) == 104 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 120 && buf_byte(p, 3) == 45 &&
-  buf_byte(p, 4) == 101 && buf_byte(p, 5) == 110 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 111 &&
-  buf_byte(p, 8) == 100 && buf_byte(p, 9) == 101 ? 1 : 0;
+  buf_u64(p, 0) == 8026380341737973096 && buf_byte(p, 8) == 100 && buf_byte(p, 9) == 101 ? 1 : 0;
 
 /// Decode ASCII hex nibble.
 fn gu_hex_nib(v:int) -> int = v < 10 ? (48 + v) : (97 + v - 10);
