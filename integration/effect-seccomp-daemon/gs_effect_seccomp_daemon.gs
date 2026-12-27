@@ -68,14 +68,7 @@ fn wal_verify(b:int, hdr_off:int, expect_prev:int) -> int =
 effect(mmap)
 /// Populates a loopback sockaddr_in structure for the daemon socket.
 fn mk_lo_addr(b:int, off:int, port:int) -> int =
-  let z0 = buf_set_byte(b, off + 0, 2) in
-  let z1 = z0 != 999999 ? buf_set_byte(b, off + 1, 0) : 0 in
-  let z2 = z1 != 999999 ? wr_u16be(b, off + 2, port) : 0 in
-  let z3 = z2 != 999999 ? buf_set_byte(b, off + 4, 127) : 0 in
-  let z4 = z3 != 999999 ? buf_set_byte(b, off + 5, 0) : 0 in
-  let z5 = z4 != 999999 ? buf_set_byte(b, off + 6, 0) : 0 in
-  let z6 = z5 != 999999 ? buf_set_byte(b, off + 7, 1) : 0 in
-  z6 != 999999 ? 0 : 0;
+  buf_set_u64(b, off, 72058139498774530 | (((port >> 8) & 255) << 16) | ((port & 255) << 24)) & 0;
 
 effect(mmap)
 /// Recursively copies incoming HTTP request bytes into a buffer.
