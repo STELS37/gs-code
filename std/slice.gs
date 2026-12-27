@@ -921,3 +921,16 @@ fn bslice_set_dot_1024(b:int) -> int =
   let w0 = buf_set_byte(b, 1024, 46) in
   let w1 = buf_set_byte(b, 1025, 0) in
   1 + (w0 + w1) * 0;
+
+/// Find substring needle in haystack using caller-provided 48-byte scratch state `st`. Returns byte offset or -1 if not found.
+fn bslice_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
+  nlen <= 0 ? 0 :
+  hlen < nlen ? (0 - 1) :
+  let u = bslice_put_u64_le(st, 0, hay) + bslice_put_u64_le(st, 8, hlen) + bslice_put_u64_le(st, 16, ndl) + bslice_put_u64_le(st, 24, nlen) + bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, 0) in
+  let max_it = (hlen + nlen + 4) * 8 in
+  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
+
+/// Read all bytes from `fd` into `dst[0..cap)` using caller-provided 32-byte scratch state `st`. Returns total bytes read.
+fn bslice_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
+  let u = bslice_put_u64_le(st, 0, 0) + bslice_put_u64_le(st, 8, fd) + bslice_put_u64_le(st, 16, dst) + bslice_put_u64_le(st, 24, cap) in
+  iterate(bslice_read_all_step, 256 + u * 0, 0, st);

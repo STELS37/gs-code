@@ -386,18 +386,11 @@ fn find_scan_s(acc:int, i:int, ctx:int) -> int =
 
 effect(mmap)
 /// W22 impact ef1a98 find sub (st_tmp, hay, hlen, ndl, nlen) -> int.
-fn w22_impact_ef1a98_find_sub(st_tmp:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
-  (nlen <= 0 || hlen < nlen) ? (0 - 1) :
-  let lim = hlen - nlen + 1 in
-  let _0 = wr_u64_le(st_tmp, 0, hay) in
-  let _1 = wr_u64_le(st_tmp, 8, ndl) in
-  let _2 = wr_u64_le(st_tmp, 24, nlen) in
-  iterate(find_scan_s, lim, 0 - 1, st_tmp + ((_0 + _1 + _2) & 0));
 
 effect(mmap)
 /// Find sub cstr (st_tmp, hay, hlen, ndl) -> int.
 fn find_sub_cstr(st_tmp:int, hay:int, hlen:int, ndl:int) -> int =
-  w22_impact_ef1a98_find_sub(st_tmp, hay, hlen, ndl, bslice_cstr_len(ndl, 65536));
+  bslice_find_sub(st_tmp, hay, hlen, ndl, bslice_cstr_len(ndl, 65536));
 
 effect(mmap)
 /// String lt s (acc, i, ctx) -> int.

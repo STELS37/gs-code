@@ -7,19 +7,10 @@ import "std/slice.gs"
 
 
 /// Returns byte offset of first occurrence of needle in haystack, or -1 if absent.
-fn w23_gs_test_gs_incremental_cache_893fcf_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  nlen <= 0 ? 0 :
-  hlen < nlen ? (0 - 1) :
-  let u = bslice_put_u64_le(st, 0, hay) + bslice_put_u64_le(st, 8, hlen) + bslice_put_u64_le(st, 16, ndl) + bslice_put_u64_le(st, 24, nlen) + bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, 0) in
-  let max_it = (hlen + nlen + 4) * 8 in
-  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 effect(fs_rw, mmap)
 
 /// Reads from fd into dst up to cap bytes and returns total bytes read.
-fn gsic_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
-  let u = bslice_put_u64_le(st, 0, 0) + bslice_put_u64_le(st, 8, fd) + bslice_put_u64_le(st, 16, dst) + bslice_put_u64_le(st, 24, cap) in
-  iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 effect(proc, fs_ro, mmap)
 /// Executes the configured shell command via vfork/execve and captures stdout and exit status.
@@ -47,7 +38,7 @@ fn gsic_run_ctx(ctx:int) -> int =
     sys_exit(127 + ex * 0)
   ) : (
     let c1 = sys_close(pw) in
-    let n = gsic_read_all_fd(pr + c1 * 0, out_b, out_cap, st) in
+    let n = bslice_read_all_fd(pr + c1 * 0, out_b, out_cap, st) in
     let c0 = sys_close(pr + n * 0) in
     let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
     let raw_st = bslice_get_u32_le(wstat + wp * 0, 0) in
@@ -64,7 +55,7 @@ fn gsic_fail_msg(msg:int, rc:int) -> int =
 
 /// Returns 1 if captured command output in ctx contains token tok of length tlen.
 fn gsic_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  w23_gs_test_gs_incremental_cache_893fcf_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
 
 effect(fs_ro, proc, mmap)
 /// Prepares and runs shell command cmd inside execution context ctx.

@@ -27,21 +27,12 @@ import "std/slice.gs"
 
 
 /// W23 gs test modular inc s2s4 2e5f98 find sub (hay, hlen, ndl, nlen, st) -> int.
-fn w23_gs_test_modular_inc_s2s4_2e5f98_find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
-  nlen <= 0 ? 0 :
-  hlen < nlen ? (0 - 1) :
-  let u = bslice_put_u64_le(st, 0, hay) + bslice_put_u64_le(st, 8, hlen) + bslice_put_u64_le(st, 16, ndl) + bslice_put_u64_le(st, 24, nlen) + bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, 0) in
-  let max_it = (hlen + nlen + 4) * 8 in
-  iterate(bslice_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 4096) in
   sys_write(fd, s, n);
 
 /// Mis read all fd (fd, dst, cap, st) -> int.
-fn mis_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
-  let u = bslice_put_u64_le(st, 0, 0) + bslice_put_u64_le(st, 8, fd) + bslice_put_u64_le(st, 16, dst) + bslice_put_u64_le(st, 24, cap) in
-  iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 effect(proc, mem, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
   let st = bslice_get_u64_le(ctx, 8) in
@@ -67,7 +58,7 @@ effect(proc, mem, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
     sys_exit(127 + ex * 0)
   ) : (
     let c1 = sys_close(pw) in
-    let n = mis_read_all_fd(pr + c1 * 0, out_b, out_cap, st) in
+    let n = bslice_read_all_fd(pr + c1 * 0, out_b, out_cap, st) in
     let c0 = sys_close(pr + n * 0) in
     let wp = sys_wait4(pid + c0 * 0, wstat, 0, 0) in
     let raw_st = bslice_get_u32_le(wstat + wp * 0, 0) in
@@ -83,7 +74,7 @@ fn mis_fail_msg(msg:int, rc:int) -> int =
 
 /// Mis has tok (ctx, tok, tlen) -> int.
 fn mis_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  w23_gs_test_modular_inc_s2s4_2e5f98_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
 
 /// Mis run sh (ctx, cmd) -> int.
 fn mis_run_sh(ctx:int, cmd:int) -> int =
