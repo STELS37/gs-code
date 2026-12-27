@@ -1908,6 +1908,492 @@ effect(mmap) fn ugc_emit_ws_step(ctx:int, _k:int, _u:int) -> int =
     ))
   );
 
+
+/// Write JSON literal fragment (36 B).
+effect(mmap) fn ugd_l_n_open(d:int, o:int) -> int = o + 36 + ((buf_set_u64(d, o + 0, 8103505641674580603) + buf_set_u64(d, o + 8, 7143320738437145203) + buf_set_u64(d, o + 16, 8243116091857202799) + buf_set_u64(d, o + 24, 7503608708626784883) + tr_sb(d, o + 32, 111) + tr_sb(d, o + 33, 116) + tr_sb(d, o + 34, 34) + tr_sb(d, o + 35, 58)) & 0);
+/// Write JSON literal fragment (4 B).
+effect(mmap) fn ugd_l_true(d:int, o:int) -> int = o + 4 + ((tr_sb(d, o + 0, 116) + tr_sb(d, o + 1, 114) + tr_sb(d, o + 2, 117) + tr_sb(d, o + 3, 101)) & 0);
+/// Write JSON literal fragment (5 B).
+effect(mmap) fn ugd_l_false(d:int, o:int) -> int = o + 5 + ((tr_sb(d, o + 0, 102) + tr_sb(d, o + 1, 97) + tr_sb(d, o + 2, 108) + tr_sb(d, o + 3, 115) + tr_sb(d, o + 4, 101)) & 0);
+/// Write JSON literal fragment (4 B).
+effect(mmap) fn ugd_l_null(d:int, o:int) -> int = o + 4 + ((tr_sb(d, o + 0, 110) + tr_sb(d, o + 1, 117) + tr_sb(d, o + 2, 108) + tr_sb(d, o + 3, 108)) & 0);
+/// Write JSON literal fragment (37 B).
+effect(mmap) fn ugd_l_n_hr(d:int, o:int) -> int = o + 37 + ((buf_set_u64(d, o + 0, 7310010098865676844) + buf_set_u64(d, o + 8, 6573604485270041441) + buf_set_u64(d, o + 16, 8318840583055617117) + buf_set_u64(d, o + 24, 8313474914877797215) + tr_sb(d, o + 32, 101) + tr_sb(d, o + 33, 101) + tr_sb(d, o + 34, 110) + tr_sb(d, o + 35, 34) + tr_sb(d, o + 36, 58)) & 0);
+/// Write JSON literal fragment (19 B).
+effect(mmap) fn ugd_l_n_lse(d:int, o:int) -> int = o + 19 + ((buf_set_u64(d, o + 0, 8313491476053762604) + buf_set_u64(d, o + 8, 7165069112864826725) + tr_sb(d, o + 16, 104) + tr_sb(d, o + 17, 34) + tr_sb(d, o + 18, 58)) & 0);
+/// Write JSON literal fragment (17 B).
+effect(mmap) fn ugd_l_n_lsu(d:int, o:int) -> int = o + 17 + ((buf_set_u64(d, o + 0, 8313491476053762604) + buf_set_u64(d, o + 8, 2477952267444970853) + tr_sb(d, o + 16, 58)) & 0);
+/// Write JSON literal fragment (38 B).
+effect(mmap) fn ugd_l_n_pah(d:int, o:int) -> int = o + 38 + ((buf_set_u64(d, o + 0, 7016441593526755884) + buf_set_u64(d, o + 8, 8318840583059629415) + buf_set_u64(d, o + 16, 7597138411051301410) + buf_set_u64(d, o + 24, 2462445742663562100) + tr_sb(d, o + 32, 119) + tr_sb(d, o + 33, 97) + tr_sb(d, o + 34, 114) + tr_sb(d, o + 35, 109) + tr_sb(d, o + 36, 34) + tr_sb(d, o + 37, 58)) & 0);
+/// Write JSON literal fragment (19 B).
+effect(mmap) fn ugd_l_n_wr(d:int, o:int) -> int = o + 19 + ((buf_set_u64(d, o + 0, 8241426181140193836) + buf_set_u64(d, o + 8, 4189037521561411941) + tr_sb(d, o + 16, 91) + tr_sb(d, o + 17, 93) + tr_sb(d, o + 18, 125)) & 0);
+/// Write JSON literal fragment (10 B).
+effect(mmap) fn ugd_l_j_dk(d:int, o:int) -> int = o + 10 + ((buf_set_u64(d, o + 0, 8243112767786328699) + tr_sb(d, o + 8, 34) + tr_sb(d, o + 9, 58)) & 0);
+/// Write JSON literal fragment (42 B).
+effect(mmap) fn ugd_l_j_ds(d:int, o:int) -> int = o + 42 + ((buf_set_u64(d, o + 0, 7598805615504532012) + buf_set_u64(d, o + 8, 7957688353965436527) + buf_set_u64(d, o + 16, 7431550920760128356) + buf_set_u64(d, o + 24, 6874009710693146467) + buf_set_u64(d, o + 32, 2482157920996127334) + tr_sb(d, o + 40, 58) + tr_sb(d, o + 41, 34)) & 0);
+/// Write JSON literal fragment (18 B).
+effect(mmap) fn ugd_l_j_gu(d:int, o:int) -> int = o + 18 + ((buf_set_u64(d, o + 0, 7021786293846090284) + buf_set_u64(d, o + 8, 2477952267444315508) + tr_sb(d, o + 16, 58) + tr_sb(d, o + 17, 34)) & 0);
+/// Write JSON literal fragment (14 B).
+effect(mmap) fn ugd_l_j_hn(d:int, o:int) -> int = o + 14 + ((buf_set_u64(d, o + 0, 7953203488796847138) + tr_sb(d, o + 8, 111) + tr_sb(d, o + 9, 100) + tr_sb(d, o + 10, 101) + tr_sb(d, o + 11, 115) + tr_sb(d, o + 12, 34) + tr_sb(d, o + 13, 58)) & 0);
+/// Write JSON literal fragment (14 B).
+effect(mmap) fn ugd_l_j_nc(d:int, o:int) -> int = o + 14 + ((buf_set_u64(d, o + 0, 7160553414583001644) + tr_sb(d, o + 8, 111) + tr_sb(d, o + 9, 117) + tr_sb(d, o + 10, 110) + tr_sb(d, o + 11, 116) + tr_sb(d, o + 12, 34) + tr_sb(d, o + 13, 58)) & 0);
+/// Write JSON literal fragment (10 B).
+effect(mmap) fn ugd_l_j_nd(d:int, o:int) -> int = o + 10 + ((buf_set_u64(d, o + 0, 2482439301651898924) + tr_sb(d, o + 8, 58) + tr_sb(d, o + 9, 123)) & 0);
+/// Write JSON literal fragment (29 B).
+effect(mmap) fn ugd_l_j_nt(d:int, o:int) -> int = o + 29 + ((buf_set_u64(d, o + 0, 8315180308947414141) + buf_set_u64(d, o + 8, 8246128491655543330) + buf_set_u64(d, o + 16, 8030586039043451503) + tr_sb(d, o + 24, 111) + tr_sb(d, o + 25, 116) + tr_sb(d, o + 26, 34) + tr_sb(d, o + 27, 58) + tr_sb(d, o + 28, 34)) & 0);
+/// Write JSON literal fragment (23 B).
+effect(mmap) fn ugd_l_j_pp(d:int, o:int) -> int = o + 23 + ((buf_set_u64(d, o + 0, 7310590632427400226) + buf_set_u64(d, o + 8, 7310028700184310883) + tr_sb(d, o + 16, 102) + tr_sb(d, o + 17, 105) + tr_sb(d, o + 18, 120) + tr_sb(d, o + 19, 101) + tr_sb(d, o + 20, 115) + tr_sb(d, o + 21, 34) + tr_sb(d, o + 22, 58)) & 0);
+/// Write JSON literal fragment (20 B).
+effect(mmap) fn ugd_l_j_sc(d:int, o:int) -> int = o + 20 + ((buf_set_u64(d, o + 0, 7020378893159965228) + buf_set_u64(d, o + 8, 7597138411051366946) + tr_sb(d, o + 16, 116) + tr_sb(d, o + 17, 115) + tr_sb(d, o + 18, 34) + tr_sb(d, o + 19, 58)) & 0);
+/// Write JSON literal fragment (14 B).
+effect(mmap) fn ugd_l_j_wn(d:int, o:int) -> int = o + 14 + ((buf_set_u64(d, o + 0, 7953195804988482092) + tr_sb(d, o + 8, 111) + tr_sb(d, o + 9, 100) + tr_sb(d, o + 10, 101) + tr_sb(d, o + 11, 115) + tr_sb(d, o + 12, 34) + tr_sb(d, o + 13, 58)) & 0);
+/// Write JSON literal fragment (25 B).
+effect(mmap) fn ugd_l_j_wc(d:int, o:int) -> int = o + 25 + ((buf_set_u64(d, o + 0, 8102938293810176556) + buf_set_u64(d, o + 8, 7236828730661102433) + buf_set_u64(d, o + 16, 4189037482989413481) + tr_sb(d, o + 24, 123)) & 0);
+
+/// Key literal helpers for prev JSON lookups.
+effect(mmap) fn ugd_k_nodes(d:int) -> int = 5 + ((tr_sb(d,0,110)+tr_sb(d,1,111)+tr_sb(d,2,100)+tr_sb(d,3,101)+tr_sb(d,4,115)) & 0);
+effect(mmap) fn ugd_k_docker(d:int) -> int = 6 + ((tr_sb(d,0,100)+tr_sb(d,1,111)+tr_sb(d,2,99)+tr_sb(d,3,107)+tr_sb(d,4,101)+tr_sb(d,5,114)) & 0);
+effect(mmap) fn ugd_k_units(d:int) -> int = 5 + ((tr_sb(d,0,117)+tr_sb(d,1,110)+tr_sb(d,2,105)+tr_sb(d,3,116)+tr_sb(d,4,115)) & 0);
+effect(mmap) fn ugd_k_pp(d:int) -> int = 18 + ((tr_sb(d,0,112)+tr_sb(d,1,114)+tr_sb(d,2,111)+tr_sb(d,3,116)+tr_sb(d,4,101)+tr_sb(d,5,99)+tr_sb(d,6,116)+tr_sb(d,7,101)+tr_sb(d,8,100)+tr_sb(d,9,95)+tr_sb(d,10,112)+tr_sb(d,11,114)+tr_sb(d,12,101)+tr_sb(d,13,102)+tr_sb(d,14,105)+tr_sb(d,15,120)+tr_sb(d,16,101)+tr_sb(d,17,115)) & 0);
+effect(mmap) fn ugd_k_hot(d:int) -> int = 3 + ((tr_sb(d,0,104)+tr_sb(d,1,111)+tr_sb(d,2,116)) & 0);
+effect(mmap) fn ugd_k_warm(d:int) -> int = 4 + ((tr_sb(d,0,119)+tr_sb(d,1,97)+tr_sb(d,2,114)+tr_sb(d,3,109)) & 0);
+effect(mmap) fn ugd_k_lse(d:int) -> int = 15 + ((tr_sb(d,0,108)+tr_sb(d,1,97)+tr_sb(d,2,115)+tr_sb(d,3,116)+tr_sb(d,4,95)+tr_sb(d,5,115)+tr_sb(d,6,101)+tr_sb(d,7,101)+tr_sb(d,8,110)+tr_sb(d,9,95)+tr_sb(d,10,101)+tr_sb(d,11,112)+tr_sb(d,12,111)+tr_sb(d,13,99)+tr_sb(d,14,104)) & 0);
+
+/// Offset-safe decimal writer (avoids tr_wr_dec 16-bit offset limit on buffers > 64 KiB).
+effect(mmap) fn ugd_ap_dec(d:int, o:int, v:int, sc:int) -> int =
+  o + tr_wr_dec(d + o, 0, v, sc);
+
+/// Write zero-padded 2-digit decimal number at dst+o; return o+2.
+effect(mmap) fn ugd_wr_d2(dst:int, o:int, v:int) -> int =
+  let _w = tr_sb(dst, o, 48 + ((v / 10) % 10)) + tr_sb(dst, o + 1, 48 + (v % 10)) in
+  (o + 2) + (_w & 0);
+
+/// Write zero-padded 4-digit decimal number at dst+o; return o+4.
+effect(mmap) fn ugd_wr_d4(dst:int, o:int, v:int) -> int =
+  let _w = tr_sb(dst, o, 48 + ((v / 1000) % 10)) +
+           tr_sb(dst, o + 1, 48 + ((v / 100) % 10)) +
+           tr_sb(dst, o + 2, 48 + ((v / 10) % 10)) +
+           tr_sb(dst, o + 3, 48 + (v % 10)) in
+  (o + 4) + (_w & 0);
+
+/// Format UTC epoch seconds as YYYY-MM-DDTHH:MM:SS+00:00 at dst+o; return o+25.
+effect(mmap) fn ugd_fmt_utc(dst:int, o:int, epoch:int) -> int =
+  let z0 = (epoch / 86400) + 719468 in
+  let sod = epoch % 86400 in
+  let era = (z0 >= 0 ? z0 : (z0 - 146096)) / 146097 in
+  let doe = z0 - era * 146097 in
+  let yoe = (doe - (doe / 1460) + (doe / 36524) - (doe / 146096)) / 365 in
+  let y0 = yoe + era * 400 in
+  let doy = doe - (365 * yoe + (yoe / 4) - (yoe / 100)) in
+  let mp = (5 * doy + 2) / 153 in
+  let d = doy - ((153 * mp + 2) / 5) + 1 in
+  let m = mp < 10 ? (mp + 3) : (mp - 9) in
+  let y = m <= 2 ? (y0 + 1) : y0 in
+  let hh = sod / 3600 in
+  let mm = (sod % 3600) / 60 in
+  let ss = sod % 60 in
+  let p0 = ugd_wr_d4(dst, o, y) in
+  let p1 = ugc_ap_b(dst, p0, 45) in
+  let p2 = ugd_wr_d2(dst, p1, m) in
+  let p3 = ugc_ap_b(dst, p2, 45) in
+  let p4 = ugd_wr_d2(dst, p3, d) in
+  let p5 = ugc_ap_b(dst, p4, 84) in
+  let p6 = ugd_wr_d2(dst, p5, hh) in
+  let p7 = ugc_ap_b(dst, p6, 58) in
+  let p8 = ugd_wr_d2(dst, p7, mm) in
+  let p9 = ugc_ap_b(dst, p8, 58) in
+  let pa = ugd_wr_d2(dst, p9, ss) in
+  let _tz = tr_sb(dst, pa, 43) + tr_sb(dst, pa + 1, 48) + tr_sb(dst, pa + 2, 48) +
+            tr_sb(dst, pa + 3, 58) + tr_sb(dst, pa + 4, 48) + tr_sb(dst, pa + 5, 48) in
+  (pa + 6) + (_tz & 0);
+
+/// Copy 64 bytes per step from src to dst using u64 stores (state: dst, off, src, n).
+effect(mmap) fn ugd_cp64_step(st:int, i:int, _u:int) -> int =
+  let n = buf_u64(st, 24) in
+  let b = i * 64 in
+  (b + 64 > n) ? st : (
+    let d = buf_u64(st, 0) + buf_u64(st, 8) + b in
+    let s = buf_u64(st, 16) + b in
+    let _w = buf_set_u64(d, 0, buf_u64(s, 0)) + buf_set_u64(d, 8, buf_u64(s, 8)) +
+             buf_set_u64(d, 16, buf_u64(s, 16)) + buf_set_u64(d, 24, buf_u64(s, 24)) +
+             buf_set_u64(d, 32, buf_u64(s, 32)) + buf_set_u64(d, 40, buf_u64(s, 40)) +
+             buf_set_u64(d, 48, buf_u64(s, 48)) + buf_set_u64(d, 56, buf_u64(s, 56)) in
+    st + (_w & 0)
+  );
+
+/// Copy remaining tail bytes (up to 63) from src to dst (state: dst, off, src, n, base).
+effect(mmap) fn ugd_cptail_step(st:int, i:int, _u:int) -> int =
+  let base = buf_u64(st, 32) in
+  let n = buf_u64(st, 24) in
+  let idx = base + i in
+  idx >= n ? st : (
+    let _w = buf_set_byte(buf_u64(st, 0), buf_u64(st, 8) + idx, tr_ub(buf_u64(st, 16), idx)) in
+    st + (_w & 0)
+  );
+
+/// Copy n bytes (up to 2 MiB) from src to dst+off and return off+n.
+effect(mmap) fn ugd_ap_big(dst:int, off:int, src:int, n:int, st:int) -> int =
+  n <= 0 ? off : (
+    let chunks = n / 64 in
+    let base = chunks * 64 in
+    let _z = buf_set_u64(st, 0, dst) + buf_set_u64(st, 8, off) + buf_set_u64(st, 16, src) +
+             buf_set_u64(st, 24, n) + buf_set_u64(st, 32, base) in
+    let _r1 = chunks > 0 ? iterate(ugd_cp64_step, 32768, st + (_z & 0), 0) : 0 in
+    let _r2 = base < n ? iterate(ugd_cptail_step, 64, st + (_z & 0), 0) : 0 in
+    off + n + ((_r1 + _r2) & 0)
+  );
+
+/// Read chunk loop for ugd_read_all (state: fd, dst, off, cap, eof).
+effect(mmap, fs_ro, read) fn ugd_read_step(st:int, _k:int, _u:int) -> int =
+  buf_u64(st, 32) != 0 ? st : (
+    let fd = buf_u64(st, 0) in
+    let dst = buf_u64(st, 8) in
+    let off = buf_u64(st, 16) in
+    let cap = buf_u64(st, 24) in
+    let rem = cap - off in
+    rem <= 0 ? (st + (buf_set_u64(st, 32, 1) & 0)) : (
+      let want = rem > 65536 ? 65536 : rem in
+      let n = sys_read(fd, dst + off, want) in
+      n <= 0 ? (st + (buf_set_u64(st, 32, 1) & 0)) : (st + (buf_set_u64(st, 16, off + n) & 0))
+    )
+  );
+
+/// Read up to cap bytes from path into dst; return bytes read (0 on error).
+effect(mmap, fs_ro, openat, read, close) fn ugd_read_all(path:int, dst:int, cap:int, st:int) -> int =
+  let fd = sys_openat(0 - 100, path, 524288, 0) in
+  fd < 0 ? 0 : (
+    let _z = buf_set_u64(st, 0, fd) + buf_set_u64(st, 8, dst) + buf_set_u64(st, 16, 0) +
+             buf_set_u64(st, 24, cap) + buf_set_u64(st, 32, 0) in
+    let _r = iterate(ugd_read_step, 64, st + (_z & 0), 0) in
+    let _cl = sys_close(fd) in
+    buf_u64(st, 16) + ((_r + _cl) & 0)
+  );
+
+/// Skip ASCII JSON whitespace starting at pos (state: buf, pos, len, done).
+effect(mmap) fn ugd_ws_step(st:int, _k:int, _u:int) -> int =
+  buf_u64(st, 24) != 0 ? st : (
+    let pos = buf_u64(st, 8) in
+    let blen = buf_u64(st, 16) in
+    pos >= blen ? (st + (buf_set_u64(st, 24, 1) & 0)) : (
+      let ch = tr_ub(buf_u64(st, 0), pos) in
+      (ch == 32 || ch == 9 || ch == 10 || ch == 13) ?
+        (st + (buf_set_u64(st, 8, pos + 1) & 0)) :
+        (st + (buf_set_u64(st, 24, 1) & 0))
+    )
+  );
+
+/// Return first non-whitespace index in buf[pos..blen).
+effect(mmap) fn ugd_skip_ws(buf:int, pos:int, blen:int, st:int) -> int =
+  let _z = buf_set_u64(st, 0, buf) + buf_set_u64(st, 8, pos) + buf_set_u64(st, 16, blen) + buf_set_u64(st, 24, 0) in
+  let _r = iterate(ugd_ws_step, 64, st + (_z & 0), 0) in
+  buf_u64(st, 8) + (_r & 0);
+
+/// Return 1 if buf[pos..pos+kl) matches key[0..kl) byte-for-byte.
+effect(mmap) fn ugd_eq_step(st:int, i:int, _u:int) -> int =
+  buf_u64(st, 24) == 0 ? st : (
+    i >= buf_u64(st, 16) ? st : (
+      tr_ub(buf_u64(st, 0), i) == tr_ub(buf_u64(st, 8), i) ? st :
+        (st + (buf_set_u64(st, 24, 0) & 0))
+    )
+  );
+
+/// Return 1 if buf[pos..pos+kl) equals key[0..kl).
+effect(mmap) fn ugd_slice_eq(buf:int, pos:int, blen:int, key:int, kl:int, st:int) -> int =
+  (pos < 0 || pos + kl > blen) ? 0 : (
+    let _z = buf_set_u64(st, 0, buf + pos) + buf_set_u64(st, 8, key) + buf_set_u64(st, 16, kl) + buf_set_u64(st, 24, 1) in
+    let _r = iterate(ugd_eq_step, 256, st + (_z & 0), 0) in
+    buf_u64(st, 24) + (_r & 0)
+  );
+
+/// Step helper to locate JSON key at depth=target_depth within buf[pos..endp).
+effect(mmap) fn ugd_find_key_step(st:int, _k:int, _u:int) -> int =
+  buf_u64(st, 40) != (0 - 1) ? st : (
+    let pos = buf_u64(st, 8) in
+    let endp = buf_u64(st, 16) in
+    pos >= endp ? st : (
+      let buf = buf_u64(st, 0) in
+      let ch = tr_ub(buf, pos) in
+      let esc = buf_u64(st, 64) in
+      let in_str = buf_u64(st, 56) in
+      esc == 1 ? (st + ((buf_set_u64(st, 64, 0) + buf_set_u64(st, 8, pos + 1)) & 0)) : (
+        in_str == 1 ? (
+          ch == 92 ? (st + ((buf_set_u64(st, 64, 1) + buf_set_u64(st, 8, pos + 1)) & 0)) :
+          ch == 34 ? (st + ((buf_set_u64(st, 56, 0) + buf_set_u64(st, 8, pos + 1)) & 0)) :
+          (st + (buf_set_u64(st, 8, pos + 1) & 0))
+        ) : (
+          let depth = buf_u64(st, 48) in
+          let td = buf_u64(st, 72) in
+          (ch == 34 && depth == td) ? (
+            let key = buf_u64(st, 24) in
+            let kl = buf_u64(st, 32) in
+            let hit = (pos + 1 + kl < endp && tr_ub(buf, pos + 1 + kl) == 34 &&
+                       ugd_slice_eq(buf, pos + 1, endp, key, kl, st + 96) == 1) ? 1 : 0 in
+            hit == 1 ? (
+              let after_q = ugd_skip_ws(buf, pos + 2 + kl, endp, st + 96) in
+              (after_q < endp && tr_ub(buf, after_q) == 58) ? (
+                let vpos = ugd_skip_ws(buf, after_q + 1, endp, st + 96) in
+                st + (buf_set_u64(st, 40, vpos) & 0)
+              ) : (st + ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 8, pos + 1)) & 0))
+            ) : (st + ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 8, pos + 1)) & 0))
+          ) : (
+            ch == 34 ? (st + ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 8, pos + 1)) & 0)) :
+            (ch == 123 || ch == 91) ? (st + ((buf_set_u64(st, 48, depth + 1) + buf_set_u64(st, 8, pos + 1)) & 0)) :
+            (ch == 125 || ch == 93) ? (st + ((buf_set_u64(st, 48, depth > 0 ? depth - 1 : 0) + buf_set_u64(st, 8, pos + 1)) & 0)) :
+            (st + (buf_set_u64(st, 8, pos + 1) & 0))
+          )
+        )
+      )
+    )
+  );
+
+/// Find value offset for key at depth=target_depth inside buf[start..endp), or -1 (fast bounded).
+effect(mmap) fn ugd_find_key_at(buf:int, start:int, endp:int, key:int, kl:int, td:int, st:int) -> int =
+  let span = endp - start in
+  let _z = buf_set_u64(st, 0, buf) + buf_set_u64(st, 8, start) + buf_set_u64(st, 16, endp) +
+           buf_set_u64(st, 24, key) + buf_set_u64(st, 32, kl) + buf_set_u64(st, 40, 0 - 1) +
+           buf_set_u64(st, 48, 0) + buf_set_u64(st, 56, 0) + buf_set_u64(st, 64, 0) + buf_set_u64(st, 72, td) in
+  let _r = span <= 1024 ? iterate(ugd_find_key_step, 1024, st + (_z & 0), 0) :
+           span <= 65536 ? iterate(ugd_find_key_step, 65536, st + (_z & 0), 0) :
+           iterate(ugd_find_key_step, 1048576, st + (_z & 0), 0) in
+  buf_u64(st, 40) + (_r & 0);
+
+/// Find matching end index (exclusive) for JSON object/array starting at buf[pos].
+effect(mmap) fn ugd_match_step(st:int, _k:int, _u:int) -> int =
+  buf_u64(st, 48) != (0 - 1) ? st : (
+    let pos = buf_u64(st, 8) in
+    let endp = buf_u64(st, 16) in
+    pos >= endp ? st : (
+      let ch = tr_ub(buf_u64(st, 0), pos) in
+      let esc = buf_u64(st, 40) in
+      let in_str = buf_u64(st, 32) in
+      esc == 1 ? (st + ((buf_set_u64(st, 40, 0) + buf_set_u64(st, 8, pos + 1)) & 0)) : (
+        in_str == 1 ? (
+          ch == 92 ? (st + ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 8, pos + 1)) & 0)) :
+          ch == 34 ? (st + ((buf_set_u64(st, 32, 0) + buf_set_u64(st, 8, pos + 1)) & 0)) :
+          (st + (buf_set_u64(st, 8, pos + 1) & 0))
+        ) : (
+          let depth = buf_u64(st, 24) in
+          ch == 34 ? (st + ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 8, pos + 1)) & 0)) :
+          (ch == 123 || ch == 91) ? (st + ((buf_set_u64(st, 24, depth + 1) + buf_set_u64(st, 8, pos + 1)) & 0)) :
+          (ch == 125 || ch == 93) ? (
+            let nd = depth - 1 in
+            nd == 0 ? (st + (buf_set_u64(st, 48, pos + 1) & 0)) :
+                      (st + ((buf_set_u64(st, 24, nd) + buf_set_u64(st, 8, pos + 1)) & 0))
+          ) : (st + (buf_set_u64(st, 8, pos + 1) & 0))
+        )
+      )
+    )
+  );
+
+/// Return exclusive end offset of JSON object/array starting at pos, or -1.
+effect(mmap) fn ugd_match_end(buf:int, pos:int, endp:int, st:int) -> int =
+  (pos < 0 || pos >= endp) ? (0 - 1) : (
+    let c0 = tr_ub(buf, pos) in
+    (c0 != 123 && c0 != 91) ? (0 - 1) : (
+      let span = endp - pos in
+      let _z = buf_set_u64(st, 0, buf) + buf_set_u64(st, 8, pos) + buf_set_u64(st, 16, endp) +
+               buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) + buf_set_u64(st, 40, 0) + buf_set_u64(st, 48, 0 - 1) in
+      let _r = span <= 1024 ? iterate(ugd_match_step, 1024, st + (_z & 0), 0) :
+               span <= 65536 ? iterate(ugd_match_step, 65536, st + (_z & 0), 0) :
+               iterate(ugd_match_step, 1048576, st + (_z & 0), 0) in
+      buf_u64(st, 48) + (_r & 0)
+    )
+  );
+
+/// Parse unsigned decimal integer prefix at buf[pos..endp) (stops at '.').
+effect(mmap) fn ugd_pu_step(st:int, i:int, _u:int) -> int =
+  buf_u64(st, 24) != 0 ? st : (
+    let pos = buf_u64(st, 8) + i in
+    pos >= buf_u64(st, 16) ? (st + (buf_set_u64(st, 24, 1) & 0)) : (
+      let ch = tr_ub(buf_u64(st, 0), pos) in
+      (ch >= 48 && ch <= 57) ?
+        (st + (buf_set_u64(st, 32, buf_u64(st, 32) * 10 + (ch - 48)) & 0)) :
+        (st + (buf_set_u64(st, 24, 1) & 0))
+    )
+  );
+
+/// Parse unsigned decimal integer starting at buf[pos..endp).
+effect(mmap) fn ugd_parse_u64_at(buf:int, pos:int, endp:int, st:int) -> int =
+  (pos < 0 || pos >= endp) ? 0 : (
+    let _z = buf_set_u64(st, 0, buf) + buf_set_u64(st, 8, pos) + buf_set_u64(st, 16, endp) +
+             buf_set_u64(st, 24, 0) + buf_set_u64(st, 32, 0) in
+    let _r = iterate(ugd_pu_step, 24, st + (_z & 0), 0) in
+    buf_u64(st, 32) + (_r & 0)
+  );
+
+/// Return 1 if buf[pos..pos+4) == "true".
+effect(mmap) fn ugd_is_true(buf:int, pos:int, endp:int) -> int =
+  (pos >= 0 && pos + 4 <= endp &&
+   tr_ub(buf, pos) == 116 && tr_ub(buf, pos + 1) == 114 &&
+   tr_ub(buf, pos + 2) == 117 && tr_ub(buf, pos + 3) == 101) ? 1 : 0;
+
+/// Copy balanced JSON slice for key at depth=1 in prev[0..prev_len) or write fallback (empty_mode: 0="[]", 1="{}").
+effect(mmap) fn ugd_copy_slice(jb:int, off:int, prev:int, plen:int, key:int, kl:int, empty_mode:int, st:int) -> int =
+  let vp = plen > 0 ? ugd_find_key_at(prev, 0, plen, key, kl, 1, st) : (0 - 1) in
+  let ve = vp >= 0 ? ugd_match_end(prev, vp, plen, st) : (0 - 1) in
+  (vp >= 0 && ve > vp) ? ugd_ap_big(jb, off, prev + vp, ve - vp, st + 192) : (
+    empty_mode == 0 ? ugc_ap_b(jb, ugc_ap_b(jb, off, 91), 93) : ugc_ap_b(jb, ugc_ap_b(jb, off, 123), 125)
+  );
+
+/// Emit one node entry with semantic carry-over from prev[ns..ne).
+/// Uses ctx offsets: 352=prev, 360=ns, 368=ne, 376=epoch, 960=hot_n, 968=warm_n, 400=key buf.
+effect(mmap) fn ugd_emit_node_entry(jb:int, off:int, pfx:int, pl:int, k:int, kl:int, first:int, ctx:int) -> int =
+  let st = ctx + 96 in
+  let kb = ctx + 400 in
+  let klen = pl > 0 ? (
+    let o0 = ugc_ap_mem(kb, 0, pfx, pl, st) in
+    let o1 = ugc_ap_b(kb, o0, 47) in
+    ugc_ap_mem(kb, o1, k, kl, st)
+  ) : ugc_ap_mem(kb, 0, k, kl, st) in
+  let prev = buf_u64(ctx, 352) in
+  let ns = buf_u64(ctx, 360) in
+  let ne = buf_u64(ctx, 368) in
+  let epoch = buf_u64(ctx, 376) in
+  let vp = (prev != 0 && ne > ns) ? ugd_find_key_at(prev, ns, ne, kb, klen, 1, st) : (0 - 1) in
+  let ve = vp >= 0 ? ugd_match_end(prev, vp, ne, st) : (0 - 1) in
+  let kw = st + 160 in
+  let hot = (vp >= 0 && ve > vp) ? (
+    let hp = ugd_find_key_at(prev, vp, ve, kw, ugd_k_hot(kw), 1, st) in
+    ugd_is_true(prev, hp, ve)
+  ) : 0 in
+  let warm = (vp >= 0 && ve > vp) ? (
+    let wp = ugd_find_key_at(prev, vp, ve, kw, ugd_k_warm(kw), 1, st) in
+    ugd_is_true(prev, wp, ve)
+  ) : 0 in
+  let prev_lse = (vp >= 0 && ve > vp) ? (
+    let lp = ugd_find_key_at(prev, vp, ve, kw, ugd_k_lse(kw), 1, st) in
+    ugd_parse_u64_at(prev, lp, ve, st)
+  ) : 0 in
+  let lse = hot == 1 ? epoch : prev_lse in
+  let _ch = hot == 1 ? (buf_set_u64(ctx, 960, buf_u64(ctx, 960) + 1) & 0) : 0 in
+  let _cw = warm == 1 ? (buf_set_u64(ctx, 968, buf_u64(ctx, 968) + 1) & 0) : 0 in
+  let p0 = first == 1 ? off : ugc_ap_b(jb, off, 44) in
+  let p1 = ugc_ap_b(jb, p0, 34) in
+  let p2 = ugc_ap_esc(jb, p1, kb, klen, st) in
+  let p3 = ugc_ap_b(jb, ugc_ap_b(jb, p2, 34), 58) in
+  let p4 = ugd_l_n_open(jb, p3) in
+  let p5 = hot == 1 ? ugd_l_true(jb, p4) : ugd_l_false(jb, p4) in
+  let p6 = ugd_l_n_hr(jb, p5) in
+  let hss = (lse > 0 && epoch >= lse) ? ((epoch - lse) / 3600) : 0 in
+  let p7 = lse > 0 ? ugd_ap_dec(jb, p6, hss, st + 64) : ugd_l_null(jb, p6) in
+  let p8 = ugd_l_n_lse(jb, p7) in
+  let p9 = lse > 0 ? ugd_ap_dec(jb, p8, lse, st + 64) : ugd_l_null(jb, p8) in
+  let pa = ugd_l_n_lsu(jb, p9) in
+  let pb = lse > 0 ? (
+    let q0 = ugc_ap_b(jb, pa, 34) in
+    let q1 = ugd_fmt_utc(jb, q0, lse) in
+    ugc_ap_b(jb, q1, 34)
+  ) : ugd_l_null(jb, pa) in
+  let pc = ugd_l_n_pah(jb, pb) in
+  let pd = warm == 1 ? ugd_l_true(jb, pc) : ugd_l_false(jb, pc) in
+  let pe = ugd_l_n_wr(jb, pd) in
+  pe + ((_ch + _cw) & 0);
+
+/// Emit all LF-delimited project dir entries into nodes buffer with semantic carry-over.
+effect(mmap) fn ugd_emit_pdir_step(ctx:int, _k:int, _u:int) -> int =
+  let pos = buf_u64(ctx, 16) in
+  let plen = buf_u64(ctx, 24) in
+  pos >= plen ? ctx : (
+    let pbuf = buf_u64(ctx, 8) in
+    let nl_i = buf_u64(ctx, 32) in
+    let endp = pos + nl_i in
+    (endp >= plen || tr_ub(pbuf, endp) == 10) ? (
+      let kl = nl_i in
+      let _e = kl > 0 ? (
+        let jb = buf_u64(ctx, 0) in
+        let off = buf_u64(ctx, 40) in
+        let pfx = buf_u64(ctx, 48) in
+        let pl = buf_u64(ctx, 56) in
+        let first = buf_u64(ctx, 64) in
+        let noff = ugd_emit_node_entry(jb, off, pfx, pl, pbuf + pos, kl, first, ctx) in
+        buf_set_u64(ctx, 40, noff) + buf_set_u64(ctx, 64, 0)
+      ) : 0 in
+      ctx + ((buf_set_u64(ctx, 16, endp + 1) + buf_set_u64(ctx, 32, 0) + _e) & 0)
+    ) : (
+      ctx + (buf_set_u64(ctx, 32, nl_i + 1) & 0)
+    )
+  );
+
+/// Emit workspace candidate entries into nodes buffer with semantic carry-over.
+effect(mmap) fn ugd_emit_ws_nodes_step(ctx:int, _k:int, _u:int) -> int =
+  let pos = buf_u64(ctx, 16) in
+  let wlen = buf_u64(ctx, 24) in
+  pos >= wlen ? ctx : (
+    let wb = buf_u64(ctx, 8) in
+    let i = buf_u64(ctx, 32) in
+    let tab = buf_u64(ctx, 72) in
+    let cur = pos + i in
+    let ch = cur >= wlen ? 10 : tr_ub(wb, cur) in
+    ch == 9 ? (
+      ctx + ((buf_set_u64(ctx, 72, i) + buf_set_u64(ctx, 32, i + 1)) & 0)
+    ) : (
+    ch == 10 ? (
+      let kl = tab > 0 ? tab : i in
+      let _e = (kl > 0 && tr_ub(wb, pos) == 47) ? (
+        let jb = buf_u64(ctx, 0) in
+        let off = buf_u64(ctx, 40) in
+        let first = buf_u64(ctx, 64) in
+        let noff = ugd_emit_node_entry(jb, off, 0, 0, wb + pos, kl, first, ctx) in
+        buf_set_u64(ctx, 40, noff) + buf_set_u64(ctx, 64, 0)
+      ) : 0 in
+      ctx + ((buf_set_u64(ctx, 16, cur + 1) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 72, 0) + _e) & 0)
+    ) : (
+      ctx + (buf_set_u64(ctx, 32, i + 1) & 0)
+    ))
+  );
+
+/// Emit complete Phase D schema-v1 usage-graph JSON with semantic carry-over into jb; return byte length.
+effect(mmap) fn ugd_emit_json(jb:int, nb:int, proj_root:int, pbuf:int, plen:int, wb:int, wlen:int, np:int, wsc:int, frz:int, epoch:int, prev:int, prev_len:int, ctx:int) -> int =
+  let st = ctx + 96 in
+  let kw = st + 160 in
+  let ns = prev_len > 0 ? ugd_find_key_at(prev, 0, prev_len, kw, ugd_k_nodes(kw), 1, st) : (0 - 1) in
+  let ne = ns >= 0 ? ugd_match_end(prev, ns, prev_len, st) : (0 - 1) in
+  let _init_s = buf_set_u64(ctx, 352, prev) + buf_set_u64(ctx, 360, ns >= 0 ? ns : 0) +
+                buf_set_u64(ctx, 368, ne > ns ? ne : 0) + buf_set_u64(ctx, 376, epoch) +
+                buf_set_u64(ctx, 960, 0) + buf_set_u64(ctx, 968, 0) in
+  let _c1 = buf_set_u64(ctx, 0, nb) + buf_set_u64(ctx, 8, pbuf) + buf_set_u64(ctx, 16, 0) +
+            buf_set_u64(ctx, 24, plen) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 40, 0) +
+            buf_set_u64(ctx, 48, proj_root) + buf_set_u64(ctx, 56, cl_slen(proj_root)) + buf_set_u64(ctx, 64, 1) in
+  let _r1 = iterate(ugd_emit_pdir_step, 8192, ctx + ((_init_s + _c1) & 0), 0) in
+  let n_off1 = buf_u64(ctx, 40) + (_r1 & 0) in
+  let first_after_p = buf_u64(ctx, 64) in
+  let _c2 = buf_set_u64(ctx, 0, nb) + buf_set_u64(ctx, 8, wb) + buf_set_u64(ctx, 16, 0) +
+            buf_set_u64(ctx, 24, wlen) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 40, n_off1) +
+            buf_set_u64(ctx, 64, first_after_p) + buf_set_u64(ctx, 72, 0) in
+  let _r2 = iterate(ugd_emit_ws_nodes_step, 16384, ctx + (_c2 & 0), 0) in
+  let n_len = buf_u64(ctx, 40) + (_r2 & 0) in
+  let hot_n = buf_u64(ctx, 960) in
+  let warm_n = buf_u64(ctx, 968) in
+  let p0 = ugd_l_j_dk(jb, 0) in
+  let p1 = ugd_copy_slice(jb, p0, prev, prev_len, kw, ugd_k_docker(kw), 0, st) in
+  let p2 = ugd_l_j_ds(jb, p1) in
+  let p3 = frz == 0 ? ugc_w_run(jb, p2) : (frz == 1 ? ugc_w_frz(jb, p2) : ugc_w_unk(jb, p2)) in
+  let p4 = ugc_w_mid1(jb, p3) in
+  let p5 = ugd_ap_dec(jb, p4, epoch, st + 64) in
+  let p6 = ugd_l_j_gu(jb, p5) in
+  let p7 = ugd_fmt_utc(jb, p6, epoch) in
+  let p8 = ugd_l_j_hn(jb, p7) in
+  let p9 = ugd_ap_dec(jb, p8, hot_n, st + 64) in
+  let pa = ugd_l_j_nc(jb, p9) in
+  let pb = ugd_ap_dec(jb, pa, np + wsc, st + 64) in
+  let pc = ugd_l_j_nd(jb, pb) in
+  let pd = ugd_ap_big(jb, pc, nb, n_len, st + 192) in
+  let pe = ugd_l_j_nt(jb, pd) in
+  let pf = ugc_ap_esc(jb, pe, proj_root, cl_slen(proj_root), st) in
+  let pg = ugd_l_j_pp(jb, pf) in
+  let ph = ugd_copy_slice(jb, pg, prev, prev_len, kw, ugd_k_pp(kw), 1, st) in
+  let pi = ugd_l_j_sc(jb, ph) in
+  let pj = ugd_copy_slice(jb, pi, prev, prev_len, kw, ugd_k_units(kw), 1, st) in
+  let pk = ugd_l_j_wn(jb, pj) in
+  let pl = ugd_ap_dec(jb, pk, warm_n, st + 64) in
+  let pm = ugd_l_j_wc(jb, pl) in
+  let _c3 = buf_set_u64(ctx, 0, jb) + buf_set_u64(ctx, 8, wb) + buf_set_u64(ctx, 16, 0) +
+            buf_set_u64(ctx, 24, wlen) + buf_set_u64(ctx, 32, 0) + buf_set_u64(ctx, 40, pm) +
+            buf_set_u64(ctx, 64, 1) + buf_set_u64(ctx, 72, 0) + buf_set_u64(ctx, 80, 1) in
+  let _r3 = iterate(ugc_emit_ws_step, 16384, ctx + (_c3 & 0), 0) in
+  let pn = buf_u64(ctx, 40) + (_r3 & 0) in
+  ugc_ap_b(jb, ugc_ap_b(jb, ugc_ap_b(jb, pn, 125), 125), 10);
+
 /// Emit complete schema-v1 usage-graph JSON into jb and return byte length.
 effect(mmap) fn ugc_emit_json(jb:int, proj_root:int, pbuf:int, plen:int, wb:int, wlen:int, np:int, wsc:int, frz:int, epoch:int, ctx:int) -> int =
   let st = ctx + 96 in
@@ -1981,13 +2467,16 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, readlink, tim
       let tmp_path = pbb + 102400 in
       let proj_db = pbb + 106496 in
       let proj_nb = pbb + 139264 in
-      let jb = pbb + 204800 in
+      let prev_buf = sys_mmap_rw(2097152) in
+      let jb = sys_mmap_rw(2097152) in
+      let nb = sys_mmap_rw(524288) in
+      let prev_len = ugd_read_all(ug + 2560, prev_buf, 2097152, ugc_ctx + 96) in
       let plen = ugc_scan_proj_names(ug + 1024, proj_db, proj_nb, 65536, ugc_ctx) in
       let np = buf_u64(ug, 400) in
       let frz = buf_u64(ug, 432) in
       let _clk = sys_clock_gettime(0, ugc_ctx + 256) in
       let epoch = buf_u64(ugc_ctx + 256, 0) + (_clk & 0) in
-      let jlen = ugc_emit_json(jb, ug + 1024, proj_nb, plen, ws_buf, wlen, np, wsc, frz, epoch, ugc_ctx) in
+      let jlen = ugd_emit_json(jb, nb, ug + 1024, proj_nb, plen, ws_buf, wlen, np, wsc, frz, epoch, prev_buf, prev_len, ugc_ctx) in
       let out_p = buf_u64(ug, 56) in
       let _tp = ugc_build_tmp(tmp_path, out_p, sys_getpid(), ugc_ctx + 96) in
       let dry = buf_u64(ug, 16) in
@@ -2017,7 +2506,8 @@ effect(mmap, write) fn tr_do_usage_graph_phase_c_selftest() -> int =
   let _pr = buf_set_u64(pr, 0, 8030604434708001583) + buf_set_u64(pr, 8, 495873910122) in
   let _pb = buf_set_byte(pbuf, 0, 97) + buf_set_byte(pbuf, 1, 112) + buf_set_byte(pbuf, 2, 112) + buf_set_byte(pbuf, 3, 10) in
   let _wb = buf_set_byte(wbuf, 0, 47) + buf_set_byte(wbuf, 1, 119) + buf_set_byte(wbuf, 2, 47) + buf_set_byte(wbuf, 3, 97) + buf_set_byte(wbuf, 4, 9) + buf_set_byte(wbuf, 5, 47) + buf_set_byte(wbuf, 6, 119) + buf_set_byte(wbuf, 7, 10) in
-  let jlen = ugc_emit_json(jb, pr + ((_pr + _pb + _wb) & 0), pbuf, 4, wbuf, 8, 1, 1, 0, 1700000000, ctx) in
+  let nb_st = sys_mmap_rw(16384) in
+  let jlen = ugd_emit_json(jb, nb_st, pr + ((_pr + _pb + _wb) & 0), pbuf, 4, wbuf, 8, 1, 1, 0, 1700000000, 0, 0, ctx) in
   let ok_j = (jlen > 200 && tr_ub(jb, 0) == 123 && tr_ub(jb, jlen - 1) == 10 && tr_ub(jb, jlen - 2) == 125) ? 1 : 0 in
   let f1 = mem + 19456 in
   let _f1 = buf_set_u64(f1, 0, 3271134372601081133) + buf_set_u64(f1, 8, 7525564903921381991) + buf_set_u64(f1, 16, 425963385697) in
