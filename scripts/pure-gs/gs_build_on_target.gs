@@ -86,53 +86,21 @@ effect(mmap) fn bot_put_bin(dst:int, off:int) -> int =
 
 /// Writes the literal 'SHA256SUMS' filename into the destination buffer.
 effect(mmap) fn bot_put_sums(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 47) in
-  let _p1 = buf_set_byte(dst, off + 1, 83) in
-  let _p2 = buf_set_byte(dst, off + 2, 72) in
-  let _p3 = buf_set_byte(dst, off + 3, 65) in
-  let _p4 = buf_set_byte(dst, off + 4, 50) in
-  let _p5 = buf_set_byte(dst, off + 5, 53) in
-  let _p6 = buf_set_byte(dst, off + 6, 54) in
-  let _p7 = buf_set_byte(dst, off + 7, 83) in
-  let _p8 = buf_set_byte(dst, off + 8, 85) in
-  let _p9 = buf_set_byte(dst, off + 9, 77) in
-  let _p10 = buf_set_byte(dst, off + 10, 83) in
-  let _pz = buf_set_byte(dst, off + 11, 0) in
-  off + 11 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _pz) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 5996038443850289967) in
+  let _u1 = buf_set_u64(dst, off + 4, 23447451930604850) in
+  off + 11 + ((_u0 + _u1) & 0);
 
 /// Writes the temporary state file path suffix into the destination buffer.
 effect(mmap) fn bot_put_state_tmp(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 47) in
-  let _p1 = buf_set_byte(dst, off + 1, 83) in
-  let _p2 = buf_set_byte(dst, off + 2, 84) in
-  let _p3 = buf_set_byte(dst, off + 3, 65) in
-  let _p4 = buf_set_byte(dst, off + 4, 84) in
-  let _p5 = buf_set_byte(dst, off + 5, 69) in
-  let _p6 = buf_set_byte(dst, off + 6, 46) in
-  let _p7 = buf_set_byte(dst, off + 7, 116) in
-  let _p8 = buf_set_byte(dst, off + 8, 115) in
-  let _p9 = buf_set_byte(dst, off + 9, 118) in
-  let _p10 = buf_set_byte(dst, off + 10, 46) in
-  let _p11 = buf_set_byte(dst, off + 11, 116) in
-  let _p12 = buf_set_byte(dst, off + 12, 109) in
-  let _p13 = buf_set_byte(dst, off + 13, 112) in
-  let _pz = buf_set_byte(dst, off + 14, 0) in
-  off + 14 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _pz) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 8371704985503945519) in
+  let _u1 = buf_set_u64(dst, off + 7, 31645543154742132) in
+  off + 14 + ((_u0 + _u1) & 0);
 
 /// Writes the active state file path suffix into the destination buffer.
 effect(mmap) fn bot_put_state(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 47) in
-  let _p1 = buf_set_byte(dst, off + 1, 83) in
-  let _p2 = buf_set_byte(dst, off + 2, 84) in
-  let _p3 = buf_set_byte(dst, off + 3, 65) in
-  let _p4 = buf_set_byte(dst, off + 4, 84) in
-  let _p5 = buf_set_byte(dst, off + 5, 69) in
-  let _p6 = buf_set_byte(dst, off + 6, 46) in
-  let _p7 = buf_set_byte(dst, off + 7, 116) in
-  let _p8 = buf_set_byte(dst, off + 8, 115) in
-  let _p9 = buf_set_byte(dst, off + 9, 118) in
-  let _pz = buf_set_byte(dst, off + 10, 0) in
-  off + 10 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _pz) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 8371704985503945519) in
+  let _u1 = buf_set_u64(dst, off + 3, 33340990081553473) in
+  off + 10 + ((_u0 + _u1) & 0);
 
 /// Writes the second deterministic build output suffix path into the destination buffer.
 effect(mmap) fn bot_put_det2(dst:int, off:int) -> int =
@@ -146,21 +114,9 @@ effect(mmap) fn bot_put_det2(dst:int, off:int) -> int =
 
 /// Writes the '--det-compile' flag literal into the argv buffer.
 effect(mmap) fn bot_put_det_flag(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 45) in
-  let _p1 = buf_set_byte(dst, off + 1, 45) in
-  let _p2 = buf_set_byte(dst, off + 2, 100) in
-  let _p3 = buf_set_byte(dst, off + 3, 101) in
-  let _p4 = buf_set_byte(dst, off + 4, 116) in
-  let _p5 = buf_set_byte(dst, off + 5, 45) in
-  let _p6 = buf_set_byte(dst, off + 6, 99) in
-  let _p7 = buf_set_byte(dst, off + 7, 111) in
-  let _p8 = buf_set_byte(dst, off + 8, 109) in
-  let _p9 = buf_set_byte(dst, off + 9, 112) in
-  let _p10 = buf_set_byte(dst, off + 10, 105) in
-  let _p11 = buf_set_byte(dst, off + 11, 108) in
-  let _p12 = buf_set_byte(dst, off + 12, 101) in
-  let _pz = buf_set_byte(dst, off + 13, 0) in
-  off + 13 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _pz) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 8026308938844876077) in
+  let _u1 = buf_set_u64(dst, off + 6, 28548172761362275) in
+  off + 13 + ((_u0 + _u1) & 0);
 
 /// Writes the literal 'none' placeholder string into the destination buffer.
 effect(mmap) fn bot_put_none(dst:int, off:int) -> int =
@@ -173,16 +129,9 @@ effect(mmap) fn bot_put_none(dst:int, off:int) -> int =
 
 /// Writes the literal 'rollback' marker string into the destination buffer.
 effect(mmap) fn bot_put_rollback(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 82) in
-  let _p1 = buf_set_byte(dst, off + 1, 79) in
-  let _p2 = buf_set_byte(dst, off + 2, 76) in
-  let _p3 = buf_set_byte(dst, off + 3, 76) in
-  let _p4 = buf_set_byte(dst, off + 4, 66) in
-  let _p5 = buf_set_byte(dst, off + 5, 65) in
-  let _p6 = buf_set_byte(dst, off + 6, 67) in
-  let _p7 = buf_set_byte(dst, off + 7, 75) in
-  let _pz = buf_set_byte(dst, off + 8, 0) in
-  off + 8 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _pz) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 5423250129287925586) in
+  let _u1 = buf_set_u64(dst, off + 1, 21184570817530959) in
+  off + 8 + ((_u0 + _u1) & 0);
 
 /// Writes the literal 'abc' self-test fixture string into the buffer.
 effect(mmap) fn bot_put_abc(dst:int, off:int) -> int =
@@ -193,90 +142,25 @@ effect(mmap) fn bot_put_abc(dst:int, off:int) -> int =
 
 /// Writes the 'current=' state key prefix into the state output buffer.
 effect(mmap) fn bot_put_kv_cur(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 99) in
-  let _p1 = buf_set_byte(dst, off + 1, 117) in
-  let _p2 = buf_set_byte(dst, off + 2, 114) in
-  let _p3 = buf_set_byte(dst, off + 3, 114) in
-  let _p4 = buf_set_byte(dst, off + 4, 101) in
-  let _p5 = buf_set_byte(dst, off + 5, 110) in
-  let _p6 = buf_set_byte(dst, off + 6, 116) in
-  let _p7 = buf_set_byte(dst, off + 7, 95) in
-  let _p8 = buf_set_byte(dst, off + 8, 99) in
-  let _p9 = buf_set_byte(dst, off + 9, 111) in
-  let _p10 = buf_set_byte(dst, off + 10, 109) in
-  let _p11 = buf_set_byte(dst, off + 11, 109) in
-  let _p12 = buf_set_byte(dst, off + 12, 105) in
-  let _p13 = buf_set_byte(dst, off + 13, 116) in
-  let _p14 = buf_set_byte(dst, off + 14, 61) in
-  off + 15 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 6878243912892446051) in
+  let _u1 = buf_set_u64(dst, off + 7, 4428280252320408415) in
+  off + 15 + ((_u0 + _u1) & 0);
 
 /// Writes the 'previous=' state key prefix into the state output buffer.
 effect(mmap) fn bot_put_kv_prev(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 10) in
-  let _p1 = buf_set_byte(dst, off + 1, 112) in
-  let _p2 = buf_set_byte(dst, off + 2, 114) in
-  let _p3 = buf_set_byte(dst, off + 3, 101) in
-  let _p4 = buf_set_byte(dst, off + 4, 118) in
-  let _p5 = buf_set_byte(dst, off + 5, 105) in
-  let _p6 = buf_set_byte(dst, off + 6, 111) in
-  let _p7 = buf_set_byte(dst, off + 7, 117) in
-  let _p8 = buf_set_byte(dst, off + 8, 115) in
-  let _p9 = buf_set_byte(dst, off + 9, 95) in
-  let _p10 = buf_set_byte(dst, off + 10, 100) in
-  let _p11 = buf_set_byte(dst, off + 11, 105) in
-  let _p12 = buf_set_byte(dst, off + 12, 114) in
-  let _p13 = buf_set_byte(dst, off + 13, 61) in
-  off + 14 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 8462098182081507338) in
+  let _u1 = buf_set_u64(dst, off + 6, 4427717263477667183) in
+  off + 14 + ((_u0 + _u1) & 0);
 
 /// Writes the policy metadata key-value entry into the state output buffer.
 effect(mmap) fn bot_put_kv_pol(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 10) in
-  let _p1 = buf_set_byte(dst, off + 1, 102) in
-  let _p2 = buf_set_byte(dst, off + 2, 97) in
-  let _p3 = buf_set_byte(dst, off + 3, 108) in
-  let _p4 = buf_set_byte(dst, off + 4, 108) in
-  let _p5 = buf_set_byte(dst, off + 5, 98) in
-  let _p6 = buf_set_byte(dst, off + 6, 97) in
-  let _p7 = buf_set_byte(dst, off + 7, 99) in
-  let _p8 = buf_set_byte(dst, off + 8, 107) in
-  let _p9 = buf_set_byte(dst, off + 9, 95) in
-  let _p10 = buf_set_byte(dst, off + 10, 112) in
-  let _p11 = buf_set_byte(dst, off + 11, 111) in
-  let _p12 = buf_set_byte(dst, off + 12, 108) in
-  let _p13 = buf_set_byte(dst, off + 13, 105) in
-  let _p14 = buf_set_byte(dst, off + 14, 99) in
-  let _p15 = buf_set_byte(dst, off + 15, 121) in
-  let _p16 = buf_set_byte(dst, off + 16, 61) in
-  let _p17 = buf_set_byte(dst, off + 17, 115) in
-  let _p18 = buf_set_byte(dst, off + 18, 105) in
-  let _p19 = buf_set_byte(dst, off + 19, 103) in
-  let _p20 = buf_set_byte(dst, off + 20, 110) in
-  let _p21 = buf_set_byte(dst, off + 21, 101) in
-  let _p22 = buf_set_byte(dst, off + 22, 100) in
-  let _p23 = buf_set_byte(dst, off + 23, 95) in
-  let _p24 = buf_set_byte(dst, off + 24, 99) in
-  let _p25 = buf_set_byte(dst, off + 25, 111) in
-  let _p26 = buf_set_byte(dst, off + 26, 112) in
-  let _p27 = buf_set_byte(dst, off + 27, 121) in
-  let _p28 = buf_set_byte(dst, off + 28, 95) in
-  let _p29 = buf_set_byte(dst, off + 29, 111) in
-  let _p30 = buf_set_byte(dst, off + 30, 110) in
-  let _p31 = buf_set_byte(dst, off + 31, 108) in
-  let _p32 = buf_set_byte(dst, off + 32, 121) in
-  let _p33 = buf_set_byte(dst, off + 33, 10) in
-  let _p34 = buf_set_byte(dst, off + 34, 114) in
-  let _p35 = buf_set_byte(dst, off + 35, 111) in
-  let _p36 = buf_set_byte(dst, off + 36, 108) in
-  let _p37 = buf_set_byte(dst, off + 37, 108) in
-  let _p38 = buf_set_byte(dst, off + 38, 101) in
-  let _p39 = buf_set_byte(dst, off + 39, 100) in
-  let _p40 = buf_set_byte(dst, off + 40, 95) in
-  let _p41 = buf_set_byte(dst, off + 41, 98) in
-  let _p42 = buf_set_byte(dst, off + 42, 97) in
-  let _p43 = buf_set_byte(dst, off + 43, 99) in
-  let _p44 = buf_set_byte(dst, off + 44, 107) in
-  let _p45 = buf_set_byte(dst, off + 45, 61) in
-  off + 46 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14 + _p15 + _p16 + _p17 + _p18 + _p19 + _p20 + _p21 + _p22 + _p23 + _p24 + _p25 + _p26 + _p27 + _p28 + _p29 + _p30 + _p31 + _p32 + _p33 + _p34 + _p35 + _p36 + _p37 + _p38 + _p39 + _p40 + _p41 + _p42 + _p43 + _p44 + _p45) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 7161113100310111754) in
+  let _u1 = buf_set_u64(dst, off + 8, 8746950815730655083) in
+  let _u2 = buf_set_u64(dst, off + 16, 6873730456129991485) in
+  let _u3 = buf_set_u64(dst, off + 24, 7813304859384377187) in
+  let _u4 = buf_set_u64(dst, off + 32, 7234307589422582393) in
+  let _u5 = buf_set_u64(dst, off + 38, 4425740328735040613) in
+  off + 46 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5) & 0);
 
 /// Writes the 'rollback=1' key-value field into the state output buffer.
 effect(mmap) fn bot_put_kv_r1(dst:int, off:int) -> int =
@@ -292,41 +176,15 @@ effect(mmap) fn bot_put_kv_r0(dst:int, off:int) -> int =
 
 /// Writes the 'previous' lookup key name into the scratch buffer.
 effect(mmap) fn bot_put_key_prev(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 112) in
-  let _p1 = buf_set_byte(dst, off + 1, 114) in
-  let _p2 = buf_set_byte(dst, off + 2, 101) in
-  let _p3 = buf_set_byte(dst, off + 3, 118) in
-  let _p4 = buf_set_byte(dst, off + 4, 105) in
-  let _p5 = buf_set_byte(dst, off + 5, 111) in
-  let _p6 = buf_set_byte(dst, off + 6, 117) in
-  let _p7 = buf_set_byte(dst, off + 7, 115) in
-  let _p8 = buf_set_byte(dst, off + 8, 95) in
-  let _p9 = buf_set_byte(dst, off + 9, 100) in
-  let _p10 = buf_set_byte(dst, off + 10, 105) in
-  let _p11 = buf_set_byte(dst, off + 11, 114) in
-  let _p12 = buf_set_byte(dst, off + 12, 61) in
-  let _pz = buf_set_byte(dst, off + 13, 0) in
-  off + 13 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _pz) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 8319678385385468528) in
+  let _u1 = buf_set_u64(dst, off + 6, 17295770560459637) in
+  off + 13 + ((_u0 + _u1) & 0);
 
 /// Writes the 'current' lookup key name into the scratch buffer.
 effect(mmap) fn bot_put_key_cur(dst:int, off:int) -> int =
-  let _p0 = buf_set_byte(dst, off + 0, 99) in
-  let _p1 = buf_set_byte(dst, off + 1, 117) in
-  let _p2 = buf_set_byte(dst, off + 2, 114) in
-  let _p3 = buf_set_byte(dst, off + 3, 114) in
-  let _p4 = buf_set_byte(dst, off + 4, 101) in
-  let _p5 = buf_set_byte(dst, off + 5, 110) in
-  let _p6 = buf_set_byte(dst, off + 6, 116) in
-  let _p7 = buf_set_byte(dst, off + 7, 95) in
-  let _p8 = buf_set_byte(dst, off + 8, 99) in
-  let _p9 = buf_set_byte(dst, off + 9, 111) in
-  let _p10 = buf_set_byte(dst, off + 10, 109) in
-  let _p11 = buf_set_byte(dst, off + 11, 109) in
-  let _p12 = buf_set_byte(dst, off + 12, 105) in
-  let _p13 = buf_set_byte(dst, off + 13, 116) in
-  let _p14 = buf_set_byte(dst, off + 14, 61) in
-  let _pz = buf_set_byte(dst, off + 15, 0) in
-  off + 15 + ((_p0 + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14 + _pz) & 0);
+  let _u0 = buf_set_u64(dst, off + 0, 6878243912892446051) in
+  let _u1 = buf_set_u64(dst, off + 8, 17297969735626595) in
+  off + 15 + ((_u0 + _u1) & 0);
 
 /// Checks whether argv[1] equals '--self-test'.
 effect(mmap) fn bot_is_selftest(p:int) -> int =
