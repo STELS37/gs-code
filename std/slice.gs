@@ -1788,3 +1788,45 @@ fn bslice_copy_elf_hdr_step(acc:int, i:int, b:int) -> int =
 /// Compares one byte of two 32-byte digests at b+8448 and b+8480.
 fn bslice_eq_dig32_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 8448 + i) == buf_byte(b, 8480 + i)) ? 1 : 0;
+
+/// Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len (65536 cap).
+effect(mmap) fn bslice_copy_ptr_to_65k(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
+  let n = bslice_cstr_len(src_ptr, 65536) in
+  let cn = n > max_len ? max_len : n in
+  let u0 = bslice_put_u32_le(b, 0, dst_off) in
+  let u1 = buf_set_u64(b, 24, src_ptr) in
+  let r = iterate(bslice_copy_ptr_u32_step, cn + (u0 + u1) * 0, 0, b) in
+  let z = buf_set_byte(b, dst_off + cn, 0) in
+  cn + (r + z) * 0;
+
+/// Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
+effect(mmap) fn bslice_eq_u32_at(b:int, o1:int, o2:int, len:int) -> int =
+  len <= 0 ? 1 :
+  let u0 = bslice_put_u32_le(b, 0, o1) in
+  let u1 = bslice_put_u32_le(b, 4, o2) in
+  iterate(bslice_eq_u32_step, len + (u0 + u1) * 0, 1, b);
+
+/// Opens resource_registry.sqlite3 under rfd and returns 0 iff SQLite3 magic matches.
+effect(openat, read, close, mmap) fn bslice_check_res_reg_sqlite3(rfd:int, buf:int) -> int =
+  let fd = sys_openat(rfd, "resource_registry.sqlite3\0", 131072, 0) in
+  fd < 0 ? 1 : (
+    let n = sys_read(fd, buf, 64) in
+    let _c = sys_close(fd) in
+    (n < 16 ? 1 : (bslice_is_sqlite3_magic(buf, n) == 1 ? 0 : 1)) + (_c & 0)
+  );
+
+/// Writes canonical 26-byte infra/live-services finv token into p.
+effect(mmap) fn bslice_s_finv(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4428012001347007264) in
+  let _1 = buf_set_u64(p, 8, 6218988809095823686) in
+  let _2 = buf_set_u64(p, 16, 4423504741918133313) in
+  let _3 = buf_set_u64(p, 19, 2868889498296388) in
+  26 + ((_0 + _1 + _2 + _3) & 0);
+
+/// Writes canonical 26-byte infra/live-services fsym token into p.
+effect(mmap) fn bslice_s_fsym(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 4428012001347007264) in
+  let _1 = buf_set_u64(p, 8, 5573577682614567238) in
+  let _2 = buf_set_u64(p, 16, 4423504742035900748) in
+  let _3 = buf_set_u64(p, 19, 2869989009924171) in
+  26 + ((_0 + _1 + _2 + _3) & 0);

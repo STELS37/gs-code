@@ -8,31 +8,13 @@ import "std/slice.gs"
 
 
 
-effect(mmap)
-/// Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len.
-fn w22_gs_contracts_7aea38_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
-  let n = bslice_cstr_len(src_ptr, 65536) in
-  let cn = n > max_len ? max_len : n in
-  let u0 = bslice_put_u32_le(b, 0, dst_off) in
-  let u1 = buf_set_u64(b, 24, src_ptr) in
-  let r = iterate(bslice_copy_ptr_u32_step, cn + (u0 + u1) * 0, 0, b) in
-  let z = buf_set_byte(b, dst_off + cn, 0) in
-  cn + (r + z) * 0;
-
-/// Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
-fn w22_gs_contracts_7aea38_buf_eq_at(b:int, o1:int, o2:int, len:int) -> int =
-  len <= 0 ? 1 :
-  let u0 = bslice_put_u32_le(b, 0, o1) in
-  let u1 = bslice_put_u32_le(b, 4, o2) in
-  iterate(bslice_eq_u32_step, len + (u0 + u1) * 0, 1, b);
-
 /// Checks whether the needle slice matches the haystack slice at position pos.
 fn w22_gs_contracts_7aea38_contains_step(acc:int, pos:int, b:int) -> int =
   acc == 1 ? 1 :
   let h_off = bslice_get_u32_le(b, 8) in
   let n_off = bslice_get_u32_le(b, 12) in
   let n_len = bslice_get_u32_le(b, 16) in
-  w22_gs_contracts_7aea38_buf_eq_at(b, h_off + pos, n_off, n_len) == 1 ? 1 : 0;
+  bslice_eq_u32_at(b, h_off + pos, n_off, n_len) == 1 ? 1 : 0;
 
 /// Returns 1 if buffer slice [h_off, h_len) contains substring [n_off, n_len).
 fn buf_has(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int =
@@ -46,7 +28,7 @@ fn buf_has(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int =
 /// Checks whether slice [h_off, h_len) matches [n_off, n_len) ignoring trailing newline.
 fn buf_eq_trim(b:int, h_off:int, h_len:int, n_off:int, n_len:int) -> int =
   let hl = (h_len > 0 && buf_byte(b, h_off + h_len - 1) == 10) ? (h_len - 1) : h_len in
-  hl == n_len ? w22_gs_contracts_7aea38_buf_eq_at(b, h_off, n_off, n_len) : 0;
+  hl == n_len ? bslice_eq_u32_at(b, h_off, n_off, n_len) : 0;
 
 /// Returns 1 if byte c is a lowercase hexadecimal ASCII digit.
 fn w22_gs_contracts_7aea38_is_hex_ch(c:int) -> int =
@@ -1067,7 +1049,7 @@ effect(mmap, fs_ro, fs_rw)
 /// Returns 1 if CLI arguments request --selftest.
 fn w22_gs_contracts_7aea38_is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
-    let ln = w22_gs_contracts_7aea38_copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
+    let ln = bslice_copy_ptr_to_65k(b, 8000, cli_argv_ptr(1), 64) in
     let fl = bslice_a_st_flag(b, 512) in
     buf_eq_trim(b, 8000, ln, 512, fl)
   );
@@ -1080,7 +1062,7 @@ fn main(x:int) -> int =
   let ac = cli_argc() in
   let st = w22_gs_contracts_7aea38_is_selftest_arg(b, ac) == 1 ? w22_gs_contracts_7aea38_do_selftest(b) : (0 - 1) in
   st >= 0 ? sys_exit(st == 1 ? 0 : 1) : (
-    let rlen = ac >= 2 ? w22_gs_contracts_7aea38_copy_ptr_to(b, 1024, cli_argv_ptr(1), 900) : bslice_set_dot_1024(b) in
+    let rlen = ac >= 2 ? bslice_copy_ptr_to_65k(b, 1024, cli_argv_ptr(1), 900) : bslice_set_dot_1024(b) in
     let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_sums(b, 2048 + rlen + 1) in
     let sha_ok = w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) in
     let sm = sha_ok == 0 ? (

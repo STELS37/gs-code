@@ -8,24 +8,6 @@ import "std/slice.gs"
 
 
 
-effect(mmap)
-/// Copy bounded C-string from ptr.
-fn w22_gs_self_test_cdc19a_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
-  let n = bslice_cstr_len(src_ptr, 65536) in
-  let cn = n > max_len ? max_len : n in
-  let u0 = bslice_put_u32_le(b, 0, dst_off) in
-  let u1 = buf_set_u64(b, 24, src_ptr) in
-  let r = iterate(bslice_copy_ptr_u32_step, cn + (u0 + u1) * 0, 0, b) in
-  let z = buf_set_byte(b, dst_off + cn, 0) in
-  cn + (r + z) * 0;
-
-/// Compare buffer slices.
-fn w22_gs_self_test_cdc19a_buf_eq_at(b:int, o1:int, o2:int, len:int) -> int =
-  len <= 0 ? 1 :
-  let u0 = bslice_put_u32_le(b, 0, o1) in
-  let u1 = bslice_put_u32_le(b, 4, o2) in
-  iterate(bslice_eq_u32_step, len + (u0 + u1) * 0, 1, b);
-
 /// Check ASCII hex byte.
 fn w22_gs_self_test_cdc19a_is_hex_byte(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
@@ -282,7 +264,7 @@ fn w22_gs_self_test_cdc19a_do_selftest(b:int) -> int =
   let u1 = buf_set_u64(b, 256, 987654321) in
   let ok1 = buf_u64(b, 256 + u1 * 0) == 987654321 ? 1 : 0 in
   let h0 = p_seed(b, 512) in
-  let ok2 = w22_gs_self_test_cdc19a_buf_eq_at(b, 512, 512, h0) == 1 ? 1 : 0 in
+  let ok2 = bslice_eq_u32_at(b, 512, 512, h0) == 1 ? 1 : 0 in
   let s1 = buf_set_byte(b, 640, 48) in
   let ok3 = w22_gs_self_test_cdc19a_is_hex64(b, 640 + s1 * 0) == 0 ? 1 : 0 in
   let all = (ok1 + ok2 + ok3 == 3) ? 1 : 0 in
@@ -293,9 +275,9 @@ effect(mmap, fs_ro, fs_rw, proc)
 /// Check --selftest arg.
 fn w22_gs_self_test_cdc19a_is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
-    let ln = w22_gs_self_test_cdc19a_copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
+    let ln = bslice_copy_ptr_to_65k(b, 8000, cli_argv_ptr(1), 64) in
     let fl = bslice_a_st_flag(b, 512) in
-    ln == fl ? w22_gs_self_test_cdc19a_buf_eq_at(b, 8000, 512, fl) : 0
+    ln == fl ? bslice_eq_u32_at(b, 8000, 512, fl) : 0
   );
 
 
@@ -321,7 +303,7 @@ fn verify_seed_fallback(b:int, rlen:int) -> int =
       let us2 = bslice_prep_root_1024(b, rlen, 2048) + p_seed(b, 2048 + rlen + 1) in
       let av = bslice_set_argv1_160(b, 3584 + us2 * 0, 2048) in
       let rc_ok = (run_child_ptr(b, b + 256, 0 + av * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && bslice_get_u32_le(b, 100) >= 64) ? 1 : 0 in
-      let match_ok = (rc_ok == 1 && w22_gs_self_test_cdc19a_buf_eq_at(b, 4096, 8192, 64) == 1) ? 1 : 0 in
+      let match_ok = (rc_ok == 1 && bslice_eq_u32_at(b, 4096, 8192, 64) == 1) ? 1 : 0 in
       match_ok == 1 ? (
         let w0 = sys_write(1, "GS_NATIVE_SELF_TEST=SEED_PASS (seed=", 36) in
         let w1 = sys_write(1, b + 4096, 64) in
@@ -341,7 +323,7 @@ fn main(x:int) -> int =
   let ac = cli_argc() in
   let st = w22_gs_self_test_cdc19a_is_selftest_arg(b, ac) == 1 ? w22_gs_self_test_cdc19a_do_selftest(b) : (0 - 1) in
   st >= 0 ? sys_exit(st == 1 ? 0 : 1) : (
-    let rlen = ac >= 2 ? w22_gs_self_test_cdc19a_copy_ptr_to(b, 1024, cli_argv_ptr(1), 900) : bslice_set_dot_1024(b) in
+    let rlen = ac >= 2 ? bslice_copy_ptr_to_65k(b, 1024, cli_argv_ptr(1), 900) : bslice_set_dot_1024(b) in
     let u1 = bslice_prep_root_1024(b, rlen, 2048) + p_gate(b, 2048 + rlen + 1) in
     let h1 = w22_gs_self_test_cdc19a_file_exists(b + 2048 + u1 * 0) in
     let u2 = bslice_prep_root_1024(b, rlen, 2048 + h1 * 0) + p_pack(b, 2048 + rlen + 1) in

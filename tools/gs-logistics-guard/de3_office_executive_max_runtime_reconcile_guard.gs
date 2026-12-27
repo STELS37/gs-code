@@ -23,15 +23,6 @@ effect(mmap) fn emr_is_selftest(p:int) -> int =
 
 /// Checks whether buffer starts with the SQLite 3 format header magic.
 
-/// Validates executive runtime reconcile SQLite DB under root fd rfd.
-effect(openat, read, close, mmap) fn emr_check_db_fd(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "resource_registry.sqlite3\0", 131072, 0) in
-  fd < 0 ? 1 : (
-    let n = sys_read(fd, buf, 64) in
-    let _c = sys_close(fd) in
-    (n < 16 ? 1 : (bslice_is_sqlite3_magic(buf, n) == 1 ? 0 : 1)) + (_c & 0)
-  );
-
 /// Validates optional executive runtime reconcile artifact slot 0.
 effect(openat, read, close) fn emr_check_opt0(buf:int) -> int =
   let dfd = sys_openat(0 - 100, "/opt/office-internal-managers/current/Office Managers/Executive Manager/src\0", 196608, 0) in
@@ -51,7 +42,7 @@ effect(openat, read, close, mmap, write, exit_group) fn emr_check_root(rfd:int, 
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_office_executive_max_runtime_reconcile_guard\",\"salt\":137462,\"state\":\"IO_ERR\"}\n", 103) in
     sys_exit(2 + (w & 0))
   ) : (
-    let c0 = emr_check_db_fd(rfd, buf) in
+    let c0 = bslice_check_res_reg_sqlite3(rfd, buf) in
     let _cd = sys_close(rfd) in
     let c_all = (c0 == 0 && check_opt == 1) ? emr_check_opt0(buf) : c0 in
     c_all == 0 ? (

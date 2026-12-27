@@ -19,13 +19,6 @@ fn w22_gs_doctor_24cd7f_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int
   cn + (r + z) * 0;
 
 
-/// Compare buffer slices.
-fn buf_eq_slice(b:int, o1:int, o2:int, len:int) -> int =
-  len <= 0 ? 1 :
-  let u0 = bslice_put_u32_le(b, 0, o1) in
-  let u1 = bslice_put_u32_le(b, 4, o2) in
-  iterate(bslice_eq_u32_step, len + (u0 + u1) * 0, 1, b);
-
 /// Validate hex64 byte step.
 fn w22_gs_doctor_24cd7f_is_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
@@ -236,7 +229,7 @@ fn check_seed_sha(b:int, rlen:int) -> int =
     (rn >= 64 && w22_gs_doctor_24cd7f_is_hex64(b, 7000) == 1) ? (1 + cl * 0) : (0 + cl * 0)
   ) : 0 in
   let act_ok = exp_ok == 1 ? run_sha256sum(b, b + 3072, 7200) : 0 in
-  let ok = (exp_ok == 1 && act_ok == 1 && buf_eq_slice(b, 7000, 7200, 64) == 1) ? 1 : 0 in
+  let ok = (exp_ok == 1 && act_ok == 1 && bslice_eq_u32_at(b, 7000, 7200, 64) == 1) ? 1 : 0 in
   let ps = ok == 1 ? (
     let q0 = sys_write(1, "GS_SEED_SHA256=PASS (", 21) in
     let q1 = sys_write(1, b + 7000, 64) in

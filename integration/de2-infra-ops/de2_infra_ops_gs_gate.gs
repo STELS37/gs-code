@@ -294,23 +294,7 @@ effect(mmap) fn dg_s_ok(p:int) -> int =
   16 + ((_0 + _1 + _z) & 0);
 
 // ' status=FAIL_INVALID rc=1\n' (26 bytes)
-/// Helper function dg_s_finv handling dg s finv.
-effect(mmap) fn dg_s_finv(p:int) -> int =
-  let _0 = buf_set_u64(p, 0, 4428012001347007264) in
-  let _1 = buf_set_u64(p, 8, 6218988809095823686) in
-  let _2 = buf_set_u64(p, 16, 4423504741918133313) in
-  let _3 = buf_set_u64(p, 19, 2868889498296388) in
-  26 + ((_0 + _1 + _2 + _3) & 0);
-
 // ' status=FAIL_SYMLINK rc=2\n' (26 bytes)
-/// Helper function dg_s_fsym handling dg s fsym.
-effect(mmap) fn dg_s_fsym(p:int) -> int =
-  let _0 = buf_set_u64(p, 0, 4428012001347007264) in
-  let _1 = buf_set_u64(p, 8, 5573577682614567238) in
-  let _2 = buf_set_u64(p, 16, 4423504742035900748) in
-  let _3 = buf_set_u64(p, 19, 2869989009924171) in
-  26 + ((_0 + _1 + _2 + _3) & 0);
-
 // 'selftest=PASS targets=8\n' (24 bytes)
 /// Helper function dg_s_st_pass handling dg s st pass.
 effect(mmap) fn dg_s_st_pass(p:int) -> int =
@@ -518,7 +502,7 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_run_target(idx:int, mem:in
   let l1 = dg_s_target(ob) in
   let _w1 = dg_emit_b(fd, ob, l1) in
   let _w2 = dg_emit_b(fd, nb, nl) in
-  let l3 = rc == 0 ? dg_s_ok(ob) : (rc == 2 ? dg_s_fsym(ob) : dg_s_finv(ob)) in
+  let l3 = rc == 0 ? dg_s_ok(ob) : (rc == 2 ? bslice_s_fsym(ob) : bslice_s_finv(ob)) in
   let _w3 = dg_emit_b(fd, ob, l3) in
   rc + ((_pl + _w1 + _w2 + _w3) & 0);
 
