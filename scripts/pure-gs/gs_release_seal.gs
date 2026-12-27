@@ -594,23 +594,11 @@ fn run_sums_dir(b:int, dir:int) -> int =
      let _2 = sys_write(1, "\n", 1) in
      sys_exit(((_0+_1+_2) & 0) + 1));
 
-/// Returns 1 if CLI argument a equals "--root".
-fn w22_gs_release_seal_5bb55a_eq_root_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
-   buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
-   buf_byte(a, 6) == 0) ? 1 : 0;
-
 /// Returns 1 if CLI argument a equals "--sums".
 fn eq_sums_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 117 && buf_byte(a, 4) == 109 && buf_byte(a, 5) == 115 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
-
-/// Returns 1 if CLI argument a equals "--sha".
-fn w22_gs_release_seal_5bb55a_eq_sha_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
-   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
-   buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
 
 effect(openat, read, close, write, mmap)
 /// Computes and appends seal entry for generated artifact at name_off.
@@ -940,7 +928,7 @@ fn main(x:int) -> int =
   ac == 1 ?
     (let _0 = buf_set_byte(b + 11536, 0, 46) in let _1 = buf_set_byte(b + 11536, 1, 0) in
      run_release_seal(b + ((_0 + _1 + (x & 0)) & 0), b + 11536)) :
-  (ac == 3 && w22_gs_release_seal_5bb55a_eq_root_flag(cli_argv_ptr(1)) == 1) ?
+  (ac == 3 && bslice_eq_flag_root(cli_argv_ptr(1)) == 1) ?
     run_release_seal(b, cli_argv_ptr(2)) :
   (ac == 3 && eq_contracts_flag(cli_argv_ptr(1)) == 1) ?
     run_contracts_only(b, cli_argv_ptr(2)) :
@@ -954,7 +942,7 @@ fn main(x:int) -> int =
     run_sums_dir(b, cli_argv_ptr(2)) :
   (ac == 4 && eq_sums_file_flag(cli_argv_ptr(1)) == 1) ?
     run_sums_file(b, cli_argv_ptr(2), cli_argv_ptr(3)) :
-  (ac == 3 && w22_gs_release_seal_5bb55a_eq_sha_flag(cli_argv_ptr(1)) == 1) ?
+  (ac == 3 && bslice_eq_flag_sha256(cli_argv_ptr(1)) == 1) ?
     run_sha_file(b, cli_argv_ptr(2)) :
   (ac == 3 && eq_pqc_l5_flag(cli_argv_ptr(1)) == 1) ?
     run_pqc_level5(b, cli_argv_ptr(2)) :

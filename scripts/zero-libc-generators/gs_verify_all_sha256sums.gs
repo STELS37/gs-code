@@ -343,26 +343,9 @@ fn w21_d7e827_emit_summary(b:int) -> int =
   let _all = _0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 in
   sys_exit((_all >= 0 && ok == 1) ? 0 : (_all >= 0 ? 1 : 1));
 
-fn w21_d7e827_eq_root_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
-   buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
-   buf_byte(a, 6) == 0) ? 1 : 0;
-
 fn eq_dir_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 100 &&
    buf_byte(a, 3) == 105 && buf_byte(a, 4) == 114 && buf_byte(a, 5) == 0) ? 1 : 0;
-
-fn w21_d7e827_eq_sha_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
-   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
-   buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
-
-fn w21_d7e827_eq_elf_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
-   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
-   buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
-   buf_byte(a, 9) == 108 && buf_byte(a, 10) == 102 && buf_byte(a, 11) == 54 &&
-   buf_byte(a, 12) == 52 && buf_byte(a, 13) == 0) ? 1 : 0;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn push_dirs_step(acc:int, i:int, b:int) -> int =
@@ -397,9 +380,9 @@ fn main(x:int) -> int =
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
-     w21_d7e827_eq_sha_flag(a1) == 1 ? w21_d7e827_do_sha256(b, a2) :
-     w21_d7e827_eq_elf_flag(a1) == 1 ? w21_d7e827_do_check_elf(b, a2) :
-     (w21_d7e827_eq_root_flag(a1) == 1 || eq_dir_flag(a1) == 1) ?
+     bslice_eq_flag_sha256(a1) == 1 ? w21_d7e827_do_sha256(b, a2) :
+     bslice_eq_flag_check_elf64(a1) == 1 ? w21_d7e827_do_check_elf(b, a2) :
+     (bslice_eq_flag_root(a1) == 1 || eq_dir_flag(a1) == 1) ?
        (let _p = w21_d7e827_push_stack(b, a2) in run_dfs(b + (_p & 0) + _zz)) :
      sys_exit(2)) :
   (argc > 3 && (argc % 2) == 1) ?

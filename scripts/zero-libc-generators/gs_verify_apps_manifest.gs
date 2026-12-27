@@ -750,26 +750,6 @@ fn w22_gs_verify_apps_manifest_666a1d_run_root(b:int, root:int) -> int =
   let _wf = st != 1 ? wr_u64_le(b, 8528, rd_u64_le(b, 8528) + 1) : 0 in
   w22_gs_verify_apps_manifest_666a1d_emit_summary(b + (_wf & 0));
 
-/// Return 1 if CLI argument `a` equals the `--root` flag.
-fn w22_gs_verify_apps_manifest_666a1d_eq_root_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
-   buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
-   buf_byte(a, 6) == 0) ? 1 : 0;
-
-/// Return 1 if CLI argument `a` equals the `--sha256` flag.
-fn w22_gs_verify_apps_manifest_666a1d_eq_sha_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
-   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
-   buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
-
-/// Return 1 if CLI argument `a` equals the `--check-elf` flag.
-fn w22_gs_verify_apps_manifest_666a1d_eq_elf_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
-   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
-   buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
-   buf_byte(a, 9) == 108 && buf_byte(a, 10) == 102 && buf_byte(a, 11) == 54 &&
-   buf_byte(a, 12) == 52 && buf_byte(a, 13) == 0) ? 1 : 0;
-
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Entrypoint allocating the 2 MiB scratch buffer and dispatching `--root`, `--sha256`, or `--check-elf`.
 fn main(x:int) -> int =
@@ -787,8 +767,8 @@ fn main(x:int) -> int =
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
-     w22_gs_verify_apps_manifest_666a1d_eq_sha_flag(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_do_sha256(b, a2) :
-     w22_gs_verify_apps_manifest_666a1d_eq_elf_flag(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_do_check_elf(b, a2) :
-     w22_gs_verify_apps_manifest_666a1d_eq_root_flag(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_run_root(b + _zz, a2) :
+     bslice_eq_flag_sha256(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_do_sha256(b, a2) :
+     bslice_eq_flag_check_elf64(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_do_check_elf(b, a2) :
+     bslice_eq_flag_root(a1) == 1 ? w22_gs_verify_apps_manifest_666a1d_run_root(b + _zz, a2) :
      (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2))) :
   (let _w = sys_write(2, "{\"ok\":false,\"error\":\"bad args\"}\n", 32) in sys_exit(_w >= 0 ? 2 : 2));

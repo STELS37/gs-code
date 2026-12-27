@@ -735,3 +735,26 @@ fn bslice_cli_eq_arg(b:int, arg_idx:int, soff:int) -> int =
   let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
   let z4 = iterate(bslice_cli_step_cmp_str, 64, z3) in
   (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0) ? 1 : 0;
+
+effect(mmap)
+/// [slice] bslice eq flag root. Matches NUL-terminated "--root". Returns 1 if equal, 0 otherwise.
+fn bslice_eq_flag_root(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
+   buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
+   buf_byte(a, 6) == 0) ? 1 : 0;
+
+effect(mmap)
+/// [slice] bslice eq flag sha256. Matches NUL-terminated "--sha256". Returns 1 if equal, 0 otherwise.
+fn bslice_eq_flag_sha256(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
+   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
+   buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
+
+effect(mmap)
+/// [slice] bslice eq flag check elf64. Matches NUL-terminated "--check-elf64". Returns 1 if equal, 0 otherwise.
+fn bslice_eq_flag_check_elf64(a:int) -> int =
+  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
+   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
+   buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
+   buf_byte(a, 9) == 108 && buf_byte(a, 10) == 102 && buf_byte(a, 11) == 54 &&
+   buf_byte(a, 12) == 52 && buf_byte(a, 13) == 0) ? 1 : 0;

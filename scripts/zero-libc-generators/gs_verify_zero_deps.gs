@@ -566,23 +566,6 @@ fn w21_0ab9d6_run_root(b:int, root:int) -> int =
   let _d = iterate(w21_0ab9d6_dfs_step, 4096, 0, b + (_p5 & 0)) in
   w21_0ab9d6_emit_summary(b + (_d & 0));
 
-fn w21_0ab9d6_eq_root_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
-   buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
-   buf_byte(a, 6) == 0) ? 1 : 0;
-
-fn w21_0ab9d6_eq_sha_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
-   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
-   buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
-
-fn w21_0ab9d6_eq_elf_flag(a:int) -> int =
-  (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
-   buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
-   buf_byte(a, 6) == 107 && buf_byte(a, 7) == 45 && buf_byte(a, 8) == 101 &&
-   buf_byte(a, 9) == 108 && buf_byte(a, 10) == 102 && buf_byte(a, 11) == 54 &&
-   buf_byte(a, 12) == 52 && buf_byte(a, 13) == 0) ? 1 : 0;
-
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 fn main(x:int) -> int =
   let b = sys_mmap_rw(5242880) in
@@ -601,8 +584,8 @@ fn main(x:int) -> int =
   argc == 3 ?
     (let a1 = cli_argv_ptr(1) in
      let a2 = cli_argv_ptr(2) in
-     w21_0ab9d6_eq_sha_flag(a1) == 1 ? w21_0ab9d6_do_sha256(b, a2) :
-     w21_0ab9d6_eq_elf_flag(a1) == 1 ? w21_0ab9d6_do_check_elf(b, a2) :
-     w21_0ab9d6_eq_root_flag(a1) == 1 ? w21_0ab9d6_run_root(b + _zz, a2) :
+     bslice_eq_flag_sha256(a1) == 1 ? w21_0ab9d6_do_sha256(b, a2) :
+     bslice_eq_flag_check_elf64(a1) == 1 ? w21_0ab9d6_do_check_elf(b, a2) :
+     bslice_eq_flag_root(a1) == 1 ? w21_0ab9d6_run_root(b + _zz, a2) :
      sys_exit(2)) :
   sys_exit(2);
