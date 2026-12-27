@@ -31,9 +31,6 @@ import "std/hash_io.gs"
 //   b + 262144 ..  524287 : manifest JSON buf (262144 B)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-/// Return 1 if byte `c` is an ASCII hexadecimal digit (`0-9`, `a-f`, `A-F`).
-fn w32_verify_app_0_is_hex(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(mmap)
 /// Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
@@ -230,8 +227,8 @@ fn jp_str_step(acc:int, i:int, b:int) -> int =
         (dst | (nop << 24) | (cap << 32)) + ((_p2 + _sw) & 0)) :
      e == 117 ?
        ((p2 + 5 > len) ? (acc | (1 << 49)) :
-        (w32_verify_app_0_is_hex(buf_byte(b, 262144 + p2 + 1)) == 1 && w32_verify_app_0_is_hex(buf_byte(b, 262144 + p2 + 2)) == 1 &&
-         w32_verify_app_0_is_hex(buf_byte(b, 262144 + p2 + 3)) == 1 && w32_verify_app_0_is_hex(buf_byte(b, 262144 + p2 + 4)) == 1) ?
+        (bslice_is_hex(buf_byte(b, 262144 + p2 + 1)) == 1 && bslice_is_hex(buf_byte(b, 262144 + p2 + 2)) == 1 &&
+         bslice_is_hex(buf_byte(b, 262144 + p2 + 3)) == 1 && bslice_is_hex(buf_byte(b, 262144 + p2 + 4)) == 1) ?
           (let _p3 = wr_u64_le(b, 8472, p2 + 5) in
            let _sw = (dst > 0 && op + 1 < cap) ? buf_set_byte(b, dst + op, 63) : 0 in
            let nop = (dst > 0 && op + 1 < cap) ? op + 1 : op in
@@ -464,7 +461,7 @@ fn key_is_source_bytes(b:int) -> int =
 effect(mmap, fs_ro, fs_rw)
 /// Verify that character `i` of the parsed SHA-256 string in `b` is a valid hex digit.
 fn w22_gs_verify_apps_manifest_666a1d_is_hex64_step(acc:int, i:int, b:int) -> int =
-  acc == 0 ? 0 : w32_verify_app_0_is_hex(buf_byte(b, 11792 + i));
+  acc == 0 ? 0 : bslice_is_hex(buf_byte(b, 11792 + i));
 
 effect(mmap)
 /// Check character `i` of the app name buffer for disallowed `/` or `..` path sequences.

@@ -25,8 +25,6 @@ effect(mmap)          fn og_mmap(n:int) -> int = sys_mmap_rw(n);
 
 /// Reads an unsigned byte from raw memory at offset o.
 effect(mmap) fn og_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
-/// Writes a single byte value v to raw memory at offset o.
-effect(mmap) fn og_sb(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 /// Reads a 32-bit unsigned integer from raw memory at offset o.
 effect(mmap) fn og_u32(p:int, o:int) -> int =
   og_ub(p, o) | (og_ub(p, o + 1) << 8) | (og_ub(p, o + 2) << 16) | (og_ub(p, o + 3) << 24);
@@ -49,12 +47,12 @@ effect(mmap) fn s_health_path(p:int) -> int = ((buf_set_u64(p,0,7091318039309809
 fn s_health_path_len() -> int = 33;
 
 /// Writes the schema JSON key literal into the buffer.
-effect(mmap) fn s_k_schema(p:int) -> int = ((buf_set_u64(p,0,2477381552340955938)&0) + (buf_set_u64(p,8,3273677633290576442)&0) + (buf_set_u64(p,16,7506787414307582820)&0) + (buf_set_u64(p,24,3564088280786690405)&0) + og_sb(p,32,34)) & 0;
+effect(mmap) fn s_k_schema(p:int) -> int = ((buf_set_u64(p,0,2477381552340955938)&0) + (buf_set_u64(p,8,3273677633290576442)&0) + (buf_set_u64(p,16,7506787414307582820)&0) + (buf_set_u64(p,24,3564088280786690405)&0) + bslice_put_b_z(p,32,34)) & 0;
 /// Returns the length of the schema JSON key literal.
 fn s_k_schema_len() -> int = 33;
 
 /// Writes the ok JSON key literal into the buffer.
-effect(mmap) fn s_k_ok(p:int) -> int = ((buf_set_u64(p,0,8462954442816974626)&0) + og_sb(p,8,101)) & 0;
+effect(mmap) fn s_k_ok(p:int) -> int = ((buf_set_u64(p,0,8462954442816974626)&0) + bslice_put_b_z(p,8,101)) & 0;
 /// Returns the length of the ok JSON key literal.
 fn s_k_ok_len() -> int = 9;
 
@@ -179,7 +177,7 @@ effect(openat, fstat, read, write, close, mmap) fn og_selftest() -> int =
   let b = og_mmap(256) in let _ = s_owner_exp(b) in
   let t1 = s_owner_exp_len() == 139 ? 1 : 0 in
   let t2 = og_memeq(a, b, 139) == 1 ? 1 : 0 in
-  let _ = og_sb(b, 0, 88) in
+  let _ = bslice_put_b_z(b, 0, 88) in
   let t3 = og_memeq(a, b, 139) == 0 ? 1 : 0 in
   let ku = og_mmap(32) in let _ = s_k_upd(ku) in
   let hb = og_mmap(64) in

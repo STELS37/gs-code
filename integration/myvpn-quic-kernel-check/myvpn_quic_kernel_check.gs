@@ -19,8 +19,6 @@ effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
 /// Reads an unsigned byte (0..255) from buffer b at offset off.
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
-/// Writes a single masked byte into buffer b at offset off.
-effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 /// Writes a single byte directly to stdout.
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
@@ -57,18 +55,18 @@ effect(openat, read, close, mmap) fn rw_read_sysctl(path:int, fbuf:int, ctx:int)
   (let n = rw_read(fd, fbuf, 63) in
    let _cl = rw_close(fd) in
    n <= 0 ? ((0 - 1) + (_cl & 0)) :
-   (let _z = rw_put(fbuf, n, 0) in
+   (let _z = bslice_put_b_z(fbuf, n, 0) in
     rw_parse_pos(fbuf, ctx) + ((_cl + _z) & 0)));
 
 /// Writes the '--json' flag literal into the scratch buffer.
 effect(mmap) fn s_json(p:int) -> int =
-  let _0 = rw_put(p, 0, 45) in
-  let _1 = rw_put(p, 1, 45) in
-  let _2 = rw_put(p, 2, 106) in
-  let _3 = rw_put(p, 3, 115) in
-  let _4 = rw_put(p, 4, 111) in
-  let _5 = rw_put(p, 5, 110) in
-  let _6 = rw_put(p, 6, 0) in
+  let _0 = bslice_put_b_z(p, 0, 45) in
+  let _1 = bslice_put_b_z(p, 1, 45) in
+  let _2 = bslice_put_b_z(p, 2, 106) in
+  let _3 = bslice_put_b_z(p, 3, 115) in
+  let _4 = bslice_put_b_z(p, 4, 111) in
+  let _5 = bslice_put_b_z(p, 5, 110) in
+  let _6 = bslice_put_b_z(p, 6, 0) in
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 /// Writes the net.core.rmem_max sysctl path literal into the scratch buffer.
 effect(mmap) fn s_rmem(p:int) -> int =
@@ -96,10 +94,10 @@ effect(mmap) fn s_rmem(p:int) -> int =
   let _21 = 0 in
   let _22 = 0 in
   let _23 = 0 in
-  let _24 = rw_put(p, 24, 109) in
-  let _25 = rw_put(p, 25, 97) in
-  let _26 = rw_put(p, 26, 120) in
-  let _27 = rw_put(p, 27, 0) in
+  let _24 = bslice_put_b_z(p, 24, 109) in
+  let _25 = bslice_put_b_z(p, 25, 97) in
+  let _26 = bslice_put_b_z(p, 26, 120) in
+  let _27 = bslice_put_b_z(p, 27, 0) in
   27 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27) & 0);
 /// Writes the net.core.wmem_max sysctl path literal into the scratch buffer.
 effect(mmap) fn s_wmem(p:int) -> int =
@@ -127,10 +125,10 @@ effect(mmap) fn s_wmem(p:int) -> int =
   let _21 = 0 in
   let _22 = 0 in
   let _23 = 0 in
-  let _24 = rw_put(p, 24, 109) in
-  let _25 = rw_put(p, 25, 97) in
-  let _26 = rw_put(p, 26, 120) in
-  let _27 = rw_put(p, 27, 0) in
+  let _24 = bslice_put_b_z(p, 24, 109) in
+  let _25 = bslice_put_b_z(p, 25, 97) in
+  let _26 = bslice_put_b_z(p, 26, 120) in
+  let _27 = bslice_put_b_z(p, 27, 0) in
   27 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27) & 0);
 /// Writes a negative test path literal for self-test verification.
 effect(mmap) fn s_neg_path(p:int) -> int =
@@ -158,13 +156,13 @@ effect(mmap) fn s_neg_path(p:int) -> int =
   let _21 = 0 in
   let _22 = 0 in
   let _23 = 0 in
-  let _24 = rw_put(p, 24, 116) in
-  let _25 = rw_put(p, 25, 95) in
-  let _26 = rw_put(p, 26, 112) in
-  let _27 = rw_put(p, 27, 97) in
-  let _28 = rw_put(p, 28, 116) in
-  let _29 = rw_put(p, 29, 104) in
-  let _30 = rw_put(p, 30, 0) in
+  let _24 = bslice_put_b_z(p, 24, 116) in
+  let _25 = bslice_put_b_z(p, 25, 95) in
+  let _26 = bslice_put_b_z(p, 26, 112) in
+  let _27 = bslice_put_b_z(p, 27, 97) in
+  let _28 = bslice_put_b_z(p, 28, 116) in
+  let _29 = bslice_put_b_z(p, 29, 104) in
+  let _30 = bslice_put_b_z(p, 30, 0) in
   30 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30) & 0);
 /// Writes a valid numeric string fixture for self-test parsing.
 effect(mmap) fn s_num_ok(p:int) -> int =
@@ -176,22 +174,22 @@ effect(mmap) fn s_num_ok(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 0) in
+  let _8 = bslice_put_b_z(p, 8, 0) in
   8 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 /// Writes an invalid numeric string fixture for self-test rejection.
 effect(mmap) fn s_num_bad(p:int) -> int =
-  let _0 = rw_put(p, 0, 49) in
-  let _1 = rw_put(p, 1, 50) in
-  let _2 = rw_put(p, 2, 51) in
-  let _3 = rw_put(p, 3, 97) in
-  let _4 = rw_put(p, 4, 98) in
-  let _5 = rw_put(p, 5, 99) in
-  let _6 = rw_put(p, 6, 0) in
+  let _0 = bslice_put_b_z(p, 0, 49) in
+  let _1 = bslice_put_b_z(p, 1, 50) in
+  let _2 = bslice_put_b_z(p, 2, 51) in
+  let _3 = bslice_put_b_z(p, 3, 97) in
+  let _4 = bslice_put_b_z(p, 4, 98) in
+  let _5 = bslice_put_b_z(p, 5, 99) in
+  let _6 = bslice_put_b_z(p, 6, 0) in
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 /// Writes a zero numeric string fixture for self-test boundary check.
 effect(mmap) fn s_num_zero(p:int) -> int =
-  let _0 = rw_put(p, 0, 48) in
-  let _1 = rw_put(p, 1, 0) in
+  let _0 = bslice_put_b_z(p, 0, 48) in
+  let _1 = bslice_put_b_z(p, 1, 0) in
   1 + ((_0 + _1) & 0);
 /// Writes the self-test PASS status message literal.
 effect(mmap) fn s_st_ok(p:int) -> int =
@@ -227,10 +225,10 @@ effect(mmap) fn s_st_ok(p:int) -> int =
   let _29 = 0 in
   let _30 = 0 in
   let _31 = 0 in
-  let _32 = rw_put(p, 32, 56) in
-  let _33 = rw_put(p, 33, 47) in
-  let _34 = rw_put(p, 34, 56) in
-  let _35 = rw_put(p, 35, 10) in
+  let _32 = bslice_put_b_z(p, 32, 56) in
+  let _33 = bslice_put_b_z(p, 33, 47) in
+  let _34 = bslice_put_b_z(p, 34, 56) in
+  let _35 = bslice_put_b_z(p, 35, 10) in
   36 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33 + _34 + _35) & 0);
 /// Writes the self-test FAIL status message literal.
 effect(mmap) fn s_st_fail(p:int) -> int =
@@ -387,8 +385,8 @@ effect(mmap) fn s_fail_pfx(p:int) -> int =
   let _37 = 0 in
   let _38 = 0 in
   let _39 = 0 in
-  let _40 = rw_put(p, 40, 120) in
-  let _41 = rw_put(p, 41, 61) in
+  let _40 = bslice_put_b_z(p, 40, 120) in
+  let _41 = bslice_put_b_z(p, 41, 61) in
   42 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33 + _34 + _35 + _36 + _37 + _38 + _39 + _40 + _41) & 0);
 /// Writes the 'wmem_max=' label literal for plain-text output.
 effect(mmap) fn s_wmem_lbl(p:int) -> int =
@@ -400,8 +398,8 @@ effect(mmap) fn s_wmem_lbl(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 120) in
-  let _9 = rw_put(p, 9, 61) in
+  let _8 = bslice_put_b_z(p, 8, 120) in
+  let _9 = bslice_put_b_z(p, 9, 61) in
   10 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 /// Writes the 'required=' label literal for plain-text output.
 effect(mmap) fn s_req_lbl(p:int) -> int =
@@ -413,13 +411,13 @@ effect(mmap) fn s_req_lbl(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 100) in
-  let _9 = rw_put(p, 9, 62) in
-  let _10 = rw_put(p, 10, 61) in
+  let _8 = bslice_put_b_z(p, 8, 100) in
+  let _9 = bslice_put_b_z(p, 9, 62) in
+  let _10 = bslice_put_b_z(p, 10, 61) in
   11 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 /// Writes a newline byte literal into the output buffer.
 effect(mmap) fn s_nl(p:int) -> int =
-  let _0 = rw_put(p, 0, 10) in
+  let _0 = bslice_put_b_z(p, 0, 10) in
   1 + ((_0) & 0);
 /// Writes the JSON prefix for a passing QUIC kernel check result.
 effect(mmap) fn s_j_ok(p:int) -> int =
@@ -439,12 +437,12 @@ effect(mmap) fn s_j_ok(p:int) -> int =
   let _13 = 0 in
   let _14 = 0 in
   let _15 = 0 in
-  let _16 = rw_put(p, 16, 95) in
-  let _17 = rw_put(p, 17, 109) in
-  let _18 = rw_put(p, 18, 97) in
-  let _19 = rw_put(p, 19, 120) in
-  let _20 = rw_put(p, 20, 34) in
-  let _21 = rw_put(p, 21, 58) in
+  let _16 = bslice_put_b_z(p, 16, 95) in
+  let _17 = bslice_put_b_z(p, 17, 109) in
+  let _18 = bslice_put_b_z(p, 18, 97) in
+  let _19 = bslice_put_b_z(p, 19, 120) in
+  let _20 = bslice_put_b_z(p, 20, 34) in
+  let _21 = bslice_put_b_z(p, 21, 58) in
   22 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21) & 0);
 /// Writes the JSON prefix for a failing QUIC kernel check result.
 effect(mmap) fn s_j_fail(p:int) -> int =
@@ -464,13 +462,13 @@ effect(mmap) fn s_j_fail(p:int) -> int =
   let _13 = 0 in
   let _14 = 0 in
   let _15 = 0 in
-  let _16 = rw_put(p, 16, 109) in
-  let _17 = rw_put(p, 17, 95) in
-  let _18 = rw_put(p, 18, 109) in
-  let _19 = rw_put(p, 19, 97) in
-  let _20 = rw_put(p, 20, 120) in
-  let _21 = rw_put(p, 21, 34) in
-  let _22 = rw_put(p, 22, 58) in
+  let _16 = bslice_put_b_z(p, 16, 109) in
+  let _17 = bslice_put_b_z(p, 17, 95) in
+  let _18 = bslice_put_b_z(p, 18, 109) in
+  let _19 = bslice_put_b_z(p, 19, 97) in
+  let _20 = bslice_put_b_z(p, 20, 120) in
+  let _21 = bslice_put_b_z(p, 21, 34) in
+  let _22 = bslice_put_b_z(p, 22, 58) in
   23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22) & 0);
 /// Writes the JSON field key for wmem_max.
 effect(mmap) fn s_j_w(p:int) -> int =
@@ -482,10 +480,10 @@ effect(mmap) fn s_j_w(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 97) in
-  let _9 = rw_put(p, 9, 120) in
-  let _10 = rw_put(p, 10, 34) in
-  let _11 = rw_put(p, 11, 58) in
+  let _8 = bslice_put_b_z(p, 8, 97) in
+  let _9 = bslice_put_b_z(p, 9, 120) in
+  let _10 = bslice_put_b_z(p, 10, 34) in
+  let _11 = bslice_put_b_z(p, 11, 58) in
   12 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 /// Writes the JSON field key for rmem_max.
 effect(mmap) fn s_j_r(p:int) -> int =
@@ -497,15 +495,15 @@ effect(mmap) fn s_j_r(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 101) in
-  let _9 = rw_put(p, 9, 100) in
-  let _10 = rw_put(p, 10, 34) in
-  let _11 = rw_put(p, 11, 58) in
+  let _8 = bslice_put_b_z(p, 8, 101) in
+  let _9 = bslice_put_b_z(p, 9, 100) in
+  let _10 = bslice_put_b_z(p, 10, 34) in
+  let _11 = bslice_put_b_z(p, 11, 58) in
   12 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 /// Writes the closing JSON object brace and newline.
 effect(mmap) fn s_j_end(p:int) -> int =
-  let _0 = rw_put(p, 0, 125) in
-  let _1 = rw_put(p, 1, 10) in
+  let _0 = bslice_put_b_z(p, 0, 125) in
+  let _1 = bslice_put_b_z(p, 1, 10) in
   2 + ((_0 + _1) & 0);
 
 /// Runs built-in parser, sysctl-path, and negative-path self-tests.

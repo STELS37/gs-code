@@ -7,8 +7,6 @@ import "std/slice.gs"
 /// Returns the unique module salt constant for myvpn_ensure_rsyslog_files.
 fn w33_myvpn_rsyslog_files_salt() -> int = 134581;
 
-/// Opens a file path read-only with O_NOFOLLOW to prevent symlink traversal.
-effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
 /// Invokes fstat on an open file descriptor to inspect file type and mode.
 effect(fstat)  fn rw_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Writes bytes from a buffer to an open file descriptor.
@@ -20,8 +18,6 @@ effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
 /// Reads an unsigned byte (0..255) from buffer b at offset off.
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
-/// Writes a single masked byte into buffer b at offset off.
-effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 /// Reads a 32-bit little-endian integer from buffer b at offset off.
 effect(mmap) fn rw_u32(p:int, off:int) -> int =
   rw_cb(p, off) |
@@ -78,8 +74,8 @@ effect(mmap) fn s_neg_path(p:int) -> int =
   let _29 = 0 in
   let _30 = 0 in
   let _31 = 0 in
-  let _32 = rw_put(p, 32, 104) in
-  let _33 = rw_put(p, 33, 0) in
+  let _32 = bslice_put_b_z(p, 32, 104) in
+  let _33 = bslice_put_b_z(p, 33, 0) in
   33 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33) & 0);
 /// Writes the self-test PASS status message literal.
 effect(mmap) fn s_st_ok(p:int) -> int =
@@ -91,12 +87,12 @@ effect(mmap) fn s_st_ok(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 61) in
-  let _9 = rw_put(p, 9, 80) in
-  let _10 = rw_put(p, 10, 65) in
-  let _11 = rw_put(p, 11, 83) in
-  let _12 = rw_put(p, 12, 83) in
-  let _13 = rw_put(p, 13, 10) in
+  let _8 = bslice_put_b_z(p, 8, 61) in
+  let _9 = bslice_put_b_z(p, 9, 80) in
+  let _10 = bslice_put_b_z(p, 10, 65) in
+  let _11 = bslice_put_b_z(p, 11, 83) in
+  let _12 = bslice_put_b_z(p, 12, 83) in
+  let _13 = bslice_put_b_z(p, 13, 10) in
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
 /// Writes the self-test FAIL status message literal.
 effect(mmap) fn s_st_fail(p:int) -> int =
@@ -108,12 +104,12 @@ effect(mmap) fn s_st_fail(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 61) in
-  let _9 = rw_put(p, 9, 70) in
-  let _10 = rw_put(p, 10, 65) in
-  let _11 = rw_put(p, 11, 73) in
-  let _12 = rw_put(p, 12, 76) in
-  let _13 = rw_put(p, 13, 10) in
+  let _8 = bslice_put_b_z(p, 8, 61) in
+  let _9 = bslice_put_b_z(p, 9, 70) in
+  let _10 = bslice_put_b_z(p, 10, 65) in
+  let _11 = bslice_put_b_z(p, 11, 73) in
+  let _12 = bslice_put_b_z(p, 12, 76) in
+  let _13 = bslice_put_b_z(p, 13, 10) in
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
 /// Writes the error message literal for invalid CLI arguments.
 effect(mmap) fn s_bad_arg(p:int) -> int =
@@ -125,10 +121,10 @@ effect(mmap) fn s_bad_arg(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 97) in
-  let _9 = rw_put(p, 9, 114) in
-  let _10 = rw_put(p, 10, 103) in
-  let _11 = rw_put(p, 11, 10) in
+  let _8 = bslice_put_b_z(p, 8, 97) in
+  let _9 = bslice_put_b_z(p, 9, 114) in
+  let _10 = bslice_put_b_z(p, 10, 103) in
+  let _11 = bslice_put_b_z(p, 11, 10) in
   12 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 /// Writes the OK status label for an individual rsyslog file check.
 effect(mmap) fn s_chk_ok(p:int) -> int =
@@ -140,7 +136,7 @@ effect(mmap) fn s_chk_ok(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 10) in
+  let _8 = bslice_put_b_z(p, 8, 10) in
   9 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 /// Writes the FAIL status label for an individual rsyslog file check.
 effect(mmap) fn s_chk_fail(p:int) -> int =
@@ -152,9 +148,9 @@ effect(mmap) fn s_chk_fail(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 73) in
-  let _9 = rw_put(p, 9, 76) in
-  let _10 = rw_put(p, 10, 10) in
+  let _8 = bslice_put_b_z(p, 8, 73) in
+  let _9 = bslice_put_b_z(p, 9, 76) in
+  let _10 = bslice_put_b_z(p, 10, 10) in
   11 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 /// Writes the overall OK summary prefix.
 effect(mmap) fn s_out_ok(p:int) -> int =
@@ -166,9 +162,9 @@ effect(mmap) fn s_out_ok(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 111) in
-  let _9 = rw_put(p, 9, 107) in
-  let _10 = rw_put(p, 10, 61) in
+  let _8 = bslice_put_b_z(p, 8, 111) in
+  let _9 = bslice_put_b_z(p, 9, 107) in
+  let _10 = bslice_put_b_z(p, 10, 61) in
   11 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 /// Writes the overall FAIL summary prefix.
 effect(mmap) fn s_out_fail(p:int) -> int =
@@ -180,23 +176,23 @@ effect(mmap) fn s_out_fail(p:int) -> int =
   let _5 = 0 in
   let _6 = 0 in
   let _7 = 0 in
-  let _8 = rw_put(p, 8, 95) in
-  let _9 = rw_put(p, 9, 102) in
-  let _10 = rw_put(p, 10, 97) in
-  let _11 = rw_put(p, 11, 105) in
-  let _12 = rw_put(p, 12, 108) in
-  let _13 = rw_put(p, 13, 61) in
+  let _8 = bslice_put_b_z(p, 8, 95) in
+  let _9 = bslice_put_b_z(p, 9, 102) in
+  let _10 = bslice_put_b_z(p, 10, 97) in
+  let _11 = bslice_put_b_z(p, 11, 105) in
+  let _12 = bslice_put_b_z(p, 12, 108) in
+  let _13 = bslice_put_b_z(p, 13, 61) in
   14 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13) & 0);
 /// Writes the 'rc=' summary field prefix.
 effect(mmap) fn s_out_rc(p:int) -> int =
-  let _0 = rw_put(p, 0, 32) in
-  let _1 = rw_put(p, 1, 114) in
-  let _2 = rw_put(p, 2, 99) in
-  let _3 = rw_put(p, 3, 61) in
+  let _0 = bslice_put_b_z(p, 0, 32) in
+  let _1 = bslice_put_b_z(p, 1, 114) in
+  let _2 = bslice_put_b_z(p, 2, 99) in
+  let _3 = bslice_put_b_z(p, 3, 61) in
   4 + ((_0 + _1 + _2 + _3) & 0);
 /// Writes a newline byte literal into the output buffer.
 effect(mmap) fn s_out_nl(p:int) -> int =
-  let _0 = rw_put(p, 0, 10) in
+  let _0 = bslice_put_b_z(p, 0, 10) in
   1 + ((_0) & 0);
 /// Writes managed rsyslog log path literal #0 into the buffer.
 effect(mmap) fn s_log_0(p:int) -> int =
@@ -235,8 +231,8 @@ effect(mmap) fn s_log_1(p:int) -> int =
   let _13 = 0 in
   let _14 = 0 in
   let _15 = 0 in
-  let _16 = rw_put(p, 16, 103) in
-  let _17 = rw_put(p, 17, 0) in
+  let _16 = bslice_put_b_z(p, 16, 103) in
+  let _17 = bslice_put_b_z(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
 /// Writes managed rsyslog log path literal #2 into the buffer.
 effect(mmap) fn s_log_2(p:int) -> int =
@@ -256,8 +252,8 @@ effect(mmap) fn s_log_2(p:int) -> int =
   let _13 = 0 in
   let _14 = 0 in
   let _15 = 0 in
-  let _16 = rw_put(p, 16, 103) in
-  let _17 = rw_put(p, 17, 0) in
+  let _16 = bslice_put_b_z(p, 16, 103) in
+  let _17 = bslice_put_b_z(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
 /// Writes managed rsyslog log path literal #3 into the buffer.
 effect(mmap) fn s_log_3(p:int) -> int =
@@ -277,8 +273,8 @@ effect(mmap) fn s_log_3(p:int) -> int =
   let _13 = 0 in
   let _14 = 0 in
   let _15 = 0 in
-  let _16 = rw_put(p, 16, 103) in
-  let _17 = rw_put(p, 17, 0) in
+  let _16 = bslice_put_b_z(p, 16, 103) in
+  let _17 = bslice_put_b_z(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
 /// Writes managed rsyslog log path literal #4 into the buffer.
 effect(mmap) fn s_log_4(p:int) -> int =
@@ -298,8 +294,8 @@ effect(mmap) fn s_log_4(p:int) -> int =
   let _13 = 0 in
   let _14 = 0 in
   let _15 = 0 in
-  let _16 = rw_put(p, 16, 114) in
-  let _17 = rw_put(p, 17, 0) in
+  let _16 = bslice_put_b_z(p, 16, 114) in
+  let _17 = bslice_put_b_z(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17) & 0);
 /// Writes managed rsyslog log path literal #5 into the buffer.
 effect(mmap) fn s_log_5(p:int) -> int =
@@ -319,7 +315,7 @@ effect(mmap) fn s_log_5(p:int) -> int =
   let _13 = 0 in
   let _14 = 0 in
   let _15 = 0 in
-  let _16 = rw_put(p, 16, 0) in
+  let _16 = bslice_put_b_z(p, 16, 0) in
   16 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16) & 0);
 /// Writes managed rsyslog log path literal #6 into the buffer.
 effect(mmap) fn s_log_6(p:int) -> int =
@@ -366,11 +362,11 @@ effect(mmap) fn s_log_7(p:int) -> int =
   let _13 = 0 in
   let _14 = 0 in
   let _15 = 0 in
-  let _16 = rw_put(p, 16, 46) in
-  let _17 = rw_put(p, 17, 108) in
-  let _18 = rw_put(p, 18, 111) in
-  let _19 = rw_put(p, 19, 103) in
-  let _20 = rw_put(p, 20, 0) in
+  let _16 = bslice_put_b_z(p, 16, 46) in
+  let _17 = bslice_put_b_z(p, 17, 108) in
+  let _18 = bslice_put_b_z(p, 18, 111) in
+  let _19 = bslice_put_b_z(p, 19, 103) in
+  let _20 = bslice_put_b_z(p, 20, 0) in
   20 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20) & 0);
 
 /// Loads the indexed managed rsyslog log file path into the path buffer.
@@ -387,7 +383,7 @@ effect(mmap) fn rw_load_log(p:int, idx:int) -> int =
 // Strict check: O_RDONLY|O_NOFOLLOW + fstat S_ISREG + mode 0640 (416) + uid 102 (syslog) + gid 4 (adm)
 /// Checks a rsyslog log file with strict regular-file and mode validation.
 effect(openat, fstat, close, mmap) fn rw_check_strict(path:int, st:int) -> int =
-  let fd = rw_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? 0 :
   (let fr = rw_fstat(fd, st) in
    let _cl = rw_close(fd) in
@@ -403,7 +399,7 @@ effect(openat, fstat, close, mmap) fn rw_check_strict(path:int, st:int) -> int =
 // Generic check: O_RDONLY|O_NOFOLLOW + fstat S_ISREG (for --check <path> / negative test)
 /// Verifies an open file descriptor refers to a regular file.
 effect(openat, fstat, close, mmap) fn rw_check_reg(path:int, st:int) -> int =
-  let fd = rw_open_ro_nf(path) in
+  let fd = bslice_open_ro_nf(path) in
   fd < 0 ? 0 :
   (let fr = rw_fstat(fd, st) in
    let _cl = rw_close(fd) in

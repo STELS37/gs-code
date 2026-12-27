@@ -85,11 +85,6 @@ fn copy_ptr(b:int, dst:int, ptr:int, len:int) -> int =
 
 
 
-/// W29 semantic l is ws (c) -> int.
-/// W29 semantic l is alpha (c) -> int.
-/// W29 semantic l is digit (c) -> int.
-/// W21 619967 is ident (c) -> int.
-fn w21_619967_is_ident(c:int) -> int = (bslice_is_alpha_us(c) == 1 || bslice_is_digit(c) == 1) ? 1 : 0;
 
 // --- Output helpers ---
 effect(write)
@@ -879,7 +874,7 @@ fn is_valid_ident_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 :
   let s = bslice_get_u32_le(b, 172) in
   let c = buf_byte(b, s + i) in
-  w21_619967_is_ident(c) == 1 ? 1 : 0;
+  bslice_is_ident_char(c) == 1 ? 1 : 0;
 
 /// Check whether valid ident (b, off, len) -> int.
 fn is_valid_ident(b:int, off:int, len:int) -> int =
@@ -1513,7 +1508,7 @@ fn w22_gs_semantic_lower_619967_scan_calls_step(pos:int, i:int, b:int) -> int =
   bslice_is_alpha_us(c) == 0 ? pos :
   // Find end of ident starting at i
   let j = i in
-  let e = (i + 1 < blen && w21_619967_is_ident(buf_byte(b, off + i + 1)) == 1) ? (i + 1) : i in
+  let e = (i + 1 < blen && bslice_is_ident_char(buf_byte(b, off + i + 1)) == 1) ? (i + 1) : i in
   // Use inner helper via iterate
   pos;
 
@@ -1523,7 +1518,7 @@ fn ident_end_step(acc:int, k:int, b:int) -> int =
   let off = bslice_get_u32_le(b, 172) in
   let maxl = bslice_get_u32_le(b, 176) in
   k >= maxl ? k :
-  w21_619967_is_ident(buf_byte(b, off + k)) == 0 ? k : -1;
+  bslice_is_ident_char(buf_byte(b, off + k)) == 0 ? k : -1;
 
 /// Ident end (b, off, maxl) -> int.
 fn ident_end(b:int, off:int, maxl:int) -> int =

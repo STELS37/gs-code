@@ -34,9 +34,6 @@ import "std/codec_json.gs"
 //   b + 524288 ..  786431 : sub JSON buf (262144 B)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
-/// Return 1 if byte `c` is an ASCII hexadecimal digit (`0-9`, `a-f`, `A-F`).
-fn w32_verify_exa_1_is_hex(c:int) -> int =
-  ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(mmap)
 /// Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
@@ -158,8 +155,8 @@ fn w22_gs_verify_examples_manifests_69f776_j_str_step(acc:int, i:int, b:int) -> 
        (wr_u64_le(b, 8480, p2 + 1) & 0) :
      e == 117 ?
        ((p2 + 5 > jl) ? 2 :
-        (w32_verify_exa_1_is_hex(buf_byte(b, jb + p2 + 1)) == 1 && w32_verify_exa_1_is_hex(buf_byte(b, jb + p2 + 2)) == 1 &&
-         w32_verify_exa_1_is_hex(buf_byte(b, jb + p2 + 3)) == 1 && w32_verify_exa_1_is_hex(buf_byte(b, jb + p2 + 4)) == 1) ?
+        (bslice_is_hex(buf_byte(b, jb + p2 + 1)) == 1 && bslice_is_hex(buf_byte(b, jb + p2 + 2)) == 1 &&
+         bslice_is_hex(buf_byte(b, jb + p2 + 3)) == 1 && bslice_is_hex(buf_byte(b, jb + p2 + 4)) == 1) ?
           (wr_u64_le(b, 8480, p2 + 5) & 0) : 2) :
      2) :
   (_p1 & 0);

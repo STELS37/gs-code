@@ -25,8 +25,6 @@ effect(mmap)   fn rr_mmap(n:int) -> int = sys_mmap_rw(n);
 
 /// Helper function rr_ub handling ub.
 effect(mmap) fn rr_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
-/// Helper function rr_sb handling sb.
-effect(mmap) fn rr_sb(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 /// Writes a little-endian 64-bit constant (0 <= v < 2^63) into buffer p at offset i.
 effect(mmap) fn rr_s64(p:int, i:int, v:int) -> int = let _w = buf_set_u64(p, i, v) in (_w & 0);
 /// Helper function rr_u32 handling u32.
@@ -36,11 +34,11 @@ effect(mmap) fn rr_u32(p:int, o:int) -> int =
 effect(mmap) fn rr_w64(p:int, o:int, v:int) -> int = buf_set_u64(p, o, v) & 0;
 
 /// Write literal string "s def dir" into the arena buffer.
-effect(mmap) fn s_def_dir(p:int) -> int = (rr_s64(p, 0, 8608480258408150575) + rr_s64(p, 8, 8103716722239105071) + rr_sb(p,16,110) + rr_sb(p,17,0)) & 0;
+effect(mmap) fn s_def_dir(p:int) -> int = (rr_s64(p, 0, 8608480258408150575) + rr_s64(p, 8, 8103716722239105071) + bslice_put_b_z(p,16,110) + bslice_put_b_z(p,17,0)) & 0;
 /// Write literal string "s def dir len" into the arena buffer.
 fn s_def_dir_len() -> int = 17;
 /// Write literal string "s flag dir" into the arena buffer.
-effect(mmap) fn s_flag_dir(p:int) -> int = (bslice_put_u32_le(p, 0, 1768172845) + rr_sb(p, 4, 114) + rr_sb(p, 5, 0)) & 0;
+effect(mmap) fn s_flag_dir(p:int) -> int = (bslice_put_u32_le(p, 0, 1768172845) + bslice_put_b_z(p, 4, 114) + bslice_put_b_z(p, 5, 0)) & 0;
 /// Write literal string "s flag dir len" into the arena buffer.
 fn s_flag_dir_len() -> int = 5;
 /// Write literal string "s flag st" into the arena buffer.
@@ -64,7 +62,7 @@ effect(mmap) fn s_rb3(p:int) -> int = (rr_s64(p, 0, 7310293708390625839) + rr_s6
 /// Write literal string "s rb3 len" into the arena buffer.
 fn s_rb3_len() -> int = 34;
 /// Write literal string "s tmp" into the arena buffer.
-effect(mmap) fn s_tmp(p:int) -> int = (rr_s64(p, 0, 7310293708390625839) + rr_s64(p, 8, 7598819853304427053) + rr_s64(p, 16, 3345734114676207215) + rr_s64(p, 24, 7738135660106379122) + rr_s64(p, 32, 7886979920619778349) + rr_sb(p,40,112) + rr_sb(p,41,0)) & 0;
+effect(mmap) fn s_tmp(p:int) -> int = (rr_s64(p, 0, 7310293708390625839) + rr_s64(p, 8, 7598819853304427053) + rr_s64(p, 16, 3345734114676207215) + rr_s64(p, 24, 7738135660106379122) + rr_s64(p, 32, 7886979920619778349) + bslice_put_b_z(p,40,112) + bslice_put_b_z(p,41,0)) & 0;
 /// Write literal string "s tmp len" into the arena buffer.
 fn s_tmp_len() -> int = 41;
 /// Write literal string "s missing" into the arena buffer.
@@ -72,19 +70,19 @@ effect(mmap) fn s_missing(p:int) -> int = (rr_s64(p, 0, 8316310563956157999) + r
 /// Write literal string "s missing len" into the arena buffer.
 fn s_missing_len() -> int = 37;
 /// Write literal string "s msg ok" into the arena buffer.
-effect(mmap) fn s_msg_ok(p:int) -> int = (rr_s64(p, 0, 5713190297443517778) + rr_s64(p, 8, 4995689717024579406) + rr_sb(p,16,61) + rr_sb(p,17,79) + rr_sb(p,18,75) + rr_sb(p,19,10)) & 0;
+effect(mmap) fn s_msg_ok(p:int) -> int = (rr_s64(p, 0, 5713190297443517778) + rr_s64(p, 8, 4995689717024579406) + bslice_put_b_z(p,16,61) + bslice_put_b_z(p,17,79) + bslice_put_b_z(p,18,75) + bslice_put_b_z(p,19,10)) & 0;
 /// Write literal string "s msg ok len" into the arena buffer.
 fn s_msg_ok_len() -> int = 20;
 /// Write literal string "s msg err" into the arena buffer.
-effect(mmap) fn s_msg_err(p:int) -> int = (rr_s64(p, 0, 5713190297443517778) + rr_s64(p, 8, 4995689717024579406) + rr_sb(p,16,61) + rr_sb(p,17,69) + rr_sb(p,18,82) + rr_sb(p,19,82) + rr_sb(p,20,10)) & 0;
+effect(mmap) fn s_msg_err(p:int) -> int = (rr_s64(p, 0, 5713190297443517778) + rr_s64(p, 8, 4995689717024579406) + bslice_put_b_z(p,16,61) + bslice_put_b_z(p,17,69) + bslice_put_b_z(p,18,82) + bslice_put_b_z(p,19,82) + bslice_put_b_z(p,20,10)) & 0;
 /// Write literal string "s msg err len" into the arena buffer.
 fn s_msg_err_len() -> int = 21;
 /// Write literal string "s msg pass" into the arena buffer.
-effect(mmap) fn s_msg_pass(p:int) -> int = (rr_s64(p, 0, 4995159726667225421) + rr_s64(p, 8, 6867513658152207700) + rr_s64(p, 16, 6007596656111144786) + rr_s64(p, 24, 4419248691589041221) + rr_s64(p, 32, 3832340220868772176) + rr_sb(p,40,10)) & 0;
+effect(mmap) fn s_msg_pass(p:int) -> int = (rr_s64(p, 0, 4995159726667225421) + rr_s64(p, 8, 6867513658152207700) + rr_s64(p, 16, 6007596656111144786) + rr_s64(p, 24, 4419248691589041221) + rr_s64(p, 32, 3832340220868772176) + bslice_put_b_z(p,40,10)) & 0;
 /// Write literal string "s msg pass len" into the arena buffer.
 fn s_msg_pass_len() -> int = 41;
 /// Write literal string "s msg fail" into the arena buffer.
-effect(mmap) fn s_msg_fail(p:int) -> int = (rr_s64(p, 0, 4995159726667225421) + rr_s64(p, 8, 6867513658152207700) + rr_s64(p, 16, 6007596656111144786) + rr_s64(p, 24, 4419248691589041221) + rr_sb(p,32,70) + rr_sb(p,33,65) + rr_sb(p,34,73) + rr_sb(p,35,76) + rr_sb(p,36,10)) & 0;
+effect(mmap) fn s_msg_fail(p:int) -> int = (rr_s64(p, 0, 4995159726667225421) + rr_s64(p, 8, 6867513658152207700) + rr_s64(p, 16, 6007596656111144786) + rr_s64(p, 24, 4419248691589041221) + bslice_put_b_z(p,32,70) + bslice_put_b_z(p,33,65) + bslice_put_b_z(p,34,73) + bslice_put_b_z(p,35,76) + bslice_put_b_z(p,36,10)) & 0;
 /// Write literal string "s msg fail len" into the arena buffer.
 fn s_msg_fail_len() -> int = 37;
 
@@ -124,7 +122,7 @@ effect(mmap) fn rr_strlen(s:int, maxn:int) -> int =
 
 /// Execute one iteration step for cp.
 effect(mmap) fn rr_cp_step(ctx:int, i:int) -> int =
-  let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 16) + i, rr_ub(buf_u64(ctx, 8), i)) in ctx;
+  let _ = bslice_put_b_z(buf_u64(ctx, 0), buf_u64(ctx, 16) + i, rr_ub(buf_u64(ctx, 8), i)) in ctx;
 
 /// Helper function rr_copy handling copy.
 effect(mmap) fn rr_copy(dst:int, off:int, src:int, n:int) -> int =
@@ -224,7 +222,7 @@ effect(mmap) fn ms_flag_root(p:int) -> int = (bslice_put_u32_le(p, 0, 1869753645
 fn ms_flag_root_len() -> int = 6;
 
 /// Helper function ms_flag_dry handling ms flag dry.
-effect(mmap) fn ms_flag_dry(p:int) -> int = (rr_s64(p, 0, 8462876649416043821) + rr_sb(p,8,110) + rr_sb(p,9,0)) & 0;
+effect(mmap) fn ms_flag_dry(p:int) -> int = (rr_s64(p, 0, 8462876649416043821) + bslice_put_b_z(p,8,110) + bslice_put_b_z(p,9,0)) & 0;
 /// Helper function ms_flag_dry_len handling ms flag dry len.
 fn ms_flag_dry_len() -> int = 9;
 
@@ -234,7 +232,7 @@ effect(mmap) fn ms_flag_apply(p:int) -> int = (rr_s64(p, 0, 34177702359543085)) 
 fn ms_flag_apply_len() -> int = 7;
 
 /// Helper function ms_usage handling ms usage.
-effect(mmap) fn ms_usage(p:int) -> int = (rr_s64(p, 0, 5927123374556207437) + rr_s64(p, 8, 5935555481732270420) + rr_s64(p, 16, 5642809484557767749) + rr_s64(p, 24, 7078904689933305183) + rr_s64(p, 32, 753059303658579041) + rr_sb(p,40,0)) & 0;
+effect(mmap) fn ms_usage(p:int) -> int = (rr_s64(p, 0, 5927123374556207437) + rr_s64(p, 8, 5935555481732270420) + rr_s64(p, 16, 5642809484557767749) + rr_s64(p, 24, 7078904689933305183) + rr_s64(p, 32, 753059303658579041) + bslice_put_b_z(p,40,0)) & 0;
 /// Helper function ms_usage_len handling ms usage len.
 fn ms_usage_len() -> int = 40;
 
@@ -272,17 +270,17 @@ effect(mmap) fn ms_canary_pfx(p:int) -> int = (rr_s64(p, 0, 3270855156759293537)
 fn ms_canary_pfx_len() -> int = 29;
 
 /// Helper function ms_json_ext handling ms json ext.
-effect(mmap) fn ms_json_ext(p:int) -> int = (bslice_put_u32_le(p, 0, 1869834798) + rr_sb(p, 4, 110) + rr_sb(p, 5, 0)) & 0;
+effect(mmap) fn ms_json_ext(p:int) -> int = (bslice_put_u32_le(p, 0, 1869834798) + bslice_put_b_z(p, 4, 110) + bslice_put_b_z(p, 5, 0)) & 0;
 /// Helper function ms_json_ext_len handling ms json ext len.
 fn ms_json_ext_len() -> int = 5;
 
 /// Helper function ms_apk_ext handling ms apk ext.
-effect(mmap) fn ms_apk_ext(p:int) -> int = (bslice_put_u32_le(p, 0, 1802527022) + rr_sb(p, 4, 0)) & 0;
+effect(mmap) fn ms_apk_ext(p:int) -> int = (bslice_put_u32_le(p, 0, 1802527022) + bslice_put_b_z(p, 4, 0)) & 0;
 /// Helper function ms_apk_ext_len handling ms apk ext len.
 fn ms_apk_ext_len() -> int = 4;
 
 /// Helper function ms_dex_ext handling ms dex ext.
-effect(mmap) fn ms_dex_ext(p:int) -> int = (bslice_put_u32_le(p, 0, 2019910702) + rr_sb(p, 4, 0)) & 0;
+effect(mmap) fn ms_dex_ext(p:int) -> int = (bslice_put_u32_le(p, 0, 2019910702) + bslice_put_b_z(p, 4, 0)) & 0;
 /// Helper function ms_dex_ext_len handling ms dex ext len.
 fn ms_dex_ext_len() -> int = 4;
 
@@ -292,12 +290,12 @@ effect(mmap) fn ms_dev_art(p:int) -> int = (rr_s64(p, 0, 8390875903632434223) + 
 fn ms_dev_art_len() -> int = 15;
 
 /// Helper function ms_k_art_sha handling ms k art sha.
-effect(mmap) fn ms_k_art_sha(p:int) -> int = (rr_s64(p, 0, 7161117485607051554) + rr_s64(p, 8, 3906083645759381364) + rr_sb(p,16,34) + rr_sb(p,17,0)) & 0;
+effect(mmap) fn ms_k_art_sha(p:int) -> int = (rr_s64(p, 0, 7161117485607051554) + rr_s64(p, 8, 3906083645759381364) + bslice_put_b_z(p,16,34) + bslice_put_b_z(p,17,0)) & 0;
 /// Helper function ms_k_art_sha_len handling ms k art sha len.
 fn ms_k_art_sha_len() -> int = 17;
 
 /// Helper function ms_k_url handling ms k url.
-effect(mmap) fn ms_k_url(p:int) -> int = (bslice_put_u32_le(p, 0, 1819440418) + rr_sb(p, 4, 34) + rr_sb(p, 5, 0)) & 0;
+effect(mmap) fn ms_k_url(p:int) -> int = (bslice_put_u32_le(p, 0, 1819440418) + bslice_put_b_z(p, 4, 34) + bslice_put_b_z(p, 5, 0)) & 0;
 /// Helper function ms_k_url_len handling ms k url len.
 fn ms_k_url_len() -> int = 5;
 
@@ -322,17 +320,17 @@ effect(mmap) fn ms_k_build(p:int) -> int = (rr_s64(p, 0, 9680565996708386)) & 0;
 fn ms_k_build_len() -> int = 7;
 
 /// Helper function ms_k_sha256 handling ms k sha256.
-effect(mmap) fn ms_k_sha256(p:int) -> int = (rr_s64(p, 0, 2465216336530797346) + rr_sb(p,8,0)) & 0;
+effect(mmap) fn ms_k_sha256(p:int) -> int = (rr_s64(p, 0, 2465216336530797346) + bslice_put_b_z(p,8,0)) & 0;
 /// Helper function ms_k_sha256_len handling ms k sha256 len.
 fn ms_k_sha256_len() -> int = 8;
 
 /// Helper function ms_k_href handling ms k href.
-effect(mmap) fn ms_k_href(p:int) -> int = (bslice_put_u32_le(p, 0, 1717924456) + rr_sb(p, 4, 61) + rr_sb(p, 5, 0)) & 0;
+effect(mmap) fn ms_k_href(p:int) -> int = (bslice_put_u32_le(p, 0, 1717924456) + bslice_put_b_z(p, 4, 61) + bslice_put_b_z(p, 5, 0)) & 0;
 /// Helper function ms_k_href_len handling ms k href len.
 fn ms_k_href_len() -> int = 5;
 
 /// Helper function ms_k_src handling ms k src.
-effect(mmap) fn ms_k_src(p:int) -> int = (bslice_put_u32_le(p, 0, 1029927539) + rr_sb(p, 4, 0)) & 0;
+effect(mmap) fn ms_k_src(p:int) -> int = (bslice_put_u32_le(p, 0, 1029927539) + bslice_put_b_z(p, 4, 0)) & 0;
 /// Helper function ms_k_src_len handling ms k src len.
 fn ms_k_src_len() -> int = 4;
 
@@ -352,17 +350,17 @@ effect(mmap) fn ms_fa1(p:int) -> int = (rr_s64(p, 0, 7599592848567466349) + rr_s
 fn ms_fa1_len() -> int = 23;
 
 /// Helper function ms_fa2 handling ms fa2.
-effect(mmap) fn ms_fa2(p:int) -> int = (rr_s64(p, 0, 7590585511334803789) + rr_s64(p, 8, 8675391330659034222) + rr_sb(p,16,101) + rr_sb(p,17,0)) & 0;
+effect(mmap) fn ms_fa2(p:int) -> int = (rr_s64(p, 0, 7590585511334803789) + rr_s64(p, 8, 8675391330659034222) + bslice_put_b_z(p,16,101) + bslice_put_b_z(p,17,0)) & 0;
 /// Helper function ms_fa2_len handling ms fa2 len.
 fn ms_fa2_len() -> int = 17;
 
 /// Helper function ms_fa3 handling ms fa3.
-effect(mmap) fn ms_fa3(p:int) -> int = (rr_s64(p, 0, 8097804656856955245) + rr_sb(p,8,107) + rr_sb(p,9,0)) & 0;
+effect(mmap) fn ms_fa3(p:int) -> int = (rr_s64(p, 0, 8097804656856955245) + bslice_put_b_z(p,8,107) + bslice_put_b_z(p,9,0)) & 0;
 /// Helper function ms_fa3_len handling ms fa3 len.
 fn ms_fa3_len() -> int = 9;
 
 /// Helper function ms_fa4 handling ms fa4.
-effect(mmap) fn ms_fa4(p:int) -> int = (rr_s64(p, 0, 7020035871520225645) + rr_s64(p, 8, 7741794611599992180) + rr_sb(p,16,0)) & 0;
+effect(mmap) fn ms_fa4(p:int) -> int = (rr_s64(p, 0, 7020035871520225645) + rr_s64(p, 8, 7741794611599992180) + bslice_put_b_z(p,16,0)) & 0;
 /// Helper function ms_fa4_len handling ms fa4 len.
 fn ms_fa4_len() -> int = 16;
 
@@ -407,12 +405,12 @@ effect(mmap) fn ms_mf1(p:int) -> int = (rr_s64(p, 0, 3270855156759293537) + rr_s
 fn ms_mf1_len() -> int = 19;
 
 /// Helper function ms_mf2 handling ms mf2.
-effect(mmap) fn ms_mf2(p:int) -> int = (rr_s64(p, 0, 3275092674338515319) + rr_s64(p, 8, 7074422140193501301) + rr_s64(p, 16, 7957705966468822117) + rr_sb(p,24,0)) & 0;
+effect(mmap) fn ms_mf2(p:int) -> int = (rr_s64(p, 0, 3275092674338515319) + rr_s64(p, 8, 7074422140193501301) + rr_s64(p, 16, 7957705966468822117) + bslice_put_b_z(p,24,0)) & 0;
 /// Helper function ms_mf2_len handling ms mf2 len.
 fn ms_mf2_len() -> int = 24;
 
 /// Helper function ms_mf3 handling ms mf3.
-effect(mmap) fn ms_mf3(p:int) -> int = (rr_s64(p, 0, 3270855156759293537) + rr_s64(p, 8, 7074422140193501301) + rr_s64(p, 16, 7957705966468822117) + rr_sb(p,24,0)) & 0;
+effect(mmap) fn ms_mf3(p:int) -> int = (rr_s64(p, 0, 3270855156759293537) + rr_s64(p, 8, 7074422140193501301) + rr_s64(p, 16, 7957705966468822117) + bslice_put_b_z(p,24,0)) & 0;
 /// Helper function ms_mf3_len handling ms mf3 len.
 fn ms_mf3_len() -> int = 24;
 
@@ -442,7 +440,7 @@ effect(mmap) fn ms_hi2(p:int) -> int = (rr_s64(p, 0, 3270855156759293537) + rr_s
 fn ms_hi2_len() -> int = 30;
 
 /// Helper function ms_j_head handling ms j head.
-effect(mmap) fn ms_j_head(p:int) -> int = (rr_s64(p, 0, 2484135899649090171) + rr_s64(p, 8, 2462454642678785594) + rr_s64(p, 16, 7088495889096664420) + rr_s64(p, 24, 3184108856190268537) + rr_s64(p, 32, 6874028385210033186) + rr_s64(p, 40, 3475127945934499683) + rr_s64(p, 48, 7310579611361092140) + rr_s64(p, 56, 2482439370538377060) + rr_s64(p, 64, 7308327776059928634) + rr_s64(p, 72, 7959390389040080244) + rr_s64(p, 80, 8243032266154582644) + rr_s64(p, 88, 6727034388048146290) + rr_s64(p, 96, 7016438230851920428) + rr_s64(p, 104, 3184108856173491302) + rr_s64(p, 112, 7305506434646697506) + rr_s64(p, 120, 3184108855956238182) + rr_s64(p, 128, 7310010098882276130) + rr_s64(p, 136, 7234322969682997091) + rr_s64(p, 144, 4189038621173441375) + rr_sb(p,152,0)) & 0;
+effect(mmap) fn ms_j_head(p:int) -> int = (rr_s64(p, 0, 2484135899649090171) + rr_s64(p, 8, 2462454642678785594) + rr_s64(p, 16, 7088495889096664420) + rr_s64(p, 24, 3184108856190268537) + rr_s64(p, 32, 6874028385210033186) + rr_s64(p, 40, 3475127945934499683) + rr_s64(p, 48, 7310579611361092140) + rr_s64(p, 56, 2482439370538377060) + rr_s64(p, 64, 7308327776059928634) + rr_s64(p, 72, 7959390389040080244) + rr_s64(p, 80, 8243032266154582644) + rr_s64(p, 88, 6727034388048146290) + rr_s64(p, 96, 7016438230851920428) + rr_s64(p, 104, 3184108856173491302) + rr_s64(p, 112, 7305506434646697506) + rr_s64(p, 120, 3184108855956238182) + rr_s64(p, 128, 7310010098882276130) + rr_s64(p, 136, 7234322969682997091) + rr_s64(p, 144, 4189038621173441375) + bslice_put_b_z(p,152,0)) & 0;
 /// Helper function ms_j_head_len handling ms j head len.
 fn ms_j_head_len() -> int = 152;
 
@@ -499,11 +497,11 @@ effect(mmap) fn mr_find(hay:int, hlen:int, start:int, needle:int, nlen:int) -> i
 effect(mmap) fn mr_dec_rev_step(ctx:int, i:int) -> int =
   let v = buf_u64(ctx, 16) in (v == 0 && i > 0) ? ctx :
   (let d = v - (v / 10) * 10 in let ln = buf_u64(ctx, 32) in
-   let _ = rr_sb(buf_u64(ctx, 24), ln, 48 + d) in let _1 = rr_w64(ctx, 32, ln + 1) in let _2 = rr_w64(ctx, 16, v / 10) in ctx);
+   let _ = bslice_put_b_z(buf_u64(ctx, 24), ln, 48 + d) in let _1 = rr_w64(ctx, 32, ln + 1) in let _2 = rr_w64(ctx, 16, v / 10) in ctx);
 /// Execute one iteration step for mr dec fwd.
 effect(mmap) fn mr_dec_fwd_step(ctx:int, i:int) -> int =
   let ln = buf_u64(ctx, 32) in i >= ln ? ctx :
-  (let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, rr_ub(buf_u64(ctx, 24), ln - 1 - i)) in ctx);
+  (let _ = bslice_put_b_z(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, rr_ub(buf_u64(ctx, 24), ln - 1 - i)) in ctx);
 /// Write or encode mr put dec.
 effect(mmap) fn mr_put_dec(buf:int, off:int, val:int) -> int =
   let v = val < 0 ? 0 : val in let tmp = rr_mmap(32) in let c = rr_mmap(48) in
@@ -513,7 +511,7 @@ effect(mmap) fn mr_put_dec(buf:int, off:int, val:int) -> int =
 effect(mmap) fn mr_put_bytes(buf:int, off:int, src:int, n:int) -> int = let _ = rr_copy(buf, off, src, n) in off + n;
 /// Execute one iteration step for mr cp low.
 effect(mmap) fn mr_cp_low_step(ctx:int, i:int) -> int =
-  let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, bslice_to_lower(rr_ub(buf_u64(ctx, 16), buf_u64(ctx, 24) + i))) in ctx;
+  let _ = bslice_put_b_z(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, bslice_to_lower(rr_ub(buf_u64(ctx, 16), buf_u64(ctx, 24) + i))) in ctx;
 /// Helper function mr_copy_low handling mr copy low.
 effect(mmap) fn mr_copy_low(dst:int, doff:int, src:int, soff:int, n:int, lc:int) -> int =
   let _ = (rr_w64(lc, 0, dst) + rr_w64(lc, 8, doff) + rr_w64(lc, 16, src) + rr_w64(lc, 24, soff)) & 0 in
@@ -546,7 +544,7 @@ effect(mmap) fn mr_set_has_pre(hdr:int, name:int, noff:int, nlen:int, sctx:int) 
     let c1 = iterate(mr_set_has_step, cnt, sctx) in buf_u64(c1, 32)));
 /// Execute one iteration step for mr cp off.
 effect(mmap) fn mr_cp_off_step(ctx:int, i:int) -> int =
-  let _ = rr_sb(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, rr_ub(buf_u64(ctx, 16), buf_u64(ctx, 24) + i)) in ctx;
+  let _ = bslice_put_b_z(buf_u64(ctx, 0), buf_u64(ctx, 8) + i, rr_ub(buf_u64(ctx, 16), buf_u64(ctx, 24) + i)) in ctx;
 /// Helper function mr_copy_off_pre handling mr copy off pre.
 effect(mmap) fn mr_copy_off_pre(dst:int, doff:int, src:int, soff:int, n:int, cctx:int) -> int =
   let _ = (rr_w64(cctx, 0, dst) + rr_w64(cctx, 8, doff) + rr_w64(cctx, 16, src) + rr_w64(cctx, 24, soff)) & 0 in
@@ -647,8 +645,8 @@ effect(mmap) fn mr_add_manifest_names(pset:int) -> int =
 /// Run verification check for mr verify ret file.
 effect(fstat, mmap) fn mr_verify_ret_file(root:int, rlen:int, name:int, nlen:int, exp_sz:int) -> int =
   let p = rr_mmap(512) in
-  let _ = rr_copy(p, 0, root, rlen) in let _1 = rr_sb(p, rlen, 47) in
-  let _2 = rr_copy(p, rlen + 1, name, nlen) in let _3 = rr_sb(p, rlen + 1 + nlen, 0) in
+  let _ = rr_copy(p, 0, root, rlen) in let _1 = bslice_put_b_z(p, rlen, 47) in
+  let _2 = rr_copy(p, rlen + 1, name, nlen) in let _3 = bslice_put_b_z(p, rlen + 1 + nlen, 0) in
   let st = rr_mmap(256) in let r = mr_lstat(p, st) in r != 0 ? 0 :
   (let mode = rr_u32(st, 24) in let uid = rr_u32(st, 28) in let sz = buf_u64(st, 48) in
    ((mode & 61440) == 32768 && uid == 0 && (mode & 18) == 0 && sz == exp_sz) ? 1 : 0);
@@ -689,7 +687,7 @@ effect(mmap) fn ms_k_exp_at(p:int) -> int = (rr_s64(p, 0, 8315178084193559842) +
 /// Helper function ms_k_exp_at_len handling ms k exp at len.
 fn ms_k_exp_at_len() -> int = 12;
 /// Helper function ms_k_sync_at handling ms k sync at.
-effect(mmap) fn ms_k_sync_at(p:int) -> int = (rr_s64(p, 0, 6874009749498589986) + rr_s64(p, 8, 2482716356905957747) + rr_sb(p,16,0)) & 0;
+effect(mmap) fn ms_k_sync_at(p:int) -> int = (rr_s64(p, 0, 6874009749498589986) + rr_s64(p, 8, 2482716356905957747) + bslice_put_b_z(p,16,0)) & 0;
 /// Helper function ms_k_sync_at_len handling ms k sync at len.
 fn ms_k_sync_at_len() -> int = 16;
 /// Parse an integer epoch field from a JSON buffer, returning -1 if missing or invalid.
@@ -727,8 +725,8 @@ effect(openat, fstat, read, close, mmap) fn mr_load_one_manifest(root:int, rlen:
   let buf = buf_u64(w, 0) in let fctx = buf_u64(w, 8) in let eqc = buf_u64(w, 16) in
   let wctx = buf_u64(w, 24) in let out = buf_u64(w, 32) in let bctx = buf_u64(w, 40) in
   let sctx = buf_u64(w, 48) in let cctx = buf_u64(w, 56) in let lc = buf_u64(w, 64) in
-  let p = rr_mmap(512) in let _0 = rr_copy(p, 0, root, rlen) in let _1 = rr_sb(p, rlen, 47) in
-  let _2 = rr_copy(p, rlen + 1, mname, mlen) in let _3 = rr_sb(p, rlen + 1 + mlen, 0) in
+  let p = rr_mmap(512) in let _0 = rr_copy(p, 0, root, rlen) in let _1 = bslice_put_b_z(p, rlen, 47) in
+  let _2 = rr_copy(p, rlen + 1, mname, mlen) in let _3 = bslice_put_b_z(p, rlen + 1 + mlen, 0) in
   let sz = mr_read_file(p, buf, 131072) in sz <= 0 ? 0 :
   (let ku = rr_mmap(16) in let _ku = ms_k_url(ku) in
    let pu = mr_find_pre(buf, sz, 0, ku, ms_k_url_len(), fctx, eqc) in
@@ -830,8 +828,8 @@ effect(openat, fstat, read, close, mmap) fn mr_dent_step(ctx:int, i:int) -> int 
           (let root = buf_u64(ctx, 88) in let rlen = buf_u64(ctx, 96) in
            let pbuf = buf_u64(ctx, 120) in let jbuf = buf_u64(ctx, 128) in
            let ku = buf_u64(ctx, 136) in let _ku = ms_k_url(ku) in
-           let _p0 = rr_copy(pbuf, 0, root, rlen) in let _p1 = rr_sb(pbuf, rlen, 47) in
-           let _p2 = rr_copy(pbuf, rlen + 1, name, nlen) in let _p3 = rr_sb(pbuf, rlen + 1 + nlen, 0) in
+           let _p0 = rr_copy(pbuf, 0, root, rlen) in let _p1 = bslice_put_b_z(pbuf, rlen, 47) in
+           let _p2 = rr_copy(pbuf, rlen + 1, name, nlen) in let _p3 = bslice_put_b_z(pbuf, rlen + 1 + nlen, 0) in
            let jsz = mr_read_file(pbuf, jbuf, 16384) in
            jsz <= 0 ? ctx :
              (let pu = mr_find_pre(jbuf, jsz, 0, ku, ms_k_url_len(), buf_u64(ctx, 144), buf_u64(ctx, 56)) in

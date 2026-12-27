@@ -10,10 +10,6 @@ import "std/slice.gs"
 effect(mmap)     fn fx_mmap() -> int = sys_mmap_rw(1048576);
 /// Perform fx open w (effect: openat).
 effect(openat)   fn fx_open_w(p:int) -> int = sys_openat(0 - 100, p, 131649, 384);
-/// Perform fx open r (effect: openat).
-effect(openat)   fn fx_open_r(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
-/// Perform fx open nf (effect: openat).
-effect(openat)   fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
 /// Perform fx mkdir (effect: mkdirat).
 effect(mkdirat)  fn fx_mkdir(p:int) -> int = sys_mkdirat(0 - 100, p, 448);
 /// Perform fx unlink (effect: unlinkat).
@@ -867,7 +863,7 @@ fn write_file(b:int, path_off:int, src_off:int, n:int) -> int =
 effect(openat, read, close)
 /// Reads out.
 fn read_out(b:int) -> int =
-  let fd = fx_open_r(b + 480) in
+  let fd = bslice_open_ro_nf(b + 480) in
   fd < 0 ? (0 - 1) : (
     let nr = fx_read(fd, b + 73728, 8192) in
     let cl = sys_close(fd + (nr & 0)) in
@@ -1245,7 +1241,7 @@ fn init_cn_split(b:int) -> int =
 effect(mmap, openat, read, close)
 /// Scans src mask.
 fn scan_src_mask(b:int, path_off:int) -> int =
-  let fd = fx_open_nf(b + path_off) in
+  let fd = bslice_open_ro_nf(b + path_off) in
   fd < 0 ? 0 : (
     let _u1 = buf_set_u64(b, 85304, fd) in
     let _u2 = buf_set_u64(b, 85312, 0) in
@@ -1442,7 +1438,7 @@ fn run_all(b:int) -> int =
                                   let wgs = write_file(mh2, 705144, 705200, 22) in
                                   let rc17 = run_mv_gs(mh2 + (wgs & 0)) in
                                   let o17 = read_out(mh2) in
-                                  let leftover = fx_open_nf(mh2 + 705296) in
+                                  let leftover = bslice_open_ro_nf(mh2 + 705296) in
                                   let lc = leftover >= 0 ? sys_close(leftover) : 0 in
                                   (rc17 != 0 || o17 <= 0 || leftover >= 0 ||
                                    w32_pkg_cli_wo_8_buf_contains(mh2 + (lc & 0), 73728, o17, 705232, 18) != 1 ||

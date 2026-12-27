@@ -5,8 +5,6 @@ import "std/slice.gs"
 import "std/arena.gs";
 import "std/codec_json.gs";
 
-/// Opens file at path read-only with O_RDONLY and O_NOFOLLOW.
-effect(openat)     fn w27_mcps_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
 /// Opens directory at path read-only with O_DIRECTORY.
 effect(openat)     fn w27_mcps_fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 720896, 0);
 /// Reads up to n bytes from fd into buffer ptr.
@@ -941,8 +939,8 @@ effect(read) fn step_rf_read(b:int, i:int) -> int =
   ) in b;
 /// Reads relative file (with fallback path) into arena buffer b.
 effect(openat, read, close) fn read_file_rel(b:int, rel_off:int, alt_off:int) -> int =
-  let fd1 = w27_mcps_fx_open_ro(b + rel_off) in
-  let fd = (fd1 < 0 && alt_off > 0) ? w27_mcps_fx_open_ro(b + alt_off) : fd1 in
+  let fd1 = bslice_open_ro_nf(b + rel_off) in
+  let fd = (fd1 < 0 && alt_off > 0) ? bslice_open_ro_nf(b + alt_off) : fd1 in
   fd < 0 ? (0 - 1) :
   let z0 = ss(b, 56, fd) + ss(b, 54, 0) + ss(b, 55, 0) in
   let z1 = z0 != 999999999 ? iterate(step_rf_read, 512, b) : 0 in
@@ -952,7 +950,7 @@ effect(openat, read, close) fn read_file_rel(b:int, rel_off:int, alt_off:int) ->
 
 /// Returns byte size of relative file at rel_off, or negative errno.
 effect(openat, read, close) fn file_size_rel(b:int, rel_off:int) -> int =
-  let fd = w27_mcps_fx_open_ro(b + rel_off) in
+  let fd = bslice_open_ro_nf(b + rel_off) in
   fd < 0 ? (0 - 1) :
   let sz = fx_lseek_end(fd) in
   let cl = sz != 999999999 ? sys_close(fd) : 0 in

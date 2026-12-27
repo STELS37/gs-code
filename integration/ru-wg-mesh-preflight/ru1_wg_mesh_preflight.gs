@@ -18,8 +18,6 @@ effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
 /// Reads an unsigned byte (0..255) from buffer p at index i.
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
-/// Writes a single masked byte b into buffer p at index i, returning 0.
-effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 
 
 
@@ -51,7 +49,7 @@ effect(mmap) fn s_bad_arg(p:int) -> int =
   let _2 = buf_set_u64(p, 16, 8243030239333534028) in
   let _3 = buf_set_u64(p, 24, 8241973677799914866) in
   let _4 = buf_set_u64(p, 32, 734435711568912487) in
-  let _5 = rw_put(p, 40, 0) in
+  let _5 = bslice_put_b_z(p, 40, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 // 'RU1_WG_MESH_PREFLIGHT iface_ok=' (31 bytes)
 /// Writes the status output header literal into buffer p.
@@ -65,7 +63,7 @@ effect(mmap) fn s_out_hdr(p:int) -> int =
 /// Writes WireGuard mesh interface literal #0 into buffer p.
 effect(mmap) fn s_if0(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8602282328303953783) in
-  let _1 = rw_put(p, 8, 0) in
+  let _1 = bslice_put_b_z(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 // 'wg-cluster' (10 bytes)
 /// Writes WireGuard mesh interface literal #1 into buffer p.

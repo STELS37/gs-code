@@ -20,8 +20,6 @@ effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
 /// Writes a byte to a buffer with bounds safety.
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
-/// Stores a byte value at buffer offset.
-effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 /// Appends a single raw byte to the output buffer.
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
@@ -84,16 +82,16 @@ effect(openat, read, close, mmap) fn rw_read_small(path:int, buf:int, cap:int) -
 effect(mmap) fn s_selftest(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 7310580710873705773) & 0) in let _1 = 0 in let _2 = 0 in
   let _3 = 0 in let _4 = 0 in let _5 = 0 in
-  let _6 = 0 in let _7 = 0 in let _8 = rw_put(p,8,115) in
-  let _9 = rw_put(p,9,116) in let _z = rw_put(p,10,0) in 10 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_z) & 0);
+  let _6 = 0 in let _7 = 0 in let _8 = bslice_put_b_z(p,8,115) in
+  let _9 = bslice_put_b_z(p,9,116) in let _z = bslice_put_b_z(p,10,0) in 10 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_z) & 0);
 
 /// Writes the check-interface action label into the buffer.
 effect(mmap) fn s_check_iface(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 3272818841408974125) & 0) in let _1 = 0 in let _2 = 0 in
   let _3 = 0 in let _4 = 0 in let _5 = 0 in
-  let _6 = 0 in let _7 = 0 in let _8 = rw_put(p,8,105) in
-  let _9 = rw_put(p,9,102) in let _a = rw_put(p,10,97) in let _b = rw_put(p,11,99) in
-  let _c = rw_put(p,12,101) in let _z = rw_put(p,13,0) in 13 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_z) & 0);
+  let _6 = 0 in let _7 = 0 in let _8 = bslice_put_b_z(p,8,105) in
+  let _9 = bslice_put_b_z(p,9,102) in let _a = bslice_put_b_z(p,10,97) in let _b = bslice_put_b_z(p,11,99) in
+  let _c = bslice_put_b_z(p,12,101) in let _z = bslice_put_b_z(p,13,0) in 13 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_z) & 0);
 
 /// Writes the expected wireguard DEVTYPE string into the buffer.
 effect(mmap) fn s_devtype_wg(p:int) -> int =
@@ -103,7 +101,7 @@ effect(mmap) fn s_devtype_wg(p:int) -> int =
   let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 8241997880008796535) & 0) in
   let _9 = 0 in let _a = 0 in let _b = 0 in
   let _c = 0 in let _d = 0 in let _e = 0 in
-  let _f = 0 in let _g = rw_put(p,16,100) in let _z = rw_put(p,17,0) in
+  let _f = 0 in let _g = bslice_put_b_z(p,16,100) in let _z = bslice_put_b_z(p,17,0) in
   17 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_z) & 0);
 
 /// Writes the /sys/class/net/wg0/flags path literal into the buffer.
@@ -117,7 +115,7 @@ effect(mmap) fn s_flags_path(p:int) -> int =
   let _f = 0 in let _g = (buf_set_u64(p, 16, 8315722355161641063) & 0) in let _h = 0 in
   let _i = 0 in let _j = 0 in let _k = 0 in
   let _l = 0 in let _m = 0 in let _n = 0 in
-  let _z = rw_put(p,24,0) in
+  let _z = bslice_put_b_z(p,24,0) in
   24 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_z) & 0);
 
 /// Writes the /sys/class/net/wg0/uevent path literal into the buffer.
@@ -131,7 +129,7 @@ effect(mmap) fn s_uevent_path(p:int) -> int =
   let _f = 0 in let _g = (buf_set_u64(p, 16, 7954894494949650535) & 0) in let _h = 0 in
   let _i = 0 in let _j = 0 in let _k = 0 in
   let _l = 0 in let _m = 0 in let _n = 0 in
-  let _o = rw_put(p,24,116) in let _z = rw_put(p,25,0) in
+  let _o = bslice_put_b_z(p,24,116) in let _z = bslice_put_b_z(p,25,0) in
   25 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_z) & 0);
 
 /// Writes the OK status message literal into the buffer.
@@ -147,8 +145,8 @@ effect(mmap) fn s_ok_msg(p:int) -> int =
   let _l = 0 in let _m = 0 in let _n = 0 in
   let _o = (buf_set_u64(p, 24, 7943626742541083489) & 0) in let _p = 0 in let _q = 0 in
   let _r = 0 in let _s = 0 in let _t = 0 in
-  let _u = 0 in let _v = 0 in let _w = rw_put(p,32,111) in
-  let _x = rw_put(p,33,110) in let _y = rw_put(p,34,101) in let _z = rw_put(p,35,10) in
+  let _u = 0 in let _v = 0 in let _w = bslice_put_b_z(p,32,111) in
+  let _x = bslice_put_b_z(p,33,110) in let _y = bslice_put_b_z(p,34,101) in let _z = bslice_put_b_z(p,35,10) in
   36 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_p+_q+_r+_s+_t+_u+_v+_w+_x+_y+_z) & 0);
 
 /// Writes the FAIL status message literal into the buffer.
@@ -170,7 +168,7 @@ effect(mmap) fn s_fail_msg(p:int) -> int =
   let _D = 0 in let _E = (buf_set_u64(p, 40, 7310309131466796137) & 0) in let _F = 0 in
   let _G = 0 in let _H = 0 in let _I = 0 in
   let _J = 0 in let _K = 0 in let _L = 0 in
-  let _M = rw_put(p,48,100) in let _N = rw_put(p,49,10) in
+  let _M = bslice_put_b_z(p,48,100) in let _N = bslice_put_b_z(p,49,10) in
   50 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_p+_q+_r+_s+_t+_u+_v+_w+_x+_y+_z+_A+_B+_C+_D+_E+_F+_G+_H+_I+_J+_K+_L+_M+_N) & 0);
 
 /// Writes the selftest OK message literal into the buffer.
@@ -184,9 +182,9 @@ effect(mmap) fn s_st_ok(p:int) -> int =
   let _f = 0 in let _g = (buf_set_u64(p, 16, 4706329042985768006) & 0) in let _h = 0 in
   let _i = 0 in let _j = 0 in let _k = 0 in
   let _l = 0 in let _m = 0 in let _n = 0 in
-  let _o = rw_put(p,24,83) in let _p = rw_put(p,25,83) in let _q = rw_put(p,26,32) in
-  let _r = rw_put(p,27,56) in let _s = rw_put(p,28,47) in let _t = rw_put(p,29,56) in
-  let _u = rw_put(p,30,10) in
+  let _o = bslice_put_b_z(p,24,83) in let _p = bslice_put_b_z(p,25,83) in let _q = bslice_put_b_z(p,26,32) in
+  let _r = bslice_put_b_z(p,27,56) in let _s = bslice_put_b_z(p,28,47) in let _t = bslice_put_b_z(p,29,56) in
+  let _u = bslice_put_b_z(p,30,10) in
   31 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_p+_q+_r+_s+_t+_u) & 0);
 
 /// Writes the selftest FAIL message literal into the buffer.
@@ -200,7 +198,7 @@ effect(mmap) fn s_st_fail(p:int) -> int =
   let _f = 0 in let _g = (buf_set_u64(p, 16, 4703514293218661446) & 0) in let _h = 0 in
   let _i = 0 in let _j = 0 in let _k = 0 in
   let _l = 0 in let _m = 0 in let _n = 0 in
-  let _o = rw_put(p,24,73) in let _p = rw_put(p,25,76) in let _q = rw_put(p,26,10) in
+  let _o = bslice_put_b_z(p,24,73) in let _p = bslice_put_b_z(p,25,76) in let _q = bslice_put_b_z(p,26,10) in
   27 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_p+_q) & 0);
 
 /// Writes a nonexistent interface fixture path for selftest.
@@ -211,8 +209,8 @@ effect(mmap) fn s_nonexist(p:int) -> int =
   let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 6877954715597825396) & 0) in
   let _9 = 0 in let _a = 0 in let _b = 0 in
   let _c = 0 in let _d = 0 in let _e = 0 in
-  let _f = 0 in let _g = rw_put(p,16,119) in let _h = rw_put(p,17,103) in
-  let _i = rw_put(p,18,48) in let _z = rw_put(p,19,0) in
+  let _f = 0 in let _g = bslice_put_b_z(p,16,119) in let _h = bslice_put_b_z(p,17,103) in
+  let _i = bslice_put_b_z(p,18,48) in let _z = bslice_put_b_z(p,19,0) in
   19 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_z) & 0);
 
 /// Checks wg0 DEVTYPE and IFF_UP flags under /sys/class/net.
@@ -236,19 +234,19 @@ effect(openat, read, close, mmap) fn rw_selftest(mem:int) -> int =
   let miss = mem + 768 in
   let _m = s_nonexist(miss) in
   // t1: "0x91\n" -> 1
-  let _1 = rw_put(tbuf,0,48) + rw_put(tbuf,1,120) + rw_put(tbuf,2,57) + rw_put(tbuf,3,49) + rw_put(tbuf,4,10) in
+  let _1 = bslice_put_b_z(tbuf,0,48) + bslice_put_b_z(tbuf,1,120) + bslice_put_b_z(tbuf,2,57) + bslice_put_b_z(tbuf,3,49) + bslice_put_b_z(tbuf,4,10) in
   let t1 = rw_parse_flags_up(tbuf, 5) == 1 ? 1 : 0 in
   // t2: "0x90\n" -> 0
-  let _2 = rw_put(tbuf,3,48) in
+  let _2 = bslice_put_b_z(tbuf,3,48) in
   let t2 = rw_parse_flags_up(tbuf, 5) == 0 ? 1 : 0 in
   // t3: "145\n" -> 1
-  let _3 = rw_put(tbuf,0,49) + rw_put(tbuf,1,52) + rw_put(tbuf,2,53) + rw_put(tbuf,3,10) in
+  let _3 = bslice_put_b_z(tbuf,0,49) + bslice_put_b_z(tbuf,1,52) + bslice_put_b_z(tbuf,2,53) + bslice_put_b_z(tbuf,3,10) in
   let t3 = rw_parse_flags_up(tbuf, 4) == 1 ? 1 : 0 in
   // t4: "0\n" -> 0
-  let _4 = rw_put(tbuf,0,48) + rw_put(tbuf,1,10) in
+  let _4 = bslice_put_b_z(tbuf,0,48) + bslice_put_b_z(tbuf,1,10) in
   let t4 = rw_parse_flags_up(tbuf, 2) == 0 ? 1 : 0 in
   // t5: "  \n" -> 0
-  let _5 = rw_put(tbuf,0,32) + rw_put(tbuf,1,32) + rw_put(tbuf,2,10) in
+  let _5 = bslice_put_b_z(tbuf,0,32) + bslice_put_b_z(tbuf,1,32) + bslice_put_b_z(tbuf,2,10) in
   let t5 = rw_parse_flags_up(tbuf, 3) == 0 ? 1 : 0 in
   // t6: "DEVTYPE=wireguard\n" contains needle -> 1
   let t6 = bslice_rw_contains(needle, nlen, needle, nlen) == 1 ? 1 : 0 in
