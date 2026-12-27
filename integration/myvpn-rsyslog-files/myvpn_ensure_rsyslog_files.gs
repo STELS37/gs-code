@@ -418,7 +418,7 @@ effect(openat, fstat, close, mmap) fn rw_all_step(ctx:int, idx:int) -> int =
   let ok = buf_u64(ctx, 16) in
   let _lp = rw_load_log(pbuf, idx) in
   let r = rw_check_strict(pbuf, st) in
-  let _u = bslice_put_u64_le(ctx, 16, ok + r) in
+  let _u = buf_set_u64(ctx, 16, ok + r) in
   ctx + ((_lp + _u) & 0);
 
 /// Checks all 8 managed rsyslog log file paths and returns aggregate failures.
@@ -429,9 +429,9 @@ effect(openat, fstat, close, mmap, write) fn rw_run_all(mem:int) -> int =
   let ctx = mem + 1024 in
   let ictx = mem + 1280 in
   let tmp = mem + 1536 in
-  let _0 = bslice_put_u64_le(ctx, 0, pbuf) in
-  let _1 = bslice_put_u64_le(ctx, 8, st) in
-  let _2 = bslice_put_u64_le(ctx, 16, 0) in
+  let _0 = buf_set_u64(ctx, 0, pbuf) in
+  let _1 = buf_set_u64(ctx, 8, st) in
+  let _2 = buf_set_u64(ctx, 16, 0) in
   let c1 = iterate(rw_all_step, 8, ctx + ((_0 + _1 + _2) & 0)) in
   let ok = buf_u64(c1, 16) in
   let fail = 8 - ok in

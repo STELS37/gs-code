@@ -50,11 +50,11 @@ effect(mmap) fn s_st_ok(p:int) -> int =
 // 'RU2_WG_MESH_PREFLIGHT err=bad_arg mrc=1\n' (40 bytes)
 /// Writes the invalid-argument error message literal into buffer p.
 effect(mmap) fn s_bad_arg(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 5575253304292824402) in
-  let _1 = bslice_put_u64_le(p, 8, 5063543861197427525) in
-  let _2 = bslice_put_u64_le(p, 16, 8243030239333534028) in
-  let _3 = bslice_put_u64_le(p, 24, 8241973677799914866) in
-  let _4 = bslice_put_u64_le(p, 32, 734435711568912487) in
+  let _0 = buf_set_u64(p, 0, 5575253304292824402) in
+  let _1 = buf_set_u64(p, 8, 5063543861197427525) in
+  let _2 = buf_set_u64(p, 16, 8243030239333534028) in
+  let _3 = buf_set_u64(p, 24, 8241973677799914866) in
+  let _4 = buf_set_u64(p, 32, 734435711568912487) in
   let _5 = rw_put(p, 40, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 // 'RU2_WG_MESH_PREFLIGHT iface_ok=' (31 bytes)
@@ -68,7 +68,7 @@ effect(mmap) fn s_out_hdr(p:int) -> int =
 // 'wg-d3raw' (8 bytes)
 /// Writes ru2 WireGuard mesh interface literal #0 into buffer p.
 effect(mmap) fn s_if0(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 8602282328303953783) in
+  let _0 = buf_set_u64(p, 0, 8602282328303953783) in
   let _1 = rw_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 // 'wg-cluster' (10 bytes)
@@ -148,7 +148,7 @@ effect(mmap) fn s_tok6(p:int) -> int =
 /// Checks one interface via bslice_rw_chk_iface_raw and updates pass/fail counters in ctx.
 effect(openat, read, close, mmap) fn rw_chk_iface(ctx:int, pbuf:int, tbuf:int, ifname:int) -> int =
   let r = bslice_rw_chk_iface_raw(pbuf, tbuf, ifname) in
-  r == (0 - 2) ? (let _s = bslice_put_u64_le(ctx, 0, 1) in (0 + (_s & 0))) :
+  r == (0 - 2) ? (let _s = buf_set_u64(ctx, 0, 1) in (0 + (_s & 0))) :
   (r > 0 ? 1 : 0);
 
 /// Reads one chunk from the config file descriptor into fbuf during bslice_rw_read_cfg.
@@ -159,10 +159,10 @@ effect(read, mmap) fn rw_read_step(ctx:int, i:int) -> int =
    let fbuf = buf_u64(ctx, 8) in
    let off = buf_u64(ctx, 16) in
    let rem = 65536 - off in
-   rem <= 0 ? (let _d = bslice_put_u64_le(ctx, 24, 1) in ctx + (_d & 0)) :
+   rem <= 0 ? (let _d = buf_set_u64(ctx, 24, 1) in ctx + (_d & 0)) :
    (let n = rw_read(fd, fbuf + off, rem) in
-    n <= 0 ? (let _d = bslice_put_u64_le(ctx, 24, 1) in ctx + (_d & 0)) :
-    (let _o = bslice_put_u64_le(ctx, 16, off + n) in ctx + (_o & 0))));
+    n <= 0 ? (let _d = buf_set_u64(ctx, 24, 1) in ctx + (_d & 0)) :
+    (let _o = buf_set_u64(ctx, 16, off + n) in ctx + (_o & 0))));
 
 
 
@@ -240,14 +240,14 @@ effect(openat, read, close, mmap, write) fn rw_main() -> int =
   let lit = mem + 256 in
   let ctx = mem + 1792 in
   let argc = cli_argc() in
-  let _i0 = bslice_put_u64_le(ctx, 0, 0) in
-  let _i1 = bslice_put_u64_le(ctx, 8, 0) in
-  let _i2 = bslice_put_u64_le(ctx, 16, 0) in
-  let _i3 = bslice_put_u64_le(ctx, 24, 0) in
-  let _i4 = bslice_put_u64_le(ctx, 32, 1) in
-  let _i5 = bslice_put_u64_le(ctx, 40, 0) in
-  let _i6 = bslice_put_u64_le(ctx, 48, argc) in
-  let _i7 = bslice_put_u64_le(ctx, 56, lit) in
+  let _i0 = buf_set_u64(ctx, 0, 0) in
+  let _i1 = buf_set_u64(ctx, 8, 0) in
+  let _i2 = buf_set_u64(ctx, 16, 0) in
+  let _i3 = buf_set_u64(ctx, 24, 0) in
+  let _i4 = buf_set_u64(ctx, 32, 1) in
+  let _i5 = buf_set_u64(ctx, 40, 0) in
+  let _i6 = buf_set_u64(ctx, 48, argc) in
+  let _i7 = buf_set_u64(ctx, 56, lit) in
   let _lst = s_selftest(lit) in
   (argc == 2 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
     (let l = s_st_ok(ob) in let _w = bslice_rw_emit_b(1, ob, l) in 0 + (_w & 0)) :

@@ -35,17 +35,17 @@ effect(mmap) fn rw_parse_u64_step(ctx:int, i:int) -> int =
    let acc = buf_u64(ctx, 8) in
    let c = rw_cb(s, i) in
    (c == 0 || c == 10 || c == 13 || c == 32) ?
-     (let _d = bslice_put_u64_le(ctx, 16, i == 0 ? 2 : 1) in ctx + (_d & 0)) :
+     (let _d = buf_set_u64(ctx, 16, i == 0 ? 2 : 1) in ctx + (_d & 0)) :
    ((c >= 48 && c <= 57 && i < 18) ?
-     (let _a = bslice_put_u64_le(ctx, 8, acc * 10 + (c - 48)) in ctx + (_a & 0)) :
-    (let _d = bslice_put_u64_le(ctx, 16, 2) in ctx + (_d & 0))));
+     (let _a = buf_set_u64(ctx, 8, acc * 10 + (c - 48)) in ctx + (_a & 0)) :
+    (let _d = buf_set_u64(ctx, 16, 2) in ctx + (_d & 0))));
 
 /// Parses a positive decimal integer from a buffer slice.
 effect(mmap) fn rw_parse_pos(s:int, ctx:int) -> int =
   s == 0 ? (0 - 1) :
-  (let _0 = bslice_put_u64_le(ctx, 0, s) in
-   let _1 = bslice_put_u64_le(ctx, 8, 0) in
-   let _2 = bslice_put_u64_le(ctx, 16, 0) in
+  (let _0 = buf_set_u64(ctx, 0, s) in
+   let _1 = buf_set_u64(ctx, 8, 0) in
+   let _2 = buf_set_u64(ctx, 16, 0) in
    let c1 = iterate(rw_parse_u64_step, 20, ctx + ((_0 + _1 + _2) & 0)) in
    let st = buf_u64(c1, 16) in
    let v = buf_u64(c1, 8) in

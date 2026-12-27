@@ -52,7 +52,7 @@ fn read_file_into(b:int, path_off:int, dst:int, cap:int) -> int =
    n);
 /// Out reset (b) -> int.
 fn out_reset(b:int) -> int =
-  let z = bslice_put_u64_le(b, 2048, 0) + buf_set_byte(b, 65536, 0) in
+  let z = buf_set_u64(b, 2048, 0) + buf_set_byte(b, 65536, 0) in
   b + (z & 0);
 /// Out flush (b, fd) -> int.
 fn out_flush(b:int, fd:int) -> int =
