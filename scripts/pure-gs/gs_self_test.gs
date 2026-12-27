@@ -335,11 +335,6 @@ fn w22_gs_self_test_cdc19a_is_selftest_arg(b:int, ac:int) -> int =
     ln == fl ? w22_gs_self_test_cdc19a_buf_eq_at(b, 8000, 512, fl) : 0
   );
 
-/// Write dot path.
-fn w22_gs_self_test_cdc19a_set_dot(b:int) -> int =
-  let w0 = buf_set_byte(b, 1024, 46) in
-  let w1 = buf_set_byte(b, 1025, 0) in
-  1 + (w0 + w1) * 0;
 
 effect(openat, read, write, close, mmap, proc, exit_group)
 /// Verify seed sha256 fallback.
@@ -383,7 +378,7 @@ fn main(x:int) -> int =
   let ac = cli_argc() in
   let st = w22_gs_self_test_cdc19a_is_selftest_arg(b, ac) == 1 ? w22_gs_self_test_cdc19a_do_selftest(b) : (0 - 1) in
   st >= 0 ? sys_exit(st == 1 ? 0 : 1) : (
-    let rlen = ac >= 2 ? w22_gs_self_test_cdc19a_copy_ptr_to(b, 1024, cli_argv_ptr(1), 900) : w22_gs_self_test_cdc19a_set_dot(b) in
+    let rlen = ac >= 2 ? w22_gs_self_test_cdc19a_copy_ptr_to(b, 1024, cli_argv_ptr(1), 900) : bslice_set_dot_1024(b) in
     let u1 = w22_gs_self_test_cdc19a_prep_root(b, rlen, 2048) + p_gate(b, 2048 + rlen + 1) in
     let h1 = w22_gs_self_test_cdc19a_file_exists(b + 2048 + u1 * 0) in
     let u2 = w22_gs_self_test_cdc19a_prep_root(b, rlen, 2048 + h1 * 0) + p_pack(b, 2048 + rlen + 1) in

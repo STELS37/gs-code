@@ -19,14 +19,11 @@ effect(mmap)
 fn zlg_rd_u32(b:int, o:int) -> int =
   buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 
-effect(mmap)
-fn zlg_rd_u64(b:int, o:int) -> int =
-  zlg_rd_u32(b, o) | (zlg_rd_u32(b, o + 4) << 32);
 
 effect(mmap)
 fn zlg_phdr_step(bad:int, idx:int, b:int) -> int =
   bad != 0 ? bad :
-  let e_phoff = zlg_rd_u64(b, 32) in
+  let e_phoff = bslice_get_u64_le(b, 32) in
   let e_phent = zlg_rd_u16(b, 54) in
   let pt = zlg_rd_u32(b, e_phoff + (idx * e_phent)) in
   (pt == 2 || pt == 3) ? pt : 0;
@@ -37,7 +34,7 @@ fn zlg_check_elf64_buf(b:int, n:int) -> int =
   (buf_byte(b, 0) != 127 || buf_byte(b, 1) != 69 || buf_byte(b, 2) != 76 || buf_byte(b, 3) != 70) ? 2 :
   buf_byte(b, 4) != 2 ? 3 :
   zlg_rd_u16(b, 18) != 62 ? 4 :
-  let e_phoff = zlg_rd_u64(b, 32) in
+  let e_phoff = bslice_get_u64_le(b, 32) in
   let e_phent = zlg_rd_u16(b, 54) in
   let e_phnum = zlg_rd_u16(b, 56) in
   (e_phent < 56 || e_phnum <= 0 || e_phoff + (e_phnum * e_phent) > n) ? 5 :

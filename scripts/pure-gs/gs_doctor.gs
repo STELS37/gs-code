@@ -293,11 +293,6 @@ fn w22_gs_doctor_24cd7f_is_selftest_arg(b:int, ac:int) -> int =
     (ln == 11 && bslice_get_u32_le(b, 8000) == 1702047021 && bslice_get_u32_le(b, 8004) == 1949132396 && bslice_get_u32_le(b, 8008) == 7631717) ? 1 : 0
   );
 
-/// Write dot path.
-fn w22_gs_doctor_24cd7f_set_dot(b:int) -> int =
-  let w0 = buf_set_byte(b, 1024, 46) in
-  let w1 = buf_set_byte(b, 1025, 0) in
-  1 + (w0 + w1) * 0;
 
 effect(openat, read, write, close, mmap, proc, exit_group, mem)
 /// Run repository doctor diagnostics.
@@ -306,7 +301,7 @@ fn main(x:int) -> int =
   let ac = cli_argc() in
   let st = w22_gs_doctor_24cd7f_is_selftest_arg(b, ac) == 1 ? w22_gs_doctor_24cd7f_do_selftest(b) : (0 - 1) in
   st >= 0 ? sys_exit(st == 1 ? 0 : 1) : (
-    let rlen = ac >= 2 ? w22_gs_doctor_24cd7f_copy_ptr_to(b, 1024, cli_argv_ptr(1), 1000) : w22_gs_doctor_24cd7f_set_dot(b) in
+    let rlen = ac >= 2 ? w22_gs_doctor_24cd7f_copy_ptr_to(b, 1024, cli_argv_ptr(1), 1000) : bslice_set_dot_1024(b) in
     let h0 = sys_write(1, "=== GS-DOCTOR (pure-gs zero-libc) ===\n", 38) in
     let ok1 = check_seed_inv(b, rlen) in
     let ok2 = check_seed_sha(b, rlen) in

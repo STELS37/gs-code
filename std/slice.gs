@@ -914,3 +914,10 @@ effect(fs_rw, mmap)
 fn bslice_emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 65536) in
   sys_write(fd, s, n);
+
+effect(mmap)
+/// [slice] write NUL-terminated '.' at buffer offset 1024. Params: (b). Returns: 1.
+fn bslice_set_dot_1024(b:int) -> int =
+  let w0 = buf_set_byte(b, 1024, 46) in
+  let w1 = buf_set_byte(b, 1025, 0) in
+  1 + (w0 + w1) * 0;

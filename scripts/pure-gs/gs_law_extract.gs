@@ -839,18 +839,11 @@ fn emit_file_arg_step(acc:int, idx:int, b:int) -> int =
 //   3014656..3015679 : slicer state
 // =====================================================================
 
-/// Writes a little-endian 32-bit unsigned integer into slicer buffer b at off.
-fn sl_wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
 
 /// Writes a signed 64-bit integer into slicer buffer b at offset off.
 fn sl_wr_i64(b:int, off:int, v:int) -> int =
-  let w0 = sl_wr_u32(b, off, v & 4294967295) in
-  let w1 = sl_wr_u32(b, off + 4, (v >> 32) & 4294967295) in
+  let w0 = bslice_put_u32_le(b, off, v & 4294967295) in
+  let w1 = bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295) in
   w0 + w1;
 
 /// Reads a signed 64-bit integer from slicer buffer b at offset off.
@@ -884,7 +877,7 @@ fn sl_append_line_step(acc:int, k:int, b:int) -> int =
     (dst + llen + 1) >= 524280 ? 0 :
     let wc = w21_79f165_copy_bb(b, 2097152 + dst, 147456 + p, llen) in
     let wn = buf_set_byte(b, 2097152 + dst + llen, 10) in
-    sl_wr_u32(b, 3014656, dst + llen + 1 + (wc + wn) * 0)
+    bslice_put_u32_le(b, 3014656, dst + llen + 1 + (wc + wn) * 0)
   ) in
   (le < sz ? (le + 1) : sz) + r * 0;
 
@@ -933,7 +926,7 @@ fn sl_skip_ws_src_step(acc:int, k:int, b:int) -> int =
 
 /// Skips whitespace bytes in slicer range [p, endp) and returns updated cursor.
 fn sl_skip_ws_src(b:int, p:int, endp:int) -> int =
-  let u0 = sl_wr_u32(b, 3014672, endp) in
+  let u0 = bslice_put_u32_le(b, 3014672, endp) in
   (iterate(sl_skip_ws_src_step, 256 + u0 * 0, p, b)) % 1048576;
 
 // Scan identifier in src_all
@@ -947,7 +940,7 @@ fn sl_scan_id_src_step(acc:int, k:int, b:int) -> int =
 
 /// Scans an identifier in slicer range [p, endp) and returns its end offset.
 fn sl_scan_id_src(b:int, p:int, endp:int) -> int =
-  let u0 = sl_wr_u32(b, 3014672, endp) in
+  let u0 = bslice_put_u32_le(b, 3014672, endp) in
   (iterate(sl_scan_id_src_step, 256 + u0 * 0, p, b)) % 1048576;
 
 // Index all top-level `fn <name>(<p0>...) ... = ...;` entries in src_all
@@ -979,19 +972,19 @@ fn sl_index_fn_step(acc:int, k:int, b:int) -> int =
     let fcnt = bslice_get_u32_le(b, 3014664) in
     (fcnt >= 512 || eqp >= slen || semi >= slen) ? (1048576 + slen) : (
       let eb = 2883584 + fcnt * 48 in
-      let w0 = sl_wr_u32(b, eb + 0, ns0) in
-      let w1 = sl_wr_u32(b, eb + 4, ns1 - ns0) in
-      let w2 = sl_wr_u32(b, eb + 8, p) in
-      let w3 = sl_wr_u32(b, eb + 12, eqp + 1) in
-      let w4 = sl_wr_u32(b, eb + 16, semi + 1) in
-      let w5 = sl_wr_u32(b, eb + 20, p0s) in
-      let w6 = sl_wr_u32(b, eb + 24, p0e - p0s) in
-      let w7 = sl_wr_u32(b, eb + 28, 0) in
-      let w8 = sl_wr_u32(b, eb + 32, 0) in
-      let w9 = sl_wr_u32(b, eb + 36, 0) in
-      let w10 = sl_wr_u32(b, eb + 40, 0) in
-      let w11 = sl_wr_u32(b, eb + 44, 0) in
-      let wc = sl_wr_u32(b, 3014664, fcnt + 1 + (w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11)*0) in
+      let w0 = bslice_put_u32_le(b, eb + 0, ns0) in
+      let w1 = bslice_put_u32_le(b, eb + 4, ns1 - ns0) in
+      let w2 = bslice_put_u32_le(b, eb + 8, p) in
+      let w3 = bslice_put_u32_le(b, eb + 12, eqp + 1) in
+      let w4 = bslice_put_u32_le(b, eb + 16, semi + 1) in
+      let w5 = bslice_put_u32_le(b, eb + 20, p0s) in
+      let w6 = bslice_put_u32_le(b, eb + 24, p0e - p0s) in
+      let w7 = bslice_put_u32_le(b, eb + 28, 0) in
+      let w8 = bslice_put_u32_le(b, eb + 32, 0) in
+      let w9 = bslice_put_u32_le(b, eb + 36, 0) in
+      let w10 = bslice_put_u32_le(b, eb + 40, 0) in
+      let w11 = bslice_put_u32_le(b, eb + 44, 0) in
+      let wc = bslice_put_u32_le(b, 3014664, fcnt + 1 + (w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11)*0) in
       (semi + 1) + wc * 0
     )
   );
@@ -1012,8 +1005,8 @@ fn sl_find_sfn_step(acc:int, i:int, b:int) -> int =
 /// Returns slicer table index for function name [qoff, qlen), or -1 if absent.
 fn sl_find_sfn(b:int, qoff:int, qlen:int) -> int =
   let fcnt = bslice_get_u32_le(b, 3014664) in
-  let u0 = sl_wr_u32(b, 3014744, qoff) in
-  let u1 = sl_wr_u32(b, 3014748, qlen) in
+  let u0 = bslice_put_u32_le(b, 3014744, qoff) in
+  let u1 = bslice_put_u32_le(b, 3014748, qlen) in
   iterate(sl_find_sfn_step, fcnt + (u0 + u1) * 0, 0 - 1, b);
 
 // Parse signed integer at b + base + [p, endp), storing result in 3014700, next_p in 3014708, ok in 3014696
@@ -1033,18 +1026,18 @@ fn sl_parse_int_digits_step(acc:int, k:int, b:int) -> int =
 
 /// Parses a signed decimal integer in slicer range [p0, endp).
 fn sl_parse_sint(b:int, base:int, p0:int, endp:int) -> int =
-  let u0 = sl_wr_u32(b, 3014716, base) in
-  let u1 = sl_wr_u32(b, 3014672, endp) in
+  let u0 = bslice_put_u32_le(b, 3014716, base) in
+  let u1 = bslice_put_u32_le(b, 3014672, endp) in
   let neg = (p0 < endp && buf_byte(b, base + p0) == 45) ? 1 : 0 in
   let ds = p0 + neg + (u0 + u1) * 0 in
   let u2 = sl_wr_i64(b, 3014700, 0) in
   let de = (iterate(sl_parse_int_digits_step, 32 + u2 * 0, ds, b)) % 1048576 in
-  de == ds ? sl_wr_u32(b, 3014696, 0) : (
+  de == ds ? bslice_put_u32_le(b, 3014696, 0) : (
     let v = sl_rd_i64(b, 3014700) in
     let sv = neg == 1 ? (0 - v) : v in
     let w0 = sl_wr_i64(b, 3014700, sv) in
-    let w1 = sl_wr_u32(b, 3014708, de) in
-    let w2 = sl_wr_u32(b, 3014696, 1) in
+    let w1 = bslice_put_u32_le(b, 3014708, de) in
+    let w2 = bslice_put_u32_le(b, 3014696, 1) in
     (w0 + w1 + w2) * 0 + 1
   );
 
@@ -1055,8 +1048,8 @@ fn sl_add_wval(b:int, sid:int, v:int) -> int =
   let wc = bslice_get_u32_le(b, eb + 44) in
   wc >= 16 ? 0 :
   let w0 = sl_wr_i64(b, 2949120 + sid * 128 + wc * 8, v) in
-  let w1 = sl_wr_u32(b, eb + 44, wc + 1) in
-  let w2 = sl_wr_u32(b, eb + 40, 1) in
+  let w1 = bslice_put_u32_le(b, eb + 44, wc + 1) in
+  let w2 = bslice_put_u32_le(b, eb + 40, 1) in
   (w0 + w1 + w2) * 0 + 1;
 
 /// Seeds initial slicer witness value set from parsed law witness wi.
@@ -1069,15 +1062,15 @@ fn sl_seed_witness_step(acc:int, wi:int, b:int) -> int =
   let sid = sl_find_sfn(b, binds_o, binds_l) in
   sid < 0 ? acc :
   let eb = 2883584 + sid * 48 in
-  let wm = sl_wr_u32(b, eb + 36, 1) in
+  let wm = bslice_put_u32_le(b, eb + 36, 1) in
   let ioff = bslice_get_u32_le(b, wb + 8) in
   let ilen = bslice_get_u32_le(b, wb + 12) in
   let pok = sl_parse_sint(b, ioff, 0, ilen) in
-  pok == 0 ? (sl_wr_u32(b, eb + 40, 2) * 0 + acc + wm * 0) :
+  pok == 0 ? (bslice_put_u32_le(b, eb + 40, 2) * 0 + acc + wm * 0) :
   let np = bslice_get_u32_le(b, 3014708) in
   let ok_end = (np >= ilen || buf_byte(b, ioff + np) == 44 || w29_law_extrac_is_ws(buf_byte(b, ioff + np)) == 1) ? 1 : 0 in
   let st = bslice_get_u32_le(b, eb + 40) in
-  (ok_end == 0 || st == 2) ? (sl_wr_u32(b, eb + 40, 2) * 0 + acc + wm * 0) :
+  (ok_end == 0 || st == 2) ? (bslice_put_u32_le(b, eb + 40, 2) * 0 + acc + wm * 0) :
   let v = sl_rd_i64(b, 3014700) in
   sl_add_wval(b, sid, v) * 0 + acc + wm * 0;
 
@@ -1093,7 +1086,7 @@ fn sl_in_wset_step(acc:int, i:int, b:int) -> int =
 fn sl_in_wset(b:int, sid:int, v:int) -> int =
   let eb = 2883584 + sid * 48 in
   let wc = bslice_get_u32_le(b, eb + 44) in
-  let u0 = sl_wr_u32(b, 3014676, sid) in
+  let u0 = bslice_put_u32_le(b, 3014676, sid) in
   let u1 = sl_wr_i64(b, 3014700, v) in
   iterate(sl_in_wset_step, wc + (u0 + u1) * 0, 0, b);
 
@@ -1111,7 +1104,7 @@ fn sl_range_hit_step(acc:int, i:int, b:int) -> int =
 fn sl_range_hit(b:int, sid:int, lo:int, hi:int) -> int =
   let eb = 2883584 + sid * 48 in
   let wc = bslice_get_u32_le(b, eb + 44) in
-  let u0 = sl_wr_u32(b, 3014676, sid) in
+  let u0 = bslice_put_u32_le(b, 3014676, sid) in
   let u1 = sl_wr_i64(b, 3014700, lo) in
   let u2 = sl_wr_i64(b, 3014704, hi) in
   iterate(sl_range_hit_step, wc + (u0 + u1 + u2) * 0, 0, b);
@@ -1128,18 +1121,18 @@ fn sl_find_colon_step(acc:int, k:int, b:int) -> int =
   let ch = buf_byte(b, 2097152 + p) in
   let pb = bslice_get_u32_le(b, 3014728) in
   let td = bslice_get_u32_le(b, 3014732) in
-  ch == 40 ? (sl_wr_u32(b, 3014728, pb + 1) * 0 + (p + 1)) :
-  ch == 41 ? (pb == 0 ? (1048576 + endp) : (sl_wr_u32(b, 3014728, pb - 1) * 0 + (p + 1))) :
-  (pb == 0 && ch == 63) ? (sl_wr_u32(b, 3014732, td + 1) * 0 + (p + 1)) :
+  ch == 40 ? (bslice_put_u32_le(b, 3014728, pb + 1) * 0 + (p + 1)) :
+  ch == 41 ? (pb == 0 ? (1048576 + endp) : (bslice_put_u32_le(b, 3014728, pb - 1) * 0 + (p + 1))) :
+  (pb == 0 && ch == 63) ? (bslice_put_u32_le(b, 3014732, td + 1) * 0 + (p + 1)) :
   (pb == 0 && ch == 58) ? (
-    td == 0 ? (1048576 + p) : (sl_wr_u32(b, 3014732, td - 1) * 0 + (p + 1))
+    td == 0 ? (1048576 + p) : (bslice_put_u32_le(b, 3014732, td - 1) * 0 + (p + 1))
   ) : (p + 1);
 
 /// Returns offset of top-level colon separator in [p, endp), or -1 if absent.
 fn sl_find_colon(b:int, p:int, endp:int) -> int =
-  let u0 = sl_wr_u32(b, 3014672, endp) in
-  let u1 = sl_wr_u32(b, 3014728, 0) in
-  let u2 = sl_wr_u32(b, 3014732, 0) in
+  let u0 = bslice_put_u32_le(b, 3014672, endp) in
+  let u1 = bslice_put_u32_le(b, 3014728, 0) in
+  let u2 = bslice_put_u32_le(b, 3014732, 0) in
   (iterate(sl_find_colon_step, 32768 + (u0 + u1 + u2) * 0, p, b)) % 1048576;
 
 // Try match dead guard at src_all[p..endp) for sfn[sid]:
@@ -1197,7 +1190,7 @@ fn sl_emit_b(b:int, ch:int) -> int =
   let op = bslice_get_u32_le(b, 3014660) in
   op >= 262140 ? 0 :
   let w0 = buf_set_byte(b, 2621440 + op, ch) in
-  sl_wr_u32(b, 3014660, op + 1 + w0 * 0);
+  bslice_put_u32_le(b, 3014660, op + 1 + w0 * 0);
 
 // Prune a single filtered fn body in src_all[p..endp) into out_all
 /// Evaluates and prunes unreachable guard branches in one statement step.
@@ -1257,10 +1250,10 @@ fn sl_prop_scan_step(acc:int, k:int, b:int) -> int =
   let cst = bslice_get_u32_le(b, ceb + 40) in
   (same_p0 == 1 && cst == 0) ? (
     let wc = bslice_get_u32_le(b, seb + 44) in
-    let u0 = sl_wr_u32(b, 3014720, cid) in
+    let u0 = bslice_put_u32_le(b, 3014720, cid) in
     let cp = iterate(sl_copy_wset_step, wc + u0 * 0, 0, b) in
-    let w0 = sl_wr_u32(b, ceb + 44, wc) in
-    let w1 = sl_wr_u32(b, ceb + 40, 1) in
+    let w0 = bslice_put_u32_le(b, ceb + 44, wc) in
+    let w1 = bslice_put_u32_le(b, ceb + 40, 1) in
     id_e + (cp + w0 + w1) * 0
   ) : id_e;
 
@@ -1269,11 +1262,11 @@ fn sl_prop_fn_step(acc:int, i:int, b:int) -> int =
   let eb = 2883584 + i * 48 in
   let st = bslice_get_u32_le(b, eb + 40) in
   st != 1 ? acc :
-  let us = sl_wr_u32(b, eb + 40, 3) in
+  let us = bslice_put_u32_le(b, eb + 40, 3) in
   let bs = bslice_get_u32_le(b, eb + 12) in
   let fe = bslice_get_u32_le(b, eb + 16) in
-  let u0 = sl_wr_u32(b, 3014676, i + us * 0) in
-  let u1 = sl_wr_u32(b, 3014672, fe) in
+  let u0 = bslice_put_u32_le(b, 3014676, i + us * 0) in
+  let u1 = bslice_put_u32_le(b, 3014672, fe) in
   let r = iterate(sl_prop_scan_step, 32768 + (u0 + u1) * 0, bs, b) in
   acc + r * 0;
 
@@ -1291,17 +1284,17 @@ fn sl_prune_all_step(acc:int, i:int, b:int) -> int =
   let out_s = bslice_get_u32_le(b, 3014660) in
   let st = bslice_get_u32_le(b, eb + 40) in
   let r = (st == 1 || st == 3) ? (
-    let u0 = sl_wr_u32(b, 3014676, i) in
-    let u1 = sl_wr_u32(b, 3014672, fe) in
+    let u0 = bslice_put_u32_le(b, 3014676, i) in
+    let u1 = bslice_put_u32_le(b, 3014672, fe) in
     iterate(sl_prune_step, 65536 + (u0 + u1) * 0, bs, b)
   ) : (
     let blen = fe - bs in
     let cp = w21_79f165_copy_bb(b, 2621440 + out_s, 2097152 + bs, blen) in
-    sl_wr_u32(b, 3014660, out_s + blen + cp * 0)
+    bslice_put_u32_le(b, 3014660, out_s + blen + cp * 0)
   ) in
   let out_e = bslice_get_u32_le(b, 3014660 + r * 0) in
-  let w0 = sl_wr_u32(b, eb + 28, out_s) in
-  let w1 = sl_wr_u32(b, eb + 32, out_e - out_s) in
+  let w0 = bslice_put_u32_le(b, eb + 28, out_s) in
+  let w1 = bslice_put_u32_le(b, eb + 32, out_e - out_s) in
   acc + (w0 + w1) * 0;
 
 // Mark callees found in out_all[p..endp) for marked sfn
@@ -1320,7 +1313,7 @@ fn sl_mark_scan_step(acc:int, k:int, b:int) -> int =
   let cid = sl_find_sfn(b, 2621440 + p, id_e - p) in
   let mk = cid < 0 ? 0 : (
     let ceb = 2883584 + cid * 48 in
-    bslice_get_u32_le(b, ceb + 36) != 0 ? 0 : (sl_wr_u32(b, 3014724, 1) * 0 + sl_wr_u32(b, ceb + 36, 1))
+    bslice_get_u32_le(b, ceb + 36) != 0 ? 0 : (bslice_put_u32_le(b, 3014724, 1) * 0 + bslice_put_u32_le(b, ceb + 36, 1))
   ) in
   id_e + mk * 0;
 
@@ -1328,17 +1321,17 @@ fn sl_mark_scan_step(acc:int, k:int, b:int) -> int =
 fn sl_mark_fn_step(acc:int, i:int, b:int) -> int =
   let eb = 2883584 + i * 48 in
   bslice_get_u32_le(b, eb + 36) != 1 ? acc :
-  let um = sl_wr_u32(b, eb + 36, 2) in
+  let um = bslice_put_u32_le(b, eb + 36, 2) in
   let os = bslice_get_u32_le(b, eb + 28) in
   let ol = bslice_get_u32_le(b, eb + 32) in
-  let u0 = sl_wr_u32(b, 3014672, os + ol + um * 0) in
+  let u0 = bslice_put_u32_le(b, 3014672, os + ol + um * 0) in
   let r = iterate(sl_mark_scan_step, 65536 + u0 * 0, os, b) in
   acc + r * 0;
 
 /// Runs one transitive reachability marking pass over indexed functions.
 fn sl_mark_pass_step(acc:int, pass:int, b:int) -> int =
   (pass > 0 && bslice_get_u32_le(b, 3014724) == 0) ? acc :
-  let u0 = sl_wr_u32(b, 3014724, 0) in
+  let u0 = bslice_put_u32_le(b, 3014724, 0) in
   let fcnt = bslice_get_u32_le(b, 3014664) in
   iterate(sl_mark_fn_step, fcnt + u0 * 0, acc, b);
 
@@ -1366,9 +1359,9 @@ fn sl_emit_gaps_and_fns_step(acc:int, i:int, b:int) -> int =
 effect(openat, read, write, close, exit_group)
 /// Runs witness seeding, propagation, pruning, reachability marking, and output emission.
 fn sl_run_slice_and_emit(nfiles:int, tw:int, b:int) -> int =
-  let u0 = sl_wr_u32(b, 3014656, 0) in
-  let u1 = sl_wr_u32(b, 3014660, 0) in
-  let u2 = sl_wr_u32(b, 3014664, 0) in
+  let u0 = bslice_put_u32_le(b, 3014656, 0) in
+  let u1 = bslice_put_u32_le(b, 3014660, 0) in
+  let u2 = bslice_put_u32_le(b, 3014664, 0) in
   let ld = iterate(sl_load_file_step, nfiles + (u0 + u1 + u2) * 0, 0, b) in
   let slen = bslice_get_u32_le(b, 3014656 + ld * 0) in
   slen <= 65536 ? (

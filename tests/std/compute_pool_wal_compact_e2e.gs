@@ -9,13 +9,12 @@
 //     corrupted checkpoint header CRC (err=4), corrupted mid-tail CRC (bcnt=0, err=2)
 import "std/arena.gs"
 
-fn wc_fnv_step(h:int, b:int) -> int = (((h ^ (b & 255)) * 16777619) & 4294967295);
 
 fn wc_fnv_u32(h:int, v:int) -> int =
-  let h0 = wc_fnv_step(h, v & 255) in
-  let h1 = wc_fnv_step(h0, (v >> 8) & 255) in
-  let h2 = wc_fnv_step(h1, (v >> 16) & 255) in
-  wc_fnv_step(h2, (v >> 24) & 255);
+  let h0 = cw_fnv_step(h, v & 255) in
+  let h1 = cw_fnv_step(h0, (v >> 8) & 255) in
+  let h2 = cw_fnv_step(h1, (v >> 16) & 255) in
+  cw_fnv_step(h2, (v >> 24) & 255);
 
 effect(mmap)
 fn wc_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
@@ -23,7 +22,7 @@ fn wc_fnv_buf_step(acc:int, i:int, ctx:int) -> int =
   i >= len ? acc :
   let buf = k_get_u64_le(ctx, 0) in
   let off = k_get_u32_le(ctx, 12) in
-  wc_fnv_step(acc, kb(buf, off + i));
+  cw_fnv_step(acc, kb(buf, off + i));
 
 effect(mmap)
 fn wc_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
