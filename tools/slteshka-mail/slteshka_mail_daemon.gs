@@ -277,19 +277,8 @@ effect(openat) fn md_open_nofollow(path:int) -> int =
 
 // --- Socket timeouts (SO_RCVTIMEO=20, SO_SNDTIMEO=21) ---
 /// Configures `SO_RCVTIMEO` and `SO_SNDTIMEO` timeouts on socket `fd`.
-effect(net_tcp, mmap) fn md_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
-  let u0 = buf_set_u64(tv, 0, secs) in
-  let u1 = buf_set_u64(tv, 8, usecs) in
-  let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
-  let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
-  (r1 == 0 && r2 == 0) ? 0 : 1;
-
 // --- Ignore SIGPIPE (13) ---
 /// Installs `SIG_IGN` for `SIGPIPE` via `sys_rt_sigaction`.
-effect(mmap, proc) fn md_ignore_sigpipe(act:int) -> int =
-  let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0)) & 0 in
-  sys_rt_sigaction(13, act + a, 0, 8);
-
 // --- Header read loop up to CRLFCRLF ---
 // rctx: 0=cfd, 8=buf, 16=done (0=reading, 1=got_hdr_end, 2=err_or_timeout), 24=fctx
 /// Iteration step reading client socket bytes until `\r\n\r\n` or limit.
@@ -312,22 +301,10 @@ effect(net_tcp, read, mmap) fn md_read_hdr_s(acc:int, i:int, rctx:int) -> int =
 // --- Response writer ---
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Iteration step flushing remaining response bytes to client socket `cfd`.
-effect(net_tcp, write, mmap) fn md_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let done = buf_u64(wctx, 24) in
-  let total = buf_u64(wctx, 16) in
-  (done != 0 || acc >= total) ? acc : (
-    let cfd = buf_u64(wctx, 0) in
-    let buf = buf_u64(wctx, 8) in
-    let nw = sys_write(cfd, buf + acc, total - acc) in
-    (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
-    nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
-    (acc + nw)
-  );
-
 /// Writes all `total` bytes from `buf` to `fd` using loop context `wctx`.
 effect(net_tcp, write, mmap) fn md_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
   let _w = buf_set_u64(wctx, 0, cfd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) in
-  let sent = iterate(md_write_all_step, 64, 0 + (_w & 0), wctx) in
+  let sent = iterate(bslice_write_all_step, 64, 0 + (_w & 0), wctx) in
   sent == total ? 0 : 1;
 
 /// Serializes and writes an HTTP/1.1 response for status `code` to `cfd`.
@@ -424,7 +401,7 @@ fn md_handle_conn(cfd:int, mem:int) -> int =
   let tv = mem + 38912 in
   let rctx = mem + 39040 in
   let fctx = mem + 39168 in
-  let _to = md_set_sock_timeo(cfd, tv, 1, 0) in
+  let _to = bslice_set_sock_timeo(cfd, tv, 1, 0) in
   let _rc = buf_set_u64(rctx, 0, cfd) + buf_set_u64(rctx, 8, req) + buf_set_u64(rctx, 16, 0) + buf_set_u64(rctx, 24, fctx) in
   let rlen = iterate(md_read_hdr_s, 64, 0 + ((_to + _rc) & 0), rctx) in
   let done = buf_u64(rctx, 16) in
@@ -457,7 +434,7 @@ fn md_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
   let sctx = mem + 41216 in
-  let _sig = md_ignore_sigpipe(mem + 40832) in
+  let _sig = bslice_ignore_sigpipe(mem + 40832) in
   let _f = md_p16_le(sa, 0, 2) in
   let _p = md_p16_be(sa, 2, port) in
   let _i = buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
@@ -497,9 +474,6 @@ effect(mmap) fn md_selftest(mem:int) -> int =
   t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12;
 
 /// Iteration step finding the NUL terminator of a C string.
-effect(mmap) fn md_cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
-
 /// Iteration step accumulating decimal digits from a CLI argument string.
 effect(mmap) fn md_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = buf_byte(p, i) in
@@ -507,7 +481,7 @@ effect(mmap) fn md_parse_arg_s(acc:int, i:int, p:int) -> int =
 
 /// Parses a non-negative decimal integer from a CLI argument C string.
 effect(mmap) fn md_parse_arg(p:int) -> int =
-  let n = iterate(md_cstr_len_s, 16, (0 - 1), p) in
+  let n = iterate(bslice_cstr_len_step, 16, (0 - 1), p) in
   n <= 0 ? 0 : iterate(md_parse_arg_s, n, 0, p);
 
 /// Returns 1 if CLI argument string equals `--selftest`.

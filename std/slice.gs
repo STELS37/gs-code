@@ -417,7 +417,7 @@ fn bslice_cmp_hdr(a_hdr:int, b_hdr:int, scr:int) -> int =
 effect(mmap)
 /// [slice] bslice cstr len step. Params: (acc, i, ptr). Returns: int (first NUL index or -1).
 fn bslice_cstr_len_step(acc:int, i:int, ptr:int) -> int =
-  acc >= 0 ? acc : bslice_u8(ptr, i) == 0 ? i : (0 - 1);
+  acc >= 0 ? acc : (buf_byte(ptr, i) == 0 ? i : (0 - 1));
 
 effect(mmap)
 /// [slice] bslice cstr len u64 step. Params: (st, _i, ptr, nw). Returns: int (packed found<<32 | widx).
@@ -1846,3 +1846,28 @@ fn bslice_pack8(b:int, off:int, w:int, n:int) -> int =
   let z5 = n > 5 ? buf_set_byte(b, off + 5, (w >> 40) & 255) : z4 in
   let z6 = n > 6 ? buf_set_byte(b, off + 6, (w >> 48) & 255) : z5 in
   n > 7 ? buf_set_byte(b, off + 7, (w >> 56) & 255) : z6;
+
+/// [slice] Shared SIGPIPE ignore helper using sigaction(13, SIG_IGN).
+effect(mmap, proc) fn bslice_ignore_sigpipe(act:int) -> int =
+  let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0)) & 0 in
+  sys_rt_sigaction(13, act + a, 0, 8);
+
+/// [slice] Shared SO_RCVTIMEO/SO_SNDTIMEO helper; sets both timeouts on fd using tv.
+effect(net_tcp, mmap) fn bslice_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
+  let u = buf_set_u64(tv, 0, secs) + buf_set_u64(tv, 8, usecs) in
+  let r1 = sys_setsockopt(fd, 1, 20, tv + (u & 0), 16) in
+  let r2 = sys_setsockopt(fd, 1, 21, tv + (u & 0), 16) in
+  (r1 + r2) & 0;
+
+/// [slice] Shared write-all iterate step (wctx: fd@0, buf@8, total@16, done@24).
+effect(net_tcp, write, mmap) fn bslice_write_all_step(acc:int, i:int, wctx:int) -> int =
+  let done = buf_u64(wctx, 24) in
+  let total = buf_u64(wctx, 16) in
+  (done != 0 || acc >= total) ? acc : (
+    let cfd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
+    let nw = sys_write(cfd, buf + acc, total - acc) in
+    (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
+    nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
+    (acc + nw)
+  );

@@ -215,30 +215,12 @@ fn cr_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
   (has_cl != 0 && cl_val > cr_max_body()) ? 413 : 0;
 
 /// Configures send/receive timeouts on an accepted client socket.
-effect(net_tcp, mmap) fn cr_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
-  let u = buf_set_u64(tv, 0, secs) + buf_set_u64(tv, 8, usecs) in
-  let r1 = sys_setsockopt(fd, 1, 20, tv + (u & 0), 16) in
-  let r2 = sys_setsockopt(fd, 1, 21, tv + (u & 0), 16) in
-  (r1 + r2) & 0;
-
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Writes remaining response bytes in one retry step to the client fd.
-effect(net_tcp, write, mmap) fn cr_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let done = buf_u64(wctx, 24) in
-  let total = buf_u64(wctx, 16) in
-  (done != 0 || acc >= total) ? acc : (
-    let cfd = buf_u64(wctx, 0) in
-    let buf = buf_u64(wctx, 8) in
-    let nw = sys_write(cfd, buf + acc, total - acc) in
-    (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
-    nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
-    (acc + nw)
-  );
-
 /// Writes an entire response buffer to a file descriptor, handling short writes.
 effect(net_tcp, write, mmap) fn cr_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
   let _w = buf_set_u64(wctx, 0, cfd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) in
-  let sent = iterate(cr_write_all_step, 64, 0 + (_w & 0), wctx) in
+  let sent = iterate(bslice_write_all_step, 64, 0 + (_w & 0), wctx) in
   sent == total ? 0 : 1;
 
 /// Formats and sends an HTTP status line and body response to the client.
@@ -359,7 +341,7 @@ fn cr_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
   let tv = mem + 39680 in
   let rctx = mem + 39936 in
-  let _to = cr_set_sock_timeo(cfd, tv, 1, 0) in
+  let _to = bslice_set_sock_timeo(cfd, tv, 1, 0) in
   let _rc = buf_set_u64(rctx, 0, cfd) + buf_set_u64(rctx, 8, req) + buf_set_u64(rctx, 16, 0) in
   let rlen = iterate(cr_read_req_step, 16, 0 + ((_to + _rc) & 0), rctx) in
   let to = buf_u64(rctx, 16) == 2 ? 1 : 0 in
@@ -368,10 +350,6 @@ fn cr_handle_conn(cfd:int, mem:int) -> int =
   sys_close(cfd + (_sr & 0));
 
 /// Installs SIG_IGN for SIGPIPE so client disconnects do not terminate the daemon.
-effect(mmap, proc) fn cr_ignore_sigpipe(act:int) -> int =
-  let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0)) & 0 in
-  sys_rt_sigaction(13, act + a, 0, 8);
-
 effect(net_tcp, read, write, close, mmap)
 /// Accepts and serves one incoming client connection in the serve loop.
 fn cr_accept_step(acc:int, i:int, sctx:int) -> int =
@@ -389,7 +367,7 @@ fn cr_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
   let sctx = mem + 41216 in
-  let _sig = cr_ignore_sigpipe(mem + 40832) in
+  let _sig = bslice_ignore_sigpipe(mem + 40832) in
   let _f = cr_p16_le(sa, 0, 2) in
   let _p = cr_p16_be(sa, 2, port) in
   let _i = buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
@@ -440,14 +418,12 @@ effect(mmap) fn cr_selftest(mem:int) -> int =
   t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16;
 
 /// Advances one byte step while measuring a NUL-terminated C string length.
-effect(mmap) fn cr_cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 /// Compares one byte position while parsing a CLI flag argument.
 effect(mmap) fn cr_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = buf_byte(p, i) in bslice_is_digit(c) == 1 ? (acc * 10 + (c - 48)) : acc;
 /// Parses a CLI argument value matching the requested flag prefix.
 effect(mmap) fn cr_parse_arg(p:int) -> int =
-  let n = iterate(cr_cstr_len_s, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(cr_parse_arg_s, n, 0, p);
+  let n = iterate(bslice_cstr_len_step, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(cr_parse_arg_s, n, 0, p);
 /// Checks whether argv contains the --selftest flag.
 effect(mmap) fn cr_is_selftest(p:int) -> int =
   ((buf_u64(p, 0) & 281474976710655) == 112615744548141 && buf_byte(p, 10) == 0) ? 1 : 0;

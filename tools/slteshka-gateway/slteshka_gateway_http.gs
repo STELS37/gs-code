@@ -847,12 +847,6 @@ effect(write, mmap) fn gh_send_idem_resp(cfd:int, code:int, rid_buf:int, rid_len
   (_w0 + _wh + _wr + _w1 + _w2 + _w3) & 0;
 
 /// Configures send/receive socket timeouts on file descriptor `fd`.
-effect(net_tcp, mmap) fn gh_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
-let u0 = buf_set_u64(tv, 0, secs) in
-let u1 = buf_set_u64(tv, 8, usecs) in
-let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
-let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
-(r1 + r2) & 0;
 /// Iteration step writing remaining bytes of a buffer to `fd`.
 effect(net_tcp, write, mmap)
 /// Writes remaining buffer slice bytes to fd during write-all loop.
@@ -919,7 +913,7 @@ let up_resp = mem + 16384 in
 let pctx = mem + 39936 in
 let ufd = sys_socket(2, 1, 0) in
 ufd < 0 ? 502 : (
-let _to = gh_set_sock_timeo(ufd, tv, 1, 0) in
+let _to = bslice_set_sock_timeo(ufd, tv, 1, 0) in
 let _f = gh_p16_le(sa_up, 0, 2) in
 let _p = gh_p16_be(sa_up, 2, up_port) in
 let _i = buf_set_byte(sa_up, 4, 127) + buf_set_byte(sa_up, 5, 0) + buf_set_byte(sa_up, 6, 0) + buf_set_byte(sa_up, 7, 1) in
@@ -989,9 +983,6 @@ effect(mmap) fn gh_is_put(req:int, sp1:int) -> int =
 effect(mmap) fn gh_is_patch(req:int, sp1:int) -> int =
 (sp1 == 5 && buf_byte(req, 0) == 80 && buf_byte(req, 1) == 65 && buf_byte(req, 2) == 84 && buf_byte(req, 3) == 67 && buf_byte(req, 4) == 72) ? 1 : 0;
 /// Installs `SIG_IGN` for `SIGPIPE` to prevent abrupt termination on closed sockets.
-effect(mmap, proc) fn gh_ignore_sigpipe(act:int) -> int =
-let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0)) & 0 in
-sys_rt_sigaction(13, act + a, 0, 8);
 /// Returns slot base address inside `mem` for concurrent connection index `idx` (0..63).
 effect(mmap) fn gh_ep_slot_base(mem:int, idx:int) -> int =
 mem + 131072 + idx * 36864;
@@ -1510,7 +1501,7 @@ fn gh_serve(mem:int, port:int, max_req:int) -> int =
 let sa = mem + 40960 in
 let epctx = mem + 66688 in
 let opt = mem + 41024 in
-let _sig = gh_ignore_sigpipe(mem + 40832) in
+let _sig = bslice_ignore_sigpipe(mem + 40832) in
 let _f = gh_p16_le(sa, 0, 2) in
 let _p = gh_p16_be(sa, 2, port) in
 let _i = buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
@@ -1703,11 +1694,9 @@ let t30 = (miss30 == 0 && hit30 == 200 && cfl30 == 409 && ttl30 == 0) ? 1 : 0 in
 let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t20 + t21 + t22 + t23 + t24 + t25 + t26 + t27 + t28 + t29 + t30 + ((_h + _mu + _mz + _mt) & 0) in
 ok == 30 ? 0 : (10 + ok);
 /// Iteration step finding the NUL terminator of a C string.
-effect(mmap) fn gh_cstr_len_s(acc:int, i:int, p:int) -> int =
-acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 /// Returns the length of a NUL-terminated C string up to 128 bytes.
 effect(mmap) fn gh_cstr_len(p:int) -> int =
-let r = iterate(gh_cstr_len_s, 128, (0 - 1), p) in
+let r = iterate(bslice_cstr_len_step, 128, (0 - 1), p) in
 r < 0 ? 0 : r;
 
 /// Initializes gateway memory, runs self-test or CLI flags, and starts the HTTP server.

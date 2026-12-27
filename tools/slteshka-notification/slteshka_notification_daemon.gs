@@ -187,32 +187,13 @@ fn nd_check_framing(has_cl:int, has_te:int, cl_count:int, cl_val:int) -> int =
 
 // --- Set SO_RCVTIMEO (20) & SO_SNDTIMEO (21) ---
 /// Configures send/receive timeouts on an accepted client socket.
-effect(net_tcp, mmap) fn nd_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
-  let u0 = buf_set_u64(tv, 0, secs) in
-  let u1 = buf_set_u64(tv, 8, usecs) in
-  let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
-  let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
-  (r1 + r2) & 0;
-
 // --- Send HTTP/1.1 JSON response (always Connection: close) ---
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Writes remaining response bytes in one retry step to the client fd.
-effect(net_tcp, write, mmap) fn nd_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let done = buf_u64(wctx, 24) in
-  let total = buf_u64(wctx, 16) in
-  (done != 0 || acc >= total) ? acc : (
-    let cfd = buf_u64(wctx, 0) in
-    let buf = buf_u64(wctx, 8) in
-    let nw = sys_write(cfd, buf + acc, total - acc) in
-    (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
-    nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
-    (acc + nw)
-  );
-
 /// Writes an entire response buffer to a file descriptor, handling short writes.
 effect(net_tcp, write, mmap) fn nd_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
   let _w = buf_set_u64(wctx, 0, cfd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) in
-  let sent = iterate(nd_write_all_step, 64, 0 + (_w & 0), wctx) in
+  let sent = iterate(bslice_write_all_step, 64, 0 + (_w & 0), wctx) in
   sent == total ? 0 : 1;
 
 /// Formats and sends an HTTP status line and body response to the client.
@@ -334,7 +315,7 @@ fn nd_handle_conn(cfd:int, mem:int, polling:int) -> int =
   let req = mem in
   let tv = mem + 39680 in
   let rctx = mem + 39936 in
-  let _to = nd_set_sock_timeo(cfd, tv, 1, 0) in
+  let _to = bslice_set_sock_timeo(cfd, tv, 1, 0) in
   let _rc = buf_set_u64(rctx, 0, cfd) + buf_set_u64(rctx, 8, req) + buf_set_u64(rctx, 16, 0) in
   let rlen = iterate(nd_read_req_step, 16, 0 + ((_to + _rc) & 0), rctx) in
   let to = buf_u64(rctx, 16) == 2 ? 1 : 0 in
@@ -344,10 +325,6 @@ fn nd_handle_conn(cfd:int, mem:int, polling:int) -> int =
   sys_close(cfd + (_sr & 0));
 
 /// Installs SIG_IGN for SIGPIPE so client disconnects do not terminate the daemon.
-effect(mmap, proc) fn nd_ignore_sigpipe(act:int) -> int =
-  let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0)) & 0 in
-  sys_rt_sigaction(13, act + a, 0, 8);
-
 effect(net_tcp, read, write, close, mmap)
 /// Accepts and serves one incoming client connection in the serve loop.
 fn nd_accept_step(acc:int, i:int, sctx:int) -> int =
@@ -371,7 +348,7 @@ fn nd_serve(mem:int, port:int, max_req:int, polling:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
   let sctx = mem + 41216 in
-  let _sig = nd_ignore_sigpipe(mem + 40832) in
+  let _sig = bslice_ignore_sigpipe(mem + 40832) in
   let _f = nd_p16_le(sa, 0, 2) in
   let _p = nd_p16_be(sa, 2, port) in
   let _i = nd_sb(sa, 4, 127) + nd_sb(sa, 5, 0) + nd_sb(sa, 6, 0) + nd_sb(sa, 7, 1) in
@@ -404,9 +381,6 @@ effect(mmap) fn nd_selftest() -> int =
   t1 + t2 + t3 + t4 + t5 + t6;
 
 /// Advances one byte step while measuring a NUL-terminated C string length.
-effect(mmap) fn nd_cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (nd_ub(p, i) == 0 ? i : (0 - 1));
-
 /// Compares one byte position while parsing a CLI flag argument.
 effect(mmap) fn nd_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = nd_ub(p, i) in
@@ -414,7 +388,7 @@ effect(mmap) fn nd_parse_arg_s(acc:int, i:int, p:int) -> int =
 
 /// Parses a CLI argument value matching the requested flag prefix.
 effect(mmap) fn nd_parse_arg(p:int) -> int =
-  let n = iterate(nd_cstr_len_s, 16, (0 - 1), p) in
+  let n = iterate(bslice_cstr_len_step, 16, (0 - 1), p) in
   n <= 0 ? 0 : iterate(nd_parse_arg_s, n, 0, p);
 
 /// Checks whether argv contains the --selftest flag.

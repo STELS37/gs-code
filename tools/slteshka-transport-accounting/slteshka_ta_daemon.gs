@@ -271,38 +271,14 @@ effect(openat) fn ta_open_nofollow(path:int) -> int =
 
 // --- Socket timeouts (SO_RCVTIMEO=20, SO_SNDTIMEO=21) ---
 /// Write or encode set sock timeo.
-effect(net_tcp, mmap) fn ta_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
-  let u0 = buf_set_u64(tv, 0, secs) in
-  let u1 = buf_set_u64(tv, 8, usecs) in
-  let r1 = sys_setsockopt(fd, 1, 20, tv + ((u0 + u1) & 0), 16) in
-  let r2 = sys_setsockopt(fd, 1, 21, tv + ((u0 + u1) & 0), 16) in
-  (r1 == 0 && r2 == 0) ? 0 : 1;
-
 // --- Ignore SIGPIPE (13) ---
-/// Helper function ta_ignore_sigpipe handling ignore sigpipe.
-effect(mmap, proc) fn ta_ignore_sigpipe(act:int) -> int =
-  let a = (buf_set_u64(act, 0, 1) + buf_set_u64(act, 8, 0) + buf_set_u64(act, 16, 0) + buf_set_u64(act, 24, 0)) & 0 in
-  sys_rt_sigaction(13, act + a, 0, 8);
-
 // --- HTTP Response writer (exact Content-Length & sys_write lengths) ---
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Execute one iteration step for write all.
-effect(net_tcp, write, mmap) fn ta_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let done = buf_u64(wctx, 24) in
-  let total = buf_u64(wctx, 16) in
-  (done != 0 || acc >= total) ? acc : (
-    let cfd = buf_u64(wctx, 0) in
-    let buf = buf_u64(wctx, 8) in
-    let nw = sys_write(cfd, buf + acc, total - acc) in
-    (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
-    nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
-    (acc + nw)
-  );
-
 /// Low-level syscall helper for write all.
 effect(net_tcp, write, mmap) fn ta_write_all(cfd:int, buf:int, total:int, wctx:int) -> int =
   let _w = buf_set_u64(wctx, 0, cfd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) in
-  let sent = iterate(ta_write_all_step, 64, 0 + (_w & 0), wctx) in
+  let sent = iterate(bslice_write_all_step, 64, 0 + (_w & 0), wctx) in
   sent == total ? 0 : 1;
 
 
@@ -443,7 +419,7 @@ effect(net_tcp, read, write, close, mmap)
 fn ta_handle_conn(cfd:int, mem:int) -> int =
   let req = mem in
   let tv = mem + 38912 in
-  let _to = ta_set_sock_timeo(cfd, tv, 1, 0) in
+  let _to = bslice_set_sock_timeo(cfd, tv, 1, 0) in
   let rlen = sys_read(cfd, req, 32768 + (_to & 0)) in
   let code = rlen <= 0 ? 408 : ta_decide(req, rlen, mem) in
   let _sr = ta_send_resp(cfd, code, mem) in
@@ -472,7 +448,7 @@ fn ta_serve(mem:int, port:int, max_req:int) -> int =
   let sa = mem + 40960 in
   let opt = mem + 41024 in
   let sctx = mem + 41216 in
-  let _sig = ta_ignore_sigpipe(mem + 40832) in
+  let _sig = bslice_ignore_sigpipe(mem + 40832) in
   let _f = ta_p16_le(sa, 0, 2) in
   let _p = ta_p16_be(sa, 2, port) in
   let _i = ta_sb(sa, 4, 127) + ta_sb(sa, 5, 0) + ta_sb(sa, 6, 0) + ta_sb(sa, 7, 1) in
@@ -508,10 +484,6 @@ effect(mmap) fn ta_selftest() -> int =
   let t10 = ta_o_nofollow() == 131072 && ta_max_body() == 1048576 ? 0 : 10 in
   t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10;
 
-/// Helper function ta_cstr_len_s handling cstr len s.
-effect(mmap) fn ta_cstr_len_s(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (ta_ub(p, i) == 0 ? i : (0 - 1));
-
 /// Read or parse parse arg s.
 effect(mmap) fn ta_parse_arg_s(acc:int, i:int, p:int) -> int =
   let c = ta_ub(p, i) in
@@ -519,7 +491,7 @@ effect(mmap) fn ta_parse_arg_s(acc:int, i:int, p:int) -> int =
 
 /// Read or parse parse arg.
 effect(mmap) fn ta_parse_arg(p:int) -> int =
-  let n = iterate(ta_cstr_len_s, 16, (0 - 1), p) in
+  let n = iterate(bslice_cstr_len_step, 16, (0 - 1), p) in
   n <= 0 ? 0 : iterate(ta_parse_arg_s, n, 0, p);
 
 /// Run verification check for is selftest.
