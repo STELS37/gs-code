@@ -1347,7 +1347,7 @@ effect(mmap) fn lsp_hv_collect_doc_lines(doc:int, dlen:int, line0:int, out:int, 
       let p2 = cnt >= 3 ? (let q = lsp_hv_emit_doc_line(doc, dlen, line0 - 3, out, p1, cfg) in let _s = buf_set_byte(out + q, 0, 92) + buf_set_byte(out + q, 1, 110) in q + 2 + (_s & 0)) : p1 in
       let p3 = cnt >= 2 ? (let q = lsp_hv_emit_doc_line(doc, dlen, line0 - 2, out, p2, cfg) in let _s = buf_set_byte(out + q, 0, 92) + buf_set_byte(out + q, 1, 110) in q + 2 + (_s & 0)) : p2 in
       let p4 = lsp_hv_emit_doc_line(doc, dlen, line0 - 1, out, p3, cfg) in
-      let _end = buf_set_byte(out + p4, 0, 92) + buf_set_byte(out + p4, 1, 110) + buf_set_byte(out + p4, 2, 92) + buf_set_byte(out + p4, 3, 110) in
+      let _end = buf_set_u64(out + p4, 0, 1851551324) in
       p4 + 4 + (_end & 0)
     )
   );
@@ -1359,13 +1359,13 @@ effect(mmap) fn lsp_hv_build_local_card(doc:int, dlen:int, line0:int, out:int, c
     ls < 0 ? 0 : (
       let le = lsp_hv_line_end(doc, dlen, ls, cfg) in
       let doc_len = line0 > 0 ? lsp_hv_collect_doc_lines(doc, dlen, line0, out, cfg) : 0 in
-      let _f0 = buf_set_byte(out + doc_len, 0, 96) + buf_set_byte(out + doc_len, 1, 96) + buf_set_byte(out + doc_len, 2, 96) + buf_set_byte(out + doc_len, 3, 103) + buf_set_byte(out + doc_len, 4, 115) + buf_set_byte(out + doc_len, 5, 92) + buf_set_byte(out + doc_len, 6, 110) in
+      let _f0 = buf_set_u64(out + doc_len, 0, 31063898163535968) in
       let p_sig = doc_len + 7 in
       let slen = le - ls in
       let sl_c = slen > 508 ? 508 : (slen < 0 ? 0 : slen) in
       let _sc = lsp_p4(cfg, 0, doc + ls, out + p_sig, sl_c, 0) in
       let el = sl_c > 0 ? (iterate(lsp_hover_esc_step, sl_c, 0, cfg) + (_sc & 0)) : 0 in
-      let _f1 = buf_set_byte(out + p_sig + el, 0, 92) + buf_set_byte(out + p_sig + el, 1, 110) + buf_set_byte(out + p_sig + el, 2, 96) + buf_set_byte(out + p_sig + el, 3, 96) + buf_set_byte(out + p_sig + el, 4, 96) in
+      let _f1 = buf_set_u64(out + p_sig + el, 0, 413933792860) in
       (p_sig + el + 5) + ((_f0 + _f1) & 0)
     )
   );
@@ -1383,7 +1383,7 @@ effect(mmap) fn lsp_hv_build_miss_card(sym:int, slen:int, out:int, cfg:int) -> i
 /// Append "*from* `<mod_path>`" footer and optional PROTECTED badge for a transitive hover card.
 effect(mmap) fn lsp_hv_append_trans_footer(out:int, pos:int, mp:int, plen:int, cfg:int) -> int =
   let pl_c = plen > 127 ? 127 : (plen < 0 ? 0 : plen) in
-  let _f0 = buf_set_u64(out + pos, 0, 8030593417981226588) + buf_set_byte(out + pos, 8, 109) + buf_set_byte(out + pos, 9, 42) + buf_set_byte(out + pos, 10, 32) + buf_set_byte(out + pos, 11, 96) in
+  let _f0 = buf_set_u64(out + pos, 0, 8030593417981226588) + buf_set_u64(out + pos, 8, 1612720749) in
   let p1 = pos + 12 in
   let _f1 = pl_c > 0 ? lsp_copy_bytes(out + p1, mp, pl_c, cfg) : 0 in
   let p2 = p1 + pl_c in
@@ -1721,7 +1721,7 @@ effect(mmap, openat, read, close) fn lsp_hv_rm_append(card:int, clen:int, cfg:in
 
 /// Write WHAT prefix for extra closing delimiter.
 effect(mmap) fn lsp_brk_wr_what_ex(out:int, pos:int) -> int =
-  let _w = buf_set_u64(out, pos + 0, 8675375692092885079) + buf_set_byte(out, pos + 8, 116) + buf_set_byte(out, pos + 9, 114) + buf_set_byte(out, pos + 10, 97) + buf_set_byte(out, pos + 11, 32) + buf_set_byte(out, pos + 12, 39) in pos + 13 + (_w & 0);
+  let _w = buf_set_u64(out, pos + 0, 8675375692092885079) + buf_set_u64(out, pos + 8, 168046981748) in pos + 13 + (_w & 0);
 /// Write WHAT prefix for mismatched closing delimiter.
 effect(mmap) fn lsp_brk_wr_what_mm(out:int, pos:int) -> int =
   let _w = buf_set_u64(out, pos + 0, 7959303351340976215) + buf_set_u64(out, pos + 8, 7234316346693023845) + buf_set_byte(out, pos + 16, 32) + buf_set_byte(out, pos + 17, 39) in pos + 18 + (_w & 0);
@@ -1730,13 +1730,13 @@ effect(mmap) fn lsp_brk_wr_what_un(out:int, pos:int) -> int =
   let _w = buf_set_u64(out, pos + 0, 7959303351340976215) + buf_set_u64(out, pos + 8, 2819363753625087075) in pos + 16 + (_w & 0);
 /// Write ' at ' separator.
 effect(mmap) fn lsp_brk_wr_at(out:int, pos:int) -> int =
-  let _w = buf_set_byte(out, pos + 0, 39) + buf_set_byte(out, pos + 1, 32) + buf_set_byte(out, pos + 2, 97) + buf_set_byte(out, pos + 3, 116) + buf_set_byte(out, pos + 4, 32) in pos + 5 + (_w & 0);
+  let _w = buf_set_u64(out, pos + 0, 139391475751) in pos + 5 + (_w & 0);
 /// Write opener context prefix.
 effect(mmap) fn lsp_brk_wr_opened(out:int, pos:int) -> int =
   let _w = buf_set_u64(out, pos + 0, 7234309758397655072) + buf_set_byte(out, pos + 8, 32) + buf_set_byte(out, pos + 9, 39) in pos + 10 + (_w & 0);
 /// Write top-level no-opener note.
 effect(mmap) fn lsp_brk_wr_no_op(out:int, pos:int) -> int =
-  let _w = buf_set_u64(out, pos + 0, 7309464380321441824) + buf_set_byte(out, pos + 8, 110) + buf_set_byte(out, pos + 9, 101) + buf_set_byte(out, pos + 10, 114) + buf_set_byte(out, pos + 11, 41) in pos + 12 + (_w & 0);
+  let _w = buf_set_u64(out, pos + 0, 7309464380321441824) + buf_set_u64(out, pos + 8, 695362926) in pos + 12 + (_w & 0);
 /// Write WHY/FIX for extra closing delimiter.
 effect(mmap) fn lsp_brk_wr_why_ex(out:int, pos:int) -> int =
   let _w = buf_set_u64(out, pos + 0, 2322266725097176096) + buf_set_u64(out, pos + 8, 7307199746910547573) + buf_set_u64(out, pos + 16, 7956017139123691620) + buf_set_u64(out, pos + 24, 7596844060722339943) + buf_set_u64(out, pos + 32, 5279943330630886772) + buf_set_u64(out, pos + 40, 8534160101364218456) + buf_set_u64(out, pos + 48, 2333271926516293733) + buf_set_byte(out, pos + 56, 39) in pos + 57 + (_w & 0);
@@ -2756,31 +2756,31 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let fm_be_ok = (lsp_fmt_doc(_fm_b, 0, mem) == 0 && lsp_fmt_doc(_fm_b, 65537, mem) == 0) ? 1 : 0 in
   // gs_lsp 5.9: steps 80..82 (hv_local_doc, hv_canon_badge, hv_miss_hint)
   let _hv_d = mem + 58048 in
-  let _hv_w0 = buf_set_u64(_hv_d, 0, 8314881042908393263) + buf_set_u64(_hv_d, 8, 7955056986183069472) + buf_set_u64(_hv_d, 16, 2910561628564383776) + buf_set_u64(_hv_d, 24, 3251644511006833272) + buf_set_u64(_hv_d, 32, 2323048667233722430) + buf_set_byte(_hv_d, 40, 120) + buf_set_byte(_hv_d, 41, 32) + buf_set_byte(_hv_d, 42, 43) + buf_set_byte(_hv_d, 43, 32) + buf_set_byte(_hv_d, 44, 49) + buf_set_byte(_hv_d, 45, 59) in
+  let _hv_w0 = buf_set_u64(_hv_d, 0, 8314881042908393263) + buf_set_u64(_hv_d, 8, 7955056986183069472) + buf_set_u64(_hv_d, 16, 2910561628564383776) + buf_set_u64(_hv_d, 24, 3251644511006833272) + buf_set_u64(_hv_d, 32, 2323048667233722430) + buf_set_u64(_hv_d, 40, 65082179133560) in
   let _hv_cl = lsp_hv_build_local_card(_hv_d, 46, 1, mem + 925696, cfg) in
   let hv_loc_ok = (_hv_cl >= 45 && lsp_ub(mem + 925696, 0) == 65 && lsp_ub(mem + 925696, 1) == 100 && lsp_ub(mem + 925696, 8) == 46) ? (1 + (_hv_w0 & 0)) : (0 + (_hv_w0 & 0)) in
-  let _hv_c0 = buf_set_u64(_hv_d + 64, 0, 8315667409749897076) + buf_set_u64(_hv_d + 64, 8, 7363225340646351661) + buf_set_byte(_hv_d + 64, 16, 111) + buf_set_byte(_hv_d + 64, 17, 111) + buf_set_byte(_hv_d + 64, 18, 46) + buf_set_byte(_hv_d + 64, 19, 103) + buf_set_byte(_hv_d + 64, 20, 115) in
-  let _hv_c1 = buf_set_u64(_hv_d + 96, 0, 8315667409749897076) + buf_set_u64(_hv_d + 96, 8, 6877954509372615725) + buf_set_byte(_hv_d + 96, 16, 108) + buf_set_byte(_hv_d + 96, 17, 115) + buf_set_byte(_hv_d + 96, 18, 112) + buf_set_byte(_hv_d + 96, 19, 46) + buf_set_byte(_hv_d + 96, 20, 103) + buf_set_byte(_hv_d + 96, 21, 115) in
+  let _hv_c0 = buf_set_u64(_hv_d + 64, 0, 8315667409749897076) + buf_set_u64(_hv_d + 64, 8, 7363225340646351661) + buf_set_u64(_hv_d + 64, 16, 495652335471) in
+  let _hv_c1 = buf_set_u64(_hv_d + 96, 0, 8315667409749897076) + buf_set_u64(_hv_d + 96, 8, 6877954509372615725) + buf_set_u64(_hv_d + 96, 16, 126886997947244) in
   let hv_can_ok = (lsp_hv_has_canon(_hv_d + 64, 21, cfg) == 1 && lsp_hv_has_canon(_hv_d + 96, 22, cfg) == 0 && lsp_hv_has_canon(_hv_d + 64, 10, cfg) == 0) ? (1 + ((_hv_c0 + _hv_c1) & 0)) : (0 + ((_hv_c0 + _hv_c1) & 0)) in
   let _hv_m0 = buf_set_u64(_hv_d + 128, 0, 6874854187279019886) + buf_set_byte(_hv_d + 128, 8, 102) + buf_set_byte(_hv_d + 128, 9, 110) in
   let _hv_ml = lsp_hv_build_miss_card(_hv_d + 128, 10, mem + 925696, cfg) in
   let hv_mis_ok = (_hv_ml > 120 && lsp_ub(mem + 925696, 0) == 49 && lsp_ub(mem + 925696, 1) == 46 && lsp_hv_has_canon(mem + 925696, _hv_ml, cfg) == 1) ? (1 + (_hv_m0 & 0)) : (0 + (_hv_m0 & 0)) in
   // gs_lsp 6.0: steps 83..86 (hv_multiline_doc, hv_trans_card, sig_active_param, sig_active_nested)
   let _ml_d = mem + 58240 in
-  let _ml_w = buf_set_u64(_ml_d, 0, 6998648023960989487) + buf_set_u64(_ml_d, 8, 3399947438007021676) + buf_set_u64(_ml_d, 16, 8387217771469742127) + buf_set_u64(_ml_d, 24, 5485436225836428897) + buf_set_u64(_ml_d, 32, 3342072715038629939) + buf_set_u64(_ml_d, 40, 7881148062514439690) + buf_set_u64(_ml_d, 48, 3203306633197332588) + buf_set_u64(_ml_d, 56, 2317511500819489312) + buf_set_u64(_ml_d, 64, 4404648453127290413) + buf_set_byte(_ml_d, 72, 32) + buf_set_byte(_ml_d, 73, 97) + buf_set_byte(_ml_d, 74, 32) + buf_set_byte(_ml_d, 75, 43) + buf_set_byte(_ml_d, 76, 32) + buf_set_byte(_ml_d, 77, 98) + buf_set_byte(_ml_d, 78, 59) in
+  let _ml_w = buf_set_u64(_ml_d, 0, 6998648023960989487) + buf_set_u64(_ml_d, 8, 3399947438007021676) + buf_set_u64(_ml_d, 16, 8387217771469742127) + buf_set_u64(_ml_d, 24, 5485436225836428897) + buf_set_u64(_ml_d, 32, 3342072715038629939) + buf_set_u64(_ml_d, 40, 7881148062514439690) + buf_set_u64(_ml_d, 48, 3203306633197332588) + buf_set_u64(_ml_d, 56, 2317511500819489312) + buf_set_u64(_ml_d, 64, 4404648453127290413) + buf_set_u64(_ml_d, 72, 16714913927946528) in
   let _ml_len = lsp_hv_build_local_card(_ml_d, 79, 3, mem + 925696, cfg) in
   let hv_ml_ok = (_ml_len >= 70 && lsp_ub(mem + 925696, 0) == 76 && lsp_ub(mem + 925696, 1) == 49 && lsp_ub(mem + 925696, 11) == 76 && lsp_ub(mem + 925696, 12) == 50) ? (1 + (_ml_w & 0)) : (0 + (_ml_w & 0)) in
   let _tr_w = buf_set_u64(_ml_d + 128, 0, 8315667409749897076) + buf_set_u64(_ml_d + 128, 8, 8372031657177342765) + buf_set_u64(_ml_d + 128, 16, 3342919338959336293) + buf_set_byte(_ml_d + 128, 24, 103) + buf_set_byte(_ml_d + 128, 25, 115) in
   let _tr_fl = lsp_hv_append_trans_footer(mem + 925696, 10, _ml_d + 128, 26, cfg) in
   let hv_tr_ok = (_tr_fl > 110 && lsp_hv_has_canon(mem + 925696, _tr_fl, cfg) == 1) ? (1 + (_tr_w & 0)) : (0 + (_tr_w & 0)) in
-  let _sg_w = buf_set_u64(_ml_d + 192, 0, 3197881665038809453) + buf_set_u64(_ml_d + 192, 8, 8001253193695388192) + buf_set_u64(_ml_d + 192, 16, 7957413214049105013) + buf_set_u64(_ml_d + 192, 24, 2988455203103601253) + buf_set_byte(_ml_d + 192, 32, 44) + buf_set_byte(_ml_d + 192, 33, 32) + buf_set_byte(_ml_d + 192, 34, 122) + buf_set_byte(_ml_d + 192, 35, 41) in
+  let _sg_w = buf_set_u64(_ml_d + 192, 0, 3197881665038809453) + buf_set_u64(_ml_d + 192, 8, 8001253193695388192) + buf_set_u64(_ml_d + 192, 16, 7957413214049105013) + buf_set_u64(_ml_d + 192, 24, 2988455203103601253) + buf_set_u64(_ml_d + 192, 32, 695869484) in
   let sg_h1 = lsp_sig_find_call(_ml_d + 192, 36, 0, 12, cfg, mem) in
   let sig_ap_ok = (sg_h1 == 1 && buf_u64(cfg, 120) == 2 && buf_u64(mem, 24648) == 5 && lsp_ub(mem, 24584) == 109) ? (1 + (_sg_w & 0)) : (0 + (_sg_w & 0)) in
   let sg_h2 = lsp_sig_find_call(_ml_d + 192, 36, 1, 19, cfg, mem) in
   let sig_ns_ok = (sg_h2 == 1 && buf_u64(cfg, 120) == 1 && buf_u64(mem, 24648) == 5 && lsp_ub(mem, 24584) == 111) ? 1 : 0 in
   // gs_lsp 6.1: steps 87..89 (hv_brief_card, hv_brief_miss_fb, hv_brief_bounds)
   let _br_d = mem + 58624 in
-  let _br_w1 = buf_set_u64(_br_d, 0, 4427355394864140866) + buf_set_u64(_br_d, 8, 8031079521690323558) + buf_set_u64(_br_d, 16, 7146495070721764463) + buf_set_u64(_br_d, 24, 7434986891179421281) + buf_set_u64(_br_d, 32, 4996192269971307123) + buf_set_u64(_br_d, 40, 8315650671940880722) + buf_set_u64(_br_d, 48, 7142835871278194989) + buf_set_byte(_br_d, 56, 104) + buf_set_byte(_br_d, 57, 101) + buf_set_byte(_br_d, 58, 99) + buf_set_byte(_br_d, 59, 107) + buf_set_byte(_br_d, 60, 10) in
+  let _br_w1 = buf_set_u64(_br_d, 0, 4427355394864140866) + buf_set_u64(_br_d, 8, 8031079521690323558) + buf_set_u64(_br_d, 16, 7146495070721764463) + buf_set_u64(_br_d, 24, 7434986891179421281) + buf_set_u64(_br_d, 32, 4996192269971307123) + buf_set_u64(_br_d, 40, 8315650671940880722) + buf_set_u64(_br_d, 48, 7142835871278194989) + buf_set_u64(_br_d, 56, 44751349096) in
   let _br_fl = lsp_hv_brief_format(_br_d, 61, mem + 925696, cfg) in
   let hv_br_ok = (_br_fl > 61 && lsp_hv_has_canon(mem + 925696, _br_fl, cfg) == 1) ? (1 + (_br_w1 & 0)) : (0 + (_br_w1 & 0)) in
   let _br_w2 = buf_set_u64(_br_d + 128, 0, 4427355394864140866) + buf_set_u64(_br_d + 128, 8, 4415853463788653176) + buf_set_byte(_br_d + 128, 16, 48) + buf_set_byte(_br_d + 128, 17, 10) in
@@ -2788,12 +2788,12 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let hv_bb_ok = (lsp_hv_brief_format(_br_d, 0, mem + 925696, cfg) == 0 && lsp_hv_brief_format(_br_d + 128, 4, mem + 925696, cfg) == 0 && lsp_hv_brief_format(_br_d, 8000, mem + 925696, cfg) <= 1536) ? 1 : 0 in
   // gs_lsp 6.2: steps 90..92 (hv_rm_10col_lock, hv_rm_6col_fb, hv_rm_prefix_miss)
   let _rm_d = mem + 58944 in
-  let _rm_w1 = buf_set_u64(_rm_d, 0, 6353826213872017443) + buf_set_u64(_rm_d, 8, 8361300242797103409) + buf_set_u64(_rm_d, 16, 7434986891263111023) + buf_set_u64(_rm_d, 24, 679209512781416819) + buf_set_u64(_rm_d, 32, 7449245347684419955) + buf_set_byte(_rm_d, 40, 101) + buf_set_byte(_rm_d, 41, 110) + buf_set_byte(_rm_d, 42, 116) + buf_set_byte(_rm_d, 43, 45) + buf_set_byte(_rm_d, 44, 55) + buf_set_byte(_rm_d, 45, 10) in
-  let _rm_w2 = buf_set_u64(_rm_d + 128, 0, 5786854158026756935) + buf_set_u64(_rm_d + 128, 8, 8317145136325283397) + buf_set_u64(_rm_d + 128, 16, 677520660199531055) + buf_set_byte(_rm_d + 128, 24, 116) + buf_set_byte(_rm_d + 128, 25, 9) + buf_set_byte(_rm_d + 128, 26, 109) + buf_set_byte(_rm_d + 128, 27, 10) in
-  let _rm_w3 = buf_set_u64(_rm_d + 256, 0, 5711700476348420935) + buf_set_u64(_rm_d + 256, 8, 661858121555723598) + buf_set_u64(_rm_d + 256, 16, 680898332577761639) + buf_set_byte(_rm_d + 256, 24, 118) + buf_set_byte(_rm_d + 256, 25, 9) + buf_set_byte(_rm_d + 256, 26, 45) + buf_set_byte(_rm_d + 256, 27, 9) + buf_set_byte(_rm_d + 256, 28, 45) + buf_set_byte(_rm_d + 256, 29, 10) in
+  let _rm_w1 = buf_set_u64(_rm_d, 0, 6353826213872017443) + buf_set_u64(_rm_d, 8, 8361300242797103409) + buf_set_u64(_rm_d, 16, 7434986891263111023) + buf_set_u64(_rm_d, 24, 679209512781416819) + buf_set_u64(_rm_d, 32, 7449245347684419955) + buf_set_u64(_rm_d, 40, 11232102084197) in
+  let _rm_w2 = buf_set_u64(_rm_d + 128, 0, 5786854158026756935) + buf_set_u64(_rm_d + 128, 8, 8317145136325283397) + buf_set_u64(_rm_d + 128, 16, 677520660199531055) + buf_set_u64(_rm_d + 128, 24, 174918004) in
+  let _rm_w3 = buf_set_u64(_rm_d + 256, 0, 5711700476348420935) + buf_set_u64(_rm_d + 256, 8, 661858121555723598) + buf_set_u64(_rm_d + 256, 16, 680898332577761639) + buf_set_u64(_rm_d + 256, 24, 11188543752566) in
   let _rm_p1 = buf_set_u64(_rm_d + 384, 0, 3342004571272605556) + buf_set_byte(_rm_d + 384, 8, 103) + buf_set_byte(_rm_d + 384, 9, 115) in
   let _rm_p2 = buf_set_u64(_rm_d + 416, 0, 3342286046249316212) + buf_set_byte(_rm_d + 416, 8, 103) + buf_set_byte(_rm_d + 416, 9, 115) in
-  let _rm_p3 = buf_set_u64(_rm_d + 448, 0, 7163375924281635955) + buf_set_byte(_rm_d + 448, 8, 101) + buf_set_byte(_rm_d + 448, 9, 46) + buf_set_byte(_rm_d + 448, 10, 103) + buf_set_byte(_rm_d + 448, 11, 115) in
+  let _rm_p3 = buf_set_u64(_rm_d + 448, 0, 7163375924281635955) + buf_set_u64(_rm_d + 448, 8, 1936141925) in
   let _rm_p4 = buf_set_u64(_rm_d + 480, 0, 3344032079417405294) + buf_set_byte(_rm_d + 480, 8, 103) + buf_set_byte(_rm_d + 480, 9, 115) in
   let _rm_l1 = lsp_hv_rm_scan_buf(_rm_d, 46, _rm_d + 384, 10, mem + 925696, cfg) in
   let rm_10_ok = (_rm_l1 > 40 && lsp_ub(mem + 925696, _rm_l1 - 1) == 55 && lsp_ub(mem + 925696, _rm_l1 - 7) == 97) ? (1 + ((_rm_w1 + _rm_p1) & 0)) : (0 + ((_rm_w1 + _rm_p1) & 0)) in
@@ -2820,8 +2820,8 @@ effect(mmap, openat, read, close, write) fn lsp_run_self_e2e(mem:int) -> int =
   let _ae_doc = mem + 59264 in let _ae_nb = mem + 59392 in let _ae_bb = mem + 59456 in
   let _ae_nm = mem + 59520 in let _ae_dst = mem + 59584 in let _ae_sc = mem + 942592 in
   let _ae_w1 = buf_set_u64(_ae_doc, 0, 7582505037455191654) + buf_set_u64(_ae_doc, 8, 7575122936771212398) + buf_set_u64(_ae_doc, 16, 737315043865031790) + buf_set_u64(_ae_doc, 24, 7582505037471968870) + buf_set_u64(_ae_doc, 32, 7575122936771212398) + buf_set_u64(_ae_doc, 40, 3107615822745465966) + buf_set_u64(_ae_doc, 48, 7142830393546977568) + buf_set_u64(_ae_doc, 56, 2317511500819494952) + buf_set_u64(_ae_doc, 64, 4404648453127290413) + buf_set_u64(_ae_doc, 72, 737236978271025184) in
-  let _ae_w2 = buf_set_byte(_ae_nb, 0, 120) + buf_set_byte(_ae_nb, 1, 32) + buf_set_byte(_ae_nb, 2, 42) + buf_set_byte(_ae_nb, 3, 32) + buf_set_byte(_ae_nb, 4, 50) in
-  let _ae_w3 = buf_set_byte(_ae_bb, 0, 40) + buf_set_byte(_ae_bb, 1, 120) + buf_set_byte(_ae_bb, 2, 32) + buf_set_byte(_ae_bb, 3, 43) + buf_set_byte(_ae_bb, 4, 32) + buf_set_byte(_ae_bb, 5, 49) in
+  let _ae_w2 = buf_set_u64(_ae_nb, 0, 215287996536) in
+  let _ae_w3 = buf_set_u64(_ae_bb, 0, 54014232262696) in
   let _ae_w4 = buf_set_byte(_ae_nm, 0, 98) in
   let _ae_h = lsp_hash64(_ae_doc, 80, 14695981039346656037, cfg) in
   let _ae_l1 = lsp_ast_replace_fn_body(_ae_doc, 80, _ae_nm, 1, _ae_h, 80, _ae_nb, 5, _ae_dst, 256, cfg, _ae_sc) in
