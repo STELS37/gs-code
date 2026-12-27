@@ -8,9 +8,6 @@ apps/pure-gs/myvpn/fleet-cutover-b4/mvpn_b4_site_reconcile_fix_gate.gs	179832600
 benchmarks/agentic-arena/blind_arena_launcher.gs	1798326000	0	1	dynamic_keep
 integration/myvpn-rsyslog-files/myvpn_ensure_rsyslog_files.gs	1798326000	0	1	entry_main
 scripts/pure-gs/gs_verify_std_imports.gs	1798326000	0	1	entry_main
-src/selfhost/authoring-kernel.gs	1798358086	0	0	zero_ref
-src/selfhost/linear-formula.gs	1798358086	0	0	zero_ref
-src/selfhost/source-context.gs	1798358086	0	0	zero_ref
 src/selfhost/wasm32-mvp.gs	1798315113	0	1	dynamic_keep
 tools/gs-auto-seccomp/gs_gsbf_sandbox_adapter.gs	1798315113	0	1	entry_main
 tools/gs-auto-seccomp/gs_selfhost_autoseccomp_cutover_gate.gs	1798315113	0	1	entry_main

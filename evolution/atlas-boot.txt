@@ -1,7 +1,7 @@
 === GS LIVING ATLAS (COMPACT BOOT CAPSULE, <2K TOK) ===
 Commands (Zero-MD): boot | sync | find <q> | callers <fn> | impact <fn> | contract <fn> | edit-target <path> | roadmap | debt | check | unused | --gc-unused | exec-hash <pathLive Codebase Snapshot:
-  gs_files=697 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37891 (documented=37891, doc_cov=100.0%) | debt_tags=0 | callers=124807 | dangling_refs=0 | unused=3
+  gs_files=694 | std/*.gs=90 | *-parts/=0 | foreign=0
+  symbols=37760 (documented=37759, doc_cov=99.9%) | debt_tags=0 | callers=124547 | dangling_refs=0 | unused=0
   roadmap: DONE=31 IN_PROGRESS=3 REVIEW=0 BLOCKED=0 OPEN=3 | schema=v10
 
 Invariants:
