@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_ssgc_pg16_tunnel_guard.gs
 // DE3-TUNNEL-AND-RUNNER-CHURN-HARDENING (salt=138101)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for ssgc-mail-pg16-backup-tunnel.service.
@@ -14,11 +15,6 @@
 effect(mmap) fn pgt_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes byte v into buffer b at offset o.
 effect(mmap) fn pgt_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-
-/// Checks whether argument pointer p matches "--selftest".
-effect(mmap) fn pgt_is_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 &&
-   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Matches literal "25437:127.0.0.1:15437" (21 bytes) at buffer b offset o.
 effect(mmap) fn pgt_match_fwd(b:int, o:int) -> int =
@@ -131,7 +127,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let buf = sys_mmap_rw(8192) in
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
-  (argc == 2 && pgt_is_selftest(cli_argv_ptr(1)) == 1) ? pgt_selftest(buf) :
+  (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? pgt_selftest(buf) :
   argc == 1 ? pgt_check_fd(sys_openat(0 - 100, "/etc/systemd/system/ssgc-mail-pg16-backup-tunnel.service\0", 131072, 0), 1, buf) :
   argc == 2 ? pgt_check_fd(sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_ssgc_pg16_tunnel_guard\",\"salt\":138101,\"state\":\"ARGS_ERR\"}\n", 83) in

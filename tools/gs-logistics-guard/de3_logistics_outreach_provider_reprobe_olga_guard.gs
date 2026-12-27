@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_logistics_outreach_provider_reprobe_olga_guard.gs
 // DE3-LOGISTICS-HIGH-FREQ-TIMERS-BATCH14 (salt=138763)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for logistics-outreach-provider-reprobe@olga.timer (60s).
@@ -12,11 +13,6 @@
 effect(mmap) fn oprg_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes byte v into buffer b at offset o.
 effect(mmap) fn oprg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-
-/// Checks whether argument pointer p matches the selftest flag.
-effect(mmap) fn oprg_is_selftest(ptr:int) -> int =
-  (buf_u64(ptr, 0) == 7310580710873705773 &&
-   (buf_u64(ptr, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Checks whether buffer content starts with a JSON object brace.
 effect(mmap) fn oprg_is_json_obj(b:int, n:int) -> int =
@@ -81,7 +77,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let buf = sys_mmap_rw(8192) in
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
-  (argc == 2 && oprg_is_selftest(cli_argv_ptr(1)) == 1) ? oprg_selftest(buf) :
+  (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? oprg_selftest(buf) :
   argc == 1 ? oprg_check_root(sys_openat(0 - 100, "/a0/usr/projects/Office Managers/Logistics Managers/olga/config\0", 196608, 0), 1, buf) :
   argc == 2 ? oprg_check_root(sys_openat(0 - 100, cli_argv_ptr(1), 196608, 0), 0, buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_outreach_provider_reprobe_olga_guard\",\"salt\":138763,\"state\":\"ARGS_ERR\"}\n", 107) in

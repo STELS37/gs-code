@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-logistics-guard/de3_github_jit_runner_guard.gs
 // DE3-TUNNEL-AND-RUNNER-CHURN-HARDENING (salt=138100)
 // Pure-GS zero-libc O_NOFOLLOW pre-check guard for github-jit-runner-myvpn-ci.service.
@@ -12,11 +13,6 @@
 effect(mmap) fn gjr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Writes byte v into buffer b at offset o.
 effect(mmap) fn gjr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-
-/// Checks whether argument pointer p matches "--selftest".
-effect(mmap) fn gjr_is_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 &&
-   (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Matches literal "Runner.Listener/" (16 bytes) at buffer b offset o.
 effect(mmap) fn gjr_match_rl(b:int, o:int) -> int =
@@ -119,7 +115,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let buf = sys_mmap_rw(4096) in
   buf <= 0 ? sys_exit(2) :
   let argc = cli_argc() in
-  (argc == 2 && gjr_is_selftest(cli_argv_ptr(1)) == 1) ? gjr_selftest(buf) :
+  (argc == 2 && bslice_is_selftest(cli_argv_ptr(1)) == 1) ? gjr_selftest(buf) :
   argc == 1 ? gjr_check_fd(sys_openat(0 - 100, "/opt/actions-runner/jit-myvpn-ci/bin/Runner.Listener.deps.json\0", 131072, 0), buf) :
   argc == 2 ? gjr_check_fd(sys_openat(0 - 100, cli_argv_ptr(1), 131072, 0), buf) : (
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_github_jit_runner_guard\",\"salt\":138100,\"state\":\"ARGS_ERR\"}\n", 84) in
