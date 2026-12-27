@@ -699,22 +699,8 @@ effect(mmap) fn dg_s_p1_hc(p:int) -> int =
   let _9 = buf_set_u64(p, 72, 3270572298586060143) in
   let _10 = buf_set_u64(p, 77, 751082398995538792) in
   85 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
-/// Emit P1 err.
-effect(mmap) fn dg_s_p1_unk(p:int) -> int =
-  let _0 = buf_set_u64(p, 0, 7959303351340976215) in
-  let _1 = buf_set_u64(p, 8, 3553375764817604203) in
-  let _2 = buf_set_u64(p, 16, 7885080995239916320) in
-  let _3 = buf_set_u64(p, 24, 4204471265800777313) in
-  let _4 = buf_set_u64(p, 32, 2336920844765195808) in
-  let _5 = buf_set_u64(p, 40, 7521983764486121828) in
-  let _6 = buf_set_u64(p, 48, 5046957848603489312) in
-  let _7 = buf_set_u64(p, 56, 8319100070888364105) in
-  let _8 = buf_set_u64(p, 64, 8462108022002249504) in
-  let _9 = buf_set_u64(p, 72, 7813795254098552180) in
-  let _10 = buf_set_u64(p, 80, 7885557148411784801) in
-  let _11 = buf_set_u64(p, 88, 3271148752084298094) in
-  let _12 = buf_set_u64(p, 96, 751082398995538792) in
-  104 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12) & 0);
+/// Emit P1 unknown subcommand error listing all 5 valid subcommands.
+effect(mmap) fn dg_s_p1_unk(p:int) -> int = 153 + ((buf_set_u64(p, 0, 7959303351340976215) + buf_set_u64(p, 8, 3553375764817604203) + buf_set_u64(p, 16, 7885080995239916320) + buf_set_u64(p, 24, 4204190817321250401) + buf_set_u64(p, 32, 8462108022002249504) + buf_set_u64(p, 40, 7813795254098552180) + buf_set_u64(p, 48, 8244242009179319905) + buf_set_u64(p, 56, 3270572298586060143) + buf_set_u64(p, 64, 8536974949819184741) + buf_set_u64(p, 72, 8317692706003185264) + buf_set_u64(p, 80, 8388357205806380137) + buf_set_u64(p, 88, 8244242009179320943) + buf_set_u64(p, 96, 3270566801027921263) + buf_set_u64(p, 104, 7023132048834323820) + buf_set_u64(p, 112, 8033409563445715828) + buf_set_u64(p, 120, 7310597216650489453) + buf_set_u64(p, 128, 7306080452898615341) + buf_set_u64(p, 136, 8319390330301197682) + buf_set_u64(p, 144, 7526470944284832301) + buf_set_u64(p, 145, 749976217505391986)) & 0);
 /// Emit ok.
 effect(mmap) fn dg_s_hcs_ok(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8015684336579011425) in
@@ -759,11 +745,97 @@ effect(mmap) fn dg_parse_u64(p:int, st:int) -> int =
 /// Pure decision for omniroute-healthcheck.sh: 0=ok, 1=restarted, 2=kill_reset_start, -1=invalid.
 fn eval_omniroute_hc_simple(hc:int, rr:int) -> int =
   (hc < 0 || rr < 0) ? (0 - 1) : ((hc >= 200 && hc <= 299) ? 0 : (rr == 0 ? 1 : 2));
+/// Match myvpn-transit-monitor.
+effect(mmap) fn dg_eq_p1_mtm(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8247266769978685805 && buf_u64(p, 8) == 8029123688680091233 && dg_cb(p, 16) == 110 && dg_cb(p, 17) == 105 && dg_cb(p, 18) == 116 && dg_cb(p, 19) == 111 && dg_cb(p, 20) == 114 && dg_cb(p, 21) == 0 ? 1 : 0);
+
+/// Match omniroute-cc-lenec-watchdog.
+effect(mmap) fn dg_eq_p1_ocw(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8391736017860586863 && buf_u64(p, 8) == 7954883259016621413 && buf_u64(p, 16) == 7521983764598973285 && dg_cb(p, 24) == 100 && dg_cb(p, 25) == 111 && dg_cb(p, 26) == 103 && dg_cb(p, 27) == 0 ? 1 : 0);
+
+/// Match omniroute-provider-limits-refresh.
+effect(mmap) fn dg_eq_p1_opl(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8391736017860586863 && buf_u64(p, 8) == 7235444497380814181 && buf_u64(p, 16) == 8388356080508170853 && buf_u64(p, 24) == 8315178071123701107 && dg_cb(p, 32) == 104 && dg_cb(p, 33) == 0 ? 1 : 0);
+
+/// Emit P1 myvpn-transit-monitor dispatch command.
+effect(mmap) fn dg_s_p1_mtm(p:int) -> int = 89 + ((buf_set_u64(p, 0, 4706353184746975568) + buf_set_u64(p, 8, 8247064188397568852) + buf_set_u64(p, 16, 7795568645537492015) + buf_set_u64(p, 24, 7435270797274735209) + buf_set_u64(p, 32, 7959395869754077043) + buf_set_u64(p, 40, 7598528538205775214) + buf_set_u64(p, 48, 7016438222194829676) + buf_set_u64(p, 56, 7380385139549365365) + buf_set_u64(p, 64, 7957990805458464032) + buf_set_u64(p, 72, 8388362698872747053) + buf_set_u64(p, 80, 8245937438911851821) + buf_set_u64(p, 81, 752786633500028781)) & 0);
+
+/// Emit P1 omniroute-cc-lenec-watchdog dispatch command.
+effect(mmap) fn dg_s_p1_ocw(p:int) -> int = 95 + ((buf_set_u64(p, 0, 4706353184746975568) + buf_set_u64(p, 8, 8247064188397568852) + buf_set_u64(p, 16, 7795568645537492015) + buf_set_u64(p, 24, 7435270797274735209) + buf_set_u64(p, 32, 7959395869754077043) + buf_set_u64(p, 40, 7598528538205775214) + buf_set_u64(p, 48, 7016438222194829676) + buf_set_u64(p, 56, 7380385139549365365) + buf_set_u64(p, 64, 8244242009174125856) + buf_set_u64(p, 72, 3270566801027921263) + buf_set_u64(p, 80, 7023132048834323820) + buf_set_u64(p, 87, 749690340019237985)) & 0);
+
+/// Emit P1 omniroute-provider-limits-refresh dispatch command.
+effect(mmap) fn dg_s_p1_opl(p:int) -> int = 101 + ((buf_set_u64(p, 0, 4706353184746975568) + buf_set_u64(p, 8, 8247064188397568852) + buf_set_u64(p, 16, 7795568645537492015) + buf_set_u64(p, 24, 7435270797274735209) + buf_set_u64(p, 32, 7959395869754077043) + buf_set_u64(p, 40, 7598528538205775214) + buf_set_u64(p, 48, 7016438222194829676) + buf_set_u64(p, 56, 7380385139549365365) + buf_set_u64(p, 64, 8244242009174125856) + buf_set_u64(p, 72, 8030604425832985967) + buf_set_u64(p, 80, 7596496640817785206) + buf_set_u64(p, 88, 7378429104052529517) + buf_set_u64(p, 93, 749976217505391986)) & 0);
+
+/// Match --p4-cron-precheck.
+effect(mmap) fn dg_eq_p4_cron(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8030590131359460653 && buf_u64(p, 8) == 7307199682771430766 && dg_cb(p, 16) == 99 && dg_cb(p, 17) == 107 && dg_cb(p, 18) == 0 ? 1 : 0);
+
+/// Match --p4-cron-precheck-selftest.
+effect(mmap) fn dg_eq_p4_cron_st(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8030590131359460653 && buf_u64(p, 8) == 7307199682771430766 && buf_u64(p, 16) == 8387510539003980643 && dg_cb(p, 24) == 101 && dg_cb(p, 25) == 115 && dg_cb(p, 26) == 116 && dg_cb(p, 27) == 0 ? 1 : 0);
+
+/// Write /etc/cron.d/telega-bot-watchdog path.
+effect(mmap) fn dg_s_p4_c1(p:int) -> int = 32 + ((buf_set_u64(p, 0, 8030590140738200879) + buf_set_u64(p, 8, 7308327845001178734) + buf_set_u64(p, 16, 8587648086202736999) + buf_set_u64(p, 24, 29114399639958625)) & 0);
+
+/// Write /etc/cron.d/telegram_to_max_tmp_media_cleanup path.
+effect(mmap) fn dg_s_p4_c2(p:int) -> int = 46 + ((buf_set_u64(p, 0, 8030590140738200879) + buf_set_u64(p, 8, 7308327845001178734) + buf_set_u64(p, 16, 6876843109223854695) + buf_set_u64(p, 24, 6877116977580106093) + buf_set_u64(p, 32, 7810191050775225709) + buf_set_u64(p, 38, 31654314332482659)) & 0);
+
+/// Write de2_bin_cron_closure_gate.elf path.
+effect(mmap) fn dg_s_p4_e1(p:int) -> int = 52 + ((buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 7306016668200690533) + buf_set_u64(p, 24, 8242536670837235506) + buf_set_u64(p, 32, 8463230636073643631) + buf_set_u64(p, 40, 3343206260087416178) + buf_set_u64(p, 44, 28829629450384481)) & 0);
+
+/// Write de2_bin_cron_telega_watchdog_core.elf path.
+effect(mmap) fn dg_s_p4_e2(p:int) -> int = 60 + ((buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 7306016668200690533) + buf_set_u64(p, 24, 8242536670837235506) + buf_set_u64(p, 32, 7450480341554261615) + buf_set_u64(p, 40, 7235142152873271137) + buf_set_u64(p, 48, 3343204121126594415) + buf_set_u64(p, 52, 28829629450383983)) & 0);
+
+/// Write de2_bin_cron_tg_max_cleanup_core.elf path.
+effect(mmap) fn dg_s_p4_e3(p:int) -> int = 59 + ((buf_set_u64(p, 0, 7165064483209180463) + buf_set_u64(p, 8, 8675448462125263969) + buf_set_u64(p, 16, 7306016668200690533) + buf_set_u64(p, 24, 8242536670837235506) + buf_set_u64(p, 32, 7020372292079152751) + buf_set_u64(p, 40, 8461807838113783672) + buf_set_u64(p, 48, 7290876388928872304) + buf_set_u64(p, 51, 28829629450383983)) & 0);
+
+/// Write P4 cron precheck output template.
+effect(mmap) fn dg_s_p4_fmt(p:int) -> int = 99 + ((buf_set_u64(p, 0, 6867513696522810448) + buf_set_u64(p, 8, 5423254552952787536) + buf_set_u64(p, 16, 7310573023049966368) + buf_set_u64(p, 24, 7142762049194911084) + buf_set_u64(p, 32, 7020381143655411570) + buf_set_u64(p, 40, 6874301062815169912) + buf_set_u64(p, 48, 7286877237338726759) + buf_set_u64(p, 56, 7450480341554259564) + buf_set_u64(p, 64, 6874301062815169889) + buf_set_u64(p, 72, 2319421395335735156) + buf_set_u64(p, 80, 8295688990405520239) + buf_set_u64(p, 88, 4703514426936156532) + buf_set_u64(p, 91, 742048583309423477)) & 0);
+
+/// Write P4 selftest PASS line.
+effect(mmap) fn dg_s_p4_st_ok(p:int) -> int = 31 + ((buf_set_u64(p, 0, 6867513696522810448) + buf_set_u64(p, 8, 5423254552952787536) + buf_set_u64(p, 16, 6000294739445109599) + buf_set_u64(p, 23, 744029903430440019)) & 0);
+
+/// Write P4 selftest FAIL line.
+effect(mmap) fn dg_s_p4_st_bad(p:int) -> int = 31 + ((buf_set_u64(p, 0, 6867513696522810448) + buf_set_u64(p, 8, 5423254552952787536) + buf_set_u64(p, 16, 6000294739445109599) + buf_set_u64(p, 23, 742048583309415507)) & 0);
+
+/// Open path read-only with O_NOFOLLOW and return 1 if accessible, else 0.
+effect(openat, fs_ro, close, mmap) fn dg_p4_exists(path:int) -> int =
+  let fd = dg_open_ro_nf(path) in
+  fd < 0 ? 0 : (1 + (dg_close(fd) & 0));
+
+/// Patch PASS over FAIL in P4 precheck output buffer at offset 94.
+effect(mmap) fn dg_p4_mark_pass(ob:int) -> int =
+  buf_set_byte(ob, 94, 80) + buf_set_byte(ob, 95, 65) +
+  buf_set_byte(ob, 96, 83) + buf_set_byte(ob, 97, 83);
+
+/// Run read-only P4 cron-refs precheck across 2 cron files and 3 pure-GS cron ELF binaries.
+effect(openat, fs_ro, close, mmap, write) fn dg_do_p4_cron_precheck(ob:int, pb:int) -> int =
+  let c1 = dg_p4_exists(pb + (dg_s_p4_c1(pb) & 0)) in
+  let c2 = dg_p4_exists(pb + (dg_s_p4_c2(pb) & 0)) in
+  let e1 = dg_p4_exists(pb + (dg_s_p4_e1(pb) & 0)) in
+  let e2 = dg_p4_exists(pb + (dg_s_p4_e2(pb) & 0)) in
+  let e3 = dg_p4_exists(pb + (dg_s_p4_e3(pb) & 0)) in
+  let tot = c1 + c2 + e1 + e2 + e3 in
+  let ln = dg_s_p4_fmt(ob) in
+  let _p = buf_set_byte(ob, 29, 48 + c1) + buf_set_byte(ob, 42, 48 + c2) +
+           buf_set_byte(ob, 53, 48 + e1) + buf_set_byte(ob, 66, 48 + e2) +
+           buf_set_byte(ob, 78, 48 + e3) + buf_set_byte(ob, 83, 48 + tot) +
+           (tot == 5 ? dg_p4_mark_pass(ob) : 0) in
+  let _w = dg_emit_b(1, ob, ln) in
+  (tot == 5 ? 0 : 1) + ((_p + _w) & 0);
+
+/// Run in-memory selftest for P4 cron precheck formatter and PASS patching.
+effect(mmap, write) fn dg_do_p4_cron_precheck_selftest(ob:int) -> int =
+  let _ln = dg_s_p4_fmt(ob) in
+  let _p = dg_p4_mark_pass(ob) in
+  let ok = (dg_cb(ob, 94) == 80 && dg_cb(ob, 95) == 65 &&
+            dg_cb(ob, 96) == 83 && dg_cb(ob, 97) == 83) ? 1 : 0 in
+  ok == 1 ? (0 + ((dg_emit_b(1, ob, dg_s_p4_st_ok(ob)) + _ln + _p) & 0)) :
+            (1 + ((dg_emit_b(2, ob, dg_s_p4_st_bad(ob)) + _ln + _p) & 0));
+
 /// Dispatch --p1-dispatch <subcmd> to canonical pure-GS P1 commands.
 effect(mmap, write) fn dg_do_p1_dispatch(a2:int, ob:int) -> int =
   dg_eq_p1_db_plan(a2) == 1 ? (let l = dg_s_p1_db(ob) in let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)) : (
   dg_eq_p1_hc_eval(a2) == 1 ? (let l = dg_s_p1_hc(ob) in let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)) : (
-  let l = dg_s_p1_unk(ob) in let _w = dg_emit_b(2, ob, l) in 2 + (_w & 0)));
+  dg_eq_p1_mtm(a2) == 1 ? (let l = dg_s_p1_mtm(ob) in let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)) : (
+  dg_eq_p1_ocw(a2) == 1 ? (let l = dg_s_p1_ocw(ob) in let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)) : (
+  dg_eq_p1_opl(a2) == 1 ? (let l = dg_s_p1_opl(ob) in let _w = dg_emit_b(1, ob, l) in 0 + (_w & 0)) : (
+  let l = dg_s_p1_unk(ob) in let _w = dg_emit_b(2, ob, l) in 2 + (_w & 0))))));
 /// Evaluate --omniroute-hc-simple-eval <http_code> <restart_rc>.
 effect(mmap, write) fn dg_do_hc_simple(argc:int, ob:int, st:int) -> int =
   argc != 4 ? (let l = dg_s_hcs_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
@@ -1357,6 +1429,8 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
       (dg_eq_sh_eval(a1) == 1) ? dg_do_sh_eval(argc, ob, mem + 1792) :
       (dg_eq_mv_eval(a1) == 1) ? dg_do_mv_eval(argc, ob, mem + 1792) :
       (dg_eq_bs_eval(a1) == 1) ? dg_do_bs_eval(argc, ob, mem + 1792) :
+      (dg_eq_p4_cron(a1) == 1 && argc == 2) ? dg_do_p4_cron_precheck(ob, mem + 2048) :
+      (dg_eq_p4_cron_st(a1) == 1 && argc == 2) ? dg_do_p4_cron_precheck_selftest(ob) :
       (dg_eq_bg_eval(a1) == 1) ? dg_do_bg_eval(argc, ob, mem + 1792) :
       (dg_eq_wh_eval(a1) == 1) ? dg_do_wh_eval(argc, ob, mem + 1792) :
       (dg_eq_bn_eval(a1) == 1) ? dg_do_bn_eval(argc, ob, mem + 1792) :
