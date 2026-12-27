@@ -142,7 +142,8 @@ effect(mmap, fs_ro, openat, read, close) fn dr_read_all(path:int, init_cap:int, 
                buf_set_u64(out_cfg, 16, 0) + buf_set_u64(out_cfg, 24, init_cap) in
       let u1 = iterate(dr_read_loop_step, 512, 0, out_cfg) in
       let cl = sys_close(fd) in
-      buf_u64(out_cfg, 16) + ((u0 + u1 + cl) & 0)
+      let got = buf_u64(out_cfg, 16) + ((u0 + u1 + cl) & 0) in
+      got >= init_cap ? (0 - 2) : got
     )
   );
 
@@ -803,7 +804,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
     let syml = dr_cstr_len(sym_p) in
     let idx_p = (argc >= 5 && dr_eq_idx_flag(cli_argv_ptr(3)) == 1) ? cli_argv_ptr(4) : dr_def_atlas(mem + 4096) in
     let acfg = mem + 16384 in
-    let an = dr_read_all(idx_p, 4194304, acfg) in
+    let an = dr_read_all(idx_p, 8388608, acfg) in
     an <= 0 ? sys_exit(2) : (
       let abuf = buf_u64(acfg, 8) in
       let ob = mem + 720896 in
@@ -854,7 +855,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
       let mc_hit = dr_cache_load_v2(cpath, tsz, tms, tmns, tino, chdr, ccfg) in
       let atl_cfg = mem + 16384 in
       let mc = mc_hit > 0 ? mc_hit : (
-        let an = dr_read_all(idx_path, 4194304, atl_cfg) in
+        let an = dr_read_all(idx_path, 8388608, atl_cfg) in
         an <= 0 ? 0 : (
           let abuf = buf_u64(atl_cfg, 8) in
           let ui = buf_set_u64(icfg, 0, abuf) + buf_set_u64(icfg, 8, an) +
@@ -965,7 +966,7 @@ effect(mmap, fs_ro, fs_rw, openat, fstat, read, write, close, rename, unlink, ge
       let tino = st_ok == 1 ? buf_u64(st_buf, 8) : 0 in
       let mc_hit = (st_ok == 1 && tsz > 0) ? dr_cache_load_v2(cpath, tsz, tms, tmns, tino, chdr, ccfg) : 0 in
       let atl_cfg = mem + 16384 in
-      let an = mc_hit > 0 ? tsz : (st_ok == 1 ? dr_read_all(idx_path, 4194304, atl_cfg) : 0) in
+      let an = mc_hit > 0 ? tsz : (st_ok == 1 ? dr_read_all(idx_path, 8388608, atl_cfg) : 0) in
       let mc = mc_hit > 0 ? (
         let us = buf_set_u64(scfg, 0, buf) + buf_set_u64(scfg, 8, n) +
                  buf_set_u64(scfg, 16, 0) + buf_set_u64(scfg, 24, mstr) +
