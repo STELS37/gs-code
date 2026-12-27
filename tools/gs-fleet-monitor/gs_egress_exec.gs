@@ -3703,6 +3703,140 @@ effect(fs_rw, mmap, exit_group) fn gwa_run_cli(argc: int) -> int =
   );
 
 
+// === --gh-ws-consume-preflight (read-only zero-libc preflight for server-storage-gc-github-workspace-consume.service) ===
+/// Checks whether argv[idx] equals '--gh-ws-consume-preflight'.
+effect(mmap) fn gwc_is_mode_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 103 && (buf_byte(p, 3) & 255) == 104 && (buf_byte(p, 4) & 255) == 45 && (buf_byte(p, 5) & 255) == 119 && (buf_byte(p, 6) & 255) == 115 && (buf_byte(p, 7) & 255) == 45 && (buf_byte(p, 8) & 255) == 99 && (buf_byte(p, 9) & 255) == 111 && (buf_byte(p, 10) & 255) == 110 && (buf_byte(p, 11) & 255) == 115 && (buf_byte(p, 12) & 255) == 117 && (buf_byte(p, 13) & 255) == 109 && (buf_byte(p, 14) & 255) == 101 && (buf_byte(p, 15) & 255) == 45 && (buf_byte(p, 16) & 255) == 112 && (buf_byte(p, 17) & 255) == 114 && (buf_byte(p, 18) & 255) == 101 && (buf_byte(p, 19) & 255) == 102 && (buf_byte(p, 20) & 255) == 108 && (buf_byte(p, 21) & 255) == 105 && (buf_byte(p, 22) & 255) == 103 && (buf_byte(p, 23) & 255) == 104 && (buf_byte(p, 24) & 255) == 116 && (buf_byte(p, 25) & 255) == 0) ? 1 : 0;
+
+/// Checks whether argv[idx] equals '--scan-state'.
+effect(mmap) fn gwc_is_scan_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 115 && (buf_byte(p, 3) & 255) == 99 && (buf_byte(p, 4) & 255) == 97 && (buf_byte(p, 5) & 255) == 110 && (buf_byte(p, 6) & 255) == 45 && (buf_byte(p, 7) & 255) == 115 && (buf_byte(p, 8) & 255) == 116 && (buf_byte(p, 9) & 255) == 97 && (buf_byte(p, 10) & 255) == 116 && (buf_byte(p, 11) & 255) == 101 && (buf_byte(p, 12) & 255) == 0) ? 1 : 0;
+
+/// Writes default github-workspace-consume.py path into dst.
+effect(mmap) fn gwc_def_script(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 111) + mcr_sb(dst, 2, 112) + mcr_sb(dst, 3, 116) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 115) + mcr_sb(dst, 6, 101) + mcr_sb(dst, 7, 114) in
+  let z2 = mcr_sb(dst, 8, 118) + mcr_sb(dst, 9, 101) + mcr_sb(dst, 10, 114) + mcr_sb(dst, 11, 45) in
+  let z3 = mcr_sb(dst, 12, 115) + mcr_sb(dst, 13, 116) + mcr_sb(dst, 14, 111) + mcr_sb(dst, 15, 114) in
+  let z4 = mcr_sb(dst, 16, 97) + mcr_sb(dst, 17, 103) + mcr_sb(dst, 18, 101) + mcr_sb(dst, 19, 45) in
+  let z5 = mcr_sb(dst, 20, 103) + mcr_sb(dst, 21, 99) + mcr_sb(dst, 22, 47) + mcr_sb(dst, 23, 98) in
+  let z6 = mcr_sb(dst, 24, 105) + mcr_sb(dst, 25, 110) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
+  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
+  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
+  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
+  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
+  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 111) + mcr_sb(dst, 46, 110) + mcr_sb(dst, 47, 115) in
+  let z12 = mcr_sb(dst, 48, 117) + mcr_sb(dst, 49, 109) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 46) in
+  let z13 = mcr_sb(dst, 52, 112) + mcr_sb(dst, 53, 121) in
+  let zend = mcr_sb(dst, 54, 0) in
+  54 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+
+/// Writes default github-workspace-consume.json path into dst.
+effect(mmap) fn gwc_def_state(dst: int) -> int =
+  let z0 = mcr_sb(dst, 0, 47) + mcr_sb(dst, 1, 118) + mcr_sb(dst, 2, 97) + mcr_sb(dst, 3, 114) in
+  let z1 = mcr_sb(dst, 4, 47) + mcr_sb(dst, 5, 108) + mcr_sb(dst, 6, 105) + mcr_sb(dst, 7, 98) in
+  let z2 = mcr_sb(dst, 8, 47) + mcr_sb(dst, 9, 115) + mcr_sb(dst, 10, 101) + mcr_sb(dst, 11, 114) in
+  let z3 = mcr_sb(dst, 12, 118) + mcr_sb(dst, 13, 101) + mcr_sb(dst, 14, 114) + mcr_sb(dst, 15, 45) in
+  let z4 = mcr_sb(dst, 16, 115) + mcr_sb(dst, 17, 116) + mcr_sb(dst, 18, 111) + mcr_sb(dst, 19, 114) in
+  let z5 = mcr_sb(dst, 20, 97) + mcr_sb(dst, 21, 103) + mcr_sb(dst, 22, 101) + mcr_sb(dst, 23, 45) in
+  let z6 = mcr_sb(dst, 24, 103) + mcr_sb(dst, 25, 99) + mcr_sb(dst, 26, 47) + mcr_sb(dst, 27, 103) in
+  let z7 = mcr_sb(dst, 28, 105) + mcr_sb(dst, 29, 116) + mcr_sb(dst, 30, 104) + mcr_sb(dst, 31, 117) in
+  let z8 = mcr_sb(dst, 32, 98) + mcr_sb(dst, 33, 45) + mcr_sb(dst, 34, 119) + mcr_sb(dst, 35, 111) in
+  let z9 = mcr_sb(dst, 36, 114) + mcr_sb(dst, 37, 107) + mcr_sb(dst, 38, 115) + mcr_sb(dst, 39, 112) in
+  let z10 = mcr_sb(dst, 40, 97) + mcr_sb(dst, 41, 99) + mcr_sb(dst, 42, 101) + mcr_sb(dst, 43, 45) in
+  let z11 = mcr_sb(dst, 44, 99) + mcr_sb(dst, 45, 111) + mcr_sb(dst, 46, 110) + mcr_sb(dst, 47, 115) in
+  let z12 = mcr_sb(dst, 48, 117) + mcr_sb(dst, 49, 109) + mcr_sb(dst, 50, 101) + mcr_sb(dst, 51, 46) in
+  let z13 = mcr_sb(dst, 52, 106) + mcr_sb(dst, 53, 115) + mcr_sb(dst, 54, 111) + mcr_sb(dst, 55, 110) in
+  let zend = mcr_sb(dst, 56, 0) in
+  56 + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + z10 + z11 + z12 + z13 + zend) & 0);
+
+/// Pure decision helper for --gh-ws-consume-preflight (returns 1 iff all 4 inputs are valid).
+fn gwc_all_ok(bscr: int, bst: int, bsc: int, dok: int) -> int =
+  (bscr > 0 && bst > 0 && bsc > 0 && dok == 1) ? 1 : 0;
+
+/// Runs 6 deterministic assertions covering --gh-ws-consume-preflight decision rules.
+effect(fs_rw, exit_group) fn gwc_selftest() -> int =
+  let c0 = gwc_all_ok(23229, 246, 416, 1) == 1 ? 1 : 0 in
+  let c1 = gwc_all_ok(0, 246, 416, 1) == 0 ? 1 : 0 in
+  let c2 = gwc_all_ok(23229, 0, 416, 1) == 0 ? 1 : 0 in
+  let c3 = gwc_all_ok(23229, 246, 0, 1) == 0 ? 1 : 0 in
+  let c4 = gwc_all_ok(23229, 246, 416, 0) == 0 ? 1 : 0 in
+  let c5 = gwc_all_ok(0 - 1, 246, 416, 1) == 0 ? 1 : 0 in
+  let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
+  ok == 1 ? (
+    let w = sys_write(1, "GWC_SELFTEST=6/6\n", 17) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(2, "GWC_SELFTEST=FAIL\n", 18) in
+    sys_exit(2 + (w & 0))
+  );
+
+/// Parses --gh-ws-consume-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
+/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..56]=has_* [64..88]=idx_*.
+effect(fs_rw, mmap) fn gwc_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
+      let rl = wc_argv_copy(cur + 1, mem) in
+      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        wsp_is_state_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        gwc_is_scan_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        gwa_is_dir_flag(cur) == 1 ? ((buf_set_u64(st, 56, 1) + buf_set_u64(st, 88, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        buf_set_u64(st, 24, 64)
+      )
+    )
+  );
+
+/// Executes read-only zero-libc --gh-ws-consume-preflight on private 32 KiB mmap buffer.
+effect(fs_rw, mmap, exit_group) fn gwc_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
+    let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) | buf_set_u64(st, 56, 0) in
+    let up = iterate(gwc_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? gwc_selftest() : (
+        let p0 = mem + 1024 in
+        let p1 = mem + 2048 in
+        let p2 = mem + 3072 in
+        let p3 = mem + 4096 in
+        let sbuf = mem + 8192 in
+        let ftmp = mem + 9216 in
+        let u0 = buf_u64(st, 32) == 0 ? gwc_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
+        let u1 = buf_u64(st, 40) == 0 ? gwc_def_state(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u2 = buf_u64(st, 48) == 0 ? gwa_def_state(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
+        let u3 = buf_u64(st, 56) == 0 ? gwa_def_dir(p3) : wc_argv_copy(buf_u64(st, 88), p3) in
+        let dfd = sys_openat(0 - 100, p3 + (u3 & 0), 720896, 0) in
+        let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
+        (buf_u64(st, 56) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_archive_dir\n", 54) in sys_exit(64 + (w & 0))) : (
+          let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
+          let bst = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
+          let bsc = wsp_stat_reg(p2 + (u2 & 0), sbuf, 1) in
+          let ok = gwc_all_ok(bs, bst, bsc, dok) in
+          let w0 = ok == 1 ? sys_write(1, "status=ok executed=false script_bytes=", 38) : sys_write(1, "status=fail executed=false script_bytes=", 40) in
+          let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
+          let w2 = sys_write(1, " state_bytes=", 13) + (w1 & 0) in
+          let w3 = dep_write_uint(bst >= 0 ? bst : 0, ftmp) + (w2 & 0) in
+          let w4 = sys_write(1, " scan_bytes=", 12) + (w3 & 0) in
+          let w5 = dep_write_uint(bsc >= 0 ? bsc : 0, ftmp) + (w4 & 0) in
+          let w6 = sys_write(1, " archive_dir_ok=", 16) + (w5 & 0) in
+          let w7 = dep_write_uint(dok, ftmp) + (w6 & 0) in
+          let w8 = sys_write(1, "\n", 1) + (w7 & 0) in
+          sys_exit((ok == 1 ? 0 : 2) + (w8 & 0))
+        )
+      )
+    )
+  );
+
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -3725,4 +3859,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (inv_is_mode_flag(1) == 1) ? inv_run_cli(argc) :
   (pdr_is_mode_flag(1) == 1) ? pdr_run_cli(argc) :
   (gwa_is_mode_flag(1) == 1) ? gwa_run_cli(argc) :
+  (gwc_is_mode_flag(1) == 1) ? gwc_run_cli(argc) :
   emit_invalid();
