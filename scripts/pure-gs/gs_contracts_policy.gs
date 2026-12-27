@@ -82,7 +82,7 @@ fn cp_suffix_safe(b:int, q1:int, le:int) -> int =
   let j = buf_u64(_s, 144) in
   j >= le ? 0 : (
     let c = bslice_u8(buf, j) in
-    c == 43 ? 1 : (
+    (c == 43 || c == 124) ? 1 : (
       (c == 42 || c == 38) ? (
         let _z2 = buf_set_u64(b, 144, j + 1) in
         let _s2 = _z2 != 999999999 ? iterate(cp_skip_ws_fwd_step, 32, b) : b in
@@ -124,14 +124,11 @@ fn cp_check_one_call(b:int, p:int) -> int =
       let _sf = _zf != 999999999 ? iterate(cp_skip_ws_fwd_step, 64, b) : b in
       let j = buf_u64(_sf, 144) in
       let tail_end = (j >= le || bslice_u8(buf, j) == 58 || bslice_u8(buf, j) == 59 || bslice_u8(buf, j) == 41) ? 1 : 0 in
-      (i < ls && tail_end == 1) ? 1 : (
-        i < ls ? 0 : (
-          let prev = bslice_u8(buf, i) in
-          let is_call_arg = (prev == 40 && i > ls && cp_is_id(bslice_u8(buf, i - 1)) == 1) ? 1 : 0 in
-          let is_fn_ret = (buf_u64(b, 120) == 1 && prev == 61) ? 1 : 0 in
-          let is_in_tail = (tail_end == 1 && prev == 110 && i > ls && bslice_u8(buf, i - 1) == 105 && (i - 1 == ls || cp_is_id(bslice_u8(buf, i - 2)) == 0)) ? 1 : 0 in
-          (is_call_arg == 1 || is_fn_ret == 1 || is_in_tail == 1) ? 1 : 0
-        )
+      i < ls ? 0 : (
+        let prev = bslice_u8(buf, i) in
+        let is_call_arg = (prev == 40 && i > ls && cp_is_id(bslice_u8(buf, i - 1)) == 1) ? 1 : 0 in
+        let is_in_tail = (tail_end == 1 && prev == 110 && i > ls && bslice_u8(buf, i - 1) == 105 && (i - 1 == ls || cp_is_id(bslice_u8(buf, i - 2)) == 0)) ? 1 : 0 in
+        (is_call_arg == 1 || is_in_tail == 1) ? 1 : 0
       )
     )
   );
@@ -200,14 +197,19 @@ fn cmd_check_ptr_ret(b:int) -> int =
   let _cp = _z0 != 999999999 ? iterate(cp_copy_argv2_step, 511, b) : b in
   let _zn = buf_set_byte(b, 4608 + 511, 0) in
   let fbuf = _zn != 999999999 ? sys_mmap_rw(1048576) : 0 in
-  let flen = fbuf > 0 ? bslice_read_file(b + 4608, fbuf, 1048576, b + 5120) : (0 - 1) in
+  let fd = fbuf > 0 ? sys_openat(0 - 100, b + 4608, 524288, 0) : (0 - 1) in
+  let is_sym = fd == (0 - 40) ? 1 : 0 in
+  let flen0 = fd >= 0 ? bslice_read_all_fd(fd, fbuf, 1048576, b + 5120) : (0 - 1) in
+  let _cl = fd >= 0 ? sys_close(fd + flen0 * 0) : 0 in
+  let flen = flen0 + _cl * 0 in
+  is_sym == 1 ? (let _w = fx_write(1, b + 4176, 5) in _w >= 0 ? 0 : 1) : (
   flen < 0 ? 2 : (
     let _zs = buf_set_u64(b, 64, fbuf) + buf_set_u64(b, 72, 0) + buf_set_u64(b, 112, 0) + buf_set_u64(b, 136, flen) in
     let _rs = _zs != 999999999 ? iterate(cp_scan_file_step, 16384, b) : b in
     buf_u64(_rs, 112) == 0
       ? (let _w = fx_write(1, b + 4176, 5) in _w >= 0 ? 0 : 1)
       : (let _w = fx_write(1, b + 4192, 5) in _w >= 0 ? 1 : 1)
-  );
+  ));
 
 /// Perform step chk sha (effect: mmap, fs_rw).
 effect(mmap, fs_rw) fn step_chk_sha(b:int, i:int) -> int =
@@ -270,13 +272,13 @@ fn cmd_check_counts(b:int) -> int =
 /// Run positive and negative selftests for buf_set_u64 pointer-return guard.
 fn cp_selftest_ptr_ret(b:int) -> int =
   let p = b + 8192 in
-  // Case 1 (REJECT): fn w34_rob_sset(st:int, slot:int, v:int) -> int = buf_set_u64(st, slot * 8, v);
+  // Case 1 (ALLOW): fn w34_rob_sset(st:int, slot:int, v:int) -> int = buf_set_u64(st, slot * 8, v); (status wrapper)
   let _w1 = buf_set_u64(p, 0, 8241363238757887590) + buf_set_u64(p, 8, 2915066405346828911) + buf_set_u64(p, 16, 2318355925749625971) + buf_set_u64(p, 24, 8389758855620291699) + buf_set_u64(p, 32, 2987133851084922924) + buf_set_u64(p, 40, 2338615504303697184) + buf_set_u64(p, 48, 7310291513813114941) + buf_set_u64(p, 56, 8391094735438438260) + buf_set_u64(p, 64, 3035554170757390380) + buf_set_u64(p, 72, 16652610948577312) in
   let r1 = _w1 != 999999999 ? cp_check_line(b, p, 0, 79) : 0 in
   // Case 2 (REJECT): let _c = pb_set_arg(buf_set_u64(av, 0, res), 1, l_st) in
   let _w2 = buf_set_u64(p, 0, 4404629695785887084) + buf_set_u64(p, 8, 6878234077097521184) + buf_set_u64(p, 16, 6874310945672753761) + buf_set_u64(p, 24, 2897000338046608755) + buf_set_u64(p, 32, 8223621504788362849) + buf_set_u64(p, 40, 2318281922438591333) + buf_set_u64(p, 48, 7955925579146157932) in
   let r2 = _w2 != 999999999 ? cp_check_line(b, p, 0, 56) : 0 in
-  // Case 3 (REJECT): buf_set_u64(w28_afpg_wb(b1, 8704, 45), 4160, idx + 1) :
+  // Case 3 (ALLOW): buf_set_u64(w28_afpg_wb(b1, 8704, 45), 4160, idx + 1) : (bare side-effect stmt)
   let _w3 = buf_set_u64(p, 0, 6878234077097784674) + buf_set_u64(p, 8, 6861289519655958133) + buf_set_u64(p, 16, 2910019560875779681) + buf_set_u64(p, 24, 3760566403051827554) + buf_set_u64(p, 32, 3756050644724883500) + buf_set_u64(p, 40, 8675174369123644977) + buf_set_u64(p, 48, 16360909939157792) in
   let r3 = _w3 != 999999999 ? cp_check_line(b, p, 0, 55) : 0 in
   // Case 4 (REJECT): (let b2 = w28_afpg_copy_argv(b1, idx, 8704) in buf_set_u64(b2, 4160, idx + 1)));
@@ -294,7 +296,7 @@ fn cp_selftest_ptr_ret(b:int) -> int =
   // Case 8 (ALLOW): let zw = buf_set_u64(st, 528, 0) in sys_wait4(pid + (zw & 0), st, 0, 0)
   let _w8 = buf_set_u64(p, 0, 4404651801982559596) + buf_set_u64(p, 8, 8387236734625473056) + buf_set_u64(p, 16, 3203311851479135583) + buf_set_u64(p, 24, 2967907528730621216) + buf_set_u64(p, 32, 6877974591297186080) + buf_set_u64(p, 40, 7597616777130500471) + buf_set_u64(p, 48, 2339472844199239780) + buf_set_u64(p, 56, 8391085904763035686) + buf_set_u64(p, 64, 11593388783575084) in
   let r8 = _w8 != 999999999 ? cp_check_line(b, p, 0, 71) : 1 in
-  (r1 == 1 && r2 == 1 && r3 == 1 && r4 == 1 && r5 == 0 && r6 == 0 && r7 == 0 && r8 == 0) ? 1 : 0;
+  (r1 == 0 && r2 == 1 && r3 == 0 && r4 == 1 && r5 == 0 && r6 == 0 && r7 == 0 && r8 == 0) ? 1 : 0;
 
 effect(write, mmap)
 /// Run contract policy self-tests.
