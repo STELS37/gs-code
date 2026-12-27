@@ -1203,11 +1203,161 @@ effect(mmap, openat, read, write, close, proc) fn mbgc_run(b:int, dry_run:int) -
     )
   );
 
+
+// ===========================================================================
+// --cfvpn-publish-preflight: Read-only zero-secret pure-GS zero-libc
+// preflight for /opt/cfvpn/publish-endpoint.sh artifacts & tools.
+// Never reads UUID/tokens/env files and never invokes worker deploy.sh.
+// Arena zone: [30720..32767].
+// ===========================================================================
+/// Writes NUL-terminated literal for cfvp_p_flag into arena at o.
+effect(mmap) fn cfvp_p_flag(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 3273677632971156781, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 3271992025911817584, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7523097616841011824, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 116, 2) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_f0 into arena at o.
+effect(mmap) fn cfvp_p_f0(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8531615599568121647, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7954880231061286512, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 8371756796467490164, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 29816, 3) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_f1 into arena at o.
+effect(mmap) fn cfvp_p_f1(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8531615599568121647, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7308060643405295216, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7956003919315808114, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 1954051118, 5) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_f2 into arena at o.
+effect(mmap) fn cfvp_p_f2(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8531615599568121647, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7310012246412717680, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 8679613420798569517, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 116, 2) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_f3 into arena at o.
+effect(mmap) fn cfvp_p_f3(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8531615599568121647, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8371737013911514736, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 29816, 3) in
+  (z0 + z1 + z2) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_f4 into arena at o.
+effect(mmap) fn cfvp_p_f4(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8608480258408150575, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8103716722239105071, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7236833111645040494, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 8316510739496529776, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 28271, 3) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_f5 into arena at o.
+effect(mmap) fn cfvp_p_f5(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8608480258408150575, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 8103716722239105071, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7094703641568948078, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 1954051118, 5) in
+  (z0 + z1 + z2 + z3) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_f6 into arena at o.
+effect(mmap) fn cfvp_p_f6(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7955998172649846063, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7237112452007227695, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 101, 2) in
+  (z0 + z1 + z2) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_ok into arena at o.
+effect(mmap) fn cfvp_p_ok(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 6147518281320646211, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 5931345473486539842, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 4419236605366912581, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 4425753243449246032, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 0, 1) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_fail into arena at o.
+effect(mmap) fn cfvp_p_fail(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 6147518281320646211, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 5931345473486539842, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 4419236605366912581, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 4425753243331150150, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 0, 1) in
+  (z0 + z1 + z2 + z3 + z4) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_tot into arena at o.
+effect(mmap) fn cfvp_p_tot(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 7598543892943746863, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 4024174, 4) in
+  (z0 + z1) & 0;
+
+/// Writes NUL-terminated literal for cfvp_p_cli_err into arena at o.
+effect(mmap) fn cfvp_p_cli_err(b:int, o:int) -> int =
+  let z0 = mh_sb_u64(b, o + 0, 8533873931052012101, 8) in
+  let z1 = mh_sb_u64(b, o + 8, 7146417800853679201, 8) in
+  let z2 = mh_sb_u64(b, o + 16, 7094700128420787814, 8) in
+  let z3 = mh_sb_u64(b, o + 24, 7310028485503969644, 8) in
+  let z4 = mh_sb_u64(b, o + 32, 6998721812694133862, 8) in
+  let z5 = mh_sb_u64(b, o + 40, 8319395793567311730, 8) in
+  let z6 = mh_sb_u64(b, o + 48, 10, 2) in
+  (z0 + z1 + z2 + z3 + z4 + z5 + z6) & 0;
+
+
+/// Initializes all --cfvpn-publish-preflight static strings in arena [30720..32767].
+effect(mmap) fn cfvp_init_pool(b:int) -> int =
+  let p0 = cfvp_p_flag(b, 30720) in
+  let p1 = cfvp_p_f0(b, 30784) in
+  let p2 = cfvp_p_f1(b, 30848) in
+  let p3 = cfvp_p_f2(b, 30912) in
+  let p4 = cfvp_p_f3(b, 30976) in
+  let p5 = cfvp_p_f4(b, 31040) in
+  let p6 = cfvp_p_f5(b, 31104) in
+  let p7 = cfvp_p_f6(b, 31168) in
+  let p8 = cfvp_p_ok(b, 31232) in
+  let p9 = cfvp_p_fail(b, 31296) in
+  let p10 = cfvp_p_tot(b, 31360) in
+  let p11 = cfvp_p_cli_err(b, 31424) in
+  (p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11) & 0;
+
+/// Checks if a1 begins with "--cfvpn-publish-preflight" (even with garbage suffix) to fail-closed rc=64.
+effect(mmap) fn cfvp_is_prefix(b:int, o:int) -> int =
+  mh_gb(b, o + 0) == 45 && mh_gb(b, o + 1) == 45 && mh_gb(b, o + 2) == 99 &&
+  mh_gb(b, o + 3) == 102 && mh_gb(b, o + 4) == 118 && mh_gb(b, o + 5) == 112 &&
+  mh_gb(b, o + 6) == 110 && mh_gb(b, o + 7) == 45 && mh_gb(b, o + 8) == 112 &&
+  mh_gb(b, o + 9) == 117 && mh_gb(b, o + 10) == 98 && mh_gb(b, o + 11) == 108 &&
+  mh_gb(b, o + 12) == 105 && mh_gb(b, o + 13) == 115 && mh_gb(b, o + 14) == 104 ? 1 : 0;
+
+/// Runs read-only existence check across 7 non-secret CFVPN publish paths and tools.
+effect(mmap, openat, read, write, close) fn cfvp_run_preflight(b:int) -> int =
+  let c0 = mh_file_exists(b, 30784) in
+  let c1 = mh_file_exists(b, 30848) in
+  let c2 = mh_file_exists(b, 30912) in
+  let c3 = mh_file_exists(b, 30976) in
+  let c4 = mh_file_exists(b, 31040) in
+  let c5 = mh_file_exists(b, 31104) in
+  let c6 = mh_file_exists(b, 31168) in
+  let ok = c0 + c1 + c2 + c3 + c4 + c5 + c6 in
+  let miss = 7 - ok in
+  let w0 = miss == 0 ? mbgc_wstr(1, b, 31232) : mbgc_wstr(1, b, 31296) in
+  let w1 = mbgc_wdec(1, b, ok) in
+  let w2 = mbgc_wstr(1, b, 31360) in
+  let w3 = mbgc_wdec(1, b, miss) in
+  let znl = mh_sb(b, 28768, 10) in
+  let w4 = sys_write(1, b + 28768, 1) in
+  (miss == 0 ? 0 : 2) + ((w0 + w1 + w2 + w3 + znl + w4) & 0);
+
 effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
   let mp = mbgc_init_pool(b) in
-  let b0 = b + ((ip + mp) & 0) in
+  let cp = cfvp_init_pool(b) in
+  let b0 = b + ((ip + mp + cp) & 0) in
   let argc = cli_argc() in
   argc == 2 ? (
     let a1 = mh_copy_argv(b0, 1, 0, 255) in
@@ -1215,9 +1365,15 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
       mhb_mh_selftest(b0) + (a1 & 0) : (
         mh_cstr_eq(b0, 0, 16384, 64) == 1 ?
           mbgc_run(b0, 0) + (a1 & 0) : (
-            mbgc_is_mail_prefix(b0, 0) == 1 ?
-              (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1) & 0)) :
-              mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+            mh_cstr_eq(b0, 0, 30720, 64) == 1 ?
+              cfvp_run_preflight(b0) + (a1 & 0) : (
+                mbgc_is_mail_prefix(b0, 0) == 1 ?
+                  (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1) & 0)) : (
+                    cfvp_is_prefix(b0, 0) == 1 ?
+                      (let w = mbgc_wstr(2, b0, 31424) in 64 + ((w + a1) & 0)) :
+                      mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+                  )
+              )
           )
       )
   ) : (
@@ -1231,12 +1387,15 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
       ) : (
         mbgc_is_mail_prefix(b0, 0) == 1 ?
           (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1 + a2) & 0)) : (
-            mh_cstr_eq(b0, 0, 14752, 64) != 1 ?
-              mh_emit_err(b0, 16128, 16160) + ((a1 + a2) & 0) : (
-                let jlen = mh_read_file(b0, 256, 1024, 4096) in
-                jlen <= 0 ?
-                  mh_emit_err(b0, 15504, 16192) + ((a1 + a2) & 0) :
-                  mh_run_config_json(b0, jlen) + ((a1 + a2) & 0)
+            cfvp_is_prefix(b0, 0) == 1 ?
+              (let w = mbgc_wstr(2, b0, 31424) in 64 + ((w + a1 + a2) & 0)) : (
+                mh_cstr_eq(b0, 0, 14752, 64) != 1 ?
+                  mh_emit_err(b0, 16128, 16160) + ((a1 + a2) & 0) : (
+                    let jlen = mh_read_file(b0, 256, 1024, 4096) in
+                    jlen <= 0 ?
+                      mh_emit_err(b0, 15504, 16192) + ((a1 + a2) & 0) :
+                      mh_run_config_json(b0, jlen) + ((a1 + a2) & 0)
+                  )
               )
           )
       )
@@ -1244,8 +1403,11 @@ effect(mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
       argc > 3 ? (
         let a1 = mh_copy_argv(b0, 1, 0, 255) in
         mbgc_is_mail_prefix(b0, 0) == 1 ?
-          (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1) & 0)) :
-          mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+          (let w = mbgc_wstr(2, b0, 19904) in 64 + ((w + a1) & 0)) : (
+            cfvp_is_prefix(b0, 0) == 1 ?
+              (let w = mbgc_wstr(2, b0, 31424) in 64 + ((w + a1) & 0)) :
+              mh_emit_err(b0, 16128, 16160) + (a1 & 0)
+          )
       ) : mh_emit_err(b0, 16128, 16160)
     )
   );
