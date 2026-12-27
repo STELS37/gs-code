@@ -37,12 +37,7 @@ effect(mmap) fn mt_is_json_obj_start(b:int, n:int) -> int =
 /// Checks whether buffer starts with the SQLite 3 format header magic.
 effect(mmap) fn mt_is_sqlite3_magic(b:int, n:int) -> int =
   n < 16 ? 0 :
-  (mt_ub(b, 0) == 83 && mt_ub(b, 1) == 81 && mt_ub(b, 2) == 76 &&
-   mt_ub(b, 3) == 105 && mt_ub(b, 4) == 116 && mt_ub(b, 5) == 101 &&
-   mt_ub(b, 6) == 32 && mt_ub(b, 7) == 102 && mt_ub(b, 8) == 111 &&
-   mt_ub(b, 9) == 114 && mt_ub(b, 10) == 109 && mt_ub(b, 11) == 97 &&
-   mt_ub(b, 12) == 116 && mt_ub(b, 13) == 32 && mt_ub(b, 14) == 51 &&
-   mt_ub(b, 15) == 0) ? 1 : 0;
+  (buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;
 
 /// Validates model telemetry JSON file descriptor content.
 effect(openat, read, close, mmap) fn mt_check_json_fd(fd:int, buf:int) -> int =
@@ -86,23 +81,8 @@ effect(openat, read, close, mmap, write, exit_group) fn mt_check_root_fd(rfd:int
 
 /// Runs built-in self-tests for office model telemetry guard checks.
 effect(mmap, write, exit_group) fn mt_selftest(buf:int) -> int =
-  let _0 = mt_sb(buf, 0, 83) in
-  let _1 = mt_sb(buf, 1, 81) in
-  let _2 = mt_sb(buf, 2, 76) in
-  let _3 = mt_sb(buf, 3, 105) in
-  let _4 = mt_sb(buf, 4, 116) in
-  let _5 = mt_sb(buf, 5, 101) in
-  let _6 = mt_sb(buf, 6, 32) in
-  let _7 = mt_sb(buf, 7, 102) in
-  let _8 = mt_sb(buf, 8, 111) in
-  let _9 = mt_sb(buf, 9, 114) in
-  let _10 = mt_sb(buf, 10, 109) in
-  let _11 = mt_sb(buf, 11, 97) in
-  let _12 = mt_sb(buf, 12, 116) in
-  let _13 = mt_sb(buf, 13, 32) in
-  let _14 = mt_sb(buf, 14, 51) in
-  let _15 = mt_sb(buf, 15, 0) in
-  let ok_db = mt_is_sqlite3_magic(buf, 16 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0)) in
+  let _0 = buf_set_u64(buf, 0, 7358993341780611411) + buf_set_u64(buf, 8, 14390908035101295) in
+  let ok_db = mt_is_sqlite3_magic(buf, 16 + (_0 & 0)) in
   let _b = mt_sb(buf, 0, 88) in
   let bad_db = mt_is_sqlite3_magic(buf, 16 + (_b & 0)) in
   (ok_db == 1 && bad_db == 0) ? (

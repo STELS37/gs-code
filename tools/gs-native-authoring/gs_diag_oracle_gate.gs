@@ -11,21 +11,10 @@ effect(mmap) fn dg_u8(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn dg_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Reads a 64-bit word from buffer b at offset o.
-effect(mmap) fn dg_get64(b:int, o:int) -> int =
-  dg_u8(b, o) | (dg_u8(b, o + 1) << 8) | (dg_u8(b, o + 2) << 16) | (dg_u8(b, o + 3) << 24)
-  | (dg_u8(b, o + 4) << 32) | (dg_u8(b, o + 5) << 40) | (dg_u8(b, o + 6) << 48) | (dg_u8(b, o + 7) << 56);
+effect(mmap) fn dg_get64(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Writes a 64-bit word v into buffer b at offset o.
-effect(mmap) fn dg_put64(b:int, o:int, v:int) -> int =
-  let _0 = dg_sb(b, o, v & 255) in
-  let _1 = dg_sb(b, o + 1, (v >> 8) & 255) in
-  let _2 = dg_sb(b, o + 2, (v >> 16) & 255) in
-  let _3 = dg_sb(b, o + 3, (v >> 24) & 255) in
-  let _4 = dg_sb(b, o + 4, (v >> 32) & 255) in
-  let _5 = dg_sb(b, o + 5, (v >> 40) & 255) in
-  let _6 = dg_sb(b, o + 6, (v >> 48) & 255) in
-  let _7 = dg_sb(b, o + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
+effect(mmap) fn dg_put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // Balanced BST lookup over all 41/41 active E_* FNV-1a-62 hashes -> fix class 1..12 (0 = unknown/fail-closed)
 /// Maps a diagnostic message hash to its expected oracle category ID.

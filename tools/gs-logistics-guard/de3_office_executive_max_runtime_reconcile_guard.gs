@@ -22,7 +22,7 @@ effect(mmap) fn emr_is_selftest(p:int) -> int =
 
 /// Checks whether buffer starts with the SQLite 3 format header magic.
 effect(mmap) fn emr_is_sqlite3(b:int, n:int) -> int =
-  (n >= 16 && emr_ub(b, 0) == 83 && emr_ub(b, 1) == 81 && emr_ub(b, 2) == 76 && emr_ub(b, 3) == 105 && emr_ub(b, 4) == 116 && emr_ub(b, 5) == 101 && emr_ub(b, 6) == 32 && emr_ub(b, 7) == 102 && emr_ub(b, 8) == 111 && emr_ub(b, 9) == 114 && emr_ub(b, 10) == 109 && emr_ub(b, 11) == 97 && emr_ub(b, 12) == 116 && emr_ub(b, 13) == 32 && emr_ub(b, 14) == 51 && emr_ub(b, 15) == 0) ? 1 : 0;
+  (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;
 
 /// Validates executive runtime reconcile SQLite DB under root fd rfd.
 effect(openat, read, close, mmap) fn emr_check_db_fd(rfd:int, buf:int) -> int =
@@ -66,23 +66,8 @@ effect(openat, read, close, mmap, write, exit_group) fn emr_check_root(rfd:int, 
 
 /// Runs built-in self-tests for runtime reconcile guard checks.
 effect(mmap, write, exit_group) fn emr_selftest(buf:int) -> int =
-  let _m0 = emr_sb(buf, 0, 83) in
-  let _m1 = emr_sb(buf, 1, 81) in
-  let _m2 = emr_sb(buf, 2, 76) in
-  let _m3 = emr_sb(buf, 3, 105) in
-  let _m4 = emr_sb(buf, 4, 116) in
-  let _m5 = emr_sb(buf, 5, 101) in
-  let _m6 = emr_sb(buf, 6, 32) in
-  let _m7 = emr_sb(buf, 7, 102) in
-  let _m8 = emr_sb(buf, 8, 111) in
-  let _m9 = emr_sb(buf, 9, 114) in
-  let _m10 = emr_sb(buf, 10, 109) in
-  let _m11 = emr_sb(buf, 11, 97) in
-  let _m12 = emr_sb(buf, 12, 116) in
-  let _m13 = emr_sb(buf, 13, 32) in
-  let _m14 = emr_sb(buf, 14, 51) in
-  let _m15 = emr_sb(buf, 15, 0) in
-  let ok0 = emr_is_sqlite3(buf, 16 + ((_m0 + _m1 + _m2 + _m3 + _m4 + _m5 + _m6 + _m7 + _m8 + _m9 + _m10 + _m11 + _m12 + _m13 + _m14 + _m15) & 0)) in
+  let _m0 = buf_set_u64(buf, 0, 7358993341780611411) + buf_set_u64(buf, 8, 14390908035101295) in
+  let ok0 = emr_is_sqlite3(buf, 16 + (_m0 & 0)) in
   let _b0 = emr_sb(buf, 0, 88) in
   let bad0 = emr_is_sqlite3(buf, 16 + (_b0 & 0)) in
   (ok0 == 1 && bad0 == 0) ? (
