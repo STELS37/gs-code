@@ -85,13 +85,16 @@ fn dlkp(dd:int,cid:int)->int=let o=(cid&255)*24 in w23_gs_mcp_v2_wal_sched_gate_
 /// Implements dsto.
 fn dsto(dd:int,cid:int,sq:int,res:int)->int=let o=(cid&255)*24 in (w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(dd,o,cid)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(dd,o+8,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(dd,o+16,res))&0;
 
+/// Writes exact byte count t from buffer b to fd, returning -1 on short write.
 effect(write) fn wall(fd:int,b:int,t:int)->int=let w=sys_write(fd,b,t) in w==t?t:(0-1);
+/// Reads and validates a framed MCP message up to mx payload bytes from fd.
 effect(read) fn rfrm(fd:int,b:int,mx:int)->int=let n=sys_read(fd,b,16+mx) in let l=vhdr(b,n,mx) in (l<0||n!=16+l)?(0-1):n;
 
 /// Implements cres.
 fn cres(b:int,n:int,eop:int,ecid:int)->int=
   n!=32?(0-1):(let fl=g16(b,12) in (g16(b,4)==eop&&g16(b,6)==16&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(b,8)==ecid&&(fl==1||fl==3))?1:(0-1));
 
+/// Reads monotonic clock time in microseconds via clock_gettime.
 effect(time) fn nowu(ts:int)->int=let _r=sys_clock_gettime(1,ts) in w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ts,0)*1000000+(w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ts,8)/1000)+(_r&0);
 
 /// Implements bubi.
@@ -103,10 +106,12 @@ fn sstp(i:int,acc:int,arr:int)->int=acc+(iterate(bubi,127,0,arr)&0);
 /// Implements slat.
 fn slat(arr:int,n:int)->int=arr+(iterate(sstp,n,0,arr)&0);
 
+/// Sends one framed MCP request packet with correlation id cid over client fd.
 effect(write) fn snd1(cfd:int,tx:int,cid:int)->int=
   let op=(cid%5)+1 in let _p=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(tx,16,cid+500) in
   let fl=enc(tx+(_p&0),op,8,cid,0,8) in wall(cfd,tx,fl)==fl?1:0;
 
+/// Handles one server-side MCP WAL scheduler request frame and writes reply.
 effect(read,write) fn srv1(sfd:int,rx:int,hs:int,wal:int,dd:int,sc:int)->int=
   let n=rfrm(sfd,rx,256) in n!=24?0:
   (let op=g16(rx,4) in let cid=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g32(rx,8) in let arg=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(rx,16) in
@@ -119,10 +124,12 @@ effect(read,write) fn srv1(sfd:int,rx:int,hs:int,wal:int,dd:int,sc:int)->int=
      let _p=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rx+(_u&0),16,res)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(rx,24,sq) in
      let fl=enc(rx+(_p&0),op,16,cid,1,8) in wall(sfd,rx,fl)==fl?1:0)));
 
+/// Receives and validates one MCP response frame matching correlation id cid.
 effect(read) fn rcv1(cfd:int,tx:int,cid:int)->int=
   let op=(cid%5)+1 in let n=rfrm(cfd,tx,256) in
   (cres(tx,n,op,cid)==1&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(tx,16)==disp(op,cid+500)&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(tx,24)==cid)?1:0;
 
+/// Executes one benchmark request/response cycle and updates latency accumulators.
 effect(read,write,time) fn bstep(bi_r:int,acc:int,ctx:int)->int=
   let cfd=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,0) in let sfd=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,8) in let tx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,16) in let rx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,24) in
   let ts=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,32) in let lats=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,40) in let bi=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,48) in let pok=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,56) in
@@ -140,7 +147,9 @@ effect(read,write,time) fn bstep(bi_r:int,acc:int,ctx:int)->int=
   let _u=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(lats,(bi&127)*8,dt>=0?dt:0)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(ctx,56,pok+ok4) in
   pok+ok4+(_u&0);
 
+/// Returns ASCII decimal digit character at divisor dv for integer formatting.
 effect(pure) fn ddg(v:int,dv:int)->int=48+((v/dv)%10);
+/// Formats integer v as decimal ASCII digits into buffer b at offset o.
 effect(pure) fn dec(b:int,o:int,v:int)->int=
   v<10?(o+1+(s1(b,o,ddg(v,1))&0)):
   (v<100?(o+2+((s1(b,o,ddg(v,10))+s1(b,o+1,ddg(v,1)))&0)):
@@ -149,6 +158,7 @@ effect(pure) fn dec(b:int,o:int,v:int)->int=
   (v<100000?(o+5+((s1(b,o,ddg(v,10000))+s1(b,o+1,ddg(v,1000))+s1(b,o+2,ddg(v,100))+s1(b,o+3,ddg(v,10))+s1(b,o+4,ddg(v,1)))&0)):
   (o+6+((s1(b,o,ddg(v,100000))+s1(b,o+1,ddg(v,10000))+s1(b,o+2,ddg(v,1000))+s1(b,o+3,ddg(v,100))+s1(b,o+4,ddg(v,10))+s1(b,o+5,ddg(v,1)))&0))))));
 
+/// Emits structured summary line with throughput, replay, latency, and fault metrics.
 effect(write) fn emit(out:int,okc:int,seq:int,rpl:int,p50:int,p95:int,p99:int,mx:int,dup:int,neg:int,fdl:int,ps:int)->int=
   let _0=s1(out,0,77)+s1(out,1,67)+s1(out,2,80)+s1(out,3,95)+s1(out,4,86)+s1(out,5,50)+s1(out,6,95)+s1(out,7,87)+s1(out,8,65)+s1(out,9,76)+s1(out,10,61) in
   let _s=ps==1?(s1(out,11,80)+s1(out,12,65)+s1(out,13,83)+s1(out,14,83)):(s1(out,11,70)+s1(out,12,65)+s1(out,13,73)+s1(out,14,76)) in
@@ -181,10 +191,12 @@ fn sdec(sb:int,rs:int)->int=
 
 /// Implements sp hx.
 fn sp_hx(n:int)->int=n<10?48+n:87+n;
+/// Builds runtime Unix socket path string in buffer b.
 effect(proc, fs_rw) fn spath(b:int)->int=
   let pd=sys_getpid()&65535 in
   (s1(b,0,47)+s1(b,1,116)+s1(b,2,109)+s1(b,3,112)+s1(b,4,47)+s1(b,5,103)+s1(b,6,115)+s1(b,7,95)+s1(b,8,109)+s1(b,9,sp_hx((pd>>12)&15))+s1(b,10,sp_hx((pd>>8)&15))+s1(b,11,sp_hx((pd>>4)&15))+s1(b,12,sp_hx(pd&15))+s1(b,13,46)+s1(b,14,115)+s1(b,15,110)+s1(b,16,112)+s1(b,17,0))&0;
 
+/// Snapshots runtime WAL scheduler state and counters for verification.
 effect(openat, read, write, close, proc) fn snap_rt(m:int,hs:int,rs:int)->int=
   let pb=m+12800 in let sb=m+13056 in let rb=m+13312 in
   let _p=spath(pb)+senc(sb,hs) in
@@ -555,6 +567,7 @@ fn rcatch(wal:int,lr:int,ld:int,ep:int,key:int,tag:int,aep:int,akey:int)->int=
    (let _w=w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(lr,0,sq)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(lr,op*8,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr,op*8)+1)+w23_gs_mcp_v2_wal_sched_gate_0bbe99_p64(lr,48,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr,48)*31+res+sq) in
     (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr+(_w&0),0)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,0)&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(lr,48)==w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ld,48))?1:(0-1)):(0-1));
 
+/// Executes one scheduler replay/recovery step across queued WAL records.
 effect(read, write, proc) fn skstep(i_r:int,acc:int,ctx:int)->int=
   let sv=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,8) in let cb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,0) in let tx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,16) in let rx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,24) in
   let ld=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,64) in let wal=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,80) in let dd=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,88) in let sc=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,96) in
@@ -579,6 +592,7 @@ fn crpl(ctx:int,hs:int,sb:int,db:int)->int=
   let _i=iterate(wrpl,512,0,ctx+(_w&0)) in
   (w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx+(_i&0),112)==512&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs+(_i&0),0)==sb&&w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(hs+(_i&0),48)==db&&db!=0)?1:0;
 
+/// Runs negative protocol and malformed-frame rejection checks against the gate.
 effect(read,write) fn negs(nb:int,sc:int,wal:int,ctx:int,csb:int)->int=
   let cb=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,0) in let sv=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,8) in let rx=w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(ctx,24) in
   let n1=vhdr(nb,12,256)==(0-1)?1:0 in
@@ -592,6 +606,7 @@ effect(read,write) fn negs(nb:int,sc:int,wal:int,ctx:int,csb:int)->int=
   let n7=(r7==f7&&cres(rx,r7,3,42)==(0-1))?1:0 in
   n1+n2+n3+n4+n5+n6+n7;
 
+/// Executes Phase B live socket, WAL replay, and latency gate workflow.
 effect(net_tcp, net_udp, openat, read, write, close, time, mmap, proc) fn run_phase_b(m:int,ctx:int,wal:int,al:int,ca:int,cb:int)->int=
   let sv2=sys_socket(1,2,0) in let b2=sv2>=0?sys_bind(sv2,m+14336,al):(0-1) in
   let cb2=b2==0?sys_connect(cb,m+14336,al):(0-1) in
@@ -627,6 +642,7 @@ effect(net_tcp, net_udp, openat, read, write, close, time, mmap, proc) fn run_ph
   let _e=emit(m+3584,okc,sqn,rpl,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,80),w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,88),p99,w23_gs_mcp_v2_wal_sched_gate_0bbe99_g64(m+61440,104),dup,ng,fdl,ps) in
   (ps==1?0:1)+((_e+_cp)&0);
 
+/// CLI entry point running MCP v2 WAL scheduler gate checks end to end.
 effect(net_tcp, net_udp, openat, read, write, close, time, mmap, exit_group, proc) fn main(x:int)->int=
   let m=sys_mmap_rw(65536) in
   let al=bsa(m,115) in let _a=bsa(m+128,97)+bsa(m+256,98)+bsa(m+14336,114) in

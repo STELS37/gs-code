@@ -1,11 +1,15 @@
 // benchmarks/agentic-arena/gs_m52_chaos_harness.gs
 // Pure-GS Zero-Libc Mission 5.2 Blind Agent Arena & 1,000-Agent Chaos Harness Gate
 // (DET=2/2, zero_libc=1)
+/// Reads an unsigned byte at offset off from buffer p.
 fn w31_m52_chaos__1_ub(p:int, off:int) -> int = buf_byte(p, off) & 255;
+/// Writes byte v into buffer p at offset off.
 fn w31_m52_chaos__1_wr_b(p:int, off:int, v:int) -> int =
   let r = buf_set_byte(p, off, v & 255) in (r >= 0) ? p : p;
 
+/// Returns 1 when byte c is an ASCII decimal digit '0'..'9'.
 fn d_is(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+/// Parses a 4-digit unsigned decimal integer from buffer p.
 fn parse_u4(p:int) -> int =
   let c0 = w31_m52_chaos__1_ub(p, 0) in d_is(c0) == 0 ? 0 :
   let v0 = c0 - 48 in
@@ -16,25 +20,30 @@ fn parse_u4(p:int) -> int =
   let c3 = w31_m52_chaos__1_ub(p, 3) in d_is(c3) == 0 ? v2 :
   v2 * 10 + (c3 - 48);
 
+/// Evaluates latency SLA thresholds against p95, warm, and CPU milliseconds.
 fn eval_lat(p95_ms:int, warm_ms:int, cpu_ms:int) -> int =
   p95_ms > 250 ? 11 :
   warm_ms > 50 ? 12 :
   cpu_ms > 15 ? 13 : 0;
 
+/// Evaluates quality SLA thresholds against retry bps, false calls, and speculative tokens.
 fn eval_qual(retry_bps:int, false_c:int, spec_tok:int) -> int =
   retry_bps > 500 ? 14 :
   false_c != 0 ? 15 :
   spec_tok >= 2000 ? 16 : 0;
 
+/// Packs retry bps, false call count, and speculative token count into one integer.
 fn pack_q(retry_bps:int, false_c:int, spec_tok:int) -> int =
   (retry_bps & 65535) | ((false_c & 255) << 16) | ((spec_tok & 65535) << 24);
 
+/// Combines latency and quality SLA evaluations for a packed chaos run result.
 fn eval_all(p95_ms:int, warm_ms:int, cpu_ms:int, packed_q:int) -> int =
   let e1 = eval_lat(p95_ms, warm_ms, cpu_ms) in
   e1 != 0 ? e1 :
   eval_qual(packed_q & 65535, (packed_q >> 16) & 255, (packed_q >> 24) & 65535);
 
 effect(write)
+/// Writes the OK result banner into output buffer outb.
 fn w23_gs_m52_chaos_harness_5c2a20_emit_ok(outb:int) -> int =
   let p0 = w31_m52_chaos__1_wr_b(outb, 0, 71) in let p1 = w31_m52_chaos__1_wr_b(p0, 1, 83) in
   let p2 = w31_m52_chaos__1_wr_b(p1, 2, 95) in let p3 = w31_m52_chaos__1_wr_b(p2, 3, 77) in
@@ -44,6 +53,7 @@ fn w23_gs_m52_chaos_harness_5c2a20_emit_ok(outb:int) -> int =
   sys_write(1, p9, 10);
 
 effect(write)
+/// Writes the selftest OK banner into output buffer outb.
 fn w23_gs_m52_chaos_harness_5c2a20_emit_st_ok(outb:int) -> int =
   let p0 = w31_m52_chaos__1_wr_b(outb, 0, 71) in let p1 = w31_m52_chaos__1_wr_b(p0, 1, 83) in
   let p2 = w31_m52_chaos__1_wr_b(p1, 2, 95) in let p3 = w31_m52_chaos__1_wr_b(p2, 3, 77) in
@@ -57,6 +67,7 @@ fn w23_gs_m52_chaos_harness_5c2a20_emit_st_ok(outb:int) -> int =
   sys_write(1, pg, 17);
 
 effect(write)
+/// Runs M52 chaos harness parser and SLA evaluator self-tests.
 fn w31_m52_chaos__1_run_selftest(ws:int) -> int =
   eval_all(180, 24, 9, pack_q(120, 0, 1450)) != 0 ? 21 :
   eval_all(180, 24, 9, pack_q(120, 0, 2000)) != 16 ? 22 :
@@ -67,6 +78,7 @@ fn w31_m52_chaos__1_run_selftest(ws:int) -> int =
   (let e = w23_gs_m52_chaos_harness_5c2a20_emit_st_ok(ws) in (e >= 0 ? 0 : 0));
 
 effect(openat, read, close, mmap, write)
+/// CLI entry point running M52 chaos harness evaluation or self-tests.
 fn main() -> int =
   let ws = sys_mmap_rw(4096) in
   let argc = cli_argc() in

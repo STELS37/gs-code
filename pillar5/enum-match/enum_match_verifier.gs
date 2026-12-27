@@ -18,19 +18,23 @@
 //   mode=6: +0 B lowered exhaustive match with wildcard default_val
 //   mode=7: count of missing variants (0 if wildcard present)
 
+/// Returns bitmask with the lowest n enum variant bits set.
 fn w23_enum_match_verifier_da7922_full_mask(n:int) -> int = (1 << n) - 1;
 
+/// Checks whether enum match parameters violate variant count, duplicate, or bounds rules.
 fn invalid_enum(n:int, covered:int, dup:int, oob:int, wild:int) -> int =
   (n < 1 || n > 30 || covered < 0 || covered >= 1073741824
    || dup < 0 || dup >= 1073741824
    || oob < 0 || oob >= 1073741824
    || (wild != 0 && wild != 1)) ? 1 : 0;
 
+/// Computes bitmask of uncovered enum variants when no wildcard arm is present.
 fn missing_mask(n:int, covered:int, wild:int) -> int =
   wild != 0 ? 0 :
   let all = w23_enum_match_verifier_da7922_full_mask(n) in
   all & (all ^ (covered & all));
 
+/// Counts set bits in the lower 15-bit half of a 30-bit integer.
 fn popcount30_lo(x:int) -> int =
   ((x & 1) != 0 ? 1 : 0) + ((x & 2) != 0 ? 1 : 0) + ((x & 4) != 0 ? 1 : 0) +
   ((x & 8) != 0 ? 1 : 0) + ((x & 16) != 0 ? 1 : 0) + ((x & 32) != 0 ? 1 : 0) +
@@ -38,9 +42,11 @@ fn popcount30_lo(x:int) -> int =
   ((x & 512) != 0 ? 1 : 0) + ((x & 1024) != 0 ? 1 : 0) + ((x & 2048) != 0 ? 1 : 0) +
   ((x & 4096) != 0 ? 1 : 0) + ((x & 8192) != 0 ? 1 : 0) + ((x & 16384) != 0 ? 1 : 0);
 
+/// Counts total set bits across a 30-bit variant bitmask.
 fn popcount30(x:int) -> int =
   popcount30_lo(x & 32767) + popcount30_lo((x >> 15) & 32767);
 
+/// Verifies enum match exhaustiveness, duplicate freedom, and bounds invariants.
 fn check_match(n:int, covered:int, dup:int, oob:int, wild:int) -> int =
   invalid_enum(n, covered, dup, oob, wild) != 0 ? 20 :
   let all = w23_enum_match_verifier_da7922_full_mask(n),
@@ -50,17 +56,20 @@ fn check_match(n:int, covered:int, dup:int, oob:int, wild:int) -> int =
   ((wild == 0 && (covered & all) != all) ? 21 :
   ((wild != 0 && (covered & all) == all) ? 24 : 0))));
 
+/// Checks whether enum discriminant tag lies within valid range 0..n-1.
 fn check_tag(n:int, tag:int) -> int =
   (n < 1 || n > 30) ? 20 :
   ((tag < 0 || tag >= n) ? 23 : 0);
 
 // Lowered enum Region { RU = 0, EU = 1, US = 2 }
+/// Maps region enum tag to its deterministic priority score.
 fn match_region_priority(tag:int) -> int =
   tag == 0 ? 100 :
   (tag == 1 ? 200 :
   (tag == 2 ? 300 : 23));
 
 // Lowered enum Transport { Direct = 0, Relay = 1, Quic = 2, Bypass = 3 }
+/// Maps transport enum tag to its baseline routing score.
 fn match_transport_score(tag:int) -> int =
   tag == 0 ? 10 :
   (tag == 1 ? 20 :
@@ -68,10 +77,12 @@ fn match_transport_score(tag:int) -> int =
   (tag == 3 ? 40 : 23)));
 
 // Lowered exhaustive match with wildcard default
+/// Maps transport enum tag to routing score with wildcard default fallback.
 fn match_transport_wild(tag:int, default_val:int) -> int =
   tag == 0 ? 10 :
   (tag == 3 ? 40 : default_val);
 
+/// Runs built-in self-tests for enum match exhaustiveness and tag dispatch.
 fn w23_enum_match_verifier_da7922_selftest() -> int =
   // 1. Region (n=3: RU=0, EU=1, US=2) full match -> 0
   (check_match(3, 7, 0, 0, 0) != 0 ? 10 :
@@ -109,6 +120,7 @@ fn w23_enum_match_verifier_da7922_selftest() -> int =
   (match_transport_score(3) != 40 ? 10 :
   (match_transport_wild(2, 99) != 99 ? 10 : 0))))))))))))))))))))));
 
+/// CLI entry point dispatching enum match self-test, check, or scoring modes.
 fn main(mode:int, n_variants:int, covered:int, dup:int, oob:int, wild:int, tag:int, default_val:int) -> int =
   mode == 0 ? w23_enum_match_verifier_da7922_selftest() :
   (mode == 1 ? check_match(n_variants, covered, dup, oob, wild) :

@@ -4,11 +4,13 @@ import "fleet_watchdog_helpers.gs"
 // from /proc/self/environ, and execve()s ./externals/node24/bin/node ./bin/RunnerService.js.
 import "std/slice.gs"
 
+/// Writes byte v into buffer dst at offset off.
 effect(mmap) fn ar_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
 
 
 
+/// Checks whether buffer at offset off begins with the PATH= prefix.
 effect(mmap) fn ar_is_path_eq(p:int, off:int) -> int =
   (buf_byte(p, off) & 255) == 80 &&
   (buf_byte(p, off + 1) & 255) == 65 &&
@@ -16,16 +18,19 @@ effect(mmap) fn ar_is_path_eq(p:int, off:int) -> int =
   (buf_byte(p, off + 3) & 255) == 72 &&
   (buf_byte(p, off + 4) & 255) == 61 ? 1 : 0;
 
+/// Strips trailing whitespace or newline byte at the end of buffer.
 effect(mmap) fn ar_trim_step(len:int, i:int, buf:int) -> int =
   len <= 0 ? 0 : (
     let c = buf_byte(buf, len - 1) & 255 in
     c == 10 || c == 13 ? len - 1 : len
   );
 
+/// Computes trimmed byte length for up to 16 trailing control characters.
 effect(mmap) fn ar_trim_len(buf:int, n:int) -> int = n <= 0 ? 0 : iterate(ar_trim_step, 16, n, buf);
 
 
 // acc packs: bits 0..31 = pos in eraw, bits 32..47 = cnt in envp, bit 48 = replaced flag
+/// Scans one environment entry to locate or preserve PATH configuration.
 effect(mmap) fn ar_env_scan_step(acc:int, i:int, cfg:int) -> int =
   let raw = fw_get64(cfg, 0) in
   let elen = fw_get64(cfg, 8) in
@@ -44,14 +49,17 @@ effect(mmap) fn ar_env_scan_step(acc:int, i:int, cfg:int) -> int =
     (nrep << 48) | ((cnt + 1) << 32) | (nul + 1)
   );
 
+/// Writes the .path config filename literal into buffer d.
 effect(mmap) fn ar_w_dotpath(d:int) -> int = (ar_sb(d,0,46) + ar_sb(d,1,112) + ar_sb(d,2,97) + ar_sb(d,3,116) + ar_sb(d,4,104) + ar_sb(d,5,0)) & 0;
 
+/// Writes the runner entrypoint path literal into buffer d.
 effect(mmap) fn ar_w_ep(d:int) -> int =
   let c0 = buf_set_u64(d, 0, 7310238724270485551) in
   let c1 = buf_set_u64(d, 8, 8244250809394488940) in
   let c2 = ar_sb(d,16,111) + ar_sb(d,17,110) + ar_sb(d,18,0) in
   (c0 + c1 + c2) & 0;
 
+/// Writes the node executable path literal into buffer d.
 effect(mmap) fn ar_w_node(d:int) -> int =
   let c0 = buf_set_u64(d, 0, 7958535042427596590) in
   let c1 = buf_set_u64(d, 8, 7306087014534966369) in
@@ -59,14 +67,17 @@ effect(mmap) fn ar_w_node(d:int) -> int =
   let c3 = ar_sb(d,24,111) + ar_sb(d,25,100) + ar_sb(d,26,101) + ar_sb(d,27,0) in
   (c0 + c1 + c2 + c3) & 0;
 
+/// Writes the runner script path literal into buffer d.
 effect(mmap) fn ar_w_script(d:int) -> int =
   let c0 = buf_set_u64(d, 0, 8453871601788792622) in
   let c1 = buf_set_u64(d, 8, 8534995652896452206) in
   let c2 = ar_sb(d,16,105) + ar_sb(d,17,99) + ar_sb(d,18,101) + ar_sb(d,19,46) + ar_sb(d,20,106) + ar_sb(d,21,115) + ar_sb(d,22,0) in
   (c0 + c1 + c2) & 0;
 
+/// Writes the PATH= environment key prefix into buffer d.
 effect(mmap) fn ar_w_path_prefix(d:int) -> int = (ar_sb(d,0,80) + ar_sb(d,1,65) + ar_sb(d,2,84) + ar_sb(d,3,72) + ar_sb(d,4,61)) & 0;
 
+/// Runs self-test checks on runner wrapper path and environment helpers.
 effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_run_selftest(mem:int) -> int =
   let b = mem + 256 in
   let w0 = ar_sb(b,0,47) + ar_sb(b,1,98) + ar_sb(b,2,105) + ar_sb(b,3,110) + ar_sb(b,4,13) + ar_sb(b,5,10) in
@@ -79,6 +90,7 @@ effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_
     sys_exit(ow == 37 ? 0 : 16)
   );
 
+/// Prepares sanitized environment and invokes execve for the Actions runner.
 effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_run_exec(mem:int, cfg:int) -> int =
   let dp = mem + 256 in
   let ep = mem + 320 in
@@ -124,6 +136,7 @@ effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn ar_
   let ew = sys_write(2, "actions_runner_wrapper: execve node failed\n", 43) in
   sys_exit(ex != 0 ? 127 + (ew & 0) : 0);
 
+/// CLI entry point dispatching self-test or wrapped Actions runner execution.
 effect(mmap, openat, read, write, close, fs_ro, proc, execve, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(65536) in
   let cfg = mem in
