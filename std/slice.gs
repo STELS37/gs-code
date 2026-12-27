@@ -1044,3 +1044,10 @@ fn bslice_run_ctx_full(ctx:int) -> int =
     let u = bslice_put_u64_le(ctx, 96, n) + bslice_put_u64_le(ctx, 104, rc) in
     rc + u * 0
   );
+
+/// Prepares argv=[/bin/sh, -c, cmd, NULL] inside execution context ctx and runs bslice_run_ctx_simple.
+fn bslice_run_sh_simple(ctx:int, cmd:int) -> int =
+  let pool = bslice_get_u64_le(ctx, 0) in
+  let argv = bslice_get_u64_le(ctx, 32) in
+  let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
+  bslice_run_ctx_simple(ctx + ua * 0);

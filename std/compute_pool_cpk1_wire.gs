@@ -904,3 +904,10 @@ fn cw_fnv_ctx_step(acc:int, i:int, ctx:int) -> int =
   let p = k_get_u64_le(ctx, 0) in
   let off = k_get_u32_le(ctx, 8) in
   ((acc ^ kb(p, off + i)) * 16777619) & 4294967295;
+
+/// Computes 40-byte FNV-1a 32-bit hash over buf[off..off+len] using scratch context ctx.
+fn cw_fnv_buf_40(buf:int, off:int, len:int, ctx:int) -> int =
+  let _0 = k_put_u64_le(ctx, 0, buf) in
+  let _1 = k_put_u32_le(ctx, 8, len) in
+  let _2 = k_put_u32_le(ctx, 12, off) in
+  iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);

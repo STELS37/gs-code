@@ -14,12 +14,6 @@ import "std/arena.gs"
 effect(mmap)
 
 effect(mmap)
-fn ccw_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u64_le(ctx, 0, buf) in
-  let _1 = k_put_u32_le(ctx, 8, len) in
-  let _2 = k_put_u32_le(ctx, 12, off) in
-  iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
-
 fn ccw_gen_key(gen:int) -> int = cw_fnv_u32(2166136261, gen ^ 2654435761);
 
 fn ccw_sign_receipt(gen:int, prev_r:int, task_h:int, wid:int, delta_h:int, lease_id:int) -> int =
@@ -90,7 +84,7 @@ fn ccw_wal_append_out(wal:int, off:int, seq:int, prev_r:int, task_h:int, delta_h
   let _7 = k_put_u32_le(wal, off + 28, mac) in
   let _8 = k_put_u32_le(wal, off + 32, nroot) in
   let _9 = k_put_u32_le(wal, off + 36, lid) in
-  let crc = ccw_fnv_buf(wal, off, 40, fctx) in
+  let crc = cw_fnv_buf_40(wal, off, 40, fctx) in
   let _10 = k_put_u32_le(wal, off + 40, crc) in
   let _11 = k_put_u32_le(wal, off + 44, 0) in
   off + 48 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
@@ -114,7 +108,7 @@ fn ccw_wal_replay_step(count:int, i:int, rctx:int) -> int =
   let rec_root = k_get_u32_le(wal, off + 32) in
   let rec_lid = k_get_u32_le(wal, off + 36) in
   let rec_crc = k_get_u32_le(wal, off + 40) in
-  let exp_crc = ccw_fnv_buf(wal, off, 40, fctx) in
+  let exp_crc = cw_fnv_buf_40(wal, off, 40, fctx) in
   let exp_root = cw_merkle_next(rec_prev, mac) in
   (magic != 1129337431 || rec_crc != exp_crc || rec_prev != prev_root || rec_root != exp_root) ?
     let _e = k_put_u32_le(rctx, 24, 2) in

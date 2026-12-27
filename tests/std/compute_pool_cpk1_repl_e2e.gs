@@ -14,12 +14,6 @@ import "std/arena.gs"
 effect(mmap)
 
 effect(mmap)
-fn cr_fnv_buf(buf:int, off:int, len:int, ctx:int) -> int =
-  let _0 = k_put_u64_le(ctx, 0, buf) in
-  let _1 = k_put_u32_le(ctx, 8, len) in
-  let _2 = k_put_u32_le(ctx, 12, off) in
-  iterate(cw_fnv_buf_step, 40, 2166136261, ctx) + ((_0 + _1 + _2) & 0);
-
 fn cr_epoch_key(epoch:int, gen:int) -> int =
   cw_fnv_u32(cw_fnv_u32(2166136261, epoch ^ 1640531527), gen ^ 2654435761);
 
@@ -45,7 +39,7 @@ fn cr_wal_append(wal:int, off:int, seq:int, prev_r:int, task_h:int, wid:int, epo
   let _7 = k_put_u32_le(wal, off + 28, mac) in
   let _8 = k_put_u32_le(wal, off + 32, nroot) in
   let _9 = k_put_u32_le(wal, off + 36, lid) in
-  let crc = cr_fnv_buf(wal, off, 40, fctx) in
+  let crc = cw_fnv_buf_40(wal, off, 40, fctx) in
   let _10 = k_put_u32_le(wal, off + 40, crc) in
   let _11 = k_put_u32_le(wal, off + 44, 0) in
   nroot + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
@@ -60,7 +54,7 @@ fn cr_ckpt_write(buf:int, last_seq:int, root:int, cur_ep:int, min_gen:int, fctx:
   let _5 = k_put_u32_le(buf, 20, min_gen) in
   let _6 = k_put_u32_le(buf, 24, 1) in
   let _7 = k_put_u32_le(buf, 28, 40) in
-  let crc = cr_fnv_buf(buf, 0, 32, fctx) in
+  let crc = cw_fnv_buf_40(buf, 0, 32, fctx) in
   let _8 = k_put_u32_le(buf, 32, crc) in
   let _9 = k_put_u32_le(buf, 36, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
@@ -103,7 +97,7 @@ fn cr_tail_step(count:int, i:int, rctx:int) -> int =
   let rec_root = k_get_u32_le(buf, off + 32) in
   let lid = k_get_u32_le(buf, off + 36) in
   let rec_crc = k_get_u32_le(buf, off + 40) in
-  let exp_crc = cr_fnv_buf(buf, off, 40, fctx) in
+  let exp_crc = cw_fnv_buf_40(buf, off, 40, fctx) in
   let exp_mac = cr_sign(ep, gen, rec_prev, task_h, wid, lid) in
   let exp_root = cw_merkle_next(rec_prev, mac) in
   (magic != 1129337431 || rec_crc != exp_crc || mac != exp_mac || rec_prev != prev_root || rec_root != exp_root) ?
@@ -124,7 +118,7 @@ fn cr_verify_cpk1(buf:int, sz:int, rctx:int, fctx:int) -> int =
   let magic = k_get_u32_le(buf, 0) in
   let root = k_get_u32_le(buf, 8) in
   let rec_crc = k_get_u32_le(buf, 32) in
-  let exp_crc = cr_fnv_buf(buf, 0, 32, fctx) in
+  let exp_crc = cw_fnv_buf_40(buf, 0, 32, fctx) in
   (magic != 1129335601 || rec_crc != exp_crc) ?
     let _e = k_put_u32_le(rctx, 24, 4) in
     0 + ((_0 + _1 + _2 + _e) & 0) :

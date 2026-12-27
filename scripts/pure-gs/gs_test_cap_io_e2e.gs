@@ -22,12 +22,6 @@ fn w21_4ae60d_has_tok(ctx:int, tok:int, tlen:int) -> int =
   bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
 
 effect(fs_ro, proc, mmap)
-/// Runs shell command cmd inside execution context ctx.
-fn w21_4ae60d_run_sh(ctx:int, cmd:int) -> int =
-  let pool = bslice_get_u64_le(ctx, 0) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
-  bslice_run_ctx_simple(ctx + ua * 0);
 /// Stores byte value v at offset off inside static test pool buffer p.
 fn w21_4ae60d_set_b(p:int, off:int, v:int) -> int = buf_set_byte(p, off, v);
 /// Initializes embedded capability I/O script pool chunk 0 in buffer p.
@@ -180,7 +174,7 @@ fn main(argc_dummy:int) -> int =
   let out_b = mem + 20480 in
   let uc = bslice_put_u64_le(ctx, 0, pool) + bslice_put_u64_le(ctx, 8, st) + bslice_put_u64_le(ctx, 16, pfd) + bslice_put_u64_le(ctx, 24, wstat) + bslice_put_u64_le(ctx, 32, argv) + bslice_put_u64_le(ctx, 40, envp) + bslice_put_u64_le(ctx, 48, out_b) + bslice_put_u64_le(ctx, 56, 65536) in
   let ue = bslice_put_u64_le(envp, 0, pool + 13) + bslice_put_u64_le(envp, 8, 0) in
-  let rc = w21_4ae60d_run_sh(ctx + (uc + ue) * 0, pool + 79) in
+  let rc = bslice_run_sh_simple(ctx + (uc + ue) * 0, pool + 79) in
   let ok = w21_4ae60d_has_tok(ctx, pool + 1857, 12) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 1947 + (rc + ok) * 0, 1) :
   let w = bslice_emit_cstr(1, pool + 1870 + (rc + ok) * 0) in

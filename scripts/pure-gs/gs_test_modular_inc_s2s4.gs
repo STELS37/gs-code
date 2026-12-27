@@ -40,12 +40,6 @@ effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
 fn mis_has_tok(ctx:int, tok:int, tlen:int) -> int =
   bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
 
-/// Mis run sh (ctx, cmd) -> int.
-fn mis_run_sh(ctx:int, cmd:int) -> int =
-  let pool = bslice_get_u64_le(ctx, 0) in
-  let argv = bslice_get_u64_le(ctx, 32) in
-  let ua = bslice_put_u64_le(argv, 0, pool + 0) + bslice_put_u64_le(argv, 8, pool + 10) + bslice_put_u64_le(argv, 16, cmd) + bslice_put_u64_le(argv, 24, 0) in
-  bslice_run_ctx_simple(ctx + ua * 0);
 /// Mis init w 0 (p) -> int.
 fn mis_init_w_0(p:int) -> int = bslice_put_u32_le(p, 0, 1852400175) + bslice_put_u32_le(p, 4, 1935761967) + bslice_put_u32_le(p, 8, 1663893608) + bslice_put_u32_le(p, 12, 1413566464) + bslice_put_u32_le(p, 16, 1966030152) + bslice_put_u32_le(p, 20, 1815048819) + bslice_put_u32_le(p, 24, 1818321775) + bslice_put_u32_le(p, 28, 1768059695) + bslice_put_u32_le(p, 32, 1966029422) + bslice_put_u32_le(p, 36, 1815048819) + bslice_put_u32_le(p, 40, 1818321775) + bslice_put_u32_le(p, 44, 1852400175) + bslice_put_u32_le(p, 48, 1937059642) + bslice_put_u32_le(p, 52, 1651715954) + bslice_put_u32_le(p, 56, 792358505) + bslice_put_u32_le(p, 60, 796029813);
 /// Mis init w 1 (p) -> int.
@@ -397,7 +391,7 @@ fn main(argc_dummy:int) -> int =
   let out_b = mem + 32768 in
   let uc = bslice_put_u64_le(ctx, 0, pool) + bslice_put_u64_le(ctx, 8, st) + bslice_put_u64_le(ctx, 16, pfd) + bslice_put_u64_le(ctx, 24, wstat) + bslice_put_u64_le(ctx, 32, argv) + bslice_put_u64_le(ctx, 40, envp) + bslice_put_u64_le(ctx, 48, out_b) + bslice_put_u64_le(ctx, 56, 65536) in
   let ue = bslice_put_u64_le(envp, 0, pool + 13) + bslice_put_u64_le(envp, 8, 0) in
-  let rc = mis_run_sh(ctx + (uc + ue) * 0, pool + 79) in
+  let rc = bslice_run_sh_simple(ctx + (uc + ue) * 0, pool + 79) in
   let ok = mis_has_tok(ctx, pool + 9890, 24) in
   let nout = bslice_get_u64_le(ctx, 96) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 9915 + (rc + ok + nout) * 0, 1) :
