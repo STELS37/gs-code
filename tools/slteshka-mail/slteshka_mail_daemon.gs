@@ -137,13 +137,13 @@ effect(mmap) fn md_find_eol_s(acc:int, i:int, ctx:int) -> int =
 // --- Prefix match helpers ---
 /// Returns 1 if path matches the health endpoint (`/actuator/health`).
 effect(mmap) fn md_eq_health(b:int, o:int, n:int) -> int =
-  (n == 16 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 97 && md_ub(b, o + 2) == 99 && md_ub(b, o + 3) == 116 && md_ub(b, o + 4) == 117 && md_ub(b, o + 5) == 97 && md_ub(b, o + 6) == 116 && md_ub(b, o + 7) == 111 && md_ub(b, o + 8) == 114 && md_ub(b, o + 9) == 47 && md_ub(b, o + 10) == 104 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 97 && md_ub(b, o + 13) == 108 && md_ub(b, o + 14) == 116 && md_ub(b, o + 15) == 104) ? 1 : 0;
+  (n == 16 && buf_u64(b, o) == 8031151192600174895 && md_ub(b, o + 8) == 114 && md_ub(b, o + 9) == 47 && md_ub(b, o + 10) == 104 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 97 && md_ub(b, o + 13) == 108 && md_ub(b, o + 14) == 116 && md_ub(b, o + 15) == 104) ? 1 : 0;
 
 // Normalize /api/v1/mail or /api/mail -> return offset after prefix, or -1
 /// Returns prefix length to strip if path starts with `/api/mail`.
 effect(mmap) fn md_strip_mail_prefix(b:int, o:int, n:int) -> int =
-  (n >= 12 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 97 && md_ub(b, o + 2) == 112 && md_ub(b, o + 3) == 105 && md_ub(b, o + 4) == 47 && md_ub(b, o + 5) == 118 && md_ub(b, o + 6) == 49 && md_ub(b, o + 7) == 47 && md_ub(b, o + 8) == 109 && md_ub(b, o + 9) == 97 && md_ub(b, o + 10) == 105 && md_ub(b, o + 11) == 108) ? 12 :
-  (n >= 9 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 97 && md_ub(b, o + 2) == 112 && md_ub(b, o + 3) == 105 && md_ub(b, o + 4) == 47 && md_ub(b, o + 5) == 109 && md_ub(b, o + 6) == 97 && md_ub(b, o + 7) == 105 && md_ub(b, o + 8) == 108) ? 9 : (0 - 1);
+  (n >= 12 && buf_u64(b, o) == 3400629139645948207 && md_ub(b, o + 8) == 109 && md_ub(b, o + 9) == 97 && md_ub(b, o + 10) == 105 && md_ub(b, o + 11) == 108) ? 12 :
+  (n >= 9 && buf_u64(b, o) == 7593470497123229999 && md_ub(b, o + 8) == 108) ? 9 : (0 - 1);
 
 /// Returns 1 if path matches `/status`.
 effect(mmap) fn md_match_status(b:int, o:int, n:int) -> int =
@@ -155,11 +155,11 @@ effect(mmap) fn md_match_admin(b:int, o:int, n:int) -> int =
 
 /// Returns 1 if path starts with `/internal`.
 effect(mmap) fn md_match_internal(b:int, o:int, n:int) -> int =
-  (n >= 9 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 105 && md_ub(b, o + 2) == 110 && md_ub(b, o + 3) == 116 && md_ub(b, o + 4) == 101 && md_ub(b, o + 5) == 114 && md_ub(b, o + 6) == 110 && md_ub(b, o + 7) == 97 && md_ub(b, o + 8) == 108) ? 1 : 0;
+  (n >= 9 && buf_u64(b, o) == 7020674649187838255 && md_ub(b, o + 8) == 108) ? 1 : 0;
 
 /// Returns 1 if path starts with `/deliverability`.
 effect(mmap) fn md_match_deliv(b:int, o:int, n:int) -> int =
-  (n >= 15 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 100 && md_ub(b, o + 2) == 101 && md_ub(b, o + 3) == 108 && md_ub(b, o + 4) == 105 && md_ub(b, o + 5) == 118 && md_ub(b, o + 6) == 101 && md_ub(b, o + 7) == 114 && md_ub(b, o + 8) == 97 && md_ub(b, o + 9) == 98 && md_ub(b, o + 10) == 105 && md_ub(b, o + 11) == 108 && md_ub(b, o + 12) == 105 && md_ub(b, o + 13) == 116 && md_ub(b, o + 14) == 121) ? 1 : 0;
+  (n >= 15 && buf_u64(b, o) == 8243124888133788719 && md_ub(b, o + 8) == 97 && md_ub(b, o + 9) == 98 && md_ub(b, o + 10) == 105 && md_ub(b, o + 11) == 108 && md_ub(b, o + 12) == 105 && md_ub(b, o + 13) == 116 && md_ub(b, o + 14) == 121) ? 1 : 0;
 
 /// Returns 1 if path starts with `/context`.
 effect(mmap) fn md_match_ctx(b:int, o:int, n:int) -> int =
@@ -167,14 +167,14 @@ effect(mmap) fn md_match_ctx(b:int, o:int, n:int) -> int =
 
 /// Returns 1 if path starts with `/context/admin`.
 effect(mmap) fn md_match_ctx_admin(b:int, o:int, n:int) -> int =
-  (n >= 14 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 99 && md_ub(b, o + 2) == 111 && md_ub(b, o + 3) == 110 && md_ub(b, o + 4) == 116 && md_ub(b, o + 5) == 101 && md_ub(b, o + 6) == 120 && md_ub(b, o + 7) == 116 && md_ub(b, o + 8) == 47 && md_ub(b, o + 9) == 97 && md_ub(b, o + 10) == 100 && md_ub(b, o + 11) == 109 && md_ub(b, o + 12) == 105 && md_ub(b, o + 13) == 110) ? 1 : 0;
+  (n >= 14 && buf_u64(b, o) == 8392569456348324655 && md_ub(b, o + 8) == 47 && md_ub(b, o + 9) == 97 && md_ub(b, o + 10) == 100 && md_ub(b, o + 11) == 109 && md_ub(b, o + 12) == 105 && md_ub(b, o + 13) == 110) ? 1 : 0;
 
 /// Returns 1 if path matches a public authenticated GET mailbox endpoint.
 effect(mmap) fn md_match_public_get(b:int, o:int, n:int) -> int =
-  (n == 10 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 109 && md_ub(b, o + 2) == 97 && md_ub(b, o + 3) == 105 && md_ub(b, o + 4) == 108 && md_ub(b, o + 5) == 98 && md_ub(b, o + 6) == 111 && md_ub(b, o + 7) == 120 && md_ub(b, o + 8) == 101 && md_ub(b, o + 9) == 115) ||
-  (n == 13 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 109 && md_ub(b, o + 2) == 121 && md_ub(b, o + 3) == 45 && md_ub(b, o + 4) == 109 && md_ub(b, o + 5) == 97 && md_ub(b, o + 6) == 105 && md_ub(b, o + 7) == 108 && md_ub(b, o + 8) == 98 && md_ub(b, o + 9) == 111 && md_ub(b, o + 10) == 120 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 115) ||
-  (n == 13 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 109 && md_ub(b, o + 2) == 101 && md_ub(b, o + 3) == 47 && md_ub(b, o + 4) == 109 && md_ub(b, o + 5) == 97 && md_ub(b, o + 6) == 105 && md_ub(b, o + 7) == 108 && md_ub(b, o + 8) == 98 && md_ub(b, o + 9) == 111 && md_ub(b, o + 10) == 120 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 115) ||
-  (n == 14 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 109 && md_ub(b, o + 2) == 101 && md_ub(b, o + 3) == 115 && md_ub(b, o + 4) == 115 && md_ub(b, o + 5) == 97 && md_ub(b, o + 6) == 103 && md_ub(b, o + 7) == 101 && md_ub(b, o + 8) == 115 && md_ub(b, o + 9) == 47 && md_ub(b, o + 10) == 112 && md_ub(b, o + 11) == 97 && md_ub(b, o + 12) == 103 && md_ub(b, o + 13) == 101) ||
+  (n == 10 && buf_u64(b, o) == 8678263224730217775 && md_ub(b, o + 8) == 101 && md_ub(b, o + 9) == 115) ||
+  (n == 13 && buf_u64(b, o) == 7811882150193098031 && md_ub(b, o + 8) == 98 && md_ub(b, o + 9) == 111 && md_ub(b, o + 10) == 120 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 115) ||
+  (n == 13 && buf_u64(b, o) == 7811882150225341743 && md_ub(b, o + 8) == 98 && md_ub(b, o + 9) == 111 && md_ub(b, o + 10) == 120 && md_ub(b, o + 11) == 101 && md_ub(b, o + 12) == 115) ||
+  (n == 14 && buf_u64(b, o) == 7306916068917079343 && md_ub(b, o + 8) == 115 && md_ub(b, o + 9) == 47 && md_ub(b, o + 10) == 112 && md_ub(b, o + 11) == 97 && md_ub(b, o + 12) == 103 && md_ub(b, o + 13) == 101) ||
   (n == 7 && md_ub(b, o + 0) == 47 && md_ub(b, o + 1) == 101 && md_ub(b, o + 2) == 118 && md_ub(b, o + 3) == 101 && md_ub(b, o + 4) == 110 && md_ub(b, o + 5) == 116 && md_ub(b, o + 6) == 115) ? 1 : 0;
 
 /// Maps a request path and HTTP method bitmask to a mail contract route ID.
@@ -191,26 +191,26 @@ effect(mmap) fn md_route_id(b:int, o:int, n:int, m:int) -> int =
       md_match_ctx_admin(b, so, sn) == 1 ? 34 :
       md_match_ctx(b, so, sn) == 1 ? 33 :
       md_match_public_get(b, so, sn) == 1 ? 2 :
-      (sn >= 10 && md_ub(b, so + 0) == 47 && md_ub(b, so + 1) == 109 && md_ub(b, so + 2) == 97 && md_ub(b, so + 3) == 105 && md_ub(b, so + 4) == 108 && md_ub(b, so + 5) == 98 && md_ub(b, so + 6) == 111 && md_ub(b, so + 7) == 120 && md_ub(b, so + 8) == 101 && md_ub(b, so + 9) == 115) ? (m == 2 ? 24 : 2) : 0
+      (sn >= 10 && buf_u64(b, so) == 8678263224730217775 && md_ub(b, so + 8) == 101 && md_ub(b, so + 9) == 115) ? (m == 2 ? 24 : 2) : 0
     )
   );
 
 // --- Header matchers ---
 /// Returns 1 if header line starts with `content-length:` (case-insensitive).
 effect(mmap) fn md_h_cl(b:int, o:int) -> int =
-  (md_lower(md_ub(b, o + 0)) == 99 && md_lower(md_ub(b, o + 1)) == 111 && md_lower(md_ub(b, o + 2)) == 110 && md_lower(md_ub(b, o + 3)) == 116 && md_lower(md_ub(b, o + 4)) == 101 && md_lower(md_ub(b, o + 5)) == 110 && md_lower(md_ub(b, o + 6)) == 116 && md_lower(md_ub(b, o + 7)) == 45 && md_lower(md_ub(b, o + 8)) == 108 && md_lower(md_ub(b, o + 9)) == 101 && md_lower(md_ub(b, o + 10)) == 110 && md_lower(md_ub(b, o + 11)) == 103 && md_lower(md_ub(b, o + 12)) == 116 && md_lower(md_ub(b, o + 13)) == 104 && md_lower(md_ub(b, o + 14)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 9042521604759584) == 3275364211029340003 && md_lower(md_ub(b, o + 8)) == 108 && md_lower(md_ub(b, o + 9)) == 101 && md_lower(md_ub(b, o + 10)) == 110 && md_lower(md_ub(b, o + 11)) == 103 && md_lower(md_ub(b, o + 12)) == 116 && md_lower(md_ub(b, o + 13)) == 104 && md_lower(md_ub(b, o + 14)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `transfer-encoding:` (case-insensitive).
 effect(mmap) fn md_h_te(b:int, o:int) -> int =
-  (md_lower(md_ub(b, o + 0)) == 116 && md_lower(md_ub(b, o + 1)) == 114 && md_lower(md_ub(b, o + 2)) == 97 && md_lower(md_ub(b, o + 3)) == 110 && md_lower(md_ub(b, o + 4)) == 115 && md_lower(md_ub(b, o + 5)) == 102 && md_lower(md_ub(b, o + 6)) == 101 && md_lower(md_ub(b, o + 7)) == 114 && md_lower(md_ub(b, o + 8)) == 45 && md_lower(md_ub(b, o + 9)) == 101 && md_lower(md_ub(b, o + 10)) == 110 && md_lower(md_ub(b, o + 11)) == 99 && md_lower(md_ub(b, o + 12)) == 111 && md_lower(md_ub(b, o + 13)) == 100 && md_lower(md_ub(b, o + 14)) == 105 && md_lower(md_ub(b, o + 15)) == 110 && md_lower(md_ub(b, o + 16)) == 103 && md_lower(md_ub(b, o + 17)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2314885530818453536) == 8243107338930713204 && (buf_u64(b, o + 8) | 2314885530818453504) == 7956000646299018541 && md_lower(md_ub(b, o + 16)) == 103 && md_lower(md_ub(b, o + 17)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `x-user-id:` (case-insensitive).
 effect(mmap) fn md_h_uid(b:int, o:int) -> int =
-  (md_lower(md_ub(b, o + 0)) == 120 && md_lower(md_ub(b, o + 1)) == 45 && md_lower(md_ub(b, o + 2)) == 117 && md_lower(md_ub(b, o + 3)) == 115 && md_lower(md_ub(b, o + 4)) == 101 && md_lower(md_ub(b, o + 5)) == 114 && md_lower(md_ub(b, o + 6)) == 45 && md_lower(md_ub(b, o + 7)) == 105 && md_lower(md_ub(b, o + 8)) == 100 && md_lower(md_ub(b, o + 9)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2305878331563704352) == 7578839527988735352 && md_lower(md_ub(b, o + 8)) == 100 && md_lower(md_ub(b, o + 9)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `x-user-role:` (case-insensitive).
 effect(mmap) fn md_h_role(b:int, o:int) -> int =
-  (md_lower(md_ub(b, o + 0)) == 120 && md_lower(md_ub(b, o + 1)) == 45 && md_lower(md_ub(b, o + 2)) == 117 && md_lower(md_ub(b, o + 3)) == 115 && md_lower(md_ub(b, o + 4)) == 101 && md_lower(md_ub(b, o + 5)) == 114 && md_lower(md_ub(b, o + 6)) == 45 && md_lower(md_ub(b, o + 7)) == 114 && md_lower(md_ub(b, o + 8)) == 111 && md_lower(md_ub(b, o + 9)) == 108 && md_lower(md_ub(b, o + 10)) == 101 && md_lower(md_ub(b, o + 11)) == 115 && md_lower(md_ub(b, o + 12)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2305878331563704352) == 8227357874330086776 && md_lower(md_ub(b, o + 8)) == 111 && md_lower(md_ub(b, o + 9)) == 108 && md_lower(md_ub(b, o + 10)) == 101 && md_lower(md_ub(b, o + 11)) == 115 && md_lower(md_ub(b, o + 12)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `x-internal:` (case-insensitive).
 effect(mmap) fn md_h_int(b:int, o:int) -> int =
-  (md_lower(md_ub(b, o + 0)) == 120 && md_lower(md_ub(b, o + 1)) == 45 && md_lower(md_ub(b, o + 2)) == 105 && md_lower(md_ub(b, o + 3)) == 110 && md_lower(md_ub(b, o + 4)) == 116 && md_lower(md_ub(b, o + 5)) == 101 && md_lower(md_ub(b, o + 6)) == 114 && md_lower(md_ub(b, o + 7)) == 110 && md_lower(md_ub(b, o + 8)) == 97 && md_lower(md_ub(b, o + 9)) == 108 && md_lower(md_ub(b, o + 10)) == 45 && md_lower(md_ub(b, o + 11)) == 99 && md_lower(md_ub(b, o + 12)) == 97 && md_lower(md_ub(b, o + 13)) == 108 && md_lower(md_ub(b, o + 14)) == 108 && md_lower(md_ub(b, o + 15)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2314885530818445344) == 7958535042260086136 && md_lower(md_ub(b, o + 8)) == 97 && md_lower(md_ub(b, o + 9)) == 108 && md_lower(md_ub(b, o + 10)) == 45 && md_lower(md_ub(b, o + 11)) == 99 && md_lower(md_ub(b, o + 12)) == 97 && md_lower(md_ub(b, o + 13)) == 108 && md_lower(md_ub(b, o + 14)) == 108 && md_lower(md_ub(b, o + 15)) == 58) ? 1 : 0;
 
 /// Iteration step parsing a non-negative ASCII decimal integer.
 effect(mmap) fn md_parse_uint_s(acc:int, i:int, ctx:int) -> int =
@@ -532,7 +532,7 @@ effect(mmap) fn md_parse_arg(p:int) -> int =
 
 /// Returns 1 if CLI argument string equals `--selftest`.
 effect(mmap) fn md_is_selftest(p:int) -> int =
-  (md_ub(p, 0 + 0) == 45 && md_ub(p, 0 + 1) == 45 && md_ub(p, 0 + 2) == 115 && md_ub(p, 0 + 3) == 101 && md_ub(p, 0 + 4) == 108 && md_ub(p, 0 + 5) == 102 && md_ub(p, 0 + 6) == 116 && md_ub(p, 0 + 7) == 101 && md_ub(p, 0 + 8) == 115 && md_ub(p, 0 + 9) == 116) && md_ub(p, 10) == 0 ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && md_ub(p, 0 + 8) == 115 && md_ub(p, 0 + 9) == 116) && md_ub(p, 10) == 0 ? 1 : 0;
 
 /// Allocates daemon memory, handles `--selftest`, or starts the HTTP server on `<port> <max_req>`.
 effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)
