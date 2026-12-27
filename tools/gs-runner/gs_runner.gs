@@ -12,7 +12,7 @@ import "gs_runner_ob_common.gs";
 import "std/slice.gs"
 
 /// W34 rob sset (st, slot, v) -> int.
-fn w34_rob_sset(st:int, slot:int, v:int) -> int = buf_set_u64(st, slot * 8, v);
+fn w34_rob_sset(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
 
 // Slots:
 // 0: out_pos, 1: total, 2: passed, 3: failed, 4: det_mismatch
@@ -287,7 +287,7 @@ fn run_expect_exec_cli(st:int, argc:int) -> int =
   let u2 = bslice_put_u64_le_ret(u1, 48, z1 + 131072) in
   let got = iterate(read_all_64k_step, 1024, 0, u2) in
   let c1 = sys_close(out_r + (got & 0)) in
-  let zw = buf_set_u64(z1 + (c1 & 0), 528, 0) in
+  let zw = bslice_put_u64_le_ret(z1 + (c1 & 0), 528, 0) in
   let wp = sys_wait4(pid + (zw & 0), z1 + 528, 0, 0) in
   let rc = wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(z1, 528)) in
   rc != 0 ? rc : (expect_substr(z1, z1 + 131072, got, marker, mlen) == 1 ? 0 : 1);
@@ -714,7 +714,7 @@ fn pb_exec_check(st:int, bin:int, argv:int, exp_rc:int, marker:int, mlen:int) ->
   let u2 = bslice_put_u64_le_ret(u1, 48, z1 + 131072) in
   let got = iterate(read_all_64k_step, 1024, 0, u2) in
   let c1 = sys_close(out_r + (got & 0)) in
-  let zw = buf_set_u64(z1 + (c1 & 0), 528, 0) in
+  let zw = bslice_put_u64_le_ret(z1 + (c1 & 0), 528, 0) in
   let wp = sys_wait4(pid + (zw & 0), z1 + 528, 0, 0) in
   let rc = wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(z1, 528)) in
   rc != exp_rc ? 1 :
@@ -723,7 +723,7 @@ fn pb_exec_check(st:int, bin:int, argv:int, exp_rc:int, marker:int, mlen:int) ->
 
 /// [gs-runner] Helper to set one argv pointer slot inside pb_argv buffer.
 fn pb_set_arg(av:int, idx:int, ptr:int) -> int =
-  buf_set_u64(av, idx * 8, ptr);
+  bslice_put_u64_le_ret(av, idx * 8, ptr);
 
 effect(openat, read, write, close, mkdirat, getdents64, unlinkat, pipe2, dup2, fork, execve, wait4, mmap, exit_group)
 /// [gs-runner] Runs full zero-shell symstore-gsd-pack-bridge E2E suite in temp dir with guaranteed cleanup.
@@ -967,7 +967,7 @@ fn rre_lit_em(d:int) -> int =
 
 /// [gs-runner] Writes literal for --region-result-effect-selftest.
 fn rre_lit_in(d:int) -> int =
-  buf_set_u64(d, 0, 31078117844871471);
+  bslice_put_u64_le_ret(d, 0, 31078117844871471);
 
 /// [gs-runner] Writes literal for --region-result-effect-selftest.
 fn rre_lit_out(d:int) -> int =
@@ -976,7 +976,7 @@ fn rre_lit_out(d:int) -> int =
 
 /// [gs-runner] Writes len zero bytes into dst in 8-byte chunks.
 fn rre_zero_u64_step(dst:int, i:int, _u:int) -> int =
-  buf_set_u64(dst, i * 8, 0);
+  bslice_put_u64_le_ret(dst, i * 8, 0);
 
 /// [gs-runner] Compares two byte buffers of length len; returns 1 if identical.
 fn rre_eq_step(ok:int, i:int, cfg:int) -> int =
@@ -1015,7 +1015,7 @@ fn rre_run_io(st:int, bin:int, argv:int, envp:int, in_path:int, out_path:int) ->
       let ex = sys_execve(bin + ((ri + ro) & 0), argv, envp) in
       sys_exit(127 + (ex & 0))
     ) : (
-      let zw = buf_set_u64(st, 528, 0) in
+      let zw = bslice_put_u64_le_ret(st, 528, 0) in
       let wp = sys_wait4(pid + (zw & 0), st + 528, 0, 0) in
       wp < 0 ? 253 : w_exit_norm(bslice_get_u32_le(st, 528))
     )
@@ -1134,15 +1134,15 @@ fn aib_lit_t_emp(d:int) -> int =
 
 /// [gs-runner] Writes literal for --atlas-index-bounds-guard.
 fn aib_lit_t_bh(d:int) -> int =
-  buf_set_u64(d, 0, 33340990083850799);
+  bslice_put_u64_le_ret(d, 0, 33340990083850799);
 
 /// [gs-runner] Writes literal for --atlas-index-bounds-guard.
 fn aib_lit_t_nf(d:int) -> int =
-  buf_set_u64(d, 0, 33340990083722799);
+  bslice_put_u64_le_ret(d, 0, 33340990083722799);
 
 /// [gs-runner] Writes literal for --atlas-index-bounds-guard.
 fn aib_lit_t_bl(d:int) -> int =
-  buf_set_u64(d, 0, 33340990084112943);
+  bslice_put_u64_le_ret(d, 0, 33340990084112943);
 
 /// [gs-runner] Writes literal for --atlas-index-bounds-guard.
 fn aib_lit_d_ok5(d:int) -> int =
@@ -1207,14 +1207,14 @@ fn aib_byte_hdr_tail(ctx:int) -> int =
       bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 56, 0), 64, 0), 72, 0)
     ) : (
       (ll == 0 || buf_u64(ctx, 72) != buf_u64(ctx, 32)) ?
-      buf_set_u64(_p, 80, 4) :
+      bslice_put_u64_le_ret(_p, 80, 4) :
       bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 64, 0), 72, 0)
     )
   ) : (
     in_h == 1 ? (
       (ll >= buf_u64(ctx, 24) || c != ub(buf_u64(ctx, 16), ll)) ?
-      buf_set_u64(_p, 80, 5) :
-      buf_set_u64(_p, 64, ll + 1)
+      bslice_put_u64_le_ret(_p, 80, 5) :
+      bslice_put_u64_le_ret(_p, 64, ll + 1)
     ) : (
       let _l = bslice_put_u64_le_ret(_p, 64, ll + 1) in
       c == 9 ? bslice_put_u64_le_ret(_l, 72, buf_u64(ctx, 72) + 1) : _l
@@ -1277,7 +1277,7 @@ fn aib_check_tsv(ar:int, path:int, hdr:int, hdr_len:int, exp_tabs:int, max_bytes
   fd < 0 ? 1 : (
     let ctx = ar + 4096 in
     let _c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 0, ar + 65536), 8, 0), 16, hdr), 24, hdr_len), 32, exp_tabs), 40, max_bytes), 48, 0), 56, 1), 64, 0), 72, 0), 80, 0) in
-    let _c1 = buf_set_u64(_c0, 88, 0) in
+    let _c1 = bslice_put_u64_le_ret(_c0, 88, 0) in
     let _lp = iterate(aib_chunk_step, 512, _c1, fd) in
     let _cl = sys_close(fd + (_lp & 0)) in
     let err = buf_u64(ctx, 80) in
