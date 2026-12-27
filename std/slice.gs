@@ -1676,3 +1676,40 @@ effect(mmap)
 /// Copies repo root prefix of length rlen from offset 1024 to dst_off and appends '/'.
 fn bslice_prep_root_1024(b:int, rlen:int, dst_off:int) -> int =
   bslice_copy_n(b, dst_off, b, 1024, rlen) + buf_set_byte(b, dst_off + rlen, 47) * 0;
+
+/// Reads an unsigned byte at p+i.
+fn bslice_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
+
+/// Writes a byte at b+off and returns b.
+fn bslice_wr_b(b:int, off:int, v:int) -> int =
+  let rc = buf_set_byte(b, off, v & 255) in (rc >= 0) ? b : b;
+
+/// Returns 1 if c is ASCII digit '0'..'9'.
+fn bslice_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+
+/// Lowercases ASCII uppercase byte 'A'..'Z'.
+fn bslice_to_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+
+/// Returns 1 if first n bytes at a and b match (1 when n <= 0).
+fn bslice_mem_eq_n(a:int, b:int, n:int, scr:int) -> int =
+  (n <= 0) ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
+
+/// 32-bit unsigned right rotate of x by n bits.
+fn bslice_rotr32(x:int, n:int) -> int =
+  let ux = x & 4294967295 in
+  ((ux >> n) | (ux << (32 - n))) & 4294967295;
+
+/// Returns lowercase ASCII hex digit for nibble v (0..15).
+fn bslice_hex_dig_lc(v:int) -> int = (v < 10) ? (48 + v) : (87 + v);
+
+/// Copies one digest byte from b+i to b+acc+i preserving acc.
+fn bslice_copy_dig_step(acc:int, i:int, b:int) -> int =
+  let _w = buf_set_byte(b, acc + i, buf_byte(b, i)) in acc + (_w & 0);
+
+/// Copies one ELF header byte from b+acc+i to b+4352+i preserving acc.
+fn bslice_copy_elf_hdr_step(acc:int, i:int, b:int) -> int =
+  let _w = buf_set_byte(b, 4352 + i, buf_byte(b, acc + i)) in acc + (_w & 0);
+
+/// Compares one byte of two 32-byte digests at b+8448 and b+8480.
+fn bslice_eq_dig32_step(acc:int, i:int, b:int) -> int =
+  (acc == 1 && buf_byte(b, 8448 + i) == buf_byte(b, 8480 + i)) ? 1 : 0;

@@ -3,22 +3,17 @@ import "std/slice.gs"
 // Pure-GS zero-libc CLI replacement for tools/gs-arena/gs-arena.sh
 // Compiled with: selfhost-pure-gs/bin/gs_driver_p3.elf --det-compile tools/gs-arena/gs_arena.gs tools/gs-arena/gs_arena.elf --cli --no-isolate --regions 0 --scalars 0
 
-/// Read an unsigned byte from the arena buffer at offset.
-fn w28_arena_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
-/// Write a single byte into the arena buffer at offset.
-fn gar_wb(p:int, i:int, v:int) -> int =
-  let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
 
 /// Pack 8 bytes from an integer word into the arena buffer.
 fn wb_pack8(b:int, off:int, w:int, n:int) -> int =
-  let z0 = gar_wb(b, off, w & 255) in
-  let z1 = n > 1 ? gar_wb(b, off + 1, (w >> 8) & 255) : z0 in
-  let z2 = n > 2 ? gar_wb(b, off + 2, (w >> 16) & 255) : z1 in
-  let z3 = n > 3 ? gar_wb(b, off + 3, (w >> 24) & 255) : z2 in
-  let z4 = n > 4 ? gar_wb(b, off + 4, (w >> 32) & 255) : z3 in
-  let z5 = n > 5 ? gar_wb(b, off + 5, (w >> 40) & 255) : z4 in
-  let z6 = n > 6 ? gar_wb(b, off + 6, (w >> 48) & 255) : z5 in
-  n > 7 ? gar_wb(b, off + 7, (w >> 56) & 255) : z6;
+  let z0 = bslice_wr_b(b, off, w & 255) in
+  let z1 = n > 1 ? bslice_wr_b(b, off + 1, (w >> 8) & 255) : z0 in
+  let z2 = n > 2 ? bslice_wr_b(b, off + 2, (w >> 16) & 255) : z1 in
+  let z3 = n > 3 ? bslice_wr_b(b, off + 3, (w >> 24) & 255) : z2 in
+  let z4 = n > 4 ? bslice_wr_b(b, off + 4, (w >> 32) & 255) : z3 in
+  let z5 = n > 5 ? bslice_wr_b(b, off + 5, (w >> 40) & 255) : z4 in
+  let z6 = n > 6 ? bslice_wr_b(b, off + 6, (w >> 48) & 255) : z5 in
+  n > 7 ? bslice_wr_b(b, off + 7, (w >> 56) & 255) : z6;
 
 /// Return string-pool offset for constant sh path.
 fn O_sh_path() -> int = 0;
@@ -391,7 +386,7 @@ fn init_s_0(d:int) -> int =
   let w10 = wb_pack8(d, 72, 110, 2) in
   let w11 = buf_set_u64(d, 80, 8319398009853145903) in
   let w14 = wb_pack8(d, 88, 7563055, 3) in
-  gar_wb(d, 91, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w10 + w11 + w14) & 0);
+  bslice_wr_b(d, 91, 0) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w10 + w11 + w14) & 0);
 /// Initialize string constant/table for s 1.
 fn init_s_1(d:int) -> int =
   let w0 = buf_set_u64(d, 96, 8317981825891136303) in
@@ -404,7 +399,7 @@ fn init_s_1(d:int) -> int =
   let w10 = buf_set_u64(d, 152, 7954890078518733172) in
   let w11 = buf_set_u64(d, 160, 3347137091366825825) in
   let w14 = wb_pack8(d, 168, 7762804, 3) in
-  gar_wb(d, 171, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
+  bslice_wr_b(d, 171, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
 /// Initialize string constant/table for s 2.
 fn init_s_2(d:int) -> int =
   let w0 = buf_set_u64(d, 176, 7598827579867817263) in
@@ -418,7 +413,7 @@ fn init_s_2(d:int) -> int =
   let w11 = buf_set_u64(d, 240, 3347427302624554029) in
   let w12 = buf_set_u64(d, 248, 6148317518395164755) in
   let w14 = wb_pack8(d, 256, 21325, 2) in
-  gar_wb(d, 258, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
+  bslice_wr_b(d, 258, 0) + ((w0 + w1 + w2 + w3 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 3.
 fn init_s_3(d:int) -> int =
   let w0 = buf_set_u64(d, 264, 7598827579867817263) in
@@ -426,7 +421,7 @@ fn init_s_3(d:int) -> int =
   let w4 = wb_pack8(d, 280, 29556, 3) in
   let w5 = buf_set_u64(d, 288, 7020035815650980449) in
   let w6 = buf_set_u64(d, 296, 8535293461668259188) in
-  let w7 = gar_wb(d, 304, 0) in
+  let w7 = bslice_wr_b(d, 304, 0) in
   let w8 = buf_set_u64(d, 312, 7431003592361866069) in
   let w9 = buf_set_u64(d, 320, 3342073780475342195) in
   let w10 = buf_set_u64(d, 328, 7022287391803074675) in
@@ -464,7 +459,7 @@ fn init_s_5(d:int) -> int =
   let w6 = buf_set_u64(d, 552, 7002302865039244910) in
   let w7 = buf_set_u64(d, 560, 7018986658371431532) in
   let w8 = buf_set_u64(d, 568, 746881096417961005) in
-  let w9 = gar_wb(d, 576, 0) in
+  let w9 = bslice_wr_b(d, 576, 0) in
   let w10 = buf_set_u64(d, 584, 7593470771910501481) in
   let w11 = buf_set_u64(d, 592, 8386658464824625518) in
   let w12 = buf_set_u64(d, 600, 7162256579378111589) in
@@ -494,7 +489,7 @@ fn init_s_7(d:int) -> int =
   let w11 = buf_set_u64(d, 760, 3272818841408974125) in
   let w12 = buf_set_u64(d, 768, 7598543875852428658) in
   let w14 = wb_pack8(d, 776, 28271, 2) in
-  gar_wb(d, 778, 0) + ((w5 + w6 + w7 + w10 + w11 + w12 + w14) & 0);
+  bslice_wr_b(d, 778, 0) + ((w5 + w6 + w7 + w10 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 8.
 fn init_s_8(d:int) -> int =
   let w0 = buf_set_u64(d, 784, 7596558217696652589) in
@@ -507,7 +502,7 @@ fn init_s_8(d:int) -> int =
   let w12 = buf_set_u64(d, 840, 32760430748460404) in
   let w13 = buf_set_u64(d, 848, 7166121427130461485) in
   let w14 = buf_set_u64(d, 856, 8101820029246730863) in
-  gar_wb(d, 864, 0) + ((w0 + w3 + w4 + w5 + w6 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_wr_b(d, 864, 0) + ((w0 + w3 + w4 + w5 + w6 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 9.
 fn init_s_9(d:int) -> int =
   let w0 = buf_set_u64(d, 872, 3276209765400784173) in
@@ -516,15 +511,15 @@ fn init_s_9(d:int) -> int =
   let w4 = buf_set_u64(d, 896, 32767015939484973) in
   let w11 = wb_pack8(d, 904, 123610860105005, 7) in
   let w14 = wb_pack8(d, 912, 26669, 3) in
-  gar_wb(d, 920, 98) + ((w0 + w1 + w3 + w4 + w11 + w14) & 0);
+  bslice_wr_b(d, 920, 98) + ((w0 + w1 + w3 + w4 + w11 + w14) & 0);
 /// Initialize string constant/table for s 10.
 fn init_s_10(d:int) -> int =
   let w4 = wb_pack8(d, 921, 1684826485, 5) in
   let w5 = buf_set_u64(d, 928, 33892885882762593) in
   let w12 = wb_pack8(d, 936, 121424956763437, 7) in
   let w13 = buf_set_u64(d, 944, 7957694959391485229) in
-  let w14 = gar_wb(d, 952, 115) in
-  gar_wb(d, 953, 0) + ((w4 + w5 + w12 + w13 + w14) & 0);
+  let w14 = bslice_wr_b(d, 952, 115) in
+  bslice_wr_b(d, 953, 0) + ((w4 + w5 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 11.
 fn init_s_11(d:int) -> int =
   let w0 = buf_set_u64(d, 960, 8241987958600838445) in
@@ -537,7 +532,7 @@ fn init_s_11(d:int) -> int =
   let w11 = wb_pack8(d, 1016, 101, 2) in
   let w12 = buf_set_u64(d, 1024, 8103435208641114159) in
   let w14 = wb_pack8(d, 1032, 26996, 2) in
-  gar_wb(d, 1034, 109) + ((w0 + w2 + w3 + w4 + w6 + w8 + w9 + w11 + w12 + w14) & 0);
+  bslice_wr_b(d, 1034, 109) + ((w0 + w2 + w3 + w4 + w6 + w8 + w9 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 12.
 fn init_s_12(d:int) -> int =
   let w1 = wb_pack8(d, 1035, 101, 2) in
@@ -545,7 +540,7 @@ fn init_s_12(d:int) -> int =
   let w9 = wb_pack8(d, 1048, 49896487219809, 7) in
   let w13 = wb_pack8(d, 1056, 7563054, 4) in
   let w14 = buf_set_u64(d, 1064, 3347409710405477422) in
-  gar_wb(d, 1072, 101) + ((w1 + w2 + w9 + w13 + w14) & 0);
+  bslice_wr_b(d, 1072, 101) + ((w1 + w2 + w9 + w13 + w14) & 0);
 /// Initialize string constant/table for s 13.
 fn init_s_13(d:int) -> int =
   let w2 = wb_pack8(d, 1073, 26220, 3) in
@@ -562,7 +557,7 @@ fn init_s_14(d:int) -> int =
   let w8 = wb_pack8(d, 1144, 118, 2) in
   let w9 = buf_set_u64(d, 1152, 7306069384833884719) in
   let w14 = wb_pack8(d, 1160, 508743134836, 5) in
-  gar_wb(d, 1165, 0) + ((w4 + w5 + w6 + w8 + w9 + w14) & 0);
+  bslice_wr_b(d, 1165, 0) + ((w4 + w5 + w6 + w8 + w9 + w14) & 0);
 /// Initialize string constant/table for s 15.
 fn init_s_15(d:int) -> int =
   let w0 = buf_set_u64(d, 1168, 7306069380455031599) in
@@ -585,12 +580,12 @@ fn init_s_16(d:int) -> int =
   let w6 = buf_set_u64(d, 1288, 7235433442201987360) in
   let w7 = buf_set_u64(d, 1296, 8026385814783094111) in
   let w8 = buf_set_u64(d, 1304, 4427160970806125938) in
-  let w9 = gar_wb(d, 1312, 0) in
+  let w9 = bslice_wr_b(d, 1312, 0) in
   let w10 = buf_set_u64(d, 1320, 4705774880235148103) in
   let w11 = buf_set_u64(d, 1328, 7596763658462512701) in
   let w12 = buf_set_u64(d, 1336, 7022342616816120691) in
   let w14 = wb_pack8(d, 1344, 27507, 2) in
-  gar_wb(d, 1346, 115) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
+  bslice_wr_b(d, 1346, 115) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 17.
 fn init_s_17(d:int) -> int =
   let w1 = wb_pack8(d, 1347, 61, 2) in
@@ -614,7 +609,7 @@ fn init_s_18(d:int) -> int =
   let w12 = buf_set_u64(d, 1472, 6874584755391916397) in
   let w13 = buf_set_u64(d, 1480, 7308895159548338530) in
   let w14 = buf_set_u64(d, 1488, 7021147499200344927) in
-  gar_wb(d, 1496, 116) + ((w0 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
+  bslice_wr_b(d, 1496, 116) + ((w0 + w7 + w8 + w9 + w10 + w11 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 19.
 fn init_s_19(d:int) -> int =
   let w2 = wb_pack8(d, 1497, 15720, 3) in
@@ -638,7 +633,7 @@ fn init_s_20(d:int) -> int =
   let w3 = buf_set_u64(d, 1624, 7310577382458942752) in
   let w6 = wb_pack8(d, 1632, 15716, 3) in
   let w7 = buf_set_u64(d, 1640, 4426019690890092832) in
-  let w8 = gar_wb(d, 1648, 0) in
+  let w8 = bslice_wr_b(d, 1648, 0) in
   let w9 = buf_set_u64(d, 1656, 4705774880235148103) in
   let w10 = buf_set_u64(d, 1664, 6004218947900363359) in
   let w11 = buf_set_u64(d, 1672, 5496996590114459465) in
@@ -657,7 +652,7 @@ fn init_s_21(d:int) -> int =
   let w6 = buf_set_u64(d, 1760, 7236828729604334452) in
   let w13 = wb_pack8(d, 1768, 67505953530985, 7) in
   let w14 = buf_set_u64(d, 1776, 7956009399709950496) in
-  gar_wb(d, 1784, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w13 + w14) & 0);
+  bslice_wr_b(d, 1784, 101) + ((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w13 + w14) & 0);
 /// Initialize string constant/table for s 22.
 fn init_s_22(d:int) -> int =
   let w1 = wb_pack8(d, 1785, 61, 2) in
@@ -718,7 +713,7 @@ fn init_s_26(d:int) -> int =
   let w10 = buf_set_u64(d, 2160, 17296878913811488) in
   let w11 = buf_set_u64(d, 2168, 8386104237882696736) in
   let w14 = wb_pack8(d, 2176, 4024419, 3) in
-  gar_wb(d, 2179, 0) + ((w5 + w6 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
+  bslice_wr_b(d, 2179, 0) + ((w5 + w6 + w7 + w8 + w9 + w10 + w11 + w14) & 0);
 /// Initialize string constant/table for s 27.
 fn init_s_27(d:int) -> int =
   let w0 = buf_set_u64(d, 2184, 17281515748815648) in
@@ -727,7 +722,7 @@ fn init_s_27(d:int) -> int =
   let w7 = buf_set_u64(d, 2208, 7232611068749771552) in
   let w13 = wb_pack8(d, 2216, 263628024933, 6) in
   let w14 = buf_set_u64(d, 2224, 8392847542461424928) in
-  gar_wb(d, 2232, 101) + ((w0 + w1 + w6 + w7 + w13 + w14) & 0);
+  bslice_wr_b(d, 2232, 101) + ((w0 + w1 + w6 + w7 + w13 + w14) & 0);
 /// Initialize string constant/table for s 28.
 fn init_s_28(d:int) -> int =
   let w2 = wb_pack8(d, 2233, 15731, 3) in
@@ -735,7 +730,7 @@ fn init_s_28(d:int) -> int =
   let w8 = wb_pack8(d, 2248, 1030972788, 5) in
   let w9 = buf_set_u64(d, 2256, 7232626406163309088) in
   let w14 = wb_pack8(d, 2264, 263628024933, 5) in
-  gar_wb(d, 2269, 0) + ((w2 + w3 + w8 + w9 + w14) & 0);
+  bslice_wr_b(d, 2269, 0) + ((w2 + w3 + w8 + w9 + w14) & 0);
 /// Initialize string constant/table for s 29.
 fn init_s_29(d:int) -> int =
   let w0 = buf_set_u64(d, 2272, 8386104237564130080) in
@@ -755,8 +750,8 @@ fn init_s_30(d:int) -> int =
   let w7 = buf_set_u64(d, 2368, 7022273230996063805) in
   let w12 = wb_pack8(d, 2376, 1030974323, 5) in
   let w13 = buf_set_u64(d, 2384, 6878231818263946272) in
-  let w14 = gar_wb(d, 2392, 112) in
-  gar_wb(d, 2393, 97) + ((w0 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
+  let w14 = bslice_wr_b(d, 2392, 112) in
+  bslice_wr_b(d, 2393, 97) + ((w0 + w5 + w6 + w7 + w12 + w13 + w14) & 0);
 /// Initialize string constant/table for s 31.
 fn init_s_31(d:int) -> int =
   let w3 = wb_pack8(d, 2394, 4027251, 4) in
@@ -764,10 +759,10 @@ fn init_s_31(d:int) -> int =
   let w11 = wb_pack8(d, 2408, 67566066298975, 7) in
   let w12 = buf_set_u64(d, 2416, 6878231818263946272) in
   let w14 = wb_pack8(d, 2424, 29549, 2) in
-  gar_wb(d, 2426, 61) + ((w3 + w4 + w11 + w12 + w14) & 0);
+  bslice_wr_b(d, 2426, 61) + ((w3 + w4 + w11 + w12 + w14) & 0);
 /// Initialize string constant/table for s 32.
 fn init_s_32(d:int) -> int =
-  let w0 = gar_wb(d, 2427, 0) in
+  let w0 = bslice_wr_b(d, 2427, 0) in
   let w1 = buf_set_u64(d, 2432, 8676578785987223840) in
   let w6 = wb_pack8(d, 2440, 1030974815, 5) in
   let w7 = buf_set_u64(d, 2448, 8392847542461424928) in
@@ -786,12 +781,12 @@ fn init_s_33(d:int) -> int =
   let w6 = buf_set_u64(d, 2536, 7022905566769542003) in
   let w11 = wb_pack8(d, 2544, 1030059372, 5) in
   let w13 = wb_pack8(d, 2552, 46, 2) in
-  let w14 = gar_wb(d, 2560, 47) in
-  gar_wb(d, 2561, 0) + ((w3 + w4 + w5 + w6 + w11 + w13 + w14) & 0);
+  let w14 = bslice_wr_b(d, 2560, 47) in
+  bslice_wr_b(d, 2561, 0) + ((w3 + w4 + w5 + w6 + w11 + w13 + w14) & 0);
 /// Initialize string constant/table for s 34.
 fn init_s_34(d:int) -> int =
-  let w0 = gar_wb(d, 2568, 10) in
-  gar_wb(d, 2569, 0) + ((w0) & 0);
+  let w0 = bslice_wr_b(d, 2568, 10) in
+  bslice_wr_b(d, 2569, 0) + ((w0) & 0);
 /// GS arena helper: init strs.
 fn gar_init_strs(d:int) -> int =
   let s0 = init_s_0(d) in
@@ -852,7 +847,7 @@ fn gar_cat_c(dst:int, pos:int, src:int) -> int =
 /// GS arena helper: cat n.
 fn gar_cat_n(dst:int, pos:int, src:int, n:int) -> int =
   let w = gar_cpy(dst + pos, src, n, 0) in
-  let z = gar_wb(dst + pos, w, 0) in
+  let z = bslice_wr_b(dst + pos, w, 0) in
   (pos + w) + (z & 0);
 
 /// GS arena helper: wr all step.
@@ -909,7 +904,7 @@ effect(fs_ro, mmap) fn file_size(path:int, st:int) -> int =
 /// GS arena helper: is uint step.
 fn gar_is_uint_step(st:int, i:int, p:int) -> int =
   st >= 0 ? st :
-  let c = w28_arena_ub(p, i) in
+  let c = bslice_ub(p, i) in
   c == 0 ? (i > 0 ? 1 : 0) :
   ((c >= 48 && c <= 57) ? (0 - 1) : 0);
 /// GS arena helper: is uint s.
@@ -918,7 +913,7 @@ fn gar_is_uint_s(p:int, i:int) -> int =
 
 /// GS arena helper: parse i64 step.
 fn gar_parse_i64_step(acc:int, i:int, p:int) -> int =
-  let c = w28_arena_ub(p, i) in
+  let c = bslice_ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 /// Argument/TSV parser helper: i64 go.
 fn parse_i64_go(p:int, i0:int, acc:int) -> int =
@@ -926,12 +921,12 @@ fn parse_i64_go(p:int, i0:int, acc:int) -> int =
   iterate(gar_parse_i64_step, n > i0 ? (n - i0) : 0, 0, p + i0);
 /// GS arena helper: parse i64.
 fn gar_parse_i64(p:int) -> int =
-  w28_arena_ub(p, 0) == 45 ? (0 - parse_i64_go(p, 1, 0)) : parse_i64_go(p, 0, 0);
+  bslice_ub(p, 0) == 45 ? (0 - parse_i64_go(p, 1, 0)) : parse_i64_go(p, 0, 0);
 
 /// Argument/TSV parser helper: sl step.
 fn parse_sl_step(acc:int, i:int, p:int, end:int) -> int =
   i >= end ? acc :
-  let c = w28_arena_ub(p, i) in
+  let c = bslice_ub(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : acc;
 /// Argument/TSV parser helper: i64 slice.
 fn parse_i64_slice(p:int, i0:int, end:int, acc:int) -> int =
@@ -939,7 +934,7 @@ fn parse_i64_slice(p:int, i0:int, end:int, acc:int) -> int =
 /// Argument/TSV parser helper: signed slice.
 fn parse_signed_slice(p:int, i:int, end:int) -> int =
   i >= end ? 0 :
-  (w28_arena_ub(p, i) == 45 ? (0 - parse_i64_slice(p, i + 1, end, 0)) : parse_i64_slice(p, i, end, 0));
+  (bslice_ub(p, i) == 45 ? (0 - parse_i64_slice(p, i + 1, end, 0)) : parse_i64_slice(p, i, end, 0));
 
 /// GS arena helper: fmt rev step.
 fn gar_fmt_rev_step(st:int, i:int, buf:int) -> int =
@@ -948,16 +943,16 @@ fn gar_fmt_rev_step(st:int, i:int, buf:int) -> int =
   (i > 0 && v == 0) ? st :
   let q = v / 10 in
   let r = v - q * 10 in
-  let w = gar_wb(buf, n, 48 + r) in
+  let w = bslice_wr_b(buf, n, 48 + r) in
   ((q << 8) | (n + 1)) + (w & 0);
 /// GS arena internal helper: fmt copy step.
 fn fmt_copy_step(pos:int, i:int, dst:int, rev:int, n:int) -> int =
-  let w = gar_wb(dst, pos, w28_arena_ub(rev, n - 1 - i)) in
+  let w = bslice_wr_b(dst, pos, bslice_ub(rev, n - 1 - i)) in
   pos + 1 + (w & 0);
 /// GS arena internal helper: cat i64.
 fn cat_i64(dst:int, pos:int, v:int, scratch:int) -> int =
   v < 0 ? (
-    let w = gar_wb(dst, pos, 45) in
+    let w = bslice_wr_b(dst, pos, 45) in
     let st = iterate(gar_fmt_rev_step, 24, ((0 - v) << 8), scratch) in
     let n = st & 255 in
     iterate(fmt_copy_step, n, pos + 1 + (w & 0), dst, scratch, n)
@@ -973,7 +968,7 @@ effect(fs_rw, fs_ro, mmap) fn gar_emit_i64(fd:int, v:int, scratch:int) -> int =
 
 /// GS arena helper: find ch step.
 fn gar_find_ch_step(st:int, i:int, p:int, ch:int) -> int =
-  st >= 0 ? st : (w28_arena_ub(p, i) == ch ? i : (0 - 1));
+  st >= 0 ? st : (bslice_ub(p, i) == ch ? i : (0 - 1));
 /// GS arena helper: find ch.
 fn gar_find_ch(p:int, i0:int, end:int, ch:int) -> int =
   end <= i0 ? end :
@@ -982,7 +977,7 @@ fn gar_find_ch(p:int, i0:int, end:int, ch:int) -> int =
 
 /// GS arena internal helper: rfind sl step.
 fn rfind_sl_step(st:int, i:int, p:int, n:int) -> int =
-  st >= 0 ? st : (w28_arena_ub(p, n - 1 - i) == 47 ? (n - 1 - i) : (0 - 1));
+  st >= 0 ? st : (bslice_ub(p, n - 1 - i) == 47 ? (n - 1 - i) : (0 - 1));
 /// GS arena helper: rfind slash.
 fn gar_rfind_slash(p:int, i0:int) -> int =
   i0 < 0 ? (0 - 1) : iterate(rfind_sl_step, i0 + 1, 0 - 1, p, i0 + 1);
@@ -1014,7 +1009,7 @@ effect(fs_ro, fs_rw, mmap) fn gar_now_ms(ctx:int) -> int =
   let c = sys_close(fd + (n & 0)) in
   let dot = gar_find_ch(b, 0, n, 46) in
   let sec = parse_i64_slice(b, 0, dot, 0) in
-  let cs = (dot + 2 < n) ? ((w28_arena_ub(b, dot + 1) - 48) * 10 + (w28_arena_ub(b, dot + 2) - 48)) : 0 in
+  let cs = (dot + 2 < n) ? ((bslice_ub(b, dot + 1) - 48) * 10 + (bslice_ub(b, dot + 2) - 48)) : 0 in
   (sec * 1000 + cs * 10) + (c & 0);
 
 // run_proc(ctx, argv, envp, in_b, in_len, merge_err)
@@ -1069,7 +1064,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn gar_sha256_file
   let n = buf_u64(ctx, 224) in
   rc != 0 || n < 64 ? (0 - 1) :
   (let c = gar_cpy(dst, out_b, 64, 0) in
-   let z = gar_wb(dst, 64, 0) in
+   let z = bslice_wr_b(dst, 64, 0) in
    64 + ((c + z) & 0));
 
 /// GS arena internal helper: copy file.
@@ -1094,7 +1089,7 @@ fn make_c12_step(st:int, k:int, in_b:int, in_len:int, out_b:int) -> int =
   let nl = gar_find_ch(in_b, i, in_len, 10) in
   let c12_end = skip_tabs(in_b, i, nl, 12) in
   let w = gar_cpy(out_b + o, in_b + i, c12_end - i, 0) in
-  let z = gar_wb(out_b + o + w, 0, 10) in
+  let z = bslice_wr_b(out_b + o + w, 0, 10) in
   (((nl + 1) << 32) | (o + w + 1)) + (z & 0);
 /// Constructor helper: c12.
 fn make_c12(in_b:int, in_len:int, out_b:int) -> int =
@@ -1180,7 +1175,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn check_regressio
   let exp_len = sp in
   exp_len <= 0 ? fail_kv(ctx, s + O_p_emp_sums(), bs) :
   let z1 = gar_cpy(sh1, b_buf, exp_len, 0) in
-  let z2 = gar_wb(sh1, exp_len, 0) in
+  let z2 = bslice_wr_b(sh1, exp_len, 0) in
   let sr = gar_sha256_file(ctx + ((z1 + z2) & 0), bf, sh2) in
   (sr < 0 || gar_cstreq(sh1, sh2, 0) == 0) ? (
     let a = w28_arena_emit_c(2, s + O_p_bad_sums()) in
@@ -1426,7 +1421,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_one_task(ct
 fn gar_append_ch(ctx:int, ch:int) -> int =
   let rb = buf_u64(ctx, 272) in
   let rl = buf_u64(ctx, 280) in
-  let w = gar_wb(rb, rl, ch) in
+  let w = bslice_wr_b(rb, rl, ch) in
   buf_set_u64(ctx, 280, rl + 1 + (w & 0));
 /// Append a NUL-terminated C-string to the TSV output buffer.
 fn append_c(ctx:int, p:int) -> int =
@@ -1468,7 +1463,7 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn tasks_step(pos:
   let tl = buf_u64(ctx, 312) in
   pos >= tl ? pos :
   let nl = gar_find_ch(tb, pos, tl, 10) in
-  let c0 = w28_arena_ub(tb, pos) in
+  let c0 = bslice_ub(tb, pos) in
   (nl <= pos || c0 == 35) ? (nl + 1) :
   let lim = buf_u64(ctx, 96) in
   let tot = buf_u64(ctx, 160) in

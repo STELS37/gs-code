@@ -16,7 +16,7 @@ effect(mmap)
 /// Validate ELF64 header bytes at buffer offset and copy magic prefix.
 fn w22_gs_verify_selfhost_src_parity_de180f_check_hdr_at(b:int, sz:int, dst_off:int) -> int =
   let hlen = sz < 4096 ? sz : 4096 in
-  let _ch = iterate(w22_gs_verify_selfhost_src_parity_de180f_copy_elf_hdr_step, hlen + dst_off * 0, dst_off, b) in
+  let _ch = iterate(bslice_copy_elf_hdr_step, hlen + dst_off * 0, dst_off, b) in
   bslice_elf64_zero_dep_check_hdr(b, hlen + (_ch & 0)) == 1 ? sz : (0 - 1);
 
 effect(openat, read, close, mmap)
@@ -34,31 +34,20 @@ fn w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fd:int, b:int, slot:int, 
   let _in = s256_init(b) in
   let _u = got > 0 ? sha256_feed_fast(b, b + dst_off, got) : 0 in
   let _fn = s256_final_hex(b) in
-  let _cp = iterate(w22_gs_verify_selfhost_src_parity_de180f_copy_dig_step, 32 + ((_in + _u + _fn) >= 0 ? 0 : 0), dig_off, b) in
+  let _cp = iterate(bslice_copy_dig_step, 32 + ((_in + _u + _fn) >= 0 ? 0 : 0), dig_off, b) in
   is_elf == 1 ? w22_gs_verify_selfhost_src_parity_de180f_check_hdr_at(b, sz + (_cp & 0), dst_off) : (sz + (_cp & 0));
 
 effect(mmap)
-/// Iteration step copying 32-byte SHA-256 digest into target slot.
-fn w22_gs_verify_selfhost_src_parity_de180f_copy_dig_step(acc:int, i:int, b:int) -> int =
-  let _w = buf_set_byte(b, acc + i, buf_byte(b, i)) in
-  acc + (_w & 0);
 
 effect(mmap)
-/// Iteration step copying ELF header bytes into verification buffer.
-fn w22_gs_verify_selfhost_src_parity_de180f_copy_elf_hdr_step(acc:int, i:int, b:int) -> int =
-  let _w = buf_set_byte(b, 4352 + i, buf_byte(b, acc + i)) in
-  acc + (_w & 0);
 
-/// Iteration step comparing two 32-byte SHA-256 digests for equality.
-fn w22_gs_verify_selfhost_src_parity_de180f_eq_dig32_step(acc:int, i:int, b:int) -> int =
-  (acc == 1 && buf_byte(b, 8448 + i) == buf_byte(b, 8480 + i)) ? 1 : 0;
 
 effect(openat, read, close, mmap)
 /// Hash and compare two open file descriptors for byte-exact parity.
 fn w22_gs_verify_selfhost_src_parity_de180f_cmp_pair_fds(fa:int, fb:int, b:int, is_elf:int) -> int =
   let sa = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fa, b, 0, is_elf) in
   let sb = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fb, b, 1, is_elf) in
-  (sa >= 0 && sb >= 0 && sa == sb && iterate(w22_gs_verify_selfhost_src_parity_de180f_eq_dig32_step, 32, 1, b) == 1) ? sa : (0 - 1);
+  (sa >= 0 && sb >= 0 && sa == sb && iterate(bslice_eq_dig32_step, 32, 1, b) == 1) ? sa : (0 - 1);
 
 effect(openat, read, write, close, mmap, exit_group)
 /// Compute and emit hex SHA-256 digest for a CLI-provided file path.
@@ -190,7 +179,7 @@ fn sp_check_one(b:int, root_p:int, da:int, db:int, name_id:int) -> int =
     ) : sl == 0 ? s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1) : (
       let fb = sys_openat(db, b + 12288, 131072, 0) in
       let sb = fb >= 0 ? w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fb, b, 1, 0) : (0 - 1) in
-      let eq = (sb == sa && iterate(w22_gs_verify_selfhost_src_parity_de180f_eq_dig32_step, 32, 1, b) == 1) ? 1 : 0 in
+      let eq = (sb == sa && iterate(bslice_eq_dig32_step, 32, 1, b) == 1) ? 1 : 0 in
       eq == 1 ? (
         let _m = s256_set_u32(b, 9024, s256_get_u32(b, 9024) + 1) in
         let _t = s256_set_u32(b, 9028, s256_get_u32(b, 9028) + sa) in

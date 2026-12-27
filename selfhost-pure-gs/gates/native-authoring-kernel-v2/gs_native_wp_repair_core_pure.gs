@@ -1,38 +1,33 @@
 // Pure-GS zero-libc replacement for selfhost-pure-gs/gates/native-authoring-kernel-v2/gs_native_wp_repair_core.c
 // Built with: gs_driver_p3.elf --det-compile gs_native_wp_repair_core_pure.gs gs_native_wp_repair_core.elf --cli --no-isolate --regions 0 --scalars 0
 
-/// Read an unsigned byte from the buffer at offset.
-fn nwr_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
-/// Write a single byte into the buffer at offset.
-fn nwr_wr_b(b:int, off:int, v:int) -> int =
-  let rc = buf_set_byte(b, off, v & 255) in (rc >= 0) ? b : b;
 /// Write a sequence of bytes into the destination buffer.
 fn nwrc18_wr_bn(b:int, off:int, w:int, n:int) -> int =
-  let b0 = nwr_wr_b(b, off, w & 255) in
-  let b1 = n > 1 ? nwr_wr_b(b0, off + 1, (w >> 8) & 255) : b0 in
-  let b2 = n > 2 ? nwr_wr_b(b1, off + 2, (w >> 16) & 255) : b1 in
-  let b3 = n > 3 ? nwr_wr_b(b2, off + 3, (w >> 24) & 255) : b2 in
-  let b4 = n > 4 ? nwr_wr_b(b3, off + 4, (w >> 32) & 255) : b3 in
-  let b5 = n > 5 ? nwr_wr_b(b4, off + 5, (w >> 40) & 255) : b4 in
-  let b6 = n > 6 ? nwr_wr_b(b5, off + 6, (w >> 48) & 255) : b5 in
-  n > 7 ? nwr_wr_b(b6, off + 7, (w >> 56) & 255) : b6;
+  let b0 = bslice_wr_b(b, off, w & 255) in
+  let b1 = n > 1 ? bslice_wr_b(b0, off + 1, (w >> 8) & 255) : b0 in
+  let b2 = n > 2 ? bslice_wr_b(b1, off + 2, (w >> 16) & 255) : b1 in
+  let b3 = n > 3 ? bslice_wr_b(b2, off + 3, (w >> 24) & 255) : b2 in
+  let b4 = n > 4 ? bslice_wr_b(b3, off + 4, (w >> 32) & 255) : b3 in
+  let b5 = n > 5 ? bslice_wr_b(b4, off + 5, (w >> 40) & 255) : b4 in
+  let b6 = n > 6 ? bslice_wr_b(b5, off + 6, (w >> 48) & 255) : b5 in
+  n > 7 ? bslice_wr_b(b6, off + 7, (w >> 56) & 255) : b6;
 /// Low-level little-endian buffer accessor: rd32le.
 fn w22_gs_native_wp_repair_core_pure_11c496_rd32le(p:int, off:int) -> int =
-  nwr_ub(p, off) | (nwr_ub(p, off + 1) << 8) | (nwr_ub(p, off + 2) << 16) | (nwr_ub(p, off + 3) << 24);
+  bslice_ub(p, off) | (bslice_ub(p, off + 1) << 8) | (bslice_ub(p, off + 2) << 16) | (bslice_ub(p, off + 3) << 24);
 /// Read a big-endian 32-bit unsigned integer from the buffer.
 fn nwrc_rd32be(p:int, off:int) -> int =
-  ((nwr_ub(p, off) << 24) | (nwr_ub(p, off + 1) << 16) | (nwr_ub(p, off + 2) << 8) | nwr_ub(p, off + 3)) & 4294967295;
+  ((bslice_ub(p, off) << 24) | (bslice_ub(p, off + 1) << 16) | (bslice_ub(p, off + 2) << 8) | bslice_ub(p, off + 3)) & 4294967295;
 /// Low-level little-endian buffer accessor: rd64le.
 fn w22_gs_native_wp_repair_core_pure_11c496_rd64le(p:int, off:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd32le(p, off) & 4294967295) | ((w22_gs_native_wp_repair_core_pure_11c496_rd32le(p, off + 4) & 4294967295) << 32);
 /// Low-level little-endian buffer accessor: wr32le.
 fn w22_gs_native_wp_repair_core_pure_11c496_wr32le(b:int, off:int, v:int) -> int =
-  let b1 = nwr_wr_b(b, off, v) in let b2 = nwr_wr_b(b1, off + 1, v >> 8) in
-  let b3 = nwr_wr_b(b2, off + 2, v >> 16) in nwr_wr_b(b3, off + 3, v >> 24);
+  let b1 = bslice_wr_b(b, off, v) in let b2 = bslice_wr_b(b1, off + 1, v >> 8) in
+  let b3 = bslice_wr_b(b2, off + 2, v >> 16) in bslice_wr_b(b3, off + 3, v >> 24);
 /// Write a big-endian 32-bit unsigned integer into the buffer.
 fn nwrc_wr32be(b:int, off:int, v:int) -> int =
-  let b1 = nwr_wr_b(b, off, v >> 24) in let b2 = nwr_wr_b(b1, off + 1, v >> 16) in
-  let b3 = nwr_wr_b(b2, off + 2, v >> 8) in nwr_wr_b(b3, off + 3, v);
+  let b1 = bslice_wr_b(b, off, v >> 24) in let b2 = bslice_wr_b(b1, off + 1, v >> 16) in
+  let b3 = bslice_wr_b(b2, off + 2, v >> 8) in bslice_wr_b(b3, off + 3, v);
 /// Low-level little-endian buffer accessor: wr64le.
 fn w22_gs_native_wp_repair_core_pure_11c496_wr64le(b:int, off:int, v:int) -> int =
   let b1 = w22_gs_native_wp_repair_core_pure_11c496_wr32le(b, off, v & 4294967295) in w22_gs_native_wp_repair_core_pure_11c496_wr32le(b1, off + 4, (v >> 32) & 4294967295);
@@ -314,7 +309,7 @@ fn ws_in_kw(p:int) -> int =
 /// String/whitespace/slice helper for WP-repair: requires kw.
 fn ws_requires_kw(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 168, 8315178084276987250) in
-  let _w1 = nwr_wr_b(p, 176, 0) in
+  let _w1 = bslice_wr_b(p, 176, 0) in
   0 + ((_w0 + _w1) & 0);
 /// String/whitespace/slice helper for WP-repair: ensures kw.
 fn ws_ensures_kw(p:int) -> int =
@@ -493,7 +488,7 @@ fn ws_status_k(p:int) -> int =
 /// String/whitespace/slice helper for WP-repair: st repaired.
 fn ws_st_repaired(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 640, 7234314173372458354) in
-  let _w1 = nwr_wr_b(p, 648, 0) in
+  let _w1 = bslice_wr_b(p, 648, 0) in
   0 + ((_w0 + _w1) & 0);
 /// String/whitespace/slice helper for WP-repair: st parse err.
 fn ws_st_parse_err(p:int) -> int =
@@ -508,7 +503,7 @@ fn ws_st_unrepaired(p:int) -> int =
 /// String/whitespace/slice helper for WP-repair: strat k.
 fn ws_strat_k(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 688, 8748072351715980403) in
-  let _w1 = nwr_wr_b(p, 696, 0) in
+  let _w1 = bslice_wr_b(p, 696, 0) in
   0 + ((_w0 + _w1) & 0);
 /// String/whitespace/slice helper for WP-repair: strat v.
 fn ws_strat_v(p:int) -> int =
@@ -556,7 +551,7 @@ fn ws_src_pfx(p:int) -> int =
 /// String/whitespace/slice helper for WP-repair: fn k.
 fn ws_fn_k(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 856, 7957695015192261990) in
-  let _w1 = nwr_wr_b(p, 864, 0) in
+  let _w1 = bslice_wr_b(p, 864, 0) in
   0 + ((_w0 + _w1) & 0);
 /// String/whitespace/slice helper for WP-repair: guard k.
 fn ws_guard_k(p:int) -> int =
@@ -585,7 +580,7 @@ fn ws_usage_msg(p:int) -> int =
   let _w14 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1000, 8462108863916240229) in
   let _w15 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1008, 7594823931310465906) in
   let _w16 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1016, 746821778586625388) in
-  let _w17 = nwr_wr_b(p, 1024, 0) in
+  let _w17 = bslice_wr_b(p, 1024, 0) in
   0 + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _w10 + _w11 + _w12 + _w13 + _w14 + _w15 + _w16 + _w17) & 0);
 /// String/whitespace/slice helper for WP-repair: err flag.
 fn ws_err_flag(p:int) -> int =
@@ -611,7 +606,7 @@ fn ws_st_pfx(p:int) -> int =
 /// String/whitespace/slice helper for WP-repair: st sfx.
 fn ws_st_sfx(p:int) -> int =
   let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 1128, 744029903428531759) in
-  let _w1 = nwr_wr_b(p, 1136, 0) in
+  let _w1 = bslice_wr_b(p, 1136, 0) in
   0 + ((_w0 + _w1) & 0);
 /// String/whitespace/slice helper for WP-repair: t1.
 fn ws_t1(p:int) -> int =
@@ -795,35 +790,28 @@ fn nwrc18_init_strings(p:int) -> int =
 // ---------- Char / Memory / String helpers ----------
 /// Native WP-repair helper: is space.
 fn nwrc18_is_space(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
-/// WP-repair utility: is digit.
-fn nwr_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
-/// WP-repair utility: is alpha.
-fn nwr_is_alpha(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 /// Native WP-repair helper: is alnum.
-fn nwrc18_is_alnum(c:int) -> int = (nwr_is_alpha(c) != 0 || nwr_is_digit(c) != 0) ? 1 : 0;
+fn nwrc18_is_alnum(c:int) -> int = (bslice_is_alpha_us(c) != 0 || bslice_is_digit(c) != 0) ? 1 : 0;
 
 
 /// Native WP-repair helper: mem zero step.
 fn nwrc18_mem_zero_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
-  (i >= n) ? st : (let _w = nwr_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), i, 0) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, i + 1) + (_w & 0));
+  (i >= n) ? st : (let _w = bslice_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), i, 0) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, i + 1) + (_w & 0));
 /// Native WP-repair helper: mem zero.
 fn nwrc18_mem_zero(dst:int, n:int, scr:int) -> int =
   (n <= 0) ? 0 : (iterate(nwrc18_mem_zero_step, n, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, n), 8, dst), 16, 0)) & 0);
 
-/// Native WP-repair helper: mem eq (delegates to std/slice.gs:bslice_cmp_n).
-fn nwrc18_mem_eq(a:int, b:int, n:int, scr:int) -> int =
-  (n <= 0) ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 
 /// Native WP-repair helper: len step.
 fn nwrc18_len_step(st:int, _i:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
-   (nwr_ub(p, n) == 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, n + 1));
+   (bslice_ub(p, n) == 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, n + 1));
 
 /// Low-level little-endian buffer accessor: eq.
 fn w22_gs_native_wp_repair_core_pure_11c496_str_eq(a:int, al:int, b:int, bl:int, scr:int) -> int =
-  (al != bl) ? 0 : nwrc18_mem_eq(a, b, al, scr);
+  (al != bl) ? 0 : bslice_mem_eq_n(a, b, al, scr);
 /// WP-repair core helper: str eq lit.
 fn str_eq_lit(a:int, al:int, lit:int, ll:int, scr:int) -> int =
   w22_gs_native_wp_repair_core_pure_11c496_str_eq(a, al, lit, ll, scr);
@@ -835,7 +823,7 @@ fn nwrc_cstr_eq_lit(a:int, lit:int, ll:int, scr:int) -> int =
 fn copy_str_clamp(dst:int, cap:int, src:int, len:int, out_len_p:int, scr:int) -> int =
   let n = (len < cap - 1) ? len : (cap - 1) in
   let _c = (n > 0) ? (bslice_copy_n(dst, 0, src, 0, n) + (scr & 0)) : 0 in
-  let _z = nwr_wr_b(dst + (_c & 0), n, 0) in
+  let _z = bslice_wr_b(dst + (_c & 0), n, 0) in
   let _o = (out_len_p != 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(out_len_p, 0, n) : 0 in
   n + ((_c + _z + _o) & 0);
 
@@ -845,7 +833,7 @@ fn nwrc18_out_reset(g:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_wr6
 /// Native WP-repair core helper: out putc.
 fn nwrc_out_putc(g:int, c:int) -> int =
   let pos = nwrc_g_opos(g) in
-  (pos >= 131072) ? (0 - 1) : (let _w = nwr_wr_b(nwrc18_g_out(g), pos, c) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 40, pos + 1) + (_w & 0));
+  (pos >= 131072) ? (0 - 1) : (let _w = bslice_wr_b(nwrc18_g_out(g), pos, c) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 40, pos + 1) + (_w & 0));
 /// Native WP-repair core helper: out put.
 fn nwrc_out_put(g:int, s:int, n:int) -> int =
   (n <= 0) ? 0 :
@@ -856,11 +844,11 @@ fn nwrc_out_put(g:int, s:int, n:int) -> int =
 /// Native WP-repair helper: fmt digits step.
 fn nwrc18_fmt_digits_step(st:int, _k:int) -> int =
   let v = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let r = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
-  (v <= 0) ? st : (let _w = nwr_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), r, 48 + (v % 10)) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, v / 10), 8, r + 1) + (_w & 0));
+  (v <= 0) ? st : (let _w = bslice_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), r, 48 + (v % 10)) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, v / 10), 8, r + 1) + (_w & 0));
 /// Native WP-repair core helper: out rev step.
 fn nwrc_out_rev_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let r = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
-  (i >= r) ? st : (let _w = nwr_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), i, nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), r - 1 - i)) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1) + (_w & 0));
+  (i >= r) ? st : (let _w = bslice_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), i, bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), r - 1 - i)) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1) + (_w & 0));
 /// Native WP-repair core helper: out put i64.
 fn nwrc_out_put_i64(g:int, v:int) -> int =
   let scr = nwrc_g_scr(g) in
@@ -880,14 +868,14 @@ fn nwrc_out_put_i64(g:int, v:int) -> int =
 fn b_putc(buf:int, cap:int, pos_p:int, ch:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(pos_p, 0) in
   (p + 1 >= cap) ? 0 :
-  (let _w = nwr_wr_b(buf, p, ch) in
-   let _z = nwr_wr_b(buf + (_w & 0), p + 1, 0) in
+  (let _w = bslice_wr_b(buf, p, ch) in
+   let _z = bslice_wr_b(buf + (_w & 0), p + 1, 0) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(pos_p, 0, p + 1) + ((_w + _z) & 0));
 /// WP-repair core helper: b put step.
 fn b_put_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (i >= n) ? st :
-  (let _a = b_putc(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40), nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), i)) in
+  (let _a = b_putc(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40), bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), i)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, i + 1) + (_a & 0));
 /// WP-repair core helper: b put.
 fn b_put(buf:int, cap:int, pos_p:int, s:int, n:int, scr:int) -> int =
@@ -946,7 +934,7 @@ fn nwrc18_read_file_nofollow(path:int, buf:int, st_buf:int, len_out:int, scr:int
       let tot = w22_gs_native_wp_repair_core_pure_11c496_rd64le(rf, 24) in
       let _c = nwr_fx_close(fd) in
       (ok != 1) ? ((0 - 1) + (_c & 0)) :
-      (let _z = nwr_wr_b(buf + (_c & 0), tot, 0) in
+      (let _z = bslice_wr_b(buf + (_c & 0), tot, 0) in
        let _l = w22_gs_native_wp_repair_core_pure_11c496_wr64le(len_out, 0, tot) in
        tot + ((_z + _l) & 0))))));
 
@@ -956,7 +944,7 @@ fn nwrc_json_esc_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let n = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (i >= n) ? st :
   (let g = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
-   let c = nwr_ub(s, i) in
+   let c = bslice_ub(s, i) in
    let _e = (c == 34) ? (let _a = nwrc_out_putc(g, 92) in nwrc_out_putc(g, 34 + (_a & 0))) :
             (c == 92) ? (let _a = nwrc_out_putc(g, 92) in nwrc_out_putc(g, 92 + (_a & 0))) :
             (c == 10) ? (let _a = nwrc_out_putc(g, 92) in nwrc_out_putc(g, 110 + (_a & 0))) :
@@ -1059,24 +1047,16 @@ fn nwrc_kind_off(kid:int) -> int = (kid == 1) ? 2008 : ((kid == 2) ? 2032 : ((ki
 fn nwrc_kind_len(kid:int) -> int = (kid == 1) ? 20 : ((kid == 2) ? 20 : ((kid == 3) ? 20 : ((kid == 4) ? 19 : ((kid == 5) ? 25 : ((kid == 6) ? 19 : ((kid == 7) ? 17 : ((kid == 8) ? 13 : ((kid == 9) ? 14 : ((kid == 10) ? 15 : ((kid == 11) ? 10 : ((kid == 12) ? 12 : ((kid == 13) ? 13 : ((kid == 14) ? 19 : ((kid == 15) ? 17 : ((kid == 16) ? 13 : ((kid == 17) ? 19 : ((kid == 18) ? 14 : ((kid == 19) ? 19 : ((kid == 20) ? 23 : ((kid == 21) ? 17 : (0)))))))))))))))))))));
 
 
-/// WP-repair utility: is ws.
-fn nwr_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
-/// Native WP-repair core helper: to lower.
-fn nwrc_to_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 
 
-/// Native WP-repair helper: rotr32.
-fn nwrc18_rotr32(x:int, n:int) -> int =
-  let ux = x & 4294967295 in
-  ((ux >> n) | (ux << (32 - n))) & 4294967295;
 /// Native WP-repair core helper: sha w step.
 fn nwrc_sha_w_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let wp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in
   (i >= 64) ? st :
   (let w15 = w22_gs_native_wp_repair_core_pure_11c496_rd32le(wp, (i - 15) * 4) & 4294967295 in
    let w2 = w22_gs_native_wp_repair_core_pure_11c496_rd32le(wp, (i - 2) * 4) & 4294967295 in
-   let s0 = nwrc18_rotr32(w15, 7) ^ nwrc18_rotr32(w15, 18) ^ (w15 >> 3) in
-   let s1 = nwrc18_rotr32(w2, 17) ^ nwrc18_rotr32(w2, 19) ^ (w2 >> 10) in
+   let s0 = bslice_rotr32(w15, 7) ^ bslice_rotr32(w15, 18) ^ (w15 >> 3) in
+   let s1 = bslice_rotr32(w2, 17) ^ bslice_rotr32(w2, 19) ^ (w2 >> 10) in
    let nv = (w22_gs_native_wp_repair_core_pure_11c496_rd32le(wp, (i - 16) * 4) + s0 + w22_gs_native_wp_repair_core_pure_11c496_rd32le(wp, (i - 7) * 4) + s1) & 4294967295 in
    let _w = w22_gs_native_wp_repair_core_pure_11c496_wr32le(wp, i * 4, nv) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, i + 1) + (_w & 0));
@@ -1096,10 +1076,10 @@ fn nwrc18_sha_rnd_step(st:int, _k:int) -> int =
    let c = w22_gs_native_wp_repair_core_pure_11c496_rd32le(vp, 8) & 4294967295 in let d = w22_gs_native_wp_repair_core_pure_11c496_rd32le(vp, 12) & 4294967295 in
    let e = w22_gs_native_wp_repair_core_pure_11c496_rd32le(vp, 16) & 4294967295 in let f = w22_gs_native_wp_repair_core_pure_11c496_rd32le(vp, 20) & 4294967295 in
    let g = w22_gs_native_wp_repair_core_pure_11c496_rd32le(vp, 24) & 4294967295 in let h = w22_gs_native_wp_repair_core_pure_11c496_rd32le(vp, 28) & 4294967295 in
-   let S1 = nwrc18_rotr32(e, 6) ^ nwrc18_rotr32(e, 11) ^ nwrc18_rotr32(e, 25) in
+   let S1 = bslice_rotr32(e, 6) ^ bslice_rotr32(e, 11) ^ bslice_rotr32(e, 25) in
    let ch = ((e & f) ^ (((e ^ 4294967295) & g))) & 4294967295 in
    let t1 = (h + S1 + ch + (w22_gs_native_wp_repair_core_pure_11c496_rd32le(kp, i * 4) & 4294967295) + (w22_gs_native_wp_repair_core_pure_11c496_rd32le(wp, i * 4) & 4294967295)) & 4294967295 in
-   let S0 = nwrc18_rotr32(a, 2) ^ nwrc18_rotr32(a, 13) ^ nwrc18_rotr32(a, 22) in
+   let S0 = bslice_rotr32(a, 2) ^ bslice_rotr32(a, 13) ^ bslice_rotr32(a, 22) in
    let maj = ((a & b) ^ (a & c) ^ (b & c)) & 4294967295 in
    let t2 = (S0 + maj) & 4294967295 in
    let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr32le(vp, 28, g) in let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr32le(vp, 24, f) in let _w2 = w22_gs_native_wp_repair_core_pure_11c496_wr32le(vp, 20, e) in
@@ -1128,17 +1108,15 @@ fn nwrc18_sha_blk_step(st:int, _k:int) -> int =
   (bi >= nb) ? st :
   (let _c = nwrc18_sha_compress(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) + bi * 64, w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 48, bi + 1) + (_c & 0));
-/// Native WP-repair helper: hex dig.
-fn nwrc18_hex_dig(v:int) -> int = (v < 10) ? (48 + v) : (87 + v);
 /// Native WP-repair helper: sha hex step.
 fn nwrc18_sha_hex_step(st:int, _k:int) -> int =
   let i = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (i >= 8) ? st :
   (let w = w22_gs_native_wp_repair_core_pure_11c496_rd32le(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0), i * 4) in let hp = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let o = i * 8 in
-   let _0 = nwr_wr_b(hp, o, nwrc18_hex_dig((w >> 28) & 15)) in let _1 = nwr_wr_b(hp, o + 1, nwrc18_hex_dig((w >> 24) & 15)) in
-   let _2 = nwr_wr_b(hp, o + 2, nwrc18_hex_dig((w >> 20) & 15)) in let _3 = nwr_wr_b(hp, o + 3, nwrc18_hex_dig((w >> 16) & 15)) in
-   let _4 = nwr_wr_b(hp, o + 4, nwrc18_hex_dig((w >> 12) & 15)) in let _5 = nwr_wr_b(hp, o + 5, nwrc18_hex_dig((w >> 8) & 15)) in
-   let _6 = nwr_wr_b(hp, o + 6, nwrc18_hex_dig((w >> 4) & 15)) in let _7 = nwr_wr_b(hp, o + 7, nwrc18_hex_dig(w & 15)) in
+   let _0 = bslice_wr_b(hp, o, bslice_hex_dig_lc((w >> 28) & 15)) in let _1 = bslice_wr_b(hp, o + 1, bslice_hex_dig_lc((w >> 24) & 15)) in
+   let _2 = bslice_wr_b(hp, o + 2, bslice_hex_dig_lc((w >> 20) & 15)) in let _3 = bslice_wr_b(hp, o + 3, bslice_hex_dig_lc((w >> 16) & 15)) in
+   let _4 = bslice_wr_b(hp, o + 4, bslice_hex_dig_lc((w >> 12) & 15)) in let _5 = bslice_wr_b(hp, o + 5, bslice_hex_dig_lc((w >> 8) & 15)) in
+   let _6 = bslice_wr_b(hp, o + 6, bslice_hex_dig_lc((w >> 4) & 15)) in let _7 = bslice_wr_b(hp, o + 7, bslice_hex_dig_lc(w & 15)) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, i + 1) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0));
 /// Native WP-repair core helper: sha256 hex.
 fn nwrc_sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
@@ -1158,14 +1136,14 @@ fn nwrc_sha256_hex(data:int, len:int, hex_out:int, sha:int, scr:int) -> int =
   let _bf = (full_blks > 0) ? iterate(nwrc18_sha_blk_step, full_blks, bst + ((_init_dep + _bs0 + _bs1 + _bs2 + _bs3 + _bs4 + _bs5 + _bs6 + _bs7) & 0)) : 0 in
   let _mz = nwrc18_mem_zero(blk, 64, scr + ((_bf + _init_dep) & 0)) in
   let _cr = (rem > 0) ? (bslice_copy_n(blk, 0, data + full_blks * 64, 0, rem) + (scr + (_mz & 0) & 0)) : 0 in
-  let _pb = nwr_wr_b(blk + ((_mz + _cr) & 0), rem, 128) in
+  let _pb = bslice_wr_b(blk + ((_mz + _cr) & 0), rem, 128) in
   let bits = len * 8 in
   let _ex = (rem >= 56) ? (let _c1 = nwrc18_sha_compress(hp, blk + ((_mz + _cr + _pb) & 0), kp, wp, vp, scr) in nwrc18_mem_zero(blk, 64, scr + (_c1 & 0))) : 0 in
   let _l0 = nwrc_wr32be(blk + ((_mz + _cr + _pb + _ex) & 0), 56, (bits >> 32) & 4294967295) in
   let _l1 = nwrc_wr32be(blk + (_l0 & 0), 60, bits & 4294967295) in
   let _cl = nwrc18_sha_compress(hp + _init_dep, blk + ((_l0 + _l1) & 0), kp, wp, vp, scr) in
   let _hx = iterate(nwrc18_sha_hex_step, 8, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr + (_cl & 0), 0, hp), 8, hex_out), 16, 0)) in
-  let _z = nwr_wr_b(hex_out + (_hx & 0), 64, 0) in
+  let _z = bslice_wr_b(hex_out + (_hx & 0), 64, 0) in
   0 + ((_hx + _z) & 0);
 
 // ---------- AST Pool & Constructors ----------
@@ -1174,7 +1152,7 @@ fn pool_add(g:int, s:int, len:int) -> int =
   let p = g_pool_pos(g) in
   (p + len + 1 > 65536) ? (let _e = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 240, 1) in 0 + (_e & 0)) :
   (let _c = (len > 0) ? (bslice_copy_n(g_pool(g) + p, 0, s, 0, len) + (nwrc_g_scr(g) & 0)) : 0 in
-   let _z = nwr_wr_b(g_pool(g) + (_c & 0), p + len, 0) in
+   let _z = bslice_wr_b(g_pool(g) + (_c & 0), p + len, 0) in
    let _u = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 56, p + len + 1) in
    p + ((_c + _z + _u) & 0));
 
@@ -1393,7 +1371,7 @@ fn render_expr_str(g:int, id:int, out:int, cap:int) -> int =
   let scr = nwrc_g_scr(g) + 1536 in
   let pos_p = scr + 64 in
   let sp_p = scr + 72 in
-  let _z0 = nwr_wr_b(out, 0, 0) in
+  let _z0 = bslice_wr_b(out, 0, 0) in
   let _p0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(pos_p, 0, 0) in
   let _s0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(sp_p, 0, 0) in
   let _pu = rs_push(rst + ((_z0 + _p0 + _s0) & 0), sp_p, 1, id, 0) in
@@ -1418,22 +1396,22 @@ fn p_set(p:int, v:int) -> int = w22_gs_native_wp_repair_core_pure_11c496_wr64le(
 /// Source scanner skip helper: ln cmt step.
 fn skip_ln_cmt_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let pos = p_pos(p) in
-  (pos >= len || nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos) == 10) ? st : (let _u = p_set(p, pos + 1) in st + (_u & 0));
+  (pos >= len || bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos) == 10) ? st : (let _u = p_set(p, pos + 1) in st + (_u & 0));
 /// Source scanner skip helper: bl cmt step.
 fn skip_bl_cmt_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let pos = p_pos(p) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
-  (pos + 1 >= len || (nwr_ub(s, pos) == 42 && nwr_ub(s, pos + 1) == 47)) ? st : (let _u = p_set(p, pos + 1) in st + (_u & 0));
+  (pos + 1 >= len || (bslice_ub(s, pos) == 42 && bslice_ub(s, pos + 1) == 47)) ? st : (let _u = p_set(p, pos + 1) in st + (_u & 0));
 /// Native WP-repair helper: skip ws step.
 fn nwrc18_skip_ws_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let pos = p_pos(p) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
   (pos >= len) ? st :
-  (let c = nwr_ub(s, pos) in
+  (let c = bslice_ub(s, pos) in
    (nwrc18_is_space(c) != 0) ? (let _u = p_set(p, pos + 1) in st + (_u & 0)) :
-   (c == 47 && pos + 1 < len && nwr_ub(s, pos + 1) == 47) ? (
+   (c == 47 && pos + 1 < len && bslice_ub(s, pos + 1) == 47) ? (
      let _u1 = p_set(p, pos + 2) in
      let _l = iterate(skip_ln_cmt_step, 4096, w22_gs_native_wp_repair_core_pure_11c496_wr64le(st + 64, 0, p + (_u1 & 0))) in
      st + ((_u1 + _l) & 0)) :
-   (c == 47 && pos + 1 < len && nwr_ub(s, pos + 1) == 42) ? (
+   (c == 47 && pos + 1 < len && bslice_ub(s, pos + 1) == 42) ? (
      let _u1 = p_set(p, pos + 2) in
      let _l = iterate(skip_bl_cmt_step, 4096, w22_gs_native_wp_repair_core_pure_11c496_wr64le(st + 64, 0, p + (_u1 & 0))) in
      let np = p_pos(p + (_l & 0)) in
@@ -1449,8 +1427,8 @@ fn match_kw(p:int, kw:int, klen:int, scr:int) -> int =
   let _w = skip_ws_comments(p, scr) in
   let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
   (pos + klen > len) ? 0 :
-  ((nwrc18_mem_eq(s + pos, kw, klen, scr) == 0) ? 0 :
-   ((pos + klen < len && nwrc18_is_alnum(nwr_ub(s, pos + klen)) != 0) ? 0 :
+  ((bslice_mem_eq_n(s + pos, kw, klen, scr) == 0) ? 0 :
+   ((pos + klen < len && nwrc18_is_alnum(bslice_ub(s, pos + klen)) != 0) ? 0 :
     (let _u = p_set(p, pos + klen) in 1 + (_u & 0))));
 /// WP-repair core helper: peek kw.
 fn peek_kw(p:int, kw:int, klen:int, scr:int) -> int =
@@ -1463,18 +1441,18 @@ fn match_sym(p:int, sym:int, slen:int, scr:int) -> int =
   let _w = skip_ws_comments(p, scr) in
   let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
   (pos + slen > len) ? 0 :
-  ((nwrc18_mem_eq(s + pos, sym, slen, scr) == 0) ? 0 :
+  ((bslice_mem_eq_n(s + pos, sym, slen, scr) == 0) ? 0 :
    (let _u = p_set(p, pos + slen) in 1 + (_u & 0)));
 
 /// WP-repair core helper: ident scan step.
 fn ident_scan_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let pos = p_pos(p) in
-  (pos < len && nwrc18_is_alnum(nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos)) != 0) ? (let _u = p_set(p, pos + 1) in st + (_u & 0)) : st;
+  (pos < len && nwrc18_is_alnum(bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos)) != 0) ? (let _u = p_set(p, pos + 1) in st + (_u & 0)) : st;
 /// Parser helper: ident.
 fn parse_ident(p:int, out:int, cap:int, out_len_p:int, scr:int) -> int =
   let _w = skip_ws_comments(p, scr) in
   let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
-  (pos >= len || nwr_is_alpha(nwr_ub(s, pos)) == 0) ? 0 :
+  (pos >= len || bslice_is_alpha_us(bslice_ub(s, pos)) == 0) ? 0 :
   (let _sc = iterate(ident_scan_step, 256, w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, p)) in
    let n = p_pos(p + (_sc & 0)) - pos in
    let _cp = copy_str_clamp(out, cap, s + pos, n, out_len_p, scr) in
@@ -1545,15 +1523,15 @@ fn nwrc_scan_str_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) != 0) ? st :
   (let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
    (pos >= len) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, 1) :
-   ((nwr_ub(s, pos) == 92 && pos + 1 < len) ? (let _u = p_set(p, pos + 2) in st + (_u & 0)) :
-    ((nwr_ub(s, pos) == 34) ? (let _u = p_set(p, pos + 1) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, 1) + (_u & 0)) :
+   ((bslice_ub(s, pos) == 92 && pos + 1 < len) ? (let _u = p_set(p, pos + 2) in st + (_u & 0)) :
+    ((bslice_ub(s, pos) == 34) ? (let _u = p_set(p, pos + 1) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, 1) + (_u & 0)) :
      (let _u = p_set(p, pos + 1) in st + (_u & 0)))));
 
 /// WP-repair core helper: scan int step.
 fn scan_int_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
-  (pos < len && nwr_is_digit(nwr_ub(s, pos)) != 0) ?
-  (let nv = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) * 10 + (nwr_ub(s, pos) - 48) in
+  (pos < len && bslice_is_digit(bslice_ub(s, pos)) != 0) ?
+  (let nv = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) * 10 + (bslice_ub(s, pos) - 48) in
    let _u = p_set(p, pos + 1) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, nv) + (_u & 0)) : st;
 
@@ -1564,7 +1542,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
   (let _w = skip_ws_comments(p, scr) in
    let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
    (pos >= len) ? ps_err(g, ps) :
-   (let c = nwr_ub(s, pos) in
+   (let c = bslice_ub(s, pos) in
     (c == 40) ? (
       let _u = p_set(p, pos + 1) in
       let _pu = ps_push(g, ps + (_u & 0), 11, 0, 0, 0, depth) in
@@ -1579,7 +1557,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
        let _w0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(nd_p(g, id), 32, off) in
        let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(nd_p(g, id), 40, slen) in
        ps_ret(ps + ((_w0 + _w1) & 0), id))) :
-    (nwr_is_digit(c) != 0) ? (
+    (bslice_is_digit(c) != 0) ? (
       let rf = iterate(scan_int_step, 64, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr, 0, p), 8, 0)) in
       let v = w22_gs_native_wp_repair_core_pure_11c496_rd64le(rf, 8) in
       ps_ret(ps, make_int(g, v))) :
@@ -1596,13 +1574,13 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
         let off = pool_add(g, idb, nl) in
         let _pu = ps_push(g, ps, 15, off, nl, 0, depth) in
         ps_call(ps + (_pu & 0), 0, depth + 1)))) :
-    (nwr_is_alpha(c) != 0) ? (
+    (bslice_is_alpha_us(c) != 0) ? (
       let idb = g_work(g) + 3968 in let nlp = scr + 64 in
       let _pi = parse_ident(p, idb, 64, nlp, scr) in
       let nl = w22_gs_native_wp_repair_core_pure_11c496_rd64le(nlp + (_pi & 0), 0) in
       let _ws = skip_ws_comments(p, scr) in
       let p2 = p_pos(p + (_ws & 0)) in
-      (p2 < len && nwr_ub(s, p2) == 40) ? (
+      (p2 < len && bslice_ub(s, p2) == 40) ? (
         let _u = p_set(p, p2 + 1) in
         let id = node_alloc(g, 20) in
         (id < 0) ? ps_ret(ps + (_u & 0), id) :
@@ -1611,7 +1589,7 @@ fn pe_want_primary(g:int, ps:int, p:int, depth:int) -> int =
          let _w1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(nd_p(g, id), 40, nl) in
          let _ws2 = skip_ws_comments(p, scr) in
          let p3 = p_pos(p + ((_u + _w0 + _w1 + _ws2) & 0)) in
-         (p3 < len && nwr_ub(s, p3) != 41) ? (
+         (p3 < len && bslice_ub(s, p3) != 41) ? (
            let _pu = ps_push(g, ps, 17, id, 0, 0, depth) in
            ps_call(ps + (_pu & 0), 0, depth + 1)
          ) : (
@@ -1638,11 +1616,11 @@ fn pe_want(g:int, ps:int) -> int =
   (entry == 6) ? (
     let _w = skip_ws_comments(p, scr) in
     let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
-    (pos < len && nwr_ub(s, pos) == 33 && (pos + 1 >= len || nwr_ub(s, pos + 1) != 61)) ? (
+    (pos < len && bslice_ub(s, pos) == 33 && (pos + 1 >= len || bslice_ub(s, pos + 1) != 61)) ? (
       let _u = p_set(p, pos + 1) in
       let _pu = ps_push(g, ps + (_u & 0), 9, 0, 0, 0, d) in
       ps_call(ps + (_pu & 0), 6, d + 1)) :
-    (pos < len && nwr_ub(s, pos) == 45) ? (
+    (pos < len && bslice_ub(s, pos) == 45) ? (
       let _u = p_set(p, pos + 1) in
       let _pu = ps_push(g, ps + (_u & 0), 10, 0, 0, 0, d) in
       ps_call(ps + (_pu & 0), 6, d + 1)) :
@@ -1789,9 +1767,9 @@ fn skip_type_step(st:int, _k:int) -> int =
    let pos = p_pos(p + (_w & 0)) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
    (pos >= len) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) :
    (let paren = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let angle = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32) in
-    (paren == 0 && angle == 0 && (peek_kw(p, (nwrc_g_sp(g) + 168), 8, scr) != 0 || peek_kw(p, (nwrc_g_sp(g) + 184), 7, scr) != 0 || nwr_ub(s, pos) == 61 || nwr_ub(s, pos) == 59)) ?
+    (paren == 0 && angle == 0 && (peek_kw(p, (nwrc_g_sp(g) + 168), 8, scr) != 0 || peek_kw(p, (nwrc_g_sp(g) + 184), 7, scr) != 0 || bslice_ub(s, pos) == 61 || bslice_ub(s, pos) == 59)) ?
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) :
-    (let c = nwr_ub(s, pos) in
+    (let c = bslice_ub(s, pos) in
      let _u = p_set(p, pos + 1) in
      let _p = (c == 40) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, paren + 1) : ((c == 41 && paren > 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, paren - 1) : 0) in
      let _a = (c == 60) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 32, angle + 1) : ((c == 62 && angle > 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 32, angle - 1) : 0) in
@@ -1804,13 +1782,13 @@ fn skip_type_expr(g:int, p:int, scr:int) -> int =
 /// Source scanner skip helper: to semi step.
 fn skip_to_semi_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in
-  (pos >= len || nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos) == 59) ? st : (let _u = p_set(p, pos + 1) in st + (_u & 0));
+  (pos >= len || bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos) == 59) ? st : (let _u = p_set(p, pos + 1) in st + (_u & 0));
 /// Source scanner skip helper: param type step.
 fn skip_param_type_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
   (let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
    (pos >= len) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) :
-   (let paren = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let angle = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let tc = nwr_ub(s, pos) in
+   (let paren = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in let angle = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24) in let tc = bslice_ub(s, pos) in
     (paren == 0 && angle == 0 && (tc == 44 || tc == 41)) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) :
     (let _p = (tc == 40) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, paren + 1) : ((tc == 41 && paren > 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 16, paren - 1) : 0) in
      let _a = (tc == 60) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, angle + 1) : ((tc == 62 && angle > 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, angle - 1) : 0) in
@@ -1872,7 +1850,7 @@ fn parse_prog_step(st:int, _k:int) -> int =
       ((match_sym(p, (nwrc_g_sp(g) + 200), 1, scr) == 0) ? (let _e = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 240, 1) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 2) + (_e & 0)) :
        (let _wp = skip_ws_comments(p, scr) in
         let pp = p_pos(p + (_wp & 0)) in
-        let _pa = (pp < len && nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pp) != 41) ?
+        let _pa = (pp < len && bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pp) != 41) ?
           iterate(nwrc_parse_params_step, 32, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr + 2560, 0, 0), 8, g), 16, p), 24, fp)) : 0 in
         (g_parse_err(g + (_pa & 0)) != 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 2) :
         ((match_sym(p, (nwrc_g_sp(g) + 208), 1, scr) == 0) ? (let _e = w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 240, 1) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 2) + (_e & 0)) :
@@ -2839,7 +2817,7 @@ fn prune_guards_backward(g:int) -> int =
 fn skip_parens_step(st:int, _k:int) -> int =
   let p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let pd = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in
   (pos >= len || pd <= 0) ? st :
-  (let c = nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos) in
+  (let c = bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0), pos) in
    let npd = (c == 40) ? (pd + 1) : ((c == 41) ? (pd - 1) : pd) in
    let _u = p_set(p, pos + 1) in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, npd) + (_u & 0));
@@ -2850,22 +2828,22 @@ fn skip_req_body_step(st:int, _k:int) -> int =
    let pos = p_pos(p) in let len = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 8) in let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(p, 0) in
    (pos >= len) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) :
    ((peek_kw(p, (nwrc_g_sp(g) + 168), 8, scr) != 0 || peek_kw(p, (nwrc_g_sp(g) + 184), 7, scr) != 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) :
-    (let c = nwr_ub(s, pos) in
-     (c == 61 && (pos + 1 >= len || nwr_ub(s, pos + 1) != 61) && (pos <= bs || (nwr_ub(s, pos - 1) != 33 && nwr_ub(s, pos - 1) != 60 && nwr_ub(s, pos - 1) != 62 && nwr_ub(s, pos - 1) != 61))) ?
+    (let c = bslice_ub(s, pos) in
+     (c == 61 && (pos + 1 >= len || bslice_ub(s, pos + 1) != 61) && (pos <= bs || (bslice_ub(s, pos - 1) != 33 && bslice_ub(s, pos - 1) != 60 && bslice_ub(s, pos - 1) != 62 && bslice_ub(s, pos - 1) != 61))) ?
        w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1) : (let _u = p_set(p, pos + 1) in st + (_u & 0)))));
 /// Native WP-repair helper: scan nl step.
 fn nwrc18_scan_nl_step(st:int, _k:int) -> int =
   let k = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let end_k = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in
   (k >= end_k) ? st :
   (let s = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
-   let _u = (nwr_ub(s, k) == 10) ? (let _a = w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, 1) in let _b = w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 32, 1) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 40, k + 1) + ((_a + _b) & 0)) : 0 in
+   let _u = (bslice_ub(s, k) == 10) ? (let _a = w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 24, 1) in let _b = w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 32, 1) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 40, k + 1) + ((_a + _b) & 0)) : 0 in
    w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, k + 1) + (_u & 0));
 /// WP-repair core helper: scan ind step.
 fn scan_ind_step(st:int, _k:int) -> int =
   let il = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) in let line_nl = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 8) in let end_p = w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 16) in
   (line_nl + il >= end_p || il >= 31) ? st :
-  (let c = nwr_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24), line_nl + il) in
-   (c == 32 || c == 9) ? (let _w = nwr_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), il, c) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, il + 1) + (_w & 0)) : st);
+  (let c = bslice_ub(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 24), line_nl + il) in
+   (c == 32 || c == 9) ? (let _w = bslice_wr_b(w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 32), il, c) in w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, il + 1) + (_w & 0)) : st);
 /// WP-repair core helper: scan inj pos step.
 fn scan_inj_pos_step(st:int, _k:int) -> int =
   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 0) != 0) ? st :
@@ -2881,9 +2859,9 @@ fn scan_inj_pos_step(st:int, _k:int) -> int =
     let _ui = (fnl != 0) ? (
       let ind = g_work(g) + 4096 in
       let ir = iterate(scan_ind_step, 32, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr + 2560, 0, 0), 8, lnl), 16, ep), 24, s), 32, ind)) in
-      let il = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ir, 0) in let _z = nwr_wr_b(ind, il, 0) in
+      let il = w22_gs_native_wp_repair_core_pure_11c496_rd64le(ir, 0) in let _z = bslice_wr_b(ind, il, 0) in
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 48, il) + ((_ir_dep(_z)) & 0)) : 0 in
-    ((peek_kw(p, (nwrc_g_sp(g) + 184), 7, scr) != 0 || (ep < len && nwr_ub(s, ep) == 61)) ?
+    ((peek_kw(p, (nwrc_g_sp(g) + 184), 7, scr) != 0 || (ep < len && bslice_ub(s, ep) == 61)) ?
       (let ip = (fnl != 0) ? (lnl - 1) : ws_s in w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 32, ip), 0, 1) + ((_um + _ui) & 0)) :
      ((match_kw(p, (nwrc_g_sp(g) + 168), 8, scr) != 0) ? (
         let _sr = iterate(skip_req_body_step, 2048, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(scr + 2048, 0, 0), 8, p), 16, scr), 24, bs), 32, g)) in
@@ -2937,10 +2915,10 @@ fn inject_requires_into_fn(g:int, src:int, slen:int, fname:int, flen:int, g_cnt:
   (let p = nwrc_g_scr(g) + 3584 in
    let _p0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 0, src) in let _p1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 8, slen) in let _p2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(p, 16, 0) in
    let fr = iterate(inj_find_step, 128, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, g + ((_p0 + _p1 + _p2) & 0)), 16, p), 24, fname), 32, flen), 40, 0)) in
-   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(fr, 0) != 1) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (nwrc_g_scr(g) & 0)) in let _z = nwr_wr_b(dst + (_c & 0), slen, 0) in slen + ((_c + _z) & 0)) :
+   (w22_gs_native_wp_repair_core_pure_11c496_rd64le(fr, 0) != 1) ? (let _c = (bslice_copy_n(dst, 0, src, 0, slen) + (nwrc_g_scr(g) & 0)) in let _z = bslice_wr_b(dst + (_c & 0), slen, 0) in slen + ((_c + _z) & 0)) :
    (let bs = w22_gs_native_wp_repair_core_pure_11c496_rd64le(fr, 40) in
     let ind = g_work(g) + 4096 in
-    let _i0 = nwr_wr_b(ind, 0, 32) in let _i1 = nwr_wr_b(ind + (_i0 & 0), 1, 32) in let _i2 = nwr_wr_b(ind + (_i1 & 0), 2, 0) in
+    let _i0 = bslice_wr_b(ind, 0, 32) in let _i1 = bslice_wr_b(ind + (_i0 & 0), 1, 32) in let _i2 = bslice_wr_b(ind + (_i1 & 0), 2, 0) in
     let sr = iterate(scan_inj_pos_step, 128, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 3712, 0, 0), 8, g + ((_i0 + _i1 + _i2) & 0)), 16, p), 24, bs), 32, bs), 40, 0), 48, 2)) in
     let ip = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sr, 32) in let is_ml = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sr, 40) in let il = w22_gs_native_wp_repair_core_pure_11c496_rd64le(sr, 48) in
     let op_p = nwrc_g_scr(g) + 3976 in
@@ -2951,7 +2929,7 @@ fn inject_requires_into_fn(g:int, src:int, slen:int, fname:int, flen:int, g_cnt:
     let rem = slen - ip in
     let _c2 = (rem > 0 && out_pos + rem < 65536) ? (bslice_copy_n(dst + out_pos, 0, src + ip, 0, rem) + (nwrc_g_scr(g) & 0)) : 0 in
     let final_p = (rem > 0 && out_pos + rem < 65536) ? (out_pos + rem) : out_pos in
-    let _z = nwr_wr_b(dst + (_c2 & 0), final_p, 0) in
+    let _z = bslice_wr_b(dst + (_c2 & 0), final_p, 0) in
     final_p + ((_c2 + _z) & 0)));
 
 // ---------- run_wp_repair ----------
@@ -3016,12 +2994,12 @@ fn run_mode_step(st:int, _k:int) -> int =
       let _pr = (do_prune != 0 && g_guard_cnt(g + (_mu & 0)) > 1) ? prune_guards_backward(g) : 0 in
       let cur_len0 = (slen < 65536) ? slen : 65535 in
       let _cp = (bslice_copy_n(g_work_a(g), 0, src, 0, cur_len0) + (nwrc_g_scr(g) + (_pr & 0) & 0)) in
-      let _z0 = nwr_wr_b(g_work_a(g) + (_cp & 0), cur_len0, 0) in
+      let _z0 = bslice_wr_b(g_work_a(g) + (_cp & 0), cur_len0, 0) in
       let rf = iterate(recon_fn_step, 64, w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(nwrc_g_scr(g) + 3904, 0, 0), 8, g + ((_cp + _z0) & 0)), 16, g_work_a(g)), 24, g_work_b(g)), 32, cur_len0)) in
       let flen = w22_gs_native_wp_repair_core_pure_11c496_rd64le(rf, 32) in
       let cfl = (flen >= 65536) ? 65535 : flen in
       let _co = (bslice_copy_n(out_src, 0, w22_gs_native_wp_repair_core_pure_11c496_rd64le(rf, 16), 0, cfl) + (nwrc_g_scr(g) & 0)) in
-      let _zo = nwr_wr_b(out_src + (_co & 0), cfl, 0) in
+      let _zo = bslice_wr_b(out_src + (_co & 0), cfl, 0) in
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, 1), 72, cfl) + ((_co + _zo) & 0)
     ) : w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 8, mi + 1)));
 
@@ -3168,7 +3146,7 @@ fn nwrc18_parse_args_step(st:int, _k:int) -> int =
          let _c = copy_str_clamp(g_filters(g) + fc * 64, 64, fn_a, bslice_cstr_len(fn_a, 64), 0, scr) in
          w22_gs_native_wp_repair_core_pure_11c496_wr64le(g, 160, fc + 1) + (_c & 0)) : 0 in
        w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 0, i + 2) + (_cp & 0))) :
-    ((nwr_ub(a, 0) == 45) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 48, 3) :
+    ((bslice_ub(a, 0) == 45) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 48, 3) :
      ((w22_gs_native_wp_repair_core_pure_11c496_rd64le(st, 40) != 0) ? w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 48, 2) :
       w22_gs_native_wp_repair_core_pure_11c496_wr64le(w22_gs_native_wp_repair_core_pure_11c496_wr64le(st, 40, a), 0, i + 1)))));
 

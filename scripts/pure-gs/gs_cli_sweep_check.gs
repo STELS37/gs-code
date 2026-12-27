@@ -8,11 +8,6 @@ import "std/slice.gs"
 //   gs_cli_sweep_check.elf --selftest
 //   gs_cli_sweep_check.elf <dir> [--args "--selftest"] [--require-cli] [--limit N] [--no-fast-launcher]
 
-/// W22 gs cli sweep check 9c27ee c b (p, i) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_c_b(p:int, i:int) -> int = buf_byte(p, i) & 255;
-/// Wb (p, i, v) -> int.
-fn wb(p:int, i:int, v:int) -> int =
-  let rc = buf_set_byte(p, i, v & 255) in (rc >= 0) ? p : p;
 /// W22 gs cli sweep check 9c27ee load i32 (p) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_load_i32(p:int) -> int = bslice_get_u32_le(p, 0);
 
@@ -30,8 +25,8 @@ fn w22_gs_cli_sweep_check_9c27ee_cpy(dst:int, src:int, n:int) -> int =
 /// W22 gs cli sweep check 9c27ee ccat step (i, k, dst, off, src) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_ccat_step(i:int, k:int, dst:int, off:int, src:int) -> int =
   i < 0 ? i :
-  let c = w22_gs_cli_sweep_check_9c27ee_c_b(src, i) in
-  let u = wb(dst, off + i, c) in
+  let c = bslice_ub(src, i) in
+  let u = bslice_wr_b(dst, off + i, c) in
   c == 0 ? (0 - 1 - i) : i + 1 + (u & 0);
 /// W22 gs cli sweep check 9c27ee cappend (dst, off, src) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_cappend(dst:int, off:int, src:int) -> int =
@@ -50,18 +45,18 @@ fn w22_gs_cli_sweep_check_9c27ee_fmt_u64_rev(st:int, k:int, buf:int) -> int =
   let len = st & 65535 in
   (cur == 0 && len > 0) ? st :
   let d = cur % 10 in
-  let u = wb(buf, len, 48 + d) in
+  let u = bslice_wr_b(buf, len, 48 + d) in
   (((cur / 10) << 16) | (len + 1)) + (u & 0);
 /// W22 gs cli sweep check 9c27ee cpy rev step (i, k, dst, tmp, len) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_cpy_rev_step(i:int, k:int, dst:int, tmp:int, len:int) -> int =
-  i >= len ? i : (let u = wb(dst, i, w22_gs_cli_sweep_check_9c27ee_c_b(tmp, len - 1 - i)) in i + 1 + (u & 0));
+  i >= len ? i : (let u = bslice_wr_b(dst, i, bslice_ub(tmp, len - 1 - i)) in i + 1 + (u & 0));
 /// W22 gs cli sweep check 9c27ee fmt u64 (dst, off, v, tmp) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_fmt_u64(dst:int, off:int, v:int, tmp:int) -> int =
-  v == 0 ? (let u = wb(dst, off, 48) in let z = wb(dst, off + 1, 0) in off + 1 + ((u + z) & 0)) :
+  v == 0 ? (let u = bslice_wr_b(dst, off, 48) in let z = bslice_wr_b(dst, off + 1, 0) in off + 1 + ((u + z) & 0)) :
   let st = iterate(w22_gs_cli_sweep_check_9c27ee_fmt_u64_rev, 24, (v << 16), tmp) in
   let len = st & 65535 in
   let u = iterate(w22_gs_cli_sweep_check_9c27ee_cpy_rev_step, len, 0, dst + off, tmp, len) in
-  let z = wb(dst, off + len, 0) in
+  let z = bslice_wr_b(dst, off + len, 0) in
   off + len + ((u + z) & 0);
 
 /// W22 gs cli sweep check 9c27ee parse u64 step (st, k, p) -> int.
@@ -69,21 +64,21 @@ fn w22_gs_cli_sweep_check_9c27ee_parse_u64_step(st:int, k:int, p:int) -> int =
   st < 0 ? st :
   let idx = st >> 32 in
   let acc = st & 4294967295 in
-  let c = w22_gs_cli_sweep_check_9c27ee_c_b(p, idx) in
+  let c = bslice_ub(p, idx) in
   c == 0 ? st :
   (c >= 48 && c <= 57) ? (((idx + 1) << 32) | (acc * 10 + (c - 48))) :
   (0 - 1);
 /// W22 gs cli sweep check 9c27ee parse u64 (p) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_parse_u64(p:int) -> int =
-  (p == 0 || w22_gs_cli_sweep_check_9c27ee_c_b(p, 0) == 0) ? 0 :
+  (p == 0 || bslice_ub(p, 0) == 0) ? 0 :
   let st = iterate(w22_gs_cli_sweep_check_9c27ee_parse_u64_step, 16, 0, p) in
   st < 0 ? 0 : (st & 4294967295);
 
 // ---- Substring search for "--cli" in buffer ----
 /// Check if cli at (buf, i) -> int.
 fn has_cli_at(buf:int, i:int) -> int =
-  (w22_gs_cli_sweep_check_9c27ee_c_b(buf, i) == 45 && w22_gs_cli_sweep_check_9c27ee_c_b(buf, i + 1) == 45 && w22_gs_cli_sweep_check_9c27ee_c_b(buf, i + 2) == 99 &&
-   w22_gs_cli_sweep_check_9c27ee_c_b(buf, i + 3) == 108 && w22_gs_cli_sweep_check_9c27ee_c_b(buf, i + 4) == 105) ? 1 : 0;
+  (bslice_ub(buf, i) == 45 && bslice_ub(buf, i + 1) == 45 && bslice_ub(buf, i + 2) == 99 &&
+   bslice_ub(buf, i + 3) == 108 && bslice_ub(buf, i + 4) == 105) ? 1 : 0;
 /// Find cli step (st, k, buf, lim) -> int.
 fn find_cli_step(st:int, k:int, buf:int, lim:int) -> int =
   st < 0 ? st :
@@ -164,7 +159,7 @@ effect(proc, mmap, fs_ro, fs_rw) fn spawn_redir(bin:int, av:int, ev:int, stp:int
 fn w22_gs_cli_sweep_check_9c27ee_find_last_slash_step(st:int, k:int, p:int) -> int =
   let idx = st >> 16 in
   let best = (st & 65535) - 1 in
-  let c = w22_gs_cli_sweep_check_9c27ee_c_b(p, idx) in
+  let c = bslice_ub(p, idx) in
   c == 0 ? st :
   let nb = c == 47 ? idx : best in
   ((idx + 1) << 16) | (nb + 1);
@@ -173,18 +168,18 @@ fn w22_gs_cli_sweep_check_9c27ee_find_last_slash_step(st:int, k:int, p:int) -> i
 fn w22_gs_cli_sweep_check_9c27ee_dirname_of(dst:int, src:int) -> int =
   let st = iterate(w22_gs_cli_sweep_check_9c27ee_find_last_slash_step, 4096, 0, src) in
   let best = (st & 65535) - 1 in
-  best < 0 ? (let u = wb(dst, 0, 46) in let z = wb(dst, 1, 0) in dst + ((u + z) & 0)) :
-  best == 0 ? (let u = wb(dst, 0, 47) in let z = wb(dst, 1, 0) in dst + ((u + z) & 0)) :
+  best < 0 ? (let u = bslice_wr_b(dst, 0, 46) in let z = bslice_wr_b(dst, 1, 0) in dst + ((u + z) & 0)) :
+  best == 0 ? (let u = bslice_wr_b(dst, 0, 47) in let z = bslice_wr_b(dst, 1, 0) in dst + ((u + z) & 0)) :
   let c = w22_gs_cli_sweep_check_9c27ee_cpy(dst, src, best) in
-  let z = wb(dst, best, 0) in
+  let z = bslice_wr_b(dst, best, 0) in
   dst + ((c + z) & 0);
 
 // ---- String table helpers ----
 /// W22 gs cli sweep check 9c27ee ps1 (s, off, c0) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_ps1(s:int, off:int, c0:int) -> int = wb(s, off, c0);
+fn w22_gs_cli_sweep_check_9c27ee_ps1(s:int, off:int, c0:int) -> int = bslice_wr_b(s, off, c0);
 /// W22 gs cli sweep check 9c27ee ps4 (s, off, c0, c1, ...) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_ps4(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
-  wb(s, off, c0) + wb(s, off + 1, c1) + wb(s, off + 2, c2) + wb(s, off + 3, c3);
+  bslice_wr_b(s, off, c0) + bslice_wr_b(s, off + 1, c1) + bslice_wr_b(s, off + 2, c2) + bslice_wr_b(s, off + 3, c3);
 /// W22 gs cli sweep check 9c27ee ps8 (s, off, c0, c1, ...) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_ps8(s:int, off:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int, c7:int) -> int =
   w22_gs_cli_sweep_check_9c27ee_ps4(s, off, c0, c1, c2, c3) + w22_gs_cli_sweep_check_9c27ee_ps4(s, off + 4, c4, c5, c6, c7);
@@ -526,7 +521,7 @@ fn test_one_pair(ctx:int, off:int, len:int) -> int =
   let cur_gs = buf_u64(ctx, 96) in
   let cur_elf = buf_u64(ctx, 104) in
   let c1 = w22_gs_cli_sweep_check_9c27ee_cpy(cur_gs, buf + off, len) in
-  let z1 = wb(cur_gs, len, 0) in
+  let z1 = bslice_wr_b(cur_gs, len, 0) in
   // Build <base>.elf (replace trailing ".gs")
   let base_len = len > 3 ? (len - 3) : len in
   let c2 = w22_gs_cli_sweep_check_9c27ee_cpy(cur_elf, buf + off, base_len) in
@@ -582,7 +577,7 @@ fn w22_gs_cli_sweep_check_9c27ee_scan_lines_step(pos:int, k:int, ctx:int, n:int)
 
 /// W22 gs cli sweep check 9c27ee find nl step (i, k, buf, n) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_find_nl_step(i:int, k:int, buf:int, n:int) -> int =
-  i >= n ? i : (w22_gs_cli_sweep_check_9c27ee_c_b(buf, i) == 10 ? i : i + 1);
+  i >= n ? i : (bslice_ub(buf, i) == 10 ? i : i + 1);
 
 /// W29 cli sweep run selftest (ctx) -> int.
 fn w29_cli_sweep__run_selftest(ctx:int) -> int =
