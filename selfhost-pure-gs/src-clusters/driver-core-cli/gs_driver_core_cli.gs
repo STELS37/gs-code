@@ -182,13 +182,6 @@ effect(mmap) fn gdcc18_o_fbuf(m:int) -> int = m + 65536;
 fn gdcc18_fbuf_cap() -> int = 4194304;
 
 // ---- basic buffer & cstr helpers ----
-/// Writes a 32-bit little-endian integer into buffer b at byte offset off.
-effect(mmap) fn gdcc18_wr_u32_le(b:int, o:int, v:int) -> int =
-  let _0 = buf_set_byte(b, o, v & 255) in
-  let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
-  (_0 + _1 + _2 + _3) & 0;
 
 /// Iterate step computing NUL-terminated C-string length.
 effect(mmap) fn gdcc18_cstr_len_step(len:int, i:int, p:int) -> int = len < i ? len : (buf_byte(p, i) == 0 ? i : i + 1);
@@ -1774,10 +1767,10 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, m
 // ---- main ----
 // Stage 2.2: --diag=json flag, i64 idiv/mod guards, 7+ arg frame offsets, multiline 64-arg sig check.
 /// Writes literal "--diag=json" (11 bytes) into buffer b.
-effect(mmap) fn lit_cmd_diag_json(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7655388609677372717) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
+effect(mmap) fn lit_cmd_diag_json(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7655388609677372717) + wr_u64_le(b, 3, 7957705966720868713)) & 0);
 
 /// Writes literal "--diag-json" (11 bytes) into buffer b.
-effect(mmap) fn lit_cmd_diag_json_dash(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7650885010050002221) + gdcc18_wr_u32_le(b, 8, 7237491)) & 0);
+effect(mmap) fn lit_cmd_diag_json_dash(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7650885010050002221) + wr_u64_le(b, 3, 7957705966452433257)) & 0);
 
 /// Returns 1 if CLI argument equals '--json', else 0.
 effect(mmap) fn dcli_is_diag_json(ptr:int, tmp:int) -> int =
@@ -3214,10 +3207,10 @@ effect(mmap, openat, read, write, close, fstat) fn cmd_verify_receipts(m:int, ar
   );
 
 /// Writes literal "supply-chain-verify" (20 bytes) into buffer b.
-effect(mmap) fn lit_cmd_supply_chain(b:int) -> int = 20 + ((wr_u64_le(b, 0, 7146501690356692339) + wr_u64_le(b, 8, 8243124630469566824) + gdcc18_wr_u32_le(b, 16, 7956073)) & 0);
+effect(mmap) fn lit_cmd_supply_chain(b:int) -> int = 20 + ((wr_u64_le(b, 0, 7146501690356692339) + wr_u64_le(b, 8, 8243124630469566824) + wr_u64_le(b, 12, 34171075258840621)) & 0);
 
 /// Writes literal "receipts-verify-all" (20 bytes) into buffer b.
-effect(mmap) fn lit_cmd_receipts_all(b:int) -> int = 20 + ((wr_u64_le(b, 0, 8319398009635038578) + wr_u64_le(b, 8, 3276762806965597741) + gdcc18_wr_u32_le(b, 16, 7105633)) & 0);
+effect(mmap) fn lit_cmd_receipts_all(b:int) -> int = 20 + ((wr_u64_le(b, 0, 8319398009635038578) + wr_u64_le(b, 8, 3276762806965597741) + wr_u64_le(b, 12, 30518462115309161)) & 0);
 
 /// Writes literal "{\"mode\":\"supply-chain-verify\",\"status\":\"PASS\"}\n" (48 bytes) into buffer b.
 effect(mmap) fn lit_scv_json_ok(b:int) -> int = 48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 3276769434067628834) + wr_u64_le(b, 16, 7311080997320222819) + wr_u64_le(b, 24, 8296241990147139954) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336147431760)) & 0);
@@ -3229,7 +3222,7 @@ effect(mmap) fn lit_rva_json_ok(b:int) -> int = 48 + ((wr_u64_le(b, 0, 418902208
 effect(mmap) fn lit_rva_fail(b:int) -> int = 48 + ((wr_u64_le(b, 0, 4189022085448540795) + wr_u64_le(b, 8, 8390321989971440162) + wr_u64_le(b, 16, 8747795266263199091) + wr_u64_le(b, 24, 8296241989929427245) + wr_u64_le(b, 32, 2466321625225912692) + wr_u64_le(b, 40, 2952336029335878)) & 0);
 
 /// Writes literal "bootstrap/stages/SHA256SUMS" (28 bytes) into buffer b.
-effect(mmap) fn lit_stages_sums(b:int) -> int = 28 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 5996038443850289967) + gdcc18_wr_u32_le(b, 24, 5459285)) & 0);
+effect(mmap) fn lit_stages_sums(b:int) -> int = 28 + ((wr_u64_le(b, 0, 7021802808247545698) + wr_u64_le(b, 8, 8315165955272683376) + wr_u64_le(b, 16, 5996038443850289967) + wr_u64_le(b, 20, 23447451930604850)) & 0);
 
 
 /// CLI subcommand verifying supply-chain artifact and receipt chain.
@@ -3261,13 +3254,13 @@ effect(mmap) fn lit_bnd_magic(b:int) -> int = 9 + ((wr_u64_le(b, 0, 499344119007
 effect(mmap) fn lit_bnd_use(b:int) -> int = 67 + ((wr_u64_le(b, 0, 7431003592361866069) + wr_u64_le(b, 8, 8243124888234385267) + wr_u64_le(b, 16, 7810191068106810207) + wr_u64_le(b, 24, 7236850715756142697) + wr_u64_le(b, 32, 7236850716006966636) + wr_u64_le(b, 40, 7959376164239074668) + wr_u64_le(b, 48, 7954830426003303524) + wr_u64_le(b, 56, 8462048334037217908) + buf_set_byte(b, 64, 116) + buf_set_byte(b, 65, 62) + buf_set_byte(b, 66, 10)) & 0);
 
 /// Writes literal "ERR[bundle]: entry_not_found\n" (29 bytes) into buffer b.
-effect(mmap) fn lit_bnd_miss(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 8389754344930370924) + wr_u64_le(b, 16, 7376742736598104434) + gdcc18_wr_u32_le(b, 24, 1684960623) + buf_set_byte(b, 28, 10)) & 0);
+effect(mmap) fn lit_bnd_miss(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 8389754344930370924) + wr_u64_le(b, 16, 7376742736598104434) + wr_u64_le(b, 21, 748844888709554036)) & 0);
 
 /// Writes literal "ERR[bundle]: sha256_mismatch\n" (29 bytes) into buffer b.
-effect(mmap) fn lit_bnd_sha(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 7018986601512265068) + wr_u64_le(b, 16, 7886763290925610290) + gdcc18_wr_u32_le(b, 24, 1751348321) + buf_set_byte(b, 28, 10)) & 0);
+effect(mmap) fn lit_bnd_sha(b:int) -> int = 29 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 7018986601512265068) + wr_u64_le(b, 16, 7886763290925610290) + wr_u64_le(b, 21, 749958689459106665)) & 0);
 
 /// Writes literal "ERR[bundle]: io_error\n" (22 bytes) into buffer b.
-effect(mmap) fn lit_bnd_io(b:int) -> int = 22 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 6876830743157106028) + gdcc18_wr_u32_le(b, 16, 1869771365) + buf_set_byte(b, 20, 114) + buf_set_byte(b, 21, 10)) & 0);
+effect(mmap) fn lit_bnd_io(b:int) -> int = 22 + ((wr_u64_le(b, 0, 7236850716530332229) + wr_u64_le(b, 8, 6876830743157106028) + wr_u64_le(b, 14, 752786625060495215)) & 0);
 
 /// Iterate step locating next tab delimiter inside bundle index line.
 effect(mmap) fn bnd_find_tab_step(found:int, i:int, buf:int, end:int) -> int =

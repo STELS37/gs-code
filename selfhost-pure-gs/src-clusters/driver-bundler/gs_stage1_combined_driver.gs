@@ -228,13 +228,6 @@ effect(mmap) fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
 
 effect(mmap)
 
-/// Write a little-endian 32-bit unsigned integer into a buffer.
-effect(mmap) fn s1cd18_wr_u32_le(b:int, o:int, v:int) -> int =
-  let _0 = buf_set_byte(b, o, v & 255) in
-  let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
-  (_0 + _1 + _2 + _3) & 0;
 
 /// Write string literal "--dep" (flag dep) into buffer and return length+1.
 fn s1cd_lit_flag_dep(b:int) -> int =
@@ -2069,7 +2062,7 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, m
 // ---- dcli_main ----
 // Stage 2.2: --diag=json flag, i64 idiv/mod guards, 7+ arg frame offsets, multiline 64-arg sig check.
 /// Write string literal "--diag=json" (cmd diag json) into buffer and return length+1.
-effect(mmap) fn s1cd_lit_cmd_diag_json(b:int) -> int = 11 + ((s1cd18_wr_u64_le(b, 0, 7655388609677372717) + s1cd18_wr_u32_le(b, 8, 7237491)) & 0);
+effect(mmap) fn s1cd_lit_cmd_diag_json(b:int) -> int = 11 + ((wr_u64_le(b, 0, 7655388609677372717) + wr_u64_le(b, 3, 7957705966720868713)) & 0);
 
 /// Check whether a CLI argument equals the --diag-json flag.
 effect(mmap) fn s1cd_dcli_is_diag_json(ptr:int, tmp:int) -> int = s1cd18_cstr_eq(ptr, tmp + (s1cd_lit_cmd_diag_json(tmp) & 0));
