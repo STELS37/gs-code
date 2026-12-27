@@ -14,7 +14,6 @@ effect(mmap) fn swl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 
 /// Returns 1 when byte c is an ASCII decimal digit.
 /// Returns 1 when byte c is ASCII whitespace (space, tab, CR, or LF).
-fn swl_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 /// Checks whether buffer slice at pos starts with sys_write( literal.
 effect(mmap) fn swl_match_sw(buf:int, pos:int, n:int) -> int =
@@ -28,7 +27,7 @@ effect(mmap) fn swl_skip_ws(acc:int, _i:int, st:int) -> int =
   let buf = buf_u64(st, 0) in
   let n = buf_u64(st, 8) in
   let p = acc in
-  (p < n && swl_is_ws(swl_ub(buf, p)) == 1) ? (p + 1) : p;
+  (p < n && bslice_is_ws(swl_ub(buf, p)) == 1) ? (p + 1) : p;
 
 /// Skips the first fd argument of a sys_write call.
 effect(mmap) fn swl_skip_fd(acc:int, _i:int, st:int) -> int =

@@ -1461,14 +1461,12 @@ fn is_convergence_audit(p:int) -> int =
   (buf_u64(p, 0) == 8243124909658811693 && buf_u64(p, 8) == 8458091488661628263 && ub(p, 16) == 100 && ub(p, 17) == 105 && ub(p, 18) == 116 && ub(p, 19) == 0) ? 1 : 0;
 
 /// True iff byte is JSON whitespace (space, tab, LF, CR).
-fn cva_is_ws(c:int) -> int =
-  (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 /// Internal step for cva_skip_ws using scratch block sc.
 effect(mmap) fn cva_skip_ws_step_sc(pos:int, i:int, sc:int) -> int =
   let blen = buf_u64(sc, 0) in
   let buf = buf_u64(sc, 8) in
-  pos >= blen ? pos : (cva_is_ws(ub(buf, pos)) == 1 ? (pos + 1) : pos);
+  pos >= blen ? pos : (bslice_is_ws(ub(buf, pos)) == 1 ? (pos + 1) : pos);
 
 /// Return first non-whitespace index >= pos in buf[0..blen), using slot sc.
 effect(mmap) fn cva_skip_ws(buf:int, pos:int, blen:int, sc:int) -> int =
@@ -3566,11 +3564,11 @@ effect(mmap) fn wpa_parse_arg_step(acc:int, i:int, base:int) -> int =
 /// Advance buffer offset forward past ASCII whitespace.
 effect(mmap) fn wpa_skip_ws_fwd(pos:int, i:int, buf:int) -> int =
   let c = ub(buf, pos) in
-  cva_is_ws(c) == 1 ? (pos + 1) : pos;
+  bslice_is_ws(c) == 1 ? (pos + 1) : pos;
 
 /// Move buffer offset backward past ASCII whitespace.
 effect(mmap) fn wpa_skip_ws_rev(pos:int, i:int, buf:int) -> int =
-  pos <= 0 ? 0 : (cva_is_ws(ub(buf, pos)) == 1 ? (pos - 1) : pos);
+  pos <= 0 ? 0 : (bslice_is_ws(ub(buf, pos)) == 1 ? (pos - 1) : pos);
 
 /// Check trimmed buffer starts with '{' and ends with '}'.
 effect(mmap) fn wpa_is_json_obj(buf:int, n:int) -> int =

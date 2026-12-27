@@ -470,7 +470,6 @@ fn ms_j_tail_len() -> int = 45;
 /// Compare or query mr is hex.
 fn mr_is_hex(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)) ? 1 : 0;
 /// Compare or query mr is ws.
-fn mr_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 /// Execute one iteration step for mr eq.
 effect(mmap) fn mr_eq_step(ctx:int, i:int) -> int =
   buf_u64(ctx, 32) != 0 ? ctx :
@@ -580,7 +579,7 @@ effect(mmap) fn mr_add_basename_pre(hdr:int, buf:int, start:int, endp:int, bctx:
 /// Execute one iteration step for mr skip ws.
 effect(mmap) fn mr_skip_ws_step(ctx:int, i:int) -> int =
   buf_u64(ctx, 16) != 0 ? ctx :
-  (let p = buf_u64(ctx, 8) in mr_is_ws(rr_ub(buf_u64(ctx, 0), p)) == 1 ? (let _ = rr_w64(ctx, 8, p + 1) in ctx) : (let _ = rr_w64(ctx, 16, 1) in ctx));
+  (let p = buf_u64(ctx, 8) in bslice_is_ws(rr_ub(buf_u64(ctx, 0), p)) == 1 ? (let _ = rr_w64(ctx, 8, p + 1) in ctx) : (let _ = rr_w64(ctx, 16, 1) in ctx));
 /// Helper function mr_skip_ws_pre handling mr skip ws pre.
 effect(mmap) fn mr_skip_ws_pre(buf:int, pos:int, sz:int, wctx:int) -> int =
   pos >= sz ? sz :

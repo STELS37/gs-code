@@ -879,7 +879,6 @@ effect(mmap)
 fn wr64(b:int, off:int, v:int) -> int = let z = buf_set_u64(b, off, v) in (z & 0) + b;
 
 /// Helper function for is ws.
-fn w30_pkg_work_4_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 effect(write)
 /// Helper function for put s.
@@ -1218,7 +1217,7 @@ effect(mmap)
 fn w30_pkg_work_4_step_skip_ws_jpos(b:int, step:int) -> int =
   let p = buf_u64(b, 157316) in
   let ln = buf_u64(b, 157308) in
-  (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, buf_u64(b, 157300) + p)) == 1) ? wr64(b, 157316, p + 1) : b;
+  (p < ln && bslice_is_ws(buf_byte(b, buf_u64(b, 157300) + p)) == 1) ? wr64(b, 157316, p + 1) : b;
 
 effect(mmap)
 /// Execute one loop step for key scan.
@@ -1241,7 +1240,7 @@ effect(mmap)
 fn w30_pkg_work_4_step_key_ws(b:int, step:int) -> int =
   let kp = buf_u64(b, 157388) in
   let ln = buf_u64(b, 157308) in
-  (kp < ln && w30_pkg_work_4_is_ws(buf_byte(b, buf_u64(b, 157300) + kp)) == 1) ? wr64(b, 157388, kp + 1) : b;
+  (kp < ln && bslice_is_ws(buf_byte(b, buf_u64(b, 157300) + kp)) == 1) ? wr64(b, 157388, kp + 1) : b;
 
 effect(mmap)
 /// Execute one loop step for json.
@@ -4729,7 +4728,7 @@ effect(mmap)
 fn step_wrk_skip_jws(b:int, i:int) -> int =
   let p = buf_u64(b, 514216) in
   let ln = buf_u64(b, 514208) in
-  (p < ln && w30_pkg_work_4_is_ws(buf_byte(b, buf_u64(b, 514200) + p)) == 1) ? wr64(b, 514216, p + 1) : b;
+  (p < ln && bslice_is_ws(buf_byte(b, buf_u64(b, 514200) + p)) == 1) ? wr64(b, 514216, p + 1) : b;
 
 effect(mmap)
 /// Work request helper: skip jws.
@@ -5314,7 +5313,7 @@ effect(mmap)
 fn step_gso_skip_ws(b:int, i:int) -> int =
   let p = buf_u64(b, 515136) in
   let ln = buf_u64(b, 515144) in
-  p >= ln ? b : (w30_pkg_work_4_is_ws(buf_byte(b, buf_u64(b, 515296) + p)) == 1 ? wr64(b, 515136, p + 1) : b);
+  p >= ln ? b : (bslice_is_ws(buf_byte(b, buf_u64(b, 515296) + p)) == 1 ? wr64(b, 515136, p + 1) : b);
 
 effect(mmap)
 /// GSO commit/anchor helper: skip ws.

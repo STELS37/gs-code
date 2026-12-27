@@ -152,7 +152,6 @@ fn classify_key(b:int, s:int, len:int) -> int =
   (0 - 1);
 
 /// gs_catalog_gate: is ws (c) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;.
-fn is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 /// gs_catalog_gate: scan str step (acc, i, st) -> int =.
 fn scan_str_step(acc:int, i:int, st:int) -> int =
@@ -239,7 +238,7 @@ effect(openat, read, close) fn scan_step(pos:int, i:int, st:int) -> int =
   (pos >= len || pe != 0) ? pos :
   let base = sget(st, 22) in
   let c = ub(base, pos) in
-  is_ws(c) == 1 ? (pos + 1) :
+  bslice_is_ws(c) == 1 ? (pos + 1) :
   c == 34 ?
     (let np = read_json_str(st, pos) in
      let s = sget(st, 38) in

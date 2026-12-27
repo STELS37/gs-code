@@ -260,10 +260,6 @@ effect(mmap) fn dg_s_all(p:int) -> int =
 
 // '--selftest' (10 bytes)
 /// Run policy or target check for dg s selftest.
-effect(mmap) fn dg_s_selftest(p:int) -> int =
-  let _0 = buf_set_u64(p, 0, 7310580710873705773) in
-  let _1 = buf_set_u64(p, 3, 32777976880196709) in
-  10 + ((_0 + _1) & 0);
 
 // '--check' (7 bytes)
 /// Run policy or target check for dg s check.
@@ -1619,7 +1615,7 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
   (let a1 = cli_argv_ptr(1) in
    let _l1 = dg_s_all(lit) in
    (argc == 2 && dg_streq(a1, lit) == 1) ? dg_run_all(mem) :
-   (let _l2 = dg_s_selftest(lit) in
+   (let _l2 = bslice_put_selftest(lit) in
     (argc == 2 && dg_streq(a1, lit) == 1) ? dg_run_selftest(mem) :
     (let _l3 = dg_s_check(lit) in
      (argc == 3 && dg_streq(a1, lit) == 1) ?

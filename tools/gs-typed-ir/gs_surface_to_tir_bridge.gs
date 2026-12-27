@@ -404,7 +404,6 @@ fn find_slice(m:int, h:int) -> int =
 
 // === Lexer ===
 /// Surface-to-TIR bridge helper: is ws.
-fn w28_sttb_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 /// Surface-to-TIR bridge helper: is digit.
 /// Surface-to-TIR bridge helper: is id0.
 /// Surface-to-TIR bridge helper: is id.
@@ -426,7 +425,7 @@ fn w28_sttb_skip_ws_s(st:int, _i:int, m:int) -> int =
   let n = w28_sttb_st_g(m, 0) in
   (st != 0 || p >= n) ? 1 :
   let c = w28_sttb_ub(m, p) in
-  (w28_sttb_is_ws(c) != 0) ? (let _0 = w28_sttb_st_s(m, 8, p + 1) in 0 + _0) :
+  (bslice_is_ws(c) != 0) ? (let _0 = w28_sttb_st_s(m, 8, p + 1) in 0 + _0) :
   (c == 47 && p + 1 < n && w28_sttb_ub(m, p + 1) == 47) ? (
     let _0 = w28_sttb_st_s(m, 8, p + 2) in
     let _1 = iterate(w28_sttb_skip_line_s, 4096, 0 + _0, m) in
@@ -2383,7 +2382,7 @@ fn p2_skip_ws_s(st:int, _i:int, m:int) -> int =
   let b = p2_g(m, 136) in
   (st != 0 || p >= e) ? 1 :
   let c = w28_sttb_ub(b, p) in
-  (w28_sttb_is_ws(c) != 0) ? (let _0 = p2_s(m, 88, p + 1) in 0 + _0) :
+  (bslice_is_ws(c) != 0) ? (let _0 = p2_s(m, 88, p + 1) in 0 + _0) :
   (c == 47 && p + 1 < e && w28_sttb_ub(b, p + 1) == 47) ? (
     let _0 = p2_s(m, 88, p + 2) in
     let _1 = iterate(p2_skip_line_s, 4096, _0 & 0, m) in
@@ -3058,7 +3057,7 @@ fn expand_body_step(done:int, _i:int, m:int) -> int =
         let _1 = iterate(p2_skip_line_s, 4096, _0 & 0, m) in
         0 + (_1 & 0)
       ) :
-      (w28_sttb_is_ws(c) != 0 && p2_g(m, 448) == 0) ? (
+      (bslice_is_ws(c) != 0 && p2_g(m, 448) == 0) ? (
         p2_s(m, 88, p + 1) & 0
       ) :
       (bslice_is_alpha_us(c) != 0) ? expand_id_tok(m, sp, cid) :

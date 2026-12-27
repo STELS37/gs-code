@@ -30,10 +30,6 @@ effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i,
 
 // '--selftest' (10 bytes)
 /// Writes the '--selftest' flag literal into buffer p.
-effect(mmap) fn s_selftest(p:int) -> int =
-  let _0 = buf_set_u64(p, 0, 7310580710873705773) in
-  let _1 = buf_set_u64(p, 3, 32777976880196709) in
-  10 + ((_0 + _1) & 0);
 // 'RU1_WG_MESH_PREFLIGHT selftest=PASS o_nofollow=0400000 env=empty mrc=0\n' (71 bytes)
 /// Writes the expected interface operstate literal into buffer p.
 effect(mmap) fn s_st_ok(p:int) -> int =
@@ -246,7 +242,7 @@ effect(openat, read, close, mmap, write) fn rw_main() -> int =
   let _i5 = buf_set_u64(ctx, 40, 0) in
   let _i6 = buf_set_u64(ctx, 48, argc) in
   let _i7 = buf_set_u64(ctx, 56, lit) in
-  let _lst = s_selftest(lit) in
+  let _lst = bslice_put_selftest(lit) in
   (argc == 2 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
     (let l = s_st_ok(ob) in let _w = bslice_rw_emit_b(1, ob, l) in 0 + (_w & 0)) :
   (let c1 = iterate(bslice_rw_parse_step, 8, ctx + ((_i0 + _i1 + _i2 + _i3 + _i4 + _i5 + _i6 + _i7 + _lst) & 0)) in

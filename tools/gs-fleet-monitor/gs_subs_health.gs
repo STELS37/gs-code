@@ -101,7 +101,6 @@ fn sh_write_u64(fd:int, v:int, tmp:int, out:int) -> int =
 
 /// [subs-health] sh is ws(c:int) -> int [effect(mmap)].
 effect(mmap)
-fn sh_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
 // Strip ASCII whitespace from raw buffer -> clean buffer
 /// [subs-health] sh strip step(i:int, k:int, mem:int, raw:int, raw_len:int) -> int [effect(mmap)].
@@ -110,7 +109,7 @@ fn sh_strip_step(i:int, k:int, mem:int, raw:int, raw_len:int) -> int =
   let st = mem + 5120 in
   i >= raw_len ? i :
   let c = sh_cb(raw, i) in
-  sh_is_ws(c) == 1 ? i + 1 :
+  bslice_is_ws(c) == 1 ? i + 1 :
   let cl = sh_get(st, 8) in
   let u = sh_wb(mem + 270336, cl, c) + sh_set(st, 8, cl + 1) in
   i + 1 + (u & 0);
@@ -679,7 +678,7 @@ fn sh_rr_eq_at(buf:int, pos:int, n:int, lit:int, klen:int) -> int =
 /// [subs-health] sh rr ws step(i:int, k:int, buf:int, n:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_ws_step(i:int, k:int, buf:int, n:int) -> int =
-  i >= n ? i : (sh_is_ws(sh_cb(buf, i)) == 1 ? i + 1 : i);
+  i >= n ? i : (bslice_is_ws(sh_cb(buf, i)) == 1 ? i + 1 : i);
 
 effect(mmap)
 /// Skips ASCII JSON whitespace starting at pos in buf[0..n).
@@ -753,7 +752,7 @@ fn sh_rr_json_get_int(buf:int, n:int, lit:int, klen:int) -> int =
 /// [subs-health] sh rr trim step(n:int, k:int, buf:int) -> int [effect(mmap)].
 effect(mmap)
 fn sh_rr_trim_step(n:int, k:int, buf:int) -> int =
-  n <= 0 ? 0 : (sh_is_ws(sh_cb(buf, n - 1)) == 1 ? n - 1 : n);
+  n <= 0 ? 0 : (bslice_is_ws(sh_cb(buf, n - 1)) == 1 ? n - 1 : n);
 
 effect(mmap)
 /// Checks trimmed status string against verified | canary-verified | recovery-only-verified.

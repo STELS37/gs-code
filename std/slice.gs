@@ -1364,10 +1364,8 @@ effect(fs_rw, mem) fn bslice_rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int
 /// Writes the NUL-terminated '--selftest' literal (10 bytes) into buffer p.
 effect(mmap) fn bslice_put_selftest(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7310580710873705773) in
-  let _1 = buf_set_byte(p, 8, 115) in
-  let _2 = buf_set_byte(p, 9, 116) in
-  let _3 = buf_set_byte(p, 10, 0) in
-  10 + ((_0 + _1 + _2 + _3) & 0);
+  let _1 = buf_set_u64(p, 3, 32777976880196709) in
+  10 + ((_0 + _1) & 0);
 
 /// Returns 1 when buffer p starts with NUL-terminated '--selftest' (11 bytes), else 0.
 effect(mmap) fn bslice_is_selftest(p:int) -> int =

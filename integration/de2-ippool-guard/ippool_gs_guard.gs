@@ -37,10 +37,6 @@ fn fnv_abc_expected() -> int = 0 - 1792535898324117685;
 
 // '--selftest' (10 bytes)
 /// Writes the '--selftest' flag literal into buffer p.
-effect(mmap) fn ip_s_selftest(p:int) -> int =
-  let _0 = buf_set_u64(p, 0, 7310580710873705773) in
-  let _1 = buf_set_u64(p, 3, 32777976880196709) in
-  10 + ((_0 + _1) & 0);
 
 // 'check-gost' (10 bytes)
 /// Writes the '--check-gost' flag literal into buffer p.
@@ -499,7 +495,7 @@ effect(openat, read, close, mmap, write) fn ip_main() -> int =
   let ob = mem + 0 in
   let lit = mem + 2048 in
   let argc = cli_argc() in
-  let _l1 = ip_s_selftest(lit) in
+  let _l1 = bslice_put_selftest(lit) in
   (argc == 2 && ip_streq(cli_argv_ptr(1), lit) == 1) ? ip_run_selftest(mem) :
   (let _l2 = ip_s_check_gost(lit) in
    (argc == 3 && ip_streq(cli_argv_ptr(1), lit) == 1) ? ip_run_check_gost(mem, fbuf, cli_argv_ptr(2)) :
