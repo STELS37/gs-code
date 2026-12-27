@@ -32,31 +32,22 @@ effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i,
 // '--selftest' (10 bytes)
 /// Writes the '--selftest' flag literal into buffer p.
 effect(mmap) fn s_selftest(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7310580710873705773) in
-  let _1 = rw_put(p, 8, 115) in
-  let _2 = rw_put(p, 9, 116) in
-  let _3 = rw_put(p, 10, 0) in
-  10 + ((_0 + _1 + _2 + _3) & 0);
+  let _0 = buf_set_u64(p, 0, 7310580710873705773) in
+  let _1 = buf_set_u64(p, 3, 32777976880196709) in
+  10 + ((_0 + _1) & 0);
 // 'RU1_WG_MESH_PREFLIGHT selftest=PASS o_nofollow=0400000 env=empty mrc=0\n' (71 bytes)
 /// Writes the expected interface operstate literal into buffer p.
 effect(mmap) fn s_st_ok(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 5575253304292758866) in
-  let _1 = bslice_put_u64_le(p, 8, 5063543861197427525) in
-  let _2 = bslice_put_u64_le(p, 16, 7310222166514420044) in
-  let _3 = bslice_put_u64_le(p, 24, 5781905535585773164) in
-  let _4 = bslice_put_u64_le(p, 32, 8029460116536513345) in
-  let _5 = bslice_put_u64_le(p, 40, 3476065807844011878) in
-  let _6 = bslice_put_u64_le(p, 48, 7286877180610490420) in
-  let _7 = bslice_put_u64_le(p, 56, 8751743591039989358) in
-  let _8 = rw_put(p, 64, 32) in
-  let _9 = rw_put(p, 65, 109) in
-  let _10 = rw_put(p, 66, 114) in
-  let _11 = rw_put(p, 67, 99) in
-  let _12 = rw_put(p, 68, 61) in
-  let _13 = rw_put(p, 69, 48) in
-  let _14 = rw_put(p, 70, 10) in
-  let _15 = rw_put(p, 71, 0) in
-  71 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
+  let _0 = buf_set_u64(p, 0, 5575253304292758866) in
+  let _1 = buf_set_u64(p, 8, 5063543861197427525) in
+  let _2 = buf_set_u64(p, 16, 7310222166514420044) in
+  let _3 = buf_set_u64(p, 24, 5781905535585773164) in
+  let _4 = buf_set_u64(p, 32, 8029460116536513345) in
+  let _5 = buf_set_u64(p, 40, 3476065807844011878) in
+  let _6 = buf_set_u64(p, 48, 7286877180610490420) in
+  let _7 = buf_set_u64(p, 56, 8751743591039989358) in
+  let _8 = buf_set_u64(p, 64, 2867789986688288) in
+  71 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 // 'RU1_WG_MESH_PREFLIGHT err=bad_arg mrc=1\n' (40 bytes)
 /// Writes the invalid-argument error message literal into buffer p.
 effect(mmap) fn s_bad_arg(p:int) -> int =
@@ -70,18 +61,11 @@ effect(mmap) fn s_bad_arg(p:int) -> int =
 // 'RU1_WG_MESH_PREFLIGHT iface_ok=' (31 bytes)
 /// Writes the status output header literal into buffer p.
 effect(mmap) fn s_out_hdr(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 5575253304292758866) in
-  let _1 = bslice_put_u64_le(p, 8, 5063543861197427525) in
-  let _2 = bslice_put_u64_le(p, 16, 7379465010785241420) in
-  let _3 = rw_put(p, 24, 97) in
-  let _4 = rw_put(p, 25, 99) in
-  let _5 = rw_put(p, 26, 101) in
-  let _6 = rw_put(p, 27, 95) in
-  let _7 = rw_put(p, 28, 111) in
-  let _8 = rw_put(p, 29, 107) in
-  let _9 = rw_put(p, 30, 61) in
-  let _10 = rw_put(p, 31, 0) in
-  31 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+  let _0 = buf_set_u64(p, 0, 5575253304292758866) in
+  let _1 = buf_set_u64(p, 8, 5063543861197427525) in
+  let _2 = buf_set_u64(p, 16, 7379465010785241420) in
+  let _3 = buf_set_u64(p, 24, 17288099665372001) in
+  31 + ((_0 + _1 + _2 + _3) & 0);
 // 'wg-d3raw' (8 bytes)
 /// Writes WireGuard mesh interface literal #0 into buffer p.
 effect(mmap) fn s_if0(p:int) -> int =
@@ -91,11 +75,9 @@ effect(mmap) fn s_if0(p:int) -> int =
 // 'wg-cluster' (10 bytes)
 /// Writes WireGuard mesh interface literal #1 into buffer p.
 effect(mmap) fn s_if1(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 8391179639102203767) in
-  let _1 = rw_put(p, 8, 101) in
-  let _2 = rw_put(p, 9, 114) in
-  let _3 = rw_put(p, 10, 0) in
-  10 + ((_0 + _1 + _2 + _3) & 0);
+  let _0 = buf_set_u64(p, 0, 8391179639102203767) in
+  let _1 = buf_set_u64(p, 3, 32199698172701795) in
+  10 + ((_0 + _1) & 0);
 // 'wg0' (3 bytes)
 /// Writes WireGuard mesh interface literal #2 into buffer p.
 effect(mmap) fn s_if2(p:int) -> int =
@@ -115,78 +97,50 @@ effect(mmap) fn s_if3(p:int) -> int =
 // 'upstream mcp_auth_proxy_peers' (29 bytes)
 /// Writes required config token literal #0 into buffer p.
 effect(mmap) fn s_tok0(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7881692365129478261) in
-  let _1 = bslice_put_u64_le(p, 8, 8391720543210138912) in
-  let _2 = bslice_put_u64_le(p, 16, 6879662325841813352) in
-  let _3 = rw_put(p, 24, 112) in
-  let _4 = rw_put(p, 25, 101) in
-  let _5 = rw_put(p, 26, 101) in
-  let _6 = rw_put(p, 27, 114) in
-  let _7 = rw_put(p, 28, 115) in
-  let _8 = rw_put(p, 29, 0) in
-  29 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _0 = buf_set_u64(p, 0, 7881692365129478261) in
+  let _1 = buf_set_u64(p, 8, 8391720543210138912) in
+  let _2 = buf_set_u64(p, 16, 6879662325841813352) in
+  let _3 = buf_set_u64(p, 22, 32495402140852089) in
+  29 + ((_0 + _1 + _2 + _3) & 0);
 // '10.66.0.1:443' (13 bytes)
 /// Writes required config token literal #1 into buffer p.
 effect(mmap) fn s_tok1(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 3328210934998904881) in
-  let _1 = rw_put(p, 8, 49) in
-  let _2 = rw_put(p, 9, 58) in
-  let _3 = rw_put(p, 10, 52) in
-  let _4 = rw_put(p, 11, 52) in
-  let _5 = rw_put(p, 12, 51) in
-  let _6 = rw_put(p, 13, 0) in
-  13 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  let _0 = buf_set_u64(p, 0, 3328210934998904881) in
+  let _1 = buf_set_u64(p, 6, 14412622731488816) in
+  13 + ((_0 + _1) & 0);
 // '10.66.2.1:443' (13 bytes)
 /// Writes required config token literal #2 into buffer p.
 effect(mmap) fn s_tok2(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 3328773884952326193) in
-  let _1 = rw_put(p, 8, 49) in
-  let _2 = rw_put(p, 9, 58) in
-  let _3 = rw_put(p, 10, 52) in
-  let _4 = rw_put(p, 11, 52) in
-  let _5 = rw_put(p, 12, 51) in
-  let _6 = rw_put(p, 13, 0) in
-  13 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  let _0 = buf_set_u64(p, 0, 3328773884952326193) in
+  let _1 = buf_set_u64(p, 6, 14412622731488818) in
+  13 + ((_0 + _1) & 0);
 // '77.222.43.243:443' (17 bytes)
 /// Writes required config token literal #3 into buffer p.
 effect(mmap) fn s_tok3(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 3759997930072586039) in
-  let _1 = bslice_put_u64_le(p, 8, 3761695580354653747) in
-  let _2 = rw_put(p, 16, 51) in
-  let _3 = rw_put(p, 17, 0) in
-  17 + ((_0 + _1 + _2 + _3) & 0);
+  let _0 = buf_set_u64(p, 0, 3759997930072586039) in
+  let _1 = buf_set_u64(p, 8, 3761695580354653747) in
+  let _2 = buf_set_u64(p, 10, 14412622731621426) in
+  17 + ((_0 + _1 + _2) & 0);
 // 'max_fails=' (10 bytes)
 /// Writes required config token literal #4 into buffer p.
 effect(mmap) fn s_tok4(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7811882120967119213) in
-  let _1 = rw_put(p, 8, 115) in
-  let _2 = rw_put(p, 9, 61) in
-  let _3 = rw_put(p, 10, 0) in
-  10 + ((_0 + _1 + _2 + _3) & 0);
+  let _0 = buf_set_u64(p, 0, 7811882120967119213) in
+  let _1 = buf_set_u64(p, 3, 17296883041003103) in
+  10 + ((_0 + _1) & 0);
 // 'fail_timeout=' (13 bytes)
 /// Writes required config token literal #5 into buffer p.
 effect(mmap) fn s_tok5(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7883960575878324582) in
-  let _1 = rw_put(p, 8, 101) in
-  let _2 = rw_put(p, 9, 111) in
-  let _3 = rw_put(p, 10, 117) in
-  let _4 = rw_put(p, 11, 116) in
-  let _5 = rw_put(p, 12, 61) in
-  let _6 = rw_put(p, 13, 0) in
-  13 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+  let _0 = buf_set_u64(p, 0, 7883960575878324582) in
+  let _1 = buf_set_u64(p, 6, 17298021308263785) in
+  13 + ((_0 + _1) & 0);
 // 'proxy_connect_timeout 1500ms;' (29 bytes)
 /// Writes required config token literal #6 into buffer p.
 effect(mmap) fn s_tok6(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 8026363936220607088) in
-  let _1 = bslice_put_u64_le(p, 8, 7598803424769306222) in
-  let _2 = bslice_put_u64_le(p, 16, 3832880442427532653) in
-  let _3 = rw_put(p, 24, 48) in
-  let _4 = rw_put(p, 25, 48) in
-  let _5 = rw_put(p, 26, 109) in
-  let _6 = rw_put(p, 27, 115) in
-  let _7 = rw_put(p, 28, 59) in
-  let _8 = rw_put(p, 29, 0) in
-  29 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+  let _0 = buf_set_u64(p, 0, 8026363936220607088) in
+  let _1 = buf_set_u64(p, 8, 7598803424769306222) in
+  let _2 = buf_set_u64(p, 16, 3832880442427532653) in
+  let _3 = buf_set_u64(p, 22, 16733936423023921) in
+  29 + ((_0 + _1 + _2 + _3) & 0);
 
 
 
