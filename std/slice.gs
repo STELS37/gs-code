@@ -1606,12 +1606,12 @@ effect(mmap) fn bslice_rw_s_out_mrc(p:int) -> int =
 
 /// Shared helper lifted from bot_emit_u64_step/gu_emit_u64_step.
 effect(fs_rw, mmap) fn bslice_emit_u64_rev_step(acc:int, i:int, b:int) -> int =
-  let v = rd_u64_le(b, 16) in
-  let pos = rd_u64_le(b, 24) in
+  let v = bslice_get_u64_le(b, 16) in
+  let pos = bslice_get_u64_le(b, 24) in
   v == 0 && pos > 0 ? acc :
   let d = v % 10 in
   let _w = buf_set_byte(b, 64 + pos, 48 + d) in
-  let _u = wr_u64_le(b, 16, v / 10) + wr_u64_le(b, 24, pos + 1) in
+  let _u = bslice_put_u64_le(b, 16, v / 10) + bslice_put_u64_le(b, 24, pos + 1) in
   acc + ((_w + _u) & 0);
 
 /// Shared helper lifted from bot_read_file_small/gu_read_file_small.
