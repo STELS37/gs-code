@@ -86,8 +86,10 @@ effect(mmap) fn ge_occ_find(mem:int, key:int) -> int =
   let run = iterate(ge_occ_find_step, 1024, st + ((s0 + s1 + s2 + s3) & 0), 0) in
   buf_u64(st, 24) + (run & 0);
 
-/// Applies an optimistic concurrency control commit if version matches.
+/// Applies an optimistic concurrency control commit if version and fence/lease match.
 effect(mmap) fn ge_occ_commit(mem:int, key:int, expect_ver:int, lane:int, payload:int) -> int =
+  let fl = gsd_c_fence_lease_ok(buf_u64(mem, 49888), buf_u64(mem, 49872), buf_u64(mem, 49896), buf_u64(mem, 49880)) in
+  fl != 0 ? fl :
   let slot = ge_occ_find(mem, key) in
   slot < 0 ? 5 :
   let slot_off = mem + 512 + slot * 24 in
@@ -189,8 +191,10 @@ effect(mmap) fn ge_gssr_write_resp(resp_ptr:int, status:int, task_hash:int) -> i
   let w3 = gsd_c_put_u32_le(resp_ptr, 12, status == 0 ? task_hash : 0) in
   status + ((w0 + w1 + w2 + w3) & 0);
 
-/// Dispatches an encoded GSSR task request in-process.
+/// Dispatches an encoded GSSR task request in-process after fence/lease check.
 effect(mmap) fn ge_gssr_dispatch(req_ptr:int, req_len:int, resp_ptr:int, max_tmo:int, max_mem:int, ctx:int) -> int =
+  let fl = gsd_c_fence_lease_ok(buf_u64(ctx, 32), buf_u64(ctx, 16), buf_u64(ctx, 40), buf_u64(ctx, 24)) in
+  fl != 0 ? ge_gssr_write_resp(resp_ptr, fl, 0) :
   req_len < 32 ? ge_gssr_write_resp(resp_ptr, 5, 0) :
   let mlo = gepw16_ge_get_u32_le(req_ptr, 0) in
   let mhi = gepw16_ge_get_u32_le(req_ptr, 4) in
@@ -389,9 +393,24 @@ effect(mmap, proc) fn gepw16_ignore_sigpipe(act:int) -> int =
   let z2 = buf_set_u64(act, 16, 0) in let z3 = buf_set_u64(act, 24, 0) in
   sys_rt_sigaction(13, act + ((z0 + z1 + z2 + z3) & 0), 0, 8) & 0;
 
+/// Tests positive, stale-epoch (7), and expired-lease (3) fence/lease guards.
+effect(mmap) fn ge_fence_lease_selftest(mem:int, greq:int, glen:int, gresp:int, gctx:int) -> int =
+  let cnt0 = buf_u64(mem, 49408) in
+  let _s0 = buf_set_u64(mem, 49872, 1) + buf_set_u64(mem, 49880, 1000) + buf_set_u64(mem, 49888, 0) + buf_set_u64(mem, 49896, 2000) in
+  let o_se = ge_occ_commit(mem, 40, 0, 0, 444) in
+  let g_se = ge_gssr_dispatch(greq, glen, gresp, 5000, 65536, gctx) in
+  let _s1 = buf_set_u64(mem, 49888, 1) + buf_set_u64(mem, 49880, 2000) in
+  let o_ex = ge_occ_commit(mem, 40, 0, 0, 444) in
+  let g_ex = ge_gssr_dispatch(greq, glen, gresp, 5000, 65536, gctx) in
+  let cnt1 = buf_u64(mem, 49408) in
+  let _s2 = buf_set_u64(mem, 49872, 1) + buf_set_u64(mem, 49880, 1000) + buf_set_u64(mem, 49888, 1) + buf_set_u64(mem, 49896, 2000) in
+  let g_ok = ge_gssr_dispatch(greq, glen, gresp, 5000, 65536, gctx) in
+  (o_se == 7 && g_se == 7 && o_ex == 3 && g_ex == 3 && cnt1 == cnt0 && g_ok == 0) ? 1 : 0;
+
 /// Entry point for gsd_e2e_pipeline CLI.
 effect(mmap, proc, write, read, net_tcp, close, exit_group) fn main(argc:int) -> int =
   let mem = sys_mmap_rw(262144) in let _sp = gepw16_ignore_sigpipe(mem + 102400) in
+  let _fl0 = buf_set_u64(mem, 49872, 1) + buf_set_u64(mem, 49880, 1000) + buf_set_u64(mem, 49888, 1) + buf_set_u64(mem, 49896, 2000) in
   // 1. GCRA admission: burst=10ms, emission=10ms -> 2 bulk ok, 3rd throttled (429 + retry_after>0), P0 bypasses!
   let a1 = ge_gcra_admit(mem, 0, 1000, 10, 10) in
   let a2 = ge_gcra_admit(mem, 0, 1000, 10, 10) in
@@ -440,6 +459,8 @@ effect(mmap, proc, write, read, net_tcp, close, exit_group) fn main(argc:int) ->
   // 6. Speculative O(log K) bisect on mixed P0/bulk 64-tx batch + proof-carry cache
   let bsp = ge_sb_selftest(mem) in
   let pcv = ge_pc_selftest(mem, th1) in
-  let all_ok = (gcra_ok == 1 && gsd_ok == 1 && rbk_ok == 1 && gssr_ok == 1 && tcp == 1 && bsp == 1 && pcv == 1) ? 1 : 0 in
+  let _gr = ge_gssr_encode(greq, 1, 500, 4096, pay, 8, gctx) in
+  let flv = ge_fence_lease_selftest(mem, greq, _gr, gresp, gctx) in
+  let all_ok = (gcra_ok == 1 && gsd_ok == 1 && rbk_ok == 1 && gssr_ok == 1 && tcp == 1 && bsp == 1 && pcv == 1 && flv == 1) ? 1 : 0 in
   let eo = all_ok == 1 ? ge_emit_ok(mem) : 0 in
   sys_exit((all_ok == 1 ? 0 : 1) + ((bb1 + bb2 + rbk + tm + rs_b + bm + rs_m + eo) & 0));

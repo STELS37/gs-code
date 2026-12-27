@@ -1,4 +1,5 @@
 import "std/slice.gs"
+import "gsd_cli_common.gs"
 // tools/gs-swarm-daemon/gsd_bridge_lease_halfopen.gs
 // Canonical pure-GS zero-libc port-lease & half-open connection contract
 // for reverse-WS / revSSH bridge daemons.
@@ -123,8 +124,10 @@ effect(mmap) fn bl_write_slot(tbl:int, slot:int, port:int, cid:int, dev_id:int, 
   let z4 = bl_set_u32(tbl, bl_off(slot, 32), 0) in
   slot + ((z0 + z1 + z2 + z3 + z4) & 0);
 
-/// Attempts to acquire a lease for port and returns the slot index or error code.
+/// Attempts to acquire a lease for port after checking shared fence/lease guard.
 effect(mmap) fn bl_acquire(tbl:int, port:int, cid:int, dev_id:int, epoch:int, now_ms:int) -> int =
+  let fl = gsd_c_fence_lease_ok(buf_u64(tbl, 15888), buf_u64(tbl, 15872), buf_u64(tbl, 15896), buf_u64(tbl, 15880)) in
+  fl != 0 ? (0 - fl) :
   let ex = bl_find_port(tbl, port) in
   ex >= 0 ? (
     bl_get_u32(tbl, bl_off(ex, 8)) == cid
@@ -135,8 +138,10 @@ effect(mmap) fn bl_acquire(tbl:int, port:int, cid:int, dev_id:int, epoch:int, no
     fr < 0 ? -507 : bl_write_slot(tbl, fr, port, cid, dev_id, epoch, now_ms)
   );
 
-/// Releases the lease for port only if cid is still the active owner.
+/// Releases the lease for port only if cid is owner and fence/lease guard passes.
 effect(mmap) fn bl_release_if_owner(tbl:int, port:int, cid:int) -> int =
+  let fl = gsd_c_fence_lease_ok(buf_u64(tbl, 15888), buf_u64(tbl, 15872), buf_u64(tbl, 15896), buf_u64(tbl, 15880)) in
+  fl != 0 ? (0 - fl) :
   let ex = bl_find_port(tbl, port) in
   ex < 0 ? -404 : (
     bl_get_u32(tbl, bl_off(ex, 8)) != cid ? -409 : bl_clear_slot(tbl, ex)
@@ -1093,11 +1098,25 @@ effect(mmap) fn test_rfc6455_accept_vector(tbl:int) -> int =
    buf_byte(resp, 117) == 82 && buf_byte(resp, 118) == 98 && buf_byte(resp, 119) == 75 && buf_byte(resp, 120) == 43 &&
    buf_byte(resp, 121) == 120 && buf_byte(resp, 122) == 79 && buf_byte(resp, 123) == 111 && buf_byte(resp, 124) == 61) ? 1 : 0;
 
+/// Tests positive, stale-epoch (-7), and expired-lease (-3) shared fence/lease guards.
+effect(mmap) fn test_fence_lease_guard(tbl:int) -> int =
+  let _s0 = buf_set_u64(tbl, 15872, 1) + buf_set_u64(tbl, 15880, 1000) + buf_set_u64(tbl, 15888, 0) + buf_set_u64(tbl, 15896, 2000) in
+  let a_se = bl_acquire(tbl, 20099, 991, 99, 1, 1000) in
+  let r_se = bl_release_if_owner(tbl, 20099, 991) in
+  let _s1 = buf_set_u64(tbl, 15888, 1) + buf_set_u64(tbl, 15880, 2000) in
+  let a_ex = bl_acquire(tbl, 20099, 991, 99, 1, 2000) in
+  let r_ex = bl_release_if_owner(tbl, 20099, 991) in
+  let _s2 = buf_set_u64(tbl, 15872, 1) + buf_set_u64(tbl, 15880, 1000) + buf_set_u64(tbl, 15888, 1) + buf_set_u64(tbl, 15896, 2000) in
+  let a_ok = bl_acquire(tbl, 20099, 991, 99, 1, 1000) in
+  let r_ok = bl_release_if_owner(tbl, 20099, 991) in
+  (a_se == -7 && r_se == -7 && a_ex == -3 && r_ex == -3 && a_ok >= 0 && r_ok >= 0) ? 1 : 0;
+
 /// Executes the full lease, WebSocket, timeout, and loopback selftest suite.
 effect(mmap, net_tcp, read, write, close, exit_group)
 /// Execute the built-in self-test for the lease half-open bridge daemon.
 fn bl_run_selftest(tbl:int) -> int =
   let out = tbl + 1024 in
+  let _fl0 = buf_set_u64(tbl, 15872, 1) + buf_set_u64(tbl, 15880, 1000) + buf_set_u64(tbl, 15888, 1) + buf_set_u64(tbl, 15896, 2000) in
   let p1 = test_superseded_release(tbl) in
   let p2 = test_public_port_taken(tbl) in
   let p3 = test_first_byte_timeout(tbl) in
@@ -1110,9 +1129,10 @@ fn bl_run_selftest(tbl:int) -> int =
   let p10 = test_hung_client_timeout(tbl) in
   let p11 = test_reap_expired_and_drain(tbl) in
   let p12 = test_rfc6455_accept_vector(tbl) in
+  let p13 = test_fence_lease_guard(tbl) in
   let passed = p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9 + p10 + p11 + p12 in
   let w = bl_emit_result(out, passed) in
-  let rc = passed == 12 ? 0 : 1 in
+  let rc = (passed == 12 && p13 == 1) ? 0 : 1 in
   sys_exit(rc + (w & 0));
 
 /// Allocates arena memory, ignores SIGPIPE, and dispatches --listen or selftest mode.
@@ -1120,6 +1140,7 @@ effect(mmap, net_tcp, read, write, close, clock_gettime, exit_group)
 /// Entry point for the gsd lease half-open bridge daemon CLI.
 fn main() -> int =
   let tbl = sys_mmap_rw(16384) in
+  let _fl0 = buf_set_u64(tbl, 15872, 1) + buf_set_u64(tbl, 15880, 1000) + buf_set_u64(tbl, 15888, 1) + buf_set_u64(tbl, 15896, 2000000000000) in
   let ac = cli_argc() in
   (ac >= 5 && bl_is_listen_flag(cli_argv_ptr(1)) == 1)
     ? bl_run_daemon(tbl, bl_parse_u16(cli_argv_ptr(2)), bl_parse_u16(cli_argv_ptr(4)))
