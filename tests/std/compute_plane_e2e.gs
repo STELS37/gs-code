@@ -64,17 +64,14 @@ effect(mmap)
 /// Encodes a compute plane task request frame into buffer req_ptr.
 fn cp_encode_req(req_ptr:int, kind:int, timeout_ms:int, mem_kb:int,
                  pay_ptr:int, plen:int, ctx:int) -> int =
-  let _0 = k_put_u32_le(req_ptr, 0, cp_magic_lo()) in
-  let _1 = k_put_u32_le(req_ptr, 4, cp_magic_hi()) in
-  let _2 = k_put_u32_le(req_ptr, 8, 1) in
-  let _3 = k_put_u32_le(req_ptr, 12, kind) in
-  let _4 = k_put_u32_le(req_ptr, 16, timeout_ms) in
-  let _5 = k_put_u32_le(req_ptr, 20, mem_kb) in
+  let _0 = buf_set_u64(req_ptr, 0, 3544385890838336327) in // "GSSR0001"
+  let _2 = buf_set_u64(req_ptr, 8, 1 | ((kind & 4294967295) << 32)) in
+  let _4 = buf_set_u64(req_ptr, 16, (timeout_ms & 4294967295) | ((mem_kb & 4294967295) << 32)) in
   let _6 = k_put_u32_le(req_ptr, 24, plen) in
   let _cp = plen > 0 ? k_memcpy(req_ptr, 32, pay_ptr, 0, plen) : 0 in
   let h = cp_task_hash(req_ptr, plen, ctx) in
   let _7 = k_put_u32_le(req_ptr, 28, h) in
-  (32 + plen) + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _cp + _7) & 0);
+  (32 + plen) + ((_0 + _2 + _4 + _6 + _cp + _7) & 0);
 
 // CAS-delta layout (compact single-record GSSR0001 bundle):
 //   +0..3   magic_lo ("GSSR")
@@ -92,21 +89,18 @@ fn cp_encode_delta(buf:int, rtype:int, id_ptr:int, id_len:int,
                    data_ptr:int, data_len:int, ctx:int) -> int =
   let body_len = 16 + 12 + id_len + data_len in
   let total = body_len + 4 in
-  let _0 = k_put_u32_le(buf, 0, cp_magic_lo()) in
-  let _1 = k_put_u32_le(buf, 4, cp_magic_hi()) in
-  let _2 = k_put_u32_le(buf, 8, 1) in
-  let _3 = k_put_u32_le(buf, 12, total) in
+  let _0 = buf_set_u64(buf, 0, 3544385890838336327) in // "GSSR0001"
+  let _2 = buf_set_u64(buf, 8, 1 | ((total & 4294967295) << 32)) in
   let _4 = ksb(buf, 16, rtype) in
   let _5 = ksb(buf, 17, 0) in
   let _6 = ksb(buf, 18, 0) in
   let _7 = ksb(buf, 19, 0) in
-  let _8 = k_put_u32_le(buf, 20, id_len) in
-  let _9 = k_put_u32_le(buf, 24, data_len) in
+  let _8 = buf_set_u64(buf, 20, (id_len & 4294967295) | ((data_len & 4294967295) << 32)) in
   let _ci = k_memcpy(buf, 28, id_ptr, 0, id_len) in
   let _cd = k_memcpy(buf, 28 + id_len, data_ptr, 0, data_len) in
   let crc = cw_fnv_range(buf, 0, body_len, ctx) in
   let _t = k_put_u32_le(buf, body_len, crc) in
-  total + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _ci + _cd + _t) & 0);
+  total + ((_0 + _2 + _4 + _5 + _6 + _7 + _8 + _ci + _cd + _t) & 0);
 
 effect(mmap)
 /// Validates framing and integrity of worker delta response buf[0..buf_len).

@@ -58,12 +58,10 @@ fn cpq_enqueue(st:int, seq_id:int, lane:int, deadline_ms:int, kind:int) -> int =
   let idx = iterate(cpq_find_free_step, 16, 0 - 1, q_base) in
   idx < 0 ? 4 :
   let off = idx * 16 in
-  let _0 = k_put_u32_le(q_base, off, seq_id) in
-  let _1 = k_put_u32_le(q_base, off + 4, lane) in
-  let _2 = k_put_u32_le(q_base, off + 8, deadline_ms) in
-  let _3 = k_put_u32_le(q_base, off + 12, kind) in
+  let _0 = buf_set_u64(q_base, off, (seq_id & 4294967295) | ((lane & 4294967295) << 32)) in
+  let _2 = buf_set_u64(q_base, off + 8, (deadline_ms & 4294967295) | ((kind & 4294967295) << 32)) in
   let _4 = k_put_u32_le(st, 0, cnt + 1) in
-  0 + ((_0 + _1 + _2 + _3 + _4) & 0);
+  0 + ((_0 + _2 + _4) & 0);
 
 // Returns: 0=EXEC_OK, 1=EMPTY, 2=CANCELLED_TIMEOUT, 3=REJECTED_BAD_KIND, 5=THROTTLED_BULK
 effect(mmap)
@@ -121,10 +119,9 @@ fn cpq_reset(st:int, q_base:int) -> int =
   let _z0 = k_put_u64_le(st, 0, 0) in
   let _z1 = k_put_u64_le(st, 8, 0) in
   let _z2 = k_put_u64_le(st, 16, 0) in
-  let _z3 = k_put_u32_le(st, 24, 0) in
-  let _z4 = k_put_u32_le(st, 28, 16) in
+  let _z3 = buf_set_u64(st, 24, 68719476736) in
   let _z5 = k_put_u64_le(st, 32, q_base) in
-  0 + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5) & 0);
+  0 + ((_z0 + _z1 + _z2 + _z3 + _z5) & 0);
 
 effect(mmap, write, exit_group)
 /// Run the compute plane queue scheduling and fairness gate test.
