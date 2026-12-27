@@ -146,46 +146,46 @@ effect(openat, close, mmap) fn check_import_exists(mem:int, imp_len:int) -> int 
 effect(mmap) fn init_needles(mem:int) -> int =
   // "local-activate-parts/" (21 B) at mem+33792
   let p = mem + 33792 in
-  let u1 = w27_cpi_wb(p,0,108)+w27_cpi_wb(p,1,111)+w27_cpi_wb(p,2,99)+w27_cpi_wb(p,3,97)+w27_cpi_wb(p,4,108)+w27_cpi_wb(p,5,45)+w27_cpi_wb(p,6,97)+w27_cpi_wb(p,7,99)+w27_cpi_wb(p,8,116)+w27_cpi_wb(p,9,105)+w27_cpi_wb(p,10,118)+w27_cpi_wb(p,11,97)+w27_cpi_wb(p,12,116)+w27_cpi_wb(p,13,101)+w27_cpi_wb(p,14,45)+w27_cpi_wb(p,15,112)+w27_cpi_wb(p,16,97)+w27_cpi_wb(p,17,114)+w27_cpi_wb(p,18,116)+w27_cpi_wb(p,19,115)+w27_cpi_wb(p,20,47) in
+  let u1 = (buf_set_u64(p, 0, 7161054826009423724) & 0) + (buf_set_u64(p, 8, 8083228456725670260) & 0) + w27_cpi_wb(p, 16, 97) + w27_cpi_wb(p, 17, 114) + w27_cpi_wb(p, 18, 116) + w27_cpi_wb(p, 19, 115) + w27_cpi_wb(p, 20, 47) in
   // "effect(cli_args" (15 B) at mem+34048
   let e = mem + 34048 in
-  let u2 = w27_cpi_wb(e,0,101)+w27_cpi_wb(e,1,102)+w27_cpi_wb(e,2,102)+w27_cpi_wb(e,3,101)+w27_cpi_wb(e,4,99)+w27_cpi_wb(e,5,116)+w27_cpi_wb(e,6,40)+w27_cpi_wb(e,7,99)+w27_cpi_wb(e,8,108)+w27_cpi_wb(e,9,105)+w27_cpi_wb(e,10,95)+w27_cpi_wb(e,11,97)+w27_cpi_wb(e,12,114)+w27_cpi_wb(e,13,103)+w27_cpi_wb(e,14,115) in
+  let u2 = (buf_set_u64(e, 0, 7145088779075085925) & 0) + w27_cpi_wb(e, 8, 108) + w27_cpi_wb(e, 9, 105) + w27_cpi_wb(e, 10, 95) + w27_cpi_wb(e, 11, 97) + w27_cpi_wb(e, 12, 114) + w27_cpi_wb(e, 13, 103) + w27_cpi_wb(e, 14, 115) in
   // "import \"" (8 B) at mem+34304
   let m = mem + 34304 in
-  let u3 = w27_cpi_wb(m,0,105)+w27_cpi_wb(m,1,109)+w27_cpi_wb(m,2,112)+w27_cpi_wb(m,3,111)+w27_cpi_wb(m,4,114)+w27_cpi_wb(m,5,116)+w27_cpi_wb(m,6,32)+w27_cpi_wb(m,7,34) in
+  let u3 = (buf_set_u64(m, 0, 2459093431389023593) & 0) in
   // "--selftest" (10 B) at mem+34560
   let s = mem + 34560 in
-  let u4 = w27_cpi_wb(s,0,45)+w27_cpi_wb(s,1,45)+w27_cpi_wb(s,2,115)+w27_cpi_wb(s,3,101)+w27_cpi_wb(s,4,108)+w27_cpi_wb(s,5,102)+w27_cpi_wb(s,6,116)+w27_cpi_wb(s,7,101)+w27_cpi_wb(s,8,115)+w27_cpi_wb(s,9,116) in
+  let u4 = (buf_set_u64(s, 0, 7310580710873705773) & 0) + w27_cpi_wb(s, 8, 115) + w27_cpi_wb(s, 9, 116) in
   // "--check-db" (10 B) at mem+34816
   let d = mem + 34816 in
-  let u5 = w27_cpi_wb(d,0,45)+w27_cpi_wb(d,1,45)+w27_cpi_wb(d,2,99)+w27_cpi_wb(d,3,104)+w27_cpi_wb(d,4,101)+w27_cpi_wb(d,5,99)+w27_cpi_wb(d,6,107)+w27_cpi_wb(d,7,45)+w27_cpi_wb(d,8,100)+w27_cpi_wb(d,9,98) in
+  let u5 = (buf_set_u64(d, 0, 3272818841408974125) & 0) + w27_cpi_wb(d, 8, 100) + w27_cpi_wb(d, 9, 98) in
   // "--det-compile" (13 B) at mem+35072
   let c = mem + 35072 in
-  let u6 = w27_cpi_wb(c,0,45)+w27_cpi_wb(c,1,45)+w27_cpi_wb(c,2,100)+w27_cpi_wb(c,3,101)+w27_cpi_wb(c,4,116)+w27_cpi_wb(c,5,45)+w27_cpi_wb(c,6,99)+w27_cpi_wb(c,7,111)+w27_cpi_wb(c,8,109)+w27_cpi_wb(c,9,112)+w27_cpi_wb(c,10,105)+w27_cpi_wb(c,11,108)+w27_cpi_wb(c,12,101) in
+  let u6 = (buf_set_u64(c, 0, 8026308938844876077) & 0) + w27_cpi_wb(c, 8, 109) + w27_cpi_wb(c, 9, 112) + w27_cpi_wb(c, 10, 105) + w27_cpi_wb(c, 11, 108) + w27_cpi_wb(c, 12, 101) in
   // "--dep" (5 B) at mem+35328
   let q = mem + 35328 in
-  let u7 = w27_cpi_wb(q,0,45)+w27_cpi_wb(q,1,45)+w27_cpi_wb(q,2,100)+w27_cpi_wb(q,3,101)+w27_cpi_wb(q,4,112) in
+  let u7 = w27_cpi_wb(q, 0, 45) + w27_cpi_wb(q, 1, 45) + w27_cpi_wb(q, 2, 100) + w27_cpi_wb(q, 3, 101) + w27_cpi_wb(q, 4, 112) in
   // ".gs-cache/" (10 B) at mem+35584
   let g = mem + 35584 in
-  let u8 = w27_cpi_wb(g,0,46)+w27_cpi_wb(g,1,103)+w27_cpi_wb(g,2,115)+w27_cpi_wb(g,3,45)+w27_cpi_wb(g,4,99)+w27_cpi_wb(g,5,97)+w27_cpi_wb(g,6,99)+w27_cpi_wb(g,7,104)+w27_cpi_wb(g,8,101)+w27_cpi_wb(g,9,47) in
+  let u8 = (buf_set_u64(g, 0, 7521962881231054638) & 0) + w27_cpi_wb(g, 8, 101) + w27_cpi_wb(g, 9, 47) in
   // "gs-seed.x86_64.elf" (18 B) at mem+35840
   let sd = mem + 35840 in
-  let u9 = w27_cpi_wb(sd,0,103)+w27_cpi_wb(sd,1,115)+w27_cpi_wb(sd,2,45)+w27_cpi_wb(sd,3,115)+w27_cpi_wb(sd,4,101)+w27_cpi_wb(sd,5,101)+w27_cpi_wb(sd,6,100)+w27_cpi_wb(sd,7,46)+w27_cpi_wb(sd,8,120)+w27_cpi_wb(sd,9,56)+w27_cpi_wb(sd,10,54)+w27_cpi_wb(sd,11,95)+w27_cpi_wb(sd,12,54)+w27_cpi_wb(sd,13,52)+w27_cpi_wb(sd,14,46)+w27_cpi_wb(sd,15,101)+w27_cpi_wb(sd,16,108)+w27_cpi_wb(sd,17,102) in
+  let u9 = (buf_set_u64(sd, 0, 3342908309814211431) & 0) + (buf_set_u64(sd, 8, 7290822254889678968) & 0) + w27_cpi_wb(sd, 16, 108) + w27_cpi_wb(sd, 17, 102) in
   // "fn main" (7 B) at mem+36096
   let fm = mem + 36096 in
-  let u10 = w27_cpi_wb(fm,0,102)+w27_cpi_wb(fm,1,110)+w27_cpi_wb(fm,2,32)+w27_cpi_wb(fm,3,109)+w27_cpi_wb(fm,4,97)+w27_cpi_wb(fm,5,105)+w27_cpi_wb(fm,6,110) in
+  let u10 = w27_cpi_wb(fm, 0, 102) + w27_cpi_wb(fm, 1, 110) + w27_cpi_wb(fm, 2, 32) + w27_cpi_wb(fm, 3, 109) + w27_cpi_wb(fm, 4, 97) + w27_cpi_wb(fm, 5, 105) + w27_cpi_wb(fm, 6, 110) in
   // "--check-seed-bundle" (19 B) at mem+36352
   let sb = mem + 36352 in
-  let u11 = w27_cpi_wb(sb,0,45)+w27_cpi_wb(sb,1,45)+w27_cpi_wb(sb,2,99)+w27_cpi_wb(sb,3,104)+w27_cpi_wb(sb,4,101)+w27_cpi_wb(sb,5,99)+w27_cpi_wb(sb,6,107)+w27_cpi_wb(sb,7,45)+w27_cpi_wb(sb,8,115)+w27_cpi_wb(sb,9,101)+w27_cpi_wb(sb,10,101)+w27_cpi_wb(sb,11,100)+w27_cpi_wb(sb,12,45)+w27_cpi_wb(sb,13,98)+w27_cpi_wb(sb,14,117)+w27_cpi_wb(sb,15,110)+w27_cpi_wb(sb,16,100)+w27_cpi_wb(sb,17,108)+w27_cpi_wb(sb,18,101) in
+  let u11 = (buf_set_u64(sb, 0, 3272818841408974125) & 0) + (buf_set_u64(sb, 8, 7959375863544636787) & 0) + w27_cpi_wb(sb, 16, 100) + w27_cpi_wb(sb, 17, 108) + w27_cpi_wb(sb, 18, 101) in
   // "--preflip-seed-bundle" (21 B) at mem+36384
   let pf = mem + 36384 in
-  let u12 = w27_cpi_wb(pf,0,45)+w27_cpi_wb(pf,1,45)+w27_cpi_wb(pf,2,112)+w27_cpi_wb(pf,3,114)+w27_cpi_wb(pf,4,101)+w27_cpi_wb(pf,5,102)+w27_cpi_wb(pf,6,108)+w27_cpi_wb(pf,7,105)+w27_cpi_wb(pf,8,112)+w27_cpi_wb(pf,9,45)+w27_cpi_wb(pf,10,115)+w27_cpi_wb(pf,11,101)+w27_cpi_wb(pf,12,101)+w27_cpi_wb(pf,13,100)+w27_cpi_wb(pf,14,45)+w27_cpi_wb(pf,15,98)+w27_cpi_wb(pf,16,117)+w27_cpi_wb(pf,17,110)+w27_cpi_wb(pf,18,100)+w27_cpi_wb(pf,19,108)+w27_cpi_wb(pf,20,101) in
+  let u12 = (buf_set_u64(pf, 0, 7596559257364868397) & 0) + (buf_set_u64(pf, 8, 7074420976325438832) & 0) + w27_cpi_wb(pf, 16, 117) + w27_cpi_wb(pf, 17, 110) + w27_cpi_wb(pf, 18, 100) + w27_cpi_wb(pf, 19, 108) + w27_cpi_wb(pf, 20, 101) in
   let cdb = mem + 36416 in
-  let u_cdb = w27_cpi_wb(cdb,0,45)+w27_cpi_wb(cdb,1,45)+w27_cpi_wb(cdb,2,99)+w27_cpi_wb(cdb,3,104)+w27_cpi_wb(cdb,4,101)+w27_cpi_wb(cdb,5,99)+w27_cpi_wb(cdb,6,107)+w27_cpi_wb(cdb,7,45)+w27_cpi_wb(cdb,8,100)+w27_cpi_wb(cdb,9,105)+w27_cpi_wb(cdb,10,114)+w27_cpi_wb(cdb,11,101)+w27_cpi_wb(cdb,12,99)+w27_cpi_wb(cdb,13,116)+w27_cpi_wb(cdb,14,45)+w27_cpi_wb(cdb,15,98)+w27_cpi_wb(cdb,16,117)+w27_cpi_wb(cdb,17,105)+w27_cpi_wb(cdb,18,108)+w27_cpi_wb(cdb,19,100) in
+  let u_cdb = (buf_set_u64(cdb, 0, 3272818841408974125) & 0) + (buf_set_u64(cdb, 8, 7074438559921498468) & 0) + w27_cpi_wb(cdb, 16, 117) + w27_cpi_wb(cdb, 17, 105) + w27_cpi_wb(cdb, 18, 108) + w27_cpi_wb(cdb, 19, 100) in
   let nbs = mem + 36448 in
-  let u_nbs = w27_cpi_wb(nbs,0,98)+w27_cpi_wb(nbs,1,111)+w27_cpi_wb(nbs,2,111)+w27_cpi_wb(nbs,3,116)+w27_cpi_wb(nbs,4,115)+w27_cpi_wb(nbs,5,116)+w27_cpi_wb(nbs,6,114)+w27_cpi_wb(nbs,7,97)+w27_cpi_wb(nbs,8,112)+w27_cpi_wb(nbs,9,47) in
+  let u_nbs = (buf_set_u64(nbs, 0, 7021802808247545698) & 0) + w27_cpi_wb(nbs, 8, 112) + w27_cpi_wb(nbs, 9, 47) in
   let nop = mem + 36480 in
-  let u_nop = w27_cpi_wb(nop,0,47)+w27_cpi_wb(nop,1,111)+w27_cpi_wb(nop,2,112)+w27_cpi_wb(nop,3,116)+w27_cpi_wb(nop,4,47) in
+  let u_nop = w27_cpi_wb(nop, 0, 47) + w27_cpi_wb(nop, 1, 111) + w27_cpi_wb(nop, 2, 112) + w27_cpi_wb(nop, 3, 116) + w27_cpi_wb(nop, 4, 47) in
   (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10 + u11 + u12 + u_cdb + u_nbs + u_nop) & 0;
 
 /// Fold step that advances past leading ASCII whitespace characters.
@@ -320,9 +320,7 @@ effect(openat, read, close, mmap) fn check_db_shadow(mem:int, src_ptr:int, src_l
   let u1 = (s_slash > 0 ? w27_cpi_copy_bytes(cand, src_ptr, s_slash) : 0) +
            w27_cpi_copy_bytes(cand + s_slash, tb_ptr, tb_len) +
            w27_cpi_wb(cand, s_slash + tb_len, 46) +
-           w27_cpi_wb(cand, s_slash + tb_len + 1, 103) +
-           w27_cpi_wb(cand, s_slash + tb_len + 2, 115) +
-           w27_cpi_wb(cand, s_slash + tb_len + 3, 0) in
+           w27_cpi_wb(cand, s_slash + tb_len + 1, 103) + w27_cpi_wb(cand, s_slash + tb_len + 2, 115) + w27_cpi_wb(cand, s_slash + tb_len + 3, 0) in
   file_has_fn_main(mem, cand) + (u1 & 0);
 
 /// Validates a single direct-build target token against filesystem and main checks.
@@ -412,45 +410,44 @@ effect(openat, read, write, close, mmap) fn w27_cpi_do_selftest(mem:int) -> int 
   let tb = mem + 36864 in
   let u1 = w27_cpi_st_set(mem + 32768, 32, 0) in
   // Case A: comment line with stale path -> 0
-  let ua = w27_cpi_wb(tb,0,47)+w27_cpi_wb(tb,1,47)+w27_cpi_wb(tb,2,32)+w27_cpi_copy_bytes(tb+3,mem+33792,21) in
+  let ua = w27_cpi_wb(tb, 0, 47) + w27_cpi_wb(tb, 1, 47) + w27_cpi_wb(tb, 2, 32)+w27_cpi_copy_bytes(tb+3,mem+33792,21) in
   let r_a = w27_cpi_scan_line(mem, tb, 24, 0) + (ua & 0) in
   // Case B: code line with stale path -> 1
   let r_b = w27_cpi_scan_line(mem, mem + 33792, 21, 0) in
   // Case C: code line with invalid effect(cli_args -> 2
   let r_c = w27_cpi_scan_line(mem, mem + 34048, 15, 0) in
   // Case D: missing import -> 3
-  let ud = w27_cpi_copy_bytes(tb, mem+34304, 8)+w27_cpi_wb(tb,8,95)+w27_cpi_wb(tb,9,95)+w27_cpi_wb(tb,10,120)+w27_cpi_wb(tb,11,46)+w27_cpi_wb(tb,12,103)+w27_cpi_wb(tb,13,115)+w27_cpi_wb(tb,14,34) in
+  let ud = w27_cpi_copy_bytes(tb, mem+34304, 8)+w27_cpi_wb(tb, 8, 95) + w27_cpi_wb(tb, 9, 95) + w27_cpi_wb(tb, 10, 120) + w27_cpi_wb(tb, 11, 46) + w27_cpi_wb(tb, 12, 103) + w27_cpi_wb(tb, 13, 115) + w27_cpi_wb(tb, 14, 34) in
   let r_d = w27_cpi_scan_line(mem, tb, 15, 1) + (ud & 0) in
   // Case E: malformed direct-build.tsv row (< 4 cols) -> 3
-  let ue = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,9)+w27_cpi_wb(tb,2,98) in
+  let ue = w27_cpi_wb(tb, 0, 97) + w27_cpi_wb(tb, 1, 9) + w27_cpi_wb(tb, 2, 98) in
   let r_e = scan_db_line(mem, tb, 3, 0) + (ue & 0) in
   // Case F: direct-build.tsv row with missing --dep file -> 2
-  let uf = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,9)+w27_cpi_wb(tb,2,98)+w27_cpi_wb(tb,3,9)+w27_cpi_wb(tb,4,48)+w27_cpi_wb(tb,5,9)+
-           w27_cpi_copy_bytes(tb+6, mem+35328, 5)+w27_cpi_wb(tb,11,9)+
-           w27_cpi_wb(tb,12,95)+w27_cpi_wb(tb,13,95)+w27_cpi_wb(tb,14,122)+w27_cpi_wb(tb,15,46)+w27_cpi_wb(tb,16,103)+w27_cpi_wb(tb,17,115) in
+  let uf = w27_cpi_wb(tb, 0, 97) + w27_cpi_wb(tb, 1, 9) + w27_cpi_wb(tb, 2, 98) + w27_cpi_wb(tb, 3, 9) + w27_cpi_wb(tb, 4, 48) + w27_cpi_wb(tb, 5, 9)+
+           w27_cpi_copy_bytes(tb+6, mem+35328, 5)+w27_cpi_wb(tb, 11, 9) + w27_cpi_wb(tb, 12, 95) + w27_cpi_wb(tb, 13, 95) + w27_cpi_wb(tb, 14, 122) + w27_cpi_wb(tb, 15, 46) + w27_cpi_wb(tb, 16, 103) + w27_cpi_wb(tb, 17, 115) in
   let r_f = scan_db_line(mem, tb, 18, 1) + (uf & 0) in
   // Case G: direct-build.tsv row with hardcoded gs-seed.x86_64.elf -> 4
-  let ug = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,9)+w27_cpi_wb(tb,2,98)+w27_cpi_wb(tb,3,9)+w27_cpi_wb(tb,4,48)+w27_cpi_wb(tb,5,9)+
+  let ug = w27_cpi_wb(tb, 0, 97) + w27_cpi_wb(tb, 1, 9) + w27_cpi_wb(tb, 2, 98) + w27_cpi_wb(tb, 3, 9) + w27_cpi_wb(tb, 4, 48) + w27_cpi_wb(tb, 5, 9)+
            w27_cpi_copy_bytes(tb+6, mem+35840, 18) in
   let r_g = scan_db_line(mem, tb, 24, 0) + (ug & 0) in
   // Case H: missing bundle dir -> fail-closed rc=1
-  let uh = w27_cpi_wb(mem,0,47)+w27_cpi_wb(mem,1,95)+w27_cpi_wb(mem,2,95)+w27_cpi_wb(mem,3,110)+w27_cpi_wb(mem,4,111)+w27_cpi_wb(mem,5,0) in
+  let uh = (buf_set_u64(mem, 0, 478593113903) & 0) in
   let r_h = sb_check_dir(mem, 5) + (uh & 0) in
   // Case I: pure-GS FIPS 180-4 SHA-256("abc") vector
   let ui_k = pf_init_k(mem + 57344) + pf_init_h(mem) in
-  let ui_m = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,98)+w27_cpi_wb(tb,2,99) in
-  let ui_e = w27_cpi_wb(mem+58112,0,98)+w27_cpi_wb(mem+58112,1,97)+w27_cpi_wb(mem+58112,2,55)+w27_cpi_wb(mem+58112,3,56)+w27_cpi_wb(mem+58112,4,49)+w27_cpi_wb(mem+58112,5,54)+w27_cpi_wb(mem+58112,6,98)+w27_cpi_wb(mem+58112,7,102)+w27_cpi_wb(mem+58112,8,56)+w27_cpi_wb(mem+58112,9,102)+w27_cpi_wb(mem+58112,10,48)+w27_cpi_wb(mem+58112,11,49)+w27_cpi_wb(mem+58112,12,99)+w27_cpi_wb(mem+58112,13,102)+w27_cpi_wb(mem+58112,14,101)+w27_cpi_wb(mem+58112,15,97)+w27_cpi_wb(mem+58112,16,52)+w27_cpi_wb(mem+58112,17,49)+w27_cpi_wb(mem+58112,18,52)+w27_cpi_wb(mem+58112,19,49)+w27_cpi_wb(mem+58112,20,52)+w27_cpi_wb(mem+58112,21,48)+w27_cpi_wb(mem+58112,22,100)+w27_cpi_wb(mem+58112,23,101)+w27_cpi_wb(mem+58112,24,53)+w27_cpi_wb(mem+58112,25,100)+w27_cpi_wb(mem+58112,26,97)+w27_cpi_wb(mem+58112,27,101)+w27_cpi_wb(mem+58112,28,50)+w27_cpi_wb(mem+58112,29,50)+w27_cpi_wb(mem+58112,30,50)+w27_cpi_wb(mem+58112,31,51)+w27_cpi_wb(mem+58112,32,98)+w27_cpi_wb(mem+58112,33,48)+w27_cpi_wb(mem+58112,34,48)+w27_cpi_wb(mem+58112,35,51)+w27_cpi_wb(mem+58112,36,54)+w27_cpi_wb(mem+58112,37,49)+w27_cpi_wb(mem+58112,38,97)+w27_cpi_wb(mem+58112,39,51)+w27_cpi_wb(mem+58112,40,57)+w27_cpi_wb(mem+58112,41,54)+w27_cpi_wb(mem+58112,42,49)+w27_cpi_wb(mem+58112,43,55)+w27_cpi_wb(mem+58112,44,55)+w27_cpi_wb(mem+58112,45,97)+w27_cpi_wb(mem+58112,46,57)+w27_cpi_wb(mem+58112,47,99)+w27_cpi_wb(mem+58112,48,98)+w27_cpi_wb(mem+58112,49,52)+w27_cpi_wb(mem+58112,50,49)+w27_cpi_wb(mem+58112,51,48)+w27_cpi_wb(mem+58112,52,102)+w27_cpi_wb(mem+58112,53,102)+w27_cpi_wb(mem+58112,54,54)+w27_cpi_wb(mem+58112,55,49)+w27_cpi_wb(mem+58112,56,102)+w27_cpi_wb(mem+58112,57,50)+w27_cpi_wb(mem+58112,58,48)+w27_cpi_wb(mem+58112,59,48)+w27_cpi_wb(mem+58112,60,49)+w27_cpi_wb(mem+58112,61,53)+w27_cpi_wb(mem+58112,62,97)+w27_cpi_wb(mem+58112,63,100) in
+  let ui_m = w27_cpi_wb(tb, 0, 97) + w27_cpi_wb(tb, 1, 98) + w27_cpi_wb(tb, 2, 99) in
+  let ui_e = (buf_set_u64(mem+58112, 0, 7377518724610744674) & 0) + (buf_set_u64(mem+58112, 8, 7018128170539836984) & 0) + (buf_set_u64(mem+58112, 16, 7306017496223723828) & 0) + (buf_set_u64(mem+58112, 24, 3689066236800492597) & 0) + (buf_set_u64(mem+58112, 32, 3702294477532049506) & 0) + (buf_set_u64(mem+58112, 40, 7149852773204440633) & 0) + (buf_set_u64(mem+58112, 48, 3546134345682072674) & 0) + (buf_set_u64(mem+58112, 56, 7233120961911861862) & 0) in
   let ui_f = pf_finalize_buf(mem, tb, 3, 3) in
   let r_i = eq_mem(mem + 58048, mem + 58112, 64) + ((ui_k + ui_m + ui_e + ui_f) & 0) in
   // Case J: w_exit_norm decodes exit(2)=512 -> 2 and SIGKILL=9 -> 137
   let r_j = (pf_w_exit_norm(512) == 2 && pf_w_exit_norm(9) == 137) ? 1 : 0 in
   // Case K: valid direct-build.tsv row -> 0
-  let uk = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,46)+w27_cpi_wb(tb,2,101)+w27_cpi_wb(tb,3,108)+w27_cpi_wb(tb,4,102)+w27_cpi_wb(tb,5,9)+w27_cpi_wb(tb,6,100)+w27_cpi_wb(tb,7,101)+w27_cpi_wb(tb,8,102)+w27_cpi_wb(tb,9,97)+w27_cpi_wb(tb,10,117)+w27_cpi_wb(tb,11,108)+w27_cpi_wb(tb,12,116)+w27_cpi_wb(tb,13,9)+w27_cpi_wb(tb,14,48)+w27_cpi_wb(tb,15,9)+w27_cpi_wb(tb,16,64)+w27_cpi_wb(tb,17,71)+w27_cpi_wb(tb,18,83)+w27_cpi_wb(tb,19,95)+w27_cpi_wb(tb,20,83)+w27_cpi_wb(tb,21,69)+w27_cpi_wb(tb,22,69)+w27_cpi_wb(tb,23,68)+w27_cpi_wb(tb,24,64)+w27_cpi_wb(tb,25,9)+w27_cpi_wb(tb,26,45)+w27_cpi_wb(tb,27,45)+w27_cpi_wb(tb,28,100)+w27_cpi_wb(tb,29,101)+w27_cpi_wb(tb,30,116)+w27_cpi_wb(tb,31,45)+w27_cpi_wb(tb,32,99)+w27_cpi_wb(tb,33,111)+w27_cpi_wb(tb,34,109)+w27_cpi_wb(tb,35,112)+w27_cpi_wb(tb,36,105)+w27_cpi_wb(tb,37,108)+w27_cpi_wb(tb,38,101)+w27_cpi_wb(tb,39,9)+w27_cpi_wb(tb,40,115)+w27_cpi_wb(tb,41,114)+w27_cpi_wb(tb,42,99)+w27_cpi_wb(tb,43,46)+w27_cpi_wb(tb,44,103)+w27_cpi_wb(tb,45,115) in
+  let uk = (buf_set_u64(tb, 0, 7305974831011671649) & 0) + (buf_set_u64(tb, 8, 662039540863951206) & 0) + (buf_set_u64(tb, 16, 4919414392356030272) & 0) + (buf_set_u64(tb, 24, 3275354309934254400) & 0) + (buf_set_u64(tb, 32, 677066519102713699) & 0) + w27_cpi_wb(tb, 40, 115) + w27_cpi_wb(tb, 41, 114) + w27_cpi_wb(tb, 42, 99) + w27_cpi_wb(tb, 43, 46) + w27_cpi_wb(tb, 44, 103) + w27_cpi_wb(tb, 45, 115) in
   let r_k = db2_scan_line(mem, tb, 46, 0, 0) + (uk & 0) in
   // Case L: hardcoded /opt/ -> 1, empty cmd -> 2
-  let ul1 = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,46)+w27_cpi_wb(tb,2,101)+w27_cpi_wb(tb,3,108)+w27_cpi_wb(tb,4,102)+w27_cpi_wb(tb,5,9)+w27_cpi_wb(tb,6,100)+w27_cpi_wb(tb,7,101)+w27_cpi_wb(tb,8,102)+w27_cpi_wb(tb,9,97)+w27_cpi_wb(tb,10,117)+w27_cpi_wb(tb,11,108)+w27_cpi_wb(tb,12,116)+w27_cpi_wb(tb,13,9)+w27_cpi_wb(tb,14,48)+w27_cpi_wb(tb,15,9)+w27_cpi_wb(tb,16,47)+w27_cpi_wb(tb,17,111)+w27_cpi_wb(tb,18,112)+w27_cpi_wb(tb,19,116)+w27_cpi_wb(tb,20,47)+w27_cpi_wb(tb,21,103)+w27_cpi_wb(tb,22,115)+w27_cpi_wb(tb,23,47)+w27_cpi_wb(tb,24,115)+w27_cpi_wb(tb,25,101)+w27_cpi_wb(tb,26,101)+w27_cpi_wb(tb,27,100)+w27_cpi_wb(tb,28,9)+w27_cpi_wb(tb,29,45)+w27_cpi_wb(tb,30,45)+w27_cpi_wb(tb,31,100)+w27_cpi_wb(tb,32,101)+w27_cpi_wb(tb,33,116)+w27_cpi_wb(tb,34,45)+w27_cpi_wb(tb,35,99)+w27_cpi_wb(tb,36,111)+w27_cpi_wb(tb,37,109)+w27_cpi_wb(tb,38,112)+w27_cpi_wb(tb,39,105)+w27_cpi_wb(tb,40,108)+w27_cpi_wb(tb,41,101)+w27_cpi_wb(tb,42,9)+w27_cpi_wb(tb,43,115)+w27_cpi_wb(tb,44,114)+w27_cpi_wb(tb,45,99)+w27_cpi_wb(tb,46,46)+w27_cpi_wb(tb,47,103)+w27_cpi_wb(tb,48,115) in
+  let ul1 = (buf_set_u64(tb, 0, 7305974831011671649) & 0) + (buf_set_u64(tb, 8, 662039540863951206) & 0) + (buf_set_u64(tb, 16, 3419189995618987823) & 0) + (buf_set_u64(tb, 24, 7218475296107095411) & 0) + (buf_set_u64(tb, 32, 7597692896546747493) & 0) + (buf_set_u64(tb, 40, 7434989378042684780) & 0) + w27_cpi_wb(tb, 48, 115) in
   let r_l1 = db2_scan_line(mem, tb, 49, 0, 0) + (ul1 & 0) in
-  let ul2 = w27_cpi_wb(tb,0,97)+w27_cpi_wb(tb,1,46)+w27_cpi_wb(tb,2,101)+w27_cpi_wb(tb,3,108)+w27_cpi_wb(tb,4,102)+w27_cpi_wb(tb,5,9)+w27_cpi_wb(tb,6,100)+w27_cpi_wb(tb,7,101)+w27_cpi_wb(tb,8,102)+w27_cpi_wb(tb,9,97)+w27_cpi_wb(tb,10,117)+w27_cpi_wb(tb,11,108)+w27_cpi_wb(tb,12,116)+w27_cpi_wb(tb,13,9)+w27_cpi_wb(tb,14,48)+w27_cpi_wb(tb,15,9)+w27_cpi_wb(tb,16,64)+w27_cpi_wb(tb,17,71)+w27_cpi_wb(tb,18,83)+w27_cpi_wb(tb,19,95)+w27_cpi_wb(tb,20,83)+w27_cpi_wb(tb,21,69)+w27_cpi_wb(tb,22,69)+w27_cpi_wb(tb,23,68)+w27_cpi_wb(tb,24,64)+w27_cpi_wb(tb,25,9)+w27_cpi_wb(tb,26,9)+w27_cpi_wb(tb,27,115)+w27_cpi_wb(tb,28,114)+w27_cpi_wb(tb,29,99)+w27_cpi_wb(tb,30,46)+w27_cpi_wb(tb,31,103)+w27_cpi_wb(tb,32,115) in
+  let ul2 = (buf_set_u64(tb, 0, 7305974831011671649) & 0) + (buf_set_u64(tb, 8, 662039540863951206) & 0) + (buf_set_u64(tb, 16, 4919414392356030272) & 0) + (buf_set_u64(tb, 24, 7434989378042661184) & 0) + w27_cpi_wb(tb, 32, 115) in
   let r_l2 = db2_scan_line(mem, tb, 33, 0, 0) + (ul2 & 0) in
   let r_l = (r_l1 == 1 && r_l2 == 2) ? 1 : 0 in
   (r_a == 0 && r_b == 1 && r_c == 2 && r_d == 3 && r_e == 3 && r_f == 2 && r_g == 4 && r_h == 1 && r_i == 1 && r_j == 1 && r_k == 0 && r_l == 1) ? (
@@ -463,43 +460,43 @@ effect(openat, read, write, close, mmap) fn w27_cpi_do_selftest(mem:int) -> int 
 
 /// Writes the seed ELF filename literal into dst at offset off.
 effect(mmap) fn sb_put_seed(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 103) + w27_cpi_wb(dst, off + 2, 115) + w27_cpi_wb(dst, off + 3, 45) + w27_cpi_wb(dst, off + 4, 115) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 101) + w27_cpi_wb(dst, off + 7, 100) + w27_cpi_wb(dst, off + 8, 46) + w27_cpi_wb(dst, off + 9, 120) + w27_cpi_wb(dst, off + 10, 56) + w27_cpi_wb(dst, off + 11, 54) + w27_cpi_wb(dst, off + 12, 95) + w27_cpi_wb(dst, off + 13, 54) + w27_cpi_wb(dst, off + 14, 52) + w27_cpi_wb(dst, off + 15, 46) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 108) + w27_cpi_wb(dst, off + 18, 102) + w27_cpi_wb(dst, off + 19, 0) in 19 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 7234299921798752047) & 0) + (buf_set_u64(dst, off + 8, 3329345807093102638) & 0) + (buf_set_u64(dst, off + 16, 6712421) & 0) in 19 + (u & 0);
 
 /// Writes the seed SHA-256 filename literal into dst at offset off.
 effect(mmap) fn sb_put_seed_sha(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 103) + w27_cpi_wb(dst, off + 2, 115) + w27_cpi_wb(dst, off + 3, 45) + w27_cpi_wb(dst, off + 4, 115) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 101) + w27_cpi_wb(dst, off + 7, 100) + w27_cpi_wb(dst, off + 8, 46) + w27_cpi_wb(dst, off + 9, 120) + w27_cpi_wb(dst, off + 10, 56) + w27_cpi_wb(dst, off + 11, 54) + w27_cpi_wb(dst, off + 12, 95) + w27_cpi_wb(dst, off + 13, 54) + w27_cpi_wb(dst, off + 14, 52) + w27_cpi_wb(dst, off + 15, 46) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 108) + w27_cpi_wb(dst, off + 18, 102) + w27_cpi_wb(dst, off + 19, 46) + w27_cpi_wb(dst, off + 20, 115) + w27_cpi_wb(dst, off + 21, 104) + w27_cpi_wb(dst, off + 22, 97) + w27_cpi_wb(dst, off + 23, 50) + w27_cpi_wb(dst, off + 24, 53) + w27_cpi_wb(dst, off + 25, 54) + w27_cpi_wb(dst, off + 26, 0) in 26 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 7234299921798752047) & 0) + (buf_set_u64(dst, off + 8, 3329345807093102638) & 0) + (buf_set_u64(dst, off + 16, 3630297618546322533) & 0) + w27_cpi_wb(dst, off + 24, 53) + w27_cpi_wb(dst, off + 25, 54) + w27_cpi_wb(dst, off + 26, 0) in 26 + (u & 0);
 
 /// Writes the SHA256SUMS filename literal into dst at offset off.
 effect(mmap) fn sb_put_sums(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 83) + w27_cpi_wb(dst, off + 9, 72) + w27_cpi_wb(dst, off + 10, 65) + w27_cpi_wb(dst, off + 11, 50) + w27_cpi_wb(dst, off + 12, 53) + w27_cpi_wb(dst, off + 13, 54) + w27_cpi_wb(dst, off + 14, 83) + w27_cpi_wb(dst, off + 15, 85) + w27_cpi_wb(dst, off + 16, 77) + w27_cpi_wb(dst, off + 17, 83) + w27_cpi_wb(dst, off + 18, 0) in 18 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 3419188036795396911) & 0) + (buf_set_u64(dst, off + 8, 6148317518395164755) & 0) + w27_cpi_wb(dst, off + 16, 77) + w27_cpi_wb(dst, off + 17, 83) + w27_cpi_wb(dst, off + 18, 0) in 18 + (u & 0);
 
 /// Writes seed-bundle stage S0 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s0(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 103) + w27_cpi_wb(dst, off + 9, 115) + w27_cpi_wb(dst, off + 10, 95) + w27_cpi_wb(dst, off + 11, 108) + w27_cpi_wb(dst, off + 12, 97) + w27_cpi_wb(dst, off + 13, 117) + w27_cpi_wb(dst, off + 14, 110) + w27_cpi_wb(dst, off + 15, 99) + w27_cpi_wb(dst, off + 16, 104) + w27_cpi_wb(dst, off + 17, 101) + w27_cpi_wb(dst, off + 18, 114) + w27_cpi_wb(dst, off + 19, 95) + w27_cpi_wb(dst, off + 20, 112) + w27_cpi_wb(dst, off + 21, 50) + w27_cpi_wb(dst, off + 22, 46) + w27_cpi_wb(dst, off + 23, 101) + w27_cpi_wb(dst, off + 24, 108) + w27_cpi_wb(dst, off + 25, 102) + w27_cpi_wb(dst, off + 26, 0) in 26 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 3419188036795396911) & 0) + (buf_set_u64(dst, off + 8, 7164793118483510119) & 0) + (buf_set_u64(dst, off + 16, 7290820304978470248) & 0) + w27_cpi_wb(dst, off + 24, 108) + w27_cpi_wb(dst, off + 25, 102) + w27_cpi_wb(dst, off + 26, 0) in 26 + (u & 0);
 
 /// Writes seed-bundle stage S1 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s1(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 101) + w27_cpi_wb(dst, off + 23, 108) + w27_cpi_wb(dst, off + 24, 102) + w27_cpi_wb(dst, off + 25, 45) + w27_cpi_wb(dst, off + 26, 108) + w27_cpi_wb(dst, off + 27, 105) + w27_cpi_wb(dst, off + 28, 110) + w27_cpi_wb(dst, off + 29, 107) + w27_cpi_wb(dst, off + 30, 101) + w27_cpi_wb(dst, off + 31, 114) + w27_cpi_wb(dst, off + 32, 45) + w27_cpi_wb(dst, off + 33, 108) + w27_cpi_wb(dst, off + 34, 105) + w27_cpi_wb(dst, off + 35, 110) + w27_cpi_wb(dst, off + 36, 117) + w27_cpi_wb(dst, off + 37, 120) + w27_cpi_wb(dst, off + 38, 46) + w27_cpi_wb(dst, off + 39, 101) + w27_cpi_wb(dst, off + 40, 108) + w27_cpi_wb(dst, off + 41, 102) + w27_cpi_wb(dst, off + 42, 0) in 42 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 3419188036795396911) & 0) + (buf_set_u64(dst, off + 8, 8227343653525545326) & 0) + (buf_set_u64(dst, off + 16, 7810699038183875429) & 0) + (buf_set_u64(dst, off + 24, 8243112814930832742) & 0) + (buf_set_u64(dst, off + 32, 7290897292518321197) & 0) + w27_cpi_wb(dst, off + 40, 108) + w27_cpi_wb(dst, off + 41, 102) + w27_cpi_wb(dst, off + 42, 0) in 42 + (u & 0);
 
 /// Writes seed-bundle stage S2 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s2(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 101) + w27_cpi_wb(dst, off + 23, 109) + w27_cpi_wb(dst, off + 24, 105) + w27_cpi_wb(dst, off + 25, 116) + w27_cpi_wb(dst, off + 26, 116) + w27_cpi_wb(dst, off + 27, 101) + w27_cpi_wb(dst, off + 28, 114) + w27_cpi_wb(dst, off + 29, 45) + w27_cpi_wb(dst, off + 30, 108) + w27_cpi_wb(dst, off + 31, 105) + w27_cpi_wb(dst, off + 32, 110) + w27_cpi_wb(dst, off + 33, 117) + w27_cpi_wb(dst, off + 34, 120) + w27_cpi_wb(dst, off + 35, 46) + w27_cpi_wb(dst, off + 36, 101) + w27_cpi_wb(dst, off + 37, 108) + w27_cpi_wb(dst, off + 38, 102) + w27_cpi_wb(dst, off + 39, 0) in 39 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 3419188036795396911) & 0) + (buf_set_u64(dst, off + 8, 8227343653525545326) & 0) + (buf_set_u64(dst, off + 16, 7882756632221803365) & 0) + (buf_set_u64(dst, off + 24, 7596496640818836585) & 0) + (buf_set_u64(dst, off + 32, 28829629451629934) & 0) in 39 + (u & 0);
 
 /// Writes seed-bundle stage S3 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s3(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 105) + w27_cpi_wb(dst, off + 23, 110) + w27_cpi_wb(dst, off + 24, 115) + w27_cpi_wb(dst, off + 25, 116) + w27_cpi_wb(dst, off + 26, 114) + w27_cpi_wb(dst, off + 27, 117) + w27_cpi_wb(dst, off + 28, 99) + w27_cpi_wb(dst, off + 29, 116) + w27_cpi_wb(dst, off + 30, 105) + w27_cpi_wb(dst, off + 31, 111) + w27_cpi_wb(dst, off + 32, 110) + w27_cpi_wb(dst, off + 33, 45) + w27_cpi_wb(dst, off + 34, 97) + w27_cpi_wb(dst, off + 35, 116) + w27_cpi_wb(dst, off + 36, 108) + w27_cpi_wb(dst, off + 37, 97) + w27_cpi_wb(dst, off + 38, 115) + w27_cpi_wb(dst, off + 39, 46) + w27_cpi_wb(dst, off + 40, 115) + w27_cpi_wb(dst, off + 41, 51) + w27_cpi_wb(dst, off + 42, 50) + w27_cpi_wb(dst, off + 43, 0) in 43 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 3419188036795396911) & 0) + (buf_set_u64(dst, off + 8, 8227343653525545326) & 0) + (buf_set_u64(dst, off + 16, 7955940126166573925) & 0) + (buf_set_u64(dst, off + 24, 8028075781285639283) & 0) + (buf_set_u64(dst, off + 32, 3347126066503298414) & 0) + (buf_set_u64(dst, off + 40, 3289971) & 0) in 43 + (u & 0);
 
 /// Writes seed-bundle stage S4 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s4(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 112) + w27_cpi_wb(dst, off + 23, 114) + w27_cpi_wb(dst, off + 24, 111) + w27_cpi_wb(dst, off + 25, 106) + w27_cpi_wb(dst, off + 26, 101) + w27_cpi_wb(dst, off + 27, 99) + w27_cpi_wb(dst, off + 28, 116) + w27_cpi_wb(dst, off + 29, 111) + w27_cpi_wb(dst, off + 30, 114) + w27_cpi_wb(dst, off + 31, 45) + w27_cpi_wb(dst, off + 32, 108) + w27_cpi_wb(dst, off + 33, 105) + w27_cpi_wb(dst, off + 34, 110) + w27_cpi_wb(dst, off + 35, 117) + w27_cpi_wb(dst, off + 36, 120) + w27_cpi_wb(dst, off + 37, 46) + w27_cpi_wb(dst, off + 38, 101) + w27_cpi_wb(dst, off + 39, 108) + w27_cpi_wb(dst, off + 40, 102) + w27_cpi_wb(dst, off + 41, 0) in 41 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 3419188036795396911) & 0) + (buf_set_u64(dst, off + 8, 8227343653525545326) & 0) + (buf_set_u64(dst, off + 16, 8246140827155260261) & 0) + (buf_set_u64(dst, off + 24, 3274802424726252143) & 0) + (buf_set_u64(dst, off + 32, 7810700223645116780) & 0) + w27_cpi_wb(dst, off + 40, 102) + w27_cpi_wb(dst, off + 41, 0) in 41 + (u & 0);
 
 /// Writes seed-bundle stage S5 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s5(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 115) + w27_cpi_wb(dst, off + 16, 111) + w27_cpi_wb(dst, off + 17, 117) + w27_cpi_wb(dst, off + 18, 114) + w27_cpi_wb(dst, off + 19, 99) + w27_cpi_wb(dst, off + 20, 101) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 105) + w27_cpi_wb(dst, off + 23, 110) + w27_cpi_wb(dst, off + 24, 118) + w27_cpi_wb(dst, off + 25, 101) + w27_cpi_wb(dst, off + 26, 110) + w27_cpi_wb(dst, off + 27, 116) + w27_cpi_wb(dst, off + 28, 111) + w27_cpi_wb(dst, off + 29, 114) + w27_cpi_wb(dst, off + 30, 121) + w27_cpi_wb(dst, off + 31, 45) + w27_cpi_wb(dst, off + 32, 98) + w27_cpi_wb(dst, off + 33, 117) + w27_cpi_wb(dst, off + 34, 105) + w27_cpi_wb(dst, off + 35, 108) + w27_cpi_wb(dst, off + 36, 100) + w27_cpi_wb(dst, off + 37, 101) + w27_cpi_wb(dst, off + 38, 114) + w27_cpi_wb(dst, off + 39, 45) + w27_cpi_wb(dst, off + 40, 108) + w27_cpi_wb(dst, off + 41, 105) + w27_cpi_wb(dst, off + 42, 110) + w27_cpi_wb(dst, off + 43, 117) + w27_cpi_wb(dst, off + 44, 120) + w27_cpi_wb(dst, off + 45, 46) + w27_cpi_wb(dst, off + 46, 101) + w27_cpi_wb(dst, off + 47, 108) + w27_cpi_wb(dst, off + 48, 102) + w27_cpi_wb(dst, off + 49, 0) in 49 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 3419188036795396911) & 0) + (buf_set_u64(dst, off + 8, 8299401247563473262) & 0) + (buf_set_u64(dst, off + 16, 7955940130210084207) & 0) + (buf_set_u64(dst, off + 24, 3276776026909074806) & 0) + (buf_set_u64(dst, off + 32, 3274791361041757538) & 0) + (buf_set_u64(dst, off + 40, 7810700223645116780) & 0) + w27_cpi_wb(dst, off + 48, 102) + w27_cpi_wb(dst, off + 49, 0) in 49 + (u & 0);
 
 /// Writes seed-bundle stage S6 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s6(dst:int, off:int) -> int =
-  let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 115) + w27_cpi_wb(dst, off + 16, 111) + w27_cpi_wb(dst, off + 17, 117) + w27_cpi_wb(dst, off + 18, 114) + w27_cpi_wb(dst, off + 19, 99) + w27_cpi_wb(dst, off + 20, 101) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 105) + w27_cpi_wb(dst, off + 23, 110) + w27_cpi_wb(dst, off + 24, 118) + w27_cpi_wb(dst, off + 25, 101) + w27_cpi_wb(dst, off + 26, 110) + w27_cpi_wb(dst, off + 27, 116) + w27_cpi_wb(dst, off + 28, 111) + w27_cpi_wb(dst, off + 29, 114) + w27_cpi_wb(dst, off + 30, 121) + w27_cpi_wb(dst, off + 31, 45) + w27_cpi_wb(dst, off + 32, 114) + w27_cpi_wb(dst, off + 33, 101) + w27_cpi_wb(dst, off + 34, 115) + w27_cpi_wb(dst, off + 35, 111) + w27_cpi_wb(dst, off + 36, 108) + w27_cpi_wb(dst, off + 37, 118) + w27_cpi_wb(dst, off + 38, 101) + w27_cpi_wb(dst, off + 39, 114) + w27_cpi_wb(dst, off + 40, 45) + w27_cpi_wb(dst, off + 41, 108) + w27_cpi_wb(dst, off + 42, 105) + w27_cpi_wb(dst, off + 43, 110) + w27_cpi_wb(dst, off + 44, 117) + w27_cpi_wb(dst, off + 45, 120) + w27_cpi_wb(dst, off + 46, 46) + w27_cpi_wb(dst, off + 47, 101) + w27_cpi_wb(dst, off + 48, 108) + w27_cpi_wb(dst, off + 49, 102) + w27_cpi_wb(dst, off + 50, 0) in 50 + (u & 0);
+  let u = (buf_set_u64(dst, off + 0, 3419188036795396911) & 0) + (buf_set_u64(dst, off + 8, 8299401247563473262) & 0) + (buf_set_u64(dst, off + 16, 7955940130210084207) & 0) + (buf_set_u64(dst, off + 24, 3276776026909074806) & 0) + (buf_set_u64(dst, off + 32, 8243124901069940082) & 0) + (buf_set_u64(dst, off + 40, 7290897292518321197) & 0) + w27_cpi_wb(dst, off + 48, 108) + w27_cpi_wb(dst, off + 49, 102) + w27_cpi_wb(dst, off + 50, 0) in 50 + (u & 0);
 
 /// Returns nonzero when file path p exists and is non-empty.
 effect(openat, read, close, mmap) fn sb_file_nonempty(p:int, tmp:int) -> int =
