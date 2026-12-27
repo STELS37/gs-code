@@ -260,18 +260,22 @@ fn gb_parse_line_step(pos:int, _i:int, st:int) -> int =
   eol < elen ? eol + 1 : elen;
 
 
+/// Gb exists nofollow (p) -> int.
 effect(openat, close) fn gb_exists_nofollow(p:int) -> int =
   p == 0 ? 0 :
   let fd = sys_openat(0 - 100, p, 131072, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
 
+/// Gb w repo cc (d) -> int.
 effect(mmap) fn gb_w_repo_cc(d:int) -> int =
   let _q = (buf_set_u64(d, 0, 7521962881231054638) + buf_set_u64(d, 8, 8315667409564544869) + buf_set_u64(d, 16, 7160560054702728031) + buf_set_u64(d, 24, 7380385139297641313) + buf_set_byte(d, 32, 0)) & 0 in
   33 + _q;
+/// Gb w sys cc (d) -> int.
 effect(mmap) fn gb_w_sys_cc(d:int) -> int =
   let _q = (buf_set_u64(d, 0, 7165064483209180463) + buf_set_u64(d, 8, 8675448462125263969) + buf_set_u64(d, 16, 8315667409661813605) + buf_set_u64(d, 24, 7160560054702728031) + buf_set_u64(d, 32, 7380385139297641313) + buf_set_byte(d, 40, 0)) & 0 in
   41 + _q;
 
+/// Gb resolve cc (mem, cc_arg) -> int.
 effect(mmap, openat, close) fn gb_resolve_cc(mem:int, cc_arg:int) -> int =
   (cc_arg != 0 && gb_exists_nofollow(cc_arg) == 1) ? cc_arg :
   let _a = gb_w_repo_cc(mem + 34048) in

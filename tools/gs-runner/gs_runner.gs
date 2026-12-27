@@ -11,6 +11,7 @@ import "gs_runner_ob_common.gs";
 
 import "std/slice.gs"
 
+/// W34 rob sset (st, slot, v) -> int.
 fn w34_rob_sset(st:int, slot:int, v:int) -> int = bslice_put_u64_le_ret(st, slot * 8, v);
 
 // Slots:
@@ -50,6 +51,7 @@ effect(write, mmap)
 // Strict 4+ column TSV contract: #id<TAB>profile<TAB>expected_rc<TAB>argv0[<TAB>argv1...]
 // Fails closed on malformed rows, empty fields, invalid expected_rc, sh/-c, shell meta, or rc mismatch.
 
+/// W34 rob check whether all prof (p, n) -> int.
 fn w34_rob_is_all_prof(p:int, n:int) -> int =
   (n == 3 && ub(p, 0) == 97 && ub(p, 1) == 108 && ub(p, 2) == 108) ? 1 : 0;
 
@@ -62,6 +64,7 @@ fn w34_rob_is_all_prof(p:int, n:int) -> int =
 
 
 
+/// Put lit prebuild tsv (d) -> int.
 effect(fork, execve, wait4, exit_group, mmap)
 
 effect(mkdirat)
@@ -74,10 +77,12 @@ fn put_lit_prebuild_tsv(d:int) -> int =
   let w3 = wr_b(wr_b(wr_b(wr_b(w2, 12, 105), 13, 108), 14, 100), 15, 46) in
   wr_b(wr_b(wr_b(wr_b(w3, 16, 116), 17, 115), 18, 118), 19, 0);
 
+/// Put lit default prof (d) -> int.
 fn put_lit_default_prof(d:int) -> int =
   let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 100), 1, 101), 2, 102), 3, 97) in
   wr_b(wr_b(wr_b(wr_b(w0, 4, 117), 5, 108), 6, 116), 7, 0);
 
+/// Put lit pf out2 (d) -> int.
 fn put_lit_pf_out2(d:int) -> int =
   let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 46), 1, 103), 2, 115), 3, 45) in
   let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 99), 5, 97), 6, 99), 7, 104) in
@@ -91,12 +96,14 @@ fn put_lit_pf_out2(d:int) -> int =
   let w9 = wr_b(wr_b(wr_b(wr_b(w8, 36, 116), 37, 101), 38, 46), 39, 101) in
   wr_b(wr_b(wr_b(w9, 40, 108), 41, 102), 42, 0);
 
+/// Put lit pf s1 ok (d) -> int.
 fn put_lit_pf_s1_ok(d:int) -> int =
   let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 115), 1, 116), 2, 100), 3, 47) in
   let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 97), 5, 114), 6, 101), 7, 110) in
   let w2 = wr_b(wr_b(wr_b(wr_b(w1, 8, 97), 9, 46), 10, 103), 11, 115) in
   wr_b(w2, 12, 0);
 
+/// Put lit pf s2 (d) -> int.
 fn put_lit_pf_s2(d:int) -> int =
   let w0 = wr_b(wr_b(wr_b(wr_b(d, 0, 116), 1, 111), 2, 111), 3, 108) in
   let w1 = wr_b(wr_b(wr_b(wr_b(w0, 4, 115), 5, 47), 6, 103), 7, 115) in
@@ -110,6 +117,7 @@ fn put_lit_pf_s2(d:int) -> int =
   let w9 = wr_b(wr_b(wr_b(w8, 36, 46), 37, 103), 38, 115) in
   wr_b(w9, 39, 0);
 
+/// Run prebuild if present (st) -> int.
 effect(openat, read, close, write, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_prebuild_if_present(st:int) -> int =
@@ -137,6 +145,7 @@ fn is_default_exec_tsv(p:int) -> int =
    ub(p, 12) == 101 && ub(p, 13) == 99 && ub(p, 14) == 46 && ub(p, 15) == 116 &&
    ub(p, 16) == 115 && ub(p, 17) == 118 && ub(p, 18) == 0) ? 1 : 0;
 
+/// Run tsv cli (st, path, prof_ptr) -> int.
 effect(openat, read, close, write, mkdirat, fork, execve, wait4, exit_group)
 effect(fs_ro, fs_rw, proc, mmap)
 fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
@@ -803,6 +812,7 @@ fn run_pack_bridge_e2e_cli(st:int, argc:int) -> int =
   let _rm1 = pb_rm_tree(ar, tdir) in
   e11 + (_rm1 & 0);
 
+/// Run selftest (st) -> int.
 fn run_selftest(st:int) -> int =
   let s0 = w34_rob_sset(w34_rob_sset(st, 7, 0), 8, 0) in
   let b = s0 + 4096 in
@@ -1152,6 +1162,7 @@ fn aib_lit_d_bl(d:int) -> int =
 /// [gs-runner] SWAR 8-byte step scanning buf_u64 for newline (0x0A) and tab (0x09).
 // ctx layout (u64): 0=buf 8=nread 16=hdr 24=hdr_len 32=exp_tabs 40=max_bytes
 //                   48=total_bytes 56=in_hdr 64=line_len 72=tabs 80=err 88=eof 96=pos
+/// Aib swar hit (w) -> int.
 fn aib_swar_hit(w:int) -> int =
   let xn = w ^ 723401728380766730 in
   let xt = w ^ 651061555542690057 in
@@ -1170,6 +1181,7 @@ fn aib_pack_b(st:int, b:int, exp_tabs:int) -> int =
     b == 9 ? ((ll + 1) | ((tabs + 1) << 24)) : ((ll + 1) | (tabs << 24))
   );
 
+/// Aib byte header tail (ctx) -> int.
 fn aib_byte_hdr_tail(ctx:int) -> int =
   let pos = bslice_get_u64_le(ctx, 96) in
   let nread = bslice_get_u64_le(ctx, 8) in
@@ -1356,6 +1368,7 @@ fn run_aib_selftest_cli(argc:int) -> int =
     1 + (sys_write(2, "ATLAS_INDEX_BOUNDS_SELFTEST=FAIL\n", 33) & 0) + (_rm1 & 0)
   );
 
+/// Main (argc_dummy) -> int.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
