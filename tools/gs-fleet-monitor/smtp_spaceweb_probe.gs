@@ -51,7 +51,7 @@ fn bp_streq_n(a:int, b:int, n:int, sc:int) -> int =
 effect(mmap)
 /// Compare bridge probe buffer slice against NUL-terminated C string.
 fn bp_streq_cstr(a:int, b:int, n:int, sc:int) -> int =
-  (bp_ub(a, n) != 0 || bp_ub(b, n) != 0) ? 0 : bp_streq_n(a, b, n, sc);
+  (buf_byte(a, n) != 0 || buf_byte(b, n) != 0) ? 0 : bp_streq_n(a, b, n, sc);
 
 effect(mmap)
 /// Copy n bytes from src to dst via std/slice.gs:bslice_copy_n.
@@ -62,7 +62,7 @@ effect(mmap)
 /// Parses a strict unsigned decimal integer in [min_v..max_v] via std/arena.gs:k_parse_i64 (fail-closed on leading 0, '-', or non-digit).
 fn bp_parse_uint(p:int, min_v:int, max_v:int, scr:int) -> int =
   let n = bp_cstr_len(p, 16) in
-  (n <= 0 || n >= 10 || bp_ub(p, 0) == 45 || (n > 1 && bp_ub(p, 0) == 48)) ? (0 - 1) : (
+  (n <= 0 || n >= 10 || buf_byte(p, 0) == 45 || (n > 1 && buf_byte(p, 0) == 48)) ? (0 - 1) : (
     let v = k_parse_i64(p, 0, n, scr) in
     (k_get_u32_le(scr, 8) == 1 && k_get_u32_le(scr, 12) == 0 && v >= min_v && v <= max_v) ? v : (0 - 1));
 
@@ -82,24 +82,24 @@ effect(mmap)
 /// Check one character position in systemd service name validation.
 fn bp_svc_ok_step(acc:int, i:int, p:int) -> int =
   acc == 0 ? 0 : (
-    let c = bp_ub(p, i) in
+    let c = buf_byte(p, i) in
     bp_svc_char_ok(c) == 0 ? 0 : (
-      (i > 0 && c == 46 && bp_ub(p, i - 1) == 46) ? 0 : 1));
+      (i > 0 && c == 46 && buf_byte(p, i - 1) == 46) ? 0 : 1));
 
 effect(mmap)
 /// Return 1 if systemd service name contains only safe characters.
 fn bp_svc_valid(p:int) -> int =
   let n = bp_cstr_len(p, 128) in
   (n <= 0 || n >= 128) ? 0 : (
-    bp_svc_first_ok(bp_ub(p, 0)) == 0 ? 0 : iterate(bp_svc_ok_step, n, 1, p));
+    bp_svc_first_ok(buf_byte(p, 0)) == 0 ? 0 : iterate(bp_svc_ok_step, n, 1, p));
 
 // Check for complete HTTP header terminator "\r\n\r\n" within [0..n-4]
 effect(mmap)
 /// Check one offset for HTTP header terminator CRLFCRLF.
 fn bp_has_crlfcrlf_step(acc:int, i:int, buf:int) -> int =
   acc == 1 ? 1 : (
-    (bp_ub(buf, i) == 13 && bp_ub(buf, i + 1) == 10 &&
-     bp_ub(buf, i + 2) == 13 && bp_ub(buf, i + 3) == 10) ? 1 : 0);
+    (buf_byte(buf, i) == 13 && buf_byte(buf, i + 1) == 10 &&
+     buf_byte(buf, i + 2) == 13 && buf_byte(buf, i + 3) == 10) ? 1 : 0);
 
 effect(mmap)
 /// Return 1 if HTTP response buffer contains CRLFCRLF terminator.
@@ -112,12 +112,12 @@ effect(mmap)
 /// Return 1 if HTTP response status line indicates 200 OK.
 fn bp_http_is_200(buf:int, n:int) -> int =
   n < 17 ? 0 : (
-    (bp_ub(buf, 0) == 72 && bp_ub(buf, 1) == 84 && bp_ub(buf, 2) == 84 &&
-     bp_ub(buf, 3) == 80 && bp_ub(buf, 4) == 47 && bp_ub(buf, 5) == 49 &&
-     bp_ub(buf, 6) == 46 && (bp_ub(buf, 7) == 49 || bp_ub(buf, 7) == 48) &&
-     bp_ub(buf, 8) == 32 && bp_ub(buf, 9) == 50 && bp_ub(buf, 10) == 48 &&
-     bp_ub(buf, 11) == 48 &&
-     (bp_ub(buf, 12) == 32 || bp_ub(buf, 12) == 13 || bp_ub(buf, 12) == 10)) ?
+    (buf_byte(buf, 0) == 72 && buf_byte(buf, 1) == 84 && buf_byte(buf, 2) == 84 &&
+     buf_byte(buf, 3) == 80 && buf_byte(buf, 4) == 47 && buf_byte(buf, 5) == 49 &&
+     buf_byte(buf, 6) == 46 && (buf_byte(buf, 7) == 49 || buf_byte(buf, 7) == 48) &&
+     buf_byte(buf, 8) == 32 && buf_byte(buf, 9) == 50 && buf_byte(buf, 10) == 48 &&
+     buf_byte(buf, 11) == 48 &&
+     (buf_byte(buf, 12) == 32 || buf_byte(buf, 12) == 13 || buf_byte(buf, 12) == 10)) ?
       bp_has_crlfcrlf(buf, n) : 0);
 
 // Pure string builders in arena
@@ -136,7 +136,7 @@ effect(mmap)
 fn bp_put_flag_self(p:int) -> int =
   // "--selftest\0" (10 chars)
   let z0 = buf_set_u64(p, 0, 7310580710873705773) in
-  let z1 = bp_sb(p, 8, 115) + bp_sb(p, 9, 116) + bp_sb(p, 10, 0) in
+  let z1 = buf_set_byte(p, 8, 115) + buf_set_byte(p, 9, 116) + buf_set_byte(p, 10, 0) in
   (z0 + z1) & 0;
 
 effect(mmap)
@@ -144,7 +144,7 @@ effect(mmap)
 fn bp_put_flag_svc(p:int) -> int =
   // "--service\0" (9 chars)
   let z0 = buf_set_u64(p, 0, 7163386916009880877) in
-  let z1 = bp_sb(p, 8, 101) + bp_sb(p, 9, 0) in
+  let z1 = buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 0) in
   (z0 + z1) & 0;
 
 effect(mmap)
@@ -178,7 +178,7 @@ fn bp_put_systemctl_usr(p:int) -> int =
   // "/usr/bin/systemctl\0"
   let z0 = buf_set_u64(p, 0, 7955998172649846063) in
   let z1 = buf_set_u64(p, 8, 7164494133044278063) in
-  let z2 = bp_sb(p, 16, 116) + bp_sb(p, 17, 108) + bp_sb(p, 18, 0) in
+  let z2 = buf_set_byte(p, 16, 116) + buf_set_byte(p, 17, 108) + buf_set_byte(p, 18, 0) in
   (z0 + z1 + z2) & 0;
 
 effect(mmap)
@@ -194,7 +194,7 @@ effect(mmap)
 fn bp_put_arg_isactive(p:int) -> int =
   // "is-active\0"
   let z0 = buf_set_u64(p, 0, 8532478939211068265) in
-  let z1 = bp_sb(p, 8, 101) + bp_sb(p, 9, 0) in
+  let z1 = buf_set_byte(p, 8, 101) + buf_set_byte(p, 9, 0) in
   (z0 + z1) & 0;
 
 effect(mmap)
@@ -247,10 +247,10 @@ fn bp_poll_fd(mem:int, fd:int, events:int, timeout_ms:int) -> int =
   let z = bp_sb(pfd, 0, fd & 255) + bp_sb(pfd, 1, (fd >> 8) & 255) +
           bp_sb(pfd, 2, (fd >> 16) & 255) + bp_sb(pfd, 3, (fd >> 24) & 255) +
           bp_sb(pfd, 4, events & 255) + bp_sb(pfd, 5, (events >> 8) & 255) +
-          bp_sb(pfd, 6, 0) + bp_sb(pfd, 7, 0) in
+          buf_set_byte(pfd, 6, 0) + buf_set_byte(pfd, 7, 0) in
   let pr = sys_poll(pfd, 1, timeout_ms) in
   pr <= 0 ? (pr + (z & 0)) : (
-    let rev = bp_ub(pfd, 6) | (bp_ub(pfd, 7) << 8) in
+    let rev = buf_byte(pfd, 6) | (buf_byte(pfd, 7) << 8) in
     (rev & 56) != 0 ? (0 - 1) : ((rev & events) != 0 ? 1 : 0)
   );
 
@@ -265,9 +265,9 @@ fn bp_http_probe(mem:int, port:int, timeout_ms:int) -> int =
   let fd = sys_socket(2, 526337, 0) in
   fd < 0 ? 11 : (
     let z = buf_set_u64(sa, 0, 0) + buf_set_u64(sa, 8, 0) +
-            bp_sb(sa, 0, 2) + bp_sb(sa, 1, 0) +
+            buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) +
             bp_sb(sa, 2, (port >> 8) & 255) + bp_sb(sa, 3, port & 255) +
-            bp_sb(sa, 4, 127) + bp_sb(sa, 5, 0) + bp_sb(sa, 6, 0) + bp_sb(sa, 7, 1) in
+            buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
     let cr = sys_connect(fd, sa, 16) in
     let conn_rc = cr == 0 ? 0 : (
       cr == (0 - 115) ? (
@@ -297,7 +297,7 @@ fn bp_http_probe(mem:int, port:int, timeout_ms:int) -> int =
             let rn = sys_read(fd, rx, 1024) in
             let zc = sys_close(fd) in
             rn < 17 ? (12 + (zc & 0)) : (
-              let znul = bp_sb(rx, rn, 0) in
+              let znul = buf_set_byte(rx, rn, 0) in
               bp_http_is_200(rx, rn) == 1 ? (0 + ((zc + znul) & 0)) : (12 + ((zc + znul) & 0))
             )
           )
@@ -357,7 +357,7 @@ fn bp_parse_opt_step(mem:int, step_i:int, dummy:int) -> int =
         let np = cli_argv_ptr(idx + 1) in
         let nlen = bp_cstr_len(np, 128) in
         let dst = mem + 1600 in
-        let z = bp_copy(dst, np, nlen, sc) + bp_sb(dst, nlen, 0) +
+        let z = bp_copy(dst, np, nlen, sc) + buf_set_byte(dst, nlen, 0) +
                 buf_set_u64(st, 0, dst) + buf_set_u64(st, 32, idx + 2) +
                 buf_set_u64(st, 40, seen | 1) in
         mem + (z & 0)
@@ -398,20 +398,20 @@ fn bp_selftest_http(mem:int) -> int =
   let t1 = mem + 2304 in
   let t2 = mem + 2432 in
   // "HTTP/1.1 200 OK\r\n\r\n" (19 bytes)
-  let z1 = buf_set_u64(b, 0, 3543824036068086856) + buf_set_u64(b, 8, 957946345412375072) + bp_sb(b, 16, 10) + bp_sb(b, 17, 13) + bp_sb(b, 18, 10) in
+  let z1 = buf_set_u64(b, 0, 3543824036068086856) + buf_set_u64(b, 8, 957946345412375072) + buf_set_byte(b, 16, 10) + buf_set_byte(b, 17, 13) + buf_set_byte(b, 18, 10) in
   let ok1 = bp_http_is_200(b, 19) in
   let bad_trunc = bp_http_is_200(b, 16) in
-  let z2 = bp_sb(b, 11, 49) in // 201
+  let z2 = buf_set_byte(b, 11, 49) in // 201
   let bad1 = bp_http_is_200(b, 19) in
-  let z3 = bp_sb(b, 9, 53) + bp_sb(b, 10, 48) + bp_sb(b, 11, 48) in // 500
+  let z3 = buf_set_byte(b, 9, 53) + buf_set_byte(b, 10, 48) + buf_set_byte(b, 11, 48) in // 500
   let bad2 = bp_http_is_200(b, 19) in
   let bad3 = bp_http_is_200(b, 8) in // short
   // Guard: \0-terminated CLI flag check rejects prefix spoof & truncation
-  let z4 = bp_copy(t1, f_slf, 10, sc) + bp_sb(t1, 10, 120) + bp_sb(t1, 11, 0) in
+  let z4 = bp_copy(t1, f_slf, 10, sc) + buf_set_byte(t1, 10, 120) + buf_set_byte(t1, 11, 0) in
   let spf_ok = bp_streq_cstr(f_slf, f_slf, 10, sc) in
   let spf_bad = bp_streq_cstr(t1, f_slf, 10, sc) in
   // Guard: service name validator blocks flag injection & path traversal
-  let z5 = bp_sb(t2, 0, 45) + bp_sb(t2, 1, 113) + bp_sb(t2, 2, 0) in // "-q"
+  let z5 = buf_set_byte(t2, 0, 45) + buf_set_byte(t2, 1, 113) + buf_set_byte(t2, 2, 0) in // "-q"
   let svc_neg_flag = bp_svc_valid(t2) in
   let z6 = (buf_set_u64(t2, 0, 1647193697) & 0) in // "a..b"
   let svc_neg_dots = bp_svc_valid(t2) in
@@ -445,13 +445,13 @@ fn st_put_flag_stack(p:int) -> int =
 effect(mmap)
 /// Write /dev/null path literal into stack probe buffer.
 fn st_put_cstr_devnull(p:int) -> int =
-  let z = buf_set_u64(p, 0, 7815273878500238383) + bp_sb(p, 8, 108) + bp_sb(p, 9, 0) in
+  let z = buf_set_u64(p, 0, 7815273878500238383) + buf_set_byte(p, 8, 108) + buf_set_byte(p, 9, 0) in
   z & 0;
 
 effect(mmap)
 /// Write WireGuard temporary output path into buffer.
 fn st_put_cstr_wgtmp(p:int) -> int =
-  let z = buf_set_u64(p, 0, 8315666018247472175) + buf_set_u64(p, 8, 7887320682406049631) + bp_sb(p, 16, 112) + bp_sb(p, 17, 0) in
+  let z = buf_set_u64(p, 0, 8315666018247472175) + buf_set_u64(p, 8, 7887320682406049631) + buf_set_byte(p, 16, 112) + buf_set_byte(p, 17, 0) in
   z & 0;
 
 effect(mmap)
@@ -518,12 +518,12 @@ effect(mmap)
 /// Check whether slice at offset matches default IPv4 pattern.
 fn st_is_def_ip4_at(buf:int, off:int, end:int) -> int =
   off + 9 > end ? 0 : (
-    bp_ub(buf, off) == 48 && bp_ub(buf, off + 1) == 46 &&
-    bp_ub(buf, off + 2) == 48 && bp_ub(buf, off + 3) == 46 &&
-    bp_ub(buf, off + 4) == 48 && bp_ub(buf, off + 5) == 46 &&
-    bp_ub(buf, off + 6) == 48 && bp_ub(buf, off + 7) == 47 &&
-    bp_ub(buf, off + 8) == 48 ? (
-      let after_ok = (off + 9 == end) || (bp_ub(buf, off + 9) == 44) || (bp_ub(buf, off + 9) == 9) || (bp_ub(buf, off + 9) == 10) in
+    buf_byte(buf, off) == 48 && buf_byte(buf, off + 1) == 46 &&
+    buf_byte(buf, off + 2) == 48 && buf_byte(buf, off + 3) == 46 &&
+    buf_byte(buf, off + 4) == 48 && buf_byte(buf, off + 5) == 46 &&
+    buf_byte(buf, off + 6) == 48 && buf_byte(buf, off + 7) == 47 &&
+    buf_byte(buf, off + 8) == 48 ? (
+      let after_ok = (off + 9 == end) || (buf_byte(buf, off + 9) == 44) || (buf_byte(buf, off + 9) == 9) || (buf_byte(buf, off + 9) == 10) in
       after_ok ? 1 : 0
     ) : 0
   );
@@ -537,7 +537,7 @@ fn st_has_def_ip4_step(acc:int, i:int, st:int) -> int =
     let end = buf_u64(st, 16) in
     let p = start + i in
     p + 9 > end ? 0 : (
-      let prev_ok = (i == 0) || (bp_ub(buf, p - 1) == 44) in
+      let prev_ok = (i == 0) || (buf_byte(buf, p - 1) == 44) in
       prev_ok ? st_is_def_ip4_at(buf, p, end) : 0
     )
   );
@@ -561,7 +561,7 @@ fn st_dec_step(acc:int, i:int, sc:int) -> int =
     let end = buf_u64(sc, 16) in
     let p = start + i in
     p >= end ? acc : (
-      let c = bp_ub(buf, p) in
+      let c = buf_byte(buf, p) in
       (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - 1)
     )
   );
@@ -581,7 +581,7 @@ fn st_wg_scan_step(psc:int, i:int, dummy:int) -> int =
   let buf = buf_u64(psc, 0) in
   let n = buf_u64(psc, 8) in
   i >= n ? psc : (
-    let c = bp_ub(buf, i) in
+    let c = buf_byte(buf, i) in
     let line_idx = buf_u64(psc, 16) in
     let field_idx = buf_u64(psc, 24) in
     let tok_start = buf_u64(psc, 32) in
@@ -671,7 +671,7 @@ fn st_check_wg0(mem:int, max_age:int) -> int =
           let rn = (w == pid && sig == 0 && rc == 0) ? sys_read(fd_r, rx, 4095) : (0 - 1) in
           let c2 = sys_close(fd_r) in
           rn <= 0 ? (0 + ((z + zts + zu + c1 + c2) & 0)) : (
-            let zn = bp_sb(rx, rn, 0) in
+            let zn = buf_set_byte(rx, rn, 0) in
             st_wg_dump_ok(rx, rn, now_sec, max_age, psc) + ((z + zts + zu + c1 + c2 + zn) & 0)
           )
         )
@@ -729,11 +729,11 @@ fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
   let fd = sys_socket(2, 526337, 0) in
   fd < 0 ? 0 : (
     let z = buf_set_u64(sa, 0, 0) + buf_set_u64(sa, 8, 0) +
-            bp_sb(sa, 0, 2) + bp_sb(sa, 1, 0) +
+            buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) +
             bp_sb(sa, 2, (18086 >> 8) & 255) + bp_sb(sa, 3, 18086 & 255) +
-            bp_sb(sa, 4, 127) + bp_sb(sa, 5, 0) + bp_sb(sa, 6, 0) + bp_sb(sa, 7, 1) +
-            bp_sb(tx, 0, 5) + bp_sb(tx, 1, 1) + bp_sb(tx, 2, 0) +
-            bp_sb(rx, 0, 0) + bp_sb(rx, 1, 0) in
+            buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) +
+            buf_set_byte(tx, 0, 5) + buf_set_byte(tx, 1, 1) + buf_set_byte(tx, 2, 0) +
+            buf_set_byte(rx, 0, 0) + buf_set_byte(rx, 1, 0) in
     let cr = sys_connect(fd, sa, 16) in
     let conn_ok = cr == 0 ? 1 : (
       cr == (0 - 115) ? (bp_poll_fd(mem, fd, 4, timeout_ms) > 0 ? 1 : 0) : 0
@@ -755,7 +755,7 @@ fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
           ) : (
             let rn = sys_read(fd, rx, 2) in
             let zc = sys_close(fd) in
-            (rn == 2 && bp_ub(rx, 0) == 5 && bp_ub(rx, 1) == 0) ? (1 + ((z + zc) & 0)) : (0 + ((z + zc) & 0))
+            (rn == 2 && buf_byte(rx, 0) == 5 && buf_byte(rx, 1) == 0) ? (1 + ((z + zc) & 0)) : (0 + ((z + zc) & 0))
           )
         )
       )
@@ -771,9 +771,9 @@ fn st_check_marked_egress_tcp(mem:int, timeout_ms:int) -> int =
   fd < 0 ? 0 : (
     let z = buf_set_u64(opt, 0, 102) +
             buf_set_u64(sa, 0, 0) + buf_set_u64(sa, 8, 0) +
-            bp_sb(sa, 0, 2) + bp_sb(sa, 1, 0) +
+            buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) +
             bp_sb(sa, 2, (443 >> 8) & 255) + bp_sb(sa, 3, 443 & 255) +
-            bp_sb(sa, 4, 1) + bp_sb(sa, 5, 1) + bp_sb(sa, 6, 1) + bp_sb(sa, 7, 1) in
+            buf_set_byte(sa, 4, 1) + buf_set_byte(sa, 5, 1) + buf_set_byte(sa, 6, 1) + buf_set_byte(sa, 7, 1) in
     let so = sys_setsockopt(fd, 1, 36, opt, 4) in
     so != 0 ? (
       let zc = sys_close(fd) in 0 + ((z + zc) & 0)
@@ -818,11 +818,11 @@ effect(mmap)
 fn st_selftest_wg(mem:int) -> int =
   let b = mem + 3712 in
   let psc = mem + 3360 in
-  let z1 = buf_set_u64(b, 0, 3328170059044489835) + buf_set_u64(b, 8, 662081029203308080) + bp_sb(b, 16, 49) + bp_sb(b, 17, 48) + bp_sb(b, 18, 48) + bp_sb(b, 19, 48) + bp_sb(b, 20, 10) in
+  let z1 = buf_set_u64(b, 0, 3328170059044489835) + buf_set_u64(b, 8, 662081029203308080) + buf_set_byte(b, 16, 49) + buf_set_byte(b, 17, 48) + buf_set_byte(b, 18, 48) + buf_set_byte(b, 19, 48) + buf_set_byte(b, 20, 10) in
   let ok_fresh = st_wg_dump_ok(b, 21, 1100, 180, psc) in
   let bad_stale = st_wg_dump_ok(b, 21, 1300, 180, psc) in
   let bad_empty = st_wg_dump_ok(b, 0, 1100, 180, psc) in
-  let z2 = bp_sb(b, 6, 49) in
+  let z2 = buf_set_byte(b, 6, 49) in
   let bad_nopeer = st_wg_dump_ok(b, 21, 1100, 180, psc) in
   (ok_fresh == 1 && bad_stale == 0 && bad_empty == 0 && bad_nopeer == 0) ? (1 + ((z1 + z2) & 0)) : 0;
 
@@ -845,12 +845,12 @@ fn dg_put_df_bin(p:int) -> int =
 effect(mmap)
 /// Write "-P" POSIX format flag literal for df.
 fn dg_put_df_P(p:int) -> int =
-  bp_sb(p, 0, 45) + bp_sb(p, 1, 80) + bp_sb(p, 2, 0);
+  buf_set_byte(p, 0, 45) + buf_set_byte(p, 1, 80) + buf_set_byte(p, 2, 0);
 
 effect(mmap)
 /// Write "/" root mount target literal for df.
 fn dg_put_df_root(p:int) -> int =
-  bp_sb(p, 0, 47) + bp_sb(p, 1, 0);
+  buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 0);
 
 effect(mmap)
 /// Scan one byte of df -P output to locate capacity field.
@@ -858,7 +858,7 @@ fn dg_scan_step(psc:int, i:int, dummy:int) -> int =
   let buf = buf_u64(psc, 0) in
   let n = buf_u64(psc, 8) in
   i >= n ? psc : (
-    let c = bp_ub(buf, i) in
+    let c = buf_byte(buf, i) in
     let line_idx = buf_u64(psc, 16) in
     let in_tok = buf_u64(psc, 24) in
     let field_idx = buf_u64(psc, 32) in
@@ -871,8 +871,8 @@ fn dg_scan_step(psc:int, i:int, dummy:int) -> int =
       in_tok == 1 ? (
         let sc2 = psc + 64 in
         let is_data = line_idx == 1 ? 1 : 0 in
-        let new_pct = (is_data == 1 && field_idx == 4 && i > tok_start && bp_ub(buf, i - 1) == 37) ? st_parse_dec(buf, tok_start, i - 1, sc2) : pct in
-        let new_mnt = (is_data == 1 && field_idx == 5) ? ((i - tok_start == 1 && bp_ub(buf, tok_start) == 47) ? 1 : 0) : mnt_ok in
+        let new_pct = (is_data == 1 && field_idx == 4 && i > tok_start && buf_byte(buf, i - 1) == 37) ? st_parse_dec(buf, tok_start, i - 1, sc2) : pct in
+        let new_mnt = (is_data == 1 && field_idx == 5) ? ((i - tok_start == 1 && buf_byte(buf, tok_start) == 47) ? 1 : 0) : mnt_ok in
         let nl2 = c == 10 ? (line_idx + 1) : line_idx in
         let fi2 = c == 10 ? 0 : (field_idx + 1) in
         let z = buf_set_u64(psc, 16, nl2) + buf_set_u64(psc, 24, 0) +
@@ -993,14 +993,14 @@ fn dg_selftest_df(mem:int) -> int =
   let psc = mem + 5632 in
   let z1 = buf_set_u64(b, 0, 2319670678441429574) + buf_set_u64(b, 8, 733840608496721969) in
   let ok47 = dg_parse_df(b, 16, psc) in
-  let z2 = bp_sb(b, 10, 56) + bp_sb(b, 11, 50) in
+  let z2 = buf_set_byte(b, 10, 56) + buf_set_byte(b, 11, 50) in
   let ok82 = dg_parse_df(b, 16, psc) in
-  let z3 = bp_sb(b, 10, 57) + bp_sb(b, 11, 48) in
+  let z3 = buf_set_byte(b, 10, 57) + buf_set_byte(b, 11, 48) in
   let ok90 = dg_parse_df(b, 16, psc) in
-  let z4 = bp_sb(b, 14, 120) in
+  let z4 = buf_set_byte(b, 14, 120) in
   let bad_mnt = dg_parse_df(b, 16, psc) in
   let bad_emp = dg_parse_df(b, 0, psc) in
-  let z5 = bp_sb(b, 14, 47) + bp_sb(b, 10, 57) + bp_sb(b, 11, 57) + bp_sb(b, 12, 57) + bp_sb(b, 13, 37) + bp_sb(b, 14, 32) + bp_sb(b, 15, 47) + bp_sb(b, 16, 10) in
+  let z5 = buf_set_byte(b, 14, 47) + buf_set_byte(b, 10, 57) + buf_set_byte(b, 11, 57) + buf_set_byte(b, 12, 57) + buf_set_byte(b, 13, 37) + buf_set_byte(b, 14, 32) + buf_set_byte(b, 15, 47) + buf_set_byte(b, 16, 10) in
   let bad_101 = dg_parse_df(b, 17, psc) in
   (ok47 == 47 && ok82 == 82 && ok90 == 90 && bad_mnt < 0 && bad_emp < 0 && bad_101 < 0) ? (1 + ((z1 + z2 + z3 + z4 + z5) & 0)) : 0;
 
@@ -1047,12 +1047,12 @@ fn mw_put_flag_auth(p:int) -> int =
 effect(mmap)
 /// Write edge service unit name literal into buffer.
 fn mw_put_svc_edge(p:int) -> int =
-  buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7234238350338450791) + buf_set_u64(p, 16, 7308900669953238375) + buf_set_u64(p, 24, 8386115018217714787) + buf_set_u64(p, 32, 7599387201283975267) + bp_sb(p, 40, 99) + bp_sb(p, 41, 101) + bp_sb(p, 42, 0);
+  buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7234238350338450791) + buf_set_u64(p, 16, 7308900669953238375) + buf_set_u64(p, 24, 8386115018217714787) + buf_set_u64(p, 32, 7599387201283975267) + buf_set_byte(p, 40, 99) + buf_set_byte(p, 41, 101) + buf_set_byte(p, 42, 0);
 
 effect(mmap)
 /// Write auth service unit name literal into buffer.
 fn mw_put_svc_auth(p:int) -> int =
-  buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7017502618271245671) + buf_set_u64(p, 16, 3273098108790009710) + buf_set_u64(p, 24, 8386115018050270561) + buf_set_u64(p, 32, 7599387201283975267) + bp_sb(p, 40, 99) + bp_sb(p, 41, 101) + bp_sb(p, 42, 0);
+  buf_set_u64(p, 0, 7017282731934507885) + buf_set_u64(p, 8, 7017502618271245671) + buf_set_u64(p, 16, 3273098108790009710) + buf_set_u64(p, 24, 8386115018050270561) + buf_set_u64(p, 32, 7599387201283975267) + buf_set_byte(p, 40, 99) + buf_set_byte(p, 41, 101) + buf_set_byte(p, 42, 0);
 
 effect(mmap)
 /// Write edge HTTP ready endpoint path into buffer.
@@ -1069,16 +1069,16 @@ effect(mmap)
 /// Check whether slice at offset matches healthy JSON marker.
 fn mw_healthy_at(buf:int, off:int, n:int) -> int =
   off + 14 > n ? 0 : (
-    let ok = (bp_ub(buf, off + 0) == 34 && bp_ub(buf, off + 1) == 104 &&
-              bp_ub(buf, off + 2) == 101 && bp_ub(buf, off + 3) == 97 &&
-              bp_ub(buf, off + 4) == 108 && bp_ub(buf, off + 5) == 116 &&
-              bp_ub(buf, off + 6) == 104 && bp_ub(buf, off + 7) == 121 &&
-              bp_ub(buf, off + 8) == 34 && bp_ub(buf, off + 9) == 58 &&
-              bp_ub(buf, off + 10) == 116 && bp_ub(buf, off + 11) == 114 &&
-              bp_ub(buf, off + 12) == 117 && bp_ub(buf, off + 13) == 101) ? 1 : 0 in
+    let ok = (buf_byte(buf, off + 0) == 34 && buf_byte(buf, off + 1) == 104 &&
+              buf_byte(buf, off + 2) == 101 && buf_byte(buf, off + 3) == 97 &&
+              buf_byte(buf, off + 4) == 108 && buf_byte(buf, off + 5) == 116 &&
+              buf_byte(buf, off + 6) == 104 && buf_byte(buf, off + 7) == 121 &&
+              buf_byte(buf, off + 8) == 34 && buf_byte(buf, off + 9) == 58 &&
+              buf_byte(buf, off + 10) == 116 && buf_byte(buf, off + 11) == 114 &&
+              buf_byte(buf, off + 12) == 117 && buf_byte(buf, off + 13) == 101) ? 1 : 0 in
     ok != 1 ? 0 : (
       off + 14 == n ? 1 : (
-        let nx = bp_ub(buf, off + 14) in
+        let nx = buf_byte(buf, off + 14) in
         (nx == 44 || nx == 125 || nx == 32 || nx == 10 || nx == 9 || nx == 13) ? 1 : 0
       )
     )
@@ -1110,9 +1110,9 @@ fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
   let fd = sys_socket(2, 526337, 0) in
   fd < 0 ? 11 : (
     let z = buf_set_u64(sa, 0, 0) + buf_set_u64(sa, 8, 0) +
-            bp_sb(sa, 0, 2) + bp_sb(sa, 1, 0) +
+            buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) +
             bp_sb(sa, 2, (port >> 8) & 255) + bp_sb(sa, 3, port & 255) +
-            bp_sb(sa, 4, 127) + bp_sb(sa, 5, 0) + bp_sb(sa, 6, 0) + bp_sb(sa, 7, 1) in
+            buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) in
     let cr = sys_connect(fd, sa, 16) in
     let conn_rc = cr == 0 ? 0 : (
       cr == (0 - 115) ? (
@@ -1142,7 +1142,7 @@ fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
             let rn = sys_read(fd, rx, 1024) in
             let zc = sys_close(fd) in
             rn < 17 ? (12 + (zc & 0)) : (
-              let znul = bp_sb(rx, rn, 0) in
+              let znul = buf_set_byte(rx, rn, 0) in
               bp_http_is_200(rx, rn) == 1 ? (0 + ((zc + znul) & 0)) : (12 + ((zc + znul) & 0))
             )
           )
@@ -1228,11 +1228,11 @@ fn mw_selftest(mem:int) -> int =
   let psc = mem + 6144 in
   let z1 = buf_set_u64(b, 0, 7526760042811892347) + buf_set_u64(b, 8, 9035757361825456761) in
   let ok1 = mw_has_healthy_true(b, 16, psc) in
-  let z2 = bp_sb(b, 15, 44) in
+  let z2 = buf_set_byte(b, 15, 44) in
   let ok2 = mw_has_healthy_true(b, 16, psc) in
-  let z3 = bp_sb(b, 15, 120) in
+  let z3 = buf_set_byte(b, 15, 120) in
   let bad_bnd = mw_has_healthy_true(b, 16, psc) in
-  let z4 = bp_sb(b, 11, 102) + bp_sb(b, 12, 97) + bp_sb(b, 13, 108) + bp_sb(b, 14, 115) + bp_sb(b, 15, 125) in
+  let z4 = buf_set_byte(b, 11, 102) + buf_set_byte(b, 12, 97) + buf_set_byte(b, 13, 108) + buf_set_byte(b, 14, 115) + buf_set_byte(b, 15, 125) in
   let bad_false = mw_has_healthy_true(b, 16, psc) in
   let bad_emp = mw_has_healthy_true(b, 0, psc) in
   (ok1 == 1 && ok2 == 1 && bad_bnd == 0 && bad_false == 0 && bad_emp == 0) ? (1 + ((z1 + z2 + z3 + z4) & 0)) : 0;

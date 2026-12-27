@@ -13,7 +13,7 @@ fn w24_rob_ob_put4(st:int, a:int, b:int, c:int, d:int) -> int = w24_rob_ob_put(w
 /// Accumulate one ASCII decimal digit into `acc` while parsing an unsigned integer at `p`.
 fn w24_rob_parse_uint_step(acc:int, i:int, p:int) -> int =
   acc < 0 ? acc :
-  let c = ub(p, i) in
+  let c = buf_byte(p, i) in
   (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - acc - 1);
 /// Parse a NUL-terminated unsigned decimal integer from C-string `p`.
 fn w24_rob_parse_uint(p:int) -> int =
@@ -44,7 +44,7 @@ fn w24_rob_rev_digit_step(acc:int, i:int, st:int) -> int =
 /// Emit one reversed digit byte from the temporary digit buffer into the output buffer.
 fn w24_rob_emit_rev_step(acc:int, i:int, st:int) -> int =
   let cnt = w24_rob_sget(st, 9) in
-  let ch = ub(st + 1536, cnt - 1 - i) in
+  let ch = buf_byte(st + 1536, cnt - 1 - i) in
   let u = w24_rob_ob_put(st, ch) in acc + (u & 0);
 
 /// Format signed integer `v` as decimal ASCII and append it to the output buffer in `st`.
@@ -62,11 +62,11 @@ fn w24_rob_st_check(st:int, cond:int) -> int = cond == 1 ? w34_rob_sset(st, 7, w
 
 /// Return 1 if C-string `p` equals `--selftest`, else 0.
 fn w24_rob_is_selftest_arg(p:int) -> int = 
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 && ub(p, 4) == 108 && ub(p, 5) == 102 && ub(p, 6) == 116 && ub(p, 7) == 101 && ub(p, 8) == 115 && ub(p, 9) == 116 && ub(p, 10) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0) ? 1 : 0;
 
 /// Fold one byte at offset `i` of `buf` into the 62-bit masked FNV-1a hash `h`.
 fn fnv_step_cb(h:int, i:int, buf:int) -> int =
-  let x = h ^ ub(buf, i) in
+  let x = h ^ buf_byte(buf, i) in
   (x * 1099511628211) & 4611686018427387903;
 
 /// Fold one 64-bit little-endian word at index `i` of `buf` into the masked FNV-1a hash `h`.
@@ -175,7 +175,7 @@ fn is_shell_meta(c:int) -> int =
 /// Check byte `i` of C-string `p` for shell metacharacters, short-circuiting once found.
 fn scan_meta_step(found:int, i:int, p:int) -> int =
   found != 0 ? found :
-  let c = ub(p, i) in
+  let c = buf_byte(p, i) in
   c == 0 ? 0 : (is_shell_meta(c) != 0 ? 1 : 0);
 
 /// Return 1 if any byte in the first `max_len` bytes of `p` is a shell metacharacter.
@@ -183,22 +183,22 @@ fn has_shell_meta(p:int, max_len:int) -> int = iterate(scan_meta_step, max_len, 
 
 /// Return 1 if C-string `p` names a shell interpreter such as `sh` or `/bin/sh`.
 fn is_sh_tok_cstr(p:int) -> int =
-  (ub(p, 0) == 115 && ub(p, 1) == 104 && ub(p, 2) == 0) ? 1 :
-  (ub(p, 0) == 47 && ub(p, 1) == 98 && ub(p, 2) == 105 && ub(p, 3) == 110 &&
-   ub(p, 4) == 47 && ub(p, 5) == 115 && ub(p, 6) == 104 && ub(p, 7) == 0) ? 1 :
-  (ub(p, 0) == 47 && ub(p, 1) == 117 && ub(p, 2) == 115 && ub(p, 3) == 114 &&
-   ub(p, 4) == 47 && ub(p, 5) == 98 && ub(p, 6) == 105 && ub(p, 7) == 110 &&
-   ub(p, 8) == 47 && ub(p, 9) == 115 && ub(p, 10) == 104 && ub(p, 11) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 115 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 0) ? 1 :
+  (buf_byte(p, 0) == 47 && buf_byte(p, 1) == 98 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 110 &&
+   buf_byte(p, 4) == 47 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 104 && buf_byte(p, 7) == 0) ? 1 :
+  (buf_byte(p, 0) == 47 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 114 &&
+   buf_byte(p, 4) == 47 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 110 &&
+   buf_byte(p, 8) == 47 && buf_byte(p, 9) == 115 && buf_byte(p, 10) == 104 && buf_byte(p, 11) == 0) ? 1 : 0;
 
 /// Return 1 if slice `(p, n)` equals the literal `default` profile token.
 fn is_default_prof_tok(p:int, n:int) -> int =
-  (n == 7 && ub(p, 0) == 100 && ub(p, 1) == 101 && ub(p, 2) == 102 &&
-   ub(p, 3) == 97 && ub(p, 4) == 117 && ub(p, 5) == 108 && ub(p, 6) == 116) ? 1 : 0;
+  (n == 7 && buf_byte(p, 0) == 100 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 102 &&
+   buf_byte(p, 3) == 97 && buf_byte(p, 4) == 117 && buf_byte(p, 5) == 108 && buf_byte(p, 6) == 116) ? 1 : 0;
 
 /// Compare byte `i` of the active TSV profile filter against the candidate slice.
 fn tsv_eq_step(ok:int, i:int, st:int) -> int =
   ok == 0 ? 0 :
-  (ub(w24_rob_sget(st, 31), i) == ub(w24_rob_sget(st, 40), i) ? 1 : 0);
+  (buf_byte(w24_rob_sget(st, 31), i) == buf_byte(w24_rob_sget(st, 40), i) ? 1 : 0);
 
 /// Return 1 if TSV profile token `(p, plen)` matches the configured profile filter in `st`.
 fn tsv_profile_matches(st:int, p:int, plen:int) -> int =
@@ -213,7 +213,7 @@ fn tsv_profile_matches(st:int, p:int, plen:int) -> int =
 /// Accumulate one ASCII decimal digit while parsing an unsigned 8-bit integer (`0..255`).
 fn tsv_u8_step(acc:int, i:int, st:int) -> int =
   acc < 0 ? acc :
-  let c = ub(w24_rob_sget(st, 40), i) in
+  let c = buf_byte(w24_rob_sget(st, 40), i) in
   (c < 48 || c > 57) ? (0 - 1) :
   let nv = acc * 10 + (c - 48) in
   nv > 255 ? (0 - 1) : nv;
@@ -226,7 +226,7 @@ fn tsv_parse_u8(st:int, p:int, plen:int) -> int =
 
 /// Copy byte `i` of a TSV argument slice into the staging buffer stored in slot 41.
 fn tsv_copy_arg_step(acc:int, i:int, st:int) -> int =
-  let u = wr_b(w24_rob_sget(st, 41), i, ub(w24_rob_sget(st, 40), i)) in
+  let u = wr_b(w24_rob_sget(st, 41), i, buf_byte(w24_rob_sget(st, 40), i)) in
   acc + (u & 0);
 
 /// Return non-zero if any byte in 64-bit word `w` equals `pat8` (8x target byte).
@@ -236,14 +236,14 @@ fn tsv_swar_eq_mask(w:int, pat8:int) -> int =
 
 /// Return index (0..7) of first byte matching `b` in `buf[pos..pos+8)`, or 8 if none.
 fn tsv_first_b8(buf:int, pos:int, b:int) -> int =
-  ub(buf, pos) == b ? 0 :
-  ub(buf, pos + 1) == b ? 1 :
-  ub(buf, pos + 2) == b ? 2 :
-  ub(buf, pos + 3) == b ? 3 :
-  ub(buf, pos + 4) == b ? 4 :
-  ub(buf, pos + 5) == b ? 5 :
-  ub(buf, pos + 6) == b ? 6 :
-  ub(buf, pos + 7) == b ? 7 : 8;
+  buf_byte(buf, pos) == b ? 0 :
+  buf_byte(buf, pos + 1) == b ? 1 :
+  buf_byte(buf, pos + 2) == b ? 2 :
+  buf_byte(buf, pos + 3) == b ? 3 :
+  buf_byte(buf, pos + 4) == b ? 4 :
+  buf_byte(buf, pos + 5) == b ? 5 :
+  buf_byte(buf, pos + 6) == b ? 6 :
+  buf_byte(buf, pos + 7) == b ? 7 : 8;
 
 /// Advance cursor `pos` in the TSV input buffer until newline or buffer end (8B SWAR).
 fn tsv_find_nl_step(pos:int, i:int, st:int) -> int =
@@ -253,7 +253,7 @@ fn tsv_find_nl_step(pos:int, i:int, st:int) -> int =
   pos + 8 <= n ? (
     tsv_swar_eq_mask(buf_u64(buf, pos), 723401728380766730) == 0 ? (pos + 8) :
     pos + tsv_first_b8(buf, pos, 10)
-  ) : (ub(buf, pos) == 10 ? pos : pos + 1);
+  ) : (buf_byte(buf, pos) == 10 ? pos : pos + 1);
 
 /// Advance cursor `pos` in the TSV line buffer until tab or line end (8B SWAR).
 fn tsv_find_tab_step(pos:int, i:int, st:int) -> int =
@@ -263,18 +263,18 @@ fn tsv_find_tab_step(pos:int, i:int, st:int) -> int =
   pos + 8 <= end ? (
     tsv_swar_eq_mask(buf_u64(buf, pos), 651061555542690057) == 0 ? (pos + 8) :
     pos + tsv_first_b8(buf, pos, 9)
-  ) : (ub(buf, pos) == 9 ? pos : pos + 1);
+  ) : (buf_byte(buf, pos) == 9 ? pos : pos + 1);
 
 /// Return 1 if C-string `p` equals the `--seed` CLI flag.
 fn is_seed_flag(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 115 && ub(p, 3) == 101 &&
-   ub(p, 4) == 101 && ub(p, 5) == 100 && ub(p, 6) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
+   buf_byte(p, 4) == 101 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 0) ? 1 : 0;
 
 /// Return 1 if slice `(p, n)` equals the `@GS_SEED` placeholder token.
 fn is_gs_seed_tok(p:int, n:int) -> int =
-  (n == 9 && ub(p, 0) == 64 && ub(p, 1) == 71 && ub(p, 2) == 83 &&
-   ub(p, 3) == 95 && ub(p, 4) == 83 && ub(p, 5) == 69 && ub(p, 6) == 69 &&
-   ub(p, 7) == 68 && ub(p, 8) == 64) ? 1 : 0;
+  (n == 9 && buf_byte(p, 0) == 64 && buf_byte(p, 1) == 71 && buf_byte(p, 2) == 83 &&
+   buf_byte(p, 3) == 95 && buf_byte(p, 4) == 83 && buf_byte(p, 5) == 69 && buf_byte(p, 6) == 69 &&
+   buf_byte(p, 7) == 68 && buf_byte(p, 8) == 64) ? 1 : 0;
 
 /// Write the default `./bootstrap/gs-seed.x86_64.elf` path into `st + 1032192`.
 fn init_default_seed_str(st:int) -> int =
@@ -298,7 +298,7 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   let buf = st + 131072 in
   let fend = iterate(tsv_find_tab_step, 128, fpos, st) in
   let flen = fend - fpos in
-  (fend < end && ub(buf, fend) != 9) ? (
+  (fend < end && buf_byte(buf, fend) != 9) ? (
     let sb = w34_rob_sset(st, 19, 1) in end + 1 + (sb & 0)
   ) :
   flen <= 0 ? (
@@ -343,13 +343,13 @@ fn tsv_field_step(fpos:int, fidx:int, st:int) -> int =
   next_p + (s1 & 0);
 
 /// Return 1 if C-string `p` equals the built-in `@cat` command token.
-fn is_cat_bin(p:int) -> int = (ub(p, 0) == 64 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 116 && ub(p, 4) == 0) ? 1 : 0;
+fn is_cat_bin(p:int) -> int = (buf_byte(p, 0) == 64 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 0) ? 1 : 0;
 
 // @capture <out_file> <bin> [arg1 ...]
 /// Return 1 if C-string `p` equals the built-in `@capture` command token.
 fn is_capture_bin(p:int) -> int =
-  (ub(p, 0) == 64 && ub(p, 1) == 99 && ub(p, 2) == 97 && ub(p, 3) == 112 &&
-   ub(p, 4) == 116 && ub(p, 5) == 117 && ub(p, 6) == 114 && ub(p, 7) == 101 && ub(p, 8) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 64 && buf_byte(p, 1) == 99 && buf_byte(p, 2) == 97 && buf_byte(p, 3) == 112 &&
+   buf_byte(p, 4) == 116 && buf_byte(p, 5) == 117 && buf_byte(p, 6) == 114 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 0) ? 1 : 0;
 
 effect(openat, write, close, dup2, fork, execve, wait4, exit_group, fs_rw, mmap)
 /// Execute the target binary under `@capture <out_file> <bin> ...`, redirecting stdout to `<out_file>`.
@@ -376,8 +376,8 @@ fn run_capture_argv(st:int, argc:int) -> int =
 // @stdin <in_file> <bin> [arg1 ...]
 /// Return 1 if C-string `p` equals the built-in `@stdin` command token.
 fn is_stdin_bin(p:int) -> int =
-  (ub(p, 0) == 64 && ub(p, 1) == 115 && ub(p, 2) == 116 &&
-   ub(p, 3) == 100 && ub(p, 4) == 105 && ub(p, 5) == 110 && ub(p, 6) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 64 && buf_byte(p, 1) == 115 && buf_byte(p, 2) == 116 &&
+   buf_byte(p, 3) == 100 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 110 && buf_byte(p, 6) == 0) ? 1 : 0;
 
 effect(openat, close, dup2, fork, execve, wait4, exit_group, fs_ro, mmap)
 /// Execute the target binary under `@stdin <in_file> <bin> ...`, redirecting stdin from `<in_file>`.
@@ -403,8 +403,8 @@ fn run_stdin_argv(st:int, argc:int) -> int =
 
 /// Return 1 if C-string `p` equals the `--bundle` CLI flag.
 fn is_bundle_flag(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 98 && ub(p, 3) == 117 &&
-   ub(p, 4) == 110 && ub(p, 5) == 100 && ub(p, 6) == 108 && ub(p, 7) == 101 && ub(p, 8) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 98 && buf_byte(p, 3) == 117 &&
+   buf_byte(p, 4) == 110 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 108 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 0) ? 1 : 0;
 
 /// Iterative step helper for cat copy fd.
 effect(read, write, fs_ro, fs_rw) fn cat_copy_fd_step(acc:int, i:int, st:int) -> int =
@@ -447,12 +447,12 @@ effect(openat, read, write, close, fs_ro, fs_rw) fn tsv_line_step(pos:int, lidx:
   let buf = st + 131072 in
   let nl = iterate(tsv_find_nl_step, 512, pos, st) in
   let next_pos = nl < n ? nl + 1 : n in
-  (nl < n && ub(buf, nl) != 10) ? (
+  (nl < n && buf_byte(buf, nl) != 10) ? (
     let s0 = w34_rob_sset(w34_rob_sset(st, 10, w24_rob_sget(st, 10) + 1), 12, w24_rob_sget(st, 12) + 1) in
     next_pos + (s0 & 0)
   ) :
-  let eff_end = (nl > pos && ub(buf, nl - 1) == 13) ? (nl - 1) : nl in
-  (eff_end <= pos || ub(buf, pos) == 35) ? next_pos :
+  let eff_end = (nl > pos && buf_byte(buf, nl - 1) == 13) ? (nl - 1) : nl in
+  (eff_end <= pos || buf_byte(buf, pos) == 35) ? next_pos :
   let s0 = w34_rob_sset(w34_rob_sset(w34_rob_sset(w34_rob_sset(st, 17, 0), 18, 0), 19, 0), 33, 0) in
   let s1 = w34_rob_sset(w34_rob_sset(w34_rob_sset(s0, 34, 0), 36, eff_end), 37, 0) in
   let fp = iterate(tsv_field_step, 36, pos, s1) in
@@ -498,14 +498,14 @@ fn ensure_cas_dirs(st:int) -> int =
   (r1 & 0) + (r2 & 0);
 
 /// Return 1 if buffer `p` starts with the 4-byte ELF magic header (`\x7fELF`).
-fn is_elf_magic(p:int) -> int = (ub(p, 0) == 127 && ub(p, 1) == 69 && ub(p, 2) == 76 && ub(p, 3) == 70) ? 1 : 0;
+fn is_elf_magic(p:int) -> int = (buf_byte(p, 0) == 127 && buf_byte(p, 1) == 69 && buf_byte(p, 2) == 76 && buf_byte(p, 3) == 70) ? 1 : 0;
 
 /// Copy one byte of the source C-string in slot 23 into the destination buffer until NUL.
 fn copy_cstr_step(pos:int, i:int, st:int) -> int =
   let done = w24_rob_sget(st, 22) in
   done != 0 ? pos :
   let srcp = w24_rob_sget(st, 23) in
-  let c = ub(srcp, i) in
+  let c = buf_byte(srcp, i) in
   c == 0 ? (let u = w34_rob_sset(st, 22, 1) in pos + (u & 0)) :
   pos >= 480 ? (let u = w34_rob_sset(st, 22, 1) in pos + (u & 0)) :
   let w = wr_b(st + 2048, pos, c) in
@@ -619,11 +619,11 @@ fn prebuild_cas_cli(st:int, s1:int, s2:int, out_elf:int) -> int =
 
 /// Return 1 if C-string `p` equals the `--prebuild-cas` CLI flag.
 fn is_prebuild_cas_arg(p:int) -> int = 
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 112 && ub(p, 3) == 114 && ub(p, 4) == 101 && ub(p, 5) == 98 && ub(p, 6) == 117 && ub(p, 7) == 105 && ub(p, 8) == 108 && ub(p, 9) == 100 && ub(p, 10) == 45 && ub(p, 11) == 99 && ub(p, 12) == 97 && ub(p, 13) == 115 && ub(p, 14) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 114 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 98 && buf_byte(p, 6) == 117 && buf_byte(p, 7) == 105 && buf_byte(p, 8) == 108 && buf_byte(p, 9) == 100 && buf_byte(p, 10) == 45 && buf_byte(p, 11) == 99 && buf_byte(p, 12) == 97 && buf_byte(p, 13) == 115 && buf_byte(p, 14) == 0) ? 1 : 0;
 
 /// Return 1 if C-string `p` equals the `--verify-cas` CLI flag.
 fn is_verify_cas_arg(p:int) -> int = 
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 118 && ub(p, 3) == 101 && ub(p, 4) == 114 && ub(p, 5) == 105 && ub(p, 6) == 102 && ub(p, 7) == 121 && ub(p, 8) == 45 && ub(p, 9) == 99 && ub(p, 10) == 97 && ub(p, 11) == 115 && ub(p, 12) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 118 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 105 && buf_byte(p, 6) == 102 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 99 && buf_byte(p, 10) == 97 && buf_byte(p, 11) == 115 && buf_byte(p, 12) == 0) ? 1 : 0;
 
 /// Execute binary `bin` twice via `run_once` and compare exit codes and output hashes for determinism.
 fn verify_bin_2run(st:int, bin:int) -> int =
@@ -646,10 +646,10 @@ fn verify_arg_step(acc:int, idx:int, st:int) -> int =
 
 /// Return 1 if C-string `p` equals the `--direct-exec` CLI flag.
 fn is_direct_exec_arg(p:int) -> int = 
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 105 && ub(p, 4) == 114 && ub(p, 5) == 101 && ub(p, 6) == 99 && ub(p, 7) == 116 && ub(p, 8) == 45 && ub(p, 9) == 101 && ub(p, 10) == 120 && ub(p, 11) == 101 && ub(p, 12) == 99 && ub(p, 13) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 99 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 45 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 120 && buf_byte(p, 11) == 101 && buf_byte(p, 12) == 99 && buf_byte(p, 13) == 0) ? 1 : 0;
 
 /// Return 1 if C-string `p` equals the `--run-tsv` CLI flag.
 fn is_run_tsv_arg(p:int) -> int =
-  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 114 && ub(p, 3) == 117 &&
-   ub(p, 4) == 110 && ub(p, 5) == 45 && ub(p, 6) == 116 && ub(p, 7) == 115 &&
-   ub(p, 8) == 118 && ub(p, 9) == 0) ? 1 : 0;
+  (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 117 &&
+   buf_byte(p, 4) == 110 && buf_byte(p, 5) == 45 && buf_byte(p, 6) == 116 && buf_byte(p, 7) == 115 &&
+   buf_byte(p, 8) == 118 && buf_byte(p, 9) == 0) ? 1 : 0;

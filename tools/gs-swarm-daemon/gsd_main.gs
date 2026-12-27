@@ -27,21 +27,21 @@ effect(mmap) fn gp_put_u64_le(b:int, off:int, v:int) -> int = (gp_put_u32_le(b, 
 
 /// Reads a 64-bit little-endian integer from buffer b at offset off.
 effect(mmap) fn gp_get_u64_le(b:int, off:int) -> int =
-  gp_get_u8(b, off) | (gp_get_u8(b, off+1) << 8) | (gp_get_u8(b, off+2) << 16) | (gp_get_u8(b, off+3) << 24) |
-  (gp_get_u8(b, off+4) << 32) | (gp_get_u8(b, off+5) << 40) | (gp_get_u8(b, off+6) << 48) | (gp_get_u8(b, off+7) << 56);
+  buf_byte(b, off) | (buf_byte(b, off+1) << 8) | (buf_byte(b, off+2) << 16) | (buf_byte(b, off+3) << 24) |
+  (buf_byte(b, off+4) << 32) | (buf_byte(b, off+5) << 40) | (buf_byte(b, off+6) << 48) | (buf_byte(b, off+7) << 56);
 
 /// Populates an epoll_event struct entry with event mask and descriptor.
 effect(mmap) fn gp_put_epoll_ev(ev:int, events:int, fd:int) -> int = (gp_put_u32_le(ev, 0, events) + gp_put_u64_le(ev, 4, fd)) & 0;
 
 /// Extracts the file descriptor from an epoll_event entry in the event array.
-effect(mmap) fn gp_get_epoll_fd(ev:int) -> int = gp_get_u8(ev, 4) | (gp_get_u8(ev, 5) << 8) | (gp_get_u8(ev, 6) << 16) | (gp_get_u8(ev, 7) << 24);
+effect(mmap) fn gp_get_epoll_fd(ev:int) -> int = buf_byte(ev, 4) | (buf_byte(ev, 5) << 8) | (buf_byte(ev, 6) << 16) | (buf_byte(ev, 7) << 24);
 
 /// Writes the literal /proc/self/cmdline path into the destination buffer.
 effect(mmap) fn gp_write_cmdline_path(b:int) -> int =
-  (gp_put_u8(b,0,47)+gp_put_u8(b,1,112)+gp_put_u8(b,2,114)+gp_put_u8(b,3,111)+gp_put_u8(b,4,99)+
-   gp_put_u8(b,5,47)+gp_put_u8(b,6,115)+gp_put_u8(b,7,101)+gp_put_u8(b,8,108)+gp_put_u8(b,9,102)+
-   gp_put_u8(b,10,47)+gp_put_u8(b,11,99)+gp_put_u8(b,12,109)+gp_put_u8(b,13,100)+gp_put_u8(b,14,108)+
-   gp_put_u8(b,15,105)+gp_put_u8(b,16,110)+gp_put_u8(b,17,101)+gp_put_u8(b,18,0)) & 0;
+  (buf_set_byte(b, 0, 47)+buf_set_byte(b, 1, 112)+buf_set_byte(b, 2, 114)+buf_set_byte(b, 3, 111)+buf_set_byte(b, 4, 99)+
+   buf_set_byte(b, 5, 47)+buf_set_byte(b, 6, 115)+buf_set_byte(b, 7, 101)+buf_set_byte(b, 8, 108)+buf_set_byte(b, 9, 102)+
+   buf_set_byte(b, 10, 47)+buf_set_byte(b, 11, 99)+buf_set_byte(b, 12, 109)+buf_set_byte(b, 13, 100)+buf_set_byte(b, 14, 108)+
+   buf_set_byte(b, 15, 105)+buf_set_byte(b, 16, 110)+buf_set_byte(b, 17, 101)+buf_set_byte(b, 18, 0)) & 0;
 
 /// Installs a SIG_IGN handler for SIGPIPE so disconnected clients do not kill gsd.
 effect(mmap, proc) fn gp_ignore_sigpipe(act:int) -> int =
@@ -50,46 +50,46 @@ effect(mmap, proc) fn gp_ignore_sigpipe(act:int) -> int =
   sys_rt_sigaction(13, act + a, 0, 8);
 
 /// Returns the seen bitmap bit for transaction sequence id.
-effect(mmap) fn gp_seen_get(bmap:int, seq:int) -> int = (seq < 0 || seq >= 262144) ? 0 : ((gp_get_u8(bmap, seq >> 3) >> (seq & 7)) & 1);
+effect(mmap) fn gp_seen_get(bmap:int, seq:int) -> int = (seq < 0 || seq >= 262144) ? 0 : ((buf_byte(bmap, seq >> 3) >> (seq & 7)) & 1);
 
 /// Sets the seen bitmap bit for transaction sequence id.
 effect(mmap) fn gp_seen_set(bmap:int, seq:int) -> int =
   (seq < 0 || seq >= 262144) ? 0 : (
     let off = seq >> 3 in
-    gp_put_u8(bmap, off, gp_get_u8(bmap, off) | (1 << (seq & 7)))
+    gp_put_u8(bmap, off, buf_byte(bmap, off) | (1 << (seq & 7)))
   );
 
 /// Copies one byte step from source offset into the destination buffer.
-effect(mmap) fn gp_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 8), idx, gp_get_u8(gp_get_u64_le(ctx, 0), gp_get_u64_le(ctx, 16) + idx)) & 0);
+effect(mmap) fn gp_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 8), idx, buf_byte(gp_get_u64_le(ctx, 0), gp_get_u64_le(ctx, 16) + idx)) & 0);
 
 /// Copies a NUL-terminated string into the destination buffer and returns length.
 effect(mmap) fn gp_copy_z(dst:int, src:int, off:int, len:int, tctx:int) -> int =
   let c = (gp_put_u64_le(tctx, 0, src) + gp_put_u64_le(tctx, 8, dst) + gp_put_u64_le(tctx, 16, off)) & 0 in
   let r = iterate(gp_copy_step, len, 0, tctx + c) in
-  len + ((r + gp_put_u8(dst, len, 0)) & 0);
+  len + ((r + buf_set_byte(dst, len, 0)) & 0);
 
 /// Checks whether a CLI token matches the --socket flag.
 effect(mmap) fn gp_eq_socket(b:int, off:int, len:int) -> int =
-  (len == 8 && gp_get_u8(b,off)==45 && gp_get_u8(b,off+1)==45 && gp_get_u8(b,off+2)==115 &&
-   gp_get_u8(b,off+3)==111 && gp_get_u8(b,off+4)==99 && gp_get_u8(b,off+5)==107 &&
-   gp_get_u8(b,off+6)==101 && gp_get_u8(b,off+7)==116) ? 1 : 0;
+  (len == 8 && buf_byte(b,off)==45 && buf_byte(b,off+1)==45 && buf_byte(b,off+2)==115 &&
+   buf_byte(b,off+3)==111 && buf_byte(b,off+4)==99 && buf_byte(b,off+5)==107 &&
+   buf_byte(b,off+6)==101 && buf_byte(b,off+7)==116) ? 1 : 0;
 
 /// Checks whether a CLI token matches the --wal flag.
 effect(mmap) fn gp_eq_wal(b:int, off:int, len:int) -> int =
-  (len == 5 && gp_get_u8(b,off)==45 && gp_get_u8(b,off+1)==45 &&
-   gp_get_u8(b,off+2)==119 && gp_get_u8(b,off+3)==97 && gp_get_u8(b,off+4)==108) ? 1 : 0;
+  (len == 5 && buf_byte(b,off)==45 && buf_byte(b,off+1)==45 &&
+   buf_byte(b,off+2)==119 && buf_byte(b,off+3)==97 && buf_byte(b,off+4)==108) ? 1 : 0;
 
 /// Checks whether a CLI token matches the --max-clients flag.
 effect(mmap) fn gp_eq_maxc(b:int, off:int, len:int) -> int =
-  (len == 13 && gp_get_u8(b,off)==45 && gp_get_u8(b,off+1)==45 && gp_get_u8(b,off+2)==109 &&
-   gp_get_u8(b,off+3)==97 && gp_get_u8(b,off+4)==120 && gp_get_u8(b,off+5)==45 &&
-   gp_get_u8(b,off+6)==99 && gp_get_u8(b,off+7)==108 && gp_get_u8(b,off+8)==105 &&
-   gp_get_u8(b,off+9)==101 && gp_get_u8(b,off+10)==110 && gp_get_u8(b,off+11)==116 && gp_get_u8(b,off+12)==115) ? 1 : 0;
+  (len == 13 && buf_byte(b,off)==45 && buf_byte(b,off+1)==45 && buf_byte(b,off+2)==109 &&
+   buf_byte(b,off+3)==97 && buf_byte(b,off+4)==120 && buf_byte(b,off+5)==45 &&
+   buf_byte(b,off+6)==99 && buf_byte(b,off+7)==108 && buf_byte(b,off+8)==105 &&
+   buf_byte(b,off+9)==101 && buf_byte(b,off+10)==110 && buf_byte(b,off+11)==116 && buf_byte(b,off+12)==115) ? 1 : 0;
 
 /// Accumulates one decimal digit during unsigned integer parsing.
 effect(mmap) fn gp_uint_step(acc:int, idx:int, ctx:int) -> int =
   acc < 0 ? acc : (
-    let ch = gp_get_u8(gp_get_u64_le(ctx, 0), gp_get_u64_le(ctx, 8) + idx) in
+    let ch = buf_byte(gp_get_u64_le(ctx, 0), gp_get_u64_le(ctx, 8) + idx) in
     (ch < 48 || ch > 57) ? (0 - 1) : (acc * 10 + (ch - 48))
   );
 
@@ -105,7 +105,7 @@ effect(mmap) fn gp_find_nul_step(found:int, idx:int, ctx:int) -> int =
   found >= 0 ? found : (
     let pos = gp_get_u64_le(ctx, 8) + idx in
     let clen = gp_get_u64_le(ctx, 16) in
-    pos >= clen ? clen : (gp_get_u8(gp_get_u64_le(ctx, 0), pos) == 0 ? pos : (0 - 1))
+    pos >= clen ? clen : (buf_byte(gp_get_u64_le(ctx, 0), pos) == 0 ? pos : (0 - 1))
   );
 
 /// Parses one CLI flag token from /proc/self/cmdline into daemon configuration.
@@ -145,24 +145,24 @@ effect(mmap) fn gp_digit_cpy_step(acc:int, idx:int, ctx:int) -> int =
   let out = gp_get_u64_le(ctx, 16) in
   let k = gp_get_u64_le(ctx, 8) in
   let off = gp_get_u64_le(ctx, 24) in
-  acc + (gp_put_u8(out, off + idx, gp_get_u8(tmp, k - 1 - idx)) & 0);
+  acc + (gp_put_u8(out, off + idx, buf_byte(tmp, k - 1 - idx)) & 0);
 
 /// Formats a protocol reply line (such as OK or DUP) with transaction sequence.
 effect(mmap) fn gp_fmt_reply(out:int, is_dup:int, seq:int, tmp:int, dctx:int) -> int =
   let hdr = is_dup == 1 ? (
-    gp_put_u8(out,0,68) + gp_put_u8(out,1,85) + gp_put_u8(out,2,80) + gp_put_u8(out,3,58)
+    buf_set_byte(out, 0, 68) + buf_set_byte(out, 1, 85) + buf_set_byte(out, 2, 80) + buf_set_byte(out, 3, 58)
   ) : (
-    gp_put_u8(out,0,79) + gp_put_u8(out,1,75) + gp_put_u8(out,2,58)
+    buf_set_byte(out, 0, 79) + buf_set_byte(out, 1, 75) + buf_set_byte(out, 2, 58)
   ) in
   let hlen = is_dup == 1 ? 4 : 3 in
   let c = (gp_put_u64_le(dctx, 0, tmp) + gp_put_u64_le(dctx, 8, 0) +
            gp_put_u64_le(dctx, 16, out) + gp_put_u64_le(dctx, 24, hlen)) & 0 in
-  let k = seq == 0 ? (1 + ((gp_put_u8(tmp, 0, 48) + gp_put_u64_le(dctx, 8, 1)) & 0)) : (
+  let k = seq == 0 ? (1 + ((buf_set_byte(tmp, 0, 48) + gp_put_u64_le(dctx, 8, 1)) & 0)) : (
     let rv = iterate(gp_digit_rev_step, 16, seq, dctx + c) in
     gp_get_u64_le(dctx, 8) + (rv & 0)
   ) in
   let cp = iterate(gp_digit_cpy_step, k, 0, dctx) in
-  hlen + k + 1 + ((hdr + cp + gp_put_u8(out, hlen + k, 10)) & 0);
+  hlen + k + 1 + ((hdr + cp + buf_set_byte(out, hlen + k, 10)) & 0);
 
 /// Accumulates one digit while parsing a TX:<seq>: frame header.
 effect(mmap) fn gp_tx_seq_step(acc:int, idx:int, ctx:int) -> int =
@@ -172,7 +172,7 @@ effect(mmap) fn gp_tx_seq_step(acc:int, idx:int, ctx:int) -> int =
     let n = gp_get_u64_le(ctx, 8) in
     let p = base + 3 + idx in
     p >= n ? (0 - 2) : (
-      let ch = gp_get_u8(b, p) in
+      let ch = buf_byte(b, p) in
       ch == 58 ? (acc < 0 ? (0 - 2) : (0 - 1000000 - acc)) :
       (ch < 48 || ch > 57) ? (0 - 2) :
       ((acc < 0 ? 0 : acc) * 10 + (ch - 48))
@@ -181,7 +181,7 @@ effect(mmap) fn gp_tx_seq_step(acc:int, idx:int, ctx:int) -> int =
 
 /// Parses a TX:<seq>: transaction sequence starting at the given buffer offset.
 effect(mmap) fn gp_parse_tx_seq_at(b:int, base:int, n:int, tctx:int) -> int =
-  (base + 5 > n || gp_get_u8(b, base) != 84 || gp_get_u8(b, base+1) != 88 || gp_get_u8(b, base+2) != 58) ? (0 - 1) : (
+  (base + 5 > n || buf_byte(b, base) != 84 || buf_byte(b, base+1) != 88 || buf_byte(b, base+2) != 58) ? (0 - 1) : (
     let c = (gp_put_u64_le(tctx, 0, b) + gp_put_u64_le(tctx, 8, n) + gp_put_u64_le(tctx, 16, base)) & 0 in
     let r = iterate(gp_tx_seq_step, 16, 0 - 1, tctx + c) in
     r <= -1000000 ? (0 - r - 1000000) : (0 - 1)
@@ -190,58 +190,58 @@ effect(mmap) fn gp_parse_tx_seq_at(b:int, base:int, n:int, tctx:int) -> int =
 
 /// Formats an error reply line for a malformed client frame.
 effect(mmap) fn gp_fmt_bad_frame(out:int) -> int =
-  (gp_put_u8(out,0,69)+gp_put_u8(out,1,82)+gp_put_u8(out,2,82)+gp_put_u8(out,3,58)+
-   gp_put_u8(out,4,66)+gp_put_u8(out,5,65)+gp_put_u8(out,6,68)+gp_put_u8(out,7,95)+
-   gp_put_u8(out,8,70)+gp_put_u8(out,9,82)+gp_put_u8(out,10,65)+gp_put_u8(out,11,77)+
-   gp_put_u8(out,12,69)+gp_put_u8(out,13,10)) & 0;
+  (buf_set_byte(out, 0, 69)+buf_set_byte(out, 1, 82)+buf_set_byte(out, 2, 82)+buf_set_byte(out, 3, 58)+
+   buf_set_byte(out, 4, 66)+buf_set_byte(out, 5, 65)+buf_set_byte(out, 6, 68)+buf_set_byte(out, 7, 95)+
+   buf_set_byte(out, 8, 70)+buf_set_byte(out, 9, 82)+buf_set_byte(out, 10, 65)+buf_set_byte(out, 11, 77)+
+   buf_set_byte(out, 12, 69)+buf_set_byte(out, 13, 10)) & 0;
 
 /// Checks whether the client request frame is the QUIT shutdown command.
-effect(mmap) fn gp_is_quit(b:int, n:int) -> int = (n >= 4 && gp_get_u8(b,0)==81 && gp_get_u8(b,1)==85 && gp_get_u8(b,2)==73 && gp_get_u8(b,3)==84) ? 1 : 0;
+effect(mmap) fn gp_is_quit(b:int, n:int) -> int = (n >= 4 && buf_byte(b,0)==81 && buf_byte(b,1)==85 && buf_byte(b,2)==73 && buf_byte(b,3)==84) ? 1 : 0;
 
 /// Checks whether the client request frame is the COMPACT WAL command.
 effect(mmap) fn gp_is_compact(b:int, n:int) -> int =
-  (n >= 7 && gp_get_u8(b,0)==67 && gp_get_u8(b,1)==79 && gp_get_u8(b,2)==77 &&
-   gp_get_u8(b,3)==80 && gp_get_u8(b,4)==65 && gp_get_u8(b,5)==67 && gp_get_u8(b,6)==84) ? 1 : 0;
+  (n >= 7 && buf_byte(b,0)==67 && buf_byte(b,1)==79 && buf_byte(b,2)==77 &&
+   buf_byte(b,3)==80 && buf_byte(b,4)==65 && buf_byte(b,5)==67 && buf_byte(b,6)==84) ? 1 : 0;
 
 /// Copies one byte while constructing the temporary WAL compaction path.
-effect(mmap) fn gp_tmp_cpy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 0), idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);
+effect(mmap) fn gp_tmp_cpy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 0), idx, buf_byte(gp_get_u64_le(ctx, 8), idx)) & 0);
 
 /// Builds the temporary file path used for atomic WAL compaction.
 effect(mmap) fn gp_make_tmp_path(dst:int, src:int, slen:int, tctx:int) -> int =
   let c = (gp_put_u64_le(tctx, 0, dst) + gp_put_u64_le(tctx, 8, src)) & 0 in
   let cp = iterate(gp_tmp_cpy_step, slen, 0, tctx + c) in
-  let sfx = gp_put_u8(dst, slen, 46) + gp_put_u8(dst, slen+1, 116) +
-            gp_put_u8(dst, slen+2, 109) + gp_put_u8(dst, slen+3, 112) +
-            gp_put_u8(dst, slen+4, 0) in
+  let sfx = buf_set_byte(dst, slen, 46) + buf_set_byte(dst, slen+1, 116) +
+            buf_set_byte(dst, slen+2, 109) + buf_set_byte(dst, slen+3, 112) +
+            buf_set_byte(dst, slen+4, 0) in
   (cp + sfx) & 0;
 
 /// Formats one seen transaction sequence entry as a compacted WAL line.
 effect(mmap) fn gp_fmt_compact_line(out:int, off:int, seq:int, tmp:int, dctx:int) -> int =
-  let h = gp_put_u8(out, off, 84) + gp_put_u8(out, off+1, 88) + gp_put_u8(out, off+2, 58) in
+  let h = buf_set_byte(out, off, 84) + buf_set_byte(out, off+1, 88) + buf_set_byte(out, off+2, 58) in
   let c = (gp_put_u64_le(dctx, 0, tmp) + gp_put_u64_le(dctx, 8, 0) +
            gp_put_u64_le(dctx, 16, out) + gp_put_u64_le(dctx, 24, off + 3)) & 0 in
-  let k = seq == 0 ? (1 + ((gp_put_u8(tmp, 0, 48) + gp_put_u64_le(dctx, 8, 1)) & 0)) : (
+  let k = seq == 0 ? (1 + ((buf_set_byte(tmp, 0, 48) + gp_put_u64_le(dctx, 8, 1)) & 0)) : (
     let rv = iterate(gp_digit_rev_step, 16, seq, dctx + c) in
     gp_get_u64_le(dctx, 8) + (rv & 0)
   ) in
   let cp = iterate(gp_digit_cpy_step, k, 0, dctx) in
-  let t = gp_put_u8(out, off + 3 + k, 58) + gp_put_u8(out, off + 4 + k, 67) + gp_put_u8(out, off + 5 + k, 10) in
+  let t = buf_set_byte(out, off + 3 + k, 58) + buf_set_byte(out, off + 4 + k, 67) + buf_set_byte(out, off + 5 + k, 10) in
   6 + k + ((h + cp + t) & 0);
 
 /// Formats the COMPACT command reply with compacted entry count.
 effect(mmap) fn gp_fmt_compact_reply(out:int, cnt:int, tmp:int, dctx:int) -> int =
-  let h = gp_put_u8(out,0,79)+gp_put_u8(out,1,75)+gp_put_u8(out,2,58)+
-          gp_put_u8(out,3,67)+gp_put_u8(out,4,79)+gp_put_u8(out,5,77)+
-          gp_put_u8(out,6,80)+gp_put_u8(out,7,65)+gp_put_u8(out,8,67)+
-          gp_put_u8(out,9,84)+gp_put_u8(out,10,58) in
+  let h = buf_set_byte(out, 0, 79)+buf_set_byte(out, 1, 75)+buf_set_byte(out, 2, 58)+
+          buf_set_byte(out, 3, 67)+buf_set_byte(out, 4, 79)+buf_set_byte(out, 5, 77)+
+          buf_set_byte(out, 6, 80)+buf_set_byte(out, 7, 65)+buf_set_byte(out, 8, 67)+
+          buf_set_byte(out, 9, 84)+buf_set_byte(out, 10, 58) in
   let c = (gp_put_u64_le(dctx, 0, tmp) + gp_put_u64_le(dctx, 8, 0) +
            gp_put_u64_le(dctx, 16, out) + gp_put_u64_le(dctx, 24, 11)) & 0 in
-  let k = cnt == 0 ? (1 + ((gp_put_u8(tmp, 0, 48) + gp_put_u64_le(dctx, 8, 1)) & 0)) : (
+  let k = cnt == 0 ? (1 + ((buf_set_byte(tmp, 0, 48) + gp_put_u64_le(dctx, 8, 1)) & 0)) : (
     let rv = iterate(gp_digit_rev_step, 16, cnt, dctx + c) in
     gp_get_u64_le(dctx, 8) + (rv & 0)
   ) in
   let cp = iterate(gp_digit_cpy_step, k, 0, dctx) in
-  12 + k + ((h + cp + gp_put_u8(out, 11 + k, 10)) & 0);
+  12 + k + ((h + cp + buf_set_byte(out, 11 + k, 10)) & 0);
 
 /// Emits a compacted WAL record if the indexed seen bitmap bit is set.
 effect(mmap, write) fn gp_compact_bit_step(acc:int, bit:int, cctx:int) -> int =
@@ -268,7 +268,7 @@ effect(mmap, write) fn gp_compact_bit_step(acc:int, bit:int, cctx:int) -> int =
 /// Scans all 8 bits in one seen bitmap byte during WAL compaction.
 effect(mmap, write) fn gp_compact_byte_step(acc:int, byte_idx:int, cctx:int) -> int =
   let bmap = gp_get_u64_le(cctx, 56) in
-  let bval = gp_get_u8(bmap, byte_idx) in
+  let bval = buf_byte(bmap, byte_idx) in
   bval == 0 ? acc : (
     let s = (gp_put_u64_le(cctx, 40, bval) + gp_put_u64_le(cctx, 48, byte_idx)) & 0 in
     let got = iterate(gp_compact_bit_step, 8, 0, cctx + s) in
@@ -303,7 +303,7 @@ effect(mmap, fs_rw, read, write, close, rename) fn gp_compact_wal(sctx:int, out:
 
 /// Processes one byte of a WAL replay chunk to extract committed TX sequences.
 effect(mmap) fn gp_replay_byte_step(acc:int, idx:int, rctx:int) -> int =
-  let ch = gp_get_u8(gp_get_u64_le(rctx, 0), idx) in
+  let ch = buf_byte(gp_get_u64_le(rctx, 0), idx) in
   let _nl = ch == 10 ? (gp_put_u64_le(rctx, 64, gp_get_u64_le(rctx, 8) + idx + 1) & 0) : 0 in
   let st = gp_get_u64_le(rctx, 32) in
   st == 5 ? (
@@ -396,7 +396,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
           let rn = sys_read(cfd + (_so & 0), req_buf, 4000) in
           rn <= 0 ? (sys_close(cfd) & 0) : (
             gp_is_quit(req_buf, rn) == 1 ? (
-              let qw = gp_write_all(aux_ctx, cfd, rep_buf + ((gp_put_u8(rep_buf,0,66)+gp_put_u8(rep_buf,1,89)+gp_put_u8(rep_buf,2,69)+gp_put_u8(rep_buf,3,10)) & 0), 4) in
+              let qw = gp_write_all(aux_ctx, cfd, rep_buf + ((buf_set_byte(rep_buf, 0, 66)+buf_set_byte(rep_buf, 1, 89)+buf_set_byte(rep_buf, 2, 69)+buf_set_byte(rep_buf, 3, 10)) & 0), 4) in
               let qc = sys_close(cfd) in
               let sf = gp_put_u64_le(sctx, 72, 1) in
               1 + ((qw + qc + sf) & 0)
@@ -409,7 +409,7 @@ effect(mmap, net_tcp, fs_rw, read, write, close, rename) fn gp_loop_step(stopped
               (cw + cc) & 0
             ) : (
               let pseq = gp_parse_tx_seq_at(req_buf, 0, rn, aux_ctx) in
-              let bad_frame = (rn >= 4000 || gp_get_u8(req_buf, rn - 1) != 10 || pseq < 0) ? 1 : 0 in
+              let bad_frame = (rn >= 4000 || buf_byte(req_buf, rn - 1) != 10 || pseq < 0) ? 1 : 0 in
               bad_frame == 1 ? (
                 let bf = gp_fmt_bad_frame(rep_buf) in
                 let wr = gp_write_all(aux_ctx, cfd, rep_buf + bf, 14) in
@@ -465,30 +465,30 @@ effect(mmap, write) fn gp_write_all(wctx:int, fd:int, buf:int, total:int) -> int
   );
 
 /// Copies one byte of the Unix socket path into the sockaddr_un structure.
-effect(mmap) fn gp_sa_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 0), 2 + idx, gp_get_u8(gp_get_u64_le(ctx, 8), idx)) & 0);
+effect(mmap) fn gp_sa_copy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 0), 2 + idx, buf_byte(gp_get_u64_le(ctx, 8), idx)) & 0);
 
 /// Writes the literal /proc/self/environ path into the destination buffer.
 effect(mmap) fn gp_write_environ_path(b:int) -> int =
-  (gp_put_u8(b,0,47)+gp_put_u8(b,1,112)+gp_put_u8(b,2,114)+gp_put_u8(b,3,111)+gp_put_u8(b,4,99)+
-   gp_put_u8(b,5,47)+gp_put_u8(b,6,115)+gp_put_u8(b,7,101)+gp_put_u8(b,8,108)+gp_put_u8(b,9,102)+
-   gp_put_u8(b,10,47)+gp_put_u8(b,11,101)+gp_put_u8(b,12,110)+gp_put_u8(b,13,118)+gp_put_u8(b,14,105)+
-   gp_put_u8(b,15,114)+gp_put_u8(b,16,111)+gp_put_u8(b,17,110)+gp_put_u8(b,18,0)) & 0;
+  (buf_set_byte(b, 0, 47)+buf_set_byte(b, 1, 112)+buf_set_byte(b, 2, 114)+buf_set_byte(b, 3, 111)+buf_set_byte(b, 4, 99)+
+   buf_set_byte(b, 5, 47)+buf_set_byte(b, 6, 115)+buf_set_byte(b, 7, 101)+buf_set_byte(b, 8, 108)+buf_set_byte(b, 9, 102)+
+   buf_set_byte(b, 10, 47)+buf_set_byte(b, 11, 101)+buf_set_byte(b, 12, 110)+buf_set_byte(b, 13, 118)+buf_set_byte(b, 14, 105)+
+   buf_set_byte(b, 15, 114)+buf_set_byte(b, 16, 111)+buf_set_byte(b, 17, 110)+buf_set_byte(b, 18, 0)) & 0;
 
 /// Checks whether LISTEN_FDS=1 appears at offset i in /proc/self/environ.
 effect(mmap) fn gp_match_listen_fds1(b:int, off:int, n:int) -> int =
   (off + 12 >= n) ? 0 :
-  (gp_get_u8(b,off)==76 && gp_get_u8(b,off+1)==73 && gp_get_u8(b,off+2)==83 &&
-   gp_get_u8(b,off+3)==84 && gp_get_u8(b,off+4)==69 && gp_get_u8(b,off+5)==78 &&
-   gp_get_u8(b,off+6)==95 && gp_get_u8(b,off+7)==70 && gp_get_u8(b,off+8)==68 &&
-   gp_get_u8(b,off+9)==83 && gp_get_u8(b,off+10)==61 && gp_get_u8(b,off+11)==49 &&
-   gp_get_u8(b,off+12)==0) ? 1 : 0;
+  (buf_byte(b,off)==76 && buf_byte(b,off+1)==73 && buf_byte(b,off+2)==83 &&
+   buf_byte(b,off+3)==84 && buf_byte(b,off+4)==69 && buf_byte(b,off+5)==78 &&
+   buf_byte(b,off+6)==95 && buf_byte(b,off+7)==70 && buf_byte(b,off+8)==68 &&
+   buf_byte(b,off+9)==83 && buf_byte(b,off+10)==61 && buf_byte(b,off+11)==49 &&
+   buf_byte(b,off+12)==0) ? 1 : 0;
 
 /// Scans one byte offset in /proc/self/environ for systemd socket activation.
 effect(mmap) fn gp_scan_lfd_step(found:int, idx:int, ectx:int) -> int =
   found != 0 ? 1 : (
     let b = gp_get_u64_le(ectx, 0) in
     let n = gp_get_u64_le(ectx, 8) in
-    let at_start = (idx == 0 || (idx > 0 && gp_get_u8(b, idx - 1) == 0)) ? 1 : 0 in
+    let at_start = (idx == 0 || (idx > 0 && buf_byte(b, idx - 1) == 0)) ? 1 : 0 in
     at_start == 1 ? gp_match_listen_fds1(b, idx, n) : 0
   );
 
@@ -513,7 +513,7 @@ effect(mmap, net_tcp, fs_rw, close) fn gp_open_listen_fd(use_sd:int, sock_path:i
     lfd < 0 ? (0 - 13) : (
       let f0 = gp_put_u16_le(sa, 0, 1) + gp_put_u64_le(aux_ctx, 0, sa) + gp_put_u64_le(aux_ctx, 8, sock_path) in
       let f3 = iterate(gp_sa_copy_step, sock_len, 0, aux_ctx + (f0 & 0)) in
-      let f4 = gp_put_u8(sa, 2 + sock_len, 0) in
+      let f4 = buf_set_byte(sa, 2 + sock_len, 0) in
       let sa_len = 2 + sock_len + 1 + ((f3 + f4) & 0) in
       sys_bind(lfd, sa, sa_len) < 0 ? (0 - 14) : (
         sys_listen(lfd, max_c) < 0 ? (0 - 15) : (lfd + (_u1 & 0))

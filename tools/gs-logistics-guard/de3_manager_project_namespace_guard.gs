@@ -30,12 +30,12 @@ effect(mmap) fn pn_is_state_flag(b:int) -> int =
 /// Populates the buffer with the default scan root path.
 effect(mmap) fn pn_fill_default_root(b:int) -> int =
   let _b0 = buf_set_u64(b, 0, 8030604434708001583) in
-  let _b8 = pn_sb(b, 8, 106) in
-  let _b9 = pn_sb(b, 9, 101) in
-  let _b10 = pn_sb(b, 10, 99) in
-  let _b11 = pn_sb(b, 11, 116) in
-  let _b12 = pn_sb(b, 12, 115) in
-  let _z = pn_sb(b, 13, 0) in
+  let _b8 = buf_set_byte(b, 8, 106) in
+  let _b9 = buf_set_byte(b, 9, 101) in
+  let _b10 = buf_set_byte(b, 10, 99) in
+  let _b11 = buf_set_byte(b, 11, 116) in
+  let _b12 = buf_set_byte(b, 12, 115) in
+  let _z = buf_set_byte(b, 13, 0) in
   13 + ((_b0 + _b8 + _b9 + _b10 + _b11 + _b12 + _z) & 0);
 /// Populates the buffer with the default state file path.
 effect(mmap) fn pn_fill_default_state(b:int) -> int =
@@ -48,23 +48,23 @@ effect(mmap) fn pn_fill_default_state(b:int) -> int =
   let _b48 = buf_set_u64(b, 48, 6878231818130125424) in
   let _b56 = buf_set_u64(b, 56, 7161128523421016430) in
   let _b64 = buf_set_u64(b, 64, 8391162081246469989) in
-  let _b72 = pn_sb(b, 72, 46) in
-  let _b73 = pn_sb(b, 73, 106) in
-  let _b74 = pn_sb(b, 74, 115) in
-  let _b75 = pn_sb(b, 75, 111) in
-  let _b76 = pn_sb(b, 76, 110) in
-  let _z = pn_sb(b, 77, 0) in
+  let _b72 = buf_set_byte(b, 72, 46) in
+  let _b73 = buf_set_byte(b, 73, 106) in
+  let _b74 = buf_set_byte(b, 74, 115) in
+  let _b75 = buf_set_byte(b, 75, 111) in
+  let _b76 = buf_set_byte(b, 76, 110) in
+  let _z = buf_set_byte(b, 77, 0) in
   77 + ((_b0 + _b8 + _b16 + _b24 + _b32 + _b40 + _b48 + _b56 + _b64 + _b72 + _b73 + _b74 + _b75 + _b76 + _z) & 0);
 
 /// Appends the .gs-tmp temporary suffix to the path buffer.
 effect(mmap) fn pn_app_gstmp(b:int, o:int) -> int =
-  let _b0 = pn_sb(b, o + 0, 46) in
-  let _b1 = pn_sb(b, o + 1, 103) in
-  let _b2 = pn_sb(b, o + 2, 115) in
-  let _b3 = pn_sb(b, o + 3, 45) in
-  let _b4 = pn_sb(b, o + 4, 116) in
-  let _b5 = pn_sb(b, o + 5, 109) in
-  let _b6 = pn_sb(b, o + 6, 112) in
+  let _b0 = buf_set_byte(b, o + 0, 46) in
+  let _b1 = buf_set_byte(b, o + 1, 103) in
+  let _b2 = buf_set_byte(b, o + 2, 115) in
+  let _b3 = buf_set_byte(b, o + 3, 45) in
+  let _b4 = buf_set_byte(b, o + 4, 116) in
+  let _b5 = buf_set_byte(b, o + 5, 109) in
+  let _b6 = buf_set_byte(b, o + 6, 112) in
   o + 7 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6) & 0);
 /// Appends the success status JSON prefix to the output buffer.
 effect(mmap) fn pn_app_ok_pre(b:int, o:int) -> int =
@@ -169,9 +169,9 @@ effect(mmap) fn pn_app_j_end(b:int, o:int) -> int =
 
 /// Returns 1 if the directory entry name is '.' or '..'.
 effect(mmap) fn pn_is_dot_or_dotdot(b:int, o:int) -> int =
-  pn_ub(b, o) != 46 ? 0 :
-  pn_ub(b, o + 1) == 0 ? 1 :
-  (pn_ub(b, o + 1) == 46 && pn_ub(b, o + 2) == 0) ? 1 : 0;
+  buf_byte(b, o) != 46 ? 0 :
+  buf_byte(b, o + 1) == 0 ? 1 :
+  (buf_byte(b, o + 1) == 46 && buf_byte(b, o + 2) == 0) ? 1 : 0;
 
 /// Checks whether a directory name matches a canonical namespace.
 effect(mmap) fn pn_is_canonical(b:int, o:int) -> int =
@@ -211,7 +211,7 @@ effect(mmap) fn pn_is_ws_container(b:int, o:int) -> int =
 
 /// Matches the first pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_0(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 103 && pn_ub(b, o + 2) == 105 && pn_ub(b, o + 3) == 116 && pn_ub(b, o + 4) == 0) ? 1 : 0;
+  (buf_byte(b, o + 0) == 46 && buf_byte(b, o + 1) == 103 && buf_byte(b, o + 2) == 105 && buf_byte(b, o + 3) == 116 && buf_byte(b, o + 4) == 0) ? 1 : 0;
 /// Matches the second pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_1(b:int, o:int) -> int =
   (buf_u64(b, o + 0) == 7237123382698078062 && buf_u64(b, o + 5) == 32481138822115181) ? 1 : 0;
@@ -220,10 +220,10 @@ effect(mmap) fn pn_pr_2(b:int, o:int) -> int =
   (buf_u64(b, o + 0) == 28548151035193134) ? 1 : 0;
 /// Matches the fourth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_3(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 46 && pn_ub(b, o + 1) == 118 && pn_ub(b, o + 2) == 101 && pn_ub(b, o + 3) == 110 && pn_ub(b, o + 4) == 118 && pn_ub(b, o + 5) == 0) ? 1 : 0;
+  (buf_byte(b, o + 0) == 46 && buf_byte(b, o + 1) == 118 && buf_byte(b, o + 2) == 101 && buf_byte(b, o + 3) == 110 && buf_byte(b, o + 4) == 118 && buf_byte(b, o + 5) == 0) ? 1 : 0;
 /// Matches the fifth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_4(b:int, o:int) -> int =
-  (pn_ub(b, o + 0) == 118 && pn_ub(b, o + 1) == 101 && pn_ub(b, o + 2) == 110 && pn_ub(b, o + 3) == 118 && pn_ub(b, o + 4) == 0) ? 1 : 0;
+  (buf_byte(b, o + 0) == 118 && buf_byte(b, o + 1) == 101 && buf_byte(b, o + 2) == 110 && buf_byte(b, o + 3) == 118 && buf_byte(b, o + 4) == 0) ? 1 : 0;
 /// Matches the sixth pruned directory name skipped during DFS.
 effect(mmap) fn pn_pr_5(b:int, o:int) -> int =
   (buf_u64(b, o + 0) == 7521962882505924447 && buf_u64(b, o + 4) == 26845011935191395) ? 1 : 0;
@@ -259,7 +259,7 @@ effect(mmap) fn pn_norm_step(acc:int, _k:int, st:int) -> int =
   buf_u64(st, 48) != 0 ? acc : (
     let idx = buf_u64(st, 24) in
     let olen = buf_u64(st, 32) in
-    let c = pn_ub(buf_u64(st, 0), buf_u64(st, 8) + idx) in
+    let c = buf_byte(buf_u64(st, 0), buf_u64(st, 8) + idx) in
     (c == 0 || olen >= 250) ? (let _d = buf_set_u64(st, 48, 1) in acc + (_d & 0)) : (
       let al = pn_to_alnum_lower(c) in
       let _ni = buf_set_u64(st, 24, idx + 1) in
@@ -290,77 +290,77 @@ effect(mmap) fn pn_normalize(st:int, src:int, soff:int, nbuf:int) -> int =
   let _6 = buf_set_u64(st, 48, 0) in
   let _r = iterate(pn_norm_step, 255, 0 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0), st) in
   let raw_len = buf_u64(st, 32) in
-  let nlen = (raw_len > 0 && pn_ub(nbuf, raw_len - 1) == 45) ? (raw_len - 1) : raw_len in
-  let _z = pn_sb(nbuf, nlen, 0) in
+  let nlen = (raw_len > 0 && buf_byte(nbuf, raw_len - 1) == 45) ? (raw_len - 1) : raw_len in
+  let _z = buf_set_byte(nbuf, nlen, 0) in
   nlen + ((_r + _z) & 0);
 
 /// Returns 1 if a byte index sits at a token boundary.
 effect(mmap) fn pn_bnd(b:int, nlen:int, plen:int) -> int =
-  (nlen == plen || (nlen > plen && pn_ub(b, plen) == 45)) ? 1 : 0;
+  (nlen == plen || (nlen > plen && buf_byte(b, plen) == 45)) ? 1 : 0;
 
 /// Matches the forbidden office_manager namespace pattern.
 effect(mmap) fn pn_m_office_mgr(b:int, n:int) -> int =
-  (pn_ub(b, 0) == 111 && pn_ub(b, 1) == 102 && pn_ub(b, 2) == 102 && pn_ub(b, 3) == 105 &&
-   pn_ub(b, 4) == 99 && pn_ub(b, 5) == 101 && pn_ub(b, 6) == 45 && pn_ub(b, 7) == 109 &&
-   pn_ub(b, 8) == 97 && pn_ub(b, 9) == 110 && pn_ub(b, 10) == 97 && pn_ub(b, 11) == 103 &&
-   pn_ub(b, 12) == 101 && pn_ub(b, 13) == 114 &&
-   (pn_bnd(b, n, 14) == 1 || (n >= 15 && pn_ub(b, 14) == 115 && pn_bnd(b, n, 15) == 1))) ? 1 : 0;
+  (buf_byte(b, 0) == 111 && buf_byte(b, 1) == 102 && buf_byte(b, 2) == 102 && buf_byte(b, 3) == 105 &&
+   buf_byte(b, 4) == 99 && buf_byte(b, 5) == 101 && buf_byte(b, 6) == 45 && buf_byte(b, 7) == 109 &&
+   buf_byte(b, 8) == 97 && buf_byte(b, 9) == 110 && buf_byte(b, 10) == 97 && buf_byte(b, 11) == 103 &&
+   buf_byte(b, 12) == 101 && buf_byte(b, 13) == 114 &&
+   (pn_bnd(b, n, 14) == 1 || (n >= 15 && buf_byte(b, 14) == 115 && pn_bnd(b, n, 15) == 1))) ? 1 : 0;
 
 /// Matches the forbidden office_mail namespace pattern.
 effect(mmap) fn pn_m_office_mail(b:int, n:int) -> int =
-  (pn_ub(b, 0) == 111 && pn_ub(b, 1) == 102 && pn_ub(b, 2) == 102 && pn_ub(b, 3) == 105 &&
-   pn_ub(b, 4) == 99 && pn_ub(b, 5) == 101 && pn_ub(b, 6) == 45 && pn_ub(b, 7) == 109 &&
-   pn_ub(b, 8) == 97 && pn_ub(b, 9) == 105 && pn_ub(b, 10) == 108 && pn_bnd(b, n, 11) == 1) ? 1 : 0;
+  (buf_byte(b, 0) == 111 && buf_byte(b, 1) == 102 && buf_byte(b, 2) == 102 && buf_byte(b, 3) == 105 &&
+   buf_byte(b, 4) == 99 && buf_byte(b, 5) == 101 && buf_byte(b, 6) == 45 && buf_byte(b, 7) == 109 &&
+   buf_byte(b, 8) == 97 && buf_byte(b, 9) == 105 && buf_byte(b, 10) == 108 && pn_bnd(b, n, 11) == 1) ? 1 : 0;
 
 /// Matches the forbidden logistics_manager namespace pattern.
 effect(mmap) fn pn_m_logistics_mgr(b:int, n:int) -> int =
-  (pn_ub(b, 0) == 108 && pn_ub(b, 1) == 111 && pn_ub(b, 2) == 103 && pn_ub(b, 3) == 105 &&
-   pn_ub(b, 4) == 115 && pn_ub(b, 5) == 116 && pn_ub(b, 6) == 105 && pn_ub(b, 7) == 99 &&
-   pn_ub(b, 8) == 115 && pn_ub(b, 9) == 45 && pn_ub(b, 10) == 109 && pn_ub(b, 11) == 97 &&
-   pn_ub(b, 12) == 110 && pn_ub(b, 13) == 97 && pn_ub(b, 14) == 103 && pn_ub(b, 15) == 101 &&
-   pn_ub(b, 16) == 114 &&
-   (pn_bnd(b, n, 17) == 1 || (n >= 18 && pn_ub(b, 17) == 115 && pn_bnd(b, n, 18) == 1))) ? 1 : 0;
+  (buf_byte(b, 0) == 108 && buf_byte(b, 1) == 111 && buf_byte(b, 2) == 103 && buf_byte(b, 3) == 105 &&
+   buf_byte(b, 4) == 115 && buf_byte(b, 5) == 116 && buf_byte(b, 6) == 105 && buf_byte(b, 7) == 99 &&
+   buf_byte(b, 8) == 115 && buf_byte(b, 9) == 45 && buf_byte(b, 10) == 109 && buf_byte(b, 11) == 97 &&
+   buf_byte(b, 12) == 110 && buf_byte(b, 13) == 97 && buf_byte(b, 14) == 103 && buf_byte(b, 15) == 101 &&
+   buf_byte(b, 16) == 114 &&
+   (pn_bnd(b, n, 17) == 1 || (n >= 18 && buf_byte(b, 17) == 115 && pn_bnd(b, n, 18) == 1))) ? 1 : 0;
 
 /// Matches the forbidden sales_manager namespace pattern.
 effect(mmap) fn pn_m_sales_mgr(b:int, n:int) -> int =
-  (pn_ub(b, 0) == 115 && pn_ub(b, 1) == 97 && pn_ub(b, 2) == 108 && pn_ub(b, 3) == 101 &&
-   pn_ub(b, 4) == 115 && pn_ub(b, 5) == 45 && pn_ub(b, 6) == 109 && pn_ub(b, 7) == 97 &&
-   pn_ub(b, 8) == 110 && pn_ub(b, 9) == 97 && pn_ub(b, 10) == 103 && pn_ub(b, 11) == 101 &&
-   pn_ub(b, 12) == 114 &&
-   (pn_bnd(b, n, 13) == 1 || (n >= 14 && pn_ub(b, 13) == 115 && pn_bnd(b, n, 14) == 1))) ? 1 : 0;
+  (buf_byte(b, 0) == 115 && buf_byte(b, 1) == 97 && buf_byte(b, 2) == 108 && buf_byte(b, 3) == 101 &&
+   buf_byte(b, 4) == 115 && buf_byte(b, 5) == 45 && buf_byte(b, 6) == 109 && buf_byte(b, 7) == 97 &&
+   buf_byte(b, 8) == 110 && buf_byte(b, 9) == 97 && buf_byte(b, 10) == 103 && buf_byte(b, 11) == 101 &&
+   buf_byte(b, 12) == 114 &&
+   (pn_bnd(b, n, 13) == 1 || (n >= 14 && buf_byte(b, 13) == 115 && pn_bnd(b, n, 14) == 1))) ? 1 : 0;
 
 /// Matches the forbidden bank_account_manager namespace pattern.
 effect(mmap) fn pn_m_bank_account_mgr(b:int, n:int) -> int =
-  (pn_ub(b, 0) == 98 && pn_ub(b, 1) == 97 && pn_ub(b, 2) == 110 && pn_ub(b, 3) == 107 &&
-   pn_ub(b, 4) == 45 && pn_ub(b, 5) == 97 && pn_ub(b, 6) == 99 && pn_ub(b, 7) == 99 &&
-   pn_ub(b, 8) == 111 && pn_ub(b, 9) == 117 && pn_ub(b, 10) == 110 && pn_ub(b, 11) == 116 &&
-   pn_ub(b, 12) == 45 && pn_ub(b, 13) == 109 && pn_ub(b, 14) == 97 && pn_ub(b, 15) == 110 &&
-   pn_ub(b, 16) == 97 && pn_ub(b, 17) == 103 && pn_ub(b, 18) == 101 && pn_ub(b, 19) == 114 &&
+  (buf_byte(b, 0) == 98 && buf_byte(b, 1) == 97 && buf_byte(b, 2) == 110 && buf_byte(b, 3) == 107 &&
+   buf_byte(b, 4) == 45 && buf_byte(b, 5) == 97 && buf_byte(b, 6) == 99 && buf_byte(b, 7) == 99 &&
+   buf_byte(b, 8) == 111 && buf_byte(b, 9) == 117 && buf_byte(b, 10) == 110 && buf_byte(b, 11) == 116 &&
+   buf_byte(b, 12) == 45 && buf_byte(b, 13) == 109 && buf_byte(b, 14) == 97 && buf_byte(b, 15) == 110 &&
+   buf_byte(b, 16) == 97 && buf_byte(b, 17) == 103 && buf_byte(b, 18) == 101 && buf_byte(b, 19) == 114 &&
    pn_bnd(b, n, 20) == 1) ? 1 : 0;
 
 /// Matches the forbidden bank_credit_manager namespace pattern.
 effect(mmap) fn pn_m_bank_credit_mgr(b:int, n:int) -> int =
-  (pn_ub(b, 0) == 98 && pn_ub(b, 1) == 97 && pn_ub(b, 2) == 110 && pn_ub(b, 3) == 107 &&
-   pn_ub(b, 4) == 45 && pn_ub(b, 5) == 99 && pn_ub(b, 6) == 114 && pn_ub(b, 7) == 101 &&
-   pn_ub(b, 8) == 100 && pn_ub(b, 9) == 105 && pn_ub(b, 10) == 116 && pn_ub(b, 11) == 45 &&
-   pn_ub(b, 12) == 109 && pn_ub(b, 13) == 97 && pn_ub(b, 14) == 110 && pn_ub(b, 15) == 97 &&
-   pn_ub(b, 16) == 103 && pn_ub(b, 17) == 101 && pn_ub(b, 18) == 114 && pn_bnd(b, n, 19) == 1) ? 1 : 0;
+  (buf_byte(b, 0) == 98 && buf_byte(b, 1) == 97 && buf_byte(b, 2) == 110 && buf_byte(b, 3) == 107 &&
+   buf_byte(b, 4) == 45 && buf_byte(b, 5) == 99 && buf_byte(b, 6) == 114 && buf_byte(b, 7) == 101 &&
+   buf_byte(b, 8) == 100 && buf_byte(b, 9) == 105 && buf_byte(b, 10) == 116 && buf_byte(b, 11) == 45 &&
+   buf_byte(b, 12) == 109 && buf_byte(b, 13) == 97 && buf_byte(b, 14) == 110 && buf_byte(b, 15) == 97 &&
+   buf_byte(b, 16) == 103 && buf_byte(b, 17) == 101 && buf_byte(b, 18) == 114 && pn_bnd(b, n, 19) == 1) ? 1 : 0;
 
 /// Matches the forbidden banking_managers namespace pattern.
 effect(mmap) fn pn_m_banking_mgrs(b:int, n:int) -> int =
-  (pn_ub(b, 0) == 98 && pn_ub(b, 1) == 97 && pn_ub(b, 2) == 110 && pn_ub(b, 3) == 107 &&
-   pn_ub(b, 4) == 105 && pn_ub(b, 5) == 110 && pn_ub(b, 6) == 103 && pn_ub(b, 7) == 45 &&
-   pn_ub(b, 8) == 109 && pn_ub(b, 9) == 97 && pn_ub(b, 10) == 110 && pn_ub(b, 11) == 97 &&
-   pn_ub(b, 12) == 103 && pn_ub(b, 13) == 101 && pn_ub(b, 14) == 114 && pn_ub(b, 15) == 115 &&
+  (buf_byte(b, 0) == 98 && buf_byte(b, 1) == 97 && buf_byte(b, 2) == 110 && buf_byte(b, 3) == 107 &&
+   buf_byte(b, 4) == 105 && buf_byte(b, 5) == 110 && buf_byte(b, 6) == 103 && buf_byte(b, 7) == 45 &&
+   buf_byte(b, 8) == 109 && buf_byte(b, 9) == 97 && buf_byte(b, 10) == 110 && buf_byte(b, 11) == 97 &&
+   buf_byte(b, 12) == 103 && buf_byte(b, 13) == 101 && buf_byte(b, 14) == 114 && buf_byte(b, 15) == 115 &&
    pn_bnd(b, n, 16) == 1) ? 1 : 0;
 
 /// Matches the forbidden executive_manager namespace pattern.
 effect(mmap) fn pn_m_exec_mgr(b:int, n:int) -> int =
-  (pn_ub(b, 0) == 101 && pn_ub(b, 1) == 120 && pn_ub(b, 2) == 101 && pn_ub(b, 3) == 99 &&
-   pn_ub(b, 4) == 117 && pn_ub(b, 5) == 116 && pn_ub(b, 6) == 105 && pn_ub(b, 7) == 118 &&
-   pn_ub(b, 8) == 101 && pn_ub(b, 9) == 45 && pn_ub(b, 10) == 109 && pn_ub(b, 11) == 97 &&
-   pn_ub(b, 12) == 110 && pn_ub(b, 13) == 97 && pn_ub(b, 14) == 103 && pn_ub(b, 15) == 101 &&
-   pn_ub(b, 16) == 114 && pn_bnd(b, n, 17) == 1) ? 1 : 0;
+  (buf_byte(b, 0) == 101 && buf_byte(b, 1) == 120 && buf_byte(b, 2) == 101 && buf_byte(b, 3) == 99 &&
+   buf_byte(b, 4) == 117 && buf_byte(b, 5) == 116 && buf_byte(b, 6) == 105 && buf_byte(b, 7) == 118 &&
+   buf_byte(b, 8) == 101 && buf_byte(b, 9) == 45 && buf_byte(b, 10) == 109 && buf_byte(b, 11) == 97 &&
+   buf_byte(b, 12) == 110 && buf_byte(b, 13) == 97 && buf_byte(b, 14) == 103 && buf_byte(b, 15) == 101 &&
+   buf_byte(b, 16) == 114 && pn_bnd(b, n, 17) == 1) ? 1 : 0;
 
 /// Returns 1 if the normalized name matches any forbidden manager namespace.
 effect(mmap) fn pn_is_forbidden(b:int, n:int) -> int =
@@ -379,7 +379,7 @@ effect(mmap) fn pn_copy_step(acc:int, _k:int, st:int) -> int =
   buf_u64(st, 288) != 0 ? acc : (
     let pos = buf_u64(st, 280) in
     let lim = buf_u64(st, 272) in
-    let c = pn_ub(buf_u64(st, 256), pos) in
+    let c = buf_byte(buf_u64(st, 256), pos) in
     (c == 0 || pos >= lim) ? (
       let _z = pn_sb(buf_u64(st, 264), pos, 0) in
       let _d = buf_set_u64(st, 288, 1) in
@@ -406,7 +406,7 @@ effect(mmap) fn pn_app_step(acc:int, _k:int, st:int) -> int =
   buf_u64(st, 288) != 0 ? acc : (
     let pos = buf_u64(st, 280) in
     let dst_off = buf_u64(st, 264) + pos in
-    let c = pn_ub(buf_u64(st, 256), pos) in
+    let c = buf_byte(buf_u64(st, 256), pos) in
     c == 0 ? (
       let _d = buf_set_u64(st, 288, 1) in
       acc + (_d & 0)
@@ -434,7 +434,7 @@ effect(mmap) fn pn_app_cstr(st:int, dst:int, off:int, cap:int, src:int) -> int =
   let fl = buf_u64(st, 288) in
   let noff = off + buf_u64(st, 280) in
   fl == 2 ? (0 - 1) : (
-    let _z = pn_sb(dst, noff, 0) in
+    let _z = buf_set_byte(dst, noff, 0) in
     noff + ((_r + _z) & 0)
   );
 
@@ -455,7 +455,7 @@ effect(mmap) fn pn_fmt_copy_rev(acc:int, _k:int, st:int) -> int =
   let i = buf_u64(st, 280) in
   let len = buf_u64(st, 272) in
   i >= len ? acc : (
-    let b = pn_ub(st + 512, len - 1 - i) in
+    let b = buf_byte(st + 512, len - 1 - i) in
     let _w = pn_sb(buf_u64(st, 256), buf_u64(st, 264) + i, b) in
     let _p = buf_set_u64(st, 280, i + 1) in
     acc + ((_w + _p) & 0)
@@ -464,7 +464,7 @@ effect(mmap) fn pn_fmt_copy_rev(acc:int, _k:int, st:int) -> int =
 /// Formats an unsigned 64-bit integer as decimal ASCII.
 effect(mmap) fn pn_fmt_u64(st:int, dst:int, off:int, v:int) -> int =
   v == 0 ? (
-    let _w = pn_sb(dst, off, 48) in
+    let _w = buf_set_byte(dst, off, 48) in
     off + 1 + (_w & 0)
   ) : (
     let tmp = st + 512 in
@@ -484,8 +484,8 @@ effect(mmap) fn pn_fmt_u64(st:int, dst:int, off:int, v:int) -> int =
 /// Joins a parent directory path and child entry name with '/'.
 effect(mmap) fn pn_join_path(st:int, pbuf:int, plen:int, dbuf:int, noff:int, cbuf:int) -> int =
   let _0 = pn_copy_cstr(st, pbuf, cbuf, 490) in
-  let o1 = (plen > 0 && pn_ub(cbuf, plen - 1) == 47) ? plen : (
-    let _s = pn_sb(cbuf, plen, 47) in
+  let o1 = (plen > 0 && buf_byte(cbuf, plen - 1) == 47) ? plen : (
+    let _s = buf_set_byte(cbuf, plen, 47) in
     plen + 1 + (_s & 0)
   ) in
   let o2 = pn_app_cstr(st, cbuf, o1, 500, dbuf + noff) in
@@ -525,7 +525,7 @@ effect(openat, write, close, mmap) fn pn_write_state_atomic(st:int, obuf:int, ol
   let sp = buf_u64(st, 168) in
   let sl = pn_copy_cstr(st, sp, tbuf, 3900) in
   let tl = pn_app_gstmp(tbuf, sl) in
-  let _z = pn_sb(tbuf, tl, 0) in
+  let _z = buf_set_byte(tbuf, tl, 0) in
   let _u0 = sys_unlink(tbuf) in
   let fd = sys_openat(0 - 100, tbuf, 655553, 420) in
   fd < 0 ? ((0 - 1) + ((_z + _u0) & 0)) : (
@@ -547,12 +547,12 @@ effect(openat, write, close, mmap) fn pn_write_state_atomic(st:int, obuf:int, ol
 
 /// Appends '/.git' to a directory path buffer.
 effect(mmap) fn pn_app_dotgit(b:int, o:int) -> int =
-  let _b0 = pn_sb(b, o + 0, 47) in
-  let _b1 = pn_sb(b, o + 1, 46) in
-  let _b2 = pn_sb(b, o + 2, 103) in
-  let _b3 = pn_sb(b, o + 3, 105) in
-  let _b4 = pn_sb(b, o + 4, 116) in
-  let _b5 = pn_sb(b, o + 5, 0) in
+  let _b0 = buf_set_byte(b, o + 0, 47) in
+  let _b1 = buf_set_byte(b, o + 1, 46) in
+  let _b2 = buf_set_byte(b, o + 2, 103) in
+  let _b3 = buf_set_byte(b, o + 3, 105) in
+  let _b4 = buf_set_byte(b, o + 4, 116) in
+  let _b5 = buf_set_byte(b, o + 5, 0) in
   o + 5 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5) & 0);
 
 // Returns 1 if <path>/.git is a regular file or directory (atomic git worktree/repo boundary).
@@ -575,9 +575,9 @@ effect(openat, mmap) fn pn_dent_step(acc:int, _k:int, st:int) -> int =
     let nbytes = buf_u64(st, 104) in
     pos >= nbytes ? 0 : (
       let dbuf = buf_u64(st, 96) in
-      let reclen = pn_ub(dbuf, pos + 16) + (pn_ub(dbuf, pos + 17) * 256) in
+      let reclen = buf_byte(dbuf, pos + 16) + (buf_byte(dbuf, pos + 17) * 256) in
       reclen < 20 ? (let _e = buf_set_u64(st, 240, 2) in 2 + (_e & 0)) : (
-        let dtype = pn_ub(dbuf, pos + 18) in
+        let dtype = buf_byte(dbuf, pos + 18) in
         let noff = pos + 19 in
         let _p = buf_set_u64(st, 112, pos + reclen) in
         pn_is_dot_or_dotdot(dbuf, noff) == 1 ? (0 + (_p & 0)) : (
@@ -718,13 +718,13 @@ effect(openat, read, close, mmap, write, exit_group) fn pn_run(st:int) -> int =
 /// Runs the built-in namespace classification and normalization self-tests.
 effect(mmap, write, exit_group) fn pn_selftest(st:int, dbuf:int, nbuf:int) -> int =
   let _0 = buf_set_u64(dbuf, 0, 7011365144113209683) in
-  let _8 = pn_sb(dbuf, 8, 110) in
-  let _9 = pn_sb(dbuf, 9, 97) in
-  let _a = pn_sb(dbuf, 10, 103) in
-  let _b = pn_sb(dbuf, 11, 101) in
-  let _c = pn_sb(dbuf, 12, 114) in
-  let _d = pn_sb(dbuf, 13, 115) in
-  let _e = pn_sb(dbuf, 14, 0) in
+  let _8 = buf_set_byte(dbuf, 8, 110) in
+  let _9 = buf_set_byte(dbuf, 9, 97) in
+  let _a = buf_set_byte(dbuf, 10, 103) in
+  let _b = buf_set_byte(dbuf, 11, 101) in
+  let _c = buf_set_byte(dbuf, 12, 114) in
+  let _d = buf_set_byte(dbuf, 13, 115) in
+  let _e = buf_set_byte(dbuf, 14, 0) in
   let l1 = pn_normalize(st, dbuf, 0 + ((_0 + _8 + _9 + _a + _b + _c + _d + _e) & 0), nbuf) in
   let t1 = pn_is_forbidden(nbuf, l1) in
   let _g0 = buf_set_u64(dbuf, 0, 28539402215846759) in
@@ -762,7 +762,7 @@ effect(mmap) fn pn_parse_step(acc:int, _k:int, st:int) -> int =
     pn_is_state_flag(arg) == 1 ? (
       idx + 1 >= argc ? (let _e = buf_set_u64(st, 384, 1) in acc + (_e & 0)) : (
         let val = cli_argv_ptr(idx + 1) in
-        pn_ub(val, 0) == 0 ? (let _e = buf_set_u64(st, 384, 1) in acc + (_e & 0)) : (
+        buf_byte(val, 0) == 0 ? (let _e = buf_set_u64(st, 384, 1) in acc + (_e & 0)) : (
           let _sp = buf_set_u64(st, 168, val) in
           let _ss = buf_set_u64(st, 368, 1) in
           let _i = buf_set_u64(st, 344, idx + 2) in
@@ -770,7 +770,7 @@ effect(mmap) fn pn_parse_step(acc:int, _k:int, st:int) -> int =
         )
       )
     ) :
-    pn_ub(arg, 0) == 45 ? (
+    buf_byte(arg, 0) == 45 ? (
       let _e = buf_set_u64(st, 384, 1) in acc + (_e & 0)
     ) : (
       buf_u64(st, 376) == 1 ? (

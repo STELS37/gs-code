@@ -47,14 +47,14 @@ effect(mmap) fn ud_put(p:int, i:int, b:int) -> int =
 // Store 8-bit ASCII byte helper
 /// Reads a 64-bit unsigned integer from the buffer in little-endian.
 effect(mmap) fn ud_get_u64(p:int, off:int) -> int =
-  (ud_cb(p, off + 0)) |
-  (ud_cb(p, off + 1) << 8) |
-  (ud_cb(p, off + 2) << 16) |
-  (ud_cb(p, off + 3) << 24) |
-  (ud_cb(p, off + 4) << 32) |
-  (ud_cb(p, off + 5) << 40) |
-  (ud_cb(p, off + 6) << 48) |
-  (ud_cb(p, off + 7) << 56);
+  (buf_byte(p, off + 0)) |
+  (buf_byte(p, off + 1) << 8) |
+  (buf_byte(p, off + 2) << 16) |
+  (buf_byte(p, off + 3) << 24) |
+  (buf_byte(p, off + 4) << 32) |
+  (buf_byte(p, off + 5) << 40) |
+  (buf_byte(p, off + 6) << 48) |
+  (buf_byte(p, off + 7) << 56);
 
 /// Appends a single raw byte to the output buffer.
 effect(mmap, write) fn ud_emit_b(p:int, n:int) -> int =
@@ -80,7 +80,7 @@ effect(mmap) fn ud_match_str_step(acc:int, i:int, ctx:int) -> int =
    let o1 = ud_get_u64(ctx, 8) in
    let p2 = ud_get_u64(ctx, 16) in
    let o2 = ud_get_u64(ctx, 24) in
-   ud_cb(p1, o1 + i) == ud_cb(p2, o2 + i) ? 1 : 0);
+   buf_byte(p1, o1 + i) == buf_byte(p2, o2 + i) ? 1 : 0);
 
 /// Returns 1 if two memory slices of length n are equal.
 effect(mmap) fn ud_mem_eq(p1:int, o1:int, p2:int, o2:int, n:int, ctx:int) -> int =
@@ -94,13 +94,13 @@ effect(mmap) fn ud_mem_eq(p1:int, o1:int, p2:int, o2:int, n:int, ctx:int) -> int
 // Returns 1 if buf[off..off+len] == "yes" or "true"
 /// Checks whether a token slice represents boolean true.
 effect(mmap) fn ud_is_true_tok(p:int, o:int, n:int) -> int =
-  (n == 3 && ud_cb(p, o) == 121 && ud_cb(p, o + 1) == 101 && ud_cb(p, o + 2) == 115) ? 1 :
-  ((n == 4 && ud_cb(p, o) == 116 && ud_cb(p, o + 1) == 114 && ud_cb(p, o + 2) == 117 && ud_cb(p, o + 3) == 101) ? 1 : 0);
+  (n == 3 && buf_byte(p, o) == 121 && buf_byte(p, o + 1) == 101 && buf_byte(p, o + 2) == 115) ? 1 :
+  ((n == 4 && buf_byte(p, o) == 116 && buf_byte(p, o + 1) == 114 && buf_byte(p, o + 2) == 117 && buf_byte(p, o + 3) == 101) ? 1 : 0);
 
 /// Checks whether a token slice represents boolean false.
 effect(mmap) fn ud_is_false_tok(p:int, o:int, n:int) -> int =
-  (n == 2 && ud_cb(p, o) == 110 && ud_cb(p, o + 1) == 111) ? 1 :
-  ((n == 5 && ud_cb(p, o) == 102 && ud_cb(p, o + 1) == 97 && ud_cb(p, o + 2) == 108 && ud_cb(p, o + 3) == 115 && ud_cb(p, o + 4) == 101) ? 1 : 0);
+  (n == 2 && buf_byte(p, o) == 110 && buf_byte(p, o + 1) == 111) ? 1 :
+  ((n == 5 && buf_byte(p, o) == 102 && buf_byte(p, o + 1) == 97 && buf_byte(p, o + 2) == 108 && buf_byte(p, o + 3) == 115 && buf_byte(p, o + 4) == 101) ? 1 : 0);
 
 // Match key name against canonical IDs 0..7
 // 0: ExecStartPre (12)
@@ -114,21 +114,21 @@ effect(mmap) fn ud_is_false_tok(p:int, o:int, n:int) -> int =
 /// Maps a recognized systemd unit key name to its numeric ID.
 effect(mmap) fn ud_key_id(p:int, o:int, n:int) -> int =
   (n == 12 && buf_u64(p,o)==8241996694563420229 &&
-   ud_cb(p, o + 8) == 116 && ud_cb(p, o + 9) == 80 && ud_cb(p, o + 10) == 114 && ud_cb(p, o + 11) == 101) ? 0 :
+   buf_byte(p, o + 8) == 116 && buf_byte(p, o + 9) == 80 && buf_byte(p, o + 10) == 114 && buf_byte(p, o + 11) == 101) ? 0 :
   ((n == 9 && buf_u64(p,o)==8241996694563420229 &&
-    ud_cb(p, o + 8) == 116) ? 1 :
+    buf_byte(p, o + 8) == 116) ? 1 :
   ((n == 13 && buf_u64(p,o)==6013540689842762320 &&
-    ud_cb(p, o + 8) == 121 && ud_cb(p, o + 9) == 115 && ud_cb(p, o + 10) == 116 && ud_cb(p, o + 11) == 101 &&
-    ud_cb(p, o + 12) == 109) ? 2 :
+    buf_byte(p, o + 8) == 121 && buf_byte(p, o + 9) == 115 && buf_byte(p, o + 10) == 116 && buf_byte(p, o + 11) == 101 &&
+    buf_byte(p, o + 12) == 109) ? 2 :
   ((n == 11 && buf_u64(p,o)==5220907155425555024 &&
-    ud_cb(p, o + 8) == 111 && ud_cb(p, o + 9) == 109 && ud_cb(p, o + 10) == 101) ? 3 :
+    buf_byte(p, o + 8) == 111 && buf_byte(p, o + 9) == 109 && buf_byte(p, o + 10) == 101) ? 3 :
   ((n == 14 && buf_u64(p,o)==8388361500626085202 &&
-    ud_cb(p, o + 8) == 101 && ud_cb(p, o + 9) == 80 && ud_cb(p, o + 10) == 97 && ud_cb(p, o + 11) == 116 &&
-    ud_cb(p, o + 12) == 104 && ud_cb(p, o + 13) == 115) ? 4 :
+    buf_byte(p, o + 8) == 101 && buf_byte(p, o + 9) == 80 && buf_byte(p, o + 10) == 97 && buf_byte(p, o + 11) == 116 &&
+    buf_byte(p, o + 12) == 104 && buf_byte(p, o + 13) == 115) ? 4 :
   ((n == 11 && buf_u64(p,o)==5066354367707048268 &&
-    ud_cb(p, o + 8) == 73 && ud_cb(p, o + 9) == 76 && ud_cb(p, o + 10) == 69) ? 5 :
+    buf_byte(p, o + 8) == 73 && buf_byte(p, o + 9) == 76 && buf_byte(p, o + 10) == 69) ? 5 :
   ((n == 9 && buf_u64(p,o)==7011393727288403277 &&
-    ud_cb(p, o + 8) == 120) ? 6 :
+    buf_byte(p, o + 8) == 120) ? 6 :
   ((n == 24 && buf_u64(p,o)==4928465666919265618 &&
     buf_u64(p,o+8)==8751179571608777321 &&
     buf_u64(p,o+16)==7311156825135870544) ? 7 :
@@ -141,9 +141,9 @@ effect(mmap) fn ud_find_argv_step(found:int, i:int, ctx:int) -> int =
   (let p = ud_get_u64(ctx, 0) in
    let base = ud_get_u64(ctx, 8) in
    let o = base + i in
-   (ud_cb(p, o) == 97 && ud_cb(p, o + 1) == 114 && ud_cb(p, o + 2) == 103 &&
-    ud_cb(p, o + 3) == 118 && ud_cb(p, o + 4) == 91 && ud_cb(p, o + 5) == 93 &&
-    ud_cb(p, o + 6) == 61) ? (o + 7) : (0 - 1));
+   (buf_byte(p, o) == 97 && buf_byte(p, o + 1) == 114 && buf_byte(p, o + 2) == 103 &&
+    buf_byte(p, o + 3) == 118 && buf_byte(p, o + 4) == 91 && buf_byte(p, o + 5) == 93 &&
+    buf_byte(p, o + 6) == 61) ? (o + 7) : (0 - 1));
 
 /// Scans one byte looking for a semicolon delimiter.
 effect(mmap) fn ud_find_semi_step(found:int, i:int, ctx:int) -> int =
@@ -151,21 +151,21 @@ effect(mmap) fn ud_find_semi_step(found:int, i:int, ctx:int) -> int =
   (let p = ud_get_u64(ctx, 0) in
    let base = ud_get_u64(ctx, 8) in
    let o = base + i in
-   ud_cb(p, o) == 59 ? o : (0 - 1));
+   buf_byte(p, o) == 59 ? o : (0 - 1));
 
 // Trim leading ws: returns new offset
 /// Advances start index past leading whitespace.
 effect(mmap) fn ud_ltrim_step(pos:int, i:int, ctx:int) -> int =
   let p = ud_get_u64(ctx, 0) in
   let lim = ud_get_u64(ctx, 8) in
-  pos < lim && ud_is_ws(ud_cb(p, pos)) == 1 ? (pos + 1) : pos;
+  pos < lim && ud_is_ws(buf_byte(p, pos)) == 1 ? (pos + 1) : pos;
 
 // Trim trailing ws: returns new end
 /// Retreats end index past trailing whitespace.
 effect(mmap) fn ud_rtrim_step(ep:int, i:int, ctx:int) -> int =
   let p = ud_get_u64(ctx, 0) in
   let lo = ud_get_u64(ctx, 8) in
-  ep > lo && ud_is_ws(ud_cb(p, ep - 1)) == 1 ? (ep - 1) : ep;
+  ep > lo && ud_is_ws(buf_byte(p, ep - 1)) == 1 ? (ep - 1) : ep;
 
 // Normalize value slice [s..e) into table slot: writes (off, len) into slot table (16B per key).
 // Handles `{ ... argv[]=CMD ; ... }` for ExecStart / ExecStartPre.
@@ -178,7 +178,7 @@ effect(mmap) fn ud_store_val(buf:int, s0:int, e0:int, tbl:int, kid:int, ctx:int)
   let e1 = (e0 > s1) ? iterate(ud_rtrim_step, e0 - s1, e0, ctx + (_c & 0)) : s1 in
   let len1 = e1 - s1 in
   // Check braced systemd format for ExecStartPre (0) or ExecStart (1)
-  let braced = ((kid == 0 || kid == 1) && len1 > 8 && ud_cb(buf, s1) == 123) ? 1 : 0 in
+  let braced = ((kid == 0 || kid == 1) && len1 > 8 && buf_byte(buf, s1) == 123) ? 1 : 0 in
   let _d = buf_set_u64(ctx, 8, s1) in
   let ap = (braced == 1 && len1 > 7) ? iterate(ud_find_argv_step, len1 - 7, 0 - 1, ctx + (_d & 0)) : (0 - 1) in
   let s2 = ap >= 0 ? ap : s1 in
@@ -200,13 +200,13 @@ effect(mmap) fn ud_find_eq_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found :
   (let p = ud_get_u64(ctx, 0) in
    let base = ud_get_u64(ctx, 8) in
-   ud_cb(p, base + i) == 61 ? (base + i) : (0 - 1));
+   buf_byte(p, base + i) == 61 ? (base + i) : (0 - 1));
 
 /// Parses one systemd unit key=value line into the table.
 effect(mmap) fn ud_parse_line(buf:int, ls:int, le:int, tbl:int, ctx:int) -> int =
   let len = le - ls in
   len <= 1 ? 0 :
-  (let fc = ud_cb(buf, ls) in
+  (let fc = buf_byte(buf, ls) in
    (fc == 35 || fc == 59 || fc == 91) ? 0 :
    (let _0 = buf_set_u64(ctx, 0, buf) in
     let _1 = buf_set_u64(ctx, 8, ls) in
@@ -223,7 +223,7 @@ effect(mmap) fn ud_find_nl_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found :
   (let p = ud_get_u64(ctx, 0) in
    let base = ud_get_u64(ctx, 8) in
-   ud_cb(p, base + i) == 10 ? (base + i) : (0 - 1));
+   buf_byte(p, base + i) == 10 ? (base + i) : (0 - 1));
 
 /// Parses one line slice from the unit file buffer.
 effect(mmap) fn ud_parse_step(acc:int, i:int, ctx:int) -> int =
@@ -345,11 +345,11 @@ effect(mmap, write) fn ud_emit_st_pass(tmp:int) -> int =
 /// Checks whether a CLI argument matches --policy.
 effect(mmap) fn ud_is_policy_flag(p:int) -> int =
   (p != 0 &&
-   ud_cb(p, 0) == 45 && ud_cb(p, 1) == 45 &&
-   ud_cb(p, 2) == 112 && ud_cb(p, 3) == 111 &&
-   ud_cb(p, 4) == 108 && ud_cb(p, 5) == 105 &&
-   ud_cb(p, 6) == 99 && ud_cb(p, 7) == 121 &&
-   ud_cb(p, 8) == 0) ? 1 : 0;
+   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
+   buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 &&
+   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 105 &&
+   buf_byte(p, 6) == 99 && buf_byte(p, 7) == 121 &&
+   buf_byte(p, 8) == 0) ? 1 : 0;
 
 /// Formats and appends an unsigned 64-bit integer in decimal.
 effect(mmap, write) fn ud_emit_u64_dec(tmp:int, v:int) -> int =
@@ -382,7 +382,7 @@ effect(mmap, write) fn ud_emit_policy_ok(tmp:int, rows:int) -> int =
 effect(mmap) fn ud_cnt_tabs_step(acc:int, i:int, ctx:int) -> int =
   let p = ud_get_u64(ctx, 0) in
   let o = ud_get_u64(ctx, 8) in
-  ud_cb(p, o + i) == 9 ? (acc + 1) : acc;
+  buf_byte(p, o + i) == 9 ? (acc + 1) : acc;
 
 /// Validates one TSV line in the unit drift policy file.
 effect(mmap) fn ud_policy_line_step(acc:int, i:int, ctx:int) -> int =
@@ -399,7 +399,7 @@ effect(mmap) fn ud_policy_line_step(acc:int, i:int, ctx:int) -> int =
     let len = le - pos in
     let npos = nl >= 0 ? (nl + 1) : tot in
     let _u = buf_set_u64(ctx, 16, npos) in
-    (len == 0 || (len == 1 && ud_cb(p, pos) == 13) || ud_cb(p, pos) == 35) ? (acc + (_u & 0)) :
+    (len == 0 || (len == 1 && buf_byte(p, pos) == 13) || buf_byte(p, pos) == 35) ? (acc + (_u & 0)) :
     (let nt = iterate(ud_cnt_tabs_step, len, 0, sctx + ((_a + _b) & 0)) in
      nt == 6 ? (acc + 1 + (_u & 0)) : (0 - 1))));
 
@@ -459,12 +459,12 @@ effect(mmap, write) fn ud_compare(b1:int, n1:int, b2:int, n2:int, mem:int, silen
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn ud_is_selftest(p:int) -> int =
   (p != 0 &&
-   ud_cb(p, 0) == 45 && ud_cb(p, 1) == 45 &&
-   ud_cb(p, 2) == 115 && ud_cb(p, 3) == 101 &&
-   ud_cb(p, 4) == 108 && ud_cb(p, 5) == 102 &&
-   ud_cb(p, 6) == 116 && ud_cb(p, 7) == 101 &&
-   ud_cb(p, 8) == 115 && ud_cb(p, 9) == 116 &&
-   ud_cb(p, 10) == 0) ? 1 : 0;
+   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 &&
+   buf_byte(p, 2) == 115 && buf_byte(p, 3) == 101 &&
+   buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 &&
+   buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 &&
+   buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 &&
+   buf_byte(p, 10) == 0) ? 1 : 0;
 
 // Helper to write short ASCII bytes into buffer for selftest
 /// Writes the baseline fixture buffer for unit drift self-tests.
@@ -540,22 +540,22 @@ effect(mmap, write) fn ud_run_selftest(mem:int) -> int =
 
 /// Returns 1 if NUL-terminated string p equals "--swap-monitor".
 effect(mmap) fn sm_is_swap_monitor_flag(p:int) -> int =
-  (ud_cb(p,0)==45 && ud_cb(p,1)==45 && ud_cb(p,2)==115 && ud_cb(p,3)==119 &&
-   ud_cb(p,4)==97 && ud_cb(p,5)==112 && ud_cb(p,6)==45 && ud_cb(p,7)==109 &&
-   ud_cb(p,8)==111 && ud_cb(p,9)==110 && ud_cb(p,10)==105 && ud_cb(p,11)==116 &&
-   ud_cb(p,12)==111 && ud_cb(p,13)==114 && ud_cb(p,14)==0) ? 1 : 0;
+  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==119 &&
+   buf_byte(p,4)==97 && buf_byte(p,5)==112 && buf_byte(p,6)==45 && buf_byte(p,7)==109 &&
+   buf_byte(p,8)==111 && buf_byte(p,9)==110 && buf_byte(p,10)==105 && buf_byte(p,11)==116 &&
+   buf_byte(p,12)==111 && buf_byte(p,13)==114 && buf_byte(p,14)==0) ? 1 : 0;
 
 /// Returns 1 if NUL-terminated string p equals "--dry-run".
 effect(mmap) fn sm_is_dry_run_flag(p:int) -> int =
-  (ud_cb(p,0)==45 && ud_cb(p,1)==45 && ud_cb(p,2)==100 && ud_cb(p,3)==114 &&
-   ud_cb(p,4)==121 && ud_cb(p,5)==45 && ud_cb(p,6)==114 && ud_cb(p,7)==117 &&
-   ud_cb(p,8)==110 && ud_cb(p,9)==0) ? 1 : 0;
+  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==100 && buf_byte(p,3)==114 &&
+   buf_byte(p,4)==121 && buf_byte(p,5)==45 && buf_byte(p,6)==114 && buf_byte(p,7)==117 &&
+   buf_byte(p,8)==110 && buf_byte(p,9)==0) ? 1 : 0;
 
 /// Returns 1 if NUL-terminated string p equals "--meminfo".
 effect(mmap) fn sm_is_meminfo_flag(p:int) -> int =
-  (ud_cb(p,0)==45 && ud_cb(p,1)==45 && ud_cb(p,2)==109 && ud_cb(p,3)==101 &&
-   ud_cb(p,4)==109 && ud_cb(p,5)==105 && ud_cb(p,6)==110 && ud_cb(p,7)==102 &&
-   ud_cb(p,8)==111 && ud_cb(p,9)==0) ? 1 : 0;
+  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==109 && buf_byte(p,3)==101 &&
+   buf_byte(p,4)==109 && buf_byte(p,5)==105 && buf_byte(p,6)==110 && buf_byte(p,7)==102 &&
+   buf_byte(p,8)==111 && buf_byte(p,9)==0) ? 1 : 0;
 
 /// Writes "/proc/meminfo\0" into dst.
 effect(mmap) fn sm_wr_proc_meminfo(dst:int) -> int =
@@ -567,30 +567,30 @@ effect(mmap) fn sm_wr_proc_meminfo(dst:int) -> int =
 /// Checks if line at buf[o..n) starts with "SwapTotal:".
 effect(mmap) fn sm_at_swap_total(buf:int, o:int, n:int) -> int =
   (o + 10 <= n &&
-   ud_cb(buf,o+0)==83 && ud_cb(buf,o+1)==119 && ud_cb(buf,o+2)==97 && ud_cb(buf,o+3)==112 &&
-   ud_cb(buf,o+4)==84 && ud_cb(buf,o+5)==111 && ud_cb(buf,o+6)==116 && ud_cb(buf,o+7)==97 &&
-   ud_cb(buf,o+8)==108 && ud_cb(buf,o+9)==58) ? 1 : 0;
+   buf_byte(buf,o+0)==83 && buf_byte(buf,o+1)==119 && buf_byte(buf,o+2)==97 && buf_byte(buf,o+3)==112 &&
+   buf_byte(buf,o+4)==84 && buf_byte(buf,o+5)==111 && buf_byte(buf,o+6)==116 && buf_byte(buf,o+7)==97 &&
+   buf_byte(buf,o+8)==108 && buf_byte(buf,o+9)==58) ? 1 : 0;
 
 /// Checks if line at buf[o..n) starts with "SwapFree:".
 effect(mmap) fn sm_at_swap_free(buf:int, o:int, n:int) -> int =
   (o + 9 <= n &&
-   ud_cb(buf,o+0)==83 && ud_cb(buf,o+1)==119 && ud_cb(buf,o+2)==97 && ud_cb(buf,o+3)==112 &&
-   ud_cb(buf,o+4)==70 && ud_cb(buf,o+5)==114 && ud_cb(buf,o+6)==101 && ud_cb(buf,o+7)==101 &&
-   ud_cb(buf,o+8)==58) ? 1 : 0;
+   buf_byte(buf,o+0)==83 && buf_byte(buf,o+1)==119 && buf_byte(buf,o+2)==97 && buf_byte(buf,o+3)==112 &&
+   buf_byte(buf,o+4)==70 && buf_byte(buf,o+5)==114 && buf_byte(buf,o+6)==101 && buf_byte(buf,o+7)==101 &&
+   buf_byte(buf,o+8)==58) ? 1 : 0;
 
 /// Checks if line at buf[o..n) starts with "MemAvailable:".
 effect(mmap) fn sm_at_mem_avail(buf:int, o:int, n:int) -> int =
   (o + 13 <= n &&
-   ud_cb(buf,o+0)==77 && ud_cb(buf,o+1)==101 && ud_cb(buf,o+2)==109 && ud_cb(buf,o+3)==65 &&
-   ud_cb(buf,o+4)==118 && ud_cb(buf,o+5)==97 && ud_cb(buf,o+6)==105 && ud_cb(buf,o+7)==108 &&
-   ud_cb(buf,o+8)==97 && ud_cb(buf,o+9)==98 && ud_cb(buf,o+10)==108 && ud_cb(buf,o+11)==101 &&
-   ud_cb(buf,o+12)==58) ? 1 : 0;
+   buf_byte(buf,o+0)==77 && buf_byte(buf,o+1)==101 && buf_byte(buf,o+2)==109 && buf_byte(buf,o+3)==65 &&
+   buf_byte(buf,o+4)==118 && buf_byte(buf,o+5)==97 && buf_byte(buf,o+6)==105 && buf_byte(buf,o+7)==108 &&
+   buf_byte(buf,o+8)==97 && buf_byte(buf,o+9)==98 && buf_byte(buf,o+10)==108 && buf_byte(buf,o+11)==101 &&
+   buf_byte(buf,o+12)==58) ? 1 : 0;
 
 /// Skips spaces/tabs starting at offset o up to n.
 effect(mmap) fn sm_skip_ws_step(pos:int, i:int, ctx:int) -> int =
   let buf = ud_get_u64(ctx, 0) in
   let n = ud_get_u64(ctx, 8) in
-  (pos < n && (ud_cb(buf, pos) == 32 || ud_cb(buf, pos) == 9)) ? (pos + 1) : pos;
+  (pos < n && (buf_byte(buf, pos) == 32 || buf_byte(buf, pos) == 9)) ? (pos + 1) : pos;
 
 /// Parses a non-negative decimal integer starting at buf[pos..n).
 effect(mmap) fn sm_parse_u64_step(acc:int, i:int, ctx:int) -> int =
@@ -599,7 +599,7 @@ effect(mmap) fn sm_parse_u64_step(acc:int, i:int, ctx:int) -> int =
   let st = ud_get_u64(ctx, 16) in
   let p = st + i in
   (acc < 0 || p >= n) ? acc :
-  (let c = ud_cb(buf, p) in
+  (let c = buf_byte(buf, p) in
    (c >= 48 && c <= 57) ? (acc * 10 + (c - 48)) : (0 - acc - 1));
 
 /// Parses a decimal unsigned 64-bit integer starting at offset.
@@ -629,7 +629,7 @@ effect(mmap) fn sm_scan_line_step(pos:int, i:int, ctx:int) -> int =
 effect(mmap) fn sm_find_nl_step(pos:int, i:int, ctx:int) -> int =
   let buf = ud_get_u64(ctx, 0) in
   let n = ud_get_u64(ctx, 8) in
-  (pos < n && ud_cb(buf, pos) != 10) ? (pos + 1) : pos;
+  (pos < n && buf_byte(buf, pos) != 10) ? (pos + 1) : pos;
 
 /// Formats and writes a non-negative integer in decimal to stdout using scratch buffer tmp.
 effect(mmap, write) fn sm_emit_u64_step(acc:int, i:int, ctx:int) -> int =
@@ -644,7 +644,7 @@ effect(mmap, write) fn sm_emit_u64_step(acc:int, i:int, ctx:int) -> int =
 effect(mmap, write) fn sm_emit_rev_step(acc:int, i:int, ctx:int) -> int =
   let tmp = ud_get_u64(ctx, 0) in
   let len = ud_get_u64(ctx, 8) in
-  let _w = ud_emit_c(tmp + 64, ud_cb(tmp, len - 1 - i)) in
+  let _w = ud_emit_c(tmp + 64, buf_byte(tmp, len - 1 - i)) in
   (_w & 0);
 
 /// Formats and emits a 64-bit unsigned integer to stdout.
