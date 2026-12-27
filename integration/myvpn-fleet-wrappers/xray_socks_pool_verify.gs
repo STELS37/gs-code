@@ -62,11 +62,11 @@ effect(mmap) fn xsv_w64(p:int, o:int, v:int) -> int =
 
 /// Write SOCKS pool manifest path literal into buffer p.
 effect(mmap) fn s_manifest(p:int) -> int =
-  let _0 = (buf_set_u64(p, 0, 7021806914136011311) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 3275079428844236153) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 7953758467363139440) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(p, 24, 8316510739580151401) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = xsv_sb(p, 32, 111) in let _33 = xsv_sb(p, 33, 110) in let _34 = xsv_sb(p, 34, 0) in 34;
+  let _0 = (buf_set_u64(p, 0, 7021806914136011311) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 3275079428844236153) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 7953758467363139440) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(p, 24, 8316510739580151401) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(p, 27, 31084788931523699) & 0) in 34;
 
 /// Write shard config path prefix literal into buffer p.
 effect(mmap) fn s_shard_prefix(p:int) -> int =
-  let _0 = (buf_set_u64(p, 0, 7021806914136011311) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 3275079428844236153) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 7018986666776817520) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = xsv_sb(p, 24, 114) in let _25 = xsv_sb(p, 25, 100) in let _26 = xsv_sb(p, 26, 45) in let _27 = xsv_sb(p, 27, 0) in 27;
+  let _0 = (buf_set_u64(p, 0, 7021806914136011311) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 3275079428844236153) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 7018986666776817520) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(p, 20, 12776816375264047) & 0) in 27;
 
 /// Write shard config path suffix literal into buffer p.
 effect(mmap) fn s_shard_suffix(p:int) -> int =
@@ -74,7 +74,7 @@ effect(mmap) fn s_shard_suffix(p:int) -> int =
 
 /// Write xray executable path literal into buffer p.
 effect(mmap) fn s_xray_bin(p:int) -> int =
-  let _0 = (buf_set_u64(p, 0, 7165064483209180463) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 8660262007354649697) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = xsv_sb(p, 16, 114) in let _17 = xsv_sb(p, 17, 97) in let _18 = xsv_sb(p, 18, 121) in let _19 = xsv_sb(p, 19, 0) in 19;
+  let _0 = (buf_set_u64(p, 0, 7165064483209180463) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 8660262007354649697) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 12, 34165616452529769) & 0) in 19;
 
 
 
@@ -86,15 +86,15 @@ effect(mmap) fn s_xray_bin(p:int) -> int =
 
 /// Write /dev/null path literal into buffer p.
 effect(mmap) fn s_devnull(p:int) -> int =
-  let _0 = (buf_set_u64(p, 0, 7815273878500238383) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(p, 8, 108) in let _9 = xsv_sb(p, 9, 0) in 9;
+  let _0 = (buf_set_u64(p, 0, 7815273878500238383) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 2, 30518549100328549) & 0) in 9;
 
 /// Write JSON schema key literal into buffer p.
 effect(mmap) fn s_k_schema(p:int) -> int =
-  let _0 = (buf_set_u64(p, 0, 2477381552340955938) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(p, 8, 58) in let _9 = xsv_sb(p, 9, 0) in 9;
+  let _0 = (buf_set_u64(p, 0, 2477381552340955938) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 2, 16363350491752547) & 0) in 9;
 
 /// Write JSON shards key literal into buffer p.
 effect(mmap) fn s_k_shards(p:int) -> int =
-  let _0 = (buf_set_u64(p, 0, 2482438262034559778) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(p, 8, 58) in let _9 = xsv_sb(p, 9, 0) in 9;
+  let _0 = (buf_set_u64(p, 0, 2482438262034559778) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 2, 16363427651019112) & 0) in 9;
 
 /// Write JSON count key literal into buffer p.
 effect(mmap) fn s_k_count(p:int) -> int =
@@ -102,7 +102,7 @@ effect(mmap) fn s_k_count(p:int) -> int =
 
 /// Write --selftest CLI flag literal into buffer p.
 effect(mmap) fn s_selftest(p:int) -> int =
-  let _0 = (buf_set_u64(p, 0, 7310580710873705773) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(p, 8, 115) in let _9 = xsv_sb(p, 9, 116) in let _10 = xsv_sb(p, 10, 0) in 10;
+  let _0 = (buf_set_u64(p, 0, 7310580710873705773) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 3, 32777976880196709) & 0) in 10;
 
 /// Write --verify CLI flag literal into buffer p.
 effect(mmap) fn s_verify(p:int) -> int =
@@ -110,7 +110,7 @@ effect(mmap) fn s_verify(p:int) -> int =
 
 /// Write missing-file marker literal into buffer p.
 effect(mmap) fn s_missing(p:int) -> int =
-  let _0 = (buf_set_u64(p, 0, 8316310563956157999) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 7021806914236212596) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 6877959130740645753) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(p, 24, 8316298443524894576) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(p, 32, 8030879308068055411) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = xsv_sb(p, 40, 110) in let _41 = xsv_sb(p, 41, 0) in 41;
+  let _0 = (buf_set_u64(p, 0, 8316310563956157999) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 7021806914236212596) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 6877959130740645753) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(p, 24, 8316298443524894576) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(p, 32, 8030879308068055411) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = (buf_set_u64(p, 34, 31084788931520366) & 0) in 41;
 
 /// Write valid sample manifest JSON literal into buffer p.
 effect(mmap) fn s_sample_ok(p:int) -> int = (((buf_set_u64(p, 0, 7020378893159965307) & 0) + (buf_set_u64(p, 8, 7018986609864423970) & 0) + (buf_set_u64(p, 16, 2462404918602065010) & 0) + (buf_set_u64(p, 24, 4123646292275851107) & 0) + xsv_sb(p,32,54) + xsv_sb(p,33,52) + xsv_sb(p,34,125) + xsv_sb(p,35,0)) & 0) + 35;
@@ -127,14 +127,12 @@ effect(write) fn say_pass(fd:int) -> int =
 /// Write FAIL status line to file descriptor fd.
 effect(write) fn say_fail(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
-  let _0 = (buf_set_u64(b, 0, 4850186992685765208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 6866950733902598987) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 6007618586348242262) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 4419248691589041221) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = xsv_sb(b, 32, 70) in let _33 = xsv_sb(b, 33, 65) in let _34 = xsv_sb(b, 34, 73) in let _35 = xsv_sb(b, 35, 76) in let _36 = xsv_sb(b, 36, 10) in
-  xsv_write(fd, b, 37);
+  let _0 = (buf_set_u64(b, 0, 4850186992685765208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 6866950733902598987) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 6007618586348242262) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 4419248691589041221) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 29, 742048583309415507) & 0) in   xsv_write(fd, b, 37);
 
 /// Write CLI usage message to file descriptor fd.
 effect(write) fn say_usage(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
-  let _0 = (buf_set_u64(b, 0, 8655982691006641013) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7738151126066356594) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 8529655445129813875) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 7810700227688100453) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 32, 7379555244526215270) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = (buf_set_u64(b, 40, 7380385434707000441) & 0) in let _41 = 0 in let _42 = 0 in let _43 = 0 in let _44 = 0 in let _45 = 0 in let _46 = 0 in let _47 = 0 in let _48 = xsv_sb(b, 48, 116) in let _49 = xsv_sb(b, 49, 101) in let _50 = xsv_sb(b, 50, 115) in let _51 = xsv_sb(b, 51, 116) in let _52 = xsv_sb(b, 52, 93) in let _53 = xsv_sb(b, 53, 10) in
-  xsv_write(fd, b, 54);
+  let _0 = (buf_set_u64(b, 0, 8655982691006641013) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7738151126066356594) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 8529655445129813875) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 7810700227688100453) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 32, 7379555244526215270) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = (buf_set_u64(b, 40, 7380385434707000441) & 0) in let _41 = 0 in let _42 = 0 in let _43 = 0 in let _44 = 0 in let _45 = 0 in let _46 = 0 in let _47 = 0 in let _48 = (buf_set_u64(b, 46, 746881152185558636) & 0) in   xsv_write(fd, b, 54);
 
 
 
@@ -147,14 +145,12 @@ effect(write) fn say_usage(fd:int) -> int =
 /// Write OK summary prefix to file descriptor fd.
 effect(write) fn say_ok_pre(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
-  let _0 = (buf_set_u64(b, 0, 8247280737127965307) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7959390388013000053) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = xsv_sb(b, 16, 116) in let _17 = xsv_sb(b, 17, 34) in let _18 = xsv_sb(b, 18, 58) in
-  xsv_write(fd, b, 19);
+  let _0 = (buf_set_u64(b, 0, 8247280737127965307) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7959390388013000053) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 11, 4189038621173441314) & 0) in   xsv_write(fd, b, 19);
 
 /// Write OK summary suffix to file descriptor fd.
 effect(write) fn say_ok_post(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
-  let _0 = (buf_set_u64(b, 0, 8314896574722548268) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = xsv_sb(b, 8, 34) in let _9 = xsv_sb(b, 9, 58) in let _10 = xsv_sb(b, 10, 56) in let _11 = xsv_sb(b, 11, 125) in let _12 = xsv_sb(b, 12, 10) in
-  xsv_write(fd, b, 13);
+  let _0 = (buf_set_u64(b, 0, 8314896574722548268) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 5, 755822134805357682) & 0) in   xsv_write(fd, b, 13);
 
 /// Extract child exit code from raw wait4 status word.
 fn xsv_exit_from_status(st:int) -> int =
