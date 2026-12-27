@@ -256,7 +256,7 @@ fn bp_poll_fd(mem:int, fd:int, events:int, timeout_ms:int) -> int =
 
 // Direct zero-libc HTTP/1.1 GET /health probe on 127.0.0.1:<port>
 // Returns: 0 = HTTP 200 with complete headers, 11 = connect fail, 12 = HTTP status/IO fail, 13 = timeout
-effect(net_tcp, mmap, fs_rw)
+effect(net_tcp, mmap, fs_rw, read)
 /// Perform bounded HTTP health probe against localhost bridge port.
 fn bp_http_probe(mem:int, port:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
@@ -615,7 +615,7 @@ fn st_wg_dump_ok(buf:int, n:int, now_sec:int, max_age:int, psc:int) -> int =
     (def_cnt == 1 && hs > 0 && age >= 0 && age <= max_age) ? (1 + ((z + p2) & 0)) : (0 + ((z + p2) & 0))
   );
 
-effect(proc, mmap, fs_rw)
+effect(proc, mmap, fs_rw, read)
 /// Execute wg0 dump inspection for tunnel readiness.
 fn st_check_wg0(mem:int, max_age:int) -> int =
   let ts = mem + 3072 in
@@ -675,7 +675,7 @@ fn st_check_wg0(mem:int, max_age:int) -> int =
     )
   );
 
-effect(proc, mmap, fs_rw)
+effect(proc, mmap, fs_rw, read)
 /// Verify fwmark policy route exists via ip route get.
 fn st_check_marked_route(mem:int) -> int =
   let p_dev = mem + 3104 in
@@ -716,7 +716,7 @@ fn st_check_marked_route(mem:int) -> int =
     )
   );
 
-effect(net_tcp, mmap, fs_rw)
+effect(net_tcp, mmap, fs_rw, read)
 /// Probe local SOCKS5 listener on port 18086.
 fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
@@ -902,7 +902,7 @@ fn dg_parse_df(buf:int, n:int, psc:int) -> int =
     (mnt_ok == 1 && pct >= 0 && pct <= 100) ? (pct + ((z + p2) & 0)) : ((0 - 1) + ((z + p2) & 0))
   );
 
-effect(proc)
+effect(proc, write)
 /// Emit formatted disk guard usage and status report.
 fn dg_report(pct:int) -> int =
   pct < 0 ? (
@@ -919,7 +919,7 @@ fn dg_report(pct:int) -> int =
     0 + (w & 0)
   );
 
-effect(proc, mmap, fs_rw)
+effect(proc, mmap, fs_rw, read)
 /// Run df -P disk usage guard against threshold.
 fn dg_run_disk_guard(mem:int) -> int =
   let p_tmp = mem + 3104 in
@@ -1093,7 +1093,7 @@ fn mw_has_healthy_true(buf:int, n:int, psc:int) -> int =
     r + (z & 0)
   );
 
-effect(net_tcp, mmap, fs_rw)
+effect(net_tcp, mmap, fs_rw, read)
 /// Perform HTTP readiness probe against mesh watch endpoint.
 fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
   let sa = mem + 1440 in
@@ -1142,7 +1142,7 @@ fn mw_http_ready_probe(mem:int, port:int, timeout_ms:int) -> int =
     )
   );
 
-effect(proc, mmap, fs_rw)
+effect(proc, mmap, fs_rw, read)
 /// Run edge service health and readiness check.
 fn mw_run_edge_watch(mem:int) -> int =
   let svc = mem + 608 in
@@ -1177,7 +1177,7 @@ fn mw_run_edge_watch(mem:int) -> int =
     )
   );
 
-effect(proc, net_tcp, mmap, fs_rw)
+effect(proc, net_tcp, mmap, fs_rw, read)
 /// Run auth service health and readiness check.
 fn mw_run_auth_watch(mem:int) -> int =
   let svc = mem + 672 in

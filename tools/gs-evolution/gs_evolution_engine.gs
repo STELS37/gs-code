@@ -189,7 +189,7 @@ effect(write, mem) fn write_all_step(acc:int, k:int, b:int) -> int =
   w <= 0 ? (1048576 + off) : (off + w);
 
 /// Writes `n` bytes from `b[src..]` to the target file path with fsync durability.
-effect(fs_rw, write, fsync, close, mem) fn write_file_from(b:int, path_off:int, src:int, n:int) -> int =
+effect(fs_rw, write, fsync, close, mem, read) fn write_file_from(b:int, path_off:int, src:int, n:int) -> int =
   let fd = sys_openat(-100, b + path_off, 131649, 420) in
   fd < 0 ? -1 :
   let w0 = buf_set_u64(b, 0, fd) in
@@ -253,7 +253,7 @@ effect(mem) fn build_pin_path(b:int, dst:int, store_len:int, pid_off:int, pid_le
   );
 
 /// Acquires the exclusive single-publisher flock on `<store>/publish.lock`.
-effect(fs_rw, flock, close, mem) fn acquire_pub_lock(b:int, store_len:int) -> int =
+effect(fs_rw, flock, close, mem, read) fn acquire_pub_lock(b:int, store_len:int) -> int =
   let lp = build_lock_path(b, 394816, store_len) in
   let lfd = sys_openat(-100, b + 394816, 131138, 384) in
   lfd < 0 ? (-1 + lp * 0) :

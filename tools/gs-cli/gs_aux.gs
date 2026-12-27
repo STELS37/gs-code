@@ -61,7 +61,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn gax_ga_exe
   sys_exit(127 + ((_r + _w) & 0));
 
 /// Checks whether path exists on disk using read-only open/close.
-effect(mmap, fs_rw, close) fn gax_ga_exists(path:int) -> int =
+effect(mmap, fs_rw, close, read) fn gax_ga_exists(path:int) -> int =
   let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd < 0 ? 0 : (let _c = sys_close(fd) in 1 + (_c & 0));
 
@@ -354,7 +354,7 @@ effect(mmap) fn gax_ga_check_no_dash_step(acc:int, i:int, ctx:int) -> int =
   );
 
 /// Prints the resolved CLI route description line.
-effect(mmap) fn gax_ga_emit_route(mem:int, sub:int) -> int =
+effect(mmap, write) fn gax_ga_emit_route(mem:int, sub:int) -> int =
   let sn = ga_strlen(mem + 64, sub) in let _wb = gax_ga_w_r_build(mem + 4096) in
   let _wr = gax_ga_w_r_run(mem + 4224) in let _wt = gax_ga_w_r_test(mem + 4352) in
   let _wc = gax_ga_w_r_check(mem + 4480) in let _wl = gax_ga_w_r_land(mem + 5120) in

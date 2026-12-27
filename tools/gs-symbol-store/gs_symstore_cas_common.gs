@@ -59,7 +59,7 @@ fn buf_app_u8(b:int, dst:int, pos:int, ch:int, cap:int) -> int =
   (let z = buf_set_byte(b, dst + pos, ch & 255) + buf_set_byte(b, dst + pos + 1, 0) in
    pos + 1);
 /// Creates directory at path_off and succeeds if it already exists.
-fn mkdir_ok(b:int, path_off:int) -> int =
+effect(write) fn mkdir_ok(b:int, path_off:int) -> int =
   let rc = sys_mkdir(b + path_off, 448) in
   (rc == 0 || rc == -17) ? 0 : -1;
 /// Joins four NUL-terminated path segments into dst buffer.

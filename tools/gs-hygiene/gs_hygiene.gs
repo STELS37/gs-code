@@ -1297,7 +1297,7 @@ effect(mmap) fn pna_parse_arg_step(acc:int, i:int, base:int) -> int =
   );
 
 /// Process one directory entry inside getdents64 buffer for --project-namespace-audit.
-effect(mmap) fn pna_entry_step(acc:int, i:int, st:int) -> int =
+effect(mmap, read, write) fn pna_entry_step(acc:int, i:int, st:int) -> int =
   let base = st + 3145728 in
   let slots = base + 5904 in
   let pos = buf_u64(slots, 64) in
@@ -1354,7 +1354,7 @@ effect(mmap) fn pna_entry_step(acc:int, i:int, st:int) -> int =
   );
 
 /// Read one getdents64 chunk and process entries for --project-namespace-audit.
-effect(mmap) fn pna_read_dir_step(acc:int, i:int, st:int) -> int =
+effect(mmap, read) fn pna_read_dir_step(acc:int, i:int, st:int) -> int =
   let base = st + 3145728 in
   let slots = base + 5904 in
   buf_u64(slots, 72) == (0 - 1) ? acc : (
@@ -1368,7 +1368,7 @@ effect(mmap) fn pna_read_dir_step(acc:int, i:int, st:int) -> int =
   );
 
 /// Run --project-namespace-audit mode and return exit code (0 OK, 64 bad flags / open error).
-effect(mmap) fn pna_run(st:int, argc:int) -> int =
+effect(mmap, read, write) fn pna_run(st:int, argc:int) -> int =
   let base = st + 3145728 in
   let slots = base + 5904 in
   let d0 = pna_put_default_dir(base + 272) in

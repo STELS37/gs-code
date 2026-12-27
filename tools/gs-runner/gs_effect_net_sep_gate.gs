@@ -124,7 +124,7 @@ effect(mmap) fn lit_fail(b:int, o:int) -> int =
 effect(mmap) fn rd32(b:int, o:int) -> int = buf_u64(b, o) & 4294967295;
 
 /// Writes a byte slice to a file path on disk with O_NOFOLLOW.
-effect(fs_rw, mmap) fn write_file(path:int, data:int, n:int) -> int =
+effect(fs_rw, mmap, read) fn write_file(path:int, data:int, n:int) -> int =
   let fd = sys_openat(-100, path, 131649, 420) in
   fd < 0 ? -1 :
   let _w = sys_write(fd, data, n) in

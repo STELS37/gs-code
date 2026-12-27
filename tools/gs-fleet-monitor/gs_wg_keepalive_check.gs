@@ -132,7 +132,7 @@ effect(mmap) fn wgk_check_buf(b: int, st: int, n: int) -> int =
   wgk_g32(st, 12) + ((_0 + _1 + _w) & 0);
 
 /// Read all available bytes from stdin into buffer.
-effect(fs_rw) fn wgk_read_all_stdin(b: int, st: int, cap: int) -> int =
+effect(fs_rw, read) fn wgk_read_all_stdin(b: int, st: int, cap: int) -> int =
   let _0 = wgk_s32(st, 16, 0) in
   let _1 = wgk_s32(st, 20, 1) in
   let _w = while (wgk_g32(st, 16) < cap && wgk_g32(st, 20) > 0) {
@@ -203,7 +203,7 @@ effect(mmap) fn wgk_write_iface(b: int, o: int) -> int =
   o + 10 + ((_0 + _2) & 0);
 
 /// Run embedded keepalive parser self-tests.
-effect(fs_rw) fn wgk_selftest(seed: int) -> int =
+effect(fs_rw, mmap) fn wgk_selftest(seed: int) -> int =
   let b = sys_mmap_rw(65792) in
   let st = b + 65536 in
   // 1) policy-eval reuse check
@@ -274,7 +274,7 @@ effect(fs_rw) fn wgk_run_selftest() -> int =
   );
 
 /// Execute stdin dump parsing mode and return exit status.
-effect(fs_rw) fn wgk_run_stdin() -> int =
+effect(fs_rw, mmap) fn wgk_run_stdin() -> int =
   let b = sys_mmap_rw(65792) in
   let st = b + 65536 in
   let n = wgk_read_all_stdin(b, st, 65536) in
@@ -429,7 +429,7 @@ effect(mmap) fn wgk_sg_write_dent(buf: int, off: int, kind: int) -> int =
   24 + ((_r0 + _r1 + _c0 + _c1 + _c2) & 0);
 
 /// Run 6 deterministic self-tests for --salvage-gate dirent parsing.
-effect(fs_rw) fn wgk_run_sg_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_sg_selftest() -> int =
   let b = sys_mmap_rw(8192) in
   let st = b + 4096 in
   // 1) empty buffer -> 0
@@ -465,7 +465,7 @@ effect(fs_rw) fn wgk_sg_bad_args() -> int =
   sys_exit(64 + (o & 0));
 
 /// Execute --salvage-gate directory check on NUL-terminated path at dirp.
-effect(fs_rw) fn wgk_sg_check_dir(dirp: int, dents: int, st: int, dry: int) -> int =
+effect(fs_rw, read) fn wgk_sg_check_dir(dirp: int, dents: int, st: int, dry: int) -> int =
   // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 0 | 65536 | 131072 | 524288 = 720896
   let fd = sys_openat(0 - 100, dirp, 720896, 0) in
   (fd < 0) ? (
@@ -508,7 +508,7 @@ effect(fs_rw) fn wgk_sg_check_dir(dirp: int, dents: int, st: int, dry: int) -> i
   );
 
 /// Parse strict CLI flags for --salvage-gate and dispatch directory check.
-effect(fs_rw) fn wgk_run_salvage_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_salvage_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let dirp = b in
   let dents = b + 1024 in
@@ -1355,7 +1355,7 @@ fn sc_join_path(dir:int, dlen:int, fname:int, flen:int, dst:int, tmp:int) -> int
     p2 + (u & 0)
   );
 
-effect(fs_rw)
+effect(fs_rw, read)
 /// Reads up to max-1 bytes from path into dst and NUL-terminates; returns length or -1 on error.
 fn sc_read_file(path:int, dst:int, max:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
@@ -1599,7 +1599,7 @@ effect(mmap)
 fn sc_g64(b:int, o:int) -> int =
   (wgk_g32(b, o)) | (wgk_g32(b, o + 4) << 32);
 
-effect(fs_rw)
+effect(fs_rw, read)
 /// Checks whether `<dir>/github-workspace-archive` exists and is readable as a directory (allow_zero_cache=false).
 fn sc_proof_dir_ok(dir:int, dlen:int, sc:int) -> int =
   let pbuf = sc + 1024 in
@@ -1612,7 +1612,7 @@ fn sc_proof_dir_ok(dir:int, dlen:int, sc:int) -> int =
     fd < 0 ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0))
   );
 
-effect(fs_rw)
+effect(fs_rw, read)
 /// Atomically writes data[0..dlen) to `<out_dir>/<fname>` via `.tmp.<tag>` + fchmod(0644) + fsync + rename.
 fn sc_atomic_write(out_dir:int, odlen:int, fname:int, flen:int, data:int, dlen:int, tag:int, sc:int) -> int =
   let dst = sc + 93184 in
@@ -1900,7 +1900,7 @@ fn sc_selftest() -> int =
   ok == 1 ? (let uw = sys_write(1, "STORAGE_CONVERGENCE_SELFTEST=PASS cases=8/8\n", 44) in sys_exit(uw & 0)) :
             (let uw = sys_write(2, "STORAGE_CONVERGENCE_SELFTEST=FAIL\n", 34) in sys_exit(2 + (uw & 0)));
 
-effect(fs_rw)
+effect(fs_rw, mmap)
 /// Dispatches `--storage-convergence (--dry-run | --out-dir <dir>) [--check-dir <dir>]` with fail-closed rc=64.
 fn sc_cli(argc:int) -> int =
   let sc = sys_mmap_rw(131072) in
@@ -2088,7 +2088,7 @@ fn wgk_cp_classify_slice_fd(fd: int) -> int =
   (fd >= 0) ? 1 : ((fd == (0 - 2)) ? 0 : 2);
 
 /// Run 6 deterministic self-tests for --control-plane-gate.
-effect(fs_rw) fn wgk_run_cp_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_cp_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l_len = wgk_write_default_lease(b) in
   let s_len = wgk_write_default_slice_dir(b + 512) in
@@ -2108,7 +2108,7 @@ effect(fs_rw) fn wgk_run_cp_selftest() -> int =
   );
 
 /// Check runtime slice override dir after lease check passed.
-effect(fs_rw) fn wgk_cp_check_slice_dir(slicep: int, dents: int, st: int, dry: int) -> int =
+effect(fs_rw, read) fn wgk_cp_check_slice_dir(slicep: int, dents: int, st: int, dry: int) -> int =
   // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 720896
   let fd = sys_openat(0 - 100, slicep, 720896, 0) in
   let cls = wgk_cp_classify_slice_fd(fd) in
@@ -2157,7 +2157,7 @@ effect(fs_rw) fn wgk_cp_check_slice_dir(slicep: int, dents: int, st: int, dry: i
   );
 
 /// Execute --control-plane-gate check on NUL-terminated leasep and slicep.
-effect(fs_rw) fn wgk_cp_exec(leasep: int, slicep: int, dents: int, st: int, dry: int) -> int =
+effect(fs_rw, read) fn wgk_cp_exec(leasep: int, slicep: int, dents: int, st: int, dry: int) -> int =
   // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 0 | 131072 | 524288 = 655360
   let lfd = sys_openat(0 - 100, leasep, 655360, 0) in
   let lcls = wgk_cp_classify_lease_fd(lfd) in
@@ -2178,7 +2178,7 @@ effect(fs_rw) fn wgk_cp_exec(leasep: int, slicep: int, dents: int, st: int, dry:
   );
 
 /// Parse strict CLI flags for --control-plane-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_cp_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_cp_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let leasep = b in
   let slicep = b + 512 in
@@ -2356,7 +2356,7 @@ effect(mmap) fn wgk_cw_is_json_obj(buf: int, st: int, n: int) -> int =
   );
 
 /// Run 6 deterministic self-tests for --critical-watchdog-gate.
-effect(fs_rw) fn wgk_run_cw_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_cw_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let st = b + 2048 in
   let clen = wgk_write_default_cw_config(b) in
@@ -2384,7 +2384,7 @@ effect(fs_rw) fn wgk_run_cw_selftest() -> int =
   );
 
 /// Execute --critical-watchdog-gate check on NUL-terminated cfgp and rdirp.
-effect(fs_rw) fn wgk_cw_exec(cfgp: int, rdirp: int, rbuf: int, st: int, dry: int) -> int =
+effect(fs_rw, read) fn wgk_cw_exec(cfgp: int, rdirp: int, rbuf: int, st: int, dry: int) -> int =
   // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
   let cfd = sys_openat(0 - 100, cfgp, 655360, 0) in
   (cfd < 0) ? (
@@ -2414,7 +2414,7 @@ effect(fs_rw) fn wgk_cw_exec(cfgp: int, rdirp: int, rbuf: int, st: int, dry: int
   );
 
 /// Parse strict CLI flags for --critical-watchdog-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_cw_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_cw_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let cfgp = b in
   let rdirp = b + 512 in
@@ -2564,7 +2564,7 @@ effect(mmap) fn wgk_write_default_pg_state(dst: int) -> int =
 /// Pure classifier for peer-guard state.json openat rc.
 
 /// Run 6 deterministic self-tests for --peer-guard-gate.
-effect(fs_rw) fn wgk_run_pg_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_pg_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let st = b + 2048 in
   let ilen = wgk_write_default_pg_inv(b) in
@@ -2587,7 +2587,7 @@ effect(fs_rw) fn wgk_run_pg_selftest() -> int =
   );
 
 /// Execute --peer-guard-gate check on NUL-terminated invp and stp.
-effect(fs_rw) fn wgk_pg_exec(invp: int, stp: int, rbuf: int, st: int, dry: int) -> int =
+effect(fs_rw, read) fn wgk_pg_exec(invp: int, stp: int, rbuf: int, st: int, dry: int) -> int =
   // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
   let ifd = sys_openat(0 - 100, invp, 655360, 0) in
   (ifd < 0) ? (
@@ -2629,7 +2629,7 @@ effect(fs_rw) fn wgk_pg_exec(invp: int, stp: int, rbuf: int, st: int, dry: int) 
   );
 
 /// Parse strict CLI flags for --peer-guard-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_pg_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_pg_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let invp = b in
   let stp = b + 512 in
@@ -2802,7 +2802,7 @@ effect(mmap) fn wgk_write_default_fa_out(dst: int) -> int =
   32 + ((_z0 + _z1 + _z2 + _z3 + _z4) & 0);
 
 /// Run 6 deterministic self-tests for --fabric-audit-gate.
-effect(fs_rw) fn wgk_run_fa_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_fa_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let st = b + 2560 in
   let tlen = wgk_write_default_fa_topo(b) in
@@ -2826,7 +2826,7 @@ effect(fs_rw) fn wgk_run_fa_selftest() -> int =
   );
 
 /// Execute --fabric-audit-gate check on NUL-terminated topop, catp, outp.
-effect(fs_rw) fn wgk_fa_exec(topop: int, catp: int, outp: int, rbuf: int, st: int, dry: int) -> int =
+effect(fs_rw, read) fn wgk_fa_exec(topop: int, catp: int, outp: int, rbuf: int, st: int, dry: int) -> int =
   // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
   let tfd = sys_openat(0 - 100, topop, 655360, 0) in
   (tfd < 0) ? (
@@ -2882,7 +2882,7 @@ effect(fs_rw) fn wgk_fa_exec(topop: int, catp: int, outp: int, rbuf: int, st: in
   );
 
 /// Parse strict CLI flags for --fabric-audit-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_fa_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_fa_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let topop = b in
   let catp = b + 512 in
@@ -3059,7 +3059,7 @@ effect(mmap) fn wgk_cf_is_valid_host(buf: int, st: int, n: int) -> int =
   (wgk_g32(st, 68) == 1 && wgk_g32(st, 72) >= 3) ? (1 + _dep) : (0 + _dep);
 
 /// Run 6 deterministic self-tests for --cfvpn-publish-gate.
-effect(fs_rw) fn wgk_run_cf_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_cf_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let st = b + 2048 in
   let hlen = wgk_write_default_cf_host(b) in
@@ -3083,7 +3083,7 @@ effect(fs_rw) fn wgk_run_cf_selftest() -> int =
   );
 
 /// Execute --cfvpn-publish-gate check on NUL-terminated hostp and epp.
-effect(fs_rw) fn wgk_cf_exec(hostp: int, epp: int, rbuf: int, st: int, dry: int) -> int =
+effect(fs_rw, read) fn wgk_cf_exec(hostp: int, epp: int, rbuf: int, st: int, dry: int) -> int =
   // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 655360
   let hfd = sys_openat(0 - 100, hostp, 655360, 0) in
   (hfd < 0) ? (
@@ -3125,7 +3125,7 @@ effect(fs_rw) fn wgk_cf_exec(hostp: int, epp: int, rbuf: int, st: int, dry: int)
   );
 
 /// Parse strict CLI flags for --cfvpn-publish-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_cf_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_cf_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let hostp = b in
   let epp = b + 512 in
@@ -3276,7 +3276,7 @@ effect(mmap) fn wgk_write_default_ms_status(dst: int) -> int =
   47 + ((_0 + _1 + _2 + _3 + _4) & 0);
 
 /// Run 6 deterministic self-tests for --mail-standby-gate.
-effect(fs_rw) fn wgk_run_ms_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_ms_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let st = b + 2048 in
   let dlen = wgk_write_default_ms_dir(b) in
@@ -3299,7 +3299,7 @@ effect(fs_rw) fn wgk_run_ms_selftest() -> int =
   );
 
 /// Execute --mail-standby-gate check on NUL-terminated dirp and statp.
-effect(fs_rw) fn wgk_ms_exec(dirp: int, statp: int, rbuf: int, st: int, dry: int) -> int =
+effect(fs_rw, read) fn wgk_ms_exec(dirp: int, statp: int, rbuf: int, st: int, dry: int) -> int =
   // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 720896
   let dfd = sys_openat(0 - 100, dirp, 720896, 0) in
   (dfd < 0) ? (
@@ -3335,7 +3335,7 @@ effect(fs_rw) fn wgk_ms_exec(dirp: int, statp: int, rbuf: int, st: int, dry: int
   );
 
 /// Parse strict CLI flags for --mail-standby-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ms_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ms_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let dirp = b in
   let statp = b + 512 in
@@ -3459,7 +3459,7 @@ effect(mmap) fn wgk_write_default_pa_access(dst: int) -> int =
 
 
 /// Run 7 deterministic self-tests for --peer-access-gate.
-effect(fs_rw) fn wgk_run_pa_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_pa_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let st = b + 2048 in
   let ilen = wgk_write_default_pg_inv(b) in
@@ -3484,7 +3484,7 @@ effect(fs_rw) fn wgk_run_pa_selftest() -> int =
   );
 
 /// Validate required JSON file (O_NOFOLLOW); returns 0=ok, 2=open_err, 3=invalid_json.
-effect(fs_rw) fn wgk_pa_check_req_json(pathp: int, rbuf: int, st: int) -> int =
+effect(fs_rw, read) fn wgk_pa_check_req_json(pathp: int, rbuf: int, st: int) -> int =
   let fd = sys_openat(0 - 100, pathp, 655360, 0) in
   (fd < 0) ? 2 : (
     let n = sys_read(fd, rbuf, 16384) in
@@ -3493,7 +3493,7 @@ effect(fs_rw) fn wgk_pa_check_req_json(pathp: int, rbuf: int, st: int) -> int =
   );
 
 /// Validate optional JSON file (O_NOFOLLOW); returns 0=ok, 1=absent, 2=open_err, 3=invalid_json.
-effect(fs_rw) fn wgk_pa_check_opt_json(pathp: int, rbuf: int, st: int) -> int =
+effect(fs_rw, read) fn wgk_pa_check_opt_json(pathp: int, rbuf: int, st: int) -> int =
   let fd = sys_openat(0 - 100, pathp, 655360, 0) in
   let cls = wgk_cp_classify_slice_fd(fd) in
   (cls == 2) ? 2 : (
@@ -3529,7 +3529,7 @@ effect(fs_rw) fn wgk_pa_exec(invp: int, stp: int, accp: int, rbuf: int, st: int)
   wgk_pa_emit(code);
 
 /// Parse strict CLI flags for --peer-access-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_pa_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_pa_gate(ac: int) -> int =
   let b = sys_mmap_rw(32768) in
   let invp = b in
   let stp = b + 512 in
@@ -3616,7 +3616,7 @@ fn wgk_wf_state_ok(buf: int, n: int) -> int =
   (n > 0 && wgk_ub(buf, 0) > 32 && wgk_ub(buf, 0) < 127) ? 1 : 0;
 
 /// Self-test for --wg-fw-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_wf_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_wf_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_wf_if1(b) in
   let l2 = wgk_write_default_wf_if2(b + 512) in
@@ -3637,7 +3637,7 @@ effect(fs_rw) fn wgk_run_wf_selftest() -> int =
   );
 
 /// Check single interface operstate file (O_NOFOLLOW); returns 0=ok, 2=open_or_read_err.
-effect(fs_rw) fn wgk_wf_check_iface(pathp: int, rbuf: int) -> int =
+effect(fs_rw, read) fn wgk_wf_check_iface(pathp: int, rbuf: int) -> int =
   let fd = sys_openat(0 - 100, pathp, 655360, 0) in
   (fd < 0) ? 2 : (
     let n = sys_read(fd, rbuf, 256) in
@@ -3663,7 +3663,7 @@ effect(fs_rw) fn wgk_wf_exec(if1p: int, if2p: int, rbuf: int) -> int =
   );
 
 /// Parse strict CLI flags for --wg-fw-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_wf_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_wf_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let if1p = b in
   let if2p = b + 512 in
@@ -3750,7 +3750,7 @@ fn wgk_ir_json_head_ok(buf: int, n: int) -> int =
   (n > 0 && b2 == 123) ? 1 : 0;
 
 /// Self-test for --ippool-rep-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_ir_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_ir_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_ir_topology(b) in
   let l2 = wgk_write_default_ir_source(b + 512) in
@@ -3773,7 +3773,7 @@ effect(fs_rw) fn wgk_run_ir_selftest() -> int =
   );
 
 /// Check required JSON object head (O_NOFOLLOW); returns 0=ok, 2=open_err, 3=invalid_json.
-effect(fs_rw) fn wgk_ir_check_head(pathp: int, rbuf: int) -> int =
+effect(fs_rw, read) fn wgk_ir_check_head(pathp: int, rbuf: int) -> int =
   let fd = sys_openat(0 - 100, pathp, 655360, 0) in
   (fd < 0) ? 2 : (
     let n = sys_read(fd, rbuf, 256) in
@@ -3806,7 +3806,7 @@ effect(fs_rw) fn wgk_ir_exec(topp: int, srcp: int, curp: int, rbuf: int, st: int
   wgk_ir_emit(code);
 
 /// Parse strict CLI flags for --ippool-rep-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ir_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ir_gate(ac: int) -> int =
   let b = sys_mmap_rw(32768) in
   let topp = b in
   let srcp = b + 512 in
@@ -3882,7 +3882,7 @@ effect(fs_rw) fn wgk_write_default_ad_hl(p: int) -> int =
   31 + (_w & 0);
 
 /// Self-test for --anon-direct-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_ad_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_ad_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_ad_rt(b) in
   let l2 = wgk_write_default_ad_hl(b + 512) in
@@ -3922,7 +3922,7 @@ effect(fs_rw) fn wgk_ad_exec(rtp: int, hlp: int, rbuf: int, st: int) -> int =
   wgk_ad_emit(code);
 
 /// Parse strict CLI flags for --anon-direct-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ad_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ad_gate(ac: int) -> int =
   let b = sys_mmap_rw(32768) in
   let rtp = b in
   let hlp = b + 512 in
@@ -3998,7 +3998,7 @@ effect(fs_rw) fn wgk_write_default_ap_prm(p: int) -> int =
   42 + (_w & 0);
 
 /// Self-test for --prom-apt-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_ap_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_ap_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_ap_scr(b) in
   let l2 = wgk_write_default_ap_prm(b + 512) in
@@ -4036,7 +4036,7 @@ effect(fs_rw) fn wgk_ap_exec(scrp: int, prmp: int, rbuf: int) -> int =
   );
 
 /// Parse strict CLI flags for --prom-apt-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ap_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ap_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let prmp = b + 512 in
@@ -4109,7 +4109,7 @@ effect(fs_rw) fn wgk_write_default_pn_prm(p: int) -> int =
   43 + (_w & 0);
 
 /// Self-test for --prom-nvme-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_pn_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_pn_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_pn_scr(b) in
   let l2 = wgk_write_default_pn_prm(b + 512) in
@@ -4147,7 +4147,7 @@ effect(fs_rw) fn wgk_pn_exec(scrp: int, prmp: int, rbuf: int) -> int =
   );
 
 /// Parse strict CLI flags for --prom-nvme-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_pn_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_pn_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let prmp = b + 512 in
@@ -4232,7 +4232,7 @@ effect(fs_rw) fn wgk_write_default_ei_st(p: int) -> int =
   39 + (_w & 0);
 
 /// Self-test for --emerg-ingress-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_ei_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_ei_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_ir_topology(b) in
   let l2 = wgk_write_default_ei_cfg(b + 512) in
@@ -4299,7 +4299,7 @@ effect(fs_rw) fn wgk_ei_exec(topop: int, cfgp: int, shlp: int, statep: int, rbuf
   );
 
 /// Parse strict CLI flags for --emerg-ingress-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ei_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ei_gate(ac: int) -> int =
   let b = sys_mmap_rw(32768) in
   let topop = b in
   let cfgp = b + 512 in
@@ -4390,7 +4390,7 @@ effect(fs_rw) fn wgk_write_default_scn_rep(p: int) -> int =
   57 + (_w & 0);
 
 /// Self-test for --sess-cont-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_scn_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_scn_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_scn_scr(b) in
   let l2 = wgk_write_default_scn_rep(b + 512) in
@@ -4433,7 +4433,7 @@ effect(fs_rw) fn wgk_scn_exec(scrp: int, repp: int, rbuf: int, st: int) -> int =
   );
 
 /// Parse strict CLI flags for --sess-cont-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_scn_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_scn_gate(ac: int) -> int =
   let b = sys_mmap_rw(32768) in
   let scrp = b in
   let repp = b + 512 in
@@ -4518,7 +4518,7 @@ effect(fs_rw) fn wgk_write_default_dg_wrp(p: int) -> int =
   44 + (_w & 0);
 
 /// Self-test for --docker-gc-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_dg_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_dg_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_dg_scr(b) in
   let l2 = wgk_write_default_dg_pol(b + 512) in
@@ -4563,7 +4563,7 @@ effect(fs_rw) fn wgk_dg_exec(scrp: int, polp: int, wrpp: int, rbuf: int) -> int 
   );
 
 /// Parse strict CLI flags for --docker-gc-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_dg_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_dg_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let polp = b + 512 in
@@ -4641,7 +4641,7 @@ effect(fs_rw) fn wgk_write_default_sgc_sta(p: int) -> int =
   38 + (_w & 0);
 
 /// Self-test for --gc-auto-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_sgc_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_sgc_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_sgc_scr(b) in
   let l2 = wgk_write_default_dg_pol(b + 512) in
@@ -4691,7 +4691,7 @@ effect(fs_rw) fn wgk_sgc_exec(scrp: int, polp: int, stap: int, rbuf: int) -> int
   );
 
 /// Parse strict CLI flags for --gc-auto-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_sgc_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_sgc_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let polp = b + 512 in
@@ -4795,7 +4795,7 @@ effect(fs_rw) fn wgk_write_default_lw_prom(p: int) -> int =
   60 + (_w & 0);
 
 /// Self-test for --lmkd-watchdog-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_lw_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_lw_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_lw_scr(b) in
   let l2 = wgk_write_default_lw_json(b + 512) in
@@ -4845,7 +4845,7 @@ effect(fs_rw) fn wgk_lw_exec(scrp: int, jsonp: int, promp: int, rbuf: int) -> in
   );
 
 /// Parse strict CLI flags for --lmkd-watchdog-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_lw_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_lw_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let jsonp = b + 512 in
@@ -4947,7 +4947,7 @@ effect(fs_rw) fn wgk_write_default_mh_tpl(p: int) -> int =
   67 + (_w & 0);
 
 /// Self-test for --mcp-hc-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_mh_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_mh_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_mh_cfg(b) in
   let l2 = wgk_write_default_mh_up(b + 512) in
@@ -4992,7 +4992,7 @@ effect(fs_rw) fn wgk_mh_exec(cfgp: int, upp: int, tplp: int, rbuf: int) -> int =
   );
 
 /// Parse strict CLI flags for --mcp-hc-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_mh_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_mh_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let cfgp = b in
   let upp = b + 512 in
@@ -5072,7 +5072,7 @@ effect(fs_rw) fn wgk_write_default_mp_unit(p: int) -> int =
   40 + (_w & 0);
 
 /// Self-test for --mexc-park-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_mp_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_mp_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_mp_scr(b) in
   let l2 = wgk_write_default_mp_unit(b + 512) in
@@ -5110,7 +5110,7 @@ effect(fs_rw) fn wgk_mp_exec(scrp: int, unitp: int, rbuf: int) -> int =
   );
 
 /// Parse strict CLI flags for --mexc-park-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_mp_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_mp_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let unitp = b + 512 in
@@ -5202,7 +5202,7 @@ effect(fs_rw) fn wgk_write_default_sw_ru2(p: int) -> int =
   44 + (_w & 0);
 
 /// Self-test for --spaceweb-rec-gate helpers (6/6).
-effect(fs_rw) fn wgk_run_sw_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_sw_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let l1 = wgk_write_default_sw_scr(b) in
   let l2 = wgk_write_default_sw_ru1(b + 512) in
@@ -5257,7 +5257,7 @@ effect(fs_rw) fn wgk_sw_exec(scrp: int, ru1p: int, ru2p: int, rbuf: int) -> int 
   );
 
 /// Parse strict CLI flags for --spaceweb-rec-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_sw_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_sw_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let ru1p = b + 512 in
@@ -5386,7 +5386,7 @@ effect(fs_rw) fn wgk_write_default_mm_wm(p: int) -> int =
   33 + (_w & 0);
 
 /// Verify path is an existing directory without following symlinks (O_RDONLY|O_DIRECTORY|O_NOFOLLOW).
-effect(fs_rw) fn wgk_mm_check_dir(path: int) -> int =
+effect(fs_rw, read) fn wgk_mm_check_dir(path: int) -> int =
   let fd = sys_openat(-100, path, 196608, 0) in
   (fd < 0) ? 2 : (
     let _c = sys_close(fd) in
@@ -5394,7 +5394,7 @@ effect(fs_rw) fn wgk_mm_check_dir(path: int) -> int =
   );
 
 /// Run 6/6 deterministic self-tests for --mcp-maint-gate.
-effect(fs_rw) fn wgk_run_mm_selftest() -> int =
+effect(fs_rw, mmap) fn wgk_run_mm_selftest() -> int =
   let b = sys_mmap_rw(4096) in
   let p = b in
   let n0 = wgk_write_default_mm_rt(p) in
@@ -5449,7 +5449,7 @@ effect(fs_rw) fn wgk_mm_exec(rtp: int, aup: int, hsp: int, sqp: int, wmp: int) -
   );
 
 /// Parse strict CLI flags for --mcp-maint-gate and dispatch read-only check.
-effect(fs_rw) fn wgk_run_mm_gate(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_mm_gate(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let rtp = b in
   let aup = b + 512 in
@@ -5633,7 +5633,7 @@ effect(mmap, write) fn fw_run_selftest() -> int =
 
 
 /// Open path read-only with O_RDONLY|O_NOFOLLOW|O_CLOEXEC (655360); 0 bytes read, 0=ok, 2=err.
-effect(fs_rw) fn wgk_pf_check_ro_nofollow(path: int) -> int =
+effect(fs_rw, read) fn wgk_pf_check_ro_nofollow(path: int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? 2 : (
     let _c = sys_close(fd) in
@@ -5827,7 +5827,7 @@ effect(fs_rw) fn wgk_ecw_pf_exec(scrp: int, cutp: int, runp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --edge-connector-watch-preflight.
-effect(fs_rw) fn wgk_run_ecw_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_ecw_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_ecw_scr(p) in
   let ok0 = (n0 == 64 && wgk_ub(p, 0) == 47 && wgk_ub(p, 64) == 0) ? 1 : 0 in
@@ -5848,7 +5848,7 @@ effect(fs_rw) fn wgk_run_ecw_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --edge-connector-watch-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ecw_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ecw_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let cutp = b + 512 in
@@ -5908,7 +5908,7 @@ effect(fs_rw) fn wgk_soa_pf_exec(envp: int, logsp: int, runp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --server-ops-activity-sync-preflight.
-effect(fs_rw) fn wgk_run_soa_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_soa_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_soa_env(p) in
   let ok0 = (n0 == 33 && wgk_ub(p, 0) == 47 && wgk_ub(p, 33) == 0) ? 1 : 0 in
@@ -5929,7 +5929,7 @@ effect(fs_rw) fn wgk_run_soa_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --server-ops-activity-sync-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_soa_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_soa_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let envp = b in
   let logsp = b + 512 in
@@ -6090,7 +6090,7 @@ effect(fs_rw) fn wgk_caw_pf_exec(scrp: int, runp: int, etcp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --canonical-auth-watch-preflight.
-effect(fs_rw) fn wgk_run_caw_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_caw_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_caw_scr(p) in
   let ok0 = (n0 == 63 && wgk_ub(p, 0) == 47 && wgk_ub(p, 63) == 0) ? 1 : 0 in
@@ -6111,7 +6111,7 @@ effect(fs_rw) fn wgk_run_caw_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --canonical-auth-watch-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_caw_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_caw_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let runp = b + 512 in
@@ -6171,7 +6171,7 @@ effect(fs_rw) fn wgk_drm_pf_exec(scrp: int, memp: int, stdp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --dev-resource-monitor-preflight.
-effect(fs_rw) fn wgk_run_drm_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_drm_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_drm_scr(p) in
   let ok0 = (n0 == 54 && wgk_ub(p, 0) == 47 && wgk_ub(p, 54) == 0) ? 1 : 0 in
@@ -6192,7 +6192,7 @@ effect(fs_rw) fn wgk_run_drm_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --dev-resource-monitor-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_drm_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_drm_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let memp = b + 512 in
@@ -6343,7 +6343,7 @@ effect(fs_rw) fn wgk_dwb_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --direct-ws-bridge-preflight.
-effect(fs_rw) fn wgk_run_dwb_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_dwb_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_dwb_scr(p) in
   let ok0 = (n0 == 45 && wgk_ub(p, 0) == 47 && wgk_ub(p, 45) == 0) ? 1 : 0 in
@@ -6364,7 +6364,7 @@ effect(fs_rw) fn wgk_run_dwb_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --direct-ws-bridge-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_dwb_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_dwb_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let wrkp = b + 512 in
@@ -6424,7 +6424,7 @@ effect(fs_rw) fn wgk_leg_pf_exec(scrp: int, egrp: int, runp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --logical-egress-gateway-preflight.
-effect(fs_rw) fn wgk_run_leg_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_leg_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_leg_scr(p) in
   let ok0 = (n0 == 46 && wgk_ub(p, 0) == 47 && wgk_ub(p, 46) == 0) ? 1 : 0 in
@@ -6445,7 +6445,7 @@ effect(fs_rw) fn wgk_run_leg_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --logical-egress-gateway-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_leg_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_leg_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let egrp = b + 512 in
@@ -6582,7 +6582,7 @@ effect(fs_rw) fn wgk_vgr_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --vpn-gateway-relay-preflight.
-effect(fs_rw) fn wgk_run_vgr_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_vgr_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_vgr_scr(p) in
   let ok0 = (n0 == 37 && wgk_ub(p, 0) == 47 && wgk_ub(p, 37) == 0) ? 1 : 0 in
@@ -6603,7 +6603,7 @@ effect(fs_rw) fn wgk_run_vgr_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --vpn-gateway-relay-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_vgr_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_vgr_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let wrkp = b + 512 in
@@ -6663,7 +6663,7 @@ effect(fs_rw) fn wgk_vr_pf_exec(scrp: int, wrkp: int, runp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --vpn-relay-preflight.
-effect(fs_rw) fn wgk_run_vr_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_vr_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_vr_scr(p) in
   let ok0 = (n0 == 30 && wgk_ub(p, 0) == 47 && wgk_ub(p, 30) == 0) ? 1 : 0 in
@@ -6684,7 +6684,7 @@ effect(fs_rw) fn wgk_run_vr_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --vpn-relay-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_vr_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_vr_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let wrkp = b + 512 in
@@ -6802,7 +6802,7 @@ effect(fs_rw) fn wgk_fi1_pf_exec(scrp: int, egrp: int, runp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --fi1-socks-preflight.
-effect(fs_rw) fn wgk_run_fi1_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_fi1_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_fi1_scr(p) in
   let ok0 = (n0 == 40 && wgk_ub(p, 0) == 47 && wgk_ub(p, 40) == 0) ? 1 : 0 in
@@ -6823,7 +6823,7 @@ effect(fs_rw) fn wgk_run_fi1_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --fi1-socks-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_fi1_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_fi1_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let egrp = b + 512 in
@@ -6883,7 +6883,7 @@ effect(fs_rw) fn wgk_trw_pf_exec(scrp: int, wgp: int, runp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --tel-relay-wg0-preflight.
-effect(fs_rw) fn wgk_run_trw_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_trw_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_trw_scr(p) in
   let ok0 = (n0 == 31 && wgk_ub(p, 0) == 47 && wgk_ub(p, 31) == 0) ? 1 : 0 in
@@ -6904,7 +6904,7 @@ effect(fs_rw) fn wgk_run_trw_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --tel-relay-wg0-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_trw_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_trw_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let wgp = b + 512 in
@@ -7138,7 +7138,7 @@ effect(fs_rw) fn wgk_sd_pf_exec(scrp: int, dirp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --sms-delivery-preflight.
-effect(fs_rw) fn wgk_run_sd_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_sd_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_sd_scr(p) in
   let ok0 = (n0 == 43 && wgk_ub(p, 0) == 47 && wgk_ub(p, 43) == 0) ? 1 : 0 in
@@ -7160,7 +7160,7 @@ effect(fs_rw) fn wgk_run_sd_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --sms-delivery-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_sd_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_sd_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -7206,7 +7206,7 @@ effect(fs_rw) fn wgk_si_pf_exec(scrp: int, dirp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --sms-ingest-preflight.
-effect(fs_rw) fn wgk_run_si_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_si_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_si_scr(p) in
   let ok0 = (n0 == 32 && wgk_ub(p, 0) == 47 && wgk_ub(p, 32) == 0) ? 1 : 0 in
@@ -7228,7 +7228,7 @@ effect(fs_rw) fn wgk_run_si_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --sms-ingest-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_si_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_si_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -7279,7 +7279,7 @@ effect(fs_rw) fn wgk_ceb_pf_exec(scrp: int, snapp: int, runp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --client-egress-broker-preflight.
-effect(fs_rw) fn wgk_run_ceb_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_ceb_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_ceb_scr(p) in
   let ok0 = (n0 == 45 && wgk_ub(p, 0) == 47 && wgk_ub(p, 45) == 0) ? 1 : 0 in
@@ -7300,7 +7300,7 @@ effect(fs_rw) fn wgk_run_ceb_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --client-egress-broker-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ceb_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ceb_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let snapp = b + 512 in
@@ -7360,7 +7360,7 @@ effect(fs_rw) fn wgk_dws_pf_exec(renp: int, polp: int, binp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --direct-ws-preflight.
-effect(fs_rw) fn wgk_run_dws_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_dws_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_dws_ren(p) in
   let ok0 = (n0 == 41 && wgk_ub(p, 0) == 47 && wgk_ub(p, 41) == 0) ? 1 : 0 in
@@ -7381,7 +7381,7 @@ effect(fs_rw) fn wgk_run_dws_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --direct-ws-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_dws_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_dws_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let renp = b in
   let polp = b + 512 in
@@ -7634,7 +7634,7 @@ effect(fs_rw) fn wgk_crt_pf_exec(scrp: int, dirp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --client-req-tg-preflight.
-effect(fs_rw) fn wgk_run_crt_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_crt_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_crt_scr(p) in
   let ok0 = (n0 == 138 && wgk_ub(p, 0) == 47 && wgk_ub(p, 138) == 0) ? 1 : 0 in
@@ -7656,7 +7656,7 @@ effect(fs_rw) fn wgk_run_crt_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --client-req-tg-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_crt_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_crt_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -7702,7 +7702,7 @@ effect(fs_rw) fn wgk_abm_pf_exec(scrp: int, dirp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --ai-bug-monitor-preflight.
-effect(fs_rw) fn wgk_run_abm_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_abm_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_abm_scr(p) in
   let ok0 = (n0 == 46 && wgk_ub(p, 0) == 47 && wgk_ub(p, 46) == 0) ? 1 : 0 in
@@ -7724,7 +7724,7 @@ effect(fs_rw) fn wgk_run_abm_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --ai-bug-monitor-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_abm_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_abm_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -7775,7 +7775,7 @@ effect(fs_rw) fn wgk_ucc_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --ultracode-compat-preflight.
-effect(fs_rw) fn wgk_run_ucc_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_ucc_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_ucc_scr(p) in
   let ok0 = (n0 == 75 && wgk_ub(p, 0) == 47 && wgk_ub(p, 75) == 0) ? 1 : 0 in
@@ -7796,7 +7796,7 @@ effect(fs_rw) fn wgk_run_ucc_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --ultracode-compat-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ucc_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ucc_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -7856,7 +7856,7 @@ effect(fs_rw) fn wgk_gcp_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --gs-chat-proxy-preflight.
-effect(fs_rw) fn wgk_run_gcp_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_gcp_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_gcp_scr(p) in
   let ok0 = (n0 == 28 && wgk_ub(p, 0) == 47 && wgk_ub(p, 28) == 0) ? 1 : 0 in
@@ -7877,7 +7877,7 @@ effect(fs_rw) fn wgk_run_gcp_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --gs-chat-proxy-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_gcp_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_gcp_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -8043,7 +8043,7 @@ effect(fs_rw) fn wgk_gwd_pf_exec(workp: int, etcp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --gemini-watchdog-preflight.
-effect(fs_rw) fn wgk_run_gwd_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_gwd_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_gwd_work(p) in
   let ok0 = (n0 == 37 && wgk_ub(p, 0) == 47 && wgk_ub(p, 37) == 0) ? 1 : 0 in
@@ -8065,7 +8065,7 @@ effect(fs_rw) fn wgk_run_gwd_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --gemini-watchdog-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_gwd_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_gwd_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let workp = b in
   let etcp = b + 512 in
@@ -8106,7 +8106,7 @@ effect(fs_rw) fn wgk_tlb_pf_exec(workp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --telega-bot-preflight.
-effect(fs_rw) fn wgk_run_tlb_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_tlb_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_tlb_work(p) in
   let ok0 = (n0 == 30 && wgk_ub(p, 0) == 47 && wgk_ub(p, 30) == 0) ? 1 : 0 in
@@ -8127,7 +8127,7 @@ effect(fs_rw) fn wgk_run_tlb_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --telega-bot-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_tlb_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_tlb_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let workp = b in
   let st = b + 4096 in
@@ -8164,7 +8164,7 @@ effect(fs_rw) fn wgk_pwn_pf_exec(scrp: int, dirp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --provider-warp-ns-preflight.
-effect(fs_rw) fn wgk_run_pwn_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_pwn_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_pwn_scr(p) in
   let ok0 = (n0 == 54 && wgk_ub(p, 0) == 47 && wgk_ub(p, 54) == 0) ? 1 : 0 in
@@ -8186,7 +8186,7 @@ effect(fs_rw) fn wgk_run_pwn_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --provider-warp-ns-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_pwn_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_pwn_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -8288,7 +8288,7 @@ effect(fs_rw) fn wgk_omr_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --omniroute-preflight.
-effect(fs_rw) fn wgk_run_omr_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_omr_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_omr_scr(p) in
   let ok0 = (n0 == 77 && wgk_ub(p, 0) == 47 && wgk_ub(p, 77) == 0) ? 1 : 0 in
@@ -8309,7 +8309,7 @@ effect(fs_rw) fn wgk_run_omr_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --omniroute-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_omr_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_omr_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -8401,7 +8401,7 @@ effect(fs_rw) fn wgk_ctb_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --claude-tg-bot-preflight.
-effect(fs_rw) fn wgk_run_ctb_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_ctb_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_ctb_scr(p) in
   let ok0 = (n0 == 40 && wgk_ub(p, 0) == 47 && wgk_ub(p, 40) == 0) ? 1 : 0 in
@@ -8422,7 +8422,7 @@ effect(fs_rw) fn wgk_run_ctb_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --claude-tg-bot-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ctb_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ctb_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -8518,7 +8518,7 @@ effect(fs_rw) fn wgk_aap_pf_exec(scrp: int, dirp: int, binp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --antigravity-auth-portal-preflight.
-effect(fs_rw) fn wgk_run_aap_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_aap_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_aap_scr(p) in
   let ok0 = (n0 == 72 && wgk_ub(p, 0) == 47 && wgk_ub(p, 72) == 0) ? 1 : 0 in
@@ -8539,7 +8539,7 @@ effect(fs_rw) fn wgk_run_aap_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --antigravity-auth-portal-preflight and dispatch read-only check.
-effect(fs_rw) fn wgk_run_aap_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_aap_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -8652,7 +8652,7 @@ effect(fs_rw) fn wgk_lbg_pf_exec(scrp: int, dirp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --logistics-guardian-preflight.
-effect(fs_rw) fn wgk_run_lbg_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_lbg_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_lbg_scr(p) in
   let ok0 = (n0 == 163 && wgk_ub(p, 0) == 47 && wgk_ub(p, 163) == 0) ? 1 : 0 in
@@ -8674,7 +8674,7 @@ effect(fs_rw) fn wgk_run_lbg_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --logistics-guardian-preflight (--dry-run, --script, --work-dir; --bin omitted) and dispatch read-only check.
-effect(fs_rw) fn wgk_run_lbg_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_lbg_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let dirp = b + 512 in
@@ -8767,7 +8767,7 @@ effect(fs_rw) fn wgk_ltg_pf_exec(scrp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --logistics-topology-guard-preflight.
-effect(fs_rw) fn wgk_run_ltg_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_ltg_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_ltg_scr(p) in
   let ok0 = (n0 == 157 && wgk_ub(p, 0) == 47 && wgk_ub(p, 157) == 0) ? 1 : 0 in
@@ -8786,7 +8786,7 @@ effect(fs_rw) fn wgk_run_ltg_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --logistics-topology-guard-preflight (--dry-run, --script; --bin omitted) and dispatch read-only check.
-effect(fs_rw) fn wgk_run_ltg_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_ltg_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let st = b + 4096 in
@@ -8854,7 +8854,7 @@ effect(fs_rw) fn wgk_lor_pf_exec(scrp: int) -> int =
   );
 
 /// Run 6/6 positive+negative selftests for --logistics-onboarding-reconcile-preflight.
-effect(fs_rw) fn wgk_run_lor_pf_st() -> int =
+effect(fs_rw, mmap) fn wgk_run_lor_pf_st() -> int =
   let p = sys_mmap_rw(4096) in
   let n0 = wgk_wr_lor_scr(p) in
   let ok0 = (n0 == 145 && wgk_ub(p, 0) == 47 && wgk_ub(p, 145) == 0) ? 1 : 0 in
@@ -8873,7 +8873,7 @@ effect(fs_rw) fn wgk_run_lor_pf_st() -> int =
   );
 
 /// Parse strict CLI flags for --logistics-onboarding-reconcile-preflight (--dry-run, --script; --bin omitted) and dispatch read-only check.
-effect(fs_rw) fn wgk_run_lor_pf(ac: int) -> int =
+effect(fs_rw, mmap) fn wgk_run_lor_pf(ac: int) -> int =
   let b = sys_mmap_rw(8192) in
   let scrp = b in
   let st = b + 4096 in

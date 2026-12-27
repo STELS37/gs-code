@@ -120,7 +120,7 @@ fn print_str(s:int) -> int = write_all(1, s, bslice_cstr_len(s + 0, 65536));
 /// gs_verify_io_common: print err (s) -> int = write_all(2, s, bslice_cstr_len(s + 0, 65536));.
 fn print_err(s:int) -> int = write_all(2, s, bslice_cstr_len(s + 0, 65536));
 /// gs_verify_io_common: read file buf (path, buf, maxn) -> int =.
-fn read_file_buf(path:int, buf:int, maxn:int) -> int =
+effect(read) fn read_file_buf(path:int, buf:int, maxn:int) -> int =
   let fd = sys_open_ro(path) in
   fd < 0 ? (0 - 1) :
   let n = read_all(fd, buf, maxn, 0) in

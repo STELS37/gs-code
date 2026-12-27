@@ -87,7 +87,7 @@ effect(mmap) fn gs_u_is_probe(p:int) -> int =
    gs_u_c_ub(p,12)==0) ? 1 : 0;
 
 /// Checks whether a filesystem path exists using a non-following stat.
-effect(mmap, fs_rw, close) fn gs_u_exists(path:int) -> int =
+effect(mmap, fs_rw, close, read) fn gs_u_exists(path:int) -> int =
   let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
 

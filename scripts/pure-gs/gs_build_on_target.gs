@@ -432,7 +432,7 @@ effect(fs_ro, fs_rw, time, proc, mmap) fn bot_exec_wait(b:int) -> int =
   );
 
 /// Atomically writes the runtime state file via temp file, fsync, and rename.
-effect(fs_rw, mmap) fn bot_write_state(b:int, rt_ptr:int, commit_ptr:int, prev_ptr:int, rolled_back:int) -> int =
+effect(fs_rw, mmap, read) fn bot_write_state(b:int, rt_ptr:int, commit_ptr:int, prev_ptr:int, rolled_back:int) -> int =
   let ptmp = b + 12288 in
   let pfinal = b + 16384 in
   let state_buf = b + 36864 in

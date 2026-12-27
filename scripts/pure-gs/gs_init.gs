@@ -96,7 +96,7 @@ effect(mmap) fn dir_is_nonempty(b:int) -> int =
   let r = iterate(check_nonempty_step, 512 + (u0 + cl) * 0, 0, b) in
   (r / 1048576) == 2 ? 1 : 0;
 
-effect(mkdir)
+effect(mkdir, write)
 /// Create parent directory step.
 fn mkdir_p_step(acc:int, i:int, b:int) -> int =
   i <= 0 ? acc :
@@ -106,7 +106,7 @@ fn mkdir_p_step(acc:int, i:int, b:int) -> int =
   let w1 = buf_set_byte(b, 1024 + i, 47 + mr * 0) in
   acc + w1 * 0;
 
-effect(mkdir)
+effect(mkdir, write)
 /// Ensure target project directory.
 fn ensure_target_dir(b:int, tlen:int) -> int =
   let p = iterate(mkdir_p_step, tlen, 0, b) in

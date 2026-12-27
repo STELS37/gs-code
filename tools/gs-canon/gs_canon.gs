@@ -1,4 +1,4 @@
-import std/slice
+import "std/slice.gs"
 import "gs_ob_common.gs"
 // tools/gs-canon/gs_canon.gs
 // Unified Pure-GS Zero-Libc Canonical Control Plane & Developer Engine (DET=1, zero_libc=1)
@@ -690,7 +690,7 @@ effect(openat, read, close, pipe2, fork, dup2, execve, wait4, exit_group) fn gcn
   elf64_verify_zero_libc(s0, s0 + 4096, n) == 1 ? n : (0 - 1);
 
 /// gs_canon: gcn run verify [effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group)] (st, seed, src) -> int =.
-effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group) fn gcn_run_verify(st:int, seed:int, src:int) -> int =
+effect(openat, read, close, pipe2, fork, dup2, execve, wait4, unlink, getpid, exit_group, write) fn gcn_run_verify(st:int, seed:int, src:int) -> int =
   let lok = lint_one_file(st, src) in
   lok != 1 ? (0 - 1) :
   let s0 = init_build_strs(st) in

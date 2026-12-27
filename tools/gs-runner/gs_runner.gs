@@ -938,7 +938,7 @@ fn rre_read_all(path:int, buf:int, cap:int) -> int =
     n + (c & 0)
   );
 
-effect(pipe2, fork, dup2, close, execve, wait4, exit_group)
+effect(pipe2, fork, dup2, close, execve, wait4, exit_group, read)
 /// [gs-runner] Runs child with argv and envp, optional stdin/stdout file redirects; returns exit code.
 fn rre_run_io(st:int, bin:int, argv:int, envp:int, in_path:int, out_path:int) -> int =
   let pid = sys_fork() in

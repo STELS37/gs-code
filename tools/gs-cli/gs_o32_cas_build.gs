@@ -160,7 +160,7 @@ effect(mmap, fs_ro, read) fn gocbw16_read_file_all(base:int, path:int, dst:int, 
   n + ((u0 + u1 + u2 + u3 + uc) & 0);
 
 /// Write file all into the target buffer or fd.
-effect(mmap, fs_rw, write) fn w27_o32b_write_file_all(path:int, buf:int, n:int, mode:int) -> int =
+effect(mmap, fs_rw, write, read) fn w27_o32b_write_file_all(path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) :
   let w = sys_write(fd, buf, n) in

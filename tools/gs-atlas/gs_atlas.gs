@@ -1397,7 +1397,7 @@ effect(mmap) fn ga_bc_replay_step(ctx:int, i:int, off:int) -> int =
   ctx + ((u0 + u1) & 0);
 
 /// Save .git/gs-atlas-bundle.cache if any bundle missed or count changed.
-effect(mmap, fs_rw) fn ga_bc_save(ctx:int) -> int =
+effect(mmap, fs_rw, read) fn ga_bc_save(ctx:int) -> int =
   let mem = buf_u64(ctx, 144) in let bcs = mem + 48062144 in
   let bc_new = mem + 47931072 in
   let need = (buf_u64(bcs, 64) == 1 || buf_u64(bcs, 0) == 0 ||

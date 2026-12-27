@@ -939,7 +939,7 @@ effect(mmap) fn fg_sha_eq_hex64(raw:int, hexp:int, cfg:int) -> int =
 effect(mmap) fn fg_sha_eq_32_step(acc:int, i:int, cfg:int) -> int = acc == 0 ? 0 : (buf_byte(buf_u64(cfg, 0), i) == buf_byte(buf_u64(cfg, 8), i) ? 1 : 0);
 
 /// Iterate step performing art scan.
-effect(mmap) fn fg_art_scan_step(off:int, i:int, cfg:int) -> int =
+effect(mmap, read) fn fg_art_scan_step(off:int, i:int, cfg:int) -> int =
   let nb = buf_u64(cfg, 8) in
   off + 19 >= nb ? nb : (
     let db = buf_u64(cfg, 0) in let rl = fg_u16(db, off + 16) in
@@ -1591,7 +1591,7 @@ effect(mmap) fn fg_put_tr_log(b:int) -> int =
   let u = buf_set_u64(b,0,7453294859359712815)+buf_set_u64(b,8,8243121340608966447)+buf_set_u64(b,16,8245937480771200374)+(buf_set_u64(b, 24, 109294794401633) & 0) in 30+(u&0);
 
 /// Validates target path for tmp-residency audit (fail-closed, NUL-terminated).
-effect(mmap, fs_ro) fn fg_tr_check_path(path:int, mem:int) -> int =
+effect(mmap, fs_ro, write) fn fg_tr_check_path(path:int, mem:int) -> int =
   let p_proc = mem + 370000 in let p_lib = mem + 370064 in let p_log = mem + 370104 in let sc = mem + 370144 in let _u = fg_put_tr_proc(p_proc) + fg_put_tr_lib(p_lib) + fg_put_tr_log(p_log) in
   let ok = fg_cstr_eq(path, p_proc + (_u & 0), sc) == 1 || fg_cstr_eq(path, p_lib, sc) == 1 || fg_cstr_eq(path, p_log, sc) == 1 ? 1 : 0 in
   ok == 0 ? (
@@ -1832,7 +1832,7 @@ effect(mmap) fn fg_ict_k6(b:int) -> int =
   let u = (buf_set_u64(b, 0, 687394) & 0) in 3+(u&0);
 
 /// Validates target path for inode/cache trim (fail-closed, NUL-terminated).
-effect(mmap, fs_ro) fn fg_ict_check_path(path:int, mem:int) -> int =
+effect(mmap, fs_ro, write) fn fg_ict_check_path(path:int, mem:int) -> int =
   let p0=mem+420000 in let p1=mem+420048 in let p2=mem+420080 in let p3=mem+420120 in let p4=mem+420160 in let p5=mem+420200 in let sc=mem+420256 in
   let _u = fg_put_ict_vfs(p0)+fg_put_ict_mem(p1)+fg_put_ict_pmem(p2)+fg_put_ict_pio(p3)+fg_put_ict_lib(p4)+fg_put_ict_lck(p5) in
   let ok = fg_cstr_eq(path,p0+(_u&0),sc)==1 || fg_cstr_eq(path,p1,sc)==1 || fg_cstr_eq(path,p2,sc)==1 ||
@@ -1991,7 +1991,7 @@ effect(mmap) fn fg_ir_k4(b:int) -> int =
   let u = buf_set_u64(b,0,7598532871927898668)+(buf_set_u64(b, 8, 147004223087) & 0) in 13+(u&0);
 
 /// Validates target path for inventory-retry (fail-closed, NUL-terminated).
-effect(mmap, fs_ro) fn fg_ir_check_path(path:int, mem:int) -> int =
+effect(mmap, fs_ro, write) fn fg_ir_check_path(path:int, mem:int) -> int =
   let p0=mem+450000 in let p1=mem+450064 in let p2=mem+450128 in let p3=mem+450160 in let p4=mem+450192 in let p5=mem+450256 in let sc=mem+450320 in
   let _u = fg_put_ir_status(p0)+fg_put_ir_state(p1)+fg_put_ir_load(p2)+fg_put_ir_cpu(p3)+fg_put_ir_lck(p4)+fg_put_cpu_online(p5) in
   let ok = fg_cstr_eq(path,p0+(_u&0),sc)==1 || fg_cstr_eq(path,p1,sc)==1 || fg_cstr_eq(path,p2,sc)==1 ||
@@ -2026,7 +2026,7 @@ effect(mmap) fn fg_ir_parse_int_step(st:int, i:int, cfg:int) -> int =
   );
 
 /// Executes ir subcommand handler.
-effect(mmap, fs_ro, openat, read, close) fn fg_do_ir(mem:int, dry:int) -> int =
+effect(mmap, fs_ro, openat, read, close, write) fn fg_do_ir(mem:int, dry:int) -> int =
   let pload = mem + 450000 in let pcpu = mem + 450032 in let pstat = mem + 450064 in let _up = fg_put_ir_load(pload) + fg_put_cpu_online(pcpu) + fg_put_ir_status(pstat) in
   let bl = mem + 450200 in let bc = mem + 450512 in let bs = mem + 483328 in let cfg = mem + 491600 in let ob = mem + 491800 in let sc = mem + 492200 in let fl = sys_openat(0 - 100, pload + (_up & 0), 655360, 0) in
   let nl = fl >= 0 ? sys_read(fl, bl, 127) : 0 in let _cl0 = fl >= 0 ? sys_close(fl) : 0 in let _c0 = buf_set_u64(cfg, 0, bl) + buf_set_u64(cfg, 8, nl > 0 ? nl : 0) in
@@ -2095,7 +2095,7 @@ effect(mmap) fn fg_tpc_k6(b:int) -> int =
   let u = buf_set_u64(b,0,7526470944319349292)+buf_set_u64(b,8,2484643539064220783)+buf_set_u64(b,16,3474309556994533736)+buf_set_u64(b,24,7306922623021359660)+buf_set_u64(b,32,7503608523355988594)+buf_set_u64(b,40,3184107858398835297)+buf_set_u64(b,48,6877671092852319266)+buf_set_u64(b,56,7953757574144418150)+buf_set_u64(b,64,2462480776663016037)+buf_set_u64(b,72,2482449244400935777)+(buf_set_u64(b, 80, 45052943162) & 0) in 85+(u&0);
 
 /// Validates target path for tmp-pressure-controller (fail-closed, NUL-terminated).
-effect(mmap, fs_ro) fn fg_tpc_check_path(path:int, mem:int) -> int =
+effect(mmap, fs_ro, write) fn fg_tpc_check_path(path:int, mem:int) -> int =
   let p0=mem+450000 in let p1=mem+450064 in let p2=mem+450128 in let p3=mem+450192 in let p4=mem+450224 in let p5=mem+450288 in let sc=mem+450368 in
   let _u = fg_put_tpc_attr(p0)+fg_put_tpc_emerg(p1)+fg_put_tpc_state(p2)+
            fg_put_ir_load(p3)+fg_put_cpu_online(p4)+fg_put_tpc_lck(p5) in
@@ -2151,7 +2151,7 @@ effect(mmap) fn fg_tpc_find_used_step(acc:int, i:int, cfg:int) -> int =
   );
 
 /// Executes tpc subcommand handler.
-effect(mmap, fs_ro, openat, read, close) fn fg_do_tpc(mem:int, dry:int) -> int =
+effect(mmap, fs_ro, openat, read, close, write) fn fg_do_tpc(mem:int, dry:int) -> int =
   let pload = mem + 450000 in let pcpu = mem + 450032 in let pattr = mem + 450064 in
   let _up = fg_put_ir_load(pload) + fg_put_cpu_online(pcpu) + fg_put_tpc_attr(pattr) in let bl = mem + 450200 in let bc = mem + 450368 in let ba = mem + 450512 in
   let cfg = mem + 491600 in let ob = mem + 491800 in let sc = mem + 492200 in let fl = sys_openat(0 - 100, pload + (_up & 0), 655360, 0) in
@@ -2235,7 +2235,7 @@ effect(mmap) fn fg_ta_a6(b:int, o:int) -> int =
   let u = buf_set_u64(b,o,8028910374935274028)+buf_set_u64(b,o+8,8319395810661852257) + buf_set_u64(b, o+14, 755862958866854772) in o+22+(u&0);
 
 /// Validates target path for tmp-attribution (fail-closed, NUL-terminated).
-effect(mmap, fs_ro) fn fg_ta_check_path(path:int, mem:int) -> int =
+effect(mmap, fs_ro, write) fn fg_ta_check_path(path:int, mem:int) -> int =
   let p0=mem+450000 in let p1=mem+450064 in let p2=mem+450128 in let p3=mem+450192 in let p4=mem+450224 in let p5=mem+450256 in let sc=mem+450320 in
   let _u = fg_put_tpc_attr(p0)+fg_put_ta_state(p1)+fg_put_ta_hist(p2)+
            fg_put_ict_mem(p3)+fg_put_ir_load(p4)+fg_put_ta_tmp_dir(p5) in
@@ -2390,7 +2390,7 @@ effect(mmap) fn fg_ug_a4(b:int, o:int) -> int =
   let u = buf_set_u64(b,o,2478497599672429602)+buf_set_u64(b,o+8,7795009067167654458)+buf_set_u64(b,o+16,8029392758599017065)+buf_set_u64(b,o+24,8224236174776165748)+buf_set_u64(b,o+32,8749489599856009573)+buf_set_u64(b,o+40,8315665150698156064)+buf_set_u64(b,o+48,7451606245505658912)+buf_set_u64(b,o+56,7449362205536646248)+buf_set_u64(b,o+64,3344046287156096357)+buf_set_u64(b,o+72,8030604370149077866)+buf_set_u64(b,o+80,8097301041942586740)+buf_set_u64(b,o+88,2338324199374218610)+buf_set_u64(b,o+96,7311156825135870576)+buf_set_u64(b,o+104,8386654083790479460) + buf_set_u64(b, o+108, 755862715031052660) in o+116+(u&0);
 
 /// Validates target path for usage-gc summary (fail-closed, NUL-terminated).
-effect(mmap, fs_ro) fn fg_ug_check_path(path:int, mem:int) -> int =
+effect(mmap, fs_ro, write) fn fg_ug_check_path(path:int, mem:int) -> int =
   let p0=mem+450000 in let p1=mem+450064 in let p2=mem+450128 in let p3=mem+450160 in let p4=mem+450192 in let sc=mem+450320 in
   let _u = fg_put_ug_state(p0)+fg_put_ug_log(p1)+fg_put_ug_proj(p2)+
            fg_put_ug_etc(p3)+fg_put_ug_frz(p4) in

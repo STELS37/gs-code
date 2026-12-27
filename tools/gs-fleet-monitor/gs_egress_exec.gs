@@ -612,7 +612,7 @@ fn wc_put_pybc(dst: int) -> int =
   let z3 = buf_set_u64(dst, 18, 13859641566905157) & 0 in
   (z0|z1|z2|z3) & 0;
 
-effect(fs_rw, mmap)
+effect(fs_rw, mmap, read)
 /// Checks whether an executable path exists via O_RDONLY|O_NOFOLLOW|O_CLOEXEC openat.
 fn wc_path_exists(p: int) -> int =
   let fd = sys_openat(0 - 100, p, 655360, 0) in
@@ -701,7 +701,7 @@ fn wc_parse_opts_step(i: int, k: int, argc: int, mem: int) -> int =
     buf_set_u64(st, 24, 64)
   );
 
-effect(fs_rw, mmap, execve)
+effect(fs_rw, mmap, execve, read)
 /// Executes the fail-closed --wal-compact gate: O_NOFOLLOW+fstat size check before Python execve.
 fn wc_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
@@ -883,7 +883,7 @@ effect(mmap) fn mcr_put_env_path(dst: int) -> int =
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 /// Checks that path exists, is readable, and has size > 0 without retaining content.
-effect(fs_rw, mmap) fn mcr_file_nonempty(path: int, probe_buf: int) -> int =
+effect(fs_rw, mmap, read) fn mcr_file_nonempty(path: int, probe_buf: int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? 0 : (
     let n = sys_read(fd, probe_buf, 1) in
@@ -892,12 +892,12 @@ effect(fs_rw, mmap) fn mcr_file_nonempty(path: int, probe_buf: int) -> int =
   );
 
 /// Checks that path exists and is readable (regular file, O_NOFOLLOW-enforced runtime).
-effect(fs_rw) fn mcr_file_exists_ro(path: int) -> int =
+effect(fs_rw, read) fn mcr_file_exists_ro(path: int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0));
 
 /// Checks that a runtime binary path exists; allows -ELOOP (-40) for symlinked /usr/bin/python3 under O_NOFOLLOW.
-effect(fs_rw) fn mcr_bin_exists(path: int) -> int =
+effect(fs_rw, read) fn mcr_bin_exists(path: int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd == (0 - 40)) ? 1 :
   (fd < 0) ? 0 : (let cl = sys_close(fd) in 1 + (cl & 0));
@@ -908,7 +908,7 @@ effect(fs_rw) fn mcr_emit_bad_args() -> int =
   sys_exit(64 + (w & 0));
 
 /// Forks and execves a child directly without /bin/sh; optionally redirects stdout to /dev/null.
-effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_exec_wait(bin: int, argv: int, envp: int, wstat: int, devnull_path: int, silence_stdout: int) -> int =
+effect(fs_rw, mmap, fork, execve, wait4, exit_group, read) fn mcr_exec_wait(bin: int, argv: int, envp: int, wstat: int, devnull_path: int, silence_stdout: int) -> int =
   let z0 = buf_set_u64(wstat, 0, 0) in
   let pid = sys_fork() in
   (pid < 0) ? (1 + (z0 & 0)) : (
@@ -975,7 +975,7 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_run_health(mem: int)
   (rc != 0) ? (let w = sys_write(2, "MAIL_CERT_RENEW=LIVE_TLS_UNVERIFIED\n", 36) in 1 + (w & 0)) : 0;
 
 /// Runs --mail-cert-renew in dry-run (no execve) or live mode (flock -n, direct execve).
-effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn mcr_run(dry_run: int) -> int =
+effect(fs_rw, mmap, fork, execve, wait4, exit_group, read) fn mcr_run(dry_run: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(3) : (
     let z = mcr_init_buf(mem) in
@@ -1174,7 +1174,7 @@ effect(fs_rw, mmap, execve) fn fsg_exec_promote(mem: int, cur_len: int) -> int =
   sys_exit(2 + ((rc + w) & 0));
 
 /// Executes the fail-closed --fleet-sync-gate check.
-effect(fs_rw, mmap, execve) fn fsg_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, execve, read) fn fsg_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -1334,7 +1334,7 @@ fn lgg_decide(ok1: int, ok2: int, ok3: int, dry: int) -> int =
   (dry == 1) ? 4 : 0;
 
 /// Checks path is a non-empty regular file via O_NOFOLLOW|O_RDONLY|O_CLOEXEC + fstat.
-effect(fs_rw, mmap) fn lgg_file_ok(path: int, sbuf: int) -> int =
+effect(fs_rw, mmap, read) fn lgg_file_ok(path: int, sbuf: int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let fst = sys_fstat(fd, sbuf) in
@@ -1761,7 +1761,7 @@ effect(mmap) fn rsg_skip_ws(acc: int, _k: int, b: int) -> int =
   );
 
 /// Checks that registry path is a non-empty regular file (O_NOFOLLOW) starting with '{'.
-effect(fs_rw, mmap) fn rsg_reg_ok(path: int, sbuf: int, rbuf: int) -> int =
+effect(fs_rw, mmap, read) fn rsg_reg_ok(path: int, sbuf: int, rbuf: int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let fst = sys_fstat(fd, sbuf) in
@@ -2361,7 +2361,7 @@ effect(mmap) fn dep_scan_buf_step(acc: int, i: int, dbuf: int, nread: int, pos_p
   );
 
 /// Reads up to 64 getdents64 chunks from dir fd and accumulates matching export count.
-effect(fs_rw, mmap) fn dep_scan_batch_step(acc: int, i: int, fd: int, dbuf: int, pos_ptr: int, done_ptr: int) -> int =
+effect(fs_rw, mmap, read) fn dep_scan_batch_step(acc: int, i: int, fd: int, dbuf: int, pos_ptr: int, done_ptr: int) -> int =
   buf_u64(done_ptr, 0) != 0 ? acc : (
     let nread = sys_getdents64(fd, dbuf, 8192) in
     (nread <= 0) ? (
@@ -2427,7 +2427,7 @@ effect(fs_rw, mmap) fn dep_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   );
 
 /// Executes the read-only zero-libc --docker-emergency-preflight check.
-effect(fs_rw, mmap, exit_group) fn dep_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn dep_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -2602,7 +2602,7 @@ effect(mmap) fn wsp_def_salv(dst: int) -> int =
   let z5 = buf_set_u64(dst, 40, 1701273974) in
   44 + ((z0 | z1 | z2 | z3 | z4 | z5) & 0);
 /// Checks regular non-symlink file via O_RDONLY|O_NOFOLLOW|O_CLOEXEC and returns size (>= min_sz) or -1.
-effect(fs_rw, mmap) fn wsp_stat_reg(path: int, sbuf: int, min_sz: int) -> int =
+effect(fs_rw, mmap, read) fn wsp_stat_reg(path: int, sbuf: int, min_sz: int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let fst = sys_fstat(fd, sbuf) in
@@ -2658,7 +2658,7 @@ effect(fs_rw, mmap) fn wsp_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   );
 
 /// Executes read-only zero-libc --workspace-stale-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn wsp_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn wsp_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -2810,7 +2810,7 @@ effect(fs_rw, mmap) fn inv_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   );
 
 /// Executes read-only zero-libc --inventory-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn inv_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn inv_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -2989,7 +2989,7 @@ effect(fs_rw, mmap) fn pdr_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   );
 
 /// Executes read-only zero-libc --post-delete-restore-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn pdr_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn pdr_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -3156,7 +3156,7 @@ effect(fs_rw, mmap) fn gwa_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   );
 
 /// Executes read-only zero-libc --gh-ws-archive-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn gwa_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn gwa_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -3280,7 +3280,7 @@ effect(fs_rw, mmap) fn gwc_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   );
 
 /// Executes read-only zero-libc --gh-ws-consume-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn gwc_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn gwc_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -3411,7 +3411,7 @@ effect(fs_rw, mmap) fn sst_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   );
 
 /// Executes read-only zero-libc --ssgc-selftest-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn sst_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn sst_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -3503,7 +3503,7 @@ effect(fs_rw, exit_group) fn wgg_selftest() -> int =
 
 /// Parses --workspace-generated-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Executes read-only zero-libc --workspace-generated-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn wgg_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn wgg_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -3615,7 +3615,7 @@ effect(fs_rw, mmap) fn mgm_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   );
 
 /// Executes read-only zero-libc --mailbox-gh-mirror-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn mgm_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn mgm_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -3701,7 +3701,7 @@ effect(fs_rw, exit_group) fn mcg_selftest() -> int =
 
 /// Parses --myvpn-cache-gc-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Executes read-only zero-libc --myvpn-cache-gc-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn mcg_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn mcg_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -3805,7 +3805,7 @@ effect(fs_rw, exit_group) fn mdv_selftest() -> int =
 
 /// Parses --myvpn-dataset-vault-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Executes read-only zero-libc --myvpn-dataset-vault-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn mdv_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn mdv_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -3909,7 +3909,7 @@ effect(fs_rw, exit_group) fn msv_selftest() -> int =
 
 /// Parses --myvpn-source-vault-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Executes read-only zero-libc --myvpn-source-vault-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn msv_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn msv_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -3992,7 +3992,7 @@ effect(fs_rw, exit_group) fn mlb_selftest() -> int =
 /// Parses --mailbox-longterm-backup-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..48]=has_* [64..80]=idx_*.
 /// Executes read-only zero-libc --mailbox-longterm-backup-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn mlb_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn mlb_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -4096,7 +4096,7 @@ effect(fs_rw, mmap) fn mbp_parse_step(acc: int, i: int, argc: int, mem: int) -> 
   );
 
 /// Executes read-only zero-libc --mexc-browser-park-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn mbp_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn mbp_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -4179,7 +4179,7 @@ effect(fs_rw, exit_group) fn mgs_selftest() -> int =
 /// Parses --mail-gh-sync-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32]=has_script [40]=has_dir [64]=idx_script [72]=idx_dir.
 /// Executes read-only zero-libc --mail-gh-sync-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn mgs_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn mgs_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -4261,7 +4261,7 @@ effect(fs_rw, exit_group) fn dcs_selftest() -> int =
 /// Parses --de3-config-sync-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32]=has_script [40]=has_dir [64]=idx_script [72]=idx_dir.
 /// Executes read-only zero-libc --de3-config-sync-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn dcs_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn dcs_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -4342,7 +4342,7 @@ effect(fs_rw, exit_group) fn rls_selftest() -> int =
 /// Parses --ripa-links-sync-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32]=has_script [40]=has_dir [64]=idx_script [72]=idx_dir.
 /// Executes read-only zero-libc --ripa-links-sync-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn rls_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn rls_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in
@@ -4415,7 +4415,7 @@ effect(fs_rw, exit_group) fn wgc_selftest() -> int =
 /// Parses --workspace-gc-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
 /// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..48]=has_* [64..80]=idx_*.
 /// Executes read-only zero-libc --workspace-gc-preflight on private 32 KiB mmap buffer.
-effect(fs_rw, mmap, exit_group) fn wgc_run_cli(argc: int) -> int =
+effect(fs_rw, mmap, exit_group, read) fn wgc_run_cli(argc: int) -> int =
   let mem = sys_mmap_rw(32768) in
   (mem <= 0) ? sys_exit(2) : (
     let st = mem + 16384 in

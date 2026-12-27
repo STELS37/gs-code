@@ -2746,7 +2746,7 @@ effect(mmap, openat, write, close) fn ict_write_vfs(ib:int, path_off:int, val:in
   );
 
 /// mesh_heartbeat: ict err64 [effect(mmap)] (ib) -> int.
-effect(mmap) fn ict_err64(ib:int) -> int =
+effect(mmap, write) fn ict_err64(ib:int) -> int =
   let el = mh_cstr_len(ib, 1408, 64) in
   let w = sys_write(2, ib + 1408, el) in
   64 + (w & 0);
@@ -3622,7 +3622,7 @@ effect(lstat, getdents64, openat, read, close, mmap) fn mps_scan_dir(ib:int, dir
   );
 
 /// mesh_heartbeat: mps err64 [effect(mmap)] (ib) -> int.
-effect(mmap) fn mps_err64(ib:int) -> int =
+effect(mmap, write) fn mps_err64(ib:int) -> int =
   let el = mh_cstr_len(ib, 108672, 64) in
   let w = sys_write(2, ib + 108672, el) in
   64 + (w & 0);
@@ -6876,7 +6876,7 @@ effect(mmap) fn vtp_has_var_tmp(b:int, off:int, len:int) -> int =
   buf_u64(b, 3040) + ((q + st + r) & 0);
 
 /// mesh_heartbeat: vtp check one [effect(io, mmap)] (b, root_off, idx) -> int.
-effect(io, mmap) fn vtp_check_one(b:int, root_off:int, idx:int) -> int =
+effect(io, mmap, read) fn vtp_check_one(b:int, root_off:int, idx:int) -> int =
   let rel_off = 2048 + idx * 128 in
   let jl = vtp_join_path(b, root_off, rel_off, 4096) in
   let fd = sys_openat(-100, b + 4096, 655360, 0) in
@@ -6886,7 +6886,7 @@ effect(io, mmap) fn vtp_check_one(b:int, root_off:int, idx:int) -> int =
   );
 
 /// mesh_heartbeat: vtp read policy [effect(io, mmap)] (b, root_off) -> int.
-effect(io, mmap) fn vtp_read_policy(b:int, root_off:int) -> int =
+effect(io, mmap, read) fn vtp_read_policy(b:int, root_off:int) -> int =
   let jl = vtp_join_path(b, root_off, 2048 + 2 * 128, 4096) in
   let fd = sys_openat(-100, b + 4096, 655360, 0) in
   fd < 0 ? ((jl & 0) + 0) : (
@@ -6919,7 +6919,7 @@ effect(mmap) fn vtp_rev_step(b:int, i:int) -> int =
   b + (r & 0);
 
 /// mesh_heartbeat: vtp wint [effect(io, mmap)] (b, val) -> int.
-effect(io, mmap) fn vtp_wint(b:int, val:int) -> int =
+effect(io, mmap, write) fn vtp_wint(b:int, val:int) -> int =
   let q = val <= 0 ? (buf_set_byte(b, 3600, 48) + buf_set_byte(b, 3601, 0) + buf_set_u64(b, 3048, 1)) : (
     let s1 = buf_set_u64(b, 3056, val) + buf_set_u64(b, 3048, 0) in
     let r = iterate(vtp_dig_step, 20, b) in
@@ -6962,7 +6962,7 @@ effect(io, mmap) fn vtp_run(b:int, root_off:int) -> int =
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
 /// mesh_heartbeat: vtp selftest [effect(io, mmap)] (b) -> int.
-effect(io, mmap) fn vtp_selftest(b:int) -> int =
+effect(io, mmap, read) fn vtp_selftest(b:int) -> int =
   let init = vtp_init_all(b) + vtp_s_fx1(b) + vtp_s_fx2(b) + vtp_s_fx3(b) + vtp_s_fx4(b) + vtp_s_fx5(b) + vtp_s_fx6(b) in
   let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
   let cp1 = vtp_join_path(b, 3456, 3328, 512) in
@@ -7142,7 +7142,7 @@ effect(mmap) fn tgp_has_key(b:int, off:int, len:int) -> int =
 
 
 /// mesh_heartbeat: tgp read policy [effect(io, mmap)] (b, root_off) -> int.
-effect(io, mmap) fn tgp_read_policy(b:int, root_off:int) -> int =
+effect(io, mmap, read) fn tgp_read_policy(b:int, root_off:int) -> int =
   let jl = vtp_join_path(b, root_off, 2048 + 3 * 128, 4096) in
   let fd = sys_openat(-100, b + 4096, 655360, 0) in
   fd < 0 ? ((jl & 0) + 0) : (
@@ -7179,7 +7179,7 @@ effect(io, mmap) fn tgp_run(b:int, root_off:int) -> int =
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
 /// mesh_heartbeat: tgp selftest [effect(io, mmap)] (b) -> int.
-effect(io, mmap) fn tgp_selftest(b:int) -> int =
+effect(io, mmap, read) fn tgp_selftest(b:int) -> int =
   let init = tgp_init_all(b) + tgp_s_fx1(b) + tgp_s_fx2(b) + tgp_s_fx3(b) + tgp_s_fx4(b) + tgp_s_fx5(b) + tgp_s_fx6(b) in
   let t1 = (mh_cstr_eq(b, 0, 0, 64) == 1 && mh_cstr_eq(b, 3456, 0, 64) == 0) ? 1 : 0 in
   let cp1 = vtp_join_path(b, 3456, 3328, 512) in
@@ -7321,7 +7321,7 @@ effect(io, mmap) fn hcp_run(b:int, root_off:int) -> int =
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
 /// mesh_heartbeat: hcp selftest [effect(io, mmap)] (b) -> int.
-effect(io, mmap) fn hcp_selftest(b:int) -> int =
+effect(io, mmap, read) fn hcp_selftest(b:int) -> int =
   let init0 = hcp_init_all(b) in
   let f1 = buf_set_u64(b,3200,7161114144122564456) + buf_set_u64(b,3208,7236281225476793704) + buf_set_u64(b,3216,8026370507101075311) + buf_set_u64(b,3224,3472338123285029998) + buf_set_u64(b,3232,10) in
   let f2 = buf_set_u64(b,3264,7310575213315518069) + buf_set_u64(b,3272,749134047462046308) + buf_set_u64(b,3280,0) in
@@ -7464,7 +7464,7 @@ effect(io, mmap) fn msm_run(b:int, root_off:int) -> int =
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
 /// Executes the 5/5 in-memory and O_NOFOLLOW selftest suite for --mail-storage-monitor-preflight.
-effect(io, mmap) fn msm_selftest(b:int) -> int =
+effect(io, mmap, read) fn msm_selftest(b:int) -> int =
   let init0 = msm_init_all(b) in
   let f1 = buf_set_u64(b,3200,6879370899324756333) + buf_set_u64(b,3208,7809644666444609637) + buf_set_u64(b,3216,8243124913752601183) + buf_set_u64(b,3224,8244249722772152185) + buf_set_u64(b,3232,7310875413188338789) + buf_set_u64(b,3240,10) in
   let f2 = buf_set_u64(b,3264,7310575213315518069) + buf_set_u64(b,3272,749134047462046308) + buf_set_u64(b,3280,0) in
@@ -7610,7 +7610,7 @@ effect(io, mmap) fn mbp_run(b:int, root_off:int) -> int =
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
 /// Executes the 5/5 in-memory and O_NOFOLLOW selftest suite for --mexc-browser-park-preflight.
-effect(io, mmap) fn mbp_selftest(b:int) -> int =
+effect(io, mmap, read) fn mbp_selftest(b:int) -> int =
   let init0 = mbp_init_all(b) in
   let f1 = buf_set_u64(b,3200,6869199260697904452) + buf_set_u64(b,3208,2327325634068497475) + buf_set_u64(b,3216,4210993694903509053) + buf_set_u64(b,3224,3328210939226959663) + buf_set_u64(b,3232,3617016334324411952) + buf_set_u64(b,3240,664116) in
   let f2 = buf_set_u64(b,3264,5207098233618124622) + buf_set_u64(b,3272,5928224058859932511) + buf_set_u64(b,3280,2629) in
@@ -7756,7 +7756,7 @@ effect(io, mmap) fn mxb_run(b:int, root_off:int) -> int =
   (all_ok == 1 ? 0 : 2) + ((init + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8 + w9 + w10) & 0);
 
 /// Executes the 5/5 in-memory and O_NOFOLLOW selftest suite for --mexc-bot-preflight.
-effect(io, mmap) fn mxb_selftest(b:int) -> int =
+effect(io, mmap, read) fn mxb_selftest(b:int) -> int =
   let init0 = mxb_init_all(b) in
   let f1 = buf_set_u64(b,3200,5557569975019927653) + buf_set_u64(b,3208,4778121599088023621) + buf_set_u64(b,3216,6866656064719244353) + buf_set_u64(b,3224,2868888975721800) in
   let f2 = buf_set_u64(b,3264,6866656064719245134) + buf_set_u64(b,3272,4992344976714846036) + buf_set_u64(b,3280,673106) in

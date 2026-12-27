@@ -1455,7 +1455,7 @@ effect(mmap, fs_ro, openat, read, write, close, proc, fork, dup2, execve, wait4)
   );
 
 /// Process one proc fd directory entry for graph references.
-effect(mmap, readlink) fn ugb_fd_ent_step(ug:int, _k:int, _u:int) -> int =
+effect(mmap, readlink, read) fn ugb_fd_ent_step(ug:int, _k:int, _u:int) -> int =
   let st = ug + 68352 in
   let dn = buf_u64(st, 80) in
   let pos = buf_u64(st, 88) in

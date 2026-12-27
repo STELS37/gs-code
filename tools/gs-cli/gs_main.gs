@@ -48,31 +48,31 @@ effect(mmap) fn gm_w5(d:int, w0:int, w1:int, w2:int, w3:int, w4:int) -> int =
   (buf_set_u64(d, 0, w0) + buf_set_u64(d, 8, w1) + buf_set_u64(d, 16, w2) + buf_set_u64(d, 24, w3) + buf_set_u64(d, 32, w4)) & 0;
 
 /// Write literal "0" to stdout.
-effect(io) fn gm_o_0() -> int = sys_write(1, "0", 1);
+effect(io, write) fn gm_o_0() -> int = sys_write(1, "0", 1);
 /// Write literal "1" to stdout.
-effect(io) fn gm_o_1() -> int = sys_write(1, "1", 1);
+effect(io, write) fn gm_o_1() -> int = sys_write(1, "1", 1);
 /// Write evolve verify-receipts failure prefix to stderr.
-effect(io) fn gm_e_evfail_vr() -> int = sys_write(2, "GS_EVOLVE=FAIL stage=verify-receipts reason=SEED_UNSUPPORTED_OR_FAILED\n", 71);
+effect(io, write) fn gm_e_evfail_vr() -> int = sys_write(2, "GS_EVOLVE=FAIL stage=verify-receipts reason=SEED_UNSUPPORTED_OR_FAILED\n", 71);
 /// Write usage error for gs build to stderr.
-effect(io) fn gm_e_usage_build() -> int = sys_write(2, "Usage: gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]\n", 71);
+effect(io, write) fn gm_e_usage_build() -> int = sys_write(2, "Usage: gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]\n", 71);
 /// Write usage error for gs test/run to stderr.
-effect(io) fn gm_e_usage_tr() -> int = sys_write(2, "usage: --selftest | matrix | route <target> <caps>\n", 51);
+effect(io, write) fn gm_e_usage_tr() -> int = sys_write(2, "usage: --selftest | matrix | route <target> <caps>\n", 51);
 /// Write non-OK status line to stdout.
-effect(io) fn gm_o_not_ok1() -> int = sys_write(1, "not ok 1 - ", 11);
+effect(io, write) fn gm_o_not_ok1() -> int = sys_write(1, "not ok 1 - ", 11);
 /// Write unknown canonical command error to stderr.
-effect(io) fn gm_e_unk_canon() -> int = sys_write(2, "WHAT: unknown canon option '", 28);
+effect(io, write) fn gm_e_unk_canon() -> int = sys_write(2, "WHAT: unknown canon option '", 28);
 /// Remove file path via unlink syscall.
-effect(fs) fn gm_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
+effect(fs, write) fn gm_unlink(p:int) -> int = sys_unlinkat(0 - 100, p, 0);
 /// Open file read-only with O_NOFOLLOW relative to dirfd.
-effect(fs) fn gm_open_ro_at(p:int, fl:int) -> int = sys_openat(0 - 100, p, fl, 0);
+effect(fs, read) fn gm_open_ro_at(p:int, fl:int) -> int = sys_openat(0 - 100, p, fl, 0);
 /// Write a single newline byte to stderr.
-effect(io) fn gm_e_nl() -> int = sys_write(2, "\n", 1);
+effect(io, write) fn gm_e_nl() -> int = sys_write(2, "\n", 1);
 /// Write a single newline byte to stdout.
-effect(io) fn gm_o_nl() -> int = sys_write(1, "\n", 1);
+effect(io, write) fn gm_o_nl() -> int = sys_write(1, "\n", 1);
 /// Write closing quote and newline to stderr.
-effect(io) fn gm_e_qnl() -> int = sys_write(2, "'\n", 2);
+effect(io, write) fn gm_e_qnl() -> int = sys_write(2, "'\n", 2);
 /// Write trailing line for 3-part WHAT/WHY/FIX diagnostic to stderr.
-effect(io) fn gm_e_3part_tail() -> int =
+effect(io, write) fn gm_e_3part_tail() -> int =
   sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs help | gs brief <symbol_or_file>\n", 94);
 /// Return 1 when NUL-terminated C-string at p equals "--diag=json" or "--diag-json".
 effect(mmap) fn gm_is_diag_json_flag(p:int) -> int =
@@ -111,7 +111,7 @@ effect(mmap) fn gm_json_esc_step(pos:int, i:int, src:int, dst:int) -> int =
     )
   );
 /// Write bytes [src, src+n) to stderr (fd 2) JSON-string escaped in one write.
-effect(mmap, io) fn gm_write_json_esc(src:int, n:int) -> int =
+effect(mmap, io, write) fn gm_write_json_esc(src:int, n:int) -> int =
   n <= 0 ? 0 : (
     let clamped = n > 480 ? 480 : n in
     let dst = sys_mmap_rw(4096) in
@@ -119,7 +119,7 @@ effect(mmap, io) fn gm_write_json_esc(src:int, n:int) -> int =
     sys_write(2, dst, out_len)
   );
 /// Emit structured JSON diagnostic (schema v1) for unknown CLI option on stderr.
-effect(mmap, io) fn gm_emit_diag_json_opt(cmd:int, cl:int, a:int, al:int) -> int =
+effect(mmap, io, write) fn gm_emit_diag_json_opt(cmd:int, cl:int, a:int, al:int) -> int =
   let _w = sys_write(2, "{\"schema\":1,\"severity\":\"error\",\"code\":\"E_UNKNOWN_OPTION\",\"exit_code\":2,\"command\":\"", 82) +
            gm_write_json_esc(cmd, cl) +
            sys_write(2, "\",\"arg\":\"", 9) +
@@ -134,7 +134,7 @@ effect(mmap, io) fn gm_emit_diag_json_opt(cmd:int, cl:int, a:int, al:int) -> int
   2 + (_w & 0);
 /// Emit structured JSON diagnostic (schema v1) for unknown CLI command/subcommand on stderr.
 /// kind: 0 = "unknown command", 1 = "unknown subcommand", 2 = "unknown unified command".
-effect(mmap, io) fn gm_emit_diag_json_cmd(kind:int, arg:int, al:int) -> int =
+effect(mmap, io, write) fn gm_emit_diag_json_cmd(kind:int, arg:int, al:int) -> int =
   let _w1 = sys_write(2, "{\"schema\":1,\"severity\":\"error\",\"code\":\"E_UNKNOWN_COMMAND\",\"exit_code\":2,\"what\":\"", 80) +
             (kind == 1 ? sys_write(2, "unknown subcommand", 18) :
              kind == 2 ? sys_write(2, "unknown unified command", 23) :
@@ -143,7 +143,7 @@ effect(mmap, io) fn gm_emit_diag_json_cmd(kind:int, arg:int, al:int) -> int =
   let _w3 = sys_write(2, "\",\"why\":\"fail-closed CLI routing (Invariant #4, rc=2)\",\"fix\":\"gs help | gs brief <symbol_or_file>\"}\n", 100) in
   2 + ((_w1 + _w2 + _w3) & 0);
 /// Emit fail-closed unknown-option 3-part error (or JSON schema v1 with --diag=json / --diag-json) to stderr.
-effect(mmap, io) fn gm_err_unk_opt(cmd:int, cl:int, a:int, al:int) -> int =
+effect(mmap, io, write) fn gm_err_unk_opt(cmd:int, cl:int, a:int, al:int) -> int =
   gm_has_diag_json(cli_argc()) == 1 ? gm_emit_diag_json_opt(cmd, cl, a, al) : (
     let _w = sys_write(2, "WHAT: unknown ", 14) + sys_write(2, cmd, cl) + sys_write(2, " option '", 9) + sys_write(2, a, al) + gm_e_qnl() +
              sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\n", 53) +
@@ -151,11 +151,11 @@ effect(mmap, io) fn gm_err_unk_opt(cmd:int, cl:int, a:int, al:int) -> int =
     2 + (_w & 0)
   );
 /// Emit fail-closed missing-canonical-tool error to stderr.
-effect(io) fn gm_err_canon_missing() -> int = sys_write(2, "ERR: gs_canon.elf missing\n", 26);
+effect(io, write) fn gm_err_canon_missing() -> int = sys_write(2, "ERR: gs_canon.elf missing\n", 26);
 /// Unlink temporary artifact paths stored at scratch offsets 6144 and 6208.
 effect(fs) fn gm_rm_6144_6208(mem:int) -> int = gm_unlink(mem + 6144) + gm_unlink(mem + 6208);
 /// Open path read-only with O_NOFOLLOW|O_CLOEXEC.
-effect(fs) fn gm_open_ro(path_ptr:int) -> int = sys_openat(0 - 100, path_ptr, 655360, 0);
+effect(fs, read) fn gm_open_ro(path_ptr:int) -> int = sys_openat(0 - 100, path_ptr, 655360, 0);
 /// Join root and relative suffix into scratch buffer at offset 1024.
 effect(mmap) fn gm_join_1024(mem:int, root_ptr:int, tag:int) -> int = gm_ev_join(mem + 96, mem + 1024, root_ptr, mem + 3000 + (tag & 0));
 /// Write constant path/token literal stored at scratch offset 8026.
@@ -704,11 +704,11 @@ effect(mmap) fn gm_cstr_len_step(acc:int, i:int, p:int) -> int =
 effect(mmap) fn gm_cstr_len(p:int) -> int =
   iterate(gm_cstr_len_step, 4096, 0, p) & 65535;
 /// Write NUL-terminated string followed by closing quote and newline to stderr.
-effect(mmap, io) fn gm_e_cstr_qnl(p:int) -> int = sys_write(2, p, gm_cstr_len(p)) + gm_e_qnl();
+effect(mmap, io, write) fn gm_e_cstr_qnl(p:int) -> int = sys_write(2, p, gm_cstr_len(p)) + gm_e_qnl();
 /// Write NUL-terminated string to stderr.
-effect(mmap, io) fn gm_e_cstr(p:int) -> int = sys_write(2, p, gm_cstr_len(p));
+effect(mmap, io, write) fn gm_e_cstr(p:int) -> int = sys_write(2, p, gm_cstr_len(p));
 /// Write NUL-terminated string to stdout.
-effect(mmap, io) fn gm_o_cstr(p:int) -> int = sys_write(1, p, gm_cstr_len(p));
+effect(mmap, io, write) fn gm_o_cstr(p:int) -> int = sys_write(1, p, gm_cstr_len(p));
 /// Write NUL-terminated string followed by newline to stdout.
 effect(mmap, io) fn gm_o_cstr_nl(p:int) -> int = gm_o_cstr(p) + gm_o_nl();
 
@@ -1301,7 +1301,7 @@ effect(mmap, fs_rw, read, close) fn gm_ev_read_file(path:int, buf:int, cap:int) 
   fd < 0 ? (0 - 1) : (let n = sys_read(fd, buf, cap) in let c = sys_close(fd) in n + (c & 0));
 
 /// Write buffer bytes to file path for evolve workflow.
-effect(mmap, fs_rw, write, close) fn gm_ev_write_file(path:int, buf:int, len:int, mode:int) -> int =
+effect(mmap, fs_rw, write, close, read) fn gm_ev_write_file(path:int, buf:int, len:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) : (let n = sys_write(fd, buf, len) in let c = sys_close(fd) in n + (c & 0));
 
@@ -1348,7 +1348,7 @@ effect(mmap, fs_rw, write, close) fn gm_ev_wreg_step(rem:int, _i:int, ctx:int) -
   );
 
 /// Write region input fixture file for evolve verification.
-effect(mmap, fs_rw, write, close) fn gm_ev_write_region_in(ctx:int, path:int, nw:int, zbuf:int) -> int =
+effect(mmap, fs_rw, write, close, read) fn gm_ev_write_region_in(ctx:int, path:int, nw:int, zbuf:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, 384) in
   fd < 0 ? 1 : (
     let w0 = sys_write(fd, zbuf + ((gm_ev_zero(zbuf, 4096) + buf_set_u64(zbuf, 0, nw)) & 0), 8) in
@@ -1665,7 +1665,7 @@ effect(mmap) fn gm_p5_dirname(ctx:int, src:int, src_len:int, dst:int) -> int =
   );
 
 /// Return 1 if path exists as readable entry via openat.
-effect(mmap, fs_rw, close) fn gm_p5_exists(path:int) -> int =
+effect(mmap, fs_rw, close, read) fn gm_p5_exists(path:int) -> int =
   let fd = sys_openat((0 - 100), path, 131072, 0) in
   fd >= 0 ? (let _c = sys_close(fd) in 1 + (_c & 0)) : 0;
 
@@ -2027,7 +2027,7 @@ effect(mmap) fn gm_has_root(mem:int, argc:int) -> int =
   (argc >= 4 && gm_ev_is_root(gm_arg(mem, 2)) == 1) ? 1 : 0;
 
 /// Single step of bounded parent walk-up probing depth i for bootstrap/gs-seed.x86_64.elf.
-effect(mmap, fs_rw, close) fn gm_walk_root_step(found:int, i:int, mem:int) -> int =
+effect(mmap, fs_rw, close, read) fn gm_walk_root_step(found:int, i:int, mem:int) -> int =
   found == 1 ? 1 : (
     let root = mem + 600 in
     let chk = mem + 6208 in
@@ -3792,7 +3792,7 @@ effect(mmap) fn ga_check_no_dash_step(acc:int, i:int, ctx:int) -> int =
   );
 
 /// Print resolved auxiliary route target to stdout.
-effect(mmap) fn ga_emit_route(mem:int, sub:int) -> int =
+effect(mmap, write) fn ga_emit_route(mem:int, sub:int) -> int =
   let sn = gm_cstr_len(sub) in
   let _wb = ga_w_r_build(mem + 4096) in
   let _wr = ga_w_r_run(mem + 4224) in
@@ -5815,7 +5815,7 @@ effect(mmap) fn gm_brief_is_help(p:int) -> int =
   ((buf_u64(p, 0) & 65535) == 26669 && buf_byte(p, 2) == 0) ? 1 : 0;
 
 /// Emit fail-closed unknown-option error for gs brief.
-effect(io) fn gm_err_unk_opt_brief(a:int, al:int) -> int =
+effect(io, write) fn gm_err_unk_opt_brief(a:int, al:int) -> int =
   let _w = sys_write(2, "WHAT: unknown brief option '", 28) + sys_write(2, a, al) + gm_e_qnl() +
            sys_write(2, "WHY: fail-closed CLI flag check (Invariant #4, rc=2)\nFIX: gs brief <symbol_or_file>\n", 84) in
   2 + (_w & 0);
@@ -6143,7 +6143,7 @@ effect(mmap, write) fn gm_st_doc_cov_step(pos:int, _i:int, ctx:int) -> int =
   );
 
 /// Probe one AF_UNIX socket path via lstat and emit "up" or "down".
-effect(mmap, fs_rw, write) fn gm_st_emit_sock(pbuf:int, stbuf:int, is_ipc:int) -> int =
+effect(mmap, fs_rw, write, read) fn gm_st_emit_sock(pbuf:int, stbuf:int, is_ipc:int) -> int =
   let _sp = is_ipc == 0 ? gm_write_sock(pbuf) :
             gm_w3(pbuf, 7238242479528833583, 7165342650826188591, 461229749038) in
   let ok = sys_lstat(pbuf + (_sp & 0), stbuf) >= 0 ? 1 : 0 in

@@ -332,7 +332,7 @@ effect(mmap, fs_ro, read) fn read_file_all(mem:int, path:int, dst:int, cap:int) 
   );
 
 /// Creates path with mode and writes n bytes from buf.
-effect(mmap, fs_rw, write) fn w28_casb_write_file_all(mem:int, path:int, buf:int, n:int, mode:int) -> int =
+effect(mmap, fs_rw, write, read) fn w28_casb_write_file_all(mem:int, path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in
   fd < 0 ? (0 - 1) : (
     let ctx = mem + 5568 in

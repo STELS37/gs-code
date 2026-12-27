@@ -304,7 +304,7 @@ effect(mmap, net_tcp, write, read, close, fork, exit) fn s4_spawn_ipc_step(acc:i
   );
 
 /// Wait for forked children and count clean exit==0 statuses.
-effect(mmap, wait) fn s4_wait_step(ok_cnt:int, idx:int, ctx:int) -> int =
+effect(mmap, wait, proc) fn s4_wait_step(ok_cnt:int, idx:int, ctx:int) -> int =
   let pids = buf_u64(ctx, 0) in
   let st = buf_u64(ctx, 8) in
   let pid = buf_u64(pids, idx * 8) in
@@ -349,7 +349,7 @@ effect(mmap, net_tcp, write, read, close, fork, exit) fn s4_spawn_ghb3_step(acc:
   );
 
 /// Write a fixture file atomically for compiler chaos tests.
-effect(mmap, open, write, close) fn s4_write_file(path:int, data:int, len:int) -> int =
+effect(mmap, open, write, close, read) fn s4_write_file(path:int, data:int, len:int) -> int =
   // O_WRONLY|O_CREAT|O_TRUNC = 577, mode 0644 = 420
   let fd = sys_openat(0 - 100, path, 577, 420) in
   fd < 0 ? 0 : (
@@ -413,7 +413,7 @@ effect(mmap, open, write, close) fn s4_setup_fixtures(mem:int) -> int =
   (ok1 == 1 && ok2 == 1 && ok3 == 1 && ok4 == 1 && ok5 == 1) ? 1 : (0 + (_mk & 0));
 
 /// Redirect child stdout & stderr to /dev/null and execve.
-effect(mmap, open, close, exec, exit) fn s4_exec_quiet(devnull:int, bin:int, argv:int, envp:int) -> int =
+effect(mmap, open, close, exec, exit, read) fn s4_exec_quiet(devnull:int, bin:int, argv:int, envp:int) -> int =
   let fd = sys_openat(0 - 100, devnull, 1, 0) in
   let _d1 = fd >= 0 ? sys_dup2(fd, 1) : 0 in
   let _d2 = fd >= 0 ? sys_dup2(fd, 2) : 0 in

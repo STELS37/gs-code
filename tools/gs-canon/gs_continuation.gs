@@ -207,7 +207,7 @@ fn gcnt_acquire_lock(st:int, path:int) -> int =
   let got = iterate(lock_try_step, 2000, 0, s0 + (lp & 0)) in
   aget(s0 + (got & 0), 0);
 
-effect(close, unlink)
+effect(close, unlink, write)
 /// gs_continuation: gcnt release lock (st, fd) -> int =.
 fn gcnt_release_lock(st:int, fd:int) -> int =
   fd < 0 ? 0 :

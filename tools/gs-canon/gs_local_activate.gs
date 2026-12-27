@@ -236,7 +236,7 @@ effect(mmap) fn json_get_str(st:int, hay:int, hlen:int, key_colon:int) -> int =
 
 // Syscall helpers (O_RDONLY=0, O_WRONLY=1, O_CREAT=64, O_TRUNC=512, O_NOFOLLOW=131072, LOCK_EX=2, LOCK_UN=8)
 /// gs_local_activate: mkdir one [effect(mkdir)] (path) -> int = sys_mkdir(path, 493);.
-effect(mkdir) fn mkdir_one(path:int) -> int = sys_mkdir(path, 493);
+effect(mkdir, write) fn mkdir_one(path:int) -> int = sys_mkdir(path, 493);
 
 /// gs_local_activate: mkdir p step [effect(mmap, openat, read, write, close)] (acc, i, st) -> int =.
 effect(mmap, openat, read, write, close) fn mkdir_p_step(acc:int, i:int, st:int) -> int =
@@ -258,7 +258,7 @@ effect(mkdir, mmap) fn mkdir_p(st:int, path:int) -> int =
 
 // readlink -> pointer in pool or 0 if not symlink
 /// gs_local_activate: readlink pool [effect(readlink, mmap)] (st, path) -> int =.
-effect(readlink, mmap) fn readlink_pool(st:int, path:int) -> int =
+effect(readlink, mmap, read) fn readlink_pool(st:int, path:int) -> int =
   let n = sys_readlink(path, st + 340000, 4095) in
   n <= 0 ? 0 :
   let u = wr_b(st + 340000, n, 0) in

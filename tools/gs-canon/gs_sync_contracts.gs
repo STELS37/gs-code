@@ -235,7 +235,7 @@ fn sc_read_file(b:int, path:int, dst_off:int, cap:int) -> int =
   let _c = sys_close(fd) in
   n + ((_0 + _1 + _2 + _3 + _c) & 0);
 
-effect(mmap, fs_rw, write)
+effect(mmap, fs_rw, write, read)
 /// gs_sync_contracts: sc write file all (path, buf, n, mode) -> int =.
 fn sc_write_file_all(path:int, buf:int, n:int, mode:int) -> int =
   let fd = sys_openat(0 - 100, path, 131649, mode) in

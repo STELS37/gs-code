@@ -30,7 +30,7 @@ fn wr_u64_le(base:int, off:int, v:int) -> int =
   (lo + hi) & 0;
 
 
-effect(fs_ro)
+effect(fs_ro, write)
 /// gs_verify_phase1_and_ui: sys open trunc (path) -> int = sys_openat(0 - 100, path, 131649, 420);.
 fn sys_open_trunc(path:int) -> int = sys_openat(0 - 100, path, 131649, 420);
 
