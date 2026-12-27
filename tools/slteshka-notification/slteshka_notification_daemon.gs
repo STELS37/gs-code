@@ -38,8 +38,6 @@ fn nd_salt_base() -> int = 133101;
 fn nd_max_body() -> int = 65536;
 /// Returns the maximum allowed notification message payload size.
 fn nd_max_msg() -> int = 4000;
-/// Converts an uppercase ASCII byte to lowercase.
-fn nd_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns non-zero if a byte is an ASCII decimal digit ('0'..'9').
 
 // --- Method matching: 1=GET, 2=POST, 4=PUT, 8=DELETE, 16=PATCH, 0=other ---
@@ -128,21 +126,21 @@ effect(mmap) fn nd_route_id(b:int, o:int, n:int) -> int =
 // --- Case-insensitive Content-Length & Transfer-Encoding scanner ---
 /// Checks whether a header line name matches Content-Length case-insensitively.
 effect(mmap) fn nd_hdr_is_cl(b:int, o:int) -> int =
-  (nd_lower(nd_ub(b, o)) == 99 && nd_lower(nd_ub(b, o + 1)) == 111 && nd_lower(nd_ub(b, o + 2)) == 110 &&
-   nd_lower(nd_ub(b, o + 3)) == 116 && nd_lower(nd_ub(b, o + 4)) == 101 && nd_lower(nd_ub(b, o + 5)) == 110 &&
-   nd_lower(nd_ub(b, o + 6)) == 116 && nd_ub(b, o + 7) == 45 &&
-   nd_lower(nd_ub(b, o + 8)) == 108 && nd_lower(nd_ub(b, o + 9)) == 101 && nd_lower(nd_ub(b, o + 10)) == 110 &&
-   nd_lower(nd_ub(b, o + 11)) == 103 && nd_lower(nd_ub(b, o + 12)) == 116 && nd_lower(nd_ub(b, o + 13)) == 104 &&
+  (bslice_to_lower(nd_ub(b, o)) == 99 && bslice_to_lower(nd_ub(b, o + 1)) == 111 && bslice_to_lower(nd_ub(b, o + 2)) == 110 &&
+   bslice_to_lower(nd_ub(b, o + 3)) == 116 && bslice_to_lower(nd_ub(b, o + 4)) == 101 && bslice_to_lower(nd_ub(b, o + 5)) == 110 &&
+   bslice_to_lower(nd_ub(b, o + 6)) == 116 && nd_ub(b, o + 7) == 45 &&
+   bslice_to_lower(nd_ub(b, o + 8)) == 108 && bslice_to_lower(nd_ub(b, o + 9)) == 101 && bslice_to_lower(nd_ub(b, o + 10)) == 110 &&
+   bslice_to_lower(nd_ub(b, o + 11)) == 103 && bslice_to_lower(nd_ub(b, o + 12)) == 116 && bslice_to_lower(nd_ub(b, o + 13)) == 104 &&
    nd_ub(b, o + 14) == 58) ? 1 : 0;
 
 /// Checks whether a header line name matches Transfer-Encoding case-insensitively.
 effect(mmap) fn nd_hdr_is_te(b:int, o:int) -> int =
-  (nd_lower(nd_ub(b, o)) == 116 && nd_lower(nd_ub(b, o + 1)) == 114 && nd_lower(nd_ub(b, o + 2)) == 97 &&
-   nd_lower(nd_ub(b, o + 3)) == 110 && nd_lower(nd_ub(b, o + 4)) == 115 && nd_lower(nd_ub(b, o + 5)) == 102 &&
-   nd_lower(nd_ub(b, o + 6)) == 101 && nd_lower(nd_ub(b, o + 7)) == 114 && nd_ub(b, o + 8) == 45 &&
-   nd_lower(nd_ub(b, o + 9)) == 101 && nd_lower(nd_ub(b, o + 10)) == 110 && nd_lower(nd_ub(b, o + 11)) == 99 &&
-   nd_lower(nd_ub(b, o + 12)) == 111 && nd_lower(nd_ub(b, o + 13)) == 100 && nd_lower(nd_ub(b, o + 14)) == 105 &&
-   nd_lower(nd_ub(b, o + 15)) == 110 && nd_lower(nd_ub(b, o + 16)) == 103 && nd_ub(b, o + 17) == 58) ? 1 : 0;
+  (bslice_to_lower(nd_ub(b, o)) == 116 && bslice_to_lower(nd_ub(b, o + 1)) == 114 && bslice_to_lower(nd_ub(b, o + 2)) == 97 &&
+   bslice_to_lower(nd_ub(b, o + 3)) == 110 && bslice_to_lower(nd_ub(b, o + 4)) == 115 && bslice_to_lower(nd_ub(b, o + 5)) == 102 &&
+   bslice_to_lower(nd_ub(b, o + 6)) == 101 && bslice_to_lower(nd_ub(b, o + 7)) == 114 && nd_ub(b, o + 8) == 45 &&
+   bslice_to_lower(nd_ub(b, o + 9)) == 101 && bslice_to_lower(nd_ub(b, o + 10)) == 110 && bslice_to_lower(nd_ub(b, o + 11)) == 99 &&
+   bslice_to_lower(nd_ub(b, o + 12)) == 111 && bslice_to_lower(nd_ub(b, o + 13)) == 100 && bslice_to_lower(nd_ub(b, o + 14)) == 105 &&
+   bslice_to_lower(nd_ub(b, o + 15)) == 110 && bslice_to_lower(nd_ub(b, o + 16)) == 103 && nd_ub(b, o + 17) == 58) ? 1 : 0;
 
 // Parse unsigned integer after colon (skip spaces/tabs); -1 on bad/negative
 /// Accumulates one decimal digit while parsing an HTTP Content-Length value.

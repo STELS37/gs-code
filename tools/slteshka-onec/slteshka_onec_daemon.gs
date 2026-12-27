@@ -29,8 +29,6 @@ fn od_salt_base() -> int = 134101;
 fn od_max_body() -> int = 65536;
 /// Returns the Linux O_NOFOLLOW open flag constant.
 fn od_o_nofollow() -> int = 131072;
-/// Converts an ASCII uppercase letter byte to lowercase.
-fn od_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns 1 if byte c is an ASCII decimal digit.
 
 // Method bitmask: 1=GET, 2=POST, 0=other
@@ -82,21 +80,21 @@ effect(mmap) fn od_route_id(b:int, o:int, n:int) -> int =
 
 /// Checks whether a header line is Content-Length.
 effect(mmap) fn od_hdr_is_cl(b:int, o:int) -> int =
-  (od_lower(od_ub(b, o)) == 99 && od_lower(od_ub(b, o + 1)) == 111 && od_lower(od_ub(b, o + 2)) == 110 &&
-   od_lower(od_ub(b, o + 3)) == 116 && od_lower(od_ub(b, o + 4)) == 101 && od_lower(od_ub(b, o + 5)) == 110 &&
-   od_lower(od_ub(b, o + 6)) == 116 && od_ub(b, o + 7) == 45 &&
-   od_lower(od_ub(b, o + 8)) == 108 && od_lower(od_ub(b, o + 9)) == 101 && od_lower(od_ub(b, o + 10)) == 110 &&
-   od_lower(od_ub(b, o + 11)) == 103 && od_lower(od_ub(b, o + 12)) == 116 && od_lower(od_ub(b, o + 13)) == 104 &&
+  (bslice_to_lower(od_ub(b, o)) == 99 && bslice_to_lower(od_ub(b, o + 1)) == 111 && bslice_to_lower(od_ub(b, o + 2)) == 110 &&
+   bslice_to_lower(od_ub(b, o + 3)) == 116 && bslice_to_lower(od_ub(b, o + 4)) == 101 && bslice_to_lower(od_ub(b, o + 5)) == 110 &&
+   bslice_to_lower(od_ub(b, o + 6)) == 116 && od_ub(b, o + 7) == 45 &&
+   bslice_to_lower(od_ub(b, o + 8)) == 108 && bslice_to_lower(od_ub(b, o + 9)) == 101 && bslice_to_lower(od_ub(b, o + 10)) == 110 &&
+   bslice_to_lower(od_ub(b, o + 11)) == 103 && bslice_to_lower(od_ub(b, o + 12)) == 116 && bslice_to_lower(od_ub(b, o + 13)) == 104 &&
    od_ub(b, o + 14) == 58) ? 1 : 0;
 
 /// Checks whether a header line is Transfer-Encoding.
 effect(mmap) fn od_hdr_is_te(b:int, o:int) -> int =
-  (od_lower(od_ub(b, o)) == 116 && od_lower(od_ub(b, o + 1)) == 114 && od_lower(od_ub(b, o + 2)) == 97 &&
-   od_lower(od_ub(b, o + 3)) == 110 && od_lower(od_ub(b, o + 4)) == 115 && od_lower(od_ub(b, o + 5)) == 102 &&
-   od_lower(od_ub(b, o + 6)) == 101 && od_lower(od_ub(b, o + 7)) == 114 && od_ub(b, o + 8) == 45 &&
-   od_lower(od_ub(b, o + 9)) == 101 && od_lower(od_ub(b, o + 10)) == 110 && od_lower(od_ub(b, o + 11)) == 99 &&
-   od_lower(od_ub(b, o + 12)) == 111 && od_lower(od_ub(b, o + 13)) == 100 && od_lower(od_ub(b, o + 14)) == 105 &&
-   od_lower(od_ub(b, o + 15)) == 110 && od_lower(od_ub(b, o + 16)) == 103 && od_ub(b, o + 17) == 58) ? 1 : 0;
+  (bslice_to_lower(od_ub(b, o)) == 116 && bslice_to_lower(od_ub(b, o + 1)) == 114 && bslice_to_lower(od_ub(b, o + 2)) == 97 &&
+   bslice_to_lower(od_ub(b, o + 3)) == 110 && bslice_to_lower(od_ub(b, o + 4)) == 115 && bslice_to_lower(od_ub(b, o + 5)) == 102 &&
+   bslice_to_lower(od_ub(b, o + 6)) == 101 && bslice_to_lower(od_ub(b, o + 7)) == 114 && od_ub(b, o + 8) == 45 &&
+   bslice_to_lower(od_ub(b, o + 9)) == 101 && bslice_to_lower(od_ub(b, o + 10)) == 110 && bslice_to_lower(od_ub(b, o + 11)) == 99 &&
+   bslice_to_lower(od_ub(b, o + 12)) == 111 && bslice_to_lower(od_ub(b, o + 13)) == 100 && bslice_to_lower(od_ub(b, o + 14)) == 105 &&
+   bslice_to_lower(od_ub(b, o + 15)) == 110 && bslice_to_lower(od_ub(b, o + 16)) == 103 && od_ub(b, o + 17) == 58) ? 1 : 0;
 
 /// Accumulates one ASCII decimal digit during header parsing.
 effect(mmap) fn od_parse_uint_s(acc:int, i:int, ctx:int) -> int =

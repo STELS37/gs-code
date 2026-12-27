@@ -28,8 +28,6 @@ fn w28_pqcpg_sset(st:int, slot:int, v:int) -> int = st + (buf_set_u64(st, slot *
 //   131072..1179647 : dir stack (2048 * 512 B)
 //   1179648..    : file read buffer (2 MiB max)
 
-/// Converts an ASCII uppercase letter to lowercase, leaving other bytes unchanged.
-fn lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns 1 if byte c is an ASCII alphanumeric character or underscore.
 fn is_word(c:int) -> int = ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
 
@@ -42,13 +40,13 @@ fn w28_pqcpg_copy_b(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : (iterate(copy
 
 // Token matchers (case-insensitive, word-bounded)
 /// Matches 3 bytes at p[i..i+2] case-insensitively against a, b, c.
-fn w28_pqcpg_m3(p:int, i:int, a:int, b:int, c:int) -> int = (lower(bslice_ub(p, i)) == a && lower(bslice_ub(p, i+1)) == b && lower(bslice_ub(p, i+2)) == c) ? 1 : 0;
+fn w28_pqcpg_m3(p:int, i:int, a:int, b:int, c:int) -> int = (bslice_to_lower(bslice_ub(p, i)) == a && bslice_to_lower(bslice_ub(p, i+1)) == b && bslice_to_lower(bslice_ub(p, i+2)) == c) ? 1 : 0;
 /// Matches 4 bytes at p[i..i+3] case-insensitively against a..d.
-fn w28_pqcpg_m4(p:int, i:int, a:int, b:int, c:int, d:int) -> int = (w28_pqcpg_m3(p, i, a, b, c) == 1 && lower(bslice_ub(p, i+3)) == d) ? 1 : 0;
+fn w28_pqcpg_m4(p:int, i:int, a:int, b:int, c:int, d:int) -> int = (w28_pqcpg_m3(p, i, a, b, c) == 1 && bslice_to_lower(bslice_ub(p, i+3)) == d) ? 1 : 0;
 /// Matches 5 bytes at p[i..i+4] case-insensitively against a..e.
-fn m5(p:int, i:int, a:int, b:int, c:int, d:int, e:int) -> int = (w28_pqcpg_m4(p, i, a, b, c, d) == 1 && lower(bslice_ub(p, i+4)) == e) ? 1 : 0;
+fn m5(p:int, i:int, a:int, b:int, c:int, d:int, e:int) -> int = (w28_pqcpg_m4(p, i, a, b, c, d) == 1 && bslice_to_lower(bslice_ub(p, i+4)) == e) ? 1 : 0;
 /// Matches 6 bytes at p[i..i+5] case-insensitively against a..f.
-fn m6(p:int, i:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (m5(p, i, a, b, c, d, e) == 1 && lower(bslice_ub(p, i+5)) == f) ? 1 : 0;
+fn m6(p:int, i:int, a:int, b:int, c:int, d:int, e:int, f:int) -> int = (m5(p, i, a, b, c, d, e) == 1 && bslice_to_lower(bslice_ub(p, i+5)) == f) ? 1 : 0;
 
 // Check if (ML|SLH|FN)[-_ ]?DSA precedes position i (where "dsa" ends)
 /// Checks whether p[i..n] starts with a post-quantum DSA prefix (ml/slh/fn).
@@ -56,10 +54,10 @@ fn is_pqc_dsa_prefix(p:int, i:int, n:int) -> int =
   // At i: check if starts with ml/slh/fn followed by optional -/_/space then dsa
   (i + 5 <= n && w28_pqcpg_m3(p, i, 109, 108, 100) == 1 && w28_pqcpg_m3(p, i+2, 100, 115, 97) == 1) ? 5 :
   (i + 6 <= n && (bslice_ub(p, i+2) == 45 || bslice_ub(p, i+2) == 95 || bslice_ub(p, i+2) == 32) &&
-   lower(bslice_ub(p, i)) == 109 && lower(bslice_ub(p, i+1)) == 108 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
-  (i + 5 <= n && lower(bslice_ub(p, i)) == 102 && lower(bslice_ub(p, i+1)) == 110 && w28_pqcpg_m3(p, i+2, 100, 115, 97) == 1) ? 5 :
+   bslice_to_lower(bslice_ub(p, i)) == 109 && bslice_to_lower(bslice_ub(p, i+1)) == 108 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
+  (i + 5 <= n && bslice_to_lower(bslice_ub(p, i)) == 102 && bslice_to_lower(bslice_ub(p, i+1)) == 110 && w28_pqcpg_m3(p, i+2, 100, 115, 97) == 1) ? 5 :
   (i + 6 <= n && (bslice_ub(p, i+2) == 45 || bslice_ub(p, i+2) == 95 || bslice_ub(p, i+2) == 32) &&
-   lower(bslice_ub(p, i)) == 102 && lower(bslice_ub(p, i+1)) == 110 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
+   bslice_to_lower(bslice_ub(p, i)) == 102 && bslice_to_lower(bslice_ub(p, i+1)) == 110 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
   (i + 6 <= n && w28_pqcpg_m3(p, i, 115, 108, 104) == 1 && w28_pqcpg_m3(p, i+3, 100, 115, 97) == 1) ? 6 :
   (i + 7 <= n && (bslice_ub(p, i+3) == 45 || bslice_ub(p, i+3) == 95 || bslice_ub(p, i+3) == 32) &&
    w28_pqcpg_m3(p, i, 115, 108, 104) == 1 && w28_pqcpg_m3(p, i+4, 100, 115, 97) == 1) ? 7 :
@@ -68,7 +66,7 @@ fn is_pqc_dsa_prefix(p:int, i:int, n:int) -> int =
 // Length of classic asym token starting at p+i (0 if none), assuming left boundary already checked.
 /// Returns the matched length of a disallowed classic crypto identifier at p[i..n], or 0.
 fn match_classic_len(p:int, i:int, n:int) -> int =
-  let c = lower(bslice_ub(p, i)) in
+  let c = bslice_to_lower(bslice_ub(p, i)) in
   c == 114 ? (i + 3 <= n && w28_pqcpg_m3(p, i, 114, 115, 97) == 1 ? 3 : 0) :
   c == 120 ? (i + 6 <= n && m6(p, i, 120, 50, 53, 53, 49, 57) == 1 ? 6 : 0) :
   c == 101 ? (

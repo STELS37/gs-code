@@ -24,8 +24,6 @@ fn cr_salt_base() -> int = 134341;
 fn cr_max_body() -> int = 65536;
 /// Returns the O_NOFOLLOW open flag constant.
 fn cr_o_nofollow() -> int = 131072;
-/// Converts an uppercase ASCII byte to lowercase.
-fn cr_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns non-zero if a byte is an ASCII decimal digit ('0'..'9').
 
 // Method: 1=GET, 2=POST, 3=PATCH, 4=PUT, 0=other
@@ -157,21 +155,21 @@ fn cr_route_status(rid:int, m:int) -> int =
 
 /// Checks whether a header line name matches Content-Length case-insensitively.
 effect(mmap) fn cr_hdr_is_cl(b:int, o:int) -> int =
-  (cr_lower(buf_byte(b, o)) == 99 && cr_lower(buf_byte(b, o + 1)) == 111 && cr_lower(buf_byte(b, o + 2)) == 110 &&
-   cr_lower(buf_byte(b, o + 3)) == 116 && cr_lower(buf_byte(b, o + 4)) == 101 && cr_lower(buf_byte(b, o + 5)) == 110 &&
-   cr_lower(buf_byte(b, o + 6)) == 116 && buf_byte(b, o + 7) == 45 &&
-   cr_lower(buf_byte(b, o + 8)) == 108 && cr_lower(buf_byte(b, o + 9)) == 101 && cr_lower(buf_byte(b, o + 10)) == 110 &&
-   cr_lower(buf_byte(b, o + 11)) == 103 && cr_lower(buf_byte(b, o + 12)) == 116 && cr_lower(buf_byte(b, o + 13)) == 104 &&
+  (bslice_to_lower(buf_byte(b, o)) == 99 && bslice_to_lower(buf_byte(b, o + 1)) == 111 && bslice_to_lower(buf_byte(b, o + 2)) == 110 &&
+   bslice_to_lower(buf_byte(b, o + 3)) == 116 && bslice_to_lower(buf_byte(b, o + 4)) == 101 && bslice_to_lower(buf_byte(b, o + 5)) == 110 &&
+   bslice_to_lower(buf_byte(b, o + 6)) == 116 && buf_byte(b, o + 7) == 45 &&
+   bslice_to_lower(buf_byte(b, o + 8)) == 108 && bslice_to_lower(buf_byte(b, o + 9)) == 101 && bslice_to_lower(buf_byte(b, o + 10)) == 110 &&
+   bslice_to_lower(buf_byte(b, o + 11)) == 103 && bslice_to_lower(buf_byte(b, o + 12)) == 116 && bslice_to_lower(buf_byte(b, o + 13)) == 104 &&
    buf_byte(b, o + 14) == 58) ? 1 : 0;
 
 /// Checks whether a header line name matches Transfer-Encoding case-insensitively.
 effect(mmap) fn cr_hdr_is_te(b:int, o:int) -> int =
-  (cr_lower(buf_byte(b, o)) == 116 && cr_lower(buf_byte(b, o + 1)) == 114 && cr_lower(buf_byte(b, o + 2)) == 97 &&
-   cr_lower(buf_byte(b, o + 3)) == 110 && cr_lower(buf_byte(b, o + 4)) == 115 && cr_lower(buf_byte(b, o + 5)) == 102 &&
-   cr_lower(buf_byte(b, o + 6)) == 101 && cr_lower(buf_byte(b, o + 7)) == 114 && buf_byte(b, o + 8) == 45 &&
-   cr_lower(buf_byte(b, o + 9)) == 101 && cr_lower(buf_byte(b, o + 10)) == 110 && cr_lower(buf_byte(b, o + 11)) == 99 &&
-   cr_lower(buf_byte(b, o + 12)) == 111 && cr_lower(buf_byte(b, o + 13)) == 100 && cr_lower(buf_byte(b, o + 14)) == 105 &&
-   cr_lower(buf_byte(b, o + 15)) == 110 && cr_lower(buf_byte(b, o + 16)) == 103 && buf_byte(b, o + 17) == 58) ? 1 : 0;
+  (bslice_to_lower(buf_byte(b, o)) == 116 && bslice_to_lower(buf_byte(b, o + 1)) == 114 && bslice_to_lower(buf_byte(b, o + 2)) == 97 &&
+   bslice_to_lower(buf_byte(b, o + 3)) == 110 && bslice_to_lower(buf_byte(b, o + 4)) == 115 && bslice_to_lower(buf_byte(b, o + 5)) == 102 &&
+   bslice_to_lower(buf_byte(b, o + 6)) == 101 && bslice_to_lower(buf_byte(b, o + 7)) == 114 && buf_byte(b, o + 8) == 45 &&
+   bslice_to_lower(buf_byte(b, o + 9)) == 101 && bslice_to_lower(buf_byte(b, o + 10)) == 110 && bslice_to_lower(buf_byte(b, o + 11)) == 99 &&
+   bslice_to_lower(buf_byte(b, o + 12)) == 111 && bslice_to_lower(buf_byte(b, o + 13)) == 100 && bslice_to_lower(buf_byte(b, o + 14)) == 105 &&
+   bslice_to_lower(buf_byte(b, o + 15)) == 110 && bslice_to_lower(buf_byte(b, o + 16)) == 103 && buf_byte(b, o + 17) == 58) ? 1 : 0;
 
 /// Accumulates one decimal digit while parsing an HTTP Content-Length value.
 effect(mmap) fn cr_parse_uint_s(acc:int, i:int, ctx:int) -> int =

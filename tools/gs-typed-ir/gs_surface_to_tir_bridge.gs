@@ -3836,8 +3836,6 @@ fn op_rload_check_emit(m:int, lo:int, ll:int) -> int =
 //   408: folded value, 416: rewrite mode (0=none, 1=emit_int, 2=emit_lhs, 3=emit_rhs)
 //   424: lhs_o, 432: lhs_l, 440: rhs_o, 448: rhs_l, 456: op_kind
 
-/// TIR optimizer pass helper: cf is dig.
-fn op_cf_is_dig(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 
 effect(mmap)
 /// TIR optimizer pass helper: cf parse u s.
@@ -3845,7 +3843,7 @@ fn op_cf_parse_u_s(acc:int, i:int, m:int) -> int =
   (acc < 0) ? acc : (
     let pos = op_g(m, 464) + i in
     let c = w28_sttb_ub(m + o_opt_buf(), pos) in
-    (op_cf_is_dig(c) == 0) ? (0 - 1) : (acc * 10 + (c - 48))
+    (bslice_is_digit(c) == 0) ? (0 - 1) : (acc * 10 + (c - 48))
   );
 
 // Parse signed decimal integer in bp[off..off+len). Sets val at st+val_slot; returns 1 if valid integer else 0.

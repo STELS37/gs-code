@@ -39,8 +39,6 @@ fn md_o_rdonly() -> int = 0;
 fn md_eintr() -> int = 0 - 4;
 /// Returns the maximum HTTP header buffer capacity in bytes (32 KiB).
 fn md_hdr_buf_cap() -> int = 32768;
-/// Converts an ASCII uppercase byte to lowercase.
-fn md_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Returns 1 if ASCII byte `c` is a decimal digit (`0`–`9`).
 
 // --- Mail contract dispatch (mirrors slteshka_mail_core.gs) ---
@@ -199,19 +197,19 @@ effect(mmap) fn md_route_id(b:int, o:int, n:int, m:int) -> int =
 // --- Header matchers ---
 /// Returns 1 if header line starts with `content-length:` (case-insensitive).
 effect(mmap) fn md_h_cl(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 9042521604759584) == 3275364211029340003 && md_lower(buf_byte(b, o + 8)) == 108 && md_lower(buf_byte(b, o + 9)) == 101 && md_lower(buf_byte(b, o + 10)) == 110 && md_lower(buf_byte(b, o + 11)) == 103 && md_lower(buf_byte(b, o + 12)) == 116 && md_lower(buf_byte(b, o + 13)) == 104 && md_lower(buf_byte(b, o + 14)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 9042521604759584) == 3275364211029340003 && bslice_to_lower(buf_byte(b, o + 8)) == 108 && bslice_to_lower(buf_byte(b, o + 9)) == 101 && bslice_to_lower(buf_byte(b, o + 10)) == 110 && bslice_to_lower(buf_byte(b, o + 11)) == 103 && bslice_to_lower(buf_byte(b, o + 12)) == 116 && bslice_to_lower(buf_byte(b, o + 13)) == 104 && bslice_to_lower(buf_byte(b, o + 14)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `transfer-encoding:` (case-insensitive).
 effect(mmap) fn md_h_te(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 2314885530818453536) == 8243107338930713204 && (buf_u64(b, o + 8) | 2314885530818453504) == 7956000646299018541 && md_lower(buf_byte(b, o + 16)) == 103 && md_lower(buf_byte(b, o + 17)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2314885530818453536) == 8243107338930713204 && (buf_u64(b, o + 8) | 2314885530818453504) == 7956000646299018541 && bslice_to_lower(buf_byte(b, o + 16)) == 103 && bslice_to_lower(buf_byte(b, o + 17)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `x-user-id:` (case-insensitive).
 effect(mmap) fn md_h_uid(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 2305878331563704352) == 7578839527988735352 && md_lower(buf_byte(b, o + 8)) == 100 && md_lower(buf_byte(b, o + 9)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2305878331563704352) == 7578839527988735352 && bslice_to_lower(buf_byte(b, o + 8)) == 100 && bslice_to_lower(buf_byte(b, o + 9)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `x-user-role:` (case-insensitive).
 effect(mmap) fn md_h_role(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 2305878331563704352) == 8227357874330086776 && md_lower(buf_byte(b, o + 8)) == 111 && md_lower(buf_byte(b, o + 9)) == 108 && md_lower(buf_byte(b, o + 10)) == 101 && md_lower(buf_byte(b, o + 11)) == 115 && md_lower(buf_byte(b, o + 12)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2305878331563704352) == 8227357874330086776 && bslice_to_lower(buf_byte(b, o + 8)) == 111 && bslice_to_lower(buf_byte(b, o + 9)) == 108 && bslice_to_lower(buf_byte(b, o + 10)) == 101 && bslice_to_lower(buf_byte(b, o + 11)) == 115 && bslice_to_lower(buf_byte(b, o + 12)) == 58) ? 1 : 0;
 /// Returns 1 if header line starts with `x-internal:` (case-insensitive).
 effect(mmap) fn md_h_int(b:int, o:int) -> int =
-  ((buf_u64(b, o) | 2314885530818445344) == 7958535042260086136 && md_lower(buf_byte(b, o + 8)) == 97 && md_lower(buf_byte(b, o + 9)) == 108 && md_lower(buf_byte(b, o + 10)) == 45 && md_lower(buf_byte(b, o + 11)) == 99 && md_lower(buf_byte(b, o + 12)) == 97 && md_lower(buf_byte(b, o + 13)) == 108 && md_lower(buf_byte(b, o + 14)) == 108 && md_lower(buf_byte(b, o + 15)) == 58) ? 1 : 0;
+  ((buf_u64(b, o) | 2314885530818445344) == 7958535042260086136 && bslice_to_lower(buf_byte(b, o + 8)) == 97 && bslice_to_lower(buf_byte(b, o + 9)) == 108 && bslice_to_lower(buf_byte(b, o + 10)) == 45 && bslice_to_lower(buf_byte(b, o + 11)) == 99 && bslice_to_lower(buf_byte(b, o + 12)) == 97 && bslice_to_lower(buf_byte(b, o + 13)) == 108 && bslice_to_lower(buf_byte(b, o + 14)) == 108 && bslice_to_lower(buf_byte(b, o + 15)) == 58) ? 1 : 0;
 
 /// Iteration step parsing a non-negative ASCII decimal integer.
 effect(mmap) fn md_parse_uint_s(acc:int, i:int, ctx:int) -> int =
@@ -236,7 +234,7 @@ effect(mmap) fn md_val_has_1(b:int, o:int, lim:int) -> int =
 /// Returns 1 if header value starts with `admin` (with optional leading OWS).
 effect(mmap) fn md_val_is_admin(b:int, o:int, lim:int) -> int =
   let p = (o < lim && (buf_byte(b, o) == 32 || buf_byte(b, o) == 9)) ? (o + 1) : o in
-  (p + 5 <= lim && md_lower(buf_byte(b, p + 0)) == 97 && md_lower(buf_byte(b, p + 1)) == 100 && md_lower(buf_byte(b, p + 2)) == 109 && md_lower(buf_byte(b, p + 3)) == 105 && md_lower(buf_byte(b, p + 4)) == 110) ? 1 : 0;
+  (p + 5 <= lim && bslice_to_lower(buf_byte(b, p + 0)) == 97 && bslice_to_lower(buf_byte(b, p + 1)) == 100 && bslice_to_lower(buf_byte(b, p + 2)) == 109 && bslice_to_lower(buf_byte(b, p + 3)) == 105 && bslice_to_lower(buf_byte(b, p + 4)) == 110) ? 1 : 0;
 
 // hctx offsets: 0=has_cl, 8=has_te, 16=cl_count, 24=cl_val, 32=has_user, 40=is_admin, 48=is_internal
 /// Iteration step scanning a single HTTP header line into `ctx`.

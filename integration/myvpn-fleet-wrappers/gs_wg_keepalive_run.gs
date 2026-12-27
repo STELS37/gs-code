@@ -1495,8 +1495,6 @@ effect(mmap) fn mvr_st_n7(p:int) -> int =
 effect(mmap) fn mvr_st_n8(p:int) -> int =
   let _w0 = buf_set_u64(p, 0, 7741240722836583470) in let _w1 = buf_set_u64(p, 8, 3472609792712782381) in let _w2 = buf_set_u64(p, 16, 3472328296227689521) in let _w3 = buf_set_u64(p, 24, 3257567299962482010) in let _w4 = buf_set_u64(p, 32, 8535497146130397549) in let _s5 = buf_set_u64(p, 40, 1802527022) in 44;
 
-/// Convert ASCII uppercase byte to lowercase.
-fn mvr_lower(b:int) -> int = (b >= 65 && b <= 90) ? (b + 32) : b;
 /// Return 1 if byte is an ASCII decimal digit, else 0.
 /// Return 1 if byte is an ASCII hexadecimal digit, else 0.
 fn mvr_is_hex(b:int) -> int =
@@ -1524,8 +1522,8 @@ effect(mmap) fn mvr_eq_step(c:int, i:int) -> int =
   (i >= buf_u64(c, 16) ? c :
    (let ba = wkr_ub(buf_u64(c, 0), buf_u64(c, 32) + i) in
     let bb = wkr_ub(buf_u64(c, 8), i) in
-    let ca = buf_u64(c, 40) != 0 ? mvr_lower(ba) : ba in
-    let cb = buf_u64(c, 40) != 0 ? mvr_lower(bb) : bb in
+    let ca = buf_u64(c, 40) != 0 ? bslice_to_lower(ba) : ba in
+    let cb = buf_u64(c, 40) != 0 ? bslice_to_lower(bb) : bb in
     ca == cb ? c : (let _ = wkr_w64(c, 24, 0) in c)));
 
 /// Return 1 if buffer range matches slice, else 0.

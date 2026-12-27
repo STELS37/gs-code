@@ -34,8 +34,6 @@ fn ta_max_body() -> int = 1048576;
 fn ta_o_nofollow() -> int = 131072;
 /// Helper function ta_o_rdonly handling o rdonly.
 fn ta_o_rdonly() -> int = 0;
-/// Helper function ta_lower handling lower.
-fn ta_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
 /// Compare or query is digit.
 
 // --- Contract dispatch (mirrors slteshka_ta_core.gs) ---
@@ -169,25 +167,25 @@ effect(mmap) fn ta_route_id(b:int, o:int, n:int, m:int) -> int =
   ta_p_base(b, o, n) == 1 ? (m == 16 ? 6 : m == 8 ? 7 : 5) : 0;
 /// Helper function ta_h_cl handling h cl.
 effect(mmap) fn ta_h_cl(b:int, o:int) -> int =
-  ((buf_u64(b, o + 0) | 9042521604759584) == 3275364211029340003 && ta_lower(ta_ub(b, o + 8)) == 108 && ta_lower(ta_ub(b, o + 9)) == 101 && ta_lower(ta_ub(b, o + 10)) == 110 && ta_lower(ta_ub(b, o + 11)) == 103 && ta_lower(ta_ub(b, o + 12)) == 116 && ta_lower(ta_ub(b, o + 13)) == 104 && ta_lower(ta_ub(b, o + 14)) == 58) ? 1 : 0;
+  ((buf_u64(b, o + 0) | 9042521604759584) == 3275364211029340003 && bslice_to_lower(ta_ub(b, o + 8)) == 108 && bslice_to_lower(ta_ub(b, o + 9)) == 101 && bslice_to_lower(ta_ub(b, o + 10)) == 110 && bslice_to_lower(ta_ub(b, o + 11)) == 103 && bslice_to_lower(ta_ub(b, o + 12)) == 116 && bslice_to_lower(ta_ub(b, o + 13)) == 104 && bslice_to_lower(ta_ub(b, o + 14)) == 58) ? 1 : 0;
 /// Helper function ta_h_te handling h te.
 effect(mmap) fn ta_h_te(b:int, o:int) -> int =
-  ((buf_u64(b, o + 0) | 2314885530818453536) == 8243107338930713204 && (buf_u64(b, o + 8) | 2314885530818453504) == 7956000646299018541 && ta_lower(ta_ub(b, o + 16)) == 103 && ta_lower(ta_ub(b, o + 17)) == 58) ? 1 : 0;
+  ((buf_u64(b, o + 0) | 2314885530818453536) == 8243107338930713204 && (buf_u64(b, o + 8) | 2314885530818453504) == 7956000646299018541 && bslice_to_lower(ta_ub(b, o + 16)) == 103 && bslice_to_lower(ta_ub(b, o + 17)) == 58) ? 1 : 0;
 /// Helper function ta_h_uid handling h uid.
 effect(mmap) fn ta_h_uid(b:int, o:int) -> int =
-  ((buf_u64(b, o + 0) | 2305878331563704352) == 7578839527988735352 && ta_lower(ta_ub(b, o + 8)) == 100 && ta_lower(ta_ub(b, o + 9)) == 58) ? 1 : 0;
+  ((buf_u64(b, o + 0) | 2305878331563704352) == 7578839527988735352 && bslice_to_lower(ta_ub(b, o + 8)) == 100 && bslice_to_lower(ta_ub(b, o + 9)) == 58) ? 1 : 0;
 /// Helper function ta_h_role handling h role.
 effect(mmap) fn ta_h_role(b:int, o:int) -> int =
-  ((buf_u64(b, o + 0) | 2305878331563704352) == 8227357874330086776 && ta_lower(ta_ub(b, o + 8)) == 111 && ta_lower(ta_ub(b, o + 9)) == 108 && ta_lower(ta_ub(b, o + 10)) == 101 && ta_lower(ta_ub(b, o + 11)) == 115 && ta_lower(ta_ub(b, o + 12)) == 58) ? 1 : 0;
+  ((buf_u64(b, o + 0) | 2305878331563704352) == 8227357874330086776 && bslice_to_lower(ta_ub(b, o + 8)) == 111 && bslice_to_lower(ta_ub(b, o + 9)) == 108 && bslice_to_lower(ta_ub(b, o + 10)) == 101 && bslice_to_lower(ta_ub(b, o + 11)) == 115 && bslice_to_lower(ta_ub(b, o + 12)) == 58) ? 1 : 0;
 /// Helper function ta_h_int handling h int.
 effect(mmap) fn ta_h_int(b:int, o:int) -> int =
   ((buf_u64(b, o + 0) | 2314885530818445344) == 7958535042260086136 && (buf_u64(b, o + 8) | 9042521602662432) == 4209858917216119905) ? 1 : 0;
 /// Helper function ta_h_ver handling h ver.
 effect(mmap) fn ta_h_ver(b:int, o:int) -> int =
-  ((buf_u64(b, o + 0) | 2314850346446356512) == 7311081036076690808 && ta_lower(ta_ub(b, o + 8)) == 114 && ta_lower(ta_ub(b, o + 9)) == 115 && ta_lower(ta_ub(b, o + 10)) == 105 && ta_lower(ta_ub(b, o + 11)) == 111 && ta_lower(ta_ub(b, o + 12)) == 110 && ta_lower(ta_ub(b, o + 13)) == 58) ? 1 : 0;
+  ((buf_u64(b, o + 0) | 2314850346446356512) == 7311081036076690808 && bslice_to_lower(ta_ub(b, o + 8)) == 114 && bslice_to_lower(ta_ub(b, o + 9)) == 115 && bslice_to_lower(ta_ub(b, o + 10)) == 105 && bslice_to_lower(ta_ub(b, o + 11)) == 111 && bslice_to_lower(ta_ub(b, o + 12)) == 110 && bslice_to_lower(ta_ub(b, o + 13)) == 58) ? 1 : 0;
 /// Helper function ta_h_lock handling h lock.
 effect(mmap) fn ta_h_lock(b:int, o:int) -> int =
-  ((buf_u64(b, o + 0) | 2314885530818445344) == 7234306451255864696 && ta_lower(ta_ub(b, o + 8)) == 58) ? 1 : 0;
+  ((buf_u64(b, o + 0) | 2314885530818445344) == 7234306451255864696 && bslice_to_lower(ta_ub(b, o + 8)) == 58) ? 1 : 0;
 
 /// Read or parse parse uint s.
 effect(mmap) fn ta_parse_uint_s(acc:int, i:int, ctx:int) -> int =
@@ -212,14 +210,14 @@ effect(mmap) fn ta_val_has_1(b:int, o:int, lim:int) -> int =
 /// Compare or query val is admin.
 effect(mmap) fn ta_val_is_admin(b:int, o:int, lim:int) -> int =
   let p = (o < lim && (ta_ub(b, o) == 32 || ta_ub(b, o) == 9)) ? (o + 1) : o in
-  (p + 5 <= lim && ta_lower(ta_ub(b, p)) == 97 && ta_lower(ta_ub(b, p + 1)) == 100 &&
-   ta_lower(ta_ub(b, p + 2)) == 109 && ta_lower(ta_ub(b, p + 3)) == 105 && ta_lower(ta_ub(b, p + 4)) == 110) ? 1 : 0;
+  (p + 5 <= lim && bslice_to_lower(ta_ub(b, p)) == 97 && bslice_to_lower(ta_ub(b, p + 1)) == 100 &&
+   bslice_to_lower(ta_ub(b, p + 2)) == 109 && bslice_to_lower(ta_ub(b, p + 3)) == 105 && bslice_to_lower(ta_ub(b, p + 4)) == 110) ? 1 : 0;
 
 /// Compare or query val is stale.
 effect(mmap) fn ta_val_is_stale(b:int, o:int, lim:int) -> int =
   let p = (o < lim && (ta_ub(b, o) == 32 || ta_ub(b, o) == 9)) ? (o + 1) : o in
-  (p + 5 <= lim && ta_lower(ta_ub(b, p)) == 115 && ta_lower(ta_ub(b, p + 1)) == 116 &&
-   ta_lower(ta_ub(b, p + 2)) == 97 && ta_lower(ta_ub(b, p + 3)) == 108 && ta_lower(ta_ub(b, p + 4)) == 101) ? 1 : 0;
+  (p + 5 <= lim && bslice_to_lower(ta_ub(b, p)) == 115 && bslice_to_lower(ta_ub(b, p + 1)) == 116 &&
+   bslice_to_lower(ta_ub(b, p + 2)) == 97 && bslice_to_lower(ta_ub(b, p + 3)) == 108 && bslice_to_lower(ta_ub(b, p + 4)) == 101) ? 1 : 0;
 
 // Scan headers starting after first CRLF
 // Stores flags in hctx:

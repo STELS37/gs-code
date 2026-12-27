@@ -39,19 +39,17 @@ fn ob_put(st:int, b:int) -> int =
 
 
 
-/// gs_canon: hex nib (n) -> int = n < 10 ? (48 + n) : (87 + n);.
-fn hex_nib(n:int) -> int = n < 10 ? (48 + n) : (87 + n);
 
 /// gs_canon: ob put hex8 (st, h) -> int =.
 fn ob_put_hex8(st:int, h:int) -> int =
-  let s0 = ob_put(st, hex_nib((h >> 28) & 15)) in
-  let s1 = ob_put(s0, hex_nib((h >> 24) & 15)) in
-  let s2 = ob_put(s1, hex_nib((h >> 20) & 15)) in
-  let s3 = ob_put(s2, hex_nib((h >> 16) & 15)) in
-  let s4 = ob_put(s3, hex_nib((h >> 12) & 15)) in
-  let s5 = ob_put(s4, hex_nib((h >> 8) & 15)) in
-  let s6 = ob_put(s5, hex_nib((h >> 4) & 15)) in
-  ob_put(s6, hex_nib(h & 15));
+  let s0 = ob_put(st, bslice_hex_dig_lc((h >> 28) & 15)) in
+  let s1 = ob_put(s0, bslice_hex_dig_lc((h >> 24) & 15)) in
+  let s2 = ob_put(s1, bslice_hex_dig_lc((h >> 20) & 15)) in
+  let s3 = ob_put(s2, bslice_hex_dig_lc((h >> 16) & 15)) in
+  let s4 = ob_put(s3, bslice_hex_dig_lc((h >> 12) & 15)) in
+  let s5 = ob_put(s4, bslice_hex_dig_lc((h >> 8) & 15)) in
+  let s6 = ob_put(s5, bslice_hex_dig_lc((h >> 4) & 15)) in
+  ob_put(s6, bslice_hex_dig_lc(h & 15));
 
 /// gs_canon: ob flush [effect(write)] (st) -> int =.
 effect(write) fn ob_flush(st:int) -> int =
