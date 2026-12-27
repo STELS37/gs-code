@@ -5,8 +5,6 @@ import "std/slice.gs"
 // Pure-GS zero-libc; uses iterate(step_fn, count, init_acc, ctx) where step_fn(acc, i, ctx) -> acc.
 // Avoids colliding with shared_sha256_pure.gs helpers (rd_u*_le, s256_*).
 
-
-
 effect(mmap)
 /// Write u32 LE.
 fn w29_test_cap_r_k_put_u32_le(b:int, o:int, v:int) -> int =
@@ -36,7 +34,6 @@ fn w29_test_cap_r_arena_init(base:int, cap:int) -> int =
   let _2 = w29_test_cap_r_k_put_u64_le(base, 16, 0) in
   let _3 = w29_test_cap_r_k_put_u64_le(base, 24, 32) in
   base + ((_0 + _1 + _2 + _3) & 0);
-
 
 effect(mmap)
 /// Alloc aligned bytes.
@@ -70,7 +67,6 @@ fn w29_test_cap_r_slice_make(out:int, ptr:int, len:int) -> int =
   let _0 = w29_test_cap_r_k_put_u64_le(out, 0, ptr) in
   let _1 = w29_test_cap_r_k_put_u64_le(out, 8, len) in
   out + ((_0 + _1) & 0);
-
 
 // --- Memory / string iterate(step_fn, count, acc, ctx) helpers ---
 effect(mmap)
@@ -130,7 +126,6 @@ fn w29_test_cap_r_sb_init(sb:int, buf:int, cap:int) -> int =
   let _2 = w29_test_cap_r_k_put_u64_le(sb, 16, cap) in
   sb + ((_0 + _1 + _2) & 0);
 
-
 effect(mmap)
 /// Append byte.
 fn w29_test_cap_r_sb_push_byte(sb:int, c:int) -> int =
@@ -169,34 +164,6 @@ fn w29_test_cap_r_sb_finish_cstr(sb:int) -> int =
   sb_ptr(sb) + (_z & 0);
 
 // --- write_all_fd ---
-effect(write,mmap)
-/// Write chunk step.
-fn w29_test_cap_r_k_write_all_s(buf:int, i:int, scr:int) -> int =
-  let err = w29_test_cap_r_k_get_u32_le(scr, 8) in
-  let rem = w29_test_cap_r_k_get_u32_le(scr, 4) in
-  let _u = err != 0 || rem == 0 ? 0 :
-    let w = k_fx_write(w29_test_cap_r_k_get_u32_le(scr, 12), buf + w29_test_cap_r_k_get_u32_le(scr, 0), rem) in
-    w <= 0 ? w29_test_cap_r_k_put_u32_le(scr, 8, 1) :
-    let _o = w29_test_cap_r_k_put_u32_le(scr, 0, w29_test_cap_r_k_get_u32_le(scr, 0) + w) in
-    w29_test_cap_r_k_put_u32_le(scr, 4, rem - w + (_o & 0)) in
-  buf + (_u & 0);
-
-effect(write,mmap)
-/// Write all bytes to fd.
-fn w29_test_cap_r_k_write_all_fd(fd:int, buf:int, off:int, n:int, scr:int) -> int =
-  n <= 0 ? 0 :
-  let _0 = w29_test_cap_r_k_put_u32_le(scr, 0, off) in
-  let _1 = w29_test_cap_r_k_put_u32_le(scr, 4, n) in
-  let _2 = w29_test_cap_r_k_put_u32_le(scr, 8, 0) in
-  let _3 = w29_test_cap_r_k_put_u32_le(scr, 12, fd) in
-  let _it = iterate(w29_test_cap_r_k_write_all_s, 64, buf, scr + ((_0 + _1 + _2 + _3) & 0)) in
-  let err = w29_test_cap_r_k_get_u32_le(scr, 8 + (_it & 0)) in
-  let rem = w29_test_cap_r_k_get_u32_le(scr, 4 + (_it & 0)) in
-  err == 0 && rem == 0 ? 0 : (0 - 1);
-
-effect(write,mmap)
-/// Write buffer to stdout.
-fn w29_test_cap_r_k_print_buf(buf:int, len:int, scr:int) -> int = w29_test_cap_r_k_write_all_fd(1, buf, 0, len, scr);
 
 // --- Ergonomic ASCII & path builders (zero-libc) ---
 effect(mmap)
