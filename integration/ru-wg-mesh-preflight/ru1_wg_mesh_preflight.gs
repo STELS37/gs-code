@@ -2,16 +2,25 @@
 // Pure-GS zero-libc replacement for legacy ru1_wg_mesh_preflight.c.
 // Uses O_RDONLY|O_NOFOLLOW (131072), iterate(), zero libc, zero forks.
 
+/// Returns the deterministic wave-33 module salt constant (134001).
 fn w33_ru1_wg_mes_6_gs_salt() -> int = 134001;
 
+/// Opens a file path read-only with O_NOFOLLOW via sys_openat.
 effect(openat) fn rw_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Reads up to n bytes from file descriptor fd into buf via sys_read.
 effect(read)   fn rw_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Writes up to n bytes from buf to file descriptor fd via sys_write.
 effect(write)  fn rw_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Closes file descriptor fd via sys_close.
 effect(close)  fn rw_close(fd:int) -> int = sys_close(fd);
+/// Allocates n bytes of anonymous read-write memory via sys_mmap_rw.
 effect(mmap)   fn rw_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Reads an unsigned byte (0..255) from buffer p at index i.
 effect(mmap) fn rw_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Writes a single masked byte b into buffer p at index i, returning 0.
 effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
+/// Writes a 64-bit integer v in little-endian order into buffer p at offset off.
 effect(mmap) fn rw_put_u64(p:int, off:int, v:int) -> int =
   let _0 = buf_set_byte(p, off + 0, v & 255) in
   let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
@@ -23,9 +32,11 @@ effect(mmap) fn rw_put_u64(p:int, off:int, v:int) -> int =
   let _7 = buf_set_byte(p, off + 7, (v >> 56) & 255) in
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
+/// Writes n bytes from buffer p to file descriptor fd.
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
 
+/// Compares one byte pair of two NUL-terminated strings during rw_streq.
 effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
   let eq = buf_u64(ctx, 16) in
   eq != 1 ? ctx :
@@ -37,6 +48,7 @@ effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
    ca == 0 ? (let _z = rw_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
+/// Returns 1 if NUL-terminated strings a and b are equal, otherwise 0.
 effect(mmap) fn rw_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = rw_mmap_rw(64) in
@@ -47,6 +59,7 @@ effect(mmap) fn rw_streq(a:int, b:int) -> int =
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
 
+/// Extracts and buffers one decimal digit during rw_emit_u64 formatting.
 effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
   let v = buf_u64(ctx, 0) in
   let started = buf_u64(ctx, 8) in
@@ -63,6 +76,7 @@ effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
     ctx + (_0 & 0);
 
+/// Formats unsigned integer v as ASCII decimal and writes it to fd.
 effect(mmap, write) fn rw_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
   let _0 = rw_put_u64(ctx, 0, v) in
   let _1 = rw_put_u64(ctx, 8, 0) in
@@ -72,6 +86,7 @@ effect(mmap, write) fn rw_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
   let _c = iterate(rw_emit_u64_step, 19, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
   (_c & 0);
 
+/// Validates one character of an interface name against allowed characters.
 effect(mmap) fn rw_bad_if_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 8) in
   done != 0 ? ctx :
@@ -83,6 +98,7 @@ effect(mmap) fn rw_bad_if_step(ctx:int, i:int) -> int =
      (let _d = rw_put_u64(ctx, 8, 2) in ctx + (_d & 0)) :
     ctx));
 
+/// Returns non-zero if interface name s is empty or contains invalid characters.
 effect(mmap) fn rw_bad_if(s:int) -> int =
   s == 0 ? 1 :
   (let ctx = rw_mmap_rw(32) in
@@ -91,6 +107,7 @@ effect(mmap) fn rw_bad_if(s:int) -> int =
    let c1 = iterate(rw_bad_if_step, 64, ctx + ((_0 + _1) & 0)) in
    buf_u64(c1, 8) == 1 ? 0 : 1);
 
+/// Copies one byte from source string into destination buffer during rw_copy_at.
 effect(mmap) fn rw_copy_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 24) in
   done != 0 ? ctx :
@@ -103,6 +120,7 @@ effect(mmap) fn rw_copy_step(ctx:int, i:int) -> int =
     let _l = rw_put_u64(ctx, 32, di + i + 1) in
     ctx + ((_w + _l) & 0)));
 
+/// Copies NUL-terminated string src into dst starting at byte offset di.
 effect(mmap) fn rw_copy_at(dst:int, di:int, src:int) -> int =
   let ctx = rw_mmap_rw(64) in
   let _0 = rw_put_u64(ctx, 0, dst) in
@@ -113,6 +131,7 @@ effect(mmap) fn rw_copy_at(dst:int, di:int, src:int) -> int =
   let c1 = iterate(rw_copy_step, 63, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
   buf_u64(c1, 32);
 
+/// Checks one byte offset of a substring pattern match inside rw_contains_step.
 effect(mmap) fn rw_match_step(ctx:int, j:int) -> int =
   let ok = buf_u64(ctx, 24) in
   ok != 1 ? ctx :
@@ -124,6 +143,7 @@ effect(mmap) fn rw_match_step(ctx:int, j:int) -> int =
    (rw_cb(buf, pos + j) != rw_cb(pat, j) ?
      (let _z = rw_put_u64(ctx, 24, 0) in ctx + (_z & 0)) : ctx));
 
+/// Tests whether pattern matches buffer at position pos during rw_contains.
 effect(mmap) fn rw_contains_step(ctx:int, pos:int) -> int =
   let found = buf_u64(ctx, 40) in
   found != 0 ? ctx :
@@ -136,6 +156,7 @@ effect(mmap) fn rw_contains_step(ctx:int, pos:int) -> int =
     buf_u64(c1, 24) == 1 ?
       (let _f = rw_put_u64(c1, 40, 1) in c1 + (_f & 0)) : c1));
 
+/// Returns 1 if buffer buf (length blen) contains pattern pat (length plen).
 effect(mmap) fn rw_contains(buf:int, blen:int, pat:int, plen:int) -> int =
   (plen <= 0 || blen < plen) ? 0 :
   (let ctx = rw_mmap_rw(64) in
@@ -148,6 +169,7 @@ effect(mmap) fn rw_contains(buf:int, blen:int, pat:int, plen:int) -> int =
    buf_u64(c1, 40));
 
 // '--selftest' (10 bytes)
+/// Writes the '--selftest' flag literal into buffer p.
 effect(mmap) fn s_selftest(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7310580710873705773) in
   let _1 = rw_put(p, 8, 115) in
@@ -155,11 +177,13 @@ effect(mmap) fn s_selftest(p:int) -> int =
   let _3 = rw_put(p, 10, 0) in
   10 + ((_0 + _1 + _2 + _3) & 0);
 // '--config' (8 bytes)
+/// Writes the '--config' flag literal into buffer p.
 effect(mmap) fn s_config(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7451599682962402605) in
   let _1 = rw_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 // '--iface' (7 bytes)
+/// Writes the '--iface' flag literal into buffer p.
 effect(mmap) fn s_iface(p:int) -> int =
   let _0 = rw_put(p, 0, 45) in
   let _1 = rw_put(p, 1, 45) in
@@ -171,6 +195,7 @@ effect(mmap) fn s_iface(p:int) -> int =
   let _7 = rw_put(p, 7, 0) in
   7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 // '/etc/nginx/conf.d/zz-mcp-auth-mesh.conf' (39 bytes)
+/// Writes the default WireGuard config path literal into buffer p.
 effect(mmap) fn s_def_cfg(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7595160446394721583) in
   let _1 = rw_put_u64(p, 8, 3343481198053652590) in
@@ -186,6 +211,7 @@ effect(mmap) fn s_def_cfg(p:int) -> int =
   let _11 = rw_put(p, 39, 0) in
   39 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11) & 0);
 // '/sys/class/net/' (15 bytes)
+/// Writes the '/sys/class/net/' prefix literal into buffer p.
 effect(mmap) fn s_sys_net(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7020094974615712559) in
   let _1 = rw_put(p, 8, 115) in
@@ -198,6 +224,7 @@ effect(mmap) fn s_sys_net(p:int) -> int =
   let _8 = rw_put(p, 15, 0) in
   15 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 // '/operstate' (10 bytes)
+/// Writes the '/operstate' suffix literal into buffer p.
 effect(mmap) fn s_operstate(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7022364654142779183) in
   let _1 = rw_put(p, 8, 116) in
@@ -205,6 +232,7 @@ effect(mmap) fn s_operstate(p:int) -> int =
   let _3 = rw_put(p, 10, 0) in
   10 + ((_0 + _1 + _2 + _3) & 0);
 // 'RU1_WG_MESH_PREFLIGHT selftest=PASS o_nofollow=0400000 env=empty mrc=0\n' (71 bytes)
+/// Writes the expected interface operstate literal into buffer p.
 effect(mmap) fn s_st_ok(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 5575253304292758866) in
   let _1 = rw_put_u64(p, 8, 5063543861197427525) in
@@ -224,6 +252,7 @@ effect(mmap) fn s_st_ok(p:int) -> int =
   let _15 = rw_put(p, 71, 0) in
   71 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
 // 'RU1_WG_MESH_PREFLIGHT err=bad_arg mrc=1\n' (40 bytes)
+/// Writes the invalid-argument error message literal into buffer p.
 effect(mmap) fn s_bad_arg(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 5575253304292758866) in
   let _1 = rw_put_u64(p, 8, 5063543861197427525) in
@@ -233,6 +262,7 @@ effect(mmap) fn s_bad_arg(p:int) -> int =
   let _5 = rw_put(p, 40, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 // 'RU1_WG_MESH_PREFLIGHT iface_ok=' (31 bytes)
+/// Writes the status output header literal into buffer p.
 effect(mmap) fn s_out_hdr(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 5575253304292758866) in
   let _1 = rw_put_u64(p, 8, 5063543861197427525) in
@@ -247,6 +277,7 @@ effect(mmap) fn s_out_hdr(p:int) -> int =
   let _10 = rw_put(p, 31, 0) in
   31 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
 // ' iface_fail=' (12 bytes)
+/// Writes the interface-failure count output label literal into buffer p.
 effect(mmap) fn s_out_ifail(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7376726192166431008) in
   let _1 = rw_put(p, 8, 97) in
@@ -256,12 +287,14 @@ effect(mmap) fn s_out_ifail(p:int) -> int =
   let _5 = rw_put(p, 12, 0) in
   12 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 // ' mesh_ok=' (9 bytes)
+/// Writes the mesh-OK count output label literal into buffer p.
 effect(mmap) fn s_out_mok(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7741511186690436384) in
   let _1 = rw_put(p, 8, 61) in
   let _2 = rw_put(p, 9, 0) in
   9 + ((_0 + _1 + _2) & 0);
 // ' mesh_fail=' (11 bytes)
+/// Writes the mesh-failure count output label literal into buffer p.
 effect(mmap) fn s_out_mfail(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7018401971520761120) in
   let _1 = rw_put(p, 8, 105) in
@@ -270,6 +303,7 @@ effect(mmap) fn s_out_mfail(p:int) -> int =
   let _4 = rw_put(p, 11, 0) in
   11 + ((_0 + _1 + _2 + _3 + _4) & 0);
 // ' mrc=' (5 bytes)
+/// Writes the mesh return-code output label literal into buffer p.
 effect(mmap) fn s_out_mrc(p:int) -> int =
   let _0 = rw_put(p, 0, 32) in
   let _1 = rw_put(p, 1, 109) in
@@ -279,6 +313,7 @@ effect(mmap) fn s_out_mrc(p:int) -> int =
   let _5 = rw_put(p, 5, 0) in
   5 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 // ' o_nofollow=0400000 env=empty\n' (30 bytes)
+/// Writes the trailing newline/status output suffix literal into buffer p.
 effect(mmap) fn s_out_tail(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7813576507290251040) in
   let _1 = rw_put_u64(p, 8, 3472332694496964460) in
@@ -292,11 +327,13 @@ effect(mmap) fn s_out_tail(p:int) -> int =
   let _9 = rw_put(p, 30, 0) in
   30 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 // 'wg-d3raw' (8 bytes)
+/// Writes WireGuard mesh interface literal #0 into buffer p.
 effect(mmap) fn s_if0(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 8602282328303953783) in
   let _1 = rw_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 // 'wg-cluster' (10 bytes)
+/// Writes WireGuard mesh interface literal #1 into buffer p.
 effect(mmap) fn s_if1(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 8391179639102203767) in
   let _1 = rw_put(p, 8, 101) in
@@ -304,6 +341,7 @@ effect(mmap) fn s_if1(p:int) -> int =
   let _3 = rw_put(p, 10, 0) in
   10 + ((_0 + _1 + _2 + _3) & 0);
 // 'wg0' (3 bytes)
+/// Writes WireGuard mesh interface literal #2 into buffer p.
 effect(mmap) fn s_if2(p:int) -> int =
   let _0 = rw_put(p, 0, 119) in
   let _1 = rw_put(p, 1, 103) in
@@ -311,6 +349,7 @@ effect(mmap) fn s_if2(p:int) -> int =
   let _3 = rw_put(p, 3, 0) in
   3 + ((_0 + _1 + _2 + _3) & 0);
 // 'cfw' (3 bytes)
+/// Writes WireGuard mesh interface literal #3 into buffer p.
 effect(mmap) fn s_if3(p:int) -> int =
   let _0 = rw_put(p, 0, 99) in
   let _1 = rw_put(p, 1, 102) in
@@ -318,6 +357,7 @@ effect(mmap) fn s_if3(p:int) -> int =
   let _3 = rw_put(p, 3, 0) in
   3 + ((_0 + _1 + _2 + _3) & 0);
 // 'wg-fi1' (6 bytes)
+/// Writes WireGuard mesh interface literal #4 into buffer p.
 effect(mmap) fn s_if4(p:int) -> int =
   let _0 = rw_put(p, 0, 119) in
   let _1 = rw_put(p, 1, 103) in
@@ -328,6 +368,7 @@ effect(mmap) fn s_if4(p:int) -> int =
   let _6 = rw_put(p, 6, 0) in
   6 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 // 'upstream mcp_auth_proxy_peers' (29 bytes)
+/// Writes required config token literal #0 into buffer p.
 effect(mmap) fn s_tok0(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7881692365129478261) in
   let _1 = rw_put_u64(p, 8, 8391720543210138912) in
@@ -340,6 +381,7 @@ effect(mmap) fn s_tok0(p:int) -> int =
   let _8 = rw_put(p, 29, 0) in
   29 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 // '10.66.0.1:443' (13 bytes)
+/// Writes required config token literal #1 into buffer p.
 effect(mmap) fn s_tok1(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 3328210934998904881) in
   let _1 = rw_put(p, 8, 49) in
@@ -350,6 +392,7 @@ effect(mmap) fn s_tok1(p:int) -> int =
   let _6 = rw_put(p, 13, 0) in
   13 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 // '10.66.2.1:443' (13 bytes)
+/// Writes required config token literal #2 into buffer p.
 effect(mmap) fn s_tok2(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 3328773884952326193) in
   let _1 = rw_put(p, 8, 49) in
@@ -360,6 +403,7 @@ effect(mmap) fn s_tok2(p:int) -> int =
   let _6 = rw_put(p, 13, 0) in
   13 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 // '77.222.43.243:443' (17 bytes)
+/// Writes required config token literal #3 into buffer p.
 effect(mmap) fn s_tok3(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 3759997930072586039) in
   let _1 = rw_put_u64(p, 8, 3761695580354653747) in
@@ -367,6 +411,7 @@ effect(mmap) fn s_tok3(p:int) -> int =
   let _3 = rw_put(p, 17, 0) in
   17 + ((_0 + _1 + _2 + _3) & 0);
 // 'max_fails=' (10 bytes)
+/// Writes required config token literal #4 into buffer p.
 effect(mmap) fn s_tok4(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7811882120967119213) in
   let _1 = rw_put(p, 8, 115) in
@@ -374,6 +419,7 @@ effect(mmap) fn s_tok4(p:int) -> int =
   let _3 = rw_put(p, 10, 0) in
   10 + ((_0 + _1 + _2 + _3) & 0);
 // 'fail_timeout=' (13 bytes)
+/// Writes required config token literal #5 into buffer p.
 effect(mmap) fn s_tok5(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 7883960575878324582) in
   let _1 = rw_put(p, 8, 101) in
@@ -384,6 +430,7 @@ effect(mmap) fn s_tok5(p:int) -> int =
   let _6 = rw_put(p, 13, 0) in
   13 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
 // 'proxy_connect_timeout 1500ms;' (29 bytes)
+/// Writes required config token literal #6 into buffer p.
 effect(mmap) fn s_tok6(p:int) -> int =
   let _0 = rw_put_u64(p, 0, 8026363936220607088) in
   let _1 = rw_put_u64(p, 8, 7598803424769306222) in
@@ -397,6 +444,7 @@ effect(mmap) fn s_tok6(p:int) -> int =
   29 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 
 
+/// Reads /sys/class/net/<ifname>/operstate and checks whether the interface is up.
 effect(openat, read, close, mmap) fn rw_chk_iface_raw(pbuf:int, tbuf:int, ifname:int) -> int =
   rw_bad_if(ifname) == 1 ? 0 :
   (let l1 = s_sys_net(pbuf) in
@@ -409,11 +457,13 @@ effect(openat, read, close, mmap) fn rw_chk_iface_raw(pbuf:int, tbuf:int, ifname
      let _c = rw_close(fd) in
      n > 0 ? 1 : (0 + (_c & 0)))));
 
+/// Checks one interface via rw_chk_iface_raw and updates pass/fail counters in ctx.
 effect(openat, read, close, mmap) fn rw_chk_iface(ctx:int, pbuf:int, tbuf:int, ifname:int) -> int =
   let r = rw_chk_iface_raw(pbuf, tbuf, ifname) in
   r == (0 - 2) ? (let _s = rw_put_u64(ctx, 0, 1) in (0 + (_s & 0))) :
   (r > 0 ? 1 : 0);
 
+/// Reads one chunk from the config file descriptor into fbuf during rw_read_cfg.
 effect(read, mmap) fn rw_read_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 24) in
   done != 0 ? ctx :
@@ -426,6 +476,7 @@ effect(read, mmap) fn rw_read_step(ctx:int, i:int) -> int =
     n <= 0 ? (let _d = rw_put_u64(ctx, 24, 1) in ctx + (_d & 0)) :
     (let _o = rw_put_u64(ctx, 16, off + n) in ctx + (_o & 0))));
 
+/// Opens and reads the WireGuard config file into fbuf, returning byte count or error.
 effect(openat, read, close, mmap) fn rw_read_cfg(ctx:int, path:int, fbuf:int) -> int =
   let fd = rw_open_ro_nf(path) in
   fd == (0 - 40) ? 2 :
@@ -441,6 +492,7 @@ effect(openat, read, close, mmap) fn rw_read_cfg(ctx:int, path:int, fbuf:int) ->
     let _s = rw_put_u64(ctx, 8, tot) in
     0 + ((_c + _s) & 0)));
 
+/// Parses one CLI argument during preflight flag handling.
 effect(mmap) fn rw_parse_step(ctx:int, step:int) -> int =
   let err = buf_u64(ctx, 40) in
   let idx = buf_u64(ctx, 32) in
@@ -460,6 +512,7 @@ effect(mmap) fn rw_parse_step(ctx:int, step:int) -> int =
        ctx + ((_l1 + _l2 + _s1 + _s2) & 0)) :
     (let _e = rw_put_u64(ctx, 40, 1) in ctx + ((_l1 + _l2 + _e) & 0))));
 
+/// Checks either the single --iface target or all 5 default ru1 mesh interfaces.
 effect(openat, read, close, mmap) fn rw_chk_ifaces(ctx:int, pbuf:int, tbuf:int, nb:int, extra_if:int) -> int =
   extra_if != 0 ? rw_chk_iface(ctx, pbuf, tbuf, extra_if) :
   (let _l0 = s_if0(nb) in let r0 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
@@ -468,8 +521,10 @@ effect(openat, read, close, mmap) fn rw_chk_ifaces(ctx:int, pbuf:int, tbuf:int, 
    let _l3 = s_if3(nb) in let r3 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
    let _l4 = s_if4(nb) in let r4 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
    r0 + r1 + r2 + r3 + r4 + ((_l0 + _l1 + _l2 + _l3 + _l4) & 0));
+/// Returns total interfaces checked (1 when extra_if is set, otherwise 5).
 fn rw_if_total(extra_if:int) -> int = extra_if != 0 ? 1 : 5;
 
+/// Verifies all 7 required configuration tokens appear in the loaded config buffer.
 effect(mmap) fn rw_chk_tokens(fbuf:int, flen:int, lit:int) -> int =
   let l0 = s_tok0(lit) in let m0 = rw_contains(fbuf, flen, lit, l0) in
   let l1 = s_tok1(lit) in let m1 = rw_contains(fbuf, flen, lit, l1) in
@@ -480,6 +535,7 @@ effect(mmap) fn rw_chk_tokens(fbuf:int, flen:int, lit:int) -> int =
   let l6 = s_tok6(lit) in let m6 = rw_contains(fbuf, flen, lit, l6) in
   m0 + m1 + m2 + m3 + m4 + m5 + m6;
 
+/// Formats and writes the structured preflight summary status line to stdout.
 effect(mmap, write) fn rw_emit_status(ob:int, ictx:int, tmp:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int =
   let _w0 = rw_emit_b(1, ob, s_out_hdr(ob)) in
   let _w1 = rw_emit_u64(1, ictx, tmp, iok) in
@@ -494,6 +550,7 @@ effect(mmap, write) fn rw_emit_status(ob:int, ictx:int, tmp:int, iok:int, ifail:
   let _wa = rw_emit_b(1, ob, s_out_tail(ob)) in
   (_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa) & 0;
 
+/// Runs config token validation and interface operstate checks, returning exit code.
 effect(openat, read, close, mmap, write) fn rw_run_check(mem:int, fbuf:int) -> int =
   let ob = mem + 0 in
   let lit = mem + 256 in
@@ -521,6 +578,7 @@ effect(openat, read, close, mmap, write) fn rw_run_check(mem:int, fbuf:int) -> i
   let _we = rw_emit_status(ob, ictx, tmp, iok, ifail, mok, mfail, mrc) in
   mrc + ((_lc + _we) & 0);
 
+/// Allocates scratch buffers, parses CLI flags, runs selftest or preflight check.
 effect(openat, read, close, mmap, write) fn rw_main() -> int =
   let mem = rw_mmap_rw(4096) in
   let fbuf = rw_mmap_rw(36864) in
@@ -544,4 +602,5 @@ effect(openat, read, close, mmap, write) fn rw_main() -> int =
      (let l = s_bad_arg(ob) in let _w = rw_emit_b(1, ob, l) in 1 + (_w & 0)) :
    rw_run_check(mem, fbuf));
 
+/// Entry point delegating execution to rw_main.
 fn main() -> int = rw_main();
