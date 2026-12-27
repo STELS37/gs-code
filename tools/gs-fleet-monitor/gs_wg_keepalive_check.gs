@@ -3483,11 +3483,244 @@ effect(fs_rw) fn wgk_run_ms_gate(ac: int) -> int =
   let dry = wgk_g32(st, 132) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_ms_exec(dirp, statp, rbuf, st, dry + _dep);
 
+
+// =========================================================================
+// Mode: --peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]
+// Read-only zero-libc preflight for server-peer-access.timer (1,440x/day).
+// Return codes: 0=ready, 2=open_failed (incl. -ELOOP symlink), 3=invalid_json, 64=bad_args.
+// =========================================================================
+
+/// Match literal "--peer-access-gate" at argv[idx] (strict NUL-terminated).
+fn wgk_is_pa_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 112 &&
+   (cli_argv_byte(idx, 3) & 255) == 101 &&
+   (cli_argv_byte(idx, 4) & 255) == 101 &&
+   (cli_argv_byte(idx, 5) & 255) == 114 &&
+   (cli_argv_byte(idx, 6) & 255) == 45 &&
+   (cli_argv_byte(idx, 7) & 255) == 97 &&
+   (cli_argv_byte(idx, 8) & 255) == 99 &&
+   (cli_argv_byte(idx, 9) & 255) == 99 &&
+   (cli_argv_byte(idx, 10) & 255) == 101 &&
+   (cli_argv_byte(idx, 11) & 255) == 115 &&
+   (cli_argv_byte(idx, 12) & 255) == 115 &&
+   (cli_argv_byte(idx, 13) & 255) == 45 &&
+   (cli_argv_byte(idx, 14) & 255) == 103 &&
+   (cli_argv_byte(idx, 15) & 255) == 97 &&
+   (cli_argv_byte(idx, 16) & 255) == 116 &&
+   (cli_argv_byte(idx, 17) & 255) == 101 &&
+   (cli_argv_byte(idx, 18) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--peer-access-gate-selftest" at argv[idx] (strict NUL-terminated).
+fn wgk_is_pa_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 112 &&
+   (cli_argv_byte(idx, 3) & 255) == 101 &&
+   (cli_argv_byte(idx, 4) & 255) == 101 &&
+   (cli_argv_byte(idx, 5) & 255) == 114 &&
+   (cli_argv_byte(idx, 6) & 255) == 45 &&
+   (cli_argv_byte(idx, 7) & 255) == 97 &&
+   (cli_argv_byte(idx, 8) & 255) == 99 &&
+   (cli_argv_byte(idx, 9) & 255) == 99 &&
+   (cli_argv_byte(idx, 10) & 255) == 101 &&
+   (cli_argv_byte(idx, 11) & 255) == 115 &&
+   (cli_argv_byte(idx, 12) & 255) == 115 &&
+   (cli_argv_byte(idx, 13) & 255) == 45 &&
+   (cli_argv_byte(idx, 14) & 255) == 103 &&
+   (cli_argv_byte(idx, 15) & 255) == 97 &&
+   (cli_argv_byte(idx, 16) & 255) == 116 &&
+   (cli_argv_byte(idx, 17) & 255) == 101 &&
+   (cli_argv_byte(idx, 18) & 255) == 45 &&
+   (cli_argv_byte(idx, 19) & 255) == 115 &&
+   (cli_argv_byte(idx, 20) & 255) == 101 &&
+   (cli_argv_byte(idx, 21) & 255) == 108 &&
+   (cli_argv_byte(idx, 22) & 255) == 102 &&
+   (cli_argv_byte(idx, 23) & 255) == 116 &&
+   (cli_argv_byte(idx, 24) & 255) == 101 &&
+   (cli_argv_byte(idx, 25) & 255) == 115 &&
+   (cli_argv_byte(idx, 26) & 255) == 116 &&
+   (cli_argv_byte(idx, 27) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--access-state" at argv[idx] (strict NUL-terminated).
+fn wgk_is_pa_access_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 97 &&
+   (cli_argv_byte(idx, 3) & 255) == 99 &&
+   (cli_argv_byte(idx, 4) & 255) == 99 &&
+   (cli_argv_byte(idx, 5) & 255) == 101 &&
+   (cli_argv_byte(idx, 6) & 255) == 115 &&
+   (cli_argv_byte(idx, 7) & 255) == 115 &&
+   (cli_argv_byte(idx, 8) & 255) == 45 &&
+   (cli_argv_byte(idx, 9) & 255) == 115 &&
+   (cli_argv_byte(idx, 10) & 255) == 116 &&
+   (cli_argv_byte(idx, 11) & 255) == 97 &&
+   (cli_argv_byte(idx, 12) & 255) == 116 &&
+   (cli_argv_byte(idx, 13) & 255) == 101 &&
+   (cli_argv_byte(idx, 14) & 255) == 0) ? 1 : 0;
+
+/// Write default /opt/server-guard/inventory.json (32 bytes).
+effect(mmap) fn wgk_write_default_pa_inv(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 111) + wgk_sb(dst, 2, 112) + wgk_sb(dst, 3, 116) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 115) + wgk_sb(dst, 6, 101) + wgk_sb(dst, 7, 114) in
+  let _2 = wgk_sb(dst, 8, 118) + wgk_sb(dst, 9, 101) + wgk_sb(dst, 10, 114) + wgk_sb(dst, 11, 45) in
+  let _3 = wgk_sb(dst, 12, 103) + wgk_sb(dst, 13, 117) + wgk_sb(dst, 14, 97) + wgk_sb(dst, 15, 114) in
+  let _4 = wgk_sb(dst, 16, 100) + wgk_sb(dst, 17, 47) + wgk_sb(dst, 18, 105) + wgk_sb(dst, 19, 110) in
+  let _5 = wgk_sb(dst, 20, 118) + wgk_sb(dst, 21, 101) + wgk_sb(dst, 22, 110) + wgk_sb(dst, 23, 116) in
+  let _6 = wgk_sb(dst, 24, 111) + wgk_sb(dst, 25, 114) + wgk_sb(dst, 26, 121) + wgk_sb(dst, 27, 46) in
+  let _7 = wgk_sb(dst, 28, 106) + wgk_sb(dst, 29, 115) + wgk_sb(dst, 30, 111) + wgk_sb(dst, 31, 110) in
+  let _8 = wgk_sb(dst, 32, 0) in
+  32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+
+/// Write default /var/lib/server-guard/state.json (32 bytes).
+effect(mmap) fn wgk_write_default_pa_state(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 118) + wgk_sb(dst, 2, 97) + wgk_sb(dst, 3, 114) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 108) + wgk_sb(dst, 6, 105) + wgk_sb(dst, 7, 98) in
+  let _2 = wgk_sb(dst, 8, 47) + wgk_sb(dst, 9, 115) + wgk_sb(dst, 10, 101) + wgk_sb(dst, 11, 114) in
+  let _3 = wgk_sb(dst, 12, 118) + wgk_sb(dst, 13, 101) + wgk_sb(dst, 14, 114) + wgk_sb(dst, 15, 45) in
+  let _4 = wgk_sb(dst, 16, 103) + wgk_sb(dst, 17, 117) + wgk_sb(dst, 18, 97) + wgk_sb(dst, 19, 114) in
+  let _5 = wgk_sb(dst, 20, 100) + wgk_sb(dst, 21, 47) + wgk_sb(dst, 22, 115) + wgk_sb(dst, 23, 116) in
+  let _6 = wgk_sb(dst, 24, 97) + wgk_sb(dst, 25, 116) + wgk_sb(dst, 26, 101) + wgk_sb(dst, 27, 46) in
+  let _7 = wgk_sb(dst, 28, 106) + wgk_sb(dst, 29, 115) + wgk_sb(dst, 30, 111) + wgk_sb(dst, 31, 110) in
+  let _8 = wgk_sb(dst, 32, 0) in
+  32 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
+
+/// Write default /var/lib/server-guard/access-grants.json (40 bytes).
+effect(mmap) fn wgk_write_default_pa_access(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) + wgk_sb(dst, 1, 118) + wgk_sb(dst, 2, 97) + wgk_sb(dst, 3, 114) in
+  let _1 = wgk_sb(dst, 4, 47) + wgk_sb(dst, 5, 108) + wgk_sb(dst, 6, 105) + wgk_sb(dst, 7, 98) in
+  let _2 = wgk_sb(dst, 8, 47) + wgk_sb(dst, 9, 115) + wgk_sb(dst, 10, 101) + wgk_sb(dst, 11, 114) in
+  let _3 = wgk_sb(dst, 12, 118) + wgk_sb(dst, 13, 101) + wgk_sb(dst, 14, 114) + wgk_sb(dst, 15, 45) in
+  let _4 = wgk_sb(dst, 16, 103) + wgk_sb(dst, 17, 117) + wgk_sb(dst, 18, 97) + wgk_sb(dst, 19, 114) in
+  let _5 = wgk_sb(dst, 20, 100) + wgk_sb(dst, 21, 47) + wgk_sb(dst, 22, 97) + wgk_sb(dst, 23, 99) in
+  let _6 = wgk_sb(dst, 24, 99) + wgk_sb(dst, 25, 101) + wgk_sb(dst, 26, 115) + wgk_sb(dst, 27, 115) in
+  let _7 = wgk_sb(dst, 28, 45) + wgk_sb(dst, 29, 103) + wgk_sb(dst, 30, 114) + wgk_sb(dst, 31, 97) in
+  let _8 = wgk_sb(dst, 32, 110) + wgk_sb(dst, 33, 116) + wgk_sb(dst, 34, 115) + wgk_sb(dst, 35, 46) in
+  let _9 = wgk_sb(dst, 36, 106) + wgk_sb(dst, 37, 115) + wgk_sb(dst, 38, 111) + wgk_sb(dst, 39, 110) in
+  let _10 = wgk_sb(dst, 40, 0) in
+  40 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10) & 0);
+
+
+/// Run 7 deterministic self-tests for --peer-access-gate.
+effect(fs_rw) fn wgk_run_pa_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let st = b + 2048 in
+  let ilen = wgk_write_default_pa_inv(b) in
+  let slen = wgk_write_default_pa_state(b + 512) in
+  let alen = wgk_write_default_pa_access(b + 1024) in
+  let t1 = (ilen == 32 && wgk_ub(b, 0) == 47 && wgk_ub(b, 31) == 110 && wgk_ub(b, 32) == 0) ? 1 : 0 in
+  let t2 = (slen == 32 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 31) == 110 && wgk_ub(b + 512, 32) == 0) ? 1 : 0 in
+  let t3 = (alen == 40 && wgk_ub(b + 1024, 0) == 47 && wgk_ub(b + 1024, 39) == 110 && wgk_ub(b + 1024, 40) == 0) ? 1 : 0 in
+  let t4 = (wgk_pg_classify_state_fd(3) == 1 && wgk_pg_classify_state_fd(0 - 2) == 0) ? 1 : 0 in
+  let t5 = (wgk_pg_classify_state_fd(0 - 40) == 2 && wgk_pg_classify_state_fd(0 - 13) == 2) ? 1 : 0 in
+  let _j0 = wgk_sb(b + 1536, 0, 123) + wgk_sb(b + 1536, 1, 34) + wgk_sb(b + 1536, 2, 125) in
+  let t6 = (wgk_cw_is_json_obj(b + 1536, st, 3) == 1) ? 1 : 0 in
+  let _j1 = wgk_sb(b + 1536, 0, 91) + wgk_sb(b + 1536, 1, 49) + wgk_sb(b + 1536, 2, 93) in
+  let t7 = (wgk_cw_is_json_obj(b + 1536, st, 3) == 0) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + ((_j0 + _j1) & 0) in
+  (ok == 7) ? (
+    let o = sys_write(1, "GS_PEER_ACCESS_GATE_SELFTEST=PASS 7/7\n", 38) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_PEER_ACCESS_GATE_SELFTEST=FAIL\n", 34) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Validate required JSON file (O_NOFOLLOW); returns 0=ok, 2=open_err, 3=invalid_json.
+effect(fs_rw) fn wgk_pa_check_req_json(pathp: int, rbuf: int, st: int) -> int =
+  let fd = sys_openat(0 - 100, pathp, 655360, 0) in
+  (fd < 0) ? 2 : (
+    let n = sys_read(fd, rbuf, 16384) in
+    let _c = sys_close(fd + (n & 0)) in
+    (n > 0 && wgk_cw_is_json_obj(rbuf, st, n) == 1) ? (0 + (_c & 0)) : (3 + (_c & 0))
+  );
+
+/// Validate optional JSON file (O_NOFOLLOW); returns 0=ok, 1=absent, 2=open_err, 3=invalid_json.
+effect(fs_rw) fn wgk_pa_check_opt_json(pathp: int, rbuf: int, st: int) -> int =
+  let fd = sys_openat(0 - 100, pathp, 655360, 0) in
+  let cls = wgk_pg_classify_state_fd(fd) in
+  (cls == 2) ? 2 : (
+    (cls == 0) ? 1 : (
+      let n = sys_read(fd, rbuf, 16384) in
+      let _c = sys_close(fd + (n & 0)) in
+      (n > 0 && wgk_cw_is_json_obj(rbuf, st, n) == 1) ? (0 + (_c & 0)) : (3 + (_c & 0))
+    )
+  );
+
+/// Emit error or ok for --peer-access-gate result code.
+effect(fs_rw) fn wgk_pa_emit(code: int) -> int =
+  (code == 10) ? (let o = sys_write(2, "status=error reason=inventory_open_failed\n", 42) in sys_exit(2 + (o & 0))) :
+  (code == 11) ? (let o = sys_write(2, "status=error reason=inventory_invalid\n", 38) in sys_exit(3 + (o & 0))) :
+  (code == 20) ? (let o = sys_write(2, "status=error reason=state_open_failed\n", 38) in sys_exit(2 + (o & 0))) :
+  (code == 21) ? (let o = sys_write(2, "status=error reason=state_invalid\n", 34) in sys_exit(3 + (o & 0))) :
+  (code == 30) ? (let o = sys_write(2, "status=error reason=access_state_open_failed\n", 45) in sys_exit(2 + (o & 0))) :
+  (code == 31) ? (let o = sys_write(2, "status=error reason=access_state_invalid\n", 41) in sys_exit(3 + (o & 0))) :
+  (let o = sys_write(1, "status=ok executed=false reason=inventory_and_access_state_ready\n", 65) in sys_exit(0 + (o & 0)));
+
+/// Execute --peer-access-gate read-only check on NUL-terminated invp, stp, accp.
+effect(fs_rw) fn wgk_pa_exec(invp: int, stp: int, accp: int, rbuf: int, st: int) -> int =
+  let ic = wgk_pa_check_req_json(invp, rbuf, st) in
+  let sc = (ic == 0) ? wgk_pa_check_opt_json(stp, rbuf, st) : 0 in
+  let ac = (ic == 0 && (sc == 0 || sc == 1)) ? wgk_pa_check_opt_json(accp, rbuf, st) : 0 in
+  let code =
+    (ic == 2) ? 10 :
+    (ic == 3) ? 11 :
+    (sc == 2) ? 20 :
+    (sc == 3) ? 21 :
+    (ac == 2) ? 30 :
+    (ac == 3) ? 31 : 0 in
+  wgk_pa_emit(code);
+
+/// Parse strict CLI flags for --peer-access-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_pa_gate(ac: int) -> int =
+  let b = sys_mmap_rw(32768) in
+  let invp = b in
+  let stp = b + 512 in
+  let accp = b + 1024 in
+  let rbuf = b + 2048 in
+  let st = b + 24576 in
+  let _d0 = wgk_write_default_pa_inv(invp) in
+  let _d1 = wgk_write_default_pa_state(stp) in
+  let _d2 = wgk_write_default_pa_access(accp) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_inventory_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(invp, st, i + 1) in
+        (cp > 0 && wgk_ub(invp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 148, 1)
+      ) : (
+        (wgk_is_state_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(stp, st, i + 1) in
+          (cp > 0 && wgk_ub(stp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 148, 1)
+        ) : (
+          (wgk_is_pa_access_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(accp, st, i + 1) in
+            (cp > 0 && wgk_ub(accp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 148, 1)
+          ) : wgk_s32(st, 148, 1)
+        )
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 148) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_pa_exec(invp, stp, accp, rbuf, st + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest]\n", 843) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest]\n", 961) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -3508,4 +3741,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_cf_gate(1) == 1) ? wgk_run_cf_gate(ac) :
   (ac == 2 && wgk_is_ms_selftest(1) == 1) ? wgk_run_ms_selftest() :
   (ac >= 2 && wgk_is_ms_gate(1) == 1) ? wgk_run_ms_gate(ac) :
+  (ac == 2 && wgk_is_pa_selftest(1) == 1) ? wgk_run_pa_selftest() :
+  (ac >= 2 && wgk_is_pa_gate(1) == 1) ? wgk_run_pa_gate(ac) :
   wgk_emit_invalid();
