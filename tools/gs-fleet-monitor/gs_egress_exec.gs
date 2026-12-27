@@ -4844,6 +4844,104 @@ effect(fs_rw, mmap, exit_group) fn rls_run_cli(argc: int) -> int =
   );
 
 
+
+
+// === --workspace-gc-preflight (read-only zero-libc preflight for server-storage-gc-workspace.service) ===
+/// Checks whether argv[idx] equals '--workspace-gc-preflight'.
+effect(mmap) fn wgc_is_mode_flag(idx: int) -> int =
+  let p = cli_argv_ptr(idx) in
+  (p == 0) ? 0 : ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 && (buf_byte(p, 2) & 255) == 119 && (buf_byte(p, 3) & 255) == 111 && (buf_byte(p, 4) & 255) == 114 && (buf_byte(p, 5) & 255) == 107 && (buf_byte(p, 6) & 255) == 115 && (buf_byte(p, 7) & 255) == 112 && (buf_byte(p, 8) & 255) == 97 && (buf_byte(p, 9) & 255) == 99 && (buf_byte(p, 10) & 255) == 101 && (buf_byte(p, 11) & 255) == 45 && (buf_byte(p, 12) & 255) == 103 && (buf_byte(p, 13) & 255) == 99 && (buf_byte(p, 14) & 255) == 45 && (buf_byte(p, 15) & 255) == 112 && (buf_byte(p, 16) & 255) == 114 && (buf_byte(p, 17) & 255) == 101 && (buf_byte(p, 18) & 255) == 102 && (buf_byte(p, 19) & 255) == 108 && (buf_byte(p, 20) & 255) == 105 && (buf_byte(p, 21) & 255) == 103 && (buf_byte(p, 22) & 255) == 104 && (buf_byte(p, 23) & 255) == 116 && (buf_byte(p, 24) & 255) == 0) ? 1 : 0;
+
+/// Writes default wgc_def_script path into dst buffer via packed u64 words and returns byte length.
+effect(mmap) fn wgc_def_script(dst: int) -> int =
+  let z0 = buf_set_u64(dst, 0, 8243121340625743663) in
+  let z1 = buf_set_u64(dst, 8, 8245937480771200374) in
+  let z2 = buf_set_u64(dst, 16, 7074982834416740193) in
+  let z3 = buf_set_u64(dst, 24, 6873451201848897129) in
+  let z4 = buf_set_u64(dst, 32, 7161128523522010999) in
+  let z5 = buf_set_u64(dst, 40, 3347132607453683557) in
+  let z6 = buf_set_u64(dst, 48, 6712421) in
+  51 + ((z0 | z1 | z2 | z3 | z4 | z5 | z6) & 0);
+
+/// Pure decision helper for --workspace-gc-preflight (returns 1 iff worker binary, policy, and state dir are valid).
+fn wgc_all_ok(bscr: int, bpol: int, dok: int) -> int =
+  (bscr > 0 && bpol > 0 && dok == 1) ? 1 : 0;
+
+/// Runs 6 deterministic assertions covering --workspace-gc-preflight decision rules.
+effect(fs_rw, exit_group) fn wgc_selftest() -> int =
+  let c0 = wgc_all_ok(37616, 22657, 1) == 1 ? 1 : 0 in
+  let c1 = wgc_all_ok(0, 22657, 1) == 0 ? 1 : 0 in
+  let c2 = wgc_all_ok(37616, 0, 1) == 0 ? 1 : 0 in
+  let c3 = wgc_all_ok(37616, 22657, 0) == 0 ? 1 : 0 in
+  let c4 = wgc_all_ok(0 - 1, 22657, 1) == 0 ? 1 : 0 in
+  let c5 = wgc_all_ok(1, 1, 1) == 1 ? 1 : 0 in
+  let ok = (c0 + c1 + c2 + c3 + c4 + c5 == 6) ? 1 : 0 in
+  ok == 1 ? (
+    let w = sys_write(1, "WGC_SELFTEST=6/6\n", 17) in
+    sys_exit(0 + (w & 0))
+  ) : (
+    let w = sys_write(2, "WGC_SELFTEST=FAIL\n", 18) in
+    sys_exit(2 + (w & 0))
+  );
+
+/// Parses --workspace-gc-preflight CLI flags into state buffer at mem+16384 (fail-closed err=64).
+/// Layout: [0]=cur [8]=dry [16]=st [24]=err [32..48]=has_* [64..80]=idx_*.
+effect(fs_rw, mmap) fn wgc_parse_step(acc: int, i: int, argc: int, mem: int) -> int =
+  let st = mem + 16384 in
+  let err = buf_u64(st, 24) in
+  let cur = buf_u64(st, 0) in
+  (err != 0 || cur >= argc) ? 0 : (
+    wc_is_dry_run(cur) == 1 ? ((buf_set_u64(st, 8, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    egress_is_selftest_flag(cur) == 1 ? ((buf_set_u64(st, 16, 1) + buf_set_u64(st, 0, cur + 1)) & 0) :
+    (cur + 1 >= argc) ? buf_set_u64(st, 24, 64) : (
+      let rl = wc_argv_copy(cur + 1, mem) in
+      wc_path_safe_abs(mem, rl) == 0 ? buf_set_u64(st, 24, 64) : (
+        inv_is_script_flag(cur) == 1 ? ((buf_set_u64(st, 32, 1) + buf_set_u64(st, 64, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        sst_is_policy_flag(cur) == 1 ? ((buf_set_u64(st, 40, 1) + buf_set_u64(st, 72, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        sst_is_state_dir_flag(cur) == 1 ? ((buf_set_u64(st, 48, 1) + buf_set_u64(st, 80, cur + 1) + buf_set_u64(st, 0, cur + 2)) & 0) :
+        buf_set_u64(st, 24, 64)
+      )
+    )
+  );
+
+/// Executes read-only zero-libc --workspace-gc-preflight on private 32 KiB mmap buffer.
+effect(fs_rw, mmap, exit_group) fn wgc_run_cli(argc: int) -> int =
+  let mem = sys_mmap_rw(32768) in
+  (mem <= 0) ? sys_exit(2) : (
+    let st = mem + 16384 in
+    let z0 = buf_set_u64(st, 0, 2) | buf_set_u64(st, 8, 0) | buf_set_u64(st, 16, 0) | buf_set_u64(st, 24, 0) in
+    let z1 = buf_set_u64(st, 32, 0) | buf_set_u64(st, 40, 0) | buf_set_u64(st, 48, 0) in
+    let up = iterate(wgc_parse_step, argc, 0, argc, mem + ((z0 + z1) & 0)) in
+    buf_u64(st, 24 + (up & 0)) != 0 ? (let w = sys_write(2, "status=fail executed=false reason=invalid_args\n", 47) in sys_exit(64 + (w & 0))) : (
+      buf_u64(st, 16) == 1 ? wgc_selftest() : (
+        let p0 = mem + 1024 in
+        let p1 = mem + 2048 in
+        let p2 = mem + 3072 in
+        let sbuf = mem + 8192 in
+        let ftmp = mem + 9216 in
+        let u0 = buf_u64(st, 32) == 0 ? wgc_def_script(p0) : wc_argv_copy(buf_u64(st, 64), p0) in
+        let u1 = buf_u64(st, 40) == 0 ? sst_def_policy(p1) : wc_argv_copy(buf_u64(st, 72), p1) in
+        let u2 = buf_u64(st, 48) == 0 ? sst_def_dir(p2) : wc_argv_copy(buf_u64(st, 80), p2) in
+        let dfd = sys_openat(0 - 100, p2 + (u2 & 0), 720896, 0) in
+        let dok = dfd >= 0 ? (1 + (sys_close(dfd) & 0)) : 0 in
+        (buf_u64(st, 48) == 1 && dok == 0) ? (let w = sys_write(2, "status=fail executed=false reason=invalid_state_dir\n", 52) in sys_exit(64 + (w & 0))) : (
+          let bs = wsp_stat_reg(p0 + (u0 & 0), sbuf, 1) in
+          let bp = wsp_stat_reg(p1 + (u1 & 0), sbuf, 1) in
+          let ok = wgc_all_ok(bs, bp, dok) in
+          let w0 = ok == 1 ? sys_write(1, "status=ok executed=false worker_bytes=", 38) : sys_write(1, "status=fail executed=false worker_bytes=", 40) in
+          let w1 = dep_write_uint(bs >= 0 ? bs : 0, ftmp) + (w0 & 0) in
+          let w2 = sys_write(1, " policy_bytes=", 14) + (w1 & 0) in
+          let w3 = dep_write_uint(bp >= 0 ? bp : 0, ftmp) + (w2 & 0) in
+          let w4 = sys_write(1, " state_dir_ok=", 14) + (w3 & 0) in
+          let w5 = dep_write_uint(dok, ftmp) + (w4 & 0) in
+          let w6 = sys_write(1, "\n", 1) + (w5 & 0) in
+          sys_exit((ok == 1 ? 0 : 2) + (w6 & 0))
+        )
+      )
+    )
+  );
+
+
 effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
   (argc <= 1) ? run_selftest() :
@@ -4878,4 +4976,5 @@ effect(fs_rw, mmap, fork, execve, wait4, exit_group) fn main() -> int =
   (mgs_is_mode_flag(1) == 1) ? mgs_run_cli(argc) :
   (dcs_is_mode_flag(1) == 1) ? dcs_run_cli(argc) :
   (rls_is_mode_flag(1) == 1) ? rls_run_cli(argc) :
+  (wgc_is_mode_flag(1) == 1) ? wgc_run_cli(argc) :
   emit_invalid();
