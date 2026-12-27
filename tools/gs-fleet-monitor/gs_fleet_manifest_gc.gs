@@ -397,7 +397,7 @@ effect(mmap) fn fg_empty_buf_step(off:int, i:int, cfg:int) -> int =
 
 /// Returns 1 if predicate empty dir holds, else 0.
 effect(mmap, fs_ro, openat, close, getdents64) fn fg_is_empty_dir(path:int, dbuf:int, cfg:int) -> int =
-  let fd = sys_openat(0 - 100, path, 65536, 0) in
+  let fd = sys_openat(0 - 100, path, 720896, 0) in
   fd < 0 ? 0 : (
     let nb = sys_getdents64(fd, dbuf, 4096) in let cl = sys_close(fd) in
     nb < 0 ? (0 + (cl & 0)) : (
@@ -564,7 +564,7 @@ effect(mmap, fs_ro) fn fg_proc_step(off:int, i:int, cfg:int) -> int =
 /// Returns 1 if predicate proc ref holds, else 0.
 effect(mmap, fs_ro, openat, close, getdents64) fn fg_is_proc_ref(path:int, mem:int) -> int =
   let pdir = mem + 216064 in let db = mem + 192768 in let pp = mem + 210176 in let lbuf = mem + 209152 in let suf = mem + 216320 in let cfg = mem + 216576 in let sc = mem + 151040 in let z0 = fg_put_proc(pdir) in
-  let fd = sys_openat(0 - 100, pdir + (z0 & 0), 65536, 0) in
+  let fd = sys_openat(0 - 100, pdir + (z0 & 0), 720896, 0) in
   fd < 0 ? 1 : (
     let nb = sys_getdents64(fd, db, 16384) in let cl = sys_close(fd) in
     nb <= 0 ? (1 + (cl & 0)) : (
@@ -1182,7 +1182,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     ) : (
       let _ct = sys_clock_gettime(0, ts) in let now = buf_u64(ts, 0) in let cutoff = now - 172800 + (_ct & 0) in let _zt = buf_set_u64(mem, 322920, now) + buf_set_u64(mem, 322928, now - 7200) in
       // Phase 1: stage_gc
-      let rfd = sys_openat(0 - 100, rpath, 65536, 0) in let rnb = rfd >= 0 ? sys_getdents64(rfd, db, 16384) : (0 - 1) in let _rcl = rfd >= 0 ? sys_close(rfd) : 0 in
+      let rfd = sys_openat(0 - 100, rpath, 720896, 0) in let rnb = rfd >= 0 ? sys_getdents64(rfd, db, 16384) : (0 - 1) in let _rcl = rfd >= 0 ? sys_close(rfd) : 0 in
       let _zr = buf_set_u64(cfg, 0, db) + buf_set_u64(cfg, 8, rnb > 0 ? rnb : 0) +
                 buf_set_u64(cfg, 16, sc) + buf_set_u64(cfg, 24, mem) + buf_set_u64(cfg, 32, cutoff) in
       let _st = rnb > 0 ? iterate(fg_stage_buf_step, 128, 0, cfg) : 0 in let o1 = buf_u64(mem, 152104) + ((_zt + _rcl + _zr + _st) & 0) in
@@ -1202,7 +1202,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
       let o5h = apply == 1 ? fg_wr_rel_hdr_a(ob, o5a) : fg_wr_rel_hdr_d(ob, o5a) in let o5c = fg_wr_dec_f(ob, o5h, rel_res_cnt, sc) in
       let o5b = fg_wr_bytes(ob, o5c) in let _o5z = buf_set_byte(ob, o5b, 48) + buf_set_byte(ob, o5b + 1, 10) in let o5 = o5b + 2 + (_o5z & 0) in
       // Phase 3: generations_gc (sorted descending mtime, keep 3 + current symlink)
-      let gfd = sys_openat(0 - 100, gpath, 65536, 0) in let gnb = gfd >= 0 ? sys_getdents64(gfd, db, 16384) : (0 - 1) in let _gcl = gfd >= 0 ? sys_close(gfd) : 0 in
+      let gfd = sys_openat(0 - 100, gpath, 720896, 0) in let gnb = gfd >= 0 ? sys_getdents64(gfd, db, 16384) : (0 - 1) in let _gcl = gfd >= 0 ? sys_close(gfd) : 0 in
       let _g0 = buf_set_u64(mem, 152104, o5) + buf_set_u64(mem, 322944, 0) + buf_set_u64(mem, 322888, 0) in let gcur_ok = fg_read_cur_commit40(mem + 321280, mem + 322176, mem + 332352, sc) in
       let _zg = buf_set_u64(cfg, 0, db) + buf_set_u64(cfg, 8, gnb > 0 ? gnb : 0) + buf_set_u64(cfg, 16, mem) +
                 buf_set_u64(cfg, 24, mem + 328192) + buf_set_u64(cfg, 32, 322888) +
@@ -1219,9 +1219,9 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
         p4 + 1 + (_nl & 0)
       ) in
       // Phase 4: apk_gc (SHA-256 streaming dedup)
-      let _upd_o = buf_set_u64(mem, 152104, o6) in let afd = sys_openat(0 - 100, mem + 321024 + (_upd_o & 0), 65536, 0) in
+      let _upd_o = buf_set_u64(mem, 152104, o6) in let afd = sys_openat(0 - 100, mem + 321024 + (_upd_o & 0), 720896, 0) in
       let anb = afd >= 0 ? sys_getdents64(afd, db2, 16384) : (0 - 1) in let _acl = afd >= 0 ? sys_close(afd) : 0 in let _za1 = buf_set_u64(cfg, 0, db2) + buf_set_u64(cfg, 8, anb > 0 ? anb : 0) + buf_set_u64(cfg, 16, mem) in
-      let _as1 = anb > 0 ? iterate(fg_art_scan_step, 128, 0, cfg) : 0 in let pfd = buf_u64(mem, 322896) > 0 ? sys_openat(0 - 100, mem + 320896 + ((_acl + _za1 + _as1) & 0), 65536, 0) : (0 - 1) in
+      let _as1 = anb > 0 ? iterate(fg_art_scan_step, 128, 0, cfg) : 0 in let pfd = buf_u64(mem, 322896) > 0 ? sys_openat(0 - 100, mem + 320896 + ((_acl + _za1 + _as1) & 0), 720896, 0) : (0 - 1) in
       let pnb = pfd >= 0 ? sys_getdents64(pfd, db2, 16384) : (0 - 1) in let _pcl = pfd >= 0 ? sys_close(pfd) : 0 in let _zp1 = buf_set_u64(cfg, 0, db2) + buf_set_u64(cfg, 8, pnb > 0 ? pnb : 0) + buf_set_u64(cfg, 16, mem) in
       let _ps1 = pnb > 0 ? iterate(fg_pub_scan_step, 128, 0, cfg) : 0 in let o6b = buf_u64(mem, 152104) + ((_pcl + _zp1 + _ps1) & 0) in let oa1 = apply == 1 ? fg_wr_apk_hdr_a(ob, o6b) : fg_wr_apk_hdr_d(ob, o6b) in
       let oa2 = fg_wr_dec_f(ob, oa1, buf_u64(mem, 322904), sc) in let oa3 = fg_wr_bytes(ob, oa2) in
@@ -3054,7 +3054,7 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     sys_exit(fg_do_fsgc(mem, ap))
   ) : (
     let dp = mem in let st = mem + 512 in let sc = mem + 640 in let bcfg = mem + 768 in let lcfg = mem + 896 in let ob = mem + 1024 in
-    let dbuf = mem + 16384 in let target = argc >= 2 ? cli_argv_ptr(1) : (let pl = fg_put_dir_path(dp) in dp + (pl & 0)) in let fd = sys_openat(0 - 100, target, 65536, 0) in
+    let dbuf = mem + 16384 in let target = argc >= 2 ? cli_argv_ptr(1) : (let pl = fg_put_dir_path(dp) in dp + (pl & 0)) in let fd = sys_openat(0 - 100, target, 720896, 0) in
     fd < 0 ? sys_exit(2) : (
       let u0 = buf_set_u64(lcfg, 0, fd) + buf_set_u64(lcfg, 8, dbuf) +
                buf_set_u64(lcfg, 16, st) + buf_set_u64(lcfg, 24, sc) + buf_set_u64(lcfg, 32, bcfg) in
@@ -4488,7 +4488,7 @@ effect(mmap, fs_ro, openat, read, close, getdents64, write) fn fg_do_sg(argc:int
             fg_sg_add_uniq(units, acfg, 32, strb + 116, 26, sub, scfg) +
             fg_sg_add_uniq(units, acfg, 32, strb + 142, 35, sub, scfg) in
   let _pa = iterate(fg_sg_arg_step, 32, 0, acfg + ((_is + _i0 + _du) & 0)) in let new_uc = iterate(fg_sg_flt_step, 32, 0, acfg + (_pa & 0)) in let _uc = buf_set_u64(acfg, 32, new_uc) in
-  let pfd = sys_openat(0 - 100, buf_u64(acfg, 8), 65536, 0) in
+  let pfd = sys_openat(0 - 100, buf_u64(acfg, 8), 720896, 0) in
   let _sc = pfd < 0 ? (
     fg_sg_add_uniq(busy, acfg, 48, strb + 227, 16, sub, scfg) + (_uc & 0)
   ) : (
