@@ -1149,46 +1149,61 @@ fn aib_lit_d_bl(d:int) -> int =
   wr_b(wr_b(wr_b(wr_b(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(d, 0, 7598805550979883043), 8, 8386668381596118639), 16, 7955443209573658473), 24, 7378313895833072737), 32, 7165055523939902822), 40, 676394685704505866), 48, 100), 49, 9), 50, 101), 51, 10);
 
 
-/// [gs-runner] Processes one byte of a TSV file during streaming bounds validation.
+/// [gs-runner] SWAR 8-byte step scanning buf_u64 for newline (0x0A) and tab (0x09).
 // ctx layout (u64): 0=buf 8=nread 16=hdr 24=hdr_len 32=exp_tabs 40=max_bytes
-//                   48=total_bytes 56=in_hdr 64=line_len 72=tabs 80=err 88=eof
-fn aib_byte_step(ctx:int, i:int, _u:int) -> int =
-  i >= bslice_get_u64_le(ctx, 8) || bslice_get_u64_le(ctx, 80) != 0 ? ctx :
-  let c = ub(bslice_get_u64_le(ctx, 0), i) in
-  let tot = bslice_get_u64_le(ctx, 48) + 1 in
-  let _t = bslice_put_u64_le_ret(ctx, 48, tot) in
-  tot >= bslice_get_u64_le(ctx, 40) ? bslice_put_u64_le_ret(ctx + (_t & 0), 80, 2) :
+//                   48=total_bytes 56=in_hdr 64=line_len 72=tabs 80=err 88=eof 96=pos
+fn aib_swar_step(ctx:int, _i:int, _u:int) -> int =
+  let pos = bslice_get_u64_le(ctx, 96) in
+  let nread = bslice_get_u64_le(ctx, 8) in
+  pos >= nread || bslice_get_u64_le(ctx, 80) != 0 ? ctx :
+  let buf = bslice_get_u64_le(ctx, 0) in
+  let tot = bslice_get_u64_le(ctx, 48) in
+  let mx = bslice_get_u64_le(ctx, 40) in
   let in_h = bslice_get_u64_le(ctx, 56) in
   let ll = bslice_get_u64_le(ctx, 64) in
-  c == 10 ? (
-    in_h == 1 ? (
-      ll != bslice_get_u64_le(ctx, 24) ? bslice_put_u64_le_ret(ctx + (_t & 0), 80, 3) :
-      bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx + (_t & 0), 56, 0), 64, 0), 72, 0)
-    ) : (
-      (ll == 0 || bslice_get_u64_le(ctx, 72) != bslice_get_u64_le(ctx, 32)) ?
-      bslice_put_u64_le_ret(ctx + (_t & 0), 80, 4) :
-      bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx + (_t & 0), 64, 0), 72, 0)
-    )
+  let w = (in_h == 0 && pos + 8 <= nread && tot + 8 < mx) ? bslice_get_u64_le(buf, pos) : 168430090 in
+  let xn = w ^ 723401728380766730 in
+  let xt = w ^ 651061555542690057 in
+  let m8 = 0 - 9187201950435737472 in
+  let hn = (xn - 72340172838076673) & (xn ^ (0 - 1)) & m8 in
+  let ht = (xt - 72340172838076673) & (xt ^ (0 - 1)) & m8 in
+  (in_h == 0 && pos + 8 <= nread && tot + 8 < mx && (hn | ht) == 0) ? (
+    bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 96, pos + 8), 48, tot + 8), 64, ll + 8)
   ) : (
-    in_h == 1 ? (
-      (ll >= bslice_get_u64_le(ctx, 24) || c != ub(bslice_get_u64_le(ctx, 16), ll)) ?
-      bslice_put_u64_le_ret(ctx + (_t & 0), 80, 5) :
-      bslice_put_u64_le_ret(ctx + (_t & 0), 64, ll + 1)
+    let c = ub(buf, pos) in
+    let tot1 = tot + 1 in
+    let _p = bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 96, pos + 1), 48, tot1) in
+    tot1 >= mx ? bslice_put_u64_le_ret(_p, 80, 2) :
+    c == 10 ? (
+      in_h == 1 ? (
+        ll != bslice_get_u64_le(ctx, 24) ? bslice_put_u64_le_ret(_p, 80, 3) :
+        bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 56, 0), 64, 0), 72, 0)
+      ) : (
+        (ll == 0 || bslice_get_u64_le(ctx, 72) != bslice_get_u64_le(ctx, 32)) ?
+        bslice_put_u64_le_ret(_p, 80, 4) :
+        bslice_put_u64_le_ret(bslice_put_u64_le_ret(_p, 64, 0), 72, 0)
+      )
     ) : (
-      let _l = bslice_put_u64_le_ret(ctx + (_t & 0), 64, ll + 1) in
-      c == 9 ? bslice_put_u64_le_ret(_l, 72, bslice_get_u64_le(ctx, 72) + 1) : _l
+      in_h == 1 ? (
+        (ll >= bslice_get_u64_le(ctx, 24) || c != ub(bslice_get_u64_le(ctx, 16), ll)) ?
+        bslice_put_u64_le_ret(_p, 80, 5) :
+        bslice_put_u64_le_ret(_p, 64, ll + 1)
+      ) : (
+        let _l = bslice_put_u64_le_ret(_p, 64, ll + 1) in
+        c == 9 ? bslice_put_u64_le_ret(_l, 72, bslice_get_u64_le(ctx, 72) + 1) : _l
+      )
     )
   );
 
 effect(read)
-/// [gs-runner] Streams one 64 KiB chunk of a TSV file through aib_byte_step.
+/// [gs-runner] Streams one 64 KiB chunk of a TSV file through aib_swar_step.
 fn aib_chunk_step(ctx:int, _k:int, fd:int) -> int =
   bslice_get_u64_le(ctx, 80) != 0 || bslice_get_u64_le(ctx, 88) != 0 ? ctx :
   let n = sys_read(fd, bslice_get_u64_le(ctx, 0), 65536) in
   n < 0 ? bslice_put_u64_le_ret(ctx, 80, 6) :
   n == 0 ? bslice_put_u64_le_ret(ctx, 88, 1) :
-  let _r = bslice_put_u64_le_ret(ctx, 8, n) in
-  iterate(aib_byte_step, n, ctx + (_r & 0), 0);
+  let _r = bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 8, n), 96, 0) in
+  iterate(aib_swar_step, n, _r, 0);
 
 effect(openat, read, close)
 /// [gs-runner] Validates TSV file bounds, header, and exact column count per line; returns 0=OK, 1=absent, >=2=err.
