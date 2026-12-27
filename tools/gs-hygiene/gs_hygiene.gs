@@ -6419,6 +6419,81 @@ effect(openat, read, close, write, mmap) fn mip_run(st:int, argc:int) -> int =
   let fl = w24_rob_ob_flush(oa) in
   (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
 
+// --desktop-enroll-audit: read-only pure-GS zero-libc preflight for
+// mcp-server-ops-desktop-enroll.service (desktop_enrollment_runner.py).
+// Flags: --desktop-enroll-audit [--dry-run] [--selftest] [--script <path>]
+// Exit: 0=ok, 1=missing/empty, 64=bad CLI/unreadable.
+fn dea_is_mode_arg(p:int) -> int =
+  (ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 100 && ub(p, 3) == 101 && ub(p, 4) == 115 && ub(p, 5) == 107 && ub(p, 6) == 116 && ub(p, 7) == 111 && ub(p, 8) == 112 && ub(p, 9) == 45 && ub(p, 10) == 101 && ub(p, 11) == 110 && ub(p, 12) == 114 && ub(p, 13) == 111 && ub(p, 14) == 108 && ub(p, 15) == 108 && ub(p, 16) == 45 && ub(p, 17) == 97 && ub(p, 18) == 117 && ub(p, 19) == 100 && ub(p, 20) == 105 && ub(p, 21) == 116 && ub(p, 22) == 0) ? 1 : 0;
+
+effect(mmap) fn dea_put_default_script(dst:int) -> int =
+  let _u0 = buf_set_u64(dst, 0, 8101259051840665135) in
+  let _u1 = buf_set_u64(dst, 8, 7090204225407511855) in
+  let _u2 = buf_set_u64(dst, 16, 7147058077565806433) in
+  let _u3 = buf_set_u64(dst, 24, 8083236132117311087) in
+  let _u4 = buf_set_u64(dst, 32, 7954877770082705772) in
+  let _u5 = buf_set_u64(dst, 40, 8317708060514677349) in
+  let _u6 = buf_set_u64(dst, 48, 7148676265630982959) in
+  let _u7 = buf_set_u64(dst, 56, 7004612768261366832) in
+  let _u8 = buf_set_u64(dst, 64, 4135537251854989362) in
+  let _u9 = buf_set_u64(dst, 72, 7090127305845585974) in
+  let _u10 = buf_set_u64(dst, 80, 4063427074549047649) in
+  let _u11 = buf_set_u64(dst, 88, 8314037903335501665) in
+  let _u12 = buf_set_u64(dst, 96, 7164434686384746341) in
+  let _u13 = buf_set_u64(dst, 104, 7306915995668930416) in
+  let _u14 = buf_set_u64(dst, 112, 7742643665347245166) in
+  let _u15 = buf_set_u64(dst, 120, 8030602467226972020) in
+  let _u16 = buf_set_u64(dst, 128, 8241433860608191596) in
+  let _u17 = buf_set_u64(dst, 136, 8750545144843759221) in
+  let _u18 = buf_set_u64(dst, 144, 0) in
+  144 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18) & 0);
+
+effect(write, mmap) fn dea_selftest(base:int) -> int =
+  let b1 = base + 2048 in
+  let _0 = buf_set_u64(b1, 0, 8031162178874912045) + buf_set_u64(b1, 8, 7812741990850047344) + buf_set_u64(b1, 16, 127996005802285) in
+  let t1 = dea_is_mode_arg(b1) in
+  let _1 = buf_set_u64(b1, 0, 8390322045806914861) + buf_set_u64(b1, 8, 0) in
+  let t2 = lwa_is_script_arg(b1) in
+  let _2 = buf_set_u64(b1, 0, 8462876649416043821) + buf_set_u64(b1, 8, 110) in
+  let t3 = sogc_is_dry_run(b1) in
+  let _3 = buf_set_u64(b1, 0, 431130553645) in
+  let t4 = dea_is_mode_arg(b1) == 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "DESK_ENROLL_AUDIT_SELFTEST=PASS 4/4\n", 36) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "DESK_ENROLL_AUDIT_SELFTEST=FAIL\n", 32) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, read, close, write, mmap) fn dea_run(st:int, argc:int) -> int =
+  let base = sys_mmap_rw(131072) in
+  base < 0 ? 64 :
+  let _d0 = dea_put_default_script(base + 1024) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) in
+  let _pa = argc > 2 ? iterate(lwa_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_d0 + _i0 + _i1 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (dea_selftest(base) + _is) :
+  let sbytes = tra_read_64k(base + 1024, base + 4096) in
+  sbytes < 0 ? (64 + _is) :
+  let sok = sbytes > 0 ? 1 : 0 in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 68, 69, 83, 75) in
+  let o1 = w24_rob_ob_put4(o0, 95, 69, 78, 82) in
+  let o2 = w24_rob_ob_put4(o1, 79, 76, 76, 95) in
+  let o3 = w24_rob_ob_put4(o2, 65, 85, 68, 73) in
+  let o4 = w24_rob_ob_put4(o3, 84, 32, 115, 99) in
+  let o5 = w24_rob_ob_put4(o4, 114, 105, 112, 116) in
+  let o6 = w24_rob_ob_put4(o5, 95, 111, 107, 61) in
+  let o7 = w24_rob_ob_put(o6, 48 + sok) in
+  let o8 = w24_rob_ob_put4(o7, 32, 98, 121, 116) in
+  let o9 = w24_rob_ob_put(w24_rob_ob_put(w24_rob_ob_put(o8, 101), 115), 61) in
+  let oa = w24_rob_ob_put(w24_rob_ob_put_int(o9, sbytes), 10) in
+  let fl = w24_rob_ob_flush(oa) in
+  (sok == 1 ? 0 : 1) + ((_is + fl) & 0);
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -6503,6 +6578,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   mip_is_mode_arg(a1) == 1 ? (
     let rc = mip_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  dea_is_mode_arg(a1) == 1 ? (
+    let rc = dea_run(st, argc) in
     sys_exit(rc)
   ) :
   hca_is_mode_arg(a1) == 1 ? (
