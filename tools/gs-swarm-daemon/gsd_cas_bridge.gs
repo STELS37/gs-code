@@ -350,13 +350,11 @@ effect(mmap) fn write_r_magic(p:int) -> int = (w28_casb_wr64(p, 0, 1388279138951
 
 /// Returns nonzero when p matches the CAS fetch request magic header.
 effect(mmap) fn eq_q_magic(p:int) -> int =
-  (w28_casb_ub(p, 0) == 71 && w28_casb_ub(p, 1) == 83 && w28_casb_ub(p, 2) == 67 && w28_casb_ub(p, 3) == 65 &&
-   w28_casb_ub(p, 4) == 83 && w28_casb_ub(p, 5) == 81 && w28_casb_ub(p, 6) == 49 && w28_casb_ub(p, 7) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 13881691877888839) ? 1 : 0;
 
 /// Returns nonzero when p matches the CAS fetch response magic header.
 effect(mmap) fn eq_r_magic(p:int) -> int =
-  (w28_casb_ub(p, 0) == 71 && w28_casb_ub(p, 1) == 83 && w28_casb_ub(p, 2) == 67 && w28_casb_ub(p, 3) == 65 &&
-   w28_casb_ub(p, 4) == 83 && w28_casb_ub(p, 5) == 82 && w28_casb_ub(p, 6) == 49 && w28_casb_ub(p, 7) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 13882791389516615) ? 1 : 0;
 
 // ---- Mode 1: PQC-Only SHAKE256 CAS Server (--serve <port> <cas_dir> <key_file>) ----
 /// Handles a single incoming CAS TCP client request on socket cfd.
@@ -747,13 +745,11 @@ effect(mmap, net_unix, socket, connect, fs_ro, read, write, close, time, clock_g
 
 /// Returns nonzero when CLI argument a equals 'serve'.
 effect(mmap) fn is_serve_arg(a:int) -> int =
-  (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 115 && w28_casb_ub(a, 3) == 101 &&
-   w28_casb_ub(a, 4) == 114 && w28_casb_ub(a, 5) == 118 && w28_casb_ub(a, 6) == 101 && w28_casb_ub(a, 7) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 28559206348172589) ? 1 : 0;
 
 /// Returns nonzero when CLI argument a equals 'fetch'.
 effect(mmap) fn is_fetch_arg(a:int) -> int =
-  (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 102 && w28_casb_ub(a, 3) == 101 &&
-   w28_casb_ub(a, 4) == 116 && w28_casb_ub(a, 5) == 99 && w28_casb_ub(a, 6) == 104 && w28_casb_ub(a, 7) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 29382749146459437) ? 1 : 0;
 
 // ---- Mode 3: Safe CAS GC (--gc <cas_dir> <manifest_jsonl> [--dry-run|--apply]) ----
 /// Returns nonzero when CLI argument a equals 'gc'.
@@ -761,8 +757,7 @@ effect(mmap) fn is_gc_arg(a:int) -> int = (w28_casb_ub(a, 0) == 45 && w28_casb_u
 
 /// Returns nonzero when CLI argument a equals '--apply'.
 effect(mmap) fn is_apply_arg(a:int) -> int =
-  (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 97 && w28_casb_ub(a, 3) == 112 &&
-   w28_casb_ub(a, 4) == 112 && w28_casb_ub(a, 5) == 108 && w28_casb_ub(a, 6) == 121 && w28_casb_ub(a, 7) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 34177702359543085) ? 1 : 0;
 
 /// Returns nonzero when directory entry name is a 32-hex CAS ELF filename.
 effect(mmap) fn gc_is_cas_elf_name(name:int) -> int =
@@ -1000,10 +995,7 @@ effect(mmap, net_tcp, socket, connect, openat, fs_ro, fs_rw, read, write, close)
 // ---- Mode 5: Safe 0600 keys refresh (--refresh-keys <cas_dir> <keys_file>) ----
 /// Returns nonzero when CLI argument a equals 'refresh-keys'.
 effect(mmap) fn is_rk_arg(a:int) -> int =
-  (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 114 && w28_casb_ub(a, 3) == 101 &&
-   w28_casb_ub(a, 4) == 102 && w28_casb_ub(a, 5) == 114 && w28_casb_ub(a, 6) == 101 && w28_casb_ub(a, 7) == 115 &&
-   w28_casb_ub(a, 8) == 104 && w28_casb_ub(a, 9) == 45 && w28_casb_ub(a, 10) == 107 && w28_casb_ub(a, 11) == 101 &&
-   w28_casb_ub(a, 12) == 121 && w28_casb_ub(a, 13) == 115 && w28_casb_ub(a, 14) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 8315178071123701037 && buf_u64(a, 7) == 32503098818521203) ? 1 : 0;
 
 /// Fold step that compares two 32-hex keys byte-by-byte.
 effect(mmap) fn rk_eq32_step(acc:int, i:int, ctx:int) -> int = acc == 0 ? 0 : (w28_casb_ub(buf_u64(ctx, 0), i) == w28_casb_ub(buf_u64(ctx, 8), i) ? 1 : 0);
@@ -1170,15 +1162,11 @@ effect(mmap, openat, unlinkat, rename, fs_ro, fs_rw, fs_dir, getdents64, read, w
 // ---- Mode 6: PQC-Only authenticated gossip key discovery (--discover-keys <peer_list> <port> <keys_file> [key_file] [bad-sig|bad-trunc]) ----
 /// Returns nonzero when CLI argument a equals 'discover-keys'.
 effect(mmap) fn is_dk_arg(a:int) -> int =
-  (w28_casb_ub(a, 0) == 45 && w28_casb_ub(a, 1) == 45 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 105 &&
-   w28_casb_ub(a, 4) == 115 && w28_casb_ub(a, 5) == 99 && w28_casb_ub(a, 6) == 111 && w28_casb_ub(a, 7) == 118 &&
-   w28_casb_ub(a, 8) == 101 && w28_casb_ub(a, 9) == 114 && w28_casb_ub(a, 10) == 45 && w28_casb_ub(a, 11) == 107 &&
-   w28_casb_ub(a, 12) == 101 && w28_casb_ub(a, 13) == 121 && w28_casb_ub(a, 14) == 115 && w28_casb_ub(a, 15) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 8534149166230940973 && buf_u64(a, 8) == 32503098818523749) ? 1 : 0;
 
 /// Returns nonzero when p matches the L2 key-discovery protocol magic.
 effect(mmap) fn eq_l2_magic(p:int) -> int =
-  (w28_casb_ub(p, 0) == 71 && w28_casb_ub(p, 1) == 83 && w28_casb_ub(p, 2) == 67 && w28_casb_ub(p, 3) == 65 &&
-   w28_casb_ub(p, 4) == 83 && w28_casb_ub(p, 5) == 76 && w28_casb_ub(p, 6) == 50 && w28_casb_ub(p, 7) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 14157669296460615) ? 1 : 0;
 
 /// Writes the default peer key-list file path literal into dst.
 effect(mmap) fn dk_put_def_key_path(dst:int) -> int =
@@ -1306,9 +1294,9 @@ effect(mmap, net_tcp, socket, connect, openat, unlinkat, rename, fs_ro, fs_rw, r
 
 /// Parses the optional '--tamper' flag argument for negative discovery tests.
 effect(mmap) fn parse_tamper(a:int) -> int =
-  (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 115 && w28_casb_ub(a, 5) == 105 && w28_casb_ub(a, 6) == 103 && w28_casb_ub(a, 7) == 0) ? 1 :
-  (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 104 && w28_casb_ub(a, 5) == 97 && w28_casb_ub(a, 6) == 115 && w28_casb_ub(a, 7) == 104 && w28_casb_ub(a, 8) == 0) ? 2 :
-  (w28_casb_ub(a, 0) == 98 && w28_casb_ub(a, 1) == 97 && w28_casb_ub(a, 2) == 100 && w28_casb_ub(a, 3) == 45 && w28_casb_ub(a, 4) == 116 && w28_casb_ub(a, 5) == 114 && w28_casb_ub(a, 6) == 117 && w28_casb_ub(a, 7) == 110 && w28_casb_ub(a, 8) == 99 && w28_casb_ub(a, 9) == 0) ? 2 : 0;
+  (buf_u64(a, 0) == 29107866004906338) ? 1 :
+  (buf_u64(a, 0) == 7526466502332277090 && buf_u64(a, 1) == 29400259774735457) ? 2 :
+  (buf_u64(a, 0) == 7959393759750545762 && buf_u64(a, 2) == 27987473404800356) ? 2 : 0;
 
 /// Installs SIG_IGN for SIGPIPE via rt_sigaction using buffer act.
 effect(mmap, proc) fn w28_casb_ignore_sigpipe(act:int) -> int =
