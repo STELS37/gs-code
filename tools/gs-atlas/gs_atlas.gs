@@ -2711,6 +2711,169 @@ effect(mmap, fs_ro, fs_rw, fsync, close, rename, unlinkat) fn ga_fp_save(mem:int
   );
 
 /// Execute full live self-syncing scan and regenerate all Living Atlas artifacts.
+
+// --- Transitive mmap effect refinement (distinguishes OS mmap syscalls from buf_* ops) ---
+/// Returns 1 if slice p[0..nlen] names an OS mmap-family syscall.
+effect(mmap) fn ga_is_mmap_sys_call(p:int, nlen:int) -> int =
+  nlen < 8 ? 0 : (
+    let w0 = buf_u64(p, 0) in
+    w0 == 8097873921509128563 ? 1 : (
+      (nlen == 10 && w0 == 7885369110185605491 && (buf_u64(p, 8) & 65535) == 28769) ? 1 : (
+        (nlen == 10 && w0 == 7882832536860326259 && (buf_u64(p, 8) & 65535) == 28769) ? 1 : (
+          (nlen == 12 && w0 == 8030604700610165107 && (buf_u64(p, 8) & 4294967295) == 1952671092) ? 1 : (
+            (nlen == 12 && w0 == 6875989896624044403 && (buf_u64(p, 8) & 4294967295) == 1885433197) ? 1 : 0
+          )
+        )
+      )
+    )
+  );
+
+/// Clears one slot in the 65536-slot mmap function hash set.
+effect(mmap) fn ga_mht_clear_step(acc:int, i:int, ht:int) -> int =
+  acc + (ga_put64(ht, i * 8, 0) & 0);
+
+/// Linear-probe insert of non-zero hash st[8] into 65536-slot hash set st[0].
+effect(mmap) fn ga_mht_ins_step(done:int, k:int, st:int) -> int =
+  done != 0 ? 1 : (
+    let ht = buf_u64(st, 0) in let h = buf_u64(st, 8) in
+    let idx = (h + k) & 65535 in let cur = buf_u64(ht, idx * 8) in
+    cur == h ? 1 : (
+      cur == 0 ? (
+        let u0 = ga_put64(ht, idx * 8, h) in
+        let u1 = ga_put64(st, 16, buf_u64(st, 16) + 1) in
+        1 + ((u0 + u1) & 0)
+      ) : 0
+    )
+  );
+
+/// Inserts non-zero hash h into hash set ht; increments st[16] if newly added.
+effect(mmap) fn ga_mht_ins(ht:int, h:int, st:int) -> int =
+  h == 0 ? 0 : (
+    let s0 = h & 65535 in let c0 = buf_u64(ht, s0 * 8) in
+    c0 == h ? 0 : (
+      c0 == 0 ? (ga_put64(ht, s0 * 8, h) + ga_put64(st, 16, buf_u64(st, 16) + 1)) & 0 : (
+        let u0 = ga_put64(st, 8, h) in
+        iterate(ga_mht_ins_step, 128, 0, st + (u0 & 0)) & 0
+      )
+    )
+  );
+
+/// Linear-probe lookup of hash st[8] in 65536-slot hash set st[0]; returns 1 hit, 2 miss, 0 continue.
+effect(mmap) fn ga_mht_has_step(res:int, k:int, st:int) -> int =
+  res != 0 ? res : (
+    let ht = buf_u64(st, 0) in let h = buf_u64(st, 8) in
+    let cur = buf_u64(ht, ((h + k) & 65535) * 8) in
+    cur == h ? 1 : (cur == 0 ? 2 : 0)
+  );
+
+/// Returns 1 if non-zero hash h is present in 65536-slot hash set ht.
+effect(mmap) fn ga_mht_has(ht:int, h:int, st:int) -> int =
+  h == 0 ? 0 : (
+    let c0 = buf_u64(ht, (h & 65535) * 8) in
+    c0 == h ? 1 : (
+      c0 == 0 ? 0 : (
+        let u0 = ga_put64(st, 8, h) in
+        iterate(ga_mht_has_step, 128, 0, st + (u0 & 0)) == 1 ? 1 : 0
+      )
+    )
+  );
+
+/// One record step over raw_call_buf seeding (pass_mode=0) or propagating (pass_mode=1) mmap taint.
+effect(mmap) fn ga_mmap_raw_step(st:int, i:int, raw_buf:int) -> int =
+  let pos = buf_u64(st, 40) in let b0 = ga_ub(raw_buf, pos) in
+  b0 == 255 ? (
+    let cflen = (buf_u64(raw_buf, pos) >> 56) & 255 in
+    let ch = ga_hash_slice(raw_buf + pos + 8, cflen) in
+    let u0 = ga_put64(st, 32, ch) + ga_put64(st, 40, pos + 8 + cflen) in
+    st + (u0 & 0)
+  ) : (
+    let ht = buf_u64(st, 0) in let caller_h = buf_u64(st, 32) in
+    let pmode = buf_u64(st, 56) in let cptr = raw_buf + pos + 1 in
+    let ui = (caller_h != 0) ? (
+      pmode == 0 ? (ga_is_mmap_sys_call(cptr, b0) == 1 ? ga_mht_ins(ht, caller_h, st) : 0) : (
+        ga_mht_has(ht, caller_h, st) == 1 ? 0 : (
+          let eh = ga_hash_slice(cptr, b0) in
+          ga_mht_has(ht, eh, st) == 1 ? ga_mht_ins(ht, caller_h, st) : 0
+        )
+      )
+    ) : 0 in
+    let u1 = ga_put64(st, 40, pos + 1 + b0) in
+    st + ((ui + u1) & 0)
+  );
+
+/// One fixed-point propagation pass over raw_call_buf; exits early when changed==0.
+effect(mmap) fn ga_mmap_prop_step(st:int, i:int, raw_rec_cnt:int) -> int =
+  buf_u64(st, 16) == 0 ? st : (
+    let u0 = ga_put64(st, 16, 0) + ga_put64(st, 32, 0) + ga_put64(st, 40, 0) + ga_put64(st, 56, 1) in
+    iterate(ga_mmap_raw_step, raw_rec_cnt, st + (u0 & 0), buf_u64(st, 48))
+  );
+
+/// Finds exact comma-delimited token "mmap" inside buf[s..e); returns offset or -1.
+effect(mmap) fn ga_find_mmap_tok_step(res:int, idx:int, st:int) -> int =
+  res >= 0 ? res : (
+    let s = buf_u64(st, 16) in let o = s + idx in
+    let p = buf_u64(st, 0) + o in let e = buf_u64(st, 8) in
+    o + 4 > e ? (0 - 1) : (
+      (buf_u64(p, 0) & 4294967295) != 1885433197 ? (0 - 1) : (
+        let lok = (o == s || ga_ub(buf_u64(st, 0), o - 1) == 32 || ga_ub(buf_u64(st, 0), o - 1) == 44) ? 1 : 0 in
+        let rok = (o + 4 == e || ga_ub(buf_u64(st, 0), o + 4) == 32 || ga_ub(buf_u64(st, 0), o + 4) == 44) ? 1 : 0 in
+        (lok == 1 && rok == 1) ? o : (0 - 1)
+      )
+    )
+  );
+
+/// Finds exact token "mmap" in sym_buf[eff_s..eff_e); returns offset or -1.
+effect(mmap) fn ga_find_mmap_tok(sym_buf:int, eff_s:int, eff_e:int, st:int) -> int =
+  eff_e - eff_s < 4 ? (0 - 1) : (
+    let u0 = ga_put64(st, 0, sym_buf) + ga_put64(st, 8, eff_e) + ga_put64(st, 16, eff_s) in
+    let span = eff_e - eff_s - 3 in
+    iterate(ga_find_mmap_tok_step, span, (0 - 1) + (u0 & 0), st)
+  );
+
+/// Compacts sym_buf in-place: downgrades non-transitive mmap effect tokens to buf.
+effect(mmap) fn ga_rewrite_sym_step(st:int, i:int, sym_buf:int) -> int =
+  let ls = buf_u64(st, 48) in let wp = buf_u64(st, 24) in
+  let c = ga_ub(sym_buf, i) in
+  c != 10 ? st : (
+    let le = i in let llen = le - ls + 1 in
+    let sc = buf_u64(st, 56) in let msc = sc + 32 in let hst = buf_u64(st, 32) in
+    let t1 = ga_find_ch(sym_buf, ls, le, 9, sc) in
+    let t2 = t1 >= 0 ? ga_find_ch(sym_buf, t1 + 1, le, 9, sc) : (0 - 1) in
+    let t3 = t2 >= 0 ? ga_find_ch(sym_buf, t2 + 1, le, 9, sc) : (0 - 1) in
+    let t4 = t3 >= 0 ? ga_find_ch(sym_buf, t3 + 1, le, 9, sc) : (0 - 1) in
+    let mtok = (t4 > t3 + 1) ? ga_find_mmap_tok(sym_buf, t3 + 1, t4, msc) : (0 - 1) in
+    let keep = mtok < 0 ? 1 : ga_mht_has(buf_u64(hst, 0), ga_hash_slice(sym_buf + t1 + 1, t2 - t1 - 1), hst) in
+    let nwp = keep == 1 ? (
+      let ucp = wp != ls ? ga_memcpy(sym_buf + wp, sym_buf + ls, llen) : 0 in
+      wp + llen + (ucp & 0)
+    ) : (
+      let pre_n = mtok - ls in let post_n = le - (mtok + 4) + 1 in
+      let u1 = pre_n > 0 ? ga_memcpy(sym_buf + wp, sym_buf + ls, pre_n) : 0 in
+      let u2 = ga_sb(sym_buf, wp + pre_n, 98) + ga_sb(sym_buf, wp + pre_n + 1, 117) + ga_sb(sym_buf, wp + pre_n + 2, 102) in
+      let u3 = ga_memcpy(sym_buf + wp + pre_n + 3, sym_buf + mtok + 4, post_n) in
+      wp + pre_n + 3 + post_n + ((u1 + u2 + u3) & 0)
+    ) in
+    let u0 = ga_put64(st, 24, nwp) + ga_put64(st, 48, le + 1) in
+    st + (u0 & 0)
+  );
+
+/// Refines effect(mmap) in sym_buf using transitive raw_call_buf analysis; updates wctx[80].
+effect(mmap) fn ga_refine_mmap_effects(mem:int, wctx:int) -> int =
+  let slen = buf_u64(wctx, 80) in let raw_rec_cnt = buf_u64(wctx, 616) in
+  (slen <= 0 || raw_rec_cnt <= 0) ? 0 : (
+    let ht = mem + 48234496 in let hst = mem + 48758784 in
+    let rst = mem + 48758848 in let sc = mem + 48758912 in
+    let sym_buf = mem + 4591616 in let raw_buf = mem + 50331648 in
+    let ucl = iterate(ga_mht_clear_step, 65536, 0, ht) in
+    let u0 = ga_put64(hst, 0, ht) + ga_put64(hst, 8, 0) + ga_put64(hst, 16, 0) + ga_put64(hst, 24, 0) in
+    let u1 = ga_put64(hst, 32, 0) + ga_put64(hst, 40, 0) + ga_put64(hst, 48, raw_buf) + ga_put64(hst, 56, 0) in
+    let s1 = iterate(ga_mmap_raw_step, raw_rec_cnt, hst + ((ucl + u0 + u1) & 0), raw_buf) in
+    let s2 = iterate(ga_mmap_prop_step, 12, s1, raw_rec_cnt) in
+    let r0 = ga_put64(rst, 24, 0) + ga_put64(rst, 32, s2) + ga_put64(rst, 48, 0) + ga_put64(rst, 56, sc) in
+    let r1 = iterate(ga_rewrite_sym_step, slen, rst + (r0 & 0), sym_buf) in
+    ga_put64(wctx, 80, buf_u64(r1, 24)) & 0
+  );
+
 /// is_gc=0: normal sync (updates atlas-unused.tsv without deleting). is_gc=1: --gc-unused mode.
 effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, rename, unlinkat, proc, exit_group) fn ga_do_sync_mode(mem:int, is_gc:int) -> int =
   let force_full = is_gc == 0 ? ga_has_full_flag(cli_argc()) : 1 in let no_reload = ga_has_no_reload_flag(cli_argc()) in
@@ -2750,6 +2913,7 @@ effect(mmap, fs_ro, fs_rw, net_tcp, read, write, close, clock_gettime, fsync, re
     let rip = buf_u64(rres, 80) in let rrev = buf_u64(rres, 88) in
     let rblk = buf_u64(rres, 96) in let rv10 = buf_u64(rres, 104) in
     let urs = ga_put64(wctx, 688, rip) + ga_put64(wctx, 696, rrev) + ga_put64(wctx, 704, rblk) + ga_put64(wctx, 712, rv10) in
+    let uref = ga_refine_mmap_effects(mem, wctx) in
     let sfd = sys_openat(0 - 100, ga_path_tmp_kind(mem, 4), 131649, 420) in
     let ws = sfd < 0 ? 1 : (
       let wh = sys_write(sfd, "# location\tfunction\tsignature\teffect\tdoc\n", 41) in let sl = buf_u64(wctx, 80) in
