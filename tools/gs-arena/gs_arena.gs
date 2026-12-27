@@ -1654,15 +1654,17 @@ effect(read, write, fork, execve, wait4, getpid, mmap) fn record_evo(ctx:int, re
   let l2 = gar_cat_c(sb, l1, s + O_p_sum_sep()) in
   gar_write_file(es, sb, l2 + (sr & 0));
 
-/// Derive the repository root path from argv[0].
-fn gar_derive_root(dst:int, argv0:int, s:int) -> int =
+/// Derive the repository root path from argv[0], falling back to "." if scripts/gs is missing.
+effect(fs_ro) fn gar_derive_root(dst:int, argv0:int, s:int, chk:int) -> int =
   let sl1 = gar_rfind_slash(argv0, gar_cstrlen(argv0, 0) - 1) in
-  sl1 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
-  let sl2 = gar_rfind_slash(argv0, sl1 - 1) in
-  sl2 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
-  let sl3 = gar_rfind_slash(argv0, sl2 - 1) in
-  sl3 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
-  (sl3 == 0 ? gar_cat_c(dst, 0, s + gar_O_slash()) : gar_cat_n(dst, 0, argv0, sl3));
+  let l0 = sl1 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
+    let sl2 = gar_rfind_slash(argv0, sl1 - 1) in
+    sl2 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
+    let sl3 = gar_rfind_slash(argv0, sl2 - 1) in
+    sl3 < 0 ? gar_cat_c(dst, 0, s + gar_O_dot()) :
+    (sl3 == 0 ? gar_cat_c(dst, 0, s + gar_O_slash()) : gar_cat_n(dst, 0, argv0, sl3)) in
+  let p = build_path2(chk, dst + (l0 & 0), s + O_gs_rel(), s + gar_O_nl() + 1) in
+  gar_file_exists(chk + (p & 0)) == 1 ? l0 : gar_cat_c(dst, 0, s + gar_O_dot());
 
 /// Dispatch arena execution in report or selftest mode.
 effect(read, write, fork, execve, wait4, getpid, mmap) fn gar_run_main(ctx:int) -> int =
@@ -1737,7 +1739,7 @@ effect(fork, execve, wait4, getpid, fs_ro, fs_rw, mmap) fn init_ctx_paths(ctx:in
   let es = paths + 4096 in
   let wd = paths + 4608 in
   let tdir = paths + 5120 in
-  let dr = gar_derive_root(root, cli_argv_ptr(0), s) in
+  let dr = gar_derive_root(root, cli_argv_ptr(0), s, gs_p) in
   let p1 = build_path2(tf, root + (dr & 0), s + O_tasks_rel(), s + gar_O_nl() + 1) in
   let p2 = build_path2(bf, root, s + O_base_rel(), s + gar_O_nl() + 1) in
   let p3 = build_path2(bs, root, s + O_sums_rel(), s + gar_O_nl() + 1) in
