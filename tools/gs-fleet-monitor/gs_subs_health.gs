@@ -407,9 +407,592 @@ fn sh_hc_live(mem:int) -> int =
     )
   );
 
+
+// --- server-storage-gc-recovery-retention read-only dry-run port ---
+
+effect(mmap)
+fn sh_rr_lit_cid(dst:int) -> int =
+  let u0 = sh_wb(dst,0,123)|sh_wb(dst,1,34)|sh_wb(dst,2,99)|sh_wb(dst,3,97)|sh_wb(dst,4,112)|sh_wb(dst,5,115)|sh_wb(dst,6,117)|sh_wb(dst,7,108) in
+  let u1 = sh_wb(dst,8,101)|sh_wb(dst,9,95)|sh_wb(dst,10,105)|sh_wb(dst,11,100)|sh_wb(dst,12,34)|sh_wb(dst,13,58) in
+  14 + ((u0|u1) & 0);
+
+effect(mmap)
+fn sh_rr_lit_rsn(dst:int) -> int =
+  let u0 = sh_wb(dst,0,44)|sh_wb(dst,1,34)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,97)|sh_wb(dst,5,115)|sh_wb(dst,6,111)|sh_wb(dst,7,110) in
+  let u1 = sh_wb(dst,8,34)|sh_wb(dst,9,58)|sh_wb(dst,10,34)|sh_wb(dst,11,115)|sh_wb(dst,12,111)|sh_wb(dst,13,117)|sh_wb(dst,14,114)|sh_wb(dst,15,99) in
+  let u2 = sh_wb(dst,16,101)|sh_wb(dst,17,45)|sh_wb(dst,18,97)|sh_wb(dst,19,98)|sh_wb(dst,20,115)|sh_wb(dst,21,101)|sh_wb(dst,22,110)|sh_wb(dst,23,116) in
+  let u3 = sh_wb(dst,24,45)|sh_wb(dst,25,119)|sh_wb(dst,26,105)|sh_wb(dst,27,116)|sh_wb(dst,28,104)|sh_wb(dst,29,111)|sh_wb(dst,30,117)|sh_wb(dst,31,116) in
+  let u4 = sh_wb(dst,32,45)|sh_wb(dst,33,100)|sh_wb(dst,34,101)|sh_wb(dst,35,108)|sh_wb(dst,36,101)|sh_wb(dst,37,116)|sh_wb(dst,38,105)|sh_wb(dst,39,111) in
+  let u5 = sh_wb(dst,40,110)|sh_wb(dst,41,45)|sh_wb(dst,42,97)|sh_wb(dst,43,117)|sh_wb(dst,44,100)|sh_wb(dst,45,105)|sh_wb(dst,46,116)|sh_wb(dst,47,34) in
+  let u6 = sh_wb(dst,48,125) in
+  49 + ((u0|u1|u2|u3|u4|u5|u6) & 0);
+
+effect(mmap)
+fn sh_rr_lit_status(dst:int) -> int =
+  let u0 = sh_wb(dst,0,115)|sh_wb(dst,1,116)|sh_wb(dst,2,97)|sh_wb(dst,3,116)|sh_wb(dst,4,117)|sh_wb(dst,5,115) in
+  6 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rr_lit_manifest(dst:int) -> int =
+  let u0 = sh_wb(dst,0,109)|sh_wb(dst,1,97)|sh_wb(dst,2,110)|sh_wb(dst,3,105)|sh_wb(dst,4,102)|sh_wb(dst,5,101)|sh_wb(dst,6,115)|sh_wb(dst,7,116) in
+  let u1 = sh_wb(dst,8,46)|sh_wb(dst,9,106)|sh_wb(dst,10,115)|sh_wb(dst,11,111)|sh_wb(dst,12,110) in
+  13 + ((u0|u1) & 0);
+
+effect(mmap)
+fn sh_rr_lit_hdr(dst:int) -> int =
+  let u0 = sh_wb(dst,0,123)|sh_wb(dst,1,34)|sh_wb(dst,2,98)|sh_wb(dst,3,97)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,101)|sh_wb(dst,7,110) in
+  let u1 = sh_wb(dst,8,100)|sh_wb(dst,9,34)|sh_wb(dst,10,58)|sh_wb(dst,11,34)|sh_wb(dst,12,103)|sh_wb(dst,13,105)|sh_wb(dst,14,116)|sh_wb(dst,15,104) in
+  let u2 = sh_wb(dst,16,117)|sh_wb(dst,17,98)|sh_wb(dst,18,34)|sh_wb(dst,19,44)|sh_wb(dst,20,34)|sh_wb(dst,21,109)|sh_wb(dst,22,111)|sh_wb(dst,23,100) in
+  let u3 = sh_wb(dst,24,101)|sh_wb(dst,25,34)|sh_wb(dst,26,58)|sh_wb(dst,27,34)|sh_wb(dst,28,100)|sh_wb(dst,29,114)|sh_wb(dst,30,121)|sh_wb(dst,31,45) in
+  let u4 = sh_wb(dst,32,114)|sh_wb(dst,33,117)|sh_wb(dst,34,110)|sh_wb(dst,35,34)|sh_wb(dst,36,44)|sh_wb(dst,37,34)|sh_wb(dst,38,101)|sh_wb(dst,39,108) in
+  let u5 = sh_wb(dst,40,105)|sh_wb(dst,41,103)|sh_wb(dst,42,105)|sh_wb(dst,43,98)|sh_wb(dst,44,108)|sh_wb(dst,45,101)|sh_wb(dst,46,95)|sh_wb(dst,47,99) in
+  let u6 = sh_wb(dst,48,97)|sh_wb(dst,49,112)|sh_wb(dst,50,115)|sh_wb(dst,51,117)|sh_wb(dst,52,108)|sh_wb(dst,53,101)|sh_wb(dst,54,115)|sh_wb(dst,55,34) in
+  let u7 = sh_wb(dst,56,58)|sh_wb(dst,57,91) in
+  58 + ((u0|u1|u2|u3|u4|u5|u6|u7) & 0);
+
+effect(mmap)
+fn sh_rr_lit_mid(dst:int) -> int =
+  let u0 = sh_wb(dst,0,93)|sh_wb(dst,1,44)|sh_wb(dst,2,34)|sh_wb(dst,3,100)|sh_wb(dst,4,101)|sh_wb(dst,5,108)|sh_wb(dst,6,101)|sh_wb(dst,7,116) in
+  let u1 = sh_wb(dst,8,101)|sh_wb(dst,9,100)|sh_wb(dst,10,95)|sh_wb(dst,11,99)|sh_wb(dst,12,97)|sh_wb(dst,13,112)|sh_wb(dst,14,115)|sh_wb(dst,15,117) in
+  let u2 = sh_wb(dst,16,108)|sh_wb(dst,17,101)|sh_wb(dst,18,115)|sh_wb(dst,19,34)|sh_wb(dst,20,58)|sh_wb(dst,21,48)|sh_wb(dst,22,44)|sh_wb(dst,23,34) in
+  let u3 = sh_wb(dst,24,98)|sh_wb(dst,25,108)|sh_wb(dst,26,111)|sh_wb(dst,27,99)|sh_wb(dst,28,107)|sh_wb(dst,29,101)|sh_wb(dst,30,100)|sh_wb(dst,31,34) in
+  let u4 = sh_wb(dst,32,58)|sh_wb(dst,33,91) in
+  34 + ((u0|u1|u2|u3|u4) & 0);
+
+effect(mmap)
+fn sh_rr_lit_end(dst:int) -> int =
+  let u0 = sh_wb(dst,0,93)|sh_wb(dst,1,125)|sh_wb(dst,2,10) in
+  3 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rr_lit_t1(dst:int) -> int =
+  let u0 = sh_wb(dst,0,50)|sh_wb(dst,1,48)|sh_wb(dst,2,50)|sh_wb(dst,3,48)|sh_wb(dst,4,45)|sh_wb(dst,5,48)|sh_wb(dst,6,49)|sh_wb(dst,7,45) in
+  let u1 = sh_wb(dst,8,48)|sh_wb(dst,9,49)|sh_wb(dst,10,84)|sh_wb(dst,11,48)|sh_wb(dst,12,48)|sh_wb(dst,13,58)|sh_wb(dst,14,48)|sh_wb(dst,15,48) in
+  let u2 = sh_wb(dst,16,58)|sh_wb(dst,17,48)|sh_wb(dst,18,48)|sh_wb(dst,19,90) in
+  20 + ((u0|u1|u2) & 0);
+
+effect(mmap)
+fn sh_rr_lit_t2(dst:int) -> int =
+  let u0 = sh_wb(dst,0,50)|sh_wb(dst,1,48)|sh_wb(dst,2,50)|sh_wb(dst,3,54)|sh_wb(dst,4,45)|sh_wb(dst,5,49)|sh_wb(dst,6,50)|sh_wb(dst,7,45) in
+  let u1 = sh_wb(dst,8,50)|sh_wb(dst,9,55)|sh_wb(dst,10,84)|sh_wb(dst,11,48)|sh_wb(dst,12,48)|sh_wb(dst,13,58)|sh_wb(dst,14,48)|sh_wb(dst,15,48) in
+  let u2 = sh_wb(dst,16,58)|sh_wb(dst,17,48)|sh_wb(dst,18,48)|sh_wb(dst,19,90) in
+  20 + ((u0|u1|u2) & 0);
+
+effect(mmap)
+fn sh_rr_lit_m1(dst:int) -> int =
+  let u0 = sh_wb(dst,0,123)|sh_wb(dst,1,34)|sh_wb(dst,2,98)|sh_wb(dst,3,97)|sh_wb(dst,4,99)|sh_wb(dst,5,107)|sh_wb(dst,6,101)|sh_wb(dst,7,110) in
+  let u1 = sh_wb(dst,8,100)|sh_wb(dst,9,34)|sh_wb(dst,10,58)|sh_wb(dst,11,34)|sh_wb(dst,12,103)|sh_wb(dst,13,105)|sh_wb(dst,14,116)|sh_wb(dst,15,104) in
+  let u2 = sh_wb(dst,16,117)|sh_wb(dst,17,98)|sh_wb(dst,18,34)|sh_wb(dst,19,44)|sh_wb(dst,20,34)|sh_wb(dst,21,99)|sh_wb(dst,22,114)|sh_wb(dst,23,101) in
+  let u3 = sh_wb(dst,24,97)|sh_wb(dst,25,116)|sh_wb(dst,26,101)|sh_wb(dst,27,100)|sh_wb(dst,28,95)|sh_wb(dst,29,117)|sh_wb(dst,30,116)|sh_wb(dst,31,99) in
+  let u4 = sh_wb(dst,32,34)|sh_wb(dst,33,58)|sh_wb(dst,34,34)|sh_wb(dst,35,50)|sh_wb(dst,36,48)|sh_wb(dst,37,50)|sh_wb(dst,38,48)|sh_wb(dst,39,45) in
+  let u5 = sh_wb(dst,40,48)|sh_wb(dst,41,49)|sh_wb(dst,42,45)|sh_wb(dst,43,48)|sh_wb(dst,44,49)|sh_wb(dst,45,84)|sh_wb(dst,46,48)|sh_wb(dst,47,48) in
+  let u6 = sh_wb(dst,48,58)|sh_wb(dst,49,48)|sh_wb(dst,50,48)|sh_wb(dst,51,58)|sh_wb(dst,52,48)|sh_wb(dst,53,48)|sh_wb(dst,54,90)|sh_wb(dst,55,34) in
+  let u7 = sh_wb(dst,56,44)|sh_wb(dst,57,34)|sh_wb(dst,58,114)|sh_wb(dst,59,101)|sh_wb(dst,60,116)|sh_wb(dst,61,101)|sh_wb(dst,62,110)|sh_wb(dst,63,116) in
+  let u8 = sh_wb(dst,64,105)|sh_wb(dst,65,111)|sh_wb(dst,66,110)|sh_wb(dst,67,95)|sh_wb(dst,68,100)|sh_wb(dst,69,97)|sh_wb(dst,70,121)|sh_wb(dst,71,115) in
+  let u9 = sh_wb(dst,72,34)|sh_wb(dst,73,58)|sh_wb(dst,74,51)|sh_wb(dst,75,48)|sh_wb(dst,76,44)|sh_wb(dst,77,34)|sh_wb(dst,78,115)|sh_wb(dst,79,111) in
+  let u10 = sh_wb(dst,80,117)|sh_wb(dst,81,114)|sh_wb(dst,82,99)|sh_wb(dst,83,101)|sh_wb(dst,84,34)|sh_wb(dst,85,58)|sh_wb(dst,86,34)|sh_wb(dst,87,47) in
+  let u11 = sh_wb(dst,88,116)|sh_wb(dst,89,109)|sh_wb(dst,90,112)|sh_wb(dst,91,47)|sh_wb(dst,92,120)|sh_wb(dst,93,34)|sh_wb(dst,94,125) in
+  95 + ((u0|u1|u2|u3|u4|u5|u6|u7|u8|u9|u10|u11) & 0);
+
+effect(mmap)
+fn sh_rr_lit_st_ok(dst:int) -> int =
+  let u0 = sh_wb(dst,0,99)|sh_wb(dst,1,97)|sh_wb(dst,2,110)|sh_wb(dst,3,97)|sh_wb(dst,4,114)|sh_wb(dst,5,121)|sh_wb(dst,6,45)|sh_wb(dst,7,118) in
+  let u1 = sh_wb(dst,8,101)|sh_wb(dst,9,114)|sh_wb(dst,10,105)|sh_wb(dst,11,102)|sh_wb(dst,12,105)|sh_wb(dst,13,101)|sh_wb(dst,14,100)|sh_wb(dst,15,10) in
+  16 + ((u0|u1) & 0);
+
+effect(mmap)
+fn sh_rr_lit_st_bad(dst:int) -> int =
+  let u0 = sh_wb(dst,0,112)|sh_wb(dst,1,101)|sh_wb(dst,2,110)|sh_wb(dst,3,100)|sh_wb(dst,4,105)|sh_wb(dst,5,110)|sh_wb(dst,6,103)|sh_wb(dst,7,10) in
+  8 + ((u0) & 0);
+
+effect(mmap)
+fn sh_rr_lit_f1(dst:int) -> int =
+  let u0 = sh_wb(dst,0,45)|sh_wb(dst,1,45)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,99)|sh_wb(dst,5,111)|sh_wb(dst,6,118)|sh_wb(dst,7,101) in
+  let u1 = sh_wb(dst,8,114)|sh_wb(dst,9,121)|sh_wb(dst,10,45)|sh_wb(dst,11,114)|sh_wb(dst,12,101)|sh_wb(dst,13,116)|sh_wb(dst,14,101)|sh_wb(dst,15,110) in
+  let u2 = sh_wb(dst,16,116)|sh_wb(dst,17,105)|sh_wb(dst,18,111)|sh_wb(dst,19,110)|sh_wb(dst,20,120) in
+  21 + ((u0|u1|u2) & 0);
+
+effect(mmap)
+fn sh_rr_lit_f2(dst:int) -> int =
+  let u0 = sh_wb(dst,0,45)|sh_wb(dst,1,45)|sh_wb(dst,2,114)|sh_wb(dst,3,101)|sh_wb(dst,4,99)|sh_wb(dst,5,111)|sh_wb(dst,6,118)|sh_wb(dst,7,101) in
+  let u1 = sh_wb(dst,8,114)|sh_wb(dst,9,121)|sh_wb(dst,10,45)|sh_wb(dst,11,114)|sh_wb(dst,12,101)|sh_wb(dst,13,116)|sh_wb(dst,14,101)|sh_wb(dst,15,110) in
+  let u2 = sh_wb(dst,16,116)|sh_wb(dst,17,105)|sh_wb(dst,18,111)|sh_wb(dst,19,110)|sh_wb(dst,20,45)|sh_wb(dst,21,115)|sh_wb(dst,22,101)|sh_wb(dst,23,108) in
+  let u3 = sh_wb(dst,24,102)|sh_wb(dst,25,116)|sh_wb(dst,26,101)|sh_wb(dst,27,115)|sh_wb(dst,28,116)|sh_wb(dst,29,120) in
+  30 + ((u0|u1|u2|u3) & 0);
+
+
+effect(mmap)
+/// Checks exact NUL-bounded byte-for-byte match against "--recovery-retention" (len 20).
+fn sh_rr_is_flag(b:int, n:int) -> int =
+  n == 20 &&
+  sh_cb(b, 0) == 45 && sh_cb(b, 1) == 45 && sh_cb(b, 2) == 114 && sh_cb(b, 3) == 101 &&
+  sh_cb(b, 4) == 99 && sh_cb(b, 5) == 111 && sh_cb(b, 6) == 118 && sh_cb(b, 7) == 101 &&
+  sh_cb(b, 8) == 114 && sh_cb(b, 9) == 121 && sh_cb(b, 10) == 45 && sh_cb(b, 11) == 114 &&
+  sh_cb(b, 12) == 101 && sh_cb(b, 13) == 116 && sh_cb(b, 14) == 101 && sh_cb(b, 15) == 110 &&
+  sh_cb(b, 16) == 116 && sh_cb(b, 17) == 105 && sh_cb(b, 18) == 111 && sh_cb(b, 19) == 110 ? 1 : 0;
+
+effect(mmap)
+/// Checks exact NUL-bounded match against "--recovery-retention-selftest" (len 29).
+fn sh_rr_is_selftest_flag(b:int, n:int) -> int =
+  n == 29 && sh_rr_is_flag(b, 20) == 1 &&
+  sh_cb(b, 20) == 45 && sh_cb(b, 21) == 115 && sh_cb(b, 22) == 101 && sh_cb(b, 23) == 108 &&
+  sh_cb(b, 24) == 102 && sh_cb(b, 25) == 116 && sh_cb(b, 26) == 101 && sh_cb(b, 27) == 115 &&
+  sh_cb(b, 28) == 116 ? 1 : 0;
+
+effect(mmap)
+/// Checks exact NUL-bounded match against "--check-dir" (len 11).
+fn sh_rr_is_check_dir_flag(b:int, n:int) -> int =
+  n == 11 &&
+  sh_cb(b, 0) == 45 && sh_cb(b, 1) == 45 && sh_cb(b, 2) == 99 && sh_cb(b, 3) == 104 &&
+  sh_cb(b, 4) == 101 && sh_cb(b, 5) == 99 && sh_cb(b, 6) == 107 && sh_cb(b, 7) == 45 &&
+  sh_cb(b, 8) == 100 && sh_cb(b, 9) == 105 && sh_cb(b, 10) == 114 ? 1 : 0;
+
+effect(write)
+/// Emits fail-closed invalid-args diagnostic on stderr and returns rc=64.
+fn sh_rr_bad_args() -> int =
+  let u = sys_write(2, "ERR recovery-retention: invalid arguments (expected [--dry-run] [--check-dir <dir>])\n", 85) in
+  64 + (u & 0);
+
+effect(mmap)
+/// Computes days since 1970-01-01 using Gregorian civil calendar (Howard Hinnant algorithm).
+fn sh_rr_days_from_civil(y0:int, m:int, d:int) -> int =
+  let y = m <= 2 ? (y0 - 1) : y0 in
+  let era = y >= 0 ? (y / 400) : ((y - 399) / 400) in
+  let yoe = y - era * 400 in
+  let mp = m > 2 ? (m - 3) : (m + 9) in
+  let doy = (153 * mp + 2) / 5 + d - 1 in
+  let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy in
+  era * 146097 + doe - 719468;
+
+effect(mmap)
+/// Reads an ASCII decimal digit at b[i] or returns -1.
+fn sh_rr_dig(b:int, i:int, n:int) -> int =
+  i >= n ? (0 - 1) : (let c = sh_cb(b, i) in (c >= 48 && c <= 57) ? (c - 48) : (0 - 1));
+
+effect(mmap)
+/// Parses 2 ASCII decimal digits at b[i..i+2), returning -1 on error.
+fn sh_rr_p2(b:int, i:int, n:int) -> int =
+  let a = sh_rr_dig(b, i, n) in
+  let c = sh_rr_dig(b, i + 1, n) in
+  (a < 0 || c < 0) ? (0 - 1) : (a * 10 + c);
+
+effect(mmap)
+/// Parses 4 ASCII decimal digits at b[i..i+4), returning -1 on error.
+fn sh_rr_p4(b:int, i:int, n:int) -> int =
+  let hi = sh_rr_p2(b, i, n) in
+  let lo = sh_rr_p2(b, i + 2, n) in
+  (hi < 0 || lo < 0) ? (0 - 1) : (hi * 100 + lo);
+
+effect(mmap)
+/// Parses ISO-8601 UTC timestamp "YYYY-MM-DDTHH:MM:SS..." to Unix seconds, or -1 if invalid.
+fn sh_rr_parse_iso_utc(b:int, n:int) -> int =
+  n < 19 ? (0 - 1) : (
+    (sh_cb(b, 4) != 45 || sh_cb(b, 7) != 45 || (sh_cb(b, 10) != 84 && sh_cb(b, 10) != 32) || sh_cb(b, 13) != 58 || sh_cb(b, 16) != 58) ? (0 - 1) : (
+      let y = sh_rr_p4(b, 0, n) in
+      let mo = sh_rr_p2(b, 5, n) in
+      let d = sh_rr_p2(b, 8, n) in
+      let hh = sh_rr_p2(b, 11, n) in
+      let mm = sh_rr_p2(b, 14, n) in
+      let ss = sh_rr_p2(b, 17, n) in
+      (y < 1970 || mo < 1 || mo > 12 || d < 1 || d > 31 || hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59) ? (0 - 1) : (
+        sh_rr_days_from_civil(y, mo, d) * 86400 + hh * 3600 + mm * 60 + ss
+      )
+    )
+  );
+
+effect(mmap)
+/// Appends one byte to dst[off] if off < cap, returning new off.
+fn sh_rr_append_ch(dst:int, off:int, cap:int, ch:int) -> int =
+  off < cap ? (let _u = sh_wb(dst, off, ch) in off + 1 + (_u & 0)) : off;
+
+effect(mmap)
+fn sh_rr_copy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
+  i >= n ? i : (let _u = sh_wb(dst, i, sh_cb(src, i)) in i + 1 + (_u & 0));
+
+effect(mmap)
+/// Copies len bytes from src[0..len) to dst[off..off+len), bounded by cap, returning new off.
+fn sh_rr_append_bytes(dst:int, off:int, cap:int, src:int, len:int) -> int =
+  let rem = cap - off in
+  let n = rem <= 0 ? 0 : (len < rem ? len : rem) in
+  off + iterate(sh_rr_copy_step, n + 1, 0, dst + off, src, n);
+
+effect(mmap)
+fn sh_rr_json_str_step(acc:int, k:int, dst:int, cap:int, src:int, len:int) -> int =
+  let i = acc >> 32 in
+  let cur = acc & 4294967295 in
+  (i >= len || cur + 2 >= cap) ? acc : (
+    let c = sh_cb(src, i) in
+    let nc = (c == 34 || c == 92) ? sh_rr_append_ch(dst, sh_rr_append_ch(dst, cur, cap, 92), cap, c) :
+             (c < 32 ? cur : sh_rr_append_ch(dst, cur, cap, c)) in
+    ((i + 1) << 32) | nc
+  );
+
+effect(mmap)
+/// Appends a JSON-escaped ASCII string (quotes included) to dst[off..cap).
+fn sh_rr_append_json_str(dst:int, off:int, cap:int, src:int, len:int) -> int =
+  let c0 = sh_rr_append_ch(dst, off, cap, 34) in
+  let acc = iterate(sh_rr_json_str_step, len + 1, c0, dst, cap, src, len) in
+  sh_rr_append_ch(dst, acc & 4294967295, cap, 34);
+
+effect(mmap)
+fn sh_rr_eq_step(acc:int, k:int, buf:int, pos:int, lit:int, klen:int) -> int =
+  let i = acc >> 1 in
+  let ok = acc & 1 in
+  (ok == 0 || i >= klen) ? acc : (
+    let nok = sh_cb(buf, pos + i) == sh_cb(lit, i) ? 1 : 0 in
+    ((i + 1) << 1) | nok
+  );
+
+effect(mmap)
+/// Checks if buf[pos..pos+klen) equals lit[0..klen).
+fn sh_rr_eq_at(buf:int, pos:int, n:int, lit:int, klen:int) -> int =
+  pos + klen > n ? 0 : (iterate(sh_rr_eq_step, klen + 1, 1, buf, pos, lit, klen) & 1);
+
+effect(mmap)
+fn sh_rr_ws_step(i:int, k:int, buf:int, n:int) -> int =
+  i >= n ? i : (sh_is_ws(sh_cb(buf, i)) == 1 ? i + 1 : i);
+
+effect(mmap)
+/// Skips ASCII JSON whitespace starting at pos in buf[0..n).
+fn sh_rr_skip_ws(buf:int, pos:int, n:int) -> int =
+  iterate(sh_rr_ws_step, n - pos + 1, pos, buf, n);
+
+effect(mmap)
+fn sh_rr_find_key_step(acc:int, k:int, buf:int, n:int, lit:int, klen:int) -> int =
+  let found = acc >> 32 in
+  let i = acc & 4294967295 in
+  (found != 0 || i >= n) ? acc : (
+    let m = (sh_cb(buf, i) == 34 && sh_rr_eq_at(buf, i + 1, n, lit, klen) == 1 && i + 1 + klen < n && sh_cb(buf, i + 1 + klen) == 34) ? 1 : 0 in
+    let after = m == 1 ? sh_rr_skip_ws(buf, i + 2 + klen, n) : 0 in
+    let hc = (m == 1 && after < n && sh_cb(buf, after) == 58) ? 1 : 0 in
+    let vp = hc == 1 ? sh_rr_skip_ws(buf, after + 1, n) : 0 in
+    hc == 1 ? (((vp + 1) << 32) | i) : (i + 1)
+  );
+
+effect(mmap)
+/// Finds JSON object key matching lit[0..klen), returns index after ':' and whitespace, or -1.
+fn sh_rr_find_json_key(buf:int, n:int, lit:int, klen:int) -> int =
+  let res = iterate(sh_rr_find_key_step, n + 1, 0, buf, n, lit, klen) >> 32 in
+  res == 0 ? (0 - 1) : (res - 1);
+
+effect(mmap)
+fn sh_rr_get_str_step(acc:int, k:int, buf:int, n:int, out:int, out_cap:int) -> int =
+  let done = (acc >> 48) & 1 in
+  let i = (acc >> 24) & 16777215 in
+  let o = acc & 16777215 in
+  (done == 1 || i >= n) ? acc : (
+    let c = sh_cb(buf, i) in
+    c == 34 ? ((1 << 48) | (i << 24) | o) : (
+      let is_bs = (c == 92 && i + 1 < n) ? 1 : 0 in
+      let ch = is_bs == 1 ? sh_cb(buf, i + 1) : c in
+      let o2 = o < out_cap ? (let _u = sh_wb(out, o, ch) in o + 1 + (_u & 0)) : o in
+      ((i + (is_bs == 1 ? 2 : 1)) << 24) | o2
+    )
+  );
+
+effect(mmap)
+/// Extracts JSON string value for key lit[0..klen) into out[0..out_cap), returns length or -1.
+fn sh_rr_json_get_str(buf:int, n:int, lit:int, klen:int, out:int, out_cap:int) -> int =
+  let vp = sh_rr_find_json_key(buf, n, lit, klen) in
+  (vp < 0 || vp >= n || sh_cb(buf, vp) != 34) ? (0 - 1) : (
+    let acc = iterate(sh_rr_get_str_step, n - vp + 1, (vp + 1) << 24, buf, n, out, out_cap) in
+    ((acc >> 48) & 1) == 1 ? (acc & 16777215) : (0 - 1)
+  );
+
+effect(mmap)
+fn sh_rr_get_int_step(acc:int, k:int, buf:int, n:int) -> int =
+  let i = acc >> 48 in
+  let dig = (acc >> 40) & 255 in
+  let val = acc & 1099511627775 in
+  (i >= n || dig >= 12) ? acc : (
+    let c = sh_cb(buf, i) in
+    (c >= 48 && c <= 57) ? (((i + 1) << 48) | ((dig + 1) << 40) | (val * 10 + (c - 48))) : acc
+  );
+
+effect(mmap)
+/// Extracts non-negative JSON integer value for key lit[0..klen), or -1 if missing/invalid.
+fn sh_rr_json_get_int(buf:int, n:int, lit:int, klen:int) -> int =
+  let vp = sh_rr_find_json_key(buf, n, lit, klen) in
+  (vp < 0 || vp >= n) ? (0 - 1) : (
+    let acc = iterate(sh_rr_get_int_step, 16, vp << 48, buf, n) in
+    ((acc >> 40) & 255) > 0 ? (acc & 1099511627775) : (0 - 1)
+  );
+
+effect(mmap)
+fn sh_rr_trim_step(n:int, k:int, buf:int) -> int =
+  n <= 0 ? 0 : (sh_is_ws(sh_cb(buf, n - 1)) == 1 ? n - 1 : n);
+
+effect(mmap)
+/// Checks trimmed status string against verified | canary-verified | recovery-only-verified.
+fn sh_rr_status_ok(buf:int, n0:int) -> int =
+  let n = iterate(sh_rr_trim_step, n0 + 1, n0, buf) in
+  let v1 = n == 8 && sh_cb(buf,0)==118 && sh_cb(buf,1)==101 && sh_cb(buf,2)==114 && sh_cb(buf,3)==105 && sh_cb(buf,4)==102 && sh_cb(buf,5)==105 && sh_cb(buf,6)==101 && sh_cb(buf,7)==100 ? 1 : 0 in
+  let v2 = n == 15 && sh_cb(buf,0)==99 && sh_cb(buf,1)==97 && sh_cb(buf,2)==110 && sh_cb(buf,3)==97 && sh_cb(buf,4)==114 && sh_cb(buf,5)==121 && sh_cb(buf,6)==45 && sh_cb(buf,7)==118 && sh_cb(buf,8)==101 && sh_cb(buf,9)==114 && sh_cb(buf,10)==105 && sh_cb(buf,11)==102 && sh_cb(buf,12)==105 && sh_cb(buf,13)==101 && sh_cb(buf,14)==100 ? 1 : 0 in
+  let v3 = n == 22 && sh_cb(buf,0)==114 && sh_cb(buf,1)==101 && sh_cb(buf,2)==99 && sh_cb(buf,3)==111 && sh_cb(buf,4)==118 && sh_cb(buf,5)==101 && sh_cb(buf,6)==114 && sh_cb(buf,7)==121 && sh_cb(buf,8)==45 && sh_cb(buf,9)==111 && sh_cb(buf,10)==110 && sh_cb(buf,11)==108 && sh_cb(buf,12)==121 && sh_cb(buf,13)==45 && sh_cb(buf,14)==118 && sh_cb(buf,15)==101 && sh_cb(buf,16)==114 && sh_cb(buf,17)==105 && sh_cb(buf,18)==102 && sh_cb(buf,19)==105 && sh_cb(buf,20)==101 && sh_cb(buf,21)==100 ? 1 : 0 in
+  (v1 == 1 || v2 == 1 || v3 == 1) ? 1 : 0;
+
+effect(mmap)
+/// Checks whether extracted backend string equals "github".
+fn sh_rr_is_github(buf:int, n:int) -> int =
+  n == 6 && sh_cb(buf,0)==103 && sh_cb(buf,1)==105 && sh_cb(buf,2)==116 && sh_cb(buf,3)==104 && sh_cb(buf,4)==117 && sh_cb(buf,5)==98 ? 1 : 0;
+
+effect(mmap)
+/// Writes ASCII literal "backend" (7 B) at dst.
+fn sh_rr_put_k_backend(dst:int) -> int =
+  let u = sh_wb(dst,0,98)|sh_wb(dst,1,97)|sh_wb(dst,2,99)|sh_wb(dst,3,107)|sh_wb(dst,4,101)|sh_wb(dst,5,110)|sh_wb(dst,6,100) in 7 + (u & 0);
+
+effect(mmap)
+/// Writes ASCII literal "created_utc" (11 B) at dst.
+fn sh_rr_put_k_created(dst:int) -> int =
+  let u = sh_wb(dst,0,99)|sh_wb(dst,1,114)|sh_wb(dst,2,101)|sh_wb(dst,3,97)|sh_wb(dst,4,116)|sh_wb(dst,5,101)|sh_wb(dst,6,100)|sh_wb(dst,7,95)|sh_wb(dst,8,117)|sh_wb(dst,9,116)|sh_wb(dst,10,99) in 11 + (u & 0);
+
+effect(mmap)
+/// Writes ASCII literal "retention_days" (14 B) at dst.
+fn sh_rr_put_k_retdays(dst:int) -> int =
+  let u = sh_wb(dst,0,114)|sh_wb(dst,1,101)|sh_wb(dst,2,116)|sh_wb(dst,3,101)|sh_wb(dst,4,110)|sh_wb(dst,5,116)|sh_wb(dst,6,105)|sh_wb(dst,7,111)|sh_wb(dst,8,110)|sh_wb(dst,9,95)|sh_wb(dst,10,100)|sh_wb(dst,11,97)|sh_wb(dst,12,121)|sh_wb(dst,13,115) in 14 + (u & 0);
+
+effect(mmap)
+/// Writes ASCII literal "source" (6 B) at dst.
+fn sh_rr_put_k_source(dst:int) -> int =
+  let u = sh_wb(dst,0,115)|sh_wb(dst,1,111)|sh_wb(dst,2,117)|sh_wb(dst,3,114)|sh_wb(dst,4,99)|sh_wb(dst,5,101) in 6 + (u & 0);
+
+effect(mmap)
+/// Writes default capsules path "/var/lib/server-storage-gc/recovery/capsules" (44 B) + NUL.
+fn sh_rr_write_default_dir(dst:int) -> int =
+  let u1 = sh_wb(dst,0,47)|sh_wb(dst,1,118)|sh_wb(dst,2,97)|sh_wb(dst,3,114)|sh_wb(dst,4,47)|sh_wb(dst,5,108)|sh_wb(dst,6,105)|sh_wb(dst,7,98)|sh_wb(dst,8,47) in
+  let u2 = sh_wb(dst,9,115)|sh_wb(dst,10,101)|sh_wb(dst,11,114)|sh_wb(dst,12,118)|sh_wb(dst,13,101)|sh_wb(dst,14,114)|sh_wb(dst,15,45)|sh_wb(dst,16,115)|sh_wb(dst,17,116)|sh_wb(dst,18,111)|sh_wb(dst,19,114)|sh_wb(dst,20,97)|sh_wb(dst,21,103)|sh_wb(dst,22,101)|sh_wb(dst,23,45)|sh_wb(dst,24,103)|sh_wb(dst,25,99)|sh_wb(dst,26,47) in
+  let u3 = sh_wb(dst,27,114)|sh_wb(dst,28,101)|sh_wb(dst,29,99)|sh_wb(dst,30,111)|sh_wb(dst,31,118)|sh_wb(dst,32,101)|sh_wb(dst,33,114)|sh_wb(dst,34,121)|sh_wb(dst,35,47)|sh_wb(dst,36,99)|sh_wb(dst,37,97)|sh_wb(dst,38,112)|sh_wb(dst,39,115)|sh_wb(dst,40,117)|sh_wb(dst,41,108)|sh_wb(dst,42,101)|sh_wb(dst,43,115)|sh_wb(dst,44,0) in
+  44 + ((u1 | u2 | u3) & 0);
+
+effect(openat, read, close, mmap)
+/// Reads up to cap bytes of file path (NUL-terminated) into buf, returns bytes read or -1.
+fn sh_rr_read_file(path:int, buf:int, cap:int) -> int =
+  let fd = w27_subh_fx_open_ro(path) in
+  fd < 0 ? (0 - 1) : (
+    let n = w27_subh_fx_read(fd, buf, cap) in
+    let _cl = w27_subh_fx_close(fd) in
+    n < 0 ? (0 - 1) : n + (_cl & 0)
+  );
+
+effect(mmap)
+/// Builds "<dir>/<name>/<suffix>\0" in dst (bounded to 1535 B), returns len or -1.
+fn sh_rr_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int, sfx:int, slen:int) -> int =
+  dlen + 1 + nlen + 1 + slen >= 1535 ? (0 - 1) : (
+    let c1 = sh_rr_append_bytes(dst, 0, 1535, dir, dlen) in
+    let c2 = sh_rr_append_ch(dst, c1, 1535, 47) in
+    let c3 = sh_rr_append_bytes(dst, c2, 1535, name, nlen) in
+    let c4 = sh_rr_append_ch(dst, c3, 1535, 47) in
+    let c5 = sh_rr_append_bytes(dst, c4, 1535, sfx, slen) in
+    let _z = sh_wb(dst, c5, 0) in
+    c5 + (_z & 0)
+  );
+
+effect(mmap)
+/// Records an eligible capsule id into elig_buf (state+0 len, state+8 count).
+fn sh_rr_add_elig(mem:int, id:int, idlen:int) -> int =
+  let st = mem + 946464 in
+  let eb = mem + 880928 in
+  let elen = sh_get(st, 0) in
+  let ecnt = sh_get(st, 8) in
+  let c1 = ecnt > 0 ? sh_rr_append_ch(eb, elen, 32700, 44) : elen in
+  let c2 = sh_rr_append_json_str(eb, c1, 32700, id, idlen) in
+  let _a = sh_set(st, 0, c2) in
+  let _b = sh_set(st, 8, ecnt + 1) in
+  (_a | _b) & 0;
+
+effect(mmap)
+/// Records a blocked capsule id with reason "source-absent-without-deletion-audit".
+fn sh_rr_add_blocked(mem:int, id:int, idlen:int) -> int =
+  let st = mem + 946464 in
+  let bb = mem + 913696 in
+  let blen = sh_get(st, 16) in
+  let bcnt = sh_get(st, 24) in
+  let c1 = bcnt > 0 ? sh_rr_append_ch(bb, blen, 32700, 44) : blen in
+  let p1 = mem + 946528 in
+  let _u1 = sh_rr_lit_cid(p1) in
+  let c2 = sh_rr_append_bytes(bb, c1, 32700, p1, 14) in
+  let c3 = sh_rr_append_json_str(bb, c2, 32700, id, idlen) in
+  let _u2 = sh_rr_lit_rsn(p1) in
+  let c4 = sh_rr_append_bytes(bb, c3, 32700, p1, 49) in
+  let _a = sh_set(st, 16, c4) in
+  let _b = sh_set(st, 24, bcnt + 1) in
+  (_a | _b | _u1 | _u2) & 0;
+
+effect(openat, read, close, mmap)
+/// Evaluates a single capsule directory entry against retention rules (read-only).
+fn sh_rr_eval_entry(mem:int, dlen:int, name:int, nlen:int) -> int =
+  let dir = mem + 868352 in
+  let p2 = mem + 869376 in
+  let sbuf = mem + 870912 in
+  let mbuf = mem + 871168 in
+  let srcbuf = mem + 879360 in
+  let vbuf = mem + 880384 in
+  let kbuf = mem + 880512 in
+  let statbuf = mem + 880640 in
+  let st = mem + 946464 in
+  let now_sec = sh_get(st, 32) in
+  let _slk = sh_rr_lit_status(kbuf) in
+  let sl = sh_rr_join_path(p2, dir, dlen, name, nlen, kbuf, _slk) in
+  sl < 0 ? 0 : (
+    let sn = sh_rr_read_file(p2, sbuf, 127) in
+    (sn <= 0 || sh_rr_status_ok(sbuf, sn) == 0) ? 0 : (
+      let _mlk = sh_rr_lit_manifest(kbuf) in
+      let ml = sh_rr_join_path(p2, dir, dlen, name, nlen, kbuf, _mlk) in
+      ml < 0 ? 0 : (
+        let mn = sh_rr_read_file(p2, mbuf, 8191) in
+        mn <= 0 ? 0 : (
+          let kl1 = sh_rr_put_k_backend(kbuf) in
+          let bl = sh_rr_json_get_str(mbuf, mn, kbuf, kl1, vbuf, 64) in
+          (bl <= 0 || sh_rr_is_github(vbuf, bl) == 0) ? 0 : (
+            let kl2 = sh_rr_put_k_created(kbuf) in
+            let cl = sh_rr_json_get_str(mbuf, mn, kbuf, kl2, vbuf, 64) in
+            let created = cl > 0 ? sh_rr_parse_iso_utc(vbuf, cl) : (0 - 1) in
+            let kl3 = sh_rr_put_k_retdays(kbuf) in
+            let rdays = sh_rr_json_get_int(mbuf, mn, kbuf, kl3) in
+            (created < 0 || rdays < 0) ? 0 : (
+              let expires = created + rdays * 86400 in
+              now_sec < expires ? 0 : (
+                let kl4 = sh_rr_put_k_source(kbuf) in
+                let srcl = sh_rr_json_get_str(mbuf, mn, kbuf, kl4, srcbuf, 1020) in
+                let src_ok = (srcl > 0 && sh_cb(srcbuf, 0) == 47) ? 1 : 0 in
+                let _z = src_ok == 1 ? sh_wb(srcbuf, srcl, 0) : sh_wb(srcbuf, 0, 0) in
+                let lr = src_ok == 1 ? sys_lstat(srcbuf + (_z & 0), statbuf) : (0 - 1) in
+                lr == 0 ? sh_rr_add_elig(mem, name, nlen) : sh_rr_add_blocked(mem, name, nlen)
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap)
+fn sh_rr_cstr_step(i:int, k:int, p:int, cap:int) -> int =
+  (i >= cap || sh_cb(p, i) == 0) ? i : i + 1;
+
+effect(mmap)
+/// Returns NUL-terminated length of C string at p, capped at cap.
+fn sh_rr_cstr_len(p:int, cap:int) -> int =
+  iterate(sh_rr_cstr_step, cap + 1, 0, p, cap);
+
+effect(openat, read, close, mmap)
+fn sh_rr_dent_step(pos:int, k:int, mem:int, dlen:int, dents:int, nr:int) -> int =
+  pos + 19 > nr ? nr : (
+    let reclen = sh_cb(dents, pos + 16) | (sh_cb(dents, pos + 17) << 8) in
+    (reclen < 19 || pos + reclen > nr) ? nr : (
+      let np = dents + pos + 19 in
+      let nlen = sh_rr_cstr_len(np, reclen - 19) in
+      let skip = (nlen == 0 || (nlen == 1 && sh_cb(np, 0) == 46) || (nlen == 2 && sh_cb(np, 0) == 46 && sh_cb(np, 1) == 46)) ? 1 : 0 in
+      let _ev = skip == 0 ? sh_rr_eval_entry(mem, dlen, np, nlen) : 0 in
+      pos + reclen + (_ev & 0)
+    )
+  );
+
+effect(openat, read, close, mmap)
+fn sh_rr_batch_step(done:int, k:int, mem:int, fd:int, dlen:int) -> int =
+  done == 1 ? 1 : (
+    let dents = mem + 851968 in
+    let nr = sys_getdents64(fd, dents, 16384) in
+    nr <= 0 ? 1 : (
+      let _p = iterate(sh_rr_dent_step, 512, 0, mem, dlen, dents, nr) in
+      (_p & 0)
+    )
+  );
+
+effect(openat, read, write, close, mmap)
+/// Runs read-only recovery retention dry-run scan over <dir> (default /var/lib/server-storage-gc/recovery/capsules).
+fn sh_rr_scan_dir(mem:int, dlen:int) -> int =
+  let dir = mem + 868352 in
+  let tv = mem + 880896 in
+  let st = mem + 946464 in
+  let out = mem + 946528 in
+  let _z0 = sh_set(st, 0, 0) | sh_set(st, 8, 0) | sh_set(st, 16, 0) | sh_set(st, 24, 0) in
+  let _ct = sys_clock_gettime(0, tv) in
+  let now_sec = sh_get(tv, 0) in
+  let _z1 = sh_set(st, 32, now_sec) in
+  let fd = w27_subh_fx_open_ro(dir) in
+  fd < 0 ? (
+    let u = sys_write(2, "ERR recovery-retention: cannot open capsules directory\n", 55) in
+    75 + ((u + _z0 + _ct + _z1) & 0)
+  ) : (
+    let _b = iterate(sh_rr_batch_step, 256, 0, mem, fd, dlen) in
+    let _cl = w27_subh_fx_close(fd) in
+    let elen = sh_get(st, 0) in
+    let blen = sh_get(st, 16) in
+    let _hl = sh_rr_lit_hdr(mem + 871168) in
+    let o1 = sh_rr_append_bytes(out, 0, 65000, mem + 871168, _hl) in
+    let o2 = sh_rr_append_bytes(out, o1, 65000, mem + 880928, elen) in
+    let _ml = sh_rr_lit_mid(mem + 871168) in
+    let o3 = sh_rr_append_bytes(out, o2, 65000, mem + 871168, _ml) in
+    let o4 = sh_rr_append_bytes(out, o3, 65000, mem + 913696, blen) in
+    let _el = sh_rr_lit_end(mem + 871168) in
+    let o5 = sh_rr_append_bytes(out, o4, 65000, mem + 871168, _el) in
+    let uw = sys_write(1, out, o5) in
+    (_b + _cl + uw + _z0 + _ct + _z1) & 0
+  );
+
+effect(mmap)
+fn sh_rr_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
+  let bad = (acc >> 48) & 1 in
+  let idx = (acc >> 24) & 65535 in
+  let dlen = acc & 65535 in
+  (bad == 1 || idx >= argc) ? acc : (
+    let tmp = mem + 4096 in
+    let dir = mem + 868352 in
+    let al = sh_argv_copy(idx, tmp) in
+    sh_hc_is_dryrun_flag(tmp, al) == 1 ? (((idx + 1) << 24) | dlen) : (
+      sh_rr_is_check_dir_flag(tmp, al) == 1 ? (
+        idx + 1 >= argc ? ((1 << 48) | (idx << 24) | dlen) : (
+          let pl = sh_argv_copy(idx + 1, dir) in
+          (pl <= 0 || pl >= 1020) ? ((1 << 48) | (idx << 24) | dlen) : (
+            let _z = sh_wb(dir, pl, 0) in
+            ((idx + 2) << 24) | (pl + (_z & 0))
+          )
+        )
+      ) : ((1 << 48) | (idx << 24) | dlen)
+    )
+  );
+
+effect(openat, read, write, close, mmap)
+/// Parses --recovery-retention [--dry-run] [--check-dir <dir>] strictly (fail-closed rc=64).
+fn sh_rr_cli(mem:int, argc:int) -> int =
+  let dir = mem + 868352 in
+  let dlen0 = sh_rr_write_default_dir(dir) in
+  let acc = iterate(sh_rr_cli_step, 16, (2 << 24) | dlen0, mem, argc) in
+  (((acc >> 48) & 1) == 1 || ((acc >> 24) & 65535) < argc) ? sh_rr_bad_args() : sh_rr_scan_dir(mem, acc & 65535);
+
+effect(mmap, write)
+/// Runs 6 offline self-tests for ISO-8601 UTC parsing, JSON extraction, status allowlist, expiry math, and CLI flags.
+fn sh_rr_selftest(mem:int) -> int =
+  let b = mem + 871168 in
+  let k = mem + 880512 in
+  let v = mem + 880384 in
+  let _u1 = sh_rr_lit_t1(b) in
+  let t1 = sh_rr_parse_iso_utc(b, 20) in
+  let _u2 = sh_rr_lit_t2(b) in
+  let t2 = sh_rr_parse_iso_utc(b, 20) in
+  let c1 = (t1 == 1577836800 && t2 == 1798329600) ? 1 : 0 in
+  let _u3 = sh_rr_lit_m1(b) in
+  let kl1 = sh_rr_put_k_backend(k) in
+  let bl = sh_rr_json_get_str(b, 96, k, kl1, v, 64) in
+  let c2 = (bl == 6 && sh_rr_is_github(v, bl) == 1) ? 1 : 0 in
+  let kl3 = sh_rr_put_k_retdays(k) in
+  let rd = sh_rr_json_get_int(b, 96, k, kl3) in
+  let c3 = (rd == 30 && t2 >= t1 + rd * 86400 && t1 < t1 + rd * 86400) ? 1 : 0 in
+  let _u4 = sh_rr_lit_st_ok(b) in
+  let _u5 = sh_rr_lit_st_bad(v) in
+  let c4 = (sh_rr_status_ok(b, 16) == 1 && sh_rr_status_ok(v, 8) == 0) ? 1 : 0 in
+  let _u6 = sh_rr_lit_f1(b) in
+  let c5 = (sh_rr_is_flag(b, 20) == 1 && sh_rr_is_flag(b, 21) == 0) ? 1 : 0 in
+  let _u7 = sh_rr_lit_f2(b) in
+  let c6 = (sh_rr_is_selftest_flag(b, 29) == 1 && sh_rr_is_selftest_flag(b, 30) == 0) ? 1 : 0 in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
+  ok == 1 ? (let uw = sys_write(1, "GS_RECOVERY_RETENTION_SELFTEST=PASS cases=6/6\n", 46) in uw & 0) :
+            (let uw = sys_write(2, "GS_RECOVERY_RETENTION_SELFTEST=FAIL\n", 36) in 2 + (uw & 0));
+
 effect(write)
 fn sh_emit_usage(fd:int, rc:int) -> int =
-  let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]\n", 170) in
+  let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]\n", 257) in
   rc + (u & 0);
 
 effect(openat, read, write, close, mmap)
@@ -454,6 +1037,8 @@ fn main() -> int =
     sh_is_help_arg(mem, alen) == 1 ? sh_emit_usage(1, 0) :
     sh_is_selftest_arg(mem, alen) == 1 ? (argc == 2 ? sh_selftest(mem) : sh_emit_invalid_args()) :
     sh_hc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_hc_selftest(mem) : sh_emit_invalid_args()) :
+    sh_rr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_rr_selftest(mem) : sh_rr_bad_args()) :
+    sh_rr_is_flag(mem, alen) == 1 ? sh_rr_cli(mem, argc) :
     sh_hc_is_hc_flag(mem, alen) == 1 ? (
       argc == 2 ? sh_hc_live(mem) : (
         argc == 3 ? (
