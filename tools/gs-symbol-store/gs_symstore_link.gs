@@ -294,14 +294,14 @@ effect(mmap)
 fn ssl_sha_hex_step(b:int, i:int) -> int =
   let dst = buf_u64(b, 912) in
   let v = bslice_get_u32_le(b, 512 + i * 4) in
-  let z = buf_set_byte(b, dst + i * 8,     hex_ch((v >> 28) & 15)) +
-          buf_set_byte(b, dst + i * 8 + 1, hex_ch((v >> 24) & 15)) +
-          buf_set_byte(b, dst + i * 8 + 2, hex_ch((v >> 20) & 15)) +
-          buf_set_byte(b, dst + i * 8 + 3, hex_ch((v >> 16) & 15)) +
-          buf_set_byte(b, dst + i * 8 + 4, hex_ch((v >> 12) & 15)) +
-          buf_set_byte(b, dst + i * 8 + 5, hex_ch((v >> 8) & 15)) +
-          buf_set_byte(b, dst + i * 8 + 6, hex_ch((v >> 4) & 15)) +
-          buf_set_byte(b, dst + i * 8 + 7, hex_ch(v & 15)) in
+  let z = buf_set_byte(b, dst + i * 8,     bslice_hex_dig_lc((v >> 28) & 15)) +
+          buf_set_byte(b, dst + i * 8 + 1, bslice_hex_dig_lc((v >> 24) & 15)) +
+          buf_set_byte(b, dst + i * 8 + 2, bslice_hex_dig_lc((v >> 20) & 15)) +
+          buf_set_byte(b, dst + i * 8 + 3, bslice_hex_dig_lc((v >> 16) & 15)) +
+          buf_set_byte(b, dst + i * 8 + 4, bslice_hex_dig_lc((v >> 12) & 15)) +
+          buf_set_byte(b, dst + i * 8 + 5, bslice_hex_dig_lc((v >> 8) & 15)) +
+          buf_set_byte(b, dst + i * 8 + 6, bslice_hex_dig_lc((v >> 4) & 15)) +
+          buf_set_byte(b, dst + i * 8 + 7, bslice_hex_dig_lc(v & 15)) in
   b + (z & 0);
 
 effect(mmap)

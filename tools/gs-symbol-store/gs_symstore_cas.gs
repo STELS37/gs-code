@@ -1,6 +1,5 @@
-import "gs_symstore_cas_common.gs";
-
 import "std/slice.gs"
+import "gs_symstore_cas_common.gs";
 
 // gs_symstore_cas.gs — unified pure-GS zero-libc content-addressed symbol store.
 
@@ -398,14 +397,14 @@ effect(mmap) fn sha_tail_copy(b:int, i:int) -> int =
 
 /// Encode a 32-bit word into eight lowercase ASCII hex bytes.
 effect(mmap) fn hex_u64_w32(w:int) -> int =
-  hex_ch((w >> 28) & 15) |
-  (hex_ch((w >> 24) & 15) << 8) |
-  (hex_ch((w >> 20) & 15) << 16) |
-  (hex_ch((w >> 16) & 15) << 24) |
-  (hex_ch((w >> 12) & 15) << 32) |
-  (hex_ch((w >> 8) & 15) << 40) |
-  (hex_ch((w >> 4) & 15) << 48) |
-  (hex_ch(w & 15) << 56);
+  bslice_hex_dig_lc((w >> 28) & 15) |
+  (bslice_hex_dig_lc((w >> 24) & 15) << 8) |
+  (bslice_hex_dig_lc((w >> 20) & 15) << 16) |
+  (bslice_hex_dig_lc((w >> 16) & 15) << 24) |
+  (bslice_hex_dig_lc((w >> 12) & 15) << 32) |
+  (bslice_hex_dig_lc((w >> 8) & 15) << 40) |
+  (bslice_hex_dig_lc((w >> 4) & 15) << 48) |
+  (bslice_hex_dig_lc(w & 15) << 56);
 
 /// Emit SHA-256 digest state as 64 lowercase hex characters.
 effect(mmap) fn sha_emit_hex(b:int, i:int) -> int =
@@ -484,20 +483,20 @@ effect(mmap) fn ssca_hex_encode32_step(b:int, i:int) -> int =
   let src = buf_u64(b, 88) in
   let dst = buf_u64(b, 96) in
   let v = buf_byte(b, src + i) in
-  let z = buf_set_byte(b, dst + i * 2, hex_ch((v >> 4) & 15)) +
-          buf_set_byte(b, dst + i * 2 + 1, hex_ch(v & 15)) in
+  let z = buf_set_byte(b, dst + i * 2, bslice_hex_dig_lc((v >> 4) & 15)) +
+          buf_set_byte(b, dst + i * 2 + 1, bslice_hex_dig_lc(v & 15)) in
   b + (z & 0);
 
 /// Encode four bytes from a big-endian word into eight hex digits.
 effect(mmap) fn hex_u64_be4(q:int) -> int =
-  hex_ch((q >> 4) & 15) |
-  (hex_ch(q & 15) << 8) |
-  (hex_ch((q >> 12) & 15) << 16) |
-  (hex_ch((q >> 8) & 15) << 24) |
-  (hex_ch((q >> 20) & 15) << 32) |
-  (hex_ch((q >> 16) & 15) << 40) |
-  (hex_ch((q >> 28) & 15) << 48) |
-  (hex_ch((q >> 24) & 15) << 56);
+  bslice_hex_dig_lc((q >> 4) & 15) |
+  (bslice_hex_dig_lc(q & 15) << 8) |
+  (bslice_hex_dig_lc((q >> 12) & 15) << 16) |
+  (bslice_hex_dig_lc((q >> 8) & 15) << 24) |
+  (bslice_hex_dig_lc((q >> 20) & 15) << 32) |
+  (bslice_hex_dig_lc((q >> 16) & 15) << 40) |
+  (bslice_hex_dig_lc((q >> 28) & 15) << 48) |
+  (bslice_hex_dig_lc((q >> 24) & 15) << 56);
 
 /// Hex-encode a 32-byte raw digest into 64 ASCII characters.
 effect(mmap) fn ssca_hex_encode32(b:int, src_raw:int, dst_hex:int) -> int =

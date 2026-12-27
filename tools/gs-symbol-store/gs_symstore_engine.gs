@@ -374,8 +374,8 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn build_sha
   let p11 = buf_byte_app(b, dst, p10, 114) in
   let p12 = buf_byte_app(b, dst, p11, 100) in
   let p13 = buf_byte_app(b, dst, p12, 45) in
-  let p14 = buf_byte_app(b, dst, p13, hex_ch((sid >> 4) & 15)) in
-  let p15 = buf_byte_app(b, dst, p14, hex_ch(sid & 15)) in
+  let p14 = buf_byte_app(b, dst, p13, bslice_hex_dig_lc((sid >> 4) & 15)) in
+  let p15 = buf_byte_app(b, dst, p14, bslice_hex_dig_lc(sid & 15)) in
   (let _w = buf_set_byte(b, dst + p15, 0) in p15);
 
 /// Perform build refs main path (effect: mmap, openat, read, write, close, rename, mkdir, exit_group).

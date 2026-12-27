@@ -44,8 +44,6 @@ fn sha_ext_w4(b:int, g:int) -> int =
   let r3 = (w15_2 + s0_3 + buf_u64(b, wo - 32) + s1_3) & 4294967295 in
   let z = buf_set_u64(b, wo, r0) + buf_set_u64(b, wo + 8, r1) + buf_set_u64(b, wo + 16, r2) + buf_set_u64(b, wo + 24, r3) in
   b + (z & 0);
-/// Converts a 4-bit nibble v (0..15) to its lowercase ASCII hex byte.
-fn hex_ch(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 /// Appends len bytes from src offset into dst buffer up to cap.
 fn buf_app_bytes(b:int, dst:int, pos:int, src:int, len:int, cap:int) -> int =
   let n = pos + len > cap ? (cap - pos) : len in

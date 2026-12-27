@@ -445,14 +445,14 @@ effect(mmap) fn ssc18_sha_emit_hex(b:int, i:int) -> int =
   let w = buf_u64(b, 256 + i * 8) in
   let p = 1664 + i * 8 in
   let v =
-    hex_ch((w >> 28) & 15) |
-    (hex_ch((w >> 24) & 15) << 8) |
-    (hex_ch((w >> 20) & 15) << 16) |
-    (hex_ch((w >> 16) & 15) << 24) |
-    (hex_ch((w >> 12) & 15) << 32) |
-    (hex_ch((w >> 8) & 15) << 40) |
-    (hex_ch((w >> 4) & 15) << 48) |
-    (hex_ch(w & 15) << 56) in
+    bslice_hex_dig_lc((w >> 28) & 15) |
+    (bslice_hex_dig_lc((w >> 24) & 15) << 8) |
+    (bslice_hex_dig_lc((w >> 20) & 15) << 16) |
+    (bslice_hex_dig_lc((w >> 16) & 15) << 24) |
+    (bslice_hex_dig_lc((w >> 12) & 15) << 32) |
+    (bslice_hex_dig_lc((w >> 8) & 15) << 40) |
+    (bslice_hex_dig_lc((w >> 4) & 15) << 48) |
+    (bslice_hex_dig_lc(w & 15) << 56) in
   let z = buf_set_u64(b, p, v) in
   b;
 

@@ -248,7 +248,7 @@ fn sso_sha_hex_step(b:int, i:int) -> int =
   let w = bslice_get_u32_le(b, 256 + ((i >> 3) << 2)) in
   let sh = (7 - (i & 7)) << 2 in
   let nib = (w >> sh) & 15 in
-  let z = buf_set_byte(b, buf_u64(b, 688) + i, hex_ch(nib)) in
+  let z = buf_set_byte(b, buf_u64(b, 688) + i, bslice_hex_dig_lc(nib)) in
   b + (z & 0);
 
 effect(mmap)

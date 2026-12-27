@@ -165,7 +165,7 @@ fn is_hex_byte(c:int) -> int =
 /// Format one nibble of 64-bit integer as lowercase hex.
 effect(mmap) fn w28_land_fmt_hex16_step(st:int, i:int, off:int, v:int) -> int =
   let sh = (15 - i) << 2 in
-  let z = buf_set_byte(st, off + i, hex_ch((v >> sh) & 15)) in
+  let z = buf_set_byte(st, off + i, bslice_hex_dig_lc((v >> sh) & 15)) in
   st + (z & 0);
 
 /// Format 64-bit integer as 16-character lowercase hex string.

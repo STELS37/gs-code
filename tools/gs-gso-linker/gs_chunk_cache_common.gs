@@ -113,10 +113,6 @@ fn sha_block_step(b:int, blk:int) -> int =
   let b4 = iterate(sha_round, 64, b3) in
   iterate(gccm_sha_add_h, 8, b4);
 
-/// Hex char (v) -> int.
-effect(mmap)
-/// gs_chunk_cache_common: hex char (v) -> int.
-fn hex_char(v:int) -> int = v < 10 ? (48 + v) : (87 + v);
 
 /// SHA emit step (b, i) -> int.
 effect(mmap)
@@ -130,10 +126,10 @@ fn sha_emit_step(b:int, i:int) -> int =
   let _r =
     sb(b, 1024 + i * 4 + 0, b0) + sb(b, 1024 + i * 4 + 1, b1) +
     sb(b, 1024 + i * 4 + 2, b2) + sb(b, 1024 + i * 4 + 3, b3) +
-    sb(b, 1056 + i * 8 + 0, hex_char(b0 >> 4)) + sb(b, 1056 + i * 8 + 1, hex_char(b0 & 15)) +
-    sb(b, 1056 + i * 8 + 2, hex_char(b1 >> 4)) + sb(b, 1056 + i * 8 + 3, hex_char(b1 & 15)) +
-    sb(b, 1056 + i * 8 + 4, hex_char(b2 >> 4)) + sb(b, 1056 + i * 8 + 5, hex_char(b2 & 15)) +
-    sb(b, 1056 + i * 8 + 6, hex_char(b3 >> 4)) + sb(b, 1056 + i * 8 + 7, hex_char(b3 & 15)) in
+    sb(b, 1056 + i * 8 + 0, bslice_hex_dig_lc(b0 >> 4)) + sb(b, 1056 + i * 8 + 1, bslice_hex_dig_lc(b0 & 15)) +
+    sb(b, 1056 + i * 8 + 2, bslice_hex_dig_lc(b1 >> 4)) + sb(b, 1056 + i * 8 + 3, bslice_hex_dig_lc(b1 & 15)) +
+    sb(b, 1056 + i * 8 + 4, bslice_hex_dig_lc(b2 >> 4)) + sb(b, 1056 + i * 8 + 5, bslice_hex_dig_lc(b2 & 15)) +
+    sb(b, 1056 + i * 8 + 6, bslice_hex_dig_lc(b3 >> 4)) + sb(b, 1056 + i * 8 + 7, bslice_hex_dig_lc(b3 & 15)) in
   _r != 999999999 ? b : b;
 
 /// Copy argv step (b, i) -> int.
