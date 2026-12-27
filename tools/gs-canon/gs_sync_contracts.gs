@@ -285,9 +285,7 @@ effect(mmap) fn sc_init_lits(b:int) -> int =
 effect(mmap) fn sc_count_imports_step(acc:int, i:int, b:int) -> int =
   let base = sc_get(b, 5184) in
   let p = base + i in
-  (sc_u8(b, p) == 10 && sc_u8(b, p + 1) == 105 && sc_u8(b, p + 2) == 109 &&
-   sc_u8(b, p + 3) == 112 && sc_u8(b, p + 4) == 111 && sc_u8(b, p + 5) == 114 &&
-   sc_u8(b, p + 6) == 116 && sc_u8(b, p + 7) == 32) ? (acc + 1) : acc;
+  (buf_u64(b, p) == 2338619929465284874) ? (acc + 1) : acc;
 
 /// gs_sync_contracts: sc count imports [effect(mmap)] (b, src_off, slen) -> int =.
 effect(mmap) fn sc_count_imports(b:int, src_off:int, slen:int) -> int =
@@ -565,9 +563,7 @@ fn sc_run_mode(b:int, is_fix:int, pass_path:int, chk_path:int) -> int =
 
 /// gs_sync_contracts: sc is selftest [effect(mmap)] (a) -> int =.
 effect(mmap) fn sc_is_selftest(a:int) -> int =
-  (sc_u8(a, 0) == 45 && sc_u8(a, 1) == 45 && sc_u8(a, 2) == 115 && sc_u8(a, 3) == 101 &&
-   sc_u8(a, 4) == 108 && sc_u8(a, 5) == 102 && sc_u8(a, 6) == 116 && sc_u8(a, 7) == 101 &&
-   sc_u8(a, 8) == 115 && sc_u8(a, 9) == 116 && sc_u8(a, 10) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 7310580710873705773 && buf_u64(a, 3) == 32777976880196709) ? 1 : 0;
 
 /// gs_sync_contracts: sc is fix [effect(mmap)] (a) -> int =.
 effect(mmap) fn sc_is_fix(a:int) -> int =
@@ -576,8 +572,7 @@ effect(mmap) fn sc_is_fix(a:int) -> int =
 
 /// gs_sync_contracts: sc is check [effect(mmap)] (a) -> int =.
 effect(mmap) fn sc_is_check(a:int) -> int =
-  (sc_u8(a, 0) == 45 && sc_u8(a, 1) == 45 && sc_u8(a, 2) == 99 && sc_u8(a, 3) == 104 &&
-   sc_u8(a, 4) == 101 && sc_u8(a, 5) == 99 && sc_u8(a, 6) == 107 && sc_u8(a, 7) == 0) ? 1 : 0;
+  (buf_u64(a, 0) == 30227109702217005) ? 1 : 0;
 
 effect(mmap, fs_ro, fs_rw, read, write)
 /// gs_sync_contracts: sc run (b) -> int =.

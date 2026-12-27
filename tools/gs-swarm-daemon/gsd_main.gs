@@ -69,9 +69,7 @@ effect(mmap) fn gp_copy_z(dst:int, src:int, off:int, len:int, tctx:int) -> int =
 
 /// Checks whether a CLI token matches the --socket flag.
 effect(mmap) fn gp_eq_socket(b:int, off:int, len:int) -> int =
-  (len == 8 && buf_byte(b,off)==45 && buf_byte(b,off+1)==45 && buf_byte(b,off+2)==115 &&
-   buf_byte(b,off+3)==111 && buf_byte(b,off+4)==99 && buf_byte(b,off+5)==107 &&
-   buf_byte(b,off+6)==101 && buf_byte(b,off+7)==116) ? 1 : 0;
+  (len == 8 && buf_u64(b, off) == 8387227955863170349) ? 1 : 0;
 
 /// Checks whether a CLI token matches the --wal flag.
 effect(mmap) fn gp_eq_wal(b:int, off:int, len:int) -> int =

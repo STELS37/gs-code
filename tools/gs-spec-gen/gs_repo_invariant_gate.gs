@@ -23,10 +23,7 @@ fn is_elf_ext(buf:int, s:int, e:int) -> int =
 /// Check whether slice buf[s..e) matches the SHA256SUMS filename.
 fn is_s256_name(buf:int, s:int, e:int) -> int =
   (e - s >= 10 &&
-   buf_byte(buf, e - 10) == 83 && buf_byte(buf, e - 9) == 72 && buf_byte(buf, e - 8) == 65 &&
-   buf_byte(buf, e - 7) == 50 && buf_byte(buf, e - 6) == 53 && buf_byte(buf, e - 5) == 54 &&
-   buf_byte(buf, e - 4) == 83 && buf_byte(buf, e - 3) == 85 && buf_byte(buf, e - 2) == 77 &&
-   buf_byte(buf, e - 1) == 83) ? 1 : 0;
+   buf_u64(buf, e - 10) == 6148317518395164755 && buf_u64(buf, e - 8) == 6002547694234841665) ? 1 : 0;
 
 // contains ".bak" (46,98,97,107)
 /// Iterative step helper for bak.

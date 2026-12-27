@@ -1332,9 +1332,7 @@ effect(mmap) fn ga_bc_path(p:int) -> int =
 
 /// Check if relpath[0..rlen) ends with ".gsbundle".
 effect(mmap) fn ga_is_gsbundle(p:int, n:int) -> int =
-  (n >= 10 && buf_byte(p, n - 9) == 46 && buf_byte(p, n - 8) == 103 && buf_byte(p, n - 7) == 115 &&
-   buf_byte(p, n - 6) == 98 && buf_byte(p, n - 5) == 117 && buf_byte(p, n - 4) == 110 &&
-   buf_byte(p, n - 3) == 100 && buf_byte(p, n - 2) == 108 && buf_byte(p, n - 1) == 101) ? 1 : 0;
+  (n >= 10 && buf_u64(p, n - 9) == 7810489104209241902 && buf_u64(p, n - 8) == 7308326720894038887) ? 1 : 0;
 
 /// Compute names_fp over all sorted .gs relpaths (independent of file mtimes).
 effect(mmap) fn ga_bc_names_fp_step(h:int, i:int, mem:int) -> int =

@@ -16,14 +16,7 @@ effect(mmap) fn gjr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 
 /// Matches literal "Runner.Listener/" (16 bytes) at buffer b offset o.
 effect(mmap) fn gjr_match_rl(b:int, o:int) -> int =
-  (gjr_ub(b, o) == 82 && gjr_ub(b, o + 1) == 117 &&
-   gjr_ub(b, o + 2) == 110 && gjr_ub(b, o + 3) == 110 &&
-   gjr_ub(b, o + 4) == 101 && gjr_ub(b, o + 5) == 114 &&
-   gjr_ub(b, o + 6) == 46 && gjr_ub(b, o + 7) == 76 &&
-   gjr_ub(b, o + 8) == 105 && gjr_ub(b, o + 9) == 115 &&
-   gjr_ub(b, o + 10) == 116 && gjr_ub(b, o + 11) == 101 &&
-   gjr_ub(b, o + 12) == 110 && gjr_ub(b, o + 13) == 101 &&
-   gjr_ub(b, o + 14) == 114 && gjr_ub(b, o + 15) == 47) ? 1 : 0;
+  (buf_u64(b, o) == 5489450775781209426 && buf_u64(b, o + 8) == 3418906591950566249) ? 1 : 0;
 
 /// Matches deprecated version "2.337.0" (7 bytes) at buffer b offset o.
 effect(mmap) fn gjr_match_v2337(b:int, o:int) -> int =

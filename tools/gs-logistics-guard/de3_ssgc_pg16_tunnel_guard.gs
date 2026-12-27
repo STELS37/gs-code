@@ -18,33 +18,11 @@ effect(mmap) fn pgt_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 
 /// Matches literal "25437:127.0.0.1:15437" (21 bytes) at buffer b offset o.
 effect(mmap) fn pgt_match_fwd(b:int, o:int) -> int =
-  (pgt_ub(b, o) == 50 && pgt_ub(b, o + 1) == 53 &&
-   pgt_ub(b, o + 2) == 52 && pgt_ub(b, o + 3) == 51 &&
-   pgt_ub(b, o + 4) == 55 && pgt_ub(b, o + 5) == 58 &&
-   pgt_ub(b, o + 6) == 49 && pgt_ub(b, o + 7) == 50 &&
-   pgt_ub(b, o + 8) == 55 && pgt_ub(b, o + 9) == 46 &&
-   pgt_ub(b, o + 10) == 48 && pgt_ub(b, o + 11) == 46 &&
-   pgt_ub(b, o + 12) == 48 && pgt_ub(b, o + 13) == 46 &&
-   pgt_ub(b, o + 14) == 49 && pgt_ub(b, o + 15) == 58 &&
-   pgt_ub(b, o + 16) == 49 && pgt_ub(b, o + 17) == 53 &&
-   pgt_ub(b, o + 18) == 52 && pgt_ub(b, o + 19) == 51 &&
-   pgt_ub(b, o + 20) == 55) ? 1 : 0;
+  (buf_u64(b, o) == 3616735984511890738 && buf_u64(b, o + 8) == 4193183512526859831 && buf_u64(b, o + 13) == 3977580298962088238) ? 1 : 0;
 
 /// Matches literal "StrictHostKeyChecking=yes" (25 bytes) at buffer b offset o.
 effect(mmap) fn pgt_match_shkc(b:int, o:int) -> int =
-  (pgt_ub(b, o) == 83 && pgt_ub(b, o + 1) == 116 &&
-   pgt_ub(b, o + 2) == 114 && pgt_ub(b, o + 3) == 105 &&
-   pgt_ub(b, o + 4) == 99 && pgt_ub(b, o + 5) == 116 &&
-   pgt_ub(b, o + 6) == 72 && pgt_ub(b, o + 7) == 111 &&
-   pgt_ub(b, o + 8) == 115 && pgt_ub(b, o + 9) == 116 &&
-   pgt_ub(b, o + 10) == 75 && pgt_ub(b, o + 11) == 101 &&
-   pgt_ub(b, o + 12) == 121 && pgt_ub(b, o + 13) == 67 &&
-   pgt_ub(b, o + 14) == 104 && pgt_ub(b, o + 15) == 101 &&
-   pgt_ub(b, o + 16) == 99 && pgt_ub(b, o + 17) == 107 &&
-   pgt_ub(b, o + 18) == 105 && pgt_ub(b, o + 19) == 110 &&
-   pgt_ub(b, o + 20) == 103 && pgt_ub(b, o + 21) == 61 &&
-   pgt_ub(b, o + 22) == 121 && pgt_ub(b, o + 23) == 101 &&
-   pgt_ub(b, o + 24) == 115) ? 1 : 0;
+  (buf_u64(b, o) == 8018787106852861011 && buf_u64(b, o + 8) == 7307164584078177395 && buf_u64(b, o + 16) == 7311942984456039267 && buf_u64(b, o + 17) == 8315185591644744043) ? 1 : 0;
 
 /// Single scan step for forward marker: -1=found, >=0=next offset.
 effect(mmap) fn pgt_fwd_step(acc:int, _k:int, b:int) -> int =

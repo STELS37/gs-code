@@ -31,14 +31,7 @@ effect(mmap) fn st_set(b:int, off:int, v:int) -> int =
 /// [gs_strip_surface] match pfx import (b, s, e) -> int [effect: mmap].
 effect(mmap) fn match_pfx_import(b:int, s:int, e:int) -> int =
   (e - s >= 8
-    && buf_byte(b, 4096 + s + 0) == 105
-    && buf_byte(b, 4096 + s + 1) == 109
-    && buf_byte(b, 4096 + s + 2) == 112
-    && buf_byte(b, 4096 + s + 3) == 111
-    && buf_byte(b, 4096 + s + 4) == 114
-    && buf_byte(b, 4096 + s + 5) == 116
-    && buf_byte(b, 4096 + s + 6) == 32
-    && buf_byte(b, 4096 + s + 7) == 34) ? 1 : 0;
+    && buf_u64(b, 4096+s) == 2459093431389023593) ? 1 : 0;
 
 /// [gs_strip_surface] match pfx node (b, s, e) -> int [effect: mmap].
 effect(mmap) fn match_pfx_node(b:int, s:int, e:int) -> int =
@@ -61,27 +54,12 @@ effect(mmap) fn match_pfx_enum(b:int, s:int, e:int) -> int =
 /// [gs_strip_surface] match pfx topology (b, s, e) -> int [effect: mmap].
 effect(mmap) fn match_pfx_topology(b:int, s:int, e:int) -> int =
   (e - s >= 9
-    && buf_byte(b, 4096 + s + 0) == 116
-    && buf_byte(b, 4096 + s + 1) == 111
-    && buf_byte(b, 4096 + s + 2) == 112
-    && buf_byte(b, 4096 + s + 3) == 111
-    && buf_byte(b, 4096 + s + 4) == 108
-    && buf_byte(b, 4096 + s + 5) == 111
-    && buf_byte(b, 4096 + s + 6) == 103
-    && buf_byte(b, 4096 + s + 7) == 121
-    && buf_byte(b, 4096 + s + 8) == 32) ? 1 : 0;
+    && buf_u64(b, 4096+s) == 8748083312707268468 && buf_u64(b, 4096+s + 1) == 2340015209653956719) ? 1 : 0;
 
 /// [gs_strip_surface] match pfx machine (b, s, e) -> int [effect: mmap].
 effect(mmap) fn match_pfx_machine(b:int, s:int, e:int) -> int =
   (e - s >= 8
-    && buf_byte(b, 4096 + s + 0) == 109
-    && buf_byte(b, 4096 + s + 1) == 97
-    && buf_byte(b, 4096 + s + 2) == 99
-    && buf_byte(b, 4096 + s + 3) == 104
-    && buf_byte(b, 4096 + s + 4) == 105
-    && buf_byte(b, 4096 + s + 5) == 110
-    && buf_byte(b, 4096 + s + 6) == 101
-    && buf_byte(b, 4096 + s + 7) == 32) ? 1 : 0;
+    && buf_u64(b, 4096+s) == 2334393380863435117) ? 1 : 0;
 
 /// [gs_strip_surface] match pfx law (b, s, e) -> int [effect: mmap].
 effect(mmap) fn match_pfx_law(b:int, s:int, e:int) -> int =

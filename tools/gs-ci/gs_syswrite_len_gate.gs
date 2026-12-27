@@ -18,9 +18,7 @@ effect(mmap) fn swl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255)
 /// Checks whether buffer slice at pos starts with sys_write( literal.
 effect(mmap) fn swl_match_sw(buf:int, pos:int, n:int) -> int =
   pos + 9 > n ? 0 :
-  (swl_ub(buf, pos) == 115 && swl_ub(buf, pos+1) == 121 && swl_ub(buf, pos+2) == 115 &&
-   swl_ub(buf, pos+3) == 95 && swl_ub(buf, pos+4) == 119 && swl_ub(buf, pos+5) == 114 &&
-   swl_ub(buf, pos+6) == 105 && swl_ub(buf, pos+7) == 116 && swl_ub(buf, pos+8) == 101) ? 1 : 0;
+  (buf_u64(buf, pos) == 8388361637982337395 && buf_u64(buf, pos + 1) == 7310584035479090041) ? 1 : 0;
 
 /// Skips consecutive ASCII whitespace bytes from current scan position.
 effect(mmap) fn swl_skip_ws(acc:int, _i:int, st:int) -> int =

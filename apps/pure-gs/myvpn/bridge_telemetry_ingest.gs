@@ -185,20 +185,10 @@ effect(mmap) fn bt_match_pat1_at(b:int, len:int, pos:int) -> int =
   let wb = pos == 0 ? 1 : (bt_is_word(buf_byte(b, pos - 1)) == 0 ? 1 : 0) in
   // Prefix "INFO silent update check: build " (32 bytes)
   (wb == 0 || pos + 32 + 1 + 11 > len) ? 0 :
-  (buf_byte(b, pos + 0) == 73 && buf_byte(b, pos + 1) == 78 && buf_byte(b, pos + 2) == 70 && buf_byte(b, pos + 3) == 79 &&
-   buf_byte(b, pos + 4) == 32 && buf_byte(b, pos + 5) == 115 && buf_byte(b, pos + 6) == 105 && buf_byte(b, pos + 7) == 108 &&
-   buf_byte(b, pos + 8) == 101 && buf_byte(b, pos + 9) == 110 && buf_byte(b, pos + 10) == 116 && buf_byte(b, pos + 11) == 32 &&
-   buf_byte(b, pos + 12) == 117 && buf_byte(b, pos + 13) == 112 && buf_byte(b, pos + 14) == 100 && buf_byte(b, pos + 15) == 97 &&
-   buf_byte(b, pos + 16) == 116 && buf_byte(b, pos + 17) == 101 && buf_byte(b, pos + 18) == 32 && buf_byte(b, pos + 19) == 99 &&
-   buf_byte(b, pos + 20) == 104 && buf_byte(b, pos + 21) == 101 && buf_byte(b, pos + 22) == 99 && buf_byte(b, pos + 23) == 107 &&
-   buf_byte(b, pos + 24) == 58 && buf_byte(b, pos + 25) == 32 && buf_byte(b, pos + 26) == 98 && buf_byte(b, pos + 27) == 117 &&
-   buf_byte(b, pos + 28) == 105 && buf_byte(b, pos + 29) == 108 && buf_byte(b, pos + 30) == 100 && buf_byte(b, pos + 31) == 32) ?
+  (buf_u64(b, pos) == 7811901611256991305 && buf_u64(b, pos + 8) == 7017857767708061285 && buf_u64(b, pos + 16) == 7738140083766715764 && buf_u64(b, pos + 24) == 2334109707081490490) ?
     // Suffix " is current" (11 bytes) at end of trimmed line
     let suf = len - 11 in
-    let suf_ok = (buf_byte(b, suf + 0) == 32 && buf_byte(b, suf + 1) == 105 && buf_byte(b, suf + 2) == 115 &&
-                  buf_byte(b, suf + 3) == 32 && buf_byte(b, suf + 4) == 99 && buf_byte(b, suf + 5) == 117 &&
-                  buf_byte(b, suf + 6) == 114 && buf_byte(b, suf + 7) == 114 && buf_byte(b, suf + 8) == 101 &&
-                  buf_byte(b, suf + 9) == 110 && buf_byte(b, suf + 10) == 116) ? 1 : 0 in
+    let suf_ok = (buf_u64(b, suf) == 8246782936275446048 && buf_u64(b, suf + 3) == 8389754698058785568) ? 1 : 0 in
     let dstart = pos + 32 in
     (suf_ok == 1 && suf > dstart && bt_is_digit(buf_byte(b, dstart)) == 1 && bt_is_digit(buf_byte(b, suf - 1)) == 1) ? 1 : 0
   : 0;
@@ -210,29 +200,10 @@ effect(mmap) fn bt_match_pat2_at(b:int, len:int, pos:int) -> int =
   // Prefix "INFO Diagnostics uploaded: kind=" (32 bytes)
   // Suffix " url=https://vpn.globalsystem.cc/client_logs/upload" (51 bytes)
   (wb == 0 || pos + 32 + 1 + 51 > len) ? 0 :
-  (buf_byte(b, pos + 0) == 73 && buf_byte(b, pos + 1) == 78 && buf_byte(b, pos + 2) == 70 && buf_byte(b, pos + 3) == 79 &&
-   buf_byte(b, pos + 4) == 32 && buf_byte(b, pos + 5) == 68 && buf_byte(b, pos + 6) == 105 && buf_byte(b, pos + 7) == 97 &&
-   buf_byte(b, pos + 8) == 103 && buf_byte(b, pos + 9) == 110 && buf_byte(b, pos + 10) == 111 && buf_byte(b, pos + 11) == 115 &&
-   buf_byte(b, pos + 12) == 116 && buf_byte(b, pos + 13) == 105 && buf_byte(b, pos + 14) == 99 && buf_byte(b, pos + 15) == 115 &&
-   buf_byte(b, pos + 16) == 32 && buf_byte(b, pos + 17) == 117 && buf_byte(b, pos + 18) == 112 && buf_byte(b, pos + 19) == 108 &&
-   buf_byte(b, pos + 20) == 111 && buf_byte(b, pos + 21) == 97 && buf_byte(b, pos + 22) == 100 && buf_byte(b, pos + 23) == 101 &&
-   buf_byte(b, pos + 24) == 100 && buf_byte(b, pos + 25) == 58 && buf_byte(b, pos + 26) == 32 && buf_byte(b, pos + 27) == 107 &&
-   buf_byte(b, pos + 28) == 105 && buf_byte(b, pos + 29) == 110 && buf_byte(b, pos + 30) == 100 && buf_byte(b, pos + 31) == 61) ?
+  (buf_u64(b, pos) == 7019216399793278537 && buf_u64(b, pos + 8) == 8314605285929872999 && buf_u64(b, pos + 16) == 7306071626690360608 && buf_u64(b, pos + 24) == 4423782133032565348) ?
     let suf = len - 51 in
     // Check suffix ends with "url=https://vpn.globalsystem.cc/client_logs/upload"
-    (buf_byte(b, suf + 0) == 32 && buf_byte(b, suf + 1) == 117 && buf_byte(b, suf + 2) == 114 && buf_byte(b, suf + 3) == 108 &&
-     buf_byte(b, suf + 4) == 61 && buf_byte(b, suf + 5) == 104 && buf_byte(b, suf + 6) == 116 && buf_byte(b, suf + 7) == 116 &&
-     buf_byte(b, suf + 8) == 112 && buf_byte(b, suf + 9) == 115 && buf_byte(b, suf + 10) == 58 && buf_byte(b, suf + 11) == 47 &&
-     buf_byte(b, suf + 12) == 47 && buf_byte(b, suf + 13) == 118 && buf_byte(b, suf + 14) == 112 && buf_byte(b, suf + 15) == 110 &&
-     buf_byte(b, suf + 16) == 46 && buf_byte(b, suf + 17) == 103 && buf_byte(b, suf + 18) == 108 && buf_byte(b, suf + 19) == 111 &&
-     buf_byte(b, suf + 20) == 98 && buf_byte(b, suf + 21) == 97 && buf_byte(b, suf + 22) == 108 && buf_byte(b, suf + 23) == 115 &&
-     buf_byte(b, suf + 24) == 121 && buf_byte(b, suf + 25) == 115 && buf_byte(b, suf + 26) == 116 && buf_byte(b, suf + 27) == 101 &&
-     buf_byte(b, suf + 28) == 109 && buf_byte(b, suf + 29) == 46 && buf_byte(b, suf + 30) == 99 && buf_byte(b, suf + 31) == 99 &&
-     buf_byte(b, suf + 32) == 47 && buf_byte(b, suf + 33) == 99 && buf_byte(b, suf + 34) == 108 && buf_byte(b, suf + 35) == 105 &&
-     buf_byte(b, suf + 36) == 101 && buf_byte(b, suf + 37) == 110 && buf_byte(b, suf + 38) == 116 && buf_byte(b, suf + 39) == 95 &&
-     buf_byte(b, suf + 40) == 108 && buf_byte(b, suf + 41) == 111 && buf_byte(b, suf + 42) == 103 && buf_byte(b, suf + 43) == 115 &&
-     buf_byte(b, suf + 44) == 47 && buf_byte(b, suf + 45) == 117 && buf_byte(b, suf + 46) == 112 && buf_byte(b, suf + 47) == 108 &&
-     buf_byte(b, suf + 48) == 111 && buf_byte(b, suf + 49) == 97 && buf_byte(b, suf + 50) == 100) ? 1 : 0
+    (buf_u64(b, suf) == 8391446618719810848 && buf_u64(b, suf + 8) == 7957990486591566704 && buf_u64(b, suf + 16) == 8317129687250528046 && buf_u64(b, suf + 24) == 7161618879837664121 && buf_u64(b, suf + 32) == 6878243912741053231 && buf_u64(b, suf + 40) == 7813874200147881836 && buf_u64(b, suf + 43) == 7233184988067606387) ? 1 : 0
   : 0;
 
 /// Advances the noise filter scan by one offset.

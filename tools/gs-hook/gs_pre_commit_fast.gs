@@ -36,10 +36,7 @@ effect(mmap) fn pc_ends4(b:int, e:int, a:int, c:int, d:int, f:int) -> int =
 /// Returns 1 if path slice [s, e) starts with 'bootstrap/'.
 effect(mmap) fn pc_starts_bootstrap(b:int, s:int, e:int) -> int =
   (e - s) >= 10 &&
-  pc_ub(b, s) == 98 && pc_ub(b, s + 1) == 111 && pc_ub(b, s + 2) == 111 &&
-  pc_ub(b, s + 3) == 116 && pc_ub(b, s + 4) == 115 && pc_ub(b, s + 5) == 116 &&
-  pc_ub(b, s + 6) == 114 && pc_ub(b, s + 7) == 97 && pc_ub(b, s + 8) == 112 &&
-  pc_ub(b, s + 9) == 47 ? 1 : 0;
+  buf_u64(b, s) == 7021802808247545698 && buf_u64(b, s + 2) == 3418339261382095983 ? 1 : 0;
 
 /// Returns 1 if path slice [s, e) starts with 'std/'.
 effect(mmap) fn pc_starts_std(b:int, s:int, e:int) -> int =
@@ -49,10 +46,7 @@ effect(mmap) fn pc_starts_std(b:int, s:int, e:int) -> int =
 /// Returns 1 if path slice [s, e) matches a SHA256SUMS manifest file.
 effect(mmap) fn pc_is_sha256sums(b:int, s:int, e:int) -> int =
   (e - s) >= 10 &&
-  pc_ub(b, e - 10) == 83 && pc_ub(b, e - 9) == 72 && pc_ub(b, e - 8) == 65 &&
-  pc_ub(b, e - 7) == 50 && pc_ub(b, e - 6) == 53 && pc_ub(b, e - 5) == 54 &&
-  pc_ub(b, e - 4) == 83 && pc_ub(b, e - 3) == 85 && pc_ub(b, e - 2) == 77 &&
-  pc_ub(b, e - 1) == 83 ? 1 : 0;
+  buf_u64(b, e - 10) == 6148317518395164755 && buf_u64(b, e - 8) == 6002547694234841665 ? 1 : 0;
 
 /// Returns 1 if path slice [s, e) is a std gate .gs file.
 effect(mmap) fn pc_is_std_gate_gs(b:int, s:int, e:int) -> int =

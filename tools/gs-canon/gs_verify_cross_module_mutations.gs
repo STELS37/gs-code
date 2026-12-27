@@ -20,11 +20,7 @@ effect(mmap) fn ub(p:int, o:int) -> int = buf_byte(p, o) & 255;
 /// [gs_verify_cross_module_mutations] match triad py (buf, i, len) -> int [effect: mmap].
 effect(mmap) fn match_triad_py(buf:int, i:int, len:int) -> int =
   (i + 19 > len) ? 0 :
-  (ub(buf, i + 0) == 118 && ub(buf, i + 1) == 101 && ub(buf, i + 2) == 114 && ub(buf, i + 3) == 105 &&
-   ub(buf, i + 4) == 102 && ub(buf, i + 5) == 121 && ub(buf, i + 6) == 45 && ub(buf, i + 7) == 101 &&
-   ub(buf, i + 8) == 50 && ub(buf, i + 9) == 101 && ub(buf, i + 10) == 45 && ub(buf, i + 11) == 116 &&
-   ub(buf, i + 12) == 114 && ub(buf, i + 13) == 105 && ub(buf, i + 14) == 97 && ub(buf, i + 15) == 100 &&
-   ub(buf, i + 16) == 46 && ub(buf, i + 17) == 112 && ub(buf, i + 18) == 121) ? 1 : 0;
+  (buf_u64(buf, i) == 7290616852545430902 && buf_u64(buf, i + 8) == 7233178416830047538 && buf_u64(buf, i + 11) == 8750545084646781556) ? 1 : 0;
 
 /// [gs_verify_cross_module_mutations] scan buf step (buf, base, len) -> int [effect: mmap].
 effect(mmap) fn scan_buf_step(buf:int, base:int, len:int) -> int =

@@ -784,17 +784,11 @@ effect(mmap) fn init_msg(b:int, off:int) -> int =
 
 /// Expected PK_ROOT (fb9a32a81bd1de242fe5406f7d3a6245) & R (67bbba8a343f131e5c7e0841b22ab903)
 effect(mmap) fn check_pk_root(b:int, off:int) -> int =
-  (sl_u8(b,off+0)==251 && sl_u8(b,off+1)==154 && sl_u8(b,off+2)==50 && sl_u8(b,off+3)==168 &&
-   sl_u8(b,off+4)==27  && sl_u8(b,off+5)==209 && sl_u8(b,off+6)==222 && sl_u8(b,off+7)==36 &&
-   sl_u8(b,off+8)==47  && sl_u8(b,off+9)==229 && sl_u8(b,off+10)==64 && sl_u8(b,off+11)==111 &&
-   sl_u8(b,off+12)==125 && sl_u8(b,off+13)==58 && sl_u8(b,off+14)==98 && sl_u8(b,off+15)==69) ? 1 : 0;
+  (buf_u64(b, off) == 2656790746911382267 && buf_u64(b, off + 8) == 4999622846746518831) ? 1 : 0;
 
 /// SLH-DSA gate helper `check_r` (check r) (b:int, off:int) -> int (effect(mmap)); calls sl_u8.
 effect(mmap) fn check_r(b:int, off:int) -> int =
-  (sl_u8(b,off+0)==103 && sl_u8(b,off+1)==187 && sl_u8(b,off+2)==186 && sl_u8(b,off+3)==138 &&
-   sl_u8(b,off+4)==52  && sl_u8(b,off+5)==63  && sl_u8(b,off+6)==19  && sl_u8(b,off+7)==30 &&
-   sl_u8(b,off+8)==92  && sl_u8(b,off+9)==126 && sl_u8(b,off+10)==8  && sl_u8(b,off+11)==65 &&
-   sl_u8(b,off+12)==178 && sl_u8(b,off+13)==42 && sl_u8(b,off+14)==185 && sl_u8(b,off+15)==3) ? 1 : 0;
+  (buf_u64(b, off) == 2167145340593683303 && buf_u64(b, off + 8) == 268292597888876124) ? 1 : 0;
 
 /// SLH-DSA gate helper `sl_e4` (sl e4) (b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int (effect(mmap)); calls sl_sb.
 effect(mmap) fn sl_e4(b:int, o:int, c0:int, c1:int, c2:int, c3:int) -> int =
