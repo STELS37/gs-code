@@ -21,9 +21,9 @@ effect(mmap)
 
 effect(mmap)
 fn ssl_scmp_step(b:int, i:int) -> int =
-  let a = bslice_get_u64_le(b, 1944) in
-  let bb = bslice_get_u64_le(b, 1952) in
-  let done = bslice_get_u64_le(b, 1960) in
+  let a = buf_u64(b, 1944) in
+  let bb = buf_u64(b, 1952) in
+  let done = buf_u64(b, 1960) in
   done != 0 ? b :
   (let ca = buf_byte(b, a + i) & 255 in
    let cb = buf_byte(b, bb + i) & 255 in
@@ -34,7 +34,7 @@ effect(mmap)
 fn ssl_scmp_at(b:int, a:int, bb:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 1944, a) + bslice_put_u64_le(b, 1952, bb) + bslice_put_u64_le(b, 1960, 0) + bslice_put_u64_le(b, 1968, 0) in
   let b1 = iterate(ssl_scmp_step, cap, b + (z & 0)) in
-  bslice_get_u64_le(b1, 1968);
+  buf_u64(b1, 1968);
 
 /// Compare n bytes at b+a and b+bb via std/slice.gs:bslice_cmp_n (returns 1 if equal).
 effect(mmap)
@@ -46,7 +46,7 @@ effect(mmap)
 effect(mmap)
 effect(mmap)
 fn ssl_buf_i64_rev(b:int, i:int) -> int =
-  let v = bslice_get_u64_le(b, 1976) in
+  let v = buf_u64(b, 1976) in
   v == 0 ? b :
   (let d = v % 10 in
    let nv = v / 10 in
@@ -55,9 +55,9 @@ fn ssl_buf_i64_rev(b:int, i:int) -> int =
 
 effect(mmap)
 fn ssl_buf_i64_emit(b:int, i:int) -> int =
-  let dst = bslice_get_u64_le(b, 1944) in
-  let pos = bslice_get_u64_le(b, 1952) in
-  let cnt = bslice_get_u64_le(b, 1984) in
+  let dst = buf_u64(b, 1944) in
+  let pos = buf_u64(b, 1952) in
+  let cnt = buf_u64(b, 1984) in
   let z = buf_set_byte(b, dst + pos + i, buf_byte(b, 1992 + (cnt - 1 - i)) & 255) in
   b + (z & 0);
 
@@ -68,7 +68,7 @@ fn ssl_buf_app_i64(b:int, dst:int, pos:int, val:int) -> int =
    let av = val < 0 ? (0 - val) : val in
    let z = bslice_put_u64_le(b, 1944, dst) + bslice_put_u64_le(b, 1952, p0) + bslice_put_u64_le(b, 1976, av) + bslice_put_u64_le(b, 1984, 0) in
    let b1 = iterate(ssl_buf_i64_rev, 20, b + (z & 0)) in
-   let cnt = bslice_get_u64_le(b1, 1984) in
+   let cnt = buf_u64(b1, 1984) in
    let b2 = iterate(ssl_buf_i64_emit, cnt, b1) in
    let z2 = buf_set_byte(b2, dst + p0 + cnt, 0) in
    p0 + cnt + (z2 & 0));
@@ -76,11 +76,11 @@ fn ssl_buf_app_i64(b:int, dst:int, pos:int, val:int) -> int =
 // ---- argv ----
 effect(mmap)
 fn ssl_cp_argv_step(b:int, j:int) -> int =
-  let done = bslice_get_u64_le(b, 1960) in
-  let c = done != 0 ? 0 : cli_argv_byte(bslice_get_u64_le(b, 1944), j) in
+  let done = buf_u64(b, 1960) in
+  let c = done != 0 ? 0 : cli_argv_byte(buf_u64(b, 1944), j) in
   let z = done != 0 ? 0 :
-    (c <= 0 ? (buf_set_byte(b, bslice_get_u64_le(b, 1952) + j, 0) + bslice_put_u64_le(b, 1960, 1)) :
-              buf_set_byte(b, bslice_get_u64_le(b, 1952) + j, c)) in
+    (c <= 0 ? (buf_set_byte(b, buf_u64(b, 1952) + j, 0) + bslice_put_u64_le(b, 1960, 1)) :
+              buf_set_byte(b, buf_u64(b, 1952) + j, c)) in
   b + (z & 0);
 
 effect(mmap)
@@ -97,7 +97,7 @@ effect(mmap, write)
 fn w34_sio_write_all(b:int, fd:int, src:int, len:int) -> int =
   let z = bslice_put_u64_le(b, 1904, fd) + bslice_put_u64_le(b, 1912, src) + bslice_put_u64_le(b, 1920, len) + bslice_put_u64_le(b, 1928, 0) in
   let b1 = iterate(wr_step, 512, b + (z & 0)) in
-  bslice_get_u64_le(b1, 1928) == len ? 0 : -1;
+  buf_u64(b1, 1928) == len ? 0 : -1;
 
 effect(mmap, fs_rw)
 
@@ -105,7 +105,7 @@ effect(mmap, read)
 fn w34_sio_read_all(b:int, fd:int, dst:int, cap:int) -> int =
   let z = bslice_put_u64_le(b, 1904, fd) + bslice_put_u64_le(b, 1912, dst) + bslice_put_u64_le(b, 1920, cap) + bslice_put_u64_le(b, 1928, 0) + bslice_put_u64_le(b, 1936, 0) in
   let b1 = iterate(rd_step, 512, b + (z & 0)) in
-  bslice_get_u64_le(b1, 1928);
+  buf_u64(b1, 1928);
 
 effect(mmap, openat, read, close)
 
@@ -131,19 +131,19 @@ effect(mmap)
 
 effect(mmap)
 fn lnk_out_cstr(b:int, s:int) -> int =
-  let pos = buf_app_cstr(b, 65536, bslice_get_u64_le(b, 2048), s, 65000) in
+  let pos = buf_app_cstr(b, 65536, buf_u64(b, 2048), s, 65000) in
   let z = bslice_put_u64_le(b, 2048, pos) in
   b + (z & 0);
 
 effect(mmap)
 fn ssl_out_bytes(b:int, s:int, n:int) -> int =
-  let pos = buf_app_bytes(b, 65536, bslice_get_u64_le(b, 2048), s, n, 65000) in
+  let pos = buf_app_bytes(b, 65536, buf_u64(b, 2048), s, n, 65000) in
   let z = bslice_put_u64_le(b, 2048, pos) in
   b + (z & 0);
 
 effect(mmap)
 fn ssl_out_i64(b:int, v:int) -> int =
-  let pos = ssl_buf_app_i64(b, 65536, bslice_get_u64_le(b, 2048), v) in
+  let pos = ssl_buf_app_i64(b, 65536, buf_u64(b, 2048), v) in
   let z = bslice_put_u64_le(b, 2048, pos) in
   b + (z & 0);
 
@@ -201,7 +201,7 @@ effect(mmap)
 
 effect(mmap)
 fn ssl_sha_w_load(b:int, i:int) -> int =
-  let blk = bslice_get_u64_le(b, 896) in
+  let blk = buf_u64(b, 896) in
   let o = blk + i * 4 in
   let w = ((buf_byte(b, o) & 255) << 24) |
           ((buf_byte(b, o + 1) & 255) << 16) |
@@ -263,12 +263,12 @@ fn ssl_sha_compress(b:int, blk_off:int) -> int =
 
 effect(mmap)
 fn ssl_sha_blk_step(b:int, i:int) -> int =
-  ssl_sha_compress(b, bslice_get_u64_le(b, 904) + i * 64);
+  ssl_sha_compress(b, buf_u64(b, 904) + i * 64);
 
 
 effect(mmap)
 fn ssl_sha_hex_step(b:int, i:int) -> int =
-  let dst = bslice_get_u64_le(b, 912) in
+  let dst = buf_u64(b, 912) in
   let v = bslice_get_u32_le(b, 512 + i * 4) in
   let z = buf_set_byte(b, dst + i * 8,     hex_ch((v >> 28) & 15)) +
           buf_set_byte(b, dst + i * 8 + 1, hex_ch((v >> 24) & 15)) +
@@ -355,13 +355,13 @@ fn ssl_ends_with_gs(b:int, off:int) -> int =
 // ---- link-dir: getdents64 -> sort -> concatenate ----
 effect(mmap)
 fn dir_entry_step(b:int, _k:int) -> int =
-  let off = bslice_get_u64_le(b, 2132) in
-  let dlen = bslice_get_u64_le(b, 2140) in
+  let off = buf_u64(b, 2132) in
+  let dlen = buf_u64(b, 2140) in
   off >= dlen ? b :
   (let rec = 24576 + off in
    let reclen = bslice_get_u16_le(b, rec + 16) in
    let name_off = rec + 19 in
-   let cnt = bslice_get_u64_le(b, 2100) in
+   let cnt = buf_u64(b, 2100) in
    let ok_gs = ssl_ends_with_gs(b, name_off) in
    let b1 = (ok_gs == 1 && cnt < 128) ?
      (let dst = 40960 + cnt * 128 in
@@ -374,7 +374,7 @@ fn dir_entry_step(b:int, _k:int) -> int =
 
 effect(mmap, fs_ro)
 fn dir_read_loop(b:int, _k:int) -> int =
-  let fd = bslice_get_u64_le(b, 2124) in
+  let fd = buf_u64(b, 2124) in
   let n = sys_getdents64(fd, b + 24576, 16384) in
   n <= 0 ? b :
   (let z = bslice_put_u64_le(b, 2132, 0) + bslice_put_u64_le(b, 2140, n) in
@@ -382,9 +382,9 @@ fn dir_read_loop(b:int, _k:int) -> int =
 
 effect(mmap)
 fn ssl_sort_inner_step(b:int, _k:int) -> int =
-  let j = bslice_get_u64_le(b, 2180) in
-  let i = bslice_get_u64_le(b, 2172) in
-  let cnt = bslice_get_u64_le(b, 2100) in
+  let j = buf_u64(b, 2180) in
+  let i = buf_u64(b, 2172) in
+  let cnt = buf_u64(b, 2100) in
   j >= cnt ? b :
   (let ai = 40960 + i * 128 in
    let aj = 40960 + j * 128 in
@@ -398,8 +398,8 @@ fn ssl_sort_inner_step(b:int, _k:int) -> int =
 
 effect(mmap)
 fn ssl_sort_outer_step(b:int, _k:int) -> int =
-  let i = bslice_get_u64_le(b, 2172) in
-  let cnt = bslice_get_u64_le(b, 2100) in
+  let i = buf_u64(b, 2172) in
+  let cnt = buf_u64(b, 2100) in
   i >= cnt ? b :
   (let z = bslice_put_u64_le(b, 2180, i + 1) in
    let b1 = iterate(ssl_sort_inner_step, 128, b + (z & 0)) in
@@ -408,10 +408,10 @@ fn ssl_sort_outer_step(b:int, _k:int) -> int =
 
 effect(mmap, openat, read, close)
 fn append_part_file(b:int, path_off:int) -> int =
-  let err = bslice_get_u64_le(b, 2164) in
+  let err = buf_u64(b, 2164) in
   err != 0 ? b :
-  (let out_len = bslice_get_u64_le(b, 2108) in
-   let out_cap = bslice_get_u64_le(b, 2116) in
+  (let out_len = buf_u64(b, 2108) in
+   let out_cap = buf_u64(b, 2116) in
    let avail = out_cap - out_len in
    avail <= 0 ? (let z = bslice_put_u64_le(b, 2164, 5) in b + (z & 0)) :
    (let n = read_file_into(b, path_off, 262144 + out_len, avail) in
@@ -421,7 +421,7 @@ fn append_part_file(b:int, path_off:int) -> int =
 
 effect(mmap, openat, read, close)
 fn link_dir_step(b:int, i:int) -> int =
-  let cnt = bslice_get_u64_le(b, 2100) in
+  let cnt = buf_u64(b, 2100) in
   i >= cnt ? b :
   (let b1 = join2(b, 9216, 8192, 40960 + i * 128) in
    append_part_file(b1, 9216));
@@ -436,14 +436,14 @@ fn cmd_link_dir(b:int) -> int =
    (let z0 = bslice_put_u64_le(b2, 2100, 0) + bslice_put_u64_le(b2, 2108, 0) + bslice_put_u64_le(b2, 2116, 4194304) + bslice_put_u64_le(b2, 2124, fd) + bslice_put_u64_le(b2, 2164, 0) in
     let b3 = iterate(dir_read_loop, 64, b2 + (z0 & 0)) in
     let cl = sys_close(fd) in
-    let cnt = bslice_get_u64_le(b3, 2100) in
+    let cnt = buf_u64(b3, 2100) in
     cnt <= 0 ? ssl_emit_err_json(b3, 16656, 3) :
     (let z1 = bslice_put_u64_le(b3, 2172, 0) in
      let b4 = iterate(ssl_sort_outer_step, 128, b3 + (z1 & 0)) in
      let b5 = iterate(link_dir_step, cnt, b4) in
-     let err = bslice_get_u64_le(b5, 2164) in
+     let err = buf_u64(b5, 2164) in
      err != 0 ? ssl_emit_err_json(b5, err == 5 ? 16672 : 16624, 4) :
-     (let out_len = bslice_get_u64_le(b5, 2108) in
+     (let out_len = buf_u64(b5, 2108) in
       let b6 = ssl_sha256_hex_at(b5, 262144, out_len, 13184) in
       let wrc = ssl_write_file_atomic(b6, 8704, 262144, out_len) in
       wrc != 0 ? ssl_emit_err_json(b6, 16640, 5) :
@@ -452,17 +452,17 @@ fn cmd_link_dir(b:int) -> int =
 // ---- link-list: read manifest lines -> concatenate ----
 effect(mmap)
 fn ssl_skip_ws_step(b:int, _k:int) -> int =
-  let p = bslice_get_u64_le(b, 2148) in
-  let l = bslice_get_u64_le(b, 2156) in
+  let p = buf_u64(b, 2148) in
+  let l = buf_u64(b, 2156) in
   p >= l ? b :
   (let c = buf_byte(b, 131072 + p) & 255 in
    (c == 10 || c == 13 || c == 32 || c == 9) ? (let z = bslice_put_u64_le(b, 2148, p + 1) in b + (z & 0)) : b);
 
 effect(mmap)
 fn read_line_step(b:int, _k:int) -> int =
-  let p = bslice_get_u64_le(b, 2148) in
-  let l = bslice_get_u64_le(b, 2156) in
-  let cl = bslice_get_u64_le(b, 2188) in
+  let p = buf_u64(b, 2148) in
+  let l = buf_u64(b, 2156) in
+  let cl = buf_u64(b, 2188) in
   p >= l ? b :
   (let c = buf_byte(b, 131072 + p) & 255 in
    (c == 10 || c == 13) ? b :
@@ -471,21 +471,21 @@ fn read_line_step(b:int, _k:int) -> int =
 
 effect(mmap, openat, read, close)
 fn link_list_step(b:int, _k:int) -> int =
-  let err = bslice_get_u64_le(b, 2164) in
-  let p = bslice_get_u64_le(b, 2148) in
-  let l = bslice_get_u64_le(b, 2156) in
+  let err = buf_u64(b, 2164) in
+  let p = buf_u64(b, 2148) in
+  let l = buf_u64(b, 2156) in
   (err != 0 || p >= l) ? b :
   (let b1 = iterate(ssl_skip_ws_step, 128, b) in
-   let p1 = bslice_get_u64_le(b1, 2148) in
+   let p1 = buf_u64(b1, 2148) in
    p1 >= l ? b1 :
    (let z0 = bslice_put_u64_le(b1, 2188, 0) in
     let b2 = iterate(read_line_step, 512, b1 + (z0 & 0)) in
-    let cl = bslice_get_u64_le(b2, 2188) in
+    let cl = buf_u64(b2, 2188) in
     let z1 = buf_set_byte(b2, 9216 + cl, 0) in
     let b3 = b2 + (z1 & 0) in
     (cl == 0 || (buf_byte(b3, 9216) & 255) == 35) ? b3 :
     (let b4 = append_part_file(b3, 9216) in
-     let z2 = bslice_put_u64_le(b4, 2100, bslice_get_u64_le(b4, 2100) + 1) in
+     let z2 = bslice_put_u64_le(b4, 2100, buf_u64(b4, 2100) + 1) in
      b4 + (z2 & 0))));
 
 effect(mmap, openat, read, write, close, getpid, rename, unlink)
@@ -497,10 +497,10 @@ fn cmd_link_list(b:int) -> int =
    mlen < 0 ? ssl_emit_err_json(b2, 16608, 1) :
    (let z0 = bslice_put_u64_le(b2, 2100, 0) + bslice_put_u64_le(b2, 2108, 0) + bslice_put_u64_le(b2, 2116, 4194304) + bslice_put_u64_le(b2, 2148, 0) + bslice_put_u64_le(b2, 2156, mlen) + bslice_put_u64_le(b2, 2164, 0) in
     let b3 = iterate(link_list_step, 512, b2 + (z0 & 0)) in
-    let err = bslice_get_u64_le(b3, 2164) in
+    let err = buf_u64(b3, 2164) in
     err != 0 ? ssl_emit_err_json(b3, err == 5 ? 16672 : 16624, 4) :
-    (let cnt = bslice_get_u64_le(b3, 2100) in
-     let out_len = bslice_get_u64_le(b3, 2108) in
+    (let cnt = buf_u64(b3, 2100) in
+     let out_len = buf_u64(b3, 2108) in
      cnt <= 0 ? ssl_emit_err_json(b3, 16656, 3) :
      (let b4 = ssl_sha256_hex_at(b3, 262144, out_len, 13184) in
       let wrc = ssl_write_file_atomic(b4, 8704, 262144, out_len) in

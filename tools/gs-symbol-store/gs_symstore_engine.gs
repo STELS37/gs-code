@@ -225,7 +225,7 @@ effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn sarr_fold
   let cnt = buf_u64(b, 80) in
   i == 0 || i >= cnt ? b :
   (let acc = buf_u64(b, 88) in
-   let h = buf_u64(b, bslice_get_u64_le(b, 472) + i * 8) in
+   let h = buf_u64(b, buf_u64(b, 472) + i * 8) in
    (let _w = bslice_put_u64_le_ret(b, 88, combine_pair(acc, h)) in b));
 
 effect(mmap, openat, read, write, close, rename, mkdir, exit_group) fn compute_shard_root_incr(b:int, sid:int, old_cnt:int, is_new:int, old_h:int, new_h:int) -> int =
