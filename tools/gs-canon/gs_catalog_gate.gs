@@ -44,9 +44,9 @@ effect(openat, read, close) fn read_file(st:int, path:int) -> int =
 
 /// gs_catalog_gate: cstr copy step (acc, i, ctx) -> int =.
 fn cstr_copy_step(acc:int, i:int, ctx:int) -> int =
-  bslice_get_u64_le(ctx, 16) != 0 ? acc :
-  let dst = bslice_get_u64_le(ctx, 0) in
-  let src = bslice_get_u64_le(ctx, 8) in
+  buf_u64(ctx, 16) != 0 ? acc :
+  let dst = buf_u64(ctx, 0) in
+  let src = buf_u64(ctx, 8) in
   let b = ub(src, i) in
   b == 0 ? (let u = bslice_put_u64_le_ret(ctx, 16, 1) in acc + (u & 0)) :
   let u = wr_b(dst, acc, b) in
@@ -291,7 +291,7 @@ fn dup_inner_step(acc:int, j:int, st:int) -> int =
   j <= i ? acc :
   let oi = 1048576 + i * 24 in
   let oj = 1048576 + j * 24 in
-  slice_eq(st, bslice_get_u64_le(st, oi), bslice_get_u64_le(st, oi + 8), bslice_get_u64_le(st, oj), bslice_get_u64_le(st, oj + 8)) == 1 ?
+  slice_eq(st, buf_u64(st, oi), buf_u64(st, oi + 8), buf_u64(st, oj), buf_u64(st, oj + 8)) == 1 ?
     (acc + 1) : acc;
 
 /// gs_catalog_gate: dup outer step (acc, i, st) -> int =.
@@ -305,13 +305,13 @@ fn dup_outer_step(acc:int, i:int, st:int) -> int =
 fn find_id_step(acc:int, j:int, st:int) -> int =
   acc >= 0 ? acc :
   let oj = 1048576 + j * 24 in
-  slice_eq(st, sget(st, 41), sget(st, 42), bslice_get_u64_le(st, oj), bslice_get_u64_le(st, oj + 8)) == 1 ? j : acc;
+  slice_eq(st, sget(st, 41), sget(st, 42), buf_u64(st, oj), buf_u64(st, oj + 8)) == 1 ? j : acc;
 
 /// gs_catalog_gate: resolve dep step (acc, e, st) -> int =.
 fn resolve_dep_step(acc:int, e:int, st:int) -> int =
   let off = 1065000 + e * 24 in
-  let ds = bslice_get_u64_le(st, off + 8) in
-  let dl = bslice_get_u64_le(st, off + 16) in
+  let ds = buf_u64(st, off + 8) in
+  let dl = buf_u64(st, off + 16) in
   let s1 = sset(sset(st, 41, ds), 42, dl) in
   let idx = iterate(find_id_step, sget(s1, 4), 0 - 1, s1) in
   let u = bslice_put_u32_le_ret(s1, 1115000 + e * 4, idx) in
@@ -331,15 +331,15 @@ fn zero_deg_step(acc:int, i:int, st:int) -> int =
 fn edge_deg_step(acc:int, e:int, st:int) -> int =
   let to = bslice_get_u32_le(st, 1115000 + e * 4) in
   to < 0 ? acc :
-  let from = bslice_get_u64_le(st, 1065000 + e * 24) in
-  (bslice_get_u64_le(st, 1124000 + from * 8) == 0 && bslice_get_u64_le(st, 1124000 + to * 8) == 0) ?
-    (let d = bslice_get_u64_le(st, 1128100 + from * 8) in
+  let from = buf_u64(st, 1065000 + e * 24) in
+  (buf_u64(st, 1124000 + from * 8) == 0 && buf_u64(st, 1124000 + to * 8) == 0) ?
+    (let d = buf_u64(st, 1128100 + from * 8) in
      let _u1 = buf_set_u64(st, 1128100 + from * 8, d + 1) in
      acc + (st & 0)) : acc;
 
 /// gs_catalog_gate: remove zero step (acc, i, st) -> int =.
 fn remove_zero_step(acc:int, i:int, st:int) -> int =
-  (bslice_get_u64_le(st, 1124000 + i * 8) == 0 && bslice_get_u64_le(st, 1128100 + i * 8) == 0) ?
+  (buf_u64(st, 1124000 + i * 8) == 0 && buf_u64(st, 1128100 + i * 8) == 0) ?
     (let u = bslice_put_u64_le_ret(st, 1124000 + i * 8, 2) in (acc + 1) + (u & 0)) : acc;
 
 /// gs_catalog_gate: kahn round step (rem, r, st) -> int =.
@@ -506,8 +506,8 @@ fn eq_scr_src_step(acc:int, i:int, st:int) -> int =
 fn match_src_step(acc:int, j:int, st:int) -> int =
   acc == 1 ? 1 :
   let off = 1200000 + j * 16 in
-  let s = bslice_get_u64_le(st, off) in
-  let sl = bslice_get_u64_le(st, off + 8) in
+  let s = buf_u64(st, off) in
+  let sl = buf_u64(st, off + 8) in
   let dlen = sget(st, 55) in
   let m1 = (sl == dlen) ?
     iterate(eq_scr_src_step, dlen, 1, sset(sset(st, 56, s), 57, 1310008)) : 0 in
@@ -571,9 +571,9 @@ fn cgt_eq_step(acc:int, i:int, st:int) -> int =
 /// gs_catalog_gate: cgt dup step (acc, k, st) -> int =.
 fn cgt_dup_step(acc:int, k:int, st:int) -> int =
   acc != 0 ? 1 :
-  let l2 = bslice_get_u64_le(st, 1204096 + k * 8) in
+  let l2 = buf_u64(st, 1204096 + k * 8) in
   l2 != sget(st, 65) ? 0 :
-  let s0 = sset(sset(st, 67, sget(st, 64)), 68, bslice_get_u64_le(st, 1200000 + k * 8)) in
+  let s0 = sset(sset(st, 67, sget(st, 64)), 68, buf_u64(st, 1200000 + k * 8)) in
   iterate(cgt_eq_step, l2, 1, s0);
 
 /// gs_catalog_gate: cgt finish row (st, end_off) -> int =.

@@ -802,7 +802,7 @@ fn rc_setup_const_strs(st:int) -> int =
 
 /// gs_ci_catalog: rc cp argv step (acc, i, st) -> int =.
 fn rc_cp_argv_step(acc:int, i:int, st:int) -> int =
-  let v = bslice_get_u64_le(st, 2897152 + i * 8) in
+  let v = buf_u64(st, 2897152 + i * 8) in
   let _u1 = buf_set_u64(st, 2897408 + (i + 1) * 8, v) in
   acc + (st & 0);
 
@@ -866,7 +866,7 @@ effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_exec(s
     (let fl = rc_emit_status(se, target, 15, 2) in 15 + (fl & 0)) :
   let _u2 = buf_set_u64(se, 2897152 + argc * 8, 0) in
   let sf = se + (se & 0) in
-  let cmd0 = bslice_get_u64_le(sf, 2897152) in
+  let cmd0 = buf_u64(sf, 2897152) in
   let use_sl = rc_has_slash(sf, cmd0) in
   let use_sh = rc_is_sh(cmd0) in
   let pid = sys_fork() + ((use_sl + use_sh) & 0) in
@@ -880,7 +880,7 @@ effect(openat, read, close, write, fork, execve, wait4, mem) fn run_check_exec(s
     sys_exit(127 + (ex & 0))
   ) : (
     let wp = sys_wait4(pid, sf + 2898652, 0, 0) in
-    let ws = bslice_get_u64_le(sf + (wp & 0), 2898652) in
+    let ws = buf_u64(sf + (wp & 0), 2898652) in
     let rc = (ws & 127) != 0 ? (128 + (ws & 127)) : ((ws >> 8) & 255) in
     let fl = rc_emit_status(sf, target, rc, 0) in
     rc + (fl & 0)
@@ -908,9 +908,9 @@ fn st_is_key_tool(buf:int, off:int, len:int) -> int =
 
 /// gs_ci_catalog: st has py step (acc, i, st) -> int =.
 fn st_has_py_step(acc:int, i:int, st:int) -> int =
-  bslice_get_u64_le(st, 2899240) != 0 ? acc :
-  let base = st + 65536 + bslice_get_u64_le(st, 2899224) in
-  let len = bslice_get_u64_le(st, 2899232) in
+  buf_u64(st, 2899240) != 0 ? acc :
+  let base = st + 65536 + buf_u64(st, 2899224) in
+  let len = buf_u64(st, 2899232) in
   let c0 = ub(base, i) in
   let hit_py = (i + 3 <= len && c0 == 46 && ub(base, i + 1) == 112 && ub(base, i + 2) == 121) ? 1 : 0 in
   let hit_python = (i + 6 <= len && c0 == 112 && ub(base, i + 1) == 121
@@ -926,11 +926,11 @@ fn st_str_has_py(st:int, off:int, len:int) -> int =
   let u2 = (let _bsu6 = st + (u1 & 0) in let _bsu7 = buf_set_u64(_bsu6, 2899240, 0) in _bsu6) in
   let n = len - 2 in
   let r = iterate(st_has_py_step, n, 0, st + (u2 & 0)) in
-  bslice_get_u64_le(st + (r & 0), 2899240);
+  buf_u64(st + (r & 0), 2899240);
 
 /// gs_ci_catalog: st ob put slice step [effect(write, mem)] (acc, i, st) -> int =.
 effect(write, mem) fn st_ob_put_slice_step(acc:int, i:int, st:int) -> int =
-  let c = ub(st + 65536, bslice_get_u64_le(st, 2899208) + i) in
+  let c = ub(st + 65536, buf_u64(st, 2899208) + i) in
   ob_put(st, c);
 
 /// gs_ci_catalog: st flush if needed [effect(write, mem)] (st) -> int =.
@@ -942,19 +942,19 @@ effect(write, mem) fn st_flush_if_needed(st:int) -> int =
 
 /// gs_ci_catalog: st on obj end [effect(write, fs_ro, proc, mem)] (st) -> int =.
 effect(write, fs_ro, proc, mem) fn st_on_obj_end(st:int) -> int =
-  let tot = bslice_get_u64_le(st, 2899160) + 1 in
-  let man = bslice_get_u64_le(st, 2899168) + bslice_get_u64_le(st, 2899192) in
-  let upy = bslice_get_u64_le(st, 2899200) in
-  let zp = bslice_get_u64_le(st, 2899176) + (upy == 0 ? 1 : 0) in
-  let up = bslice_get_u64_le(st, 2899184) + upy in
+  let tot = buf_u64(st, 2899160) + 1 in
+  let man = buf_u64(st, 2899168) + buf_u64(st, 2899192) in
+  let upy = buf_u64(st, 2899200) in
+  let zp = buf_u64(st, 2899176) + (upy == 0 ? 1 : 0) in
+  let up = buf_u64(st, 2899184) + upy in
   let u0 = (let _bsu8 = buf_set_u64(st, 2899160, tot) in st) in
   let u1 = (let _bsu9 = st + (u0 & 0) in let _bsu10 = buf_set_u64(_bsu9, 2899168, man) in _bsu9) in
   let u2 = (let _bsu11 = st + (u1 & 0) in let _bsu12 = buf_set_u64(_bsu11, 2899176, zp) in _bsu11) in
   let u3 = (let _bsu13 = st + (u2 & 0) in let _bsu14 = buf_set_u64(_bsu13, 2899184, up) in _bsu13) in
   let s1 = st + (u3 & 0) in
-  (((bslice_get_u64_le(s1, 2899152) == 1 && upy == 0) || (bslice_get_u64_le(s1, 2899152) == 2 && upy == 1)) && bslice_get_u64_le(s1, 2899216) > 0) ? (
+  (((buf_u64(s1, 2899152) == 1 && upy == 0) || (buf_u64(s1, 2899152) == 2 && upy == 1)) && buf_u64(s1, 2899216) > 0) ? (
     let s2 = st_flush_if_needed(s1) in
-    let s3 = iterate(st_ob_put_slice_step, bslice_get_u64_le(s2, 2899216), 0, s2) in
+    let s3 = iterate(st_ob_put_slice_step, buf_u64(s2, 2899216), 0, s2) in
     ob_put(s3, 10)
   ) : s1;
 
@@ -1105,17 +1105,17 @@ effect(openat, read, close, write, mem) fn run_stats_cmd(st:int, cat_path:int, m
     let o = ob_put4(o, 65, 84, 83, 32) in
     let o = ob_put4(o, 116, 111, 116, 97) in
     let o = ob_put2(o, 108, 61) in
-    let o = ob_put_int(o, bslice_get_u64_le(sd, 2899160)) in
+    let o = ob_put_int(o, buf_u64(sd, 2899160)) in
     let o = ob_put4(o, 32, 109, 97, 110) in
     let o = ob_put4(o, 100, 97, 116, 111) in
     let o = ob_put2(o, 114, 121) in
-    let o = ob_put_int(ob_put(o, 61), bslice_get_u64_le(sd, 2899168)) in
+    let o = ob_put_int(ob_put(o, 61), buf_u64(sd, 2899168)) in
     let o = ob_put4(o, 32, 122, 101, 114) in
     let o = ob_put4(o, 111, 95, 112, 121) in
-    let o = ob_put_int(ob_put(o, 61), bslice_get_u64_le(sd, 2899176)) in
+    let o = ob_put_int(ob_put(o, 61), buf_u64(sd, 2899176)) in
     let o = ob_put4(o, 32, 117, 115, 101) in
     let o = ob_put4(o, 115, 95, 112, 121) in
-    let o = ob_put_int(ob_put(o, 61), bslice_get_u64_le(sd, 2899184)) in
+    let o = ob_put_int(ob_put(o, 61), buf_u64(sd, 2899184)) in
     let o = ob_put(o, 10) in
     let fl = ob_flush(o) in
     (fl & 0)

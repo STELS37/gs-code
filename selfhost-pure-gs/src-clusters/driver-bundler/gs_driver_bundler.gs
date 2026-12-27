@@ -344,7 +344,7 @@ fn emit_gs_err(m:int, code_kind:int, file:int, line:int, col:int) -> int =
            (p8 + lit_h_ioread(b + p8)) in
   let p10 = gdb18_sbuf_byte(b, p9, 10) in
   let _w = gdb18_write_all(2, b, p10) in
-  let _ef = bslice_put_u64_le(o_hdr(m), 40, 1) in
+  let _ef = buf_set_u64(o_hdr(m), 40, 1) in
   -1 + ((_w + _ef) & 0);
 
 // ---- file I/O (O_NOFOLLOW) ----
@@ -434,7 +434,7 @@ fn parse_man_line_step(pos:int, _i:int, m:int, mlen:int) -> int =
     (let l4 = (f4e - f4s) < 255 ? (f4e - f4s) : 255 in
      (gdb18_mem_copy(rec + 224, man + f4s, l4) + buf_set_byte(rec + 224, l4, 0)) & 0) :
     ((buf_set_byte(rec + 224, 0, 45) + buf_set_byte(rec + 224, 1, 0)) & 0) in
-  let _wc = bslice_put_u64_le(h, 0, cnt + 1) in
+  let _wc = buf_set_u64(h, 0, cnt + 1) in
   next_pos + ((_c0 + _z0 + _c1 + _z1 + _d + _wc) & 0);
 
 effect(mmap)
@@ -464,7 +464,7 @@ effect(mmap, openat, read, close, fstat)
 fn load_std_manifest(m:int) -> int =
   let h = o_hdr(m) in
   gdb18_rd_u64_le(h, 8) == 1 ? (gdb18_rd_u64_le(h, 0) > 0 ? 1 : 0) :
-  let _wl = bslice_put_u64_le(h, 8, 1) in
+  let _wl = buf_set_u64(h, 8, 1) in
   let _dr = derive_root_from_argv0(m) in
   let mp = o_pbuf(m) in
   let _mp = lit_std_man(mp) in
@@ -499,8 +499,8 @@ fn find_or_add_mod(m:int, path:int) -> int =
   cnt >= 1024 ? -1 :
   let rec = gdb18_o_mods(m) + cnt * 520 in
   let _cp = cstr_copy(rec, path, 512) in
-  let _ws = bslice_put_u64_le(rec, 512, 0) in
-  let _wc = bslice_put_u64_le(h, 16, cnt + 1) in
+  let _ws = buf_set_u64(rec, 512, 0) in
+  let _wc = buf_set_u64(h, 16, cnt + 1) in
   cnt + ((_cp + _ws + _wc) & 0);
 
 // ---- import line parser ----
@@ -581,15 +581,15 @@ fn scan_src_line_step(st:int, _i:int, m:int, flen:int, frame:int, sidx:int, dir_
         se < 0 ? emit_gs_err(m, 6, frame, lno, col) :
         let _jn = cstr_join_norm(m, ch, o_root(m), o_std(m) + se * 512 + 64) in
         let _cs = cstr_copy(ch + 512, spec, 64) in
-        let _wl = bslice_put_u64_le(ch, 576, lno) in
-        let _wc = bslice_put_u64_le(ch, 584, col) in
-        let _wn = bslice_put_u64_le(frame, 600, cc + 1) in
+        let _wl = buf_set_u64(ch, 576, lno) in
+        let _wc = buf_set_u64(ch, 584, col) in
+        let _wn = buf_set_u64(frame, 600, cc + 1) in
         (_jn + _cs + _wl + _wc + _wn) & 0) :
        (let _jn = cstr_join_norm(m, ch, dir_p, spec) in
         let _zs = buf_set_byte(ch + 512, 0, 0) in
-        let _wl = bslice_put_u64_le(ch, 576, lno) in
-        let _wc = bslice_put_u64_le(ch, 584, col) in
-        let _wn = bslice_put_u64_le(frame, 600, cc + 1) in
+        let _wl = buf_set_u64(ch, 576, lno) in
+        let _wc = buf_set_u64(ch, 584, col) in
+        let _wn = buf_set_u64(frame, 600, cc + 1) in
         (_jn + _zs + _wl + _wc + _wn) & 0)) : 0 in
   gdb18_rd_u64_le(o_hdr(m), 40) != 0 ? flen : (next_pos | (lno << 32) + (_add & 0));
 
@@ -605,25 +605,25 @@ fn dfs_step(acc:int, _i:int, m:int) -> int =
   let stage = gdb18_rd_u64_le(frame, 592) in
   stage == 0 ?
     (let midx = gdb18_rd_u64_le(frame, 576) in
-     let _ws = bslice_put_u64_le(gdb18_o_mods(m) + midx * 520, 512, 1) in
+     let _ws = buf_set_u64(gdb18_o_mods(m) + midx * 520, 512, 1) in
      let flen = read_file_raw(m, frame, gdb18_o_fbuf(m), gdb18_fbuf_cap()) in
      flen < 0 ? emit_gs_err(m, 8, frame, 1, 1) :
      let dir_p = gdb18_o_tmp(m) + 2048 in
      let _dn = cstr_dirname(dir_p, frame) in
      let _sc = flen > 0 ? iterate(scan_src_line_step, 4096, 0, m, flen, frame, sidx, dir_p + (_dn & 0)) : 0 in
-     let _st = bslice_put_u64_le(frame, 592, 1) in
-     let _ci = bslice_put_u64_le(frame, 608, 0) in
+     let _st = buf_set_u64(frame, 592, 1) in
+     let _ci = buf_set_u64(frame, 608, 0) in
      acc + ((_ws + _sc + _st + _ci) & 0)) :
     (let ccnt = gdb18_rd_u64_le(frame, 600) in
      let cidx = gdb18_rd_u64_le(frame, 608) in
      cidx >= ccnt ?
        (let midx = gdb18_rd_u64_le(frame, 576) in
-        let _wd = bslice_put_u64_le(gdb18_o_mods(m) + midx * 520, 512, 2) in
+        let _wd = buf_set_u64(gdb18_o_mods(m) + midx * 520, 512, 2) in
         let oc = gdb18_rd_u64_le(h, 24) in
-        let _wo = oc < 1024 ? (bslice_put_u64_le(o_order(m), oc * 8, midx) + bslice_put_u64_le(h, 24, oc + 1)) & 0 : 0 in
-        let _wt = bslice_put_u64_le(h, 32, top - 1) in
+        let _wo = oc < 1024 ? (buf_set_u64(o_order(m), oc * 8, midx) + buf_set_u64(h, 24, oc + 1)) & 0 : 0 in
+        let _wt = buf_set_u64(h, 32, top - 1) in
         acc + ((_wd + _wo + _wt) & 0)) :
-       (let _wi = bslice_put_u64_le(frame, 608, cidx + 1) in
+       (let _wi = buf_set_u64(frame, 608, cidx + 1) in
         let ch = ch_ptr(m, sidx, cidx) in
         let depth = gdb18_rd_u64_le(frame, 584) in
         let cl = gdb18_rd_u64_le(ch, 576) in
@@ -639,12 +639,12 @@ fn dfs_step(acc:int, _i:int, m:int) -> int =
         (let nf = o_stk(m) + top * 1024 in
          let _cp = cstr_copy(nf, ch, 512) in
          let _cs = cstr_copy(nf + 512, ch + 512, 64) in
-         let _wm = bslice_put_u64_le(nf, 576, nmidx) in
-         let _wd = bslice_put_u64_le(nf, 584, depth + 1) in
-         let _ws = bslice_put_u64_le(nf, 592, 0) in
-         let _wc = bslice_put_u64_le(nf, 600, 0) in
-         let _wci = bslice_put_u64_le(nf, 608, 0) in
-         let _wt = bslice_put_u64_le(h, 32, top + 1) in
+         let _wm = buf_set_u64(nf, 576, nmidx) in
+         let _wd = buf_set_u64(nf, 584, depth + 1) in
+         let _ws = buf_set_u64(nf, 592, 0) in
+         let _wc = buf_set_u64(nf, 600, 0) in
+         let _wci = buf_set_u64(nf, 608, 0) in
+         let _wt = buf_set_u64(h, 32, top + 1) in
          acc + ((_wi + _cp + _cs + _wm + _wd + _ws + _wc + _wci + _wt) & 0))));
 
 effect(mmap)
@@ -670,12 +670,12 @@ fn gdb18_cmd_list_deps(m:int, src:int) -> int =
   let f0 = o_stk(m) in
   let _cp = cstr_copy(f0, en_p, 512) in
   let _z0 = buf_set_byte(f0 + 512, 0, 0) in
-  let _wm = bslice_put_u64_le(f0, 576, emidx) in
-  let _wd = bslice_put_u64_le(f0, 584, 0) in
-  let _ws = bslice_put_u64_le(f0, 592, 0) in
-  let _wc = bslice_put_u64_le(f0, 600, 0) in
-  let _wci = bslice_put_u64_le(f0, 608, 0) in
-  let _wt = bslice_put_u64_le(h, 32, 1) in
+  let _wm = buf_set_u64(f0, 576, emidx) in
+  let _wd = buf_set_u64(f0, 584, 0) in
+  let _ws = buf_set_u64(f0, 592, 0) in
+  let _wc = buf_set_u64(f0, 600, 0) in
+  let _wci = buf_set_u64(f0, 608, 0) in
+  let _wt = buf_set_u64(h, 32, 1) in
   let _run = iterate(dfs_step, 2048, 0, m) in
   let _dep = (_hz + _en + _cp + _z0 + _wm + _wd + _ws + _wc + _wci + _wt + _run) & 0 in
   gdb18_rd_u64_le(h, 40) != 0 ? (1 + _dep) :
@@ -739,12 +739,12 @@ fn cmd_bundle(m:int, src:int, out_path:int, argc:int) -> int =
   let f0 = o_stk(m) in
   let _cp = cstr_copy(f0, en_p, 512) in
   let _z0 = buf_set_byte(f0 + 512, 0, 0) in
-  let _wm = bslice_put_u64_le(f0, 576, emidx) in
-  let _wd = bslice_put_u64_le(f0, 584, 0) in
-  let _ws = bslice_put_u64_le(f0, 592, 0) in
-  let _wc = bslice_put_u64_le(f0, 600, 0) in
-  let _wci = bslice_put_u64_le(f0, 608, 0) in
-  let _wt = bslice_put_u64_le(h, 32, 1) in
+  let _wm = buf_set_u64(f0, 576, emidx) in
+  let _wd = buf_set_u64(f0, 584, 0) in
+  let _ws = buf_set_u64(f0, 592, 0) in
+  let _wc = buf_set_u64(f0, 600, 0) in
+  let _wci = buf_set_u64(f0, 608, 0) in
+  let _wt = buf_set_u64(h, 32, 1) in
   let _run = iterate(dfs_step, 2048, 0, m) in
   let _dep = (_hz + _en + _cp + _z0 + _wm + _wd + _ws + _wc + _wci + _wt + _run) & 0 in
   gdb18_rd_u64_le(h, 40) != 0 ? (1 + _dep) :
@@ -762,7 +762,7 @@ fn cmd_bundle(m:int, src:int, out_path:int, argc:int) -> int =
 effect(mmap)
 /// Implements db lit diag json.
 fn db_lit_diag_json(b:int) -> int =
-  11 + ((bslice_put_u64_le(b, 0, 7735584950171544877) +
+  11 + ((buf_set_u64(b, 0, 7735584950171544877) +
          bslice_put_u32_le(b, 8, 7237491)) & 0);
 
 /// Checks whether JSON diagnostic output mode is enabled.
