@@ -76,7 +76,6 @@ effect(read) fn sfx_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
 /// Write up to n bytes from buffer to descriptor via write syscall.
 effect(write) fn sfx_write(fd:int, b:int, n:int) -> int = sys_write(fd, b, n);
 /// Close file descriptor via close syscall.
-effect(close) fn sfx_close(fd:int) -> int = sys_close(fd);
 /// Create unidirectional pipe pair with flags via pipe2 syscall.
 effect(pipe2) fn sfx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
 /// Duplicate descriptor onto target fd via dup2 syscall.
@@ -181,13 +180,13 @@ fn sup_verify_sha256(m:int) -> int =
   fd < 0 ? 0 :
   let st = sup_o_stat(m) in
   let sr = sfx_fstat(fd, st) in
-  sr < 0 ? (0 + (sfx_close(fd) & 0)) :
+  sr < 0 ? (0 + (sys_close(fd) & 0)) :
   let sz = sloop_rd64(st, 48) in
-  (sz <= 0 || sz > sup_fbuf_cap()) ? (0 + (sfx_close(fd) & 0)) :
+  (sz <= 0 || sz > sup_fbuf_cap()) ? (0 + (sys_close(fd) & 0)) :
   let fbuf = sup_o_fbuf(m) in
   let first = sfx_read(fd, fbuf, sz) in
   let got = first == sz ? sz : (first < 0 ? first : iterate(sup_fbuf_read_step, 16, first, fd, fbuf, sz)) in
-  let _cl = sfx_close(fd) in
+  let _cl = sys_close(fd) in
   got != sz ? (0 + (_cl & 0)) :
   let c = sup_o_s256(m) in
   let _i = s256_init(c) in
@@ -206,8 +205,8 @@ effect(mmap, close, kill, wait4)
 fn sup_stop_worker(m:int, do_kill:int) -> int =
   sloop_rd64(m, 24) == 0 ? m :
   let pid = sloop_rd64(m, 0) in
-  let _c1 = sfx_close(sloop_rd64(m, 8)) in
-  let _c2 = sfx_close(sloop_rd64(m, 16)) in
+  let _c1 = sys_close(sloop_rd64(m, 8)) in
+  let _c2 = sys_close(sloop_rd64(m, 16)) in
   let _k = (do_kill == 1 && pid > 0) ? sfx_kill(pid, 9) : 0 in
   let _w = (pid > 0) ? sfx_wait4(pid, sup_o_wstat(m), 0, 0) : 0 in
   sloop_wr64(sloop_wr64(m, 24, 0), 0, 0) + ((_c1 + _c2 + _k + _w) & 0);
@@ -224,7 +223,7 @@ fn sup_spawn_worker(m:int) -> int =
   let r1 = sfx_pipe2(in_p, 524288) in           // O_CLOEXEC
   r1 < 0 ? sloop_wr64(m, 96, 6) :
   let r2 = sfx_pipe2(out_p, 526336) in          // O_CLOEXEC | O_NONBLOCK
-  r2 < 0 ? (let _x = sfx_close(sloop_rd_u32(in_p, 0)) + sfx_close(sloop_rd_u32(in_p, 4)) in sloop_wr64(m, 96, 6) + (_x & 0)) :
+  r2 < 0 ? (let _x = sys_close(sloop_rd_u32(in_p, 0)) + sys_close(sloop_rd_u32(in_p, 4)) in sloop_wr64(m, 96, 6) + (_x & 0)) :
   let in_rd = sloop_rd_u32(in_p, 0) in
   let in_wr = sloop_rd_u32(in_p, 4) in
   let out_rd = sloop_rd_u32(out_p, 0) in
@@ -237,15 +236,15 @@ fn sup_spawn_worker(m:int) -> int =
   (pid == 0 ?
     (let _d0 = sfx_dup2(in_rd, 0) in
      let _d1 = sfx_dup2(out_wr, 1) in
-     let _c0 = sfx_close(in_rd) in
-     let _c1 = sfx_close(in_wr) in
-     let _c2 = sfx_close(out_rd) in
-     let _c3 = sfx_close(out_wr) in
+     let _c0 = sys_close(in_rd) in
+     let _c1 = sys_close(in_wr) in
+     let _c2 = sys_close(out_rd) in
+     let _c3 = sys_close(out_wr) in
      let _ex = sfx_execve(path, av, ep) in
      let _zz = sfx_exit(127) in
      _zz + ((_d0 + _d1 + _c0 + _c1 + _c2 + _c3 + _ex) & 0)) :
-    (let _cr = sfx_close(in_rd) in
-     let _cw = sfx_close(out_wr) in
+    (let _cr = sys_close(in_rd) in
+     let _cw = sys_close(out_wr) in
      let m1 = sloop_wr64(m, 0, pid) in
      let m2 = sloop_wr64(m1, 8, in_wr) in
      let m3 = sloop_wr64(m2, 16, out_rd) in

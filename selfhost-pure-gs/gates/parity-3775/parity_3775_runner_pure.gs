@@ -40,7 +40,6 @@ effect(read) fn w27_p3775_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, 
 /// Perform w27 p3775 fx write (effect: write).
 effect(write) fn w27_p3775_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 /// Perform w27 p3775 fx close (effect: close).
-effect(close) fn w27_p3775_fx_close(fd:int) -> int = sys_close(fd);
 /// Perform w27 p3775 fx dup2 (effect: dup2).
 effect(dup2) fn w27_p3775_fx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
 /// Perform w27 p3775 fx fork (effect: fork).
@@ -48,7 +47,6 @@ effect(fork) fn w27_p3775_fx_fork() -> int = sys_fork();
 /// Perform w27 p3775 fx execve (effect: execve).
 effect(execve) fn w27_p3775_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
 /// Perform w27 p3775 fx exit (effect: exit_group).
-effect(exit_group) fn w27_p3775_fx_exit(c:int) -> int = sys_exit(c);
 /// Perform w27 p3775 fx wait4 (effect: wait4).
 effect(wait4) fn w27_p3775_fx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(pid, st, opt, ru);
 /// Perform fx openat (effect: openat).
@@ -476,7 +474,7 @@ fn p3775_read_file_into(path:int, buf:int, cap:int, scr:int) -> int =
    let st = w23_parity_3775_runner_pure_e3a824_rd64le(rf, 0) in
    let tot = w23_parity_3775_runner_pure_e3a824_rd64le(rf, 24) in
    let extra = (st == 1 && tot == cap) ? w27_p3775_fx_read(fd, scr + 48, 1) : 0 in
-   let _cl = w27_p3775_fx_close(fd + (extra & 0)) in
+   let _cl = sys_close(fd + (extra & 0)) in
    (st != 1 || extra > 0) ? ((0 - 1) + (_cl & 0)) : (tot + (_cl & 0)));
 
 effect(openat, write, close, mmap)
@@ -485,7 +483,7 @@ fn write_all_to_file(path:int, buf:int, n:int, mode:int, scr:int) -> int =
   let fd = fx_openat(0 - 100, path, 131649, mode) in
   (fd < 0) ? (0 - 1) :
   (let w = p3775_w_all(fd, buf, n, scr) in
-   let _cl = w27_p3775_fx_close(fd + (w & 0)) in
+   let _cl = sys_close(fd + (w & 0)) in
    ((w == 0) ? 0 : (0 - 1)) + (_cl & 0));
 
 effect(write, mmap)
@@ -507,7 +505,7 @@ fn write_s3_file(path:int, h3:int, s2_buf:int, s2_len:int, zbuf:int, scr:int) ->
    let pad_bytes = (760000 - s2_len) * 4 in
    let _mz = p3775_mem_zero(zbuf, 65536, scr) in
    let _wp = iterate(write_pad_step, 64, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, fd + ((_w1 + _w2 + _mz) & 0)), 8, zbuf), 16, pad_bytes), 24, scr + 64)) in
-   let _cl = w27_p3775_fx_close(fd + (_wp & 0)) in
+   let _cl = sys_close(fd + (_wp & 0)) in
    0 + (_cl & 0));
 
 // ELF64 zero-libc check
@@ -556,21 +554,21 @@ fn run_elf_files(exe:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int)
   (pid < 0) ? (0 - 1) :
   (pid == 0) ?
     (let in_fd = fx_openat(0 - 100, in_p, 655360, 0) in
-     (in_fd < 0) ? w27_p3775_fx_exit(126) :
+     (in_fd < 0) ? sys_exit(126) :
      (let out_fd = fx_openat(0 - 100, out_p, 131649, 384) in
-      (out_fd < 0) ? w27_p3775_fx_exit(126) :
+      (out_fd < 0) ? sys_exit(126) :
       (let dn = fx_openat(0 - 100, s_devnull(scr), 1, 0) in
        let _d0 = w27_p3775_fx_dup2(in_fd, 0) in
        let _d1 = w27_p3775_fx_dup2(out_fd, 1) in
        let _d2 = (dn >= 0) ? w27_p3775_fx_dup2(dn, 2) : 0 in
-       let _c0 = (in_fd > 2) ? w27_p3775_fx_close(in_fd + (_d0 & 0)) : 0 in
-       let _c1 = (out_fd > 2) ? w27_p3775_fx_close(out_fd + (_d1 & 0)) : 0 in
-       let _c2 = (dn > 2) ? w27_p3775_fx_close(dn + (_d2 & 0)) : 0 in
+       let _c0 = (in_fd > 2) ? sys_close(in_fd + (_d0 & 0)) : 0 in
+       let _c1 = (out_fd > 2) ? sys_close(out_fd + (_d1 & 0)) : 0 in
+       let _c2 = (dn > 2) ? sys_close(dn + (_d2 & 0)) : 0 in
        let _a0 = w23_parity_3775_runner_pure_e3a824_wr64le(av, 0, exe) in
        let _a1 = w23_parity_3775_runner_pure_e3a824_wr64le(av, 8, 0) in
        let _e0 = w23_parity_3775_runner_pure_e3a824_wr64le(ep, 0, 0) in
        let _ex = w27_p3775_fx_execve(exe + ((_c0 + _c1 + _c2 + _a0 + _a1 + _e0) & 0), av, ep) in
-       w27_p3775_fx_exit(127 + (_ex & 0))))) :
+       sys_exit(127 + (_ex & 0))))) :
   (let _ws = w23_parity_3775_runner_pure_e3a824_wr32le(wst, 0, 0) in
    let r = w27_p3775_fx_wait4(pid, wst + (_ws & 0), 0, 0) in
    (r != pid) ? (0 - 1) :
@@ -930,13 +928,13 @@ fn w27_p3775_spawn_step(st:int, w:int) -> int =
    let pfds = w23_parity_3775_runner_pure_e3a824_rd64le(st, 48) in
    let pids = w23_parity_3775_runner_pure_e3a824_rd64le(st, 56) in
    let pfd = pfds + w * 8 in
-   (w27_p3775_fx_pipe2(pfd, 524288) != 0) ? w27_p3775_fx_exit(3) :
+   (w27_p3775_fx_pipe2(pfd, 524288) != 0) ? sys_exit(3) :
    (let pid = w27_p3775_fx_fork() in
-    (pid < 0) ? w27_p3775_fx_exit(3) :
+    (pid < 0) ? sys_exit(3) :
     (pid == 0) ?
       (let p0 = w23_parity_3775_runner_pure_e3a824_rd32le(pfd, 0) in
        let p1 = w23_parity_3775_runner_pure_e3a824_rd32le(pfd, 4) in
-       let _cp = w27_p3775_fx_close(p0) in
+       let _cp = sys_close(p0) in
        let mypid = fx_getpid() in
        let scr = meta + 4864 in
        let in_p = meta + 6144 in
@@ -966,9 +964,9 @@ fn w27_p3775_spawn_step(st:int, w:int) -> int =
        let _u2 = fx_unlinkat(0 - 100, out_p, 0) in
        let _u3 = fx_unlinkat(0 - 100, elf_p, 0) in
        let _ww = p3775_w_all(p1, ws + ((_u1 + _u2 + _u3) & 0), 64, scr) in
-       let _cc = w27_p3775_fx_close(p1 + (_ww & 0)) in
-       w27_p3775_fx_exit(0 + (_cc & 0))) :
-      (let _cp1 = w27_p3775_fx_close(w23_parity_3775_runner_pure_e3a824_rd32le(pfd, 4)) in
+       let _cc = sys_close(p1 + (_ww & 0)) in
+       sys_exit(0 + (_cc & 0))) :
+      (let _cp1 = sys_close(w23_parity_3775_runner_pure_e3a824_rd32le(pfd, 4)) in
        let _sp = w23_parity_3775_runner_pure_e3a824_wr64le(pids, w * 8, pid) in
        st + ((_cp1 + _sp) & 0))));
 
@@ -988,7 +986,7 @@ fn w27_p3775_reap_step(st:int, w:int) -> int =
    let _mz = p3775_mem_zero(ws, 64, scr) in
    let rf = iterate(w23_parity_3775_runner_pure_e3a824_read_all_step, 64, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, 0), 8, fd + (_mz & 0)), 16, ws), 24, 0), 32, 64)) in
    let got = w23_parity_3775_runner_pure_e3a824_rd64le(rf, 24) in
-   let _cl = w27_p3775_fx_close(fd + (got & 0)) in
+   let _cl = sys_close(fd + (got & 0)) in
    let _ww = w23_parity_3775_runner_pure_e3a824_wr32le(wst, 0, 0) in
    let _wt = w27_p3775_fx_wait4(w23_parity_3775_runner_pure_e3a824_rd64le(pids, w * 8), wst + ((_cl + _ww) & 0), 0, 0) in
    let _a0 = w23_parity_3775_runner_pure_e3a824_wr64le(tot, 0, w23_parity_3775_runner_pure_e3a824_rd64le(tot, 0) + w23_parity_3775_runner_pure_e3a824_rd64le(ws, 0)) in
@@ -1005,7 +1003,7 @@ effect(mmap, openat, read, write, close, fork, dup2, execve, exit_group, wait4, 
 /// Executes main (no args) -> int.
 fn main() -> int =
   let mem = w27_p3775_fx_mmap(31457280) in
-  (mem < 0) ? w27_p3775_fx_exit(3) :
+  (mem < 0) ? sys_exit(3) :
   (let manifest = mem in
    let rel_pool = mem + 2097152 in
    let entries = mem + 4194304 in
@@ -1062,12 +1060,12 @@ fn main() -> int =
    let json_mode = w23_parity_3775_runner_pure_e3a824_rd64le(af, 56) in
    let jobs = w23_parity_3775_runner_pure_e3a824_rd64le(af, 64) in
    let arg_err = w23_parity_3775_runner_pure_e3a824_rd64le(af, 72) in
-   (arg_err != 0) ? (let _e = w_str(2, s_err_j(scr + 48), scr, wscr) in w27_p3775_fx_exit(2 + (_e & 0))) :
+   (arg_err != 0) ? (let _e = w_str(2, s_err_j(scr + 48), scr, wscr) in sys_exit(2 + (_e & 0))) :
    (let jm = (w27_p3775_ub(man_rel, 0) == 47) ?
      (let ml = bslice_cstr_len(man_rel, 512) in
       (ml >= 512) ? (0 - 1) : (let _cp = bslice_copy_n(mpath, 0, man_rel, 0, ml + 1) in 0 + ((_cp + scr) & 0))) :
      p3775_join_path(mpath, 512, root, man_rel, scr) in
-   (jm != 0) ? (let _e = w_str(2, s_err_m(scr + 48), scr, wscr) in w27_p3775_fx_exit(2 + (_e & 0))) :
+   (jm != 0) ? (let _e = w_str(2, s_err_m(scr + 48), scr, wscr) in sys_exit(2 + (_e & 0))) :
    (let jg = p3775_join_path(gen_dir, 512, root, s_gen_dir(scr + 48), scr) in
     let jb = p3775_join_path(g_builder, 512, gen_dir, s_builder(scr + 48), scr) in
     let jr = p3775_join_path(g_resolver, 512, gen_dir, s_resolver(scr + 48), scr) in
@@ -1075,9 +1073,9 @@ fn main() -> int =
     let je = p3775_join_path(g_emitter, 512, gen_dir, s_emitter(scr + 48), scr) in
     let jl = p3775_join_path(g_linker, 512, gen_dir, s_linker(scr + 48), scr) in
     let ja = p3775_join_path(atlas_p, 512, gen_dir, s_atlas(scr + 48), scr) in
-    (jg != 0 || jb != 0 || jr != 0 || jp != 0 || je != 0 || jl != 0 || ja != 0) ? w27_p3775_fx_exit(2) :
+    (jg != 0 || jb != 0 || jr != 0 || jp != 0 || je != 0 || jl != 0 || ja != 0) ? sys_exit(2) :
     (let mlen = p3775_read_file_into(mpath, manifest, 2097152, scr) in
-     (mlen <= 0) ? (let _e = w_str(2, s_err_m(scr + 48), scr, wscr) in w27_p3775_fx_exit(2 + (_e & 0))) :
+     (mlen <= 0) ? (let _e = w_str(2, s_err_m(scr + 48), scr, wscr) in sys_exit(2 + (_e & 0))) :
      (let _ps0 = w23_parity_3775_runner_pure_e3a824_wr64le(pst, 0, 0) in
       let _ps1 = w23_parity_3775_runner_pure_e3a824_wr64le(pst, 8, mlen) in
       let _ps2 = w23_parity_3775_runner_pure_e3a824_wr64le(pst, 16, manifest) in
@@ -1089,9 +1087,9 @@ fn main() -> int =
       let _ps8 = w23_parity_3775_runner_pure_e3a824_wr64le(pst, 216, 0) in
       let pf = iterate(parse_manifest_step, 4500, pst + ((_ps0 + _ps1 + _ps2 + _ps3 + _ps4 + _ps5 + _ps6 + _ps7 + _ps8) & 0)) in
       let ecnt = w23_parity_3775_runner_pure_e3a824_rd64le(pf, 48) in
-      (w23_parity_3775_runner_pure_e3a824_rd64le(pf, 216) != 0 || ecnt == 0) ? (let _e = w_str(2, s_err_p(scr + 48), scr, wscr) in w27_p3775_fx_exit(2 + (_e & 0))) :
+      (w23_parity_3775_runner_pure_e3a824_rd64le(pf, 216) != 0 || ecnt == 0) ? (let _e = w_str(2, s_err_p(scr + 48), scr, wscr) in sys_exit(2 + (_e & 0))) :
       (let alen = p3775_read_file_into(atlas_p, atlas, 65536, scr) in
-       (alen <= 0) ? (let _e = w_str(2, s_err_a(scr + 48), scr, wscr) in w27_p3775_fx_exit(2 + (_e & 0))) :
+       (alen <= 0) ? (let _e = w_str(2, s_err_a(scr + 48), scr, wscr) in sys_exit(2 + (_e & 0))) :
        (let _ab = w23_parity_3775_runner_pure_e3a824_wr64le(atlas_bytes_p, 0, alen) in
         let _ss0 = w23_parity_3775_runner_pure_e3a824_wr64le(sst, 0, ecnt) in
         let _ss1 = w23_parity_3775_runner_pure_e3a824_wr64le(sst, 8, entries) in
@@ -1179,4 +1177,4 @@ fn main() -> int =
            let _o20 = w_u64(1, elapsed_ms, num, rev, scr, wscr) in
            let _o21 = w_str(1, p3775_s_nl(scr + 48), scr, wscr) in
            0 + ((_o1 + _o2 + _o3 + _o4 + _o5 + _o6 + _o7 + _o8 + _o9 + _o10 + _o11 + _o12 + _o13 + _o14 + _o15 + _o16 + _o17 + _o18 + _o19 + _o20 + _o21) & 0)) in
-        w27_p3775_fx_exit(((fail_n == 0 && pass_n == total_n) ? 0 : 1) + (_out & 0)))))))));
+        sys_exit(((fail_n == 0 && pass_n == total_n) ? 0 : 1) + (_out & 0)))))))));

@@ -16,9 +16,7 @@ effect(fstat)  fn rr_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Low-level syscall helper for read.
 effect(read)   fn rr_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
 /// Low-level syscall helper for write.
-effect(write)  fn rr_write(fd:int, b:int, n:int) -> int = sys_write(fd, b, n);
 /// Low-level syscall helper for close.
-effect(close)  fn rr_close(fd:int) -> int = sys_close(fd);
 /// Low-level syscall helper for fsync.
 effect(fsync)  fn rr_fsync(fd:int) -> int = sys_fsync(fd);
 /// Low-level syscall helper for rename.
@@ -92,13 +90,13 @@ effect(mmap) fn s_msg_fail(p:int) -> int = (rr_s64(p, 0, 4995159726667225421) + 
 fn s_msg_fail_len() -> int = 37;
 
 /// Helper function say_ok handling say ok.
-effect(write,mmap) fn say_ok(fd:int) -> int = let b = rr_mmap(64) in let _ = s_msg_ok(b) in rr_write(fd, b, s_msg_ok_len());
+effect(write,mmap) fn say_ok(fd:int) -> int = let b = rr_mmap(64) in let _ = s_msg_ok(b) in sys_write(fd, b, s_msg_ok_len());
 /// Helper function say_err handling say err.
-effect(write,mmap) fn say_err(fd:int) -> int = let b = rr_mmap(64) in let _ = s_msg_err(b) in rr_write(fd, b, s_msg_err_len());
+effect(write,mmap) fn say_err(fd:int) -> int = let b = rr_mmap(64) in let _ = s_msg_err(b) in sys_write(fd, b, s_msg_err_len());
 /// Helper function say_pass handling say pass.
-effect(write,mmap) fn say_pass(fd:int) -> int = let b = rr_mmap(64) in let _ = s_msg_pass(b) in rr_write(fd, b, s_msg_pass_len());
+effect(write,mmap) fn say_pass(fd:int) -> int = let b = rr_mmap(64) in let _ = s_msg_pass(b) in sys_write(fd, b, s_msg_pass_len());
 /// Helper function say_fail handling say fail.
-effect(write,mmap) fn say_fail(fd:int) -> int = let b = rr_mmap(64) in let _ = s_msg_fail(b) in rr_write(fd, b, s_msg_fail_len());
+effect(write,mmap) fn say_fail(fd:int) -> int = let b = rr_mmap(64) in let _ = s_msg_fail(b) in sys_write(fd, b, s_msg_fail_len());
 
 /// Execute one iteration step for eq.
 effect(mmap) fn rr_eq_step(ctx:int, i:int) -> int =
@@ -149,19 +147,19 @@ effect(openat, fstat, read, close, mmap) fn rr_read_reg(path:int, buf:int, maxn:
   fd < 0 ? (0 - 1) :
   (let st = rr_mmap(256) in
    let r = rr_fstat(fd, st) in
-   r != 0 ? (let _ = rr_close(fd) in 0 - 1) :
+   r != 0 ? (let _ = sys_close(fd) in 0 - 1) :
    (let mode = rr_u32(st, 24) in
     let sz = buf_u64(st, 48) in
-    (((mode & 61440) != 32768) || sz <= 0 || sz > maxn) ? (let _ = rr_close(fd) in 0 - 1) :
-    (let n = rr_read(fd, buf, sz) in let _ = rr_close(fd) in n == sz ? n : (0 - 1))));
+    (((mode & 61440) != 32768) || sz <= 0 || sz > maxn) ? (let _ = sys_close(fd) in 0 - 1) :
+    (let n = rr_read(fd, buf, sz) in let _ = sys_close(fd) in n == sz ? n : (0 - 1))));
 
 /// Low-level syscall helper for write atomic.
 effect(openat, write, fsync, close, mmap) fn rr_write_atomic(tmp:int, buf:int, n:int) -> int =
   let fd = rr_openat(0 - 100, tmp, 131649, 420) in
   fd < 0 ? (0 - 1) :
-  (let w = rr_write(fd, buf, n) in
+  (let w = sys_write(fd, buf, n) in
    let fs = w == n ? rr_fsync(fd) : (0 - 1) in
-   let _c = rr_close(fd) in
+   let _c = sys_close(fd) in
    (w == n && fs == 0) ? 0 : (0 - 1));
 
 /// Helper function rr_rotate_dir handling rotate dir.
@@ -526,10 +524,10 @@ effect(mmap) fn mr_copy_low(dst:int, doff:int, src:int, soff:int, n:int, lc:int)
 effect(openat, fstat, read, close, mmap) fn mr_read_file(path:int, buf:int, maxn:int) -> int =
   let fd = rr_openat(0 - 100, path, 131072, 0) in fd < 0 ? (0 - 1) :
   (let st = rr_mmap(256) in let r = rr_fstat(fd, st) in
-   r != 0 ? (let _ = rr_close(fd) in 0 - 1) :
+   r != 0 ? (let _ = sys_close(fd) in 0 - 1) :
    (let mode = rr_u32(st, 24) in let sz = buf_u64(st, 48) in
-    (((mode & 61440) != 32768) || sz < 0 || sz > maxn) ? (let _ = rr_close(fd) in 0 - 1) :
-    (sz == 0 ? (let _ = rr_close(fd) in 0) : (let n = rr_read(fd, buf, sz) in let _ = rr_close(fd) in n == sz ? n : (0 - 1)))));
+    (((mode & 61440) != 32768) || sz < 0 || sz > maxn) ? (let _ = sys_close(fd) in 0 - 1) :
+    (sz == 0 ? (let _ = sys_close(fd) in 0) : (let n = rr_read(fd, buf, sz) in let _ = sys_close(fd) in n == sz ? n : (0 - 1)))));
 /// Write or encode mr set new.
 effect(mmap) fn mr_set_new(cap:int) -> int =
   let hdr = rr_mmap(64) in let data = rr_mmap(cap * 160) in let eqc = rr_mmap(48) in
@@ -863,7 +861,7 @@ effect(openat, fstat, read, close, mmap) fn mr_scan_root_sidecars(root:int, rlen
             rr_w64(ctx, 136, rr_mmap(16)) + rr_w64(ctx, 144, rr_mmap(64)) +
             rr_w64(ctx, 152, rr_mmap(32)) + rr_w64(ctx, 160, rr_mmap(48)) +
             rr_w64(ctx, 168, rr_mmap(32))) & 0 in
-   let _run = iterate(mr_scan_batch_step, 64, ctx) in let _cl = rr_close(fd) in 1);
+   let _run = iterate(mr_scan_batch_step, 64, ctx) in let _cl = sys_close(fd) in 1);
 /// Format and emit mr emit json to stdout.
 effect(write, mmap) fn mr_emit_json(fd:int, root:int, rlen:int, prot_cnt:int, rec_cnt:int, kept_cnt:int) -> int =
   let out = rr_mmap(1024) in let t = rr_mmap(256) in
@@ -876,7 +874,7 @@ effect(write, mmap) fn mr_emit_json(fd:int, root:int, rlen:int, prot_cnt:int, re
   let _3 = ms_j_mid3(t) in let o6 = mr_put_bytes(out, o5, t, ms_j_mid3_len()) in
   let o7 = mr_put_bytes(out, o6, root, rlen) in
   let _4 = ms_j_tail(t) in let o8 = mr_put_bytes(out, o7, t, ms_j_tail_len()) in
-  rr_write(fd, out, o8);
+  sys_write(fd, out, o8);
 /// Helper function mr_run_dry handling mr run dry.
 effect(openat, fstat, read, write, close, clock_gettime, mmap) fn mr_run_dry(root:int) -> int =
   let rlen = rr_strlen(root, 400) in (rlen <= 0 || rlen > 380) ? 2 :
@@ -930,11 +928,11 @@ effect(write, mmap) fn mr_selftest() -> int =
              mr_check_retention_time(tnow, tnow + 3600, tnow + 301, tnow) == 0) ? 1 : 0 in
   let sum = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 in
   sum == 13 ?
-    (let m = rr_mmap(64) in let _ = ms_st_pass(m) in let _w = rr_write(1, m, ms_st_pass_len()) in 0) :
-    (let m = rr_mmap(64) in let _ = ms_st_fail(m) in let _w = rr_write(2, m, ms_st_fail_len()) in 1);
+    (let m = rr_mmap(64) in let _ = ms_st_pass(m) in let _w = sys_write(1, m, ms_st_pass_len()) in 0) :
+    (let m = rr_mmap(64) in let _ = ms_st_fail(m) in let _w = sys_write(2, m, ms_st_fail_len()) in 1);
 /// Helper function mr_bad_args handling mr bad args.
 effect(write, mmap) fn mr_bad_args() -> int =
-  let m = rr_mmap(64) in let _ = ms_usage(m) in let _w = rr_write(2, m, ms_usage_len()) in 64;
+  let m = rr_mmap(64) in let _ = ms_usage(m) in let _w = sys_write(2, m, ms_usage_len()) in 64;
 /// Execute one iteration step for mr parse arg.
 effect(mmap) fn mr_parse_arg_step(ctx:int, i:int) -> int =
   buf_u64(ctx, 24) != 0 ? ctx :

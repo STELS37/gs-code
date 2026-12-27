@@ -176,7 +176,6 @@ fn w22_gs_cli_sweep_check_9c27ee_dirname_of(dst:int, src:int) -> int =
 
 // ---- String table helpers ----
 /// W22 gs cli sweep check 9c27ee ps1 (s, off, c0) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_ps1(s:int, off:int, c0:int) -> int = bslice_wr_b(s, off, c0);
 /// W22 gs cli sweep check 9c27ee ps4 (s, off, c0, c1, ...) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_ps4(s:int, off:int, c0:int, c1:int, c2:int, c3:int) -> int =
   bslice_wr_b(s, off, c0) + bslice_wr_b(s, off + 1, c1) + bslice_wr_b(s, off + 2, c2) + bslice_wr_b(s, off + 3, c3);
@@ -296,24 +295,24 @@ fn O_msg_st_end() -> int = 1088; // " empty_dir=OK missing_dir=FAIL_CLOSED\n"
 
 /// Initialize s1 (s) -> int.
 fn init_s1(s:int) -> int =
-  w22_gs_cli_sweep_check_9c27ee_ps1(s, w22_gs_cli_sweep_check_9c27ee_O_nl(), 10) +
-  w22_gs_cli_sweep_check_9c27ee_ps1(s, O_sp(), 32) +
+  bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_nl(), 10) +
+  bslice_wr_b(s, O_sp(), 32) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_dash2(), 45, 45, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_devnull(), 47, 100, 101, 118, 47, 110, 117, 108) + w22_gs_cli_sweep_check_9c27ee_ps1(s, w22_gs_cli_sweep_check_9c27ee_O_devnull() + 8, 108) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_devnull(), 47, 100, 101, 118, 47, 110, 117, 108) + bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_devnull() + 8, 108) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_find(), 47, 117, 115, 114, 47, 98, 105, 110) + w22_gs_cli_sweep_check_9c27ee_ps8(s, O_find() + 8, 47, 102, 105, 110, 100, 0, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_maxd(), 45, 109, 97, 120, 100, 101, 112, 116) + w22_gs_cli_sweep_check_9c27ee_ps1(s, O_f_maxd() + 8, 104) +
-  w22_gs_cli_sweep_check_9c27ee_ps1(s, O_two(), 50) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_maxd(), 45, 109, 97, 120, 100, 101, 112, 116) + bslice_wr_b(s, O_f_maxd() + 8, 104) +
+  bslice_wr_b(s, O_two(), 50) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_type(), 45, 116, 121, 112, 101, 0, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps1(s, O_f_f(), 102) +
+  bslice_wr_b(s, O_f_f(), 102) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_name(), 45, 110, 97, 109, 101, 0, 0, 0) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_glob_gs(), 42, 46, 103, 115) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_ext_elf(), 46, 101, 108, 102) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx(), 47, 116, 109, 112, 47, 103, 115, 45) + w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_tmp_pfx() + 8, 115, 119, 112, 45) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_s_list(), 46, 108, 105, 115, 116, 0, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_s_cand(), 46, 99, 97, 110, 100, 46, 101, 108) + w22_gs_cli_sweep_check_9c27ee_ps1(s, O_s_cand() + 8, 102) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, O_s_cand(), 46, 99, 97, 110, 100, 46, 101, 108) + bslice_wr_b(s, O_s_cand() + 8, 102) +
   w22_gs_cli_sweep_check_9c27ee_ps4(s, O_s_err(), 46, 101, 114, 114) +
-  w22_gs_cli_sweep_check_9c27ee_ps1(s, O_s_zero(), 48) +
-  w22_gs_cli_sweep_check_9c27ee_ps1(s, O_s_one(), 49);
+  bslice_wr_b(s, O_s_zero(), 48) +
+  bslice_wr_b(s, O_s_one(), 49);
 
 /// Initialize s2 (s) -> int.
 fn init_s2(s:int) -> int =
@@ -325,8 +324,8 @@ fn init_s2(s:int) -> int =
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_limit(), 45, 45, 108, 105, 109, 105, 116, 0) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_nofast(), 45, 45, 110, 111, 45, 102, 97, 115) + w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_nofast() + 8, 116, 45, 108, 97, 117, 110, 99, 104) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_f_nofast() + 16, 101, 114, 0, 0) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_cli(), 45, 45, 99, 108, 105, 0, 0, 0) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_reg(), 45, 45, 114, 101, 103, 105, 111, 110) + w22_gs_cli_sweep_check_9c27ee_ps1(s, w22_gs_cli_sweep_check_9c27ee_O_f_reg() + 8, 115) +
-  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scl(), 45, 45, 115, 99, 97, 108, 97, 114) + w22_gs_cli_sweep_check_9c27ee_ps1(s, w22_gs_cli_sweep_check_9c27ee_O_f_scl() + 8, 115) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_reg(), 45, 45, 114, 101, 103, 105, 111, 110) + bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_f_reg() + 8, 115) +
+  w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scl(), 45, 45, 115, 99, 97, 108, 97, 114) + bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_f_scl() + 8, 115) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scres(), 45, 45, 115, 99, 97, 108, 97, 114) + w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_f_scres() + 8, 45, 114, 101, 115, 117, 108, 116, 0) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_f_exprc(), 45, 45, 101, 120, 112, 101, 99, 116) + w22_gs_cli_sweep_check_9c27ee_ps4(s, O_f_exprc() + 8, 45, 114, 99, 0);
 
@@ -335,7 +334,7 @@ fn init_s3(s:int) -> int =
   // "/gs_build_cli.elf" (17)
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_p_bcli(), 47, 103, 115, 95, 98, 117, 105, 108) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, O_p_bcli() + 8, 100, 95, 99, 108, 105, 46, 101, 108) +
-  w22_gs_cli_sweep_check_9c27ee_ps1(s, O_p_bcli() + 16, 102) +
+  bslice_wr_b(s, O_p_bcli() + 16, 102) +
   // "/gs" (3)
   w22_gs_cli_sweep_check_9c27ee_ps4(s, w22_gs_cli_sweep_check_9c27ee_O_p_comp(), 47, 103, 115, 0) +
   // "enabled"
@@ -360,7 +359,7 @@ fn init_s4(s:int) -> int =
   w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 88, 78, 93, 32, 91, 45, 45, 110, 111) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 96, 45, 102, 97, 115, 116, 45, 108, 97) +
   w22_gs_cli_sweep_check_9c27ee_ps8(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 104, 117, 110, 99, 104, 101, 114, 93, 93) +
-  w22_gs_cli_sweep_check_9c27ee_ps1(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 112, 10);
+  bslice_wr_b(s, w22_gs_cli_sweep_check_9c27ee_O_usage() + 112, 10);
 
 /// Initialize s5 (s) -> int.
 fn init_s5(s:int) -> int =

@@ -37,11 +37,8 @@
 /// Opens file path p read-only via openat.
 effect(openat) fn w27_cpi_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Reads up to n bytes from descriptor fd into buf.
-effect(read)   fn w27_cpi_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Writes up to n bytes from buf to descriptor fd.
-effect(write)  fn w27_cpi_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 /// Closes file descriptor fd.
-effect(close)  fn w27_cpi_fx_close(fd:int) -> int = sys_close(fd);
 /// Maps n bytes of anonymous read-write memory.
 effect(mmap)   fn w27_cpi_fx_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
@@ -110,16 +107,16 @@ effect(mmap) fn rev_copy_step(i:int, k:int, dst:int, tmp:int, n:int) -> int =
 
 /// Formats unsigned integer v in decimal and writes it to descriptor fd.
 effect(write, mmap) fn w27_cpi_write_u64(fd:int, v:int, tmp:int, out:int) -> int =
-  v == 0 ? (let u = w27_cpi_wb(out, 0, 48) in w27_cpi_fx_write(fd, out, 1) + u) :
+  v == 0 ? (let u = w27_cpi_wb(out, 0, 48) in sys_write(fd, out, 1) + u) :
   let acc = iterate(fmt_u64_rev, 24, v << 16, tmp) in
   let n = acc & 65535 in
   let u = iterate(rev_copy_step, n + 1, 0, out, tmp, n) in
-  w27_cpi_fx_write(fd, out, n) + (u & 0);
+  sys_write(fd, out, n) + (u & 0);
 
 /// Returns nonzero when path p can be opened read-only.
 effect(openat, close) fn w27_cpi_file_exists(p:int) -> int =
   let fd = w27_cpi_fx_open_ro(p) in
-  fd < 0 ? 0 : (let u = w27_cpi_fx_close(fd) in 1 + (u & 0));
+  fd < 0 ? 0 : (let u = sys_close(fd) in 1 + (u & 0));
 
 /// Fold step that tracks the index of the last '/' separator in path p.
 effect(mmap) fn w27_cpi_last_slash_step(acc:int, k:int, p:int, n:int) -> int =
@@ -226,7 +223,7 @@ effect(write, mmap) fn emit_issue(mem:int, rc:int) -> int =
   let u2 = rc == 1 ? sys_write(2, "FAIL E_STALE_PARTS_PATH ", 24) :
            (rc == 2 ? sys_write(2, "FAIL E_BAD_EFFECT_CLI_ARGS ", 27) :
                       sys_write(2, "FAIL E_MISSING_IMPORT ", 22)) in
-  let u3 = w27_cpi_fx_write(2, pbuf, flen) in
+  let u3 = sys_write(2, pbuf, flen) in
   let u4 = sys_write(2, "\n", 1) in
   (u1 + u2 + u3 + u4) & 0;
 
@@ -252,9 +249,9 @@ effect(openat, read, write, close, mmap) fn scan_one_file(mem:int, file_len:int)
   let st = mem + 32768 in
   let fbuf = mem + 262144 in
   let fd = w27_cpi_fx_open_ro(pbuf) in
-  fd < 0 ? (let u = w27_cpi_st_inc(st, 16) + sys_write(2, "FAIL E_UNREADABLE ", 18) + w27_cpi_fx_write(2, pbuf, file_len) + sys_write(2, "\n", 1) in 1 + (u & 0)) :
-  let n = w27_cpi_fx_read(fd, fbuf, 524280) in
-  let uc = w27_cpi_fx_close(fd) in
+  fd < 0 ? (let u = w27_cpi_st_inc(st, 16) + sys_write(2, "FAIL E_UNREADABLE ", 18) + sys_write(2, pbuf, file_len) + sys_write(2, "\n", 1) in 1 + (u & 0)) :
+  let n = sys_read(fd, fbuf, 524280) in
+  let uc = sys_close(fd) in
   let uf = w27_cpi_st_inc(st, 0) + w27_cpi_st_set(st, 24, n) + w27_cpi_st_set(st, 32, file_len) + w27_cpi_st_set(st, 48, 0) in
   n <= 0 ? ((uc + uf) & 0) :
   let us = iterate(w27_cpi_scan_byte_step, n, 0, mem) in
@@ -286,7 +283,7 @@ effect(openat, write, close, mmap) fn emit_db_issue(mem:int, kind:int, tok:int, 
            (kind == 4 ? sys_write(2, "FAIL E_DB_HARDCODED_SEED ", 25) :
            (kind == 5 ? sys_write(2, "FAIL E_DB_SIBLING_SHADOW ", 25) :
                         sys_write(2, "FAIL E_DB_BAD_ROW ", 18)))) in
-  let u3 = tlen > 0 ? w27_cpi_fx_write(2, tok, tlen) : 0 in
+  let u3 = tlen > 0 ? sys_write(2, tok, tlen) : 0 in
   let u4 = sys_write(2, "\n", 1) in
   (u1 + u2 + u3 + u4) & 0;
 
@@ -295,8 +292,8 @@ effect(openat, read, close, mmap) fn file_has_fn_main(mem:int, path:int) -> int 
   let fd = w27_cpi_fx_open_ro(path) in
   fd < 0 ? 0 :
   let fbuf = mem + 262144 in
-  let n = w27_cpi_fx_read(fd, fbuf, 524280) in
-  let uc = w27_cpi_fx_close(fd) in
+  let n = sys_read(fd, fbuf, 524280) in
+  let uc = sys_close(fd) in
   (n >= 7 && w27_cpi_find_sub(fbuf, n, mem + 36096, 7) >= 0) ? (1 + (uc & 0)) : (uc & 0);
 
 /// Checks whether a direct-build target is shadowed by an existing source file.
@@ -502,8 +499,8 @@ effect(mmap) fn sb_put_s6(dst:int, off:int) -> int =
 effect(openat, read, close, mmap) fn sb_file_nonempty(p:int, tmp:int) -> int =
   let fd = w27_cpi_fx_open_ro(p) in
   fd < 0 ? 0 :
-  let n = w27_cpi_fx_read(fd, tmp, 1) in
-  let uc = w27_cpi_fx_close(fd) in
+  let n = sys_read(fd, tmp, 1) in
+  let uc = sys_close(fd) in
   (n > 0 ? 1 : 0) + (uc & 0);
 
 /// Verifies that all required seed-bundle files exist and are non-empty in the directory.
@@ -775,7 +772,7 @@ effect(mmap) fn pf_chunk_step(bidx:int, k:int, mem:int, nblocks:int) -> int =
 /// Streams descriptor fd in chunks through the SHA-256 compressor.
 effect(openat, read, close, mmap) fn pf_sha_fd_loop(fd:int, k:int, mem:int) -> int =
   fd < 0 ? fd :
-  let n = w27_cpi_fx_read(fd, mem + 262144, 65536) in
+  let n = sys_read(fd, mem + 262144, 65536) in
   n <= 0 ? (
     let tot = w27_cpi_st_get(mem + 58176, 0) in
     let u = pf_finalize_buf(mem, mem + 262144, 0, tot) in
@@ -797,7 +794,7 @@ effect(openat, read, close, mmap) fn pf_sha256_file(mem:int, path:int) -> int =
   let fd = w27_cpi_fx_open_ro(path) in
   fd < 0 ? (0 - 1 + (ui & 0)) :
   let r = iterate(pf_sha_fd_loop, 2048, fd, mem) in
-  let uc = w27_cpi_fx_close(fd) in
+  let uc = sys_close(fd) in
   (r == (0 - 10) ? 0 : 0 - 2) + ((ui + uc) & 0);
 
 /// Returns nonzero when byte c is a lowercase hexadecimal ASCII character.
@@ -812,8 +809,8 @@ effect(mmap) fn pf_check_hex_step(i:int, k:int, p:int) -> int =
 effect(openat, read, close, mmap) fn pf_read_exp_sha(mem:int, sha_path:int) -> int =
   let fd = w27_cpi_fx_open_ro(sha_path) in
   fd < 0 ? 0 :
-  let n = w27_cpi_fx_read(fd, mem + 58112, 64) in
-  let uc = w27_cpi_fx_close(fd) in
+  let n = sys_read(fd, mem + 58112, 64) in
+  let uc = sys_close(fd) in
   n < 64 ? (0 + (uc & 0)) :
   (iterate(pf_check_hex_step, 64, 0, mem + 58112) == 64 ? 1 : 0) + (uc & 0);
 
@@ -821,8 +818,8 @@ effect(openat, read, close, mmap) fn pf_read_exp_sha(mem:int, sha_path:int) -> i
 effect(openat, read, close, mmap) fn pf_check_elf_magic(p:int, tmp:int) -> int =
   let fd = w27_cpi_fx_open_ro(p) in
   fd < 0 ? 0 :
-  let n = w27_cpi_fx_read(fd, tmp, 4) in
-  let uc = w27_cpi_fx_close(fd) in
+  let n = sys_read(fd, tmp, 4) in
+  let uc = sys_close(fd) in
   (n == 4 && cb(tmp, 0) == 127 && cb(tmp, 1) == 69 && cb(tmp, 2) == 76 && cb(tmp, 3) == 70 ? 1 : 0) + (uc & 0);
 
 /// Extracts the normalized exit code from a wait4 status word ws.
@@ -981,8 +978,8 @@ effect(openat, read, write, close, mmap) fn do_check_direct_build(mem:int) -> in
   alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
   let fd = w27_cpi_fx_open_ro(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_DB_OPEN\n", 15) in 2 + (u & 0)) :
-  let llen = w27_cpi_fx_read(fd, mem + 65536, 196600) in
-  let uc = w27_cpi_fx_close(fd) in
+  let llen = sys_read(fd, mem + 65536, 196600) in
+  let uc = sys_close(fd) in
   llen <= 0 ? (let u = sys_write(2, "FAIL E_DB_EMPTY\n", 16) in 2 + ((u + uc) & 0)) :
   let st = mem + 32768 in
   let uz = w27_cpi_st_set(st, 0, 0) + w27_cpi_st_set(st, 16, 0) +
@@ -1005,8 +1002,8 @@ effect(openat, read, write, close, mmap, exit_group) fn do_check_db(mem:int) -> 
   alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
   let fd = w27_cpi_fx_open_ro(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_DB_OPEN\n", 15) in 2 + (u & 0)) :
-  let llen = w27_cpi_fx_read(fd, mem + 65536, 196600) in
-  let uc = w27_cpi_fx_close(fd) in
+  let llen = sys_read(fd, mem + 65536, 196600) in
+  let uc = sys_close(fd) in
   llen <= 0 ? (let u = sys_write(2, "FAIL E_DB_EMPTY\n", 16) in 2 + ((u + uc) & 0)) :
   let st = mem + 32768 in
   let uz = w27_cpi_st_set(st, 0, 0) + w27_cpi_st_set(st, 8, 0) + w27_cpi_st_set(st, 16, 0) +
@@ -1042,8 +1039,8 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap, exit_group) 
   (alen == 20 && eq_mem(mem, mem + 36416, 20) == 1 && argc >= 3) ? (do_check_direct_build(mem) + (ui & 0)) :
   let fd = w27_cpi_fx_open_ro(mem) in
   fd < 0 ? (let u = sys_write(2, "FAIL E_LIST_OPEN\n", 17) in 2 + ((u + ui) & 0)) :
-  let llen = w27_cpi_fx_read(fd, mem + 65536, 196600) in
-  let uc = w27_cpi_fx_close(fd) in
+  let llen = sys_read(fd, mem + 65536, 196600) in
+  let uc = sys_close(fd) in
   llen <= 0 ? (let u = sys_write(2, "FAIL E_LIST_EMPTY\n", 18) in 2 + ((u + uc + ui) & 0)) :
   let st = mem + 32768 in
   let uz = w27_cpi_st_set(st, 0, 0) + w27_cpi_st_set(st, 8, 0) + w27_cpi_st_set(st, 16, 0) + w27_cpi_st_set(st, 40, llen) + w27_cpi_st_set(st, 56, 0) in

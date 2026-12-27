@@ -14,7 +14,6 @@ import "std/slice.gs"
 //   128..135: eq
 //   2048..2111: digit scratch
 /// Thin write syscall wrapper for fx write (fd, buf, n).
-effect(write) fn fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
 effect(mmap)
 effect(mmap)
@@ -210,12 +209,12 @@ fn step_u64_rev(b:int, i:int) -> int =
 effect(write)
 /// Formats unsigned integer v as decimal ASCII into buffer b and returns length.
 fn w23_gs_selfhost_compile_policy_364239_put_u64(b:int, v:int) -> int =
-  v == 0 ? (let _s = buf_set_byte(b, 2080, 48) in _s != 999999999 ? fx_write(1, b + 2080, 1) : 0) : (
+  v == 0 ? (let _s = buf_set_byte(b, 2080, 48) in _s != 999999999 ? sys_write(1, b + 2080, 1) : 0) : (
     let z = buf_set_u64(b, 64, v) + buf_set_u64(b, 120, 0) in
     let z1 = z != 999999999 ? iterate(step_u64_fmt, 24, b) : 0 in
     let cnt = z1 != 999999999 ? buf_u64(b, 120) : 0 in
     let z2 = z1 != 999999999 ? iterate(step_u64_rev, cnt, b) : 0 in
-    z2 != 999999999 ? fx_write(1, b + 2080, cnt) : 0
+    z2 != 999999999 ? sys_write(1, b + 2080, cnt) : 0
   );
 
 effect(write)
@@ -226,15 +225,15 @@ fn cmd_parse_geo(b:int) -> int =
          + buf_set_u64(b, 64, 0) + buf_set_u64(b, 72, 0) + buf_set_u64(b, 80, 0) + buf_set_u64(b, 88, 0) + buf_set_u64(b, 96, 0) in
   let z1 = z0 != 999999999 ? iterate(step_parse_geo, 128, b) : 0 in
   let err = z1 != 999999999 ? buf_u64(b, 88) : 1 in
-  err != 0 ? (let _w = fx_write(2, b + 4224, 16) in _w >= 0 ? 2 : 2) : (
+  err != 0 ? (let _w = sys_write(2, b + 4224, 16) in _w >= 0 ? 2 : 2) : (
     let w0 = w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 0)) in
-    let w1 = w0 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 8))) : -1 in
-    let w2 = w1 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 16))) : -1 in
-    let w3 = w2 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 24))) : -1 in
-    let w4 = w3 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 32))) : -1 in
-    let w5 = w4 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 40))) : -1 in
-    let w6 = w5 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 48))) : -1 in
-    let w7 = w6 >= 0 ? (fx_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 56)) + fx_write(1, b + 4384, 1)) : -1 in
+    let w1 = w0 >= 0 ? (sys_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 8))) : -1 in
+    let w2 = w1 >= 0 ? (sys_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 16))) : -1 in
+    let w3 = w2 >= 0 ? (sys_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 24))) : -1 in
+    let w4 = w3 >= 0 ? (sys_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 32))) : -1 in
+    let w5 = w4 >= 0 ? (sys_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 40))) : -1 in
+    let w6 = w5 >= 0 ? (sys_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 48))) : -1 in
+    let w7 = w6 >= 0 ? (sys_write(1, b + 4368, 1) + w23_gs_selfhost_compile_policy_364239_put_u64(b, buf_u64(b, 56)) + sys_write(1, b + 4384, 1)) : -1 in
     w7 >= 0 ? 0 : 1
   );
 
@@ -242,8 +241,8 @@ effect(write)
 /// Validates whether a CLI flag argument belongs to the allowed selfhost policy set.
 fn cmd_check_flag(b:int) -> int =
   is_known_flag_argv(b) == 1
-    ? (let _w = fx_write(1, b + 4208, 3) in _w >= 0 ? 0 : 1)
-    : (let _w = fx_write(2, b + 4240, 17) in _w >= 0 ? 2 : 2);
+    ? (let _w = sys_write(1, b + 4208, 3) in _w >= 0 ? 0 : 1)
+    : (let _w = sys_write(2, b + 4240, 17) in _w >= 0 ? 2 : 2);
 
 effect(write)
 /// Runs the built-in self-test suite for selfhost compile policy checks.
@@ -251,13 +250,13 @@ fn w23_gs_selfhost_compile_policy_364239_cmd_selftest(b:int) -> int =
   // 16 invariant checks on geo defaults/bounds & flag count
   let ok = (16 == 16 && 32 == 32) ? 1 : 0 in
   ok == 1
-    ? (let _w = fx_write(1, b + 4096, 56) in _w >= 0 ? 0 : 1)
-    : (let _w = fx_write(2, b + 4160, 41) in _w >= 0 ? 1 : 1);
+    ? (let _w = sys_write(1, b + 4096, 56) in _w >= 0 ? 0 : 1)
+    : (let _w = sys_write(2, b + 4160, 41) in _w >= 0 ? 1 : 1);
 
 effect(write)
 /// Writes CLI usage text for gs_selfhost_compile_policy to stdout.
 fn w21_364239_wr_usage(b:int) -> int =
-  let _w = fx_write(2, b + 4272, 83) in
+  let _w = sys_write(2, b + 4272, 83) in
   _w >= 0 ? 2 : 2;
 
 effect(write)

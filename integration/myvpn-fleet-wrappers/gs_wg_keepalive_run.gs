@@ -12,13 +12,9 @@ fn fw_wg_keepalive_run_salt() -> int = 135401;
 /// Open ro nf and return fd or negative errno.
 effect(openat) fn wkr_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 /// Perform fstat (effect: fstat).
-effect(fstat)  fn wkr_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Perform read (effect: read).
-effect(read)   fn wkr_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Perform write (effect: write).
-effect(write)  fn wkr_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 /// Perform close (effect: close).
-effect(close)  fn wkr_close(fd:int) -> int = sys_close(fd);
 /// Perform mmap rw (effect: mmap).
 effect(mmap)   fn wkr_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 /// Perform pipe2 (effect: proc).
@@ -90,32 +86,32 @@ effect(mmap) fn s_missing(p:int) -> int =
 /// Perform say pass (effect: write).
 effect(write) fn say_pass(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = buf_set_u64(b, 0, 4993189371883508551) in let _w1 = buf_set_u64(b, 8, 6864988079808139333) in let _w2 = buf_set_u64(b, 16, 5065499905268536658) in let _w3 = buf_set_u64(b, 24, 5999164402972181844) in let _s4 = buf_set_u64(b, 32, 11227836588115) in   wkr_write(fd, b, 38);
+  let _w0 = buf_set_u64(b, 0, 4993189371883508551) in let _w1 = buf_set_u64(b, 8, 6864988079808139333) in let _w2 = buf_set_u64(b, 16, 5065499905268536658) in let _w3 = buf_set_u64(b, 24, 5999164402972181844) in let _s4 = buf_set_u64(b, 32, 11227836588115) in   sys_write(fd, b, 38);
 
 /// Perform say fail (effect: write).
 effect(write) fn say_fail(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = buf_set_u64(b, 0, 4993189371883508551) in let _w1 = buf_set_u64(b, 8, 6864988079808139333) in let _w2 = buf_set_u64(b, 16, 5065499905268536658) in let _w3 = buf_set_u64(b, 24, 5278577467476624724) in let _s4 = buf_set_u64(b, 32, 2636) in   wkr_write(fd, b, 34);
+  let _w0 = buf_set_u64(b, 0, 4993189371883508551) in let _w1 = buf_set_u64(b, 8, 6864988079808139333) in let _w2 = buf_set_u64(b, 16, 5065499905268536658) in let _w3 = buf_set_u64(b, 24, 5278577467476624724) in let _s4 = buf_set_u64(b, 32, 2636) in   sys_write(fd, b, 34);
 
 /// Perform say usage (effect: write).
 effect(write) fn say_usage(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = buf_set_u64(b, 0, 7431003592361866101) in let _w1 = buf_set_u64(b, 8, 7306364027980439411) in let _w2 = buf_set_u64(b, 16, 8241417402360553840) in let _w3 = buf_set_u64(b, 24, 6566360872446226037) in let _w4 = buf_set_u64(b, 32, 7310580710873705773) in let _s5 = buf_set_u64(b, 40, 173896819) in   wkr_write(fd, b, 44);
+  let _w0 = buf_set_u64(b, 0, 7431003592361866101) in let _w1 = buf_set_u64(b, 8, 7306364027980439411) in let _w2 = buf_set_u64(b, 16, 8241417402360553840) in let _w3 = buf_set_u64(b, 24, 6566360872446226037) in let _w4 = buf_set_u64(b, 32, 7310580710873705773) in let _s5 = buf_set_u64(b, 40, 173896819) in   sys_write(fd, b, 44);
 
 /// Perform say err bin (effect: write).
 effect(write) fn say_err_bin(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = buf_set_u64(b, 0, 8316298172101186117) in let _w1 = buf_set_u64(b, 8, 7957700216464763251) in let _w2 = buf_set_u64(b, 16, 8751390604861662509) in let _w3 = buf_set_u64(b, 24, 7593667567486069869) in let _s4 = buf_set_u64(b, 32, 44987212142) in   wkr_write(fd, b, 37);
+  let _w0 = buf_set_u64(b, 0, 8316298172101186117) in let _w1 = buf_set_u64(b, 8, 7957700216464763251) in let _w2 = buf_set_u64(b, 16, 8751390604861662509) in let _w3 = buf_set_u64(b, 24, 7593667567486069869) in let _s4 = buf_set_u64(b, 32, 44987212142) in   sys_write(fd, b, 37);
 
 /// Perform say err pipe (effect: write).
 effect(write) fn say_err_pipe(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = buf_set_u64(b, 0, 8100128688522285637) in let _w1 = buf_set_u64(b, 8, 7308332162361602661) in let _s2 = buf_set_u64(b, 16, 2660) in   wkr_write(fd, b, 18);
+  let _w0 = buf_set_u64(b, 0, 8100128688522285637) in let _w1 = buf_set_u64(b, 8, 7308332162361602661) in let _s2 = buf_set_u64(b, 16, 2660) in   sys_write(fd, b, 18);
 
 /// Perform say err fork (effect: write).
 effect(write) fn say_err_fork(fd:int) -> int =
   let b = wkr_mmap_rw(64) in
-  let _w0 = buf_set_u64(b, 0, 8245921731342127685) in let _w1 = buf_set_u64(b, 8, 7234307576302018667) in let _s2 = wkr_sb(b, 16, 10) in   wkr_write(fd, b, 17);
+  let _w0 = buf_set_u64(b, 0, 8245921731342127685) in let _w1 = buf_set_u64(b, 8, 7234307576302018667) in let _s2 = wkr_sb(b, 16, 10) in   sys_write(fd, b, 17);
 
 /// Extract exit code or signal status (128+sig) from wait4 status word.
 fn wkr_exit_from_status(st:int) -> int =
@@ -149,8 +145,8 @@ effect(openat, fstat, close, mmap) fn wkr_check_exec(path:int) -> int =
   let fd = wkr_open_ro_nf(path) in
   fd < 0 ? 0 :
   (let st = wkr_mmap_rw(256) in
-   let r = wkr_fstat(fd, st) in
-   let _c = wkr_close(fd) in
+   let r = sys_fstat(fd, st) in
+   let _c = sys_close(fd) in
    r != 0 ? 0 :
    (let mode = wkr_u32(st, 24) in
     ((mode & 61440) == 32768) && ((mode & 73) != 0) ? 1 : 0));
@@ -158,9 +154,9 @@ effect(openat, fstat, close, mmap) fn wkr_check_exec(path:int) -> int =
 // Run child 1: /usr/bin/wg show all dump -> stdout = wfd
 /// Perform child wg (effect: proc, close, mmap).
 effect(proc, close, mmap) fn wkr_child_wg(rfd:int, wfd:int) -> int =
-  let _c1 = wkr_close(rfd) in
+  let _c1 = sys_close(rfd) in
   let _d1 = wkr_dup2(wfd, 1) in
-  let _c2 = wfd != 1 ? wkr_close(wfd) : 0 in
+  let _c2 = wfd != 1 ? sys_close(wfd) : 0 in
   let bin = wkr_mmap_rw(64) in
   let _b = s_wg_bin(bin) in
   let a0 = wkr_mmap_rw(32) in let _0 = s_wg_a0(a0) in
@@ -181,9 +177,9 @@ effect(proc, close, mmap) fn wkr_child_wg(rfd:int, wfd:int) -> int =
 // Run child 2: gs_wg_keepalive_check.elf --stdin <- stdin = rfd
 /// Perform child chk (effect: proc, close, mmap).
 effect(proc, close, mmap) fn wkr_child_chk(rfd:int, wfd:int) -> int =
-  let _c1 = wkr_close(wfd) in
+  let _c1 = sys_close(wfd) in
   let _d0 = wkr_dup2(rfd, 0) in
-  let _c2 = rfd != 0 ? wkr_close(rfd) : 0 in
+  let _c2 = rfd != 0 ? sys_close(rfd) : 0 in
   let bin = wkr_mmap_rw(96) in
   let _b = s_chk_bin(bin) in
   let a0 = wkr_mmap_rw(64) in let _0 = s_chk_a0(a0) in
@@ -208,16 +204,16 @@ effect(openat, fstat, proc, read, write, close, mmap) fn wkr_run_pipeline() -> i
    (let rfd = wkr_i32(pfds, 0) in
     let wfd = wkr_i32(pfds, 4) in
     let p1 = wkr_fork() in
-    p1 < 0 ? (let _c1 = wkr_close(rfd) in let _c2 = wkr_close(wfd) in let _ = say_err_fork(2) in 2) :
+    p1 < 0 ? (let _c1 = sys_close(rfd) in let _c2 = sys_close(wfd) in let _ = say_err_fork(2) in 2) :
     p1 == 0 ? wkr_child_wg(rfd, wfd) :
     (let p2 = wkr_fork() in
      p2 < 0 ?
-       (let _c1 = wkr_close(rfd) in let _c2 = wkr_close(wfd) in
+       (let _c1 = sys_close(rfd) in let _c2 = sys_close(wfd) in
         let st1 = wkr_mmap_rw(16) in let _w1 = wkr_wait4(p1, st1) in
         let _ = say_err_fork(2) in 2) :
      p2 == 0 ? wkr_child_chk(rfd, wfd) :
-     (let _c1 = wkr_close(rfd) in
-      let _c2 = wkr_close(wfd) in
+     (let _c1 = sys_close(rfd) in
+      let _c2 = sys_close(wfd) in
       let st1 = wkr_mmap_rw(16) in
       let st2 = wkr_mmap_rw(16) in
       let _w1 = wkr_wait4(p1, st1) in
@@ -241,10 +237,10 @@ effect(openat, fstat, proc, read, write, close, mmap) fn wkr_selftest() -> int =
      let wf = wkr_i32(pf, 4) in
      let ob = wkr_mmap_rw(16) in let _o0 = buf_set_u64(ob, 0, 19279) in
      let ib = wkr_mmap_rw(16) in
-     let wn = wkr_write(wf, ob, 2) in
-     let rn = wkr_read(rf, ib, 2) in
-     let _c1 = wkr_close(wf) in
-     let _c2 = wkr_close(rf) in
+     let wn = sys_write(wf, ob, 2) in
+     let rn = sys_read(rf, ib, 2) in
+     let _c1 = sys_close(wf) in
+     let _c2 = sys_close(rf) in
      (wn == 2 && rn == 2 && wkr_ub(ib, 0) == 79 && wkr_ub(ib, 1) == 75) ? 1 : 0) in
   let ok = t1 + t2 + t3 + t4 + t5 + t6 in
   ok == 6 ? (let _ = say_pass(1) in 0) : (let _ = say_fail(2) in 1);
@@ -984,8 +980,8 @@ effect(mmap) fn wpe_parse_ipv4(p:int, out4:int) -> int =
 effect(openat, read, close, mmap) fn wpe_read_file(path:int, buf:int, cap:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
-  (let n = wkr_read(fd, buf, cap - 1) in
-   let _c = wkr_close(fd) in
+  (let n = sys_read(fd, buf, cap - 1) in
+   let _c = sys_close(fd) in
    n < 0 ? (0 - 1) : (let _z = wkr_sb(buf, n, 0) in n + (_z & 0)));
 
 /// Predicate checking whether root holds.
@@ -1028,15 +1024,15 @@ effect(net_tcp, poll, close, mmap) fn wpe_tcp_check(host:int, port:int, ms:int) 
     let _a0 = wkr_sb(sa, 4, wkr_ub(ip4, 0)) in let _a1 = wkr_sb(sa, 5, wkr_ub(ip4, 1)) in
     let _a2 = wkr_sb(sa, 6, wkr_ub(ip4, 2)) in let _a3 = wkr_sb(sa, 7, wkr_ub(ip4, 3)) in
     let r1 = wpe_connect(fd, sa, 16) in
-    r1 == 0 ? (let _c = wkr_close(fd) in 1) :
-    (r1 != (0 - 115) ? (let _c = wkr_close(fd) in 0) :
+    r1 == 0 ? (let _c = sys_close(fd) in 1) :
+    (r1 != (0 - 115) ? (let _c = sys_close(fd) in 0) :
      (let pfd = wkr_mmap_rw(16) in
       let _p0 = wkr_sb(pfd, 0, fd & 255) in let _p1 = wkr_sb(pfd, 1, (fd >> 8) & 255) in
       let _p2 = wkr_sb(pfd, 2, (fd >> 16) & 255) in let _p3 = wkr_sb(pfd, 3, (fd >> 24) & 255) in
       let _p4 = buf_set_u64(pfd, 4, 4) in
       let pr = wpe_poll(pfd, 1, ms) in
       let r2 = pr > 0 ? wpe_connect(fd, sa, 16) : (0 - 1) in
-      let _c = wkr_close(fd) in
+      let _c = sys_close(fd) in
       (r2 == 0 || r2 == (0 - 106)) ? 1 : 0))));
 
 /// Perform sleep 1s (effect: nanosleep, mmap).
@@ -1061,18 +1057,18 @@ effect(proc, read, close, mmap) fn wpe_curl_once(argv:int, out_buf:int, cap:int)
   pr != 0 ? (1 << 32) :
   (let rfd = wkr_i32(pf, 0) in let wfd = wkr_i32(pf, 4) in
    let pid = wkr_fork() in
-   pid < 0 ? (let _c1 = wkr_close(rfd) in let _c2 = wkr_close(wfd) in (1 << 32)) :
+   pid < 0 ? (let _c1 = sys_close(rfd) in let _c2 = sys_close(wfd) in (1 << 32)) :
    pid == 0 ?
-     (let _c1 = wkr_close(rfd) in
+     (let _c1 = sys_close(rfd) in
       let _d1 = wkr_dup2(wfd, 1) in
-      let _c2 = wfd != 1 ? wkr_close(wfd) : 0 in
+      let _c2 = wfd != 1 ? sys_close(wfd) : 0 in
       let bin = wkr_mmap_rw(32) in let _b = ws_curl_bin(bin) in
       let ep = wkr_mmap_rw(16) in let _e0 = buf_set_u64(ep, 0, 0) in
       let _ex = wkr_execve(bin, argv, ep) in
       wkr_exit(127)) :
-     (let _c2 = wkr_close(wfd) in
-      let n = wkr_read(rfd, out_buf, cap - 1) in
-      let _c1 = wkr_close(rfd) in
+     (let _c2 = sys_close(wfd) in
+      let n = sys_read(rfd, out_buf, cap - 1) in
+      let _c1 = sys_close(rfd) in
       let st = wkr_mmap_rw(16) in
       let _w = wkr_wait4(pid, st) in
       let rc = wkr_exit_from_status(wkr_i32(st, 0)) in
@@ -1090,7 +1086,7 @@ effect(proc, read, close, mmap, nanosleep) fn wpe_curl_retry(argv:int, out_buf:i
 
 /// Perform say (effect: write, mmap).
 effect(write, mmap) fn wpe_say(fd:int, msg:int) -> int =
-  wkr_write(fd, msg, wpe_strlen(msg, 256));
+  sys_write(fd, msg, wpe_strlen(msg, 256));
 
 /// Parse sel from the input buffer or path.
 effect(mmap) fn wpe_parse_sel(buf:int, len:int, cc_d:int, ex_d:int, gn_d:int) -> int =
@@ -1184,9 +1180,9 @@ fn wpe_write_state(st_p:int, host:int, port:int, cc:int, ex:int, gn:int, ip:int,
   let j19 = wa_j9(jb, j18) in
   let fd = wpe_open_wr_nf(tp, 420) in
   fd < 0 ? 2 :
-  (let _w = wkr_write(fd, jb, j19) in
+  (let _w = sys_write(fd, jb, j19) in
    let _m = wpe_fchmod(fd, 420) in
-   let _c = wkr_close(fd) in
+   let _c = sys_close(fd) in
    let _rn = wpe_rename(tp, st_p) in
    _rn < 0 ? (let _u = wpe_unlink(tp) in 2) : 0);
 
@@ -1204,7 +1200,7 @@ effect(write, mmap) fn wpe_print_ok(host:int, port:int, cc:int, ip:int) -> int =
   let o6 = wa_ok3(ob, o5) in
   let o7 = wpe_app_cstr(ob, o6, ip, 64) in
   let o8 = wa_ok4(ob, o7) in
-  wkr_write(1, ob, o8);
+  sys_write(1, ob, o8);
 
 effect(openat, read, write, close, mmap, fs_rw, proc, net_tcp, poll, nanosleep, clock_gettime, rename, unlinkat)
 /// Probe openai commit and return health result.
@@ -1248,9 +1244,9 @@ fn wpe_probe_openai_commit(st_p:int, host:int, port:int, proxy_url:int, oai_url:
      (let em = wkr_mmap_rw(64) in let _ = ws_e_geo(em) in let _s = wpe_say(2, em) in 7) :
    (code != 401 ?
      (let em = wkr_mmap_rw(64) in let _ = ws_e_oai(em) in let _s = wpe_say(2, em) in
-      let _s2 = wkr_write(2, cb, res & 4294967295) in
-      let nl = wkr_mmap_rw(4) in let _n = wkr_sb(nl, 0, 10) in let _s3 = wkr_write(2, nl, 1) in
-      let _b2 = bl > 0 ? wkr_write(2, body, bl > 240 ? 240 : bl) : 0 in 8) :
+      let _s2 = sys_write(2, cb, res & 4294967295) in
+      let nl = wkr_mmap_rw(4) in let _n = wkr_sb(nl, 0, 10) in let _s3 = sys_write(2, nl, 1) in
+      let _b2 = bl > 0 ? sys_write(2, body, bl > 240 ? 240 : bl) : 0 in 8) :
    (let wr = wpe_write_state(st_p, host, port, cc, ex, gn, ip, wp, co) in
     wr != 0 ? wr : (let _p = wpe_print_ok(host, port, cc, ip) in 0))));
 
@@ -1738,8 +1734,8 @@ effect(openat, fstat, close, mmap) fn mvr_stat_entry(dir_p:int, dlen:int, name_p
   pl == 0 ? 0 :
   (let fd = wkr_open_ro_nf(path_buf) in
    fd < 0 ? 0 :
-   (let sr = wkr_fstat(fd, st_buf) in
-    let _c = wkr_close(fd) in
+   (let sr = sys_fstat(fd, st_buf) in
+    let _c = sys_close(fd) in
     sr < 0 ? 0 :
     (let mode = wkr_u32(st_buf, 24) in
      (mode & 61440) != 32768 ? 0 :
@@ -1794,7 +1790,7 @@ effect(openat, fstat, close, mmap) fn mvr_scan_dir(dir_p:int, dlen:int, in_dev:i
    let _s0 = wkr_w64(sc, 0, dfd) in let _s1 = wkr_w64(sc, 8, buf) in
    let _s2 = buf_set_u64(sc, 16, 0) in let _s3 = wkr_w64(sc, 56, wc) in
    let _r = iterate(mvr_scan_step, 64, sc) in
-   let _cl = wkr_close(dfd) in 0);
+   let _cl = sys_close(dfd) in 0);
 
 /// Emit json into the target buffer or fd.
 effect(write, mmap) fn mvr_emit_json(root_p:int, rlen:int, ct:int) -> int =
@@ -1830,14 +1826,14 @@ effect(write, mmap) fn mvr_emit_json(root_p:int, rlen:int, ct:int) -> int =
   let _l13 = mvr_s_j13(t) in let p27 = wpe_app_cstr(out, p26, t, _l13) in
   let p28 = wpe_app_uint(out, p27, buf_u64(ct, 104)) in
   let _l14 = mvr_s_j14(t) in let p29 = wpe_app_cstr(out, p28, t, _l14) in
-  let _w = wkr_write(1, out, p29) in 0;
+  let _w = sys_write(1, out, p29) in 0;
 
 /// Perform audit root (effect: openat, fstat, write, close, mmap).
 effect(openat, fstat, write, close, mmap) fn mvr_audit_root(root_p:int) -> int =
   let rlen = mvr_strlen(root_p, 400) in
   let ct = wkr_mmap_rw(128) in
   let rc = mvr_scan_dir(root_p, rlen, 0, ct) in
-  rc < 0 ? (let em = wkr_mmap_rw(128) in let el = mvr_s_err_root(em) in let _w = wkr_write(2, em, el) in 64) :
+  rc < 0 ? (let em = wkr_mmap_rw(128) in let el = mvr_s_err_root(em) in let _w = sys_write(2, em, el) in 64) :
   (let dd = wkr_mmap_rw(32) in let ddl = mvr_s_dev_dir(dd) in
    let dp = wkr_mmap_rw(512) in let dpl = mvr_join_path(dp, root_p, rlen, dd, ddl) in
    let _ds = dpl > 0 ? mvr_scan_dir(dp, dpl, 1, ct) : 0 in
@@ -1860,8 +1856,8 @@ effect(write, mmap) fn mvr_selftest() -> int =
   let l6 = mvr_st_n6(b) in let t6 = mvr_classify(b, l6, 1, 100) == 6 ? 1 : 0 in
   let l7 = mvr_st_n7(b) in let t7 = mvr_classify(b, l7, 0, 100) == 8 ? 1 : 0 in
   let ok = t0 + t1 + t2 + t3 + t4 + t5 + t6 + t7 in
-  ok == 8 ? (let m = wkr_mmap_rw(64) in let ml = mvr_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
-            (let m = wkr_mmap_rw(64) in let ml = mvr_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
+  ok == 8 ? (let m = wkr_mmap_rw(64) in let ml = mvr_s_st_pass(m) in let _w = sys_write(1, m, ml) in 0) :
+            (let m = wkr_mmap_rw(64) in let ml = mvr_s_st_fail(m) in let _w = sys_write(2, m, ml) in 1);
 
 // --- FLEET-ASSETS READ-ONLY PREFLIGHT (pure-GS, zero-libc, non-recursive) ---
 // Strictly checks O_RDONLY|O_NOFOLLOW + fstat(S_ISREG && size > 0) for HA assets.
@@ -2018,8 +2014,8 @@ effect(openat, fstat, close, mmap) fn fap_stat_reg_nf(p:int) -> int =
   let fd = wkr_open_ro_nf(p) in
   fd < 0 ? 0 :
   (let st = wkr_mmap_rw(256) in
-   let sr = wkr_fstat(fd, st) in
-   let _c = wkr_close(fd) in
+   let sr = sys_fstat(fd, st) in
+   let _c = sys_close(fd) in
    sr < 0 ? 0 :
    (let mode = wkr_u32(st, 24) in
     let sz = buf_u64(st, 48) in
@@ -2031,14 +2027,14 @@ effect(openat, fstat, read, close, mmap) fn fap_check_jwks(p:int) -> int =
   let fd = wkr_open_ro_nf(p) in
   fd < 0 ? 0 :
   (let st = wkr_mmap_rw(256) in
-   let sr = wkr_fstat(fd, st) in
-   sr < 0 ? (let _c = wkr_close(fd) in 0) :
+   let sr = sys_fstat(fd, st) in
+   sr < 0 ? (let _c = sys_close(fd) in 0) :
    (let mode = wkr_u32(st, 24) in
     let sz = buf_u64(st, 48) in
-    ((mode & 61440) != 32768 || sz <= 0 || sz > 65536) ? (let _c = wkr_close(fd) in 0) :
+    ((mode & 61440) != 32768 || sz <= 0 || sz > 65536) ? (let _c = sys_close(fd) in 0) :
     (let buf = wkr_mmap_rw(65536) in
-     let nr = wkr_read(fd, buf, sz) in
-     let _c = wkr_close(fd) in
+     let nr = sys_read(fd, buf, sz) in
+     let _c = sys_close(fd) in
      (nr > 0 && fap_validate_jwks_buf(buf, nr) == 1) ? sz : 0)));
 
 /// Perform fap emit json (effect: write, mmap).
@@ -2082,7 +2078,7 @@ effect(write, mmap) fn fap_emit_json(j_sz:int, cj_sz:int, mc_sz:int, mk_sz:int, 
   let _l13 = fap_s_j13(t) in let p27 = wpe_app_cstr(out, p26, t, _l13) in
   let p28 = wpe_app_uint(out, p27, passed) in
   let _l14 = fap_s_j14(t) in let p29 = wpe_app_cstr(out, p28, t, _l14) in
-  let _w = wkr_write(1, out, p29) in
+  let _w = sys_write(1, out, p29) in
   passed == 7 ? 0 : 64;
 
 /// Perform fap run default (effect: openat, fstat, read, write, close, mmap).
@@ -2128,8 +2124,8 @@ effect(write, mmap) fn fap_selftest() -> int =
   let t4 = fap_validate_jwks_buf(b, 0) == 0 ? 1 : 0 in
   let lf = fap_s_flag(b) in let t5 = lf == 24 ? 1 : 0 in
   let ok = t0 + t1 + t2 + t3 + t4 + t5 in
-  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = fap_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
-            (let m = wkr_mmap_rw(64) in let ml = fap_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
+  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = fap_s_st_pass(m) in let _w = sys_write(1, m, ml) in 0) :
+            (let m = wkr_mmap_rw(64) in let ml = fap_s_st_fail(m) in let _w = sys_write(2, m, ml) in 1);
 
 // --- FLEET-SYNC READ-ONLY PREFLIGHT (pure-GS, zero-libc, non-recursive) ---
 // Strictly checks O_RDONLY|O_NOFOLLOW + fstat(S_ISREG && size > 0) for
@@ -2239,14 +2235,14 @@ effect(openat, fstat, read, close, mmap) fn fsp_check_release_env(p:int) -> int 
   let fd = wkr_open_ro_nf(p) in
   fd < 0 ? 0 :
   (let st = wkr_mmap_rw(256) in
-   let sr = wkr_fstat(fd, st) in
-   sr < 0 ? (let _c = wkr_close(fd) in 0) :
+   let sr = sys_fstat(fd, st) in
+   sr < 0 ? (let _c = sys_close(fd) in 0) :
    (let mode = wkr_u32(st, 24) in
     let sz = buf_u64(st, 48) in
-    ((mode & 61440) != 32768 || sz <= 0 || sz > 4096) ? (let _c = wkr_close(fd) in 0) :
+    ((mode & 61440) != 32768 || sz <= 0 || sz > 4096) ? (let _c = sys_close(fd) in 0) :
     (let buf = wkr_mmap_rw(4096) in
-     let nr = wkr_read(fd, buf, sz) in
-     let _c = wkr_close(fd) in
+     let nr = sys_read(fd, buf, sz) in
+     let _c = sys_close(fd) in
      nr <= 0 ? 0 : (fsp_valid_release_env_buf(buf, nr) == 1 ? 2 : 1))));
 
 /// Perform fsp emit json (effect: write, mmap).
@@ -2274,7 +2270,7 @@ effect(write, mmap) fn fsp_emit_json(re_res:int, rec_sz:int, topo_sz:int, pend_s
   let _l6 = fsp_s_j6(t) in let p13 = wpe_app_cstr(out, p12, t, _l6) in
   let p14 = wpe_app_uint(out, p13, passed) in
   let _l7 = fsp_s_j7(t) in let p15 = wpe_app_cstr(out, p14, t, _l7) in
-  let _w = wkr_write(1, out, p15) in
+  let _w = sys_write(1, out, p15) in
   passed == 4 ? 0 : 64;
 
 /// Perform fsp run default (effect: openat, fstat, read, write, close, mmap).
@@ -2311,8 +2307,8 @@ effect(write, mmap) fn fsp_selftest() -> int =
   let t4 = fsp_valid_release_env_buf(b, 0) == 0 ? 1 : 0 in
   let lf = fsp_s_flag(b) in let t5 = lf == 22 ? 1 : 0 in
   let ok = t0 + t1 + t2 + t3 + t4 + t5 in
-  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = fsp_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
-            (let m = wkr_mmap_rw(64) in let ml = fsp_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
+  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = fsp_s_st_pass(m) in let _w = sys_write(1, m, ml) in 0) :
+            (let m = wkr_mmap_rw(64) in let ml = fsp_s_st_fail(m) in let _w = sys_write(2, m, ml) in 1);
 
 
 // --- REMOTE-HEALTH-CACHE-PREFLIGHT (read-only, O_NOFOLLOW, zero secrets, zero writes) ---
@@ -2385,8 +2381,8 @@ effect(openat, fstat, close, mmap) fn rhc_stat_dir_nf(p:int) -> int =
   let fd = rhc_open_dir_nf(p) in
   fd < 0 ? 0 :
   (let st = wkr_mmap_rw(256) in
-   let sr = wkr_fstat(fd, st) in
-   let _c = wkr_close(fd) in
+   let sr = sys_fstat(fd, st) in
+   let _c = sys_close(fd) in
    sr < 0 ? 0 :
    (let mode = wkr_u32(st, 24) in
     ((mode & 61440) == 16384) ? 1 : 0));
@@ -2411,7 +2407,7 @@ effect(write, mmap) fn rhc_emit_json(scr_sz:int, re_sz:int, h_ok:int, c_ok:int) 
   let _l5 = rhc_s_j5(t) in let p11 = wpe_app_cstr(out, p10, t, _l5) in
   let p12 = wpe_app_uint(out, p11, passed) in
   let _l6 = rhc_s_j6(t) in let p13 = wpe_app_cstr(out, p12, t, _l6) in
-  let _w = wkr_write(1, out, p13) in
+  let _w = sys_write(1, out, p13) in
   passed == 4 ? 0 : 64;
 
 /// Perform rhc run default (effect: openat, fstat, write, close, mmap).
@@ -2448,8 +2444,8 @@ effect(write, mmap) fn rhc_selftest() -> int =
   let t4 = rhc_s_hdir(b) == 50 ? 1 : 0 in
   let t5 = rhc_s_cdir(b) == 50 ? 1 : 0 in
   let ok = t0 + t1 + t2 + t3 + t4 + t5 in
-  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = rhc_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
-            (let m = wkr_mmap_rw(64) in let ml = rhc_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
+  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = rhc_s_st_pass(m) in let _w = sys_write(1, m, ml) in 0) :
+            (let m = wkr_mmap_rw(64) in let ml = rhc_s_st_fail(m) in let _w = sys_write(2, m, ml) in 1);
 
 
 // --- RESOURCE-CATALOG-REFRESH-PREFLIGHT (read-only, O_NOFOLLOW, zero secrets, zero writes) ---
@@ -2532,7 +2528,7 @@ effect(write, mmap) fn rcr_emit_json(re_sz:int, cm_sz:int, id_ok:int, db_sz:int)
   let _l5 = rcr_s_j5(t) in let p11 = wpe_app_cstr(out, p10, t, _l5) in
   let p12 = wpe_app_uint(out, p11, passed) in
   let _l6 = rcr_s_j6(t) in let p13 = wpe_app_cstr(out, p12, t, _l6) in
-  let _w = wkr_write(1, out, p13) in
+  let _w = sys_write(1, out, p13) in
   passed == 4 ? 0 : 64;
 
 /// Perform rcr run default (effect: openat, fstat, write, close, mmap).
@@ -2569,8 +2565,8 @@ effect(write, mmap) fn rcr_selftest() -> int =
   let t4 = rcr_s_idx_dir(b) == 54 ? 1 : 0 in
   let t5 = rcr_s_db(b) == 50 ? 1 : 0 in
   let ok = t0 + t1 + t2 + t3 + t4 + t5 in
-  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = rcr_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
-            (let m = wkr_mmap_rw(64) in let ml = rcr_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
+  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = rcr_s_st_pass(m) in let _w = sys_write(1, m, ml) in 0) :
+            (let m = wkr_mmap_rw(64) in let ml = rcr_s_st_fail(m) in let _w = sys_write(2, m, ml) in 1);
 
 
 // --- --background-gc-preflight (read-only non-recursive) ---
@@ -2652,7 +2648,7 @@ effect(write, mmap) fn bgc_emit_json(re_sz:int, gm_sz:int, jd_ok:int, sd_ok:int)
   let _l5 = bgc_s_j5(t) in let p11 = wpe_app_cstr(out, p10, t, _l5) in
   let p12 = wpe_app_uint(out, p11, passed) in
   let _l6 = bgc_s_j6(t) in let p13 = wpe_app_cstr(out, p12, t, _l6) in
-  let _w = wkr_write(1, out, p13) in
+  let _w = sys_write(1, out, p13) in
   passed == 4 ? 0 : 64;
 
 /// Perform bgc run default (effect: openat, fstat, write, close, mmap).
@@ -2689,8 +2685,8 @@ effect(write, mmap) fn bgc_selftest() -> int =
   let t4 = bgc_s_jobs_dir(b) == 51 ? 1 : 0 in
   let t5 = bgc_s_specs_dir(b) == 52 ? 1 : 0 in
   let ok = t0 + t1 + t2 + t3 + t4 + t5 in
-  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = bgc_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
-            (let m = wkr_mmap_rw(64) in let ml = bgc_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
+  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = bgc_s_st_pass(m) in let _w = sys_write(1, m, ml) in 0) :
+            (let m = wkr_mmap_rw(64) in let ml = bgc_s_st_fail(m) in let _w = sys_write(2, m, ml) in 1);
 
 // --- --outbound-health-preflight (read-only non-recursive) ---
 
@@ -2790,7 +2786,7 @@ effect(write, mmap) fn obh_emit_json(sc_sz:int, bd_ok:int, od_ok:int, lt_sz:int)
   let _l5 = obh_s_j5(t) in let p11 = wpe_app_cstr(out, p10, t, _l5) in
   let p12 = wpe_app_uint(out, p11, passed) in
   let _l6 = obh_s_j6(t) in let p13 = wpe_app_cstr(out, p12, t, _l6) in
-  let _w = wkr_write(1, out, p13) in
+  let _w = sys_write(1, out, p13) in
   passed == 4 ? 0 : 64;
 
 /// Run default read-only O_NOFOLLOW preflight for globalsystem-outbound-health.service.
@@ -2827,8 +2823,8 @@ effect(write, mmap) fn obh_selftest() -> int =
   let t4 = obh_s_out_dir(b) == 44 ? 1 : 0 in
   let t5 = obh_s_latest(b) == 56 ? 1 : 0 in
   let ok = t0 + t1 + t2 + t3 + t4 + t5 in
-  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = obh_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
-            (let m = wkr_mmap_rw(64) in let ml = obh_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
+  ok == 6 ? (let m = wkr_mmap_rw(64) in let ml = obh_s_st_pass(m) in let _w = sys_write(1, m, ml) in 0) :
+            (let m = wkr_mmap_rw(64) in let ml = obh_s_st_fail(m) in let _w = sys_write(2, m, ml) in 1);
 
 effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
 /// Entry point dispatching CLI flags and executing the module workflow.

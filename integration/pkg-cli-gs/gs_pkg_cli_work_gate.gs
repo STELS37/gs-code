@@ -25,9 +25,7 @@ effect(read)     fn fx_read(fd:int, p:int, n:int) -> int = sys_read(fd, p, n);
 /// Perform fx write (effect: write).
 effect(write)    fn fx_write(fd:int, p:int, n:int) -> int = sys_write(fd, p, n);
 /// Perform fx close (effect: close).
-effect(close)    fn fx_close(fd:int) -> int = sys_close(fd);
 /// Perform fx dup2 (effect: proc).
-effect(proc)     fn fx_dup2(oldfd:int, newfd:int) -> int = sys_dup2(oldfd, newfd);
 /// Perform fx chdir (effect: proc).
 effect(proc)     fn fx_chdir(p:int) -> int = sys_chdir(p);
 /// Perform fx fork (effect: proc).
@@ -37,7 +35,6 @@ effect(proc)     fn fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, 
 /// Perform fx wait4 (effect: proc).
 effect(proc)     fn fx_wait4(pid:int, st:int) -> int = sys_wait4(pid, st, 0, 0);
 /// Perform fx exit (effect: exit_group).
-effect(exit_group) fn fx_exit(c:int) -> int = sys_exit(c);
 
 // Shared pure-GS zero-libc FIPS 180-4 SHA-256 helper (extracted from scripts/pure-gs/gs_release_seal.gs).
 // Does NOT touch src/selfhost/sha256.gs.
@@ -863,7 +860,7 @@ fn write_file(b:int, path_off:int, src_off:int, n:int) -> int =
   let fd = fx_open_w(b + path_off) in
   fd < 0 ? 0 : (
     let nw = fx_write(fd, b + src_off, n) in
-    let cl = fx_close(fd + (nw & 0)) in
+    let cl = sys_close(fd + (nw & 0)) in
     (nw == n && cl == 0) ? 1 : 0
   );
 
@@ -873,7 +870,7 @@ fn read_out(b:int) -> int =
   let fd = fx_open_r(b + 480) in
   fd < 0 ? (0 - 1) : (
     let nr = fx_read(fd, b + 73728, 8192) in
-    let cl = fx_close(fd + (nr & 0)) in
+    let cl = sys_close(fd + (nr & 0)) in
     cl != 999999999 ? nr : (0 - 1)
   );
 
@@ -913,12 +910,12 @@ fn run_mv(b:int, full:int) -> int =
   pid < 0 ? 126 : (
     pid == 0 ? (
       let ofd = fx_open_w(b + 480) in
-      let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
-      let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
-      let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
+      let d1 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in
+      let d2 = ofd >= 0 ? sys_dup2(ofd + (d1 & 0), 2) : 0 in
+      let cl = ofd >= 0 ? sys_close(ofd + (d2 & 0)) : 0 in
       let ch = (cl & 0) in
       let ex = fx_execve(b + (ch & 0) + 4400, b + 81920, b + 82000) in
-      fx_exit(ex >= 0 ? 127 : 127)
+      sys_exit(ex >= 0 ? 127 : 127)
     ) : (
       let _wr = fx_wait4(pid, b + 82944) in
       let st = bslice_get_u32_le(b + (_wr & 0), 82944) in
@@ -955,12 +952,12 @@ fn w32_pkg_cli_wo_8_run_child(b:int, sub_off:int, req_arg:int, env_store_off:int
   pid < 0 ? 126 : (
     pid == 0 ? (
       let ofd = fx_open_w(b + 480) in
-      let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
-      let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
-      let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
+      let d1 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in
+      let d2 = ofd >= 0 ? sys_dup2(ofd + (d1 & 0), 2) : 0 in
+      let cl = ofd >= 0 ? sys_close(ofd + (d2 & 0)) : 0 in
       let ch = fx_chdir(b + (cl & 0) + 224) in
       let ex = fx_execve(b + (ch & 0) + 4400, b + 81920, b + 82000) in
-      fx_exit(ex >= 0 ? 127 : 127)
+      sys_exit(ex >= 0 ? 127 : 127)
     ) : (
       let _wr = fx_wait4(pid, b + 82944) in
       let st = bslice_get_u32_le(b + (_wr & 0), 82944) in
@@ -976,7 +973,7 @@ fn fail_step(b:int, step:int) -> int =
   let d2 = buf_set_byte(b + (d & 0), 85321, 48 + (step % 10)) in
   let d3 = buf_set_byte(b + (d2 & 0), 85322, 10) in
   let w2 = fx_write(2, b + (d3 & 0) + 85320, 3) in
-  fx_exit(w2 >= 0 ? 1 : 1);
+  sys_exit(w2 >= 0 ? 1 : 1);
 
 // Pure owner_lock TTL & depends_on 3-node DAG cycle checks
 /// Implements lock ok.
@@ -1254,7 +1251,7 @@ fn scan_src_mask(b:int, path_off:int) -> int =
     let _u2 = buf_set_u64(b, 85312, 0) in
     let q2 = iterate(step_read_src, 16, b) in
     let sz = buf_u64(q2, 85312) in
-    let cl = fx_close(fd + (sz & 0)) in
+    let cl = sys_close(fd + (sz & 0)) in
     let b1 = b + (cl & 0) in
 
     (buf_contains_big(b1, 131072, sz, 700000, 27) << 0) | (buf_contains_big(b1, 131072, sz, 700032, 37) << 1) | (buf_contains_big(b1, 131072, sz, 700072, 13) << 2) | (buf_contains_big(b1, 131072, sz, 700088, 49) << 3) | (buf_contains_big(b1, 131072, sz, 700144, 22) << 4) | (buf_contains_big(b1, 131072, sz, 700168, 12) << 5) | (buf_contains_big(b1, 131072, sz, 700184, 69) << 6) | (buf_contains_big(b1, 131072, sz, 700256, 72) << 7) | (buf_contains_big(b1, 131072, sz, 700336, 19) << 8) | (buf_contains_big(b1, 131072, sz, 702000, 72) << 9) | (buf_contains_big(b1, 131072, sz, 700424, 37) << 10) | (buf_contains_big(b1, 131072, sz, 702080, 70) << 11) | (buf_contains_big(b1, 131072, sz, 700520, 71) << 12) | (buf_contains_big(b1, 131072, sz, 700592, 74) << 13) | (buf_contains_big(b1, 131072, sz, 700672, 57) << 14) | (buf_contains_big(b1, 131072, sz, 700736, 84) << 15) | (buf_contains_big(b1, 131072, sz, 700824, 93) << 16) | (buf_contains_big(b1, 131072, sz, 700920, 78) << 17) | (buf_contains_big(b1, 131072, sz, 701000, 40) << 18) | (buf_contains_big(b1, 131072, sz, 701040, 66) << 19)
@@ -1312,12 +1309,12 @@ fn run_argv3(b:int, a1_off:int, a2_off:int, a3_off:int) -> int =
   pid < 0 ? 126 : (
     pid == 0 ? (
       let ofd = fx_open_w(b + 480) in
-      let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
-      let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
-      let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
+      let d1 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in
+      let d2 = ofd >= 0 ? sys_dup2(ofd + (d1 & 0), 2) : 0 in
+      let cl = ofd >= 0 ? sys_close(ofd + (d2 & 0)) : 0 in
       let ch = cl & 0 in
       let ex = fx_execve(b + (ch & 0) + 4400, b + 81920, b + 82000) in
-      fx_exit(ex >= 0 ? 127 : 127)
+      sys_exit(ex >= 0 ? 127 : 127)
     ) : (
       let _wr = fx_wait4(pid, b + 82944) in
       let st = bslice_get_u32_le(b + (_wr & 0), 82944) in
@@ -1340,12 +1337,12 @@ fn run_mv_gs(b:int) -> int =
   pid < 0 ? 126 : (
     pid == 0 ? (
       let ofd = fx_open_w(b + 480) in
-      let d1 = ofd >= 0 ? fx_dup2(ofd, 1) : 0 in
-      let d2 = ofd >= 0 ? fx_dup2(ofd + (d1 & 0), 2) : 0 in
-      let cl = ofd >= 0 ? fx_close(ofd + (d2 & 0)) : 0 in
+      let d1 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in
+      let d2 = ofd >= 0 ? sys_dup2(ofd + (d1 & 0), 2) : 0 in
+      let cl = ofd >= 0 ? sys_close(ofd + (d2 & 0)) : 0 in
       let ch = (cl & 0) in
       let ex = fx_execve(b + (ch & 0) + 4400, b + 81920, b + 82000) in
-      fx_exit(ex >= 0 ? 127 : 127)
+      sys_exit(ex >= 0 ? 127 : 127)
     ) : (
       let _wr = fx_wait4(pid, b + 82944) in
       let st = bslice_get_u32_le(b + (_wr & 0), 82944) in
@@ -1449,7 +1446,7 @@ fn run_all(b:int) -> int =
                                   let rc17 = run_mv_gs(mh2 + (wgs & 0)) in
                                   let o17 = read_out(mh2) in
                                   let leftover = fx_open_nf(mh2 + 705296) in
-                                  let lc = leftover >= 0 ? fx_close(leftover) : 0 in
+                                  let lc = leftover >= 0 ? sys_close(leftover) : 0 in
                                   (rc17 != 0 || o17 <= 0 || leftover >= 0 ||
                                    w32_pkg_cli_wo_8_buf_contains(mh2 + (lc & 0), 73728, o17, 705232, 18) != 1 ||
                                    w32_pkg_cli_wo_8_buf_contains(mh2, 73728, o17, 705264, 18) != 1) ? fail_step(mh2, 17) : (
@@ -1494,7 +1491,7 @@ fn run_all(b:int) -> int =
                                                         let rc28 = run_argv3(p10b, 705096, 705640, 705624) in
                                                         rc28 != 1 ? fail_step(p10b, 28) : (
                                                           let ok = fx_write(1, p10b + 4264, 54) in
-                                                          fx_exit(ok >= 0 ? 0 : 1)
+                                                          sys_exit(ok >= 0 ? 0 : 1)
                                                         )
                                                       )
                                                     )
@@ -1575,8 +1572,8 @@ effect(mmap, proc, fs_ro, fs_rw, openat, mkdirat, fstat, getdents64, read, write
 /// CLI entry point.
 fn main() -> int =
   let b = fx_mmap() in
-  b <= 0 ? fx_exit(127) : (
+  b <= 0 ? sys_exit(127) : (
     let _ip = init_pool(b) in
     let rc = _ip != 999999999 ? run_all(b) : 127 in
-    fx_exit(rc)
+    sys_exit(rc)
   );
