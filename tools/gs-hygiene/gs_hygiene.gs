@@ -4100,6 +4100,177 @@ effect(openat, read, close, getdents64, write, mmap) fn wpa_run(st:int, argc:int
   let fl = w24_rob_ob_flush(of) in
   0 + (_is + ((_lcl + fl) & 0));
 
+
+// ============================================================
+// --mcp-release-audit: read-only pure-GS zero-libc audit for
+// server-storage-gc-mcp-release.service (mcp-release-gc.py).
+// Counts ^[0-9a-f]{40}$ release dirs (no symlinks) and reports
+// keep/candidate counts under --keep <N> (default 7).
+// ============================================================
+
+/// Match exact "\0"-terminated "--mcp-release-audit".
+fn mra_is_mode_arg(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 109 && ub(p, 3) == 99 &&
+  ub(p, 4) == 112 && ub(p, 5) == 45 && ub(p, 6) == 114 && ub(p, 7) == 101 &&
+  ub(p, 8) == 108 && ub(p, 9) == 101 && ub(p, 10) == 97 && ub(p, 11) == 115 &&
+  ub(p, 12) == 101 && ub(p, 13) == 45 && ub(p, 14) == 97 && ub(p, 15) == 117 &&
+  ub(p, 16) == 100 && ub(p, 17) == 105 && ub(p, 18) == 116 && ub(p, 19) == 0 ? 1 : 0;
+
+/// Match exact "\0"-terminated "--keep".
+fn mra_is_keep_arg(p:int) -> int =
+  ub(p, 0) == 45 && ub(p, 1) == 45 && ub(p, 2) == 107 && ub(p, 3) == 101 &&
+  ub(p, 4) == 101 && ub(p, 5) == 112 && ub(p, 6) == 0 ? 1 : 0;
+
+/// Write default "/opt/mcp-webagents/releases\0" (27 bytes).
+effect(mmap) fn mra_put_default_dir(dst:int) -> int =
+  let _0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 111) + buf_set_byte(dst, 2, 112) + buf_set_byte(dst, 3, 116) in
+  let _1 = buf_set_byte(dst, 4, 47) + buf_set_byte(dst, 5, 109) + buf_set_byte(dst, 6, 99) + buf_set_byte(dst, 7, 112) in
+  let _2 = buf_set_byte(dst, 8, 45) + buf_set_byte(dst, 9, 119) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 98) in
+  let _3 = buf_set_byte(dst, 12, 97) + buf_set_byte(dst, 13, 103) + buf_set_byte(dst, 14, 101) + buf_set_byte(dst, 15, 110) in
+  let _4 = buf_set_byte(dst, 16, 116) + buf_set_byte(dst, 17, 115) + buf_set_byte(dst, 18, 47) + buf_set_byte(dst, 19, 114) in
+  let _5 = buf_set_byte(dst, 20, 101) + buf_set_byte(dst, 21, 108) + buf_set_byte(dst, 22, 101) + buf_set_byte(dst, 23, 97) in
+  let _6 = buf_set_byte(dst, 24, 115) + buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 115) + buf_set_byte(dst, 27, 0) in
+  27 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0);
+
+// Dedicated region at base = st + 4063232 (131,072 B before end of 4 MiB mmap):
+//   0: argc, 8: skip, 16: err, 24: selftest, 32: dry_run, 40: keep,
+//   48: total, 56: fd, 64: nread, 72: dlen
+//   dir_path   = base + 1024  (1024 B)
+//   child_path = base + 2048  (2048 B)
+//   lbuf       = base + 4096  (256 B)
+//   sc         = base + 4352  (256 B)
+//   dbuf       = base + 8192  (32768 B)
+effect(mmap) fn mra_parse_arg_step(acc:int, i:int, base:int) -> int =
+  let skip = buf_u64(base, 8) in
+  skip == 1 ? (let _w = buf_set_u64(base, 8, 0) in acc + (_w & 0)) :
+  let err = buf_u64(base, 16) in
+  err != 0 ? acc :
+  let idx = i + 2 in
+  let argc = buf_u64(base, 0) in
+  let p = cli_argv_ptr(idx) in
+  sogc_is_dry_run(p) == 1 ? (let _w = buf_set_u64(base, 32, 1) in acc + (_w & 0)) :
+  w24_rob_is_selftest_arg(p) == 1 ? (let _w = buf_set_u64(base, 24, 1) in acc + (_w & 0)) :
+  sogc_is_dir(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let dp = cli_argv_ptr(idx + 1) in
+    let dlen = bslice_cstr_len(dp, 1024) in
+    (dlen <= 0 || dlen >= 1024) ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _c = sogc_copy_cstr(base + 1024, dp, dlen, base + 4352) in
+    let _wl = buf_set_u64(base, 72, dlen) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_c + _wl + _w) & 0)
+  ) :
+  mra_is_keep_arg(p) == 1 ? (
+    idx + 1 >= argc ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let kp = cli_argv_ptr(idx + 1) in
+    let kv = sogc_parse_uint_strict(kp) in
+    kv < 1 ? (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0)) :
+    let _wk = buf_set_u64(base, 40, kv) in
+    let _w = buf_set_u64(base, 8, 1) in
+    acc + ((_wk + _w) & 0)
+  ) :
+  (let _w = buf_set_u64(base, 16, 1) in acc + (_w & 0));
+
+effect(lstat, mmap) fn mra_check_dir_unknown(base:int, np:int, nl:int) -> int =
+  let dlen = buf_u64(base, 72) in
+  let _cd = sogc_copy_cstr(base + 2048, base + 1024, dlen, base + 4352) in
+  let need_slash = (dlen > 0 && ub(base + 2048, dlen - 1) != 47) ? 1 : 0 in
+  let _ws = need_slash == 1 ? buf_set_byte(base + 2048, dlen, 47) : 0 in
+  let pos = dlen + need_slash in
+  let _cn = sogc_copy_cstr(base + 2048 + pos, np, nl, base + 4352) in
+  let _ls = sys_lstat(base + 2048, base + 4096) in
+  let mode = ub(base + 4096, 24) + (ub(base + 4096, 25) * 256) in
+  (_ls == 0 && (mode & 61440) == 16384) ? (1 + ((_cd + _ws + _cn) & 0)) : (0 + ((_cd + _ws + _cn) & 0));
+
+effect(lstat, mmap) fn mra_dirent_step(off:int, i:int, base:int) -> int =
+  let nread = buf_u64(base, 64) in
+  off >= nread ? nread :
+  let dbuf = base + 8192 in
+  let reclen = ub(dbuf, off + 16) + (ub(dbuf, off + 17) * 256) in
+  reclen <= 0 ? nread :
+  let dtype = ub(dbuf, off + 18) in
+  let np = dbuf + off + 19 in
+  let nl = bslice_cstr_len(np, 256) in
+  let is_rel = (nl == 40 && gga_is_sha40(np, nl) == 1) ? 1 : 0 in
+  let is_dir = is_rel == 0 ? 0 : (dtype == 4 ? 1 : (dtype == 0 ? mra_check_dir_unknown(base, np, nl) : 0)) in
+  let _u = is_dir == 1 ? buf_set_u64(base, 48, buf_u64(base, 48) + 1) : 0 in
+  off + reclen + (_u & 0);
+
+effect(getdents64, lstat, mmap) fn mra_read_dir_step(done:int, i:int, base:int) -> int =
+  done != 0 ? done :
+  let fd = buf_u64(base, 56) in
+  let dbuf = base + 8192 in
+  let nread = sys_getdents64(fd, dbuf, 32768) in
+  nread <= 0 ? 1 :
+  let _w = buf_set_u64(base, 64, nread) in
+  let _l = iterate(mra_dirent_step, 1024, 0, base) in
+  0 + ((_w + _l) & 0);
+
+effect(mmap) fn mra_fill_hex_step(acc:int, i:int, b:int) -> int =
+  let v = i % 16 in
+  let ch = v < 10 ? (48 + v) : (87 + v) in
+  let _w = buf_set_byte(b, i, ch) in
+  acc + (_w & 0);
+
+effect(write, mmap) fn mra_selftest(base:int) -> int =
+  let b1 = base + 4352 in
+  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 109) + buf_set_byte(b1, 3, 99) +
+           buf_set_byte(b1, 4, 112) + buf_set_byte(b1, 5, 45) + buf_set_byte(b1, 6, 114) + buf_set_byte(b1, 7, 101) +
+           buf_set_byte(b1, 8, 108) + buf_set_byte(b1, 9, 101) + buf_set_byte(b1, 10, 97) + buf_set_byte(b1, 11, 115) +
+           buf_set_byte(b1, 12, 101) + buf_set_byte(b1, 13, 45) + buf_set_byte(b1, 14, 97) + buf_set_byte(b1, 15, 117) +
+           buf_set_byte(b1, 16, 100) + buf_set_byte(b1, 17, 105) + buf_set_byte(b1, 18, 116) + buf_set_byte(b1, 19, 0) in
+  let t1 = mra_is_mode_arg(b1) in
+  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 107) + buf_set_byte(b1, 3, 101) +
+           buf_set_byte(b1, 4, 101) + buf_set_byte(b1, 5, 112) + buf_set_byte(b1, 6, 0) in
+  let t2 = mra_is_keep_arg(b1) in
+  let _2 = iterate(mra_fill_hex_step, 40, 0, b1) + buf_set_byte(b1, 40, 0) in
+  let t3 = gga_is_sha40(b1, 40) in
+  let _3 = buf_set_byte(b1, 0, 65) in
+  let t4 = gga_is_sha40(b1, 40) == 0 ? 1 : 0 in
+  let _s = (_0 + _1 + _2 + _3) & 0 in
+  (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
+    let w = sys_write(1, "MCP_RELEASE_AUDIT_SELFTEST=PASS 4/4\n", 36) in
+    0 + (_s + (w & 0))
+  ) : (
+    let w = sys_write(2, "MCP_RELEASE_AUDIT_SELFTEST=FAIL\n", 32) in
+    1 + (_s + (w & 0))
+  );
+
+effect(openat, getdents64, lstat, close, write, mmap) fn mra_run(st:int, argc:int) -> int =
+  let base = st + 4063232 in
+  let dlen0 = mra_put_default_dir(base + 1024) in
+  let _i0 = buf_set_u64(base, 0, argc) + buf_set_u64(base, 8, 0) + buf_set_u64(base, 16, 0) + buf_set_u64(base, 24, 0) in
+  let _i1 = buf_set_u64(base, 32, 0) + buf_set_u64(base, 40, 7) + buf_set_u64(base, 48, 0) + buf_set_u64(base, 56, 0) in
+  let _i2 = buf_set_u64(base, 64, 0) + buf_set_u64(base, 72, dlen0) in
+  let _pa = argc > 2 ? iterate(mra_parse_arg_step, argc - 2, 0, base) : 0 in
+  let _is = (_i0 + _i1 + _i2 + _pa) & 0 in
+  buf_u64(base, 16) != 0 ? (64 + _is) :
+  buf_u64(base, 24) == 1 ? (mra_selftest(base) + _is) :
+  let fd = sys_openat(0 - 100, base + 1024, 589824, 0) in
+  fd < 0 ? (64 + _is) :
+  let _wf = buf_set_u64(base, 56, fd) in
+  let _rd = iterate(mra_read_dir_step, 512, 0, base) in
+  let _cl = sys_close(fd) in
+  let total = buf_u64(base, 48) + ((_wf + _rd + _cl) & 0) in
+  let keep = buf_u64(base, 40) in
+  let kept = total < keep ? total : keep in
+  let cands = total - kept in
+  let o0 = w24_rob_ob_put4(w34_rob_sset(st, 0, 0), 77, 67, 80, 95) in
+  let o1 = w24_rob_ob_put4(o0, 82, 69, 76, 69) in
+  let o2 = w24_rob_ob_put4(o1, 65, 83, 69, 95) in
+  let o3 = w24_rob_ob_put4(o2, 65, 85, 68, 73) in
+  let o4 = w24_rob_ob_put4(o3, 84, 32, 116, 111) in
+  let o5 = w24_rob_ob_put_int(w24_rob_ob_put4(o4, 116, 97, 108, 61), total) in
+  let o6 = w24_rob_ob_put4(o5, 32, 107, 101, 112) in
+  let o7 = w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(o6, 116), 61), kept) in
+  let o8 = w24_rob_ob_put4(o7, 32, 99, 97, 110) in
+  let o9 = w24_rob_ob_put4(o8, 100, 105, 100, 97) in
+  let oa = w24_rob_ob_put_int(w24_rob_ob_put4(o9, 116, 101, 115, 61), cands) in
+  let ob = w24_rob_ob_put4(oa, 32, 107, 101, 101) in
+  let oc = w24_rob_ob_put(w24_rob_ob_put_int(w24_rob_ob_put(w24_rob_ob_put(ob, 112), 61), keep), 10) in
+  let fl = w24_rob_ob_flush(oc) in
+  0 + (_is + (fl & 0));
+
 effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_gettime, unlinkat, rename) fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 2 ? sys_exit(201) :
@@ -4136,6 +4307,10 @@ effect(openat, read, getdents64, close, write, mmap, exit_group, lstat, clock_ge
   ) :
   wpa_is_mode_arg(a1) == 1 ? (
     let rc = wpa_run(st, argc) in
+    sys_exit(rc)
+  ) :
+  mra_is_mode_arg(a1) == 1 ? (
+    let rc = mra_run(st, argc) in
     sys_exit(rc)
   ) :
   is_scan_pqc_only(a1) == 1 ? (
