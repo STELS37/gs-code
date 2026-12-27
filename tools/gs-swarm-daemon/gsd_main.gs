@@ -523,6 +523,26 @@ effect(mmap, net_tcp, fs_rw, close) fn gp_open_listen_fd(use_sd:int, sock_path:i
     )
   );
 
+/// Checks exact NUL-terminated "--fence-selftest" flag on argv[1] when argc==2.
+effect(mmap) fn gp_is_fence_selftest(p:int) -> int =
+  (cli_argc() == 2 && p != 0 &&
+   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 101 &&
+   buf_byte(p, 4) == 110 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 45 &&
+   buf_byte(p, 8) == 115 && buf_byte(p, 9) == 101 && buf_byte(p, 10) == 108 && buf_byte(p, 11) == 102 &&
+   buf_byte(p, 12) == 116 && buf_byte(p, 13) == 101 && buf_byte(p, 14) == 115 && buf_byte(p, 15) == 116 &&
+   buf_byte(p, 16) == 0) ? 1 : 0;
+
+/// Runs read-only stale-epoch (-7), expired-lease (-3), and valid (0) fence/lease checks.
+effect(mmap, fs_ro, fs_rw, read, write, close, ftruncate) fn gp_fence_selftest(buf:int, bmap:int, rctx:int, aux_ctx:int) -> int =
+  let _s0 = (buf_set_u64(rctx, 128, 1) + buf_set_u64(rctx, 136, 1000) + buf_set_u64(rctx, 144, 0) + buf_set_u64(rctx, 152, 2000)) & 0 in
+  let r_se = gp_replay_wal(buf, buf, bmap, rctx + _s0, aux_ctx) in
+  let _s1 = (buf_set_u64(rctx, 144, 1) + buf_set_u64(rctx, 136, 2000)) & 0 in
+  let r_ex = gp_replay_wal(buf, buf, bmap, rctx + _s1, aux_ctx) in
+  let r_ok = gsd_c_fence_lease_ok(1, 1, 2000, 1000) in
+  let ok = (r_se == -7 && r_ex == -3 && r_ok == 0) ? 1 : 0 in
+  let _w = ok == 1 ? sys_write(1, "GSD_MAIN_FENCE_SELFTEST:PASS\n", 29) : sys_write(2, "GSD_MAIN_FENCE_SELFTEST:FAIL\n", 29) in
+  ok == 1 ? (0 + (_w & 0)) : (1 + (_w & 0));
+
 /// Entry point for gsd_main parsing CLI flags, replaying WAL, opening socket, and running epoll loop.
 effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, rename, time, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(131072) in
@@ -546,6 +566,7 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, ftruncate, rename,
     let bmap = mem + 24576 in
     let replay_buf = mem + 57344 in
 
+    gp_is_fence_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(gp_fence_selftest(replay_buf, bmap, rctx, aux_ctx)) :
     let wc = gp_write_cmdline_path(path_cmd) in
     let cfd = sys_openat(0 - 100, path_cmd, 655360, 0) in
     cfd < 0 ? sys_exit(11 + (wc & 0)) : (
