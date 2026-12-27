@@ -691,3 +691,47 @@ fn bslice_reverse_n(buf:int, off:int, n:int) -> int =
   let mpairs = mlen >> 1 in
   let _b = mpairs > 0 ? iterate(bslice_rev_u8_s, mpairs, 0, ptr + mid_off, mlen) : 0 in
   buf + ((_w & _b) & 0);
+
+effect(mmap)
+/// [slice] bslice cli step parse nn. Params: (b, i). Returns: int (state buffer pointer).
+fn bslice_cli_step_parse_nn(b:int, i:int) -> int =
+  let done = bslice_get_u64_le(b, 8) in
+  done != 0 ? b : (
+    let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
+    c == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
+      (c >= 48 && c <= 57) ? (
+        let v = bslice_get_u64_le(b, 0) in
+        let d = c - 48 in
+        v > (999999999999 - d) / 10 ? (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
+                                      : (let _u = bslice_put_u64_le_ret(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
+      ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
+    )
+  );
+
+effect(mmap)
+/// [slice] bslice cli parse nn. Parses non-negative decimal integer from argv[arg_idx]. Returns -1 on error.
+fn bslice_cli_parse_nn(b:int, arg_idx:int) -> int =
+  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
+  let z1 = z != 999999999 ? iterate(bslice_cli_step_parse_nn, 24, b) : 0 in
+  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
+
+effect(mmap)
+/// [slice] bslice cli step cmp str. Params: (b, i). Returns: int (state buffer pointer).
+fn bslice_cli_step_cmp_str(b:int, i:int) -> int =
+  let done = bslice_get_u64_le(b, 8) in
+  done != 0 ? b : (
+    let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
+    let c2 = buf_byte(b, bslice_get_u64_le(b, 40) + i) in
+    c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b)
+             : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
+  );
+
+effect(mmap)
+/// [slice] bslice cli eq arg. Matches argv[arg_idx] against NUL-terminated string at b+soff. Returns 1 if equal, 0 otherwise.
+fn bslice_cli_eq_arg(b:int, arg_idx:int, soff:int) -> int =
+  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
+  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
+  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
+  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
+  let z4 = iterate(bslice_cli_step_cmp_str, 64, z3) in
+  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0) ? 1 : 0;

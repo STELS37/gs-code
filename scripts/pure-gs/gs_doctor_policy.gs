@@ -4,47 +4,6 @@ effect(write)
 /// Write n bytes to fd.
 fn w22_gs_doctor_policy_d519a0_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 
-effect(mmap)
-/// Parse decimal digit step.
-fn w22_gs_doctor_policy_d519a0_step_parse_nn(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
-  done != 0 ? b : (
-    let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    c == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
-      (c >= 48 && c <= 57) ? (
-        let v = bslice_get_u64_le(b, 0) in
-        let d = c - 48 in
-        v > (999999999999 - d) / 10 ? (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-                                      : (let _u = bslice_put_u64_le_ret(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
-      ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-    )
-  );
-
-/// Parse non-negative CLI int.
-fn w22_gs_doctor_policy_d519a0_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(w22_gs_doctor_policy_d519a0_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
-/// Compare CLI arg byte step.
-fn w22_gs_doctor_policy_d519a0_step_cmp_str(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
-  done != 0 ? b : (
-    let c1 = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    let c2 = buf_byte(b, bslice_get_u64_le(b, 40) + i) in
-    c1 != c2 ? (let _u = bslice_put_u64_le_ret(b, 16, 1) + bslice_put_u64_le_ret(b, 8, 1) in _u != 999999999 ? b : b)
-             : (c1 == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, 1) in _d != 999999999 ? b : b) : b)
-  );
-
-/// Match CLI arg to string.
-fn w22_gs_doctor_policy_d519a0_eq_arg(b:int, arg_idx:int, soff:int) -> int =
-  let z0 = bslice_put_u64_le_ret(b, 8, 0) in
-  let z1 = bslice_put_u64_le_ret(z0, 16, 0) in
-  let z2 = bslice_put_u64_le_ret(z1, 32, arg_idx) in
-  let z3 = bslice_put_u64_le_ret(z2, 40, soff) in
-  let z4 = iterate(w22_gs_doctor_policy_d519a0_step_cmp_str, 64, z3) in
-  (z4 != 999999999 && bslice_get_u64_le(b, 16) == 0 && bslice_get_u64_le(b, 8) == 1) ? 1 : 0;
-
 effect(write)
 /// Write message slice and return rc.
 fn w22_gs_doctor_policy_d519a0_emit_str(b:int, off:int, n:int, rc:int) -> int =
@@ -125,26 +84,26 @@ fn emit_doc_code(b:int, code:int) -> int =
 effect(mmap)
 /// Check canonical app identifier.
 fn is_canon_app(b:int) -> int =
-  (w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4736) == 1 ||
-   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4752) == 1 ||
-   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4784) == 1 ||
-   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4800) == 1 ||
-   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4816) == 1 ||
-   w22_gs_doctor_policy_d519a0_eq_arg(b, 2, 4832) == 1) ? 1 : 0;
+  (bslice_cli_eq_arg(b, 2, 4736) == 1 ||
+   bslice_cli_eq_arg(b, 2, 4752) == 1 ||
+   bslice_cli_eq_arg(b, 2, 4784) == 1 ||
+   bslice_cli_eq_arg(b, 2, 4800) == 1 ||
+   bslice_cli_eq_arg(b, 2, 4816) == 1 ||
+   bslice_cli_eq_arg(b, 2, 4832) == 1) ? 1 : 0;
 
 effect(write, mmap)
 /// Parse metrics and score doctor.
 fn run_score(b:int) -> int =
-  let ff = w22_gs_doctor_policy_d519a0_parse_nn(b, 2) in
-  let ft = w22_gs_doctor_policy_d519a0_parse_nn(b, 3) in
-  let nb = w22_gs_doctor_policy_d519a0_parse_nn(b, 4) in
-  let at = w22_gs_doctor_policy_d519a0_parse_nn(b, 5) in
-  let au = w22_gs_doctor_policy_d519a0_parse_nn(b, 6) in
-  let nc = w22_gs_doctor_policy_d519a0_parse_nn(b, 7) in
-  let ns = w22_gs_doctor_policy_d519a0_parse_nn(b, 8) in
-  let nr = w22_gs_doctor_policy_d519a0_parse_nn(b, 9) in
-  let sf = w22_gs_doctor_policy_d519a0_parse_nn(b, 10) in
-  let mf = w22_gs_doctor_policy_d519a0_parse_nn(b, 11) in
+  let ff = bslice_cli_parse_nn(b, 2) in
+  let ft = bslice_cli_parse_nn(b, 3) in
+  let nb = bslice_cli_parse_nn(b, 4) in
+  let at = bslice_cli_parse_nn(b, 5) in
+  let au = bslice_cli_parse_nn(b, 6) in
+  let nc = bslice_cli_parse_nn(b, 7) in
+  let ns = bslice_cli_parse_nn(b, 8) in
+  let nr = bslice_cli_parse_nn(b, 9) in
+  let sf = bslice_cli_parse_nn(b, 10) in
+  let mf = bslice_cli_parse_nn(b, 11) in
   (ff < 0 || ft < 0 || nb < 0 || at < 0 || au < 0 || nc < 0 || ns < 0 || nr < 0 || sf < 0 || mf < 0)
     ? w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2)
     : emit_doc_code(b, doctor_score(ff, ft, nb, at, au, nc, ns, nr, sf, mf));
@@ -153,11 +112,11 @@ effect(write, mmap)
 /// Dispatch selftest or score mode.
 fn w22_gs_doctor_policy_d519a0_dispatch(b:int, ac:int) -> int =
   ac < 2 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2) : (
-    w22_gs_doctor_policy_d519a0_eq_arg(b, 1, 4688) == 1
+    bslice_cli_eq_arg(b, 1, 4688) == 1
       ? (doctor_selftest() == 14 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4096, 46, 0) : 1)
-      : (w22_gs_doctor_policy_d519a0_eq_arg(b, 1, 4704) == 1 && ac == 12
+      : (bslice_cli_eq_arg(b, 1, 4704) == 1 && ac == 12
         ? run_score(b)
-        : (w22_gs_doctor_policy_d519a0_eq_arg(b, 1, 4720) == 1 && ac == 3
+        : (bslice_cli_eq_arg(b, 1, 4720) == 1 && ac == 3
           ? (is_canon_app(b) == 1 ? w22_gs_doctor_policy_d519a0_emit_str(b, 4144, 3, 0) : w22_gs_doctor_policy_d519a0_emit_str(b, 4624, 16, 2))
           : w22_gs_doctor_policy_d519a0_emit_str(b, 4656, 16, 2)))
   );

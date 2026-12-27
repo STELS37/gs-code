@@ -45,27 +45,6 @@ fn step_chk_path(b:int, i:int) -> int =
     )
   );
 
-/// Parse decimal digit step.
-fn w22_gs_contracts_policy_f8ff03_step_parse_nn(b:int, i:int) -> int =
-  let done = bslice_get_u64_le(b, 8) in
-  done != 0 ? b : (
-    let c = cli_argv_byte(bslice_get_u64_le(b, 32), i) in
-    c == 0 ? (let _d = bslice_put_u64_le_ret(b, 8, i == 0 ? 2 : 1) in _d != 999999999 ? b : b) : (
-      (c >= 48 && c <= 57) ? (
-        let v = bslice_get_u64_le(b, 0) in
-        let d = c - 48 in
-        v > (999999999 - d) / 10 ? (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-                                   : (let _u = bslice_put_u64_le_ret(b, 0, v * 10 + d) in _u != 999999999 ? b : b)
-      ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
-    )
-  );
-
-/// Parse non-negative CLI int.
-fn w22_gs_contracts_policy_f8ff03_parse_nn(b:int, arg_idx:int) -> int =
-  let z = bslice_put_u64_le_ret(b, 0, 0) + bslice_put_u64_le_ret(b, 8, 0) + bslice_put_u64_le_ret(b, 32, arg_idx) in
-  let z1 = z != 999999999 ? iterate(w22_gs_contracts_policy_f8ff03_step_parse_nn, 24, b) : 0 in
-  (z1 != 999999999 && bslice_get_u64_le(b, 8) == 1) ? bslice_get_u64_le(b, 0) : (0 - 1);
-
 /// Verify contract count invariants.
 fn counts_ok(checked:int, sha_fail:int, run_fail:int) -> int =
   (checked > 0 && sha_fail == 0 && run_fail == 0) ? 1 : 0;
@@ -90,9 +69,9 @@ fn cmd_verify_line(b:int) -> int =
 effect(write, mmap)
 /// Validate contract summary counts.
 fn cmd_check_counts(b:int) -> int =
-  let checked = w22_gs_contracts_policy_f8ff03_parse_nn(b, 2) in
-  let sfail = w22_gs_contracts_policy_f8ff03_parse_nn(b, 3) in
-  let rfail = w22_gs_contracts_policy_f8ff03_parse_nn(b, 4) in
+  let checked = bslice_cli_parse_nn(b, 2) in
+  let sfail = bslice_cli_parse_nn(b, 3) in
+  let rfail = bslice_cli_parse_nn(b, 4) in
   (checked < 0 || sfail < 0 || rfail < 0) ? 2 : (
     counts_ok(checked, sfail, rfail) == 1
       ? (let _w = fx_write(1, b + 4176, 5) in _w >= 0 ? 0 : 1)
