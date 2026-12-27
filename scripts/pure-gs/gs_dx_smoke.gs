@@ -95,14 +95,7 @@ effect(openat, read, close, mmap) fn out_has(b:int, noff:int, nlen:int) -> int =
   let _c = sys_close(fd + (n & 0)) in
   let bb = b + (_c & 0) in
   n < nlen ? 0 :
-  (buf_byte(bb, 32768) == buf_byte(bb, noff) &&
-   buf_byte(bb, 32769) == buf_byte(bb, noff + 1) &&
-   buf_byte(bb, 32770) == buf_byte(bb, noff + 2) &&
-   buf_byte(bb, 32771) == buf_byte(bb, noff + 3) &&
-   buf_byte(bb, 32772) == buf_byte(bb, noff + 4) &&
-   buf_byte(bb, 32773) == buf_byte(bb, noff + 5) &&
-   buf_byte(bb, 32774) == buf_byte(bb, noff + 6) &&
-   buf_byte(bb, 32775) == buf_byte(bb, noff + 7)) ? 1 : 0;
+  buf_u64(bb, 32768) == buf_u64(bb, noff) ? 1 : 0;
 
 /// Runs the DX smoke check sequence against the target binary and verifies output.
 effect(fork, execve, wait4, openat, dup2, read, write, close, unlinkat, mmap, exit_group) fn run_smoke(b:int, canon_p:int, imp_p:int) -> int =
@@ -129,6 +122,6 @@ effect(fork, execve, wait4, openat, dup2, read, write, close, unlinkat, mmap, ex
   argc < 2 ? run_smoke(_is1, _is1 + 4128, _is1 + 4160) :
   argc == 3 ? run_smoke(_is1, cli_argv_ptr(1), cli_argv_ptr(2)) :
   let a1 = cli_argv_ptr(1) in
-  (buf_byte(a1, 0) == 45 && buf_byte(a1, 1) == 45 && buf_byte(a1, 2) == 115 && buf_byte(a1, 3) == 101 && buf_byte(a1, 4) == 108 && buf_byte(a1, 5) == 102 && buf_byte(a1, 6) == 116 && buf_byte(a1, 7) == 101 && buf_byte(a1, 8) == 115 && buf_byte(a1, 9) == 116 && buf_byte(a1, 10) == 0) ?
+  (buf_u64(a1, 0) == 7310580710873705773 && buf_u64(a1, 3) == 32777976880196709) ?
     (let _w = sys_write(1, _is1 + 4432, 26) in 0 + (_w & 0)) :
     2;

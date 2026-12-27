@@ -15,8 +15,7 @@ effect(mmap) fn ph_step(acc:int, i:int, buf:int) -> int =
 
 effect(mmap) fn check_elf_hdr(buf:int, got:int) -> int =
   (got < 64) ? 0 :
-  (buf_byte(buf, 256) != 127 || buf_byte(buf, 257) != 69 || buf_byte(buf, 258) != 76 || buf_byte(buf, 259) != 70) ? 0 :
-  (buf_byte(buf, 260) != 2 || buf_byte(buf, 261) != 1) ? 0 :
+  ((buf_u64(buf, 256) & 281474976710655) != 1109280966015) ? 0 :
   (bslice_get_u16_le(buf, 274) != 62) ? 0 :
   let phoff = k_get_u64_le(buf, 288) in
   let phent = bslice_get_u16_le(buf, 310) in
@@ -89,8 +88,7 @@ effect(mmap) fn line_step(acc:int, i:int, b:int) -> int =
   let next_bol = c == 10 ? 1 : 0 in
   at_bol == 0 ? (next_bol + ord * 2 + cnt * 131072 + found * 33554432) :
   let is_fn = (i + 3 <= fsz && buf_byte(b, p) == 102 && buf_byte(b, p + 1) == 110 && buf_byte(b, p + 2) == 32) ? 1 : 0 in
-  let is_pub = (i + 7 <= fsz && buf_byte(b, p) == 112 && buf_byte(b, p + 1) == 117 && buf_byte(b, p + 2) == 98 && buf_byte(b, p + 3) == 32
-    && buf_byte(b, p + 4) == 102 && buf_byte(b, p + 5) == 110 && buf_byte(b, p + 6) == 32) ? 1 : 0 in
+  let is_pub = (i + 7 <= fsz && (buf_u64(b, p) & 72057594037927935) == 9128584163784048) ? 1 : 0 in
   (is_fn == 0 && is_pub == 0) ? (next_bol + ord * 2 + cnt * 131072 + found * 33554432) :
   let ns = is_fn == 1 ? (p + 3) : (p + 7) in
   let ne = scan_name_end(b, ns, 8192 + fsz) in
@@ -162,7 +160,7 @@ fn w23_gs_resolve_ordinal_94bf74_dispatch(ac:int, b:int) -> int =
   ac != 3 ? w23_gs_resolve_ordinal_94bf74_bad_args(0) :
   let p1 = cli_argv_ptr(1) in
   let p2 = cli_argv_ptr(2) in
-  let is_chk = (buf_byte(p1, 0) == 45 && buf_byte(p1, 1) == 45 && buf_byte(p1, 2) == 99 && buf_byte(p1, 3) == 104 && buf_byte(p1, 4) == 101 && buf_byte(p1, 5) == 99 && buf_byte(p1, 6) == 107 && buf_byte(p1, 7) == 0) ? 1 : 0 in
+  let is_chk = (buf_u64(p1, 0) == 30227109702217005) ? 1 : 0 in
   is_chk == 1 ? do_check_one(p2, b) :
   run_resolve(p1, p2, b);
 

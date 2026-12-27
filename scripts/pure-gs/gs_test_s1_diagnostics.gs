@@ -98,22 +98,12 @@ effect(fs_ro, mem, fs_rw) fn check_one(idx:int, expect_nz:int, tok_id:int, ctx:i
   let dir_p = rd_u64(ctx, 40) in
   let dir_l = rd_u64(ctx, 48) in
   let c1 = bslice_copy_n(path_b, 0, dir_p, 0, dir_l) in
-  let w0 = buf_set_byte(path_b, dir_l + c1 * 0, 47) in
-  let w1 = buf_set_byte(path_b, dir_l + 1 + w0 * 0, 99) in
-  let w2 = buf_set_byte(path_b, dir_l + 2 + w1 * 0, 48 + (idx / 10)) in
-  let w3 = buf_set_byte(path_b, dir_l + 3 + w2 * 0, 48 + (idx % 10)) in
-  let w4 = buf_set_byte(path_b, dir_l + 4 + w3 * 0, 46) in
-  let w5 = buf_set_byte(path_b, dir_l + 5 + w4 * 0, 114) in
-  let w6 = buf_set_byte(path_b, dir_l + 6 + w5 * 0, 99) in
-  let z1 = buf_set_byte(path_b, dir_l + 7 + w6 * 0, 0) in
+  let z1 = buf_set_u64(path_b, dir_l + c1 * 0, 27991564588442415 + ((48 + (idx / 10)) << 16) + ((48 + (idx % 10)) << 24)) in
   let rcn = read_file_to(path_b + z1 * 0, rc_b, 64, st) in
   rcn <= 0 ? 0 :
   let rc = parse_rc(rc_b, rcn, st) in
   let rc_ok = expect_nz == 1 ? (rc != 0 ? 1 : 0) : (rc == 0 ? 1 : 0) in
-  let o1 = buf_set_byte(path_b, dir_l + 5, 111) in
-  let o2 = buf_set_byte(path_b, dir_l + 6 + o1 * 0, 117) in
-  let o3 = buf_set_byte(path_b, dir_l + 7 + o2 * 0, 116) in
-  let z2 = buf_set_byte(path_b, dir_l + 8 + o3 * 0, 0) in
+  let z2 = buf_set_u64(path_b, dir_l + 5, 7632239) in
   let outn = read_file_to(path_b + z2 * 0, out_b, 32768, st) in
   outn <= 0 ? 0 :
   let tok = tok_id == 0 ? (pool + 0) : (tok_id == 1 ? (pool + 32) : (pool + 64)) in
