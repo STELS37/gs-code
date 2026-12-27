@@ -1308,42 +1308,79 @@ effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_task_elf(ct
   let n = buf_u64(ctx, 224) in
   (rc != 0 || n < 8) ? (0 - 999999999999) : buf_u64(out_b, 0);
 
-/// Arena runner helper: gs build.
+/// Write /usr/local/bin/gs fallback CLI path.
+effect(mmap) fn gar_s_sys_gs(p:int) -> int =
+  let _0 = buf_set_u64(p, 0, 7165064483209180463) in
+  let _1 = buf_set_u64(p, 8, 7435282908709874785) in
+  let _2 = buf_set_u64(p, 10, 32483075735249455) in
+  17 + ((_0 + _1 + _2) & 0);
+
+/// Arena runner helper: gs build (direct execve when using native gs binary).
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_build(ctx:int, src:int, out_elf:int) -> int =
   let s = buf_u64(ctx, 0) in
   let argv = buf_u64(ctx, 136) in
   let env_sh = buf_u64(ctx, 144) in
-  let u = buf_set_u64(argv, 0, s + O_sh_path()) +
-          buf_set_u64(argv, 8, buf_u64(ctx, 320)) +
-          buf_set_u64(argv, 16, s + O_c_build()) +
-          buf_set_u64(argv, 24, src) +
-          buf_set_u64(argv, 32, out_elf) +
-          buf_set_u64(argv, 40, s + O_c_regions()) +
-          buf_set_u64(argv, 48, s + O_c_0()) +
-          buf_set_u64(argv, 56, s + O_c_scalars()) +
-          buf_set_u64(argv, 64, s + O_c_2()) +
-          buf_set_u64(argv, 72, s + O_c_sres()) +
-          buf_set_u64(argv, 80, 0) in
+  let d = buf_u64(ctx, 424) in
+  let u = d == 1 ? (
+    buf_set_u64(argv, 0, buf_u64(ctx, 320)) +
+    buf_set_u64(argv, 8, s + O_c_build()) +
+    buf_set_u64(argv, 16, src) +
+    buf_set_u64(argv, 24, out_elf) +
+    buf_set_u64(argv, 32, s + O_c_regions()) +
+    buf_set_u64(argv, 40, s + O_c_0()) +
+    buf_set_u64(argv, 48, s + O_c_scalars()) +
+    buf_set_u64(argv, 56, s + O_c_2()) +
+    buf_set_u64(argv, 64, s + O_c_sres()) +
+    buf_set_u64(argv, 72, 0)
+  ) : (
+    buf_set_u64(argv, 0, s + O_sh_path()) +
+    buf_set_u64(argv, 8, buf_u64(ctx, 320)) +
+    buf_set_u64(argv, 16, s + O_c_build()) +
+    buf_set_u64(argv, 24, src) +
+    buf_set_u64(argv, 32, out_elf) +
+    buf_set_u64(argv, 40, s + O_c_regions()) +
+    buf_set_u64(argv, 48, s + O_c_0()) +
+    buf_set_u64(argv, 56, s + O_c_scalars()) +
+    buf_set_u64(argv, 64, s + O_c_2()) +
+    buf_set_u64(argv, 72, s + O_c_sres()) +
+    buf_set_u64(argv, 80, 0)
+  ) in
   run_proc(ctx + (u & 0), argv, env_sh, 0, 0, 1);
 
-/// Arena runner helper: gs autofix.
+/// Arena runner helper: gs autofix (direct execve when using native gs binary).
 effect(fs_ro, read, write, fork, execve, wait4, getpid, mmap) fn run_gs_autofix(ctx:int, src:int, is_json:int) -> int =
   let s = buf_u64(ctx, 0) in
   let argv = buf_u64(ctx, 136) in
   let env_sh = buf_u64(ctx, 144) in
-  let u = is_json == 1 ? (
-    buf_set_u64(argv, 0, s + O_sh_path()) +
-    buf_set_u64(argv, 8, buf_u64(ctx, 320)) +
-    buf_set_u64(argv, 16, s + O_c_autofix()) +
-    buf_set_u64(argv, 24, s + O_c_json()) +
-    buf_set_u64(argv, 32, src) +
-    buf_set_u64(argv, 40, 0)
+  let d = buf_u64(ctx, 424) in
+  let u = d == 1 ? (
+    is_json == 1 ? (
+      buf_set_u64(argv, 0, buf_u64(ctx, 320)) +
+      buf_set_u64(argv, 8, s + O_c_autofix()) +
+      buf_set_u64(argv, 16, s + O_c_json()) +
+      buf_set_u64(argv, 24, src) +
+      buf_set_u64(argv, 32, 0)
+    ) : (
+      buf_set_u64(argv, 0, buf_u64(ctx, 320)) +
+      buf_set_u64(argv, 8, s + O_c_autofix()) +
+      buf_set_u64(argv, 16, src) +
+      buf_set_u64(argv, 24, 0)
+    )
   ) : (
-    buf_set_u64(argv, 0, s + O_sh_path()) +
-    buf_set_u64(argv, 8, buf_u64(ctx, 320)) +
-    buf_set_u64(argv, 16, s + O_c_autofix()) +
-    buf_set_u64(argv, 24, src) +
-    buf_set_u64(argv, 32, 0)
+    is_json == 1 ? (
+      buf_set_u64(argv, 0, s + O_sh_path()) +
+      buf_set_u64(argv, 8, buf_u64(ctx, 320)) +
+      buf_set_u64(argv, 16, s + O_c_autofix()) +
+      buf_set_u64(argv, 24, s + O_c_json()) +
+      buf_set_u64(argv, 32, src) +
+      buf_set_u64(argv, 40, 0)
+    ) : (
+      buf_set_u64(argv, 0, s + O_sh_path()) +
+      buf_set_u64(argv, 8, buf_u64(ctx, 320)) +
+      buf_set_u64(argv, 16, s + O_c_autofix()) +
+      buf_set_u64(argv, 24, src) +
+      buf_set_u64(argv, 32, 0)
+    )
   ) in
   run_proc(ctx + (u & 0), argv, env_sh, 0, 0, 0);
 
@@ -1744,6 +1781,8 @@ effect(fork, execve, wait4, getpid, fs_ro, fs_rw, mmap) fn init_ctx_paths(ctx:in
   let p2 = build_path2(bf, root, s + O_base_rel(), s + gar_O_nl() + 1) in
   let p3 = build_path2(bs, root, s + O_sums_rel(), s + gar_O_nl() + 1) in
   let p4 = build_path2(gs_p, root, s + O_gs_rel(), s + gar_O_nl() + 1) in
+  let has_sh_gs = gar_file_exists(gs_p + (p4 & 0)) in
+  let gs_dir = has_sh_gs == 1 ? 0 : (gar_s_sys_gs(gs_p) & 0) + 1 in
   let p5 = build_path2(sh_p, root, s + gar_O_sha_rel(), s + gar_O_nl() + 1) in
   let p6 = build_path2(ed, root, s + O_evo_dir_rel(), s + gar_O_nl() + 1) in
   let p7 = build_path2(et, ed, s + gar_O_slash(), s + O_evo_tsv_name()) in
@@ -1752,7 +1791,7 @@ effect(fork, execve, wait4, getpid, fs_ro, fs_rw, mmap) fn init_ctx_paths(ctx:in
   let wdl2 = cat_i64(wd, wdl1, sys_getpid(), ctx + 16384) in
   buf_set_u64(ctx, 8, root) + buf_set_u64(ctx, 16, tf) + buf_set_u64(ctx, 48, bf) + buf_set_u64(ctx, 56, bs) +
   buf_set_u64(ctx, 104, wd) + buf_set_u64(ctx, 320, gs_p) + buf_set_u64(ctx, 328, sh_p) +
-  buf_set_u64(ctx, 336, ed) + buf_set_u64(ctx, 344, et) + buf_set_u64(ctx, 352, es) + buf_set_u64(ctx, 360, tdir) +
+  buf_set_u64(ctx, 336, ed) + buf_set_u64(ctx, 344, et) + buf_set_u64(ctx, 352, es) + buf_set_u64(ctx, 360, tdir) + buf_set_u64(ctx, 424, gs_dir) +
   ((p1 + p2 + p3 + p4 + p5 + p6 + p7 + p8 + wdl2) & 0);
 
 /// Initialize arena scratch and output buffer pointers in the context.
