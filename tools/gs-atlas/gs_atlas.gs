@@ -5347,6 +5347,65 @@ effect(mmap, read) fn ga_q_ipc_read_step(st:int, i:int, fd:int) -> int =
     (let u = ga_put64(st, 8, pos + r) in st + (u & 0))
   );
 
+/// Emit one graph row from gsd ATLAS_QUERY --graph reply; mode 0=dep, 1=dep_trans, 2=caller, 3=caller_trans.
+effect(mmap, write) fn ga_q_ipc_graph_row_step(pos:int, i:int, ctx:int) -> int =
+  let rbuf = buf_u64(ctx, 0) in let rn = buf_u64(ctx, 8) in let sc = buf_u64(ctx, 16) in
+  let mode = buf_u64(ctx, 24) in
+  let stop = buf_u64(ctx, 32) in
+  (stop != 0 || pos >= rn) ? pos : (
+    let nl0 = ga_imp_fch(rbuf, pos, rn, 10, sc) in
+    let le = nl0 >= 0 ? nl0 : rn in
+    let c0 = buf_byte(rbuf, pos) in
+    let is_hdr = (ga_imp_fch(rbuf, pos, le, 61, sc) >= 0 &&
+                  (c0 == 68 || c0 == 67 || c0 == 71)) ? 1 : 0 in
+    is_hdr == 1 ? (pos + (ga_put64(ctx, 32, 1) & 0)) : (
+      let w = mode == 0 ? (
+        sys_write(1, "  ", 2) + sys_write(1, rbuf + pos, le - pos) + sys_write(1, "\n", 1)
+      ) : mode == 1 ? (
+        let t1 = ga_imp_fch(rbuf, pos, le, 9, sc) in
+        (t1 > pos && t1 + 1 < le) ? (
+          sys_write(1, "  ", 2) + sys_write(1, rbuf + pos, t1 - pos) +
+          sys_write(1, " (d=", 4) + sys_write(1, rbuf + t1 + 1, le - (t1 + 1)) +
+          sys_write(1, ")\n", 2)
+        ) : 0
+      ) : mode == 2 ? (
+        let t1 = ga_imp_fch(rbuf, pos, le, 9, sc) in
+        (t1 > pos && t1 + 1 < le) ? (
+          sys_write(1, "  ", 2) + sys_write(1, rbuf + t1 + 1, le - (t1 + 1)) +
+          sys_write(1, " @ ", 3) + sys_write(1, rbuf + pos, t1 - pos) + sys_write(1, "\n", 1)
+        ) : 0
+      ) : (
+        let t1 = ga_imp_fch(rbuf, pos, le, 9, sc) in
+        let t2 = t1 >= 0 ? ga_imp_fch(rbuf, t1 + 1, le, 9, sc) : (0 - 1) in
+        (t1 > pos && t2 > t1 && t2 + 1 < le) ? (
+          sys_write(1, "  ", 2) + sys_write(1, rbuf + t1 + 1, t2 - (t1 + 1)) +
+          sys_write(1, " (d=", 4) + sys_write(1, rbuf + t2 + 1, le - (t2 + 1)) +
+          sys_write(1, ") @ ", 4) + sys_write(1, rbuf + pos, t1 - pos) + sys_write(1, "\n", 1)
+        ) : 0
+      ) in
+      (le + 1) + (w & 0)
+    )
+  );
+
+/// Emit one KEY=<count> graph section from gsd ATLAS_QUERY --graph reply; returns next byte offset.
+effect(mmap, write) fn ga_q_ipc_emit_graph_sec(mem:int, rbuf:int, rn:int, pos:int, mode:int, sc:int) -> int =
+  pos >= rn ? rn : (
+    let nl0 = ga_imp_fch(rbuf, pos, rn, 10, sc) in
+    let le = nl0 >= 0 ? nl0 : rn in
+    let eq = ga_imp_fch(rbuf, pos, le, 61, sc) in
+    eq < 0 ? pos : (
+      let cnt = ga_imp_parse_u64(rbuf + eq + 1, le - (eq + 1)) in
+      let wh = mode == 0 ? (sys_write(1, "deps_direct: ", 13) + ga_write_u64(1, cnt, sc) + sys_write(1, "\n", 1)) :
+               mode == 1 ? (sys_write(1, "deps_transitive: ", 17) + ga_write_u64(1, cnt, sc) + sys_write(1, "\n", 1)) :
+               mode == 2 ? (sys_write(1, "callers_direct: ", 16) + ga_write_u64(1, cnt, sc) + sys_write(1, "\n", 1)) :
+                           (sys_write(1, "callers_transitive: ", 20) + ga_write_u64(1, cnt, sc) + sys_write(1, "\n", 1)) in
+      let rctx = mem + 3840 in
+      let uq = ga_put64(rctx, 0, rbuf) + ga_put64(rctx, 8, rn) + ga_put64(rctx, 16, sc) +
+               ga_put64(rctx, 24, mode) + ga_put64(rctx, 32, 0) in
+      iterate(ga_q_ipc_graph_row_step, 128, le + 1 + ((wh + uq) & 0), rctx)
+    )
+  );
+
 /// Emit one direct-caller row from gsd ATLAS_QUERY reply as "  <caller> @ <file>:<line>\n".
 effect(mmap, write) fn ga_q_ipc_caller_step(pos:int, i:int, ctx:int) -> int =
   let rbuf = buf_u64(ctx, 0) in let rn = buf_u64(ctx, 8) in let sc = buf_u64(ctx, 16) in
@@ -5360,7 +5419,7 @@ effect(mmap, write) fn ga_q_ipc_caller_step(pos:int, i:int, ctx:int) -> int =
     (le + 1) + (w & 0)
   );
 
-/// Try fast O(1) query against resident gsd socket (0=gsd.sock, 1=gsd-ipc.sock); returns 1 on hit else 0.
+/// Try fast O(1) graph query against resident gsd socket (0=gsd.sock, 1=gsd-ipc.sock); returns 1 on graph hit else 0.
 effect(mmap, fs_ro, net_tcp, read, write, close) fn ga_q_ipc_try_sock(mem:int, sym:int, slen:int, is_ipc:int) -> int =
   let fd = ga_ipc_connect(mem, is_ipc) in
   fd < 0 ? 0 : (
@@ -5369,8 +5428,9 @@ effect(mmap, fs_ro, net_tcp, read, write, close) fn ga_q_ipc_try_sock(mem:int, s
     let cctx = mem + 3328 in
     let uc = ga_put64(cctx, 0, req) + ga_put64(cctx, 8, sym) in
     let endp = iterate(ga_q_ipc_copy_step, slen, 12 + ((u0 + uc) & 0), cctx) in
-    let un = ga_sb(req, endp, 10) in
-    let rlen = endp + 1 + (un & 0) in
+    let uf = buf_set_u64(req, endp, 7525622121321278752) in
+    let un = ga_sb(req, endp + 8, 10) in
+    let rlen = endp + 9 + ((uf + un) & 0) in
     let w = sys_write(fd, req, rlen) in
     let rbuf = mem + 65536 in
     let rst = mem + 3584 in
@@ -5384,43 +5444,42 @@ effect(mmap, fs_ro, net_tcp, read, write, close) fn ga_q_ipc_try_sock(mem:int, s
       let sc = mem + 1024 in
       let nl0 = ga_imp_fch(rbuf, 4, rn, 10, sc) in
       let fe = nl0 >= 0 ? nl0 : rn in
-      let t1 = ga_imp_fch(rbuf, 4, fe, 9, sc) in
-      let t2 = t1 >= 0 ? ga_imp_fch(rbuf, t1 + 1, fe, 9, sc) : (0 - 1) in
-      let t3 = t2 >= 0 ? ga_imp_fch(rbuf, t2 + 1, fe, 9, sc) : (0 - 1) in
-      let t4 = t3 >= 0 ? ga_imp_fch(rbuf, t3 + 1, fe, 9, sc) : (0 - 1) in
-      (t1 < 0 || t2 < 0 || t3 < 0 || t4 < 0) ? (0 + (cl & 0)) : (
-        let col0 = ga_imp_fch(rbuf, 4, t1, 58, sc) in
-        let fptr = rbuf + 4 in let flen = col0 >= 0 ? (col0 - 4) : (t1 - 4) in
-        let def_line = col0 >= 0 ? ga_imp_parse_u64(rbuf + col0 + 1, t1 - (col0 + 1)) : 1 in
-        let wi =
-          sys_write(1, "symbol: ", 8) + sys_write(1, sym, slen) + sys_write(1, "\n", 1) +
-          sys_write(1, "location: ", 10) + sys_write(1, rbuf + 4, t1 - 4) + sys_write(1, "\n", 1) +
-          sys_write(1, "file: ", 6) + sys_write(1, fptr, flen) + sys_write(1, "\n", 1) +
-          sys_write(1, "signature: ", 11) + sys_write(1, rbuf + t2 + 1, t3 - (t2 + 1)) + sys_write(1, "\n", 1) +
-          sys_write(1, "effects: ", 9) + sys_write(1, rbuf + t3 + 1, t4 - (t3 + 1)) + sys_write(1, "\n", 1) +
-          sys_write(1, "doc: ", 5) + sys_write(1, rbuf + t4 + 1, fe - (t4 + 1)) + sys_write(1, "\n", 1) in
-        let ws = is_ipc == 0 ?
-          sys_write(1, "callers_source: /run/gsd/gsd.sock\n", 34) :
-          sys_write(1, "callers_source: /run/gsd/gsd-ipc.sock\n", 38) in
-        let cp0 = fe + 1 in
-        let has_cal = (cp0 + 8 < rn && buf_byte(rbuf, cp0) == 67 && buf_byte(rbuf, cp0 + 1) == 65 &&
-                       buf_byte(rbuf, cp0 + 2) == 76 && buf_byte(rbuf, cp0 + 3) == 76) ? 1 : 0 in
-        let wc = has_cal == 0 ? sys_write(1, "callers_direct: 0\n", 18) : (
-          let cnl0 = ga_imp_fch(rbuf, cp0, rn, 10, sc) in
-          let cnl = cnl0 >= 0 ? cnl0 : rn in
-          let eq = ga_imp_fch(rbuf, cp0, cnl, 61, sc) in
-          let eq2 = eq >= 0 ? ga_imp_fch(rbuf, eq + 1, cnl, 61, sc) : (0 - 1) in
-          let ctotal = eq2 >= 0 ? ga_imp_parse_u64(rbuf + eq2 + 1, cnl - (eq2 + 1)) :
-                       (eq >= 0 ? ga_imp_parse_u64(rbuf + eq + 1, cnl - (eq + 1)) : 0) in
-          let wh = sys_write(1, "callers_direct: ", 16) + ga_write_u64(1, ctotal, sc) + sys_write(1, "\n", 1) in
-          let rctx = mem + 3840 in
-          let uq = ga_put64(rctx, 0, rbuf) + ga_put64(rctx, 8, rn) + ga_put64(rctx, 16, sc) in
-          let wr = iterate(ga_q_ipc_caller_step, 128, cnl + 1 + (uq & 0), rctx) in
-          (wh + wr) & 0
-        ) in
-        let w_inv = ga_imp_emit_invariants(mem, fptr, flen, def_line, sc) in
-        let w_chk = ga_imp_emit_checks(mem, fptr, flen, sc) in
-        1 + ((cl + wi + ws + wc + w_inv + w_chk) & 0)
+      let cp0 = fe + 1 in
+      let has_graph = (cp0 + 7 < rn &&
+                       buf_byte(rbuf, cp0) == 71 && buf_byte(rbuf, cp0 + 1) == 82 &&
+                       buf_byte(rbuf, cp0 + 2) == 65 && buf_byte(rbuf, cp0 + 3) == 80 &&
+                       buf_byte(rbuf, cp0 + 4) == 72 && buf_byte(rbuf, cp0 + 5) == 61) ? 1 : 0 in
+      has_graph == 0 ? (0 + (cl & 0)) : (
+        let t1 = ga_imp_fch(rbuf, 4, fe, 9, sc) in
+        let t2 = t1 >= 0 ? ga_imp_fch(rbuf, t1 + 1, fe, 9, sc) : (0 - 1) in
+        let t3 = t2 >= 0 ? ga_imp_fch(rbuf, t2 + 1, fe, 9, sc) : (0 - 1) in
+        let t4 = t3 >= 0 ? ga_imp_fch(rbuf, t3 + 1, fe, 9, sc) : (0 - 1) in
+        (t1 < 0 || t2 < 0 || t3 < 0 || t4 < 0) ? (0 + (cl & 0)) : (
+          let col0 = ga_imp_fch(rbuf, 4, t1, 58, sc) in
+          let fptr = rbuf + 4 in let flen = col0 >= 0 ? (col0 - 4) : (t1 - 4) in
+          let def_line = col0 >= 0 ? ga_imp_parse_u64(rbuf + col0 + 1, t1 - (col0 + 1)) : 1 in
+          let wi =
+            sys_write(1, "symbol: ", 8) + sys_write(1, sym, slen) + sys_write(1, "\n", 1) +
+            sys_write(1, "location: ", 10) + sys_write(1, rbuf + 4, t1 - 4) + sys_write(1, "\n", 1) +
+            sys_write(1, "file: ", 6) + sys_write(1, fptr, flen) + sys_write(1, "\n", 1) +
+            sys_write(1, "signature: ", 11) + sys_write(1, rbuf + t2 + 1, t3 - (t2 + 1)) + sys_write(1, "\n", 1) +
+            sys_write(1, "effects: ", 9) + sys_write(1, rbuf + t3 + 1, t4 - (t3 + 1)) + sys_write(1, "\n", 1) +
+            sys_write(1, "doc: ", 5) + sys_write(1, rbuf + t4 + 1, fe - (t4 + 1)) + sys_write(1, "\n", 1) in
+          let ws = is_ipc == 0 ?
+            sys_write(1, "callers_source: /run/gsd/gsd.sock\n", 34) :
+            sys_write(1, "callers_source: /run/gsd/gsd-ipc.sock\n", 38) in
+          let gnl0 = ga_imp_fch(rbuf, cp0, rn, 10, sc) in
+          let gnl = gnl0 >= 0 ? gnl0 : rn in
+          let gedg = ga_imp_parse_u64(rbuf + cp0 + 6, gnl - (cp0 + 6)) in
+          let we = sys_write(1, "graph_edges: ", 13) + ga_write_u64(1, gedg, sc) + sys_write(1, "\n", 1) in
+          let p1 = ga_q_ipc_emit_graph_sec(mem, rbuf, rn, gnl + 1, 0, sc) in
+          let p2 = ga_q_ipc_emit_graph_sec(mem, rbuf, rn, p1, 1, sc) in
+          let p3 = ga_q_ipc_emit_graph_sec(mem, rbuf, rn, p2, 2, sc) in
+          let p4 = ga_q_ipc_emit_graph_sec(mem, rbuf, rn, p3, 3, sc) in
+          let w_inv = ga_imp_emit_invariants(mem, fptr, flen, def_line, sc) in
+          let w_chk = ga_imp_emit_checks(mem, fptr, flen, sc) in
+          1 + ((cl + wi + ws + we + p4 + w_inv + w_chk) & 0)
+        )
       )
     )
   );

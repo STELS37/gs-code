@@ -2120,6 +2120,319 @@ effect(mmap) fn gsd_atlas_query(mem:int, q_start:int, q_len:int) -> int =
     )
   );
 
+
+// --- ATLAS_QUERY <sym> --graph: O(1) RAM def + direct/transitive deps & callers (salt 144240) ---
+/// Returns 1 if rx[pos..n) starts with " --graph" followed by delimiter/EOF.
+effect(mmap) fn gsd_q_has_graph_flag(rx:int, n:int, pos:int) -> int =
+  (pos + 8 <= n &&
+   (buf_byte(rx, pos) & 255) == 32 &&
+   (buf_byte(rx, pos + 1) & 255) == 45 &&
+   (buf_byte(rx, pos + 2) & 255) == 45 &&
+   (buf_byte(rx, pos + 3) & 255) == 103 &&
+   (buf_byte(rx, pos + 4) & 255) == 114 &&
+   (buf_byte(rx, pos + 5) & 255) == 97 &&
+   (buf_byte(rx, pos + 6) & 255) == 112 &&
+   (buf_byte(rx, pos + 7) & 255) == 104 &&
+   (pos + 8 == n || (buf_byte(rx, pos + 8) & 255) == 10 ||
+    (buf_byte(rx, pos + 8) & 255) == 13 || (buf_byte(rx, pos + 8) & 255) == 0 ||
+    (buf_byte(rx, pos + 8) & 255) == 32)) ? 1 : 0;
+
+/// Zeros one u64 slot of the 256-entry BFS visited table.
+effect(mmap) fn gsd_qg_vis_zero_step(acc:int, i:int, vis:int) -> int =
+  let u = gsd_put_u64(vis, i * 8, 0) in
+  acc + (u & 0);
+
+/// Hashes one byte of the current BFS node name using gsd_mix62.
+effect(mmap) fn gsd_qg_hash_step(h:int, i:int, mem:int) -> int =
+  let st = mem + 75498000 in
+  let base = gsd_get_u64(st, 24) in
+  let off = gsd_get_u64(st, 32) in
+  gsd_mix62(h, buf_byte(base, off + i) & 255);
+
+/// Compares one byte between current BFS node and candidate in callers_buf.
+effect(mmap) fn gsd_qg_eq_cb_step(ok:int, i:int, mem:int) -> int =
+  ok == 0 ? 0 : (
+    let st = mem + 75498000 in let cb = mem + 37748736 in
+    let base = gsd_get_u64(st, 24) in let off = gsd_get_u64(st, 32) in
+    let coff = gsd_get_u64(st, 72) in
+    (buf_byte(base, off + i) & 255) == (buf_byte(cb, coff + i) & 255) ? 1 : 0
+  );
+
+/// Compares one byte between two slices inside callers_buf for visited-set dedup.
+effect(mmap) fn gsd_qg_eq_vis_step(ok:int, i:int, mem:int) -> int =
+  ok == 0 ? 0 : (
+    let st = mem + 75498000 in let cb = mem + 37748736 in
+    let a = gsd_get_u64(st, 112) in let b = gsd_get_u64(st, 72) in
+    (buf_byte(cb, a + i) & 255) == (buf_byte(cb, b + i) & 255) ? 1 : 0
+  );
+
+/// Hashes one byte inside callers_buf at st[112] for visited-set insertion.
+effect(mmap) fn gsd_qg_hash_cb_step(h:int, i:int, mem:int) -> int =
+  let st = mem + 75498000 in let cb = mem + 37748736 in
+  let a = gsd_get_u64(st, 112) in
+  gsd_mix62(h, buf_byte(cb, a + i) & 255);
+
+/// Probes one slot in the 256-slot open-addressing BFS visited set; returns 1=added, 2=exists, 0=continue.
+effect(mmap) fn gsd_qg_vis_probe_step(res:int, k:int, mem:int) -> int =
+  res != 0 ? res : (
+    let st = mem + 75498000 in let vis = mem + 75502592 in
+    let b0 = gsd_get_u64(st, 128) in let slot = ((b0 + k) & 255) * 16 in
+    let vo = gsd_get_u64(vis, slot) in let vl = gsd_get_u64(vis, slot + 8) in
+    let noff = gsd_get_u64(st, 112) in let nlen = gsd_get_u64(st, 120) in
+    vl == 0 ? (
+      let u0 = gsd_put_u64(vis, slot, noff) in
+      let u1 = gsd_put_u64(vis, slot + 8, nlen) in
+      1 + ((u0 + u1) & 0)
+    ) : (
+      vl != nlen ? 0 : (
+        let u0 = gsd_put_u64(st, 72, vo) in
+        let eq = iterate(gsd_qg_eq_vis_step, nlen, 1 + (u0 & 0), mem) in
+        eq == 1 ? 2 : 0
+      )
+    )
+  );
+
+/// Inserts callers_buf[noff..noff+nlen) into BFS visited set; returns 1 if newly added.
+effect(mmap) fn gsd_qg_vis_add(mem:int, noff:int, nlen:int) -> int =
+  nlen <= 0 ? 0 : (
+    let st = mem + 75498000 in
+    let u0 = gsd_put_u64(st, 112, noff) in
+    let u1 = gsd_put_u64(st, 120, nlen) in
+    let h = iterate(gsd_qg_hash_cb_step, nlen, 1469598103934665603, mem + ((u0 + u1) & 0)) in
+    let u2 = gsd_put_u64(st, 128, h & 255) in
+    let r = iterate(gsd_qg_vis_probe_step, 256, 0, mem + (u2 & 0)) in
+    r == 1 ? 1 : 0
+  );
+
+/// Scans for tab byte (9) starting at callers_buf[off] up to max_n; returns offset relative to callers_buf or -1.
+effect(mmap) fn gsd_qg_find_tab_step(found:int, i:int, mem:int) -> int =
+  found >= 0 ? found : (
+    let st = mem + 75498000 in let cb = mem + 37748736 in
+    let s = gsd_get_u64(st, 136) in
+    (buf_byte(cb, s + i) & 255) == 9 ? (s + i) : found
+  );
+
+/// Finds first tab byte in callers_buf[s..s+lim); returns absolute offset or -1.
+effect(mmap) fn gsd_qg_find_tab(mem:int, s:int, lim:int) -> int =
+  lim <= 0 ? (0 - 1) : (
+    let st = mem + 75498000 in
+    let u = gsd_put_u64(st, 136, s) in
+    iterate(gsd_qg_find_tab_step, lim, (0 - 1) + (u & 0), mem)
+  );
+
+/// Enqueues a discovered BFS neighbor into Q if not visited and tail < 64.
+effect(mmap) fn gsd_qg_enqueue(mem:int, noff:int, nlen:int, loff:int, llen:int) -> int =
+  let st = mem + 75498000 in let tail = gsd_get_u64(st, 8) in
+  (tail >= 64 || nlen <= 0) ? 0 : (
+    gsd_qg_vis_add(mem, noff, nlen) == 0 ? 0 : (
+      let q = mem + 75498496 in let qo = q + (tail * 32) in
+      let lpk = (loff & 4294967295) | ((llen & 4294967295) << 32) in
+      let u0 = gsd_put_u64(qo, 0, noff) in
+      let u1 = gsd_put_u64(qo, 8, nlen) in
+      let u2 = gsd_put_u64(qo, 16, gsd_get_u64(st, 48)) in
+      let u3 = gsd_put_u64(qo, 24, lpk) in
+      let u4 = gsd_put_u64(st, 8, tail + 1) in
+      (u0 + u1 + u2 + u3 + u4) & 0
+    )
+  );
+
+/// Probes one OHT slot for forward dependency edges (caller == current BFS node).
+effect(mmap) fn gsd_qg_oht_step(done:int, k:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let st = mem + 75498000 in
+    gsd_get_u64(st, 8) >= 64 ? 1 : (
+      let oht = mem + 73400320 in let b0 = gsd_get_u64(st, 56) in let qtag = gsd_get_u64(st, 64) in
+      let slot = ((b0 + k) & 262143) * 8 in let v = gsd_get_u64(oht, slot) in
+      v == 0 ? 1 : (
+        let tag = (v >> 34) & 65535 in
+        tag != qtag ? 0 : (
+          let ls = v & 16777215 in let llen = (v >> 24) & 1023 in
+          let nlen = gsd_get_u64(st, 40) in let cb = mem + 37748736 in
+          let end = ls + llen - 1 in
+          let end2 = (end > ls && (buf_byte(cb, end - 1) & 255) == 13) ? (end - 1) : end in
+          let mstart = end2 - nlen in
+          (mstart <= ls + 1 || (buf_byte(cb, mstart - 1) & 255) != 9) ? 0 : (
+            let u0 = gsd_put_u64(st, 72, mstart) in
+            let ok = iterate(gsd_qg_eq_cb_step, nlen, 1 + (u0 & 0), mem) in
+            ok == 0 ? 0 : (
+              let t1 = gsd_qg_find_tab(mem, ls, mstart - ls) in
+              t1 <= ls ? 0 : gsd_qg_enqueue(mem, ls, t1 - ls, 0, 0)
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Walks one CHT node for reverse caller edges (callee == current BFS node).
+effect(mmap) fn gsd_qg_cht_step(done:int, k:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let st = mem + 75498000 in
+    let idx = gsd_get_u64(st, 56) in
+    (idx == 0 || idx > 163840 || gsd_get_u64(st, 8) >= 64) ? 1 : (
+      let cht = mem + 71303168 in let ei = idx - 1 in
+      let v = gsd_get_u64(cht, 131072 + (ei * 8)) in
+      let nxt = gsd_c_get_u32_le(cht, 1441792 + (ei * 4)) & 4294967295 in
+      let un = gsd_put_u64(st, 56, nxt) in
+      let qtag = gsd_get_u64(st, 64) in
+      let tag = (v >> 34) & 65535 in
+      tag != qtag ? (un & 0) : (
+        let ls = v & 16777215 in let llen = (v >> 24) & 1023 in
+        let nlen = gsd_get_u64(st, 40) in let cb = mem + 37748736 in
+        (llen <= nlen + 2 || (buf_byte(cb, ls + nlen) & 255) != 9) ? (un & 0) : (
+          let u0 = gsd_put_u64(st, 72, ls) in
+          let ok = iterate(gsd_qg_eq_cb_step, nlen, 1 + (u0 & 0), mem) in
+          ok == 0 ? (un & 0) : (
+            let end = ls + llen - 1 in
+            let end2 = (end > ls && (buf_byte(cb, end - 1) & 255) == 13) ? (end - 1) : end in
+            let t1 = ls + nlen in
+            let t2 = gsd_qg_find_tab(mem, t1 + 1, end2 - (t1 + 1)) in
+            t2 <= t1 ? (un & 0) : (
+              let en = gsd_qg_enqueue(mem, t2 + 1, end2 - (t2 + 1), t1 + 1, t2 - (t1 + 1)) in
+              (un + en) & 0
+            )
+          )
+        )
+      )
+    )
+  );
+
+/// Outer chunk loop walking up to 32*512 CHT nodes for reverse BFS expansion.
+effect(mmap) fn gsd_qg_cht_chunk_step(done:int, c:int, mem:int) -> int =
+  done == 1 ? 1 : (
+    let st = mem + 75498000 in let idx = gsd_get_u64(st, 56) in
+    (idx == 0 || idx > 163840 || gsd_get_u64(st, 8) >= 64) ? 1 : (iterate(gsd_qg_cht_step, 512, 0, mem) & 0)
+  );
+
+/// Pops one BFS queue node and expands its forward (OHT) or reverse (CHT) edges.
+effect(mmap) fn gsd_qg_node_step(acc:int, i:int, mem:int) -> int =
+  let st = mem + 75498000 in
+  let head = gsd_get_u64(st, 0) in let tail = gsd_get_u64(st, 8) in
+  (head >= tail || tail >= 64) ? acc : (
+    let q = mem + 75498496 in let qo = q + (head * 32) in
+    let depth = gsd_get_u64(qo, 16) in
+    let u_h = gsd_put_u64(st, 0, head + 1) in
+    depth >= 4 ? (acc + (u_h & 0)) : (
+      let base = head == 0 ? (mem + 2048) : (mem + 37748736) in
+      let noff = gsd_get_u64(qo, 0) in let nlen = gsd_get_u64(qo, 8) in
+      let u0 = gsd_put_u64(st, 24, base) in
+      let u1 = gsd_put_u64(st, 32, noff) in
+      let u2 = gsd_put_u64(st, 40, nlen) in
+      let u3 = gsd_put_u64(st, 48, depth + 1) in
+      let h = iterate(gsd_qg_hash_step, nlen, 1469598103934665603, mem + ((u_h + u0 + u1 + u2 + u3) & 0)) in
+      let dir = gsd_get_u64(st, 16) in
+      dir == 1 ? (
+        let ub = gsd_put_u64(st, 56, h & 262143) in
+        let ut = gsd_put_u64(st, 64, h & 65535) in
+        let r = iterate(gsd_qg_oht_step, 512, 0, mem + ((ub + ut) & 0)) in
+        acc + (r & 0)
+      ) : (
+        let ch = gsd_c_get_u32_le(mem + 71303168, (h & 32767) * 4) & 4294967295 in
+        let ub = gsd_put_u64(st, 56, ch) in
+        let ut = gsd_put_u64(st, 64, h & 65535) in
+        let r = ch != 0 ? iterate(gsd_qg_cht_chunk_step, 32, 0, mem + ((ub + ut) & 0)) : 0 in
+        acc + (r & 0)
+      )
+    )
+  );
+
+/// Runs bounded RAM BFS (max_depth=4, max_nodes=64) in dir (0=callers, 1=deps); returns count excluding root.
+effect(mmap) fn gsd_qg_run_bfs(mem:int, dir:int, q_start:int, q_len:int) -> int =
+  let st = mem + 75498000 in let q = mem + 75498496 in let vis = mem + 75502592 in
+  let uz = iterate(gsd_qg_vis_zero_step, 512, 0, vis) in
+  let u0 = gsd_put_u64(q, 0, q_start) in
+  let u1 = gsd_put_u64(q, 8, q_len) in
+  let u2 = gsd_put_u64(q, 16, 0) in
+  let u3 = gsd_put_u64(q, 24, 0) in
+  let u4 = gsd_put_u64(st, 0, 0) in
+  let u5 = gsd_put_u64(st, 8, 1) in
+  let u6 = gsd_put_u64(st, 16, dir) in
+  let r = gsd_get_u64(mem, 600) > 0 ?
+    iterate(gsd_qg_node_step, 64, 0, mem + ((uz + u0 + u1 + u2 + u3 + u4 + u5 + u6) & 0)) : 0 in
+  (gsd_get_u64(st, 8) - 1) + (r & 0);
+
+/// Copies one byte from callers_buf[st[112]+j] into tx_buf[op], capped at 15800 bytes.
+effect(mmap) fn gsd_qg_copy_cb_step(op:int, j:int, mem:int) -> int =
+  let st = mem + 75498000 in let cb = mem + 37748736 in let tx = mem + 4096 in
+  let s = gsd_get_u64(st, 112) in
+  op >= 15800 ? op : gsd_emit_b(tx, op, buf_byte(cb, s + j) & 255);
+
+/// Counts direct (d==1) and transitive (d>=2) BFS nodes in queue index i.
+effect(mmap) fn gsd_qg_cnt_step(pack:int, i:int, mem:int) -> int =
+  let q = mem + 75498496 in let d = gsd_get_u64(q + ((i + 1) * 32), 16) in
+  let nd = pack & 4294967295 in let nt = pack >> 32 in
+  d == 1 ? (((nd + 1) & 4294967295) | (nt << 32)) :
+           (nd | (((nt + 1) & 4294967295) << 32));
+
+/// Emits one BFS node row for mode (1=direct, 2=transitive) in dir (0=callers, 1=deps).
+effect(mmap) fn gsd_qg_emit_row_step(op:int, i:int, mem:int) -> int =
+  let st = mem + 75498000 in let q = mem + 75498496 in let tx = mem + 4096 in
+  let qo = q + ((i + 1) * 32) in let d = gsd_get_u64(qo, 16) in
+  let mode = gsd_get_u64(st, 104) in let shown = gsd_get_u64(st, 96) in
+  let dir = gsd_get_u64(st, 16) in
+  let ok = ((mode == 1 && d == 1 && shown < 24) || (mode == 2 && d >= 2 && shown < 32)) ? 1 : 0 in
+  (ok == 0 || op >= 15600) ? op : (
+    let noff = gsd_get_u64(qo, 0) in let nlen = gsd_get_u64(qo, 8) in
+    let lpk = gsd_get_u64(qo, 24) in
+    let loff = lpk & 4294967295 in let llen = lpk >> 32 in
+    let u_s = gsd_put_u64(st, 96, shown + 1) in
+    dir == 1 ? (
+      let ul = gsd_put_u64(st, 112, noff) in
+      let p1 = iterate(gsd_qg_copy_cb_step, nlen, op + ((u_s + ul) & 0), mem) in
+      let p2 = mode == 2 ? gsd_emit_u64_dec(mem, tx, gsd_emit_b(tx, p1, 9), d) : p1 in
+      gsd_emit_b(tx, p2, 10)
+    ) : (
+      let ul1 = gsd_put_u64(st, 112, loff) in
+      let p1 = iterate(gsd_qg_copy_cb_step, llen, op + ((u_s + ul1) & 0), mem) in
+      let p2 = gsd_emit_b(tx, p1, 9) in
+      let ul2 = gsd_put_u64(st, 112, noff) in
+      let p3 = iterate(gsd_qg_copy_cb_step, nlen, p2 + (ul2 & 0), mem) in
+      let p4 = mode == 2 ? gsd_emit_u64_dec(mem, tx, gsd_emit_b(tx, p3, 9), d) : p3 in
+      gsd_emit_b(tx, p4, 10)
+    )
+  );
+
+/// Emits direct and transitive sections for the current BFS queue into tx_buf[pos..].
+effect(mmap) fn gsd_qg_emit_bfs(mem:int, tx:int, pos:int, q_cnt:int, dir:int) -> int =
+  let st = mem + 75498000 in
+  let cpk = q_cnt > 0 ? iterate(gsd_qg_cnt_step, q_cnt, 0, mem) : 0 in
+  let nd = cpk & 4294967295 in let nt = cpk >> 32 in
+  let p = pos in
+  let p = dir == 1 ? (let p = gsd_emit_pack8(tx, p, 5929345560620320068, 8) in let p = gsd_emit_pack8(tx, p, 1028932421, 4) in p) : (let p = gsd_emit_pack8(tx, p, 6868924314256425283, 8) in let p = gsd_emit_pack8(tx, p, 17262621481912644, 7) in p) in
+  let p = gsd_emit_u64_dec(mem, tx, p, nd) in
+  let p = gsd_emit_b(tx, p, 10) in
+  let u1 = gsd_put_u64(st, 104, 1) in let u2 = gsd_put_u64(st, 96, 0) in
+  let p = q_cnt > 0 ? iterate(gsd_qg_emit_row_step, q_cnt, p + ((u1 + u2) & 0), mem) : p in
+  let p = dir == 1 ? (let p = gsd_emit_pack8(tx, p, 4706917328951985476, 8) in let p = gsd_emit_pack8(tx, p, 4019022, 3) in p) : (let p = gsd_emit_pack8(tx, p, 6868924314256425283, 8) in let p = gsd_emit_pack8(tx, p, 67428004483668, 6) in p) in
+  let p = gsd_emit_u64_dec(mem, tx, p, nt) in
+  let p = gsd_emit_b(tx, p, 10) in
+  let u3 = gsd_put_u64(st, 104, 2) in let u4 = gsd_put_u64(st, 96, 0) in
+  let p = q_cnt > 0 ? iterate(gsd_qg_emit_row_step, q_cnt, p + ((u3 + u4) & 0), mem) : p in
+  p;
+
+/// Serves ATLAS_QUERY <sym> --graph from RAM: DEF + GRAPH + DEPS_DIRECT/TRANS + CALLERS_DIRECT/TRANS.
+effect(mmap) fn gsd_atlas_query_graph(mem:int, q_start:int, q_len:int) -> int =
+  let tx = mem + 4096 in
+  q_len <= 0 ? 0 : (
+    let u0 = gsd_put_u64(mem, 704, q_start) in let u1 = gsd_put_u64(mem, 712, q_len) in
+    let u2 = gsd_put_u64(mem, 744, 0) in let u3 = gsd_put_u64(mem, 752, 0) in
+    let qh = iterate(gsd_hash_q_step, q_len, 1469598103934665603, mem + ((u0 + u1 + u2 + u3) & 0)) in
+    let ub = gsd_put_u64(mem, 776, qh & 131071) in let ut = gsd_put_u64(mem, 784, qh & 65535) in
+    let pd = iterate(gsd_q_ht_probe_step, 128, 0, mem + ((ub + ut) & 0)) in
+    let op_def = gsd_get_u64(mem, 744) + (pd & 0) in
+    let ndef = gsd_get_u64(mem, 752) in
+    ndef == 0 ? 0 : (
+      let p = op_def in
+      let p = gsd_emit_pack8(tx, p, 67380793397831, 6) in
+      let p = gsd_emit_u64_dec(mem, tx, p, gsd_get_u64(mem, 608)) in
+      let p = gsd_emit_b(tx, p, 10) in
+      let ndep = gsd_qg_run_bfs(mem, 1, q_start, q_len) in
+      let p = gsd_qg_emit_bfs(mem, tx, p, ndep, 1) in
+      let ncal = gsd_qg_run_bfs(mem, 0, q_start, q_len) in
+      gsd_qg_emit_bfs(mem, tx, p, ncal, 0)
+    )
+  );
+
 /// Performs one fold/loop step for query shift in the resident daemon.
 effect(mmap) fn gsd_q_shift_step(acc:int, i:int, mem:int) -> int =
   let tx = mem + 4096 in let dst = gsd_get_u64(mem, 824) in let src = gsd_get_u64(mem, 832) in let u = buf_set_byte(tx, dst + i, buf_byte(tx, src + i) & 255) in
@@ -2848,7 +3161,9 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_fr
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
       gsd_is_query_cmd(rx, n) == 1 ? (
-        let _tq0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 12) > 128 ? 128 : (n - 12) in let ql = iterate(gsd_brief_arglen_step, maxq, 0, mem) in let qlen = gsd_atlas_query(mem, 12, ql) in
+        let _tq0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 12) > 128 ? 128 : (n - 12) in let ql = iterate(gsd_brief_arglen_step, maxq, 0, mem) in
+        let want_g = gsd_q_has_graph_flag(rx, n, 12 + ql) in
+        let qlen = want_g == 1 ? gsd_atlas_query_graph(mem, 12, ql) : gsd_atlas_query(mem, 12, ql) in
         let _hq = gsd_hist_rec(mem + (qlen & 0), 34603200, _tq0) in
         qlen > 0 ? gsd_write_all(mem + 75497000, cfd, tx + (_hq & 0), qlen) : gsd_write_all(mem + 75497000, cfd, tx + (_hq & 0), gsd_format_not_found(tx))
       ) :
