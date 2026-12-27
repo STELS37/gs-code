@@ -315,9 +315,7 @@ effect(mmap, read) fn read_48_step(acc:int, _k:int, b:int, rfd:int, off:int) -> 
 effect(mmap, read, clock_gettime) fn coord_recv_step(acc:int, i:int, b:int, rfd:int) -> int =
   let fb = 406048 in
   let got = iterate(read_48_step, 8, 0, b, rfd, fb) in
-  let magic_ok = (got == 48 && buf_byte(b, fb) == 71 && buf_byte(b, fb + 1) == 83 &&
-                  buf_byte(b, fb + 2) == 68 && buf_byte(b, fb + 3) == 49 &&
-                  buf_byte(b, fb + 4) == 5 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
+  let magic_ok = (got == 48 && (buf_u64(b, fb) & 1099511627775) == 22301397831 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
   magic_ok == 0 ? acc :
   let wid = rd_u64(b, fb + 16) in
   let t0 = rd_u64(b, fb + 40) in
@@ -481,9 +479,7 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn epoll_rx_one_frame(b
   n0 == -11 ? 0 :
   (n0 <= 0 ? epoll_close_client(b, efd, afd) :
    let got = n0 < 48 ? iterate(read_exact_step, 4, n0, b, afd, fb, 48) : n0 in
-   let magic_ok = (got == 48 && buf_byte(b, fb) == 71 && buf_byte(b, fb + 1) == 83 &&
-                   buf_byte(b, fb + 2) == 68 && buf_byte(b, fb + 3) == 49 &&
-                   buf_byte(b, fb + 4) == 5 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
+   let magic_ok = (got == 48 && (buf_u64(b, fb) & 1099511627775) == 22301397831 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
    let ok = magic_ok == 0 ? 0 :
      (let wid = rd_u64(b, fb + 16) in
       let t0 = rd_u64(b, fb + 40) in
@@ -615,9 +611,7 @@ effect(mmap, net_tcp, openat, write, read, fsync, close, clock_gettime) fn gsd_r
   n0 == -11 ? 0 :
   (n0 <= 0 ? epoll_close_client(b, efd, afd) :
    let got = n0 < 48 ? iterate(read_exact_step, 4, n0, b, afd, fb, 48) : n0 in
-   let magic_ok = (got == 48 && buf_byte(b, fb) == 71 && buf_byte(b, fb + 1) == 83 &&
-                   buf_byte(b, fb + 2) == 68 && buf_byte(b, fb + 3) == 49 &&
-                   buf_byte(b, fb + 4) == 5 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
+   let magic_ok = (got == 48 && (buf_u64(b, fb) & 1099511627775) == 22301397831 && buf_byte(b, fb + 7) == 40) ? 1 : 0 in
    let ok = magic_ok == 0 ? 0 :
      (let wid = rd_u64(b, fb + 16) in
       let t0 = rd_u64(b, fb + 40) in

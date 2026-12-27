@@ -112,11 +112,8 @@ effect(mmap)
 /// Return 1 if HTTP response status line indicates 200 OK.
 fn bp_http_is_200(buf:int, n:int) -> int =
   n < 17 ? 0 : (
-    (buf_byte(buf, 0) == 72 && buf_byte(buf, 1) == 84 && buf_byte(buf, 2) == 84 &&
-     buf_byte(buf, 3) == 80 && buf_byte(buf, 4) == 47 && buf_byte(buf, 5) == 49 &&
-     buf_byte(buf, 6) == 46 && (buf_byte(buf, 7) == 49 || buf_byte(buf, 7) == 48) &&
-     buf_byte(buf, 8) == 32 && buf_byte(buf, 9) == 50 && buf_byte(buf, 10) == 48 &&
-     buf_byte(buf, 11) == 48 &&
+    ((buf_u64(buf, 0) & 72057594037927935) == 13001928209617992 && (buf_byte(buf, 7) == 49 || buf_byte(buf, 7) == 48) &&
+     (buf_u64(buf, 8) & 4294967295) == 808464928 &&
      (buf_byte(buf, 12) == 32 || buf_byte(buf, 12) == 13 || buf_byte(buf, 12) == 10)) ?
       bp_has_crlfcrlf(buf, n) : 0);
 
