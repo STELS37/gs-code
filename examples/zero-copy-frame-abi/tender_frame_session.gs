@@ -5,37 +5,18 @@
 //   Request : <II> header (slot_count=16, flags=0) + 64-byte payload (16 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with tender_frame_decide_scalar)
 
-/// Validates Tender frame header fields (magic, version, payload length, opcode) and returns 0 or an error code.
-effect(mmap)
-fn tdsess_validate(buf:int) -> int =
-  let magic = sloop_rd_i32(buf, 0) in
-  let ver = sloop_rd_i32(buf, 4) in
-  let op = sloop_rd_i32(buf, 8) in
-  let plen = sloop_rd_i32(buf, 12) in
-  magic != 1196639793 ? 1 :
-  (ver != 1 ? 2 :
-  (plen < 12 || plen > 60 ? 3 :
-  (op != 1 ? 4 : 0)));
-
-/// Reads a little-endian 64-bit signed integer assembled from two consecutive 32-bit slots.
-effect(mmap)
-fn tdsess_u64(buf:int, slot:int) -> int =
-  let lo_u = sloop_rd_u32(buf, slot * 4) & 4294967295 in
-  let hi = sloop_rd_i32(buf, (slot + 1) * 4) in
-  hi * 4294967296 + lo_u;
-
 /// Validates the request frame and invokes ts_engine_v28 with 6 decoded i64 arguments.
 effect(mmap)
 fn tdsess_decide(buf:int) -> int =
-  let status = tdsess_validate(buf) in
+  let status = sloop_gsf1_validate(buf, 12) in
   status != 0 ? (0 - status) :
   ts_engine_v28(
-    tdsess_u64(buf, 4),
-    tdsess_u64(buf, 6),
-    tdsess_u64(buf, 8),
-    tdsess_u64(buf, 10),
-    tdsess_u64(buf, 12),
-    tdsess_u64(buf, 14)
+    sloop_rd64(buf, 16),
+    sloop_rd64(buf, 24),
+    sloop_rd64(buf, 32),
+    sloop_rd64(buf, 40),
+    sloop_rd64(buf, 48),
+    sloop_rd64(buf, 56)
   );
 
 /// Handles one persistent Frame-ABI v1 request/response cycle on stdin/stdout, recording stop reasons at offset 640.

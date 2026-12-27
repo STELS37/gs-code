@@ -66,6 +66,18 @@ fn sloop_hdr_ok(hdr:int, expected_slots:int, expected_flags:int) -> int =
   let fl = sloop_rd_u32(hdr, 4) & 4294967295 in
   (sc == expected_slots && fl == expected_flags) ? 1 : 0;
 
+/// [session loop] Validate Frame-ABI v1 GSF1 request header with caller minimum payload length.
+effect(mmap)
+fn sloop_gsf1_validate(buf:int, min_plen:int) -> int =
+  let magic = sloop_rd_i32(buf, 0) in
+  let ver = sloop_rd_i32(buf, 4) in
+  let op = sloop_rd_i32(buf, 8) in
+  let plen = sloop_rd_i32(buf, 12) in
+  magic != 1196639793 ? 1 :
+  (ver != 1 ? 2 :
+  (plen < min_plen || plen > 60 ? 3 :
+  (op != 1 ? 4 : 0)));
+
 // Bounded exact read step for iterate().
 effect(read, mmap)
 /// [session loop] sloop read step. Params: (c, _it_i). Returns: int (negative/non-zero signals contract error).

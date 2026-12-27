@@ -8,10 +8,6 @@ import "std/slice.gs"
 
 
 
-/// Copies one byte from source pointer into buffer b while stopping at NUL or max_len.
-fn w22_gs_contracts_7aea38_copy_ptr_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(buf_u64(b, 24), i)) + acc * 0;
-
 effect(mmap)
 /// Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len.
 fn w22_gs_contracts_7aea38_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
@@ -19,21 +15,16 @@ fn w22_gs_contracts_7aea38_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:
   let cn = n > max_len ? max_len : n in
   let u0 = bslice_put_u32_le(b, 0, dst_off) in
   let u1 = buf_set_u64(b, 24, src_ptr) in
-  let r = iterate(w22_gs_contracts_7aea38_copy_ptr_step, cn + (u0 + u1) * 0, 0, b) in
+  let r = iterate(bslice_copy_ptr_u32_step, cn + (u0 + u1) * 0, 0, b) in
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
-
-/// Compares one byte pair across two buffer slices and clears match state on mismatch.
-fn w22_gs_contracts_7aea38_eq_step(acc:int, i:int, b:int) -> int =
-  acc == 0 ? 0 :
-  buf_byte(b, bslice_get_u32_le(b, 0) + i) == buf_byte(b, bslice_get_u32_le(b, 4) + i) ? 1 : 0;
 
 /// Returns 1 if two len-byte slices in buffer b at o1 and o2 are equal.
 fn w22_gs_contracts_7aea38_buf_eq_at(b:int, o1:int, o2:int, len:int) -> int =
   len <= 0 ? 1 :
   let u0 = bslice_put_u32_le(b, 0, o1) in
   let u1 = bslice_put_u32_le(b, 4, o2) in
-  iterate(w22_gs_contracts_7aea38_eq_step, len + (u0 + u1) * 0, 1, b);
+  iterate(bslice_eq_u32_step, len + (u0 + u1) * 0, 1, b);
 
 /// Checks whether the needle slice matches the haystack slice at position pos.
 fn w22_gs_contracts_7aea38_contains_step(acc:int, pos:int, b:int) -> int =
@@ -78,30 +69,21 @@ fn zero_in_step(acc:int, i:int, b:int) -> int =
 fn zero_in(b:int, n:int) -> int =
   iterate(zero_in_step, n, 0, b);
 
-/// Writes a 64-bit expected result word at index idx in the contract scratch table.
-fn w22_gs_contracts_7aea38_set_i64_w(b:int, idx:int, v:int) -> int =
-  buf_set_u64(b, 256 + idx * 8, v);
-
 /// Populates expected 64-bit output words 0 through 3 in buffer b.
 fn w22_gs_contracts_7aea38_p03(b:int, w0:int, w1:int, w2:int, w3:int) -> int =
-  w22_gs_contracts_7aea38_set_i64_w(b, 0, w0) + w22_gs_contracts_7aea38_set_i64_w(b, 1, w1) + w22_gs_contracts_7aea38_set_i64_w(b, 2, w2) + w22_gs_contracts_7aea38_set_i64_w(b, 3, w3);
+  bslice_set_i64_w256(b, 0, w0) + bslice_set_i64_w256(b, 1, w1) + bslice_set_i64_w256(b, 2, w2) + bslice_set_i64_w256(b, 3, w3);
 
 /// Populates expected 64-bit output words 4 through 7 in buffer b.
 fn w22_gs_contracts_7aea38_p47(b:int, w4:int, w5:int, w6:int, w7:int) -> int =
-  w22_gs_contracts_7aea38_set_i64_w(b, 4, w4) + w22_gs_contracts_7aea38_set_i64_w(b, 5, w5) + w22_gs_contracts_7aea38_set_i64_w(b, 6, w6) + w22_gs_contracts_7aea38_set_i64_w(b, 7, w7);
+  bslice_set_i64_w256(b, 4, w4) + bslice_set_i64_w256(b, 5, w5) + bslice_set_i64_w256(b, 6, w6) + bslice_set_i64_w256(b, 7, w7);
 
 /// Populates expected 64-bit output words 8 through 11 in buffer b.
 fn w22_gs_contracts_7aea38_p8b(b:int, w8:int, w9:int, w10:int, w11:int) -> int =
-  w22_gs_contracts_7aea38_set_i64_w(b, 8, w8) + w22_gs_contracts_7aea38_set_i64_w(b, 9, w9) + w22_gs_contracts_7aea38_set_i64_w(b, 10, w10) + w22_gs_contracts_7aea38_set_i64_w(b, 11, w11);
+  bslice_set_i64_w256(b, 8, w8) + bslice_set_i64_w256(b, 9, w9) + bslice_set_i64_w256(b, 10, w10) + bslice_set_i64_w256(b, 11, w11);
 
 /// Populates expected 64-bit output words 12 through 15 in buffer b.
 fn w22_gs_contracts_7aea38_pcf(b:int, w12:int, w13:int, w14:int, w15:int) -> int =
-  w22_gs_contracts_7aea38_set_i64_w(b, 12, w12) + w22_gs_contracts_7aea38_set_i64_w(b, 13, w13) + w22_gs_contracts_7aea38_set_i64_w(b, 14, w14) + w22_gs_contracts_7aea38_set_i64_w(b, 15, w15);
-
-effect(read)
-/// Drains the child stdout pipe into buffer b and returns total bytes read.
-fn w22_gs_contracts_7aea38_read_all_pipe(b:int) -> int =
-  (iterate(bslice_read_pipe_4095_step, 4096, 0, b)) % 65536;
+  bslice_set_i64_w256(b, 12, w12) + bslice_set_i64_w256(b, 13, w13) + bslice_set_i64_w256(b, 14, w14) + bslice_set_i64_w256(b, 15, w15);
 
 effect(proc, read, write, close, exit_group, mmap)
 /// Spawns a contract target binary via vfork/execve with piped stdin and captures stdout and exit code.
@@ -129,7 +111,7 @@ fn w22_gs_contracts_7aea38_run_child(b:int, in_len:int) -> int =
       let c1 = sys_close(out_w) in
       let wn = in_len > 0 ? sys_write(in_w, b + 256, in_len) : 0 in
       let c2 = sys_close(in_w) in
-      let rn = w22_gs_contracts_7aea38_read_all_pipe(b) in
+      let rn = bslice_read_all_pipe_4095(b) in
       let c3 = sys_close(out_r) in
       let wr = sys_wait4(pid, b + 96, 0, 0) in
       let nout = rn > 0 ? rn : 0 in
@@ -148,22 +130,9 @@ fn w22_gs_contracts_7aea38_run_child(b:int, in_len:int) -> int =
     )
   );
 
-/// Sets child argv array to contain only the executable path at exe_off.
-fn w22_gs_contracts_7aea38_set_argv0(b:int, exe_off:int) -> int =
-  buf_set_u64(b, 160, b + exe_off) + buf_set_u64(b, 168, 0);
-
-/// Sets child argv array to executable path and one argument offset.
-fn w22_gs_contracts_7aea38_set_argv1(b:int, exe_off:int, a1_off:int) -> int =
-  buf_set_u64(b, 160, b + exe_off) + buf_set_u64(b, 168, b + a1_off) + buf_set_u64(b, 176, 0);
-
 /// Sets child argv array to executable path and two argument offsets.
 fn set_argv2(b:int, exe_off:int, a1_off:int, a2_off:int) -> int =
   buf_set_u64(b, 160, b + exe_off) + buf_set_u64(b, 168, b + a1_off) + buf_set_u64(b, 176, b + a2_off) + buf_set_u64(b, 184, 0);
-
-effect(mmap)
-/// Copies the repository root prefix of length rlen to dst_off in buffer b.
-fn w22_gs_contracts_7aea38_prep_root(b:int, rlen:int, dst_off:int) -> int =
-  bslice_copy_n(b, dst_off, b, 1024, rlen) + buf_set_byte(b, dst_off + rlen, 47) * 0;
 
 effect(openat, close)
 /// Returns 1 if the NUL-terminated path p exists and can be opened read-only.
@@ -849,25 +818,25 @@ fn e_r1m_nl(b:int, o:int) -> int =
 effect(openat, read, write, close, proc, exit_group, mmap)
 /// Verifies captured child stdout matches the expected 64-bit word vector.
 fn w22_gs_contracts_7aea38_check_i64_vec(b:int, exp:int) -> int =
-  let a0 = w22_gs_contracts_7aea38_set_argv0(b, 2048) in
+  let a0 = bslice_set_argv0_160(b, 2048) in
   (w22_gs_contracts_7aea38_run_child(b, 128 + a0 * 0) == 1 && bslice_get_u32_le(b, 100) >= 8 && buf_u64(b, 4096) == exp) ? 1 : 0;
 
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 1 JSON streaming binary and returns 1 on pass.
 fn gate1_json_stream(b:int, rlen:int) -> int =
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g1(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_g1(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_JSON_STREAM_GATE=FAIL\n", 32) in 0 + w * 0) : (
     let l1 = in_g1_1(b, 256) in
-    let a1 = w22_gs_contracts_7aea38_set_argv0(b, 2048) in
+    let a1 = bslice_set_argv0_160(b, 2048) in
     let n1 = e_okt(b, 512) in
     let ok1 = (w22_gs_contracts_7aea38_run_child(b, l1 + a1 * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 512, n1) == 1) ? 1 : 0 in
     let l2 = in_g1_2(b, 256) in
     let p2 = a_ndjson(b, 3072) in
-    let a2 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a2 = bslice_set_argv1_160(b, 2048, 3072) in
     let n2 = e_lines3(b, 512) in
     let ok2 = (w22_gs_contracts_7aea38_run_child(b, l2 + (p2 + a2) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 512, n2) == 1) ? 1 : 0 in
     let l3 = in_g1_bad(b, 256) in
-    let a3 = w22_gs_contracts_7aea38_set_argv0(b, 2048) in
+    let a3 = bslice_set_argv0_160(b, 2048) in
     let ok3 = (w22_gs_contracts_7aea38_run_child(b, l3 + a3 * 0) == 1 && bslice_get_u32_le(b, 96) != 0) ? 1 : 0 in
     let ok = (ok1 + ok2 + ok3 == 3) ? 1 : 0 in
     let w = ok == 1 ? sys_write(1, "GS_NATIVE_JSON_STREAM_GATE=PASS\n", 32) : sys_write(1, "GS_NATIVE_JSON_STREAM_GATE=FAIL\n", 32) in
@@ -877,11 +846,11 @@ fn gate1_json_stream(b:int, rlen:int) -> int =
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 2 formula wire binary and returns 1 on pass.
 fn gate2_formula_wire(b:int, rlen:int) -> int =
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g2(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_g2(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_FORMULA_WIRE_GATE=FAIL\n", 33) in 0 + w * 0) : (
     let z0 = zero_in(b, 64) in
     let o0 = 256 + z0 * 0 in let s1 = buf_set_byte(b, o0, 1) + buf_set_byte(b, o0 + 8, 1) + buf_set_byte(b, o0 + 40, 232) + buf_set_byte(b, o0 + 41, 3) + buf_set_byte(b, o0 + 52, 1) in
-    let a1 = w22_gs_contracts_7aea38_set_argv0(b, 2048) in
+    let a1 = bslice_set_argv0_160(b, 2048) in
     let n1 = e_okt(b, 512) in
     let n2 = e_words16(b, 640) in
     let ok1 = (w22_gs_contracts_7aea38_run_child(b, 64 + (z0 + s1 + a1) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 512, n1) == 1 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 640, n2) == 1) ? 1 : 0 in
@@ -894,26 +863,26 @@ fn gate2_formula_wire(b:int, rlen:int) -> int =
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 3 HTTP/1.1 wire binary and returns 1 on pass.
 fn gate3_http1_wire(b:int, rlen:int) -> int =
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g3(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_g3(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_HTTP1_WIRE_GATE=FAIL\n", 31) in 0 + w * 0) : (
     let l1 = in_h1(b, 256) in
     let p1 = a_parse_h1(b, 3072) in
-    let a1 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a1 = bslice_set_argv1_160(b, 2048, 3072) in
     let n1 = e_statok(b, 512) in
     let n2 = e_body(b, 640) in
     let ok1 = (w22_gs_contracts_7aea38_run_child(b, l1 + (p1 + a1) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 512, n1) == 1 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 640, n2) == 1) ? 1 : 0 in
     let l2 = in_gs(b, 256) in
     let p2 = a_b64enc(b, 3072) in
-    let a2 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a2 = bslice_set_argv1_160(b, 2048, 3072) in
     let e2 = in_r1m(b, 512) in
     let ok2 = (w22_gs_contracts_7aea38_run_child(b, l2 + (p2 + a2) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_eq_trim(b, 4096, bslice_get_u32_le(b, 100), 512, e2) == 1) ? 1 : 0 in
     let l3 = in_r1m(b, 256) in
     let p3 = a_b64dec(b, 3072) in
-    let a3 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a3 = bslice_set_argv1_160(b, 2048, 3072) in
     let e3 = in_gs(b, 512) in
     let ok3 = (w22_gs_contracts_7aea38_run_child(b, l3 + (p3 + a3) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_eq_trim(b, 4096, bslice_get_u32_le(b, 100), 512, e3) == 1) ? 1 : 0 in
     let l4 = in_ab(b, 256) in
-    let a4 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a4 = bslice_set_argv1_160(b, 2048, 3072) in
     let ok4 = (w22_gs_contracts_7aea38_run_child(b, l4 + a4 * 0) == 1 && bslice_get_u32_le(b, 96) != 0) ? 1 : 0 in
     let ok = (ok1 + ok2 + ok3 + ok4 == 4) ? 1 : 0 in
     let w = ok == 1 ? sys_write(1, "GS_NATIVE_HTTP1_WIRE_GATE=PASS\n", 31) : sys_write(1, "GS_NATIVE_HTTP1_WIRE_GATE=FAIL\n", 31) in
@@ -923,10 +892,10 @@ fn gate3_http1_wire(b:int, rlen:int) -> int =
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 4 extra suite binary and returns 1 on pass.
 fn gate4_extra_suite(b:int, rlen:int) -> int =
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g4(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_g4(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_EXTRA_SUITE_GATE=FAIL\n", 32) in 0 + w * 0) : (
     let p1 = a_verall(b, 3072) in
-    let p2 = w22_gs_contracts_7aea38_prep_root(b, rlen, 3200) + p_g4d(b, 3200 + rlen + 1) in
+    let p2 = bslice_prep_root_1024(b, rlen, 3200) + p_g4d(b, 3200 + rlen + 1) in
     let a1 = set_argv2(b, 2048, 3072, 3200) in
     let ok = (w22_gs_contracts_7aea38_run_child(b, (p1 + p2 + a1) * 0) == 1 && bslice_get_u32_le(b, 96) == 0) ? 1 : 0 in
     let w = ok == 1 ? sys_write(1, "GS_NATIVE_EXTRA_SUITE_GATE=PASS\n", 32) : sys_write(1, "GS_NATIVE_EXTRA_SUITE_GATE=FAIL\n", 32) in
@@ -936,10 +905,10 @@ fn gate4_extra_suite(b:int, rlen:int) -> int =
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 5 subsystems binary and returns 1 on pass.
 fn gate5_subsystems(b:int, rlen:int) -> int =
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g5(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_g5(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_SUBSYSTEMS_SELFTEST=FAIL\n", 35) in 0 + w * 0) : (
     let p1 = a_selftest(b, 3072) in
-    let a1 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a1 = bslice_set_argv1_160(b, 2048, 3072) in
     let ok = (w22_gs_contracts_7aea38_run_child(b, (p1 + a1) * 0) == 1 && bslice_get_u32_le(b, 96) == 0) ? 1 : 0 in
     let w = ok == 1 ? sys_write(1, "GS_NATIVE_SUBSYSTEMS_SELFTEST=PASS\n", 35) : sys_write(1, "GS_NATIVE_SUBSYSTEMS_SELFTEST=FAIL\n", 35) in
     ok + w * 0
@@ -948,15 +917,15 @@ fn gate5_subsystems(b:int, rlen:int) -> int =
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 6 DNS binary and returns 1 on pass.
 fn gate6_dns(b:int, rlen:int) -> int =
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g6(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_g6(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_DNS_CONTRACT_GATE=FAIL\n", 33) in 0 + w * 0) : (
     let p1 = a_selftest(b, 3072) in
-    let a1 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a1 = bslice_set_argv1_160(b, 2048, 3072) in
     let n1 = e_okt(b, 512) in
     let n2 = e_fail0(b, 640) in
     let ok1 = (w22_gs_contracts_7aea38_run_child(b, (p1 + a1) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 512, n1) == 1 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 640, n2) == 1) ? 1 : 0 in
     let l2 = in_dns(b, 256) in
-    let a2 = w22_gs_contracts_7aea38_set_argv0(b, 2048) in
+    let a2 = bslice_set_argv0_160(b, 2048) in
     let n3 = e_qd1(b, 640) in
     let ok2 = (w22_gs_contracts_7aea38_run_child(b, l2 + a2 * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 512, n1) == 1 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 640, n3) == 1) ? 1 : 0 in
     let ok3 = (w22_gs_contracts_7aea38_run_child(b, 4) == 1 && bslice_get_u32_le(b, 96) != 0) ? 1 : 0 in
@@ -968,15 +937,15 @@ fn gate6_dns(b:int, rlen:int) -> int =
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 7 storage binary and returns 1 on pass.
 fn gate7_storage(b:int, rlen:int) -> int =
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g7(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_g7(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_STORAGE_CONTRACT_GATE=FAIL\n", 37) in 0 + w * 0) : (
     let p1 = a_selftest(b, 3072) in
-    let a1 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a1 = bslice_set_argv1_160(b, 2048, 3072) in
     let n1 = e_okt(b, 512) in
     let n2 = e_fail0(b, 640) in
     let ok1 = (w22_gs_contracts_7aea38_run_child(b, (p1 + a1) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 512, n1) == 1 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 640, n2) == 1) ? 1 : 0 in
     let l2 = in_gsrp(b, 256) in
-    let a2 = w22_gs_contracts_7aea38_set_argv0(b, 2048) in
+    let a2 = bslice_set_argv0_160(b, 2048) in
     let ok2 = (w22_gs_contracts_7aea38_run_child(b, l2 + a2 * 0) == 1 && bslice_get_u32_le(b, 96) != 0) ? 1 : 0 in
     let ok = (ok1 + ok2 == 2) ? 1 : 0 in
     let w = ok == 1 ? sys_write(1, "GS_NATIVE_STORAGE_CONTRACT_GATE=PASS\n", 37) : sys_write(1, "GS_NATIVE_STORAGE_CONTRACT_GATE=FAIL\n", 37) in
@@ -986,7 +955,7 @@ fn gate7_storage(b:int, rlen:int) -> int =
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 8 HTTP/IPv6/WS binary and returns 1 on pass.
 fn gate8_http_ipv6_ws(b:int, rlen:int) -> int =
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g8(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_g8(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_HTTP_IPV6_WS_GATE=FAIL\n", 33) in 0 + w * 0) : (
     let k1 = w22_gs_contracts_7aea38_p03(b, 2, 16, 256, 8080) + w22_gs_contracts_7aea38_p47(b, 1, 64, 1, 200) + w22_gs_contracts_7aea38_p8b(b, 1, 1, 1, 0) + w22_gs_contracts_7aea38_pcf(b, 0, 0, 0, 0) in
     let ok1 = w22_gs_contracts_7aea38_check_i64_vec(b, 0 + k1 * 0) in
@@ -1008,15 +977,15 @@ fn gate8_http_ipv6_ws(b:int, rlen:int) -> int =
 effect(openat, read, close,mmap)
 /// Sums verified byte sizes of bootstrap stages S1 through S5 under root rlen.
 fn sum_s1_s5(b:int, rlen:int) -> int =
-  let u1 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_s1(b, 2048 + rlen + 1) in
+  let u1 = bslice_prep_root_1024(b, rlen, 2048) + p_s1(b, 2048 + rlen + 1) in
   let s1 = file_size_path(b + 2048 + u1 * 0, b) in
-  let u2 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048 + s1 * 0) + p_s2(b, 2048 + rlen + 1) in
+  let u2 = bslice_prep_root_1024(b, rlen, 2048 + s1 * 0) + p_s2(b, 2048 + rlen + 1) in
   let s2 = file_size_path(b + 2048 + u2 * 0, b) in
-  let u3 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048 + s2 * 0) + p_s3(b, 2048 + rlen + 1) in
+  let u3 = bslice_prep_root_1024(b, rlen, 2048 + s2 * 0) + p_s3(b, 2048 + rlen + 1) in
   let s3 = file_size_path(b + 2048 + u3 * 0, b) in
-  let u4 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048 + s3 * 0) + p_s4(b, 2048 + rlen + 1) in
+  let u4 = bslice_prep_root_1024(b, rlen, 2048 + s3 * 0) + p_s4(b, 2048 + rlen + 1) in
   let s4 = file_size_path(b + 2048 + u4 * 0, b) in
-  let u5 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048 + s4 * 0) + p_s5(b, 2048 + rlen + 1) in
+  let u5 = bslice_prep_root_1024(b, rlen, 2048 + s4 * 0) + p_s5(b, 2048 + rlen + 1) in
   let s5 = file_size_path(b + 2048 + u5 * 0, b) in
   s1 + s2 + s3 + s4 + s5;
 
@@ -1024,7 +993,7 @@ effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 9 verification suite binary and returns 1 on pass.
 fn gate9_verify_suite(b:int, rlen:int) -> int =
   let cur = sum_s1_s5(b, rlen) in
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048 + cur * 0) + p_g9(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048 + cur * 0) + p_g9(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_VERIFY_SUITE_GATE=FAIL\n", 33) in 0 + w * 0) : (
     let k1 = w22_gs_contracts_7aea38_p03(b, 5, cur, 0, 0) + w22_gs_contracts_7aea38_p47(b, 0, 1000, 25, 25000) + w22_gs_contracts_7aea38_p8b(b, 50, 0, 100, 50) + w22_gs_contracts_7aea38_pcf(b, 10, 4, 6, 1) in
     let ok1 = w22_gs_contracts_7aea38_check_i64_vec(b, 0 + k1 * 0) in
@@ -1048,25 +1017,25 @@ fn gate9_verify_suite(b:int, rlen:int) -> int =
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 10 crypto binary (SHA-256/SHA3-256) and returns 1 on pass.
 fn gate10_crypto(b:int, rlen:int) -> int =
-  let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_g10(b, 2048 + rlen + 1) in
+  let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_g10(b, 2048 + rlen + 1) in
   w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) == 0 ? (let w = sys_write(1, "GS_NATIVE_CRYPTO_CONTRACT_GATE=FAIL\n", 36) in 0 + w * 0) : (
     let p1 = a_selftest(b, 3072) in
-    let a1 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a1 = bslice_set_argv1_160(b, 2048, 3072) in
     let n1 = e_okt(b, 512) in
     let n2 = e_pass18(b, 640) in
     let n3 = e_fail0(b, 768) in
     let ok1 = (w22_gs_contracts_7aea38_run_child(b, (p1 + a1) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 512, n1) == 1 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 640, n2) == 1 && buf_has(b, 4096, bslice_get_u32_le(b, 100), 768, n3) == 1) ? 1 : 0 in
     let l2 = in_abc(b, 256) in
     let p2 = a_sha256(b, 3072) in
-    let a2 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a2 = bslice_set_argv1_160(b, 2048, 3072) in
     let e2 = e_sha256_abc(b, 512) in
     let ok2 = (w22_gs_contracts_7aea38_run_child(b, l2 + (p2 + a2) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_eq_trim(b, 4096, bslice_get_u32_le(b, 100), 512, e2) == 1) ? 1 : 0 in
     let p3 = a_sha3(b, 3072) in
-    let a3 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a3 = bslice_set_argv1_160(b, 2048, 3072) in
     let e3 = e_sha3_abc(b, 512) in
     let ok3 = (w22_gs_contracts_7aea38_run_child(b, l2 + (p3 + a3) * 0) == 1 && bslice_get_u32_le(b, 96) == 0 && buf_eq_trim(b, 4096, bslice_get_u32_le(b, 100), 512, e3) == 1) ? 1 : 0 in
     let p4 = a_inv(b, 3072) in
-    let a4 = w22_gs_contracts_7aea38_set_argv1(b, 2048, 3072) in
+    let a4 = bslice_set_argv1_160(b, 2048, 3072) in
     let ok4 = (w22_gs_contracts_7aea38_run_child(b, (p4 + a4) * 0) == 1 && bslice_get_u32_le(b, 96) != 0) ? 1 : 0 in
     let ok = (ok1 + ok2 + ok3 + ok4 == 4) ? 1 : 0 in
     let w = ok == 1 ? sys_write(1, "GS_NATIVE_CRYPTO_CONTRACT_GATE=PASS (selftest=18/18)\n", 53) : sys_write(1, "GS_NATIVE_CRYPTO_CONTRACT_GATE=FAIL\n", 36) in
@@ -1112,7 +1081,7 @@ fn main(x:int) -> int =
   let st = w22_gs_contracts_7aea38_is_selftest_arg(b, ac) == 1 ? w22_gs_contracts_7aea38_do_selftest(b) : (0 - 1) in
   st >= 0 ? sys_exit(st == 1 ? 0 : 1) : (
     let rlen = ac >= 2 ? w22_gs_contracts_7aea38_copy_ptr_to(b, 1024, cli_argv_ptr(1), 900) : bslice_set_dot_1024(b) in
-    let u0 = w22_gs_contracts_7aea38_prep_root(b, rlen, 2048) + p_sums(b, 2048 + rlen + 1) in
+    let u0 = bslice_prep_root_1024(b, rlen, 2048) + p_sums(b, 2048 + rlen + 1) in
     let sha_ok = w22_gs_contracts_7aea38_file_exists(b + 2048 + u0 * 0) in
     let sm = sha_ok == 0 ? (
       let w0 = sys_write(1, "GS_NATIVE_CONTRACTS_SHA256=FAIL missing=", 40) in

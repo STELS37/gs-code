@@ -5,39 +5,20 @@
 //   Request : <II> header (slot_count=20, flags=0) + 80-byte payload (20 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with office_managers_frame_decide_scalar)
 
-/// Validates Office Managers OS frame header fields (magic, version, payload length, opcode) and returns 0 or an error code.
-effect(mmap)
-fn omsess_validate(buf:int) -> int =
-  let magic = sloop_rd_i32(buf, 0) in
-  let ver = sloop_rd_i32(buf, 4) in
-  let op = sloop_rd_i32(buf, 8) in
-  let plen = sloop_rd_i32(buf, 12) in
-  magic != 1196639793 ? 1 :
-  (ver != 1 ? 2 :
-  (plen < 16 || plen > 60 ? 3 :
-  (op != 1 ? 4 : 0)));
-
-/// Reads a little-endian 64-bit signed integer assembled from two consecutive 32-bit slots.
-effect(mmap)
-fn omsess_u64(buf:int, slot:int) -> int =
-  let lo_u = sloop_rd_u32(buf, slot * 4) & 4294967295 in
-  let hi = sloop_rd_i32(buf, (slot + 1) * 4) in
-  hi * 4294967296 + lo_u;
-
 /// Validates the request frame and invokes om_gs_governance_v113 with 8 decoded i64 arguments.
 effect(mmap)
 fn omsess_decide(buf:int) -> int =
-  let status = omsess_validate(buf) in
+  let status = sloop_gsf1_validate(buf, 16) in
   status != 0 ? (0 - status) :
   om_gs_governance_v113(
-    omsess_u64(buf, 4),
-    omsess_u64(buf, 6),
-    omsess_u64(buf, 8),
-    omsess_u64(buf, 10),
-    omsess_u64(buf, 12),
-    omsess_u64(buf, 14),
-    omsess_u64(buf, 16),
-    omsess_u64(buf, 18)
+    sloop_rd64(buf, 16),
+    sloop_rd64(buf, 24),
+    sloop_rd64(buf, 32),
+    sloop_rd64(buf, 40),
+    sloop_rd64(buf, 48),
+    sloop_rd64(buf, 56),
+    sloop_rd64(buf, 64),
+    sloop_rd64(buf, 72)
   );
 
 /// Handles one persistent Frame-ABI v1 request/response cycle on stdin/stdout, recording stop reasons at offset 640.

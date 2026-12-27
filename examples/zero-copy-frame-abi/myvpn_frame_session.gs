@@ -5,22 +5,10 @@
 //   Request : <II> header (slot_count=18, flags=0) + 72-byte payload (18 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with myvpn_frame_decide_scalar)
 
-/// Validates MyVPN frame header fields (magic, version, payload length, opcode) and returns 0 or an error code.
-effect(mmap)
-fn mvsess_validate(buf:int) -> int =
-  let magic = sloop_rd_i32(buf, 0) in
-  let ver = sloop_rd_i32(buf, 4) in
-  let op = sloop_rd_i32(buf, 8) in
-  let plen = sloop_rd_i32(buf, 12) in
-  magic != 1196639793 ? 1 :
-  (ver != 1 ? 2 :
-  (plen < 14 || plen > 60 ? 3 :
-  (op != 1 ? 4 : 0)));
-
 /// Validates the request frame and dispatches to the MyVPN kernel decision handler.
 effect(mmap)
 fn mvsess_decide(buf:int) -> int =
-  let status = mvsess_validate(buf) in
+  let status = sloop_gsf1_validate(buf, 14) in
   status != 0 ? (0 - status) :
   let rtt_a = sloop_rd_i32(buf, 16) in
   let load_a = sloop_rd_i32(buf, 20) in

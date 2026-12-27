@@ -5,46 +5,27 @@
 //   Request : <II> header (slot_count=34, flags=0) + 136-byte payload (34 x i32 LE)
 //   Response: 8-byte signed i64 LE (exact parity with slteshka_frame_decide_scalar)
 
-/// Validates Slteshka frame header fields (magic, version, payload length, opcode) and returns 0 or an error code.
-effect(mmap)
-fn slsess_validate(buf:int) -> int =
-  let magic = sloop_rd_i32(buf, 0) in
-  let ver = sloop_rd_i32(buf, 4) in
-  let op = sloop_rd_i32(buf, 8) in
-  let plen = sloop_rd_i32(buf, 12) in
-  magic != 1196639793 ? 1 :
-  (ver != 1 ? 2 :
-  (plen < 30 || plen > 60 ? 3 :
-  (op != 1 ? 4 : 0)));
-
-/// Reads a little-endian 64-bit signed integer assembled from two consecutive 32-bit slots.
-effect(mmap)
-fn slsess_u64(buf:int, slot:int) -> int =
-  let lo_u = sloop_rd_u32(buf, slot * 4) & 4294967295 in
-  let hi = sloop_rd_i32(buf, (slot + 1) * 4) in
-  hi * 4294967296 + lo_u;
-
 /// Validates the request frame and invokes slteshka_security_engine_v102 with 15 decoded i64 arguments.
 effect(mmap)
 fn slsess_decide(buf:int) -> int =
-  let status = slsess_validate(buf) in
+  let status = sloop_gsf1_validate(buf, 30) in
   status != 0 ? (0 - status) :
   slteshka_security_engine_v102(
-    slsess_u64(buf, 4),
-    slsess_u64(buf, 6),
-    slsess_u64(buf, 8),
-    slsess_u64(buf, 10),
-    slsess_u64(buf, 12),
-    slsess_u64(buf, 14),
-    slsess_u64(buf, 16),
-    slsess_u64(buf, 18),
-    slsess_u64(buf, 20),
-    slsess_u64(buf, 22),
-    slsess_u64(buf, 24),
-    slsess_u64(buf, 26),
-    slsess_u64(buf, 28),
-    slsess_u64(buf, 30),
-    slsess_u64(buf, 32)
+    sloop_rd64(buf, 16),
+    sloop_rd64(buf, 24),
+    sloop_rd64(buf, 32),
+    sloop_rd64(buf, 40),
+    sloop_rd64(buf, 48),
+    sloop_rd64(buf, 56),
+    sloop_rd64(buf, 64),
+    sloop_rd64(buf, 72),
+    sloop_rd64(buf, 80),
+    sloop_rd64(buf, 88),
+    sloop_rd64(buf, 96),
+    sloop_rd64(buf, 104),
+    sloop_rd64(buf, 112),
+    sloop_rd64(buf, 120),
+    sloop_rd64(buf, 128)
   );
 
 /// Handles one persistent Frame-ABI v1 request/response cycle on stdin/stdout, recording stop reasons at offset 640.

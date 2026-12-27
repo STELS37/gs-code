@@ -1645,3 +1645,34 @@ effect(mmap, fork, execve, wait4, exit_group) fn bslice_run_argv(bin:int, argv:i
       wr < 0 ? (1 + (z & 0)) : (
         let st = buf_u64(wstat, 0) & 65535 in let sig = st & 127 in let ec = (st >> 8) & 255 in
         (sig != 0 ? 128 + sig : ec) + (z & 0))));
+
+/// Copies one byte from source pointer at buf_u64(b,24)+i into b at bslice_get_u32_le(b,0)+i.
+fn bslice_copy_ptr_u32_step(acc:int, i:int, b:int) -> int =
+  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(buf_u64(b, 24), i)) + acc * 0;
+
+/// Compares one byte pair across offsets stored at u32[0] and u32[4] in b.
+fn bslice_eq_u32_step(acc:int, i:int, b:int) -> int =
+  acc == 0 ? 0 :
+  buf_byte(b, bslice_get_u32_le(b, 0) + i) == buf_byte(b, bslice_get_u32_le(b, 4) + i) ? 1 : 0;
+
+/// Writes a 64-bit word at index idx in scratch table at offset 256.
+fn bslice_set_i64_w256(b:int, idx:int, v:int) -> int =
+  buf_set_u64(b, 256 + idx * 8, v);
+
+effect(read)
+/// Drains child stdout pipe into b via bslice_read_pipe_4095_step and returns bytes read mod 65536.
+fn bslice_read_all_pipe_4095(b:int) -> int =
+  (iterate(bslice_read_pipe_4095_step, 4096, 0, b)) % 65536;
+
+/// Sets child argv[0] at offset 160 to b+exe_off with NULL terminator.
+fn bslice_set_argv0_160(b:int, exe_off:int) -> int =
+  buf_set_u64(b, 160, b + exe_off) + buf_set_u64(b, 168, 0);
+
+/// Sets child argv[0..1] at offset 160 to b+exe_off and b+a1_off with NULL terminator.
+fn bslice_set_argv1_160(b:int, exe_off:int, a1_off:int) -> int =
+  buf_set_u64(b, 160, b + exe_off) + buf_set_u64(b, 168, b + a1_off) + buf_set_u64(b, 176, 0);
+
+effect(mmap)
+/// Copies repo root prefix of length rlen from offset 1024 to dst_off and appends '/'.
+fn bslice_prep_root_1024(b:int, rlen:int, dst_off:int) -> int =
+  bslice_copy_n(b, dst_off, b, 1024, rlen) + buf_set_byte(b, dst_off + rlen, 47) * 0;

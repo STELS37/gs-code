@@ -7,10 +7,6 @@ import "std/slice.gs"
 
 
 
-/// Copy byte from ptr.
-fn w22_gs_doctor_24cd7f_copy_ptr_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(buf_u64(b, 24), i)) + acc * 0;
-
 effect(mmap)
 /// Copy bounded C-string from ptr.
 fn w22_gs_doctor_24cd7f_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int) -> int =
@@ -18,7 +14,7 @@ fn w22_gs_doctor_24cd7f_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:int
   let cn = n > max_len ? max_len : n in
   let u0 = bslice_put_u32_le(b, 0, dst_off) in
   let u1 = buf_set_u64(b, 24, src_ptr) in
-  let r = iterate(w22_gs_doctor_24cd7f_copy_ptr_step, cn + (u0 + u1) * 0, 0, b) in
+  let r = iterate(bslice_copy_ptr_u32_step, cn + (u0 + u1) * 0, 0, b) in
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
 
