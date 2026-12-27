@@ -2116,6 +2116,23 @@ effect(mmap) fn lit_err_dc_clinoeff(b:int) -> int = 43 + ((wr_u64_le(b, 0, 32753
 /// Writes literal " hint=add_effect_or_drop_cli_flag\n" (34 bytes) into buffer b.
 effect(mmap) fn lit_err_dc_hclinoeff(b:int) -> int = 34 + ((wr_u64_le(b, 0, 7233130046811629600) + wr_u64_le(b, 8, 8386658421572984676) + wr_u64_le(b, 16, 8101820030086442847) + wr_u64_le(b, 24, 7020098479140397919) + wr_u64_le(b, 32, 2663)) & 0);
 
+/// Writes literal 'ERR[det-compile]: code=E_MISSING_DEP rc1=' (41 bytes) into buffer b.
+effect(mmap) fn lit_err_dc_mdep(b:int) -> int = 41 + ((wr_u64_le(b, 0, 3275354310708449861) + wr_u64_le(b, 8, 6729904418288660323) + wr_u64_le(b, 16, 4989255444236279866) + wr_u64_le(b, 24, 5138124847104740703) + wr_u64_le(b, 32, 3558813613664060511) + wr_u64_le(b, 40, 61)) & 0);
+/// Writes literal ' hint=check_dep_path_and_permissions\n' (37 bytes) into buffer b.
+effect(mmap) fn lit_err_dc_hmdep(b:int) -> int = 37 + ((wr_u64_le(b, 0, 7521923372916762656) + wr_u64_le(b, 8, 6877108112766755685) + wr_u64_le(b, 16, 7236828713633210736) + wr_u64_le(b, 24, 8319108855475040351) + wr_u64_le(b, 32, 44886290281)) & 0);
+/// Writes literal 'E_DUP_SYMBOL duplicate_fn:' (26 bytes) into buffer b.
+effect(mmap) fn lit_dg_dup(b:int) -> int = 26 + ((wr_u64_le(b, 0, 6436593091075137349) + wr_u64_le(b, 8, 8103493194405069389) + wr_u64_le(b, 16, 7376726265180678508) + wr_u64_le(b, 24, 14958)) & 0);
+/// Writes literal 'E_UNDEFINED_SYMBOL' (18 bytes) into buffer b.
+effect(mmap) fn lit_dg_undef(b:int) -> int = 18 + ((wr_u64_le(b, 0, 5279983772812795717) + wr_u64_le(b, 8, 4777572994325431630) + wr_u64_le(b, 16, 19535)) & 0);
+/// Writes literal 'E_ARITY' (7 bytes) into buffer b.
+effect(mmap) fn lit_dg_arity(b:int) -> int = 7 + ((wr_u64_le(b, 0, 25143946816610117)) & 0);
+/// Writes literal ' got=' (5 bytes) into buffer b.
+effect(mmap) fn lit_dg_got(b:int) -> int = 5 + ((wr_u64_le(b, 0, 263946463008)) & 0);
+/// Writes literal ':expected=' (10 bytes) into buffer b.
+effect(mmap) fn lit_dg_exp(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7310577382458942778) + wr_u64_le(b, 8, 15716)) & 0);
+/// Writes literal 'E_EFFECT_VIOLATION' (18 bytes) into buffer b.
+effect(mmap) fn lit_dg_eff(b:int) -> int = 18 + ((wr_u64_le(b, 0, 6071772890754539333) + wr_u64_le(b, 8, 5283920058815960671) + wr_u64_le(b, 16, 20047)) & 0);
+
 /// Writes literal "ERR[activate]: cas_sha256 and evidence_sha256 must be 64 lowercase he..." (77 bytes) into buffer b.
 effect(mmap) fn lit_ea_hex(b:int) -> int = 77 + ((wr_u64_le(b, 0, 7598807741075968581) + wr_u64_le(b, 8, 7142773181818102134) + wr_u64_le(b, 16, 3833233334085841761) + wr_u64_le(b, 24, 8531260684843950134) + wr_u64_le(b, 32, 8313474914877531241) + wr_u64_le(b, 40, 8461454692091847016) + wr_u64_le(b, 48, 3762230158524707955) + wr_u64_le(b, 56, 7017578424494418976) + wr_u64_le(b, 64, 7142841385943590259) + wr_u64_le(b, 72, 44886548840)) & 0);
 
@@ -2520,11 +2537,412 @@ effect(mmap) fn v2_has_json_flag(argc:int, start:int) -> int =
   (st >> 1) & 1;
 
 /// Emits diagnostic JSON/text message when deterministic compile fails.
-effect(mmap, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
+
+// ---- S1/S2 error-path source diagnostics ----
+/// Returns 1 if byte c is an ASCII identifier start character.
+fn dg_is_id_start(c:int) -> int =
+  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95) ? 1 : 0;
+
+/// Returns 1 if byte c is an ASCII identifier continuation character.
+fn dg_is_id_char(c:int) -> int =
+  (dg_is_id_start(c) == 1 || (c >= 48 && c <= 57)) ? 1 : 0;
+
+/// Returns 1 if byte c is horizontal whitespace (space, tab, CR).
+fn dg_is_ws(c:int) -> int =
+  (c == 32 || c == 9 || c == 13) ? 1 : 0;
+
+/// Returns 1 if byte slice equals ASCII "fn".
+effect(mmap) fn dg_eq_kw_fn(buf:int, off:int, n:int) -> int =
+  (n == 2 && buf_byte(buf, off) == 102 && buf_byte(buf, off + 1) == 110) ? 1 : 0;
+
+/// Returns 1 if byte slice equals ASCII "effect".
+effect(mmap) fn dg_eq_kw_eff(buf:int, off:int, n:int) -> int =
+  (n == 6 && buf_byte(buf, off) == 101 && buf_byte(buf, off + 1) == 102 &&
+   buf_byte(buf, off + 2) == 102 && buf_byte(buf, off + 3) == 101 &&
+   buf_byte(buf, off + 4) == 99 && buf_byte(buf, off + 5) == 116) ? 1 : 0;
+
+/// Returns 1 if byte slice begins with ASCII "sys_".
+effect(mmap) fn dg_is_sys_prefix(buf:int, off:int, n:int) -> int =
+  (n > 4 && buf_byte(buf, off) == 115 && buf_byte(buf, off + 1) == 121 &&
+   buf_byte(buf, off + 2) == 115 && buf_byte(buf, off + 3) == 95) ? 1 : 0;
+
+/// Returns 1 if byte slice matches a GS keyword or builtin excluded from undefined checks.
+effect(mmap) fn dg_is_kw_or_builtin(buf:int, off:int, n:int) -> int =
+  n == 2 ? (
+    ((buf_byte(buf, off) == 105 && buf_byte(buf, off + 1) == 102) ||
+     (buf_byte(buf, off) == 105 && buf_byte(buf, off + 1) == 110) ||
+     (buf_byte(buf, off) == 102 && buf_byte(buf, off + 1) == 110)) ? 1 : 0
+  ) :
+  n == 3 ? (
+    (buf_byte(buf, off) == 108 && buf_byte(buf, off + 1) == 101 && buf_byte(buf, off + 2) == 116) ? 1 :
+    (buf_byte(buf, off) == 102 && buf_byte(buf, off + 1) == 111 && buf_byte(buf, off + 2) == 114) ? 1 :
+    (buf_byte(buf, off) == 108 && buf_byte(buf, off + 1) == 101 && buf_byte(buf, off + 2) == 110) ? 1 : 0
+  ) :
+  n == 5 ? (
+    (buf_byte(buf, off) == 119 && buf_byte(buf, off + 1) == 104 && buf_byte(buf, off + 2) == 105 &&
+     buf_byte(buf, off + 3) == 108 && buf_byte(buf, off + 4) == 101) ? 1 :
+    (buf_byte(buf, off) == 109 && buf_byte(buf, off + 1) == 97 && buf_byte(buf, off + 2) == 116 &&
+     buf_byte(buf, off + 3) == 99 && buf_byte(buf, off + 4) == 104) ? 1 :
+    (buf_byte(buf, off) == 112 && buf_byte(buf, off + 1) == 114 && buf_byte(buf, off + 2) == 105 &&
+     buf_byte(buf, off + 3) == 110 && buf_byte(buf, off + 4) == 116) ? 1 : 0
+  ) :
+  n == 6 ? (
+    (dg_eq_kw_eff(buf, off, n) == 1) ? 1 :
+    (buf_byte(buf, off) == 114 && buf_byte(buf, off + 1) == 101 && buf_byte(buf, off + 2) == 116 &&
+     buf_byte(buf, off + 3) == 117 && buf_byte(buf, off + 4) == 114 && buf_byte(buf, off + 5) == 110) ? 1 :
+    (buf_byte(buf, off) == 105 && buf_byte(buf, off + 1) == 109 && buf_byte(buf, off + 2) == 112 &&
+     buf_byte(buf, off + 3) == 111 && buf_byte(buf, off + 4) == 114 && buf_byte(buf, off + 5) == 116) ? 1 :
+    (buf_byte(buf, off) == 114 && buf_byte(buf, off + 1) == 100 && buf_byte(buf, off + 2) == 95 &&
+     buf_byte(buf, off + 3) == 117 && buf_byte(buf, off + 4) == 54 && buf_byte(buf, off + 5) == 52) ? 1 :
+    (buf_byte(buf, off) == 119 && buf_byte(buf, off + 1) == 114 && buf_byte(buf, off + 2) == 95 &&
+     buf_byte(buf, off + 3) == 117 && buf_byte(buf, off + 4) == 54 && buf_byte(buf, off + 5) == 52) ? 1 :
+    (buf_byte(buf, off) == 114 && buf_byte(buf, off + 1) == 100 && buf_byte(buf, off + 2) == 95 &&
+     buf_byte(buf, off + 3) == 117 && buf_byte(buf, off + 4) == 51 && buf_byte(buf, off + 5) == 50) ? 1 :
+    (buf_byte(buf, off) == 119 && buf_byte(buf, off + 1) == 114 && buf_byte(buf, off + 2) == 95 &&
+     buf_byte(buf, off + 3) == 117 && buf_byte(buf, off + 4) == 51 && buf_byte(buf, off + 5) == 50) ? 1 : 0
+  ) :
+  n == 7 ? (
+    (buf_byte(buf, off) == 105 && buf_byte(buf, off + 1) == 116 && buf_byte(buf, off + 2) == 101 &&
+     buf_byte(buf, off + 3) == 114 && buf_byte(buf, off + 4) == 97 && buf_byte(buf, off + 5) == 116 &&
+     buf_byte(buf, off + 6) == 101) ? 1 : 0
+  ) :
+  n == 8 ? (
+    (buf_byte(buf, off) == 98 && buf_byte(buf, off + 1) == 117 && buf_byte(buf, off + 2) == 102 &&
+     buf_byte(buf, off + 3) == 95 && buf_byte(buf, off + 4) == 98 && buf_byte(buf, off + 5) == 121 &&
+     buf_byte(buf, off + 6) == 116 && buf_byte(buf, off + 7) == 101) ? 1 :
+    (buf_byte(buf, off) == 99 && buf_byte(buf, off + 1) == 108 && buf_byte(buf, off + 2) == 105 &&
+     buf_byte(buf, off + 3) == 95 && buf_byte(buf, off + 4) == 97 && buf_byte(buf, off + 5) == 114 &&
+     buf_byte(buf, off + 6) == 103 && buf_byte(buf, off + 7) == 99) ? 1 : 0
+  ) :
+  n == 9 ? (
+    (buf_byte(buf, off) == 114 && buf_byte(buf, off + 1) == 100 && buf_byte(buf, off + 2) == 95 &&
+     buf_byte(buf, off + 3) == 117 && buf_byte(buf, off + 4) == 54 && buf_byte(buf, off + 5) == 52 &&
+     buf_byte(buf, off + 6) == 95 && buf_byte(buf, off + 7) == 108 && buf_byte(buf, off + 8) == 101) ? 1 :
+    (buf_byte(buf, off) == 119 && buf_byte(buf, off + 1) == 114 && buf_byte(buf, off + 2) == 95 &&
+     buf_byte(buf, off + 3) == 117 && buf_byte(buf, off + 4) == 54 && buf_byte(buf, off + 5) == 52 &&
+     buf_byte(buf, off + 6) == 95 && buf_byte(buf, off + 7) == 108 && buf_byte(buf, off + 8) == 101) ? 1 : 0
+  ) :
+  n == 12 ? (
+    (buf_byte(buf, off) == 98 && buf_byte(buf, off + 1) == 117 && buf_byte(buf, off + 2) == 102 &&
+     buf_byte(buf, off + 3) == 95 && buf_byte(buf, off + 4) == 115 && buf_byte(buf, off + 5) == 101 &&
+     buf_byte(buf, off + 6) == 116 && buf_byte(buf, off + 7) == 95 && buf_byte(buf, off + 8) == 98 &&
+     buf_byte(buf, off + 9) == 121 && buf_byte(buf, off + 10) == 116 && buf_byte(buf, off + 11) == 101) ? 1 :
+    (buf_byte(buf, off) == 99 && buf_byte(buf, off + 1) == 108 && buf_byte(buf, off + 2) == 105 &&
+     buf_byte(buf, off + 3) == 95 && buf_byte(buf, off + 4) == 97 && buf_byte(buf, off + 5) == 114 &&
+     buf_byte(buf, off + 6) == 103 && buf_byte(buf, off + 7) == 118 && buf_byte(buf, off + 8) == 95 &&
+     buf_byte(buf, off + 9) == 112 && buf_byte(buf, off + 10) == 116 && buf_byte(buf, off + 11) == 114) ? 1 : 0
+  ) : 0;
+
+/// Iterate step comparing two byte slices of equal length n.
+effect(mmap) fn dg_slice_eq_step(acc:int, i:int, a:int, b:int, n:int) -> int =
+  (acc == 0 || i >= n) ? acc : (buf_byte(a, i) == buf_byte(b, i) ? 1 : 0);
+
+/// Returns 1 if two byte slices of length n are identical.
+effect(mmap) fn dg_slice_eq(a:int, b:int, n:int) -> int =
+  iterate(dg_slice_eq_step, n, 1, a, b, n);
+
+/// Iterate step skipping identifier characters starting at st.
+effect(mmap) fn dg_skip_id_step(pos:int, i:int, buf:int, n:int) -> int =
+  (pos >= n || dg_is_id_char(buf_byte(buf, pos)) == 0) ? pos : (pos + 1);
+
+/// Iterate step skipping horizontal whitespace starting at pos.
+effect(mmap) fn dg_skip_ws_step(pos:int, i:int, buf:int, n:int) -> int =
+  (pos >= n || dg_is_ws(buf_byte(buf, pos)) == 0) ? pos : (pos + 1);
+
+/// Iterate step counting bytes until end-of-line.
+effect(mmap) fn dg_skip_eol_step(pos:int, i:int, buf:int, n:int) -> int =
+  (pos >= n || buf_byte(buf, pos) == 10) ? pos : (pos + 1);
+
+/// Iterate step skipping a double-quoted string literal after opening quote.
+effect(mmap) fn dg_skip_str_step(st:int, i:int, buf:int, n:int) -> int =
+  let pos = st & 16777215 in
+  let done = (st >> 24) & 1 in
+  let esc = (st >> 25) & 1 in
+  (done == 1 || pos >= n) ? st :
+  let c = buf_byte(buf, pos) in
+  esc == 1 ? ((pos + 1) | (0 << 24)) :
+  c == 92 ? ((pos + 1) | (1 << 25)) :
+  c == 34 ? ((pos + 1) | (1 << 24)) :
+  (pos + 1);
+
+/// Iterate step finding matching closing paren and counting top-level commas and non-ws chars.
+effect(mmap) fn dg_scan_parens_step(st:int, i:int, buf:int, n:int) -> int =
+  let pos = st & 16777215 in
+  let depth = (st >> 24) & 255 in
+  let commas = (st >> 32) & 255 in
+  let nonws = (st >> 40) & 1 in
+  let done = (st >> 41) & 1 in
+  (done == 1 || pos >= n) ? st :
+  let c = buf_byte(buf, pos) in
+  c == 34 ? (
+    let np = iterate(dg_skip_str_step, n - pos, pos + 1, buf, n) & 16777215 in
+    (np | (depth << 24) | (commas << 32) | (1 << 40))
+  ) :
+  c == 40 ? ((pos + 1) | ((depth + 1) << 24) | (commas << 32) | (1 << 40)) :
+  c == 41 ? (
+    depth == 0 ? ((pos + 1) | (depth << 24) | (commas << 32) | (nonws << 40) | (1 << 41)) :
+    ((pos + 1) | ((depth - 1) << 24) | (commas << 32) | (1 << 40))
+  ) :
+  (c == 44 && depth == 0) ? ((pos + 1) | (depth << 24) | ((commas + 1) << 32) | (nonws << 40)) :
+  (dg_is_ws(c) == 1 || c == 10) ? ((pos + 1) | (depth << 24) | (commas << 32) | (nonws << 40)) :
+  ((pos + 1) | (depth << 24) | (commas << 32) | (1 << 40));
+
+/// Returns arg/param count from parenthesized list starting right after '('.
+effect(mmap) fn dg_count_parens(buf:int, n:int, after_open:int) -> int =
+  let st = iterate(dg_scan_parens_step, n - after_open, after_open, buf, n) in
+  let nonws = (st >> 40) & 1 in
+  let commas = (st >> 32) & 255 in
+  nonws == 0 ? 0 : (commas + 1);
+
+/// Iterate step searching fn_tbl for name slice; returns entry index or -1.
+effect(mmap) fn dg_find_fn_step(acc:int, i:int, ctx:int, name_p:int, name_l:int) -> int =
+  acc >= 0 ? acc :
+  let fn_tbl = rd_u64_le(ctx, 8) in
+  let str_pool = rd_u64_le(ctx, 16) in
+  let ent = fn_tbl + i * 64 in
+  let el = rd_u64_le(ent, 8) in
+  el != name_l ? acc :
+  dg_slice_eq(str_pool + rd_u64_le(ent, 0), name_p, name_l) == 1 ? i : acc;
+
+/// Looks up function name in fn_tbl; returns index or -1.
+effect(mmap) fn dg_find_fn(ctx:int, name_p:int, name_l:int) -> int =
+  let cnt = rd_u64_le(ctx, 24) in
+  cnt <= 0 ? -1 : iterate(dg_find_fn_step, cnt, -1, ctx, name_p, name_l);
+
+/// Appends " <path>:<line>:<col>" into out buffer at pos and returns new pos.
+effect(mmap) fn dg_fmt_loc(out:int, pos:int, ctx:int, line:int, col:int) -> int =
+  let tmp = rd_u64_le(ctx, 40) in
+  let mp = rd_u64_le(ctx, 48) in
+  let p1 = pos + (buf_set_byte(out, pos, 32) & 0) + 1 in
+  let p2 = gdcc18_sbuf_cstr(out, p1, mp) in
+  let p3 = p2 + (buf_set_byte(out, p2, 58) & 0) + 1 in
+  let p4 = sbuf_i64(out, p3, line, tmp) in
+  let p5 = p4 + (buf_set_byte(out, p4, 58) & 0) + 1 in
+  sbuf_i64(out, p5, col, tmp);
+
+/// Emits "E_DUP_SYMBOL duplicate_fn:<name> <path>:<line>:<col>\n".
+effect(mmap, write) fn dg_emit_dup(ctx:int, name_p:int, name_l:int, line:int, col:int) -> int =
+  let out = rd_u64_le(ctx, 32) in
+  let p1 = lit_dg_dup(out) in
+  let p2 = gdcc18_sbuf_raw(out, p1, name_p, name_l) in
+  let p3 = dg_fmt_loc(out, p2, ctx, line, col) in
+  let p4 = p3 + (buf_set_byte(out, p3, 10) & 0) + 1 in
+  let _w = gdcc18_write_all(2, out, p4) in
+  1 + (_w & 0);
+
+/// Emits "E_UNDEFINED_SYMBOL <path>:<line>:<col> <name>\n".
+effect(mmap, write) fn dg_emit_undef(ctx:int, name_p:int, name_l:int, line:int, col:int) -> int =
+  let out = rd_u64_le(ctx, 32) in
+  let p1 = lit_dg_undef(out) in
+  let p2 = dg_fmt_loc(out, p1, ctx, line, col) in
+  let p3 = p2 + (buf_set_byte(out, p2, 32) & 0) + 1 in
+  let p4 = gdcc18_sbuf_raw(out, p3, name_p, name_l) in
+  let p5 = p4 + (buf_set_byte(out, p4, 10) & 0) + 1 in
+  let _w = gdcc18_write_all(2, out, p5) in
+  1 + (_w & 0);
+
+/// Emits "E_ARITY <path>:<line>:<col> got=<got>:expected=<exp>\n".
+effect(mmap, write) fn dg_emit_arity(ctx:int, got:int, exp:int, line:int, col:int) -> int =
+  let out = rd_u64_le(ctx, 32) in
+  let tmp = rd_u64_le(ctx, 40) in
+  let p1 = lit_dg_arity(out) in
+  let p2 = dg_fmt_loc(out, p1, ctx, line, col) in
+  let p3 = p2 + lit_dg_got(out + p2) in
+  let p4 = sbuf_i64(out, p3, got, tmp) in
+  let p5 = p4 + lit_dg_exp(out + p4) in
+  let p6 = sbuf_i64(out, p5, exp, tmp) in
+  let p7 = p6 + (buf_set_byte(out, p6, 10) & 0) + 1 in
+  let _w = gdcc18_write_all(2, out, p7) in
+  1 + (_w & 0);
+
+/// Emits "E_EFFECT_VIOLATION <path>:<fn_line>:1\n".
+effect(mmap, write) fn dg_emit_eff(ctx:int, fn_line:int) -> int =
+  let out = rd_u64_le(ctx, 32) in
+  let p1 = lit_dg_eff(out) in
+  let p2 = dg_fmt_loc(out, p1, ctx, fn_line, 1) in
+  let p3 = p2 + (buf_set_byte(out, p2, 10) & 0) + 1 in
+  let _w = gdcc18_write_all(2, out, p3) in
+  1 + (_w & 0);
+
+/// Registers a function declaration in fn_tbl; returns 1 if duplicate emitted.
+effect(mmap, write) fn dg_reg_fn(ctx:int, buf:int, n:int, name_p:int, name_l:int) -> int =
+  let line = rd_u64_le(ctx, 72) in
+  let col = rd_u64_le(ctx, 80) in
+  let has_eff = rd_u64_le(ctx, 88) in
+  let existing = dg_find_fn(ctx, name_p, name_l) in
+  existing >= 0 ? dg_emit_dup(ctx, name_p, name_l, line, col) :
+  let cnt = rd_u64_le(ctx, 24) in
+  let spos = rd_u64_le(ctx, 56) in
+  (cnt >= 16000 || spos + name_l >= 1048500) ? 0 :
+  let fn_tbl = rd_u64_le(ctx, 8) in
+  let str_pool = rd_u64_le(ctx, 16) in
+  let _cp = gdcc18_mem_copy(str_pool + spos, name_p, name_l) in
+  let ent = fn_tbl + cnt * 64 in
+  let ar = rd_u64_le(ctx, 96) in
+  let _wr = wr_u64_le(ent, 0, spos) + wr_u64_le(ent, 8, name_l) + wr_u64_le(ent, 16, ar) +
+            wr_u64_le(ent, 24, has_eff) + wr_u64_le(ent, 32, line) + wr_u64_le(ent, 40, col) +
+            wr_u64_le(ctx, 24, cnt + 1) + wr_u64_le(ctx, 56, spos + name_l) in
+  0 + ((_cp + _wr) & 0);
+
+/// Pass-1 iterate step registering top-level fn declarations and checking duplicates.
+effect(mmap, write) fn dg_p1_step(st:int, i:int, ctx:int, buf:int, n:int) -> int =
+  st < 0 ? st :
+  let pos = rd_u64_le(ctx, 64) in
+  pos >= n ? -1 :
+  let line = rd_u64_le(ctx, 72) in
+  let lstart = rd_u64_le(ctx, 104) in
+  let c = buf_byte(buf, pos) in
+  c == 10 ? (
+    let _u = wr_u64_le(ctx, 64, pos + 1) + wr_u64_le(ctx, 72, line + 1) +
+             wr_u64_le(ctx, 104, pos + 1) + wr_u64_le(ctx, 88, 0) in
+    0 + (_u & 0)
+  ) :
+  c == 34 ? (
+    let np = iterate(dg_skip_str_step, n - pos, pos + 1, buf, n) & 16777215 in
+    let _u = wr_u64_le(ctx, 64, np) in
+    0 + (_u & 0)
+  ) :
+  (c == 47 && pos + 1 < n && buf_byte(buf, pos + 1) == 47) ? (
+    let np = iterate(dg_skip_eol_step, n - pos, pos, buf, n) in
+    let _u = wr_u64_le(ctx, 64, np) in
+    0 + (_u & 0)
+  ) :
+  dg_is_id_start(c) == 1 ? (
+    let ep = iterate(dg_skip_id_step, n - pos, pos + 1, buf, n) in
+    let ilen = ep - pos in
+    dg_eq_kw_eff(buf, pos, ilen) == 1 ? (
+      let _u = wr_u64_le(ctx, 88, 1) + wr_u64_le(ctx, 64, ep) in
+      0 + (_u & 0)
+    ) :
+    dg_eq_kw_fn(buf, pos, ilen) == 1 ? (
+      let np1 = iterate(dg_skip_ws_step, n - ep, ep, buf, n) in
+      (np1 < n && dg_is_id_start(buf_byte(buf, np1)) == 1) ? (
+        let ne1 = iterate(dg_skip_id_step, n - np1, np1 + 1, buf, n) in
+        let nlen = ne1 - np1 in
+        let np2 = iterate(dg_skip_ws_step, n - ne1, ne1, buf, n) in
+        let ar = (np2 < n && buf_byte(buf, np2) == 40) ? dg_count_parens(buf, n, np2 + 1) : 0 in
+        let _u0 = wr_u64_le(ctx, 80, np1 - lstart + 1) + wr_u64_le(ctx, 96, ar) in
+        let dup = dg_reg_fn(ctx, buf, n, buf + np1 + (_u0 & 0), nlen) in
+        let _u1 = wr_u64_le(ctx, 64, ne1) + wr_u64_le(ctx, 88, 0) in
+        dup == 1 ? -2 : (0 + (_u1 & 0))
+      ) : (
+        let _u = wr_u64_le(ctx, 64, ep) in
+        0 + (_u & 0)
+      )
+    ) : (
+      let _u = wr_u64_le(ctx, 64, ep) in
+      0 + (_u & 0)
+    )
+  ) : (
+    let _u = wr_u64_le(ctx, 64, pos + 1) in
+    0 + (_u & 0)
+  );
+
+/// Pass-2 iterate step checking calls for effect violations, arity mismatches, and undefined symbols.
+effect(mmap, write) fn dg_p2_step(st:int, i:int, ctx:int, buf:int, n:int) -> int =
+  st < 0 ? st :
+  let pos = rd_u64_le(ctx, 64) in
+  pos >= n ? -1 :
+  let line = rd_u64_le(ctx, 72) in
+  let lstart = rd_u64_le(ctx, 104) in
+  let c = buf_byte(buf, pos) in
+  c == 10 ? (
+    let _u = wr_u64_le(ctx, 64, pos + 1) + wr_u64_le(ctx, 72, line + 1) + wr_u64_le(ctx, 104, pos + 1) in
+    0 + (_u & 0)
+  ) :
+  c == 34 ? (
+    let np = iterate(dg_skip_str_step, n - pos, pos + 1, buf, n) & 16777215 in
+    let _u = wr_u64_le(ctx, 64, np) in
+    0 + (_u & 0)
+  ) :
+  (c == 47 && pos + 1 < n && buf_byte(buf, pos + 1) == 47) ? (
+    let np = iterate(dg_skip_eol_step, n - pos, pos, buf, n) in
+    let _u = wr_u64_le(ctx, 64, np) in
+    0 + (_u & 0)
+  ) :
+  dg_is_id_start(c) == 1 ? (
+    let ep = iterate(dg_skip_id_step, n - pos, pos + 1, buf, n) in
+    let ilen = ep - pos in
+    dg_eq_kw_eff(buf, pos, ilen) == 1 ? (
+      let _u = wr_u64_le(ctx, 88, 1) + wr_u64_le(ctx, 64, ep) in
+      0 + (_u & 0)
+    ) :
+    dg_eq_kw_fn(buf, pos, ilen) == 1 ? (
+      let np1 = iterate(dg_skip_ws_step, n - ep, ep, buf, n) in
+      let ne1 = (np1 < n && dg_is_id_start(buf_byte(buf, np1)) == 1) ? iterate(dg_skip_id_step, n - np1, np1 + 1, buf, n) : ep in
+      let _u = wr_u64_le(ctx, 112, rd_u64_le(ctx, 88)) + wr_u64_le(ctx, 120, line) + wr_u64_le(ctx, 88, 0) + wr_u64_le(ctx, 64, ne1) in
+      0 + (_u & 0)
+    ) : (
+      let np = iterate(dg_skip_ws_step, n - ep, ep, buf, n) in
+      (np < n && buf_byte(buf, np) == 40) ? (
+        dg_is_sys_prefix(buf, pos, ilen) == 1 ? (
+          rd_u64_le(ctx, 112) == 0 ? (dg_emit_eff(ctx, rd_u64_le(ctx, 120)) == 1 ? -2 : 0) :
+          (let _u = wr_u64_le(ctx, 64, ep) in 0 + (_u & 0))
+        ) :
+        dg_is_kw_or_builtin(buf, pos, ilen) == 1 ? (
+          let _u = wr_u64_le(ctx, 64, ep) in 0 + (_u & 0)
+        ) : (
+          let idx = dg_find_fn(ctx, buf + pos, ilen) in
+          idx < 0 ? (dg_emit_undef(ctx, buf + pos, ilen, line, pos - lstart + 1) == 1 ? -2 : 0) :
+          let fn_tbl = rd_u64_le(ctx, 8) in
+          let exp = rd_u64_le(fn_tbl + idx * 64, 16) in
+          let got = dg_count_parens(buf, n, np + 1) in
+          got != exp ? (dg_emit_arity(ctx, got, exp, line, pos - lstart + 1) == 1 ? -2 : 0) :
+          (let _u = wr_u64_le(ctx, 64, ep) in 0 + (_u & 0))
+        )
+      ) : (
+        let _u = wr_u64_le(ctx, 64, ep) in 0 + (_u & 0)
+      )
+    )
+  ) : (
+    let _u = wr_u64_le(ctx, 64, pos + 1) in
+    0 + (_u & 0)
+  );
+
+/// Iterate step running pass 1 across one module file.
+effect(mmap, openat, read, close, fstat, write) fn dg_mod_p1_step(st:int, i:int, m:int, ctx:int) -> int =
+  st < 0 ? st :
+  let mp = m + 6320128 + i * 512 in
+  let buf = gdcc_o_bbuf(m) in
+  let sz = read_file_to_buf(m, mp, buf) in
+  sz <= 0 ? st :
+  let _z = wr_u64_le(ctx, 48, mp) + wr_u64_le(ctx, 64, 0) + wr_u64_le(ctx, 72, 1) +
+           wr_u64_le(ctx, 80, 1) + wr_u64_le(ctx, 88, 0) + wr_u64_le(ctx, 104, 0) in
+  let r = iterate(dg_p1_step, sz, 0 + (_z & 0), ctx, buf, sz) in
+  r == -2 ? -2 : 0;
+
+/// Iterate step running pass 2 across one module file.
+effect(mmap, openat, read, close, fstat, write) fn dg_mod_p2_step(st:int, i:int, m:int, ctx:int) -> int =
+  st < 0 ? st :
+  let mp = m + 6320128 + i * 512 in
+  let buf = gdcc_o_bbuf(m) in
+  let sz = read_file_to_buf(m, mp, buf) in
+  sz <= 0 ? st :
+  let _z = wr_u64_le(ctx, 48, mp) + wr_u64_le(ctx, 64, 0) + wr_u64_le(ctx, 72, 1) +
+           wr_u64_le(ctx, 80, 1) + wr_u64_le(ctx, 88, 0) + wr_u64_le(ctx, 104, 0) +
+           wr_u64_le(ctx, 112, 0) + wr_u64_le(ctx, 120, 1) in
+  let r = iterate(dg_p2_step, sz, 0 + (_z & 0), ctx, buf, sz) in
+  r == -2 ? -2 : 0;
+
+/// Scans registered modules on S1/S2 error path and emits structured diagnostics to stderr.
+effect(mmap, openat, read, close, fstat, write) fn diag_s12_run(m:int) -> int =
+  let nmod = rd_u64_le(m + 6320000, 0) in
+  nmod <= 0 ? 0 :
+  let bb = gdcc_o_bbuf(m) in
+  let ctx = bb + 2621440 in
+  let _z = wr_u64_le(ctx, 0, bb) + wr_u64_le(ctx, 8, bb + 524288) + wr_u64_le(ctx, 16, bb + 1572864) +
+           wr_u64_le(ctx, 24, 0) + wr_u64_le(ctx, 32, bb + 2625536) + wr_u64_le(ctx, 40, gdcc18_o_tmp(m)) +
+           wr_u64_le(ctx, 56, 0) in
+  let r1 = iterate(dg_mod_p1_step, nmod > 64 ? 64 : nmod, 0 + (_z & 0), m, ctx) in
+  r1 == -2 ? 1 :
+  let r2 = iterate(dg_mod_p2_step, nmod > 64 ? 64 : nmod, 0, m, ctx) in
+  r2 == -2 ? 1 : 0;
+
+effect(mmap, openat, read, close, fstat, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, srcp:int) -> int =
   let b = o_v2_jb(m) in
   let stg = rd_u64_le(gdcc18_o_wst(m) + 32, 0) in
   let p0 = rc1 == 52 ? lit_err_dc_clinoeff(b) :
-           use_bnd < 0 ? lit_err_dc_eff(b) :
+           use_bnd < 0 ? lit_err_dc_mdep(b) :
            stg == 1 ? lit_err_dc_s1(b) :
            stg == 2 ? lit_err_dc_s2(b) :
            stg == 3 ? lit_err_dc_s3(b) :
@@ -2535,13 +2953,14 @@ effect(mmap, write) fn v2_diag_dc_fail(m:int, use_bnd:int, rc1:int, rc2:int, src
   let p4 = p3 + lit_err_dc_src(b + p3) in
   let p5 = gdcc18_sbuf_cstr(b, p4, srcp) in
   let p6 = p5 + (rc1 == 52 ? lit_err_dc_hclinoeff(b + p5) :
-                 use_bnd < 0 ? lit_err_dc_heff(b + p5) :
+                 use_bnd < 0 ? lit_err_dc_hmdep(b + p5) :
                  stg == 1 ? lit_err_dc_hs1(b + p5) :
                  stg == 2 ? lit_err_dc_hs2(b + p5) :
                  stg == 3 ? lit_err_dc_hs3(b + p5) :
                  stg == 5 ? lit_err_dc_hs5(b + p5) : lit_err_dc_hs4(b + p5)) in
   let _w = gdcc18_write_all(2, b, p6) in
-  0 + (_w & 0);
+  let _s = (use_bnd >= 0 && (stg == 1 || stg == 2)) ? diag_s12_run(m) : 0 in
+  0 + ((_w + _s) & 0);
 
 // ---- cmd_activate ----
 /// CLI subcommand atomically activating an artifact with receipt chaining.
