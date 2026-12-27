@@ -70,11 +70,11 @@ gsd-3node-chaos-contract	default	0	.gs-cache/cas/gsd_3node_chaos_contract.elf
 gsd-5node-chaos-contract	default	0	.gs-cache/cas/gsd_5node_chaos_contract.elf
 gsd-chaos-accept-cli	default	0	.gs-cache/cas/gsd_chaos_accept_cli.elf	10000	10000	0	0	1	1	0	109	10000
 gsd-cutover-canary-cli	default	0	.gs-cache/cas/gsd_cutover_canary_cli.elf	1	1	50	0	1
-gsd-e2e-pipeline-gate	net-test	0	.gs-cache/cas/gsd_e2e_pipeline.elf
+gsd-e2e-pipeline-gate	default	0	.gs-cache/cas/gsd_e2e_pipeline.elf
 gsd-gmc-slot50-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	slot50
-gsd-loop-server-gate	net-test	0	.gs-cache/cas/gsd_loop_server.elf
+gsd-loop-server-gate	default	0	.gs-cache/cas/gsd_loop_server.elf
 gsd-mcp-crash-fallback-e2e	default	0	.gs-cache/cas/gsd_mcp_crash_fallback_e2e.elf
-gsd-rpc-batch-gate	net-test	0	.gs-cache/cas/gsd_rpc_batch.elf
+gsd-rpc-batch-gate	default	0	.gs-cache/cas/gsd_rpc_batch.elf
 gsd-sock-burst-p99-e2e	net-test	0	.gs-cache/cas/gsd_sock_ci_gate.elf	burst
 gsd-sock-client-selftest	default	0	.gs-cache/cas/gsd_sock_ci_gate.elf	client
 gsd-sock-loopback-e2e	default	0	.gs-cache/cas/gsd_sock_ci_gate.elf	loopback
@@ -149,7 +149,7 @@ stdlib-barrier-epoch-core	default	0	@GS_SEED@	--check-elf64	.gs-cache/cas/stdlib
 surface-to-tir-v3-3way-parity	default	0	.gs-cache/cas/gs_surface_to_tir_bridge.elf	--selftest
 syscall-umask-tempfile-guard	default	0	.gs-cache/cas/ci_preflight_exists_gate.elf	--preflight-batch
 test-arena-evolution	default	0	.gs-cache/cas/gs_arena.elf	--self-test
-test-arena-service-stack-pure-gs	net-test	0	.gs-cache/cas/arena_service_stack.elf
+test-arena-service-stack-pure-gs	default	0	.gs-cache/cas/arena_service_stack.elf
 test-cap-bpf-apps	default	0	.gs-cache/cas/gs_cap_bpf_apps_policy.elf	--selftest
 test-compute-plane-e2e-pure-gs	default	0	.gs-cache/cas/compute_plane_e2e.elf
 test-compute-plane-queue-gate-pure-gs	default	0	.gs-cache/cas/compute_plane_queue_gate.elf
@@ -170,11 +170,11 @@ test-gs-cli-batch-adoption	default	0	.gs-cache/cas/test_gs_cli_batch_adoption.el
 test-gs-control-plane-impact	default	0	.gs-cache/cas/gs_impact_engine.elf	--help
 test-gs-evolve-all7	default	0	@GS_SEED@	--doctor
 test-gs-evolve-e2e	default	3	.gs-cache/cas/gs_evolve_contract.elf
-test-gs-mcp-gsd-epoll-e2e	net-test	0	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf
+test-gs-mcp-gsd-epoll-e2e	default	0	.gs-cache/cas/gs_mcp_gsd_epoll_e2e.elf
 test-gs-mcp-gsd-wg-quorum	net-test	0	.gs-cache/cas/gs_mcp_gsd_wg_quorum.elf
 test-gs-mcp-gsd1-persist-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	gsd1-persist
 test-gs-mcp-multiagent-stress-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	stress
-test-gs-mcp-handshake-mono-e2e	net-test	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	mcp-handshake
+test-gs-mcp-handshake-mono-e2e	default	0	.gs-cache/cas/gs_mcp_gmc_ci_gate.elf	mcp-handshake
 test-gs-run-ergonomics	default	0	.gs-cache/cas/test_gs_run_ergonomics.elf
 test-gs-run-tcfp-cache	default	0	.gs-cache/cas/test_gs_run_tcfp_cache.elf
 test-gs-std-dedup	default	0	.gs-cache/cas/gs_std_dedup_gate_policy.elf	--selftest
