@@ -10231,6 +10231,15 @@ effect(mmap) fn tgp_has_key(b:int, off:int, len:int) -> int =
 
 
 
+effect(io, mmap) fn tgp_read_policy(b:int, root_off:int) -> int =
+  let jl = vtp_join_path(b, root_off, 2048 + 3 * 128, 4096) in
+  let fd = sys_openat(-100, b + 4096, 131072, 0) in
+  fd < 0 ? ((jl & 0) + 0) : (
+    let n = sys_read(fd, b + 32768, 65536) in
+    let cl = sys_close(fd) in
+    (n > 0 ? n : 0) + ((jl + cl) & 0)
+  );
+
 effect(io, mmap) fn tgp_run(b:int, root_off:int) -> int =
   let init = tgp_init_all(b) in
   let ok0 = vtp_check_one(b, root_off, 0) in
@@ -10242,7 +10251,7 @@ effect(io, mmap) fn tgp_run(b:int, root_off:int) -> int =
   let ok6 = vtp_check_one(b, root_off, 6) in
   let ok7 = vtp_check_one(b, root_off, 7) in
   let paths_ok = ok0 + ok1 + ok2 + ok3 + ok4 + ok5 + ok6 + ok7 in
-  let pbytes = vtp_read_policy(b, root_off) in
+  let pbytes = tgp_read_policy(b, root_off) in
   let has_k = pbytes > 0 ? tgp_has_key(b, 32768, pbytes) : 0 in
   let all_ok = (paths_ok == 8 && pbytes > 0 && has_k == 1) ? 1 : 0 in
   let w1 = mbgc_wstr(1, b, 1536) in
