@@ -34,19 +34,28 @@
 //   0x10000 (65536)   : lbuf (192 KiB)
 //   0x40000 (262144)  : fbuf (512 KiB)
 
+/// Opens file path p read-only via openat.
 effect(openat) fn w27_cpi_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Reads up to n bytes from descriptor fd into buf.
 effect(read)   fn w27_cpi_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Writes up to n bytes from buf to descriptor fd.
 effect(write)  fn w27_cpi_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Closes file descriptor fd.
 effect(close)  fn w27_cpi_fx_close(fd:int) -> int = sys_close(fd);
+/// Maps n bytes of anonymous read-write memory.
 effect(mmap)   fn w27_cpi_fx_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Reads an unsigned byte at offset i from buffer p.
 effect(mmap) fn cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
+/// Writes byte value v at offset i in buffer p.
 effect(mmap) fn w27_cpi_wb(p:int, i:int, v:int) -> int = let r = buf_set_byte(p, i, v & 255) in r & 0;
 
+/// Reads a 64-bit integer state field at offset off.
 effect(mmap) fn w27_cpi_st_get(st:int, off:int) -> int =
   cb(st, off) | (cb(st, off + 1) << 8) | (cb(st, off + 2) << 16) | (cb(st, off + 3) << 24) |
   (cb(st, off + 4) << 32) | (cb(st, off + 5) << 40) | (cb(st, off + 6) << 48) | (cb(st, off + 7) << 56);
 
+/// Writes a 64-bit integer state field v at offset off.
 effect(mmap) fn w27_cpi_st_set(st:int, off:int, v:int) -> int =
   let a = w27_cpi_wb(st, off, v & 255) | w27_cpi_wb(st, off + 1, (v >> 8) & 255) in
   let b = w27_cpi_wb(st, off + 2, (v >> 16) & 255) | w27_cpi_wb(st, off + 3, (v >> 24) & 255) in
@@ -54,30 +63,40 @@ effect(mmap) fn w27_cpi_st_set(st:int, off:int, v:int) -> int =
   let d = w27_cpi_wb(st, off + 6, (v >> 48) & 255) | w27_cpi_wb(st, off + 7, (v >> 56) & 255) in
   (a | b | c | d) & 0;
 
+/// Increments a 64-bit integer state counter at offset off by 1.
 effect(mmap) fn w27_cpi_st_inc(st:int, off:int) -> int = w27_cpi_st_set(st, off, w27_cpi_st_get(st, off) + 1);
 
+/// Fold step that copies one byte of CLI argument idx into dst.
 effect(mmap) fn argv_copy_step(i:int, k:int, idx:int, dst:int) -> int =
   let c = cli_argv_byte(idx, i) & 255 in
   let u = w27_cpi_wb(dst, i, c) in
   c == 0 ? i : i + 1 + u;
+/// Copies NUL-terminated CLI argument idx into dst and returns its length.
 effect(mmap) fn argv_copy(idx:int, dst:int) -> int = iterate(argv_copy_step, 4096, 0, idx, dst);
 
+/// Fold step that checks byte equality across slices a and b.
 effect(mmap) fn eq_mem_step(st:int, k:int, a:int, b:int, n:int) -> int = st < 0 || st >= n ? st : (cb(a, st) == cb(b, st) ? st + 1 : 0 - 1);
+/// Returns nonzero when the n-byte buffers a and b are identical.
 effect(mmap) fn eq_mem(a:int, b:int, n:int) -> int = n <= 0 ? 1 : (iterate(eq_mem_step, n + 1, 0, a, b, n) == n ? 1 : 0);
 
+/// Fold step that tests for needle ndl at haystack offset pos.
 effect(mmap) fn w27_cpi_find_sub_step(pos:int, k:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
   pos < 0 ? pos :
   pos + nlen > hlen ? 0 - 1 :
   eq_mem(hay + pos, ndl, nlen) == 1 ? (0 - 100 - pos) : pos + 1;
+/// Returns the offset of needle ndl inside haystack hay or -1 if absent.
 effect(mmap) fn w27_cpi_find_sub(hay:int, hlen:int, ndl:int, nlen:int) -> int =
   nlen <= 0 || nlen > hlen ? 0 - 1 :
   let r = iterate(w27_cpi_find_sub_step, hlen + 1, 0, hay, hlen, ndl, nlen) in
   r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
 
+/// Fold step that copies one byte from src to dst.
 effect(mmap) fn w27_cpi_copy_step(i:int, k:int, dst:int, src:int, n:int) -> int =
   i >= n ? i : (let u = w27_cpi_wb(dst, i, cb(src, i)) in i + 1 + u);
+/// Copies n bytes from src into dst.
 effect(mmap) fn w27_cpi_copy_bytes(dst:int, src:int, n:int) -> int = n <= 0 ? 0 : iterate(w27_cpi_copy_step, n + 1, 0, dst, src, n);
 
+/// Fold step that extracts decimal digits in reverse order into tmp.
 effect(mmap) fn fmt_u64_rev(acc:int, k:int, tmp:int) -> int =
   let cur = acc >> 16 in
   let len = acc & 65535 in
@@ -85,9 +104,11 @@ effect(mmap) fn fmt_u64_rev(acc:int, k:int, tmp:int) -> int =
   let u = w27_cpi_wb(tmp, len, 48 + (cur % 10)) in
   (((cur / 10) << 16) | (len + 1)) + u;
 
+/// Fold step that copies reversed decimal digits into dst in forward order.
 effect(mmap) fn rev_copy_step(i:int, k:int, dst:int, tmp:int, n:int) -> int =
   i >= n ? i : (let u = w27_cpi_wb(dst, i, cb(tmp, n - 1 - i)) in i + 1 + u);
 
+/// Formats unsigned integer v in decimal and writes it to descriptor fd.
 effect(write, mmap) fn w27_cpi_write_u64(fd:int, v:int, tmp:int, out:int) -> int =
   v == 0 ? (let u = w27_cpi_wb(out, 0, 48) in w27_cpi_fx_write(fd, out, 1) + u) :
   let acc = iterate(fmt_u64_rev, 24, v << 16, tmp) in
@@ -95,15 +116,18 @@ effect(write, mmap) fn w27_cpi_write_u64(fd:int, v:int, tmp:int, out:int) -> int
   let u = iterate(rev_copy_step, n + 1, 0, out, tmp, n) in
   w27_cpi_fx_write(fd, out, n) + (u & 0);
 
+/// Returns nonzero when path p can be opened read-only.
 effect(openat, close) fn w27_cpi_file_exists(p:int) -> int =
   let fd = w27_cpi_fx_open_ro(p) in
   fd < 0 ? 0 : (let u = w27_cpi_fx_close(fd) in 1 + (u & 0));
 
+/// Fold step that tracks the index of the last '/' separator in path p.
 effect(mmap) fn w27_cpi_last_slash_step(acc:int, k:int, p:int, n:int) -> int =
   let pos = acc & 65535 in
   let best = acc >> 16 in
   pos >= n ? acc : (cb(p, pos) == 47 ? (((pos + 1) << 16) | (pos + 1)) : ((best << 16) | (pos + 1)));
 
+/// Resolves a parsed import path relative to the source directory and verifies it exists.
 effect(openat, close, mmap) fn check_import_exists(mem:int, imp_len:int) -> int =
   let pbuf = mem + 8192 in
   let cand = mem + 16384 in
@@ -118,6 +142,7 @@ effect(openat, close, mmap) fn check_import_exists(mem:int, imp_len:int) -> int 
   let u3 = w27_cpi_copy_bytes(cand, pbuf, ls) + w27_cpi_copy_bytes(cand + ls, imp_buf, imp_len) + w27_cpi_wb(cand, ls + imp_len, 0) in
   w27_cpi_file_exists(cand) == 1 ? (1 + (u3 & 0)) : 0;
 
+/// Initializes string needle literals used for import and path scanning in arena mem.
 effect(mmap) fn init_needles(mem:int) -> int =
   // "local-activate-parts/" (21 B) at mem+33792
   let p = mem + 33792 in
@@ -163,14 +188,19 @@ effect(mmap) fn init_needles(mem:int) -> int =
   let u_nop = w27_cpi_wb(nop,0,47)+w27_cpi_wb(nop,1,111)+w27_cpi_wb(nop,2,112)+w27_cpi_wb(nop,3,116)+w27_cpi_wb(nop,4,47) in
   (u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9 + u10 + u11 + u12 + u_cdb + u_nbs + u_nop) & 0;
 
+/// Fold step that advances past leading ASCII whitespace characters.
 effect(mmap) fn w27_cpi_skip_ws_step(i:int, k:int, s:int, n:int) -> int = i >= n ? i : ((cb(s, i) == 32 || cb(s, i) == 9) ? i + 1 : i);
+/// Returns the index of the first non-whitespace byte in s[0..n].
 effect(mmap) fn w27_cpi_skip_ws(s:int, n:int) -> int = iterate(w27_cpi_skip_ws_step, n + 1, 0, s, n);
 
+/// Fold step that searches for a closing double-quote character.
 effect(mmap) fn w27_cpi_find_q_step(i:int, k:int, s:int, n:int) -> int = i < 0 ? i : (i >= n ? 0 - 1 : (cb(s, i) == 34 ? (0 - 100 - i) : i + 1));
+/// Returns the index of the first double-quote in s[0..n] or -1 if absent.
 effect(mmap) fn find_q(s:int, n:int) -> int =
   let r = iterate(w27_cpi_find_q_step, n + 1, 0, s, n) in
   r <= (0 - 100) ? (0 - 100 - r) : 0 - 1;
 
+/// Validates one source line for canonical import and path rules.
 effect(openat, close, mmap) fn w27_cpi_scan_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
   let ws = w27_cpi_skip_ws(ls, llen) in
   let p = ls + ws in
@@ -187,6 +217,7 @@ effect(openat, close, mmap) fn w27_cpi_scan_line(mem:int, ls:int, llen:int, chec
     (check_import_exists(mem, ql) == 1 ? 4 : 3) + (u & 0)
   ) : 0;
 
+/// Prints a structured path/import gate violation message for code rc.
 effect(write, mmap) fn emit_issue(mem:int, rc:int) -> int =
   let st = mem + 32768 in
   let pbuf = mem + 8192 in
@@ -199,6 +230,7 @@ effect(write, mmap) fn emit_issue(mem:int, rc:int) -> int =
   let u4 = sys_write(2, "\n", 1) in
   (u1 + u2 + u3 + u4) & 0;
 
+/// Fold step that splits a source buffer into lines and scans each one.
 effect(openat, write, close, mmap) fn w27_cpi_scan_byte_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let flen = w27_cpi_st_get(st, 24) in
@@ -214,6 +246,7 @@ effect(openat, write, close, mmap) fn w27_cpi_scan_byte_step(i:int, k:int, mem:i
     i + 1 + ((u + us) & 0)
   ) : (i + 1);
 
+/// Loads and scans a single .gs file for canonical path and import violations.
 effect(openat, read, write, close, mmap) fn scan_one_file(mem:int, file_len:int) -> int =
   let pbuf = mem + 8192 in
   let st = mem + 32768 in
@@ -227,6 +260,7 @@ effect(openat, read, write, close, mmap) fn scan_one_file(mem:int, file_len:int)
   let us = iterate(w27_cpi_scan_byte_step, n, 0, mem) in
   (uc + uf + us) & 0;
 
+/// Fold step that splits a file-list buffer into paths and scans each file.
 effect(openat, read, write, close, mmap) fn list_byte_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let llen = w27_cpi_st_get(st, 40) in
@@ -243,6 +277,7 @@ effect(openat, read, write, close, mmap) fn list_byte_step(i:int, k:int, mem:int
   ) : (i + 1);
 
 // ---- direct-build.tsv declarative checker ----
+/// Prints a structured direct-build gate violation for token tok.
 effect(openat, write, close, mmap) fn emit_db_issue(mem:int, kind:int, tok:int, tlen:int) -> int =
   let st = mem + 32768 in
   let u1 = w27_cpi_st_inc(st, 16) in
@@ -255,6 +290,7 @@ effect(openat, write, close, mmap) fn emit_db_issue(mem:int, kind:int, tok:int, 
   let u4 = sys_write(2, "\n", 1) in
   (u1 + u2 + u3 + u4) & 0;
 
+/// Returns nonzero when the .gs source file at path declares a main function.
 effect(openat, read, close, mmap) fn file_has_fn_main(mem:int, path:int) -> int =
   let fd = w27_cpi_fx_open_ro(path) in
   fd < 0 ? 0 :
@@ -263,6 +299,7 @@ effect(openat, read, close, mmap) fn file_has_fn_main(mem:int, path:int) -> int 
   let uc = w27_cpi_fx_close(fd) in
   (n >= 7 && w27_cpi_find_sub(fbuf, n, mem + 36096, 7) >= 0) ? (1 + (uc & 0)) : (uc & 0);
 
+/// Checks whether a direct-build target is shadowed by an existing source file.
 effect(openat, read, close, mmap) fn check_db_shadow(mem:int, src_ptr:int, src_len:int) -> int =
   let st = mem + 32768 in
   let tgt_ptr = w27_cpi_st_get(st, 128) in
@@ -288,6 +325,7 @@ effect(openat, read, close, mmap) fn check_db_shadow(mem:int, src_ptr:int, src_l
            w27_cpi_wb(cand, s_slash + tb_len + 3, 0) in
   file_has_fn_main(mem, cand) + (u1 & 0);
 
+/// Validates a single direct-build target token against filesystem and main checks.
 effect(openat, read, write, close, mmap) fn check_db_token(mem:int, tok:int, tlen:int) -> int =
   let st = mem + 32768 in
   let prev = w27_cpi_st_get(st, 72) in
@@ -323,6 +361,7 @@ effect(openat, read, write, close, mmap) fn check_db_token(mem:int, tok:int, tle
   let up = w27_cpi_st_set(st, 72, next_prev) in
   (utgt + ucol + up + err_rc) & 0;
 
+/// Fold step that scans tokens on a direct-build manifest line.
 effect(openat, read, write, close, mmap) fn db_tok_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let lbuf = w27_cpi_st_get(st, 112) in
@@ -337,6 +376,7 @@ effect(openat, read, write, close, mmap) fn db_tok_step(i:int, k:int, mem:int) -
     i + 1 + ((u1 + u2) & 0)
   ) : (i + 1);
 
+/// Scans one line of a direct-build manifest for policy compliance.
 effect(openat, read, write, close, mmap) fn scan_db_line(mem:int, ls:int, llen:int, check_fs:int) -> int =
   let st = mem + 32768 in
   llen <= 0 ? 0 :
@@ -352,6 +392,7 @@ effect(openat, read, write, close, mmap) fn scan_db_line(mem:int, ls:int, llen:i
   cols < 4 ? (let ue = check_fs == 1 ? emit_db_issue(mem, 3, ls, llen) : 0 in 3 + ((u0 + ur + ur_row + ue) & 0)) :
   lrc + ((u0 + ur + ur_row) & 0);
 
+/// Fold step that iterates over lines of a direct-build manifest buffer.
 effect(openat, read, write, close, mmap) fn db_line_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let llen = w27_cpi_st_get(st, 40) in
@@ -366,6 +407,7 @@ effect(openat, read, write, close, mmap) fn db_line_step(i:int, k:int, mem:int) 
     i + 1 + ((u1 + u2) & 0)
   ) : (i + 1);
 
+/// Runs internal self-tests covering path, import, and direct-build gate checks.
 effect(openat, read, write, close, mmap) fn w27_cpi_do_selftest(mem:int) -> int =
   let tb = mem + 36864 in
   let u1 = w27_cpi_st_set(mem + 32768, 32, 0) in
@@ -419,36 +461,47 @@ effect(openat, read, write, close, mmap) fn w27_cpi_do_selftest(mem:int) -> int 
 
 
 
+/// Writes the seed ELF filename literal into dst at offset off.
 effect(mmap) fn sb_put_seed(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 103) + w27_cpi_wb(dst, off + 2, 115) + w27_cpi_wb(dst, off + 3, 45) + w27_cpi_wb(dst, off + 4, 115) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 101) + w27_cpi_wb(dst, off + 7, 100) + w27_cpi_wb(dst, off + 8, 46) + w27_cpi_wb(dst, off + 9, 120) + w27_cpi_wb(dst, off + 10, 56) + w27_cpi_wb(dst, off + 11, 54) + w27_cpi_wb(dst, off + 12, 95) + w27_cpi_wb(dst, off + 13, 54) + w27_cpi_wb(dst, off + 14, 52) + w27_cpi_wb(dst, off + 15, 46) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 108) + w27_cpi_wb(dst, off + 18, 102) + w27_cpi_wb(dst, off + 19, 0) in 19 + (u & 0);
 
+/// Writes the seed SHA-256 filename literal into dst at offset off.
 effect(mmap) fn sb_put_seed_sha(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 103) + w27_cpi_wb(dst, off + 2, 115) + w27_cpi_wb(dst, off + 3, 45) + w27_cpi_wb(dst, off + 4, 115) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 101) + w27_cpi_wb(dst, off + 7, 100) + w27_cpi_wb(dst, off + 8, 46) + w27_cpi_wb(dst, off + 9, 120) + w27_cpi_wb(dst, off + 10, 56) + w27_cpi_wb(dst, off + 11, 54) + w27_cpi_wb(dst, off + 12, 95) + w27_cpi_wb(dst, off + 13, 54) + w27_cpi_wb(dst, off + 14, 52) + w27_cpi_wb(dst, off + 15, 46) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 108) + w27_cpi_wb(dst, off + 18, 102) + w27_cpi_wb(dst, off + 19, 46) + w27_cpi_wb(dst, off + 20, 115) + w27_cpi_wb(dst, off + 21, 104) + w27_cpi_wb(dst, off + 22, 97) + w27_cpi_wb(dst, off + 23, 50) + w27_cpi_wb(dst, off + 24, 53) + w27_cpi_wb(dst, off + 25, 54) + w27_cpi_wb(dst, off + 26, 0) in 26 + (u & 0);
 
+/// Writes the SHA256SUMS filename literal into dst at offset off.
 effect(mmap) fn sb_put_sums(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 83) + w27_cpi_wb(dst, off + 9, 72) + w27_cpi_wb(dst, off + 10, 65) + w27_cpi_wb(dst, off + 11, 50) + w27_cpi_wb(dst, off + 12, 53) + w27_cpi_wb(dst, off + 13, 54) + w27_cpi_wb(dst, off + 14, 83) + w27_cpi_wb(dst, off + 15, 85) + w27_cpi_wb(dst, off + 16, 77) + w27_cpi_wb(dst, off + 17, 83) + w27_cpi_wb(dst, off + 18, 0) in 18 + (u & 0);
 
+/// Writes seed-bundle stage S0 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s0(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 103) + w27_cpi_wb(dst, off + 9, 115) + w27_cpi_wb(dst, off + 10, 95) + w27_cpi_wb(dst, off + 11, 108) + w27_cpi_wb(dst, off + 12, 97) + w27_cpi_wb(dst, off + 13, 117) + w27_cpi_wb(dst, off + 14, 110) + w27_cpi_wb(dst, off + 15, 99) + w27_cpi_wb(dst, off + 16, 104) + w27_cpi_wb(dst, off + 17, 101) + w27_cpi_wb(dst, off + 18, 114) + w27_cpi_wb(dst, off + 19, 95) + w27_cpi_wb(dst, off + 20, 112) + w27_cpi_wb(dst, off + 21, 50) + w27_cpi_wb(dst, off + 22, 46) + w27_cpi_wb(dst, off + 23, 101) + w27_cpi_wb(dst, off + 24, 108) + w27_cpi_wb(dst, off + 25, 102) + w27_cpi_wb(dst, off + 26, 0) in 26 + (u & 0);
 
+/// Writes seed-bundle stage S1 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s1(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 101) + w27_cpi_wb(dst, off + 23, 108) + w27_cpi_wb(dst, off + 24, 102) + w27_cpi_wb(dst, off + 25, 45) + w27_cpi_wb(dst, off + 26, 108) + w27_cpi_wb(dst, off + 27, 105) + w27_cpi_wb(dst, off + 28, 110) + w27_cpi_wb(dst, off + 29, 107) + w27_cpi_wb(dst, off + 30, 101) + w27_cpi_wb(dst, off + 31, 114) + w27_cpi_wb(dst, off + 32, 45) + w27_cpi_wb(dst, off + 33, 108) + w27_cpi_wb(dst, off + 34, 105) + w27_cpi_wb(dst, off + 35, 110) + w27_cpi_wb(dst, off + 36, 117) + w27_cpi_wb(dst, off + 37, 120) + w27_cpi_wb(dst, off + 38, 46) + w27_cpi_wb(dst, off + 39, 101) + w27_cpi_wb(dst, off + 40, 108) + w27_cpi_wb(dst, off + 41, 102) + w27_cpi_wb(dst, off + 42, 0) in 42 + (u & 0);
 
+/// Writes seed-bundle stage S2 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s2(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 101) + w27_cpi_wb(dst, off + 23, 109) + w27_cpi_wb(dst, off + 24, 105) + w27_cpi_wb(dst, off + 25, 116) + w27_cpi_wb(dst, off + 26, 116) + w27_cpi_wb(dst, off + 27, 101) + w27_cpi_wb(dst, off + 28, 114) + w27_cpi_wb(dst, off + 29, 45) + w27_cpi_wb(dst, off + 30, 108) + w27_cpi_wb(dst, off + 31, 105) + w27_cpi_wb(dst, off + 32, 110) + w27_cpi_wb(dst, off + 33, 117) + w27_cpi_wb(dst, off + 34, 120) + w27_cpi_wb(dst, off + 35, 46) + w27_cpi_wb(dst, off + 36, 101) + w27_cpi_wb(dst, off + 37, 108) + w27_cpi_wb(dst, off + 38, 102) + w27_cpi_wb(dst, off + 39, 0) in 39 + (u & 0);
 
+/// Writes seed-bundle stage S3 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s3(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 105) + w27_cpi_wb(dst, off + 23, 110) + w27_cpi_wb(dst, off + 24, 115) + w27_cpi_wb(dst, off + 25, 116) + w27_cpi_wb(dst, off + 26, 114) + w27_cpi_wb(dst, off + 27, 117) + w27_cpi_wb(dst, off + 28, 99) + w27_cpi_wb(dst, off + 29, 116) + w27_cpi_wb(dst, off + 30, 105) + w27_cpi_wb(dst, off + 31, 111) + w27_cpi_wb(dst, off + 32, 110) + w27_cpi_wb(dst, off + 33, 45) + w27_cpi_wb(dst, off + 34, 97) + w27_cpi_wb(dst, off + 35, 116) + w27_cpi_wb(dst, off + 36, 108) + w27_cpi_wb(dst, off + 37, 97) + w27_cpi_wb(dst, off + 38, 115) + w27_cpi_wb(dst, off + 39, 46) + w27_cpi_wb(dst, off + 40, 115) + w27_cpi_wb(dst, off + 41, 51) + w27_cpi_wb(dst, off + 42, 50) + w27_cpi_wb(dst, off + 43, 0) in 43 + (u & 0);
 
+/// Writes seed-bundle stage S4 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s4(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 114) + w27_cpi_wb(dst, off + 16, 101) + w27_cpi_wb(dst, off + 17, 99) + w27_cpi_wb(dst, off + 18, 111) + w27_cpi_wb(dst, off + 19, 114) + w27_cpi_wb(dst, off + 20, 100) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 112) + w27_cpi_wb(dst, off + 23, 114) + w27_cpi_wb(dst, off + 24, 111) + w27_cpi_wb(dst, off + 25, 106) + w27_cpi_wb(dst, off + 26, 101) + w27_cpi_wb(dst, off + 27, 99) + w27_cpi_wb(dst, off + 28, 116) + w27_cpi_wb(dst, off + 29, 111) + w27_cpi_wb(dst, off + 30, 114) + w27_cpi_wb(dst, off + 31, 45) + w27_cpi_wb(dst, off + 32, 108) + w27_cpi_wb(dst, off + 33, 105) + w27_cpi_wb(dst, off + 34, 110) + w27_cpi_wb(dst, off + 35, 117) + w27_cpi_wb(dst, off + 36, 120) + w27_cpi_wb(dst, off + 37, 46) + w27_cpi_wb(dst, off + 38, 101) + w27_cpi_wb(dst, off + 39, 108) + w27_cpi_wb(dst, off + 40, 102) + w27_cpi_wb(dst, off + 41, 0) in 41 + (u & 0);
 
+/// Writes seed-bundle stage S5 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s5(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 115) + w27_cpi_wb(dst, off + 16, 111) + w27_cpi_wb(dst, off + 17, 117) + w27_cpi_wb(dst, off + 18, 114) + w27_cpi_wb(dst, off + 19, 99) + w27_cpi_wb(dst, off + 20, 101) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 105) + w27_cpi_wb(dst, off + 23, 110) + w27_cpi_wb(dst, off + 24, 118) + w27_cpi_wb(dst, off + 25, 101) + w27_cpi_wb(dst, off + 26, 110) + w27_cpi_wb(dst, off + 27, 116) + w27_cpi_wb(dst, off + 28, 111) + w27_cpi_wb(dst, off + 29, 114) + w27_cpi_wb(dst, off + 30, 121) + w27_cpi_wb(dst, off + 31, 45) + w27_cpi_wb(dst, off + 32, 98) + w27_cpi_wb(dst, off + 33, 117) + w27_cpi_wb(dst, off + 34, 105) + w27_cpi_wb(dst, off + 35, 108) + w27_cpi_wb(dst, off + 36, 100) + w27_cpi_wb(dst, off + 37, 101) + w27_cpi_wb(dst, off + 38, 114) + w27_cpi_wb(dst, off + 39, 45) + w27_cpi_wb(dst, off + 40, 108) + w27_cpi_wb(dst, off + 41, 105) + w27_cpi_wb(dst, off + 42, 110) + w27_cpi_wb(dst, off + 43, 117) + w27_cpi_wb(dst, off + 44, 120) + w27_cpi_wb(dst, off + 45, 46) + w27_cpi_wb(dst, off + 46, 101) + w27_cpi_wb(dst, off + 47, 108) + w27_cpi_wb(dst, off + 48, 102) + w27_cpi_wb(dst, off + 49, 0) in 49 + (u & 0);
 
+/// Writes seed-bundle stage S6 filename literal into dst at offset off.
 effect(mmap) fn sb_put_s6(dst:int, off:int) -> int =
   let u = w27_cpi_wb(dst, off + 0, 47) + w27_cpi_wb(dst, off + 1, 115) + w27_cpi_wb(dst, off + 2, 116) + w27_cpi_wb(dst, off + 3, 97) + w27_cpi_wb(dst, off + 4, 103) + w27_cpi_wb(dst, off + 5, 101) + w27_cpi_wb(dst, off + 6, 115) + w27_cpi_wb(dst, off + 7, 47) + w27_cpi_wb(dst, off + 8, 110) + w27_cpi_wb(dst, off + 9, 97) + w27_cpi_wb(dst, off + 10, 116) + w27_cpi_wb(dst, off + 11, 105) + w27_cpi_wb(dst, off + 12, 118) + w27_cpi_wb(dst, off + 13, 101) + w27_cpi_wb(dst, off + 14, 45) + w27_cpi_wb(dst, off + 15, 115) + w27_cpi_wb(dst, off + 16, 111) + w27_cpi_wb(dst, off + 17, 117) + w27_cpi_wb(dst, off + 18, 114) + w27_cpi_wb(dst, off + 19, 99) + w27_cpi_wb(dst, off + 20, 101) + w27_cpi_wb(dst, off + 21, 45) + w27_cpi_wb(dst, off + 22, 105) + w27_cpi_wb(dst, off + 23, 110) + w27_cpi_wb(dst, off + 24, 118) + w27_cpi_wb(dst, off + 25, 101) + w27_cpi_wb(dst, off + 26, 110) + w27_cpi_wb(dst, off + 27, 116) + w27_cpi_wb(dst, off + 28, 111) + w27_cpi_wb(dst, off + 29, 114) + w27_cpi_wb(dst, off + 30, 121) + w27_cpi_wb(dst, off + 31, 45) + w27_cpi_wb(dst, off + 32, 114) + w27_cpi_wb(dst, off + 33, 101) + w27_cpi_wb(dst, off + 34, 115) + w27_cpi_wb(dst, off + 35, 111) + w27_cpi_wb(dst, off + 36, 108) + w27_cpi_wb(dst, off + 37, 118) + w27_cpi_wb(dst, off + 38, 101) + w27_cpi_wb(dst, off + 39, 114) + w27_cpi_wb(dst, off + 40, 45) + w27_cpi_wb(dst, off + 41, 108) + w27_cpi_wb(dst, off + 42, 105) + w27_cpi_wb(dst, off + 43, 110) + w27_cpi_wb(dst, off + 44, 117) + w27_cpi_wb(dst, off + 45, 120) + w27_cpi_wb(dst, off + 46, 46) + w27_cpi_wb(dst, off + 47, 101) + w27_cpi_wb(dst, off + 48, 108) + w27_cpi_wb(dst, off + 49, 102) + w27_cpi_wb(dst, off + 50, 0) in 50 + (u & 0);
 
+/// Returns nonzero when file path p exists and is non-empty.
 effect(openat, read, close, mmap) fn sb_file_nonempty(p:int, tmp:int) -> int =
   let fd = w27_cpi_fx_open_ro(p) in
   fd < 0 ? 0 :
@@ -456,6 +509,7 @@ effect(openat, read, close, mmap) fn sb_file_nonempty(p:int, tmp:int) -> int =
   let uc = w27_cpi_fx_close(fd) in
   (n > 0 ? 1 : 0) + (uc & 0);
 
+/// Verifies that all required seed-bundle files exist and are non-empty in the directory.
 effect(openat, read, close, mmap) fn sb_check_dir(mem:int, dir_len:int) -> int =
   let cand = mem + 16384 in
   let tmp = mem + 33024 in
@@ -481,6 +535,7 @@ effect(openat, read, close, mmap) fn sb_check_dir(mem:int, dir_len:int) -> int =
   let ls6 = sb_put_s6(cand, dir_len) in
   sb_file_nonempty(cand, tmp) == 0 ? (10 + (ls6 & 0)) : 0;
 
+/// Executes the --check-seed-bundle CLI subcommand and returns 0 on PASS.
 effect(openat, read, write, close, mmap) fn do_check_seed_bundle(mem:int) -> int =
   let dlen0 = argv_copy(2, mem) in
   let dlen = (dlen0 > 1 && cb(mem, dlen0 - 1) == 47) ? (dlen0 - 1) : dlen0 in
@@ -510,24 +565,31 @@ effect(openat, read, write, close, mmap) fn do_check_seed_bundle(mem:int) -> int
 //   58176 : sha_total (8 B)
 //   58240 : argv[5] (40 B), 58288: envp[1] (8 B), 58304: wstatus (8 B)
 
+/// Masks integer x to an unsigned 32-bit value.
 effect(mmap) fn pf_u32(x:int) -> int = x & 4294967295;
+/// Rotates 32-bit integer x right by n bits.
 effect(mmap) fn pf_rotr(x:int, n:int) -> int =
   let u = x & 4294967295 in
   ((u >> n) | (u << (32 - n))) & 4294967295;
 
+/// Reads a little-endian 32-bit integer at p+off.
 effect(mmap) fn pf_r32(p:int, off:int) -> int =
   cb(p, off) | (cb(p, off + 1) << 8) | (cb(p, off + 2) << 16) | (cb(p, off + 3) << 24);
 
+/// Writes a little-endian 32-bit integer v at p+off.
 effect(mmap) fn pf_w32(p:int, off:int, v:int) -> int =
   (w27_cpi_wb(p, off, v & 255) | w27_cpi_wb(p, off + 1, (v >> 8) & 255) |
    w27_cpi_wb(p, off + 2, (v >> 16) & 255) | w27_cpi_wb(p, off + 3, (v >> 24) & 255)) & 0;
 
+/// Reads a big-endian 32-bit integer at p+off.
 effect(mmap) fn pf_r32_be(p:int, off:int) -> int =
   (cb(p, off) << 24) | (cb(p, off + 1) << 16) | (cb(p, off + 2) << 8) | cb(p, off + 3);
 
+/// Writes a little-endian 64-bit integer v at p+off.
 effect(mmap) fn pf_w64_le(p:int, off:int, v:int) -> int =
   (pf_w32(p, off, v & 4294967295) | pf_w32(p, off + 4, (v >> 32) & 4294967295)) & 0;
 
+/// Initializes the 64 SHA-256 round constants at kbase.
 effect(mmap) fn pf_init_k(kbase:int) -> int =
   let _k0 = pf_w32(kbase, 0, 1116352408) in
   let _k1 = pf_w32(kbase, 4, 1899447441) in
@@ -595,6 +657,7 @@ effect(mmap) fn pf_init_k(kbase:int) -> int =
   let _k63 = pf_w32(kbase, 252, 3329325298) in
   (_k0 + _k1 + _k2 + _k3 + _k4 + _k5 + _k6 + _k7 + _k8 + _k9 + _k10 + _k11 + _k12 + _k13 + _k14 + _k15 + _k16 + _k17 + _k18 + _k19 + _k20 + _k21 + _k22 + _k23 + _k24 + _k25 + _k26 + _k27 + _k28 + _k29 + _k30 + _k31 + _k32 + _k33 + _k34 + _k35 + _k36 + _k37 + _k38 + _k39 + _k40 + _k41 + _k42 + _k43 + _k44 + _k45 + _k46 + _k47 + _k48 + _k49 + _k50 + _k51 + _k52 + _k53 + _k54 + _k55 + _k56 + _k57 + _k58 + _k59 + _k60 + _k61 + _k62 + _k63) & 0;
 
+/// Initializes the 8 SHA-256 initial hash state words in arena mem.
 effect(mmap) fn pf_init_h(mem:int) -> int =
   let h = mem + 57600 in
   (pf_w32(h, 0, 1779033703) + pf_w32(h, 4, 3144134277) +
@@ -603,11 +666,13 @@ effect(mmap) fn pf_init_h(mem:int) -> int =
    pf_w32(h, 24, 528734635) + pf_w32(h, 28, 1541459225) +
    w27_cpi_st_set(mem + 58176, 0, 0)) & 0;
 
+/// Fold step that loads one big-endian 32-bit message schedule word from blk.
 effect(mmap) fn pf_w_load_step(i:int, k:int, w:int, blk:int) -> int =
   i >= 16 ? i :
   let u = pf_w32(w, i * 4, pf_r32_be(blk, i * 4)) in
   i + 1 + u;
 
+/// Fold step that expands one SHA-256 message schedule word W[16..63].
 effect(mmap) fn pf_w_exp_step(i:int, k:int, w:int) -> int =
   let idx = i + 16 in
   let x15 = pf_r32(w, (idx - 15) * 4) in
@@ -618,9 +683,11 @@ effect(mmap) fn pf_w_exp_step(i:int, k:int, w:int) -> int =
   let u = pf_w32(w, idx * 4, nv) in
   i + 1 + u;
 
+/// Fold step that copies one 32-bit word of an 8-word SHA-256 state vector.
 effect(mmap) fn pf_copy_u32x8_step(i:int, k:int, dst:int, src:int) -> int =
   let u = pf_w32(dst, i * 4, pf_r32(src, i * 4)) in i + 1 + u;
 
+/// Executes one SHA-256 compression round i on working state in mem.
 effect(mmap) fn pf_round_step(i:int, k:int, mem:int) -> int =
   let v = mem + 57632 in
   let w = mem + 57664 in
@@ -644,9 +711,11 @@ effect(mmap) fn pf_round_step(i:int, k:int, mem:int) -> int =
            pf_w32(v, 8, b) + pf_w32(v, 4, a) + pf_w32(v, 0, pf_u32(t1 + t2))) & 0 in
   i + 1 + u;
 
+/// Fold step that adds working variable v into SHA-256 hash accumulator word i.
 effect(mmap) fn pf_add_h_step(i:int, k:int, h:int, v:int) -> int =
   let u = pf_w32(h, i * 4, pf_u32(pf_r32(h, i * 4) + pf_r32(v, i * 4))) in i + 1 + u;
 
+/// Compresses one 64-byte message block blk into the SHA-256 state in mem.
 effect(mmap) fn pf_compress(mem:int, blk:int) -> int =
   let w = mem + 57664 in
   let h = mem + 57600 in
@@ -658,18 +727,22 @@ effect(mmap) fn pf_compress(mem:int, blk:int) -> int =
   let u4 = iterate(pf_add_h_step, 8, 0, h, v) in
   (u0 + u1 + u2 + u3 + u4) & 0;
 
+/// Fold step that zeroes one byte in the SHA-256 padding tail buffer.
 effect(mmap) fn pf_zero_step(i:int, k:int, p:int, off:int) -> int =
   let u = w27_cpi_wb(p, off + i, 0) in i + 1 + u;
 
+/// Writes a big-endian 64-bit integer v at p+off.
 effect(mmap) fn pf_write_be64(p:int, off:int, v:int) -> int =
   (w27_cpi_wb(p, off, (v >> 56) & 255) + w27_cpi_wb(p, off + 1, (v >> 48) & 255) +
    w27_cpi_wb(p, off + 2, (v >> 40) & 255) + w27_cpi_wb(p, off + 3, (v >> 32) & 255) +
    w27_cpi_wb(p, off + 4, (v >> 24) & 255) + w27_cpi_wb(p, off + 5, (v >> 16) & 255) +
    w27_cpi_wb(p, off + 6, (v >> 8) & 255) + w27_cpi_wb(p, off + 7, v & 255)) & 0;
 
+/// Converts a 4-bit nibble n to its lowercase hex ASCII character.
 effect(mmap) fn pf_hex_digit(n:int) -> int =
   let x = n & 15 in x < 10 ? (48 + x) : (87 + x);
 
+/// Fold step that formats one SHA-256 state word as 8 hex characters.
 effect(mmap) fn pf_emit_hex_step(i:int, k:int, h:int, out:int) -> int =
   let w = pf_r32(h, i * 4) in
   let o = i * 8 in
@@ -679,6 +752,7 @@ effect(mmap) fn pf_emit_hex_step(i:int, k:int, h:int, out:int) -> int =
            w27_cpi_wb(out, o + 6, pf_hex_digit(w >> 4)) + w27_cpi_wb(out, o + 7, pf_hex_digit(w))) & 0 in
   i + 1 + u;
 
+/// Applies SHA-256 padding and length encoding to the remaining tail buffer.
 effect(mmap) fn pf_finalize_buf(mem:int, tail:int, tlen:int, total:int) -> int =
   let blk = mem + 57920 in
   let u0 = iterate(pf_zero_step, 128, 0, blk, 0) in
@@ -695,11 +769,13 @@ effect(mmap) fn pf_finalize_buf(mem:int, tail:int, tlen:int, total:int) -> int =
   let u4 = iterate(pf_emit_hex_step, 8, 0, mem + 57600, mem + 58048) in
   (u0 + u1 + u2 + u3 + u4) & 0;
 
+/// Fold step that compresses one 64-byte block from the read chunk buffer.
 effect(mmap) fn pf_chunk_step(bidx:int, k:int, mem:int, nblocks:int) -> int =
   bidx >= nblocks ? bidx :
   let u = pf_compress(mem, mem + 262144 + bidx * 64) in
   bidx + 1 + u;
 
+/// Streams descriptor fd in chunks through the SHA-256 compressor.
 effect(openat, read, close, mmap) fn pf_sha_fd_loop(fd:int, k:int, mem:int) -> int =
   fd < 0 ? fd :
   let n = w27_cpi_fx_read(fd, mem + 262144, 65536) in
@@ -718,6 +794,7 @@ effect(openat, read, close, mmap) fn pf_sha_fd_loop(fd:int, k:int, mem:int) -> i
     (0 - 10) + ((ut + uc + uf) & 0)
   );
 
+/// Computes the lowercase hex SHA-256 digest of file path into arena mem.
 effect(openat, read, close, mmap) fn pf_sha256_file(mem:int, path:int) -> int =
   let ui = pf_init_k(mem + 57344) + pf_init_h(mem) in
   let fd = w27_cpi_fx_open_ro(path) in
@@ -726,12 +803,15 @@ effect(openat, read, close, mmap) fn pf_sha256_file(mem:int, path:int) -> int =
   let uc = w27_cpi_fx_close(fd) in
   (r == (0 - 10) ? 0 : 0 - 2) + ((ui + uc) & 0);
 
+/// Returns nonzero when byte c is a lowercase hexadecimal ASCII character.
 effect(mmap) fn pf_is_hex_lower(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102)) ? 1 : 0;
 
+/// Fold step that checks whether byte i of p is a lowercase hex digit.
 effect(mmap) fn pf_check_hex_step(i:int, k:int, p:int) -> int =
   i < 0 || i >= 64 ? i : (pf_is_hex_lower(cb(p, i)) == 1 ? i + 1 : 0 - 1);
 
+/// Reads the expected 64-hex SHA-256 digest from sha_path into arena mem.
 effect(openat, read, close, mmap) fn pf_read_exp_sha(mem:int, sha_path:int) -> int =
   let fd = w27_cpi_fx_open_ro(sha_path) in
   fd < 0 ? 0 :
@@ -740,6 +820,7 @@ effect(openat, read, close, mmap) fn pf_read_exp_sha(mem:int, sha_path:int) -> i
   n < 64 ? (0 + (uc & 0)) :
   (iterate(pf_check_hex_step, 64, 0, mem + 58112) == 64 ? 1 : 0) + (uc & 0);
 
+/// Returns nonzero when file p starts with the 4-byte ELF magic header.
 effect(openat, read, close, mmap) fn pf_check_elf_magic(p:int, tmp:int) -> int =
   let fd = w27_cpi_fx_open_ro(p) in
   fd < 0 ? 0 :
@@ -747,10 +828,12 @@ effect(openat, read, close, mmap) fn pf_check_elf_magic(p:int, tmp:int) -> int =
   let uc = w27_cpi_fx_close(fd) in
   (n == 4 && cb(tmp, 0) == 127 && cb(tmp, 1) == 69 && cb(tmp, 2) == 76 && cb(tmp, 3) == 70 ? 1 : 0) + (uc & 0);
 
+/// Extracts the normalized exit code from a wait4 status word ws.
 effect(mmap) fn pf_w_exit_norm(ws:int) -> int =
   let sig = ws & 127 in
   sig != 0 ? (128 + sig) : ((ws >> 8) & 255);
 
+/// Runs seed_path --det-compile src_path out_path and verifies exit code 0.
 effect(fork, execve, wait4, exit, mmap) fn pf_run_det_compile(mem:int, seed_path:int, src_path:int, out_path:int) -> int =
   let ap = mem + 58240 in
   let ep = mem + 58288 in
@@ -771,6 +854,7 @@ effect(fork, execve, wait4, exit, mmap) fn pf_run_det_compile(mem:int, seed_path
   let wp = sys_wait4(pid, sp, 0, 0) in
   wp < 0 ? 253 : pf_w_exit_norm(pf_r32(sp, 0));
 
+/// Verifies SHA-256, ELF magic, and deterministic rebuild checks before seed-bundle flip.
 effect(openat, read, write, close, fork, execve, wait4, exit, mmap) fn do_preflip_seed_bundle(mem:int) -> int =
   let dlen0 = argv_copy(2, mem) in
   let dlen = (dlen0 > 1 && cb(mem, dlen0 - 1) == 47) ? (dlen0 - 1) : dlen0 in
@@ -821,13 +905,16 @@ effect(openat, read, write, close, fork, execve, wait4, exit, mmap) fn do_prefli
 // Rejects: hardcoded bootstrap/, /opt/, gs-seed.x86_64.elf; empty col4/col5 or <6 cols; duplicate col1 targets.
 // Table at mem+524288 (max 4096 entries x 16 B: +0 offset in lbuf, +8 len). State count at mem+58320.
 
+/// Fold step that searches for a tab delimiter in slice s[0..n].
 effect(mmap) fn db2_find_tab_step(pos:int, k:int, s:int, n:int) -> int =
   pos < 0 ? pos : (pos >= n ? (0 - 1) : (cb(s, pos) == 9 ? (0 - 100 - pos) : pos + 1));
 
+/// Returns the index of the first tab byte in s[0..n] or -1 if absent.
 effect(mmap) fn db2_find_tab(s:int, n:int) -> int =
   let r = iterate(db2_find_tab_step, n + 1, 0, s, n) in
   r <= (0 - 100) ? (0 - 100 - r) : (0 - 1);
 
+/// Fold step that checks for duplicate direct-build target keys.
 effect(mmap) fn db2_dup_step(i:int, k:int, mem:int, cnt:int, ls:int, tlen:int) -> int =
   i < 0 || i >= cnt ? i :
   let ent = mem + 524288 + i * 16 in
@@ -835,6 +922,7 @@ effect(mmap) fn db2_dup_step(i:int, k:int, mem:int, cnt:int, ls:int, tlen:int) -
   let eoff = w27_cpi_st_get(ent, 0) in
   (elen == tlen && eq_mem(mem + 65536 + eoff, ls, tlen) == 1) ? (0 - 1) : (i + 1);
 
+/// Validates one line of the direct-build table for format and uniqueness.
 effect(mmap) fn db2_scan_line(mem:int, ls:int, llen:int, loff:int, track_dup:int) -> int =
   llen <= 0 ? 0 :
   cb(ls, 0) == 35 ? 0 :
@@ -867,6 +955,7 @@ effect(mmap) fn db2_scan_line(mem:int, ls:int, llen:int, loff:int, track_dup:int
   let u = w27_cpi_st_set(ent, 0, loff) + w27_cpi_st_set(ent, 8, t1) + w27_cpi_st_set(mem + 58320, 0, cnt + 1) in
   u & 0;
 
+/// Fold step that scans each line of the direct-build table buffer.
 effect(write, mmap) fn db2_line_step(i:int, k:int, mem:int) -> int =
   let st = mem + 32768 in
   let llen = w27_cpi_st_get(st, 40) in
@@ -889,6 +978,7 @@ effect(write, mmap) fn db2_line_step(i:int, k:int, mem:int) -> int =
     i + 1 + ((u0 + u1 + u2) & 0)
   ) : (i + 1);
 
+/// Executes the --check-direct-build CLI subcommand against the given table.
 effect(openat, read, write, close, mmap) fn do_check_direct_build(mem:int) -> int =
   let alen = argv_copy(2, mem) in
   alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
@@ -912,6 +1002,7 @@ effect(openat, read, write, close, mmap) fn do_check_direct_build(mem:int) -> in
   let u5 = sys_write(1, " salt=132191\n", 13) in
   (iss == 0 ? 0 : 2) + ((uc + uz + ur + u1 + u2 + u3 + u4 + u5) & 0);
 
+/// Executes the legacy --check-db validation subcommand.
 effect(openat, read, write, close, mmap, exit_group) fn do_check_db(mem:int) -> int =
   let alen = argv_copy(2, mem) in
   alen <= 0 ? (let u = sys_write(2, "FAIL E_DB_ARG\n", 14) in 2 + (u & 0)) :
@@ -940,6 +1031,7 @@ effect(openat, read, write, close, mmap, exit_group) fn do_check_db(mem:int) -> 
   let u9 = sys_write(1, " salt=121401\n", 13) in
   (iss == 0 ? 0 : 2) + ((uc + uz + ur + u1 + u2 + u3 + u4 + u5 + u6 + u7 + u8 + u9) & 0);
 
+/// Allocates arena memory and dispatches gs_canon_path_and_import_gate CLI modes.
 effect(openat, read, write, close, fork, execve, wait4, exit, mmap, exit_group) fn main() -> int =
   let mem = w27_cpi_fx_mmap_rw(1048576) in
   let ui = init_needles(mem) in
