@@ -283,7 +283,7 @@ fn starts_with_step(acc:int, i:int, st:int) -> int =
 
 /// Match enum kw (p, n) -> int.
 fn match_enum_kw(p:int, n:int) -> int =
-  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 109 && bslice_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
+  (n >= 5 && (buf_u64(p, 0) & 4294967295) == 1836412517 && bslice_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
 
 /// Match law kw (p, n) -> int.
 fn match_law_kw(p:int, n:int) -> int =
@@ -291,47 +291,47 @@ fn match_law_kw(p:int, n:int) -> int =
 
 /// Match witness kw (p, n) -> int.
 fn match_witness_kw(p:int, n:int) -> int =
-  (n >= 8 && buf_byte(p, 0) == 119 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 116 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 115 && buf_byte(p, 6) == 115 && bslice_is_ws(buf_byte(p, 7)) == 1) ? 1 : 0;
+  (n >= 8 && (buf_u64(p, 0) & 72057594037927935) == 32496501803739511 && bslice_is_ws(buf_byte(p, 7)) == 1) ? 1 : 0;
 
 /// Match edge kw (p, n) -> int.
 fn match_edge_kw(p:int, n:int) -> int =
-  (n >= 5 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 100 && buf_byte(p, 2) == 103 && buf_byte(p, 3) == 101 && bslice_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
+  (n >= 5 && (buf_u64(p, 0) & 4294967295) == 1701274725 && bslice_is_ws(buf_byte(p, 4)) == 1) ? 1 : 0;
 
 /// Match topo kw (p, n) -> int.
 fn match_topo_kw(p:int, n:int) -> int =
-  (n >= 9 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 121 && bslice_is_ws(buf_byte(p, 8)) == 1) ? 9 :
-  (n >= 12 && buf_byte(p, 0) == 102 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 98 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 95 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 100 && buf_byte(p, 9) == 103 && buf_byte(p, 10) == 101 && bslice_is_ws(buf_byte(p, 11)) == 1) ? 12 : 0;
+  (n >= 9 && buf_u64(p, 0) == 8748083312707268468 && bslice_is_ws(buf_byte(p, 8)) == 1) ? 9 :
+  (n >= 12 && buf_u64(p, 0) == 7304667524404244326 && buf_byte(p, 8) == 100 && buf_byte(p, 9) == 103 && buf_byte(p, 10) == 101 && bslice_is_ws(buf_byte(p, 11)) == 1) ? 12 : 0;
 
 /// Match when kw (p, n) -> int.
 fn match_when_kw(p:int, n:int) -> int =
-  (n >= 5 && buf_byte(p, 0) == 119 && buf_byte(p, 1) == 104 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 110 && buf_byte(p, 4) == 32) ? 1 : 0;
+  (n >= 5 && (buf_u64(p, 0) & 1099511627775) == 139291093111) ? 1 : 0;
 
 /// Match must kw (p, n) -> int.
 fn match_must_kw(p:int, n:int) -> int =
-  (n >= 5 && buf_byte(p, 0) == 109 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 116 && buf_byte(p, 4) == 32) ? 1 : 0;
+  (n >= 5 && (buf_u64(p, 0) & 1099511627775) == 139392677229) ? 1 : 0;
 
 /// Match forbid kw (p, n) -> int.
 fn match_forbid_kw(p:int, n:int) -> int =
-  (n >= 7 && buf_byte(p, 0) == 102 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 98 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 32) ? 1 : 0;
+  (n >= 7 && (buf_u64(p, 0) & 72057594037927935) == 9117603040751462) ? 1 : 0;
 
 /// Check whether true word (p, n) -> int.
 fn is_true_word(p:int, n:int) -> int =
-  (n == 4 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 114 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 101) ? 1 : 0;
+  (n == 4 && (buf_u64(p, 0) & 4294967295) == 1702195828) ? 1 : 0;
 
 /// Check whether false word (p, n) -> int.
 fn is_false_word(p:int, n:int) -> int =
-  (n == 5 && buf_byte(p, 0) == 102 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 108 && buf_byte(p, 3) == 115 && buf_byte(p, 4) == 101) ? 1 : 0;
+  (n == 5 && (buf_u64(p, 0) & 1099511627775) == 435728179558) ? 1 : 0;
 
 /// Check whether pass word (p, n) -> int.
 fn is_pass_word(p:int, n:int) -> int =
-  (n == 4 && buf_byte(p, 0) == 112 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 115) ? 1 :
+  (n == 4 && (buf_u64(p, 0) & 4294967295) == 1936941424) ? 1 :
   (n == 2 && buf_byte(p, 0) == 111 && buf_byte(p, 1) == 107) ? 1 :
   is_true_word(p, n);
 
 /// Check whether fail word (p, n) -> int.
 fn is_fail_word(p:int, n:int) -> int =
-  (n == 4 && buf_byte(p, 0) == 102 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 105 && buf_byte(p, 3) == 108) ? 1 :
-  (n == 9 && buf_byte(p, 0) == 118 && buf_byte(p, 1) == 105 && buf_byte(p, 2) == 111 && buf_byte(p, 3) == 108 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 105 && buf_byte(p, 7) == 111 && buf_byte(p, 8) == 110) ? 1 :
+  (n == 4 && (buf_u64(p, 0) & 4294967295) == 1818845542) ? 1 :
+  (n == 9 && buf_u64(p, 0) == 8028075772544510326 && buf_byte(p, 8) == 110) ? 1 :
   is_false_word(p, n);
 
 /// W22 gs law check c430fb find enum step (acc, i, st) -> int.

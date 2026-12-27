@@ -1024,41 +1024,35 @@ effect(write, mem) fn cmd_selftest(b:int) -> int =
 
 /// Returns 1 if CLI argument string equals `selftest`.
 effect(mmap) fn is_cmd_selftest(p:int) -> int =
-  bslice_cstr_len(p, 65536) == 10 && buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==115 && buf_byte(p,3)==101 &&
-  buf_byte(p,4)==108 && buf_byte(p,5)==102 && buf_byte(p,6)==116 && buf_byte(p,7)==101 && buf_byte(p,8)==115 && buf_byte(p,9)==116 ? 1 : 0;
+  bslice_cstr_len(p, 65536) == 10 && buf_u64(p, 0) == 7310580710873705773 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 ? 1 : 0;
 
 /// Returns 1 if CLI argument string equals `init`.
 effect(mmap) fn is_cmd_init(p:int) -> int =
-  bslice_cstr_len(p, 65536) == 4 && buf_byte(p,0)==105 && buf_byte(p,1)==110 && buf_byte(p,2)==105 && buf_byte(p,3)==116 ? 1 : 0;
+  bslice_cstr_len(p, 65536) == 4 && (buf_u64(p, 0) & 4294967295) == 1953066601 ? 1 : 0;
 
 /// Returns 1 if CLI argument string equals `register`.
 effect(mmap) fn is_cmd_register(p:int) -> int =
-  bslice_cstr_len(p, 65536) == 8 && buf_byte(p,0)==114 && buf_byte(p,1)==101 && buf_byte(p,2)==103 && buf_byte(p,3)==105 &&
-  buf_byte(p,4)==115 && buf_byte(p,5)==116 && buf_byte(p,6)==101 && buf_byte(p,7)==114 ? 1 : 0;
+  bslice_cstr_len(p, 65536) == 8 && buf_u64(p, 0) == 8243122732010005874 ? 1 : 0;
 
 /// Returns 1 if CLI argument string equals `propose`.
 effect(mmap) fn is_cmd_propose(p:int) -> int =
-  bslice_cstr_len(p, 65536) == 7 && buf_byte(p,0)==112 && buf_byte(p,1)==114 && buf_byte(p,2)==111 && buf_byte(p,3)==112 &&
-  buf_byte(p,4)==111 && buf_byte(p,5)==115 && buf_byte(p,6)==101 ? 1 : 0;
+  bslice_cstr_len(p, 65536) == 7 && (buf_u64(p, 0) & 72057594037927935) == 28555895112692336 ? 1 : 0;
 
 /// Returns 1 if CLI argument string equals `search`.
 effect(mmap) fn is_cmd_search(p:int) -> int =
-  bslice_cstr_len(p, 65536) == 6 && buf_byte(p,0)==115 && buf_byte(p,1)==101 && buf_byte(p,2)==97 && buf_byte(p,3)==114 &&
-  buf_byte(p,4)==99 && buf_byte(p,5)==104 ? 1 : 0;
+  bslice_cstr_len(p, 65536) == 6 && (buf_u64(p, 0) & 281474976710655) == 114776330036595 ? 1 : 0;
 
 /// Returns 1 if CLI argument string equals `upgrade`.
 effect(mmap) fn is_cmd_upgrade(p:int) -> int =
-  bslice_cstr_len(p, 65536) == 7 && buf_byte(p,0)==117 && buf_byte(p,1)==112 && buf_byte(p,2)==103 && buf_byte(p,3)==114 &&
-  buf_byte(p,4)==97 && buf_byte(p,5)==100 && buf_byte(p,6)==101 ? 1 : 0;
+  bslice_cstr_len(p, 65536) == 7 && (buf_u64(p, 0) & 72057594037927935) == 28539342341763189 ? 1 : 0;
 
 /// Returns 1 if CLI argument string equals `verify`.
 effect(mmap) fn is_cmd_verify(p:int) -> int =
-  bslice_cstr_len(p, 65536) == 6 && buf_byte(p,0)==118 && buf_byte(p,1)==101 && buf_byte(p,2)==114 && buf_byte(p,3)==105 &&
-  buf_byte(p,4)==102 && buf_byte(p,5)==121 ? 1 : 0;
+  bslice_cstr_len(p, 65536) == 6 && (buf_u64(p, 0) & 281474976710655) == 133480762729846 ? 1 : 0;
 
 /// Returns 1 if CLI argument string equals `sync`.
 effect(mmap) fn is_cmd_sync(p:int) -> int =
-  bslice_cstr_len(p, 65536) == 4 && buf_byte(p,0)==115 && buf_byte(p,1)==121 && buf_byte(p,2)==110 && buf_byte(p,3)==99 ? 1 : 0;
+  bslice_cstr_len(p, 65536) == 4 && (buf_u64(p, 0) & 4294967295) == 1668184435 ? 1 : 0;
 
 /// Allocates engine scratch memory, parses subcommand CLI arguments, and dispatches execution.
 effect(proc, fs_ro, fs_rw, read, write, close, time, mmap, exit_group) fn main(x:int) -> int =
