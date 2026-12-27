@@ -1244,11 +1244,7 @@ effect(mmap, openat, write, close) fn bundle_append_rec(b:int, rtype:int, id_off
   sp != 0 ? -1 :
   (let pos = bslice_get_u64_le(b, 2440) in
    let dst = 2359296 + pos in
-   let z0 = buf_set_byte(b, dst, rtype & 255) +
-            buf_set_byte(b, dst + 1, 0) +
-            buf_set_byte(b, dst + 2, 0) +
-            buf_set_byte(b, dst + 3, 0) +
-            bslice_put_u32_le_ret(b, dst + 4, id_len) +
+   let z0 = buf_set_u64(b, dst, (rtype & 255) | ((id_len & 4294967295) << 32)) +
             bslice_put_u32_le_ret(b, dst + 8, data_len) in
    let b2 = (z0 & 0) + (bslice_move_n(b, dst + 12, b, id_off, id_len)) in
    let b3 = data_len > 0 ? bslice_move_n(b2, dst + 12 + id_len, b2, data_off, data_len) : b2 in
@@ -2385,10 +2381,8 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       (let id_off = 2359296 + p2 in
        let data_off = id_off + id_len in
        let blen = bslice_get_u64_le(b0, 8524304) in
-       let s0 = buf_byte(b0, id_off) in
-       let s1 = buf_byte(b0, id_off + 1) in
        let slot = 8520200 + (shard_idx(b0, id_off) << 3) in
-       let zhdr = buf_set_byte(b0, 10112 + blen, s0) + buf_set_byte(b0, 10112 + blen + 1, s1) in
+       let zhdr = buf_set_u64(b0, 10112 + blen, buf_u64(b0, id_off) & 65535) in
        let mkrc = bslice_get_u64_le(b0, slot) != 0 ? 0 :
          (let z0 = buf_set_byte(b0, 10112 + blen + 2, 0) + (zhdr & 0) in
           let m = mkdir_ok(b0 + (z0 & 0), 10112) in
@@ -2420,10 +2414,8 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
       (let id_off = 2359296 + p2 in
        let data_off = id_off + id_len in
        let blen = bslice_get_u64_le(b0, 8524312) in
-       let s0 = buf_byte(b0, id_off) in
-       let s1 = buf_byte(b0, id_off + 1) in
        let slot = 8522248 + (shard_idx(b0, id_off) << 3) in
-       let zhdr = buf_set_byte(b0, 11136 + blen, s0) + buf_set_byte(b0, 11136 + blen + 1, s1) in
+       let zhdr = buf_set_u64(b0, 11136 + blen, buf_u64(b0, id_off) & 65535) in
        let mkrc = bslice_get_u64_le(b0, slot) != 0 ? 0 :
          (let z0 = buf_set_byte(b0, 11136 + blen + 2, 0) + (zhdr & 0) in
           let m = mkdir_ok(b0 + (z0 & 0), 11136) in
