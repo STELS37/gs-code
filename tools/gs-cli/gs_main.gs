@@ -4418,10 +4418,20 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_ru
     let _w = sys_write(2, "Usage: gs run <file.gs> [args...]\n", 34) in
     sys_exit(2 + (_w & 0))
   ) : (
-    let src_ptr = cli_argv_ptr(base) in
+    let raw_src = cli_argv_ptr(base) in
+    let cwd_buf = mem + 20480 in
+    let abs_src = mem + 24576 in
+    let cwd_n = sys_getcwd(cwd_buf, 4096) in
+    let src_ptr = cwd_n > 0 ? gm_abs_path(mem, abs_src, cwd_buf, raw_src) : raw_src in
+    let is_def = root_ptr == (mem + 600) ? 1 : 0 in
+    let wroot = gm_walk_root(mem) in
+    let eff_root = is_def == 1 ? wroot : root_ptr in
+    let _ch = sys_chdir(eff_root) in
+    let _dot = buf_set_u64(mem + 600, 0, 46) in
+    let run_root = (mem + 600) + ((_ch + _dot) & 0) in
     let src_buf = sys_mmap_rw(262144) in
     let bin_out = mem + 13512 in
-    let br = ga_dx_build(mem, root_ptr, src_ptr, bin_out, src_buf) in
+    let br = ga_dx_build(mem, run_root, src_ptr, bin_out, src_buf) in
     br < 0 ? (
       let _w = sys_write(2, "ERR: gs run build failed (run from repo root): ", 47) + sys_write(2, src_ptr, gm_cstr_len(src_ptr)) + gm_e_nl() in
       sys_exit(1 + (_w & 0))
@@ -4432,7 +4442,7 @@ effect(mmap, fs_rw, read, write, close, execve, proc, exit_group) fn ga_do_dx_ru
       let stmp = mem + 12400 in
       let _in = (is_cli == 0 && argc <= base + 1) ? (
         let zpath = mem + 15100 in
-        let _z0 = ga_cat_cstr(mem + 64, zpath, 0, root_ptr) in
+        let _z0 = ga_cat_cstr(mem + 64, zpath, 0, run_root) in
         let _wz = ga_w_dx_p(stmp, 5) in
         let _z1 = ga_cat_cstr(mem + 64, zpath, _z0, stmp + (_wz & 0)) in
         let _ez = ga_ensure_zero8(zpath + (_z1 & 0), mem + 15400) in
