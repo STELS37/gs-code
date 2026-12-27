@@ -320,6 +320,65 @@ if printf '%s\n' "$STAGED_ALL" | grep -qE '^(tools/[^/]+/|apps/pure-gs/[^/]+/|sc
     done
   done
 fi
+# SLICE_IMPORT_MISSING_GUARD: reject staged .gs files calling bslice_* without direct or multi-hop import "std/slice.gs"
+_gs_has_slice_import() {
+  _q="$1"; _seen=" "
+  while [ -n "$_q" ]; do
+    _cur=""
+    case "$_q" in *" "*) _q="" ;; *) _q="" ;; esac
+    case "$_seen" in *" $_cur "*) continue ;; esac
+    _seen="$_seen$_cur "
+    [ -f "$_cur" ] || continue
+    if grep -qE '^[[:space:]]*import[[:space:]]+"([^"]*std/)?slice\.gs"' "$_cur"; then
+      return 0
+    fi
+    _cdir="$(dirname "$_cur")"
+    for _imp in $(awk '/^[[:space:]]*import[[:space:]]+"[^"]+\.gs"/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print }' "$_cur"); do
+      case "$_imp" in
+        std/*) _nxt="$ROOT/$_imp" ;;
+        *) _nxt="$_cdir/$_imp" ;;
+      esac
+      case "$_seen" in *" $_nxt "*) ;; *) _q="${_q:+$_q }$_nxt" ;; esac
+    done
+  done
+  return 1
+}
+for _sf in $STAGED_ALL; do
+  case "$_sf" in
+    std/slice.gs|*.gs) ;;
+    *) continue ;;
+  esac
+  [ "$_sf" = "std/slice.gs" ] && continue
+  [ -f "$ROOT/$_sf" ] || continue
+  _gs_has_slice_import "$ROOT/$_sf" && continue
+  _miss_bs="$(awk '
+    /^[[:space:]]*\/\// { next }
+    {
+      line=$0
+      while (match(line, /(^|[^A-Za-z0-9_])fn[[:space:]]+bslice_[A-Za-z0-9_]+[[:space:]]*\(/)) {
+        t=substr(line, RSTART, RLENGTH); sub(/^.*fn[[:space:]]+/, "", t); sub(/[[:space:]]*\($/, "", t)
+        def[t]=1
+        line=substr(line, RSTART+RLENGTH)
+      }
+      line=$0
+      while (match(line, /(^|[^A-Za-z0-9_])bslice_[A-Za-z0-9_]+[[:space:]]*\(/)) {
+        t=substr(line, RSTART, RLENGTH); sub(/^[^A-Za-z0-9_]*/, "", t); sub(/[[:space:]]*\($/, "", t)
+        use[t]=1
+        line=substr(line, RSTART+RLENGTH)
+      }
+    }
+    END {
+      for (k in use) if (!def[k]) print k
+    }
+  ' "$ROOT/$_sf" | sort -u | head -n 5 | tr '\n' ' ')"
+  if [ -n "$_miss_bs" ]; then
+    echo "SLICE_IMPORT_MISSING_GUARD_FAIL $_sf calls $_miss_bs without import \"std/slice.gs\"" >&2
+    echo "  WHAT: Staged file $_sf calls bslice_* helper(s) ($_miss_bs) without direct or transitive import of std/slice.gs" >&2
+    echo "  WHY:  Standalone gs-seed --det-compile fails S1 parse when bslice_* lacks import \"std/slice.gs\" (Invariant #1/#2)." >&2
+    echo "  FIX:  Add import \"std/slice.gs\" at the top of $_sf (or its imported common header) and re-stage." >&2
+    exit 1
+  fi
+done
 # CLI_FLAG_NULL_TERM_GUARD: reject "--..." buf_byte CLI checks without cstr_len or == 0 terminator
 if printf '%s\n' "$STAGED_ALL" | grep -qE '^(scripts/pure-gs/|integration/[^/]+/|tools/[^/]+/|apps/pure-gs/[^/]+/)[^/]+\.gs$' && ! printf '%s\n' "$STAGED_ALL" | grep -qE '^tools/gs-canon/'; then
   for _cf in "$ROOT"/scripts/pure-gs/*.gs "$ROOT"/integration/*/*.gs "$ROOT"/tools/*/*.gs "$ROOT"/apps/pure-gs/*/*.gs; do
