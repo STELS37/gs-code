@@ -70,11 +70,11 @@ fn mode_id(p:int) -> int =
   // "slot50"
   (w27_gmc_ub(p, 0) == 115 && w27_gmc_ub(p, 1) == 108 && w27_gmc_ub(p, 2) == 111 && w27_gmc_ub(p, 3) == 116 && w27_gmc_ub(p, 4) == 53 && w27_gmc_ub(p, 5) == 48 && w27_gmc_ub(p, 6) == 0) ? 1 :
   // "gsd1-persist"
-  (w27_gmc_ub(p, 0) == 103 && w27_gmc_ub(p, 1) == 115 && w27_gmc_ub(p, 2) == 100 && w27_gmc_ub(p, 3) == 49 && w27_gmc_ub(p, 4) == 45 && w27_gmc_ub(p, 5) == 112 && w27_gmc_ub(p, 6) == 101 && w27_gmc_ub(p, 7) == 114 && w27_gmc_ub(p, 8) == 115 && w27_gmc_ub(p, 9) == 105 && w27_gmc_ub(p, 10) == 115 && w27_gmc_ub(p, 11) == 116 && w27_gmc_ub(p, 12) == 0) ? 2 :
+  (buf_u64(p, 0) == 8243118032376066919 && buf_u64(p, 5) == 32777994044073328) ? 2 :
   // "stress"
   (w27_gmc_ub(p, 0) == 115 && w27_gmc_ub(p, 1) == 116 && w27_gmc_ub(p, 2) == 114 && w27_gmc_ub(p, 3) == 101 && w27_gmc_ub(p, 4) == 115 && w27_gmc_ub(p, 5) == 115 && w27_gmc_ub(p, 6) == 0) ? 3 :
   // "mcp-handshake"
-  (w27_gmc_ub(p, 0) == 109 && w27_gmc_ub(p, 1) == 99 && w27_gmc_ub(p, 2) == 112 && w27_gmc_ub(p, 3) == 45 && w27_gmc_ub(p, 4) == 104 && w27_gmc_ub(p, 5) == 97 && w27_gmc_ub(p, 6) == 110 && w27_gmc_ub(p, 7) == 100 && w27_gmc_ub(p, 8) == 115 && w27_gmc_ub(p, 9) == 104 && w27_gmc_ub(p, 10) == 97 && w27_gmc_ub(p, 11) == 107 && w27_gmc_ub(p, 12) == 101 && w27_gmc_ub(p, 13) == 0) ? 4 : 0;
+  (buf_u64(p, 0) == 7236828751297799021 && buf_u64(p, 6) == 28547038756168814) ? 4 : 0;
 
 /// Stores gmc path.
 fn put_gmc_path(b:int) -> int =
