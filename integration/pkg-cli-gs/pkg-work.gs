@@ -5976,7 +5976,7 @@ fn prp_persist_atomic(b:int, req_len:int, head_rev:int) -> int =
         let jd = gso_wr_bytes(jc, 429224, 2) in
         let jlen = buf_u64(jd, 515288) in
         // Open temp file: O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW = 1|64|128|131072 = 131265, mode 0600 = 384
-        let fd = fx_evj_open_rw(jd + 754752, 131265, 384) in
+        let fd = fx_evj_open_rw(jd + 754752, 655553, 384) in
         fd < 0 ? (
           let _cd = fx_close(dfd) in _cd != 999999999 ? 0 : 0
         ) : (
@@ -6335,7 +6335,7 @@ fn rvc_persist_buf_atomic(b:int, jlen:int) -> int =
     (mk != 0 && mk != (0 - 17)) ? 0 : (
       let dfd = fx_open_dir(b + 757504) in
       dfd < 0 ? 0 : (
-        let fd = fx_evj_open_rw(b + 758528, 131265, 384) in
+        let fd = fx_evj_open_rw(b + 758528, 655553, 384) in
         fd < 0 ? (
           let _cd = fx_close(dfd) in _cd != 999999999 ? 0 : 0
         ) : (

@@ -30,7 +30,7 @@
 /// Salt tag for bridge telemetry ingest prototype (136380).
 fn bt_salt() -> int = 136380;
 /// Linux openat flags: O_WRONLY|O_CREAT|O_APPEND|O_NOFOLLOW (132161).
-fn bt_o_append_nofollow() -> int = 1 | 64 | 1024 | 131072; // 132161
+fn bt_o_append_nofollow() -> int = 1 | 64 | 1024 | 131072 | 524288; // 656449
 /// Restrictive log file creation mode 0600 (384).
 fn bt_mode_0600() -> int = 384;
 

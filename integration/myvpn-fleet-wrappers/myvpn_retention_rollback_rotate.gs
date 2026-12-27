@@ -140,7 +140,7 @@ effect(mmap) fn rr_join(dir:int, dlen:int, suf:int, slen:int) -> int =
 
 /// Low-level syscall helper for read reg.
 effect(openat, fstat, read, close, mmap) fn rr_read_reg(path:int, buf:int, maxn:int) -> int =
-  let fd = rr_openat(0 - 100, path, 131072, 0) in
+  let fd = rr_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   (let st = rr_mmap(256) in
    let r = sys_fstat(fd, st) in
@@ -152,7 +152,7 @@ effect(openat, fstat, read, close, mmap) fn rr_read_reg(path:int, buf:int, maxn:
 
 /// Low-level syscall helper for write atomic.
 effect(openat, write, fsync, close, mmap) fn rr_write_atomic(tmp:int, buf:int, n:int) -> int =
-  let fd = rr_openat(0 - 100, tmp, 131649, 420) in
+  let fd = rr_openat(0 - 100, tmp, 655937, 420) in
   fd < 0 ? (0 - 1) :
   (let w = sys_write(fd, buf, n) in
    let fs = w == n ? rr_fsync(fd) : (0 - 1) in
@@ -518,7 +518,7 @@ effect(mmap) fn mr_copy_low(dst:int, doff:int, src:int, soff:int, n:int, lc:int)
   let _1 = iterate(mr_cp_low_step, n, lc) in doff + n;
 /// Low-level syscall helper for mr read file.
 effect(openat, fstat, read, close, mmap) fn mr_read_file(path:int, buf:int, maxn:int) -> int =
-  let fd = rr_openat(0 - 100, path, 131072, 0) in fd < 0 ? (0 - 1) :
+  let fd = rr_openat(0 - 100, path, 655360, 0) in fd < 0 ? (0 - 1) :
   (let st = rr_mmap(256) in let r = sys_fstat(fd, st) in
    r != 0 ? (let _ = sys_close(fd) in 0 - 1) :
    (let mode = rr_u32(st, 24) in let sz = buf_u64(st, 48) in
@@ -845,7 +845,7 @@ effect(openat, fstat, read, close, mmap) fn mr_scan_batch_step(ctx:int, i:int) -
    (let _r = rr_w64(ctx, 8, n) in let _o = rr_w64(ctx, 16, 0) in iterate(mr_dent_step, 4096, ctx)));
 /// Helper function mr_scan_root_sidecars handling mr scan root sidecars.
 effect(openat, fstat, read, close, mmap) fn mr_scan_root_sidecars(root:int, rlen:int, pset:int, abiset:int) -> int =
-  let fd = rr_openat(0 - 100, root, 196608, 0) in fd < 0 ? 0 :
+  let fd = rr_openat(0 - 100, root, 720896, 0) in fd < 0 ? 0 :
   (let dbuf = rr_mmap(65536) in let cpfx = rr_mmap(64) in let _cp = ms_canary_pfx(cpfx) in
    let ejson = rr_mmap(16) in let _ej = ms_json_ext(ejson) in let ctx = rr_mmap(192) in
    let _ = (rr_w64(ctx, 0, dbuf) + rr_w64(ctx, 8, 0) + rr_w64(ctx, 16, 0) + rr_w64(ctx, 24, pset) +

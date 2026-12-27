@@ -211,7 +211,7 @@ effect(mmap, openat, write, fsync, rename, unlinkat, close)
 /// Atomically writes data_off[0..dlen) via tmp_off (O_NOFOLLOW) and renames to dst_off.
 fn evj_write_file_atomic(b:int, tmp_off:int, dst_off:int, data_off:int, dlen:int) -> int =
   // O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW = 1+64+512+131072 = 131649, mode 0600 = 384
-  let fd = fx_evj_open_rw(b + tmp_off, 131649, 384) in
+  let fd = fx_evj_open_rw(b + tmp_off, 655937, 384) in
   fd < 0 ? (0 - 1) : (
     let _u1 = buf_set_u64(b, 342104, fd) in
     let _u3 = buf_set_u64(b, 342032, data_off) in
