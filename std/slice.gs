@@ -1918,3 +1918,7 @@ fn bslice_is_ident_char(c:int) -> int = (bslice_is_alpha_us(c) == 1 || bslice_is
 
 /// [slice] Shared masked low-nibble lowercase hex digit helper.
 effect(mmap) fn bslice_hex_ch(n:int) -> int = let d = n & 15 in d < 10 ? (48 + d) : (87 + d);
+
+/// [slice] Scans NUL-terminated C string p advancing length accumulator.
+fn bslice_cstr_len_idx_step(acc:int, i:int, p:int) -> int =
+  acc < i ? acc : (buf_byte(p, i) == 0 ? i : i + 1);

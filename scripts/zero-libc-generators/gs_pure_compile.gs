@@ -22,13 +22,9 @@ fn pc_get_i32(b:int, off:int) -> int =
   buf_u64(b, off) & 4294967295;
 
 effect(mmap)
-/// Iteration step locating NUL terminator of a C string.
-fn pc_len_step(acc:int, i:int, p:int) -> int =
-  acc < i ? acc : (buf_byte(p, i) == 0 ? i : i + 1);
-
 effect(mmap)
 /// Return length of a NUL-terminated C string up to 512 bytes.
-fn pc_cstr_len(p:int) -> int = iterate(pc_len_step, 512, 0, p);
+fn pc_cstr_len(p:int) -> int = iterate(bslice_cstr_len_idx_step, 512, 0, p);
 
 effect(mmap)
 /// Iteration step comparing one byte pair across two buffers.

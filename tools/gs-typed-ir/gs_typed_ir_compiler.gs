@@ -337,8 +337,6 @@ fn kw_v128_add_i32x4() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv
 fn kw_v128_add_f32x4() -> int = w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(w28_tirc_fnv_step(h6(118, 49, 50, 56, 95, 97), 100), 100), 95), 102), 51), 50), 120), 52);
 
 // === Character classification ===
-/// Check whether a byte is ASCII whitespace.
-fn w28_tirc_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 /// Check whether a byte can start an identifier.
 fn w28_tirc_is_id0(c:int) -> int = ((c >= 97 && c <= 122) || (c >= 65 && c <= 90) || c == 95) ? 1 : 0;
 /// Check whether a byte is valid inside an identifier.
@@ -354,7 +352,7 @@ effect(mmap) fn w28_tirc_skip_line_s(pos:int, _i:int, m:int) -> int =
 effect(mmap) fn w28_tirc_skip_ws_s(pos:int, _i:int, m:int) -> int =
   let n = w28_tirc_st_g(m, 0) in
   (pos >= n) ? pos :
-  (w28_tirc_is_ws(w28_tirc_ub(m, pos)) != 0) ? (pos + 1) :
+  (bslice_is_ws(w28_tirc_ub(m, pos)) != 0) ? (pos + 1) :
   ((pos + 1 < n && w28_tirc_ub(m, pos) == 47 && w28_tirc_ub(m, pos + 1) == 47) ? iterate(w28_tirc_skip_line_s, 1024, pos + 2, m) : pos);
 
 /// Skip whitespace and line comments in the source cursor.

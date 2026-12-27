@@ -211,8 +211,6 @@ let p = buf_u64(cfg, 0) in
 let start = buf_u64(cfg, 8) in
 buf_byte(p, start + i) == 46 ? (start + i) : (0 - 1)
 );
-/// Returns 1 if ASCII byte `c` is JSON whitespace (` `, `\t`, `\n`, `\r`).
-fn gh_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 /// Returns current Unix epoch seconds from `CLOCK_REALTIME`, or -1 on error.
 effect(clock_gettime, mmap) fn gh_now_epoch(ts:int) -> int =
 let _z = buf_set_u64(ts, 0, 0) + buf_set_u64(ts, 8, 0) in
@@ -254,7 +252,7 @@ out_len + (_s & 0)
 effect(mmap) fn gh_json_skip_ws_s(pos:int, i:int, jcfg:int) -> int =
 let js = buf_u64(jcfg, 0) in
 let jlen = buf_u64(jcfg, 8) in
-pos >= jlen ? pos : (gh_is_ws(gh_ub(js, pos)) == 1 ? (pos + 1 + (i & 0)) : pos);
+pos >= jlen ? pos : (bslice_is_ws(gh_ub(js, pos)) == 1 ? (pos + 1 + (i & 0)) : pos);
 /// Iteration step parsing a non-negative JSON integer value starting at `pos`.
 effect(mmap) fn gh_json_num_s(acc:int, i:int, jcfg:int) -> int =
 let stop = acc & 1 in
@@ -299,7 +297,7 @@ in_str == 1 ? (
           let p2 = (nres >> 1) & 65535 in
           let nval = nres >> 17 in
           let end_ch = p2 < jlen ? gh_ub(js, p2) : 0 in
-          let end_ok = (end_ch == 44 || end_ch == 125 || gh_is_ws(end_ch) == 1) ? 1 : 0 in
+          let end_ok = (end_ch == 44 || end_ch == 125 || bslice_is_ws(end_ch) == 1) ? 1 : 0 in
           (end_ok == 0 || st == 0) ? (buf_set_u64(jctx, 64, (0 - 2)) & 0) : (
             (buf_set_u64(jctx, 64, 0) + buf_set_u64(jctx, 72, nval) + buf_set_u64(jctx, 80, p2)) & 0
           )

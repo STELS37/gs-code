@@ -25,13 +25,9 @@ fn sm_get_u32(b:int, off:int) -> int = s256_get_u32(b, off);
 effect(mmap)
 
 effect(mmap)
-/// Iteration step locating NUL terminator of a C string.
-fn sm_len_step(acc:int, i:int, p:int) -> int =
-  acc < i ? acc : (buf_byte(p, i) == 0 ? i : i + 1);
-
 effect(mmap)
 /// Return length of a NUL-terminated C string up to 512 bytes.
-fn sm_cstr_len(p:int) -> int = iterate(sm_len_step, 512, 0, p);
+fn sm_cstr_len(p:int) -> int = iterate(bslice_cstr_len_idx_step, 512, 0, p);
 
 effect(mmap)
 /// Iteration step copying one byte from src to dst.

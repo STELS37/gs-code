@@ -230,8 +230,6 @@ fn emit_b6(b:int, v0:int, v1:int, v2:int, v3:int, v4:int, v5:int) -> int =
   sq(b, bslice_put_u32_le(b, o, w) + sb(b, o + 4, v4) + sb(b, o + 5, v5) + buf_set_u64(b, 128, pos + 6));
 
 effect(mmap)
-/// Returns 1 if byte c is ASCII whitespace, else 0.
-fn is_space(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 effect(mmap)
 /// Returns 1 if byte c is an ASCII decimal digit ('0'..'9').
 effect(mmap)
@@ -254,7 +252,7 @@ fn w22_gs_o32_backend_3631be_skip_ws_step(b:int, i:int) -> int =
     buf_u64(b, 224) == 1 ? (
       sq(b, buf_set_u64(b, 64, p + 1) + (c == 10 ? buf_set_u64(b, 224, 0) : 0))
     ) : (
-      is_space(c) == 1 ? (b_wr64(b, 64, p + 1)) : (
+      bslice_is_ws(c) == 1 ? (b_wr64(b, 64, p + 1)) : (
         (c == 47 && p + 1 < lim && buf_byte(b, 2621440 + p + 1) == 47) ? (
           sq(b, buf_set_u64(b, 64, p + 2) + buf_set_u64(b, 224, 1))
         ) : b
@@ -829,7 +827,7 @@ fn parse_fns_step(b:int, i:int) -> int =
       (p1e + 2 < lim &&
        buf_byte(b, 2621440 + p1e) == 102 &&
        buf_byte(b, 2621440 + p1e + 1) == 110 &&
-       is_space(buf_byte(b, 2621440 + p1e + 2)) == 1) ? (
+       bslice_is_ws(buf_byte(b, 2621440 + p1e + 2)) == 1) ? (
         let p2 = w22_gs_o32_backend_3631be_skip_ws(b, p1e + 2, lim) in
         let e_nm = scan_ident_end(b, p2, lim) in
         let nlen = e_nm - p2 in

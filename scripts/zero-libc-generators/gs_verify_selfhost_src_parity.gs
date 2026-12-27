@@ -60,13 +60,9 @@ fn w22_gs_verify_selfhost_src_parity_de180f_do_sha256_cli(path:int, b:int) -> in
 
 
 effect(mmap)
-/// Iteration step locating the NUL terminator of a C string.
-fn sp_len_step(acc:int, i:int, p:int) -> int =
-  acc < i ? acc : (buf_byte(p, i) == 0 ? i : i + 1);
-
 effect(mmap)
 /// Return length of a NUL-terminated string up to 512 bytes.
-fn sp_cstr_len(p:int) -> int = iterate(sp_len_step, 512, 0, p);
+fn sp_cstr_len(p:int) -> int = iterate(bslice_cstr_len_idx_step, 512, 0, p);
 
 effect(mmap)
 /// Iteration step stripping trailing slash characters from a path.
