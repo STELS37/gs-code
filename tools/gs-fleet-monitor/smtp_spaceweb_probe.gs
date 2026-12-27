@@ -29,6 +29,7 @@ fn eval_mail_probe(port:int, banner:int, send_rc:int, verify_rc:int, routing_rc:
 
 // Pure arena helpers
 import "std/arena.gs"
+import "std/slice.gs"
 
 effect(mmap) fn bp_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 effect(mmap) fn bp_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
@@ -36,25 +37,13 @@ effect(mmap) fn bp_rd64(b:int, o:int) -> int = buf_u64(b, o);
 effect(mmap) fn bp_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 effect(mmap)
-fn bp_cstr_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (bp_ub(p, i) == 0 ? i : (0 - 1));
+/// Return NUL-terminated length capped at cap via std/slice.gs:bslice_cstr_len.
+fn bp_cstr_len(p:int, cap:int) -> int = bslice_cstr_len(p, cap);
 
 effect(mmap)
-fn bp_cstr_len(p:int, cap:int) -> int =
-  let r = iterate(bp_cstr_step, cap, 0 - 1, p) in
-  r < 0 ? cap : r;
-
-effect(mmap)
-fn bp_streq_step(acc:int, i:int, cfg:int) -> int =
-  acc == 0 ? 0 : (
-    let a = bp_rd64(cfg, 0) in
-    let b = bp_rd64(cfg, 8) in
-    bp_ub(a, i) == bp_ub(b, i) ? 1 : 0);
-
-effect(mmap)
+/// Compare n bytes of a and b via std/slice.gs:bslice_cmp_n (returns 1 if equal).
 fn bp_streq_n(a:int, b:int, n:int, sc:int) -> int =
-  let z = bp_wr64(sc, 0, a) + bp_wr64(sc, 8, b) in
-  iterate(bp_streq_step, n, 1, sc) + (z & 0);
+  n <= 0 ? 1 : (bslice_cmp_n(a, 0, b, 0, n) == 0 ? 1 : 0);
 
 // Full \0-terminated exact CLI flag comparison (fail-closed against prefix/truncation spoofing)
 effect(mmap)
@@ -62,15 +51,9 @@ fn bp_streq_cstr(a:int, b:int, n:int, sc:int) -> int =
   (bp_ub(a, n) != 0 || bp_ub(b, n) != 0) ? 0 : bp_streq_n(a, b, n, sc);
 
 effect(mmap)
-fn bp_copy_step(acc:int, i:int, cfg:int) -> int =
-  let dst = bp_rd64(cfg, 0) in
-  let src = bp_rd64(cfg, 8) in
-  acc + (bp_sb(dst, i, bp_ub(src, i)) & 0);
-
-effect(mmap)
+/// Copy n bytes from src to dst via std/slice.gs:bslice_copy_n.
 fn bp_copy(dst:int, src:int, n:int, sc:int) -> int =
-  let z = bp_wr64(sc, 0, dst) + bp_wr64(sc, 8, src) in
-  iterate(bp_copy_step, n, 0, sc) + (z & 0);
+  n <= 0 ? 0 : (bslice_copy_n(dst, 0, src, 0, n) & 0);
 
 effect(mmap)
 /// Parses a strict unsigned decimal integer in [min_v..max_v] via std/arena.gs:k_parse_i64 (fail-closed on leading 0, '-', or non-digit).
