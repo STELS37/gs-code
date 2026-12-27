@@ -10,7 +10,8 @@ import "std/slice.gs"
 //   gs_hygiene audit-tree <max_elf> <max_py> <max_c> <max_mjs>   (reads newline-delimited repo paths from stdin)
 // Enforces zero-clutter canon: elf_outside_bootstrap==0, junk==0, budgets for elf/py/c/mjs, and /tmp/gs-* ceiling.
 
-fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (bslice_put_u64_le(st, slot * 8, v) & 0));
+/// Writes a 64-bit little-endian slot value into state buffer st and returns st.
+fn w34_rob_sset(st:int, slot:int, v:int) -> int = (st + (buf_set_u64(st, slot * 8, v) & 0));
 
 // Slots:
 // 0: out_pos, 1: rev_cnt, 2: fd, 3: done, 4: total_entries, 5: gs_tmp_cnt
