@@ -1012,10 +1012,10 @@ fn init_cn_0(b:int) -> int =
   let _u16 = buf_set_u64(b, 700120, 3539896519596011552) in
   let _u17 = buf_set_u64(b, 700128, 2319389263590404914) in
   let _u18 = buf_set_u64(b, 700136, 58) in
-  let _u19 = buf_set_u64(b, 700144, 6860168010132645223) in
-  let _u20 = buf_set_u64(b, 700152, 3539877927940810092) in
-  let _u21 = buf_set_u64(b, 700160, 45295651206965) in
-  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
+  let _u19 = buf_set_u64(b, 700144, 2897000338045695330) in
+  let _u20 = buf_set_u64(b, 700152, 3690476904762849387) in
+  let _u21 = buf_set_u64(b, 700160, 2699831) in
+  _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21;
 
 effect(mmap)
 /// Initializes cn 1.
@@ -1035,12 +1035,12 @@ fn init_cn_1(b:int) -> int =
   let _u13 = buf_set_u64(b, 700264, 2340882384030809405) in
   let _u14 = buf_set_u64(b, 700272, 8026668457655235433) in
   let _u15 = buf_set_u64(b, 700280, 2317437497794961524) in
-  let _u16 = buf_set_u64(b, 700288, 7070715324898353215) in
-  let _u17 = buf_set_u64(b, 700296, 8462368588893351027) in
-  let _u18 = buf_set_u64(b, 700304, 7308320973172072308) in
-  let _u19 = buf_set_u64(b, 700312, 3184179250721026655) in
-  let _u20 = buf_set_u64(b, 700320, 3184668566745592096) in
-  let _u21 = buf_set_u64(b, 700328, 0) in
+  let _u16 = buf_set_u64(b, 700288, 7793514589188137023) in
+  let _u17 = buf_set_u64(b, 700296, 3492386902389060709) in
+  let _u18 = buf_set_u64(b, 700304, 8313476091492711712) in
+  let _u19 = buf_set_u64(b, 700312, 7072960623287432293) in
+  let _u20 = buf_set_u64(b, 700320, 3618413843651305516) in
+  let _u21 = buf_set_u64(b, 700328, 44) in
   let _u22 = buf_set_u64(b, 700336, 2319389250709382756) in
   let _u23 = buf_set_u64(b, 700344, 3539878923383349311) in
   let _u24 = buf_set_u64(b, 700352, 3809321) in
@@ -1052,7 +1052,7 @@ fn init_cn_1(b:int) -> int =
   let _u30 = buf_set_u64(b, 700400, 4548698541580171577) in
   let _u31 = buf_set_u64(b, 700408, 2317437497742733600) in
   let _u32 = buf_set_u64(b, 700416, 58) in
-  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
+  _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32;
 
 effect(mmap)
 /// Initializes cn 2.
@@ -1254,7 +1254,7 @@ fn scan_src_mask(b:int, path_off:int) -> int =
     let cl = sys_close(fd + (sz & 0)) in
     let b1 = b + (cl & 0) in
 
-    (buf_contains_big(b1, 131072, sz, 700000, 27) << 0) | (buf_contains_big(b1, 131072, sz, 700032, 37) << 1) | (buf_contains_big(b1, 131072, sz, 700072, 13) << 2) | (buf_contains_big(b1, 131072, sz, 700088, 49) << 3) | (buf_contains_big(b1, 131072, sz, 700144, 22) << 4) | (buf_contains_big(b1, 131072, sz, 700168, 12) << 5) | (buf_contains_big(b1, 131072, sz, 700184, 69) << 6) | (buf_contains_big(b1, 131072, sz, 700256, 72) << 7) | (buf_contains_big(b1, 131072, sz, 700336, 19) << 8) | (buf_contains_big(b1, 131072, sz, 702000, 72) << 9) | (buf_contains_big(b1, 131072, sz, 700424, 37) << 10) | (buf_contains_big(b1, 131072, sz, 702080, 70) << 11) | (buf_contains_big(b1, 131072, sz, 700520, 71) << 12) | (buf_contains_big(b1, 131072, sz, 700592, 74) << 13) | (buf_contains_big(b1, 131072, sz, 700672, 57) << 14) | (buf_contains_big(b1, 131072, sz, 700736, 84) << 15) | (buf_contains_big(b1, 131072, sz, 700824, 93) << 16) | (buf_contains_big(b1, 131072, sz, 700920, 78) << 17) | (buf_contains_big(b1, 131072, sz, 701000, 40) << 18) | (buf_contains_big(b1, 131072, sz, 701040, 66) << 19)
+    (buf_contains_big(b1, 131072, sz, 700000, 27) << 0) | (buf_contains_big(b1, 131072, sz, 700032, 37) << 1) | (buf_contains_big(b1, 131072, sz, 700072, 13) << 2) | (buf_contains_big(b1, 131072, sz, 700088, 49) << 3) | (buf_contains_big(b1, 131072, sz, 700144, 19) << 4) | (buf_contains_big(b1, 131072, sz, 700168, 12) << 5) | (buf_contains_big(b1, 131072, sz, 700184, 69) << 6) | (buf_contains_big(b1, 131072, sz, 700256, 73) << 7) | (buf_contains_big(b1, 131072, sz, 700336, 19) << 8) | (buf_contains_big(b1, 131072, sz, 702000, 57) << 9) | (buf_contains_big(b1, 131072, sz, 700424, 37) << 10) | (buf_contains_big(b1, 131072, sz, 702080, 55) << 11) | (buf_contains_big(b1, 131072, sz, 700520, 71) << 12) | (buf_contains_big(b1, 131072, sz, 700592, 74) << 13) | (buf_contains_big(b1, 131072, sz, 700672, 57) << 14) | (buf_contains_big(b1, 131072, sz, 700736, 84) << 15) | (buf_contains_big(b1, 131072, sz, 700824, 93) << 16) | (buf_contains_big(b1, 131072, sz, 700920, 78) << 17) | (buf_contains_big(b1, 131072, sz, 701000, 40) << 18) | (buf_contains_big(b1, 131072, sz, 701040, 66) << 19)
   );
 
 effect(mmap, openat, read, close)
@@ -1262,24 +1262,21 @@ effect(mmap)
 /// Initializes cn v3 dedup.
 fn init_cn_v3_dedup(b:int) -> int =
   let _u1 = buf_set_u64(b, 702000, 2323049405783437921) in
-  let _u2 = buf_set_u64(b, 702008, 3473250751856189492) in
-  let _u3 = buf_set_u64(b, 702016, 8245940694379360351) in
-  let _u4 = buf_set_u64(b, 702024, 6878251656395644779) in
-  let _u5 = buf_set_u64(b, 702032, 3618414839868827749) in
-  let _u6 = buf_set_u64(b, 702040, 2969901991082342448) in
-  let _u7 = buf_set_u64(b, 702048, 4123389851351195936) in
-  let _u8 = buf_set_u64(b, 702056, 2323611362891741497) in
-  let _u9 = buf_set_u64(b, 702064, 4188392944425377841) in
-  let _u10 = buf_set_u64(b, 702080, 2320233680416567920) in
-  let _u11 = buf_set_u64(b, 702088, 8097243652636024895) in
-  let _u12 = buf_set_u64(b, 702096, 6875715079180871531) in
-  let _u13 = buf_set_u64(b, 702104, 2910837687956037428) in
-  let _u14 = buf_set_u64(b, 702112, 3472328296260185186) in
-  let _u15 = buf_set_u64(b, 702120, 2386953123942902832) in
-  let _u16 = buf_set_u64(b, 702128, 4123389851770363965) in
-  let _u17 = buf_set_u64(b, 702136, 2319670738568165689) in
-  let _u18 = buf_set_u64(b, 702144, 63909804449850) in
-  b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b + b;
+  let _u2 = buf_set_u64(b, 702008, 8391736798316798004) in
+  let _u3 = buf_set_u64(b, 702016, 3976995320942323039) in
+  let _u4 = buf_set_u64(b, 702024, 3978402694988050482) in
+  let _u5 = buf_set_u64(b, 702032, 4123389744461717545) in
+  let _u6 = buf_set_u64(b, 702040, 4548698541580171577) in
+  let _u7 = buf_set_u64(b, 702048, 2317437497742733600) in
+  let _u8 = buf_set_u64(b, 702056, 58) in
+  let _u9 = buf_set_u64(b, 702080, 2320233680416567920) in
+  let _u10 = buf_set_u64(b, 702088, 7304685168359907391) in
+  let _u11 = buf_set_u64(b, 702096, 3472328304548930088) in
+  let _u12 = buf_set_u64(b, 702104, 2317445296967921712) in
+  let _u13 = buf_set_u64(b, 702112, 4123389851768732961) in
+  let _u14 = buf_set_u64(b, 702120, 3539898714744764729) in
+  let _u15 = buf_set_u64(b, 702128, 16360909939161632) in
+  _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15;
 
 /// Validates source contracts.
 fn check_source_contracts(b:int) -> int =
