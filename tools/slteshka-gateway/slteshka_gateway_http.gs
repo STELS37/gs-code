@@ -1063,6 +1063,7 @@ effect(mmap) fn gh_ep_find_free_s(acc:int, i:int, mem:int) -> int =
 acc >= 0 ? acc : (
 buf_u64(gh_ep_slot_base(mem, i) + 32768, 0) == 0 ? i : (0 - 1)
 );
+/// Scans all 64 epoll connection slots via `gh_ep_find_free_s` and returns the first free slot index (0..63), or -1 if all are busy.
 effect(mmap) fn gh_ep_find_free(mem:int) -> int =
 iterate(gh_ep_find_free_s, 64, 0 - 1, mem);
 
@@ -1085,6 +1086,7 @@ let n = buf_u64(hcfg, 8) in
 (i + 3 < n && buf_byte(buf, i) == 13 && buf_byte(buf, i + 1) == 10 && buf_byte(buf, i + 2) == 13 && buf_byte(buf, i + 3) == 10) ? (i + 4) :
 (i + 1 < n && buf_byte(buf, i) == 10 && buf_byte(buf, i + 1) == 10) ? (i + 2) : 0
 );
+/// Scans `buf[0..n]` using scratch `hcfg` and returns the byte offset right after `\r\n\r\n` or `\n\n`, or 0 if incomplete.
 effect(mmap) fn gh_hdr_end(buf:int, n:int, hcfg:int) -> int =
 n < 4 ? 0 : (
 let _u = buf_set_u64(hcfg, 0, buf) + buf_set_u64(hcfg, 8, n) in

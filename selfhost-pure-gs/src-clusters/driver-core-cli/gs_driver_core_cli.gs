@@ -2230,23 +2230,41 @@ effect(mmap) fn lit_dg_got(b:int) -> int = 5 + ((wr_u64_le(b, 0, 263946463008)) 
 effect(mmap) fn lit_dg_exp(b:int) -> int = 10 + ((wr_u64_le(b, 0, 7310577382458942778) + wr_u64_le(b, 8, 15716)) & 0);
 /// Writes literal 'E_EFFECT_VIOLATION' (18 bytes) into buffer b.
 effect(mmap) fn lit_dg_eff(b:int) -> int = 18 + ((wr_u64_le(b, 0, 6071772890754539333) + wr_u64_le(b, 8, 5283920058815960671) + wr_u64_le(b, 16, 20047)) & 0);
+/// Writes literal "E_S2_STR_LIT_ARG" (16 bytes) into buffer b.
 effect(mmap) fn lit_dg_str_lit_arg(b:int) -> int = 16 + ((wr_u64_le(b, 0, 5932458277485109061) + wr_u64_le(b, 8, 5139242002474945631)) & 0);
+/// Writes literal "GS_ERR|" (7 bytes) into buffer b.
 effect(mmap) fn lit_gserr_pfx(b:int) -> int = 7 + ((wr_u64_le(b, 0, 34993410416792391)) & 0);
+/// Writes literal "E_CLI_NO_EFFECT" (15 bytes) into buffer b.
 effect(mmap) fn lit_gserr_clinoeff(b:int) -> int = 15 + ((wr_u64_le(b, 0, 5714609745596473157) + wr_u64_le(b, 8, 23717862854509919)) & 0);
+/// Writes literal "E_MISSING_DEP" (13 bytes) into buffer b.
 effect(mmap) fn lit_gserr_mdep(b:int) -> int = 13 + ((wr_u64_le(b, 0, 5641131625435455301) + wr_u64_le(b, 8, 344759492423)) & 0);
+/// Writes literal "E_S1_PARSE" (10 bytes) into buffer b.
 effect(mmap) fn lit_gserr_s1(b:int) -> int = 10 + ((wr_u64_le(b, 0, 5927106954375946053) + wr_u64_le(b, 8, 17747)) & 0);
+/// Writes literal "E_S2_RESOLVE" (12 bytes) into buffer b.
 effect(mmap) fn lit_gserr_s2(b:int) -> int = 12 + ((wr_u64_le(b, 0, 6000292647360749381) + wr_u64_le(b, 8, 1163283535)) & 0);
+/// Writes literal "E_S3_PROJECT" (12 bytes) into buffer b.
 effect(mmap) fn lit_gserr_s3(b:int) -> int = 12 + ((wr_u64_le(b, 0, 5715719246899797829) + wr_u64_le(b, 8, 1413694794)) & 0);
+/// Writes literal "E_S4_EMIT" (9 bytes) into buffer b.
 effect(mmap) fn lit_gserr_s4(b:int) -> int = 9 + ((wr_u64_le(b, 0, 5281954213177548613) + wr_u64_le(b, 8, 84)) & 0);
+/// Writes literal "E_S5_LINK" (9 bytes) into buffer b.
 effect(mmap) fn lit_gserr_s5(b:int) -> int = 9 + ((wr_u64_le(b, 0, 5641123980058517317) + wr_u64_le(b, 8, 75)) & 0);
+/// Writes literal ":0:0|" (5 bytes) into buffer b.
 effect(mmap) fn lit_gserr_loc0(b:int) -> int = 5 + ((wr_u64_le(b, 0, 533385064506)) & 0);
+/// Writes literal " rc1=" (5 bytes) into buffer b.
 effect(mmap) fn lit_gserr_rc1(b:int) -> int = 5 + ((wr_u64_le(b, 0, 262821605920)) & 0);
+/// Writes literal "add_effect_or_drop_cli_flag" (27 bytes) into buffer b.
 effect(mmap) fn lit_gserr_hclinoeff(b:int) -> int = 27 + ((wr_u64_le(b, 0, 7306640031033353313) + wr_u64_le(b, 8, 8242818163094287459) + wr_u64_le(b, 16, 7376730628900745327) + wr_u64_le(b, 24, 6775148)) & 0);
+/// Writes literal "check_dep_path_and_permissions" (30 bytes) into buffer b.
 effect(mmap) fn lit_gserr_hmdep(b:int) -> int = 30 + ((wr_u64_le(b, 0, 7306069410335516771) + wr_u64_le(b, 8, 7016441593526771568) + wr_u64_le(b, 16, 7596853926446457966) + wr_u64_le(b, 24, 126918152778611)) & 0);
+/// Writes literal "check_syntax_or_type_or_effect_annotation" (41 bytes) into buffer b.
 effect(mmap) fn lit_gserr_hs1(b:int) -> int = 41 + ((wr_u64_le(b, 0, 8751443415744735331) + wr_u64_le(b, 8, 6877682036780397678) + wr_u64_le(b, 16, 6877682036462614900) + wr_u64_le(b, 24, 7016454714718316133) + wr_u64_le(b, 32, 8028075772678729326) + wr_u64_le(b, 40, 110)) & 0);
+/// Writes literal "check_import_or_symbol_resolution" (33 bytes) into buffer b.
 effect(mmap) fn lit_gserr_hs2(b:int) -> int = 33 + ((wr_u64_le(b, 0, 7883937537522493539) + wr_u64_le(b, 8, 6877682036714401648) + wr_u64_le(b, 16, 8241425068759808371) + wr_u64_le(b, 24, 8028075858443858789) + wr_u64_le(b, 32, 110)) & 0);
+/// Writes literal "check_record_projection_or_lower_limits" (39 bytes) into buffer b.
 effect(mmap) fn lit_gserr_hs3(b:int) -> int = 39 + ((wr_u64_le(b, 0, 7310010060009465955) + wr_u64_le(b, 8, 8030604640564440931) + wr_u64_le(b, 16, 6876556179756246378) + wr_u64_le(b, 24, 8243126013414830703) + wr_u64_le(b, 32, 32497618477739103)) & 0);
+/// Writes literal "check_s4_emitter_constraints_or_opcode" (38 bytes) into buffer b.
 effect(mmap) fn lit_gserr_hs4(b:int) -> int = 38 + ((wr_u64_le(b, 0, 3779469427127707747) + wr_u64_le(b, 8, 8243122736305366367) + wr_u64_le(b, 16, 7021802808146879327) + wr_u64_le(b, 24, 6877682036697755241) + wr_u64_le(b, 32, 111482039922799)) & 0);
+/// Writes literal "check_elf64_link_constraints" (28 bytes) into buffer b.
 effect(mmap) fn lit_gserr_hs5(b:int) -> int = 28 + ((wr_u64_le(b, 0, 7810754043577722979) + wr_u64_le(b, 8, 7741240723671103078) + wr_u64_le(b, 16, 7021802808146879327) + wr_u64_le(b, 24, 1937010281)) & 0);
 
 /// Writes literal "ERR[activate]: cas_sha256 and evidence_sha256 must be 64 lowercase he..." (77 bytes) into buffer b.
