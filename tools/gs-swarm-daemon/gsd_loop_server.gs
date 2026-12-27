@@ -1437,7 +1437,7 @@ effect(mmap, net_tcp, read, write, close, fs_rw) fn ge_unix_open_listen(mem:int,
       br != 0 ? (let _cl = sys_close(ufd) in (0 - 92) + (_cl & 0)) :
       (let cm = sys_chmod(upath, umode) in
        cm != 0 ? (let _cl = sys_close(ufd) in let _ul = sys_unlinkat(0 - 100, upath, 0) in (0 - 92) + ((_cl + _ul) & 0)) :
-       (let lr = sys_listen(ufd, 8) in
+       (let lr = sys_listen(ufd, 1024) in
         lr != 0 ? (let _cl = sys_close(ufd) in let _ul = sys_unlinkat(0 - 100, upath, 0) in (0 - 92) + ((_cl + _ul) & 0)) :
         ufd))))));
 
@@ -2335,7 +2335,12 @@ effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_dispatch_un
      (let req_f = mem + 118700 in
       let _c0 = ge_put_u64_le(mem, 121608, req_f) in let _c1 = ge_put_u64_le(mem, 121616, req_u) in let _cp = iterate(gsa_copy_req_step, u_n, 0, mem + 121608 + ((_c0 + _c1) & 0)) in
       let r2 = ge_s02_read_exact_timed(afd, req_f + u_n, 40 - u_n, 500, mem + 78600 + (_cp & 0)) in let _ch = r2 == (40 - u_n) ? gsc_handle_cas(mem, afd, req_f) : 0 in
-      let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) : 0))));
+      let _ca = sys_close(afd) in 1 + ((_ch + _ca) & 0)) :
+   ((u_n <= 0) ? (let _ca = sys_close(afd) in 1 + (_ca & 0)) :
+    (let b0 = buf_byte(req_u, 0) & 255 in
+     (b0 < 71 || b0 > 74) ?
+       (let _ew = sys_write(afd, "ERR bad_cmd\n", 12) in let _ca = sys_close(afd) in 1 + ((_ew + _ca) & 0)) :
+       0))))));
 
 /// Loop server engine helper: mesh d step.
 effect(mmap, net_tcp, read, write, close, fs_rw, fs_ro) fn ge_mesh_d_step(done:int, i:int, dctx:int) -> int =
