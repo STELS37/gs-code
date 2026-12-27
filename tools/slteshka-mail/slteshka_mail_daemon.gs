@@ -540,7 +540,7 @@ effect(mmap) fn md_parse_arg(p:int) -> int =
 
 /// Returns 1 if CLI argument string equals `--selftest`.
 effect(mmap) fn md_is_selftest(p:int) -> int =
-  (buf_u64(p, 0) == 7310580710873705773 && md_ub(p, 0 + 8) == 115 && md_ub(p, 0 + 9) == 116) && md_ub(p, 10) == 0 ? 1 : 0;
+  (buf_u64(p, 0) == 7310580710873705773 && (buf_u64(p, 8) & 16777215) == 29811) ? 1 : 0;
 
 /// Allocates daemon memory, handles `--selftest`, or starts the HTTP server on `<port> <max_req>`.
 effect(net_tcp, openat, read, write, close, mmap, exit_group, proc)

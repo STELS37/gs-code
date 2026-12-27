@@ -607,20 +607,11 @@ effect(openat, read, close, mmap) fn mp_read_file_nofollow(path:int, dst:int, ma
 
 /// Returns nonzero when env key name p equals CREDENTIALS_DIRECTORY.
 effect(mmap) fn mp_is_cred_dir(p:int) -> int =
-  (mp_ub(p, 0) == 67 && mp_ub(p, 1) == 82 && mp_ub(p, 2) == 69 && mp_ub(p, 3) == 68 &&
-   mp_ub(p, 4) == 69 && mp_ub(p, 5) == 78 && mp_ub(p, 6) == 84 && mp_ub(p, 7) == 73 &&
-   mp_ub(p, 8) == 65 && mp_ub(p, 9) == 76 && mp_ub(p, 10) == 83 && mp_ub(p, 11) == 95 &&
-   mp_ub(p, 12) == 68 && mp_ub(p, 13) == 73 && mp_ub(p, 14) == 82 && mp_ub(p, 15) == 69 &&
-   mp_ub(p, 16) == 67 && mp_ub(p, 17) == 84 && mp_ub(p, 18) == 79 && mp_ub(p, 19) == 82 &&
-   mp_ub(p, 20) == 89 && mp_ub(p, 21) == 61) ? 1 : 0;
+  (buf_u64(p, 0) == 5283934322217538115 && buf_u64(p, 8) == 4995135494713199681 && (buf_u64(p, 16) & 281474976710655) == 67453842314307) ? 1 : 0;
 
 /// Returns nonzero when line prefix p matches the gateway secret key name.
 effect(mmap) fn mp_is_gw_secret_key(p:int) -> int =
-  (mp_ub(p, 0) == 71 && mp_ub(p, 1) == 87 && mp_ub(p, 2) == 95 && mp_ub(p, 3) == 83 &&
-   mp_ub(p, 4) == 72 && mp_ub(p, 5) == 65 && mp_ub(p, 6) == 68 && mp_ub(p, 7) == 79 &&
-   mp_ub(p, 8) == 87 && mp_ub(p, 9) == 95 && mp_ub(p, 10) == 83 && mp_ub(p, 11) == 69 &&
-   mp_ub(p, 12) == 67 && mp_ub(p, 13) == 82 && mp_ub(p, 14) == 69 && mp_ub(p, 15) == 84 &&
-   mp_ub(p, 16) == 61) ? 1 : 0;
+  (buf_u64(p, 0) == 5711762006304839495 && buf_u64(p, 8) == 6072350121458360151 && mp_ub(p, 16) == 61) ? 1 : 0;
 
 /// Fold step that searches /proc/self/environ for CREDENTIALS_DIRECTORY.
 effect(mmap) fn mp_find_env_s(acc:int, i:int, ecfg:int) -> int =
@@ -753,26 +744,15 @@ effect(openat, read, close, mmap) fn mp_load_secret(mem:int) -> int =
 
 /// Returns nonzero when CLI argument p equals '--jwt-selftest'.
 effect(mmap) fn mp_is_jwt_selftest(p:int) -> int =
-  (mp_ub(p, 0) == 45 && mp_ub(p, 1) == 45 && mp_ub(p, 2) == 106 && mp_ub(p, 3) == 119 &&
-   mp_ub(p, 4) == 116 && mp_ub(p, 5) == 45 && mp_ub(p, 6) == 115 && mp_ub(p, 7) == 101 &&
-   mp_ub(p, 8) == 108 && mp_ub(p, 9) == 102 && mp_ub(p, 10) == 116 && mp_ub(p, 11) == 101 &&
-   mp_ub(p, 12) == 115 && mp_ub(p, 13) == 116 && mp_ub(p, 14) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7310236598395350317 && (buf_u64(p, 8) & 72057594037927935) == 128038972188268) ? 1 : 0;
 
 /// Returns nonzero when CLI argument p equals '--print-jwt-test'.
 effect(mmap) fn mp_is_print_jwt_test(p:int) -> int =
-  (mp_ub(p, 0) == 45 && mp_ub(p, 1) == 45 && mp_ub(p, 2) == 112 && mp_ub(p, 3) == 114 &&
-   mp_ub(p, 4) == 105 && mp_ub(p, 5) == 110 && mp_ub(p, 6) == 116 && mp_ub(p, 7) == 45 &&
-   mp_ub(p, 8) == 106 && mp_ub(p, 9) == 119 && mp_ub(p, 10) == 116 && mp_ub(p, 11) == 45 &&
-   mp_ub(p, 12) == 116 && mp_ub(p, 13) == 101 && mp_ub(p, 14) == 115 && mp_ub(p, 15) == 116 &&
-   mp_ub(p, 16) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3275364228175768877 && buf_u64(p, 8) == 8391162080374585194 && mp_ub(p, 16) == 0) ? 1 : 0;
 
 /// Returns nonzero when CLI argument p equals '--build-jwt'.
 effect(mmap) fn mp_is_build_jwt_run(p:int) -> int =
-  (mp_ub(p, 0) == 45 && mp_ub(p, 1) == 45 && mp_ub(p, 2) == 98 && mp_ub(p, 3) == 117 &&
-   mp_ub(p, 4) == 105 && mp_ub(p, 5) == 108 && mp_ub(p, 6) == 100 && mp_ub(p, 7) == 45 &&
-   mp_ub(p, 8) == 106 && mp_ub(p, 9) == 119 && mp_ub(p, 10) == 116 && mp_ub(p, 11) == 45 &&
-   mp_ub(p, 12) == 97 && mp_ub(p, 13) == 110 && mp_ub(p, 14) == 100 && mp_ub(p, 15) == 45 &&
-   mp_ub(p, 16) == 114 && mp_ub(p, 17) == 117 && mp_ub(p, 18) == 110 && mp_ub(p, 19) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 3270858429574556973 && buf_u64(p, 8) == 3270860593031313258 && (buf_u64(p, 16) & 4294967295) == 7239026) ? 1 : 0;
 
 /// Writes the 'abc' test fixture literal into buffer p.
 effect(mmap) fn mp_put_abc(p:int) -> int =

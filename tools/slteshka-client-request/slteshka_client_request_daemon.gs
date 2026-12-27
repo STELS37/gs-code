@@ -456,8 +456,7 @@ effect(mmap) fn cr_parse_arg(p:int) -> int =
   let n = iterate(cr_cstr_len_s, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(cr_parse_arg_s, n, 0, p);
 /// Checks whether argv contains the --selftest flag.
 effect(mmap) fn cr_is_selftest(p:int) -> int =
-  (cr_ub(p, 0) == 45 && cr_ub(p, 1) == 45 && cr_ub(p, 2) == 115 && cr_ub(p, 3) == 101 &&
-   cr_ub(p, 4) == 108 && cr_ub(p, 5) == 102 && cr_ub(p, 10) == 0) ? 1 : 0;
+  ((buf_u64(p, 0) & 281474976710655) == 112615744548141 && cr_ub(p, 10) == 0) ? 1 : 0;
 
 effect(net_tcp, read, write, close, mmap, proc, exit_group)
 /// Entry point dispatching --selftest or starting the client-request HTTP daemon.
