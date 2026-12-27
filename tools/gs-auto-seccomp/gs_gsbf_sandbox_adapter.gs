@@ -8,23 +8,33 @@ import "std/sha256_fast_stream.gs"
 //   mode=3: validate GSBF only (preflight) -> GSBF_VALID_OK
 // Fail-closed exit code 52 on empty/truncated/bad magic/bad arch/length mismatch/EOF.
 
+/// Reads an unsigned byte (0..255) from buffer b at offset o.
 effect(mmap) fn ga_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a masked byte v into buffer b at offset o.
 effect(mmap) fn ga_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Writes a 16-bit integer v in little-endian byte order to buffer b at offset o.
 effect(mmap) fn ga_p16(b:int, o:int, v:int) -> int =
   let v0 = ga_sb(b, o, v & 255) in
   let v1 = ga_sb(b, o + 1, (v >> 8) & 255) in o + 2 + ((v0 + v1) & 0);
+/// Writes a 32-bit integer v in little-endian byte order to buffer b at offset o.
 effect(mmap) fn ga_p32(b:int, o:int, v:int) -> int =
   let o1 = ga_p16(b, o, v & 65535) in ga_p16(b, o1, (v >> 16) & 65535);
+/// Writes a 64-bit integer v in little-endian byte order to buffer b at offset o.
 effect(mmap) fn ga_p64(b:int, o:int, v:int) -> int =
   let o1 = ga_p32(b, o, v & 4294967295) in ga_p32(b, o1, (v >> 32) & 4294967295);
+/// Reads a 32-bit little-endian integer from buffer b at offset o.
 effect(mmap) fn ga_g32(b:int, o:int) -> int =
   ga_ub(b, o) | (ga_ub(b, o + 1) << 8) | (ga_ub(b, o + 2) << 16) | (ga_ub(b, o + 3) << 24);
+/// Writes a zero byte at index i during ga_zero.
 effect(mmap) fn ga_zero_s(b:int, i:int, u:int) -> int = let vw = ga_sb(b, i, 0) in b + ((vw + u) & 0);
+/// Zero-fills n bytes in buffer b.
 effect(mmap) fn ga_zero(b:int, n:int) -> int = (n <= 0) ? 0 : (iterate(ga_zero_s, n, b, 0) & 0);
 
+/// Copies one byte from src to dst at index i.
 effect(mmap) fn ga_copy_s(dst:int, i:int, src:int) -> int =
   let vw = ga_sb(dst, 320 + i, ga_ub(src, 64 + i)) in dst + (vw & 0);
 
+/// Reads one chunk from stdin into buf during ga_read_all.
 effect(mmap, fs_ro) fn ga_read_step(got:int, i:int, buf:int) -> int =
   let rem = 8192 - got in
   (rem <= 0) ? got : (
@@ -32,9 +42,11 @@ effect(mmap, fs_ro) fn ga_read_step(got:int, i:int, buf:int) -> int =
     (n <= 0) ? got : (got + n + (i & 0))
   );
 
+/// Reads up to cap bytes from stdin into buf, accumulating total bytes read.
 effect(mmap, fs_ro) fn ga_read_all(buf:int, cap:int, got:int) -> int =
   iterate(ga_read_step, 16, got, buf) + (cap & 0);
 
+/// Validates the GSBF header, version, and BPF payload length in buf.
 effect(mmap) fn ga_validate_gsbf(buf:int, total:int) -> int =
   (total < 80 || total > 8192) ? 0 :
   (ga_ub(buf, 0) != 71 || ga_ub(buf, 1) != 83 || ga_ub(buf, 2) != 66 || ga_ub(buf, 3) != 70) ? 0 :
@@ -46,6 +58,7 @@ effect(mmap) fn ga_validate_gsbf(buf:int, total:int) -> int =
   (plen < 16 || (plen & 7) != 0 || nins * 8 != plen) ? 0 :
   (64 + plen != total) ? 0 : plen;
 
+/// Writes the shared '_OK\n' status suffix bytes into buffer b at offset o.
 effect(mmap) fn ga_put_msg_ok(b:int, o:int) -> int =
   let vm = ga_sb(b, o+0, 71) + ga_sb(b, o+1, 83) + ga_sb(b, o+2, 66) + ga_sb(b, o+3, 70) +
            ga_sb(b, o+4, 95) + ga_sb(b, o+5, 83) + ga_sb(b, o+6, 65) + ga_sb(b, o+7, 78) +
@@ -54,21 +67,25 @@ effect(mmap) fn ga_put_msg_ok(b:int, o:int) -> int =
            ga_sb(b, o+16, 79) + ga_sb(b, o+17, 87) + ga_sb(b, o+18, 95) + ga_sb(b, o+19, 79) +
            ga_sb(b, o+20, 75) + ga_sb(b, o+21, 10) in o + 22 + (vm & 0);
 
+/// Writes the 'ADAPTER_OK\n' status message into buffer b.
 effect(mmap) fn ga_put_str_adapter_ok(b:int) -> int =
   let vm = ga_sb(b, 0, 71) + ga_sb(b, 1, 83) + ga_sb(b, 2, 66) + ga_sb(b, 3, 70) +
            ga_sb(b, 4, 95) + ga_sb(b, 5, 65) + ga_sb(b, 6, 68) + ga_sb(b, 7, 65) +
            ga_sb(b, 8, 80) + ga_sb(b, 9, 84) + ga_sb(b, 10, 69) + ga_sb(b, 11, 82) +
            ga_sb(b, 12, 95) + ga_sb(b, 13, 79) + ga_sb(b, 14, 75) + ga_sb(b, 15, 10) in 16 + (vm & 0);
 
+/// Writes the 'VALID_OK\n' status message into buffer b.
 effect(mmap) fn ga_put_str_valid_ok(b:int) -> int =
   let vm = ga_sb(b, 0, 71) + ga_sb(b, 1, 83) + ga_sb(b, 2, 66) + ga_sb(b, 3, 70) +
            ga_sb(b, 4, 95) + ga_sb(b, 5, 86) + ga_sb(b, 6, 65) + ga_sb(b, 7, 76) +
            ga_sb(b, 8, 73) + ga_sb(b, 9, 68) + ga_sb(b, 10, 95) + ga_sb(b, 11, 79) +
            ga_sb(b, 12, 75) + ga_sb(b, 13, 10) in 14 + (vm & 0);
 
+/// Emits an x86-64 opcode byte followed by a 32-bit immediate into b at offset o.
 effect(mmap) fn ga_b_imm(b:int, o:int, op:int, imm:int) -> int =
   let vm = ga_sb(b, o, op) in ga_p32(b, o + 1, imm) + (vm & 0);
 
+/// Emits an x86-64 zero-libc ELF64 stub embedding the validated GSBF seccomp filter.
 effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int) -> int =
   let total = 320 + plen in
   let vz = ga_zero(out, total) in
@@ -126,21 +143,27 @@ effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int)
   let vcp = iterate(ga_copy_s, plen, out, src) in
   total + ((vz + ve + vx1 + vx2 + vx3 + vfl + vfp + vcp) & 0);
 
+/// Encodes an AArch64 MOVZ instruction for register reg and imm16 into b at offset o.
 effect(mmap) fn ga_a64_movz(b:int, o:int, reg:int, imm:int) -> int =
   ga_p32(b, o, 3531603968 | ((imm & 65535) << 5) | (reg & 31));
 
+/// Encodes an AArch64 MOVK instruction for register reg and imm16 into b at offset o.
 effect(mmap) fn ga_a64_movk(b:int, o:int, reg:int, imm:int) -> int =
   ga_p32(b, o, 4070572032 | ((imm & 65535) << 5) | (reg & 31));
 
+/// Encodes an AArch64 SVC #0 syscall instruction into b at offset o.
 effect(mmap) fn ga_a64_svc(b:int, o:int) -> int =
   ga_p32(b, o, 3556769793);
 
+/// Encodes an AArch64 CBNZ branch instruction with rel_bytes offset into b at o.
 effect(mmap) fn ga_a64_cbnz(b:int, o:int, rel_bytes:int) -> int =
   ga_p32(b, o, 3036676096 | (((rel_bytes >> 2) & 524287) << 5));
 
+/// Encodes an AArch64 B.HI unsigned-greater branch instruction into b at offset o.
 effect(mmap) fn ga_a64_bhi(b:int, o:int, rel_bytes:int) -> int =
   ga_p32(b, o, 1409286152 | (((rel_bytes >> 2) & 524287) << 5));
 
+/// Emits an AArch64 zero-libc ELF64 stub embedding the validated GSBF seccomp filter.
 effect(mmap) fn ga_emit_a64_elf(out:int, src:int, plen:int, mode:int, target_nr:int) -> int =
   let total = 320 + plen in
   let vz = ga_zero(out, total) in
@@ -199,21 +222,26 @@ effect(mmap) fn ga_emit_a64_elf(out:int, src:int, plen:int, mode:int, target_nr:
   let vcp = iterate(ga_copy_s, plen, out, src) in
   total + ((vz + ve + f3 + vj + vfp + vcp) & 0);
 
+/// Copies one BPF bytecode byte from src into dst at offset 528 + i.
 effect(mmap) fn ga_copy_bpf528_s(dst:int, i:int, src:int) -> int =
   let vw = ga_sb(dst, 528 + i, ga_ub(src, 64 + i)) in dst + (vw & 0);
 
+/// Copies one target executable path byte from pbuf into dst.
 effect(mmap) fn ga_copy_path_dst_s(dst:int, i:int, pbuf:int) -> int =
   let vw = ga_sb(dst, 272 + i, ga_ub(pbuf, i)) in dst + (vw & 0);
 
+/// Copies one byte of CLI argv[idx] into path buffer pbuf.
 effect(mmap) fn ga_load_argv_path_s(pbuf:int, i:int, idx:int) -> int =
   (i > 0 && ga_ub(pbuf, i - 1) == 0) ? pbuf : (
     let ch = cli_argv_byte(idx, i) & 255 in
     let vw = ga_sb(pbuf, i, ch) in pbuf + (vw & 0)
   );
 
+/// Accumulates path length up to the NUL terminator during path validation.
 effect(mmap) fn ga_path_len_s(acc:int, i:int, pbuf:int) -> int =
   (acc < 256) ? acc : ((ga_ub(pbuf, i) == 0) ? i : acc);
 
+/// Checks one byte of pbuf for disallowed path characters.
 effect(mmap) fn ga_path_bad_s(bad:int, i:int, pbuf:int) -> int =
   let ch = ga_ub(pbuf, i) in
   (ch == 0) ? bad : (
@@ -225,14 +253,17 @@ effect(mmap) fn ga_path_bad_s(bad:int, i:int, pbuf:int) -> int =
     (bad | ctrl | dotdot)
   );
 
+/// Returns 1 if target executable path pbuf (length plen) is valid and safe.
 effect(mmap) fn ga_path_valid(pbuf:int, plen:int) -> int =
   (plen < 1 || plen > 255) ? 0 :
   (ga_ub(pbuf, plen - 1) == 47) ? 0 :
   (iterate(ga_path_bad_s, plen, 0, pbuf) == 0) ? 1 : 0;
 
+/// Reads a 16-bit little-endian integer from buffer b at offset o.
 effect(mmap) fn ga_u16(b:int, o:int) -> int =
   ga_ub(b, o) | (ga_ub(b, o + 1) << 8);
 
+/// Opens target ELF path and verifies its ELF64 header matches arch.
 effect(mmap, fs_ro) fn ga_verify_target_elf(pbuf:int, arch:int) -> int =
   let fd = sys_openat(-100, pbuf, 655360, 0) in
   (fd < 0) ? 0 : (
@@ -247,6 +278,7 @@ effect(mmap, fs_ro) fn ga_verify_target_elf(pbuf:int, arch:int) -> int =
      (et == 2 || et == 3) && ga_u16(hdr, 18) == want_mach) ? 1 : 0
   );
 
+/// Emits an x86-64 seccomp-sandboxed execve ELF64 wrapper for the target binary.
 effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:int) -> int =
   let total = 528 + plen in
   let vz = ga_zero(out, total) in
@@ -301,6 +333,7 @@ effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:
   let vcp = iterate(ga_copy_bpf528_s, plen, out, src) in
   total + ((vz + ve + vx1 + vx2 + vx3 + vx4 + vx5 + vfl + vfp + vpp + vcp) & 0);
 
+/// Emits an AArch64 seccomp-sandboxed execve ELF64 wrapper for the target binary.
 effect(mmap) fn ga_emit_exec_a64(out:int, src:int, plen:int, pbuf:int, path_len:int) -> int =
   let total = 528 + plen in
   let vz = ga_zero(out, total) in
@@ -347,20 +380,25 @@ effect(mmap) fn ga_emit_exec_a64(out:int, src:int, plen:int, pbuf:int, path_len:
   let vcp = iterate(ga_copy_bpf528_s, plen, out, src) in
   total + ((vz + ve + f3 + vj + vfp + vpp + vcp) & 0);
 
+/// Copies one BPF bytecode byte from src into dst at the configured offset.
 effect(mmap) fn ga_copy_bpf_at_s(dst:int, i:int, src:int) -> int =
   let vw = ga_sb(dst, 560 + i, ga_ub(src, 64 + i)) in dst + (vw & 0);
 
+/// Copies one byte of the 32-byte SHA-256 digest from sha into dst.
 effect(mmap) fn ga_copy_sha32_s(dst:int, i:int, sha:int) -> int =
   let vw = ga_sb(dst, 528 + i, ga_ub(sha, i)) in dst + (vw & 0);
 
 // Fast 8x register-unrolled streaming SHA-256 kernel reused from std/sha256_fast_stream.gs
+/// Copies one byte of the finalized SHA-256 digest from ctx into out32.
 effect(mmap) fn ga_copy_sha_out_s(out32:int, i:int, ctx:int) -> int =
   let vw = ga_sb(out32, i, ga_ub(ctx, i)) in out32 + (vw & 0);
 
+/// Converts an ASCII hex digit byte to its 0..15 value, or -1 if invalid.
 fn ga_hex_val(ch:int) -> int =
   (ch >= 48 && ch <= 57) ? (ch - 48) :
   (ch >= 97 && ch <= 102) ? (ch - 87) : -1;
 
+/// Parses one byte pair of a 64-character hex SHA-256 digest into out32.
 effect(mmap) fn ga_parse_hex64_s(ok:int, i:int, out32:int) -> int =
   (ok == 0) ? 0 : (
     let hi = ga_hex_val(cli_argv_byte(3, i * 2) & 255) in
@@ -372,20 +410,24 @@ effect(mmap) fn ga_parse_hex64_s(ok:int, i:int, out32:int) -> int =
     )
   );
 
+/// Parses a 64-character hex SHA-256 CLI argument into the 32-byte buffer out32.
 effect(mmap) fn ga_parse_hex64(out32:int) -> int =
   (iterate(ga_parse_hex64_s, 32, 1, out32) != 1) ? 0 :
   ((cli_argv_byte(3, 64) & 255) == 0) ? 1 : 0;
 
+/// Compares one byte of two 32-byte digests during ga_eq32.
 effect(mmap) fn ga_eq32_s(ok:int, i:int, ctx:int) -> int =
   let a = ga_ub(ga_g32(ctx, 0) | (ga_g32(ctx, 4) << 32), i) in
   let b = ga_ub(ga_g32(ctx, 8) | (ga_g32(ctx, 12) << 32), i) in
   (a == b) ? ok : 0;
 
+/// Returns 1 if the 32-byte buffers a and b are identical, otherwise 0.
 effect(mmap) fn ga_eq32(a:int, b:int) -> int =
   let p = sys_mmap_rw(16) in
   let vp = ga_p64(p, 0, a) + ga_p64(p, 8, b) in
   (iterate(ga_eq32_s, 32, 1, p) == 1 && (vp & 0) == 0) ? 1 : 0;
 
+/// Feeds a chunk of target ELF bytes into the streaming SHA-256 state.
 effect(mmap) fn ga_sha_feed_chunk(ctx:int, wk:int, blk:int, cbuf:int, n:int, ehdr:int) -> int =
   let egot = buf_u64(ctx, 152) in
   let etake = (egot < 20) ? (((20 - egot) < n) ? (20 - egot) : n) : 0 in
@@ -412,6 +454,7 @@ effect(mmap) fn ga_sha_feed_chunk(ctx:int, wk:int, blk:int, cbuf:int, n:int, ehd
   let vr = buf_set_u64(ctx, 144, rem3 + left2) in
   0 + ((ve + veg + vt + verr + vc1 + vf1 + vp + vb + vc2 + vr) & 0);
 
+/// Reads one chunk from the target ELF fd and updates SHA-256 state.
 effect(mmap, fs_ro) fn ga_stream_read_s(done_flag:int, i:int, st:int) -> int =
   (done_flag != 0) ? done_flag : (
     let fd = buf_u64(st, 0) in
@@ -429,6 +472,7 @@ effect(mmap, fs_ro) fn ga_stream_read_s(done_flag:int, i:int, st:int) -> int =
     )
   );
 
+/// Verifies target ELF architecture and streaming SHA-256 digest against exp32.
 effect(mmap, fs_ro) fn ga_verify_target_sha(pbuf:int, arch:int, exp32:int) -> int =
   let fd = sys_openat(-100, pbuf, 655360, 0) in
   (fd < 0) ? 0 : (
@@ -473,15 +517,18 @@ effect(mmap, fs_ro) fn ga_verify_target_sha(pbuf:int, arch:int, exp32:int) -> in
     )
   );
 
+/// Writes one 8-byte classic BPF sock_filter instruction into b at offset o.
 effect(mmap) fn ga_bpf_ins(b:int, o:int, code:int, jt:int, jf:int, k:int) -> int =
   let v0 = ga_p16(b, o, code) in
   let v1 = ga_sb(b, o + 2, jt) + ga_sb(b, o + 3, jf) in
   let v2 = ga_p32(b, o + 4, k) in
   o + 8 + ((v0 + v1 + v2) & 0);
 
+/// Copies one BPF bytecode byte from src into dst at offset 144 + i.
 effect(mmap) fn ga_copy_bpf_at144_s(dst:int, i:int, src:int) -> int =
   let vw = ga_sb(dst, 144 + i, ga_ub(src, 64 + i)) in dst + (vw & 0);
 
+/// Prepends a nested seccomp/execve guard filter before the user BPF program.
 effect(mmap) fn ga_prepend_nested_guard(dst:int, src:int, plen:int, arch:int) -> int =
   let earch = (arch == 0) ? 3221225534 : 3221225655 in
   let nr_prctl = (arch == 0) ? 157 : 167 in
@@ -499,6 +546,7 @@ effect(mmap) fn ga_prepend_nested_guard(dst:int, src:int, plen:int, arch:int) ->
   let vc = iterate(ga_copy_bpf_at144_s, plen, dst + (o10 & 0), src) in
   plen + 80 + (vc & 0);
 
+/// Emits an x86-64 execve wrapper enforcing both seccomp BPF and target SHA-256.
 effect(mmap) fn ga_emit_exec_x86_sha(out:int, src:int, plen:int, pbuf:int, path_len:int, sha32:int) -> int =
   let total = 560 + plen in
   let vz = ga_zero(out, total) in
@@ -508,6 +556,7 @@ effect(mmap) fn ga_emit_exec_x86_sha(out:int, src:int, plen:int, pbuf:int, path_
   let vc = iterate(ga_copy_bpf_at_s, plen, out, src) in
   total + ((vz + ve + vhd + vs + vc) & 0);
 
+/// Emits an AArch64 execve wrapper enforcing both seccomp BPF and target SHA-256.
 effect(mmap) fn ga_emit_exec_a64_sha(out:int, src:int, plen:int, pbuf:int, path_len:int, sha32:int) -> int =
   let total = 560 + plen in
   let vz = ga_zero(out, total) in
@@ -517,6 +566,7 @@ effect(mmap) fn ga_emit_exec_a64_sha(out:int, src:int, plen:int, pbuf:int, path_
   let vc = iterate(ga_copy_bpf_at_s, plen, out, src) in
   total + ((vz + ve + vhd + vs + vc) & 0);
 
+/// Runs internal GSBF validation, encoder, and digest self-tests, returning 0 on pass.
 effect(mmap) fn ga_selftest() -> int =
   let b = sys_mmap_rw(128) in
   let vz = ga_zero(b, 128) in
@@ -547,18 +597,22 @@ effect(mmap) fn ga_selftest() -> int =
    p_ok == 1 && p_empty == 0 && p_slash == 0 && p_dotdot == 0 && sha_ok == 1 &&
    ((vz + vh + va + va0 + vt + vp0 + vp1 + vp2 + vsha) & 0) == 0) ? 1 : 0;
 
+/// Parses the requested adapter mode flag from CLI arguments.
 fn ga_parse_mode() -> int =
   cli_argc() < 2 ? 0 : (cli_argv_byte(1, 0) - 48);
 
+/// Parses one ASCII decimal digit into the accumulator state during ga_parse_target.
 fn ga_parse_num_s(st:int, i:int, idx:int) -> int =
   (st < 0) ? st : (
     let ch = cli_argv_byte(idx, i) & 255 in
     (ch >= 48 && ch <= 57) ? (st * 10 + (ch - 48)) : (-1 - st)
   );
 
+/// Parses the numeric target syscall argument from CLI flags.
 fn ga_parse_target() -> int =
   cli_argc() < 3 ? 0 : (let r = iterate(ga_parse_num_s, 6, 0, 2) in (r < 0) ? (-1 - r) : r);
 
+/// Entry point dispatching selftest, validate, or ELF adapter emission modes.
 effect(mmap, fs_ro, write, exit_group) fn main(argc_dummy:int) -> int =
   let mode = ga_parse_mode() + (argc_dummy - argc_dummy) in
   let target_nr = ga_parse_target() in
