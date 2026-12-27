@@ -1385,17 +1385,10 @@ effect(mmap) fn dcli_sbuf_cstr(b:int, pos:int, src:int) -> int = dcli_sbuf_raw(b
 
 
 
-/// String buffer helper: u64.
-effect(mmap) fn dcli_sbuf_u64(dst:int, pos:int, v:int, tmp:int) -> int =
-  let st = iterate(s1cd18_fmt_u64_rev_step, 24, v << 6, tmp) in
-  let n = st & 63 in
-  let _c = iterate(s1cd18_fmt_u64_copy_step, n, 0, dst, pos, tmp, n) in
-  pos + n + (_c & 0);
-
 /// Append a signed 64-bit decimal integer to a string buffer.
 effect(mmap) fn s1cd_sbuf_i64(dst:int, pos:int, v:int, tmp:int) -> int =
-  v < 0 ? dcli_sbuf_u64(dst, s1cd18_sbuf_byte(dst, pos, 45), 0 - v, tmp) :
-  dcli_sbuf_u64(dst, pos, v, tmp);
+  v < 0 ? s1cd18_sbuf_u64(dst, s1cd18_sbuf_byte(dst, pos, 45), 0 - v, tmp) :
+  s1cd18_sbuf_u64(dst, pos, v, tmp);
 
 /// Write all bytes of a CLI output buffer to a file descriptor.
 effect(write) fn dcli_write_all(fd:int, buf:int, n:int) -> int = n <= 0 ? 0 : sys_write(fd, buf, n);
@@ -1501,7 +1494,7 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd_cmd_check_elf64(m:int, p
   let ok = s1cd_verify_elf64_zero_libc(dcli_o_fbuf(m), sz) in
   let b = dcli_o_out(m) in
   let p0 = ok == 1 ? s1cd_lit_elf_pass(b) : s1cd_lit_elf_fail(b) in
-  let p1 = dcli_sbuf_u64(b, p0, sz, dcli_o_tmp(m)) in
+  let p1 = s1cd18_sbuf_u64(b, p0, sz, dcli_o_tmp(m)) in
   let p2 = p1 + s1cd_lit_elf_sha(b + p1) in
   let p3 = dcli_sbuf_raw(b, p2, s1cd_o_s256(m) + 240, 16) in
   let p4 = s1cd18_sbuf_byte(b, p3, 10) in
@@ -1558,24 +1551,24 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd_cmd_verify_stack(m:int, 
     (let p0 = s1cd_lit_vs_j_pre(b) in
      let p1 = ok == 1 ? (p0 + s1cd_lit_pass(b + p0)) : (p0 + s1cd_lit_fail(b + p0)) in
      let p2 = p1 + s1cd_lit_vs_j_lb(b + p1) in
-     let p3 = dcli_sbuf_u64(b, p2, lsz, tmp) in
+     let p3 = s1cd18_sbuf_u64(b, p2, lsz, tmp) in
      let p4 = p3 + s1cd_lit_vs_j_lz(b + p3) in
-     let p5 = dcli_sbuf_u64(b, p4, lnch_ok, tmp) in
+     let p5 = s1cd18_sbuf_u64(b, p4, lnch_ok, tmp) in
      let p6 = p5 + s1cd_lit_vs_j_sp(b + p5) in
-     let p7 = dcli_sbuf_u64(b, p6, sp, tmp) in
+     let p7 = s1cd18_sbuf_u64(b, p6, sp, tmp) in
      let p8 = p7 + s1cd_lit_vs_j_sz(b + p7) in
-     let p9 = dcli_sbuf_u64(b, p8, szo, tmp) in
+     let p9 = s1cd18_sbuf_u64(b, p8, szo, tmp) in
      let p10 = p9 + s1cd_lit_vs_j_sb(b + p9) in
-     let p11 = dcli_sbuf_u64(b, p10, tot, tmp) in
+     let p11 = s1cd18_sbuf_u64(b, p10, tot, tmp) in
      let p12 = p11 + s1cd_lit_vs_j_tc(b + p11) in
      let p13 = dcli_sbuf_raw(b, p12, c + 240, 64) in
      let p14 = s1cd18_sbuf_byte(b, p13, 34) in
      let p15 = s1cd18_sbuf_byte(b, p14, 125) in
      s1cd18_sbuf_byte(b, p15, 10)) :
     (let p0 = ok == 1 ? s1cd_lit_vs_pass(b) : s1cd_lit_vs_fail(b) in
-     let p1 = dcli_sbuf_u64(b, p0, lsz, tmp) in
+     let p1 = s1cd18_sbuf_u64(b, p0, lsz, tmp) in
      let p2 = p1 + s1cd_lit_vs_mid(b + p1) in
-     let p3 = dcli_sbuf_u64(b, p2, tot, tmp) in
+     let p3 = s1cd18_sbuf_u64(b, p2, tot, tmp) in
      let p4 = p3 + s1cd_lit_vs_tc(b + p3) in
      let p5 = dcli_sbuf_raw(b, p4, c + 240, 12) in
      s1cd18_sbuf_byte(b, p5, 10)) in
@@ -1847,11 +1840,11 @@ effect(mmap, write) fn s1cd_emit_det_compile_json(m:int, ok:int, sz:int, det:int
   let p0 = s1cd_lit_dc_j_pre(b) - 1 in
   let p1 = p0 + (ok == 1 ? s1cd_lit_pass(b + p0) : s1cd_lit_fail(b + p0)) in
   let p2 = p1 + s1cd_lit_dc_j_b(b + p1) - 1 in
-  let p3 = dcli_sbuf_u64(b, p2, sz, tmp) in
+  let p3 = s1cd18_sbuf_u64(b, p2, sz, tmp) in
   let p4 = p3 + s1cd_lit_dc_j_d(b + p3) - 1 in
-  let p5 = dcli_sbuf_u64(b, p4, det, tmp) in
+  let p5 = s1cd18_sbuf_u64(b, p4, det, tmp) in
   let p6 = p5 + s1cd_lit_dc_j_z(b + p5) - 1 in
-  let p7 = dcli_sbuf_u64(b, p6, zlibc, tmp) in
+  let p7 = s1cd18_sbuf_u64(b, p6, zlibc, tmp) in
   let p8 = p7 + s1cd_lit_dc_j_s(b + p7) - 1 in
   let p9 = ok == 1 ? dcli_sbuf_raw(b, p8, hptr, 64) : p8 in
   let p10 = s1cd18_sbuf_byte(b, s1cd18_sbuf_byte(b, s1cd18_sbuf_byte(b, p9, 34), 125), 10) in
@@ -2012,7 +2005,7 @@ effect(mmap, openat, read, write, close, fstat) fn s1cd_verify_boot_step(ok_acc:
     (let l2 = s1cd18_sbuf_byte(b, s1cd_cstr_cat_into(b, s1cd_lit_fp_mismatch(b) - 1, bn, 128), 10) in
      0 + ((_c1 + _c2 + dcli_write_all(2, b, l2)) & 0)) :
   (let l1 = s1cd_cstr_cat_into(b, s1cd_lit_fp_ok(b) - 1, bn, 128) in
-   let l3 = dcli_sbuf_u64(b, s1cd18_sbuf_byte(b, l1, 32), sz2, s1cd_o_p1(m)) in
+   let l3 = s1cd18_sbuf_u64(b, s1cd18_sbuf_byte(b, l1, 32), sz2, s1cd_o_p1(m)) in
    let l4 = l3 + s1cd_lit_fp_mid(b + l3) - 1 in
    let l6 = s1cd18_sbuf_byte(b, dcli_sbuf_raw(b, l4, s1cd_o_h2(m), 64), 10) in
    1 + ((_c1 + _c2 + dcli_write_all(1, b, l6)) & 0));
@@ -2035,7 +2028,7 @@ effect(mmap, openat, read, write, close, fstat, fork, execve, wait4, unlinkat, m
   let sdir = s1cd_o_sdir(m) in
   let _sd = argc >= 3 ? s1cd_cstr_cat_into(sdir, 0, cli_argv_ptr(2), 512) : (s1cd_lit_def_stages(sdir) - 1) in
   let work = s1cd_o_work(m) in
-  let _wp1 = dcli_sbuf_u64(work, s1cd_lit_boot_pfx(work) - 1, sys_getpid(), dcli_o_tmp(m)) in
+  let _wp1 = s1cd18_sbuf_u64(work, s1cd_lit_boot_pfx(work) - 1, sys_getpid(), dcli_o_tmp(m)) in
   let _wpz = buf_set_byte(work, _wp1, 0) in
   let _mw = sys_mkdirat(-100, work + (_wpz & 0), 448) in
   (_mw < 0 && _mw != -17) ? 1 :

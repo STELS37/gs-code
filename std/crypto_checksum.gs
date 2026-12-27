@@ -235,18 +235,6 @@ fn std_crc32c_s8_b_s(crc:int, i:int, ptr:int) -> int =
   std_crc32c_step_u32(crc, buf_byte(ptr, i) & 255);
 
 effect(mmap)
-/// [crypto checksum] std crc32c s8 buf. Params: (tbl, ctx, ptr, len). Returns: int (u32 Castagnoli CRC-32C; ctx needs 16 B scratch).
-fn std_crc32c_s8_buf(tbl:int, ctx:int, ptr:int, len:int) -> int =
-  let nq = len <= 0 ? 0 : (len >> 3) in
-  let _0 = buf_set_u64(ctx, 0, tbl) in
-  let _1 = buf_set_u64(ctx, 8, ptr) in
-  let c0 = 4294967295 in
-  let c1 = nq > 0 ? iterate(std_crc32c_s8_q_s, nq, c0, ctx + ((_0 + _1) & 0)) : c0 in
-  let pos = nq << 3 in
-  let rem = len - pos in
-  let _2 = buf_set_u64(ctx, 8, ptr + pos) in
-  let c2 = rem > 0 ? iterate(std_crc32_s8_tbl0_b_s, rem, c1, ctx + (_2 & 0)) : c1 in
-  (c2 ^ 4294967295) & 4294967295;
 // === end std/crc32c.gs ===
 
 // === begin std/crc64.gs ===

@@ -2165,11 +2165,6 @@ effect(mmap) fn gsd_trim_qlen15_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let c = buf_byte(rx, 15 + i) & 255 in
   (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
 
-/// Performs one fold/loop step for trim 12-byte query length in the resident daemon.
-effect(mmap) fn gsd_trim_qlen12_step(acc:int, i:int, mem:int) -> int =
-  let rx = mem + 2048 in let c = buf_byte(rx, 12 + i) & 255 in
-  (acc == i && c != 10 && c != 13 && c != 0 && c != 32) ? (acc + 1) : acc;
-
 /// Performs one fold/loop step for trim query length in the resident daemon.
 effect(mmap) fn gsd_trim_qlen_step(acc:int, i:int, mem:int) -> int =
   let rx = mem + 2048 in let c = buf_byte(rx, 11 + i) & 255 in
@@ -2606,12 +2601,12 @@ effect(mmap, clock_gettime, fs_ro, fs_rw, read, write, close) fn gsd_dispatch_on
         gsd_write_all(mem + 75497000, cfd, tx, l)
       ) :
       gsd_is_query_cmd(rx, n) == 1 ? (
-        let _tq0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 12) > 128 ? 128 : (n - 12) in let ql = iterate(gsd_trim_qlen12_step, maxq, 0, mem) in let qlen = gsd_atlas_query(mem, 12, ql) in
+        let _tq0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 12) > 128 ? 128 : (n - 12) in let ql = iterate(gsd_brief_arglen_step, maxq, 0, mem) in let qlen = gsd_atlas_query(mem, 12, ql) in
         let _hq = gsd_hist_rec(mem + (qlen & 0), 34603200, _tq0) in
         qlen > 0 ? gsd_write_all(mem + 75497000, cfd, tx + (_hq & 0), qlen) : gsd_write_all(mem + 75497000, cfd, tx + (_hq & 0), gsd_format_not_found(tx))
       ) :
       gsd_is_hover_cmd(rx, n) == 1 ? (
-        let _th0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 12) > 128 ? 128 : (n - 12) in let ql = iterate(gsd_trim_qlen12_step, maxq, 0, mem) in let hlen = gsd_atlas_hover(mem, 12, ql) in
+        let _th0 = gsd_now_ns(mem, 34603072) in let maxq = (n - 12) > 128 ? 128 : (n - 12) in let ql = iterate(gsd_brief_arglen_step, maxq, 0, mem) in let hlen = gsd_atlas_hover(mem, 12, ql) in
         let _hh = gsd_hist_rec(mem + (hlen & 0), 34603104, _th0) in
         hlen > 0 ? gsd_write_all(mem + 75497000, cfd, tx + (_hh & 0), hlen) : gsd_write_all(mem + 75497000, cfd, tx + (_hh & 0), gsd_format_not_found(tx))
       ) :

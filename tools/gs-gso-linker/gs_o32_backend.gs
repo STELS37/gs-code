@@ -2531,12 +2531,6 @@ fn imp_seed_root(b:int, plen:int) -> int =
   iterate(imp_find_root_step, plen > 460 ? 460 : plen, sq(b, _s));
 
 effect(mmap)
-/// Hashes a loaded module source buffer for deduplication.
-fn imp_hash_mod_buf(b:int, off:int, n:int) -> int =
-  let _s = buf_set_u64(b, 3669960, 1469598103934665603) + buf_set_u64(b, 3669968, 2862933555777941757) in
-  let b1 = cas_hash_range(sq(b, _s), off, n) in
-  buf_u64(b1, 3669960);
-
 /// Loads one imported .gs module file into the module table.
 fn load_mod_step(b:int, i:int) -> int =
   let err = buf_u64(b, 72) in
@@ -2545,7 +2539,7 @@ fn load_mod_step(b:int, i:int) -> int =
     let plen = bslice_cstr_len(b1 + 5632, 480) in
     let b1r0 = i == 0 ? imp_seed_root(b1, plen) : b1 in
     let b1r = i == 0 ? imp_save_entry_dir(b1r0) : b1r0 in
-    let mh = imp_hash_mod_buf(b1r, 5632, plen) in
+    let mh = imp_hash_buf(b1r, 5632, plen) in
     let n_seen = buf_u64(b1r, 3801208) in
     let _sh = n_seen < 128 ? (buf_set_u64(b1r, 3801216 + n_seen * 8, mh) + buf_set_u64(b1r, 3801208, n_seen + 1)) : 0 in
     let cur = buf_u64(b1r, 56) in

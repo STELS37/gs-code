@@ -157,13 +157,6 @@ fn app_ok_p2(b:int) -> int =
   (0) + (_s0 + _s1 + _s2 + _s3 + _s4 + _s5 + _s6 + _s7 + _s8) * 0;
 
 effect(mmap)
-/// Implements app ok p3 (1 arg) -> int.
-fn app_ok_p3(b:int) -> int =
-  let p = 65536 + buf_u64(b, 141000) in
-  let _s0 = buf_set_u64(b, p + 0, 44518178082) in
-  let _s1 = bslice_put_u64_le_ret(b, 141000, buf_u64(b, 141000) + 5) in
-  (0) + (_s0 + _s1) * 0;
-
 effect(mmap)
 /// Implements app arg err (1 arg) -> int.
 fn app_arg_err(b:int) -> int =
@@ -615,7 +608,7 @@ fn emit_throw_http(b:int, st:int) -> int =
 effect(mmap)
 /// Writes/updates w23 gs http wallet client 59ae38 emit ok (2 args) -> int.
 fn w23_gs_http_wallet_client_59ae38_emit_ok(b:int, bal:int) -> int =
-  let z0 = app_ok_p1(b) + out_dec(b, bal) + app_ok_p2(b) + out_dec(b, bal) + app_ok_p3(b) in
+  let z0 = app_ok_p1(b) + out_dec(b, bal) + app_ok_p2(b) + out_dec(b, bal) + app_throw_p4(b) in
   z0 * 0;
 
 effect(mmap)

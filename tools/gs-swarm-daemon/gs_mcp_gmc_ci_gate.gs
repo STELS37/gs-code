@@ -493,11 +493,6 @@ fn put_sq_b(b:int, o:int) -> int =
   let o = ((o) + 8 + (buf_set_u64(b, o, 7454127132648831346) & 0)) in let o = ((o) + 8 + (buf_set_u64(b, o, 4189037547313524085) & 0)) in
   let o = ((o) + 8 + (buf_set_u64(b, o, 2478512992957964923) & 0)) in let o = p1_pack8(b, o, 8762, 2) in
   o;
-/// Stores sq c.
-fn put_sq_c(b:int, o:int) -> int =
-  let o = ((o) + 8 + (buf_set_u64(b, o, 8026097854317734946) & 0)) in let o = ((o) + 8 + (buf_set_u64(b, o, 6876285741467050604) & 0)) in
-  let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(b, o, 100) in
-  o;
 /// Stores sq e.
 fn put_sq_e(b:int, o:int) -> int =
   let o = p1_pack8(b, o, 45055048994, 5) in
@@ -575,7 +570,7 @@ fn build_sc_req(dst:int, base:int, blen:int, idx:int, race:int, fpath:int, flen:
 /// Builds sq req.
 fn build_sq_req(dst:int, base:int, blen:int, idx:int, ctx:int) -> int =
   let o = put_sc_a(dst, 0) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, o, 50) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, o, 48 + idx) in let o = put_sq_b(dst, o) in
-  let o = w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(dst, o, base, blen, ctx) in let o = put_suf_s(dst, o) in let o = put_sq_c(dst, o) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, o, 48 + idx) in
+  let o = w22_gs_mcp_gmc_ci_gate_4e9518_copy_b(dst, o, base, blen, ctx) in let o = put_suf_s(dst, o) in let o = put_sc_c(dst, o) in let o = w22_gs_mcp_gmc_ci_gate_4e9518_p1(dst, o, 48 + idx) in
   put_sq_e(dst, o);
 
 // Spawn 1 child asynchronously (returns pid or <0), writes req[0..rlen], closes stdin, stores out_r fd.
