@@ -6,26 +6,35 @@
 //   --selftest
 //   <file1.gs> [file2.gs ...]
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn swl_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes byte v into buffer b at offset o.
 effect(mmap) fn swl_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Reads a 64-bit word from buffer b at offset o.
 effect(mmap) fn swl_r64(b:int, o:int) -> int = buf_u64(b, o);
+/// Writes a 64-bit word v into buffer b at offset o.
 effect(mmap) fn swl_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
+/// Returns 1 when byte c is an ASCII decimal digit.
 fn swl_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+/// Returns 1 when byte c is ASCII whitespace (space, tab, CR, or LF).
 fn swl_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 10 || c == 13) ? 1 : 0;
 
+/// Checks whether buffer slice at pos starts with sys_write( literal.
 effect(mmap) fn swl_match_sw(buf:int, pos:int, n:int) -> int =
   pos + 9 > n ? 0 :
   (swl_ub(buf, pos) == 115 && swl_ub(buf, pos+1) == 121 && swl_ub(buf, pos+2) == 115 &&
    swl_ub(buf, pos+3) == 95 && swl_ub(buf, pos+4) == 119 && swl_ub(buf, pos+5) == 114 &&
    swl_ub(buf, pos+6) == 105 && swl_ub(buf, pos+7) == 116 && swl_ub(buf, pos+8) == 101) ? 1 : 0;
 
+/// Skips consecutive ASCII whitespace bytes from current scan position.
 effect(mmap) fn swl_skip_ws(acc:int, _i:int, st:int) -> int =
   let buf = swl_r64(st, 0) in
   let n = swl_r64(st, 8) in
   let p = acc in
   (p < n && swl_is_ws(swl_ub(buf, p)) == 1) ? (p + 1) : p;
 
+/// Skips the first fd argument of a sys_write call.
 effect(mmap) fn swl_skip_fd(acc:int, _i:int, st:int) -> int =
   let buf = swl_r64(st, 0) in
   let n = swl_r64(st, 8) in
@@ -34,6 +43,7 @@ effect(mmap) fn swl_skip_fd(acc:int, _i:int, st:int) -> int =
 
 // Parse quoted string starting at pos (pointing to '"').
 // Writes actual unescaped byte count to st+16, returns end pos after closing '"' (or -1).
+/// Scans one character inside a string literal argument.
 effect(mmap) fn swl_str_step(acc:int, _i:int, st:int) -> int =
   acc < 0 ? acc : (
     let buf = swl_r64(st, 0) in
@@ -63,6 +73,7 @@ effect(mmap) fn swl_str_step(acc:int, _i:int, st:int) -> int =
   );
 
 // Parse decimal integer starting at pos; writes value to st+32, digit count to st+40.
+/// Scans one digit of a numeric length literal argument.
 effect(mmap) fn swl_num_step(acc:int, _i:int, st:int) -> int =
   let buf = swl_r64(st, 0) in
   let n = swl_r64(st, 8) in
@@ -82,6 +93,7 @@ effect(mmap) fn swl_num_step(acc:int, _i:int, st:int) -> int =
 
 // Check one candidate starting at pos where "sys_write" matched.
 // Returns 1 if mismatch detected, 0 otherwise.
+/// Validates literal string length parity for one sys_write occurrence.
 effect(mmap) fn swl_check_one(st:int, pos:int) -> int =
   let buf = swl_r64(st, 0) in
   let n = swl_r64(st, 8) in
@@ -113,16 +125,19 @@ effect(mmap) fn swl_check_one(st:int, pos:int) -> int =
   );
 
 // Scan buffer chunk of length n. Returns mismatch count.
+/// Scans one position in source buffer for sys_write length mismatches.
 effect(mmap) fn swl_scan_step(mism:int, i:int, st:int) -> int =
   let buf = swl_r64(st, 0) in
   let n = swl_r64(st, 8) in
   (i < n && swl_ub(buf, i) == 115 && swl_match_sw(buf, i, n) == 1) ?
     (mism + swl_check_one(st, i)) : mism;
 
+/// Scans an entire source buffer of length n for sys_write mismatches.
 effect(mmap) fn swl_scan_buf(st:int, buf:int, n:int) -> int =
   let z = swl_w64(st, 0, buf) + swl_w64(st, 8, n) in
   iterate(swl_scan_step, n, 0 + (z & 0), st);
 
+/// Opens, reads, and scans a single source file for sys_write mismatches.
 effect(mmap, fs_ro, openat, read, close) fn swl_scan_file(st:int, buf:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path,131072, 0) in
   fd < 0 ? (0 - 1) : (
@@ -131,19 +146,23 @@ effect(mmap, fs_ro, openat, read, close) fn swl_scan_file(st:int, buf:int, path:
     nr < 0 ? (0 - 1) : (swl_scan_buf(st, buf, nr) + (zc & 0))
   );
 
+/// Checks whether argument pointer p matches --help.
 effect(mmap) fn swl_eq_lit_help(p:int) -> int =
   (swl_ub(p, 0) == 45 && swl_ub(p, 1) == 45 && swl_ub(p, 2) == 104 &&
    swl_ub(p, 3) == 101 && swl_ub(p, 4) == 108 && swl_ub(p, 5) == 112 && swl_ub(p, 6) == 0) ? 1 : 0;
 
+/// Checks whether argument pointer p matches -h.
 effect(mmap) fn swl_eq_lit_h(p:int) -> int =
   (swl_ub(p, 0) == 45 && swl_ub(p, 1) == 104 && swl_ub(p, 2) == 0) ? 1 : 0;
 
+/// Checks whether argument pointer p matches --selftest.
 effect(mmap) fn swl_eq_lit_st(p:int) -> int =
   (swl_ub(p, 0) == 45 && swl_ub(p, 1) == 45 && swl_ub(p, 2) == 115 &&
    swl_ub(p, 3) == 101 && swl_ub(p, 4) == 108 && swl_ub(p, 5) == 102 &&
    swl_ub(p, 6) == 116 && swl_ub(p, 7) == 101 && swl_ub(p, 8) == 115 &&
    swl_ub(p, 9) == 116 && swl_ub(p, 10) == 0) ? 1 : 0;
 
+/// Runs built-in positive and negative tests for sys_write length checking.
 effect(mmap, write, exit_group) fn swl_selftest(st:int) -> int =
   let b = st + 128 in
   let z1 = swl_sb(b, 0, 115) + swl_sb(b, 1, 121) + swl_sb(b, 2, 115) + swl_sb(b, 3, 95) + swl_sb(b, 4, 119) + swl_sb(b, 5, 114) + swl_sb(b, 6, 105) + swl_sb(b, 7, 116) + swl_sb(b, 8, 101) + swl_sb(b, 9, 40) + swl_sb(b, 10, 49) + swl_sb(b, 11, 44) + swl_sb(b, 12, 32) + swl_sb(b, 13, 34) + swl_sb(b, 14, 97) + swl_sb(b, 15, 98) + swl_sb(b, 16, 92) + swl_sb(b, 17, 110) + swl_sb(b, 18, 34) + swl_sb(b, 19, 44) + swl_sb(b, 20, 32) + swl_sb(b, 21, 51) + swl_sb(b, 22, 41) in
@@ -164,6 +183,7 @@ effect(mmap, write, exit_group) fn swl_selftest(st:int) -> int =
     sys_exit(1 + (w & 0))
   );
 
+/// Scans one file path from the CLI argument list.
 effect(mmap, fs_ro, openat, read, close) fn swl_files_step(acc:int, idx:int, st:int) -> int =
   acc < 0 ? acc : (
     let buf = swl_r64(st, 64) in
@@ -171,6 +191,7 @@ effect(mmap, fs_ro, openat, read, close) fn swl_files_step(acc:int, idx:int, st:
     r < 0 ? (0 - 1) : (acc + r)
   );
 
+/// CLI entry point dispatching help, selftest, or file scanning.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(589824) in
   mem <= 0 ? sys_exit(1) :

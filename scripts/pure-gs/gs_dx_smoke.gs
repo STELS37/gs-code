@@ -1,20 +1,25 @@
 // Pure-GS zero-libc direct-native router smoke runner (zero /bin/sh, zero scripts/gs)
+/// Writes a 16-bit little-endian integer v into buffer b at offset off.
 effect(mmap) fn wr_u16(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
   b + ((w0 + w1) & 0);
+/// Writes a 32-bit little-endian integer v into buffer b at offset off.
 effect(mmap) fn wr_u32(b:int, off:int, v:int) -> int =
   let w0 = buf_set_byte(b, off, v & 255) in
   let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
   let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
   let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   b + ((w0 + w1 + w2 + w3) & 0);
+/// Writes a 64-bit little-endian integer v into buffer b at offset off.
 effect(mmap) fn wr_u64(b:int, off:int, v:int) -> int =
   let w0 = wr_u32(b, off, v & 4294967295) in
   let w1 = wr_u32(w0, off + 4, (v >> 32) & 4294967295) in
   w1;
+/// Reads a 32-bit little-endian integer from buffer b at offset off.
 effect(mmap) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
+/// Initializes smoke test descriptor slot 0 in scratch buffer b.
 effect(mmap) fn init_s0(b:int) -> int =
   let _w0 = wr_u64(b, 4096, 8391178552680263470) in
   let _w1 = wr_u64(_w0, 4104, 8299416575328412018) in
@@ -37,6 +42,7 @@ effect(mmap) fn init_s0(b:int) -> int =
   let _w18 = wr_u64(_w17, 4272, 7310580710873705773) in
   let _w19 = wr_u64(_w18, 4280, 29811) in
   _w19;
+/// Initializes smoke test descriptor slot 1 in scratch buffer b.
 effect(mmap) fn init_s1(b:int) -> int =
   let _w0 = wr_u64(b, 4288, 3275090441139268909) in
   let _w1 = wr_u64(_w0, 4296, 8825217081212496998) in
@@ -60,6 +66,7 @@ effect(mmap) fn init_s1(b:int) -> int =
   let _w19 = wr_u64(_w18, 4456, 2643) in
   _w19;
 
+/// Forks and executes binary bin_ptr with arguments and redirected output.
 effect(fork, execve, wait4, openat, dup2, close, mmap, exit_group) fn run_bin(b:int, bin_ptr:int, narg:int, a1:int, a2:int) -> int =
   let _0 = wr_u64(b, 2048, bin_ptr) in
   let _1 = wr_u64(_0, 2056, narg >= 1 ? a1 : 0) in
@@ -80,6 +87,7 @@ effect(fork, execve, wait4, openat, dup2, close, mmap, exit_group) fn run_bin(b:
   let st = rd_u32(b + (_w & 0), 2128) in
   (st >> 8) & 255;
 
+/// Checks whether captured command output contains needle slice.
 effect(openat, read, close, mmap) fn out_has(b:int, noff:int, nlen:int) -> int =
   let fd = sys_openat(0 - 100, b + 4320, 131072, 0) in
   fd < 0 ? 0 :
@@ -96,6 +104,7 @@ effect(openat, read, close, mmap) fn out_has(b:int, noff:int, nlen:int) -> int =
    buf_byte(bb, 32774) == buf_byte(bb, noff + 6) &&
    buf_byte(bb, 32775) == buf_byte(bb, noff + 7)) ? 1 : 0;
 
+/// Runs the DX smoke check sequence against the target binary and verifies output.
 effect(fork, execve, wait4, openat, dup2, read, write, close, unlinkat, mmap, exit_group) fn run_smoke(b:int, canon_p:int, imp_p:int) -> int =
   let ok0 = run_bin(b, b + 4096, 1, b + 4192, 0) == 0 ? 1 : 0 in
   let ok1 = run_bin(b, canon_p, 2, b + 4208, b + 4224) == 0 ? 1 : 0 in
@@ -111,6 +120,7 @@ effect(fork, execve, wait4, openat, dup2, read, write, close, unlinkat, mmap, ex
   sum == 9 ? (let _w = sys_write(1, b + 4400, 14) in 0 + (_w & 0)) :
              (let _w = sys_write(2, b + 4416, 14) in 1 + (_w & 0));
 
+/// CLI entry point executing pure-GS DX smoke checks.
 effect(fork, execve, wait4, openat, dup2, read, write, close, unlinkat, mmap, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let _is0 = init_s0(b) in

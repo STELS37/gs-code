@@ -3,15 +3,21 @@
 // Modes: --selftest | <base.tsv> <add.tsv> <out.tsv>
 // Exit: 0=PASS, 1=policy violation, 2=open/read/write/args/symlink error.
 
+/// Reads an unsigned byte from buffer b at offset o.
 effect(mmap) fn ta_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes byte v into buffer b at offset o.
 effect(mmap) fn ta_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Reads a 64-bit word from buffer b at offset o.
 effect(mmap) fn ta_r64(b:int, o:int) -> int = buf_u64(b, o);
+/// Writes a 64-bit word v into buffer b at offset o.
 effect(mmap) fn ta_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
+/// Copies one byte during TSV append guard buffer copy iteration.
 effect(mmap) fn ta_copy_step(i:int, _k:int, st:int) -> int =
   let _w = ta_sb(ta_r64(st, 200), ta_r64(st, 208) + i, ta_ub(ta_r64(st, 216), ta_r64(st, 224) + i)) in
   (i + 1) + (_w & 0);
 
+/// Copies n bytes from source buffer sbuf to destination buffer dst.
 effect(mmap) fn ta_copy(st:int, dst:int, doff:int, sbuf:int, soff:int, n:int) -> int =
   let _1 = ta_w64(st, 200, dst) in
   let _2 = ta_w64(st, 208, doff) in
@@ -19,11 +25,13 @@ effect(mmap) fn ta_copy(st:int, dst:int, doff:int, sbuf:int, soff:int, n:int) ->
   let _4 = ta_w64(st, 224, soff) in
   iterate(ta_copy_step, n, 0 + ((_1 + _2 + _3 + _4) & 0), st);
 
+/// Compares one byte pair during TSV key equality check.
 effect(mmap) fn ta_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 : (
     ta_ub(ta_r64(st, 104), ta_r64(st, 112) + i) == ta_ub(ta_r64(st, 128), ta_r64(st, 120) + i) ? 1 : 0
   );
 
+/// Checks whether two TSV key slices are equal in length and content.
 effect(mmap) fn ta_key_eq(st:int, b1:int, o1:int, l1:int, b2:int, o2:int, l2:int) -> int =
   l1 != l2 ? 0 : (
     let _1 = ta_w64(st, 104, b1) in
@@ -33,6 +41,7 @@ effect(mmap) fn ta_key_eq(st:int, b1:int, o1:int, l1:int, b2:int, o2:int, l2:int
     iterate(ta_eq_step, l1, 1 + ((_1 + _2 + _3 + _4) & 0), st)
   );
 
+/// Checks one existing key entry for duplicates against a candidate key.
 effect(mmap) fn ta_dup_step(acc:int, i:int, st:int) -> int =
   acc != 0 ? 1 : (
     let rows = ta_r64(st, 24) in
@@ -42,6 +51,7 @@ effect(mmap) fn ta_dup_step(acc:int, i:int, st:int) -> int =
     )
   );
 
+/// Validates required key fields and duplicate constraints for a TSV row.
 effect(mmap) fn ta_check_req(st:int, buf:int, ko:int, kl:int) -> int =
   let m0 = ta_r64(st, 56) in
   let m1 = (kl == 26 && ta_r64(buf, ko + 0) == 7309464436156163442 && ta_r64(buf, ko + 8) == 8027225904834175342 && ta_r64(buf, ko + 16) == 7022632638929136748 && ta_ub(buf, ko + 24) == 114 && ta_ub(buf, ko + 25) == 100) ? (m0 | 1) : m0 in
@@ -66,9 +76,11 @@ effect(mmap) fn ta_check_req(st:int, buf:int, ko:int, kl:int) -> int =
   let m20 = (kl == 30 && ta_r64(buf, ko + 0) == 7867057885643175282 && ta_r64(buf, ko + 8) == 7378429390640149349 && ta_r64(buf, ko + 16) == 7310236598143510892 && ta_ub(buf, ko + 24) == 108 && ta_ub(buf, ko + 25) == 102 && ta_ub(buf, ko + 26) == 116 && ta_ub(buf, ko + 27) == 101 && ta_ub(buf, ko + 28) == 115 && ta_ub(buf, ko + 29) == 116) ? (m19 | 524288) : m19 in
   ta_w64(st, 56, m20);
 
+/// Advances scan position until a newline byte is found.
 effect(mmap) fn ta_find_nl_step(pos:int, _i:int, st:int) -> int =
   pos >= ta_r64(st, 184) ? pos : (ta_ub(ta_r64(st, 192), pos) == 10 ? pos : (pos + 1));
 
+/// Advances scan position across one TSV line boundary.
 effect(mmap) fn ta_scan_line_step(pos:int, _i:int, st:int) -> int =
   pos >= ta_r64(st, 176) ? pos : (
     ta_ub(ta_r64(st, 192), pos) == 9 ? (
@@ -78,6 +90,7 @@ effect(mmap) fn ta_scan_line_step(pos:int, _i:int, st:int) -> int =
     ) : (pos + 1)
   );
 
+/// Indexes one line of the baseline TSV snapshot.
 effect(mmap) fn ta_base_step(acc:int, _i:int, st:int) -> int =
   (ta_r64(st, 80) != 0 || ta_r64(st, 32) != 0) ? acc : (
     let ls = ta_r64(st, 64) in
@@ -117,6 +130,7 @@ effect(mmap) fn ta_base_step(acc:int, _i:int, st:int) -> int =
     )
   );
 
+/// Validates one appended TSV row against the baseline index.
 effect(mmap) fn ta_add_step(acc:int, _i:int, st:int) -> int =
   (ta_r64(st, 80) != 0 || ta_r64(st, 32) != 0) ? acc : (
     let ls = ta_r64(st, 64) in
@@ -159,6 +173,7 @@ effect(mmap) fn ta_add_step(acc:int, _i:int, st:int) -> int =
     )
   );
 
+/// Reads input bytes into buffer until EOF or capacity.
 effect(read, mmap) fn ta_read_loop(off:int, _i:int, st:int) -> int =
   ta_r64(st, 80) != 0 ? off : (
     let rem = 4194304 - off in
@@ -169,6 +184,7 @@ effect(read, mmap) fn ta_read_loop(off:int, _i:int, st:int) -> int =
     )
   );
 
+/// Writes output bytes from buffer until complete.
 effect(write, mmap) fn ta_write_loop(off:int, _i:int, st:int) -> int =
   let tot = ta_r64(st, 256) in
   off >= tot ? off : (
@@ -178,6 +194,7 @@ effect(write, mmap) fn ta_write_loop(off:int, _i:int, st:int) -> int =
     w == (0 - 4) ? off : (w <= 0 ? (0 - 1) : (off + w))
   );
 
+/// Formats one decimal digit backward into scratch buffer s.
 effect(mmap) fn ta_dec_step(pos:int, _i:int, s:int) -> int =
   let x = ta_r64(s, 0) in
   x == 0 ? pos : (
@@ -187,6 +204,7 @@ effect(mmap) fn ta_dec_step(pos:int, _i:int, s:int) -> int =
     (pos - 1) + ((_w1 + _w2) & 0)
   );
 
+/// Writes unsigned decimal integer v to file descriptor fd.
 effect(write, mmap) fn ta_write_dec(fd:int, tmp:int, v:int) -> int =
   v == 0 ? sys_write(fd, "0", 1) : (
     let _x = ta_w64(tmp, 0, v) in
@@ -195,12 +213,14 @@ effect(write, mmap) fn ta_write_dec(fd:int, tmp:int, v:int) -> int =
     sys_write(fd, tmp + 64 + start, 20 - start)
   );
 
+/// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn ta_is_selftest(p:int) -> int =
   ta_ub(p, 0) == 45 && ta_ub(p, 1) == 45 && ta_ub(p, 2) == 115 &&
   ta_ub(p, 3) == 101 && ta_ub(p, 4) == 108 && ta_ub(p, 5) == 102 &&
   ta_ub(p, 6) == 116 && ta_ub(p, 7) == 101 && ta_ub(p, 8) == 115 &&
   ta_ub(p, 9) == 116 && ta_ub(p, 10) == 0 ? 1 : 0;
 
+/// Runs built-in self-tests for TSV append-only duplicate guards.
 effect(mmap, write, exit_group) fn ta_selftest(st:int, baseb:int, abuf:int, keys:int) -> int =
   let _0 = ta_sb(abuf, 0, 97) in
   let _1 = ta_sb(abuf, 1, 9) in
@@ -251,6 +271,7 @@ effect(mmap, write, exit_group) fn ta_selftest(st:int, baseb:int, abuf:int, keys
     let w = sys_write(1, "GS_CI_TSV_APPEND_GUARD_SELFTEST=FAIL\n", 37) in sys_exit(1 + (w & 0))
   );
 
+/// CLI entry point running TSV append guard checks or self-tests.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(8650752) in
   mem <= 0 ? sys_exit(2) :

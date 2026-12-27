@@ -16,27 +16,40 @@
 //
 // Pure GS, zero libc, zero Python, zero shell, zero new .c.
 
+/// Allocates an anonymous read-write memory mapping of n bytes.
 effect(mmap) fn gx_mmap(n:int) -> int = sys_mmap_rw(n);
+/// Reads up to n bytes from file descriptor fd into buffer b.
 effect(read) fn gx_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
+/// Writes up to n bytes from buffer b to file descriptor fd.
 effect(write) fn gx_write(fd:int, b:int, n:int) -> int = sys_write(fd, b, n);
+/// Closes file descriptor fd.
 effect(close) fn gx_close(fd:int) -> int = sys_close(fd);
+/// Creates a pipe pair in fds with flags fl.
 effect(pipe2) fn gx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
+/// Duplicates file descriptor o onto target descriptor n.
 effect(dup2) fn gx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
+/// Forks the current process via sys_fork.
 effect(fork) fn gx_fork() -> int = sys_fork();
+/// Replaces the current process image via sys_execve.
 effect(execve) fn gx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
+/// Waits for child process pid and records exit status.
 effect(wait4) fn gx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(pid, st, opt, ru);
+/// Terminates the process with exit code c.
 effect(exit_group) fn gx_exit(c:int) -> int = sys_exit(c);
 
 effect(mmap)
+/// Writes byte v into buffer p at offset o.
 fn gx_wr_b(p:int, o:int, v:int) -> int =
   let rc = buf_set_byte(p, o, v & 255) in (rc >= 0) ? p : p;
 
+/// Writes a 32-bit little-endian integer v into buffer p at offset o.
 effect(mmap) fn gx_wr_i32(p:int, o:int, v:int) -> int =
   let p1 = gx_wr_b(p, o + 0, v) in
   let p2 = gx_wr_b(p1, o + 1, v >> 8) in
   let p3 = gx_wr_b(p2, o + 2, v >> 16) in
   gx_wr_b(p3, o + 3, v >> 24);
 
+/// Reads a 32-bit little-endian integer from buffer p at offset o.
 effect(mmap) fn gx_rd_i32(p:int, o:int) -> int =
   let b0 = buf_byte(p, o + 0) & 255 in
   let b1 = buf_byte(p, o + 1) & 255 in
@@ -45,18 +58,22 @@ effect(mmap) fn gx_rd_i32(p:int, o:int) -> int =
   let u = b0 | (b1 << 8) | (b2 << 16) | (b3 << 24) in
   u >= 2147483648 ? (u - 4294967296) : u;
 
+/// Writes a 64-bit little-endian integer v into buffer p at offset o.
 effect(mmap) fn gx_wr64(p:int, o:int, v:int) -> int =
   let p1 = gx_wr_i32(p, o, v & 4294967295) in
   gx_wr_i32(p1, o + 4, (v >> 32) & 4294967295);
 
+/// Reads a 64-bit little-endian integer from buffer p at offset o.
 effect(mmap) fn gx_rd64(p:int, o:int) -> int =
   let lo = gx_rd_i32(p, o) & 4294967295 in
   let hi = gx_rd_i32(p, o + 4) & 4294967295 in
   lo | (hi << 32);
 
+/// Clears byte i of buffer p to zero during zero-fill iteration.
 effect(mmap) fn gx_fill_zero_step(p:int, i:int, v:int) -> int =
   gx_wr_b(p, i, v);
 
+/// Consumes one ASCII digit byte while parsing an unsigned integer.
 effect(mmap) fn gx_parse_uint_step(st:int, i:int) -> int =
   gx_rd64(st, 16) != 0 ? st :
   let ch = buf_byte(gx_rd64(st, 0), i) & 255 in
@@ -64,6 +81,7 @@ effect(mmap) fn gx_parse_uint_step(st:int, i:int) -> int =
   (ch < 48 || ch > 57) ? gx_wr64(st, 16, 2) :
   gx_wr64(st, 8, gx_rd64(st, 8) * 10 + (ch - 48));
 
+/// Parses an unsigned decimal integer from buffer p using context ctx.
 effect(mmap) fn gx_parse_uint(ctx:int, p:int) -> int =
   let s0 = gx_wr64(ctx, 0, p) in
   let s1 = gx_wr64(s0, 8, 0) in
@@ -75,6 +93,7 @@ effect(mmap) fn gx_parse_uint(ctx:int, p:int) -> int =
 // drain up to 64 bytes from stdout into m+2048, store bytes_read @ m+192,
 // return child exit code (or -1 on error / signal).
 effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group)
+/// Forks and executes one supervisor gate test case with piped input.
 fn gx_run_case(m:int, sup_p:int, av:int, in_buf:int, in_len:int) -> int =
   let ep0 = gx_wr64(m + 256, 0, 0) in
   let pi = m + 384 in
@@ -115,6 +134,7 @@ fn gx_run_case(m:int, sup_p:int, av:int, in_buf:int, in_len:int) -> int =
      let rc = (st & 127) == 0 ? ((st >> 8) & 255) : (0 - 1) in
      rc + ((wpid + c0 + c1 + w0 + c2 + c3 + _m0) & 0));
 
+/// Writes the PASS status message into buffer b and outputs it.
 effect(mmap, write) fn gx_emit_pass(b:int) -> int =
   let p0 = gx_wr_b(b, 0, 78) in
   let p1 = gx_wr_b(p0, 1, 65) in
@@ -150,6 +170,7 @@ effect(mmap, write) fn gx_emit_pass(b:int) -> int =
   let p31 = gx_wr_b(p30, 31, 10) in
   gx_write(1, p31, 32);
 
+/// Writes the FAIL status message into buffer b and outputs it.
 effect(mmap, write) fn gx_emit_fail(b:int) -> int =
   let p0 = gx_wr_b(b, 0, 78) in
   let p1 = gx_wr_b(p0, 1, 65) in
@@ -175,6 +196,7 @@ effect(mmap, write) fn gx_emit_fail(b:int) -> int =
   gx_write(1, p20, 21);
 
 effect(mmap, read, write, close, pipe2, dup2, fork, execve, wait4, exit_group, clock_gettime)
+/// CLI entry point running all zero-copy session supervisor gate cases.
 fn main(argc_dummy:int) -> int =
   let argc = cli_argc() in
   argc < 5 ? gx_exit(11) :
