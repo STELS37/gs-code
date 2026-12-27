@@ -4979,6 +4979,1328 @@ effect(mmap, openat, read, write, close) fn dpp_dispatch(ib:int, argc:int) -> in
     )
   );
 
+
+// === --usage-graph-preflight (read-only zero-libc preflight for server-storage-gc-usage-graph.timer) ===
+effect(mmap) fn ugp_init_cli(ub:int) -> int =
+  let c00 = mh_sb(ub, 0, 45) in
+  let c01 = mh_sb(ub, 1, 45) in
+  let c02 = mh_sb(ub, 2, 117) in
+  let c03 = mh_sb(ub, 3, 115) in
+  let c04 = mh_sb(ub, 4, 97) in
+  let c05 = mh_sb(ub, 5, 103) in
+  let c06 = mh_sb(ub, 6, 101) in
+  let c07 = mh_sb(ub, 7, 45) in
+  let c08 = mh_sb(ub, 8, 103) in
+  let c09 = mh_sb(ub, 9, 114) in
+  let c010 = mh_sb(ub, 10, 97) in
+  let c011 = mh_sb(ub, 11, 112) in
+  let c012 = mh_sb(ub, 12, 104) in
+  let c013 = mh_sb(ub, 13, 45) in
+  let c014 = mh_sb(ub, 14, 112) in
+  let c015 = mh_sb(ub, 15, 114) in
+  let c016 = mh_sb(ub, 16, 101) in
+  let c017 = mh_sb(ub, 17, 102) in
+  let c018 = mh_sb(ub, 18, 108) in
+  let c019 = mh_sb(ub, 19, 105) in
+  let c020 = mh_sb(ub, 20, 103) in
+  let c021 = mh_sb(ub, 21, 104) in
+  let c022 = mh_sb(ub, 22, 116) in
+  let c023 = mh_sb(ub, 23, 0) in
+  let c0s = (c00 + c01 + c02 + c03 + c04 + c05 + c06 + c07 + c08 + c09 + c010 + c011 + c012 + c013 + c014 + c015 + c016 + c017 + c018 + c019 + c020 + c021 + c022 + c023) & 0 in
+  let c10 = mh_sb(ub, 64, 45) in
+  let c11 = mh_sb(ub, 65, 45) in
+  let c12 = mh_sb(ub, 66, 117) in
+  let c13 = mh_sb(ub, 67, 115) in
+  let c14 = mh_sb(ub, 68, 97) in
+  let c15 = mh_sb(ub, 69, 103) in
+  let c16 = mh_sb(ub, 70, 101) in
+  let c17 = mh_sb(ub, 71, 45) in
+  let c18 = mh_sb(ub, 72, 103) in
+  let c19 = mh_sb(ub, 73, 114) in
+  let c110 = mh_sb(ub, 74, 97) in
+  let c111 = mh_sb(ub, 75, 112) in
+  let c112 = mh_sb(ub, 76, 104) in
+  let c113 = mh_sb(ub, 77, 45) in
+  let c114 = mh_sb(ub, 78, 112) in
+  let c115 = mh_sb(ub, 79, 114) in
+  let c116 = mh_sb(ub, 80, 101) in
+  let c117 = mh_sb(ub, 81, 102) in
+  let c118 = mh_sb(ub, 82, 108) in
+  let c119 = mh_sb(ub, 83, 105) in
+  let c120 = mh_sb(ub, 84, 103) in
+  let c121 = mh_sb(ub, 85, 104) in
+  let c122 = mh_sb(ub, 86, 116) in
+  let c123 = mh_sb(ub, 87, 45) in
+  let c124 = mh_sb(ub, 88, 115) in
+  let c125 = mh_sb(ub, 89, 101) in
+  let c126 = mh_sb(ub, 90, 108) in
+  let c127 = mh_sb(ub, 91, 102) in
+  let c128 = mh_sb(ub, 92, 116) in
+  let c129 = mh_sb(ub, 93, 101) in
+  let c130 = mh_sb(ub, 94, 115) in
+  let c131 = mh_sb(ub, 95, 116) in
+  let c132 = mh_sb(ub, 96, 0) in
+  let c1s = (c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c110 + c111 + c112 + c113 + c114 + c115 + c116 + c117 + c118 + c119 + c120 + c121 + c122 + c123 + c124 + c125 + c126 + c127 + c128 + c129 + c130 + c131 + c132) & 0 in
+  let c20 = mh_sb(ub, 128, 45) in
+  let c21 = mh_sb(ub, 129, 45) in
+  let c22 = mh_sb(ub, 130, 100) in
+  let c23 = mh_sb(ub, 131, 114) in
+  let c24 = mh_sb(ub, 132, 121) in
+  let c25 = mh_sb(ub, 133, 45) in
+  let c26 = mh_sb(ub, 134, 114) in
+  let c27 = mh_sb(ub, 135, 117) in
+  let c28 = mh_sb(ub, 136, 110) in
+  let c29 = mh_sb(ub, 137, 0) in
+  let c2s = (c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28 + c29) & 0 in
+  let c30 = mh_sb(ub, 192, 45) in
+  let c31 = mh_sb(ub, 193, 45) in
+  let c32 = mh_sb(ub, 194, 99) in
+  let c33 = mh_sb(ub, 195, 104) in
+  let c34 = mh_sb(ub, 196, 101) in
+  let c35 = mh_sb(ub, 197, 99) in
+  let c36 = mh_sb(ub, 198, 107) in
+  let c37 = mh_sb(ub, 199, 45) in
+  let c38 = mh_sb(ub, 200, 114) in
+  let c39 = mh_sb(ub, 201, 111) in
+  let c310 = mh_sb(ub, 202, 111) in
+  let c311 = mh_sb(ub, 203, 116) in
+  let c312 = mh_sb(ub, 204, 0) in
+  let c3s = (c30 + c31 + c32 + c33 + c34 + c35 + c36 + c37 + c38 + c39 + c310 + c311 + c312) & 0 in
+  let c40 = mh_sb(ub, 256, 117) in
+  let c41 = mh_sb(ub, 257, 115) in
+  let c42 = mh_sb(ub, 258, 97) in
+  let c43 = mh_sb(ub, 259, 103) in
+  let c44 = mh_sb(ub, 260, 101) in
+  let c45 = mh_sb(ub, 261, 45) in
+  let c46 = mh_sb(ub, 262, 103) in
+  let c47 = mh_sb(ub, 263, 114) in
+  let c48 = mh_sb(ub, 264, 97) in
+  let c49 = mh_sb(ub, 265, 112) in
+  let c410 = mh_sb(ub, 266, 104) in
+  let c411 = mh_sb(ub, 267, 45) in
+  let c412 = mh_sb(ub, 268, 112) in
+  let c413 = mh_sb(ub, 269, 114) in
+  let c414 = mh_sb(ub, 270, 101) in
+  let c415 = mh_sb(ub, 271, 102) in
+  let c416 = mh_sb(ub, 272, 108) in
+  let c417 = mh_sb(ub, 273, 105) in
+  let c418 = mh_sb(ub, 274, 103) in
+  let c419 = mh_sb(ub, 275, 104) in
+  let c420 = mh_sb(ub, 276, 116) in
+  let c421 = mh_sb(ub, 277, 58) in
+  let c422 = mh_sb(ub, 278, 32) in
+  let c423 = mh_sb(ub, 279, 105) in
+  let c424 = mh_sb(ub, 280, 110) in
+  let c425 = mh_sb(ub, 281, 118) in
+  let c426 = mh_sb(ub, 282, 97) in
+  let c427 = mh_sb(ub, 283, 108) in
+  let c428 = mh_sb(ub, 284, 105) in
+  let c429 = mh_sb(ub, 285, 100) in
+  let c430 = mh_sb(ub, 286, 32) in
+  let c431 = mh_sb(ub, 287, 97) in
+  let c432 = mh_sb(ub, 288, 114) in
+  let c433 = mh_sb(ub, 289, 103) in
+  let c434 = mh_sb(ub, 290, 115) in
+  let c435 = mh_sb(ub, 291, 32) in
+  let c436 = mh_sb(ub, 292, 40) in
+  let c437 = mh_sb(ub, 293, 114) in
+  let c438 = mh_sb(ub, 294, 99) in
+  let c439 = mh_sb(ub, 295, 61) in
+  let c440 = mh_sb(ub, 296, 54) in
+  let c441 = mh_sb(ub, 297, 52) in
+  let c442 = mh_sb(ub, 298, 41) in
+  let c443 = mh_sb(ub, 299, 10) in
+  let c444 = mh_sb(ub, 300, 0) in
+  let c4s = (c40 + c41 + c42 + c43 + c44 + c45 + c46 + c47 + c48 + c49 + c410 + c411 + c412 + c413 + c414 + c415 + c416 + c417 + c418 + c419 + c420 + c421 + c422 + c423 + c424 + c425 + c426 + c427 + c428 + c429 + c430 + c431 + c432 + c433 + c434 + c435 + c436 + c437 + c438 + c439 + c440 + c441 + c442 + c443 + c444) & 0 in
+  let c50 = mh_sb(ub, 384, 45) in
+  let c51 = mh_sb(ub, 385, 45) in
+  let c52 = mh_sb(ub, 386, 117) in
+  let c53 = mh_sb(ub, 387, 115) in
+  let c54 = mh_sb(ub, 388, 97) in
+  let c55 = mh_sb(ub, 389, 103) in
+  let c56 = mh_sb(ub, 390, 101) in
+  let c57 = mh_sb(ub, 391, 45) in
+  let c58 = mh_sb(ub, 392, 103) in
+  let c59 = mh_sb(ub, 393, 114) in
+  let c510 = mh_sb(ub, 394, 97) in
+  let c511 = mh_sb(ub, 395, 112) in
+  let c512 = mh_sb(ub, 396, 104) in
+  let c513 = mh_sb(ub, 397, 45) in
+  let c514 = mh_sb(ub, 398, 112) in
+  let c515 = mh_sb(ub, 399, 114) in
+  let c516 = mh_sb(ub, 400, 101) in
+  let c517 = mh_sb(ub, 401, 102) in
+  let c518 = mh_sb(ub, 402, 108) in
+  let c519 = mh_sb(ub, 403, 105) in
+  let c520 = mh_sb(ub, 404, 103) in
+  let c521 = mh_sb(ub, 405, 104) in
+  let c522 = mh_sb(ub, 406, 116) in
+  let c523 = mh_sb(ub, 407, 0) in
+  let c5s = (c50 + c51 + c52 + c53 + c54 + c55 + c56 + c57 + c58 + c59 + c510 + c511 + c512 + c513 + c514 + c515 + c516 + c517 + c518 + c519 + c520 + c521 + c522 + c523) & 0 in
+  (c0s + c1s + c2s + c3s + c4s + c5s) & 0;
+
+effect(mmap) fn ugp_init_data_a(ud:int) -> int =
+  let p00 = mh_sb(ud, 0, 47) in
+  let p01 = mh_sb(ud, 1, 111) in
+  let p02 = mh_sb(ud, 2, 112) in
+  let p03 = mh_sb(ud, 3, 116) in
+  let p04 = mh_sb(ud, 4, 47) in
+  let p05 = mh_sb(ud, 5, 115) in
+  let p06 = mh_sb(ud, 6, 101) in
+  let p07 = mh_sb(ud, 7, 114) in
+  let p08 = mh_sb(ud, 8, 118) in
+  let p09 = mh_sb(ud, 9, 101) in
+  let p010 = mh_sb(ud, 10, 114) in
+  let p011 = mh_sb(ud, 11, 45) in
+  let p012 = mh_sb(ud, 12, 115) in
+  let p013 = mh_sb(ud, 13, 116) in
+  let p014 = mh_sb(ud, 14, 111) in
+  let p015 = mh_sb(ud, 15, 114) in
+  let p016 = mh_sb(ud, 16, 97) in
+  let p017 = mh_sb(ud, 17, 103) in
+  let p018 = mh_sb(ud, 18, 101) in
+  let p019 = mh_sb(ud, 19, 45) in
+  let p020 = mh_sb(ud, 20, 103) in
+  let p021 = mh_sb(ud, 21, 99) in
+  let p022 = mh_sb(ud, 22, 47) in
+  let p023 = mh_sb(ud, 23, 98) in
+  let p024 = mh_sb(ud, 24, 105) in
+  let p025 = mh_sb(ud, 25, 110) in
+  let p026 = mh_sb(ud, 26, 47) in
+  let p027 = mh_sb(ud, 27, 117) in
+  let p028 = mh_sb(ud, 28, 115) in
+  let p029 = mh_sb(ud, 29, 97) in
+  let p030 = mh_sb(ud, 30, 103) in
+  let p031 = mh_sb(ud, 31, 101) in
+  let p032 = mh_sb(ud, 32, 45) in
+  let p033 = mh_sb(ud, 33, 103) in
+  let p034 = mh_sb(ud, 34, 114) in
+  let p035 = mh_sb(ud, 35, 97) in
+  let p036 = mh_sb(ud, 36, 112) in
+  let p037 = mh_sb(ud, 37, 104) in
+  let p038 = mh_sb(ud, 38, 46) in
+  let p039 = mh_sb(ud, 39, 112) in
+  let p040 = mh_sb(ud, 40, 121) in
+  let p041 = mh_sb(ud, 41, 0) in
+  let p0s = (p00 + p01 + p02 + p03 + p04 + p05 + p06 + p07 + p08 + p09 + p010 + p011 + p012 + p013 + p014 + p015 + p016 + p017 + p018 + p019 + p020 + p021 + p022 + p023 + p024 + p025 + p026 + p027 + p028 + p029 + p030 + p031 + p032 + p033 + p034 + p035 + p036 + p037 + p038 + p039 + p040 + p041) & 0 in
+  let p10 = mh_sb(ud, 128, 47) in
+  let p11 = mh_sb(ud, 129, 118) in
+  let p12 = mh_sb(ud, 130, 97) in
+  let p13 = mh_sb(ud, 131, 114) in
+  let p14 = mh_sb(ud, 132, 47) in
+  let p15 = mh_sb(ud, 133, 108) in
+  let p16 = mh_sb(ud, 134, 105) in
+  let p17 = mh_sb(ud, 135, 98) in
+  let p18 = mh_sb(ud, 136, 47) in
+  let p19 = mh_sb(ud, 137, 115) in
+  let p110 = mh_sb(ud, 138, 101) in
+  let p111 = mh_sb(ud, 139, 114) in
+  let p112 = mh_sb(ud, 140, 118) in
+  let p113 = mh_sb(ud, 141, 101) in
+  let p114 = mh_sb(ud, 142, 114) in
+  let p115 = mh_sb(ud, 143, 45) in
+  let p116 = mh_sb(ud, 144, 115) in
+  let p117 = mh_sb(ud, 145, 116) in
+  let p118 = mh_sb(ud, 146, 111) in
+  let p119 = mh_sb(ud, 147, 114) in
+  let p120 = mh_sb(ud, 148, 97) in
+  let p121 = mh_sb(ud, 149, 103) in
+  let p122 = mh_sb(ud, 150, 101) in
+  let p123 = mh_sb(ud, 151, 45) in
+  let p124 = mh_sb(ud, 152, 103) in
+  let p125 = mh_sb(ud, 153, 99) in
+  let p126 = mh_sb(ud, 154, 47) in
+  let p127 = mh_sb(ud, 155, 117) in
+  let p128 = mh_sb(ud, 156, 115) in
+  let p129 = mh_sb(ud, 157, 97) in
+  let p130 = mh_sb(ud, 158, 103) in
+  let p131 = mh_sb(ud, 159, 101) in
+  let p132 = mh_sb(ud, 160, 45) in
+  let p133 = mh_sb(ud, 161, 103) in
+  let p134 = mh_sb(ud, 162, 114) in
+  let p135 = mh_sb(ud, 163, 97) in
+  let p136 = mh_sb(ud, 164, 112) in
+  let p137 = mh_sb(ud, 165, 104) in
+  let p138 = mh_sb(ud, 166, 46) in
+  let p139 = mh_sb(ud, 167, 106) in
+  let p140 = mh_sb(ud, 168, 115) in
+  let p141 = mh_sb(ud, 169, 111) in
+  let p142 = mh_sb(ud, 170, 110) in
+  let p143 = mh_sb(ud, 171, 0) in
+  let p1s = (p10 + p11 + p12 + p13 + p14 + p15 + p16 + p17 + p18 + p19 + p110 + p111 + p112 + p113 + p114 + p115 + p116 + p117 + p118 + p119 + p120 + p121 + p122 + p123 + p124 + p125 + p126 + p127 + p128 + p129 + p130 + p131 + p132 + p133 + p134 + p135 + p136 + p137 + p138 + p139 + p140 + p141 + p142 + p143) & 0 in
+  let p20 = mh_sb(ud, 256, 47) in
+  let p21 = mh_sb(ud, 257, 118) in
+  let p22 = mh_sb(ud, 258, 97) in
+  let p23 = mh_sb(ud, 259, 114) in
+  let p24 = mh_sb(ud, 260, 47) in
+  let p25 = mh_sb(ud, 261, 108) in
+  let p26 = mh_sb(ud, 262, 111) in
+  let p27 = mh_sb(ud, 263, 103) in
+  let p28 = mh_sb(ud, 264, 47) in
+  let p29 = mh_sb(ud, 265, 111) in
+  let p210 = mh_sb(ud, 266, 112) in
+  let p211 = mh_sb(ud, 267, 115) in
+  let p212 = mh_sb(ud, 268, 47) in
+  let p213 = mh_sb(ud, 269, 115) in
+  let p214 = mh_sb(ud, 270, 101) in
+  let p215 = mh_sb(ud, 271, 114) in
+  let p216 = mh_sb(ud, 272, 118) in
+  let p217 = mh_sb(ud, 273, 101) in
+  let p218 = mh_sb(ud, 274, 114) in
+  let p219 = mh_sb(ud, 275, 45) in
+  let p220 = mh_sb(ud, 276, 115) in
+  let p221 = mh_sb(ud, 277, 116) in
+  let p222 = mh_sb(ud, 278, 111) in
+  let p223 = mh_sb(ud, 279, 114) in
+  let p224 = mh_sb(ud, 280, 97) in
+  let p225 = mh_sb(ud, 281, 103) in
+  let p226 = mh_sb(ud, 282, 101) in
+  let p227 = mh_sb(ud, 283, 45) in
+  let p228 = mh_sb(ud, 284, 103) in
+  let p229 = mh_sb(ud, 285, 99) in
+  let p230 = mh_sb(ud, 286, 47) in
+  let p231 = mh_sb(ud, 287, 117) in
+  let p232 = mh_sb(ud, 288, 115) in
+  let p233 = mh_sb(ud, 289, 97) in
+  let p234 = mh_sb(ud, 290, 103) in
+  let p235 = mh_sb(ud, 291, 101) in
+  let p236 = mh_sb(ud, 292, 45) in
+  let p237 = mh_sb(ud, 293, 103) in
+  let p238 = mh_sb(ud, 294, 114) in
+  let p239 = mh_sb(ud, 295, 97) in
+  let p240 = mh_sb(ud, 296, 112) in
+  let p241 = mh_sb(ud, 297, 104) in
+  let p242 = mh_sb(ud, 298, 46) in
+  let p243 = mh_sb(ud, 299, 108) in
+  let p244 = mh_sb(ud, 300, 111) in
+  let p245 = mh_sb(ud, 301, 103) in
+  let p246 = mh_sb(ud, 302, 0) in
+  let p2s = (p20 + p21 + p22 + p23 + p24 + p25 + p26 + p27 + p28 + p29 + p210 + p211 + p212 + p213 + p214 + p215 + p216 + p217 + p218 + p219 + p220 + p221 + p222 + p223 + p224 + p225 + p226 + p227 + p228 + p229 + p230 + p231 + p232 + p233 + p234 + p235 + p236 + p237 + p238 + p239 + p240 + p241 + p242 + p243 + p244 + p245 + p246) & 0 in
+  let p30 = mh_sb(ud, 384, 47) in
+  let p31 = mh_sb(ud, 385, 101) in
+  let p32 = mh_sb(ud, 386, 116) in
+  let p33 = mh_sb(ud, 387, 99) in
+  let p34 = mh_sb(ud, 388, 47) in
+  let p35 = mh_sb(ud, 389, 115) in
+  let p36 = mh_sb(ud, 390, 121) in
+  let p37 = mh_sb(ud, 391, 115) in
+  let p38 = mh_sb(ud, 392, 116) in
+  let p39 = mh_sb(ud, 393, 101) in
+  let p310 = mh_sb(ud, 394, 109) in
+  let p311 = mh_sb(ud, 395, 100) in
+  let p312 = mh_sb(ud, 396, 47) in
+  let p313 = mh_sb(ud, 397, 115) in
+  let p314 = mh_sb(ud, 398, 121) in
+  let p315 = mh_sb(ud, 399, 115) in
+  let p316 = mh_sb(ud, 400, 116) in
+  let p317 = mh_sb(ud, 401, 101) in
+  let p318 = mh_sb(ud, 402, 109) in
+  let p319 = mh_sb(ud, 403, 47) in
+  let p320 = mh_sb(ud, 404, 115) in
+  let p321 = mh_sb(ud, 405, 101) in
+  let p322 = mh_sb(ud, 406, 114) in
+  let p323 = mh_sb(ud, 407, 118) in
+  let p324 = mh_sb(ud, 408, 101) in
+  let p325 = mh_sb(ud, 409, 114) in
+  let p326 = mh_sb(ud, 410, 45) in
+  let p327 = mh_sb(ud, 411, 115) in
+  let p328 = mh_sb(ud, 412, 116) in
+  let p329 = mh_sb(ud, 413, 111) in
+  let p330 = mh_sb(ud, 414, 114) in
+  let p331 = mh_sb(ud, 415, 97) in
+  let p332 = mh_sb(ud, 416, 103) in
+  let p333 = mh_sb(ud, 417, 101) in
+  let p334 = mh_sb(ud, 418, 45) in
+  let p335 = mh_sb(ud, 419, 103) in
+  let p336 = mh_sb(ud, 420, 99) in
+  let p337 = mh_sb(ud, 421, 45) in
+  let p338 = mh_sb(ud, 422, 117) in
+  let p339 = mh_sb(ud, 423, 115) in
+  let p340 = mh_sb(ud, 424, 97) in
+  let p341 = mh_sb(ud, 425, 103) in
+  let p342 = mh_sb(ud, 426, 101) in
+  let p343 = mh_sb(ud, 427, 45) in
+  let p344 = mh_sb(ud, 428, 103) in
+  let p345 = mh_sb(ud, 429, 114) in
+  let p346 = mh_sb(ud, 430, 97) in
+  let p347 = mh_sb(ud, 431, 112) in
+  let p348 = mh_sb(ud, 432, 104) in
+  let p349 = mh_sb(ud, 433, 46) in
+  let p350 = mh_sb(ud, 434, 115) in
+  let p351 = mh_sb(ud, 435, 101) in
+  let p352 = mh_sb(ud, 436, 114) in
+  let p353 = mh_sb(ud, 437, 118) in
+  let p354 = mh_sb(ud, 438, 105) in
+  let p355 = mh_sb(ud, 439, 99) in
+  let p356 = mh_sb(ud, 440, 101) in
+  let p357 = mh_sb(ud, 441, 0) in
+  let p3s = (p30 + p31 + p32 + p33 + p34 + p35 + p36 + p37 + p38 + p39 + p310 + p311 + p312 + p313 + p314 + p315 + p316 + p317 + p318 + p319 + p320 + p321 + p322 + p323 + p324 + p325 + p326 + p327 + p328 + p329 + p330 + p331 + p332 + p333 + p334 + p335 + p336 + p337 + p338 + p339 + p340 + p341 + p342 + p343 + p344 + p345 + p346 + p347 + p348 + p349 + p350 + p351 + p352 + p353 + p354 + p355 + p356 + p357) & 0 in
+  let p40 = mh_sb(ud, 512, 47) in
+  let p41 = mh_sb(ud, 513, 101) in
+  let p42 = mh_sb(ud, 514, 116) in
+  let p43 = mh_sb(ud, 515, 99) in
+  let p44 = mh_sb(ud, 516, 47) in
+  let p45 = mh_sb(ud, 517, 115) in
+  let p46 = mh_sb(ud, 518, 121) in
+  let p47 = mh_sb(ud, 519, 115) in
+  let p48 = mh_sb(ud, 520, 116) in
+  let p49 = mh_sb(ud, 521, 101) in
+  let p410 = mh_sb(ud, 522, 109) in
+  let p411 = mh_sb(ud, 523, 100) in
+  let p412 = mh_sb(ud, 524, 47) in
+  let p413 = mh_sb(ud, 525, 115) in
+  let p414 = mh_sb(ud, 526, 121) in
+  let p415 = mh_sb(ud, 527, 115) in
+  let p416 = mh_sb(ud, 528, 116) in
+  let p417 = mh_sb(ud, 529, 101) in
+  let p418 = mh_sb(ud, 530, 109) in
+  let p419 = mh_sb(ud, 531, 47) in
+  let p420 = mh_sb(ud, 532, 115) in
+  let p421 = mh_sb(ud, 533, 101) in
+  let p422 = mh_sb(ud, 534, 114) in
+  let p423 = mh_sb(ud, 535, 118) in
+  let p424 = mh_sb(ud, 536, 101) in
+  let p425 = mh_sb(ud, 537, 114) in
+  let p426 = mh_sb(ud, 538, 45) in
+  let p427 = mh_sb(ud, 539, 115) in
+  let p428 = mh_sb(ud, 540, 116) in
+  let p429 = mh_sb(ud, 541, 111) in
+  let p430 = mh_sb(ud, 542, 114) in
+  let p431 = mh_sb(ud, 543, 97) in
+  let p432 = mh_sb(ud, 544, 103) in
+  let p433 = mh_sb(ud, 545, 101) in
+  let p434 = mh_sb(ud, 546, 45) in
+  let p435 = mh_sb(ud, 547, 103) in
+  let p436 = mh_sb(ud, 548, 99) in
+  let p437 = mh_sb(ud, 549, 45) in
+  let p438 = mh_sb(ud, 550, 117) in
+  let p439 = mh_sb(ud, 551, 115) in
+  let p440 = mh_sb(ud, 552, 97) in
+  let p441 = mh_sb(ud, 553, 103) in
+  let p442 = mh_sb(ud, 554, 101) in
+  let p443 = mh_sb(ud, 555, 45) in
+  let p444 = mh_sb(ud, 556, 103) in
+  let p445 = mh_sb(ud, 557, 114) in
+  let p446 = mh_sb(ud, 558, 97) in
+  let p447 = mh_sb(ud, 559, 112) in
+  let p448 = mh_sb(ud, 560, 104) in
+  let p449 = mh_sb(ud, 561, 46) in
+  let p450 = mh_sb(ud, 562, 116) in
+  let p451 = mh_sb(ud, 563, 105) in
+  let p452 = mh_sb(ud, 564, 109) in
+  let p453 = mh_sb(ud, 565, 101) in
+  let p454 = mh_sb(ud, 566, 114) in
+  let p455 = mh_sb(ud, 567, 0) in
+  let p4s = (p40 + p41 + p42 + p43 + p44 + p45 + p46 + p47 + p48 + p49 + p410 + p411 + p412 + p413 + p414 + p415 + p416 + p417 + p418 + p419 + p420 + p421 + p422 + p423 + p424 + p425 + p426 + p427 + p428 + p429 + p430 + p431 + p432 + p433 + p434 + p435 + p436 + p437 + p438 + p439 + p440 + p441 + p442 + p443 + p444 + p445 + p446 + p447 + p448 + p449 + p450 + p451 + p452 + p453 + p454 + p455) & 0 in
+  let k00 = mh_sb(ud, 640, 115) in
+  let k01 = mh_sb(ud, 641, 99) in
+  let k02 = mh_sb(ud, 642, 104) in
+  let k03 = mh_sb(ud, 643, 101) in
+  let k04 = mh_sb(ud, 644, 109) in
+  let k05 = mh_sb(ud, 645, 97) in
+  let k06 = mh_sb(ud, 646, 0) in
+  let k0s = (k00 + k01 + k02 + k03 + k04 + k05 + k06) & 0 in
+  let k10 = mh_sb(ud, 672, 110) in
+  let k11 = mh_sb(ud, 673, 111) in
+  let k12 = mh_sb(ud, 674, 100) in
+  let k13 = mh_sb(ud, 675, 101) in
+  let k14 = mh_sb(ud, 676, 95) in
+  let k15 = mh_sb(ud, 677, 99) in
+  let k16 = mh_sb(ud, 678, 111) in
+  let k17 = mh_sb(ud, 679, 117) in
+  let k18 = mh_sb(ud, 680, 110) in
+  let k19 = mh_sb(ud, 681, 116) in
+  let k110 = mh_sb(ud, 682, 0) in
+  let k1s = (k10 + k11 + k12 + k13 + k14 + k15 + k16 + k17 + k18 + k19 + k110) & 0 in
+  let k20 = mh_sb(ud, 704, 104) in
+  let k21 = mh_sb(ud, 705, 111) in
+  let k22 = mh_sb(ud, 706, 116) in
+  let k23 = mh_sb(ud, 707, 95) in
+  let k24 = mh_sb(ud, 708, 110) in
+  let k25 = mh_sb(ud, 709, 111) in
+  let k26 = mh_sb(ud, 710, 100) in
+  let k27 = mh_sb(ud, 711, 101) in
+  let k28 = mh_sb(ud, 712, 115) in
+  let k29 = mh_sb(ud, 713, 0) in
+  let k2s = (k20 + k21 + k22 + k23 + k24 + k25 + k26 + k27 + k28 + k29) & 0 in
+  let k30 = mh_sb(ud, 736, 119) in
+  let k31 = mh_sb(ud, 737, 97) in
+  let k32 = mh_sb(ud, 738, 114) in
+  let k33 = mh_sb(ud, 739, 109) in
+  let k34 = mh_sb(ud, 740, 95) in
+  let k35 = mh_sb(ud, 741, 110) in
+  let k36 = mh_sb(ud, 742, 111) in
+  let k37 = mh_sb(ud, 743, 100) in
+  let k38 = mh_sb(ud, 744, 101) in
+  let k39 = mh_sb(ud, 745, 115) in
+  let k310 = mh_sb(ud, 746, 0) in
+  let k3s = (k30 + k31 + k32 + k33 + k34 + k35 + k36 + k37 + k38 + k39 + k310) & 0 in
+  (p0s + p1s + p2s + p3s + p4s + k0s + k1s + k2s + k3s) & 0;
+
+effect(mmap) fn ugp_init_data_b(ud:int) -> int =
+  let o00 = mh_sb(ud, 768, 85) in
+  let o01 = mh_sb(ud, 769, 83) in
+  let o02 = mh_sb(ud, 770, 65) in
+  let o03 = mh_sb(ud, 771, 71) in
+  let o04 = mh_sb(ud, 772, 69) in
+  let o05 = mh_sb(ud, 773, 95) in
+  let o06 = mh_sb(ud, 774, 71) in
+  let o07 = mh_sb(ud, 775, 82) in
+  let o08 = mh_sb(ud, 776, 65) in
+  let o09 = mh_sb(ud, 777, 80) in
+  let o010 = mh_sb(ud, 778, 72) in
+  let o011 = mh_sb(ud, 779, 95) in
+  let o012 = mh_sb(ud, 780, 80) in
+  let o013 = mh_sb(ud, 781, 82) in
+  let o014 = mh_sb(ud, 782, 69) in
+  let o015 = mh_sb(ud, 783, 70) in
+  let o016 = mh_sb(ud, 784, 76) in
+  let o017 = mh_sb(ud, 785, 73) in
+  let o018 = mh_sb(ud, 786, 71) in
+  let o019 = mh_sb(ud, 787, 72) in
+  let o020 = mh_sb(ud, 788, 84) in
+  let o021 = mh_sb(ud, 789, 32) in
+  let o022 = mh_sb(ud, 790, 111) in
+  let o023 = mh_sb(ud, 791, 107) in
+  let o024 = mh_sb(ud, 792, 61) in
+  let o025 = mh_sb(ud, 793, 0) in
+  let o0s = (o00 + o01 + o02 + o03 + o04 + o05 + o06 + o07 + o08 + o09 + o010 + o011 + o012 + o013 + o014 + o015 + o016 + o017 + o018 + o019 + o020 + o021 + o022 + o023 + o024 + o025) & 0 in
+  let o10 = mh_sb(ud, 832, 32) in
+  let o11 = mh_sb(ud, 833, 112) in
+  let o12 = mh_sb(ud, 834, 97) in
+  let o13 = mh_sb(ud, 835, 116) in
+  let o14 = mh_sb(ud, 836, 104) in
+  let o15 = mh_sb(ud, 837, 115) in
+  let o16 = mh_sb(ud, 838, 95) in
+  let o17 = mh_sb(ud, 839, 111) in
+  let o18 = mh_sb(ud, 840, 107) in
+  let o19 = mh_sb(ud, 841, 61) in
+  let o110 = mh_sb(ud, 842, 0) in
+  let o1s = (o10 + o11 + o12 + o13 + o14 + o15 + o16 + o17 + o18 + o19 + o110) & 0 in
+  let o20 = mh_sb(ud, 864, 47) in
+  let o21 = mh_sb(ud, 865, 53) in
+  let o22 = mh_sb(ud, 866, 32) in
+  let o23 = mh_sb(ud, 867, 115) in
+  let o24 = mh_sb(ud, 868, 99) in
+  let o25 = mh_sb(ud, 869, 104) in
+  let o26 = mh_sb(ud, 870, 101) in
+  let o27 = mh_sb(ud, 871, 109) in
+  let o28 = mh_sb(ud, 872, 97) in
+  let o29 = mh_sb(ud, 873, 61) in
+  let o210 = mh_sb(ud, 874, 0) in
+  let o2s = (o20 + o21 + o22 + o23 + o24 + o25 + o26 + o27 + o28 + o29 + o210) & 0 in
+  let o30 = mh_sb(ud, 896, 32) in
+  let o31 = mh_sb(ud, 897, 110) in
+  let o32 = mh_sb(ud, 898, 111) in
+  let o33 = mh_sb(ud, 899, 100) in
+  let o34 = mh_sb(ud, 900, 101) in
+  let o35 = mh_sb(ud, 901, 95) in
+  let o36 = mh_sb(ud, 902, 99) in
+  let o37 = mh_sb(ud, 903, 111) in
+  let o38 = mh_sb(ud, 904, 117) in
+  let o39 = mh_sb(ud, 905, 110) in
+  let o310 = mh_sb(ud, 906, 116) in
+  let o311 = mh_sb(ud, 907, 61) in
+  let o312 = mh_sb(ud, 908, 0) in
+  let o3s = (o30 + o31 + o32 + o33 + o34 + o35 + o36 + o37 + o38 + o39 + o310 + o311 + o312) & 0 in
+  let o40 = mh_sb(ud, 928, 32) in
+  let o41 = mh_sb(ud, 929, 104) in
+  let o42 = mh_sb(ud, 930, 111) in
+  let o43 = mh_sb(ud, 931, 116) in
+  let o44 = mh_sb(ud, 932, 95) in
+  let o45 = mh_sb(ud, 933, 110) in
+  let o46 = mh_sb(ud, 934, 111) in
+  let o47 = mh_sb(ud, 935, 100) in
+  let o48 = mh_sb(ud, 936, 101) in
+  let o49 = mh_sb(ud, 937, 115) in
+  let o410 = mh_sb(ud, 938, 61) in
+  let o411 = mh_sb(ud, 939, 0) in
+  let o4s = (o40 + o41 + o42 + o43 + o44 + o45 + o46 + o47 + o48 + o49 + o410 + o411) & 0 in
+  let o50 = mh_sb(ud, 960, 32) in
+  let o51 = mh_sb(ud, 961, 119) in
+  let o52 = mh_sb(ud, 962, 97) in
+  let o53 = mh_sb(ud, 963, 114) in
+  let o54 = mh_sb(ud, 964, 109) in
+  let o55 = mh_sb(ud, 965, 95) in
+  let o56 = mh_sb(ud, 966, 110) in
+  let o57 = mh_sb(ud, 967, 111) in
+  let o58 = mh_sb(ud, 968, 100) in
+  let o59 = mh_sb(ud, 969, 101) in
+  let o510 = mh_sb(ud, 970, 115) in
+  let o511 = mh_sb(ud, 971, 61) in
+  let o512 = mh_sb(ud, 972, 0) in
+  let o5s = (o50 + o51 + o52 + o53 + o54 + o55 + o56 + o57 + o58 + o59 + o510 + o511 + o512) & 0 in
+  let o60 = mh_sb(ud, 992, 32) in
+  let o61 = mh_sb(ud, 993, 106) in
+  let o62 = mh_sb(ud, 994, 115) in
+  let o63 = mh_sb(ud, 995, 111) in
+  let o64 = mh_sb(ud, 996, 110) in
+  let o65 = mh_sb(ud, 997, 95) in
+  let o66 = mh_sb(ud, 998, 98) in
+  let o67 = mh_sb(ud, 999, 121) in
+  let o68 = mh_sb(ud, 1000, 116) in
+  let o69 = mh_sb(ud, 1001, 101) in
+  let o610 = mh_sb(ud, 1002, 115) in
+  let o611 = mh_sb(ud, 1003, 61) in
+  let o612 = mh_sb(ud, 1004, 0) in
+  let o6s = (o60 + o61 + o62 + o63 + o64 + o65 + o66 + o67 + o68 + o69 + o610 + o611 + o612) & 0 in
+  let o70 = mh_sb(ud, 1024, 116) in
+  let o71 = mh_sb(ud, 1025, 114) in
+  let o72 = mh_sb(ud, 1026, 117) in
+  let o73 = mh_sb(ud, 1027, 101) in
+  let o74 = mh_sb(ud, 1028, 0) in
+  let o7s = (o70 + o71 + o72 + o73 + o74) & 0 in
+  let o80 = mh_sb(ud, 1040, 102) in
+  let o81 = mh_sb(ud, 1041, 97) in
+  let o82 = mh_sb(ud, 1042, 108) in
+  let o83 = mh_sb(ud, 1043, 115) in
+  let o84 = mh_sb(ud, 1044, 101) in
+  let o85 = mh_sb(ud, 1045, 0) in
+  let o8s = (o80 + o81 + o82 + o83 + o84 + o85) & 0 in
+  let o90 = mh_sb(ud, 1056, 10) in
+  let o91 = mh_sb(ud, 1057, 0) in
+  let o9s = (o90 + o91) & 0 in
+  let s00 = mh_sb(ud, 1088, 85) in
+  let s01 = mh_sb(ud, 1089, 83) in
+  let s02 = mh_sb(ud, 1090, 65) in
+  let s03 = mh_sb(ud, 1091, 71) in
+  let s04 = mh_sb(ud, 1092, 69) in
+  let s05 = mh_sb(ud, 1093, 95) in
+  let s06 = mh_sb(ud, 1094, 71) in
+  let s07 = mh_sb(ud, 1095, 82) in
+  let s08 = mh_sb(ud, 1096, 65) in
+  let s09 = mh_sb(ud, 1097, 80) in
+  let s010 = mh_sb(ud, 1098, 72) in
+  let s011 = mh_sb(ud, 1099, 95) in
+  let s012 = mh_sb(ud, 1100, 80) in
+  let s013 = mh_sb(ud, 1101, 82) in
+  let s014 = mh_sb(ud, 1102, 69) in
+  let s015 = mh_sb(ud, 1103, 70) in
+  let s016 = mh_sb(ud, 1104, 76) in
+  let s017 = mh_sb(ud, 1105, 73) in
+  let s018 = mh_sb(ud, 1106, 71) in
+  let s019 = mh_sb(ud, 1107, 72) in
+  let s020 = mh_sb(ud, 1108, 84) in
+  let s021 = mh_sb(ud, 1109, 95) in
+  let s022 = mh_sb(ud, 1110, 83) in
+  let s023 = mh_sb(ud, 1111, 69) in
+  let s024 = mh_sb(ud, 1112, 76) in
+  let s025 = mh_sb(ud, 1113, 70) in
+  let s026 = mh_sb(ud, 1114, 84) in
+  let s027 = mh_sb(ud, 1115, 69) in
+  let s028 = mh_sb(ud, 1116, 83) in
+  let s029 = mh_sb(ud, 1117, 84) in
+  let s030 = mh_sb(ud, 1118, 61) in
+  let s031 = mh_sb(ud, 1119, 80) in
+  let s032 = mh_sb(ud, 1120, 65) in
+  let s033 = mh_sb(ud, 1121, 83) in
+  let s034 = mh_sb(ud, 1122, 83) in
+  let s035 = mh_sb(ud, 1123, 32) in
+  let s036 = mh_sb(ud, 1124, 111) in
+  let s037 = mh_sb(ud, 1125, 107) in
+  let s038 = mh_sb(ud, 1126, 61) in
+  let s039 = mh_sb(ud, 1127, 53) in
+  let s040 = mh_sb(ud, 1128, 47) in
+  let s041 = mh_sb(ud, 1129, 53) in
+  let s042 = mh_sb(ud, 1130, 10) in
+  let s043 = mh_sb(ud, 1131, 0) in
+  let s0s = (s00 + s01 + s02 + s03 + s04 + s05 + s06 + s07 + s08 + s09 + s010 + s011 + s012 + s013 + s014 + s015 + s016 + s017 + s018 + s019 + s020 + s021 + s022 + s023 + s024 + s025 + s026 + s027 + s028 + s029 + s030 + s031 + s032 + s033 + s034 + s035 + s036 + s037 + s038 + s039 + s040 + s041 + s042 + s043) & 0 in
+  let s10 = mh_sb(ud, 1152, 85) in
+  let s11 = mh_sb(ud, 1153, 83) in
+  let s12 = mh_sb(ud, 1154, 65) in
+  let s13 = mh_sb(ud, 1155, 71) in
+  let s14 = mh_sb(ud, 1156, 69) in
+  let s15 = mh_sb(ud, 1157, 95) in
+  let s16 = mh_sb(ud, 1158, 71) in
+  let s17 = mh_sb(ud, 1159, 82) in
+  let s18 = mh_sb(ud, 1160, 65) in
+  let s19 = mh_sb(ud, 1161, 80) in
+  let s110 = mh_sb(ud, 1162, 72) in
+  let s111 = mh_sb(ud, 1163, 95) in
+  let s112 = mh_sb(ud, 1164, 80) in
+  let s113 = mh_sb(ud, 1165, 82) in
+  let s114 = mh_sb(ud, 1166, 69) in
+  let s115 = mh_sb(ud, 1167, 70) in
+  let s116 = mh_sb(ud, 1168, 76) in
+  let s117 = mh_sb(ud, 1169, 73) in
+  let s118 = mh_sb(ud, 1170, 71) in
+  let s119 = mh_sb(ud, 1171, 72) in
+  let s120 = mh_sb(ud, 1172, 84) in
+  let s121 = mh_sb(ud, 1173, 95) in
+  let s122 = mh_sb(ud, 1174, 83) in
+  let s123 = mh_sb(ud, 1175, 69) in
+  let s124 = mh_sb(ud, 1176, 76) in
+  let s125 = mh_sb(ud, 1177, 70) in
+  let s126 = mh_sb(ud, 1178, 84) in
+  let s127 = mh_sb(ud, 1179, 69) in
+  let s128 = mh_sb(ud, 1180, 83) in
+  let s129 = mh_sb(ud, 1181, 84) in
+  let s130 = mh_sb(ud, 1182, 61) in
+  let s131 = mh_sb(ud, 1183, 70) in
+  let s132 = mh_sb(ud, 1184, 65) in
+  let s133 = mh_sb(ud, 1185, 73) in
+  let s134 = mh_sb(ud, 1186, 76) in
+  let s135 = mh_sb(ud, 1187, 10) in
+  let s136 = mh_sb(ud, 1188, 0) in
+  let s1s = (s10 + s11 + s12 + s13 + s14 + s15 + s16 + s17 + s18 + s19 + s110 + s111 + s112 + s113 + s114 + s115 + s116 + s117 + s118 + s119 + s120 + s121 + s122 + s123 + s124 + s125 + s126 + s127 + s128 + s129 + s130 + s131 + s132 + s133 + s134 + s135 + s136) & 0 in
+  (o0s + o1s + o2s + o3s + o4s + o5s + o6s + o7s + o8s + o9s + s0s + s1s) & 0;
+
+effect(mmap) fn ugp_init_data_c(ud:int) -> int =
+  let j00 = mh_sb(ud, 1280, 123) in
+  let j01 = mh_sb(ud, 1281, 34) in
+  let j02 = mh_sb(ud, 1282, 110) in
+  let j03 = mh_sb(ud, 1283, 111) in
+  let j04 = mh_sb(ud, 1284, 100) in
+  let j05 = mh_sb(ud, 1285, 101) in
+  let j06 = mh_sb(ud, 1286, 115) in
+  let j07 = mh_sb(ud, 1287, 34) in
+  let j08 = mh_sb(ud, 1288, 58) in
+  let j09 = mh_sb(ud, 1289, 123) in
+  let j010 = mh_sb(ud, 1290, 34) in
+  let j011 = mh_sb(ud, 1291, 97) in
+  let j012 = mh_sb(ud, 1292, 34) in
+  let j013 = mh_sb(ud, 1293, 58) in
+  let j014 = mh_sb(ud, 1294, 123) in
+  let j015 = mh_sb(ud, 1295, 34) in
+  let j016 = mh_sb(ud, 1296, 115) in
+  let j017 = mh_sb(ud, 1297, 99) in
+  let j018 = mh_sb(ud, 1298, 104) in
+  let j019 = mh_sb(ud, 1299, 101) in
+  let j020 = mh_sb(ud, 1300, 109) in
+  let j021 = mh_sb(ud, 1301, 97) in
+  let j022 = mh_sb(ud, 1302, 34) in
+  let j023 = mh_sb(ud, 1303, 58) in
+  let j024 = mh_sb(ud, 1304, 57) in
+  let j025 = mh_sb(ud, 1305, 57) in
+  let j026 = mh_sb(ud, 1306, 44) in
+  let j027 = mh_sb(ud, 1307, 34) in
+  let j028 = mh_sb(ud, 1308, 110) in
+  let j029 = mh_sb(ud, 1309, 111) in
+  let j030 = mh_sb(ud, 1310, 100) in
+  let j031 = mh_sb(ud, 1311, 101) in
+  let j032 = mh_sb(ud, 1312, 95) in
+  let j033 = mh_sb(ud, 1313, 99) in
+  let j034 = mh_sb(ud, 1314, 111) in
+  let j035 = mh_sb(ud, 1315, 117) in
+  let j036 = mh_sb(ud, 1316, 110) in
+  let j037 = mh_sb(ud, 1317, 116) in
+  let j038 = mh_sb(ud, 1318, 34) in
+  let j039 = mh_sb(ud, 1319, 58) in
+  let j040 = mh_sb(ud, 1320, 57) in
+  let j041 = mh_sb(ud, 1321, 57) in
+  let j042 = mh_sb(ud, 1322, 57) in
+  let j043 = mh_sb(ud, 1323, 125) in
+  let j044 = mh_sb(ud, 1324, 125) in
+  let j045 = mh_sb(ud, 1325, 44) in
+  let j046 = mh_sb(ud, 1326, 34) in
+  let j047 = mh_sb(ud, 1327, 115) in
+  let j048 = mh_sb(ud, 1328, 99) in
+  let j049 = mh_sb(ud, 1329, 104) in
+  let j050 = mh_sb(ud, 1330, 101) in
+  let j051 = mh_sb(ud, 1331, 109) in
+  let j052 = mh_sb(ud, 1332, 97) in
+  let j053 = mh_sb(ud, 1333, 34) in
+  let j054 = mh_sb(ud, 1334, 58) in
+  let j055 = mh_sb(ud, 1335, 49) in
+  let j056 = mh_sb(ud, 1336, 44) in
+  let j057 = mh_sb(ud, 1337, 34) in
+  let j058 = mh_sb(ud, 1338, 110) in
+  let j059 = mh_sb(ud, 1339, 111) in
+  let j060 = mh_sb(ud, 1340, 100) in
+  let j061 = mh_sb(ud, 1341, 101) in
+  let j062 = mh_sb(ud, 1342, 95) in
+  let j063 = mh_sb(ud, 1343, 99) in
+  let j064 = mh_sb(ud, 1344, 111) in
+  let j065 = mh_sb(ud, 1345, 117) in
+  let j066 = mh_sb(ud, 1346, 110) in
+  let j067 = mh_sb(ud, 1347, 116) in
+  let j068 = mh_sb(ud, 1348, 34) in
+  let j069 = mh_sb(ud, 1349, 58) in
+  let j070 = mh_sb(ud, 1350, 55) in
+  let j071 = mh_sb(ud, 1351, 51) in
+  let j072 = mh_sb(ud, 1352, 44) in
+  let j073 = mh_sb(ud, 1353, 34) in
+  let j074 = mh_sb(ud, 1354, 104) in
+  let j075 = mh_sb(ud, 1355, 111) in
+  let j076 = mh_sb(ud, 1356, 116) in
+  let j077 = mh_sb(ud, 1357, 95) in
+  let j078 = mh_sb(ud, 1358, 110) in
+  let j079 = mh_sb(ud, 1359, 111) in
+  let j080 = mh_sb(ud, 1360, 100) in
+  let j081 = mh_sb(ud, 1361, 101) in
+  let j082 = mh_sb(ud, 1362, 115) in
+  let j083 = mh_sb(ud, 1363, 34) in
+  let j084 = mh_sb(ud, 1364, 58) in
+  let j085 = mh_sb(ud, 1365, 51) in
+  let j086 = mh_sb(ud, 1366, 50) in
+  let j087 = mh_sb(ud, 1367, 44) in
+  let j088 = mh_sb(ud, 1368, 34) in
+  let j089 = mh_sb(ud, 1369, 119) in
+  let j090 = mh_sb(ud, 1370, 97) in
+  let j091 = mh_sb(ud, 1371, 114) in
+  let j092 = mh_sb(ud, 1372, 109) in
+  let j093 = mh_sb(ud, 1373, 95) in
+  let j094 = mh_sb(ud, 1374, 110) in
+  let j095 = mh_sb(ud, 1375, 111) in
+  let j096 = mh_sb(ud, 1376, 100) in
+  let j097 = mh_sb(ud, 1377, 101) in
+  let j098 = mh_sb(ud, 1378, 115) in
+  let j099 = mh_sb(ud, 1379, 34) in
+  let j0100 = mh_sb(ud, 1380, 58) in
+  let j0101 = mh_sb(ud, 1381, 52) in
+  let j0102 = mh_sb(ud, 1382, 125) in
+  let j0103 = mh_sb(ud, 1383, 0) in
+  let j0s = (j00 + j01 + j02 + j03 + j04 + j05 + j06 + j07 + j08 + j09 + j010 + j011 + j012 + j013 + j014 + j015 + j016 + j017 + j018 + j019 + j020 + j021 + j022 + j023 + j024 + j025 + j026 + j027 + j028 + j029 + j030 + j031 + j032 + j033 + j034 + j035 + j036 + j037 + j038 + j039 + j040 + j041 + j042 + j043 + j044 + j045 + j046 + j047 + j048 + j049 + j050 + j051 + j052 + j053 + j054 + j055 + j056 + j057 + j058 + j059 + j060 + j061 + j062 + j063 + j064 + j065 + j066 + j067 + j068 + j069 + j070 + j071 + j072 + j073 + j074 + j075 + j076 + j077 + j078 + j079 + j080 + j081 + j082 + j083 + j084 + j085 + j086 + j087 + j088 + j089 + j090 + j091 + j092 + j093 + j094 + j095 + j096 + j097 + j098 + j099 + j0100 + j0101 + j0102 + j0103) & 0 in
+  let t00 = mh_sb(ud, 1536, 46) in
+  let t01 = mh_sb(ud, 1537, 46) in
+  let t02 = mh_sb(ud, 1538, 47) in
+  let t03 = mh_sb(ud, 1539, 98) in
+  let t04 = mh_sb(ud, 1540, 97) in
+  let t05 = mh_sb(ud, 1541, 100) in
+  let t06 = mh_sb(ud, 1542, 0) in
+  let t0s = (t00 + t01 + t02 + t03 + t04 + t05 + t06) & 0 in
+  let t10 = mh_sb(ud, 1552, 47) in
+  let t11 = mh_sb(ud, 1553, 116) in
+  let t12 = mh_sb(ud, 1554, 109) in
+  let t13 = mh_sb(ud, 1555, 112) in
+  let t14 = mh_sb(ud, 1556, 47) in
+  let t15 = mh_sb(ud, 1557, 117) in
+  let t16 = mh_sb(ud, 1558, 103) in
+  let t17 = mh_sb(ud, 1559, 112) in
+  let t18 = mh_sb(ud, 1560, 45) in
+  let t19 = mh_sb(ud, 1561, 111) in
+  let t110 = mh_sb(ud, 1562, 107) in
+  let t111 = mh_sb(ud, 1563, 0) in
+  let t1s = (t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + t19 + t110 + t111) & 0 in
+  let t20 = mh_sb(ud, 1568, 97) in
+  let t21 = mh_sb(ud, 1569, 46) in
+  let t22 = mh_sb(ud, 1570, 46) in
+  let t23 = mh_sb(ud, 1571, 98) in
+  let t24 = mh_sb(ud, 1572, 0) in
+  let t2s = (t20 + t21 + t22 + t23 + t24) & 0 in
+  let t30 = mh_sb(ud, 1584, 47) in
+  let t31 = mh_sb(ud, 1585, 97) in
+  let t32 = mh_sb(ud, 1586, 47) in
+  let t33 = mh_sb(ud, 1587, 46) in
+  let t34 = mh_sb(ud, 1588, 46) in
+  let t35 = mh_sb(ud, 1589, 47) in
+  let t36 = mh_sb(ud, 1590, 98) in
+  let t37 = mh_sb(ud, 1591, 0) in
+  let t3s = (t30 + t31 + t32 + t33 + t34 + t35 + t36 + t37) & 0 in
+  let t40 = mh_sb(ud, 1600, 45) in
+  let t41 = mh_sb(ud, 1601, 45) in
+  let t42 = mh_sb(ud, 1602, 117) in
+  let t43 = mh_sb(ud, 1603, 115) in
+  let t44 = mh_sb(ud, 1604, 97) in
+  let t45 = mh_sb(ud, 1605, 103) in
+  let t46 = mh_sb(ud, 1606, 101) in
+  let t47 = mh_sb(ud, 1607, 45) in
+  let t48 = mh_sb(ud, 1608, 103) in
+  let t49 = mh_sb(ud, 1609, 114) in
+  let t410 = mh_sb(ud, 1610, 97) in
+  let t411 = mh_sb(ud, 1611, 112) in
+  let t412 = mh_sb(ud, 1612, 104) in
+  let t413 = mh_sb(ud, 1613, 45) in
+  let t414 = mh_sb(ud, 1614, 112) in
+  let t415 = mh_sb(ud, 1615, 114) in
+  let t416 = mh_sb(ud, 1616, 101) in
+  let t417 = mh_sb(ud, 1617, 102) in
+  let t418 = mh_sb(ud, 1618, 108) in
+  let t419 = mh_sb(ud, 1619, 105) in
+  let t420 = mh_sb(ud, 1620, 103) in
+  let t421 = mh_sb(ud, 1621, 104) in
+  let t422 = mh_sb(ud, 1622, 116) in
+  let t423 = mh_sb(ud, 1623, 45) in
+  let t424 = mh_sb(ud, 1624, 102) in
+  let t425 = mh_sb(ud, 1625, 111) in
+  let t426 = mh_sb(ud, 1626, 111) in
+  let t427 = mh_sb(ud, 1627, 0) in
+  let t4s = (t40 + t41 + t42 + t43 + t44 + t45 + t46 + t47 + t48 + t49 + t410 + t411 + t412 + t413 + t414 + t415 + t416 + t417 + t418 + t419 + t420 + t421 + t422 + t423 + t424 + t425 + t426 + t427) & 0 in
+  let t50 = mh_sb(ud, 1648, 45) in
+  let t51 = mh_sb(ud, 1649, 45) in
+  let t52 = mh_sb(ud, 1650, 100) in
+  let t53 = mh_sb(ud, 1651, 105) in
+  let t54 = mh_sb(ud, 1652, 115) in
+  let t55 = mh_sb(ud, 1653, 107) in
+  let t56 = mh_sb(ud, 1654, 45) in
+  let t57 = mh_sb(ud, 1655, 112) in
+  let t58 = mh_sb(ud, 1656, 114) in
+  let t59 = mh_sb(ud, 1657, 101) in
+  let t510 = mh_sb(ud, 1658, 115) in
+  let t511 = mh_sb(ud, 1659, 115) in
+  let t512 = mh_sb(ud, 1660, 117) in
+  let t513 = mh_sb(ud, 1661, 114) in
+  let t514 = mh_sb(ud, 1662, 101) in
+  let t515 = mh_sb(ud, 1663, 45) in
+  let t516 = mh_sb(ud, 1664, 112) in
+  let t517 = mh_sb(ud, 1665, 114) in
+  let t518 = mh_sb(ud, 1666, 101) in
+  let t519 = mh_sb(ud, 1667, 102) in
+  let t520 = mh_sb(ud, 1668, 108) in
+  let t521 = mh_sb(ud, 1669, 105) in
+  let t522 = mh_sb(ud, 1670, 103) in
+  let t523 = mh_sb(ud, 1671, 104) in
+  let t524 = mh_sb(ud, 1672, 116) in
+  let t525 = mh_sb(ud, 1673, 0) in
+  let t5s = (t50 + t51 + t52 + t53 + t54 + t55 + t56 + t57 + t58 + t59 + t510 + t511 + t512 + t513 + t514 + t515 + t516 + t517 + t518 + t519 + t520 + t521 + t522 + t523 + t524 + t525) & 0 in
+  let t60 = mh_sb(ud, 1696, 109) in
+  let t61 = mh_sb(ud, 1697, 105) in
+  let t62 = mh_sb(ud, 1698, 115) in
+  let t63 = mh_sb(ud, 1699, 115) in
+  let t64 = mh_sb(ud, 1700, 105) in
+  let t65 = mh_sb(ud, 1701, 110) in
+  let t66 = mh_sb(ud, 1702, 103) in
+  let t67 = mh_sb(ud, 1703, 95) in
+  let t68 = mh_sb(ud, 1704, 107) in
+  let t69 = mh_sb(ud, 1705, 101) in
+  let t610 = mh_sb(ud, 1706, 121) in
+  let t611 = mh_sb(ud, 1707, 0) in
+  let t6s = (t60 + t61 + t62 + t63 + t64 + t65 + t66 + t67 + t68 + t69 + t610 + t611) & 0 in
+  (j0s + t0s + t1s + t2s + t3s + t4s + t5s + t6s) & 0;
+
+effect(mmap) fn ugp_init_data(ud:int) -> int =
+  let a = ugp_init_data_a(ud) in
+  let b = ugp_init_data_b(ud) in
+  let c = ugp_init_data_c(ud) in
+  (a + b + c) & 0;
+
+effect(mmap, write) fn ugp_err64(ub:int) -> int =
+  let l = mh_cstr_len(ub, 256, 120) in
+  let w = sys_write(2, ub + 256, l) in
+  64 + (w & 0);
+
+effect(mmap) fn ugp_is_prefix_step(ub:int, i:int) -> int =
+  let st = mh_rd64(ub, 3584) in
+  st != 0 ? ub : (
+    let c = mh_gb(ub, 384 + i) in
+    c == 0 ? ub + (mh_wr64(ub, 3584, 1) & 0) : (
+      let a = mh_gb(ub, 512 + i) in
+      a != c ? ub + (mh_wr64(ub, 3584, -1) & 0) : ub
+    )
+  );
+
+effect(mmap) fn ugp_is_prefix(ub:int) -> int =
+  let z = mh_wr64(ub, 3584, 0) in
+  let r = iterate(ugp_is_prefix_step, 24, ub + (z & 0)) in
+  let st = mh_rd64(ub, 3584) in
+  (st == 1 ? 1 : 0) + (r & 0);
+
+effect(mmap) fn ugp_has_dotdot_step(ub:int, i:int) -> int =
+  let base = mh_rd64(ub, 3592) in
+  let found = mh_rd64(ub, 3600) in
+  let done = mh_rd64(ub, 3608) in
+  (found != 0 || done != 0) ? ub : (
+    let c0 = mh_gb(ub, base + i) in
+    c0 == 0 ? ub + (mh_wr64(ub, 3608, 1) & 0) : (
+      c0 == 46 ? (
+        let c1 = mh_gb(ub, base + i + 1) in
+        c1 == 46 ? (
+          let prev_ok = i == 0 ? 1 : (mh_gb(ub, base + i - 1) == 47 ? 1 : 0) in
+          let c2 = mh_gb(ub, base + i + 2) in
+          let next_ok = (c2 == 0 || c2 == 47) ? 1 : 0 in
+          (prev_ok == 1 && next_ok == 1) ? ub + (mh_wr64(ub, 3600, 1) & 0) : ub
+        ) : ub
+      ) : ub
+    )
+  );
+
+effect(mmap) fn ugp_has_dotdot(ub:int, off:int) -> int =
+  let z0 = mh_wr64(ub, 3592, off) in
+  let z1 = mh_wr64(ub, 3600, 0) in
+  let z2 = mh_wr64(ub, 3608, 0) in
+  let r = iterate(ugp_has_dotdot_step, 240, ub + ((z0 + z1 + z2) & 0)) in
+  let found = mh_rd64(ub, 3600) in
+  (found == 1 ? 1 : 0) + (r & 0);
+
+effect(mmap) fn ugp_copy_root_step(ud:int, i:int) -> int =
+  let done = mh_rd64(ud, 4160) in
+  done != 0 ? ud : (
+    let c = mh_gb(ud, 4864 + i) in
+    c == 0 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
+      let pos = mh_rd64(ud, 4152) in
+      pos >= 230 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
+        let s = mh_sb(ud, 4608 + pos, c) in
+        let p = mh_wr64(ud, 4152, pos + 1) in
+        ud + ((s + p) & 0)
+      )
+    )
+  );
+
+effect(mmap) fn ugp_copy_rel_step(ud:int, i:int) -> int =
+  let done = mh_rd64(ud, 4160) in
+  done != 0 ? ud : (
+    let rel_off = mh_rd64(ud, 4168) in
+    let c = mh_gb(ud, rel_off + i) in
+    c == 0 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
+      let pos = mh_rd64(ud, 4152) in
+      pos >= 254 ? ud + (mh_wr64(ud, 4160, 1) & 0) : (
+        let s = mh_sb(ud, 4608 + pos, c) in
+        let p = mh_wr64(ud, 4152, pos + 1) in
+        ud + ((s + p) & 0)
+      )
+    )
+  );
+
+effect(mmap) fn ugp_copy_ub_to_ud_step(ud:int, i:int) -> int =
+  let ub = mh_rd64(ud, 4136) in
+  let uboff = mh_rd64(ud, 4144) in
+  let c = mh_gb(ub, uboff + i) in
+  ud + (mh_sb(ud, 4864 + i, c) & 0);
+
+effect(mmap) fn ugp_join_path(ub:int, ud:int, root_off:int, rel_off:int) -> int =
+  let z0 = mh_wr64(ud, 4152, 0) in
+  let z1 = mh_wr64(ud, 4160, 0) in
+  let z2 = mh_wr64(ud, 4168, rel_off) in
+  let rc = root_off >= 0 ? (
+    let su = mh_wr64(ud, 4136, ub) in
+    let so = mh_wr64(ud, 4144, root_off) in
+    let cr = iterate(ugp_copy_ub_to_ud_step, 230, ud + ((su + so) & 0)) in
+    let tz = mh_sb(ud, 4864 + 230, 0) in
+    let rlen0 = mh_cstr_len(ud, 4864, 230) in
+    let rlen = (rlen0 > 1 && mh_gb(ud, 4864 + rlen0 - 1) == 47) ? (
+      let tr = mh_sb(ud, 4864 + rlen0 - 1, 0) in rlen0 - 1 + (tr & 0)
+    ) : (rlen0 == 1 && mh_gb(ud, 4864) == 47 ? (let tr = mh_sb(ud, 4864, 0) in 0 + (tr & 0)) : rlen0) in
+    let cp = iterate(ugp_copy_root_step, 230, ud + ((cr + tz + rlen) & 0)) in
+    cp & 0
+  ) : 0 in
+  let z3 = mh_wr64(ud, 4160, 0) in
+  let cr2 = iterate(ugp_copy_rel_step, 128, ud + ((z0 + z1 + z2 + rc + z3) & 0)) in
+  let pos = mh_rd64(ud, 4152) in
+  let nul = mh_sb(ud, 4608 + pos, 0) in
+  pos + ((cr2 + nul) & 0);
+
+effect(mmap, openat, close) fn ugp_open_nofollow_ok(ud:int, path_off:int) -> int =
+  let fd = sys_openat(-100, ud + path_off, 131072, 0) in
+  fd >= 0 ? (let c = sys_close(fd) in 1 + (c & 0)) : 0;
+
+effect(mmap, openat, read, close) fn ugp_read_loop_step(ud:int, i:int) -> int =
+  let done = mh_rd64(ud, 4184) in
+  done != 0 ? ud : (
+    let fd = mh_rd64(ud, 4176) in
+    let tot = mh_rd64(ud, 4104) in
+    tot >= 2097152 ? ud + (mh_wr64(ud, 4184, 1) & 0) : (
+      let rem = 2097152 - tot in
+      let chunk = rem > 65536 ? 65536 : rem in
+      let n = sys_read(fd, ud + 7680 + tot, chunk) in
+      n > 0 ? ud + (mh_wr64(ud, 4104, tot + n) & 0) : ud + (mh_wr64(ud, 4184, 1) & 0)
+    )
+  );
+
+effect(mmap, openat, read, close) fn ugp_read_json(ud:int, path_off:int) -> int =
+  let z0 = mh_wr64(ud, 4104, 0) in
+  let z1 = mh_wr64(ud, 4184, 0) in
+  let fd = sys_openat(-100, ud + path_off, 131072, 0) in
+  fd < 0 ? (-1 + ((z0 + z1) & 0)) : (
+    let sfd = mh_wr64(ud, 4176, fd) in
+    let rd = iterate(ugp_read_loop_step, 64, ud + ((z0 + z1 + sfd) & 0)) in
+    let cl = sys_close(fd) in
+    let tot = mh_rd64(ud, 4104) in
+    let nul = mh_sb(ud, 7680 + tot, 0) in
+    tot + ((rd + cl + nul) & 0)
+  );
+
+effect(mmap) fn ugp_key_match_step(ud:int, i:int) -> int =
+  let ok = mh_rd64(ud, 4248) in
+  ok == 0 ? ud : (
+    let klen = mh_rd64(ud, 4128) in
+    i >= klen ? ud : (
+      let jb = mh_rd64(ud, 4112) in
+      let idx = mh_rd64(ud, 4192) in
+      let koff = mh_rd64(ud, 4120) in
+      let c1 = mh_gb(ud, jb + idx + i) in
+      let c2 = mh_gb(ud, koff + i) in
+      c1 != c2 ? ud + (mh_wr64(ud, 4248, 0) & 0) : ud
+    )
+  );
+
+effect(mmap) fn ugp_json_inner_step(ud:int, k:int) -> int =
+  let mode = mh_rd64(ud, 4240) in
+  mode == 3 ? ud : (
+    let idx = mh_rd64(ud, 4192) in
+    let jlen = mh_rd64(ud, 4104) in
+    idx >= jlen ? ud + (mh_wr64(ud, 4240, 3) & 0) : (
+      let jb = mh_rd64(ud, 4112) in
+      let c = mh_gb(ud, jb + idx) in
+      mode == 2 ? (
+        (c == 32 || c == 9 || c == 10 || c == 13 || c == 58) ?
+          ud + (mh_wr64(ud, 4192, idx + 1) & 0) :
+          (c >= 48 && c <= 57 ? (
+            let s1 = mh_wr64(ud, 4232, c - 48) in
+            let s2 = mh_wr64(ud, 4224, 1) in
+            let s3 = mh_wr64(ud, 4240, 1) in
+            let s4 = mh_wr64(ud, 4192, idx + 1) in
+            ud + ((s1 + s2 + s3 + s4) & 0)
+          ) : (
+            ud + (mh_wr64(ud, 4240, 0) & 0)
+          ))
+      ) : (
+        mode == 1 ? (
+          (c >= 48 && c <= 57) ? (
+            let v = mh_rd64(ud, 4232) in
+            let s1 = mh_wr64(ud, 4232, v * 10 + (c - 48)) in
+            let s2 = mh_wr64(ud, 4192, idx + 1) in
+            ud + ((s1 + s2) & 0)
+          ) : (
+            ud + (mh_wr64(ud, 4240, 3) & 0)
+          )
+        ) : (
+          let in_str = mh_rd64(ud, 4208) in
+          in_str == 1 ? (
+            let esc = mh_rd64(ud, 4216) in
+            esc == 1 ? (
+              let s1 = mh_wr64(ud, 4216, 0) in
+              let s2 = mh_wr64(ud, 4192, idx + 1) in
+              ud + ((s1 + s2) & 0)
+            ) : (
+              c == 92 ? (
+                let s1 = mh_wr64(ud, 4216, 1) in
+                let s2 = mh_wr64(ud, 4192, idx + 1) in
+                ud + ((s1 + s2) & 0)
+              ) : (
+                c == 34 ? (
+                  let s1 = mh_wr64(ud, 4208, 0) in
+                  let s2 = mh_wr64(ud, 4192, idx + 1) in
+                  ud + ((s1 + s2) & 0)
+                ) : (
+                  ud + (mh_wr64(ud, 4192, idx + 1) & 0)
+                )
+              )
+            )
+          ) : (
+            let depth = mh_rd64(ud, 4200) in
+            c == 123 ? (
+              let s1 = mh_wr64(ud, 4200, depth + 1) in
+              let s2 = mh_wr64(ud, 4192, idx + 1) in
+              ud + ((s1 + s2) & 0)
+            ) : (
+              c == 125 ? (
+                let s1 = mh_wr64(ud, 4200, depth > 0 ? depth - 1 : 0) in
+                let s2 = mh_wr64(ud, 4192, idx + 1) in
+                ud + ((s1 + s2) & 0)
+              ) : (
+                c == 34 ? (
+                  depth == 1 ? (
+                    let klen = mh_rd64(ud, 4128) in
+                    let has_room = (idx + 1 + klen < jlen) ? 1 : 0 in
+                    has_room == 1 && mh_gb(ud, jb + idx + 1 + klen) == 34 ? (
+                      let s0 = mh_wr64(ud, 4248, 1) in
+                      let si = mh_wr64(ud, 4192, idx + 1) in
+                      let m = iterate(ugp_key_match_step, 32, ud + ((s0 + si) & 0)) in
+                      let ok = mh_rd64(ud, 4248) in
+                      ok == 1 ? (
+                        let sn = mh_wr64(ud, 4192, idx + 1 + klen + 1) in
+                        let sm = mh_wr64(ud, 4240, 2) in
+                        ud + ((m + sn + sm) & 0)
+                      ) : (
+                        let sn = mh_wr64(ud, 4192, idx + 1) in
+                        let ss = mh_wr64(ud, 4208, 1) in
+                        ud + ((m + sn + ss) & 0)
+                      )
+                    ) : (
+                      let s1 = mh_wr64(ud, 4208, 1) in
+                      let s2 = mh_wr64(ud, 4192, idx + 1) in
+                      ud + ((s1 + s2) & 0)
+                    )
+                  ) : (
+                    let s1 = mh_wr64(ud, 4208, 1) in
+                    let s2 = mh_wr64(ud, 4192, idx + 1) in
+                    ud + ((s1 + s2) & 0)
+                  )
+                ) : (
+                  ud + (mh_wr64(ud, 4192, idx + 1) & 0)
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+
+effect(mmap) fn ugp_json_outer_step(ud:int, o:int) -> int =
+  let mode = mh_rd64(ud, 4240) in
+  mode == 3 ? ud : iterate(ugp_json_inner_step, 8192, ud);
+
+effect(mmap) fn ugp_parse_json_u64(ud:int, json_base:int, json_len:int, key_off:int) -> int =
+  let klen = mh_cstr_len(ud, key_off, 32) in
+  let z0 = mh_wr64(ud, 4104, json_len) in
+  let z1 = mh_wr64(ud, 4112, json_base) in
+  let z2 = mh_wr64(ud, 4120, key_off) in
+  let z3 = mh_wr64(ud, 4128, klen) in
+  let z4 = mh_wr64(ud, 4192, 0) in
+  let z5 = mh_wr64(ud, 4200, 0) in
+  let z6 = mh_wr64(ud, 4208, 0) in
+  let z7 = mh_wr64(ud, 4216, 0) in
+  let z8 = mh_wr64(ud, 4224, 0) in
+  let z9 = mh_wr64(ud, 4232, 0) in
+  let za = mh_wr64(ud, 4240, 0) in
+  let r = iterate(ugp_json_outer_step, 260, ud + ((z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9 + za) & 0)) in
+  let found = mh_rd64(ud, 4224) in
+  let val = mh_rd64(ud, 4232) in
+  (found == 1 ? val : -1) + (r & 0);
+
+effect(mmap) fn ugp_out_byte(ud:int, ch:int) -> int =
+  let pos = mh_rd64(ud, 4096) in
+  pos >= 2500 ? 0 : (
+    let s = mh_sb(ud, 5120 + pos, ch) in
+    let p = mh_wr64(ud, 4096, pos + 1) in
+    (s + p) & 0
+  );
+
+effect(mmap) fn ugp_out_cstr_step(ud:int, i:int) -> int =
+  let done = mh_rd64(ud, 4256) in
+  done != 0 ? ud : (
+    let soff = mh_rd64(ud, 4280) in
+    let c = mh_gb(ud, soff + i) in
+    c == 0 ? ud + (mh_wr64(ud, 4256, 1) & 0) : ud + (ugp_out_byte(ud, c) & 0)
+  );
+
+effect(mmap) fn ugp_out_cstr(ud:int, soff:int) -> int =
+  let z = mh_wr64(ud, 4256, 0) in
+  let s = mh_wr64(ud, 4280, soff) in
+  let r = iterate(ugp_out_cstr_step, 128, ud + ((z + s) & 0)) in
+  r & 0;
+
+effect(mmap) fn ugp_out_uint_rev_step(ud:int, i:int) -> int =
+  let n = mh_rd64(ud, 4264) in
+  let d = mh_rd64(ud, 4272) in
+  (n == 0 && d > 0) ? ud : (
+    let rem = n % 10 in
+    let s = mh_sb(ud, 4288 + d, 48 + rem) in
+    let sd = mh_wr64(ud, 4272, d + 1) in
+    let sn = mh_wr64(ud, 4264, n / 10) in
+    ud + ((s + sd + sn) & 0)
+  );
+
+effect(mmap) fn ugp_out_uint_emit_step(ud:int, i:int) -> int =
+  let d = mh_rd64(ud, 4272) in
+  i >= d ? ud : ud + (ugp_out_byte(ud, mh_gb(ud, 4288 + d - 1 - i)) & 0);
+
+effect(mmap) fn ugp_out_uint(ud:int, v:int) -> int =
+  v < 0 ? (let a = ugp_out_byte(ud, 45) in let b = ugp_out_byte(ud, 49) in (a + b) & 0) : (
+    let z0 = mh_wr64(ud, 4264, v) in
+    let z1 = mh_wr64(ud, 4272, 0) in
+    let r1 = iterate(ugp_out_uint_rev_step, 24, ud + ((z0 + z1) & 0)) in
+    let r2 = iterate(ugp_out_uint_emit_step, 24, ud + (r1 & 0)) in
+    r2 & 0
+  );
+
+effect(mmap, openat, read, write, close) fn ugp_run(ub:int, root_off:int) -> int =
+  let ud = sys_mmap_rw(2105344) in
+  let init = ugp_init_data(ud) in
+  let j0 = ugp_join_path(ub, ud, root_off, 0) in
+  let p0 = ugp_open_nofollow_ok(ud, 4608) in
+  let j1 = ugp_join_path(ub, ud, root_off, 128) in
+  let p1 = ugp_open_nofollow_ok(ud, 4608) in
+  let jlen = p1 == 1 ? ugp_read_json(ud, 4608) : 0 in
+  let j2 = ugp_join_path(ub, ud, root_off, 256) in
+  let p2 = ugp_open_nofollow_ok(ud, 4608) in
+  let j3 = ugp_join_path(ub, ud, root_off, 384) in
+  let p3 = ugp_open_nofollow_ok(ud, 4608) in
+  let j4 = ugp_join_path(ub, ud, root_off, 512) in
+  let p4 = ugp_open_nofollow_ok(ud, 4608) in
+  let paths_ok = p0 + p1 + p2 + p3 + p4 in
+  let schema = jlen > 0 ? ugp_parse_json_u64(ud, 7680, jlen, 640) : -1 in
+  let node_count = jlen > 0 ? ugp_parse_json_u64(ud, 7680, jlen, 672) : -1 in
+  let hot_nodes = jlen > 0 ? ugp_parse_json_u64(ud, 7680, jlen, 704) : -1 in
+  let warm_nodes = jlen > 0 ? ugp_parse_json_u64(ud, 7680, jlen, 736) : -1 in
+  let ok = (paths_ok == 5 && jlen > 0 && schema == 1 && node_count >= 0 && hot_nodes >= 0 && warm_nodes >= 0) ? 1 : 0 in
+  let z0 = mh_wr64(ud, 4096, 0) in
+  let o0 = ugp_out_cstr(ud, 768) in
+  let o1 = ugp_out_cstr(ud, ok == 1 ? 1024 : 1040) in
+  let o2 = ugp_out_cstr(ud, 832) in
+  let o3 = ugp_out_uint(ud, paths_ok) in
+  let o4 = ugp_out_cstr(ud, 864) in
+  let o5 = ugp_out_uint(ud, schema) in
+  let o6 = ugp_out_cstr(ud, 896) in
+  let o7 = ugp_out_uint(ud, node_count) in
+  let o8 = ugp_out_cstr(ud, 928) in
+  let o9 = ugp_out_uint(ud, hot_nodes) in
+  let o10 = ugp_out_cstr(ud, 960) in
+  let o11 = ugp_out_uint(ud, warm_nodes) in
+  let o12 = ugp_out_cstr(ud, 992) in
+  let o13 = ugp_out_uint(ud, jlen > 0 ? jlen : 0) in
+  let o14 = ugp_out_cstr(ud, 1056) in
+  let out_len = mh_rd64(ud, 4096) in
+  let w = sys_write(1, ud + 5120, out_len) in
+  (ok == 1 ? 0 : 2) + ((init + j0 + j1 + j2 + j3 + j4 + z0 + o0 + o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8 + o9 + o10 + o11 + o12 + o13 + o14 + w) & 0);
+
+effect(mmap) fn ugp_copy_ud_to_ub_step(ud:int, i:int) -> int =
+  let ub = mh_rd64(ud, 4320) in
+  let ud_off = mh_rd64(ud, 4328) in
+  let ub_off = mh_rd64(ud, 4336) in
+  ud + (mh_sb(ub, ub_off + i, mh_gb(ud, ud_off + i)) & 0);
+
+effect(mmap) fn ugp_copy_ud_to_ub(ud:int, ud_off:int, ub:int, ub_off:int, n:int) -> int =
+  let s0 = mh_wr64(ud, 4320, ub) in
+  let s1 = mh_wr64(ud, 4328, ud_off) in
+  let s2 = mh_wr64(ud, 4336, ub_off) in
+  iterate(ugp_copy_ud_to_ub_step, n, ud + ((s0 + s1 + s2) & 0)) & 0;
+
+effect(mmap, write) fn ugp_selftest(ub:int) -> int =
+  let ud = sys_mmap_rw(2105344) in
+  let init = ugp_init_data(ud) in
+  let c0 = ugp_copy_ud_to_ub(ud, 1536, ub, 1536, 16) in
+  let c1 = ugp_copy_ud_to_ub(ud, 1552, ub, 1600, 16) in
+  let c2 = ugp_copy_ud_to_ub(ud, 1568, ub, 1664, 16) in
+  let c3 = ugp_copy_ud_to_ub(ud, 1584, ub, 1728, 16) in
+  let t1 = (ugp_has_dotdot(ub, 1536) == 1 && ugp_has_dotdot(ub, 1600) == 0 && ugp_has_dotdot(ub, 1664) == 0 && ugp_has_dotdot(ub, 1728) == 1) ? 1 : 0 in
+  let c4 = ugp_copy_ud_to_ub(ud, 1600, ub, 512, 48) in
+  let p_yes = ugp_is_prefix(ub) in
+  let c5 = ugp_copy_ud_to_ub(ud, 1648, ub, 512, 48) in
+  let p_no = ugp_is_prefix(ub) in
+  let t2 = (p_yes == 1 && p_no == 0) ? 1 : 0 in
+  let jlen = mh_cstr_len(ud, 1280, 200) in
+  let s_v = ugp_parse_json_u64(ud, 1280, jlen, 640) in
+  let n_v = ugp_parse_json_u64(ud, 1280, jlen, 672) in
+  let h_v = ugp_parse_json_u64(ud, 1280, jlen, 704) in
+  let w_v = ugp_parse_json_u64(ud, 1280, jlen, 736) in
+  let t3 = (s_v == 1 && n_v == 73 && h_v == 32 && w_v == 4) ? 1 : 0 in
+  let m_v = ugp_parse_json_u64(ud, 1280, jlen, 1696) in
+  let t4 = m_v == -1 ? 1 : 0 in
+  let z0 = mh_wr64(ud, 4096, 0) in
+  let fu0 = ugp_out_uint(ud, 0) in
+  let fu1 = ugp_out_uint(ud, 73) in
+  let t5 = (mh_rd64(ud, 4096) == 3 && mh_gb(ud, 5120) == 48 && mh_gb(ud, 5121) == 55 && mh_gb(ud, 5122) == 51) ? 1 : 0 in
+  let ok = (t1 + t2 + t3 + t4 + t5 == 5) ? 1 : 0 in
+  let soff = ok == 1 ? 1088 : 1152 in
+  let slen = mh_cstr_len(ud, soff, 80) in
+  let w = sys_write(1, ud + soff, slen) in
+  (ok == 1 ? 0 : 1) + ((init + c0 + c1 + c2 + c3 + c4 + c5 + z0 + fu0 + fu1 + w) & 0);
+
+effect(mmap, openat, read, write, close) fn ugp_dispatch(ub:int, argc:int) -> int =
+  mh_cstr_eq(ub, 512, 64, 64) == 1 ? (
+    argc == 2 ? ugp_selftest(ub) : ugp_err64(ub)
+  ) : (
+    mh_cstr_eq(ub, 512, 0, 64) != 1 ? ugp_err64(ub) : (
+      argc == 2 ? ugp_run(ub, -1) : (
+        argc == 3 ? (
+          let a2 = ict_copy_argv(ub, 2, 768, 240) in
+          mh_cstr_eq(ub, 768, 128, 64) == 1 ?
+            ugp_run(ub, -1) + (a2 & 0) :
+            ugp_err64(ub) + (a2 & 0)
+        ) : (
+          argc == 4 ? (
+            let a2 = ict_copy_argv(ub, 2, 768, 240) in
+            let a3 = ict_copy_argv(ub, 3, 1024, 240) in
+            (mh_cstr_eq(ub, 768, 192, 64) == 1 && ugp_has_dotdot(ub, 1024) == 0) ?
+              ugp_run(ub, 1024) + ((a2 + a3) & 0) :
+              ugp_err64(ub) + ((a2 + a3) & 0)
+          ) : (
+            argc == 5 ? (
+              let a2 = ict_copy_argv(ub, 2, 768, 240) in
+              let a3 = ict_copy_argv(ub, 3, 1024, 240) in
+              let a4 = ict_copy_argv(ub, 4, 1280, 240) in
+              (mh_cstr_eq(ub, 768, 128, 64) == 1 && mh_cstr_eq(ub, 1024, 192, 64) == 1 && ugp_has_dotdot(ub, 1280) == 0) ?
+                ugp_run(ub, 1280) + ((a2 + a3 + a4) & 0) :
+                ugp_err64(ub) + ((a2 + a3 + a4) & 0)
+            ) : ugp_err64(ub)
+          )
+        )
+      )
+    )
+  );
+
 effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group) fn main() -> int =
   let b = sys_mmap_rw(65536) in
   let ip = mh_init_pool(b) in
@@ -4993,6 +6315,12 @@ effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group) fn
   let mq = mps_init_pool(ib) in
   let dq = dpp_init_cli(ib) in
   let ib0 = ib + ((iq + mq + dq) & 0) in
+  let ub = sys_mmap_rw(4096) in
+  let uq = ugp_init_cli(ub) in
+  let ub0 = ub + (uq & 0) in
+  let a1_ugp = argc >= 2 ? ict_copy_argv(ub0, 1, 512, 240) : 0 in
+  let is_ugp = (argc >= 2 && (mh_cstr_eq(ub0, 512, 0, 64) == 1 || mh_cstr_eq(ub0, 512, 64, 64) == 1 || ugp_is_prefix(ub0) == 1)) ? 1 : 0 in
+  is_ugp == 1 ? ugp_dispatch(ub0, argc) + (a1_ugp & 0) : (
   let a1_pre = argc >= 2 ? ict_copy_argv(ib0, 1, 2816, 240) : 0 in
   let is_dpp = (argc >= 2 && (mh_cstr_eq(ib0, 2816, 130688, 64) == 1 || mh_cstr_eq(ib0, 2816, 130752, 64) == 1 || dpp_is_prefix(ib0, 2816) == 1)) ? 1 : 0 in
   is_dpp == 1 ? dpp_dispatch(ib0, argc) + (a1_pre & 0) : (
@@ -5097,6 +6425,7 @@ effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group) fn
           )
       ) : mh_emit_err(b0, 16128, 16160)
     )
+  )
   )
   )
   )
