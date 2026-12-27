@@ -156,108 +156,108 @@ effect(openat, read, close, mmap) fn rw_read_small(path:int, buf:int, cap:int) -
 // String builders (zero string literals)
 /// Writes the --selftest CLI flag literal into the buffer.
 effect(mmap) fn s_selftest(p:int) -> int =
-  let _0 = rw_put(p,0,45) in let _1 = rw_put(p,1,45) in let _2 = rw_put(p,2,115) in
-  let _3 = rw_put(p,3,101) in let _4 = rw_put(p,4,108) in let _5 = rw_put(p,5,102) in
-  let _6 = rw_put(p,6,116) in let _7 = rw_put(p,7,101) in let _8 = rw_put(p,8,115) in
+  let _0 = (buf_set_u64(p, 0, 7310580710873705773) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = rw_put(p,8,115) in
   let _9 = rw_put(p,9,116) in let _z = rw_put(p,10,0) in 10 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_z) & 0);
 
 /// Writes the check-interface action label into the buffer.
 effect(mmap) fn s_check_iface(p:int) -> int =
-  let _0 = rw_put(p,0,45) in let _1 = rw_put(p,1,45) in let _2 = rw_put(p,2,99) in
-  let _3 = rw_put(p,3,104) in let _4 = rw_put(p,4,101) in let _5 = rw_put(p,5,99) in
-  let _6 = rw_put(p,6,107) in let _7 = rw_put(p,7,45) in let _8 = rw_put(p,8,105) in
+  let _0 = (buf_set_u64(p, 0, 3272818841408974125) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = rw_put(p,8,105) in
   let _9 = rw_put(p,9,102) in let _a = rw_put(p,10,97) in let _b = rw_put(p,11,99) in
   let _c = rw_put(p,12,101) in let _z = rw_put(p,13,0) in 13 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_z) & 0);
 
 /// Writes the expected wireguard DEVTYPE string into the buffer.
 effect(mmap) fn s_devtype_wg(p:int) -> int =
   // "DEVTYPE=wireguard" (17 bytes)
-  let _0 = rw_put(p,0,68) in let _1 = rw_put(p,1,69) in let _2 = rw_put(p,2,86) in
-  let _3 = rw_put(p,3,84) in let _4 = rw_put(p,4,89) in let _5 = rw_put(p,5,80) in
-  let _6 = rw_put(p,6,69) in let _7 = rw_put(p,7,61) in let _8 = rw_put(p,8,119) in
-  let _9 = rw_put(p,9,105) in let _a = rw_put(p,10,114) in let _b = rw_put(p,11,101) in
-  let _c = rw_put(p,12,103) in let _d = rw_put(p,13,117) in let _e = rw_put(p,14,97) in
-  let _f = rw_put(p,15,114) in let _g = rw_put(p,16,100) in let _z = rw_put(p,17,0) in
+  let _0 = (buf_set_u64(p, 0, 4415023354303890756) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 8241997880008796535) & 0) in
+  let _9 = 0 in let _a = 0 in let _b = 0 in
+  let _c = 0 in let _d = 0 in let _e = 0 in
+  let _f = 0 in let _g = rw_put(p,16,100) in let _z = rw_put(p,17,0) in
   17 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_z) & 0);
 
 /// Writes the /sys/class/net/wg0/flags path literal into the buffer.
 effect(mmap) fn s_flags_path(p:int) -> int =
   // "/sys/class/net/wg0/flags" (24 bytes)
-  let _0 = rw_put(p,0,47) in let _1 = rw_put(p,1,115) in let _2 = rw_put(p,2,121) in
-  let _3 = rw_put(p,3,115) in let _4 = rw_put(p,4,47) in let _5 = rw_put(p,5,99) in
-  let _6 = rw_put(p,6,108) in let _7 = rw_put(p,7,97) in let _8 = rw_put(p,8,115) in
-  let _9 = rw_put(p,9,115) in let _a = rw_put(p,10,47) in let _b = rw_put(p,11,110) in
-  let _c = rw_put(p,12,101) in let _d = rw_put(p,13,116) in let _e = rw_put(p,14,47) in
-  let _f = rw_put(p,15,119) in let _g = rw_put(p,16,103) in let _h = rw_put(p,17,48) in
-  let _i = rw_put(p,18,47) in let _j = rw_put(p,19,102) in let _k = rw_put(p,20,108) in
-  let _l = rw_put(p,21,97) in let _m = rw_put(p,22,103) in let _n = rw_put(p,23,115) in
+  let _0 = (buf_set_u64(p, 0, 7020094974615712559) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 8588210993407947635) & 0) in
+  let _9 = 0 in let _a = 0 in let _b = 0 in
+  let _c = 0 in let _d = 0 in let _e = 0 in
+  let _f = 0 in let _g = (buf_set_u64(p, 16, 8315722355161641063) & 0) in let _h = 0 in
+  let _i = 0 in let _j = 0 in let _k = 0 in
+  let _l = 0 in let _m = 0 in let _n = 0 in
   let _z = rw_put(p,24,0) in
   24 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_z) & 0);
 
 /// Writes the /sys/class/net/wg0/uevent path literal into the buffer.
 effect(mmap) fn s_uevent_path(p:int) -> int =
   // "/sys/class/net/wg0/uevent" (25 bytes)
-  let _0 = rw_put(p,0,47) in let _1 = rw_put(p,1,115) in let _2 = rw_put(p,2,121) in
-  let _3 = rw_put(p,3,115) in let _4 = rw_put(p,4,47) in let _5 = rw_put(p,5,99) in
-  let _6 = rw_put(p,6,108) in let _7 = rw_put(p,7,97) in let _8 = rw_put(p,8,115) in
-  let _9 = rw_put(p,9,115) in let _a = rw_put(p,10,47) in let _b = rw_put(p,11,110) in
-  let _c = rw_put(p,12,101) in let _d = rw_put(p,13,116) in let _e = rw_put(p,14,47) in
-  let _f = rw_put(p,15,119) in let _g = rw_put(p,16,103) in let _h = rw_put(p,17,48) in
-  let _i = rw_put(p,18,47) in let _j = rw_put(p,19,117) in let _k = rw_put(p,20,101) in
-  let _l = rw_put(p,21,118) in let _m = rw_put(p,22,101) in let _n = rw_put(p,23,110) in
+  let _0 = (buf_set_u64(p, 0, 7020094974615712559) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 8588210993407947635) & 0) in
+  let _9 = 0 in let _a = 0 in let _b = 0 in
+  let _c = 0 in let _d = 0 in let _e = 0 in
+  let _f = 0 in let _g = (buf_set_u64(p, 16, 7954894494949650535) & 0) in let _h = 0 in
+  let _i = 0 in let _j = 0 in let _k = 0 in
+  let _l = 0 in let _m = 0 in let _n = 0 in
   let _o = rw_put(p,24,116) in let _z = rw_put(p,25,0) in
   25 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_z) & 0);
 
 /// Writes the OK status message literal into the buffer.
 effect(mmap) fn s_ok_msg(p:int) -> int =
   // "status=ok interface=wg0 action=none\n" (36 bytes)
-  let _0 = rw_put(p,0,115) in let _1 = rw_put(p,1,116) in let _2 = rw_put(p,2,97) in
-  let _3 = rw_put(p,3,116) in let _4 = rw_put(p,4,117) in let _5 = rw_put(p,5,115) in
-  let _6 = rw_put(p,6,61) in let _7 = rw_put(p,7,111) in let _8 = rw_put(p,8,107) in
-  let _9 = rw_put(p,9,32) in let _a = rw_put(p,10,105) in let _b = rw_put(p,11,110) in
-  let _c = rw_put(p,12,116) in let _d = rw_put(p,13,101) in let _e = rw_put(p,14,114) in
-  let _f = rw_put(p,15,102) in let _g = rw_put(p,16,97) in let _h = rw_put(p,17,99) in
-  let _i = rw_put(p,18,101) in let _j = rw_put(p,19,61) in let _k = rw_put(p,20,119) in
-  let _l = rw_put(p,21,103) in let _m = rw_put(p,22,48) in let _n = rw_put(p,23,32) in
-  let _o = rw_put(p,24,97) in let _p = rw_put(p,25,99) in let _q = rw_put(p,26,116) in
-  let _r = rw_put(p,27,105) in let _s = rw_put(p,28,111) in let _t = rw_put(p,29,110) in
-  let _u = rw_put(p,30,61) in let _v = rw_put(p,31,110) in let _w = rw_put(p,32,111) in
+  let _0 = (buf_set_u64(p, 0, 8015689860090262643) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 7382074289956659307) & 0) in
+  let _9 = 0 in let _a = 0 in let _b = 0 in
+  let _c = 0 in let _d = 0 in let _e = 0 in
+  let _f = 0 in let _g = (buf_set_u64(p, 16, 2319467569924629345) & 0) in let _h = 0 in
+  let _i = 0 in let _j = 0 in let _k = 0 in
+  let _l = 0 in let _m = 0 in let _n = 0 in
+  let _o = (buf_set_u64(p, 24, 7943626742541083489) & 0) in let _p = 0 in let _q = 0 in
+  let _r = 0 in let _s = 0 in let _t = 0 in
+  let _u = 0 in let _v = 0 in let _w = rw_put(p,32,111) in
   let _x = rw_put(p,33,110) in let _y = rw_put(p,34,101) in let _z = rw_put(p,35,10) in
   36 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_p+_q+_r+_s+_t+_u+_v+_w+_x+_y+_z) & 0);
 
 /// Writes the FAIL status message literal into the buffer.
 effect(mmap) fn s_fail_msg(p:int) -> int =
   // "status=unhealthy interface=wg0 action=fail_closed\n" (50 bytes)
-  let _0 = rw_put(p,0,115) in let _1 = rw_put(p,1,116) in let _2 = rw_put(p,2,97) in
-  let _3 = rw_put(p,3,116) in let _4 = rw_put(p,4,117) in let _5 = rw_put(p,5,115) in
-  let _6 = rw_put(p,6,61) in let _7 = rw_put(p,7,117) in let _8 = rw_put(p,8,110) in
-  let _9 = rw_put(p,9,104) in let _a = rw_put(p,10,101) in let _b = rw_put(p,11,97) in
-  let _c = rw_put(p,12,108) in let _d = rw_put(p,13,116) in let _e = rw_put(p,14,104) in
-  let _f = rw_put(p,15,121) in let _g = rw_put(p,16,32) in let _h = rw_put(p,17,105) in
-  let _i = rw_put(p,18,110) in let _j = rw_put(p,19,116) in let _k = rw_put(p,20,101) in
-  let _l = rw_put(p,21,114) in let _m = rw_put(p,22,102) in let _n = rw_put(p,23,97) in
-  let _o = rw_put(p,24,99) in let _p = rw_put(p,25,101) in let _q = rw_put(p,26,61) in
-  let _r = rw_put(p,27,119) in let _s = rw_put(p,28,103) in let _t = rw_put(p,29,48) in
-  let _u = rw_put(p,30,32) in let _v = rw_put(p,31,97) in let _w = rw_put(p,32,99) in
-  let _x = rw_put(p,33,116) in let _y = rw_put(p,34,105) in let _z = rw_put(p,35,111) in
-  let _A = rw_put(p,36,110) in let _B = rw_put(p,37,61) in let _C = rw_put(p,38,102) in
-  let _D = rw_put(p,39,97) in let _E = rw_put(p,40,105) in let _F = rw_put(p,41,108) in
-  let _G = rw_put(p,42,95) in let _H = rw_put(p,43,99) in let _I = rw_put(p,44,108) in
-  let _J = rw_put(p,45,111) in let _K = rw_put(p,46,115) in let _L = rw_put(p,47,101) in
+  let _0 = (buf_set_u64(p, 0, 8448035424317830259) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 8748370285006514286) & 0) in
+  let _9 = 0 in let _a = 0 in let _b = 0 in
+  let _c = 0 in let _d = 0 in let _e = 0 in
+  let _f = 0 in let _g = (buf_set_u64(p, 16, 7018422849374152992) & 0) in let _h = 0 in
+  let _i = 0 in let _j = 0 in let _k = 0 in
+  let _l = 0 in let _m = 0 in let _n = 0 in
+  let _o = (buf_set_u64(p, 24, 6998647041874027875) & 0) in let _p = 0 in let _q = 0 in
+  let _r = 0 in let _s = 0 in let _t = 0 in
+  let _u = 0 in let _v = 0 in let _w = (buf_set_u64(p, 32, 7018364613828375651) & 0) in
+  let _x = 0 in let _y = 0 in let _z = 0 in
+  let _A = 0 in let _B = 0 in let _C = 0 in
+  let _D = 0 in let _E = (buf_set_u64(p, 40, 7310309131466796137) & 0) in let _F = 0 in
+  let _G = 0 in let _H = 0 in let _I = 0 in
+  let _J = 0 in let _K = 0 in let _L = 0 in
   let _M = rw_put(p,48,100) in let _N = rw_put(p,49,10) in
   50 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_p+_q+_r+_s+_t+_u+_v+_w+_x+_y+_z+_A+_B+_C+_D+_E+_F+_G+_H+_I+_J+_K+_L+_M+_N) & 0);
 
 /// Writes the selftest OK message literal into the buffer.
 effect(mmap) fn s_st_ok(p:int) -> int =
   // "WG0_PRESENCE_SELFTEST=PASS 8/8\n" (31 bytes)
-  let _0 = rw_put(p,0,87) in let _1 = rw_put(p,1,71) in let _2 = rw_put(p,2,48) in
-  let _3 = rw_put(p,3,95) in let _4 = rw_put(p,4,80) in let _5 = rw_put(p,5,82) in
-  let _6 = rw_put(p,6,69) in let _7 = rw_put(p,7,83) in let _8 = rw_put(p,8,69) in
-  let _9 = rw_put(p,9,78) in let _a = rw_put(p,10,67) in let _b = rw_put(p,11,69) in
-  let _c = rw_put(p,12,95) in let _d = rw_put(p,13,83) in let _e = rw_put(p,14,69) in
-  let _f = rw_put(p,15,76) in let _g = rw_put(p,16,70) in let _h = rw_put(p,17,84) in
-  let _i = rw_put(p,18,69) in let _j = rw_put(p,19,83) in let _k = rw_put(p,20,84) in
-  let _l = rw_put(p,21,61) in let _m = rw_put(p,22,80) in let _n = rw_put(p,23,65) in
+  let _0 = (buf_set_u64(p, 0, 6000292583688914775) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 5495890588924595781) & 0) in
+  let _9 = 0 in let _a = 0 in let _b = 0 in
+  let _c = 0 in let _d = 0 in let _e = 0 in
+  let _f = 0 in let _g = (buf_set_u64(p, 16, 4706329042985768006) & 0) in let _h = 0 in
+  let _i = 0 in let _j = 0 in let _k = 0 in
+  let _l = 0 in let _m = 0 in let _n = 0 in
   let _o = rw_put(p,24,83) in let _p = rw_put(p,25,83) in let _q = rw_put(p,26,32) in
   let _r = rw_put(p,27,56) in let _s = rw_put(p,28,47) in let _t = rw_put(p,29,56) in
   let _u = rw_put(p,30,10) in
@@ -266,26 +266,26 @@ effect(mmap) fn s_st_ok(p:int) -> int =
 /// Writes the selftest FAIL message literal into the buffer.
 effect(mmap) fn s_st_fail(p:int) -> int =
   // "WG0_PRESENCE_SELFTEST=FAIL\n" (27 bytes)
-  let _0 = rw_put(p,0,87) in let _1 = rw_put(p,1,71) in let _2 = rw_put(p,2,48) in
-  let _3 = rw_put(p,3,95) in let _4 = rw_put(p,4,80) in let _5 = rw_put(p,5,82) in
-  let _6 = rw_put(p,6,69) in let _7 = rw_put(p,7,83) in let _8 = rw_put(p,8,69) in
-  let _9 = rw_put(p,9,78) in let _a = rw_put(p,10,67) in let _b = rw_put(p,11,69) in
-  let _c = rw_put(p,12,95) in let _d = rw_put(p,13,83) in let _e = rw_put(p,14,69) in
-  let _f = rw_put(p,15,76) in let _g = rw_put(p,16,70) in let _h = rw_put(p,17,84) in
-  let _i = rw_put(p,18,69) in let _j = rw_put(p,19,83) in let _k = rw_put(p,20,84) in
-  let _l = rw_put(p,21,61) in let _m = rw_put(p,22,70) in let _n = rw_put(p,23,65) in
+  let _0 = (buf_set_u64(p, 0, 6000292583688914775) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 5495890588924595781) & 0) in
+  let _9 = 0 in let _a = 0 in let _b = 0 in
+  let _c = 0 in let _d = 0 in let _e = 0 in
+  let _f = 0 in let _g = (buf_set_u64(p, 16, 4703514293218661446) & 0) in let _h = 0 in
+  let _i = 0 in let _j = 0 in let _k = 0 in
+  let _l = 0 in let _m = 0 in let _n = 0 in
   let _o = rw_put(p,24,73) in let _p = rw_put(p,25,76) in let _q = rw_put(p,26,10) in
   27 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_j+_k+_l+_m+_n+_o+_p+_q) & 0);
 
 /// Writes a nonexistent interface fixture path for selftest.
 effect(mmap) fn s_nonexist(p:int) -> int =
   // "/nonexistent_gs_wg0" (19 bytes)
-  let _0 = rw_put(p,0,47) in let _1 = rw_put(p,1,110) in let _2 = rw_put(p,2,111) in
-  let _3 = rw_put(p,3,110) in let _4 = rw_put(p,4,101) in let _5 = rw_put(p,5,120) in
-  let _6 = rw_put(p,6,105) in let _7 = rw_put(p,7,115) in let _8 = rw_put(p,8,116) in
-  let _9 = rw_put(p,9,101) in let _a = rw_put(p,10,110) in let _b = rw_put(p,11,116) in
-  let _c = rw_put(p,12,95) in let _d = rw_put(p,13,103) in let _e = rw_put(p,14,115) in
-  let _f = rw_put(p,15,95) in let _g = rw_put(p,16,119) in let _h = rw_put(p,17,103) in
+  let _0 = (buf_set_u64(p, 0, 8316310563956157999) & 0) in let _1 = 0 in let _2 = 0 in
+  let _3 = 0 in let _4 = 0 in let _5 = 0 in
+  let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 6877954715597825396) & 0) in
+  let _9 = 0 in let _a = 0 in let _b = 0 in
+  let _c = 0 in let _d = 0 in let _e = 0 in
+  let _f = 0 in let _g = rw_put(p,16,119) in let _h = rw_put(p,17,103) in
   let _i = rw_put(p,18,48) in let _z = rw_put(p,19,0) in
   19 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_a+_b+_c+_d+_e+_f+_g+_h+_i+_z) & 0);
 
