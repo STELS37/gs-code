@@ -10,7 +10,7 @@ import "std/slice.gs"
 
 /// Copies one byte from source pointer into buffer b while stopping at NUL or max_len.
 fn w22_gs_contracts_7aea38_copy_ptr_step(acc:int, i:int, b:int) -> int =
-  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(bslice_get_u64_le(b, 24), i)) + acc * 0;
+  buf_set_byte(b, bslice_get_u32_le(b, 0) + i, buf_byte(buf_u64(b, 24), i)) + acc * 0;
 
 effect(mmap)
 /// Copies a NUL-terminated string from src_ptr into buffer b at dst_off up to max_len.
@@ -18,7 +18,7 @@ fn w22_gs_contracts_7aea38_copy_ptr_to(b:int, dst_off:int, src_ptr:int, max_len:
   let n = bslice_cstr_len(src_ptr, 65536) in
   let cn = n > max_len ? max_len : n in
   let u0 = bslice_put_u32_le(b, 0, dst_off) in
-  let u1 = bslice_put_u64_le(b, 24, src_ptr) in
+  let u1 = buf_set_u64(b, 24, src_ptr) in
   let r = iterate(w22_gs_contracts_7aea38_copy_ptr_step, cn + (u0 + u1) * 0, 0, b) in
   let z = buf_set_byte(b, dst_off + cn, 0) in
   cn + (r + z) * 0;
@@ -80,7 +80,7 @@ fn zero_in(b:int, n:int) -> int =
 
 /// Writes a 64-bit expected result word at index idx in the contract scratch table.
 fn w22_gs_contracts_7aea38_set_i64_w(b:int, idx:int, v:int) -> int =
-  bslice_put_u64_le(b, 256 + idx * 8, v);
+  buf_set_u64(b, 256 + idx * 8, v);
 
 /// Populates expected 64-bit output words 0 through 3 in buffer b.
 fn w22_gs_contracts_7aea38_p03(b:int, w0:int, w1:int, w2:int, w3:int) -> int =
@@ -113,7 +113,7 @@ fn w22_gs_contracts_7aea38_run_child(b:int, in_len:int) -> int =
     let in_w = bslice_get_u32_le(b, 68) in
     let out_r = bslice_get_u32_le(b, 72) in
     let out_w = bslice_get_u32_le(b, 76) in
-    let env0 = bslice_put_u64_le(b, 240, 0) in
+    let env0 = buf_set_u64(b, 240, 0) in
     let pid = sys_fork() in
     pid == 0 ? (
       let d0 = sys_dup2(in_r, 0) in
@@ -122,7 +122,7 @@ fn w22_gs_contracts_7aea38_run_child(b:int, in_len:int) -> int =
       let c1 = sys_close(in_w) in
       let c2 = sys_close(out_r) in
       let c3 = sys_close(out_w) in
-      let ex = sys_execve(bslice_get_u64_le(b, 160) + (d0 + d1 + c0 + c1 + c2 + c3 + env0) * 0, b + 160, b + 240) in
+      let ex = sys_execve(buf_u64(b, 160) + (d0 + d1 + c0 + c1 + c2 + c3 + env0) * 0, b + 160, b + 240) in
       sys_exit(ex < 0 ? 127 : 127)
     ) : pid > 0 ? (
       let c0 = sys_close(in_r) in
@@ -150,15 +150,15 @@ fn w22_gs_contracts_7aea38_run_child(b:int, in_len:int) -> int =
 
 /// Sets child argv array to contain only the executable path at exe_off.
 fn w22_gs_contracts_7aea38_set_argv0(b:int, exe_off:int) -> int =
-  bslice_put_u64_le(b, 160, b + exe_off) + bslice_put_u64_le(b, 168, 0);
+  buf_set_u64(b, 160, b + exe_off) + buf_set_u64(b, 168, 0);
 
 /// Sets child argv array to executable path and one argument offset.
 fn w22_gs_contracts_7aea38_set_argv1(b:int, exe_off:int, a1_off:int) -> int =
-  bslice_put_u64_le(b, 160, b + exe_off) + bslice_put_u64_le(b, 168, b + a1_off) + bslice_put_u64_le(b, 176, 0);
+  buf_set_u64(b, 160, b + exe_off) + buf_set_u64(b, 168, b + a1_off) + buf_set_u64(b, 176, 0);
 
 /// Sets child argv array to executable path and two argument offsets.
 fn set_argv2(b:int, exe_off:int, a1_off:int, a2_off:int) -> int =
-  bslice_put_u64_le(b, 160, b + exe_off) + bslice_put_u64_le(b, 168, b + a1_off) + bslice_put_u64_le(b, 176, b + a2_off) + bslice_put_u64_le(b, 184, 0);
+  buf_set_u64(b, 160, b + exe_off) + buf_set_u64(b, 168, b + a1_off) + buf_set_u64(b, 176, b + a2_off) + buf_set_u64(b, 184, 0);
 
 effect(mmap)
 /// Copies the repository root prefix of length rlen to dst_off in buffer b.
@@ -850,7 +850,7 @@ effect(openat, read, write, close, proc, exit_group, mmap)
 /// Verifies captured child stdout matches the expected 64-bit word vector.
 fn w22_gs_contracts_7aea38_check_i64_vec(b:int, exp:int) -> int =
   let a0 = w22_gs_contracts_7aea38_set_argv0(b, 2048) in
-  (w22_gs_contracts_7aea38_run_child(b, 128 + a0 * 0) == 1 && bslice_get_u32_le(b, 100) >= 8 && bslice_get_u64_le(b, 4096) == exp) ? 1 : 0;
+  (w22_gs_contracts_7aea38_run_child(b, 128 + a0 * 0) == 1 && bslice_get_u32_le(b, 100) >= 8 && buf_u64(b, 4096) == exp) ? 1 : 0;
 
 effect(openat, read, write, close, proc, exit_group,mmap)
 /// Runs contract checks for gate 1 JSON streaming binary and returns 1 on pass.
@@ -1076,8 +1076,8 @@ fn gate10_crypto(b:int, rlen:int) -> int =
 effect(write, mmap, fs_ro)
 /// Executes the built-in self-test suite for gs_contracts helper routines.
 fn w22_gs_contracts_7aea38_do_selftest(b:int) -> int =
-  let u1 = bslice_put_u64_le(b, 256, 123456789) in
-  let ok1 = bslice_get_u64_le(b, 256 + u1 * 0) == 123456789 ? 1 : 0 in
+  let u1 = buf_set_u64(b, 256, 123456789) in
+  let ok1 = buf_u64(b, 256 + u1 * 0) == 123456789 ? 1 : 0 in
   let hl = e_st_hay(b, 4096) in
   let n1 = e_okt(b, 512) in
   let ok2 = buf_has(b, 4096, hl, 512, n1) == 1 ? 1 : 0 in

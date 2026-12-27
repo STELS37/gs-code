@@ -17,7 +17,7 @@ import "std/slice.gs"
 fn copy_from_ptr_step(acc:int, k:int, b:int) -> int =
   let dst = bslice_get_u32_le(b, 0) in
   let n = bslice_get_u32_le(b, 4) in
-  let src = bslice_get_u64_le(b, 8) in
+  let src = buf_u64(b, 8) in
   k < n ? buf_set_byte(b, dst + k, buf_byte(src, k)) : 0;
 
 effect(mmap)
@@ -27,7 +27,7 @@ fn copy_cstr_ptr(b:int, dst_off:int, src:int, max_len:int) -> int =
   let n = raw < max_len ? raw : max_len in
   let w0 = bslice_put_u32_le(b, 0, dst_off) in
   let w1 = bslice_put_u32_le(b, 4, n) in
-  let w2 = bslice_put_u64_le(b, 8, src) in
+  let w2 = buf_set_u64(b, 8, src) in
   let w3 = iterate(copy_from_ptr_step, max_len, 0, b) in
   let w4 = buf_set_byte(b, dst_off + n, 0) in
   n + (w0 + w1 + w2 + w3 + w4) * 0;
@@ -191,10 +191,10 @@ fn w22_gs_check_phase0_moratorium_73b8b2_fmt_u64_rev_step(acc:int, k:int, b:int)
   let len = acc % 65536 in
   done == 1 ? acc :
   let tmp = bslice_get_u32_le(b, 44) in
-  let v = bslice_get_u64_le(b, 56) in
+  let v = buf_u64(b, 56) in
   let d0 = buf_set_byte(b, tmp + len, 48 + (v % 10)) in
   let nv = v / 10 in
-  let w0 = bslice_put_u64_le(b, 56, nv) in
+  let w0 = buf_set_u64(b, 56, nv) in
   let nlen = len + 1 in
   (nv == 0 ? (65536 + nlen) : nlen) + (d0 + w0) * 0;
 
@@ -210,7 +210,7 @@ fn w22_gs_check_phase0_moratorium_73b8b2_fmt_u64(b:int, dst_off:int, v:int) -> i
   let tmp = 3264 in
   let w0 = bslice_put_u32_le(b, 40, dst_off) in
   let w1 = bslice_put_u32_le(b, 44, tmp) in
-  let wv = bslice_put_u64_le(b, 56, v) in
+  let wv = buf_set_u64(b, 56, v) in
   let n = (iterate(w22_gs_check_phase0_moratorium_73b8b2_fmt_u64_rev_step, 24, 0, b)) % 65536 in
   let w2 = bslice_put_u32_le(b, 48, n) in
   let w3 = iterate(fmt_u64_rev_copy, 24, 0, b) in
@@ -423,23 +423,23 @@ fn run_git_diff_check(b:int, is_base:int, ref_ptr:int) -> int =
     let c0 = sys_close(rfd) in
     let d1 = sys_dup2(wfd, 1) in
     let c1 = sys_close(wfd) in
-    let e0 = bslice_put_u64_le(b, 3136, 0) in
+    let e0 = buf_set_u64(b, 3136, 0) in
     let ex = is_base == 1 ? (
-      let a0 = bslice_put_u64_le(b, 3072, b + 2600) in
-      let a1 = bslice_put_u64_le(b, 3080, b + 2624) in
-      let a2 = bslice_put_u64_le(b, 3088, b + 2656) in
-      let a3 = bslice_put_u64_le(b, 3096, b + 2672) in
-      let a4 = bslice_put_u64_le(b, 3104, ref_ptr) in
-      let a5 = bslice_put_u64_le(b, 3112, b + 2696) in
-      let a6 = bslice_put_u64_le(b, 3120, 0) in
+      let a0 = buf_set_u64(b, 3072, b + 2600) in
+      let a1 = buf_set_u64(b, 3080, b + 2624) in
+      let a2 = buf_set_u64(b, 3088, b + 2656) in
+      let a3 = buf_set_u64(b, 3096, b + 2672) in
+      let a4 = buf_set_u64(b, 3104, ref_ptr) in
+      let a5 = buf_set_u64(b, 3112, b + 2696) in
+      let a6 = buf_set_u64(b, 3120, 0) in
       sys_execve(b + 2600, b + 3072, b + 3136) + (a0 + a1 + a2 + a3 + a4 + a5 + a6) * 0
     ) : (
-      let a0 = bslice_put_u64_le(b, 3072, b + 2600) in
-      let a1 = bslice_put_u64_le(b, 3080, b + 2624) in
-      let a2 = bslice_put_u64_le(b, 3088, b + 2640) in
-      let a3 = bslice_put_u64_le(b, 3096, b + 2656) in
-      let a4 = bslice_put_u64_le(b, 3104, b + 2672) in
-      let a5 = bslice_put_u64_le(b, 3112, 0) in
+      let a0 = buf_set_u64(b, 3072, b + 2600) in
+      let a1 = buf_set_u64(b, 3080, b + 2624) in
+      let a2 = buf_set_u64(b, 3088, b + 2640) in
+      let a3 = buf_set_u64(b, 3096, b + 2656) in
+      let a4 = buf_set_u64(b, 3104, b + 2672) in
+      let a5 = buf_set_u64(b, 3112, 0) in
       sys_execve(b + 2600, b + 3072, b + 3136) + (a0 + a1 + a2 + a3 + a4 + a5) * 0
     ) in
     sys_exit(127 + (c0 + d1 + c1 + e0 + ex) * 0)
