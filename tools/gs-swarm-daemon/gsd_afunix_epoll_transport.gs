@@ -27,13 +27,10 @@ effect(mmap) fn gr_wr_u32_le(b:int, off:int, v:int) -> int =
 
 
 /// Writes a 64-bit integer v in little-endian byte order to buffer b at offset off.
-effect(mmap) fn gr_wr64(b:int, off:int, v:int) -> int =
-  let z0 = gr_wr_u32_le(b, off, v & 4294967295) in
-  let z1 = gr_wr_u32_le(b, off + 4, (v >> 32) & 4294967295) in
-  (z0 + z1) * 0;
+effect(mmap) fn gr_wr64(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
 
 /// Reads a 64-bit little-endian integer from buffer b at offset off.
-effect(mmap) fn gr_rd64(b:int, off:int) -> int = gsd_c_get_u32_le(b, off) | (gsd_c_get_u32_le(b, off + 4) << 32);
+effect(mmap) fn gr_rd64(b:int, off:int) -> int = buf_u64(b, off);
 
 /// Adds delta to the 64-bit counter stored in buffer b at offset off.
 effect(mmap) fn gr_inc(b:int, off:int, delta:int) -> int = gr_wr64(b, off, gr_rd64(b, off) + delta);
