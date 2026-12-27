@@ -23,9 +23,6 @@ fn w29_symstore_b_k_put_u64_le(b:int, o:int, v:int) -> int =
   buf_set_u64(b, o, v) & 0;
 
 effect(mmap)
-/// Reads a little-endian 64-bit unsigned integer from buffer b at offset off.
-fn w29_symstore_b_k_get_u64_le(b:int, o:int) -> int =
-  buf_u64(b, o);
 
 // --- Bump allocator (header 32 B: a+0=cap, a+8=cur, a+16=alloc_count, a+24=hwm) ---
 effect(mmap)
@@ -42,15 +39,15 @@ effect(mmap)
 /// Allocates an aligned byte range from the arena and returns its offset.
 fn w29_symstore_b_arena_alloc(a:int, sz:int) -> int =
   a <= 0 || sz <= 0 ? 0 :
-  let cap = w29_symstore_b_k_get_u64_le(a, 0) in
-  let cur = w29_symstore_b_k_get_u64_le(a, 8) in
+  let cap = buf_u64(a, 0) in
+  let cur = buf_u64(a, 8) in
   let aligned = (sz + 7) & (0 - 8) in
   let next = cur + aligned in
   next > cap || next < cur ? 0 :
   let _u = w29_symstore_b_k_put_u64_le(a, 8, next) in
-  let cnt = w29_symstore_b_k_get_u64_le(a, 16) in
+  let cnt = buf_u64(a, 16) in
   let _c = w29_symstore_b_k_put_u64_le(a, 16, cnt + 1 + (_u & 0)) in
-  let hwm = w29_symstore_b_k_get_u64_le(a, 24) in
+  let hwm = buf_u64(a, 24) in
   let _h = next > hwm ? w29_symstore_b_k_put_u64_le(a, 24, next + (_c & 0)) : (_c & 0) in
   a + cur + (_h & 0);
 
@@ -226,8 +223,8 @@ effect(mmap)
 /// Returns remaining free bytes available in the arena.
 fn w29_symstore_b_arena_remaining(a:int) -> int =
   a <= 0 ? 0 :
-  let cap = w29_symstore_b_k_get_u64_le(a, 0) in
-  let cur = w29_symstore_b_k_get_u64_le(a, 8) in
+  let cap = buf_u64(a, 0) in
+  let cur = buf_u64(a, 8) in
   cur >= cap ? 0 : (cap - cur);
 
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
@@ -245,12 +242,12 @@ fn w29_symstore_b_arena_alloc_slice(a:int, out_hdr:int, sz:int) -> int =
 /// Advance substring search state over haystack buffer by one position.
 effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
   acc >= 0 ? acc :
-  let hay = w29_symstore_b_k_get_u64_le(st, 0) in
-  let hlen = w29_symstore_b_k_get_u64_le(st, 8) in
-  let ndl = w29_symstore_b_k_get_u64_le(st, 16) in
-  let nlen = w29_symstore_b_k_get_u64_le(st, 24) in
-  let off = w29_symstore_b_k_get_u64_le(st, 32) in
-  let pos = w29_symstore_b_k_get_u64_le(st, 40) in
+  let hay = buf_u64(st, 0) in
+  let hlen = buf_u64(st, 8) in
+  let ndl = buf_u64(st, 16) in
+  let nlen = buf_u64(st, 24) in
+  let off = buf_u64(st, 32) in
+  let pos = buf_u64(st, 40) in
   pos + nlen > hlen ? (0 - 1) :
   let ch = buf_byte(hay, pos + off) in
   let cn = buf_byte(ndl, off) in
@@ -266,11 +263,11 @@ effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
 
 /// Read one chunk from file descriptor into destination buffer step-by-step.
 effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =
-  let done = w29_symstore_b_k_get_u64_le(st, 0) in
+  let done = buf_u64(st, 0) in
   done != 0 ? acc :
-  let fd = w29_symstore_b_k_get_u64_le(st, 8) in
-  let dst = w29_symstore_b_k_get_u64_le(st, 16) in
-  let cap = w29_symstore_b_k_get_u64_le(st, 24) in
+  let fd = buf_u64(st, 8) in
+  let dst = buf_u64(st, 16) in
+  let cap = buf_u64(st, 24) in
   let rem = cap - acc in
   rem <= 0 ? (let u = w29_symstore_b_k_put_u64_le(st, 0, 1) in acc + u * 0) :
   let chunk = rem > 8192 ? 8192 : rem in
@@ -285,14 +282,14 @@ effect(mmap) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
 
 /// Execute the configured verification command context and capture its exit status and output.
 effect(proc, fs_ro, mmap) fn run_ctx(ctx:int) -> int =
-  let st = w29_symstore_b_k_get_u64_le(ctx, 8) in
-  let pfd = w29_symstore_b_k_get_u64_le(ctx, 16) in
-  let wstat = w29_symstore_b_k_get_u64_le(ctx, 24) in
-  let argv = w29_symstore_b_k_get_u64_le(ctx, 32) in
-  let envp = w29_symstore_b_k_get_u64_le(ctx, 40) in
-  let out_b = w29_symstore_b_k_get_u64_le(ctx, 48) in
-  let out_cap = w29_symstore_b_k_get_u64_le(ctx, 56) in
-  let argv0 = w29_symstore_b_k_get_u64_le(argv, 0) in
+  let st = buf_u64(ctx, 8) in
+  let pfd = buf_u64(ctx, 16) in
+  let wstat = buf_u64(ctx, 24) in
+  let argv = buf_u64(ctx, 32) in
+  let envp = buf_u64(ctx, 40) in
+  let out_b = buf_u64(ctx, 48) in
+  let out_cap = buf_u64(ctx, 56) in
+  let argv0 = buf_u64(argv, 0) in
   let r0 = sys_pipe2(pfd, 0) in
   r0 < 0 ? (0 - 1) :
   let pr = w29_symstore_b_k_get_u32_le(pfd + r0 * 0, 0) in
@@ -324,12 +321,12 @@ effect(fs_rw, mem) fn fail_msg(msg:int, rc:int) -> int =
 
 /// Return 1 if captured output in ctx contains token tok of length tlen.
 effect(mmap) fn has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(w29_symstore_b_k_get_u64_le(ctx, 48), w29_symstore_b_k_get_u64_le(ctx, 96), tok, tlen, w29_symstore_b_k_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
 
 /// Execute verification command cmd under the runner context ctx.
 effect(fs_ro, proc, mmap) fn run_sh(ctx:int, cmd:int) -> int =
-  let pool = w29_symstore_b_k_get_u64_le(ctx, 0) in
-  let argv = w29_symstore_b_k_get_u64_le(ctx, 32) in
+  let pool = buf_u64(ctx, 0) in
+  let argv = buf_u64(ctx, 32) in
   let ua = w29_symstore_b_k_put_u64_le(argv, 0, pool + 0) + w29_symstore_b_k_put_u64_le(argv, 8, pool + 10) + w29_symstore_b_k_put_u64_le(argv, 16, cmd) + w29_symstore_b_k_put_u64_le(argv, 24, 0) in
   run_ctx(ctx + ua * 0);
 /// Populate embedded constant pool chunk init_w_0 at bytes 0..64 of buffer p.
@@ -637,7 +634,7 @@ fn main(argc_dummy:int) -> int =
   let ue = w29_symstore_b_k_put_u64_le(envp, 0, pool + 13) + w29_symstore_b_k_put_u64_le(envp, 8, 0) in
   let rc = run_sh(ctx + (uc + ue) * 0, pool + 79) in
   let ok = has_tok(ctx, pool + 8453, 26) in
-  let nout = w29_symstore_b_k_get_u64_le(ctx, 96) in
+  let nout = buf_u64(ctx, 96) in
   rc != 0 || ok < 0 ? fail_msg(pool + 8480 + (rc + ok + nout) * 0, 1) :
   let w = sys_write(1, out_b + (rc + ok) * 0, nout) in
   sys_exit(0 + w * 0);

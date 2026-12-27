@@ -57,8 +57,6 @@ fn u32_le(b:int, o:int) -> int =
 /// Implements put64.
 fn put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
-/// Implements get64.
-fn get64(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Decodes wait rc.
 fn decode_wait_rc(ws:int) -> int =
@@ -192,12 +190,12 @@ fn put_msg_gsd1_ok(b:int, o:int) -> int =
 /// Matches step.
 fn match_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
-  let hay = get64(ctx, 0) in let pos = get64(ctx, 8) in let ndl = get64(ctx, 16) in
+  let hay = buf_u64(ctx, 0) in let pos = buf_u64(ctx, 8) in let ndl = buf_u64(ctx, 16) in
   bslice_ub(hay, pos + i) == bslice_ub(ndl, i) ? 1 : 0;
 
 /// Counts step.
 fn count_step(cnt:int, i:int, ctx:int) -> int =
-  let hlen = get64(ctx, 24) in let nlen = get64(ctx, 32) in
+  let hlen = buf_u64(ctx, 24) in let nlen = buf_u64(ctx, 32) in
   i + nlen > hlen ? cnt :
   let _p = put64(ctx, 8, i) in let ok = iterate(match_step, nlen, 1, ctx + _p) in
   cnt + (ok == 1 ? 1 : 0);
@@ -217,9 +215,9 @@ fn count_nuls(hay:int, hlen:int) -> int =
 
 /// Performs one partial write step inside w27_gmc_wr_all.
 effect(write,mmap) fn w27_gmc_wr_all_step(acc:int, i:int, ctx:int) -> int =
-  let off = get64(ctx, 16) in let tot = get64(ctx, 24) in
+  let off = buf_u64(ctx, 16) in let tot = buf_u64(ctx, 24) in
   off >= tot ? acc :
-  let fd = get64(ctx, 0) in let buf = get64(ctx, 8) in let n = w27_gmc_fx_write(fd, buf + off, tot - off) in
+  let fd = buf_u64(ctx, 0) in let buf = buf_u64(ctx, 8) in let n = w27_gmc_fx_write(fd, buf + off, tot - off) in
   n <= 0 ? (0 - 1) :
   let _u = put64(ctx, 16, off + n) in
   acc + n + _u;
@@ -227,13 +225,13 @@ effect(write,mmap) fn w27_gmc_wr_all_step(acc:int, i:int, ctx:int) -> int =
 /// Writes an entire buffer slice to a file descriptor.
 effect(write,mmap) fn w27_gmc_wr_all(fd:int, buf:int, tot:int, ctx:int) -> int =
   let _0 = put64(ctx, 0, fd) in let _1 = put64(ctx, 8, buf) in let _2 = put64(ctx, 16, 0) in let _3 = put64(ctx, 24, tot) in let _w = iterate(w27_gmc_wr_all_step, 32, 0, ctx + ((_0 + _1 + _2 + _3) & 0)) in
-  get64(ctx, 16 + (_w & 0)) == tot ? 0 : (0 - 1);
+  buf_u64(ctx, 16 + (_w & 0)) == tot ? 0 : (0 - 1);
 
 /// Performs one read iteration inside w27_gmc_rd_all.
 effect(read,mmap) fn w27_gmc_rd_all_step(acc:int, i:int, ctx:int) -> int =
-  let off = get64(ctx, 16) in let cap = get64(ctx, 24) in let done = get64(ctx, 32) in
+  let off = buf_u64(ctx, 16) in let cap = buf_u64(ctx, 24) in let done = buf_u64(ctx, 32) in
   (done != 0 || off >= cap) ? acc :
-  let fd = get64(ctx, 0) in let buf = get64(ctx, 8) in let n = w27_gmc_fx_read(fd, buf + off, cap - off) in
+  let fd = buf_u64(ctx, 0) in let buf = buf_u64(ctx, 8) in let n = w27_gmc_fx_read(fd, buf + off, cap - off) in
   n <= 0 ?
     let _f = put64(ctx, 32, 1) in
     acc + _f
@@ -245,7 +243,7 @@ effect(read,mmap) fn w27_gmc_rd_all_step(acc:int, i:int, ctx:int) -> int =
 effect(read,mmap) fn w27_gmc_rd_all(fd:int, buf:int, cap:int, ctx:int) -> int =
   let _0 = put64(ctx, 0, fd) in let _1 = put64(ctx, 8, buf) in let _2 = put64(ctx, 16, 0) in let _3 = put64(ctx, 24, cap) in let _4 = put64(ctx, 32, 0) in
   let _r = iterate(w27_gmc_rd_all_step, 256, 0, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
-  get64(ctx, 16 + (_r & 0));
+  buf_u64(ctx, 16 + (_r & 0));
 
 // Run child with argv, feed req[0..rlen], capture stdout into out[0..cap].
 // Returns stdout len >= 0 if child exit code == 0, else negative error.
@@ -321,7 +319,7 @@ fn put_hex8(b:int, o:int, v:int) -> int =
 
 /// Implements w22 gs mcp gmc ci gate 4e9518 copy b step.
 fn w22_gs_mcp_gmc_ci_gate_4e9518_copy_b_step(acc:int, i:int, ctx:int) -> int =
-  let dst = get64(ctx, 0) in let doff = get64(ctx, 8) in let src = get64(ctx, 16) in let _w = buf_set_byte(dst, doff + i, bslice_ub(src, i)) in
+  let dst = buf_u64(ctx, 0) in let doff = buf_u64(ctx, 8) in let src = buf_u64(ctx, 16) in let _w = buf_set_byte(dst, doff + i, bslice_ub(src, i)) in
   acc + (_w & 0);
 
 /// Implements w22 gs mcp gmc ci gate 4e9518 copy b.
@@ -606,13 +604,13 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
   let _sp0 = put64(pids, 0, p0) in let _sp1 = put64(pids, 8, p1v) in let _sp2 = put64(pids, 16, p2v) in let _sp3 = put64(pids, 24, p3v) in let _d = (_sp0 + _sp1 + _sp2 + _sp3) & 0 in
   (p0 <= 0 || p1v <= 0 || p2v <= 0 || p3v <= 0) ? 0 :
   let out = mem + 8192 in let p_ok1 = mem + 77400 in let p_err = mem + 77464 in let p_cf = mem + 77528 in let p_sd = mem + 77592 in let l_ok1 = put_pat_ok1(p_ok1) in let l_err = put_pat_iserr_t(p_err) in
-  let l_cf = put_pat_conflict(p_cf) in let l_sd = put_pat_symd(p_sd) in let o0 = reap_one(p0 + _d, get64(fds, 0), out, 8192, mem) in
+  let l_cf = put_pat_conflict(p_cf) in let l_sd = put_pat_symd(p_sd) in let o0 = reap_one(p0 + _d, buf_u64(fds, 0), out, 8192, mem) in
   let c0_ok = (o0 > 0 && count_nuls(out, o0) == 0 && w27_gmc_count_sub(out, o0, kind == 2 ? p_sd : p_ok1, kind == 2 ? l_sd : l_ok1, ctx) >= 1 && w27_gmc_count_sub(out, o0, p_err, l_err, ctx) == 0) ? 1 : 0 in
-  let c0_cf = (o0 > 0 && count_nuls(out, o0) == 0 && w27_gmc_count_sub(out, o0, p_cf, l_cf, ctx) >= 1) ? 1 : 0 in let o1 = reap_one(p1v, get64(fds, 8), out, 8192, mem) in
+  let c0_cf = (o0 > 0 && count_nuls(out, o0) == 0 && w27_gmc_count_sub(out, o0, p_cf, l_cf, ctx) >= 1) ? 1 : 0 in let o1 = reap_one(p1v, buf_u64(fds, 8), out, 8192, mem) in
   let c1_ok = (o1 > 0 && count_nuls(out, o1) == 0 && w27_gmc_count_sub(out, o1, kind == 2 ? p_sd : p_ok1, kind == 2 ? l_sd : l_ok1, ctx) >= 1 && w27_gmc_count_sub(out, o1, p_err, l_err, ctx) == 0) ? 1 : 0 in
-  let c1_cf = (o1 > 0 && count_nuls(out, o1) == 0 && w27_gmc_count_sub(out, o1, p_cf, l_cf, ctx) >= 1) ? 1 : 0 in let o2 = reap_one(p2v, get64(fds, 16), out, 8192, mem) in
+  let c1_cf = (o1 > 0 && count_nuls(out, o1) == 0 && w27_gmc_count_sub(out, o1, p_cf, l_cf, ctx) >= 1) ? 1 : 0 in let o2 = reap_one(p2v, buf_u64(fds, 16), out, 8192, mem) in
   let c2_ok = (o2 > 0 && count_nuls(out, o2) == 0 && w27_gmc_count_sub(out, o2, kind == 2 ? p_sd : p_ok1, kind == 2 ? l_sd : l_ok1, ctx) >= 1 && w27_gmc_count_sub(out, o2, p_err, l_err, ctx) == 0) ? 1 : 0 in
-  let c2_cf = (o2 > 0 && count_nuls(out, o2) == 0 && w27_gmc_count_sub(out, o2, p_cf, l_cf, ctx) >= 1) ? 1 : 0 in let o3 = reap_one(p3v, get64(fds, 24), out, 8192, mem) in
+  let c2_cf = (o2 > 0 && count_nuls(out, o2) == 0 && w27_gmc_count_sub(out, o2, p_cf, l_cf, ctx) >= 1) ? 1 : 0 in let o3 = reap_one(p3v, buf_u64(fds, 24), out, 8192, mem) in
   let c3_ok = (o3 > 0 && count_nuls(out, o3) == 0 && w27_gmc_count_sub(out, o3, kind == 2 ? p_sd : p_ok1, kind == 2 ? l_sd : l_ok1, ctx) >= 1 && w27_gmc_count_sub(out, o3, p_err, l_err, ctx) == 0) ? 1 : 0 in
   let c3_cf = (o3 > 0 && count_nuls(out, o3) == 0 && w27_gmc_count_sub(out, o3, p_cf, l_cf, ctx) >= 1) ? 1 : 0 in let n_ok = c0_ok + c1_ok + c2_ok + c3_ok in let n_cf = c0_cf + c1_cf + c2_cf + c3_cf in
   kind == 1 ? ((n_ok == 1 && n_cf == 3) ? 1 : 0) : (n_ok == 4 ? 1 : 0);
@@ -659,7 +657,7 @@ effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdi
 
 /// Runs the full parallel CI gate stress suite.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn run_stress(mem:int) -> int =
-  let ctx = mem + 74000 in let ts = mem + 78000 in let _ck = fx_clock_mono(ts) in let base = mem + 78064 in let blen = put_hex8(base, put_stress_prefix(base), (get64(ts, 0 + (_ck & 0)) * 1000003) ^ get64(ts, 8)) in
+  let ctx = mem + 74000 in let ts = mem + 78000 in let _ck = fx_clock_mono(ts) in let base = mem + 78064 in let blen = put_hex8(base, put_stress_prefix(base), (buf_u64(ts, 0 + (_ck & 0)) * 1000003) ^ buf_u64(ts, 8)) in
   let _bz = w22_gs_mcp_gmc_ci_gate_4e9518_pz(base, blen) in let _mk = w27_gmc_fx_mkdir(base + (_bz & 0)) in let _f0 = write_d_file(base, blen + (_mk & 0), 0, mem + 78200, mem + 78400, ctx) in
   let _f1 = write_d_file(base, blen, 1, mem + 78200, mem + 78400, ctx) in let _f2 = write_d_file(base, blen, 2, mem + 78200, mem + 78400, ctx) in let _f3 = write_d_file(base, blen, 3, mem + 78200, mem + 78400, ctx) in
   let _dp = put_dag_path(mem + 78600) in let _lp = put_land_path(mem + 78728) in let _mp = put_mcp_path(mem + 78856) in let _sd = build_path_s(mem + 79000, base, blen, 0, ctx) in
