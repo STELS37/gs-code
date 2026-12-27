@@ -227,16 +227,6 @@ effect(mmap) fn ls_tp1_5(p:int) -> int =
   44 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // '/etc/webchat-provider/webchat-provider.env' (42 bytes)
-/// Write path 2 for DE2 live-service target 5.
-effect(mmap) fn ls_tp2_5(p:int) -> int =
-  let _0 = buf_set_u64(p, 0, 7090204233780454703) in
-  let _1 = buf_set_u64(p, 8, 8030604426083395683) in
-  let _2 = buf_set_u64(p, 16, 7311364688433146230) in
-  let _3 = buf_set_u64(p, 24, 8246140895589065570) in
-  let _4 = buf_set_u64(p, 32, 7290890626561308271) in
-  let _5 = buf_set_u64(p, 35, 33335428101858660) in
-  42 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
-
 // 'webchat-qwen2api' (16 bytes)
 /// Write the name string for DE2 live-service target 6.
 effect(mmap) fn ls_tname_6(p:int) -> int =
@@ -259,16 +249,6 @@ effect(mmap) fn ls_tp1_6(p:int) -> int =
   58 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // '/etc/webchat-provider/webchat-provider.env' (42 bytes)
-/// Write path 2 for DE2 live-service target 6.
-effect(mmap) fn ls_tp2_6(p:int) -> int =
-  let _0 = buf_set_u64(p, 0, 7090204233780454703) in
-  let _1 = buf_set_u64(p, 8, 8030604426083395683) in
-  let _2 = buf_set_u64(p, 16, 7311364688433146230) in
-  let _3 = buf_set_u64(p, 24, 8246140895589065570) in
-  let _4 = buf_set_u64(p, 32, 7290890626561308271) in
-  let _5 = buf_set_u64(p, 35, 33335428101858660) in
-  42 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
-
 // 'tender-backend' (14 bytes)
 /// Write the name string for DE2 live-service target 7.
 effect(mmap) fn ls_tname_7(p:int) -> int =
@@ -595,9 +575,9 @@ effect(openat, fs_ro, read, close, mmap) fn ls_check_target(idx:int, pb:int, sb:
   idx == 4 ? (let _p1 = ls_tp1_4(pb) in let r1 = ls_check_item(pb + (_p1 & 0), 0, sb, hdr) in
               let _p2 = ls_tp2_4(pb) in let r2 = ls_check_item(pb + (_p2 & 0), 0, sb, hdr) in combine_rc(r1, r2)) :
   idx == 5 ? (let _p1 = ls_tp1_5(pb) in let r1 = ls_check_item(pb + (_p1 & 0), 1, sb, hdr) in
-              let _p2 = ls_tp2_5(pb) in let r2 = ls_check_item(pb + (_p2 & 0), 0, sb, hdr) in combine_rc(r1, r2)) :
+              let _p2 = ls_tp2_4(pb) in let r2 = ls_check_item(pb + (_p2 & 0), 0, sb, hdr) in combine_rc(r1, r2)) :
   idx == 6 ? (let _p1 = ls_tp1_6(pb) in let r1 = ls_check_item(pb + (_p1 & 0), 1, sb, hdr) in
-              let _p2 = ls_tp2_6(pb) in let r2 = ls_check_item(pb + (_p2 & 0), 0, sb, hdr) in combine_rc(r1, r2)) :
+              let _p2 = ls_tp2_4(pb) in let r2 = ls_check_item(pb + (_p2 & 0), 0, sb, hdr) in combine_rc(r1, r2)) :
              (let _p1 = ls_tp1_7(pb) in let r1 = ls_check_item(pb + (_p1 & 0), 0, sb, hdr) in
               let _p2 = ls_tp2_7(pb) in let r2 = ls_check_item(pb + (_p2 & 0), 2, sb, hdr) in combine_rc(r1, r2));
 
