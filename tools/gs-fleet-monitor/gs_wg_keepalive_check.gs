@@ -299,13 +299,304 @@ effect(fs_rw) fn wgk_run_stdin() -> int =
     sys_exit(2 + (o & 0))
   );
 
+// =========================================================================
+// Pure-GS zero-libc --salvage-gate (workspace-salvage-compact preflight).
+// Checks whether a directory contains entries other than "." and ".." using
+// openat(AT_FDCWD, dir, O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC, 0) +
+// getdents64 without spawning Python or /bin/sh.
+//
+// Return codes:
+//   0  empty_dir (or --dry-run would_compact)
+//   2  open_failed (incl. symlink under O_NOFOLLOW)
+//   3  getdents_failed
+//   64 bad_args (strict NUL-terminated CLI parser)
+//   75 non_empty_needs_python (EX_TEMPFAIL -> caller falls back to Python)
+// =========================================================================
+
+/// Match literal "--salvage-gate" at argv[idx] (strict NUL-terminated).
+fn wgk_is_salvage_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 115 &&
+   (cli_argv_byte(idx, 3) & 255) == 97 &&
+   (cli_argv_byte(idx, 4) & 255) == 108 &&
+   (cli_argv_byte(idx, 5) & 255) == 118 &&
+   (cli_argv_byte(idx, 6) & 255) == 97 &&
+   (cli_argv_byte(idx, 7) & 255) == 103 &&
+   (cli_argv_byte(idx, 8) & 255) == 101 &&
+   (cli_argv_byte(idx, 9) & 255) == 45 &&
+   (cli_argv_byte(idx, 10) & 255) == 103 &&
+   (cli_argv_byte(idx, 11) & 255) == 97 &&
+   (cli_argv_byte(idx, 12) & 255) == 116 &&
+   (cli_argv_byte(idx, 13) & 255) == 101 &&
+   (cli_argv_byte(idx, 14) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--salvage-gate-selftest" at argv[idx] (strict NUL-terminated).
+fn wgk_is_sg_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 115 &&
+   (cli_argv_byte(idx, 3) & 255) == 97 &&
+   (cli_argv_byte(idx, 4) & 255) == 108 &&
+   (cli_argv_byte(idx, 5) & 255) == 118 &&
+   (cli_argv_byte(idx, 6) & 255) == 97 &&
+   (cli_argv_byte(idx, 7) & 255) == 103 &&
+   (cli_argv_byte(idx, 8) & 255) == 101 &&
+   (cli_argv_byte(idx, 9) & 255) == 45 &&
+   (cli_argv_byte(idx, 10) & 255) == 103 &&
+   (cli_argv_byte(idx, 11) & 255) == 97 &&
+   (cli_argv_byte(idx, 12) & 255) == 116 &&
+   (cli_argv_byte(idx, 13) & 255) == 101 &&
+   (cli_argv_byte(idx, 14) & 255) == 45 &&
+   (cli_argv_byte(idx, 15) & 255) == 115 &&
+   (cli_argv_byte(idx, 16) & 255) == 101 &&
+   (cli_argv_byte(idx, 17) & 255) == 108 &&
+   (cli_argv_byte(idx, 18) & 255) == 102 &&
+   (cli_argv_byte(idx, 19) & 255) == 116 &&
+   (cli_argv_byte(idx, 20) & 255) == 101 &&
+   (cli_argv_byte(idx, 21) & 255) == 115 &&
+   (cli_argv_byte(idx, 22) & 255) == 116 &&
+   (cli_argv_byte(idx, 23) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--dry-run" at argv[idx] (strict NUL-terminated).
+fn wgk_is_dry_run(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 100 &&
+   (cli_argv_byte(idx, 3) & 255) == 114 &&
+   (cli_argv_byte(idx, 4) & 255) == 121 &&
+   (cli_argv_byte(idx, 5) & 255) == 45 &&
+   (cli_argv_byte(idx, 6) & 255) == 114 &&
+   (cli_argv_byte(idx, 7) & 255) == 117 &&
+   (cli_argv_byte(idx, 8) & 255) == 110 &&
+   (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
+
+/// Match literal "--dir" at argv[idx] (strict NUL-terminated).
+fn wgk_is_dir_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 &&
+   (cli_argv_byte(idx, 1) & 255) == 45 &&
+   (cli_argv_byte(idx, 2) & 255) == 100 &&
+   (cli_argv_byte(idx, 3) & 255) == 105 &&
+   (cli_argv_byte(idx, 4) & 255) == 114 &&
+   (cli_argv_byte(idx, 5) & 255) == 0) ? 1 : 0;
+
+/// Copy argv[idx] into dst[0..511] NUL-terminated. Returns length (>=0) or (0-1) on overflow/empty.
+effect(mmap) fn wgk_copy_argv(dst: int, st: int, idx: int) -> int =
+  let _0 = wgk_s32(st, 0, 0) in
+  let _1 = wgk_s32(st, 4, 0) in
+  let _w = while (wgk_g32(st, 4) == 0 && wgk_g32(st, 0) < 512) {
+    let i = wgk_g32(st, 0) in
+    let ch = cli_argv_byte(idx, i) & 255 in
+    let _s = wgk_sb(dst, i, ch) in
+    let _u = (ch == 0) ? wgk_s32(st, 4, 1) : wgk_s32(st, 0, i + 1) in
+    (_s + _u) & 0
+  } in
+  let _dep = (_0 + _1 + _w) & 0 in
+  let done = wgk_g32(st, 4) in
+  let len = wgk_g32(st, 0) in
+  (done == 1 && len > 0) ? (len + _dep) : ((0 - 1) + _dep);
+
+/// Write default salvage dir "/var/lib/server-storage-gc/workspace-salvage\0" into dst.
+effect(mmap) fn wgk_write_default_salvage_dir(dst: int) -> int =
+  let _0 = wgk_sb(dst, 0, 47) in   // /
+  let _1 = wgk_sb(dst, 1, 118) in  // v
+  let _2 = wgk_sb(dst, 2, 97) in   // a
+  let _3 = wgk_sb(dst, 3, 114) in  // r
+  let _4 = wgk_sb(dst, 4, 47) in   // /
+  let _5 = wgk_sb(dst, 5, 108) in  // l
+  let _6 = wgk_sb(dst, 6, 105) in  // i
+  let _7 = wgk_sb(dst, 7, 98) in   // b
+  let _8 = wgk_sb(dst, 8, 47) in   // /
+  let _9 = wgk_sb(dst, 9, 115) in  // s
+  let _10 = wgk_sb(dst, 10, 101) in // e
+  let _11 = wgk_sb(dst, 11, 114) in // r
+  let _12 = wgk_sb(dst, 12, 118) in // v
+  let _13 = wgk_sb(dst, 13, 101) in // e
+  let _14 = wgk_sb(dst, 14, 114) in // r
+  let _15 = wgk_sb(dst, 15, 45) in  // -
+  let _16 = wgk_sb(dst, 16, 115) in // s
+  let _17 = wgk_sb(dst, 17, 116) in // t
+  let _18 = wgk_sb(dst, 18, 111) in // o
+  let _19 = wgk_sb(dst, 19, 114) in // r
+  let _20 = wgk_sb(dst, 20, 97) in  // a
+  let _21 = wgk_sb(dst, 21, 103) in // g
+  let _22 = wgk_sb(dst, 22, 101) in // e
+  let _23 = wgk_sb(dst, 23, 45) in  // -
+  let _24 = wgk_sb(dst, 24, 103) in // g
+  let _25 = wgk_sb(dst, 25, 99) in  // c
+  let _26 = wgk_sb(dst, 26, 47) in  // /
+  let _27 = wgk_sb(dst, 27, 119) in // w
+  let _28 = wgk_sb(dst, 28, 111) in // o
+  let _29 = wgk_sb(dst, 29, 114) in // r
+  let _30 = wgk_sb(dst, 30, 107) in // k
+  let _31 = wgk_sb(dst, 31, 115) in // s
+  let _32 = wgk_sb(dst, 32, 112) in // p
+  let _33 = wgk_sb(dst, 33, 97) in  // a
+  let _34 = wgk_sb(dst, 34, 99) in  // c
+  let _35 = wgk_sb(dst, 35, 101) in // e
+  let _36 = wgk_sb(dst, 36, 45) in  // -
+  let _37 = wgk_sb(dst, 37, 115) in // s
+  let _38 = wgk_sb(dst, 38, 97) in  // a
+  let _39 = wgk_sb(dst, 39, 108) in // l
+  let _40 = wgk_sb(dst, 40, 118) in // v
+  let _41 = wgk_sb(dst, 41, 97) in  // a
+  let _42 = wgk_sb(dst, 42, 103) in // g
+  let _43 = wgk_sb(dst, 43, 101) in // e
+  let _44 = wgk_sb(dst, 44, 0) in   // NUL
+  44 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27 + _28 + _29 + _30 + _31 + _32 + _33 + _34 + _35 + _36 + _37 + _38 + _39 + _40 + _41 + _42 + _43 + _44) & 0);
+
+/// Return 1 if linux_dirent64 d_name at offset (off + 19) is "." or "..".
+effect(mmap) fn wgk_is_dot_or_dotdot(buf: int, off: int) -> int =
+  let c0 = wgk_ub(buf, off + 19) in
+  let c1 = wgk_ub(buf, off + 20) in
+  let c2 = wgk_ub(buf, off + 21) in
+  (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
+
+/// Scan getdents64 buffer buf[0..n) for any entry other than "." and "..".
+/// Returns 1 if non-empty, 0 if only dot entries.
+effect(mmap) fn wgk_sg_scan_dents(buf: int, st: int, n: int) -> int =
+  let _0 = wgk_s32(st, 0, 0) in
+  let _1 = wgk_s32(st, 4, 0) in
+  let _w = while (wgk_g32(st, 0) + 19 < n && wgk_g32(st, 4) == 0) {
+    let off = wgk_g32(st, 0) in
+    let reclen = wgk_ub(buf, off + 16) | (wgk_ub(buf, off + 17) << 8) in
+    (reclen < 20 || off + reclen > n) ? wgk_s32(st, 4, 2) : (
+      let is_dot = wgk_is_dot_or_dotdot(buf, off) in
+      let _f = (is_dot == 0) ? wgk_s32(st, 4, 1) : 0 in
+      wgk_s32(st, 0, off + reclen) + (_f & 0)
+    )
+  } in
+  let _dep = (_0 + _1 + _w) & 0 in
+  let res = wgk_g32(st, 4) in
+  (res == 1) ? (1 + _dep) : ((res == 2) ? ((0 - 1) + _dep) : (0 + _dep));
+
+/// Write synthetic linux_dirent64 record at buf[off..] with given d_name ("."=0, ".."=1, "x"=2).
+effect(mmap) fn wgk_sg_write_dent(buf: int, off: int, kind: int) -> int =
+  let _r0 = wgk_sb(buf, off + 16, 24) in
+  let _r1 = wgk_sb(buf, off + 17, 0) in
+  let _c0 = (kind == 2) ? wgk_sb(buf, off + 19, 120) : wgk_sb(buf, off + 19, 46) in
+  let _c1 = (kind == 1) ? wgk_sb(buf, off + 20, 46) : wgk_sb(buf, off + 20, 0) in
+  let _c2 = wgk_sb(buf, off + 21, 0) in
+  24 + ((_r0 + _r1 + _c0 + _c1 + _c2) & 0);
+
+/// Run 6 deterministic self-tests for --salvage-gate dirent parsing.
+effect(fs_rw) fn wgk_run_sg_selftest() -> int =
+  let b = sys_mmap_rw(8192) in
+  let st = b + 4096 in
+  // 1) empty buffer -> 0
+  let t1 = (wgk_sg_scan_dents(b, st, 0) == 0) ? 1 : 0 in
+  // 2) "." only -> 0
+  let o1 = wgk_sg_write_dent(b, 0, 0) in
+  let t2 = (wgk_sg_scan_dents(b, st, o1) == 0) ? 1 : 0 in
+  // 3) "." + ".." -> 0
+  let o2 = wgk_sg_write_dent(b, o1, 1) in
+  let t3 = (wgk_sg_scan_dents(b, st, o1 + o2) == 0) ? 1 : 0 in
+  // 4) "." + ".." + "x" -> 1
+  let o3 = wgk_sg_write_dent(b, o1 + o2, 2) in
+  let t4 = (wgk_sg_scan_dents(b, st, o1 + o2 + o3) == 1) ? 1 : 0 in
+  // 5) malformed reclen=0 -> -1
+  let _m0 = wgk_sb(b, 16, 0) in
+  let _m1 = wgk_sb(b, 17, 0) in
+  let t5 = (wgk_sg_scan_dents(b, st, 24) == (0 - 1)) ? 1 : 0 in
+  // 6) default dir length == 44 and starts with '/'
+  let dl = wgk_write_default_salvage_dir(b + 2048) in
+  let t6 = (dl == 44 && wgk_ub(b + 2048, 0) == 47) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + ((_m0 + _m1) & 0) in
+  (ok == 6) ? (
+    let o = sys_write(1, "GS_SALVAGE_GATE_SELFTEST=PASS 6/6\n", 34) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_SALVAGE_GATE_SELFTEST=FAIL\n", 30) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Emit --salvage-gate bad_args error and exit 64.
+effect(fs_rw) fn wgk_sg_bad_args() -> int =
+  let o = sys_write(2, "status=error reason=bad_args\n", 29) in
+  sys_exit(64 + (o & 0));
+
+/// Execute --salvage-gate directory check on NUL-terminated path at dirp.
+effect(fs_rw) fn wgk_sg_check_dir(dirp: int, dents: int, st: int, dry: int) -> int =
+  // O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC = 0 | 65536 | 131072 | 524288 = 720896
+  let fd = sys_openat(0 - 100, dirp, 720896, 0) in
+  (fd < 0) ? (
+    let o = sys_write(2, "status=error reason=open_failed\n", 32) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    let _st0 = wgk_s32(st, 64, 0) in
+    let _st1 = wgk_s32(st, 68, 0) in
+    let _w = while (wgk_g32(st, 64) == 0 && wgk_g32(st, 68) == 0) {
+      let n = sys_getdents64(fd, dents, 4096) in
+      (n < 0) ? wgk_s32(st, 68, 1) : (
+        (n == 0) ? wgk_s32(st, 64, 1) : (
+          let r = wgk_sg_scan_dents(dents, st, n) in
+          (r == 1) ? wgk_s32(st, 64, 2) : (
+            (r < 0) ? wgk_s32(st, 68, 1) : 0
+          )
+        )
+      )
+    } in
+    let _cl = sys_close(fd + ((_st0 + _st1 + _w) & 0)) in
+    let err = wgk_g32(st, 68) in
+    let done = wgk_g32(st, 64) in
+    (err != 0) ? (
+      let o = sys_write(2, "status=error reason=getdents_failed\n", 36) in
+      sys_exit(3 + ((o + _cl) & 0))
+    ) : (
+      (done == 2) ? (
+        (dry == 1) ? (
+          let o = sys_write(1, "status=ok executed=false reason=would_compact\n", 46) in
+          sys_exit(0 + ((o + _cl) & 0))
+        ) : (
+          let o = sys_write(1, "status=ok executed=false reason=non_empty_needs_python\n", 55) in
+          sys_exit(75 + ((o + _cl) & 0))
+        )
+      ) : (
+        let o = sys_write(1, "status=ok executed=false reason=empty_dir\n", 42) in
+        sys_exit(0 + ((o + _cl) & 0))
+      )
+    )
+  );
+
+/// Parse strict CLI flags for --salvage-gate and dispatch directory check.
+effect(fs_rw) fn wgk_run_salvage_gate(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let dirp = b in
+  let dents = b + 1024 in
+  let st = b + 6144 in
+  let _def = wgk_write_default_salvage_dir(dirp) in
+  // st+128: arg idx, st+132: dry, st+136: got_dir, st+140: bad
+  let _i0 = wgk_s32(st, 128, 2) in
+  let _i1 = wgk_s32(st, 132, 0) in
+  let _i2 = wgk_s32(st, 136, 0) in
+  let _i3 = wgk_s32(st, 140, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 140) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_dir_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(dirp, st, i + 1) in
+        (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 140, 1)
+      ) : wgk_s32(st, 140, 1)
+    )
+  } in
+  let _dep = (_def + _i0 + _i1 + _i2 + _i3 + _wp) & 0 in
+  let bad = wgk_g32(st, 140) in
+  let dry = wgk_g32(st, 132) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_sg_check_dir(dirp, dents, st, dry + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin]\n", 60) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest]\n", 126) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
   (ac == 2 && wgk_is_stdin(1) == 1) ? wgk_run_stdin() :
+  (ac == 2 && wgk_is_sg_selftest(1) == 1) ? wgk_run_sg_selftest() :
+  (ac >= 2 && wgk_is_salvage_gate(1) == 1) ? wgk_run_salvage_gate(ac) :
   wgk_emit_invalid();
