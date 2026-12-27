@@ -112,7 +112,7 @@
 .gs-cache/cas/stage3_multiarch_e2e.elf	default	0	@GS_SEED@	--det-compile	tests/stage3_multiarch_e2e.gs	.gs-cache/cas/stage3_multiarch_e2e.elf	--cli
 .gs-cache/cas/stdlib_barrier_epoch_core.elf	default	0	@GS_SEED@	--det-compile	std/stdlib_barrier_epoch_core.gs	.gs-cache/cas/stdlib_barrier_epoch_core.elf
 .gs-cache/cas/swarm1000_chaos.elf	default	0	@GS_SEED@	--det-compile	benchmarks/swarm1000_chaos.gs	.gs-cache/cas/swarm1000_chaos.elf	--cli	--regions	0	--scalars	0
-.gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf	default	0	@GS_SEED@	--det-compile	std/compute_pool_cpk1_wire.gs	.gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf	--cli	--regions	0	--scalars	0
+.gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf	default	0	@GS_SEED@	--det-compile	tests/std/compute_pool_cpk1_repl_e2e.gs	.gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf	--cli	--regions	0	--scalars	0
 .gs-cache/cas/test_gs_cli_batch_adoption.elf	default	0	@GS_SEED@	--det-compile	tools/gs-canon/gs_canon.gs	.gs-cache/cas/test_gs_cli_batch_adoption.elf	--dep	std/slice.gs	--cli	--regions	0	--scalars	0
 .gs-cache/cas/test_gs_run_ergonomics.elf	default	0	@GS_SEED@	--det-compile	std/ir_core.gs	.gs-cache/cas/test_gs_run_ergonomics.elf	--regions	0	--scalars	0
 .gs-cache/cas/test_gs_run_tcfp_cache.elf	default	0	@GS_SEED@	--det-compile	std/ir_core.gs	.gs-cache/cas/test_gs_run_tcfp_cache.elf	--regions	0	--scalars	0
