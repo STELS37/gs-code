@@ -168,6 +168,9 @@ fn fabi_gate_region(frame: ints) -> ints =
 
 /// Restore public zero-arg constant getters removed during Phase 0 dedup (for tasks-v2-corpus.gsbundle).
 fn fabi_version() -> int = 1;
+/// frame abi helper `fabi_hdr_words` (fabi hdr words) () -> int (pure).
 fn fabi_hdr_words() -> int = 4;
+/// frame abi helper `fabi_err_bad_magic` (fabi err bad magic) () -> int (pure).
 fn fabi_err_bad_magic() -> int = 1;
+/// frame abi helper `fabi_err_bad_version` (fabi err bad version) () -> int (pure).
 fn fabi_err_bad_version() -> int = 2;

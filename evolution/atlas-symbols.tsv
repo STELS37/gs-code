@@ -18437,9 +18437,9 @@ std/crypto_aead_hash.gs:1299	std_pbkdf2_iter_step	(s:ints, j:int) -> ints	-	[AEA
 std/crypto_aead_hash.gs:1306	std_pbkdf2_block_step	(s:ints, b:int) -> ints	-	[AEAD/hash crypto] std pbkdf2 block step. Params: (s, b). Returns: ints (fail-closed on invalid input).
 std/crypto_aead_hash.gs:1336	std_pbkdf2_sha256_run	(s:ints, pw_off:int, pw_len:int, salt_off:int, salt_len:int, iterations:int, out_off:int, out_len:int) -> ints	-	[AEAD/hash crypto] std pbkdf2 sha256 run. Params: (s, pw_off, pw_len, salt_off, salt_len, iterations, out_off, out_len). Returns: ints (fail
 std/crypto_aead_hash.gs:1364	std_hmac_sha256_block_size	() -> int	-	Restore public zero-arg constant getters removed during Phase 0.4h dedup (for tasks-v2-corpus.gsbundle).
-std/crypto_aead_hash.gs:1365	std_hmac_sha256_digest_size	() -> int	-	-
-std/crypto_aead_hash.gs:1366	std_sha512_block_len	() -> int	-	-
-std/crypto_aead_hash.gs:1367	std_sha512_digest_len	() -> int	-	-
+std/crypto_aead_hash.gs:1366	std_hmac_sha256_digest_size	() -> int	-	crypto aead hash helper `std_hmac_sha256_digest_size` (std hmac sha256 digest size) () -> int (pure).
+std/crypto_aead_hash.gs:1368	std_sha512_block_len	() -> int	-	crypto aead hash helper `std_sha512_block_len` (std sha512 block len) () -> int (pure).
+std/crypto_aead_hash.gs:1370	std_sha512_digest_len	() -> int	-	crypto aead hash helper `std_sha512_digest_len` (std sha512 digest len) () -> int (pure).
 std/crypto_asn1_x509.gs:11	std_asn1_der_is_constructed	(tag:int) -> int	-	ASN.1 DER / X.509 certificate: std asn1 der is constructed. params: (tag:int); returns `int` (pure/deterministic contract; check caller boun
 std/crypto_asn1_x509.gs:13	std_asn1_der_len_is_short	(len_byte:int) -> int	-	ASN.1 DER / X.509 certificate: std asn1 der len is short. params: (len_byte:int); returns `int` (pure/deterministic contract; check caller b
 std/crypto_asn1_x509.gs:15	std_asn1_der_len_is_indefinite	(len_byte:int) -> int	-	ASN.1 DER / X.509 certificate: std asn1 der len is indefinite. params: (len_byte:int); returns `int` (pure/deterministic contract; check cal
@@ -18629,9 +18629,9 @@ std/frame-abi.gs:128	fabi_region_op3	(frame: ints, plen: int, csum: int) -> ints
 std/frame-abi.gs:144	fabi_gate_scalar	(frame: ints) -> int	-	[frame-abi] fabi gate scalar. Params: (frame). Returns: int (negative/non-zero signals contract error).
 std/frame-abi.gs:159	fabi_gate_region	(frame: ints) -> ints	-	[frame-abi] fabi gate region. Params: (frame). Returns: ints (fail-closed on invalid input).
 std/frame-abi.gs:170	fabi_version	() -> int	-	Restore public zero-arg constant getters removed during Phase 0 dedup (for tasks-v2-corpus.gsbundle).
-std/frame-abi.gs:171	fabi_hdr_words	() -> int	-	-
-std/frame-abi.gs:172	fabi_err_bad_magic	() -> int	-	-
-std/frame-abi.gs:173	fabi_err_bad_version	() -> int	-	-
+std/frame-abi.gs:172	fabi_hdr_words	() -> int	-	frame abi helper `fabi_hdr_words` (fabi hdr words) () -> int (pure).
+std/frame-abi.gs:174	fabi_err_bad_magic	() -> int	-	frame abi helper `fabi_err_bad_magic` (fabi err bad magic) () -> int (pure).
+std/frame-abi.gs:176	fabi_err_bad_version	() -> int	-	frame abi helper `fabi_err_bad_version` (fabi err bad version) () -> int (pure).
 std/frame-envelope.gs:25	fenv_magic	() -> int	-	[frame-envelope] fenv magic. Params: (none). Returns: int (negative/non-zero signals contract error).
 std/frame-envelope.gs:27	fenv_expected_tag	(hdr: ints, req: ints, auth: ints) -> int	-	[frame-envelope] fenv expected tag. Params: (hdr, req, auth). Returns: int (negative/non-zero signals contract error).
 std/frame-envelope.gs:37	fenv_validate	(hdr: ints, req: ints, auth: ints, max_req: int, min_op: int, max_op: int) -> int	-	[frame-envelope] fenv validate. Params: (hdr, req, auth, max_req, min_op, max_op). Returns: int (negative/non-zero signals contract error).

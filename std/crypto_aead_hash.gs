@@ -1362,6 +1362,9 @@ fn std_pbkdf2_sha256_run(s:ints, pw_off:int, pw_len:int, salt_off:int, salt_len:
 
 /// Restore public zero-arg constant getters removed during Phase 0.4h dedup (for tasks-v2-corpus.gsbundle).
 fn std_hmac_sha256_block_size() -> int = 64;
+/// crypto aead hash helper `std_hmac_sha256_digest_size` (std hmac sha256 digest size) () -> int (pure).
 fn std_hmac_sha256_digest_size() -> int = 32;
+/// crypto aead hash helper `std_sha512_block_len` (std sha512 block len) () -> int (pure).
 fn std_sha512_block_len() -> int = 128;
+/// crypto aead hash helper `std_sha512_digest_len` (std sha512 digest len) () -> int (pure).
 fn std_sha512_digest_len() -> int = 64;
