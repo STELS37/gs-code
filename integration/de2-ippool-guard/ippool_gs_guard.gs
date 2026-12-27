@@ -3,19 +3,28 @@
 // Supports: --selftest | check-gost <p> | hash-gost <p> | count-routes <p>.
 // Uses O_NOFOLLOW (131072), zero libc, zero forks, exact FNV-1a 64-bit parity.
 
+/// Returns the deterministic wave-33 module salt constant (133761).
 fn w33_ippool_gua_4_gs_salt() -> int = 133761;
 
+/// Opens a file path read-only with O_NOFOLLOW via sys_openat.
 effect(openat) fn ip_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+/// Reads up to n bytes from file descriptor fd into buf via sys_read.
 effect(read)   fn ip_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
+/// Writes up to n bytes from buf to file descriptor fd via sys_write.
 effect(write)  fn ip_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
+/// Closes file descriptor fd via sys_close.
 effect(close)  fn ip_close(fd:int) -> int = sys_close(fd);
+/// Allocates n bytes of anonymous read-write memory via sys_mmap_rw.
 effect(mmap)   fn ip_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
+/// Reads an unsigned byte (0..255) from buffer p at index i.
 effect(mmap) fn ip_cb(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
+/// Writes a single masked byte b into buffer p at index i, returning 0.
 effect(mmap) fn ip_put(p:int, i:int, b:int) -> int =
   let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
 
+/// Writes a 64-bit integer v in little-endian order into buffer p at offset off.
 effect(mmap) fn ip_put_u64(p:int, off:int, v:int) -> int =
   let _0 = buf_set_byte(p, off + 0, v & 255) in
   let _1 = buf_set_byte(p, off + 1, (v >> 8) & 255) in
@@ -31,11 +40,15 @@ effect(mmap) fn ip_put_u64(p:int, off:int, v:int) -> int =
 // 14695981039346656037u == -3750763034362895579i
 // 1099511628211u        == 1099511628211i
 // 0xe71fa2190541574bu   == -1792534301572638901i
+/// Returns the 64-bit FNV-1a offset basis constant.
 fn fnv_offset() -> int = 0 - 3750763034362895579;
+/// Returns the 64-bit FNV-1a prime multiplier constant.
 fn fnv_prime() -> int = 1099511628211;
+/// Returns the expected 64-bit FNV-1a hash value for 'abc' used in selftest.
 fn fnv_abc_expected() -> int = 0 - 1792535898324117685;
 
 // '--selftest' (10 bytes)
+/// Writes the '--selftest' flag literal into buffer p.
 effect(mmap) fn ip_s_selftest(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 7310580710873705773) in
   let _1 = ip_put(p, 8, 115) in
@@ -44,6 +57,7 @@ effect(mmap) fn ip_s_selftest(p:int) -> int =
   10 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'check-gost' (10 bytes)
+/// Writes the '--check-gost' flag literal into buffer p.
 effect(mmap) fn ip_s_check_gost(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 8027434800063539299) in
   let _1 = ip_put(p, 8, 115) in
@@ -52,6 +66,7 @@ effect(mmap) fn ip_s_check_gost(p:int) -> int =
   10 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'hash-gost' (9 bytes)
+/// Writes the '--hash-gost' flag literal into buffer p.
 effect(mmap) fn ip_s_hash_gost(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 8317980481500176744) in
   let _1 = ip_put(p, 8, 116) in
@@ -59,6 +74,7 @@ effect(mmap) fn ip_s_hash_gost(p:int) -> int =
   9 + ((_0 + _1 + _2) & 0);
 
 // 'count-routes' (12 bytes)
+/// Writes the '--count-routes' flag literal into buffer p.
 effect(mmap) fn ip_s_count_rt(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 8030531063647661923) in
   let _1 = ip_put(p, 8, 117) in
@@ -69,6 +85,7 @@ effect(mmap) fn ip_s_count_rt(p:int) -> int =
   12 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // 'services:' (9 bytes)
+/// Writes the 'services' key literal into buffer p.
 effect(mmap) fn ip_s_services(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 8315161591619413363) in
   let _1 = ip_put(p, 8, 58) in
@@ -76,12 +93,14 @@ effect(mmap) fn ip_s_services(p:int) -> int =
   9 + ((_0 + _1 + _2) & 0);
 
 // '"routes"' (8 bytes)
+/// Writes the 'routes' key literal into buffer p.
 effect(mmap) fn ip_s_routes_key(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 2482439370472124962) in
   let _1 = ip_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
 // 'abc' (3 bytes)
+/// Writes the 'abc' selftest vector literal into buffer p.
 effect(mmap) fn ip_s_abc(p:int) -> int =
   let _0 = ip_put(p, 0, 97) in
   let _1 = ip_put(p, 1, 98) in
@@ -90,6 +109,7 @@ effect(mmap) fn ip_s_abc(p:int) -> int =
   3 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'services:\n  - name: p1\n' (23 bytes)
+/// Writes the YAML sample literal used by selftest into buffer p.
 effect(mmap) fn ip_s_sample_y(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 8315161591619413363) in
   let _1 = ip_put_u64(p, 8, 7020584247301769786) in
@@ -104,6 +124,7 @@ effect(mmap) fn ip_s_sample_y(p:int) -> int =
   23 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 // '{"routes":[{"k":1},{"k":2}]}' (28 bytes)
+/// Writes the JSON sample literal used by selftest into buffer p.
 effect(mmap) fn ip_s_sample_j(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 8315180334739235451) in
   let _1 = ip_put_u64(p, 8, 4189028399250618914) in
@@ -116,6 +137,7 @@ effect(mmap) fn ip_s_sample_j(p:int) -> int =
   28 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'IPPOOL_GS_GUARD selftest=PASS o_nofollow=0400000 env=empty mrc=0\n' (65 bytes)
+/// Writes the selftest PASS output literal into buffer p.
 effect(mmap) fn ip_s_st_pass(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 5142913202997186633) in
   let _1 = ip_put_u64(p, 8, 2325073748187111251) in
@@ -130,6 +152,7 @@ effect(mmap) fn ip_s_st_pass(p:int) -> int =
   65 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 // 'IPPOOL_GS_GUARD selftest=FAIL mrc=1\n' (36 bytes)
+/// Writes the selftest FAIL output literal into buffer p.
 effect(mmap) fn ip_s_st_fail(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 5142913202997186633) in
   let _1 = ip_put_u64(p, 8, 2325073748187111251) in
@@ -143,6 +166,7 @@ effect(mmap) fn ip_s_st_fail(p:int) -> int =
   36 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 
 // 'IPPOOL_GS_GUARD cmd=check-gost err=symlink mrc=2\n' (49 bytes)
+/// Writes the check-gost symlink-error output literal into buffer p.
 effect(mmap) fn ip_s_cg_sym(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 5142913202997186633) in
   let _1 = ip_put_u64(p, 8, 2325073748187111251) in
@@ -155,6 +179,7 @@ effect(mmap) fn ip_s_cg_sym(p:int) -> int =
   49 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'IPPOOL_GS_GUARD cmd=check-gost err=empty_or_missing mrc=1\n' (58 bytes)
+/// Writes the check-gost empty-file output literal into buffer p.
 effect(mmap) fn ip_s_cg_empty(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 5142913202997186633) in
   let _1 = ip_put_u64(p, 8, 2325073748187111251) in
@@ -169,6 +194,7 @@ effect(mmap) fn ip_s_cg_empty(p:int) -> int =
   58 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) & 0);
 
 // 'IPPOOL_GS_GUARD cmd=check-gost ok=1 bytes=' (42 bytes)
+/// Writes the check-gost pass status prefix literal into buffer p.
 effect(mmap) fn ip_s_cg_ok1(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 5142913202997186633) in
   let _1 = ip_put_u64(p, 8, 2325073748187111251) in
@@ -181,6 +207,7 @@ effect(mmap) fn ip_s_cg_ok1(p:int) -> int =
   42 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // 'IPPOOL_GS_GUARD cmd=check-gost ok=0 bytes=' (42 bytes)
+/// Writes the check-gost fail status prefix literal into buffer p.
 effect(mmap) fn ip_s_cg_ok0(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 5142913202997186633) in
   let _1 = ip_put_u64(p, 8, 2325073748187111251) in
@@ -193,6 +220,7 @@ effect(mmap) fn ip_s_cg_ok0(p:int) -> int =
   42 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // ' fnv64=' (7 bytes)
+/// Writes the FNV hash output prefix literal into buffer p.
 effect(mmap) fn ip_s_fnv(p:int) -> int =
   let _0 = ip_put(p, 0, 32) in
   let _1 = ip_put(p, 1, 102) in
@@ -205,6 +233,7 @@ effect(mmap) fn ip_s_fnv(p:int) -> int =
   7 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
 // ' o_nofollow=0400000 env=empty mrc=0\n' (36 bytes)
+/// Writes the trailing status suffix literal for zero/false state into buffer p.
 effect(mmap) fn ip_s_end0(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 7813576507290251040) in
   let _1 = ip_put_u64(p, 8, 3472332694496964460) in
@@ -218,6 +247,7 @@ effect(mmap) fn ip_s_end0(p:int) -> int =
   36 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 
 // ' o_nofollow=0400000 env=empty mrc=1\n' (36 bytes)
+/// Writes the trailing status suffix literal for non-zero/true state into buffer p.
 effect(mmap) fn ip_s_end1(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 7813576507290251040) in
   let _1 = ip_put_u64(p, 8, 3472332694496964460) in
@@ -231,12 +261,14 @@ effect(mmap) fn ip_s_end1(p:int) -> int =
   36 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8) & 0);
 
 // 'missing\n' (8 bytes)
+/// Writes the missing-file error output literal into buffer p.
 effect(mmap) fn ip_s_missing(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 749689262168041837) in
   let _1 = ip_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
 // '0\n' (2 bytes)
+/// Writes the '0\n' output literal into buffer p.
 effect(mmap) fn ip_s_zero_nl(p:int) -> int =
   let _0 = ip_put(p, 0, 48) in
   let _1 = ip_put(p, 1, 10) in
@@ -244,12 +276,14 @@ effect(mmap) fn ip_s_zero_nl(p:int) -> int =
   2 + ((_0 + _1 + _2) & 0);
 
 // '\n' (1 bytes)
+/// Writes a single newline literal into buffer p.
 effect(mmap) fn ip_s_nl(p:int) -> int =
   let _0 = ip_put(p, 0, 10) in
   let _1 = ip_put(p, 1, 0) in
   1 + ((_0 + _1) & 0);
 
 // 'IPPOOL_GS_GUARD usage: --selftest | check-gost <p> | hash-gost <p> | count-routes <p>\n' (86 bytes)
+/// Writes the CLI usage message literal into buffer p.
 effect(mmap) fn ip_s_usage(p:int) -> int =
   let _0 = ip_put_u64(p, 0, 5142913202997186633) in
   let _1 = ip_put_u64(p, 8, 2325073748187111251) in
@@ -271,6 +305,7 @@ effect(mmap) fn ip_s_usage(p:int) -> int =
   86 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16) & 0);
 
 
+/// Compares one byte pair of two NUL-terminated strings during ip_streq.
 effect(mmap) fn ip_streq_step(ctx:int, i:int) -> int =
   let eq = buf_u64(ctx, 16) in
   eq != 1 ? ctx :
@@ -282,6 +317,7 @@ effect(mmap) fn ip_streq_step(ctx:int, i:int) -> int =
    ca == 0 ? (let _z = ip_put_u64(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
+/// Returns 1 if NUL-terminated strings a and b are equal, otherwise 0.
 effect(mmap) fn ip_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = ip_mmap_rw(64) in
@@ -292,10 +328,12 @@ effect(mmap) fn ip_streq(a:int, b:int) -> int =
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
 
+/// Writes n bytes from buffer p to file descriptor fd.
 effect(mmap, write) fn ip_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? ip_write(fd, p, n) : 0 in
   (_w & 0);
 
+/// Extracts and buffers one decimal digit during ip_emit_u64 formatting.
 effect(mmap, write) fn ip_emit_u64_step(ctx:int, i:int) -> int =
   let v = buf_u64(ctx, 0) in
   let started = buf_u64(ctx, 8) in
@@ -312,6 +350,7 @@ effect(mmap, write) fn ip_emit_u64_step(ctx:int, i:int) -> int =
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
     ctx + (_0 & 0);
 
+/// Formats unsigned integer v as ASCII decimal and writes it to fd.
 effect(mmap, write) fn ip_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
   let _0 = ip_put_u64(ctx, 0, v) in
   let _1 = ip_put_u64(ctx, 8, 0) in
@@ -321,9 +360,11 @@ effect(mmap, write) fn ip_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
   let _c = iterate(ip_emit_u64_step, 10, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
   (_c & 0);
 
+/// Converts a 4-bit nibble (0..15) to its lowercase hexadecimal ASCII byte.
 effect(mmap) fn ip_hex_digit(nib:int) -> int =
   nib < 10 ? (48 + nib) : (87 + nib);
 
+/// Formats one hex nibble of a 64-bit integer during ip_emit_hex64.
 effect(mmap, write) fn ip_emit_hex64_step(ctx:int, i:int) -> int =
   let v = buf_u64(ctx, 0) in
   let out = buf_u64(ctx, 8) in
@@ -332,6 +373,7 @@ effect(mmap, write) fn ip_emit_hex64_step(ctx:int, i:int) -> int =
   let _p = ip_put(out, i, ip_hex_digit(nib)) in
   ctx + (_p & 0);
 
+/// Formats 64-bit integer v as 16 lowercase hex digits and writes it to fd.
 effect(mmap, write) fn ip_emit_hex64(fd:int, ctx:int, out:int, v:int) -> int =
   let _0 = ip_put_u64(ctx, 0, v) in
   let _1 = ip_put_u64(ctx, 8, out) in
@@ -340,6 +382,7 @@ effect(mmap, write) fn ip_emit_hex64(fd:int, ctx:int, out:int, v:int) -> int =
   ((_c + _w) & 0);
 
 // FNV-1a 64-bit over [buf, buf+len)
+/// Folds one input byte into the running 64-bit FNV-1a hash state.
 effect(mmap) fn ip_fnv_step(ctx:int, i:int) -> int =
   let len = buf_u64(ctx, 8) in
   i >= len ? ctx :
@@ -350,6 +393,7 @@ effect(mmap) fn ip_fnv_step(ctx:int, i:int) -> int =
    let _p = ip_put_u64(ctx, 16, h2) in
    ctx + (_p & 0));
 
+/// Computes the 64-bit FNV-1a hash of buf over len bytes.
 effect(mmap) fn ip_fnv1a(ctx:int, buf:int, len:int) -> int =
   let _0 = ip_put_u64(ctx, 0, buf) in
   let _1 = ip_put_u64(ctx, 8, len) in
@@ -359,6 +403,7 @@ effect(mmap) fn ip_fnv1a(ctx:int, buf:int, len:int) -> int =
 
 // Read file up to 262143 bytes with O_NOFOLLOW.
 // Stores length in ctx+0, returns 0 on OK, 2 on ELOOP (-40), 1 on open/read error.
+/// Reads one chunk from the open file descriptor into buf during ip_read_nofollow.
 effect(openat, read, close, mmap) fn ip_read_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 24) in
   done != 0 ? ctx :
@@ -371,6 +416,7 @@ effect(openat, read, close, mmap) fn ip_read_step(ctx:int, i:int) -> int =
     n <= 0 ? (let _z = ip_put_u64(ctx, 24, 1) in ctx + (_z & 0)) :
     (let _z = ip_put_u64(ctx, 0, tot + n) in ctx + (_z & 0))));
 
+/// Opens path with O_NOFOLLOW and reads its contents into buf.
 effect(openat, read, close, mmap) fn ip_read_nofollow(path:int, buf:int, ctx:int) -> int =
   let fd = ip_open_ro_nf(path) in
   fd == (0 - 40) ? 2 :
@@ -386,6 +432,7 @@ effect(openat, read, close, mmap) fn ip_read_nofollow(path:int, buf:int, ctx:int
    ((_c + _cl + _z) & 0));
 
 // Substring search: returns 1 if needle[0..nlen) in hay[0..hlen)
+/// Compares one byte pair at offset j during ip_match_at.
 effect(mmap) fn ip_match_at_step(ctx:int, j:int) -> int =
   let ok = buf_u64(ctx, 24) in
   ok != 1 ? ctx :
@@ -394,6 +441,7 @@ effect(mmap) fn ip_match_at_step(ctx:int, j:int) -> int =
    let ndl = buf_u64(ctx, 16) in
    ip_cb(hay, pos + j) != ip_cb(ndl, j) ? (let _z = ip_put_u64(ctx, 24, 0) in ctx + (_z & 0)) : ctx);
 
+/// Returns 1 if needle ndl of length nlen matches haystack hay at pos.
 effect(mmap) fn ip_match_at(mctx:int, hay:int, pos:int, ndl:int, nlen:int) -> int =
   let _0 = ip_put_u64(mctx, 0, hay) in
   let _1 = ip_put_u64(mctx, 8, pos) in
@@ -402,6 +450,7 @@ effect(mmap) fn ip_match_at(mctx:int, hay:int, pos:int, ndl:int, nlen:int) -> in
   let _c = iterate(ip_match_at_step, nlen, mctx + ((_0 + _1 + _2 + _3) & 0)) in
   buf_u64(mctx, 24);
 
+/// Checks one haystack offset during ip_find_sub substring search.
 effect(mmap) fn ip_find_step(ctx:int, i:int) -> int =
   let found = buf_u64(ctx, 32) in
   found != 0 ? ctx :
@@ -416,6 +465,7 @@ effect(mmap) fn ip_find_step(ctx:int, i:int) -> int =
      ctx);
 
 // Returns offset if found, -1 if not found.
+/// Returns the first offset of ndl (length nlen) in hay (length hlen), or -1.
 effect(mmap) fn ip_find_sub(ctx:int, mctx:int, hay:int, hlen:int, ndl:int, nlen:int) -> int =
   nlen <= 0 ? 0 :
   nlen > hlen ? (0 - 1) :
@@ -431,6 +481,7 @@ effect(mmap) fn ip_find_sub(ctx:int, mctx:int, hay:int, hlen:int, ndl:int, nlen:
 
 // Count top-level objects in JSON "routes":[{...},...]
 // state: 0=seeking '[', 1=inside array, 2=done_ok
+/// Scans one byte position for route entries during ip_count_routes.
 effect(mmap) fn ip_routes_step(ctx:int, i:int) -> int =
   let st = buf_u64(ctx, 16) in
   st == 2 ? ctx :
@@ -459,6 +510,7 @@ effect(mmap) fn ip_routes_step(ctx:int, i:int) -> int =
       ctx))));
 
 // Returns count >= 0 on success, -1 on malformed/missing.
+/// Counts route entries under the keybuf section inside the loaded YAML/JSON buffer.
 effect(mmap) fn ip_count_routes(ctx:int, fctx:int, mctx:int, buf:int, len:int, keybuf:int) -> int =
   let klen = ip_s_routes_key(keybuf) in
   let pos = ip_find_sub(fctx, mctx, buf, len, keybuf, klen) in
@@ -476,6 +528,7 @@ effect(mmap) fn ip_count_routes(ctx:int, fctx:int, mctx:int, buf:int, len:int, k
     let _c = iterate(ip_routes_step, rem, ctx + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)) in
     buf_u64(ctx, 16) == 2 ? buf_u64(ctx, 48) : (0 - 1)));
 
+/// Runs embedded FNV-1a and route-counting self-tests, returning 0 on pass.
 effect(mmap, write) fn ip_run_selftest(mem:int) -> int =
   let ob = mem + 0 in
   let sb = mem + 256 in
@@ -495,6 +548,7 @@ effect(mmap, write) fn ip_run_selftest(mem:int) -> int =
   let _w = ip_emit_b(1, ob, l) in
   (ok == 1 ? 0 : 1) + (_w & 0);
 
+/// Validates the target GOST config file with O_NOFOLLOW and prints its status.
 effect(openat, read, close, mmap, write) fn ip_run_check_gost(mem:int, fbuf:int, path:int) -> int =
   let ob = mem + 0 in
   let nb = mem + 512 in
@@ -519,6 +573,7 @@ effect(openat, read, close, mmap, write) fn ip_run_check_gost(mem:int, fbuf:int,
     let _w5 = ip_emit_b(1, ob, l5) in
     (ok == 1 ? 0 : 1) + ((_w1 + _w2 + _w3 + _w4 + _w5) & 0)));
 
+/// Computes and prints the 64-bit FNV-1a hex hash of the target GOST config file.
 effect(openat, read, close, mmap, write) fn ip_run_hash_gost(mem:int, fbuf:int, path:int) -> int =
   let ob = mem + 0 in
   let ctx = mem + 1024 in
@@ -533,6 +588,7 @@ effect(openat, read, close, mmap, write) fn ip_run_hash_gost(mem:int, fbuf:int, 
     let _w2 = ip_emit_b(1, ob, l2) in
     0 + ((_w1 + _w2) & 0)));
 
+/// Counts and prints the number of routes parsed from the target config file.
 effect(openat, read, close, mmap, write) fn ip_run_count_routes(mem:int, fbuf:int, path:int) -> int =
   let ob = mem + 0 in
   let nb = mem + 512 in
@@ -551,6 +607,7 @@ effect(openat, read, close, mmap, write) fn ip_run_count_routes(mem:int, fbuf:in
      let _w2 = ip_emit_b(1, ob, l2) in
      0 + ((_w1 + _w2) & 0))));
 
+/// Allocates scratch buffers, dispatches CLI mode, and returns process exit code.
 effect(openat, read, close, mmap, write) fn ip_main() -> int =
   let mem = ip_mmap_rw(4096) in
   let fbuf = ip_mmap_rw(262144) in
@@ -567,4 +624,5 @@ effect(openat, read, close, mmap, write) fn ip_main() -> int =
      (argc == 3 && ip_streq(cli_argv_ptr(1), lit) == 1) ? ip_run_count_routes(mem, fbuf, cli_argv_ptr(2)) :
      (let l = ip_s_usage(ob) in let _w = ip_emit_b(2, ob, l) in 1 + (_w & 0)))));
 
+/// Entry point delegating execution to ip_main.
 fn main() -> int = ip_main();
