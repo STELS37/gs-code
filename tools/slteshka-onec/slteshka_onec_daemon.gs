@@ -22,8 +22,6 @@ effect(mmap) fn od_p16_be(b:int, o:int, v:int) -> int = od_sb(b, o, v >> 8) + od
 /// Stores a 32-bit integer in little-endian byte order.
 effect(mmap) fn od_p32_le(b:int, o:int, v:int) -> int =
   od_sb(b, o, v) + od_sb(b, o + 1, v >> 8) + od_sb(b, o + 2, v >> 16) + od_sb(b, o + 3, v >> 24);
-/// Loads a 64-bit integer in little-endian byte order.
-effect(mmap) fn od_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Returns the base build salt for slteshka_onec_daemon.
 fn od_salt_base() -> int = 134101;
@@ -46,10 +44,10 @@ effect(mmap) fn od_match_method(b:int, rlen:int) -> int =
 /// Checks one offset while scanning for a target byte.
 effect(mmap) fn od_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let b = od_g64_le(ctx, 0) in
-    let s = od_g64_le(ctx, 8) in
-    let e = od_g64_le(ctx, 16) in
-    let t = od_g64_le(ctx, 24) in
+    let b = buf_u64(ctx, 0) in
+    let s = buf_u64(ctx, 8) in
+    let e = buf_u64(ctx, 16) in
+    let t = buf_u64(ctx, 24) in
     let pos = s + i in
     pos >= e ? (0 - 1) : (od_ub(b, pos) == t ? pos : (0 - 1))
   );
@@ -63,8 +61,8 @@ effect(mmap) fn od_find_byte(b:int, s:int, e:int, t:int, ctx:int) -> int =
 /// Checks one offset for the CRLFCRLF HTTP header terminator.
 effect(mmap) fn od_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let b = od_g64_le(ctx, 0) in
-    let rlen = od_g64_le(ctx, 8) in
+    let b = buf_u64(ctx, 0) in
+    let rlen = buf_u64(ctx, 8) in
     (i + 3 >= rlen) ? (0 - 1) :
     (od_ub(b, i) == 13 && od_ub(b, i + 1) == 10 && od_ub(b, i + 2) == 13 && od_ub(b, i + 3) == 10) ? (i + 4) : (0 - 1)
   );
@@ -103,9 +101,9 @@ effect(mmap) fn od_hdr_is_te(b:int, o:int) -> int =
 
 /// Accumulates one ASCII decimal digit during header parsing.
 effect(mmap) fn od_parse_uint_s(acc:int, i:int, ctx:int) -> int =
-  let b = od_g64_le(ctx, 0) in
-  let pos = od_g64_le(ctx, 8) + i in
-  let end = od_g64_le(ctx, 16) in
+  let b = buf_u64(ctx, 0) in
+  let pos = buf_u64(ctx, 8) + i in
+  let end = buf_u64(ctx, 16) in
   (pos >= end || acc == (0 - 2)) ? acc : (
     let c = od_ub(b, pos) in
     (c == 32 || c == 9) ? acc :
@@ -118,16 +116,16 @@ effect(mmap) fn od_parse_uint_s(acc:int, i:int, ctx:int) -> int =
 
 /// Parses one HTTP header line for framing metadata.
 effect(mmap) fn od_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
-  let b = od_g64_le(ctx, 0) in
-  let hdr_end = od_g64_le(ctx, 8) in
-  let st = od_g64_le(ctx, 16) in
+  let b = buf_u64(ctx, 0) in
+  let hdr_end = buf_u64(ctx, 8) in
+  let st = buf_u64(ctx, 16) in
   let pos = acc in
   pos >= hdr_end ? pos : (
     let nl = od_find_byte(b, pos, hdr_end, 10, st + 64) in
     let line_end = nl >= 0 ? nl : hdr_end in
     let line_len = line_end - pos in
     let _cl = (line_len >= 15 && od_hdr_is_cl(b, pos) == 1) ? (
-      let c0 = od_g64_le(st, 0) in
+      let c0 = buf_u64(st, 0) in
       let _p = buf_set_u64(st + 128, 0, b) + buf_set_u64(st + 128, 8, pos + 15) + buf_set_u64(st + 128, 16, line_end) in
       let cv = iterate(od_parse_uint_s, (line_end > pos + 15 ? line_end - pos - 15 : 0), (0 - 1) + (_p & 0), st + 128) in
       let _u = buf_set_u64(st, 0, c0 + 1) + buf_set_u64(st, 8, cv < 0 ? (0 - 1) : cv) in
@@ -154,11 +152,11 @@ effect(net_tcp, mmap) fn od_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
 // write_all loop with EINTR (-4) retry
 /// Performs one partial write step inside od_write_all.
 effect(net_tcp, write, mmap) fn od_write_all_s(acc:int, i:int, wctx:int) -> int =
-  let done = od_g64_le(wctx, 24) in
-  let total = od_g64_le(wctx, 16) in
+  let done = buf_u64(wctx, 24) in
+  let total = buf_u64(wctx, 16) in
   (done != 0 || acc >= total) ? acc : (
-    let cfd = od_g64_le(wctx, 0) in
-    let buf = od_g64_le(wctx, 8) in
+    let cfd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
     let nw = sys_write(cfd, buf + acc, total - acc) in
     nw == (0 - 4) ? (acc + (i & 0)) :
     nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
@@ -173,11 +171,11 @@ effect(net_tcp, write, mmap) fn od_write_all(cfd:int, buf:int, len:int, wctx:int
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Advances the write-all loop by one syscall write step.
 effect(net_tcp, write, mmap) fn od_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let done = od_g64_le(wctx, 24) in
-  let total = od_g64_le(wctx, 16) in
+  let done = buf_u64(wctx, 24) in
+  let total = buf_u64(wctx, 16) in
   (done != 0 || acc >= total) ? acc : (
-    let cfd = od_g64_le(wctx, 0) in
-    let buf = od_g64_le(wctx, 8) in
+    let cfd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
     let nw = sys_write(cfd, buf + acc, total - acc) in
     (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
     nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
@@ -254,9 +252,9 @@ effect(mmap) fn od_decide(req:int, rlen:int, mem:int) -> int =
       let _z = buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) + buf_set_u64(st, 16, 0) in
       let _sc = buf_set_u64(ctx, 0, req) + buf_set_u64(ctx, 8, hdr_end) + buf_set_u64(ctx, 16, st) in
       let _h = iterate(od_scan_hdr_s, 64, nl0 + 1 + ((_z + _sc) & 0), ctx) in
-      let cl_count = od_g64_le(st, 0) in
-      let cl_val = od_g64_le(st, 8) in
-      let has_te = od_g64_le(st, 16) in
+      let cl_count = buf_u64(st, 0) in
+      let cl_val = buf_u64(st, 8) in
+      let has_te = buf_u64(st, 16) in
       let fr = od_check_framing(cl_count > 0 ? 1 : 0, has_te, cl_count, cl_val) + (_h & 0) in
       fr != 0 ? fr :
       rid == 0 ? 404 :
@@ -273,10 +271,10 @@ effect(mmap) fn od_decide(req:int, rlen:int, mem:int) -> int =
 effect(net_tcp, read, mmap)
 /// Reads one chunk of an incoming HTTP request from the socket.
 fn od_read_req_step(acc:int, i:int, rctx:int) -> int =
-  let done = od_g64_le(rctx, 16) in
+  let done = buf_u64(rctx, 16) in
   done != 0 ? acc : (
-    let cfd = od_g64_le(rctx, 0) in
-    let req = od_g64_le(rctx, 8) in
+    let cfd = buf_u64(rctx, 0) in
+    let req = buf_u64(rctx, 8) in
     let rem = 32768 - acc in
     rem <= 0 ? (let _d = buf_set_u64(rctx, 16, 1) in acc + (_d & 0)) : (
       let nr = sys_read(cfd, req + acc, rem) in
@@ -301,7 +299,7 @@ fn od_handle_conn(cfd:int, mem:int) -> int =
   let _to = od_set_sock_timeo(cfd, tv, 1, 0) in
   let _rc = buf_set_u64(rctx, 0, cfd) + buf_set_u64(rctx, 8, req) + buf_set_u64(rctx, 16, 0) in
   let rlen = iterate(od_read_req_step, 16, 0 + ((_to + _rc) & 0), rctx) in
-  let to = od_g64_le(rctx, 16) == 2 ? 1 : 0 in
+  let to = buf_u64(rctx, 16) == 2 ? 1 : 0 in
   let code = (rlen == 0 && to == 1) ? 408 : (rlen <= 0 ? 400 : od_decide(req, rlen, mem)) in
   let _sr = od_send_resp(cfd, code, mem) in
   sys_close(cfd + (_sr & 0));
@@ -314,9 +312,9 @@ effect(mmap, proc) fn od_ignore_sigpipe(act:int) -> int =
 effect(net_tcp, read, write, close, mmap)
 /// Accepts and processes one client connection in the serve loop.
 fn od_accept_step(acc:int, i:int, sctx:int) -> int =
-  od_g64_le(sctx, 16) != 0 ? acc : (
-    let lfd = od_g64_le(sctx, 0) in
-    let mem = od_g64_le(sctx, 8) in
+  buf_u64(sctx, 16) != 0 ? acc : (
+    let lfd = buf_u64(sctx, 0) in
+    let mem = buf_u64(sctx, 8) in
     let cfd = sys_accept(lfd, 0, 0) in
     cfd == (0 - 4) ? (let _d = buf_set_u64(sctx, 16, 1) in acc + (_d & 0) + (i & 0)) :
     cfd < 0 ? acc : (let _h = od_handle_conn(cfd, mem) in acc + 1 + ((_h + i) & 0))
@@ -342,7 +340,7 @@ fn od_serve(mem:int, port:int, max_req:int) -> int =
     let _wr = sys_write(1, "ONEC_HTTP_READY\n", 16) in
     let _ac = iterate(od_accept_step, max_req, 0 + ((_s + _wr) & 0), sctx) in
     let _cl = sys_close(lfd) in
-    let _dw = od_g64_le(sctx, 16) != 0 ? sys_write(1, "ONEC_HTTP_DRAIN_OK\n", 19) : 0 in
+    let _dw = buf_u64(sctx, 16) != 0 ? sys_write(1, "ONEC_HTTP_DRAIN_OK\n", 19) : 0 in
     (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
   );
 

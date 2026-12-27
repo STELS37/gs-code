@@ -30,8 +30,6 @@ effect(mmap) fn nd_p16_be(b:int, o:int, v:int) -> int = nd_sb(b, o, v >> 8) + nd
 /// Writes a 32-bit little-endian integer into buffer b at offset off.
 effect(mmap) fn nd_p32_le(b:int, o:int, v:int) -> int =
   nd_sb(b, o, v) + nd_sb(b, o + 1, v >> 8) + nd_sb(b, o + 2, v >> 16) + nd_sb(b, o + 3, v >> 24);
-/// Reads a 64-bit little-endian integer from buffer b at offset off.
-effect(mmap) fn nd_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Returns the arena base offset for the daemon salt buffer.
 fn nd_salt_base() -> int = 133101;
@@ -59,9 +57,9 @@ effect(mmap) fn nd_match_method(buf:int, rlen:int) -> int =
 /// Scans one step for the first occurrence of byte ch in a buffer slice.
 effect(mmap) fn nd_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let buf = nd_g64_le(ctx, 0) in
-    let start = nd_g64_le(ctx, 8) in
-    let target = nd_g64_le(ctx, 16) in
+    let buf = buf_u64(ctx, 0) in
+    let start = buf_u64(ctx, 8) in
+    let target = buf_u64(ctx, 16) in
     nd_ub(buf, start + i) == target ? (start + i) : (0 - 1)
   );
 
@@ -76,7 +74,7 @@ effect(mmap) fn nd_find_byte(buf:int, start:int, end:int, target:int, ctx:int) -
 /// Scans one step for the CRLFCRLF end-of-headers marker.
 effect(mmap) fn nd_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let buf = nd_g64_le(ctx, 0) in
+    let buf = buf_u64(ctx, 0) in
     (nd_ub(buf, i) == 13 && nd_ub(buf, i + 1) == 10 && nd_ub(buf, i + 2) == 13 && nd_ub(buf, i + 3) == 10) ? i : (0 - 1)
   );
 
@@ -149,10 +147,10 @@ effect(mmap) fn nd_hdr_is_te(b:int, o:int) -> int =
 // Parse unsigned integer after colon (skip spaces/tabs); -1 on bad/negative
 /// Accumulates one decimal digit while parsing an HTTP Content-Length value.
 effect(mmap) fn nd_parse_uint_s(acc:int, i:int, ctx:int) -> int =
-  let done = nd_g64_le(ctx, 16) in
+  let done = buf_u64(ctx, 16) in
   done != 0 ? acc : (
-    let buf = nd_g64_le(ctx, 0) in
-    let pos = nd_g64_le(ctx, 8) + i in
+    let buf = buf_u64(ctx, 0) in
+    let pos = buf_u64(ctx, 8) + i in
     let c = nd_ub(buf, pos) in
     (c == 32 || c == 9) ? (acc < 0 ? acc : (let _d = buf_set_u64(ctx, 16, 1) in acc + (_d & 0))) :
     (c == 13 || c == 10) ? (let _d = buf_set_u64(ctx, 16, 1) in acc + (_d & 0)) :
@@ -163,14 +161,14 @@ effect(mmap) fn nd_parse_uint_s(acc:int, i:int, ctx:int) -> int =
 // Scan header lines for CL/TE into ctx: +24=has_cl, +32=has_te, +40=cl_count, +48=cl_val
 /// Scans one HTTP header line for framing headers (CL/TE).
 effect(mmap) fn nd_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
-  let buf = nd_g64_le(ctx, 0) in
-  let hlen = nd_g64_le(ctx, 8) in
+  let buf = buf_u64(ctx, 0) in
+  let hlen = buf_u64(ctx, 8) in
   i >= hlen ? acc : (
     let is_start = (i == 0 || nd_ub(buf, i - 1) == 10) ? 1 : 0 in
     is_start == 0 ? acc : (
       (i + 15 <= hlen && nd_hdr_is_cl(buf, i) == 1) ? (
-        let hc = nd_g64_le(ctx, 40) + 1 in
-        let pctx = nd_g64_le(ctx, 56) in
+        let hc = buf_u64(ctx, 40) + 1 in
+        let pctx = buf_u64(ctx, 56) in
         let _pc = buf_set_u64(pctx, 0, buf) + buf_set_u64(pctx, 8, i + 15) + buf_set_u64(pctx, 16, 0) in
         let cv = iterate(nd_parse_uint_s, 16, (0 - 1) + (_pc & 0), pctx) in
         let _s = buf_set_u64(ctx, 24, 1) + buf_set_u64(ctx, 40, hc) + buf_set_u64(ctx, 48, cv) in
@@ -202,11 +200,11 @@ effect(net_tcp, mmap) fn nd_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Writes remaining response bytes in one retry step to the client fd.
 effect(net_tcp, write, mmap) fn nd_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let done = nd_g64_le(wctx, 24) in
-  let total = nd_g64_le(wctx, 16) in
+  let done = buf_u64(wctx, 24) in
+  let total = buf_u64(wctx, 16) in
   (done != 0 || acc >= total) ? acc : (
-    let cfd = nd_g64_le(wctx, 0) in
-    let buf = nd_g64_le(wctx, 8) in
+    let cfd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
     let nw = sys_write(cfd, buf + acc, total - acc) in
     (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
     nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
@@ -290,10 +288,10 @@ effect(mmap) fn nd_decide(req:int, rlen:int, mem:int, polling:int) -> int =
                   buf_set_u64(hctx, 40, 0) + buf_set_u64(hctx, 48, 0) +
                   buf_set_u64(hctx, 56, pctx) in
         let _sh = iterate(nd_scan_hdr_s, hend, 0 + (_hi & 0), hctx) in
-        let has_cl = nd_g64_le(hctx, 24) in
-        let has_te = nd_g64_le(hctx, 32) in
-        let cl_cnt = nd_g64_le(hctx, 40) in
-        let cl_val = nd_g64_le(hctx, 48) in
+        let has_cl = buf_u64(hctx, 24) in
+        let has_te = buf_u64(hctx, 32) in
+        let cl_cnt = buf_u64(hctx, 40) in
+        let cl_val = buf_u64(hctx, 48) in
         let fcode = nd_check_framing(has_cl, has_te, cl_cnt, cl_val + (_sh & 0)) in
         fcode != 0 ? fcode : (
           rid == 5 ? (method == 32 ? 206 : 205) : (rid == 1 || rid == 2) ? (polling == 1 ? 202 : 201) : (
@@ -310,10 +308,10 @@ effect(mmap) fn nd_decide(req:int, rlen:int, mem:int, polling:int) -> int =
 effect(net_tcp, read, mmap)
 /// Reads one chunk of an incoming HTTP request into the connection buffer.
 fn nd_read_req_step(acc:int, i:int, rctx:int) -> int =
-  let done = nd_g64_le(rctx, 16) in
+  let done = buf_u64(rctx, 16) in
   done != 0 ? acc : (
-    let cfd = nd_g64_le(rctx, 0) in
-    let req = nd_g64_le(rctx, 8) in
+    let cfd = buf_u64(rctx, 0) in
+    let req = buf_u64(rctx, 8) in
     let rem = 32768 - acc in
     rem <= 0 ? (let _d = buf_set_u64(rctx, 16, 1) in acc + (_d & 0)) : (
       let nr = sys_read(cfd, req + acc, rem) in
@@ -341,7 +339,7 @@ fn nd_handle_conn(cfd:int, mem:int, polling:int) -> int =
   let _to = nd_set_sock_timeo(cfd, tv, 1, 0) in
   let _rc = buf_set_u64(rctx, 0, cfd) + buf_set_u64(rctx, 8, req) + buf_set_u64(rctx, 16, 0) in
   let rlen = iterate(nd_read_req_step, 16, 0 + ((_to + _rc) & 0), rctx) in
-  let to = nd_g64_le(rctx, 16) == 2 ? 1 : 0 in
+  let to = buf_u64(rctx, 16) == 2 ? 1 : 0 in
   let code = (rlen == 0 && to == 1) ? 408 :
              (rlen <= 0 ? 400 : nd_decide(req, rlen, mem, polling)) in
   let _sr = nd_send_resp(cfd, code, polling, mem) in
@@ -355,10 +353,10 @@ effect(mmap, proc) fn nd_ignore_sigpipe(act:int) -> int =
 effect(net_tcp, read, write, close, mmap)
 /// Accepts and serves one incoming client connection in the serve loop.
 fn nd_accept_step(acc:int, i:int, sctx:int) -> int =
-  nd_g64_le(sctx, 24) != 0 ? acc : (
-    let lfd = nd_g64_le(sctx, 0) in
-    let mem = nd_g64_le(sctx, 8) in
-    let polling = nd_g64_le(sctx, 16) in
+  buf_u64(sctx, 24) != 0 ? acc : (
+    let lfd = buf_u64(sctx, 0) in
+    let mem = buf_u64(sctx, 8) in
+    let polling = buf_u64(sctx, 16) in
     let cfd = sys_accept(lfd, 0, 0) in
     cfd == (0 - 4) ? (
       let _d = buf_set_u64(sctx, 24, 1) in
@@ -392,7 +390,7 @@ fn nd_serve(mem:int, port:int, max_req:int, polling:int) -> int =
     let _wr = sys_write(1, "NOTIF_HTTP_READY\n", 17) in
     let _ac = iterate(nd_accept_step, max_req, 0 + ((_s + _wr) & 0), sctx) in
     let _cl = sys_close(lfd) in
-    let _dw = nd_g64_le(sctx, 24) != 0 ? sys_write(1, "NOTIF_HTTP_DRAIN_OK\n", 20) : 0 in
+    let _dw = buf_u64(sctx, 24) != 0 ? sys_write(1, "NOTIF_HTTP_DRAIN_OK\n", 20) : 0 in
     (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
   );
 

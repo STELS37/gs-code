@@ -33,9 +33,6 @@ import "selfhost-pure-gs/src-clusters/shared_sha256_pure.gs"
 //     +64  : key64 (64 ASCII lowercase hex bytes)
 //     +128 : proof64 (64 ASCII lowercase hex bytes)
 
-/// Read little-endian 64-bit value from buffer at offset.
-effect(mmap) fn sb_rd_u64(p:int, o:int) -> int =
-  buf_u64(p, o);
 
 /// Write little-endian 64-bit value into buffer at offset.
 effect(mmap) fn sb_wr_u64(p:int, o:int, v:int) -> int =
@@ -43,8 +40,8 @@ effect(mmap) fn sb_wr_u64(p:int, o:int, v:int) -> int =
 
 /// Iteration step copying one byte from source to destination offset.
 effect(mmap) fn sb_copy_step(acc:int, i:int, ctx:int) -> int =
-  let dst = sb_rd_u64(ctx, 0) in
-  let src = sb_rd_u64(ctx, 8) in
+  let dst = buf_u64(ctx, 0) in
+  let src = buf_u64(ctx, 8) in
   acc + buf_set_byte(dst, i, buf_byte(src, i));
 
 /// Copy n bytes from src offset to dst offset within buffer.
@@ -66,8 +63,8 @@ effect(mmap) fn sb_copy_bytes(b:int, dst:int, src:int, n:int) -> int =
 
 /// Iteration step filling one byte slot with constant value.
 effect(mmap) fn sb_fill_step(acc:int, i:int, ctx:int) -> int =
-  let dst = sb_rd_u64(ctx, 0) in
-  let ch = sb_rd_u64(ctx, 8) in
+  let dst = buf_u64(ctx, 0) in
+  let ch = buf_u64(ctx, 8) in
   acc + buf_set_byte(dst, i, ch);
 
 /// Fill n bytes at dst offset with byte value ch.
@@ -94,8 +91,8 @@ effect(mmap) fn sb_fill_byte(b:int, dst:int, ch:int, n:int) -> int =
 /// Iteration step comparing two buffer byte positions for equality.
 effect(mmap) fn sb_eq_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
-  (let p1 = sb_rd_u64(ctx, 0) in
-   let p2 = sb_rd_u64(ctx, 8) in
+  (let p1 = buf_u64(ctx, 0) in
+   let p2 = buf_u64(ctx, 8) in
    buf_byte(p1, i) == buf_byte(p2, i) ? 1 : 0);
 
 /// Return 1 if n bytes at p1 and p2 are identical.
@@ -151,14 +148,14 @@ effect(mmap) fn sb_set_poison(b:int, idx:int) -> int =
 /// Iteration step testing whether a transaction slice contains poison.
 effect(mmap) fn sb_probe_step(acc:int, off:int, ctx:int) -> int =
   acc == 1 ? 1 :
-  (let b = sb_rd_u64(ctx, 0) in
-   let lo = sb_rd_u64(ctx, 8) in
+  (let b = buf_u64(ctx, 0) in
+   let lo = buf_u64(ctx, 8) in
    let p = sb_tx_ptr(b, lo + off) in
-   (sb_rd_u64(p, 16) != 2 && sb_rd_u64(p, 24) == 1) ? 1 : 0);
+   (buf_u64(p, 16) != 2 && buf_u64(p, 24) == 1) ? 1 : 0);
 
 /// Probe contiguous transaction range [lo, lo+len) for poison.
 effect(mmap) fn sb_probe_range(b:int, lo:int, len:int) -> int =
-  let pr = sb_rd_u64(b, 2048) in
+  let pr = buf_u64(b, 2048) in
   let wp = sb_wr_u64(b, 2048, pr + 1) in
   let ctx = b + 2160 in
   let w0 = sb_wr_u64(ctx, 0, b) in
@@ -169,13 +166,13 @@ effect(mmap) fn sb_probe_range(b:int, lo:int, len:int) -> int =
 // State packed at b+2192 (lo), b+2200 (hi), b+2208 (done).
 /// Single binary-search step narrowing the poisoned transaction range.
 effect(mmap) fn sb_bisect_one_step(acc:int, step:int, b:int) -> int =
-  let done = sb_rd_u64(b, 2208) in
+  let done = buf_u64(b, 2208) in
   done == 1 ? acc :
-  (let lo = sb_rd_u64(b, 2192) in
-   let hi = sb_rd_u64(b, 2200) in
+  (let lo = buf_u64(b, 2192) in
+   let hi = buf_u64(b, 2200) in
    hi - lo <= 1 ?
      (let wi = sb_wr_u64(sb_tx_ptr(b, lo), 16, 2) in
-      let iso = sb_rd_u64(b, 2064) in
+      let iso = buf_u64(b, 2064) in
       let wc = sb_wr_u64(b, 2064, iso + 1) in
       let wd = sb_wr_u64(b, 2208, 1) in
       lo + ((wi + wc + wd) & 0)) :
@@ -196,7 +193,7 @@ effect(mmap) fn sb_bisect_one(b:int, k:int) -> int =
 /// Iteration step committing one unpoisoned transaction slot.
 effect(mmap) fn sb_commit_rest_step(acc:int, i:int, b:int) -> int =
   let p = sb_tx_ptr(b, i) in
-  sb_rd_u64(p, 16) == 0 ?
+  buf_u64(p, 16) == 0 ?
     (let w = sb_wr_u64(p, 16, 1) in acc + 1 + (w & 0)) : acc;
 
 /// Commit remaining non-poisoned transactions in batch of k.
@@ -209,10 +206,10 @@ effect(mmap) fn sb_commit_rest(b:int, k:int) -> int =
 // until the remaining batch verifies green, committing all innocent transactions.
 /// Iteration step executing one bisect-and-commit round.
 effect(mmap) fn sb_run_batch_step(acc:int, round:int, ctx:int) -> int =
-  let done = sb_rd_u64(ctx, 16) in
+  let done = buf_u64(ctx, 16) in
   done == 1 ? acc :
-  (let b = sb_rd_u64(ctx, 0) in
-   let k = sb_rd_u64(ctx, 8) in
+  (let b = buf_u64(ctx, 0) in
+   let k = buf_u64(ctx, 8) in
    let red = sb_probe_range(b, 0, k) in
    red == 0 ?
      (let c = sb_commit_rest(b, k) in
@@ -279,10 +276,10 @@ effect(mmap) fn sb_cache_lookup(b:int, sym64:int, epoch:int, deps64:int) -> int 
   let prf64 = b + 1088 in
   let hk = sb_compute_key64(b, sym64, epoch, deps64, key64) in
   let sp = sb_slot_ptr(b + (hk & 0), sb_hash_key_idx(key64)) in
-  sb_rd_u64(sp, 0) != 1 ? 1 :
-  (sb_rd_u64(sp, 8) != epoch ? 1 :
+  buf_u64(sp, 0) != 1 ? 1 :
+  (buf_u64(sp, 8) != epoch ? 1 :
   (sb_eq_bytes(b, sp + 64, key64, 64) != 1 ? 1 :
-  (let v = sb_rd_u64(sp, 16) in
+  (let v = buf_u64(sp, 16) in
    let hp = sb_compute_proof64(b, key64, v, prf64) in
    sb_eq_bytes(b + (hp & 0), sp + 128, prf64, 64) != 1 ? 2 :
    (v == 1 ? 0 : 1))));
@@ -297,26 +294,26 @@ effect(mmap) fn sb_run_selftest(b:int) -> int =
   let r1 = sb_reset_batch(b, 128) in
   let p1 = sb_set_poison(b + (r1 & 0), 73) in
   let iso1 = sb_bisect_one(b + (p1 & 0), 128) in
-  let pr1 = sb_rd_u64(b, 2048) in
+  let pr1 = buf_u64(b, 2048) in
   let com1 = sb_commit_rest(b, 128) in
-  let st73 = sb_rd_u64(sb_tx_ptr(b, 73), 16) in
-  let st72 = sb_rd_u64(sb_tx_ptr(b, 72), 16) in
+  let st73 = buf_u64(sb_tx_ptr(b, 73), 16) in
+  let st72 = buf_u64(sb_tx_ptr(b, 72), 16) in
   (iso1 != 73 || pr1 > 7 || com1 != 127 || st73 != 2 || st72 != 1) ? 11 :
   // T2: 2 poison tx (idx=19, 104) in 128-tx batch: both isolated, 126 innocent committed
   (let r2 = sb_reset_batch(b, 128) in
    let p2a = sb_set_poison(b + (r2 & 0), 19) in
    let p2b = sb_set_poison(b + (p2a & 0), 104) in
    let com2 = sb_run_batch(b + (p2b & 0), 128) in
-   let pr2 = sb_rd_u64(b, 2048) in
-   let iso2 = sb_rd_u64(b, 2064) in
-   let st19 = sb_rd_u64(sb_tx_ptr(b, 19), 16) in
-   let st104 = sb_rd_u64(sb_tx_ptr(b, 104), 16) in
-   let st0 = sb_rd_u64(sb_tx_ptr(b, 0), 16) in
+   let pr2 = buf_u64(b, 2048) in
+   let iso2 = buf_u64(b, 2064) in
+   let st19 = buf_u64(sb_tx_ptr(b, 19), 16) in
+   let st104 = buf_u64(sb_tx_ptr(b, 104), 16) in
+   let st0 = buf_u64(sb_tx_ptr(b, 0), 16) in
    (iso2 != 2 || com2 != 126 || pr2 > 18 || st19 != 2 || st104 != 2 || st0 != 1) ? 12 :
    // T3: Clean green 128-tx batch commits in exactly 1 probe
    (let r3 = sb_reset_batch(b, 128) in
     let com3 = sb_run_batch(b + (r3 & 0), 128) in
-    let pr3 = sb_rd_u64(b, 2048) in
+    let pr3 = buf_u64(b, 2048) in
     (com3 != 128 || pr3 != 1) ? 13 :
     // T4..T7: Proof-carry cache HIT, epoch bump MISS, deps change MISS, tampered proof fail-closed
     (let symA = b + 1152 in

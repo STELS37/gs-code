@@ -30,8 +30,6 @@ effect(mmap)          fn rf_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 effect(mmap) fn rf_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 /// Store masked low byte b at buffer offset i.
 effect(mmap) fn rf_sb(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i, b & 255) in (_w & 0);
-/// Read little-endian 64-bit integer from buffer offset o.
-effect(mmap) fn rf_r64(p:int, o:int) -> int = buf_u64(p, o);
 /// Write little-endian 64-bit integer v at buffer offset o.
 effect(mmap) fn rf_w64(p:int, o:int, v:int) -> int = let _w = buf_set_u64(p, o, v) in (_w & 0);
 
@@ -41,8 +39,8 @@ effect(mmap) fn rf_u32(p:int, o:int) -> int =
 
 /// Iteration step locating NUL terminator of string p.
 effect(mmap) fn rf_strlen_step(ctx:int, i:int) -> int =
-  rf_r64(ctx, 8) != 0 ? ctx :
-  (rf_ub(rf_r64(ctx, 0), i) == 0 ?
+  buf_u64(ctx, 8) != 0 ? ctx :
+  (rf_ub(buf_u64(ctx, 0), i) == 0 ?
      (let _1 = rf_w64(ctx, 8, 1) in let _2 = rf_w64(ctx, 16, i) in ctx + ((_1 + _2) & 0)) : ctx);
 
 /// Return length of C string p capped at maxn bytes.
@@ -50,13 +48,13 @@ effect(mmap) fn rf_strlen(p:int, maxn:int) -> int =
   let ctx = rf_mmap_rw(32) in
   let _0 = rf_w64(ctx, 0, p) in let _1 = rf_w64(ctx, 8, 0) in let _2 = rf_w64(ctx, 16, maxn) in
   let c1 = iterate(rf_strlen_step, maxn, ctx + ((_0 + _1 + _2) & 0)) in
-  rf_r64(c1, 16);
+  buf_u64(c1, 16);
 
 /// Iteration step comparing one byte pair of two C strings.
 effect(mmap) fn rf_streq_step(ctx:int, i:int) -> int =
-  rf_r64(ctx, 16) != 1 ? ctx :
-  (let ca = rf_ub(rf_r64(ctx, 0), i) in
-   let cb = rf_ub(rf_r64(ctx, 8), i) in
+  buf_u64(ctx, 16) != 1 ? ctx :
+  (let ca = rf_ub(buf_u64(ctx, 0), i) in
+   let cb = rf_ub(buf_u64(ctx, 8), i) in
    ca != cb ? (let _z = rf_w64(ctx, 16, 0) in ctx + (_z & 0)) :
    ca == 0 ? (let _z = rf_w64(ctx, 16, 2) in ctx + (_z & 0)) : ctx);
 
@@ -66,7 +64,7 @@ effect(mmap) fn rf_streq(a:int, b:int) -> int =
   (let ctx = rf_mmap_rw(32) in
    let _0 = rf_w64(ctx, 0, a) in let _1 = rf_w64(ctx, 8, b) in let _2 = rf_w64(ctx, 16, 1) in
    let c1 = iterate(rf_streq_step, 128, ctx + ((_0 + _1 + _2) & 0)) in
-   let r = rf_r64(c1, 16) in
+   let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
 
 // String builders
@@ -239,12 +237,12 @@ effect(mmap) fn rf_build_nest_json(b:int) -> int =
 // Extract JSON string starting at '"' into out (max 63 chars)
 /// Iteration step copying quoted JSON string characters.
 effect(mmap) fn rf_parse_str_step(ctx:int, i:int) -> int =
-  rf_r64(ctx, 24) != 0 ? ctx :
-  (let p = rf_r64(ctx, 8) + 1 + i in
-   let len = rf_r64(ctx, 16) in
-   let out = rf_r64(ctx, 32) in
+  buf_u64(ctx, 24) != 0 ? ctx :
+  (let p = buf_u64(ctx, 8) + 1 + i in
+   let len = buf_u64(ctx, 16) in
+   let out = buf_u64(ctx, 32) in
    p >= len ? (let _z = rf_w64(ctx, 24, 1) in ctx + (_z & 0)) :
-   (let c = rf_ub(rf_r64(ctx, 0), p) in
+   (let c = rf_ub(buf_u64(ctx, 0), p) in
     c == 34 ?
       (let _1 = rf_sb(out, i, 0) in let _2 = rf_w64(ctx, 24, 1) in
        let _3 = rf_w64(ctx, 40, i) in ctx + ((_1+_2+_3)&0)) :
@@ -258,7 +256,7 @@ effect(mmap) fn rf_parse_str(buf:int, len:int, pos:int, out:int) -> int =
    let _0=rf_w64(ctx,0,buf) in let _1=rf_w64(ctx,8,pos) in let _2=rf_w64(ctx,16,len) in
    let _3=rf_w64(ctx,24,0) in let _4=rf_w64(ctx,32,out) in let _5=rf_w64(ctx,40,0) in
    let c1 = iterate(rf_parse_str_step, 63, ctx + ((_0+_1+_2+_3+_4+_5)&0)) in
-   let sl = rf_r64(c1, 40) in
+   let sl = buf_u64(c1, 40) in
    let _z = rf_sb(out, sl, 0) in
    sl + (_z & 0));
 
@@ -266,15 +264,15 @@ effect(mmap) fn rf_parse_str(buf:int, len:int, pos:int, out:int) -> int =
 // ctx: 0=buf, 8=pos, 16=len, 24=done, 32=depth, 40=in_str, 48=esc, 56=has_elem, 64=commas
 /// Iteration step counting elements in a JSON array slice.
 effect(mmap) fn rf_count_arr_step(ctx:int, _i:int) -> int =
-  rf_r64(ctx, 24) != 0 ? ctx :
-  (let p = rf_r64(ctx, 8) in
-   let len = rf_r64(ctx, 16) in
+  buf_u64(ctx, 24) != 0 ? ctx :
+  (let p = buf_u64(ctx, 8) in
+   let len = buf_u64(ctx, 16) in
    p >= len ? (let _z = rf_w64(ctx, 24, 1) in ctx + (_z & 0)) :
    (let _np = rf_w64(ctx, 8, p + 1) in
-    let c = rf_ub(rf_r64(ctx, 0), p) in
-    let depth = rf_r64(ctx, 32) in
-    let in_str = rf_r64(ctx, 40) in
-    let esc = rf_r64(ctx, 48) in
+    let c = rf_ub(buf_u64(ctx, 0), p) in
+    let depth = buf_u64(ctx, 32) in
+    let in_str = buf_u64(ctx, 40) in
+    let esc = buf_u64(ctx, 48) in
     esc == 1 ? (let _z = rf_w64(ctx, 48, 0) in ctx + ((_np+_z)&0)) :
     (in_str == 1 ?
       (c == 92 ? (let _z = rf_w64(ctx, 48, 1) in ctx + ((_np+_z)&0)) :
@@ -284,7 +282,7 @@ effect(mmap) fn rf_count_arr_step(ctx:int, _i:int) -> int =
        (c == 93 || c == 125) ?
          (depth <= 1 ? (let _z = rf_w64(ctx, 24, 1) in ctx + ((_np+_z)&0)) :
                        (let _z = rf_w64(ctx, 32, depth - 1) in ctx + ((_np+_z)&0))) :
-       (c == 44 && depth == 1) ? (let _z = rf_w64(ctx, 64, rf_r64(ctx, 64) + 1) in ctx + ((_np+_z)&0)) :
+       (c == 44 && depth == 1) ? (let _z = rf_w64(ctx, 64, buf_u64(ctx, 64) + 1) in ctx + ((_np+_z)&0)) :
        (depth == 1 && c != 32 && c != 9 && c != 10 && c != 13) ?
          (let _z = rf_w64(ctx, 56, 1) in ctx + ((_np+_z)&0)) :
        ctx + (_np & 0)))));
@@ -297,12 +295,12 @@ effect(mmap) fn rf_count_arr(buf:int, len:int, pos:int) -> int =
    let _3=rf_w64(ctx,24,0) in let _4=rf_w64(ctx,32,0) in let _5=rf_w64(ctx,40,0) in
    let _6=rf_w64(ctx,48,0) in let _7=rf_w64(ctx,56,0) in let _8=rf_w64(ctx,64,0) in
    let c1 = iterate(rf_count_arr_step, len - pos, ctx + ((_0+_1+_2+_3+_4+_5+_6+_7+_8)&0)) in
-   rf_r64(c1, 56) == 0 ? 0 : (rf_r64(c1, 64) + 1));
+   buf_u64(c1, 56) == 0 ? 0 : (buf_u64(c1, 64) + 1));
 
 /// Iteration step formatting decimal digits of integer v.
 effect(mmap, write) fn rf_emit_u64_step(ctx:int, _i:int) -> int =
-  let v = rf_r64(ctx, 0) in let started = rf_r64(ctx, 8) in
-  let div = rf_r64(ctx, 16) in let fd = rf_r64(ctx, 24) in let tmp = rf_r64(ctx, 32) in
+  let v = buf_u64(ctx, 0) in let started = buf_u64(ctx, 8) in
+  let div = buf_u64(ctx, 16) in let fd = buf_u64(ctx, 24) in let tmp = buf_u64(ctx, 32) in
   let d = (v / div) % 10 in
   let _0 = rf_w64(ctx, 16, div > 1 ? (div / 10) : 1) in
   (started == 1 || d > 0 || div == 1) ?
@@ -435,7 +433,7 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_run_file(pa
    let sr = rf_fstat(fd, st) in
    sr != 0 ? (let _c = rf_close(fd) in 2 + (_c & 0)) :
    (let mode = rf_u32(st, 24) in
-    let sz = rf_r64(st, 48) in
+    let sz = buf_u64(st, 48) in
     ((mode & 61440) != 32768 || sz < 2 || sz > 1048576) ?
       (let _c = rf_close(fd) in 2 + (_c & 0)) :
       (let buf = rf_mmap_rw(sz + 64) in
@@ -445,7 +443,7 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_run_file(pa
        (let ts = rf_mmap_rw(32) in
         let tr = rf_clock_rt(ts) in
         tr != 0 ? (2 + ((_c + tr) & 0)) :
-        rf_eval(path, buf, nr, rf_r64(ts, 0), 1) + ((_c + tr) & 0)))));
+        rf_eval(path, buf, nr, buf_u64(ts, 0), 1) + ((_c + tr) & 0)))));
 
 /// Parse CLI arguments and dispatch selftest or file check.
 effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_main() -> int =

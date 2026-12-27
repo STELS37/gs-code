@@ -25,8 +25,6 @@ effect(mmap) fn ta_p16_be(b:int, o:int, v:int) -> int = ta_sb(b, o, v >> 8) + ta
 /// Helper function ta_p32_le handling p32 le.
 effect(mmap) fn ta_p32_le(b:int, o:int, v:int) -> int =
   ta_sb(b, o, v) + ta_sb(b, o + 1, v >> 8) + ta_sb(b, o + 2, v >> 16) + ta_sb(b, o + 3, v >> 24);
-/// Helper function ta_g64_le handling g64 le.
-effect(mmap) fn ta_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Helper function ta_salt_base handling salt base.
 fn ta_salt_base() -> int = 133841;
@@ -96,10 +94,10 @@ fn ta_method_len(m:int) -> int =
 /// Compare or query find byte s.
 effect(mmap) fn ta_find_byte_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let buf = ta_g64_le(ctx, 0) in
-    let start = ta_g64_le(ctx, 8) in
-    let end = ta_g64_le(ctx, 16) in
-    let target = ta_g64_le(ctx, 24) in
+    let buf = buf_u64(ctx, 0) in
+    let start = buf_u64(ctx, 8) in
+    let end = buf_u64(ctx, 16) in
+    let target = buf_u64(ctx, 24) in
     let pos = start + i in
     pos >= end ? acc : (ta_ub(buf, pos) == target ? pos : acc)
   );
@@ -113,8 +111,8 @@ effect(mmap) fn ta_find_byte(buf:int, start:int, end:int, target:int, ctx:int) -
 /// Compare or query find hdr end s.
 effect(mmap) fn ta_find_hdr_end_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let buf = ta_g64_le(ctx, 0) in
-    let rlen = ta_g64_le(ctx, 8) in
+    let buf = buf_u64(ctx, 0) in
+    let rlen = buf_u64(ctx, 8) in
     (i + 3 < rlen && ta_ub(buf, i) == 13 && ta_ub(buf, i + 1) == 10 && ta_ub(buf, i + 2) == 13 && ta_ub(buf, i + 3) == 10) ? (i + 4) : acc
   );
 
@@ -194,8 +192,8 @@ effect(mmap) fn ta_h_lock(b:int, o:int) -> int =
 
 /// Read or parse parse uint s.
 effect(mmap) fn ta_parse_uint_s(acc:int, i:int, ctx:int) -> int =
-  let b = ta_g64_le(ctx, 0) in
-  let pos = ta_g64_le(ctx, 8) + i in
+  let b = buf_u64(ctx, 0) in
+  let pos = buf_u64(ctx, 8) + i in
   let st = acc >> 40 in
   let val = acc & 1099511627775 in
   let c = ta_ub(b, pos) in
@@ -229,11 +227,11 @@ effect(mmap) fn ta_val_is_stale(b:int, o:int, lim:int) -> int =
 //   0: has_cl, 8: has_te, 16: cl_count, 24: cl_val, 32: has_user, 40: is_admin, 48: is_internal, 56: has_ver, 64: is_stale, 72: is_locked
 /// Helper function ta_scan_hdr_s handling scan hdr s.
 effect(mmap) fn ta_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
-  let b = ta_g64_le(ctx, 0) in
-  let hstart = ta_g64_le(ctx, 8) in
-  let hend = ta_g64_le(ctx, 16) in
-  let hctx = ta_g64_le(ctx, 24) in
-  let uctx = ta_g64_le(ctx, 32) in
+  let b = buf_u64(ctx, 0) in
+  let hstart = buf_u64(ctx, 8) in
+  let hend = buf_u64(ctx, 16) in
+  let hctx = buf_u64(ctx, 24) in
+  let uctx = buf_u64(ctx, 32) in
   let pos = hstart + i in
   (pos >= hend || acc != 0) ? acc : (
     let at_sol = (pos == hstart || (pos > hstart && ta_ub(b, pos - 1) == 10)) ? 1 : 0 in
@@ -243,7 +241,7 @@ effect(mmap) fn ta_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
         let pr = iterate(ta_parse_uint_s, 32, 0 + (_u & 0), uctx) in
         let st = pr >> 40 in
         let pv = pr & 1099511627775 in
-        let cnt = ta_g64_le(hctx, 16) + 1 in
+        let cnt = buf_u64(hctx, 16) + 1 in
         let _w = buf_set_u64(hctx, 0, 1) + buf_set_u64(hctx, 16, cnt) + buf_set_u64(hctx, 24, st == 3 ? (0 - 1) : pv) in
         (_w & 0)
       ) :
@@ -277,11 +275,11 @@ effect(openat) fn ta_open_nofollow(path:int) -> int =
 // --- write_all loop over sys_write (handles short writes) ---
 /// Low-level syscall helper for write all s.
 effect(net_tcp, write, mmap) fn ta_write_all_s(acc:int, i:int, wctx:int) -> int =
-  let done = ta_g64_le(wctx, 24) in
+  let done = buf_u64(wctx, 24) in
   done != 0 ? acc : (
-    let fd = ta_g64_le(wctx, 0) in
-    let buf = ta_g64_le(wctx, 8) in
-    let total = ta_g64_le(wctx, 16) in
+    let fd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
+    let total = buf_u64(wctx, 16) in
     acc >= total ? (buf_set_u64(wctx, 24, 1) & 0) + acc : (
       let w = sys_write(fd, buf + acc, total - acc) in
       w <= 0 ? (let _d = buf_set_u64(wctx, 24, 2) in (0 - 1) + ((_d + i) & 0)) : (acc + w)
@@ -313,11 +311,11 @@ effect(mmap, proc) fn ta_ignore_sigpipe(act:int) -> int =
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Execute one iteration step for write all.
 effect(net_tcp, write, mmap) fn ta_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let done = ta_g64_le(wctx, 24) in
-  let total = ta_g64_le(wctx, 16) in
+  let done = buf_u64(wctx, 24) in
+  let total = buf_u64(wctx, 16) in
   (done != 0 || acc >= total) ? acc : (
-    let cfd = ta_g64_le(wctx, 0) in
-    let buf = ta_g64_le(wctx, 8) in
+    let cfd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
     let nw = sys_write(cfd, buf + acc, total - acc) in
     (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
     nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
@@ -442,17 +440,17 @@ effect(mmap) fn ta_decide(req:int, rlen:int, mem:int) -> int =
         let _sc = buf_set_u64(ctx, 0, req) + buf_set_u64(ctx, 8, hstart) + buf_set_u64(ctx, 16, hend) +
                   buf_set_u64(ctx, 24, hctx) + buf_set_u64(ctx, 32, uctx) in
         let _sr = iterate(ta_scan_hdr_s, hend > hstart ? (hend - hstart) : 0, 0 + (_sc & 0), ctx) in
-        let fr = ta_check_framing(ta_g64_le(hctx, 0), ta_g64_le(hctx, 8), ta_g64_le(hctx, 16), ta_g64_le(hctx, 24) + (_sr & 0)) in
+        let fr = ta_check_framing(buf_u64(hctx, 0), buf_u64(hctx, 8), buf_u64(hctx, 16), buf_u64(hctx, 24) + (_sr & 0)) in
         fr != 0 ? fr : (
           let rid = ta_route_id(req, pstart, plen, m) in
           rid == 0 ? 404 : (
             let allowed = rid == 13 ? 33 : ta_route_methods(rid) in
             (allowed & m) == 0 ? 405 : (
-              let ac = ta_check_access(rid, ta_g64_le(hctx, 32), ta_g64_le(hctx, 48), ta_g64_le(hctx, 40)) in
+              let ac = ta_check_access(rid, buf_u64(hctx, 32), buf_u64(hctx, 48), buf_u64(hctx, 40)) in
               ac != 200 ? ac : (
                 rid == 13 ? (m == 32 ? 2002 : 2001) :
                 rid == 14 ? 2003 : (
-                  let occ = ta_check_row_occ(ta_g64_le(hctx, 56), ta_g64_le(hctx, 72), ta_g64_le(hctx, 64)) in
+                  let occ = ta_check_row_occ(buf_u64(hctx, 56), buf_u64(hctx, 72), buf_u64(hctx, 64)) in
                   occ != 200 ? occ : 200
                 )
               )
@@ -477,9 +475,9 @@ fn ta_handle_conn(cfd:int, mem:int) -> int =
 effect(net_tcp, read, write, close, mmap)
 /// Execute one iteration step for accept.
 fn ta_accept_step(acc:int, i:int, sctx:int) -> int =
-  ta_g64_le(sctx, 16) != 0 ? acc : (
-    let lfd = ta_g64_le(sctx, 0) in
-    let mem = ta_g64_le(sctx, 8) in
+  buf_u64(sctx, 16) != 0 ? acc : (
+    let lfd = buf_u64(sctx, 0) in
+    let mem = buf_u64(sctx, 8) in
     let cfd = sys_accept(lfd, 0, 0) in
     cfd == (0 - 4) ? (
       let _d = buf_set_u64(sctx, 16, 1) in
@@ -514,7 +512,7 @@ fn ta_serve(mem:int, port:int, max_req:int) -> int =
     let _wr = sys_write(1, "TA_HTTP_READY\n", 14) in
     let _ac = iterate(ta_accept_step, max_req, 0 + ((_s + _wr) & 0), sctx) in
     let _cl = sys_close(lfd) in
-    let _dw = ta_g64_le(sctx, 16) != 0 ? sys_write(1, "TA_HTTP_DRAIN_OK\n", 17) : 0 in
+    let _dw = buf_u64(sctx, 16) != 0 ? sys_write(1, "TA_HTTP_DRAIN_OK\n", 17) : 0 in
     (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
   );
 

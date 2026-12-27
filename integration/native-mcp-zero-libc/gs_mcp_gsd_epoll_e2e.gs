@@ -63,8 +63,6 @@ effect(mmap)
 fn me_put_u64_le(b:int, off:int, v:int) -> int = buf_set_u64(b, off, v) & 0;
 
 effect(mmap)
-/// Implements me get u64 le.
-fn me_get_u64_le(b:int, off:int) -> int = buf_u64(b, off);
 
 /// Implements me fib shard.
 fn me_fib_shard(sym:int) -> int =
@@ -88,8 +86,8 @@ effect(mmap, time)
 /// Implements me now us.
 fn me_now_us(ts:int) -> int =
   let r = sys_clock_gettime(1, ts) in
-  let sec = me_get_u64_le(ts, 0) in
-  let nsec = me_get_u64_le(ts, 8) in
+  let sec = buf_u64(ts, 0) in
+  let nsec = buf_u64(ts, 8) in
   (sec * 1000000) + (nsec / 1000) + (r & 0);
 
 // Arena offsets (131072 B mmap):
@@ -135,15 +133,15 @@ fn me_now_us(ts:int) -> int =
 effect(mmap)
 /// Implements me st inc.
 fn me_st_inc(mem:int, off:int) -> int =
-  let v = me_get_u64_le(mem, off) in
+  let v = buf_u64(mem, off) in
   me_put_u64_le(mem, off, v + 1);
 
 effect(mmap)
 /// Implements me th step.
 fn me_th_step(h:int, i:int, mem:int) -> int =
-  let v = me_get_u64_le(mem, i * 8) in
-  let s = me_get_u64_le(mem, 512 + i * 8) in
-  let y = me_get_u64_le(mem, 1024 + i * 8) in
+  let v = buf_u64(mem, i * 8) in
+  let s = buf_u64(mem, 512 + i * 8) in
+  let y = buf_u64(mem, 1024 + i * 8) in
   me_hash_step(me_hash_step(me_hash_step(h, v), s), y);
 
 effect(mmap)
@@ -194,9 +192,9 @@ fn me_put_ev(ev:int, events:int, fd:int) -> int =
 effect(mmap, read)
 /// Implements me read exact step.
 fn me_read_exact_step(done:int, k:int, ctx:int) -> int =
-  let fd = me_get_u64_le(ctx, 0) in
-  let dst = me_get_u64_le(ctx, 8) in
-  let need = me_get_u64_le(ctx, 16) in
+  let fd = buf_u64(ctx, 0) in
+  let dst = buf_u64(ctx, 8) in
+  let need = buf_u64(ctx, 16) in
   done >= need || done < 0 ? done : (
     let rn = sys_read(fd, dst + done, need - done) in
     rn <= 0 ? (0 - 1) : (done + rn)
@@ -238,7 +236,7 @@ fn me_wal_magic_ok(b:int) -> int =
 effect(mmap, write, fsync)
 /// Implements me wal append.
 fn me_wal_append(mem:int, sym:int, rev:int, lane:int) -> int =
-  let wfd = me_get_u64_le(mem, 1640) in
+  let wfd = buf_u64(mem, 1640) in
   let rb = mem + 6464 in
   let m0 = buf_set_byte(rb, 0, 87) in
   let m1 = buf_set_byte(rb, 1, 65) in
@@ -263,21 +261,21 @@ effect(mmap, read)
 /// Implements me wal replay step.
 fn me_wal_replay_step(cnt:int, i:int, ctx:int) -> int =
   cnt < 0 ? cnt : (
-    let fd = me_get_u64_le(ctx, 0) in
-    let rb = me_get_u64_le(ctx, 8) in
-    let dst = me_get_u64_le(ctx, 16) in
-    let eof = me_get_u64_le(ctx, 24) in
+    let fd = buf_u64(ctx, 0) in
+    let rb = buf_u64(ctx, 8) in
+    let dst = buf_u64(ctx, 16) in
+    let eof = buf_u64(ctx, 24) in
     eof == 1 ? cnt : (
       let rn = sys_read(fd, rb, 24) in
       rn == 0 ? (let _ = me_put_u64_le(ctx, 24, 1) in cnt) :
       rn != 24 ? (0 - 2) :
       me_wal_magic_ok(rb) == 0 ? (0 - 3) : (
         let sym = bslice_get_u32_le(rb, 4) in
-        let rev = me_get_u64_le(rb, 8) in
+        let rev = buf_u64(rb, 8) in
         let sh = me_fib_shard(sym) in
-        let cv = me_get_u64_le(dst, sh * 8) in
-        let cs = me_get_u64_le(dst, 512 + sh * 8) in
-        let ca = me_get_u64_le(dst, 1024 + sh * 8) in
+        let cv = buf_u64(dst, sh * 8) in
+        let cs = buf_u64(dst, 512 + sh * 8) in
+        let ca = buf_u64(dst, 1024 + sh * 8) in
         let wv = me_put_u64_le(dst, sh * 8, cv + 1) in
         let ws = me_put_u64_le(dst, 512 + sh * 8, cs + 1) in
         let wa = me_put_u64_le(dst, 1024 + sh * 8, ca + me_rev_tag(sym, rev)) in
@@ -314,7 +312,7 @@ fn me_dispatch(mem:int, req:int, resp:int, lane:int) -> int =
     let ib = me_st_inc(mem, 1552) in
     let w0 = me_put_u32_be(resp, 8, 99) in
     let w1 = me_put_u32_be(resp, 12, 0) in
-    let w2 = me_put_u64_le(resp, 16, me_get_u64_le(mem, 1536)) in
+    let w2 = me_put_u64_le(resp, 16, buf_u64(mem, 1536)) in
     me_encode_hdr(resp, 0, lane, 16) + ((rs + ls + ib + w0 + w1 + w2) & 0)
   ) : (
     let op = buf_byte(req, 4) & 255 in
@@ -323,7 +321,7 @@ fn me_dispatch(mem:int, req:int, resp:int, lane:int) -> int =
     (op == 1 || op == 2 || op == 3) ? (
       let w0 = me_put_u32_be(resp, 8, 0) in
       let w1 = me_put_u32_be(resp, 12, cid) in
-      let w2 = me_put_u64_le(resp, 16, me_get_u64_le(mem, 1536)) in
+      let w2 = me_put_u64_le(resp, 16, buf_u64(mem, 1536)) in
       me_encode_hdr(resp, op, lane, 16) + ((rs + ls + w0 + w1 + w2) & 0)
     ) :
     op == 5 ? (
@@ -331,11 +329,11 @@ fn me_dispatch(mem:int, req:int, resp:int, lane:int) -> int =
       //   shard_ver[sh] += 1
       //   shard_seq[sh] += 1
       //   shard_rev_acc[sh] += mix64(sym * 1000003 + rev)
-      let rev = me_get_u64_le(req, 16) in
+      let rev = buf_u64(req, 16) in
       let sh = me_fib_shard(sym) in
-      let cur_ver = me_get_u64_le(mem, sh * 8) in
-      let cur_seq = me_get_u64_le(mem, 512 + sh * 8) in
-      let cur_acc = me_get_u64_le(mem, 1024 + sh * 8) in
+      let cur_ver = buf_u64(mem, sh * 8) in
+      let cur_seq = buf_u64(mem, 512 + sh * 8) in
+      let cur_acc = buf_u64(mem, 1024 + sh * 8) in
       let wv = me_put_u64_le(mem, sh * 8, cur_ver + 1) in
       let ws = me_put_u64_le(mem, 512 + sh * 8, cur_seq + 1) in
       let wy = me_put_u64_le(mem, 1024 + sh * 8, cur_acc + me_rev_tag(sym, rev)) in
@@ -349,21 +347,21 @@ fn me_dispatch(mem:int, req:int, resp:int, lane:int) -> int =
     ) :
     op == 7 ? (
       let w0 = me_put_u32_be(resp, 8, 0) in
-      let w1 = me_put_u32_be(resp, 12, me_get_u64_le(mem, 1544)) in
-      let w2 = me_put_u64_le(resp, 16, me_get_u64_le(mem, 1536)) in
+      let w1 = me_put_u32_be(resp, 12, buf_u64(mem, 1544)) in
+      let w2 = me_put_u64_le(resp, 16, buf_u64(mem, 1536)) in
       me_encode_hdr(resp, 7, lane, 16) + ((rs + ls + w0 + w1 + w2) & 0)
     ) :
     op == 8 ? (
       let sf = me_put_u64_le(mem, 1584, 1) in
       let w0 = me_put_u32_be(resp, 8, 0) in
       let w1 = me_put_u32_be(resp, 12, rs) in
-      let w2 = me_put_u64_le(resp, 16, me_get_u64_le(mem, 1536)) in
+      let w2 = me_put_u64_le(resp, 16, buf_u64(mem, 1536)) in
       me_encode_hdr(resp, 8, lane, 16) + ((sf + ls + w0 + w1 + w2) & 0)
     ) : (
       let ib = me_st_inc(mem, 1552) in
       let w0 = me_put_u32_be(resp, 8, 95) in
       let w1 = me_put_u32_be(resp, 12, op) in
-      let w2 = me_put_u64_le(resp, 16, me_get_u64_le(mem, 1536)) in
+      let w2 = me_put_u64_le(resp, 16, buf_u64(mem, 1536)) in
       me_encode_hdr(resp, op, lane, 16) + ((rs + ls + ib + w0 + w1 + w2) & 0)
     )
   );
@@ -388,28 +386,28 @@ effect(mmap, net_tcp, read, write, close, fsync)
 fn me_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
   let req = mem + 2240 in
   let resp = mem + 2560 in
-  let lane = fd < 64 ? me_get_u64_le(mem + 5888, fd * 8) : 0 in
+  let lane = fd < 64 ? buf_u64(mem + 5888, fd * 8) : 0 in
   let rn = sys_read(fd, req, 24) in
   rn <= 0 ? (
     let d0 = sys_epoll_ctl(ep, 2, fd, 0) in
     let c0 = sys_close(fd) in
     let ic = me_st_inc(mem, 1568) in
-    let ac = me_get_u64_le(mem, 1600) in
+    let ac = buf_u64(mem, 1600) in
     let dc = me_put_u64_le(mem, 1600, ac > 0 ? (ac - 1) : 0) in
     (d0 + c0 + ic + dc) & 0
   ) : (
     let flen = me_dispatch(mem, req, resp, lane) in
     let wn = sys_write(fd, resp, flen) in
     let cid = me_magic_ok(req) == 1 ? me_get_u32_be(req, 8) : 0 in
-    let rc_prev = fd < 64 ? me_get_u64_le(mem + 4096, fd * 8) : 0 in
+    let rc_prev = fd < 64 ? buf_u64(mem + 4096, fd * 8) : 0 in
     let rc_w = fd < 64 ? me_put_u64_le(mem + 4096, fd * 8, rc_prev + 1) : 0 in
-    let do_drop = (cid == 4 && rc_prev == 0 && me_get_u64_le(mem, 1592) == 0) ? 1 : 0 in
+    let do_drop = (cid == 4 && rc_prev == 0 && buf_u64(mem, 1592) == 0) ? 1 : 0 in
     do_drop == 1 ? (
       let md = me_put_u64_le(mem, 1592, 1) in
       let d1 = sys_epoll_ctl(ep, 2, fd, 0) in
       let c1 = sys_close(fd) in
       let ic1 = me_st_inc(mem, 1568) in
-      let ac1 = me_get_u64_le(mem, 1600) in
+      let ac1 = buf_u64(mem, 1600) in
       let dc1 = me_put_u64_le(mem, 1600, ac1 > 0 ? (ac1 - 1) : 0) in
       (wn + rc_w + md + d1 + c1 + ic1 + dc1) & 0
     ) : (wn + rc_w) & 0
@@ -419,20 +417,20 @@ fn me_srv_handle_fd(mem:int, ep:int, fd:int) -> int =
 effect(mmap, net_tcp, read, write, close)
 /// Implements me part step.
 fn me_part_step(acc:int, idx:int, ctx:int) -> int =
-  let mem = me_get_u64_le(ctx, 0) in
-  let ep = me_get_u64_le(ctx, 8) in
-  let lfd_p0 = me_get_u64_le(ctx, 16) in
-  let lfd_bk = me_get_u64_le(ctx, 24) in
-  let fd = me_get_u64_le(mem + 3072 + idx * 12, 4) in
+  let mem = buf_u64(ctx, 0) in
+  let ep = buf_u64(ctx, 8) in
+  let lfd_p0 = buf_u64(ctx, 16) in
+  let lfd_bk = buf_u64(ctx, 24) in
+  let fd = buf_u64(mem + 3072 + idx * 12, 4) in
   fd == lfd_p0 ? (me_srv_accept_on(mem, ep, lfd_p0, 1) + acc) :
   fd == lfd_bk ? (me_srv_accept_on(mem, ep, lfd_bk, 0) + acc) : (
-    let lane = fd < 64 ? me_get_u64_le(mem + 5888, fd * 8) : 0 in
+    let lane = fd < 64 ? buf_u64(mem + 5888, fd * 8) : 0 in
     lane == 1 ? (
-      let n0 = me_get_u64_le(mem, 1624) in
+      let n0 = buf_u64(mem, 1624) in
       let _ = n0 < 32 ? (me_put_u64_le(mem + 5376, n0 * 8, fd) + me_put_u64_le(mem, 1624, n0 + 1)) : 0 in
       acc
     ) : (
-      let nb = me_get_u64_le(mem, 1632) in
+      let nb = buf_u64(mem, 1632) in
       let _ = nb < 32 ? (me_put_u64_le(mem + 5632, nb * 8, fd) + me_put_u64_le(mem, 1632, nb + 1)) : 0 in
       acc
     )
@@ -441,11 +439,11 @@ fn me_part_step(acc:int, idx:int, ctx:int) -> int =
 effect(mmap, net_tcp, read, write, close, fsync)
 /// Implements me drain p0 step.
 fn me_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
-  let mem = me_get_u64_le(ctx, 0) in
-  let ep = me_get_u64_le(ctx, 8) in
-  let n0 = me_get_u64_le(mem, 1624) in
+  let mem = buf_u64(ctx, 0) in
+  let ep = buf_u64(ctx, 8) in
+  let n0 = buf_u64(mem, 1624) in
   idx >= n0 ? acc : (
-    let fd = me_get_u64_le(mem + 5376, idx * 8) in
+    let fd = buf_u64(mem + 5376, idx * 8) in
     me_srv_handle_fd(mem, ep, fd) + acc
   );
 
@@ -453,11 +451,11 @@ fn me_drain_p0_step(acc:int, idx:int, ctx:int) -> int =
 effect(mmap, net_tcp, read, write, close, fsync)
 /// Implements me drain bk step.
 fn me_drain_bk_step(acc:int, idx:int, ctx:int) -> int =
-  let mem = me_get_u64_le(ctx, 0) in
-  let ep = me_get_u64_le(ctx, 8) in
-  let nb = me_get_u64_le(mem, 1632) in
+  let mem = buf_u64(ctx, 0) in
+  let ep = buf_u64(ctx, 8) in
+  let nb = buf_u64(mem, 1632) in
   idx >= nb ? acc : (
-    let fd = me_get_u64_le(mem + 5632, idx * 8) in
+    let fd = buf_u64(mem + 5632, idx * 8) in
     me_srv_handle_fd(mem, ep, fd) + acc
   );
 
@@ -465,25 +463,25 @@ effect(mmap, net_tcp, read, write, close, fsync)
 /// Implements me epoll tick.
 fn me_epoll_tick(done:int, iter:int, ctx:int) -> int =
   done == 1 ? 1 : (
-    let mem = me_get_u64_le(ctx, 0) in
-    let ep = me_get_u64_le(ctx, 8) in
-    let target = me_get_u64_le(ctx, 32) in
-    let sd = me_get_u64_le(mem, 1584) in
-    let rs = me_get_u64_le(mem, 1576) in
-    let ac = me_get_u64_le(mem, 1600) in
+    let mem = buf_u64(ctx, 0) in
+    let ep = buf_u64(ctx, 8) in
+    let target = buf_u64(ctx, 32) in
+    let sd = buf_u64(mem, 1584) in
+    let rs = buf_u64(mem, 1576) in
+    let ac = buf_u64(mem, 1600) in
     (ac == 0 && (sd == 1 || rs >= target)) ? 1 : (
       let n = sys_epoll_wait(ep, mem + 3072, 32, 50) in
       n <= 0 ? 0 : (
         let z0 = me_put_u64_le(mem, 1624, 0) + me_put_u64_le(mem, 1632, 0) in
         let _ = iterate(me_part_step, n, 0, ctx + (z0 & 0)) in
-        let n0 = me_get_u64_le(mem, 1624) in
+        let n0 = buf_u64(mem, 1624) in
         let _ = n0 > 0 ? iterate(me_drain_p0_step, n0, 0, ctx) : 0 in
         let _ = iterate(me_drain_bk_step, 2, 0, ctx) in
-        let wd = me_get_u64_le(mem, 1664) in
-        let _ = wd == 1 ? (sys_fsync(me_get_u64_le(mem, 1640)) + me_put_u64_le(mem, 1664, 0)) : 0 in
-        let rs2 = me_get_u64_le(mem, 1576) in
-        let sd2 = me_get_u64_le(mem, 1584) in
-        let ac2 = me_get_u64_le(mem, 1600) in
+        let wd = buf_u64(mem, 1664) in
+        let _ = wd == 1 ? (sys_fsync(buf_u64(mem, 1640)) + me_put_u64_le(mem, 1664, 0)) : 0 in
+        let rs2 = buf_u64(mem, 1576) in
+        let sd2 = buf_u64(mem, 1584) in
+        let ac2 = buf_u64(mem, 1600) in
         (ac2 == 0 && (sd2 == 1 || rs2 >= target)) ? 1 : 0
       )
     )
@@ -506,12 +504,12 @@ fn me_client_io(mem:int, fd:int, req:int, resp:int, op:int, lane:int, cid:int, s
 effect(mmap, net_tcp, read, write, close, time)
 /// Implements me client step.
 fn me_client_step(errs:int, i:int, ctx:int) -> int =
-  let mem = me_get_u64_le(ctx, 0) in
-  let fd = me_get_u64_le(ctx, 8) in
-  let cid = me_get_u64_le(ctx, 16) in
-  let sa = me_get_u64_le(ctx, 24) in
-  let pipe_w = me_get_u64_le(ctx, 32) in
-  let lane = me_get_u64_le(ctx, 48) in
+  let mem = buf_u64(ctx, 0) in
+  let fd = buf_u64(ctx, 8) in
+  let cid = buf_u64(ctx, 16) in
+  let sa = buf_u64(ctx, 24) in
+  let pipe_w = buf_u64(ctx, 32) in
+  let lane = buf_u64(ctx, 48) in
   let req = mem + 2240 in
   let resp = mem + 2560 in
   let ts = mem + 2176 in
@@ -527,7 +525,7 @@ fn me_client_step(errs:int, i:int, ctx:int) -> int =
     let cr = nfd >= 0 ? sys_connect(nfd, sa, 16) : (0 - 1) in
     cr != 0 ? (let _ = nfd >= 0 ? sys_close(nfd) : 0 in (0 - 1 + (cf & 0))) : (
       let _ = me_put_u64_le(ctx, 8, nfd) in
-      let rc_prev = me_get_u64_le(ctx, 40) in
+      let rc_prev = buf_u64(ctx, 40) in
       let _ = me_put_u64_le(ctx, 40, rc_prev + 1) in
       me_client_io(mem, nfd, req, resp, op, lane, cid, sym, rev)
     )
@@ -561,8 +559,8 @@ fn me_spawn_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r:int
       let w5 = me_put_u64_le(ctx, 40, 0) in
       let w6 = me_put_u64_le(ctx, 48, lane) in
       let errs = iterate(me_client_step, count, 0, ctx + ((w0 + w1 + w2 + w3 + w4 + w5 + w6) & 0)) in
-      let rfd = me_get_u64_le(ctx, 8) in
-      let reconn = me_get_u64_le(ctx, 40) in
+      let rfd = buf_u64(ctx, 8) in
+      let reconn = buf_u64(ctx, 40) in
       let cf = sys_close(rfd) in
       let cp = sys_close(pipe_w) in
       let exp_r = cid == 4 ? 1 : 0 in
@@ -573,10 +571,10 @@ fn me_spawn_client(mem:int, lane:int, cid:int, count:int, pipe_w:int, pipe_r:int
 effect(mmap)
 /// Implements me sort inner.
 fn me_sort_inner(pos:int, k:int, ctx:int) -> int =
-  let arr = me_get_u64_le(ctx, 0) in
-  let key = me_get_u64_le(ctx, 8) in
+  let arr = buf_u64(ctx, 0) in
+  let key = buf_u64(ctx, 8) in
   pos < 0 ? pos : (
-    let v = me_get_u64_le(arr, pos * 8) in
+    let v = buf_u64(arr, pos * 8) in
     v > key ? (
       let w = me_put_u64_le(arr, (pos + 1) * 8, v) in
       (pos - 1) + (w & 0)
@@ -586,10 +584,10 @@ fn me_sort_inner(pos:int, k:int, ctx:int) -> int =
 effect(mmap)
 /// Implements me sort outer.
 fn me_sort_outer(acc:int, i:int, ctx:int) -> int =
-  let arr = me_get_u64_le(ctx, 0) in
-  let n = me_get_u64_le(ctx, 8) in
+  let arr = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
   i == 0 || i >= n ? acc : (
-    let key = me_get_u64_le(arr, i * 8) in
+    let key = buf_u64(arr, i * 8) in
     let w0 = me_put_u64_le(ctx, 16, arr) in
     let w1 = me_put_u64_le(ctx, 24, key) in
     let p = iterate(me_sort_inner, i, i - 1, ctx + 16 + ((w0 + w1) & 0)) in
@@ -607,8 +605,8 @@ fn me_sort_u64(arr:int, n:int, ctx:int) -> int =
 effect(mmap)
 /// Implements me fmt dec step.
 fn me_fmt_dec_step(pos:int, k:int, ctx:int) -> int =
-  let v = me_get_u64_le(ctx, 0) in
-  let tmp = me_get_u64_le(ctx, 8) in
+  let v = buf_u64(ctx, 0) in
+  let tmp = buf_u64(ctx, 8) in
   v == 0 && pos > 0 ? pos : (
     let d = v % 10 in
     let w0 = buf_set_byte(tmp, pos, 48 + d) in
@@ -619,8 +617,8 @@ fn me_fmt_dec_step(pos:int, k:int, ctx:int) -> int =
 effect(mmap)
 /// Implements me copy rev.
 fn me_copy_rev(dst:int, i:int, ctx:int) -> int =
-  let tmp = me_get_u64_le(ctx, 8) in
-  let n = me_get_u64_le(ctx, 16) in
+  let tmp = buf_u64(ctx, 8) in
+  let n = buf_u64(ctx, 16) in
   let w = buf_set_byte(dst, i, buf_byte(tmp, n - 1 - i) & 255) in
   dst + (w & 0);
 
@@ -664,9 +662,9 @@ effect(mmap)
 /// Implements me apply shard.
 fn me_apply_shard(dst:int, sym:int, rev:int) -> int =
   let sh = me_fib_shard(sym) in
-  let cv = me_get_u64_le(dst, sh * 8) in
-  let cs = me_get_u64_le(dst, 512 + sh * 8) in
-  let ca = me_get_u64_le(dst, 1024 + sh * 8) in
+  let cv = buf_u64(dst, sh * 8) in
+  let cs = buf_u64(dst, 512 + sh * 8) in
+  let ca = buf_u64(dst, 1024 + sh * 8) in
   let wv = me_put_u64_le(dst, sh * 8, cv + 1) in
   let ws = me_put_u64_le(dst, 512 + sh * 8, cs + 1) in
   let wa = me_put_u64_le(dst, 1024 + sh * 8, ca + me_rev_tag(sym, rev)) in
@@ -675,26 +673,26 @@ fn me_apply_shard(dst:int, sym:int, rev:int) -> int =
 effect(mmap)
 /// Implements me copy 24.
 fn me_copy_24(dst:int, src:int, i:int) -> int =
-  let w0 = me_put_u64_le(dst, 0, me_get_u64_le(src, 0)) in
-  let w1 = me_put_u64_le(dst, 8, me_get_u64_le(src, 8)) in
-  let w2 = me_put_u64_le(dst, 16, me_get_u64_le(src, 16)) in
+  let w0 = me_put_u64_le(dst, 0, buf_u64(src, 0)) in
+  let w1 = me_put_u64_le(dst, 8, buf_u64(src, 8)) in
+  let w2 = me_put_u64_le(dst, 16, buf_u64(src, 16)) in
   (w0 + w1 + w2 + (i & 0)) & 0;
 
 effect(mmap, read)
 /// Implements me split wal step.
 fn me_split_wal_step(cnt:int, i:int, ctx:int) -> int =
   cnt < 0 ? cnt : (
-    let fd = me_get_u64_le(ctx, 0) in
-    let rb = me_get_u64_le(ctx, 8) in
-    let dst = me_get_u64_le(ctx, 16) in
-    let tbuf = me_get_u64_le(ctx, 24) in
+    let fd = buf_u64(ctx, 0) in
+    let rb = buf_u64(ctx, 8) in
+    let dst = buf_u64(ctx, 16) in
+    let tbuf = buf_u64(ctx, 24) in
     let rn = sys_read(fd, rb, 24) in
     rn == 0 ? cnt :
     rn != 24 ? (0 - 2) :
     me_wal_magic_ok(rb) == 0 ? (0 - 3) : (
       i < 20 ? (
         let sym = bslice_get_u32_le(rb, 4) in
-        let rev = me_get_u64_le(rb, 8) in
+        let rev = buf_u64(rb, 8) in
         let wa = me_apply_shard(dst, sym, rev) in
         (cnt + 1) + (wa & 0)
       ) : (
@@ -708,12 +706,12 @@ fn me_split_wal_step(cnt:int, i:int, ctx:int) -> int =
 effect(mmap)
 /// Implements me ckp pack step.
 fn me_ckp_pack_step(nz:int, sh:int, ctx:int) -> int =
-  let src = me_get_u64_le(ctx, 0) in
-  let out = me_get_u64_le(ctx, 8) in
-  let ver = me_get_u64_le(src, sh * 8) in
+  let src = buf_u64(ctx, 0) in
+  let out = buf_u64(ctx, 8) in
+  let ver = buf_u64(src, sh * 8) in
   ver == 0 ? nz : (
-    let seq = me_get_u64_le(src, 512 + sh * 8) in
-    let acc = me_get_u64_le(src, 1024 + sh * 8) in
+    let seq = buf_u64(src, 512 + sh * 8) in
+    let acc = buf_u64(src, 1024 + sh * 8) in
     let off = 16 + nz * 24 in
     let w0 = me_put_u32_le(out, off + 0, sh) in
     let w1 = me_put_u32_le(out, off + 4, ver) in
@@ -745,13 +743,13 @@ effect(mmap)
 /// Implements me ckp unpack step.
 fn me_ckp_unpack_step(errs:int, i:int, ctx:int) -> int =
   errs != 0 ? errs : (
-    let buf = me_get_u64_le(ctx, 0) in
-    let dst = me_get_u64_le(ctx, 8) in
+    let buf = buf_u64(ctx, 0) in
+    let dst = buf_u64(ctx, 8) in
     let off = 16 + i * 24 in
     let sh = bslice_get_u32_le(buf, off + 0) in
     let ver = bslice_get_u32_le(buf, off + 4) in
     let seq = bslice_get_u32_le(buf, off + 8) in
-    let acc = me_get_u64_le(buf, off + 16) in
+    let acc = buf_u64(buf, off + 16) in
     sh >= 64 ? 1 : (
       let w0 = me_put_u64_le(dst, sh * 8, ver) in
       let w1 = me_put_u64_le(dst, 512 + sh * 8, seq) in
@@ -796,12 +794,12 @@ effect(mmap)
 /// Implements me apply tail buf step.
 fn me_apply_tail_buf_step(cnt:int, i:int, ctx:int) -> int =
   cnt < 0 ? cnt : (
-    let tbuf = me_get_u64_le(ctx, 0) in
-    let dst = me_get_u64_le(ctx, 8) in
+    let tbuf = buf_u64(ctx, 0) in
+    let dst = buf_u64(ctx, 8) in
     let rec = tbuf + i * 24 in
     me_wal_magic_ok(rec) == 0 ? (0 - 1) : (
       let sym = bslice_get_u32_le(rec, 4) in
-      let rev = me_get_u64_le(rec, 8) in
+      let rev = buf_u64(rec, 8) in
       let wa = me_apply_shard(dst, sym, rev) in
       (cnt + 1) + (wa & 0)
     )
@@ -874,10 +872,10 @@ fn me_chunk_mac(buf:int, len:int, term:int, key:int) -> int =
 effect(mmap)
 /// Implements me xcrypt step.
 fn me_xcrypt_step(acc:int, i:int, ctx:int) -> int =
-  let src = me_get_u64_le(ctx, 0) in
-  let dst = me_get_u64_le(ctx, 8) in
-  let key = me_get_u64_le(ctx, 16) in
-  let tm = me_get_u64_le(ctx, 24) in
+  let src = buf_u64(ctx, 0) in
+  let dst = buf_u64(ctx, 8) in
+  let key = buf_u64(ctx, 16) in
+  let tm = buf_u64(ctx, 24) in
   let ks = (me_mix64(key ^ (tm * 1000003 + (i / 8))) >> ((i & 7) * 8)) & 255 in
   let b = (buf_byte(src, i) & 255) ^ ks in
   let w = buf_set_byte(dst, i, b) in
@@ -928,7 +926,7 @@ fn me_follower_catchup(mem:int, lfd_fol:int, fdst:int, node_id:int) -> int =
     let _ = me_put_u64_le(ack, 0, nonce) in
     let _ = sys_write(cfd, ack, 8) in
     let ra = me_read_exact(cfd, ack, 8, mem + 4864) in
-    let got_auth = ra == 8 ? me_get_u64_le(ack, 0) : 0 in
+    let got_auth = ra == 8 ? buf_u64(ack, 0) : 0 in
     got_auth != me_auth_mac(nonce, k2) ? (
       let _ = me_put_u64_le(ack, 0, 95) in
       let _ = sys_write(cfd, ack, 8) in
@@ -936,14 +934,14 @@ fn me_follower_catchup(mem:int, lfd_fol:int, fdst:int, node_id:int) -> int =
     ) : (
       let rn = me_read_exact(cfd, enc, 48, mem + 4864) in
       let rt = me_read_exact(cfd, trl, 16, mem + 4864) in
-      let tm = rt == 16 ? me_get_u64_le(trl, 0) : 0 in
-      let mc = rt == 16 ? me_get_u64_le(trl, 8) : 0 in
+      let tm = rt == 16 ? buf_u64(trl, 0) : 0 in
+      let mc = rt == 16 ? buf_u64(trl, 8) : 0 in
       let emc = me_chunk_mac(enc, 48, tm, k2) in
       let mac_ok = (rn == 48 && rt == 16 && tm == 2 && mc == emc) ? 1 : 0 in
       let _ = mac_ok == 1 ? me_xcrypt(mem, enc, decbuf, 48, k2, tm) : 0 in
       let mag_ok = (mac_ok == 1 && me_wal_magic_ok(decbuf) == 1 && me_wal_magic_ok(decbuf + 24) == 1) ? 1 : 0 in
-      let a0 = mag_ok == 1 ? me_apply_shard(fdst, bslice_get_u32_le(decbuf, 4), me_get_u64_le(decbuf, 8)) : 0 in
-      let a1 = mag_ok == 1 ? me_apply_shard(fdst, bslice_get_u32_le(decbuf, 28), me_get_u64_le(decbuf, 32)) : 0 in
+      let a0 = mag_ok == 1 ? me_apply_shard(fdst, bslice_get_u32_le(decbuf, 4), buf_u64(decbuf, 8)) : 0 in
+      let a1 = mag_ok == 1 ? me_apply_shard(fdst, bslice_get_u32_le(decbuf, 28), buf_u64(decbuf, 32)) : 0 in
       let th_c = iterate(me_th_step, 64, 1469598103934665603, fdst + ((a0 + a1) & 0)) in
       let _ = me_put_u64_le(ack, 0, mag_ok == 1 ? 0 : 96) in
       let _ = me_put_u64_le(ack, 8, th_c) in
@@ -965,7 +963,7 @@ fn me_leader_send_catchup(mem:int, sa_f:int, th_part_exp:int) -> int =
   let cr = fd >= 0 ? sys_connect(fd, sa_f, 16) : (0 - 1) in
   let ok = cr != 0 ? 0 : (
     let rn0 = me_read_exact(fd, ack, 8, mem + 4864) in
-    let nonce = rn0 == 8 ? me_get_u64_le(ack, 0) : 0 in
+    let nonce = rn0 == 8 ? buf_u64(ack, 0) : 0 in
     let _ = me_put_u64_le(ack, 0, me_auth_mac(nonce, k2)) in
     let _ = sys_write(fd, ack, 8) in
     let _ = me_write_wal_rec(req, 0, 11, 100001) in
@@ -976,8 +974,8 @@ fn me_leader_send_catchup(mem:int, sa_f:int, th_part_exp:int) -> int =
     let _ = sys_write(fd, enc, 48) in
     let _ = sys_write(fd, trl, 16) in
     let r = me_read_exact(fd, ack, 16, mem + 4864) in
-    let st = r == 16 ? me_get_u64_le(ack, 0) : 99 in
-    let th = r == 16 ? me_get_u64_le(ack, 8) : 0 in
+    let st = r == 16 ? buf_u64(ack, 0) : 99 in
+    let th = r == 16 ? buf_u64(ack, 8) : 0 in
     (st == 0 && th == th_part_exp) ? 1 : 0
   ) in
   let _ = fd >= 0 ? sys_close(fd) : 0 in
@@ -1000,7 +998,7 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
     let _ = me_put_u64_le(ack, 0, nonce) in
     let _ = sys_write(cfd, ack, 8) in
     let ra = me_read_exact(cfd, ack, 8, mem + 4864) in
-    let got_auth = ra == 8 ? me_get_u64_le(ack, 0) : 0 in
+    let got_auth = ra == 8 ? buf_u64(ack, 0) : 0 in
     got_auth != me_auth_mac(nonce, k1) ? (
       let _ = me_put_u64_le(ack, 0, 95) in
       let _ = sys_write(cfd, ack, 8) in
@@ -1008,8 +1006,8 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
     ) : (
       let rn = me_read_exact(cfd, enc, clen, mem + 4864) in
       let rt = me_read_exact(cfd, trl, 16, mem + 4864) in
-      let term1 = rt == 16 ? me_get_u64_le(trl, 0) : 0 in
-      let mac1 = rt == 16 ? me_get_u64_le(trl, 8) : 0 in
+      let term1 = rt == 16 ? buf_u64(trl, 0) : 0 in
+      let mac1 = rt == 16 ? buf_u64(trl, 8) : 0 in
       let emac1 = me_chunk_mac(enc, clen, term1, k1) in
       let _ = (rn == clen && rt == 16 && term1 == 1 && mac1 == emac1) ? me_xcrypt(mem, enc, cbuf, clen, k1, term1) : 0 in
       let dec = (rn == clen && rt == 16 && term1 == 1 && mac1 == emac1) ? me_ckp_decode(mem, cbuf, fdst) : (0 - 1) in
@@ -1023,8 +1021,8 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
         // Encrypted WAL1 tail chunk + trailer (term=1, epoch=1 MAC)
         let rnt = me_read_exact(cfd, enc, 480, mem + 4864) in
         let rtt = me_read_exact(cfd, trl, 16, mem + 4864) in
-        let termt = rtt == 16 ? me_get_u64_le(trl, 0) : 0 in
-        let mact = rtt == 16 ? me_get_u64_le(trl, 8) : 0 in
+        let termt = rtt == 16 ? buf_u64(trl, 0) : 0 in
+        let mact = rtt == 16 ? buf_u64(trl, 8) : 0 in
         let emact = me_chunk_mac(enc, 480, termt, k1) in
         let _ = (rnt == 480 && rtt == 16 && termt == 1 && mact == emact) ? me_xcrypt(mem, enc, tbuf, 480, k1, termt) : 0 in
         let rctx = mem + 6528 in
@@ -1038,13 +1036,13 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
         // Failover + key rotation to term=2, epoch=2 (k2); epoch=1 is now revoked
         let rn3 = me_read_exact(cfd, enc, 24, mem + 4864) in
         let rt3 = me_read_exact(cfd, trl, 16, mem + 4864) in
-        let term3 = rt3 == 16 ? me_get_u64_le(trl, 0) : 0 in
-        let mac3 = rt3 == 16 ? me_get_u64_le(trl, 8) : 0 in
+        let term3 = rt3 == 16 ? buf_u64(trl, 0) : 0 in
+        let mac3 = rt3 == 16 ? buf_u64(trl, 8) : 0 in
         let emac3 = me_chunk_mac(enc, 24, term3, k2) in
         let _ = (rn3 == 24 && rt3 == 16 && term3 == 2 && mac3 == emac3) ? me_xcrypt(mem, enc, mem + 2240, 24, k2, term3) : 0 in
         let ok3 = (rn3 == 24 && rt3 == 16 && term3 == 2 && mac3 == emac3 && me_wal_magic_ok(mem + 2240) == 1) ? 1 : 0 in
         let sym = bslice_get_u32_le(mem + 2240, 4) in
-        let rev = me_get_u64_le(mem + 2240, 8) in
+        let rev = buf_u64(mem + 2240, 8) in
         let _ = ok3 == 1 ? me_apply_shard(fdst, sym, rev) : 0 in
         let th_p = iterate(me_th_step, 64, 1469598103934665603, fdst) in
         let _ = me_put_u64_le(ack, 0, ok3 == 1 ? 0 : 97) in
@@ -1063,7 +1061,7 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
       let _ = me_put_u64_le(ack, 0, nn) in
       let _ = sys_write(f2, ack, 8) in
       let ra = me_read_exact(f2, ack, 8, mem + 4864) in
-      let bad_a = (ra == 8 && me_get_u64_le(ack, 0) != me_auth_mac(nn, k2)) ? 1 : 0 in
+      let bad_a = (ra == 8 && buf_u64(ack, 0) != me_auth_mac(nn, k2)) ? 1 : 0 in
       let _ = me_put_u64_le(ack, 0, bad_a == 1 ? 95 : 0) in
       let _ = sys_write(f2, ack, 8) in
       let _ = sys_close(f2) in
@@ -1073,7 +1071,7 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
     let f3 = sys_accept(lfd_fol, 0, 0) in
     let n3 = f3 < 0 ? 0 : (
       let rt = me_read_exact(f3, trl, 16, mem + 4864) in
-      let st_term = rt == 16 ? me_get_u64_le(trl, 0) : 0 in
+      let st_term = rt == 16 ? buf_u64(trl, 0) : 0 in
       let stale = st_term < 2 ? 1 : 0 in
       let _ = me_put_u64_le(ack, 0, stale == 1 ? 94 : 0) in
       let _ = sys_write(f3, ack, 8) in
@@ -1085,8 +1083,8 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
     let n3b = f3b < 0 ? 0 : (
       let rn = me_read_exact(f3b, enc, 24, mem + 4864) in
       let rt = me_read_exact(f3b, trl, 16, mem + 4864) in
-      let tm = rt == 16 ? me_get_u64_le(trl, 0) : 0 in
-      let mc = rt == 16 ? me_get_u64_le(trl, 8) : 0 in
+      let tm = rt == 16 ? buf_u64(trl, 0) : 0 in
+      let mc = rt == 16 ? buf_u64(trl, 8) : 0 in
       // Rejected under active epoch=2 key k2 even though valid under revoked k1
       let rev_rej = (rn == 24 && rt == 16 && tm == 2 && mc != me_chunk_mac(enc, 24, tm, k2)) ? 1 : 0 in
       let _ = me_put_u64_le(ack, 0, rev_rej == 1 ? 93 : 0) in
@@ -1099,8 +1097,8 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
     let n4 = f4 < 0 ? 0 : (
       let rn = me_read_exact(f4, enc, clen, mem + 4864) in
       let rt = me_read_exact(f4, trl, 16, mem + 4864) in
-      let tm = rt == 16 ? me_get_u64_le(trl, 0) : 0 in
-      let mc = rt == 16 ? me_get_u64_le(trl, 8) : 0 in
+      let tm = rt == 16 ? buf_u64(trl, 0) : 0 in
+      let mc = rt == 16 ? buf_u64(trl, 8) : 0 in
       let bad_m = (rn == clen && rt == 16 && mc != me_chunk_mac(enc, clen, tm, k2)) ? 1 : 0 in
       let _ = me_put_u64_le(ack, 0, bad_m == 1 ? 96 : 0) in
       let _ = sys_write(f4, ack, 8) in
@@ -1137,7 +1135,7 @@ fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -
   let c1 = fd1 >= 0 ? sys_connect(fd1, sa_f, 16) : (0 - 1) in
   let ok = c1 != 0 ? 0 : (
     let rn0 = me_read_exact(fd1, ack, 8, mem + 4864) in
-    let nonce = rn0 == 8 ? me_get_u64_le(ack, 0) : 0 in
+    let nonce = rn0 == 8 ? buf_u64(ack, 0) : 0 in
     let _ = me_put_u64_le(ack, 0, me_auth_mac(nonce, k1)) in
     let _ = sys_write(fd1, ack, 8) in
     // Encrypted CKP1 + trailer (term=1, epoch=1)
@@ -1147,7 +1145,7 @@ fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -
     let _ = sys_write(fd1, enc, clen) in
     let _ = sys_write(fd1, trl, 16) in
     let r1 = me_read_exact(fd1, ack, 8, mem + 4864) in
-    let a1 = r1 == 8 ? me_get_u64_le(ack, 0) : 99 in
+    let a1 = r1 == 8 ? buf_u64(ack, 0) : 99 in
     // Encrypted WAL1 tail + trailer (term=1, epoch=1)
     let _ = me_xcrypt(mem, tbuf, enc, 480, k1, 1) in
     let _ = me_put_u64_le(trl, 0, 1) in
@@ -1155,8 +1153,8 @@ fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -
     let _ = sys_write(fd1, enc, 480) in
     let _ = sys_write(fd1, trl, 16) in
     let r2 = me_read_exact(fd1, ack, 16, mem + 4864) in
-    let st2 = r2 == 16 ? me_get_u64_le(ack, 0) : 99 in
-    let th2 = r2 == 16 ? me_get_u64_le(ack, 8) : 0 in
+    let st2 = r2 == 16 ? buf_u64(ack, 0) : 99 in
+    let th2 = r2 == 16 ? buf_u64(ack, 8) : 0 in
     // Post-failover encrypted commit (term=2, epoch=2 key k2)
     let req = mem + 2240 in
     let _ = buf_set_byte(req, 0, 87) in
@@ -1173,8 +1171,8 @@ fn me_leader_send_to(mem:int, sa_f:int, clen:int, th_exp:int, th_post_exp:int) -
     let _ = sys_write(fd1, enc, 24) in
     let _ = sys_write(fd1, trl, 16) in
     let r3 = me_read_exact(fd1, ack, 16, mem + 4864) in
-    let st3 = r3 == 16 ? me_get_u64_le(ack, 0) : 99 in
-    let th3 = r3 == 16 ? me_get_u64_le(ack, 8) : 0 in
+    let st3 = r3 == 16 ? buf_u64(ack, 0) : 99 in
+    let th3 = r3 == 16 ? buf_u64(ack, 8) : 0 in
     (a1 == 0 && st2 == 0 && th2 == th_exp && st3 == 0 && th3 == th_post_exp) ? 1 : 0
   ) in
   let _ = fd1 >= 0 ? sys_close(fd1) : 0 in
@@ -1197,7 +1195,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     let _ = me_put_u64_le(ack, 0, 12345) in
     let _ = sys_write(f2, ack, 8) in
     let r = me_read_exact(f2, ack, 8, mem + 4864) in
-    (r == 8 && me_get_u64_le(ack, 0) == 95) ? 1 : 0
+    (r == 8 && buf_u64(ack, 0) == 95) ? 1 : 0
   ) in
   let _ = f2 >= 0 ? sys_close(f2) : 0 in
   // Probe 2: stale term=1 (< active term=2) -> 94
@@ -1208,7 +1206,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     let _ = me_put_u64_le(trl, 8, 0) in
     let _ = sys_write(f3, trl, 16) in
     let r = me_read_exact(f3, ack, 8, mem + 4864) in
-    (r == 8 && me_get_u64_le(ack, 0) == 94) ? 1 : 0
+    (r == 8 && buf_u64(ack, 0) == 94) ? 1 : 0
   ) in
   let _ = f3 >= 0 ? sys_close(f3) : 0 in
   // Probe 3: revoked epoch=1 key after rotation to epoch=2 -> 93
@@ -1222,7 +1220,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     let _ = sys_write(f3b, enc, 24) in
     let _ = sys_write(f3b, trl, 16) in
     let r = me_read_exact(f3b, ack, 8, mem + 4864) in
-    (r == 8 && me_get_u64_le(ack, 0) == 93) ? 1 : 0
+    (r == 8 && buf_u64(ack, 0) == 93) ? 1 : 0
   ) in
   let _ = f3b >= 0 ? sys_close(f3b) : 0 in
   // Probe 4: tampered ciphertext with original MAC -> 96
@@ -1238,7 +1236,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     let _ = sys_write(f4, enc, clen) in
     let _ = sys_write(f4, trl, 16) in
     let r = me_read_exact(f4, ack, 8, mem + 4864) in
-    (r == 8 && me_get_u64_le(ack, 0) == 96) ? 1 : 0
+    (r == 8 && buf_u64(ack, 0) == 96) ? 1 : 0
   ) in
   let _ = f4 >= 0 ? sys_close(f4) : 0 in
   // Probe 5: corrupt CKP1 bad magic -> 99
@@ -1252,7 +1250,7 @@ fn me_send_neg_probes(mem:int, sa_f:int, clen:int) -> int =
     let _ = buf_set_byte(req, 3, 33) in
     let _ = sys_write(f5, req, 16) in
     let r = me_read_exact(f5, ack, 8, mem + 4864) in
-    (r == 8 && me_get_u64_le(ack, 0) == 99) ? 1 : 0
+    (r == 8 && buf_u64(ack, 0) == 99) ? 1 : 0
   ) in
   let _ = f5 >= 0 ? sys_close(f5) : 0 in
   (p1 == 1 && p2 == 1 && p2b == 1 && p3 == 1 && p4 == 1) ? 1 : 0;
@@ -1356,7 +1354,7 @@ fn me_emit_ok(mem:int, p0_p50:int, p0_p99:int, bk_p50:int, bk_p99:int, th:int) -
 effect(mmap, proc)
 /// Implements me reap step.
 fn me_reap_step(errs:int, i:int, mem:int) -> int =
-  let pid = me_get_u64_le(mem + 4608, i * 8) in
+  let pid = buf_u64(mem + 4608, i * 8) in
   let wr = sys_wait4(pid, mem + 4672, 0, 0) in
   let st = bslice_get_u32_le(mem + 4672, 0) in
   (wr == pid && st == 0) ? errs : (errs + 1);
@@ -1444,7 +1442,7 @@ fn main(x:int) -> int =
       let _ = sys_close(pb_r) in
       let _ = me_sort_u64(p0_lats, 80, mem + 4800) in
       let _ = me_sort_u64(bk_lats, 80, mem + 4800) in
-      let th_before = me_get_u64_le(mem, 1536) in
+      let th_before = buf_u64(mem, 1536) in
       let _ = me_put_u64_le(ctx, 32, 164) in
       let cpid = sys_fork() in
       let ctrl_ok = cpid == 0 ? (
@@ -1471,20 +1469,20 @@ fn main(x:int) -> int =
       let _ = sys_close(wfd) in
       let _ = me_st_inc(mem, 1568) + me_st_inc(mem, 1568) + me_st_inc(mem, 1568) + me_st_inc(mem, 1568) in
       // Cold-restart WAL1 replay from zeroed shard arena
-      let wal_cnt = me_get_u64_le(mem, 1648) in
+      let wal_cnt = buf_u64(mem, 1648) in
       let replayed = me_wal_replay(mem, wp) in
-      let th_replay = me_get_u64_le(mem, 1656) in
+      let th_replay = buf_u64(mem, 1656) in
       // Compact CKP1 checkpoint (first 20 commits) + WAL1 tail truncation (20 tail records = 480 B)
       let cp = mem + 23552 in
       let _ = me_ckp_path_init(cp) in
       let _ = sys_unlinkat(0 - 100, cp, 0) in
       let clen = me_checkpoint_and_truncate(mem, wp, cp) in
-      let ckp_nz = me_get_u64_le(mem, 1680) in
+      let ckp_nz = buf_u64(mem, 1680) in
       // Cold-restart recovery from CKP1 + truncated WAL1 tail into zeroed shard arena
       let rdst = mem + 16384 in
       let ckp_ld = clen > 16 ? me_ckp_load_disk(mem, cp, rdst) : (0 - 1) in
       let tail_rep = ckp_ld > 0 ? me_wal_replay_into(mem, wp, rdst) : (0 - 1) in
-      let th_ckp_tail = me_get_u64_le(mem, 1688) in
+      let th_ckp_tail = buf_u64(mem, 1688) in
       // Compute expected post-failover TREE_HEAD after repeated commit (sym=10, rev=99999)
       let _ = me_apply_shard(rdst, 10, 99999) in
       let th_post_fo = iterate(me_th_step, 64, 1469598103934665603, rdst) in
@@ -1518,24 +1516,24 @@ fn main(x:int) -> int =
       let bad_rc = bw >= 0 ? me_wal_replay(mem, wp) : 0 in
       let _ = sys_unlinkat(0 - 100, wp, 0) in
       let _ = sys_unlinkat(0 - 100, cp, 0) in
-      let fdo = me_get_u64_le(mem, 1560) in
-      let fdc = me_get_u64_le(mem, 1568) in
-      let p0_p50 = me_get_u64_le(p0_lats, 40 * 8) in
-      let p0_p99 = me_get_u64_le(p0_lats, 78 * 8) in
-      let bk_p50 = me_get_u64_le(bk_lats, 40 * 8) in
-      let bk_p99 = me_get_u64_le(bk_lats, 78 * 8) in
+      let fdo = buf_u64(mem, 1560) in
+      let fdc = buf_u64(mem, 1568) in
+      let p0_p50 = buf_u64(p0_lats, 40 * 8) in
+      let p0_p99 = buf_u64(p0_lats, 78 * 8) in
+      let bk_p50 = buf_u64(bk_lats, 40 * 8) in
+      let bk_p99 = buf_u64(bk_lats, 78 * 8) in
       let rc_fail =
         reap_err != 0 ? (20 + reap_err) :
         rp0 != 640 ? 31 :
         rbk != 640 ? 32 :
         ctrl_ok != 1 ? 33 :
         fdo != fdc ? 34 :
-        me_get_u64_le(mem, 1592) != 1 ? 35 :
-        me_get_u64_le(mem, 1552) != 1 ? 36 :
-        me_get_u64_le(mem, 1544) != 40 ? 37 :
-        me_get_u64_le(mem, 1536) != th_before ? 38 :
-        me_get_u64_le(mem, 1608) != 84 ? 39 :
-        me_get_u64_le(mem, 1616) != 80 ? 40 :
+        buf_u64(mem, 1592) != 1 ? 35 :
+        buf_u64(mem, 1552) != 1 ? 36 :
+        buf_u64(mem, 1544) != 40 ? 37 :
+        buf_u64(mem, 1536) != th_before ? 38 :
+        buf_u64(mem, 1608) != 84 ? 39 :
+        buf_u64(mem, 1616) != 80 ? 40 :
         (p0_p50 >= 5000 || p0_p99 >= 25000) ? 41 :
         (bk_p50 >= 5000 || bk_p99 >= 25000) ? 42 :
         wal_cnt != 40 ? 43 :

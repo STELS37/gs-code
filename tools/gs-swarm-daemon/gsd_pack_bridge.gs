@@ -40,8 +40,6 @@ effect(mmap) fn pb_sb(b:int, off:int, v:int) -> int = buf_set_byte(b, off, v & 2
 /// Reads an unsigned byte at offset off from arena buffer b.
 effect(mmap) fn pb_ub(b:int, off:int) -> int = buf_byte(b, off) & 255;
 
-/// Reads a 64-bit integer at offset off from arena buffer b.
-effect(mmap) fn pb_u64(b:int, off:int) -> int = buf_u64(b, off);
 
 /// Reads a little-endian 32-bit unsigned integer at offset off from arena buffer b.
 effect(mmap) fn pb_u32(b:int, off:int) -> int =
@@ -55,9 +53,9 @@ effect(mmap) fn pb_put_u64(b:int, off:int, v:int) -> int = (buf_set_u64(b, off, 
 
 /// Fold step that copies one byte from a CLI argument into the arena buffer.
 effect(mmap) fn pb_copy_argv_step(pos:int, i:int, ctx:int) -> int =
-  let b = pb_u64(ctx, 0) in
-  let idx = pb_u64(ctx, 8) in
-  let dst = pb_u64(ctx, 16) in
+  let b = buf_u64(ctx, 0) in
+  let idx = buf_u64(ctx, 8) in
+  let dst = buf_u64(ctx, 16) in
   let done = pb_ub(ctx, 24) in
   done != 0 ? pos : (
     let c = cli_argv_byte(idx, i) & 255 in
@@ -86,9 +84,9 @@ effect(mmap) fn pb_app_c(b:int, buf:int, pos:int, ch:int) -> int =
 
 /// Fold step that appends one byte from a source string into the destination buffer.
 effect(mmap) fn pb_app_bytes_step(pos:int, i:int, ctx:int) -> int =
-  let b = pb_u64(ctx, 0) in
-  let src = pb_u64(ctx, 8) in
-  let dst = pb_u64(ctx, 16) in
+  let b = buf_u64(ctx, 0) in
+  let src = buf_u64(ctx, 8) in
+  let dst = buf_u64(ctx, 16) in
   let done = pb_ub(ctx, 24) in
   done != 0 ? pos : (
     let c = pb_ub(b, src + i) in
@@ -109,7 +107,7 @@ effect(mmap) fn pb_streq(b:int, a:int, c:int) -> int = bslice_cstr_eq(b + a, b +
 
 /// Appends one output byte ch to the buffered stdout area in arena b.
 effect(mmap) fn pb_out_c(b:int, ch:int) -> int =
-  let p = pb_u64(b, 48) in
+  let p = buf_u64(b, 48) in
   let _w = pb_sb(b, 32768 + p, ch) in
   pb_put_u64(b, 48, p + 1 + (_w & 0));
 
@@ -137,14 +135,14 @@ effect(mmap) fn pb_out_pack8(b:int, w:int, n:int) -> int =
 
 /// Appends NUL-terminated string src to the buffered stdout area.
 effect(mmap) fn pb_out_str(b:int, src:int) -> int =
-  let p = pb_u64(b, 48) in
+  let p = buf_u64(b, 48) in
   let p2 = pb_app_cstr(b, 32768, p, src) in
   pb_put_u64(b, 48, p2);
 
 /// Fold step that extracts one decimal digit while formatting a 64-bit unsigned integer.
 effect(mmap) fn pb_out_dig_step(acc:int, _i:int, ctx:int) -> int =
-  let b = pb_u64(ctx, 0) in
-  let v = pb_u64(ctx, 8) in
+  let b = buf_u64(ctx, 0) in
+  let v = buf_u64(ctx, 8) in
   v == 0 ? acc : (
     let q = v / 10 in
     let d = v - q * 10 in
@@ -170,7 +168,7 @@ effect(mmap) fn pb_out_u64(b:int, v:int) -> int =
 
 /// Writes the buffered stdout contents to fd 1 and resets the output cursor.
 effect(mmap, write) fn pb_out_flush(b:int) -> int =
-  let n = pb_u64(b, 48) in
+  let n = buf_u64(b, 48) in
   n > 0 ? sys_write(1, b + 32768, n) : 0;
 
 // Write constant ASCII strings into buffer 41300+
@@ -349,10 +347,10 @@ effect(mmap) fn pb_wstr_dag_tx(b:int, off:int) -> int =
 // File read loop (handles partial reads cleanly up to max_bytes)
 /// Fold step that reads one chunk from an open file descriptor into the arena buffer.
 effect(mmap, read) fn pb_read_all_step(acc:int, _i:int, ctx:int) -> int =
-  let b = pb_u64(ctx, 0) in
-  let fd = pb_u64(ctx, 8) in
-  let dst = pb_u64(ctx, 16) in
-  let maxb = pb_u64(ctx, 24) in
+  let b = buf_u64(ctx, 0) in
+  let fd = buf_u64(ctx, 8) in
+  let dst = buf_u64(ctx, 16) in
+  let maxb = buf_u64(ctx, 24) in
   let done = pb_ub(ctx, 32) in
   (done != 0 || acc >= maxb) ? acc : (
     let want = maxb - acc in
@@ -377,18 +375,18 @@ effect(mmap, openat, read, close) fn pb_read_file(b:int, path_off:int, dst_off:i
 // Walk pack.log framed records
 /// Fold step that scans pack records and updates validation counters.
 effect(mmap) fn pb_pack_scan_step(b:int, _i:int) -> int =
-  pb_u64(b, 24) != 0 ? b : (
-    let pos = pb_u64(b, 0) in
-    let end = pb_u64(b, 8) in
+  buf_u64(b, 24) != 0 ? b : (
+    let pos = buf_u64(b, 0) in
+    let end = buf_u64(b, 8) in
     pos == end ? b : (
       (pos + 216) > end ? (b + pb_put_u64(b, 24, 1)) : (
-        pb_u64(b, pos) != 3544415658971255623 ? (b + pb_put_u64(b, 24, 1)) : (
-          let bl = pb_u64(b, pos + 8) in
-          let sl = pb_u64(b, pos + 16) in
+        buf_u64(b, pos) != 3544415658971255623 ? (b + pb_put_u64(b, 24, 1)) : (
+          let bl = buf_u64(b, pos + 8) in
+          let sl = buf_u64(b, pos + 16) in
           (bl < 0 || sl < 0 || sl > 256 || (pos + 216 + sl + bl) > end) ?
             (b + pb_put_u64(b, 24, 1)) :
             (let _p = pb_put_u64(b, 0, pos + 216 + sl + bl) in
-             let _c = pb_put_u64(b, 16, pb_u64(b, 16) + 1) in
+             let _c = pb_put_u64(b, 16, buf_u64(b, 16) + 1) in
              b + ((_p + _c) & 0))))));
 
 /// Fold step that counts newline characters in the loaded buffer slice.
@@ -418,8 +416,8 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack(b:int) -> int =
       let _z3 = pb_put_u64(b, 24, 0) in
       let _z4 = pb_put_u64(b, 48, 0) in
       let b2 = plen > 0 ? iterate(pb_pack_scan_step, 32768, b + ((_z0 + _z1 + _z2 + _z3 + _z4 + sl + _sp + _st + _pz + _tz) & 0)) : b in
-      let err = pb_u64(b2, 24) in
-      let recs = pb_u64(b2, 16) in
+      let err = buf_u64(b2, 24) in
+      let recs = buf_u64(b2, 16) in
       let tx_n = tlen > 0 ? iterate(pb_count_nl_step, tlen, 0, b2) : 0 in
       let parity = (err == 0 && recs == tx_n) ? 1 : 0 in
       // {"op":"verify-pack","pack_recs":R,"tx_lines":T,"bytes":B,"parity":P}\n
@@ -464,15 +462,15 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_ckp(b:int) -> int =
     let clen = pb_read_file(b, 8192, 24576, 128) in
     let klen = pb_read_file(b, 16384, 24768, 64) in
     (clen != 56 || klen < 8) ? 1 : (
-      let magic = pb_u64(b, 24576) in
+      let magic = buf_u64(b, 24576) in
       magic != 827345731 ? 1 : (
-        let term = pb_u64(b, 24584) in
-        let kep = pb_u64(b, 24592) in
-        let seq = pb_u64(b, 24600) in
-        let th = pb_u64(b, 24608) in
-        let nid = pb_u64(b, 24616) in
-        let mac = pb_u64(b, 24624) in
-        let key = pb_u64(b, 24768) in
+        let term = buf_u64(b, 24584) in
+        let kep = buf_u64(b, 24592) in
+        let seq = buf_u64(b, 24600) in
+        let th = buf_u64(b, 24608) in
+        let nid = buf_u64(b, 24616) in
+        let mac = buf_u64(b, 24624) in
+        let key = buf_u64(b, 24768) in
         let exp = pb_auth_tag(key, term ^ kep, (seq ^ th) + nid) in
         let ok = mac == exp ? 1 : 0 in
         let _z = pb_put_u64(b, 48, 0) in
@@ -498,8 +496,8 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_ckp(b:int) -> int =
 // Copy argv[start..] into argv pointer array starting at slot `slot_base` and string arena at 49152+
 /// Fold step that packs child process argv pointers into the execve array.
 effect(mmap) fn pb_pack_argv_step(str_pos:int, i:int, b:int) -> int =
-  let src_idx = pb_u64(b, 72) + i in
-  let slot = pb_u64(b, 80) + i in
+  let src_idx = buf_u64(b, 72) + i in
+  let slot = buf_u64(b, 80) + i in
   let len = pb_copy_argv(b, src_idx, 21233664 + str_pos, 1024) in
   let _wp = pb_put_u64(b, 21102592 + slot * 8, b + 21233664 + str_pos) in
   str_pos + len + 1 + (_wp & 0);
@@ -746,7 +744,7 @@ effect(mmap) fn pb_keccak_f1600(kb:int) -> int = iterate(pb_pk_round_4x, 6, 0, k
 /// Absorbs one byte v into the PQC sponge state buffer b.
 effect(mmap) fn pb_pqc_abs_byte(b:int, v:int) -> int =
   let kb = b + 23300000 in
-  let pos = pb_u64(b, 23301200) in
+  let pos = buf_u64(b, 23301200) in
   let _x = pb_sb(kb, pos, pb_ub(kb, pos) ^ (v & 255)) in
   let np = pos + 1 in
   np == 136 ? (
@@ -851,10 +849,10 @@ effect(mmap, read) fn pb_pqc_compute_pack_mac(b:int, fd:int) -> int =
   // Stream pack.log (up to 65536 * 16320 B = ~1 GiB)
   let _s = iterate(pb_pqc_stream_step, 65536, 0, b0 + (_k & 0)) in
   // Length trailer (8 B LE)
-  let plen = pb_u64(b0, 23301208) in
+  let plen = buf_u64(b0, 23301208) in
   let _l = pb_pqc_abs_u64_le(b0 + (_s & 0), plen) in
   // Finalize SHAKE256 (suffix 0x1F = 31, pad10*1 0x80 = 128 at rate-1 = 135)
-  let pos = pb_u64(b0, 23301200) in
+  let pos = buf_u64(b0, 23301200) in
   let _x0 = pb_sb(kb, pos, pb_ub(kb, pos) ^ 31) in
   let _x1 = pb_sb(kb, 135, pb_ub(kb, 135) ^ 128) in
   let _f = pb_keccak_f1600(kb + ((_l + _x0 + _x1) & 0)) in
@@ -954,9 +952,9 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_pqc(b:int) -> int
       let _ap2 = pb_app_cstr(b + (_sp2 & 0), 23302000, _sl, 23340300) in
       let qlen = pb_read_file(b + (_ap2 & 0), 23302000, 23301100, 64) in
       qlen != 48 ? 1 : (
-        let magic = pb_u64(b, 23301100) in
+        let magic = buf_u64(b, 23301100) in
         magic != 3544385972425741127 ? 1 : (
-          let exp_len = pb_u64(b, 23301108) in
+          let exp_len = buf_u64(b, 23301108) in
           let _sp = pb_wstr_dag_pack(b, 23340200) in
           let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
           let _z0 = pb_sb(b, 23302000 + _ap, 0) in
@@ -1333,9 +1331,9 @@ effect(mmap, read) fn pb_md_compute_digest(b:int, fd:int) -> int =
   let b0 = b + ((_rc + _p0 + _p1 + _p2) & 0) in
   let _h = pb_pqc_abs_u64_le(b0, 14977879470265159) in
   let _s = iterate(pb_pqc_stream_step, 65536, 0, b0 + (_h & 0)) in
-  let plen = pb_u64(b0, 23301208) in
+  let plen = buf_u64(b0, 23301208) in
   let _l = pb_pqc_abs_u64_le(b0 + (_s & 0), plen) in
-  let pos = pb_u64(b0, 23301200) in
+  let pos = buf_u64(b0, 23301200) in
   let _x0 = pb_sb(kb, pos, pb_ub(kb, pos) ^ 31) in
   let _x1 = pb_sb(kb, 135, pb_ub(kb, 135) ^ 128) in
   let _f = pb_keccak_f1600(kb + ((_l + _x0 + _x1) & 0)) in
@@ -1426,9 +1424,9 @@ effect(mmap, openat, read, write, close) fn pb_cmd_verify_pack_mldsa(b:int) -> i
       let _z2 = pb_sb(b, 23302000 + _ap2, 0) in
       let qlen = pb_read_file(b + (_z2 & 0), 23302000, 23350000, 5300) in
       qlen != 5277 ? 1 : (
-        let magic = pb_u64(b, 23350000) in
+        let magic = buf_u64(b, 23350000) in
         magic != 14977879470265159 ? 1 : (
-          let exp_len = pb_u64(b, 23350008) in
+          let exp_len = buf_u64(b, 23350008) in
           let _sp = pb_wstr_dag_pack(b, 23340200) in
           let _ap = pb_app_cstr(b + (_sp & 0), 23302000, _sl, 23340200) in
           let _z0 = pb_sb(b, 23302000 + _ap, 0) in

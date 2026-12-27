@@ -25,8 +25,6 @@ effect(mmap) fn md_p16_be(b:int, o:int, v:int) -> int = md_sb(b, o, v >> 8) + md
 /// Perform md p32 le (effect: mmap).
 effect(mmap) fn md_p32_le(b:int, o:int, v:int) -> int =
   md_sb(b, o, v) + md_sb(b, o + 1, v >> 8) + md_sb(b, o + 2, v >> 16) + md_sb(b, o + 3, v >> 24);
-/// Perform md g64 le (effect: mmap).
-effect(mmap) fn md_g64_le(b:int, o:int) -> int = buf_u64(b, o);
 
 /// Returns the base salt ID for the mail shadow daemon.
 fn md_salt_base() -> int = 134121;
@@ -104,9 +102,9 @@ effect(mmap) fn md_method_len(m:int) -> int =
 /// Iteration step locating the end of the HTTP request target path.
 effect(mmap) fn md_scan_pend_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let b = md_g64_le(ctx, 0) in
-    let p = md_g64_le(ctx, 8) + i in
-    let lim = md_g64_le(ctx, 16) in
+    let b = buf_u64(ctx, 0) in
+    let p = buf_u64(ctx, 8) + i in
+    let lim = buf_u64(ctx, 16) in
     p >= lim ? i : (
       let c = md_ub(b, p) in
       (c == 32 || c == 63 || c == 35 || c == 13 || c == 10) ? i : (0 - 1)
@@ -116,8 +114,8 @@ effect(mmap) fn md_scan_pend_s(acc:int, i:int, ctx:int) -> int =
 /// Iteration step searching for the `\r\n\r\n` header terminator.
 effect(mmap) fn md_find_crlfcrlf_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let b = md_g64_le(ctx, 0) in
-    let n = md_g64_le(ctx, 8) in
+    let b = buf_u64(ctx, 0) in
+    let n = buf_u64(ctx, 8) in
     (i + 3 >= n) ? (0 - 1) : (
       (md_ub(b, i) == 13 && md_ub(b, i + 1) == 10 && md_ub(b, i + 2) == 13 && md_ub(b, i + 3) == 10) ? (i + 4) : (0 - 1)
     )
@@ -131,9 +129,9 @@ effect(mmap) fn md_find_crlfcrlf(b:int, n:int, ctx:int) -> int =
 /// Iteration step searching for the next `\r` or `\n` line ending.
 effect(mmap) fn md_find_eol_s(acc:int, i:int, ctx:int) -> int =
   acc >= 0 ? acc : (
-    let b = md_g64_le(ctx, 0) in
-    let p = md_g64_le(ctx, 8) + i in
-    let n = md_g64_le(ctx, 16) in
+    let b = buf_u64(ctx, 0) in
+    let p = buf_u64(ctx, 8) + i in
+    let n = buf_u64(ctx, 16) in
     p >= n ? i : (md_ub(b, p) == 10 ? (i + 1) : (0 - 1))
   );
 
@@ -217,8 +215,8 @@ effect(mmap) fn md_h_int(b:int, o:int) -> int =
 
 /// Iteration step parsing a non-negative ASCII decimal integer.
 effect(mmap) fn md_parse_uint_s(acc:int, i:int, ctx:int) -> int =
-  let b = md_g64_le(ctx, 0) in
-  let pos = md_g64_le(ctx, 8) + i in
+  let b = buf_u64(ctx, 0) in
+  let pos = buf_u64(ctx, 8) + i in
   let st = acc >> 40 in
   let val = acc & 1099511627775 in
   let c = md_ub(b, pos) in
@@ -243,11 +241,11 @@ effect(mmap) fn md_val_is_admin(b:int, o:int, lim:int) -> int =
 // hctx offsets: 0=has_cl, 8=has_te, 16=cl_count, 24=cl_val, 32=has_user, 40=is_admin, 48=is_internal
 /// Iteration step scanning a single HTTP header line into `ctx`.
 effect(mmap) fn md_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
-  let b = md_g64_le(ctx, 0) in
-  let hstart = md_g64_le(ctx, 8) in
-  let hend = md_g64_le(ctx, 16) in
-  let hctx = md_g64_le(ctx, 24) in
-  let uctx = md_g64_le(ctx, 32) in
+  let b = buf_u64(ctx, 0) in
+  let hstart = buf_u64(ctx, 8) in
+  let hend = buf_u64(ctx, 16) in
+  let hctx = buf_u64(ctx, 24) in
+  let uctx = buf_u64(ctx, 32) in
   let pos = hstart + i in
   (pos >= hend || acc != 0) ? acc : (
     let at_sol = (pos == hstart || (pos > hstart && md_ub(b, pos - 1) == 10)) ? 1 : 0 in
@@ -257,7 +255,7 @@ effect(mmap) fn md_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
         let pr = iterate(md_parse_uint_s, 32, 0 + (_u & 0), uctx) in
         let st = pr >> 40 in
         let pv = pr & 1099511627775 in
-        let cnt = md_g64_le(hctx, 16) + 1 in
+        let cnt = buf_u64(hctx, 16) + 1 in
         let _w = buf_set_u64(hctx, 0, 1) + buf_set_u64(hctx, 16, cnt) + buf_set_u64(hctx, 24, st == 3 ? (0 - 1) : pv) in
         (_w & 0)
       ) :
@@ -280,11 +278,11 @@ effect(openat) fn md_open_nofollow(path:int) -> int =
 // --- write_all loop with EINTR (-4) retry ---
 /// Iteration step writing remaining bytes of a buffer to `fd` with `EINTR` retry.
 effect(net_tcp, write, mmap) fn md_write_all_s(acc:int, i:int, wctx:int) -> int =
-  let done = md_g64_le(wctx, 24) in
+  let done = buf_u64(wctx, 24) in
   done != 0 ? acc : (
-    let fd = md_g64_le(wctx, 0) in
-    let buf = md_g64_le(wctx, 8) in
-    let total = md_g64_le(wctx, 16) in
+    let fd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
+    let total = buf_u64(wctx, 16) in
     acc >= total ? (buf_set_u64(wctx, 24, 1) & 0) + acc : (
       let w = sys_write(fd, buf + acc, total - acc) in
       w == md_eintr() ? (acc + (i & 0)) :
@@ -320,16 +318,16 @@ effect(mmap, proc) fn md_ignore_sigpipe(act:int) -> int =
 // rctx: 0=cfd, 8=buf, 16=done (0=reading, 1=got_hdr_end, 2=err_or_timeout), 24=fctx
 /// Iteration step reading client socket bytes until `\r\n\r\n` or limit.
 effect(net_tcp, read, mmap) fn md_read_hdr_s(acc:int, i:int, rctx:int) -> int =
-  md_g64_le(rctx, 16) != 0 ? acc : (
-    let cfd = md_g64_le(rctx, 0) in
-    let buf = md_g64_le(rctx, 8) in
+  buf_u64(rctx, 16) != 0 ? acc : (
+    let cfd = buf_u64(rctx, 0) in
+    let buf = buf_u64(rctx, 8) in
     let rem = md_hdr_buf_cap() - acc in
     rem <= 0 ? (let _d = buf_set_u64(rctx, 16, 2) in acc + ((_d + i) & 0)) : (
       let n = sys_read(cfd, buf + acc, rem) in
       n == md_eintr() ? (acc + (i & 0)) :
       n <= 0 ? (let _d = buf_set_u64(rctx, 16, 2) in acc + ((_d + i) & 0)) : (
         let tot = acc + n in
-        let eoh = md_find_crlfcrlf(buf, tot, md_g64_le(rctx, 24)) in
+        let eoh = md_find_crlfcrlf(buf, tot, buf_u64(rctx, 24)) in
         eoh >= 0 ? (let _d = buf_set_u64(rctx, 16, 1) in tot + (_d & 0)) : tot
       )
     )
@@ -339,11 +337,11 @@ effect(net_tcp, read, mmap) fn md_read_hdr_s(acc:int, i:int, rctx:int) -> int =
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Iteration step flushing remaining response bytes to client socket `cfd`.
 effect(net_tcp, write, mmap) fn md_write_all_step(acc:int, i:int, wctx:int) -> int =
-  let done = md_g64_le(wctx, 24) in
-  let total = md_g64_le(wctx, 16) in
+  let done = buf_u64(wctx, 24) in
+  let total = buf_u64(wctx, 16) in
   (done != 0 || acc >= total) ? acc : (
-    let cfd = md_g64_le(wctx, 0) in
-    let buf = md_g64_le(wctx, 8) in
+    let cfd = buf_u64(wctx, 0) in
+    let buf = buf_u64(wctx, 8) in
     let nw = sys_write(cfd, buf + acc, total - acc) in
     (nw == (0 - 4) || nw == (0 - 11)) ? (acc + (i & 0)) :
     nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
@@ -426,13 +424,13 @@ effect(mmap) fn md_decide(req:int, rlen:int, mem:int) -> int =
       let _sc = buf_set_u64(ctx, 0, req) + buf_set_u64(ctx, 8, hstart) + buf_set_u64(ctx, 16, rlen) +
                 buf_set_u64(ctx, 24, hctx) + buf_set_u64(ctx, 32, uctx) in
       let _sr = iterate(md_scan_hdr_s, rlen > hstart ? (rlen - hstart) : 0, 0 + ((_zh + _sc) & 0), ctx) in
-      let fr = md_check_framing(md_g64_le(hctx, 0), md_g64_le(hctx, 8), md_g64_le(hctx, 16), md_g64_le(hctx, 24) + (_sr & 0)) in
+      let fr = md_check_framing(buf_u64(hctx, 0), buf_u64(hctx, 8), buf_u64(hctx, 16), buf_u64(hctx, 24) + (_sr & 0)) in
       fr != 0 ? fr : (
         let rid = md_route_id(req, pstart, plen, m) in
         rid == 0 ? 404 : (
           let allowed = md_route_methods(rid) in
           (allowed & m) == 0 ? 405 : (
-            let ac = md_check_access(rid, md_g64_le(hctx, 32), md_g64_le(hctx, 40), md_g64_le(hctx, 48)) in
+            let ac = md_check_access(rid, buf_u64(hctx, 32), buf_u64(hctx, 40), buf_u64(hctx, 48)) in
             ac != 200 ? ac : (
               rid == 37 ? (m == 32 ? 2003 : 2002) : (rid == 1 ? 2001 : 200)
             )
@@ -453,7 +451,7 @@ fn md_handle_conn(cfd:int, mem:int) -> int =
   let _to = md_set_sock_timeo(cfd, tv, 1, 0) in
   let _rc = buf_set_u64(rctx, 0, cfd) + buf_set_u64(rctx, 8, req) + buf_set_u64(rctx, 16, 0) + buf_set_u64(rctx, 24, fctx) in
   let rlen = iterate(md_read_hdr_s, 64, 0 + ((_to + _rc) & 0), rctx) in
-  let done = md_g64_le(rctx, 16) in
+  let done = buf_u64(rctx, 16) in
   let code = (done != 1 || rlen <= 0) ? 408 : md_decide(req, rlen, mem) in
   let _sr = md_send_resp(cfd, code, mem) in
   sys_close(cfd + (_sr & 0));
@@ -462,9 +460,9 @@ fn md_handle_conn(cfd:int, mem:int) -> int =
 effect(net_tcp, read, write, close, mmap)
 /// Iterative step helper for md accept.
 fn md_accept_step(acc:int, i:int, sctx:int) -> int =
-  md_g64_le(sctx, 16) != 0 ? acc : (
-    let lfd = md_g64_le(sctx, 0) in
-    let mem = md_g64_le(sctx, 8) in
+  buf_u64(sctx, 16) != 0 ? acc : (
+    let lfd = buf_u64(sctx, 0) in
+    let mem = buf_u64(sctx, 8) in
     let cfd = sys_accept(lfd, 0, 0) in
     cfd == md_eintr() ? (
       let _d = buf_set_u64(sctx, 16, 1) in
@@ -500,7 +498,7 @@ fn md_serve(mem:int, port:int, max_req:int) -> int =
     let _wr = sys_write(1, "MAIL_HTTP_READY\n", 16) in
     let _ac = iterate(md_accept_step, max_req, 0 + ((_s + _wr) & 0), sctx) in
     let _cl = sys_close(lfd) in
-    let _dw = md_g64_le(sctx, 16) != 0 ? sys_write(1, "MAIL_HTTP_DRAIN_OK\n", 19) : 0 in
+    let _dw = buf_u64(sctx, 16) != 0 ? sys_write(1, "MAIL_HTTP_DRAIN_OK\n", 19) : 0 in
     (_ac >= 0 && _cl == 0) ? (0 + (_dw & 0)) : 1
   );
 

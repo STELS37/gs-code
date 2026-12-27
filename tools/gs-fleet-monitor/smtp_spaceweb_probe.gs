@@ -36,8 +36,6 @@ import "std/slice.gs"
 effect(mmap) fn bp_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
 /// Store byte value into bridge probe buffer at offset.
 effect(mmap) fn bp_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
-/// Read little-endian 64-bit integer from bridge probe buffer.
-effect(mmap) fn bp_rd64(b:int, o:int) -> int = buf_u64(b, o);
 /// Write little-endian 64-bit integer into bridge probe buffer.
 
 effect(mmap)
@@ -233,7 +231,7 @@ fn bp_systemctl_is_active(mem:int, svc_ptr:int) -> int =
     ) : (
       let w = sys_wait4(pid, stbuf, 0, 0) in
       w != pid ? (0 + (z & 0)) : (
-        let st = bp_rd64(stbuf, 0) & 65535 in
+        let st = buf_u64(stbuf, 0) & 65535 in
         let sig = st & 127 in
         let rc = (st >> 8) & 255 in
         (sig == 0 && rc == 0) ? 1 : 0
@@ -342,9 +340,9 @@ effect(fs_rw, mmap)
 /// Parse one CLI option token for bridge probe mode.
 fn bp_parse_opt_step(mem:int, step_i:int, dummy:int) -> int =
   let st = mem + 1536 in
-  let err = bp_rd64(st, 24) in
-  let idx = bp_rd64(st, 32) in
-  let seen = bp_rd64(st, 40) in
+  let err = buf_u64(st, 24) in
+  let idx = buf_u64(st, 32) in
+  let seen = buf_u64(st, 40) in
   let argc = cli_argc() in
   (err != 0 || idx >= argc) ? mem : (
     let f_svc = mem + 256 in
@@ -534,9 +532,9 @@ effect(mmap)
 /// Advance scan searching for default IPv4 marker.
 fn st_has_def_ip4_step(acc:int, i:int, st:int) -> int =
   acc == 1 ? 1 : (
-    let buf = bp_rd64(st, 0) in
-    let start = bp_rd64(st, 8) in
-    let end = bp_rd64(st, 16) in
+    let buf = buf_u64(st, 0) in
+    let start = buf_u64(st, 8) in
+    let end = buf_u64(st, 16) in
     let p = start + i in
     p + 9 > end ? 0 : (
       let prev_ok = (i == 0) || (bp_ub(buf, p - 1) == 44) in
@@ -558,9 +556,9 @@ effect(mmap)
 /// Accumulate one decimal digit in stack probe parser.
 fn st_dec_step(acc:int, i:int, sc:int) -> int =
   acc < 0 ? acc : (
-    let buf = bp_rd64(sc, 0) in
-    let start = bp_rd64(sc, 8) in
-    let end = bp_rd64(sc, 16) in
+    let buf = buf_u64(sc, 0) in
+    let start = buf_u64(sc, 8) in
+    let end = buf_u64(sc, 16) in
     let p = start + i in
     p >= end ? acc : (
       let c = bp_ub(buf, p) in
@@ -580,21 +578,21 @@ fn st_parse_dec(buf:int, start:int, end:int, sc:int) -> int =
 effect(mmap)
 /// Scan one byte of wg show dump output.
 fn st_wg_scan_step(psc:int, i:int, dummy:int) -> int =
-  let buf = bp_rd64(psc, 0) in
-  let n = bp_rd64(psc, 8) in
+  let buf = buf_u64(psc, 0) in
+  let n = buf_u64(psc, 8) in
   i >= n ? psc : (
     let c = bp_ub(buf, i) in
-    let line_idx = bp_rd64(psc, 16) in
-    let field_idx = bp_rd64(psc, 24) in
-    let tok_start = bp_rd64(psc, 32) in
-    let is_def = bp_rd64(psc, 40) in
-    let def_cnt = bp_rd64(psc, 48) in
+    let line_idx = buf_u64(psc, 16) in
+    let field_idx = buf_u64(psc, 24) in
+    let tok_start = buf_u64(psc, 32) in
+    let is_def = buf_u64(psc, 40) in
+    let def_cnt = buf_u64(psc, 48) in
     (c == 9 || c == 10) ? (
       let sc2 = psc + 64 in
       let is_peer = line_idx >= 1 ? 1 : 0 in
       let new_def = (is_peer == 1 && field_idx == 3 && st_has_def_ip4(buf, tok_start, i, sc2) == 1) ? 1 : is_def in
       let new_cnt = (is_peer == 1 && field_idx == 3 && new_def == 1 && is_def == 0) ? (def_cnt + 1) : def_cnt in
-      let hs = (is_peer == 1 && field_idx == 4 && new_def == 1) ? st_parse_dec(buf, tok_start, i, sc2) : bp_rd64(psc, 56) in
+      let hs = (is_peer == 1 && field_idx == 4 && new_def == 1) ? st_parse_dec(buf, tok_start, i, sc2) : buf_u64(psc, 56) in
       let next_line = c == 10 ? (line_idx + 1) : line_idx in
       let next_field = c == 10 ? 0 : (field_idx + 1) in
       let next_def = c == 10 ? 0 : new_def in
@@ -615,8 +613,8 @@ fn st_wg_dump_ok(buf:int, n:int, now_sec:int, max_age:int, psc:int) -> int =
             buf_set_u64(psc, 32, 0) + buf_set_u64(psc, 40, 0) +
             buf_set_u64(psc, 48, 0) + buf_set_u64(psc, 56, 0 - 1) in
     let p2 = iterate(st_wg_scan_step, cap, psc, 0) in
-    let def_cnt = bp_rd64(psc, 48) in
-    let hs = bp_rd64(psc, 56) in
+    let def_cnt = buf_u64(psc, 48) in
+    let hs = buf_u64(psc, 56) in
     let age = now_sec - hs in
     (def_cnt == 1 && hs > 0 && age >= 0 && age <= max_age) ? (1 + ((z + p2) & 0)) : (0 + ((z + p2) & 0))
   );
@@ -627,7 +625,7 @@ fn st_check_wg0(mem:int, max_age:int) -> int =
   let ts = mem + 3072 in
   let zts = buf_set_u64(ts, 0, 0) + buf_set_u64(ts, 8, 0) in
   let cr = sys_clock_gettime(0, ts) in
-  let now_sec = bp_rd64(ts, 0) in
+  let now_sec = buf_u64(ts, 0) in
   (cr != 0 || now_sec <= 0) ? (0 + (zts & 0)) : (
     let p_tmp = mem + 3104 in
     let p_bin = mem + 3136 in
@@ -667,7 +665,7 @@ fn st_check_wg0(mem:int, max_age:int) -> int =
         ) : (
           let c1 = sys_close(fd_w) in
           let w = sys_wait4(pid, stbuf, 0, 0) in
-          let st = bp_rd64(stbuf, 0) & 65535 in
+          let st = buf_u64(stbuf, 0) & 65535 in
           let sig = st & 127 in
           let rc = (st >> 8) & 255 in
           let rn = (w == pid && sig == 0 && rc == 0) ? sys_read(fd_r, rx, 4095) : (0 - 1) in
@@ -714,7 +712,7 @@ fn st_check_marked_route(mem:int) -> int =
     ) : (
       let w = sys_wait4(pid, stbuf, 0, 0) in
       w != pid ? (0 + (z & 0)) : (
-        let st = bp_rd64(stbuf, 0) & 65535 in
+        let st = buf_u64(stbuf, 0) & 65535 in
         let sig = st & 127 in
         let rc = (st >> 8) & 255 in
         (sig == 0 && rc == 0) ? 1 : 0
@@ -857,16 +855,16 @@ fn dg_put_df_root(p:int) -> int =
 effect(mmap)
 /// Scan one byte of df -P output to locate capacity field.
 fn dg_scan_step(psc:int, i:int, dummy:int) -> int =
-  let buf = bp_rd64(psc, 0) in
-  let n = bp_rd64(psc, 8) in
+  let buf = buf_u64(psc, 0) in
+  let n = buf_u64(psc, 8) in
   i >= n ? psc : (
     let c = bp_ub(buf, i) in
-    let line_idx = bp_rd64(psc, 16) in
-    let in_tok = bp_rd64(psc, 24) in
-    let field_idx = bp_rd64(psc, 32) in
-    let tok_start = bp_rd64(psc, 40) in
-    let pct = bp_rd64(psc, 48) in
-    let mnt_ok = bp_rd64(psc, 56) in
+    let line_idx = buf_u64(psc, 16) in
+    let in_tok = buf_u64(psc, 24) in
+    let field_idx = buf_u64(psc, 32) in
+    let tok_start = buf_u64(psc, 40) in
+    let pct = buf_u64(psc, 48) in
+    let mnt_ok = buf_u64(psc, 56) in
     let is_ws = (c == 32 || c == 9) ? 1 : 0 in
     let is_nl = (c == 10 || c == 13) ? 1 : 0 in
     (is_ws == 1 || is_nl == 1) ? (
@@ -905,8 +903,8 @@ fn dg_parse_df(buf:int, n:int, psc:int) -> int =
             buf_set_u64(psc, 32, 0) + buf_set_u64(psc, 40, 0) +
             buf_set_u64(psc, 48, 0 - 1) + buf_set_u64(psc, 56, 0) in
     let p2 = iterate(dg_scan_step, cap, psc, 0) in
-    let pct = bp_rd64(psc, 48) in
-    let mnt_ok = bp_rd64(psc, 56) in
+    let pct = buf_u64(psc, 48) in
+    let mnt_ok = buf_u64(psc, 56) in
     (mnt_ok == 1 && pct >= 0 && pct <= 100) ? (pct + ((z + p2) & 0)) : ((0 - 1) + ((z + p2) & 0))
   );
 
@@ -974,7 +972,7 @@ fn dg_run_disk_guard(mem:int) -> int =
         ) : (
           let c1 = sys_close(fd_w) in
           let wr = sys_wait4(pid, stbuf, 0, 0) in
-          let st = (bp_rd64(stbuf, 0) & 65535) in
+          let st = (buf_u64(stbuf, 0) & 65535) in
           let nr = sys_read(fd_r, rx, 2048) in
           let c2 = sys_close(fd_r) in
           (wr != pid || st != 0 || nr <= 0) ? (
@@ -1090,8 +1088,8 @@ effect(mmap)
 /// Scan one offset for healthy status marker in JSON body.
 fn mw_has_healthy_step(found:int, i:int, psc:int) -> int =
   found == 1 ? 1 : (
-    let buf = bp_rd64(psc, 0) in
-    let n = bp_rd64(psc, 8) in
+    let buf = buf_u64(psc, 0) in
+    let n = buf_u64(psc, 8) in
     i + 14 > n ? 0 : mw_healthy_at(buf, i, n)
   );
 
@@ -1337,13 +1335,13 @@ fn main() -> int =
                         buf_set_u64(st, 16, 5000) + buf_set_u64(st, 24, 0) +
                         buf_set_u64(st, 32, 2) + buf_set_u64(st, 40, 0) in
               let m2 = iterate(bp_parse_opt_step, 4, mem, 0) in
-              let err = bp_rd64(st, 24) in
-              let idx = bp_rd64(st, 32) in
+              let err = buf_u64(st, 24) in
+              let idx = buf_u64(st, 32) in
               (err != 0 || idx != argc) ? (
                 let w = sys_write(1, "BRIDGE_HEALTH=FAIL reason=invalid_args shadow=1 restart=0\n", 58) in
                 sys_exit(14 + ((z + zst + w + m2) & 0))
               ) : (
-                let rc = bp_run_bridge_check(mem, bp_rd64(st, 0), bp_rd64(st, 8), bp_rd64(st, 16)) in
+                let rc = bp_run_bridge_check(mem, buf_u64(st, 0), buf_u64(st, 8), buf_u64(st, 16)) in
                 sys_exit(rc + ((z + zst + m2) & 0))
               )
             )

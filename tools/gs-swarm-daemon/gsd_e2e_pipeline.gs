@@ -17,8 +17,6 @@ effect(mmap) fn gepw16_ge_get_u32_le(base:int, off:int) -> int =
 /// Stores a 64-bit unsigned integer in little-endian order.
 effect(mmap) fn gepw16_ge_put_u64_le(base:int, off:int, v:int) -> int = buf_set_u64(base, off, v) & 0;
 
-/// Reads a 64-bit unsigned integer in little-endian order.
-effect(mmap) fn gepw16_ge_get_u64_le(base:int, off:int) -> int = buf_u64(base, off);
 
 /// Copies one byte between source and destination buffers.
 effect(mmap) fn ge_copy_step(dst:int, i:int, src:int) -> int =
@@ -44,7 +42,7 @@ effect(mmap) fn ge_gcra_admit(mem:int, lane:int, now_ms:int, emission_ms:int, bu
     let wr = gepw16_ge_put_u64_le(mem, 49480, 0) in
     0 + (wr & 0)
   ) :
-  let tat = gepw16_ge_get_u64_le(mem, 49472) in
+  let tat = buf_u64(mem, 49472) in
   let base_tat = tat > now_ms ? tat : now_ms in
   let new_tat = base_tat + emission_ms in
   let allow_at = base_tat - burst_ms in
@@ -74,13 +72,13 @@ effect(mmap) fn ge_gsd1_encode(out:int, op_id:int, payload_ptr:int, payload_len:
 
 /// Checks one OCC table slot during key lookup.
 effect(mmap) fn ge_occ_find_step(st:int, idx:int, extra:int) -> int =
-  let found = gepw16_ge_get_u64_le(st, 24) in
+  let found = buf_u64(st, 24) in
   found >= 0 ? st :
-  let tbl = gepw16_ge_get_u64_le(st, 0) in
-  let key = gepw16_ge_get_u64_le(st, 8) in
-  let probe = (gepw16_ge_get_u64_le(st, 16) + idx) & 1023 in
+  let tbl = buf_u64(st, 0) in
+  let key = buf_u64(st, 8) in
+  let probe = (buf_u64(st, 16) + idx) & 1023 in
   let slot_off = tbl + probe * 24 in
-  let cur_k = gepw16_ge_get_u64_le(slot_off, 0) in
+  let cur_k = buf_u64(slot_off, 0) in
   let w = (cur_k == key || cur_k == 0) ? gepw16_ge_put_u64_le(st, 24, probe) : 0 in
   st + ((w + extra) & 0);
 
@@ -93,15 +91,15 @@ effect(mmap) fn ge_occ_find(mem:int, key:int) -> int =
   let s2 = gepw16_ge_put_u64_le(st, 16, start) in
   let s3 = gepw16_ge_put_u64_le(st, 24, 0 - 1) in
   let run = iterate(ge_occ_find_step, 1024, st + ((s0 + s1 + s2 + s3) & 0), 0) in
-  gepw16_ge_get_u64_le(st, 24) + (run & 0);
+  buf_u64(st, 24) + (run & 0);
 
 /// Applies an optimistic concurrency control commit if version matches.
 effect(mmap) fn ge_occ_commit(mem:int, key:int, expect_ver:int, lane:int, payload:int) -> int =
   let slot = ge_occ_find(mem, key) in
   slot < 0 ? 5 :
   let slot_off = mem + 512 + slot * 24 in
-  let cur_k = gepw16_ge_get_u64_le(slot_off, 0) in
-  let cur_v = cur_k == 0 ? 0 : gepw16_ge_get_u64_le(slot_off, 8) in
+  let cur_k = buf_u64(slot_off, 0) in
+  let cur_v = cur_k == 0 ? 0 : buf_u64(slot_off, 8) in
   cur_v != expect_ver ? 12 :
   let new_v = cur_v + 1 in
   let lv = (payload << 1) | (lane & 1) in
@@ -110,21 +108,21 @@ effect(mmap) fn ge_occ_commit(mem:int, key:int, expect_ver:int, lane:int, payloa
   let w2 = gepw16_ge_put_u64_le(slot_off, 16, lv) in
   let sid = ge_shard_id(key) in
   let q_off = mem + 51200 + sid * 8 in
-  let qseq = gepw16_ge_get_u64_le(q_off, 0) + 1 in
+  let qseq = buf_u64(q_off, 0) + 1 in
   let wq = gepw16_ge_put_u64_le(q_off, 0, qseq) in
   let h_off = mem + sid * 8 in
-  let prev_h = gepw16_ge_get_u64_le(h_off, 0) in
+  let prev_h = buf_u64(h_off, 0) in
   let next_h = gsd_c_mix64(prev_h, gsd_c_mix64(key, gsd_c_mix64(qseq, lv))) in
   let wh = gepw16_ge_put_u64_le(h_off, 0, next_h) in
-  let rc = gepw16_ge_get_u64_le(mem, 49408) in
+  let rc = buf_u64(mem, 49408) in
   let rwc = gepw16_ge_put_u64_le(mem, 49408, rc + 1) in
   (w0 + w1 + w2 + wq + wh + rwc) & 0;
 
 /// Inspects one tree entry while locating the current head.
 effect(mmap) fn ge_tree_head_step(st:int, idx:int, extra:int) -> int =
-  let heads = gepw16_ge_get_u64_le(st, 0) in
-  let acc = gepw16_ge_get_u64_le(st, 8) in
-  let h = gepw16_ge_get_u64_le(heads + idx * 8, 0) in
+  let heads = buf_u64(st, 0) in
+  let acc = buf_u64(st, 8) in
+  let h = buf_u64(heads + idx * 8, 0) in
   let nxt = gsd_c_mix64(acc, h ^ (idx + 1)) in
   let w = gepw16_ge_put_u64_le(st, 8, nxt) in
   st + ((w + extra) & 0);
@@ -135,14 +133,14 @@ effect(mmap) fn ge_tree_head(mem:int) -> int =
   let s0 = gepw16_ge_put_u64_le(st, 0, mem) in
   let s1 = gepw16_ge_put_u64_le(st, 8, 14695981039346656037) in
   let run = iterate(ge_tree_head_step, 64, st + ((s0 + s1) & 0), 0) in
-  gepw16_ge_get_u64_le(st, 8) + (run & 0);
+  buf_u64(st, 8) + (run & 0);
 
 /// Initializes a new transactional E2E batch state.
 effect(mmap) fn ge_batch_begin(mem:int) -> int =
   let c0 = iterate(ge_copy_u64_step, 64, mem + 53248, mem) in
   let c1 = iterate(ge_copy_u64_step, 64, mem + 51712, mem + 51200) in
   let c2 = iterate(ge_copy_u64_step, 3072, mem + 53760, mem + 512) in
-  let s0 = gepw16_ge_put_u64_le(mem, 49432, gepw16_ge_get_u64_le(mem, 49408)) in
+  let s0 = gepw16_ge_put_u64_le(mem, 49432, buf_u64(mem, 49408)) in
   (c0 + c1 + c2 + s0) & 0;
 
 /// Reverts staged mutations from an aborted E2E batch.
@@ -150,7 +148,7 @@ effect(mmap) fn ge_batch_rollback(mem:int) -> int =
   let c0 = iterate(ge_copy_u64_step, 64, mem, mem + 53248) in
   let c1 = iterate(ge_copy_u64_step, 64, mem + 51200, mem + 51712) in
   let c2 = iterate(ge_copy_u64_step, 3072, mem + 512, mem + 53760) in
-  let s0 = gepw16_ge_put_u64_le(mem, 49408, gepw16_ge_get_u64_le(mem, 49432)) in
+  let s0 = gepw16_ge_put_u64_le(mem, 49408, buf_u64(mem, 49432)) in
   (c0 + c1 + c2 + s0) & 0;
 
 // --- Layer 3: GSSR0001 stateless compute-worker framing & dispatch ---
@@ -162,7 +160,7 @@ fn ge_gssr_magic_hi() -> int = 825241648;
 
 /// Mixes one byte into the GSSR task hash accumulator.
 effect(mmap) fn ge_gssr_hash_step(acc:int, i:int, ctx:int) -> int =
-  let p = gepw16_ge_get_u64_le(ctx, 0) in
+  let p = buf_u64(ctx, 0) in
   let off = gepw16_ge_get_u32_le(ctx, 8) in
   let b = buf_byte(p, off + i) & 255 in
   ((acc ^ b) * 16777619) & 4294967295;
@@ -221,7 +219,7 @@ effect(mmap) fn ge_gssr_dispatch(req_ptr:int, req_len:int, resp_ptr:int, max_tmo
 /// Attempts one bind/port retry for the loopback E2E listener.
 effect(mmap, net_tcp) fn ge_bind_retry_step(acc:int, i:int, mem:int) -> int =
   acc >= 0 ? acc :
-  let srv = gepw16_ge_get_u64_le(mem, 49264) in
+  let srv = buf_u64(mem, 49264) in
   let sa = mem + 49248 in
   let port = 19475 + i in
   let p0 = buf_set_byte(sa, 2, (port >> 8) & 255) in
@@ -266,7 +264,7 @@ effect(mmap, net_tcp, write, read, close) fn ge_tcp_rpc_e2e(mem:int, tree_head:i
   let r_len = m_ok == 1 ? ge_gsd1_encode(srv_tx, 7, pay + (wp & 0), 8) : 0 in
   let sw = r_len == 16 ? sys_write(acc, srv_tx, 16) : 0 in
   let cr = sw == 16 ? sys_read(cli, cli_rx, 16) : 0 in
-  let rx_ok = (cr == 16 && (buf_byte(cli_rx, 0) & 255) == 71 && (buf_byte(cli_rx, 3) & 255) == 49 && (buf_byte(cli_rx, 4) & 255) == 7 && (buf_byte(cli_rx, 7) & 255) == 8 && gepw16_ge_get_u64_le(cli_rx, 8) == tree_head) ? 1 : 0 in
+  let rx_ok = (cr == 16 && (buf_byte(cli_rx, 0) & 255) == 71 && (buf_byte(cli_rx, 3) & 255) == 49 && (buf_byte(cli_rx, 4) & 255) == 7 && (buf_byte(cli_rx, 7) & 255) == 8 && buf_u64(cli_rx, 8) == tree_head) ? 1 : 0 in
   let cl0 = acc >= 0 ? sys_close(acc) : 0 in
   let cl1 = cli >= 0 ? sys_close(cli) : 0 in
   let cl2 = sys_close(srv) in
@@ -307,14 +305,14 @@ effect(mmap) fn ge_sb_init_step(acc:int, i:int, mem:int) -> int =
 /// Probes one transaction step during sandbox verification.
 effect(mmap) fn ge_sb_probe_step(acc:int, off:int, ctx:int) -> int =
   acc == 1 ? 1 :
-  (let mem = gepw16_ge_get_u64_le(ctx, 0) in
-   let lo = gepw16_ge_get_u64_le(ctx, 8) in
+  (let mem = buf_u64(ctx, 0) in
+   let lo = buf_u64(ctx, 8) in
    let tp = ge_sb_tx(mem, lo + off) in
-   (gepw16_ge_get_u64_le(tp, 16) != 2 && gepw16_ge_get_u64_le(tp, 24) == 1) ? 1 : 0);
+   (buf_u64(tp, 16) != 2 && buf_u64(tp, 24) == 1) ? 1 : 0);
 
 /// Runs the sandbox probe across a transaction range.
 effect(mmap) fn ge_sb_probe(mem:int, lo:int, len:int) -> int =
-  let pr = gepw16_ge_get_u64_le(mem, 133120) in
+  let pr = buf_u64(mem, 133120) in
   let wp = gepw16_ge_put_u64_le(mem, 133120, pr + 1) in
   let ctx = mem + 133168 in
   let w0 = gepw16_ge_put_u64_le(ctx, 0, mem) in
@@ -323,9 +321,9 @@ effect(mmap) fn ge_sb_probe(mem:int, lo:int, len:int) -> int =
 
 /// Executes one bisection step isolating a failing transaction.
 effect(mmap) fn ge_sb_bisect_step(acc:int, step:int, mem:int) -> int =
-  gepw16_ge_get_u64_le(mem, 133152) == 1 ? acc :
-  (let lo = gepw16_ge_get_u64_le(mem, 133136) in
-   let hi = gepw16_ge_get_u64_le(mem, 133144) in
+  buf_u64(mem, 133152) == 1 ? acc :
+  (let lo = buf_u64(mem, 133136) in
+   let hi = buf_u64(mem, 133144) in
    hi - lo <= 1 ?
      (let wi = gepw16_ge_put_u64_le(ge_sb_tx(mem, lo), 16, 2) in
       let wd = gepw16_ge_put_u64_le(mem, 133152, 1) in
@@ -338,7 +336,7 @@ effect(mmap) fn ge_sb_bisect_step(acc:int, step:int, mem:int) -> int =
 /// Applies one commit step during sandbox self-test.
 effect(mmap) fn ge_sb_commit_step(acc:int, i:int, mem:int) -> int =
   let tp = ge_sb_tx(mem, i) in
-  gepw16_ge_get_u64_le(tp, 16) == 0 ?
+  buf_u64(tp, 16) == 0 ?
     (let w = gepw16_ge_put_u64_le(tp, 16, 1) in acc + 1 + (w & 0)) : acc;
 
 /// Runs the built-in sandbox bisection self-tests.
@@ -350,9 +348,9 @@ effect(mmap) fn ge_sb_selftest(mem:int) -> int =
   let ini = iterate(ge_sb_init_step, 64, 0, mem + ((wp + wl + wh + wd) & 0)) in
   let pz = gepw16_ge_put_u64_le(ge_sb_tx(mem + (ini & 0), 37), 24, 1) in
   let iso = iterate(ge_sb_bisect_step, 12, -1, mem + (pz & 0)) in
-  let probes = gepw16_ge_get_u64_le(mem, 133120) in
+  let probes = buf_u64(mem, 133120) in
   let com = iterate(ge_sb_commit_step, 64, 0, mem) in
-  (iso == 37 && probes <= 6 && com == 63 && gepw16_ge_get_u64_le(ge_sb_tx(mem, 37), 16) == 2 && gepw16_ge_get_u64_le(ge_sb_tx(mem, 0), 16) == 1) ? 1 : 0;
+  (iso == 37 && probes <= 6 && com == 63 && buf_u64(ge_sb_tx(mem, 37), 16) == 2 && buf_u64(ge_sb_tx(mem, 0), 16) == 1) ? 1 : 0;
 
 /// Mixes key bits for proof-cache slot hashing.
 effect(mmap) fn ge_pc_mix(a:int, b:int) -> int = ((a ^ b) * 1099511628211) + 1469598103934665603;
@@ -381,10 +379,10 @@ effect(mmap) fn ge_pc_store(mem:int, sym:int, ep:int, deps:int, verdict:int) -> 
 effect(mmap) fn ge_pc_lookup(mem:int, sym:int, ep:int, deps:int) -> int =
   let k = ge_pc_key(sym, ep, deps) in
   let sp = ge_pc_slot(mem, k) in
-  gepw16_ge_get_u64_le(sp, 0) != 1 ? 1 :
-  (gepw16_ge_get_u64_le(sp, 8) != k || gepw16_ge_get_u64_le(sp, 16) != ep ? 1 :
-  (let v = gepw16_ge_get_u64_le(sp, 24) in
-   gepw16_ge_get_u64_le(sp, 32) != ge_pc_proof(k, v) ? 2 :
+  buf_u64(sp, 0) != 1 ? 1 :
+  (buf_u64(sp, 8) != k || buf_u64(sp, 16) != ep ? 1 :
+  (let v = buf_u64(sp, 24) in
+   buf_u64(sp, 32) != ge_pc_proof(k, v) ? 2 :
    (v == 1 ? 0 : 1)));
 
 /// Runs the built-in proof-cache self-tests.
@@ -393,7 +391,7 @@ effect(mmap) fn ge_pc_selftest(mem:int, deps:int) -> int =
   let hit = ge_pc_lookup(mem + (s0 & 0), 42, 5, deps) in
   let miss_ep = ge_pc_lookup(mem, 42, 6, deps) in
   let sp = ge_pc_slot(mem, ge_pc_key(42, 5, deps)) in
-  let tf = gepw16_ge_put_u64_le(sp, 32, 1 ^ gepw16_ge_get_u64_le(sp, 32)) in
+  let tf = gepw16_ge_put_u64_le(sp, 32, 1 ^ buf_u64(sp, 32)) in
   let bad = ge_pc_lookup(mem + (tf & 0), 42, 5, deps) in
   (hit == 0 && miss_ep == 1 && bad == 2) ? 1 : 0;
 
@@ -410,7 +408,7 @@ effect(mmap, proc, write, read, net_tcp, close, exit_group) fn main(argc:int) ->
   let a1 = ge_gcra_admit(mem, 0, 1000, 10, 10) in
   let a2 = ge_gcra_admit(mem, 0, 1000, 10, 10) in
   let a3 = ge_gcra_admit(mem, 0, 1000, 10, 10) in
-  let ra3 = gepw16_ge_get_u64_le(mem, 49480) in
+  let ra3 = buf_u64(mem, 49480) in
   let p0 = ge_gcra_admit(mem, 1, 1000, 10, 10) in
   let gcra_ok = (a1 == 0 && a2 == 0 && a3 == 429 && ra3 > 0 && p0 == 0) ? 1 : 0 in
   // 2. GSD1 micro-batch #1: commit admitted bulk (key 10, lane 0) + P0 contract-bump (key 20, lane 1)
@@ -426,7 +424,7 @@ effect(mmap, proc, write, read, net_tcp, close, exit_group) fn main(argc:int) ->
   let con = ge_occ_commit(mem, 10, 0, 0, 999) in
   let rbk = (c3 == 0 && con == 12) ? ge_batch_rollback(mem) : 0 in
   let th2 = ge_tree_head(mem) in
-  let rbk_ok = (th2 == th1 && gepw16_ge_get_u64_le(mem, 49408) == 2) ? 1 : 0 in
+  let rbk_ok = (th2 == th1 && buf_u64(mem, 49408) == 2) ? 1 : 0 in
   // 4. GSSR0001 compute-worker: encode epoch TREE_HEAD payload, dispatch OK, then test tamper rejects
   let pay = mem + 50320 in
   let wp = gepw16_ge_put_u64_le(pay, 0, th1) in
