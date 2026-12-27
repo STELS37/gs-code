@@ -136,7 +136,7 @@ effect(openat, getdents64, read, close, mmap)
 fn w22_gs_audit_all_bins_135d20_scan_one_popped(b:int) -> int =
   let _p = w22_gs_audit_all_bins_135d20_pop_stack_to_cur(b) in
   _p < 0 ? 0 :
-  let dfd = sys_openat(0 - 100, b + 26624, 196608, 0) in
+  let dfd = sys_openat(0 - 100, b + 26624, 720896, 0) in
   dfd < 0 ? bslice_wr_u64_le_z(b, 8464, w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8464) + 1) :
   let _fd = bslice_wr_u64_le_z(b, 8512, dfd) in
   let _dr = iterate(w22_gs_audit_all_bins_135d20_drain_chunk_step, 512, 0, b) in

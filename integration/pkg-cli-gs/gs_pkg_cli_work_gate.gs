@@ -9,7 +9,7 @@ import "std/slice.gs"
 /// Perform fx mmap (effect: mmap).
 effect(mmap)     fn fx_mmap() -> int = sys_mmap_rw(1048576);
 /// Perform fx open w (effect: openat).
-effect(openat)   fn fx_open_w(p:int) -> int = sys_openat(0 - 100, p, 131649, 384);
+effect(openat)   fn fx_open_w(p:int) -> int = sys_openat(0 - 100, p, 655937, 384);
 /// Perform fx mkdir (effect: mkdirat).
 effect(mkdirat)  fn fx_mkdir(p:int) -> int = sys_mkdirat(0 - 100, p, 448);
 /// Perform fx unlink (effect: unlinkat).

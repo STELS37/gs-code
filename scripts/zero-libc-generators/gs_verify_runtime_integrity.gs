@@ -77,7 +77,7 @@ effect(openat, read, close, mmap)
 /// Validate file at path as a static zero-libc ELF64 binary.
 fn w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
-  let fd1 = fd >= 0 ? fd : sys_openat(0 - 100, path, 0, 0) in
+  let fd1 = fd >= 0 ? fd : sys_openat(0 - 100, path, 524288, 0) in
   let fst = fd1 >= 0 ? sys_fstat(fd1, b + 4096) : (0 - 1) in
   let mode = fst == 0 ? rd_u32_le(b, 4096 + 24) : 0 in
   let sz = fst == 0 ? rd_u64_le(b, 4096 + 48) : 0 in

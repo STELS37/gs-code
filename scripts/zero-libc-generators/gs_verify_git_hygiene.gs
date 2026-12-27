@@ -168,7 +168,7 @@ effect(openat, getdents64, read, close, mmap)
 fn scan_one_pure(b:int) -> int =
   let _p = w22_gs_verify_git_hygiene_814b4a_pop_stack_to_cur(b) in
   _p < 0 ? 0 :
-  let dfd = sys_openat(0 - 100, b + 26624, 196608, 0) in
+  let dfd = sys_openat(0 - 100, b + 26624, 720896, 0) in
   dfd < 0 ? 0 :
   let _fd = bslice_wr_u64_le_z(b, 8512, dfd) in
   let _dr = iterate(drain_pure_chunk, 512, 0, b) in
@@ -179,7 +179,7 @@ fn scan_one_pure(b:int) -> int =
 effect(openat, getdents64, read, close, mmap)
 /// Scan a cache directory path for leftover temporary residue files.
 fn scan_cache_dir(b:int, path:int) -> int =
-  let dfd = sys_openat(0 - 100, path, 196608, 0) in
+  let dfd = sys_openat(0 - 100, path, 720896, 0) in
   dfd < 0 ? 0 :
   let _fd = bslice_wr_u64_le_z(b, 8512, dfd) in
   let _dr = iterate(drain_cache_chunk, 512, 0, b) in

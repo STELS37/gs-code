@@ -189,7 +189,7 @@ effect(mmap) fn derive_root(b:int, arg0_off:int, a0len:int) -> int =
 
 /// Read /proc/self/environ and copy value for key into buffer.
 effect(openat, read, close, mmap) fn load_env_value(b:int, klen:int, dst_off:int, max_len:int) -> int =
-  let fd = sys_openat(131072 - 100, "/proc/self/environ\0", 524288, 0) in
+  let fd = sys_openat(0 - 100, "/proc/self/environ\0", 655360, 0) in
   fd < 0 ? 0 : (
     let n = sys_read(fd, b + 16384, 65000) in
     let cl = sys_close(fd) in

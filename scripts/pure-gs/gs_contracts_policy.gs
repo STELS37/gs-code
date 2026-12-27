@@ -186,7 +186,7 @@ fn cmd_check_ptr_ret(b:int) -> int =
   let _cp = _z0 != 999999999 ? iterate(cp_copy_argv2_step, 511, b) : b in
   let _zn = buf_set_byte(b, 4608 + 511, 0) in
   let fbuf = _zn != 999999999 ? sys_mmap_rw(1048576) : 0 in
-  let fd = fbuf > 0 ? sys_openat(0 - 100, b + 4608, 524288, 0) : (0 - 1) in
+  let fd = fbuf > 0 ? sys_openat(0 - 100, b + 4608, 655360, 0) : (0 - 1) in
   let is_sym = fd == (0 - 40) ? 1 : 0 in
   let flen0 = fd >= 0 ? bslice_read_all_fd(fd, fbuf, 1048576, b + 5120) : (0 - 1) in
   let _cl = fd >= 0 ? sys_close(fd + flen0 * 0) : 0 in

@@ -2,10 +2,10 @@
 import "std/slice.gs"
 
 /// Open path read-only with O_NOFOLLOW semantics.
-effect(openat) fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
+effect(openat) fn fx_open_nf(p:int) -> int = sys_openat(0 - 100, p, 655360, 0);
 
 /// Open directory path read-only with O_DIRECTORY.
-effect(openat) fn fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 196608, 0);
+effect(openat) fn fx_open_dir(p:int) -> int = sys_openat(0 - 100, p, 720896, 0);
 
 /// Read directory entries into buffer via getdents64 syscall.
 effect(openat) fn fx_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
