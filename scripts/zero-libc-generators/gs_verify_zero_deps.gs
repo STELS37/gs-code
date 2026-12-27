@@ -385,12 +385,8 @@ effect(openat, read, close, mmap)
 /// Verify package.json declares zero runtime or dev dependencies.
 fn audit_package_json(b:int, root:int) -> int =
   let _0 = buf_set_u64(b + 9232, 0, 3343191966503625072) & 0 in
-  let _8 = buf_set_byte(b + 9232, 8, 106) in
-  let _9 = buf_set_byte(b + 9232, 9, 115) in
-  let _a = buf_set_byte(b + 9232, 10, 111) in
-  let _b = buf_set_byte(b + 9232, 11, 110) in
-  let _c = buf_set_byte(b + 9232, 12, 0) in
-  let _jn = bslice_path_join_raw(b + 8720, root, b + 9232 + ((_0+_0+_0+_0+_0+_0+_0+_0+_8+_9+_a+_b+_c) & 0)) in
+  let _8 = bslice_put_u32_le(b + 9232, 8, 1852797802) in let _c = buf_set_byte(b + 9232, 12, 0) in
+  let _jn = bslice_path_join_raw(b + 8720, root, b + 9232 + ((_0+_0+_0+_0+_0+_0+_0+_0+_8+0+0+0+_c) & 0)) in
   _jn < 0 ? 0 :
   let fd = sys_openat(0 - 100, b + 8720 + (_jn & 0), 655360, 0) in
   fd < 0 ? 0 :
@@ -497,28 +493,22 @@ fn w21_0ab9d6_emit_summary(b:int) -> int =
 effect(openat, getdents64, read, write, close, mmap, exit_group)
 /// Push the five audited repository root subdirectories onto stack.
 fn push_5_dirs(b:int) -> int =
-  let _s0 = buf_set_byte(b + 9232, 0, 115) in let _s1 = buf_set_byte(b + 9232, 1, 114) in
-  let _s2 = buf_set_byte(b + 9232, 2, 99) in let _s3 = buf_set_byte(b + 9232, 3, 0) in
-  let _j0 = bslice_path_join_raw(b + 8720, b + 9744, b + 9232 + ((_s0+_s1+_s2+_s3) & 0)) in
+  let _s0 = bslice_put_u32_le(b + 9232, 0, 6517363) in
+  let _j0 = bslice_path_join_raw(b + 8720, b + 9744, b + 9232 + ((_s0+0+0+0) & 0)) in
   let _p0 = _j0 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j0 & 0)) : 0 in
   let _c0 = buf_set_u64(b + 9232, 0, 32497648475988851) & 0 in
   let _j1 = bslice_path_join_raw(b + 8720, b + 9744 + (_p0 & 0), b + 9232 + ((_c0+_c0+_c0+_c0+_c0+_c0+_c0+_c0) & 0)) in
   let _p1 = _j1 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j1 & 0)) : 0 in
-  let _t0 = buf_set_byte(b + 9232, 0, 116) in let _t1 = buf_set_byte(b + 9232, 1, 101) in
-  let _t2 = buf_set_byte(b + 9232, 2, 115) in let _t3 = buf_set_byte(b + 9232, 3, 116) in
-  let _t4 = buf_set_byte(b + 9232, 4, 0) in
-  let _j2 = bslice_path_join_raw(b + 8720, b + 9744 + (_p1 & 0), b + 9232 + ((_t0+_t1+_t2+_t3+_t4) & 0)) in
+  let _t0 = bslice_put_u32_le(b + 9232, 0, 1953719668) in let _t4 = buf_set_byte(b + 9232, 4, 0) in
+  let _j2 = bslice_path_join_raw(b + 8720, b + 9744 + (_p1 & 0), b + 9232 + ((_t0+0+0+0+_t4) & 0)) in
   let _p2 = _j2 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j2 & 0)) : 0 in
   let _e0 = buf_set_u64(b + 9232, 0, 8315171517136730213) & 0 in
   let _e8 = buf_set_byte(b + 9232, 8, 0) in
   let _j3 = bslice_path_join_raw(b + 8720, b + 9744 + (_p2 & 0), b + 9232 + ((_e0+_e0+_e0+_e0+_e0+_e0+_e0+_e0+_e8) & 0)) in
   let _p3 = _j3 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j3 & 0)) : 0 in
   let _i0 = buf_set_u64(b + 9232, 0, 8386109769549901417) & 0 in
-  let _i8 = buf_set_byte(b + 9232, 8, 105) in
-  let _i9 = buf_set_byte(b + 9232, 9, 111) in
-  let _ia = buf_set_byte(b + 9232, 10, 110) in
-  let _ib = buf_set_byte(b + 9232, 11, 0) in
-  let _j4 = bslice_path_join_raw(b + 8720, b + 9744 + (_p3 & 0), b + 9232 + ((_i0+_i0+_i0+_i0+_i0+_i0+_i0+_i0+_i8+_i9+_ia+_ib) & 0)) in
+  let _i8 = bslice_put_u32_le(b + 9232, 8, 7237481) in
+  let _j4 = bslice_path_join_raw(b + 8720, b + 9744 + (_p3 & 0), b + 9232 + ((_i0+_i0+_i0+_i0+_i0+_i0+_i0+_i0+_i8+0+0+0) & 0)) in
   let _p4 = _j4 >= 0 ? w21_0ab9d6_push_stack(b, b + 8720 + (_j4 & 0)) : 0 in
   _p4 & 0;
 

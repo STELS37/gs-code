@@ -270,9 +270,8 @@ effect(mmap)
 /// Write the apps/pure-gs relative root path into buffer.
 fn wr_s_apps(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8247621641701453921) in
-  let _8 = buf_set_byte(p, 8, 101) in let _9 = buf_set_byte(p, 9, 45) in let _a = buf_set_byte(p, 10, 103) in let _b = buf_set_byte(p, 11, 115) in
-  let _c = buf_set_byte(p, 12, 0) in
-  (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + _9 + _a + _b + _c) >= 0 ? 0 : 1;
+  let _8 = bslice_put_u32_le(p, 8, 1936141669) in let _c = buf_set_byte(p, 12, 0) in
+  (_0 + 0 + 0 + 0 + 0 + 0 + 0 + 0 + _8 + 0 + 0 + 0 + _c) >= 0 ? 0 : 1;
 
 effect(mmap)
 

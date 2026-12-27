@@ -366,27 +366,19 @@ fn span_to_sbuf(b:int, vs:int, ve:int) -> int =
 effect(mmap)
 /// Write the NUL-terminated key literal `schema` into key buffer `b + 12048`.
 fn set_key_schema(b:int) -> int =
-  let _0 = buf_set_byte(b, 12048, 115) in let _1 = buf_set_byte(b, 12049, 99) in
-  let _2 = buf_set_byte(b, 12050, 104) in let _3 = buf_set_byte(b, 12051, 101) in
-  let _4 = buf_set_byte(b, 12052, 109) in let _5 = buf_set_byte(b, 12053, 97) in
-  let _6 = buf_set_byte(b, 12054, 0) in (_0+_1+_2+_3+_4+_5+_6) & 0;
+  let _0 = bslice_put_u32_le(b, 12048, 1701340019) in let _4 = buf_set_byte(b, 12052, 109) in let _5 = buf_set_byte(b, 12053, 97) in let _6 = buf_set_byte(b, 12054, 0) in (_0+0+0+0+_4+_5+_6) & 0;
 
 effect(mmap)
 /// Write the NUL-terminated key literal `documentation` into key buffer `b + 12048`.
 fn set_key_documentation(b:int) -> int =
   let _0 = buf_set_u64(b, 12048, 8389754676633104228) in
-  let _8 = buf_set_byte(b, 12056, 97) in let _9 = buf_set_byte(b, 12057, 116) in
-  let _a = buf_set_byte(b, 12058, 105) in let _b = buf_set_byte(b, 12059, 111) in
-  let _c = buf_set_byte(b, 12060, 110) in let _d = buf_set_byte(b, 12061, 0) in
-  (_0+0+0+0+0+0+0+0+_8+_9+_a+_b+_c+_d) & 0;
+  let _8 = bslice_put_u32_le(b, 12056, 1869182049) in let _c = buf_set_byte(b, 12060, 110) in let _d = buf_set_byte(b, 12061, 0) in
+  (_0+0+0+0+0+0+0+0+_8+0+0+0+_c+_d) & 0;
 
 effect(mmap)
 /// Write the NUL-terminated key literal `target` into key buffer `b + 12048`.
 fn set_key_target(b:int) -> int =
-  let _0 = buf_set_byte(b, 12048, 116) in let _1 = buf_set_byte(b, 12049, 97) in
-  let _2 = buf_set_byte(b, 12050, 114) in let _3 = buf_set_byte(b, 12051, 103) in
-  let _4 = buf_set_byte(b, 12052, 101) in let _5 = buf_set_byte(b, 12053, 116) in
-  let _6 = buf_set_byte(b, 12054, 0) in (_0+_1+_2+_3+_4+_5+_6) & 0;
+  let _0 = bslice_put_u32_le(b, 12048, 1735549300) in let _4 = buf_set_byte(b, 12052, 101) in let _5 = buf_set_byte(b, 12053, 116) in let _6 = buf_set_byte(b, 12054, 0) in (_0+0+0+0+_4+_5+_6) & 0;
 
 effect(mmap)
 /// Write the NUL-terminated key literal `contracts` into key buffer `b + 12048`.
@@ -399,10 +391,8 @@ effect(mmap)
 /// Write the NUL-terminated key literal `specification` into key buffer `b + 12048`.
 fn set_key_specification(b:int) -> int =
   let _0 = buf_set_u64(b, 12048, 7163369285134676083) in
-  let _8 = buf_set_byte(b, 12056, 97) in let _9 = buf_set_byte(b, 12057, 116) in
-  let _a = buf_set_byte(b, 12058, 105) in let _b = buf_set_byte(b, 12059, 111) in
-  let _c = buf_set_byte(b, 12060, 110) in let _d = buf_set_byte(b, 12061, 0) in
-  (_0+0+0+0+0+0+0+0+_8+_9+_a+_b+_c+_d) & 0;
+  let _8 = bslice_put_u32_le(b, 12056, 1869182049) in let _c = buf_set_byte(b, 12060, 110) in let _d = buf_set_byte(b, 12061, 0) in
+  (_0+0+0+0+0+0+0+0+_8+0+0+0+_c+_d) & 0;
 
 effect(mmap)
 /// Write the NUL-terminated key literal `bindings` into key buffer `b + 12048`.
@@ -580,12 +570,8 @@ fn w22_gs_verify_examples_manifests_69f776_dent_walk_step(acc:int, i:int, b:int)
   let je = w22_gs_verify_examples_manifests_69f776_join_into(b + 9232, b + 8720, b + 11792 + ((_wp + _cn + _zn) & 0)) in
   je < 0 ? acc :
   let _g0 = buf_set_u64(b + 11280, 0, 3343188727960531815) & 0 in
-  let _g8 = buf_set_byte(b + 11280, 8, 106) in
-  let _g9 = buf_set_byte(b + 11280, 9, 115) in
-  let _ga = buf_set_byte(b + 11280, 10, 111) in
-  let _gb = buf_set_byte(b + 11280, 11, 110) in
-  let _gc = buf_set_byte(b + 11280, 12, 0) in
-  let jm = w22_gs_verify_examples_manifests_69f776_join_into(b + 10256, b + 9232, b + 11280 + ((_g0+_g0+_g0+_g0+_g0+_g0+_g0+_g0+_g8+_g9+_ga+_gb+_gc) & 0)) in
+  let _g8 = bslice_put_u32_le(b + 11280, 8, 1852797802) in let _gc = buf_set_byte(b + 11280, 12, 0) in
+  let jm = w22_gs_verify_examples_manifests_69f776_join_into(b + 10256, b + 9232, b + 11280 + ((_g0+_g0+_g0+_g0+_g0+_g0+_g0+_g0+_g8+0+0+0+_gc) & 0)) in
   (jm < 0 || w22_gs_verify_examples_manifests_69f776_path_exists(b, b + 10256) == 0) ? acc :
   (validate_manifest(b) & 0) + acc;
 

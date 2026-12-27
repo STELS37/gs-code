@@ -146,10 +146,8 @@ fn check_rt_mod(b:int, name:int) -> int =
 effect(mmap)
 /// Write base runtime module filename prefix into buffer.
 fn write_mod_name_0(p:int) -> int =
-  let _0 = buf_set_byte(p, 0, 103) in let _1 = buf_set_byte(p, 1, 115) in
-  let _2 = buf_set_byte(p, 2, 95) in let _3 = buf_set_byte(p, 3, 114) in
-  let _4 = buf_set_byte(p, 4, 116) in let _5 = buf_set_byte(p, 5, 95) in
-  (_0 + _1 + _2 + _3 + _4 + _5) >= 0 ? 0 : 1;
+  let _0 = bslice_put_u32_le(p, 0, 1918858087) in let _4 = buf_set_byte(p, 4, 116) in let _5 = buf_set_byte(p, 5, 95) in
+  (_0 + 0 + 0 + 0 + _4 + _5) >= 0 ? 0 : 1;
 
 effect(mmap)
 /// Write .s assembly suffix bytes at buffer offset.
@@ -163,20 +161,20 @@ effect(openat, read, close, mmap)
 fn check_all_rt_mods(b:int) -> int =
   let p = b + 9728 in
   let _pre = write_mod_name_0(p) in
-  let _a0 = buf_set_byte(p, 6, 97) in let _a1 = buf_set_byte(p, 7, 114) in let _a2 = buf_set_byte(p, 8, 101) in let _a3 = buf_set_byte(p, 9, 110) in let _a4 = buf_set_byte(p, 10, 97) in let _a5 = write_dot_s(p, 11) in
-  let _r0 = check_rt_mod(b, p + (_pre + _a0 + _a1 + _a2 + _a3 + _a4 + _a5 & 0)) in
+  let _a0 = bslice_put_u32_le(p, 6, 1852142177) in let _a4 = buf_set_byte(p, 10, 97) in let _a5 = write_dot_s(p, 11) in
+  let _r0 = check_rt_mod(b, p + (_pre + _a0 + 0 + 0 + 0 + _a4 + _a5 & 0)) in
   let _b0 = buf_set_u64(p, 6, 8299693709184299619) in let _b6 = buf_set_byte(p, 14, 0) in
   let _r1 = check_rt_mod(b, p + (_r0 + _b0 + _b6 & 0)) in
   let _c0 = buf_set_byte(p, 6, 102) in let _c1 = buf_set_byte(p, 7, 115) in let _c2 = write_dot_s(p, 8) in
   let _r2 = check_rt_mod(b, p + (_r1 + _c0 + _c1 + _c2 & 0)) in
-  let _d0 = buf_set_byte(p, 6, 104) in let _d1 = buf_set_byte(p, 7, 116) in let _d2 = buf_set_byte(p, 8, 116) in let _d3 = buf_set_byte(p, 9, 112) in let _d4 = write_dot_s(p, 10) in
-  let _r3 = check_rt_mod(b, p + (_r2 + _d0 + _d1 + _d2 + _d3 + _d4 & 0)) in
-  let _e0 = buf_set_byte(p, 6, 106) in let _e1 = buf_set_byte(p, 7, 115) in let _e2 = buf_set_byte(p, 8, 111) in let _e3 = buf_set_byte(p, 9, 110) in let _e4 = write_dot_s(p, 10) in
-  let _r4 = check_rt_mod(b, p + (_r3 + _e0 + _e1 + _e2 + _e3 + _e4 & 0)) in
+  let _d0 = bslice_put_u32_le(p, 6, 1886680168) in let _d4 = write_dot_s(p, 10) in
+  let _r3 = check_rt_mod(b, p + (_r2 + _d0 + 0 + 0 + 0 + _d4 & 0)) in
+  let _e0 = bslice_put_u32_le(p, 6, 1852797802) in let _e4 = write_dot_s(p, 10) in
+  let _r4 = check_rt_mod(b, p + (_r3 + _e0 + 0 + 0 + 0 + _e4 & 0)) in
   let _f0 = buf_set_byte(p, 6, 110) in let _f1 = buf_set_byte(p, 7, 101) in let _f2 = buf_set_byte(p, 8, 116) in let _f3 = write_dot_s(p, 9) in
   let _r5 = check_rt_mod(b, p + (_r4 + _f0 + _f1 + _f2 + _f3 & 0)) in
-  let _g0 = buf_set_byte(p, 6, 112) in let _g1 = buf_set_byte(p, 7, 114) in let _g2 = buf_set_byte(p, 8, 111) in let _g3 = buf_set_byte(p, 9, 99) in let _g4 = write_dot_s(p, 10) in
-  let _r6 = check_rt_mod(b, p + (_r5 + _g0 + _g1 + _g2 + _g3 + _g4 & 0)) in
+  let _g0 = bslice_put_u32_le(p, 6, 1668248176) in let _g4 = write_dot_s(p, 10) in
+  let _r6 = check_rt_mod(b, p + (_r5 + _g0 + 0 + 0 + 0 + _g4 & 0)) in
   _r6 >= 0 ? 0 : 1;
 
 effect(mmap)

@@ -185,18 +185,16 @@ effect(mmap)
 /// Write the scripts/zero-libc-generators relative path into buffer.
 fn wr_s_src_gen(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7308890739119977075) in
-  let _8 = buf_set_byte(p, 8, 114) in let _9 = buf_set_byte(p, 9, 97) in let _a = buf_set_byte(p, 10, 116) in let _b = buf_set_byte(p, 11, 101) in
-  let _c = buf_set_byte(p, 12, 100) in let _d = buf_set_byte(p, 13, 0) in
-  (_0 + _8 + _9 + _a + _b + _c + _d) >= 0 ? 0 : 1;
+  let _8 = bslice_put_u32_le(p, 8, 1702125938) in let _c = buf_set_byte(p, 12, 100) in let _d = buf_set_byte(p, 13, 0) in
+  (_0 + _8 + 0 + 0 + 0 + _c + _d) >= 0 ? 0 : 1;
 
 effect(mmap)
 /// Write the selfhost-pure-gs/bin relative path into buffer.
 fn wr_s_spg_bin(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 8391173024907027827) in
   let _8 = buf_set_u64(p, 8, 8315665150698156077) in
-  let _g = buf_set_byte(p, 16, 47) in let _h = buf_set_byte(p, 17, 98) in let _i = buf_set_byte(p, 18, 105) in let _j = buf_set_byte(p, 19, 110) in
-  let _k = buf_set_byte(p, 20, 0) in
-  (_0 + _8 + _g + _h + _i + _j + _k) >= 0 ? 0 : 1;
+  let _g = bslice_put_u32_le(p, 16, 1852400175) in let _k = buf_set_byte(p, 20, 0) in
+  (_0 + _8 + _g + 0 + 0 + 0 + _k) >= 0 ? 0 : 1;
 
 effect(mmap)
 
