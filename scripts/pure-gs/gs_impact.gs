@@ -352,15 +352,16 @@ fn w22_gs_impact_197516_parse_line(b:int, s0:int, e0:int, nr:int) -> int =
   let cf = bslice_get_u32_le(b, 344) in
   (cf < 256 ? bslice_put_u32_le(b, 23552 + cf * 4, e) : 0) + u_ne * 0;
 
-/// Splits input source buffer into lines and parses each declaration.
+/// Scans source buffer in one pass and parses each line at newline or EOF.
 fn lines_step(acc:int, k:int, b:int) -> int =
   let sz = bslice_get_u32_le(b, 256) in
-  acc >= sz ? acc :
+  let c = buf_byte(b, 65536 + k) in
+  (c != 10 && k + 1 < sz) ? acc :
+  let e = c == 10 ? k : sz in
   let nr = bslice_get_u32_le(b, 328) + 1 in
   let u = bslice_put_u32_le(b, 328, nr) in
-  let nl = w22_gs_impact_197516_find_char(b, acc, sz, 10) in
-  let r = w22_gs_impact_197516_parse_line(b, acc, nl, nr) in
-  nl + 1 + (u + r) * 0;
+  let r = w22_gs_impact_197516_parse_line(b, acc, e, nr) in
+  e + 1 + (u + r) * 0;
 
 /// Records a directed call graph edge from caller u to callee v.
 fn w22_gs_impact_197516_add_edge(b:int, u:int, v:int) -> int =
@@ -660,7 +661,7 @@ fn run_impact(file_p:int, sym_p:int, is_json:int, b:int) -> int =
   (ok == 0 || got != sz || cl != 0) ? sys_exit(1) :
   let u0 = bslice_put_u32_le(b, 256, got) in
   let u1 = bslice_put_u32_le(b, 344, 256) in
-  let p0 = iterate(lines_step, 8192 + (u0 + u1) * 0, 0, b) in
+  let p0 = iterate(lines_step, got + (u0 + u1) * 0, 0, b) in
   let fcnt = bslice_get_u32_le(b, 272 + p0 * 0) in
   let cf = bslice_get_u32_le(b, 344) in
   let lne = bslice_get_u32_le(b, 336) in
