@@ -113,10 +113,10 @@ effect(mmap) fn s_missing(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 8316310563956157999) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(p, 8, 7021806914236212596) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(p, 16, 6877959130740645753) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(p, 24, 8316298443524894576) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(p, 32, 8030879308068055411) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = (buf_set_u64(p, 34, 31084788931520366) & 0) in 41;
 
 /// Write valid sample manifest JSON literal into buffer p.
-effect(mmap) fn s_sample_ok(p:int) -> int = (((buf_set_u64(p, 0, 7020378893159965307) & 0) + (buf_set_u64(p, 8, 7018986609864423970) & 0) + (buf_set_u64(p, 16, 2462404918602065010) & 0) + (buf_set_u64(p, 24, 4123646292275851107) & 0) + xsv_sb(p,32,54) + xsv_sb(p,33,52) + xsv_sb(p,34,125) + xsv_sb(p,35,0)) & 0) + 35;
+effect(mmap) fn s_sample_ok(p:int) -> int = (((buf_set_u64(p, 0, 7020378893159965307) & 0) + (buf_set_u64(p, 8, 7018986609864423970) & 0) + (buf_set_u64(p, 16, 2462404918602065010) & 0) + (buf_set_u64(p, 24, 4123646292275851107) & 0) + (buf_set_u64(p, 28, 35241779581821556) & 0)) & 0) + 35;
 
 /// Write invalid sample manifest JSON literal into buffer p.
-effect(mmap) fn s_sample_bad(p:int) -> int = (((buf_set_u64(p, 0, 7020378893159965307) & 0) + (buf_set_u64(p, 8, 7018986609864423970) & 0) + (buf_set_u64(p, 16, 2462400520555553906) & 0) + (buf_set_u64(p, 24, 3475127945934499683) & 0) + xsv_sb(p,32,125) + xsv_sb(p,33,0)) & 0) + 33;
+effect(mmap) fn s_sample_bad(p:int) -> int = (((buf_set_u64(p, 0, 7020378893159965307) & 0) + (buf_set_u64(p, 8, 7018986609864423970) & 0) + (buf_set_u64(p, 16, 2462400520555553906) & 0) + (buf_set_u64(p, 24, 3475127945934499683) & 0) + (buf_set_u64(p, 26, 35237398333124213) & 0)) & 0) + 33;
 
 /// Write PASS status line to file descriptor fd.
 effect(write) fn say_pass(fd:int) -> int =
