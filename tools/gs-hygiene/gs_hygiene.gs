@@ -310,15 +310,15 @@ fn ghyg_oa_scan_buf(st:int, n:int) -> int =
 fn ghyg_oa_is_excluded(raw_p:int) -> int =
   let p = ghyg_skip_dotslash(raw_p) in
   let n = bslice_cstr_len(p, 4096) in
-  (n >= 22 && buf_u64(p, 0) == 8315667409749897076 && buf_u64(p, 8) == 3273113497725661997 && ub(p, 16) == 115 && ub(p, 17) == 116 && ub(p, 18) == 111 && ub(p, 19) == 114 && ub(p, 20) == 101 && ub(p, 21) == 47) ? 1 :
-  (n >= 23 && buf_u64(p, 0) == 7814641951204929396 && buf_u64(p, 8) == 7434705673800344948 && ub(p, 16) == 97 && ub(p, 17) == 116 && ub(p, 18) == 101 && ub(p, 19) == 119 && ub(p, 20) == 97 && ub(p, 21) == 121 && ub(p, 22) == 47) ? 1 :
+  (n >= 22 && buf_u64(p, 0) == 8315667409749897076 && buf_u64(p, 8) == 3273113497725661997 && buf_u64(p, 14) == 3415261715451030892) ? 1 :
+  (n >= 23 && buf_u64(p, 0) == 7814641951204929396 && buf_u64(p, 8) == 7434705673800344948 && buf_u64(p, 15) == 3420872557395730791) ? 1 :
   0;
 
 /// Return 1 if path is under tools/slteshka-gateway/.
 fn ghyg_is_slteshka_gw(raw_p:int) -> int =
   let p = ghyg_skip_dotslash(raw_p) in
   let n = bslice_cstr_len(p, 4096) in
-  (n >= 23 && buf_u64(p, 0) == 7814641951204929396 && buf_u64(p, 8) == 7434705673800344948 && ub(p, 16) == 97 && ub(p, 17) == 116 && ub(p, 18) == 101 && ub(p, 19) == 119 && ub(p, 20) == 97 && ub(p, 21) == 121 && ub(p, 22) == 47) ? 1 : 0;
+  (n >= 23 && buf_u64(p, 0) == 7814641951204929396 && buf_u64(p, 8) == 7434705673800344948 && buf_u64(p, 15) == 3420872557395730791) ? 1 : 0;
 
 /// Match literal "sys_accept(" or "sys_accept4(" at offset.
 fn ghyg_eq_accept(buf:int, i:int, n:int) -> int =
@@ -2753,7 +2753,7 @@ effect(mmap) fn dcp_store_item(base:int, sec_id:int, p:int, plen:int) -> int =
 
 /// Match literal "disk_census:" at line start.
 fn dcp_eq_dc_hdr(p:int, n:int) -> int =
-  (n >= 12 && buf_u64(p, 0) == 7954873578295617892 && ub(p, 8) == 115 && ub(p, 9) == 117 && ub(p, 10) == 115 && ub(p, 11) == 58) ? 1 : 0;
+  (n >= 12 && buf_u64(p, 0) == 7954873578295617892 && buf_u64(p, 4) == 4211839215155372895) ? 1 : 0;
 
 /// Match literal "enabled:" at trimmed line start.
 fn dcp_eq_enabled(p:int, n:int) -> int =
@@ -2761,19 +2761,19 @@ fn dcp_eq_enabled(p:int, n:int) -> int =
 
 /// Match literal "refresh_hours:" at trimmed line start.
 fn dcp_eq_refresh(p:int, n:int) -> int =
-  (n >= 14 && buf_u64(p, 0) == 6874871710729266546 && ub(p, 8) == 104 && ub(p, 9) == 111 && ub(p, 10) == 117 && ub(p, 11) == 114 && ub(p, 12) == 115 && ub(p, 13) == 58) ? 1 : 0;
+  (n >= 14 && buf_u64(p, 0) == 6874871710729266546 && buf_u64(p, 6) == 4211835925227396968) ? 1 : 0;
 
 /// Match literal "fixed_roots:" at trimmed line start.
 fn dcp_eq_fixed(p:int, n:int) -> int =
-  (n >= 12 && buf_u64(p, 0) == 8030585970358774118 && ub(p, 8) == 111 && ub(p, 9) == 116 && ub(p, 10) == 115 && ub(p, 11) == 58) ? 1 : 0;
+  (n >= 12 && buf_u64(p, 0) == 8030585970358774118 && buf_u64(p, 4) == 4211838098481504100) ? 1 : 0;
 
 /// Match literal "shallow_roots:" at trimmed line start.
 fn dcp_eq_shallow(p:int, n:int) -> int =
-  (n >= 14 && buf_u64(p, 0) == 6879089467297196147 && ub(p, 8) == 114 && ub(p, 9) == 111 && ub(p, 10) == 111 && ub(p, 11) == 116 && ub(p, 12) == 115 && ub(p, 13) == 58) ? 1 : 0;
+  (n >= 14 && buf_u64(p, 0) == 6879089467297196147 && buf_u64(p, 6) == 4211838098481504119) ? 1 : 0;
 
 /// Match literal "priority_roots:" at trimmed line start.
 fn dcp_eq_prio(p:int, n:int) -> int =
-  (n >= 15 && buf_u64(p, 0) == 8751735916104086128 && ub(p, 8) == 95 && ub(p, 9) == 114 && ub(p, 10) == 111 && ub(p, 11) == 111 && ub(p, 12) == 116 && ub(p, 13) == 115 && ub(p, 14) == 58) ? 1 : 0;
+  (n >= 15 && buf_u64(p, 0) == 8751735916104086128 && buf_u64(p, 7) == 4211838098481504121) ? 1 : 0;
 
 /// Match literal "exclude_prefixes:" at trimmed line start.
 fn dcp_eq_excl(p:int, n:int) -> int =
