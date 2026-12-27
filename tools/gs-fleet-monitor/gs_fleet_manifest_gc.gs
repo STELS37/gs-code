@@ -80,7 +80,8 @@ effect(mmap) fn fg_is_junk_name(p:int, len:int, sc:int) -> int =
 /// Matches NUL-terminated CLI flag for selftest.
 effect(mmap) fn fg_eq_selftest(p:int) -> int =
   buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
-  buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 ? 1 : 0;
+  buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 &&
+  buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 115 && buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0 ? 1 : 0;
 
 /// Writes constant string/path (dir path) into buffer.
 effect(mmap) fn fg_put_dir_path(dst:int) -> int =
