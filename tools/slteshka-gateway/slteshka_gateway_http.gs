@@ -1118,12 +1118,16 @@ let _id = (err_code == 0 && has_idem == 1 && resp_total > 0) ? (
   gh_idem_store(meth, phash, 200, start_s, mem + ((_ck + _cr) & 0))
 ) : 0 in
 let _er = (err_code != 0 && cfd >= 0) ? gh_send_resp(cfd, err_code, sb + 32960, rid_len, rid_ok, rflags) : 0 in
-let _dc = (state == 1 && cfd >= 0) ? sys_epoll_ctl(ep, 2, cfd, 0) : 0 in
+let _dc = ((state == 1 || state == 5) && cfd >= 0) ? sys_epoll_ctl(ep, 2, cfd, 0) : 0 in
 let _cc = cfd >= 0 ? sys_close(cfd) : 0 in
-let _fz = buf_set_u64(sm, 0, 0) + buf_set_u64(sm, 8, 0 - 1) + buf_set_u64(sm, 16, 0 - 1) in
+let _fz = buf_set_u64(sm, 0, 0) + buf_set_u64(sm, 8, 0 - 1) + buf_set_u64(sm, 16, 0 - 1) + buf_set_u64(sm, 320, 0) + buf_set_u64(sm, 328, 0) + buf_set_u64(sm, 336, 0) in
 let act = buf_u64(epctx, 48) in
-let _da = act > 0 ? buf_set_u64(epctx, 48, act - 1) : 0 in
-(_du + _id + _er + _dc + _cc + _fz + _da) & 0
+let nact = act > 0 ? (act - 1) : 0 in
+let _da = buf_set_u64(epctx, 48, nact) in
+let _rl = (nact < 64 && buf_u64(epctx, 64) == 1 && buf_u64(epctx, 24) == 0) ? (
+  buf_set_u64(epctx, 64, 0) + gh_ep_ctl(ep, 1, buf_u64(epctx, 8), 1, 128, mem + 66560)
+) : 0 in
+(_du + _id + _er + _dc + _cc + _fz + _da + _rl) & 0
 );
 
 /// Builds rewritten upstream HTTP request bytes into `dst` (up to 16384 B).
@@ -1205,9 +1209,73 @@ let gr = sys_getsockopt(ufd, 1, 4, so_err + (_si & 0), so_err + 8) in
 (gr < 0 || gh_u32_le(so_err, 0) != 0) ? gh_ep_close_slot(epctx, idx, 502) :
 gh_ep_up_write(epctx, idx, 0);
 
-/// Iteration step draining non-blocking upstream response chunks to client socket.
+/// Non-blocking write step draining buffered response bytes to client socket (`CLI_WRITE`).
+effect(net_tcp, write, mmap)
+/// Step writing buffered response bytes non-blocking to client socket.
+fn gh_ep_cli_write_s(acc:int, i:int, wctx:int) -> int =
+buf_u64(wctx, 24) != 0 ? acc : (
+let cfd = buf_u64(wctx, 0) in
+let buf = buf_u64(wctx, 8) in
+let rem = buf_u64(wctx, 16) - acc in
+rem <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) : (
+let nw = sys_write(cfd, buf + acc, rem) in
+nw > 0 ? (acc + nw + (i & 0)) :
+(nw == (0 - 4) || nw == (0 - 11)) ? (let _d = buf_set_u64(wctx, 24, 2) in acc + (_d & 0)) :
+(let _d = buf_set_u64(wctx, 24, 3) in acc + (_d & 0))
+)
+);
+
+/// Transitions a concurrent slot into `CLI_WRITE` (state 5) when client socket returns EAGAIN/partial.
+effect(net_tcp, close, mmap)
+/// Parks remaining response chunk in slot buffer and arms EPOLLOUT on client socket.
+fn gh_ep_enter_cli_write(epctx:int, idx:int, wlen:int, woff:int, eof_flag:int) -> int =
+let ep = buf_u64(epctx, 0) in
+let mem = buf_u64(epctx, 16) in
+let ev = mem + 66560 in
+let sm = gh_ep_slot_base(mem, idx) + 32768 in
+let cfd = buf_u64(sm, 8) in
+let ufd = buf_u64(sm, 16) in
+let _du = ufd >= 0 ? (
+  eof_flag == 1 ? (sys_epoll_ctl(ep, 2, ufd, 0) + sys_close(ufd) + buf_set_u64(sm, 16, 0 - 1)) :
+  sys_epoll_ctl(ep, 2, ufd, 0)
+) : 0 in
+let _st = buf_set_u64(sm, 0, 5) + buf_set_u64(sm, 320, wlen) + buf_set_u64(sm, 328, woff) + buf_set_u64(sm, 336, eof_flag) in
+let _ec = gh_ep_ctl(ep, 1, cfd, 4, idx << 1, ev) in
+_ec < 0 ? gh_ep_close_slot(epctx, idx, 0) : ((_du + _st + _ec) & 0);
+
+/// Handles writable client socket event (`CLI_WRITE`, state 5).
+effect(net_tcp, write, close, mmap)
+/// Flushes buffered response bytes to slow client or returns slot to UP_READ.
+fn gh_ep_cli_write(epctx:int, idx:int) -> int =
+let ep = buf_u64(epctx, 0) in
+let mem = buf_u64(epctx, 16) in
+let ev = mem + 66560 in
+let sb = gh_ep_slot_base(mem, idx) in
+let sm = sb + 32768 in
+let cfd = buf_u64(sm, 8) in
+let ufd = buf_u64(sm, 16) in
+let wlen = buf_u64(sm, 320) in
+let woff = buf_u64(sm, 328) in
+let eof_flag = buf_u64(sm, 336) in
+let wctx = mem + 39936 in
+let _wi = buf_set_u64(wctx, 0, cfd) + buf_set_u64(wctx, 8, sb + 16384) + buf_set_u64(wctx, 16, wlen) + buf_set_u64(wctx, 24, 0) in
+let noff = iterate(gh_ep_cli_write_s, 16, woff + (_wi & 0), wctx) in
+let stw = buf_u64(wctx, 24) in
+let _uo = buf_set_u64(sm, 328, noff) in
+stw == 3 ? gh_ep_close_slot(epctx, idx, 0) :
+noff < wlen ? (_uo & 0) :
+(
+  let _dc = sys_epoll_ctl(ep, 2, cfd, 0) in
+  (eof_flag == 1 || ufd < 0) ? gh_ep_close_slot(epctx, idx, 0 + ((_dc + _uo) & 0)) : (
+    let _st = buf_set_u64(sm, 0, 4) + buf_set_u64(sm, 320, 0) + buf_set_u64(sm, 328, 0) + buf_set_u64(sm, 336, 0) in
+    let _eu = gh_ep_ctl(ep, 1, ufd, 1, (idx << 1) | 1, ev) in
+    _eu < 0 ? gh_ep_close_slot(epctx, idx, 0) : ((_dc + _st + _eu + _uo) & 0)
+  )
+);
+
+/// Iteration step draining non-blocking upstream response chunks to client socket with `CLI_WRITE` fallback.
 effect(net_tcp, read, write, mmap)
-/// Step streaming upstream response chunks to client socket.
+/// Step streaming upstream response chunks to client socket non-blocking.
 fn gh_ep_up_read_s(acc:int, i:int, pctx:int) -> int =
 buf_u64(pctx, 24) != 0 ? acc : (
 let ufd = buf_u64(pctx, 0) in
@@ -1217,8 +1285,15 @@ let nr = sys_read(ufd, buf, 16384) in
 (nr == (0 - 4) || nr == (0 - 11)) ? (let _d = buf_set_u64(pctx, 24, 2) in acc + (_d & 0) + (i & 0)) :
 nr == 0 ? (let _d = buf_set_u64(pctx, 24, 1) in acc + (_d & 0)) :
 nr < 0 ? (let _d = buf_set_u64(pctx, 24, 3) in acc + (_d & 0)) : (
-let wf = gh_write_all(cfd, buf, nr, pctx + 32) in
-wf < 0 ? (let _d = buf_set_u64(pctx, 24, 4) in acc + (_d & 0)) : (acc + wf)
+  let wctx = pctx + 48 in
+  let _wi = buf_set_u64(wctx, 0, cfd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, nr) + buf_set_u64(wctx, 24, 0) in
+  let nw = iterate(gh_ep_cli_write_s, 16, 0 + (_wi & 0), wctx) in
+  let stw = buf_u64(wctx, 24) in
+  stw == 3 ? (let _d = buf_set_u64(pctx, 24, 4) in acc + (_d & 0)) :
+  nw < nr ? (
+    let _d = buf_set_u64(pctx, 24, 5) + buf_set_u64(pctx, 32, nr) + buf_set_u64(pctx, 40, nw) in
+    acc + nr + (_d & 0)
+  ) : (acc + nr)
 )
 );
 
@@ -1233,12 +1308,13 @@ let ufd = buf_u64(sm, 16) in
 let cfd = buf_u64(sm, 8) in
 let prev = buf_u64(sm, 56) in
 let pctx = mem + 39936 in
-let _pi = buf_set_u64(pctx, 0, ufd) + buf_set_u64(pctx, 8, cfd) + buf_set_u64(pctx, 16, sb + 16384) + buf_set_u64(pctx, 24, 0) in
+let _pi = buf_set_u64(pctx, 0, ufd) + buf_set_u64(pctx, 8, cfd) + buf_set_u64(pctx, 16, sb + 16384) + buf_set_u64(pctx, 24, 0) + buf_set_u64(pctx, 32, 0) + buf_set_u64(pctx, 40, 0) in
 let got = iterate(gh_ep_up_read_s, 8, 0 + (_pi & 0), pctx) in
 let total = prev + got in
 let _ut = buf_set_u64(sm, 56, total) in
 let why = buf_u64(pctx, 24) in
 why == 2 ? (_ut & 0) :
+why == 5 ? gh_ep_enter_cli_write(epctx, idx, buf_u64(pctx, 32), buf_u64(pctx, 40), 0 + (_ut & 0)) :
 why == 1 ? gh_ep_close_slot(epctx, idx, total > 0 ? 0 : 502) :
 why == 3 ? gh_ep_close_slot(epctx, idx, total > 0 ? 0 : 502) :
 why == 4 ? gh_ep_close_slot(epctx, idx, 0) :
@@ -1364,9 +1440,13 @@ let he = gh_hdr_end(sb, nrlen + (_ur & 0), mem + 39808) in
 effect(net_tcp, read, write, close, mmap, clock_gettime)
 /// Accepts pending non-blocking client connections into free slots.
 fn gh_ep_accept_s(acc:int, i:int, epctx:int) -> int =
-(buf_u64(epctx, 24) != 0 || buf_u64(epctx, 32) >= buf_u64(epctx, 40) || buf_u64(epctx, 48) >= 64) ? acc : (
 let ep = buf_u64(epctx, 0) in
 let lfd = buf_u64(epctx, 8) in
+(buf_u64(epctx, 24) != 0 || buf_u64(epctx, 32) >= buf_u64(epctx, 40)) ? acc :
+buf_u64(epctx, 48) >= 64 ? (
+  let _pl = buf_u64(epctx, 64) == 0 ? (sys_epoll_ctl(ep, 2, lfd, 0) + buf_set_u64(epctx, 64, 1)) : 0 in
+  acc + (_pl & 0)
+) : (
 let mem = buf_u64(epctx, 16) in
 let sa_cli = mem + 42640 in
 let sa_clen = mem + 42656 in
@@ -1391,8 +1471,10 @@ let _si =
   buf_set_u64(sm, 64, 0) +
   buf_set_u64(sm, 112, gh_u32_le(sa_cli, 4)) in
 let _ea = gh_ep_ctl(ep, 1, cfd, 1, idx << 1, mem + 66560) in
-let _ia = buf_set_u64(epctx, 32, buf_u64(epctx, 32) + 1) + buf_set_u64(epctx, 48, buf_u64(epctx, 48) + 1) in
-acc + 1 + ((_si + _ea + _ia) & 0)
+let nact = buf_u64(epctx, 48) + 1 in
+let _ia = buf_set_u64(epctx, 32, buf_u64(epctx, 32) + 1) + buf_set_u64(epctx, 48, nact) in
+let _pl = (nact >= 64 && buf_u64(epctx, 64) == 0) ? (sys_epoll_ctl(ep, 2, lfd, 0) + buf_set_u64(epctx, 64, 1)) : 0 in
+acc + 1 + ((_si + _ea + _ia + _pl) & 0)
 )
 )
 );
@@ -1436,6 +1518,10 @@ ev_data == 128 ? (
     (is_up == 0 && state == 1) ? (
       let _r = gh_ep_cli_read(epctx, idx) in
       acc + (_r & 0)
+    ) :
+    (is_up == 0 && state == 5) ? (
+      let _w = ((ev_mask & 24) != 0 && (ev_mask & 4) == 0) ? gh_ep_close_slot(epctx, idx, 0) : gh_ep_cli_write(epctx, idx) in
+      acc + (_w & 0)
     ) :
     (is_up == 1 && state == 2) ? (
       let _c = gh_ep_up_connect(epctx, idx) in
@@ -1492,7 +1578,7 @@ let lfd = sys_socket(2, 2049, 0 + ((_sig + _f + _p + _i) & 0)) in
 let _o = gh_p32_le(opt, 0, 1) in
 let _so = lfd >= 0 ? sys_setsockopt(lfd, 1, 2, opt + (_o & 0), 4) : 0 in
 let br = lfd >= 0 ? sys_bind(lfd, sa, 16 + (_so & 0)) : (0 - 1) in
-let lr = br == 0 ? sys_listen(lfd, 128) : (0 - 1) in
+let lr = br == 0 ? sys_listen(lfd, 256) : (0 - 1) in
 let ep = lr == 0 ? sys_epoll_create1(524288) : (0 - 1) in
 let _ea = ep >= 0 ? gh_ep_ctl(ep, 1, lfd, 1, 128, mem + 66560) : (0 - 1) in
 (lr != 0 || ep < 0 || _ea < 0) ? (
@@ -1509,7 +1595,8 @@ let _s0 =
   buf_set_u64(epctx, 32, 0) +
   buf_set_u64(epctx, 40, max_req) +
   buf_set_u64(epctx, 48, 0) +
-  buf_set_u64(epctx, 56, gh_now_epoch(mem + 47104)) in
+  buf_set_u64(epctx, 56, gh_now_epoch(mem + 47104)) +
+  buf_set_u64(epctx, 64, 0) in
 let _wr = sys_write(1, "GW_HTTP_READY\n", 14) in
 let _ac = iterate(gh_ep_loop_s, max_req * 4 + 128, 0 + ((_s0 + _wr) & 0), epctx) in
 let _cl = sys_close(lfd) in
