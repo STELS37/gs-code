@@ -532,3 +532,17 @@ fn k_copy_arg_step(acc:int, i:int, st:int) -> int =
   let p = cli_argv_ptr(ai) in
   let u = k_put_u64_le(argv, (i + 4) * 8, p) in
   acc + 1 + u * 0;
+
+effect(openat, read, write, close, mmap, proc, exit_group)
+/// Execute target tool from initialized 64 KiB CLI pool buffer.
+fn k_exec_pool_main(argc:int, pool:int) -> int =
+  let argv = pool + 32768 in
+  let envp = pool + 33792 in
+  let st = pool + 34816 in
+  let ua = k_put_u64_le(argv, 0, pool + 0) + k_put_u64_le(argv, 8, pool + 10) + k_put_u64_le(argv, 16, pool + 101) + k_put_u64_le(argv, 24, pool + 13) in
+  let us = k_put_u64_le(st, 0, argc) + k_put_u64_le(st, 8, argv) in
+  let ncopied = iterate(k_copy_arg_step, 16 + (ua + us) * 0, 0, st) in
+  let un = k_put_u64_le(argv, (ncopied + 4) * 8, 0) in
+  let ue = k_put_u64_le(envp, 0, pool + 15) + k_put_u64_le(envp, 8, pool + 81) + k_put_u64_le(envp, 16, pool + 92) + k_put_u64_le(envp, 24, 0) in
+  let ex = sys_execve(pool + 0 + (un + ue) * 0, argv, envp) in
+  sys_exit(127 + ex * 0);

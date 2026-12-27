@@ -1217,3 +1217,11 @@ fn bslice_step_parse_nn(b:int, i:int) -> int =
       ) : (let _d = bslice_put_u64_le_ret(b, 8, 2) in _d != 999999999 ? b : b)
     )
   );
+
+/// Compare two byte slices inside buffer b for exact equality.
+fn bslice_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
+  alen != clen ? 0 :
+  alen == 0 ? 1 :
+  let u0 = bslice_put_u32_le(b, 296, a) in
+  let u1 = bslice_put_u32_le(b, 300, c) in
+  iterate(bslice_eq_bb_step, alen + (u0 + u1) * 0, 1, b);

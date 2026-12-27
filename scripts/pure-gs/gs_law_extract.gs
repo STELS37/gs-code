@@ -30,13 +30,6 @@ fn w21_79f165_copy_bb(b:int, dst:int, src:int, len:int) -> int =
   iterate(w21_79f165_copy_bb_step, len + (u0 + u1) * 0, 0, b);
 
 
-/// Returns 1 if slices [a, alen) and [c, clen) in buffer b match byte-for-byte.
-fn w21_79f165_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
-  alen != clen ? 0 :
-  alen == 0 ? 1 :
-  let u0 = bslice_put_u32_le(b, 296, a) in
-  let u1 = bslice_put_u32_le(b, 300, c) in
-  iterate(bslice_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
 
 /// Appends len bytes from src into the string pool in buffer b and returns its offset.
 fn w21_79f165_pool_intern(b:int, src:int, len:int) -> int =
@@ -187,7 +180,7 @@ fn law_lookup_step(acc:int, i:int, b:int) -> int =
   let qoff = bslice_get_u32_le(b, 316) in
   let qlen = bslice_get_u32_le(b, 320) in
   let lb = 16384 + i * 64 in
-  w21_79f165_eq_bb(b, qoff, qlen, bslice_get_u32_le(b, lb), bslice_get_u32_le(b, lb + 4)) == 1 ? i : acc;
+  bslice_eq_bb(b, qoff, qlen, bslice_get_u32_le(b, lb), bslice_get_u32_le(b, lb + 4)) == 1 ? i : acc;
 
 /// Returns existing law table ID for [off, len) or registers a new entry.
 fn law_get_or_add(b:int, off:int, len:int) -> int =
@@ -216,7 +209,7 @@ fn fn_lookup_step(acc:int, i:int, b:int) -> int =
   let qoff = bslice_get_u32_le(b, 316) in
   let qlen = bslice_get_u32_le(b, 320) in
   let fb = 32768 + i * 64 in
-  w21_79f165_eq_bb(b, qoff, qlen, bslice_get_u32_le(b, fb), bslice_get_u32_le(b, fb + 4)) == 1 ? i : acc;
+  bslice_eq_bb(b, qoff, qlen, bslice_get_u32_le(b, fb), bslice_get_u32_le(b, fb + 4)) == 1 ? i : acc;
 
 /// Returns signature table index for function name [off, len), or -1 if absent.
 fn fn_lookup(b:int, off:int, len:int) -> int =
@@ -991,7 +984,7 @@ fn sl_find_sfn_step(acc:int, i:int, b:int) -> int =
   nlen != qlen ? acc :
   let noff = bslice_get_u32_le(b, eb + 0) in
   buf_byte(b, qoff) != buf_byte(b, 2097152 + noff) ? acc :
-  w21_79f165_eq_bb(b, qoff, qlen, 2097152 + noff, nlen) == 1 ? i : acc;
+  bslice_eq_bb(b, qoff, qlen, 2097152 + noff, nlen) == 1 ? i : acc;
 
 /// Returns slicer table index for function name [qoff, qlen), or -1 if absent.
 fn sl_find_sfn(b:int, qoff:int, qlen:int) -> int =
@@ -1135,7 +1128,7 @@ fn sl_try_dead_guard(b:int, sid:int, p:int, endp:int) -> int =
   let p0o = bslice_get_u32_le(b, eb + 20) in
   let p0l = bslice_get_u32_le(b, eb + 24) in
   (p0l == 0 || p + p0l + 3 >= endp) ? 0 :
-  (w21_79f165_eq_bb(b, 2097152 + p, p0l, 2097152 + p0o, p0l) == 0 || w21_79f165_is_alnum(buf_byte(b, 2097152 + p + p0l)) == 1) ? 0 :
+  (bslice_eq_bb(b, 2097152 + p, p0l, 2097152 + p0o, p0l) == 0 || w21_79f165_is_alnum(buf_byte(b, 2097152 + p + p0l)) == 1) ? 0 :
   let op = sl_skip_ws_src(b, p + p0l, endp) in
   (op + 2 >= endp) ? 0 :
   let c0 = buf_byte(b, 2097152 + op) in
@@ -1161,7 +1154,7 @@ fn sl_try_dead_guard(b:int, sid:int, p:int, endp:int) -> int =
     let a0 = sl_skip_ws_src(b, bslice_get_u32_le(b, 3014708), endp) in
     (a0 + 2 >= endp || buf_byte(b, 2097152 + a0) != 38 || buf_byte(b, 2097152 + a0 + 1) != 38) ? 0 :
     let q0 = sl_skip_ws_src(b, a0 + 2, endp) in
-    (q0 + p0l + 2 >= endp || w21_79f165_eq_bb(b, 2097152 + q0, p0l, 2097152 + p0o, p0l) == 0 || w21_79f165_is_alnum(buf_byte(b, 2097152 + q0 + p0l)) == 1) ? 0 :
+    (q0 + p0l + 2 >= endp || bslice_eq_bb(b, 2097152 + q0, p0l, 2097152 + p0o, p0l) == 0 || w21_79f165_is_alnum(buf_byte(b, 2097152 + q0 + p0l)) == 1) ? 0 :
     let op2 = sl_skip_ws_src(b, q0 + p0l, endp) in
     (op2 + 2 >= endp || buf_byte(b, 2097152 + op2) != 60 || buf_byte(b, 2097152 + op2 + 1) != 61) ? 0 :
     let hp = sl_skip_ws_src(b, op2 + 2, endp) in
@@ -1237,7 +1230,7 @@ fn sl_prop_scan_step(acc:int, k:int, b:int) -> int =
   let p0l = bslice_get_u32_le(b, seb + 24) in
   let a0 = sl_skip_ws_src(b, lp + 1, endp) in
   let a0e = sl_scan_id_src(b, a0, endp) in
-  let same_p0 = (p0l > 0 && w21_79f165_eq_bb(b, 2097152 + a0, a0e - a0, 2097152 + p0o, p0l) == 1) ? 1 : 0 in
+  let same_p0 = (p0l > 0 && bslice_eq_bb(b, 2097152 + a0, a0e - a0, 2097152 + p0o, p0l) == 1) ? 1 : 0 in
   let cst = bslice_get_u32_le(b, ceb + 40) in
   (same_p0 == 1 && cst == 0) ? (
     let wc = bslice_get_u32_le(b, seb + 44) in

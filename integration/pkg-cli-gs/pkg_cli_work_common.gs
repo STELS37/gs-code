@@ -35,18 +35,6 @@ effect(mmap)
 /// Reads a 64-bit little-endian integer from memory.
 fn rd_u64_le(b:int, o:int) -> int = rd_u32_le(b, o) | (rd_u32_le(b, o + 4) << 32);
 
-effect(mmap)
-/// Writes a 64-bit little-endian integer to memory.
-fn wr_u64_le(b:int, o:int, v:int) -> int =
-  let _0 = buf_set_byte(b, o, v & 255) in
-  let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(b, o + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(b, o + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(b, o + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(b, o + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
 
 effect(mmap)
 /// Populates SHA-256 round constants K[0..7].
@@ -131,8 +119,8 @@ fn s256_init(c:int) -> int =
   let _h2 = s256_set_u32(c, 8, 1013904242) in let _h3 = s256_set_u32(c, 12, 2773480762) in
   let _h4 = s256_set_u32(c, 16, 1359893119) in let _h5 = s256_set_u32(c, 20, 2600822924) in
   let _h6 = s256_set_u32(c, 24, 528734635) in let _h7 = s256_set_u32(c, 28, 1541459225) in
-  let _tl = wr_u64_le(c, 96, 0) in
-  let _bl = wr_u64_le(c, 104, 0) in
+  let _tl = bslice_put_u64_le(c, 96, 0) in
+  let _bl = bslice_put_u64_le(c, 104, 0) in
   (_k0+_k1+_k2+_k3+_k4+_k5+_k6+_k7+_h0+_h1+_h2+_h3+_h4+_h5+_h6+_h7+_tl+_bl) & 0;
 
 effect(mmap)
@@ -178,7 +166,7 @@ effect(mmap)
 /// Feeds bytes into the running SHA-256 hash context.
 fn s256_update(c:int, src:int, n:int) -> int =
   let tl = rd_u64_le(c, 96) + n * 8 in
-  let _wt = wr_u64_le(c, 96, tl) in
+  let _wt = bslice_put_u64_le(c, 96, tl) in
   let _f = n > 0 ? iterate(s256_feed_step, n, src, c + (_wt & 0)) : 0 in
   (_wt + _f) & 0;
 
@@ -189,7 +177,7 @@ fn sha256_feed_fast(ctx:int, ptr:int, n:int) -> int =
   (rd_u64_le(ctx, 104) == 0 && n >= 64) ?
     (let nblk = n >> 6 in
      let _b = iterate(s256_blk_s, nblk, ptr, ctx) in
-     let _wt = wr_u64_le(ctx + (_b & 0), 96, rd_u64_le(ctx, 96) + (nblk << 9)) in
+     let _wt = bslice_put_u64_le(ctx + (_b & 0), 96, rd_u64_le(ctx, 96) + (nblk << 9)) in
      let tail = n & 63 in
      tail > 0 ? s256_update(ctx + (_wt & 0), ptr + (nblk << 6), tail) : (_wt & 0)) :
     s256_update(ctx, ptr, n);
@@ -453,7 +441,7 @@ fn s256_load_w_ptr_step(acc:int, i:int, c:int) -> int =
 effect(mmap)
 /// Compresses a 64-byte SHA-256 block directly from a pointer.
 fn s256_compress_ptr(c:int, ptr:int) -> int =
-  let _wp = wr_u64_le(c, 920, ptr) in
+  let _wp = bslice_put_u64_le(c, 920, ptr) in
   let _l = iterate(s256_load_w_ptr_step, 16, 0, c + (_wp & 0)) in
   let _e = iterate(s256_exp_w_step, 48, 0, c + (_l & 0)) in
   let c1 = c + ((_wp + _l + _e) & 0) in
@@ -490,7 +478,7 @@ fn s256_feed_step(acc:int, i:int, c:int) -> int =
   let nbl = bl + 1 in
   nbl == 64 ?
     (let _cm = s256_compress(c + (_b & 0)) in
-     let _wb = wr_u64_le(c + (_cm & 0), 104, 0) in
+     let _wb = bslice_put_u64_le(c + (_cm & 0), 104, 0) in
      src + (_wb & 0)) :
-    (let _wb = wr_u64_le(c + (_b & 0), 104, nbl) in
+    (let _wb = bslice_put_u64_le(c + (_b & 0), 104, nbl) in
      src + (_wb & 0));

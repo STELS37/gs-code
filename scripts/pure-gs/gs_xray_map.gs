@@ -53,13 +53,6 @@ fn copy_ptr_to_b(b:int, dst:int, ptr:int, len:int) -> int =
   iterate(copy_pb_step, len + (u0 + u1 + u2) * 0, 0, b);
 
 
-/// W21 2dc03c eq bb (b, a, alen, c, clen) -> int.
-fn w21_2dc03c_eq_bb(b:int, a:int, alen:int, c:int, clen:int) -> int =
-  alen != clen ? 0 :
-  alen == 0 ? 1 :
-  let u0 = bslice_put_u32_le(b, 296, a) in
-  let u1 = bslice_put_u32_le(b, 300, c) in
-  iterate(bslice_eq_bb_step, alen + (u0 + u1) * 0, 1, b);
 
 // Output helpers
 effect(write)
@@ -314,7 +307,7 @@ fn find_blk_step(acc:int, k:int, b:int) -> int =
   let no = bslice_get_u32_le(b, 484) in
   let nl = bslice_get_u32_le(b, 488) in
   let a = blk_addr(kind, k) in
-  w21_2dc03c_eq_bb(b, bslice_get_u32_le(b, a), bslice_get_u32_le(b, a + 4), no, nl) == 1 ? k : acc;
+  bslice_eq_bb(b, bslice_get_u32_le(b, a), bslice_get_u32_le(b, a + 4), no, nl) == 1 ? k : acc;
 
 /// Find or add blk (b, kind, no, nl) -> int.
 fn find_or_add_blk(b:int, kind:int, no:int, nl:int) -> int =
@@ -352,7 +345,7 @@ fn w21_2dc03c_find_fn_step(acc:int, k:int, b:int) -> int =
   let no = bslice_get_u32_le(b, 484) in
   let nl = bslice_get_u32_le(b, 488) in
   let a = w22_gs_xray_map_2dc03c_fn_addr(k) in
-  w21_2dc03c_eq_bb(b, bslice_get_u32_le(b, a), bslice_get_u32_le(b, a + 4), no, nl) == 1 ? k : acc;
+  bslice_eq_bb(b, bslice_get_u32_le(b, a), bslice_get_u32_le(b, a + 4), no, nl) == 1 ? k : acc;
 
 /// W21 2dc03c find fn (b, no, nl) -> int.
 fn w21_2dc03c_find_fn(b:int, no:int, nl:int) -> int =
@@ -814,7 +807,7 @@ fn bfs_inf_pop_step(acc:int, k:int, b:int) -> int =
   let ifl = bslice_get_u32_le(b, ca + 56) in
   let upd = ifl == 0 ? (
     bslice_put_u32_le(b, ca + 48, n1o) + bslice_put_u32_le(b, ca + 52, n1l) + bslice_put_u32_le(b, ca + 56, 1)
-  ) : (ifl == 1 && w21_2dc03c_eq_bb(b, bslice_get_u32_le(b, ca + 48), bslice_get_u32_le(b, ca + 52), n1o, n1l) == 0) ? (
+  ) : (ifl == 1 && bslice_eq_bb(b, bslice_get_u32_le(b, ca + 48), bslice_get_u32_le(b, ca + 52), n1o, n1l) == 0) ? (
     bslice_put_u32_le(b, ca + 56, 2)
   ) : 0 in
   let u1 = bslice_put_u32_le(b, 436, cur) in

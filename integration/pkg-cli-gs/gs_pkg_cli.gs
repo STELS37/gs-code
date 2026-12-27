@@ -516,11 +516,11 @@ fn s256_final_hex(c:int) -> int =
   let _p1 = buf_set_byte(c, 32 + bl0, 128) in
   let bl1 = bl0 + 1 in
   let c1 = c + (_p1 & 0) in
-  let _wb1 = wr_u64_le(c1, 104, bl1) in
+  let _wb1 = bslice_put_u64_le(c1, 104, bl1) in
   let c2 = bl1 > 56 ?
     (let _z = (64 - bl1) > 0 ? iterate(s256_zero_pad_step, 64 - bl1, 0, c1 + (_wb1 & 0)) : 0 in
      let _cm = s256_compress(c1 + (_z & 0)) in
-     let _w0 = wr_u64_le(c1 + (_cm & 0), 104, 0) in
+     let _w0 = bslice_put_u64_le(c1 + (_cm & 0), 104, 0) in
      c1 + (_w0 & 0)) :
     (c1 + (_wb1 & 0)) in
   let bl2 = rd_u64_le(c2, 104) in
