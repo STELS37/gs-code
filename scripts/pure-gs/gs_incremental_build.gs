@@ -358,7 +358,7 @@ effect(mmap) fn init_w_175(p:int) -> int = (buf_set_u64(p, 11200, 39145806243565
 /// Populate embedded constant pool chunk init_w_176 at bytes 11264..11328 of buffer p.
 effect(mmap) fn init_w_176(p:int) -> int = (buf_set_u64(p, 11264, 5207334722954744930) & 0) + (buf_set_u64(p, 11272, 5437064312311478088) & 0) + (buf_set_u64(p, 11280, 5292399664425363539) & 0) + (buf_set_u64(p, 11288, 8588205353111679074) & 0) + (buf_set_u64(p, 11296, 5206782674199267669) & 0) + (buf_set_u64(p, 11304, 2316887866602504547) & 0) + (buf_set_u64(p, 11312, 7074999379835166844) & 0) + (buf_set_u64(p, 11320, 3919665912792182377) & 0);
 /// Populate embedded constant pool chunk init_w_177 at bytes 11328..11356 of buffer p.
-effect(mmap) fn init_w_177(p:int) -> int = (buf_set_u64(p, 11328, 3395850597598830644) & 0) + (buf_set_u64(p, 11336, 3417785037644526453) & 0) + (buf_set_u64(p, 11344, 7161898924774095463) & 0) + k_put_u32_le(p, 11352, 8745);
+effect(mmap) fn init_w_177(p:int) -> int = (buf_set_u64(p, 11328, 3395850597598830644) & 0) + (buf_set_u64(p, 11336, 3417785037644526453) & 0) + (buf_set_u64(p, 11344, 7161898924774095463) & 0) + (buf_set_u64(p, 11348, 37561156513056) & 0);
 /// Run pool initializer group init_g_0 covering chunks init_w_0..init_w_15.
 effect(mmap) fn init_g_0(p:int) -> int = init_w_0(p) + init_w_1(p) + init_w_2(p) + init_w_3(p) + init_w_4(p) + init_w_5(p) + init_w_6(p) + init_w_7(p) + init_w_8(p) + init_w_9(p) + init_w_10(p) + init_w_11(p) + init_w_12(p) + init_w_13(p) + init_w_14(p) + init_w_15(p);
 /// Run pool initializer group init_g_1 covering chunks init_w_16..init_w_31.

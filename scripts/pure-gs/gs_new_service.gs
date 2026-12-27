@@ -93,7 +93,7 @@ effect(mmap) fn init_w_42(p:int) -> int = (buf_set_u64(p, 2688, 8297090039760953
 /// Initialize string pool word chunk 43 (16 u32 words at byte offset 2752).
 effect(mmap) fn init_w_43(p:int) -> int = (buf_set_u64(p, 2752, 6870035959486039842) & 0) + (buf_set_u64(p, 2760, 4415008991966545235) & 0) + (buf_set_u64(p, 2768, 7881701907991052624) & 0) + (buf_set_u64(p, 2776, 5647306495787023717) & 0) + (buf_set_u64(p, 2784, 7310601557484326209) & 0) + (buf_set_u64(p, 2792, 4995716028729408883) & 0) + (buf_set_u64(p, 2800, 4428275814324403539) & 0) + (buf_set_u64(p, 2808, 7809082816003186737) & 0);
 /// Initialize string pool word chunk 44 (9 u32 words at byte offset 2816).
-effect(mmap) fn init_w_44(p:int) -> int = (buf_set_u64(p, 2816, 7526394798121640553) & 0) + (buf_set_u64(p, 2824, 5211549039118856801) & 0) + (buf_set_u64(p, 2832, 5702750598553608257) & 0) + (buf_set_u64(p, 2840, 730223382982775893) & 0) + k_put_u32_le(p, 2848, 0);
+effect(mmap) fn init_w_44(p:int) -> int = (buf_set_u64(p, 2816, 7526394798121640553) & 0) + (buf_set_u64(p, 2824, 5211549039118856801) & 0) + (buf_set_u64(p, 2832, 5702750598553608257) & 0) + (buf_set_u64(p, 2840, 730223382982775893) & 0) + (buf_set_u64(p, 2844, 170018380) & 0);
 /// Initialize string pool group 0 (chunks 0..15).
 effect(mmap) fn init_g_0(p:int) -> int = init_w_0(p) + init_w_1(p) + init_w_2(p) + init_w_3(p) + init_w_4(p) + init_w_5(p) + init_w_6(p) + init_w_7(p) + init_w_8(p) + init_w_9(p) + init_w_10(p) + init_w_11(p) + init_w_12(p) + init_w_13(p) + init_w_14(p) + init_w_15(p);
 /// Initialize string pool group 1 (chunks 16..31).

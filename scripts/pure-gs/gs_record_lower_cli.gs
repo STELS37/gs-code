@@ -69,7 +69,7 @@ effect(mmap) fn init_w_31(p:int) -> int = (buf_set_u64(p, 1984, 2338605651646745
 /// Write static word-pool chunk 32 into scratch buffer.
 effect(mmap) fn init_w_32(p:int) -> int = (buf_set_u64(p, 2048, 2459003077572249183) & 0) + (buf_set_u64(p, 2056, 2603678985772744740) & 0) + (buf_set_u64(p, 2064, 4993446653442938191) & 0) + (buf_set_u64(p, 2072, 2308769305395005986) & 0) + (buf_set_u64(p, 2080, 2603679145849808160) & 0) + (buf_set_u64(p, 2088, 5558605361491364933) & 0) + (buf_set_u64(p, 2096, 5270374985339585615) & 0) + (buf_set_u64(p, 2104, 2315489352371035982) & 0);
 /// Write static word-pool chunk 33 into scratch buffer.
-effect(mmap) fn init_w_33(p:int) -> int = (buf_set_u64(p, 2112, 750243006644233250) & 0) + k_put_u32_le(p, 2120, 0);
+effect(mmap) fn init_w_33(p:int) -> int = (buf_set_u64(p, 2112, 750243006644233250) & 0) + (buf_set_u64(p, 2116, 174679562) & 0);
 /// Initialize static string-pool group 0 in buffer.
 effect(mmap) fn init_g_0(p:int) -> int = init_w_0(p) + init_w_1(p) + init_w_2(p) + init_w_3(p) + init_w_4(p) + init_w_5(p) + init_w_6(p) + init_w_7(p) + init_w_8(p) + init_w_9(p) + init_w_10(p) + init_w_11(p) + init_w_12(p) + init_w_13(p) + init_w_14(p) + init_w_15(p);
 /// Initialize static string-pool group 1 in buffer.

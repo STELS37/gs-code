@@ -302,7 +302,7 @@ effect(mmap) fn init_w_88(p:int) -> int = (buf_set_u64(p, 5632, 8030592660757762
 /// Writes embedded test script pool word chunk 89 (bytes 5696..5760) into buffer p.
 effect(mmap) fn init_w_89(p:int) -> int = (buf_set_u64(p, 5696, 8031079577759600701) & 0) + (buf_set_u64(p, 5704, 8247323940002620779) & 0) + (buf_set_u64(p, 5712, 3472608671710410857) & 0) + (buf_set_u64(p, 5720, 8029460117913434656) & 0) + (buf_set_u64(p, 5728, 5116100318664156516) & 0) + (buf_set_u64(p, 5736, 6148081239611105107) & 0) + (buf_set_u64(p, 5744, 6144703492847653966) & 0) + (buf_set_u64(p, 5752, 23453963051158604) & 0);
 /// Writes embedded test script pool word chunk 90 (bytes 5760..5788) into buffer p.
-effect(mmap) fn init_w_90(p:int) -> int = (buf_set_u64(p, 5760, 5935551075131020103) & 0) + (buf_set_u64(p, 5768, 5070847903687528021) & 0) + (buf_set_u64(p, 5776, 5496996590114327637) & 0) + k_put_u32_le(p, 5784, 10);
+effect(mmap) fn init_w_90(p:int) -> int = (buf_set_u64(p, 5760, 5935551075131020103) & 0) + (buf_set_u64(p, 5768, 5070847903687528021) & 0) + (buf_set_u64(p, 5776, 5496996590114327637) & 0) + (buf_set_u64(p, 5780, 44229542214) & 0);
 /// Invokes embedded script pool writer group 0 to populate buffer p.
 effect(mmap) fn init_g_0(p:int) -> int = init_w_0(p) + init_w_1(p) + init_w_2(p) + init_w_3(p) + init_w_4(p) + init_w_5(p) + init_w_6(p) + init_w_7(p) + init_w_8(p) + init_w_9(p) + init_w_10(p) + init_w_11(p) + init_w_12(p) + init_w_13(p) + init_w_14(p) + init_w_15(p);
 /// Invokes embedded script pool writer group 1 to populate buffer p.
