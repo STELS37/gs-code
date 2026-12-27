@@ -21,7 +21,7 @@ effect(mmap) fn fsig_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255
 
 /// Perform fsig check meta db (effect: openat, read, close, mmap).
 effect(openat, read, close, mmap) fn fsig_check_meta_db(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "metadata-v3.sqlite3\0", 131072, 0) in
+  let fd = sys_openat(rfd, "metadata-v3.sqlite3\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
@@ -30,7 +30,7 @@ effect(openat, read, close, mmap) fn fsig_check_meta_db(rfd:int, buf:int) -> int
 
 /// Perform fsig check content db (effect: openat, read, close, mmap).
 effect(openat, read, close, mmap) fn fsig_check_content_db(rfd:int, buf:int) -> int =
-  let fd = sys_openat(rfd, "content.sqlite3\0", 131072, 0) in
+  let fd = sys_openat(rfd, "content.sqlite3\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in
@@ -39,7 +39,7 @@ effect(openat, read, close, mmap) fn fsig_check_content_db(rfd:int, buf:int) -> 
 
 /// Perform fsig check daemon py (effect: openat, read, close).
 effect(openat, read, close) fn fsig_check_daemon_py(buf:int) -> int =
-  let fd = sys_openat(0 - 100, "/opt/server-fs-index/server_fs_index_v3.py\0", 131072, 0) in
+  let fd = sys_openat(0 - 100, "/opt/server-fs-index/server_fs_index_v3.py\0", 655360, 0) in
   fd < 0 ? 1 : (
     let n = sys_read(fd, buf, 64) in
     let _c = sys_close(fd) in

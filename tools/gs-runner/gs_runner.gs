@@ -126,10 +126,10 @@ effect(fs_ro, fs_rw, proc, mmap)
 /// gs_runner: run prebuild if present (st) -> int.
 fn run_prebuild_if_present(st:int) -> int =
   let p_out = put_lit_pf_out2(st + 32832) in
-  let f_pf = sys_openat(0 - 100, p_out, 131072, 0) in
+  let f_pf = sys_openat(0 - 100, p_out, 655360, 0) in
   let _pf = f_pf >= 0 ? sys_close(f_pf) : prebuild_cas_cli(st, put_lit_pf_s1_ok(st + 32896), put_lit_pf_s2(st + 32960), p_out) in
   let p_tsv = put_lit_prebuild_tsv(st + 32800) in
-  let fd = sys_openat(0 - 100, p_tsv, 131072, 0) in
+  let fd = sys_openat(0 - 100, p_tsv, 655360, 0) in
   fd < 0 ? (0 + (_pf & 0)) :
   let buf = st + 131072 in
   let n = sys_read(fd, buf, 900000) in
@@ -160,7 +160,7 @@ fn run_tsv_cli(st:int, path:int, prof_ptr:int) -> int =
   let _mk = ensure_cas_dirs(st) in
   let _p_pb = put_lit_prebuild_tsv(st + 32800) in
   let _pb = (bslice_cstr_eq(path, _p_pb, 64) == 0 && is_default_exec_tsv(path) != 0) ? run_prebuild_if_present(st) : 0 in
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 2 :
   let buf = st + 131072 in
   let n = sys_read(fd, buf, 900000) in
@@ -985,7 +985,7 @@ fn rre_eq_step(ok:int, i:int, cfg:int) -> int =
 effect(openat, read, close)
 /// [gs-runner] Reads entire file up to cap bytes into buf; returns byte count or -1.
 fn rre_read_all(path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) : (
     let n = sys_read(fd, buf, cap) in
     let c = sys_close(fd + (n & 0)) in
@@ -999,7 +999,7 @@ fn rre_run_io(st:int, bin:int, argv:int, envp:int, in_path:int, out_path:int) ->
   pid < 0 ? 254 : (
     pid == 0 ? (
       let ri = in_path != 0 ? (
-        let ifd = sys_openat(0 - 100, in_path, 131072, 0) in
+        let ifd = sys_openat(0 - 100, in_path, 655360, 0) in
         ifd < 0 ? sys_exit(125) : (
           let di = sys_dup2(ifd, 0) in
           sys_close(ifd + (di & 0))
@@ -1273,7 +1273,7 @@ fn aib_chunk_step(ctx:int, _k:int, fd:int) -> int =
 effect(openat, read, close)
 /// [gs-runner] Validates TSV file bounds, header, and exact column count per line; returns 0=OK, 1=absent, >=2=err.
 fn aib_check_tsv(ar:int, path:int, hdr:int, hdr_len:int, exp_tabs:int, max_bytes:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 1 : (
     let ctx = ar + 4096 in
     let _c0 = bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(bslice_put_u64_le_ret(ctx, 0, ar + 65536), 8, 0), 16, hdr), 24, hdr_len), 32, exp_tabs), 40, max_bytes), 48, 0), 56, 1), 64, 0), 72, 0), 80, 0) in

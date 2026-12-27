@@ -68,9 +68,9 @@ effect(openat, read, close, mmap, write, exit_group) fn mfsg_emit_result(c:int) 
 
 /// Perform mfsg check live (effect: openat, read, close, mmap, write, exit_group).
 effect(openat, read, close, mmap, write, exit_group) fn mfsg_check_live(buf:int) -> int =
-  let c0 = mfsg_chk_env_fd(sys_openat(0 - 100, "/opt/mcp-webagents/current/release.env\0", 131072, 0), buf) in
-  let c1 = c0 == 0 ? mfsg_chk_sh_fd(sys_openat(0 - 100, "/opt/mcp-webagents/current/scripts/fleet-sync-current.sh\0", 131072, 0), buf) : c0 in
-  let c2 = c1 == 0 ? mfsg_chk_nonempty_fd(sys_openat(0 - 100, "/opt/mcp-webagents/current/scripts/fleet-topology.py\0", 131072, 0), buf) : c1 in
+  let c0 = mfsg_chk_env_fd(sys_openat(0 - 100, "/opt/mcp-webagents/current/release.env\0", 655360, 0), buf) in
+  let c1 = c0 == 0 ? mfsg_chk_sh_fd(sys_openat(0 - 100, "/opt/mcp-webagents/current/scripts/fleet-sync-current.sh\0", 655360, 0), buf) : c0 in
+  let c2 = c1 == 0 ? mfsg_chk_nonempty_fd(sys_openat(0 - 100, "/opt/mcp-webagents/current/scripts/fleet-topology.py\0", 655360, 0), buf) : c1 in
   mfsg_emit_result(c2);
 
 /// Perform mfsg check root (effect: openat, read, close, mmap, write, exit_group).
@@ -79,9 +79,9 @@ effect(openat, read, close, mmap, write, exit_group) fn mfsg_check_root(rfd:int,
     let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_mcp_fleet_sync_guard\",\"salt\":136941,\"state\":\"IO_ERR\"}\n", 79) in
     sys_exit(2 + (w & 0))
   ) : (
-    let c0 = mfsg_chk_env_fd(sys_openat(rfd, "release.env\0", 131072, 0), buf) in
-    let c1 = c0 == 0 ? mfsg_chk_sh_fd(sys_openat(rfd, "scripts/fleet-sync-current.sh\0", 131072, 0), buf) : c0 in
-    let c2 = c1 == 0 ? mfsg_chk_nonempty_fd(sys_openat(rfd, "scripts/fleet-topology.py\0", 131072, 0), buf) : c1 in
+    let c0 = mfsg_chk_env_fd(sys_openat(rfd, "release.env\0", 655360, 0), buf) in
+    let c1 = c0 == 0 ? mfsg_chk_sh_fd(sys_openat(rfd, "scripts/fleet-sync-current.sh\0", 655360, 0), buf) : c0 in
+    let c2 = c1 == 0 ? mfsg_chk_nonempty_fd(sys_openat(rfd, "scripts/fleet-topology.py\0", 655360, 0), buf) : c1 in
     let _cd = sys_close(rfd) in
     mfsg_emit_result(c2 + (_cd & 0))
   );

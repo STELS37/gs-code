@@ -431,7 +431,7 @@ effect(mmap) fn mh_build_http_ka(tx:int, sline:int, slen:int, body:int, blen:int
 
 /// Low-level syscall helper for read rss pages.
 effect(openat, read, close, mmap) fn mh_read_rss_pages(mem:int, sp:int, ctx:int) -> int =
-  let sbuf = mem + 60416 in let fd = sys_openat(0 - 100, sp + 1712, 131072, 0) in
+  let sbuf = mem + 60416 in let fd = sys_openat(0 - 100, sp + 1712, 655360, 0) in
   fd < 0 ? 0 :
   (let nr = sys_read(fd, sbuf, 128) in
    let _cl = sys_close(fd + (nr & 0)) in
@@ -507,7 +507,7 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_reply_fs_search(cfd:int,
     (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
      let jl = mh_append(jbuf, jp, sp + 1320, 51, ctx) in let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp) in
      mh_send_ret(cfd, tx, hl, ka)) :
-  (let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
+  (let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
    fd < 0 ?
      (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
       let jl = mh_append(jbuf, jp, sp + 1376, 57, ctx) in let hl = mh_build_http_ka(tx, sp + 336, 15, jbuf, jl, cspp) in
@@ -591,7 +591,7 @@ effect(net_tcp, openat, read, write, close, mmap) fn mh_handle_conn(cfd:int, mem
               (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
                let jl = mh_append(jbuf, jp, sp + 1320, 51, ctx) in let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in
                mh_send_ret(cfd, tx, hl, 0)) :
-            (let fd = sys_openat(0 - 100, pbuf, 131072, 0) in
+            (let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
              fd < 0 ?
                (let jp = mh_jrpc_head(jbuf, idv, ctx, sp) in
                 let jl = mh_append(jbuf, jp, sp + 1376, 57, ctx) in let hl = mh_build_http(tx, sp + 336, 15, jbuf, jl, cspp) in

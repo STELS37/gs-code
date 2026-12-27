@@ -295,7 +295,7 @@ effect(mmap, openat, fstat, read, write, close) fn gcc_link_line_step(b:int, _i:
         let b4 = read_sec_path(b3) in
         let plen = buf_u64(b4, 184) in
         plen <= 0 ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (
-          let hfd = sys_openat(0 - 100, b4 + 294912, 131072, 0) in
+          let hfd = sys_openat(0 - 100, b4 + 294912, 655360, 0) in
           let code_len = hfd >= 0 ? sys_read(hfd, b4 + 299008 + 48, 15264) : -1 in
           let _hcl = hfd >= 0 ? sys_close(hfd) : 0 in
           (_hcl != 999999999 && code_len <= 0) ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (

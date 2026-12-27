@@ -87,7 +87,7 @@ fn w22_gs_o32_backend_3631be_copy_argv_z(b:int, idx:int, dst:int, maxn:int) -> i
 effect(mmap, openat, read, close)
 /// Reads up to max bytes from path using O_RDONLY|O_NOFOLLOW.
 fn w22_gs_o32_backend_3631be_read_nofollow(b:int, path_off:int, dst_off:int, maxn:int) -> int =
-  let fd = sys_openat(-100, b + path_off, 131072, 0) in
+  let fd = sys_openat(-100, b + path_off, 655360, 0) in
   fd < 0 ? -1 : (
     let n = sys_read(fd, b + dst_off, maxn) in
     sq(n, sys_close(fd))

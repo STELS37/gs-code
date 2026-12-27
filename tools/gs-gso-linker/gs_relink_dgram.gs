@@ -284,7 +284,7 @@ effect(mmap, openat, fstat, read, write, close) fn link_line_step(b:int, _i:int)
         let b4 = read_sec_path(b3) in
         let plen = buf_u64(b4, 184) in
         plen <= 0 ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (
-          let hfd = sys_openat(0 - 100, b4 + 294912, 131072, 0) in
+          let hfd = sys_openat(0 - 100, b4 + 294912, 655360, 0) in
           let code_len = hfd >= 0 ? sys_read(hfd, b4 + 299008 + 48, 4096) : -1 in
           let _hcl = hfd >= 0 ? sys_close(hfd) : 0 in
           (_hcl != 999999999 && code_len <= 0) ? (buf_set_u64(b4, 120, 44) != 999999999 ? b4 : b4) : (
@@ -1011,7 +1011,7 @@ effect(mmap, openat, fstat, mkdir, read, write, close, getdents64, unlinkat, clo
     let _w = sys_write(1, "O32_GATE_FAIL code=1\n", 21) in
     _w != 999999999 ? 42 : 42
   ) : (
-    let in_fd = sys_openat(0 - 100, bfq + 3402000, 131072, 0) in
+    let in_fd = sys_openat(0 - 100, bfq + 3402000, 655360, 0) in
     let out_fd = sys_openat(0 - 100, bfq + 3402512, 131649, 384) in
     (in_fd < 0 || out_fd < 0) ? (
       let _w = sys_write(1, "O32_GATE_FAIL code=2\n", 21) in

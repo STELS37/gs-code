@@ -292,7 +292,7 @@ effect(mmap, read, fs_ro, proc) fn mb_read_tcp_chunk_step(acc:int, i:int, cfg:in
 
 /// Checks /proc/net/tcp and /proc/net/tcp6 for active port 19224.
 effect(mmap, openat, read, close, fs_ro, proc) fn mb_check_proc_tcp(path:int, tbuf:int, cfg:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 : (
     let c16 = fw_put64(cfg, 16, fd) in
     let c24 = fw_put64(cfg, 24, tbuf) in
@@ -333,11 +333,11 @@ effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, ex
 
 /// Selects the first existing executable Chromium binary path.
 effect(mmap, openat, read, write, close, mkdirat, fs_ro, fs_rw, proc, execve, exit_group) fn mb_pick_bin(b0:int, b1:int, b2:int) -> int =
-  let f0 = sys_openat(0 - 100, b0, 131072, 0) in
+  let f0 = sys_openat(0 - 100, b0, 655360, 0) in
   f0 >= 0 ? (let c0 = sys_close(f0) in b0 + (c0 & 0)) : (
-    let f1 = sys_openat(0 - 100, b1, 131072, 0) in
+    let f1 = sys_openat(0 - 100, b1, 655360, 0) in
     f1 >= 0 ? (let c1 = sys_close(f1) in b1 + (c1 & 0)) : (
-      let f2 = sys_openat(0 - 100, b2, 131072, 0) in
+      let f2 = sys_openat(0 - 100, b2, 655360, 0) in
       f2 >= 0 ? (let c2 = sys_close(f2) in b2 + (c2 & 0)) : 0
     )
   );
