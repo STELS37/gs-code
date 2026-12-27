@@ -17,7 +17,7 @@ effect(fs_rw, mmap) fn emit_cstr(fd:int, s:int) -> int =
 
 /// Sse2e has tok (ctx, tok, tlen) -> int.
 fn sse2e_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
 
 /// Sse2e init w 0 (p) -> int.
 fn sse2e_init_w_0(p:int) -> int = (buf_set_u64(p, 0, 8314034342958031407) & 0) + (buf_set_u64(p, 8, 6071221735266254952) & 0) + (buf_set_u64(p, 16, 7795575320214453576) & 0) + (buf_set_u64(p, 24, 7593758569219056495) & 0) + (buf_set_u64(p, 32, 7795575320214452846) & 0) + (buf_set_u64(p, 40, 7955998172547998575) & 0) + (buf_set_u64(p, 48, 7094066006648500026) & 0) + (buf_set_u64(p, 56, 3418922014268354153) & 0);
@@ -280,11 +280,11 @@ fn main(argc_dummy:int) -> int =
   let argv = mem + 24640 in
   let envp = mem + 24768 in
   let out_b = mem + 32768 in
-  let uc = bslice_put_u64_le(ctx, 0, pool) + bslice_put_u64_le(ctx, 8, st) + bslice_put_u64_le(ctx, 16, pfd) + bslice_put_u64_le(ctx, 24, wstat) + bslice_put_u64_le(ctx, 32, argv) + bslice_put_u64_le(ctx, 40, envp) + bslice_put_u64_le(ctx, 48, out_b) + bslice_put_u64_le(ctx, 56, 65536) in
-  let ue = bslice_put_u64_le(envp, 0, pool + 13) + bslice_put_u64_le(envp, 8, 0) in
+  let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 65536) in
+  let ue = buf_set_u64(envp, 0, pool + 13) + buf_set_u64(envp, 8, 0) in
   let rc = bslice_run_sh_simple(ctx + (uc + ue) * 0, pool + 79) in
   let ok = sse2e_has_tok(ctx, pool + 7205, 20) in
-  let nout = bslice_get_u64_le(ctx, 96) in
+  let nout = buf_u64(ctx, 96) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 7226 + (rc + ok + nout) * 0, 1) :
   let w = sys_write(1, out_b + (rc + ok) * 0, nout) in
   sys_exit(0 + w * 0);

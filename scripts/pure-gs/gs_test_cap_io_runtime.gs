@@ -19,7 +19,7 @@ effect(fs_rw, mmap)
 
 /// Cior has tok (ctx, tok, tlen) -> int.
 fn cior_has_tok(ctx:int, tok:int, tlen:int) -> int =
-  bslice_find_sub(bslice_get_u64_le(ctx, 48), bslice_get_u64_le(ctx, 96), tok, tlen, bslice_get_u64_le(ctx, 8) + 64);
+  bslice_find_sub(buf_u64(ctx, 48), buf_u64(ctx, 96), tok, tlen, buf_u64(ctx, 8) + 64);
 
 effect(fs_ro, proc, mmap)
 /// Cior set b (p, off, v) -> int.
@@ -214,8 +214,8 @@ fn main(argc_dummy:int) -> int =
   let argv = mem + 16448 in
   let envp = mem + 16576 in
   let out_b = mem + 20480 in
-  let uc = bslice_put_u64_le(ctx, 0, pool) + bslice_put_u64_le(ctx, 8, st) + bslice_put_u64_le(ctx, 16, pfd) + bslice_put_u64_le(ctx, 24, wstat) + bslice_put_u64_le(ctx, 32, argv) + bslice_put_u64_le(ctx, 40, envp) + bslice_put_u64_le(ctx, 48, out_b) + bslice_put_u64_le(ctx, 56, 65536) in
-  let ue = bslice_put_u64_le(envp, 0, pool + 13) + bslice_put_u64_le(envp, 8, 0) in
+  let uc = buf_set_u64(ctx, 0, pool) + buf_set_u64(ctx, 8, st) + buf_set_u64(ctx, 16, pfd) + buf_set_u64(ctx, 24, wstat) + buf_set_u64(ctx, 32, argv) + buf_set_u64(ctx, 40, envp) + buf_set_u64(ctx, 48, out_b) + buf_set_u64(ctx, 56, 65536) in
+  let ue = buf_set_u64(envp, 0, pool + 13) + buf_set_u64(envp, 8, 0) in
   let rc = bslice_run_sh_simple(ctx + (uc + ue) * 0, pool + 79) in
   let ok = cior_has_tok(ctx, pool + 2429, 11) in
   rc != 0 || ok < 0 ? bslice_fail_msg(pool + 2541 + (rc + ok) * 0, 1) :
