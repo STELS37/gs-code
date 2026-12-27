@@ -1327,14 +1327,7 @@ effect(mmap)
 /// Checks whether argv pointer equals "--deterministic".
 fn me_is_det(p:int) -> int =
   p == 0 ? 0 :
-  ((buf_byte(p, 0) & 255) == 45 && (buf_byte(p, 1) & 255) == 45 &&
-   (buf_byte(p, 2) & 255) == 100 && (buf_byte(p, 3) & 255) == 101 &&
-   (buf_byte(p, 4) & 255) == 116 && (buf_byte(p, 5) & 255) == 101 &&
-   (buf_byte(p, 6) & 255) == 114 && (buf_byte(p, 7) & 255) == 109 &&
-   (buf_byte(p, 8) & 255) == 105 && (buf_byte(p, 9) & 255) == 110 &&
-   (buf_byte(p, 10) & 255) == 105 && (buf_byte(p, 11) & 255) == 115 &&
-   (buf_byte(p, 12) & 255) == 116 && (buf_byte(p, 13) & 255) == 105 &&
-   (buf_byte(p, 14) & 255) == 99 && (buf_byte(p, 15) & 255) == 0) ? 1 : 0;
+  (buf_u64(p, 0) == 7886477448070835501 && buf_u64(p, 8) == 27981971567767145) ? 1 : 0;
 
 effect(mmap, write)
 /// Implements me emit ok.
