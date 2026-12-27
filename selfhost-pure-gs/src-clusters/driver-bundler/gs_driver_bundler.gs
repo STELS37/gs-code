@@ -292,7 +292,7 @@ fn emit_gs_err(m:int, code_kind:int, file:int, line:int, col:int) -> int =
 effect(mmap, openat, read, close, fstat)
 /// Reads file raw.
 fn read_file_raw(m:int, path:int, buf:int, cap:int) -> int =
-  let fd = sys_openat(-100, path, 131072, 0) in
+  let fd = sys_openat(-100, path, 655360, 0) in
   fd < 0 ? fd :
   let st = s1cd18_o_stat(m) in
   let sr = sys_fstat(fd, st) in
