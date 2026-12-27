@@ -6895,6 +6895,471 @@ effect(fs_rw) fn wgk_run_trw_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_trw_pf_exec(scrp, wgp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+
+// === Batch A: read-only O_NOFOLLOW daemon preflights (sms-delivery, sms-ingest, client-egress-broker, direct-ws) ===
+
+/// Match --sms-delivery-preflight CLI flag.
+fn wgk_is_sd_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 105 && (cli_argv_byte(idx, 10) & 255) == 118 && (cli_argv_byte(idx, 11) & 255) == 101 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 121 && (cli_argv_byte(idx, 14) & 255) == 45 && (cli_argv_byte(idx, 15) & 255) == 112 && (cli_argv_byte(idx, 16) & 255) == 114 && (cli_argv_byte(idx, 17) & 255) == 101 && (cli_argv_byte(idx, 18) & 255) == 102 && (cli_argv_byte(idx, 19) & 255) == 108 && (cli_argv_byte(idx, 20) & 255) == 105 && (cli_argv_byte(idx, 21) & 255) == 103 && (cli_argv_byte(idx, 22) & 255) == 104 && (cli_argv_byte(idx, 23) & 255) == 116 && (cli_argv_byte(idx, 24) & 255) == 0) ? 1 : 0;
+
+/// Match --sms-delivery-preflight-selftest CLI flag.
+fn wgk_is_sd_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 100 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 108 && (cli_argv_byte(idx, 9) & 255) == 105 && (cli_argv_byte(idx, 10) & 255) == 118 && (cli_argv_byte(idx, 11) & 255) == 101 && (cli_argv_byte(idx, 12) & 255) == 114 && (cli_argv_byte(idx, 13) & 255) == 121 && (cli_argv_byte(idx, 14) & 255) == 45 && (cli_argv_byte(idx, 15) & 255) == 112 && (cli_argv_byte(idx, 16) & 255) == 114 && (cli_argv_byte(idx, 17) & 255) == 101 && (cli_argv_byte(idx, 18) & 255) == 102 && (cli_argv_byte(idx, 19) & 255) == 108 && (cli_argv_byte(idx, 20) & 255) == 105 && (cli_argv_byte(idx, 21) & 255) == 103 && (cli_argv_byte(idx, 22) & 255) == 104 && (cli_argv_byte(idx, 23) & 255) == 116 && (cli_argv_byte(idx, 24) & 255) == 45 && (cli_argv_byte(idx, 25) & 255) == 115 && (cli_argv_byte(idx, 26) & 255) == 101 && (cli_argv_byte(idx, 27) & 255) == 108 && (cli_argv_byte(idx, 28) & 255) == 102 && (cli_argv_byte(idx, 29) & 255) == 116 && (cli_argv_byte(idx, 30) & 255) == 101 && (cli_argv_byte(idx, 31) & 255) == 115 && (cli_argv_byte(idx, 32) & 255) == 116 && (cli_argv_byte(idx, 33) & 255) == 0) ? 1 : 0;
+
+/// Match --sms-ingest-preflight CLI flag.
+fn wgk_is_si_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 110 && (cli_argv_byte(idx, 8) & 255) == 103 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 112 && (cli_argv_byte(idx, 14) & 255) == 114 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 102 && (cli_argv_byte(idx, 17) & 255) == 108 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 103 && (cli_argv_byte(idx, 20) & 255) == 104 && (cli_argv_byte(idx, 21) & 255) == 116 && (cli_argv_byte(idx, 22) & 255) == 0) ? 1 : 0;
+
+/// Match --sms-ingest-preflight-selftest CLI flag.
+fn wgk_is_si_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 109 && (cli_argv_byte(idx, 4) & 255) == 115 && (cli_argv_byte(idx, 5) & 255) == 45 && (cli_argv_byte(idx, 6) & 255) == 105 && (cli_argv_byte(idx, 7) & 255) == 110 && (cli_argv_byte(idx, 8) & 255) == 103 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 116 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 112 && (cli_argv_byte(idx, 14) & 255) == 114 && (cli_argv_byte(idx, 15) & 255) == 101 && (cli_argv_byte(idx, 16) & 255) == 102 && (cli_argv_byte(idx, 17) & 255) == 108 && (cli_argv_byte(idx, 18) & 255) == 105 && (cli_argv_byte(idx, 19) & 255) == 103 && (cli_argv_byte(idx, 20) & 255) == 104 && (cli_argv_byte(idx, 21) & 255) == 116 && (cli_argv_byte(idx, 22) & 255) == 45 && (cli_argv_byte(idx, 23) & 255) == 115 && (cli_argv_byte(idx, 24) & 255) == 101 && (cli_argv_byte(idx, 25) & 255) == 108 && (cli_argv_byte(idx, 26) & 255) == 102 && (cli_argv_byte(idx, 27) & 255) == 116 && (cli_argv_byte(idx, 28) & 255) == 101 && (cli_argv_byte(idx, 29) & 255) == 115 && (cli_argv_byte(idx, 30) & 255) == 116 && (cli_argv_byte(idx, 31) & 255) == 0) ? 1 : 0;
+
+/// Match --client-egress-broker-preflight CLI flag.
+fn wgk_is_ceb_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 101 && (cli_argv_byte(idx, 13) & 255) == 115 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 98 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 111 && (cli_argv_byte(idx, 19) & 255) == 107 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 114 && (cli_argv_byte(idx, 22) & 255) == 45 && (cli_argv_byte(idx, 23) & 255) == 112 && (cli_argv_byte(idx, 24) & 255) == 114 && (cli_argv_byte(idx, 25) & 255) == 101 && (cli_argv_byte(idx, 26) & 255) == 102 && (cli_argv_byte(idx, 27) & 255) == 108 && (cli_argv_byte(idx, 28) & 255) == 105 && (cli_argv_byte(idx, 29) & 255) == 103 && (cli_argv_byte(idx, 30) & 255) == 104 && (cli_argv_byte(idx, 31) & 255) == 116 && (cli_argv_byte(idx, 32) & 255) == 0) ? 1 : 0;
+
+/// Match --client-egress-broker-preflight-selftest CLI flag.
+fn wgk_is_ceb_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 101 && (cli_argv_byte(idx, 10) & 255) == 103 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 101 && (cli_argv_byte(idx, 13) & 255) == 115 && (cli_argv_byte(idx, 14) & 255) == 115 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 98 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 111 && (cli_argv_byte(idx, 19) & 255) == 107 && (cli_argv_byte(idx, 20) & 255) == 101 && (cli_argv_byte(idx, 21) & 255) == 114 && (cli_argv_byte(idx, 22) & 255) == 45 && (cli_argv_byte(idx, 23) & 255) == 112 && (cli_argv_byte(idx, 24) & 255) == 114 && (cli_argv_byte(idx, 25) & 255) == 101 && (cli_argv_byte(idx, 26) & 255) == 102 && (cli_argv_byte(idx, 27) & 255) == 108 && (cli_argv_byte(idx, 28) & 255) == 105 && (cli_argv_byte(idx, 29) & 255) == 103 && (cli_argv_byte(idx, 30) & 255) == 104 && (cli_argv_byte(idx, 31) & 255) == 116 && (cli_argv_byte(idx, 32) & 255) == 45 && (cli_argv_byte(idx, 33) & 255) == 115 && (cli_argv_byte(idx, 34) & 255) == 101 && (cli_argv_byte(idx, 35) & 255) == 108 && (cli_argv_byte(idx, 36) & 255) == 102 && (cli_argv_byte(idx, 37) & 255) == 116 && (cli_argv_byte(idx, 38) & 255) == 101 && (cli_argv_byte(idx, 39) & 255) == 115 && (cli_argv_byte(idx, 40) & 255) == 116 && (cli_argv_byte(idx, 41) & 255) == 0) ? 1 : 0;
+
+/// Match --snapshot CLI flag.
+fn wgk_is_ceb_snap_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 110 && (cli_argv_byte(idx, 4) & 255) == 97 && (cli_argv_byte(idx, 5) & 255) == 112 && (cli_argv_byte(idx, 6) & 255) == 115 && (cli_argv_byte(idx, 7) & 255) == 104 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 116 && (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
+
+/// Match --direct-ws-preflight CLI flag.
+fn wgk_is_dws_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 112 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 101 && (cli_argv_byte(idx, 15) & 255) == 102 && (cli_argv_byte(idx, 16) & 255) == 108 && (cli_argv_byte(idx, 17) & 255) == 105 && (cli_argv_byte(idx, 18) & 255) == 103 && (cli_argv_byte(idx, 19) & 255) == 104 && (cli_argv_byte(idx, 20) & 255) == 116 && (cli_argv_byte(idx, 21) & 255) == 0) ? 1 : 0;
+
+/// Match --direct-ws-preflight-selftest CLI flag.
+fn wgk_is_dws_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 100 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 119 && (cli_argv_byte(idx, 10) & 255) == 115 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 112 && (cli_argv_byte(idx, 13) & 255) == 114 && (cli_argv_byte(idx, 14) & 255) == 101 && (cli_argv_byte(idx, 15) & 255) == 102 && (cli_argv_byte(idx, 16) & 255) == 108 && (cli_argv_byte(idx, 17) & 255) == 105 && (cli_argv_byte(idx, 18) & 255) == 103 && (cli_argv_byte(idx, 19) & 255) == 104 && (cli_argv_byte(idx, 20) & 255) == 116 && (cli_argv_byte(idx, 21) & 255) == 45 && (cli_argv_byte(idx, 22) & 255) == 115 && (cli_argv_byte(idx, 23) & 255) == 101 && (cli_argv_byte(idx, 24) & 255) == 108 && (cli_argv_byte(idx, 25) & 255) == 102 && (cli_argv_byte(idx, 26) & 255) == 116 && (cli_argv_byte(idx, 27) & 255) == 101 && (cli_argv_byte(idx, 28) & 255) == 115 && (cli_argv_byte(idx, 29) & 255) == 116 && (cli_argv_byte(idx, 30) & 255) == 0) ? 1 : 0;
+
+/// Match --render CLI flag.
+fn wgk_is_dws_ren_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 114 && (cli_argv_byte(idx, 3) & 255) == 101 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 100 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 114 && (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
+
+/// Match --policy CLI flag.
+fn wgk_is_dws_pol_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 112 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 108 && (cli_argv_byte(idx, 5) & 255) == 105 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 121 && (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
+
+/// Match --bin CLI flag.
+fn wgk_is_dws_bin_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 98 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 110 && (cli_argv_byte(idx, 5) & 255) == 0) ? 1 : 0;
+
+/// Write default /opt/global-system-sms-delivery/delivery.py path.
+effect(fs_rw) fn wgk_wr_sd_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8028905689209401135) +
+  buf_set_u64(p, 8, 8391184066311643490) +
+  buf_set_u64(p, 16, 7218552691665759589) +
+  buf_set_u64(p, 24, 3420891172068486245) +
+  buf_set_u64(p, 32, 8751168585183552868) +
+  wgk_sb(p, 40, 46) +
+  wgk_sb(p, 41, 112) +
+  wgk_sb(p, 42, 121) +
+  wgk_sb(p, 43, 0) in
+  43 + (_w & 0);
+
+/// Write default /opt/global-system-sms-delivery path.
+effect(fs_rw) fn wgk_wr_sd_dir(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8028905689209401135) +
+  buf_set_u64(p, 8, 8391184066311643490) +
+  buf_set_u64(p, 16, 7218552691665759589) +
+  buf_set_u64(p, 24, 34184252285873253) in
+  31 + (_w & 0);
+
+/// Write default /opt/global-system-sms/ingest.py path.
+effect(fs_rw) fn wgk_wr_si_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8028905689209401135) +
+  buf_set_u64(p, 8, 8391184066311643490) +
+  buf_set_u64(p, 16, 7579403611808820581) +
+  buf_set_u64(p, 24, 8750545153667983214) +
+  wgk_sb(p, 32, 0) in
+  32 + (_w & 0);
+
+/// Write default /opt/global-system-sms path.
+effect(fs_rw) fn wgk_wr_si_dir(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8028905689209401135) +
+  buf_set_u64(p, 8, 8391184066311643490) +
+  wgk_sb(p, 16, 101) +
+  wgk_sb(p, 17, 109) +
+  wgk_sb(p, 18, 45) +
+  wgk_sb(p, 19, 115) +
+  wgk_sb(p, 20, 109) +
+  wgk_sb(p, 21, 115) +
+  wgk_sb(p, 22, 0) in
+  22 + (_w & 0);
+
+/// Write default /usr/local/libexec/myvpn-client-egress-broker path.
+effect(fs_rw) fn wgk_wr_ceb_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7165064483209180463) +
+  buf_set_u64(p, 8, 8675448462125263969) +
+  buf_set_u64(p, 16, 7957990805458608997) +
+  buf_set_u64(p, 24, 3275364210844656429) +
+  buf_set_u64(p, 32, 7074437529129346917) +
+  wgk_sb(p, 40, 114) +
+  wgk_sb(p, 41, 111) +
+  wgk_sb(p, 42, 107) +
+  wgk_sb(p, 43, 101) +
+  wgk_sb(p, 44, 114) +
+  wgk_sb(p, 45, 0) in
+  45 + (_w & 0);
+
+/// Write default /var/lib/myvpn-fleet/snapshot.json path.
+effect(fs_rw) fn wgk_wr_ceb_snap(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7091318039309809199) +
+  buf_set_u64(p, 8, 7362662395123690799) +
+  buf_set_u64(p, 16, 7020675516770641260) +
+  buf_set_u64(p, 24, 8316510739513242480) +
+  wgk_sb(p, 32, 111) +
+  wgk_sb(p, 33, 110) +
+  wgk_sb(p, 34, 0) in
+  34 + (_w & 0);
+
+/// Write default /run/myvpn-client-egress path.
+effect(fs_rw) fn wgk_wr_ceb_run(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8536974619141567023) +
+  buf_set_u64(p, 8, 7954880231061155440) +
+  buf_set_u64(p, 16, 8319104478718799220) +
+  wgk_sb(p, 24, 0) in
+  24 + (_w & 0);
+
+/// Write default /usr/local/libexec/myvpn-direct-ws-render path.
+effect(fs_rw) fn wgk_wr_dws_ren(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7165064483209180463) +
+  buf_set_u64(p, 8, 8675448462125263969) +
+  buf_set_u64(p, 16, 7957990805458608997) +
+  buf_set_u64(p, 24, 3275352116367549485) +
+  buf_set_u64(p, 32, 7306085877488120695) +
+  wgk_sb(p, 40, 114) +
+  wgk_sb(p, 41, 0) in
+  41 + (_w & 0);
+
+/// Write default /a0/usr/projects/vpn/servers/de/cfvpn/native_egress_policy.py path.
+effect(fs_rw) fn wgk_wr_dws_pol(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 3418922014267695407) +
+  buf_set_u64(p, 8, 8319383698888684144) +
+  buf_set_u64(p, 16, 8243121340525082159) +
+  buf_set_u64(p, 24, 3415246047393506678) +
+  buf_set_u64(p, 32, 7020601020496897635) +
+  buf_set_u64(p, 40, 8243669103323539828) +
+  buf_set_u64(p, 48, 7596569199895606117) +
+  wgk_sb(p, 56, 99) +
+  wgk_sb(p, 57, 121) +
+  wgk_sb(p, 58, 46) +
+  wgk_sb(p, 59, 112) +
+  wgk_sb(p, 60, 121) +
+  wgk_sb(p, 61, 0) in
+  61 + (_w & 0);
+
+/// Write default /usr/local/bin/sing-box path.
+effect(fs_rw) fn wgk_wr_dws_bin(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7165064483209180463) +
+  buf_set_u64(p, 8, 8299974037165010017) +
+  buf_set_u64(p, 16, 33899464664510057) in
+  23 + (_w & 0);
+
+/// Execute read-only O_NOFOLLOW preflight checks for de2 global-system-sms-delivery (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_sd_pf_exec(scrp: int, dirp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"sms_delivery_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(dirp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"sms_delivery_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 116) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      let o = sys_write(1, "{\"mode\":\"sms_delivery_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 116) in
+      sys_exit(0 + (o & 0))
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --sms-delivery-preflight.
+effect(fs_rw) fn wgk_run_sd_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_sd_scr(p) in
+  let ok0 = (n0 == 43 && wgk_ub(p, 0) == 47 && wgk_ub(p, 43) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_sd_dir(p) in
+  let ok1 = (n1 == 31 && wgk_ub(p, 0) == 47 && wgk_ub(p, 31) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok2 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok3 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok4 = (wgk_pf_check_ro_nofollow(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let ok5 = (wgk_mm_check_dir(p) == 2) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_SMS_DELIVERY_PREFLIGHT_SELFTEST=PASS 6/6\n", 44) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_SMS_DELIVERY_PREFLIGHT_SELFTEST=FAIL\n", 40) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --sms-delivery-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_sd_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_sd_scr(scrp) in
+  let _d1 = wgk_wr_sd_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(dirp, st, i + 1) in
+          (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : wgk_s32(st, 156, 1)
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_sd_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for ru1 global-system-sms (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_si_pf_exec(scrp: int, dirp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"sms_ingest_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 112) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(dirp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"sms_ingest_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      let o = sys_write(1, "{\"mode\":\"sms_ingest_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 114) in
+      sys_exit(0 + (o & 0))
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --sms-ingest-preflight.
+effect(fs_rw) fn wgk_run_si_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_si_scr(p) in
+  let ok0 = (n0 == 32 && wgk_ub(p, 0) == 47 && wgk_ub(p, 32) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_si_dir(p) in
+  let ok1 = (n1 == 22 && wgk_ub(p, 0) == 47 && wgk_ub(p, 22) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok2 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok3 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok4 = (wgk_pf_check_ro_nofollow(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let ok5 = (wgk_mm_check_dir(p) == 2) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_SMS_INGEST_PREFLIGHT_SELFTEST=PASS 6/6\n", 42) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_SMS_INGEST_PREFLIGHT_SELFTEST=FAIL\n", 38) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --sms-ingest-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_si_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_si_scr(scrp) in
+  let _d1 = wgk_wr_si_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(dirp, st, i + 1) in
+          (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : wgk_s32(st, 156, 1)
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_si_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for de2 myvpn-client-egress-broker (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_ceb_pf_exec(scrp: int, snapp: int, runp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 122) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_pf_check_ro_nofollow(snapp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight\",\"status\":\"error\",\"reason\":\"snapshot_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_mm_check_dir(runp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"client_egress_broker_preflight\",\"status\":\"error\",\"reason\":\"run_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 123) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"client_egress_broker_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 124) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --client-egress-broker-preflight.
+effect(fs_rw) fn wgk_run_ceb_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_ceb_scr(p) in
+  let ok0 = (n0 == 45 && wgk_ub(p, 0) == 47 && wgk_ub(p, 45) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_ceb_snap(p) in
+  let ok1 = (n1 == 34 && wgk_ub(p, 0) == 47 && wgk_ub(p, 34) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_ceb_run(p) in
+  let ok2 = (n2 == 24 && wgk_ub(p, 0) == 47 && wgk_ub(p, 24) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_CLIENT_EGRESS_BROKER_PREFLIGHT_SELFTEST=PASS 6/6\n", 52) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_CLIENT_EGRESS_BROKER_PREFLIGHT_SELFTEST=FAIL\n", 48) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --client-egress-broker-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_ceb_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let snapp = b + 512 in
+  let runp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_ceb_scr(scrp) in
+  let _d1 = wgk_wr_ceb_snap(snapp) in
+  let _d2 = wgk_wr_ceb_run(runp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_ceb_snap_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(snapp, st, i + 1) in
+          (cp > 0 && wgk_ub(snapp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_pf_run_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(runp, st, i + 1) in
+            (cp > 0 && wgk_ub(runp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_ceb_pf_exec(scrp, snapp, runp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for de2 myvpn-direct-ws (0 bytes read, 0 writes, omits 600 config).
+effect(fs_rw) fn wgk_dws_pf_exec(renp: int, polp: int, binp: int) -> int =
+  (wgk_pf_check_ro_nofollow(renp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"direct_ws_preflight\",\"status\":\"error\",\"reason\":\"render_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 111) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_pf_check_ro_nofollow(polp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"direct_ws_preflight\",\"status\":\"error\",\"reason\":\"policy_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 111) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_pf_check_ro_nofollow(binp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"direct_ws_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 108) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"direct_ws_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 113) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --direct-ws-preflight.
+effect(fs_rw) fn wgk_run_dws_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_dws_ren(p) in
+  let ok0 = (n0 == 41 && wgk_ub(p, 0) == 47 && wgk_ub(p, 41) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_dws_pol(p) in
+  let ok1 = (n1 == 61 && wgk_ub(p, 0) == 47 && wgk_ub(p, 61) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_dws_bin(p) in
+  let ok2 = (n2 == 23 && wgk_ub(p, 0) == 47 && wgk_ub(p, 23) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_DIRECT_WS_PREFLIGHT_SELFTEST=PASS 6/6\n", 41) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_DIRECT_WS_PREFLIGHT_SELFTEST=FAIL\n", 37) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --direct-ws-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_dws_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let renp = b in
+  let polp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_dws_ren(renp) in
+  let _d1 = wgk_wr_dws_pol(polp) in
+  let _d2 = wgk_wr_dws_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_dws_ren_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(renp, st, i + 1) in
+        (cp > 0 && wgk_ub(renp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dws_pol_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(polp, st, i + 1) in
+          (cp > 0 && wgk_ub(polp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_dws_bin_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(binp, st, i + 1) in
+            (cp > 0 && wgk_ub(binp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_dws_pf_exec(renp, polp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
@@ -6973,4 +7438,12 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_fi1_pf(1) == 1) ? wgk_run_fi1_pf(ac) :
   (ac == 2 && wgk_is_trw_pf_st(1) == 1) ? wgk_run_trw_pf_st() :
   (ac >= 2 && wgk_is_trw_pf(1) == 1) ? wgk_run_trw_pf(ac) :
+  (ac == 2 && wgk_is_sd_pf_st(1) == 1) ? wgk_run_sd_pf_st() :
+  (ac >= 2 && wgk_is_sd_pf(1) == 1) ? wgk_run_sd_pf(ac) :
+  (ac == 2 && wgk_is_si_pf_st(1) == 1) ? wgk_run_si_pf_st() :
+  (ac >= 2 && wgk_is_si_pf(1) == 1) ? wgk_run_si_pf(ac) :
+  (ac == 2 && wgk_is_ceb_pf_st(1) == 1) ? wgk_run_ceb_pf_st() :
+  (ac >= 2 && wgk_is_ceb_pf(1) == 1) ? wgk_run_ceb_pf(ac) :
+  (ac == 2 && wgk_is_dws_pf_st(1) == 1) ? wgk_run_dws_pf_st() :
+  (ac >= 2 && wgk_is_dws_pf(1) == 1) ? wgk_run_dws_pf(ac) :
   wgk_emit_invalid();
