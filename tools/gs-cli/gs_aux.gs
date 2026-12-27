@@ -382,7 +382,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_chec
   ) : (
     let sub = cli_argv_ptr(base) in
     (gax_ga_is_help_flag(sub) == 1 || gax_ga_is_h_flag(sub) == 1 || gax_ga_is_help_word(sub) == 1) ? (
-      let _w = sys_write(1, "Usage: scripts/gs check [--list-canon|--router-selftest|--route <subcmd>|canon ...|verify ...|lint ...]\n", 104) in
+      let _w = sys_write(1, "Usage: gs check [--list-canon|--router-selftest|--route <subcmd>|canon ...|verify ...|lint ...]\n", 96) in
       sys_exit(0 + (_w & 0))
     ) :
     gax_ga_is_list_canon(sub) == 1 ? (
@@ -1491,7 +1491,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn gax_
   ) : (
     let cmd = cli_argv_ptr(base) in let abase = base + 1 in
     (argc > abase && gax_ga_is_help_skip(cmd) == 0 && gax_ga_is_help_flag(cli_argv_ptr(abase)) == 1) ? (
-      let _w = sys_write(1, "Usage: scripts/gs ", 18) + sys_write(1, cmd, ga_strlen(mem + 64, cmd)) + sys_write(1, " [options]\n", 11) in
+      let _w = sys_write(1, "Usage: gs ", 10) + sys_write(1, cmd, ga_strlen(mem + 64, cmd)) + sys_write(1, " [options]\n", 11) in
       sys_exit(0 + (_w & 0))
     ) :
     gax_ga_is_help_cmd(cmd) == 1 ? (

@@ -54,7 +54,7 @@ effect(io) fn gm_o_1() -> int = sys_write(1, "1", 1);
 /// Write evolve verify-receipts failure prefix to stderr.
 effect(io) fn gm_e_evfail_vr() -> int = sys_write(2, "GS_EVOLVE=FAIL stage=verify-receipts reason=SEED_UNSUPPORTED_OR_FAILED\n", 71);
 /// Write usage error for gs build to stderr.
-effect(io) fn gm_e_usage_build() -> int = sys_write(2, "Usage: scripts/gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]\n", 79);
+effect(io) fn gm_e_usage_build() -> int = sys_write(2, "Usage: gs build [--incremental] <entry.gs> [-o] <output.elf> [opts...]\n", 71);
 /// Write usage error for gs test/run to stderr.
 effect(io) fn gm_e_usage_tr() -> int = sys_write(2, "usage: --selftest | matrix | route <target> <caps>\n", 51);
 /// Write non-OK status line to stdout.
@@ -921,7 +921,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     sys_exit(2 + ((_w1 + _w2) & 0))
   ) :
   tidx >= argc ? (
-    let _wu = sys_write(2, "usage: scripts/gs run-sandboxed [--sha256 <64-lower-hex>] [--mask <effect_mask>] [--strict-dir] [--allow-nested-seccomp] <zero-libc-elf64> [args...]\n", 149) in
+    let _wu = sys_write(2, "usage: gs run-sandboxed [--sha256 <64-lower-hex>] [--mask <effect_mask>] [--strict-dir] [--allow-nested-seccomp] <zero-libc-elf64> [args...]\n", 141) in
     sys_exit(2 + (_wu & 0))
   ) : (
     let target = gm_arg(mem, tidx) in
@@ -1727,7 +1727,7 @@ effect(mmap) fn gm_p5_w_toa_elf(d:int) -> int =
   (50 + gm_w4(d, 7161113929356619311, 8372037094418113896, 7381223259215523429, 7526769938316551526)) + (gm_w3(d + 32, 8026363936153105007, 7290892816944886894, 26220) & 0);
 /// Write pure-GS kit-test template scaffold into buffer.
 effect(write) fn gm_new_w_kit_test(fd:int, dx:int, dx_len:int) -> int =
-  let _p0a = sys_write(fd, "// Pure-GS std/kit test (run: sh scripts/gs test ", 49) in
+  let _p0a = sys_write(fd, "// Pure-GS std/kit test (run: gs test ", 38) in
   let _p0b = sys_write(fd, dx, dx_len) in
   let _p0c = sys_write(fd, ")\n", 2) in
   let _p1 = sys_write(fd, "import std/kit\n", 15) in
@@ -1748,7 +1748,7 @@ effect(write) fn gm_new_w_kit_test(fd:int, dx:int, dx_len:int) -> int =
   16 + ((_p0a + _p0b + _p0c + _p1 + _p2 + _p3 + _p4 + _p5 + _p6 + _p7 + _p8 + _p9 + _p10 + _p11 + _p12 + _p13 + _p14 + _p15) & 0);
 /// Write pure-GS kit-script template scaffold into buffer.
 effect(write) fn gm_new_w_kit_script(fd:int, dx:int, dx_len:int) -> int =
-  let _p0a = sys_write(fd, "// Pure-GS std/kit CLI script (run: sh scripts/gs run ", 54) in
+  let _p0a = sys_write(fd, "// Pure-GS std/kit CLI script (run: gs run ", 43) in
   let _p0b = sys_write(fd, dx, dx_len) in
   let _p0c = sys_write(fd, ")\n", 2) in
   let _p1 = sys_write(fd, "import std/kit\n", 15) in
@@ -1764,7 +1764,7 @@ effect(write) fn gm_new_w_kit_script(fd:int, dx:int, dx_len:int) -> int =
 /// Write pure-GS test template scaffold into buffer.
 effect(write) fn gm_new_w_test(fd:int, dx:int, dx_len:int) -> int =
   let _p0 = sys_write(fd, "// Pure-GS test skeleton (gs-seed compatible, zero-libc)\n", 57) in
-  let _p1a = sys_write(fd, "// Run: sh scripts/gs test ", 27) in
+  let _p1a = sys_write(fd, "// Run: gs test ", 16) in
   let _p1b = sys_write(fd, dx, dx_len) in
   let _p1c = sys_write(fd, "\n", 1) in
   let _p2 = sys_write(fd, "\n", 1) in
@@ -1786,7 +1786,7 @@ effect(write) fn gm_new_w_test(fd:int, dx:int, dx_len:int) -> int =
 effect(write) fn gm_new_w_tool(fd:int, dx:int, dx_len:int) -> int =
   let _p0 = sys_write(fd, "// Pure-GS CLI tool skeleton (gs-seed CLI auto-detect, zero-libc)\n", 66) in
   let _p1 = sys_write(fd, "// Effects: fs_ro (use effect(fs_ro|fs_rw|proc), not effect(io))\n", 65) in
-  let _p2a = sys_write(fd, "// Run: sh scripts/gs run ", 26) in
+  let _p2a = sys_write(fd, "// Run: gs run ", 15) in
   let _p2b = sys_write(fd, dx, dx_len) in
   let _p2c = sys_write(fd, " [args...]\n", 11) in
   let _p3 = sys_write(fd, "\n", 1) in
@@ -1800,7 +1800,7 @@ effect(write) fn gm_new_w_tool(fd:int, dx:int, dx_len:int) -> int =
 /// Write pure-GS script template scaffold into buffer.
 effect(write) fn gm_new_w_script(fd:int, dx:int, dx_len:int) -> int =
   let _p0 = sys_write(fd, "// Pure-GS script skeleton (gs-seed compatible, zero-libc)\n", 59) in
-  let _p1a = sys_write(fd, "// Run: sh scripts/gs run ", 26) in
+  let _p1a = sys_write(fd, "// Run: gs run ", 15) in
   let _p1b = sys_write(fd, dx, dx_len) in
   let _p1c = sys_write(fd, "\n", 1) in
   let _p2 = sys_write(fd, "\n", 1) in
@@ -1818,10 +1818,10 @@ effect(write) fn gm_new_w_script(fd:int, dx:int, dx_len:int) -> int =
 
 /// Execute gs new subcommand to generate starter .gs scaffold.
 effect(mmap, fs_rw, read, write, close, mkdirat, exit_group) fn gm_do_new(mem:int, argc:int) -> int =
-  let u_msg = "Usage: scripts/gs new <test|script|kit-test|kit-script|tool> <name>\n" in
+  let u_msg = "Usage: gs new <test|script|kit-test|kit-script|tool> <name>\n" in
   let has_root = (argc >= 4 && gm_ev_is_root(gm_arg(mem, 2)) == 1) ? 1 : 0 in
   let nbase = has_root == 1 ? 4 : 2 in
-  argc <= nbase ? (let _w = sys_write(2, u_msg, 68) in sys_exit(2 + (_w & 0))) : (
+  argc <= nbase ? (let _w = sys_write(2, u_msg, 60) in sys_exit(2 + (_w & 0))) : (
     let k_ptr = gm_arg(mem, nbase) in
     (gm_p5_is_h(k_ptr) == 1 || gm_p5c_is_help_flag(k_ptr) == 1) ? (
       let _w = sys_write(1, u_msg, 68) in sys_exit(_w >= 0 ? 0 : 1)
@@ -2759,7 +2759,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
     let a0 = gm_arg(mem, base) in
     gm_p5b_is_inc(a0) == 1 ? (
       argc < base + 3 ? (
-        let _w = sys_write(2, "Usage: scripts/gs build --incremental <entry.gs> <output.elf> [opts...]\n", 72) in
+        let _w = sys_write(2, "Usage: gs build --incremental <entry.gs> <output.elf> [opts...]\n", 64) in
         sys_exit(2 + (_w & 0))
       ) : (
         let raw_e = gm_arg(mem, base + 1) in
@@ -2786,7 +2786,7 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
       ) : (
         let is_o = gm_p5b_is_dash_o(gm_arg(mem, base + 1)) == 1 ? 1 : 0 in
         (is_o == 1 && _rem < 3) ? (
-          let _w = sys_write(2, "Usage: scripts/gs build <entry.gs> -o <output.elf> [opts...]\n", 61) in
+          let _w = sys_write(2, "Usage: gs build <entry.gs> -o <output.elf> [opts...]\n", 53) in
           sys_exit(2 + (_w & 0))
         ) : (
           let raw_entry = gm_arg(mem, base) in
@@ -2900,14 +2900,14 @@ effect(mmap, fs_rw, proc, read, write, close, fork, dup2, execve, wait4, exit_gr
     let a0 = gm_arg(mem, base) in
     gm_p5b_is_static(a0) == 1 ? (
       argc <= base + 1 ? (
-        let _w = sys_write(2, "usage: scripts/gs verify --static <file1.gs> [file2.gs ...]\n", 60) in
+        let _w = sys_write(2, "usage: gs verify --static <file1.gs> [file2.gs ...]\n", 52) in
         sys_exit(2 + (_w & 0))
       ) : (
         gu_fail_unknown()
       )
     ) : gm_p5b_is_twophase(a0) == 1 ? (
       argc <= base + 1 ? (
-        let _w = sys_write(2, "usage: scripts/gs verify --two-phase <file1.gs> [file2.gs ...]\n", 63) in
+        let _w = sys_write(2, "usage: gs verify --two-phase <file1.gs> [file2.gs ...]\n", 55) in
         sys_exit(2 + (_w & 0))
       ) : (
         let ctx = mem + 8192 in
@@ -3094,7 +3094,7 @@ effect(mmap, fs_rw, read, write, close, fstat, pipe2, fork, dup2, execve, wait4,
   ) : (
     let a0 = gm_arg(mem, base) in
     (gm_p5c_is_help_flag(a0) == 1 || gm_eq2_h(a0) == 1 || gm_p5c_is_help_word(a0) == 1) ? (
-      let _w = sys_write(1, "Usage: scripts/gs mcp [--selftest|--help]\n", 42) in
+      let _w = sys_write(1, "Usage: gs mcp [--selftest|--help]\n", 34) in
       sys_exit(0 + (_w & 0))
     ) :
     gm_p5c_is_selftest(a0) == 1 ? gm_p5c_mcp_selftest(mem, bin) : (
@@ -3263,8 +3263,8 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gm_p5c_do_compile(mem:int, arg
 
 /// Print top-level gs CLI usage summary to stdout.
 fn gm_print_help() -> int =
-  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | build | run | test | check | verify | land | query | patch | graph | replay | help\n" in
-  let w = sys_write(1, msg, 206) in
+  let msg = "gs (pure-GS zero-libc multicall CLI)\nUsage: gs <cmd> [args...]\nCommands: brief <sym|file> | status [sock] [key] | doctor | new | build | run | run-sandboxed | test | check | verify | land | query | patch | graph | replay | help\n" in
+  let w = sys_write(1, msg, 228) in
   sys_exit(w >= 0 ? 0 : 1);
 
 /// Emit fail-closed error for unknown unified command.
@@ -3571,7 +3571,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, exit_group) fn ga_do_chec
   ) : (
     let sub = cli_argv_ptr(base) in
     (gm_p5c_is_help_flag(sub) == 1 || gm_p5_is_h(sub) == 1 || gm_p5c_is_help_word(sub) == 1) ? (
-      let _w = sys_write(1, "Usage: scripts/gs check [--list-canon|--router-selftest|--route <subcmd>|canon ...|verify ...|lint ...]\n", 104) in
+      let _w = sys_write(1, "Usage: gs check [--list-canon|--router-selftest|--route <subcmd>|canon ...|verify ...|lint ...]\n", 96) in
       sys_exit(0 + (_w & 0))
     ) :
     ga_is_list_canon(sub) == 1 ? (
@@ -4808,7 +4808,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn ga_d
     let root_ptr = has_sub_root == 1 ? cli_argv_ptr(abase0 + 1) : root_ptr in
     let abase = has_sub_root == 1 ? (abase0 + 2) : abase0 in
     (argc > abase && ga_is_help_skip(cmd) == 0 && gm_p5c_is_help_flag(cli_argv_ptr(abase)) == 1) ? (
-      let _w = sys_write(1, "Usage: scripts/gs ", 18) + gm_o_cstr(cmd) + sys_write(1, " [options]\n", 11) in
+      let _w = sys_write(1, "Usage: gs ", 10) + gm_o_cstr(cmd) + sys_write(1, " [options]\n", 11) in
       sys_exit(0 + (_w & 0))
     ) :
     ga_is_help_cmd(cmd) == 1 ? (
