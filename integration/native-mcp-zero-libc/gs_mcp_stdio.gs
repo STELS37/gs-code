@@ -453,19 +453,19 @@ fn cn_40(b:int) -> int = buf_set_u64(b, 394176, 2477381552340947828)+buf_set_u64
 /// Initializes pool bytes at b+394200 (20 B): "\",\"properties\":{}}}".
 fn cn_41(b:int) -> int = buf_set_u64(b, 394200, 7309464732520557602) + buf_set_u64(b, 394208, 8879447494332347506) + buf_set_u64(b, 394212, 35322349980623475);
 /// Initializes pool bytes at b+394220 (6 B): "build".
-fn cn_42(b:int) -> int = buf_set_byte(b, 394220, 98) + buf_set_byte(b, 394221, 117) + buf_set_byte(b, 394222, 105) + buf_set_byte(b, 394223, 108) + buf_set_byte(b, 394224, 100) + buf_set_byte(b, 394225, 0);
+fn cn_42(b:int) -> int = buf_set_u64(b, 394220, 431315580258);
 /// Initializes pool bytes at b+394226 (4 B): "run".
-fn cn_43(b:int) -> int = buf_set_byte(b, 394226, 114) + buf_set_byte(b, 394227, 117) + buf_set_byte(b, 394228, 110) + buf_set_byte(b, 394229, 0);
+fn cn_43(b:int) -> int = buf_set_u64(b, 394226, 7239026);
 /// Initializes pool bytes at b+394230 (5 B): "test".
-fn cn_44(b:int) -> int = buf_set_byte(b, 394230, 116) + buf_set_byte(b, 394231, 101) + buf_set_byte(b, 394232, 115) + buf_set_byte(b, 394233, 116) + buf_set_byte(b, 394234, 0);
+fn cn_44(b:int) -> int = buf_set_u64(b, 394230, 1953719668);
 /// Initializes pool bytes at b+394235 (6 B): "check".
-fn cn_45(b:int) -> int = buf_set_byte(b, 394235, 99) + buf_set_byte(b, 394236, 104) + buf_set_byte(b, 394237, 101) + buf_set_byte(b, 394238, 99) + buf_set_byte(b, 394239, 107) + buf_set_byte(b, 394240, 0);
+fn cn_45(b:int) -> int = buf_set_u64(b, 394235, 461229090915);
 /// Initializes pool bytes at b+394241 (5 B): "land".
-fn cn_46(b:int) -> int = buf_set_byte(b, 394241, 108) + buf_set_byte(b, 394242, 97) + buf_set_byte(b, 394243, 110) + buf_set_byte(b, 394244, 100) + buf_set_byte(b, 394245, 0);
+fn cn_46(b:int) -> int = buf_set_u64(b, 394241, 1684955500);
 /// Initializes pool bytes at b+394246 (6 B): "query".
-fn cn_47(b:int) -> int = buf_set_byte(b, 394246, 113) + buf_set_byte(b, 394247, 117) + buf_set_byte(b, 394248, 101) + buf_set_byte(b, 394249, 114) + buf_set_byte(b, 394250, 121) + buf_set_byte(b, 394251, 0);
+fn cn_47(b:int) -> int = buf_set_u64(b, 394246, 521610294641);
 /// Initializes pool bytes at b+394252 (7 B): "doctor".
-fn cn_48(b:int) -> int = buf_set_byte(b, 394252, 100) + buf_set_byte(b, 394253, 111) + buf_set_byte(b, 394254, 99) + buf_set_byte(b, 394255, 116) + buf_set_byte(b, 394256, 111) + buf_set_byte(b, 394257, 114) + buf_set_byte(b, 394258, 0);
+fn cn_48(b:int) -> int = buf_set_u64(b, 394252, 125823019609956);
 /// Initializes pool bytes at b+394259 (24 B): "GS_MCP_CHECK=OK canon=8 ".
 fn cn_49(b:int) -> int = buf_set_u64(b, 394259, 4854687173319807815)+buf_set_u64(b, 394267, 2327040757141292360)+buf_set_u64(b, 394275, 2321673152434692451);
 /// Initializes pool bytes at b+394283 (24 B): "router=gs_cli_router zer".
@@ -493,7 +493,7 @@ fn imp_0(b:int) -> int = buf_set_u64(b, 395264, 7521962881231054638)+buf_set_u64
 /// Initializes pool bytes at b+395288 (8 B): "act.elf".
 fn imp_1(b:int) -> int = buf_set_u64(b, 395288, 28829629451363169);
 /// Initializes pool bytes at b+395296 (7 B): "--json".
-fn imp_2(b:int) -> int = buf_set_byte(b, 395296, 45) + buf_set_byte(b, 395297, 45) + buf_set_byte(b, 395298, 106) + buf_set_byte(b, 395299, 115) + buf_set_byte(b, 395300, 111) + buf_set_byte(b, 395301, 110) + buf_set_byte(b, 395302, 0);
+fn imp_2(b:int) -> int = buf_set_u64(b, 395296, 121424956763437);
 /// Initializes pool bytes at b+395303 (24 B): "gs_sym_impact.elf not bu".
 fn imp_3(b:int) -> int = buf_set_u64(b, 395303, 7592907865164051303)+buf_set_u64(b, 395311, 7810700206162407533)+buf_set_u64(b, 395319, 8458358734612996198);
 /// Initializes pool bytes at b+395327 (24 B): "ilt (run scripts/gs quer".
@@ -549,7 +549,7 @@ fn nsh_20(b:int) -> int = (buf_set_u64(b, 396000, 3205756337387041396) & 0) + (b
 /// Initializes pool bytes at b+396024 (24 B): "\"string\"}},\"required\":[\"".
 fn nsh_21(b:int) -> int = (buf_set_u64(b, 396024, 2479071519061603106) & 0) + (buf_set_u64(b, 396032, 8462656715679890813) & 0) + (buf_set_u64(b, 396040, 2475636339557888617) & 0);
 /// Initializes pool bytes at b+396048 (11 B): "symbol\"]}}".
-fn nsh_22(b:int) -> int = (buf_set_u64(b, 396048, 6711045620383971699) & 0) + buf_set_byte(b, 396056, 125) + buf_set_byte(b, 396057, 125) + buf_set_byte(b, 396058, 0);
+fn nsh_22(b:int) -> int = (buf_set_u64(b, 396048, 6711045620383971699) & 0) + buf_set_u64(b, 396056, 32125);
 /// Initializes no-shell direct-exec string pool in arena buffer b.
 fn init_nosh_pool(b:int) -> int = nsh_0(b) + nsh_1(b) + nsh_2(b) + nsh_3(b) + nsh_4(b) + nsh_5(b) + nsh_6(b) + nsh_7(b) + nsh_8(b) + nsh_9(b) + nsh_10(b) + nsh_11(b) + nsh_12(b) + nsh_13(b) + nsh_14(b) + nsh_15(b) + nsh_16(b) + nsh_17(b) + nsh_18(b) + nsh_19(b) + nsh_20(b) + nsh_21(b) + nsh_22(b);
 /// Initializes canonical command and tool-schema string pool in arena buffer b.
@@ -557,15 +557,15 @@ fn init_canon_pool(b:int) -> int = cng_0(b) + cng_1(b) + cng_2(b) + cng_3(b);
 /// Initializes pool bytes at b+396100 (30 B): ".gs-cache/cas/gs_spec_gen.elf".
 fn spg_0(b:int) -> int = buf_set_u64(b, 396100, 7521962881231054638) + buf_set_u64(b, 396108, 8315667409564544869) + buf_set_u64(b, 396116, 7306913800940188511) + buf_set_u64(b, 396122, 28829629450970471);
 /// Initializes pool bytes at b+396130 (7 B): "--json".
-fn spg_1(b:int) -> int = buf_set_byte(b, 396130, 45) + buf_set_byte(b, 396131, 45) + buf_set_byte(b, 396132, 106) + buf_set_byte(b, 396133, 115) + buf_set_byte(b, 396134, 111) + buf_set_byte(b, 396135, 110) + buf_set_byte(b, 396136, 0);
+fn spg_1(b:int) -> int = buf_set_u64(b, 396130, 121424956763437);
 /// Initializes pool bytes at b+396137 (8 B): "--check".
 fn spg_2(b:int) -> int = buf_set_u64(b, 396137, 30227109702217005);
 /// Initializes pool bytes at b+396145 (7 B): "format".
-fn spg_3(b:int) -> int = buf_set_byte(b, 396145, 102) + buf_set_byte(b, 396146, 111) + buf_set_byte(b, 396147, 114) + buf_set_byte(b, 396148, 109) + buf_set_byte(b, 396149, 97) + buf_set_byte(b, 396150, 116) + buf_set_byte(b, 396151, 0);
+fn spg_3(b:int) -> int = buf_set_u64(b, 396145, 127961796865894);
 /// Initializes pool bytes at b+396152 (5 B): "json".
-fn spg_4(b:int) -> int = buf_set_byte(b, 396152, 106) + buf_set_byte(b, 396153, 115) + buf_set_byte(b, 396154, 111) + buf_set_byte(b, 396155, 110) + buf_set_byte(b, 396156, 0);
+fn spg_4(b:int) -> int = buf_set_u64(b, 396152, 1852797802);
 /// Initializes pool bytes at b+396157 (6 B): "check".
-fn spg_5(b:int) -> int = buf_set_byte(b, 396157, 99) + buf_set_byte(b, 396158, 104) + buf_set_byte(b, 396159, 101) + buf_set_byte(b, 396160, 99) + buf_set_byte(b, 396161, 107) + buf_set_byte(b, 396162, 0);
+fn spg_5(b:int) -> int = buf_set_u64(b, 396157, 461229090915);
 /// Initializes pool bytes at b+396163 (8 B): "gs_spec".
 fn spg_6(b:int) -> int = buf_set_u64(b, 396163, 27977556340732775);
 /// Initializes pool bytes at b+396171 (52 B): "E_SPEC_MISSING: build .gs-cache/cas/gs_spec_gen.elf".
@@ -1188,7 +1188,7 @@ effect(openat, read, write, close, proc, exit_group) fn run_spec_direct(b:int, a
 /// Initializes pool bytes at b+396420 (76 B): ".gs-cache/cas/gs_land.elf | --txlog | --dry-run | --selftest | tx...".
 fn lnd_a(b:int) -> int = buf_set_u64(b, 396420, 7521962881231054638) + buf_set_u64(b, 396428, 8315667409564544869) + buf_set_u64(b, 396436, 7810700137627479135) + buf_set_u64(b, 396438, 28829629450317409) + buf_set_u64(b, 396446, 29114434269228333) + buf_set_u64(b, 396454, 8462876649416043821) + buf_set_u64(b, 396456, 31091380687827556) + buf_set_u64(b, 396464, 7310580710873705773) + buf_set_u64(b, 396470, 7816124698604037492) + buf_set_u64(b, 396478, 28539402380666735) + buf_set_u64(b, 396486, 8391162081330357619) + buf_set_u64(b, 396488, 6989714660651198060);
 /// Initializes pool bytes at b+396496 (146 B): "pply | E_LAND_MISSING: build .gs-cache/cas/gs_land.elf | E_LAND_U...".
-fn lnd_b(b:int) -> int = buf_set_byte(b, 396496, 112) + buf_set_byte(b, 396497, 112) + buf_set_byte(b, 396498, 108) + buf_set_byte(b, 396499, 121) + buf_set_byte(b, 396500, 0) + buf_set_u64(b, 396501, 5575249966601625413) + buf_set_u64(b, 396509, 2322246959426130761) + buf_set_u64(b, 396517, 7434915650522936674) + buf_set_u64(b, 396525, 3415250668475329907) + buf_set_u64(b, 396533, 7809087165898645859) + buf_set_u64(b, 396541, 28829629450317409) + buf_set_u64(b, 396549, 6151710718905048901) + buf_set_u64(b, 396557, 8679597816492278099) + buf_set_u64(b, 396565, 8462656715650199404) + buf_set_u64(b, 396573, 8245853562327102057) + buf_set_u64(b, 396581, 7310254125838462240) + buf_set_u64(b, 396589, 11668513017325164) + buf_set_u64(b, 396597, 5281668301935173445) + buf_set_u64(b, 396605, 4199412366864310084) + buf_set_u64(b, 396613, 8532478930809352736) + buf_set_u64(b, 396621, 8079569221898674277) + buf_set_u64(b, 396629, 8462656715650266209) + buf_set_u64(b, 396634, 28259039741047141);
+fn lnd_b(b:int) -> int = buf_set_u64(b, 396496, 2037149808) + buf_set_u64(b, 396501, 5575249966601625413) + buf_set_u64(b, 396509, 2322246959426130761) + buf_set_u64(b, 396517, 7434915650522936674) + buf_set_u64(b, 396525, 3415250668475329907) + buf_set_u64(b, 396533, 7809087165898645859) + buf_set_u64(b, 396541, 28829629450317409) + buf_set_u64(b, 396549, 6151710718905048901) + buf_set_u64(b, 396557, 8679597816492278099) + buf_set_u64(b, 396565, 8462656715650199404) + buf_set_u64(b, 396573, 8245853562327102057) + buf_set_u64(b, 396581, 7310254125838462240) + buf_set_u64(b, 396589, 11668513017325164) + buf_set_u64(b, 396597, 5281668301935173445) + buf_set_u64(b, 396605, 4199412366864310084) + buf_set_u64(b, 396613, 8532478930809352736) + buf_set_u64(b, 396621, 8079569221898674277) + buf_set_u64(b, 396629, 8462656715650266209) + buf_set_u64(b, 396634, 28259039741047141);
 /// Initializes land-tool string pool in arena buffer b.
 fn init_land_pool(b:int) -> int = lnd_a(b)+lnd_b(b);
 
@@ -1224,7 +1224,7 @@ effect(openat, read, write, close, proc, exit_group) fn run_land_direct(b:int, a
 /// Initializes pool bytes at b+396660 (83 B): "bootstrap/gs-seed.x86_64.elf | --det-compile | .gs-cache/cas/mcp_...".
 fn brt_a(b:int)->int=buf_set_u64(b, 396660, 7021802808247545698) + buf_set_u64(b, 396668, 7306372609525362544) + buf_set_u64(b, 396676, 3762299225194901092) + buf_set_u64(b, 396681, 28829629447157343) + buf_set_u64(b, 396689, 8026308938844876077) + buf_set_u64(b, 396695, 28548172761362275) + buf_set_u64(b, 396703, 7521962881231054638) + buf_set_u64(b, 396711, 7164434754817961829) + buf_set_u64(b, 396719, 3342916023612497776) + buf_set_u64(b, 396723, 28829629450316905) + buf_set_u64(b, 396731, 8030878204395662637) + buf_set_u64(b, 396735, 7310575213483354413);
 /// Initializes pool bytes at b+396743 (96 B): "--cli | --regions | --scalars | 0 | E_BUILD_USAGE: valid file req...".
-fn brt_b(b:int)->int=buf_set_byte(b, 396743, 0) + buf_set_byte(b, 396744, 45) + buf_set_byte(b, 396745, 45) + buf_set_byte(b, 396746, 99) + buf_set_byte(b, 396747, 108) + buf_set_byte(b, 396748, 105) + buf_set_byte(b, 396749, 0) + buf_set_u64(b, 396750, 7957694959391485229) + buf_set_u64(b, 396752, 32491047110534514) + buf_set_u64(b, 396760, 8241987958600838445) + buf_set_u64(b, 396764, 13511294722337889) + buf_set_u64(b, 396772, 6864695609866215237) + buf_set_u64(b, 396780, 8511867364952855381) + buf_set_u64(b, 396788, 7811887317960453217) + buf_set_u64(b, 396796, 8244249722772136037) + buf_set_u64(b, 396799, 28259039741047141) + buf_set_u64(b, 396807, 5281982728019009349) + buf_set_u64(b, 396815, 7142773086940123987) + buf_set_u64(b, 396823, 7811904092962057313) + buf_set_u64(b, 396831, 32778032530202724);
+fn brt_b(b:int)->int=buf_set_u64(b, 396743, 115914241289472) + buf_set_u64(b, 396750, 7957694959391485229) + buf_set_u64(b, 396752, 32491047110534514) + buf_set_u64(b, 396760, 8241987958600838445) + buf_set_u64(b, 396764, 13511294722337889) + buf_set_u64(b, 396772, 6864695609866215237) + buf_set_u64(b, 396780, 8511867364952855381) + buf_set_u64(b, 396788, 7811887317960453217) + buf_set_u64(b, 396796, 8244249722772136037) + buf_set_u64(b, 396799, 28259039741047141) + buf_set_u64(b, 396807, 5281982728019009349) + buf_set_u64(b, 396815, 7142773086940123987) + buf_set_u64(b, 396823, 7811904092962057313) + buf_set_u64(b, 396831, 32778032530202724);
 /// Initializes build/run/test command string pool in arena buffer b.
 fn init_brt_pool(b:int)->int=brt_a(b)+brt_b(b);
 /// Executes gs build directly without shell and returns MCP tool text.

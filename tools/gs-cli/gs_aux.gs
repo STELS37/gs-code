@@ -824,7 +824,7 @@ effect(mmap) fn gax_ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int)
 
 /// Writes a dx-run path literal into dst.
 effect(mmap) fn gax_ga_w_dx_p(dst:int, k:int) -> int =
-  k == 0 ? (let _a=ga_s64(dst,0,7161113929356619311) + buf_set_byte(dst, 8, 104) + buf_set_byte(dst, 9, 101) + buf_set_byte(dst, 10, 0) in _a&0) :
+  k == 0 ? (let _a=ga_s64(dst,0,7161113929356619311) + buf_set_u64(dst, 8, 25960) in _a&0) :
   k == 1 ? (let _a=ga_s64(dst,0,1852400175) in _a&0) :
   k == 2 ? (let _a=ga_s64(dst,0,8247343761545191983) + ga_s64(dst,8,7310236593828098145) + ga_s64(dst,16,3917909816997995621) + ga_s64(dst,24,439905234484) in _a&0) :
   k == 3 ? (let _a=ga_s64(dst,0,7380385139365012270) + buf_set_byte(dst, 8, 0) in _a&0) :
@@ -841,7 +841,7 @@ effect(mmap) fn gax_ga_w_dx_f(dst:int, k:int) -> int =
   k == 4 ? (let _a=ga_s64(dst,0,7957694959391485229) + ga_s64(dst,8,32770349001437741) in _a&0) :
   k == 5 ? (let _a=buf_set_byte(dst, 0, 48) + buf_set_byte(dst, 1, 0) in _a&0) :
   k == 6 ? (let _a=ga_s64(dst,0,5496996590685276491) + buf_set_byte(dst, 8, 0) in _a&0) :
-  (let _a=buf_set_byte(dst, 0, 70) + buf_set_byte(dst, 1, 65) + buf_set_byte(dst, 2, 73) + buf_set_byte(dst, 3, 76) + buf_set_byte(dst, 4, 58) + buf_set_byte(dst, 5, 0) in _a&0);
+  (let _a=buf_set_u64(dst, 0, 250387972422) in _a&0);
 
 
 /// Builds a .gs target for dx-run/dx-test via CAS/seed.
@@ -1078,17 +1078,17 @@ effect(mmap) fn gax_ga_copy_av_step(acc:int, i:int, ctx:int) -> int =
 /// Executes the main gs.elf binary with forwarded arguments.
 effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_gs(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int =
   let bin = mem + 13000 in
-  let _s = ga_s64(bin,0,7165064483209180463) + ga_s64(bin,8,8675448462125263969) + ga_s64(bin,16,8315667409661813605) + buf_set_byte(bin, 24, 46) + buf_set_byte(bin, 25, 101) + buf_set_byte(bin, 26, 108) + buf_set_byte(bin, 27, 102) + buf_set_byte(bin, 28, 0) in
+  let _s = ga_s64(bin,0,7165064483209180463) + ga_s64(bin,8,8675448462125263969) + ga_s64(bin,16,8315667409661813605) + buf_set_u64(bin, 24, 1718379822) in
   let ok1 = gax_ga_exists(bin + (_s & 0)) in
   let _s2 = ok1 == 1 ? _s : (
     let p1 = gax_ga_cat_cstr(mem + 64, bin, 0, root_ptr) in let _suf = mem + 12400 in
-    let _sw = ga_s64(_suf,0,7161113929356619311) + ga_s64(_suf,8,7435288371925050728) + buf_set_byte(_suf, 16, 115) + buf_set_byte(_suf, 17, 46) + buf_set_byte(_suf, 18, 101) + buf_set_byte(_suf, 19, 108) + buf_set_byte(_suf, 20, 102) + buf_set_byte(_suf, 21, 0) in
+    let _sw = ga_s64(_suf,0,7161113929356619311) + ga_s64(_suf,8,7435288371925050728) + buf_set_u64(_suf, 16, 439905234547) in
     gax_ga_cat_cstr(mem + 64, bin, p1, _suf + (_sw & 0))
   ) in
   gax_ga_exists(bin + (_s2 & 0)) == 0 ? sys_exit(127) : (
     let av = mem + 14000 in let _a0 = ga_put_u64_le(av, 0, bin) in
     let _a1 = ga_put_u64_le(av, 8, cmd) in let rf = mem + 12464 in
-    let _rfw = buf_set_byte(rf, 0, 45) + buf_set_byte(rf, 1, 45) + buf_set_byte(rf, 2, 114) + buf_set_byte(rf, 3, 111) + buf_set_byte(rf, 4, 111) + buf_set_byte(rf, 5, 116) + buf_set_byte(rf, 6, 0) in
+    let _rfw = buf_set_u64(rf, 0, 128021959945517) in
     let out_off = with_root == 1 ? (
       let _ar = ga_put_u64_le(av, 16, rf + (_rfw & 0)) + ga_put_u64_le(av, 24, root_ptr) in
       4 + (_ar & 0)
@@ -1104,12 +1104,12 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_gs(mem:int, root_p
 effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_seed(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int =
   let bin = mem + 13000 in let p1 = gax_ga_cat_cstr(mem + 64, bin, 0, root_ptr) in
   let suf = mem + 12400 in
-  let _sw = ga_s64(suf,0,8247343761545191983) + ga_s64(suf,8,7310236593828098145) + ga_s64(suf,16,3917909816997995621) + buf_set_byte(suf, 24, 52) + buf_set_byte(suf, 25, 46) + buf_set_byte(suf, 26, 101) + buf_set_byte(suf, 27, 108) + buf_set_byte(suf, 28, 102) + buf_set_byte(suf, 29, 0) in
+  let _sw = ga_s64(suf,0,8247343761545191983) + ga_s64(suf,8,7310236593828098145) + ga_s64(suf,16,3917909816997995621) + buf_set_u64(suf, 24, 439905234484) in
   let _p2 = gax_ga_cat_cstr(mem + 64, bin, p1, suf + (_sw & 0)) in
   gax_ga_exists(bin + (_p2 & 0)) == 0 ? sys_exit(1) : (
     let av = mem + 14000 in let _a0 = ga_put_u64_le(av, 0, bin) in
     let sc = mem + 12464 in
-    let _scw = ga_s64(sc,0,7146501690356692339) + ga_s64(sc,8,8243124630469566824) + buf_set_byte(sc, 16, 105) + buf_set_byte(sc, 17, 102) + buf_set_byte(sc, 18, 121) + buf_set_byte(sc, 19, 0) in
+    let _scw = ga_s64(sc,0,7146501690356692339) + ga_s64(sc,8,8243124630469566824) + buf_set_u64(sc, 16, 7956073) in
     let _ex = is_apps == 1 ? (
       let _a1 = ga_put_u64_le(av, 8, sc + (_scw & 0)) + ga_put_u64_le(av, 16, root_ptr) + ga_put_u64_le(av, 24, 0) in
       sys_execve(bin, av + ((_a0 + _a1) & 0), 0)
@@ -1484,7 +1484,7 @@ effect(mmap, fs_rw, read, write, close, proc, execve, exit_group) fn gax_ga_do_d
 /// Top-level dispatcher selecting and executing the requested gs_aux route.
 effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn gax_ga_do_dispatch(mem:int, argc:int, base:int, root_ptr:int) -> int =
   argc <= base ? (
-    let hb = mem + 12368 in let _hw = buf_set_byte(hb, 0, 104) + buf_set_byte(hb, 1, 101) + buf_set_byte(hb, 2, 108) + buf_set_byte(hb, 3, 112) + buf_set_byte(hb, 4, 0) in
+    let hb = mem + 12368 in let _hw = buf_set_u64(hb, 0, 1886152040) in
     gax_ga_exec_gs(mem, root_ptr, hb + (_hw & 0), argc, base, 0)
   ) : (
     let cmd = cli_argv_ptr(base) in let abase = base + 1 in
@@ -1493,7 +1493,7 @@ effect(mmap, fs_rw, read, write, close, fstat, execve, proc, exit_group) fn gax_
       sys_exit(0 + (_w & 0))
     ) :
     gax_ga_is_help_cmd(cmd) == 1 ? (
-      let hb = mem + 12368 in let _hw = buf_set_byte(hb, 0, 104) + buf_set_byte(hb, 1, 101) + buf_set_byte(hb, 2, 108) + buf_set_byte(hb, 3, 112) + buf_set_byte(hb, 4, 0) in
+      let hb = mem + 12368 in let _hw = buf_set_u64(hb, 0, 1886152040) in
       gax_ga_exec_gs(mem, root_ptr, hb + (_hw & 0), argc, argc, 0)
     ) :
     gax_ga_is_gs_no_root(cmd) == 1 ? gax_ga_exec_gs(mem, root_ptr, cmd, argc, abase, 0) :

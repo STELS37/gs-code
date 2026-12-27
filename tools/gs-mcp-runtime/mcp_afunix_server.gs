@@ -40,10 +40,7 @@ effect(mmap) fn m_get_ev_fd(ev:int) -> int = buf_u64(ev, 4) & 4294967295;
 
 /// Formats the /proc/self/cmdline path into the buffer.
 effect(mmap) fn m_write_cmdline_path(b:int) -> int =
-  (buf_set_byte(b, 0, 47)+buf_set_byte(b, 1, 112)+buf_set_byte(b, 2, 114)+buf_set_byte(b, 3, 111)+buf_set_byte(b, 4, 99)+
-   buf_set_byte(b, 5, 47)+buf_set_byte(b, 6, 115)+buf_set_byte(b, 7, 101)+buf_set_byte(b, 8, 108)+buf_set_byte(b, 9, 102)+
-   buf_set_byte(b, 10, 47)+buf_set_byte(b, 11, 99)+buf_set_byte(b, 12, 109)+buf_set_byte(b, 13, 100)+buf_set_byte(b, 14, 108)+
-   buf_set_byte(b, 15, 105)+buf_set_byte(b, 16, 110)+buf_set_byte(b, 17, 101)+buf_set_byte(b, 18, 0)) & 0;
+  (buf_set_byte(b, 0, 47) + buf_set_byte(b, 1, 112) + buf_set_byte(b, 2, 114) + buf_set_byte(b, 3, 111) + buf_set_byte(b, 4, 99) + buf_set_byte(b, 5, 47) + buf_set_byte(b, 6, 115) + buf_set_byte(b, 7, 101) + buf_set_byte(b, 8, 108) + buf_set_byte(b, 9, 102) + buf_set_byte(b, 10, 47) + buf_set_byte(b, 11, 99) + buf_set_byte(b, 12, 109) + buf_set_byte(b, 13, 100) + buf_set_byte(b, 14, 108) + buf_set_byte(b, 15, 105) + buf_set_byte(b, 16, 110) + buf_set_byte(b, 17, 101) + buf_set_byte(b, 18, 0)) & 0;
 
 /// Ignores SIGPIPE so disconnected Unix clients do not terminate the server.
 effect(mmap, proc) fn m_ignore_sigpipe(act:int) -> int =
@@ -81,35 +78,24 @@ effect(mmap) fn m_classify(buf:int, n:int) -> int =
 /// Formats and sends a JSON-RPC reply over the client socket.
 effect(mmap) fn m_write_reply(rep:int, code:int) -> int =
   code == 1 ? (
-    8 + ((buf_set_byte(rep, 0, 79)+buf_set_byte(rep, 1, 75)+buf_set_byte(rep, 2, 58)+buf_set_byte(rep, 3, 82)+
-          buf_set_byte(rep, 4, 69)+buf_set_byte(rep, 5, 65)+buf_set_byte(rep, 6, 68)+buf_set_byte(rep, 7, 10)) & 0)
+    8 + ((buf_set_u64(rep, 0, 739788004783704911)) & 0)
   ) : code == 2 ? (
-    8 + ((buf_set_byte(rep, 0, 79)+buf_set_byte(rep, 1, 75)+buf_set_byte(rep, 2, 58)+buf_set_byte(rep, 3, 69)+
-          buf_set_byte(rep, 4, 88)+buf_set_byte(rep, 5, 69)+buf_set_byte(rep, 6, 67)+buf_set_byte(rep, 7, 10)) & 0)
+    8 + ((buf_set_u64(rep, 0, 739511009239780175)) & 0)
   ) : code == 3 ? (
-    8 + ((buf_set_byte(rep, 0, 79)+buf_set_byte(rep, 1, 75)+buf_set_byte(rep, 2, 58)+buf_set_byte(rep, 3, 83)+
-          buf_set_byte(rep, 4, 84)+buf_set_byte(rep, 5, 65)+buf_set_byte(rep, 6, 84)+buf_set_byte(rep, 7, 10)) & 0)
+    8 + ((buf_set_u64(rep, 0, 744291668852362063)) & 0)
   ) : code == 4 ? (
-    8 + ((buf_set_byte(rep, 0, 69)+buf_set_byte(rep, 1, 82)+buf_set_byte(rep, 2, 82)+buf_set_byte(rep, 3, 58)+
-          buf_set_byte(rep, 4, 82)+buf_set_byte(rep, 5, 69)+buf_set_byte(rep, 6, 74)+buf_set_byte(rep, 7, 10)) & 0)
+    8 + ((buf_set_u64(rep, 0, 741481308123976261)) & 0)
   ) : code == 5 ? (
-    8 + ((buf_set_byte(rep, 0, 79)+buf_set_byte(rep, 1, 75)+buf_set_byte(rep, 2, 58)+buf_set_byte(rep, 3, 81)+
-          buf_set_byte(rep, 4, 85)+buf_set_byte(rep, 5, 73)+buf_set_byte(rep, 6, 84)+buf_set_byte(rep, 7, 10)) & 0)
+    8 + ((buf_set_u64(rep, 0, 744300469206797135)) & 0)
   ) : code == 6 ? (
-    9 + ((buf_set_byte(rep, 0, 69)+buf_set_byte(rep, 1, 82)+buf_set_byte(rep, 2, 82)+buf_set_byte(rep, 3, 58)+
-          buf_set_byte(rep, 4, 79)+buf_set_byte(rep, 5, 86)+buf_set_byte(rep, 6, 69)+buf_set_byte(rep, 7, 82)+buf_set_byte(rep, 8, 10)) & 0)
+    9 + ((buf_set_byte(rep, 0, 69) + buf_set_byte(rep, 1, 82) + buf_set_byte(rep, 2, 82) + buf_set_byte(rep, 3, 58) + buf_set_byte(rep, 4, 79) + buf_set_byte(rep, 5, 86) + buf_set_byte(rep, 6, 69) + buf_set_byte(rep, 7, 82) + buf_set_byte(rep, 8, 10)) & 0)
   ) : (
-    8 + ((buf_set_byte(rep, 0, 69)+buf_set_byte(rep, 1, 82)+buf_set_byte(rep, 2, 82)+buf_set_byte(rep, 3, 58)+
-          buf_set_byte(rep, 4, 66)+buf_set_byte(rep, 5, 65)+buf_set_byte(rep, 6, 68)+buf_set_byte(rep, 7, 10)) & 0)
+    8 + ((buf_set_u64(rep, 0, 739787991497724485)) & 0)
   );
 
 /// Writes the AF_UNIX MCP server self-test PASS line.
 effect(mmap) fn m_write_selftest_ok(b:int) -> int =
-  25 + ((buf_set_byte(b, 0, 77)+buf_set_byte(b, 1, 67)+buf_set_byte(b, 2, 80)+buf_set_byte(b, 3, 95)+buf_set_byte(b, 4, 65)+
-         buf_set_byte(b, 5, 70)+buf_set_byte(b, 6, 85)+buf_set_byte(b, 7, 78)+buf_set_byte(b, 8, 73)+buf_set_byte(b, 9, 88)+
-         buf_set_byte(b, 10, 95)+buf_set_byte(b, 11, 83)+buf_set_byte(b, 12, 69)+buf_set_byte(b, 13, 76)+buf_set_byte(b, 14, 70)+
-         buf_set_byte(b, 15, 84)+buf_set_byte(b, 16, 69)+buf_set_byte(b, 17, 83)+buf_set_byte(b, 18, 84)+buf_set_byte(b, 19, 61)+
-         buf_set_byte(b, 20, 80)+buf_set_byte(b, 21, 65)+buf_set_byte(b, 22, 83)+buf_set_byte(b, 23, 83)+buf_set_byte(b, 24, 10)) & 0);
+  25 + ((buf_set_byte(b, 0, 77) + buf_set_byte(b, 1, 67) + buf_set_byte(b, 2, 80) + buf_set_byte(b, 3, 95) + buf_set_byte(b, 4, 65) + buf_set_byte(b, 5, 70) + buf_set_byte(b, 6, 85) + buf_set_byte(b, 7, 78) + buf_set_byte(b, 8, 73) + buf_set_byte(b, 9, 88) + buf_set_byte(b, 10, 95) + buf_set_byte(b, 11, 83) + buf_set_byte(b, 12, 69) + buf_set_byte(b, 13, 76) + buf_set_byte(b, 14, 70) + buf_set_byte(b, 15, 84) + buf_set_byte(b, 16, 69) + buf_set_byte(b, 17, 83) + buf_set_byte(b, 18, 84) + buf_set_byte(b, 19, 61) + buf_set_byte(b, 20, 80) + buf_set_byte(b, 21, 65) + buf_set_byte(b, 22, 83) + buf_set_byte(b, 23, 83) + buf_set_byte(b, 24, 10)) & 0);
 
 /// Recursively locates the first NUL byte in a buffer.
 effect(mmap) fn m_find_nul_step(found:int, idx:int, ctx:int) -> int =
@@ -192,18 +178,18 @@ effect(mmap, net_tcp, proc, fs_ro, fs_rw, read, write, close, time, exit_group) 
   let ep = sys_epoll_create1(0) in
   let cs = sfd >= 0 ? sys_close(sfd) : 0 in
   let ce = ep >= 0 ? sys_close(ep) : 0 in
-  let _r1 = (buf_set_byte(req, 0, 82)+buf_set_byte(req, 1, 69)+buf_set_byte(req, 2, 65)+buf_set_byte(req, 3, 68)+buf_set_byte(req, 4, 10)) & 0 in
+  let _r1 = (buf_set_byte(req, 0, 82) + buf_set_byte(req, 1, 69) + buf_set_byte(req, 2, 65) + buf_set_byte(req, 3, 68) + buf_set_byte(req, 4, 10)) & 0 in
   let c1 = m_classify(req + _r1, 5) in
-  let _r2 = (buf_set_byte(req, 0, 69)+buf_set_byte(req, 1, 88)+buf_set_byte(req, 2, 69)+buf_set_byte(req, 3, 67)+buf_set_byte(req, 4, 10)) & 0 in
+  let _r2 = (buf_set_byte(req, 0, 69) + buf_set_byte(req, 1, 88) + buf_set_byte(req, 2, 69) + buf_set_byte(req, 3, 67) + buf_set_byte(req, 4, 10)) & 0 in
   let c2 = m_classify(req + _r2, 5) in
-  let _r3 = (buf_set_byte(req, 0, 83)+buf_set_byte(req, 1, 84)+buf_set_byte(req, 2, 65)+buf_set_byte(req, 3, 84)+buf_set_byte(req, 4, 10)) & 0 in
+  let _r3 = (buf_set_byte(req, 0, 83) + buf_set_byte(req, 1, 84) + buf_set_byte(req, 2, 65) + buf_set_byte(req, 3, 84) + buf_set_byte(req, 4, 10)) & 0 in
   let c3 = m_classify(req + _r3, 5) in
-  let _r4 = (buf_set_byte(req, 0, 82)+buf_set_byte(req, 1, 69)+buf_set_byte(req, 2, 74)+buf_set_byte(req, 3, 10)) & 0 in
+  let _r4 = (buf_set_byte(req, 0, 82) + buf_set_byte(req, 1, 69) + buf_set_byte(req, 2, 74) + buf_set_byte(req, 3, 10)) & 0 in
   let c4 = m_classify(req + _r4, 4) in
-  let _r5 = (buf_set_byte(req, 0, 81)+buf_set_byte(req, 1, 85)+buf_set_byte(req, 2, 73)+buf_set_byte(req, 3, 84)+buf_set_byte(req, 4, 10)) & 0 in
+  let _r5 = (buf_set_byte(req, 0, 81) + buf_set_byte(req, 1, 85) + buf_set_byte(req, 2, 73) + buf_set_byte(req, 3, 84) + buf_set_byte(req, 4, 10)) & 0 in
   let c5 = m_classify(req + _r5, 5) in
   let c6 = m_classify(req, 4001) in
-  let _r7 = (buf_set_byte(req, 0, 66)+buf_set_byte(req, 1, 65)+buf_set_byte(req, 2, 68)+buf_set_byte(req, 3, 10)) & 0 in
+  let _r7 = (buf_set_byte(req, 0, 66) + buf_set_byte(req, 1, 65) + buf_set_byte(req, 2, 68) + buf_set_byte(req, 3, 10)) & 0 in
   let c7 = m_classify(req + _r7, 4) in
   let ok = (sp == 0 && sfd >= 0 && ep >= 0 && cs == 0 && ce == 0 &&
             c1 == 1 && c2 == 2 && c3 == 3 && c4 == 4 && c5 == 5 && c6 == 6 && c7 == 0) ? 1 : 0 in

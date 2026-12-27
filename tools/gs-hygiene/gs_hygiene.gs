@@ -1184,7 +1184,7 @@ fn pna_is_grace(p:int) -> int =
 /// Write default "/srv/projects" root path into dst and return length 13.
 effect(mmap) fn pna_put_default_dir(dst:int) -> int =
   let _0 = buf_set_u64(dst, 0, 8030604434708001583) + buf_set_u64(dst, 3, 7162247809296510838) in
-  let _1 = buf_set_byte(dst, 11, 116) + buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 0) in
+  let _1 = buf_set_u64(dst, 11, 29556) in
   13 + ((_0 + _1 + 0 + 0) & 0);
 
 /// Write default "/opt/server-storage-gc/policy.yaml" path into dst and return length 34.
@@ -1718,19 +1718,19 @@ effect(mmap) fn cva_s_fp(dst:int) -> int =
 /// Write literal "github-salvage-offload.json" into dst and return length 27.
 effect(mmap) fn cva_s_github_salvage_offload_json(dst:int) -> int =
   let _c0 = buf_set_u64(dst, 0, 8299397944716847463) + buf_set_u64(dst, 8, 8011170806853168225) + buf_set_u64(dst, 16, 7651163186593031782) + buf_set_byte(dst, 24, 115) in
-  let _c1 = buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 110) + buf_set_byte(dst, 27, 0) in
+  let _c1 = buf_set_u64(dst, 25, 28271) in
   27 + ((_c0 + _c1 + 0 + 0 + 0 + 0 + 0 + 0) & 0);
 
 /// Write literal "remaining_dirs" into dst and return length 14.
 effect(mmap) fn cva_s_remaining_dirs(dst:int) -> int =
   let _c0 = buf_set_u64(dst, 0, 7956011615611872626) + buf_set_u64(dst, 3, 7232613250493213025) in
-  let _c1 = buf_set_byte(dst, 11, 105) + buf_set_byte(dst, 12, 114) + buf_set_byte(dst, 13, 115) + buf_set_byte(dst, 14, 0) in
+  let _c1 = buf_set_u64(dst, 11, 7565929) in
   14 + ((_c0 + _c1 + 0 + 0 + 0) & 0);
 
 /// Write literal "trading-public-data-gc.json" into dst and return length 27.
 effect(mmap) fn cva_s_trading_public_data_gc_json(dst:int) -> int =
   let _c0 = buf_set_u64(dst, 0, 3271705053242684020) + buf_set_u64(dst, 8, 7218535082185880944) + buf_set_u64(dst, 16, 7651162111743194209) + buf_set_byte(dst, 24, 115) in
-  let _c1 = buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 110) + buf_set_byte(dst, 27, 0) in
+  let _c1 = buf_set_u64(dst, 25, 28271) in
   27 + ((_c0 + _c1 + 0 + 0 + 0 + 0 + 0 + 0) & 0);
 
 /// Write literal "candidate_count" into dst and return length 15.
@@ -1741,7 +1741,7 @@ effect(mmap) fn cva_s_candidate_count(dst:int) -> int =
 /// Write literal "backlog_count" into dst and return length 13.
 effect(mmap) fn cva_s_backlog_count(dst:int) -> int =
   let _c0 = buf_set_u64(dst, 0, 6874585867653177698) + buf_set_u64(dst, 3, 8462091486260849771) in
-  let _c1 = buf_set_byte(dst, 11, 110) + buf_set_byte(dst, 12, 116) + buf_set_byte(dst, 13, 0) in
+  let _c1 = buf_set_u64(dst, 11, 29806) in
   13 + ((_c0 + _c1 + 0 + 0 + 0) & 0);
 
 /// Write literal "myvpn-cache-direct.json" into dst and return length 23.
@@ -1769,7 +1769,7 @@ effect(mmap) fn cva_s_myvpn_cache_recovery_json(dst:int) -> int =
 /// Write literal "recovery_count" into dst and return length 14.
 effect(mmap) fn cva_s_recovery_count(dst:int) -> int =
   let _c0 = buf_set_u64(dst, 0, 8751168585283626354) + buf_set_u64(dst, 3, 8026363936119289455) in
-  let _c1 = buf_set_byte(dst, 11, 117) + buf_set_byte(dst, 12, 110) + buf_set_byte(dst, 13, 116) + buf_set_byte(dst, 14, 0) in
+  let _c1 = buf_set_u64(dst, 11, 7630453) in
   14 + ((_c0 + _c1 + 0 + 0 + 0) & 0);
 
 /// Write literal "myvpn-source-vault-offload.json" into dst and return length 31.
@@ -1780,7 +1780,7 @@ effect(mmap) fn cva_s_myvpn_source_vault_offload_json(dst:int) -> int =
 /// Write literal "remaining_candidates" into dst and return length 20.
 effect(mmap) fn cva_s_remaining_candidates(dst:int) -> int =
   let _c0 = buf_set_u64(dst, 0, 7956011615611872626) + buf_set_u64(dst, 8, 7235424701590495079) + buf_set_u64(dst, 10, 8386094384959873379) in
-  let _c1 = buf_set_byte(dst, 18, 101) + buf_set_byte(dst, 19, 115) + buf_set_byte(dst, 20, 0) in
+  let _c1 = buf_set_u64(dst, 18, 29541) in
   20 + ((_c0 + _c1 + 0 + 0 + 0 + 0) & 0);
 
 /// Write literal "myvpn-dataset-vault-offload.json" into dst and return length 32.
@@ -1827,7 +1827,7 @@ effect(mmap) fn cva_s_workspace_stale_gc_json(dst:int) -> int =
 /// Write literal "deleted_bytes" into dst and return length 13.
 effect(mmap) fn cva_s_deleted_bytes(dst:int) -> int =
   let _c0 = buf_set_u64(dst, 0, 6873730481866433892) + buf_set_u64(dst, 3, 8392847542427415653) in
-  let _c1 = buf_set_byte(dst, 11, 101) + buf_set_byte(dst, 12, 115) + buf_set_byte(dst, 13, 0) in
+  let _c1 = buf_set_u64(dst, 11, 29541) in
   13 + ((_c0 + _c1 + 0 + 0 + 0) & 0);
 
 /// Write literal "freed_bytes" into dst and return length 11.
@@ -1845,13 +1845,13 @@ effect(mmap) fn cva_s_inventory_complete(dst:int) -> int =
 /// Write literal "inventory_fingerprint" into dst and return length 21.
 effect(mmap) fn cva_s_inventory_fingerprint(dst:int) -> int =
   let _c0 = buf_set_u64(dst, 0, 8245937460236152425) + buf_set_u64(dst, 8, 8243108416883941241) + buf_set_u64(dst, 10, 8246216697567930726) in
-  let _c1 = buf_set_byte(dst, 18, 105) + buf_set_byte(dst, 19, 110) + buf_set_byte(dst, 20, 116) + buf_set_byte(dst, 21, 0) in
+  let _c1 = buf_set_u64(dst, 18, 7630441) in
   21 + ((_c0 + _c1 + 0 + 0 + 0 + 0 + 0) & 0);
 
 /// Write literal "workspace-generated-gc.json" into dst and return length 27.
 effect(mmap) fn cva_s_workspace_generated_gc_json(dst:int) -> int =
   let _c0 = buf_set_u64(dst, 0, 7161128523522010999) + buf_set_u64(dst, 8, 7021786293846093157) + buf_set_u64(dst, 16, 7651162111743386996) + buf_set_byte(dst, 24, 115) in
-  let _c1 = buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 110) + buf_set_byte(dst, 27, 0) in
+  let _c1 = buf_set_u64(dst, 25, 28271) in
   27 + ((_c0 + _c1 + 0 + 0 + 0 + 0 + 0 + 0) & 0);
 
 /// Run built-in synthetic selftest for --convergence-audit (6/6 assertions).
@@ -1884,7 +1884,7 @@ effect(mmap) fn cva_record_backlog(slots:int, val:int) -> int =
 /// Write literal "exhaustive-convergence.json" into dst and return length 27.
 effect(mmap) fn cva_s_out_json(dst:int) -> int =
   let _0 = buf_set_u64(dst, 0, 7598825419263473765) + buf_set_u64(dst, 8, 7311152469766923638) + buf_set_u64(dst, 16, 7651164294677358450) + buf_set_byte(dst, 24, 115) in
-  let _1 = buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 110) + buf_set_byte(dst, 27, 0) in
+  let _1 = buf_set_u64(dst, 25, 28271) in
   27 + ((_0 + _1 + 0 + 0 + 0 + 0 + 0) & 0);
 
 /// Append one ASCII byte to dst at offset pos (stored in sc[0]) and return new pos.
@@ -3090,7 +3090,7 @@ effect(openat, read, close) fn dcp_read_file_nofollow(path:int, buf:int, max_byt
 /// Populate dst with literal bytes for dcp_lit_default_policy.
 effect(mmap) fn dcp_lit_default_policy(dst:int) -> int =
   let _b0 = buf_set_u64(dst, 0, 8243121340625743663) + buf_set_u64(dst, 8, 8245937480771200374) + buf_set_u64(dst, 16, 8083789150947731297) + buf_set_u64(dst, 24, 7023696192754773103) in
-  let _b1 = buf_set_byte(dst, 32, 109) + buf_set_byte(dst, 33, 108) + buf_set_byte(dst, 34, 0) in
+  let _b1 = buf_set_u64(dst, 32, 27757) in
   34 + ((_b0 + _b1 + 0 + 0 + 0 + 0 + 0 + 0 + 0) & 0);
 
 /// Populate dst with literal bytes for dcp_lit_default_state.
@@ -3128,7 +3128,7 @@ effect(mmap) fn dcp_lit_st_flag_dry(dst:int) -> int =
 /// Populate dst with literal bytes for dcp_lit_st_flag_js.
 effect(mmap) fn dcp_lit_st_flag_js(dst:int) -> int =
   let _b0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 106) + buf_set_byte(dst, 3, 115) in
-  let _b1 = buf_set_byte(dst, 4, 111) + buf_set_byte(dst, 5, 110) + buf_set_byte(dst, 6, 0) in
+  let _b1 = buf_set_u64(dst, 4, 28271) in
   6 + ((_b0 + _b1) & 0);
 
 /// Populate dst with literal bytes for dcp_lit_st_flag_selftest.
@@ -3337,7 +3337,7 @@ fn gba_is_cargo_target(p:int, nl:int) -> int =
 /// Write default build dir "/srv/gc-build\0" (13 bytes).
 effect(mmap) fn gba_put_default_dir(dst:int) -> int =
   let _0 = buf_set_u64(dst, 0, 3270571207949447983) + buf_set_u64(dst, 3, 7599087893338337142) in
-  let _1 = buf_set_byte(dst, 11, 108) + buf_set_byte(dst, 12, 100) + buf_set_byte(dst, 13, 0) in
+  let _1 = buf_set_u64(dst, 11, 25708) in
   13 + ((_0 + _1 + 0 + 0) & 0);
 
 // Dedicated region at base = st + 3670016 (clear of cva/pna/sogc at 3145728 and gga at 3407872):
@@ -3426,10 +3426,10 @@ effect(getdents64, mmap, lstat) fn gba_read_dir_step(done:int, i:int, base:int) 
 effect(write, mmap) fn gba_selftest(base:int) -> int =
   let b1 = base + 4352 in
   let _0 = buf_set_u64(b1, 0, 7022287675477614947) + buf_set_u64(b1, 3, 7306934683318447975) in
-  let _1 = buf_set_byte(b1, 11, 116) + buf_set_byte(b1, 12, 45) + buf_set_byte(b1, 13, 120) + buf_set_byte(b1, 14, 0) in
+  let _1 = buf_set_u64(b1, 11, 7875956) in
   let t1 = gba_is_cargo_target(b1, 14) in
   let t2 = gba_is_cargo_target(b1, 12) == 0 ? 1 : 0 in
-  let _d = buf_set_byte(b1, 0, 46) + buf_set_byte(b1, 1, 46) + buf_set_byte(b1, 2, 0) in
+  let _d = buf_set_u64(b1, 0, 11822) in
   let t3 = gba_is_dot(b1, 2) in
   let _m = buf_set_u64(b1, 0, 7449285253701381421) + buf_set_u64(b1, 8, 7236844123925458277) + buf_set_u64(b1, 10, 32480047799690611) in
   let t4 = gba_is_max_age_arg(b1) in
@@ -3775,8 +3775,7 @@ effect(write, mmap) fn mra_selftest(base:int) -> int =
   let b1 = base + 4352 in
   let _0 = buf_set_u64(b1, 0, 7309955105903422765) + buf_set_u64(b1, 8, 8458091488929211756) + buf_set_u64(b1, 12, 32766977485385061) in
   let t1 = mra_is_mode_arg(b1) in
-  let _1 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 107) + buf_set_byte(b1, 3, 101) +
-           buf_set_byte(b1, 4, 101) + buf_set_byte(b1, 5, 112) + buf_set_byte(b1, 6, 0) in
+  let _1 = buf_set_u64(b1, 0, 123580795530541) in
   let t2 = mra_is_keep_arg(b1) in
   let _2 = iterate(mra_fill_hex_step, 40, 0, b1) + buf_set_byte(b1, 40, 0) in
   let t3 = gga_is_sha40(b1, 40) in
@@ -3948,13 +3947,13 @@ effect(mmap) fn wbp_lit_default_dir(dst:int) -> int =
 /// Writes "/metadata.json" suffix literal into dst buffer.
 effect(mmap) fn wbp_lit_meta_suffix(dst:int) -> int =
   let _a = buf_set_u64(dst, 0, 8386094350867983663) + buf_set_u64(dst, 3, 7651159969427120500) in
-  let _b = buf_set_byte(dst, 11, 115) + buf_set_byte(dst, 12, 111) + buf_set_byte(dst, 13, 110) + buf_set_byte(dst, 14, 0) in
+  let _b = buf_set_u64(dst, 11, 7237491) in
   14 + ((_a + _b + 0 + 0) & 0);
 
 /// Writes "--workspace-branch-preflight" mode flag literal into dst buffer.
 effect(mmap) fn wbp_lit_mode(dst:int) -> int =
   let _a = buf_set_u64(dst, 0, 8102938293810179373) + buf_set_u64(dst, 8, 7953764182906987361) + buf_set_u64(dst, 16, 7811042145903405155) + buf_set_byte(dst, 24, 105) in
-  let _b = buf_set_byte(dst, 25, 103) + buf_set_byte(dst, 26, 104) + buf_set_byte(dst, 27, 116) + buf_set_byte(dst, 28, 0) in
+  let _b = buf_set_u64(dst, 25, 7628903) in
   28 + ((_a + _b + 0 + 0 + 0 + 0 + 0 + 0) & 0);
 
 /// Writes nonexistent path literal for selftest O_NOFOLLOW check.
@@ -3990,8 +3989,7 @@ effect(mmap) fn wbp_is_protected_short(s:int, slen:int) -> int =
 effect(mmap) fn wbp_meta_has_required(base:int, buf:int, blen:int, scr:int) -> int =
   let _r1 = buf_set_u64(scr, 0, 6874854156913500706) + buf_set_u64(scr, 4, 2478780186815390574) in
   let h1 = wbp_buf_contains(base, buf, blen, scr, 12) in
-  let _r2 = buf_set_byte(scr, 0, 34) + buf_set_byte(scr, 1, 104) + buf_set_byte(scr, 2, 101) + buf_set_byte(scr, 3, 97) +
-            buf_set_byte(scr, 4, 100) + buf_set_byte(scr, 5, 34) in
+  let _r2 = buf_set_byte(scr, 0, 34) + buf_set_byte(scr, 1, 104) + buf_set_byte(scr, 2, 101) + buf_set_byte(scr, 3, 97) + buf_set_byte(scr, 4, 100) + buf_set_byte(scr, 5, 34) in
   let h2 = wbp_buf_contains(base, buf, blen, scr, 6) in
   let _r3 = buf_set_u64(scr, 0, 7885630734175135522) +
             buf_set_u64(scr, 8, 2482162224453283693) in
@@ -4102,10 +4100,10 @@ effect(openat, write, mmap) fn wbp_selftest(base:int) -> int =
   let _p2 = buf_set_byte(scr, 9, 103) + buf_set_byte(scr, 10, 101) + buf_set_byte(scr, 11, 110) + buf_set_byte(scr, 12, 116) + buf_set_byte(scr, 13, 47) in
   let _p3 = buf_set_byte(scr, 14, 120) + buf_set_u64(scr, 16, 3415262754581013874) + buf_set_byte(scr, 24, 118) in
   let t3 = (wbp_is_protected_short(scr, 4) == 1 && wbp_is_protected_short(scr + 8, 7) == 0 && wbp_is_protected_short(scr + 16, 9) == 1) ? 1 : 0 in
-  let _u1 = buf_set_byte(scr, 0, 50) + buf_set_byte(scr, 1, 53) + buf_set_byte(scr, 2, 54) + buf_set_byte(scr, 3, 0) in
-  let _u2 = buf_set_byte(scr, 8, 50) + buf_set_byte(scr, 9, 120) + buf_set_byte(scr, 10, 0) in
+  let _u1 = buf_set_u64(scr, 0, 3552562) in
+  let _u2 = buf_set_u64(scr, 8, 30770) in
   let t4 = (wbp_parse_uint(base, scr) == 256 && wbp_parse_uint(base, scr + 8) < 0) ? 1 : 0 in
-  let _j1 = buf_set_byte(scr, 0, 47) + buf_set_byte(scr, 1, 97) + buf_set_byte(scr, 2, 0) in
+  let _j1 = buf_set_u64(scr, 0, 24879) in
   let _j2 = buf_set_byte(scr, 8, 98) + buf_set_byte(scr, 9, 0) in
   let jlen = wbp_join_meta(base, scr + 128, scr, 2, scr + 8, scr + 64) in
   let t5 = jlen == 18 ? 1 : 0 in
@@ -4310,7 +4308,7 @@ effect(write, mmap) fn msa_selftest(base:int) -> int =
   let t2 = msa_is_staging_arg(b1) in
   let _2 = buf_set_u64(b1, 0, 7307199746909809965) + buf_set_u64(b1, 6, 32204026325198184) in
   let t3 = msa_is_batches_arg(b1) in
-  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 98) + buf_set_byte(b1, 3, 0) in
+  let _3 = buf_set_u64(b1, 0, 6434093) in
   let t4 = msa_is_batches_arg(b1) == 0 ? 1 : 0 in
   let _s = (_0 + _1 + _2 + _3) & 0 in
   (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
@@ -4433,7 +4431,7 @@ effect(write, mmap) fn roa_selftest(base:int) -> int =
   let t2 = roa_is_state_arg(b1) in
   let _2 = buf_set_byte(b1, 0, 123) + buf_set_byte(b1, 1, 125) + buf_set_byte(b1, 2, 10) in
   let t3 = wpa_is_json_obj(b1, 3) in
-  let _3 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 120) + buf_set_byte(b1, 3, 0) in
+  let _3 = buf_set_u64(b1, 0, 7875885) in
   let t4 = roa_is_state_arg(b1) == 0 ? 1 : 0 in
   let _s = (_0 + _1 + _2 + _3) & 0 in
   (t1 == 1 && t2 == 1 && t3 == 1 && t4 == 1) ? (
@@ -4740,8 +4738,7 @@ effect(write, mmap) fn gwc_selftest(base:int) -> int =
   let b1 = base + 4096 in
   let _0 = buf_set_u64(b1, 0, 3272818824397991213) + buf_set_u64(b1, 5, 28548172589394787) in
   let t1 = gwc_is_track_arg(b1) in
-  let _1 = buf_set_byte(b1, 2, 99) + buf_set_byte(b1, 3, 97) + buf_set_byte(b1, 4, 99) + buf_set_byte(b1, 5, 104) +
-           buf_set_byte(b1, 6, 101) in
+  let _1 = buf_set_byte(b1, 2, 99) + buf_set_byte(b1, 3, 97) + buf_set_byte(b1, 4, 99) + buf_set_byte(b1, 5, 104) + buf_set_byte(b1, 6, 101) in
   let t2 = gwc_is_cache_arg(b1) in
   let _2 = buf_set_byte(b1, 0, 123) + buf_set_byte(b1, 1, 125) + buf_set_byte(b1, 2, 10) in
   let t3 = wpa_is_json_obj(b1, 3) == 1 ? 1 : 0 in
@@ -4937,12 +4934,11 @@ effect(openat, getdents64, close, mmap) fn gso_count_dir(base:int, path:int) -> 
 /// Run storage ownership audit self-tests.
 effect(write, mmap) fn gso_selftest(base:int) -> int =
   let b1 = base + 4096 in
-  let _0 = buf_set_byte(b1, 0, 45) + buf_set_byte(b1, 1, 45) + buf_set_byte(b1, 2, 100) +
-           buf_set_byte(b1, 3, 105) + buf_set_byte(b1, 4, 114) + buf_set_byte(b1, 5, 0) in
+  let _0 = buf_set_u64(b1, 0, 491394444589) in
   let t1 = gso_is_dir_arg(b1) in
   let _1 = buf_set_byte(b1, 0, 46) + buf_set_byte(b1, 1, 0) in
   let t2 = gso_is_dot(b1) == 1 ? 1 : 0 in
-  let _2 = buf_set_byte(b1, 0, 46) + buf_set_byte(b1, 1, 46) + buf_set_byte(b1, 2, 0) in
+  let _2 = buf_set_u64(b1, 0, 11822) in
   let t3 = gso_is_dot(b1) == 1 ? 1 : 0 in
   let _3 = buf_set_byte(b1, 0, 97) + buf_set_byte(b1, 1, 0) in
   let t4 = gso_is_dot(b1) == 0 ? 1 : 0 in
@@ -5043,7 +5039,7 @@ effect(mmap) fn hca_put_default_lock(dst:int) -> int =
 /// Write default worktree path literal for hygiene cache audit.
 effect(mmap) fn hca_put_default_wt(dst:int) -> int =
   let _0 = buf_set_u64(dst, 0, 8245940488473047855) + buf_set_u64(dst, 3, 8247334956862746486) in
-  let _1 = buf_set_byte(dst, 11, 101) + buf_set_byte(dst, 12, 101) + buf_set_byte(dst, 13, 115) + buf_set_byte(dst, 14, 0) in
+  let _1 = buf_set_u64(dst, 11, 7562597) in
   14 + ((_0 + _1 + 0 + 0) & 0);
 
 // Own 96 KiB mmap layout (shares offsets 40..64 and dbuf 24576 with gso_count_dir):

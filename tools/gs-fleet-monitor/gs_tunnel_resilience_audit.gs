@@ -704,11 +704,11 @@ effect(mmap) fn cl_st_prefix(b:int) -> int =
 
 /// Write "old.gz" literal.
 effect(mmap) fn cl_st_n_oldgz(b:int) -> int =
-  buf_set_byte(b, 0, 111) + buf_set_byte(b, 1, 108) + buf_set_byte(b, 2, 100) + buf_set_byte(b, 3, 46) + buf_set_byte(b, 4, 103) + buf_set_byte(b, 5, 122) + buf_set_byte(b, 6, 0);
+  buf_set_u64(b, 0, 134583578553455);
 
 /// Write "old.1" literal.
 effect(mmap) fn cl_st_n_old1(b:int) -> int =
-  buf_set_byte(b, 0, 111) + buf_set_byte(b, 1, 108) + buf_set_byte(b, 2, 100) + buf_set_byte(b, 3, 46) + buf_set_byte(b, 4, 49) + buf_set_byte(b, 5, 0);
+  buf_set_u64(b, 0, 211231730799);
 
 /// Write "old.2.gz" literal.
 effect(mmap) fn cl_st_n_old2gz(b:int) -> int =
@@ -720,11 +720,11 @@ effect(mmap) fn cl_st_n_fresh(b:int) -> int =
 
 /// Write "sym.gz" literal.
 effect(mmap) fn cl_st_n_symgz(b:int) -> int =
-  buf_set_byte(b, 0, 115) + buf_set_byte(b, 1, 121) + buf_set_byte(b, 2, 109) + buf_set_byte(b, 3, 46) + buf_set_byte(b, 4, 103) + buf_set_byte(b, 5, 122) + buf_set_byte(b, 6, 0);
+  buf_set_u64(b, 0, 134583579146611);
 
 /// Write "symdir" literal.
 effect(mmap) fn cl_st_n_symdir(b:int) -> int =
-  buf_set_byte(b, 0, 115) + buf_set_byte(b, 1, 121) + buf_set_byte(b, 2, 109) + buf_set_byte(b, 3, 100) + buf_set_byte(b, 4, 105) + buf_set_byte(b, 5, 114) + buf_set_byte(b, 6, 0);
+  buf_set_u64(b, 0, 125796982028659);
 
 /// Write "missing" literal.
 effect(mmap) fn cl_st_n_miss(b:int) -> int =
@@ -866,19 +866,19 @@ effect(mmap) fn ug_st_prefix(dst:int) -> int =
   let _w = buf_set_u64(dst, 0, 6877954509372224559) + buf_set_u64(dst, 8, 6878249384395433845) in 16 + (_w & 0);
 /// Write "/srv\0" literal.
 effect(mmap) fn ug_st_s_srv(dst:int) -> int =
-  let _w = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 115) + buf_set_byte(dst, 2, 114) + buf_set_byte(dst, 3, 118) + buf_set_byte(dst, 4, 0) in 5 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 1987212079) in 5 + (_w & 0);
 /// Write "/etc\0" literal.
 effect(mmap) fn ug_st_s_etc(dst:int) -> int =
-  let _w = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 101) + buf_set_byte(dst, 2, 116) + buf_set_byte(dst, 3, 99) + buf_set_byte(dst, 4, 0) in 5 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 1668572463) in 5 + (_w & 0);
 /// Write "/etc/systemd\0" literal.
 effect(mmap) fn ug_st_s_sysd(dst:int) -> int =
   let _w = buf_set_u64(dst, 0, 8320808433912931631) + buf_set_u64(dst, 5, 28267780183914867) in 13 + (_w & 0);
 /// Write "/alpha\0" literal.
 effect(mmap) fn ug_st_s_alpha(dst:int) -> int =
-  let _w = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 97) + buf_set_byte(dst, 2, 108) + buf_set_byte(dst, 3, 112) + buf_set_byte(dst, 4, 104) + buf_set_byte(dst, 5, 97) + buf_set_byte(dst, 6, 0) in 7 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 107101190644015) in 7 + (_w & 0);
 /// Write "/beta\0" literal.
 effect(mmap) fn ug_st_s_beta(dst:int) -> int =
-  let _w = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 98) + buf_set_byte(dst, 2, 101) + buf_set_byte(dst, 3, 116) + buf_set_byte(dst, 4, 97) + buf_set_byte(dst, 5, 0) in 6 + (_w & 0);
+  let _w = buf_set_u64(dst, 0, 418564629039) in 6 + (_w & 0);
 /// Write "/symdir\0" literal.
 effect(mmap) fn ug_st_s_symdir(dst:int) -> int =
   let _w = buf_set_u64(dst, 0, 32204027399336751) in 8 + (_w & 0);
@@ -1628,9 +1628,9 @@ effect(mmap, write) fn tr_do_usage_graph_phase_b_selftest() -> int =
   let ok_r1 = ugb_is_monitored_ref(b, 15 + (_r1 & 0)) in
   let _r2 = buf_set_u64(b, 0, 8314049735936992559) + buf_set_u64(b, 8, 6584179) in
   let ok_r2 = ugb_is_monitored_ref(b, 11 + (_r2 & 0)) == 0 ? 1 : 0 in
-  let _d2 = buf_set_byte(b, 0, 49) + buf_set_byte(b, 1, 50) + buf_set_byte(b, 2, 51) + buf_set_byte(b, 3, 0) in
+  let _d2 = buf_set_u64(b, 0, 3355185) in
   let ok_d1 = ugb_is_digits(b, 3 + (_d2 & 0), st) in
-  let _d3 = buf_set_byte(b, 0, 49) + buf_set_byte(b, 1, 97) + buf_set_byte(b, 2, 0) in
+  let _d3 = buf_set_u64(b, 0, 24881) in
   let ok_d2 = ugb_is_digits(b, 2 + (_d3 & 0), st) == 0 ? 1 : 0 in
   let _cg = buf_set_u64(b, 0, 752996579114891824) in
   let cl = ugb_extract_cg_unit(b, 8 + (_cg & 0), dst, st) in

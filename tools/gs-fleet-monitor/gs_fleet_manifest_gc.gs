@@ -162,7 +162,7 @@ effect(mmap) fn fg_eq_guard_flag(p:int) -> int =
 effect(mmap) fn fg_put_guard_bin(dst:int) -> int =
   let w0 = buf_set_u64(dst, 0, 7165064483209180463) + buf_set_u64(dst, 8, 8675448462125263969) + buf_set_u64(dst, 16, 8315667409661813605) + buf_set_u64(dst, 24, 8030051668088218975) in
   let w1 = buf_set_u64(dst, 32, 8241997879908265577) + buf_set_u64(dst, 35, 7290875289183545183) in
-  let w2 = buf_set_byte(dst, 43, 108) + buf_set_byte(dst, 44, 102) + buf_set_byte(dst, 45, 0) in
+  let w2 = buf_set_u64(dst, 43, 26220) in
   (w0 + w1 + w2) & 0;
 
 /// Writes constant string/path (check flag) into buffer.
@@ -187,7 +187,7 @@ effect(mmap) fn fg_put_logger(dst:int) -> int =
 
 /// Writes constant string/path (tflag) into buffer.
 effect(mmap) fn fg_put_tflag(dst:int) -> int =
-  let z0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 116) + buf_set_byte(dst, 2, 0) in
+  let z0 = buf_set_u64(dst, 0, 29741) in
   (z0) & 0;
 
 /// Writes constant string/path (tag) into buffer.
@@ -198,7 +198,7 @@ effect(mmap) fn fg_put_tag(dst:int) -> int =
 
 /// Writes constant string/path (dd) into buffer.
 effect(mmap) fn fg_put_dd(dst:int) -> int =
-  let z0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 0) in
+  let z0 = buf_set_u64(dst, 0, 11565) in
   (z0) & 0;
 
 /// Writes constant string/path (msg1) into buffer.
@@ -294,7 +294,7 @@ effect(mmap) fn fg_put_lock_path(dst:int) -> int =
 /// Writes constant string/path (rel dir) into buffer.
 effect(mmap) fn fg_put_rel_dir(dst:int) -> int =
   let w0 = buf_set_u64(dst, 0, 8098436605526699823) + buf_set_u64(dst, 8, 7954877984780154669) + buf_set_u64(dst, 16, 7018134777289995124) + buf_set_byte(dst, 24, 115) in
-  let w1 = buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 115) + buf_set_byte(dst, 27, 0) in
+  let w1 = buf_set_u64(dst, 25, 29541) in
   (w0 + w1) & 0;
 
 /// Writes constant string/path (gen dir) into buffer.
@@ -306,7 +306,7 @@ effect(mmap) fn fg_put_gen_dir(dst:int) -> int =
 /// Writes constant string/path (mountinfo) into buffer.
 effect(mmap) fn fg_put_mountinfo(dst:int) -> int =
   let w0 = buf_set_u64(dst, 0, 7310238724270485551) + buf_set_u64(dst, 8, 8389772277271455340) + buf_set_u64(dst, 10, 7956018234492153135) in
-  let w1 = buf_set_byte(dst, 18, 102) + buf_set_byte(dst, 19, 111) + buf_set_byte(dst, 20, 0) in
+  let w1 = buf_set_u64(dst, 18, 28518) in
   (w0 + w1) & 0;
 
 /// Appends formatted output segment (deferred) into buffer.

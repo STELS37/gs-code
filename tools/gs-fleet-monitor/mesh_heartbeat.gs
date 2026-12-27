@@ -6724,40 +6724,40 @@ effect(lstat, getdents64, mmap, openat, read, write, close, proc, exit_group)
 // ==== BEGIN --var-tmp-preflight (zero-libc, O_NOFOLLOW) ====
 /// mesh_heartbeat: vtp s cli1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli1(b:int) -> int =
-  buf_set_u64(b,0,7886978816717237549) + buf_set_u64(b,8,7596559257364868464) + buf_set_byte(b, 16, 103) + buf_set_byte(b, 17, 104) + buf_set_byte(b, 18, 116) + buf_set_byte(b, 19, 0);
+  buf_set_u64(b,0,7886978816717237549) + buf_set_u64(b,8,7596559257364868464) + buf_set_u64(b, 16, 7628903);
 /// mesh_heartbeat: vtp s cli2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli2(b:int) -> int =
-  buf_set_u64(b,64,7886978816717237549) + buf_set_u64(b,72,7596559257364868464) + buf_set_u64(b,80,7380385434711648359) + buf_set_byte(b, 88, 116) + buf_set_byte(b, 89, 101) + buf_set_byte(b, 90, 115) + buf_set_byte(b, 91, 116) + buf_set_byte(b, 92, 0);
+  buf_set_u64(b,64,7886978816717237549) + buf_set_u64(b,72,7596559257364868464) + buf_set_u64(b,80,7380385434711648359) + buf_set_u64(b, 88, 1953719668);
 /// mesh_heartbeat: vtp s cli3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli3(b:int) -> int =
   buf_set_u64(b,128,8462876649416043821) + buf_set_byte(b, 136, 110) + buf_set_byte(b, 137, 0);
 /// mesh_heartbeat: vtp s cli4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_cli4(b:int) -> int =
-  buf_set_u64(b,192,3272818841408974125) + buf_set_byte(b, 200, 114) + buf_set_byte(b, 201, 111) + buf_set_byte(b, 202, 111) + buf_set_byte(b, 203, 116) + buf_set_byte(b, 204, 0);
+  buf_set_u64(b,192,3272818841408974125) + buf_set_u64(b, 200, 1953460082);
 /// mesh_heartbeat: vtp s err [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_err(b:int) -> int =
-  buf_set_u64(b,1280,8533873931052012101) + buf_set_u64(b,1288,8515512087574309985) + buf_set_u64(b,1296,8083240521602789985) + buf_set_u64(b,1304,8388068008465425778) + buf_set_u64(b,1312,7954884667833999648) + buf_set_byte(b, 1320, 116) + buf_set_byte(b, 1321, 115) + buf_set_byte(b, 1322, 10) + buf_set_byte(b, 1323, 0);
+  buf_set_u64(b,1280,8533873931052012101) + buf_set_u64(b,1288,8515512087574309985) + buf_set_u64(b,1296,8083240521602789985) + buf_set_u64(b,1304,8388068008465425778) + buf_set_u64(b,1312,7954884667833999648) + buf_set_u64(b, 1320, 684916);
 /// mesh_heartbeat: vtp s lbl1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl1(b:int) -> int =
-  buf_set_u64(b,1536,6868074456511824214) + buf_set_u64(b,1544,5208212086022558288) + buf_set_byte(b, 1552, 84) + buf_set_byte(b, 1553, 32) + buf_set_byte(b, 1554, 111) + buf_set_byte(b, 1555, 107) + buf_set_byte(b, 1556, 61) + buf_set_byte(b, 1557, 0);
+  buf_set_u64(b,1536,6868074456511824214) + buf_set_u64(b,1544,5208212086022558288) + buf_set_u64(b, 1552, 263795449940);
 /// mesh_heartbeat: vtp s true [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_true(b:int) -> int =
-  buf_set_byte(b, 1600, 116) + buf_set_byte(b, 1601, 114) + buf_set_byte(b, 1602, 117) + buf_set_byte(b, 1603, 101) + buf_set_byte(b, 1604, 0);
+  buf_set_u64(b, 1600, 1702195828);
 /// mesh_heartbeat: vtp s false [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_false(b:int) -> int =
-  buf_set_byte(b, 1616, 102) + buf_set_byte(b, 1617, 97) + buf_set_byte(b, 1618, 108) + buf_set_byte(b, 1619, 115) + buf_set_byte(b, 1620, 101) + buf_set_byte(b, 1621, 0);
+  buf_set_u64(b, 1616, 435728179558);
 /// mesh_heartbeat: vtp s lbl2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl2(b:int) -> int =
-  buf_set_u64(b,1632,8025259953463848992) + buf_set_byte(b, 1640, 107) + buf_set_byte(b, 1641, 61) + buf_set_byte(b, 1642, 0);
+  buf_set_u64(b,1632,8025259953463848992) + buf_set_u64(b, 1640, 15723);
 /// mesh_heartbeat: vtp s lbl3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl3(b:int) -> int =
-  buf_set_byte(b, 1664, 47) + buf_set_byte(b, 1665, 56) + buf_set_byte(b, 1666, 0);
+  buf_set_u64(b, 1664, 14383);
 /// mesh_heartbeat: vtp s lbl4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl4(b:int) -> int =
-  buf_set_u64(b,1680,6879639210227101728) + buf_set_byte(b, 1688, 98) + buf_set_byte(b, 1689, 121) + buf_set_byte(b, 1690, 116) + buf_set_byte(b, 1691, 101) + buf_set_byte(b, 1692, 115) + buf_set_byte(b, 1693, 61) + buf_set_byte(b, 1694, 0);
+  buf_set_u64(b,1680,6879639210227101728) + buf_set_u64(b, 1688, 67565832665442);
 /// mesh_heartbeat: vtp s lbl5 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_lbl5(b:int) -> int =
-  buf_set_u64(b,1712,8241998945394452512) + buf_set_byte(b, 1720, 95) + buf_set_byte(b, 1721, 116) + buf_set_byte(b, 1722, 109) + buf_set_byte(b, 1723, 112) + buf_set_byte(b, 1724, 61) + buf_set_byte(b, 1725, 0);
+  buf_set_u64(b,1712,8241998945394452512) + buf_set_u64(b, 1720, 263879226463);
 /// mesh_heartbeat: vtp s nl [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_nl(b:int) -> int =
   buf_set_byte(b, 1744, 10) + buf_set_byte(b, 1745, 0);
@@ -6772,10 +6772,10 @@ effect(mmap) fn vtp_s_p0(b:int) -> int =
   buf_set_u64(b,2048,8243121340625743663) + buf_set_u64(b,2056,8245937480771200374) + buf_set_u64(b,2064,7074982834416740193) + buf_set_u64(b,2072,8371473045271834217) + buf_set_u64(b,2080,8750545080448544877) + buf_set_byte(b, 2088, 0);
 /// mesh_heartbeat: vtp s p1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p1(b:int) -> int =
-  buf_set_u64(b,2176,8243121340625743663) + buf_set_u64(b,2184,8245937480771200374) + buf_set_u64(b,2192,7074982834416740193) + buf_set_u64(b,2200,8316866959936286313) + buf_set_u64(b,2208,6873451115718074736) + buf_set_u64(b,2216,7235440043180321893) + buf_set_byte(b, 2224, 103) + buf_set_byte(b, 2225, 101) + buf_set_byte(b, 2226, 46) + buf_set_byte(b, 2227, 112) + buf_set_byte(b, 2228, 121) + buf_set_byte(b, 2229, 0);
+  buf_set_u64(b,2176,8243121340625743663) + buf_set_u64(b,2184,8245937480771200374) + buf_set_u64(b,2192,7074982834416740193) + buf_set_u64(b,2200,8316866959936286313) + buf_set_u64(b,2208,6873451115718074736) + buf_set_u64(b,2216,7235440043180321893) + buf_set_u64(b, 2224, 521573131623);
 /// mesh_heartbeat: vtp s p2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p2(b:int) -> int =
-  buf_set_u64(b,2304,8243121340625743663) + buf_set_u64(b,2312,8245937480771200374) + buf_set_u64(b,2320,8083789150947731297) + buf_set_u64(b,2328,7023696192754773103) + buf_set_byte(b, 2336, 109) + buf_set_byte(b, 2337, 108) + buf_set_byte(b, 2338, 0);
+  buf_set_u64(b,2304,8243121340625743663) + buf_set_u64(b,2312,8245937480771200374) + buf_set_u64(b,2320,8083789150947731297) + buf_set_u64(b,2328,7023696192754773103) + buf_set_u64(b, 2336, 27757);
 /// mesh_heartbeat: vtp s p3 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p3(b:int) -> int =
   buf_set_u64(b,2432,8101259051840665135) + buf_set_byte(b, 2440, 0);
@@ -6784,16 +6784,16 @@ effect(mmap) fn vtp_s_p4(b:int) -> int =
   buf_set_u64(b,2560,7165064483208001071) + buf_set_u64(b,2568,8243124926671957867) + buf_set_u64(b,2576,7306916064555987757) + buf_set_u64(b,2584,3274787039247296301) + buf_set_u64(b,2592,7738151095178915188) + buf_set_byte(b, 2600, 0);
 /// mesh_heartbeat: vtp s p5 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p5(b:int) -> int =
-  buf_set_u64(b,2688,7453294859359712815) + buf_set_u64(b,2696,8243121340608966447) + buf_set_u64(b,2704,8245937480771200374) + buf_set_u64(b,2712,7002925240378812257) + buf_set_u64(b,2720,8030879308285830261) + buf_set_byte(b, 2728, 110) + buf_set_byte(b, 2729, 108) + buf_set_byte(b, 2730, 0);
+  buf_set_u64(b,2688,7453294859359712815) + buf_set_u64(b,2696,8243121340608966447) + buf_set_u64(b,2704,8245937480771200374) + buf_set_u64(b,2712,7002925240378812257) + buf_set_u64(b,2720,8030879308285830261) + buf_set_u64(b, 2728, 27758);
 /// mesh_heartbeat: vtp s p6 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p6(b:int) -> int =
-  buf_set_u64(b,2816,7453294859359712815) + buf_set_u64(b,2824,8243121340608966447) + buf_set_u64(b,2832,8245937480771200374) + buf_set_u64(b,2840,8516134715175298913) + buf_set_u64(b,2848,7434722175261438561) + buf_set_byte(b, 2856, 99) + buf_set_byte(b, 2857, 46) + buf_set_byte(b, 2858, 108) + buf_set_byte(b, 2859, 111) + buf_set_byte(b, 2860, 103) + buf_set_byte(b, 2861, 0);
+  buf_set_u64(b,2816,7453294859359712815) + buf_set_u64(b,2824,8243121340608966447) + buf_set_u64(b,2832,8245937480771200374) + buf_set_u64(b,2840,8516134715175298913) + buf_set_u64(b,2848,7434722175261438561) + buf_set_u64(b, 2856, 444250992227);
 /// mesh_heartbeat: vtp s p7 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_p7(b:int) -> int =
-  buf_set_u64(b,2944,7091318039309809199) + buf_set_u64(b,2952,3274791438451569455) + buf_set_u64(b,2960,3271134372583928947) + buf_set_u64(b,2968,8534149106248934247) + buf_set_u64(b,2976,8318255590345896549) + buf_set_u64(b,2984,8241998739236285557) + buf_set_byte(b, 2992, 45) + buf_set_byte(b, 2993, 116) + buf_set_byte(b, 2994, 109) + buf_set_byte(b, 2995, 112) + buf_set_byte(b, 2996, 0);
+  buf_set_u64(b,2944,7091318039309809199) + buf_set_u64(b,2952,3274791438451569455) + buf_set_u64(b,2960,3271134372583928947) + buf_set_u64(b,2968,8534149106248934247) + buf_set_u64(b,2976,8318255590345896549) + buf_set_u64(b,2984,8241998739236285557) + buf_set_u64(b, 2992, 1886221357);
 /// mesh_heartbeat: vtp s fx1 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx1(b:int) -> int =
-  buf_set_u64(b,3200,8241998737840087072) + buf_set_byte(b, 3208, 47) + buf_set_byte(b, 3209, 116) + buf_set_byte(b, 3210, 109) + buf_set_byte(b, 3211, 112) + buf_set_byte(b, 3212, 10) + buf_set_byte(b, 3213, 0);
+  buf_set_u64(b,3200,8241998737840087072) + buf_set_u64(b, 3208, 44835894319);
 /// mesh_heartbeat: vtp s fx2 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx2(b:int) -> int =
   buf_set_u64(b,3264,7310575213315518069) + buf_set_u64(b,3272,749134047462046308) + buf_set_byte(b, 3280, 0);
@@ -6802,7 +6802,7 @@ effect(mmap) fn vtp_s_fx3(b:int) -> int =
   buf_set_u64(b,3328,33889351140996143);
 /// mesh_heartbeat: vtp s fx4 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx4(b:int) -> int =
-  buf_set_u64(b,3392,7521984940216380975) + buf_set_u64(b,3400,8316298228843968047) + buf_set_u64(b,3408,3978993137953433971) + buf_set_byte(b, 3416, 54) + buf_set_byte(b, 3417, 53) + buf_set_byte(b, 3418, 52) + buf_set_byte(b, 3419, 51) + buf_set_byte(b, 3420, 50) + buf_set_byte(b, 3421, 49) + buf_set_byte(b, 3422, 0);
+  buf_set_u64(b,3392,7521984940216380975) + buf_set_u64(b,3400,8316298228843968047) + buf_set_u64(b,3408,3978993137953433971) + buf_set_u64(b, 3416, 54091677185334);
 /// mesh_heartbeat: vtp s fx5 [effect(mmap)] (b) -> int.
 effect(mmap) fn vtp_s_fx5(b:int) -> int =
   buf_set_u64(b,3456,7886978816717237549) + buf_set_u64(b,3464,7596559257364868464) + buf_set_u64(b,3472,8247349193571854439) + buf_set_byte(b, 3480, 97) + buf_set_byte(b, 3481, 0);
@@ -7031,25 +7031,25 @@ effect(io, mmap) fn vtp_dispatch(b:int, argc:int) -> int =
 // ==== BEGIN --tmp-git-preflight (zero-libc, O_NOFOLLOW) ====
 /// mesh_heartbeat: tgp s cli1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_cli1(b:int) -> int =
-  buf_set_u64(b,0,7595089257479548205) + buf_set_u64(b,8,7596559257364868468) + buf_set_byte(b, 16, 103) + buf_set_byte(b, 17, 104) + buf_set_byte(b, 18, 116) + buf_set_byte(b, 19, 0);
+  buf_set_u64(b,0,7595089257479548205) + buf_set_u64(b,8,7596559257364868468) + buf_set_u64(b, 16, 7628903);
 /// mesh_heartbeat: tgp s cli2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_cli2(b:int) -> int =
-  buf_set_u64(b,64,7595089257479548205) + buf_set_u64(b,72,7596559257364868468) + buf_set_u64(b,80,7380385434711648359) + buf_set_byte(b, 88, 116) + buf_set_byte(b, 89, 101) + buf_set_byte(b, 90, 115) + buf_set_byte(b, 91, 116) + buf_set_byte(b, 92, 0);
+  buf_set_u64(b,64,7595089257479548205) + buf_set_u64(b,72,7596559257364868468) + buf_set_u64(b,80,7380385434711648359) + buf_set_u64(b, 88, 1953719668);
 /// mesh_heartbeat: tgp s err [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_err(b:int) -> int =
-  buf_set_u64(b,1280,8533873931052012101) + buf_set_u64(b,1288,8371396899498454113) + buf_set_u64(b,1296,8083244902251327597) + buf_set_u64(b,1304,8388068008465425778) + buf_set_u64(b,1312,7954884667833999648) + buf_set_byte(b, 1320, 116) + buf_set_byte(b, 1321, 115) + buf_set_byte(b, 1322, 10) + buf_set_byte(b, 1323, 0);
+  buf_set_u64(b,1280,8533873931052012101) + buf_set_u64(b,1288,8371396899498454113) + buf_set_u64(b,1296,8083244902251327597) + buf_set_u64(b,1304,8388068008465425778) + buf_set_u64(b,1312,7954884667833999648) + buf_set_u64(b, 1320, 684916);
 /// mesh_heartbeat: tgp s lbl1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl1(b:int) -> int =
-  buf_set_u64(b,1536,6869195902537452884) + buf_set_u64(b,1544,5208212086022558288) + buf_set_byte(b, 1552, 84) + buf_set_byte(b, 1553, 32) + buf_set_byte(b, 1554, 111) + buf_set_byte(b, 1555, 107) + buf_set_byte(b, 1556, 61) + buf_set_byte(b, 1557, 0);
+  buf_set_u64(b,1536,6869195902537452884) + buf_set_u64(b,1544,5208212086022558288) + buf_set_u64(b, 1552, 263795449940);
 /// mesh_heartbeat: tgp s lbl2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl2(b:int) -> int =
-  buf_set_u64(b,1632,8025259953463848992) + buf_set_byte(b, 1640, 107) + buf_set_byte(b, 1641, 61) + buf_set_byte(b, 1642, 0);
+  buf_set_u64(b,1632,8025259953463848992) + buf_set_u64(b, 1640, 15723);
 /// mesh_heartbeat: tgp s lbl3 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl3(b:int) -> int =
-  buf_set_byte(b, 1664, 47) + buf_set_byte(b, 1665, 56) + buf_set_byte(b, 1666, 0);
+  buf_set_u64(b, 1664, 14383);
 /// mesh_heartbeat: tgp s lbl4 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl4(b:int) -> int =
-  buf_set_u64(b,1680,6879639210227101728) + buf_set_byte(b, 1688, 98) + buf_set_byte(b, 1689, 121) + buf_set_byte(b, 1690, 116) + buf_set_byte(b, 1691, 101) + buf_set_byte(b, 1692, 115) + buf_set_byte(b, 1693, 61) + buf_set_byte(b, 1694, 0);
+  buf_set_u64(b,1680,6879639210227101728) + buf_set_u64(b, 1688, 67565832665442);
 /// mesh_heartbeat: tgp s lbl5 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_lbl5(b:int) -> int =
   buf_set_u64(b,1712,8101259258015868960) + buf_set_u64(b,1720,4423492918680577887) + buf_set_byte(b, 1728, 0);
@@ -7064,28 +7064,28 @@ effect(mmap) fn tgp_s_p0(b:int) -> int =
   buf_set_u64(b,2048,8243121340625743663) + buf_set_u64(b,2056,8245937480771200374) + buf_set_u64(b,2064,7074982834416740193) + buf_set_u64(b,2072,7434722175261568617) + buf_set_u64(b,2080,8750545080448545897) + buf_set_byte(b, 2088, 0);
 /// mesh_heartbeat: tgp s p1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p1(b:int) -> int =
-  buf_set_u64(b,2176,8243121340625743663) + buf_set_u64(b,2184,8245937480771200374) + buf_set_u64(b,2192,7074982834416740193) + buf_set_u64(b,2200,7434722175261568617) + buf_set_byte(b, 2208, 99) + buf_set_byte(b, 2209, 46) + buf_set_byte(b, 2210, 112) + buf_set_byte(b, 2211, 121) + buf_set_byte(b, 2212, 0);
+  buf_set_u64(b,2176,8243121340625743663) + buf_set_u64(b,2184,8245937480771200374) + buf_set_u64(b,2192,7074982834416740193) + buf_set_u64(b,2200,7434722175261568617) + buf_set_u64(b, 2208, 2037395043);
 /// mesh_heartbeat: tgp s p2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p2(b:int) -> int =
-  buf_set_u64(b,2304,8243121340625743663) + buf_set_u64(b,2312,8245937480771200374) + buf_set_u64(b,2320,7074982834416740193) + buf_set_u64(b,2328,3272836450704387689) + buf_set_u64(b,2336,8028074750291829857) + buf_set_byte(b, 2344, 110) + buf_set_byte(b, 2345, 46) + buf_set_byte(b, 2346, 112) + buf_set_byte(b, 2347, 121) + buf_set_byte(b, 2348, 0);
+  buf_set_u64(b,2304,8243121340625743663) + buf_set_u64(b,2312,8245937480771200374) + buf_set_u64(b,2320,7074982834416740193) + buf_set_u64(b,2328,3272836450704387689) + buf_set_u64(b,2336,8028074750291829857) + buf_set_u64(b, 2344, 2037395054);
 /// mesh_heartbeat: tgp s p3 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p3(b:int) -> int =
-  buf_set_u64(b,2432,8243121340625743663) + buf_set_u64(b,2440,8245937480771200374) + buf_set_u64(b,2448,8083789150947731297) + buf_set_u64(b,2456,7023696192754773103) + buf_set_byte(b, 2464, 109) + buf_set_byte(b, 2465, 108) + buf_set_byte(b, 2466, 0);
+  buf_set_u64(b,2432,8243121340625743663) + buf_set_u64(b,2440,8245937480771200374) + buf_set_u64(b,2448,8083789150947731297) + buf_set_u64(b,2456,7023696192754773103) + buf_set_u64(b, 2464, 27757);
 /// mesh_heartbeat: tgp s p4 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p4(b:int) -> int =
-  buf_set_byte(b, 2560, 47) + buf_set_byte(b, 2561, 116) + buf_set_byte(b, 2562, 109) + buf_set_byte(b, 2563, 112) + buf_set_byte(b, 2564, 0);
+  buf_set_u64(b, 2560, 1886221359);
 /// mesh_heartbeat: tgp s p5 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p5(b:int) -> int =
-  buf_set_u64(b,2688,8030604434708001583) + buf_set_byte(b, 2696, 106) + buf_set_byte(b, 2697, 101) + buf_set_byte(b, 2698, 99) + buf_set_byte(b, 2699, 116) + buf_set_byte(b, 2700, 115) + buf_set_byte(b, 2701, 0);
+  buf_set_u64(b,2688,8030604434708001583) + buf_set_u64(b, 2696, 495873910122);
 /// mesh_heartbeat: tgp s p6 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p6(b:int) -> int =
   buf_set_u64(b,2816,7165064483208001071) + buf_set_u64(b,2824,8243124926671957867) + buf_set_u64(b,2832,7306916064555987757) + buf_set_u64(b,2840,3274237274843473709) + buf_set_u64(b,2848,7738151095179176295) + buf_set_byte(b, 2856, 0);
 /// mesh_heartbeat: tgp s p7 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_p7(b:int) -> int =
-  buf_set_u64(b,2944,7453294859359712815) + buf_set_u64(b,2952,8243121340608966447) + buf_set_u64(b,2960,8245937480771200374) + buf_set_u64(b,2968,8372019527099443041) + buf_set_u64(b,2976,7434726555909976173) + buf_set_byte(b, 2984, 99) + buf_set_byte(b, 2985, 46) + buf_set_byte(b, 2986, 108) + buf_set_byte(b, 2987, 111) + buf_set_byte(b, 2988, 103) + buf_set_byte(b, 2989, 0);
+  buf_set_u64(b,2944,7453294859359712815) + buf_set_u64(b,2952,8243121340608966447) + buf_set_u64(b,2960,8245937480771200374) + buf_set_u64(b,2968,8372019527099443041) + buf_set_u64(b,2976,7434726555909976173) + buf_set_u64(b, 2984, 444250992227);
 /// mesh_heartbeat: tgp s fx1 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx1(b:int) -> int =
-  buf_set_u64(b,3200,6878238423605341556) + buf_set_byte(b, 3208, 103) + buf_set_byte(b, 3209, 99) + buf_set_byte(b, 3210, 58) + buf_set_byte(b, 3211, 10) + buf_set_byte(b, 3212, 0);
+  buf_set_u64(b,3200,6878238423605341556) + buf_set_u64(b, 3208, 171598695);
 /// mesh_heartbeat: tgp s fx2 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx2(b:int) -> int =
   buf_set_u64(b,3264,7310575213315518069) + buf_set_u64(b,3272,749134047462046308) + buf_set_byte(b, 3280, 0);
@@ -7094,7 +7094,7 @@ effect(mmap) fn tgp_s_fx3(b:int) -> int =
   buf_set_u64(b,3328,33889351140996143);
 /// mesh_heartbeat: tgp s fx4 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx4(b:int) -> int =
-  buf_set_u64(b,3392,7521984940216380975) + buf_set_u64(b,3400,8316298228843115567) + buf_set_u64(b,3408,3978993137953433971) + buf_set_byte(b, 3416, 54) + buf_set_byte(b, 3417, 53) + buf_set_byte(b, 3418, 52) + buf_set_byte(b, 3419, 51) + buf_set_byte(b, 3420, 50) + buf_set_byte(b, 3421, 49) + buf_set_byte(b, 3422, 0);
+  buf_set_u64(b,3392,7521984940216380975) + buf_set_u64(b,3400,8316298228843115567) + buf_set_u64(b,3408,3978993137953433971) + buf_set_u64(b, 3416, 54091677185334);
 /// mesh_heartbeat: tgp s fx5 [effect(mmap)] (b) -> int.
 effect(mmap) fn tgp_s_fx5(b:int) -> int =
   buf_set_u64(b,3456,7595089257479548205) + buf_set_u64(b,3464,7596559257364868468) + buf_set_u64(b,3472,8247349193571854439) + buf_set_byte(b, 3480, 97) + buf_set_byte(b, 3481, 0);
