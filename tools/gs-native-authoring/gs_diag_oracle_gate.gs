@@ -115,9 +115,7 @@ effect(mmap) fn dg_hash_step(st:int, i:int, buf:int) -> int =
 /// Hashes a diagnostic line slice and returns its oracle category ID.
 effect(mmap) fn dg_classify_line(buf:int, len:int) -> int =
   let hdr = (len >= 9
-    && dg_u8(buf, 0) == 71 && dg_u8(buf, 1) == 83 && dg_u8(buf, 2) == 95
-    && dg_u8(buf, 3) == 69 && dg_u8(buf, 4) == 82 && dg_u8(buf, 5) == 82
-    && dg_u8(buf, 6) == 124 && dg_u8(buf, 7) == 69 && dg_u8(buf, 8) == 95) ? 1 : 0 in
+    && buf_u64(buf, 0) == 5006967399033819975 && dg_u8(buf, 8) == 95) ? 1 : 0 in
   let init_h = 14695981039346656037 & 4611686018427387903 in
   let st = hdr == 1 ? iterate(dg_hash_step, 40, init_h, buf) : (1 << 62) in
   let done = (st >> 62) & 1 in

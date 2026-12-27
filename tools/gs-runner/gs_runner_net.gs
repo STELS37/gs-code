@@ -58,10 +58,8 @@ fn w34_rob_is_all_prof(p:int, n:int) -> int = 0;
 
 /// Check whether profile name p[0..n) selects a network or IPC profile.
 fn is_net_or_ipc_prof(p:int, n:int) -> int =
-  (n == 8 && ub(p, 0) == 110 && ub(p, 1) == 101 && ub(p, 2) == 116 &&
-   ub(p, 3) == 45 && ub(p, 4) == 116 && ub(p, 5) == 101 && ub(p, 6) == 115 && ub(p, 7) == 116) ? 1 :
-  (n == 8 && ub(p, 0) == 105 && ub(p, 1) == 112 && ub(p, 2) == 99 &&
-   ub(p, 3) == 45 && ub(p, 4) == 116 && ub(p, 5) == 101 && ub(p, 6) == 115 && ub(p, 7) == 116) ? 1 : 0;
+  (n == 8 && buf_u64(p, 0) == 8391162080374580590) ? 1 :
+  (n == 8 && buf_u64(p, 0) == 8391162080373469289) ? 1 : 0;
 
 
 
