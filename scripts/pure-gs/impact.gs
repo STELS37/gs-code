@@ -878,7 +878,7 @@ fn scan_line_s(acc:int, i:int, b:int) -> int =
   let p2 = p1 + (buf_byte(fbuf, p1) == 32 ? 1 : 0) in
   let is_fn = (p2 + 3 < endp && buf_byte(fbuf, p2) == 102 && buf_byte(fbuf, p2 + 1) == 110 && buf_byte(fbuf, p2 + 2) == 32) ? 1 : 0 in
   let _df = is_fn == 1 ? record_def(b, fbuf, p2 + 3, endp, lineno) : 0 in
-  let is_imp = (p2 + 7 < endp && buf_byte(fbuf, p2) == 105 && buf_byte(fbuf, p2 + 1) == 109 && buf_byte(fbuf, p2 + 2) == 112 && buf_byte(fbuf, p2 + 3) == 111 && buf_byte(fbuf, p2 + 4) == 114 && buf_byte(fbuf, p2 + 5) == 116 && buf_byte(fbuf, p2 + 6) == 32) ? 1 : 0 in
+  let is_imp = (p2 + 7 < endp && (buf_u64(fbuf, p2) & 72057594037927935) == 9135234099473769) ? 1 : 0 in
   let _di = is_imp == 1 ? wr_u64_le(b, 7264, rd_u64_le(b, 7264) + 1) : 0 in
   acc + ((_wl + _wp + _df + _di) & 0);
 

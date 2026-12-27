@@ -1400,7 +1400,7 @@ effect(mmap) fn is_cmd_pin(p:int) -> int =
 
 /// Returns 1 if CLI argument string equals `unpin`.
 effect(mmap) fn is_cmd_unpin(p:int) -> int =
-  bslice_cstr_len(p, 65536) == 5 && buf_byte(p, 0) == 117 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 110 ? 1 : 0;
+  bslice_cstr_len(p, 65536) == 5 && (buf_u64(p, 0) & 1099511627775) == 474215378549 ? 1 : 0;
 
 /// Returns 1 if CLI argument string equals `rollback`.
 effect(mmap) fn is_cmd_rollback(p:int) -> int =

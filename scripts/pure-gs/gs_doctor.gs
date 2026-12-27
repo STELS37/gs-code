@@ -44,7 +44,7 @@ fn is_cores_bundle(b:int, off:int, len:int) -> int =
 
 /// Match elim_w.gs name.
 fn is_elim_w_gs(b:int, off:int, len:int) -> int =
-  (len >= 23 && buf_u64(b, off) == 6874026228985066343 && buf_u64(b, off + 8) == 7810754065154077811 && buf_byte(b, off + 16) == 105 && buf_byte(b, off + 17) == 109 && buf_byte(b, off + 18) == 95 && buf_byte(b, off + 19) == 119 && w22_gs_doctor_24cd7f_ends_with_gs(b, off, len) == 1) ? 1 : 0;
+  (len >= 23 && buf_u64(b, off) == 6874026228985066343 && buf_u64(b, off + 8) == 7810754065154077811 && (buf_u64(b, off + 16) & 4294967295) == 2002742633 && w22_gs_doctor_24cd7f_ends_with_gs(b, off, len) == 1) ? 1 : 0;
 
 effect(openat, read, close, mem)
 /// Stat file size at dirfd.

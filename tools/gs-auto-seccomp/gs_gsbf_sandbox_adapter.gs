@@ -563,8 +563,8 @@ effect(mmap) fn ga_selftest() -> int =
   let h32 = sys_mmap_rw(32) in
   let ar = s256f_arena_init(sys_mmap_rw(s256f_arena_bytes())) in
   let vsha = s256f_digest_buf_arena(ar, p, 0, h32) in
-  let sha_ok = (buf_byte(h32, 0) == 227 && buf_byte(h32, 1) == 176 && buf_byte(h32, 2) == 196 && buf_byte(h32, 3) == 66 &&
-                buf_byte(h32, 28) == 120 && buf_byte(h32, 29) == 82 && buf_byte(h32, 30) == 184 && buf_byte(h32, 31) == 85) ? 1 : 0 in
+  let sha_ok = ((buf_u64(h32, 0) & 4294967295) == 1120186595 &&
+                (buf_u64(h32, 28) & 4294967295) == 1438143096) ? 1 : 0 in
   (ok_pos == 16 && ok_x86 == 16 && bad_eof == 0 && bad_arch == 0 && bad_mag == 0 &&
    p_ok == 1 && p_empty == 0 && p_slash == 0 && p_dotdot == 0 && sha_ok == 1 &&
    ((vz + vh + va + va0 + vt + vp0 + vp1 + vp2 + vsha) & 0) == 0) ? 1 : 0;

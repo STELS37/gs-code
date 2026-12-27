@@ -262,7 +262,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_file(path:int, buf:int, 
     let cap = 524032 in
     let nr = sys_read(fd, buf, cap) in
     (nr < 4 || nlen <= 0) ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
-      let is_elf = (buf_byte(buf, 0) == 127 && buf_byte(buf, 1) == 69 && buf_byte(buf, 2) == 76 && buf_byte(buf, 3) == 70) ? 1 : 0 in
+      let is_elf = ((buf_u64(buf, 0) & 4294967295) == 1179403647) ? 1 : 0 in
       is_elf == 0 ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
         let p = eg_find(buf, nr, ndl, nlen, lcfg, sc) in
         p >= 0 ? (let cl = sys_close(fd) in 1 + (cl & 0)) : (
@@ -2729,7 +2729,7 @@ effect(mmap) fn eg_sog_tmp_step(found:int, i:int, cfg:int) -> int =
     let nm = buf_u64(cfg, 0) in
     let nlen = buf_u64(cfg, 8) in
     (i < 1 || i + 4 > nlen) ? 0 : (
-      (buf_byte(nm, i) == 46 && buf_byte(nm, i + 1) == 116 && buf_byte(nm, i + 2) == 109 && buf_byte(nm, i + 3) == 112 &&
+      ((buf_u64(nm, i) & 4294967295) == 1886221358 &&
         (i + 4 == nlen || buf_byte(nm, i + 4) == 46)) ? 1 : 0));
 
 /// Return 1 if entry name matches temporary orphan pattern ^\..*\.tmp(?:\.|$).

@@ -544,7 +544,7 @@ effect(mmap, write, read, close, net_tcp) fn sw_probe_tcp22(b:int, ip_off:int) -
     let st = sw_set_timeout_2s(b, fd) in let sa = sw_set_sockaddr_ipv4(b, ip_off, 22) in let cr = sys_connect(fd, b + 26368 + ((st + sa) & 0), 16) in
     cr != 0 ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
       let n = sys_read(fd, b + 25600, 64) in let cl = sys_close(fd + (n & 0)) in
-      (n >= 4 && buf_byte(b, 25600) == 83 && buf_byte(b, 25601) == 83 && buf_byte(b, 25602) == 72 && buf_byte(b, 25603) == 45) ? (1 + (cl & 0)) : (0 + (cl & 0))));
+      (n >= 4 && (buf_u64(b, 25600) & 4294967295) == 759714643) ? (1 + (cl & 0)) : (0 + (cl & 0))));
 
 /// Constructs an HTTP/1.0 HEAD request for Host ip_off in the scratch buffer.
 effect(mmap) fn sw_build_http_head(b:int, ip_off:int) -> int =
@@ -573,7 +573,7 @@ effect(mmap, write, read, close, net_tcp) fn sw_probe_http80(b:int, ip_off:int) 
       let rlen = sw_build_http_head(b, ip_off) in let w = sw_write_all(b, fd, b + 26112, rlen) in
       w != rlen ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
         let n = sys_read(fd, b + 25600, 64) in let cl = sys_close(fd + (n & 0)) in
-        (n >= 5 && buf_byte(b, 25600) == 72 && buf_byte(b, 25601) == 84 && buf_byte(b, 25602) == 84 && buf_byte(b, 25603) == 80 && buf_byte(b, 25604) == 47) ? (1 + (cl & 0)) : (0 + (cl & 0)))));
+        (n >= 5 && (buf_u64(b, 25600) & 1099511627775) == 203211166792) ? (1 + (cl & 0)) : (0 + (cl & 0)))));
 
 // TLS 443 probe via openssl s_client -quiet -connect <ip>:443
 /// Probes TLS handshake reachability on port 443 at ip_off via openssl s_client.
@@ -602,7 +602,7 @@ effect(mmap, openat, write, read, close, proc, net_tcp) fn sw_probe_tls443(b:int
       ) : (
         let cl1 = sys_close(in_r) in let cl2 = sys_close(out_w) in let w = sw_write_all(b, in_w, b + 26112, rlen) in let cl3 = sys_close(in_w + (w & 0)) in let st = sw_set_timeout_2s(b, out_r) in
         let n = sys_read(out_r, b + 25600, 64) in let cl4 = sys_close(out_r + ((n + st) & 0)) in let wr = sys_wait4(pid, b + 30760, 0, 0) in
-        (n >= 5 && buf_byte(b, 25600) == 72 && buf_byte(b, 25601) == 84 && buf_byte(b, 25602) == 84 && buf_byte(b, 25603) == 80 && buf_byte(b, 25604) == 47) ? (1 + ((cl1 + cl2 + cl3 + cl4 + wr) & 0)) : (0 + ((cl1 + cl2 + cl3 + cl4 + wr) & 0)))));
+        (n >= 5 && (buf_u64(b, 25600) & 1099511627775) == 203211166792) ? (1 + ((cl1 + cl2 + cl3 + cl4 + wr) & 0)) : (0 + ((cl1 + cl2 + cl3 + cl4 + wr) & 0)))));
 
 // Helper: populate literal strings in 29504..30000 via compact byte writers
 // (Generated cleanly by script below via sw_lit_* functions)

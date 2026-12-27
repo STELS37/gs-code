@@ -1412,9 +1412,9 @@ effect(mmap) fn dg_s_p3_jbad(p:int) -> int =
 /// Match --docker-gc-eval.
 effect(mmap) fn dg_eq_dgc_eval(p:int) -> int = (buf_u64(p, 0) == 8243112767786331437 && buf_u64(p, 8) == 7809653405762414381 && buf_byte(p, 16) == 0) ? 1 : 0;
 /// Match --inotify-guard-eval.
-effect(mmap) fn dg_eq_ing_eval(p:int) -> int = (buf_u64(p, 0) == 7379557486365846829 && buf_u64(p, 8) == 3270864992284913017 && buf_byte(p, 16) == 101 && buf_byte(p, 17) == 118 && buf_byte(p, 18) == 97 && buf_byte(p, 19) == 108 && buf_byte(p, 20) == 0) ? 1 : 0;
+effect(mmap) fn dg_eq_ing_eval(p:int) -> int = (buf_u64(p, 0) == 7379557486365846829 && buf_u64(p, 8) == 3270864992284913017 && (buf_u64(p, 16) & 1099511627775) == 1818326629) ? 1 : 0;
 /// Match --duckdns-cert-eval.
-effect(mmap) fn dg_eq_ddc_eval(p:int) -> int = (buf_u64(p, 0) == 7954600916758572333 && buf_u64(p, 8) == 7290611406458793331 && buf_byte(p, 16) == 118 && buf_byte(p, 17) == 97 && buf_byte(p, 18) == 108 && buf_byte(p, 19) == 0) ? 1 : 0;
+effect(mmap) fn dg_eq_ddc_eval(p:int) -> int = (buf_u64(p, 0) == 7954600916758572333 && buf_u64(p, 8) == 7290611406458793331 && (buf_u64(p, 16) & 4294967295) == 7102838) ? 1 : 0;
 /// Emit docker-gc KEEP.
 effect(mmap) fn dg_s_dgc_keep(p:int) -> int =
   let _0 = buf_set_u64(p, 0, 7434724339777498980) in

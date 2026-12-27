@@ -323,7 +323,7 @@ effect(mmap) fn bt_handle_header_line(mem:int, lstart:int, llen:int, st:int, cfg
   let vlen = llen - eq - 1 in
   let cv = vlen > 120 ? 120 : vlen in
   // PATH=...
-  (eq == 4 && buf_byte(mem, lstart) == 80 && buf_byte(mem, lstart + 1) == 65 && buf_byte(mem, lstart + 2) == 84 && buf_byte(mem, lstart + 3) == 72) ?
+  (eq == 4 && (buf_u64(mem, lstart) & 4294967295) == 1213481296) ?
     let pv = vlen > 255 ? 255 : vlen in
     let u = bt_copy(path_buf, mem + vstart, pv, cfg) + buf_set_byte(path_buf, pv, 0) + bt_p64(st, 24, pv) in
     u & 0 :

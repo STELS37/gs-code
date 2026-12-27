@@ -61,15 +61,15 @@ effect(mmap) fn m_is_selftest(b:int, off:int, len:int) -> int =
 effect(mmap) fn m_classify(buf:int, n:int) -> int =
   n > 4000 ? 6 : (
     n < 3 ? 0 : (
-      (n >= 4 && buf_byte(buf,0)==82 && buf_byte(buf,1)==69 && buf_byte(buf,2)==65 && buf_byte(buf,3)==68 &&
+      (n >= 4 && (buf_u64(buf, 0) & 4294967295) == 1145128274 &&
        (n == 4 || buf_byte(buf,4)==10 || buf_byte(buf,4)==32 || buf_byte(buf,4)==58)) ? 1 : (
-      (n >= 4 && buf_byte(buf,0)==69 && buf_byte(buf,1)==88 && buf_byte(buf,2)==69 && buf_byte(buf,3)==67 &&
+      (n >= 4 && (buf_u64(buf, 0) & 4294967295) == 1128618053 &&
        (n == 4 || buf_byte(buf,4)==10 || buf_byte(buf,4)==32 || buf_byte(buf,4)==58)) ? 2 : (
-      (n >= 4 && buf_byte(buf,0)==83 && buf_byte(buf,1)==84 && buf_byte(buf,2)==65 && buf_byte(buf,3)==84 &&
+      (n >= 4 && (buf_u64(buf, 0) & 4294967295) == 1413567571 &&
        (n == 4 || buf_byte(buf,4)==10 || buf_byte(buf,4)==32 || buf_byte(buf,4)==58)) ? 3 : (
       (n >= 3 && buf_byte(buf,0)==82 && buf_byte(buf,1)==69 && buf_byte(buf,2)==74 &&
        (n == 3 || buf_byte(buf,3)==10 || buf_byte(buf,3)==32 || buf_byte(buf,3)==58)) ? 4 : (
-      (n >= 4 && buf_byte(buf,0)==81 && buf_byte(buf,1)==85 && buf_byte(buf,2)==73 && buf_byte(buf,3)==84 &&
+      (n >= 4 && (buf_u64(buf, 0) & 4294967295) == 1414092113 &&
        (n == 4 || buf_byte(buf,4)==10 || buf_byte(buf,4)==32 || buf_byte(buf,4)==58)) ? 5 : 0
       ))))
     )

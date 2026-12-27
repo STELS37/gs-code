@@ -719,7 +719,7 @@ effect(mmap) fn bl_fill_ws_req(dst:int, mode:int) -> int =
 // Zero allocation: checks exact "?d=<digit>" after "/ws".
 /// Validates a WebSocket upgrade HTTP request header in req[0..n].
 effect(mmap) fn bl_parse_ws_connect(req:int, n:int) -> int =
-  (n >= 11 && buf_byte(req, 4) == 47 && buf_byte(req, 5) == 119 && buf_byte(req, 6) == 115 && buf_byte(req, 7) == 63 && buf_byte(req, 8) == 100 && buf_byte(req, 9) == 61)
+  (n >= 11 && (buf_u64(req, 4) & 281474976710655) == 67500770555695)
     ? ((buf_byte(req, 10) - 48) * 2 + 1)
     : 0;
 
@@ -865,7 +865,7 @@ effect(mmap, net_tcp, read, write, close) fn test_loopback_proxy_slice(tbl:int) 
   let br_ew = br_er == 4 ? sys_write(br_c, pbuf + 48, 4) : -1 in
   // Client reads echoed "PING" and verifies byte-exact match
   let cr = br_ew == 4 ? sys_read(cli, pbuf + 64, 16) : -1 in
-  let ok = (cr == 4 && buf_byte(pbuf, 64) == 80 && buf_byte(pbuf, 65) == 73 && buf_byte(pbuf, 66) == 78 && buf_byte(pbuf, 67) == 71) ? 1 : 0 in
+  let ok = (cr == 4 && (buf_u64(pbuf, 64) & 4294967295) == 1196312912) ? 1 : 0 in
   let cl0 = up_a >= 0 ? sys_close(up_a) : 0 in
   let cl1 = up_c >= 0 ? sys_close(up_c) : 0 in
   let cl2 = br_c >= 0 ? sys_close(br_c) : 0 in
@@ -1005,7 +1005,7 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handl
       let _to = bl_set_sock_timeouts(cfd, tv, 0, 500000) in
       let rn = sys_read(cfd, rxbuf, 2048) in
       rn <= 0 ? (let cl = sys_close(cfd) in handled + ((cl + _to + _reaped) & 0)) : (
-        let is_get = (rn >= 4 && buf_byte(rxbuf, 0) == 71 && buf_byte(rxbuf, 1) == 69 && buf_byte(rxbuf, 2) == 84 && buf_byte(rxbuf, 3) == 32) ? 1 : 0 in
+        let is_get = (rn >= 4 && (buf_u64(rxbuf, 0) & 4294967295) == 542393671) ? 1 : 0 in
         is_get == 1 ? (
           let klen = bl_extract_ws_key(tbl, rxbuf, rn, tbl + 6144) in
           let rlen = klen > 0 ? bl_fill_http_101_ws(resp, tbl, klen) : bl_fill_http_101(resp) in
@@ -1092,7 +1092,7 @@ effect(mmap) fn test_rfc6455_accept_vector(tbl:int) -> int =
    buf_u64(resp, 97) == 7584709712607720307 &&
    buf_u64(resp, 105) == 5141258343542782036 &&
    buf_u64(resp, 113) == 3119695272727837306 &&
-   buf_byte(resp, 121) == 120 && buf_byte(resp, 122) == 79 && buf_byte(resp, 123) == 111 && buf_byte(resp, 124) == 61) ? 1 : 0;
+   (buf_u64(resp, 121) & 4294967295) == 1030705016) ? 1 : 0;
 
 /// Tests positive, stale-epoch (-7), and expired-lease (-3) shared fence/lease guards.
 effect(mmap) fn test_fence_lease_guard(tbl:int) -> int =

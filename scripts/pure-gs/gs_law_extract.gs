@@ -314,7 +314,7 @@ fn match_kw_fn(b:int, off:int, len:int) -> int =
 /// Returns 1 if slice [off, len) equals the keyword "node".
 fn match_kw_node(b:int, off:int, len:int) -> int =
   (len >= 5 &&
-   buf_byte(b, off) == 110 && buf_byte(b, off + 1) == 111 && buf_byte(b, off + 2) == 100 && buf_byte(b, off + 3) == 101 &&
+   (buf_u64(b, off) & 4294967295) == 1701080942 &&
    (buf_byte(b, off + 4) == 40 || bslice_is_hws(buf_byte(b, off + 4)) == 1)) ? 1 : 0;
 
 /// Returns 1 if slice [off, len) equals the keyword "effect".
