@@ -84,8 +84,7 @@ effect(mmap) fn fg_eq_selftest(p:int) -> int =
 /// Writes constant string/path (dir path) into buffer.
 effect(mmap) fn fg_put_dir_path(dst:int) -> int =
   // "/usr/local/libexec/gs"
-  let c0 = fg_sb(dst, 0, 47) + fg_sb(dst, 1, 117) + fg_sb(dst, 2, 115) + fg_sb(dst, 3, 114) in let c1 = fg_sb(dst, 4, 47) + fg_sb(dst, 5, 108) + fg_sb(dst, 6, 111) + fg_sb(dst, 7, 99) in
-  let c2 = fg_sb(dst, 8, 97) + fg_sb(dst, 9, 108) + fg_sb(dst, 10, 47) + fg_sb(dst, 11, 108) in let c3 = fg_sb(dst, 12, 105) + fg_sb(dst, 13, 98) + fg_sb(dst, 14, 101) + fg_sb(dst, 15, 120) in
+  let c0 = buf_set_u64(dst, 0, 7165064483209180463) in let c1 = buf_set_u64(dst, 8, 8675448462125263969) in
     21 + (((buf_set_u64(dst, 16, 495652397925) & 0)) & 0);
 
 /// Returns 1 if predicate dot holds, else 0.
@@ -3355,7 +3354,7 @@ effect(mmap) fn fg_am_put_fp100(ob:int, pos:int, v:int) -> int =
 
 /// Writes PSI/cgroup monitor path/constant (def cg) into buffer.
 effect(mmap) fn fg_am_put_def_cg(buf:int) -> int =
-  let _0 = fg_sb(buf, 0, 47) + fg_sb(buf, 1, 115) + fg_sb(buf, 2, 121) + fg_sb(buf, 3, 115) + fg_sb(buf, 4, 47) in let _1 = fg_sb(buf, 5, 102) + fg_sb(buf, 6, 115) + fg_sb(buf, 7, 47) + fg_sb(buf, 8, 99) + fg_sb(buf, 9, 103) in
+  let _0 = buf_set_u64(buf, 0, 3419188896091173679) in let _1 = fg_sb(buf, 8, 99) + fg_sb(buf, 9, 103) in
   let _2 = (buf_set_u64(buf, 10, 1886744434) & 0) in
   14 + ((_0 + _1 + _2) & 0);
 
