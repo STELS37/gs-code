@@ -43,9 +43,23 @@ fn gb_copy_step(dst:int, i:int, src:int) -> int =
   dst + (_w & 0);
 
 effect(mmap)
-/// Copy byte slice.
+effect(mmap)
+/// Copy 8-byte word step.
+fn gb_copy_u64_step(dst:int, i:int, src:int) -> int =
+  let o = i * 8 in
+  let _w = buf_set_u64(dst, o, buf_u64(src, o)) in
+  dst + (_w & 0);
+
+effect(mmap)
+/// Copy byte slice with 8-byte fast path.
 fn gb_copy(dst:int, src:int, n:int) -> int =
-  n <= 0 ? dst : iterate(gb_copy_step, n, dst, src);
+  n <= 0 ? dst :
+  let q = n / 8 in
+  let tail_off = q * 8 in
+  let rem = n - tail_off in
+  let _w = q > 0 ? iterate(gb_copy_u64_step, q, dst, src) : dst in
+  let _t = rem > 0 ? iterate(gb_copy_step, rem, dst + tail_off + (_w & 0), src + tail_off) : dst in
+  dst + (_t & 0);
 
 effect(mmap)
 /// Match literal bytes at offset.
@@ -56,18 +70,72 @@ fn gb_match_at(b:int, o:int, n:int, c0:int, c1:int, c2:int, c3:int) -> int =
 
 // Conservative scan: reject 'sys_', 'match', 'requires' (allows 'effect' and strings).
 effect(mmap)
-/// Scan source line step.
-fn gb_scan_step(acc:int, i:int, ctx:int) -> int =
-  acc != 0 ? acc :
-  let b = buf_u64(ctx, 0) in
-  let n = buf_u64(ctx, 8) in
-  let allow_imp = buf_u64(ctx, 16) in
+/// Check whether an 8-byte word contains any byte matching repeated byte pattern rep.
+fn gb_has_byte8(w:int, rep:int) -> int =
+  let x = w ^ rep in
+  let ones = 72340172838076673 in
+  let hib = ones << 7 in
+  (((x - ones) & (x ^ (0 - 1)) & hib) != 0) ? 1 : 0;
+
+effect(mmap)
+/// Check a single buffer offset for a forbidden keyword prefix.
+fn gb_scan_at(b:int, i:int, n:int, allow_imp:int) -> int =
   let c = buf_byte(b, i) in
   (allow_imp == 0 && c == 105 && gb_match_at(b, i, n, 105, 109, 112, 111) == 1) ? 1 :
   (c == 115 && gb_match_at(b, i, n, 115, 121, 115, 95) == 1) ? 1 :
   (c == 109 && gb_match_at(b, i, n, 109, 97, 116, 99) == 1) ? 1 :
   (c == 114 && gb_match_at(b, i, n, 114, 101, 113, 117) == 1) ? 1 :
   0;
+
+effect(mmap)
+/// Scan source line step.
+fn gb_scan_step(acc:int, i:int, ctx:int) -> int =
+  acc != 0 ? acc :
+  gb_scan_at(buf_u64(ctx, 0), i, buf_u64(ctx, 8), buf_u64(ctx, 16));
+
+effect(mmap)
+/// Scan an 8-byte source word using SWAR byte prefiltering before exact checks.
+fn gb_scan_step8(acc:int, i:int, ctx:int) -> int =
+  acc != 0 ? acc :
+  let b = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
+  let allow_imp = buf_u64(ctx, 16) in
+  let o = i * 8 in
+  let w = buf_u64(b, o) in
+  let ones = 72340172838076673 in
+  let hit =
+    gb_has_byte8(w, ones * 115) |
+    gb_has_byte8(w, ones * 109) |
+    gb_has_byte8(w, ones * 114) |
+    (allow_imp == 0 ? gb_has_byte8(w, ones * 105) : 0) in
+  hit == 0 ? 0 :
+  (gb_scan_at(b, o, n, allow_imp) != 0 ||
+   gb_scan_at(b, o + 1, n, allow_imp) != 0 ||
+   gb_scan_at(b, o + 2, n, allow_imp) != 0 ||
+   gb_scan_at(b, o + 3, n, allow_imp) != 0 ||
+   gb_scan_at(b, o + 4, n, allow_imp) != 0 ||
+   gb_scan_at(b, o + 5, n, allow_imp) != 0 ||
+   gb_scan_at(b, o + 6, n, allow_imp) != 0 ||
+   gb_scan_at(b, o + 7, n, allow_imp) != 0) ? 1 : 0;
+
+effect(mmap)
+/// Scan buffer [0, n) for forbidden prefixes with length-guarded 8-byte SWAR fast-skip and tail.
+fn gb_scan_buf(ctx:int, n:int) -> int =
+  let q = n / 8 in
+  let r0 = q > 0 ? iterate(gb_scan_step8, q, 0, ctx) : 0 in
+  r0 != 0 ? 1 :
+  let tail_off = q * 8 in
+  let rem = n - tail_off in
+  let b = buf_u64(ctx, 0) in
+  let allow_imp = buf_u64(ctx, 16) in
+  rem <= 0 ? 0 :
+  ((rem > 0 && gb_scan_at(b, tail_off, n, allow_imp) != 0) ||
+   (rem > 1 && gb_scan_at(b, tail_off + 1, n, allow_imp) != 0) ||
+   (rem > 2 && gb_scan_at(b, tail_off + 2, n, allow_imp) != 0) ||
+   (rem > 3 && gb_scan_at(b, tail_off + 3, n, allow_imp) != 0) ||
+   (rem > 4 && gb_scan_at(b, tail_off + 4, n, allow_imp) != 0) ||
+   (rem > 5 && gb_scan_at(b, tail_off + 5, n, allow_imp) != 0) ||
+   (rem > 6 && gb_scan_at(b, tail_off + 6, n, allow_imp) != 0)) ? 1 : 0;
 
 effect(mmap)
 /// Constant-time byte compare step.
@@ -223,7 +291,7 @@ fn gb_process_dep(mem:int, mlen:int) -> int =
   let _cd = sys_close(fd) in
   (dlen <= 0 || dlen >= 131072) ? (1 + (_cd & 0)) :
   let _s0 = buf_set_u64(mem + 33536, 0, dbuf) + buf_set_u64(mem + 33536, 8, dlen) + buf_set_u64(mem + 33536, 16, 0) in
-  let bad = iterate(gb_scan_step, dlen, 0, mem + 33536 + (_s0 & 0)) in
+  let bad = gb_scan_buf(mem + 33536 + (_s0 & 0), dlen) in
   bad != 0 ? 1 :
   let _sv = gb_copy(mem + 299008 + dcnt * 512, dp, dep_len + 1) in
   let _nd = buf_set_u64(st, 8, dcnt + 1 + (_sv & 0)) in
@@ -304,7 +372,7 @@ fn main(argc_dummy:int) -> int =
   let _ce = sys_close(fd_e) in
   (elen <= 0 || elen >= 131072) ? sys_exit(200 + (_ce & 0)) :
   let _s0 = buf_set_u64(mem + 33536, 0, ebuf) + buf_set_u64(mem + 33536, 8, elen) + buf_set_u64(mem + 33536, 16, 1) in
-  let bad = iterate(gb_scan_step, elen, 0, mem + 33536 + (_s0 & 0)) in
+  let bad = gb_scan_buf(mem + 33536 + (_s0 & 0), elen) in
   bad != 0 ? sys_exit(200) :
   let _ls = buf_set_u64(mem + 33536, 0, entry_p) in
   let slash = iterate(gb_last_slash_step, entry_len, 0 - 1, mem + 33536 + (_ls & 0)) in
