@@ -31,12 +31,16 @@ import "std/hash_io.gs"
 //   b + 262144 ..  524287 : manifest JSON buf (262144 B)
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
+/// Return 1 if byte `c` is ASCII whitespace (space, tab, CR, or LF).
 fn w32_verify_app_0_is_ws(c:int) -> int = (c == 32 || c == 9 || c == 13 || c == 10) ? 1 : 0;
+/// Return 1 if byte `c` is an ASCII decimal digit (`'0'..'9'`).
 fn w32_verify_app_0_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+/// Return 1 if byte `c` is an ASCII hexadecimal digit (`0-9`, `a-f`, `A-F`).
 fn w32_verify_app_0_is_hex(c:int) -> int =
   ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0;
 
 effect(openat, read, close, mmap)
+/// Read and fold one streaming chunk of the open file into the SHA-256 state in `b`.
 fn w22_gs_verify_apps_manifest_666a1d_stream_hash_step(acc:int, i:int, b:int) -> int =
   let rem = rd_u64_le(b, 8456) in
   rem <= 0 ? 1 :
@@ -49,6 +53,7 @@ fn w22_gs_verify_apps_manifest_666a1d_stream_hash_step(acc:int, i:int, b:int) ->
   (_u + _r) & 0;
 
 effect(openat, read, close, mmap, write, exit_group)
+/// Compute and emit the streaming SHA-256 digest for the file at `path`.
 fn w22_gs_verify_apps_manifest_666a1d_do_sha256(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? sys_exit(1) :
@@ -71,6 +76,7 @@ fn w22_gs_verify_apps_manifest_666a1d_do_sha256(b:int, path:int) -> int =
   sys_exit(_w == 65 ? 0 : 1);
 
 effect(mmap)
+/// Inspect one ELF64 program header entry to reject dynamic `PT_INTERP` or `PT_DYNAMIC` segments.
 fn w22_gs_verify_apps_manifest_666a1d_ph_check_step(acc:int, i:int, b:int) -> int =
   let phoff = rd_u64_le(b, 4352 + 32) in
   let phent = rd_u16_le(b, 4352 + 54) in
@@ -79,6 +85,7 @@ fn w22_gs_verify_apps_manifest_666a1d_ph_check_step(acc:int, i:int, b:int) -> in
   fl;
 
 effect(openat, read, close, mmap, write, exit_group)
+/// Validate that `path` is a static zero-libc ELF64 executable with no `INTERP` or `DYNAMIC` header.
 fn w22_gs_verify_apps_manifest_666a1d_do_check_elf(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   let ok0 = fd < 0 ? 0 :
@@ -109,10 +116,12 @@ fn w22_gs_verify_apps_manifest_666a1d_do_check_elf(b:int, path:int) -> int =
 
 
 effect(mmap)
+/// Trim a trailing `/` from path `p` when its length exceeds 1.
 fn w22_gs_verify_apps_manifest_666a1d_trim_slash_len(p:int, len:int) -> int =
   (len > 1 && buf_byte(p, len - 1) == 47) ? len - 1 : len;
 
 effect(mmap)
+/// Join directory path `a` and relative segment `b` into destination buffer `dst` with a single `/`.
 fn w22_gs_verify_apps_manifest_666a1d_join_into(dst:int, a:int, b:int) -> int =
   let la0 = bslice_cstr_len(a, 65536) in
   let la = w22_gs_verify_apps_manifest_666a1d_trim_slash_len(a, la0) in
@@ -126,6 +135,7 @@ fn w22_gs_verify_apps_manifest_666a1d_join_into(dst:int, a:int, b:int) -> int =
   (_0 + _1 + _2 + _3) >= 0 ? (la + need_sl + lb) : (0 - 1);
 
 effect(openat, read, close, mmap)
+/// Return the regular-file byte size of `path` via `openat`/`fstat`, or -1 on error.
 fn file_size_reg(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -136,6 +146,7 @@ fn file_size_reg(b:int, path:int) -> int =
   (fst == 0 && _cl == 0 && (mode / 4096) % 16 == 8) ? sz : (0 - 1);
 
 effect(openat, read, close, mmap)
+/// Read up to `max_sz` bytes from JSON file `path` into `b + dst_off`.
 fn w22_gs_verify_apps_manifest_666a1d_read_json_file(b:int, path:int, dst_off:int, max_sz:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -149,15 +160,18 @@ fn w22_gs_verify_apps_manifest_666a1d_read_json_file(b:int, path:int, dst_off:in
   (got == sz && _cl == 0) ? (let _z = buf_set_byte(b, dst_off + got, 0) in got + (_z & 0)) : (0 - 1);
 
 effect(mmap)
+/// Return 1 if slice `(p, n)` ends with the 3-byte suffix `(c0, c1, c2)`.
 fn ends_with_3(p:int, n:int, c0:int, c1:int, c2:int) -> int =
   (n >= 3 && buf_byte(p, n - 3) == c0 && buf_byte(p, n - 2) == c1 && buf_byte(p, n - 1) == c2) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if slice `(p, n)` ends with the 4-byte suffix `(c0, c1, c2, c3)`.
 fn ends_with_4(p:int, n:int, c0:int, c1:int, c2:int, c3:int) -> int =
   (n >= 4 && buf_byte(p, n - 4) == c0 && buf_byte(p, n - 3) == c1 &&
    buf_byte(p, n - 2) == c2 && buf_byte(p, n - 1) == c3) ? 1 : 0;
 
 effect(mmap)
+/// Scan filename `p` for an `.mcpbackup` substring marker.
 fn w22_gs_verify_apps_manifest_666a1d_has_mcpbackup_step(acc:int, i:int, p:int) -> int =
   acc > 0 ? acc :
   (buf_byte(p, i) == 46 && buf_byte(p, i + 1) == 109 && buf_byte(p, i + 2) == 99 &&
@@ -166,6 +180,7 @@ fn w22_gs_verify_apps_manifest_666a1d_has_mcpbackup_step(acc:int, i:int, p:int) 
    buf_byte(p, i + 9) == 112 && buf_byte(p, i + 10) == 46) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if filename `p` has a forbidden extension or backup marker.
 fn is_forbidden_name(p:int) -> int =
   let n = bslice_cstr_len(p, 65536) in
   (ends_with_3(p, n, 46, 106, 115) == 1 ||
@@ -177,6 +192,7 @@ fn is_forbidden_name(p:int) -> int =
    (n >= 11 && iterate(w22_gs_verify_apps_manifest_666a1d_has_mcpbackup_step, n - 10, 0, p) > 0)) ? 1 : 0;
 
 effect(mmap)
+/// Inspect one `getdents64` directory entry in `b` for forbidden filenames.
 fn w22_gs_verify_apps_manifest_666a1d_dent_walk_step(acc:int, i:int, b:int) -> int =
   let nr = rd_u64_le(b, 8632) in
   let pos = rd_u64_le(b, 8640) in
@@ -191,6 +207,7 @@ fn w22_gs_verify_apps_manifest_666a1d_dent_walk_step(acc:int, i:int, b:int) -> i
   acc + (_wp & 0);
 
 effect(openat, getdents64, close, mmap)
+/// Read one chunk of directory entries from the open fd in `b` and walk it for forbidden files.
 fn w22_gs_verify_apps_manifest_666a1d_scan_dir_chunk_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let fd = rd_u64_le(b, 8624) in
@@ -203,6 +220,7 @@ fn w22_gs_verify_apps_manifest_666a1d_scan_dir_chunk_step(acc:int, i:int, b:int)
   _wk & 0;
 
 effect(openat, getdents64, close, mmap)
+/// Open directory `dir` and scan its entries for forbidden filenames.
 fn scan_forbidden_dir(b:int, dir:int) -> int =
   let fd = sys_openat(0 - 100, dir, 720896, 0) in
   fd < 0 ? (0 - 1) :
@@ -214,6 +232,7 @@ fn scan_forbidden_dir(b:int, dir:int) -> int =
 
 // ---- Explicit-stack strict RFC 8259 JSON helpers over b + 262144 ----
 effect(mmap, fs_ro, fs_rw)
+/// Advance the JSON parser cursor in `b` past one whitespace character if present.
 fn jp_ws_step(acc:int, i:int, b:int) -> int =
   let len = rd_u64_le(b, 8464) in
   let pos = rd_u64_le(b, 8472) in
@@ -221,6 +240,7 @@ fn jp_ws_step(acc:int, i:int, b:int) -> int =
   wr_u64_le(b, 8472, pos + 1);
 
 effect(mmap)
+/// Skip leading ASCII whitespace in the JSON input buffer stored in `b`.
 fn jp_ws(b:int) -> int =
   let len = rd_u64_le(b, 8464) in
   let pos = rd_u64_le(b, 8472) in
@@ -229,6 +249,7 @@ fn jp_ws(b:int) -> int =
   _r & 0;
 
 effect(mmap, fs_ro, fs_rw)
+/// Parse one byte or escape sequence of a JSON string token into the optional destination buffer.
 fn jp_str_step(acc:int, i:int, b:int) -> int =
   // acc: bits 0..23=dst_off (0 if discard), bits 24..31=out_len, bits 32..39=cap, bit 48=done, bit 49=err
   ((acc >> 48) & 3) != 0 ? acc :
@@ -266,6 +287,7 @@ fn jp_str_step(acc:int, i:int, b:int) -> int =
    (dst | (nop << 24) | (cap << 32)) + ((_p1 + _sw) & 0));
 
 effect(mmap)
+/// Parse a JSON quoted string from `b`, copying up to `cap` bytes to `b + dst_off` when nonzero.
 fn jp_str(b:int, dst_off:int, cap:int) -> int =
   let _w = jp_ws(b) in
   let len = rd_u64_le(b, 8464) in
@@ -284,6 +306,7 @@ fn jp_str(b:int, dst_off:int, cap:int) -> int =
      1 + (_wl & 0)) : 0;
 
 effect(mmap, fs_ro, fs_rw)
+/// Consume one ASCII decimal digit into the JSON integer accumulator in `b`.
 fn jp_digits_step(acc:int, i:int, b:int) -> int =
   let len = rd_u64_le(b, 8464) in
   let pos = rd_u64_le(b, 8472) in
@@ -293,6 +316,7 @@ fn jp_digits_step(acc:int, i:int, b:int) -> int =
   acc * 10 + d + (_p & 0);
 
 effect(mmap, fs_ro, fs_rw)
+/// Parse a JSON integer value at the current cursor position in `b`.
 fn jp_int(b:int) -> int =
   let _w = jp_ws(b) in
   let len = rd_u64_le(b, 8464) in
@@ -312,6 +336,7 @@ fn jp_int(b:int) -> int =
   1 + ((_w + _wv) & 0);
 
 effect(mmap, fs_ro, fs_rw)
+/// Skip over a JSON numeric literal (integer, fraction, and optional exponent) in `b`.
 fn jp_num_skip(b:int) -> int =
   let len = rd_u64_le(b, 8464) in
   let p0 = rd_u64_le(b, 8472) in
@@ -338,6 +363,7 @@ fn jp_num_skip(b:int) -> int =
   oke;
 
 effect(mmap)
+/// Return 1 if the JSON buffer at `pos` matches the `n`-byte literal `(c0..c3)`.
 fn jp_lit_eq(b:int, pos:int, c0:int, c1:int, c2:int, c3:int, n:int) -> int =
   let len = rd_u64_le(b, 8464) in
   (pos + n > len) ? 0 :
@@ -346,6 +372,7 @@ fn jp_lit_eq(b:int, pos:int, c0:int, c1:int, c2:int, c3:int, n:int) -> int =
 
 // Explicit-stack JSON value skipper (states: 1=obj_after_val, 2=arr_after_val)
 effect(mmap)
+/// Advance the JSON skip-parser state machine after finishing a value token.
 fn jp_val_after(b:int) -> int =
   let sp = rd_u64_le(b, 8608) in
   sp == 0 ? 1 :
@@ -370,6 +397,7 @@ fn jp_val_after(b:int) -> int =
    (wr_u64_le(b, 8616, 1) | 1));
 
 effect(mmap, fs_ro, fs_rw)
+/// Process one step of the iterative JSON value skipper in `b`.
 fn jp_skip_step(acc:int, i:int, b:int) -> int =
   // acc: 0=expect_val, 2=popped_continue, 1=done_or_err
   acc == 1 ? 1 :
@@ -419,6 +447,7 @@ fn jp_skip_step(acc:int, i:int, b:int) -> int =
   (wr_u64_le(b, 8616, 1) | 1);
 
 effect(mmap)
+/// Skip an arbitrary JSON value (object, array, string, number, or literal) in `b`.
 fn jp_skip(b:int) -> int =
   let _z0 = wr_u64_le(b, 8608, 0) in
   let _z1 = wr_u64_le(b, 8616, 0) in
@@ -427,11 +456,13 @@ fn jp_skip(b:int) -> int =
 
 // ---- Key comparisons over key_buf (b + 11280) ----
 effect(mmap)
+/// Return 1 if the parsed 4-byte JSON key in `b + 11280` equals `(c0, c1, c2, c3)`.
 fn key_is_4(b:int, c0:int, c1:int, c2:int, c3:int) -> int =
   (rd_u64_le(b, 8584) == 4 && buf_byte(b, 11280) == c0 && buf_byte(b, 11281) == c1 &&
    buf_byte(b, 11282) == c2 && buf_byte(b, 11283) == c3) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if the current JSON key equals `schemaVersion`.
 fn key_is_schemaVersion(b:int) -> int =
   (rd_u64_le(b, 8584) == 13 &&
    buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 99 && buf_byte(b, 11282) == 104 &&
@@ -441,6 +472,7 @@ fn key_is_schemaVersion(b:int) -> int =
    buf_byte(b, 11292) == 110) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if the current JSON key equals `s1_s5_bytes`.
 fn key_is_s1_s5_bytes(b:int) -> int =
   (rd_u64_le(b, 8584) == 11 &&
    buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 49 && buf_byte(b, 11282) == 95 &&
@@ -449,6 +481,7 @@ fn key_is_s1_s5_bytes(b:int) -> int =
    buf_byte(b, 11289) == 101 && buf_byte(b, 11290) == 115) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if the current JSON key equals `launcher_bytes`.
 fn key_is_launcher_bytes(b:int) -> int =
   (rd_u64_le(b, 8584) == 14 &&
    buf_byte(b, 11280) == 108 && buf_byte(b, 11281) == 97 && buf_byte(b, 11282) == 117 &&
@@ -458,6 +491,7 @@ fn key_is_launcher_bytes(b:int) -> int =
    buf_byte(b, 11292) == 101 && buf_byte(b, 11293) == 115) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if the current JSON key equals `entry_fn`.
 fn key_is_entry_fn(b:int) -> int =
   (rd_u64_le(b, 8584) == 8 &&
    buf_byte(b, 11280) == 101 && buf_byte(b, 11281) == 110 && buf_byte(b, 11282) == 116 &&
@@ -465,6 +499,7 @@ fn key_is_entry_fn(b:int) -> int =
    buf_byte(b, 11286) == 102 && buf_byte(b, 11287) == 110) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if the current JSON key equals `source_sha256`.
 fn key_is_source_sha256(b:int) -> int =
   (rd_u64_le(b, 8584) == 13 &&
    buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 111 && buf_byte(b, 11282) == 117 &&
@@ -474,6 +509,7 @@ fn key_is_source_sha256(b:int) -> int =
    buf_byte(b, 11292) == 54) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if the current JSON key equals `scalars`.
 fn key_is_scalars(b:int) -> int =
   (rd_u64_le(b, 8584) == 7 &&
    buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 99 && buf_byte(b, 11282) == 97 &&
@@ -481,6 +517,7 @@ fn key_is_scalars(b:int) -> int =
    buf_byte(b, 11286) == 115) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if the current JSON key equals `source_bytes`.
 fn key_is_source_bytes(b:int) -> int =
   (rd_u64_le(b, 8584) == 12 &&
    buf_byte(b, 11280) == 115 && buf_byte(b, 11281) == 111 && buf_byte(b, 11282) == 117 &&
@@ -489,15 +526,18 @@ fn key_is_source_bytes(b:int) -> int =
    buf_byte(b, 11289) == 116 && buf_byte(b, 11290) == 101 && buf_byte(b, 11291) == 115) ? 1 : 0;
 
 effect(mmap, fs_ro, fs_rw)
+/// Verify that character `i` of the parsed SHA-256 string in `b` is a valid hex digit.
 fn w22_gs_verify_apps_manifest_666a1d_is_hex64_step(acc:int, i:int, b:int) -> int =
   acc == 0 ? 0 : w32_verify_app_0_is_hex(buf_byte(b, 11792 + i));
 
 effect(mmap)
+/// Check character `i` of the app name buffer for disallowed `/` or `..` path sequences.
 fn bad_app_name_step(acc:int, i:int, b:int) -> int =
   let c = buf_byte(b, 11024 + i) in
   (c == 47 || (c == 46 && buf_byte(b, 11024 + i + 1) == 46)) ? 1 : acc;
 
 effect(mmap, fs_ro, fs_rw)
+/// Parse and validate one key/value field inside an app manifest entry object.
 fn app_field_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let _ks = jp_str(b, 11280, 64) in
@@ -531,6 +571,7 @@ fn app_field_step(acc:int, i:int, b:int) -> int =
   2;
 
 effect(openat, getdents64, read, close, mmap)
+/// Validate one app entry object inside the manifest `apps` array and verify its source file.
 fn validate_app_entry(b:int) -> int =
   let _z0 = wr_u64_le(b, 8544, 0) in let _z1 = wr_u64_le(b, 8552, 0) in
   let _z2 = wr_u64_le(b, 8560, 0) in let _z3 = wr_u64_le(b, 8568, 0) in
@@ -571,6 +612,7 @@ fn validate_app_entry(b:int) -> int =
   forb == 0 ? (1 + (_tf & 0)) : (0 + (_tf & 0));
 
 effect(openat, getdents64, read, close, mmap)
+/// Process one element of the manifest `apps` array inside `b`.
 fn apps_arr_step(acc:int, i:int, b:int) -> int =
   // acc: 0=continue, 1=done_ok, 2=err
   acc != 0 ? acc :
@@ -587,6 +629,7 @@ fn apps_arr_step(acc:int, i:int, b:int) -> int =
   2;
 
 effect(openat, getdents64, read, close, mmap)
+/// Parse and dispatch one top-level key/value field of the apps manifest JSON object.
 fn top_field_step(acc:int, i:int, b:int) -> int =
   acc != 0 ? acc :
   let _ks = jp_str(b, 11280, 64) in
@@ -626,6 +669,7 @@ fn top_field_step(acc:int, i:int, b:int) -> int =
   2;
 
 effect(write, exit_group, mmap)
+/// Emit the final apps manifest verification summary line from state in `b`.
 fn w22_gs_verify_apps_manifest_666a1d_emit_summary(b:int) -> int =
   let schema_len = rd_u64_le(b, 8536) in
   let s1s5 = rd_u64_le(b, 8480) in
@@ -656,6 +700,7 @@ fn w22_gs_verify_apps_manifest_666a1d_emit_summary(b:int) -> int =
   sys_exit((_all >= 0 && ok == 1) ? 0 : 1);
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Load and verify the apps manifest and directory hygiene under repository root `root`.
 fn w22_gs_verify_apps_manifest_666a1d_run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 65536) in
   let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
@@ -705,16 +750,19 @@ fn w22_gs_verify_apps_manifest_666a1d_run_root(b:int, root:int) -> int =
   let _wf = st != 1 ? wr_u64_le(b, 8528, rd_u64_le(b, 8528) + 1) : 0 in
   w22_gs_verify_apps_manifest_666a1d_emit_summary(b + (_wf & 0));
 
+/// Return 1 if CLI argument `a` equals the `--root` flag.
 fn w22_gs_verify_apps_manifest_666a1d_eq_root_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 114 &&
    buf_byte(a, 3) == 111 && buf_byte(a, 4) == 111 && buf_byte(a, 5) == 116 &&
    buf_byte(a, 6) == 0) ? 1 : 0;
 
+/// Return 1 if CLI argument `a` equals the `--sha256` flag.
 fn w22_gs_verify_apps_manifest_666a1d_eq_sha_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 97 && buf_byte(a, 5) == 50 &&
    buf_byte(a, 6) == 53 && buf_byte(a, 7) == 54 && buf_byte(a, 8) == 0) ? 1 : 0;
 
+/// Return 1 if CLI argument `a` equals the `--check-elf` flag.
 fn w22_gs_verify_apps_manifest_666a1d_eq_elf_flag(a:int) -> int =
   (buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 99 &&
    buf_byte(a, 3) == 104 && buf_byte(a, 4) == 101 && buf_byte(a, 5) == 99 &&
@@ -723,6 +771,7 @@ fn w22_gs_verify_apps_manifest_666a1d_eq_elf_flag(a:int) -> int =
    buf_byte(a, 12) == 52 && buf_byte(a, 13) == 0) ? 1 : 0;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Entrypoint allocating the 2 MiB scratch buffer and dispatching `--root`, `--sha256`, or `--check-elf`.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(2097152) in
   b <= 0 ? sys_exit(1) :
