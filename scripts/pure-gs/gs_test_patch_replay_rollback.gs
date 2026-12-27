@@ -9,70 +9,25 @@ import "std/slice.gs"
 effect(mem) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
-/// Perform wr u32 (effect: mem).
-effect(mem) fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
 /// Perform rd u64 (effect: mem).
 effect(mem) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
 /// Perform wr u64 (effect: mem).
 effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
-  wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
-
-/// Loop step helper accumulating find sub state.
-effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = rd_u64(st, 0) in
-  let hlen = rd_u64(st, 8) in
-  let ndl = rd_u64(st, 16) in
-  let nlen = rd_u64(st, 24) in
-  let pos = rd_u64(st, 32) in
-  pos + nlen > hlen ? (0 - 1) :
-  let eq = bslice_eq_n(hay, pos, ndl, 0, nlen, st + 64) in
-  eq == 1 ? pos :
-  let u = wr_u64(st, 32, pos + 1) in
-  acc + u * 0;
+  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 /// Find sub from the input buffer or path.
 effect(mem) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
-  iterate(find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
-
-/// Loop step helper accumulating read all state.
-effect(fs_rw, fs_ro, mem) fn read_all_step(acc:int, i:int, st:int) -> int =
-  let done = rd_u64(st, 0) in
-  done != 0 ? acc :
-  let fd = rd_u64(st, 8) in
-  let dst = rd_u64(st, 16) in
-  let cap = rd_u64(st, 24) in
-  let rem = cap - acc in
-  rem <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
-  let chunk = rem > 4096 ? 4096 : rem in
-  let n = sys_read(fd, dst + acc, chunk) in
-  n == (0 - 4) ? acc :
-  n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
-  acc + n;
+  iterate(bslice_test_find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
 
 /// Read all fd from the input buffer or path.
 effect(fs_rw, fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
-  iterate(read_all_step, 128 + u * 0, 0, st);
-
-/// Perform rd pipe str (effect: fs_rw, mem).
-effect(fs_rw, mem) fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> int =
-  let c0 = sys_close(pw) in
-  let r = sys_read(pr + c0 * 0, dst + off, n) in
-  let z = buf_set_byte(dst, off + n + r * 0, 0) in
-  let c1 = sys_close(pr + z * 0) in
-  n + c1 * 0;
+  iterate(bslice_test_read_all_step, 128 + u * 0, 0, st);
 
 /// Run ctx and return status code.
 effect(proc, fs_ro, fs_rw, mem) fn run_ctx(ctx:int) -> int =
@@ -158,62 +113,62 @@ effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn
   let p0 = open_str_pipe(pfd + (ue + uc) * 0) in
   let s_gold = "pillar5/deterministic-replay/fixtures/golden_trace.tsv" in
   let w0p = sys_write(rd_u32(pfd + p0 * 0, 4), s_gold, 54) in
-  let l0 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w0p * 0, pool, 0, 54) in
+  let l0 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w0p * 0, pool, 0, 54) in
 
   let p1 = open_str_pipe(pfd + l0 * 0) in
   let s_mut = "pillar5/deterministic-replay/fixtures/mutated_trace.tsv" in
   let w1p = sys_write(rd_u32(pfd + p1 * 0, 4), s_mut, 55) in
-  let l1 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w1p * 0, pool, 128, 55) in
+  let l1 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w1p * 0, pool, 128, 55) in
 
   let p2 = open_str_pipe(pfd + l1 * 0) in
   let s_trn = "pillar5/deterministic-replay/fixtures/truncated_trace.tsv" in
   let w2p = sys_write(rd_u32(pfd + p2 * 0, 4), s_trn, 57) in
-  let l2 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w2p * 0, pool, 256, 57) in
+  let l2 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w2p * 0, pool, 256, 57) in
 
   let p3 = open_str_pipe(pfd + l2 * 0) in
   let s_mis = "pillar5/deterministic-replay/fixtures/does_not_exist.tsv" in
   let w3p = sys_write(rd_u32(pfd + p3 * 0, 4), s_mis, 56) in
-  let l3 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w3p * 0, pool, 384, 56) in
+  let l3 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w3p * 0, pool, 384, 56) in
 
   let p4 = open_str_pipe(pfd + l3 * 0) in
   let s_flg = "--sha256" in
   let w4p = sys_write(rd_u32(pfd + p4 * 0, 4), s_flg, 8) in
-  let l4 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w4p * 0, pool, 512, 8) in
+  let l4 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w4p * 0, pool, 512, 8) in
 
   let p5x = open_str_pipe(pfd + l4 * 0) in
   let t_pass = "P5_REPLAY=PASS" in
   let w5p = sys_write(rd_u32(pfd + p5x * 0, 4), t_pass, 14) in
-  let l5 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w5p * 0, pool, 640, 14) in
+  let l5 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w5p * 0, pool, 640, 14) in
 
   let p6 = open_str_pipe(pfd + l5 * 0) in
   let t_comm = "ACTION=COMMIT" in
   let w6p = sys_write(rd_u32(pfd + p6 * 0, 4), t_comm, 13) in
-  let l6 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w6p * 0, pool, 768, 13) in
+  let l6 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w6p * 0, pool, 768, 13) in
 
   let p7 = open_str_pipe(pfd + l6 * 0) in
   let t_fail = "P5_REPLAY=FAIL" in
   let w7p = sys_write(rd_u32(pfd + p7 * 0, 4), t_fail, 14) in
-  let l7 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w7p * 0, pool, 896, 14) in
+  let l7 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w7p * 0, pool, 896, 14) in
 
   let p8 = open_str_pipe(pfd + l7 * 0) in
   let t_roll = "ACTION=ROLLBACK" in
   let w8p = sys_write(rd_u32(pfd + p8 * 0, 4), t_roll, 15) in
-  let l8 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w8p * 0, pool, 1024, 15) in
+  let l8 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w8p * 0, pool, 1024, 15) in
 
   let p9 = open_str_pipe(pfd + l8 * 0) in
   let t_d107 = "FIRST_DIVERGENCE_OFFSET=107" in
   let w9p = sys_write(rd_u32(pfd + p9 * 0, 4), t_d107, 27) in
-  let l9 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w9p * 0, pool, 1152, 27) in
+  let l9 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w9p * 0, pool, 1152, 27) in
 
   let p10 = open_str_pipe(pfd + l9 * 0) in
   let t_d093 = "FIRST_DIVERGENCE_OFFSET=93" in
   let w10p = sys_write(rd_u32(pfd + p10 * 0, 4), t_d093, 26) in
-  let l10 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w10p * 0, pool, 1280, 26) in
+  let l10 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w10p * 0, pool, 1280, 26) in
 
   let p11 = open_str_pipe(pfd + l10 * 0) in
   let t_err = "P5_REPLAY=ERROR" in
   let w11p = sys_write(rd_u32(pfd + p11 * 0, 4), t_err, 15) in
-  let l11 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w11p * 0, pool, 1408, 15) in
+  let l11 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w11p * 0, pool, 1408, 15) in
 
   let r1 = run_p5(ctx + l11 * 0, p5, pool + 0, pool + 0) in
   let h1a = has_tok(ctx, pool + 640, 14) in

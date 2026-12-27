@@ -9,64 +9,27 @@ import "std/slice.gs"
 effect(mem) fn rd_u32(b:int, off:int) -> int =
   buf_byte(b, off) + buf_byte(b, off + 1) * 256 + buf_byte(b, off + 2) * 65536 + buf_byte(b, off + 3) * 16777216;
 
-/// Write little-endian 32-bit unsigned value into buffer at offset.
-effect(mem) fn wr_u32(b:int, off:int, v:int) -> int =
-  let w0 = buf_set_byte(b, off, v & 255) in
-  let w1 = buf_set_byte(b, off + 1, (v >> 8) & 255) in
-  let w2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
-  let w3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
-  w0 + w1 + w2 + w3;
-
 /// Read little-endian 64-bit unsigned value from buffer at offset.
 effect(mem) fn rd_u64(b:int, off:int) -> int =
   rd_u32(b, off) + (rd_u32(b, off + 4) << 32);
 
 /// Write little-endian 64-bit unsigned value into buffer at offset.
 effect(mem) fn wr_u64(b:int, off:int, v:int) -> int =
-  wr_u32(b, off, v & 4294967295) + wr_u32(b, off + 4, (v >> 32) & 4294967295);
+  bslice_put_u32_le(b, off, v & 4294967295) + bslice_put_u32_le(b, off + 4, (v >> 32) & 4294967295);
 
 
-
-/// Iteration step testing haystack offset for needle match.
-effect(mem) fn find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = rd_u64(st, 0) in
-  let hlen = rd_u64(st, 8) in
-  let ndl = rd_u64(st, 16) in
-  let nlen = rd_u64(st, 24) in
-  let pos = rd_u64(st, 32) in
-  pos + nlen > hlen ? (0 - 1) :
-  let eq = bslice_eq_n(hay, pos, ndl, 0, nlen, st + 64) in
-  eq == 1 ? pos :
-  let u = wr_u64(st, 32, pos + 1) in
-  acc + u * 0;
 
 /// Search haystack slice for needle and return offset or -1.
 effect(mem) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = wr_u64(st, 0, hay) + wr_u64(st, 8, hlen) + wr_u64(st, 16, ndl) + wr_u64(st, 24, nlen) + wr_u64(st, 32, 0) in
-  iterate(find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
-
-/// Iteration step reading bytes from fd into buffer.
-effect(fs_ro, mem) fn read_all_step(acc:int, i:int, st:int) -> int =
-  let done = rd_u64(st, 0) in
-  done != 0 ? acc :
-  let fd = rd_u64(st, 8) in
-  let dst = rd_u64(st, 16) in
-  let cap = rd_u64(st, 24) in
-  let rem = cap - acc in
-  rem <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
-  let chunk = rem > 4096 ? 4096 : rem in
-  let n = sys_read(fd, dst + acc, chunk) in
-  n == (0 - 4) ? acc :
-  n <= 0 ? (let u = wr_u64(st, 0, 1) in acc + u * 0) :
-  acc + n;
+  iterate(bslice_test_find_sub_step, hlen - nlen + 2 + u * 0, 0 - 1, st);
 
 /// Read up to cap bytes from fd into buffer.
 effect(fs_ro, mem) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = wr_u64(st, 0, 0) + wr_u64(st, 8, fd) + wr_u64(st, 16, dst) + wr_u64(st, 24, cap) in
-  iterate(read_all_step, 128 + u * 0, 0, st);
+  iterate(bslice_test_read_all_step, 128 + u * 0, 0, st);
 
 /// Open file path and read up to cap bytes into buffer.
 effect(fs_ro, mem) fn read_file_to(path:int, dst:int, cap:int, st:int) -> int =
@@ -75,14 +38,6 @@ effect(fs_ro, mem) fn read_file_to(path:int, dst:int, cap:int, st:int) -> int =
   let n = read_all_fd(fd, dst, cap, st) in
   let cl = sys_close(fd + n * 0) in
   n + cl * 0;
-
-/// Write literal probe string into pipe write end for child test.
-effect(fs_rw, mem) fn rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> int =
-  let c0 = sys_close(pw) in
-  let r = sys_read(pr + c0 * 0, dst + off, n) in
-  let z = buf_set_byte(dst, off + n + r * 0, 0) in
-  let c1 = sys_close(pr + z * 0) in
-  n + c1 * 0;
 
 /// Create an anonymous pipe storing fds in pfd buffer.
 effect(fs_rw, proc, mem) fn open_str_pipe(pfd:int) -> int =
@@ -157,15 +112,15 @@ effect(openat, read, write, close, mmap, proc, exit_group, fs_ro, fs_rw, mem) fn
   let p0 = open_str_pipe(pfd + uc * 0) in
   let s0 = "E_S1_PARSE" in
   let w0 = sys_write(rd_u32(pfd + p0 * 0, 4), s0, 10) in
-  let l0 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w0 * 0, pool, 0, 10) in
+  let l0 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w0 * 0, pool, 0, 10) in
   let p1 = open_str_pipe(pfd + l0 * 0) in
   let s1 = "\"status\":\"FAIL\"" in
   let w1 = sys_write(rd_u32(pfd + p1 * 0, 4), s1, 15) in
-  let l1 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w1 * 0, pool, 32, 15) in
+  let l1 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w1 * 0, pool, 32, 15) in
   let p2 = open_str_pipe(pfd + l1 * 0) in
   let s2 = "\"status\":\"PASS\"" in
   let w2 = sys_write(rd_u32(pfd + p2 * 0, 4), s2, 15) in
-  let l2 = rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w2 * 0, pool, 64, 15) in
+  let l2 = bslice_rd_pipe_str(rd_u32(pfd, 0), rd_u32(pfd, 4) + w2 * 0, pool, 64, 15) in
   let passed = iterate(check_loop_step, 12, 0 + l2 * 0, ctx) in
   let z_b = buf_set_byte(bits, 12, 10) in
   passed == 12 ? (

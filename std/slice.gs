@@ -1261,3 +1261,90 @@ fn bslice_wal_chain_hash(prev:int, seq:int, tag:int) -> int =
 effect(fs_rw) fn bslice_emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 4096) in
   sys_write(fd, s, n);
+
+/// Step helper for NUL-terminated C-string equality (up to 64 bytes).
+effect(mmap) fn bslice_streq_c_step(ctx:int, i:int) -> int =
+  let eq = buf_u64(ctx, 16) in
+  eq != 1 ? ctx :
+  (let a = buf_u64(ctx, 0) in
+   let b = buf_u64(ctx, 8) in
+   let ca = buf_byte(a, i) & 255 in
+   let cb = buf_byte(b, i) & 255 in
+   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
+   ctx);
+
+/// Compares two NUL-terminated C-strings (max 64 bytes); returns 1 if equal.
+effect(mmap) fn bslice_streq_c(a:int, b:int) -> int =
+  (a == 0 || b == 0) ? 0 :
+  (let ctx = sys_mmap_rw(64) in
+   let _0 = bslice_put_u64_le(ctx, 0, a) in
+   let _1 = bslice_put_u64_le(ctx, 8, b) in
+   let _2 = bslice_put_u64_le(ctx, 16, 1) in
+   let c1 = iterate(bslice_streq_c_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
+   let r = buf_u64(c1, 16) in
+   (r == 2 || r == 1) ? 1 : 0);
+
+/// Decimal digit emission step for bslice_emit_u64_dec.
+effect(mmap, write) fn bslice_emit_u64_dec_step(ctx:int, i:int) -> int =
+  let v = buf_u64(ctx, 0) in
+  let started = buf_u64(ctx, 8) in
+  let div = buf_u64(ctx, 16) in
+  let fd = buf_u64(ctx, 24) in
+  let tmp = buf_u64(ctx, 32) in
+  let d = (v / div) % 10 in
+  let next_div = div > 1 ? (div / 10) : 1 in
+  let _0 = bslice_put_u64_le(ctx, 16, next_div) in
+  (started == 1 || d > 0 || div == 1) ?
+    (let _1 = bslice_put_u64_le(ctx, 8, 1) in
+     let _2 = buf_set_byte(tmp, 0, (48 + d) & 255) in
+     let _w = sys_write(fd, tmp, 1) in
+     ctx + ((_0 + _1 + _2 + _w) & 0)) :
+    ctx + (_0 & 0);
+
+/// Writes unsigned decimal integer v to fd using scratch buffers ctx and tmp.
+effect(mmap, write) fn bslice_emit_u64_dec(fd:int, ctx:int, tmp:int, v:int) -> int =
+  let _0 = bslice_put_u64_le(ctx, 0, v) in
+  let _1 = bslice_put_u64_le(ctx, 8, 0) in
+  let _2 = bslice_put_u64_le(ctx, 16, 1000000000000000000) in
+  let _3 = bslice_put_u64_le(ctx, 24, fd) in
+  let _4 = bslice_put_u64_le(ctx, 32, tmp) in
+  let _c = iterate(bslice_emit_u64_dec_step, 19, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
+  (_c & 0);
+
+/// Substring search step using bslice_eq_n and scratch state st.
+effect(mem) fn bslice_test_find_sub_step(acc:int, i:int, st:int) -> int =
+  acc >= 0 ? acc :
+  let hay = bslice_get_u64_le(st, 0) in
+  let hlen = bslice_get_u64_le(st, 8) in
+  let ndl = bslice_get_u64_le(st, 16) in
+  let nlen = bslice_get_u64_le(st, 24) in
+  let pos = bslice_get_u64_le(st, 32) in
+  pos + nlen > hlen ? (0 - 1) :
+  let eq = bslice_eq_n(hay, pos, ndl, 0, nlen, st + 64) in
+  eq == 1 ? pos :
+  let u = bslice_put_u64_le(st, 32, pos + 1) in
+  acc + u * 0;
+
+/// Buffered read-all step (4096-byte chunks, EINTR retry).
+effect(fs_rw, fs_ro, mem) fn bslice_test_read_all_step(acc:int, i:int, st:int) -> int =
+  let done = bslice_get_u64_le(st, 0) in
+  done != 0 ? acc :
+  let fd = bslice_get_u64_le(st, 8) in
+  let dst = bslice_get_u64_le(st, 16) in
+  let cap = bslice_get_u64_le(st, 24) in
+  let rem = cap - acc in
+  rem <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
+  let chunk = rem > 4096 ? 4096 : rem in
+  let n = sys_read(fd, dst + acc, chunk) in
+  n == (0 - 4) ? acc :
+  n <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
+  acc + n;
+
+/// Closes pw, reads n bytes from pr into dst+off, NUL-terminates, and closes pr.
+effect(fs_rw, mem) fn bslice_rd_pipe_str(pr:int, pw:int, dst:int, off:int, n:int) -> int =
+  let c0 = sys_close(pw) in
+  let r = sys_read(pr + c0 * 0, dst + off, n) in
+  let z = buf_set_byte(dst, off + n + r * 0, 0) in
+  let c1 = sys_close(pr + z * 0) in
+  n + c1 * 0;

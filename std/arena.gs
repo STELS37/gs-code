@@ -546,3 +546,38 @@ fn k_exec_pool_main(argc:int, pool:int) -> int =
   let ue = k_put_u64_le(envp, 0, pool + 15) + k_put_u64_le(envp, 8, pool + 81) + k_put_u64_le(envp, 16, pool + 92) + k_put_u64_le(envp, 24, 0) in
   let ex = sys_execve(pool + 0 + (un + ue) * 0, argv, envp) in
   sys_exit(127 + ex * 0);
+
+/// Substring search step using k_get_u64_le / k_put_u64_le state st.
+effect(mmap) fn k_find_sub_step(acc:int, i:int, st:int) -> int =
+  acc >= 0 ? acc :
+  let hay = k_get_u64_le(st, 0) in
+  let hlen = k_get_u64_le(st, 8) in
+  let ndl = k_get_u64_le(st, 16) in
+  let nlen = k_get_u64_le(st, 24) in
+  let off = k_get_u64_le(st, 32) in
+  let pos = k_get_u64_le(st, 40) in
+  pos + nlen > hlen ? (0 - 1) :
+  let ch = buf_byte(hay, pos + off) in
+  let cn = buf_byte(ndl, off) in
+  ch == cn ? (
+    off + 1 == nlen ? pos :
+    let u = k_put_u64_le(st, 32, off + 1) in
+    acc + u * 0
+  ) : (
+    let u = k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, pos + 1) in
+    acc + u * 0
+  );
+
+/// Buffered read-all step (8192-byte chunks) using k_get_u64_le / k_put_u64_le state st.
+effect(fs_ro, mmap) fn k_read_all_8k_step(acc:int, i:int, st:int) -> int =
+  let done = k_get_u64_le(st, 0) in
+  done != 0 ? acc :
+  let fd = k_get_u64_le(st, 8) in
+  let dst = k_get_u64_le(st, 16) in
+  let cap = k_get_u64_le(st, 24) in
+  let rem = cap - acc in
+  rem <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
+  let chunk = rem > 8192 ? 8192 : rem in
+  let n = sys_read(fd, dst + acc, chunk) in
+  n <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
+  acc + n;

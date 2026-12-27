@@ -24,53 +24,18 @@ import "std/slice.gs"
 // Allocates sz bytes from arena a and writes {ptr, sz} into out_hdr (16 B).
 // Returns 0 on OK, 401 on invalid sz/out_hdr, 402 on invalid arena or OOM.
 // Migrated onto std/kit (--dep std/arena.gs: k_get_u32_le, k_put_u32_le, k_get_u64_le, k_put_u64_le)
-/// Fold step that checks whether needle bytes match haystack at the current offset.
-effect(mmap) fn find_sub_step(acc:int, i:int, st:int) -> int =
-  acc >= 0 ? acc :
-  let hay = k_get_u64_le(st, 0) in
-  let hlen = k_get_u64_le(st, 8) in
-  let ndl = k_get_u64_le(st, 16) in
-  let nlen = k_get_u64_le(st, 24) in
-  let off = k_get_u64_le(st, 32) in
-  let pos = k_get_u64_le(st, 40) in
-  pos + nlen > hlen ? (0 - 1) :
-  let ch = buf_byte(hay, pos + off) in
-  let cn = buf_byte(ndl, off) in
-  ch == cn ? (
-    off + 1 == nlen ? pos :
-    let u = k_put_u64_le(st, 32, off + 1) in
-    acc + u * 0
-  ) : (
-    let u = k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, pos + 1) in
-    acc + u * 0
-  );
-
 /// Searches haystack for needle bytes and returns the first match index or -1.
 effect(mmap) fn find_sub(hay:int, hlen:int, ndl:int, nlen:int, st:int) -> int =
   nlen <= 0 ? 0 :
   hlen < nlen ? (0 - 1) :
   let u = k_put_u64_le(st, 0, hay) + k_put_u64_le(st, 8, hlen) + k_put_u64_le(st, 16, ndl) + k_put_u64_le(st, 24, nlen) + k_put_u64_le(st, 32, 0) + k_put_u64_le(st, 40, 0) in
   let max_it = (hlen + nlen + 4) * 8 in
-  iterate(find_sub_step, max_it + u * 0, 0 - 1, st);
-
-/// Fold step that reads one chunk from a file descriptor into the destination buffer.
-effect(fs_ro, mmap) fn read_all_step(acc:int, i:int, st:int) -> int =
-  let done = k_get_u64_le(st, 0) in
-  done != 0 ? acc :
-  let fd = k_get_u64_le(st, 8) in
-  let dst = k_get_u64_le(st, 16) in
-  let cap = k_get_u64_le(st, 24) in
-  let rem = cap - acc in
-  rem <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
-  let chunk = rem > 8192 ? 8192 : rem in
-  let n = sys_read(fd, dst + acc, chunk) in
-  n <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
-  acc + n;
+  iterate(k_find_sub_step, max_it + u * 0, 0 - 1, st);
 
 /// Reads up to cap bytes from descriptor fd into dst and returns the total read length.
 effect(mmap) fn read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = k_put_u64_le(st, 0, 0) + k_put_u64_le(st, 8, fd) + k_put_u64_le(st, 16, dst) + k_put_u64_le(st, 24, cap) in
-  iterate(read_all_step, 256 + u * 0, 0, st);
+  iterate(k_read_all_8k_step, 256 + u * 0, 0, st);
 
 /// Spawns a child process using the execution context, captures output, and returns its exit code.
 effect(proc, fs_ro, mmap) fn run_ctx(ctx:int) -> int =

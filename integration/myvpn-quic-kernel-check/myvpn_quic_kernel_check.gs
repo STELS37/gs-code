@@ -26,56 +26,6 @@ effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i,
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
 
-/// Compares one byte position between two buffer slices for equality.
-effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
-  let eq = buf_u64(ctx, 16) in
-  eq != 1 ? ctx :
-  (let a = buf_u64(ctx, 0) in
-   let b = buf_u64(ctx, 8) in
-   let ca = rw_cb(a, i) in
-   let cb = rw_cb(b, i) in
-   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
-   ctx);
-
-/// Returns non-zero if two byte slices match in length and contents.
-effect(mmap) fn rw_streq(a:int, b:int) -> int =
-  (a == 0 || b == 0) ? 0 :
-  (let ctx = rw_mmap_rw(64) in
-   let _0 = bslice_put_u64_le(ctx, 0, a) in
-   let _1 = bslice_put_u64_le(ctx, 8, b) in
-   let _2 = bslice_put_u64_le(ctx, 16, 1) in
-   let c1 = iterate(rw_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
-   let r = buf_u64(c1, 16) in
-   (r == 2 || r == 1) ? 1 : 0);
-
-/// Emits one decimal digit while formatting a u64 value to stdout.
-effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
-  let v = buf_u64(ctx, 0) in
-  let started = buf_u64(ctx, 8) in
-  let div = buf_u64(ctx, 16) in
-  let fd = buf_u64(ctx, 24) in
-  let tmp = buf_u64(ctx, 32) in
-  let d = (v / div) % 10 in
-  let next_div = div > 1 ? (div / 10) : 1 in
-  let _0 = bslice_put_u64_le(ctx, 16, next_div) in
-  (started == 1 || d > 0 || div == 1) ?
-    (let _1 = bslice_put_u64_le(ctx, 8, 1) in
-     let _2 = rw_put(tmp, 0, 48 + d) in
-     let _w = rw_write(fd, tmp, 1) in
-     ctx + ((_0 + _1 + _2 + _w) & 0)) :
-    ctx + (_0 & 0);
-
-/// Formats and writes an unsigned 64-bit integer as decimal ASCII.
-effect(mmap, write) fn rw_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
-  let _0 = bslice_put_u64_le(ctx, 0, v) in
-  let _1 = bslice_put_u64_le(ctx, 8, 0) in
-  let _2 = bslice_put_u64_le(ctx, 16, 1000000000000000000) in
-  let _3 = bslice_put_u64_le(ctx, 24, fd) in
-  let _4 = bslice_put_u64_le(ctx, 32, tmp) in
-  let _c = iterate(rw_emit_u64_step, 19, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
-  (_c & 0);
-
 // Parse non-negative decimal integer; returns value >= 1 or -1 if invalid/zero.
 /// Accumulates one decimal digit while parsing an unsigned integer.
 effect(mmap) fn rw_parse_u64_step(ctx:int, i:int) -> int =
@@ -612,19 +562,19 @@ effect(openat, read, close, mmap, write) fn rw_run(mem:int, req:int, json_mode:i
   let w_out = wmem > 0 ? wmem : 0 in
   let _o = json_mode == 1 ?
     (let _0 = rw_emit_b(1, ob, ok == 1 ? s_j_ok(ob) : s_j_fail(ob)) in
-     let _1 = rw_emit_u64(1, ictx, tmp, r_out) in
+     let _1 = bslice_emit_u64_dec(1, ictx, tmp, r_out) in
      let _2 = rw_emit_b(1, ob, s_j_w(ob)) in
-     let _3 = rw_emit_u64(1, ictx, tmp, w_out) in
+     let _3 = bslice_emit_u64_dec(1, ictx, tmp, w_out) in
      let _4 = rw_emit_b(1, ob, s_j_r(ob)) in
-     let _5 = rw_emit_u64(1, ictx, tmp, req) in
+     let _5 = bslice_emit_u64_dec(1, ictx, tmp, req) in
      let _6 = rw_emit_b(1, ob, s_j_end(ob)) in
      (_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0) :
     (let _0 = rw_emit_b(1, ob, ok == 1 ? s_ok_pfx(ob) : s_fail_pfx(ob)) in
-     let _1 = rw_emit_u64(1, ictx, tmp, r_out) in
+     let _1 = bslice_emit_u64_dec(1, ictx, tmp, r_out) in
      let _2 = rw_emit_b(1, ob, s_wmem_lbl(ob)) in
-     let _3 = rw_emit_u64(1, ictx, tmp, w_out) in
+     let _3 = bslice_emit_u64_dec(1, ictx, tmp, w_out) in
      let _4 = rw_emit_b(1, ob, s_req_lbl(ob)) in
-     let _5 = rw_emit_u64(1, ictx, tmp, req) in
+     let _5 = bslice_emit_u64_dec(1, ictx, tmp, req) in
      let _6 = rw_emit_b(1, ob, s_nl(ob)) in
      (_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0) in
   (ok == 1 ? 0 : 1) + ((_lr + _lw + _o) & 0);
@@ -638,19 +588,19 @@ effect(openat, read, close, mmap, write) fn rw_main() -> int =
   let argc = cli_argc() in
   argc == 1 ? rw_run(mem, 16777216, 0) :
   (let _lst = s_selftest(lit) in
-   (argc == 2 && rw_streq(cli_argv_ptr(1), lit) == 1) ?
+   (argc == 2 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
      (let ok = rw_selftest(mem) in
       ok == 1 ?
         (let l = s_st_ok(ob) in let _w = rw_emit_b(1, ob, l) in 0 + ((_lst + _w) & 0)) :
         (let l = s_st_fail(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _w) & 0))) :
    (let _lj = s_json(lit) in
-    (argc == 2 && rw_streq(cli_argv_ptr(1), lit) == 1) ?
+    (argc == 2 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
       rw_run(mem, 16777216, 1) + ((_lst + _lj) & 0) :
     (argc == 2 ?
       (let req = rw_parse_pos(cli_argv_ptr(1), ctx) in
        req > 0 ? rw_run(mem, req, 0) + ((_lst + _lj) & 0) :
        (let l = s_bad_arg(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _lj + _w) & 0))) :
-     (argc == 3 && rw_streq(cli_argv_ptr(2), lit) == 1 ?
+     (argc == 3 && bslice_streq_c(cli_argv_ptr(2), lit) == 1 ?
        (let req = rw_parse_pos(cli_argv_ptr(1), ctx) in
         req > 0 ? rw_run(mem, req, 1) + ((_lst + _lj) & 0) :
         (let l = s_bad_arg(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _lj + _w) & 0))) :

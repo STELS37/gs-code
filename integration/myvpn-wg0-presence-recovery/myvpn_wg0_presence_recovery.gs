@@ -27,29 +27,6 @@ effect(mmap) fn rw_put(p:int, i:int, b:int) -> int = let _w = buf_set_byte(p, i,
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
 
-/// Compares one byte position between two C strings.
-effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
-  let eq = buf_u64(ctx, 16) in
-  eq != 1 ? ctx :
-  (let a = buf_u64(ctx, 0) in
-   let b = buf_u64(ctx, 8) in
-   let ca = rw_cb(a, i) in
-   let cb = rw_cb(b, i) in
-   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
-   ctx);
-
-/// Returns 1 if two NUL-terminated C strings match.
-effect(mmap) fn rw_streq(a:int, b:int) -> int =
-  (a == 0 || b == 0) ? 0 :
-  (let ctx = rw_mmap_rw(64) in
-   let _0 = bslice_put_u64_le(ctx, 0, a) in
-   let _1 = bslice_put_u64_le(ctx, 8, b) in
-   let _2 = bslice_put_u64_le(ctx, 16, 1) in
-   let c1 = iterate(rw_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
-   let r = buf_u64(c1, 16) in
-   (r == 2 || r == 1) ? 1 : 0);
-
 /// Matches one byte while checking a literal at offset.
 effect(mmap) fn rw_match_at_step(ctx:int, j:int) -> int =
   let ok = buf_u64(ctx, 32) in
@@ -342,13 +319,13 @@ effect(mmap, write, openat, read, close) fn rw_main() -> int =
      let _up = s_uevent_path(up) in
      rw_live_report(mem, fp, up) + ((_fp + _up) & 0)) :
   (let _lst = s_selftest(lit) in
-   (argc == 2 && rw_streq(cli_argv_ptr(1), lit) == 1) ?
+   (argc == 2 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
      (let passed = rw_selftest(mem) in
       passed == 8
         ? (let l = s_st_ok(ob) in let _w = rw_emit_b(1, ob, l) in 0 + ((_lst + _w) & 0))
         : (let l = s_st_fail(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _w) & 0))) :
    (let _lci = s_check_iface(lit) in
-    (argc == 4 && rw_streq(cli_argv_ptr(1), lit) == 1) ?
+    (argc == 4 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
       rw_live_report(mem, cli_argv_ptr(2), cli_argv_ptr(3)) + ((_lst + _lci) & 0) :
       (let l = s_fail_msg(ob) in let _w = rw_emit_b(1, ob, l) in 2 + ((_lst + _lci + _w) & 0))));
 

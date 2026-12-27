@@ -33,56 +33,6 @@ effect(mmap) fn rw_u32(p:int, off:int) -> int =
 effect(mmap, write) fn rw_emit_b(fd:int, p:int, n:int) -> int =
   let _w = n > 0 ? rw_write(fd, p, n) : 0 in (_w & 0);
 
-/// Compares one byte position between two buffer slices for equality.
-effect(mmap) fn rw_streq_step(ctx:int, i:int) -> int =
-  let eq = buf_u64(ctx, 16) in
-  eq != 1 ? ctx :
-  (let a = buf_u64(ctx, 0) in
-   let b = buf_u64(ctx, 8) in
-   let ca = rw_cb(a, i) in
-   let cb = rw_cb(b, i) in
-   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
-   ctx);
-
-/// Returns non-zero if two byte slices match in length and contents.
-effect(mmap) fn rw_streq(a:int, b:int) -> int =
-  (a == 0 || b == 0) ? 0 :
-  (let ctx = rw_mmap_rw(64) in
-   let _0 = bslice_put_u64_le(ctx, 0, a) in
-   let _1 = bslice_put_u64_le(ctx, 8, b) in
-   let _2 = bslice_put_u64_le(ctx, 16, 1) in
-   let c1 = iterate(rw_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
-   let r = buf_u64(c1, 16) in
-   (r == 2 || r == 1) ? 1 : 0);
-
-/// Emits one decimal digit while formatting a u64 value to stdout.
-effect(mmap, write) fn rw_emit_u64_step(ctx:int, i:int) -> int =
-  let v = buf_u64(ctx, 0) in
-  let started = buf_u64(ctx, 8) in
-  let div = buf_u64(ctx, 16) in
-  let fd = buf_u64(ctx, 24) in
-  let tmp = buf_u64(ctx, 32) in
-  let d = (v / div) % 10 in
-  let next_div = div > 1 ? (div / 10) : 1 in
-  let _0 = bslice_put_u64_le(ctx, 16, next_div) in
-  (started == 1 || d > 0 || div == 1) ?
-    (let _1 = bslice_put_u64_le(ctx, 8, 1) in
-     let _2 = rw_put(tmp, 0, 48 + d) in
-     let _w = rw_write(fd, tmp, 1) in
-     ctx + ((_0 + _1 + _2 + _w) & 0)) :
-    ctx + (_0 & 0);
-
-/// Formats and writes an unsigned 64-bit integer as decimal ASCII.
-effect(mmap, write) fn rw_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
-  let _0 = bslice_put_u64_le(ctx, 0, v) in
-  let _1 = bslice_put_u64_le(ctx, 8, 0) in
-  let _2 = bslice_put_u64_le(ctx, 16, 1000000000000000000) in
-  let _3 = bslice_put_u64_le(ctx, 24, fd) in
-  let _4 = bslice_put_u64_le(ctx, 32, tmp) in
-  let _c = iterate(rw_emit_u64_step, 19, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
-  (_c & 0);
-
 /// Writes the '--selftest' flag literal into the scratch buffer.
 effect(mmap) fn s_selftest(p:int) -> int =
   let _0 = (buf_set_u64(p, 0, 7310580710873705773) & 0) in
@@ -501,11 +451,11 @@ effect(openat, fstat, close, mmap, write) fn rw_run_all(mem:int) -> int =
   let fail = 8 - ok in
   let rc = fail == 0 ? 0 : 1 in
   let _w0 = rw_emit_b(1, ob, s_out_ok(ob)) in
-  let _w1 = rw_emit_u64(1, ictx, tmp, ok) in
+  let _w1 = bslice_emit_u64_dec(1, ictx, tmp, ok) in
   let _w2 = rw_emit_b(1, ob, s_out_fail(ob)) in
-  let _w3 = rw_emit_u64(1, ictx, tmp, fail) in
+  let _w3 = bslice_emit_u64_dec(1, ictx, tmp, fail) in
   let _w4 = rw_emit_b(1, ob, s_out_rc(ob)) in
-  let _w5 = rw_emit_u64(1, ictx, tmp, rc) in
+  let _w5 = bslice_emit_u64_dec(1, ictx, tmp, rc) in
   let _w6 = rw_emit_b(1, ob, s_out_nl(ob)) in
   rc + ((_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6) & 0);
 
@@ -518,14 +468,14 @@ effect(openat, fstat, close, mmap, write) fn rw_main() -> int =
   let argc = cli_argc() in
   argc == 1 ? rw_run_all(mem) :
   (let _lst = s_selftest(lit) in
-   (argc == 2 && rw_streq(cli_argv_ptr(1), lit) == 1) ?
+   (argc == 2 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
      (let _ln = s_neg_path(lit) in
       let neg = rw_check_reg(lit, st) in
       neg == 0 ?
         (let l = s_st_ok(ob) in let _w = rw_emit_b(1, ob, l) in 0 + ((_lst + _ln + _w) & 0)) :
         (let l = s_st_fail(ob) in let _w = rw_emit_b(1, ob, l) in 1 + ((_lst + _ln + _w) & 0))) :
    (let _lck = s_check(lit) in
-    (argc == 3 && rw_streq(cli_argv_ptr(1), lit) == 1) ?
+    (argc == 3 && bslice_streq_c(cli_argv_ptr(1), lit) == 1) ?
       (let ok = rw_check_reg(cli_argv_ptr(2), st) in
        ok == 1 ?
          (let l = s_chk_ok(ob) in let _w = rw_emit_b(1, ob, l) in 0 + ((_lst + _lck + _w) & 0)) :
