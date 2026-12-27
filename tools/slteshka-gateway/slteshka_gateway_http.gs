@@ -301,6 +301,8 @@ gh_ub(p, 19) == 115 && gh_ub(p, 22) == 110) ? 50 :
 (l >= 24 && buf_u64(p, 0) == 3400629139645948207 && buf_u64(p, 8) == 8227360111772396643 && buf_u64(p, 16) == 3419204581076595045) ? 50 :
 (l >= 18 && buf_u64(p, 0) == 8389758808191164719 && buf_u64(p, 8) == 7957695015158966117 && (buf_u64(p, 16) & 65535) == 12147) ? 55 :
 (l >= 21 && buf_u64(p, 0) == 3400629139645948207 && buf_u64(p, 8) == 8386109769549901417 && (buf_u64(p, 16) & 1099511627775) == 203800080233) ? 55 :
+(l >= 20 && buf_u64(p, 0) == 7882532104065540399 && buf_u64(p, 8) == 8028915850846105193 && (buf_u64(p, 16) & 4294967295) == 1936024953) ? 60 :
+(l >= 11 && buf_u64(p, 0) == 3400629139645948207 && (buf_u64(p, 8) & 16777215) == 3109480) ? 60 :
 0;
 /// Maps a matched route ID to its configured upstream TCP port in `st`.
 effect(mmap) fn gh_route_upstream_port(rid:int, st:int) -> int =
@@ -314,6 +316,9 @@ let p_onec = buf_u64(st, 152) in
 let p_mail = buf_u64(st, 160) in
 let p_cr = buf_u64(st, 168) in
 let p_ia = buf_u64(st, 176) in
+let p_ai = buf_u64(st, 184) in
+let p_hr = buf_u64(st, 192) in
+rid == 1 ? (p_ai > 0 ? p_ai : dflt) :
 rid == 15 ? (p_fin > 0 ? p_fin : dflt) :
 rid == 20 ? (p_id > 0 ? p_id : dflt) :
 rid == 25 ? (p_notif > 0 ? p_notif : dflt) :
@@ -323,6 +328,7 @@ rid == 40 ? (p_onec > 0 ? p_onec : dflt) :
 rid == 45 ? (p_mail > 0 ? p_mail : dflt) :
 rid == 50 ? (p_cr > 0 ? p_cr : dflt) :
 rid == 55 ? (p_ia > 0 ? p_ia : dflt) :
+rid == 60 ? (p_hr > 0 ? p_hr : dflt) :
 dflt;
 /// Iteration step verifying every byte of `X-Request-Id` is allowed.
 effect(mmap) fn gh_hdr_rid_scan_s(acc:int, i:int, p:int) -> int =
@@ -694,8 +700,24 @@ let t16_p1 = gh_route_upstream_port(55, mem + 41216 + (_mia1 & 0)) == 18896 ? 1 
 let _mia0 = buf_set_u64(mem + 41216, 176, 0) in
 let t16_p2 = gh_route_upstream_port(55, mem + 41216 + (_mia0 & 0)) == 18096 ? 1 : 0 in
 let t16 = (t16_m1 == 1 && t16_m2 == 1 && t16_p1 == 1 && t16_p2 == 1) ? 1 : 0 in
-let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + ((_h + _mu + _mz + _mt) & 0) in
-ok == 16 ? 0 : (10 + ok);
+let _pai = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 7449356623370086753) & 0) + gh_sb(src, 16, 101) + gh_sb(src, 17, 114) + gh_sb(src, 18, 115) in
+let t17_m = gh_match_route(src + (_pai & 0), 19) == 1 ? 1 : 0 in
+let _mai1 = buf_set_u64(mem + 41216, 184, 18897) in
+let t17_p1 = gh_route_upstream_port(1, mem + 41216 + (_mai1 & 0)) == 18897 ? 1 : 0 in
+let _mai0 = buf_set_u64(mem + 41216, 184, 0) in
+let t17_p2 = gh_route_upstream_port(1, mem + 41216 + (_mai0 & 0)) == 18096 ? 1 : 0 in
+let t17 = (t17_m == 1 && t17_p1 == 1 && t17_p2 == 1) ? 1 : 0 in
+let _phr = (buf_set_u64(src, 0, 7882532104065540399) & 0) + (buf_set_u64(src, 8, 8028915850846105193) & 0) + gh_sb(src, 16, 121) + gh_sb(src, 17, 101) + gh_sb(src, 18, 101) + gh_sb(src, 19, 115) in
+let t18_m1 = gh_match_route(src + (_phr & 0), 20) == 60 ? 1 : 0 in
+let _phrv = (buf_set_u64(src, 0, 3400629139645948207) & 0) + (buf_set_u64(src, 8, 8463496752512594536) & 0) + gh_sb(src, 16, 115) in
+let t18_m2 = gh_match_route(src + (_phrv & 0), 17) == 60 ? 1 : 0 in
+let _mhr1 = buf_set_u64(mem + 41216, 192, 18894) in
+let t18_p1 = gh_route_upstream_port(60, mem + 41216 + (_mhr1 & 0)) == 18894 ? 1 : 0 in
+let _mhr0 = buf_set_u64(mem + 41216, 192, 0) in
+let t18_p2 = gh_route_upstream_port(60, mem + 41216 + (_mhr0 & 0)) == 18096 ? 1 : 0 in
+let t18 = (t18_m1 == 1 && t18_m2 == 1 && t18_p1 == 1 && t18_p2 == 1) ? 1 : 0 in
+let ok = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 + t15 + t16 + t17 + t18 + ((_h + _mu + _mz + _mt) & 0) in
+ok == 18 ? 0 : (10 + ok);
 /// Iteration step finding the NUL terminator of a C string.
 effect(mmap) fn gh_cstr_len_s(acc:int, i:int, p:int) -> int =
 acc >= 0 ? acc : (gh_ub(p, i) == 0 ? i : (0 - 1));
@@ -715,7 +737,7 @@ let sec = mem + 41472 in
 let argc = cli_argc() in
 (argc >= 2 && (gh_ub(cli_argv_ptr(1), 0) == 45 && gh_ub(cli_argv_ptr(1), 1) == 45 && gh_ub(cli_argv_ptr(1), 2) == 115 && gh_ub(cli_argv_ptr(1), 3) == 101 && gh_ub(cli_argv_ptr(1), 4) == 108 && gh_ub(cli_argv_ptr(1), 5) == 102 && gh_ub(cli_argv_ptr(1), 10) == 0 ? 1 : 0) == 1) ? (
 let rc = gh_selftest(mem) in
-let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=16\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
+let _w = sys_write(1, rc == 0 ? "GW_HTTP_SELFTEST_OK checks=18\n" : "GW_HTTP_SELFTEST_FAIL\n", rc == 0 ? 30 : 22) in
 sys_exit(rc + (_w & 0))
 ) : (
 let port = argc >= 2 ? gh_parse_int(cli_argv_ptr(1), 6) : 18094 in
@@ -732,9 +754,11 @@ let up6 = argc >= 11 ? gh_parse_int(cli_argv_ptr(10), 6) : 0 in
 let up7 = argc >= 12 ? gh_parse_int(cli_argv_ptr(11), 6) : 0 in
 let up8 = argc >= 13 ? gh_parse_int(cli_argv_ptr(12), 6) : 0 in
 let up9 = argc >= 14 ? gh_parse_int(cli_argv_ptr(13), 6) : 0 in
+let up10 = argc >= 15 ? gh_parse_int(cli_argv_ptr(14), 6) : 0 in
+let up11 = argc >= 16 ? gh_parse_int(cli_argv_ptr(15), 6) : 0 in
 let _cs = sl > 0 ? gh_copy(sec, sp, sl, cfg) : 0 in
 let _sl = buf_set_u64(st, 32, sl) in
-let _up = buf_set_u64(st, 40, up0) + buf_set_u64(st, 48, up1) + buf_set_u64(st, 56, up2) + buf_set_u64(st, 128, up3) + buf_set_u64(st, 136, up4) + buf_set_u64(st, 144, up5) + buf_set_u64(st, 152, up6) + buf_set_u64(st, 160, up7) + buf_set_u64(st, 168, up8) + buf_set_u64(st, 176, up9) in
+let _up = buf_set_u64(st, 40, up0) + buf_set_u64(st, 48, up1) + buf_set_u64(st, 56, up2) + buf_set_u64(st, 128, up3) + buf_set_u64(st, 136, up4) + buf_set_u64(st, 144, up5) + buf_set_u64(st, 152, up6) + buf_set_u64(st, 160, up7) + buf_set_u64(st, 168, up8) + buf_set_u64(st, 176, up9) + buf_set_u64(st, 184, up10) + buf_set_u64(st, 192, up11) in
 let rc = gh_serve(mem, port, max_req) in
 sys_exit(rc + ((_cs + _sl + _up) & 0))
 );
