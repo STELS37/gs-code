@@ -146,25 +146,6 @@ effect(net_tcp, mmap) fn od_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) 
   let r2 = sys_setsockopt(fd, 1, 21, tv + (u & 0), 16) in
   (r1 + r2) & 0;
 
-// write_all loop with EINTR (-4) retry
-/// Performs one partial write step inside od_write_all.
-effect(net_tcp, write, mmap) fn od_write_all_s(acc:int, i:int, wctx:int) -> int =
-  let done = buf_u64(wctx, 24) in
-  let total = buf_u64(wctx, 16) in
-  (done != 0 || acc >= total) ? acc : (
-    let cfd = buf_u64(wctx, 0) in
-    let buf = buf_u64(wctx, 8) in
-    let nw = sys_write(cfd, buf + acc, total - acc) in
-    nw == (0 - 4) ? (acc + (i & 0)) :
-    nw <= 0 ? (let _d = buf_set_u64(wctx, 24, 1) in acc + (_d & 0)) :
-    (acc + nw)
-  );
-
-/// Writes an entire buffer slice to a socket or file descriptor.
-effect(net_tcp, write, mmap) fn od_write_all(cfd:int, buf:int, len:int, wctx:int) -> int =
-  let _w = buf_set_u64(wctx, 0, cfd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, len) + buf_set_u64(wctx, 24, 0) in
-  iterate(od_write_all_s, 16, 0 + (_w & 0), wctx);
-
 // write_all loop with EINTR (-4) and EAGAIN (-11) retry, fail-closed
 /// Advances the write-all loop by one syscall write step.
 effect(net_tcp, write, mmap) fn od_write_all_step(acc:int, i:int, wctx:int) -> int =

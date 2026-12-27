@@ -269,26 +269,6 @@ effect(mmap) fn ta_scan_hdr_s(acc:int, i:int, ctx:int) -> int =
 effect(openat) fn ta_open_nofollow(path:int) -> int =
   sys_openat((0 - 100), path, ta_o_rdonly() | ta_o_nofollow(), 0);
 
-// --- write_all loop over sys_write (handles short writes) ---
-/// Low-level syscall helper for write all s.
-effect(net_tcp, write, mmap) fn ta_write_all_s(acc:int, i:int, wctx:int) -> int =
-  let done = buf_u64(wctx, 24) in
-  done != 0 ? acc : (
-    let fd = buf_u64(wctx, 0) in
-    let buf = buf_u64(wctx, 8) in
-    let total = buf_u64(wctx, 16) in
-    acc >= total ? (buf_set_u64(wctx, 24, 1) & 0) + acc : (
-      let w = sys_write(fd, buf + acc, total - acc) in
-      w <= 0 ? (let _d = buf_set_u64(wctx, 24, 2) in (0 - 1) + ((_d + i) & 0)) : (acc + w)
-    )
-  );
-
-/// Low-level syscall helper for write all.
-effect(net_tcp, write, mmap) fn ta_write_all(fd:int, buf:int, total:int, wctx:int) -> int =
-  let _s = buf_set_u64(wctx, 0, fd) + buf_set_u64(wctx, 8, buf) + buf_set_u64(wctx, 16, total) + buf_set_u64(wctx, 24, 0) in
-  let r = iterate(ta_write_all_s, 16, 0 + (_s & 0), wctx) in
-  r == total ? 0 : 1;
-
 // --- Socket timeouts (SO_RCVTIMEO=20, SO_SNDTIMEO=21) ---
 /// Write or encode set sock timeo.
 effect(net_tcp, mmap) fn ta_set_sock_timeo(fd:int, tv:int, secs:int, usecs:int) -> int =
