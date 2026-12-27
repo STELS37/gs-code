@@ -9,6 +9,8 @@ effect(mmap) fn ga_ub(p:int, i:int) -> int = buf_byte(p, i) & 255;
 
 /// Writes the low 8 bits of v into buffer b at offset o.
 effect(mmap) fn ga_sb(p:int, i:int, v:int) -> int = buf_set_byte(p, i, v & 255);
+/// Writes a little-endian 64-bit word into buffer b at offset o.
+effect(mmap) fn ga_s64(p:int, i:int, v:int) -> int = let _w = buf_set_u64(p, i, v) in (_w & 0);
 
 /// Writes an aligned 8-byte packed word into buffer b.
 effect(mmap) fn ga_sb_pack8(b:int, off:int, w:int, n:int) -> int =
@@ -19,23 +21,10 @@ effect(mmap) fn ga_sb_pack8(b:int, off:int, w:int, n:int) -> int =
   n > 7 ? ga_sb(b, off + 7, (w >> 56) & 255) : z6;
 
 /// Writes a little-endian 64-bit integer into buffer b at offset o.
-effect(mmap) fn ga_put_u64_le(p:int, off:int, v:int) -> int =
-  let _0 = ga_sb(p, off, v) in let _1 = ga_sb(p, off + 1, v >> 8) in
-  let _2 = ga_sb(p, off + 2, v >> 16) in let _3 = ga_sb(p, off + 3, v >> 24) in
-  let _4 = ga_sb(p, off + 4, v >> 32) in let _5 = ga_sb(p, off + 5, v >> 40) in
-  let _6 = ga_sb(p, off + 6, v >> 48) in let _7 = ga_sb(p, off + 7, v >> 56) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
+effect(mmap) fn ga_put_u64_le(p:int, off:int, v:int) -> int = let _w = buf_set_u64(p, off, v) in (_w & 0);
 
 /// Reads a little-endian 64-bit unsigned integer from buffer b at offset o.
-effect(mmap) fn ga_get_u64_le(p:int, off:int) -> int =
-  ga_ub(p, off) |
-  (ga_ub(p, off + 1) << 8) |
-  (ga_ub(p, off + 2) << 16) |
-  (ga_ub(p, off + 3) << 24) |
-  (ga_ub(p, off + 4) << 32) |
-  (ga_ub(p, off + 5) << 40) |
-  (ga_ub(p, off + 6) << 48) |
-  (ga_ub(p, off + 7) << 56);
+effect(mmap) fn ga_get_u64_le(p:int, off:int) -> int = buf_u64(p, off);
 
 /// Advances one byte while measuring a NUL-terminated string.
 effect(mmap) fn ga_strlen_step(acc:int, i:int, ctx:int) -> int =
@@ -622,11 +611,11 @@ effect(mmap, fs_rw, read, close) fn gax_ga_read_file(path:int, buf:int, cap:int)
 
 /// Writes ABI inference keyword literal into dst.
 effect(mmap) fn gax_ga_w_abi_kw(dst:int, k:int) -> int =
-  k == 0 ? (let _a=ga_sb(dst,0,101)+ga_sb(dst,1,102)+ga_sb(dst,2,102)+ga_sb(dst,3,101)+ga_sb(dst,4,99)+ga_sb(dst,5,116)+ga_sb(dst,6,40)+ga_sb(dst,7,0) in _a&0) :
-  k == 1 ? (let _a=ga_sb(dst,0,115)+ga_sb(dst,1,121)+ga_sb(dst,2,115)+ga_sb(dst,3,95)+ga_sb(dst,4,119)+ga_sb(dst,5,114)+ga_sb(dst,6,105)+ga_sb(dst,7,116)+ga_sb(dst,8,101)+ga_sb(dst,9,0) in _a&0) :
-  k == 2 ? (let _a=ga_sb(dst,0,115)+ga_sb(dst,1,121)+ga_sb(dst,2,115)+ga_sb(dst,3,95)+ga_sb(dst,4,101)+ga_sb(dst,5,120)+ga_sb(dst,6,105)+ga_sb(dst,7,116)+ga_sb(dst,8,0) in _a&0) :
-  k == 3 ? (let _a=ga_sb(dst,0,99)+ga_sb(dst,1,108)+ga_sb(dst,2,105)+ga_sb(dst,3,95)+ga_sb(dst,4,97)+ga_sb(dst,5,114)+ga_sb(dst,6,103)+ga_sb(dst,7,99)+ga_sb(dst,8,0) in _a&0) :
-  (let _a=ga_sb(dst,0,109)+ga_sb(dst,1,97)+ga_sb(dst,2,105)+ga_sb(dst,3,110)+ga_sb(dst,4,40)+ga_sb(dst,5,97)+ga_sb(dst,6,114)+ga_sb(dst,7,103)+ga_sb(dst,8,99)+ga_sb(dst,9,0) in _a&0);
+  k == 0 ? (let _a=ga_s64(dst,0,11386969320220261) in _a&0) :
+  k == 1 ? (let _a=ga_s64(dst,0,8388361637982337395) + ga_sb(dst,8,101) + ga_sb(dst,9,0) in _a&0) :
+  k == 2 ? (let _a=ga_s64(dst,0,8388368157742692723) + ga_sb(dst,8,0) in _a&0) :
+  k == 3 ? (let _a=ga_s64(dst,0,7162819494894201955) + ga_sb(dst,8,0) in _a&0) :
+  (let _a=ga_s64(dst,0,7454127159530578285) + ga_sb(dst,8,99) + ga_sb(dst,9,0) in _a&0);
 
 /// Checks whether a source buffer contains a CLI main pattern.
 effect(mmap) fn gax_ga_is_cli_buf(ctx:int, buf:int) -> int =
@@ -840,24 +829,24 @@ effect(mmap) fn gax_ga_abi_infer_vals(ctx:int, st:int, info:int, buf:int, n:int)
 
 /// Writes a dx-run path literal into dst.
 effect(mmap) fn gax_ga_w_dx_p(dst:int, k:int) -> int =
-  k == 0 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,46)+ga_sb(dst,2,103)+ga_sb(dst,3,115)+ga_sb(dst,4,45)+ga_sb(dst,5,99)+ga_sb(dst,6,97)+ga_sb(dst,7,99)+ga_sb(dst,8,104)+ga_sb(dst,9,101)+ga_sb(dst,10,0) in _a&0) :
-  k == 1 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,98)+ga_sb(dst,2,105)+ga_sb(dst,3,110)+ga_sb(dst,4,0) in _a&0) :
-  k == 2 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,98)+ga_sb(dst,2,111)+ga_sb(dst,3,111)+ga_sb(dst,4,116)+ga_sb(dst,5,115)+ga_sb(dst,6,116)+ga_sb(dst,7,114)+ga_sb(dst,8,97)+ga_sb(dst,9,112)+ga_sb(dst,10,47)+ga_sb(dst,11,103)+ga_sb(dst,12,115)+ga_sb(dst,13,45)+ga_sb(dst,14,115)+ga_sb(dst,15,101)+ga_sb(dst,16,101)+ga_sb(dst,17,100)+ga_sb(dst,18,46)+ga_sb(dst,19,120)+ga_sb(dst,20,56)+ga_sb(dst,21,54)+ga_sb(dst,22,95)+ga_sb(dst,23,54)+ga_sb(dst,24,52)+ga_sb(dst,25,46)+ga_sb(dst,26,101)+ga_sb(dst,27,108)+ga_sb(dst,28,102)+ga_sb(dst,29,0) in _a&0) :
-  k == 3 ? (let _a=ga_sb(dst,0,46)+ga_sb(dst,1,99)+ga_sb(dst,2,108)+ga_sb(dst,3,105)+ga_sb(dst,4,46)+ga_sb(dst,5,101)+ga_sb(dst,6,108)+ga_sb(dst,7,102)+ga_sb(dst,8,0) in _a&0) :
-  k == 4 ? (let _a=ga_sb(dst,0,46)+ga_sb(dst,1,101)+ga_sb(dst,2,108)+ga_sb(dst,3,102)+ga_sb(dst,4,0) in _a&0) :
-  k == 5 ? (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,46)+ga_sb(dst,2,103)+ga_sb(dst,3,115)+ga_sb(dst,4,45)+ga_sb(dst,5,99)+ga_sb(dst,6,97)+ga_sb(dst,7,99)+ga_sb(dst,8,104)+ga_sb(dst,9,101)+ga_sb(dst,10,47)+ga_sb(dst,11,122)+ga_sb(dst,12,101)+ga_sb(dst,13,114)+ga_sb(dst,14,111)+ga_sb(dst,15,56)+ga_sb(dst,16,0) in _a&0) :
-  (let _a=ga_sb(dst,0,47)+ga_sb(dst,1,100)+ga_sb(dst,2,101)+ga_sb(dst,3,118)+ga_sb(dst,4,47)+ga_sb(dst,5,110)+ga_sb(dst,6,117)+ga_sb(dst,7,108)+ga_sb(dst,8,108)+ga_sb(dst,9,0) in _a&0);
+  k == 0 ? (let _a=ga_s64(dst,0,7161113929356619311) + ga_sb(dst,8,104) + ga_sb(dst,9,101) + ga_sb(dst,10,0) in _a&0) :
+  k == 1 ? (let _a=ga_sb(dst,0,47) + ga_sb(dst,1,98) + ga_sb(dst,2,105) + ga_sb(dst,3,110) + ga_sb(dst,4,0) in _a&0) :
+  k == 2 ? (let _a=ga_s64(dst,0,8247343761545191983) + ga_s64(dst,8,7310236593828098145) + ga_s64(dst,16,3917909816997995621) + ga_sb(dst,24,52) + ga_sb(dst,25,46) + ga_sb(dst,26,101) + ga_sb(dst,27,108) + ga_sb(dst,28,102) + ga_sb(dst,29,0) in _a&0) :
+  k == 3 ? (let _a=ga_s64(dst,0,7380385139365012270) + ga_sb(dst,8,0) in _a&0) :
+  k == 4 ? (let _a=ga_sb(dst,0,46) + ga_sb(dst,1,101) + ga_sb(dst,2,108) + ga_sb(dst,3,102) + ga_sb(dst,4,0) in _a&0) :
+  k == 5 ? (let _a=ga_s64(dst,0,7161113929356619311) + ga_s64(dst,8,4066594768706037096) + ga_sb(dst,16,0) in _a&0) :
+  (let _a=ga_s64(dst,0,7815273878500238383) + ga_sb(dst,8,108) + ga_sb(dst,9,0) in _a&0);
 
 /// Writes a dx-run flag literal into dst.
 effect(mmap) fn gax_ga_w_dx_f(dst:int, k:int) -> int =
-  k == 0 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,100)+ga_sb(dst,3,101)+ga_sb(dst,4,116)+ga_sb(dst,5,45)+ga_sb(dst,6,99)+ga_sb(dst,7,111)+ga_sb(dst,8,109)+ga_sb(dst,9,112)+ga_sb(dst,10,105)+ga_sb(dst,11,108)+ga_sb(dst,12,101)+ga_sb(dst,13,0) in _a&0) :
-  k == 1 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,99)+ga_sb(dst,3,108)+ga_sb(dst,4,105)+ga_sb(dst,5,0) in _a&0) :
-  k == 2 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,114)+ga_sb(dst,3,101)+ga_sb(dst,4,103)+ga_sb(dst,5,105)+ga_sb(dst,6,111)+ga_sb(dst,7,110)+ga_sb(dst,8,115)+ga_sb(dst,9,0) in _a&0) :
-  k == 3 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,115)+ga_sb(dst,3,99)+ga_sb(dst,4,97)+ga_sb(dst,5,108)+ga_sb(dst,6,97)+ga_sb(dst,7,114)+ga_sb(dst,8,115)+ga_sb(dst,9,0) in _a&0) :
-  k == 4 ? (let _a=ga_sb(dst,0,45)+ga_sb(dst,1,45)+ga_sb(dst,2,114)+ga_sb(dst,3,101)+ga_sb(dst,4,103)+ga_sb(dst,5,105)+ga_sb(dst,6,111)+ga_sb(dst,7,110)+ga_sb(dst,8,45)+ga_sb(dst,9,114)+ga_sb(dst,10,101)+ga_sb(dst,11,115)+ga_sb(dst,12,117)+ga_sb(dst,13,108)+ga_sb(dst,14,116)+ga_sb(dst,15,0) in _a&0) :
-  k == 5 ? (let _a=ga_sb(dst,0,48)+ga_sb(dst,1,0) in _a&0) :
-  k == 6 ? (let _a=ga_sb(dst,0,75)+ga_sb(dst,1,73)+ga_sb(dst,2,84)+ga_sb(dst,3,95)+ga_sb(dst,4,70)+ga_sb(dst,5,65)+ga_sb(dst,6,73)+ga_sb(dst,7,76)+ga_sb(dst,8,0) in _a&0) :
-  (let _a=ga_sb(dst,0,70)+ga_sb(dst,1,65)+ga_sb(dst,2,73)+ga_sb(dst,3,76)+ga_sb(dst,4,58)+ga_sb(dst,5,0) in _a&0);
+  k == 0 ? (let _a=ga_s64(dst,0,8026308938844876077) + ga_sb(dst,8,109) + ga_sb(dst,9,112) + ga_sb(dst,10,105) + ga_sb(dst,11,108) + ga_sb(dst,12,101) + ga_sb(dst,13,0) in _a&0) :
+  k == 1 ? (let _a=ga_sb(dst,0,45) + ga_sb(dst,1,45) + ga_sb(dst,2,99) + ga_sb(dst,3,108) + ga_sb(dst,4,105) + ga_sb(dst,5,0) in _a&0) :
+  k == 2 ? (let _a=ga_s64(dst,0,7957694959391485229) + ga_sb(dst,8,115) + ga_sb(dst,9,0) in _a&0) :
+  k == 3 ? (let _a=ga_s64(dst,0,8241987958600838445) + ga_sb(dst,8,115) + ga_sb(dst,9,0) in _a&0) :
+  k == 4 ? (let _a=ga_s64(dst,0,7957694959391485229) + ga_s64(dst,8,32770349001437741) in _a&0) :
+  k == 5 ? (let _a=ga_sb(dst,0,48) + ga_sb(dst,1,0) in _a&0) :
+  k == 6 ? (let _a=ga_s64(dst,0,5496996590685276491) + ga_sb(dst,8,0) in _a&0) :
+  (let _a=ga_sb(dst,0,70) + ga_sb(dst,1,65) + ga_sb(dst,2,73) + ga_sb(dst,3,76) + ga_sb(dst,4,58) + ga_sb(dst,5,0) in _a&0);
 
 
 /// Builds a .gs target for dx-run/dx-test via CAS/seed.
@@ -1096,11 +1085,11 @@ effect(mmap) fn gax_ga_copy_av_step(acc:int, i:int, ctx:int) -> int =
 /// Executes the main gs.elf binary with forwarded arguments.
 effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_gs(mem:int, root_ptr:int, cmd:int, argc:int, base:int, with_root:int) -> int =
   let bin = mem + 13000 in
-  let _s = ga_sb(bin,0,47) + ga_sb(bin,1,117) + ga_sb(bin,2,115) + ga_sb(bin,3,114) + ga_sb(bin,4,47) + ga_sb(bin,5,108) + ga_sb(bin,6,111) + ga_sb(bin,7,99) + ga_sb(bin,8,97) + ga_sb(bin,9,108) + ga_sb(bin,10,47) + ga_sb(bin,11,108) + ga_sb(bin,12,105) + ga_sb(bin,13,98) + ga_sb(bin,14,101) + ga_sb(bin,15,120) + ga_sb(bin,16,101) + ga_sb(bin,17,99) + ga_sb(bin,18,47) + ga_sb(bin,19,103) + ga_sb(bin,20,115) + ga_sb(bin,21,47) + ga_sb(bin,22,103) + ga_sb(bin,23,115) + ga_sb(bin,24,46) + ga_sb(bin,25,101) + ga_sb(bin,26,108) + ga_sb(bin,27,102) + ga_sb(bin,28,0) in
+  let _s = ga_s64(bin,0,7165064483209180463) + ga_s64(bin,8,8675448462125263969) + ga_s64(bin,16,8315667409661813605) + ga_sb(bin,24,46) + ga_sb(bin,25,101) + ga_sb(bin,26,108) + ga_sb(bin,27,102) + ga_sb(bin,28,0) in
   let ok1 = gax_ga_exists(bin + (_s & 0)) in
   let _s2 = ok1 == 1 ? _s : (
     let p1 = gax_ga_cat_cstr(mem + 64, bin, 0, root_ptr) in let _suf = mem + 12400 in
-    let _sw = ga_sb(_suf,0,47) + ga_sb(_suf,1,46) + ga_sb(_suf,2,103) + ga_sb(_suf,3,115) + ga_sb(_suf,4,45) + ga_sb(_suf,5,99) + ga_sb(_suf,6,97) + ga_sb(_suf,7,99) + ga_sb(_suf,8,104) + ga_sb(_suf,9,101) + ga_sb(_suf,10,47) + ga_sb(_suf,11,99) + ga_sb(_suf,12,97) + ga_sb(_suf,13,115) + ga_sb(_suf,14,47) + ga_sb(_suf,15,103) + ga_sb(_suf,16,115) + ga_sb(_suf,17,46) + ga_sb(_suf,18,101) + ga_sb(_suf,19,108) + ga_sb(_suf,20,102) + ga_sb(_suf,21,0) in
+    let _sw = ga_s64(_suf,0,7161113929356619311) + ga_s64(_suf,8,7435288371925050728) + ga_sb(_suf,16,115) + ga_sb(_suf,17,46) + ga_sb(_suf,18,101) + ga_sb(_suf,19,108) + ga_sb(_suf,20,102) + ga_sb(_suf,21,0) in
     gax_ga_cat_cstr(mem + 64, bin, p1, _suf + (_sw & 0))
   ) in
   gax_ga_exists(bin + (_s2 & 0)) == 0 ? sys_exit(127) : (
@@ -1122,12 +1111,12 @@ effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_gs(mem:int, root_p
 effect(mmap, fs_rw, write, execve, exit_group) fn gax_ga_exec_seed(mem:int, root_ptr:int, cmd:int, argc:int, base:int, is_apps:int) -> int =
   let bin = mem + 13000 in let p1 = gax_ga_cat_cstr(mem + 64, bin, 0, root_ptr) in
   let suf = mem + 12400 in
-  let _sw = ga_sb(suf,0,47) + ga_sb(suf,1,98) + ga_sb(suf,2,111) + ga_sb(suf,3,111) + ga_sb(suf,4,116) + ga_sb(suf,5,115) + ga_sb(suf,6,116) + ga_sb(suf,7,114) + ga_sb(suf,8,97) + ga_sb(suf,9,112) + ga_sb(suf,10,47) + ga_sb(suf,11,103) + ga_sb(suf,12,115) + ga_sb(suf,13,45) + ga_sb(suf,14,115) + ga_sb(suf,15,101) + ga_sb(suf,16,101) + ga_sb(suf,17,100) + ga_sb(suf,18,46) + ga_sb(suf,19,120) + ga_sb(suf,20,56) + ga_sb(suf,21,54) + ga_sb(suf,22,95) + ga_sb(suf,23,54) + ga_sb(suf,24,52) + ga_sb(suf,25,46) + ga_sb(suf,26,101) + ga_sb(suf,27,108) + ga_sb(suf,28,102) + ga_sb(suf,29,0) in
+  let _sw = ga_s64(suf,0,8247343761545191983) + ga_s64(suf,8,7310236593828098145) + ga_s64(suf,16,3917909816997995621) + ga_sb(suf,24,52) + ga_sb(suf,25,46) + ga_sb(suf,26,101) + ga_sb(suf,27,108) + ga_sb(suf,28,102) + ga_sb(suf,29,0) in
   let _p2 = gax_ga_cat_cstr(mem + 64, bin, p1, suf + (_sw & 0)) in
   gax_ga_exists(bin + (_p2 & 0)) == 0 ? sys_exit(1) : (
     let av = mem + 14000 in let _a0 = ga_put_u64_le(av, 0, bin) in
     let sc = mem + 12464 in
-    let _scw = ga_sb(sc,0,115) + ga_sb(sc,1,117) + ga_sb(sc,2,112) + ga_sb(sc,3,112) + ga_sb(sc,4,108) + ga_sb(sc,5,121) + ga_sb(sc,6,45) + ga_sb(sc,7,99) + ga_sb(sc,8,104) + ga_sb(sc,9,97) + ga_sb(sc,10,105) + ga_sb(sc,11,110) + ga_sb(sc,12,45) + ga_sb(sc,13,118) + ga_sb(sc,14,101) + ga_sb(sc,15,114) + ga_sb(sc,16,105) + ga_sb(sc,17,102) + ga_sb(sc,18,121) + ga_sb(sc,19,0) in
+    let _scw = ga_s64(sc,0,7146501690356692339) + ga_s64(sc,8,8243124630469566824) + ga_sb(sc,16,105) + ga_sb(sc,17,102) + ga_sb(sc,18,121) + ga_sb(sc,19,0) in
     let _ex = is_apps == 1 ? (
       let _a1 = ga_put_u64_le(av, 8, sc + (_scw & 0)) + ga_put_u64_le(av, 16, root_ptr) + ga_put_u64_le(av, 24, 0) in
       sys_execve(bin, av + ((_a0 + _a1) & 0), 0)
