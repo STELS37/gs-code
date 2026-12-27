@@ -14,22 +14,32 @@
 //   - platform_messenger_recovery.py (when check_opt=1): O_NOFOLLOW|O_CLOEXEC, non-empty
 // Exit: 0=PRECHECK_OK/PASS, 1=DRIFT (fallback to Python), 2=IO_ERR, 64=ARGS_ERR.
 
+/// Reads an unsigned byte from raw memory at offset o.
 effect(mmap) fn mr_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte value v to raw memory at offset o.
 effect(mmap) fn mr_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Reads a 64-bit unsigned integer from raw memory at offset o.
 effect(mmap) fn mr_r64(b:int, o:int) -> int = buf_u64(b, o);
+/// Writes a 64-bit unsigned integer v to raw memory at offset o.
 effect(mmap) fn mr_w64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
+/// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn mr_is_selftest(b:int) -> int =
   (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 115 && mr_ub(b, 3) == 101 && mr_ub(b, 4) == 108 && mr_ub(b, 5) == 102 && mr_ub(b, 6) == 116 && mr_ub(b, 7) == 101 && mr_ub(b, 8) == 115 && mr_ub(b, 9) == 116 && mr_ub(b, 10) == 0) ? 1 : 0;
+/// Checks whether a CLI argument matches --dry-run.
 effect(mmap) fn mr_is_dry_run(b:int) -> int =
   (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 100 && mr_ub(b, 3) == 114 && mr_ub(b, 4) == 121 && mr_ub(b, 5) == 45 && mr_ub(b, 6) == 114 && mr_ub(b, 7) == 117 && mr_ub(b, 8) == 110 && mr_ub(b, 9) == 0) ? 1 : 0;
+/// Checks whether a CLI argument matches --instance.
 effect(mmap) fn mr_is_instance(b:int) -> int =
   (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 105 && mr_ub(b, 3) == 110 && mr_ub(b, 4) == 115 && mr_ub(b, 5) == 116 && mr_ub(b, 6) == 97 && mr_ub(b, 7) == 110 && mr_ub(b, 8) == 99 && mr_ub(b, 9) == 101 && mr_ub(b, 10) == 0) ? 1 : 0;
+/// Checks whether a CLI argument specifies a required option.
 effect(mmap) fn mr_is_req_opt(b:int) -> int =
   (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 114 && mr_ub(b, 3) == 101 && mr_ub(b, 4) == 113 && mr_ub(b, 5) == 117 && mr_ub(b, 6) == 105 && mr_ub(b, 7) == 114 && mr_ub(b, 8) == 101 && mr_ub(b, 9) == 45 && mr_ub(b, 10) == 111 && mr_ub(b, 11) == 112 && mr_ub(b, 12) == 116 && mr_ub(b, 13) == 0) ? 1 : 0;
+/// Checks whether a CLI argument specifies a skippable option.
 effect(mmap) fn mr_is_skip_opt(b:int) -> int =
   (mr_ub(b, 0) == 45 && mr_ub(b, 1) == 45 && mr_ub(b, 2) == 115 && mr_ub(b, 3) == 107 && mr_ub(b, 4) == 105 && mr_ub(b, 5) == 112 && mr_ub(b, 6) == 45 && mr_ub(b, 7) == 111 && mr_ub(b, 8) == 112 && mr_ub(b, 9) == 116 && mr_ub(b, 10) == 0) ? 1 : 0;
 
+/// Populates the buffer with the default recovery root path.
 effect(mmap) fn mr_fill_def_root(b:int) -> int =
   let _b0 = mr_sb(b, 0, 47) in
   let _b1 = mr_sb(b, 1, 97) in
@@ -89,6 +99,7 @@ effect(mmap) fn mr_fill_def_root(b:int) -> int =
   let _b55 = mr_sb(b, 55, 103) in
   let _z = mr_sb(b, 56, 0) in
   56 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _z) & 0);
+/// Populates the buffer with the relative config file path.
 effect(mmap) fn mr_fill_cfg_rel(b:int) -> int =
   let _b0 = mr_sb(b, 0, 99) in
   let _b1 = mr_sb(b, 1, 111) in
@@ -109,6 +120,7 @@ effect(mmap) fn mr_fill_cfg_rel(b:int) -> int =
   let _b16 = mr_sb(b, 16, 110) in
   let _z = mr_sb(b, 17, 0) in
   17 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _z) & 0);
+/// Populates the buffer with the relative state file path.
 effect(mmap) fn mr_fill_st_rel(b:int) -> int =
   let _b0 = mr_sb(b, 0, 115) in
   let _b1 = mr_sb(b, 1, 116) in
@@ -150,6 +162,7 @@ effect(mmap) fn mr_fill_st_rel(b:int) -> int =
   let _b37 = mr_sb(b, 37, 110) in
   let _z = mr_sb(b, 38, 0) in
   38 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _z) & 0);
+/// Populates the buffer with the relative lock file path.
 effect(mmap) fn mr_fill_lock_rel(b:int) -> int =
   let _b0 = mr_sb(b, 0, 115) in
   let _b1 = mr_sb(b, 1, 116) in
@@ -192,6 +205,7 @@ effect(mmap) fn mr_fill_lock_rel(b:int) -> int =
   let _b38 = mr_sb(b, 38, 107) in
   let _z = mr_sb(b, 39, 0) in
   39 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _z) & 0);
+/// Populates the buffer with the recovery Python script path.
 effect(mmap) fn mr_fill_py_path(b:int) -> int =
   let _b0 = mr_sb(b, 0, 47) in
   let _b1 = mr_sb(b, 1, 111) in
@@ -319,29 +333,37 @@ effect(mmap) fn mr_fill_py_path(b:int) -> int =
   let _z = mr_sb(b, 123, 0) in
   123 + ((_b0 + _b1 + _b2 + _b3 + _b4 + _b5 + _b6 + _b7 + _b8 + _b9 + _b10 + _b11 + _b12 + _b13 + _b14 + _b15 + _b16 + _b17 + _b18 + _b19 + _b20 + _b21 + _b22 + _b23 + _b24 + _b25 + _b26 + _b27 + _b28 + _b29 + _b30 + _b31 + _b32 + _b33 + _b34 + _b35 + _b36 + _b37 + _b38 + _b39 + _b40 + _b41 + _b42 + _b43 + _b44 + _b45 + _b46 + _b47 + _b48 + _b49 + _b50 + _b51 + _b52 + _b53 + _b54 + _b55 + _b56 + _b57 + _b58 + _b59 + _b60 + _b61 + _b62 + _b63 + _b64 + _b65 + _b66 + _b67 + _b68 + _b69 + _b70 + _b71 + _b72 + _b73 + _b74 + _b75 + _b76 + _b77 + _b78 + _b79 + _b80 + _b81 + _b82 + _b83 + _b84 + _b85 + _b86 + _b87 + _b88 + _b89 + _b90 + _b91 + _b92 + _b93 + _b94 + _b95 + _b96 + _b97 + _b98 + _b99 + _b100 + _b101 + _b102 + _b103 + _b104 + _b105 + _b106 + _b107 + _b108 + _b109 + _b110 + _b111 + _b112 + _b113 + _b114 + _b115 + _b116 + _b117 + _b118 + _b119 + _b120 + _b121 + _b122 + _z) & 0);
 
+/// Matches the 'attempts' JSON key literal at buffer offset.
 effect(mmap) fn mr_has_attempts_at(b:int, pos:int) -> int =
   (mr_ub(b, pos + 0) == 34 && mr_ub(b, pos + 1) == 97 && mr_ub(b, pos + 2) == 116 && mr_ub(b, pos + 3) == 116 && mr_ub(b, pos + 4) == 101 && mr_ub(b, pos + 5) == 109 && mr_ub(b, pos + 6) == 112 && mr_ub(b, pos + 7) == 116 && mr_ub(b, pos + 8) == 115 && mr_ub(b, pos + 9) == 34) ? 1 : 0;
 
+/// Advances the scan looking for the 'attempts' JSON key.
 effect(mmap) fn mr_has_attempts_step(acc:int, k:int, b:int) -> int =
   acc != 0 ? acc : (mr_has_attempts_at(b, k) == 1 ? 1 : 0);
 
+/// Returns 1 if the JSON buffer contains an 'attempts' key.
 effect(mmap) fn mr_has_attempts(b:int, n:int) -> int =
   n < 10 ? 0 : iterate(mr_has_attempts_step, n - 9, 0, b);
+/// Matches the 'version' JSON key literal at buffer offset.
 effect(mmap) fn mr_has_version_at(b:int, pos:int) -> int =
   (mr_ub(b, pos + 0) == 34 && mr_ub(b, pos + 1) == 118 && mr_ub(b, pos + 2) == 101 && mr_ub(b, pos + 3) == 114 && mr_ub(b, pos + 4) == 115 && mr_ub(b, pos + 5) == 105 && mr_ub(b, pos + 6) == 111 && mr_ub(b, pos + 7) == 110 && mr_ub(b, pos + 8) == 34) ? 1 : 0;
 
+/// Advances the scan looking for the 'version' JSON key.
 effect(mmap) fn mr_has_version_step(acc:int, k:int, b:int) -> int =
   acc != 0 ? acc : (mr_has_version_at(b, k) == 1 ? 1 : 0);
 
+/// Returns 1 if the JSON buffer contains a 'version' key.
 effect(mmap) fn mr_has_version(b:int, n:int) -> int =
   n < 9 ? 0 : iterate(mr_has_version_step, n - 8, 0, b);
 
+/// Skips one ASCII whitespace byte while advancing offset.
 effect(mmap) fn mr_skip_step(acc:int, _k:int, b:int) -> int =
   acc < 0 ? acc : (
     let c = mr_ub(b, acc) in
     (c == 32 || c == 9 || c == 10 || c == 13) ? (acc + 1) : (0 - 1 - acc)
   );
 
+/// Returns 1 if the trimmed buffer slice starts with '{'.
 effect(mmap) fn mr_is_json_obj_start(b:int, n:int) -> int =
   let limit = n > 64 ? 64 : n in
   let r = iterate(mr_skip_step, limit, 0, b) in
@@ -349,6 +371,7 @@ effect(mmap) fn mr_is_json_obj_start(b:int, n:int) -> int =
   (i < n && mr_ub(b, i) == 123) ? 1 : 0;
 
 // O_RDONLY | O_NOFOLLOW | O_CLOEXEC = 131072 | 524288 = 655360
+/// Validates the messenger recovery config file descriptor.
 effect(openat, read, close, mmap) fn mr_check_cfg_fd(rfd:int, pbuf:int, buf:int) -> int =
   let _f = mr_fill_cfg_rel(pbuf) in
   let fd = sys_openat(rfd, pbuf, 655360, 0) in
@@ -358,6 +381,7 @@ effect(openat, read, close, mmap) fn mr_check_cfg_fd(rfd:int, pbuf:int, buf:int)
     (n <= 0 ? 1 : (mr_is_json_obj_start(buf, n) == 1 ? 0 : 1)) + ((_c + _f) & 0)
   );
 
+/// Validates the messenger recovery state file descriptor.
 effect(openat, read, close, mmap) fn mr_check_state_fd(rfd:int, pbuf:int, buf:int) -> int =
   let _f = mr_fill_st_rel(pbuf) in
   let fd = sys_openat(rfd, pbuf, 655360, 0) in
@@ -370,6 +394,7 @@ effect(openat, read, close, mmap) fn mr_check_state_fd(rfd:int, pbuf:int, buf:in
   );
 
 // Lock file is optional; if it exists it must NOT be a symlink (-ELOOP = -40 -> DRIFT).
+/// Validates the messenger recovery lock file descriptor.
 effect(openat, close, mmap) fn mr_check_lock_fd(rfd:int, pbuf:int) -> int =
   let _f = mr_fill_lock_rel(pbuf) in
   let fd = sys_openat(rfd, pbuf, 655360, 0) in
@@ -377,6 +402,7 @@ effect(openat, close, mmap) fn mr_check_lock_fd(rfd:int, pbuf:int) -> int =
   fd == (0 - 2) ? (0 + (_f & 0)) :
   (1 + (_f & 0));
 
+/// Checks existence and safety of the recovery helper script.
 effect(openat, read, close, mmap) fn mr_check_recovery_py(pbuf:int, buf:int) -> int =
   let _f = mr_fill_py_path(pbuf) in
   let fd = sys_openat(0 - 100, pbuf, 655360, 0) in
@@ -386,6 +412,7 @@ effect(openat, read, close, mmap) fn mr_check_recovery_py(pbuf:int, buf:int) -> 
     (n > 0 ? 0 : 1) + ((_c + _f) & 0)
   );
 
+/// Runs the top-level Oleg messenger recovery guard audit.
 effect(openat, read, close, mmap, write, exit_group) fn mr_check_root(st:int, buf:int) -> int =
   let rptr = mr_r64(st, 0) in
   let check_opt = mr_r64(st, 8) in
@@ -410,10 +437,12 @@ effect(openat, read, close, mmap, write, exit_group) fn mr_check_root(st:int, bu
     )
   );
 
+/// Writes a CLI argument error message and returns exit code 64.
 effect(mmap, write, exit_group) fn mr_args_err() -> int =
   let w = sys_write(1, "{\"ok\":false,\"guard\":\"de3_logistics_platform_messenger_recovery_oleg_guard\",\"salt\":136741,\"state\":\"ARGS_ERR\"}\n", 109) in
   sys_exit(64 + (w & 0));
 
+/// Runs the built-in messenger recovery guard self-tests.
 effect(mmap, write, exit_group) fn mr_selftest(buf:int) -> int =
   let _0 = mr_sb(buf, 0, 10) in
   let _1 = mr_sb(buf, 1, 32) in
@@ -445,6 +474,7 @@ effect(mmap, write, exit_group) fn mr_selftest(buf:int) -> int =
   );
 
 // st[0]=root_ptr, st[8]=check_opt, st[16]=idx, st[24]=argc, st[32]=seen_root, st[40]=seen_req, st[48]=seen_skip, st[56]=err
+/// Parses one command-line argument into runtime guard options.
 effect(mmap) fn mr_parse_step(acc:int, _k:int, st:int) -> int =
   let idx = mr_r64(st, 16) in
   let argc = mr_r64(st, 24) in
@@ -493,6 +523,7 @@ effect(mmap) fn mr_parse_step(acc:int, _k:int, st:int) -> int =
     )
   );
 
+/// Entry point for de3_logistics_platform_messenger_recovery_oleg_guard CLI.
 effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(32768) in
   mem <= 0 ? sys_exit(2) :

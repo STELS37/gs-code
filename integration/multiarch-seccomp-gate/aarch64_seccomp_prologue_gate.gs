@@ -8,43 +8,67 @@
 // Verifies exact A64 instruction encodings, branch offsets, sock_fprog layout,
 // and ELF64 header integrity deterministically under env -i PATH="".
 
+/// Returns the AArch64 ELF e_machine / audit arch constant.
 fn ap_arch_a64() -> int = 3221225655;      // 0xC00000B7
+/// Returns the SECCOMP_RET_ALLOW BPF return constant.
 fn ap_ret_allow() -> int = 2147418112;     // 0x7FFF0000
+/// Returns the SECCOMP_RET_KILL_PROCESS BPF return constant.
 fn ap_ret_kill() -> int = 2147483648;      // 0x80000000
+/// Returns the base virtual address for the emitted AArch64 ELF.
 fn ap_base_va() -> int = 4194304;          // 0x400000
+/// Returns the file offset of the ELF entry point.
 fn ap_entry_off() -> int = 120;            // 64 (Ehdr) + 56 (Phdr)
+/// Returns the byte size of the AArch64 seccomp prologue.
 fn ap_prologue_bytes() -> int = 88;        // 22 * 4
+/// Returns the byte size of the test payload section.
 fn ap_payload_bytes() -> int = 12;         // movz x0,#0; movz x8,#94; svc #0
+/// Returns the byte size of the sock_fprog structure.
 fn ap_fprog_bytes() -> int = 16;
 
+/// Encodes an AArch64 MOVZ instruction word.
 fn ap_movz(rd:int, imm:int) -> int = 3531603968 + (imm & 65535) * 32 + rd;
+/// Encodes an AArch64 MOVK instruction word.
 fn ap_movk(rd:int, imm:int, hw:int) -> int = 4068474880 + hw * 2097152 + (imm & 65535) * 32 + rd;
+/// Encodes an AArch64 CBNZ branch instruction word.
 fn ap_cbnz(rt:int, w:int) -> int = 3036676096 + (w & 524287) * 32 + rt;
+/// Encodes an AArch64 unconditional B branch instruction word.
 fn ap_b(w:int) -> int = 335544320 + (w & 67108863);
+/// Encodes an AArch64 SVC supervisor call instruction word.
 fn ap_svc() -> int = 3556769793;
 
+/// Reads an unsigned byte from raw memory at offset o.
 effect(mmap) fn ap_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Writes a single byte value v to raw memory at offset o.
 effect(mmap) fn ap_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Stores a 16-bit integer in little-endian byte order.
 effect(mmap) fn ap_p16(b:int, o:int, v:int) -> int =
   let _0 = ap_sb(b, o, v & 255) in
   let _1 = ap_sb(b, o + 1, (v >> 8) & 255) in o + 2 + ((_0 + _1) & 0);
+/// Stores a 32-bit integer in little-endian byte order.
 effect(mmap) fn ap_p32(b:int, o:int, v:int) -> int =
   let o1 = ap_p16(b, o, v & 65535) in
   ap_p16(b, o1, (v >> 16) & 65535);
+/// Stores a 64-bit integer in little-endian byte order.
 effect(mmap) fn ap_p64(b:int, o:int, v:int) -> int =
   let o1 = ap_p32(b, o, v & 4294967295) in
   ap_p32(b, o1, (v >> 32) & 4294967295);
+/// Reads a 16-bit unsigned integer in little-endian byte order.
 effect(mmap) fn ap_g16(b:int, o:int) -> int = ap_ub(b, o) | (ap_ub(b, o + 1) << 8);
+/// Reads a 32-bit unsigned integer in little-endian byte order.
 effect(mmap) fn ap_g32(b:int, o:int) -> int =
   ap_ub(b, o) | (ap_ub(b, o + 1) << 8) | (ap_ub(b, o + 2) << 16) | (ap_ub(b, o + 3) << 24);
+/// Reads a 64-bit unsigned integer in little-endian byte order.
 effect(mmap) fn ap_g64(b:int, o:int) -> int =
   (ap_g32(b, o) & 4294967295) | ((ap_g32(b, o + 4) & 4294967295) << 32);
 
+/// Zeros one byte slot inside the buffer clearing loop.
 effect(mmap) fn ap_zero_s(dst:int, i:int, _u:int) -> int =
   let _w = ap_sb(dst, i, 0) in dst + (_w & 0);
+/// Zero-fills n bytes of a buffer starting at offset.
 effect(mmap) fn ap_zero(b:int, n:int) -> int =
   (n <= 0) ? 0 : (iterate(ap_zero_s, n, b, 0) & 0);
 
+/// Emits the AArch64 seccomp filter installation prologue.
 effect(mmap) fn ap_emit_prologue(b:int, off:int, fprog_va:int) -> int =
   let o0  = ap_p32(b, off, ap_movz(0, 38)) in
   let o1  = ap_p32(b, o0,  ap_movz(1, 1)) in
@@ -69,10 +93,12 @@ effect(mmap) fn ap_emit_prologue(b:int, off:int, fprog_va:int) -> int =
   let o20 = ap_p32(b, o19, ap_movz(8, 94)) in
   ap_p32(b, o20, ap_svc());
 
+/// Reads the input BPF program blob from the file descriptor.
 effect(fs_ro, mmap) fn ap_read_bpf(b:int, off:int, need:int) -> int =
   let n = sys_read(0, b + off, need) in
   n == need ? (n / 8) : (0 - 1);
 
+/// Emits the ELF64 AArch64 header and program headers.
 effect(mmap) fn ap_emit_hdr(b:int, total:int) -> int =
   let _e0 = ap_sb(b, 0, 127) in let _e1 = ap_sb(b, 1, 69) in
   let _e2 = ap_sb(b, 2, 76)  in let _e3 = ap_sb(b, 3, 70) in
@@ -96,12 +122,14 @@ effect(mmap) fn ap_emit_hdr(b:int, total:int) -> int =
   let _al = ap_p64(b, 112, 65536) in
   (_e0 + _e1 + _e2 + _e3 + _e4 + _e5 + _e6 + _et + _em + _ev + _en + _ph + _eh + _pe + _pn + _pt + _pf + _po + _pv + _pp + _fs + _ms + _al) & 0;
 
+/// Copies one byte between source and destination buffers.
 effect(mmap) fn ap_copy_step(acc:int, i:int, b:int) -> int =
   let dst = b + ap_entry_off() + ap_prologue_bytes() + ap_payload_bytes() + ap_fprog_bytes() in
   let src = b + 4224 in
   let _w = ap_sb(dst, i, ap_ub(src, i)) in
   acc + (_w & 0);
 
+/// Reads and validates the GSBF profile-0 BPF header.
 effect(fs_ro, mmap) fn ap_read_gsbf_p0(b:int, hdr:int, scratch:int, want_n0:int) -> int =
   let rh = sys_read(0, hdr, 64) in
   (rh != 64) ? (0 - 1) :
@@ -117,6 +145,7 @@ effect(fs_ro, mmap) fn ap_read_gsbf_p0(b:int, hdr:int, scratch:int, want_n0:int)
   let _c = iterate(ap_copy_step, n0 * 8, 0, b) in
   n0 + (_c & 0);
 
+/// Assembles the complete standalone AArch64 seccomp gate ELF.
 effect(fs_ro, mmap) fn ap_emit_elf(b:int) -> int =
   let _z = ap_zero(b, 1024) in
   let fprog_off = ap_entry_off() + ap_prologue_bytes() + ap_payload_bytes() in
@@ -135,6 +164,7 @@ effect(fs_ro, mmap) fn ap_emit_elf(b:int) -> int =
   let _fp_p = ap_p64(b, fprog_off + 8, filt_va) in
   total + ((_z + _h + x2 + _fp_l + _fp_p) & 0);
 
+/// Verifies generated AArch64 seccomp prologue invariants.
 effect(mmap) fn ap_verify(b:int, total:int) -> int =
   let e = ap_entry_off() in
   let fprog_off = e + ap_prologue_bytes() + ap_payload_bytes() in
@@ -150,6 +180,7 @@ effect(mmap) fn ap_verify(b:int, total:int) -> int =
   let ok_sz = (total == filt_off + 13 * 8) ? 1 : 0 in
   ok_elf + ok_prctl + ok_seccomp + ok_stubs + ok_fprog + ok_bpf + ok_sz;
 
+/// Writes the OK verification status line to stdout.
 effect(mmap) fn ap_write_ok(b:int) -> int =
   let _0  = ap_sb(b, 0,  65) in  // A
   let _1  = ap_sb(b, 1,  54) in  // 6
@@ -170,6 +201,7 @@ effect(mmap) fn ap_write_ok(b:int) -> int =
   16 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
 
 effect(fs_ro, read, write, mmap, exit_group)
+/// Entry point for aarch64_seccomp_prologue_gate CLI.
 fn main(argc_dummy:int) -> int =
   let mem = sys_mmap_rw(12288) in
   let outb = mem + 2048 in
