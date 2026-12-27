@@ -3890,11 +3890,242 @@ effect(fs_rw) fn wgk_run_wf_gate(ac: int) -> int =
   let bad = wgk_g32(st, 144) in
   (bad != 0) ? wgk_sg_bad_args() : wgk_wf_exec(if1p, if2p, rbuf + _dep);
 
+/// Match exact CLI flag --ippool-rep-gate.
+fn wgk_is_ir_gate(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 105 && (cli_argv_byte(idx, 3) & 255) == 112 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 111 && (cli_argv_byte(idx, 7) & 255) == 108 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 112 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 103 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 116 && (cli_argv_byte(idx, 16) & 255) == 101 && (cli_argv_byte(idx, 17) & 255) == 0) ? 1 : 0;
+
+/// Match exact CLI flag --ippool-rep-gate-selftest.
+fn wgk_is_ir_selftest(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 105 && (cli_argv_byte(idx, 3) & 255) == 112 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 111 && (cli_argv_byte(idx, 7) & 255) == 108 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 112 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 103 && (cli_argv_byte(idx, 14) & 255) == 97 && (cli_argv_byte(idx, 15) & 255) == 116 && (cli_argv_byte(idx, 16) & 255) == 101 && (cli_argv_byte(idx, 17) & 255) == 45 && (cli_argv_byte(idx, 18) & 255) == 115 && (cli_argv_byte(idx, 19) & 255) == 101 && (cli_argv_byte(idx, 20) & 255) == 108 && (cli_argv_byte(idx, 21) & 255) == 102 && (cli_argv_byte(idx, 22) & 255) == 116 && (cli_argv_byte(idx, 23) & 255) == 101 && (cli_argv_byte(idx, 24) & 255) == 115 && (cli_argv_byte(idx, 25) & 255) == 116 && (cli_argv_byte(idx, 26) & 255) == 0) ? 1 : 0;
+
+/// Match exact CLI flag --topology.
+fn wgk_is_ir_topology_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 116 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 112 && (cli_argv_byte(idx, 5) & 255) == 111 && (cli_argv_byte(idx, 6) & 255) == 108 && (cli_argv_byte(idx, 7) & 255) == 111 && (cli_argv_byte(idx, 8) & 255) == 103 && (cli_argv_byte(idx, 9) & 255) == 121 && (cli_argv_byte(idx, 10) & 255) == 0) ? 1 : 0;
+
+/// Match exact CLI flag --source.
+fn wgk_is_ir_source_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 115 && (cli_argv_byte(idx, 3) & 255) == 111 && (cli_argv_byte(idx, 4) & 255) == 117 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 99 && (cli_argv_byte(idx, 7) & 255) == 101 && (cli_argv_byte(idx, 8) & 255) == 0) ? 1 : 0;
+
+/// Match exact CLI flag --current.
+fn wgk_is_ir_current_flag(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 117 && (cli_argv_byte(idx, 4) & 255) == 114 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 101 && (cli_argv_byte(idx, 7) & 255) == 110 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 0) ? 1 : 0;
+
+/// Write default topology path (NUL-terminated).
+effect(fs_rw) fn wgk_write_default_ir_topology(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 101) +
+  wgk_sb(p, 2, 116) +
+  wgk_sb(p, 3, 99) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 109) +
+  wgk_sb(p, 6, 121) +
+  wgk_sb(p, 7, 118) +
+  wgk_sb(p, 8, 112) +
+  wgk_sb(p, 9, 110) +
+  wgk_sb(p, 10, 47) +
+  wgk_sb(p, 11, 116) +
+  wgk_sb(p, 12, 111) +
+  wgk_sb(p, 13, 112) +
+  wgk_sb(p, 14, 111) +
+  wgk_sb(p, 15, 108) +
+  wgk_sb(p, 16, 111) +
+  wgk_sb(p, 17, 103) +
+  wgk_sb(p, 18, 121) +
+  wgk_sb(p, 19, 46) +
+  wgk_sb(p, 20, 106) +
+  wgk_sb(p, 21, 115) +
+  wgk_sb(p, 22, 111) +
+  wgk_sb(p, 23, 110) +
+  wgk_sb(p, 24, 0) in
+  24 + (_w & 0);
+
+/// Write default source catalog path (NUL-terminated).
+effect(fs_rw) fn wgk_write_default_ir_source(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 114) +
+  wgk_sb(p, 2, 117) +
+  wgk_sb(p, 3, 110) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 105) +
+  wgk_sb(p, 6, 112) +
+  wgk_sb(p, 7, 112) +
+  wgk_sb(p, 8, 111) +
+  wgk_sb(p, 9, 111) +
+  wgk_sb(p, 10, 108) +
+  wgk_sb(p, 11, 47) +
+  wgk_sb(p, 12, 109) +
+  wgk_sb(p, 13, 121) +
+  wgk_sb(p, 14, 118) +
+  wgk_sb(p, 15, 112) +
+  wgk_sb(p, 16, 110) +
+  wgk_sb(p, 17, 45) +
+  wgk_sb(p, 18, 101) +
+  wgk_sb(p, 19, 120) +
+  wgk_sb(p, 20, 105) +
+  wgk_sb(p, 21, 116) +
+  wgk_sb(p, 22, 115) +
+  wgk_sb(p, 23, 45) +
+  wgk_sb(p, 24, 118) +
+  wgk_sb(p, 25, 50) +
+  wgk_sb(p, 26, 46) +
+  wgk_sb(p, 27, 106) +
+  wgk_sb(p, 28, 115) +
+  wgk_sb(p, 29, 111) +
+  wgk_sb(p, 30, 110) +
+  wgk_sb(p, 31, 0) in
+  31 + (_w & 0);
+
+/// Write default current catalog path (NUL-terminated).
+effect(fs_rw) fn wgk_write_default_ir_current(p: int) -> int =
+  let _w = wgk_sb(p, 0, 47) +
+  wgk_sb(p, 1, 101) +
+  wgk_sb(p, 2, 116) +
+  wgk_sb(p, 3, 99) +
+  wgk_sb(p, 4, 47) +
+  wgk_sb(p, 5, 109) +
+  wgk_sb(p, 6, 121) +
+  wgk_sb(p, 7, 118) +
+  wgk_sb(p, 8, 112) +
+  wgk_sb(p, 9, 110) +
+  wgk_sb(p, 10, 47) +
+  wgk_sb(p, 11, 101) +
+  wgk_sb(p, 12, 103) +
+  wgk_sb(p, 13, 114) +
+  wgk_sb(p, 14, 101) +
+  wgk_sb(p, 15, 115) +
+  wgk_sb(p, 16, 115) +
+  wgk_sb(p, 17, 47) +
+  wgk_sb(p, 18, 99) +
+  wgk_sb(p, 19, 97) +
+  wgk_sb(p, 20, 116) +
+  wgk_sb(p, 21, 97) +
+  wgk_sb(p, 22, 108) +
+  wgk_sb(p, 23, 111) +
+  wgk_sb(p, 24, 103) +
+  wgk_sb(p, 25, 45) +
+  wgk_sb(p, 26, 118) +
+  wgk_sb(p, 27, 50) +
+  wgk_sb(p, 28, 46) +
+  wgk_sb(p, 29, 106) +
+  wgk_sb(p, 30, 115) +
+  wgk_sb(p, 31, 111) +
+  wgk_sb(p, 32, 110) +
+  wgk_sb(p, 33, 0) in
+  33 + (_w & 0);
+
+/// Return 1 if first non-whitespace byte in buf[0..n) is '{' (123).
+fn wgk_ir_json_head_ok(buf: int, n: int) -> int =
+  let b0 = (n > 0) ? wgk_ub(buf, 0) : 0 in
+  let i1 = (n > 1 && (b0 == 32 || b0 == 9 || b0 == 10 || b0 == 13)) ? 1 : 0 in
+  let b1 = (i1 == 1) ? wgk_ub(buf, 1) : b0 in
+  let i2 = (i1 == 1 && n > 2 && (b1 == 32 || b1 == 9 || b1 == 10 || b1 == 13)) ? 2 : i1 in
+  let b2 = (i2 == 2) ? wgk_ub(buf, 2) : b1 in
+  (n > 0 && b2 == 123) ? 1 : 0;
+
+/// Self-test for --ippool-rep-gate helpers (6/6).
+effect(fs_rw) fn wgk_run_ir_selftest() -> int =
+  let b = sys_mmap_rw(4096) in
+  let l1 = wgk_write_default_ir_topology(b) in
+  let l2 = wgk_write_default_ir_source(b + 512) in
+  let l3 = wgk_write_default_ir_current(b + 1024) in
+  let t1 = (l1 == 24 && wgk_ub(b, 0) == 47 && wgk_ub(b, 23) == 110 && wgk_ub(b, 24) == 0) ? 1 : 0 in
+  let t2 = (l2 == 31 && wgk_ub(b + 512, 0) == 47 && wgk_ub(b + 512, 30) == 110 && wgk_ub(b + 512, 31) == 0) ? 1 : 0 in
+  let t3 = (l3 == 33 && wgk_ub(b + 1024, 0) == 47 && wgk_ub(b + 1024, 32) == 110 && wgk_ub(b + 1024, 33) == 0) ? 1 : 0 in
+  let _j0 = wgk_sb(b + 1536, 0, 32) + wgk_sb(b + 1536, 1, 32) + wgk_sb(b + 1536, 2, 123) in
+  let t4 = (wgk_ir_json_head_ok(b + 1536, 3) == 1) ? 1 : 0 in
+  let _j1 = wgk_sb(b + 1536, 0, 91) in
+  let t5 = (wgk_ir_json_head_ok(b + 1536, 1) == 0) ? 1 : 0 in
+  let t6 = (wgk_ir_json_head_ok(b + 1536, 0) == 0) ? 1 : 0 in
+  let ok = t1 + t2 + t3 + t4 + t5 + t6 + ((_j0 + _j1) & 0) in
+  (ok == 6) ? (
+    let o = sys_write(1, "GS_IPPOOL_REP_GATE_SELFTEST=PASS 6/6\n", 37) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_IPPOOL_REP_GATE_SELFTEST=FAIL\n", 33) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Check required JSON object head (O_NOFOLLOW); returns 0=ok, 2=open_err, 3=invalid_json.
+effect(fs_rw) fn wgk_ir_check_head(pathp: int, rbuf: int) -> int =
+  let fd = sys_openat(0 - 100, pathp, 655360, 0) in
+  (fd < 0) ? 2 : (
+    let n = sys_read(fd, rbuf, 256) in
+    let _c = sys_close(fd + (n & 0)) in
+    (wgk_ir_json_head_ok(rbuf, n) == 1) ? (0 + (_c & 0)) : (3 + (_c & 0))
+  );
+
+/// Emit error or ok for --ippool-rep-gate result code.
+effect(fs_rw) fn wgk_ir_emit(code: int) -> int =
+  (code == 10) ? (let o = sys_write(2, "status=error reason=topology_open_failed\n", 41) in sys_exit(2 + (o & 0))) :
+  (code == 11) ? (let o = sys_write(2, "status=error reason=topology_invalid\n", 37) in sys_exit(3 + (o & 0))) :
+  (code == 20) ? (let o = sys_write(2, "status=error reason=source_open_failed\n", 39) in sys_exit(2 + (o & 0))) :
+  (code == 21) ? (let o = sys_write(2, "status=error reason=source_invalid\n", 35) in sys_exit(3 + (o & 0))) :
+  (code == 30) ? (let o = sys_write(2, "status=error reason=current_open_failed\n", 40) in sys_exit(2 + (o & 0))) :
+  (code == 31) ? (let o = sys_write(2, "status=error reason=current_invalid\n", 36) in sys_exit(3 + (o & 0))) :
+  (let o = sys_write(1, "status=ok executed=false reason=ippool_rep_inputs_ready\n", 56) in sys_exit(0 + (o & 0)));
+
+/// Execute --ippool-rep-gate read-only check on NUL-terminated topp, srcp, curp.
+effect(fs_rw) fn wgk_ir_exec(topp: int, srcp: int, curp: int, rbuf: int, st: int) -> int =
+  let tc = wgk_pa_check_req_json(topp, rbuf, st) in
+  let sc = (tc == 0) ? wgk_ir_check_head(srcp, rbuf) : 0 in
+  let cc = (tc == 0 && sc == 0) ? wgk_ir_check_head(curp, rbuf) : 0 in
+  let code =
+    (tc == 2) ? 10 :
+    (tc == 3) ? 11 :
+    (sc == 2) ? 20 :
+    (sc == 3) ? 21 :
+    (cc == 2) ? 30 :
+    (cc == 3) ? 31 : 0 in
+  wgk_ir_emit(code);
+
+/// Parse strict CLI flags for --ippool-rep-gate and dispatch read-only check.
+effect(fs_rw) fn wgk_run_ir_gate(ac: int) -> int =
+  let b = sys_mmap_rw(32768) in
+  let topp = b in
+  let srcp = b + 512 in
+  let curp = b + 1024 in
+  let rbuf = b + 2048 in
+  let st = b + 24576 in
+  let _d0 = wgk_write_default_ir_topology(topp) in
+  let _d1 = wgk_write_default_ir_source(srcp) in
+  let _d2 = wgk_write_default_ir_current(curp) in
+  let _i0 = wgk_s32(st, 128, 2) + wgk_s32(st, 132, 0) + wgk_s32(st, 136, 0) + wgk_s32(st, 140, 0) + wgk_s32(st, 144, 0) + wgk_s32(st, 148, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 148) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ir_topology_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(topp, st, i + 1) in
+        (cp > 0 && wgk_ub(topp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 148, 1)
+      ) : (
+        (wgk_is_ir_source_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(srcp, st, i + 1) in
+          (cp > 0 && wgk_ub(srcp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 148, 1)
+        ) : (
+          (wgk_is_ir_current_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(curp, st, i + 1) in
+            (cp > 0 && wgk_ub(curp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 148, 1)
+          ) : wgk_s32(st, 148, 1)
+        )
+      )
+    )
+  } in
+  let _dep = (_d0 + _d1 + _d2 + _i0 + _wp) & 0 in
+  let bad = wgk_g32(st, 148) in
+  (bad != 0) ? wgk_sg_bad_args() : wgk_ir_exec(topp, srcp, curp, rbuf, st + _dep);
+
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
   (ac <= 1) ? wgk_run_selftest() :
   (wgk_is_help(1) == 1) ? (
-    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest|--wg-fw-gate [--dry-run] [--if1 <abs>] [--if2 <abs>]|--wg-fw-gate-selftest]\n", 1036) in
+    let o = sys_write(1, "usage: gs_wg_keepalive_check [--help|-h|--selftest|--stdin|--salvage-gate [--dry-run] [--dir <abs>]|--salvage-gate-selftest|--storage-convergence (--dry-run|--out-dir <dir>) [--check-dir <dir>]|--storage-convergence-selftest|--control-plane-gate [--dry-run] [--lease <abs>] [--slice-dir <abs>]|--control-plane-gate-selftest|--critical-watchdog-gate [--dry-run] [--config <abs>] [--runtime-dir <abs>]|--critical-watchdog-gate-selftest|--peer-guard-gate [--dry-run] [--inventory <abs>] [--state <abs>]|--peer-guard-gate-selftest|--fabric-audit-gate [--dry-run] [--topology <abs>] [--catalog <abs>] [--output <abs>]|--fabric-audit-gate-selftest|--cfvpn-publish-gate [--dry-run] [--host-file <abs>] [--endpoint <abs>]|--cfvpn-publish-gate-selftest|--mail-standby-gate [--dry-run] [--state-dir <abs>] [--status <abs>]|--mail-standby-gate-selftest|--peer-access-gate [--dry-run] [--inventory <abs>] [--state <abs>] [--access-state <abs>]|--peer-access-gate-selftest|--wg-fw-gate [--dry-run] [--if1 <abs>] [--if2 <abs>]|--wg-fw-gate-selftest|--ippool-rep-gate [--dry-run] [--topology <abs>] [--source <abs>] [--current <abs>]|--ippool-rep-gate-selftest]\n", 1147) in
     sys_exit(0 + (o & 0))
   ) :
   (ac == 2 && wgk_is_selftest(1) == 1) ? wgk_run_selftest() :
@@ -3919,4 +4150,6 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_pa_gate(1) == 1) ? wgk_run_pa_gate(ac) :
   (ac == 2 && wgk_is_wf_selftest(1) == 1) ? wgk_run_wf_selftest() :
   (ac >= 2 && wgk_is_wf_gate(1) == 1) ? wgk_run_wf_gate(ac) :
+  (ac == 2 && wgk_is_ir_selftest(1) == 1) ? wgk_run_ir_selftest() :
+  (ac >= 2 && wgk_is_ir_gate(1) == 1) ? wgk_run_ir_gate(ac) :
   wgk_emit_invalid();
