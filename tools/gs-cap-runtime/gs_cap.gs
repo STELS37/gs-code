@@ -119,7 +119,7 @@ effect(fs_rw)
 
 /// Implements w34 fio rd all (3 args) -> int.
 fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
-  cap <= 0 ? 0 : iterate(rd_all_step, 4096, 0, fd, buf, cap);
+  cap <= 0 ? 0 : iterate(bslice_rd_all_step, 4096, 0, fd, buf, cap);
 
 
 

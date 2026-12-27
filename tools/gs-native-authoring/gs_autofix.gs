@@ -67,7 +67,7 @@ effect(fs_rw)
 
 /// Read or parse fio rd all.
 fn w34_fio_rd_all(fd:int, buf:int, cap:int) -> int =
-  cap <= 0 ? 0 : iterate(rd_all_step, 65536, 0, fd, buf, cap);
+  cap <= 0 ? 0 : iterate(bslice_rd_all_step, 65536, 0, fd, buf, cap);
 
 /// Format and emit gs autofix 283134 emit i64 to stdout.
 fn w22_gs_autofix_283134_emit_i64(fd:int, v:int, sc:int) -> int =
