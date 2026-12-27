@@ -2732,6 +2732,64 @@ effect(mmap) fn gm_abs_path(mem:int, dst:int, cwd:int, p:int) -> int =
   (let _j = gm_ev_join_c(mem, dst, cwd, p) in dst + (_j & 0));
 
 /// Execute gs build subcommand via CAS gs_build.elf or fallback.
+/// Return 1 if bytes at `buf + pos` match `fn main(` / `fn main ` / `fn main<`.
+fn gm_is_fn_main_at(buf:int, pos:int, n:int) -> int =
+  pos + 8 > n ? 0 :
+  (buf_byte(buf, pos) == 102 && buf_byte(buf, pos + 1) == 110 &&
+   buf_byte(buf, pos + 2) == 32 && buf_byte(buf, pos + 3) == 109 &&
+   buf_byte(buf, pos + 4) == 97 && buf_byte(buf, pos + 5) == 105 &&
+   buf_byte(buf, pos + 6) == 110 &&
+   (buf_byte(buf, pos + 7) == 40 || buf_byte(buf, pos + 7) == 32 || buf_byte(buf, pos + 7) == 60)) ? 1 : 0;
+
+/// Return 1 if bytes at `buf + pos` match `effect(`.
+fn gm_is_effect_at(buf:int, pos:int, n:int) -> int =
+  pos + 7 > n ? 0 :
+  (buf_byte(buf, pos) == 101 && buf_byte(buf, pos + 1) == 102 &&
+   buf_byte(buf, pos + 2) == 102 && buf_byte(buf, pos + 3) == 101 &&
+   buf_byte(buf, pos + 4) == 99 && buf_byte(buf, pos + 5) == 116 &&
+   buf_byte(buf, pos + 6) == 40) ? 1 : 0;
+
+/// Scan source bytes to flag a top-level `fn main` without `effect(...)` on the same or previous non-empty line.
+fn gm_scan_pure_main_step(acc:int, i:int, ctx:int) -> int =
+  let buf = buf_u64(ctx, 0) in
+  let n = buf_u64(ctx, 8) in
+  (acc & 1) == 1 ? acc : (
+    let prev_eff = (acc >> 1) & 1 in
+    let line_start = (acc >> 2) & 1 in
+    let cur_eff = (acc >> 3) & 1 in
+    let c = buf_byte(buf, i) in
+    c == 10 ? (
+      let next_prev = cur_eff == 1 ? 1 : (line_start == 1 ? prev_eff : 0) in
+      (next_prev << 1) | 4
+    ) :
+    line_start == 1 ? (
+      (c == 32 || c == 9 || c == 13) ? acc : (
+        gm_is_effect_at(buf, i, n) == 1 ? 8 :
+        (gm_is_fn_main_at(buf, i, n) == 1 && prev_eff == 0) ? 1 : 0
+      )
+    ) : acc
+  );
+
+/// Emit a 1-line stderr warning only when `entry` defines standalone `fn main` without `effect(...)`.
+effect(mmap, fs_ro, read, write, close) fn gm_warn_pure_main(entry:int) -> int =
+  let fd = sys_openat(0 - 100, entry, 131072, 0) in
+  fd < 0 ? 0 : (
+    let buf = sys_mmap_rw(65552) in
+    buf < 0 ? (let _c = sys_close(fd) in (_c & 0)) : (
+      let n = sys_read(fd, buf, 65536) in
+      let _c = sys_close(fd) in
+      (n <= 0 || n >= 65536) ? (_c & 0) : (
+        let ctx = buf + 65536 in
+        let _u = buf_set_u64(ctx, 0, buf) + buf_set_u64(ctx, 8, n) in
+        let res = iterate(gm_scan_pure_main_step, n, 4, ctx + ((_u + _c) & 0)) in
+        (res & 1) == 1 ? (
+          let _w = sys_write(2, "warn: fn main lacks effect(...); without --cli it builds as an 8-byte stdin filter (exits 2 on EOF)\n", 100) in
+          (_w & 0)
+        ) : (res & 0)
+      )
+    )
+  );
+
 effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4, exit_group) fn gm_do_build(mem:int, argc:int) -> int =
   let has_root = gm_has_root(mem, argc) in
   let base = has_root == 1 ? 4 : 2 in
@@ -2793,7 +2851,8 @@ effect(mmap, fs_rw, proc, read, write, close, mkdirat, fork, dup2, execve, wait4
           let raw_out = is_o == 1 ? gm_arg(mem, base + 2) : gm_arg(mem, base + 1) in
           let entry = cwd_n > 0 ? gm_abs_path(mem, mem + 12288, mem + 8192, raw_entry) : raw_entry in
           let out_p = cwd_n > 0 ? gm_abs_path(mem, mem + 16384, mem + 8192, raw_out) : raw_out in
-          let _ch = has_root == 1 ? sys_chdir(root_ptr) : 0 in
+          let _wpm = gm_warn_pure_main(entry) in
+          let _ch = (has_root == 1 ? sys_chdir(root_ptr) : 0) + (_wpm & 0) in
           let opt_start = base + 2 + is_o in
           let _e = buf_set_u64(mem + 2048, 0, 0) in
           // Primary warm CAS build with 2-hop transitive dep invalidation:
