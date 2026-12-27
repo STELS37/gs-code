@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // integration/native-mcp-zero-libc/gs_mcp_gsd_epoll_e2e.gs
 // Unified multi-agent persistent GSD1 TCP sessions against a live resident
 // two-tier priority (P0 + bulk) Linux epoll gsd daemon (bind(0) + getsockname),
@@ -56,14 +57,6 @@ fn me_put_u32_le(b:int, off:int, v:int) -> int =
   let a2 = buf_set_byte(b, off + 2, (v >> 16) & 255) in
   let a3 = buf_set_byte(b, off + 3, (v >> 24) & 255) in
   (a0 + a1 + a2 + a3) & 0;
-
-effect(mmap)
-/// Implements me get u32 le.
-fn me_get_u32_le(b:int, off:int) -> int =
-  (buf_byte(b, off) & 255) |
-  ((buf_byte(b, off + 1) & 255) << 8) |
-  ((buf_byte(b, off + 2) & 255) << 16) |
-  ((buf_byte(b, off + 3) & 255) << 24);
 
 effect(mmap)
 /// Implements me put u64 le.
@@ -279,7 +272,7 @@ fn me_wal_replay_step(cnt:int, i:int, ctx:int) -> int =
       rn == 0 ? (let _ = me_put_u64_le(ctx, 24, 1) in cnt) :
       rn != 24 ? (0 - 2) :
       me_wal_magic_ok(rb) == 0 ? (0 - 3) : (
-        let sym = me_get_u32_le(rb, 4) in
+        let sym = bslice_get_u32_le(rb, 4) in
         let rev = me_get_u64_le(rb, 8) in
         let sh = me_fib_shard(sym) in
         let cv = me_get_u64_le(dst, sh * 8) in
@@ -700,7 +693,7 @@ fn me_split_wal_step(cnt:int, i:int, ctx:int) -> int =
     rn != 24 ? (0 - 2) :
     me_wal_magic_ok(rb) == 0 ? (0 - 3) : (
       i < 20 ? (
-        let sym = me_get_u32_le(rb, 4) in
+        let sym = bslice_get_u32_le(rb, 4) in
         let rev = me_get_u64_le(rb, 8) in
         let wa = me_apply_shard(dst, sym, rev) in
         (cnt + 1) + (wa & 0)
@@ -755,9 +748,9 @@ fn me_ckp_unpack_step(errs:int, i:int, ctx:int) -> int =
     let buf = me_get_u64_le(ctx, 0) in
     let dst = me_get_u64_le(ctx, 8) in
     let off = 16 + i * 24 in
-    let sh = me_get_u32_le(buf, off + 0) in
-    let ver = me_get_u32_le(buf, off + 4) in
-    let seq = me_get_u32_le(buf, off + 8) in
+    let sh = bslice_get_u32_le(buf, off + 0) in
+    let ver = bslice_get_u32_le(buf, off + 4) in
+    let seq = bslice_get_u32_le(buf, off + 8) in
     let acc = me_get_u64_le(buf, off + 16) in
     sh >= 64 ? 1 : (
       let w0 = me_put_u64_le(dst, sh * 8, ver) in
@@ -772,7 +765,7 @@ effect(mmap)
 fn me_ckp_decode(mem:int, buf:int, dst:int) -> int =
   let _ = iterate(me_zero_u64_step, 192, 0, dst) in
   me_ckp_magic_ok(buf) == 0 ? (0 - 1) : (
-    let nz = me_get_u32_le(buf, 8) in
+    let nz = bslice_get_u32_le(buf, 8) in
     (nz == 0 || nz > 64) ? (0 - 2) : (
       let ctx = mem + 6528 in
       let _ = me_put_u64_le(ctx, 0, buf) in
@@ -807,7 +800,7 @@ fn me_apply_tail_buf_step(cnt:int, i:int, ctx:int) -> int =
     let dst = me_get_u64_le(ctx, 8) in
     let rec = tbuf + i * 24 in
     me_wal_magic_ok(rec) == 0 ? (0 - 1) : (
-      let sym = me_get_u32_le(rec, 4) in
+      let sym = bslice_get_u32_le(rec, 4) in
       let rev = me_get_u64_le(rec, 8) in
       let wa = me_apply_shard(dst, sym, rev) in
       (cnt + 1) + (wa & 0)
@@ -949,8 +942,8 @@ fn me_follower_catchup(mem:int, lfd_fol:int, fdst:int, node_id:int) -> int =
       let mac_ok = (rn == 48 && rt == 16 && tm == 2 && mc == emc) ? 1 : 0 in
       let _ = mac_ok == 1 ? me_xcrypt(mem, enc, decbuf, 48, k2, tm) : 0 in
       let mag_ok = (mac_ok == 1 && me_wal_magic_ok(decbuf) == 1 && me_wal_magic_ok(decbuf + 24) == 1) ? 1 : 0 in
-      let a0 = mag_ok == 1 ? me_apply_shard(fdst, me_get_u32_le(decbuf, 4), me_get_u64_le(decbuf, 8)) : 0 in
-      let a1 = mag_ok == 1 ? me_apply_shard(fdst, me_get_u32_le(decbuf, 28), me_get_u64_le(decbuf, 32)) : 0 in
+      let a0 = mag_ok == 1 ? me_apply_shard(fdst, bslice_get_u32_le(decbuf, 4), me_get_u64_le(decbuf, 8)) : 0 in
+      let a1 = mag_ok == 1 ? me_apply_shard(fdst, bslice_get_u32_le(decbuf, 28), me_get_u64_le(decbuf, 32)) : 0 in
       let th_c = iterate(me_th_step, 64, 1469598103934665603, fdst + ((a0 + a1) & 0)) in
       let _ = me_put_u64_le(ack, 0, mag_ok == 1 ? 0 : 96) in
       let _ = me_put_u64_le(ack, 8, th_c) in
@@ -1050,7 +1043,7 @@ fn me_follower_run(mem:int, lfd_fol:int, clen:int, node_id:int, is_primary_probe
         let emac3 = me_chunk_mac(enc, 24, term3, k2) in
         let _ = (rn3 == 24 && rt3 == 16 && term3 == 2 && mac3 == emac3) ? me_xcrypt(mem, enc, mem + 2240, 24, k2, term3) : 0 in
         let ok3 = (rn3 == 24 && rt3 == 16 && term3 == 2 && mac3 == emac3 && me_wal_magic_ok(mem + 2240) == 1) ? 1 : 0 in
-        let sym = me_get_u32_le(mem + 2240, 4) in
+        let sym = bslice_get_u32_le(mem + 2240, 4) in
         let rev = me_get_u64_le(mem + 2240, 8) in
         let _ = ok3 == 1 ? me_apply_shard(fdst, sym, rev) : 0 in
         let th_p = iterate(me_th_step, 64, 1469598103934665603, fdst) in
@@ -1312,9 +1305,9 @@ fn me_repl_and_failover(mem:int, clen:int, th_exp:int, th_post_exp:int, th_part_
         let c1 = (prt_ref == 1 && q1 == 1 && neg == 1) ? me_leader_send_catchup(mem, sa1, th_part_exp) : 0 in
         let c2 = (prt_ref == 1 && q2 == 1) ? me_leader_send_catchup(mem, sa2, th_part_exp) : 0 in
         let w1 = sys_wait4(pid1, mem + 4672, 0, 0) in
-        let s1 = me_get_u32_le(mem + 4672, 0) in
+        let s1 = bslice_get_u32_le(mem + 4672, 0) in
         let w2 = sys_wait4(pid2, mem + 4672, 0, 0) in
-        let s2 = me_get_u32_le(mem + 4672, 0) in
+        let s2 = bslice_get_u32_le(mem + 4672, 0) in
         (q1 == 1 && q2 == 1 && neg == 1 && prt_ref == 1 && c1 == 1 && c2 == 1 && w1 == pid1 && s1 == 0 && w2 == pid2 && s2 == 0) ? 1 : 0
       )
     )
@@ -1365,7 +1358,7 @@ effect(mmap, proc)
 fn me_reap_step(errs:int, i:int, mem:int) -> int =
   let pid = me_get_u64_le(mem + 4608, i * 8) in
   let wr = sys_wait4(pid, mem + 4672, 0, 0) in
-  let st = me_get_u32_le(mem + 4672, 0) in
+  let st = bslice_get_u32_le(mem + 4672, 0) in
   (wr == pid && st == 0) ? errs : (errs + 1);
 
 effect(mmap, net_tcp, read, write, close)
@@ -1418,10 +1411,10 @@ fn main(x:int) -> int =
     let pr0 = sys_pipe2(pp_buf, 0) in
     let pr1 = sys_pipe2(pb_buf, 0) in
     (ec0 != 0 || ec1 != 0 || pr0 != 0 || pr1 != 0) ? sys_exit(3) : (
-      let pp_r = me_get_u32_le(pp_buf, 0) in
-      let pp_w = me_get_u32_le(pp_buf, 4) in
-      let pb_r = me_get_u32_le(pb_buf, 0) in
-      let pb_w = me_get_u32_le(pb_buf, 4) in
+      let pp_r = bslice_get_u32_le(pp_buf, 0) in
+      let pp_w = bslice_get_u32_le(pp_buf, 4) in
+      let pb_r = bslice_get_u32_le(pb_buf, 0) in
+      let pb_w = bslice_get_u32_le(pb_buf, 4) in
       // 4 concurrent keep-alive agent sessions:
       //   cid=1,2 on P0 lane (40 reqs each = 80 P0)
       //   cid=3,4 on bulk lane (40 reqs each = 80 bulk; cid=4 triggers peer drop + reconnect)
@@ -1469,7 +1462,7 @@ fn main(x:int) -> int =
       ) : (
         let _ = iterate(me_epoll_tick, 128, 0, ctx) in
         let wr = sys_wait4(cpid, mem + 4672, 0, 0) in
-        let st = me_get_u32_le(mem + 4672, 0) in
+        let st = bslice_get_u32_le(mem + 4672, 0) in
         (wr == cpid && st == 0) ? 1 : 0
       ) in
       let _ = sys_close(ep) in

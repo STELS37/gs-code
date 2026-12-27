@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // Consolidated domain module: integration/pkg-cli-gs/pkg-work.gs
 
 // Pure-GS zero-libc replacement for integration/pkg-cli-gs/gs_pkg_cli.c (B29)
@@ -880,14 +881,6 @@ effect(mmap)
 fn rd64(b:int, off:int) -> int = buf_u64(b, off);
 
 effect(mmap)
-/// Read a little-endian 32-bit integer from memory at offset.
-fn rd32(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24);
-
-effect(mmap)
 /// Read a little-endian 16-bit integer from memory at offset.
 fn rd16(b:int, off:int) -> int =
   buf_byte(b, off) | (buf_byte(b, off + 1) << 8);
@@ -1688,7 +1681,7 @@ fn w30_pkg_work_4_cmd_test(b:int, argc:int) -> int =
         let z4 = w30_pkg_work_4_zero_mem(z3, 156672, 144) in
         let fs = fx_fstat(fd, z4 + 156672) in
         fs < 0 ? ((fx_close(fd) + w30_pkg_work_4_put_e(b, 161760, 19)) != 999999999 ? 3 : 1) : (
-          let sm = rd32(z4, 156672 + 24) in
+          let sm = bslice_get_u32_le(z4, 156672 + 24) in
           (sm & 61440) != 32768 ? ((fx_close(fd) + w30_pkg_work_4_put_e(b, 161780, 21)) != 999999999 ? 3 : 1) : (
             let z5 = w30_pkg_work_4_zero_mem(z4, 156816, 4) in
             let r = fx_read(fd, z5 + 156816, 4) in
@@ -5552,7 +5545,7 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
     let fd = fx_open_nf(b + 515920) in
     fd < 0 ? (0 - 1) : (
       let st_rc = fx_fstat(fd, b + 515328) in
-      let mode = rd32(b, 515328 + 24) in
+      let mode = bslice_get_u32_le(b, 515328 + 24) in
       let fsize = buf_u64(b, 515328 + 48) in
       (st_rc != 0 || (mode & 61440) != 32768 || fsize < 8) ? (
         let _cl = fx_close(fd) in _cl != 999999999 ? (0 - 1) : (0 - 1)
@@ -5582,8 +5575,8 @@ fn gso_read_commit(b:int, rev:int, rh_dst:int, sh_dst:int) -> int =
               let _cl = fx_close(fd) in _cl != 999999999 ? (0 - 2) : (0 - 2)
             ) : (
               let hdr_rev = buf_u64(zd, 515528) in
-              let obj_cnt = rd32(zd, 515536) in
-              let pg_sz = rd32(zd, 515540) in
+              let obj_cnt = bslice_get_u32_le(zd, 515536) in
+              let pg_sz = bslice_get_u32_le(zd, 515540) in
               let meta_len = buf_u64(zd, 515544) in
               (hdr_rev != rev || obj_cnt < 1 || pg_sz < 1 || pg_sz > 64 || meta_len < 1 || meta_len > 131072) ? (
                 let _cl = fx_close(fd) in _cl != 999999999 ? (0 - 2) : (0 - 2)

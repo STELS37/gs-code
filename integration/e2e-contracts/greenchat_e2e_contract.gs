@@ -49,12 +49,6 @@ fn gc_check_batch_integrity(count_ok:int, member_fp:int, ref_fp:int, src_fp:int,
   (member_fp != ref_fp ? 4 :
   (src_fp != ref_src_fp ? 5 : 0)));
 
-/// Checks version monotonicity, hash preservation, receipt linkage, and atomicity.
-fn gc_check_history_preserved(old_ver:int, new_ver:int, old_hash:int, reread_hash:int, receipt_linked:int, atomic_ok:int) -> int =
-  (old_ver < 1 || new_ver <= old_ver) ? 6 :
-  (atomic_ok != 1 ? 7 :
-  ((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));
-
 /// Dispatches GreenChat scalar contract verification checks by numeric opcode.
 fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   op == 0 ? 1 :
@@ -67,8 +61,8 @@ fn gc_scalar_main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   (op == 7 ? gc_msg_digest(a, b, c, d, e, 777) :
   (op == 8 ? gc_check_batch_integrity(a, b, c, d, e, 1) :
   (op == 9 ? gc_check_batch_integrity(a, b, c, d, e, 0) :
-  (op == 10 ? gc_check_history_preserved(a, b, c, d, e, 1) :
-  (op == 11 ? gc_check_history_preserved(a, b, c, d, e, 0) : -99)))))))))));
+  (op == 10 ? facc_check_history_preserved(a, b, c, d, e, 1) :
+  (op == 11 ? facc_check_history_preserved(a, b, c, d, e, 0) : -99)))))))))));
 
 // --- Frame-ABI v1 Single-Call Batch Evaluator (ordinal -1, --regions 1 --scalars 0 --geo 1296,0,0,0,0,0,0,0 --region-result) ---
 /// Delegates error frame construction to frame_abi_f_err.

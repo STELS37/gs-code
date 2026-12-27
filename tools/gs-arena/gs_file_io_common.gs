@@ -22,11 +22,6 @@ fn cstrlen_step(i:int, k:int, p:int) -> int = c_b(p, i) == 0 ? i : i + 1;
 fn cpy(dst:int, src:int, n:int) -> int =
   n <= 0 ? 0 : iterate(cpy_step, n, 0, dst, src, n);
 
-fn rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
-  off >= cap ? off :
-  let r = sys_read(fd, buf + off, cap - off) in
-  r <= 0 ? off : off + r;
-
 fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
   off >= n ? off :
   let r = sys_write(fd, buf + off, n - off) in

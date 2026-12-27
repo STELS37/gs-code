@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // DE2-INFRA-OPS-ALL-8-TARGETS-PURE-GS-GATE-V1 (salts=132391..132410)
 // Canonical pure-GS zero-libc CLI replacement for legacy de2_infra_ops_gs_gate.c.
 // Supports:
@@ -74,12 +75,6 @@ fn has_exec_bit(mode:int) -> int =
   (((mode / 64) % 2) == 1) ? 1 :
   (((mode / 8) % 2) == 1) ? 1 :
   ((mode % 2) == 1) ? 1 :
-  0;
-
-/// Low-level syscall helper for check open rc.
-fn check_open_rc(fd:int) -> int =
-  fd == (0 - 40) ? 2 :
-  fd < 0 ? 1 :
   0;
 
 /// Run policy or target check for eval exec check.
@@ -617,7 +612,7 @@ effect(openat, fs_ro, read, close, mmap) fn dg_check_exec_file(path:int, sb:int,
    is_symlink_mode(mode_l) == 1 ? 2 :
    (is_reg_file(mode_l) == 0 ? 1 :
     (let fd = dg_open_ro_nf(path) in
-     let orc = check_open_rc(fd) in
+     let orc = bslice_check_open_rc(fd) in
      orc != 0 ? orc :
      (let sz = dg_get_i64_le(sb, 48) in
       let _z0 = dg_put_u64(hdr, 0, 0) in
@@ -734,9 +729,9 @@ fn run_policy_selftest() -> int =
   verify_pair(1, 0) != 1 ? 1 :
   verify_pair(2, 0) != 2 ? 1 :
   verify_pair(0, 2) != 2 ? 1 :
-  check_open_rc(0 - 40) != 2 ? 1 :
-  check_open_rc(0 - 2) != 1 ? 1 :
-  check_open_rc(3) != 0 ? 1 :
+  bslice_check_open_rc(0 - 40) != 2 ? 1 :
+  bslice_check_open_rc(0 - 2) != 1 ? 1 :
+  bslice_check_open_rc(3) != 0 ? 1 :
   0;
 
 /// Run policy or target check for dg run selftest.

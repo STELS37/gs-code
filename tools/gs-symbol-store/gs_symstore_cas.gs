@@ -279,11 +279,6 @@ effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
    let b1 = iterate(wr_all_step, niter, b) + (z & 0) in
    buf_u64(b1, 1808));
 
-/// Check whether a NUL-terminated string ends with a given suffix.
-fn ssc_ends_with_at(b:int, s_off:int, suf_off:int) -> int =
-  let ls = slen_at(b, s_off, 512) in
-  let lf = slen_at(b, suf_off, 64) in
-  lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);
 /// Append a NUL-terminated string from the buffer to output.
 effect(mmap, write) fn out_cstr(b:int, src:int) -> int =
   let len = slen_at(b, src, 2048) in
@@ -929,7 +924,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssca_cref_inner_entry(b:
   (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
-   (buf_byte(b, name_off) != 46 && ssc_ends_with_at(b, name_off, 16551) != 0) ?
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16551) != 0) ?
      (let cnt = buf_u64(b, 2176) in
       cnt >= 4096 ? ((bslice_put_u64_le_ret(b, 2272, -2) & 0) + ((bslice_put_u64_le_ret(b, 2264, 1) & 0) + b)) :
       (let b1 = build_path4(b, 10112, 11136, name_off, 0, 0) in
@@ -1037,7 +1032,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn csf_inner_entry(b
   (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
-   (buf_byte(b, name_off) != 46 && ssc_ends_with_at(b, name_off, buf_u64(b, 2320)) != 0) ?
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, buf_u64(b, 2320)) != 0) ?
      (let tot = buf_u64(b, 2312) in
       let b1 = buf_u64(b, 2328) != 0 ?
         (let bp = build_path4(b, 10112, 11136, name_off, 0, 0) in
@@ -1166,7 +1161,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn palls_entry(b:int, _k:in
   (let reclen = bslice_get_u16_le(b, 32768 + pos + 16) in
    let name_off = 32768 + pos + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2416, pos + reclen) in
-   (buf_byte(b, name_off) != 46 && ssc_ends_with_at(b, name_off, 16865) != 0) ?
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16865) != 0) ?
      (let b1 = build_path4(b, 10112, 10624, name_off, 0, 0) in
       let rc = pin_snapshot_file(b1, 10112, 0, buf_u64(b1, 2376)) in
       rc < 0 ? ((bslice_put_u64_le_ret(b1, 2432, -1) & 0) + b1) :
@@ -1374,7 +1369,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn obj_inner_entry(b
   (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
-   (buf_byte(b, name_off) != 46 && ssc_ends_with_at(b, name_off, 16600) != 0 &&
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16600) != 0 &&
     slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      (let bf = buf_u64(b, 0) + 65 > 131070 ? out_flush(b, 1) : b in
       let b1 = out_bytes(bf, name_off, 64) in
@@ -1492,7 +1487,7 @@ effect(mmap, openat, fstat, getdents64, read, close, write) fn snap_list_entry(b
   (let reclen = bslice_get_u16_le(b, 32768 + pos + 16) in
    let name_off = 32768 + pos + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2416, pos + reclen) in
-   (buf_byte(b, name_off) != 46 && ssc_ends_with_at(b, name_off, 16865) != 0 &&
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16865) != 0 &&
     slen_at(b, name_off, 80) == 69 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      (let b1 = buf_u64(b, 2448) != 0 ?
         (let x0 = buf_u64(b, 2496) == 0 ? out_byte(b, 44) : b in
@@ -1663,7 +1658,7 @@ effect(mmap, openat, fstat, getdents64, fsync, mkdir, unlink, rename, getpid, re
   (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
-   (buf_byte(b, name_off) != 46 && ssc_ends_with_at(b, name_off, 16600) != 0 &&
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16600) != 0 &&
     slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      (let z1 = bslice_put_u64_le_ret(b, 2544, buf_u64(b, 2544) + 1) in
       let b1 = (z1 & 0) + (bslice_move_n(b, 14096, b, name_off, 64)) in
@@ -1953,7 +1948,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_obj_inner_ent
   (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
-   (buf_byte(b, name_off) != 46 && ssc_ends_with_at(b, name_off, 16600) != 0 &&
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16600) != 0 &&
     slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 0, 0, 0, 0) : b);
 
@@ -2000,7 +1995,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_ref_inner_ent
   (let reclen = bslice_get_u16_le(b, 49152 + pos2 + 16) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2248, pos2 + reclen) in
-   (buf_byte(b, name_off) != 46 && ssc_ends_with_at(b, name_off, 16551) != 0 &&
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16551) != 0 &&
     slen_at(b, name_off, 80) == 68 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 1, 0, 0, 0) : b);
 
@@ -2047,7 +2042,7 @@ effect(mmap, openat, fstat, getdents64, read, write, close) fn exp_snap_entry(b:
   (let reclen = bslice_get_u16_le(b, 32768 + pos + 16) in
    let name_off = 32768 + pos + 19 in
    let z0 = bslice_put_u64_le_ret(b, 2416, pos + reclen) in
-   (buf_byte(b, name_off) != 46 && ssc_ends_with_at(b, name_off, 16865) != 0 &&
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16865) != 0 &&
     slen_at(b, name_off, 80) == 69 && ssca_is_hex64_at(b, name_off, 64) != 0) ?
      canon_push(b + (z0 & 0), name_off, 2, 0, 0, 0) : b);
 

@@ -13,3 +13,9 @@ fn frame_abi_f_err(frame: ints, status: int) -> ints =
   let f2 = ints_set(f1, 1, status) in
   let f3 = ints_set(f2, 2, 0) in
   ints_set(f3, 3, status);
+
+/// Verifies monotonic version bump, atomic write ok, and linked receipt hash.
+fn facc_check_history_preserved(old_ver:int, new_ver:int, old_hash:int, reread_hash:int, receipt_linked:int, atomic_ok:int) -> int =
+  (old_ver < 1 || new_ver <= old_ver) ? 6 :
+  (atomic_ok != 1 ? 7 :
+  ((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));

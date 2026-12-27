@@ -1,3 +1,4 @@
+import "std/slice.gs"
 
 effect(mmap)
 /// Writes a 64-bit integer in little-endian order.
@@ -22,14 +23,6 @@ fn wr_u32(b:int, off:int, v:int) -> int =
   let z2 = z1 != 999999 ? buf_set_byte(b, off + 2, (v >> 16) & 255) : 0 in
   let z3 = z2 != 999999 ? buf_set_byte(b, off + 3, (v >> 24) & 255) : 0 in
   z3 != 999999 ? 0 : 0;
-
-effect(mmap)
-/// Reads a 32-bit integer in little-endian order.
-fn rd_u32(b:int, off:int) -> int =
-  buf_byte(b, off) |
-  (buf_byte(b, off + 1) << 8) |
-  (buf_byte(b, off + 2) << 16) |
-  (buf_byte(b, off + 3) << 24);
 
 effect(mmap)
 /// Writes a 16-bit integer in big-endian order.
@@ -61,12 +54,12 @@ fn wal_encode(b:int, hdr_off:int, seq:int, plen:int, prev_crc:int) -> int =
 effect(mmap)
 /// Verifies the magic header and checksum of a WAL record frame.
 fn wal_verify(b:int, hdr_off:int, expect_prev:int) -> int =
-  let magic = rd_u32(b, hdr_off + 0) in
-  let ver = rd_u32(b, hdr_off + 4) in
-  let seq = rd_u32(b, hdr_off + 8) in
-  let plen = rd_u32(b, hdr_off + 12) in
-  let crc = rd_u32(b, hdr_off + 16) in
-  let prev = rd_u32(b, hdr_off + 20) in
+  let magic = bslice_get_u32_le(b, hdr_off + 0) in
+  let ver = bslice_get_u32_le(b, hdr_off + 4) in
+  let seq = bslice_get_u32_le(b, hdr_off + 8) in
+  let plen = bslice_get_u32_le(b, hdr_off + 12) in
+  let crc = bslice_get_u32_le(b, hdr_off + 16) in
+  let prev = bslice_get_u32_le(b, hdr_off + 20) in
   let seed = (2166136261 ^ prev ^ seq) & 4294967295 in
   let calc = (magic == 1463897137 && ver == 1 && prev == expect_prev && plen >= 0 && plen <= 256) ?
     iterate(w23_gs_effect_seccomp_daemon_777c03_fnv_step, plen, seed, b) : -1 in

@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // DE2-NEXT-LEGACY-C-OR-SH-GATE-RETIRE-V1 (salts=133381..133400)
 // Canonical pure-GS zero-libc CLI replacement for legacy de2_live_services_gs_gate.c.
 // Fixes vpn-pool-manager to check live pure-GS /usr/local/libexec/de2-node-myvpn-gs/vpn-pool-manager-gs
@@ -58,12 +59,6 @@ fn is_reg_file(mode:int) -> int = ((mode / 4096) == 8) ? 1 : 0;
 fn is_dir_mode(mode:int) -> int = ((mode / 4096) == 4) ? 1 : 0;
 /// Check whether an st_mode value denotes a symbolic link.
 fn is_symlink_mode(mode:int) -> int = ((mode / 4096) == 10) ? 1 : 0;
-
-/// Validate the return code of a non-following openat syscall.
-fn check_open_rc(fd:int) -> int =
-  fd == (0 - 40) ? 2 :
-  fd < 0 ? 1 :
-  0;
 
 /// Evaluate regular-file mode, size, and open status checks.
 fn eval_reg_check(mode:int, sz:int, salt:int) -> int =
@@ -710,7 +705,7 @@ effect(openat, fs_ro, read, close, mmap) fn ls_check_item(path:int, kind:int, sb
    (is_symlink_mode(mode_l) == 1 ? 2 :
     (is_reg_file(mode_l) == 0 ? 1 :
      (let fd = ls_open_ro_nf(path) in
-      let orc = check_open_rc(fd) in
+      let orc = bslice_check_open_rc(fd) in
       orc != 0 ? orc :
       (let sz = ls_get_i64_le(sb, 48) in
        let _z0 = ls_put_u64(hdr, 0, 0) in
@@ -833,9 +828,9 @@ fn run_policy_selftest() -> int =
   combine_rc(1, 0) != 1 ? 1 :
   combine_rc(1, 2) != 2 ? 1 :
   combine_rc(2, 0) != 2 ? 1 :
-  check_open_rc(0 - 40) != 2 ? 1 :
-  check_open_rc(0 - 2) != 1 ? 1 :
-  check_open_rc(3) != 0 ? 1 :
+  bslice_check_open_rc(0 - 40) != 2 ? 1 :
+  bslice_check_open_rc(0 - 2) != 1 ? 1 :
+  bslice_check_open_rc(3) != 0 ? 1 :
   0;
 
 /// Execute the built-in policy selftest suite and print the result.

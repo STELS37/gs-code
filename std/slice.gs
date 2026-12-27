@@ -1238,3 +1238,15 @@ fn bslice_hex_nib(c:int) -> int =
   (c >= 48 && c <= 57) ? (c - 48) :
   (c >= 97 && c <= 102) ? (c - 87) :
   (c >= 65 && c <= 70) ? (c - 55) : (0 - 1);
+
+/// Reads up to cap - off bytes from fd into buf+off, returning updated offset.
+fn bslice_rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
+  off >= cap ? off :
+  let r = sys_read(fd, buf + off, cap - off) in
+  r <= 0 ? off : off + r;
+
+/// Classifies an openat return code: 2 for ELOOP (-40), 1 for other errors, 0 for success.
+fn bslice_check_open_rc(fd:int) -> int =
+  fd == (0 - 40) ? 2 :
+  fd < 0 ? 1 :
+  0;

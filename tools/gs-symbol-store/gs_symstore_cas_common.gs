@@ -312,3 +312,8 @@ effect(mmap) fn find_nl_scr(b:int, scr:int, base:int, pos:int, end:int) -> int =
 /// Finds the first '=' byte using scratch buffer scr.
 effect(mmap) fn find_eq_scr(b:int, scr:int, base:int, pos:int, end:int) -> int = find_ch_scr(b, scr, base, pos, end, 61);
 
+/// Returns 1 if NUL-terminated string at s_off ends with suf_off inside buffer b.
+fn ss_ends_with_at(b:int, s_off:int, suf_off:int) -> int =
+  let ls = slen_at(b, s_off, 512) in
+  let lf = slen_at(b, suf_off, 64) in
+  lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);

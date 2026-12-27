@@ -299,11 +299,6 @@ effect(mmap, write) fn write_all(b:int, fd:int, src:int, len:int) -> int =
    let b1 = iterate(wr_all_step, niter, b) + (z & 0) in
    buf_u64(b1, 1808));
 
-/// Symstore DAG helper: ends with at.
-fn ssd_ends_with_at(b:int, s_off:int, suf_off:int) -> int =
-  let ls = slen_at(b, s_off, 512) in
-  let lf = slen_at(b, suf_off, 64) in
-  lf > ls ? 0 : memeq_at(b, s_off + ls - lf, suf_off, lf);
 /// Output formatting helper: cstr.
 effect(mmap, write) fn out_cstr(b:int, src:int) -> int =
   let len = slen_at(b, src, 2048) in
@@ -990,7 +985,7 @@ effect(mmap, openat, fstat, getdents64, read, close) fn ssd_cref_inner_entry(b:i
   (let reclen = (buf_byte(b, 49152 + pos2 + 16) | (buf_byte(b, 49152 + pos2 + 16 + 1) << 8)) in
    let name_off = 49152 + pos2 + 19 in
    let z0 = buf_set_u64(b, 2248, pos2 + reclen) in
-   (buf_byte(b, name_off) != 46 && ssd_ends_with_at(b, name_off, 16551) != 0) ?
+   (buf_byte(b, name_off) != 46 && ss_ends_with_at(b, name_off, 16551) != 0) ?
      (let cnt = buf_u64(b, 2176) in
       cnt >= 4096 ? (buf_set_u64(b, 2272, -2) + ((buf_set_u64(b, 2264, 1) & 0) + b)) :
       (let b1 = build_path4(b, 10112, 11136, name_off, 0, 0) in

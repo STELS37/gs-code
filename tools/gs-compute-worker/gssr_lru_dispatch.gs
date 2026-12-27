@@ -1,3 +1,4 @@
+import "std/slice.gs"
 // tools/gs-compute-worker/gssr_lru_dispatch.gs — Stateless Pure-GS Zero-Libc
 // GSSR0001 LRU-256 Priority-Lane Admission & CAS Dispatch Core.
 // Companion to gs_compute_worker.gs for Stage 3.2 cross-node de3 <-> de2 offload.
@@ -66,14 +67,6 @@ fn gssr_frame_ok(frame_bytes:int, min_bytes:int, max_bytes:int) -> int
 //   mem + 65536..69631 : /proc/self/cmdline snapshot
 //   mem + 69632..73728 : GSSR0001 request buffer (up to 4096 B)
 //   mem + 73728..73759 : GSSR0001 response buffer (16 B)
-
-effect(mmap)
-/// [gssr_lru_dispatch] Read little-endian 32-bit unsigned integer from b+off.
-fn gssr_get_u64(b:int, off:int) -> int =
-  (buf_byte(b, off) & 255) |
-  ((buf_byte(b, off + 1) & 255) << 8) |
-  ((buf_byte(b, off + 2) & 255) << 16) |
-  ((buf_byte(b, off + 3) & 255) << 24);
 
 effect(mmap)
 /// [gssr_lru_dispatch] Write little-endian 32-bit integer v to b+off.
@@ -212,8 +205,8 @@ effect(mmap)
 /// [gssr_lru_dispatch] Iterate step locating value offset+1 for requested env key.
 fn gssr_find_step(acc:int, i:int, mem:int) -> int =
   acc > 0 ? acc :
-  (let n = gssr_get_u64(mem, 64064) in
-   let kind = gssr_get_u64(mem, 64072) in
+  (let n = bslice_get_u32_le(mem, 64064) in
+   let kind = bslice_get_u32_le(mem, 64072) in
    let at_start = (i == 0 || (buf_byte(mem, i - 1) & 255) == 0) ? 1 : 0 in
    at_start == 0 ? 0 :
    (let hit = kind == 0 ? gssr_is_max_frame_key(mem, i, n) : gssr_is_cas_max_key(mem, i, n) in
@@ -223,17 +216,17 @@ fn gssr_find_step(acc:int, i:int, mem:int) -> int =
 effect(mmap)
 /// [gssr_lru_dispatch] Iterate step parsing strict decimal integer until NUL.
 fn gssr_parse_step(acc:int, k:int, mem:int) -> int =
-  let done = gssr_get_u64(mem, 64088) in
+  let done = bslice_get_u32_le(mem, 64088) in
   done == 1 ? acc :
-  (let start = gssr_get_u64(mem, 64080) in
-   let n = gssr_get_u64(mem, 64064) in
+  (let start = bslice_get_u32_le(mem, 64080) in
+   let n = bslice_get_u32_le(mem, 64064) in
    let pos = start + k in
    pos >= n ? (let _d = gssr_put_u64(mem, 64088, 1) in acc + (_d & 0)) :
    (let c = buf_byte(mem, pos) & 255 in
     c == 0 ? (let _d = gssr_put_u64(mem, 64088, 1) in acc + (_d & 0)) :
     (c < 48 || c > 57 || acc > 1000000)
       ? (let _d = gssr_put_u64(mem, 64088, 1) in let _z = gssr_put_u64(mem, 64096, 0) in (0 - 1) + ((_d + _z) & 0))
-      : (let dg = gssr_get_u64(mem, 64096) in
+      : (let dg = bslice_get_u32_le(mem, 64096) in
          let _u = gssr_put_u64(mem, 64096, dg + 1) in
          (acc * 10 + (c - 48)) + (_u & 0))));
 
@@ -248,7 +241,7 @@ fn gssr_env_get(mem:int, n:int, kind:int) -> int =
    let _d = gssr_put_u64(mem, 64088, 0) in
    let _g = gssr_put_u64(mem, 64096, 0) in
    let val = iterate(gssr_parse_step, 16, 0 + ((_s + _d + _g) & 0), mem) in
-   let digits = gssr_get_u64(mem, 64096) in
+   let digits = bslice_get_u32_le(mem, 64096) in
    (val < 0 || digits == 0) ? (0 - 1) : val);
 
 effect(mmap, fs_ro, read, close)
@@ -314,9 +307,9 @@ fn gssr_find_nul_step(acc:int, i:int, buf:int) -> int =
 effect(mmap)
 /// [gssr_lru_dispatch] Iterate step copying NUL-terminated socket path from cmdline into mem+64512.
 fn gssr_copy_path_step(acc:int, i:int, mem:int) -> int =
-  let done = gssr_get_u64(mem, 64088) in
+  let done = bslice_get_u32_le(mem, 64088) in
   done == 1 ? acc :
-  (let start = gssr_get_u64(mem, 64080) in
+  (let start = bslice_get_u32_le(mem, 64080) in
    let c = buf_byte(mem + 65536, start + i) & 255 in
    let _w = buf_set_byte(mem + 64512, i, c) in
    c == 0 ? (let _d = gssr_put_u64(mem, 64088, 1) in i + ((_w + _d) & 0)) : (acc + 1 + (_w & 0)));
@@ -345,7 +338,7 @@ fn gssr_parse_cli(mem:int) -> int =
      (let _s = gssr_put_u64(mem, 64080, a2) in
       let _d = gssr_put_u64(mem, 64088, 0) in
       let plen = iterate(gssr_copy_path_step, 108, 0 + ((_s + _d) & 0), mem) in
-      let done = gssr_get_u64(mem, 64088) in
+      let done = bslice_get_u32_le(mem, 64088) in
       (done == 0 || plen < 1 || plen >= 108) ? 3 :
       (let _pl = gssr_put_u64(mem, 64168, plen) in
        1 + (_pl & 0))))));
@@ -353,7 +346,7 @@ fn gssr_parse_cli(mem:int) -> int =
 effect(mmap)
 /// [gssr_lru_dispatch] FNV-1a-32 step over req buffer starting at mem+64144.
 fn gssr_hash_step(acc:int, i:int, mem:int) -> int =
-  let off = gssr_get_u64(mem, 64144) in
+  let off = bslice_get_u32_le(mem, 64144) in
   let b = buf_byte(mem + 69632, off + i) & 255 in
   ((acc ^ b) * 16777619) & 4294967295;
 
@@ -378,13 +371,13 @@ fn gssr_write_resp(mem:int, status:int, thash:int) -> int =
 effect(mmap, read)
 /// [gssr_lru_dispatch] Iterate step reading exact byte count into req+base until done or EOF.
 fn gssr_read_exact_step(acc:int, i:int, mem:int) -> int =
-  let done = gssr_get_u64(mem, 64136) in
+  let done = bslice_get_u32_le(mem, 64136) in
   done == 1 ? acc :
-  (let base = gssr_get_u64(mem, 64160) in
-   let need = gssr_get_u64(mem, 64184) in
+  (let base = bslice_get_u32_le(mem, 64160) in
+   let need = bslice_get_u32_le(mem, 64184) in
    let rem = need - acc in
    rem <= 0 ? (let _d = gssr_put_u64(mem, 64136, 1) in acc + (_d & 0)) :
-   (let cfd = gssr_get_u64(mem, 64128) in
+   (let cfd = bslice_get_u32_le(mem, 64128) in
     let nr = sys_read(cfd, mem + 69632 + base + acc, rem) in
     nr <= 0 ? (let _d = gssr_put_u64(mem, 64136, 1) in acc + (_d & 0)) :
     (let na = acc + nr in
@@ -402,11 +395,11 @@ fn gssr_read_exact(mem:int, base:int, need:int) -> int =
 effect(mmap, write)
 /// [gssr_lru_dispatch] Iterate step writing full 16-byte response from mem+73728.
 fn gssr_write_all_step(acc:int, i:int, mem:int) -> int =
-  let done = gssr_get_u64(mem, 64152) in
+  let done = bslice_get_u32_le(mem, 64152) in
   done == 1 ? acc :
   (let rem = 16 - acc in
    rem <= 0 ? (let _d = gssr_put_u64(mem, 64152, 1) in acc + (_d & 0)) :
-   (let cfd = gssr_get_u64(mem, 64128) in
+   (let cfd = bslice_get_u32_le(mem, 64128) in
     let nw = sys_write(cfd, mem + 73728 + acc, rem) in
     nw <= 0 ? (let _d = gssr_put_u64(mem, 64152, 1) in acc + (_d & 0)) :
     (let na = acc + nw in
@@ -428,27 +421,27 @@ fn gssr_send_status(mem:int, status:int, thash:int) -> int =
 effect(mmap, read, write)
 /// [gssr_lru_dispatch] Validate GSSR0001 header and payload on current client_fd, returning status 0..6.
 fn gssr_dispatch_client(mem:int) -> int =
-  let max_frame = gssr_get_u64(mem, 64104) in
+  let max_frame = bslice_get_u32_le(mem, 64104) in
   let req = mem + 69632 in
   let hgot = gssr_read_exact(mem, 0, 32) in
   hgot < 32 ? gssr_send_status(mem, 5, 0) :
-  let mlo = gssr_get_u64(req, 0) in
-  let mhi = gssr_get_u64(req, 4) in
+  let mlo = bslice_get_u32_le(req, 0) in
+  let mhi = bslice_get_u32_le(req, 4) in
   (mlo != 1381192519 || mhi != 825241648) ? gssr_send_status(mem, 1, 0) :
-  let ver = gssr_get_u64(req, 8) in
+  let ver = bslice_get_u32_le(req, 8) in
   ver != 1 ? gssr_send_status(mem, 2, 0) :
-  let kind = gssr_get_u64(req, 12) in
+  let kind = bslice_get_u32_le(req, 12) in
   (kind < 1 || kind > 3) ? gssr_send_status(mem, 3, 0) :
-  let tmo = gssr_get_u64(req, 16) in
-  let mem_kb = gssr_get_u64(req, 20) in
-  let plen = gssr_get_u64(req, 24) in
+  let tmo = bslice_get_u32_le(req, 16) in
+  let mem_kb = bslice_get_u32_le(req, 20) in
+  let plen = bslice_get_u32_le(req, 24) in
   let total = 32 + plen in
   (tmo < 1 || tmo > 30000 || mem_kb < 64 || mem_kb > 65536 || plen < 0) ? gssr_send_status(mem, 4, 0) :
   total < 41 ? gssr_send_status(mem, 5, 0) :
   total > max_frame ? gssr_send_status(mem, 4, 0) :
   let pgot = gssr_read_exact(mem, 32, plen) in
   pgot < plen ? gssr_send_status(mem, 5, 0) :
-  let stored_h = gssr_get_u64(req, 28) in
+  let stored_h = bslice_get_u32_le(req, 28) in
   let actual_h = gssr_task_hash(mem, plen) in
   stored_h != actual_h ? gssr_send_status(mem, 6, 0) :
   gssr_send_status(mem, 0, actual_h);
@@ -497,14 +490,14 @@ fn gssr_copy_sun_step(acc:int, i:int, mem:int) -> int =
 effect(mmap, net_tcp, read, write, close)
 /// [gssr_lru_dispatch] Single accept iteration servicing one AF_UNIX client without crashing on bad frames.
 fn gssr_accept_step(acc:int, i:int, mem:int) -> int =
-  let srv = gssr_get_u64(mem, 64120) in
+  let srv = bslice_get_u32_le(mem, 64120) in
   let cfd = sys_accept(srv, 0, 0) in
   cfd < 0 ? acc : (let _h = gssr_handle_client(mem, cfd) in (acc + 1) + (_h & 0));
 
 effect(mmap, net_tcp, fs_rw, read, write, close)
 /// [gssr_lru_dispatch] Bind AF_UNIX SOCK_STREAM socket (unlink stale first) and run persistent accept loop.
 fn gssr_run_listen(mem:int) -> int =
-  let plen = gssr_get_u64(mem, 64168) in
+  let plen = bslice_get_u32_le(mem, 64168) in
   let pbuf = mem + 64512 in
   let sa = mem + 64256 in
   let _sp = gssr_ignore_sigpipe(mem) in

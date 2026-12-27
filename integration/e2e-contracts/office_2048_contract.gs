@@ -46,12 +46,6 @@ fn o2048_check_batch_integrity(sum_ok:int, member_fp:int, ref_fp:int, src_fp:int
   (member_fp != ref_fp ? 4 :
   (src_fp != ref_src_fp ? 5 : 0)));
 
-/// Checks version monotonicity, hash preservation, receipt linkage, and atomicity.
-fn o2048_check_history_preserved(old_ver:int, new_ver:int, old_hash:int, reread_hash:int, receipt_linked:int, atomic_ok:int) -> int =
-  (old_ver < 1 || new_ver <= old_ver) ? 6 :
-  (atomic_ok != 1 ? 7 :
-  ((old_hash != reread_hash || receipt_linked != 1) ? 8 : 0));
-
 /// Dispatches Office 2048 scalar contract verification checks by numeric opcode.
 fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   op == 0 ? 1 :
@@ -64,8 +58,8 @@ fn main(op:int, a:int, b:int, c:int, d:int, e:int) -> int =
   (op == 7 ? o2048_row_digest(a, b, c, d, e, 2048) :
   (op == 8 ? o2048_check_batch_integrity(a, b, c, d, e, 1) :
   (op == 9 ? o2048_check_batch_integrity(a, b, c, d, e, 0) :
-  (op == 10 ? o2048_check_history_preserved(a, b, c, d, e, 1) :
-  (op == 11 ? o2048_check_history_preserved(a, b, c, d, e, 0) : -99)))))))))));
+  (op == 10 ? facc_check_history_preserved(a, b, c, d, e, 1) :
+  (op == 11 ? facc_check_history_preserved(a, b, c, d, e, 0) : -99)))))))))));
 
 // --- Frame-ABI v1 Single-Call Batch Evaluator (ordinal -1, --regions 1 --scalars 0 --geo 10256,0,0,0,0,0,0,0 --region-result) ---
 // Input header:

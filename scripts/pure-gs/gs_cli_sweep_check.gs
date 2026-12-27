@@ -100,14 +100,9 @@ effect(fs_rw) fn wr_all_step(off:int, k:int, fd:int, buf:int, n:int) -> int =
 fn w22_gs_cli_sweep_check_9c27ee_wr_all(fd:int, buf:int, n:int) -> int =
   n <= 0 ? 0 : iterate(wr_all_step, 4096, 0, fd, buf, n);
 
-/// W22 gs cli sweep check 9c27ee rd all step (off, k, fd, buf, cap) -> int.
-fn w22_gs_cli_sweep_check_9c27ee_rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
-  off >= cap ? off :
-  let r = sys_read(fd, buf + off, cap - off) in
-  r <= 0 ? off : off + r;
 /// W22 gs cli sweep check 9c27ee rd all (fd, buf, cap) -> int.
 fn w22_gs_cli_sweep_check_9c27ee_rd_all(fd:int, buf:int, cap:int) -> int =
-  cap <= 0 ? 0 : iterate(w22_gs_cli_sweep_check_9c27ee_rd_all_step, 65536, 0, fd, buf, cap);
+  cap <= 0 ? 0 : iterate(bslice_rd_all_step, 65536, 0, fd, buf, cap);
 
 /// Emit c into the target buffer or fd.
 effect(mmap, fs_rw) fn emit_c(fd:int, p:int) -> int = w22_gs_cli_sweep_check_9c27ee_wr_all(fd, p, w29_cli_sweep__cstrlen(p));
