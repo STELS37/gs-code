@@ -153,14 +153,14 @@ test-arena-service-stack-pure-gs	default	0	.gs-cache/cas/arena_service_stack.elf
 test-cap-bpf-apps	default	0	.gs-cache/cas/gs_cap_bpf_apps_policy.elf	--selftest
 test-compute-plane-e2e-pure-gs	default	0	.gs-cache/cas/compute_plane_e2e.elf
 test-compute-plane-queue-gate-pure-gs	default	0	.gs-cache/cas/compute_plane_queue_gate.elf
-test-compute-pool-cascade-wal-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_cascade_wal_e2e.elf
-test-compute-pool-cpk1-repl-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_cpk1_repl_e2e.elf
+test-compute-pool-cascade-wal-e2e-pure-gs	default	0	.gs-cache/cas/compute_pool_cascade_wal_e2e.elf
+test-compute-pool-cpk1-repl-e2e-pure-gs	default	0	.gs-cache/cas/compute_pool_cpk1_repl_e2e.elf
 test-compute-pool-cpk1-wire-pure-gs	default	0	.gs-cache/cas/test_compute_pool_cpk1_wire_pure_gs.elf
-test-compute-pool-crash-recovery-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_crash_recovery_e2e.elf
-test-compute-pool-merkle-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_merkle_e2e.elf
-test-compute-pool-multiproc-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_pool_multiproc_e2e.elf
+test-compute-pool-crash-recovery-e2e-pure-gs	default	0	.gs-cache/cas/compute_pool_crash_recovery_e2e.elf
+test-compute-pool-merkle-e2e-pure-gs	default	0	.gs-cache/cas/compute_pool_merkle_e2e.elf
+test-compute-pool-multiproc-e2e-pure-gs	default	0	.gs-cache/cas/compute_pool_multiproc_e2e.elf
 test-compute-pool-wal-compact-e2e-pure-gs	default	0	.gs-cache/cas/compute_pool_wal_compact_e2e.elf
-test-compute-worker-daemon-e2e-pure-gs	net-test	0	.gs-cache/cas/compute_worker_daemon_e2e.elf
+test-compute-worker-daemon-e2e-pure-gs	default	0	.gs-cache/cas/compute_worker_daemon_e2e.elf
 test-cross-module-mutations	default	0	.gs-cache/cas/gs_verify_cross_module_mutations.elf
 test-effect-seccomp-bpf	default	0	.gs-cache/cas/gs_auto_seccomp_elf_pipeline.elf	2	367	1	0
 test-frame-abi-signed-i64-proto	default	0	.gs-cache/cas/frame_abi_domain_gate.elf
