@@ -3661,19 +3661,23 @@ effect(mmap) fn gsd_st_swarm_ready(mem:int) -> int =
 // Lifecycle states: 0=claimed 1=received 2=running 3=submitted 4=verified 5=accepted 6=materialized 7=activated 8=actually_used.
 // TTL clamped to [1, 3600]s matching tools/gs-symbol-store/gs_symstore_occ.gs (no permanent owners).
 
+/// Clamp lease-table TTL seconds into the valid operational range.
 effect(mmap) fn gsd_lt_clamp_ttl(ttl_s:int) -> int =
   ttl_s < 1 ? 1 : (ttl_s > 3600 ? 3600 : ttl_s);
 
+/// Copy one byte inside the lease table from src to dst via ctx.
 effect(mmap) fn gsd_lt_copy_step(acc:int, i:int, ctx:int) -> int =
   let dst = gsd_get_u64(ctx, 0) in
   let src = gsd_get_u64(ctx, 8) in
   acc + (buf_set_byte(dst, i, buf_byte(src, i) & 255) & 0);
 
+/// Copy len bytes inside the lease table arena from src to dst.
 effect(mmap) fn gsd_lt_copy(mem:int, dst:int, src:int, len:int) -> int =
   let ctx = mem + 75496736 in
   let u0 = gsd_put_u64(ctx, 0, dst) + gsd_put_u64(ctx, 8, src) in
   len <= 0 ? 0 : iterate(gsd_lt_copy_step, len, 0 + (u0 & 0), ctx);
 
+/// Compare one byte pair for lease-table slice equality.
 effect(mmap) fn gsd_lt_eq_step(eq:int, i:int, ctx:int) -> int =
   eq == 0 ? 0 : (
     let a = gsd_get_u64(ctx, 0) in
@@ -3681,6 +3685,7 @@ effect(mmap) fn gsd_lt_eq_step(eq:int, i:int, ctx:int) -> int =
     (buf_byte(a, i) & 255) == (buf_byte(b, i) & 255) ? 1 : 0
   );
 
+/// Return 1 when two lease-table byte slices are equal.
 effect(mmap) fn gsd_lt_eq(mem:int, a:int, alen:int, b:int, blen:int) -> int =
   alen != blen ? 0 : (
     alen <= 0 ? 1 : (
@@ -3690,10 +3695,12 @@ effect(mmap) fn gsd_lt_eq(mem:int, a:int, alen:int, b:int, blen:int) -> int =
     )
   );
 
+/// Clear one lease-table slot entry in memory.
 effect(mmap) fn gsd_lt_zero_slot(mem:int, slot:int) -> int =
   let base = mem + 73565536 + slot * 256 in
   iterate(gsd_st_zero_step, 32, 0, base) & 0;
 
+/// Inspect one lease-table slot when searching by task ID.
 effect(mmap) fn gsd_lt_find_task_step(found:int, i:int, mem:int) -> int =
   found >= 0 ? found : (
     let base = mem + 73565536 + i * 256 in
@@ -3706,10 +3713,12 @@ effect(mmap) fn gsd_lt_find_task_step(found:int, i:int, mem:int) -> int =
     )
   );
 
+/// Return the lease-table slot index matching task ID, or -1.
 effect(mmap) fn gsd_lt_find_task(mem:int, tptr:int, tlen:int) -> int =
   let u = gsd_put_u64(mem + 75496768, 0, tptr) + gsd_put_u64(mem + 75496768, 8, tlen) in
   iterate(gsd_lt_find_task_step, 64, (0 - 1) + (u & 0), mem);
 
+/// Check one active lease-table slot for an overlapping path lock.
 effect(mmap) fn gsd_lt_path_busy_step(busy:int, i:int, mem:int) -> int =
   busy == 1 ? 1 : (
     let base = mem + 73565536 + i * 256 in
@@ -3727,10 +3736,12 @@ effect(mmap) fn gsd_lt_path_busy_step(busy:int, i:int, mem:int) -> int =
     )
   );
 
+/// Return 1 when path is currently locked by an unexpired lease.
 effect(mmap) fn gsd_lt_path_busy(mem:int, pptr:int, plen:int, now_s:int) -> int =
   let u = gsd_put_u64(mem + 75496768, 0, pptr) + gsd_put_u64(mem + 75496768, 8, plen) + gsd_put_u64(mem + 75496768, 24, now_s) in
   iterate(gsd_lt_path_busy_step, 64, 0 + (u & 0), mem);
 
+/// Inspect one lease-table slot for an empty or expired entry.
 effect(mmap) fn gsd_lt_find_free_step(found:int, i:int, mem:int) -> int =
   found >= 0 ? found : (
     let base = mem + 73565536 + i * 256 in
@@ -3741,10 +3752,12 @@ effect(mmap) fn gsd_lt_find_free_step(found:int, i:int, mem:int) -> int =
     (ep == 0 || st >= 8 || now_s >= exp) ? i : (0 - 1)
   );
 
+/// Return the first free or expired lease-table slot index, or -1.
 effect(mmap) fn gsd_lt_find_free(mem:int, now_s:int) -> int =
   let u = gsd_put_u64(mem + 75496768, 24, now_s) in
   iterate(gsd_lt_find_free_step, 64, (0 - 1) + (u & 0), mem);
 
+/// Advance while scanning for an ASCII space delimiter in a slice.
 effect(mmap) fn gsd_lt_find_sp_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found : (
     let base = gsd_get_u64(ctx, 0) in
@@ -3754,6 +3767,7 @@ effect(mmap) fn gsd_lt_find_sp_step(found:int, i:int, ctx:int) -> int =
     (c == 32 || c == 9 || c == 10 || c == 13 || c == 0) ? p : (0 - 1)
   );
 
+/// Return the offset of the next ASCII space in base[off..lim].
 effect(mmap) fn gsd_lt_find_sp(mem:int, base:int, off:int, lim:int) -> int =
   off >= lim ? lim : (
     let ctx = mem + 75496736 in
@@ -3762,6 +3776,7 @@ effect(mmap) fn gsd_lt_find_sp(mem:int, base:int, off:int, lim:int) -> int =
     r >= 0 ? r : lim
   );
 
+/// Claim or renew an explicit task lease with path and TTL validation.
 effect(mmap) fn gsd_lt_claim_explicit(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, pptr:int, plen:int, ttl_raw:int, now_s:int) -> int =
   let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
   (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63 || plen <= 0 || plen > 95) ? (0 - 1) : (
@@ -3782,6 +3797,7 @@ effect(mmap) fn gsd_lt_claim_explicit(mem:int, hptr:int, hlen:int, tptr:int, tle
     )
   );
 
+/// Resume an existing leased task for the given holder and TTL.
 effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, ttl_raw:int, now_s:int) -> int =
   let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
   (hlen <= 0 || hlen > 31 || tlen <= 0 || tlen > 63) ? (0 - 1) : (
@@ -3797,6 +3813,7 @@ effect(mmap) fn gsd_lt_resume(mem:int, hptr:int, hlen:int, tptr:int, tlen:int, t
     )
   );
 
+/// Confirm a lease epoch transition and update its task status.
 effect(mmap) fn gsd_lt_confirm(mem:int, tptr:int, tlen:int, req_ep:int, new_st:int) -> int =
   (tlen <= 0 || tlen > 63 || new_st < 0 || new_st > 8) ? (0 - 1) : (
     let slot = gsd_lt_find_task(mem, tptr, tlen) in
@@ -3814,6 +3831,7 @@ effect(mmap) fn gsd_lt_confirm(mem:int, tptr:int, tlen:int, req_ep:int, new_st:i
     )
   );
 
+/// Advance while scanning for a newline delimiter inside a buffer.
 effect(mmap) fn gsd_lt_scan_nl_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found : (
     let base = gsd_get_u64(ctx, 0) in
@@ -3823,6 +3841,7 @@ effect(mmap) fn gsd_lt_scan_nl_step(found:int, i:int, ctx:int) -> int =
     p >= lim ? lim : ((buf_byte(base, p) & 255) == 10 ? p : (0 - 1))
   );
 
+/// Advance while scanning for a tab delimiter inside a buffer.
 effect(mmap) fn gsd_lt_scan_tab_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found : (
     let base = gsd_get_u64(ctx, 0) in
@@ -3832,6 +3851,7 @@ effect(mmap) fn gsd_lt_scan_tab_step(found:int, i:int, ctx:int) -> int =
     p >= lim ? lim : ((buf_byte(base, p) & 255) == 9 ? p : (0 - 1))
   );
 
+/// Evaluate one roadmap row and claim the first ready unlocked task.
 effect(mmap) fn gsd_lt_pick_ready_step(ep_out:int, row:int, mem:int) -> int =
   ep_out > 0 ? ep_out : (
     let rl = gsd_get_u64(mem, 568) in
@@ -3871,6 +3891,7 @@ effect(mmap) fn gsd_lt_pick_ready_step(ep_out:int, row:int, mem:int) -> int =
     )
   );
 
+/// Automatically claim the next ready task from the resident roadmap.
 effect(mmap) fn gsd_lt_claim_auto(mem:int, hptr:int, hlen:int, ttl_s:int, now_s:int) -> int =
   let rl = gsd_get_u64(mem, 568) in
   rl <= 0 ? (0 - 4) : (
@@ -3880,6 +3901,7 @@ effect(mmap) fn gsd_lt_claim_auto(mem:int, hptr:int, hlen:int, ttl_s:int, now_s:
     ep > 0 ? ep : (0 - 2)
   );
 
+/// Format a lease-table error response line into tx.
 effect(mmap) fn gsd_lt_fmt_err(tx:int, code:int) -> int =
   let p = gsd_emit_b(tx, 0, 69) in
   let p = gsd_emit_b(tx, p, 82) in
@@ -3891,6 +3913,7 @@ effect(mmap) fn gsd_lt_fmt_err(tx:int, code:int) -> int =
   let p = gsd_emit_b(tx, p, 48 + (0 - code)) in
   gsd_emit_b(tx, p, 10);
 
+/// Format a lease-table OK response line with epoch and status into tx.
 effect(mmap) fn gsd_lt_fmt_ok(mem:int, tx:int, ep:int, st:int, idem:int) -> int =
   let p = gsd_emit_b(tx, 0, 79) in
   let p = gsd_emit_b(tx, p, 75) in
@@ -3913,15 +3936,19 @@ effect(mmap) fn gsd_lt_fmt_ok(mem:int, tx:int, ep:int, st:int, idem:int) -> int 
   ) : p in
   gsd_emit_b(tx, p, 10);
 
+/// Return 1 when the command buffer matches the CLAIM prefix.
 effect(mmap) fn gsd_is_claim_cmd(rx:int, n:int) -> int =
   (n >= 13 && buf_u64(rx, 0) == 5495340781504582721 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 73 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
 
+/// Return 1 when the command buffer matches the RESUME prefix.
 effect(mmap) fn gsd_is_resume_cmd(rx:int, n:int) -> int =
   (n >= 14 && buf_u64(rx, 0) == 4995159747889747009 && (buf_byte(rx, 8) & 255) == 83 && (buf_byte(rx, 9) & 255) == 85 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 69 && (buf_byte(rx, 12) & 255) == 32) ? 1 : 0;
 
+/// Return 1 when the command buffer matches the CONFIRM prefix.
 effect(mmap) fn gsd_is_confirm_cmd(rx:int, n:int) -> int =
   (n >= 15 && buf_u64(rx, 0) == 5711513563618366529 && (buf_byte(rx, 8) & 255) == 70 && (buf_byte(rx, 9) & 255) == 73 && (buf_byte(rx, 10) & 255) == 82 && (buf_byte(rx, 11) & 255) == 77 && (buf_byte(rx, 12) & 255) == 32) ? 1 : 0;
 
+/// Return the command buffer length without trailing CR/LF bytes.
 effect(mmap) fn gsd_lt_trim_len(rx:int, n:int) -> int =
   let c1 = n > 0 ? (buf_byte(rx, n - 1) & 255) : 0 in
   let n1 = (c1 == 10 || c1 == 13 || c1 == 0) ? (n - 1) : n in
