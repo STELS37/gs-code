@@ -74,20 +74,8 @@ effect(mmap) fn s_if1(p:int) -> int =
   10 + ((_0 + _1) & 0);
 // 'wg0' (3 bytes)
 /// Writes ru2 WireGuard mesh interface literal #2 into buffer p.
-effect(mmap) fn s_if2(p:int) -> int =
-  let _0 = rw_put(p, 0, 119) in
-  let _1 = rw_put(p, 1, 103) in
-  let _2 = rw_put(p, 2, 48) in
-  let _3 = rw_put(p, 3, 0) in
-  3 + ((_0 + _1 + _2 + _3) & 0);
 // 'cfw' (3 bytes)
 /// Writes ru2 WireGuard mesh interface literal #3 into buffer p.
-effect(mmap) fn s_if3(p:int) -> int =
-  let _0 = rw_put(p, 0, 99) in
-  let _1 = rw_put(p, 1, 102) in
-  let _2 = rw_put(p, 2, 119) in
-  let _3 = rw_put(p, 3, 0) in
-  3 + ((_0 + _1 + _2 + _3) & 0);
 // 'upstream mcp_auth_remote_peers' (30 bytes)
 /// Writes required ru2 config token literal #0 into buffer p.
 effect(mmap) fn s_tok0(p:int) -> int =
@@ -165,8 +153,8 @@ effect(read, mmap) fn rw_read_step(ctx:int, i:int) -> int =
 effect(openat, read, close, mmap) fn rw_chk_ifaces(ctx:int, pbuf:int, tbuf:int, nb:int, extra_if:int) -> int =
   let _l0 = s_if0(nb) in let r0 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
   let _l1 = s_if1(nb) in let r1 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
-  let _l2 = s_if2(nb) in let r2 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
-  let _l3 = s_if3(nb) in let r3 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
+  let _l2 = bslice_rw_s_if2(nb) in let r2 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
+  let _l3 = bslice_rw_s_if3(nb) in let r3 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
   let _l4 = bslice_rw_s_if4(nb) in let r4 = rw_chk_iface(ctx, pbuf, tbuf, nb) in
   let r5 = extra_if != 0 ? rw_chk_iface(ctx, pbuf, tbuf, extra_if) : 0 in
   r0 + r1 + r2 + r3 + r4 + r5 + ((_l0 + _l1 + _l2 + _l3 + _l4) & 0);
@@ -185,19 +173,6 @@ effect(mmap) fn rw_chk_tokens(fbuf:int, flen:int, lit:int) -> int =
   m0 + m1 + m2 + m3 + m4 + m5 + m6;
 
 /// Formats and writes the structured preflight summary status line to stdout.
-effect(mmap, write) fn rw_emit_status(ob:int, ictx:int, tmp:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int =
-  let _w0 = bslice_rw_emit_b(1, ob, s_out_hdr(ob)) in
-  let _w1 = bslice_emit_u64_dec(1, ictx, tmp, iok) in
-  let _w2 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_ifail(ob)) in
-  let _w3 = bslice_emit_u64_dec(1, ictx, tmp, ifail) in
-  let _w4 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_mok(ob)) in
-  let _w5 = bslice_emit_u64_dec(1, ictx, tmp, mok) in
-  let _w6 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_mfail(ob)) in
-  let _w7 = bslice_emit_u64_dec(1, ictx, tmp, mfail) in
-  let _w8 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_mrc(ob)) in
-  let _w9 = bslice_emit_u64_dec(1, ictx, tmp, mrc) in
-  let _wa = bslice_rw_emit_b(1, ob, bslice_rw_out_tail(ob)) in
-  (_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa) & 0;
 
 /// Runs config token validation and interface operstate checks, returning exit code.
 effect(openat, read, close, mmap, write) fn rw_run_check(mem:int, fbuf:int) -> int =
@@ -224,7 +199,7 @@ effect(openat, read, close, mmap, write) fn rw_run_check(mem:int, fbuf:int) -> i
   let mrc_cfg = cfg_rc == 2 ? 2 : (cfg_rc == 1 ? 2 : (flen <= 0 ? 1 : (mfail > 0 ? 1 : 0))) in
   let mrc_if = if_eloop == 1 ? 2 : (ifail > 0 ? 1 : 0) in
   let mrc = (mrc_cfg == 2 || mrc_if == 2) ? 2 : ((mrc_cfg == 1 || mrc_if == 1) ? 1 : 0) in
-  let _we = rw_emit_status(ob, ictx, tmp, iok, ifail, mok, mfail, mrc) in
+  let _we = bslice_rw_emit_status(ob, ictx, tmp, s_out_hdr(ob), iok, ifail, mok, mfail, mrc) in
   (mrc == 2 ? 2 : ((ifail == 0 && mrc == 0) ? 0 : 1)) + ((_lc + _we) & 0);
 
 /// Allocates scratch buffers, parses CLI flags, runs selftest or preflight check.

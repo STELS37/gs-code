@@ -9,7 +9,6 @@ fn fw_d3_raw_owner_guard_salt() -> int = 135821;
 
 /// Opens a file read-only with O_NOFOLLOW.
 /// Invokes fstat on an open file descriptor.
-effect(fstat)         fn og_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Reads bytes from an open file descriptor into a buffer.
 effect(read)          fn og_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
 /// Writes bytes from a buffer to an open file descriptor.
@@ -143,7 +142,7 @@ effect(openat, fstat, read, close, mmap) fn og_read_reg(path:int, buf:int, maxn:
   let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1) :
   (let st = og_mmap(256) in
-   let r = og_fstat(fd, st) in
+   let r = k_fx_fstat(fd, st) in
    r != 0 ? (let _ = og_close(fd) in 0 - 1) :
    (let mode = og_u32(st, 24) in
     let sz = buf_u64(st, 48) in

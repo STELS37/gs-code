@@ -22,7 +22,6 @@ effect(proc)       fn w27_mcps_fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds,
 /// Duplicates file descriptor oldfd onto newfd via dup2(2).
 effect(proc)       fn w27_mcps_fx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
 /// Forks a child process via sys_fork.
-effect(proc)       fn w27_mcps_fx_fork() -> int = sys_fork();
 /// Replaces current process image via execve(2).
 effect(proc)       fn w27_mcps_fx_execve(p:int, av:int, ev:int) -> int = sys_execve(p, av, ev);
 /// Waits for child process pid exit status via wait4(2).
@@ -912,7 +911,7 @@ effect(read, write, close, proc, exit_group) fn run_exec_argv(b:int, prog_off:in
   let pr = z0 != 999999999 ? w27_mcps_fx_pipe2(b + 10240, 524288) : (0 - 1) in
   pr < 0 ? (0 - 1) :
   let fd0 = bslice_get_u32_le(b, 10240), fd1 = bslice_get_u32_le(b, 10240 + 4) in
-  let pid = w27_mcps_fx_fork() in
+  let pid = k_fx_fork() in
   pid < 0 ? ((sys_close(fd0) + sys_close(fd1)) != 999999999 ? (0 - 1) : (0 - 1)) :
   pid == 0 ? (
     let c0 = sys_close(fd0) in

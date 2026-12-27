@@ -15,7 +15,6 @@ fn fw_xray_socks_pool_verify_salt() -> int = 135402;
 /// Open path write-only with O_NOFOLLOW semantics.
 effect(openat) fn xsv_open_wo(p:int) -> int = sys_openat(0 - 100, p, 131073, 0);
 /// Invoke fstat syscall on open file descriptor fd.
-effect(fstat)  fn xsv_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Read up to n bytes from fd into buf.
 effect(read)   fn xsv_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Write up to n bytes from buf to fd.
@@ -23,7 +22,6 @@ effect(read)   fn xsv_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n)
 /// Allocate n bytes of anonymous read-write memory.
 effect(mmap)   fn xsv_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 /// Fork a child process and return pid or 0.
-effect(proc)   fn xsv_fork() -> int = sys_fork();
 /// Duplicate file descriptor o onto target descriptor n.
 effect(proc)   fn xsv_dup2(o:int, n:int) -> int = sys_dup2(o, n);
 /// Replace process image with executable at path p.
@@ -234,7 +232,7 @@ effect(openat, fstat, close, mmap) fn xsv_check_reg_nonempty(path:int) -> int =
   let fd = bslice_open_ro_nf(path) in
   fd < 0 ? 0 :
   (let st = xsv_mmap_rw(256) in
-   let r = xsv_fstat(fd, st) in
+   let r = k_fx_fstat(fd, st) in
    let _c = sys_close(fd) in
    r != 0 ? 0 :
    (let mode = xsv_u32(st, 24) in
@@ -246,7 +244,7 @@ effect(openat, fstat, read, close, mmap) fn xsv_read_manifest(path:int, buf:int,
   let fd = bslice_open_ro_nf(path) in
   fd < 0 ? (0 - 1) :
   (let st = xsv_mmap_rw(256) in
-   let r = xsv_fstat(fd, st) in
+   let r = k_fx_fstat(fd, st) in
    r != 0 ? (let _c = sys_close(fd) in 0 - 1) :
    (let mode = xsv_u32(st, 24) in
     let sz = buf_u64(st, 48) in
@@ -287,7 +285,7 @@ effect(openat, proc, close, mmap) fn xsv_child_xray(cfg:int) -> int =
 
 /// Fork and run xray -test against config path cfg.
 effect(openat, proc, close, mmap) fn xsv_run_xray_test(cfg:int) -> int =
-  let pid = xsv_fork() in
+  let pid = k_fx_fork() in
   pid < 0 ? 2 :
   pid == 0 ? xsv_child_xray(cfg) :
   (let st = xsv_mmap_rw(16) in

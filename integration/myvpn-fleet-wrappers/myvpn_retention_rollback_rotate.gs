@@ -12,7 +12,6 @@ fn fw_retention_rotate_salt() -> int = 135822;
 /// Low-level syscall helper for openat.
 effect(openat) fn rr_openat(d:int, p:int, f:int, m:int) -> int = sys_openat(d, p, f, m);
 /// Low-level syscall helper for fstat.
-effect(fstat)  fn rr_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Low-level syscall helper for read.
 effect(read)   fn rr_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
 /// Low-level syscall helper for write.
@@ -146,7 +145,7 @@ effect(openat, fstat, read, close, mmap) fn rr_read_reg(path:int, buf:int, maxn:
   let fd = rr_openat(0 - 100, path, 131072, 0) in
   fd < 0 ? (0 - 1) :
   (let st = rr_mmap(256) in
-   let r = rr_fstat(fd, st) in
+   let r = k_fx_fstat(fd, st) in
    r != 0 ? (let _ = sys_close(fd) in 0 - 1) :
    (let mode = rr_u32(st, 24) in
     let sz = buf_u64(st, 48) in
@@ -522,7 +521,7 @@ effect(mmap) fn mr_copy_low(dst:int, doff:int, src:int, soff:int, n:int, lc:int)
 /// Low-level syscall helper for mr read file.
 effect(openat, fstat, read, close, mmap) fn mr_read_file(path:int, buf:int, maxn:int) -> int =
   let fd = rr_openat(0 - 100, path, 131072, 0) in fd < 0 ? (0 - 1) :
-  (let st = rr_mmap(256) in let r = rr_fstat(fd, st) in
+  (let st = rr_mmap(256) in let r = k_fx_fstat(fd, st) in
    r != 0 ? (let _ = sys_close(fd) in 0 - 1) :
    (let mode = rr_u32(st, 24) in let sz = buf_u64(st, 48) in
     (((mode & 61440) != 32768) || sz < 0 || sz > maxn) ? (let _ = sys_close(fd) in 0 - 1) :

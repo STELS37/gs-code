@@ -16,7 +16,6 @@ effect(read)   fn w27_iccl_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd,
 /// Close open file descriptor fd.
 effect(close)  fn w27_iccl_fx_close(fd:int) -> int = sys_close(fd);
 /// Fork a child process and return pid or 0.
-effect(proc)   fn w27_iccl_fx_fork() -> int = sys_fork();
 /// Replace process image with executable at path p.
 effect(proc)   fn w27_iccl_fx_execve(p:int, av:int, ep:int) -> int = sys_execve(p, av, ep);
 /// Wait for child process pid and store status in st.
@@ -80,7 +79,7 @@ fn spawn_selftest(b:int, path_off:int) -> int =
   let z2 = z1 != 999999999 ? (let _bsw21 = buf_set_u64(b, 528, 0) in b) : 0 in
   let z3 = z2 != 999999999 ? (let _bsw22 = buf_set_u64(b, 560, 0) in b) : 0 in
   let z4 = z3 != 999999999 ? (let _bsw23 = buf_set_u64(b, 576, 0) in b) : 0 in
-  let pid = z4 != 999999999 ? w27_iccl_fx_fork() : (0 - 1) in
+  let pid = z4 != 999999999 ? k_fx_fork() : (0 - 1) in
   pid < 0 ? 0 : (
     pid == 0 ? (
       let d0 = w27_iccl_fx_close(0) in

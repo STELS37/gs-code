@@ -1374,6 +1374,37 @@ effect(mmap) fn bslice_is_selftest(p:int) -> int =
 /// Opens path read-only with O_NOFOLLOW (131072) relative to AT_FDCWD (-100).
 effect(openat) fn bslice_open_ro_nf(p:int) -> int = sys_openat(0 - 100, p, 131072, 0);
 
+/// Writes WireGuard mesh interface literal 'wg0' (3 bytes + NUL) into buffer p.
+effect(mmap) fn bslice_rw_s_if2(p:int) -> int =
+  let _0 = buf_set_byte(p, 0, 119) in
+  let _1 = buf_set_byte(p, 1, 103) in
+  let _2 = buf_set_byte(p, 2, 48) in
+  let _3 = buf_set_byte(p, 3, 0) in
+  3 + ((_0 + _1 + _2 + _3) & 0);
+
+/// Writes WireGuard mesh interface literal 'cfw' (3 bytes + NUL) into buffer p.
+effect(mmap) fn bslice_rw_s_if3(p:int) -> int =
+  let _0 = buf_set_byte(p, 0, 99) in
+  let _1 = buf_set_byte(p, 1, 102) in
+  let _2 = buf_set_byte(p, 2, 119) in
+  let _3 = buf_set_byte(p, 3, 0) in
+  3 + ((_0 + _1 + _2 + _3) & 0);
+
+/// Formats and writes the structured ru1/ru2 mesh preflight summary status line to stdout.
+effect(mmap, write) fn bslice_rw_emit_status(ob:int, ictx:int, tmp:int, hlen:int, iok:int, ifail:int, mok:int, mfail:int, mrc:int) -> int =
+  let _w0 = bslice_rw_emit_b(1, ob, hlen) in
+  let _w1 = bslice_emit_u64_dec(1, ictx, tmp, iok) in
+  let _w2 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_ifail(ob)) in
+  let _w3 = bslice_emit_u64_dec(1, ictx, tmp, ifail) in
+  let _w4 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_mok(ob)) in
+  let _w5 = bslice_emit_u64_dec(1, ictx, tmp, mok) in
+  let _w6 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_mfail(ob)) in
+  let _w7 = bslice_emit_u64_dec(1, ictx, tmp, mfail) in
+  let _w8 = bslice_rw_emit_b(1, ob, bslice_rw_s_out_mrc(ob)) in
+  let _w9 = bslice_emit_u64_dec(1, ictx, tmp, mrc) in
+  let _wa = bslice_rw_emit_b(1, ob, bslice_rw_out_tail(ob)) in
+  (_w0 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _w7 + _w8 + _w9 + _wa) & 0;
+
 /// Returns 1 when buffer b of length n>=16 starts with the SQLite 3 header magic.
 effect(mmap) fn bslice_is_sqlite3_magic(b:int, n:int) -> int =
   (n >= 16 && buf_u64(b, 0) == 7358993341780611411 && buf_u64(b, 8) == 14390908035101295) ? 1 : 0;

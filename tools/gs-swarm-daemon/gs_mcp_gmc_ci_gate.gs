@@ -17,7 +17,6 @@ effect(proc)     fn w27_gmc_fx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl
 /// Duplicates a file descriptor onto a target descriptor number.
 effect(proc)     fn w27_gmc_fx_dup2(o:int, n:int) -> int = sys_dup2(o, n);
 /// Forks a child process for isolated gate execution.
-effect(proc)     fn w27_gmc_fx_fork() -> int = sys_fork();
 /// Replaces the current process image via execve.
 effect(proc)     fn w27_gmc_fx_execve(p:int, av:int, ev:int) -> int = sys_execve(p, av, ev);
 /// Waits for a child process state change via wait4.
@@ -247,7 +246,7 @@ effect(read,mmap) fn w27_gmc_rd_all(fd:int, buf:int, cap:int, ctx:int) -> int =
 /// Executes a child subprocess with captured pipe output.
 effect(openat,read,write,close,pipe2,dup2,fork,execve,wait4,mmap,exit_group,mkdirat,time,socket,bind,connect,fsync,net_tcp,net_udp) fn w27_gmc_run_child(target:int, argv:int, envp:int, req:int, rlen:int, out:int, cap:int, mem:int) -> int =
   let pin = mem + 2048 in let pout = mem + 2064 in let wst = mem + 2080 in let ctx = mem + 2112 in let _p1 = w27_gmc_fx_pipe2(pin, 0) in let _p2 = w27_gmc_fx_pipe2(pout, 0) in let _d = (_p1 + _p2) & 0 in
-  let in_r = u32_le(pin, 0 + _d) in let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = w27_gmc_fx_fork() in
+  let in_r = u32_le(pin, 0 + _d) in let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = k_fx_fork() in
   pid < 0 ? (0 - 10) :
   pid == 0 ?
     let _c1 = sys_close(in_w) in let _c2 = sys_close(out_r) in let _d0 = w27_gmc_fx_dup2(in_r, 0 + (_c1 & 0)) in let _d1 = w27_gmc_fx_dup2(out_w, 1 + (_c2 & 0)) in
@@ -572,7 +571,7 @@ fn build_sq_req(dst:int, base:int, blen:int, idx:int, ctx:int) -> int =
 /// Spawns an asynchronous child worker process.
 effect(read,write,close,proc,mmap,exit_group) fn spawn_async(target:int, argv:int, envp:int, req:int, rlen:int, pout_fd:int, off_slot:int, mem:int) -> int =
   let pin = mem + 2048 in let pout = mem + 2064 in let ctx = mem + 2112 in let _p1 = w27_gmc_fx_pipe2(pin, 0) in let _p2 = w27_gmc_fx_pipe2(pout, 0) in let _d = (_p1 + _p2) & 0 in let in_r = u32_le(pin, 0 + _d) in
-  let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = w27_gmc_fx_fork() in
+  let in_w = u32_le(pin, 4 + _d) in let out_r = u32_le(pout, 0 + _d) in let out_w = u32_le(pout, 4 + _d) in let pid = k_fx_fork() in
   pid < 0 ? (0 - 10) :
   pid == 0 ?
     let _c1 = sys_close(in_w) in let _c2 = sys_close(out_r) in let _d0 = w27_gmc_fx_dup2(in_r, 0 + (_c1 & 0)) in let _d1 = w27_gmc_fx_dup2(out_w, 1 + (_c2 & 0)) in

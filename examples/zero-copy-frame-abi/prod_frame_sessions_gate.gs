@@ -22,7 +22,6 @@ effect(mmap) fn pg_mmap(n:int) -> int = sys_mmap_rw(n);
 /// Invokes the Linux openat syscall for file access.
 effect(openat) fn pg_openat(dir:int, p:int, fl:int, mode:int) -> int = sys_openat(dir, p, fl, mode);
 /// Invokes the Linux fstat syscall on an open descriptor.
-effect(fstat) fn pg_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Invokes the Linux read syscall on a file descriptor.
 effect(read) fn pg_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
 /// Invokes the Linux write syscall on a file descriptor.

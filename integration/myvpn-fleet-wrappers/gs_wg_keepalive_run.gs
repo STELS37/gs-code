@@ -19,7 +19,6 @@ effect(mmap)   fn wkr_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 /// Perform pipe2 (effect: proc).
 effect(proc)   fn wkr_pipe2(pfds:int) -> int = sys_pipe2(pfds, 0);
 /// Perform fork (effect: proc).
-effect(proc)   fn wkr_fork() -> int = sys_fork();
 /// Perform dup2 (effect: proc).
 effect(proc)   fn wkr_dup2(o:int, n:int) -> int = sys_dup2(o, n);
 /// Perform execve (effect: proc).
@@ -202,10 +201,10 @@ effect(openat, fstat, proc, read, write, close, mmap) fn wkr_run_pipeline() -> i
    pr != 0 ? (let _ = say_err_pipe(2) in 2) :
    (let rfd = wkr_i32(pfds, 0) in
     let wfd = wkr_i32(pfds, 4) in
-    let p1 = wkr_fork() in
+    let p1 = k_fx_fork() in
     p1 < 0 ? (let _c1 = sys_close(rfd) in let _c2 = sys_close(wfd) in let _ = say_err_fork(2) in 2) :
     p1 == 0 ? wkr_child_wg(rfd, wfd) :
-    (let p2 = wkr_fork() in
+    (let p2 = k_fx_fork() in
      p2 < 0 ?
        (let _c1 = sys_close(rfd) in let _c2 = sys_close(wfd) in
         let st1 = wkr_mmap_rw(16) in let _w1 = wkr_wait4(p1, st1) in
@@ -1055,7 +1054,7 @@ effect(proc, read, close, mmap) fn wpe_curl_once(argv:int, out_buf:int, cap:int)
   let pr = wkr_pipe2(pf) in
   pr != 0 ? (1 << 32) :
   (let rfd = wkr_i32(pf, 0) in let wfd = wkr_i32(pf, 4) in
-   let pid = wkr_fork() in
+   let pid = k_fx_fork() in
    pid < 0 ? (let _c1 = sys_close(rfd) in let _c2 = sys_close(wfd) in (1 << 32)) :
    pid == 0 ?
      (let _c1 = sys_close(rfd) in

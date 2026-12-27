@@ -614,7 +614,6 @@ fn mv_sha256_to(b:int, src_off:int, src_len:int, dst_off:int) -> int =
 
 
 /// Performs a raw fork syscall wrapper for migration verification.
-effect(proc) fn fx_mv_fork() -> int = sys_fork();
 /// Performs a raw getpid syscall wrapper for migration verification.
 effect(proc) fn fx_mv_getpid() -> int = sys_getpid();
 /// Performs a raw wait4 syscall wrapper for migration child processes.
@@ -723,7 +722,7 @@ fn mv_exec_gs(b:int) -> int =
     let _u15 = buf_set_u64(b1, 772896, b1 + 772528) in
     let _u16 = buf_set_u64(b1, 772904, 0) in
     let _u17 = buf_set_u64(b1, 772912, 0) in
-    let p1 = fx_mv_fork() in
+    let p1 = k_fx_fork() in
     p1 < 0 ? 0 : (
       p1 == 0 ? (
         let ex1 = fx_execve(b1 + 772304, b1 + 772760, b1 + 772896) in
@@ -737,7 +736,7 @@ fn mv_exec_gs(b:int) -> int =
         ) : (
           let _u18 = buf_set_u64(b1, 772760, b1 + 772368) in
           let _u19 = buf_set_u64(b1, 772768, 0) in
-          let p2 = fx_mv_fork() in
+          let p2 = k_fx_fork() in
           p2 < 0 ? (
             let u2 = fx_evj_unlinkat(b1 + 772368) in
             u2 != 999999999 ? 0 : 0

@@ -18,7 +18,6 @@ effect(openat)   fn vpc_openat_ro_nf(dfd:int, p:int) -> int = sys_openat(dfd, p,
 /// Reads directory entries using the getdents64 syscall.
 effect(read)     fn vpc_getdents64(fd:int, buf:int, n:int) -> int = sys_getdents64(fd, buf, n);
 /// Invokes fstat on an open file descriptor.
-effect(fstat)    fn vpc_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Unlinks a file relative to an open directory descriptor.
 effect(unlinkat) fn vpc_unlinkat(dfd:int, p:int, fl:int) -> int = sys_unlinkat(dfd, p, fl);
 /// Writes bytes from a buffer to a file descriptor.
@@ -240,7 +239,7 @@ effect(mmap, openat, read, fstat, unlinkat, close) fn vpc_process_entry(dfd:int,
   (vpc_match_name(name_p) == 0 ? 0 :
    (let fd = vpc_openat_ro_nf(dfd, name_p) in
     fd < 0 ? 0 :
-    (let sr = vpc_fstat(fd, st) in
+    (let sr = k_fx_fstat(fd, st) in
      let _cl = vpc_close(fd) in
      sr != 0 ? (0 + (_cl & 0)) :
      (let mode = vpc_u32(st, 24) in

@@ -13,7 +13,6 @@ fn fw_retention_freshness_salt() -> int = 134822;
 
 /// Open path read-only with O_NOFOLLOW semantics.
 /// Invoke fstat syscall on open file descriptor fd.
-effect(fstat)         fn rf_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Read up to n bytes from fd into buf.
 effect(read)          fn rf_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Write up to n bytes from buf to fd.
@@ -427,7 +426,7 @@ effect(openat, fstat, read, write, close, clock_gettime, mmap) fn rf_run_file(pa
   let fd = bslice_open_ro_nf(path) in
   fd < 0 ? 2 :
   (let st = sys_mmap_rw(256) in
-   let sr = rf_fstat(fd, st) in
+   let sr = k_fx_fstat(fd, st) in
    sr != 0 ? (let _c = rf_close(fd) in 2 + (_c & 0)) :
    (let mode = rf_u32(st, 24) in
     let sz = buf_u64(st, 48) in
