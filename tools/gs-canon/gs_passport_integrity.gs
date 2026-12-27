@@ -360,7 +360,7 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
   let fd = sys_openat(0 - 100, b + 4352, 131072, 0) in
   fd < 0 ? (
     let _m = st_inc(b, 5964) in
-    let _w = sys_write(2, "PASSPORT_MISSING\n", 17) in
+    let _w = sys_write(2, "PASSPORT_MISSING ", 17) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1) in
     1 + ((_ne + _m + _w) & 0)
   ) :
   let fst = sys_fstat(fd, b + 4096) in
@@ -378,7 +378,7 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
     let ab = sum_mp_dir(b, is_dir) in
     (ab < 0 || ab != exp_b) ? (
       let _d = st_inc(b, 5968) in
-      let _w = sys_write(2, "PASSPORT_DRIFT_MP\n", 18) in
+      let _w = sys_write(2, "PASSPORT_DRIFT_MP ", 18) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1) in
       1 + ((_cm + _d + _w + _cl0 + _eb) & 0)
     ) : ((_cm + _cl0 + _eb) & 0)
   ) : (
@@ -391,7 +391,7 @@ effect(openat, read, close, getdents64, write, mmap) fn verify_one_line(b:int, l
     let hex_ok = ab >= 0 ? iterate(eq_hex64_step, 64, 1, b) : 0 in
     (ab < 0 || ab != exp_b || hex_ok == 0) ? (
       let _d = st_inc(b, 5968) in
-      let _w = sys_write(2, "PASSPORT_DRIFT\n", 15) in
+      let _w = sys_write(2, "PASSPORT_DRIFT ", 15) + sys_write(2, b + 4352, plen) + sys_write(2, "\n", 1) in
       1 + ((_cs + _d + _w + _cl0 + _eb + _es) & 0)
     ) : ((_cs + _cl0 + _eb + _es) & 0)
   );
