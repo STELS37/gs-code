@@ -7360,6 +7360,490 @@ effect(fs_rw) fn wgk_run_dws_pf(ac: int) -> int =
   } in
   (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_dws_pf_exec(renp, polp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
 
+
+// === Batch B: read-only O_NOFOLLOW daemon preflights (client-req-tg, ai-bug-monitor, ultracode-compat, gs-chat-proxy) ===
+
+/// Match --client-req-tg-preflight CLI flag.
+fn wgk_is_crt_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 113 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 103 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 112 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 101 && (cli_argv_byte(idx, 19) & 255) == 102 && (cli_argv_byte(idx, 20) & 255) == 108 && (cli_argv_byte(idx, 21) & 255) == 105 && (cli_argv_byte(idx, 22) & 255) == 103 && (cli_argv_byte(idx, 23) & 255) == 104 && (cli_argv_byte(idx, 24) & 255) == 116 && (cli_argv_byte(idx, 25) & 255) == 0) ? 1 : 0;
+
+/// Match --client-req-tg-preflight-selftest CLI flag.
+fn wgk_is_crt_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 99 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 105 && (cli_argv_byte(idx, 5) & 255) == 101 && (cli_argv_byte(idx, 6) & 255) == 110 && (cli_argv_byte(idx, 7) & 255) == 116 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 114 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 113 && (cli_argv_byte(idx, 12) & 255) == 45 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 103 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 112 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 101 && (cli_argv_byte(idx, 19) & 255) == 102 && (cli_argv_byte(idx, 20) & 255) == 108 && (cli_argv_byte(idx, 21) & 255) == 105 && (cli_argv_byte(idx, 22) & 255) == 103 && (cli_argv_byte(idx, 23) & 255) == 104 && (cli_argv_byte(idx, 24) & 255) == 116 && (cli_argv_byte(idx, 25) & 255) == 45 && (cli_argv_byte(idx, 26) & 255) == 115 && (cli_argv_byte(idx, 27) & 255) == 101 && (cli_argv_byte(idx, 28) & 255) == 108 && (cli_argv_byte(idx, 29) & 255) == 102 && (cli_argv_byte(idx, 30) & 255) == 116 && (cli_argv_byte(idx, 31) & 255) == 101 && (cli_argv_byte(idx, 32) & 255) == 115 && (cli_argv_byte(idx, 33) & 255) == 116 && (cli_argv_byte(idx, 34) & 255) == 0) ? 1 : 0;
+
+/// Match --ai-bug-monitor-preflight CLI flag.
+fn wgk_is_abm_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 98 && (cli_argv_byte(idx, 6) & 255) == 117 && (cli_argv_byte(idx, 7) & 255) == 103 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 109 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 110 && (cli_argv_byte(idx, 12) & 255) == 105 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 111 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 112 && (cli_argv_byte(idx, 18) & 255) == 114 && (cli_argv_byte(idx, 19) & 255) == 101 && (cli_argv_byte(idx, 20) & 255) == 102 && (cli_argv_byte(idx, 21) & 255) == 108 && (cli_argv_byte(idx, 22) & 255) == 105 && (cli_argv_byte(idx, 23) & 255) == 103 && (cli_argv_byte(idx, 24) & 255) == 104 && (cli_argv_byte(idx, 25) & 255) == 116 && (cli_argv_byte(idx, 26) & 255) == 0) ? 1 : 0;
+
+/// Match --ai-bug-monitor-preflight-selftest CLI flag.
+fn wgk_is_abm_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 97 && (cli_argv_byte(idx, 3) & 255) == 105 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 98 && (cli_argv_byte(idx, 6) & 255) == 117 && (cli_argv_byte(idx, 7) & 255) == 103 && (cli_argv_byte(idx, 8) & 255) == 45 && (cli_argv_byte(idx, 9) & 255) == 109 && (cli_argv_byte(idx, 10) & 255) == 111 && (cli_argv_byte(idx, 11) & 255) == 110 && (cli_argv_byte(idx, 12) & 255) == 105 && (cli_argv_byte(idx, 13) & 255) == 116 && (cli_argv_byte(idx, 14) & 255) == 111 && (cli_argv_byte(idx, 15) & 255) == 114 && (cli_argv_byte(idx, 16) & 255) == 45 && (cli_argv_byte(idx, 17) & 255) == 112 && (cli_argv_byte(idx, 18) & 255) == 114 && (cli_argv_byte(idx, 19) & 255) == 101 && (cli_argv_byte(idx, 20) & 255) == 102 && (cli_argv_byte(idx, 21) & 255) == 108 && (cli_argv_byte(idx, 22) & 255) == 105 && (cli_argv_byte(idx, 23) & 255) == 103 && (cli_argv_byte(idx, 24) & 255) == 104 && (cli_argv_byte(idx, 25) & 255) == 116 && (cli_argv_byte(idx, 26) & 255) == 45 && (cli_argv_byte(idx, 27) & 255) == 115 && (cli_argv_byte(idx, 28) & 255) == 101 && (cli_argv_byte(idx, 29) & 255) == 108 && (cli_argv_byte(idx, 30) & 255) == 102 && (cli_argv_byte(idx, 31) & 255) == 116 && (cli_argv_byte(idx, 32) & 255) == 101 && (cli_argv_byte(idx, 33) & 255) == 115 && (cli_argv_byte(idx, 34) & 255) == 116 && (cli_argv_byte(idx, 35) & 255) == 0) ? 1 : 0;
+
+/// Match --ultracode-compat-preflight CLI flag.
+fn wgk_is_ucc_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 117 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 97 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 100 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 111 && (cli_argv_byte(idx, 14) & 255) == 109 && (cli_argv_byte(idx, 15) & 255) == 112 && (cli_argv_byte(idx, 16) & 255) == 97 && (cli_argv_byte(idx, 17) & 255) == 116 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 114 && (cli_argv_byte(idx, 21) & 255) == 101 && (cli_argv_byte(idx, 22) & 255) == 102 && (cli_argv_byte(idx, 23) & 255) == 108 && (cli_argv_byte(idx, 24) & 255) == 105 && (cli_argv_byte(idx, 25) & 255) == 103 && (cli_argv_byte(idx, 26) & 255) == 104 && (cli_argv_byte(idx, 27) & 255) == 116 && (cli_argv_byte(idx, 28) & 255) == 0) ? 1 : 0;
+
+/// Match --ultracode-compat-preflight-selftest CLI flag.
+fn wgk_is_ucc_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 117 && (cli_argv_byte(idx, 3) & 255) == 108 && (cli_argv_byte(idx, 4) & 255) == 116 && (cli_argv_byte(idx, 5) & 255) == 114 && (cli_argv_byte(idx, 6) & 255) == 97 && (cli_argv_byte(idx, 7) & 255) == 99 && (cli_argv_byte(idx, 8) & 255) == 111 && (cli_argv_byte(idx, 9) & 255) == 100 && (cli_argv_byte(idx, 10) & 255) == 101 && (cli_argv_byte(idx, 11) & 255) == 45 && (cli_argv_byte(idx, 12) & 255) == 99 && (cli_argv_byte(idx, 13) & 255) == 111 && (cli_argv_byte(idx, 14) & 255) == 109 && (cli_argv_byte(idx, 15) & 255) == 112 && (cli_argv_byte(idx, 16) & 255) == 97 && (cli_argv_byte(idx, 17) & 255) == 116 && (cli_argv_byte(idx, 18) & 255) == 45 && (cli_argv_byte(idx, 19) & 255) == 112 && (cli_argv_byte(idx, 20) & 255) == 114 && (cli_argv_byte(idx, 21) & 255) == 101 && (cli_argv_byte(idx, 22) & 255) == 102 && (cli_argv_byte(idx, 23) & 255) == 108 && (cli_argv_byte(idx, 24) & 255) == 105 && (cli_argv_byte(idx, 25) & 255) == 103 && (cli_argv_byte(idx, 26) & 255) == 104 && (cli_argv_byte(idx, 27) & 255) == 116 && (cli_argv_byte(idx, 28) & 255) == 45 && (cli_argv_byte(idx, 29) & 255) == 115 && (cli_argv_byte(idx, 30) & 255) == 101 && (cli_argv_byte(idx, 31) & 255) == 108 && (cli_argv_byte(idx, 32) & 255) == 102 && (cli_argv_byte(idx, 33) & 255) == 116 && (cli_argv_byte(idx, 34) & 255) == 101 && (cli_argv_byte(idx, 35) & 255) == 115 && (cli_argv_byte(idx, 36) & 255) == 116 && (cli_argv_byte(idx, 37) & 255) == 0) ? 1 : 0;
+
+/// Match --gs-chat-proxy-preflight CLI flag.
+fn wgk_is_gcp_pf(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 115 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 99 && (cli_argv_byte(idx, 6) & 255) == 104 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 111 && (cli_argv_byte(idx, 13) & 255) == 120 && (cli_argv_byte(idx, 14) & 255) == 121 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 112 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 101 && (cli_argv_byte(idx, 19) & 255) == 102 && (cli_argv_byte(idx, 20) & 255) == 108 && (cli_argv_byte(idx, 21) & 255) == 105 && (cli_argv_byte(idx, 22) & 255) == 103 && (cli_argv_byte(idx, 23) & 255) == 104 && (cli_argv_byte(idx, 24) & 255) == 116 && (cli_argv_byte(idx, 25) & 255) == 0) ? 1 : 0;
+
+/// Match --gs-chat-proxy-preflight-selftest CLI flag.
+fn wgk_is_gcp_pf_st(idx: int) -> int =
+  ((cli_argv_byte(idx, 0) & 255) == 45 && (cli_argv_byte(idx, 1) & 255) == 45 && (cli_argv_byte(idx, 2) & 255) == 103 && (cli_argv_byte(idx, 3) & 255) == 115 && (cli_argv_byte(idx, 4) & 255) == 45 && (cli_argv_byte(idx, 5) & 255) == 99 && (cli_argv_byte(idx, 6) & 255) == 104 && (cli_argv_byte(idx, 7) & 255) == 97 && (cli_argv_byte(idx, 8) & 255) == 116 && (cli_argv_byte(idx, 9) & 255) == 45 && (cli_argv_byte(idx, 10) & 255) == 112 && (cli_argv_byte(idx, 11) & 255) == 114 && (cli_argv_byte(idx, 12) & 255) == 111 && (cli_argv_byte(idx, 13) & 255) == 120 && (cli_argv_byte(idx, 14) & 255) == 121 && (cli_argv_byte(idx, 15) & 255) == 45 && (cli_argv_byte(idx, 16) & 255) == 112 && (cli_argv_byte(idx, 17) & 255) == 114 && (cli_argv_byte(idx, 18) & 255) == 101 && (cli_argv_byte(idx, 19) & 255) == 102 && (cli_argv_byte(idx, 20) & 255) == 108 && (cli_argv_byte(idx, 21) & 255) == 105 && (cli_argv_byte(idx, 22) & 255) == 103 && (cli_argv_byte(idx, 23) & 255) == 104 && (cli_argv_byte(idx, 24) & 255) == 116 && (cli_argv_byte(idx, 25) & 255) == 45 && (cli_argv_byte(idx, 26) & 255) == 115 && (cli_argv_byte(idx, 27) & 255) == 101 && (cli_argv_byte(idx, 28) & 255) == 108 && (cli_argv_byte(idx, 29) & 255) == 102 && (cli_argv_byte(idx, 30) & 255) == 116 && (cli_argv_byte(idx, 31) & 255) == 101 && (cli_argv_byte(idx, 32) & 255) == 115 && (cli_argv_byte(idx, 33) & 255) == 116 && (cli_argv_byte(idx, 34) & 255) == 0) ? 1 : 0;
+
+/// Write default /opt/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared/client_request_telegram_worker.py path.
+effect(fs_rw) fn wgk_wr_crt_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7453294859394248495) +
+  buf_set_u64(p, 8, 7867070994894320489) +
+  buf_set_u64(p, 16, 8371473062203321953) +
+  buf_set_u64(p, 24, 3420879120222875759) +
+  buf_set_u64(p, 32, 8315179149160113522) +
+  buf_set_u64(p, 40, 7365749564897833263) +
+  buf_set_u64(p, 48, 4063996608656793954) +
+  buf_set_u64(p, 56, 3618423713469314100) +
+  buf_set_u64(p, 64, 3617857671860860261) +
+  buf_set_u64(p, 72, 3616727369629590582) +
+  buf_set_u64(p, 80, 7305798909049122611) +
+  buf_set_u64(p, 88, 8243108361132920096) +
+  buf_set_u64(p, 96, 7234314139130343283) +
+  buf_set_u64(p, 104, 6878243912741053231) +
+  buf_set_u64(p, 112, 6878249410500846962) +
+  buf_set_u64(p, 120, 7881706611283879284) +
+  buf_set_u64(p, 128, 3346848985245513567) +
+  wgk_sb(p, 136, 112) +
+  wgk_sb(p, 137, 121) +
+  wgk_sb(p, 138, 0) in
+  138 + (_w & 0);
+
+/// Write default /opt/logistics-manager-topology/releases/1904f8fbaa3b7f844082972e50cb6526d4da2123/Office Managers/shared path.
+effect(fs_rw) fn wgk_wr_crt_dir(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7453294859394248495) +
+  buf_set_u64(p, 8, 7867070994894320489) +
+  buf_set_u64(p, 16, 8371473062203321953) +
+  buf_set_u64(p, 24, 3420879120222875759) +
+  buf_set_u64(p, 32, 8315179149160113522) +
+  buf_set_u64(p, 40, 7365749564897833263) +
+  buf_set_u64(p, 48, 4063996608656793954) +
+  buf_set_u64(p, 56, 3618423713469314100) +
+  buf_set_u64(p, 64, 3617857671860860261) +
+  buf_set_u64(p, 72, 3616727369629590582) +
+  buf_set_u64(p, 80, 7305798909049122611) +
+  buf_set_u64(p, 88, 8243108361132920096) +
+  buf_set_u64(p, 96, 7234314139130343283) +
+  wgk_sb(p, 104, 0) in
+  104 + (_w & 0);
+
+/// Write default /srv/projects/ai-bug-status-monitor/monitor.py path.
+effect(fs_rw) fn wgk_wr_abm_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8030604434708001583) +
+  buf_set_u64(p, 8, 7593402619643782506) +
+  buf_set_u64(p, 16, 7022364357823914541) +
+  buf_set_u64(p, 24, 7597132136125265268) +
+  buf_set_u64(p, 32, 7597132136158752628) +
+  wgk_sb(p, 40, 116) +
+  wgk_sb(p, 41, 111) +
+  wgk_sb(p, 42, 114) +
+  wgk_sb(p, 43, 46) +
+  wgk_sb(p, 44, 112) +
+  wgk_sb(p, 45, 121) +
+  wgk_sb(p, 46, 0) in
+  46 + (_w & 0);
+
+/// Write default /srv/projects/ai-bug-status-monitor path.
+effect(fs_rw) fn wgk_wr_abm_dir(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8030604434708001583) +
+  buf_set_u64(p, 8, 7593402619643782506) +
+  buf_set_u64(p, 16, 7022364357823914541) +
+  buf_set_u64(p, 24, 7597132136125265268) +
+  wgk_sb(p, 32, 116) +
+  wgk_sb(p, 33, 111) +
+  wgk_sb(p, 34, 114) +
+  wgk_sb(p, 35, 0) in
+  35 + (_w & 0);
+
+/// Write default /srv/projects/codex_topics_telegram_bot/tools/ultracode-responses-compat.js path.
+effect(fs_rw) fn wgk_wr_ucc_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8030604434708001583) +
+  buf_set_u64(p, 8, 8026311133824771434) +
+  buf_set_u64(p, 16, 7597695116982642020) +
+  buf_set_u64(p, 24, 7450480341554262883) +
+  buf_set_u64(p, 32, 3419480485379531122) +
+  buf_set_u64(p, 40, 7815204901158350708) +
+  buf_set_u64(p, 48, 3271131133926011508) +
+  buf_set_u64(p, 56, 7310308045059482994) +
+  buf_set_u64(p, 64, 8386107596463091059) +
+  wgk_sb(p, 72, 46) +
+  wgk_sb(p, 73, 106) +
+  wgk_sb(p, 74, 115) +
+  wgk_sb(p, 75, 0) in
+  75 + (_w & 0);
+
+/// Write default /srv/projects/codex_topics_telegram_bot/tools path.
+effect(fs_rw) fn wgk_wr_ucc_dir(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 8030604434708001583) +
+  buf_set_u64(p, 8, 8026311133824771434) +
+  buf_set_u64(p, 16, 7597695116982642020) +
+  buf_set_u64(p, 24, 7450480341554262883) +
+  buf_set_u64(p, 32, 3419480485379531122) +
+  wgk_sb(p, 40, 116) +
+  wgk_sb(p, 41, 111) +
+  wgk_sb(p, 42, 111) +
+  wgk_sb(p, 43, 108) +
+  wgk_sb(p, 44, 115) +
+  wgk_sb(p, 45, 0) in
+  45 + (_w & 0);
+
+/// Write default /usr/bin/node path.
+effect(fs_rw) fn wgk_wr_ucc_bin(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 7955998172649846063) +
+  wgk_sb(p, 8, 47) +
+  wgk_sb(p, 9, 110) +
+  wgk_sb(p, 10, 111) +
+  wgk_sb(p, 11, 100) +
+  wgk_sb(p, 12, 101) +
+  wgk_sb(p, 13, 0) in
+  13 + (_w & 0);
+
+/// Write default /opt/gs-chat-proxy/server.js path.
+effect(fs_rw) fn wgk_wr_gcp_scr(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 3275074807543131951) +
+  buf_set_u64(p, 8, 8030604426083395683) +
+  buf_set_u64(p, 16, 7311156825132333432) +
+  wgk_sb(p, 24, 114) +
+  wgk_sb(p, 25, 46) +
+  wgk_sb(p, 26, 106) +
+  wgk_sb(p, 27, 115) +
+  wgk_sb(p, 28, 0) in
+  28 + (_w & 0);
+
+/// Write default /opt/gs-chat-proxy path.
+effect(fs_rw) fn wgk_wr_gcp_dir(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 3275074807543131951) +
+  buf_set_u64(p, 8, 8030604426083395683) +
+  wgk_sb(p, 16, 120) +
+  wgk_sb(p, 17, 121) +
+  wgk_sb(p, 18, 0) in
+  18 + (_w & 0);
+
+/// Write default /opt/gs-chat-node/node path.
+effect(fs_rw) fn wgk_wr_gcp_bin(p: int) -> int =
+  let _w = buf_set_u64(p, 0, 3275074807543131951) +
+  buf_set_u64(p, 8, 7237124267712800867) +
+  wgk_sb(p, 16, 101) +
+  wgk_sb(p, 17, 47) +
+  wgk_sb(p, 18, 110) +
+  wgk_sb(p, 19, 111) +
+  wgk_sb(p, 20, 100) +
+  wgk_sb(p, 21, 101) +
+  wgk_sb(p, 22, 0) in
+  22 + (_w & 0);
+
+/// Execute read-only O_NOFOLLOW preflight checks for de3 client-requests-telegram-consumer (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_crt_pf_exec(scrp: int, dirp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"client_req_tg_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(dirp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"client_req_tg_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      let o = sys_write(1, "{\"mode\":\"client_req_tg_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+      sys_exit(0 + (o & 0))
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --client-req-tg-preflight.
+effect(fs_rw) fn wgk_run_crt_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_crt_scr(p) in
+  let ok0 = (n0 == 138 && wgk_ub(p, 0) == 47 && wgk_ub(p, 138) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_crt_dir(p) in
+  let ok1 = (n1 == 104 && wgk_ub(p, 0) == 47 && wgk_ub(p, 104) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok2 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok3 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok4 = (wgk_pf_check_ro_nofollow(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let ok5 = (wgk_mm_check_dir(p) == 2) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_CLIENT_REQ_TG_PREFLIGHT_SELFTEST=PASS 6/6\n", 45) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_CLIENT_REQ_TG_PREFLIGHT_SELFTEST=FAIL\n", 41) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --client-req-tg-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_crt_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_crt_scr(scrp) in
+  let _d1 = wgk_wr_crt_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(dirp, st, i + 1) in
+          (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : wgk_s32(st, 156, 1)
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_crt_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for de2 ai-bug-status-monitor (omits config.json 640) (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_abm_pf_exec(scrp: int, dirp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"ai_bug_monitor_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 116) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(dirp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"ai_bug_monitor_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      let o = sys_write(1, "{\"mode\":\"ai_bug_monitor_preflight\",\"status\":\"ok\",\"checks_passed\":2,\"checks_total\":2,\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+      sys_exit(0 + (o & 0))
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --ai-bug-monitor-preflight.
+effect(fs_rw) fn wgk_run_abm_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_abm_scr(p) in
+  let ok0 = (n0 == 46 && wgk_ub(p, 0) == 47 && wgk_ub(p, 46) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_abm_dir(p) in
+  let ok1 = (n1 == 35 && wgk_ub(p, 0) == 47 && wgk_ub(p, 35) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok2 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok3 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok4 = (wgk_pf_check_ro_nofollow(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  let ok5 = (wgk_mm_check_dir(p) == 2) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_AI_BUG_MONITOR_PREFLIGHT_SELFTEST=PASS 6/6\n", 46) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_AI_BUG_MONITOR_PREFLIGHT_SELFTEST=FAIL\n", 42) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --ai-bug-monitor-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_abm_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_abm_scr(scrp) in
+  let _d1 = wgk_wr_abm_dir(dirp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(dirp, st, i + 1) in
+          (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : wgk_s32(st, 156, 1)
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_abm_pf_exec(scrp, dirp + ((_d0 + _d1 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for de2 ultracode-responses-compat (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_ucc_pf_exec(scrp: int, dirp: int, binp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 118) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(dirp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_pf_check_ro_nofollow(binp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"ultracode_compat_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"ultracode_compat_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 120) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --ultracode-compat-preflight.
+effect(fs_rw) fn wgk_run_ucc_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_ucc_scr(p) in
+  let ok0 = (n0 == 75 && wgk_ub(p, 0) == 47 && wgk_ub(p, 75) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_ucc_dir(p) in
+  let ok1 = (n1 == 45 && wgk_ub(p, 0) == 47 && wgk_ub(p, 45) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_ucc_bin(p) in
+  let ok2 = (n2 == 13 && wgk_ub(p, 0) == 47 && wgk_ub(p, 13) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_ULTRACODE_COMPAT_PREFLIGHT_SELFTEST=PASS 6/6\n", 48) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_ULTRACODE_COMPAT_PREFLIGHT_SELFTEST=FAIL\n", 44) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --ultracode-compat-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_ucc_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_ucc_scr(scrp) in
+  let _d1 = wgk_wr_ucc_dir(dirp) in
+  let _d2 = wgk_wr_ucc_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(dirp, st, i + 1) in
+          (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_dws_bin_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(binp, st, i + 1) in
+            (cp > 0 && wgk_ub(binp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_ucc_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
+/// Execute read-only O_NOFOLLOW preflight checks for ru2 gs-chat-proxy (0 bytes read, 0 writes).
+effect(fs_rw) fn wgk_gcp_pf_exec(scrp: int, dirp: int, binp: int) -> int =
+  (wgk_pf_check_ro_nofollow(scrp) != 0) ? (
+    let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight\",\"status\":\"error\",\"reason\":\"script_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 115) in
+    sys_exit(2 + (o & 0))
+  ) : (
+    (wgk_mm_check_dir(dirp) != 0) ? (
+      let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight\",\"status\":\"error\",\"reason\":\"work_dir_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+      sys_exit(2 + (o & 0))
+    ) : (
+      (wgk_pf_check_ro_nofollow(binp) != 0) ? (
+        let o = sys_write(2, "{\"mode\":\"gs_chat_proxy_preflight\",\"status\":\"error\",\"reason\":\"bin_open_failed\",\"secret_bytes_read\":0,\"writes\":0}\n", 112) in
+        sys_exit(2 + (o & 0))
+      ) : (
+        let o = sys_write(1, "{\"mode\":\"gs_chat_proxy_preflight\",\"status\":\"ok\",\"checks_passed\":3,\"checks_total\":3,\"secret_bytes_read\":0,\"writes\":0}\n", 117) in
+        sys_exit(0 + (o & 0))
+      )
+    )
+  );
+
+/// Run 6/6 positive+negative selftests for --gs-chat-proxy-preflight.
+effect(fs_rw) fn wgk_run_gcp_pf_st() -> int =
+  let p = sys_mmap_rw(4096) in
+  let n0 = wgk_wr_gcp_scr(p) in
+  let ok0 = (n0 == 28 && wgk_ub(p, 0) == 47 && wgk_ub(p, 28) == 0) ? 1 : 0 in
+  let n1 = wgk_wr_gcp_dir(p) in
+  let ok1 = (n1 == 18 && wgk_ub(p, 0) == 47 && wgk_ub(p, 18) == 0) ? 1 : 0 in
+  let n2 = wgk_wr_gcp_bin(p) in
+  let ok2 = (n2 == 22 && wgk_ub(p, 0) == 47 && wgk_ub(p, 22) == 0) ? 1 : 0 in
+  let _f0 = wgk_wr_pf_st_fok(p) in
+  let ok3 = (wgk_pf_check_ro_nofollow(p) == 0 + (_f0 & 0)) ? 1 : 0 in
+  let _d0 = wgk_wr_pf_st_dok(p) in
+  let ok4 = (wgk_mm_check_dir(p) == 0 + (_d0 & 0)) ? 1 : 0 in
+  let _a0 = wgk_wr_pf_st_abs(p) in
+  let ok5 = (wgk_pf_check_ro_nofollow(p) == 2 && wgk_mm_check_dir(p) == 2 + (_a0 & 0)) ? 1 : 0 in
+  (ok0 + ok1 + ok2 + ok3 + ok4 + ok5 == 6) ? (
+    let o = sys_write(1, "GS_GS_CHAT_PROXY_PREFLIGHT_SELFTEST=PASS 6/6\n", 45) in
+    sys_exit(0 + (o & 0))
+  ) : (
+    let o = sys_write(2, "GS_GS_CHAT_PROXY_PREFLIGHT_SELFTEST=FAIL\n", 41) in
+    sys_exit(1 + (o & 0))
+  );
+
+/// Parse strict CLI flags for --gs-chat-proxy-preflight and dispatch read-only check.
+effect(fs_rw) fn wgk_run_gcp_pf(ac: int) -> int =
+  let b = sys_mmap_rw(8192) in
+  let scrp = b in
+  let dirp = b + 512 in
+  let binp = b + 1024 in
+  let st = b + 4096 in
+  let _d0 = wgk_wr_gcp_scr(scrp) in
+  let _d1 = wgk_wr_gcp_dir(dirp) in
+  let _d2 = wgk_wr_gcp_bin(binp) in
+  let _i0 = buf_set_u64(st, 128, 2) + buf_set_u64(st, 136, 0) + buf_set_u64(st, 144, 0) + buf_set_u64(st, 152, 0) in
+  let _wp = while (wgk_g32(st, 128) < ac && wgk_g32(st, 156) == 0) {
+    let i = wgk_g32(st, 128) in
+    (wgk_is_dry_run(i) == 1 && wgk_g32(st, 132) == 0) ? (
+      wgk_s32(st, 132, 1) + wgk_s32(st, 128, i + 1)
+    ) : (
+      (wgk_is_ap_scr_flag(i) == 1 && wgk_g32(st, 136) == 0 && i + 1 < ac) ? (
+        let cp = wgk_copy_argv(scrp, st, i + 1) in
+        (cp > 0 && wgk_ub(scrp, 0) == 47) ? (
+          wgk_s32(st, 136, 1) + wgk_s32(st, 128, i + 2)
+        ) : wgk_s32(st, 156, 1)
+      ) : (
+        (wgk_is_dwb_work_flag(i) == 1 && wgk_g32(st, 140) == 0 && i + 1 < ac) ? (
+          let cp = wgk_copy_argv(dirp, st, i + 1) in
+          (cp > 0 && wgk_ub(dirp, 0) == 47) ? (
+            wgk_s32(st, 140, 1) + wgk_s32(st, 128, i + 2)
+          ) : wgk_s32(st, 156, 1)
+        ) : (
+          (wgk_is_dws_bin_flag(i) == 1 && wgk_g32(st, 144) == 0 && i + 1 < ac) ? (
+            let cp = wgk_copy_argv(binp, st, i + 1) in
+            (cp > 0 && wgk_ub(binp, 0) == 47) ? (
+              wgk_s32(st, 144, 1) + wgk_s32(st, 128, i + 2)
+            ) : wgk_s32(st, 156, 1)
+          ) : wgk_s32(st, 156, 1)
+        )
+      )
+    )
+  } in
+  (wgk_g32(st, 156) != 0) ? wgk_sg_bad_args() : wgk_gcp_pf_exec(scrp, dirp, binp + ((_d0 + _d1 + _d2 + _i0 + _wp) & 0));
+
 /// CLI entrypoint for WireGuard keepalive check.
 effect(fs_rw) fn main() -> int =
   let ac = cli_argc() in
@@ -7446,4 +7930,12 @@ effect(fs_rw) fn main() -> int =
   (ac >= 2 && wgk_is_ceb_pf(1) == 1) ? wgk_run_ceb_pf(ac) :
   (ac == 2 && wgk_is_dws_pf_st(1) == 1) ? wgk_run_dws_pf_st() :
   (ac >= 2 && wgk_is_dws_pf(1) == 1) ? wgk_run_dws_pf(ac) :
+  (ac == 2 && wgk_is_crt_pf_st(1) == 1) ? wgk_run_crt_pf_st() :
+  (ac >= 2 && wgk_is_crt_pf(1) == 1) ? wgk_run_crt_pf(ac) :
+  (ac == 2 && wgk_is_abm_pf_st(1) == 1) ? wgk_run_abm_pf_st() :
+  (ac >= 2 && wgk_is_abm_pf(1) == 1) ? wgk_run_abm_pf(ac) :
+  (ac == 2 && wgk_is_ucc_pf_st(1) == 1) ? wgk_run_ucc_pf_st() :
+  (ac >= 2 && wgk_is_ucc_pf(1) == 1) ? wgk_run_ucc_pf(ac) :
+  (ac == 2 && wgk_is_gcp_pf_st(1) == 1) ? wgk_run_gcp_pf_st() :
+  (ac >= 2 && wgk_is_gcp_pf(1) == 1) ? wgk_run_gcp_pf(ac) :
   wgk_emit_invalid();
