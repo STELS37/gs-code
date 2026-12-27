@@ -190,19 +190,7 @@ effect(mmap) fn gu_is_mcp(p:int) -> int =
 
 
 /// Internal gs_unified helper for sha256 file.
-effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int =
-  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
-  fd < 0 ? (0 - 1) :
-  let sctx = b + 1024 in
-  let st = b + 2048 in
-  let _si = s256_init(sctx) in
-  let _u0 = wr_u64_le(st, 0, 0) + wr_u64_le(st, 8, fd) + wr_u64_le(st, 16, 0) in
-  let _lp = iterate(s256_file_step, 16384 + ((_si + _u0) & 0), 0, b) in
-  let _cl = sys_close(fd + (_lp & 0)) in
-  let done = rd_u64_le(st, 0) in
-  done != 1 ? (0 - 1) :
-  let _hx = s256_final_hex(sctx + (_cl & 0)) in
-  rd_u64_le(st, 16) + (_hx & 0);
+effect(fs_ro, mmap) fn gu_sha256_file(b:int, path_ptr:int) -> int = s256_file(b, path_ptr);
 
 /// Internal gs_unified helper for exists ro.
 effect(fs_ro, mmap) fn gu_exists_ro(path_ptr:int) -> int =

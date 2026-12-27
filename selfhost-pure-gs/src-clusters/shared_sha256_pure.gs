@@ -271,3 +271,18 @@ effect(fs_ro, mmap) fn s256_file_step(acc:int, i:int, b:int) -> int =
     let _t = buf_set_u64(st, 16, buf_u64(st, 16) + n) in
     acc + ((_f + _t) & 0)
   );
+
+/// Computes the lowercase hex SHA-256 digest of a file on disk into b+1024 context.
+effect(fs_ro, mmap) fn s256_file(b:int, path_ptr:int) -> int =
+  let fd = sys_openat(0 - 100, path_ptr, 131072, 0) in
+  fd < 0 ? (0 - 1) :
+  let sctx = b + 1024 in
+  let st = b + 2048 in
+  let _si = s256_init(sctx) in
+  let _u0 = buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, fd) + buf_set_u64(st, 16, 0) in
+  let _lp = iterate(s256_file_step, 16384 + ((_si + _u0) & 0), 0, b) in
+  let _cl = sys_close(fd + (_lp & 0)) in
+  let done = buf_u64(st, 0) in
+  done != 1 ? (0 - 1) :
+  let _hx = s256_final_hex(sctx + (_cl & 0)) in
+  buf_u64(st, 16) + (_hx & 0);

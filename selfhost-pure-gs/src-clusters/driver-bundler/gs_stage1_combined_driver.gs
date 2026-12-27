@@ -74,16 +74,7 @@ effect(mmap) fn s1cd18_rd_u32_le(b:int, o:int) -> int = buf_byte(b, o) | (buf_by
 effect(mmap) fn s1cd18_rd_u64_le(b:int, o:int) -> int = s1cd18_rd_u32_le(b, o) | (s1cd18_rd_u32_le(b, o + 4) << 32);
 
 /// Write a little-endian 64-bit unsigned integer into a buffer.
-effect(mmap) fn s1cd18_wr_u64_le(b:int, o:int, v:int) -> int =
-  let _0 = buf_set_byte(b, o, v & 255) in
-  let _1 = buf_set_byte(b, o + 1, (v >> 8) & 255) in
-  let _2 = buf_set_byte(b, o + 2, (v >> 16) & 255) in
-  let _3 = buf_set_byte(b, o + 3, (v >> 24) & 255) in
-  let _4 = buf_set_byte(b, o + 4, (v >> 32) & 255) in
-  let _5 = buf_set_byte(b, o + 5, (v >> 40) & 255) in
-  let _6 = buf_set_byte(b, o + 6, (v >> 48) & 255) in
-  let _7 = buf_set_byte(b, o + 7, (v >> 56) & 255) in
-  (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0;
+effect(mmap) fn s1cd18_wr_u64_le(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
 // ---- FIPS 180-4 SHA-256 ----
 /// Initialize one SHA-256 round constant entry K[i].
