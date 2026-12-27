@@ -136,7 +136,7 @@ effect(mmap)
 fn bp_put_flag_self(p:int) -> int =
   // "--selftest\0" (10 chars)
   let z0 = buf_set_u64(p, 0, 7310580710873705773) in
-  let z1 = buf_set_byte(p, 8, 115) + buf_set_byte(p, 9, 116) + buf_set_byte(p, 10, 0) in
+  let z1 = buf_set_u64(p, 8, 29811) in
   (z0 + z1) & 0;
 
 effect(mmap)
@@ -178,7 +178,7 @@ fn bp_put_systemctl_usr(p:int) -> int =
   // "/usr/bin/systemctl\0"
   let z0 = buf_set_u64(p, 0, 7955998172649846063) in
   let z1 = buf_set_u64(p, 8, 7164494133044278063) in
-  let z2 = buf_set_byte(p, 16, 116) + buf_set_byte(p, 17, 108) + buf_set_byte(p, 18, 0) in
+  let z2 = buf_set_u64(p, 16, 27764) in
   (z0 + z1 + z2) & 0;
 
 effect(mmap)
@@ -411,7 +411,7 @@ fn bp_selftest_http(mem:int) -> int =
   let spf_ok = bp_streq_cstr(f_slf, f_slf, 10, sc) in
   let spf_bad = bp_streq_cstr(t1, f_slf, 10, sc) in
   // Guard: service name validator blocks flag injection & path traversal
-  let z5 = buf_set_byte(t2, 0, 45) + buf_set_byte(t2, 1, 113) + buf_set_byte(t2, 2, 0) in // "-q"
+  let z5 = buf_set_u64(t2, 0, 28973) in // "-q"
   let svc_neg_flag = bp_svc_valid(t2) in
   let z6 = (buf_set_u64(t2, 0, 1647193697) & 0) in // "a..b"
   let svc_neg_dots = bp_svc_valid(t2) in
@@ -731,9 +731,7 @@ fn st_check_socks5_18086(mem:int, timeout_ms:int) -> int =
     let z = buf_set_u64(sa, 0, 0) + buf_set_u64(sa, 8, 0) +
             buf_set_byte(sa, 0, 2) + buf_set_byte(sa, 1, 0) +
             bp_sb(sa, 2, (18086 >> 8) & 255) + bp_sb(sa, 3, 18086 & 255) +
-            buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) +
-            buf_set_byte(tx, 0, 5) + buf_set_byte(tx, 1, 1) + buf_set_byte(tx, 2, 0) +
-            buf_set_byte(rx, 0, 0) + buf_set_byte(rx, 1, 0) in
+            buf_set_byte(sa, 4, 127) + buf_set_byte(sa, 5, 0) + buf_set_byte(sa, 6, 0) + buf_set_byte(sa, 7, 1) + buf_set_u64(tx, 0, 261) + buf_set_byte(rx, 0, 0) + buf_set_byte(rx, 1, 0) in
     let cr = sys_connect(fd, sa, 16) in
     let conn_ok = cr == 0 ? 1 : (
       cr == (0 - 115) ? (bp_poll_fd(mem, fd, 4, timeout_ms) > 0 ? 1 : 0) : 0
@@ -845,7 +843,7 @@ fn dg_put_df_bin(p:int) -> int =
 effect(mmap)
 /// Write "-P" POSIX format flag literal for df.
 fn dg_put_df_P(p:int) -> int =
-  buf_set_byte(p, 0, 45) + buf_set_byte(p, 1, 80) + buf_set_byte(p, 2, 0);
+  buf_set_u64(p, 0, 20525);
 
 effect(mmap)
 /// Write "/" root mount target literal for df.

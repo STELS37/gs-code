@@ -199,8 +199,7 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
 
 /// Writes ehdr arch.
 fn write_ehdr_arch(b:int, e_machine:int) -> int =
-  let s = buf_set_byte(b, 0, 127) + buf_set_byte(b, 1, 69) + buf_set_byte(b, 2, 76) + buf_set_byte(b, 3, 70) +
-          buf_set_byte(b, 4, 2) + buf_set_byte(b, 5, 1) + buf_set_byte(b, 6, 1) + buf_set_byte(b, 7, 0) +
+  let s = buf_set_u64(b, 0, 282584257676671) +
           bslice_put_u16_le_cur(b, 16, 2) + bslice_put_u16_le_cur(b, 18, e_machine) + bslice_put_u32_le_ret(b, 20, 1) +
           buf_set_u64(b, 24, 4194432) + buf_set_u64(b, 32, 64) + buf_set_u64(b, 40, 0) +
           bslice_put_u32_le_ret(b, 48, 0) + bslice_put_u16_le_cur(b, 52, 64) + bslice_put_u16_le_cur(b, 54, 56) + bslice_put_u16_le_cur(b, 56, 1) in
@@ -219,11 +218,7 @@ fn write_x64_stub(b:int) -> int =
   let s = buf_set_byte(b, 128, 184) + bslice_put_u32_le_ret(b, 129, 157) +
           buf_set_byte(b, 133, 191) + bslice_put_u32_le_ret(b, 134, 38) +
           buf_set_byte(b, 138, 190) + bslice_put_u32_le_ret(b, 139, 1) +
-          buf_set_byte(b, 143, 49) + buf_set_byte(b, 144, 210) +
-          buf_set_byte(b, 145, 69) + buf_set_byte(b, 146, 49) + buf_set_byte(b, 147, 210) +
-          buf_set_byte(b, 148, 69) + buf_set_byte(b, 149, 49) + buf_set_byte(b, 150, 192) +
-          buf_set_byte(b, 151, 15) + buf_set_byte(b, 152, 5) +
-          buf_set_byte(b, 153, 184) + bslice_put_u32_le_ret(b, 154, 157) +
+          buf_set_byte(b, 143, 49) + buf_set_byte(b, 144, 210) + buf_set_byte(b, 145, 69) + buf_set_byte(b, 146, 49) + buf_set_byte(b, 147, 210) + buf_set_byte(b, 148, 69) + buf_set_byte(b, 149, 49) + buf_set_byte(b, 150, 192) + buf_set_byte(b, 151, 15) + buf_set_byte(b, 152, 5) + buf_set_byte(b, 153, 184) + bslice_put_u32_le_ret(b, 154, 157) +
           buf_set_byte(b, 158, 191) + bslice_put_u32_le_ret(b, 159, 22) +
           buf_set_byte(b, 163, 190) + bslice_put_u32_le_ret(b, 164, 2) +
           buf_set_byte(b, 168, 72) + buf_set_byte(b, 169, 141) + buf_set_byte(b, 170, 21) + bslice_put_u32_le_ret(b, 171, 81) +
@@ -237,21 +232,12 @@ fn write_x64_body(b:int, probe:int) -> int =
             buf_set_byte(b, 182, 191) + bslice_put_u32_le_ret(b, 183, 1) +
             buf_set_byte(b, 187, 72) + buf_set_byte(b, 188, 141) + buf_set_byte(b, 189, 53) + bslice_put_u32_le_ret(b, 190, 46) +
             buf_set_byte(b, 194, 186) + bslice_put_u32_le_ret(b, 195, 3) +
-            buf_set_byte(b, 199, 15) + buf_set_byte(b, 200, 5) +
-            buf_set_byte(b, 201, 184) + bslice_put_u32_le_ret(b, 202, 231) +
-            buf_set_byte(b, 206, 49) + buf_set_byte(b, 207, 255) +
-            buf_set_byte(b, 208, 15) + buf_set_byte(b, 209, 5) +
-            buf_set_byte(b, 240, 79) + buf_set_byte(b, 241, 75) + buf_set_byte(b, 242, 10) in
+            buf_set_byte(b, 199, 15) + buf_set_byte(b, 200, 5) + buf_set_byte(b, 201, 184) + bslice_put_u32_le_ret(b, 202, 231) +
+            buf_set_byte(b, 206, 49) + buf_set_byte(b, 207, 255) + buf_set_byte(b, 208, 15) + buf_set_byte(b, 209, 5) + buf_set_byte(b, 240, 79) + buf_set_byte(b, 241, 75) + buf_set_byte(b, 242, 10) in
     s >= 0 ? 256 : 256
   ) : (
     let s = buf_set_byte(b, 177, 184) + bslice_put_u32_le_ret(b, 178, 102) +
-            buf_set_byte(b, 182, 15) + buf_set_byte(b, 183, 5) +
-            buf_set_byte(b, 184, 49) + buf_set_byte(b, 185, 255) +
-            buf_set_byte(b, 186, 72) + buf_set_byte(b, 187, 133) + buf_set_byte(b, 188, 192) +
-            buf_set_byte(b, 189, 121) + buf_set_byte(b, 190, 4) +
-            buf_set_byte(b, 191, 137) + buf_set_byte(b, 192, 199) +
-            buf_set_byte(b, 193, 247) + buf_set_byte(b, 194, 223) +
-            buf_set_byte(b, 195, 184) + bslice_put_u32_le_ret(b, 196, 231) +
+            buf_set_byte(b, 182, 15) + buf_set_byte(b, 183, 5) + buf_set_byte(b, 184, 49) + buf_set_byte(b, 185, 255) + buf_set_byte(b, 186, 72) + buf_set_byte(b, 187, 133) + buf_set_byte(b, 188, 192) + buf_set_byte(b, 189, 121) + buf_set_byte(b, 190, 4) + buf_set_byte(b, 191, 137) + buf_set_byte(b, 192, 199) + buf_set_byte(b, 193, 247) + buf_set_byte(b, 194, 223) + buf_set_byte(b, 195, 184) + bslice_put_u32_le_ret(b, 196, 231) +
             buf_set_byte(b, 200, 15) + buf_set_byte(b, 201, 5) in
     s >= 0 ? 256 : 256
   );

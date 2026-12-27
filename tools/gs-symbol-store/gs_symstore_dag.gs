@@ -292,7 +292,7 @@ fn ssd_sha_k_init_step(b:int, i:int) -> int =
 /// Symstore DAG internal helper: p35 put strs.
 effect(mmap) fn p35_put_strs(b:int) -> int =
   let z =
-    (buf_set_u64(b, 19550, 4703244959879615060) & 0) + buf_set_byte(b,19558,68) + buf_set_byte(b,19559,0) + (buf_set_u64(b, 19564, 28543748692733230) & 0) + (buf_set_u64(b, 19576, 28543748692734766) & 0) + (buf_set_u64(b, 19584, 4921952116530365778) & 0) + buf_set_byte(b,19592,69) + buf_set_byte(b,19593,88) + buf_set_byte(b,19594,0) in
+    (buf_set_u64(b, 19550, 4703244959879615060) & 0) + buf_set_byte(b,19558,68) + buf_set_byte(b,19559,0) + (buf_set_u64(b, 19564, 28543748692733230) & 0) + (buf_set_u64(b, 19576, 28543748692734766) & 0) + (buf_set_u64(b, 19584, 4921952116530365778) & 0) + buf_set_u64(b, 19592, 22597) in
   b + (z & 0);
 
 /// Initialize constant string/state for sha256 k.

@@ -342,15 +342,15 @@ fn init_consts(b:int) -> int =
   // 2048: "--target\0"
   let c0 = buf_set_u64(b,2048,8387223622006353197)+buf_set_byte(b,2056,0) in
   // 2064: "x86_64\0"
-  let c1 = buf_set_byte(b,2064,120)+buf_set_byte(b,2065,56)+buf_set_byte(b,2066,54)+buf_set_byte(b,2067,95)+buf_set_byte(b,2068,54)+buf_set_byte(b,2069,52)+buf_set_byte(b,2070,0) in
+  let c1 = buf_set_u64(b, 2064, 57408130267256) in
   // 2080: "ACTIVE" (6)
-  let c2 = buf_set_byte(b,2080,65)+buf_set_byte(b,2081,67)+buf_set_byte(b,2082,84)+buf_set_byte(b,2083,73)+buf_set_byte(b,2084,86)+buf_set_byte(b,2085,69)+buf_set_byte(b,2086,0) in
+  let c2 = buf_set_u64(b, 2080, 76236899763009) in
   // 2096: "SUPERSEDED" (10)
   let c3 = buf_set_u64(b,2096,4919429780787451219)+buf_set_u64(b,2099,19216457939505733) in
   // 2112: "// @evo:use " (12)
   let c4 = buf_set_u64(b,2112,4210714353854328623)+buf_set_u64(b,2116,2334398929190221413) in
   // 2128: "all" (3)
-  let c5 = buf_set_byte(b,2128,97)+buf_set_byte(b,2129,108)+buf_set_byte(b,2130,108)+buf_set_byte(b,2131,0) in
+  let c5 = buf_set_u64(b, 2128, 7105633) in
   // 2144: "--det-compile\0" (13+1)
   let c6 = buf_set_u64(b,2144,8026308938844876077)+buf_set_u64(b,2152,435610546285) in
   (c0 + c1 + c2 + c3 + c4 + c5 + c6) & 1;

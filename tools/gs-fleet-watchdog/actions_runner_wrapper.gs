@@ -55,7 +55,7 @@ effect(mmap) fn ar_w_dotpath(d:int) -> int = (buf_set_u64(d,0,448629141550)) & 0
 effect(mmap) fn ar_w_ep(d:int) -> int =
   let c0 = buf_set_u64(d, 0, 7310238724270485551) in
   let c1 = buf_set_u64(d, 8, 8244250809394488940) in
-  let c2 = buf_set_byte(d,16,111) + buf_set_byte(d,17,110) + buf_set_byte(d,18,0) in
+  let c2 = buf_set_u64(d, 16, 28271) in
   (c0 + c1 + c2) & 0;
 
 /// Writes the node executable path literal into buffer d.

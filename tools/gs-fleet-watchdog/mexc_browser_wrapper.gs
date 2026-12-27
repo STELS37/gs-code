@@ -97,7 +97,7 @@ effect(mmap) fn mb_w_tcp6(d:int)->int =
 effect(mmap) fn mb_w_ep(d:int)->int =
   let c0=buf_set_u64(d, 0, 7310238724270485551) in
   let c1=buf_set_u64(d, 8, 8244250809394488940) in
-  let c2=buf_set_byte(d,16,111) + buf_set_byte(d,17,110) + buf_set_byte(d,18,0) in
+  let c2=buf_set_u64(d, 16, 28271) in
   (c0 + c1 + c2) & 0;
 
 /// Writes browser candidate binary path segment 0.
@@ -178,7 +178,7 @@ effect(mmap) fn mb_w_a7(d:int)->int =
   let c0=buf_set_u64(d, 0, 7378413710822223149) in
   let c1=buf_set_u64(d, 8, 8030589032921331041) in
   let c2=buf_set_u64(d, 16, 7307199442252559223) in
-  let c3=buf_set_byte(d,24,99) + buf_set_byte(d,25,107) + buf_set_byte(d,26,0) in
+  let c3=buf_set_u64(d, 24, 27491) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 8.
@@ -210,7 +210,7 @@ effect(mmap) fn mb_w_a11(d:int)->int =
   let c0=buf_set_u64(d, 0, 7146486327140429101) in
   let c1=buf_set_u64(d, 8, 8820707983993889633) in
   let c2=buf_set_u64(d, 16, 4051040852757593445) in
-  let c3=buf_set_byte(d,24,54) + buf_set_byte(d,25,52) + buf_set_byte(d,26,0) in
+  let c3=buf_set_u64(d, 24, 13366) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 12.
@@ -235,7 +235,7 @@ effect(mmap) fn mb_w_a14(d:int)->int =
   let c0=buf_set_u64(d, 0, 8243105118282722605) in
   let c1=buf_set_u64(d, 8, 7305805557824057957) in
   let c2=buf_set_u64(d, 16, 8388356080508171123) in
-  let c3=buf_set_byte(d,24,61) + buf_set_byte(d,25,52) + buf_set_byte(d,26,0) in
+  let c3=buf_set_u64(d, 24, 13373) in
   (c0 + c1 + c2 + c3) & 0;
 
 /// Writes Chromium launch argument literal 15.

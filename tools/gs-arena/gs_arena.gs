@@ -1707,7 +1707,7 @@ effect(write, exit_group, fs_ro, fs_rw, proc, mmap) fn run_arena_selftest(ctx:in
   let al = gar_cstrlen(arg, 0) in
   let c4 = (al == 10 || al == 11) ? 1 : 0 in
   let c5 = gar_cstreq(arg, arg, 0) == 1 ? 1 : 0 in
-  let u6 = buf_set_byte(b, 0, 52) + buf_set_byte(b, 1, 50) + buf_set_byte(b, 2, 0) in
+  let u6 = buf_set_u64(b, 0, 12852) in
   let c6 = gar_parse_i64(b + (u6 & 0)) == 42 ? 1 : 0 in
   let pass = c1 + c2 + c3 + c4 + c5 + c6 in
   pass == 6 ? (let n = put_st_ok(b) in let w = gar_wr_all(1, b, n) in sys_exit(w & 0)) : sys_exit(1);
