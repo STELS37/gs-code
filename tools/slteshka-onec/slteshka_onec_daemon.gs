@@ -40,9 +40,9 @@ fn od_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
 // Method bitmask: 1=GET, 2=POST, 0=other
 /// Matches the HTTP request method against supported verbs.
 effect(mmap) fn od_match_method(b:int, rlen:int) -> int =
-  (rlen >= 4 && od_ub(b, 0) == 71 && od_ub(b, 1) == 69 && od_ub(b, 2) == 84 && od_ub(b, 3) == 32) ? 1 :
-  (rlen >= 5 && od_ub(b, 0) == 80 && od_ub(b, 1) == 79 && od_ub(b, 2) == 83 && od_ub(b, 3) == 84 && od_ub(b, 4) == 32) ? 2 :
-  (rlen >= 5 && od_ub(b, 0) == 72 && od_ub(b, 1) == 69 && od_ub(b, 2) == 65 && od_ub(b, 3) == 68 && od_ub(b, 4) == 32) ? 32 : 0;
+  (rlen >= 4 && (buf_u64(b, 0) & 4294967295) == 542393671) ? 1 :
+  (rlen >= 5 && (buf_u64(b, 0) & 1099511627775) == 138853699408) ? 2 :
+  (rlen >= 5 && (buf_u64(b, 0) & 1099511627775) == 138584081736) ? 32 : 0;
 
 /// Checks one offset while scanning for a target byte.
 effect(mmap) fn od_find_byte_s(acc:int, i:int, ctx:int) -> int =
@@ -368,8 +368,7 @@ effect(mmap) fn od_parse_arg(p:int) -> int =
   let n = iterate(od_cstr_len_s, 16, (0 - 1), p) in n <= 0 ? 0 : iterate(od_parse_arg_s, n, 0, p);
 /// Checks whether a CLI argument matches --selftest.
 effect(mmap) fn od_is_selftest(p:int) -> int =
-  (od_ub(p, 0) == 45 && od_ub(p, 1) == 45 && od_ub(p, 2) == 115 && od_ub(p, 3) == 101 &&
-   od_ub(p, 4) == 108 && od_ub(p, 5) == 102 && od_ub(p, 10) == 0) ? 1 : 0;
+  ((buf_u64(p, 0) & 281474976710655) == 112615744548141 && od_ub(p, 10) == 0) ? 1 : 0;
 
 effect(net_tcp, read, write, close, mmap, proc, exit_group)
 /// Entry point for slteshka_onec_daemon CLI.
