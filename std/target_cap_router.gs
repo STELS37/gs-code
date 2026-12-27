@@ -96,16 +96,15 @@ fn put_ch4(b:int, p:int, c0:int, c1:int, c2:int, c3:int) -> int =
 
 /// [target cap router] put str x86. Params: (b, p). Returns: int (negative/non-zero signals contract error).
 fn put_str_x86(b:int, p:int) -> int =
-  let p1 = put_ch4(b, p, 120, 56, 54, 95) in
-  let p2 = put_ch4(b, p1, 54, 52, 45, 108) in
-  put_ch4(b, p2, 105, 110, 117, 120);
+  let _a = buf_set_u64(b, p, 7794943938178463864) in
+  let _b = buf_set_u64(b, p + 4, 8679965255892022326) in
+  p + 12 + ((_a + _b) & 0);
 
 /// [target cap router] put str aarch. Params: (b, p). Returns: int (negative/non-zero signals contract error).
 fn put_str_aarch(b:int, p:int) -> int =
-  let p1 = put_ch4(b, p, 97, 97, 114, 99) in
-  let p2 = put_ch4(b, p1, 104, 54, 52, 45) in
-  let p3 = put_ch4(b, p2, 108, 105, 110, 117) in
-  tcr_wr_b(b, p3, 120);
+  let _a = buf_set_u64(b, p, 3257288252468650337) in
+  let _b = buf_set_u64(b, p + 5, 8679965255892022326) in
+  p + 13 + ((_a + _b) & 0);
 
 /// [target cap router] put str wasm. Params: (b, p). Returns: int (negative/non-zero signals contract error).
 fn put_str_wasm(b:int, p:int) -> int =
@@ -131,14 +130,13 @@ fn put_str_target(b:int, p:int, tid:int) -> int =
 /// [target cap router] put backend name. Params: (b, p, tid). Returns: int (negative/non-zero signals contract error).
 fn put_backend_name(b:int, p:int, tid:int) -> int =
   (tid == 1) ?
-    let p1 = put_ch4(b, p, 120, 56, 54, 95) in
-    let p2 = put_ch4(b, p1, 54, 52, 45, 101) in
-    put_ch2(b, p2, 108, 102) :
+    let _a = buf_set_u64(b, p, 7290540779912968312) in
+    let _b = buf_set_u64(b, p + 2, 7380385134177312566) in
+    p + 10 + ((_a + _b) & 0) :
   (tid == 2) ?
-    let p1 = put_ch4(b, p, 97, 97, 114, 99) in
-    let p2 = put_ch4(b, p1, 104, 54, 52, 45) in
-    let p3 = put_ch2(b, p2, 101, 108) in
-    tcr_wr_b(b, p3, 102) :
+    let _a = buf_set_u64(b, p, 3257288252468650337) in
+    let _b = buf_set_u64(b, p + 3, 7380385134177314915) in
+    p + 11 + ((_a + _b) & 0) :
   (tid == 3) ? put_str_wasm(b, p) : p;
 
 /// [target cap router] match x86 64 linux. Params: (p). Returns: int (negative/non-zero signals contract error).
@@ -287,17 +285,14 @@ fn put_cap_name(b:int, p:int, bit:int) -> int =
     let p2 = put_ch2(b, p1, 116, 99) in
     tcr_wr_b(b, p2, 112) :
   (bit == 16) ?
-    let p1 = put_ch4(b, p, 102, 114, 97, 109) in
-    let p2 = put_ch4(b, p1, 101, 95, 98, 117) in
-    let p3 = put_ch4(b, p2, 100, 103, 101, 116) in
-    let p4 = put_ch2(b, p3, 95, 109) in
-    tcr_wr_b(b, p4, 115) :
+    let _a = buf_set_u64(b, p, 8458427939386651238) in
+    let _b = buf_set_u64(b, p + 7, 8317409040345293941) in
+    p + 15 + ((_a + _b) & 0) :
   (bit == 32) ? tcr_wr_b(b, put_ch4(b, p, 97, 117, 100, 105), 111) :
   (bit == 64) ?
-    let p1 = put_ch4(b, p, 115, 116, 111, 114) in
-    let p2 = put_ch4(b, p1, 97, 103, 101, 95) in
-    let p3 = put_ch2(b, p2, 99, 97) in
-    tcr_wr_b(b, p3, 115) : p;
+    let _a = buf_set_u64(b, p, 6874014074480325747) in
+    let _b = buf_set_u64(b, p + 3, 8314035648476963186) in
+    p + 11 + ((_a + _b) & 0) : p;
 
 /// [target cap router] first missing bit. Params: (m). Returns: int (negative/non-zero signals contract error).
 fn first_missing_bit(m:int) -> int =
@@ -311,19 +306,17 @@ fn first_missing_bit(m:int) -> int =
 
 /// [target cap router] put kv target. Params: (b, p). Returns: int (negative/non-zero signals contract error).
 fn put_kv_target(b:int, p:int) -> int =
-  let p1 = put_ch4(b, p, 32, 116, 97, 114) in
-  put_ch4(b, p1, 103, 101, 116, 61);
+  p + 8 + (buf_set_u64(b, p, 4428275828587066400) & 0);
 
 /// [target cap router] put kv backend. Params: (b, p). Returns: int (negative/non-zero signals contract error).
 fn put_kv_backend(b:int, p:int) -> int =
-  let p1 = put_ch4(b, p, 32, 98, 97, 99) in
-  let p2 = put_ch4(b, p1, 107, 101, 110, 100) in
-  tcr_wr_b(b, p2, 61);
+  let _a = buf_set_u64(b, p, 7236833163134198304) in
+  let _b = buf_set_u64(b, p + 1, 4423782115857097058) in
+  p + 9 + ((_a + _b) & 0);
 
 /// [target cap router] put kv format. Params: (b, p). Returns: int (negative/non-zero signals contract error).
 fn put_kv_format(b:int, p:int) -> int =
-  let p1 = put_ch4(b, p, 32, 102, 111, 114) in
-  put_ch4(b, p1, 109, 97, 116, 61);
+  p + 8 + (buf_set_u64(b, p, 4428271456311272992) & 0);
 
 /// [target cap router] put kv caps. Params: (b, p). Returns: int (negative/non-zero signals contract error).
 fn put_kv_caps(b:int, p:int) -> int =
