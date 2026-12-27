@@ -807,3 +807,14 @@ fn bslice_find_sub_step(acc:int, i:int, st:int) -> int =
     let u = bslice_put_u64_le(st, 32, 0) + bslice_put_u64_le(st, 40, pos + 1) in
     acc + u * 0
   );
+
+effect(mmap)
+/// [slice] bslice elf64 ph count step. Counts ELF64 PT_LOAD (bits 0..15), PT_INTERP (bits 16..31), and PT_DYNAMIC (bits 32..47) program headers starting at buffer offset 4352.
+fn bslice_elf64_ph_count_step(acc:int, i:int, b:int) -> int =
+  let phoff = bslice_get_u64_le(b, 4352 + 32) in
+  let phent = bslice_get_u16_le(b, 4352 + 54) in
+  let pt = bslice_get_u32_le(b, 4352 + phoff + i * phent) in
+  let pl = (acc & 65535) + (pt == 1 ? 1 : 0) in
+  let pi = ((acc >> 16) & 65535) + (pt == 3 ? 1 : 0) in
+  let pd = ((acc >> 32) & 65535) + (pt == 2 ? 1 : 0) in
+  pl + (pi << 16) + (pd << 32);

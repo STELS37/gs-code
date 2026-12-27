@@ -72,16 +72,6 @@ effect(mmap)
 fn w22_gs_verify_runtime_integrity_a0ab8f_inc_u64(b:int, off:int) -> int =
   wr_u64_le(b, off, rd_u64_le(b, off) + 1);
 
-effect(mmap)
-fn w21_a0ab8f_ph_count_step(acc:int, i:int, b:int) -> int =
-  let phoff = rd_u64_le(b, 4352 + 32) in
-  let phent = rd_u16_le(b, 4352 + 54) in
-  let pt = rd_u32_le(b, 4352 + phoff + i * phent) in
-  let pl = (acc & 65535) + (pt == 1 ? 1 : 0) in
-  let pi = ((acc >> 16) & 65535) + (pt == 3 ? 1 : 0) in
-  let pd = ((acc >> 32) & 65535) + (pt == 2 ? 1 : 0) in
-  pl + (pi << 16) + (pd << 32);
-
 effect(openat, read, close, mmap)
 fn w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
@@ -101,7 +91,7 @@ fn w22_gs_verify_runtime_integrity_a0ab8f_check_elf64_path(b:int, path:int) -> i
   let phent = rd_u16_le(b, 4352 + 54) in
   let phnum = rd_u16_le(b, 4352 + 56) in
   (emach != 62 || phent < 56 || phnum == 0 || phoff + phnum * phent > got) ? 0 :
-  let ph = iterate(w21_a0ab8f_ph_count_step, phnum, 0, b) in
+  let ph = iterate(bslice_elf64_ph_count_step, phnum, 0, b) in
   ((ph & 65535) >= 1 && ((ph >> 16) & 65535) == 0 && ((ph >> 32) & 65535) == 0) ? 1 : 0;
 
 effect(openat, read, close, mmap)
