@@ -194,16 +194,11 @@ effect(mmap) fn sb_compute_key64(b:int, sym64:int, epoch:int, deps64:int, out64:
 
 effect(mmap) fn sb_compute_proof64(b:int, key64:int, verdict:int, out64:int) -> int =
   let buf = b + 1408 in
-  let p0 = buf_set_byte(buf, 0, 71) in
-  let p1 = buf_set_byte(buf, 1, 83) in
-  let p2 = buf_set_byte(buf, 2, 80) in
-  let p3 = buf_set_byte(buf, 3, 86) in
-  let p4 = buf_set_byte(buf, 4, 49) in
-  let p5 = buf_set_byte(buf, 5, 124) in
+  let p0 = buf_set_u64(buf, 0, 136551343346503) in
   let c0 = sb_copy_bytes(b, buf + 6, key64, 64) in
   let p6 = buf_set_byte(buf, 70, 124) in
   let p7 = buf_set_byte(buf, 71, verdict & 255) in
-  sb_sha256_hex(b + ((p0 + p1 + p2 + p3 + p4 + p5 + c0 + p6 + p7) & 0), buf, 72, out64);
+  sb_sha256_hex(b + ((p0 + c0 + p6 + p7) & 0), buf, 72, out64);
 
 effect(mmap) fn sb_cache_store(b:int, sym64:int, epoch:int, deps64:int, verdict:int) -> int =
   let key64 = b + 1024 in
@@ -233,10 +228,7 @@ effect(mmap) fn sb_cache_lookup(b:int, sym64:int, epoch:int, deps64:int) -> int 
    (v == 1 ? 0 : 1))));
 
 effect(mmap) fn sb_is_selftest(a:int) -> int =
-  buf_byte(a, 0) == 45 && buf_byte(a, 1) == 45 && buf_byte(a, 2) == 115 &&
-  buf_byte(a, 3) == 101 && buf_byte(a, 4) == 108 && buf_byte(a, 5) == 102 &&
-  buf_byte(a, 6) == 45 && buf_byte(a, 7) == 116 && buf_byte(a, 8) == 101 &&
-  buf_byte(a, 9) == 115 && buf_byte(a, 10) == 116 && buf_byte(a, 11) == 0 ? 1 : 0;
+  (buf_u64(a, 0) == 8371459898096168237 && (buf_u64(a, 8) & 4294967295) == 7631717) ? 1 : 0;
 
 effect(mmap) fn sb_run_selftest(b:int) -> int =
   // T1: Single poison tx (idx=73) in failed 128-tx batch isolated in EXACTLY 7 probes
