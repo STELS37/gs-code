@@ -3749,7 +3749,7 @@ effect(mmap) fn gsd_lt_find_free_step(found:int, i:int, mem:int) -> int =
     let st = gsd_get_u64(base, 8) in
     let exp = gsd_get_u64(base, 16) in
     let now_s = gsd_get_u64(mem + 75496768, 24) in
-    (ep == 0 || st >= 8 || now_s >= exp) ? i : (0 - 1)
+    (ep == 0 || (st < 8 && now_s >= exp)) ? i : (0 - 1)
   );
 
 /// Return the first free or expired lease-table slot index, or -1.
@@ -3882,8 +3882,12 @@ effect(mmap) fn gsd_lt_pick_ready_step(ep_out:int, row:int, mem:int) -> int =
               let hlen = gsd_get_u64(mem + 75496800, 16) in
               let ttl_s = gsd_get_u64(mem + 75496800, 24) in
               let now_s = gsd_get_u64(mem + 75496800, 32) in
-              let r = gsd_lt_claim_explicit(mem, hptr, hlen, rb + off, tlen, rb + t2 + 1, plen, ttl_s, now_s) in
-              r > 0 ? r : 0
+              let eslot = gsd_lt_find_task(mem, rb + off, tlen) in
+              let done = (eslot >= 0 && gsd_get_u64(mem + 73565536 + eslot * 256, 8) >= 8) ? 1 : 0 in
+              done == 1 ? 0 : (
+                let r = gsd_lt_claim_explicit(mem, hptr, hlen, rb + off, tlen, rb + t2 + 1, plen, ttl_s, now_s) in
+                r > 0 ? r : 0
+              )
             )
           )
         )
@@ -3937,6 +3941,42 @@ effect(mmap) fn gsd_lt_fmt_ok(mem:int, tx:int, ep:int, st:int, idem:int) -> int 
   gsd_emit_b(tx, p, 10);
 
 /// Return 1 when the command buffer matches the CLAIM prefix.
+/// Step function locating the lease slot holding the requested epoch.
+effect(mmap) fn gsd_lt_find_ep_step(found:int, i:int, ctx:int) -> int =
+  found >= 0 ? found : (
+    let mem = gsd_get_u64(ctx, 0) in
+    let target_ep = gsd_get_u64(ctx, 8) in
+    let base = mem + 73565536 + i * 256 in
+    gsd_get_u64(base, 0) == target_ep ? i : (0 - 1)
+  );
+
+/// Returns the lease slot index matching the given epoch, or -1 if absent.
+effect(mmap) fn gsd_lt_find_ep(mem:int, ep:int) -> int =
+  let ctx = mem + 75496736 in
+  let u = gsd_put_u64(ctx, 0, mem) + gsd_put_u64(ctx, 8, ep) in
+  iterate(gsd_lt_find_ep_step, 64, (0 - 1) + (u & 0), ctx);
+
+/// Formats an OK lease reply containing epoch, state, clamped TTL, and claimed task id.
+effect(mmap) fn gsd_lt_fmt_lease_ok(mem:int, tx:int, ep:int, st:int, ttl_s:int, slot:int) -> int =
+  let p = gsd_lt_fmt_ok(mem, tx, ep, st, 0) - 1 in
+  let p = gsd_emit_b(tx, p, 32) in
+  let p = gsd_emit_b(tx, p, 116) in
+  let p = gsd_emit_b(tx, p, 116) in
+  let p = gsd_emit_b(tx, p, 108) in
+  let p = gsd_emit_b(tx, p, 61) in
+  let p = gsd_emit_u64_dec(mem, tx, p, ttl_s) in
+  let base = mem + 73565536 + slot * 256 in
+  let tlen = slot >= 0 ? gsd_get_u64(base, 32) : 0 in
+  let p = tlen > 0 ? (
+    let q = gsd_emit_b(tx, p, 32) in
+    let q = gsd_emit_b(tx, q, 105) in
+    let q = gsd_emit_b(tx, q, 100) in
+    let q = gsd_emit_b(tx, q, 61) in
+    let c = gsd_lt_copy(mem, tx + q, base + 64, tlen) in
+    q + tlen + (c & 0)
+  ) : p in
+  gsd_emit_b(tx, p, 10);
+
 effect(mmap) fn gsd_is_claim_cmd(rx:int, n:int) -> int =
   (n >= 13 && buf_u64(rx, 0) == 5495340781504582721 && (buf_byte(rx, 8) & 255) == 65 && (buf_byte(rx, 9) & 255) == 73 && (buf_byte(rx, 10) & 255) == 77 && (buf_byte(rx, 11) & 255) == 32) ? 1 : 0;
 
@@ -3946,7 +3986,7 @@ effect(mmap) fn gsd_is_resume_cmd(rx:int, n:int) -> int =
 
 /// Return 1 when the command buffer matches the CONFIRM prefix.
 effect(mmap) fn gsd_is_confirm_cmd(rx:int, n:int) -> int =
-  (n >= 15 && buf_u64(rx, 0) == 5711513563618366529 && (buf_byte(rx, 8) & 255) == 70 && (buf_byte(rx, 9) & 255) == 73 && (buf_byte(rx, 10) & 255) == 82 && (buf_byte(rx, 11) & 255) == 77 && (buf_byte(rx, 12) & 255) == 32) ? 1 : 0;
+  (n >= 15 && buf_u64(rx, 0) == 5711513563618366529 && (buf_byte(rx, 8) & 255) == 78 && (buf_byte(rx, 9) & 255) == 70 && (buf_byte(rx, 10) & 255) == 73 && (buf_byte(rx, 11) & 255) == 82 && (buf_byte(rx, 12) & 255) == 77 && (buf_byte(rx, 13) & 255) == 32) ? 1 : 0;
 
 /// Return the command buffer length without trailing CR/LF bytes.
 effect(mmap) fn gsd_lt_trim_len(rx:int, n:int) -> int =
@@ -3955,19 +3995,26 @@ effect(mmap) fn gsd_lt_trim_len(rx:int, n:int) -> int =
   let c2 = n1 > 0 ? (buf_byte(rx, n1 - 1) & 255) : 0 in
   (c2 == 10 || c2 == 13 || c2 == 0) ? (n1 - 1) : n1;
 
-/// IPC: ATLAS_CLAIM <holder_id> (auto-picks next disjoint OPEN task from roadmap_buf)
+/// IPC: ATLAS_CLAIM <holder_id> [ttl_s] (auto-picks next disjoint OPEN task from roadmap_buf)
 effect(mmap, clock_gettime) fn gsd_atlas_claim_ipc(mem:int, n:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in
   let lim = gsd_lt_trim_len(rx, n) in
   let now_s = gsd_now_ns(mem, 34603072) / 1000000000 in
   let he = gsd_lt_find_sp(mem, rx, 12, lim) in
   let hlen = he - 12 in
+  let ts = he + 1 in
+  let te = ts < lim ? gsd_lt_find_sp(mem, rx, ts, lim) : ts in
+  let ttl_raw = te > ts ? gsd_parse_u64(mem, ts, te) : 300 in
+  let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
   (hlen <= 0 || hlen > 31) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
-    let ep = gsd_lt_claim_auto(mem, rx + 12, hlen, 300, now_s) in
-    ep > 0 ? gsd_lt_fmt_ok(mem, tx, ep, 0, 0) : gsd_lt_fmt_err(tx, ep)
+    let ep = gsd_lt_claim_auto(mem, rx + 12, hlen, ttl_s, now_s) in
+    ep > 0 ? (
+      let slot = gsd_lt_find_ep(mem, ep) in
+      gsd_lt_fmt_lease_ok(mem, tx, ep, 0, ttl_s, slot)
+    ) : gsd_lt_fmt_err(tx, ep)
   );
 
-/// IPC: ATLAS_RESUME <holder_id> <task_id>
+/// IPC: ATLAS_RESUME <holder_id> <task_id> [ttl_s]
 effect(mmap, clock_gettime) fn gsd_atlas_resume_ipc(mem:int, n:int) -> int =
   let rx = mem + 2048 in let tx = mem + 4096 in
   let lim = gsd_lt_trim_len(rx, n) in
@@ -3977,12 +4024,16 @@ effect(mmap, clock_gettime) fn gsd_atlas_resume_ipc(mem:int, n:int) -> int =
   let ts = he + 1 in
   let te = gsd_lt_find_sp(mem, rx, ts, lim) in
   let tlen = te - ts in
+  let tts = te + 1 in
+  let tte = tts < lim ? gsd_lt_find_sp(mem, rx, tts, lim) : tts in
+  let ttl_raw = tte > tts ? gsd_parse_u64(mem, tts, tte) : 300 in
+  let ttl_s = gsd_lt_clamp_ttl(ttl_raw) in
   (hlen <= 0 || tlen <= 0) ? gsd_lt_fmt_err(tx, (0 - 1)) : (
-    let ep = gsd_lt_resume(mem, rx + 13, hlen, rx + ts, tlen, 300, now_s) in
+    let ep = gsd_lt_resume(mem, rx + 13, hlen, rx + ts, tlen, ttl_s, now_s) in
     ep > 0 ? (
       let slot = gsd_lt_find_task(mem, rx + ts, tlen) in
       let st = slot >= 0 ? gsd_get_u64(mem + 73565536 + slot * 256, 8) : 0 in
-      gsd_lt_fmt_ok(mem, tx, ep, st, 0)
+      gsd_lt_fmt_lease_ok(mem, tx, ep, st, ttl_s, slot)
     ) : gsd_lt_fmt_err(tx, ep)
   );
 
@@ -4034,7 +4085,12 @@ effect(mmap) fn gsd_st_lease_triad(mem:int) -> int =
   let cf_stale = gsd_lt_confirm(mem, t1, 2, ep1, 6) in
   let cf_dup = gsd_lt_confirm(mem, t1, 2, ep_res, 4) in
   let cf_ok = gsd_lt_confirm(mem, t1, 2, ep_res, 6) in
-  let ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && ep_res == 3 && res_exp == 3715 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6) ? 1 : 0 in
+  let cb = mem + 75496900 in
+  let uc = gsd_put_u64(cb, 0, 5711513563618366529) + buf_set_byte(cb, 8, 78) + buf_set_byte(cb, 9, 70) + buf_set_byte(cb, 10, 73) + buf_set_byte(cb, 11, 82) + buf_set_byte(cb, 12, 77) + buf_set_byte(cb, 13, 32) + buf_set_byte(cb, 14, 84) in
+  let cm_ok = gsd_is_confirm_cmd(cb + (uc & 0), 15) in
+  let ub = buf_set_byte(cb, 8, 70) in
+  let cm_bad = gsd_is_confirm_cmd(cb + (ub & 0), 15) in
+  let ok = (ep1 == 1 && cf_a1 == 5 && ep2 == 2 && ep_res == 3 && res_exp == 3715 && cf_stale == (0 - 3) && cf_dup == 1005 && cf_ok == 6 && cm_ok == 1 && cm_bad == 0) ? 1 : 0 in
   let rst = gsd_put_u64(mem, 568, sav_rl) + gsd_put_u64(mem, 2024, sav_ep) + gsd_lt_zero_slot(mem, 0) + gsd_lt_zero_slot(mem, 1) in
   ok + (rst & 0);
 
