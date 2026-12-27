@@ -418,3 +418,8 @@ fn std_xml_max_entity_refs() -> int = 32;
 fn std_semver_err_ok() -> int = 0;
 /// Restored Wave 6 (4e6e0510e): semver format error code.
 fn std_semver_err_format() -> int = 1;
+
+/// Restored Wave 7 (4e6e0510e): semver leading zero error code.
+fn std_semver_err_leading_zero() -> int = 2;
+/// Restored Wave 7 (29d335895): diff maximum line count.
+fn std_diff_max_lines() -> int = 256;

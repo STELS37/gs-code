@@ -9,3 +9,6 @@ fn std_dq_table_words() -> int =
 
 /// Restored Wave 6 (dfaee1897): durable queue slot width in words.
 fn std_dq_slot_words() -> int = 12;
+
+/// Restored Wave 7 (dfaee1897): durable queue maximum slot count.
+fn std_dq_max_slots() -> int = 128;

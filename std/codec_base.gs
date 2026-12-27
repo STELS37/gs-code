@@ -556,3 +556,6 @@ fn std_hex_encode_nibble_lo(v:int) -> int =
 fn std_hex_encode_nibble_up(v:int) -> int =
   (v >= 0 && v < 10) ? (48 + v) : ((v >= 10 && v < 16) ? (55 + v) : -1);
 // === end std/hex.gs ===
+
+/// Restored Wave 7 (dfaee1897): base64url maximum input bytes.
+fn std_b64_max_in_bytes() -> int = 1024;

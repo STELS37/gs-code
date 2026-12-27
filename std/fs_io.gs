@@ -180,3 +180,6 @@ fn fs_flock_open(p:int, scr:int) -> int =
 effect(fstat)
 /// [fs io] fs flock. Params: (fd, op). Returns: int (negative/non-zero signals contract error).
 fn fs_flock(fd:int, op:int) -> int = k_fx_flock(fd, op);
+
+/// Restored Wave 7 (dfaee1897): close syscall number constant.
+fn std_sys_close() -> int = 3;

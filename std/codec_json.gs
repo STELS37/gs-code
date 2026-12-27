@@ -1412,3 +1412,8 @@ fn std_jint_status_ok() -> int = 1;
 fn std_json_pointer_max_tokens() -> int = 64;
 /// Restored Wave 6 (dfaee1897): JSON integer overflow status code.
 fn std_jint_status_overflow() -> int = 2;
+
+/// Restored Wave 7 (dfaee1897): JSON query found status code.
+fn std_jquery_status_found() -> int = 1;
+/// Restored Wave 7 (dfaee1897): JSON query maximum nesting depth.
+fn std_jquery_max_depth() -> int = 32;

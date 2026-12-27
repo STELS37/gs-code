@@ -200,3 +200,10 @@ fn std_fmt_hex_byte_len(raw_len:int) -> int =
 fn std_fmt_base_valid(base:int) -> int =
   base >= 2 && base <= 36 ? 1 : 0;
 // === end std/fmt.gs ===
+
+/// Restored Wave 7 (4e6e0510e): CLI maximum argv count.
+fn std_cli_max_argc() -> int = 128;
+/// Restored Wave 7 (4e6e0510e): CLI ok status code.
+fn std_cli_ok() -> int = 0;
+/// Restored Wave 7 (4e6e0510e): CLI unknown error code.
+fn std_cli_err_unknown() -> int = 1;

@@ -236,3 +236,6 @@ fn std_nfc_status_ok() -> int = 1;
 
 /// Restored Wave 6 (29d335895): UTF-8 malformed status code.
 fn std_utf8_status_malformed() -> int = 2;
+
+/// Restored Wave 7 (dfaee1897): Unicode NFC out-of-memory status code.
+fn std_nfc_status_oom() -> int = 3;

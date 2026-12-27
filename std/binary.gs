@@ -386,3 +386,6 @@ fn std_swar_all_json_ws(w:int) -> int =
           ((x2 + 9187201950435737471) | x2) &
           ((x3 + 9187201950435737471) | x3) in
   ((w | m) & -9187201950435737472) == 0 ? 1 : 0;
+
+/// Restored Wave 7 (dfaee1897): binary tag size in bytes.
+fn std_binary_tag_bytes() -> int = 16;

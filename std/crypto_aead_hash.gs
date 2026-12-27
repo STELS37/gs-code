@@ -1408,3 +1408,12 @@ fn std_totp_min_secret_len() -> int = 10;
 fn std_sha1_block_bytes() -> int = 64;
 /// Restored Wave 6 (29d335895): HKDF-SHA256 digest length in bytes.
 fn std_hkdf_sha256_hash_len() -> int = 32;
+
+/// Restored Wave 7 (dfaee1897): SHA-1 digest size in bytes.
+fn std_sha1_digest_bytes() -> int = 20;
+/// Restored Wave 7 (dfaee1897): HMAC-SHA1 digest size in bytes.
+fn std_hmac_sha1_digest_size() -> int = 20;
+/// Restored Wave 7 (dfaee1897): HMAC-SHA1 block size in bytes.
+fn std_hmac_sha1_block_size() -> int = 64;
+/// Restored Wave 7 (dfaee1897): minimum TOTP digit count.
+fn std_totp_min_digits() -> int = 6;

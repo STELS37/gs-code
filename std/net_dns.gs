@@ -742,3 +742,6 @@ fn dns_ptr_is_backward(cur_off: int, target_off: int) -> int =
 fn dns_jump_count_ok(jumps: int) -> int =
   (jumps >= 0 && jumps <= 16) ? 1 : 0;
 // === end std/dns_wire.gs ===
+
+/// Restored Wave 7 (dfaee1897): DNS capacity status code.
+fn std_dns_status_capacity() -> int = 3;

@@ -50,3 +50,6 @@ fn std_tz_width_bytes(tag:int) -> int =
 
 /// [tz] Restored public zero-arg const getter (Wave 4, from dfaee189).
 fn std_tz_meta_words() -> int = 64;
+
+/// Restored Wave 7 (dfaee1897): timezone error status code.
+fn std_tz_status_err() -> int = 4;

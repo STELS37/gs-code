@@ -30,3 +30,6 @@ fn csvs_validate_record(rec_len: int, max_rec_len: int, col_count: int, expected
 
 /// [csv codec] Restored public zero-arg const getter (Wave 2, from 4e6e0510).
 fn std_csv_err_overflow() -> int = 3;
+
+/// Restored Wave 7 (4e6e0510e): CSV unclosed quote error code.
+fn std_csv_err_unclosed_quote() -> int = 1;

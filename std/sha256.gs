@@ -229,3 +229,6 @@ fn std_sha256_digest_bytes_run(s:ints, msg_off:int, msg_len:int) -> ints =
   let s4 = std_sha256_finish_pad(s3, msg_off, msg_len) in
   let s5 = iterate(std_sha256_emit_word, 8, s4) in
   ints_set(ints_set(ints_set(s5, 192, 1), 193, 0), 194, 32);
+
+/// Restored Wave 7 (2907418e9): SHA-256 workspace word count.
+fn std_sha256_workspace_words() -> int = 96;

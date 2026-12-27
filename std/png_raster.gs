@@ -36,3 +36,10 @@ fn std_raster_rgba_bytes() -> int = 4;
 
 /// Restored Wave 6 (29d335895): PNG signature length in bytes.
 fn std_png_sig_bytes() -> int = 8;
+
+/// Restored Wave 7 (93a6d8904): PNG IHDR chunk length in bytes.
+fn std_png_ihdr_bytes() -> int = 13;
+/// Restored Wave 7 (29d335895): PNG decode ok status code.
+fn std_png_dec_status_ok() -> int = 1;
+/// Restored Wave 7 (dfaee1897): PNG decode bad signature status code.
+fn std_png_dec_status_bad_sig() -> int = 2;

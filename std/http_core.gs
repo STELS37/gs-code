@@ -932,3 +932,8 @@ fn std_ws_event_text() -> int = 1;
 fn std_http1_version_minor() -> int = 1;
 /// Restored Wave 6 (dfaee1897): Postgres wire malformed status code.
 fn std_pg_status_malformed() -> int = 2;
+
+/// Restored Wave 7 (0165db759): ASCII uppercase to lowercase helper.
+fn std_http_lower(c:int) -> int = (c >= 65 && c <= 90) ? (c + 32) : c;
+/// Restored Wave 7 (dfaee1897): HTTP server listen backlog.
+fn std_http_srv_backlog() -> int = 128;

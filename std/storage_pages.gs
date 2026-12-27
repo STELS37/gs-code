@@ -85,3 +85,8 @@ fn std_avl_node_words() -> int = 6;
 
 /// [ordered page] Restored public zero-arg const getter (Wave 4, from dfaee189).
 fn std_ordered_page_default_stride() -> int = 1;
+
+/// Restored Wave 7 (dfaee1897): storage ownership slot error code.
+fn std_owner_error_slot() -> int = 3;
+/// Restored Wave 7 (dfaee1897): row page header size in words.
+fn std_row_page_words() -> int = 4;
