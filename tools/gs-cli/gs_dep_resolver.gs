@@ -127,10 +127,10 @@ effect(mmap, read) fn dr_read_loop_step(acc:int, _i:int, cfg:int) -> int =
       let rem = cap - pos in
       let chunk = rem > 1048576 ? 1048576 : rem in
       let n = sys_read(fd, buf + pos, chunk) in
-      n <= 0 ? 1 : (
+      n <= 0 ? 1 : (n > chunk ? 1 : (
         let u = buf_set_u64(cfg, 16, pos + n) in
         0 + (u & 0)
-      )
+      ))
     )
   );
 
@@ -853,10 +853,10 @@ effect(mmap, read) fn dr_read_exact_step(acc:int, _i:int, cfg:int) -> int =
       let rem = want - pos in
       let chunk = rem > 1048576 ? 1048576 : rem in
       let n = sys_read(fd, buf + pos, chunk) in
-      n <= 0 ? -1 : (
+      n <= 0 ? -1 : (n > chunk ? -1 : (
         let u = buf_set_u64(cfg, 16, pos + n) in
         0 + (u & 0)
-      )
+      ))
     )
   );
 

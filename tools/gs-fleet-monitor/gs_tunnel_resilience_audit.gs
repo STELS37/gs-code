@@ -1151,9 +1151,9 @@ effect(mmap, fs_ro, openat, read, close) fn ug_read_prev_step(ug:int, _k:int, _u
     let rem = 1048576 - tot in
     rem <= 0 ? (let _w = buf_set_u64(ug, 368, 0 - 1) in ug + (_w & 0)) : (
       let nr = sys_read(fd, buf + tot, rem) in
-      nr <= 0 ? (let _w = buf_set_u64(ug, 368, 0 - 1) in ug + (_w & 0)) : (
+      nr <= 0 ? (let _w = buf_set_u64(ug, 368, 0 - 1) in ug + (_w & 0)) : (nr > rem ? (let _w = buf_set_u64(ug, 368, 0 - 1) in ug + (_w & 0)) : (
         let _w = buf_set_u64(ug, 360, tot + nr) in ug + (_w & 0)
-      )
+      ))
     )
   );
 
@@ -2060,7 +2060,7 @@ effect(mmap, fs_ro, read) fn ugd_read_step(st:int, _k:int, _u:int) -> int =
     rem <= 0 ? (st + (buf_set_u64(st, 32, 1) & 0)) : (
       let want = rem > 65536 ? 65536 : rem in
       let n = sys_read(fd, dst + off, want) in
-      n <= 0 ? (st + (buf_set_u64(st, 32, 1) & 0)) : (st + (buf_set_u64(st, 16, off + n) & 0))
+      n <= 0 ? (st + (buf_set_u64(st, 32, 1) & 0)) : (n > want ? (st + (buf_set_u64(st, 32, 1) & 0)) : (st + (buf_set_u64(st, 16, off + n) & 0)))
     )
   );
 

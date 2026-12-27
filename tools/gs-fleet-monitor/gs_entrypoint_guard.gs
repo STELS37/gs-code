@@ -509,7 +509,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_read_all_step(acc:int, i:int, rct
     let rem = cap - acc in
     rem <= 0 ? (buf_set_u64(rctx, 24, 1) & 0) + acc : (
       let n = sys_read(fd, buf + acc, rem) in
-      n <= 0 ? (buf_set_u64(rctx, 24, n < 0 ? 2 : 1) & 0) + acc : acc + n));
+      n <= 0 ? (buf_set_u64(rctx, 24, n < 0 ? 2 : 1) & 0) + acc : (n > rem ? (buf_set_u64(rctx, 24, 2) & 0) + acc : acc + n)));
 
 /// gs_entrypoint_guard: eg read all [effect(mmap, fs_ro, openat, read, close)] (path, buf, cap, rctx) -> int.
 effect(mmap, fs_ro, openat, read, close) fn eg_read_all(path:int, buf:int, cap:int, rctx:int) -> int =

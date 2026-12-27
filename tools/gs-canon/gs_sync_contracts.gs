@@ -220,6 +220,7 @@ fn sc_read_step(acc:int, i:int, b:int) -> int =
   let r = sys_read(fd, dst + acc, chunk) in
   r < 0 ? (0 - 1) :
   r == 0 ? (let _d = sc_set(b, 5256, 1) in acc + (_d & 0)) :
+  r > chunk ? (let _d = sc_set(b, 5256, 1) in acc + (_d & 0)) :
   acc + r;
 
 effect(mmap, fs_ro, read)

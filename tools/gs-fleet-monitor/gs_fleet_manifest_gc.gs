@@ -2800,7 +2800,7 @@ effect(mmap) fn fg_ugrd_obj_step(ans:int, i:int, cfg:int) -> int =
 effect(mmap, read) fn fg_ugrd_rd_step(off:int, i:int, cfg:int) -> int =
   buf_u64(cfg, 24) == 1 || off >= buf_u64(cfg, 16) - 1 ? off : (
     let r = sys_read(buf_u64(cfg, 0), buf_u64(cfg, 8) + off, buf_u64(cfg, 16) - 1 - off) in
-    r <= 0 ? (let _d = buf_set_u64(cfg, 24, 1) in off + (_d & 0)) : off + r
+    r <= 0 ? (let _d = buf_set_u64(cfg, 24, 1) in off + (_d & 0)) : (r > buf_u64(cfg, 16) - 1 - off ? (let _d = buf_set_u64(cfg, 24, 1) in off + (_d & 0)) : off + r)
   );
 
 /// Performs usage-guard operation (read all).

@@ -182,7 +182,7 @@ effect(read, fs_ro, mmap) fn si_rd_s(got:int, i:int, dst:int) -> int =
   let rem = 104 - got in
   rem <= 0 ? got : (
     let n = sys_read(0, dst + got, rem) in
-    n <= 0 ? got : got + n + (i & 0)
+    n <= 0 ? got : (n > rem ? got : got + n + (i & 0))
   );
 /// gs_multiarch_sym_ir: si read auto bpf [effect(read, fs_ro, mmap)] (dst) -> int = iterate(si_rd_s, 104, 0, dst);.
 effect(read, fs_ro, mmap) fn si_read_auto_bpf(dst:int) -> int = iterate(si_rd_s, 104, 0, dst);

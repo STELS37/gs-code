@@ -145,6 +145,7 @@ effect(mmap, fs_ro, read) fn w27_o32b_read_loop_step(acc:int, i:int, base:int) -
   let r = sys_read(fd, dst + acc, chunk) in
   r < 0 ? (0 - 1) :
   r == 0 ? (let u = w27_o32b_wr64(base, 32, 1) in acc + (u & 0)) :
+  r > chunk ? (let u = w27_o32b_wr64(base, 32, 1) in acc + (u & 0)) :
   acc + r;
 
 /// Perform gocbw16 read file all (effect: mmap, fs_ro, read).
@@ -499,6 +500,7 @@ effect(mmap, read) fn dc_pipe_read_step(acc:int, _i:int, db:int) -> int =
   let rfd = buf_u64(db, 96) in
   let r = sys_read(rfd, db + 65536 + acc, rem) in
   r <= 0 ? (let u = w27_o32b_wr64(db, 104, 1) in acc + (u & 0)) :
+  r > rem ? (let u = w27_o32b_wr64(db, 104, 1) in acc + (u & 0)) :
   acc + r;
 
 /// Spawn dep_resolver.elf [--all-deps] <query_path>, capture stdout via pipe2, and append deps into dep_pool.

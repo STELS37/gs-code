@@ -37,7 +37,7 @@ fn read_fd_step(acc:int, i:int, st:int) -> int =
   let rem = 524288 - acc in
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(sget(st, 2), st + 65536 + acc, chunk) in
-  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
+  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
 effect(openat, read, close, mmap)
 /// gs_impact: read file (st, path) -> int =.
@@ -423,7 +423,7 @@ effect(read) fn atlas_read_step(acc:int, i:int, st:int) -> int =
   let rem = 8388608 - acc in
   let chunk = rem > 65536 ? 65536 : rem in
   let n = sys_read(sget(st, 2), sget(st, 38) + acc, chunk) in
-  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n;
+  n <= 0 ? (let u = sset(st, 3, 1) in acc + (u & 0)) : (n > chunk ? (let u = sset(st, 3, 1) in acc + (u & 0)) : acc + n);
 
 effect(openat, read, close, mmap)
 /// gs_impact: read atlas file (st, path) -> int.
