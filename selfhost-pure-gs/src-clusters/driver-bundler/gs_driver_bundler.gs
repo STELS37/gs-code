@@ -128,9 +128,8 @@ fn gdb18_o_fbuf(m:int) -> int = m + 2097152;     // 4 MiB file buffer
 fn gdb18_fbuf_cap() -> int = 4194304;
 
 // ---- primitive LE/u64 helpers ----
-/// Reads a 32-bit little-endian integer from buffer b at offset off.
 /// Reads a 64-bit little-endian integer from buffer b at offset off.
-effect(mmap) fn gdb18_rd_u64_le(b:int, o:int) -> int = s1cd18_rd_u32_le(b, o) | (s1cd18_rd_u32_le(b, o + 4) << 32);
+effect(mmap) fn gdb18_rd_u64_le(b:int, o:int) -> int = bslice_get_u32_le(b, o) | (bslice_get_u32_le(b, o + 4) << 32);
 
 // ---- cstr/buf helpers ----
 /// Compares two NUL-terminated strings in memory for exact equality.
