@@ -543,7 +543,7 @@ effect(mmap) fn fe_path_w32(p:int) -> int = let _0 = fe_b4(p, 0, 47, 116, 109, 1
 
 /// gs_multiarch_frontend_lower: fe read file [effect(openat,read,close)] (path, buf, maxn) -> int =.
 effect(openat,read,close) fn fe_read_file(path:int, buf:int, maxn:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   (fd < 0) ? (0 - 1) : (let n = sys_read(fd, buf, maxn) in let _cl = sys_close(fd) in n + (_cl & 0));
 /// gs_multiarch_frontend_lower: fe print ok [effect(mmap,write)] (out) -> int =.
 effect(mmap,write) fn fe_print_ok(out:int) -> int =

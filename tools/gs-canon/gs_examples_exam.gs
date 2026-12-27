@@ -388,7 +388,7 @@ effect(read, mmap) fn rd_step(cur:int, i:int, ctx:int) -> int =
 
 /// gs_examples_exam: read file [effect(openat, read, close, mmap)] (path, dst, max_n, ctx) -> int =.
 effect(openat, read, close, mmap) fn read_file(path:int, dst:int, max_n:int, ctx:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let a = wr_u64_le(ctx, 0, fd) in
   let b = wr_u64_le(ctx, 8, dst) in
@@ -534,7 +534,7 @@ effect(openat, read, write, close, unlink, fork, dup2, execve, wait4, exit_group
   let pid = sys_fork() in
   pid < 0 ? (0 - 999999999) :
   pid == 0 ? (
-    let ifd = sys_openat(0 - 100, fin_p, 131072, 0) in
+    let ifd = sys_openat(0 - 100, fin_p, 655360, 0) in
     let ofd = sys_openat(0 - 100, fout_p, 131649, 384) in
     let d1 = ifd >= 0 ? sys_dup2(ifd, 0) : 0 in
     let d2 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in

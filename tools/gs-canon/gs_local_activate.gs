@@ -267,7 +267,7 @@ effect(readlink, mmap) fn readlink_pool(st:int, path:int) -> int =
 // file exists (regular file, O_NOFOLLOW)
 /// gs_local_activate: file exists nf [effect(openat, close)] (path) -> int =.
 effect(openat, close) fn file_exists_nf(path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
   let cl = sys_close(fd) in
   1 + (cl & 0);
@@ -283,7 +283,7 @@ effect(openat, read, close, mmap) fn sha_feed_loop_step(acc:int, i:int, st:int) 
   n + (u & 0);
 /// gs_local_activate: sha256 file pool [effect(openat, read, close, mmap)] (st, path) -> int =.
 effect(openat, read, close, mmap) fn sha256_file_pool(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
   let c0 = s256_init(st + 2048) in
   let s1 = sset(st + (c0 & 0), 11, fd) in
@@ -304,7 +304,7 @@ effect(openat, read, write, close, fsync, rename, fchmod, mmap) fn copy_loop_ste
   w != n ? (0 - 1) : n;
 /// gs_local_activate: copy file atomic [effect(openat, read, write, close, fsync, rename, fchmod, unlink, mmap, fork, execve, wait4, getpid)] (st, src, dst) -> int =.
 effect(openat, read, write, close, fsync, rename, fchmod, unlink, mmap, fork, execve, wait4, getpid) fn copy_file_atomic(st:int, src:int, dst:int) -> int =
-  let sfd = sys_openat(0 - 100, src, 131072, 0) in
+  let sfd = sys_openat(0 - 100, src, 655360, 0) in
   sfd < 0 ? (0 - 1) :
   let p = pool_begin(st) in
   let p = bp_put_cstr(p, dst) in
@@ -364,7 +364,7 @@ effect(mkdir, symlink, rename, unlink, mmap, fork, execve, wait4, getpid) fn ato
 // Read file into buffer (O_NOFOLLOW), returns bytes read or -1
 /// gs_local_activate: read file nf [effect(openat, read, close, mmap)] (path, buf, max_n) -> int =.
 effect(openat, read, close, mmap) fn read_file_nf(path:int, buf:int, max_n:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
   let n = sys_read(fd, buf, max_n) in
   let cl = sys_close(fd + (n & 0)) in

@@ -3,7 +3,7 @@
 
 /// [gs_verify_bin_common] load file (path_buf, out_buf, cap) -> int.
 fn load_file(path_buf:int, out_buf:int, cap:int) -> int =
-  let fd = sys_openat(-100, path_buf, 131072, 0) in
+  let fd = sys_openat(-100, path_buf, 655360, 0) in
   fd < 0 ? -1 :
   let n = sys_read(fd, out_buf, cap) in
   let _c = sys_close(fd) in

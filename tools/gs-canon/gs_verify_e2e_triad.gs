@@ -412,7 +412,7 @@ effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, ex
   let pid = sys_fork() in
   pid < 0 ? (let u = sys_unlink(fin_p) in (0 - 1) + (u & 0)) :
   pid == 0 ? (
-    let ifd = sys_openat(0 - 100, fin_p, 131072, 0) in
+    let ifd = sys_openat(0 - 100, fin_p, 655360, 0) in
     let ofd = sys_openat(0 - 100, fout_p, 131649, 384) in
     let d1 = ifd >= 0 ? sys_dup2(ifd, 0) : 0 in
     let d2 = ofd >= 0 ? sys_dup2(ofd, 1) : 0 in
@@ -422,7 +422,7 @@ effect(openat, dup2, fork, execve, wait4, read, write, close, unlink, getpid, ex
     sys_exit(127 + (ex & 0))
   ) : (
     let w = sys_wait4(pid, st + 74000, 0, 0) in
-    let rfd = sys_openat(0 - 100, fout_p + (w & 0), 131072, 0) in
+    let rfd = sys_openat(0 - 100, fout_p + (w & 0), 655360, 0) in
     let rn = rfd >= 0 ? read_all(rfd, st + 71000, 56, 0) : (0 - 1) in
     let c3 = rfd >= 0 ? sys_close(rfd + (rn & 0)) : 0 in
     let u1 = sys_unlink(fin_p + (c3 & 0)) in

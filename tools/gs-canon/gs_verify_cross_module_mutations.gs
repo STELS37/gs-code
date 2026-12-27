@@ -170,7 +170,7 @@ fn count_dom40(dom:int) -> int =
 
 /// [gs_verify_cross_module_mutations] scan ci no triad py (st, path) -> int [effect: openat, read, close, mmap].
 effect(openat, read, close, mmap) fn scan_ci_no_triad_py(st:int, path:int) -> int =
-  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 1 :
   let n = sys_read(fd, st + 16384, 65536) in
   let c = sys_close(fd) in
