@@ -846,18 +846,19 @@ effect(mmap) fn dg_s_bs_err(p:int) -> int =
   let _14 = buf_set_u64(p, 112, 8386662845389893475) in
   let _15 = buf_set_u64(p, 115, 738154332656594022) in
   123 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15) & 0);
-/// Write unsigned decimal value to dst+o using scratch buffer sc; return new offset.
-effect(mmap) fn dg_wr_dec_r(dst:int, o:int, v:int, sc:int) -> int =
-  v == 0 ? (let _w = buf_set_byte(dst, o, 48) in (o + 1) + (_w & 0)) : (
-    let k = dg_wr_dec_loop(sc, 0, v) in
-    dg_wr_dec_rev(dst, o, sc, k, 0)
-  );
-/// Accumulate decimal digits in reverse order into sc.
-effect(mmap) fn dg_wr_dec_loop(sc:int, k:int, v:int) -> int =
-  v == 0 ? k : (let _w = buf_set_byte(sc, k, 48 + (v % 10)) in dg_wr_dec_loop(sc, k + 1, v / 10) + (_w & 0));
-/// Copy reversed decimal digits from sc to dst+o.
-effect(mmap) fn dg_wr_dec_rev(dst:int, o:int, sc:int, k:int, i:int) -> int =
-  i >= k ? o : (let _w = buf_set_byte(dst, o, dg_cb(sc, k - 1 - i)) in dg_wr_dec_rev(dst, o + 1, sc, k, i + 1) + (_w & 0));
+/// Write decimal value 0..127 at dst+o; return new offset.
+effect(mmap) fn dg_wr_dec_127(dst:int, o:int, v:int) -> int =
+  v >= 100 ? (
+    let _w = buf_set_byte(dst, o, 49) + buf_set_byte(dst, o + 1, 48 + ((v / 10) % 10)) + buf_set_byte(dst, o + 2, 48 + (v % 10)) in
+    (o + 3) + (_w & 0)
+  ) : (
+  v >= 10 ? (
+    let _w = buf_set_byte(dst, o, 48 + (v / 10)) + buf_set_byte(dst, o + 1, 48 + (v % 10)) in
+    (o + 2) + (_w & 0)
+  ) : (
+    let _w = buf_set_byte(dst, o, 48 + v) in
+    (o + 1) + (_w & 0)
+  ));
 /// Pure 7-bit breach mask for server-health.sh thresholds (always exits 0 on valid metrics).
 fn eval_server_health(disk:int, inode:int, mem:int, swap:int, load:int, failed:int, unhl:int) -> int =
   (disk < 0 || inode < 0 || mem < 0 || swap < 0 || load < 0 || failed < 0 || unhl < 0) ? (0 - 1) : (
@@ -875,7 +876,7 @@ fn eval_backlog_status(total:int, errors:int, locks:int) -> int =
     (total > 0 && errors == 0 && locks == 0) ? 0 : 1
   );
 /// Handle --server-health-eval (always exits 0 on valid inputs to avoid alert feedback loops).
-effect(mmap, write) fn dg_do_sh_eval(argc:int, ob:int, st:int, sc:int) -> int =
+effect(mmap, write) fn dg_do_sh_eval(argc:int, ob:int, st:int) -> int =
   argc != 9 ? (let l = dg_s_sh_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
   let k0 = dg_parse_u64(cli_argv_ptr(2), st) in let a0 = buf_u64(st, 0) in
   let k1 = dg_parse_u64(cli_argv_ptr(3), st) in let a1 = buf_u64(st, 0) in
@@ -887,7 +888,7 @@ effect(mmap, write) fn dg_do_sh_eval(argc:int, ob:int, st:int, sc:int) -> int =
   let m = (k0 + k1 + k2 + k3 + k4 + k5 + k6) == 7 ? eval_server_health(a0, a1, a2, a3, a4, a5, a6) : (0 - 1) in
   m < 0 ? (let l = dg_s_sh_err(ob) in let _w = dg_emit_b(2, ob, l) in 64 + (_w & 0)) : (
   let o0 = dg_s_sh_hdr(ob) in
-  let o1 = dg_wr_dec_r(ob, o0, m, sc) in
+  let o1 = dg_wr_dec_127(ob, o0, m) in
   let _nl = buf_set_byte(ob, o1, 10) in
   let _w = dg_emit_b(1, ob, o1 + 1) in 0 + ((_nl + _w) & 0)));
 /// Handle --mirror-verify-eval <ru1_ssh> <ru1_diff> <ru2_ssh> <ru2_diff>.
@@ -945,7 +946,7 @@ effect(openat, fs_ro, read, write, close, mmap) fn dg_main() -> int =
          rc + (_w & 0)) :
       (dg_eq_p1_dispatch(a1) == 1 && argc == 3) ? dg_do_p1_dispatch(cli_argv_ptr(2), ob) :
       (dg_eq_hc_simple(a1) == 1) ? dg_do_hc_simple(argc, ob, mem + 1792) :
-      (dg_eq_sh_eval(a1) == 1) ? dg_do_sh_eval(argc, ob, mem + 1792, mem + 2048) :
+      (dg_eq_sh_eval(a1) == 1) ? dg_do_sh_eval(argc, ob, mem + 1792) :
       (dg_eq_mv_eval(a1) == 1) ? dg_do_mv_eval(argc, ob, mem + 1792) :
       (dg_eq_bs_eval(a1) == 1) ? dg_do_bs_eval(argc, ob, mem + 1792) :
       dg_emit_usage(mem)))));
