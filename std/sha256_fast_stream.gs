@@ -1,4 +1,6 @@
 import "std/binary.gs"
+import "std/sha256.gs"
+import "std/bits.gs"
 // std/sha256_fast_stream.gs
 // Reusable pure-GS zero-libc 8x register-unrolled streaming SHA-256 kernel over mmap buffers.
 // Uses buf_u64/buf_set_u64 with 4x message-schedule expansion and 8x round unrolling.
@@ -11,30 +13,8 @@ fn s256f_u32(x:int) -> int = x & 4294967295;
 effect(mmap) fn s256f_zero(b:int, n:int) -> int =
   std_bin_zero_u64(b, n);
 
-/// [sha256 fast stream] s256f k32 lo. Params: (i). Returns: int (negative/non-zero signals contract error).
-fn s256f_k32_lo(i:int) -> int =
-  i==0?1116352408:i==1?1899447441:i==2?3049323471:i==3?3921009573:
-  i==4?961987163:i==5?1508970993:i==6?2453635748:i==7?2870763221:
-  i==8?3624381080:i==9?310598401:i==10?607225278:i==11?1426881987:
-  i==12?1925078388:i==13?2162078206:i==14?2614888103:i==15?3248222580:
-  i==16?3835390401:i==17?4022224774:i==18?264347078:i==19?604807628:
-  i==20?770255983:i==21?1249150122:i==22?1555081692:i==23?1996064986:
-  i==24?2554220882:i==25?2821834349:i==26?2952996808:i==27?3210313671:
-  i==28?3336571891:i==29?3584528711:i==30?113926993:338241895;
-
-/// [sha256 fast stream] s256f k32 hi. Params: (i). Returns: int (negative/non-zero signals contract error).
-fn s256f_k32_hi(i:int) -> int =
-  i==32?666307205:i==33?773529912:i==34?1294757372:i==35?1396182291:
-  i==36?1695183700:i==37?1986661051:i==38?2177026350:i==39?2456956037:
-  i==40?2730485921:i==41?2820302411:i==42?3259730800:i==43?3345764771:
-  i==44?3516065817:i==45?3600352804:i==46?4094571909:i==47?275423344:
-  i==48?430227734:i==49?506948616:i==50?659060556:i==51?883997877:
-  i==52?958139571:i==53?1322822218:i==54?1537002063:i==55?1747873779:
-  i==56?1955562222:i==57?2024104815:i==58?2227730452:i==59?2361852424:
-  i==60?2428436474:i==61?2756734187:i==62?3204031479:3329325298;
-
 /// [sha256 fast stream] s256f k32. Params: (i). Returns: int (negative/non-zero signals contract error).
-fn s256f_k32(i:int) -> int = i < 32 ? s256f_k32_lo(i) : s256f_k32_hi(i);
+fn s256f_k32(i:int) -> int = i < 32 ? std_sha256_k_lo(i) : std_sha256_k_hi(i);
 
 effect(mmap) fn s256f_init_kbuf_s(kbuf:int, i:int, u:int) -> int =
   let vw = buf_set_u64(kbuf, i << 3, s256f_k32(i)) in kbuf + ((vw + u) & 0);

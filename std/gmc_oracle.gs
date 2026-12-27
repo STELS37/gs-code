@@ -1,4 +1,5 @@
 import "std/binary.gs"
+import "std/gmc_mcp.gs"
 // Consolidated domain module: std/gmc_oracle.gs
 // Members: std/gmc-oracle-parts/gmc_oracle_p01.gs, std/gmc-oracle-parts/gmc_oracle_p02.gs
 
@@ -21,22 +22,6 @@ fn gmo_o2(st:int, a:int, b:int) -> int = gmo_oc(gmo_oc(st, a), b);
 fn gmo_o3(st:int, a:int, b:int, c:int) -> int = gmo_oc(gmo_o2(st, a, b), c);
 /// [GMC oracle] gmo o4. Params: (st, a, b, c, d). Returns: int (negative/non-zero signals contract error).
 fn gmo_o4(st:int, a:int, b:int, c:int, d:int) -> int = gmo_o2(gmo_o2(st, a, b), c, d);
-/// [GMC oracle] gmo emit ok pfx. Params: (st). Returns: int (negative/non-zero signals contract error).
-fn gmo_emit_ok_pfx(st:int) -> int =
-let s0 = gmc_emit_res_pfx(st) in
-let s1 = gmc_o4(s0, 123, 34, 99, 111) in
-let s2 = gmc_o4(s1, 110, 116, 101, 110) in
-let s3 = gmc_o4(s2, 116, 34, 58, 91) in
-let s4 = gmc_o4(s3, 123, 34, 116, 121) in
-let s5 = gmc_o4(s4, 112, 101, 34, 58) in
-let s6 = gmc_o4(s5, 34, 116, 101, 120) in
-let s7 = gmc_o4(s6, 116, 34, 44, 34) in
-let s8 = gmc_o4(s7, 116, 101, 120, 116) in
-gmc_o3(s8, 34, 58, 34);
-/// [GMC oracle] gmo emit ok sfx. Params: (st). Returns: int (negative/non-zero signals contract error).
-fn gmo_emit_ok_sfx(st:int) -> int =
-let s1 = gmc_o4(st, 34, 125, 93, 125) in
-gmc_o2(s1, 125, 10);
 /// [GMC oracle] gmo emit open err. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_emit_open_err(st:int, path_ptr:int) -> int =
 let s1 = gmo_o4(st, 123, 34, 111, 107) in
@@ -646,11 +631,11 @@ let z3 = gmo_emit_spec_body_g3(z2) in
 z3;
 /// [GMC oracle] gmo handle spec mcp. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmo_handle_spec_mcp(st:int) -> int =
-let s0 = gmo_emit_ok_pfx(st) in
+let s0 = gmc_emit_tool_ok_pfx(st) in
 let s1 = gmc_set(s0, 34, 1) in
 let s2 = gmo_emit_spec_body(s1) in
 let s3 = gmc_set(s2, 34, 0) in
-gmo_emit_ok_sfx(s3);
+gmc_emit_tool_ok_sfx(s3);
 /// [GMC oracle] gmo handle spec cli. Params: (st). Returns: int (negative/non-zero signals contract error).
 fn gmo_handle_spec_cli(st:int) -> int =
 let s0 = gmc_set(st, 34, 0) in
@@ -784,16 +769,16 @@ gmc_set(s9, 28, 0);
 effect(openat, read, close, mmap)
 /// [GMC oracle] gmo handle context mcp. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_handle_context_mcp(st:int, path_ptr:int) -> int =
-let s0 = gmo_emit_ok_pfx(st) in
+let s0 = gmc_emit_tool_ok_pfx(st) in
 let s1 = gmo_scan_file(s0, path_ptr, 1, 0, 0) in
-gmo_emit_ok_sfx(s1);
+gmc_emit_tool_ok_sfx(s1);
 effect(openat, read, close, mmap)
 /// [GMC oracle] gmo handle hole mcp. Params: (st, path_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_handle_hole_mcp(st:int, path_ptr:int) -> int =
 let ql = gmc_clen(st + 147700) in
-let s0 = gmo_emit_ok_pfx(st) in
+let s0 = gmc_emit_tool_ok_pfx(st) in
 let s1 = gmo_scan_file(s0, path_ptr, 1, 1, ql) in
-gmo_emit_ok_sfx(s1);
+gmc_emit_tool_ok_sfx(s1);
 /// [GMC oracle] gmo copy cli q step. Params: (acc, i, st). Returns: int (negative/non-zero signals contract error).
 fn gmo_copy_cli_q_step(acc:int, i:int, st:int) -> int =
 acc < 0 ? acc :
@@ -1739,7 +1724,7 @@ fn gmo_emit_cap_esc_step(st:int, i:int, cap_len:int) -> int =
 i >= cap_len ? st : gmo_emit_cap_esc_byte(st, gmc_ub(st, 141024 + i));
 /// [GMC oracle] gmo emit laws json. Params: (st, is_mcp). Returns: int (negative/non-zero signals contract error).
 fn gmo_emit_laws_json(st:int, is_mcp:int) -> int =
-let s0 = is_mcp == 1 ? gmo_emit_ok_pfx(st) : st in
+let s0 = is_mcp == 1 ? gmc_emit_tool_ok_pfx(st) : st in
 let s1 = gmc_set(s0, 34, is_mcp) in
 let s2 = gmo_o4(s1, 123, 34, 111, 107) in
 let s3 = gmo_o2(s2, 34, 58) in
@@ -1762,7 +1747,7 @@ let clen = gmc_get(s17, 15) in
 let s18 = iterate(gmo_emit_cap_esc_step, clen > 4096 ? 4096 : clen, s17, clen) in
 let s19 = gmo_o2(s18, 34, 125) in
 let s20 = gmc_set(s19, 34, 0) in
-is_mcp == 1 ? gmo_emit_ok_sfx(s20) : gmc_oc(s20, 10);
+is_mcp == 1 ? gmc_emit_tool_ok_sfx(s20) : gmc_oc(s20, 10);
 effect(pipe2, fork, dup2, close, execve, exit_group, read, write, openat, wait4, kill, nanosleep, time, mmap)
 /// [GMC oracle] gmo handle verify laws mcp. Params: (st, path_ptr, has_sym, sym_ptr, has_args, args_ptr, has_mock, mock_ptr). Returns: int (negative/non-zero signals contract error).
 fn gmo_handle_verify_laws_mcp(st:int, path_ptr:int, has_sym:int, sym_ptr:int, has_args:int, args_ptr:int, has_mock:int, mock_ptr:int) -> int =
