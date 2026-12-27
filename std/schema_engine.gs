@@ -616,6 +616,7 @@ effect(mmap, fs_ro) fn se_read_all_step(acc:int, i:int, st:int) -> int =
   let chunk = (rem > 65536) ? 65536 : rem in
   let n = sys_read(fd, st + 4096 + acc, chunk) in
   (n <= 0) ? (let u = gs_set(st, 19, n < 0 ? 2 : 1) in acc + (u & 0)) :
+  (n > chunk) ? (let u = gs_set(st, 19, 2) in acc + (u & 0)) :
   acc + n;
 
 effect(openat, read, close, write, mmap, exit_group)

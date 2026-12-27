@@ -648,6 +648,7 @@ acc >= 96000 ? (let u = gmc_set(st, 33, 1) in acc + (u & 0)) :
 let fd = gmc_get(st, 32) in
 let n = sys_read(fd, st + 163840 + acc, 96000 - acc) in
 n <= 0 ? (let u = gmc_set(st, 33, 1) in acc + (u & 0)) :
+n > 96000 - acc ? (let u = gmc_set(st, 33, 1) in acc + (u & 0)) :
 acc + n;
 /// [GMC oracle] gmo is decl. Params: (st, off, llen). Returns: int (negative/non-zero signals contract error).
 fn gmo_is_decl(st:int, off:int, llen:int) -> int =

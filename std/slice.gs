@@ -834,6 +834,7 @@ fn bslice_read_all_step(acc:int, i:int, st:int) -> int =
   let chunk = rem > 8192 ? 8192 : rem in
   let n = sys_read(fd, dst + acc, chunk) in
   n <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
+  n > chunk ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
 
 effect(fs_rw)
@@ -1248,7 +1249,7 @@ fn bslice_hex_nib(c:int) -> int =
 effect(read) fn bslice_rd_all_step(off:int, k:int, fd:int, buf:int, cap:int) -> int =
   off >= cap ? off :
   let r = sys_read(fd, buf + off, cap - off) in
-  r <= 0 ? off : off + r;
+  r <= 0 ? off : (r > cap - off ? off : off + r);
 
 /// Classifies an openat return code: 2 for ELOOP (-40), 1 for other errors, 0 for success.
 fn bslice_check_open_rc(fd:int) -> int =
@@ -1339,6 +1340,7 @@ effect(fs_rw, fs_ro, mem) fn bslice_test_read_all_step(acc:int, i:int, st:int) -
   let n = sys_read(fd, dst + acc, chunk) in
   n == (0 - 4) ? acc :
   n <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
+  n > chunk ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
 
 /// Closes pw, reads n bytes from pr into dst+off, NUL-terminates, and closes pr.

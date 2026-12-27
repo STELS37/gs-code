@@ -112,6 +112,7 @@ acc >= 4096 ? (let u = gmc_set(st, 16, 1) in acc + (u & 0)) :
 let fd = gmc_get(st, 17) in
 let r = sys_read(fd, st + 141024 + acc, 4096 - acc) in
 r <= 0 ? (let u = gmc_set(st, 16, 1) in acc + (u & 0)) :
+r > 4096 - acc ? (let u = gmc_set(st, 16, 1) in acc + (u & 0)) :
 acc + r;
 /// GMC MCP protocol framing/dispatch: gmc watch step. params: (st:int, i:int, unused:int); returns `int` (pure/deterministic contract; check caller bounds).
 effect(wait4, kill, nanosleep, time, mmap)
@@ -783,6 +784,7 @@ done != 0 ? acc :
 acc >= 65500 ? (let u = gmc_set(st, 5, 1) in acc + (u & 0)) :
 let n = sys_read(0, st + 4096 + acc, 65500 - acc) in
 n <= 0 ? (let u = gmc_set(st, 5, 1) in acc + (u & 0)) :
+n > 65500 - acc ? (let u = gmc_set(st, 5, 1) in acc + (u & 0)) :
 acc + n;
 /// GMC MCP protocol framing/dispatch: gmc find nl step. params: (found:int, i:int, st:int); returns `int` (pure/deterministic contract; check caller bounds).
 fn gmc_find_nl_step(found:int, i:int, st:int) -> int =

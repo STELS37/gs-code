@@ -91,6 +91,7 @@ fn sloop_read_step(c:int, _it_i:int) -> int =
   let n = sys_read(fd, p + got, want - got) in
   (n < 0) ? sloop_wr64(sloop_wr64(c, 48, 1), 40, 1) :
   (n == 0) ? sloop_wr64(c, 40, 1) :
+  (n > want - got) ? sloop_wr64(sloop_wr64(c, 48, 1), 40, 1) :
   sloop_wr64(c, 24, got + n);
 
 // Read exactly `want` bytes from `fd` into `buf` using scratch context `c`.

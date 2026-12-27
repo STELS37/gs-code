@@ -504,6 +504,9 @@ fn k_ctx_read_step(acc:int, i:int, ctx:int) -> int =
   n <= 0 ?
     let _ef = k_put_u32_le(ctx, 20, 1) in
     acc + (_ef & 0) :
+  n > total - off ?
+    let _ef = k_put_u32_le(ctx, 20, 1) in
+    acc + (_ef & 0) :
   let _no = k_put_u32_le(ctx, 4, off + n) in
   (acc + n) + (_no & 0);
 
@@ -623,6 +626,7 @@ effect(fs_ro, mmap) fn k_read_all_8k_step(acc:int, i:int, st:int) -> int =
   let chunk = rem > 8192 ? 8192 : rem in
   let n = sys_read(fd, dst + acc, chunk) in
   n <= 0 ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
+  n > chunk ? (let u = k_put_u64_le(st, 0, 1) in acc + u * 0) :
   acc + n;
 
 /// Scans one byte of /proc/self/environ buffer for matching KEY= entry.

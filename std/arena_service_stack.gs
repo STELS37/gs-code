@@ -254,6 +254,9 @@ fn ass_read_exact_step(done:int, i:int, ctx:int) -> int =
   r <= 0 ?
     let _e = k_put_u32_le(ctx, 20, 1) in
     done + (_e & 0) :
+  r > target - done ?
+    let _e = k_put_u32_le(ctx, 20, 1) in
+    done + (_e & 0) :
   done + r;
 
 /// [arena service stack] ass read exact. Params: (fd, buf, target, ctx). Returns: int (negative/non-zero signals contract error).
