@@ -3,7 +3,7 @@ Commands (Zero-MD): boot | sync | roadmap | debt | summary | unused | find <q> |
 
 Live Codebase Snapshot:
   gs_files=694 | std/*.gs=90 | *-parts/=0 | foreign=0
-  symbols=37737 (documented=37736, doc_cov=99.9%) | debt_tags=0 | callers=124551 | dangling_refs=0 | unused=0
+  symbols=37712 (documented=37711, doc_cov=99.9%) | debt_tags=0 | callers=124371 | dangling_refs=0 | unused=0
   roadmap: DONE=31 IN_PROGRESS=3 REVIEW=0 BLOCKED=0 OPEN=3 | schema=v10
   NEXT_READY: GS-REV-P4 | std/net_tls.gs | gs-atlas check
 
