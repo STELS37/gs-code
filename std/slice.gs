@@ -818,3 +818,18 @@ fn bslice_elf64_ph_count_step(acc:int, i:int, b:int) -> int =
   let pi = ((acc >> 16) & 65535) + (pt == 3 ? 1 : 0) in
   let pd = ((acc >> 32) & 65535) + (pt == 2 ? 1 : 0) in
   pl + (pi << 16) + (pd << 32);
+
+effect(read, mmap)
+/// [slice] bslice read all step. Reads up to 8192 bytes per iteration from state [done, fd, dst, cap] into dst + acc until EOF or capacity; returns updated byte count.
+fn bslice_read_all_step(acc:int, i:int, st:int) -> int =
+  let done = bslice_get_u64_le(st, 0) in
+  done != 0 ? acc :
+  let fd = bslice_get_u64_le(st, 8) in
+  let dst = bslice_get_u64_le(st, 16) in
+  let cap = bslice_get_u64_le(st, 24) in
+  let rem = cap - acc in
+  rem <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
+  let chunk = rem > 8192 ? 8192 : rem in
+  let n = sys_read(fd, dst + acc, chunk) in
+  n <= 0 ? (let u = bslice_put_u64_le(st, 0, 1) in acc + u * 0) :
+  acc + n;

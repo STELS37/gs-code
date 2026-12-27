@@ -30,25 +30,10 @@ fn cior_emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 65536) in
   sys_write(fd, s, n);
 
-effect(fs_ro, mmap)
-/// Cior read all step (acc, i, st) -> int.
-fn cior_read_all_step(acc:int, i:int, st:int) -> int =
-  let done = cior_rd_u64(st, 0) in
-  done != 0 ? acc :
-  let fd = cior_rd_u64(st, 8) in
-  let dst = cior_rd_u64(st, 16) in
-  let cap = cior_rd_u64(st, 24) in
-  let rem = cap - acc in
-  rem <= 0 ? (let u = cior_wr_u64(st, 0, 1) in acc + u * 0) :
-  let chunk = rem > 8192 ? 8192 : rem in
-  let n = sys_read(fd, dst + acc, chunk) in
-  n <= 0 ? (let u = cior_wr_u64(st, 0, 1) in acc + u * 0) :
-  acc + n;
-
 /// Cior read all fd (fd, dst, cap, st) -> int.
 fn cior_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = cior_wr_u64(st, 0, 0) + cior_wr_u64(st, 8, fd) + cior_wr_u64(st, 16, dst) + cior_wr_u64(st, 24, cap) in
-  iterate(cior_read_all_step, 256 + u * 0, 0, st);
+  iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 effect(proc, fs_ro, mmap)
 /// Cior run ctx (ctx) -> int.

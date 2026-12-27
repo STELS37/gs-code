@@ -48,24 +48,10 @@ effect(fs_rw, mem) fn emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 4096) in
   sys_write(fd, s, n);
 
-/// Mis read all step (acc, i, st) -> int.
-fn mis_read_all_step(acc:int, i:int, st:int) -> int =
-  let done = mis_rd_u64(st, 0) in
-  done != 0 ? acc :
-  let fd = mis_rd_u64(st, 8) in
-  let dst = mis_rd_u64(st, 16) in
-  let cap = mis_rd_u64(st, 24) in
-  let rem = cap - acc in
-  rem <= 0 ? (let u = mis_wr_u64(st, 0, 1) in acc + u * 0) :
-  let chunk = rem > 8192 ? 8192 : rem in
-  let n = sys_read(fd, dst + acc, chunk) in
-  n <= 0 ? (let u = mis_wr_u64(st, 0, 1) in acc + u * 0) :
-  acc + n;
-
 /// Mis read all fd (fd, dst, cap, st) -> int.
 fn mis_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = mis_wr_u64(st, 0, 0) + mis_wr_u64(st, 8, fd) + mis_wr_u64(st, 16, dst) + mis_wr_u64(st, 24, cap) in
-  iterate(mis_read_all_step, 256 + u * 0, 0, st);
+  iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 effect(proc, mem, fs_ro, fs_rw) fn run_ctx(ctx:int) -> int =
   let st = mis_rd_u64(ctx, 8) in

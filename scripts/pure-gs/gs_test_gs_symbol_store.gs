@@ -83,24 +83,10 @@ fn ssst_emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 65536) in
   sys_write(fd, s, n);
 
-/// Ssst read all step (acc, i, st) -> int.
-fn ssst_read_all_step(acc:int, i:int, st:int) -> int =
-  let done = ssst_rd_u64(st, 0) in
-  done != 0 ? acc :
-  let fd = ssst_rd_u64(st, 8) in
-  let dst = ssst_rd_u64(st, 16) in
-  let cap = ssst_rd_u64(st, 24) in
-  let rem = cap - acc in
-  rem <= 0 ? (let u = ssst_wr_u64(st, 0, 1) in acc + u * 0) :
-  let chunk = rem > 8192 ? 8192 : rem in
-  let n = sys_read(fd, dst + acc, chunk) in
-  n <= 0 ? (let u = ssst_wr_u64(st, 0, 1) in acc + u * 0) :
-  acc + n;
-
 /// Ssst read all fd (fd, dst, cap, st) -> int.
 fn ssst_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = ssst_wr_u64(st, 0, 0) + ssst_wr_u64(st, 8, fd) + ssst_wr_u64(st, 16, dst) + ssst_wr_u64(st, 24, cap) in
-  iterate(ssst_read_all_step, 256 + u * 0, 0, st);
+  iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 /// W22 gs test gs symbol store 0ca9ec read file (path, dst, cap, st) -> int.
 fn w22_gs_test_gs_symbol_store_0ca9ec_read_file(path:int, dst:int, cap:int, st:int) -> int =

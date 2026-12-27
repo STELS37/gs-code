@@ -30,25 +30,10 @@ fn gsic_emit_cstr(fd:int, s:int) -> int =
   let n = bslice_cstr_len(s, 65536) in
   sys_write(fd, s, n);
 
-effect(fs_ro, mmap)
-/// Performs one read iteration into destination buffer dst until EOF or capacity.
-fn gsic_read_all_step(acc:int, i:int, st:int) -> int =
-  let done = gsic_rd_u64(st, 0) in
-  done != 0 ? acc :
-  let fd = gsic_rd_u64(st, 8) in
-  let dst = gsic_rd_u64(st, 16) in
-  let cap = gsic_rd_u64(st, 24) in
-  let rem = cap - acc in
-  rem <= 0 ? (let u = gsic_wr_u64(st, 0, 1) in acc + u * 0) :
-  let chunk = rem > 8192 ? 8192 : rem in
-  let n = sys_read(fd, dst + acc, chunk) in
-  n <= 0 ? (let u = gsic_wr_u64(st, 0, 1) in acc + u * 0) :
-  acc + n;
-
 /// Reads from fd into dst up to cap bytes and returns total bytes read.
 fn gsic_read_all_fd(fd:int, dst:int, cap:int, st:int) -> int =
   let u = gsic_wr_u64(st, 0, 0) + gsic_wr_u64(st, 8, fd) + gsic_wr_u64(st, 16, dst) + gsic_wr_u64(st, 24, cap) in
-  iterate(gsic_read_all_step, 256 + u * 0, 0, st);
+  iterate(bslice_read_all_step, 256 + u * 0, 0, st);
 
 effect(proc, fs_ro, mmap)
 /// Executes the configured shell command via vfork/execve and captures stdout and exit status.
