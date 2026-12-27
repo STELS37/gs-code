@@ -1065,8 +1065,8 @@ fn w22_gs_semantic_lower_619967_add_enum(b:int, off:int, len:int) -> int =
   let a = enum_addr(idx) in
   let r0 = bslice_put_u32_le(b, a, io) in
   let r1 = bslice_put_u32_le(b, a + 4, len) in
-  let r2 = bslice_put_u32_le(b, a + 8, 0) in
-  let r3 = bslice_put_u32_le(b, a + 12, 0) in
+  let r2 = buf_set_u64(b, a + 8, 0) in
+  let r3 = 0 in
   let r4 = bslice_put_u32_le(b, 16, idx + 1) in
   idx + (r0 + r1 + r2 + r3 + r4) * 0;
 

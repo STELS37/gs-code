@@ -75,12 +75,12 @@ effect(mmap) fn ud_mem_eq(p1:int, o1:int, p2:int, o2:int, n:int, ctx:int) -> int
 /// Checks whether a token slice represents boolean true.
 effect(mmap) fn ud_is_true_tok(p:int, o:int, n:int) -> int =
   (n == 3 && buf_byte(p, o) == 121 && buf_byte(p, o + 1) == 101 && buf_byte(p, o + 2) == 115) ? 1 :
-  ((n == 4 && buf_byte(p, o) == 116 && buf_byte(p, o + 1) == 114 && buf_byte(p, o + 2) == 117 && buf_byte(p, o + 3) == 101) ? 1 : 0);
+  ((n == 4 && (buf_u64(p, o) & 4294967295) == 1702195828) ? 1 : 0);
 
 /// Checks whether a token slice represents boolean false.
 effect(mmap) fn ud_is_false_tok(p:int, o:int, n:int) -> int =
   (n == 2 && buf_byte(p, o) == 110 && buf_byte(p, o + 1) == 111) ? 1 :
-  ((n == 5 && buf_byte(p, o) == 102 && buf_byte(p, o + 1) == 97 && buf_byte(p, o + 2) == 108 && buf_byte(p, o + 3) == 115 && buf_byte(p, o + 4) == 101) ? 1 : 0);
+  ((n == 5 && (buf_u64(p, o) & 1099511627775) == 435728179558) ? 1 : 0);
 
 // Match key name against canonical IDs 0..7
 // 0: ExecStartPre (12)
@@ -94,16 +94,16 @@ effect(mmap) fn ud_is_false_tok(p:int, o:int, n:int) -> int =
 /// Maps a recognized systemd unit key name to its numeric ID.
 effect(mmap) fn ud_key_id(p:int, o:int, n:int) -> int =
   (n == 12 && buf_u64(p,o)==8241996694563420229 &&
-   buf_byte(p, o + 8) == 116 && buf_byte(p, o + 9) == 80 && buf_byte(p, o + 10) == 114 && buf_byte(p, o + 11) == 101) ? 0 :
+   (buf_u64(p, o + 8) & 4294967295) == 1701990516) ? 0 :
   ((n == 9 && buf_u64(p,o)==8241996694563420229 &&
     buf_byte(p, o + 8) == 116) ? 1 :
   ((n == 13 && buf_u64(p,o)==6013540689842762320 &&
-    buf_byte(p, o + 8) == 121 && buf_byte(p, o + 9) == 115 && buf_byte(p, o + 10) == 116 && buf_byte(p, o + 11) == 101 &&
+    (buf_u64(p, o + 8) & 4294967295) == 1702130553 &&
     buf_byte(p, o + 12) == 109) ? 2 :
   ((n == 11 && buf_u64(p,o)==5220907155425555024 &&
     buf_byte(p, o + 8) == 111 && buf_byte(p, o + 9) == 109 && buf_byte(p, o + 10) == 101) ? 3 :
   ((n == 14 && buf_u64(p,o)==8388361500626085202 &&
-    buf_byte(p, o + 8) == 101 && buf_byte(p, o + 9) == 80 && buf_byte(p, o + 10) == 97 && buf_byte(p, o + 11) == 116 &&
+    (buf_u64(p, o + 8) & 4294967295) == 1952534629 &&
     buf_byte(p, o + 12) == 104 && buf_byte(p, o + 13) == 115) ? 4 :
   ((n == 11 && buf_u64(p,o)==5066354367707048268 &&
     buf_byte(p, o + 8) == 73 && buf_byte(p, o + 9) == 76 && buf_byte(p, o + 10) == 69) ? 5 :
@@ -549,7 +549,7 @@ effect(mmap) fn sm_at_swap_free(buf:int, o:int, n:int) -> int =
 effect(mmap) fn sm_at_mem_avail(buf:int, o:int, n:int) -> int =
   (o + 13 <= n &&
    buf_u64(buf, o) == 7811882189182559565 &&
-   buf_byte(buf,o+8)==97 && buf_byte(buf,o+9)==98 && buf_byte(buf,o+10)==108 && buf_byte(buf,o+11)==101 &&
+   (buf_u64(buf, o + 8) & 4294967295) == 1701601889 &&
    buf_byte(buf,o+12)==58) ? 1 : 0;
 
 /// Skips spaces/tabs starting at offset o up to n.

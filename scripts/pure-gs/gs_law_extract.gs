@@ -209,8 +209,8 @@ fn law_get_or_add(b:int, off:int, len:int) -> int =
   let w3 = bslice_put_u32_le(b, lb + 20, 0) in
   let w4 = bslice_put_u32_le(b, lb + 28, 0) in
   let w5 = bslice_put_u32_le(b, lb + 36, 0) in
-  let w6 = bslice_put_u32_le(b, lb + 44, 0) in
-  let w7 = bslice_put_u32_le(b, lb + 48, 0) in
+  let w6 = buf_set_u64(b, lb + 44, 0) in
+  let w7 = 0 in
   let w8 = bslice_put_u32_le(b, 256, cnt + 1 + (w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7) * 0) in
   cnt + w8 * 0;
 
@@ -966,10 +966,10 @@ fn sl_index_fn_step(acc:int, k:int, b:int) -> int =
       let w4 = bslice_put_u32_le(b, eb + 16, semi + 1) in
       let w5 = bslice_put_u32_le(b, eb + 20, p0s) in
       let w6 = bslice_put_u32_le(b, eb + 24, p0e - p0s) in
-      let w7 = bslice_put_u32_le(b, eb + 28, 0) in
-      let w8 = bslice_put_u32_le(b, eb + 32, 0) in
-      let w9 = bslice_put_u32_le(b, eb + 36, 0) in
-      let w10 = bslice_put_u32_le(b, eb + 40, 0) in
+      let w7 = buf_set_u64(b, eb + 28, 0) in
+      let w8 = 0 in
+      let w9 = buf_set_u64(b, eb + 36, 0) in
+      let w10 = 0 in
       let w11 = bslice_put_u32_le(b, eb + 44, 0) in
       let wc = bslice_put_u32_le(b, 3014664, fcnt + 1 + (w0+w1+w2+w3+w4+w5+w6+w7+w8+w9+w10+w11)*0) in
       (semi + 1) + wc * 0

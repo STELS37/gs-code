@@ -953,19 +953,19 @@ effect(mmap) fn b_is_fn_open(p:int, n:int) -> int =
 /// Check whether a trimmed source line is a node attribute annotation.
 effect(mmap) fn b_is_node_attr(p:int, n:int) -> int =
   n < 6 ? 0 :
-  (buf_byte(p, 0) == 110 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 101 && buf_byte(p, 4) == 40) ? 1 : 0;
+  ((buf_u64(p, 0) & 1099511627775) == 173499772782) ? 1 : 0;
 
 /// Check whether a trimmed source line opens a law declaration.
 effect(mmap) fn b_is_law_open(p:int, n:int) -> int =
-  (n >= 5 && buf_byte(p, 0) == 108 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 119 && buf_byte(p, 3) == 32) ? 1 :
-  (n >= 6 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 117 && buf_byte(p, 3) == 109 && buf_byte(p, 4) == 32) ? 1 :
-  (n >= 10 && buf_byte(p, 0) == 116 && buf_byte(p, 1) == 111 && buf_byte(p, 2) == 112 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 111 && buf_byte(p, 6) == 103 && buf_byte(p, 7) == 121 && buf_byte(p, 8) == 32) ? 1 :
-  (n >= 9 && buf_byte(p, 0) == 109 && buf_byte(p, 1) == 97 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 110 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 32) ? 1 : 0;
+  (n >= 5 && (buf_u64(p, 0) & 4294967295) == 544694636) ? 1 :
+  (n >= 6 && (buf_u64(p, 0) & 1099511627775) == 139275365989) ? 1 :
+  (n >= 10 && buf_u64(p, 0) == 8748083312707268468 && buf_u64(p, 1) == 2340015209653956719) ? 1 :
+  (n >= 9 && buf_u64(p, 0) == 2334393380863435117) ? 1 : 0;
 
 /// Check whether a trimmed source line is a contract specification line.
 effect(mmap) fn b_is_contract_line(p:int, n:int) -> int =
-  (n >= 8 && buf_byte(p, 0) == 101 && buf_byte(p, 1) == 110 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 101 && buf_byte(p, 6) == 115 && buf_byte(p, 7) == 32) ? 1 :
-  (n >= 9 && buf_byte(p, 0) == 114 && buf_byte(p, 1) == 101 && buf_byte(p, 2) == 113 && buf_byte(p, 3) == 117 && buf_byte(p, 4) == 105 && buf_byte(p, 5) == 114 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 32) ? 1 : 0;
+  (n >= 8 && buf_u64(p, 0) == 2338324173806595685) ? 1 :
+  (n >= 9 && buf_u64(p, 0) == 8315178084276987250 && buf_u64(p, 1) == 2338324173605400933) ? 1 : 0;
 
 /// Bundle emitter helper: line step.
 effect(mmap, write) fn s1cd_bbuf_flush(m:int, out_fd:int) -> int =

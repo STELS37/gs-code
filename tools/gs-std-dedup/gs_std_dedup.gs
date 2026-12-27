@@ -275,10 +275,10 @@ effect(mmap) fn eq_strict(p:int) -> int =
   (buf_u64(p, 0) == 8386662871394889005 && buf_byte(p,8)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --json.
 effect(mmap) fn eq_json(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==106 && buf_byte(p,3)==115 && buf_byte(p,4)==111 && buf_byte(p,5)==110 && buf_byte(p,6)==0) ? 1 : 0;
+  ((buf_u64(p, 0) & 72057594037927935) == 121424956763437) ? 1 : 0;
 /// Check whether a CLI argument equals --emit-index.
 effect(mmap) fn eq_emit_index(p:int) -> int =
-  (buf_u64(p, 0) == 7578841744090148141 && buf_byte(p,8)==110 && buf_byte(p,9)==100 && buf_byte(p,10)==101 && buf_byte(p,11)==120 && buf_byte(p,12)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 7578841744090148141 && (buf_u64(p, 8) & 1099511627775) == 2019910766) ? 1 : 0;
 /// Check whether a CLI argument equals --autofix.
 effect(mmap) fn eq_autofix(p:int) -> int =
   (buf_u64(p, 0) == 7594880367583112493 && buf_byte(p,8)==120 && buf_byte(p,9)==0) ? 1 : 0;
@@ -287,13 +287,13 @@ effect(mmap) fn eq_dry_run(p:int) -> int =
   (buf_u64(p, 0) == 8462876649416043821 && buf_byte(p,8)==110 && buf_byte(p,9)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --alpha-dups.
 effect(mmap) fn eq_alpha_dups(p:int) -> int =
-  (buf_u64(p, 0) == 3270009636511624493 && buf_byte(p,8)==100 && buf_byte(p,9)==117 && buf_byte(p,10)==112 && buf_byte(p,11)==115 && buf_byte(p,12)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 3270009636511624493 && (buf_u64(p, 8) & 1099511627775) == 1936749924) ? 1 : 0;
 /// Check whether a CLI argument equals --skip-const.
 effect(mmap) fn eq_skip_const(p:int) -> int =
-  (buf_u64(p, 0) == 7146491781783432493 && buf_byte(p,8)==111 && buf_byte(p,9)==110 && buf_byte(p,10)==115 && buf_byte(p,11)==116 && buf_byte(p,12)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 7146491781783432493 && (buf_u64(p, 8) & 1099511627775) == 1953721967) ? 1 : 0;
 /// Check whether a CLI argument equals --skip-trivial.
 effect(mmap) fn eq_skip_trivial(p:int) -> int =
-  (buf_u64(p, 0) == 8371470880428207405 && buf_byte(p,8)==114 && buf_byte(p,9)==105 && buf_byte(p,10)==118 && buf_byte(p,11)==105 && buf_byte(p,12)==97 && buf_byte(p,13)==108 && buf_byte(p,14)==0) ? 1 : 0;
+  (buf_u64(p, 0) == 8371470880428207405 && (buf_u64(p, 8) & 72057594037927935) == 119165636995442) ? 1 : 0;
 /// Check whether a CLI argument equals --quiet.
 effect(mmap) fn eq_quiet(p:int) -> int =
   (buf_u64(p, 0) == 32762600914758957) ? 1 : 0;
@@ -307,7 +307,7 @@ effect(mmap) fn eq_index(p:int) -> int =
 effect(mmap) fn eq_h(p:int) -> int = (buf_byte(p,0)==45 && buf_byte(p,1)==104 && buf_byte(p,2)==0) ? 1 : 0;
 /// Check whether a CLI argument equals --help.
 effect(mmap) fn eq_help(p:int) -> int =
-  (buf_byte(p,0)==45 && buf_byte(p,1)==45 && buf_byte(p,2)==104 && buf_byte(p,3)==101 && buf_byte(p,4)==108 && buf_byte(p,5)==112 && buf_byte(p,6)==0) ? 1 : 0;
+  ((buf_u64(p, 0) & 72057594037927935) == 123610860105005) ? 1 : 0;
 /// Populate one entry of the SHA-256 round constant table.
 effect(mmap) fn sha_init_k_step(st:int, i:int, a:int) -> int = bslice_put_u32_le(a, 8586240 + i * 4, std_sha256_k(i)) + (st & 0);
 

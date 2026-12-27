@@ -1554,7 +1554,7 @@ effect(mmap) fn mgsp_init_pool(b:int) -> int =
 
 /// Checks if a1 begins with "--mail-git-sync" (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn mgsp_is_prefix(b:int, o:int) -> int =
-  buf_u64(b, o) == 7434717759720467757 && buf_byte(b, o + 8) == 105 && buf_byte(b, o + 9) == 116 && buf_byte(b, o + 10) == 45 && buf_byte(b, o + 11) == 115 && buf_byte(b, o + 12) == 121 && buf_byte(b, o + 13) == 110 && buf_byte(b, o + 14) == 99 ? 1 : 0;
+  buf_u64(b, o) == 7434717759720467757 && (buf_u64(b, o + 8) & 72057594037927935) == 27987490596811881 ? 1 : 0;
 
 /// Checks path existence; treats -ELOOP (-40) from kernel-enforced O_NOFOLLOW as symlink-present.
 effect(openat, close) fn mgsp_path_exists(b:int, o:int) -> int =
@@ -1747,7 +1747,7 @@ effect(mmap) fn sgcp_init_pool(b:int) -> int =
 
 /// Checks if a1 begins with "--storage-gc-" (even with garbage suffix) to fail-closed rc=64.
 effect(mmap) fn sgcp_is_prefix(b:int, o:int) -> int =
-  buf_u64(b, o) == 7449361081668152621 && buf_byte(b, o + 8) == 101 && buf_byte(b, o + 9) == 45 && buf_byte(b, o + 10) == 103 && buf_byte(b, o + 11) == 99 && buf_byte(b, o + 12) == 45 ? 1 : 0;
+  buf_u64(b, o) == 7449361081668152621 && (buf_u64(b, o + 8) & 1099511627775) == 194941234533 ? 1 : 0;
 
 /// Runs read-only existence check across 12 paths for io-cache-tuner & myvpn-pending-staging.
 effect(mmap, openat, read, write, close) fn sgcp_run_preflight(b:int) -> int =
@@ -7276,7 +7276,7 @@ effect(mmap) fn hcp_init_all(b:int) -> int =
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7;
 
 /// mesh_heartbeat: hcp is prefix [effect(mmap)] (b) -> int.
-effect(mmap) fn hcp_is_prefix(b:int) -> int =buf_u64(b, 512) == 7146496222846004525 && buf_u64(b, 520) == 7310028485452915553 && buf_byte(b, 528) == 102 && buf_byte(b, 529) == 108 && buf_byte(b, 530) == 105 && buf_byte(b, 531) == 103 && buf_byte(b, 532) == 104 && buf_byte(b, 533) == 116 ? 1 : 0;
+effect(mmap) fn hcp_is_prefix(b:int) -> int =buf_u64(b, 512) == 7146496222846004525 && buf_u64(b, 520) == 7310028485452915553 && (buf_u64(b, 528) & 281474976710655) == 127991760383078 ? 1 : 0;
 
 /// mesh_heartbeat: hcp scan step [effect(mmap)] (b, i) -> int.
 effect(mmap) fn hcp_scan_step(b:int, i:int) -> int =
@@ -7568,7 +7568,7 @@ effect(mmap) fn mbp_init_all(b:int) -> int =
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + lp + lf + p0 + p1 + p2 + p3 + p4;
 
 /// Checks whether argv[1] starts with --mexc-browser-park-preflight.
-effect(mmap) fn mbp_is_prefix(b:int) -> int =buf_u64(b, 512) == 7074419958417796397 && buf_u64(b, 520) == 8083242686254378866 && buf_u64(b, 528) == 7378429390640345697 && buf_byte(b, 536) == 108 && buf_byte(b, 537) == 105 && buf_byte(b, 538) == 103 && buf_byte(b, 539) == 104 && buf_byte(b, 540) == 116 ? 1 : 0;
+effect(mmap) fn mbp_is_prefix(b:int) -> int =buf_u64(b, 512) == 7074419958417796397 && buf_u64(b, 520) == 8083242686254378866 && buf_u64(b, 528) == 7378429390640345697 && (buf_u64(b, 536) & 1099511627775) == 499967813996 ? 1 : 0;
 
 /// Single iterate step scanning browser_idle_park.py bytes for DEFAULT_CDP_URL.
 effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
@@ -7577,7 +7577,7 @@ effect(mmap) fn mbp_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (buf_u64(b, p) == 6869199260697904452 && buf_byte(b, p + 8) == 67 && buf_byte(b, p + 9) == 68 && buf_byte(b, p + 10) == 80 && buf_byte(b, p + 11) == 95 && buf_byte(b, p + 12) == 85 && buf_byte(b, p + 13) == 82 && buf_byte(b, p + 14) == 76) ?
+    (buf_u64(b, p) == 6869199260697904452 && (buf_u64(b, p + 8) & 72057594037927935) == 21482624854803523) ?
       buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);
@@ -7714,7 +7714,7 @@ effect(mmap) fn mxb_init_all(b:int) -> int =
   l0 + l1 + l2 + l3 + l4 + l5 + l6 + l7 + lp + lf + p0 + p1 + p2 + p3 + p4;
 
 /// Checks whether argv[1] starts with --mexc-bot-preflight.
-effect(mmap) fn mxb_is_prefix(b:int) -> int =buf_u64(b, 512) == 7074419958417796397 && buf_u64(b, 520) == 7811042145903408239 && buf_byte(b, 528) == 105 && buf_byte(b, 529) == 103 && buf_byte(b, 530) == 104 && buf_byte(b, 531) == 116 ? 1 : 0;
+effect(mmap) fn mxb_is_prefix(b:int) -> int =buf_u64(b, 512) == 7074419958417796397 && buf_u64(b, 520) == 7811042145903408239 && (buf_u64(b, 528) & 4294967295) == 1952999273 ? 1 : 0;
 
 /// Single iterate step scanning run_bot.sh bytes for MEXC_GLOBAL_LOCK_HELD.
 effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =
@@ -7723,7 +7723,7 @@ effect(mmap) fn mxb_scan_step(b:int, i:int) -> int =
   let lim = buf_u64(b, 3072) in
   let r = (found != 0 || i >= lim) ? 0 : (
     let p = off + i in
-    (buf_u64(b, p) == 5714020501703640397 && buf_u64(b, p + 8) == 5423265565719150914 && buf_byte(b, p + 16) == 95 && buf_byte(b, p + 17) == 72 && buf_byte(b, p + 18) == 69 && buf_byte(b, p + 19) == 76 && buf_byte(b, p + 20) == 68) ?
+    (buf_u64(b, p) == 5714020501703640397 && buf_u64(b, p + 8) == 5423265565719150914 && (buf_u64(b, p + 16) & 1099511627775) == 293337385055) ?
       buf_set_u64(b, 3040, 1) : 0
   ) in
   b + (r & 0);

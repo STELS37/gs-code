@@ -314,8 +314,8 @@ fn find_or_add_blk(b:int, kind:int, no:int, nl:int) -> int =
   let a = blk_addr(kind, cnt) in
   let w0 = bslice_put_u32_le(b, a, io) in
   let w1 = bslice_put_u32_le(b, a + 4, nl) in
-  let w2 = bslice_put_u32_le(b, a + 8, 0) in
-  let w3 = bslice_put_u32_le(b, a + 12, 0) in
+  let w2 = buf_set_u64(b, a + 8, 0) in
+  let w3 = 0 in
   let uc = bcount_set(b, kind, cnt + 1 + (w0 + w1 + w2 + w3) * 0) in
   cnt + uc * 0;
 

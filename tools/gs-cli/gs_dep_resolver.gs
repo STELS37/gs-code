@@ -414,10 +414,10 @@ effect(mmap) fn dr_dtab_has(scfg:int, sptr:int, slen:int) -> int =
 
 /// Check whether identifier is a compiler memory builtin shadowed by legacy atlas entries.
 effect(mmap) fn dr_is_builtin_id(p:int, n:int) -> int =
-  n == 7 && buf_byte(p, 0) == 98 && buf_byte(p, 1) == 117 && buf_byte(p, 2) == 102 && buf_byte(p, 3) == 95 && buf_byte(p, 4) == 117 && buf_byte(p, 5) == 54 && buf_byte(p, 6) == 52 ? 1 :
+  n == 7 && (buf_u64(p, 0) & 72057594037927935) == 14696576528577890 ? 1 :
   n == 8 && buf_u64(p, 0) == 7310601558543463778 ? 1 :
   n == 11 && buf_u64(p, 0) == 6878234077097784674 && buf_byte(p, 8) == 117 && buf_byte(p, 9) == 54 && buf_byte(p, 10) == 52 ? 1 :
-  n == 12 && buf_u64(p, 0) == 6878234077097784674 && buf_byte(p, 8) == 98 && buf_byte(p, 9) == 121 && buf_byte(p, 10) == 116 && buf_byte(p, 11) == 101 ? 1 :
+  n == 12 && buf_u64(p, 0) == 6878234077097784674 && (buf_u64(p, 8) & 4294967295) == 1702132066 ? 1 :
   0;
 
 /// Check whether byte c is ASCII whitespace.
