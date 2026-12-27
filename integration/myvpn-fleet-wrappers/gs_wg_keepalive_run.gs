@@ -1104,6 +1104,464 @@ effect(write, mmap) fn wpe_selftest() -> int =
   ok == 7 ? (let m = wkr_mmap_rw(64) in let _ = ws_st_pass(m) in let _w = wpe_say(1, m) in 0) :
             (let m = wkr_mmap_rw(64) in let _ = ws_st_fail(m) in let _w = wpe_say(2, m) in 1);
 
+// --- MYVPN-ARTIFACT-RETENTION READ-ONLY AUDIT (pure-GS, zero-libc, non-recursive) ---
+// Family codes: 0=other, 1=windows, 2=android-stable, 3=android-canary,
+// 4=android-arm64, 5=android-other, 6=dev-apk, 7=dev-dex, 8=temp-upload,
+// 9=temp-tv-link, 10=large-backup.
+
+effect(mmap) fn mvr_s_flag_audit(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 45) in let _2 = wkr_sb(p, 2, 109) in let _3 = wkr_sb(p, 3, 121) in let _4 = wkr_sb(p, 4, 118) in let _5 = wkr_sb(p, 5, 112) in let _6 = wkr_sb(p, 6, 110) in let _7 = wkr_sb(p, 7, 45) in let _8 = wkr_sb(p, 8, 114) in let _9 = wkr_sb(p, 9, 101) in let _10 = wkr_sb(p, 10, 116) in let _11 = wkr_sb(p, 11, 101) in let _12 = wkr_sb(p, 12, 110) in let _13 = wkr_sb(p, 13, 116) in let _14 = wkr_sb(p, 14, 105) in let _15 = wkr_sb(p, 15, 111) in let _16 = wkr_sb(p, 16, 110) in let _17 = wkr_sb(p, 17, 45) in let _18 = wkr_sb(p, 18, 100) in let _19 = wkr_sb(p, 19, 114) in let _20 = wkr_sb(p, 20, 121) in let _21 = wkr_sb(p, 21, 45) in let _22 = wkr_sb(p, 22, 114) in let _23 = wkr_sb(p, 23, 117) in let _24 = wkr_sb(p, 24, 110) in let _25 = wkr_sb(p, 25, 0) in 25;
+effect(mmap) fn mvr_s_flag_root(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 45) in let _2 = wkr_sb(p, 2, 114) in let _3 = wkr_sb(p, 3, 111) in let _4 = wkr_sb(p, 4, 111) in let _5 = wkr_sb(p, 5, 116) in let _6 = wkr_sb(p, 6, 0) in 6;
+effect(mmap) fn mvr_s_flag_st(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 45) in let _2 = wkr_sb(p, 2, 109) in let _3 = wkr_sb(p, 3, 121) in let _4 = wkr_sb(p, 4, 118) in let _5 = wkr_sb(p, 5, 112) in let _6 = wkr_sb(p, 6, 110) in let _7 = wkr_sb(p, 7, 45) in let _8 = wkr_sb(p, 8, 114) in let _9 = wkr_sb(p, 9, 101) in let _10 = wkr_sb(p, 10, 116) in let _11 = wkr_sb(p, 11, 101) in let _12 = wkr_sb(p, 12, 110) in let _13 = wkr_sb(p, 13, 116) in let _14 = wkr_sb(p, 14, 105) in let _15 = wkr_sb(p, 15, 111) in let _16 = wkr_sb(p, 16, 110) in let _17 = wkr_sb(p, 17, 45) in let _18 = wkr_sb(p, 18, 115) in let _19 = wkr_sb(p, 19, 101) in let _20 = wkr_sb(p, 20, 108) in let _21 = wkr_sb(p, 21, 102) in let _22 = wkr_sb(p, 22, 116) in let _23 = wkr_sb(p, 23, 101) in let _24 = wkr_sb(p, 24, 115) in let _25 = wkr_sb(p, 25, 116) in let _26 = wkr_sb(p, 26, 0) in 26;
+effect(mmap) fn mvr_s_def_root(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 47) in let _1 = wkr_sb(p, 1, 118) in let _2 = wkr_sb(p, 2, 97) in let _3 = wkr_sb(p, 3, 114) in let _4 = wkr_sb(p, 4, 47) in let _5 = wkr_sb(p, 5, 119) in let _6 = wkr_sb(p, 6, 119) in let _7 = wkr_sb(p, 7, 119) in let _8 = wkr_sb(p, 8, 47) in let _9 = wkr_sb(p, 9, 104) in let _10 = wkr_sb(p, 10, 116) in let _11 = wkr_sb(p, 11, 109) in let _12 = wkr_sb(p, 12, 108) in let _13 = wkr_sb(p, 13, 47) in let _14 = wkr_sb(p, 14, 118) in let _15 = wkr_sb(p, 15, 112) in let _16 = wkr_sb(p, 16, 110) in let _17 = wkr_sb(p, 17, 0) in 17;
+effect(mmap) fn mvr_s_dev_dir(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 100) in let _1 = wkr_sb(p, 1, 101) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 45) in let _4 = wkr_sb(p, 4, 97) in let _5 = wkr_sb(p, 5, 114) in let _6 = wkr_sb(p, 6, 116) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 102) in let _9 = wkr_sb(p, 9, 97) in let _10 = wkr_sb(p, 10, 99) in let _11 = wkr_sb(p, 11, 116) in let _12 = wkr_sb(p, 12, 115) in let _13 = wkr_sb(p, 13, 0) in 13;
+effect(mmap) fn mvr_s_win_pref(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 119) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 110) in let _9 = wkr_sb(p, 9, 100) in let _10 = wkr_sb(p, 10, 111) in let _11 = wkr_sb(p, 11, 119) in let _12 = wkr_sb(p, 12, 115) in let _13 = wkr_sb(p, 13, 45) in let _14 = wkr_sb(p, 14, 115) in let _15 = wkr_sb(p, 15, 101) in let _16 = wkr_sb(p, 16, 116) in let _17 = wkr_sb(p, 17, 117) in let _18 = wkr_sb(p, 18, 112) in let _19 = wkr_sb(p, 19, 45) in let _20 = wkr_sb(p, 20, 118) in let _21 = wkr_sb(p, 21, 0) in 21;
+effect(mmap) fn mvr_s_exe(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 101) in let _2 = wkr_sb(p, 2, 120) in let _3 = wkr_sb(p, 3, 101) in let _4 = wkr_sb(p, 4, 0) in 4;
+effect(mmap) fn mvr_s_apk(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 97) in let _2 = wkr_sb(p, 2, 112) in let _3 = wkr_sb(p, 3, 107) in let _4 = wkr_sb(p, 4, 0) in 4;
+effect(mmap) fn mvr_s_dex(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 100) in let _2 = wkr_sb(p, 2, 101) in let _3 = wkr_sb(p, 3, 120) in let _4 = wkr_sb(p, 4, 0) in 4;
+effect(mmap) fn mvr_s_tmp(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 116) in let _2 = wkr_sb(p, 2, 109) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 0) in 4;
+effect(mmap) fn mvr_s_myvpn_pref(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 0) in 6;
+effect(mmap) fn mvr_s_upload_pref(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 117) in let _2 = wkr_sb(p, 2, 112) in let _3 = wkr_sb(p, 3, 108) in let _4 = wkr_sb(p, 4, 111) in let _5 = wkr_sb(p, 5, 97) in let _6 = wkr_sb(p, 6, 100) in let _7 = wkr_sb(p, 7, 45) in let _8 = wkr_sb(p, 8, 0) in 8;
+effect(mmap) fn mvr_s_tv_pref(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 116) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 45) in let _4 = wkr_sb(p, 4, 108) in let _5 = wkr_sb(p, 5, 105) in let _6 = wkr_sb(p, 6, 110) in let _7 = wkr_sb(p, 7, 107) in let _8 = wkr_sb(p, 8, 45) in let _9 = wkr_sb(p, 9, 0) in 9;
+effect(mmap) fn mvr_s_tv_mid(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 109) in let _2 = wkr_sb(p, 2, 121) in let _3 = wkr_sb(p, 3, 118) in let _4 = wkr_sb(p, 4, 112) in let _5 = wkr_sb(p, 5, 110) in let _6 = wkr_sb(p, 6, 45) in let _7 = wkr_sb(p, 7, 116) in let _8 = wkr_sb(p, 8, 118) in let _9 = wkr_sb(p, 9, 0) in 9;
+effect(mmap) fn mvr_s_tv_latest(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 45) in let _1 = wkr_sb(p, 1, 108) in let _2 = wkr_sb(p, 2, 97) in let _3 = wkr_sb(p, 3, 116) in let _4 = wkr_sb(p, 4, 101) in let _5 = wkr_sb(p, 5, 115) in let _6 = wkr_sb(p, 6, 116) in let _7 = wkr_sb(p, 7, 0) in 7;
+effect(mmap) fn mvr_s_canary(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 99) in let _1 = wkr_sb(p, 1, 97) in let _2 = wkr_sb(p, 2, 110) in let _3 = wkr_sb(p, 3, 97) in let _4 = wkr_sb(p, 4, 114) in let _5 = wkr_sb(p, 5, 121) in let _6 = wkr_sb(p, 6, 0) in 6;
+effect(mmap) fn mvr_s_arm64(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 97) in let _1 = wkr_sb(p, 1, 114) in let _2 = wkr_sb(p, 2, 109) in let _3 = wkr_sb(p, 3, 54) in let _4 = wkr_sb(p, 4, 52) in let _5 = wkr_sb(p, 5, 0) in 5;
+effect(mmap) fn mvr_s_auto_upd(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 97) in let _1 = wkr_sb(p, 1, 117) in let _2 = wkr_sb(p, 2, 116) in let _3 = wkr_sb(p, 3, 111) in let _4 = wkr_sb(p, 4, 45) in let _5 = wkr_sb(p, 5, 117) in let _6 = wkr_sb(p, 6, 112) in let _7 = wkr_sb(p, 7, 100) in let _8 = wkr_sb(p, 8, 97) in let _9 = wkr_sb(p, 9, 116) in let _10 = wkr_sb(p, 10, 101) in let _11 = wkr_sb(p, 11, 0) in 11;
+effect(mmap) fn mvr_s_upd(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 117) in let _1 = wkr_sb(p, 1, 112) in let _2 = wkr_sb(p, 2, 100) in let _3 = wkr_sb(p, 3, 97) in let _4 = wkr_sb(p, 4, 116) in let _5 = wkr_sb(p, 5, 101) in let _6 = wkr_sb(p, 6, 0) in 6;
+effect(mmap) fn mvr_s_bak(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 98) in let _2 = wkr_sb(p, 2, 97) in let _3 = wkr_sb(p, 3, 107) in let _4 = wkr_sb(p, 4, 0) in 4;
+effect(mmap) fn mvr_s_fa0(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 77) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 86) in let _3 = wkr_sb(p, 3, 80) in let _4 = wkr_sb(p, 4, 78) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 87) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 110) in let _9 = wkr_sb(p, 9, 100) in let _10 = wkr_sb(p, 10, 111) in let _11 = wkr_sb(p, 11, 119) in let _12 = wkr_sb(p, 12, 115) in let _13 = wkr_sb(p, 13, 45) in let _14 = wkr_sb(p, 14, 83) in let _15 = wkr_sb(p, 15, 101) in let _16 = wkr_sb(p, 16, 116) in let _17 = wkr_sb(p, 17, 117) in let _18 = wkr_sb(p, 18, 112) in let _19 = wkr_sb(p, 19, 46) in let _20 = wkr_sb(p, 20, 101) in let _21 = wkr_sb(p, 21, 120) in let _22 = wkr_sb(p, 22, 101) in let _23 = wkr_sb(p, 23, 0) in 23;
+effect(mmap) fn mvr_s_fa1(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 119) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 110) in let _9 = wkr_sb(p, 9, 100) in let _10 = wkr_sb(p, 10, 111) in let _11 = wkr_sb(p, 11, 119) in let _12 = wkr_sb(p, 12, 115) in let _13 = wkr_sb(p, 13, 45) in let _14 = wkr_sb(p, 14, 115) in let _15 = wkr_sb(p, 15, 101) in let _16 = wkr_sb(p, 16, 116) in let _17 = wkr_sb(p, 17, 117) in let _18 = wkr_sb(p, 18, 112) in let _19 = wkr_sb(p, 19, 46) in let _20 = wkr_sb(p, 20, 101) in let _21 = wkr_sb(p, 21, 120) in let _22 = wkr_sb(p, 22, 101) in let _23 = wkr_sb(p, 23, 0) in 23;
+effect(mmap) fn mvr_s_fa2(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 77) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 86) in let _3 = wkr_sb(p, 3, 80) in let _4 = wkr_sb(p, 4, 78) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 87) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 110) in let _9 = wkr_sb(p, 9, 100) in let _10 = wkr_sb(p, 10, 111) in let _11 = wkr_sb(p, 11, 119) in let _12 = wkr_sb(p, 12, 115) in let _13 = wkr_sb(p, 13, 46) in let _14 = wkr_sb(p, 14, 101) in let _15 = wkr_sb(p, 15, 120) in let _16 = wkr_sb(p, 16, 101) in let _17 = wkr_sb(p, 17, 0) in 17;
+effect(mmap) fn mvr_s_fa3(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 46) in let _6 = wkr_sb(p, 6, 97) in let _7 = wkr_sb(p, 7, 112) in let _8 = wkr_sb(p, 8, 107) in let _9 = wkr_sb(p, 9, 0) in 9;
+effect(mmap) fn mvr_s_fa4(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 108) in let _7 = wkr_sb(p, 7, 97) in let _8 = wkr_sb(p, 8, 116) in let _9 = wkr_sb(p, 9, 101) in let _10 = wkr_sb(p, 10, 115) in let _11 = wkr_sb(p, 11, 116) in let _12 = wkr_sb(p, 12, 46) in let _13 = wkr_sb(p, 13, 97) in let _14 = wkr_sb(p, 14, 112) in let _15 = wkr_sb(p, 15, 107) in let _16 = wkr_sb(p, 16, 0) in 16;
+effect(mmap) fn mvr_s_fa5(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 97) in let _7 = wkr_sb(p, 7, 114) in let _8 = wkr_sb(p, 8, 109) in let _9 = wkr_sb(p, 9, 54) in let _10 = wkr_sb(p, 10, 52) in let _11 = wkr_sb(p, 11, 46) in let _12 = wkr_sb(p, 12, 97) in let _13 = wkr_sb(p, 13, 112) in let _14 = wkr_sb(p, 14, 107) in let _15 = wkr_sb(p, 15, 0) in 15;
+effect(mmap) fn mvr_s_fa6(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 116) in let _7 = wkr_sb(p, 7, 118) in let _8 = wkr_sb(p, 8, 46) in let _9 = wkr_sb(p, 9, 97) in let _10 = wkr_sb(p, 10, 112) in let _11 = wkr_sb(p, 11, 107) in let _12 = wkr_sb(p, 12, 0) in 12;
+effect(mmap) fn mvr_s_fa7(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 116) in let _7 = wkr_sb(p, 7, 118) in let _8 = wkr_sb(p, 8, 45) in let _9 = wkr_sb(p, 9, 108) in let _10 = wkr_sb(p, 10, 97) in let _11 = wkr_sb(p, 11, 116) in let _12 = wkr_sb(p, 12, 101) in let _13 = wkr_sb(p, 13, 115) in let _14 = wkr_sb(p, 14, 116) in let _15 = wkr_sb(p, 15, 46) in let _16 = wkr_sb(p, 16, 97) in let _17 = wkr_sb(p, 17, 112) in let _18 = wkr_sb(p, 18, 107) in let _19 = wkr_sb(p, 19, 0) in 19;
+effect(mmap) fn mvr_s_fa8(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 119) in let _1 = wkr_sb(p, 1, 105) in let _2 = wkr_sb(p, 2, 110) in let _3 = wkr_sb(p, 3, 100) in let _4 = wkr_sb(p, 4, 111) in let _5 = wkr_sb(p, 5, 119) in let _6 = wkr_sb(p, 6, 115) in let _7 = wkr_sb(p, 7, 45) in let _8 = wkr_sb(p, 8, 117) in let _9 = wkr_sb(p, 9, 112) in let _10 = wkr_sb(p, 10, 100) in let _11 = wkr_sb(p, 11, 97) in let _12 = wkr_sb(p, 12, 116) in let _13 = wkr_sb(p, 13, 101) in let _14 = wkr_sb(p, 14, 46) in let _15 = wkr_sb(p, 15, 106) in let _16 = wkr_sb(p, 16, 115) in let _17 = wkr_sb(p, 17, 111) in let _18 = wkr_sb(p, 18, 110) in let _19 = wkr_sb(p, 19, 0) in 19;
+effect(mmap) fn mvr_s_fa9(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 97) in let _1 = wkr_sb(p, 1, 110) in let _2 = wkr_sb(p, 2, 100) in let _3 = wkr_sb(p, 3, 114) in let _4 = wkr_sb(p, 4, 111) in let _5 = wkr_sb(p, 5, 105) in let _6 = wkr_sb(p, 6, 100) in let _7 = wkr_sb(p, 7, 45) in let _8 = wkr_sb(p, 8, 117) in let _9 = wkr_sb(p, 9, 112) in let _10 = wkr_sb(p, 10, 100) in let _11 = wkr_sb(p, 11, 97) in let _12 = wkr_sb(p, 12, 116) in let _13 = wkr_sb(p, 13, 101) in let _14 = wkr_sb(p, 14, 46) in let _15 = wkr_sb(p, 15, 106) in let _16 = wkr_sb(p, 16, 115) in let _17 = wkr_sb(p, 17, 111) in let _18 = wkr_sb(p, 18, 110) in let _19 = wkr_sb(p, 19, 0) in 19;
+effect(mmap) fn mvr_s_fa10(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 105) in let _1 = wkr_sb(p, 1, 110) in let _2 = wkr_sb(p, 2, 100) in let _3 = wkr_sb(p, 3, 101) in let _4 = wkr_sb(p, 4, 120) in let _5 = wkr_sb(p, 5, 46) in let _6 = wkr_sb(p, 6, 104) in let _7 = wkr_sb(p, 7, 116) in let _8 = wkr_sb(p, 8, 109) in let _9 = wkr_sb(p, 9, 108) in let _10 = wkr_sb(p, 10, 0) in 10;
+effect(mmap) fn mvr_s_st_pass(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 77) in let _1 = wkr_sb(p, 1, 86) in let _2 = wkr_sb(p, 2, 82) in let _3 = wkr_sb(p, 3, 95) in let _4 = wkr_sb(p, 4, 83) in let _5 = wkr_sb(p, 5, 69) in let _6 = wkr_sb(p, 6, 76) in let _7 = wkr_sb(p, 7, 70) in let _8 = wkr_sb(p, 8, 84) in let _9 = wkr_sb(p, 9, 69) in let _10 = wkr_sb(p, 10, 83) in let _11 = wkr_sb(p, 11, 84) in let _12 = wkr_sb(p, 12, 95) in let _13 = wkr_sb(p, 13, 80) in let _14 = wkr_sb(p, 14, 65) in let _15 = wkr_sb(p, 15, 83) in let _16 = wkr_sb(p, 16, 83) in let _17 = wkr_sb(p, 17, 32) in let _18 = wkr_sb(p, 18, 56) in let _19 = wkr_sb(p, 19, 47) in let _20 = wkr_sb(p, 20, 56) in let _21 = wkr_sb(p, 21, 10) in let _22 = wkr_sb(p, 22, 0) in 22;
+effect(mmap) fn mvr_s_st_fail(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 77) in let _1 = wkr_sb(p, 1, 86) in let _2 = wkr_sb(p, 2, 82) in let _3 = wkr_sb(p, 3, 95) in let _4 = wkr_sb(p, 4, 83) in let _5 = wkr_sb(p, 5, 69) in let _6 = wkr_sb(p, 6, 76) in let _7 = wkr_sb(p, 7, 70) in let _8 = wkr_sb(p, 8, 84) in let _9 = wkr_sb(p, 9, 69) in let _10 = wkr_sb(p, 10, 83) in let _11 = wkr_sb(p, 11, 84) in let _12 = wkr_sb(p, 12, 95) in let _13 = wkr_sb(p, 13, 70) in let _14 = wkr_sb(p, 14, 65) in let _15 = wkr_sb(p, 15, 73) in let _16 = wkr_sb(p, 16, 76) in let _17 = wkr_sb(p, 17, 10) in let _18 = wkr_sb(p, 18, 0) in 18;
+effect(mmap) fn mvr_s_err_root(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 123) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 111) in let _3 = wkr_sb(p, 3, 107) in let _4 = wkr_sb(p, 4, 34) in let _5 = wkr_sb(p, 5, 58) in let _6 = wkr_sb(p, 6, 102) in let _7 = wkr_sb(p, 7, 97) in let _8 = wkr_sb(p, 8, 108) in let _9 = wkr_sb(p, 9, 115) in let _10 = wkr_sb(p, 10, 101) in let _11 = wkr_sb(p, 11, 44) in let _12 = wkr_sb(p, 12, 34) in let _13 = wkr_sb(p, 13, 109) in let _14 = wkr_sb(p, 14, 111) in let _15 = wkr_sb(p, 15, 100) in let _16 = wkr_sb(p, 16, 101) in let _17 = wkr_sb(p, 17, 34) in let _18 = wkr_sb(p, 18, 58) in let _19 = wkr_sb(p, 19, 34) in let _20 = wkr_sb(p, 20, 114) in let _21 = wkr_sb(p, 21, 101) in let _22 = wkr_sb(p, 22, 97) in let _23 = wkr_sb(p, 23, 100) in let _24 = wkr_sb(p, 24, 95) in let _25 = wkr_sb(p, 25, 111) in let _26 = wkr_sb(p, 26, 110) in let _27 = wkr_sb(p, 27, 108) in let _28 = wkr_sb(p, 28, 121) in let _29 = wkr_sb(p, 29, 95) in let _30 = wkr_sb(p, 30, 97) in let _31 = wkr_sb(p, 31, 117) in let _32 = wkr_sb(p, 32, 100) in let _33 = wkr_sb(p, 33, 105) in let _34 = wkr_sb(p, 34, 116) in let _35 = wkr_sb(p, 35, 34) in let _36 = wkr_sb(p, 36, 44) in let _37 = wkr_sb(p, 37, 34) in let _38 = wkr_sb(p, 38, 101) in let _39 = wkr_sb(p, 39, 114) in let _40 = wkr_sb(p, 40, 114) in let _41 = wkr_sb(p, 41, 111) in let _42 = wkr_sb(p, 42, 114) in let _43 = wkr_sb(p, 43, 34) in let _44 = wkr_sb(p, 44, 58) in let _45 = wkr_sb(p, 45, 34) in let _46 = wkr_sb(p, 46, 99) in let _47 = wkr_sb(p, 47, 97) in let _48 = wkr_sb(p, 48, 110) in let _49 = wkr_sb(p, 49, 110) in let _50 = wkr_sb(p, 50, 111) in let _51 = wkr_sb(p, 51, 116) in let _52 = wkr_sb(p, 52, 95) in let _53 = wkr_sb(p, 53, 111) in let _54 = wkr_sb(p, 54, 112) in let _55 = wkr_sb(p, 55, 101) in let _56 = wkr_sb(p, 56, 110) in let _57 = wkr_sb(p, 57, 95) in let _58 = wkr_sb(p, 58, 114) in let _59 = wkr_sb(p, 59, 111) in let _60 = wkr_sb(p, 60, 111) in let _61 = wkr_sb(p, 61, 116) in let _62 = wkr_sb(p, 62, 34) in let _63 = wkr_sb(p, 63, 125) in let _64 = wkr_sb(p, 64, 10) in let _65 = wkr_sb(p, 65, 0) in 65;
+effect(mmap) fn mvr_s_j0(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 123) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 111) in let _3 = wkr_sb(p, 3, 107) in let _4 = wkr_sb(p, 4, 34) in let _5 = wkr_sb(p, 5, 58) in let _6 = wkr_sb(p, 6, 116) in let _7 = wkr_sb(p, 7, 114) in let _8 = wkr_sb(p, 8, 117) in let _9 = wkr_sb(p, 9, 101) in let _10 = wkr_sb(p, 10, 44) in let _11 = wkr_sb(p, 11, 34) in let _12 = wkr_sb(p, 12, 109) in let _13 = wkr_sb(p, 13, 111) in let _14 = wkr_sb(p, 14, 100) in let _15 = wkr_sb(p, 15, 101) in let _16 = wkr_sb(p, 16, 34) in let _17 = wkr_sb(p, 17, 58) in let _18 = wkr_sb(p, 18, 34) in let _19 = wkr_sb(p, 19, 114) in let _20 = wkr_sb(p, 20, 101) in let _21 = wkr_sb(p, 21, 97) in let _22 = wkr_sb(p, 22, 100) in let _23 = wkr_sb(p, 23, 95) in let _24 = wkr_sb(p, 24, 111) in let _25 = wkr_sb(p, 25, 110) in let _26 = wkr_sb(p, 26, 108) in let _27 = wkr_sb(p, 27, 121) in let _28 = wkr_sb(p, 28, 95) in let _29 = wkr_sb(p, 29, 97) in let _30 = wkr_sb(p, 30, 117) in let _31 = wkr_sb(p, 31, 100) in let _32 = wkr_sb(p, 32, 105) in let _33 = wkr_sb(p, 33, 116) in let _34 = wkr_sb(p, 34, 34) in let _35 = wkr_sb(p, 35, 44) in let _36 = wkr_sb(p, 36, 34) in let _37 = wkr_sb(p, 37, 114) in let _38 = wkr_sb(p, 38, 111) in let _39 = wkr_sb(p, 39, 111) in let _40 = wkr_sb(p, 40, 116) in let _41 = wkr_sb(p, 41, 34) in let _42 = wkr_sb(p, 42, 58) in let _43 = wkr_sb(p, 43, 34) in let _44 = wkr_sb(p, 44, 0) in 44;
+effect(mmap) fn mvr_s_j1(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 34) in let _1 = wkr_sb(p, 1, 44) in let _2 = wkr_sb(p, 2, 34) in let _3 = wkr_sb(p, 3, 114) in let _4 = wkr_sb(p, 4, 101) in let _5 = wkr_sb(p, 5, 99) in let _6 = wkr_sb(p, 6, 111) in let _7 = wkr_sb(p, 7, 103) in let _8 = wkr_sb(p, 8, 110) in let _9 = wkr_sb(p, 9, 105) in let _10 = wkr_sb(p, 10, 122) in let _11 = wkr_sb(p, 11, 101) in let _12 = wkr_sb(p, 12, 100) in let _13 = wkr_sb(p, 13, 95) in let _14 = wkr_sb(p, 14, 99) in let _15 = wkr_sb(p, 15, 111) in let _16 = wkr_sb(p, 16, 117) in let _17 = wkr_sb(p, 17, 110) in let _18 = wkr_sb(p, 18, 116) in let _19 = wkr_sb(p, 19, 34) in let _20 = wkr_sb(p, 20, 58) in let _21 = wkr_sb(p, 21, 0) in 21;
+effect(mmap) fn mvr_s_j2(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 119) in let _3 = wkr_sb(p, 3, 105) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 100) in let _6 = wkr_sb(p, 6, 111) in let _7 = wkr_sb(p, 7, 119) in let _8 = wkr_sb(p, 8, 115) in let _9 = wkr_sb(p, 9, 95) in let _10 = wkr_sb(p, 10, 99) in let _11 = wkr_sb(p, 11, 111) in let _12 = wkr_sb(p, 12, 117) in let _13 = wkr_sb(p, 13, 110) in let _14 = wkr_sb(p, 14, 116) in let _15 = wkr_sb(p, 15, 34) in let _16 = wkr_sb(p, 16, 58) in let _17 = wkr_sb(p, 17, 0) in 17;
+effect(mmap) fn mvr_s_j3(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 97) in let _3 = wkr_sb(p, 3, 110) in let _4 = wkr_sb(p, 4, 100) in let _5 = wkr_sb(p, 5, 114) in let _6 = wkr_sb(p, 6, 111) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 100) in let _9 = wkr_sb(p, 9, 95) in let _10 = wkr_sb(p, 10, 115) in let _11 = wkr_sb(p, 11, 116) in let _12 = wkr_sb(p, 12, 97) in let _13 = wkr_sb(p, 13, 98) in let _14 = wkr_sb(p, 14, 108) in let _15 = wkr_sb(p, 15, 101) in let _16 = wkr_sb(p, 16, 95) in let _17 = wkr_sb(p, 17, 99) in let _18 = wkr_sb(p, 18, 111) in let _19 = wkr_sb(p, 19, 117) in let _20 = wkr_sb(p, 20, 110) in let _21 = wkr_sb(p, 21, 116) in let _22 = wkr_sb(p, 22, 34) in let _23 = wkr_sb(p, 23, 58) in let _24 = wkr_sb(p, 24, 0) in 24;
+effect(mmap) fn mvr_s_j4(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 97) in let _3 = wkr_sb(p, 3, 110) in let _4 = wkr_sb(p, 4, 100) in let _5 = wkr_sb(p, 5, 114) in let _6 = wkr_sb(p, 6, 111) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 100) in let _9 = wkr_sb(p, 9, 95) in let _10 = wkr_sb(p, 10, 99) in let _11 = wkr_sb(p, 11, 97) in let _12 = wkr_sb(p, 12, 110) in let _13 = wkr_sb(p, 13, 97) in let _14 = wkr_sb(p, 14, 114) in let _15 = wkr_sb(p, 15, 121) in let _16 = wkr_sb(p, 16, 95) in let _17 = wkr_sb(p, 17, 99) in let _18 = wkr_sb(p, 18, 111) in let _19 = wkr_sb(p, 19, 117) in let _20 = wkr_sb(p, 20, 110) in let _21 = wkr_sb(p, 21, 116) in let _22 = wkr_sb(p, 22, 34) in let _23 = wkr_sb(p, 23, 58) in let _24 = wkr_sb(p, 24, 0) in 24;
+effect(mmap) fn mvr_s_j5(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 97) in let _3 = wkr_sb(p, 3, 110) in let _4 = wkr_sb(p, 4, 100) in let _5 = wkr_sb(p, 5, 114) in let _6 = wkr_sb(p, 6, 111) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 100) in let _9 = wkr_sb(p, 9, 95) in let _10 = wkr_sb(p, 10, 97) in let _11 = wkr_sb(p, 11, 114) in let _12 = wkr_sb(p, 12, 109) in let _13 = wkr_sb(p, 13, 54) in let _14 = wkr_sb(p, 14, 52) in let _15 = wkr_sb(p, 15, 95) in let _16 = wkr_sb(p, 16, 99) in let _17 = wkr_sb(p, 17, 111) in let _18 = wkr_sb(p, 18, 117) in let _19 = wkr_sb(p, 19, 110) in let _20 = wkr_sb(p, 20, 116) in let _21 = wkr_sb(p, 21, 34) in let _22 = wkr_sb(p, 22, 58) in let _23 = wkr_sb(p, 23, 0) in 23;
+effect(mmap) fn mvr_s_j6(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 97) in let _3 = wkr_sb(p, 3, 110) in let _4 = wkr_sb(p, 4, 100) in let _5 = wkr_sb(p, 5, 114) in let _6 = wkr_sb(p, 6, 111) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 100) in let _9 = wkr_sb(p, 9, 95) in let _10 = wkr_sb(p, 10, 111) in let _11 = wkr_sb(p, 11, 116) in let _12 = wkr_sb(p, 12, 104) in let _13 = wkr_sb(p, 13, 101) in let _14 = wkr_sb(p, 14, 114) in let _15 = wkr_sb(p, 15, 95) in let _16 = wkr_sb(p, 16, 99) in let _17 = wkr_sb(p, 17, 111) in let _18 = wkr_sb(p, 18, 117) in let _19 = wkr_sb(p, 19, 110) in let _20 = wkr_sb(p, 20, 116) in let _21 = wkr_sb(p, 21, 34) in let _22 = wkr_sb(p, 22, 58) in let _23 = wkr_sb(p, 23, 0) in 23;
+effect(mmap) fn mvr_s_j7(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 100) in let _3 = wkr_sb(p, 3, 101) in let _4 = wkr_sb(p, 4, 118) in let _5 = wkr_sb(p, 5, 95) in let _6 = wkr_sb(p, 6, 97) in let _7 = wkr_sb(p, 7, 112) in let _8 = wkr_sb(p, 8, 107) in let _9 = wkr_sb(p, 9, 95) in let _10 = wkr_sb(p, 10, 99) in let _11 = wkr_sb(p, 11, 111) in let _12 = wkr_sb(p, 12, 117) in let _13 = wkr_sb(p, 13, 110) in let _14 = wkr_sb(p, 14, 116) in let _15 = wkr_sb(p, 15, 34) in let _16 = wkr_sb(p, 16, 58) in let _17 = wkr_sb(p, 17, 0) in 17;
+effect(mmap) fn mvr_s_j8(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 100) in let _3 = wkr_sb(p, 3, 101) in let _4 = wkr_sb(p, 4, 118) in let _5 = wkr_sb(p, 5, 95) in let _6 = wkr_sb(p, 6, 100) in let _7 = wkr_sb(p, 7, 101) in let _8 = wkr_sb(p, 8, 120) in let _9 = wkr_sb(p, 9, 95) in let _10 = wkr_sb(p, 10, 99) in let _11 = wkr_sb(p, 11, 111) in let _12 = wkr_sb(p, 12, 117) in let _13 = wkr_sb(p, 13, 110) in let _14 = wkr_sb(p, 14, 116) in let _15 = wkr_sb(p, 15, 34) in let _16 = wkr_sb(p, 16, 58) in let _17 = wkr_sb(p, 17, 0) in 17;
+effect(mmap) fn mvr_s_j9(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 116) in let _3 = wkr_sb(p, 3, 101) in let _4 = wkr_sb(p, 4, 109) in let _5 = wkr_sb(p, 5, 112) in let _6 = wkr_sb(p, 6, 95) in let _7 = wkr_sb(p, 7, 117) in let _8 = wkr_sb(p, 8, 112) in let _9 = wkr_sb(p, 9, 108) in let _10 = wkr_sb(p, 10, 111) in let _11 = wkr_sb(p, 11, 97) in let _12 = wkr_sb(p, 12, 100) in let _13 = wkr_sb(p, 13, 95) in let _14 = wkr_sb(p, 14, 99) in let _15 = wkr_sb(p, 15, 111) in let _16 = wkr_sb(p, 16, 117) in let _17 = wkr_sb(p, 17, 110) in let _18 = wkr_sb(p, 18, 116) in let _19 = wkr_sb(p, 19, 34) in let _20 = wkr_sb(p, 20, 58) in let _21 = wkr_sb(p, 21, 0) in 21;
+effect(mmap) fn mvr_s_j10(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 116) in let _3 = wkr_sb(p, 3, 101) in let _4 = wkr_sb(p, 4, 109) in let _5 = wkr_sb(p, 5, 112) in let _6 = wkr_sb(p, 6, 95) in let _7 = wkr_sb(p, 7, 116) in let _8 = wkr_sb(p, 8, 118) in let _9 = wkr_sb(p, 9, 95) in let _10 = wkr_sb(p, 10, 108) in let _11 = wkr_sb(p, 11, 105) in let _12 = wkr_sb(p, 12, 110) in let _13 = wkr_sb(p, 13, 107) in let _14 = wkr_sb(p, 14, 95) in let _15 = wkr_sb(p, 15, 99) in let _16 = wkr_sb(p, 16, 111) in let _17 = wkr_sb(p, 17, 117) in let _18 = wkr_sb(p, 18, 110) in let _19 = wkr_sb(p, 19, 116) in let _20 = wkr_sb(p, 20, 34) in let _21 = wkr_sb(p, 21, 58) in let _22 = wkr_sb(p, 22, 0) in 22;
+effect(mmap) fn mvr_s_j11(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 108) in let _3 = wkr_sb(p, 3, 97) in let _4 = wkr_sb(p, 4, 114) in let _5 = wkr_sb(p, 5, 103) in let _6 = wkr_sb(p, 6, 101) in let _7 = wkr_sb(p, 7, 95) in let _8 = wkr_sb(p, 8, 98) in let _9 = wkr_sb(p, 9, 97) in let _10 = wkr_sb(p, 10, 99) in let _11 = wkr_sb(p, 11, 107) in let _12 = wkr_sb(p, 12, 117) in let _13 = wkr_sb(p, 13, 112) in let _14 = wkr_sb(p, 14, 95) in let _15 = wkr_sb(p, 15, 99) in let _16 = wkr_sb(p, 16, 111) in let _17 = wkr_sb(p, 17, 117) in let _18 = wkr_sb(p, 18, 110) in let _19 = wkr_sb(p, 19, 116) in let _20 = wkr_sb(p, 20, 34) in let _21 = wkr_sb(p, 21, 58) in let _22 = wkr_sb(p, 22, 0) in 22;
+effect(mmap) fn mvr_s_j12(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 116) in let _3 = wkr_sb(p, 3, 111) in let _4 = wkr_sb(p, 4, 116) in let _5 = wkr_sb(p, 5, 97) in let _6 = wkr_sb(p, 6, 108) in let _7 = wkr_sb(p, 7, 95) in let _8 = wkr_sb(p, 8, 114) in let _9 = wkr_sb(p, 9, 101) in let _10 = wkr_sb(p, 10, 99) in let _11 = wkr_sb(p, 11, 111) in let _12 = wkr_sb(p, 12, 103) in let _13 = wkr_sb(p, 13, 110) in let _14 = wkr_sb(p, 14, 105) in let _15 = wkr_sb(p, 15, 122) in let _16 = wkr_sb(p, 16, 101) in let _17 = wkr_sb(p, 17, 100) in let _18 = wkr_sb(p, 18, 95) in let _19 = wkr_sb(p, 19, 98) in let _20 = wkr_sb(p, 20, 121) in let _21 = wkr_sb(p, 21, 116) in let _22 = wkr_sb(p, 22, 101) in let _23 = wkr_sb(p, 23, 115) in let _24 = wkr_sb(p, 24, 34) in let _25 = wkr_sb(p, 25, 58) in let _26 = wkr_sb(p, 26, 0) in 26;
+effect(mmap) fn mvr_s_j13(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 111) in let _3 = wkr_sb(p, 3, 116) in let _4 = wkr_sb(p, 4, 104) in let _5 = wkr_sb(p, 5, 101) in let _6 = wkr_sb(p, 6, 114) in let _7 = wkr_sb(p, 7, 95) in let _8 = wkr_sb(p, 8, 102) in let _9 = wkr_sb(p, 9, 105) in let _10 = wkr_sb(p, 10, 108) in let _11 = wkr_sb(p, 11, 101) in let _12 = wkr_sb(p, 12, 115) in let _13 = wkr_sb(p, 13, 95) in let _14 = wkr_sb(p, 14, 99) in let _15 = wkr_sb(p, 15, 111) in let _16 = wkr_sb(p, 16, 117) in let _17 = wkr_sb(p, 17, 110) in let _18 = wkr_sb(p, 18, 116) in let _19 = wkr_sb(p, 19, 34) in let _20 = wkr_sb(p, 20, 58) in let _21 = wkr_sb(p, 21, 0) in 21;
+effect(mmap) fn mvr_s_j14(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 44) in let _1 = wkr_sb(p, 1, 34) in let _2 = wkr_sb(p, 2, 117) in let _3 = wkr_sb(p, 3, 110) in let _4 = wkr_sb(p, 4, 108) in let _5 = wkr_sb(p, 5, 105) in let _6 = wkr_sb(p, 6, 110) in let _7 = wkr_sb(p, 7, 107) in let _8 = wkr_sb(p, 8, 95) in let _9 = wkr_sb(p, 9, 99) in let _10 = wkr_sb(p, 10, 97) in let _11 = wkr_sb(p, 11, 108) in let _12 = wkr_sb(p, 12, 108) in let _13 = wkr_sb(p, 13, 115) in let _14 = wkr_sb(p, 14, 34) in let _15 = wkr_sb(p, 15, 58) in let _16 = wkr_sb(p, 16, 48) in let _17 = wkr_sb(p, 17, 125) in let _18 = wkr_sb(p, 18, 10) in let _19 = wkr_sb(p, 19, 0) in 19;
+effect(mmap) fn mvr_st_n0(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 77) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 86) in let _3 = wkr_sb(p, 3, 80) in let _4 = wkr_sb(p, 4, 78) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 87) in let _7 = wkr_sb(p, 7, 105) in let _8 = wkr_sb(p, 8, 110) in let _9 = wkr_sb(p, 9, 100) in let _10 = wkr_sb(p, 10, 111) in let _11 = wkr_sb(p, 11, 119) in let _12 = wkr_sb(p, 12, 115) in let _13 = wkr_sb(p, 13, 45) in let _14 = wkr_sb(p, 14, 83) in let _15 = wkr_sb(p, 15, 101) in let _16 = wkr_sb(p, 16, 116) in let _17 = wkr_sb(p, 17, 117) in let _18 = wkr_sb(p, 18, 112) in let _19 = wkr_sb(p, 19, 45) in let _20 = wkr_sb(p, 20, 118) in let _21 = wkr_sb(p, 21, 49) in let _22 = wkr_sb(p, 22, 52) in let _23 = wkr_sb(p, 23, 50) in let _24 = wkr_sb(p, 24, 45) in let _25 = wkr_sb(p, 25, 120) in let _26 = wkr_sb(p, 26, 54) in let _27 = wkr_sb(p, 27, 52) in let _28 = wkr_sb(p, 28, 46) in let _29 = wkr_sb(p, 29, 101) in let _30 = wkr_sb(p, 30, 120) in let _31 = wkr_sb(p, 31, 101) in let _32 = wkr_sb(p, 32, 0) in 32;
+effect(mmap) fn mvr_st_n1(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 50) in let _7 = wkr_sb(p, 7, 46) in let _8 = wkr_sb(p, 8, 52) in let _9 = wkr_sb(p, 9, 46) in let _10 = wkr_sb(p, 10, 49) in let _11 = wkr_sb(p, 11, 45) in let _12 = wkr_sb(p, 12, 97) in let _13 = wkr_sb(p, 13, 114) in let _14 = wkr_sb(p, 14, 109) in let _15 = wkr_sb(p, 15, 54) in let _16 = wkr_sb(p, 16, 52) in let _17 = wkr_sb(p, 17, 46) in let _18 = wkr_sb(p, 18, 97) in let _19 = wkr_sb(p, 19, 112) in let _20 = wkr_sb(p, 20, 107) in let _21 = wkr_sb(p, 21, 0) in 21;
+effect(mmap) fn mvr_st_n2(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 50) in let _7 = wkr_sb(p, 7, 46) in let _8 = wkr_sb(p, 8, 52) in let _9 = wkr_sb(p, 9, 46) in let _10 = wkr_sb(p, 10, 49) in let _11 = wkr_sb(p, 11, 45) in let _12 = wkr_sb(p, 12, 99) in let _13 = wkr_sb(p, 13, 97) in let _14 = wkr_sb(p, 14, 110) in let _15 = wkr_sb(p, 15, 97) in let _16 = wkr_sb(p, 16, 114) in let _17 = wkr_sb(p, 17, 121) in let _18 = wkr_sb(p, 18, 46) in let _19 = wkr_sb(p, 19, 97) in let _20 = wkr_sb(p, 20, 112) in let _21 = wkr_sb(p, 21, 107) in let _22 = wkr_sb(p, 22, 0) in 22;
+effect(mmap) fn mvr_st_n3(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 50) in let _7 = wkr_sb(p, 7, 46) in let _8 = wkr_sb(p, 8, 52) in let _9 = wkr_sb(p, 9, 46) in let _10 = wkr_sb(p, 10, 49) in let _11 = wkr_sb(p, 11, 45) in let _12 = wkr_sb(p, 12, 97) in let _13 = wkr_sb(p, 13, 117) in let _14 = wkr_sb(p, 14, 116) in let _15 = wkr_sb(p, 15, 111) in let _16 = wkr_sb(p, 16, 45) in let _17 = wkr_sb(p, 17, 117) in let _18 = wkr_sb(p, 18, 112) in let _19 = wkr_sb(p, 19, 100) in let _20 = wkr_sb(p, 20, 97) in let _21 = wkr_sb(p, 21, 116) in let _22 = wkr_sb(p, 22, 101) in let _23 = wkr_sb(p, 23, 46) in let _24 = wkr_sb(p, 24, 97) in let _25 = wkr_sb(p, 25, 112) in let _26 = wkr_sb(p, 26, 107) in let _27 = wkr_sb(p, 27, 0) in 27;
+effect(mmap) fn mvr_st_n4(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 111) in let _7 = wkr_sb(p, 7, 108) in let _8 = wkr_sb(p, 8, 100) in let _9 = wkr_sb(p, 9, 45) in let _10 = wkr_sb(p, 10, 98) in let _11 = wkr_sb(p, 11, 101) in let _12 = wkr_sb(p, 12, 116) in let _13 = wkr_sb(p, 13, 97) in let _14 = wkr_sb(p, 14, 46) in let _15 = wkr_sb(p, 15, 97) in let _16 = wkr_sb(p, 16, 112) in let _17 = wkr_sb(p, 17, 107) in let _18 = wkr_sb(p, 18, 0) in 18;
+effect(mmap) fn mvr_st_n5(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 109) in let _1 = wkr_sb(p, 1, 121) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 112) in let _4 = wkr_sb(p, 4, 110) in let _5 = wkr_sb(p, 5, 45) in let _6 = wkr_sb(p, 6, 108) in let _7 = wkr_sb(p, 7, 97) in let _8 = wkr_sb(p, 8, 116) in let _9 = wkr_sb(p, 9, 101) in let _10 = wkr_sb(p, 10, 115) in let _11 = wkr_sb(p, 11, 116) in let _12 = wkr_sb(p, 12, 46) in let _13 = wkr_sb(p, 13, 97) in let _14 = wkr_sb(p, 14, 112) in let _15 = wkr_sb(p, 15, 107) in let _16 = wkr_sb(p, 16, 0) in 16;
+effect(mmap) fn mvr_st_n6(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 48) in let _1 = wkr_sb(p, 1, 49) in let _2 = wkr_sb(p, 2, 50) in let _3 = wkr_sb(p, 3, 51) in let _4 = wkr_sb(p, 4, 52) in let _5 = wkr_sb(p, 5, 53) in let _6 = wkr_sb(p, 6, 54) in let _7 = wkr_sb(p, 7, 55) in let _8 = wkr_sb(p, 8, 56) in let _9 = wkr_sb(p, 9, 57) in let _10 = wkr_sb(p, 10, 97) in let _11 = wkr_sb(p, 11, 98) in let _12 = wkr_sb(p, 12, 99) in let _13 = wkr_sb(p, 13, 100) in let _14 = wkr_sb(p, 14, 101) in let _15 = wkr_sb(p, 15, 102) in let _16 = wkr_sb(p, 16, 48) in let _17 = wkr_sb(p, 17, 49) in let _18 = wkr_sb(p, 18, 50) in let _19 = wkr_sb(p, 19, 51) in let _20 = wkr_sb(p, 20, 52) in let _21 = wkr_sb(p, 21, 53) in let _22 = wkr_sb(p, 22, 54) in let _23 = wkr_sb(p, 23, 55) in let _24 = wkr_sb(p, 24, 56) in let _25 = wkr_sb(p, 25, 57) in let _26 = wkr_sb(p, 26, 97) in let _27 = wkr_sb(p, 27, 98) in let _28 = wkr_sb(p, 28, 99) in let _29 = wkr_sb(p, 29, 100) in let _30 = wkr_sb(p, 30, 101) in let _31 = wkr_sb(p, 31, 102) in let _32 = wkr_sb(p, 32, 48) in let _33 = wkr_sb(p, 33, 49) in let _34 = wkr_sb(p, 34, 50) in let _35 = wkr_sb(p, 35, 51) in let _36 = wkr_sb(p, 36, 52) in let _37 = wkr_sb(p, 37, 53) in let _38 = wkr_sb(p, 38, 54) in let _39 = wkr_sb(p, 39, 55) in let _40 = wkr_sb(p, 40, 56) in let _41 = wkr_sb(p, 41, 57) in let _42 = wkr_sb(p, 42, 97) in let _43 = wkr_sb(p, 43, 98) in let _44 = wkr_sb(p, 44, 99) in let _45 = wkr_sb(p, 45, 100) in let _46 = wkr_sb(p, 46, 101) in let _47 = wkr_sb(p, 47, 102) in let _48 = wkr_sb(p, 48, 48) in let _49 = wkr_sb(p, 49, 49) in let _50 = wkr_sb(p, 50, 50) in let _51 = wkr_sb(p, 51, 51) in let _52 = wkr_sb(p, 52, 52) in let _53 = wkr_sb(p, 53, 53) in let _54 = wkr_sb(p, 54, 54) in let _55 = wkr_sb(p, 55, 55) in let _56 = wkr_sb(p, 56, 56) in let _57 = wkr_sb(p, 57, 57) in let _58 = wkr_sb(p, 58, 97) in let _59 = wkr_sb(p, 59, 98) in let _60 = wkr_sb(p, 60, 99) in let _61 = wkr_sb(p, 61, 100) in let _62 = wkr_sb(p, 62, 101) in let _63 = wkr_sb(p, 63, 102) in let _64 = wkr_sb(p, 64, 46) in let _65 = wkr_sb(p, 65, 97) in let _66 = wkr_sb(p, 66, 112) in let _67 = wkr_sb(p, 67, 107) in let _68 = wkr_sb(p, 68, 0) in 68;
+effect(mmap) fn mvr_st_n7(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 117) in let _2 = wkr_sb(p, 2, 112) in let _3 = wkr_sb(p, 3, 108) in let _4 = wkr_sb(p, 4, 111) in let _5 = wkr_sb(p, 5, 97) in let _6 = wkr_sb(p, 6, 100) in let _7 = wkr_sb(p, 7, 45) in let _8 = wkr_sb(p, 8, 97) in let _9 = wkr_sb(p, 9, 98) in let _10 = wkr_sb(p, 10, 99) in let _11 = wkr_sb(p, 11, 49) in let _12 = wkr_sb(p, 12, 50) in let _13 = wkr_sb(p, 13, 51) in let _14 = wkr_sb(p, 14, 46) in let _15 = wkr_sb(p, 15, 116) in let _16 = wkr_sb(p, 16, 109) in let _17 = wkr_sb(p, 17, 112) in let _18 = wkr_sb(p, 18, 0) in 18;
+effect(mmap) fn mvr_st_n8(p:int) -> int =
+  let _0 = wkr_sb(p, 0, 46) in let _1 = wkr_sb(p, 1, 116) in let _2 = wkr_sb(p, 2, 118) in let _3 = wkr_sb(p, 3, 45) in let _4 = wkr_sb(p, 4, 108) in let _5 = wkr_sb(p, 5, 105) in let _6 = wkr_sb(p, 6, 110) in let _7 = wkr_sb(p, 7, 107) in let _8 = wkr_sb(p, 8, 45) in let _9 = wkr_sb(p, 9, 50) in let _10 = wkr_sb(p, 10, 48) in let _11 = wkr_sb(p, 11, 50) in let _12 = wkr_sb(p, 12, 53) in let _13 = wkr_sb(p, 13, 48) in let _14 = wkr_sb(p, 14, 49) in let _15 = wkr_sb(p, 15, 48) in let _16 = wkr_sb(p, 16, 49) in let _17 = wkr_sb(p, 17, 84) in let _18 = wkr_sb(p, 18, 48) in let _19 = wkr_sb(p, 19, 48) in let _20 = wkr_sb(p, 20, 48) in let _21 = wkr_sb(p, 21, 48) in let _22 = wkr_sb(p, 22, 48) in let _23 = wkr_sb(p, 23, 48) in let _24 = wkr_sb(p, 24, 90) in let _25 = wkr_sb(p, 25, 45) in let _26 = wkr_sb(p, 26, 49) in let _27 = wkr_sb(p, 27, 50) in let _28 = wkr_sb(p, 28, 51) in let _29 = wkr_sb(p, 29, 52) in let _30 = wkr_sb(p, 30, 53) in let _31 = wkr_sb(p, 31, 45) in let _32 = wkr_sb(p, 32, 109) in let _33 = wkr_sb(p, 33, 121) in let _34 = wkr_sb(p, 34, 118) in let _35 = wkr_sb(p, 35, 112) in let _36 = wkr_sb(p, 36, 110) in let _37 = wkr_sb(p, 37, 45) in let _38 = wkr_sb(p, 38, 116) in let _39 = wkr_sb(p, 39, 118) in let _40 = wkr_sb(p, 40, 46) in let _41 = wkr_sb(p, 41, 97) in let _42 = wkr_sb(p, 42, 112) in let _43 = wkr_sb(p, 43, 107) in let _44 = wkr_sb(p, 44, 0) in 44;
+
+fn mvr_lower(b:int) -> int = (b >= 65 && b <= 90) ? (b + 32) : b;
+fn mvr_is_digit(b:int) -> int = (b >= 48 && b <= 57) ? 1 : 0;
+fn mvr_is_hex(b:int) -> int =
+  ((b >= 48 && b <= 57) || (b >= 65 && b <= 70) || (b >= 97 && b <= 102)) ? 1 : 0;
+
+// ctx layout (64 B): [0]=p, [8]=max_len, [16]=out_len, [24]=done
+effect(mmap) fn mvr_strlen_step(c:int, i:int) -> int =
+  wkr_r64(c, 24) != 0 ? c :
+  (i >= wkr_r64(c, 8) ? (let _ = wkr_w64(c, 16, i) in let _2 = wkr_w64(c, 24, 1) in c) :
+   (wkr_ub(wkr_r64(c, 0), i) == 0 ? (let _ = wkr_w64(c, 16, i) in let _2 = wkr_w64(c, 24, 1) in c) : c));
+
+effect(mmap) fn mvr_strlen(p:int, maxn:int) -> int =
+  let c = wkr_mmap_rw(32) in
+  let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, maxn) in
+  let _2 = wkr_w64(c, 16, maxn) in let _3 = wkr_w64(c, 24, 0) in
+  let _r = iterate(mvr_strlen_step, maxn, c) in
+  wkr_r64(c, 16);
+
+// ctx layout (48 B): [0]=a, [8]=b, [16]=len, [24]=ok, [32]=off_a, [40]=ci
+effect(mmap) fn mvr_eq_step(c:int, i:int) -> int =
+  wkr_r64(c, 24) == 0 ? c :
+  (i >= wkr_r64(c, 16) ? c :
+   (let ba = wkr_ub(wkr_r64(c, 0), wkr_r64(c, 32) + i) in
+    let bb = wkr_ub(wkr_r64(c, 8), i) in
+    let ca = wkr_r64(c, 40) != 0 ? mvr_lower(ba) : ba in
+    let cb = wkr_r64(c, 40) != 0 ? mvr_lower(bb) : bb in
+    ca == cb ? c : (let _ = wkr_w64(c, 24, 0) in c)));
+
+effect(mmap) fn mvr_eq_slice(a:int, off_a:int, b:int, n:int, ci:int) -> int =
+  let c = wkr_mmap_rw(48) in
+  let _0 = wkr_w64(c, 0, a) in let _1 = wkr_w64(c, 8, b) in
+  let _2 = wkr_w64(c, 16, n) in let _3 = wkr_w64(c, 24, 1) in
+  let _4 = wkr_w64(c, 32, off_a) in let _5 = wkr_w64(c, 40, ci) in
+  let _r = iterate(mvr_eq_step, n, c) in
+  wkr_r64(c, 24);
+
+effect(mmap) fn mvr_eq_ci(a:int, alen:int, b:int, blen:int) -> int =
+  alen != blen ? 0 : mvr_eq_slice(a, 0, b, alen, 1);
+
+effect(mmap) fn mvr_starts_ci(a:int, alen:int, p:int, plen:int) -> int =
+  alen < plen ? 0 : mvr_eq_slice(a, 0, p, plen, 1);
+
+effect(mmap) fn mvr_ends_ci(a:int, alen:int, s:int, slen:int) -> int =
+  alen < slen ? 0 : mvr_eq_slice(a, alen - slen, s, slen, 1);
+
+effect(mmap) fn mvr_starts_cs(a:int, alen:int, p:int, plen:int) -> int =
+  alen < plen ? 0 : mvr_eq_slice(a, 0, p, plen, 0);
+
+effect(mmap) fn mvr_ends_cs(a:int, alen:int, s:int, slen:int) -> int =
+  alen < slen ? 0 : mvr_eq_slice(a, alen - slen, s, slen, 0);
+
+// ctx layout (48 B): [0]=hay, [8]=hlen, [16]=ndl, [24]=nlen, [32]=found, [40]=ci
+effect(mmap) fn mvr_find_step(c:int, i:int) -> int =
+  wkr_r64(c, 32) != 0 ? c :
+  (i + wkr_r64(c, 24) > wkr_r64(c, 8) ? c :
+   (mvr_eq_slice(wkr_r64(c, 0), i, wkr_r64(c, 16), wkr_r64(c, 24), wkr_r64(c, 40)) == 1 ?
+     (let _ = wkr_w64(c, 32, 1) in c) : c));
+
+effect(mmap) fn mvr_contains_ci(hay:int, hlen:int, ndl:int, nlen:int) -> int =
+  nlen <= 0 ? 1 : (hlen < nlen ? 0 :
+   (let c = wkr_mmap_rw(48) in
+    let _0 = wkr_w64(c, 0, hay) in let _1 = wkr_w64(c, 8, hlen) in
+    let _2 = wkr_w64(c, 16, ndl) in let _3 = wkr_w64(c, 24, nlen) in
+    let _4 = wkr_w64(c, 32, 0) in let _5 = wkr_w64(c, 40, 1) in
+    let _r = iterate(mvr_find_step, (hlen - nlen) + 1, c) in
+    wkr_r64(c, 32)));
+
+// ctx layout (32 B): [0]=p, [8]=off, [16]=n, [24]=ok
+effect(mmap) fn mvr_all_hex_step(c:int, i:int) -> int =
+  wkr_r64(c, 24) == 0 ? c :
+  (mvr_is_hex(wkr_ub(wkr_r64(c, 0), wkr_r64(c, 8) + i)) == 1 ? c :
+   (let _ = wkr_w64(c, 24, 0) in c));
+
+effect(mmap) fn mvr_all_hex(p:int, off:int, n:int) -> int =
+  let c = wkr_mmap_rw(32) in
+  let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, off) in
+  let _2 = wkr_w64(c, 16, n) in let _3 = wkr_w64(c, 24, 1) in
+  let _r = iterate(mvr_all_hex_step, n, c) in
+  wkr_r64(c, 24);
+
+effect(mmap) fn mvr_all_dig_step(c:int, i:int) -> int =
+  wkr_r64(c, 24) == 0 ? c :
+  (mvr_is_digit(wkr_ub(wkr_r64(c, 0), wkr_r64(c, 8) + i)) == 1 ? c :
+   (let _ = wkr_w64(c, 24, 0) in c));
+
+effect(mmap) fn mvr_all_dig(p:int, off:int, n:int) -> int =
+  n <= 0 ? 0 :
+  (let c = wkr_mmap_rw(32) in
+   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, off) in
+   let _2 = wkr_w64(c, 16, n) in let _3 = wkr_w64(c, 24, 1) in
+   let _r = iterate(mvr_all_dig_step, n, c) in
+   wkr_r64(c, 24));
+
+// ctx layout (32 B): [0]=p, [8]=end, [16]=pos, [24]=done
+effect(mmap) fn mvr_skip_dig_step(c:int, i:int) -> int =
+  wkr_r64(c, 24) != 0 ? c :
+  (let pos = wkr_r64(c, 16) in
+   pos >= wkr_r64(c, 8) ? (let _ = wkr_w64(c, 24, 1) in c) :
+   (mvr_is_digit(wkr_ub(wkr_r64(c, 0), pos)) == 1 ? (let _ = wkr_w64(c, 16, pos + 1) in c) :
+    (let _ = wkr_w64(c, 24, 1) in c)));
+
+effect(mmap) fn mvr_skip_dig(p:int, start:int, end:int) -> int =
+  let c = wkr_mmap_rw(32) in
+  let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, end) in
+  let _2 = wkr_w64(c, 16, start) in let _3 = wkr_w64(c, 24, 0) in
+  let _r = iterate(mvr_skip_dig_step, (end - start) + 1, c) in
+  wkr_r64(c, 16);
+
+effect(mmap) fn mvr_has_dot_step(c:int, i:int) -> int =
+  wkr_r64(c, 24) != 0 ? c :
+  (let pos = wkr_r64(c, 8) + i in
+   wkr_ub(wkr_r64(c, 0), pos) == 46 ? (let _ = wkr_w64(c, 24, 1) in c) : c);
+
+effect(mmap) fn mvr_has_dot(p:int, start:int, end:int) -> int =
+  start >= end ? 0 :
+  (let c = wkr_mmap_rw(32) in
+   let _0 = wkr_w64(c, 0, p) in let _1 = wkr_w64(c, 8, start) in
+   let _2 = wkr_w64(c, 16, end - start) in let _3 = wkr_w64(c, 24, 0) in
+   let _r = iterate(mvr_has_dot_step, end - start, c) in
+   wkr_r64(c, 24));
+
+effect(mmap) fn mvr_is_fixed_alias(name:int, nlen:int) -> int =
+  let b = wkr_mmap_rw(64) in
+  let l0 = mvr_s_fa0(b) in (mvr_eq_slice(name, 0, b, l0, 0) == 1 && nlen == l0) ? 1 :
+  (let l1 = mvr_s_fa1(b) in (mvr_eq_slice(name, 0, b, l1, 0) == 1 && nlen == l1) ? 1 :
+  (let l2 = mvr_s_fa2(b) in (mvr_eq_slice(name, 0, b, l2, 0) == 1 && nlen == l2) ? 1 :
+  (let l3 = mvr_s_fa3(b) in (mvr_eq_slice(name, 0, b, l3, 0) == 1 && nlen == l3) ? 1 :
+  (let l4 = mvr_s_fa4(b) in (mvr_eq_slice(name, 0, b, l4, 0) == 1 && nlen == l4) ? 1 :
+  (let l5 = mvr_s_fa5(b) in (mvr_eq_slice(name, 0, b, l5, 0) == 1 && nlen == l5) ? 1 :
+  (let l6 = mvr_s_fa6(b) in (mvr_eq_slice(name, 0, b, l6, 0) == 1 && nlen == l6) ? 1 :
+  (let l7 = mvr_s_fa7(b) in (mvr_eq_slice(name, 0, b, l7, 0) == 1 && nlen == l7) ? 1 :
+  (let l8 = mvr_s_fa8(b) in (mvr_eq_slice(name, 0, b, l8, 0) == 1 && nlen == l8) ? 1 :
+  (let l9 = mvr_s_fa9(b) in (mvr_eq_slice(name, 0, b, l9, 0) == 1 && nlen == l9) ? 1 :
+  (let l10 = mvr_s_fa10(b) in (mvr_eq_slice(name, 0, b, l10, 0) == 1 && nlen == l10) ? 1 : 0))))))))));
+
+effect(mmap) fn mvr_is_tv_link(name:int, nlen:int) -> int =
+  let tp = wkr_mmap_rw(32) in let tpl = mvr_s_tv_pref(tp) in
+  let tm = wkr_mmap_rw(32) in let tml = mvr_s_tv_mid(tm) in
+  let ta = wkr_mmap_rw(16) in let tal = mvr_s_apk(ta) in
+  let tl = wkr_mmap_rw(16) in let tll = mvr_s_tv_latest(tl) in
+  mvr_starts_cs(name, nlen, tp, tpl) == 0 ? 0 :
+  (nlen < 39 ? 0 :
+   (mvr_all_dig(name, 9, 8) == 0 ? 0 :
+    (wkr_ub(name, 17) != 84 ? 0 :
+     (mvr_all_dig(name, 18, 6) == 0 ? 0 :
+      (wkr_ub(name, 24) != 90 ? 0 :
+       (wkr_ub(name, 25) != 45 ? 0 :
+        (let p2 = mvr_skip_dig(name, 26, nlen) in
+         p2 <= 26 ? 0 :
+         (mvr_ends_cs(name, nlen, ta, tal) == 0 ? 0 :
+          (let rem = (nlen - tal) - p2 in
+           (rem == tml && mvr_eq_slice(name, p2, tm, tml, 0) == 1) ? 1 :
+           ((rem == tml + tll && mvr_eq_slice(name, p2, tm, tml, 0) == 1 && mvr_eq_slice(name, p2 + tml, tl, tll, 0) == 1) ? 1 : 0))))))))));
+
+// Returns family code 0..10
+effect(mmap) fn mvr_classify(name:int, nlen:int, in_dev:int, fsize:int) -> int =
+  in_dev != 0 ?
+    (nlen == 68 && mvr_all_hex(name, 0, 64) == 1 && wkr_ub(name, 64) == 46 ?
+      (let e1 = wkr_mmap_rw(16) in let e1l = mvr_s_apk(e1) in
+       let e2 = wkr_mmap_rw(16) in let e2l = mvr_s_dex(e2) in
+       mvr_ends_cs(name, nlen, e1, e1l) == 1 ? 6 :
+       (mvr_ends_cs(name, nlen, e2, e2l) == 1 ? 7 : 0)) : 0) :
+  (mvr_is_tv_link(name, nlen) == 1 ? 9 :
+   (let up = wkr_mmap_rw(16) in let upl = mvr_s_upload_pref(up) in
+    let tp = wkr_mmap_rw(16) in let tpl = mvr_s_tmp(tp) in
+    (mvr_starts_cs(name, nlen, up, upl) == 1 && mvr_ends_cs(name, nlen, tp, tpl) == 1 && nlen >= upl + tpl) ? 8 :
+    (let wp = wkr_mmap_rw(32) in let wpl = mvr_s_win_pref(wp) in
+     let ex = wkr_mmap_rw(16) in let exl = mvr_s_exe(ex) in
+     (mvr_starts_ci(name, nlen, wp, wpl) == 1 && mvr_ends_ci(name, nlen, ex, exl) == 1) ?
+       (let vp = mvr_skip_dig(name, wpl, nlen) in
+        (vp > wpl && vp < nlen - exl && wkr_ub(name, vp) == 45) ? 1 : 0) :
+     (let mp = wkr_mmap_rw(16) in let mpl = mvr_s_myvpn_pref(mp) in
+      let ap = wkr_mmap_rw(16) in let apl = mvr_s_apk(ap) in
+      (mvr_starts_ci(name, nlen, mp, mpl) == 1 && mvr_ends_ci(name, nlen, ap, apl) == 1) ?
+        (let p1 = mvr_skip_dig(name, mpl, nlen) in
+         let s_ok = (p1 > mpl && p1 < nlen && wkr_ub(name, p1) == 46) ?
+           (let p2 = mvr_skip_dig(name, p1 + 1, nlen) in
+            (p2 > p1 + 1 && p2 < nlen && wkr_ub(name, p2) == 46) ?
+              (let p3 = mvr_skip_dig(name, p2 + 1, nlen) in
+               (p3 > p2 + 1 && p3 < nlen - apl && wkr_ub(name, p3) == 45) ? p3 + 1 : 0) : 0) : 0 in
+         (s_ok > 0 && mvr_has_dot(name, s_ok, nlen - apl) == 0 && (nlen - apl) > s_ok) ?
+           (let kl = (nlen - apl) - s_ok in
+            let c1 = wkr_mmap_rw(16) in let c1l = mvr_s_canary(c1) in
+            let c2 = wkr_mmap_rw(16) in let c2l = mvr_s_arm64(c2) in
+            let c3 = wkr_mmap_rw(16) in let c3l = mvr_s_auto_upd(c3) in
+            let c4 = wkr_mmap_rw(16) in let c4l = mvr_s_upd(c4) in
+            mvr_contains_ci(name + s_ok, kl, c1, c1l) == 1 ? 3 :
+            (mvr_contains_ci(name + s_ok, kl, c2, c2l) == 1 ? 4 :
+             ((mvr_contains_ci(name + s_ok, kl, c3, c3l) == 1 || mvr_contains_ci(name + s_ok, kl, c4, c4l) == 1) ? 2 : 5))) :
+           (mvr_is_fixed_alias(name, nlen) == 0 ? 5 : 0)) :
+      (let bk = wkr_mmap_rw(16) in let bkl = mvr_s_bak(bk) in
+       (fsize >= 5242880 && mvr_contains_ci(name, nlen, bk, bkl) == 1) ? 10 : 0)))));
+
+// Counters struct (128 B):
+// [0..80]=counts[0..10] (11 * 8 = 88 B), [88]=recognized_count, [96]=total_recognized_bytes, [104]=other_files_count
+effect(mmap) fn mvr_add_result(ct:int, fam:int, fsize:int) -> int =
+  let cur = wkr_r64(ct, fam * 8) in
+  let _0 = wkr_w64(ct, fam * 8, cur + 1) in
+  fam > 0 ?
+    (let _1 = wkr_w64(ct, 88, wkr_r64(ct, 88) + 1) in
+     let _2 = wkr_w64(ct, 96, wkr_r64(ct, 96) + fsize) in 0) :
+    (let _3 = wkr_w64(ct, 104, wkr_r64(ct, 104) + 1) in 0);
+
+// Copy directory + '/' + name into dst (max 512)
+effect(mmap) fn mvr_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int) -> int =
+  (dlen + 1 + nlen + 1 > 512) ? 0 :
+  (let p0 = wpe_app_cstr(dst, 0, dir, dlen) in
+   let p1 = (dlen > 0 && wkr_ub(dst, dlen - 1) == 47) ? p0 : wpe_app_byte(dst, p0, 47) in
+   let p2 = wpe_app_cstr(dst, p1, name, nlen) in
+   let _z = wkr_sb(dst, p2, 0) in p2);
+
+// O_RDONLY|O_DIRECTORY|O_NOFOLLOW = 0 | 65536 | 131072 = 196608
+// Read-only stat single entry in dirfd
+effect(openat, fstat, close, mmap) fn mvr_stat_entry(dir_p:int, dlen:int, name_p:int, nlen:int, in_dev:int, ct:int, path_buf:int, st_buf:int) -> int =
+  let pl = mvr_join_path(path_buf, dir_p, dlen, name_p, nlen) in
+  pl == 0 ? 0 :
+  (let fd = wkr_open_ro_nf(path_buf) in
+   fd < 0 ? 0 :
+   (let sr = wkr_fstat(fd, st_buf) in
+    let _c = wkr_close(fd) in
+    sr < 0 ? 0 :
+    (let mode = wkr_u32(st_buf, 24) in
+     (mode & 61440) != 32768 ? 0 :
+     (let fsize = wkr_r64(st_buf, 48) in
+      let fam = mvr_classify(name_p, nlen, in_dev, fsize) in
+      mvr_add_result(ct, fam, fsize)))));
+
+// Walk buffer ctx (96 B):
+// [0]=buf, [8]=nread, [16]=off, [24]=done, [32]=dir_p, [40]=dlen, [48]=in_dev, [56]=ct, [64]=path_buf, [72]=st_buf
+effect(openat, fstat, close, mmap) fn mvr_walk_step(wc:int, i:int) -> int =
+  wkr_r64(wc, 24) != 0 ? wc :
+  (let off = wkr_r64(wc, 16) in
+   let nread = wkr_r64(wc, 8) in
+   off + 20 > nread ? (let _ = wkr_w64(wc, 24, 1) in wc) :
+   (let buf = wkr_r64(wc, 0) in
+    let reclen = wkr_ub(buf, off + 16) | (wkr_ub(buf, off + 17) << 8) in
+    (reclen < 20 || off + reclen > nread) ? (let _ = wkr_w64(wc, 24, 1) in wc) :
+    (let dtype = wkr_ub(buf, off + 18) in
+     let name_p = buf + off + 19 in
+     let nlen = mvr_strlen(name_p, reclen - 19) in
+     let _nx = wkr_w64(wc, 16, off + reclen) in
+     let is_dot = (nlen == 1 && wkr_ub(name_p, 0) == 46) || (nlen == 2 && wkr_ub(name_p, 0) == 46 && wkr_ub(name_p, 1) == 46) in
+     (is_dot || dtype == 4 || dtype == 10) ? wc :
+     (let _se = mvr_stat_entry(wkr_r64(wc, 32), wkr_r64(wc, 40), name_p, nlen, wkr_r64(wc, 48), wkr_r64(wc, 56), wkr_r64(wc, 64), wkr_r64(wc, 72)) in wc))));
+
+// Scan ctx (64 B): [0]=dfd, [8]=buf, [16]=done, [24]=dir_p, [32]=dlen, [40]=in_dev, [48]=ct, [56]=wc
+effect(openat, fstat, close, mmap) fn mvr_scan_step(sc:int, i:int) -> int =
+  wkr_r64(sc, 16) != 0 ? sc :
+  (let nr = sys_getdents64(wkr_r64(sc, 0), wkr_r64(sc, 8), 32768) in
+   nr <= 0 ? (let _ = wkr_w64(sc, 16, 1) in sc) :
+   (let wc = wkr_r64(sc, 56) in
+    let _0 = wkr_w64(wc, 8, nr) in
+    let _1 = wkr_w64(wc, 16, 0) in
+    let _2 = wkr_w64(wc, 24, 0) in
+    let _w = iterate(mvr_walk_step, 1500, wc) in sc));
+
+effect(openat, fstat, close, mmap) fn mvr_scan_dir(dir_p:int, dlen:int, in_dev:int, ct:int) -> int =
+  let dfd = sys_openat(0 - 100, dir_p, 196608, 0) in
+  dfd < 0 ? (0 - 1) :
+  (let buf = wkr_mmap_rw(32768) in
+   let path_buf = wkr_mmap_rw(512) in
+   let st_buf = wkr_mmap_rw(256) in
+   let wc = wkr_mmap_rw(96) in
+   let _w0 = wkr_w64(wc, 0, buf) in let _w1 = wkr_w64(wc, 32, dir_p) in
+   let _w2 = wkr_w64(wc, 40, dlen) in let _w3 = wkr_w64(wc, 48, in_dev) in
+   let _w4 = wkr_w64(wc, 56, ct) in let _w5 = wkr_w64(wc, 64, path_buf) in
+   let _w6 = wkr_w64(wc, 72, st_buf) in
+   let sc = wkr_mmap_rw(64) in
+   let _s0 = wkr_w64(sc, 0, dfd) in let _s1 = wkr_w64(sc, 8, buf) in
+   let _s2 = wkr_w64(sc, 16, 0) in let _s3 = wkr_w64(sc, 56, wc) in
+   let _r = iterate(mvr_scan_step, 64, sc) in
+   let _cl = wkr_close(dfd) in 0);
+
+effect(write, mmap) fn mvr_emit_json(root_p:int, rlen:int, ct:int) -> int =
+  let out = wkr_mmap_rw(1024) in
+  let t = wkr_mmap_rw(128) in
+  let p0 = 0 in
+  let _l0 = mvr_s_j0(t) in let p1 = wpe_app_cstr(out, p0, t, _l0) in
+  let p2 = wpe_app_cstr(out, p1, root_p, rlen) in
+  let _l1 = mvr_s_j1(t) in let p3 = wpe_app_cstr(out, p2, t, _l1) in
+  let p4 = wpe_app_uint(out, p3, wkr_r64(ct, 88)) in
+  let _l2 = mvr_s_j2(t) in let p5 = wpe_app_cstr(out, p4, t, _l2) in
+  let p6 = wpe_app_uint(out, p5, wkr_r64(ct, 8)) in
+  let _l3 = mvr_s_j3(t) in let p7 = wpe_app_cstr(out, p6, t, _l3) in
+  let p8 = wpe_app_uint(out, p7, wkr_r64(ct, 16)) in
+  let _l4 = mvr_s_j4(t) in let p9 = wpe_app_cstr(out, p8, t, _l4) in
+  let p10 = wpe_app_uint(out, p9, wkr_r64(ct, 24)) in
+  let _l5 = mvr_s_j5(t) in let p11 = wpe_app_cstr(out, p10, t, _l5) in
+  let p12 = wpe_app_uint(out, p11, wkr_r64(ct, 32)) in
+  let _l6 = mvr_s_j6(t) in let p13 = wpe_app_cstr(out, p12, t, _l6) in
+  let p14 = wpe_app_uint(out, p13, wkr_r64(ct, 40)) in
+  let _l7 = mvr_s_j7(t) in let p15 = wpe_app_cstr(out, p14, t, _l7) in
+  let p16 = wpe_app_uint(out, p15, wkr_r64(ct, 48)) in
+  let _l8 = mvr_s_j8(t) in let p17 = wpe_app_cstr(out, p16, t, _l8) in
+  let p18 = wpe_app_uint(out, p17, wkr_r64(ct, 56)) in
+  let _l9 = mvr_s_j9(t) in let p19 = wpe_app_cstr(out, p18, t, _l9) in
+  let p20 = wpe_app_uint(out, p19, wkr_r64(ct, 64)) in
+  let _l10 = mvr_s_j10(t) in let p21 = wpe_app_cstr(out, p20, t, _l10) in
+  let p22 = wpe_app_uint(out, p21, wkr_r64(ct, 72)) in
+  let _l11 = mvr_s_j11(t) in let p23 = wpe_app_cstr(out, p22, t, _l11) in
+  let p24 = wpe_app_uint(out, p23, wkr_r64(ct, 80)) in
+  let _l12 = mvr_s_j12(t) in let p25 = wpe_app_cstr(out, p24, t, _l12) in
+  let p26 = wpe_app_uint(out, p25, wkr_r64(ct, 96)) in
+  let _l13 = mvr_s_j13(t) in let p27 = wpe_app_cstr(out, p26, t, _l13) in
+  let p28 = wpe_app_uint(out, p27, wkr_r64(ct, 104)) in
+  let _l14 = mvr_s_j14(t) in let p29 = wpe_app_cstr(out, p28, t, _l14) in
+  let _w = wkr_write(1, out, p29) in 0;
+
+effect(openat, fstat, write, close, mmap) fn mvr_audit_root(root_p:int) -> int =
+  let rlen = mvr_strlen(root_p, 400) in
+  let ct = wkr_mmap_rw(128) in
+  let rc = mvr_scan_dir(root_p, rlen, 0, ct) in
+  rc < 0 ? (let em = wkr_mmap_rw(128) in let el = mvr_s_err_root(em) in let _w = wkr_write(2, em, el) in 64) :
+  (let dd = wkr_mmap_rw(32) in let ddl = mvr_s_dev_dir(dd) in
+   let dp = wkr_mmap_rw(512) in let dpl = mvr_join_path(dp, root_p, rlen, dd, ddl) in
+   let _ds = dpl > 0 ? mvr_scan_dir(dp, dpl, 1, ct) : 0 in
+   mvr_emit_json(root_p, rlen, ct));
+
+effect(openat, fstat, write, close, mmap) fn mvr_audit_default() -> int =
+  let rp = wkr_mmap_rw(64) in let _ = mvr_s_def_root(rp) in
+  mvr_audit_root(rp);
+
+effect(write, mmap) fn mvr_selftest() -> int =
+  let b = wkr_mmap_rw(128) in
+  let l0 = mvr_st_n0(b) in let t0 = mvr_classify(b, l0, 0, 100) == 1 ? 1 : 0 in
+  let l1 = mvr_st_n1(b) in let t1 = mvr_classify(b, l1, 0, 100) == 4 ? 1 : 0 in
+  let l2 = mvr_st_n2(b) in let t2 = mvr_classify(b, l2, 0, 100) == 3 ? 1 : 0 in
+  let l3 = mvr_st_n3(b) in let t3 = mvr_classify(b, l3, 0, 100) == 2 ? 1 : 0 in
+  let l4 = mvr_st_n4(b) in let t4 = mvr_classify(b, l4, 0, 100) == 5 ? 1 : 0 in
+  let l5 = mvr_st_n5(b) in let t5 = mvr_classify(b, l5, 0, 100) == 0 ? 1 : 0 in
+  let l6 = mvr_st_n6(b) in let t6 = mvr_classify(b, l6, 1, 100) == 6 ? 1 : 0 in
+  let l7 = mvr_st_n7(b) in let t7 = mvr_classify(b, l7, 0, 100) == 8 ? 1 : 0 in
+  let ok = t0 + t1 + t2 + t3 + t4 + t5 + t6 + t7 in
+  ok == 8 ? (let m = wkr_mmap_rw(64) in let ml = mvr_s_st_pass(m) in let _w = wkr_write(1, m, ml) in 0) :
+            (let m = wkr_mmap_rw(64) in let ml = mvr_s_st_fail(m) in let _w = wkr_write(2, m, ml) in 1);
+
 effect(openat, fstat, fs_rw, proc, read, write, close, mmap, net_tcp, poll, nanosleep, clock_gettime, mkdirat, rename, unlinkat)
 fn main() -> int =
   let ac = cli_argc() in
@@ -1115,5 +1573,15 @@ fn main() -> int =
        wkr_streq(cli_argv_ptr(1), rp, 24) == 1 ? wpe_run() :
        (let tp = wkr_mmap_rw(48) in let _t = ws_flag_st(tp) in
         wkr_streq(cli_argv_ptr(1), tp, 32) == 1 ? wpe_selftest() :
-        (let _ = say_usage(2) in 2)))) :
-   (let _ = say_usage(2) in 2));
+        (let ap = wkr_mmap_rw(48) in let _a = mvr_s_flag_audit(ap) in
+         wkr_streq(cli_argv_ptr(1), ap, 32) == 1 ? mvr_audit_default() :
+         (let ms = wkr_mmap_rw(48) in let _m = mvr_s_flag_st(ms) in
+          wkr_streq(cli_argv_ptr(1), ms, 32) == 1 ? mvr_selftest() :
+          (let _ = say_usage(2) in 2)))))) :
+   (ac == 4 ?
+      (let ap = wkr_mmap_rw(48) in let _a = mvr_s_flag_audit(ap) in
+       let fp = wkr_mmap_rw(16) in let _f = mvr_s_flag_root(fp) in
+       (wkr_streq(cli_argv_ptr(1), ap, 32) == 1 && wkr_streq(cli_argv_ptr(2), fp, 16) == 1) ?
+         mvr_audit_root(cli_argv_ptr(3)) :
+         (let _ = say_usage(2) in 2)) :
+    (let _ = say_usage(2) in 2)));
