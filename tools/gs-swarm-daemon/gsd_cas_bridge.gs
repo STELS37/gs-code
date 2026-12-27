@@ -807,7 +807,7 @@ effect(mmap, fs_rw, read, write, close) fn gc_scan_buf_step(off:int, i:int, cfg:
   let nbytes = buf_u64(cfg, 8) in
   off + 19 >= nbytes ? nbytes : (
     let dbuf = buf_u64(cfg, 0) in
-    let reclen = w28_casb_ub(dbuf, off + 16) | (w28_casb_ub(dbuf, off + 17) << 8) in
+    let reclen = buf_u64(dbuf, off + 16) & 65535 in
     reclen < 20 || off + reclen > nbytes ? nbytes : (
       let dtype = w28_casb_ub(dbuf, off + 18) in
       let np = dbuf + off + 19 in
@@ -1066,7 +1066,7 @@ effect(mmap) fn rk_scan_buf_step(off:int, i:int, rcfg:int) -> int =
   let dlen = buf_u64(rcfg, 64) in
   off >= dlen ? off : (
     let dbuf = buf_u64(rcfg, 56) in
-    let reclen = w28_casb_ub(dbuf + off, 16) | (w28_casb_ub(dbuf + off, 17) << 8) in
+    let reclen = buf_u64(dbuf + off, 16) & 65535 in
     reclen <= 0 ? dlen : (
       let np = dbuf + off + 19 in
       let is_dot = (w28_casb_ub(np, 0) == 46 && (w28_casb_ub(np, 1) == 0 || (w28_casb_ub(np, 1) == 46 && w28_casb_ub(np, 2) == 0))) ? 1 : 0 in

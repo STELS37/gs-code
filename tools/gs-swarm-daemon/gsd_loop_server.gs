@@ -2102,22 +2102,22 @@ effect(mmap) fn gsc_rotl64(x:int, n:int) -> int = n == 0 ? x : ((x << n) | ((x >
 
 /// Swarm-loop codec/protocol helper: pk init rc.
 effect(mmap) fn gsc_pk_init_rc(kb:int) -> int =
-  let _0 = gsc_pk64_put(kb, 440, 1) + gsc_pk64_put(kb, 448, 32898) +
-           gsc_pk64_put(kb, 456, -9223372036854742902) + gsc_pk64_put(kb, 464, -9223372034707259392) +
-           gsc_pk64_put(kb, 472, 32907) + gsc_pk64_put(kb, 480, 2147483649) in
-  let _1 = gsc_pk64_put(kb, 488, -9223372034707259263) + gsc_pk64_put(kb, 496, -9223372036854743031) +
-           gsc_pk64_put(kb, 504, 138) + gsc_pk64_put(kb, 512, 136) +
-           gsc_pk64_put(kb, 520, 2147516425) + gsc_pk64_put(kb, 528, 2147483658) in
-  let _2 = gsc_pk64_put(kb, 536, 2147516555) + gsc_pk64_put(kb, 544, -9223372036854775669) +
-           gsc_pk64_put(kb, 552, -9223372036854742903) + gsc_pk64_put(kb, 560, -9223372036854743037) +
-           gsc_pk64_put(kb, 568, -9223372036854743038) + gsc_pk64_put(kb, 576, -9223372036854775680) in
-  let _3 = gsc_pk64_put(kb, 584, 32778) + gsc_pk64_put(kb, 592, -9223372034707292150) +
-           gsc_pk64_put(kb, 600, -9223372034707259263) + gsc_pk64_put(kb, 608, -9223372036854742912) +
-           gsc_pk64_put(kb, 616, 2147483649) + gsc_pk64_put(kb, 624, -9223372034707259384) in
+  let _0 = buf_set_u64(kb, 440, 1) + buf_set_u64(kb, 448, 32898) +
+           buf_set_u64(kb, 456, -9223372036854742902) + buf_set_u64(kb, 464, -9223372034707259392) +
+           buf_set_u64(kb, 472, 32907) + buf_set_u64(kb, 480, 2147483649) in
+  let _1 = buf_set_u64(kb, 488, -9223372034707259263) + buf_set_u64(kb, 496, -9223372036854743031) +
+           buf_set_u64(kb, 504, 138) + buf_set_u64(kb, 512, 136) +
+           buf_set_u64(kb, 520, 2147516425) + buf_set_u64(kb, 528, 2147483658) in
+  let _2 = buf_set_u64(kb, 536, 2147516555) + buf_set_u64(kb, 544, -9223372036854775669) +
+           buf_set_u64(kb, 552, -9223372036854742903) + buf_set_u64(kb, 560, -9223372036854743037) +
+           buf_set_u64(kb, 568, -9223372036854743038) + buf_set_u64(kb, 576, -9223372036854775680) in
+  let _3 = buf_set_u64(kb, 584, 32778) + buf_set_u64(kb, 592, -9223372034707292150) +
+           buf_set_u64(kb, 600, -9223372034707259263) + buf_set_u64(kb, 608, -9223372036854742912) +
+           buf_set_u64(kb, 616, 2147483649) + buf_set_u64(kb, 624, -9223372034707259384) in
   (_0 + _1 + _2 + _3) & 0;
 
 /// Swarm-loop codec/protocol helper: pk zero a.
-effect(mmap) fn gsc_pk_zero_a(acc:int, i:int, kb:int) -> int = acc + gsc_pk64_put(kb, i * 8, 0);
+effect(mmap) fn gsc_pk_zero_a(acc:int, i:int, kb:int) -> int = acc + buf_set_u64(kb, i * 8, 0);
 
 /// Swarm-loop codec/protocol helper: pk round step.
 effect(mmap) fn gsc_pk_round_step(acc:int, r:int, kb:int) -> int =
@@ -2125,51 +2125,51 @@ effect(mmap) fn gsc_pk_round_step(acc:int, r:int, kb:int) -> int =
   let c2 = buf_u64(kb, 16) ^ buf_u64(kb, 56) ^ buf_u64(kb, 96) ^ buf_u64(kb, 136) ^ buf_u64(kb, 176) in let c3 = buf_u64(kb, 24) ^ buf_u64(kb, 64) ^ buf_u64(kb, 104) ^ buf_u64(kb, 144) ^ buf_u64(kb, 184) in
   let c4 = buf_u64(kb, 32) ^ buf_u64(kb, 72) ^ buf_u64(kb, 112) ^ buf_u64(kb, 152) ^ buf_u64(kb, 192) in let d0 = c4 ^ gsc_rotl64(c1, 1) in let d1 = c0 ^ gsc_rotl64(c2, 1) in let d2 = c1 ^ gsc_rotl64(c3, 1) in
   let d3 = c2 ^ gsc_rotl64(c4, 1) in let d4 = c3 ^ gsc_rotl64(c0, 1) in
-  let z0 = gsc_pk64_put(kb, 240, buf_u64(kb, 0) ^ d0) +
-           gsc_pk64_put(kb, 320, gsc_rotl64(buf_u64(kb, 8) ^ d1, 1)) +
-           gsc_pk64_put(kb, 400, gsc_rotl64(buf_u64(kb, 16) ^ d2, 62)) +
-           gsc_pk64_put(kb, 280, gsc_rotl64(buf_u64(kb, 24) ^ d3, 28)) +
-           gsc_pk64_put(kb, 360, gsc_rotl64(buf_u64(kb, 32) ^ d4, 27)) +
-           gsc_pk64_put(kb, 368, gsc_rotl64(buf_u64(kb, 40) ^ d0, 36)) +
-           gsc_pk64_put(kb, 248, gsc_rotl64(buf_u64(kb, 48) ^ d1, 44)) +
-           gsc_pk64_put(kb, 328, gsc_rotl64(buf_u64(kb, 56) ^ d2, 6)) +
-           gsc_pk64_put(kb, 408, gsc_rotl64(buf_u64(kb, 64) ^ d3, 55)) +
-           gsc_pk64_put(kb, 288, gsc_rotl64(buf_u64(kb, 72) ^ d4, 20)) +
-           gsc_pk64_put(kb, 296, gsc_rotl64(buf_u64(kb, 80) ^ d0, 3)) +
-           gsc_pk64_put(kb, 376, gsc_rotl64(buf_u64(kb, 88) ^ d1, 10)) +
-           gsc_pk64_put(kb, 256, gsc_rotl64(buf_u64(kb, 96) ^ d2, 43)) +
-           gsc_pk64_put(kb, 336, gsc_rotl64(buf_u64(kb, 104) ^ d3, 25)) +
-           gsc_pk64_put(kb, 416, gsc_rotl64(buf_u64(kb, 112) ^ d4, 39)) +
-           gsc_pk64_put(kb, 424, gsc_rotl64(buf_u64(kb, 120) ^ d0, 41)) +
-           gsc_pk64_put(kb, 304, gsc_rotl64(buf_u64(kb, 128) ^ d1, 45)) +
-           gsc_pk64_put(kb, 384, gsc_rotl64(buf_u64(kb, 136) ^ d2, 15)) +
-           gsc_pk64_put(kb, 264, gsc_rotl64(buf_u64(kb, 144) ^ d3, 21)) +
-           gsc_pk64_put(kb, 344, gsc_rotl64(buf_u64(kb, 152) ^ d4, 8)) +
-           gsc_pk64_put(kb, 352, gsc_rotl64(buf_u64(kb, 160) ^ d0, 18)) +
-           gsc_pk64_put(kb, 432, gsc_rotl64(buf_u64(kb, 168) ^ d1, 2)) +
-           gsc_pk64_put(kb, 312, gsc_rotl64(buf_u64(kb, 176) ^ d2, 61)) +
-           gsc_pk64_put(kb, 392, gsc_rotl64(buf_u64(kb, 184) ^ d3, 56)) +
-           gsc_pk64_put(kb, 272, gsc_rotl64(buf_u64(kb, 192) ^ d4, 14)) in
+  let z0 = buf_set_u64(kb, 240, buf_u64(kb, 0) ^ d0) +
+           buf_set_u64(kb, 320, gsc_rotl64(buf_u64(kb, 8) ^ d1, 1)) +
+           buf_set_u64(kb, 400, gsc_rotl64(buf_u64(kb, 16) ^ d2, 62)) +
+           buf_set_u64(kb, 280, gsc_rotl64(buf_u64(kb, 24) ^ d3, 28)) +
+           buf_set_u64(kb, 360, gsc_rotl64(buf_u64(kb, 32) ^ d4, 27)) +
+           buf_set_u64(kb, 368, gsc_rotl64(buf_u64(kb, 40) ^ d0, 36)) +
+           buf_set_u64(kb, 248, gsc_rotl64(buf_u64(kb, 48) ^ d1, 44)) +
+           buf_set_u64(kb, 328, gsc_rotl64(buf_u64(kb, 56) ^ d2, 6)) +
+           buf_set_u64(kb, 408, gsc_rotl64(buf_u64(kb, 64) ^ d3, 55)) +
+           buf_set_u64(kb, 288, gsc_rotl64(buf_u64(kb, 72) ^ d4, 20)) +
+           buf_set_u64(kb, 296, gsc_rotl64(buf_u64(kb, 80) ^ d0, 3)) +
+           buf_set_u64(kb, 376, gsc_rotl64(buf_u64(kb, 88) ^ d1, 10)) +
+           buf_set_u64(kb, 256, gsc_rotl64(buf_u64(kb, 96) ^ d2, 43)) +
+           buf_set_u64(kb, 336, gsc_rotl64(buf_u64(kb, 104) ^ d3, 25)) +
+           buf_set_u64(kb, 416, gsc_rotl64(buf_u64(kb, 112) ^ d4, 39)) +
+           buf_set_u64(kb, 424, gsc_rotl64(buf_u64(kb, 120) ^ d0, 41)) +
+           buf_set_u64(kb, 304, gsc_rotl64(buf_u64(kb, 128) ^ d1, 45)) +
+           buf_set_u64(kb, 384, gsc_rotl64(buf_u64(kb, 136) ^ d2, 15)) +
+           buf_set_u64(kb, 264, gsc_rotl64(buf_u64(kb, 144) ^ d3, 21)) +
+           buf_set_u64(kb, 344, gsc_rotl64(buf_u64(kb, 152) ^ d4, 8)) +
+           buf_set_u64(kb, 352, gsc_rotl64(buf_u64(kb, 160) ^ d0, 18)) +
+           buf_set_u64(kb, 432, gsc_rotl64(buf_u64(kb, 168) ^ d1, 2)) +
+           buf_set_u64(kb, 312, gsc_rotl64(buf_u64(kb, 176) ^ d2, 61)) +
+           buf_set_u64(kb, 392, gsc_rotl64(buf_u64(kb, 184) ^ d3, 56)) +
+           buf_set_u64(kb, 272, gsc_rotl64(buf_u64(kb, 192) ^ d4, 14)) in
   let k2 = kb + (z0 & 0) in let t0 = buf_u64(k2, 240) in let t1 = buf_u64(k2, 248) in let t2 = buf_u64(k2, 256) in let t3 = buf_u64(k2, 264) in let t4 = buf_u64(k2, 272) in
-  let z1 = gsc_pk64_put(k2, 0,  t0 ^ ((t1 ^ -1) & t2) ^ buf_u64(k2, 440 + r * 8)) +
-           gsc_pk64_put(k2, 8,  t1 ^ ((t2 ^ -1) & t3)) + gsc_pk64_put(k2, 16, t2 ^ ((t3 ^ -1) & t4)) +
-           gsc_pk64_put(k2, 24, t3 ^ ((t4 ^ -1) & t0)) + gsc_pk64_put(k2, 32, t4 ^ ((t0 ^ -1) & t1)) in
+  let z1 = buf_set_u64(k2, 0,  t0 ^ ((t1 ^ -1) & t2) ^ buf_u64(k2, 440 + r * 8)) +
+           buf_set_u64(k2, 8,  t1 ^ ((t2 ^ -1) & t3)) + buf_set_u64(k2, 16, t2 ^ ((t3 ^ -1) & t4)) +
+           buf_set_u64(k2, 24, t3 ^ ((t4 ^ -1) & t0)) + buf_set_u64(k2, 32, t4 ^ ((t0 ^ -1) & t1)) in
   let u0 = buf_u64(k2, 280) in let u1 = buf_u64(k2, 288) in let u2 = buf_u64(k2, 296) in let u3 = buf_u64(k2, 304) in let u4 = buf_u64(k2, 312) in
-  let z2 = gsc_pk64_put(k2, 40, u0 ^ ((u1 ^ -1) & u2)) + gsc_pk64_put(k2, 48, u1 ^ ((u2 ^ -1) & u3)) +
-           gsc_pk64_put(k2, 56, u2 ^ ((u3 ^ -1) & u4)) + gsc_pk64_put(k2, 64, u3 ^ ((u4 ^ -1) & u0)) +
-           gsc_pk64_put(k2, 72, u4 ^ ((u0 ^ -1) & u1)) in
+  let z2 = buf_set_u64(k2, 40, u0 ^ ((u1 ^ -1) & u2)) + buf_set_u64(k2, 48, u1 ^ ((u2 ^ -1) & u3)) +
+           buf_set_u64(k2, 56, u2 ^ ((u3 ^ -1) & u4)) + buf_set_u64(k2, 64, u3 ^ ((u4 ^ -1) & u0)) +
+           buf_set_u64(k2, 72, u4 ^ ((u0 ^ -1) & u1)) in
   let v0 = buf_u64(k2, 320) in let v1 = buf_u64(k2, 328) in let v2 = buf_u64(k2, 336) in let v3 = buf_u64(k2, 344) in let v4 = buf_u64(k2, 352) in
-  let z3 = gsc_pk64_put(k2, 80, v0 ^ ((v1 ^ -1) & v2)) + gsc_pk64_put(k2, 88, v1 ^ ((v2 ^ -1) & v3)) +
-           gsc_pk64_put(k2, 96, v2 ^ ((v3 ^ -1) & v4)) + gsc_pk64_put(k2, 104, v3 ^ ((v4 ^ -1) & v0)) +
-           gsc_pk64_put(k2, 112, v4 ^ ((v0 ^ -1) & v1)) in
+  let z3 = buf_set_u64(k2, 80, v0 ^ ((v1 ^ -1) & v2)) + buf_set_u64(k2, 88, v1 ^ ((v2 ^ -1) & v3)) +
+           buf_set_u64(k2, 96, v2 ^ ((v3 ^ -1) & v4)) + buf_set_u64(k2, 104, v3 ^ ((v4 ^ -1) & v0)) +
+           buf_set_u64(k2, 112, v4 ^ ((v0 ^ -1) & v1)) in
   let w0 = buf_u64(k2, 360) in let w1 = buf_u64(k2, 368) in let w2 = buf_u64(k2, 376) in let w3 = buf_u64(k2, 384) in let w4 = buf_u64(k2, 392) in
-  let z4 = gsc_pk64_put(k2, 120, w0 ^ ((w1 ^ -1) & w2)) + gsc_pk64_put(k2, 128, w1 ^ ((w2 ^ -1) & w3)) +
-           gsc_pk64_put(k2, 136, w2 ^ ((w3 ^ -1) & w4)) + gsc_pk64_put(k2, 144, w3 ^ ((w4 ^ -1) & w0)) +
-           gsc_pk64_put(k2, 152, w4 ^ ((w0 ^ -1) & w1)) in
+  let z4 = buf_set_u64(k2, 120, w0 ^ ((w1 ^ -1) & w2)) + buf_set_u64(k2, 128, w1 ^ ((w2 ^ -1) & w3)) +
+           buf_set_u64(k2, 136, w2 ^ ((w3 ^ -1) & w4)) + buf_set_u64(k2, 144, w3 ^ ((w4 ^ -1) & w0)) +
+           buf_set_u64(k2, 152, w4 ^ ((w0 ^ -1) & w1)) in
   let y0 = buf_u64(k2, 400) in let y1 = buf_u64(k2, 408) in let y2 = buf_u64(k2, 416) in let y3 = buf_u64(k2, 424) in let y4 = buf_u64(k2, 432) in
-  let z5 = gsc_pk64_put(k2, 160, y0 ^ ((y1 ^ -1) & y2)) + gsc_pk64_put(k2, 168, y1 ^ ((y2 ^ -1) & y3)) +
-           gsc_pk64_put(k2, 176, y2 ^ ((y3 ^ -1) & y4)) + gsc_pk64_put(k2, 184, y3 ^ ((y4 ^ -1) & y0)) +
-           gsc_pk64_put(k2, 192, y4 ^ ((y0 ^ -1) & y1)) in
+  let z5 = buf_set_u64(k2, 160, y0 ^ ((y1 ^ -1) & y2)) + buf_set_u64(k2, 168, y1 ^ ((y2 ^ -1) & y3)) +
+           buf_set_u64(k2, 176, y2 ^ ((y3 ^ -1) & y4)) + buf_set_u64(k2, 184, y3 ^ ((y4 ^ -1) & y0)) +
+           buf_set_u64(k2, 192, y4 ^ ((y0 ^ -1) & y1)) in
   acc + ((z1 + z2 + z3 + z4 + z5) & 0);
 
 /// Swarm-loop codec/protocol helper: pk keccak f.
@@ -2178,7 +2178,7 @@ effect(mmap) fn gsc_pk_keccak_f(kb:int) -> int = iterate(gsc_pk_round_step, 24, 
 /// Swarm-loop codec/protocol helper: pk xor 136 step.
 effect(mmap) fn gsc_pk_xor_136_step(acc:int, i:int, ctx:int) -> int =
   let kb = ge_get_u64_le(ctx, 0) in let src = ge_get_u64_le(ctx, 8) in
-  acc + gsc_pk64_put(kb, i * 8, buf_u64(kb, i * 8) ^ buf_u64(src, i * 8));
+  acc + buf_set_u64(kb, i * 8, buf_u64(kb, i * 8) ^ buf_u64(src, i * 8));
 
 /// Swarm-loop codec/protocol helper: pk abs block step.
 effect(mmap) fn gsc_pk_abs_block_step(pos:int, i:int, ctx:int) -> int =

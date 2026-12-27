@@ -375,7 +375,7 @@ fn gc_dirent_step(b:int, _i:int) -> int =
   let nread = buf_u64(b, 520040) in
   pos >= nread ? b : (
     let base_e = 589824 + pos in
-    let reclen = gb(b, base_e + 16) | (gb(b, base_e + 17) << 8) in
+    let reclen = buf_u64(b, base_e + 16) & 65535 in
     reclen <= 0 ? (buf_set_u64(b, 520032, nread) != 999999999 ? b : b) : (
       let nm = base_e + 19 in
       let nlen = bslice_cstr_len(b + nm, 255) in
@@ -417,7 +417,7 @@ fn gc_count_dirent_step(b:int, _i:int) -> int =
   let nread = buf_u64(b, 520040) in
   pos >= nread ? b : (
     let base_e = 589824 + pos in
-    let reclen = gb(b, base_e + 16) | (gb(b, base_e + 17) << 8) in
+    let reclen = buf_u64(b, base_e + 16) & 65535 in
     reclen <= 0 ? (buf_set_u64(b, 520032, nread) != 999999999 ? b : b) : (
       let nm = base_e + 19 in
       let nlen = bslice_cstr_len(b + nm, 255) in

@@ -174,7 +174,7 @@ effect(mmap) fn s4_dent_count_step(acc:int, i:int, ctx:int) -> int =
   let n = buf_u64(ctx, 16) in
   let dbuf = buf_u64(ctx, 0) in
   off >= n ? acc : (
-    let rl = s4_ub(dbuf, off + 16) + (s4_ub(dbuf, off + 17) << 8) in
+    let rl = buf_u64(dbuf, off + 16) & 65535 in
     rl <= 0 ? acc : (
       let _u = buf_set_u64(ctx, 8, off + rl) in
       acc + 1 + ((_u + (i & 0)) & 0)

@@ -103,7 +103,7 @@ fn w22_gs_hygiene_215938_dirent_step(acc:int, i:int, st:int) -> int =
   let dlen = w24_rob_sget(st, 17) in
   pos >= dlen ? acc :
   let b = st + 4096 in
-  let reclen = ub(b, pos + 16) | (ub(b, pos + 17) << 8) in
+  let reclen = buf_u64(b, pos + 16) & 65535 in
   reclen <= 0 ? (let u = w34_rob_sset(st, 16, dlen) in acc + (u & 0)) :
   let c0 = ub(b, pos + 19) in
   let c1 = ub(b, pos + 20) in
@@ -1069,7 +1069,7 @@ effect(mmap, write, lstat, unlinkat) fn sogc_walk_batch_step(acc:int, i:int, st:
   let nr = buf_u64(slots, 72) in
   pos >= nr ? acc : (
     let db = base + 1808 in
-    let reclen = ub(db, pos + 16) | (ub(db, pos + 17) << 8) in
+    let reclen = buf_u64(db, pos + 16) & 65535 in
     reclen <= 0 ? (acc + (buf_set_u64(slots, 64, nr) & 0)) : (
       let np = db + pos + 19 in
       let nl = bslice_cstr_len(np, 256) in
@@ -3006,7 +3006,7 @@ effect(openat, close, mmap) fn dcp_shallow_dirent_step(acc:int, i:int, base:int)
   let dlen = dcp_sget(base, 240) in
   pos >= dlen ? acc :
   let db = base + 638976 in
-  let reclen = ub(db, pos + 16) | (ub(db, pos + 17) << 8) in
+  let reclen = buf_u64(db, pos + 16) & 65535 in
   reclen <= 0 ? (let _s = dcp_sset(base, 232, dlen) in acc + (_s & 0)) :
   let _adv = dcp_sset(base, 232, pos + reclen) in
   let np = db + pos + 19 in
