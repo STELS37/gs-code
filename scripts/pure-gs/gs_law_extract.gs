@@ -103,12 +103,22 @@ fn die_code(code:int) -> int =
 // Generic scanners on b+base
 /// Advances scanner state until the next newline byte or end of line buffer.
 fn w21_79f165_find_nl_step(acc:int, k:int, b:int) -> int =
-  let done = acc / 1048576 in
-  let p = acc % 1048576 in
-  done == 1 ? acc :
+  acc >= 1048576 ? acc :
   let base = bslice_get_u32_le(b, 296) in
   let endp = bslice_get_u32_le(b, 308) in
-  (p < endp && buf_byte(b, base + p) != 10) ? (p + 1) : (1048576 + p);
+  acc >= endp ? (1048576 + acc) :
+  let o = base + acc in
+  acc + 8 <= endp ? (
+    buf_byte(b, o) == 10 ? (1048576 + acc) :
+    buf_byte(b, o + 1) == 10 ? (1048576 + acc + 1) :
+    buf_byte(b, o + 2) == 10 ? (1048576 + acc + 2) :
+    buf_byte(b, o + 3) == 10 ? (1048576 + acc + 3) :
+    buf_byte(b, o + 4) == 10 ? (1048576 + acc + 4) :
+    buf_byte(b, o + 5) == 10 ? (1048576 + acc + 5) :
+    buf_byte(b, o + 6) == 10 ? (1048576 + acc + 6) :
+    buf_byte(b, o + 7) == 10 ? (1048576 + acc + 7) :
+    (acc + 8)
+  ) : (buf_byte(b, o) != 10 ? (acc + 1) : (1048576 + acc));
 
 /// Advances scanner state until the target delimiter character is found.
 fn w21_79f165_find_char_step(acc:int, k:int, b:int) -> int =
@@ -122,13 +132,25 @@ fn w21_79f165_find_char_step(acc:int, k:int, b:int) -> int =
 
 /// Scans for the start of a line comment token outside literal context.
 fn find_comment_step(acc:int, k:int, b:int) -> int =
-  let done = acc / 1048576 in
-  let p = acc % 1048576 in
-  done == 1 ? acc :
+  acc >= 1048576 ? acc :
   let base = bslice_get_u32_le(b, 296) in
   let endp = bslice_get_u32_le(b, 308) in
-  (p + 1 < endp && buf_byte(b, base + p) == 47 && buf_byte(b, base + p + 1) == 47) ? (1048576 + p) :
-  p >= endp ? (1048576 + endp) : (p + 1);
+  acc >= endp ? (1048576 + endp) :
+  let o = base + acc in
+  acc + 9 <= endp ? (
+    (buf_byte(b, o) == 47 && buf_byte(b, o + 1) == 47) ? (1048576 + acc) :
+    (buf_byte(b, o + 1) == 47 && buf_byte(b, o + 2) == 47) ? (1048576 + acc + 1) :
+    (buf_byte(b, o + 2) == 47 && buf_byte(b, o + 3) == 47) ? (1048576 + acc + 2) :
+    (buf_byte(b, o + 3) == 47 && buf_byte(b, o + 4) == 47) ? (1048576 + acc + 3) :
+    (buf_byte(b, o + 4) == 47 && buf_byte(b, o + 5) == 47) ? (1048576 + acc + 4) :
+    (buf_byte(b, o + 5) == 47 && buf_byte(b, o + 6) == 47) ? (1048576 + acc + 5) :
+    (buf_byte(b, o + 6) == 47 && buf_byte(b, o + 7) == 47) ? (1048576 + acc + 6) :
+    (buf_byte(b, o + 7) == 47 && buf_byte(b, o + 8) == 47) ? (1048576 + acc + 7) :
+    (acc + 8)
+  ) : (
+    (acc + 1 < endp && buf_byte(b, o) == 47 && buf_byte(b, o + 1) == 47) ? (1048576 + acc) :
+    (acc + 1)
+  );
 
 /// Advances start offset past leading horizontal whitespace.
 fn w21_79f165_trim_l_step(acc:int, k:int, b:int) -> int =
@@ -391,9 +413,9 @@ fn parse_src_line_step(acc:int, k:int, b:int) -> int =
   p >= sz ? (1048576 + p) :
   let u0 = bslice_put_u32_le(b, 296, 147456) in
   let u1 = bslice_put_u32_le(b, 308, sz) in
-  let le = (iterate(w21_79f165_find_nl_step, 4096 + (u0 + u1) * 0, p, b)) % 1048576 in
+  let le = (iterate(w21_79f165_find_nl_step, 512 + (u0 + u1) * 0, p, b)) % 1048576 in
   let u2 = bslice_put_u32_le(b, 308, le) in
-  let ce = (iterate(find_comment_step, 4096 + u2 * 0, p, b)) % 1048576 in
+  let ce = (iterate(find_comment_step, 512 + u2 * 0, p, b)) % 1048576 in
   let u3 = bslice_put_u32_le(b, 308, ce) in
   let u4 = bslice_put_u32_le(b, 304, p) in
   let s0 = (iterate(w21_79f165_trim_l_step, 512 + (u3 + u4) * 0, p, b)) % 1048576 in
@@ -492,7 +514,7 @@ fn emit_src_lines_step(acc:int, k:int, b:int) -> int =
   p >= sz ? (1048576 + p) :
   let u0 = bslice_put_u32_le(b, 296, 147456) in
   let u1 = bslice_put_u32_le(b, 308, sz) in
-  let le = (iterate(w21_79f165_find_nl_step, 4096 + (u0 + u1) * 0, p, b)) % 1048576 in
+  let le = (iterate(w21_79f165_find_nl_step, 512 + (u0 + u1) * 0, p, b)) % 1048576 in
   let le2 = (le > p && buf_byte(b, 147456 + le - 1) == 13) ? (le - 1) : le in
   let u2 = bslice_put_u32_le(b, 308, le2) in
   let s0 = (iterate(w21_79f165_trim_l_step, 512 + u2 * 0, p, b)) % 1048576 in
@@ -840,7 +862,7 @@ fn sl_append_line_step(acc:int, k:int, b:int) -> int =
   p >= sz ? (1048576 + p) :
   let u0 = bslice_put_u32_le(b, 296, 147456) in
   let u1 = bslice_put_u32_le(b, 308, sz) in
-  let le = (iterate(w21_79f165_find_nl_step, 4096 + (u0 + u1) * 0, p, b)) % 1048576 in
+  let le = (iterate(w21_79f165_find_nl_step, 512 + (u0 + u1) * 0, p, b)) % 1048576 in
   let le2 = (le > p && buf_byte(b, 147456 + le - 1) == 13) ? (le - 1) : le in
   let u2 = bslice_put_u32_le(b, 308, le2) in
   let s0 = (iterate(w21_79f165_trim_l_step, 512 + u2 * 0, p, b)) % 1048576 in
@@ -930,7 +952,7 @@ fn sl_index_fn_step(acc:int, k:int, b:int) -> int =
   is_fn == 0 ? (
     let u0 = bslice_put_u32_le(b, 296, 2097152) in
     let u1 = bslice_put_u32_le(b, 308, slen) in
-    let le = (iterate(w21_79f165_find_nl_step, 65536 + (u0 + u1) * 0, p, b)) % 1048576 in
+    let le = (iterate(w21_79f165_find_nl_step, 8192 + (u0 + u1) * 0, p, b)) % 1048576 in
     le < slen ? (le + 1) : (1048576 + slen)
   ) : (
     let ns0 = sl_skip_ws_src(b, p + 2, slen) in
