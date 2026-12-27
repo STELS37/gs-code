@@ -3002,8 +3002,7 @@ fn main() -> int =
     sys_exit(sq(2, _w))
   ) : (
     let b1 = w22_gs_o32_backend_3631be_copy_argv_z(b0, 1, 2560, 32) in
-    let is_emit = (buf_byte(b1, 2560) == 101 && buf_byte(b1, 2561) == 109 &&
-                   buf_byte(b1, 2562) == 105 && buf_byte(b1, 2563) == 116 && buf_byte(b1, 2564) == 0) ? 1 : 0 in
+    let is_emit = ((buf_u64(b1, 2560) & 1099511627775) == 1953066341) ? 1 : 0 in
     let is_lib = (buf_u64(b1, 2560) == 7091318030753951077 &&
                   buf_byte(b1, 2568) == 0) ? 1 : 0 in
     (is_emit == 1 || is_lib == 1) ? (

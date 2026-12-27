@@ -194,8 +194,7 @@ effect(mmap) fn gp_is_quit(b:int, n:int) -> int = (n >= 4 && buf_byte(b,0)==81 &
 
 /// Checks whether the client request frame is the COMPACT WAL command.
 effect(mmap) fn gp_is_compact(b:int, n:int) -> int =
-  (n >= 7 && buf_byte(b,0)==67 && buf_byte(b,1)==79 && buf_byte(b,2)==77 &&
-   buf_byte(b,3)==80 && buf_byte(b,4)==65 && buf_byte(b,5)==67 && buf_byte(b,6)==84) ? 1 : 0;
+  (n >= 7 && (buf_u64(b, 0) & 72057594037927935) == 23717845842874179) ? 1 : 0;
 
 /// Copies one byte while constructing the temporary WAL compaction path.
 effect(mmap) fn gp_tmp_cpy_step(acc:int, idx:int, ctx:int) -> int = acc + (gp_put_u8(gp_get_u64_le(ctx, 0), idx, buf_byte(gp_get_u64_le(ctx, 8), idx)) & 0);
