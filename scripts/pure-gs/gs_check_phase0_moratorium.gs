@@ -101,72 +101,39 @@ fn basename_start(b:int, off:int, n:int) -> int =
 /// Populates forbidden file extension and path pattern tables inside buffer b.
 fn init_patterns(b:int) -> int =
   // 512: "-hdr-pure-gs" (12)
-  let s0 = buf_set_byte(b, 512, 45) + buf_set_byte(b, 513, 104) + buf_set_byte(b, 514, 100) + buf_set_byte(b, 515, 114) +
-           buf_set_byte(b, 516, 45) + buf_set_byte(b, 517, 112) + buf_set_byte(b, 518, 117) + buf_set_byte(b, 519, 114) +
-           buf_set_byte(b, 520, 101) + buf_set_byte(b, 521, 45) + buf_set_byte(b, 522, 103) + buf_set_byte(b, 523, 115) in
+  let s0 = buf_set_u64(b, 512, 8247621633093953581) + buf_set_byte(b, 520, 101) + buf_set_byte(b, 521, 45) + buf_set_byte(b, 522, 103) + buf_set_byte(b, 523, 115) in
   // 544: "cores-bundle-" (13)
-  let s1 = buf_set_byte(b, 544, 99) + buf_set_byte(b, 545, 111) + buf_set_byte(b, 546, 114) + buf_set_byte(b, 547, 101) +
-           buf_set_byte(b, 548, 115) + buf_set_byte(b, 549, 45) + buf_set_byte(b, 550, 98) + buf_set_byte(b, 551, 117) +
-           buf_set_byte(b, 552, 110) + buf_set_byte(b, 553, 100) + buf_set_byte(b, 554, 108) + buf_set_byte(b, 555, 101) +
-           buf_set_byte(b, 556, 45) in
+  let s1 = buf_set_u64(b, 544, 8458373023801700195) + buf_set_byte(b, 552, 110) + buf_set_byte(b, 553, 100) + buf_set_byte(b, 554, 108) + buf_set_byte(b, 555, 101) + buf_set_byte(b, 556, 45) in
   // 576: "gs_coreutils_elim_w" (19)
-  let s2 = buf_set_byte(b, 576, 103) + buf_set_byte(b, 577, 115) + buf_set_byte(b, 578, 95) + buf_set_byte(b, 579, 99) +
-           buf_set_byte(b, 580, 111) + buf_set_byte(b, 581, 114) + buf_set_byte(b, 582, 101) + buf_set_byte(b, 583, 117) +
-           buf_set_byte(b, 584, 116) + buf_set_byte(b, 585, 105) + buf_set_byte(b, 586, 108) + buf_set_byte(b, 587, 115) +
-           buf_set_byte(b, 588, 95) + buf_set_byte(b, 589, 101) + buf_set_byte(b, 590, 108) + buf_set_byte(b, 591, 105) +
-           buf_set_byte(b, 592, 109) + buf_set_byte(b, 593, 95) + buf_set_byte(b, 594, 119) in
+  let s2 = buf_set_u64(b, 576, 8459293297819480935) + buf_set_u64(b, 584, 7596558132099967348) + buf_set_byte(b, 592, 109) + buf_set_byte(b, 593, 95) + buf_set_byte(b, 594, 119) in
   // 608: "SCORECARD_" (10)
-  let s3 = buf_set_byte(b, 608, 83) + buf_set_byte(b, 609, 67) + buf_set_byte(b, 610, 79) + buf_set_byte(b, 611, 82) +
-           buf_set_byte(b, 612, 69) + buf_set_byte(b, 613, 67) + buf_set_byte(b, 614, 65) + buf_set_byte(b, 615, 82) +
-           buf_set_byte(b, 616, 68) + buf_set_byte(b, 617, 95) in
+  let s3 = buf_set_u64(b, 608, 5927092549609014099) + buf_set_byte(b, 616, 68) + buf_set_byte(b, 617, 95) in
   // 640: "bootstrap/gs-seed.x86_64.elf" (28)
-  let s4 = buf_set_byte(b, 640, 98) + buf_set_byte(b, 641, 111) + buf_set_byte(b, 642, 111) + buf_set_byte(b, 643, 116) +
-           buf_set_byte(b, 644, 115) + buf_set_byte(b, 645, 116) + buf_set_byte(b, 646, 114) + buf_set_byte(b, 647, 97) +
-           buf_set_byte(b, 648, 112) + buf_set_byte(b, 649, 47) + buf_set_byte(b, 650, 103) + buf_set_byte(b, 651, 115) +
-           buf_set_byte(b, 652, 45) + buf_set_byte(b, 653, 115) + buf_set_byte(b, 654, 101) + buf_set_byte(b, 655, 101) +
-           buf_set_byte(b, 656, 100) + buf_set_byte(b, 657, 46) + buf_set_byte(b, 658, 120) + buf_set_byte(b, 659, 56) +
-           buf_set_byte(b, 660, 54) + buf_set_byte(b, 661, 95) + buf_set_byte(b, 662, 54) + buf_set_byte(b, 663, 52) +
-           buf_set_byte(b, 664, 46) + buf_set_byte(b, 665, 101) + buf_set_byte(b, 666, 108) + buf_set_byte(b, 667, 102) in
+  let s4 = buf_set_u64(b, 640, 7021802808247545698) + buf_set_u64(b, 648, 7306372609525362544) + buf_set_u64(b, 656, 3762299225194901092) + buf_set_byte(b, 664, 46) + buf_set_byte(b, 665, 101) + buf_set_byte(b, 666, 108) + buf_set_byte(b, 667, 102) in
   // 672: "std/" (4)
   let s5 = buf_set_byte(b, 672, 115) + buf_set_byte(b, 673, 116) + buf_set_byte(b, 674, 100) + buf_set_byte(b, 675, 47) in
   // 680: "_gate.gs" (8)
-  let s6 = buf_set_byte(b, 680, 95) + buf_set_byte(b, 681, 103) + buf_set_byte(b, 682, 97) + buf_set_byte(b, 683, 116) +
-           buf_set_byte(b, 684, 101) + buf_set_byte(b, 685, 46) + buf_set_byte(b, 686, 103) + buf_set_byte(b, 687, 115) in
+  let s6 = buf_set_u64(b, 680, 8315666250242025311) in
   // 696: "-parts/" (7)
-  let s7 = buf_set_byte(b, 696, 45) + buf_set_byte(b, 697, 112) + buf_set_byte(b, 698, 97) + buf_set_byte(b, 699, 114) +
-           buf_set_byte(b, 700, 116) + buf_set_byte(b, 701, 115) + buf_set_byte(b, 702, 47) in
+  let s7 = buf_set_byte(b, 696, 45) + buf_set_byte(b, 697, 112) + buf_set_byte(b, 698, 97) + buf_set_byte(b, 699, 114) + buf_set_byte(b, 700, 116) + buf_set_byte(b, 701, 115) + buf_set_byte(b, 702, 47) in
   // 712: ".mcpbackup" (10)
-  let s8 = buf_set_byte(b, 712, 46) + buf_set_byte(b, 713, 109) + buf_set_byte(b, 714, 99) + buf_set_byte(b, 715, 112) +
-           buf_set_byte(b, 716, 98) + buf_set_byte(b, 717, 97) + buf_set_byte(b, 718, 99) + buf_set_byte(b, 719, 107) +
-           buf_set_byte(b, 720, 117) + buf_set_byte(b, 721, 112) in
+  let s8 = buf_set_u64(b, 712, 7738135660172897582) + buf_set_byte(b, 720, 117) + buf_set_byte(b, 721, 112) in
   (s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8) & 1;
 
 /// Initializes static git diff command string constants inside buffer b.
 fn init_git_strs(b:int) -> int =
   // 2600: "/usr/bin/git\0"
-  let g0 = buf_set_byte(b, 2600, 47) + buf_set_byte(b, 2601, 117) + buf_set_byte(b, 2602, 115) + buf_set_byte(b, 2603, 114) +
-           buf_set_byte(b, 2604, 47) + buf_set_byte(b, 2605, 98) + buf_set_byte(b, 2606, 105) + buf_set_byte(b, 2607, 110) +
-           buf_set_byte(b, 2608, 47) + buf_set_byte(b, 2609, 103) + buf_set_byte(b, 2610, 105) + buf_set_byte(b, 2611, 116) +
-           buf_set_byte(b, 2612, 0) in
+  let g0 = buf_set_u64(b, 2600, 7955998172649846063) + buf_set_byte(b, 2608, 47) + buf_set_byte(b, 2609, 103) + buf_set_byte(b, 2610, 105) + buf_set_byte(b, 2611, 116) + buf_set_byte(b, 2612, 0) in
   // 2624: "diff\0"
-  let g1 = buf_set_byte(b, 2624, 100) + buf_set_byte(b, 2625, 105) + buf_set_byte(b, 2626, 102) + buf_set_byte(b, 2627, 102) +
-           buf_set_byte(b, 2628, 0) in
+  let g1 = buf_set_byte(b, 2624, 100) + buf_set_byte(b, 2625, 105) + buf_set_byte(b, 2626, 102) + buf_set_byte(b, 2627, 102) + buf_set_byte(b, 2628, 0) in
   // 2640: "--cached\0"
-  let g2 = buf_set_byte(b, 2640, 45) + buf_set_byte(b, 2641, 45) + buf_set_byte(b, 2642, 99) + buf_set_byte(b, 2643, 97) +
-           buf_set_byte(b, 2644, 99) + buf_set_byte(b, 2645, 104) + buf_set_byte(b, 2646, 101) + buf_set_byte(b, 2647, 100) +
-           buf_set_byte(b, 2648, 0) in
+  let g2 = buf_set_u64(b, 2640, 7234303152485510445) + buf_set_byte(b, 2648, 0) in
   // 2656: "--name-only\0"
-  let g3 = buf_set_byte(b, 2656, 45) + buf_set_byte(b, 2657, 45) + buf_set_byte(b, 2658, 110) + buf_set_byte(b, 2659, 97) +
-           buf_set_byte(b, 2660, 109) + buf_set_byte(b, 2661, 101) + buf_set_byte(b, 2662, 45) + buf_set_byte(b, 2663, 111) +
-           buf_set_byte(b, 2664, 110) + buf_set_byte(b, 2665, 108) + buf_set_byte(b, 2666, 121) + buf_set_byte(b, 2667, 0) in
+  let g3 = buf_set_u64(b, 2656, 8011170832622431533) + buf_set_byte(b, 2664, 110) + buf_set_byte(b, 2665, 108) + buf_set_byte(b, 2666, 121) + buf_set_byte(b, 2667, 0) in
   // 2672: "--diff-filter=A\0"
-  let g4 = buf_set_byte(b, 2672, 45) + buf_set_byte(b, 2673, 45) + buf_set_byte(b, 2674, 100) + buf_set_byte(b, 2675, 105) +
-           buf_set_byte(b, 2676, 102) + buf_set_byte(b, 2677, 102) + buf_set_byte(b, 2678, 45) + buf_set_byte(b, 2679, 102) +
-           buf_set_byte(b, 2680, 105) + buf_set_byte(b, 2681, 108) + buf_set_byte(b, 2682, 116) + buf_set_byte(b, 2683, 101) +
-           buf_set_byte(b, 2684, 114) + buf_set_byte(b, 2685, 61) + buf_set_byte(b, 2686, 65) + buf_set_byte(b, 2687, 0) in
+  let g4 = buf_set_u64(b, 2672, 7362653555861499181) + buf_set_u64(b, 2680, 18363435023887465) in
   // 2696: "HEAD\0"
-  let g5 = buf_set_byte(b, 2696, 72) + buf_set_byte(b, 2697, 69) + buf_set_byte(b, 2698, 65) + buf_set_byte(b, 2699, 68) +
-           buf_set_byte(b, 2700, 0) in
+  let g5 = buf_set_byte(b, 2696, 72) + buf_set_byte(b, 2697, 69) + buf_set_byte(b, 2698, 65) + buf_set_byte(b, 2699, 68) + buf_set_byte(b, 2700, 0) in
   (g0 + g1 + g2 + g3 + g4 + g5) & 1;
 
 /// Returns 1 if path ends with a forbidden foreign source extension.
