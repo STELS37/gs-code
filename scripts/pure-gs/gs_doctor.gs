@@ -55,11 +55,11 @@ fn w22_gs_doctor_24cd7f_ends_with_gs(b:int, off:int, len:int) -> int =
 
 /// Match cores bundle name.
 fn is_cores_bundle(b:int, off:int, len:int) -> int =
-  (len >= 13 && bslice_get_u32_le(b, off) == 1701998435 && bslice_get_u32_le(b, off + 4) == 1969368435 && bslice_get_u32_le(b, off + 8) == 1701602414 && buf_byte(b, off + 12) == 45) ? 1 : 0;
+  (len >= 13 && buf_u64(b, off) == 8458373023801700195 && bslice_get_u32_le(b, off + 8) == 1701602414 && buf_byte(b, off + 12) == 45) ? 1 : 0;
 
 /// Match elim_w.gs name.
 fn is_elim_w_gs(b:int, off:int, len:int) -> int =
-  (len >= 23 && bslice_get_u32_le(b, off) == 1667199847 && bslice_get_u32_le(b, off + 4) == 1600483951 && bslice_get_u32_le(b, off + 8) == 1769108595 && bslice_get_u32_le(b, off + 12) == 1818582896 && buf_byte(b, off + 16) == 105 && buf_byte(b, off + 17) == 109 && buf_byte(b, off + 18) == 95 && buf_byte(b, off + 19) == 119 && w22_gs_doctor_24cd7f_ends_with_gs(b, off, len) == 1) ? 1 : 0;
+  (len >= 23 && buf_u64(b, off) == 6874026228985066343 && buf_u64(b, off + 8) == 7810754065154077811 && buf_byte(b, off + 16) == 105 && buf_byte(b, off + 17) == 109 && buf_byte(b, off + 18) == 95 && buf_byte(b, off + 19) == 119 && w22_gs_doctor_24cd7f_ends_with_gs(b, off, len) == 1) ? 1 : 0;
 
 effect(openat, read, close, mem)
 /// Stat file size at dirfd.
@@ -115,12 +115,10 @@ fn scan_dir_count(b:int, dir_ptr:int, mode:int, init_cnt:int, init_bytes:int) ->
 
 /// Write sha256sum path.
 fn put_sha256sum_path(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o, 1920169263) in
-  let w1 = bslice_put_u32_le(b, o + 4, 1852400175) in
-  let w2 = bslice_put_u32_le(b, o + 8, 1634235183) in
-  let w3 = bslice_put_u32_le(b, o + 12, 1932932402) in
-  let w4 = bslice_put_u32_le(b, o + 16, 28021) in
-  18 + (w0 + w1 + w2 + w3 + w4) * 0;
+  let w0 = buf_set_u64(b, o, 7955998172649846063) in
+  let w1 = buf_set_u64(b, o + 8, 8301881453602960175) in
+  let w2 = bslice_put_u32_le(b, o + 16, 28021) in
+  18 + (w0 + w1 + w2) * 0;
 
 effect(proc, read, write, close, exit_group, mem)
 /// Run sha256sum on file.
@@ -157,48 +155,39 @@ fn run_sha256sum(b:int, file_ptr:int, dst_off:int) -> int =
 // Compact 4-byte packed path suffix writers
 /// Write bootstrap segment.
 fn put_bootstrap(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o, 1869570607) in
-  let w1 = bslice_put_u32_le(b, o + 4, 1920234356) in
-  let w2 = bslice_put_u32_le(b, o + 8, 28769) in
-  10 + (w0 + w1 + w2) * 0;
+  let w0 = buf_set_u64(b, o, 8247343761545191983) in
+  let w1 = bslice_put_u32_le(b, o + 8, 28769) in
+  10 + (w0 + w1) * 0;
 
 /// Write stages segment.
 fn put_stages(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o, 1635021615) in
-  let w1 = bslice_put_u32_le(b, o + 4, 7562599) in
-  7 + (w0 + w1) * 0;
+  let w0 = buf_set_u64(b, o, 32481117012783919) in
+  7 + w0 * 0;
 
 /// Write gs-seed filename.
 fn put_seed(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o, 762537775) in
-  let w1 = bslice_put_u32_le(b, o + 4, 1684366707) in
-  let w2 = bslice_put_u32_le(b, o + 8, 909670446) in
-  let w3 = bslice_put_u32_le(b, o + 12, 775173727) in
-  let w4 = bslice_put_u32_le(b, o + 16, 6712421) in
-  19 + (w0 + w1 + w2 + w3 + w4) * 0;
+  let w0 = buf_set_u64(b, o, 7234299921798752047) in
+  let w1 = buf_set_u64(b, o + 8, 3329345807093102638) in
+  let w2 = bslice_put_u32_le(b, o + 16, 6712421) in
+  19 + (w0 + w1 + w2) * 0;
 
 /// Write .sha256 suffix.
 fn put_sha256_ext(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o, 1634235182) in
-  let w1 = bslice_put_u32_le(b, o + 4, 3552562) in
-  7 + (w0 + w1) * 0;
+  let w0 = buf_set_u64(b, o, 15258139241247534) in
+  7 + w0 * 0;
 
 /// Write CAS path segment.
 fn put_cas(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o, 1936141871) in
-  let w1 = bslice_put_u32_le(b, o + 4, 1667326765) in
-  let w2 = bslice_put_u32_le(b, o + 8, 1664050536) in
-  let w3 = bslice_put_u32_le(b, o + 12, 29537) in
-  14 + (w0 + w1 + w2 + w3) * 0;
+  let w0 = buf_set_u64(b, o, 7161113929356619311) in
+  let w1 = buf_set_u64(b, o + 8, 126862113072488) in
+  14 + (w0 + w1) * 0;
 
 /// Write selfhost segment.
 fn put_selfhost(b:int, o:int) -> int =
-  let w0 = bslice_put_u32_le(b, o, 1818587951) in
-  let w1 = bslice_put_u32_le(b, o + 4, 1936681062) in
-  let w2 = bslice_put_u32_le(b, o + 8, 1970285940) in
-  let w3 = bslice_put_u32_le(b, o + 12, 1731028338) in
-  let w4 = bslice_put_u32_le(b, o + 16, 115) in
-  17 + (w0 + w1 + w2 + w3 + w4) * 0;
+  let w0 = buf_set_u64(b, o, 8317981825891136303) in
+  let w1 = buf_set_u64(b, o + 8, 7434710102129519988) in
+  let w2 = bslice_put_u32_le(b, o + 16, 115) in
+  17 + (w0 + w1 + w2) * 0;
 
 /// Write src segment.
 fn put_src(b:int, o:int) -> int =
@@ -211,10 +200,10 @@ effect(write, mem)
 fn w22_gs_doctor_24cd7f_do_selftest(b:int) -> int =
   let u0 = bslice_put_u32_le(b, 6000, 1818570337) in
   let u1 = buf_set_byte(b, 6004, 102) in
-  let u2 = bslice_put_u32_le(b, 6020, 1701998435) in
-  let u3 = bslice_put_u32_le(b, 6024, 1969368435) in
-  let u4 = bslice_put_u32_le(b, 6028, 1701602414) in
-  let u5 = bslice_put_u32_le(b, 6032, 45) in
+  let u2 = buf_set_u64(b, 6020, 8458373023801700195) in
+  let u3 = buf_set_u64(b, 6028, 194975130734) in
+  let u4 = 0 in
+  let u5 = 0 in
   let ok = (w22_gs_doctor_24cd7f_ends_with_elf(b, 6000, 5) == 1 && w22_gs_doctor_24cd7f_ends_with_gs(b, 6000, 5) == 0 && is_cores_bundle(b, 6020, 14) == 1) ? 1 : 0 in
   let w = ok == 1 ? sys_write(1, "GS_DOCTOR_SELFTEST=PASS\n", 24) : sys_write(1, "GS_DOCTOR_SELFTEST=FAIL\n", 24) in
   ok + (u0 + u1 + u2 + u3 + u4 + u5 + w) * 0;
@@ -290,7 +279,7 @@ effect(mmap)
 fn w22_gs_doctor_24cd7f_is_selftest_arg(b:int, ac:int) -> int =
   ac < 2 ? 0 : (
     let ln = w22_gs_doctor_24cd7f_copy_ptr_to(b, 8000, cli_argv_ptr(1), 64) in
-    (ln == 11 && bslice_get_u32_le(b, 8000) == 1702047021 && bslice_get_u32_le(b, 8004) == 1949132396 && bslice_get_u32_le(b, 8008) == 7631717) ? 1 : 0
+    (ln == 11 && buf_u64(b, 8000) == 8371459898096168237 && bslice_get_u32_le(b, 8008) == 7631717) ? 1 : 0
   );
 
 
