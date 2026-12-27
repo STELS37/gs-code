@@ -1963,9 +1963,9 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_guard(argc:int)
   let buf = mem + 4096 in
   let work = mem + 69632 in
   let sbuf = mem + 70656 in
-  let p_ssh = mem + 71168 in
-  let p_kh = mem + 71424 in
-  let p_env = mem + 71680 in
+  let p_ssh = mem + 73728 in
+  let p_kh = mem + 73984 in
+  let p_env = mem + 74240 in
   let _lp = (ptg_s_ssh(p_ssh) + ptg_s_kh(p_kh) + ptg_s_penv(p_env)) & 0 in
   let a2 = argc >= 3 ? cli_argv_ptr(2) : 0 in
   (argc == 3 && ptg_eq_selftest(a2) == 1) ? ptg_do_selftest() : (
