@@ -130,7 +130,7 @@ effect(mmap) fn lit_usage(b:int) -> int = 211 + ((buf_set_u64(b, 0, 743100359236
 /// Write or return string literal for emit hdr.
 effect(mmap) fn lit_emit_hdr(b:int) -> int = 62 + ((buf_set_u64(b, 0, 7597132141291577379) + buf_set_u64(b, 8, 3630297619368796515) + buf_set_u64(b, 16, 8029083839032669749) + buf_set_u64(b, 24, 7959380106989565284) + buf_set_u64(b, 32, 7309915515095970915) + buf_set_u64(b, 40, 8104636957653628276) + buf_set_u64(b, 48, 7381223250893998437) + (buf_set_u64(b, 56, 11430726821385)) & 0) & 0);
 /// Write or return string literal for tab std.
-effect(mmap) fn lit_tab_std(b:int) -> int = 5 + (((buf_set_byte(b,0,9) + buf_set_byte(b,1,115) + buf_set_byte(b,2,116) + buf_set_byte(b,3,100)) & 0 + (buf_set_byte(b,4,47)+buf_set_byte(b,5,0)) & 0) & 0);
+effect(mmap) fn lit_tab_std(b:int) -> int = 5 + ((buf_set_u64(b, 0, 203548816137)) & 0);
 /// Write or return string literal for tab.
 effect(mmap) fn lit_tab(b:int) -> int = 1 + (((buf_set_byte(b,0,9)+buf_set_byte(b,1,0)) & 0) & 0);
 /// Write or return string literal for nl.
@@ -160,7 +160,7 @@ effect(mmap) fn lit_csha(b:int) -> int = 17 + ((buf_set_u64(b, 0, 71633781071817
 /// Write or return string literal for reuse.
 effect(mmap) fn lit_reuse(b:int) -> int = 7 + (((buf_set_u64(b, 0, 17281520144577056)) & 0) & 0);
 /// Write or return string literal for file eq.
-effect(mmap) fn lit_file_eq(b:int) -> int = 6 + (((buf_set_byte(b,0,32) + buf_set_byte(b,1,102) + buf_set_byte(b,2,105) + buf_set_byte(b,3,108)) & 0 + (buf_set_u64(b, 4, 15717)) & 0) & 0);
+effect(mmap) fn lit_file_eq(b:int) -> int = 6 + ((buf_set_u64(b, 0, 67505819837984)) & 0);
 /// Write or return string literal for colon.
 effect(mmap) fn lit_colon(b:int) -> int = 1 + (((buf_set_byte(b,0,58)+buf_set_byte(b,1,0)) & 0) & 0);
 /// Write or return string literal for j open.
@@ -178,7 +178,7 @@ effect(mmap) fn lit_j_end(b:int) -> int = 16 + ((buf_set_u64(b, 0, 7809082816003
 /// Write or return string literal for j abort.
 effect(mmap) fn lit_j_abort(b:int) -> int = 3 + (((buf_set_u64(b, 0, 687453)) & 0) & 0);
 /// Write or return string literal for j fn.
-effect(mmap) fn lit_j_fn(b:int) -> int = 6 + (((buf_set_byte(b,0,123) + buf_set_byte(b,1,34) + buf_set_byte(b,2,102) + buf_set_byte(b,3,110)) & 0 + (buf_set_u64(b, 4, 14882)) & 0) & 0);
+effect(mmap) fn lit_j_fn(b:int) -> int = 6 + ((buf_set_u64(b, 0, 63919555486331)) & 0);
 /// Write or return string literal for j csha.
 effect(mmap) fn lit_j_csha(b:int) -> int = 20 + ((buf_set_u64(b, 0, 7597132141291577900) + buf_set_u64(b, 8, 3558240025330868579) + (buf_set_u64(b, 16, 574235190)) & 0) & 0);
 /// Write or return string literal for j rmod.
@@ -226,7 +226,7 @@ effect(mmap) fn lit_sem_dup(b:int) -> int = 19 + ((buf_set_u64(b, 0, 48484991689
 /// Write or return string literal for sp first.
 effect(mmap) fn lit_sp_first(b:int) -> int = 7 + (((buf_set_u64(b, 0, 17298012768921120)) & 0) & 0);
 /// Write or return string literal for sp dup.
-effect(mmap) fn lit_sp_dup(b:int) -> int = 5 + (((buf_set_byte(b,0,32) + buf_set_byte(b,1,100) + buf_set_byte(b,2,117) + buf_set_byte(b,3,112)) & 0 + (buf_set_byte(b,4,61)+buf_set_byte(b,5,0)) & 0) & 0);
+effect(mmap) fn lit_sp_dup(b:int) -> int = 5 + ((buf_set_u64(b, 0, 263879746592)) & 0);
 /// Write or return string literal for sem fail.
 effect(mmap) fn lit_sem_fail(b:int) -> int = 53 + ((buf_set_u64(b, 0, 5638873168591409991) + buf_set_u64(b, 8, 6144111951598537044) + buf_set_u64(b, 16, 8223656797089971536) + buf_set_u64(b, 24, 8458953544634163557) + buf_set_u64(b, 32, 8675445193474006896) + buf_set_u64(b, 40, 7358992177762231651) + (buf_set_u64(b, 48, 263929031785)) & 0) & 0);
 /// Write or return string literal for sem pass.
@@ -234,7 +234,7 @@ effect(mmap) fn lit_sem_pass(b:int) -> int = 29 + ((buf_set_u64(b, 0, 5638873168
 /// Write or return string literal for sem mtgt.
 effect(mmap) fn lit_sem_mtgt(b:int) -> int = 38 + ((buf_set_u64(b, 0, 5638873168591409991) + buf_set_u64(b, 8, 6144111951598537044) + buf_set_u64(b, 16, 7863368826900331856) + buf_set_u64(b, 24, 8385534755100390249) + (buf_set_u64(b, 32, 67570126778977)) & 0) & 0);
 /// Write or return string literal for sp fns.
-effect(mmap) fn lit_sp_fns(b:int) -> int = 5 + (((buf_set_byte(b,0,32) + buf_set_byte(b,1,102) + buf_set_byte(b,2,110) + buf_set_byte(b,3,115)) & 0 + (buf_set_byte(b,4,61)+buf_set_byte(b,5,0)) & 0) & 0);
+effect(mmap) fn lit_sp_fns(b:int) -> int = 5 + ((buf_set_u64(b, 0, 263929620000)) & 0);
 /// Write or return string literal for sp dgrp.
 effect(mmap) fn lit_sp_dgrp(b:int) -> int = 12 + (((buf_set_u64(b, 0, 8030594745161311264) + buf_set_u64(b, 5, 17296900423119463)) & 0) & 0);
 /// Write or return string literal for sp dcnt.
@@ -248,19 +248,19 @@ effect(mmap) fn lit_import_pfx(b:int) -> int = 7 + (((buf_set_u64(b, 0, 91352340
 /// Write or return string literal for fn pfx.
 effect(mmap) fn lit_fn_pfx(b:int) -> int = 3 + (((buf_set_u64(b, 0, 2125414)) & 0) & 0);
 /// Write or return string literal for arrow sp.
-effect(mmap) fn lit_arrow_sp(b:int) -> int = 5 + (((buf_set_byte(b,0,41) + buf_set_byte(b,1,32) + buf_set_byte(b,2,45) + buf_set_byte(b,3,62)) & 0 + (buf_set_byte(b,4,32)+buf_set_byte(b,5,0)) & 0) & 0);
+effect(mmap) fn lit_arrow_sp(b:int) -> int = 5 + ((buf_set_u64(b, 0, 138482098217)) & 0);
 /// Write or return string literal for eq sp.
 effect(mmap) fn lit_eq_sp(b:int) -> int = 3 + (((buf_set_u64(b, 0, 2112800)) & 0) & 0);
 /// Write or return string literal for ints get.
 effect(mmap) fn lit_ints_get(b:int) -> int = 9 + (((buf_set_u64(b, 0, 8387223540703981161) + buf_set_u64(b, 2, 11386977943253876)) & 0) & 0);
 /// Write or return string literal for true.
-effect(mmap) fn lit_true(b:int) -> int = 4 + (((buf_set_byte(b,0,116) + buf_set_byte(b,1,114) + buf_set_byte(b,2,117) + buf_set_byte(b,3,101)) & 0 + (buf_set_byte(b,4,0)) & 0) & 0);
+effect(mmap) fn lit_true(b:int) -> int = 4 + ((buf_set_u64(b, 0, 1702195828)) & 0);
 /// Write or return string literal for false.
-effect(mmap) fn lit_false(b:int) -> int = 5 + (((buf_set_byte(b,0,102) + buf_set_byte(b,1,97) + buf_set_byte(b,2,108) + buf_set_byte(b,3,115)) & 0 + (buf_set_byte(b,4,101)+buf_set_byte(b,5,0)) & 0) & 0);
+effect(mmap) fn lit_false(b:int) -> int = 5 + ((buf_set_u64(b, 0, 435728179558)) & 0);
 /// Write or return string literal for t10 sp.
-effect(mmap) fn lit_t10_sp(b:int) -> int = 5 + (((buf_set_byte(b,0,49) + buf_set_byte(b,1,32) + buf_set_byte(b,2,58) + buf_set_byte(b,3,32)) & 0 + (buf_set_byte(b,4,48)+buf_set_byte(b,5,0)) & 0) & 0);
+effect(mmap) fn lit_t10_sp(b:int) -> int = 5 + ((buf_set_u64(b, 0, 206699110449)) & 0);
 /// Write or return string literal for t01 sp.
-effect(mmap) fn lit_t01_sp(b:int) -> int = 5 + (((buf_set_byte(b,0,48) + buf_set_byte(b,1,32) + buf_set_byte(b,2,58) + buf_set_byte(b,3,32)) & 0 + (buf_set_byte(b,4,49)+buf_set_byte(b,5,0)) & 0) & 0);
+effect(mmap) fn lit_t01_sp(b:int) -> int = 5 + ((buf_set_u64(b, 0, 210994077744)) & 0);
 /// Write or return string literal for t10.
 effect(mmap) fn lit_t10(b:int) -> int = 3 + (((buf_set_u64(b, 0, 3160625)) & 0) & 0);
 /// Write or return string literal for t01.

@@ -48,8 +48,8 @@ effect(mmap) fn mc_p_ctl(dst:int) -> int =
   let c5 = 0 in
   let c6 = buf_set_u64(dst, 24, 7814980514752980831) in
   let c7 = 0 in
-  let c8 = buf_set_byte(dst, 32, 46) + buf_set_byte(dst, 33, 101) + buf_set_byte(dst, 34, 108) + buf_set_byte(dst, 35, 102) in
-  let c9 = buf_set_byte(dst, 36, 0) in
+  let c8 = buf_set_u64(dst, 32, 1718379822) in
+  let c9 = 0 in
   36 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
 /// Writes path /usr/local/libexec/gs/gs_pre_commit.elf into dst and returns length.
@@ -151,8 +151,8 @@ effect(mmap) fn mc_p_arena(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 8386097640494753138) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 101) + buf_set_byte(dst, 41, 46) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 108) in
-  let c11 = buf_set_byte(dst, 44, 102) + buf_set_byte(dst, 45, 0) in
+  let c10 = buf_set_u64(dst, 40, 439905234533) in
+  let c11 = 0 in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
 /// Writes path /usr/local/libexec/gs/gsd_chaos_1000.elf into dst and returns length.
@@ -197,8 +197,8 @@ effect(mmap) fn mc_p_f32ir(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 8589313583541018482) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 97) + buf_set_byte(dst, 41, 121) + buf_set_byte(dst, 42, 46) + buf_set_byte(dst, 43, 101) in
-  let c11 = buf_set_u64(dst, 44, 26220) in
+  let c10 = buf_set_u64(dst, 40, 112615740045665) in
+  let c11 = 0 in
   46 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
 /// Writes path /usr/local/libexec/gs/gsd_cas_bridge.elf into dst and returns length.
@@ -243,8 +243,8 @@ effect(mmap) fn mc_p_game60(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 7881713199663509606) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 46) + buf_set_byte(dst, 41, 101) + buf_set_byte(dst, 42, 108) + buf_set_byte(dst, 43, 102) in
-  let c11 = buf_set_byte(dst, 44, 0) in
+  let c10 = buf_set_u64(dst, 40, 1718379822) in
+  let c11 = 0 in
   44 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
 /// Writes path /usr/local/libexec/gs/gs_evolution_engine.elf into dst and returns length.
@@ -259,8 +259,8 @@ effect(mmap) fn mc_p_evolve(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 7956003940571508335) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 101) + buf_set_byte(dst, 41, 46) + buf_set_byte(dst, 42, 101) + buf_set_byte(dst, 43, 108) in
-  let c11 = buf_set_byte(dst, 44, 102) + buf_set_byte(dst, 45, 0) in
+  let c10 = buf_set_u64(dst, 40, 439905234533) in
+  let c11 = 0 in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
 /// Writes path /usr/local/libexec/gs/gs_fleet_manifest_gc.elf into dst and returns length.
@@ -275,8 +275,8 @@ effect(mmap) fn mc_p_gc(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 6878249410248666721) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 103) + buf_set_byte(dst, 41, 99) + buf_set_byte(dst, 42, 46) + buf_set_byte(dst, 43, 101) in
-  let c11 = buf_set_u64(dst, 44, 26220) in
+  let c10 = buf_set_u64(dst, 40, 112615740040039) in
+  let c11 = 0 in
   46 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
 /// Writes path /usr/local/libexec/gs/gs_dep_resolver.elf into dst and returns length.
@@ -387,8 +387,8 @@ effect(mmap) fn mc_doctor_msg(dst:int) -> int =
   let c43 = 0 in
   let c44 = buf_set_u64(dst, 176, 7959395650711348580) in
   let c45 = 0 in
-  let c46 = buf_set_byte(dst, 184, 44) + buf_set_byte(dst, 185, 108) + buf_set_byte(dst, 186, 115) + buf_set_byte(dst, 187, 112) in
-  let c47 = buf_set_byte(dst, 188, 41) + buf_set_byte(dst, 189, 10) in
+  let c46 = buf_set_u64(dst, 184, 11173096549420) in
+  let c47 = 0 in
   190 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27 + c28 + c29 + c30 + c31 + c32 + c33 + c34 + c35 + c36 + c37 + c38 + c39 + c40 + c41 + c42 + c43 + c44 + c45 + c46 + c47) & 0);
 
 /// Checks whether NUL-terminated string p equals 13 ASCII bytes (a..m).
@@ -504,8 +504,8 @@ effect(mmap) fn mc_im_name_2(dst:int) -> int =
   let c1 = 0 in
   let c2 = buf_set_u64(dst, 8, 8314330102828201333) in
   let c3 = 0 in
-  let c4 = buf_set_byte(dst, 16, 101) + buf_set_byte(dst, 17, 114) + buf_set_byte(dst, 18, 118) + buf_set_byte(dst, 19, 101) in
-  let c5 = buf_set_byte(dst, 20, 0) in
+  let c4 = buf_set_u64(dst, 16, 1702261349) in
+  let c5 = 0 in
   20 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
 
 /// Writes the stamp file path of ru-ingress mode #2 into dst.
@@ -520,8 +520,8 @@ effect(mmap) fn mc_im_stamp_2(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 3343208532092871279) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 116) + buf_set_byte(dst, 42, 97) + buf_set_byte(dst, 43, 109) in
-  let c11 = buf_set_byte(dst, 44, 112) + buf_set_byte(dst, 45, 0) in
+  let c10 = buf_set_u64(dst, 40, 482871440499) in
+  let c11 = 0 in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #3.
@@ -534,8 +534,8 @@ effect(mmap) fn mc_im_name_3(dst:int) -> int =
   let c1 = 0 in
   let c2 = buf_set_u64(dst, 8, 7378429103750537572) in
   let c3 = 0 in
-  let c4 = buf_set_byte(dst, 16, 114) + buf_set_byte(dst, 17, 101) + buf_set_byte(dst, 18, 115) + buf_set_byte(dst, 19, 104) in
-  let c5 = buf_set_byte(dst, 20, 0) in
+  let c4 = buf_set_u64(dst, 16, 1752393074) in
+  let c5 = 0 in
   20 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
 
 /// Writes the stamp file path of ru-ingress mode #3 into dst.
@@ -550,8 +550,8 @@ effect(mmap) fn mc_im_stamp_3(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 3344049602870797682) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 116) + buf_set_byte(dst, 42, 97) + buf_set_byte(dst, 43, 109) in
-  let c11 = buf_set_byte(dst, 44, 112) + buf_set_byte(dst, 45, 0) in
+  let c10 = buf_set_u64(dst, 40, 482871440499) in
+  let c11 = 0 in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #4.
@@ -621,8 +621,8 @@ effect(mmap) fn mc_eq_im_6(p:int) -> int =
 effect(mmap) fn mc_im_name_6(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7308895112555032419) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 114) + buf_set_byte(dst, 9, 45) + buf_set_byte(dst, 10, 115) + buf_set_byte(dst, 11, 99) in
-  let c3 = buf_set_u64(dst, 12, 28257) in
+  let c2 = buf_set_u64(dst, 8, 121364559375730) in
+  let c3 = 0 in
   14 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Writes the stamp file path of ru-ingress mode #6 into dst.
@@ -647,8 +647,8 @@ effect(mmap) fn mc_eq_im_7(p:int) -> int =
 effect(mmap) fn mc_im_name_7(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7308325341941358963) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 97) + buf_set_byte(dst, 9, 110) + buf_set_byte(dst, 10, 117) + buf_set_byte(dst, 11, 112) in
-  let c3 = buf_set_byte(dst, 12, 0) in
+  let c2 = buf_set_u64(dst, 8, 1886744161) in
+  let c3 = 0 in
   12 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Writes the stamp file path of ru-ingress mode #7 into dst.
@@ -661,8 +661,8 @@ effect(mmap) fn mc_im_stamp_7(dst:int) -> int =
   let c5 = 0 in
   let c6 = buf_set_u64(dst, 24, 3346303640077167715) in
   let c7 = 0 in
-  let c8 = buf_set_byte(dst, 32, 115) + buf_set_byte(dst, 33, 116) + buf_set_byte(dst, 34, 97) + buf_set_byte(dst, 35, 109) in
-  let c9 = buf_set_byte(dst, 36, 112) + buf_set_byte(dst, 37, 0) in
+  let c8 = buf_set_u64(dst, 32, 482871440499) in
+  let c9 = 0 in
   37 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
 /// Checks whether NUL-terminated mode string p matches ru-ingress mode #8.
@@ -673,8 +673,8 @@ effect(mmap) fn mc_eq_im_8(p:int) -> int =
 effect(mmap) fn mc_im_name_8(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 3270009348682970465) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 98) + buf_set_byte(dst, 9, 97) + buf_set_byte(dst, 10, 99) + buf_set_byte(dst, 11, 107) in
-  let c3 = buf_set_u64(dst, 12, 28789) in
+  let c2 = buf_set_u64(dst, 8, 123649615159650) in
+  let c3 = 0 in
   14 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Writes the stamp file path of ru-ingress mode #8 into dst.
@@ -790,8 +790,8 @@ effect(mmap) fn mc_eq_im_12(p:int) -> int =
 effect(mmap) fn mc_im_name_12(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7020389870190096502) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 105) + buf_set_byte(dst, 9, 110) + buf_set_byte(dst, 10, 45) + buf_set_byte(dst, 11, 116) in
-  let c3 = buf_set_u64(dst, 12, 29548) in
+  let c2 = buf_set_u64(dst, 8, 126909642796649) in
+  let c3 = 0 in
   14 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Writes the stamp file path of ru-ingress mode #12 into dst.
@@ -816,8 +816,8 @@ effect(mmap) fn mc_im_dryrun_ok(dst:int) -> int =
   let c3 = 0 in
   let c4 = buf_set_u64(dst, 16, 7022364572773475698) in
   let c5 = 0 in
-  let c6 = buf_set_byte(dst, 24, 103) + buf_set_byte(dst, 25, 101) + buf_set_byte(dst, 26, 49) + buf_set_byte(dst, 27, 10) in
-  let c7 = buf_set_byte(dst, 28, 0) in
+  let c6 = buf_set_u64(dst, 24, 171009383) in
+  let c7 = 0 in
   28 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) & 0);
 
 /// Writes the newline-separated list of Stage 1 ru-ingress modes into dst.
@@ -905,8 +905,8 @@ effect(mmap) fn mc_im_bad_unknown(dst:int) -> int =
 
 /// Writes malformed-digits test fixture 123abc into dst.
 effect(mmap) fn mc_im_bad_digits(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 49) + buf_set_byte(dst, 1, 50) + buf_set_byte(dst, 2, 51) + buf_set_byte(dst, 3, 97) in
-  let c1 = buf_set_u64(dst, 4, 25442) in
+  let c0 = buf_set_u64(dst, 0, 109274188689969) in
+  let c1 = 0 in
   6 + ((c0 + c1) & 0);
 
 
@@ -1015,8 +1015,8 @@ effect(mmap) fn mc_s2_out_tcpmss(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 7310028699413651504) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 101) + buf_set_byte(dst, 42, 110) + buf_set_byte(dst, 43, 116) in
-  let c11 = buf_set_byte(dst, 44, 61) + buf_set_byte(dst, 45, 48) + buf_set_byte(dst, 46, 10) in
+  let c10 = buf_set_u64(dst, 40, 2867790271636851) in
+  let c11 = 0 in
   let c12 = buf_set_byte(dst, 47, 0) in
   47 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
 
@@ -1038,8 +1038,8 @@ effect(mmap) fn mc_s2_out_wgguard(dst:int) -> int =
   let c13 = 0 in
   let c14 = buf_set_u64(dst, 56, 7599935831585612148) in
   let c15 = 0 in
-  let c16 = buf_set_byte(dst, 64, 116) + buf_set_byte(dst, 65, 115) + buf_set_byte(dst, 66, 61) + buf_set_byte(dst, 67, 48) in
-  let c17 = buf_set_byte(dst, 68, 10) in
+  let c16 = buf_set_u64(dst, 64, 43759006580) in
+  let c17 = 0 in
   let c18 = buf_set_byte(dst, 69, 0) in
   69 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18) & 0);
 
@@ -1086,8 +1086,8 @@ effect(mmap) fn mc_s2_fix_wg(dst:int) -> int =
   let c13 = 0 in
   let c14 = buf_set_u64(dst, 56, 3976175093102551084) in
   let c15 = 0 in
-  let c16 = buf_set_byte(dst, 64, 46) + buf_set_byte(dst, 65, 56) + buf_set_byte(dst, 66, 34) + buf_set_byte(dst, 67, 93) in
-  let c17 = buf_set_byte(dst, 68, 125) in
+  let c16 = buf_set_u64(dst, 64, 538433435694) in
+  let c17 = 0 in
   let c18 = buf_set_byte(dst, 69, 0) in
   69 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18) & 0);
 
@@ -1105,8 +1105,8 @@ effect(mmap) fn mc_s2_fix_kv(dst:int) -> int =
   let c9 = 0 in
   let c10 = buf_set_u64(dst, 40, 3328773863142933321) in
   let c11 = 0 in
-  let c12 = buf_set_byte(dst, 48, 51) + buf_set_byte(dst, 49, 46) + buf_set_byte(dst, 50, 52) + buf_set_byte(dst, 51, 34) in
-  let c13 = buf_set_byte(dst, 52, 10) in
+  let c12 = buf_set_u64(dst, 48, 43523518003) in
+  let c13 = 0 in
   let c14 = buf_set_byte(dst, 53, 0) in
   53 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14) & 0);
 
@@ -1146,8 +1146,8 @@ effect(mmap) fn mc_s2_fix_nft(dst:int) -> int =
   let c15 = 0 in
   let c16 = buf_set_u64(dst, 64, 7810489018405102368) in
   let c17 = 0 in
-  let c18 = buf_set_byte(dst, 72, 101) + buf_set_byte(dst, 73, 32) + buf_set_byte(dst, 74, 57) + buf_set_byte(dst, 75, 57) in
-  let c19 = buf_set_byte(dst, 76, 10) in
+  let c18 = buf_set_u64(dst, 72, 43909718117) in
+  let c19 = 0 in
   let c20 = buf_set_byte(dst, 77, 0) in
   77 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20) & 0);
 
@@ -1155,8 +1155,8 @@ effect(mmap) fn mc_s2_fix_nft(dst:int) -> int =
 effect(mmap) fn mc_s2_key_tport(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 6878238475395625588) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 112) + buf_set_byte(dst, 9, 111) + buf_set_byte(dst, 10, 114) + buf_set_byte(dst, 11, 116) in
-  let c3 = buf_set_byte(dst, 12, 0) in
+  let c2 = buf_set_u64(dst, 8, 1953656688) in
+  let c3 = 0 in
   12 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Writes JSON key stale_exits into dst.
@@ -1177,21 +1177,21 @@ effect(mmap) fn mc_s2_key_telt(dst:int) -> int =
 
 /// Writes route delimiter ' dev ' into dst.
 effect(mmap) fn mc_s2_key_dev(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 32) + buf_set_byte(dst, 1, 100) + buf_set_byte(dst, 2, 101) + buf_set_byte(dst, 3, 118) in
-  let c1 = buf_set_byte(dst, 4, 32) in
+  let c0 = buf_set_u64(dst, 0, 139425309728) in
+  let c1 = 0 in
   let c2 = buf_set_byte(dst, 5, 0) in
   5 + ((c0 + c1 + c2) & 0);
 
 /// Writes nftables keyword dnat into dst.
 effect(mmap) fn mc_s2_key_dnat(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 100) + buf_set_byte(dst, 1, 110) + buf_set_byte(dst, 2, 97) + buf_set_byte(dst, 3, 116) in
-  let c1 = buf_set_byte(dst, 4, 0) in
+  let c0 = buf_set_u64(dst, 0, 1952542308) in
+  let c1 = 0 in
   4 + ((c0 + c1) & 0);
 
 /// Writes port literal 5060 into dst.
 effect(mmap) fn mc_s2_key_5060(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 53) + buf_set_byte(dst, 1, 48) + buf_set_byte(dst, 2, 54) + buf_set_byte(dst, 3, 48) in
-  let c1 = buf_set_byte(dst, 4, 0) in
+  let c0 = buf_set_u64(dst, 0, 808857653) in
+  let c1 = 0 in
   4 + ((c0 + c1) & 0);
 
 /// Writes nftables handle prefix '# handle ' into dst.
@@ -1204,8 +1204,8 @@ effect(mmap) fn mc_s2_key_hdl(dst:int) -> int =
 
 /// Writes expected wg-guard port fixture 51820 into dst.
 effect(mmap) fn mc_s2_exp_51820(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 53) + buf_set_byte(dst, 1, 49) + buf_set_byte(dst, 2, 56) + buf_set_byte(dst, 3, 50) in
-  let c1 = buf_set_byte(dst, 4, 48) in
+  let c0 = buf_set_u64(dst, 0, 207000973621) in
+  let c1 = 0 in
   let c2 = buf_set_byte(dst, 5, 0) in
   5 + ((c0 + c1 + c2) & 0);
 
@@ -1219,8 +1219,8 @@ effect(mmap) fn mc_s2_exp_telt(dst:int) -> int =
 
 /// Writes expected route device fixture ens3 into dst.
 effect(mmap) fn mc_s2_exp_ens3(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 101) + buf_set_byte(dst, 1, 110) + buf_set_byte(dst, 2, 115) + buf_set_byte(dst, 3, 51) in
-  let c1 = buf_set_byte(dst, 4, 0) in
+  let c0 = buf_set_u64(dst, 0, 863202917) in
+  let c1 = 0 in
   4 + ((c0 + c1) & 0);
 
 /// Writes expected nftables handle fixture 42 into dst.
@@ -1429,8 +1429,8 @@ effect(mmap) fn mc_s3_out_rf(dst:int) -> int =
   let c19 = 0 in
   let c20 = buf_set_u64(dst, 80, 4047667563918273587) in
   let c21 = 0 in
-  let c22 = buf_set_byte(dst, 88, 52) + buf_set_byte(dst, 89, 52) + buf_set_byte(dst, 90, 53) + buf_set_byte(dst, 91, 10) in
-  let c23 = buf_set_byte(dst, 92, 0) in
+  let c22 = buf_set_u64(dst, 88, 171258932) in
+  let c23 = 0 in
   92 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23) & 0);
 
 /// Writes the Stage 3 DRY_RUN output line for health-monitor into dst.
@@ -1445,8 +1445,8 @@ effect(mmap) fn mc_s3_out_hm(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 7022926449001523488) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 108) + buf_set_byte(dst, 41, 61) + buf_set_byte(dst, 42, 51) + buf_set_byte(dst, 43, 48) in
-  let c11 = buf_set_byte(dst, 44, 10) in
+  let c10 = buf_set_u64(dst, 40, 43758337388) in
+  let c11 = 0 in
   let c12 = buf_set_byte(dst, 45, 0) in
   45 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12) & 0);
 
@@ -1472,8 +1472,8 @@ effect(mmap) fn mc_s3_err_cfg(dst:int) -> int =
   let c17 = 0 in
   let c18 = buf_set_u64(dst, 72, 8097312079992217445) in
   let c19 = 0 in
-  let c20 = buf_set_byte(dst, 80, 97) + buf_set_byte(dst, 81, 116) + buf_set_byte(dst, 82, 104) + buf_set_byte(dst, 83, 62) in
-  let c21 = buf_set_byte(dst, 84, 10) in
+  let c20 = buf_set_u64(dst, 80, 43996705889) in
+  let c21 = 0 in
   let c22 = buf_set_byte(dst, 85, 0) in
   85 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22) & 0);
 
@@ -1523,15 +1523,15 @@ effect(mmap) fn mc_s3_fix_rule(dst:int) -> int =
   let c13 = 0 in
   let c14 = buf_set_u64(dst, 56, 8460978849291710514) in
   let c15 = 0 in
-  let c16 = buf_set_byte(dst, 64, 112) + buf_set_byte(dst, 65, 32) + buf_set_byte(dst, 66, 49) + buf_set_byte(dst, 67, 48) in
-  let c17 = buf_set_byte(dst, 68, 48) + buf_set_byte(dst, 69, 32) + buf_set_byte(dst, 70, 10) in
+  let c16 = buf_set_u64(dst, 64, 2850141106151536) in
+  let c17 = 0 in
   let c18 = buf_set_byte(dst, 71, 0) in
   71 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18) & 0);
 
 /// Writes the ip-rule preference prefix '250:' into dst.
 effect(mmap) fn mc_s3_key_pref(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 50) + buf_set_byte(dst, 1, 53) + buf_set_byte(dst, 2, 48) + buf_set_byte(dst, 3, 58) in
-  let c1 = buf_set_byte(dst, 4, 0) in
+  let c0 = buf_set_u64(dst, 0, 976237874) in
+  let c1 = 0 in
   4 + ((c0 + c1) & 0);
 
 /// Writes the expected Stage 3 ip-rule body fixture into dst.
@@ -1544,8 +1544,8 @@ effect(mmap) fn mc_s3_exp_rule(dst:int) -> int =
   let c5 = 0 in
   let c6 = buf_set_u64(dst, 24, 8029755546128232240) in
   let c7 = 0 in
-  let c8 = buf_set_byte(dst, 32, 107) + buf_set_byte(dst, 33, 117) + buf_set_byte(dst, 34, 112) + buf_set_byte(dst, 35, 32) in
-  let c9 = buf_set_byte(dst, 36, 49) + buf_set_byte(dst, 37, 48) + buf_set_byte(dst, 38, 48) in
+  let c8 = buf_set_u64(dst, 32, 13563786437883243) in
+  let c9 = 0 in
   let c10 = buf_set_byte(dst, 39, 0) in
   39 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10) & 0);
 
@@ -1577,16 +1577,16 @@ effect(mmap) fn mc_s3_fix_ping(dst:int) -> int =
   let c23 = 0 in
   let c24 = buf_set_u64(dst, 96, 3615881629633754417) in
   let c25 = 0 in
-  let c26 = buf_set_byte(dst, 104, 32) + buf_set_byte(dst, 105, 109) + buf_set_byte(dst, 106, 115) + buf_set_byte(dst, 107, 10) in
-  let c27 = buf_set_byte(dst, 108, 0) in
+  let c26 = buf_set_u64(dst, 104, 175336736) in
+  let c27 = 0 in
   108 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27) & 0);
 
 /// Writes ping loss delimiter '% packet loss' into dst.
 effect(mmap) fn mc_s3_key_pct(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 8387227955628089381) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 32) + buf_set_byte(dst, 9, 108) + buf_set_byte(dst, 10, 111) + buf_set_byte(dst, 11, 115) in
-  let c3 = buf_set_byte(dst, 12, 115) in
+  let c2 = buf_set_u64(dst, 8, 495857921056) in
+  let c3 = 0 in
   let c4 = buf_set_byte(dst, 13, 0) in
   13 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
@@ -1604,23 +1604,23 @@ effect(mmap) fn mc_s3_exp_loss(dst:int) -> int =
 
 /// Writes expected ping RTT fixture '12.3' into dst.
 effect(mmap) fn mc_s3_exp_rtt(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 49) + buf_set_byte(dst, 1, 50) + buf_set_byte(dst, 2, 46) + buf_set_byte(dst, 3, 51) in
-  let c1 = buf_set_byte(dst, 4, 0) in
+  let c0 = buf_set_u64(dst, 0, 858665521) in
+  let c1 = 0 in
   4 + ((c0 + c1) & 0);
 
 /// Writes the Stage 3 HTTP/2 status line test fixture into dst.
 effect(mmap) fn mc_s3_fix_http(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 3611942079943693384) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 48) + buf_set_byte(dst, 9, 52) + buf_set_byte(dst, 10, 32) + buf_set_byte(dst, 11, 13) in
-  let c3 = buf_set_byte(dst, 12, 10) in
+  let c2 = buf_set_u64(dst, 8, 43169887280) in
+  let c3 = 0 in
   let c4 = buf_set_byte(dst, 13, 0) in
   13 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
 /// Writes HTTP status line prefix 'HTTP/' into dst.
 effect(mmap) fn mc_s3_key_http(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 72) + buf_set_byte(dst, 1, 84) + buf_set_byte(dst, 2, 84) + buf_set_byte(dst, 3, 80) in
-  let c1 = buf_set_byte(dst, 4, 47) in
+  let c0 = buf_set_u64(dst, 0, 203211166792) in
+  let c1 = 0 in
   let c2 = buf_set_byte(dst, 5, 0) in
   5 + ((c0 + c1 + c2) & 0);
 
@@ -1636,15 +1636,15 @@ effect(mmap) fn mc_s3_pfx_wg(dst:int) -> int =
   let c1 = 0 in
   let c2 = buf_set_u64(dst, 8, 7237954708007905143) in
   let c3 = 0 in
-  let c4 = buf_set_byte(dst, 16, 32) + buf_set_byte(dst, 17, 99) + buf_set_byte(dst, 18, 102) + buf_set_byte(dst, 19, 103) in
-  let c5 = buf_set_byte(dst, 20, 61) in
+  let c4 = buf_set_u64(dst, 16, 263727768352) in
+  let c5 = 0 in
   let c6 = buf_set_byte(dst, 21, 0) in
   21 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6) & 0);
 
 /// Writes wg-guard live output separator ' port=' into dst.
 effect(mmap) fn mc_s3_mid_port(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 32) + buf_set_byte(dst, 1, 112) + buf_set_byte(dst, 2, 111) + buf_set_byte(dst, 3, 114) in
-  let c1 = buf_set_byte(dst, 4, 116) + buf_set_byte(dst, 5, 61) in
+  let c0 = buf_set_u64(dst, 0, 67570345406496) in
+  let c1 = 0 in
   let c2 = buf_set_byte(dst, 6, 0) in
   6 + ((c0 + c1 + c2) & 0);
 
@@ -1652,8 +1652,8 @@ effect(mmap) fn mc_s3_mid_port(dst:int) -> int =
 effect(mmap) fn mc_s3_mid_ex(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7304668636784128800) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 120) + buf_set_byte(dst, 9, 105) + buf_set_byte(dst, 10, 116) + buf_set_byte(dst, 11, 115) in
-  let c3 = buf_set_byte(dst, 12, 61) in
+  let c2 = buf_set_u64(dst, 8, 263930014072) in
+  let c3 = 0 in
   let c4 = buf_set_byte(dst, 13, 0) in
   13 + ((c0 + c1 + c2 + c3 + c4) & 0);
 
@@ -1964,8 +1964,8 @@ effect(mmap) fn mc_s4_fix_ring(dst:int) -> int =
   let c5 = 0 in
   let c6 = buf_set_u64(dst, 24, 7308041921579216481) in
   let c7 = 0 in
-  let c8 = buf_set_byte(dst, 32, 46) + buf_set_byte(dst, 33, 108) + buf_set_byte(dst, 34, 111) + buf_set_byte(dst, 35, 103) in
-  let c9 = buf_set_byte(dst, 36, 0) in
+  let c8 = buf_set_u64(dst, 32, 1735355438) in
+  let c9 = 0 in
   36 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
 /// C selftest expected output for ring_make_name(..., 3)
@@ -1978,8 +1978,8 @@ effect(mmap) fn mc_s4_exp_ring(dst:int) -> int =
   let c5 = 0 in
   let c6 = buf_set_u64(dst, 24, 7308041921579216481) in
   let c7 = 0 in
-  let c8 = buf_set_byte(dst, 32, 46) + buf_set_byte(dst, 33, 108) + buf_set_byte(dst, 34, 111) + buf_set_byte(dst, 35, 103) in
-  let c9 = buf_set_u64(dst, 36, 13102) in
+  let c8 = buf_set_u64(dst, 32, 56274396867630) in
+  let c9 = 0 in
   38 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
 /// Copy one byte from base path into ring destination buffer
@@ -2057,8 +2057,8 @@ effect(mmap) fn mc_s5_out_cs(dst:int) -> int =
   let c15 = 0 in
   let c16 = buf_set_u64(dst, 64, 3345718652944872037) in
   let c17 = 0 in
-  let c18 = buf_set_byte(dst, 72, 115) + buf_set_byte(dst, 73, 116) + buf_set_byte(dst, 74, 97) + buf_set_byte(dst, 75, 109) in
-  let c19 = buf_set_u64(dst, 76, 2672) in
+  let c18 = buf_set_u64(dst, 72, 11477987718259) in
+  let c19 = 0 in
   78 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19) & 0);
 
 /// Dry-run output for vpn-domain-tls mode
@@ -2126,8 +2126,8 @@ effect(mmap) fn mc_io_ihc_ok(dst:int) -> int =
   let c23 = 0 in
   let c24 = buf_set_u64(dst, 96, 8459009572560975992) in
   let c25 = 0 in
-  let c26 = buf_set_byte(dst, 104, 109) + buf_set_byte(dst, 105, 112) + buf_set_byte(dst, 106, 61) + buf_set_byte(dst, 107, 111) in
-  let c27 = buf_set_u64(dst, 108, 2667) in
+  let c26 = buf_set_u64(dst, 104, 11456544075885) in
+  let c27 = 0 in
   110 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27) & 0);
 
 /// Real I/O dry-run output for ingress-handshake-capture when tcpdump missing
@@ -2227,8 +2227,8 @@ effect(mmap) fn mc_eq_flag_meminfo(p:int) -> int =
 effect(mmap) fn mc_io_rrpg_def_path(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7308549874410221615) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 109) + buf_set_byte(dst, 9, 105) + buf_set_byte(dst, 10, 110) + buf_set_byte(dst, 11, 102) in
-  let c3 = buf_set_byte(dst, 12, 111) + buf_set_byte(dst, 13, 0) in
+  let c2 = buf_set_u64(dst, 8, 478459881837) in
+  let c3 = 0 in
   13 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Real I/O output for ru-resource-policy-guard when /proc/meminfo readable
@@ -2243,8 +2243,8 @@ effect(mmap) fn mc_io_rrpg_ok(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 8027224784920472864) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 61) + buf_set_byte(dst, 41, 111) + buf_set_byte(dst, 42, 107) + buf_set_byte(dst, 43, 10) in
-  let c11 = buf_set_byte(dst, 44, 0) in
+  let c10 = buf_set_u64(dst, 40, 174812989) in
+  let c11 = 0 in
   44 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
 /// Real I/O output for ru-resource-policy-guard when target missing or symlink
@@ -2316,8 +2316,8 @@ effect(mmap) fn mc_io_vdt_ok(dst:int) -> int =
   let c3 = 0 in
   let c4 = buf_set_u64(dst, 16, 8367815017297178217) in
   let c5 = 0 in
-  let c6 = buf_set_byte(dst, 24, 108) + buf_set_byte(dst, 25, 115) + buf_set_byte(dst, 26, 61) + buf_set_byte(dst, 27, 111) in
-  let c7 = buf_set_u64(dst, 28, 2667) in
+  let c6 = buf_set_u64(dst, 24, 11456544076652) in
+  let c7 = 0 in
   30 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) & 0);
 
 /// Real I/O output for vpn-domain-tls when target missing or symlink
@@ -2401,8 +2401,8 @@ effect(mmap) fn mc_eq_flag_certdir(p:int) -> int =
 effect(mmap) fn mc_io_pocs_def_path(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7814716425787172143) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 47) + buf_set_byte(dst, 9, 99) + buf_set_byte(dst, 10, 101) + buf_set_byte(dst, 11, 114) in
-  let c3 = buf_set_u64(dst, 12, 29556) in
+  let c2 = buf_set_u64(dst, 8, 126943972647727) in
+  let c3 = 0 in
   14 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Real I/O output for public-origin-cert-sync when cert dir exists and is not symlink
@@ -2432,8 +2432,8 @@ effect(mmap) fn mc_io_pocs_miss(dst:int) -> int =
   let c7 = 0 in
   let c8 = buf_set_u64(dst, 32, 7596795712528082275) in
   let c9 = 0 in
-  let c10 = buf_set_byte(dst, 40, 115) + buf_set_byte(dst, 41, 115) + buf_set_byte(dst, 42, 105) + buf_set_byte(dst, 43, 110) in
-  let c11 = buf_set_u64(dst, 44, 2663) in
+  let c10 = buf_set_u64(dst, 40, 11439350313843) in
+  let c11 = 0 in
   46 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11) & 0);
 
 /// 3-part fail-closed WHAT/WHY/FIX error when --cert-dir value missing
@@ -2509,8 +2509,8 @@ effect(mmap) fn mc_io_fds_def_path(dst:int) -> int =
   let c1 = 0 in
   let c2 = buf_set_u64(dst, 8, 8675448462125263969) in
   let c3 = 0 in
-  let c4 = buf_set_byte(dst, 16, 101) + buf_set_byte(dst, 17, 99) + buf_set_byte(dst, 18, 47) + buf_set_byte(dst, 19, 103) in
-  let c5 = buf_set_byte(dst, 20, 115) + buf_set_byte(dst, 21, 0) in
+  let c4 = buf_set_u64(dst, 16, 495652397925) in
+  let c5 = 0 in
   21 + ((c0 + c1 + c2 + c3 + c4 + c5) & 0);
 
 /// Real I/O output for fleet-direct-sync when sync dir exists and is not symlink
@@ -2523,8 +2523,8 @@ effect(mmap) fn mc_io_fds_ok(dst:int) -> int =
   let c5 = 0 in
   let c6 = buf_set_u64(dst, 24, 7594304197788639331) in
   let c7 = 0 in
-  let c8 = buf_set_byte(dst, 32, 114) + buf_set_byte(dst, 33, 61) + buf_set_byte(dst, 34, 111) + buf_set_byte(dst, 35, 107) in
-  let c9 = buf_set_byte(dst, 36, 10) + buf_set_byte(dst, 37, 0) in
+  let c8 = buf_set_u64(dst, 32, 44752125298) in
+  let c9 = 0 in
   37 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
 /// Real I/O output for fleet-direct-sync when target missing or symlink
@@ -2570,8 +2570,8 @@ effect(mmap) fn mc_io_err_syncdir(dst:int) -> int =
   let c23 = 0 in
   let c24 = buf_set_u64(dst, 96, 7021177929126732845) in
   let c25 = 0 in
-  let c26 = buf_set_byte(dst, 104, 116) + buf_set_byte(dst, 105, 104) + buf_set_byte(dst, 106, 62) + buf_set_byte(dst, 107, 10) in
-  let c27 = buf_set_byte(dst, 108, 0) in
+  let c26 = buf_set_u64(dst, 104, 171862132) in
+  let c27 = 0 in
   108 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27) & 0);
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for fleet-direct-sync syncdir=<ok|missing>
@@ -2612,8 +2612,8 @@ effect(mmap) fn mc_eq_flag_bkdir(p:int) -> int =
 effect(mmap) fn mc_io_ahb_def_path(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 7161112838417774127) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 107) + buf_set_byte(dst, 9, 117) + buf_set_byte(dst, 10, 112) + buf_set_byte(dst, 11, 115) in
-  let c3 = buf_set_byte(dst, 12, 0) in
+  let c2 = buf_set_u64(dst, 8, 1936749931) in
+  let c3 = 0 in
   12 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Real I/O output for auth-ha-backup when backup dir exists and is not symlink
@@ -2671,8 +2671,8 @@ effect(mmap) fn mc_io_err_bkdir(dst:int) -> int =
   let c23 = 0 in
   let c24 = buf_set_u64(dst, 96, 8087374706617101680) in
   let c25 = 0 in
-  let c26 = buf_set_byte(dst, 104, 97) + buf_set_byte(dst, 105, 116) + buf_set_byte(dst, 106, 104) + buf_set_byte(dst, 107, 62) in
-  let c27 = buf_set_byte(dst, 108, 10) + buf_set_byte(dst, 109, 0) in
+  let c26 = buf_set_u64(dst, 104, 43996705889) in
+  let c27 = 0 in
   109 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25 + c26 + c27) & 0);
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for auth-ha-backup backups=<ok|missing>
@@ -2689,8 +2689,8 @@ effect(mmap, openat, close, write, fs_ro, exit_group) fn mc_run_ahb_probe(mem:in
 effect(mmap) fn mc_io_ahb_fix_flag(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 8103501179102833965) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 45) + buf_set_byte(dst, 9, 100) + buf_set_byte(dst, 10, 105) + buf_set_byte(dst, 11, 114) in
-  let c3 = buf_set_byte(dst, 12, 0) in
+  let c2 = buf_set_u64(dst, 8, 1919509549) in
+  let c3 = 0 in
   12 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Permanent regression guard for Stage 5 Real I/O Parity Step 5 (auth-ha-backup)
@@ -2712,8 +2712,8 @@ effect(mmap) fn mc_eq_flag_tmpdir(p:int) -> int =
 
 /// Default /tmp path for safe-cleanup real I/O probe
 effect(mmap) fn mc_io_sc_def_path(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 47) + buf_set_byte(dst, 1, 116) + buf_set_byte(dst, 2, 109) + buf_set_byte(dst, 3, 112) in
-  let c1 = buf_set_byte(dst, 4, 0) in
+  let c0 = buf_set_u64(dst, 0, 1886221359) in
+  let c1 = 0 in
   4 + ((c0 + c1) & 0);
 
 /// Real I/O output for safe-cleanup when tmp dir exists and is not symlink
@@ -2724,8 +2724,8 @@ effect(mmap) fn mc_io_sc_ok(dst:int) -> int =
   let c3 = 0 in
   let c4 = buf_set_u64(dst, 16, 8101258987383909985) in
   let c5 = 0 in
-  let c6 = buf_set_byte(dst, 24, 61) + buf_set_byte(dst, 25, 111) + buf_set_byte(dst, 26, 107) + buf_set_byte(dst, 27, 10) in
-  let c7 = buf_set_byte(dst, 28, 0) in
+  let c6 = buf_set_u64(dst, 24, 174812989) in
+  let c7 = 0 in
   28 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) & 0);
 
 /// Real I/O output for safe-cleanup when target missing or symlink
@@ -2767,8 +2767,8 @@ effect(mmap) fn mc_io_err_tmpdir(dst:int) -> int =
   let c21 = 0 in
   let c22 = buf_set_u64(dst, 88, 8087374706617101680) in
   let c23 = 0 in
-  let c24 = buf_set_byte(dst, 96, 97) + buf_set_byte(dst, 97, 116) + buf_set_byte(dst, 98, 104) + buf_set_byte(dst, 99, 62) in
-  let c25 = buf_set_byte(dst, 100, 10) + buf_set_byte(dst, 101, 0) in
+  let c24 = buf_set_u64(dst, 96, 43996705889) in
+  let c25 = 0 in
   101 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25) & 0);
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for safe-cleanup tmp=<ok|missing>
@@ -2837,8 +2837,8 @@ effect(mmap) fn mc_io_cs_miss(dst:int) -> int =
   let c5 = 0 in
   let c6 = buf_set_u64(dst, 24, 7596795699659764327) in
   let c7 = 0 in
-  let c8 = buf_set_byte(dst, 32, 115) + buf_set_byte(dst, 33, 115) + buf_set_byte(dst, 34, 105) + buf_set_byte(dst, 35, 110) in
-  let c9 = buf_set_u64(dst, 36, 2663) in
+  let c8 = buf_set_u64(dst, 32, 11439350313843) in
+  let c9 = 0 in
   38 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9) & 0);
 
 /// 3-part fail-closed WHAT/WHY/FIX error when --cgroup value missing
@@ -2867,8 +2867,8 @@ effect(mmap) fn mc_io_err_cgroup(dst:int) -> int =
   let c21 = 0 in
   let c22 = buf_set_u64(dst, 88, 8087374698229232231) in
   let c23 = 0 in
-  let c24 = buf_set_byte(dst, 96, 97) + buf_set_byte(dst, 97, 116) + buf_set_byte(dst, 98, 104) + buf_set_byte(dst, 99, 62) in
-  let c25 = buf_set_byte(dst, 100, 10) + buf_set_byte(dst, 101, 0) in
+  let c24 = buf_set_u64(dst, 96, 43996705889) in
+  let c25 = 0 in
   101 + ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10 + c11 + c12 + c13 + c14 + c15 + c16 + c17 + c18 + c19 + c20 + c21 + c22 + c23 + c24 + c25) & 0);
 
 /// Read-only O_RDONLY|O_NOFOLLOW probe for container-scan cgroup=<ok|missing>
@@ -3001,22 +3001,22 @@ effect(mmap, write, exit_group) fn mc_s5_fail_flag(mem:int) -> int =
 effect(mmap) fn mc_s5_fix_bad_unk(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 8606218820622036269) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 110) + buf_set_byte(dst, 9, 45) + buf_set_byte(dst, 10, 102) + buf_set_byte(dst, 11, 108) in
-  let c3 = buf_set_u64(dst, 12, 26465) in
+  let c2 = buf_set_u64(dst, 8, 113668128124270) in
+  let c3 = 0 in
   14 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Stage 5 fail-closed fixture: --bogus-flag-x
 effect(mmap) fn mc_s5_fix_bad_bog(dst:int) -> int =
   let c0 = buf_set_u64(dst, 0, 3275090441139268909) in
   let c1 = 0 in
-  let c2 = buf_set_byte(dst, 8, 102) + buf_set_byte(dst, 9, 108) + buf_set_byte(dst, 10, 97) + buf_set_byte(dst, 11, 103) in
-  let c3 = buf_set_u64(dst, 12, 30765) in
+  let c2 = buf_set_u64(dst, 8, 132136403299430) in
+  let c3 = 0 in
   14 + ((c0 + c1 + c2 + c3) & 0);
 
 /// Stage 5 fail-closed fixture: --ttl
 effect(mmap) fn mc_s5_fix_bad_ttl(dst:int) -> int =
-  let c0 = buf_set_byte(dst, 0, 45) + buf_set_byte(dst, 1, 45) + buf_set_byte(dst, 2, 116) + buf_set_byte(dst, 3, 116) in
-  let c1 = buf_set_byte(dst, 4, 108) + buf_set_byte(dst, 5, 0) in
+  let c0 = buf_set_u64(dst, 0, 465810238765) in
+  let c1 = 0 in
   5 + ((c0 + c1) & 0);
 
 /// Stage 5 fail-closed fixture: --stamp

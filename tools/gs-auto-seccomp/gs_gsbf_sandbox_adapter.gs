@@ -70,8 +70,7 @@ effect(mmap) fn ga_put_str_adapter_ok(b:int) -> int =
 /// Writes the 'VALID_OK\n' status message into buffer b.
 effect(mmap) fn ga_put_str_valid_ok(b:int) -> int =
   let vm = (buf_set_u64(b, 0, 5494767987569349447) & 0) +
-           buf_set_byte(b, 8, 73) + buf_set_byte(b, 9, 68) + buf_set_byte(b, 10, 95) + buf_set_byte(b, 11, 79) +
-           buf_set_byte(b, 12, 75) + buf_set_byte(b, 13, 10) in 14 + (vm & 0);
+           buf_set_u64(b, 8, 11318570468425) in 14 + (vm & 0);
 
 /// Emits an x86-64 opcode byte followed by a 32-bit immediate into b at offset o.
 effect(mmap) fn ga_b_imm(b:int, o:int, op:int, imm:int) -> int =
@@ -81,8 +80,7 @@ effect(mmap) fn ga_b_imm(b:int, o:int, op:int, imm:int) -> int =
 effect(mmap) fn ga_emit_elf(out:int, src:int, plen:int, mode:int, target_nr:int) -> int =
   let total = 320 + plen in
   let vz = ga_zero(out, total) in
-  let ve = buf_set_byte(out, 0, 127) + buf_set_byte(out, 1, 69) + buf_set_byte(out, 2, 76) + buf_set_byte(out, 3, 70) +
-           buf_set_byte(out, 4, 2) + buf_set_byte(out, 5, 1) + buf_set_byte(out, 6, 1) +
+  let ve = buf_set_u64(out, 0, 282584257676671) +
            ga_p16(out, 16, 2) + ga_p16(out, 18, 62) + ga_p32(out, 20, 1) +
            ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
            ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
@@ -151,8 +149,7 @@ effect(mmap) fn ga_a64_bhi(b:int, o:int, rel_bytes:int) -> int =
 effect(mmap) fn ga_emit_a64_elf(out:int, src:int, plen:int, mode:int, target_nr:int) -> int =
   let total = 320 + plen in
   let vz = ga_zero(out, total) in
-  let ve = buf_set_byte(out, 0, 127) + buf_set_byte(out, 1, 69) + buf_set_byte(out, 2, 76) + buf_set_byte(out, 3, 70) +
-           buf_set_byte(out, 4, 2) + buf_set_byte(out, 5, 1) + buf_set_byte(out, 6, 1) +
+  let ve = buf_set_u64(out, 0, 282584257676671) +
            ga_p16(out, 16, 2) + ga_p16(out, 18, 183) + ga_p32(out, 20, 1) +
            ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
            ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
@@ -265,8 +262,7 @@ effect(mmap, fs_ro) fn ga_verify_target_elf(pbuf:int, arch:int) -> int =
 effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:int) -> int =
   let total = 528 + plen in
   let vz = ga_zero(out, total) in
-  let ve = buf_set_byte(out, 0, 127) + buf_set_byte(out, 1, 69) + buf_set_byte(out, 2, 76) + buf_set_byte(out, 3, 70) +
-           buf_set_byte(out, 4, 2) + buf_set_byte(out, 5, 1) + buf_set_byte(out, 6, 1) +
+  let ve = buf_set_u64(out, 0, 282584257676671) +
            ga_p16(out, 16, 2) + ga_p16(out, 18, 62) + ga_p32(out, 20, 1) +
            ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
            ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
@@ -310,8 +306,7 @@ effect(mmap) fn ga_emit_exec_x86(out:int, src:int, plen:int, pbuf:int, path_len:
 effect(mmap) fn ga_emit_exec_a64(out:int, src:int, plen:int, pbuf:int, path_len:int) -> int =
   let total = 528 + plen in
   let vz = ga_zero(out, total) in
-  let ve = buf_set_byte(out, 0, 127) + buf_set_byte(out, 1, 69) + buf_set_byte(out, 2, 76) + buf_set_byte(out, 3, 70) +
-           buf_set_byte(out, 4, 2) + buf_set_byte(out, 5, 1) + buf_set_byte(out, 6, 1) +
+  let ve = buf_set_u64(out, 0, 282584257676671) +
            ga_p16(out, 16, 2) + ga_p16(out, 18, 183) + ga_p32(out, 20, 1) +
            ga_p64(out, 24, 4194424) + ga_p64(out, 32, 64) +
            ga_p16(out, 52, 64) + ga_p16(out, 54, 56) + ga_p16(out, 56, 1) +
@@ -542,8 +537,7 @@ effect(mmap) fn ga_emit_exec_a64_sha(out:int, src:int, plen:int, pbuf:int, path_
 effect(mmap) fn ga_selftest() -> int =
   let b = sys_mmap_rw(128) in
   let vz = ga_zero(b, 128) in
-  let vh = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 66) + buf_set_byte(b, 3, 70) +
-           ga_p32(b, 4, 65537) + ga_p32(b, 8, 1) + ga_p32(b, 12, 16) + ga_p32(b, 16, 2) in
+  let vh = buf_set_u64(b, 0, 281480450429767) + ga_p32(b, 8, 1) + ga_p32(b, 12, 16) + ga_p32(b, 16, 2) in
   let ok_pos = ga_validate_gsbf(b, 80) in
   let bad_eof = ga_validate_gsbf(b, 81) in
   let va = ga_p32(b, 8, 2) in
@@ -554,11 +548,11 @@ effect(mmap) fn ga_selftest() -> int =
   let bad_mag = ga_validate_gsbf(b, 80) in
   let p = sys_mmap_rw(32) in
   let vp0 = ga_zero(p, 32) in
-  let vp1 = buf_set_byte(p, 0, 47) + buf_set_byte(p, 1, 97) + buf_set_byte(p, 2, 47) + buf_set_byte(p, 3, 98) in
+  let vp1 = buf_set_u64(p, 0, 1647272239) in
   let p_ok = ga_path_valid(p, 4) in
   let p_empty = ga_path_valid(p, 0) in
   let p_slash = ga_path_valid(p, 3) in
-  let vp2 = buf_set_byte(p, 1, 46) + buf_set_byte(p, 2, 46) + buf_set_byte(p, 3, 47) + buf_set_byte(p, 4, 120) in
+  let vp2 = buf_set_u64(p, 1, 2016357934) in
   let p_dotdot = ga_path_valid(p, 5) in
   let h32 = sys_mmap_rw(32) in
   let ar = s256f_arena_init(sys_mmap_rw(s256f_arena_bytes())) in
