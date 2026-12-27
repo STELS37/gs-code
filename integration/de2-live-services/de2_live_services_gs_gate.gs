@@ -86,21 +86,21 @@ fn combine_rc(a:int, b:int) -> int =
 // 'vpn-pool-manager' (16 bytes)
 /// Write the name string for DE2 live-service target 0.
 effect(mmap) fn ls_tname_0(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7813586406100332662) in
-  let _1 = bslice_put_u64_le(p, 8, 8243108361132928301) in
+  let _0 = buf_set_u64(p, 0, 7813586406100332662) in
+  let _1 = buf_set_u64(p, 8, 8243108361132928301) in
   let _2 = ls_put(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
 // '/usr/local/libexec/de2-node-myvpn-gs/vpn-pool-manager-gs' (56 bytes)
 /// Write path 1 for DE2 live-service target 0.
 effect(mmap) fn ls_tp1_0(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7165064483209180463) in
-  let _1 = bslice_put_u64_le(p, 8, 8675448462125263969) in
-  let _2 = bslice_put_u64_le(p, 16, 7939057129177965413) in
-  let _3 = bslice_put_u64_le(p, 24, 8103798089319801967) in
-  let _4 = bslice_put_u64_le(p, 32, 7957990487735348590) in
-  let _5 = bslice_put_u64_le(p, 40, 7020317337889763373) in
-  let _6 = bslice_put_u64_le(p, 48, 8315665206313705838) in
+  let _0 = buf_set_u64(p, 0, 7165064483209180463) in
+  let _1 = buf_set_u64(p, 8, 8675448462125263969) in
+  let _2 = buf_set_u64(p, 16, 7939057129177965413) in
+  let _3 = buf_set_u64(p, 24, 8103798089319801967) in
+  let _4 = buf_set_u64(p, 32, 7957990487735348590) in
+  let _5 = buf_set_u64(p, 40, 7020317337889763373) in
+  let _6 = buf_set_u64(p, 48, 8315665206313705838) in
   let _7 = ls_put(p, 56, 0) in
   56 + ((_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7) & 0);
 
@@ -169,19 +169,19 @@ effect(mmap) fn ls_tp1_3(p:int) -> int =
 // '/var/lib/universal-search-provider-probe' (40 bytes)
 /// Write path 2 for DE2 live-service target 3.
 effect(mmap) fn ls_tp2_3(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 7091318039309809199) in
-  let _1 = bslice_put_u64_le(p, 8, 8318823020956120367) in
-  let _2 = bslice_put_u64_le(p, 16, 7165897045451828321) in
-  let _3 = bslice_put_u64_le(p, 24, 7235444497380814184) in
-  let _4 = bslice_put_u64_le(p, 32, 7305524082847347301) in
+  let _0 = buf_set_u64(p, 0, 7091318039309809199) in
+  let _1 = buf_set_u64(p, 8, 8318823020956120367) in
+  let _2 = buf_set_u64(p, 16, 7165897045451828321) in
+  let _3 = buf_set_u64(p, 24, 7235444497380814184) in
+  let _4 = buf_set_u64(p, 32, 7305524082847347301) in
   let _5 = ls_put(p, 40, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
 // 'webchat-provider' (16 bytes)
 /// Write the name string for DE2 live-service target 4.
 effect(mmap) fn ls_tname_4(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 3275349929977079159) in
-  let _1 = bslice_put_u64_le(p, 8, 8243105097092919920) in
+  let _0 = buf_set_u64(p, 0, 3275349929977079159) in
+  let _1 = buf_set_u64(p, 8, 8243105097092919920) in
   let _2 = ls_put(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
@@ -230,8 +230,8 @@ effect(mmap) fn ls_tp1_5(p:int) -> int =
 // 'webchat-qwen2api' (16 bytes)
 /// Write the name string for DE2 live-service target 6.
 effect(mmap) fn ls_tname_6(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 3275349929977079159) in
-  let _1 = bslice_put_u64_le(p, 8, 7597679440602429297) in
+  let _0 = buf_set_u64(p, 0, 3275349929977079159) in
+  let _1 = buf_set_u64(p, 8, 7597679440602429297) in
   let _2 = ls_put(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
@@ -259,11 +259,11 @@ effect(mmap) fn ls_tname_7(p:int) -> int =
 // '/srv/projects/tender/backend/app/main.py' (40 bytes)
 /// Write path 1 for DE2 live-service target 7.
 effect(mmap) fn ls_tp1_7(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 8030604434708001583) in
-  let _1 = bslice_put_u64_le(p, 8, 7310520268049573226) in
-  let _2 = bslice_put_u64_le(p, 16, 7161112838418031726) in
-  let _3 = bslice_put_u64_le(p, 24, 8102082585815836011) in
-  let _4 = bslice_put_u64_le(p, 32, 8750545127730146607) in
+  let _0 = buf_set_u64(p, 0, 8030604434708001583) in
+  let _1 = buf_set_u64(p, 8, 7310520268049573226) in
+  let _2 = buf_set_u64(p, 16, 7161112838418031726) in
+  let _3 = buf_set_u64(p, 24, 8102082585815836011) in
+  let _4 = buf_set_u64(p, 32, 8750545127730146607) in
   let _5 = ls_put(p, 40, 0) in
   40 + ((_0 + _1 + _2 + _3 + _4 + _5) & 0);
 
@@ -285,8 +285,8 @@ effect(mmap) fn ls_s_target(p:int) -> int =
 // ' status=OK rc=0\n' (16 bytes)
 /// Write the literal "OK" status token into the output buffer.
 effect(mmap) fn ls_s_ok(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 4428012001347007264) in
-  let _1 = bslice_put_u64_le(p, 8, 734154236587166543) in
+  let _0 = buf_set_u64(p, 0, 4428012001347007264) in
+  let _1 = buf_set_u64(p, 8, 734154236587166543) in
   let _2 = ls_put(p, 16, 0) in
   16 + ((_0 + _1 + _2) & 0);
 
@@ -393,18 +393,18 @@ effect(mmap) fn ls_s_elf(p:int) -> int =
 // 'selftest=PASS targets=8\n' (24 bytes)
 /// Write the selftest pass banner string into the output buffer.
 effect(mmap) fn ls_s_st_pass(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 8391162081330357619) in
-  let _1 = bslice_put_u64_le(p, 8, 7022273261228609597) in
-  let _2 = bslice_put_u64_le(p, 16, 736406105158412146) in
+  let _0 = buf_set_u64(p, 0, 8391162081330357619) in
+  let _1 = buf_set_u64(p, 8, 7022273261228609597) in
+  let _2 = buf_set_u64(p, 16, 736406105158412146) in
   let _3 = ls_put(p, 24, 0) in
   24 + ((_0 + _1 + _2 + _3) & 0);
 
 // 'selftest=FAIL targets=8\n' (24 bytes)
 /// Write the selftest fail banner string into the output buffer.
 effect(mmap) fn ls_s_st_fail(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 8391162081330357619) in
-  let _1 = bslice_put_u64_le(p, 8, 7022273230996063805) in
-  let _2 = bslice_put_u64_le(p, 16, 736406105158412146) in
+  let _0 = buf_set_u64(p, 0, 8391162081330357619) in
+  let _1 = buf_set_u64(p, 8, 7022273230996063805) in
+  let _2 = buf_set_u64(p, 16, 736406105158412146) in
   let _3 = ls_put(p, 24, 0) in
   24 + ((_0 + _1 + _2 + _3) & 0);
 
@@ -418,7 +418,7 @@ effect(mmap) fn ls_s_unk(p:int) -> int =
 // 'file=OK\n' (8 bytes)
 /// Write the file-check OK status string into the output buffer.
 effect(mmap) fn ls_s_fok(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 741773688745781606) in
+  let _0 = buf_set_u64(p, 0, 741773688745781606) in
   let _1 = ls_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
@@ -486,17 +486,17 @@ effect(mmap) fn ls_streq_step(ctx:int, i:int) -> int =
    let b = buf_u64(ctx, 8) in
    let ca = ls_cb(a, i) in
    let cb = ls_cb(b, i) in
-   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
+   ca != cb ? (let _z = buf_set_u64(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = buf_set_u64(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
 /// Compare two NUL-terminated strings in the arena buffer for equality.
 effect(mmap) fn ls_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = ls_mmap_rw(64) in
-   let _0 = bslice_put_u64_le(ctx, 0, a) in
-   let _1 = bslice_put_u64_le(ctx, 8, b) in
-   let _2 = bslice_put_u64_le(ctx, 16, 1) in
+   let _0 = buf_set_u64(ctx, 0, a) in
+   let _1 = buf_set_u64(ctx, 8, b) in
+   let _2 = buf_set_u64(ctx, 16, 1) in
    let c1 = iterate(ls_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
@@ -506,15 +506,15 @@ effect(mmap) fn ls_strlen_step(ctx:int, i:int) -> int =
   let done = buf_u64(ctx, 16) in
   done != 0 ? ctx :
   (let a = buf_u64(ctx, 0) in
-   ls_cb(a, i) == 0 ? (let _0 = bslice_put_u64_le(ctx, 8, i) in let _1 = bslice_put_u64_le(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
+   ls_cb(a, i) == 0 ? (let _0 = buf_set_u64(ctx, 8, i) in let _1 = buf_set_u64(ctx, 16, 1) in ctx + ((_0 + _1) & 0)) : ctx);
 
 /// Compute the byte length of a NUL-terminated string in the arena buffer.
 effect(mmap) fn ls_strlen(a:int) -> int =
   a == 0 ? 0 :
   (let ctx = ls_mmap_rw(64) in
-   let _0 = bslice_put_u64_le(ctx, 0, a) in
-   let _1 = bslice_put_u64_le(ctx, 8, 256) in
-   let _2 = bslice_put_u64_le(ctx, 16, 0) in
+   let _0 = buf_set_u64(ctx, 0, a) in
+   let _1 = buf_set_u64(ctx, 8, 256) in
+   let _2 = buf_set_u64(ctx, 16, 0) in
    let c1 = iterate(ls_strlen_step, 256, ctx + ((_0 + _1 + _2) & 0)) in
    buf_u64(c1, 8));
 
@@ -548,7 +548,7 @@ effect(openat, fs_ro, read, close, mmap) fn ls_check_item(path:int, kind:int, sb
       let orc = bslice_check_open_rc(fd) in
       orc != 0 ? orc :
       (let sz = ls_get_i64_le(sb, 48) in
-       let _z0 = bslice_put_u64_le(hdr, 0, 0) in
+       let _z0 = buf_set_u64(hdr, 0, 0) in
        let n = ls_read(fd, hdr, 4) in
        let _c = ls_close(fd) in
        let m = n > 0 ? ls_get_u32_le(hdr, 0) : 0 in

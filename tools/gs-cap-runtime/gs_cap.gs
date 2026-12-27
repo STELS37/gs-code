@@ -688,7 +688,7 @@ fn parse_caps_step(st:int, k:int, ctx:int, b:int, lim:int, mf:int) -> int =
   let cl0 = buf_u64(ctx, 88) in
   let cl1 = cl0 > 0 ? cat_ch(csv, cl0, 44) : 0 in
   let cl2 = gcap_cat_n(csv, cl1, tok, tl) in
-  let u = bslice_put_u64_le_ret(ctx, 80, m0 | bit) + bslice_put_u64_le_ret(ctx, 88, cl2) in
+  let u = buf_set_u64(ctx, 80, m0 | bit) + buf_set_u64(ctx, 88, cl2) in
   (e + 1) | (((cnt + 1) << 20) + (u & 0));
 
 /// Verifies check manifest field (5 args) -> int.
@@ -712,7 +712,7 @@ fn check_manifest_schema(ctx:int, mf:int) -> int =
   let f2 = check_manifest_field(ctx + (f1 & 0), b, blen, O_k_ver(), mf) in
   let f3 = check_manifest_field(ctx + (f2 & 0), b, blen, O_k_entry(), mf) in
   let f4 = check_manifest_field(ctx + (f3 & 0), b, blen, O_k_caps(), mf) in
-  let z = bslice_put_u64_le_ret(ctx + (f4 & 0), 80, 0) + bslice_put_u64_le_ret(ctx, 88, 0) in
+  let z = buf_set_u64(ctx + (f4 & 0), 80, 0) + buf_set_u64(ctx, 88, 0) in
   let p_caps = w23_gs_cap_7d383d_find_sub(b, 0, blen, s + O_k_caps()) in
   let p_arr = p_caps >= 0 ? find_ch(b, p_caps, blen, 91) : blen in
   let p_end = find_ch(b, p_arr, blen, 93) in
@@ -781,7 +781,7 @@ fn parse_eff_step(i:int, k:int, ctx:int, ac:int) -> int =
   let a = cli_argv_ptr(i) in
   gcap_cstreq(a, s + O_f_man()) == 1 ? (
     let v = i + 1 < ac ? cli_argv_ptr(i + 1) : (s + gcap_O_nl() + 1) in
-    let u = bslice_put_u64_le_ret(ctx, 128, v) in (i + 2) + (u & 0)
+    let u = buf_set_u64(ctx, 128, v) in (i + 2) + (u & 0)
   ) :
   let w = emit_c(2, s + O_m_eff_unk()) + emit_c(2, a) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(2 + (w & 0));
@@ -791,7 +791,7 @@ fn cmd_check_effect(ctx:int, ac:int) -> int =
   let s = buf_u64(ctx, 0) in
   ac < 5 ? (let w = emit_c(2, s + gcap_O_usage()) in sys_exit(2 + (w & 0))) :
   let src = cli_argv_ptr(2) in
-  let z = bslice_put_u64_le_ret(ctx, 128, s + gcap_O_nl() + 1) in
+  let z = buf_set_u64(ctx, 128, s + gcap_O_nl() + 1) in
   let pa = iterate(parse_eff_step, ac - 3, 3, ctx + (z & 0), ac) in
   let mf = buf_u64(ctx + (pa & 0), 128) in
   file_exists(src) == 0 ? (
@@ -856,9 +856,9 @@ fn parse_mint_step(i:int, k:int, ctx:int, ac:int) -> int =
   i >= ac ? i :
   let s = buf_u64(ctx, 0) in
   let a = cli_argv_ptr(i) in
-  gcap_cstreq(a, s + O_f_caps()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 136, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + gcap_O_nl() + 1)) in (i + 2) + (u & 0)) :
-  gcap_cstreq(a, s + O_f_ttl()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 144, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + gcap_O_nl() + 1)) in (i + 2) + (u & 0)) :
-  gcap_cstreq(a, s + gcap_O_f_out()) == 1 ? (let u = bslice_put_u64_le_ret(ctx, 152, i + 1 < ac ? cli_argv_ptr(i + 1) : 0) in (i + 2) + (u & 0)) :
+  gcap_cstreq(a, s + O_f_caps()) == 1 ? (let u = buf_set_u64(ctx, 136, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + gcap_O_nl() + 1)) in (i + 2) + (u & 0)) :
+  gcap_cstreq(a, s + O_f_ttl()) == 1 ? (let u = buf_set_u64(ctx, 144, i + 1 < ac ? cli_argv_ptr(i + 1) : (s + gcap_O_nl() + 1)) in (i + 2) + (u & 0)) :
+  gcap_cstreq(a, s + gcap_O_f_out()) == 1 ? (let u = buf_set_u64(ctx, 152, i + 1 < ac ? cli_argv_ptr(i + 1) : 0) in (i + 2) + (u & 0)) :
   let w = emit_c(2, s + O_m_tok_unk()) + emit_c(2, a) + emit_c(2, s + gcap_O_nl()) in
   sys_exit(2 + (w & 0));
 
@@ -869,7 +869,7 @@ fn cmd_mint_token(ctx:int, ac:int) -> int =
   let mf = cli_argv_ptr(2) in
   let cm_n = check_manifest_schema(ctx, mf) in
   let scope = buf_u64(ctx + (cm_n & 0), 80) in
-  let z = bslice_put_u64_le_ret(ctx, 136, 0) + bslice_put_u64_le_ret(ctx, 144, 0) + bslice_put_u64_le_ret(ctx, 152, 0) in
+  let z = buf_set_u64(ctx, 136, 0) + buf_set_u64(ctx, 144, 0) + buf_set_u64(ctx, 152, 0) in
   let pa = ac > 3 ? iterate(parse_mint_step, ac - 3, 3, ctx + (z & 0), ac) : (z & 0) in
   let pv = pa & 0 in
   let sc = buf_u64(ctx + pv, 96) in
@@ -1006,14 +1006,14 @@ fn main(argc_in:int) -> int =
   let tmp_p = mem + 5120 in
   let tp1 = gcap_cat_c(tmp_p, 0, s + gcap_O_tmp_pfx()) in
   let tp2 = fmt_u64(tmp_p, tp1, sys_getpid(), mem + 6000) in
-  let u = bslice_put_u64_le_ret(ctx, 0, s) + bslice_put_u64_le_ret(ctx, 8, mem + 16384) +
-          bslice_put_u64_le_ret(ctx, 16, mem + 5632) + bslice_put_u64_le_ret(ctx, 24, mem + 5664) +
-          bslice_put_u64_le_ret(ctx, 32, mem + 5696) + bslice_put_u64_le_ret(ctx, 40, mem + 5760) +
-          bslice_put_u64_le_ret(ctx, 48, mem + 5800) + bslice_put_u64_le_ret(ctx, 56, sha_p) +
-          bslice_put_u64_le_ret(ctx, 64, tmp_p) + bslice_put_u64_le_ret(ctx, 72, mem + 6144) +
-          bslice_put_u64_le_ret(ctx, 80, 0) + bslice_put_u64_le_ret(ctx, 88, 0) +
-          bslice_put_u64_le_ret(ctx, 96, mem + 294912) + bslice_put_u64_le_ret(ctx, 104, mem + 6656) +
-          bslice_put_u64_le_ret(ctx, 112, mem + 6912) + bslice_put_u64_le_ret(ctx, 120, mem + 7168) +
-          bslice_put_u64_le_ret(ctx, 128, mem + 786432) +
+  let u = buf_set_u64(ctx, 0, s) + buf_set_u64(ctx, 8, mem + 16384) +
+          buf_set_u64(ctx, 16, mem + 5632) + buf_set_u64(ctx, 24, mem + 5664) +
+          buf_set_u64(ctx, 32, mem + 5696) + buf_set_u64(ctx, 40, mem + 5760) +
+          buf_set_u64(ctx, 48, mem + 5800) + buf_set_u64(ctx, 56, sha_p) +
+          buf_set_u64(ctx, 64, tmp_p) + buf_set_u64(ctx, 72, mem + 6144) +
+          buf_set_u64(ctx, 80, 0) + buf_set_u64(ctx, 88, 0) +
+          buf_set_u64(ctx, 96, mem + 294912) + buf_set_u64(ctx, 104, mem + 6656) +
+          buf_set_u64(ctx, 112, mem + 6912) + buf_set_u64(ctx, 120, mem + 7168) +
+          buf_set_u64(ctx, 128, mem + 786432) +
           ((sp2 + tp2) & 0) in
   gcap_dispatch(ctx + (u & 0), cli_argc());

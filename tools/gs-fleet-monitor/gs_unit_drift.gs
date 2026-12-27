@@ -84,10 +84,10 @@ effect(mmap) fn ud_match_str_step(acc:int, i:int, ctx:int) -> int =
 
 /// Returns 1 if two memory slices of length n are equal.
 effect(mmap) fn ud_mem_eq(p1:int, o1:int, p2:int, o2:int, n:int, ctx:int) -> int =
-  let _0 = bslice_put_u64_le(ctx, 0, p1) in
-  let _1 = bslice_put_u64_le(ctx, 8, o1) in
-  let _2 = bslice_put_u64_le(ctx, 16, p2) in
-  let _3 = bslice_put_u64_le(ctx, 24, o2) in
+  let _0 = buf_set_u64(ctx, 0, p1) in
+  let _1 = buf_set_u64(ctx, 8, o1) in
+  let _2 = buf_set_u64(ctx, 16, p2) in
+  let _3 = buf_set_u64(ctx, 24, o2) in
   n == 0 ? 1 : iterate(ud_match_str_step, n, 1, ctx + ((_0 + _1 + _2 + _3) & 0));
 
 // Normalize boolean yes->true (len=4), no->false (len=5)
@@ -171,27 +171,27 @@ effect(mmap) fn ud_rtrim_step(ep:int, i:int, ctx:int) -> int =
 // Handles `{ ... argv[]=CMD ; ... }` for ExecStart / ExecStartPre.
 /// Stores a parsed unit key value into the comparison table.
 effect(mmap) fn ud_store_val(buf:int, s0:int, e0:int, tbl:int, kid:int, ctx:int) -> int =
-  let _a = bslice_put_u64_le(ctx, 0, buf) in
-  let _b = bslice_put_u64_le(ctx, 8, e0) in
+  let _a = buf_set_u64(ctx, 0, buf) in
+  let _b = buf_set_u64(ctx, 8, e0) in
   let s1 = (e0 > s0) ? iterate(ud_ltrim_step, e0 - s0, s0, ctx + ((_a + _b) & 0)) : s0 in
-  let _c = bslice_put_u64_le(ctx, 8, s1) in
+  let _c = buf_set_u64(ctx, 8, s1) in
   let e1 = (e0 > s1) ? iterate(ud_rtrim_step, e0 - s1, e0, ctx + (_c & 0)) : s1 in
   let len1 = e1 - s1 in
   // Check braced systemd format for ExecStartPre (0) or ExecStart (1)
   let braced = ((kid == 0 || kid == 1) && len1 > 8 && ud_cb(buf, s1) == 123) ? 1 : 0 in
-  let _d = bslice_put_u64_le(ctx, 8, s1) in
+  let _d = buf_set_u64(ctx, 8, s1) in
   let ap = (braced == 1 && len1 > 7) ? iterate(ud_find_argv_step, len1 - 7, 0 - 1, ctx + (_d & 0)) : (0 - 1) in
   let s2 = ap >= 0 ? ap : s1 in
-  let _e = bslice_put_u64_le(ctx, 8, s2) in
+  let _e = buf_set_u64(ctx, 8, s2) in
   let sp = (ap >= 0 && e1 > s2) ? iterate(ud_find_semi_step, e1 - s2, 0 - 1, ctx + (_e & 0)) : (0 - 1) in
   let e2 = sp >= 0 ? sp : e1 in
-  let _f = bslice_put_u64_le(ctx, 8, e2) in
+  let _f = buf_set_u64(ctx, 8, e2) in
   let s3 = (e2 > s2) ? iterate(ud_ltrim_step, e2 - s2, s2, ctx + (_f & 0)) : s2 in
-  let _g = bslice_put_u64_le(ctx, 8, s3) in
+  let _g = buf_set_u64(ctx, 8, s3) in
   let e3 = (e2 > s3) ? iterate(ud_rtrim_step, e2 - s3, e2, ctx + (_g & 0)) : s3 in
   let slot = tbl + (kid * 16) in
-  let _w0 = bslice_put_u64_le(slot, 0, s3) in
-  let _w1 = bslice_put_u64_le(slot, 8, e3 - s3) in
+  let _w0 = buf_set_u64(slot, 0, s3) in
+  let _w1 = buf_set_u64(slot, 8, e3 - s3) in
   (_w0 + _w1) & 0;
 
 // Parse one line [ls..le) into tbl
@@ -208,8 +208,8 @@ effect(mmap) fn ud_parse_line(buf:int, ls:int, le:int, tbl:int, ctx:int) -> int 
   len <= 1 ? 0 :
   (let fc = ud_cb(buf, ls) in
    (fc == 35 || fc == 59 || fc == 91) ? 0 :
-   (let _0 = bslice_put_u64_le(ctx, 0, buf) in
-    let _1 = bslice_put_u64_le(ctx, 8, ls) in
+   (let _0 = buf_set_u64(ctx, 0, buf) in
+    let _1 = buf_set_u64(ctx, 8, ls) in
     let eq = iterate(ud_find_eq_step, len, 0 - 1, ctx + ((_0 + _1) & 0)) in
     eq <= ls ? 0 :
     (let kid = ud_key_id(buf, ls, eq - ls) in
@@ -234,29 +234,29 @@ effect(mmap) fn ud_parse_step(acc:int, i:int, ctx:int) -> int =
   let sctx = ud_get_u64(ctx, 32) in
   pos >= total ? acc :
   (let rem = total - pos in
-   let _a = bslice_put_u64_le(sctx, 0, buf) in
-   let _b = bslice_put_u64_le(sctx, 8, pos) in
+   let _a = buf_set_u64(sctx, 0, buf) in
+   let _b = buf_set_u64(sctx, 8, pos) in
    let nl = iterate(ud_find_nl_step, rem, 0 - 1, sctx + ((_a + _b) & 0)) in
    let le = nl >= 0 ? nl : total in
    let _p = ud_parse_line(buf, pos, le, tbl, sctx) in
    let npos = nl >= 0 ? (nl + 1) : total in
-   let _u = bslice_put_u64_le(ctx, 16, npos) in
+   let _u = buf_set_u64(ctx, 16, npos) in
    acc + ((_p + _u) & 0));
 
 /// Initializes one slot in the unit property comparison table.
 effect(mmap) fn ud_init_tbl_step(acc:int, k:int, tbl:int) -> int =
-  let _0 = bslice_put_u64_le(tbl + (k * 16), 0, 0) in
-  let _1 = bslice_put_u64_le(tbl + (k * 16), 8, 0) in
+  let _0 = buf_set_u64(tbl + (k * 16), 0, 0) in
+  let _1 = buf_set_u64(tbl + (k * 16), 8, 0) in
   acc + ((_0 + _1) & 0);
 
 /// Parses an entire unit file buffer into the property table.
 effect(mmap) fn ud_parse_buf(buf:int, total:int, tbl:int, ctx:int, sctx:int) -> int =
   let _i = iterate(ud_init_tbl_step, 8, 0, tbl) in
-  let _0 = bslice_put_u64_le(ctx, 0, buf) in
-  let _1 = bslice_put_u64_le(ctx, 8, total) in
-  let _2 = bslice_put_u64_le(ctx, 16, 0) in
-  let _3 = bslice_put_u64_le(ctx, 24, tbl) in
-  let _4 = bslice_put_u64_le(ctx, 32, sctx) in
+  let _0 = buf_set_u64(ctx, 0, buf) in
+  let _1 = buf_set_u64(ctx, 8, total) in
+  let _2 = buf_set_u64(ctx, 16, 0) in
+  let _3 = buf_set_u64(ctx, 24, tbl) in
+  let _4 = buf_set_u64(ctx, 32, sctx) in
   iterate(ud_parse_step, 512, 0, ctx + ((_i + _0 + _1 + _2 + _3 + _4) & 0));
 
 // Compare two parsed key values (with boolean synonym normalization)
@@ -290,10 +290,10 @@ effect(mmap, write) fn ud_emit_drift_id(tmp:int, k:int) -> int =
 // Emit "GS_UNIT_DRIFT=OK checked=8 drift=0\n"
 /// Writes the OK status message to stdout.
 effect(mmap, write) fn ud_emit_ok(tmp:int) -> int =
-  let _0 = bslice_put_u64_le(tmp, 0, 6869195932435436359) in
-  let _1 = bslice_put_u64_le(tmp, 8, 5426623508170494532) in
-  let _2 = bslice_put_u64_le(tmp, 16, 7234306451087844128) in
-  let _3 = bslice_put_u64_le(tmp, 24, 8387507296051148861) in
+  let _0 = buf_set_u64(tmp, 0, 6869195932435436359) in
+  let _1 = buf_set_u64(tmp, 8, 5426623508170494532) in
+  let _2 = buf_set_u64(tmp, 16, 7234306451087844128) in
+  let _3 = buf_set_u64(tmp, 24, 8387507296051148861) in
   let _4 = ud_put(tmp, 32, 61) in
   let _5 = ud_put(tmp, 33, 48) in
   let _6 = ud_put(tmp, 34, 10) in
@@ -302,10 +302,10 @@ effect(mmap, write) fn ud_emit_ok(tmp:int) -> int =
 // Emit "GS_UNIT_DRIFT=FAIL checked=8 drift=<d>\n"
 /// Writes the FAIL drift status message to stdout.
 effect(mmap, write) fn ud_emit_fail(tmp:int, d:int) -> int =
-  let _0 = bslice_put_u64_le(tmp, 0, 6869195932435436359) in
-  let _1 = bslice_put_u64_le(tmp, 8, 4703514293000819268) in
-  let _2 = bslice_put_u64_le(tmp, 16, 7738140083766709321) in
-  let _3 = bslice_put_u64_le(tmp, 24, 7598245610872726629) in
+  let _0 = buf_set_u64(tmp, 0, 6869195932435436359) in
+  let _1 = buf_set_u64(tmp, 8, 4703514293000819268) in
+  let _2 = buf_set_u64(tmp, 16, 7738140083766709321) in
+  let _3 = buf_set_u64(tmp, 24, 7598245610872726629) in
   let _4 = ud_put(tmp, 32, 102) in
   let _5 = ud_put(tmp, 33, 116) in
   let _6 = ud_put(tmp, 34, 61) in
@@ -316,8 +316,8 @@ effect(mmap, write) fn ud_emit_fail(tmp:int, d:int) -> int =
 // Emit "GS_UNIT_DRIFT=ERR_OPEN\n"
 /// Writes the file-open error diagnostic to stderr.
 effect(mmap, write) fn ud_emit_err_open(tmp:int) -> int =
-  let _0 = bslice_put_u64_le(tmp, 0, 6869195932435436359) in
-  let _1 = bslice_put_u64_le(tmp, 8, 5928211916668883524) in
+  let _0 = buf_set_u64(tmp, 0, 6869195932435436359) in
+  let _1 = buf_set_u64(tmp, 8, 5928211916668883524) in
   let _2 = ud_put(tmp, 16, 82) in
   let _3 = ud_put(tmp, 17, 95) in
   let _4 = ud_put(tmp, 18, 79) in
@@ -330,10 +330,10 @@ effect(mmap, write) fn ud_emit_err_open(tmp:int) -> int =
 // Emit "GS_UNIT_DRIFT_SELFTEST=PASS cases=6/6\n"
 /// Writes the selftest PASS message to stdout.
 effect(mmap, write) fn ud_emit_st_pass(tmp:int) -> int =
-  let _0 = bslice_put_u64_le(tmp, 0, 6869195932435436359) in
-  let _1 = bslice_put_u64_le(tmp, 8, 4995441227245113924) in
-  let _2 = bslice_put_u64_le(tmp, 16, 5781870213235754572) in
-  let _3 = bslice_put_u64_le(tmp, 24, 7310293698524435265) in
+  let _0 = buf_set_u64(tmp, 0, 6869195932435436359) in
+  let _1 = buf_set_u64(tmp, 8, 4995441227245113924) in
+  let _2 = buf_set_u64(tmp, 16, 5781870213235754572) in
+  let _3 = buf_set_u64(tmp, 24, 7310293698524435265) in
   let _4 = ud_put(tmp, 32, 115) in
   let _5 = ud_put(tmp, 33, 61) in
   let _6 = ud_put(tmp, 34, 54) in
@@ -364,9 +364,9 @@ effect(mmap, write) fn ud_emit_u64_dec(tmp:int, v:int) -> int =
 
 /// Writes the policy validation PASS summary line.
 effect(mmap, write) fn ud_emit_policy_ok(tmp:int, rows:int) -> int =
-  let _0 = bslice_put_u64_le(tmp, 0, 6869195932435436359) in
-  let _1 = bslice_put_u64_le(tmp, 8, 5715172742694261316) in
-  let _2 = bslice_put_u64_le(tmp, 16, 2327040757376174412) in
+  let _0 = buf_set_u64(tmp, 0, 6869195932435436359) in
+  let _1 = buf_set_u64(tmp, 8, 5715172742694261316) in
+  let _2 = buf_set_u64(tmp, 16, 2327040757376174412) in
   let _3 = ud_put(tmp, 24, 114) in
   let _4 = ud_put(tmp, 25, 111) in
   let _5 = ud_put(tmp, 26, 119) in
@@ -392,23 +392,23 @@ effect(mmap) fn ud_policy_line_step(acc:int, i:int, ctx:int) -> int =
    let pos = ud_get_u64(ctx, 16) in
    let sctx = ud_get_u64(ctx, 24) in
    pos >= tot ? acc :
-   (let _a = bslice_put_u64_le(sctx, 0, p) in
-    let _b = bslice_put_u64_le(sctx, 8, pos) in
+   (let _a = buf_set_u64(sctx, 0, p) in
+    let _b = buf_set_u64(sctx, 8, pos) in
     let nl = iterate(ud_find_nl_step, tot - pos, 0 - 1, sctx + ((_a + _b) & 0)) in
     let le = nl >= 0 ? nl : tot in
     let len = le - pos in
     let npos = nl >= 0 ? (nl + 1) : tot in
-    let _u = bslice_put_u64_le(ctx, 16, npos) in
+    let _u = buf_set_u64(ctx, 16, npos) in
     (len == 0 || (len == 1 && ud_cb(p, pos) == 13) || ud_cb(p, pos) == 35) ? (acc + (_u & 0)) :
     (let nt = iterate(ud_cnt_tabs_step, len, 0, sctx + ((_a + _b) & 0)) in
      nt == 6 ? (acc + 1 + (_u & 0)) : (0 - 1))));
 
 /// Validates all lines of a loaded unit drift policy buffer.
 effect(mmap) fn ud_validate_policy_buf(buf:int, n:int, ctx:int, sctx:int) -> int =
-  let _0 = bslice_put_u64_le(ctx, 0, buf) in
-  let _1 = bslice_put_u64_le(ctx, 8, n) in
-  let _2 = bslice_put_u64_le(ctx, 16, 0) in
-  let _3 = bslice_put_u64_le(ctx, 24, sctx) in
+  let _0 = buf_set_u64(ctx, 0, buf) in
+  let _1 = buf_set_u64(ctx, 8, n) in
+  let _2 = buf_set_u64(ctx, 16, 0) in
+  let _3 = buf_set_u64(ctx, 24, sctx) in
   iterate(ud_policy_line_step, 512, 0, ctx + ((_0 + _1 + _2 + _3) & 0));
 
 /// Executes the --policy TSV validation mode.
@@ -447,13 +447,13 @@ effect(mmap, write) fn ud_compare(b1:int, n1:int, b2:int, n2:int, mem:int, silen
   let tmp = mem + 133632 in
   let _p1 = ud_parse_buf(b1, n1, t1, pctx, sctx) in
   let _p2 = ud_parse_buf(b2, n2, t2, pctx, sctx) in
-  let _0 = bslice_put_u64_le(cctx, 0, b1) in
-  let _1 = bslice_put_u64_le(cctx, 8, t1) in
-  let _2 = bslice_put_u64_le(cctx, 16, b2) in
-  let _3 = bslice_put_u64_le(cctx, 24, t2) in
-  let _4 = bslice_put_u64_le(cctx, 32, sctx) in
-  let _5 = bslice_put_u64_le(cctx, 40, tmp) in
-  let _6 = bslice_put_u64_le(cctx, 48, silent) in
+  let _0 = buf_set_u64(cctx, 0, b1) in
+  let _1 = buf_set_u64(cctx, 8, t1) in
+  let _2 = buf_set_u64(cctx, 16, b2) in
+  let _3 = buf_set_u64(cctx, 24, t2) in
+  let _4 = buf_set_u64(cctx, 32, sctx) in
+  let _5 = buf_set_u64(cctx, 40, tmp) in
+  let _6 = buf_set_u64(cctx, 48, silent) in
   iterate(ud_cmp_step, 8, 0, cctx + ((_p1 + _p2 + _0 + _1 + _2 + _3 + _4 + _5 + _6) & 0));
 
 /// Checks whether a CLI argument matches --selftest.
@@ -604,10 +604,10 @@ effect(mmap) fn sm_parse_u64_step(acc:int, i:int, ctx:int) -> int =
 
 /// Parses a decimal unsigned 64-bit integer starting at offset.
 effect(mmap) fn sm_parse_u64_at(buf:int, start:int, n:int, ctx:int) -> int =
-  let _0 = bslice_put_u64_le(ctx, 0, buf) in
-  let _1 = bslice_put_u64_le(ctx, 8, n) in
+  let _0 = buf_set_u64(ctx, 0, buf) in
+  let _1 = buf_set_u64(ctx, 8, n) in
   let p0 = iterate(sm_skip_ws_step, 32, start, ctx + ((_0 + _1) & 0)) in
-  let _2 = bslice_put_u64_le(ctx, 16, p0) in
+  let _2 = buf_set_u64(ctx, 16, p0) in
   let r = iterate(sm_parse_u64_step, 24, 0, ctx + (_2 & 0)) in
   r < 0 ? (0 - r - 1) : r;
 
@@ -637,7 +637,7 @@ effect(mmap, write) fn sm_emit_u64_step(acc:int, i:int, ctx:int) -> int =
   acc == 0 ? 0 :
   (let pos = ud_get_u64(ctx, 8) in
    let _p = ud_put(tmp, pos, 48 + (acc % 10)) in
-   let _u = bslice_put_u64_le(ctx, 8, pos + 1) in
+   let _u = buf_set_u64(ctx, 8, pos + 1) in
    (acc / 10) + ((_p + _u) & 0));
 
 /// Reverses decimal digits into the output buffer during formatting.
@@ -650,8 +650,8 @@ effect(mmap, write) fn sm_emit_rev_step(acc:int, i:int, ctx:int) -> int =
 /// Formats and emits a 64-bit unsigned integer to stdout.
 effect(mmap, write) fn sm_emit_u64(v:int, tmp:int, ctx:int) -> int =
   v <= 0 ? ud_emit_c(tmp + 64, 48) :
-  (let _0 = bslice_put_u64_le(ctx, 0, tmp) in
-   let _1 = bslice_put_u64_le(ctx, 8, 0) in
+  (let _0 = buf_set_u64(ctx, 0, tmp) in
+   let _1 = buf_set_u64(ctx, 8, 0) in
    let _2 = iterate(sm_emit_u64_step, 24, v, ctx + ((_0 + _1) & 0)) in
    let len = ud_get_u64(ctx, 8) in
    iterate(sm_emit_rev_step, len, 0, ctx + (_2 & 0)));
@@ -735,11 +735,11 @@ effect(openat, read, write, close, mmap) fn sm_eval_meminfo(meminfo_path:int, dr
   (let n = ud_read(fd, buf, 65536) in
    let _c = ud_close(fd) in
    n <= 0 ? (let _e = sm_emit_err_io(tmp) in 65 + ((_c + _e) & 0)) :
-   (let _0 = bslice_put_u64_le(ctx, 0, buf) in
-    let _1 = bslice_put_u64_le(ctx, 8, n) in
-    let _2 = bslice_put_u64_le(ctx, 32, 0) in
-    let _3 = bslice_put_u64_le(ctx, 40, 0) in
-    let _4 = bslice_put_u64_le(ctx, 48, 0) in
+   (let _0 = buf_set_u64(ctx, 0, buf) in
+    let _1 = buf_set_u64(ctx, 8, n) in
+    let _2 = buf_set_u64(ctx, 32, 0) in
+    let _3 = buf_set_u64(ctx, 40, 0) in
+    let _4 = buf_set_u64(ctx, 48, 0) in
     let _s = iterate(sm_scan_line_step, 512, 0, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
     let swap_total = ud_get_u64(ctx, 32) in
     let swap_free = ud_get_u64(ctx, 40) in

@@ -74,7 +74,7 @@ effect(mmap) fn ip_s_services(p:int) -> int =
 // '"routes"' (8 bytes)
 /// Writes the 'routes' key literal into buffer p.
 effect(mmap) fn ip_s_routes_key(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 2482439370472124962) in
+  let _0 = buf_set_u64(p, 0, 2482439370472124962) in
   let _1 = ip_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
@@ -204,7 +204,7 @@ effect(mmap) fn ip_s_end1(p:int) -> int =
 // 'missing\n' (8 bytes)
 /// Writes the missing-file error output literal into buffer p.
 effect(mmap) fn ip_s_missing(p:int) -> int =
-  let _0 = bslice_put_u64_le(p, 0, 749689262168041837) in
+  let _0 = buf_set_u64(p, 0, 749689262168041837) in
   let _1 = ip_put(p, 8, 0) in
   8 + ((_0 + _1) & 0);
 
@@ -247,17 +247,17 @@ effect(mmap) fn ip_streq_step(ctx:int, i:int) -> int =
    let b = buf_u64(ctx, 8) in
    let ca = ip_cb(a, i) in
    let cb = ip_cb(b, i) in
-   ca != cb ? (let _z = bslice_put_u64_le(ctx, 16, 0) in ctx + (_z & 0)) :
-   ca == 0 ? (let _z = bslice_put_u64_le(ctx, 16, 2) in ctx + (_z & 0)) :
+   ca != cb ? (let _z = buf_set_u64(ctx, 16, 0) in ctx + (_z & 0)) :
+   ca == 0 ? (let _z = buf_set_u64(ctx, 16, 2) in ctx + (_z & 0)) :
    ctx);
 
 /// Returns 1 if NUL-terminated strings a and b are equal, otherwise 0.
 effect(mmap) fn ip_streq(a:int, b:int) -> int =
   (a == 0 || b == 0) ? 0 :
   (let ctx = ip_mmap_rw(64) in
-   let _0 = bslice_put_u64_le(ctx, 0, a) in
-   let _1 = bslice_put_u64_le(ctx, 8, b) in
-   let _2 = bslice_put_u64_le(ctx, 16, 1) in
+   let _0 = buf_set_u64(ctx, 0, a) in
+   let _1 = buf_set_u64(ctx, 8, b) in
+   let _2 = buf_set_u64(ctx, 16, 1) in
    let c1 = iterate(ip_streq_step, 64, ctx + ((_0 + _1 + _2) & 0)) in
    let r = buf_u64(c1, 16) in
    (r == 2 || r == 1) ? 1 : 0);
@@ -276,9 +276,9 @@ effect(mmap, write) fn ip_emit_u64_step(ctx:int, i:int) -> int =
   let tmp = buf_u64(ctx, 32) in
   let d = (v / div) % 10 in
   let next_div = div > 1 ? (div / 10) : 1 in
-  let _0 = bslice_put_u64_le(ctx, 16, next_div) in
+  let _0 = buf_set_u64(ctx, 16, next_div) in
   (started == 1 || d > 0 || div == 1) ?
-    (let _1 = bslice_put_u64_le(ctx, 8, 1) in
+    (let _1 = buf_set_u64(ctx, 8, 1) in
      let _2 = ip_put(tmp, 0, 48 + d) in
      let _w = ip_write(fd, tmp, 1) in
      ctx + ((_0 + _1 + _2 + _w) & 0)) :
@@ -286,11 +286,11 @@ effect(mmap, write) fn ip_emit_u64_step(ctx:int, i:int) -> int =
 
 /// Formats unsigned integer v as ASCII decimal and writes it to fd.
 effect(mmap, write) fn ip_emit_u64(fd:int, ctx:int, tmp:int, v:int) -> int =
-  let _0 = bslice_put_u64_le(ctx, 0, v) in
-  let _1 = bslice_put_u64_le(ctx, 8, 0) in
-  let _2 = bslice_put_u64_le(ctx, 16, 1000000000) in
-  let _3 = bslice_put_u64_le(ctx, 24, fd) in
-  let _4 = bslice_put_u64_le(ctx, 32, tmp) in
+  let _0 = buf_set_u64(ctx, 0, v) in
+  let _1 = buf_set_u64(ctx, 8, 0) in
+  let _2 = buf_set_u64(ctx, 16, 1000000000) in
+  let _3 = buf_set_u64(ctx, 24, fd) in
+  let _4 = buf_set_u64(ctx, 32, tmp) in
   let _c = iterate(ip_emit_u64_step, 10, ctx + ((_0 + _1 + _2 + _3 + _4) & 0)) in
   (_c & 0);
 
@@ -309,8 +309,8 @@ effect(mmap, write) fn ip_emit_hex64_step(ctx:int, i:int) -> int =
 
 /// Formats 64-bit integer v as 16 lowercase hex digits and writes it to fd.
 effect(mmap, write) fn ip_emit_hex64(fd:int, ctx:int, out:int, v:int) -> int =
-  let _0 = bslice_put_u64_le(ctx, 0, v) in
-  let _1 = bslice_put_u64_le(ctx, 8, out) in
+  let _0 = buf_set_u64(ctx, 0, v) in
+  let _1 = buf_set_u64(ctx, 8, out) in
   let _c = iterate(ip_emit_hex64_step, 16, ctx + ((_0 + _1) & 0)) in
   let _w = ip_write(fd, out, 16) in
   ((_c + _w) & 0);
@@ -324,14 +324,14 @@ effect(mmap) fn ip_fnv_step(ctx:int, i:int) -> int =
    let h = buf_u64(ctx, 16) in
    let b = ip_cb(buf, i) in
    let h2 = (h ^ b) * 1099511628211 in
-   let _p = bslice_put_u64_le(ctx, 16, h2) in
+   let _p = buf_set_u64(ctx, 16, h2) in
    ctx + (_p & 0));
 
 /// Computes the 64-bit FNV-1a hash of buf over len bytes.
 effect(mmap) fn ip_fnv1a(ctx:int, buf:int, len:int) -> int =
-  let _0 = bslice_put_u64_le(ctx, 0, buf) in
-  let _1 = bslice_put_u64_le(ctx, 8, len) in
-  let _2 = bslice_put_u64_le(ctx, 16, 0 - 3750763034362895579) in
+  let _0 = buf_set_u64(ctx, 0, buf) in
+  let _1 = buf_set_u64(ctx, 8, len) in
+  let _2 = buf_set_u64(ctx, 16, 0 - 3750763034362895579) in
   let c1 = iterate(ip_fnv_step, len, ctx + ((_0 + _1 + _2) & 0)) in
   buf_u64(c1, 16);
 
@@ -345,20 +345,20 @@ effect(openat, read, close, mmap) fn ip_read_step(ctx:int, i:int) -> int =
    let buf = buf_u64(ctx, 16) in
    let tot = buf_u64(ctx, 0) in
    let rem = 262143 - tot in
-   rem <= 0 ? (let _z = bslice_put_u64_le(ctx, 24, 1) in ctx + (_z & 0)) :
+   rem <= 0 ? (let _z = buf_set_u64(ctx, 24, 1) in ctx + (_z & 0)) :
    (let n = ip_read(fd, buf + tot, rem) in
-    n <= 0 ? (let _z = bslice_put_u64_le(ctx, 24, 1) in ctx + (_z & 0)) :
-    (let _z = bslice_put_u64_le(ctx, 0, tot + n) in ctx + (_z & 0))));
+    n <= 0 ? (let _z = buf_set_u64(ctx, 24, 1) in ctx + (_z & 0)) :
+    (let _z = buf_set_u64(ctx, 0, tot + n) in ctx + (_z & 0))));
 
 /// Opens path with O_NOFOLLOW and reads its contents into buf.
 effect(openat, read, close, mmap) fn ip_read_nofollow(path:int, buf:int, ctx:int) -> int =
   let fd = ip_open_ro_nf(path) in
   fd == (0 - 40) ? 2 :
   fd < 0 ? 1 :
-  (let _0 = bslice_put_u64_le(ctx, 0, 0) in
-   let _1 = bslice_put_u64_le(ctx, 8, fd) in
-   let _2 = bslice_put_u64_le(ctx, 16, buf) in
-   let _3 = bslice_put_u64_le(ctx, 24, 0) in
+  (let _0 = buf_set_u64(ctx, 0, 0) in
+   let _1 = buf_set_u64(ctx, 8, fd) in
+   let _2 = buf_set_u64(ctx, 16, buf) in
+   let _3 = buf_set_u64(ctx, 24, 0) in
    let _c = iterate(ip_read_step, 256, ctx + ((_0 + _1 + _2 + _3) & 0)) in
    let _cl = ip_close(fd) in
    let tot = buf_u64(ctx, 0) in
@@ -374,25 +374,25 @@ effect(mmap) fn ip_routes_step(ctx:int, i:int) -> int =
   (let buf = buf_u64(ctx, 0) in
    let c = ip_cb(buf, i) in
    st == 0 ?
-     (c == 91 ? (let _z = bslice_put_u64_le(ctx, 16, 1) in ctx + (_z & 0)) : ctx) :
+     (c == 91 ? (let _z = buf_set_u64(ctx, 16, 1) in ctx + (_z & 0)) : ctx) :
    (let in_str = buf_u64(ctx, 32) in
     let esc = buf_u64(ctx, 40) in
     in_str == 1 ?
-      (esc == 1 ? (let _z = bslice_put_u64_le(ctx, 40, 0) in ctx + (_z & 0)) :
-       c == 92 ? (let _z = bslice_put_u64_le(ctx, 40, 1) in ctx + (_z & 0)) :
-       c == 34 ? (let _z = bslice_put_u64_le(ctx, 32, 0) in ctx + (_z & 0)) :
+      (esc == 1 ? (let _z = buf_set_u64(ctx, 40, 0) in ctx + (_z & 0)) :
+       c == 92 ? (let _z = buf_set_u64(ctx, 40, 1) in ctx + (_z & 0)) :
+       c == 34 ? (let _z = buf_set_u64(ctx, 32, 0) in ctx + (_z & 0)) :
        ctx) :
-    (c == 34 ? (let _z = bslice_put_u64_le(ctx, 32, 1) in ctx + (_z & 0)) :
+    (c == 34 ? (let _z = buf_set_u64(ctx, 32, 1) in ctx + (_z & 0)) :
      (let depth = buf_u64(ctx, 24) in
       c == 123 ?
         (let _0 = depth == 0 ? bslice_put_u64_le(ctx, 48, buf_u64(ctx, 48) + 1) : 0 in
-         let _1 = bslice_put_u64_le(ctx, 24, depth + 1) in
+         let _1 = buf_set_u64(ctx, 24, depth + 1) in
          ctx + ((_0 + _1) & 0)) :
       c == 125 ?
         (let _0 = depth > 0 ? bslice_put_u64_le(ctx, 24, depth - 1) : 0 in
          ctx + (_0 & 0)) :
       (c == 93 && depth == 0) ?
-        (let _0 = bslice_put_u64_le(ctx, 16, 2) in ctx + (_0 & 0)) :
+        (let _0 = buf_set_u64(ctx, 16, 2) in ctx + (_0 & 0)) :
       ctx))));
 
 // Returns count >= 0 on success, -1 on malformed/missing.
@@ -404,13 +404,13 @@ effect(mmap) fn ip_count_routes(ctx:int, fctx:int, mctx:int, buf:int, len:int, k
   (let start = pos + klen in
    let rem = len - start in
    rem <= 0 ? (0 - 1) :
-   (let _0 = bslice_put_u64_le(ctx, 0, buf + start) in
-    let _1 = bslice_put_u64_le(ctx, 8, rem) in
-    let _2 = bslice_put_u64_le(ctx, 16, 0) in
-    let _3 = bslice_put_u64_le(ctx, 24, 0) in
-    let _4 = bslice_put_u64_le(ctx, 32, 0) in
-    let _5 = bslice_put_u64_le(ctx, 40, 0) in
-    let _6 = bslice_put_u64_le(ctx, 48, 0) in
+   (let _0 = buf_set_u64(ctx, 0, buf + start) in
+    let _1 = buf_set_u64(ctx, 8, rem) in
+    let _2 = buf_set_u64(ctx, 16, 0) in
+    let _3 = buf_set_u64(ctx, 24, 0) in
+    let _4 = buf_set_u64(ctx, 32, 0) in
+    let _5 = buf_set_u64(ctx, 40, 0) in
+    let _6 = buf_set_u64(ctx, 48, 0) in
     let _c = iterate(ip_routes_step, rem, ctx + ((_0 + _1 + _2 + _3 + _4 + _5 + _6) & 0)) in
     buf_u64(ctx, 16) == 2 ? buf_u64(ctx, 48) : (0 - 1)));
 

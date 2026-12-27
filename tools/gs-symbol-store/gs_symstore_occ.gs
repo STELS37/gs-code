@@ -76,7 +76,7 @@ effect(mmap)
 /// Zero n bytes starting at destination buffer pointer.
 fn zero_bytes(b:int, dst:int, n:int) -> int =
   n <= 0 ? b :
-  (let z = bslice_put_u64_le(b, 1928, dst) in
+  (let z = buf_set_u64(b, 1928, dst) in
    iterate(w23_gs_symstore_occ_1b6c06_zero_step, n, b + (z & 0)));
 
 // ---- Buffer append helpers ----
@@ -159,19 +159,19 @@ effect(mmap)
 /// Write NUL-terminated C string to stdout.
 fn occ_out_cstr(b:int, s:int) -> int =
   let p = buf_app_cstr(b, 65536, buf_u64(b, 2048), s, 130000) in
-  let z = bslice_put_u64_le(b, 2048, p) in
+  let z = buf_set_u64(b, 2048, p) in
   b + (z & 0);
 effect(mmap)
 /// Write exact byte slice to stdout.
 fn sso_out_bytes(b:int, s:int, n:int) -> int =
   let p = buf_app_bytes(b, 65536, buf_u64(b, 2048), s, n, 130000) in
-  let z = bslice_put_u64_le(b, 2048, p) in
+  let z = buf_set_u64(b, 2048, p) in
   b + (z & 0);
 effect(mmap)
 /// Write signed 64-bit integer in decimal to stdout.
 fn sso_out_i64(b:int, v:int) -> int =
   let p = ssoc_buf_app_i64(b, 65536, buf_u64(b, 2048), v) in
-  let z = bslice_put_u64_le(b, 2048, p) in
+  let z = buf_set_u64(b, 2048, p) in
   b + (z & 0);
 effect(mmap, write)
 
@@ -477,9 +477,9 @@ fn sso_find_tab_step(b:int, i:int) -> int =
   buf_u64(b, 2436) >= 0 ? b :
   (let c = buf_byte(b, buf_u64(b, 2420) + i) in
    c == 9 ?
-     (let z = bslice_put_u64_le(b, 2436, i) in b + (z & 0)) :
+     (let z = buf_set_u64(b, 2436, i) in b + (z & 0)) :
      ((c == 0 || c == 10) ?
-       (let z = bslice_put_u64_le(b, 2436, 999999) in b + (z & 0)) : b));
+       (let z = buf_set_u64(b, 2436, 999999) in b + (z & 0)) : b));
 
 effect(mmap)
 /// Advance 8-byte SWAR scan locating ASCII tab delimiter.
@@ -677,7 +677,7 @@ fn commit_one(b:int, store_off:int, sym_off:int, base_off:int, src_path_off:int)
      let base_ok = ((has_prev == 0 && buf_byte(b3p, base_off) == 0) || seq_at(b3p, base_off, 13568, 80) != 0) ? 1 : 0 in
      base_ok == 0 ?
        (let ul = sys_unlink(b3 + 10624) in
-        let z = bslice_put_u64_le(b3, 2120, has_prev) in
+        let z = buf_set_u64(b3, 2120, has_prev) in
         3) :
      (let ow = write_obj_excl(b3, 11136, 262144, src_len) in
       ow != 0 ?
@@ -766,7 +766,7 @@ fn batch_parse_line(b:int, _i:int) -> int =
      let field = buf_u64(b1, 2240) in
      let np = buf_u64(b1, 2232) in
      let z2 = bslice_put_u64_le(b1, 2200, np) in
-     (field == 2 ? bslice_put_u64_le(b1, 2216, cnt + 1) : (field == 0 && np == pos + 1 ? 0 : bslice_put_u64_le(b1, 2224, 1))) + (z2 & 0)) in
+     (field == 2 ? buf_set_u64(b1, 2216, cnt + 1) : (field == 0 && np == pos + 1 ? 0 : buf_set_u64(b1, 2224, 1))) + (z2 & 0)) in
   b + (z & 0);
 
 /// Advance character scan in batch-commit line parser.
@@ -871,7 +871,7 @@ fn parse_ref_into(b:int, dst_rec:int, buf_off:int, len:int) -> int =
   len < 66 ? -1 :
   (let b1 = (b + (bslice_copy_n(b, dst_rec + 384, b, buf_off, 64) & 0)) in
    let z0 = buf_set_byte(b1, dst_rec + 384 + 64, 0) in
-   let z1 = bslice_put_u64_le(b1, 2340, 0) + bslice_put_u64_le(b1, 2348, 0) + (z0 & 0) in
+   let z1 = buf_set_u64(b1, 2340, 0) + buf_set_u64(b1, 2348, 0) + (z0 & 0) in
    let b2 = iterate(ref_sym_step, 380, b1 + (z1 & 0)) in
    buf_u64(b2, 2340) > 0 ? 0 : -1);
 
@@ -946,7 +946,7 @@ fn sort_inner(b:int, j:int) -> int =
 
 /// Outer loop sorting collected symbol refs deterministically.
 fn sort_outer(b:int, i:int) -> int =
-  let z = bslice_put_u64_le(b, 2364, i) in
+  let z = buf_set_u64(b, 2364, i) in
   iterate(sort_inner, buf_u64(b, 2300), b + (z & 0));
 
 // Emit one projected symbol into G_PROJ (1310720, pos slot 2372)
@@ -964,7 +964,7 @@ fn proj_emit_step(b:int, i:int) -> int =
   let p4 = buf_app_u8(b1, 1310720, p3, 10, 1048000) in
   let p5 = sl > 0 ? buf_app_bytes(b1, 1310720, p4, 262144, sl, 1048000) : p4 in
   let p6 = buf_app_u8(b1, 1310720, p5, 10, 1048000) in
-  let z = bslice_put_u64_le(b1, 2372, p6) in
+  let z = buf_set_u64(b1, 2372, p6) in
   b1 + (z & 0);
 
 // ---- cmd_materialize <store> <out_dir> ----
@@ -975,7 +975,7 @@ fn do_materialize(b:int, store_off:int, out_off:int) -> int =
   (let cnt = collect_all_refs(b, store_off) in
    cnt < 0 ? -1 :
    (let b1 = (cnt > 1 ? iterate(sort_outer, cnt, b) : b) in
-    let z = bslice_put_u64_le(b1, 2372, 0) in
+    let z = buf_set_u64(b1, 2372, 0) in
     let b2 = cnt > 0 ? iterate(proj_emit_step, cnt, b1 + (z & 0)) : (b1 + (z & 0)) in
     let plen = buf_u64(b2, 2372) in
     let b3 = sso_sha256_hex_at(b2, 1310720, plen, 13696) in
@@ -1098,7 +1098,7 @@ fn cmd_land(b:int) -> int =
    (let b3 = join2(b2 + (lfd & 0), 11648, 8192, 16544) in
     let tlen_raw = read_file_into(b3, 11648, 2359296, 1048500) in
     let tlen = tlen_raw < 0 ? 0 : tlen_raw in
-    (let z = bslice_put_u64_le(b3, 2404, 0) in
+    (let z = buf_set_u64(b3, 2404, 0) in
      let n8 = tlen >> 3 in
      let rem = tlen & 7 in
      let zt = bslice_put_u64_le(b3 + (z & 0), 2412, n8 << 3) in
