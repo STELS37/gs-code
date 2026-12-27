@@ -64,57 +64,57 @@ effect(mmap) fn rf_streq(a:int, b:int) -> int =
 // String builders
 effect(mmap) fn s_default_path(b:int) -> int =
   // "/var/www/html/vpn/release-retention.json" (40 bytes + NUL)
-  let _0=rf_sb(b,0,47) in let _1=rf_sb(b,1,118) in let _2=rf_sb(b,2,97) in let _3=rf_sb(b,3,114) in
-  let _4=rf_sb(b,4,47) in let _5=rf_sb(b,5,119) in let _6=rf_sb(b,6,119) in let _7=rf_sb(b,7,119) in
-  let _8=rf_sb(b,8,47) in let _9=rf_sb(b,9,104) in let _10=rf_sb(b,10,116) in let _11=rf_sb(b,11,109) in
-  let _12=rf_sb(b,12,108) in let _13=rf_sb(b,13,47) in let _14=rf_sb(b,14,118) in let _15=rf_sb(b,15,112) in
-  let _16=rf_sb(b,16,110) in let _17=rf_sb(b,17,47) in let _18=rf_sb(b,18,114) in let _19=rf_sb(b,19,101) in
-  let _20=rf_sb(b,20,108) in let _21=rf_sb(b,21,101) in let _22=rf_sb(b,22,97) in let _23=rf_sb(b,23,115) in
-  let _24=rf_sb(b,24,101) in let _25=rf_sb(b,25,45) in let _26=rf_sb(b,26,114) in let _27=rf_sb(b,27,101) in
-  let _28=rf_sb(b,28,116) in let _29=rf_sb(b,29,101) in let _30=rf_sb(b,30,110) in let _31=rf_sb(b,31,116) in
-  let _32=rf_sb(b,32,105) in let _33=rf_sb(b,33,111) in let _34=rf_sb(b,34,110) in let _35=rf_sb(b,35,46) in
-  let _36=rf_sb(b,36,106) in let _37=rf_sb(b,37,115) in let _38=rf_sb(b,38,111) in let _39=rf_sb(b,39,110) in
+  let _0 = (buf_set_u64(b, 0, 8608480258408150575) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
+  let _8 = (buf_set_u64(b, 8, 8103716722239105071) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in
+  let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in
+  let _16 = (buf_set_u64(b, 16, 8314037903335501678) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in
+  let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in
+  let _24 = (buf_set_u64(b, 24, 8389754706430405989) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in
+  let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in
+  let _32 = (buf_set_u64(b, 32, 7957705966469672809) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in
+  let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in
   let _40=rf_sb(b,40,0) in
   40 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34+_35+_36+_37+_38+_39+_40)&0);
 
 effect(mmap) fn s_expected_schema(b:int) -> int =
   // "myvpn-release-retention/v1" (26 bytes + NUL)
-  let _0=rf_sb(b,0,109) in let _1=rf_sb(b,1,121) in let _2=rf_sb(b,2,118) in let _3=rf_sb(b,3,112) in
-  let _4=rf_sb(b,4,110) in let _5=rf_sb(b,5,45) in let _6=rf_sb(b,6,114) in let _7=rf_sb(b,7,101) in
-  let _8=rf_sb(b,8,108) in let _9=rf_sb(b,9,101) in let _10=rf_sb(b,10,97) in let _11=rf_sb(b,11,115) in
-  let _12=rf_sb(b,12,101) in let _13=rf_sb(b,13,45) in let _14=rf_sb(b,14,114) in let _15=rf_sb(b,15,101) in
-  let _16=rf_sb(b,16,116) in let _17=rf_sb(b,17,101) in let _18=rf_sb(b,18,110) in let _19=rf_sb(b,19,116) in
-  let _20=rf_sb(b,20,105) in let _21=rf_sb(b,21,111) in let _22=rf_sb(b,22,110) in let _23=rf_sb(b,23,47) in
+  let _0 = (buf_set_u64(b, 0, 7309955097532201325) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
+  let _8 = (buf_set_u64(b, 8, 7309955058926445932) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in
+  let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in
+  let _16 = (buf_set_u64(b, 16, 3417791665936426356) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in
+  let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in
   let _24=rf_sb(b,24,118) in let _25=rf_sb(b,25,49) in let _26=rf_sb(b,26,0) in
   26 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26)&0);
 
 effect(mmap) fn s_selftest(b:int) -> int =
-  let _0=rf_sb(b,0,45) in let _1=rf_sb(b,1,45) in let _2=rf_sb(b,2,115) in let _3=rf_sb(b,3,101) in
-  let _4=rf_sb(b,4,108) in let _5=rf_sb(b,5,102) in let _6=rf_sb(b,6,116) in let _7=rf_sb(b,7,101) in
+  let _0 = (buf_set_u64(b, 0, 7310580710873705773) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,115) in let _9=rf_sb(b,9,116) in let _10=rf_sb(b,10,0) in
   10 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10)&0);
 
 effect(mmap) fn s_k_schema(b:int) -> int =
-  let _0=rf_sb(b,0,34) in let _1=rf_sb(b,1,115) in let _2=rf_sb(b,2,99) in let _3=rf_sb(b,3,104) in
-  let _4=rf_sb(b,4,101) in let _5=rf_sb(b,5,109) in let _6=rf_sb(b,6,97) in let _7=rf_sb(b,7,34) in
+  let _0 = (buf_set_u64(b, 0, 2477381552340955938) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   8 + ((_0+_1+_2+_3+_4+_5+_6+_7)&0);
 
 effect(mmap) fn s_k_exp(b:int) -> int =
-  let _0=rf_sb(b,0,34) in let _1=rf_sb(b,1,101) in let _2=rf_sb(b,2,120) in let _3=rf_sb(b,3,112) in
-  let _4=rf_sb(b,4,105) in let _5=rf_sb(b,5,114) in let _6=rf_sb(b,6,101) in let _7=rf_sb(b,7,115) in
+  let _0 = (buf_set_u64(b, 0, 8315178084193559842) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,95) in let _9=rf_sb(b,9,97) in let _10=rf_sb(b,10,116) in let _11=rf_sb(b,11,34) in
   12 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11)&0);
 
 effect(mmap) fn s_k_sync(b:int) -> int =
-  let _0=rf_sb(b,0,34) in let _1=rf_sb(b,1,115) in let _2=rf_sb(b,2,111) in let _3=rf_sb(b,3,117) in
-  let _4=rf_sb(b,4,114) in let _5=rf_sb(b,5,99) in let _6=rf_sb(b,6,101) in let _7=rf_sb(b,7,95) in
-  let _8=rf_sb(b,8,115) in let _9=rf_sb(b,9,121) in let _10=rf_sb(b,10,110) in let _11=rf_sb(b,11,99) in
-  let _12=rf_sb(b,12,95) in let _13=rf_sb(b,13,97) in let _14=rf_sb(b,14,116) in let _15=rf_sb(b,15,34) in
+  let _0 = (buf_set_u64(b, 0, 6874009749498589986) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
+  let _8 = (buf_set_u64(b, 8, 2482716356905957747) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in
+  let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in
   16 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15)&0);
 
 effect(mmap) fn s_k_rel(b:int) -> int =
-  let _0=rf_sb(b,0,34) in let _1=rf_sb(b,1,114) in let _2=rf_sb(b,2,101) in let _3=rf_sb(b,3,108) in
-  let _4=rf_sb(b,4,101) in let _5=rf_sb(b,5,97) in let _6=rf_sb(b,6,115) in let _7=rf_sb(b,7,101) in
+  let _0 = (buf_set_u64(b, 0, 7310293708390625826) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,115) in let _9=rf_sb(b,9,34) in
   10 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9)&0);
 
@@ -123,49 +123,49 @@ effect(mmap) fn s_p_path(b:int) -> int =
   let _0=rf_sb(b,0,112) in let _1=rf_sb(b,1,97) in let _2=rf_sb(b,2,116) in
   let _3=rf_sb(b,3,104) in let _4=rf_sb(b,4,61) in 5+((_0+_1+_2+_3+_4)&0);
 effect(mmap) fn s_p_schema(b:int) -> int =
-  let _0=rf_sb(b,0,32) in let _1=rf_sb(b,1,115) in let _2=rf_sb(b,2,99) in let _3=rf_sb(b,3,104) in
-  let _4=rf_sb(b,4,101) in let _5=rf_sb(b,5,109) in let _6=rf_sb(b,6,97) in let _7=rf_sb(b,7,61) in
+  let _0 = (buf_set_u64(b, 0, 4422936591365010208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   8+((_0+_1+_2+_3+_4+_5+_6+_7)&0);
 effect(mmap) fn s_p_rel(b:int) -> int =
-  let _0=rf_sb(b,0,32) in let _1=rf_sb(b,1,114) in let _2=rf_sb(b,2,101) in let _3=rf_sb(b,3,108) in
-  let _4=rf_sb(b,4,101) in let _5=rf_sb(b,5,97) in let _6=rf_sb(b,6,115) in let _7=rf_sb(b,7,101) in
+  let _0 = (buf_set_u64(b, 0, 7310293708390625824) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,115) in let _9=rf_sb(b,9,61) in 10+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9)&0);
 effect(mmap) fn s_p_ttl(b:int) -> int =
-  let _0=rf_sb(b,0,32) in let _1=rf_sb(b,1,116) in let _2=rf_sb(b,2,116) in let _3=rf_sb(b,3,108) in
-  let _4=rf_sb(b,4,95) in let _5=rf_sb(b,5,114) in let _6=rf_sb(b,6,101) in let _7=rf_sb(b,7,109) in
+  let _0 = (buf_set_u64(b, 0, 7882832476948952096) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,95) in let _9=rf_sb(b,9,115) in let _10=rf_sb(b,10,61) in
   11+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10)&0);
 effect(mmap) fn s_p_sync(b:int) -> int =
-  let _0=rf_sb(b,0,32) in let _1=rf_sb(b,1,115) in let _2=rf_sb(b,2,121) in let _3=rf_sb(b,3,110) in
-  let _4=rf_sb(b,4,99) in let _5=rf_sb(b,5,95) in let _6=rf_sb(b,6,97) in let _7=rf_sb(b,7,103) in
+  let _0 = (buf_set_u64(b, 0, 7449340139307365152) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,101) in let _9=rf_sb(b,9,95) in let _10=rf_sb(b,10,115) in let _11=rf_sb(b,11,61) in
   12+((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11)&0);
 effect(mmap) fn s_st_ok(b:int) -> int =
   // "MYVPN_RETENTION_FRESHNESS_SELFTEST=PASS 8/8\n" (44 bytes)
-  let _0=rf_sb(b,0,77) in let _1=rf_sb(b,1,89) in let _2=rf_sb(b,2,86) in let _3=rf_sb(b,3,80) in
-  let _4=rf_sb(b,4,78) in let _5=rf_sb(b,5,95) in let _6=rf_sb(b,6,82) in let _7=rf_sb(b,7,69) in
-  let _8=rf_sb(b,8,84) in let _9=rf_sb(b,9,69) in let _10=rf_sb(b,10,78) in let _11=rf_sb(b,11,84) in
-  let _12=rf_sb(b,12,73) in let _13=rf_sb(b,13,79) in let _14=rf_sb(b,14,78) in let _15=rf_sb(b,15,95) in
-  let _16=rf_sb(b,16,70) in let _17=rf_sb(b,17,82) in let _18=rf_sb(b,18,69) in let _19=rf_sb(b,19,83) in
-  let _20=rf_sb(b,20,72) in let _21=rf_sb(b,21,78) in let _22=rf_sb(b,22,69) in let _23=rf_sb(b,23,83) in
-  let _24=rf_sb(b,24,83) in let _25=rf_sb(b,25,95) in let _26=rf_sb(b,26,83) in let _27=rf_sb(b,27,69) in
-  let _28=rf_sb(b,28,76) in let _29=rf_sb(b,29,70) in let _30=rf_sb(b,30,84) in let _31=rf_sb(b,31,69) in
-  let _32=rf_sb(b,32,83) in let _33=rf_sb(b,33,84) in let _34=rf_sb(b,34,61) in let _35=rf_sb(b,35,80) in
-  let _36=rf_sb(b,36,65) in let _37=rf_sb(b,37,83) in let _38=rf_sb(b,38,83) in let _39=rf_sb(b,39,32) in
+  let _0 = (buf_set_u64(b, 0, 4995159726667225421) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
+  let _8 = (buf_set_u64(b, 8, 6867513658152207700) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in
+  let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in
+  let _16 = (buf_set_u64(b, 16, 6000288151082717766) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in
+  let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in
+  let _24 = (buf_set_u64(b, 24, 4995695180055273299) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in
+  let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in
+  let _32 = (buf_set_u64(b, 32, 2329296972264854611) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in
+  let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in
   let _40=rf_sb(b,40,56) in let _41=rf_sb(b,41,47) in let _42=rf_sb(b,42,56) in let _43=rf_sb(b,43,10) in
   44 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34+_35+_36+_37+_38+_39+_40+_41+_42+_43)&0);
 effect(mmap) fn s_st_fail(b:int) -> int =
   // "MYVPN_RETENTION_FRESHNESS_SELFTEST=FAIL\n" (40 bytes)
-  let _0=rf_sb(b,0,77) in let _1=rf_sb(b,1,89) in let _2=rf_sb(b,2,86) in let _3=rf_sb(b,3,80) in
-  let _4=rf_sb(b,4,78) in let _5=rf_sb(b,5,95) in let _6=rf_sb(b,6,82) in let _7=rf_sb(b,7,69) in
-  let _8=rf_sb(b,8,84) in let _9=rf_sb(b,9,69) in let _10=rf_sb(b,10,78) in let _11=rf_sb(b,11,84) in
-  let _12=rf_sb(b,12,73) in let _13=rf_sb(b,13,79) in let _14=rf_sb(b,14,78) in let _15=rf_sb(b,15,95) in
-  let _16=rf_sb(b,16,70) in let _17=rf_sb(b,17,82) in let _18=rf_sb(b,18,69) in let _19=rf_sb(b,19,83) in
-  let _20=rf_sb(b,20,72) in let _21=rf_sb(b,21,78) in let _22=rf_sb(b,22,69) in let _23=rf_sb(b,23,83) in
-  let _24=rf_sb(b,24,83) in let _25=rf_sb(b,25,95) in let _26=rf_sb(b,26,83) in let _27=rf_sb(b,27,69) in
-  let _28=rf_sb(b,28,76) in let _29=rf_sb(b,29,70) in let _30=rf_sb(b,30,84) in let _31=rf_sb(b,31,69) in
-  let _32=rf_sb(b,32,83) in let _33=rf_sb(b,33,84) in let _34=rf_sb(b,34,61) in let _35=rf_sb(b,35,70) in
-  let _36=rf_sb(b,36,65) in let _37=rf_sb(b,37,73) in let _38=rf_sb(b,38,76) in let _39=rf_sb(b,39,10) in
+  let _0 = (buf_set_u64(b, 0, 4995159726667225421) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
+  let _8 = (buf_set_u64(b, 8, 6867513658152207700) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in
+  let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in
+  let _16 = (buf_set_u64(b, 16, 6000288151082717766) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in
+  let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in
+  let _24 = (buf_set_u64(b, 24, 4995695180055273299) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in
+  let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in
+  let _32 = (buf_set_u64(b, 32, 742048583309415507) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in
+  let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in
   40 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_10+_11+_12+_13+_14+_15+_16+_17+_18+_19+_20+_21+_22+_23+_24+_25+_26+_27+_28+_29+_30+_31+_32+_33+_34+_35+_36+_37+_38+_39)&0);
 
 /// [retention freshness] Copy unquoted key bytes from quoted key+1 into dst.
@@ -196,8 +196,8 @@ effect(mmap) fn rf_parse_int(buf:int, len:int, pos:int) -> int =
 
 /// [retention freshness] Build escaped-quote regression JSON: {"a":"x\"y","expires_at":777} (28 bytes).
 effect(mmap) fn rf_build_esc_json(b:int) -> int =
-  let _0=rf_sb(b,0,123) in let _1=rf_sb(b,1,34) in let _2=rf_sb(b,2,97) in let _3=rf_sb(b,3,34) in
-  let _4=rf_sb(b,4,58) in let _5=rf_sb(b,5,34) in let _6=rf_sb(b,6,120) in let _7=rf_sb(b,7,92) in
+  let _0 = (buf_set_u64(b, 0, 6663113281774887547) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in
+  let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in
   let _8=rf_sb(b,8,34) in let _9=rf_sb(b,9,121) in let _10=rf_sb(b,10,34) in let _11=rf_sb(b,11,44) in
   let _12=s_k_exp(b+12) in let _13=rf_sb(b,24,58) in
   let _14=rf_sb(b,25,55) in let _15=rf_sb(b,26,55) in let _16=rf_sb(b,27,55) in let _17=rf_sb(b,28,125) in
@@ -361,10 +361,10 @@ effect(mmap) fn rf_build_test_json(b:int, exp_d:int, bad_sch:int, nrel:int) -> i
     (let _c0=rf_sb(b,92,93) in let _c1=rf_sb(b,93,125) in 94 + ((_c0+_c1)&0)) :
     (nrel == 1 ?
       (let _c0=rf_sb(b,92,123) in let _c1=rf_sb(b,93,125) in let _c2=rf_sb(b,94,93) in let _c3=rf_sb(b,95,125) in 96 + ((_c0+_c1+_c2+_c3)&0)) :
-      (let _c0=rf_sb(b,92,123) in let _c1=rf_sb(b,93,34) in let _c2=rf_sb(b,94,97) in let _c3=rf_sb(b,95,34) in
-       let _c4=rf_sb(b,96,58) in let _c5=rf_sb(b,97,91) in let _c6=rf_sb(b,98,49) in let _c7=rf_sb(b,99,44) in
-       let _c8=rf_sb(b,100,50) in let _c9=rf_sb(b,101,93) in let _ca=rf_sb(b,102,125) in let _cb=rf_sb(b,103,44) in
-       let _cc=rf_sb(b,104,123) in let _cd=rf_sb(b,105,125) in let _ce=rf_sb(b,106,93) in let _cf=rf_sb(b,107,125) in
+      (let _c0 = (buf_set_u64(b, 92, 3184426716770673275) & 0) in let _c1 = 0 in let _c2 = 0 in let _c3 = 0 in
+       let _c4 = 0 in let _c5 = 0 in let _c6 = 0 in let _c7 = 0 in
+       let _c8 = (buf_set_u64(b, 100, 9033514395555945778) & 0) in let _c9 = 0 in let _ca = 0 in let _cb = 0 in
+       let _cc = 0 in let _cd = 0 in let _ce = 0 in let _cf = 0 in
        108 + ((_c0+_c1+_c2+_c3+_c4+_c5+_c6+_c7+_c8+_c9+_ca+_cb+_cc+_cd+_ce+_cf)&0)));
   _r0 + ((_0+_1+_2+_3+_4+_5+_6+_7+_8+_9+_e0+_e1+_e2+_e3+_e4+_10+_11+_12+_s0+_s1+_s2+_s3+_13+_14+_15+_16)&0);
 
