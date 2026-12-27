@@ -46,10 +46,64 @@ effect(mmap) fn hash_a_step(h:int, i:int, src:int) -> int =
   let c = w27_o32b_ub(src, i) in
   ((h ^ c) * 1099511628211) & 9223372036854775807;
 
+/// Mix one byte c into hash a.
+effect(mmap) fn hash_a1(h:int, c:int) -> int =
+  ((h ^ c) * 1099511628211) & 9223372036854775807;
+
+/// 8-byte unrolled step helper for hash a (bit-identical to hash_a_step).
+effect(mmap) fn hash_a8_step(h:int, i:int, src:int) -> int =
+  let w = buf_u64(src, i << 3) in
+  let h0 = hash_a1(h, w & 255) in
+  let h1 = hash_a1(h0, (w >> 8) & 255) in
+  let h2 = hash_a1(h1, (w >> 16) & 255) in
+  let h3 = hash_a1(h2, (w >> 24) & 255) in
+  let h4 = hash_a1(h3, (w >> 32) & 255) in
+  let h5 = hash_a1(h4, (w >> 40) & 255) in
+  let h6 = hash_a1(h5, (w >> 48) & 255) in
+  hash_a1(h6, (w >> 56) & 255);
+
+/// Compute hash a over src[0..slen-1] using 8-byte unrolled blocks + tail.
+effect(mmap) fn hash_a_fast(src:int, slen:int, seed:int) -> int =
+  let q = slen >> 3 in
+  let rem = slen & 7 in
+  let hq = q > 0 ? iterate(hash_a8_step, q, seed, src) : seed in
+  rem > 0 ? iterate(hash_a_step, rem, hq, src + (q << 3)) : hq;
+
 /// Iterative step helper for hash b.
 effect(mmap) fn hash_b_step(h:int, i:int, src:int) -> int =
   let c = w27_o32b_ub(src, i) in
   (((h * 6364136223846793005) + 1442695040888963407) ^ (c + i * 131)) & 9223372036854775807;
+
+/// Mix one byte c at index idx into hash b.
+effect(mmap) fn hash_b1(h:int, c:int, idx:int) -> int =
+  (((h * 6364136223846793005) + 1442695040888963407) ^ (c + idx * 131)) & 9223372036854775807;
+
+/// 8-byte unrolled step helper for hash b (bit-identical to hash_b_step).
+effect(mmap) fn hash_b8_step(h:int, i:int, src:int) -> int =
+  let o = i << 3 in
+  let w = buf_u64(src, o) in
+  let h0 = hash_b1(h, w & 255, o) in
+  let h1 = hash_b1(h0, (w >> 8) & 255, o + 1) in
+  let h2 = hash_b1(h1, (w >> 16) & 255, o + 2) in
+  let h3 = hash_b1(h2, (w >> 24) & 255, o + 3) in
+  let h4 = hash_b1(h3, (w >> 32) & 255, o + 4) in
+  let h5 = hash_b1(h4, (w >> 40) & 255, o + 5) in
+  let h6 = hash_b1(h5, (w >> 48) & 255, o + 6) in
+  hash_b1(h6, (w >> 56) & 255, o + 7);
+
+/// Compute hash b over src[0..slen-1] using 8-byte unrolled blocks + tail.
+effect(mmap) fn hash_b_fast(src:int, slen:int, seed:int) -> int =
+  let q = slen >> 3 in
+  let off = q << 3 in
+  let rem = slen & 7 in
+  let h0 = q > 0 ? iterate(hash_b8_step, q, seed, src) : seed in
+  let h1 = rem > 0 ? hash_b1(h0, w27_o32b_ub(src, off), off) : h0 in
+  let h2 = rem > 1 ? hash_b1(h1, w27_o32b_ub(src, off + 1), off + 1) : h1 in
+  let h3 = rem > 2 ? hash_b1(h2, w27_o32b_ub(src, off + 2), off + 2) : h2 in
+  let h4 = rem > 3 ? hash_b1(h3, w27_o32b_ub(src, off + 3), off + 3) : h3 in
+  let h5 = rem > 4 ? hash_b1(h4, w27_o32b_ub(src, off + 4), off + 4) : h4 in
+  let h6 = rem > 5 ? hash_b1(h5, w27_o32b_ub(src, off + 5), off + 5) : h5 in
+  rem > 6 ? hash_b1(h6, w27_o32b_ub(src, off + 6), off + 6) : h6;
 
 /// Format hex ch into the output buffer.
 effect(mmap) fn w27_o32b_hex_ch(n:int) -> int =
@@ -72,8 +126,8 @@ effect(mmap) fn write_hex16(base:int, dst:int, val:int) -> int =
 
 /// Perform compute cas key (effect: mmap).
 effect(mmap) fn compute_cas_key(base:int, src:int, slen:int, key_dst:int) -> int =
-  let ha = iterate(hash_a_step, slen, 2166136261 ^ slen, src) in
-  let hb = iterate(hash_b_step, slen, 1315423911 ^ (slen * 2654435761), src) in
+  let ha = hash_a_fast(src, slen, 2166136261 ^ slen) in
+  let hb = hash_b_fast(src, slen, 1315423911 ^ (slen * 2654435761)) in
   let u0 = write_hex16(base, key_dst, ha) in
   let u1 = write_hex16(base, key_dst + 16, hb) in
   let u2 = w27_o32b_sb(key_dst, 32, 0) in
@@ -569,10 +623,10 @@ effect(mmap, fs_ro, read, close) fn dc_hash_dep_step(acc:int, i:int, db:int) -> 
   let dlen = gocbw16_read_file_all(base, dep_p, dep_buf, 524288) in
   let ha0 = buf_u64(db, 192) in
   let hb0 = buf_u64(db, 200) in
-  let ha1 = iterate(hash_a_step, plen, (ha0 ^ 124) & 9223372036854775807, dep_p) in
-  let hb1 = iterate(hash_b_step, plen, (hb0 ^ (plen + i + 1)) & 9223372036854775807, dep_p) in
-  let ha2 = dlen > 0 ? iterate(hash_a_step, dlen, (ha1 ^ dlen) & 9223372036854775807, dep_buf) : ha1 in
-  let hb2 = dlen > 0 ? iterate(hash_b_step, dlen, (hb1 ^ (dlen * 131)) & 9223372036854775807, dep_buf) : hb1 in
+  let ha1 = hash_a_fast(dep_p, plen, (ha0 ^ 124) & 9223372036854775807) in
+  let hb1 = hash_b_fast(dep_p, plen, (hb0 ^ (plen + i + 1)) & 9223372036854775807) in
+  let ha2 = dlen > 0 ? hash_a_fast(dep_buf, dlen, (ha1 ^ dlen) & 9223372036854775807) : ha1 in
+  let hb2 = dlen > 0 ? hash_b_fast(dep_buf, dlen, (hb1 ^ (dlen * 131)) & 9223372036854775807) : hb1 in
   let u = w27_o32b_wr64(db, 192, ha2) + w27_o32b_wr64(db, 200, hb2) in
   acc + (u & 0);
 
@@ -593,8 +647,8 @@ fn dc_compute_cas_key_with_deps(base:int, src_path:int, src_buf:int, slen:int, k
   let _h2 = hop1_n > 0 ? iterate(dc_hop2_step, hop1_n, 0, db) : 0 in
   let n_deps = buf_u64(db, 0) + ((_h1 + _h2) & 0) in
   n_deps <= 0 ? compute_cas_key(base, src_buf, slen, key_ptr) : (
-    let ha0 = iterate(hash_a_step, slen, 2166136261 ^ slen, src_buf) in
-    let hb0 = iterate(hash_b_step, slen, 1315423911 ^ (slen * 2654435761), src_buf) in
+    let ha0 = hash_a_fast(src_buf, slen, 2166136261 ^ slen) in
+    let hb0 = hash_b_fast(src_buf, slen, 1315423911 ^ (slen * 2654435761)) in
     let uh = w27_o32b_wr64(db, 192, ha0) + w27_o32b_wr64(db, 200, hb0) in
     let _hd = iterate(dc_hash_dep_step, n_deps, 0, db + (uh & 0)) in
     let ha = buf_u64(db, 192) + (_hd & 0) in
@@ -662,6 +716,89 @@ effect(mmap, mkdirat) fn w27_o32b_mkdir_p(path:int) -> int =
   let u = iterate(w27_o32b_mkdir_p_step, len, 0, path) in
   sys_mkdir(path + (u & 0), 493);
 
+// Sidecar .d cache for zero-fork warm CAS HITs (keyed by source hash; fail-closed dep re-hash)
+/// Build "<cache_dir>/<key32>.d" path in dst.
+effect(mmap) fn sc_build_path(base:int, dst:int, cdir:int, cdir_len:int, key_ptr:int) -> int =
+  let c0 = w27_o32b_copy_bytes(base, dst, cdir, cdir_len) in
+  let c1 = w27_o32b_sb(dst, cdir_len, 47) in
+  let c2 = w27_o32b_copy_bytes(base, dst + cdir_len + 1, key_ptr, 32) in
+  let c3 = w27_o32b_sb(dst, cdir_len + 33, 46) + w27_o32b_sb(dst, cdir_len + 34, 100) + buf_set_byte(dst, cdir_len + 35, 0) in
+  (cdir_len + 35) + ((c0 + c1 + c2 + c3) & 0);
+
+/// Return 1 if 32-byte ASCII keys at a and b match exactly, else 0.
+effect(mmap) fn sc_key_eq32(a:int, b:int) -> int =
+  (buf_u64(a, 0) == buf_u64(b, 0) && buf_u64(a, 8) == buf_u64(b, 8) &&
+   buf_u64(a, 16) == buf_u64(b, 16) && buf_u64(a, 24) == buf_u64(b, 24)) ? 1 : 0;
+
+/// Step helper serializing one resolved dep path from db+4096 into sidecar buffer sc_buf.
+effect(mmap) fn sc_write_dep_step(off:int, i:int, db:int) -> int =
+  let base = buf_u64(db, 48) in
+  let sc_buf = base + 2400000 in
+  let dep_p = buf_u64(db + 4096, i * 8) in
+  let plen = w27_o32b_cstr_len(dep_p) in
+  (off < 0 || plen <= 0 || plen >= 256 || off + 8 + plen + 1 >= 32768) ? (0 - 1) :
+  let u0 = w27_o32b_wr64(sc_buf, off, plen) in
+  let u1 = w27_o32b_copy_bytes(base, sc_buf + off + 8, dep_p, plen) in
+  let u2 = w27_o32b_sb(sc_buf, off + 8 + plen, 0) in
+  (off + 8 + plen + 1) + ((u0 + u1 + u2) & 0);
+
+/// Persist sidecar "<cache_dir>/<src_key>.d" with magic, n_deps, full_key, slen, and dep paths.
+effect(mmap, fs_rw, write, close) fn sc_save(base:int, cdir:int, cdir_len:int, src_key:int, full_key:int, slen:int, n_deps:int) -> int =
+  let sc_buf = base + 2400000 in
+  let sc_path = base + 2432768 in
+  let db = base + 1638400 in
+  let up = sc_build_path(base, sc_path, cdir, cdir_len, src_key) in
+  let u0 = w27_o32b_wr64(sc_buf, 0, 211598439239) + w27_o32b_wr64(sc_buf, 8, n_deps) in
+  let u1 = w27_o32b_copy_bytes(base, sc_buf + 16, full_key, 32) in
+  let u2 = w27_o32b_wr64(sc_buf, 48, slen) in
+  let end_off = n_deps > 0 ? iterate(sc_write_dep_step, n_deps, 64, db + ((up + u0 + u1 + u2) & 0)) : 64 + ((up + u0 + u1 + u2) & 0) in
+  end_off < 64 ? 0 :
+  let u3 = w27_o32b_wr64(sc_buf, 56, end_off - 64) in
+  w27_o32b_write_file_all(sc_path + (u3 & 0), sc_buf, end_off, 420);
+
+/// Step helper re-reading and hashing one dep from sidecar buffer sc_buf (zero fork/exec).
+effect(mmap, fs_ro, read, close) fn sc_verify_dep_step(off:int, i:int, db:int) -> int =
+  off < 0 ? off :
+  let base = buf_u64(db, 48) in
+  let sc_buf = base + 2400000 in
+  let sc_sz = buf_u64(db, 208) in
+  off + 8 >= sc_sz ? (0 - 1) :
+  let plen = buf_u64(sc_buf, off) in
+  (plen <= 0 || plen >= 256 || off + 8 + plen + 1 > sc_sz) ? (0 - 1) :
+  let dep_p = sc_buf + off + 8 in
+  let dep_buf = db + 196608 in
+  let dlen = gocbw16_read_file_all(base, dep_p, dep_buf, 524288) in
+  dlen < 0 ? (0 - 1) :
+  let ha0 = buf_u64(db, 192) in
+  let hb0 = buf_u64(db, 200) in
+  let ha1 = hash_a_fast(dep_p, plen, (ha0 ^ 124) & 9223372036854775807) in
+  let hb1 = hash_b_fast(dep_p, plen, (hb0 ^ (plen + i + 1)) & 9223372036854775807) in
+  let ha2 = dlen > 0 ? hash_a_fast(dep_buf, dlen, (ha1 ^ dlen) & 9223372036854775807) : ha1 in
+  let hb2 = dlen > 0 ? hash_b_fast(dep_buf, dlen, (hb1 ^ (dlen * 131)) & 9223372036854775807) : hb1 in
+  let u = w27_o32b_wr64(db, 192, ha2) + w27_o32b_wr64(db, 200, hb2) in
+  (off + 8 + plen + 1) + (u & 0);
+
+/// Try zero-fork warm key resolution using sidecar "<cache_dir>/<src_key>.d". Returns 1 on verified hit key in key_ptr, else 0.
+effect(mmap, fs_ro, read, close) fn sc_try_fast_key(base:int, cdir:int, cdir_len:int, src_key:int, ha0:int, hb0:int, slen:int, key_ptr:int) -> int =
+  let sc_buf = base + 2400000 in
+  let sc_path = base + 2432768 in
+  let db = base + 1638400 in
+  let up = sc_build_path(base, sc_path, cdir, cdir_len, src_key) in
+  let sc_sz = gocbw16_read_file_all(base, sc_path + (up & 0), sc_buf, 32768) in
+  sc_sz < 64 ? 0 :
+  (buf_u64(sc_buf, 0) != 211598439239 || buf_u64(sc_buf, 48) != slen) ? 0 :
+  let n_deps = buf_u64(sc_buf, 8) in
+  (n_deps < 0 || n_deps > 64) ? 0 :
+  let uh = w27_o32b_wr64(db, 48, base) + w27_o32b_wr64(db, 192, ha0) + w27_o32b_wr64(db, 200, hb0) + w27_o32b_wr64(db, 208, sc_sz) in
+  let end_off = n_deps > 0 ? iterate(sc_verify_dep_step, n_deps, 64 + (uh & 0), db) : 64 + (uh & 0) in
+  end_off < 64 ? 0 :
+  let ha = buf_u64(db, 192) in
+  let hb = buf_u64(db, 200) in
+  let w0 = write_hex16(base, key_ptr, ha) in
+  let w1 = write_hex16(base, key_ptr + 16, hb) in
+  let w2 = w27_o32b_sb(key_ptr, 32, 0) in
+  sc_key_eq32(key_ptr + ((w0 + w1 + w2) & 0), sc_buf + 16);
+
 /// Entry point dispatching CLI flags and executing the module workflow.
 effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat, proc, pipe2, dup2, fork, execve, wait4, time, clock_gettime, exit_group) fn main(unused:int) -> int =
   let argc = cli_argc() in
@@ -685,8 +822,14 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   let slen = gocbw16_read_file_all(base, src_path, src_buf, 524288) in
   slen <= 0 ? sys_exit(2) :
   let key_ptr = base + 512 in
-  let uk = dc_compute_cas_key_with_deps(base, src_path, src_buf, slen, key_ptr) in
+  let src_key_ptr = base + 2433280 in
   let cdir_len = w27_o32b_cstr_len(cdir_path) in
+  let ha0 = hash_a_fast(src_buf, slen, 2166136261 ^ slen) in
+  let hb0 = hash_b_fast(src_buf, slen, 1315423911 ^ (slen * 2654435761)) in
+  let sk0 = write_hex16(base, src_key_ptr, ha0) + write_hex16(base, src_key_ptr + 16, hb0) + w27_o32b_sb(src_key_ptr, 32, 0) in
+  let fast_ok = sc_try_fast_key(base, cdir_path, cdir_len, src_key_ptr + (sk0 & 0), ha0, hb0, slen, key_ptr) in
+  let uk = fast_ok == 1 ? 32 : dc_compute_cas_key_with_deps(base, src_path, src_buf, slen, key_ptr) in
+  let n_deps_sc = fast_ok == 1 ? 0 : buf_u64(base + 1638400, 0) in
   let cpath = base + 256 in
   let c0 = w27_o32b_copy_bytes(base, cpath, cdir_path, cdir_len) in
   let c1 = w27_o32b_sb(cpath, cdir_len, 47) in
@@ -697,8 +840,9 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
   let elf_buf = base + 589824 in
   let hit_sz = gocbw16_read_file_all(base, cpath + ((uk + c0 + c1 + c2 + c3) & 0), elf_buf, 1048576) in
   w27_o32b_is_valid_elf64(elf_buf, hit_sz) == 1 ? (
+    let _sc = fast_ok == 1 ? 0 : sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, slen, n_deps_sc) in
     let wr = w27_o32b_write_file_all(out_path, elf_buf, hit_sz, 493) in
-    wr != 0 ? sys_exit(3) :
+    wr != 0 ? sys_exit(3 + (_sc & 0)) :
     let t1 = w27_o32b_now_us(base + 80) in
     sys_exit(print_result(base, 1, t1 - t0, hit_sz, key_ptr))
   ) : (
@@ -713,8 +857,9 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
     (prc == 24 || prc == 25) ? sys_exit(prc) :
     let rsz = prc == 0 ? gocbw16_read_file_all(base, cpath, elf_buf, 1048576) : 0 in
     w27_o32b_is_valid_elf64(elf_buf, rsz) == 1 ? (
+      let _sc = sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, slen, n_deps_sc) in
       let wr = w27_o32b_write_file_all(out_path, elf_buf, rsz, 493) in
-      wr != 0 ? sys_exit(3) :
+      wr != 0 ? sys_exit(3 + (_sc & 0)) :
       let t1 = w27_o32b_now_us(base + 80) in
       sys_exit(print_remote_hit(base, t1 - t0, rsz, key_ptr))
     ) : (
@@ -722,8 +867,9 @@ effect(mmap, net_tcp, socket, connect, fs_ro, fs_rw, read, write, close, mkdirat
       rc != 0 ? sys_exit(4) :
       let miss_sz = gocbw16_read_file_all(base, cpath, elf_buf, 1048576) in
       w27_o32b_is_valid_elf64(elf_buf, miss_sz) != 1 ? sys_exit(5) :
+      let _sc = sc_save(base, cdir_path, cdir_len, src_key_ptr, key_ptr, slen, n_deps_sc) in
       let wr = w27_o32b_write_file_all(out_path, elf_buf, miss_sz, 493) in
-      wr != 0 ? sys_exit(6) :
+      wr != 0 ? sys_exit(6 + (_sc & 0)) :
       let t1 = w27_o32b_now_us(base + 80) in
       sys_exit(print_result(base, 0, t1 - t0, miss_sz, key_ptr))
     )
