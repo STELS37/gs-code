@@ -373,7 +373,7 @@ effect(mmap, fs_ro, read, write, close) fn serve_handle_client(mem:int, cfd:int)
     let _p1 = w28_casb_sb(path, clen, 47) in
     let _p2 = w28_casb_copy_b(ctx, path + clen + 1, req + 8, 32) in
     let _p3 = w28_casb_sb(path, clen + 33, 46) + w28_casb_sb(path, clen + 34, 101) +
-              w28_casb_sb(path, clen + 35, 108) + w28_casb_sb(path, clen + 36, 102) + w28_casb_sb(path, clen + 37, 0) in
+              (buf_set_u64(path, clen + 35, 26220) & 0) in
     let elf_buf = mem + 16384 in
     let sz = read_file_all(mem, path + ((_p0 + _p1 + _p2 + _p3) & 0), elf_buf, 1048576) in
     is_valid_elf64(elf_buf, sz) != 1 ? (
@@ -919,7 +919,7 @@ effect(mmap) fn sync_build_path(mem:int, cdir:int, key_buf:int, out_p:int) -> in
   let _u1 = w28_casb_wr64(cctx, 0, out_p + clen + 1) + w28_casb_wr64(cctx, 8, key_buf) in
   let _c1 = iterate(sync_copy_step, 32, 0 + (_u1 & 0), cctx) in
   let _e = w28_casb_sb(out_p, clen + 33, 46) + w28_casb_sb(out_p, clen + 34, 101) +
-           w28_casb_sb(out_p, clen + 35, 108) + w28_casb_sb(out_p, clen + 36, 102) + w28_casb_sb(out_p, clen + 37, 0) in
+           (buf_set_u64(out_p, clen + 35, 26220) & 0) in
   (_c0 + _s + _c1 + _e) & 0;
 
 /// Fold step that processes one key line and fetches missing artifacts from peers.
@@ -1169,7 +1169,7 @@ effect(mmap) fn eq_l2_magic(p:int) -> int =
 /// Writes the default peer key-list file path literal into dst.
 effect(mmap) fn dk_put_def_key_path(dst:int) -> int =
   // "/var/lib/gsd/auth.key\0"
-  (w28_casb_wr64(dst, 0, 7091318039309809199) + w28_casb_wr64(dst, 8, 8391720336851429167) + w28_casb_sb(dst, 16, 104) + w28_casb_sb(dst, 17, 46) + w28_casb_sb(dst, 18, 107) + w28_casb_sb(dst, 19, 101) + w28_casb_sb(dst, 20, 121) + w28_casb_sb(dst, 21, 0)) & 0;
+  (w28_casb_wr64(dst, 0, 7091318039309809199) + w28_casb_wr64(dst, 8, 8391720336851429167) + (buf_set_u64(dst, 16, 521392565864) & 0)) & 0;
 
 /// Scans a loaded text buffer to merge existing 32-hex keys into rcfg.
 effect(mmap) fn rk_scan_text(rcfg:int, buf:int, sz:int) -> int =

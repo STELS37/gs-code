@@ -2321,7 +2321,7 @@ effect(mmap) fn gsc_put_cas_path(dst:int, key_hex:int, cp:int) -> int =
   let p = gsa_emit_pack8(dst, 0, 7091318039309809199, 8) in let p = gsa_emit_pack8(dst, p, 8314035442302543663, 8) in let p = gsa_emit_pack8(dst, p, 47, 1) in let _k = gsc_copy_b(cp, dst + p, key_hex, 32) in
   let p2 = p + 32 in
   let _e = gsc_sb(dst, p2, 46) + gsc_sb(dst, p2 + 1, 101) +
-           gsc_sb(dst, p2 + 2, 108) + gsc_sb(dst, p2 + 3, 102) + gsc_sb(dst, p2 + 4, 0) in
+           (buf_set_u64(dst, p2 + 2, 26220) & 0) in
   (_k + _e) & 0;
 
 /// Swarm-loop codec/protocol helper: put key path.
