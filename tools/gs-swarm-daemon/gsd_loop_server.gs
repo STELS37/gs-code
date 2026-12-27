@@ -2050,12 +2050,43 @@ effect(mmap, fs_ro, read, write, close) fn gsa_handle_unix(mem:int, afd:int, req
     (let l = gsa_format_err(tx + (_cp & 0)) in let w = sys_write(afd, tx, l) in w & 0)
   );
 
-/// Loop server engine helper: mesh d read req.
+/// Loop server engine helper: validate partial unix header prefix (mesh GKHH..JKHH or CAS GSCASQ1/L1/L2).
+effect(mmap) fn ge_mesh_d_hdr_prefix_ok(buf:int, n:int) -> int =
+  n <= 0 ? 0 : (
+    let b0 = buf_byte(buf, 0) & 255 in
+    (b0 < 71 || b0 > 74) ? 0 : (
+      n == 1 ? 1 : (
+        let b1 = buf_byte(buf, 1) & 255 in
+        b1 == 75 ? (
+          (n >= 3 && (buf_byte(buf, 2) & 255) != 72) ? 0 :
+          ((n >= 4 && (buf_byte(buf, 3) & 255) != 72) ? 0 :
+          ((n >= 5 && (buf_byte(buf, 4) & 255) != 0) ? 0 :
+          ((n >= 6 && (buf_byte(buf, 5) & 255) != 0) ? 0 :
+          ((n >= 7 && (buf_byte(buf, 6) & 255) != 0) ? 0 :
+          ((n >= 8 && (buf_byte(buf, 7) & 255) != 0) ? 0 : 1)))))
+        ) : (
+          (b0 == 71 && b1 == 83) ? (
+            (n >= 3 && (buf_byte(buf, 2) & 255) != 67) ? 0 :
+            ((n >= 4 && (buf_byte(buf, 3) & 255) != 65) ? 0 :
+            ((n >= 5 && (buf_byte(buf, 4) & 255) != 83) ? 0 :
+            ((n >= 6 && (buf_byte(buf, 5) & 255) != 81 && (buf_byte(buf, 5) & 255) != 76) ? 0 :
+            ((n >= 7 && !(((buf_byte(buf, 5) & 255) == 81 && (buf_byte(buf, 6) & 255) == 49) || ((buf_byte(buf, 5) & 255) == 76 && ((buf_byte(buf, 6) & 255) == 49 || (buf_byte(buf, 6) & 255) == 50)))) ? 0 :
+            ((n >= 8 && (buf_byte(buf, 7) & 255) != 0) ? 0 : 1)))))
+          ) : 0
+        )
+      )
+    )
+  );
+
+/// Loop server engine helper: mesh d read req (unix remainder timeout capped to min(tmo_ms, 500), fail closed on bad partial prefix).
 effect(mmap, net_tcp, read) fn ge_mesh_d_read_req(mem:int, afd:int, is_unix:int, req_u:int, u_n:int, req_f:int, tmo_ms:int) -> int =
   is_unix == 1 ? (
     u_n <= 0 ? 0 : (
       let cp_n = u_n > 32 ? 32 : u_n in let _c0 = ge_put_u64_le(mem, 121608, req_f) in let _c1 = ge_put_u64_le(mem, 121616, req_u) in let _cp = iterate(gsa_copy_req_step, cp_n, 0, mem + 121608 + ((_c0 + _c1) & 0)) in
-      cp_n < 32 ? (cp_n + ge_s02_read_exact_timed(afd, req_f + cp_n, 32 - cp_n, tmo_ms, mem + 78600) + (_cp & 0)) : (cp_n + (_cp & 0))
+      ge_mesh_d_hdr_prefix_ok(req_f + (_cp & 0), cp_n) == 0 ? 0 : (
+        let rtmo = tmo_ms > 500 ? 500 : tmo_ms in
+        cp_n < 32 ? (cp_n + ge_s02_read_exact_timed(afd, req_f + cp_n, 32 - cp_n, rtmo, mem + 78600)) : cp_n
+      )
     )
   ) : ge_s02_read_exact_timed(afd, req_f, 32, tmo_ms, mem + 78600);
 
