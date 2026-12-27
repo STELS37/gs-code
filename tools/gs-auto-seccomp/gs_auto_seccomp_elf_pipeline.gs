@@ -197,8 +197,8 @@ fn build_bpf(b:int, base:int, mask:int, arch:int, deny:int) -> int =
 
 /// Writes ehdr arch.
 fn write_ehdr_arch(b:int, e_machine:int) -> int =
-  let s = pb(b, 0, 127) + pb(b, 1, 69) + pb(b, 2, 76) + pb(b, 3, 70) +
-          pb(b, 4, 2) + pb(b, 5, 1) + pb(b, 6, 1) + pb(b, 7, 0) +
+  let s = buf_set_byte(b, 0, 127) + buf_set_byte(b, 1, 69) + buf_set_byte(b, 2, 76) + buf_set_byte(b, 3, 70) +
+          buf_set_byte(b, 4, 2) + buf_set_byte(b, 5, 1) + buf_set_byte(b, 6, 1) + buf_set_byte(b, 7, 0) +
           bslice_put_u16_le_cur(b, 16, 2) + bslice_put_u16_le_cur(b, 18, e_machine) + bslice_put_u32_le_ret(b, 20, 1) +
           buf_set_u64(b, 24, 4194432) + buf_set_u64(b, 32, 64) + buf_set_u64(b, 40, 0) +
           bslice_put_u32_le_ret(b, 48, 0) + bslice_put_u16_le_cur(b, 52, 64) + bslice_put_u16_le_cur(b, 54, 56) + bslice_put_u16_le_cur(b, 56, 1) in
@@ -214,43 +214,43 @@ fn write_phdr(b:int, total_sz:int) -> int =
 // x86_64 startup stub: prctl(NO_NEW_PRIVS, 1) + prctl(SET_SECCOMP, FILTER, &prog@0x100)
 /// Writes x64 stub.
 fn write_x64_stub(b:int) -> int =
-  let s = pb(b, 128, 184) + bslice_put_u32_le_ret(b, 129, 157) +
-          pb(b, 133, 191) + bslice_put_u32_le_ret(b, 134, 38) +
-          pb(b, 138, 190) + bslice_put_u32_le_ret(b, 139, 1) +
-          pb(b, 143, 49) + pb(b, 144, 210) +
-          pb(b, 145, 69) + pb(b, 146, 49) + pb(b, 147, 210) +
-          pb(b, 148, 69) + pb(b, 149, 49) + pb(b, 150, 192) +
-          pb(b, 151, 15) + pb(b, 152, 5) +
-          pb(b, 153, 184) + bslice_put_u32_le_ret(b, 154, 157) +
-          pb(b, 158, 191) + bslice_put_u32_le_ret(b, 159, 22) +
-          pb(b, 163, 190) + bslice_put_u32_le_ret(b, 164, 2) +
-          pb(b, 168, 72) + pb(b, 169, 141) + pb(b, 170, 21) + bslice_put_u32_le_ret(b, 171, 81) +
-          pb(b, 175, 15) + pb(b, 176, 5) in
+  let s = buf_set_byte(b, 128, 184) + bslice_put_u32_le_ret(b, 129, 157) +
+          buf_set_byte(b, 133, 191) + bslice_put_u32_le_ret(b, 134, 38) +
+          buf_set_byte(b, 138, 190) + bslice_put_u32_le_ret(b, 139, 1) +
+          buf_set_byte(b, 143, 49) + buf_set_byte(b, 144, 210) +
+          buf_set_byte(b, 145, 69) + buf_set_byte(b, 146, 49) + buf_set_byte(b, 147, 210) +
+          buf_set_byte(b, 148, 69) + buf_set_byte(b, 149, 49) + buf_set_byte(b, 150, 192) +
+          buf_set_byte(b, 151, 15) + buf_set_byte(b, 152, 5) +
+          buf_set_byte(b, 153, 184) + bslice_put_u32_le_ret(b, 154, 157) +
+          buf_set_byte(b, 158, 191) + bslice_put_u32_le_ret(b, 159, 22) +
+          buf_set_byte(b, 163, 190) + bslice_put_u32_le_ret(b, 164, 2) +
+          buf_set_byte(b, 168, 72) + buf_set_byte(b, 169, 141) + buf_set_byte(b, 170, 21) + bslice_put_u32_le_ret(b, 171, 81) +
+          buf_set_byte(b, 175, 15) + buf_set_byte(b, 176, 5) in
   s >= 0 ? 177 : 177;
 
 /// Writes x64 body.
 fn write_x64_body(b:int, probe:int) -> int =
   probe == 0 ? (
-    let s = pb(b, 177, 184) + bslice_put_u32_le_ret(b, 178, 1) +
-            pb(b, 182, 191) + bslice_put_u32_le_ret(b, 183, 1) +
-            pb(b, 187, 72) + pb(b, 188, 141) + pb(b, 189, 53) + bslice_put_u32_le_ret(b, 190, 46) +
-            pb(b, 194, 186) + bslice_put_u32_le_ret(b, 195, 3) +
-            pb(b, 199, 15) + pb(b, 200, 5) +
-            pb(b, 201, 184) + bslice_put_u32_le_ret(b, 202, 231) +
-            pb(b, 206, 49) + pb(b, 207, 255) +
-            pb(b, 208, 15) + pb(b, 209, 5) +
-            pb(b, 240, 79) + pb(b, 241, 75) + pb(b, 242, 10) in
+    let s = buf_set_byte(b, 177, 184) + bslice_put_u32_le_ret(b, 178, 1) +
+            buf_set_byte(b, 182, 191) + bslice_put_u32_le_ret(b, 183, 1) +
+            buf_set_byte(b, 187, 72) + buf_set_byte(b, 188, 141) + buf_set_byte(b, 189, 53) + bslice_put_u32_le_ret(b, 190, 46) +
+            buf_set_byte(b, 194, 186) + bslice_put_u32_le_ret(b, 195, 3) +
+            buf_set_byte(b, 199, 15) + buf_set_byte(b, 200, 5) +
+            buf_set_byte(b, 201, 184) + bslice_put_u32_le_ret(b, 202, 231) +
+            buf_set_byte(b, 206, 49) + buf_set_byte(b, 207, 255) +
+            buf_set_byte(b, 208, 15) + buf_set_byte(b, 209, 5) +
+            buf_set_byte(b, 240, 79) + buf_set_byte(b, 241, 75) + buf_set_byte(b, 242, 10) in
     s >= 0 ? 256 : 256
   ) : (
-    let s = pb(b, 177, 184) + bslice_put_u32_le_ret(b, 178, 102) +
-            pb(b, 182, 15) + pb(b, 183, 5) +
-            pb(b, 184, 49) + pb(b, 185, 255) +
-            pb(b, 186, 72) + pb(b, 187, 133) + pb(b, 188, 192) +
-            pb(b, 189, 121) + pb(b, 190, 4) +
-            pb(b, 191, 137) + pb(b, 192, 199) +
-            pb(b, 193, 247) + pb(b, 194, 223) +
-            pb(b, 195, 184) + bslice_put_u32_le_ret(b, 196, 231) +
-            pb(b, 200, 15) + pb(b, 201, 5) in
+    let s = buf_set_byte(b, 177, 184) + bslice_put_u32_le_ret(b, 178, 102) +
+            buf_set_byte(b, 182, 15) + buf_set_byte(b, 183, 5) +
+            buf_set_byte(b, 184, 49) + buf_set_byte(b, 185, 255) +
+            buf_set_byte(b, 186, 72) + buf_set_byte(b, 187, 133) + buf_set_byte(b, 188, 192) +
+            buf_set_byte(b, 189, 121) + buf_set_byte(b, 190, 4) +
+            buf_set_byte(b, 191, 137) + buf_set_byte(b, 192, 199) +
+            buf_set_byte(b, 193, 247) + buf_set_byte(b, 194, 223) +
+            buf_set_byte(b, 195, 184) + bslice_put_u32_le_ret(b, 196, 231) +
+            buf_set_byte(b, 200, 15) + buf_set_byte(b, 201, 5) in
     s >= 0 ? 256 : 256
   );
 
@@ -269,7 +269,7 @@ fn write_a64_multifn(b:int, probe:int) -> int =
     bslice_put_u32_le_ret(b, 192, 3531606024) + bslice_put_u32_le_ret(b, 196, 3531604000) + bslice_put_u32_le_ret(b, 200, 268435777) +
     bslice_put_u32_le_ret(b, 204, 3531604066) + bslice_put_u32_le_ret(b, 208, 3556769793) + bslice_put_u32_le_ret(b, 212, 3531606984) +
     bslice_put_u32_le_ret(b, 216, 3531603968) + bslice_put_u32_le_ret(b, 220, 3556769793) +
-    pb(b, 240, 79) + pb(b, 241, 75) + pb(b, 242, 10)
+    buf_set_byte(b, 240, 79) + buf_set_byte(b, 241, 75) + buf_set_byte(b, 242, 10)
   ) : (
     bslice_put_u32_le_ret(b, 192, 3531609544) + bslice_put_u32_le_ret(b, 196, 3556769793) + bslice_put_u32_le_ret(b, 200, 4043309087) +
     bslice_put_u32_le_ret(b, 204, 1409286218) + bslice_put_u32_le_ret(b, 208, 3405775840) + bslice_put_u32_le_ret(b, 212, 335544322) +
@@ -383,21 +383,21 @@ effect(write, mmap)
 /// Emits manifest.
 fn emit_manifest(b:int, mask:int, arch:int, deny:int) -> int =
   let insns = bpf_insn_count(mask, arch) in
-  let _0 = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 95) + pb(b, 3, 83) + pb(b, 4, 69) + pb(b, 5, 67) + pb(b, 6, 67) + pb(b, 7, 79) +
-           pb(b, 8, 77) + pb(b, 9, 80) + pb(b, 10, 95) + pb(b, 11, 77) + pb(b, 12, 65) + pb(b, 13, 78) + pb(b, 14, 73) + pb(b, 15, 70) +
-           pb(b, 16, 69) + pb(b, 17, 83) + pb(b, 18, 84) + pb(b, 19, 32) + pb(b, 20, 115) + pb(b, 21, 117) + pb(b, 22, 112) + pb(b, 23, 61) in
+  let _0 = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 95) + buf_set_byte(b, 3, 83) + buf_set_byte(b, 4, 69) + buf_set_byte(b, 5, 67) + buf_set_byte(b, 6, 67) + buf_set_byte(b, 7, 79) +
+           buf_set_byte(b, 8, 77) + buf_set_byte(b, 9, 80) + buf_set_byte(b, 10, 95) + buf_set_byte(b, 11, 77) + buf_set_byte(b, 12, 65) + buf_set_byte(b, 13, 78) + buf_set_byte(b, 14, 73) + buf_set_byte(b, 15, 70) +
+           buf_set_byte(b, 16, 69) + buf_set_byte(b, 17, 83) + buf_set_byte(b, 18, 84) + buf_set_byte(b, 19, 32) + buf_set_byte(b, 20, 115) + buf_set_byte(b, 21, 117) + buf_set_byte(b, 22, 112) + buf_set_byte(b, 23, 61) in
   let o1 = mf_put_dec(b, 24, 4095) in
-  let _1 = pb(b, o1, 32) + pb(b, o1 + 1, 109) + pb(b, o1 + 2, 61) in
+  let _1 = buf_set_byte(b, o1, 32) + buf_set_byte(b, o1 + 1, 109) + buf_set_byte(b, o1 + 2, 61) in
   let o2 = mf_put_dec(b, o1 + 3, mask) in
-  let _2 = pb(b, o2, 32) + pb(b, o2 + 1, 97) + pb(b, o2 + 2, 61) in
+  let _2 = buf_set_byte(b, o2, 32) + buf_set_byte(b, o2 + 1, 97) + buf_set_byte(b, o2 + 2, 61) in
   let o3 = mf_put_dec(b, o2 + 3, arch) in
-  let _3 = pb(b, o3, 32) + pb(b, o3 + 1, 100) + pb(b, o3 + 2, 61) in
+  let _3 = buf_set_byte(b, o3, 32) + buf_set_byte(b, o3 + 1, 100) + buf_set_byte(b, o3 + 2, 61) in
   let o4 = mf_put_dec(b, o3 + 3, deny) in
-  let _4 = pb(b, o4, 32) + pb(b, o4 + 1, 105) + pb(b, o4 + 2, 61) in
+  let _4 = buf_set_byte(b, o4, 32) + buf_set_byte(b, o4 + 1, 105) + buf_set_byte(b, o4 + 2, 61) in
   let o5 = mf_put_dec(b, o4 + 3, insns) in
-  let _5 = pb(b, o5, 32) + pb(b, o5 + 1, 99) + pb(b, o5 + 2, 108) + pb(b, o5 + 3, 111) + pb(b, o5 + 4, 110) + pb(b, o5 + 5, 101) + pb(b, o5 + 6, 95) +
-           pb(b, o5 + 7, 100) + pb(b, o5 + 8, 61) + pb(b, o5 + 9, 48) + pb(b, o5 + 10, 120) + pb(b, o5 + 11, 55) + pb(b, o5 + 12, 101) +
-           pb(b, o5 + 13, 48) + pb(b, o5 + 14, 50) + pb(b, o5 + 15, 50) + pb(b, o5 + 16, 48) + pb(b, o5 + 17, 48) + pb(b, o5 + 18, 48) + pb(b, o5 + 19, 10) in
+  let _5 = buf_set_byte(b, o5, 32) + buf_set_byte(b, o5 + 1, 99) + buf_set_byte(b, o5 + 2, 108) + buf_set_byte(b, o5 + 3, 111) + buf_set_byte(b, o5 + 4, 110) + buf_set_byte(b, o5 + 5, 101) + buf_set_byte(b, o5 + 6, 95) +
+           buf_set_byte(b, o5 + 7, 100) + buf_set_byte(b, o5 + 8, 61) + buf_set_byte(b, o5 + 9, 48) + buf_set_byte(b, o5 + 10, 120) + buf_set_byte(b, o5 + 11, 55) + buf_set_byte(b, o5 + 12, 101) +
+           buf_set_byte(b, o5 + 13, 48) + buf_set_byte(b, o5 + 14, 50) + buf_set_byte(b, o5 + 15, 50) + buf_set_byte(b, o5 + 16, 48) + buf_set_byte(b, o5 + 17, 48) + buf_set_byte(b, o5 + 18, 48) + buf_set_byte(b, o5 + 19, 10) in
   let total = o5 + 20 in
   (((_0 + _1 + _2 + _3 + _4 + _5) & 0) == 0 && fx_write(1, b, total) == total) ? 0 : 1;
 
@@ -430,7 +430,7 @@ fn bundle_p32(b:int, off:int, v:int) -> int =
 
 /// Implements bundle zero hdr.
 fn bundle_zero_hdr(acc:int, i:int, b:int) -> int =
-  let _w = pb(b, i, 0) in acc + (_w & 0);
+  let _w = buf_set_byte(b, i, 0) in acc + (_w & 0);
 
 /// Implements bundle emit step.
 fn bundle_emit_step(cur:int, p:int, b:int) -> int =
@@ -447,7 +447,7 @@ effect(write, mmap)
 /// Emits bpf bundle1.
 fn emit_bpf_bundle1(b:int, mask:int, arch:int, deny:int) -> int =
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
-  let _m = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 66) + pb(b, 3, 70) in
+  let _m = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 66) + buf_set_byte(b, 3, 70) in
   let _v = bundle_p16(b, 4, 1) + bundle_p16(b, 6, 1) + bundle_p32(b, 8, arch) in
   let ni = bpf_insn_count(mask, arch) in
   let _h = bundle_p16(b, 16, ni) in
@@ -462,7 +462,7 @@ effect(write, mmap)
 fn emit_bpf_bundle(b:int, var:int, arch:int, deny:int) -> int =
   let nprof = var == 1 ? 10 : var == 2 ? 1 : var == 3 ? 9 : 13 in
   let _z = iterate(bundle_zero_hdr, 64, 0, b) in
-  let _m = pb(b, 0, 71) + pb(b, 1, 83) + pb(b, 2, 66) + pb(b, 3, 70) in
+  let _m = buf_set_byte(b, 0, 71) + buf_set_byte(b, 1, 83) + buf_set_byte(b, 2, 66) + buf_set_byte(b, 3, 70) in
   let _v = bundle_p16(b, 4, 1) + bundle_p16(b, 6, nprof) + bundle_p32(b, 8, arch) in
   let _cfg = pb(b, 7680, arch) + pb(b, 7681, deny) + pb(b, 7682, var) in
   let end_off = iterate(bundle_emit_step, nprof, 64, b) in

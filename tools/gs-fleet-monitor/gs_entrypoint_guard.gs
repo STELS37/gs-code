@@ -18,7 +18,7 @@ effect(mmap) fn eg_wr64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v);
 
 /// gs_entrypoint_guard: eg cstr step [effect(mmap)] (acc, i, p) -> int.
 effect(mmap) fn eg_cstr_step(acc:int, i:int, p:int) -> int =
-  acc >= 0 ? acc : (eg_ub(p, i) == 0 ? i : (0 - 1));
+  acc >= 0 ? acc : (buf_byte(p, i) == 0 ? i : (0 - 1));
 
 /// gs_entrypoint_guard: eg cstr len [effect(mmap)] (p, cap) -> int.
 effect(mmap) fn eg_cstr_len(p:int, cap:int) -> int =
@@ -30,7 +30,7 @@ effect(mmap) fn eg_streq_step(acc:int, i:int, cfg:int) -> int =
   acc == 0 ? 0 : (
     let a = buf_u64(cfg, 0) in
     let b = buf_u64(cfg, 8) in
-    eg_ub(a, i) == eg_ub(b, i) ? 1 : 0);
+    buf_byte(a, i) == buf_byte(b, i) ? 1 : 0);
 
 /// gs_entrypoint_guard: eg streq n [effect(mmap)] (a, b, n, sc) -> int.
 effect(mmap) fn eg_streq_n(a:int, b:int, n:int, sc:int) -> int =
@@ -43,7 +43,7 @@ effect(mmap) fn eg_match_at_step(acc:int, i:int, cfg:int) -> int =
     let hay = buf_u64(cfg, 0) in
     let pos = buf_u64(cfg, 8) in
     let ndl = buf_u64(cfg, 16) in
-    eg_ub(hay, pos + i) == eg_ub(ndl, i) ? 1 : 0);
+    buf_byte(hay, pos + i) == buf_byte(ndl, i) ? 1 : 0);
 
 /// gs_entrypoint_guard: eg match at [effect(mmap)] (hay, pos, ndl, nlen, sc) -> int.
 effect(mmap) fn eg_match_at(hay:int, pos:int, ndl:int, nlen:int, sc:int) -> int =
@@ -69,7 +69,7 @@ effect(mmap) fn eg_find(hay:int, hlen:int, ndl:int, nlen:int, cfg:int, sc:int) -
 /// gs_entrypoint_guard: eg line has cmd target [effect(mmap)] (line, llen, ndl, nlen, cmdlit, cfg, sc) -> int.
 effect(mmap) fn eg_line_has_cmd_target(line:int, llen:int, ndl:int, nlen:int, cmdlit:int, cfg:int, sc:int) -> int =
   llen <= 0 ? 0 : (
-    let c0 = eg_ub(line, 0) in
+    let c0 = buf_byte(line, 0) in
     (c0 == 35 || c0 == 10 || c0 == 0) ? 0 : (
       let cp = eg_find(line, llen, cmdlit, 9, cfg, sc) in
       cp < 0 ? 0 : (
@@ -127,7 +127,7 @@ effect(mmap) fn eg_scan_buf_step(acc:int, i:int, cfg:int) -> int =
   let pos = buf_u64(cfg, 64) in
   acc != 0 ? 1 : (
     pos >= blen ? 0 : (
-      let c = eg_ub(buf, pos) in
+      let c = buf_byte(buf, pos) in
       (c == 10 || pos == blen - 1) ? (
         let llen = (c == 10 ? pos - start : pos - start + 1) in
         let hit = eg_line_has_cmd_target(buf + start, llen, ndl, nlen, cmdlit, lcfg, sc) in
@@ -157,16 +157,16 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_file(path:int, buf:int, ndl:
 
 
 /// gs_entrypoint_guard: eg u16 [effect(mmap)] (b, o) -> int.
-effect(mmap) fn eg_u16(b:int, o:int) -> int = eg_ub(b, o) | (eg_ub(b, o + 1) << 8);
+effect(mmap) fn eg_u16(b:int, o:int) -> int = buf_byte(b, o) | (buf_byte(b, o + 1) << 8);
 /// gs_entrypoint_guard: eg skip ws step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_skip_ws_step(acc:int, i:int, cfg:int) -> int =
-  acc >= 0 ? acc : (let p = buf_u64(cfg, 0) in let c = eg_ub(p, i) in (c == 32 || c == 9) ? (0 - 1) : i);
+  acc >= 0 ? acc : (let p = buf_u64(cfg, 0) in let c = buf_byte(p, i) in (c == 32 || c == 9) ? (0 - 1) : i);
 /// gs_entrypoint_guard: eg first non ws [effect(mmap)] (line, llen, sc) -> int.
 effect(mmap) fn eg_first_non_ws(line:int, llen:int, sc:int) -> int =
   let z = buf_set_u64(sc, 0, line) in let r = iterate(eg_skip_ws_step, llen, 0 - 1, sc) in (r < 0 ? llen : r) + (z & 0);
 /// gs_entrypoint_guard: eg cp step [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_cp_step(acc:int, i:int, cfg:int) -> int =
-  let dst = buf_u64(cfg, 0) in let src = buf_u64(cfg, 8) in let off = buf_u64(cfg, 16) in acc + (eg_sb(dst, off + i, eg_ub(src, i)) & 0);
+  let dst = buf_u64(cfg, 0) in let src = buf_u64(cfg, 8) in let off = buf_u64(cfg, 16) in acc + (eg_sb(dst, off + i, buf_byte(src, i)) & 0);
 /// gs_entrypoint_guard: eg join path [effect(mmap)] (dst, dir, dlen, name, nlen, sc) -> int.
 effect(mmap) fn eg_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int, sc:int) -> int =
   let z0 = buf_set_u64(sc, 0, dst) + buf_set_u64(sc, 8, dir) + buf_set_u64(sc, 16, 0) in
@@ -178,14 +178,14 @@ effect(mmap) fn eg_join_path(dst:int, dir:int, dlen:int, name:int, nlen:int, sc:
   dlen + 1 + nlen + ((z0 + z1 + z2 + z3 + z4 + z5) & 0);
 /// gs_entrypoint_guard: eg is dot [effect(mmap)] (name) -> int.
 effect(mmap) fn eg_is_dot(name:int) -> int =
-  eg_ub(name, 0) == 46 && (eg_ub(name, 1) == 0 || (eg_ub(name, 1) == 46 && eg_ub(name, 2) == 0)) ? 1 : 0;
+  buf_byte(name, 0) == 46 && (buf_byte(name, 1) == 0 || (buf_byte(name, 1) == 46 && buf_byte(name, 2) == 0)) ? 1 : 0;
 
 /// gs_entrypoint_guard: eg line has plain target [effect(mmap)] (line, llen, ndl, nlen, cfg, sc) -> int.
 effect(mmap) fn eg_line_has_plain_target(line:int, llen:int, ndl:int, nlen:int, cfg:int, sc:int) -> int =
   llen <= 0 ? 0 : (
     let ws = eg_first_non_ws(line, llen, sc) in
     ws >= llen ? 0 : (
-      let c0 = eg_ub(line, ws) in
+      let c0 = buf_byte(line, ws) in
       (c0 == 35 || c0 == 10 || c0 == 0) ? 0 : (
         let tp = eg_find(line + ws, llen - ws, ndl, nlen, cfg, sc) in
         tp >= 0 ? 1 : 0)));
@@ -202,7 +202,7 @@ effect(mmap) fn eg_scan_plain_step(acc:int, i:int, cfg:int) -> int =
   let pos = buf_u64(cfg, 64) in
   acc != 0 ? 1 : (
     pos >= blen ? 0 : (
-      let c = eg_ub(buf, pos) in
+      let c = buf_byte(buf, pos) in
       (c == 10 || pos == blen - 1) ? (
         let llen = (c == 10 ? pos - start : pos - start + 1) in
         let hit = eg_line_has_plain_target(buf + start, llen, ndl, nlen, lcfg, sc) in
@@ -260,7 +260,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_file(path:int, buf:int, 
     let cap = 524032 in
     let nr = sys_read(fd, buf, cap) in
     (nr < 4 || nlen <= 0) ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
-      let is_elf = (eg_ub(buf, 0) == 127 && eg_ub(buf, 1) == 69 && eg_ub(buf, 2) == 76 && eg_ub(buf, 3) == 70) ? 1 : 0 in
+      let is_elf = (buf_byte(buf, 0) == 127 && buf_byte(buf, 1) == 69 && buf_byte(buf, 2) == 76 && buf_byte(buf, 3) == 70) ? 1 : 0 in
       is_elf == 0 ? (let cl = sys_close(fd) in 0 + (cl & 0)) : (
         let p = eg_find(buf, nr, ndl, nlen, lcfg, sc) in
         p >= 0 ? (let cl = sys_close(fd) in 1 + (cl & 0)) : (
@@ -285,7 +285,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_dirent_step(acc:int, i:int, 
       let reclen = eg_u16(dbuf, off + 16) in
       reclen < 19 ? 0 : (
         let zoff = buf_set_u64(dctx, 88, off + reclen) in
-        let dtype = eg_ub(dbuf, off + 18) in
+        let dtype = buf_byte(dbuf, off + 18) in
         let name = dbuf + off + 19 in
         (eg_is_dot(name) == 1 || dtype == 4) ? ((zoff + i) & 0) : (
           let dpath = buf_u64(dctx, 16) in
@@ -323,7 +323,7 @@ effect(mmap, fs_ro, openat, read, close) fn eg_scan_elf_dirent_step(acc:int, i:i
       let reclen = eg_u16(dbuf, off + 16) in
       reclen < 19 ? 0 : (
         let zoff = buf_set_u64(dctx, 88, off + reclen) in
-        let dtype = eg_ub(dbuf, off + 18) in
+        let dtype = buf_byte(dbuf, off + 18) in
         let name = dbuf + off + 19 in
         (eg_is_dot(name) == 1 || dtype == 4) ? ((zoff + i) & 0) : (
           let dpath = buf_u64(dctx, 16) in
@@ -420,7 +420,7 @@ effect(mmap) fn eg_hex_nibble(v:int) -> int =
 effect(mmap) fn eg_hex32_step(acc:int, i:int, cfg:int) -> int =
   let h32 = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
-  let b = eg_ub(h32, i) in
+  let b = buf_byte(h32, i) in
   let z1 = eg_sb(dst, i << 1, eg_hex_nibble((b >> 4) & 15)) in
   let z2 = eg_sb(dst, (i << 1) + 1, eg_hex_nibble(b & 15)) in
   acc + ((z1 + z2) & 0);
@@ -429,7 +429,7 @@ effect(mmap) fn eg_hex32_step(acc:int, i:int, cfg:int) -> int =
 effect(mmap) fn eg_copy_bytes_step(acc:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in
   let src = buf_u64(cfg, 8) in
-  let z = eg_sb(dst, i, eg_ub(src, i)) in
+  let z = eg_sb(dst, i, buf_byte(src, i)) in
   acc + (z & 0);
 
 /// gs_entrypoint_guard: eg copy bytes [effect(mmap)] (dst, src, n, sc) -> int.
@@ -442,8 +442,8 @@ effect(mmap) fn eg_cmp_bytes_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let a = buf_u64(cfg, 0) in
     let b = buf_u64(cfg, 8) in
-    let ba = eg_ub(a, i) in
-    let bb = eg_ub(b, i) in
+    let ba = buf_byte(a, i) in
+    let bb = buf_byte(b, i) in
     ba < bb ? (0 - 1) : (ba > bb ? 1 : 0));
 
 /// gs_entrypoint_guard: eg cmp entry [effect(mmap)] (raw, aoff, alen, boff, blen, sc) -> int.
@@ -548,13 +548,13 @@ effect(mmap, fs_ro, openat, read, close, getdents64) fn eg_sweep_dirent_step(off
   let dlen = buf_u64(cfg, 8) in
   off >= dlen ? off : (
     let dbuf = buf_u64(cfg, 0) in
-    let reclen = eg_ub(dbuf, off + 16) | (eg_ub(dbuf, off + 17) << 8) in
+    let reclen = buf_byte(dbuf, off + 16) | (buf_byte(dbuf, off + 17) << 8) in
     reclen <= 0 ? dlen : (
-      let dtype = eg_ub(dbuf, off + 18) in
+      let dtype = buf_byte(dbuf, off + 18) in
       let name = dbuf + off + 19 in
       let nlen = eg_cstr_len(name, 200) in
-      let is_dot = (nlen == 1 && eg_ub(name, 0) == 46) ? 1 : 0 in
-      let is_dd = (nlen == 2 && eg_ub(name, 0) == 46 && eg_ub(name, 1) == 46) ? 1 : 0 in
+      let is_dot = (nlen == 1 && buf_byte(name, 0) == 46) ? 1 : 0 in
+      let is_dd = (nlen == 2 && buf_byte(name, 0) == 46 && buf_byte(name, 1) == 46) ? 1 : 0 in
       let skip = (is_dot != 0 || is_dd != 0 || dtype == 4) ? 1 : 0 in
       let z = skip == 1 ? 0 : (
         let dirp = buf_u64(cfg, 16) in
@@ -1015,8 +1015,8 @@ effect(mmap) fn eg_cstr_eq_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let a = buf_u64(cfg, 0) in
     let b = buf_u64(cfg, 8) in
-    let ca = eg_ub(a, i) in
-    let cb = eg_ub(b, i) in
+    let ca = buf_byte(a, i) in
+    let cb = buf_byte(b, i) in
     ca != cb ? (0 - 1) : (ca == 0 ? 1 : 0));
 
 /// gs_entrypoint_guard: eg cstr eq [effect(mmap)] (a, b, cap, sc) -> int.
@@ -1030,7 +1030,7 @@ effect(mmap) fn eg_copy_cstr_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let dst = buf_u64(cfg, 0) in
     let src = buf_u64(cfg, 8) in
-    let c = eg_ub(src, i) in
+    let c = buf_byte(src, i) in
     let z = eg_sb(dst, i, c) in
     c == 0 ? (i + 1 + (z & 0)) : (0 + (z & 0)));
 
@@ -1048,16 +1048,16 @@ effect(mmap) fn eg_path_bad_step(bad:int, i:int, cfg:int) -> int =
   bad != 0 ? 1 : (
     let p = buf_u64(cfg, 0) in
     let len = buf_u64(cfg, 8) in
-    let c = eg_ub(p, i) in
+    let c = buf_byte(p, i) in
     (c < 32 || c == 127) ? 1 : (
-      (c == 47 && i + 2 < len && eg_ub(p, i + 1) == 46 && eg_ub(p, i + 2) == 46 &&
-        (i + 3 == len || eg_ub(p, i + 3) == 47)) ? 1 : 0));
+      (c == 47 && i + 2 < len && buf_byte(p, i + 1) == 46 && buf_byte(p, i + 2) == 46 &&
+        (i + 3 == len || buf_byte(p, i + 3) == 47)) ? 1 : 0));
 
 /// gs_entrypoint_guard: eg path safe [effect(mmap)] (p, cap, sc) -> int.
 effect(mmap) fn eg_path_safe(p:int, cap:int, sc:int) -> int =
   (p <= 0 || cap <= 1) ? 0 : (
     let len = eg_cstr_len(p, cap) in
-    (len <= 0 || len >= cap || eg_ub(p, 0) != 47) ? 0 : (
+    (len <= 0 || len >= cap || buf_byte(p, 0) != 47) ? 0 : (
       let z = buf_set_u64(sc, 0, p) + buf_set_u64(sc, 8, len) in
       iterate(eg_path_bad_step, len, 0, sc) == 0 ? (1 + (z & 0)) : (0 + (z & 0))));
 
@@ -1075,7 +1075,7 @@ effect(mmap) fn eg_rev_copy_step(pos:int, i:int, cfg:int) -> int =
   let dst = buf_u64(cfg, 0) in
   let tmp = buf_u64(cfg, 8) in
   let n = buf_u64(cfg, 16) in
-  let z = eg_sb(dst, pos, eg_ub(tmp, n - 1 - i)) in
+  let z = eg_sb(dst, pos, buf_byte(tmp, n - 1 - i)) in
   pos + 1 + (z & 0);
 
 /// gs_entrypoint_guard: eg out u64 [effect(mmap)] (dst, cap, v, sc) -> int.
@@ -1110,7 +1110,7 @@ effect(mmap) fn eg_gp_skip_ws_step(pos:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in
   let blen = buf_u64(cfg, 8) in
   pos >= blen ? pos : (
-    let c = eg_ub(buf, pos) in
+    let c = buf_byte(buf, pos) in
     (c == 32 || c == 9 || c == 10 || c == 13) ? pos + 1 : pos);
 
 /// gs_entrypoint_guard: eg gp skip ws [effect(mmap)] (buf, blen, pos, sc) -> int.
@@ -1123,7 +1123,7 @@ effect(mmap) fn eg_skip_hws_step(pos:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in
   let blen = buf_u64(cfg, 8) in
   pos >= blen ? pos : (
-    let c = eg_ub(buf, pos) in
+    let c = buf_byte(buf, pos) in
     (c == 32 || c == 9) ? pos + 1 : pos);
 
 /// gs_entrypoint_guard: eg skip hws [effect(mmap)] (buf, blen, pos, sc) -> int.
@@ -1139,7 +1139,7 @@ effect(mmap) fn eg_parse_u64_step(acc:int, i:int, cfg:int) -> int =
     let blen = buf_u64(cfg, 8) in
     let pos = buf_u64(cfg, 24) in
     pos >= blen ? (let z = buf_set_u64(cfg, 16, 1) in acc + (z & 0)) : (
-      let c = eg_ub(buf, pos) in
+      let c = buf_byte(buf, pos) in
       (c >= 48 && c <= 57) ? (
         let z = buf_set_u64(cfg, 24, pos + 1) + buf_set_u64(cfg, 32, buf_u64(cfg, 32) + 1) in
         acc * 10 + (c - 48) + (z & 0)
@@ -1156,9 +1156,9 @@ effect(mmap) fn eg_parse_bp(buf:int, blen:int, pos:int, def_bp:int, sc:int) -> i
   let ip = eg_parse_u64(buf, blen, pos, 0 - 1, sc) in
   ip < 0 ? def_bp : (
     let p2 = buf_u64(sc, 24) in
-    (p2 < blen && eg_ub(buf, p2) == 46) ? (
-      let d1 = (p2 + 1 < blen && eg_ub(buf, p2 + 1) >= 48 && eg_ub(buf, p2 + 1) <= 57) ? (eg_ub(buf, p2 + 1) - 48) : 0 in
-      let d2 = (p2 + 2 < blen && eg_ub(buf, p2 + 2) >= 48 && eg_ub(buf, p2 + 2) <= 57) ? (eg_ub(buf, p2 + 2) - 48) : 0 in
+    (p2 < blen && buf_byte(buf, p2) == 46) ? (
+      let d1 = (p2 + 1 < blen && buf_byte(buf, p2 + 1) >= 48 && buf_byte(buf, p2 + 1) <= 57) ? (buf_byte(buf, p2 + 1) - 48) : 0 in
+      let d2 = (p2 + 2 < blen && buf_byte(buf, p2 + 2) >= 48 && buf_byte(buf, p2 + 2) <= 57) ? (buf_byte(buf, p2 + 2) - 48) : 0 in
       ip * 100 + d1 * 10 + d2
     ) : ip * 100);
 
@@ -1168,7 +1168,7 @@ effect(mmap) fn eg_parse_bp(buf:int, blen:int, pos:int, def_bp:int, sc:int) -> i
 effect(mmap) fn eg_next_nl_step(pos:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in
   let blen = buf_u64(cfg, 8) in
-  (pos >= blen || eg_ub(buf, pos) == 10) ? pos : pos + 1;
+  (pos >= blen || buf_byte(buf, pos) == 10) ? pos : pos + 1;
 
 /// gs_entrypoint_guard: eg yaml scan line [effect(mmap)] (acc, i, cfg) -> int.
 effect(mmap) fn eg_yaml_scan_line(acc:int, i:int, cfg:int) -> int =
@@ -1183,16 +1183,16 @@ effect(mmap) fn eg_yaml_scan_line(acc:int, i:int, cfg:int) -> int =
       let klen = buf_u64(cfg, 40) in
       let sc = buf_u64(cfg, 48) in
       let in_sec = buf_u64(cfg, 56) in
-      let c0 = eg_ub(buf, lp) in
+      let c0 = buf_byte(buf, lp) in
       let nl = iterate(eg_next_nl_step, 1024, lp, cfg) in
-      let nlp = (nl < blen && eg_ub(buf, nl) == 10) ? nl + 1 : nl in
+      let nlp = (nl < blen && buf_byte(buf, nl) == 10) ? nl + 1 : nl in
       let z_sec = (c0 != 32 && c0 != 9 && c0 != 35 && c0 != 10 && c0 != 13) ? (
-        (lp + seclen < blen && eg_match_at(buf, lp, sec, seclen, sc) == 1 && eg_ub(buf, lp + seclen) == 58) ?
+        (lp + seclen < blen && eg_match_at(buf, lp, sec, seclen, sc) == 1 && buf_byte(buf, lp + seclen) == 58) ?
           buf_set_u64(cfg, 56, 1) : buf_set_u64(cfg, 56, 0)
       ) : (
         (in_sec == 1 && (c0 == 32 || c0 == 9)) ? (
           let kp = eg_skip_hws(buf, blen, lp, sc) in
-          (kp + klen < blen && eg_match_at(buf, kp, key, klen, sc) == 1 && eg_ub(buf, kp + klen) == 58) ? (
+          (kp + klen < blen && eg_match_at(buf, kp, key, klen, sc) == 1 && buf_byte(buf, kp + klen) == 58) ? (
             let vp = eg_skip_hws(buf, blen, kp + klen + 1, sc) in
             buf_set_u64(cfg, 64, vp)
           ) : 0
@@ -1212,10 +1212,10 @@ effect(mmap) fn eg_yaml_find_val(buf:int, blen:int, sec:int, seclen:int, key:int
 /// gs_entrypoint_guard: eg yaml parse bool at [effect(mmap)] (buf, blen, pos, def_val) -> int.
 effect(mmap) fn eg_yaml_parse_bool_at(buf:int, blen:int, pos:int, def_val:int) -> int =
   pos < 0 || pos >= blen ? def_val : (
-    let c0 = eg_ub(buf, pos) in
+    let c0 = buf_byte(buf, pos) in
     let p = (c0 == 34 || c0 == 39) ? pos + 1 : pos in
     p >= blen ? def_val : (
-      let c = eg_ub(buf, p) in
+      let c = buf_byte(buf, p) in
       (c == 116 || c == 84 || c == 49) ? 1 : ((c == 102 || c == 70 || c == 48) ? 0 : def_val)));
 
 /// gs_entrypoint_guard: eg yaml bool in sec [effect(mmap)] (buf, blen, sec, seclen, key, klen, def_val, cfg, sc) -> int.
@@ -1237,13 +1237,13 @@ effect(mmap) fn eg_json_val_pos(buf:int, blen:int, key:int, klen:int, cfg:int, s
     let kp = eg_find(buf, blen, qk, klen + 2, cfg, sc) in
     kp < 0 ? (0 - 1 + (zq & 0)) : (
       let p1 = eg_gp_skip_ws(buf, blen, kp + klen + 2, sc) in
-      (p1 < blen && eg_ub(buf, p1) == 58) ? eg_gp_skip_ws(buf, blen, p1 + 1, sc) + (zq & 0) : (0 - 1 + (zq & 0))));
+      (p1 < blen && buf_byte(buf, p1) == 58) ? eg_gp_skip_ws(buf, blen, p1 + 1, sc) + (zq & 0) : (0 - 1 + (zq & 0))));
 
 /// gs_entrypoint_guard: eg json bool [effect(mmap)] (buf, blen, key, klen, def_val, cfg, sc) -> int.
 effect(mmap) fn eg_json_bool(buf:int, blen:int, key:int, klen:int, def_val:int, cfg:int, sc:int) -> int =
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
   (vp < 0 || vp >= blen) ? def_val : (
-    let c = eg_ub(buf, vp) in
+    let c = buf_byte(buf, vp) in
     c == 116 ? 1 : (c == 102 ? 0 : def_val));
 
 /// gs_entrypoint_guard: eg json int [effect(mmap)] (buf, blen, key, klen, def_val, cfg, sc) -> int.
@@ -1258,14 +1258,14 @@ effect(mmap) fn eg_json_bp(buf:int, blen:int, key:int, klen:int, def_bp:int, cfg
 
 // Howard Hinnant days_from_civil(y, m, d) -> Unix epoch seconds for UTC ISO-8601 YYYY-MM-DDTHH:MM:SS.
 /// gs_entrypoint_guard: eg d2 [effect(mmap)] (p, o) -> int.
-effect(mmap) fn eg_d2(p:int, o:int) -> int = (eg_ub(p, o) - 48) * 10 + (eg_ub(p, o + 1) - 48);
+effect(mmap) fn eg_d2(p:int, o:int) -> int = (buf_byte(p, o) - 48) * 10 + (buf_byte(p, o + 1) - 48);
 /// gs_entrypoint_guard: eg d4 [effect(mmap)] (p, o) -> int.
 effect(mmap) fn eg_d4(p:int, o:int) -> int = eg_d2(p, o) * 100 + eg_d2(p, o + 2);
 
 /// gs_entrypoint_guard: eg parse iso utc [effect(mmap)] (p, max_len) -> int.
 effect(mmap) fn eg_parse_iso_utc(p:int, max_len:int) -> int =
-  (max_len < 19 || eg_ub(p, 4) != 45 || eg_ub(p, 7) != 45 || eg_ub(p, 10) != 84 ||
-   eg_ub(p, 13) != 58 || eg_ub(p, 16) != 58) ? (0 - 1) : (
+  (max_len < 19 || buf_byte(p, 4) != 45 || buf_byte(p, 7) != 45 || buf_byte(p, 10) != 84 ||
+   buf_byte(p, 13) != 58 || buf_byte(p, 16) != 58) ? (0 - 1) : (
     let y0 = eg_d4(p, 0) in
     let m0 = eg_d2(p, 5) in
     let d0 = eg_d2(p, 8) in
@@ -1572,7 +1572,7 @@ effect(mmap, fs_ro, openat, read, write, close, clock_gettime, exit_group) fn eg
             let zt = sys_clock_gettime(0, ts) in
             let now_sec = zt == 0 ? buf_u64(ts, 0) : 0 in
             let gen_pos = jlen > 0 ? eg_json_val_pos(jbuf, jlen, lbase + 1344, 13, cfg, sc) : (0 - 1) in
-            let stamp_sec = (gen_pos >= 0 && gen_pos + 20 < jlen && eg_ub(jbuf, gen_pos) == 34) ? eg_parse_iso_utc(jbuf + gen_pos + 1, jlen - gen_pos - 1) : (0 - 1) in
+            let stamp_sec = (gen_pos >= 0 && gen_pos + 20 < jlen && buf_byte(jbuf, gen_pos) == 34) ? eg_parse_iso_utc(jbuf + gen_pos + 1, jlen - gen_pos - 1) : (0 - 1) in
             let deleted = jlen > 0 ? eg_json_int(jbuf, jlen, lbase + 1408, 7, 0, cfg, sc) : 0 in
             let del_bytes = jlen > 0 ? eg_json_int(jbuf, jlen, lbase + 1472, 13, 0, cfg, sc) : 0 in
             let age_ok = (stamp_sec >= 0 && now_sec >= stamp_sec && now_sec - stamp_sec <= max_age_sec) ? 1 : 0 in
@@ -1674,12 +1674,12 @@ effect(mmap) fn eg_put_on_k_b4(p:int) -> int =
 
 /// gs_entrypoint_guard: eg on u32 [effect(mmap)] (b, o) -> int.
 effect(mmap) fn eg_on_u32(b:int, o:int) -> int =
-  eg_ub(b, o) | (eg_ub(b, o + 1) << 8) | (eg_ub(b, o + 2) << 16) | (eg_ub(b, o + 3) << 24);
+  buf_byte(b, o) | (buf_byte(b, o + 1) << 8) | (buf_byte(b, o + 2) << 16) | (buf_byte(b, o + 3) << 24);
 
 /// gs_entrypoint_guard: eg on is hex step [effect(mmap)] (ok, i, p) -> int.
 effect(mmap) fn eg_on_is_hex_step(ok:int, i:int, p:int) -> int =
   ok == 0 ? 0 : (
-    let c = eg_ub(p, i) in
+    let c = buf_byte(p, i) in
     ((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70)) ? 1 : 0);
 
 /// gs_entrypoint_guard: eg on is hex64 [effect(mmap)] (p, len) -> int.
@@ -1694,7 +1694,7 @@ effect(mmap) fn eg_on_hex_eq_step(ok:int, i:int, cfg:int) -> int =
   ok == 0 ? 0 : (
     let a = buf_u64(cfg, 0) in
     let b = buf_u64(cfg, 8) in
-    eg_on_lower(eg_ub(a, i)) == eg_on_lower(eg_ub(b, i)) ? 1 : 0);
+    eg_on_lower(buf_byte(a, i)) == eg_on_lower(buf_byte(b, i)) ? 1 : 0);
 
 /// gs_entrypoint_guard: eg on hex eq64 [effect(mmap)] (a, b, sc) -> int.
 effect(mmap) fn eg_on_hex_eq64(a:int, b:int, sc:int) -> int =
@@ -1705,7 +1705,7 @@ effect(mmap) fn eg_on_hex_eq64(a:int, b:int, sc:int) -> int =
 effect(mmap) fn eg_on_copy_lower12_step(acc:int, i:int, cfg:int) -> int =
   let src = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
-  acc + (eg_sb(dst, i, eg_on_lower(eg_ub(src, i))) & 0);
+  acc + (eg_sb(dst, i, eg_on_lower(buf_byte(src, i))) & 0);
 
 /// gs_entrypoint_guard: eg on copy lower12 [effect(mmap)] (dst, src, sc) -> int.
 effect(mmap) fn eg_on_copy_lower12(dst:int, src:int, sc:int) -> int =
@@ -1717,7 +1717,7 @@ effect(mmap) fn eg_on_copy_lower12(dst:int, src:int, sc:int) -> int =
 effect(mmap) fn eg_on_parse_u64_strict_step(acc:int, i:int, cfg:int) -> int =
   acc < 0 ? acc : (
     let p = buf_u64(cfg, 0) in
-    let c = eg_ub(p, i) in
+    let c = buf_byte(p, i) in
     (c < 48 || c > 57) ? (0 - 1) : (acc > 922337203685477580 ? (0 - 1) : acc * 10 + (c - 48)));
 
 /// gs_entrypoint_guard: eg on parse u64 strict [effect(mmap)] (p, sc) -> int.
@@ -1740,7 +1740,7 @@ effect(mmap) fn eg_on_jstr_step(st:int, i:int, cfg:int) -> int =
       let dcap = buf_u64(cfg, 24) in
       let cur = pos + i in
       cur >= blen ? (0 - 1) : (
-        let c = eg_ub(buf, cur) in
+        let c = buf_byte(buf, cur) in
         c == 34 ? (let z = buf_set_byte(dst, i, 0) in (i << 1) | 1 + (z & 0)) : (
           (c == 92 || i + 1 >= dcap) ? (0 - 1) : (
             let z = eg_sb(dst, i, c) in
@@ -1749,7 +1749,7 @@ effect(mmap) fn eg_on_jstr_step(st:int, i:int, cfg:int) -> int =
 /// gs_entrypoint_guard: eg on json str [effect(mmap)] (buf, blen, key, klen, dst, dcap, cfg, sc) -> int.
 effect(mmap) fn eg_on_json_str(buf:int, blen:int, key:int, klen:int, dst:int, dcap:int, cfg:int, sc:int) -> int =
   let vp = eg_json_val_pos(buf, blen, key, klen, cfg, sc) in
-  (vp < 0 || vp >= blen || eg_ub(buf, vp) != 34) ? (0 - 1) : (
+  (vp < 0 || vp >= blen || buf_byte(buf, vp) != 34) ? (0 - 1) : (
     let z = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, blen) + buf_set_u64(sc, 16, dst) + buf_set_u64(sc, 24, dcap) in
     let r = iterate(eg_on_jstr_step, dcap, (vp + 1) << 1, sc + (z & 0)) in
     (r < 0 || (r & 1) == 0) ? (0 - 1) : (r >> 1));
@@ -1762,14 +1762,14 @@ effect(mmap) fn eg_on_tz_scan_step(st:int, i:int, cfg:int) -> int =
     let n = buf_u64(cfg, 8) in
     let idx = i + 20 in
     idx >= n ? 2 : (
-      let c = eg_ub(p, idx) in
+      let c = buf_byte(p, idx) in
       (c == 90 || c == 43 || c == 45) ? 1 : (
         (c == 46 || (c >= 48 && c <= 57)) ? 0 : 2)));
 
 /// gs_entrypoint_guard: eg on has tz [effect(mmap)] (p, n, sc) -> int.
 effect(mmap) fn eg_on_has_tz(p:int, n:int, sc:int) -> int =
   n < 20 ? 0 : (
-    let c19 = eg_ub(p, 19) in
+    let c19 = buf_byte(p, 19) in
     (c19 == 90 || c19 == 43 || c19 == 45) ? 1 : (
       c19 != 46 ? 0 : (
         let z = buf_set_u64(sc, 0, p) + buf_set_u64(sc, 8, n) in
@@ -1782,7 +1782,7 @@ effect(mmap) fn eg_on_last_nws_step(pos:int, i:int, cfg:int) -> int =
     let buf = buf_u64(cfg, 0) in
     let n = buf_u64(cfg, 8) in
     let idx = n - 1 - i in
-    let c = eg_ub(buf, idx) in
+    let c = buf_byte(buf, idx) in
     (c == 32 || c == 9 || c == 10 || c == 13) ? pos : idx);
 
 // Load secure root-owned mode-0600 regular JSON object file.
@@ -1805,7 +1805,7 @@ effect(mmap, fs_ro, openat, read, close, lstat) fn eg_on_load_secure_json(path:i
             let first = eg_gp_skip_ws(buf, nr, 0, sc) in
             let zl = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, nr) in
             let last = iterate(eg_on_last_nws_step, nr, 0 - 1, sc + (zl & 0)) in
-            (first >= nr || last < first || eg_ub(buf, first) != 123 || eg_ub(buf, last) != 125) ? (5 + ((z0 + cl) & 0)) : (
+            (first >= nr || last < first || buf_byte(buf, first) != 123 || buf_byte(buf, last) != 125) ? (5 + ((z0 + cl) & 0)) : (
               let zw = buf_set_u64(len_slot, 0, nr) in
               0 + ((z0 + cl + zw) & 0)))))));
 
@@ -1816,9 +1816,9 @@ effect(mmap, fs_ro, openat, read, close) fn eg_on_read_hostname(p:int, dst:int, 
     let nr = sys_read(fd, dst, dcap - 1) in
     let cl = sys_close(fd) in
     nr <= 0 ? (0 + (cl & 0)) : (
-      let c1 = eg_ub(dst, nr - 1) in
+      let c1 = buf_byte(dst, nr - 1) in
       let n1 = (c1 == 10 || c1 == 13) ? nr - 1 : nr in
-      let c2 = n1 > 0 ? eg_ub(dst, n1 - 1) : 0 in
+      let c2 = n1 > 0 ? buf_byte(dst, n1 - 1) : 0 in
       let n2 = (n1 > 0 && (c2 == 10 || c2 == 13)) ? n1 - 1 : n1 in
       let z = buf_set_byte(dst, n2, 0) in
       n2 + ((cl + z) & 0)));
@@ -2128,13 +2128,13 @@ effect(mmap) fn eg_put_as_f_line(p:int) -> int =
 
 /// Track the index of the last slash byte while scanning a path buffer.
 effect(mmap) fn eg_as_slash_step(acc:int, i:int, p:int) -> int =
-  eg_ub(p, i) == 47 ? i : acc;
+  buf_byte(p, i) == 47 ? i : acc;
 
 /// Copy parent directory of path into dst (NUL-terminated); returns parent length or -1 on error.
 effect(mmap) fn eg_as_copy_step(acc:int, i:int, cfg:int) -> int =
   let src = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
-  eg_sb(dst, i, eg_ub(src, i)) + acc;
+  eg_sb(dst, i, buf_byte(src, i)) + acc;
 
 /// Extract parent directory path from an absolute safe path into dst.
 effect(mmap) fn eg_as_parent_dir(src:int, dst:int, cap:int, cfg:int) -> int =
@@ -2155,7 +2155,7 @@ effect(mmap) fn eg_as_parent_dir(src:int, dst:int, cap:int, cfg:int) -> int =
 effect(mmap) fn eg_as_copy_raw_step(acc:int, i:int, cfg:int) -> int =
   let src = buf_u64(cfg, 0) in
   let dst = buf_u64(cfg, 8) in
-  eg_sb(dst, i, eg_ub(src, i)) + acc;
+  eg_sb(dst, i, buf_byte(src, i)) + acc;
 
 /// Copy an append-line payload into dst up to cap-1 bytes; returns byte length or -1 on overflow.
 effect(mmap) fn eg_as_copy_line(dst:int, src:int, cap:int, cfg:int) -> int =
@@ -2449,7 +2449,7 @@ effect(mmap) fn eg_gfw_match_step(ok:int, i:int, cfg:int) -> int =
     let buf = buf_u64(cfg, 0) in
     let pos = buf_u64(cfg, 8) in
     let ndl = buf_u64(cfg, 16) in
-    eg_ub(buf, pos + i) == eg_ub(ndl, i) ? 1 : 0);
+    buf_byte(buf, pos + i) == buf_byte(ndl, i) ? 1 : 0);
 
 /// Find first byte offset of needle in buf[0..blen), or -1 if absent.
 effect(mmap) fn eg_gfw_find_step(found:int, i:int, cfg:int) -> int =
@@ -2460,7 +2460,7 @@ effect(mmap) fn eg_gfw_find_step(found:int, i:int, cfg:int) -> int =
     let nlen = buf_u64(cfg, 24) in
     let mcfg = buf_u64(cfg, 32) in
     i + nlen > blen ? (0 - 1) : (
-      eg_ub(buf, i) != eg_ub(ndl, 0) ? (0 - 1) : (
+      buf_byte(buf, i) != buf_byte(ndl, 0) ? (0 - 1) : (
         let z = buf_set_u64(mcfg, 0, buf) + buf_set_u64(mcfg, 8, i) + buf_set_u64(mcfg, 16, ndl) in
         let ok = iterate(eg_gfw_match_step, nlen, 1, mcfg + (z & 0)) in
         ok == 1 ? i : (0 - 1))));
@@ -2470,7 +2470,7 @@ effect(mmap) fn eg_gfw_skip_ws_step(pos:int, i:int, cfg:int) -> int =
   let buf = buf_u64(cfg, 0) in
   let blen = buf_u64(cfg, 8) in
   pos >= blen ? pos : (
-    let c = eg_ub(buf, pos) in
+    let c = buf_byte(buf, pos) in
     (c == 32 || c == 9 || c == 58 || c == 13 || c == 10) ? pos + 1 : pos);
 
 /// Parse unsigned decimal integer prefix starting at pos (stops at non-digit, e.g. '.').
@@ -2483,7 +2483,7 @@ effect(mmap) fn eg_gfw_parse_u64_step(st:int, i:int, cfg:int) -> int =
     let start = buf_u64(cfg, 16) in
     let pos = start + i in
     pos >= blen ? (st | 1) : (
-      let c = eg_ub(buf, pos) in
+      let c = buf_byte(buf, pos) in
       (c < 48 || c > 57) ? (st | 1) : (
         val > 922337203685477580 ? (st | 1) : (((val * 10 + (c - 48)) << 1)))));
 
@@ -2498,7 +2498,7 @@ effect(mmap) fn eg_gfw_find_u64_key(buf:int, blen:int, ndl:int, def_val:int, sc:
     idx < 0 ? def_val : (
       let start = iterate(eg_gfw_skip_ws_step, 32, idx + nlen, sc) in
       start >= blen ? def_val : (
-        let c0 = eg_ub(buf, start) in
+        let c0 = buf_byte(buf, start) in
         (c0 < 48 || c0 > 57) ? def_val : (
           let z2 = buf_set_u64(sc, 16, start) in
           let r = iterate(eg_gfw_parse_u64_step, 20, 0, sc + (z2 & 0)) in
@@ -2511,9 +2511,9 @@ effect(mmap, fs_ro, openat, read, close) fn eg_gfw_read_frozen(path:int, tmp:int
     let z = buf_set_u64(rctx, 0, tmp) + buf_set_u64(rctx, 8, n) in
     let s = iterate(eg_gfw_skip_ws_step, 32, 0, rctx + (z & 0)) in
     s >= n ? (0 - 1) : (
-      let c = eg_ub(tmp, s) in
+      let c = buf_byte(tmp, s) in
       let next_ok = (s + 1 >= n) ? 1 : (
-        let c2 = eg_ub(tmp, s + 1) in
+        let c2 = buf_byte(tmp, s + 1) in
         (c2 == 10 || c2 == 13 || c2 == 32 || c2 == 9) ? 1 : 0) in
       next_ok == 0 ? (0 - 1) : (c == 49 ? 1 : (c == 48 ? 0 : (0 - 1)))));
 
@@ -2733,12 +2733,12 @@ effect(mmap) fn eg_sog_tmp_step(found:int, i:int, cfg:int) -> int =
     let nm = buf_u64(cfg, 0) in
     let nlen = buf_u64(cfg, 8) in
     (i < 1 || i + 4 > nlen) ? 0 : (
-      (eg_ub(nm, i) == 46 && eg_ub(nm, i + 1) == 116 && eg_ub(nm, i + 2) == 109 && eg_ub(nm, i + 3) == 112 &&
-        (i + 4 == nlen || eg_ub(nm, i + 4) == 46)) ? 1 : 0));
+      (buf_byte(nm, i) == 46 && buf_byte(nm, i + 1) == 116 && buf_byte(nm, i + 2) == 109 && buf_byte(nm, i + 3) == 112 &&
+        (i + 4 == nlen || buf_byte(nm, i + 4) == 46)) ? 1 : 0));
 
 /// Return 1 if entry name matches temporary orphan pattern ^\..*\.tmp(?:\.|$).
 effect(mmap) fn eg_sog_is_tmp(nm:int, nlen:int, sc:int) -> int =
-  (nlen < 5 || eg_ub(nm, 0) != 46) ? 0 : (
+  (nlen < 5 || buf_byte(nm, 0) != 46) ? 0 : (
     let z = buf_set_u64(sc, 0, nm) + buf_set_u64(sc, 8, nlen) in
     iterate(eg_sog_tmp_step, nlen, 0, sc + (z & 0)));
 
@@ -2762,7 +2762,7 @@ effect(mmap, fs_ro, lstat) fn eg_sog_pid_step(hit:int, i:int, pcfg:int) -> int =
     let val = buf_u64(pcfg, 56) in
     let dlen = buf_u64(pcfg, 64) in
     let is_end = i >= nlen ? 1 : 0 in
-    let c = is_end == 1 ? 0 : eg_ub(nm, i) in
+    let c = is_end == 1 ? 0 : buf_byte(nm, i) in
     let is_dig = (is_end == 0 && c >= 48 && c <= 57) ? 1 : 0 in
     is_dig == 1 ? (
       let nval = in_num == 1 ? (dlen < 12 ? val * 10 + (c - 48) : val) : (c - 48) in
@@ -2820,7 +2820,7 @@ effect(mmap, fs_ro, write, lstat) fn eg_sog_ent_step(acc:int, i:int, ctx:int) ->
   let nb = buf_u64(st2, 8) in
   pos + 20 > nb ? acc : (
     let dbuf = ctx + 365000 in
-    let reclen = eg_ub(dbuf, pos + 16) + (eg_ub(dbuf, pos + 17) << 8) in
+    let reclen = buf_byte(dbuf, pos + 16) + (buf_byte(dbuf, pos + 17) << 8) in
     (reclen < 20 || pos + reclen > nb) ? (let z = buf_set_u64(st2, 0, nb) in acc + (z & 0)) : (
       let zp = buf_set_u64(st2, 0, pos + reclen) in
       let nm = dbuf + pos + 19 in
@@ -3053,11 +3053,11 @@ effect(mmap) fn eg_da_has_dotdot_step(acc:int, i:int, sc:int) -> int =
     let s = buf_u64(sc, 0) in
     let n = buf_u64(sc, 8) in
     i + 1 >= n ? 0 : (
-      let b0 = eg_ub(s, i) in
-      let b1 = eg_ub(s, i + 1) in
+      let b0 = buf_byte(s, i) in
+      let b1 = buf_byte(s, i + 1) in
       (b0 == 46 && b1 == 46) ? (
-        let prev_ok = (i == 0 || eg_ub(s, i - 1) == 47) ? 1 : 0 in
-        let next_ok = (i + 2 >= n || eg_ub(s, i + 2) == 47) ? 1 : 0 in
+        let prev_ok = (i == 0 || buf_byte(s, i - 1) == 47) ? 1 : 0 in
+        let next_ok = (i + 2 >= n || buf_byte(s, i + 2) == 47) ? 1 : 0 in
         (prev_ok == 1 && next_ok == 1) ? 1 : 0
       ) : 0));
 
@@ -3076,7 +3076,7 @@ effect(mmap) fn eg_da_parse_x100_step(st:int, i:int, cfg:int) -> int =
   let acc = buf_u64(cfg, 24) in
   let fcnt = buf_u64(cfg, 32) in
   (mode == 9 || i >= n) ? st : (
-    let c = eg_ub(s, i) in
+    let c = buf_byte(s, i) in
     mode == 0 ? (
       (c >= 48 && c <= 57) ? (
         let z = buf_set_u64(cfg, 16, 1) + buf_set_u64(cfg, 24, c - 48) in
@@ -3561,8 +3561,8 @@ effect(mmap) fn eg_gm_cstr_cmp_step(acc:int, i:int, cfg:int) -> int =
   acc != 0 ? acc : (
     let a = buf_u64(cfg, 0) in
     let b = buf_u64(cfg, 8) in
-    let ca = eg_ub(a, i) in
-    let cb = eg_ub(b, i) in
+    let ca = buf_byte(a, i) in
+    let cb = buf_byte(b, i) in
     ca < cb ? 2 : (ca > cb ? 1 : (ca == 0 ? 3 : 0)));
 
 /// gs_entrypoint_guard: eg gm cstr cmp [effect(mmap)] (a, b, st, cfg) -> int.
@@ -3593,7 +3593,7 @@ effect(mmap) fn eg_gm_copy_val_step(st:int, i:int, cfg:int) -> int =
     let dst = buf_u64(cfg, 8) in
     let lim = buf_u64(cfg, 16) in
     i >= lim ? (let z = buf_set_u64(st, 0, 1) + buf_set_byte(dst, i, 0) + buf_set_u64(st, 8, i) in st + (z & 0)) : (
-      let c = eg_ub(src, i) in
+      let c = buf_byte(src, i) in
       (c == 34 || c == 0 || c == 10) ? (let z = buf_set_u64(st, 0, 1) + buf_set_byte(dst, i, 0) + buf_set_u64(st, 8, i) in st + (z & 0)) : (
         let z = eg_sb(dst, i, c) in st + (z & 0))));
 

@@ -10,7 +10,7 @@ effect(mmap) fn ta_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 /// Copies one byte during TSV append guard buffer copy iteration.
 effect(mmap) fn ta_copy_step(i:int, _k:int, st:int) -> int =
-  let _w = ta_sb(buf_u64(st, 200), buf_u64(st, 208) + i, ta_ub(buf_u64(st, 216), buf_u64(st, 224) + i)) in
+  let _w = ta_sb(buf_u64(st, 200), buf_u64(st, 208) + i, buf_byte(buf_u64(st, 216), buf_u64(st, 224) + i)) in
   (i + 1) + (_w & 0);
 
 /// Copies n bytes from source buffer sbuf to destination buffer dst.
@@ -24,7 +24,7 @@ effect(mmap) fn ta_copy(st:int, dst:int, doff:int, sbuf:int, soff:int, n:int) ->
 /// Compares one byte pair during TSV key equality check.
 effect(mmap) fn ta_eq_step(acc:int, i:int, st:int) -> int =
   acc == 0 ? 0 : (
-    ta_ub(buf_u64(st, 104), buf_u64(st, 112) + i) == ta_ub(buf_u64(st, 128), buf_u64(st, 120) + i) ? 1 : 0
+    buf_byte(buf_u64(st, 104), buf_u64(st, 112) + i) == buf_byte(buf_u64(st, 128), buf_u64(st, 120) + i) ? 1 : 0
   );
 
 /// Checks whether two TSV key slices are equal in length and content.
@@ -50,36 +50,36 @@ effect(mmap) fn ta_dup_step(acc:int, i:int, st:int) -> int =
 /// Validates required key fields and duplicate constraints for a TSV row.
 effect(mmap) fn ta_check_req(st:int, buf:int, ko:int, kl:int) -> int =
   let m0 = buf_u64(st, 56) in
-  let m1 = (kl == 26 && buf_u64(buf, ko + 0) == 7309464436156163442 && buf_u64(buf, ko + 8) == 8027225904834175342 && buf_u64(buf, ko + 16) == 7022632638929136748 && ta_ub(buf, ko + 24) == 114 && ta_ub(buf, ko + 25) == 100) ? (m0 | 1) : m0 in
-  let m2 = (kl == 22 && buf_u64(buf, ko + 0) == 8387231022469637490 && buf_u64(buf, ko + 8) == 8391735962092794925 && ta_ub(buf, ko + 16) == 45 && ta_ub(buf, ko + 17) == 103 && ta_ub(buf, ko + 18) == 117 && ta_ub(buf, ko + 19) == 97 && ta_ub(buf, ko + 20) == 114 && ta_ub(buf, ko + 21) == 100) ? (m1 | 2) : m1 in
-  let m3 = (kl == 17 && buf_u64(buf, ko + 0) == 7310584035480402291 && buf_u64(buf, ko + 8) == 8386097425963904045 && ta_ub(buf, ko + 16) == 101) ? (m2 | 4) : m2 in
-  let m4 = (kl == 23 && buf_u64(buf, ko + 0) == 7021161771409760611 && buf_u64(buf, ko + 8) == 8245933057956997236 && ta_ub(buf, ko + 16) == 116 && ta_ub(buf, ko + 17) == 45 && ta_ub(buf, ko + 18) == 115 && ta_ub(buf, ko + 19) == 119 && ta_ub(buf, ko + 20) == 101 && ta_ub(buf, ko + 21) == 101 && ta_ub(buf, ko + 22) == 112) ? (m3 | 8) : m3 in
+  let m1 = (kl == 26 && buf_u64(buf, ko + 0) == 7309464436156163442 && buf_u64(buf, ko + 8) == 8027225904834175342 && buf_u64(buf, ko + 16) == 7022632638929136748 && buf_byte(buf, ko + 24) == 114 && buf_byte(buf, ko + 25) == 100) ? (m0 | 1) : m0 in
+  let m2 = (kl == 22 && buf_u64(buf, ko + 0) == 8387231022469637490 && buf_u64(buf, ko + 8) == 8391735962092794925 && buf_byte(buf, ko + 16) == 45 && buf_byte(buf, ko + 17) == 103 && buf_byte(buf, ko + 18) == 117 && buf_byte(buf, ko + 19) == 97 && buf_byte(buf, ko + 20) == 114 && buf_byte(buf, ko + 21) == 100) ? (m1 | 2) : m1 in
+  let m3 = (kl == 17 && buf_u64(buf, ko + 0) == 7310584035480402291 && buf_u64(buf, ko + 8) == 8386097425963904045 && buf_byte(buf, ko + 16) == 101) ? (m2 | 4) : m2 in
+  let m4 = (kl == 23 && buf_u64(buf, ko + 0) == 7021161771409760611 && buf_u64(buf, ko + 8) == 8245933057956997236 && buf_byte(buf, ko + 16) == 116 && buf_byte(buf, ko + 17) == 45 && buf_byte(buf, ko + 18) == 115 && buf_byte(buf, ko + 19) == 119 && buf_byte(buf, ko + 20) == 101 && buf_byte(buf, ko + 21) == 101 && buf_byte(buf, ko + 22) == 112) ? (m3 | 8) : m3 in
   let m5 = (kl == 16 && buf_u64(buf, ko + 0) == 8371474187417905251 && buf_u64(buf, ko + 8) == 7237954708007908979) ? (m4 | 16) : m4 in
-  let m6 = (kl == 30 && buf_u64(buf, ko + 0) == 8243397565957170532 && buf_u64(buf, ko + 8) == 8315665210793733473 && buf_u64(buf, ko + 16) == 7310236533919934253 && ta_ub(buf, ko + 24) == 108 && ta_ub(buf, ko + 25) == 102 && ta_ub(buf, ko + 26) == 116 && ta_ub(buf, ko + 27) == 101 && ta_ub(buf, ko + 28) == 115 && ta_ub(buf, ko + 29) == 116) ? (m5 | 32) : m5 in
-  let m7 = (kl == 28 && buf_u64(buf, ko + 0) == 8030041732633748836 && buf_u64(buf, ko + 8) == 8459780398714285167 && buf_u64(buf, ko + 16) == 7380385434710602337 && ta_ub(buf, ko + 24) == 116 && ta_ub(buf, ko + 25) == 101 && ta_ub(buf, ko + 26) == 115 && ta_ub(buf, ko + 27) == 116) ? (m6 | 64) : m6 in
-  let m8 = (kl == 34 && buf_u64(buf, ko + 0) == 7311146958418240868 && buf_u64(buf, ko + 8) == 7305798977971385133 && buf_u64(buf, ko + 16) == 8386097426047905139 && buf_u64(buf, ko + 24) == 7310580710873705829 && ta_ub(buf, ko + 32) == 115 && ta_ub(buf, ko + 33) == 116) ? (m7 | 128) : m7 in
-  let m9 = (kl == 35 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 8029405082085258085 && buf_u64(buf, ko + 16) == 7598805550878845300 && buf_u64(buf, ko + 24) == 8387510539003981423 && ta_ub(buf, ko + 32) == 101 && ta_ub(buf, ko + 33) == 115 && ta_ub(buf, ko + 34) == 116) ? (m8 | 256) : m8 in
+  let m6 = (kl == 30 && buf_u64(buf, ko + 0) == 8243397565957170532 && buf_u64(buf, ko + 8) == 8315665210793733473 && buf_u64(buf, ko + 16) == 7310236533919934253 && buf_byte(buf, ko + 24) == 108 && buf_byte(buf, ko + 25) == 102 && buf_byte(buf, ko + 26) == 116 && buf_byte(buf, ko + 27) == 101 && buf_byte(buf, ko + 28) == 115 && buf_byte(buf, ko + 29) == 116) ? (m5 | 32) : m5 in
+  let m7 = (kl == 28 && buf_u64(buf, ko + 0) == 8030041732633748836 && buf_u64(buf, ko + 8) == 8459780398714285167 && buf_u64(buf, ko + 16) == 7380385434710602337 && buf_byte(buf, ko + 24) == 116 && buf_byte(buf, ko + 25) == 101 && buf_byte(buf, ko + 26) == 115 && buf_byte(buf, ko + 27) == 116) ? (m6 | 64) : m6 in
+  let m8 = (kl == 34 && buf_u64(buf, ko + 0) == 7311146958418240868 && buf_u64(buf, ko + 8) == 7305798977971385133 && buf_u64(buf, ko + 16) == 8386097426047905139 && buf_u64(buf, ko + 24) == 7310580710873705829 && buf_byte(buf, ko + 32) == 115 && buf_byte(buf, ko + 33) == 116) ? (m7 | 128) : m7 in
+  let m9 = (kl == 35 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 8029405082085258085 && buf_u64(buf, ko + 16) == 7598805550878845300 && buf_u64(buf, ko + 24) == 8387510539003981423 && buf_byte(buf, ko + 32) == 101 && buf_byte(buf, ko + 33) == 115 && buf_byte(buf, ko + 34) == 116) ? (m8 | 256) : m8 in
   let m10 = (kl == 32 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 7957628963024040805 && buf_u64(buf, ko + 16) == 3271146527085388645 && buf_u64(buf, ko + 24) == 8391162081330357619) ? (m9 | 512) : m9 in
-  let m11 = (kl == 27 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 7020317290577556325 && buf_u64(buf, ko + 16) == 8387510539003980905 && ta_ub(buf, ko + 24) == 101 && ta_ub(buf, ko + 25) == 115 && ta_ub(buf, ko + 26) == 116) ? (m10 | 1024) : m10 in
-  let m12 = (kl == 25 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 7022287615414530917 && buf_u64(buf, ko + 16) == 8315180270263563053 && ta_ub(buf, ko + 24) == 116) ? (m11 | 2048) : m11 in
+  let m11 = (kl == 27 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 7020317290577556325 && buf_u64(buf, ko + 16) == 8387510539003980905 && buf_byte(buf, ko + 24) == 101 && buf_byte(buf, ko + 25) == 115 && buf_byte(buf, ko + 26) == 116) ? (m10 | 1024) : m10 in
+  let m12 = (kl == 25 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 7022287615414530917 && buf_u64(buf, ko + 16) == 8315180270263563053 && buf_byte(buf, ko + 24) == 116) ? (m11 | 2048) : m11 in
   let m13 = (kl == 40 && buf_u64(buf, ko + 0) == 7019819289019706483 && buf_u64(buf, ko + 8) == 8746403228958156589 && buf_u64(buf, ko + 16) == 8443520825146305837 && buf_u64(buf, ko + 24) == 3273379592508044144 && buf_u64(buf, ko + 32) == 8391162081330357619) ? (m12 | 4096) : m12 in
-  let m14 = (kl == 30 && buf_u64(buf, ko + 0) == 7310584035480402291 && buf_u64(buf, ko + 8) == 3275354340909347629 && buf_u64(buf, ko + 16) == 7809573142605165175 && ta_ub(buf, ko + 24) == 108 && ta_ub(buf, ko + 25) == 45 && ta_ub(buf, ko + 26) == 103 && ta_ub(buf, ko + 27) == 97 && ta_ub(buf, ko + 28) == 116 && ta_ub(buf, ko + 29) == 101) ? (m13 | 8192) : m13 in
-  let m15 = (kl == 31 && buf_u64(buf, ko + 0) == 8319324342318887783 && buf_u64(buf, ko + 8) == 7236833184827125110 && buf_u64(buf, ko + 16) == 8299400130737825581 && ta_ub(buf, ko + 24) == 101 && ta_ub(buf, ko + 25) == 108 && ta_ub(buf, ko + 26) == 102 && ta_ub(buf, ko + 27) == 116 && ta_ub(buf, ko + 28) == 101 && ta_ub(buf, ko + 29) == 115 && ta_ub(buf, ko + 30) == 116) ? (m14 | 16384) : m14 in
-  let m16 = (kl == 34 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 7020317290577556325 && buf_u64(buf, ko + 16) == 8029185179638393961 && buf_u64(buf, ko + 24) == 7310580710873705838 && ta_ub(buf, ko + 32) == 115 && ta_ub(buf, ko + 33) == 116) ? (m15 | 32768) : m15 in
-  let m17 = (kl == 44 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 7810136075227657061 && buf_u64(buf, ko + 16) == 8171062638486119785 && buf_u64(buf, ko + 24) == 7305230216961680757 && buf_u64(buf, ko + 32) == 7380385434711256941 && ta_ub(buf, ko + 40) == 116 && ta_ub(buf, ko + 41) == 101 && ta_ub(buf, ko + 42) == 115 && ta_ub(buf, ko + 43) == 116) ? (m16 | 65536) : m16 in
-  let m18 = (kl == 28 && buf_u64(buf, ko + 0) == 7019819289019706483 && buf_u64(buf, ko + 8) == 8246140844351253805 && buf_u64(buf, ko + 16) == 7380385434710663791 && ta_ub(buf, ko + 24) == 116 && ta_ub(buf, ko + 25) == 101 && ta_ub(buf, ko + 26) == 115 && ta_ub(buf, ko + 27) == 116) ? (m17 | 131072) : m17 in
-  let m19 = (kl == 30 && buf_u64(buf, ko + 0) == 7867057885643109746 && buf_u64(buf, ko + 8) == 7378429390640149349 && buf_u64(buf, ko + 16) == 7310236598143510892 && ta_ub(buf, ko + 24) == 108 && ta_ub(buf, ko + 25) == 102 && ta_ub(buf, ko + 26) == 116 && ta_ub(buf, ko + 27) == 101 && ta_ub(buf, ko + 28) == 115 && ta_ub(buf, ko + 29) == 116) ? (m18 | 262144) : m18 in
-  let m20 = (kl == 30 && buf_u64(buf, ko + 0) == 7867057885643175282 && buf_u64(buf, ko + 8) == 7378429390640149349 && buf_u64(buf, ko + 16) == 7310236598143510892 && ta_ub(buf, ko + 24) == 108 && ta_ub(buf, ko + 25) == 102 && ta_ub(buf, ko + 26) == 116 && ta_ub(buf, ko + 27) == 101 && ta_ub(buf, ko + 28) == 115 && ta_ub(buf, ko + 29) == 116) ? (m19 | 524288) : m19 in
+  let m14 = (kl == 30 && buf_u64(buf, ko + 0) == 7310584035480402291 && buf_u64(buf, ko + 8) == 3275354340909347629 && buf_u64(buf, ko + 16) == 7809573142605165175 && buf_byte(buf, ko + 24) == 108 && buf_byte(buf, ko + 25) == 45 && buf_byte(buf, ko + 26) == 103 && buf_byte(buf, ko + 27) == 97 && buf_byte(buf, ko + 28) == 116 && buf_byte(buf, ko + 29) == 101) ? (m13 | 8192) : m13 in
+  let m15 = (kl == 31 && buf_u64(buf, ko + 0) == 8319324342318887783 && buf_u64(buf, ko + 8) == 7236833184827125110 && buf_u64(buf, ko + 16) == 8299400130737825581 && buf_byte(buf, ko + 24) == 101 && buf_byte(buf, ko + 25) == 108 && buf_byte(buf, ko + 26) == 102 && buf_byte(buf, ko + 27) == 116 && buf_byte(buf, ko + 28) == 101 && buf_byte(buf, ko + 29) == 115 && buf_byte(buf, ko + 30) == 116) ? (m14 | 16384) : m14 in
+  let m16 = (kl == 34 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 7020317290577556325 && buf_u64(buf, ko + 16) == 8029185179638393961 && buf_u64(buf, ko + 24) == 7310580710873705838 && buf_byte(buf, ko + 32) == 115 && buf_byte(buf, ko + 33) == 116) ? (m15 | 32768) : m15 in
+  let m17 = (kl == 44 && buf_u64(buf, ko + 0) == 8389206844948833652 && buf_u64(buf, ko + 8) == 7810136075227657061 && buf_u64(buf, ko + 16) == 8171062638486119785 && buf_u64(buf, ko + 24) == 7305230216961680757 && buf_u64(buf, ko + 32) == 7380385434711256941 && buf_byte(buf, ko + 40) == 116 && buf_byte(buf, ko + 41) == 101 && buf_byte(buf, ko + 42) == 115 && buf_byte(buf, ko + 43) == 116) ? (m16 | 65536) : m16 in
+  let m18 = (kl == 28 && buf_u64(buf, ko + 0) == 7019819289019706483 && buf_u64(buf, ko + 8) == 8246140844351253805 && buf_u64(buf, ko + 16) == 7380385434710663791 && buf_byte(buf, ko + 24) == 116 && buf_byte(buf, ko + 25) == 101 && buf_byte(buf, ko + 26) == 115 && buf_byte(buf, ko + 27) == 116) ? (m17 | 131072) : m17 in
+  let m19 = (kl == 30 && buf_u64(buf, ko + 0) == 7867057885643109746 && buf_u64(buf, ko + 8) == 7378429390640149349 && buf_u64(buf, ko + 16) == 7310236598143510892 && buf_byte(buf, ko + 24) == 108 && buf_byte(buf, ko + 25) == 102 && buf_byte(buf, ko + 26) == 116 && buf_byte(buf, ko + 27) == 101 && buf_byte(buf, ko + 28) == 115 && buf_byte(buf, ko + 29) == 116) ? (m18 | 262144) : m18 in
+  let m20 = (kl == 30 && buf_u64(buf, ko + 0) == 7867057885643175282 && buf_u64(buf, ko + 8) == 7378429390640149349 && buf_u64(buf, ko + 16) == 7310236598143510892 && buf_byte(buf, ko + 24) == 108 && buf_byte(buf, ko + 25) == 102 && buf_byte(buf, ko + 26) == 116 && buf_byte(buf, ko + 27) == 101 && buf_byte(buf, ko + 28) == 115 && buf_byte(buf, ko + 29) == 116) ? (m19 | 524288) : m19 in
   buf_set_u64(st, 56, m20);
 
 /// Advances scan position until a newline byte is found.
 effect(mmap) fn ta_find_nl_step(pos:int, _i:int, st:int) -> int =
-  pos >= buf_u64(st, 184) ? pos : (ta_ub(buf_u64(st, 192), pos) == 10 ? pos : (pos + 1));
+  pos >= buf_u64(st, 184) ? pos : (buf_byte(buf_u64(st, 192), pos) == 10 ? pos : (pos + 1));
 
 /// Advances scan position across one TSV line boundary.
 effect(mmap) fn ta_scan_line_step(pos:int, _i:int, st:int) -> int =
   pos >= buf_u64(st, 176) ? pos : (
-    ta_ub(buf_u64(st, 192), pos) == 9 ? (
+    buf_byte(buf_u64(st, 192), pos) == 9 ? (
       let _w1 = buf_set_u64(st, 160, buf_u64(st, 160) + 1) in
       let _w2 = buf_u64(st, 168) < 0 ? buf_set_u64(st, 168, pos) : 0 in
       (pos + 1) + ((_w1 + _w2) & 0)
@@ -98,7 +98,7 @@ effect(mmap) fn ta_base_step(acc:int, _i:int, st:int) -> int =
       let le = iterate(ta_find_nl_step, n - ls, ls + ((_s1 + _s2) & 0), st) in
       let _np = buf_set_u64(st, 64, le < n ? (le + 1) : n) in
       let llen = le - ls in
-      (llen == 0 || ta_ub(buf, ls) == 35) ? (acc + (_np & 0)) : (
+      (llen == 0 || buf_byte(buf, ls) == 35) ? (acc + (_np & 0)) : (
         let _t0 = buf_set_u64(st, 160, 0) in
         let _f0 = buf_set_u64(st, 168, 0 - 1) in
         let _e0 = buf_set_u64(st, 176, le) in
@@ -138,7 +138,7 @@ effect(mmap) fn ta_add_step(acc:int, _i:int, st:int) -> int =
       let le = iterate(ta_find_nl_step, n - ls, ls + ((_s1 + _s2) & 0), st) in
       let _np = buf_set_u64(st, 64, le < n ? (le + 1) : n) in
       let llen = le - ls in
-      (llen == 0 || ta_ub(abuf, ls) == 35) ? (acc + (_np & 0)) : (
+      (llen == 0 || buf_byte(abuf, ls) == 35) ? (acc + (_np & 0)) : (
         let _t0 = buf_set_u64(st, 160, 0) in
         let _f0 = buf_set_u64(st, 168, 0 - 1) in
         let _e0 = buf_set_u64(st, 176, le) in
@@ -154,7 +154,7 @@ effect(mmap) fn ta_add_step(acc:int, _i:int, st:int) -> int =
               let baseb = buf_u64(st, 0) in
               let outlen = buf_u64(st, 256) in
               let _cp = ta_copy(st, baseb, outlen, abuf, ls, llen) in
-              let _nlb = ta_sb(baseb, outlen + llen, 10) in
+              let _nlb = buf_set_byte(baseb, outlen + llen, 10) in
               let keys = buf_u64(st, 16) in
               let _ko = buf_set_u64(keys, rows * 16, outlen) in
               let _kl = buf_set_u64(keys, rows * 16 + 8, kl) in
@@ -211,29 +211,29 @@ effect(write, mmap) fn ta_write_dec(fd:int, tmp:int, v:int) -> int =
 
 /// Checks whether argument pointer p matches the selftest flag.
 effect(mmap) fn ta_is_selftest(p:int) -> int =
-  ta_ub(p, 0) == 45 && ta_ub(p, 1) == 45 && ta_ub(p, 2) == 115 &&
-  ta_ub(p, 3) == 101 && ta_ub(p, 4) == 108 && ta_ub(p, 5) == 102 &&
-  ta_ub(p, 6) == 116 && ta_ub(p, 7) == 101 && ta_ub(p, 8) == 115 &&
-  ta_ub(p, 9) == 116 && ta_ub(p, 10) == 0 ? 1 : 0;
+  buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 &&
+  buf_byte(p, 3) == 101 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 102 &&
+  buf_byte(p, 6) == 116 && buf_byte(p, 7) == 101 && buf_byte(p, 8) == 115 &&
+  buf_byte(p, 9) == 116 && buf_byte(p, 10) == 0 ? 1 : 0;
 
 /// Runs built-in self-tests for TSV append-only duplicate guards.
 effect(mmap, write, exit_group) fn ta_selftest(st:int, baseb:int, abuf:int, keys:int) -> int =
-  let _0 = ta_sb(abuf, 0, 97) in
-  let _1 = ta_sb(abuf, 1, 9) in
-  let _2 = ta_sb(abuf, 2, 49) in
-  let _3 = ta_sb(abuf, 3, 9) in
-  let _4 = ta_sb(abuf, 4, 50) in
-  let _5 = ta_sb(abuf, 5, 9) in
-  let _6 = ta_sb(abuf, 6, 51) in
-  let _7 = ta_sb(abuf, 7, 9) in
-  let _8 = ta_sb(abuf, 8, 52) in
-  let _9 = ta_sb(abuf, 9, 9) in
-  let _10 = ta_sb(abuf, 10, 53) in
-  let _11 = ta_sb(abuf, 11, 9) in
-  let _12 = ta_sb(abuf, 12, 54) in
-  let _13 = ta_sb(abuf, 13, 9) in
-  let _14 = ta_sb(abuf, 14, 55) in
-  let _15 = ta_sb(abuf, 15, 10) in
+  let _0 = buf_set_byte(abuf, 0, 97) in
+  let _1 = buf_set_byte(abuf, 1, 9) in
+  let _2 = buf_set_byte(abuf, 2, 49) in
+  let _3 = buf_set_byte(abuf, 3, 9) in
+  let _4 = buf_set_byte(abuf, 4, 50) in
+  let _5 = buf_set_byte(abuf, 5, 9) in
+  let _6 = buf_set_byte(abuf, 6, 51) in
+  let _7 = buf_set_byte(abuf, 7, 9) in
+  let _8 = buf_set_byte(abuf, 8, 52) in
+  let _9 = buf_set_byte(abuf, 9, 9) in
+  let _10 = buf_set_byte(abuf, 10, 53) in
+  let _11 = buf_set_byte(abuf, 11, 9) in
+  let _12 = buf_set_byte(abuf, 12, 54) in
+  let _13 = buf_set_byte(abuf, 13, 9) in
+  let _14 = buf_set_byte(abuf, 14, 55) in
+  let _15 = buf_set_byte(abuf, 15, 10) in
   let _s0 = buf_set_u64(st, 0, baseb) in
   let _s1 = buf_set_u64(st, 8, 0) in
   let _s2 = buf_set_u64(st, 16, keys) in
@@ -251,10 +251,10 @@ effect(mmap, write, exit_group) fn ta_selftest(st:int, baseb:int, abuf:int, keys
   let _r2 = buf_set_u64(st, 80, 0) in
   let add2 = iterate(ta_add_step, 4, 0 + ((_r1 + _r2 + c1) & 0), st) in
   let c2 = (add2 == 0 && buf_u64(st, 24) == 1 && buf_u64(st, 32) == 0) ? 1 : 0 in
-  let _m0 = ta_sb(abuf, 16, 120) in
-  let _m1 = ta_sb(abuf, 17, 9) in
-  let _m2 = ta_sb(abuf, 18, 121) in
-  let _m3 = ta_sb(abuf, 19, 10) in
+  let _m0 = buf_set_byte(abuf, 16, 120) in
+  let _m1 = buf_set_byte(abuf, 17, 9) in
+  let _m2 = buf_set_byte(abuf, 18, 121) in
+  let _m3 = buf_set_byte(abuf, 19, 10) in
   let _r3 = buf_set_u64(st, 64, 16) in
   let _r4 = buf_set_u64(st, 80, 0) in
   let _r5 = buf_set_u64(st, 248, 20) in
@@ -295,7 +295,7 @@ effect(mmap, fs_ro, openat, read, write, close, exit_group) fn main() -> int =
         let _d2 = buf_set_u64(st, 80, 0) in
         let n2 = iterate(ta_read_loop, 200, 0 + ((_f2 + _b2 + _d2) & 0), st) in
         let _cl2 = sys_close(fd2) in
-        let n1n = (n1 > 0 && ta_ub(baseb, n1 - 1) != 10) ? (let _nl = ta_sb(baseb, n1, 10) in (n1 + 1) + (_nl & 0)) : n1 in
+        let n1n = (n1 > 0 && buf_byte(baseb, n1 - 1) != 10) ? (let _nl = buf_set_byte(baseb, n1, 10) in (n1 + 1) + (_nl & 0)) : n1 in
         let _s0 = buf_set_u64(st, 0, baseb) in
         let _s1 = buf_set_u64(st, 8, n1n) in
         let _s2 = buf_set_u64(st, 16, keys) in

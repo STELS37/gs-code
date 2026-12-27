@@ -28,10 +28,10 @@ fn wq_put_u32_le(buf:int, off:int, v:int) -> int =
 effect(mmap)
 /// Decode a 32-bit little-endian integer from `buf` at offset `off`.
 fn wq_get_u32_le(buf:int, off:int) -> int =
-  wq_get_u8(buf, off)
-  | (wq_get_u8(buf, off + 1) << 8)
-  | (wq_get_u8(buf, off + 2) << 16)
-  | (wq_get_u8(buf, off + 3) << 24);
+  buf_byte(buf, off)
+  | (buf_byte(buf, off + 1) << 8)
+  | (buf_byte(buf, off + 2) << 16)
+  | (buf_byte(buf, off + 3) << 24);
 
 effect(mmap)
 /// Encode a 64-bit little-endian integer `v` into `buf` at offset `off`.
@@ -59,7 +59,7 @@ fn wq_put_ev(ev:int, events:int, fd:int) -> int =
 effect(mmap)
 /// Zero byte `i` of buffer `dummy` in an `iterate` loop.
 fn wq_zero_step(base:int, i:int, dummy:int) -> int =
-  let a1 = wq_put_u8(dummy, i, 0) in base;
+  let a1 = buf_set_byte(dummy, i, 0) in base;
 
 effect(mmap)
 /// Zero `n` bytes starting at buffer `buf`.
@@ -86,7 +86,7 @@ fn wq_auth_mac(nonce:int, key:int) -> int =
 effect(mmap)
 /// Fold byte `i` of `buf` into the frame MAC accumulator `acc`.
 fn wq_mac_step(acc:int, i:int, buf:int) -> int =
-  wq_fnv_step(acc, wq_get_u8(buf, i));
+  wq_fnv_step(acc, buf_byte(buf, i));
 
 effect(mmap)
 /// Compute the FNV-1a MAC over `len` bytes of `buf` keyed by `key`.
@@ -98,7 +98,7 @@ effect(mmap)
 /// Advance the LCG keystream state `ks` and XOR byte `i` of `buf` in place.
 fn wq_xcrypt_step(ks:int, i:int, buf:int) -> int =
   let nks = (ks * 6364136223846793005) + 1442695040888963407 in
-  let b = wq_get_u8(buf, i) in
+  let b = buf_byte(buf, i) in
   let a1 = wq_put_u8(buf, i, b ^ ((nks >> 33) & 255)) in nks;
 
 effect(mmap)
@@ -175,7 +175,7 @@ fn wq_parse_ip_step(acc:int, i:int, st:int) -> int =
   let done = wq_get_u64_le(st, 32) in
   let sa = wq_get_u64_le(st, 40) in
   done != 0 ? acc : (
-    let ch = wq_get_u8(p, pos) in
+    let ch = buf_byte(p, pos) in
     ch == 0 ? (
       let a1 = wq_put_u8(sa, 4 + oct, cur) in
       let a2 = wq_put_u64_le(st, 32, 1) in acc
@@ -196,8 +196,8 @@ effect(mmap)
 /// Populate an IPv4 `sockaddr_in` struct at `sa` from C-string `ip_ptr` and `port`.
 fn wq_fill_sa(sa:int, ip_ptr:int, port:int, st:int) -> int =
   let a1 = wq_zero(sa, 16) in
-  let a2 = wq_put_u8(sa, 0, 2) in
-  let a3 = wq_put_u8(sa, 1, 0) in
+  let a2 = buf_set_byte(sa, 0, 2) in
+  let a3 = buf_set_byte(sa, 1, 0) in
   let a4 = wq_put_u16_be(sa, 2, port) in
   let a5 = wq_put_u64_le(st, 0, ip_ptr) in
   let a6 = wq_put_u64_le(st, 8, 0) in
@@ -211,10 +211,10 @@ effect(mmap)
 /// Populate an IPv4 `sockaddr_in` struct at `sa` for `127.0.0.1:port`.
 fn wq_fill_sa_loopback(sa:int, port:int) -> int =
   let a1 = wq_zero(sa, 16) in
-  let a2 = wq_put_u8(sa, 0, 2) in
+  let a2 = buf_set_byte(sa, 0, 2) in
   let a3 = wq_put_u16_be(sa, 2, port) in
-  let a4 = wq_put_u8(sa, 4, 127) in
-  let a5 = wq_put_u8(sa, 7, 1) in 0;
+  let a4 = buf_set_byte(sa, 4, 127) in
+  let a5 = buf_set_byte(sa, 7, 1) in 0;
 
 effect(mmap)
 /// Accumulate one ASCII decimal digit while parsing an integer in `st`.
@@ -224,7 +224,7 @@ fn wq_parse_int_step(acc:int, i:int, st:int) -> int =
   let val = wq_get_u64_le(st, 16) in
   let done = wq_get_u64_le(st, 24) in
   done != 0 ? acc : (
-    let ch = wq_get_u8(p, pos) in
+    let ch = buf_byte(p, pos) in
     (ch < 48 || ch > 57) ? (
       let a1 = wq_put_u64_le(st, 24, 1) in acc
     ) : (
@@ -246,16 +246,16 @@ fn wq_parse_int(p:int, st:int) -> int =
 effect(mmap)
 /// Return 1 if C-string `p` matches the 7-byte mode token `(c0..c6)`.
 fn wq_mode_is(p:int, c0:int, c1:int, c2:int, c3:int, c4:int, c5:int, c6:int) -> int =
-  (wq_get_u8(p, 0) == c0 && wq_get_u8(p, 1) == c1 && wq_get_u8(p, 2) == c2 &&
-   wq_get_u8(p, 3) == c3 && wq_get_u8(p, 4) == c4 && wq_get_u8(p, 5) == c5 &&
-   wq_get_u8(p, 6) == c6) ? 1 : 0;
+  (buf_byte(p, 0) == c0 && buf_byte(p, 1) == c1 && buf_byte(p, 2) == c2 &&
+   buf_byte(p, 3) == c3 && buf_byte(p, 4) == c4 && buf_byte(p, 5) == c5 &&
+   buf_byte(p, 6) == c6) ? 1 : 0;
 
 effect(mmap)
 /// Copy byte `i` from `src` to `dst` using pointers stored in `st`.
 fn wq_copy_step(acc:int, i:int, st:int) -> int =
   let dst = wq_get_u64_le(st, 0) in
   let src = wq_get_u64_le(st, 8) in
-  let a1 = wq_put_u8(dst, i, wq_get_u8(src, i)) in acc;
+  let a1 = wq_put_u8(dst, i, buf_byte(src, i)) in acc;
 
 effect(mmap)
 /// Copy `n` bytes from `src` to `dst` using scratch buffer `st`.
@@ -268,10 +268,10 @@ fn wq_copy_buf(dst:int, src:int, n:int, st:int) -> int =
 effect(mmap, openat, read, write, fsync, close)
 /// Persist quorum metadata `(term, kep, cnt)` and shard array to `path`.
 fn wq_state_save(path:int, buf:int, term:int, kep:int, cnt:int, shards:int, st:int) -> int =
-  let a1 = wq_put_u8(buf, 0, 87) in
-  let a2 = wq_put_u8(buf, 1, 81) in
-  let a3 = wq_put_u8(buf, 2, 83) in
-  let a4 = wq_put_u8(buf, 3, 49) in
+  let a1 = buf_set_byte(buf, 0, 87) in
+  let a2 = buf_set_byte(buf, 1, 81) in
+  let a3 = buf_set_byte(buf, 2, 83) in
+  let a4 = buf_set_byte(buf, 3, 49) in
   let a5 = wq_put_u32_le(buf, 4, 1) in
   let a6 = wq_put_u64_le(buf, 8, term) in
   let a7 = wq_put_u64_le(buf, 16, kep) in
@@ -293,8 +293,8 @@ fn wq_state_load(path:int, buf:int, meta:int, shards:int, st:int) -> int =
     let r = sys_read(fd, buf, 544) in
     let c = sys_close(fd) in
     r != 544 ? (0 - 1) :
-    (wq_get_u8(buf, 0) != 87 || wq_get_u8(buf, 1) != 81 ||
-     wq_get_u8(buf, 2) != 83 || wq_get_u8(buf, 3) != 49) ? (0 - 2) : (
+    (buf_byte(buf, 0) != 87 || buf_byte(buf, 1) != 81 ||
+     buf_byte(buf, 2) != 83 || buf_byte(buf, 3) != 49) ? (0 - 2) : (
       let a1 = wq_put_u64_le(meta, 0, wq_get_u64_le(buf, 8)) in
       let a2 = wq_put_u64_le(meta, 8, wq_get_u64_le(buf, 16)) in
       let a3 = wq_put_u64_le(meta, 16, wq_get_u64_le(buf, 24)) in
@@ -324,7 +324,7 @@ fn wq_u64_emit_step(acc:int, i:int, st:int) -> int =
   let out = wq_get_u64_le(st, 24) in
   let opos = wq_get_u64_le(st, 32) in
   i >= pos ? acc : (
-    let ch = wq_get_u8(tmp, pos - 1 - i) in
+    let ch = buf_byte(tmp, pos - 1 - i) in
     let a1 = wq_put_u8(out, opos, ch) in
     let a2 = wq_put_u64_le(st, 32, opos + 1) in acc
   );
@@ -347,52 +347,52 @@ fn wq_emit_kv_u64(buf:int, c0:int, c1:int, c2:int, v:int) -> int =
   let a1 = wq_put_u8(buf, 0, c0) in
   let a2 = wq_put_u8(buf, 1, c1) in
   let a3 = wq_put_u8(buf, 2, c2) in
-  let a4 = wq_put_u8(buf, 3, 61) in
+  let a4 = buf_set_byte(buf, 3, 61) in
   let end = wq_put_u64_dec(buf, 4, v, buf + 64, buf + 128) in
-  let a5 = wq_put_u8(buf, end, 10) in
+  let a5 = buf_set_byte(buf, end, 10) in
   sys_write(1, buf, end + 1);
 
 effect(mmap, write)
 /// Emit the quorum verification OK summary line with tree heads `tha` and `thc`.
 fn wq_emit_ok_summary(buf:int, tha:int, thc:int) -> int =
-  let a0 = wq_put_u8(buf, 0, 87) in let a1 = wq_put_u8(buf, 1, 71) in
-  let a2 = wq_put_u8(buf, 2, 95) in let a3 = wq_put_u8(buf, 3, 81) in
-  let a4 = wq_put_u8(buf, 4, 85) in let a5 = wq_put_u8(buf, 5, 79) in
-  let a6 = wq_put_u8(buf, 6, 82) in let a7 = wq_put_u8(buf, 7, 85) in
-  let a8 = wq_put_u8(buf, 8, 77) in let a9 = wq_put_u8(buf, 9, 95) in
-  let a10 = wq_put_u8(buf, 10, 79) in let a11 = wq_put_u8(buf, 11, 75) in
-  let a12 = wq_put_u8(buf, 12, 32) in let a13 = wq_put_u8(buf, 13, 101) in
-  let a14 = wq_put_u8(buf, 14, 112) in let a15 = wq_put_u8(buf, 15, 61) in
-  let a16 = wq_put_u8(buf, 16, 49) in let a17 = wq_put_u8(buf, 17, 32) in
-  let a18 = wq_put_u8(buf, 18, 113) in let a19 = wq_put_u8(buf, 19, 114) in
-  let a20 = wq_put_u8(buf, 20, 109) in let a21 = wq_put_u8(buf, 21, 61) in
-  let a22 = wq_put_u8(buf, 22, 51) in let a23 = wq_put_u8(buf, 23, 32) in
-  let a24 = wq_put_u8(buf, 24, 116) in let a25 = wq_put_u8(buf, 25, 101) in
-  let a26 = wq_put_u8(buf, 26, 114) in let a27 = wq_put_u8(buf, 27, 109) in
-  let a28 = wq_put_u8(buf, 28, 61) in let a29 = wq_put_u8(buf, 29, 50) in
-  let a30 = wq_put_u8(buf, 30, 32) in let a31 = wq_put_u8(buf, 31, 107) in
-  let a32 = wq_put_u8(buf, 32, 101) in let a33 = wq_put_u8(buf, 33, 112) in
-  let a34 = wq_put_u8(buf, 34, 61) in let a35 = wq_put_u8(buf, 35, 50) in
-  let a36 = wq_put_u8(buf, 36, 32) in let a37 = wq_put_u8(buf, 37, 110) in
-  let a38 = wq_put_u8(buf, 38, 101) in let a39 = wq_put_u8(buf, 39, 103) in
-  let a40 = wq_put_u8(buf, 40, 61) in let a41 = wq_put_u8(buf, 41, 51) in
-  let a42 = wq_put_u8(buf, 42, 32) in let a43 = wq_put_u8(buf, 43, 102) in
-  let a44 = wq_put_u8(buf, 44, 100) in let a45 = wq_put_u8(buf, 45, 61) in
-  let a46 = wq_put_u8(buf, 46, 48) in let a47 = wq_put_u8(buf, 47, 32) in
-  let a48 = wq_put_u8(buf, 48, 116) in let a49 = wq_put_u8(buf, 49, 104) in
-  let a50 = wq_put_u8(buf, 50, 99) in let a51 = wq_put_u8(buf, 51, 61) in
+  let a0 = buf_set_byte(buf, 0, 87) in let a1 = buf_set_byte(buf, 1, 71) in
+  let a2 = buf_set_byte(buf, 2, 95) in let a3 = buf_set_byte(buf, 3, 81) in
+  let a4 = buf_set_byte(buf, 4, 85) in let a5 = buf_set_byte(buf, 5, 79) in
+  let a6 = buf_set_byte(buf, 6, 82) in let a7 = buf_set_byte(buf, 7, 85) in
+  let a8 = buf_set_byte(buf, 8, 77) in let a9 = buf_set_byte(buf, 9, 95) in
+  let a10 = buf_set_byte(buf, 10, 79) in let a11 = buf_set_byte(buf, 11, 75) in
+  let a12 = buf_set_byte(buf, 12, 32) in let a13 = buf_set_byte(buf, 13, 101) in
+  let a14 = buf_set_byte(buf, 14, 112) in let a15 = buf_set_byte(buf, 15, 61) in
+  let a16 = buf_set_byte(buf, 16, 49) in let a17 = buf_set_byte(buf, 17, 32) in
+  let a18 = buf_set_byte(buf, 18, 113) in let a19 = buf_set_byte(buf, 19, 114) in
+  let a20 = buf_set_byte(buf, 20, 109) in let a21 = buf_set_byte(buf, 21, 61) in
+  let a22 = buf_set_byte(buf, 22, 51) in let a23 = buf_set_byte(buf, 23, 32) in
+  let a24 = buf_set_byte(buf, 24, 116) in let a25 = buf_set_byte(buf, 25, 101) in
+  let a26 = buf_set_byte(buf, 26, 114) in let a27 = buf_set_byte(buf, 27, 109) in
+  let a28 = buf_set_byte(buf, 28, 61) in let a29 = buf_set_byte(buf, 29, 50) in
+  let a30 = buf_set_byte(buf, 30, 32) in let a31 = buf_set_byte(buf, 31, 107) in
+  let a32 = buf_set_byte(buf, 32, 101) in let a33 = buf_set_byte(buf, 33, 112) in
+  let a34 = buf_set_byte(buf, 34, 61) in let a35 = buf_set_byte(buf, 35, 50) in
+  let a36 = buf_set_byte(buf, 36, 32) in let a37 = buf_set_byte(buf, 37, 110) in
+  let a38 = buf_set_byte(buf, 38, 101) in let a39 = buf_set_byte(buf, 39, 103) in
+  let a40 = buf_set_byte(buf, 40, 61) in let a41 = buf_set_byte(buf, 41, 51) in
+  let a42 = buf_set_byte(buf, 42, 32) in let a43 = buf_set_byte(buf, 43, 102) in
+  let a44 = buf_set_byte(buf, 44, 100) in let a45 = buf_set_byte(buf, 45, 61) in
+  let a46 = buf_set_byte(buf, 46, 48) in let a47 = buf_set_byte(buf, 47, 32) in
+  let a48 = buf_set_byte(buf, 48, 116) in let a49 = buf_set_byte(buf, 49, 104) in
+  let a50 = buf_set_byte(buf, 50, 99) in let a51 = buf_set_byte(buf, 51, 61) in
   let end = wq_put_u64_dec(buf, 52, thc, buf + 128, buf + 192) in
-  let e1 = wq_put_u8(buf, end, 10) in
+  let e1 = buf_set_byte(buf, end, 10) in
   sys_write(1, buf, end + 1) + ((tha & 0) + (a0 & 0));
 
 effect(mmap)
 /// Serialize a 64-byte quorum request frame with optional key override and MAC tamper flag.
 fn wq_build_req(buf:int, op:int, term:int, kep:int, nonce:int, sym:int, rev:int, key_override:int, tamper_mac:int) -> int =
   let key = key_override > 0 ? key_override : wq_epoch_key(kep) in
-  let a1 = wq_put_u8(buf, 0, 87) in
-  let a2 = wq_put_u8(buf, 1, 71) in
-  let a3 = wq_put_u8(buf, 2, 81) in
-  let a4 = wq_put_u8(buf, 3, 49) in
+  let a1 = buf_set_byte(buf, 0, 87) in
+  let a2 = buf_set_byte(buf, 1, 71) in
+  let a3 = buf_set_byte(buf, 2, 81) in
+  let a4 = buf_set_byte(buf, 3, 49) in
   let a5 = wq_put_u32_le(buf, 4, op) in
   let a6 = wq_put_u64_le(buf, 8, term) in
   let a7 = wq_put_u64_le(buf, 16, kep) in
@@ -462,8 +462,8 @@ fn wq_replica_handle(cfd:int, mem:int, state_path:int, has_state:int) -> int =
     let cur_term = wq_get_u64_le(meta, 0) in
     let cur_kep = wq_get_u64_le(meta, 8) in
     let cur_cnt = wq_get_u64_le(meta, 16) in
-    let magic_ok = (wq_get_u8(req, 0) == 87 && wq_get_u8(req, 1) == 71 &&
-                    wq_get_u8(req, 2) == 81 && wq_get_u8(req, 3) == 49) ? 1 : 0 in
+    let magic_ok = (buf_byte(req, 0) == 87 && buf_byte(req, 1) == 71 &&
+                    buf_byte(req, 2) == 81 && buf_byte(req, 3) == 49) ? 1 : 0 in
     let op = wq_get_u32_le(req, 4) in
     let rterm = wq_get_u64_le(req, 8) in
     let rkep = wq_get_u64_le(req, 16) in
@@ -694,14 +694,14 @@ fn wq_selftest(mem:int) -> int =
   let sa = mem + 64 in
   let a1 = wq_fill_sa_loopback(sa, 39422) in
   let p = mem + 128 in
-  let b0 = wq_put_u8(p, 0, 47) in let b1 = wq_put_u8(p, 1, 116) in
-  let b2 = wq_put_u8(p, 2, 109) in let b3 = wq_put_u8(p, 3, 112) in
-  let b4 = wq_put_u8(p, 4, 47) in let b5 = wq_put_u8(p, 5, 103) in
-  let b6 = wq_put_u8(p, 6, 115) in let b7 = wq_put_u8(p, 7, 95) in
-  let b8 = wq_put_u8(p, 8, 119) in let b9 = wq_put_u8(p, 9, 113) in
-  let b10 = wq_put_u8(p, 10, 46) in let b11 = wq_put_u8(p, 11, 98) in
-  let b12 = wq_put_u8(p, 12, 105) in let b13 = wq_put_u8(p, 13, 110) in
-  let b14 = wq_put_u8(p, 14, 0) in
+  let b0 = buf_set_byte(p, 0, 47) in let b1 = buf_set_byte(p, 1, 116) in
+  let b2 = buf_set_byte(p, 2, 109) in let b3 = buf_set_byte(p, 3, 112) in
+  let b4 = buf_set_byte(p, 4, 47) in let b5 = buf_set_byte(p, 5, 103) in
+  let b6 = buf_set_byte(p, 6, 115) in let b7 = buf_set_byte(p, 7, 95) in
+  let b8 = buf_set_byte(p, 8, 119) in let b9 = buf_set_byte(p, 9, 113) in
+  let b10 = buf_set_byte(p, 10, 46) in let b11 = buf_set_byte(p, 11, 98) in
+  let b12 = buf_set_byte(p, 12, 105) in let b13 = buf_set_byte(p, 13, 110) in
+  let b14 = buf_set_byte(p, 14, 0) in
   let u0 = sys_unlinkat(0 - 100, p, 0) in
   let one = mem + 4352 in
   let o0 = wq_put_u32_le(one, 0, 1) in
