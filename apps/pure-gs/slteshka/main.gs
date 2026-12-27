@@ -32,11 +32,14 @@ machine SlteshkaSecurityFsm {
 // Slteshka Migration v4 — Module 1: Compact Flat Bitfield Codec Helpers
 // Pure zero-libc GS (no /, no %, no libc, zero dead helpers)
 
+/// Slteshka: slt shr6 u12 over (x) returning int.
 fn slt_shr6_u12(x:int) -> int = x >= 4096 ? 63 : (x >= 0 ? x >> 6 : 0);
 
+/// Slteshka: slt pick v3 over (cur, dom, code) returning int.
 fn slt_pick_v3(cur:int, dom:int, code:int) -> int =
   cur != 0 ? cur : (code != 0 ? dom * 10000 + code * 100 : 0);
 
+/// Slteshka: slt pick gate v3 over (cur, gid, code, limit) returning int.
 fn slt_pick_gate_v3(cur:int, gid:int, code:int, limit:int) -> int =
   cur != 0 ? cur : (code < limit ? (10 + gid) * 10000 + code * 100 : 0);
 // Slteshka Migration v2 — Module 2: Multi-Tenant RBAC & MFA Step-Up Gate
@@ -105,6 +108,7 @@ fn slt_quorum_eval(
 // Slteshka Migration v2 — Module 6: Packed Security Policy Gates #105-#116
 // Derived from slteshka_security_engine_v2.gs (12 gates, 3 packed 24-bit words)
 
+/// Slteshka: slt eval gate v3 over (gid, bits) returning int.
 fn slt_eval_gate_v3(gid:int, bits:int) -> int
   ensures result >= 0 && result <= 5
   = let b5 = bits >= 32 ? 1 : 0 in
@@ -130,6 +134,7 @@ fn slt_eval_gate_v3(gid:int, bits:int) -> int
     (gid == 11 ? (b0 == 1 ? 0 : (b1 == 1 ? 1 : (b5 == 1 ? 2 : (b2 == 0 ? 3 : (b3 == 0 || b4 == 0 ? 4 : 5))))) :
     (b2 == 0 ? 0 : (b0 == 0 || b1 == 0 ? 1 : (b4 == 1 ? 2 : (b3 == 0 ? 3 : (b5 == 0 ? 4 : 5)))))))))))))));
 
+/// Slteshka: slt quad step v3 over (cur, base_gid, word, limit) returning int.
 fn slt_quad_step_v3(cur:int, base_gid:int, word:int, limit:int) -> int =
   let hi = word >= 16777216 ? 1 : 0 in
   let g3 = word < 0 ? 0 : (hi != 0 ? 63 : (std_bit_extract(word, 12, 63))) in
@@ -159,11 +164,13 @@ fn slt_quad_step_v3(cur:int, base_gid:int, word:int, limit:int) -> int =
 //   ALLOW   = 3000000 + adv_dom   * 10000 + code * 100 + 1
 //   CLEAN   = 3000051
 
+/// Slteshka: slt finalize v3 over (deny, adv, enforce) returning int.
 fn slt_finalize_v3(deny:int, adv:int, enforce:int) -> int =
   enforce == 1 ?
     (deny != 0 ? 3000000 + deny : (adv != 0 ? 3000001 + adv : 3000051)) :
     (adv != 0 ? 3000001 + adv : 3000051);
 
+/// Slteshka: slt eval rbac sess idem over (rbac_word) returning int.
 fn slt_eval_rbac_sess_idem(rbac_word:int) -> int =
   let hi = rbac_word >= 16777216 ? 1 : 0 in
   let q12 = rbac_word < 0 ? 0 : (hi != 0 ? 4095 : (rbac_word >> 12)) in
@@ -211,6 +218,7 @@ fn slt_eval_rbac_sess_idem(rbac_word:int) -> int =
   let p2 = slt_pick_v3(p1, 2, c2) in
   slt_pick_v3(p2, 3, c3);
 
+/// Slteshka: slt eval quota wh quorum over (qw_word, qm_lo) returning int.
 fn slt_eval_quota_wh_quorum(qw_word:int, qm_lo:int) -> int =
   let q_b23 = qw_word >= 0 ? std_bit_get(qw_word, 23) : 0 in
   let q_b22 = qw_word >= 0 ? std_bit_get(qw_word, 22) : 0 in
@@ -240,6 +248,7 @@ fn slt_eval_quota_wh_quorum(qw_word:int, qm_lo:int) -> int =
   let p4 = slt_pick_v3(0, 4, c4) in
   slt_pick_v3(p4, 5, c5);
 
+/// Slteshka: slt eval quorum only over (qm_lo) returning int.
 fn slt_eval_quorum_only(qm_lo:int) -> int =
   let b = qm_lo >= 0 && qm_lo < 32768 ? qm_lo : 0 in
   let m_b3 = std_bit_get(b, 3) in
@@ -254,6 +263,7 @@ fn slt_eval_quorum_only(qm_lo:int) -> int =
 // Parity with slteshka_export_dlp_gate.gs (#70) & slteshka_session_anomaly_gate.gs (#69)
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 
+/// Slteshka: slt eval dlp hi over (w) returning int.
 fn slt_eval_dlp_hi(w:int) -> int =
   let b = w >= 0 && w < 17179869184 ? w : 0 in
   let c7 = (b & 33554432) != 0 ? 5 :
@@ -268,12 +278,14 @@ fn slt_eval_dlp_hi(w:int) -> int =
       c8 != 0 ? 80000 + c8 * 100 : 0) :
     (w < 0 ? 70200 : 70500);
 
+/// Slteshka: slt mask lo19 over (w) returning int.
 fn slt_mask_lo19(w:int) -> int = w >= 0 && w < 17179869184 ? w & 524287 : (w < 0 ? w : w - 17179344896);
 // Slteshka Migration v5 — Module 8: Compact Flat Egress/Exfil & Artifact Signing Gates
 // Parity with slteshka_k8s_netpol_egress_gate.gs + exfil volume window (Domain 9)
 // and slteshka_artifact_signing_gate.gs (Domain 10)
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 
+/// Slteshka: slt eval v5 hi over (w) returning int.
 fn slt_eval_v5_hi(w:int) -> int =
   let b = w >= 0 && w < 562949953421312 ? w : 0 in
   let c9 = (b & 68719476736) == 0 ? 1 :
@@ -294,6 +306,7 @@ fn slt_eval_v5_hi(w:int) -> int =
       c10 != 0 ? 100000 + c10 * 100 : 0) :
     (w < 0 ? 90100 : 90200);
 
+/// Slteshka: slt mask lo35 over (w) returning int.
 fn slt_mask_lo35(w:int) -> int = w >= 0 && w < 562949953421312 ? w & 34359738367 : (w < 0 ? w : w - 562915593682944);
 // Slteshka Migration v6 — Module 9: Compact Flat Privilege Escalation & Runtime Integrity
 // Domain 11: RBAC & privilege escalation detector (role change, sudo/root flags, temp token expiry)
@@ -301,6 +314,7 @@ fn slt_mask_lo35(w:int) -> int = w >= 0 && w < 562949953421312 ? w & 34359738367
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 // Encoded as 230000 + c11*100 and 240000 + c12*100 (collision-free with gates g1..g12 in 110000..220500)
 
+/// Slteshka: slt eval v6 hi over (w) returning int.
 fn slt_eval_v6_hi(w:int) -> int
   ensures result >= 0 && result <= 240500
   =
@@ -321,6 +335,7 @@ fn slt_eval_v6_hi(w:int) -> int
       c12 != 0 ? 240000 + c12 * 100 : 0) :
     (w < 0 ? 240100 : 230200);
 
+/// Slteshka: slt mask lo50 over (w) returning int.
 fn slt_mask_lo50(w:int) -> int
   ensures result >= 0
   = w >= 0 && w < 4611686018427387904 ? w & 1125899906842623 : (w < 0 ? w : w - 4610560118520545280);
@@ -329,6 +344,7 @@ fn slt_mask_lo50(w:int) -> int
 // Domain 14 (260100..260500): quota_webhook_word bits 26..31 (enabled by qw bit 25 = 33554432)
 // Strictly flat fn helpers (no /, no %, no libc), direct peel via mod_codec::slt_sub_if
 
+/// Slteshka: slt eval d13 sbom over (w) returning int.
 fn slt_eval_d13_sbom(w:int) -> int
   ensures result >= 0 && result <= 250600
   =
@@ -342,6 +358,7 @@ fn slt_eval_d13_sbom(w:int) -> int
   ((q & 8) == 0 ? 250500 :
   ((q & 32) == 0 ? 250600 : 0)))))));
 
+/// Slteshka: slt eval d14 quarantine over (w) returning int.
 fn slt_eval_d14_quarantine(w:int) -> int
   ensures result >= 0 && result <= 260500
   =
@@ -353,6 +370,7 @@ fn slt_eval_d14_quarantine(w:int) -> int
   ((q & 1) == 0 ? ((q & 8) != 0 ? 260500 : 0) :
   ((q & 16) != 0 ? 260300 : 260400)))));
 
+/// Slteshka: slt mask lo25 u32 over (w) returning int.
 fn slt_mask_lo25_u32(w:int) -> int
   ensures result >= 0
   = w >= 0 && w < 4294967296 ? w & 33554431 : (w < 0 ? w : w - 4261412864);
@@ -361,6 +379,7 @@ fn slt_mask_lo25_u32(w:int) -> int
 // Domain 16 (280100..280600): g5_8 bits 26..31 (enabled by g5_8 bit 25 = 33554432)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d15 mtls over (w) returning int.
 fn slt_eval_d15_mtls(w:int) -> int
   ensures result >= 0 && result <= 270600
   =
@@ -374,6 +393,7 @@ fn slt_eval_d15_mtls(w:int) -> int
   ((q & 8) != 0 ? 270500 :
   ((q & 16) != 0 ? 270600 : 0)))))));
 
+/// Slteshka: slt eval d16 egress cap over (w) returning int.
 fn slt_eval_d16_egress_cap(w:int) -> int
   ensures result >= 0 && result <= 280600
   =
@@ -392,6 +412,7 @@ fn slt_eval_d16_egress_cap(w:int) -> int
 // Enabled by g9_12 bit 25 = 33554432; bit 24 = 16777216 is sentinel -> 99000
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d17 cfg drift over (w) returning int.
 fn slt_eval_d17_cfg_drift(w:int) -> int
   ensures result >= 0 && result <= 290300
   =
@@ -402,6 +423,7 @@ fn slt_eval_d17_cfg_drift(w:int) -> int
   ((q & 2) == 0 ? 290200 :
   ((q & 4) != 0 ? 290300 : 0))));
 
+/// Slteshka: slt eval d18 bruteforce over (w) returning int.
 fn slt_eval_d18_bruteforce(w:int) -> int
   ensures result >= 0 && result <= 300300
   =
@@ -417,12 +439,14 @@ fn slt_eval_d18_bruteforce(w:int) -> int
 // Domain 20 (320100..320300): v10_word bits 4..6 (secret_leak_hit, payload_signed_ok, redaction_ok)
 // Strictly flat fn helpers (no /, no %, no libc)
 
+/// Slteshka: slt eval v10 valid over (w) returning int.
 fn slt_eval_v10_valid(w:int) -> int
   ensures result == 0 || result == 1
   =
   w == 0 ? 1 :
   (w < 0 || w > 127 ? 0 : (w & 1));
 
+/// Slteshka: slt eval d19 ssrf over (w) returning int.
 fn slt_eval_d19_ssrf(w:int) -> int
   ensures result >= 0 && result <= 310300
   =
@@ -432,6 +456,7 @@ fn slt_eval_d19_ssrf(w:int) -> int
     ((b & 8) == 0 ? 3 : 0)) in
   c19 != 0 ? 310000 + c19 * 100 : 0;
 
+/// Slteshka: slt eval d20 dlp redact over (w) returning int.
 fn slt_eval_d20_dlp_redact(w:int) -> int
   ensures result >= 0 && result <= 320300
   =
@@ -447,6 +472,7 @@ fn slt_eval_d20_dlp_redact(w:int) -> int
 // Domain 22 (340100..340300): v10_word bits 29..31 (kill_switch_on, anomaly_burst, ks_cooldown_active)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d21 supply pin over (w) returning int.
 fn slt_eval_d21_supply_pin(w:int) -> int
   ensures result >= 0 && result <= 330300
   =
@@ -457,6 +483,7 @@ fn slt_eval_d21_supply_pin(w:int) -> int
   ((q & 2) == 0 ? 330200 :
   ((q & 4) == 0 ? 330300 : 0))));
 
+/// Slteshka: slt eval d22 killswitch over (w) returning int.
 fn slt_eval_d22_killswitch(w:int) -> int
   ensures result >= 0 && result <= 340300
   =
@@ -472,6 +499,7 @@ fn slt_eval_d22_killswitch(w:int) -> int
 // Domain 24 (360100..360300): v12_word bits 4..6 (cross_tenant_hit, sandbox_bound_ok, ns_isolated_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Slteshka: slt eval d23 crl ocsp over (w) returning int.
 fn slt_eval_d23_crl_ocsp(w:int) -> int
   ensures result >= 0 && result <= 350300
   =
@@ -481,6 +509,7 @@ fn slt_eval_d23_crl_ocsp(w:int) -> int
     ((b & 8) == 0 ? 3 : 0)) in
   c23 != 0 ? 350000 + c23 * 100 : 0;
 
+/// Slteshka: slt eval d24 tenant sandbox over (w) returning int.
 fn slt_eval_d24_tenant_sandbox(w:int) -> int
   ensures result >= 0 && result <= 360300
   =
@@ -496,6 +525,7 @@ fn slt_eval_d24_tenant_sandbox(w:int) -> int
 // Domain 26 (380100..380300): v12_word bits 29..31 (burst_contain_on, rate_anomaly_hit, quarantine_hold)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d25 attest over (w) returning int.
 fn slt_eval_d25_attest(w:int) -> int
   ensures result >= 0 && result <= 370300
   =
@@ -506,6 +536,7 @@ fn slt_eval_d25_attest(w:int) -> int
   ((q & 2) == 0 ? 370200 :
   ((q & 4) == 0 ? 370300 : 0))));
 
+/// Slteshka: slt eval d26 burst contain over (w) returning int.
 fn slt_eval_d26_burst_contain(w:int) -> int
   ensures result >= 0 && result <= 380300
   =
@@ -521,6 +552,7 @@ fn slt_eval_d26_burst_contain(w:int) -> int
 // Domain 28 (400100..400300): v14_word bits 4..6 (exfil_chan_hit, out_win_ok, dns_tunnel_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Slteshka: slt eval d27 policy drift over (w) returning int.
 fn slt_eval_d27_policy_drift(w:int) -> int
   ensures result >= 0 && result <= 390300
   =
@@ -530,6 +562,7 @@ fn slt_eval_d27_policy_drift(w:int) -> int
     ((b & 8) == 0 ? 3 : 0)) in
   c27 != 0 ? 390000 + c27 * 100 : 0;
 
+/// Slteshka: slt eval d28 exfil win over (w) returning int.
 fn slt_eval_d28_exfil_win(w:int) -> int
   ensures result >= 0 && result <= 400300
   =
@@ -545,6 +578,7 @@ fn slt_eval_d28_exfil_win(w:int) -> int
 // Domain 30 (420100..420300): v14_word bits 29..31 (syscall_over, priv_drop_miss, seccomp_breach)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d29 sbom prov over (w) returning int.
 fn slt_eval_d29_sbom_prov(w:int) -> int
   ensures result >= 0 && result <= 410300
   =
@@ -555,6 +589,7 @@ fn slt_eval_d29_sbom_prov(w:int) -> int
   ((q & 2) == 0 ? 410200 :
   ((q & 4) == 0 ? 410300 : 0))));
 
+/// Slteshka: slt eval d30 syscall priv over (w) returning int.
 fn slt_eval_d30_syscall_priv(w:int) -> int
   ensures result >= 0 && result <= 420300
   =
@@ -570,6 +605,7 @@ fn slt_eval_d30_syscall_priv(w:int) -> int
 // Domain 32 (440100..440300): v16_word bits 4..6 (ipc_bound_hit, peer_cred_ok, sbx_epoch_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Slteshka: slt eval d31 mem rop over (w) returning int.
 fn slt_eval_d31_mem_rop(w:int) -> int
   ensures result >= 0 && result <= 430300
   =
@@ -579,6 +615,7 @@ fn slt_eval_d31_mem_rop(w:int) -> int
     ((b & 8) == 0 ? 3 : 0)) in
   c31 != 0 ? 430000 + c31 * 100 : 0;
 
+/// Slteshka: slt eval d32 ipc seal over (w) returning int.
 fn slt_eval_d32_ipc_seal(w:int) -> int
   ensures result >= 0 && result <= 440300
   =
@@ -594,6 +631,7 @@ fn slt_eval_d32_ipc_seal(w:int) -> int
 // Domain 34 (460100..460300): v16_word bits 29..31 (keyrot_overdue, nonce_reuse, replay_win_hit)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d33 audit chain over (w) returning int.
 fn slt_eval_d33_audit_chain(w:int) -> int
   ensures result >= 0 && result <= 450300
   =
@@ -604,6 +642,7 @@ fn slt_eval_d33_audit_chain(w:int) -> int
   ((q & 2) == 0 ? 450200 :
   ((q & 4) == 0 ? 450300 : 0))));
 
+/// Slteshka: slt eval d34 keyrot replay over (w) returning int.
 fn slt_eval_d34_keyrot_replay(w:int) -> int
   ensures result >= 0 && result <= 460300
   =
@@ -619,6 +658,7 @@ fn slt_eval_d34_keyrot_replay(w:int) -> int
 // Domain 36 (480100..480300): v18_word bits 4..6 (enclave_dbg_on, quote_fresh_ok, tcb_rev_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Slteshka: slt eval d35 fw pcr over (w) returning int.
 fn slt_eval_d35_fw_pcr(w:int) -> int
   ensures result >= 0 && result <= 470300
   =
@@ -628,6 +668,7 @@ fn slt_eval_d35_fw_pcr(w:int) -> int
     ((b & 8) == 0 ? 3 : 0)) in
   c35 != 0 ? 470000 + c35 * 100 : 0;
 
+/// Slteshka: slt eval d36 enclave attest over (w) returning int.
 fn slt_eval_d36_enclave_attest(w:int) -> int
   ensures result >= 0 && result <= 480300
   =
@@ -643,6 +684,7 @@ fn slt_eval_d36_enclave_attest(w:int) -> int
 // Domain 38 (500100..500300): v18_word bits 29..31 (iommu_bypass, dma_remap_miss, pcie_pt_breach)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d37 kmod ebpf over (w) returning int.
 fn slt_eval_d37_kmod_ebpf(w:int) -> int
   ensures result >= 0 && result <= 490300
   =
@@ -653,6 +695,7 @@ fn slt_eval_d37_kmod_ebpf(w:int) -> int
   ((q & 2) == 0 ? 490200 :
   ((q & 4) == 0 ? 490300 : 0))));
 
+/// Slteshka: slt eval d38 iommu dma over (w) returning int.
 fn slt_eval_d38_iommu_dma(w:int) -> int
   ensures result >= 0 && result <= 500300
   =
@@ -668,6 +711,7 @@ fn slt_eval_d38_iommu_dma(w:int) -> int
 // Domain 40 (520100..520300): v20_word bits 4..6 (tamper_latch, wdt_ok, thermal_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Slteshka: slt eval d39 tls egress over (w) returning int.
 fn slt_eval_d39_tls_egress(w:int) -> int
   ensures result >= 0 && result <= 510300
   =
@@ -677,6 +721,7 @@ fn slt_eval_d39_tls_egress(w:int) -> int
     ((b & 8) == 0 ? 3 : 0)) in
   c39 != 0 ? 510000 + c39 * 100 : 0;
 
+/// Slteshka: slt eval d40 hw wdt over (w) returning int.
 fn slt_eval_d40_hw_wdt(w:int) -> int
   ensures result >= 0 && result <= 520300
   =
@@ -692,6 +737,7 @@ fn slt_eval_d40_hw_wdt(w:int) -> int
 // Domain 42 (540100..540300): v20_word bits 29..31 (rekor_stale, cosign_bad, slsa_miss)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d41 cgroup ns over (w) returning int.
 fn slt_eval_d41_cgroup_ns(w:int) -> int
   ensures result >= 0 && result <= 530300
   =
@@ -702,6 +748,7 @@ fn slt_eval_d41_cgroup_ns(w:int) -> int
   ((q & 2) == 0 ? 530200 :
   ((q & 4) == 0 ? 530300 : 0))));
 
+/// Slteshka: slt eval d42 sigstore rekor over (w) returning int.
 fn slt_eval_d42_sigstore_rekor(w:int) -> int
   ensures result >= 0 && result <= 540300
   =
@@ -717,6 +764,7 @@ fn slt_eval_d42_sigstore_rekor(w:int) -> int
 // Domain 44 (560100..560300): v22_word bits 4..6 (zeroize_miss, ct_ok, cflush_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Slteshka: slt eval d43 mte pac over (w) returning int.
 fn slt_eval_d43_mte_pac(w:int) -> int
   ensures result >= 0 && result <= 550300
   =
@@ -726,6 +774,7 @@ fn slt_eval_d43_mte_pac(w:int) -> int
     ((b & 8) == 0 ? 3 : 0)) in
   c43 != 0 ? 550000 + c43 * 100 : 0;
 
+/// Slteshka: slt eval d44 zeroize ct over (w) returning int.
 fn slt_eval_d44_zeroize_ct(w:int) -> int
   ensures result >= 0 && result <= 560300
   =
@@ -741,6 +790,7 @@ fn slt_eval_d44_zeroize_ct(w:int) -> int
 // Domain 46 (580100..580300): v22_word bits 29..31 (merkle_bad, clk_rollbk, log_trunc)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d45 tee attest over (w) returning int.
 fn slt_eval_d45_tee_attest(w:int) -> int
   ensures result >= 0 && result <= 570300
   =
@@ -751,6 +801,7 @@ fn slt_eval_d45_tee_attest(w:int) -> int
   ((q & 2) == 0 ? 570200 :
   ((q & 4) == 0 ? 570300 : 0))));
 
+/// Slteshka: slt eval d46 merkle clock over (w) returning int.
 fn slt_eval_d46_merkle_clock(w:int) -> int
   ensures result >= 0 && result <= 580300
   =
@@ -766,6 +817,7 @@ fn slt_eval_d46_merkle_clock(w:int) -> int
 // Domain 48 (600100..600300): v24_word bits 4..6 (lp_sig_miss, ktaint_ok, rt_att_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Slteshka: slt eval d47 pqc kem over (w) returning int.
 fn slt_eval_d47_pqc_kem(w:int) -> int
   ensures result >= 0 && result <= 590300
   =
@@ -775,6 +827,7 @@ fn slt_eval_d47_pqc_kem(w:int) -> int
     ((b & 8) == 0 ? 3 : 0)) in
   c47 != 0 ? 590000 + c47 * 100 : 0;
 
+/// Slteshka: slt eval d48 livepatch taint over (w) returning int.
 fn slt_eval_d48_livepatch_taint(w:int) -> int
   ensures result >= 0 && result <= 600300
   =
@@ -790,6 +843,7 @@ fn slt_eval_d48_livepatch_taint(w:int) -> int
 // Domain 50 (620100..620300): v24_word bits 29..31 (res_viol, wm_miss, m50_lock)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d49 slsa repro over (w) returning int.
 fn slt_eval_d49_slsa_repro(w:int) -> int
   ensures result >= 0 && result <= 610300
   =
@@ -800,6 +854,7 @@ fn slt_eval_d49_slsa_repro(w:int) -> int
   ((q & 2) == 0 ? 610200 :
   ((q & 4) == 0 ? 610300 : 0))));
 
+/// Slteshka: slt eval d50 residency wm over (w) returning int.
 fn slt_eval_d50_residency_wm(w:int) -> int
   ensures result >= 0 && result <= 620300
   =
@@ -815,6 +870,7 @@ fn slt_eval_d50_residency_wm(w:int) -> int
 // Domain 52 (640100..640300): v26_word bits 4..6 (ebpf_vrf_bad, lsm_hook_ok, bpf_sig_ok)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_ssrf_egress_dlp::slt_eval_v10_valid
 
+/// Slteshka: slt eval d51 gpu iommu over (w) returning int.
 fn slt_eval_d51_gpu_iommu(w:int) -> int
   ensures result >= 0 && result <= 630300
   =
@@ -824,6 +880,7 @@ fn slt_eval_d51_gpu_iommu(w:int) -> int
     ((b & 8) == 0 ? 3 : 0)) in
   c51 != 0 ? 630000 + c51 * 100 : 0;
 
+/// Slteshka: slt eval d52 ebpf lsm over (w) returning int.
 fn slt_eval_d52_ebpf_lsm(w:int) -> int
   ensures result >= 0 && result <= 640300
   =
@@ -839,6 +896,7 @@ fn slt_eval_d52_ebpf_lsm(w:int) -> int
 // Domain 54 (660100..660300): v26_word bits 29..31 (dnssec_bad, staple_exp, tls_dg)
 // Strictly flat fn helpers (no /, no %, no libc), reuses mod_sbom_quarantine::slt_mask_lo25_u32
 
+/// Slteshka: slt eval d53 hsm kms over (w) returning int.
 fn slt_eval_d53_hsm_kms(w:int) -> int
   ensures result >= 0 && result <= 650300
   =
@@ -849,6 +907,7 @@ fn slt_eval_d53_hsm_kms(w:int) -> int
   ((q & 2) == 0 ? 650200 :
   ((q & 4) == 0 ? 650300 : 0))));
 
+/// Slteshka: slt eval d54 dnssec staple over (w) returning int.
 fn slt_eval_d54_dnssec_staple(w:int) -> int
   ensures result >= 0 && result <= 660300
   =
@@ -865,10 +924,12 @@ fn slt_eval_d54_dnssec_staple(w:int) -> int
 // Domain 56 (680100..680300): v26_word bits 37..39 (cc_qt_stale, cc_meas_ok, cc_tcb_ok)
 // Strictly flat fn helpers (no /, no %, no libc)
 
+/// Slteshka: slt mask lo33 over (w) returning int.
 fn slt_mask_lo33(w:int) -> int
   ensures result >= 0 && result <= 8589934591
   = w >= 0 && w < 1099511627776 ? w & 8589934591 : (w < 0 ? w : w - 1090921693184);
 
+/// Slteshka: slt eval d55 seccomp userns over (w) returning int.
 fn slt_eval_d55_seccomp_userns(w:int) -> int
   ensures result >= 0 && result <= 670300
   =
@@ -879,6 +940,7 @@ fn slt_eval_d55_seccomp_userns(w:int) -> int
   ((q & 2) == 0 ? 670200 :
   ((q & 4) == 0 ? 670300 : 0))));
 
+/// Slteshka: slt eval d56 cc attest over (w) returning int.
 fn slt_eval_d56_cc_attest(w:int) -> int
   ensures result >= 0 && result <= 680300
   =
@@ -895,10 +957,12 @@ fn slt_eval_d56_cc_attest(w:int) -> int
 // Domain 58 (700100..700300): v26_word bits 45..47 (ima_mismatch, evm_ok, verity_ok)
 // Strictly flat fn helpers (no /, no %, no libc)
 
+/// Slteshka: slt mask lo41 over (w) returning int.
 fn slt_mask_lo41(w:int) -> int
   ensures result >= 0 && result <= 2199023255551
   = w >= 0 && w < 281474976710656 ? w & 2199023255551 : (w < 0 ? w : w - 279275953455104);
 
+/// Slteshka: slt eval d57 cxl spdm over (w) returning int.
 fn slt_eval_d57_cxl_spdm(w:int) -> int
   ensures result >= 0 && result <= 690300
   =
@@ -909,6 +973,7 @@ fn slt_eval_d57_cxl_spdm(w:int) -> int
   ((q & 2) == 0 ? 690200 :
   ((q & 4) == 0 ? 690300 : 0))));
 
+/// Slteshka: slt eval d58 ima verity over (w) returning int.
 fn slt_eval_d58_ima_verity(w:int) -> int
   ensures result >= 0 && result <= 700300
   =
@@ -925,10 +990,12 @@ fn slt_eval_d58_ima_verity(w:int) -> int
 // Domain 60 (720100..720300): v26_word bits 53..55 (pqc_sig_stale, airgap_ok, recov_quorum_ok)
 // Strictly flat fn helpers (no /, no %, no libc; safely within positive signed int64)
 
+/// Slteshka: slt mask lo49 over (w) returning int.
 fn slt_mask_lo49(w:int) -> int
   ensures result >= 0 && result <= 562949953421311
   = w >= 0 && w < 72057594037927936 ? w & 562949953421311 : (w < 0 ? w : w - 71494644084506624);
 
+/// Slteshka: slt eval d59 rot fuse over (w) returning int.
 fn slt_eval_d59_rot_fuse(w:int) -> int
   ensures result >= 0 && result <= 710300
   =
@@ -939,6 +1006,7 @@ fn slt_eval_d59_rot_fuse(w:int) -> int
   ((q & 2) == 0 ? 710200 :
   ((q & 4) == 0 ? 710300 : 0))));
 
+/// Slteshka: slt eval d60 pqc airgap over (w) returning int.
 fn slt_eval_d60_pqc_airgap(w:int) -> int
   ensures result >= 0 && result <= 720300
   =
@@ -956,6 +1024,7 @@ fn slt_eval_d60_pqc_airgap(w:int) -> int
 // Domain 62 (740100..740300): v24_word bits 37..39 (svid_stale, spiffe_pin_ok, rev_feed_ok)
 // Strictly flat fn helpers (no /, no %, no libc; zero signed int64 overflow risk)
 
+/// Slteshka: slt eval d61 lockdown modsig over (w) returning int.
 fn slt_eval_d61_lockdown_modsig(w:int) -> int
   ensures result >= 0 && result <= 730300
   =
@@ -966,6 +1035,7 @@ fn slt_eval_d61_lockdown_modsig(w:int) -> int
   ((q & 2) == 0 ? 730200 :
   ((q & 4) == 0 ? 730300 : 0))));
 
+/// Slteshka: slt eval d62 spiffe svid over (w) returning int.
 fn slt_eval_d62_spiffe_svid(w:int) -> int
   ensures result >= 0 && result <= 740300
   =
@@ -982,6 +1052,7 @@ fn slt_eval_d62_spiffe_svid(w:int) -> int
 // Domain 64 (760100..760300): v24_word bits 45..47 (kasan_hit, hw_ecc_ok, panic_seal_ok)
 // Strictly flat fn helpers (no /, no %, no libc; zero signed int64 overflow risk)
 
+/// Slteshka: slt eval d63 ai enclave over (w) returning int.
 fn slt_eval_d63_ai_enclave(w:int) -> int
   ensures result >= 0 && result <= 750300
   =
@@ -992,6 +1063,7 @@ fn slt_eval_d63_ai_enclave(w:int) -> int
   ((q & 2) == 0 ? 750200 :
   ((q & 4) == 0 ? 750300 : 0))));
 
+/// Slteshka: slt eval d64 kasan ecc over (w) returning int.
 fn slt_eval_d64_kasan_ecc(w:int) -> int
   ensures result >= 0 && result <= 760300
   =
@@ -1008,6 +1080,7 @@ fn slt_eval_d64_kasan_ecc(w:int) -> int
 // Domain 66 (780100..780300): v24_word bits 53..55 (schema_drift, nonce_ok, rate_burst_ok)
 // Strictly flat fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d65 kms byok over (w) returning int.
 fn slt_eval_d65_kms_byok(w:int) -> int
   ensures result >= 0 && result <= 770300
   =
@@ -1018,6 +1091,7 @@ fn slt_eval_d65_kms_byok(w:int) -> int
   ((q & 2) == 0 ? 770200 :
   ((q & 4) == 0 ? 770300 : 0))));
 
+/// Slteshka: slt eval d66 schema nonce over (w) returning int.
 fn slt_eval_d66_schema_nonce(w:int) -> int
   ensures result >= 0 && result <= 780300
   =
@@ -1036,6 +1110,7 @@ fn slt_eval_d66_schema_nonce(w:int) -> int
 // Domain 68 (800100..800300): v22_word bits 37..39 (split_brain, lease_ok, fencing_tok_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d67 d68 cosign raft over (w) returning int.
 fn slt_eval_d67_d68_cosign_raft(w:int) -> int
   ensures result >= 0 && result <= 800300
   =
@@ -1058,6 +1133,7 @@ fn slt_eval_d67_d68_cosign_raft(w:int) -> int
 // Domain 70 (820100..820300): v22_word bits 45..47 (pcr_mismatch, tpm_quote_ok, boot_cnt_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d69 d70 ebpf tpm over (w) returning int.
 fn slt_eval_d69_d70_ebpf_tpm(w:int) -> int
   ensures result >= 0 && result <= 820300
   =
@@ -1080,6 +1156,7 @@ fn slt_eval_d69_d70_ebpf_tpm(w:int) -> int
 // Domain 72 (840100..840300): v22_word bits 53..55 (jit_leak, break_glass_ok, audit_lock_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d71 d72 dns iam over (w) returning int.
 fn slt_eval_d71_d72_dns_iam(w:int) -> int
   ensures result >= 0 && result <= 840300
   =
@@ -1102,6 +1179,7 @@ fn slt_eval_d71_d72_dns_iam(w:int) -> int
 // Domain 74 (860100..860300): v20_word bits 37..39 (wasm_escape, fuel_cap_ok, import_acl_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d73 d74 otlp wasm over (w) returning int.
 fn slt_eval_d73_d74_otlp_wasm(w:int) -> int
   ensures result >= 0 && result <= 860300
   =
@@ -1123,6 +1201,7 @@ fn slt_eval_d73_d74_otlp_wasm(w:int) -> int
 // Domain 76 (880100..880300): v20_word bits 45..47 (grpc_smuggle, reflection_off_ok, header_cap_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d75 d76 fips grpc over (w) returning int.
 fn slt_eval_d75_d76_fips_grpc(w:int) -> int
   ensures result >= 0 && result <= 880300
   =
@@ -1143,6 +1222,7 @@ fn slt_eval_d75_d76_fips_grpc(w:int) -> int
 // Domain 78 (900100..900300): v20_word bits 53..55 (quic_replay, amp_cap_ok, token_rot_ok)
 // Strictly flat single fn helper (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d77 d78 sri quic over (w) returning int.
 fn slt_eval_d77_d78_sri_quic(w:int) -> int
   ensures result >= 0 && result <= 900300
   =
@@ -1163,6 +1243,7 @@ fn slt_eval_d77_d78_sri_quic(w:int) -> int
 // Domain 80 (920100..920300): v10_word bits 37..39 (rollback_hit, ucode_sig_ok, nv_counter_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d79 d80 bgp fw over (w) returning int.
 fn slt_eval_d79_d80_bgp_fw(w:int) -> int
   ensures result >= 0 && result <= 920300
   =
@@ -1183,6 +1264,7 @@ fn slt_eval_d79_d80_bgp_fw(w:int) -> int
 // Domain 82 (940100..940300): v10_word bits 45..47 (xml_wrap_hit, aud_pin_ok, iss_pin_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d81 d82 oauth saml over (w) returning int.
 fn slt_eval_d81_d82_oauth_saml(w:int) -> int
   ensures result >= 0 && result <= 940300
   =
@@ -1203,6 +1285,7 @@ fn slt_eval_d81_d82_oauth_saml(w:int) -> int
 // Domain 84 (960100..960300): v10_word bits 53..55 (ldap_inject, anon_off_ok, ldaps_pin_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt v42 v10 bad over (w) returning int.
 fn slt_v42_v10_bad(w:int) -> int =
   w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
   let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
@@ -1212,15 +1295,18 @@ fn slt_v42_v10_bad(w:int) -> int =
   let u = u40 >= 8589934592 ? slt_mask_lo33(u40) : u40 in
   u > 4294967295 ? 1 : 0;
 
+/// Slteshka: slt v42 u32 over (w) returning int.
 fn slt_v42_u32(w:int) -> int =
   let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
   let u40 = u48 >= 2199023255552 ? slt_mask_lo41(u48) : u48 in
   u40 >= 8589934592 ? slt_mask_lo33(u40) : u40;
 
+/// Slteshka: slt v42 lo25 over (w) returning int.
 fn slt_v42_lo25(w:int) -> int =
   let u = slt_v42_u32(w) in
   u >= 33554432 ? slt_mask_lo25_u32(u) : u;
 
+/// Slteshka: slt eval d83 d84 scim ldap over (w) returning int.
 fn slt_eval_d83_d84_scim_ldap(w:int) -> int
   ensures result >= 0 && result <= 960300
   =
@@ -1242,6 +1328,7 @@ fn slt_eval_d83_d84_scim_ldap(w:int) -> int
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
 
+/// Slteshka: slt eval d85 d86 csp cors over (w) returning int.
 fn slt_eval_d85_d86_csp_cors(w:int) -> int
   ensures result >= 0 && result <= 980300
   =
@@ -1267,6 +1354,7 @@ fn slt_eval_d85_d86_csp_cors(w:int) -> int
 
 
 
+/// Slteshka: slt eval d87 d88 gql ws over (w) returning int.
 fn slt_eval_d87_d88_gql_ws(w:int) -> int
   ensures result >= 0 && result <= 1000300
   =
@@ -1291,6 +1379,7 @@ fn slt_eval_d87_d88_gql_ws(w:int) -> int
 
 
 
+/// Slteshka: slt eval d89 d90 jwt wh over (w) returning int.
 fn slt_eval_d89_d90_jwt_wh(w:int) -> int
   ensures result >= 0 && result <= 1020300
   =
@@ -1315,6 +1404,7 @@ fn slt_eval_d89_d90_jwt_wh(w:int) -> int
 
 
 
+/// Slteshka: slt eval d91 d92 ssh bastion over (w) returning int.
 fn slt_eval_d91_d92_ssh_bastion(w:int) -> int
   ensures result >= 0 && result <= 1040300
   =
@@ -1339,6 +1429,7 @@ fn slt_eval_d91_d92_ssh_bastion(w:int) -> int
 
 
 
+/// Slteshka: slt eval d93 d94 k8s rbac over (w) returning int.
 fn slt_eval_d93_d94_k8s_rbac(w:int) -> int
   ensures result >= 0 && result <= 1060300
   =
@@ -1363,6 +1454,7 @@ fn slt_eval_d93_d94_k8s_rbac(w:int) -> int
 
 
 
+/// Slteshka: slt eval d95 d96 mesh over (w) returning int.
 fn slt_eval_d95_d96_mesh(w:int) -> int
   ensures result >= 0 && result <= 1080300
   =
@@ -1387,6 +1479,7 @@ fn slt_eval_d95_d96_mesh(w:int) -> int
 
 
 
+/// Slteshka: slt eval d97 d98 kms over (w) returning int.
 fn slt_eval_d97_d98_kms(w:int) -> int
   ensures result >= 0 && result <= 1100300
   =
@@ -1411,6 +1504,7 @@ fn slt_eval_d97_d98_kms(w:int) -> int
 
 
 
+/// Slteshka: slt eval d99 d100 slsa over (w) returning int.
 fn slt_eval_d99_d100_slsa(w:int) -> int
   ensures result >= 0 && result <= 1120300
   =
@@ -1435,6 +1529,7 @@ fn slt_eval_d99_d100_slsa(w:int) -> int
 
 
 
+/// Slteshka: slt eval d101 d102 waf over (w) returning int.
 fn slt_eval_d101_d102_waf(w:int) -> int
   ensures result >= 0 && result <= 1140300
   =
@@ -1459,6 +1554,7 @@ fn slt_eval_d101_d102_waf(w:int) -> int
 
 
 
+/// Slteshka: slt eval d103 d104 tls over (w) returning int.
 fn slt_eval_d103_d104_tls(w:int) -> int
   ensures result >= 0 && result <= 1160300
   =
@@ -1483,6 +1579,7 @@ fn slt_eval_d103_d104_tls(w:int) -> int
 
 
 
+/// Slteshka: slt eval d105 d106 dns over (w) returning int.
 fn slt_eval_d105_d106_dns(w:int) -> int
   ensures result >= 0 && result <= 1180300
   =
@@ -1507,6 +1604,7 @@ fn slt_eval_d105_d106_dns(w:int) -> int
 
 
 
+/// Slteshka: slt eval d107 d108 bgp over (w) returning int.
 fn slt_eval_d107_d108_bgp(w:int) -> int
   ensures result >= 0 && result <= 1200300
   =
@@ -1527,6 +1625,7 @@ fn slt_eval_d107_d108_bgp(w:int) -> int
 // Domain 110 (1220100..1220300): g1_4 bits 37..39 (pk_uv_ok, pk_stepup_ok, pk_bind_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d109 d110 wif over (w) returning int.
 fn slt_eval_d109_d110_wif(w:int) -> int
   ensures result >= 0 && result <= 1220300
   =
@@ -1547,6 +1646,7 @@ fn slt_eval_d109_d110_wif(w:int) -> int
 // Domain 112 (1240100..1240300): g1_4 bits 45..47 (k8s_hostns_hit, k8s_sa_auto_off, k8s_rofs_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d111 d112 k8s over (w) returning int.
 fn slt_eval_d111_d112_k8s(w:int) -> int
   ensures result >= 0 && result <= 1240300
   =
@@ -1567,6 +1667,7 @@ fn slt_eval_d111_d112_k8s(w:int) -> int
 // Domain 114 (1260100..1260300): g1_4 bits 53..55 (ebpf_escape_hit, ebpf_ptrace_ok, ebpf_ima_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt v57 g1 bad over (w) returning int.
 fn slt_v57_g1_bad(w:int) -> int =
   w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
   let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
@@ -1577,6 +1678,7 @@ fn slt_v57_g1_bad(w:int) -> int =
   u > 4294967295 || (u >= 16777216 && u < 33554432) ? 1 : 0;
 
 
+/// Slteshka: slt eval d113 d114 ebpf over (w) returning int.
 fn slt_eval_d113_d114_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1260300
   =
@@ -1590,6 +1692,7 @@ fn slt_eval_d113_d114_ebpf(w:int) -> int
   ((q & 16) == 0 ? 1260200 :
   ((q & 32) == 0 ? 1260300 : 0)))))));
 
+/// Slteshka: slt eval d109 d114 g1 over (w) returning int.
 fn slt_eval_d109_d114_g1(w:int) -> int
   ensures result >= 0 && result <= 1260300
   =
@@ -1606,6 +1709,7 @@ fn slt_eval_d109_d114_g1(w:int) -> int
 // Domain 116 (1280100..1280300): g5_8 bits 37..39 (cap_drop_hit, no_new_privs_ok, pid_ns_iso_ok)
 // Strictly flat single fn helpers (no /, no %, no libc; strictly inside positive signed int64)
 
+/// Slteshka: slt eval d115 d116 seccomp over (w) returning int.
 fn slt_eval_d115_d116_seccomp(w:int) -> int
   ensures result >= 0 && result <= 1280300
   =
@@ -1624,6 +1728,7 @@ fn slt_eval_d115_d116_seccomp(w:int) -> int
 // Domain 117 (1290100..1290300): g5_8 bits 42..44 (landlock_abi_ok, pledge_scope_ok, unveil_path_ok)
 // Domain 118 (1300100..1300300): g5_8 bits 45..47 (syscall_deny_hit, rlimit_nproc_ok, tmpfs_noexec_ok)
 
+/// Slteshka: slt eval d117 d118 landlock over (w) returning int.
 fn slt_eval_d117_d118_landlock(w:int) -> int
   ensures result >= 0 && result <= 1300300
   =
@@ -1645,6 +1750,7 @@ fn slt_eval_d117_d118_landlock(w:int) -> int
 
 
 
+/// Slteshka: slt eval d119 d120 tpm over (w) returning int.
 fn slt_eval_d119_d120_tpm(w:int) -> int
   ensures result >= 0 && result <= 1320300
   =
@@ -1658,6 +1764,7 @@ fn slt_eval_d119_d120_tpm(w:int) -> int
   ((q & 16) == 0 ? 1320200 :
   ((q & 32) == 0 ? 1320300 : 0)))))));
 
+/// Slteshka: slt eval d109 d120 g15 over (g1, g5) returning int.
 fn slt_eval_d109_d120_g15(g1:int, g5:int) -> int
   ensures result >= 0 && result <= 1320300
   =
@@ -1677,6 +1784,7 @@ fn slt_eval_d109_d120_g15(g1:int, g5:int) -> int
 
 
 
+/// Slteshka: slt eval d121 d122 spiffe over (w) returning int.
 fn slt_eval_d121_d122_spiffe(w:int) -> int
   ensures result >= 0 && result <= 1340300
   =
@@ -1695,6 +1803,7 @@ fn slt_eval_d121_d122_spiffe(w:int) -> int
 // Domain 123 (1350100..1350300): g9_12 bits 42..44 (ebpf_prog_ok, xdp_drop_ok, kprobe_allow_ok)
 // Domain 124 (1360100..1360300): g9_12 bits 45..47 (cgroup_sock_bad, lsm_bprm_ok, ringbuf_sync_ok)
 
+/// Slteshka: slt eval d123 d124 ebpf over (w) returning int.
 fn slt_eval_d123_d124_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1360300
   =
@@ -1713,6 +1822,7 @@ fn slt_eval_d123_d124_ebpf(w:int) -> int
 // Domain 125 (1370100..1370300): g9_12 bits 50..52 (cosign_sig_ok, rekor_log_ok, slsa_l3_ok)
 // Domain 126 (1380100..1380300): g9_12 bits 53..55 (sbom_tamper_hit, vex_status_ok, attest_exp_ok)
 
+/// Slteshka: slt v63 g9 bad over (w) returning int.
 fn slt_v63_g9_bad(w:int) -> int =
   w < 0 || w > 72057594037927935 || (w >= 281474976710656 && w < 562949953421312) ? 1 :
   let u48 = w >= 562949953421312 ? slt_mask_lo49(w) : w in
@@ -1724,6 +1834,7 @@ fn slt_v63_g9_bad(w:int) -> int =
 
 
 
+/// Slteshka: slt eval d125 d126 slsa over (w) returning int.
 fn slt_eval_d125_d126_slsa(w:int) -> int
   ensures result >= 0 && result <= 1380300
   =
@@ -1737,6 +1848,7 @@ fn slt_eval_d125_d126_slsa(w:int) -> int
   ((q & 16) == 0 ? 1380200 :
   ((q & 32) == 0 ? 1380300 : 0)))))));
 
+/// Slteshka: slt eval d109 d126 g159 over (g1, g5, g9) returning int.
 fn slt_eval_d109_d126_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1380300
   =
@@ -1754,25 +1866,30 @@ fn slt_eval_d109_d126_g159(g1:int, g5:int, g9:int) -> int
 // Domain 127 (1390100..1390300): g1_4 bits 58..60 (bit 57 enables d127; pqc_kem_ok, kms_wrap_ok, hsm_quorum_ok)
 // Domain 128 (1400100..1400300): g5_8 bits 58..60 (bit 57 enables d128; key_zeroize_hit, fips_mode_ok, dek_rot_ok)
 
+/// Slteshka: slt mask lo57 over (w) returning int.
 fn slt_mask_lo57(w:int) -> int
   ensures result >= 0 && result <= 144115188075855871
   = w >= 0 && w < 2305843009213693952 ? w & 144115188075855871 : (w < 0 ? w : w - 2161727821137838080);
 
+/// Slteshka: slt v64 g1 bad over (w) returning int.
 fn slt_v64_g1_bad(w:int) -> int =
   w < 0 || w > 2305843009213693951 || (w >= 72057594037927936 && w < 144115188075855872) ? 1 :
   let u56 = w >= 144115188075855872 ? slt_mask_lo57(w) : w in
   slt_v57_g1_bad(u56);
 
 
+/// Slteshka: slt v64 g1 u32 over (w) returning int.
 fn slt_v64_g1_u32(w:int) -> int =
   let u56 = w >= 144115188075855872 ? slt_mask_lo57(w) : w in
   slt_v42_u32(u56);
 
 
+/// Slteshka: slt v64 g5 lo25 over (w) returning int.
 fn slt_v64_g5_lo25(w:int) -> int =
   let u56 = w >= 144115188075855872 ? slt_mask_lo57(w) : w in
   slt_v42_lo25(u56);
 
+/// Slteshka: slt eval d127 pqc over (w) returning int.
 fn slt_eval_d127_pqc(w:int) -> int
   ensures result >= 0 && result <= 1390300
   =
@@ -1783,6 +1900,7 @@ fn slt_eval_d127_pqc(w:int) -> int
   ((q & 2) == 0 ? 1390200 :
   ((q & 4) == 0 ? 1390300 : 0))));
 
+/// Slteshka: slt eval d128 hsm over (w) returning int.
 fn slt_eval_d128_hsm(w:int) -> int
   ensures result >= 0 && result <= 1400300
   =
@@ -1793,6 +1911,7 @@ fn slt_eval_d128_hsm(w:int) -> int
   ((q & 2) == 0 ? 1400200 :
   ((q & 4) == 0 ? 1400300 : 0))));
 
+/// Slteshka: slt eval d109 d128 g159 over (g1, g5, g9) returning int.
 fn slt_eval_d109_d128_g159(g1:int, g5:int, g9:int) -> int
   ensures result >= 0 && result <= 1400300
   =
@@ -1891,6 +2010,7 @@ fn slt_eval_v16_v37(
   let p65 = p64 != 0 ? p64 : (v24_word >= 562949953421312 ? slt_eval_d65_kms_byok(v24_word) : 0) in
   p65 != 0 ? p65 : (v24_word >= 562949953421312 ? slt_eval_d66_schema_nonce(v24_word) : 0);
 
+/// Slteshka: slt v39 hi bad over (v20_w, v22_w, v24_w, v26_w) returning int.
 fn slt_v39_hi_bad(v20_w:int, v22_w:int, v24_w:int, v26_w:int) -> int =
   v20_w < 0 || v20_w > 72057594037927935 || (v20_w >= 281474976710656 && v20_w < 562949953421312) ? 1 :
   let v20_u48 = v20_w >= 562949953421312 ? slt_mask_lo49(v20_w) : v20_w in
@@ -1906,6 +2026,7 @@ fn slt_v39_hi_bad(v20_w:int, v22_w:int, v24_w:int, v26_w:int) -> int =
   let v22_u = v22_u40 >= 8589934592 ? slt_mask_lo33(v22_u40) : v22_u40 in
   v22_u > 4294967295 || v24_w < 0 || v24_w > 72057594037927935 || (v24_w >= 281474976710656 && v24_w < 562949953421312) || v26_w < 0 || v26_w > 72057594037927935 || (v26_w >= 281474976710656 && v26_w < 562949953421312) ? 1 : 0;
 
+/// Slteshka: slt eval v54 v22 over 7 parameters returning int.
 fn slt_eval_v54_v22(v10_w:int, v12_w:int, v14_w:int, v16_w:int, v18_w:int, v20_w:int, v22_w:int) -> int =
   let v10_u48 = v10_w >= 562949953421312 ? slt_mask_lo49(v10_w) : v10_w in
   let v10_u40 = v10_u48 >= 2199023255552 ? slt_mask_lo41(v10_u48) : v10_u48 in
@@ -1950,17 +2071,21 @@ fn slt_eval_v54_v22(v10_w:int, v12_w:int, v14_w:int, v16_w:int, v18_w:int, v20_w
 // Domain 129 (1410100..1410300): g9_12 bits 58..60 (bit 57 enables d129; wasm_sandbox_ok, wasi_cap_ok, mem_guard_ok)
 // Domain 130 (1420100..1420300): v10_word bits 58..60 (bit 57 enables d130; tee_enclave_bad, sev_snp_ok, tdx_quote_ok)
 
+/// Slteshka: slt v65 u56 over (w) returning int.
 fn slt_v65_u56(w:int) -> int =
   w >= 144115188075855872 ? slt_mask_lo57(w) : w;
 
+/// Slteshka: slt v65 g9 u32 over (w) returning int.
 fn slt_v65_g9_u32(w:int) -> int =
   slt_v42_u32(slt_v65_u56(w));
 
+/// Slteshka: slt v65 g9 lo25 over (w) returning int.
 fn slt_v65_g9_lo25(w:int) -> int =
   slt_v42_lo25(slt_v65_u56(w));
 
 
 
+/// Slteshka: slt eval d129 wasm over (w) returning int.
 fn slt_eval_d129_wasm(w:int) -> int
   ensures result >= 0 && result <= 1410300
   =
@@ -1971,6 +2096,7 @@ fn slt_eval_d129_wasm(w:int) -> int
   ((q & 2) == 0 ? 1410200 :
   ((q & 4) == 0 ? 1410300 : 0))));
 
+/// Slteshka: slt eval d130 tee over (w) returning int.
 fn slt_eval_d130_tee(w:int) -> int
   ensures result >= 0 && result <= 1420300
   =
@@ -1981,6 +2107,7 @@ fn slt_eval_d130_tee(w:int) -> int
   ((q & 2) == 0 ? 1420200 :
   ((q & 4) == 0 ? 1420300 : 0))));
 
+/// Slteshka: slt eval d109 d130 g159v10 over (g1, g5, g9, v10) returning int.
 fn slt_eval_d109_d130_g159v10(g1:int, g5:int, g9:int, v10:int) -> int
   ensures result >= 0 && result <= 1420300
   =
@@ -2002,6 +2129,7 @@ fn slt_eval_d109_d130_g159v10(g1:int, g5:int, g9:int, v10:int) -> int
 
 
 
+/// Slteshka: slt eval d131 scim over (w) returning int.
 fn slt_eval_d131_scim(w:int) -> int
   ensures result >= 0 && result <= 1430300
   =
@@ -2012,6 +2140,7 @@ fn slt_eval_d131_scim(w:int) -> int
   ((q & 2) == 0 ? 1430200 :
   ((q & 4) == 0 ? 1430300 : 0))));
 
+/// Slteshka: slt eval d132 oidc over (w) returning int.
 fn slt_eval_d132_oidc(w:int) -> int
   ensures result >= 0 && result <= 1440300
   =
@@ -2022,6 +2151,7 @@ fn slt_eval_d132_oidc(w:int) -> int
   ((q & 2) == 0 ? 1440200 :
   ((q & 4) == 0 ? 1440300 : 0))));
 
+/// Slteshka: slt eval d109 d132 g159v101214 over 6 parameters returning int.
 fn slt_eval_d109_d132_g159v101214(g1:int, g5:int, g9:int, v10:int, v12:int, v14:int) -> int
   ensures result >= 0 && result <= 1440300
   =
@@ -2042,6 +2172,7 @@ fn slt_eval_d109_d132_g159v101214(g1:int, g5:int, g9:int, v10:int, v12:int, v14:
 
 
 
+/// Slteshka: slt eval d133 mtls over (w) returning int.
 fn slt_eval_d133_mtls(w:int) -> int
   ensures result >= 0 && result <= 1450300
   =
@@ -2052,6 +2183,7 @@ fn slt_eval_d133_mtls(w:int) -> int
   ((q & 2) == 0 ? 1450200 :
   ((q & 4) == 0 ? 1450300 : 0))));
 
+/// Slteshka: slt eval d134 ssrf over (w) returning int.
 fn slt_eval_d134_ssrf(w:int) -> int
   ensures result >= 0 && result <= 1460300
   =
@@ -2062,6 +2194,7 @@ fn slt_eval_d134_ssrf(w:int) -> int
   ((q & 2) == 0 ? 1460200 :
   ((q & 4) == 0 ? 1460300 : 0))));
 
+/// Slteshka: slt eval d133 d134 after over (p, v16, v18) returning int.
 fn slt_eval_d133_d134_after(p:int, v16:int, v18:int) -> int
   ensures result >= 0 && result <= 1460300
   =
@@ -2075,11 +2208,13 @@ fn slt_eval_d133_d134_after(p:int, v16:int, v18:int) -> int
 // Domain 135 (1470100..1470300): v20_word bits 58..60 (bit 57 enables d135; sbom_sign_ok, slsa_l3_ok, vex_clean_ok)
 // Domain 136 (1480100..1480300): v22_word bits 58..60 (bit 57 enables d136; csrf_tok_bad, samesite_ok, origin_pin_ok)
 
+/// Slteshka: slt v68 hi bad over (v20, v22, v24, v26) returning int.
 fn slt_v68_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
   v20 < 0 || v20 > 2305843009213693951 || (v20 >= 72057594037927936 && v20 < 144115188075855872) ||
   v22 < 0 || v22 > 2305843009213693951 || (v22 >= 72057594037927936 && v22 < 144115188075855872) ? 1 :
   slt_v39_hi_bad(slt_v65_u56(v20), slt_v65_u56(v22), v24, v26);
 
+/// Slteshka: slt eval d135 sbom over (w) returning int.
 fn slt_eval_d135_sbom(w:int) -> int
   ensures result >= 0 && result <= 1470300
   =
@@ -2090,6 +2225,7 @@ fn slt_eval_d135_sbom(w:int) -> int
   ((q & 2) == 0 ? 1470200 :
   ((q & 4) == 0 ? 1470300 : 0))));
 
+/// Slteshka: slt eval d136 csrf over (w) returning int.
 fn slt_eval_d136_csrf(w:int) -> int
   ensures result >= 0 && result <= 1480300
   =
@@ -2100,6 +2236,7 @@ fn slt_eval_d136_csrf(w:int) -> int
   ((q & 2) == 0 ? 1480200 :
   ((q & 4) == 0 ? 1480300 : 0))));
 
+/// Slteshka: slt eval d135 d136 after over (p, v20, v22) returning int.
 fn slt_eval_d135_d136_after(p:int, v20:int, v22:int) -> int
   ensures result >= 0 && result <= 1480300
   =
@@ -2107,6 +2244,7 @@ fn slt_eval_d135_d136_after(p:int, v20:int, v22:int) -> int
   let p135 = v20 >= 144115188075855872 ? slt_eval_d135_sbom(v20) : 0 in
   p135 != 0 ? p135 : (v22 >= 144115188075855872 ? slt_eval_d136_csrf(v22) : 0);
 
+/// Slteshka: slt v68 v20 u32 over (w) returning int.
 fn slt_v68_v20_u32(w:int) -> int
   ensures result >= 0 && result <= 4294967295
   =
@@ -2115,6 +2253,7 @@ fn slt_v68_v20_u32(w:int) -> int
     (u >= 2199023255552 ? slt_mask_lo33(slt_mask_lo41(u)) :
     (u >= 8589934592 ? slt_mask_lo33(u) : u));
 
+/// Slteshka: slt v68 v22 u48 over (w) returning int.
 fn slt_v68_v22_u48(w:int) -> int
   ensures result >= 0 && result <= 281474976710655
   =
@@ -2128,11 +2267,13 @@ fn slt_v68_v22_u48(w:int) -> int
 // Domain 137 (1490100..1490300): v24_word bits 58..60 (bit 57 enables d137; ebpf_sig_ok, xdp_bounds_ok, bpf_maps_ro)
 // Domain 138 (1500100..1500300): v26_word bits 58..60 (bit 57 enables d138; dnssec_ad_bad, dane_tlsa_ok, resolver_pin_ok)
 
+/// Slteshka: slt v69 hi bad over (v20, v22, v24, v26) returning int.
 fn slt_v69_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
   v24 < 0 || v24 > 2305843009213693951 || (v24 >= 72057594037927936 && v24 < 144115188075855872) ||
   v26 < 0 || v26 > 2305843009213693951 || (v26 >= 72057594037927936 && v26 < 144115188075855872) ? 1 :
   slt_v68_hi_bad(v20, v22, slt_v65_u56(v24), slt_v65_u56(v26));
 
+/// Slteshka: slt eval d137 ebpf over (w) returning int.
 fn slt_eval_d137_ebpf(w:int) -> int
   ensures result >= 0 && result <= 1490300
   =
@@ -2143,6 +2284,7 @@ fn slt_eval_d137_ebpf(w:int) -> int
   ((q & 2) == 0 ? 1490200 :
   ((q & 4) == 0 ? 1490300 : 0))));
 
+/// Slteshka: slt eval d138 dnssec over (w) returning int.
 fn slt_eval_d138_dnssec(w:int) -> int
   ensures result >= 0 && result <= 1500300
   =
@@ -2153,6 +2295,7 @@ fn slt_eval_d138_dnssec(w:int) -> int
   ((q & 2) == 0 ? 1500200 :
   ((q & 4) == 0 ? 1500300 : 0))));
 
+/// Slteshka: slt eval d137 d138 after over (p, v24, v26) returning int.
 fn slt_eval_d137_d138_after(p:int, v24:int, v26:int) -> int
   ensures result >= 0 && result <= 1500300
   =
@@ -2168,13 +2311,16 @@ fn slt_eval_d137_d138_after(p:int, v24:int, v26:int) -> int
 // Domain 139 (1510100): g1_4 bit 62 = hw_attest_fail (1 -> 1510100, 0 -> OK)
 // Domain 140 (1520100): g5_8 bit 62 = fips_selftest_fail (1 -> 1520100, 0 -> OK)
 
+/// Slteshka: slt v70 u61 over (w) returning int.
 fn slt_v70_u61(w:int) -> int =
   w >= 0 ? (w & 4611686018427387903) : w;
 
+/// Slteshka: slt v70 g1 bad over (w) returning int.
 fn slt_v70_g1_bad(w:int) -> int =
   w < 0 ? 1 : slt_v64_g1_bad(slt_v70_u61(w));
 
 
+/// Slteshka: slt eval d139 d140 after over (p, g1, g5) returning int.
 fn slt_eval_d139_d140_after(p:int, g1:int, g5:int) -> int
   ensures result >= 0 && result <= 1520100
   =
@@ -2190,14 +2336,17 @@ fn slt_eval_d139_d140_after(p:int, g1:int, g5:int) -> int
 // Domain 141 (1530100): quorum_word bit 62 = tpm_pcr_drift (1 -> 1530100, 0 -> OK)
 // Domain 142 (1540100): g9_12 bit 62 = sev_snp_fail (1 -> 1540100, 0 -> OK)
 
+/// Slteshka: slt v71 qm bad over (w) returning int.
 fn slt_v71_qm_bad(w:int) -> int =
   let u = slt_v70_u61(w) in
   w < 0 || (u >= 562949953421312 && u < 1125899906842624) ? 1 : 0;
 
+/// Slteshka: slt v71 g9 bad over (w) returning int.
 fn slt_v71_g9_bad(w:int) -> int =
   w < 0 ? 1 : ((slt_v70_u61(w)) < 0 || (slt_v70_u61(w)) > 2305843009213693951 || ((slt_v70_u61(w)) >= 72057594037927936 && (slt_v70_u61(w)) < 144115188075855872) ? 1 :
   slt_v63_g9_bad(slt_v65_u56((slt_v70_u61(w)))));
 
+/// Slteshka: slt eval d141 d142 after over (p, qm, g9) returning int.
 fn slt_eval_d141_d142_after(p:int, qm:int, g9:int) -> int
   ensures result >= 0 && result <= 1540100
   =
@@ -2212,6 +2361,7 @@ fn slt_eval_d141_d142_after(p:int, qm:int, g9:int) -> int
 // Domain 143 (1550100): v10_word bit 62 = sgx_quote_fail (1 -> 1550100, 0 -> OK)
 // Domain 144 (1560100): v12_word bit 62 = tee_mem_tamper (1 -> 1560100, 0 -> OK)
 
+/// Slteshka: slt v72 v10 bad over (w) returning int.
 fn slt_v72_v10_bad(w:int) -> int =
   w < 0 ? 1 : ((slt_v70_u61(w)) < 0 || (slt_v70_u61(w)) > 2305843009213693951 || ((slt_v70_u61(w)) >= 72057594037927936 && (slt_v70_u61(w)) < 144115188075855872) ? 1 :
   slt_v42_v10_bad(slt_v65_u56((slt_v70_u61(w)))));
@@ -2224,6 +2374,7 @@ fn slt_v72_v10_bad(w:int) -> int =
 // Domain 145 (1570100): v14_word bit 62 = hsm_attest_fail (1 -> 1570100, 0 -> OK)
 // Domain 146 (1580100): v16_word bit 62 = pqc_kem_fail (1 -> 1580100, 0 -> OK)
 
+/// Slteshka: slt v73 u56 over (w) returning int.
 fn slt_v73_u56(w:int) -> int =
   slt_v65_u56(slt_v70_u61(w));
 
@@ -2237,15 +2388,19 @@ fn slt_v73_u56(w:int) -> int =
 // Domain 148 (1600100): v20_word bit 62 = spiffe_svid_fail (1 -> 1600100, 0 -> OK)
 
 
+/// Slteshka: slt v74 v18 lo25 over (w) returning int.
 fn slt_v74_v18_lo25(w:int) -> int =
   slt_v65_g9_lo25(slt_v70_u61(w));
 
+/// Slteshka: slt v74 v18 u32 over (w) returning int.
 fn slt_v74_v18_u32(w:int) -> int =
   slt_v65_g9_u32(slt_v70_u61(w));
 
+/// Slteshka: slt v74 v20 u32 over (w) returning int.
 fn slt_v74_v20_u32(w:int) -> int =
   slt_v68_v20_u32(slt_v70_u61(w));
 
+/// Slteshka: slt v74 d133 d134 over (p, v16, v18) returning int.
 fn slt_v74_d133_d134(p:int, v16:int, v18:int) -> int =
   slt_eval_d133_d134_after(p, slt_v70_u61(v16), slt_v70_u61(v18));
 
@@ -2256,18 +2411,23 @@ fn slt_v74_d133_d134(p:int, v16:int, v18:int) -> int =
 // Domain 149 (1610100): v22_word bit 62 = zkp_proof_fail (1 -> 1610100, 0 -> OK)
 // Domain 150 (1620100): v24_word bit 62 = enclave_seal_fail (1 -> 1620100, 0 -> OK)
 
+/// Slteshka: slt v75 hi bad over (v20, v22, v24, v26) returning int.
 fn slt_v75_hi_bad(v20:int, v22:int, v24:int, v26:int) -> int =
   v22 < 0 || v24 < 0 ? 1 : (v20 < 0 ? 1 : slt_v69_hi_bad(slt_v70_u61(v20), (slt_v70_u61(v22)), (slt_v70_u61(v24)), v26));
 
+/// Slteshka: slt v75 v22 u48 over (w) returning int.
 fn slt_v75_v22_u48(w:int) -> int =
   slt_v68_v22_u48(slt_v70_u61(w));
 
+/// Slteshka: slt v75 d135 d136 over (p, v20, v22) returning int.
 fn slt_v75_d135_d136(p:int, v20:int, v22:int) -> int =
   slt_eval_d135_d136_after(p, slt_v70_u61(v20), slt_v70_u61(v22));
 
+/// Slteshka: slt v75 d137 d138 over (p, v24, v26) returning int.
 fn slt_v75_d137_d138(p:int, v24:int, v26:int) -> int =
   slt_eval_d137_d138_after(p, slt_v70_u61(v24), v26);
 
+/// Slteshka: slt eval d143 d150 after over 9 parameters returning int.
 fn slt_eval_d143_d150_after(p:int, v10:int, v12:int, v14:int, v16:int, v18:int, v20:int, v22:int, v24:int) -> int
   ensures result >= 0 && result <= 1620100
   =
@@ -2373,6 +2533,7 @@ fn slteshka_security_engine_v57(
 // Domain 151 (1630100): v26_word bit62=1, bit61=0 = mtls_pin_fail (1 -> 1630100, 0 -> OK)
 // Domain 152 (1640100): v26_word bit62=1, bit61=1 = mtls_dual_attest_fail (1 -> 1640100, 0 -> OK)
 
+/// Slteshka: slt v76 enforce over (qm) returning int.
 fn slt_v76_enforce(qm:int) -> int =
   let qm_u61 = slt_v70_u61(qm) in
   let qm_v5 = qm_u61 >= 1125899906842624 ? slt_mask_lo50(qm_u61) : qm_u61 in
@@ -2387,8 +2548,10 @@ fn slt_v76_enforce(qm:int) -> int =
 // Domain 153 (1650100): v26_word bit62=1, bit24=0, bit23=1 = mtls_san_pin_fail (1 -> 1650100, 0 -> OK)
 // Domain 154 (1660100): v26_word bit62=1, bit24=1 = mtls_ocsp_staple_fail (1 -> 1660100, 0 -> OK)
 
+/// Slteshka: slt v77 b24 b23 over (w) returning int.
 fn slt_v77_b24_b23(w:int) -> int = w >= 0 ? (w >> 23) & 3 : 0;
 
+/// Slteshka: slt v77 post over (r, v26_word, quorum_word) returning int.
 fn slt_v77_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -2407,8 +2570,10 @@ fn slt_v77_post(r:int, v26_word:int, quorum_word:int) -> int =
 // Domain 155 (1670100): v26_word bit62=1, bit22=0, bit21=1 = mtls_ct_sct_fail (1 -> 1670100, 0 -> OK)
 // Domain 156 (1680100): v26_word bit62=1, bit22=1 = mtls_crl_delta_fail (1 -> 1680100, 0 -> OK)
 
+/// Slteshka: slt v78 b22 b21 over (w) returning int.
 fn slt_v78_b22_b21(w:int) -> int = w >= 0 ? (w >> 21) & 3 : 0;
 
+/// Slteshka: slt v78 post over (r, v26_word, quorum_word) returning int.
 fn slt_v78_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -2425,8 +2590,10 @@ fn slt_v78_post(r:int, v26_word:int, quorum_word:int) -> int =
 // Domain 157 (1690100): v26_word bit62=1, bit20=0, bit19=1 = mtls_hpkp_pin_fail (1 -> 1690100, 0 -> OK)
 // Domain 158 (1700100): v26_word bit62=1, bit20=1 = mtls_alpn_downgrade_fail (1 -> 1700100, 0 -> OK)
 
+/// Slteshka: slt v79 b20 b19 over (w) returning int.
 fn slt_v79_b20_b19(w:int) -> int = w >= 0 ? (w >> 19) & 3 : 0;
 
+/// Slteshka: slt v79 post over (r, v26_word, quorum_word) returning int.
 fn slt_v79_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -2443,8 +2610,10 @@ fn slt_v79_post(r:int, v26_word:int, quorum_word:int) -> int =
 // Domain 159 (1710100): v26_word bit62=1, bit18=0, bit17=1 = mtls_sni_mismatch_fail (1 -> 1710100, 0 -> OK)
 // Domain 160 (1720100): v26_word bit62=1, bit18=1 = mtls_spki_epoch_fail (1 -> 1720100, 0 -> OK)
 
+/// Slteshka: slt v80 b18 b17 over (w) returning int.
 fn slt_v80_b18_b17(w:int) -> int = w >= 0 ? (w >> 17) & 3 : 0;
 
+/// Slteshka: slt v80 post over (r, v26_word, quorum_word) returning int.
 fn slt_v80_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -2461,8 +2630,10 @@ fn slt_v80_post(r:int, v26_word:int, quorum_word:int) -> int =
 // Domain 161 (1730100): v26_word bit62=1, bit16=0, bit15=1 = mtls_psk_binder_fail (1 -> 1730100, 0 -> OK)
 // Domain 162 (1740100): v26_word bit62=1, bit16=1 = mtls_keyshare_group_fail (1 -> 1740100, 0 -> OK)
 
+/// Slteshka: slt v81 b16 b15 over (w) returning int.
 fn slt_v81_b16_b15(w:int) -> int = w >= 0 ? (w >> 15) & 3 : 0;
 
+/// Slteshka: slt v81 post over (r, v26_word, quorum_word) returning int.
 fn slt_v81_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -2479,8 +2650,10 @@ fn slt_v81_post(r:int, v26_word:int, quorum_word:int) -> int =
 // Domain 163 (1750100): v26_word bit62=1, bit14=0, bit13=1 = mtls_ech_config_fail (1 -> 1750100, 0 -> OK)
 // Domain 164 (1760100): v26_word bit62=1, bit14=1 = mtls_hrr_retry_fail (1 -> 1760100, 0 -> OK)
 
+/// Slteshka: slt v82 b14 b13 over (w) returning int.
 fn slt_v82_b14_b13(w:int) -> int = w >= 0 ? (w >> 13) & 3 : 0;
 
+/// Slteshka: slt v82 post over (r, v26_word, quorum_word) returning int.
 fn slt_v82_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -2497,8 +2670,10 @@ fn slt_v82_post(r:int, v26_word:int, quorum_word:int) -> int =
 // Domain 165 (1770100): v26_word bit62=1, bit12=0, bit11=1 = mtls_ticket_replay_fail (1 -> 1770100, 0 -> OK)
 // Domain 166 (1780100): v26_word bit62=1, bit12=1 = mtls_ticket_epoch_fail (1 -> 1780100, 0 -> OK)
 
+/// Slteshka: slt v83 b12 b11 over (w) returning int.
 fn slt_v83_b12_b11(w:int) -> int = w >= 0 ? (w >> 11) & 3 : 0;
 
+/// Slteshka: slt v83 post over (r, v26_word, quorum_word) returning int.
 fn slt_v83_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -2515,8 +2690,10 @@ fn slt_v83_post(r:int, v26_word:int, quorum_word:int) -> int =
 // Domain 167 (1790100): v26_word bit62=1, bit10=0, bit9=1 = mtls_dhe_param_fail (1 -> 1790100, 0 -> OK)
 // Domain 168 (1800100): v26_word bit62=1, bit10=1 = mtls_ffdhe_downgrade_fail (1 -> 1800100, 0 -> OK)
 
+/// Slteshka: slt v84 b10 b9 over (w) returning int.
 fn slt_v84_b10_b9(w:int) -> int = w >= 0 ? (w >> 9) & 3 : 0;
 
+/// Slteshka: slt v84 post over (r, v26_word, quorum_word) returning int.
 fn slt_v84_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -2533,8 +2710,10 @@ fn slt_v84_post(r:int, v26_word:int, quorum_word:int) -> int =
 // Domain 169 (1810100): v26_word bit62=1, bit8=0, bit7=1 = mtls_cipher_downgrade_fail (1 -> 1810100, 0 -> OK)
 // Domain 170 (1820100): v26_word bit62=1, bit8=1 = mtls_pfs_missing_fail (1 -> 1820100, 0 -> OK)
 
+/// Slteshka: slt v85 b8 b7 over (w) returning int.
 fn slt_v85_b8_b7(w:int) -> int = w >= 0 ? (w >> 7) & 3 : 0;
 
+/// Slteshka: slt v85 post over (r, v26_word, quorum_word) returning int.
 fn slt_v85_post(r:int, v26_word:int, quorum_word:int) -> int =
   r != 3000051 ? r :
     (v26_word >= 4611686018427387904 ?
@@ -2552,9 +2731,11 @@ fn slt_v85_post(r:int, v26_word:int, quorum_word:int) -> int =
 // Domain 171 (1830100): v24_word bit62=1, bit24=0, bit23=1 = mtls_reneg_downgrade_fail (enforce=1 -> 4830100, enforce=0 -> 4830101)
 // Domain 172 (1840100): v24_word bit62=1, bit24=1 = mtls_session_id_reuse_fail (enforce=1 -> 4840100, enforce=0 -> 4840101)
 
+/// Slteshka: slt v86 v24 b24 b23 over (w) returning int.
 fn slt_v86_v24_b24_b23(w:int) -> int =
   slt_v77_b24_b23(w);
 
+/// Slteshka: slt v86 post over (r, v24_word, v26_word, quorum_word) returning int.
 fn slt_v86_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v85_post(r, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2570,9 +2751,11 @@ fn slt_v86_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
 // Domain 173 (1850100): v24_word bit62=1, bit22=0, bit21=1 = mtls_ocsp_staple_drift_fail (enforce=1 -> 4850100, enforce=0 -> 4850101)
 // Domain 174 (1860100): v24_word bit62=1, bit22=1 = mtls_sct_quorum_fail (enforce=1 -> 4860100, enforce=0 -> 4860101)
 
+/// Slteshka: slt v87 v24 b22 b21 over (w) returning int.
 fn slt_v87_v24_b22_b21(w:int) -> int =
   slt_v78_b22_b21(w);
 
+/// Slteshka: slt v87 post over (r, v24_word, v26_word, quorum_word) returning int.
 fn slt_v87_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v86_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2588,9 +2771,11 @@ fn slt_v87_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
 // Domain 175 (1870100): v24_word bit62=1, bit20=0, bit19=1 = mtls_crl_delta_stale_fail (enforce=1 -> 4870100, enforce=0 -> 4870101)
 // Domain 176 (1880100): v24_word bit62=1, bit20=1 = mtls_dane_tlsa_mismatch_fail (enforce=1 -> 4880100, enforce=0 -> 4880101)
 
+/// Slteshka: slt v88 v24 b20 b19 over (w) returning int.
 fn slt_v88_v24_b20_b19(w:int) -> int =
   slt_v79_b20_b19(w);
 
+/// Slteshka: slt v88 post over (r, v24_word, v26_word, quorum_word) returning int.
 fn slt_v88_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v87_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2606,9 +2791,11 @@ fn slt_v88_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
 // Domain 177 (1890100): v24_word bit62=1, bit18=0, bit17=1 = mtls_hpkp_pin_drift_fail (enforce=1 -> 4890100, enforce=0 -> 4890101)
 // Domain 178 (1900100): v24_word bit62=1, bit18=1 = mtls_ct_log_stale_fail (enforce=1 -> 4900100, enforce=0 -> 4900101)
 
+/// Slteshka: slt v89 v24 b18 b17 over (w) returning int.
 fn slt_v89_v24_b18_b17(w:int) -> int =
   slt_v80_b18_b17(w);
 
+/// Slteshka: slt v89 post over (r, v24_word, v26_word, quorum_word) returning int.
 fn slt_v89_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v88_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2624,9 +2811,11 @@ fn slt_v89_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
 // Domain 179 (1910100): v24_word bit62=1, bit16=0, bit15=1 = mtls_alpn_mismatch_fail (enforce=1 -> 4910100, enforce=0 -> 4910101)
 // Domain 180 (1920100): v24_word bit62=1, bit16=1 = mtls_sni_san_drift_fail (enforce=1 -> 4920100, enforce=0 -> 4920101)
 
+/// Slteshka: slt v90 v24 b16 b15 over (w) returning int.
 fn slt_v90_v24_b16_b15(w:int) -> int =
   slt_v81_b16_b15(w);
 
+/// Slteshka: slt v90 post over (r, v24_word, v26_word, quorum_word) returning int.
 fn slt_v90_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v89_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2642,9 +2831,11 @@ fn slt_v90_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
 // Domain 181 (1930100): v24_word bit62=1, bit14=0, bit13=1 = mtls_psk_binder_fail (enforce=1 -> 4930100, enforce=0 -> 4930101)
 // Domain 182 (1940100): v24_word bit62=1, bit14=1 = mtls_ticket_key_stale_fail (enforce=1 -> 4940100, enforce=0 -> 4940101)
 
+/// Slteshka: slt v91 v24 b14 b13 over (w) returning int.
 fn slt_v91_v24_b14_b13(w:int) -> int =
   slt_v82_b14_b13(w);
 
+/// Slteshka: slt v91 post over (r, v24_word, v26_word, quorum_word) returning int.
 fn slt_v91_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v90_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2660,9 +2851,11 @@ fn slt_v91_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
 // Domain 183 (1950100): v24_word bit62=1, bit12=0, bit11=1 = mtls_ech_retry_cfg_fail (enforce=1 -> 4950100, enforce=0 -> 4950101)
 // Domain 184 (1960100): v24_word bit62=1, bit12=1 = mtls_early_data_replay_fail (enforce=1 -> 4960100, enforce=0 -> 4960101)
 
+/// Slteshka: slt v92 v24 b12 b11 over (w) returning int.
 fn slt_v92_v24_b12_b11(w:int) -> int =
   slt_v83_b12_b11(w);
 
+/// Slteshka: slt v92 post over (r, v24_word, v26_word, quorum_word) returning int.
 fn slt_v92_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v91_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2678,9 +2871,11 @@ fn slt_v92_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
 // Domain 185 (1970100): v24_word bit62=1, bit10=0, bit9=1 = mtls_pq_kem_downgrade_fail (enforce=1 -> 4970100, enforce=0 -> 4970101)
 // Domain 186 (1980100): v24_word bit62=1, bit10=1 = mtls_pq_sig_verify_fail (enforce=1 -> 4980100, enforce=0 -> 4980101)
 
+/// Slteshka: slt v93 v24 b10 b9 over (w) returning int.
 fn slt_v93_v24_b10_b9(w:int) -> int =
   slt_v84_b10_b9(w);
 
+/// Slteshka: slt v93 post over (r, v24_word, v26_word, quorum_word) returning int.
 fn slt_v93_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v92_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2696,6 +2891,7 @@ fn slt_v93_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
 // Domain 187 (1990100): v24_word bit62=1, bit8=0, bit7=1 = enclave_attest_quote_fail (enforce=1 -> 4990100, enforce=0 -> 4990101)
 // Domain 188 (2000100): v24_word bit62=1, bit8=1 = enclave_replay_nonce_fail (enforce=1 -> 5000100, enforce=0 -> 5000101)
 
+/// Slteshka: slt v94 post over (r, v24_word, v26_word, quorum_word) returning int.
 fn slt_v94_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v93_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2711,6 +2907,7 @@ fn slt_v94_post(r:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
 // Domain 189 (2010100): v22_word bit62=1, bit61=1, bit24=0, bit23=1 = zkp_batch_verify_fail (enforce=1 -> 5010100, enforce=0 -> 5010101)
 // Domain 190 (2020100): v22_word bit62=1, bit61=1, bit24=1 = zkp_snark_anchor_fail (enforce=1 -> 5020100, enforce=0 -> 5020101)
 
+/// Slteshka: slt v95 post over 5 parameters returning int.
 fn slt_v95_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v94_post(r, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2726,6 +2923,7 @@ fn slt_v95_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int
 // Domain 191 (2030100): v22_word bit62=1, bit61=1, bit22=0, bit21=1 = zkp_rollup_state_fail (enforce=1 -> 5030100, enforce=0 -> 5030101)
 // Domain 192 (2040100): v22_word bit62=1, bit61=1, bit22=1 = zkp_circuit_vk_mismatch (enforce=1 -> 5040100, enforce=0 -> 5040101)
 
+/// Slteshka: slt v96 post over 5 parameters returning int.
 fn slt_v96_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v95_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2741,6 +2939,7 @@ fn slt_v96_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int
 // Domain 193 (2050100): v22_word bit62=1, bit61=1, bit20=0, bit19=1 = zkp_sequencer_equivocation (enforce=1 -> 5050100, enforce=0 -> 5050101)
 // Domain 194 (2060100): v22_word bit62=1, bit61=1, bit20=1 = zkp_da_blob_commit_fail (enforce=1 -> 5060100, enforce=0 -> 5060101)
 
+/// Slteshka: slt v97 post over 5 parameters returning int.
 fn slt_v97_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v96_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2756,6 +2955,7 @@ fn slt_v97_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int
 // Domain 195 (2070100): v22_word bit62=1, bit61=1, bit18=0, bit17=1 = zkp_prover_witness_fail (enforce=1 -> 5070100, enforce=0 -> 5070101)
 // Domain 196 (2080100): v22_word bit62=1, bit61=1, bit18=1 = zkp_recursion_depth_exceeded (enforce=1 -> 5080100, enforce=0 -> 5080101)
 
+/// Slteshka: slt v98 post over 5 parameters returning int.
 fn slt_v98_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v97_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2771,6 +2971,7 @@ fn slt_v98_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int
 // Domain 197 (2090100): v22_word bit62=1, bit61=1, bit16=0, bit15=1 = zkp_batch_commit_fail (enforce=1 -> 5090100, enforce=0 -> 5090101)
 // Domain 198 (2100100): v22_word bit62=1, bit61=1, bit16=1 = zkp_aggregator_quorum_mismatch (enforce=1 -> 5100100, enforce=0 -> 5100101)
 
+/// Slteshka: slt v99 post over 5 parameters returning int.
 fn slt_v99_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v98_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2786,6 +2987,7 @@ fn slt_v99_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int
 // Domain 199 (2110100): v22_word bit62=1, bit61=1, bit14=0, bit13=1 = zkp_state_root_mismatch (enforce=1 -> 5110100, enforce=0 -> 5110101)
 // Domain 200 (2120100): v22_word bit62=1, bit61=1, bit14=1 = zkp_cross_domain_finality_fail (enforce=1 -> 5120100, enforce=0 -> 5120101)
 
+/// Slteshka: slt v100 post over 5 parameters returning int.
 fn slt_v100_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v99_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2801,6 +3003,7 @@ fn slt_v100_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:in
 // Domain 201 (2130100): v22_word bit62=1, bit61=1, bit12=0, bit11=1 = zkp_epoch_anchor_fail (enforce=1 -> 5130100, enforce=0 -> 5130101)
 // Domain 202 (2140100): v22_word bit62=1, bit61=1, bit12=1 = zkp_checkpoint_sig_mismatch (enforce=1 -> 5140100, enforce=0 -> 5140101)
 
+/// Slteshka: slt v101 post over 5 parameters returning int.
 fn slt_v101_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v100_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :
@@ -2816,6 +3019,7 @@ fn slt_v101_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:in
 // Domain 203 (2150100): v22_word bit62=1, bit61=1, bit10=0, bit9=1 = zkp_bridge_receipt_fail (enforce=1 -> 5150100, enforce=0 -> 5150101)
 // Domain 204 (2160100): v22_word bit62=1, bit61=1, bit10=1 = zkp_slashing_evidence_mismatch (enforce=1 -> 5160100, enforce=0 -> 5160101)
 
+/// Slteshka: slt v102 post over 5 parameters returning int.
 fn slt_v102_post(r:int, v22_word:int, v24_word:int, v26_word:int, quorum_word:int) -> int =
   let prev = slt_v101_post(r, v22_word, v24_word, v26_word, quorum_word) in
   r != 3000051 ? r :

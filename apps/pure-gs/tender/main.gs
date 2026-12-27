@@ -28,32 +28,58 @@ machine TenderLifecycleFsm {
 }
 
 node(CategoryDispatch)
+/// Tender: ts r4 tail3 over 8 parameters returning int.
 fn ts_r4_tail3(a0:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int) -> int = a3==0?base+3:ts_r4_tail4(a0,a4,a5,a6,a7,a8,base);
+/// Tender: ts r4 tail4 over 7 parameters returning int.
 fn ts_r4_tail4(a0:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int) -> int = a4==0?base+4:(a5==0?base+5:(a6==0||a7==0?base+6:(a8==0?base+7:(a0==2?base+10002:(a0==1?base+10001:base+10000)))));
+/// Tender: ts r4 ok over (m, ok0) returning int.
 fn ts_r4_ok(m:int, ok0:int) -> int = m==2?ok0+2:(m==1?ok0+1:ok0);
+/// Tender: ts r4 hdr20 over 11 parameters returning int.
 fn ts_r4_hdr20(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int) -> int = a0>2||a1>k0||a2>10000?base:(a1<k1||a1>k2?base+1:((a0==k3&&a2<k4)||(a0!=k5&&a2<k6)?base+2:-1));
+/// Tender: ts r5 hdr 1 over 13 parameters returning int.
 fn ts_r5_hdr_1(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int, k7:int, k8:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==k2&&a1<k3)||(a0!=k4&&a1<k5)?base+1: (a2>k6||(a0==k7&&a2>k8)?base+2: -1));
+/// Tender: ts r5 hdr 2 over 11 parameters returning int.
 fn ts_r5_hdr_2(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==k2&&a1<k3)||(a0!=k4&&a1<k5)?base+1: (a2>k6?base+2: -1));
+/// Tender: ts r5 hdr 3 over 13 parameters returning int.
 fn ts_r5_hdr_3(a0:int, a1:int, a2:int, a3:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int, k7:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: ((a0==k2&&a1<k3)||(a0!=k4&&a1<k5)?base+2: (a2<k6||a2>k7?base+3: -1)));
+/// Tender: ts r5 hdr 4 over 14 parameters returning int.
 fn ts_r5_hdr_4(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int, k7:int, k8:int, k9:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==k2&&a1<k3)||(a0!=k4&&a1<k5)?base+1: ((a0==k6&&a2>k7)||(a0!=k8&&a2>k9)?base+2: -1));
+/// Tender: ts r5 hdr 5 over 14 parameters returning int.
 fn ts_r5_hdr_5(a0:int, a1:int, a2:int, a3:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int, k7:int, k8:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: ((a0==k2&&a1<k3)||(a0!=k4&&a1<k5)?base+2: ((a0==0&&a2>k6)||(a0==1&&a2>k7)||(a0==2&&a2>k8)?base+3: -1)));
+/// Tender: ts r5 hdr 6 over 12 parameters returning int.
 fn ts_r5_hdr_6(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int, k7:int) -> int = a0>2||a1>100||a2>k0?base: ((a0==k1&&a1<k2)||(a0==k3&&a1<k4)?base+1: (a2>k5||(a0==k6&&a2>k7)?base+2: -1));
+/// Tender: ts r5 hdr 7 over 12 parameters returning int.
 fn ts_r5_hdr_7(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int, k7:int) -> int = a0>2||a1>k0||a2>k1?base: (a1>k2?base+1: ((a0==k3&&a2>k4)||(a0==1&&a2>k5)||(a0==k6&&a2>k7)?base+2: -1));
+/// Tender: ts r5 hdr 8 over 11 parameters returning int.
 fn ts_r5_hdr_8(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int) -> int = a0>2||a1>k0||a2>k1?base: (a1<k2?base+1: ((a0==k3&&a2>k4)||(a0!=k5&&a2>k6)?base+2: -1));
+/// Tender: ts r5 hdr 9 over 11 parameters returning int.
 fn ts_r5_hdr_9(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==k2&&a1>k3)||(a0!=k4&&a1>k5)?base+1: (a2>k6?base+2: -1));
+/// Tender: ts r5 hdr 10 over 11 parameters returning int.
 fn ts_r5_hdr_10(a0:int, a1:int, a2:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int, k6:int) -> int = a0>2||a1>60||a2>k0?base: ((a0==0&&a1>k1)||(a0==1&&a1>k2)||(a0==2&&a1>k3)?base+1: ((a0==0&&a2>k4)||(a0==1&&a2>k5)||(a0==2&&a2>k6)?base+2: -1));
 
+/// Tender: ts r4 tpl 1 over 16 parameters returning int.
 fn ts_r4_tpl_1(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>10000?base: (a1==0||a1>k1?base+1: ((a0==k2&&a2<k3)||(a0!=k4&&a2<k5)?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+/// Tender: ts r4 tpl 2 over 15 parameters returning int.
 fn ts_r4_tpl_2(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: (a1<1||a1>k2?base+2: (a2<k3||a2>k4?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+/// Tender: ts r4 tpl 3 over 15 parameters returning int.
 fn ts_r4_tpl_3(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==0&&a1>k2)||(a0==1&&a1>k3)||(a0==2&&a1>k4)?base+1: (a2==0?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+/// Tender: ts r4 tpl 4 over 15 parameters returning int.
 fn ts_r4_tpl_4(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: (a1<k2||a1>k3?base+2: (a2<k4?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+/// Tender: ts r4 tpl 5 over 16 parameters returning int.
 fn ts_r4_tpl_5(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==0&&a1>k2)||(a0==1&&a1>k3)||(a0==2&&a1>k4)?base+1: (a2<k5?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+/// Tender: ts r4 tpl 6 over 16 parameters returning int.
 fn ts_r4_tpl_6(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: ((a0==0&&a1>k2)||(a0==1&&a1>k3)||(a0==2&&a1>k4)?base+2: (a2>k5?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+/// Tender: ts r4 tpl 7 over 16 parameters returning int.
 fn ts_r4_tpl_7(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: (a1<k2||a1>k3?base+1: ((a0==0&&a2>k4)||(a0!=0&&a2>k5)?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+/// Tender: ts r4 tpl 8 over 16 parameters returning int.
 fn ts_r4_tpl_8(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: (a3==0?base+1: (a1>k2?base+2: ((a0==0&&a2>k3)||(a0==1&&a2>k4)||(a0==2&&a2>k5)?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+/// Tender: ts r4 tpl 9 over 13 parameters returning int.
 fn ts_r4_tpl_9(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int) -> int = a0>2||a1>30||a2>k0?base: (a3==0?base+1: (a1>k1?base+2: (a2>k2?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+/// Tender: ts r4 tpl 10 over 16 parameters returning int.
 fn ts_r4_tpl_10(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int, k3:int, k4:int, k5:int) -> int = a0>2||a1>k0||a2>k1?base: ((a0==0&&a1<k2)||(a0==1&&a1<k3)||(a0==2&&a1<k4)?base+1: (a2>k5?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
+/// Tender: ts r4 tpl 11 over 13 parameters returning int.
 fn ts_r4_tpl_11(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int, k2:int) -> int = a0>2||a1>31||a2>k0?base: (a3==0?base+1: (a1<1||a1>10?base+2: (a0==k1&&a2<k2?base+3: ts_r4_tail4(a0,a4,a5,a6,a7,a8,base))));
+/// Tender: ts r4 tpl 12 over 12 parameters returning int.
 fn ts_r4_tpl_12(a0:int, a1:int, a2:int, a3:int, a4:int, a5:int, a6:int, a7:int, a8:int, base:int, k0:int, k1:int) -> int = a0>2||a1>120||a2>10000?base: (a1<1||a1>60?base+1: ((a0==1&&a2<k0)||(a0!=1&&a2<k1)?base+2: ts_r4_tail3(a0,a3,a4,a5,a6,a7,a8,base)));
 
 fn ts_acceptance_payterm_art94(
@@ -1028,6 +1054,7 @@ used>budget_limit_rub_k?
 (used*10>budget_limit_rub_k*8||(active_lots_ge_5==1&&single_customer_conc==1)?100152:
 (used*2>budget_limit_rub_k||single_customer_conc==1?100151:100150)))));
 
+/// Tender: ts proc ext tpl4 over 13 parameters returning int.
 fn ts_proc_ext_tpl4(b:int,mc:int,s1:int,s0:int,m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
 =m>2||t>120||s>10000?b:(t<1||t>60?b+1:((m==mc&&s<s1)||(m!=mc&&s<s0)?b+2:(f0==0?b+3:(f1==0?b+4:(f2==0?b+5:(f3==0||f4==0?b+6:(q==0?b+7:(m==2?b+10002:(m==1?b+10001:b+10000)))))))));
 
@@ -1292,13 +1319,17 @@ ensures result>=90230&&result<=100233
 (spare_parts_in_stock==1&&service_center_local==1?100231:100230))))))));
 
 // Unified pure-GS parameterized gate for ext_cat template family (100% bit-exact, 0 div/mod)
+/// Tender: ts proc ext tpl gate over 12 parameters returning int.
 fn ts_proc_ext_tpl_gate(b0:int,mh:int,sh:int,m:int,t:int,s:int,f0:int,f1:int,f2:int,f3:int,f4:int,q:int)->int
   =m>2||t>120||s>10000?b0:(t<1||t>60?b0+1:((m==mh&&s<sh)||(m!=mh&&s<sh-400)?b0+2:(f0==0?b0+3:(f1==0?b0+4:(f2==0?b0+5:(f3==0||f4==0?b0+6:(q==0?b0+7:(m==2?b0+10002:(m==1?b0+10001:b0+10000)))))))));
 
+/// Tender: ts tpl a1 over (c) returning int.
 fn ts_tpl_a1(c:int)->int=let e=c&9223372036854775806 in let v=e<=328?0:(e<=432?((e%6)/2+1)%3:2) in ((c&1)==0?v:(v+2)%3);
+/// Tender: ts tpl a2 c2 over (c) returning int.
 fn ts_tpl_a2_c2(c:int) -> int =
   c==310?9900:(c==312?9910:(c==316?9930:(c==322?9955:(c==332?9975:(c==336?9978:9984)))));
 
+/// Tender: ts tpl a2 c1 over (c) returning int.
 fn ts_tpl_a2_c1(c:int) -> int =
   c==309||c==314?9920:
   c==311||c==318?9940:
@@ -1314,6 +1345,7 @@ fn ts_tpl_a2_c1(c:int) -> int =
   c==308?9880:
   ts_tpl_a2_c2(c);
 
+/// Tender: ts tpl a2 over (c) returning int.
 fn ts_tpl_a2(c:int) -> int =
   c>=435?((c&3)==3?9995:((c&3)==0?9992:((c&3)==1?9995:9992))):
   c==337||c==345||c==355||c==368||c==377||c==384||c==389||c==393||c==397||c==403||c==409||c==415||c==421||c==425||c==431?9996:
@@ -1329,6 +1361,7 @@ fn ts_tpl_a2(c:int) -> int =
   c==352||c==363||c==375?9989:
   ts_tpl_a2_c1(c);
 
+/// Tender: ts r6 disp 0 c3 over 10 parameters returning int.
 fn ts_r6_disp_0_c3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==76?ts_rnp_blacklist_2y_20wd_art104(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==77?(a>500||b>10000||c>20?90770:
 (b<2500?100770:
@@ -1383,6 +1416,7 @@ ts_r4_ok(a,100840))))))):(category==85?a>3||b>1000||c>100000?90850:
 (a==3?100853:
 ts_r4_ok(a,100850)))))))))):ts_r6_disp_0b(category,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty))))))))));
 
+/// Tender: ts r6 disp 0 c2 over 10 parameters returning int.
 fn ts_r6_disp_0_c2(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==64?(a>2||b>90||c>60?90640:
 (c!=36?90641:
@@ -1472,6 +1506,7 @@ ts_r4_ok(a,100730))))))))):
 ts_r4_ok(a,100750)))))))):
   ts_r6_disp_0_c3(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 0 c1 over 10 parameters returning int.
 fn ts_r6_disp_0_c1(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==52?ts_eis_expertise_pay_v2_art94(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
   category==53?ts_notice_bid_reject_art42_43_48(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
@@ -1512,6 +1547,7 @@ fn ts_r6_disp_0_c1(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
 (b<=1500?100632:100633)))))))))):
   ts_r6_disp_0_c2(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 0 over 10 parameters returning int.
 fn ts_r6_disp_0(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==40?ts_unified_req_rnp_art31(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
   category==41?ts_contract_sec_ad_art37_96(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
@@ -1535,6 +1571,7 @@ fn ts_r6_disp_0(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lowe
   category==51?ts_contract_sec_ad_ig_art96_37(a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
   ts_r6_disp_0_c1(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 0b c1 over 10 parameters returning int.
 fn ts_r6_disp_0b_c1(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==98?a>2||b>60||c>60?90980:
 (has_tz==0?90981:
@@ -1594,6 +1631,7 @@ ts_r4_ok(a,101040)))))))):(category==105?a>2||b>50000||c>30?91050: (b<100?91051:
 (is_empty==0?91067:
 ts_r4_ok(a,101060)))))))):ts_r6_disp_1(category,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty)))))))));
 
+/// Tender: ts r6 disp 0b over 10 parameters returning int.
 fn ts_r6_disp_0b(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==86?(a>2||b>60||c>60?90860:
 (has_tz==0?90861:
@@ -1693,6 +1731,7 @@ ts_r4_ok(a,100960)))))))):
 ts_r4_ok(a,100970)))))))):
   ts_r6_disp_0b_c1(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 1 c5 over 10 parameters returning int.
 fn ts_r6_disp_1_c5(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==167?ts_r4_tpl_11(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91670, 10000, 1, 1):(category==168?a>2||b>100||c>10?91680: (has_tz==0?91681: ((a==0&&b<25)||(a==1&&b<5)||(a==2&&b<15)?91682: ((a==0&&(c<1||c>3))||(a==1&&(c<3||c>7))||(a==2&&(c<1||c>5))?91683: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91680)))):(category==169?a>2||b>60||c>50?91690: (has_tz==0?91691: (b<1||(a==0&&b>15)||(a==1&&b>10)||(a==2&&b>5)?91692: ((a==0&&c>12)||(a==1&&c>4)||(a==2&&(c<1||c>6))?91693: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91690)))):(category==170?a>2||b>60||c>30?91700: (has_tz==0?91701: ((a==0&&b<24)||(a!=0&&b>24)?91702: (c<1||(a==1&&c>5)||(a!=1&&c>3)?91703: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91700)))):(category==171?let r = ts_r5_hdr_5(a, b, c, has_tz, 91710, 20, 100, 0, 3, 0, 1, 33, 5, 20) in r >= 0 ? r : ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91710):(category==172?a>2||b>60||c>20?91720: (has_tz==0?91721: ((a!=2&&b>10)||(a==2&&b>15)?91722: (c<1||c>10?91723: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91720)))):(category==173?a>2||b>100||c>60?91730:
 (has_tz==0?91731:
@@ -1704,6 +1743,7 @@ fn ts_r6_disp_1_c5(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
 (is_empty==0?91737:
 ts_r4_ok(a,101730)))))))):ts_r6_disp_2(category,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty)))))));
 
+/// Tender: ts r6 disp 1 c4 over 10 parameters returning int.
 fn ts_r6_disp_1_c4(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==155?a>2||b>60||c>60?91550: (has_tz==0?91551: ((a<2&&(b<2||b>50))||(a==2&&(b<2||b>30))?91552: ((a==0&&c<15)||(a==1&&c<7)||(a==2&&c<10)?91553: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91550)))):
   category==156?a>2||b>120||c>30?91560: (has_tz==0?91561: (b<1||(a==0&&b>36)||(a==1&&b>60)||(a==2&&b>48)?91562: ((a!=1&&c>5)||(a==1&&c>10)?91563: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91560)))):
@@ -1719,6 +1759,7 @@ fn ts_r6_disp_1_c4(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
   category==166?a>2||b>100||c>60?91660: (has_tz==0?91661: ((a==0&&b<25)||(a==1&&b<20)||(a==2&&b<5)?91662: (std_in_range(c,1,31)==0?91663: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91660)))):
   ts_r6_disp_1_c5(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 1 c3 over 10 parameters returning int.
 fn ts_r6_disp_1_c3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==143?ts_r4_tpl_8(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91430, 30, 100, 10, 30, 50, 0):
   category==144?a>2||b>1000||c>30?91440: (has_tz==0?91441: ((a<2&&b>500)||(a==2&&b>100)?91442: ((a<2&&c>3)||(a==2&&c>10)?91443: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91440)))):
@@ -1734,6 +1775,7 @@ fn ts_r6_disp_1_c3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
   category==154?let r = ts_r5_hdr_5(a, b, c, has_tz, 91540, 120, 60, 1, 60, 1, 12, 14, 30, 5) in r >= 0 ? r : ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91540):
   ts_r6_disp_1_c4(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 1 c2 over 10 parameters returning int.
 fn ts_r6_disp_1_c2(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==131?ts_r4_tpl_11(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91310, 100, 2, 50):
   category==132?a>2||b>10||c>60?91320: (has_tz==0?91321: (b<2?91322: (c<1||c>20?91323: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91320)))):
@@ -1757,6 +1799,7 @@ fn ts_r6_disp_1_c2(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
 ts_r4_ok(a,101420)))))))):
   ts_r6_disp_1_c3(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 1 c1 over 10 parameters returning int.
 fn ts_r6_disp_1_c1(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==119?a>2||b>100||c>100?91190:
 ((a==0&&b>30)||(a==1&&b>50)?91191:
@@ -1796,6 +1839,7 @@ ts_r4_ok(a,101230)))))))):
   category==130?a>2||b>50||c>10?91300: (has_tz==0?91301: ((a!=2&&b<2)||(a==2&&b<1)?91302: (c<1||c>2?91303: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91300)))):
   ts_r6_disp_1_c2(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 1 over 10 parameters returning int.
 fn ts_r6_disp_1(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==107?a>2||b>100||c>60?91070:
 (has_tz==0?91071:
@@ -1884,9 +1928,11 @@ ts_r4_ok(a,101180)))))))):
   ts_r6_disp_1_c1(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
 
+/// Tender: ts r6 disp 2 c5 over 10 parameters returning int.
 fn ts_r6_disp_2_c5(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==234?ts_r4_tpl_5(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92340, 10000, 15000, 3000, 5000, 8000, 10000):(category==235?a>2||b>10000||c>180?92350: ((a==2&&b<1500)||(a!=2&&b<500)?92351: ((a==0&&c<15)||(a!=0&&c<30)?92352: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92350))):(category==236?ts_r4_tpl_3(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92360, 90, 30, 10, 10, 30):(category==237?ts_r4_tpl_5(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92370, 3000, 60, 1000, 1200, 1500, 12):(category==238?ts_r4_tpl_3(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92380, 60, 20, 30, 10, 10):(category==239?a>2||b>10000||c>10000?92390: (c==0?92392: (b<c?92391: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92390))):(category==240?a>2||b>8000||c>180?92400: ((a==0&&b<2000)||(a==1&&b<1000)||(a==2&&b<500)?92401: (c==0||c>120?92402: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92400))):ts_r6_disp_3(category,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty)))))));
 
+/// Tender: ts r6 disp 2 c4 over 10 parameters returning int.
 fn ts_r6_disp_2_c4(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==222?a>2||b>2000||c>30?92220: ((a==0&&b<500)||(a==1&&b<250)?92221: (a==2&&c>0?92222: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92220))):
   category==223?a>2||b>5000||c>365?92230: ((a==2&&b>1000)||(a!=2&&b>2000)?92231: (c<30||(a==0&&c<90)?92232: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92230))):
@@ -1902,6 +1948,7 @@ fn ts_r6_disp_2_c4(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
   category==233?a>2||b>30||c>500000?92330: ((a==0&&b>1)||(a==1&&b>5)||(a==2&&b>10)?92331: ((a==0&&c>10000)||(a!=0&&c>100000)?92332: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92330))):
   ts_r6_disp_2_c5(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 2 c3 over 10 parameters returning int.
 fn ts_r6_disp_2_c3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==210?let r = ts_r5_hdr_6(a, b, c, 92100, 120, 1, 100, 0, 25, 30, 2, 15) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92100):
   category==211?let r = ts_r5_hdr_1(a, b, c, 92110, 100, 90, 2, 95, 2, 80, 30, 0, 15) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92110):
@@ -1917,6 +1964,7 @@ fn ts_r6_disp_2_c3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
   category==221?let r = ts_r5_hdr_1(a, b, c, 92210, 100, 8, 2, 100, 2, 90, 4, 2, 2) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92210):
   ts_r6_disp_2_c4(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 2 c2 over 10 parameters returning int.
 fn ts_r6_disp_2_c2(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==198?a>2||b>30||c>5?91980: ((a!=2&&b>5)||(a==2&&b>10)?91981: (c==5?91982: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91980))):
   category==199?let r = ts_r5_hdr_4(a, b, c, 91990, 20, 400, 1, 10, 1, 5, 2, 180, 2, 365) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91990):
@@ -1932,6 +1980,7 @@ fn ts_r6_disp_2_c2(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
   category==209?let r = ts_r5_hdr_1(a, b, c, 92090, 100, 60, 1, 100, 1, 95, 20, 2, 10) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92090):
   ts_r6_disp_2_c3(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 2 c1 over 10 parameters returning int.
 fn ts_r6_disp_2_c1(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==186?let r = ts_r5_hdr_5(a, b, c, has_tz, 91860, 100, 30, 1, 75, 1, 50, 3, 5, 2) in r >= 0 ? r : ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91860):
   category==187?ts_r4_tpl_8(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 91870, 150, 60, 100, 24, 36, 48):
@@ -1955,6 +2004,7 @@ ts_r4_ok(a,101890)))))))):
   category==197?let r = ts_r5_hdr_10(a, b, c, 91970, 45, 24, 36, 12, 14, 30, 7) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91970):
   ts_r6_disp_2_c2(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 2 over 10 parameters returning int.
 fn ts_r6_disp_2(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==174?a>2||b>100||c>120?91740: (has_tz==0?91741: ((a==0&&(b<1||b>5))||(a==1&&(b<5||b>30))||(a==2&&(b<1||b>10))?91742: ((a!=2&&c<30)||(a==2&&c<60)?91743: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91740)))):
   category==175?a>2||b>100||c>30?91750: (has_tz==0?91751: ((a==0&&b<20)||(a==1&&b<25)||(a==2&&b<30)?91752: (c<1||(a!=1&&c>7)||(a==1&&c>15)?91753: ts_r4_tail4(a,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,91750)))):
@@ -1979,9 +2029,11 @@ ts_r4_ok(a,101800)))))))):
   ts_r6_disp_2_c1(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
 
+/// Tender: ts r6 disp 3 c5 over 10 parameters returning int.
 fn ts_r6_disp_3_c5(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==301?ts_proc_ext_tpl4(93010,2,9650,9150,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==302?ts_proc_ext_tpl4(93020,0,9700,9200,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==303?ts_proc_ext_tpl4(93030,2,9750,9250,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==304?ts_proc_ext_tpl4(93040,0,9800,9300,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==305?ts_proc_ext_tpl4(93050,2,9850,9350,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==306?ts_proc_ext_tpl4(93060,0,9850,9400,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):(category==307?ts_proc_ext_tpl4(93070,2,9900,9450,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):category>=308&&category<=495?ts_proc_ext_tpl_gate(90000+category*10,ts_tpl_a1(category),ts_tpl_a2(category),a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):((category>=496&&category<=677)?(let q0=category-496, half=q0/2, odd=q0%2 in ts_proc_ext_tpl_gate(94960+q0*10,2-odd,9993-half+odd*3,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty)):90099)))))));
 
+/// Tender: ts r6 disp 3 c4 over 10 parameters returning int.
 fn ts_r6_disp_3_c4(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==289?ts_proc_ext_tpl4(92890,0,9550,9050,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
   category==290?ts_proc_ext_tpl4(92900,2,9600,9100,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
@@ -1997,6 +2049,7 @@ fn ts_r6_disp_3_c4(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
   category==300?ts_proc_ext_tpl4(93000,0,9600,9100,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
   ts_r6_disp_3_c5(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 3 c3 over 10 parameters returning int.
 fn ts_r6_disp_3_c3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==277?let r = ts_r4_hdr20(a,b,c,92770,120,1,60,0,8800,0,8000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92770):
   category==278?let r = ts_r4_hdr20(a,b,c,92780,120,1,60,0,9500,0,8500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92780):
@@ -2012,6 +2065,7 @@ fn ts_r6_disp_3_c3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
   category==288?ts_proc_ext_tpl4(92880,1,9450,8950,a,b,c,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty):
   ts_r6_disp_3_c4(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 3 c2 over 10 parameters returning int.
 fn ts_r6_disp_3_c2(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==265?ts_r4_tpl_1(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92650, 60, 36, 0, 2500, 0, 3500):
   category==266?let r = ts_r4_hdr20(a,b,c,92660,120,12,96,1,9500,1,8500) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92660):
@@ -2027,6 +2081,7 @@ fn ts_r6_disp_3_c2(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
   category==276?let r = ts_r4_hdr20(a,b,c,92760,120,1,60,2,8500,2,5000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92760):
   ts_r6_disp_3_c3(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 3 c1 over 10 parameters returning int.
 fn ts_r6_disp_3_c1(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==253?ts_r4_tpl_10(a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty, 92530, 200, 48, 70, 90, 50, 24):
   category==254?let r = ts_r5_hdr_7(a, b, c, 92540, 60, 365, 10, 0, 180, 240, 2, 120) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92540):
@@ -2042,6 +2097,7 @@ fn ts_r6_disp_3_c1(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_l
   category==264?let r = ts_r4_hdr20(a,b,c,92640,30,1,20,1,5000,1,4000) in r >= 0 ? r : ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92640):
   ts_r6_disp_3_c2(category, a, b, c, has_tz, is_upper_z, is_lower_z, has_ws, invalid_leap, is_empty);
 
+/// Tender: ts r6 disp 3 over 10 parameters returning int.
 fn ts_r6_disp_3(category:int,a:int,b:int,c:int,has_tz:int,is_upper_z:int,is_lower_z:int,has_ws:int,invalid_leap:int,is_empty:int) -> int =
   category==241?a>2||b>12000||c>90?92410: (b>10000?92411: ((a==2&&c>30)||(a!=2&&c>15)?92412: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92410))):
   category==242?a>2||b>10000||c>50?92420: ((a==0&&(c<3||c>15))||(a==1&&(c<10||c>40))||(a==2&&(c<2||c>10))?92421: (b>8500?92422: ts_r4_tail3(a,has_tz,is_upper_z,is_lower_z,has_ws,invalid_leap,is_empty,92420))):
