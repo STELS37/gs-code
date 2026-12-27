@@ -1564,6 +1564,421 @@ effect(mmap, write) fn tr_do_omniroute_hc_eval_selftest() -> int =
     let _w = sys_write(2, "OMNIROUTE_HC_EVAL_SELFTEST=FAIL\n", 32) in 1 + (_w & 0)
   );
 
+/// Return 1 if CLI arg matches '--peer-tunnel-guard'.
+effect(mmap) fn ptg_eq_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8371473062170733869 && buf_u64(p, 8) == 8459780368620220021 && tr_ub(p, 16) == 97 && tr_ub(p, 17) == 114 && tr_ub(p, 18) == 100 && tr_ub(p, 19) == 0 ? 1 : 0);
+
+/// Return 1 if CLI arg matches '--peer-tunnel-guard-selftest'.
+effect(mmap) fn ptg_eq_selftest_flag(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 8371473062170733869 && buf_u64(p, 8) == 8459780368620220021 && buf_u64(p, 16) == 7380385434710602337 && tr_ub(p, 24) == 116 && tr_ub(p, 25) == 101 && tr_ub(p, 26) == 115 && tr_ub(p, 27) == 116 && tr_ub(p, 28) == 0 ? 1 : 0);
+
+/// Return 1 if CLI arg matches '--selftest'.
+effect(mmap) fn ptg_eq_selftest(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 7310580710873705773 && tr_ub(p, 8) == 115 && tr_ub(p, 9) == 116 && tr_ub(p, 10) == 0 ? 1 : 0);
+
+/// Return 1 if CLI arg matches '--env-file'.
+effect(mmap) fn ptg_eq_env_file(p:int) -> int = p == 0 ? 0 : (buf_u64(p, 0) == 7594807808288435501 && tr_ub(p, 8) == 108 && tr_ub(p, 9) == 101 && tr_ub(p, 10) == 0 ? 1 : 0);
+
+/// Write constant 'LOCAL_PORT' into buffer b.
+effect(mmap) fn ptg_k_lp(b:int) -> int = ((buf_set_u64(b, 0, 5715172708250242892) + buf_set_u64(b, 8, 21586)) & 0) + 10;
+
+/// Write constant 'REMOTE_PORT' into buffer b.
+effect(mmap) fn ptg_k_rp(b:int) -> int = ((buf_set_u64(b, 0, 5791423874231780690) + buf_set_u64(b, 8, 5526095)) & 0) + 11;
+
+/// Write constant 'REMOTE_SSH_PORT' into buffer b.
+effect(mmap) fn ptg_k_rsp(b:int) -> int = ((buf_set_u64(b, 0, 6007596656345564498) + buf_set_u64(b, 8, 23734398648010835)) & 0) + 15;
+
+/// Write constant 'REMOTE_HOST' into buffer b.
+effect(mmap) fn ptg_k_rh(b:int) -> int = ((buf_set_u64(b, 0, 5214963121928357202) + buf_set_u64(b, 8, 5526351)) & 0) + 11;
+
+/// Write constant 'REMOTE_HOST_KEY_ALIAS' into buffer b.
+effect(mmap) fn ptg_k_ra(b:int) -> int = ((buf_set_u64(b, 0, 5214963121928357202) + buf_set_u64(b, 8, 6870598896554627919) + buf_set_u64(b, 16, 357577608257)) & 0) + 21;
+
+/// Write constant 'REMOTE_USER' into buffer b.
+effect(mmap) fn ptg_k_ru(b:int) -> int = ((buf_set_u64(b, 0, 6151711844421420370) + buf_set_u64(b, 8, 5391699)) & 0) + 11;
+
+/// Write constant 'SSH_IDENTITY_FILE' into buffer b.
+effect(mmap) fn ptg_k_id(b:int) -> int = ((buf_set_u64(b, 0, 5639989190273291091) + buf_set_u64(b, 8, 5497002195516934484) + buf_set_u64(b, 16, 69)) & 0) + 17;
+
+/// Write constant '/usr/bin/ssh' into buffer b.
+effect(mmap) fn ptg_s_ssh(b:int) -> int = ((buf_set_u64(b, 0, 7955998172649846063) + buf_set_u64(b, 8, 1752396591)) & 0) + 12;
+
+/// Write constant '/root/.ssh/mcp_fleet_known_hosts' into buffer b.
+effect(mmap) fn ptg_s_kh(b:int) -> int = ((buf_set_u64(b, 0, 8299623340422689327) + buf_set_u64(b, 8, 7376738286992058483) + buf_set_u64(b, 16, 8029473243367040364) + buf_set_u64(b, 24, 8319401333989797495) + buf_set_u64(b, 32, 0)) & 0) + 32;
+
+/// Write constant '/proc/self/environ' into buffer b.
+effect(mmap) fn ptg_s_penv(b:int) -> int = ((buf_set_u64(b, 0, 7310238724270485551) + buf_set_u64(b, 8, 8244250809394488940) + buf_set_u64(b, 16, 28271)) & 0) + 18;
+
+/// Write constant '/tmp/gs-ptg-st-' into buffer b.
+effect(mmap) fn ptg_s_stpfx(b:int) -> int = ((buf_set_u64(b, 0, 3275074807475827759) + buf_set_u64(b, 8, 12794411983795312)) & 0) + 15;
+
+/// Write constant '/e.env' into buffer b.
+effect(mmap) fn ptg_s_eenv(b:int) -> int = ((buf_set_u64(b, 0, 130216516019503)) & 0) + 6;
+
+/// Write constant '/id' into buffer b.
+effect(mmap) fn ptg_s_id(b:int) -> int = ((buf_set_u64(b, 0, 6580527)) & 0) + 3;
+
+/// Write constant '/bad' into buffer b.
+effect(mmap) fn ptg_s_bad(b:int) -> int = ((buf_set_u64(b, 0, 1684103727)) & 0) + 4;
+
+/// Write constant '/sym' into buffer b.
+effect(mmap) fn ptg_s_sym(b:int) -> int = ((buf_set_u64(b, 0, 1836675887)) & 0) + 4;
+
+/// Write constant '/ssh' into buffer b.
+effect(mmap) fn ptg_s_sshf(b:int) -> int = ((buf_set_u64(b, 0, 1752396591)) & 0) + 4;
+
+/// Write constant '/kh' into buffer b.
+effect(mmap) fn ptg_s_khf(b:int) -> int = ((buf_set_u64(b, 0, 6843183)) & 0) + 3;
+
+/// Write constant '/no' into buffer b.
+effect(mmap) fn ptg_s_no(b:int) -> int = ((buf_set_u64(b, 0, 7302703)) & 0) + 3;
+
+/// Write constant 'LOCAL_PORT=19001\nREMOTE_PORT=19002\nREMOTE_SSH_PORT=22\nREMOTE_HOST=10.66.0.2\nREMOTE_HOST_KEY_ALIAS=de2-peer\nREMOTE_USER=tunnel\nSSH_IDENTITY_FILE=' into buffer b.
+effect(mmap) fn ptg_s_envtpl(b:int) -> int = ((buf_set_u64(b, 0, 5715172708250242892) + buf_set_u64(b, 8, 3544385928937952338) + buf_set_u64(b, 16, 6864985906571727370) + buf_set_u64(b, 24, 3474862726970494800) + buf_set_u64(b, 32, 6075159382470570544) + buf_set_u64(b, 40, 5715172691373416261) + buf_set_u64(b, 48, 4995066147414824018) + buf_set_u64(b, 56, 6003096402330406733) + buf_set_u64(b, 64, 3329908546491989332) + buf_set_u64(b, 72, 5714299720863723056) + buf_set_u64(b, 80, 6869206931628574036) + buf_set_u64(b, 88, 4704375129421464907) + buf_set_u64(b, 96, 7309391889694997843) + buf_set_u64(b, 104, 6075159382470586981) + buf_set_u64(b, 112, 8375941339683315525) + buf_set_u64(b, 120, 6004154188889484917) + buf_set_u64(b, 128, 5283934322217803592) + buf_set_u64(b, 136, 4415018887303616852)) & 0) + 144;
+
+/// Write constant 'REMOTE_PORT=22\n' into buffer b.
+effect(mmap) fn ptg_s_badenv(b:int) -> int = ((buf_set_u64(b, 0, 5791423874231780690) + buf_set_u64(b, 8, 2869941125796431)) & 0) + 15;
+
+/// Write constant '0' into buffer b.
+effect(mmap) fn ptg_s_p0(b:int) -> int = ((buf_set_u64(b, 0, 48)) & 0) + 1;
+
+/// Write constant '65536' into buffer b.
+effect(mmap) fn ptg_s_p65536(b:int) -> int = ((buf_set_u64(b, 0, 232787359030)) & 0) + 5;
+
+/// Write constant '22a' into buffer b.
+effect(mmap) fn ptg_s_p22a(b:int) -> int = ((buf_set_u64(b, 0, 6369842)) & 0) + 3;
+
+/// Write constant '65535' into buffer b.
+effect(mmap) fn ptg_s_p65535(b:int) -> int = ((buf_set_u64(b, 0, 228492391734)) & 0) + 5;
+
+/// Write constant '-bad.host' into buffer b.
+effect(mmap) fn ptg_s_hbad1(b:int) -> int = ((buf_set_u64(b, 0, 8317981585238483501) + buf_set_u64(b, 8, 116)) & 0) + 9;
+
+/// Write constant 'bad host' into buffer b.
+effect(mmap) fn ptg_s_hbad2(b:int) -> int = ((buf_set_u64(b, 0, 8391173023732097378)) & 0) + 8;
+
+/// Write constant 'user:name' into buffer b.
+effect(mmap) fn ptg_s_ubad(b:int) -> int = ((buf_set_u64(b, 0, 7881702020181488501) + buf_set_u64(b, 8, 101)) & 0) + 9;
+
+/// Write constant 'k\n' into buffer b.
+effect(mmap) fn ptg_s_kdata(b:int) -> int = ((buf_set_u64(b, 0, 2667)) & 0) + 2;
+
+/// Return 1 if byte is ASCII digit 0..9.
+effect(mmap) fn ptg_is_digit(c:int) -> int = (c >= 48 && c <= 57) ? 1 : 0;
+
+/// Return 1 if byte is ASCII alpha A..Z or a..z.
+effect(mmap) fn ptg_is_alpha(c:int) -> int =
+  ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) ? 1 : 0;
+
+/// Return 1 if byte is valid for REMOTE_HOST or REMOTE_HOST_KEY_ALIAS ([A-Za-z0-9._:-]).
+effect(mmap) fn ptg_is_host_ch(c:int) -> int =
+  (ptg_is_alpha(c) == 1 || ptg_is_digit(c) == 1 || c == 46 || c == 95 || c == 58 || c == 45) ? 1 : 0;
+
+/// Return 1 if byte is valid for REMOTE_USER ([A-Za-z0-9._-]).
+effect(mmap) fn ptg_is_user_ch(c:int) -> int =
+  (ptg_is_alpha(c) == 1 || ptg_is_digit(c) == 1 || c == 46 || c == 95 || c == 45) ? 1 : 0;
+
+/// Return 1 if byte is valid for SSH_IDENTITY_FILE path (printable ASCII, no whitespace).
+effect(mmap) fn ptg_is_path_ch(c:int) -> int = (c >= 33 && c <= 126) ? 1 : 0;
+
+/// Advance port validation by one byte; acc packs (bad:1 | (val<<1)).
+effect(mmap) fn ptg_val_port_step(acc:int, i:int, cfg:int) -> int =
+  let bad = acc & 1 in
+  let val = acc >> 1 in
+  let len = buf_u64(cfg, 8) in
+  (bad != 0 || i >= len) ? acc : (
+    let ch = tr_ub(buf_u64(cfg, 0), i) in
+    ptg_is_digit(ch) == 0 ? 1 : (
+      let nv = (val * 10) + (ch - 48) in
+      nv > 65535 ? 1 : (nv << 1)
+    )
+  );
+
+/// Validate ASCII decimal port string in [1, 65535].
+effect(mmap) fn ptg_val_port(p:int, len:int, sc:int) -> int =
+  (len <= 0 || len > 5) ? 0 : (
+    let u = buf_set_u64(sc, 0, p) + buf_set_u64(sc, 8, len) in
+    let r = iterate(ptg_val_port_step, 6, 0, sc) in
+    ((r & 1) == 0 && (r >> 1) >= 1 && (r >> 1) <= 65535 ? 1 : 0) + (u & 0)
+  );
+
+/// Advance character-class validation by one byte.
+effect(mmap) fn ptg_val_cls_step(acc:int, i:int, cfg:int) -> int =
+  let len = buf_u64(cfg, 8) in
+  (acc != 0 || i >= len) ? acc : (
+    let ch = tr_ub(buf_u64(cfg, 0), i) in
+    let cls = buf_u64(cfg, 16) in
+    let ok = cls == 0 ? ptg_is_host_ch(ch) : (cls == 1 ? ptg_is_user_ch(ch) : ptg_is_path_ch(ch)) in
+    ok == 1 ? 0 : 1
+  );
+
+/// Validate non-empty value against class (0=host/alias, 1=user, 2=path) with no leading '-'.
+effect(mmap) fn ptg_val_cls(p:int, len:int, cls:int, sc:int) -> int =
+  (len <= 0 || len > 255) ? 0 : (
+    (cls != 2 && tr_ub(p, 0) == 45) ? 0 : (
+      let u = buf_set_u64(sc, 0, p) + buf_set_u64(sc, 8, len) + buf_set_u64(sc, 16, cls) in
+      (iterate(ptg_val_cls_step, 256, 0, sc) == 0 ? 1 : 0) + (u & 0)
+    )
+  );
+
+/// Emit fixed value-free JSON failure and return 78.
+effect(fs_rw, write) fn ptg_fail_id(code:int) -> int =
+  let w1 = sys_write(2, "{\"ok\":false,\"guard\":\"peer_tunnel_guard\",\"state\":\"FAIL\",\"reason\":\"", 65) in
+  let w2 = code == 0 ? sys_write(2, "missing_key", 11) : (
+           code == 1 ? sys_write(2, "bad_port", 8) : (
+           code == 2 ? sys_write(2, "bad_host", 8) : (
+           code == 3 ? sys_write(2, "bad_alias", 9) : (
+           code == 4 ? sys_write(2, "bad_user", 8) : (
+           code == 5 ? sys_write(2, "bad_id_path", 11) : (
+           code == 6 ? sys_write(2, "id_file_stat", 12) : (
+           code == 7 ? sys_write(2, "ssh_bin_missing", 15) : (
+           code == 8 ? sys_write(2, "known_hosts_missing", 19) : (
+           code == 9 ? sys_write(2, "env_file_stat", 13) : sys_write(2, "bad_args", 8)
+           ))))))))) in
+  let w3 = sys_write(2, "\",\"code\":78}\n", 13) in
+  78 + ((w1 + w2 + w3) & 0);
+
+/// Emit fixed value-free JSON pass and return 0.
+effect(fs_rw, write) fn ptg_ok() -> int =
+  0 + (sys_write(1, "{\"ok\":true,\"guard\":\"peer_tunnel_guard\",\"state\":\"PASS\",\"keys\":7}\n", 64) & 0);
+
+/// Check O_NOFOLLOW regular file; when strict0600==1 require uid==0 and mode==0600.
+effect(mmap, fs_ro, openat, close) fn ptg_check_file(path:int, strict0600:int, sbuf:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? 0 : (
+    let fs = sys_fstat(fd, sbuf) in
+    let _cl = sys_close(fd) in
+    fs != 0 ? (0 + (_cl & 0)) : (
+      let word = buf_u64(sbuf, 24) in
+      let mode = word & 65535 in
+      let uid = (word >> 32) & 4294967295 in
+      let is_reg = (mode & 61440) == 32768 ? 1 : 0 in
+      let perm_ok = strict0600 == 0 ? 1 : ((uid == 0 && (mode & 4095) == 384) ? 1 : 0) in
+      (is_reg == 1 && perm_ok == 1 ? 1 : 0) + (_cl & 0)
+    )
+  );
+
+/// Return 1 if slice buf[off..off+klen) matches key buffer and is followed by '='.
+effect(mmap) fn ptg_key_eq(buf:int, off:int, blen:int, kbuf:int, klen:int, sc:int) -> int =
+  (off + klen >= blen) ? 0 : (
+    tr_ub(buf, off + klen) != 61 ? 0 : tr_eq_at(buf, off, kbuf, klen, sc)
+  );
+
+/// Copy one byte from src[soff+i] to dst[i].
+effect(mmap) fn ptg_copy_z_step(cfg:int, i:int, _u:int) -> int =
+  let u = tr_sb(buf_u64(cfg, 0), i, tr_ub(buf_u64(cfg, 8), buf_u64(cfg, 16) + i)) in
+  cfg + (u & 0);
+
+/// Copy slice src[soff..soff+n) to dst as NUL-terminated string.
+effect(mmap) fn ptg_copy_z(dst:int, src:int, soff:int, n:int, sc:int) -> int =
+  let u = buf_set_u64(sc, 0, dst) + buf_set_u64(sc, 8, src) + buf_set_u64(sc, 16, soff) in
+  let _c = n > 0 ? iterate(ptg_copy_z_step, n, sc, 0) : 0 in
+  let _z = tr_sb(dst, n, 0) in
+  n + ((u + _c + _z) & 0);
+
+/// Advance entry scan to next separator byte (0 for environ, 10 for env file).
+effect(mmap) fn ptg_find_sep_step(acc:int, i:int, cfg:int) -> int =
+  acc >= 0 ? acc : (
+    let pos = buf_u64(cfg, 8) + i in
+    pos >= buf_u64(cfg, 16) ? pos : (
+      tr_ub(buf_u64(cfg, 0), pos) == buf_u64(cfg, 24) ? pos : (0 - 1)
+    )
+  );
+
+/// Find offset of separator byte in buf[off..blen) or blen if absent.
+effect(mmap) fn ptg_find_sep(buf:int, off:int, blen:int, sep:int, sc:int) -> int =
+  let u = buf_set_u64(sc, 0, buf) + buf_set_u64(sc, 8, off) + buf_set_u64(sc, 16, blen) + buf_set_u64(sc, 24, sep) in
+  let r = iterate(ptg_find_sep_step, 512, 0 - 1, sc) in
+  (r < 0 ? blen : r) + (u & 0);
+
+/// Store parsed key presence bit and validate value into state buffer.
+effect(mmap) fn ptg_record_kv(st:int, buf:int, off:int, endp:int, blen:int, sc:int, kbuf:int) -> int =
+  let id_dst = st + 128 in
+  ptg_key_eq(buf, off, blen, kbuf, ptg_k_lp(kbuf), sc) == 1 ? (
+    let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 1) in
+    let _e = ptg_val_port(buf + off + 11, endp - off - 11, sc) == 1 ? 0 : buf_set_u64(st, 8, 1) in
+    (_b + _e) & 0
+  ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_rp(kbuf), sc) == 1 ? (
+    let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 2) in
+    let _e = ptg_val_port(buf + off + 12, endp - off - 12, sc) == 1 ? 0 : buf_set_u64(st, 8, 1) in
+    (_b + _e) & 0
+  ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_rsp(kbuf), sc) == 1 ? (
+    let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 4) in
+    let _e = ptg_val_port(buf + off + 16, endp - off - 16, sc) == 1 ? 0 : buf_set_u64(st, 8, 1) in
+    (_b + _e) & 0
+  ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_rh(kbuf), sc) == 1 ? (
+    let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 8) in
+    let _e = ptg_val_cls(buf + off + 12, endp - off - 12, 0, sc) == 1 ? 0 : buf_set_u64(st, 8, 2) in
+    (_b + _e) & 0
+  ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_ra(kbuf), sc) == 1 ? (
+    let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 16) in
+    let _e = ptg_val_cls(buf + off + 22, endp - off - 22, 0, sc) == 1 ? 0 : buf_set_u64(st, 8, 3) in
+    (_b + _e) & 0
+  ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_ru(kbuf), sc) == 1 ? (
+    let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 32) in
+    let _e = ptg_val_cls(buf + off + 12, endp - off - 12, 1, sc) == 1 ? 0 : buf_set_u64(st, 8, 4) in
+    (_b + _e) & 0
+  ) : (ptg_key_eq(buf, off, blen, kbuf, ptg_k_id(kbuf), sc) == 1 ? (
+    let voff = off + 18 in
+    let vlen = endp - voff in
+    let _b = buf_set_u64(st, 0, buf_u64(st, 0) | 64) in
+    let _c = ptg_val_cls(buf + voff, vlen, 2, sc) == 1 ? ptg_copy_z(id_dst, buf, voff, vlen, sc) : buf_set_u64(st, 8, 5) in
+    (_b + _c) & 0
+  ) : 0))))));
+
+/// Iterate one key=value entry from buffer using separator sep.
+effect(mmap) fn ptg_scan_step(off:int, _i:int, cfg:int) -> int =
+  let blen = buf_u64(cfg, 8) in
+  off >= blen ? off : (
+    let buf = buf_u64(cfg, 0) in
+    let sep = buf_u64(cfg, 16) in
+    let st = buf_u64(cfg, 24) in
+    let sc = buf_u64(cfg, 32) in
+    let kbuf = buf_u64(cfg, 40) in
+    let endp = ptg_find_sep(buf, off, blen, sep, sc) in
+    let eff = (endp > off && tr_ub(buf, endp - 1) == 13) ? (endp - 1) : endp in
+    let _r = (eff > off && tr_ub(buf, off) != 35) ? ptg_record_kv(st, buf, off, eff, blen, sc, kbuf) : 0 in
+    (endp + 1) + (_r & 0)
+  );
+
+/// Validate peer-tunnel env buffer and required files; return 0 on PASS or 78 on FAIL.
+effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_validate_buf(buf:int, blen:int, sep:int, ssh_path:int, kh_path:int, mem:int, quiet:int) -> int =
+  let st = mem in
+  let sc = mem + 512 in
+  let sbuf = mem + 1024 in
+  let cfg = mem + 1280 in
+  let kbuf = mem + 1536 in
+  let _z = buf_set_u64(st, 0, 0) + buf_set_u64(st, 8, 0) in
+  let _c = buf_set_u64(cfg, 0, buf) + buf_set_u64(cfg, 8, blen) +
+           buf_set_u64(cfg, 16, sep) + buf_set_u64(cfg, 24, st) +
+           buf_set_u64(cfg, 32, sc) + buf_set_u64(cfg, 40, kbuf) in
+  let _it = blen > 0 ? iterate(ptg_scan_step, 512, 0, cfg) : 0 in
+  let mask = buf_u64(st, 0) in
+  let err = buf_u64(st, 8) + ((_z + _c + _it) & 0) in
+  mask != 127 ? (quiet == 1 ? 78 : ptg_fail_id(0)) : (
+  err >= 1 && err <= 5 ? (quiet == 1 ? 78 : ptg_fail_id(err)) : (
+  ptg_check_file(st + 128, 1, sbuf) == 0 ? (quiet == 1 ? 78 : ptg_fail_id(6)) : (
+  ptg_check_file(ssh_path, 0, sbuf) == 0 ? (quiet == 1 ? 78 : ptg_fail_id(7)) : (
+  ptg_check_file(kh_path, 0, sbuf) == 0 ? (quiet == 1 ? 78 : ptg_fail_id(8)) : (
+    quiet == 1 ? 0 : ptg_ok()
+  )))));
+
+/// Read file bytes via O_NOFOLLOW (optional strict uid=0 mode 0600 check).
+effect(mmap, fs_ro, openat, read, close) fn ptg_read_file(path:int, buf:int, maxn:int, strict0600:int, sbuf:int) -> int =
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
+  fd < 0 ? (0 - 1) : (
+    let fs = sys_fstat(fd, sbuf) in
+    let word = buf_u64(sbuf, 24) in
+    let mode = word & 65535 in
+    let uid = (word >> 32) & 4294967295 in
+    let ok = (fs == 0 && (mode & 61440) == 32768 && (strict0600 == 0 || (uid == 0 && (mode & 4095) == 384))) ? 1 : 0 in
+    let nr = ok == 1 ? sys_read(fd, buf, maxn) : (0 - 2) in
+    let _cl = sys_close(fd) in
+    nr + (_cl & 0)
+  );
+
+/// Write temp file with requested permission mode for selftest.
+effect(mmap, fs_rw, openat, write, close) fn ptg_st_mkfile(path:int, data:int, n:int, mode:int) -> int =
+  let fd = sys_openat(0 - 100, path, 577, mode) in
+  fd < 0 ? (0 - 1) : (
+    let nw = sys_write(fd, data, n) in
+    let fm = sys_fchmod(fd, mode) in
+    let _cl = sys_close(fd) in
+    (nw == n && fm == 0 ? 0 : (0 - 1)) + (_cl & 0)
+  );
+
+/// Copy valid peer-tunnel env template using id_path into out buffer.
+effect(mmap) fn ptg_st_build_env(out:int, id_path:int, id_len:int, lit:int, sc:int) -> int =
+  let l1 = ptg_s_envtpl(lit) in
+  let _a = tr_wr_str(out, 0, lit, l1, sc) in
+  let _b = tr_wr_str(out, l1, id_path, id_len, sc) in
+  let _c = tr_sb(out, l1 + id_len, 10) in
+  (l1 + id_len + 1) + ((_a + _b + _c) & 0);
+
+/// Run --peer-tunnel-guard self-tests in an isolated /tmp directory.
+effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_selftest() -> int =
+  let mem = sys_mmap_rw(131072) in
+  let work = mem + 4096 in
+  let sc = mem + 8192 in
+  let lit = mem + 10240 in
+  let root = mem + 12288 in
+  let fenv = mem + 12800 in
+  let fid = mem + 13312 in
+  let fbad = mem + 13824 in
+  let fsym = mem + 14336 in
+  let fssh = mem + 14848 in
+  let fkh = mem + 15360 in
+  let fmiss = mem + 15872 in
+  let ebuf = mem + 16384 in
+  let p0 = ptg_s_stpfx(root) in
+  let rl = tr_wr_dec(root, p0, sys_getpid(), sc) in
+  let _rz = tr_sb(root, rl, 0) in
+  let _mk = sys_mkdir(root, 448) in
+  let _l1 = tr_wr_str(fenv, 0, root, rl, sc) + tr_wr_str(fenv, rl, lit, ptg_s_eenv(lit) + 1, sc) in
+  let _l2 = tr_wr_str(fid, 0, root, rl, sc) + tr_wr_str(fid, rl, lit, ptg_s_id(lit) + 1, sc) in
+  let _l3 = tr_wr_str(fbad, 0, root, rl, sc) + tr_wr_str(fbad, rl, lit, ptg_s_bad(lit) + 1, sc) in
+  let _l4 = tr_wr_str(fsym, 0, root, rl, sc) + tr_wr_str(fsym, rl, lit, ptg_s_sym(lit) + 1, sc) in
+  let _l5 = tr_wr_str(fssh, 0, root, rl, sc) + tr_wr_str(fssh, rl, lit, ptg_s_sshf(lit) + 1, sc) in
+  let _l6 = tr_wr_str(fkh, 0, root, rl, sc) + tr_wr_str(fkh, rl, lit, ptg_s_khf(lit) + 1, sc) in
+  let _l7 = tr_wr_str(fmiss, 0, root, rl, sc) + tr_wr_str(fmiss, rl, lit, ptg_s_no(lit) + 1, sc) in
+  let kd = ptg_s_kdata(lit) in
+  let _w1 = ptg_st_mkfile(fid, lit, kd, 384) in
+  let _w2 = ptg_st_mkfile(fbad, lit, kd, 420) in
+  let _w3 = sys_symlink(fid, fsym) in
+  let _w4 = ptg_st_mkfile(fssh, lit, kd, 493) in
+  let _w5 = ptg_st_mkfile(fkh, lit, kd, 420) in
+  let el = ptg_st_build_env(ebuf, fid, rl + 3, lit, sc) in
+  let _w6 = ptg_st_mkfile(fenv, ebuf, el, 384) in
+  let t1 = ptg_validate_buf(ebuf, el, 10, fssh, fkh, work, 1) == 0 ? 1 : 0 in
+  let t2 = ptg_val_port(lit, ptg_s_p0(lit), sc) == 0 ? 1 : 0 in
+  let t3 = ptg_val_port(lit, ptg_s_p65536(lit), sc) == 0 ? 1 : 0 in
+  let t4 = ptg_val_port(lit, ptg_s_p22a(lit), sc) == 0 ? 1 : 0 in
+  let t5 = ptg_val_port(lit, ptg_s_p65535(lit), sc) == 1 ? 1 : 0 in
+  let t6 = ptg_val_cls(lit, ptg_s_hbad1(lit), 0, sc) == 0 ? 1 : 0 in
+  let t7 = ptg_val_cls(lit, ptg_s_hbad2(lit), 0, sc) == 0 ? 1 : 0 in
+  let t8 = ptg_val_cls(lit, ptg_s_ubad(lit), 1, sc) == 0 ? 1 : 0 in
+  let el_bad = ptg_st_build_env(ebuf, fbad, rl + 4, lit, sc) in
+  let t9 = ptg_validate_buf(ebuf, el_bad, 10, fssh, fkh, work, 1) == 78 ? 1 : 0 in
+  let el_sym = ptg_st_build_env(ebuf, fsym, rl + 4, lit, sc) in
+  let t10 = ptg_validate_buf(ebuf, el_sym, 10, fssh, fkh, work, 1) == 78 ? 1 : 0 in
+  let t11 = ptg_validate_buf(ebuf, el, 10, fssh, fmiss, work, 1) == 78 ? 1 : 0 in
+  let t12 = ptg_validate_buf(lit, ptg_s_badenv(lit), 10, fssh, fkh, work, 1) == 78 ? 1 : 0 in
+  let t13 = ptg_read_file(fbad, ebuf, 1024, 1, work + 1024) < 0 ? 1 : 0 in
+  let t14 = ptg_read_file(fenv, ebuf, 1024, 1, work + 1024) == el ? 1 : 0 in
+  let _cl = sys_unlinkat(0 - 100, fenv, 0) + sys_unlinkat(0 - 100, fid, 0) +
+            sys_unlinkat(0 - 100, fbad, 0) + sys_unlinkat(0 - 100, fsym, 0) +
+            sys_unlinkat(0 - 100, fssh, 0) + sys_unlinkat(0 - 100, fkh, 0) +
+            sys_unlinkat(0 - 100, root, 512) in
+  let pass = t1 + t2 + t3 + t4 + t5 + t6 + t7 + t8 + t9 + t10 + t11 + t12 + t13 + t14 in
+  let _s = (_rz + _mk + _l1 + _l2 + _l3 + _l4 + _l5 + _l6 + _l7 + _w1 + _w2 + _w3 + _w4 + _w5 + _w6 + _cl) & 0 in
+  pass == 14 ? (
+    0 + (sys_write(1, "PEER_TUNNEL_GUARD_SELFTEST=PASS cases=14\n", 41) & 0) + _s
+  ) : (
+    let _e1 = sys_write(2, "PEER_TUNNEL_GUARD_SELFTEST=FAIL pass=", 37) in
+    let _e2 = sys_write(2, sc, tr_wr_dec(sc, 0, pass, sc + 64)) in
+    let _e3 = sys_write(2, "/14\n", 4) in
+    1 + ((_e1 + _e2 + _e3) & 0) + _s
+  );
+
+/// Run --peer-tunnel-guard validating env file or /proc/self/environ and SSH files.
+effect(mmap, fs_ro, fs_rw, openat, read, write, close) fn ptg_do_guard(argc:int) -> int =
+  let mem = sys_mmap_rw(131072) in
+  let buf = mem + 4096 in
+  let work = mem + 69632 in
+  let sbuf = mem + 70656 in
+  let p_ssh = mem + 71168 in
+  let p_kh = mem + 71424 in
+  let p_env = mem + 71680 in
+  let _lp = (ptg_s_ssh(p_ssh) + ptg_s_kh(p_kh) + ptg_s_penv(p_env)) & 0 in
+  let a2 = argc >= 3 ? cli_argv_ptr(2) : 0 in
+  (argc == 3 && ptg_eq_selftest(a2) == 1) ? ptg_do_selftest() : (
+  (argc == 4 && ptg_eq_env_file(a2) == 1) ? (
+    let nr = ptg_read_file(cli_argv_ptr(3), buf, 65536, 1, sbuf) in
+    nr < 0 ? (ptg_fail_id(9) + _lp) : (ptg_validate_buf(buf, nr, 10, p_ssh, p_kh, work, 0) + _lp)
+  ) : (
+  argc == 2 ? (
+    let nr = ptg_read_file(p_env, buf, 65536, 0, sbuf) in
+    nr < 0 ? (ptg_fail_id(9) + _lp) : (ptg_validate_buf(buf, nr, 0, p_ssh, p_kh, work, 0) + _lp)
+  ) : (ptg_fail_id(10) + _lp)
+  ));
+
 /// Parse CLI arguments and run tunnel resilience audit or cleanup-logs.
 effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, execve, wait4, exit_group) fn main() -> int =
   let argc = cli_argc() in
@@ -1572,12 +1987,16 @@ effect(mmap, fs_ro, fs_rw, openat, read, write, close, getdents64, time, fork, e
     cl_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_cleanup_logs_selftest()) : (
     ug_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_a(argc)) : (
     ug_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_usage_graph_phase_a_selftest()) : (
+    ptg_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(ptg_do_guard(argc)) : (
+    ptg_eq_selftest_flag(cli_argv_ptr(1)) == 1 ? sys_exit(ptg_do_selftest()) : (
     od_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_db_plan(argc)) : (
     od_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_db_plan_selftest()) : (
     oh_eq_flag(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_hc_eval(argc)) : (
     oh_eq_selftest(cli_argv_ptr(1)) == 1 ? sys_exit(tr_do_omniroute_hc_eval_selftest()) : (
       let _e = sys_write(2, "WHAT: invalid arguments\nWHY: unexpected CLI flag\nFIX: run with no args for resilience audit, --cleanup-logs, --usage-graph-phase-a, --omniroute-db-plan, or --omniroute-hc-eval\n", 177) in
       sys_exit(64 + (_e & 0))
+    )
+    )
     )
     )
     )
