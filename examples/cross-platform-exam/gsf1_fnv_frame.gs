@@ -7,12 +7,14 @@
 // Compiles cleanly via scripts/gs-multi-target-router.py -> scripts/gs-target-emit.py
 // onto wasm32-mvp (Node.js env.io_read/env.io_write) and aarch64-linux-elf64 (qemu-aarch64).
 
+/// Read unsigned 32-bit little-endian integer from linear memory at addr using 4 mem_read_u8 calls (mem_ro -> int).
 fn read_u32_le(addr: int) -> int =
   mem_read_u8(addr) |
   (mem_read_u8(addr + 1) << 8) |
   (mem_read_u8(addr + 2) << 16) |
   (mem_read_u8(addr + 3) << 24);
 
+/// Compute 64-bit FNV-1a hash (offset 0xcbf29ce484222325, prime 0x100000001b3) over n bytes starting at linear memory addr (mem_ro -> int).
 fn fnv1a_slice(addr: int, n: int) -> int {
   let mut h: int = 0xcbf29ce484222325;
   let mut i: int = 0;
@@ -23,6 +25,7 @@ fn fnv1a_slice(addr: int, n: int) -> int {
   return h;
 }
 
+/// Process one GSF1 request frame from stdin (magic 0x31465347 + u32_le plen<=504 + payload) and write 16B GSR1 response (magic + plen + FNV-1a u64_le) to stdout (io_rw -> 0=OK, 3=bad frame, 4=short write).
 fn handle_frame() -> int {
   let n: int = io_read_stdin(0, 512);
   if n < 8 {
@@ -54,4 +57,5 @@ fn handle_frame() -> int {
   return 0;
 }
 
+/// Negative-test helper attempting an out-of-bounds io_read_stdin(65530, 16) near the 64KiB linear-memory boundary (io_ro -> host read result).
 fn oob_read_stdin_edge() -> int = io_read_stdin(65530, 16);
