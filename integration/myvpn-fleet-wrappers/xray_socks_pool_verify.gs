@@ -20,9 +20,7 @@ effect(fstat)  fn xsv_fstat(fd:int, st:int) -> int = sys_fstat(fd, st);
 /// Read up to n bytes from fd into buf.
 effect(read)   fn xsv_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Write up to n bytes from buf to fd.
-effect(write)  fn xsv_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 /// Close open file descriptor fd.
-effect(close)  fn xsv_close(fd:int) -> int = sys_close(fd);
 /// Allocate n bytes of anonymous read-write memory.
 effect(mmap)   fn xsv_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 /// Fork a child process and return pid or 0.
@@ -111,17 +109,17 @@ effect(mmap) fn s_sample_bad(p:int) -> int = (((buf_set_u64(p, 0, 70203788931599
 effect(write) fn say_pass(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
   let _0 = (buf_set_u64(b, 0, 4850186992685765208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 6866950733902598987) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 6007618586348242262) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 4419248691589041221) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 32, 3904398914418327888) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = xsv_sb(b, 40, 10) in
-  xsv_write(fd, b, 41);
+  sys_write(fd, b, 41);
 
 /// Write FAIL status line to file descriptor fd.
 effect(write) fn say_fail(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
-  let _0 = (buf_set_u64(b, 0, 4850186992685765208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 6866950733902598987) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 6007618586348242262) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 4419248691589041221) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 29, 742048583309415507) & 0) in   xsv_write(fd, b, 37);
+  let _0 = (buf_set_u64(b, 0, 4850186992685765208) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 6866950733902598987) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 6007618586348242262) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 4419248691589041221) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 29, 742048583309415507) & 0) in   sys_write(fd, b, 37);
 
 /// Write CLI usage message to file descriptor fd.
 effect(write) fn say_usage(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
-  let _0 = (buf_set_u64(b, 0, 8655982691006641013) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7738151126066356594) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 8529655445129813875) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 7810700227688100453) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 32, 7379555244526215270) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = (buf_set_u64(b, 40, 7380385434707000441) & 0) in let _41 = 0 in let _42 = 0 in let _43 = 0 in let _44 = 0 in let _45 = 0 in let _46 = 0 in let _47 = 0 in let _48 = (buf_set_u64(b, 46, 746881152185558636) & 0) in   xsv_write(fd, b, 54);
+  let _0 = (buf_set_u64(b, 0, 8655982691006641013) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7738151126066356594) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 16, 8529655445129813875) & 0) in let _17 = 0 in let _18 = 0 in let _19 = 0 in let _20 = 0 in let _21 = 0 in let _22 = 0 in let _23 = 0 in let _24 = (buf_set_u64(b, 24, 7810700227688100453) & 0) in let _25 = 0 in let _26 = 0 in let _27 = 0 in let _28 = 0 in let _29 = 0 in let _30 = 0 in let _31 = 0 in let _32 = (buf_set_u64(b, 32, 7379555244526215270) & 0) in let _33 = 0 in let _34 = 0 in let _35 = 0 in let _36 = 0 in let _37 = 0 in let _38 = 0 in let _39 = 0 in let _40 = (buf_set_u64(b, 40, 7380385434707000441) & 0) in let _41 = 0 in let _42 = 0 in let _43 = 0 in let _44 = 0 in let _45 = 0 in let _46 = 0 in let _47 = 0 in let _48 = (buf_set_u64(b, 46, 746881152185558636) & 0) in   sys_write(fd, b, 54);
 
 
 
@@ -134,12 +132,12 @@ effect(write) fn say_usage(fd:int) -> int =
 /// Write OK summary prefix to file descriptor fd.
 effect(write) fn say_ok_pre(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
-  let _0 = (buf_set_u64(b, 0, 8247280737127965307) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7959390388013000053) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 11, 4189038621173441314) & 0) in   xsv_write(fd, b, 19);
+  let _0 = (buf_set_u64(b, 0, 8247280737127965307) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 8, 7959390388013000053) & 0) in let _9 = 0 in let _10 = 0 in let _11 = 0 in let _12 = 0 in let _13 = 0 in let _14 = 0 in let _15 = 0 in let _16 = (buf_set_u64(b, 11, 4189038621173441314) & 0) in   sys_write(fd, b, 19);
 
 /// Write OK summary suffix to file descriptor fd.
 effect(write) fn say_ok_post(fd:int) -> int =
   let b = xsv_mmap_rw(64) in
-  let _0 = (buf_set_u64(b, 0, 8314896574722548268) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 5, 755822134805357682) & 0) in   xsv_write(fd, b, 13);
+  let _0 = (buf_set_u64(b, 0, 8314896574722548268) & 0) in let _1 = 0 in let _2 = 0 in let _3 = 0 in let _4 = 0 in let _5 = 0 in let _6 = 0 in let _7 = 0 in let _8 = (buf_set_u64(b, 5, 755822134805357682) & 0) in   sys_write(fd, b, 13);
 
 /// Extract child exit code from raw wait4 status word.
 fn xsv_exit_from_status(st:int) -> int =
@@ -221,7 +219,7 @@ effect(write, mmap) fn xsv_write_uint(fd:int, n:int) -> int =
   let _3 = xsv_w64(ctx, 24, 0) in
   let c1 = iterate(xsv_uint_step, 20, ctx + ((_0 + _1 + _2 + _3) & 0)) in
   let start = buf_u64(c1, 16) in
-  xsv_write(fd, tmp + start, 25 - start);
+  sys_write(fd, tmp + start, 25 - start);
 
 // Build /run/xray-socks-pool/shard-<idx>.json (idx in 0..7)
 /// Format shard configuration path for shard index idx.
@@ -238,7 +236,7 @@ effect(openat, fstat, close, mmap) fn xsv_check_reg_nonempty(path:int) -> int =
   fd < 0 ? 0 :
   (let st = xsv_mmap_rw(256) in
    let r = xsv_fstat(fd, st) in
-   let _c = xsv_close(fd) in
+   let _c = sys_close(fd) in
    r != 0 ? 0 :
    (let mode = xsv_u32(st, 24) in
     let sz = buf_u64(st, 48) in
@@ -250,12 +248,12 @@ effect(openat, fstat, read, close, mmap) fn xsv_read_manifest(path:int, buf:int,
   fd < 0 ? (0 - 1) :
   (let st = xsv_mmap_rw(256) in
    let r = xsv_fstat(fd, st) in
-   r != 0 ? (let _c = xsv_close(fd) in 0 - 1) :
+   r != 0 ? (let _c = sys_close(fd) in 0 - 1) :
    (let mode = xsv_u32(st, 24) in
     let sz = buf_u64(st, 48) in
-    (((mode & 61440) != 32768) || sz <= 0 || sz > maxn) ? (let _c = xsv_close(fd) in 0 - 1) :
+    (((mode & 61440) != 32768) || sz <= 0 || sz > maxn) ? (let _c = sys_close(fd) in 0 - 1) :
     (let n = xsv_read(fd, buf, sz) in
-     let _c = xsv_close(fd) in
+     let _c = sys_close(fd) in
      n)));
 
 // Child process: redirect stdout/stderr to /dev/null
@@ -265,7 +263,7 @@ effect(openat, proc, close, mmap) fn xsv_redirect_null() -> int =
   let dn = xsv_open_wo(dnp) in
   let _d1 = dn >= 0 ? xsv_dup2(dn, 1) : 0 in
   let _d2 = dn >= 0 ? xsv_dup2(dn, 2) : 0 in
-  dn > 2 ? xsv_close(dn) : 0;
+  dn > 2 ? sys_close(dn) : 0;
 
 // Child process: execve xray run -test -config <cfg>
 /// Run xray config test command inside forked child process.

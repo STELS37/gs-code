@@ -50,7 +50,6 @@ effect(execve) fn w27_p3775_fx_execve(p:int, av:int, ep:int) -> int = sys_execve
 /// Perform w27 p3775 fx wait4 (effect: wait4).
 effect(wait4) fn w27_p3775_fx_wait4(pid:int, st:int, opt:int, ru:int) -> int = sys_wait4(pid, st, opt, ru);
 /// Perform fx openat (effect: openat).
-effect(openat) fn fx_openat(dfd:int, p:int, fl:int, mode:int) -> int = sys_openat(dfd, p, fl, mode);
 /// Perform fx unlinkat (effect: unlinkat).
 effect(unlinkat) fn fx_unlinkat(dfd:int, p:int, fl:int) -> int = sys_unlinkat(dfd, p, fl);
 /// Perform w27 p3775 fx pipe2 (effect: pipe2).
@@ -468,7 +467,7 @@ fn w23_parity_3775_runner_pure_e3a824_read_all_step(st:int, _i:int) -> int =
 effect(openat, read, close, mmap)
 /// Reads/parses p3775 read file into (4 args) -> int.
 fn p3775_read_file_into(path:int, buf:int, cap:int, scr:int) -> int =
-  let fd = fx_openat(0 - 100, path, 131072, 0) in
+  let fd = sys_openat(0 - 100, path, 131072, 0) in
   (fd < 0) ? (0 - 1) :
   (let rf = iterate(w23_parity_3775_runner_pure_e3a824_read_all_step, 4096, w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(w23_parity_3775_runner_pure_e3a824_wr64le(scr, 0, 0), 8, fd), 16, buf), 24, 0), 32, cap)) in
    let st = w23_parity_3775_runner_pure_e3a824_rd64le(rf, 0) in
@@ -480,7 +479,7 @@ fn p3775_read_file_into(path:int, buf:int, cap:int, scr:int) -> int =
 effect(openat, write, close, mmap)
 /// Writes/updates write all to file (5 args) -> int.
 fn write_all_to_file(path:int, buf:int, n:int, mode:int, scr:int) -> int =
-  let fd = fx_openat(0 - 100, path, 131649, mode) in
+  let fd = sys_openat(0 - 100, path, 131649, mode) in
   (fd < 0) ? (0 - 1) :
   (let w = p3775_w_all(fd, buf, n, scr) in
    let _cl = sys_close(fd + (w & 0)) in
@@ -498,7 +497,7 @@ fn write_pad_step(st:int, _i:int) -> int =
 effect(openat, write, close, mmap)
 /// Writes/updates write s3 file (6 args) -> int.
 fn write_s3_file(path:int, h3:int, s2_buf:int, s2_len:int, zbuf:int, scr:int) -> int =
-  let fd = fx_openat(0 - 100, path, 131649, 384) in
+  let fd = sys_openat(0 - 100, path, 131649, 384) in
   (fd < 0) ? (0 - 1) :
   (let _w1 = p3775_w_all(fd, h3, 16, scr) in
    let _w2 = p3775_w_all(fd + (_w1 & 0), s2_buf, s2_len * 4, scr) in
@@ -553,11 +552,11 @@ fn run_elf_files(exe:int, in_p:int, out_p:int, av:int, ep:int, wst:int, scr:int)
   let pid = w27_p3775_fx_fork() in
   (pid < 0) ? (0 - 1) :
   (pid == 0) ?
-    (let in_fd = fx_openat(0 - 100, in_p, 655360, 0) in
+    (let in_fd = sys_openat(0 - 100, in_p, 655360, 0) in
      (in_fd < 0) ? sys_exit(126) :
-     (let out_fd = fx_openat(0 - 100, out_p, 131649, 384) in
+     (let out_fd = sys_openat(0 - 100, out_p, 131649, 384) in
       (out_fd < 0) ? sys_exit(126) :
-      (let dn = fx_openat(0 - 100, s_devnull(scr), 1, 0) in
+      (let dn = sys_openat(0 - 100, s_devnull(scr), 1, 0) in
        let _d0 = w27_p3775_fx_dup2(in_fd, 0) in
        let _d1 = w27_p3775_fx_dup2(out_fd, 1) in
        let _d2 = (dn >= 0) ? w27_p3775_fx_dup2(dn, 2) : 0 in

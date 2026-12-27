@@ -47,7 +47,6 @@ effect(openat) fn nwr_fx_openat(dfd:int, p:int, fl:int, mode:int) -> int = sys_o
 /// Return capability effect constant for clock_gettime operations.
 effect(clock_gettime) fn nwr_fx_clock_gettime(cid:int, tp:int) -> int = sys_clock_gettime(cid, tp);
 /// Return capability effect constant for exit operations.
-effect(exit_group) fn nwr_fx_exit(c:int) -> int = sys_exit(c);
 
 // AST opcodes (exact match to C enum)
 // 1=INT 2=BOOL 3=STR 4=VAR 5=LET 6=NEG 7=NOT 8=ADD 9=SUB 10=MUL
@@ -3209,7 +3208,7 @@ fn main() -> int =
   let argc = cli_argc() + (_is & 0) in
   (argc < 2) ? (
     let _w = nwrc18_w_all(2, (nwrc_g_sp(g) + 888), 136, nwrc_g_scr(g)) in
-    nwr_fx_exit(3 + (_w & 0))) :
+    sys_exit(3 + (_w & 0))) :
   (let ast = nwrc_g_scr(g) + 3584 in
    let _a0 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ast, 0, 1) in let _a1 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ast, 8, argc) in
    let _a2 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ast, 16, 0) in let _a3 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ast, 24, 1) in
@@ -3217,22 +3216,22 @@ fn main() -> int =
    let _a6 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ast, 48, 0) in let _a7 = w22_gs_native_wp_repair_core_pure_11c496_wr64le(ast, 56, g) in
    let af = iterate(nwrc18_parse_args_step, argc, ast + ((_a0 + _a1 + _a2 + _a3 + _a4 + _a5 + _a6 + _a7) & 0)) in
    let status = w22_gs_native_wp_repair_core_pure_11c496_rd64le(af, 48) in
-   (status == 1) ? nwr_fx_exit(nwr_run_selftest(g)) :
-   (status == 3) ? (let _w = nwrc18_w_all(2, (nwrc_g_sp(g) + 1032), 20, nwrc_g_scr(g)) in nwr_fx_exit(3 + (_w & 0))) :
-   ((status == 2 || w22_gs_native_wp_repair_core_pure_11c496_rd64le(af, 40) == 0) ? nwr_fx_exit(3) :
+   (status == 1) ? sys_exit(nwr_run_selftest(g)) :
+   (status == 3) ? (let _w = nwrc18_w_all(2, (nwrc_g_sp(g) + 1032), 20, nwrc_g_scr(g)) in sys_exit(3 + (_w & 0))) :
+   ((status == 2 || w22_gs_native_wp_repair_core_pure_11c496_rd64le(af, 40) == 0) ? sys_exit(3) :
     (let path = w22_gs_native_wp_repair_core_pure_11c496_rd64le(af, 40) in
      let req_mode = w22_gs_native_wp_repair_core_pure_11c496_rd64le(af, 16) in
      let do_prune = w22_gs_native_wp_repair_core_pure_11c496_rd64le(af, 24) in
      let emit_source = w22_gs_native_wp_repair_core_pure_11c496_rd64le(af, 32) in
      let len_p = nwrc_g_scr(g) + 3968 in
      let nb = nwrc18_read_file_nofollow(path, g_src_in(g), g_stat(g), len_p, nwrc_g_scr(g)) in
-     (nb < 0) ? (let _w = nwrc18_w_all(2, (nwrc_g_sp(g) + 1056), 47, nwrc_g_scr(g)) in nwr_fx_exit(4 + (_w & 0))) :
+     (nb < 0) ? (let _w = nwrc18_w_all(2, (nwrc_g_sp(g) + 1056), 47, nwrc_g_scr(g)) in sys_exit(4 + (_w & 0))) :
      (let _ct0 = nwr_fx_clock_gettime(1, g_t0(g)) in
       let rlen = run_wp_repair(g + (_ct0 & 0), g_src_in(g), nb, req_mode, do_prune, g_out_src(g)) in
       let _ct1 = nwr_fx_clock_gettime(1, g_t1(g) + (rlen & 0)) in
       let dt = (w22_gs_native_wp_repair_core_pure_11c496_rd64le(g_t1(g) + (_ct1 & 0), 0) - w22_gs_native_wp_repair_core_pure_11c496_rd64le(g_t0(g), 0)) * 1000000 + (w22_gs_native_wp_repair_core_pure_11c496_rd64le(g_t1(g), 8) - w22_gs_native_wp_repair_core_pure_11c496_rd64le(g_t0(g), 8)) / 1000 in
       let elapsed_us = (dt < 0) ? 0 : dt in
       (emit_source != 0) ? (
-        (rlen == 0) ? nwr_fx_exit((g_parse_err(g) != 0) ? 2 : 1) :
-        (let _w = nwrc18_w_all(1, g_out_src(g), rlen, nwrc_g_scr(g)) in nwr_fx_exit(0 + (_w & 0)))) :
-      nwr_fx_exit(emit_json_output(g, nb, rlen, elapsed_us))))));
+        (rlen == 0) ? sys_exit((g_parse_err(g) != 0) ? 2 : 1) :
+        (let _w = nwrc18_w_all(1, g_out_src(g), rlen, nwrc_g_scr(g)) in sys_exit(0 + (_w & 0)))) :
+      sys_exit(emit_json_output(g, nb, rlen, elapsed_us))))));

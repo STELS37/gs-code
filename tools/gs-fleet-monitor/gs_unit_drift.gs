@@ -33,7 +33,6 @@ effect(read)   fn ud_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Writes bytes from a buffer to a file descriptor.
 effect(write)  fn ud_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 /// Closes an open file descriptor.
-effect(close)  fn ud_close(fd:int) -> int = sys_close(fd);
 /// Allocates an anonymous read-write memory mapping.
 effect(mmap)   fn ud_mmap_rw(n:int) -> int = sys_mmap_rw(n);
 
@@ -416,7 +415,7 @@ effect(mmap, openat, read, write, close) fn ud_run_policy(path:int, mem:int) -> 
   let fd = ud_open_ro(path) in
   fd < 0 ? (let _e = ud_emit_err_open(mem + 133632) in 1 + (_e & 0)) :
   (let n = ud_read(fd, mem + 0, 65536) in
-   let _c = ud_close(fd) in
+   let _c = sys_close(fd) in
    let rows = ud_validate_policy_buf(mem + 0, n > 0 ? n : 0, mem + 132096, mem + 132608) in
    rows > 0 ?
      (let _w = ud_emit_policy_ok(mem + 133632, rows) in 0 + ((_c + _w) & 0)) :
@@ -733,7 +732,7 @@ effect(openat, read, write, close, mmap) fn sm_eval_meminfo(meminfo_path:int, dr
   let fd = ud_open_ro(meminfo_path) in
   fd < 0 ? (let _e = sm_emit_err_io(tmp) in 65 + (_e & 0)) :
   (let n = ud_read(fd, buf, 65536) in
-   let _c = ud_close(fd) in
+   let _c = sys_close(fd) in
    n <= 0 ? (let _e = sm_emit_err_io(tmp) in 65 + ((_c + _e) & 0)) :
    (let _0 = buf_set_u64(ctx, 0, buf) in
     let _1 = buf_set_u64(ctx, 8, n) in
@@ -803,14 +802,14 @@ effect(openat, read, write, close, mmap) fn ud_main() -> int =
      (let fd1 = ud_open_ro(a1) in
      let fd2 = ud_open_ro(a2) in
      (fd1 < 0 || fd2 < 0) ?
-       (let _c1 = fd1 >= 0 ? ud_close(fd1) : 0 in
-        let _c2 = fd2 >= 0 ? ud_close(fd2) : 0 in
+       (let _c1 = fd1 >= 0 ? sys_close(fd1) : 0 in
+        let _c2 = fd2 >= 0 ? sys_close(fd2) : 0 in
         let _e = ud_emit_err_open(mem + 133632) in
         1 + ((_c1 + _c2 + _e) & 0)) :
      (let n1 = ud_read(fd1, mem + 0, 65536) in
       let n2 = ud_read(fd2, mem + 65536, 65536) in
-      let _c1 = ud_close(fd1) in
-      let _c2 = ud_close(fd2) in
+      let _c1 = sys_close(fd1) in
+      let _c2 = sys_close(fd2) in
       let d = ud_compare(mem + 0, n1 > 0 ? n1 : 0, mem + 65536, n2 > 0 ? n2 : 0, mem, 0) in
       let _w = d == 0 ? ud_emit_ok(mem + 133632) : ud_emit_fail(mem + 133632, d) in
       (d == 0 ? 0 : 2) + ((_c1 + _c2 + _w) & 0))))));

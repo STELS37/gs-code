@@ -23,7 +23,6 @@ effect(read) fn gx_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
 /// Writes up to n bytes from buffer b to file descriptor fd.
 effect(write) fn gx_write(fd:int, b:int, n:int) -> int = sys_write(fd, b, n);
 /// Closes file descriptor fd.
-effect(close) fn gx_close(fd:int) -> int = sys_close(fd);
 /// Creates a pipe pair in fds with flags fl.
 effect(pipe2) fn gx_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
 /// Duplicates file descriptor o onto target descriptor n.
@@ -110,10 +109,10 @@ fn gx_run_case(m:int, sup_p:int, av:int, in_buf:int, in_len:int) -> int =
      let out_wr = gx_rd_i32(po, 4) in
      let d0 = gx_dup2(in_rd, 0) in
      let d1 = gx_dup2(out_wr, 1) in
-     let c0 = gx_close(in_rd) in
-     let c1 = gx_close(in_wr) in
-     let c2 = gx_close(out_rd) in
-     let c3 = gx_close(out_wr) in
+     let c0 = sys_close(in_rd) in
+     let c1 = sys_close(in_wr) in
+     let c2 = sys_close(out_rd) in
+     let c3 = sys_close(out_wr) in
      let ex = gx_execve(sup_p, av, ep0) in
      let zz = gx_exit(127) in
      zz + ((d0 + d1 + c0 + c1 + c2 + c3 + ex) & 0)) :
@@ -121,12 +120,12 @@ fn gx_run_case(m:int, sup_p:int, av:int, in_buf:int, in_len:int) -> int =
      let in_wr = gx_rd_i32(pi, 4) in
      let out_rd = gx_rd_i32(po, 0) in
      let out_wr = gx_rd_i32(po, 4) in
-     let c0 = gx_close(in_rd) in
-     let c1 = gx_close(out_wr) in
+     let c0 = sys_close(in_rd) in
+     let c1 = sys_close(out_wr) in
      let w0 = in_len > 0 ? gx_write(in_wr, in_buf, in_len) : 0 in
-     let c2 = gx_close(in_wr) in
+     let c2 = sys_close(in_wr) in
      let nr = gx_read(out_rd, m + 2048, 64) in
-     let c3 = gx_close(out_rd) in
+     let c3 = sys_close(out_rd) in
      let _m0 = gx_wr64(m, 192, nr) in
      let ws = m + 480 in
      let wpid = gx_wait4(pid, ws, 0, 0) in

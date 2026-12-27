@@ -49,7 +49,6 @@ effect(openat) fn nac_fx_openat(dfd:int, p:int, fl:int, mode:int) -> int = sys_o
 /// Return capability effect constant for clock_gettime operations.
 effect(clock_gettime) fn nac_fx_clock_gettime(cid:int, tp:int) -> int = sys_clock_gettime(cid, tp);
 /// Return capability effect constant for exit operations.
-effect(exit_group) fn nac_fx_exit(c:int) -> int = sys_exit(c);
 
 // Arena offsets (base = mem, size = 524288)
 //      0: src_a   (66048)
@@ -2489,7 +2488,7 @@ effect(mmap, openat, read, write, close, fstat, clock_gettime, exit_group)
 /// Native authoring core CLI entrypoint initializing buffers, parsing flags, and running autofix/selftest.
 fn main() -> int =
   let mem = nac_fx_mmap(524288) in
-  (mem < 0) ? nac_fx_exit(3) :
+  (mem < 0) ? sys_exit(3) :
   (let g = mem + 424448 in
    let stat_buf = mem + 424704 in
    let t0 = mem + 424960 in
@@ -2528,8 +2527,8 @@ fn main() -> int =
    let gd = _g0 + _g1 + _g2 + _g3 + _g4 + _g5 + _g6 + _g7 + _g8 + _g9 + _g10 + _g11 + _g12 + _g13 + _g14 + _g15 + _is in
    let ad = _a0 + _a1 + _a2 + _a3 + _a4 + _a5 + _a6 + _a7 + _a8 + _a9 + _a10 + _a11 + _a12 + _a13 in
    let af = (ac > 1) ? iterate(nacp18_parse_args_step, ac, ast + ((gd + ad) & 0)) : (ast + ((gd + ad) & 0)) in
-   (rd64le(af, 104) != 0) ? nac_fx_exit(rd64le(af, 104)) :
-   (rd64le(af, 32) != 0) ? nac_fx_exit(nac_run_selftest(g, ce_buf, ce_raw)) :
+   (rd64le(af, 104) != 0) ? sys_exit(rd64le(af, 104)) :
+   (rd64le(af, 32) != 0) ? sys_exit(nac_run_selftest(g, ce_buf, ce_raw)) :
    (rd64le(af, 88) != 0) ?
      (let ci = rd64le(af, 96) in
       let cel = format_ce1line(ce_buf, cli_argv_ptr(ci + 1), cli_argv_ptr(ci + 2), cli_argv_ptr(ci + 3), cli_argv_ptr(ci + 4), ce_raw, sp, scr) in
@@ -2542,23 +2541,23 @@ fn main() -> int =
         (let _w1 = nacp18_w_all(1, ce_buf, cel, scr) in
          let _nl = bslice_wr_b(scr + 300, 0, 10) in
          nacp18_w_all(1, scr + 300 + ((_w1 + _nl) & 0), 1, scr)) in
-      nac_fx_exit(2 + (_cw & 0))) :
+      sys_exit(2 + (_cw & 0))) :
    (let in_path = rd64le(af, 80) in
-    (in_path == 0) ? nac_fx_exit(3) :
+    (in_path == 0) ? sys_exit(3) :
     (let _ct0 = nac_fx_clock_gettime(1, t0) in
      let rrc = nac_read_input_file(in_path, g_cur(g), stat_buf, g + 16, scr + (_ct0 & 0)) in
-     (rrc != 0) ? nac_fx_exit(rrc) :
+     (rrc != 0) ? sys_exit(rrc) :
      (rd64le(af, 64) != 0) ?
        (let _mk = mask_strings_and_comments(g_cur(g), g_len(g), g_mask(g), scr) in
         let _w = nacp18_w_all(1, g_mask(g) + (_mk & 0), g_len(g), scr) in
-        nac_fx_exit(0 + (_w & 0))) :
+        sys_exit(0 + (_w & 0))) :
      (let af_used = rd64le(af, 40) in
       let af_rc = (af_used != 0) ? nac_run_autofix(g, rd64le(af, 72)) : 0 in
-      (af_rc < 0) ? nac_fx_exit(5) :
+      (af_rc < 0) ? sys_exit(5) :
       (let err_id = check_residual_error(g) in
        let _ct1 = nac_fx_clock_gettime(1, t1 + (err_id & 0)) in
        let elapsed_us = (rd64le(t1, 0) - rd64le(t0, 0)) * 1000000 + (rd64le(t1, 8) - rd64le(t0, 8)) / 1000 + (_ct1 & 0) in
        (rd64le(af, 48) != 0) ?
-         nac_fx_exit(run_json_output(g, sha, err_id, af_used, elapsed_us, rd64le(af, 56))) :
+         sys_exit(run_json_output(g, sha, err_id, af_used, elapsed_us, rd64le(af, 56))) :
          (let _w = nacp18_w_all(1, g_cur(g), g_len(g), scr) in
-          nac_fx_exit(((err_id != 0) ? 1 : 0) + (_w & 0))))))));
+          sys_exit(((err_id != 0) ? 1 : 0) + (_w & 0))))))));

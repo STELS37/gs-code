@@ -14,7 +14,6 @@ effect(openat) fn w27_iccl_fx_open_ro(p:int) -> int = sys_openat(0 - 100, p, 131
 /// Read up to n bytes from fd into buf.
 effect(read)   fn w27_iccl_fx_read(fd:int, buf:int, n:int) -> int = sys_read(fd, buf, n);
 /// Write up to n bytes from buf to fd.
-effect(write)  fn w27_iccl_fx_write(fd:int, buf:int, n:int) -> int = sys_write(fd, buf, n);
 /// Close open file descriptor fd.
 effect(close)  fn w27_iccl_fx_close(fd:int) -> int = sys_close(fd);
 /// Fork a child process and return pid or 0.
@@ -111,7 +110,7 @@ fn w23_integration_c_closure_gate_d45e95_cmd_selftest(b:int) -> int =
   let t3 = mask_all_ok(0, 1, 1, 1, 1, 1) == 0 ? 1 : 0 in
   let ok = (t1 + t2 + t3) == 3 ? 1 : 0 in
   ok == 1 ? (
-    let _w = w27_iccl_fx_write(1, b + 8192, 41) in
+    let _w = sys_write(1, b + 8192, 41) in
     _w >= 0 ? 0 : 1
   ) : 1;
 
@@ -129,10 +128,10 @@ fn cmd_verify_all(b:int) -> int =
   let c6 = verify_one_core(b, 8880) in
   let ok = ((m1 + m2 + m3) == 3 && mask_all_ok(c1, c2, c3, c4, c5, c6) == 1) ? 1 : 0 in
   ok == 1 ? (
-    let _w = w27_iccl_fx_write(1, b + 8240, 56) in
+    let _w = sys_write(1, b + 8240, 56) in
     _w >= 0 ? 0 : 1
   ) : (
-    let _w = w27_iccl_fx_write(2, b + 8304, 32) in
+    let _w = sys_write(2, b + 8304, 32) in
     _w >= 0 ? 1 : 1
   );
 
@@ -141,17 +140,17 @@ effect(openat, read, write, close, proc, exit_group)
 fn cmd_tamper_test(b:int) -> int =
   let bad = check_elf_magic(b, 9136) in
   bad == 0 ? (
-    let _w = w27_iccl_fx_write(1, b + 8336, 39) in
+    let _w = sys_write(1, b + 8336, 39) in
     _w >= 0 ? 0 : 1
   ) : (
-    let _w = w27_iccl_fx_write(2, b + 8384, 39) in
+    let _w = sys_write(2, b + 8384, 39) in
     _w >= 0 ? 1 : 1
   );
 
 effect(write)
 /// Writes CLI usage help text to stdout.
 fn wr_usage(b:int) -> int =
-  let _w = w27_iccl_fx_write(2, b + 8432, 72) in
+  let _w = sys_write(2, b + 8432, 72) in
   _w >= 0 ? 2 : 2;
 
 effect(openat, read, write, close, proc, exit_group, mmap)

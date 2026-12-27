@@ -28,7 +28,6 @@ effect(read) fn pg_read(fd:int, b:int, n:int) -> int = sys_read(fd, b, n);
 /// Invokes the Linux write syscall on a file descriptor.
 effect(write) fn pg_write(fd:int, b:int, n:int) -> int = sys_write(fd, b, n);
 /// Invokes the Linux close syscall on a file descriptor.
-effect(close) fn pg_close(fd:int) -> int = sys_close(fd);
 /// Invokes the Linux pipe2 syscall to create a pipe pair.
 effect(pipe2) fn pg_pipe2(fds:int, fl:int) -> int = sys_pipe2(fds, fl);
 /// Invokes the Linux dup2 syscall to duplicate a file descriptor.
@@ -109,10 +108,10 @@ fn pg_run_worker(m:int, wrk_p:int, in_buf:int, in_len:int) -> int =
      let out_wr = pg_rd_i32(po, 4) in
      let d0 = pg_dup2(in_rd, 0) in
      let d1 = pg_dup2(out_wr, 1) in
-     let c0 = pg_close(in_rd) in
-     let c1 = pg_close(in_wr) in
-     let c2 = pg_close(out_rd) in
-     let c3 = pg_close(out_wr) in
+     let c0 = sys_close(in_rd) in
+     let c1 = sys_close(in_wr) in
+     let c2 = sys_close(out_rd) in
+     let c3 = sys_close(out_wr) in
      let ex = pg_execve(wrk_p, av1, ep0) in
      let zz = pg_exit(127) in
      zz + ((d0 + d1 + c0 + c1 + c2 + c3 + ex) & 0)) :
@@ -120,12 +119,12 @@ fn pg_run_worker(m:int, wrk_p:int, in_buf:int, in_len:int) -> int =
      let in_wr = pg_rd_i32(pi, 4) in
      let out_rd = pg_rd_i32(po, 0) in
      let out_wr = pg_rd_i32(po, 4) in
-     let c0 = pg_close(in_rd) in
-     let c1 = pg_close(out_wr) in
+     let c0 = sys_close(in_rd) in
+     let c1 = sys_close(out_wr) in
      let w0 = in_len > 0 ? pg_write(in_wr, in_buf, in_len) : 0 in
-     let c2 = pg_close(in_wr) in
+     let c2 = sys_close(in_wr) in
      let nr = pg_read(out_rd, m + 2048, 64) in
-     let c3 = pg_close(out_rd) in
+     let c3 = sys_close(out_rd) in
      let _m0 = pg_wr64(m, 192, nr) in
      let ws = m + 480 in
      let wpid = pg_wait4(pid, ws, 0, 0) in
