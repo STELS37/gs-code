@@ -13,9 +13,7 @@ effect(mmap) fn sc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
 
 effect(mmap)
 /// Reads a 64-bit integer in little-endian order.
-fn sc_get64(b:int, o:int) -> int =
-  sc_u8(b, o) | (sc_u8(b, o + 1) << 8) | (sc_u8(b, o + 2) << 16) | (sc_u8(b, o + 3) << 24)
-  | (sc_u8(b, o + 4) << 32) | (sc_u8(b, o + 5) << 40) | (sc_u8(b, o + 6) << 48) | (sc_u8(b, o + 7) << 56);
+fn sc_get64(b:int, o:int) -> int = buf_u64(b, o);
 
 effect(mmap)
 /// Writes a 64-bit integer in little-endian order.

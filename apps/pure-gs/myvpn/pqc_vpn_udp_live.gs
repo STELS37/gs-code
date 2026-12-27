@@ -1747,14 +1747,7 @@ effect(mmap) fn adpi_unpack_ep(dst:int, scratch:int, ibuf:int, wire_len:int, ep_
   let f0 = w28_pvpn_ub(ibuf, 0) in
   let hs_hdr = (f0 & 192) == 192 ? 1 : ((f0 & 192) == 64 ? 0 : (0 - 1)) in
   hs_hdr < 0 ? (0 - 2) :
-  let oseq = w28_pvpn_ub(ibuf, 5) |
-             (w28_pvpn_ub(ibuf, 6) << 8) |
-             (w28_pvpn_ub(ibuf, 7) << 16) |
-             (w28_pvpn_ub(ibuf, 8) << 24) |
-             (w28_pvpn_ub(ibuf, 9) << 32) |
-             (w28_pvpn_ub(ibuf, 10) << 40) |
-             (w28_pvpn_ub(ibuf, 11) << 48) |
-             (w28_pvpn_ub(ibuf, 12) << 56) in
+  let oseq = buf_u64(ibuf, 5) in
   (f0 & 15) != (oseq & 15) ? (0 - 2) :
   let ver_w = w28_pvpn_rd32(ibuf, 1) & 4294967295 in
   let exp_ver = hs_hdr != 0 ? 16777216 : (w28_pvpn_mix64(oseq ^ ep_key ^ 1094996041) & 4294967295) in
