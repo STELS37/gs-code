@@ -323,7 +323,7 @@ effect(mmap) fn bl_fill_sa_loopback(sa:int, port:int) -> int =
   let z1 = bl_sb(sa, 2, (port >> 8) & 255) + bl_sb(sa, 3, port & 255) in
   let z2 = buf_set_u64(sa, 4, 16777343) in
   let z3 = 0 in
-  let z4 = bl_sb(sa, 12, 0) + bl_sb(sa, 13, 0) + bl_sb(sa, 14, 0) + bl_sb(sa, 15, 0) in
+  let z4 = bslice_put_u32_le(sa, 12, 0) in
   (z0 + z1 + z2 + z3 + z4) & 0;
 
 // Write minimal HTTP/1.1 101 Switching Protocols response (68 bytes).
@@ -334,7 +334,7 @@ effect(mmap) fn bl_fill_http_101(dst:int) -> int =
   let b = buf_set_u64(dst, 8, 7599634293940302112) in
   let c = buf_set_u64(dst, 16, 5773728446201488244) in
   let d = buf_set_u64(dst, 24, 8317145084708810610) in
-  let e = bl_sb(dst, 32, 13) + bl_sb(dst, 33, 10) + bl_sb(dst, 34, 13) + bl_sb(dst, 35, 10) in
+  let e = bslice_put_u32_le(dst, 32, 168626701) in
   36 + ((a + b + c + d + e) & 0);
 
 // --- Canonical RFC 6455 SHA-1, Base64, Sec-WebSocket-Accept & keep-alive ---
@@ -496,7 +496,7 @@ effect(mmap) fn bl_put_ws_guid(dst:int, off:int) -> int =
   let z5 = 0 in
   let z6 = buf_set_u64(dst, off + 24, 4054159063624267075) in
   let z7 = 0 in
-  let z8 = bl_sb(dst, off+32, 53) + bl_sb(dst, off+33, 66) + bl_sb(dst, off+34, 49) + bl_sb(dst, off+35, 49) in
+  let z8 = bslice_put_u32_le(dst, off + 32, 825311797) in
   (z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8) & 0;
 
 // Write canonical RFC 6455 HTTP/1.1 101 response (129 bytes) using key at tbl+6144 (key_len bytes).
@@ -516,21 +516,21 @@ effect(mmap) fn bl_fill_http_101_ws(dst:int, tbl:int, key_len:int) -> int =
   // "Upgrade: websocket\r\n" (20 bytes -> 34..53)
   let u0 = buf_set_u64(dst, 34, 4207879796541583445) in
   let u1 = buf_set_u64(dst, 42, 7738151126115383072) in
-  let u2 = bl_sb(dst, 50, 101) + bl_sb(dst, 51, 116) + bl_sb(dst, 52, 13) + bl_sb(dst, 53, 10) in
+  let u2 = bslice_put_u32_le(dst, 50, 168653925) in
   // "Connection: Upgrade\r\n" (21 bytes -> 54..74)
   let c0 = buf_set_u64(dst, 54, 7598807758576447299) in
   let c1 = buf_set_u64(dst, 62, 8243681153840213615) in
-  let c2 = bl_sb(dst, 70, 97) + bl_sb(dst, 71, 100) + bl_sb(dst, 72, 101) + bl_sb(dst, 73, 13) + bl_sb(dst, 74, 10) in
+  let c2 = bslice_put_u32_le(dst, 70, 224748641) + bl_sb(dst, 74, 10) in
   // "Sec-WebSocket-Accept: " (22 bytes -> 75..96)
   let s0 = buf_set_u64(dst, 75, 6008476277963711827) in
   let s1 = buf_set_u64(dst, 83, 7152047661182051183) in
-  let s2 = bl_sb(dst, 91, 99) + bl_sb(dst, 92, 101) + bl_sb(dst, 93, 112) + bl_sb(dst, 94, 116) + bl_sb(dst, 95, 58) + bl_sb(dst, 96, 32) in
+  let s2 = bslice_put_u32_le(dst, 91, 1953523043) + bl_sb(dst, 95, 58) + bl_sb(dst, 96, 32) in
   // Copy 28-byte Base64 accept value -> 97..124
   let ctx = tbl + 7168 in
   let cp0 = bl_put_u64(ctx, 0, b64 + (eb & 0)) + bl_put_u64(ctx, 8, dst + 97) in
   let cp = iterate(bl_copy_step, 28, 0 + (cp0 & 0), ctx) in
   // "\r\n\r\n" -> 125..128
-  let tr = bl_sb(dst, 125, 13) + bl_sb(dst, 126, 10) + bl_sb(dst, 127, 13) + bl_sb(dst, 128, 10) in
+  let tr = bslice_put_u32_le(dst, 125, 168626701) in
   129 + ((a0 + a1 + a2 + a3 + a4 + u0 + u1 + u2 + c0 + c1 + c2 + s0 + s1 + s2 + cp + tr) & 0);
 
 /// Converts an uppercase ASCII letter byte c to lowercase.
@@ -704,12 +704,12 @@ effect(mmap, read, write) fn bl_ws_keepalive(tbl:int, cfd:int) -> int =
 //   mode=1 -> "GET /ws?d=7 HTTP/1.1\r\n\r\n" (valid device dev_id=7, has_auth=1)
 /// Writes a synthetic HTTP WebSocket upgrade request fixture for mode.
 effect(mmap) fn bl_fill_ws_req(dst:int, mode:int) -> int =
-  let a = bl_sb(dst, 0, 71) + bl_sb(dst, 1, 69) + bl_sb(dst, 2, 84) + bl_sb(dst, 3, 32) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 119) + bl_sb(dst, 6, 115) in
+  let a = bslice_put_u32_le(dst, 0, 542393671) + bl_sb(dst, 4, 47) + bl_sb(dst, 5, 119) + bl_sb(dst, 6, 115) in
   mode == 0 ? (
-    let b = bl_sb(dst, 7, 32) + bl_sb(dst, 8, 72) + bl_sb(dst, 9, 13) + bl_sb(dst, 10, 10) + bl_sb(dst, 11, 13) + bl_sb(dst, 12, 10) in
+    let b = bl_sb(dst, 7, 32) + bl_sb(dst, 8, 72) + bslice_put_u32_le(dst, 9, 168626701) in
     13 + ((a + b) & 0)
   ) : (
-    let b = bl_sb(dst, 7, 63) + bl_sb(dst, 8, 100) + bl_sb(dst, 9, 61) + bl_sb(dst, 10, 55) + bl_sb(dst, 11, 13) + bl_sb(dst, 12, 10) in
+    let b = bslice_put_u32_le(dst, 7, 926770239) + bl_sb(dst, 11, 13) + bl_sb(dst, 12, 10) in
     13 + ((a + b) & 0)
   );
 
@@ -844,7 +844,7 @@ effect(mmap, net_tcp, read, write, close) fn test_loopback_proxy_slice(tbl:int) 
   let rb2 = up_srv >= 0 ? sys_bind(up_srv, sa_up + ((b2 + ra2) & 0), 16) : -1 in
   let rl2 = rb2 == 0 ? sys_listen(up_srv, 4) : -1 in
   // Client sends "PING" to bridge
-  let pw = bl_sb(pbuf, 0, 80) + bl_sb(pbuf, 1, 73) + bl_sb(pbuf, 2, 78) + bl_sb(pbuf, 3, 71) in
+  let pw = bslice_put_u32_le(pbuf, 0, 1196312912) in
   let cli = (rl1 == 0 && rl2 == 0) ? sys_socket(2, 1, 0) : -1 in
   let cc = cli >= 0 ? sys_connect(cli, sa_br, 16) : -1 in
   let cw = cc == 0 ? sys_write(cli, pbuf + (pw & 0), 4) : -1 in
@@ -1050,8 +1050,8 @@ effect(mmap, net_tcp, read, write, close, clock_gettime) fn bl_daemon_step(handl
 /// Writes the listen-ready status line to stdout.
 effect(mmap, write) fn bl_emit_listen_ok(out:int) -> int =
   // "LISTEN=OK\n"
-  let a = bl_sb(out, 0, 76) + bl_sb(out, 1, 73) + bl_sb(out, 2, 83) + bl_sb(out, 3, 84) + bl_sb(out, 4, 69) in
-  let b = bl_sb(out, 5, 78) + bl_sb(out, 6, 61) + bl_sb(out, 7, 79) + bl_sb(out, 8, 75) + bl_sb(out, 9, 10) in
+  let a = buf_set_u64(out, 0, 5709805962250111308) in
+  let b = bl_sb(out, 8, 75) + bl_sb(out, 9, 10) in
   sys_write(1, out + ((a + b) & 0), 10);
 
 /// Runs the loopback WebSocket/TCP bridge daemon forwarding listen_port to upstream_port.
@@ -1084,10 +1084,10 @@ fn bl_run_daemon(tbl:int, listen_port:int, upstream_port:int) -> int =
 // 12. rfc6455_handshake_accept: canonical RFC 6455 vector "dGhlIHNhbXBsZSBub25jZQ==" -> "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
 /// Writes the canonical RFC 6455 test Sec-WebSocket-Key fixture into dst.
 effect(mmap) fn bl_fill_rfc6455_key(dst:int) -> int =
-  let z0 = bl_sb(dst, 0, 100) + bl_sb(dst, 1, 71) + bl_sb(dst, 2, 104) + bl_sb(dst, 3, 108) + bl_sb(dst, 4, 73) + bl_sb(dst, 5, 72) in
-  let z1 = bl_sb(dst, 6, 78) + bl_sb(dst, 7, 104) + bl_sb(dst, 8, 98) + bl_sb(dst, 9, 88) + bl_sb(dst, 10, 66) + bl_sb(dst, 11, 115) in
-  let z2 = bl_sb(dst, 12, 90) + bl_sb(dst, 13, 83) + bl_sb(dst, 14, 66) + bl_sb(dst, 15, 117) + bl_sb(dst, 16, 98) + bl_sb(dst, 17, 50) in
-  let z3 = bl_sb(dst, 18, 53) + bl_sb(dst, 19, 106) + bl_sb(dst, 20, 90) + bl_sb(dst, 21, 81) + bl_sb(dst, 22, 61) + bl_sb(dst, 23, 61) in
+  let z0 = buf_set_u64(dst, 0, 7516024308316522340) in
+  let z1 = buf_set_u64(dst, 8, 8449407498846361698) in
+  let z2 = buf_set_u64(dst, 16, 4412772658663731810) in
+  let z3 = 0 in
   24 + ((z0 + z1 + z2 + z3) & 0);
 
 /// Verifies SHA-1 and Base64 accept key calculation against the RFC 6455 vector.
