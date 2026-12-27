@@ -2608,6 +2608,607 @@ fn sh_tp_selftest(mem:int) -> int =
   let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
   ok == 1 ? (let uw = sys_write(1, "GS_TRADING_PROVENANCE_SELFTEST=PASS cases=6/6\n", 46) in uw & 0) :
             (let uw = sys_write(2, "GS_TRADING_PROVENANCE_SELFTEST=FAIL\n", 36) in 2 + (uw & 0));
+
+// --- read-only --recovery-pending-converge slice (zero-libc, no recursion) ---
+fn sh_rpc_is_flag(p:int, n:int) -> int =
+  (n == 27 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 114 && sh_cb(p, 3) == 101 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 118 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 114 && sh_cb(p, 9) == 121 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 112 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 110 && sh_cb(p, 14) == 100 && sh_cb(p, 15) == 105 && sh_cb(p, 16) == 110 && sh_cb(p, 17) == 103 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 99 && sh_cb(p, 20) == 111 && sh_cb(p, 21) == 110 && sh_cb(p, 22) == 118 && sh_cb(p, 23) == 101 && sh_cb(p, 24) == 114 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 101) ? 1 : 0;
+fn sh_rpc_is_selftest_flag(p:int, n:int) -> int =
+  (n == 36 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 114 && sh_cb(p, 3) == 101 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 111 && sh_cb(p, 6) == 118 && sh_cb(p, 7) == 101 && sh_cb(p, 8) == 114 && sh_cb(p, 9) == 121 && sh_cb(p, 10) == 45 && sh_cb(p, 11) == 112 && sh_cb(p, 12) == 101 && sh_cb(p, 13) == 110 && sh_cb(p, 14) == 100 && sh_cb(p, 15) == 105 && sh_cb(p, 16) == 110 && sh_cb(p, 17) == 103 && sh_cb(p, 18) == 45 && sh_cb(p, 19) == 99 && sh_cb(p, 20) == 111 && sh_cb(p, 21) == 110 && sh_cb(p, 22) == 118 && sh_cb(p, 23) == 101 && sh_cb(p, 24) == 114 && sh_cb(p, 25) == 103 && sh_cb(p, 26) == 101 && sh_cb(p, 27) == 45 && sh_cb(p, 28) == 115 && sh_cb(p, 29) == 101 && sh_cb(p, 30) == 108 && sh_cb(p, 31) == 102 && sh_cb(p, 32) == 116 && sh_cb(p, 33) == 101 && sh_cb(p, 34) == 115 && sh_cb(p, 35) == 116) ? 1 : 0;
+fn sh_rpc_is_caps_flag(p:int, n:int) -> int =
+  (n == 10 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 99 && sh_cb(p, 3) == 97 && sh_cb(p, 4) == 112 && sh_cb(p, 5) == 115 && sh_cb(p, 6) == 45 && sh_cb(p, 7) == 100 && sh_cb(p, 8) == 105 && sh_cb(p, 9) == 114) ? 1 : 0;
+fn sh_rpc_is_staging_flag(p:int, n:int) -> int =
+  (n == 13 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 115 && sh_cb(p, 3) == 116 && sh_cb(p, 4) == 97 && sh_cb(p, 5) == 103 && sh_cb(p, 6) == 105 && sh_cb(p, 7) == 110 && sh_cb(p, 8) == 103 && sh_cb(p, 9) == 45 && sh_cb(p, 10) == 100 && sh_cb(p, 11) == 105 && sh_cb(p, 12) == 114) ? 1 : 0;
+fn sh_rpc_is_lock_flag(p:int, n:int) -> int =
+  (n == 6 && sh_cb(p, 0) == 45 && sh_cb(p, 1) == 45 && sh_cb(p, 2) == 108 && sh_cb(p, 3) == 111 && sh_cb(p, 4) == 99 && sh_cb(p, 5) == 107) ? 1 : 0;
+fn sh_rpc_lit_def_caps(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 47) in
+  let _u1 = sh_wb(dst, 1, 118) in
+  let _u2 = sh_wb(dst, 2, 97) in
+  let _u3 = sh_wb(dst, 3, 114) in
+  let _u4 = sh_wb(dst, 4, 47) in
+  let _u5 = sh_wb(dst, 5, 108) in
+  let _u6 = sh_wb(dst, 6, 105) in
+  let _u7 = sh_wb(dst, 7, 98) in
+  let _u8 = sh_wb(dst, 8, 47) in
+  let _u9 = sh_wb(dst, 9, 115) in
+  let _u10 = sh_wb(dst, 10, 101) in
+  let _u11 = sh_wb(dst, 11, 114) in
+  let _u12 = sh_wb(dst, 12, 118) in
+  let _u13 = sh_wb(dst, 13, 101) in
+  let _u14 = sh_wb(dst, 14, 114) in
+  let _u15 = sh_wb(dst, 15, 45) in
+  let _u16 = sh_wb(dst, 16, 115) in
+  let _u17 = sh_wb(dst, 17, 116) in
+  let _u18 = sh_wb(dst, 18, 111) in
+  let _u19 = sh_wb(dst, 19, 114) in
+  let _u20 = sh_wb(dst, 20, 97) in
+  let _u21 = sh_wb(dst, 21, 103) in
+  let _u22 = sh_wb(dst, 22, 101) in
+  let _u23 = sh_wb(dst, 23, 45) in
+  let _u24 = sh_wb(dst, 24, 103) in
+  let _u25 = sh_wb(dst, 25, 99) in
+  let _u26 = sh_wb(dst, 26, 47) in
+  let _u27 = sh_wb(dst, 27, 114) in
+  let _u28 = sh_wb(dst, 28, 101) in
+  let _u29 = sh_wb(dst, 29, 99) in
+  let _u30 = sh_wb(dst, 30, 111) in
+  let _u31 = sh_wb(dst, 31, 118) in
+  let _u32 = sh_wb(dst, 32, 101) in
+  let _u33 = sh_wb(dst, 33, 114) in
+  let _u34 = sh_wb(dst, 34, 121) in
+  let _u35 = sh_wb(dst, 35, 47) in
+  let _u36 = sh_wb(dst, 36, 99) in
+  let _u37 = sh_wb(dst, 37, 97) in
+  let _u38 = sh_wb(dst, 38, 112) in
+  let _u39 = sh_wb(dst, 39, 115) in
+  let _u40 = sh_wb(dst, 40, 117) in
+  let _u41 = sh_wb(dst, 41, 108) in
+  let _u42 = sh_wb(dst, 42, 101) in
+  let _u43 = sh_wb(dst, 43, 115) in
+  let _uz = sh_wb(dst, 44, 0) in
+  44 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _uz) & 0);
+fn sh_rpc_lit_def_staging(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 47) in
+  let _u1 = sh_wb(dst, 1, 118) in
+  let _u2 = sh_wb(dst, 2, 97) in
+  let _u3 = sh_wb(dst, 3, 114) in
+  let _u4 = sh_wb(dst, 4, 47) in
+  let _u5 = sh_wb(dst, 5, 108) in
+  let _u6 = sh_wb(dst, 6, 105) in
+  let _u7 = sh_wb(dst, 7, 98) in
+  let _u8 = sh_wb(dst, 8, 47) in
+  let _u9 = sh_wb(dst, 9, 115) in
+  let _u10 = sh_wb(dst, 10, 101) in
+  let _u11 = sh_wb(dst, 11, 114) in
+  let _u12 = sh_wb(dst, 12, 118) in
+  let _u13 = sh_wb(dst, 13, 101) in
+  let _u14 = sh_wb(dst, 14, 114) in
+  let _u15 = sh_wb(dst, 15, 45) in
+  let _u16 = sh_wb(dst, 16, 115) in
+  let _u17 = sh_wb(dst, 17, 116) in
+  let _u18 = sh_wb(dst, 18, 111) in
+  let _u19 = sh_wb(dst, 19, 114) in
+  let _u20 = sh_wb(dst, 20, 97) in
+  let _u21 = sh_wb(dst, 21, 103) in
+  let _u22 = sh_wb(dst, 22, 101) in
+  let _u23 = sh_wb(dst, 23, 45) in
+  let _u24 = sh_wb(dst, 24, 103) in
+  let _u25 = sh_wb(dst, 25, 99) in
+  let _u26 = sh_wb(dst, 26, 47) in
+  let _u27 = sh_wb(dst, 27, 114) in
+  let _u28 = sh_wb(dst, 28, 101) in
+  let _u29 = sh_wb(dst, 29, 99) in
+  let _u30 = sh_wb(dst, 30, 111) in
+  let _u31 = sh_wb(dst, 31, 118) in
+  let _u32 = sh_wb(dst, 32, 101) in
+  let _u33 = sh_wb(dst, 33, 114) in
+  let _u34 = sh_wb(dst, 34, 121) in
+  let _u35 = sh_wb(dst, 35, 47) in
+  let _u36 = sh_wb(dst, 36, 115) in
+  let _u37 = sh_wb(dst, 37, 116) in
+  let _u38 = sh_wb(dst, 38, 97) in
+  let _u39 = sh_wb(dst, 39, 103) in
+  let _u40 = sh_wb(dst, 40, 105) in
+  let _u41 = sh_wb(dst, 41, 110) in
+  let _u42 = sh_wb(dst, 42, 103) in
+  let _uz = sh_wb(dst, 43, 0) in
+  43 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _uz) & 0);
+fn sh_rpc_lit_def_lock(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 47) in
+  let _u1 = sh_wb(dst, 1, 118) in
+  let _u2 = sh_wb(dst, 2, 97) in
+  let _u3 = sh_wb(dst, 3, 114) in
+  let _u4 = sh_wb(dst, 4, 47) in
+  let _u5 = sh_wb(dst, 5, 108) in
+  let _u6 = sh_wb(dst, 6, 111) in
+  let _u7 = sh_wb(dst, 7, 99) in
+  let _u8 = sh_wb(dst, 8, 107) in
+  let _u9 = sh_wb(dst, 9, 47) in
+  let _u10 = sh_wb(dst, 10, 115) in
+  let _u11 = sh_wb(dst, 11, 101) in
+  let _u12 = sh_wb(dst, 12, 114) in
+  let _u13 = sh_wb(dst, 13, 118) in
+  let _u14 = sh_wb(dst, 14, 101) in
+  let _u15 = sh_wb(dst, 15, 114) in
+  let _u16 = sh_wb(dst, 16, 45) in
+  let _u17 = sh_wb(dst, 17, 115) in
+  let _u18 = sh_wb(dst, 18, 116) in
+  let _u19 = sh_wb(dst, 19, 111) in
+  let _u20 = sh_wb(dst, 20, 114) in
+  let _u21 = sh_wb(dst, 21, 97) in
+  let _u22 = sh_wb(dst, 22, 103) in
+  let _u23 = sh_wb(dst, 23, 101) in
+  let _u24 = sh_wb(dst, 24, 45) in
+  let _u25 = sh_wb(dst, 25, 103) in
+  let _u26 = sh_wb(dst, 26, 99) in
+  let _u27 = sh_wb(dst, 27, 45) in
+  let _u28 = sh_wb(dst, 28, 114) in
+  let _u29 = sh_wb(dst, 29, 101) in
+  let _u30 = sh_wb(dst, 30, 99) in
+  let _u31 = sh_wb(dst, 31, 111) in
+  let _u32 = sh_wb(dst, 32, 118) in
+  let _u33 = sh_wb(dst, 33, 101) in
+  let _u34 = sh_wb(dst, 34, 114) in
+  let _u35 = sh_wb(dst, 35, 121) in
+  let _u36 = sh_wb(dst, 36, 46) in
+  let _u37 = sh_wb(dst, 37, 108) in
+  let _u38 = sh_wb(dst, 38, 111) in
+  let _u39 = sh_wb(dst, 39, 99) in
+  let _u40 = sh_wb(dst, 40, 107) in
+  let _uz = sh_wb(dst, 41, 0) in
+  41 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _uz) & 0);
+fn sh_rpc_lit_f1(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 45) in
+  let _u1 = sh_wb(dst, 1, 45) in
+  let _u2 = sh_wb(dst, 2, 114) in
+  let _u3 = sh_wb(dst, 3, 101) in
+  let _u4 = sh_wb(dst, 4, 99) in
+  let _u5 = sh_wb(dst, 5, 111) in
+  let _u6 = sh_wb(dst, 6, 118) in
+  let _u7 = sh_wb(dst, 7, 101) in
+  let _u8 = sh_wb(dst, 8, 114) in
+  let _u9 = sh_wb(dst, 9, 121) in
+  let _u10 = sh_wb(dst, 10, 45) in
+  let _u11 = sh_wb(dst, 11, 112) in
+  let _u12 = sh_wb(dst, 12, 101) in
+  let _u13 = sh_wb(dst, 13, 110) in
+  let _u14 = sh_wb(dst, 14, 100) in
+  let _u15 = sh_wb(dst, 15, 105) in
+  let _u16 = sh_wb(dst, 16, 110) in
+  let _u17 = sh_wb(dst, 17, 103) in
+  let _u18 = sh_wb(dst, 18, 45) in
+  let _u19 = sh_wb(dst, 19, 99) in
+  let _u20 = sh_wb(dst, 20, 111) in
+  let _u21 = sh_wb(dst, 21, 110) in
+  let _u22 = sh_wb(dst, 22, 118) in
+  let _u23 = sh_wb(dst, 23, 101) in
+  let _u24 = sh_wb(dst, 24, 114) in
+  let _u25 = sh_wb(dst, 25, 103) in
+  let _u26 = sh_wb(dst, 26, 101) in
+  let _uz = sh_wb(dst, 27, 0) in
+  27 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _uz) & 0);
+fn sh_rpc_lit_f2(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 45) in
+  let _u1 = sh_wb(dst, 1, 45) in
+  let _u2 = sh_wb(dst, 2, 114) in
+  let _u3 = sh_wb(dst, 3, 101) in
+  let _u4 = sh_wb(dst, 4, 99) in
+  let _u5 = sh_wb(dst, 5, 111) in
+  let _u6 = sh_wb(dst, 6, 118) in
+  let _u7 = sh_wb(dst, 7, 101) in
+  let _u8 = sh_wb(dst, 8, 114) in
+  let _u9 = sh_wb(dst, 9, 121) in
+  let _u10 = sh_wb(dst, 10, 45) in
+  let _u11 = sh_wb(dst, 11, 112) in
+  let _u12 = sh_wb(dst, 12, 101) in
+  let _u13 = sh_wb(dst, 13, 110) in
+  let _u14 = sh_wb(dst, 14, 100) in
+  let _u15 = sh_wb(dst, 15, 105) in
+  let _u16 = sh_wb(dst, 16, 110) in
+  let _u17 = sh_wb(dst, 17, 103) in
+  let _u18 = sh_wb(dst, 18, 45) in
+  let _u19 = sh_wb(dst, 19, 99) in
+  let _u20 = sh_wb(dst, 20, 111) in
+  let _u21 = sh_wb(dst, 21, 110) in
+  let _u22 = sh_wb(dst, 22, 118) in
+  let _u23 = sh_wb(dst, 23, 101) in
+  let _u24 = sh_wb(dst, 24, 114) in
+  let _u25 = sh_wb(dst, 25, 103) in
+  let _u26 = sh_wb(dst, 26, 101) in
+  let _u27 = sh_wb(dst, 27, 45) in
+  let _u28 = sh_wb(dst, 28, 115) in
+  let _u29 = sh_wb(dst, 29, 101) in
+  let _u30 = sh_wb(dst, 30, 108) in
+  let _u31 = sh_wb(dst, 31, 102) in
+  let _u32 = sh_wb(dst, 32, 116) in
+  let _u33 = sh_wb(dst, 33, 101) in
+  let _u34 = sh_wb(dst, 34, 115) in
+  let _u35 = sh_wb(dst, 35, 116) in
+  let _uz = sh_wb(dst, 36, 0) in
+  36 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _uz) & 0);
+fn sh_rpc_lit_p1(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 71) in
+  let _u1 = sh_wb(dst, 1, 83) in
+  let _u2 = sh_wb(dst, 2, 95) in
+  let _u3 = sh_wb(dst, 3, 82) in
+  let _u4 = sh_wb(dst, 4, 69) in
+  let _u5 = sh_wb(dst, 5, 67) in
+  let _u6 = sh_wb(dst, 6, 79) in
+  let _u7 = sh_wb(dst, 7, 86) in
+  let _u8 = sh_wb(dst, 8, 69) in
+  let _u9 = sh_wb(dst, 9, 82) in
+  let _u10 = sh_wb(dst, 10, 89) in
+  let _u11 = sh_wb(dst, 11, 95) in
+  let _u12 = sh_wb(dst, 12, 80) in
+  let _u13 = sh_wb(dst, 13, 69) in
+  let _u14 = sh_wb(dst, 14, 78) in
+  let _u15 = sh_wb(dst, 15, 68) in
+  let _u16 = sh_wb(dst, 16, 73) in
+  let _u17 = sh_wb(dst, 17, 78) in
+  let _u18 = sh_wb(dst, 18, 71) in
+  let _u19 = sh_wb(dst, 19, 95) in
+  let _u20 = sh_wb(dst, 20, 67) in
+  let _u21 = sh_wb(dst, 21, 79) in
+  let _u22 = sh_wb(dst, 22, 78) in
+  let _u23 = sh_wb(dst, 23, 86) in
+  let _u24 = sh_wb(dst, 24, 69) in
+  let _u25 = sh_wb(dst, 25, 82) in
+  let _u26 = sh_wb(dst, 26, 71) in
+  let _u27 = sh_wb(dst, 27, 69) in
+  let _u28 = sh_wb(dst, 28, 61) in
+  let _u29 = sh_wb(dst, 29, 80) in
+  let _u30 = sh_wb(dst, 30, 65) in
+  let _u31 = sh_wb(dst, 31, 83) in
+  let _u32 = sh_wb(dst, 32, 83) in
+  let _u33 = sh_wb(dst, 33, 32) in
+  let _u34 = sh_wb(dst, 34, 109) in
+  let _u35 = sh_wb(dst, 35, 111) in
+  let _u36 = sh_wb(dst, 36, 100) in
+  let _u37 = sh_wb(dst, 37, 101) in
+  let _u38 = sh_wb(dst, 38, 61) in
+  let _u39 = sh_wb(dst, 39, 100) in
+  let _u40 = sh_wb(dst, 40, 114) in
+  let _u41 = sh_wb(dst, 41, 121) in
+  let _u42 = sh_wb(dst, 42, 45) in
+  let _u43 = sh_wb(dst, 43, 114) in
+  let _u44 = sh_wb(dst, 44, 117) in
+  let _u45 = sh_wb(dst, 45, 110) in
+  let _u46 = sh_wb(dst, 46, 32) in
+  let _u47 = sh_wb(dst, 47, 99) in
+  let _u48 = sh_wb(dst, 48, 97) in
+  let _u49 = sh_wb(dst, 49, 112) in
+  let _u50 = sh_wb(dst, 50, 115) in
+  let _u51 = sh_wb(dst, 51, 117) in
+  let _u52 = sh_wb(dst, 52, 108) in
+  let _u53 = sh_wb(dst, 53, 101) in
+  let _u54 = sh_wb(dst, 54, 115) in
+  let _u55 = sh_wb(dst, 55, 61) in
+  let _uz = sh_wb(dst, 56, 0) in
+  56 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _u45 + _u46 + _u47 + _u48 + _u49 + _u50 + _u51 + _u52 + _u53 + _u54 + _u55 + _uz) & 0);
+fn sh_rpc_lit_p2(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 71) in
+  let _u1 = sh_wb(dst, 1, 83) in
+  let _u2 = sh_wb(dst, 2, 95) in
+  let _u3 = sh_wb(dst, 3, 82) in
+  let _u4 = sh_wb(dst, 4, 69) in
+  let _u5 = sh_wb(dst, 5, 67) in
+  let _u6 = sh_wb(dst, 6, 79) in
+  let _u7 = sh_wb(dst, 7, 86) in
+  let _u8 = sh_wb(dst, 8, 69) in
+  let _u9 = sh_wb(dst, 9, 82) in
+  let _u10 = sh_wb(dst, 10, 89) in
+  let _u11 = sh_wb(dst, 11, 95) in
+  let _u12 = sh_wb(dst, 12, 80) in
+  let _u13 = sh_wb(dst, 13, 69) in
+  let _u14 = sh_wb(dst, 14, 78) in
+  let _u15 = sh_wb(dst, 15, 68) in
+  let _u16 = sh_wb(dst, 16, 73) in
+  let _u17 = sh_wb(dst, 17, 78) in
+  let _u18 = sh_wb(dst, 18, 71) in
+  let _u19 = sh_wb(dst, 19, 95) in
+  let _u20 = sh_wb(dst, 20, 67) in
+  let _u21 = sh_wb(dst, 21, 79) in
+  let _u22 = sh_wb(dst, 22, 78) in
+  let _u23 = sh_wb(dst, 23, 86) in
+  let _u24 = sh_wb(dst, 24, 69) in
+  let _u25 = sh_wb(dst, 25, 82) in
+  let _u26 = sh_wb(dst, 26, 71) in
+  let _u27 = sh_wb(dst, 27, 69) in
+  let _u28 = sh_wb(dst, 28, 61) in
+  let _u29 = sh_wb(dst, 29, 70) in
+  let _u30 = sh_wb(dst, 30, 65) in
+  let _u31 = sh_wb(dst, 31, 73) in
+  let _u32 = sh_wb(dst, 32, 76) in
+  let _u33 = sh_wb(dst, 33, 32) in
+  let _u34 = sh_wb(dst, 34, 109) in
+  let _u35 = sh_wb(dst, 35, 111) in
+  let _u36 = sh_wb(dst, 36, 100) in
+  let _u37 = sh_wb(dst, 37, 101) in
+  let _u38 = sh_wb(dst, 38, 61) in
+  let _u39 = sh_wb(dst, 39, 100) in
+  let _u40 = sh_wb(dst, 40, 114) in
+  let _u41 = sh_wb(dst, 41, 121) in
+  let _u42 = sh_wb(dst, 42, 45) in
+  let _u43 = sh_wb(dst, 43, 114) in
+  let _u44 = sh_wb(dst, 44, 117) in
+  let _u45 = sh_wb(dst, 45, 110) in
+  let _u46 = sh_wb(dst, 46, 32) in
+  let _u47 = sh_wb(dst, 47, 99) in
+  let _u48 = sh_wb(dst, 48, 97) in
+  let _u49 = sh_wb(dst, 49, 112) in
+  let _u50 = sh_wb(dst, 50, 115) in
+  let _u51 = sh_wb(dst, 51, 117) in
+  let _u52 = sh_wb(dst, 52, 108) in
+  let _u53 = sh_wb(dst, 53, 101) in
+  let _u54 = sh_wb(dst, 54, 115) in
+  let _u55 = sh_wb(dst, 55, 61) in
+  let _uz = sh_wb(dst, 56, 0) in
+  56 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _u15 + _u16 + _u17 + _u18 + _u19 + _u20 + _u21 + _u22 + _u23 + _u24 + _u25 + _u26 + _u27 + _u28 + _u29 + _u30 + _u31 + _u32 + _u33 + _u34 + _u35 + _u36 + _u37 + _u38 + _u39 + _u40 + _u41 + _u42 + _u43 + _u44 + _u45 + _u46 + _u47 + _u48 + _u49 + _u50 + _u51 + _u52 + _u53 + _u54 + _u55 + _uz) & 0);
+fn sh_rpc_lit_sf(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 32) in
+  let _u1 = sh_wb(dst, 1, 115) in
+  let _u2 = sh_wb(dst, 2, 116) in
+  let _u3 = sh_wb(dst, 3, 97) in
+  let _u4 = sh_wb(dst, 4, 103) in
+  let _u5 = sh_wb(dst, 5, 105) in
+  let _u6 = sh_wb(dst, 6, 110) in
+  let _u7 = sh_wb(dst, 7, 103) in
+  let _u8 = sh_wb(dst, 8, 95) in
+  let _u9 = sh_wb(dst, 9, 102) in
+  let _u10 = sh_wb(dst, 10, 105) in
+  let _u11 = sh_wb(dst, 11, 108) in
+  let _u12 = sh_wb(dst, 12, 101) in
+  let _u13 = sh_wb(dst, 13, 115) in
+  let _u14 = sh_wb(dst, 14, 61) in
+  let _uz = sh_wb(dst, 15, 0) in
+  15 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _uz) & 0);
+fn sh_rpc_lit_sb(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 32) in
+  let _u1 = sh_wb(dst, 1, 115) in
+  let _u2 = sh_wb(dst, 2, 116) in
+  let _u3 = sh_wb(dst, 3, 97) in
+  let _u4 = sh_wb(dst, 4, 103) in
+  let _u5 = sh_wb(dst, 5, 105) in
+  let _u6 = sh_wb(dst, 6, 110) in
+  let _u7 = sh_wb(dst, 7, 103) in
+  let _u8 = sh_wb(dst, 8, 95) in
+  let _u9 = sh_wb(dst, 9, 98) in
+  let _u10 = sh_wb(dst, 10, 121) in
+  let _u11 = sh_wb(dst, 11, 116) in
+  let _u12 = sh_wb(dst, 12, 101) in
+  let _u13 = sh_wb(dst, 13, 115) in
+  let _u14 = sh_wb(dst, 14, 61) in
+  let _uz = sh_wb(dst, 15, 0) in
+  15 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _u13 + _u14 + _uz) & 0);
+fn sh_rpc_lit_ls(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 32) in
+  let _u1 = sh_wb(dst, 1, 108) in
+  let _u2 = sh_wb(dst, 2, 111) in
+  let _u3 = sh_wb(dst, 3, 99) in
+  let _u4 = sh_wb(dst, 4, 107) in
+  let _u5 = sh_wb(dst, 5, 95) in
+  let _u6 = sh_wb(dst, 6, 115) in
+  let _u7 = sh_wb(dst, 7, 116) in
+  let _u8 = sh_wb(dst, 8, 97) in
+  let _u9 = sh_wb(dst, 9, 116) in
+  let _u10 = sh_wb(dst, 10, 117) in
+  let _u11 = sh_wb(dst, 11, 115) in
+  let _u12 = sh_wb(dst, 12, 61) in
+  let _uz = sh_wb(dst, 13, 0) in
+  13 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _u7 + _u8 + _u9 + _u10 + _u11 + _u12 + _uz) & 0);
+fn sh_rpc_lit_free(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 102) in
+  let _u1 = sh_wb(dst, 1, 114) in
+  let _u2 = sh_wb(dst, 2, 101) in
+  let _u3 = sh_wb(dst, 3, 101) in
+  let _u4 = sh_wb(dst, 4, 10) in
+  let _uz = sh_wb(dst, 5, 0) in
+  5 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _uz) & 0);
+fn sh_rpc_lit_abs(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 97) in
+  let _u1 = sh_wb(dst, 1, 98) in
+  let _u2 = sh_wb(dst, 2, 115) in
+  let _u3 = sh_wb(dst, 3, 101) in
+  let _u4 = sh_wb(dst, 4, 110) in
+  let _u5 = sh_wb(dst, 5, 116) in
+  let _u6 = sh_wb(dst, 6, 10) in
+  let _uz = sh_wb(dst, 7, 0) in
+  7 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _u5 + _u6 + _uz) & 0);
+fn sh_rpc_lit_busy(dst:int) -> int =
+  let _u0 = sh_wb(dst, 0, 98) in
+  let _u1 = sh_wb(dst, 1, 117) in
+  let _u2 = sh_wb(dst, 2, 115) in
+  let _u3 = sh_wb(dst, 3, 121) in
+  let _u4 = sh_wb(dst, 4, 10) in
+  let _uz = sh_wb(dst, 5, 0) in
+  5 + ((_u0 + _u1 + _u2 + _u3 + _u4 + _uz) & 0);
+
+fn sh_rpc_u64_rev_step(acc:int, i:int, tmp:int) -> int =
+  let v = acc >> 8 in
+  let n = acc & 255 in
+  (v == 0 || n >= 24) ? acc : (
+    let d = v % 10 in
+    let _w = sh_wb(tmp, n, 48 + d) in
+    ((v / 10) << 8) | ((n + 1) + (_w & 0))
+  );
+
+fn sh_rpc_u64_copy_step(off:int, i:int, out:int, tmp:int, n:int) -> int =
+  (i >= n || off >= 1900) ? off : (
+    let _w = sh_wb(out, off, sh_cb(tmp, (n - 1) - i)) in
+    (off + 1) + (_w & 0)
+  );
+
+/// Appends decimal non-negative integer v onto out[off..1900].
+fn sh_rpc_append_u64(out:int, off:int, tmp:int, v:int) -> int =
+  v <= 0 ? sh_rr_append_ch(out, off, 1900, 48) : (
+    let acc = iterate(sh_rpc_u64_rev_step, 24, v << 8, tmp) in
+    let n = acc & 255 in
+    iterate(sh_rpc_u64_copy_step, 24, off, out, tmp, n)
+  );
+
+/// Joins dir[0..dlen] + '/' + name[0..nlen] into dst (NUL-terminated).
+fn sh_rpc_join_name(dst:int, dirp:int, dlen:int, np:int, nlen:int) -> int =
+  let o1 = iterate(sh_tp_copy_step, 700, 0, dst, dirp, dlen) in
+  let _sl = sh_wb(dst, o1, 47) in
+  let o2 = iterate(sh_tp_copy_step, 255, o1 + 1, dst, np, nlen) in
+  let _z = sh_wb(dst, o2, 0) in
+  o2 + ((_sl + _z) & 0);
+
+effect(openat, close, mmap)
+/// Mode in mem+964376: 0=capsules (count dirs), 1=staging (count reg files & sum bytes).
+fn sh_rpc_eval_entry(mem:int, np:int, nlen:int) -> int =
+  let cnt = mem + 964352 in
+  let mode = sh_get(cnt, 24) in
+  let dirp = mode == 0 ? (mem + 960000) : (mem + 961024) in
+  let dlen = sh_get(cnt, 32) in
+  let pbuf = mem + 963072 in
+  let sb = mem + 964096 in
+  let _jl = sh_rpc_join_name(pbuf, dirp, dlen, np, nlen) in
+  let lr = sys_lstat(pbuf, sb) in
+  lr != 0 ? 0 : (
+    let st_mode = sh_rc_u32(sb, 24) in
+    mode == 0 ? (
+      sh_tp_is_dir_mode(st_mode) == 1 ? (let _w = sh_set(cnt, 0, sh_get(cnt, 0) + 1) in (_w & 0)) : 0
+    ) : (
+      sh_tp_is_reg_mode(st_mode) == 1 ? (
+        let sz = sh_get(sb, 48) in
+        let _w1 = sh_set(cnt, 8, sh_get(cnt, 8) + 1) in
+        let _w2 = sh_set(cnt, 16, sh_get(cnt, 16) + (sz > 0 ? sz : 0)) in
+        (_w1 + _w2) & 0
+      ) : 0
+    )
+  );
+
+effect(openat, close, mmap)
+fn sh_rpc_dent_step(pos:int, k:int, mem:int, dents:int, nr:int) -> int =
+  pos + 19 > nr ? nr : (
+    let reclen = sh_cb(dents, pos + 16) | (sh_cb(dents, pos + 17) << 8) in
+    (reclen < 19 || pos + reclen > nr) ? nr : (
+      let np = dents + pos + 19 in
+      let nlen = sh_rr_cstr_len(np, reclen - 19) in
+      let skip = (nlen == 0 || (nlen == 1 && sh_cb(np, 0) == 46) || (nlen == 2 && sh_cb(np, 0) == 46 && sh_cb(np, 1) == 46)) ? 1 : 0 in
+      let _ev = skip == 0 ? sh_rpc_eval_entry(mem, np, nlen) : 0 in
+      pos + reclen + (_ev & 0)
+    )
+  );
+
+effect(openat, read, close, mmap)
+fn sh_rpc_batch_step(done:int, k:int, mem:int, fd:int) -> int =
+  done == 1 ? 1 : (
+    let dents = mem + 851968 in
+    let nr = sys_getdents64(fd, dents, 16384) in
+    nr <= 0 ? 1 : (
+      let _p = iterate(sh_rpc_dent_step, 512, 0, mem, dents, nr) in
+      (_p & 0)
+    )
+  );
+
+effect(openat, read, close, mmap)
+/// Opens directory with O_RDONLY|O_DIRECTORY|O_NOFOLLOW and counts entries non-recursively.
+fn sh_rpc_scan_dir(mem:int, mode:int) -> int =
+  let cnt = mem + 964352 in
+  let dirp = mode == 0 ? (mem + 960000) : (mem + 961024) in
+  let dlen = sh_tp_cslen(dirp) in
+  let _sm = sh_set(cnt, 24, mode) in
+  let _sd = sh_set(cnt, 32, dlen) in
+  let sb = mem + 964096 in
+  let lr = sys_lstat(dirp, sb) in
+  (lr != 0 || sh_tp_is_dir_mode(sh_rc_u32(sb, 24)) == 0) ? 0 : (
+    let fd = sys_openat(0 - 100, dirp, 196608, 0) in
+    fd < 0 ? 0 : (
+      let _b = iterate(sh_rpc_batch_step, 64, 0, mem, fd) in
+      let _cl = w27_subh_fx_close(fd) in
+      1 + ((_sm + _sd + _b + _cl) & 0)
+    )
+  );
+
+effect(openat, read, write, close, mmap)
+/// Runs read-only recovery-pending-converge audit (zero writes, zero deletes, non-blocking lock probe).
+fn sh_rpc_run(mem:int) -> int =
+  let lockp = mem + 962048 in
+  let cnt = mem + 964352 in
+  let out = mem + 965120 in
+  let tmp = mem + 967168 in
+  let _z0 = sh_set(cnt, 0, 0) in
+  let _z1 = sh_set(cnt, 8, 0) in
+  let _z2 = sh_set(cnt, 16, 0) in
+  let lk = sh_rc_probe_lock(lockp) in
+  let c_ok = sh_rpc_scan_dir(mem, 0) in
+  let s_ok = sh_rpc_scan_dir(mem, 1) in
+  let ok = (c_ok == 1 && s_ok == 1 && lk != 2) ? 1 : 0 in
+  let o1 = sh_rr_append_bytes(out, 0, 1900, tmp, ok == 1 ? sh_rpc_lit_p1(tmp) : sh_rpc_lit_p2(tmp)) in
+  let o2 = sh_rpc_append_u64(out, o1, tmp, sh_get(cnt, 0)) in
+  let o3 = sh_rr_append_bytes(out, o2, 1900, tmp, sh_rpc_lit_sf(tmp)) in
+  let o4 = sh_rpc_append_u64(out, o3, tmp, sh_get(cnt, 8)) in
+  let o5 = sh_rr_append_bytes(out, o4, 1900, tmp, sh_rpc_lit_sb(tmp)) in
+  let o6 = sh_rpc_append_u64(out, o5, tmp, sh_get(cnt, 16)) in
+  let o7 = sh_rr_append_bytes(out, o6, 1900, tmp, sh_rpc_lit_ls(tmp)) in
+  let o8 = sh_rr_append_bytes(out, o7, 1900, tmp, lk == 0 ? sh_rpc_lit_free(tmp) : (lk == 1 ? sh_rpc_lit_abs(tmp) : sh_rpc_lit_busy(tmp))) in
+  let uw = sys_write(1, out, o8) in
+  let rc = lk == 2 ? 75 : (ok == 1 ? 0 : 2) in
+  rc + ((_z0 + _z1 + _z2 + uw) & 0);
+
+effect(mmap)
+fn sh_rpc_cli_step(acc:int, k:int, mem:int, argc:int) -> int =
+  let bad = (acc >> 32) & 1 in
+  let idx = acc & 65535 in
+  (bad == 1 || idx >= argc) ? acc : (
+    let tmp = mem + 4096 in
+    let al = sh_argv_copy(idx, tmp) in
+    sh_hc_is_dryrun_flag(tmp, al) == 1 ? (idx + 1) : (
+      sh_rpc_is_caps_flag(tmp, al) == 1 ? (
+        idx + 1 >= argc ? ((1 << 32) | idx) : (
+          let pl = sh_argv_copy(idx + 1, mem + 960000) in
+          sh_oph_path_safe(mem + 960000, pl) == 0 ? ((1 << 32) | idx) : (let _z = sh_wb(mem + 960000, pl, 0) in (idx + 2) + (_z & 0))
+        )
+      ) : (
+        sh_rpc_is_staging_flag(tmp, al) == 1 ? (
+          idx + 1 >= argc ? ((1 << 32) | idx) : (
+            let pl = sh_argv_copy(idx + 1, mem + 961024) in
+            sh_oph_path_safe(mem + 961024, pl) == 0 ? ((1 << 32) | idx) : (let _z = sh_wb(mem + 961024, pl, 0) in (idx + 2) + (_z & 0))
+          )
+        ) : (
+          sh_rpc_is_lock_flag(tmp, al) == 1 ? (
+            idx + 1 >= argc ? ((1 << 32) | idx) : (
+              let pl = sh_argv_copy(idx + 1, mem + 962048) in
+              sh_oph_path_safe(mem + 962048, pl) == 0 ? ((1 << 32) | idx) : (let _z = sh_wb(mem + 962048, pl, 0) in (idx + 2) + (_z & 0))
+            )
+          ) : ((1 << 32) | idx)
+        )
+      )
+    )
+  );
+
+effect(openat, read, write, close, mmap)
+/// Parses --recovery-pending-converge [--dry-run] [--caps-dir <d>] [--staging-dir <d>] [--lock <p>] strictly (rc=64).
+fn sh_rpc_cli(mem:int, argc:int) -> int =
+  let _u1 = sh_rpc_lit_def_caps(mem + 960000) in
+  let _u2 = sh_rpc_lit_def_staging(mem + 961024) in
+  let _u3 = sh_rpc_lit_def_lock(mem + 962048) in
+  let acc = iterate(sh_rpc_cli_step, 16, 2, mem, argc) in
+  (((acc >> 32) & 1) == 1 || (acc & 65535) < argc) ? sh_rc_bad_args() : (sh_rpc_run(mem) + ((_u1 + _u2 + _u3) & 0));
+
+effect(mmap, write)
+/// Runs 6 offline self-tests for --recovery-pending-converge flags, path safety, and u64 formatting.
+fn sh_rpc_selftest(mem:int) -> int =
+  let b = mem + 967168 in
+  let o = mem + 965120 in
+  let _u1 = sh_rpc_lit_f1(b) in
+  let c1 = (sh_rpc_is_flag(b, 27) == 1 && sh_rpc_is_flag(b, 28) == 0) ? 1 : 0 in
+  let _u2 = sh_rpc_lit_f2(b) in
+  let c2 = (sh_rpc_is_selftest_flag(b, 36) == 1 && sh_rpc_is_selftest_flag(b, 37) == 0) ? 1 : 0 in
+  let _u3 = sh_rpc_lit_def_caps(b) in
+  let c3 = sh_oph_path_safe(b, 42) == 1 ? 1 : 0 in
+  let _w1 = sh_wb(b, 0, 114) in let _w2 = sh_wb(b, 1, 101) in
+  let c4 = sh_oph_path_safe(b, 2) == 0 ? 1 : 0 in
+  let l0 = sh_rpc_append_u64(o, 0, b, 0) in
+  let c5 = (l0 == 1 && sh_cb(o, 0) == 48) ? 1 : 0 in
+  let l1 = sh_rpc_append_u64(o, 0, b, 320) in
+  let c6 = (l1 == 3 && sh_cb(o, 0) == 51 && sh_cb(o, 1) == 50 && sh_cb(o, 2) == 48) ? 1 : 0 in
+  let ok = (c1 == 1 && c2 == 1 && c3 == 1 && c4 == 1 && c5 == 1 && c6 == 1) ? 1 : 0 in
+  ok == 1 ? (let uw = sys_write(1, "GS_RECOVERY_PENDING_CONVERGE_SELFTEST=PASS cases=6/6\n", 53) in uw & 0) :
+            (let uw = sys_write(2, "GS_RECOVERY_PENDING_CONVERGE_SELFTEST=FAIL\n", 43) in 2 + (uw & 0));
+
 fn sh_emit_usage(fd:int, rc:int) -> int =
   let u = sys_write(fd, "Usage: gs_subs_health.elf [--selftest | --help | --healthcheck [--dry-run] | --healthcheck-selftest | --recovery-retention [--dry-run] [--check-dir <dir>] | --recovery-retention-selftest | --recovery-canary [--dry-run] [--key <p>] [--lock <p>] | --recovery-canary-selftest | --file <payload_file> [--min-uris <n>] | <payload_file> [min_uris]]
 ", 343) in
@@ -2658,6 +3259,8 @@ fn main() -> int =
     sh_rr_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_rr_selftest(mem) : sh_rr_bad_args()) :
     sh_rc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_rc_selftest(mem) : sh_rc_bad_args()) :
     sh_tp_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_tp_selftest(mem) : sh_rc_bad_args()) :
+    sh_rpc_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_rpc_selftest(mem) : sh_rc_bad_args()) :
+    sh_rpc_is_flag(mem, alen) == 1 ? sh_rpc_cli(mem, argc) :
     sh_tp_is_flag(mem, alen) == 1 ? sh_tp_cli(mem, argc) :
     sh_oph_is_selftest_flag(mem, alen) == 1 ? (argc == 2 ? sh_oph_selftest(mem) : sh_rc_bad_args()) :
     sh_oph_is_flag(mem, alen) == 1 ? sh_oph_cli(mem, argc) :
