@@ -9,21 +9,25 @@ import "gsd_cli_common.gs"
 //   cooldown flap suppression, clean re-arms, ring wrap-around, and zero FD leaks.
 // Zero dynamic allocations, zero libc, least-privilege auto-seccomp effect(mmap, write, exit_group).
 
+/// Writes a 16-bit integer in big-endian byte order.
 effect(mmap) fn gv_wr_u16_be(b:int, off:int, v:int) -> int =
   let z0 = buf_set_byte(b, off, (v >> 8) & 255) in
   let z1 = z0 != 999999999 ? buf_set_byte(b, off + 1, v & 255) : 0 in
   z1 != 999999999 ? 0 : 0;
 
+/// Reads a 16-bit integer in big-endian byte order.
 effect(mmap) fn gv_rd_u16_be(b:int, off:int) -> int =
   ((buf_byte(b, off) & 255) << 8) | (buf_byte(b, off + 1) & 255);
 
 
 
+/// Writes a 64-bit integer in big-endian byte order.
 effect(mmap) fn gv_wr_u64_be(b:int, off:int, v:int) -> int =
   let z0 = gsd_c_put_u32_be(b, off, (v >> 32) & 4294967295) in
   let z1 = gsd_c_put_u32_be(b, off + 4, v & 4294967295) in
   (z0 + z1) * 0;
 
+/// Reads a 64-bit integer in big-endian byte order.
 effect(mmap) fn gv_rd_u64_be(b:int, off:int) -> int =
   (gsd_c_get_u32_be(b, off) << 32) | gsd_c_get_u32_be(b, off + 4);
 
@@ -48,10 +52,12 @@ effect(mmap) fn gv_rd_u64_be(b:int, off:int) -> int =
 //   4096..4351: stdout formatting buffer
 
 // Explicit opt-in flip hook contract matching gsd_afunix_epoll_transport.gs
+/// Toggles the active transport mode between primary and fallback.
 fn gv_transport_flip_mode(opt_in:int, bootstrap_ready:int) -> int =
   ((opt_in != 0 && opt_in != 1) || (bootstrap_ready != 0 && bootstrap_ready != 1)) ? -22 :
   ((opt_in == 1 && bootstrap_ready == 1) ? 1 : 0);
 
+/// Encodes a GST1 telemetry frame header and payload.
 effect(mmap) fn gv_encode_gst1(b:int, slot:int, seq:int, flags:int, qd:int, rej:int, p50:int, p95:int, p99:int) -> int =
   let off = (slot & 7) * 48 in
   let m0 = buf_set_byte(b, off, 71) in
@@ -65,6 +71,7 @@ effect(mmap) fn gv_encode_gst1(b:int, slot:int, seq:int, flags:int, qd:int, rej:
   off + (m0 + m1 + m2 + m3 + w0 + w1 + w2 + w3) * 0;
 
 // SLA thresholds: p95 <= 25000 ns, p99 <= 50000 ns, qd < 48, rej <= 5, fd_hygiene == 1
+/// Evaluates current SLA metrics against latency and error thresholds.
 effect(mmap) fn gv_eval_sla(b:int, off:int) -> int =
   let mok = ((buf_byte(b, off) & 255) == 71 && (buf_byte(b, off + 1) & 255) == 83 &&
              (buf_byte(b, off + 2) & 255) == 84 && (buf_byte(b, off + 3) & 255) == 49) ? 1 : 0 in
@@ -85,6 +92,7 @@ effect(mmap) fn gv_eval_sla(b:int, off:int) -> int =
   );
 
 // Record deterministic 32-byte big-endian GSR1 rollback/rearm event
+/// Emits a structured SLA valve transition event to the ring buffer.
 effect(mmap) fn gv_emit_event(b:int, ev_type:int, tlm_seq:int, mask:int, prev_m:int, new_m:int, fs:int, hs:int) -> int =
   let seq = gsd_c_get_u32_be(b, 1048) + 1 in
   let zseq = gsd_c_put_u32_be(b, 1048, seq) in
@@ -99,6 +107,7 @@ effect(mmap) fn gv_emit_event(b:int, ev_type:int, tlm_seq:int, mask:int, prev_m:
   let w3 = gsd_c_put_u32_be(b, off + 24, fs) + gsd_c_put_u32_be(b, off + 28, hs) in
   off + (zseq + m0 + m1 + m2 + m3 + w0 + w1 + w2 + w3) * 0;
 
+/// Validates the magic marker of the SLA event ring buffer.
 effect(mmap) fn gv_verify_ring_magic(b:int, slot:int) -> int =
   let off = 512 + (slot & 7) * 32 in
   let mok = ((buf_byte(b, off) & 255) == 71 && (buf_byte(b, off + 1) & 255) == 83 &&
@@ -107,6 +116,7 @@ effect(mmap) fn gv_verify_ring_magic(b:int, slot:int) -> int =
   let et = gv_rd_u16_be(b, off + 6) in
   (mok == 1 && ver == 1 && (et == 1 || et == 2)) ? 1 : 0;
 
+/// Initializes SLA auto-fallback valve counters and hysteresis state.
 effect(mmap) fn gv_init_state(b:int, opt_in:int, boot_ok:int) -> int =
   let m0 = gv_transport_flip_mode(opt_in, boot_ok) in
   let eff = m0 == 1 ? 1 : 0 in
@@ -119,6 +129,7 @@ effect(mmap) fn gv_init_state(b:int, opt_in:int, boot_ok:int) -> int =
   b + (z0 + z1 + z2 + z3 + z4 + z5) * 0;
 
 // Safety valve step: evaluates GST1 record at tlm_off and drives transport flip hook.
+/// Advances the SLA auto-fallback state machine by one sample.
 effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> int =
   let flip = gv_transport_flip_mode(opt_in, boot_ok) in
   let prev = gsd_c_get_u32_be(b, 1024) in
@@ -189,6 +200,7 @@ effect(mmap) fn gv_valve_step(b:int, tlm_off:int, opt_in:int, boot_ok:int) -> in
 //   26..27: healthy during cooldown (flap suppressed, mode=0)
 //   28..30: 3 healthy post-cooldown -> REARM (mode=1)
 //   31..39: healthy fast-path (mode=1)
+/// Executes one iteration of the SLA valve soak simulation.
 effect(mmap) fn gv_soak_step(b:int, i:int) -> int =
   let cyc = i / 40 in
   let ph = i % 40 in
@@ -225,37 +237,44 @@ effect(mmap) fn gv_soak_step(b:int, i:int) -> int =
                       gsd_c_put_u32_be(b, 1072, gsd_c_get_u32_be(b, 1072) + 1) in
   b + (f_open + f_close + ze) * 0;
 
+/// Writes a single ASCII byte into the output buffer.
 effect(mmap) fn put_ch(b:int, pos:int, ch:int) -> int =
   let z = buf_set_byte(b, 4096 + pos, ch) in
   pos + 1 + z * 0;
 
+/// Formats a 3-digit zero-padded decimal value into the output buffer.
 effect(mmap) fn put_3d(b:int, pos:int, v:int) -> int =
   let p1 = put_ch(b, pos, 48 + (v / 100)) in
   let r = v % 100 in
   let p2 = put_ch(b, p1, 48 + (r / 10)) in
   put_ch(b, p2, 48 + (r % 10));
 
+/// Formats a 2-digit zero-padded decimal value into the output buffer.
 effect(mmap) fn put_2d(b:int, pos:int, v:int) -> int =
   let p1 = put_ch(b, pos, 48 + (v / 10)) in
   put_ch(b, p1, 48 + (v % 10));
 
 // ---- Opt-in resident-daemon & MCP v2 protocol-loop flip shim (zero alloc, zero libc) ----
 // Uniform route/admit/dispatch/health hooks ready to bind after owner bootstrap promotion.
+/// Selects the active daemon hook route based on valve state.
 effect(mmap) fn gv_daemon_hook_route(b:int, opt_in:int, boot_ok:int) -> int =
   let flip = gv_transport_flip_mode(opt_in, boot_ok) in
   flip == -22 ? -22 : (flip == 0 ? 0 : gsd_c_get_u32_be(b, 1024));
 
+/// Applies SLA admission control for incoming daemon requests.
 effect(mmap) fn gv_daemon_hook_admit(b:int, qd:int, fds:int, max_qd:int, max_fds:int) -> int =
   (qd < 0 || fds < 0 || max_qd <= 0 || max_fds <= 0) ? -22 : (
     qd >= max_qd ? 11 : (fds >= max_fds ? 24 : 0)
   );
 
+/// Reports current valve health status for the daemon hook.
 effect(mmap) fn gv_daemon_hook_health(b:int) -> int =
   let mode = gsd_c_get_u32_be(b, 1024) in
   let mask = gsd_c_get_u32_be(b, 1052) in
   (mask & 33) != 0 ? 2 : (mode == 1 ? 0 : 1);
 
 // Packed return: -22 on fail-closed invalid flag/bounds, else (admit_rc << 8) | (mode & 255).
+/// Dispatches a daemon hook call through the active SLA valve.
 effect(mmap) fn gv_daemon_hook_dispatch(b:int, tlm_off:int, opt_in:int, boot_ok:int, qd:int, fds:int) -> int =
   let flip = gv_transport_flip_mode(opt_in, boot_ok) in
   flip == -22 ? (
@@ -280,6 +299,7 @@ effect(mmap) fn gv_daemon_hook_dispatch(b:int, tlm_off:int, opt_in:int, boot_ok:
   );
 
 // Strict ABI, error-code, and health-struct compatibility contract against resident daemon
+/// Verifies binary ABI expectations for daemon hook integration.
 effect(mmap) fn gv_daemon_abi_check(b:int) -> int =
   let t0 = gv_encode_gst1(b, 0, 999, 3, 0, 0, 3000, 3400, 6800) in
   let gst_ok = ((buf_byte(b, t0) & 255) == 71 && (buf_byte(b, t0 + 1) & 255) == 83 &&
@@ -297,6 +317,7 @@ effect(mmap) fn gv_daemon_abi_check(b:int) -> int =
    f_einval == -22 && f_off == 0 && f_noboot == 0 && f_on == 1) ? 1 : 0;
 
 // Multi-round sustained burst -> backpressure shedding -> auto-fallback -> cooldown -> clean re-arm
+/// Runs one round-trip step of the SLA transport shim test.
 effect(mmap) fn gv_shim_round_step(b:int, r:int) -> int =
   let t0 = gv_encode_gst1(b, 0, 300 + r * 10, 3, 0, 0, 3000, 3400, 6800) in
   let tc = gv_encode_gst1(b, 1, 301 + r * 10, 2, 0, 1, 3000, 3500, 7100) in
@@ -316,6 +337,7 @@ effect(mmap) fn gv_shim_round_step(b:int, r:int) -> int =
 
 // Mission 4.4 / MyVPN priority-lane congestion & failover telemetry interop replay
 // Deterministic vectors mapped into GST1 48B contract via gv_daemon_hook_dispatch.
+/// Replays M44 interoperability frames through the valve state machine.
 effect(mmap) fn gv_m44_interop_replay(b:int) -> int =
   let t_ok = gv_encode_gst1(b, 0, 501, 3, 2, 0, 3000, 3600, 7200) in
   let t_jit = gv_encode_gst1(b, 1, 502, 3, 4, 1, 3500, 42000, 88000) in
@@ -347,6 +369,7 @@ effect(mmap) fn gv_m44_interop_replay(b:int) -> int =
    e1 == 0 && e2 == 0 && r1 == 0 && r2 == 0 && r3 == 1 && hr == 0) ? 1 : 0;
 
 // Cascade priority-lane congestion + simultaneous jitter/tamper-frame injection + back-to-back fallback/re-arm soak
+/// Runs one step of the cascading fallback soak test.
 effect(mmap) fn gv_cascade_soak_step(b:int, r:int) -> int =
   let t_ok = gv_encode_gst1(b, 0, 700 + r * 10, 3, 2, 0, 3000, 3600, 7200) in
   let t_jit = gv_encode_gst1(b, 1, 701 + r * 10, 3, 4, 1, 3500, 42000, 88000) in
@@ -370,6 +393,7 @@ effect(mmap) fn gv_cascade_soak_step(b:int, r:int) -> int =
   b + z * 0;
 
 // Sustained gradual latency-drift ramp + partial-frame truncation + strict re-arm hysteresis check
+/// Exercises partial drift and hysteresis stability during soak.
 effect(mmap) fn gv_drift_partial_hysteresis_soak(b:int) -> int =
   let t_ok = gv_encode_gst1(b, 0, 801, 3, 2, 0, 3000, 3600, 7200) in
   let t_d1 = gv_encode_gst1(b, 1, 802, 3, 3, 0, 4500, 12000, 24000) in
@@ -408,6 +432,7 @@ effect(mmap) fn gv_drift_partial_hysteresis_soak(b:int) -> int =
    pt == 0 && hc == 2 && pc1 == 0 && pc2 == 0 &&
    pa1 == 0 && pa2 == 0 && pa3 == 1 && hr == 0) ? 1 : 0;
 
+/// Writes the SLA auto-fallback gate summary banner to stdout.
 effect(write, mmap) fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:int, fl:int, ev:int, fd:int) -> int =
   let adm = gsd_c_get_u32_be(b, 1080) in
   let bp = gsd_c_get_u32_be(b, 1084) in
@@ -488,6 +513,7 @@ effect(write, mmap) fn emit_gate_banner(b:int, gmask:int, win:int, rb:int, ra:in
   let p = put_ch(b, p, 10) in
   sys_write(1, b + 4096, p);
 
+/// Entry point for the gsd SLA auto-fallback valve gate.
 effect(mmap, write, exit_group) fn main(x:int) -> int =
   let b0 = gv_init_state(sys_mmap_rw(16384), 1, 1) in
   let b = iterate(gv_soak_step, 200, b0) in
