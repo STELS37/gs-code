@@ -4653,7 +4653,7 @@ effect(mmap) fn gsd_at_eval_commit(mem:int, args:int) -> int =
           (is_new == 0 && new_st < cur_st) ? (0 - 4) :
           (is_new == 0 && new_st > cur_st + 1) ? (0 - 4) : (
             let sb_old = is_new == 0 ? (mem + 75563072 + slot * 256) : mem in
-            let stale_src = (is_new == 0 && cur_st == 1 && new_st == 2) ? (
+            let stale_src = (is_new == 0 && cur_st >= 0 && new_st > cur_st) ? (
               (gsd_lt_eq(mem, sb_old + 128, gsd_get_u64(sb_old, 56), sptr, slen) == 0 ||
                gsd_lt_eq(mem, sb_old + 160, gsd_get_u64(sb_old, 64), rptr, rlen) == 0) ? 1 : 0
             ) : 0 in
@@ -4820,7 +4820,10 @@ effect(mmap) fn gsd_st_accept_tx(mem:int) -> int =
   let u_j = gsd_put_u64(args, 24, 2) + gsd_put_u64(args, 80, s + 64) in
   let r_jump = gsd_at_eval_commit(mem + (u_j & 0), args) in
   let u_v = gsd_put_u64(args, 24, 1) + gsd_put_u64(args, 80, s + 56) in
-  let r_ver = gsd_at_eval_commit(mem + (u_v & 0), args) in
+  let u_vps = gsd_put_u64(args, 24, 1) + gsd_put_u64(args, 32, s + 48) + gsd_put_u64(args, 80, s + 64) in
+  let r_p_stale_src = gsd_at_eval_commit(mem + (u_vps & 0), args) in
+  let u_vr = gsd_put_u64(args, 32, s + 16) + gsd_put_u64(args, 80, s + 64) in
+  let r_ver = gsd_at_eval_commit(mem + (u_v & 0) + (r_p_stale_src & 0) + (u_vr & 0), args) in
   let u_st = gsd_put_u64(args, 24, 2) + gsd_put_u64(args, 32, s + 48) + gsd_put_u64(args, 80, s + 64) in
   let r_stale_src = gsd_at_eval_commit(mem + (u_st & 0), args) in
   let u_epb = gsd_put_u64(args, 16, ep1 + 9) + gsd_put_u64(args, 32, s + 16) in
@@ -4833,7 +4836,7 @@ effect(mmap) fn gsd_st_accept_tx(mem:int) -> int =
   let r_act = gsd_at_eval_commit(mem + (u_act & 0), args) in
   let seq_end = gsd_get_u64(h, 8) in
   let ok = (ep1 == 1 && r_pend == 0 && r_dup == 1000 && r_conf == (0 - 7) && r_jump == (0 - 4) &&
-            r_ver == 0 && r_stale_src == (0 - 5) && r_stale_ep == (0 - 3) && r_stale_rt == (0 - 6) &&
+            r_p_stale_src == (0 - 5) && r_ver == 0 && r_stale_src == (0 - 5) && r_stale_ep == (0 - 3) && r_stale_rt == (0 - 6) &&
             r_acc == 0 && r_act == 0 && seq_end == 4) ? 1 : 0 in
   let u_end = gsd_put_u64(mem, 568, sav_rl) + gsd_put_u64(mem, 2024, sav_ep) +
               gsd_put_u64(h, 8, sav_sq) + gsd_put_u64(h, 16, sav_rt) + gsd_put_u64(h, 24, sav_cn) +
