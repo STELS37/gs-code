@@ -13,12 +13,14 @@ import "std/slice.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 effect(mmap)
+/// Validate ELF64 header bytes at buffer offset and copy magic prefix.
 fn w22_gs_verify_selfhost_src_parity_de180f_check_hdr_at(b:int, sz:int, dst_off:int) -> int =
   let hlen = sz < 4096 ? sz : 4096 in
   let _ch = iterate(w22_gs_verify_selfhost_src_parity_de180f_copy_elf_hdr_step, hlen + dst_off * 0, dst_off, b) in
   bslice_elf64_zero_dep_check_hdr(b, hlen + (_ch & 0)) == 1 ? sz : (0 - 1);
 
 effect(openat, read, close, mmap)
+/// Stream-hash file descriptor into digest slot with optional ELF check.
 fn w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fd:int, b:int, slot:int, is_elf:int) -> int =
   let dst_off = slot == 0 ? 16384 : 524288 in
   let dig_off = slot == 0 ? 8448 : 8480 in
@@ -36,25 +38,30 @@ fn w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fd:int, b:int, slot:int, 
   is_elf == 1 ? w22_gs_verify_selfhost_src_parity_de180f_check_hdr_at(b, sz + (_cp & 0), dst_off) : (sz + (_cp & 0));
 
 effect(mmap)
+/// Iteration step copying 32-byte SHA-256 digest into target slot.
 fn w22_gs_verify_selfhost_src_parity_de180f_copy_dig_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, acc + i, buf_byte(b, i)) in
   acc + (_w & 0);
 
 effect(mmap)
+/// Iteration step copying ELF header bytes into verification buffer.
 fn w22_gs_verify_selfhost_src_parity_de180f_copy_elf_hdr_step(acc:int, i:int, b:int) -> int =
   let _w = buf_set_byte(b, 4352 + i, buf_byte(b, acc + i)) in
   acc + (_w & 0);
 
+/// Iteration step comparing two 32-byte SHA-256 digests for equality.
 fn w22_gs_verify_selfhost_src_parity_de180f_eq_dig32_step(acc:int, i:int, b:int) -> int =
   (acc == 1 && buf_byte(b, 8448 + i) == buf_byte(b, 8480 + i)) ? 1 : 0;
 
 effect(openat, read, close, mmap)
+/// Hash and compare two open file descriptors for byte-exact parity.
 fn w22_gs_verify_selfhost_src_parity_de180f_cmp_pair_fds(fa:int, fb:int, b:int, is_elf:int) -> int =
   let sa = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fa, b, 0, is_elf) in
   let sb = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fb, b, 1, is_elf) in
   (sa >= 0 && sb >= 0 && sa == sb && iterate(w22_gs_verify_selfhost_src_parity_de180f_eq_dig32_step, 32, 1, b) == 1) ? sa : (0 - 1);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Compute and emit hex SHA-256 digest for a CLI-provided file path.
 fn w22_gs_verify_selfhost_src_parity_de180f_do_sha256_cli(path:int, b:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   let sz = w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(fd, b, 0, 0) in
@@ -64,30 +71,37 @@ fn w22_gs_verify_selfhost_src_parity_de180f_do_sha256_cli(path:int, b:int) -> in
 
 
 effect(mmap)
+/// Iteration step locating the NUL terminator of a C string.
 fn sp_len_step(acc:int, i:int, p:int) -> int =
   acc < i ? acc : (buf_byte(p, i) == 0 ? i : i + 1);
 
 effect(mmap)
+/// Return length of a NUL-terminated string up to 512 bytes.
 fn sp_cstr_len(p:int) -> int = iterate(sp_len_step, 512, 0, p);
 
 effect(mmap)
+/// Iteration step stripping trailing slash characters from a path.
 fn sp_trim_step(n:int, i:int, p:int) -> int =
   n > 1 && buf_byte(p, n - 1) == 47 ? n - 1 : n;
 
 effect(mmap)
+/// Trim up to 16 trailing slashes from the given path buffer.
 fn sp_trim_slash(p:int, n:int) -> int = iterate(sp_trim_step, 16, n, p);
 
 effect(mmap)
+/// Iteration step copying path bytes from source to destination offset.
 fn w22_gs_verify_selfhost_src_parity_de180f_sp_copy_step(acc:int, i:int, b:int, dst:int, src:int) -> int =
   let _w = buf_set_byte(b, dst + i, buf_byte(src, i)) in
   _w >= 0 ? acc + 1 : acc;
 
 effect(mmap)
+/// Iteration step comparing two path byte sequences for equality.
 fn sp_eq_step(acc:int, i:int, a:int, b:int) -> int =
   acc == 0 ? 0 : (buf_byte(a, i) == buf_byte(b, i) ? 1 : 0);
 
 
 effect(mmap)
+/// Write parity target relative filename 0 into destination buffer.
 fn sp_put_n0(b:int, p:int) -> int =
   let _0 = buf_set_byte(b, p + 0, 115) in let _1 = buf_set_byte(b, p + 1, 111) in let _2 = buf_set_byte(b, p + 2, 117) in let _3 = buf_set_byte(b, p + 3, 114) in
   let _4 = buf_set_byte(b, p + 4, 99) in let _5 = buf_set_byte(b, p + 5, 101) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 105) in
@@ -99,6 +113,7 @@ fn sp_put_n0(b:int, p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26) >= 0 ? 27 : 27;
 
 effect(mmap)
+/// Write parity target relative filename 1 into destination buffer.
 fn sp_put_n1(b:int, p:int) -> int =
   let _0 = buf_set_byte(b, p + 0, 115) in let _1 = buf_set_byte(b, p + 1, 111) in let _2 = buf_set_byte(b, p + 2, 117) in let _3 = buf_set_byte(b, p + 3, 114) in
   let _4 = buf_set_byte(b, p + 4, 99) in let _5 = buf_set_byte(b, p + 5, 101) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 105) in
@@ -110,6 +125,7 @@ fn sp_put_n1(b:int, p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19 + _20 + _21 + _22 + _23 + _24 + _25 + _26 + _27) >= 0 ? 28 : 28;
 
 effect(mmap)
+/// Write parity target relative filename 2 into destination buffer.
 fn sp_put_n2(b:int, p:int) -> int =
   let _0 = buf_set_byte(b, p + 0, 114) in let _1 = buf_set_byte(b, p + 1, 101) in let _2 = buf_set_byte(b, p + 2, 99) in let _3 = buf_set_byte(b, p + 3, 111) in
   let _4 = buf_set_byte(b, p + 4, 114) in let _5 = buf_set_byte(b, p + 5, 100) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 112) in
@@ -119,6 +135,7 @@ fn sp_put_n2(b:int, p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18) >= 0 ? 19 : 19;
 
 effect(mmap)
+/// Write parity target relative filename 3 into destination buffer.
 fn sp_put_n3(b:int, p:int) -> int =
   let _0 = buf_set_byte(b, p + 0, 114) in let _1 = buf_set_byte(b, p + 1, 101) in let _2 = buf_set_byte(b, p + 2, 99) in let _3 = buf_set_byte(b, p + 3, 111) in
   let _4 = buf_set_byte(b, p + 4, 114) in let _5 = buf_set_byte(b, p + 5, 100) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 101) in
@@ -128,6 +145,7 @@ fn sp_put_n3(b:int, p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16) >= 0 ? 17 : 17;
 
 effect(mmap)
+/// Write parity target relative filename 4 into destination buffer.
 fn sp_put_n4(b:int, p:int) -> int =
   let _0 = buf_set_byte(b, p + 0, 114) in let _1 = buf_set_byte(b, p + 1, 101) in let _2 = buf_set_byte(b, p + 2, 99) in let _3 = buf_set_byte(b, p + 3, 111) in
   let _4 = buf_set_byte(b, p + 4, 114) in let _5 = buf_set_byte(b, p + 5, 100) in let _6 = buf_set_byte(b, p + 6, 45) in let _7 = buf_set_byte(b, p + 7, 101) in
@@ -137,6 +155,7 @@ fn sp_put_n4(b:int, p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _19) >= 0 ? 20 : 20;
 
 effect(mmap)
+/// Join root path and indexed target filename into destination buffer.
 fn sp_join_id(b:int, dst:int, root_p:int, name_id:int) -> int =
   let rl = sp_trim_slash(root_p, sp_cstr_len(root_p)) in
   let need_s = (rl == 1 && buf_byte(root_p, 0) == 47) ? 0 : 1 in
@@ -158,6 +177,7 @@ fn sp_join_id(b:int, dst:int, root_p:int, name_id:int) -> int =
   (_0 + _1 + _m0 + _m1 + _m2 + _m3 + _m4 + _m5 + _m6 + _m7 + _m8 + _m9 + _m10 + _m11 + _m12 + _m13 + _m14 + _m15 + _m16 + _m17 + _m18 + _m19 + _m20 + _z) >= 0 ? (p4 - dst) : (0 - 1);
 
 effect(mmap)
+/// Write indexed selfhost relative filename into destination buffer.
 fn sp_put_rel_id(b:int, dst:int, name_id:int) -> int =
   let _0 = buf_set_byte(b, dst + 0, 46) in let _1 = buf_set_byte(b, dst + 1, 46) in let _2 = buf_set_byte(b, dst + 2, 47) in
   let _3 = buf_set_byte(b, dst + 3, 46) in let _4 = buf_set_byte(b, dst + 4, 46) in let _5 = buf_set_byte(b, dst + 5, 47) in
@@ -171,6 +191,7 @@ fn sp_put_rel_id(b:int, dst:int, name_id:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _10 + _11 + _12 + _13 + _14 + _15 + _16 + _17 + _18 + _z) >= 0 ? (19 + nl) : (0 - 1);
 
 effect(openat, read, close, mmap, fs_rw)
+/// Verify that a target source entry is not a forbidden symlink.
 fn sp_check_symlink(b:int, root_p:int, name_id:int) -> int =
   let pl = sp_join_id(b, 9216, root_p, name_id) in
   let rl = pl > 0 ? sys_readlink(b + 9216, b + 10240, 1023) : (0 - 1) in
@@ -180,6 +201,7 @@ fn sp_check_symlink(b:int, root_p:int, name_id:int) -> int =
   );
 
 effect(openat, read, close, mmap, fs_rw)
+/// Compare one selfhost source file pair across primary and mirror dirs.
 fn sp_check_one(b:int, root_p:int, da:int, db:int, name_id:int) -> int =
   let _pn = name_id == 0 ? sp_put_n0(b, 12288) : name_id == 1 ? sp_put_n1(b, 12288) : name_id == 2 ? sp_put_n2(b, 12288) : name_id == 3 ? sp_put_n3(b, 12288) : sp_put_n4(b, 12288) in
   let _pz = buf_set_byte(b, 12288 + _pn, 0) in
@@ -204,12 +226,14 @@ fn sp_check_one(b:int, root_p:int, da:int, db:int, name_id:int) -> int =
   );
 
 effect(openat, read, close, mmap)
+/// Verify SHA-256 parity for the standalone sha256 source module.
 fn sp_check_sha_gs(b:int, da:int) -> int =
   let f = sys_openat(da, "sha256.gs\0", 131072, 0) in
   let sz = f >= 0 ? w22_gs_verify_selfhost_src_parity_de180f_hash_fd_at(f, b, 0, 0) : (0 - 1) in
   sz > 0 ? s256_set_u32(b, 9036, 1) : s256_set_u32(b, 9032, s256_get_u32(b, 9032) + 1);
 
 effect(openat, read, write, close, mmap, fs_rw, exit_group)
+/// Emit selfhost source parity verification summary line to stdout.
 fn sp_emit(b:int) -> int =
   let matched = s256_get_u32(b, 9024) in
   let tbytes = s256_get_u32(b, 9028) in
@@ -229,6 +253,7 @@ fn sp_emit(b:int) -> int =
   sys_exit((ok == 1 && _w > 0) ? 0 : (_w >= 0 ? 1 : 1));
 
 effect(openat, read, write, close, mmap, fs_rw, exit_group)
+/// Run all selfhost source parity checks under the given root path.
 fn sp_run_root(root_p:int, b:int) -> int =
   let _z0 = s256_set_u32(b, 9024, 0) in
   let _z1 = s256_set_u32(b, 9028, 0) in
@@ -249,10 +274,12 @@ fn sp_run_root(root_p:int, b:int) -> int =
   sp_emit(b + ((_z0 + _z1 + _z2 + _z3 + _c0 + _0 + _1 + _2 + _3 + _4 + _5 + _ca + _cb) >= 0 ? 0 : 0));
 
 effect(mmap)
+/// Return 1 if argument string matches the two-char CLI flag code.
 fn sp_is_flag(p:int, c2:int) -> int =
   ((c2 == 99 && (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 99 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 101 && buf_byte(p, 5) == 99 && buf_byte(p, 6) == 107 && buf_byte(p, 7) == 45 && buf_byte(p, 8) == 101 && buf_byte(p, 9) == 108 && buf_byte(p, 10) == 102 && buf_byte(p, 11) == 0)) || (c2 == 115 && (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 115 && buf_byte(p, 3) == 104 && buf_byte(p, 4) == 97 && buf_byte(p, 5) == 50 && buf_byte(p, 6) == 53 && buf_byte(p, 7) == 54 && buf_byte(p, 8) == 0)) || (c2 == 114 && (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 114 && buf_byte(p, 3) == 111 && buf_byte(p, 4) == 111 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 0))) ? 1 : 0;
 
 effect(openat, read, write, close, mmap, fs_rw, exit_group)
+/// Entry point dispatching SHA-256 CLI mode or selfhost parity check.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let _d0 = buf_set_byte(b, 13312, 46) in

@@ -13,6 +13,7 @@ import "std/arena.gs"
 // Usage: gs_catalog_dag_guard.elf <graph.txt> <peer_ids.txt>
 
 // FNV-1a-62 hash of buf[s..e)
+/// Iteration step updating FNV-style hash over one slice byte.
 effect(mmap) fn h_step(st:int, k:int, buf:int) -> int =
   let s = k_get_u64_le(st, 8) in
   let h = k_get_u64_le(st, 16) in
@@ -20,6 +21,7 @@ effect(mmap) fn h_step(st:int, k:int, buf:int) -> int =
   let u = k_put_u64_le(st, 16, nh) in
   st + u * 0;
 
+/// Compute 64-bit hash over the specified byte slice of buffer.
 effect(mmap) fn hash_slice(st:int, buf:int, s:int, e:int) -> int =
   let u0 = k_put_u64_le(st, 8, s) in
   let u1 = k_put_u64_le(st, 16, 1469598103934665603) in
@@ -28,11 +30,13 @@ effect(mmap) fn hash_slice(st:int, buf:int, s:int, e:int) -> int =
   h == 0 ? 1 : h;
 
 // Check if buf[s..e) contains '/' (47) or '.' (46)
+/// Iteration step testing one byte for disallowed path characters.
 effect(mmap) fn bad_ch_step(st:int, k:int, buf:int) -> int =
   let s = k_get_u64_le(st, 8) in
   let c = buf_byte(buf, s + k) in
   (c == 47 || c == 46) ? (let u = k_put_u64_le(st, 24, 1) in st + u * 0) : st;
 
+/// Return 1 if slice contains path traversal or separator characters.
 effect(mmap) fn has_path_char(st:int, buf:int, s:int, e:int) -> int =
   let u0 = k_put_u64_le(st, 8, s) in
   let u1 = k_put_u64_le(st, 24, 0) in
@@ -40,11 +44,13 @@ effect(mmap) fn has_path_char(st:int, buf:int, s:int, e:int) -> int =
   k_get_u64_le(sr, 24);
 
 // Linear lookup of node hash h in nodes[0..ncnt) -> index or -1 (0 - 1)
+/// Iteration step checking whether node slot matches target hash.
 effect(mmap) fn find_step(st:int, i:int, nodes:int) -> int =
   k_get_u64_le(st, 32) >= 0 ? st :
   k_get_u64_le(nodes, i * 8) == k_get_u64_le(st, 16) ?
   (let u = k_put_u64_le(st, 32, i) in st + u * 0) : st;
 
+/// Look up node index by hash in the catalog graph table.
 effect(mmap) fn find_node(st:int, nodes:int, h:int) -> int =
   let ncnt = k_get_u64_le(st, 40) in
   let u0 = k_put_u64_le(st, 16, h) in
@@ -57,6 +63,7 @@ effect(mmap) fn find_node(st:int, nodes:int, h:int) -> int =
 //  72=eu_ptr 80=ev_ptr 88=indeg_ptr 96=vis_ptr 104=fd 112=rdone 120=rpos 128=mode
 //  136=peer_cnt 144=kahn_prog 152=kahn_vis 160=kahn_cur
 
+/// Validate and insert a unique catalog node into the DAG table.
 effect(write, mmap) fn add_node(st:int, buf:int, s:int, e:int) -> int =
   e <= s ? st :
   let h = hash_slice(st, buf, s, e) in
@@ -77,12 +84,14 @@ effect(write, mmap) fn add_node(st:int, buf:int, s:int, e:int) -> int =
   st + (un + uc) * 0;
 
 // Find space separating from_id and to_id
+/// Iteration step locating the space delimiter separating edge ends.
 effect(mmap) fn find_sp_step(st:int, k:int, buf:int) -> int =
   k_get_u64_le(st, 24) >= 0 ? st :
   let s = k_get_u64_le(st, 8) in
   buf_byte(buf, s + k) == 32 ?
   (let u = k_put_u64_le(st, 24, s + k) in st + u * 0) : st;
 
+/// Parse and insert a directed dependency edge between two nodes.
 effect(write, mmap) fn add_edge(st:int, buf:int, s:int, e:int) -> int =
   let u0 = k_put_u64_le(st, 8, s) in
   let u1 = k_put_u64_le(st, 24, 0 - 1) in
@@ -121,6 +130,7 @@ effect(write, mmap) fn add_edge(st:int, buf:int, s:int, e:int) -> int =
   let ue = k_put_u64_le(sp, 48, ec + 1) in
   sp + (a + b + c + ue) * 0;
 
+/// Parse one catalog input line as either a node or edge record.
 effect(write, mmap) fn parse_line(st:int, buf:int, s:int, e:int) -> int =
   e <= s ? st :
   let mode = k_get_u64_le(st, 128) in
@@ -140,6 +150,7 @@ effect(write, mmap) fn parse_line(st:int, buf:int, s:int, e:int) -> int =
     ) : st + up * 0
   );
 
+/// Iteration step splitting input buffer lines into catalog records.
 effect(write, mmap) fn scan_step(st:int, i:int, buf:int) -> int =
   buf_byte(buf, i) == 10 ? (
     let s = k_get_u64_le(st, 0) in
@@ -150,6 +161,7 @@ effect(write, mmap) fn scan_step(st:int, i:int, buf:int) -> int =
   ) : st;
 
 // Kahn cycle detection: repeatedly peel nodes with out-degree (stored in indeg) == 0
+/// Iteration step decrementing in-degree of an edge target node.
 effect(mmap) fn dec_edge_step(st:int, j:int, ctx:int) -> int =
   let cur = k_get_u64_le(st, 160) in
   let v = k_get_u64_le(k_get_u64_le(st, 80), j * 8) in
@@ -159,6 +171,7 @@ effect(mmap) fn dec_edge_step(st:int, j:int, ctx:int) -> int =
   let d = k_put_u64_le(ind, u * 8, k_get_u64_le(ind, u * 8) - 1) in
   st + (d + ctx) * 0;
 
+/// Iteration step processing zero-indegree nodes in Kahn sort.
 effect(mmap) fn kahn_node_step(st:int, i:int, ctx:int) -> int =
   let vis = k_get_u64_le(st, 96) in
   let ind = k_get_u64_le(st, 88) in
@@ -171,12 +184,14 @@ effect(mmap) fn kahn_node_step(st:int, i:int, ctx:int) -> int =
     iterate(dec_edge_step, ec + (uv + up + uvis + uc + ctx) * 0, st, 0)
   ) : st + ctx * 0;
 
+/// Execute one topological peel round of Kahn cycle detection.
 effect(mmap) fn kahn_round(st:int, r:int, ctx:int) -> int =
   k_get_u64_le(st, 144) == 0 ? st + ctx * 0 :
   let u0 = k_put_u64_le(st, 144, 0) in
   let nc = k_get_u64_le(st, 40) in
   iterate(kahn_node_step, nc + (u0 + ctx) * 0, st, 0);
 
+/// Iteration step reading catalog specification bytes from stdin.
 effect(read, mmap) fn read_all_step(st:int, k:int, buf:int) -> int =
   k_get_u64_le(st, 112) == 1 ? st :
   let fd = k_get_u64_le(st, 104) in
@@ -188,9 +203,11 @@ effect(read, mmap) fn read_all_step(st:int, k:int, buf:int) -> int =
   let u = k_put_u64_le(st, 120, pos + n) in
   st + u * 0;
 
+/// Append a single byte to output buffer at position.
 effect(mmap) fn emit_b(out:int, pos:int, c:int) -> int =
   let w = buf_set_byte(out, pos, c) in pos + 1 + w * 0;
 
+/// Format unsigned decimal integer into output buffer at position.
 effect(mmap) fn emit_u(out:int, pos:int, n:int) -> int =
   n >= 1000 ? emit_b(out, emit_b(out, emit_b(out, emit_b(out, pos, 48 + ((n / 1000) % 10)), 48 + ((n / 100) % 10)), 48 + ((n / 10) % 10)), 48 + (n % 10)) :
   n >= 100 ? emit_b(out, emit_b(out, emit_b(out, pos, 48 + ((n / 100) % 10)), 48 + ((n / 10) % 10)), 48 + (n % 10)) :
@@ -198,6 +215,7 @@ effect(mmap) fn emit_u(out:int, pos:int, n:int) -> int =
   emit_b(out, pos, 48 + (n <= 0 ? 0 : n));
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Entry point loading catalog DAG, checking acyclicity, and reporting.
 fn main(x:int) -> int =
   cli_argc() < 3 ? (
     let e = sys_write(2, "GS_DAG=FAIL reason=missing_args\n", 32) in

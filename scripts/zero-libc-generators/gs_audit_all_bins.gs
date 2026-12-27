@@ -1,22 +1,27 @@
 import "std/slice.gs"
 
+/// Read little-endian 16-bit unsigned integer from buffer at offset.
 fn w22_gs_audit_all_bins_135d20_rd_u16_le(b:int, o:int) -> int =
   buf_byte(b, o) + buf_byte(b, o + 1) * 256;
 
+/// Read little-endian 32-bit unsigned integer from buffer at offset.
 fn w22_gs_audit_all_bins_135d20_rd_u32_le(b:int, o:int) -> int =
   buf_byte(b, o) + buf_byte(b, o + 1) * 256 + buf_byte(b, o + 2) * 65536 + buf_byte(b, o + 3) * 16777216;
 
 effect(mmap)
+/// Read little-endian 64-bit unsigned integer from buffer at offset.
 fn w22_gs_audit_all_bins_135d20_rd_u64_le(b:int, o:int) -> int =
   w22_gs_audit_all_bins_135d20_rd_u32_le(b, o) + w22_gs_audit_all_bins_135d20_rd_u32_le(b, o + 4) * 4294967296;
 
 effect(mmap)
+/// Write little-endian 64-bit integer into buffer at offset.
 fn w22_gs_audit_all_bins_135d20_wr_u64_le(b:int, o:int, v:int) -> int =
   let _0 = bslice_put_u32_le(b, o, v & 4294967295) in
   let _1 = bslice_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
   (_0 + _1) >= 0 ? 0 : 1;
 
 // Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
+/// Return 1 if directory entry name equals dot or dotdot.
 fn w22_gs_audit_all_bins_135d20_is_dot_or_dotdot(p:int) -> int =
   let c0 = buf_byte(p, 0) in
   let c1 = buf_byte(p, 1) in
@@ -24,12 +29,14 @@ fn w22_gs_audit_all_bins_135d20_is_dot_or_dotdot(p:int) -> int =
   (c0 == 46 && c1 == 0) ? 1 : ((c0 == 46 && c1 == 46 && c2 == 0) ? 1 : 0);
 
 effect(mmap)
+/// Return 1 if filename ends with the .elf extension.
 fn w22_gs_audit_all_bins_135d20_ends_with_elf(p:int) -> int =
   let l = bslice_cstr_len(p, 512) in
   l < 4 ? 0 :
   (buf_byte(p, l - 4) == 46 && buf_byte(p, l - 3) == 101 && buf_byte(p, l - 2) == 108 && buf_byte(p, l - 1) == 102) ? 1 : 0;
 
 effect(mmap)
+/// Push directory path onto the binary audit DFS stack.
 fn w22_gs_audit_all_bins_135d20_push_stack(b:int, path:int) -> int =
   let sp = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
@@ -42,6 +49,7 @@ fn w22_gs_audit_all_bins_135d20_push_stack(b:int, path:int) -> int =
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
 
 effect(mmap)
+/// Pop next directory path from the DFS stack into current buffer.
 fn w22_gs_audit_all_bins_135d20_pop_stack_to_cur(b:int) -> int =
   let sp = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8448) in
   sp <= 0 ? (0 - 1) :
@@ -54,6 +62,7 @@ fn w22_gs_audit_all_bins_135d20_pop_stack_to_cur(b:int) -> int =
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
 
 effect(openat, read, close, mmap)
+/// Inspect ELF64 headers at path for static zero-libc compliance.
 fn w22_gs_audit_all_bins_135d20_check_elf64_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
@@ -81,6 +90,7 @@ fn w22_gs_audit_all_bins_135d20_check_elf64_path(b:int, path:int) -> int =
   ((pl >= 1 && pi == 0 && pd == 0 && _p == 0) ? 0 : 1);
 
 effect(openat, read, close, mmap)
+/// Audit one discovered ELF binary and update summary counters.
 fn record_elf(b:int, path:int) -> int =
   let rc = w22_gs_audit_all_bins_135d20_check_elf64_path(b, path) in
   let chk = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8456) + 1 in
@@ -99,6 +109,7 @@ fn record_elf(b:int, path:int) -> int =
   (_c + _t + _n + _x) >= 0 ? 0 : 1;
 
 effect(openat, read, close, mmap)
+/// Route a dirent64 entry to subdirectory push or ELF audit.
 fn w22_gs_audit_all_bins_135d20_handle_dent_entry(b:int, name:int, dtype:int) -> int =
   w22_gs_audit_all_bins_135d20_is_dot_or_dotdot(name) == 1 ? 0 :
   let jl = bslice_path_join_trim(b + 25600, b + 26624, name) in
@@ -107,6 +118,7 @@ fn w22_gs_audit_all_bins_135d20_handle_dent_entry(b:int, name:int, dtype:int) ->
   ((dtype == 8 || dtype == 0) && w22_gs_audit_all_bins_135d20_ends_with_elf(name) == 1) ? record_elf(b, b + 25600) : 0;
 
 effect(openat, read, close, mmap)
+/// Iteration step parsing a dirent64 record inside a directory chunk.
 fn dent_step(acc:int, i:int, b:int) -> int =
   let nread = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8496) in
   let off = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8504) in
@@ -121,6 +133,7 @@ fn dent_step(acc:int, i:int, b:int) -> int =
   acc + ((_no + _h) & 0);
 
 effect(openat, getdents64, read, close, mmap)
+/// Iteration step draining one getdents64 chunk from directory fd.
 fn w22_gs_audit_all_bins_135d20_drain_chunk_step(acc:int, i:int, b:int) -> int =
   let dfd = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8512) in
   dfd < 0 ? acc :
@@ -132,6 +145,7 @@ fn w22_gs_audit_all_bins_135d20_drain_chunk_step(acc:int, i:int, b:int) -> int =
   acc + ((_nr + _of + _d) & 0);
 
 effect(openat, getdents64, read, close, mmap)
+/// Open and scan the currently popped directory for ELF binaries.
 fn w22_gs_audit_all_bins_135d20_scan_one_popped(b:int) -> int =
   let _p = w22_gs_audit_all_bins_135d20_pop_stack_to_cur(b) in
   _p < 0 ? 0 :
@@ -144,10 +158,12 @@ fn w22_gs_audit_all_bins_135d20_scan_one_popped(b:int) -> int =
   (_fd + _dr + _cl) >= 0 ? 0 : 1;
 
 effect(openat, getdents64, read, close, mmap)
+/// Single DFS step popping and scanning one directory.
 fn w22_gs_audit_all_bins_135d20_dfs_step(acc:int, i:int, b:int) -> int =
   w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8448) == 0 ? acc : acc + w22_gs_audit_all_bins_135d20_scan_one_popped(b);
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Emit zero-libc ELF audit counts and pass/fail status to stdout.
 fn w22_gs_audit_all_bins_135d20_emit_summary(b:int) -> int =
   let chk = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8456) in
   let fld = w22_gs_audit_all_bins_135d20_rd_u64_le(b, 8464) in
@@ -171,11 +187,13 @@ fn w22_gs_audit_all_bins_135d20_emit_summary(b:int) -> int =
   sys_exit((ok == 1 && _w > 0) ? 0 : (_w >= 0 ? 1 : 1));
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Execute the queued DFS traversal and emit the audit summary.
 fn run_dfs_and_emit(b:int) -> int =
   let _r = iterate(w22_gs_audit_all_bins_135d20_dfs_step, 4096, 0, b) in
   w22_gs_audit_all_bins_135d20_emit_summary(b + (_r & 0));
 
 effect(mmap)
+/// Write the scripts/zero-libc-generators relative path into buffer.
 fn wr_s_src_gen(p:int) -> int =
   let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 114) in let _2 = buf_set_byte(p, 2, 99) in let _3 = buf_set_byte(p, 3, 47) in
   let _4 = buf_set_byte(p, 4, 103) in let _5 = buf_set_byte(p, 5, 101) in let _6 = buf_set_byte(p, 6, 110) in let _7 = buf_set_byte(p, 7, 101) in
@@ -184,6 +202,7 @@ fn wr_s_src_gen(p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d) >= 0 ? 0 : 1;
 
 effect(mmap)
+/// Write the selfhost-pure-gs/bin relative path into buffer.
 fn wr_s_spg_bin(p:int) -> int =
   let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 101) in let _2 = buf_set_byte(p, 2, 108) in let _3 = buf_set_byte(p, 3, 102) in
   let _4 = buf_set_byte(p, 4, 104) in let _5 = buf_set_byte(p, 5, 111) in let _6 = buf_set_byte(p, 6, 115) in let _7 = buf_set_byte(p, 7, 116) in
@@ -196,6 +215,7 @@ fn wr_s_spg_bin(p:int) -> int =
 effect(mmap)
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Audit all ELF binaries under the given repository root directory.
 fn w22_gs_audit_all_bins_135d20_run_root(b:int, root:int) -> int =
   let _z0 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8448, 0) in
   let _z1 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8456, 0) in
@@ -215,6 +235,7 @@ fn w22_gs_audit_all_bins_135d20_run_root(b:int, root:int) -> int =
   run_dfs_and_emit(b + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + _s0 + _s1 + _s2 + p0 + p1 + p2) & 0));
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Audit all ELF binaries within a single explicitly supplied directory.
 fn run_single_dir(b:int, dir:int) -> int =
   let _z0 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8448, 0) in
   let _z1 = w22_gs_audit_all_bins_135d20_wr_u64_le(b, 8456, 0) in
@@ -226,6 +247,7 @@ fn run_single_dir(b:int, dir:int) -> int =
   run_dfs_and_emit(b + ((_z0 + _z1 + _z2 + _z3 + _z4 + _z5 + p0) & 0));
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Validate a single CLI-supplied ELF64 binary path and report status.
 fn w22_gs_audit_all_bins_135d20_do_check_elf_cli(b:int, path:int) -> int =
   let rc = w22_gs_audit_all_bins_135d20_check_elf64_path(b, path) in
   rc != 0 ? sys_exit(1) :
@@ -242,16 +264,19 @@ fn w22_gs_audit_all_bins_135d20_do_check_elf_cli(b:int, path:int) -> int =
   let w8 = sys_write(1, "}\n", 2) in
   sys_exit((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) > 0 ? 0 : 1);
 
+/// Return 1 if CLI argument equals the -d directory flag.
 fn w22_gs_audit_all_bins_135d20_is_flag_d(p:int) -> int =
   (buf_byte(p, 0) == 45 && buf_byte(p, 1) == 45 && buf_byte(p, 2) == 100 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 114 && buf_byte(p, 5) == 0) ? 1 : 0;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Run binary audit starting from the current working directory.
 fn w22_gs_audit_all_bins_135d20_run_dot(b:int) -> int =
   let _0 = buf_set_byte(b + 28160, 0, 46) in
   let _1 = buf_set_byte(b + 28160, 1, 0) in
   w22_gs_audit_all_bins_135d20_run_root(b + ((_0 + _1) & 0), b + 28160);
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Entry point dispatching single ELF check, -d dir, or full tree audit.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in

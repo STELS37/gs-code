@@ -18,6 +18,7 @@ import "std/hash_io.gs"
 
 // SHA-256 primitives reused from selfhost-pure-gs/src-clusters/shared_sha256_pure.gs + std/hash_io.gs
 effect(openat, read, close, mmap)
+/// Iteration step feeding one file read chunk into the streaming SHA-256.
 fn w21_bdd613_stream_hash_step(acc:int, i:int, b:int) -> int =
   let rem = rd_u64_le(b, 8528) in
   rem <= 0 ? 1 :
@@ -30,6 +31,7 @@ fn w21_bdd613_stream_hash_step(acc:int, i:int, b:int) -> int =
   (_u + _r) & 0;
 
 effect(openat, read, close, mmap)
+/// Compute streaming SHA-256 digest of the file at the given path.
 fn w21_bdd613_hash_file_path(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? (0 - 1) :
@@ -48,6 +50,7 @@ fn w21_bdd613_hash_file_path(b:int, path:int) -> int =
   (rem != 0 || _st < 0 || _cl != 0) ? (0 - 1) : s256_final_hex(b);
 
 effect(mmap)
+/// Push directory path and category index onto the DFS traversal stack.
 fn w21_bdd613_push_stack(b:int, p:int, dir_idx:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
@@ -61,6 +64,7 @@ fn w21_bdd613_push_stack(b:int, p:int, dir_idx:int) -> int =
   (_c + _z + _d + _s) & 0;
 
 effect(mmap)
+/// Return 1 if directory name should be excluded from dependency audit.
 fn w21_bdd613_is_skip_dir(name:int) -> int =
   let c0 = buf_byte(name, 0) in
   let c1 = buf_byte(name, 1) in
@@ -73,6 +77,7 @@ fn w21_bdd613_is_skip_dir(name:int) -> int =
    buf_byte(name, 11) == 115 && buf_byte(name, 12) == 0) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if filename has a supported source code extension.
 fn is_code_file(name:int) -> int =
   let n = bslice_cstr_len(name, 512) in
   (n >= 4 && buf_byte(name, n - 4) == 46 && buf_byte(name, n - 3) == 109 && buf_byte(name, n - 2) == 106 && buf_byte(name, n - 1) == 115) ? 1 :
@@ -81,6 +86,7 @@ fn is_code_file(name:int) -> int =
   (n >= 3 && buf_byte(name, n - 3) == 46 && buf_byte(name, n - 2) == 116 && buf_byte(name, n - 1) == 115) ? 1 : 0;
 
 effect(mmap)
+/// Check whether buffer at offset begins with an import or require keyword.
 fn match_import_kw_at(b:int, p:int, l:int) -> int =
   let c0 = buf_byte(b, p) in
   (c0 == 105 && p + 6 <= l && buf_byte(b, p + 1) == 109 && buf_byte(b, p + 2) == 112 &&
@@ -94,6 +100,7 @@ fn match_import_kw_at(b:int, p:int, l:int) -> int =
      buf_byte(b, p + 5) == 118 && buf_byte(b, p + 6) == 101))) ? 1 : 0;
 
 effect(mmap)
+/// Check whether import target matches external package pattern group 0.
 fn match_pkg0_at(b:int, p:int, l:int) -> int =
   (p + 29 <= l && buf_byte(b, p + 1) == 64 && buf_byte(b, p + 2) == 109 && buf_byte(b, p + 3) == 111 &&
    buf_byte(b, p + 4) == 100 && buf_byte(b, p + 5) == 101 && buf_byte(b, p + 6) == 108 &&
@@ -107,6 +114,7 @@ fn match_pkg0_at(b:int, p:int, l:int) -> int =
    buf_byte(b, p + 28) == 114) ? 1 : 0;
 
 effect(mmap)
+/// Check whether import target matches external package pattern group 1.
 fn match_pkg1_at(b:int, p:int, l:int) -> int =
   (p + 29 <= l && buf_byte(b, p + 1) == 64 && buf_byte(b, p + 2) == 109 && buf_byte(b, p + 3) == 111 &&
    buf_byte(b, p + 4) == 100 && buf_byte(b, p + 5) == 101 && buf_byte(b, p + 6) == 108 &&
@@ -120,10 +128,12 @@ fn match_pkg1_at(b:int, p:int, l:int) -> int =
    buf_byte(b, p + 28) == 116) ? 1 : 0;
 
 effect(mmap)
+/// Check whether import target matches external package pattern group 2.
 fn match_pkg2_at(b:int, p:int, l:int) -> int =
   (p + 4 <= l && buf_byte(b, p + 1) == 122 && buf_byte(b, p + 2) == 111 && buf_byte(b, p + 3) == 100) ? 1 : 0;
 
 effect(mmap)
+/// Check whether import target matches external package pattern group 3.
 fn match_pkg3_at(b:int, p:int, l:int) -> int =
   (p + 11 <= l && buf_byte(b, p + 1) == 116 && buf_byte(b, p + 2) == 121 && buf_byte(b, p + 3) == 112 &&
    buf_byte(b, p + 4) == 101 && buf_byte(b, p + 5) == 115 && buf_byte(b, p + 6) == 99 &&
@@ -131,12 +141,14 @@ fn match_pkg3_at(b:int, p:int, l:int) -> int =
    buf_byte(b, p + 10) == 116) ? 1 : 0;
 
 effect(mmap)
+/// Check whether import target matches external package pattern group 4.
 fn match_pkg4_at(b:int, p:int, l:int) -> int =
   (p + 10 <= l && buf_byte(b, p + 1) == 122 && buf_byte(b, p + 2) == 51 && buf_byte(b, p + 3) == 45 &&
    buf_byte(b, p + 4) == 115 && buf_byte(b, p + 5) == 111 && buf_byte(b, p + 6) == 108 &&
    buf_byte(b, p + 7) == 118 && buf_byte(b, p + 8) == 101 && buf_byte(b, p + 9) == 114) ? 1 : 0;
 
 effect(mmap)
+/// Iteration step scanning a source line for external package patterns.
 fn w21_bdd613_scan_line_step(acc:int, i:int, b:int) -> int =
   let ls = rd_u64_le(b, 8480) in
   let le = rd_u64_le(b, 8488) in
@@ -153,11 +165,13 @@ fn w21_bdd613_scan_line_step(acc:int, i:int, b:int) -> int =
   has_kw | m0 | m1 | m2 | m3 | m4;
 
 effect(mmap)
+/// Increment dependency hit counter for the given package and directory.
 fn inc_pkg_count(b:int, p:int, d:int) -> int =
   let off = 8600 + (p * 3 + d) * 8 in
   wr_u64_le(b, off, rd_u64_le(b, off) + 1);
 
 effect(mmap)
+/// Analyze one source line and record matched external package imports.
 fn w21_bdd613_process_line(b:int, ls:int, le:int, dir_idx:int) -> int =
   let llen = le - ls in
   llen <= 0 ? 0 :
@@ -173,6 +187,7 @@ fn w21_bdd613_process_line(b:int, ls:int, le:int, dir_idx:int) -> int =
   (_c0 + _c1 + _c2 + _c3 + _c4) & 0;
 
 effect(mmap)
+/// Flush bitmask of matched external packages into directory counters.
 fn flush_line_mask(b:int, mask:int, dir_idx:int) -> int =
   (mask & 1) == 0 ? 0 :
   let _c0 = (mask & 2) != 0 ? inc_pkg_count(b, 0, dir_idx) : 0 in
@@ -183,6 +198,7 @@ fn flush_line_mask(b:int, mask:int, dir_idx:int) -> int =
   (_c0 + _c1 + _c2 + _c3 + _c4) & 0;
 
 effect(mmap)
+/// Iteration step splitting buffered file bytes into lines for scanning.
 fn w23_gs_audit_zero_deps_bdd613_scan_byte_step(acc:int, i:int, b:int) -> int =
   let mask = acc & 63 in
   let fl = (acc >> 8) & 16777215 in
@@ -208,6 +224,7 @@ fn w23_gs_audit_zero_deps_bdd613_scan_byte_step(acc:int, i:int, b:int) -> int =
   nmask | (fl << 8) | (base << 32);
 
 effect(mmap)
+/// Iteration step scanning file buffer chunks for dependency hits.
 fn w23_gs_audit_zero_deps_bdd613_scan_buf_chunks_step(acc:int, i:int, b:int) -> int =
   let pos = rd_u64_le(b, 8480) in
   let fl = rd_u64_le(b, 8472) in
@@ -220,6 +237,7 @@ fn w23_gs_audit_zero_deps_bdd613_scan_buf_chunks_step(acc:int, i:int, b:int) -> 
   (res & 63) + (_wp & 0);
 
 effect(openat, read, close, mmap)
+/// Iteration step reading a source file into the scratch buffer.
 fn w21_bdd613_read_all_step(acc:int, i:int, b:int) -> int =
   let pos = rd_u64_le(b, 8480) in
   let sz = rd_u64_le(b, 8472) in
@@ -230,6 +248,7 @@ fn w21_bdd613_read_all_step(acc:int, i:int, b:int) -> int =
   got <= 0 ? (0 - 1) : wr_u64_le(b, 8480, pos + got);
 
 effect(openat, read, close, mmap)
+/// Open, read, and scan one source file for external dependencies.
 fn w23_gs_audit_zero_deps_bdd613_scan_file(b:int, path:int, dir_idx:int) -> int =
   let fd = sys_openat(0 - 100, path, 655360, 0) in
   fd < 0 ? 0 :
@@ -253,6 +272,7 @@ fn w23_gs_audit_zero_deps_bdd613_scan_file(b:int, path:int, dir_idx:int) -> int 
   flush_line_mask(b, last_mask, dir_idx);
 
 effect(openat, getdents64, read, close, mmap)
+/// Iteration step processing a dirent64 record during directory DFS.
 fn w21_bdd613_dent_step(acc:int, i:int, b:int) -> int =
   let nread = rd_u64_le(b, 8496) in
   let off = rd_u64_le(b, 8504) in
@@ -272,6 +292,7 @@ fn w21_bdd613_dent_step(acc:int, i:int, b:int) -> int =
   (_no & 0);
 
 effect(openat, getdents64, read, close, mmap)
+/// Iteration step draining getdents64 chunks for one directory fd.
 fn w23_gs_audit_zero_deps_bdd613_read_dir_loop_step(acc:int, i:int, b:int) -> int =
   let fd = rd_u64_le(b, 8512) in
   let nread = sys_getdents64(fd, b + 16384, 16384) in
@@ -282,6 +303,7 @@ fn w23_gs_audit_zero_deps_bdd613_read_dir_loop_step(acc:int, i:int, b:int) -> in
   _ds & 0;
 
 effect(openat, getdents64, read, close, mmap)
+/// Single DFS step popping and scanning one directory entry.
 fn w21_bdd613_dfs_step(acc:int, i:int, b:int) -> int =
   let sp = rd_u64_le(b, 8448) in
   sp == 0 ? 1 :
@@ -303,6 +325,7 @@ fn w21_bdd613_dfs_step(acc:int, i:int, b:int) -> int =
 effect(openat, read, write, close, mmap, exit_group)
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Compute and print SHA-256 digest for the CLI-specified file path.
 fn w21_bdd613_do_sha256(b:int, path:int) -> int =
   let rc = w21_bdd613_hash_file_path(b, path) in
   rc != 0 ? sys_exit(1) :
@@ -313,6 +336,7 @@ fn w21_bdd613_do_sha256(b:int, path:int) -> int =
   sys_exit((_0 + _1 + _2 + _3) >= 0 ? 0 : 1);
 
 effect(write, mmap)
+/// Emit per-directory hit counts for a single external package index.
 fn emit_pkg_counts(b:int, p:int) -> int =
   let c0 = rd_u64_le(b, 8600 + (p * 3 + 0) * 8) in
   let c1 = rd_u64_le(b, 8600 + (p * 3 + 1) * 8) in
@@ -327,6 +351,7 @@ fn emit_pkg_counts(b:int, p:int) -> int =
   _0 + _1 + _2 + _3 + _4 + _5 + _6;
 
 effect(write, mmap, exit_group)
+/// Emit complete zero-dependency audit summary report to stdout.
 fn w21_bdd613_emit_summary(b:int) -> int =
   let fs = rd_u64_le(b, 8456) in
   let s0 = rd_u64_le(b, 8600) + rd_u64_le(b, 8608) + rd_u64_le(b, 8616) in
@@ -357,10 +382,12 @@ fn w21_bdd613_emit_summary(b:int) -> int =
   sys_exit((_all >= 0 && hard > 0) ? 1 : (_all >= 0 ? 0 : 1));
 
 effect(mmap)
+/// Iteration step clearing package dependency counter slots.
 fn zero_counts_step(acc:int, i:int, b:int) -> int =
   acc + wr_u64_le(b, 8600 + i * 8, 0);
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Run zero-dependency DFS audit starting at the given root path.
 fn w21_bdd613_run_root(b:int, root:int) -> int =
   let lr = bslice_cstr_len(root, 512) in
   let _cp = bslice_copy_n(b + 9744, 0, root, 0, lr) in
@@ -384,6 +411,7 @@ fn w21_bdd613_run_root(b:int, root:int) -> int =
   w21_bdd613_emit_summary(b + (_d & 0));
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Entry point dispatching SHA-256 CLI mode or zero-dependency audit.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(5242880) in
   b <= 0 ? sys_exit(1) :

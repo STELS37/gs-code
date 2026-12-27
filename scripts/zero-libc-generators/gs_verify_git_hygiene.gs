@@ -1,22 +1,27 @@
 import "std/slice.gs"
 
+/// Read little-endian 16-bit unsigned integer from buffer at offset.
 fn w22_gs_verify_git_hygiene_814b4a_rd_u16_le(b:int, o:int) -> int =
   buf_byte(b, o) + buf_byte(b, o + 1) * 256;
 
+/// Read little-endian 32-bit unsigned integer from buffer at offset.
 fn w22_gs_verify_git_hygiene_814b4a_rd_u32_le(b:int, o:int) -> int =
   buf_byte(b, o) + buf_byte(b, o + 1) * 256 + buf_byte(b, o + 2) * 65536 + buf_byte(b, o + 3) * 16777216;
 
 effect(mmap)
+/// Read little-endian 64-bit unsigned integer from buffer at offset.
 fn w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b:int, o:int) -> int =
   w22_gs_verify_git_hygiene_814b4a_rd_u32_le(b, o) + w22_gs_verify_git_hygiene_814b4a_rd_u32_le(b, o + 4) * 4294967296;
 
 effect(mmap)
+/// Write little-endian 64-bit integer into buffer at offset.
 fn w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b:int, o:int, v:int) -> int =
   let _0 = bslice_put_u32_le(b, o, v & 4294967295) in
   let _1 = bslice_put_u32_le(b, o + 4, (v >> 32) & 4294967295) in
   (_0 + _1) >= 0 ? 0 : 1;
 
 // Migrated onto std/slice.gs zero-copy primitives (--dep std/slice.gs).
+/// Return 1 if directory entry name is dot, dotdot, or skipped.
 fn is_dot_or_skip(p:int) -> int =
   let c0 = buf_byte(p, 0) in
   let c1 = buf_byte(p, 1) in
@@ -26,6 +31,7 @@ fn is_dot_or_skip(p:int) -> int =
   (c0 == 46 && c1 == 98 && c2 == 117 && buf_byte(p, 3) == 105 && buf_byte(p, 4) == 108 && buf_byte(p, 5) == 100 && buf_byte(p, 6) == 95 && buf_byte(p, 7) == 116 && buf_byte(p, 8) == 109 && buf_byte(p, 9) == 112 && buf_byte(p, 10) == 0) ? 1 : 0;
 
 effect(mmap)
+/// Return 1 if filename carries a forbidden binary or artifact extension.
 fn is_forbidden_ext(p:int) -> int =
   let l = bslice_cstr_len(p, 512) in
   let b1 = l >= 3 ? buf_byte(p, l - 1) : 0 in
@@ -39,6 +45,7 @@ fn is_forbidden_ext(p:int) -> int =
   (l >= 4 && b4 == 46 && b3 == 99 && b2 == 106 && b1 == 115) ? 1 :
   (l >= 3 && b3 == 46 && b2 == 116 && b1 == 115) ? 1 : 0;
 
+/// Check whether buffer substring at offset matches the mcpbackup marker.
 fn is_mcpbackup_at(p:int, i:int) -> int =
   buf_byte(p, i) == 46 &&
   buf_byte(p, i + 1) == 109 &&
@@ -51,14 +58,17 @@ fn is_mcpbackup_at(p:int, i:int) -> int =
   buf_byte(p, i + 8) == 117 &&
   buf_byte(p, i + 9) == 112 ? 1 : 0;
 
+/// Iteration step scanning filename bytes for the mcpbackup substring.
 fn mcpbackup_step(acc:int, i:int, p:int) -> int =
   acc == 1 ? 1 : is_mcpbackup_at(p, i);
 
 effect(mmap)
+/// Return 1 if filename contains an mcpbackup backup suffix.
 fn has_mcpbackup(p:int) -> int =
   let l = bslice_cstr_len(p, 512) in
   l < 10 ? 0 : iterate(mcpbackup_step, l - 9, 0, p);
 
+/// Return 1 if filename matches temporary cache residue patterns.
 fn is_cache_residue(p:int) -> int =
   let c0 = buf_byte(p, 0) in
   let c1 = buf_byte(p, 1) in
@@ -68,6 +78,7 @@ fn is_cache_residue(p:int) -> int =
   (c1 == 115 && buf_byte(p, 2) == 101 && buf_byte(p, 3) == 108 && buf_byte(p, 4) == 102 && buf_byte(p, 5) == 116 && buf_byte(p, 6) == 101 && buf_byte(p, 7) == 115 && buf_byte(p, 8) == 116 && buf_byte(p, 9) == 46) ? 1 : 0;
 
 effect(mmap)
+/// Push directory path onto the DFS traversal stack buffer.
 fn w22_gs_verify_git_hygiene_814b4a_push_stack(b:int, path:int) -> int =
   let sp = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8448) in
   sp >= 1024 ? (0 - 1) :
@@ -80,6 +91,7 @@ fn w22_gs_verify_git_hygiene_814b4a_push_stack(b:int, path:int) -> int =
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
 
 effect(mmap)
+/// Pop next directory path from the DFS stack into current buffer.
 fn w22_gs_verify_git_hygiene_814b4a_pop_stack_to_cur(b:int) -> int =
   let sp = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8448) in
   sp <= 0 ? (0 - 1) :
@@ -92,6 +104,7 @@ fn w22_gs_verify_git_hygiene_814b4a_pop_stack_to_cur(b:int) -> int =
   (_c + _z + _s) >= 0 ? 0 : (0 - 1);
 
 effect(mmap)
+/// Classify a scanned filename and increment hygiene violation counters.
 fn record_file(b:int, name:int) -> int =
   let _fs = w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b, 8456, w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8456) + 1) in
   let _fp = is_forbidden_ext(name) == 1 ? w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b, 8464, w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8464) + 1) : 0 in
@@ -99,17 +112,20 @@ fn record_file(b:int, name:int) -> int =
   (_fs + _fp + _bk) >= 0 ? 0 : 1;
 
 effect(openat, read, close, mmap)
+/// Process a directory entry inside pure-GS source trees during DFS.
 fn handle_pure_entry(b:int, name:int, dtype:int) -> int =
   is_dot_or_skip(name) == 1 ? 0 :
   dtype == 4 ? (bslice_path_join_trim(b + 25600, b + 26624, name) >= 0 ? w22_gs_verify_git_hygiene_814b4a_push_stack(b, b + 25600) : 0) :
   record_file(b, name);
 
 effect(mmap)
+/// Process a directory entry inside cache directories for residue checks.
 fn handle_cache_entry(b:int, name:int) -> int =
   is_dot_or_skip(name) == 1 ? 0 :
   is_cache_residue(name) == 1 ? w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b, 8480, w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8480) + 1) : 0;
 
 effect(openat, read, close, mmap)
+/// Iteration step parsing a dirent64 record for pure-GS tree hygiene.
 fn pure_dent_step(acc:int, i:int, b:int) -> int =
   let nread = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8496) in
   let off = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8504) in
@@ -124,6 +140,7 @@ fn pure_dent_step(acc:int, i:int, b:int) -> int =
   acc + ((_no + _h) & 0);
 
 effect(mmap)
+/// Iteration step parsing a dirent64 record for cache residue checks.
 fn cache_dent_step(acc:int, i:int, b:int) -> int =
   let nread = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8496) in
   let off = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8504) in
@@ -137,6 +154,7 @@ fn cache_dent_step(acc:int, i:int, b:int) -> int =
   acc + ((_no + _h) & 0);
 
 effect(openat, getdents64, read, close, mmap)
+/// Drain one getdents64 chunk from a pure-GS directory descriptor.
 fn drain_pure_chunk(acc:int, i:int, b:int) -> int =
   let dfd = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8512) in
   dfd < 0 ? acc :
@@ -148,6 +166,7 @@ fn drain_pure_chunk(acc:int, i:int, b:int) -> int =
   acc + ((_nr + _of + _d) & 0);
 
 effect(openat, getdents64, read, close, mmap)
+/// Drain one getdents64 chunk from a cache directory descriptor.
 fn drain_cache_chunk(acc:int, i:int, b:int) -> int =
   let dfd = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8512) in
   dfd < 0 ? acc :
@@ -159,6 +178,7 @@ fn drain_cache_chunk(acc:int, i:int, b:int) -> int =
   acc + ((_nr + _of + _d) & 0);
 
 effect(openat, getdents64, read, close, mmap)
+/// Scan the popped directory path for forbidden files and subdirectories.
 fn scan_one_pure(b:int) -> int =
   let _p = w22_gs_verify_git_hygiene_814b4a_pop_stack_to_cur(b) in
   _p < 0 ? 0 :
@@ -171,6 +191,7 @@ fn scan_one_pure(b:int) -> int =
   (_fd + _dr + _cl) >= 0 ? 0 : 1;
 
 effect(openat, getdents64, read, close, mmap)
+/// Scan a cache directory path for leftover temporary residue files.
 fn scan_cache_dir(b:int, path:int) -> int =
   let dfd = sys_openat(0 - 100, path, 196608, 0) in
   dfd < 0 ? 0 :
@@ -181,10 +202,12 @@ fn scan_cache_dir(b:int, path:int) -> int =
   (_fd + _dr + _cl) >= 0 ? 0 : 1;
 
 effect(openat, getdents64, read, close, mmap)
+/// Single DFS iteration popping and scanning one pure-GS directory.
 fn w22_gs_verify_git_hygiene_814b4a_dfs_step(acc:int, i:int, b:int) -> int =
   w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8448) == 0 ? acc : acc + scan_one_pure(b);
 
 effect(openat, read, write, close, mmap, exit_group)
+/// Validate a CLI-supplied path as a static zero-libc ELF64 binary.
 fn w22_gs_verify_git_hygiene_814b4a_do_check_elf_cli(b:int, path:int) -> int =
   let fd = sys_openat(0 - 100, path, 131072, 0) in
   let fst = fd >= 0 ? sys_fstat(fd, b + 4096) : (0 - 1) in
@@ -220,6 +243,7 @@ fn w22_gs_verify_git_hygiene_814b4a_do_check_elf_cli(b:int, path:int) -> int =
   sys_exit((w0 + w1 + w2 + w3 + w4 + w5 + w6 + w7 + w8) > 0 ? 0 : 1);
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Emit git hygiene scan summary counters and status line to stdout.
 fn emit_hygiene(b:int) -> int =
   let fs = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8456) in
   let fp = w22_gs_verify_git_hygiene_814b4a_rd_u64_le(b, 8464) in
@@ -240,6 +264,7 @@ fn emit_hygiene(b:int) -> int =
   sys_exit((ok == 1 && _w > 0) ? 0 : (_w >= 0 ? 1 : 1));
 
 effect(mmap)
+/// Write the selfhost-pure-gs relative root path into buffer.
 fn wr_s_spg(p:int) -> int =
   let _0 = buf_set_byte(p, 0, 115) in let _1 = buf_set_byte(p, 1, 101) in let _2 = buf_set_byte(p, 2, 108) in let _3 = buf_set_byte(p, 3, 102) in
   let _4 = buf_set_byte(p, 4, 104) in let _5 = buf_set_byte(p, 5, 111) in let _6 = buf_set_byte(p, 6, 115) in let _7 = buf_set_byte(p, 7, 116) in
@@ -249,6 +274,7 @@ fn wr_s_spg(p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9 + _a + _b + _c + _d + _e + _f + _g) >= 0 ? 0 : 1;
 
 effect(mmap)
+/// Write the apps/pure-gs relative root path into buffer.
 fn wr_s_apps(p:int) -> int =
   let _0 = buf_set_byte(p, 0, 97) in let _1 = buf_set_byte(p, 1, 112) in let _2 = buf_set_byte(p, 2, 112) in let _3 = buf_set_byte(p, 3, 115) in
   let _4 = buf_set_byte(p, 4, 47) in let _5 = buf_set_byte(p, 5, 112) in let _6 = buf_set_byte(p, 6, 117) in let _7 = buf_set_byte(p, 7, 114) in
@@ -259,6 +285,7 @@ fn wr_s_apps(p:int) -> int =
 effect(mmap)
 
 effect(mmap)
+/// Write the cache directory relative path into buffer.
 fn wr_s_cache(p:int) -> int =
   let _0 = buf_set_byte(p, 0, 46) in let _1 = buf_set_byte(p, 1, 103) in let _2 = buf_set_byte(p, 2, 115) in let _3 = buf_set_byte(p, 3, 45) in
   let _4 = buf_set_byte(p, 4, 99) in let _5 = buf_set_byte(p, 5, 97) in let _6 = buf_set_byte(p, 6, 99) in let _7 = buf_set_byte(p, 7, 104) in
@@ -266,6 +293,7 @@ fn wr_s_cache(p:int) -> int =
   (_0 + _1 + _2 + _3 + _4 + _5 + _6 + _7 + _8 + _9) >= 0 ? 0 : 1;
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Run git hygiene verification starting from the given repository root.
 fn w22_gs_verify_git_hygiene_814b4a_run_root(b:int, root:int) -> int =
   let _z0 = w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b, 8448, 0) in
   let _z1 = w22_gs_verify_git_hygiene_814b4a_wr_u64_le(b, 8456, 0) in
@@ -288,12 +316,14 @@ fn w22_gs_verify_git_hygiene_814b4a_run_root(b:int, root:int) -> int =
   emit_hygiene(b + ((_z0 + _z1 + _z2 + _z3 + _z4 + _s0 + _s1 + _s2 + _sc + p0 + p1 + p2 + _d + _c) & 0));
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Run git hygiene verification rooted at the current working directory.
 fn w22_gs_verify_git_hygiene_814b4a_run_dot(b:int) -> int =
   let _0 = buf_set_byte(b + 28160, 0, 46) in
   let _1 = buf_set_byte(b + 28160, 1, 0) in
   w22_gs_verify_git_hygiene_814b4a_run_root(b + ((_0 + _1) & 0), b + 28160);
 
 effect(openat, getdents64, read, write, close, mmap, exit_group)
+/// Entry point dispatching ELF check CLI or full git hygiene verification.
 fn main(x:int) -> int =
   let b = sys_mmap_rw(1048576) in
   let ac = cli_argc() in

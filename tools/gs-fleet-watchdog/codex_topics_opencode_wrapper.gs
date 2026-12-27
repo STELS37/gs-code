@@ -3,17 +3,20 @@ import "fleet_watchdog_helpers.gs"
 // Replaces bash + python3 secrets.token_urlsafe(48) wrapper for codex-topics-opencode.service.
 import "std/slice.gs"
 
+/// Store a single byte into destination buffer at offset.
 effect(mmap) fn oc_sb(dst:int, off:int, v:int) -> int = buf_set_byte(dst, off, v);
 
 
 
 // Base64url alphabet (RFC 4648 §5, matches Python secrets.token_urlsafe).
+/// Map a 6-bit value to its URL-safe base64 character code.
 fn oc_b64u_ch(x:int) -> int =
   x < 26 ? (65 + x) :
   x < 52 ? (97 + (x - 26)) :
   x < 62 ? (48 + (x - 52)) :
   x == 62 ? 45 : 95;
 
+/// Iteration step encoding 3 input bytes into 4 base64url chars.
 effect(mmap) fn oc_b64u_step(acc:int, i:int, cfg:int) -> int =
   let src = fw_get64(cfg, 0) in
   let dst = fw_get64(cfg, 8) in
@@ -28,22 +31,27 @@ effect(mmap) fn oc_b64u_step(acc:int, i:int, cfg:int) -> int =
   let w3 = oc_sb(dst, di + 3, oc_b64u_ch(c & 63)) in
   acc + ((w0 + w1 + w2 + w3) & 0);
 
+/// Encode 48 raw random bytes into a 64-byte base64url token.
 effect(mmap) fn oc_b64u_48(src:int, dst:int, cfg:int) -> int =
   let u0 = fw_put64(cfg, 0, src) in
   let u1 = fw_put64(cfg, 8, dst) in
   64 + (iterate(oc_b64u_step, 16, (u0 + u1) & 0, cfg) & 0);
 
+/// Iteration step verifying one byte is a valid base64url char.
 effect(mmap) fn oc_is_b64u_step(acc:int, i:int, ptr:int) -> int =
   let b = buf_byte(ptr, i) & 255 in
   let ok = ((b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b == 45 || b == 95) ? 1 : 0 in
   acc + ok;
 
+/// Return 1 if 64-byte buffer contains only base64url characters.
 effect(mmap) fn oc_check_b64u_64(ptr:int) -> int = iterate(oc_is_b64u_step, 64, 0, ptr) == 64 ? 1 : 0;
 
+/// Return length of a NUL-terminated string up to 512 bytes.
 effect(mmap) fn oc_cstr_len(p:int) -> int = bslice_cstr_len(p, 512);
 
 // Check if env entry starts with "OPENCODE_USERNAME=", "OPENCODE_PASSWORD=",
 // "OPENCODE_SERVER_USERNAME=", or "OPENCODE_SERVER_PASSWORD=".
+/// Return 1 if env entry starts with the OpenCode password key prefix.
 effect(mmap) fn oc_is_oc_key(p:int) -> int =
   buf_u64(p, 0) == 4991201437527920719 &&
   (buf_byte(p, 8) & 255) == 95 ? (
@@ -52,6 +60,7 @@ effect(mmap) fn oc_is_oc_key(p:int) -> int =
     ((buf_byte(p, 9) & 255) == 83 && (buf_byte(p, 15) & 255) == 95 && (buf_byte(p, 24) & 255) == 61) ? 1 : 0
   ) : 0;
 
+/// Iteration step scanning envp entries for an existing password key.
 effect(mmap) fn oc_env_scan_step(acc:int, i:int, cfg:int) -> int =
   let raw = fw_get64(cfg, 0) in
   let elen = fw_get64(cfg, 8) in
@@ -68,6 +77,7 @@ effect(mmap) fn oc_env_scan_step(acc:int, i:int, cfg:int) -> int =
     ((ncnt << 32) | npos) + (w & 0)
   );
 
+/// Return 1 if CLI arguments invoke wrapper self-test mode.
 effect(mmap) fn oc_is_selftest(argc:int) -> int =
   argc < 2 ? 0 : (
     let p = cli_argv_ptr(1) in
@@ -76,41 +86,51 @@ effect(mmap) fn oc_is_selftest(argc:int) -> int =
     (buf_byte(p, 10) & 255) == 0 ? 1 : 0
   );
 
+/// Write /dev/urandom path string into destination buffer.
 effect(mmap) fn oc_w_urandom(dst:int) -> int =
   (buf_set_u64(dst, 0, 7021803615734293551) + oc_sb(dst, 8, 110) + oc_sb(dst, 9, 100) + oc_sb(dst, 10, 111) + oc_sb(dst, 11, 109) + oc_sb(dst, 12, 0)) & 0;
 
+/// Write self-test temporary file path into destination buffer.
 effect(mmap) fn oc_w_selftest_path(dst:int) -> int =
   (buf_set_u64(dst, 0, 6877954509372224559) + buf_set_u64(dst, 8, 8606483841661494127) + oc_sb(dst, 16, 0)) & 0;
 
+/// Write runtime state directory path into destination buffer.
 effect(mmap) fn oc_w_rundir(dst:int) -> int =
   (buf_set_u64(dst, 0, 7237112181575479855) + buf_set_u64(dst, 8, 7163380306302302309) + buf_set_u64(dst, 16, 8026380342861442419) + oc_sb(dst, 24, 100) + oc_sb(dst, 25, 101) + oc_sb(dst, 26, 0)) & 0;
 
+/// Write generated password file path into destination buffer.
 effect(mmap) fn oc_w_pwpath(dst:int) -> int =
   let u0 = oc_w_rundir(dst) in
   let w = buf_set_u64(dst, 26, 8245940780479377455) + oc_sb(dst, 34, 100) + oc_sb(dst, 35, 0) in
   (u0 + w) & 0;
 
+/// Write environment file path into destination buffer.
 effect(mmap) fn oc_w_epath(dst:int) -> int =
   (buf_set_u64(dst, 0, 7310238724270485551) + buf_set_u64(dst, 8, 8244250809394488940) + oc_sb(dst, 16, 111) + oc_sb(dst, 17, 110) + oc_sb(dst, 18, 0)) & 0;
 
+/// Write target OpenCode executable path into destination buffer.
 effect(mmap) fn oc_w_bin(dst:int) -> int =
   (buf_set_u64(dst, 0, 7955998172649846063) + buf_set_u64(dst, 8, 7237112452007096111) + oc_sb(dst, 16, 101) + oc_sb(dst, 17, 0)) & 0;
 
+/// Write OPENCODE_SERVER_PASSWORD= prefix at buffer offset.
 effect(mmap) fn oc_w_opencode_eq(dst:int, off:int) -> int =
   (buf_set_u64(dst, off, 4991201437527920719) + oc_sb(dst, off + 8, 95)) & 0;
 
+/// Write first unprivileged runtime environment assignment string.
 effect(mmap) fn oc_w_env_u0(dst:int) -> int =
   // OPENCODE_SERVER_USERNAME=opencode\0 (34 B)
   let p = oc_w_opencode_eq(dst, 0) in
   let w = buf_set_u64(dst, 9, 6151726073765840211) + buf_set_u64(dst, 17, 4415019952588866899) + buf_set_u64(dst, 25, 7306086968346374255) + oc_sb(dst, 33, 0) in
   (p + w) & 0;
 
+/// Write second unprivileged runtime environment assignment string.
 effect(mmap) fn oc_w_env_u1(dst:int) -> int =
   // OPENCODE_USERNAME=opencode\0 (27 B)
   let p = oc_w_opencode_eq(dst, 0) in
   let w = buf_set_u64(dst, 9, 4993719366467277653) + buf_set_u64(dst, 17, 7237112452007096125) + oc_sb(dst, 25, 101) + oc_sb(dst, 26, 0) in
   (p + w) & 0;
 
+/// Build primary password environment entry using generated token.
 effect(mmap) fn oc_w_env_p0(dst:int, raw:int, cfg:int) -> int =
   // OPENCODE_SERVER_PASSWORD=<64>\0
   let p = oc_w_opencode_eq(dst, 0) in
@@ -119,6 +139,7 @@ effect(mmap) fn oc_w_env_p0(dst:int, raw:int, cfg:int) -> int =
   let z = oc_sb(dst, 89, 0) in
   (p + c0 + b + z) & 0;
 
+/// Build secondary password environment entry using generated token.
 effect(mmap) fn oc_w_env_p1(dst:int, raw:int, cfg:int) -> int =
   // OPENCODE_PASSWORD=<64>\0
   let p = oc_w_opencode_eq(dst, 0) in
@@ -127,6 +148,7 @@ effect(mmap) fn oc_w_env_p1(dst:int, raw:int, cfg:int) -> int =
   let z = oc_sb(dst, 82, 0) in
   (p + c1 + b + z) & 0;
 
+/// Populate execve argv array slots for the wrapped binary.
 effect(mmap) fn oc_w_args(a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   let x1 = oc_sb(a1, 0, 115) + oc_sb(a1, 1, 101) + oc_sb(a1, 2, 114) + oc_sb(a1, 3, 118) + oc_sb(a1, 4, 101) + oc_sb(a1, 5, 0) in
   let x2 = buf_set_u64(a2, 0, 7020676908256341293) + oc_sb(a2, 8, 109) + oc_sb(a2, 9, 101) + oc_sb(a2, 10, 0) in
@@ -135,6 +157,7 @@ effect(mmap) fn oc_w_args(a1:int, a2:int, a3:int, a4:int, a5:int) -> int =
   let x5 = oc_sb(a5, 0, 52) + oc_sb(a5, 1, 48) + oc_sb(a5, 2, 57) + oc_sb(a5, 3, 54) + oc_sb(a5, 4, 0) in
   (x1 + x2 + x3 + x4 + x5) & 0;
 
+/// Execute wrapper self-test verifying token generation and encoding.
 effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw, proc, exit_group) fn oc_run_selftest(mem:int, cfg:int) -> int =
   let raw = mem + 256 in
   let pw = mem + 512 in
@@ -164,6 +187,7 @@ effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw
     )
   );
 
+/// Ensure password file exists, build envp, and exec the target binary.
 effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw, proc, exit_group) fn oc_run_exec(mem:int, cfg:int) -> int =
   let raw = mem + 256 in
   let pw = mem + 512 in
@@ -237,6 +261,7 @@ effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw
     )
   );
 
+/// Entry point dispatching self-test or wrapped OpenCode execution.
 effect(mmap, openat, read, write, close, mkdirat, unlinkat, execve, fs_ro, fs_rw, proc, exit_group) fn main() -> int =
   let mem = sys_mmap_rw(65536) in
   let cfg = mem in

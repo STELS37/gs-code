@@ -13,10 +13,14 @@
 //   gsd-ctl raw               (reads one command line from stdin)
 // Exit codes: 0 = OK, 1 = ERR/bad_args, 2 = socket/connect/io error
 
+/// Store masked low byte into buffer at offset.
 effect(mmap) fn gc_sb(b:int, o:int, v:int) -> int = buf_set_byte(b, o, v & 255);
+/// Load masked unsigned byte from buffer at offset.
 effect(mmap) fn gc_ub(b:int, o:int) -> int = buf_byte(b, o) & 255;
+/// Emit one byte into buffer at offset and return next offset.
 effect(mmap) fn gc_em(b:int, o:int, v:int) -> int = let u = gc_sb(b, o, v) in o + 1 + (u & 0);
 
+/// Write primary gsd Unix domain socket path into destination buffer.
 effect(mmap) fn gc_write_sock_path(dst:int) -> int =
   // "/run/gsd/gsd-ipc.sock\0" (22 bytes)
   let a = buf_set_u64(dst, 0, 7238242479528833583) + buf_set_u64(dst, 8, 7165342650826188591) in
@@ -28,12 +32,14 @@ effect(mmap) fn gc_write_sock_path(dst:int) -> int =
   let p = gc_em(dst, p, 0) in
   (a + p) & 0;
 
+/// Write fallback main gsd Unix socket path into destination buffer.
 effect(mmap) fn gc_write_main_sock_path(dst:int) -> int =
   // "/run/gsd/gsd.sock\0" (18 bytes)
   let a = buf_set_u64(dst, 0, 7238242479528833583) + buf_set_u64(dst, 8, 7165072175260722991) in
   let p = gc_em(dst, 16, 107) in let p = gc_em(dst, p, 0) in
   (a + p) & 0;
 
+/// Create and connect a Unix stream socket to sockaddr buffer.
 effect(mmap, net_tcp, close) fn gc_connect_sock(sa:int) -> int =
   let u0 = gc_sb(sa, 0, 1) + gc_sb(sa, 1, 0) + gc_write_main_sock_path(sa + 2) in
   let fd0 = sys_socket(1, 1, 0) in
@@ -48,13 +54,16 @@ effect(mmap, net_tcp, close) fn gc_connect_sock(sa:int) -> int =
 
 import "std/slice.gs"
 
+/// Store little-endian 64-bit value into buffer at offset.
 effect(mmap) fn gc_put64(b:int, o:int, v:int) -> int = buf_set_u64(b, o, v) & 0;
 
+/// Copy NUL-terminated command argument string into request buffer.
 effect(mmap) fn gc_copy_cstr(mem:int, dst:int, pos:int, src:int) -> int =
   let n = bslice_cstr_len(src, 500) in
   let _c = n > 0 ? bslice_copy_n(dst, pos, src, 0, n) : 0 in
   pos + n + ((_c + (mem & 0)) & 0);
 
+/// Write ATLAS command prefix bytes into request buffer.
 effect(mmap) fn gc_emit_atlas_pfx(req:int) -> int =
   // "ATLAS_"
   let p = gc_em(req, 0, 65) in
@@ -64,6 +73,7 @@ effect(mmap) fn gc_emit_atlas_pfx(req:int) -> int =
   let p = gc_em(req, p, 83) in
   gc_em(req, p, 95);
 
+/// Write selected gsd control command verb into request buffer.
 effect(mmap) fn gc_emit_cmd_word(req:int, kind:int) -> int =
   // kind: 1=STATS, 2=COMPACT, 3=BOOT, 4=DEBT, 5=ROADMAP, 6=RELOAD
   let p = gc_emit_atlas_pfx(req) in
@@ -86,6 +96,7 @@ effect(mmap) fn gc_emit_cmd_word(req:int, kind:int) -> int =
     gc_em(req, p, 10)
   );
 
+/// Assemble full control request line from CLI arguments or stdin.
 effect(mmap, read) fn gc_build_cmd(mem:int, req:int) -> int =
   let ac = cli_argc() in
   ac < 2 ? 0 : (
@@ -188,6 +199,7 @@ effect(mmap, read) fn gc_build_cmd(mem:int, req:int) -> int =
     ) : 0
   );
 
+/// Iteration step streaming daemon response bytes to stdout.
 effect(mmap, read, write) fn gc_stream_step(tot:int, i:int, ctx:int) -> int =
   let fd = (gc_ub(ctx, 0) | (gc_ub(ctx, 1) << 8) | (gc_ub(ctx, 2) << 16) | (gc_ub(ctx, 3) << 24)) in
   let rsp = (gc_ub(ctx, 8) | (gc_ub(ctx, 9) << 8) | (gc_ub(ctx, 10) << 16) | (gc_ub(ctx, 11) << 24) |
@@ -203,10 +215,12 @@ effect(mmap, read, write) fn gc_stream_step(tot:int, i:int, ctx:int) -> int =
   );
 
 
+/// Read little-endian 64-bit integer from buffer at offset.
 effect(mmap) fn gc_get64(b:int, o:int) -> int =
   (gc_ub(b, o) | (gc_ub(b, o + 1) << 8) | (gc_ub(b, o + 2) << 16) | (gc_ub(b, o + 3) << 24) |
    (gc_ub(b, o + 4) << 32) | (gc_ub(b, o + 5) << 40) | (gc_ub(b, o + 6) << 48) | (gc_ub(b, o + 7) << 56));
 
+/// Connect to gsd socket, send one request line, and stream reply.
 effect(mmap, net_tcp, read, write, close) fn gc_send_one(mem:int, req:int, rlen:int) -> int =
   let sa = mem + 512 in
   let rsp = mem + 4096 in
@@ -225,6 +239,7 @@ effect(mmap, net_tcp, read, write, close) fn gc_send_one(mem:int, req:int, rlen:
     )
   );
 
+/// Iteration step locating the next newline byte in batch buffer.
 effect(mmap) fn gc_find_nl_step(found:int, i:int, ctx:int) -> int =
   found >= 0 ? found : (
     let pos = gc_get64(ctx, 0) in
@@ -233,12 +248,14 @@ effect(mmap) fn gc_find_nl_step(found:int, i:int, ctx:int) -> int =
     (pos + i >= tot) ? (pos + i) : (gc_ub(base, pos + i) == 10 ? (pos + i) : (0 - 1))
   );
 
+/// Iteration step copying a line slice into request buffer.
 effect(mmap) fn gc_copy_slice_step(acc:int, i:int, ctx:int) -> int =
   let pos = gc_get64(ctx, 0) in
   let base = gc_get64(ctx, 32) in
   let req = gc_get64(ctx, 40) in
   acc + (gc_sb(req, i, gc_ub(base, pos + i)) & 0);
 
+/// Iteration step dispatching one newline-delimited batch command.
 effect(mmap, net_tcp, read, write, close) fn gc_batch_step(acc:int, i:int, mem:int) -> int =
   let bctx = mem + 352 in
   let pos = gc_get64(bctx, 0) in
@@ -263,6 +280,7 @@ effect(mmap, net_tcp, read, write, close) fn gc_batch_step(acc:int, i:int, mem:i
     acc + ((u_p + u_e + u_c) & 0)
   );
 
+/// Read batch commands from stdin and execute each against gsd.
 effect(mmap, net_tcp, read, write, close, exit_group) fn gc_run_batch(mem:int) -> int =
   let base = mem + 65536 in
   let tot = sys_read(0, base, 65535) in
@@ -279,6 +297,7 @@ effect(mmap, net_tcp, read, write, close, exit_group) fn gc_run_batch(mem:int) -
   );
 
 effect(mmap, net_tcp, read, write, close, exit_group)
+/// Entry point dispatching single control command or batch mode.
 fn main() -> int =
   let mem = sys_mmap_rw(131072) in
   let ac = cli_argc() in
